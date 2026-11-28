@@ -1267,7 +1267,7 @@ The Family drawer (F) shows everyone on the place. A job drives a person's start
 ### Courses
 
 <!-- gen:courses -->
-Each course can be taken with a teacher at home, from the book set, online. A person at level 3 or better in the skill can teach it at home.
+Each course can be taken with a teacher at home, from the book set or online. A person at level 3 or better in the skill can teach it at home.
 
 | Course | Skill | Study time | Cost | Minimum age | Certificate guarantees | What it gives |
 | --- | --- | --- | --- | --- | --- | --- |
