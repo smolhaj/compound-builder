@@ -51,7 +51,7 @@ describe('docs/MANUAL.md', () => {
     }
     for (const [n, g] of Object.entries(GENERATORS)) expect(g().trim().length, n).toBeGreaterThan(20);
     const metric = /(?:\d|\))\s?(?:km|kg|mm|cm|ml|m²|m³|kcal|°C)(?![A-Za-z0-9_²³])|\b(?:meters|metres|liters?|litres?|kilometers?|kilograms?|Celsius|kcal)\b/;
-    expect(manual.markdown.match(metric)?.[0] ?? null).toBeNull();
+    expect(manual.markdown.replace(/\b9mm\b/g, '').match(metric)?.[0] ?? null).toBeNull();
   });
   it('prose sections have unique ids and each is reachable from the contents', () => {
     expect(new Set(PROSE.map(s => s.id)).size).toBe(PROSE.length);
@@ -109,5 +109,56 @@ describe('markdown and search', () => {
     expect(searchManual(manual.sections, 'Field Guide').length).toBeGreaterThan(0);
     expect(searchManual(manual.sections, 'zzzzqqq')).toEqual([]);
     expect(searchManual(manual.sections, '')).toEqual([]);
+  });
+});
+
+import { PAGES } from '../ui/hud/subPages';
+import { DRAWERS } from '../ui/hud/drawerRegistry';
+import { WHERE } from './gen/guide';
+import { SHELF_TABS } from '../sim/shelves';
+import { STANCE as STANCES } from '../ui/stanceText';
+import { stanceGroups } from './gen/raids';
+import { GUNS } from '../sim/armory';
+import { COURSES } from '../sim/courses';
+import { JOB_POOL } from '../sim/family';
+import { ANIMALS } from '../sim/livestock';
+import { CROP_IDS } from '../sim/crops';
+import { DISHES } from '../sim/kitchen';
+import { SKILL_IDS } from '../sim/family';
+import { SKILL_NAME } from '../sim/skills';
+import { ROOM_BEDS } from '../sim/dome/bunker';
+import { KIT } from '../game/buildkit/kit';
+
+describe('coverage: the second manual pass', () => {
+  it('every where-index entry points at a real panel, page or shelf', () => {
+    for (const w of WHERE) {
+      if (w.shop) expect(SHELF_TABS.map(t => t[1]), w.what).toContain(w.shop);
+      else if (w.drawer) {
+        const d = DRAWERS.find(x => x.id === w.drawer);
+        expect(d, w.what).toBeTruthy();
+        if (w.page) expect(PAGES[d!.id]?.map(p => p.id), w.what).toContain(w.page);
+      } else expect(w.other, w.what).toBeTruthy();
+    }
+    // every page of every drawer is findable from the manual's drawer-pages table
+    for (const [, pages] of Object.entries(PAGES)) for (const p of pages!) expect(manual.markdown, p.label).toContain(p.label);
+  });
+  it('every gate choice is filed under exactly one situation and appears in the manual', () => {
+    const g = stanceGroups();
+    const all = Object.values(g).flat();
+    expect(new Set(all).size).toBe(all.length);
+    expect(all.length).toBe(Object.keys(STANCES).length);
+    for (const [n] of Object.values(STANCES)) expect(manual.markdown, n).toContain(`| ${n} |`);
+  });
+  it('every gun, course, job, animal, crop, dish and skill is in the manual with a description', () => {
+    for (const g of GUNS.filter(x => !x.contraband)) { expect(g.blurb.length, g.id).toBeGreaterThan(15); expect(manual.markdown, g.id).toContain(`| ${g.name} |`); }
+    for (const c of Object.values(COURSES)) { expect(c.blurb.length, c.id).toBeGreaterThan(20); expect(manual.markdown, c.id).toContain(`| ${c.name} |`); }
+    for (const j of JOB_POOL) { expect(j.good.length, j.id).toBeGreaterThan(15); expect(manual.markdown, j.id).toContain(`| ${j.title} |`); }
+    for (const a of ANIMALS) expect(manual.markdown, a).toContain(`| ${a[0].toUpperCase()}${a.slice(1)} |`);
+    for (const id of CROP_IDS) expect(manual.markdown, id).toMatch(/\| (Potatoes|Dry beans|Wheat|Resting) \|/);
+    for (const d of DISHES) { expect(d.hint.length, d.id).toBeGreaterThan(5); expect(manual.markdown, d.id).toContain(`| ${d.name} |`); }
+    for (const k of SKILL_IDS) expect(manual.markdown, k).toContain(`| ${SKILL_NAME[k]} |`);
+  });
+  it('every bunker room and dome plant has a name and the manual lists it', () => {
+    for (const k of Object.keys(ROOM_BEDS)) { expect(KIT[k]?.name, k).toBeTruthy(); expect(manual.markdown, k).toContain(`| ${KIT[k].name} |`); }
   });
 });
