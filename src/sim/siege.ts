@@ -34,6 +34,7 @@ import { mulberry32 } from './rng';
 import { crewStyle, sceneStyle, sceneTactic, styleCaption, type CrewStyle, type Tactic } from './raiderKinds';
 import { dayIndex, hourOf, type GameState } from './state';
 import { pluralize } from './words';
+import { beatReal, type LockPlan } from './lockdown';
 
 // ─────────────────────────────────────────────────────────────────────────
 // Which encounters are raids, and when they come
@@ -145,6 +146,8 @@ export interface Scene {
   tactic?: Tactic;
   /** Battle seconds of a wake after the fight (sim/raidDrama.ts): the tail plays at least that long, in real time. Cosmetic: the game clock is untouched. */
   wake?: number;
+  /** Lock it down (sim/lockdown.ts): whether the gate stood open when the crew came and the beat that shuts it, at the end of this scene's lead-in. Presentation only; set on the first scene. */
+  lock?: LockPlan;
   /** How the fight ended (the battle's own result): the tail's words and the poses at the end agree with it (sim/raidEnding.ts). */
   ending?: 'repelled' | 'fled' | 'breached' | 'overrun';
 }
@@ -184,7 +187,7 @@ export interface SiegeInput {
 export function playbackLengths(sc: Scene): { lead: number; fight: number; tail: number } {
   const k = sc.pace ?? 1;
   return {
-    lead: sc.lead > 0 ? Math.min(9 * k, Math.max(3, sc.lead / 22 * k)) : 0,
+    lead: (sc.lead > 0 ? Math.min(9 * k, Math.max(3, sc.lead / 22 * k)) : 0) + beatReal(sc.lock),
     fight: sc.fight,
     tail: Math.max(sc.tail > 0 ? Math.min(6 * k, Math.max(2, sc.tail / 18 * k)) : 0, sc.wake ? sc.wake + 3 : 0),
   };

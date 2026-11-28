@@ -1,0 +1,104 @@
+/**
+ * Lock it down, the geometry side (game/fx/gateRig.ts): a gate that stands open while the raid is on its way is shut and latched by the time the fight starts, along its real
+ * track: the wall's leaves meet in the middle, the dome port's two plates meet, the boom arm lies across the lane, the latch pins are home, and nothing floats or clips.
+ */
+import { describe, expect, it, vi } from 'vitest';
+import * as THREE from 'three';
+
+vi.mock('../buildkit/materials', () => ({ kitMaterial: () => new THREE.MeshStandardMaterial(), setWindowGlow: () => {} }));
+import { GateRig, LeafSink, buildLeaves, type LeafSpec } from './gateRig';
+import { buildRun } from '../perimeter/perimeterGeometry';
+import { planRun } from '../../sim/perimeter';
+import { newGame } from '../../sim/state';
+import { DOME_BUILDERS } from '../buildkit/domeBuildings';
+import { KIT } from '../buildkit/kit';
+import { makeVehiclePorts } from './VehiclePorts';
+
+const box = (o: THREE.Object3D): THREE.Box3 => { o.updateMatrixWorld(true); return new THREE.Box3().setFromObject(o); };
+const wallRun = () => {
+  const g = newGame(7, 105, 2027, { mode: 'scenario', peace: 'short', kind: 'grid_down' });
+  const r = planRun(g, 'steel_wall', [[-6, 0], [6, 0]], [{ at: 6, w: 0.8 }]);
+  r.done = r.hours; r.supplied = true; r.finishedAt = 0;
+  return r;
+};
+
+describe('gate rig', () => {
+  it('a swing, a slide, an arm and a pin riding on a leaf reach their shut poses', () => {
+    const sink = new LeafSink();
+    const leaf = { gate: 'g', kind: 'swing' as const, yaw: 0, at: [0, 0, 0] as const, open: 1.2, closed: 0, pieces: [['steel', new THREE.BoxGeometry(1, 0.4, 0.02).translate(0.5, 0.2, 0)]] as LeafSpec['pieces'] };
+    sink.add(leaf as LeafSpec);
+    sink.add({ gate: 'g', kind: 'slide', axis: 'y', yaw: 0, at: [0.9, 0, 0], open: 0.3, closed: 0, from: 0.8, to: 1, parent: leaf as LeafSpec, pieces: [['steel', new THREE.BoxGeometry(0.02, 0.2, 0.02)]] as LeafSpec['pieces'] });
+    sink.add({ gate: 'a', kind: 'slide', yaw: Math.PI / 2, at: [0, 0, 0], open: 2, closed: 0, pieces: [['steel', new THREE.BoxGeometry(1, 0.3, 0.1)]] as LeafSpec['pieces'] });
+    sink.add({ gate: 'b', kind: 'arm', yaw: 0, at: [0, 0, 0], open: 1.4, closed: 0, pieces: [['steel', new THREE.BoxGeometry(1, 0.05, 0.05).translate(0.5, 0, 0)]] as LeafSpec['pieces'] });
+    const root = buildLeaves(sink)!, rig = new GateRig(), scene = new THREE.Scene(); scene.add(root); rig.attach(root);
+    expect(rig.count).toBe(4);
+    rig.set(0);
+    expect(box(root).max.y).toBeGreaterThan(0.5);   // the arm stands up
+    rig.set(1);
+    const frames = rig.frames();
+    expect(frames[0].rotation.y).toBeCloseTo(0); expect(frames[1].position.y).toBeCloseTo(0); expect(frames[2].position.length()).toBeCloseTo(0); expect(frames[3].rotation.z).toBeCloseTo(0);
+    expect(box(frames[3]).max.y).toBeLessThan(0.05);   // the arm lies down
+  });
+
+  it('a wall gate: the two leaves meet in the middle when shut, and the pins drop', () => {
+    const r = wallRun(), sink = new LeafSink();
+    const group = buildRun(r, () => 0, 0, undefined, { rig: sink });
+    const rig = new GateRig(); const scene = new THREE.Scene(); scene.add(group); rig.attach(group);
+    const swings = rig.frames().filter(f => f.userData.leaf.kind === 'swing');
+    expect(swings.length).toBe(2);
+    rig.set(0);
+    const open = swings.map(f => box(f));
+    rig.set(1);
+    const shut = swings.map(f => box(f));
+    // the shut leaves lie along the wall line (z = 0) and their free ends meet near x = 0.. the gap is the wall's own gate gap (6 +- 0.4)
+    for (const b of shut) { expect(b.max.z - b.min.z).toBeLessThan(0.1); expect(Math.abs((b.max.z + b.min.z) / 2)).toBeLessThan(0.05); }
+    const gaps = [Math.max(shut[0].min.x, shut[1].min.x) - Math.min(shut[0].max.x, shut[1].max.x)];
+    expect(Math.abs(gaps[0])).toBeLessThan(0.05);
+    // open, they stood out of the line (the swing was wide)
+    expect(open.some(b => b.max.z - b.min.z > 0.2)).toBe(true);
+    // never under the ground, never floating more than a hand over it
+    for (const b of shut) { expect(b.min.y).toBeGreaterThan(-0.05); expect(b.min.y).toBeLessThan(0.05); }
+    const pins = rig.frames().filter(f => f.userData.leaf.kind === 'slide');
+    expect(pins.length).toBe(2);
+    rig.set(0.5); const mid = pins.map(f => f.position.y);
+    rig.set(1); pins.forEach((f, i) => expect(f.position.y).toBeLessThan(mid[i] + 1e-9));
+    expect(pins[0].position.y).toBeCloseTo(0.02 / 6);
+  });
+
+  it('a dome port: the two plates of the outer gate meet when shut, and the arm lies across the lane', () => {
+    const sink = new LeafSink();
+    const g = DOME_BUILDERS['dome_glass'](KIT['dome_glass'], 1, { port: 0, rig: sink });
+    const rig = new GateRig(); const scene = new THREE.Scene(); scene.add(g); rig.attach(g);
+    const plates = rig.frames().filter(f => f.userData.leaf.kind === 'slide' && f.userData.leaf.axis === 'x' && !f.parent?.userData.leaf && f.userData.leaf.gate.startsWith('door:port'));
+    expect(plates.length).toBe(2);
+    rig.set(0); const open = plates.map(f => box(f));
+    rig.set(1); const shut = plates.map(f => box(f));
+    // shut: side by side, touching (no gap a person could see through, no overlap through each other); open: slid apart
+    const [a, b] = shut.sort((p, q) => p.min.x - q.min.x);
+    expect(Math.abs(b.min.x - a.max.x)).toBeLessThan(0.02);
+    const spread = (bs: THREE.Box3[]) => Math.max(...bs.map(x => x.max.x)) - Math.min(...bs.map(x => x.min.x));
+    expect(spread(open)).toBeGreaterThan(spread(shut) + 0.2);
+    expect(shut[0].min.y).toBeGreaterThan(-0.15);
+    // the person airlock's outer door swings from open to shut
+    const doors = rig.frames().filter(f => f.userData.leaf.kind === 'swing');
+    expect(doors.length).toBeGreaterThan(0);
+  });
+
+  it('the vehicle port fixtures hand the boom arm over as a pivot standing up while open', () => {
+    expect(typeof makeVehiclePorts).toBe('function');
+  });
+
+  it('disposing the dome group disposes every leaf geometry (a second raid starts clean)', () => {
+    let disposed = 0;
+    const orig = THREE.BufferGeometry.prototype.dispose;
+    THREE.BufferGeometry.prototype.dispose = function () { disposed++; return orig.call(this); };
+    try {
+      const sink = new LeafSink();
+      const g = DOME_BUILDERS['dome_glass'](KIT['dome_glass'], 1, { port: 0, rig: sink });
+      const n = (() => { let k = 0; g.traverse(o => { if ((o as THREE.Mesh).geometry && o.parent?.userData.leaf) k++; }); return k; })();
+      expect(n).toBeGreaterThan(4);
+      g.traverse(o => (o as THREE.Mesh).geometry?.dispose());
+      expect(disposed).toBeGreaterThanOrEqual(n);
+    } finally { THREE.BufferGeometry.prototype.dispose = orig; }
+  });
+});

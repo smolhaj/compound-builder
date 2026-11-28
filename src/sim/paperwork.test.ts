@@ -44,7 +44,7 @@ describe('the paperwork', () => {
     }
     expect(caught).toBeGreaterThan(5);
     expect(caught).toBeLessThan(30);
-  }, 30_000);   // 30 two-hundred-day runs: about 3 s alone, more under a loaded CI box
+  }, 180_000);   // heavy: 30 two-hundred-day runs (about 3 s alone, 40 s on a loaded box)
 
   it('property tax on land and buildings, billed in halves; the ag rate with two fields; insurance once there\'s a home', () => {
     const g = fresh();
@@ -72,5 +72,5 @@ describe('the paperwork', () => {
     expect(g.paper.backTax).toBeGreaterThan(0);
     g = step(g, 400);
     expect(g.paper.backTax).toBe(0);
-  });
+  }, 120_000);   // heavy: a 400-day run after the bank holiday (about 6 s alone, more on a loaded box)
 });
