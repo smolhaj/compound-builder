@@ -18,6 +18,7 @@ import type { ScoutPlan } from './scoutPlans';
 import { resolve, type Outcome, type Stance } from './encounters';
 import { newDamage } from './raidDamage';
 import { decorateDefenders } from './defenderMoments';
+import { lockFacts, planLockdown } from './lockdown';
 import { ASSAULT_EXTRA } from './houseAssault';
 import { raidClass, withPace } from './raidLength';
 import { decorateRaiders } from './raiderKinds';
@@ -183,6 +184,12 @@ export function stageRaid(game: GameState, stance: Stance, keep?: Keep, orders?:
     if (drama) scenes = scenes.map((sc, i) => (i === drama!.scene ? { ...sc, wake: drama!.wake } : sc));
   }
   const broke = !!battle && battle.events.some(ev => ev.kind === 'breach') && battle.events.some(ev => ev.kind === 'end' && (ev.result === 'breached' || ev.result === 'overrun'));
+  // lock it down (sim/lockdown.ts): was the gate open when the crew came, and the beat that shuts it at the end of the first scene's lead-in (presentation only)
+  if (scenes[0] && scenes[0].lock === undefined && battles[0]) {
+    const fight = e.kind !== 'break_in' && !stance.startsWith('flag_');
+    const crew = battles[0].units.filter(u => u.side === 'home' && u.personId && !u.machine && !u.bystander && !u.civilian).map(u => ({ id: u.id, name: game.people.find(p => p.id === u.personId)?.first ?? 'Someone' }));
+    scenes = scenes.map((sc, i) => (i === 0 ? { ...sc, lock: planLockdown(lockFacts(game, { hour, seed, fight }), crew) } : sc));
+  }
   scenes = withPace(scenes, raidClass({ scenes: scenes.length, crew: e.size, broke }));
   const plan = finishPlan(e.kind, hour, scenes, fresh.style);
   // the scenes before the assault are cosmetic fights that cost rounds, never blood

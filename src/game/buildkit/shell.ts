@@ -91,6 +91,8 @@ export interface BuildOpts {
   spurH?: (lx: number, lz: number) => number;
   /** A dome: the angle (radians from +z toward +x, in the dome's own frame) of its vehicle sally port (sim/dome/vehiclePort.ts); absent: none is cut. */
   port?: number;
+  /** While a raid plays: the dome's gate leaves go here as pivots instead of into the merged mesh (game/fx/gateRig.ts). */
+  rig?: import('../fx/gateRig').LeafSink;
   /** A dome (cover level, no pad): the natural ground's height over the group's origin at a point of its own frame, so its stem wall and berm meet the hill. */
   ground?: (lx: number, lz: number) => number;
   /** The ground's height against the floor at a point of the building's own frame (x across, z along): a building that stands over ground falling away from its floor gets a stem-wall footing down to it (buildkit/footing.ts). Absent: none. */
