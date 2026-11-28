@@ -456,11 +456,11 @@ export class HomesteadWorld {
     this.paths = new PathLayer({
       scene: ws.scene, groundAt: this.groundAt, makeWorld: () => this._pathWorld(), extras: g => this._pathExtras(g),
       look: () => this._pathLook(), publish: sum => useWorldStore.getState().setPathNet(sum),
-      wallStair: (x, z) => this.walls.atStair(x, z),
+      wallStair: (x, z) => this.walls.atStair(x, z), groundVersion: () => this.terrain.version,
     });
     this.lived = new LivedLayer({
       scene: ws.scene, groundAt: this.groundAt, floorAt: this.walkHeight,
-      blocked: (x, z, r, self, mode) => this._livedBlocked(x, z, r, self, mode), pathDist: this.paths.distTo, pathVersion: () => this.paths.version,
+      blocked: (x, z, r, self, mode) => this._livedBlocked(x, z, r, self, mode), pathDist: this.paths.distTo, pathVersion: () => this.paths.version, groundVersion: () => this.terrain.version,
       doors: () => this.paths.network.nodes.filter(n => !n.ring).map(n => [n.ax, n.az] as const),
       gate: () => this._livedGate(), landing: g => { const c = this._pathExtras(g).creek; return c ? { x: c.x, z: c.z, face: this.parcel.creek.zAt(c.x) > c.z ? 0 : Math.PI } : null; },
       look: () => ({ season: seasonState.visual, snow: seasonState.params.snow > 0.25, mud: this.atmos.mud > 0.4, quality: this._quality ?? 'high' }),
@@ -2033,6 +2033,7 @@ export class HomesteadWorld {
     if (this._batchDepth === 0 && this._plantDirty) { this._plantDirty = false; if (this._quality) this._plant(this._quality); }
   }
   private _plantDirty = false;
+  private _coverGround = -1;
   /** Lights out (sim/blackout): the bunker lamps drop to a dim emergency glow. */
   private _blackout = false;
   private readonly _naturalH = (x: number, z: number) => this.parcel.natural(x, z).h;
@@ -3584,6 +3585,7 @@ export class HomesteadWorld {
     ForestRenderer.setWindTime(this._clock);
     ForestRenderer.setGust(this.air.wind);
     this.cover.setWind(this.air.wind);
+    if (this._coverGround !== this.terrain.version) { this._coverGround = this.terrain.version; this.cover.invalidate(); }   // (the ground was re-graded: the cards, litter and stones planned on it are planned again)
     this.cover.update(dt, this._ws.camera);
     updateWaterGlobals(this._ws.scene, this._clock);
     // Wood smoke: the stove is lit when it's cold, and for cooking morning and evening
