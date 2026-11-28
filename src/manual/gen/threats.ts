@@ -1,8 +1,10 @@
 import { BLURB } from '../../sim/disasterBlurbs';
 import { DISASTERS, TRACKS, TRACK_NAME, type DisasterKind } from '../../sim/disaster';
 import { THREAT_NAME } from '../../sim/threatState';
-import { THREAT_DAYS } from '../../sim/threats';
-import { SEASON } from '../../sim/weatherThreats';
+import { LINE_OFF, LINE_ON, THREAT_DAYS, THREAT_K, THREAT_ODDS, THREAT_FROM_DOY, pickThreat } from '../../sim/threats';
+import type { ThreatKind } from '../../sim/threatState';
+import type { GameState } from '../../sim/state';
+import { AHEAD, LASTS, SEASON, WARN } from '../../sim/weatherThreats';
 import type { StormKind } from '../../sim/regions';
 import { REGIONS } from '../../sim/regions';
 import { bullets, table } from '../md';
@@ -25,14 +27,26 @@ export function tracks(): string {
   return bullets(TRACKS.map(t => `**${TRACK_NAME[t]}**`));
 }
 
-const THREAT_TEXT: Record<keyof typeof THREAT_NAME, string> = {
-  plague: `Fevers at home and a worse year for the neighbors. Lasts about ${THREAT_DAYS.plague} days. More likely when the hospitals and pharmacies are gone.`,
-  famine: `A bad growing season. Lasts about ${THREAT_DAYS.famine} days. More likely when the stores are empty.`,
-  hard_winter: 'A deep freeze that burns wood and fuel, and a thaw after it that spoils fresh and frozen food.',
-  warlord: `More raids for about ${THREAT_DAYS.warlord} days. More likely when there is no law.`,
-};
+/** Share of a year's rolls that land on each kind, with the world's tracks healthy and with the matching one broken (pickThreat's own weights). */
+function share(kind: ThreatKind, track: 'medical' | 'stores' | 'law' | null): number {
+  const tracks = { medical: 1, stores: 1, law: 1 };
+  if (track) tracks[track] = 0;
+  const g = { disaster: { tracks } } as unknown as GameState;
+  let n = 0;
+  const N = 2000;
+  for (let i = 0; i < N; i++) if (pickThreat(g, (i + 0.5) / N) === kind) n++;
+  return n / N;
+}
+const THREAT_TRACK: Record<ThreatKind, 'medical' | 'stores' | 'law' | null> = { plague: 'medical', famine: 'stores', hard_winter: null, warlord: 'law' };
+const TRACK_WORDS: Record<'medical' | 'stores' | 'law', string> = { medical: 'the hospitals and pharmacies are gone', stores: 'the stores are empty', law: 'there is no law' };
+const lasts = (k: ThreatKind): string => (k === 'hard_winter' ? 'the freeze and the thaw after it' : `about ${THREAT_DAYS[k]} days`);
 export function yearlyThreats(): string {
-  return table(['Threat', 'What happens'], (Object.keys(THREAT_NAME) as Array<keyof typeof THREAT_NAME>).map(k => [THREAT_NAME[k], THREAT_TEXT[k]]));
+  const kinds = Object.keys(THREAT_NAME) as ThreatKind[];
+  const rows = kinds.map(k => {
+    const t = THREAT_TRACK[k];
+    return [THREAT_NAME[k], LINE_ON[k], LINE_OFF[k], lasts(k), t ? `${Math.round(share(k, null) * 100)}% of years; ${Math.round(share(k, t) * 100)}% when ${TRACK_WORDS[t]}` : `${Math.round(share(k, null) * 100)}% of years`];
+  });
+  return `${table(['Threat', 'The news when it starts', 'The news when it ends', 'How long', 'Share of the threats that come'], rows)}\n\nA year after the hit, once each autumn (from about day ${THREAT_FROM_DOY} of the year), a world that has not recovered rolls for a threat. The chance is ${Math.round(THREAT_ODDS.never * 100)}% if nothing has come back, ${Math.round(THREAT_ODDS.partial * 100)}% if things have partly come back and ${Math.round(THREAT_ODDS.full * 100)}% if they are back but not yet whole, times the strength of the difficulty: Cozy ${Math.round(THREAT_K.cozy * 100)}%, Standard ${Math.round(THREAT_K.standard * 100)}%, Hardcore ${Math.round(THREAT_K.hardcore * 100)}%.`;
 }
 
 const STORM_TEXT: Record<StormKind, string> = {
@@ -49,7 +63,18 @@ const STORM_TEXT: Record<StormKind, string> = {
   windstorm: 'A big Pacific low. Big firs come down and the power is out a day or two.',
 };
 const monthOf = (doy: number): string => new Date(2027, 0, doy).toLocaleString('en-US', { month: 'short' });
+const daysText = (r: [number, number]): string => (r[1] === 0 ? 'strikes at once' : r[0] === r[1] ? `${r[0]} day` : `${r[0]} to ${r[1]} days`);
 export function storms(): string {
   const where = (k: StormKind) => Object.values(REGIONS).filter(r => (r.storms[k] ?? 0) > 0).map(r => r.name).join(', ') || 'none at start';
-  return table(['Storm', 'Usual season', 'What it does', 'Where it comes'], (Object.keys(STORM_TEXT) as StormKind[]).map(k => [words(k), `${monthOf(SEASON[k][0])} to ${monthOf(SEASON[k][1])}`, STORM_TEXT[k], where(k)]));
+  return table(['Storm', 'Usual season', 'Notice', 'Lasts', 'The warning you hear', 'What it does', 'Where it comes'], (Object.keys(STORM_TEXT) as StormKind[]).map(k => [words(k), `${monthOf(SEASON[k][0])} to ${monthOf(SEASON[k][1])}`, AHEAD[k] ? `${AHEAD[k]} day${AHEAD[k] > 1 ? 's' : ''}` : 'none', daysText(LASTS[k]), WARN[k], STORM_TEXT[k], where(k)]));
+}
+
+/** For each region, the disasters it makes likelier or rarer than the usual. */
+export function regionOdds(): string {
+  const name = (k: string): string => DISASTERS[k as DisasterKind]?.name ?? words(k);
+  const fmt = (o: [string, number][]): string => o.sort((a, b) => b[1] - a[1]).map(([k, v]) => `${name(k)} (${v}x)`).join(', ') || 'none';
+  return table(['Region', 'Likelier than usual (1.5x or more)', 'Rarer than usual (0.5x or less)'], Object.values(REGIONS).map(r => {
+    const e = Object.entries(r.odds) as [string, number][];
+    return [r.name, fmt(e.filter(([, v]) => v >= 1.5)), fmt(e.filter(([, v]) => v <= 0.5))];
+  }));
 }
