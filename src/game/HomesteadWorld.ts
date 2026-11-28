@@ -83,7 +83,7 @@ import type { DomeTier } from '../sim/dome/tiers';
 import { improvementSpots } from './buildkit/improvementSpots';
 import type { GameState } from '../sim/state';
 import type { WearSeason } from '../engine/world/people/crowdWear';
-import type { TourBuildingInfo } from '../engine/world/camera/TourController';
+import { tourInfoFor, type TourBuildingInfo } from '../engine/world/camera/TourController';
 import { hydroSiteAt, windDay, TURBINE } from '../sim/renewables';
 import { boatsAtDock, isDock, lakeIce, waterBody } from '../sim/waterfront';
 import { hydroLine, HYDRO_HOUSE } from './buildkit/renewableBuildings';
@@ -1524,10 +1524,7 @@ export class HomesteadWorld {
 
   /** Buildings the cinematic tour may visit (boxes come from the scene's 'building' groups). */
   describeBuildings(): Array<Omit<TourBuildingInfo, 'box'>> {
-    return [...this._built.values()].map(({ placed }, i) => ({
-      id: placed.id, defId: placed.kind, name: KIT[placed.kind].name, typeName: KIT[placed.kind].name,
-      tier: 1, builtDay: i + 1, historic: i === 0, solid: !this._built.get(placed.id)?.finished, highlight: i === 0 ? 'The homestead' : undefined,
-    }));
+    return [...this._built.values()].map(({ placed, finished }, i) => tourInfoFor({ id: placed.id, kind: placed.kind, name: KIT[placed.kind].name }, !!finished, i));
   }
 
   /**
