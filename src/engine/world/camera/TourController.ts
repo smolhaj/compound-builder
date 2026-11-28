@@ -178,6 +178,11 @@ export interface TourBuildingInfo {
   highlight?: string;
 }
 
+/** One building as the tour sees it. `solid` means an enclosed, finished building: a staked or half-built one is nothing to visit (the tour used to take it the wrong way round and so had no stops once everything was built). */
+export function tourInfoFor(b: { id: string; kind: string; name: string }, finished: boolean, index: number): Omit<TourBuildingInfo, 'box'> {
+  return { id: b.id, defId: b.kind, name: b.name, typeName: b.name, tier: 1, builtDay: index + 1, historic: index === 0, solid: finished, highlight: index === 0 ? 'The homestead' : undefined };
+}
+
 export interface TourStop {
   info: TourBuildingInfo;
   /** Why it is on the tour ("Tallest building on the place", …). */
