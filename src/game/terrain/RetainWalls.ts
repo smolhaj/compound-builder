@@ -335,6 +335,47 @@ export class RetainWallLayer {
 
   get count(): number { return this._walls.size; }
 
+  /** Changes whenever a wall is added, removed, grows or is footed again (what `toeBands` would give changes with it). */
+  toeKey(): string {
+    let k = `${this._walls.size}`;
+    for (const [id, w] of this._walls) k += `|${id}:${w.k}:${w.gsig}`;
+    return k;
+  }
+
+  /**
+   * The line along the foot of every standing wall, in short pieces, for the contact-shadow layer's wall-base band: where the face meets the ground, which side is
+   * open (`ox`, `oz`, the outward unit vector: away from the pad for a fill wall, onto the pad for a cut wall) and how tall the wall is there (u). Stair gaps are left out.
+   */
+  toeBands(): Array<{ x0: number; z0: number; x1: number; z1: number; ox: number; oz: number; h: number }> {
+    const out: Array<{ x0: number; z0: number; x1: number; z1: number; ox: number; oz: number; h: number }> = [];
+    for (const w of this._walls.values()) {
+      if (!this._standing(w)) continue;
+      for (const run of w.plan.runs) {
+        const [tx, tz] = TAN[run.side], [nx, nz] = NOR[run.side], [ox, oz] = run.pts[0];
+        const seg = Math.hypot(run.pts[1][0] - run.pts[0][0], run.pts[1][1] - run.pts[0][1]);
+        const gaps = stairGaps(run, w.plan.stairs);
+        for (const [i0, i1] of wallStretches(run)) {
+          let a = i0 * seg;
+          const b = i1 * seg, spans: Array<[number, number]> = [];
+          for (const [g0, g1] of gaps) { if (g1 <= a || g0 >= b) continue; if (g0 - a > 0.05) spans.push([a, g0]); a = Math.max(a, g1); }
+          if (b - a > 0.05) spans.push([a, b]);
+          for (const [sa, sb] of spans) {
+            const m = Math.max(1, Math.ceil((sb - sa) / 0.3));
+            for (let q = 0; q < m; q++) {
+              const s0 = sa + (sb - sa) * q / m, s1 = sa + (sb - sa) * (q + 1) / m, sm = (s0 + s1) / 2;
+              const f = Math.max(i0, Math.min(i1, sm / seg)), i = Math.min(i1 - 1, Math.floor(f)), u = f - i, hs = run.h[i] * (1 - u) + run.h[i + 1] * u;
+              if (Math.abs(hs) < 0.03) continue;
+              const cut = hs > 0, face = cut ? 0 : RW.SKIRT, sg = cut ? -1 : 1;
+              const e = (s1 - s0) * 0.12;   // (each piece reaches a little into its neighbors: the ends fade, so the overlap fills the notch a tilt change leaves)
+              out.push({ x0: ox + tx * (s0 - e) + nx * face, z0: oz + tz * (s0 - e) + nz * face, x1: ox + tx * (s1 + e) + nx * face, z1: oz + tz * (s1 + e) + nz * face, ox: nx * sg, oz: nz * sg, h: Math.abs(hs) });
+            }
+          }
+        }
+      }
+    }
+    return out;
+  }
+
   /** Rebuild what changed (a couple of walls a frame) and swap near / far by the camera's distance. */
   update(cam: THREE.Vector3, tier: Quality, ground: Ground, dt: number, budget = 2): void {
     this._clock -= dt;

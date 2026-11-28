@@ -3033,7 +3033,7 @@ export class HomesteadWorld {
     // wall-foot bands: a dark falloff along each side of every building, on its pad (rewritten only when the buildings change)
     let sum = this._built.size, fin = 0;
     for (const b of this._built.values()) { if (b.finished) fin++; sum += b.placed.x * 3.1 + b.placed.z * 1.7 + b.placed.rot; }
-    const key = `${c.wantsBands}|${this._built.size}|${fin}|${sum.toFixed(2)}`;
+    const key = `${c.wantsBands}|${this._built.size}|${fin}|${sum.toFixed(2)}|${this.walls.toeKey()}`;
     if (key !== this._bandKey) {
       this._bandKey = key;
       c.clearStatic(); c.begin();
@@ -3053,6 +3053,15 @@ export class HomesteadWorld {
               c.strip(ax, az, bx, bz, Math.max(gy, b.padY), ox, oz, W, 0.9, gy >= b.padY ? groundNormal(this.groundAt, mx, mz, this._cN) : null);
             }
           }
+        }
+      }
+      // the foot of every retaining wall: the same soft band, so a wall sits in the ground and does not read as a plank laid on the pad's edge
+      if (c.wantsBands) {
+        const W = 0.17;
+        for (const t of this.walls.toeBands().slice(0, 400)) {   // (the layer holds 1024 decals in all, and the people's come after these)
+          // (short, narrow pieces: a flat quad on a slope that falls away from a fill wall stays within a hair of the ground)
+          const mx = (t.x0 + t.x1) / 2 + t.ox * W / 2, mz = (t.z0 + t.z1) / 2 + t.oz * W / 2;
+          c.strip(t.x0, t.z0, t.x1, t.z1, this.groundAt(mx, mz), t.ox, t.oz, W, Math.min(0.85, 0.5 + t.h * 1.3), groundNormal(this.groundAt, mx, mz, this._cN));
         }
       }
       c.endStatic();

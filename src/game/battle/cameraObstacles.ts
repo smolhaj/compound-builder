@@ -77,9 +77,9 @@ export function domeWallBoxes(d: Pick<Dome, 'tier' | 'x' | 'z' | 'r' | 'airlocks
  * inner door out past the shell, tiled into small boxes so each stays tight to it whichever way it faces. A single box 0.75 tall at the shell point left the
  * camera free to sit a hand's breadth from the module's dark wall with the whole picture filled. Pure.
  */
-export function vestibuleBoxes(l: Pick<Airlock, 'angle' | 'inX' | 'inZ' | 'outX' | 'outZ' | 'w'>, h: number, step = 0.5): Box[] {
+export function vestibuleBoxes(l: Pick<Airlock, 'angle' | 'inX' | 'inZ' | 'outX' | 'outZ' | 'w'>, h: number, step = 0.5, pad = 0.1): Box[] {
   const ax = Math.sin(l.angle), az = Math.cos(l.angle), lx = az, lz = -ax;      // (along the axis outward, and across it)
-  const t0 = (l.inX - l.outX) * ax + (l.inZ - l.outZ) * az, len = -t0, hw = l.w / 2 + 0.1;
+  const t0 = (l.inX - l.outX) * ax + (l.inZ - l.outZ) * az, len = -t0, hw = l.w / 2 + pad;
   const nt = Math.max(1, Math.ceil(len / step)), nu = Math.max(1, Math.ceil(2 * hw / step)), out: Box[] = [];
   for (let i = 0; i < nt; i++) for (let j = 0; j < nu; j++) {
     const xs: number[] = [], zs: number[] = [];
@@ -106,7 +106,7 @@ export function obstaclesOf(g: GameState): Box[] {
   for (const d of domesOf(g)) for (const l of d.airlocks) {
     // every tier: the chamber as it stands (from its inner door out past the shell, on its own parallel axis, tiled tight), not a square at the shell point: the person
     // chamber and the vehicle port stand side by side, and a square on the axis left the camera free to sit inside the lock between its walls, the whole picture a dark panel
-    out.push(...vestibuleBoxes(l, d.tier === 'arcology' ? LOOK.arcology.vestH : AIRLOCK_H));
+    out.push(...vestibuleBoxes(l, d.tier === 'arcology' ? LOOK.arcology.vestH : AIRLOCK_H, 0.5, d.tier === 'arcology' ? 0.1 : 0.35));   // (a low shot beside a chamber wall filled half the picture with it: the lock gets a wider berth)
   }
   for (const d of domesOf(g)) out.push(...domeWallBoxes(d));
   for (const run of g.perimeter) {

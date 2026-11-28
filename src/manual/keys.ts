@@ -10,7 +10,7 @@ export const OTHER_KEYS: readonly KeyRow[] = [
   { keys: 'M', does: 'Open or close the Shop and money.', file: 'src/ui/hud/drawerHooks.ts', token: "e.code === 'KeyM'" },
   { keys: 'V', does: 'Cycle the building view: Walls, Cutaway, X-ray.', file: 'src/game/GameCanvas.tsx', token: "e.code === 'KeyV'" },
   { keys: 'U', does: 'Underground view: see-through ground, bunker rooms cut open.', file: 'src/game/GameCanvas.tsx', token: "e.code === 'KeyU'" },
-  { keys: 'H', does: 'Hide or show the panels to see the whole map.', file: 'src/game/GameCanvas.tsx', token: "e.code === 'KeyH'" },
+  { keys: 'H', does: 'Hide or show the panels to see the whole map. The Walk, Fly and Tour cameras fold the panels away when you enter (the goal card shrinks to a chip); H brings them back, and leaving the camera puts back whatever was open.', file: 'src/game/GameCanvas.tsx', token: "e.code === 'KeyH'" },
   { keys: 'Arrow keys', does: 'Pan the Diorama camera.', file: 'src/game/DioramaCamera.ts', token: "'ArrowUp'" },
   { keys: 'R', does: 'While placing a building: rotate it (flip a yard).', file: 'src/game/PlacementTool.ts', token: "e.code === 'KeyR'" },
   { keys: 'S', does: 'While placing: drop the piece at the snap point under the pointer.', file: 'src/game/PlacementTool.ts', token: "e.code === 'KeyS'" },
