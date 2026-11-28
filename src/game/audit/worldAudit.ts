@@ -248,7 +248,9 @@ export function crownsOverBuildings(world: HomesteadWorld, frac = CROWN_OVER): A
 }
 
 /** The sheet layers laid on the ground at a fixed lift (u): the path ribbons and patches, the worn skirt at a building's foot, the gravel apron. */
-export const DRAPE_LIFT: Readonly<Record<string, number>> = { path_skirts: 0.009, path_apron: 0.013, path_worn: 0.011, path_patch: 0.010 };
+export const DRAPE_LIFT: Readonly<Record<string, number>> = { path_skirts: 0.009, path_apron: 0.013, path_worn: 0.011, path_patch: 0.010, plan_mark: 0.012 };
+/** The contact-shadow decals' own lift above the ground (fx/ContactShadows EPS). */
+const CONTACT_LIFT = 0.02;
 /** How far a sheet may sit from the drawn ground plus its lift (u; 0.02 is under 5 inches). */
 export const DRAPE_TOL = 0.02;
 
@@ -265,10 +267,15 @@ export function drapeLayers(root: THREE.Object3D, ground: (x: number, z: number)
   root.traverse(o => {
     const m = o as THREE.Mesh;
     if (!m.isMesh || !m.visible || !m.geometry) return;
-    const lift = DRAPE_LIFT[m.name], cover = m.name.startsWith('ground_cover_');
+    // the lime lines of a plan nobody has started are unnamed meshes in a 'planMark' group; the wall-foot bands are the strips (kind 1) of the contact-shadow instances
+    const planMark = m.parent?.name === 'planMark';
+    if (planMark) { let a: THREE.Object3D | null = m; while (a && a.visible) a = a.parent; if (a) return; }
+    const contact = m.name === 'contact_shadows';
+    const lift = planMark ? DRAPE_LIFT.plan_mark : contact ? CONTACT_LIFT : DRAPE_LIFT[m.name], cover = m.name.startsWith('ground_cover_');
     if (lift === undefined && !cover) return;
-    const r = rows.get(m.name) ?? { layer: m.name, n: 0, min: Infinity, max: -Infinity, at: [0, 0] as [number, number] };
-    rows.set(m.name, r);
+    const layer = planMark ? 'plan_mark' : m.name;
+    const r = rows.get(layer) ?? { layer, n: 0, min: Infinity, max: -Infinity, at: [0, 0] as [number, number] };
+    rows.set(layer, r);
     const note = (x: number, y: number, z: number, off: number): void => {
       if (x < 0 || z < 0 || x > size || z > size || !Number.isFinite(y)) return;
       const d = y - ground(x, z) - off;
@@ -276,7 +283,11 @@ export function drapeLayers(root: THREE.Object3D, ground: (x: number, z: number)
     };
     const inst = (m as THREE.InstancedMesh).isInstancedMesh ? (m as THREE.InstancedMesh) : null;
     if (inst) {
-      for (let k = 0; k < inst.count; k++) { inst.getMatrixAt(k, m4); m4.premultiply(m.matrixWorld); note(m4.elements[12], m4.elements[13], m4.elements[14], 0); }
+      const shape = contact ? inst.geometry.getAttribute('aShape') : null;
+      for (let k = 0; k < inst.count; k++) {
+        if (shape && shape.getX(k) !== 1) continue;   // (people's and animals' blobs stand on the walk surface, not the terrain)
+        inst.getMatrixAt(k, m4); m4.premultiply(m.matrixWorld); note(m4.elements[12], m4.elements[13], m4.elements[14], contact ? CONTACT_LIFT : 0);
+      }
       return;
     }
     const pos = m.geometry.getAttribute('position');

@@ -284,12 +284,16 @@ const PRECIP_FRAG = /* glsl */`
 // the fog is up. Fades round the camera so it never reads as a slab when the
 // eye sits inside a layer.
 const BANK_VERT = /* glsl */`
+  attribute float aGround;   // the ground's height under the vertex (ground-hugging fog; 0 for a valley bank's flat lid)
+  attribute float aFade;     // 0 where the ground stands up through a valley bank's lid, 1 in the open
   varying vec3 vW;
   varying float vLayer;
+  varying float vFade;
   #include <fog_pars_vertex>
   void main() {
     vLayer = position.y;
-    vec4 wp = modelMatrix * vec4(position.x, position.y * 0.55 + 0.25, position.z, 1.0);
+    vFade = aFade;
+    vec4 wp = modelMatrix * vec4(position.x, position.y * 0.55 + 0.25 + aGround, position.z, 1.0);
     vW = wp.xyz;
     vec4 mvPosition = viewMatrix * wp;
     gl_Position = projectionMatrix * mvPosition;
@@ -304,6 +308,7 @@ const BANK_FRAG = /* glsl */`
   uniform float uRadius;
   varying vec3 vW;
   varying float vLayer;
+  varying float vFade;
   float bh( vec2 p ) { vec3 p3 = fract( vec3( p.xyx ) * 0.1031 ); p3 += dot( p3, p3.yzx + 33.33 ); return fract( ( p3.x + p3.y ) * p3.z ); }
   float bn( vec2 p ) { vec2 i = floor( p ); vec2 f = fract( p ); vec2 u = f * f * ( 3.0 - 2.0 * f );
     return mix( mix( bh( i ), bh( i + vec2( 1.0, 0.0 ) ), u.x ), mix( bh( i + vec2( 0.0, 1.0 ) ), bh( i + vec2( 1.0, 1.0 ) ), u.x ), u.y ); }
@@ -311,15 +316,22 @@ const BANK_FRAG = /* glsl */`
     vec2 q = vW.xz * 0.045 + vec2( uTime * 0.012, uTime * 0.005 ) + vLayer * 3.7;
     float n = bn( q ) * 0.55 + bn( q * 2.3 + 5.1 ) * 0.3 + bn( q * 5.9 - 2.7 ) * 0.15;
     float a = smoothstep( 0.32, 0.78, n ) * uBank * ( 0.26 - vLayer * 0.035 );
-    // Thin out at the edge of the sheet and right round the eye
+    // Thin out toward the edge of the sheet (a long smooth tail, squared: no visible rim from far away) and right round the eye
     float r = length( vW.xz - uCenter.xz ) / uRadius;
-    a *= 1.0 - smoothstep( 0.6, 1.0, r );
-    float e = length( vW - cameraPosition );
+    float edge = 1.0 - smoothstep( 0.2, 1.0, r );
+    a *= edge * edge * vFade;
+    vec3 toP = vW - cameraPosition;
+    float e = length( toP );
     a *= smoothstep( 2.0, 9.0, e );
+    // seen edge-on the stacked sheets would read as stripes: they thin out as the view goes flat
+    a *= smoothstep( 0.04, 0.3, abs( toP.y ) / max( e, 0.001 ) );
     if ( a < 0.003 ) discard;
     gl_FragColor = vec4( uColor, a );
   }
 `;
+
+/** The fog sheets: 260 units square in BANK_N cells a side, snapped to the cell grid as the view moves (the noise is in world coordinates, so nothing visibly jumps). */
+const BANK_SIZE = 260, BANK_N = 24, BANK_CELL = BANK_SIZE / BANK_N;
 
 /** Max precipitation particles per quality tier (instance count scales with intensity). */
 const PRECIP_MAX: Record<'high' | 'medium' | 'low', number> = { high: 5000, medium: 2800, low: 0 };
@@ -357,6 +369,8 @@ export interface WeatherFrameInput {
   fogBankScale?: number;
   /** The sim's valley bank (fog/ValleyFog.ts): sheets of drifting mist ride its top (world Y) at this opacity 0–1, instead of lying on the ground. */
   valleyBank?: { y: number; amount: number } | null;
+  /** The ground's height at (x, z): the fog of the weather (not a valley bank's lid) lies along it, instead of on the flat datum where a rise cuts it in a hard line. */
+  ground?: (x: number, z: number) => number;
   /** 0-1: the camera stands in the valley bank or the low cloud (fog/ValleyFog.nearMist): fine mist droplets drift past the lens. */
   mist?: number;
 }
@@ -385,6 +399,11 @@ export class WeatherRenderer {
   /** Fog bank sheets (one draw call). */
   private readonly _bankGeo: THREE.BufferGeometry;
   private readonly _bankMat: THREE.ShaderMaterial;
+  private readonly _bankGround: Float32Array;
+  private readonly _bankFade: Float32Array;
+  private _bankLid = NaN;
+  private _bankSnap: [number, number] = [NaN, NaN];
+  private _bankGroundAt = 0;
   private readonly _bank: THREE.Mesh;
 
   // Each session draws its own weather (visual only; tests seed WeatherSim directly)
@@ -439,7 +458,7 @@ export class WeatherRenderer {
     // Fog banks: 5 sheets 260 × 260 (y = layer index, remapped in the shader)
     const sheets: THREE.BufferGeometry[] = [];
     for (let l = 0; l < 5; l++) {
-      const g = new THREE.PlaneGeometry(260, 260, 1, 1);
+      const g = new THREE.PlaneGeometry(BANK_SIZE, BANK_SIZE, BANK_N, BANK_N);
       g.rotateX(-Math.PI / 2);
       g.translate(0, l, 0);
       sheets.push(g);
@@ -455,6 +474,10 @@ export class WeatherRenderer {
     this._bankGeo = new THREE.BufferGeometry();
     this._bankGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     this._bankGeo.setIndex(idx);
+    this._bankGround = new Float32Array(pos.length / 3);
+    this._bankGeo.setAttribute('aGround', new THREE.BufferAttribute(this._bankGround, 1));
+    this._bankFade = new Float32Array(pos.length / 3).fill(1);
+    this._bankGeo.setAttribute('aFade', new THREE.BufferAttribute(this._bankFade, 1));
     this._bankMat = new THREE.ShaderMaterial({
       uniforms: THREE.UniformsUtils.merge([
         THREE.UniformsLib.fog,
@@ -555,7 +578,8 @@ export class WeatherRenderer {
       bu.uTime.value = this._time;
       const fog = this._scene.fog as THREE.FogExp2 | null;
       if (fog) (bu.uColor.value as THREE.Color).copy(fog.color).multiplyScalar(1.08);
-      this._bank.position.set(f.focus.x, vb ? vb.y - 0.9 : 0, f.focus.z);
+      if (!f.ground) { this._bank.position.set(f.focus.x, vb ? vb.y - 0.9 : 0, f.focus.z); }
+      else this._layBank(f.focus.x, f.focus.z, f.ground, vb ? vb.y - 0.9 : null);
       (bu.uCenter.value as THREE.Vector3).set(f.focus.x, 0, f.focus.z);
     }
 
@@ -618,6 +642,41 @@ export class WeatherRenderer {
     this._boltT = 0.35;
     this._boltAz = az;
     this._boltSeed = (this._boltSeed + 17.3) % 997;
+  }
+
+  /**
+   * The sheets and the ground. Fog of the weather lies along the land: the sheets' vertices follow the ground (the highest of a vertex and its four
+   * neighbours, so a rise between two vertices does not poke through). A valley bank's sheets ride its flat lid instead and fade out where the
+   * ground stands up through it. Either way the mesh sits on the cell grid under the view, so a hillside meets the fog in a soft fade instead of
+   * cutting it along a hard line. Redone when the view crosses a cell, the lid moves or every ten seconds (the ground is graded as the game goes).
+   */
+  private _layBank(fx: number, fz: number, ground: (x: number, z: number) => number, lid: number | null): void {
+    const sx = Math.round(fx / BANK_CELL) * BANK_CELL, sz = Math.round(fz / BANK_CELL) * BANK_CELL;
+    this._bank.position.set(sx, lid ?? 0, sz);
+    const lidKey = lid ?? -1e9;
+    if (sx === this._bankSnap[0] && sz === this._bankSnap[1] && this._time - this._bankGroundAt < 10 && Math.abs(lidKey - this._bankLid) < 0.05) return;
+    this._bankSnap = [sx, sz]; this._bankGroundAt = this._time; this._bankLid = lidKey;
+    const n1 = BANK_N + 1, h = new Float32Array(n1 * n1), half = BANK_SIZE / 2, per = n1 * n1;
+    for (let j = 0; j < n1; j++) for (let i = 0; i < n1; i++) h[j * n1 + i] = ground(sx - half + i * BANK_CELL, sz - half + j * BANK_CELL);
+    for (let j = 0; j < n1; j++) for (let i = 0; i < n1; i++) {
+      let m = h[j * n1 + i];
+      if (i > 0) m = Math.max(m, h[j * n1 + i - 1]);
+      if (i < BANK_N) m = Math.max(m, h[j * n1 + i + 1]);
+      if (j > 0) m = Math.max(m, h[(j - 1) * n1 + i]);
+      if (j < BANK_N) m = Math.max(m, h[(j + 1) * n1 + i]);
+      for (let l = 0; l < 5; l++) {
+        const k = l * per + j * n1 + i;
+        if (lid === null) { this._bankGround[k] = m; this._bankFade[k] = 1; }
+        else {
+          // the lid is the sheet's own height (layer l stands 0.25 + 0.55 l above it): fade as the ground comes within a couple of units of it
+          this._bankGround[k] = 0;
+          const clear = lid + 0.25 + 0.55 * l - h[j * n1 + i];
+          this._bankFade[k] = Math.min(1, Math.max(0, (clear - 0.2) / 2.2));
+        }
+      }
+    }
+    (this._bankGeo.getAttribute('aGround') as THREE.BufferAttribute).needsUpdate = true;
+    (this._bankGeo.getAttribute('aFade') as THREE.BufferAttribute).needsUpdate = true;
   }
 
   dispose(): void {

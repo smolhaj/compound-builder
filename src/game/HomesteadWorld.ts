@@ -231,6 +231,8 @@ interface Built {
   /** The footprint with its porch / steps, and the body alone (computed once: hit tests run per tree, per animal, per frame). */
   fpPorch: Rect4;
   fpBody: Rect4;
+  /** The terrain version the lime plan lines were laid on (they are laid again when the ground is graded). */
+  markVer?: number;
   /** The plan of the retaining wall round its graded pad (sim/retainPlan.ts), null when the pad is gentle. */
   wall: PadPlan | null;
   /** The footing the ground asked for when it was drawn (buildkit/footing.ts; empty: none): later grading under it (a neighbor's pad, the road's bed) draws it again. */
@@ -1488,7 +1490,8 @@ export class HomesteadWorld {
     // a dry desert place: the channel off the place is a dry wash too (no running water drawn)
     if ((this.parcel.relief === 'bajada' && !this.parcel.creekHome) || !this.parcel.hasStream) this.stream.clear();
     else this.stream.build({
-      x0: this.center.x - 62, x1: this.center.x + 62, zAt: c.zAt, waterY: c.waterY, band: 3,
+      // the course runs on past the county road, thins into a marsh and sinks away there (not cut off square in the neighbor's field)
+      x0: this.center.x - 62, x1: this.center.x + 92, zAt: c.zAt, waterY: c.waterY, band: 3, taper: { from: this.center.x + 54, to: this.center.x + 88 },
       site: {
         ground: this.groundAt,
         blocked: (x, z, r, tree) => tree && this.treeClearance(x, z) < r,
@@ -1982,8 +1985,8 @@ export class HomesteadWorld {
       group.add(light);
     }
     // a plan nobody has started is laid out in lime on the ground, so it reads from the air (the stakes alone don't)
-    if (!below) group.add(planMark(def, opts.ground));
-    this._built.set(p.id, { placed: p, group, smoke, key: '', finished: false, padY: y, light, services: '000', opts, cover: def.level === 'cover', under, lod: below ? [] : this._lodLayers(group), far: false, fpPorch: r, fpBody: footprint(def, p.x, p.z, p.rot, false), wall, foot: opts.footing ? footingKeyOf(def, opts.footing) : undefined });
+    if (!below) group.add(planMark(def, opts.ground ?? this._markGround(group, y)));
+    this._built.set(p.id, { placed: p, group, smoke, key: '', finished: false, padY: y, light, services: '000', opts, cover: def.level === 'cover', under, lod: below ? [] : this._lodLayers(group), far: false, fpPorch: r, fpBody: footprint(def, p.x, p.z, p.rot, false), wall, foot: opts.footing ? footingKeyOf(def, opts.footing) : undefined, markVer: this.terrain.version });
     // a dome's buried works (the skirt ring and the lines under it, sim/dome/dig.ts): drawn as the pit is worked, hidden under the earth once it is filled
     if (def.level === 'cover') {
       const tr = tierOfKind(p.kind);
@@ -2626,6 +2629,26 @@ export class HomesteadWorld {
     return c;
   }
 
+  /** The ground's height at a point in a building group's own frame, relative to the group (the plan marks follow it). */
+  private _markGround(group: THREE.Object3D, y: number): (lx: number, lz: number) => number {
+    const gx = group.position.x, gz = group.position.z, th = group.rotation.y, c = Math.cos(th), sn = Math.sin(th);
+    return (lx, lz) => this.groundAt(gx + lx * c + lz * sn, gz - lx * sn + lz * c) - y;
+  }
+
+  /** Lay the lime lines of a plan nobody has started on the ground as it is now (a neighbor's pad changed it). */
+  private _relayMark(b: Built): void {
+    b.markVer = this.terrain.version;
+    if (b.finished || b.cover) return;
+    const old = b.group.getObjectByName('planMark');
+    if (!old || !old.visible) return;   // (a mark that is hidden is never shown again: the plan has been started)
+    const def = KIT[b.placed.kind], visible = old.visible;
+    b.group.remove(old);
+    old.traverse(o => (o as THREE.Mesh).geometry?.dispose());
+    const mark = planMark(def, this._markGround(b.group, b.padY));
+    mark.visible = visible;
+    b.group.add(mark);
+  }
+
   /** Show each structure at its construction stage (scaffold → frame → roof → siding). */
   syncProgress(list: readonly Structure[]): void {
     // bunker hardening fitted: rebuild those rooms with their fittings
@@ -2640,6 +2663,7 @@ export class HomesteadWorld {
     for (const st of list) {
       const b = this._built.get(st.id);
       if (!b) continue;
+      if (b.markVer !== this.terrain.version) this._relayMark(b);
       const stages = blueprintOf(st).stages;   // (the slope's and the local material's bill: its hours, not the plain blueprint's)
       const done = st.stage >= stages.length;
       const f = done ? 0 : st.done / stages[st.stage].hours;
@@ -2978,12 +3002,13 @@ export class HomesteadWorld {
   beginContact(): void { this.contact.begin(); }
 
   private _syncBands(): void {
+    const BAND_DROP = 0.1;   // u (2 ft): the most the floor may stand over the ground at a wall's foot and still shade it
     const c = this.contact, ws = this._ws;
     c.setLight(ws.sunDirection, ws.nightFactor);
     // wall-foot bands: a dark falloff along each side of every building, on its pad (rewritten only when the buildings change)
     let sum = this._built.size, fin = 0;
     for (const b of this._built.values()) { if (b.finished) fin++; sum += b.placed.x * 3.1 + b.placed.z * 1.7 + b.placed.rot; }
-    const key = `${c.wantsBands}|${this._built.size}|${fin}|${sum.toFixed(2)}`;
+    const key = `${c.wantsBands}|${this._built.size}|${fin}|${sum.toFixed(2)}|${this.terrain.version}`;   // (the ground version: a band written on ground that was graded again would float or sink)
     if (key !== this._bandKey) {
       this._bandKey = key;
       c.clearStatic(); c.begin();
@@ -3000,7 +3025,9 @@ export class HomesteadWorld {
             for (let i = 0; i < m; i++) {
               const ax = x0 + (x1 - x0) * i / m, az = z0 + (z1 - z0) * i / m, bx = x0 + (x1 - x0) * (i + 1) / m, bz = z0 + (z1 - z0) * (i + 1) / m;
               const mx = (ax + bx) / 2 + ox * W / 2, mz = (az + bz) / 2 + oz * W / 2, gy = this.groundAt(mx, mz);
-              c.strip(ax, az, bx, bz, Math.max(gy, b.padY), ox, oz, W, 0.9, gy >= b.padY ? groundNormal(this.groundAt, mx, mz, this._cN) : null);
+              // the band lies on the ground there; where the ground falls away from the floor (a pad's edge, a pier foundation on a slope) the wall does not meet it: no band
+              if (b.padY - gy > BAND_DROP) continue;
+              c.strip(ax, az, bx, bz, gy, ox, oz, W, 0.9, groundNormal(this.groundAt, mx, mz, this._cN));
             }
           }
         }
@@ -3577,7 +3604,7 @@ export class HomesteadWorld {
     writeSeasonUniforms(p, climateFor(this.climate));
     writeWaterLock(waterLock);
     this.terrain.update();
-    this.ridges.update();
+    this.ridges.update((this._ws.scene.fog as THREE.FogExp2 | null)?.density ?? 0);
     this._clock += dt;
     ForestRenderer.setWindTime(this._clock);
     ForestRenderer.setGust(this.air.wind);
@@ -3684,15 +3711,25 @@ function planMark(def: KitPieceDef, ground?: (lx: number, lz: number) => number)
     }
     return g;
   }
-  const hx = def.cellsX * CELL / 2, hz = def.cellsZ * CELL / 2, w = 0.04, y = 0.012;
-  const strip = (sx: number, sz: number, x: number, z: number) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(sx, sz).rotateX(-Math.PI / 2), LIME);
-    m.position.set(x, y, z);
-    m.renderOrder = 1;
-    g.add(m);
+  // the four sides as ribbons laid on the ground (a vertex every half unit at the ground's height there, in the group's own frame): on a slope a flat
+  // strip would hang in the air on one side and sink into the hill on the other
+  const hx = def.cellsX * CELL / 2, hz = def.cellsZ * CELL / 2, w = 0.04, lift = 0.012, gr = ground ?? (() => 0);
+  const pos: number[] = [], idx: number[] = [];
+  const side = (x0: number, z0: number, x1: number, z1: number): void => {
+    const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(len / 0.5)), nx = -(z1 - z0) / len * w / 2, nz = (x1 - x0) / len * w / 2;
+    for (let i = 0; i <= n; i++) {
+      const x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * i / n, base = pos.length / 3;
+      pos.push(x - nx, gr(x - nx, z - nz) + lift, z - nz, x + nx, gr(x + nx, z + nz) + lift, z + nz);
+      if (i > 0) idx.push(base - 2, base - 1, base, base - 1, base + 1, base);
+    }
   };
-  strip(2 * hx + w, w, 0, -hz); strip(2 * hx + w, w, 0, hz);
-  strip(w, 2 * hz - w, -hx, 0); strip(w, 2 * hz - w, hx, 0);
+  side(-hx - w / 2, -hz, hx + w / 2, -hz); side(hx + w / 2, hz, -hx - w / 2, hz); side(-hx, hz - w / 2, -hx, -hz + w / 2); side(hx, -hz + w / 2, hx, hz - w / 2);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  const m = new THREE.Mesh(geo, LIME);
+  m.renderOrder = 1;
+  g.add(m);
   return g;
 }
 

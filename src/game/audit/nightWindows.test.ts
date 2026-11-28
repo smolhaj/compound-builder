@@ -12,8 +12,8 @@ import { KIT } from '../buildkit/kit';
 const env = (k: string): string | undefined => (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env[k];
 
 describe('night windows follow the household', () => {
-  it('lights each home whose household is awake, and only those', { timeout: 120_000 }, () => {
-    const a = buildAuditWorld({ ...CLASSIC, region: 'ozarks' }, 7, 'built', 1, 'medium', true);
+  for (const region of ['ozarks', 'mountain_west', 'appalachia', 'plains'] as const) it(`lights each home whose household is awake, and only those (${region})`, { timeout: 120_000 }, () => {
+    const a = buildAuditWorld({ ...CLASSIC, region }, 7, 'built', 1, 'medium', true);
     const { world, g } = a;
     const homes = g.structures.filter(s => !s.unplaced && (KIT[s.kind]?.sleeps ?? 0) > 0 && s.kind !== 'bunker_hatch').sort((x, y) => KIT[y.kind].sleeps - KIT[x.kind].sleeps);
     expect(homes.length, 'a compound with several homes').toBeGreaterThanOrEqual(3);

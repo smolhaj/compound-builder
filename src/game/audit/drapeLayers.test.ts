@@ -3,6 +3,8 @@
  * the gravel aprons, the ground cover's cards, litter and stones) must sit on the ground the world draws NOW. The scene is built, lived in for a
  * year, then more is staked next to it (its pad is graded: the ground under what was already draped changes) and the layers are measured again.
  * Before the layers followed the terrain, a skirt lay up to 0.35 u (7 ft) over the new ground, or 0.1 u under it.
+ * The wall-foot bands (contact shadows) and the lime lines of a plan nobody has started are measured too: before they followed the ground, a band hung up to
+ * 1 u (20 ft) over a slope below the pad's edge and a plan's lime lines up to 1.4 u over it or 0.5 u under it.
  * AUDIT_FULL=1 runs all 14 steep lots and every region (slow).
  */
 import { describe, expect, it } from 'vitest';
@@ -49,6 +51,7 @@ describe('layers draped on the ground follow the ground when it is graded again'
         const bad = (tag: string): string[] => drapeLayers(a.scene, G).filter(r => r.min < -DRAPE_TOL || r.max > DRAPE_TOL).map(r => `${tag} ${r.layer}: ${r.min.toFixed(3)}..${r.max.toFixed(3)} u over ${r.n} points (worst at ${r.at.map(v => v.toFixed(1))})`);
         const rows0 = drapeLayers(a.scene, G);
         expect(rows0.some(r => r.layer === 'path_skirts'), 'the skirts are drawn').toBe(true);
+        expect(rows0.some(r => r.layer === 'contact_shadows'), 'the wall-foot bands are drawn').toBe(true);
         expect(bad('built')).toEqual([]);
         // stake more next to what stands (not finished: the layers' own keys do not change, only the ground does)
         for (const [k, dx, dz] of LATE_KINDS) {
@@ -62,6 +65,7 @@ describe('layers draped on the ground follow the ground when it is graded again'
         }
         world.syncStructures(a.g.structures.filter(x => !x.unplaced)); world.syncProgress(a.g.structures);
         frame();
+        expect(drapeLayers(a.scene, G).some(r => r.layer === 'plan_mark'), 'the lime lines of the new plans are drawn').toBe(true);
         expect(bad('after staking')).toEqual([]);
       });
     }

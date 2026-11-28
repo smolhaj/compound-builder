@@ -31,7 +31,7 @@ import { phaseWeights, type DayPhase } from './sky/dayPhase';
 import { installSeasonShaderPatch } from './season/seasonShader';
 import { weatherFogAerialScale } from './fog/aerialFog';
 import { gradeDelta, oasisFactors, FIRE_HAZE, GOLD_HAZE, type GradeDelta } from './post/oasisGrade';
-import { AERIAL_TINT, NO_HEIGHT_FOG, installHeightFogPatch, setAerialSky, setHeightFog as applyHeightFog, type HeightFogParams } from './fog/heightFog';
+import { AERIAL_TINT, NO_HEIGHT_FOG, valleyBankAerialScale, installHeightFogPatch, setAerialSky, setHeightFog as applyHeightFog, type HeightFogParams } from './fog/heightFog';
 
 export type Quality = 'high' | 'medium' | 'low';
 
@@ -615,7 +615,9 @@ export class WorldScene {
     // rain, snow and storm: the valley bank and low cloud thin out as the camera climbs, so an aerial view of a storm still shows the compound
     // (eye level keeps the full wall of weather; a pure fog day, with no precipitation, is left as it is)
     const hf = this._hfog, precip = Math.min(1, Math.max(wx.rain, wx.snow) * 1.5), hk = 1 - precip * (1 - weatherFogAerialScale(this.camera.position.y));
-    applyHeightFog(this._quality === 'low' || !this.scene.fog ? NO_HEIGHT_FOG : hk >= 0.999 ? hf : { ...hf, bankDensity: hf.bankDensity * hk, cloudDensity: hf.cloudDensity * hk });
+    // from well above the valley bank (a high view over the land) the mist pool thins to half: the white sea with the contour edge is the dawn and rain look, not the noon one
+    const bk = valleyBankAerialScale(this.camera.position.y - hf.bankTop);
+    applyHeightFog(this._quality === 'low' || !this.scene.fog ? NO_HEIGHT_FOG : hk >= 0.999 && bk >= 0.999 ? hf : { ...hf, bankDensity: hf.bankDensity * hk * bk, cloudDensity: hf.cloudDensity * hk });
     setAerialSky(this._quality === 'low' || !this.scene.fog ? null : skyHorizonUniforms(), AERIAL_TINT);
 
     this.scene.environmentIntensity = 0.15 + (1 - wn) * 0.19;
