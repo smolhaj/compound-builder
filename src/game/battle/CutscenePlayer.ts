@@ -328,6 +328,7 @@ export class CutscenePlayer {
       gap: kind === 'gap' ? sceneCaption(plan, sc, 'gap', this.d.seed) : null,
       progress: Math.min(1, this._real / Math.max(1, plan.totalReal)),
       wake: kind === 'tail' && !!sc.wake,
+      lock: kind === 'lead' && (this.lastLock?.beatT ?? -1) >= 0,
     });
   }
 }
