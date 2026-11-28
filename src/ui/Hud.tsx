@@ -20,6 +20,8 @@ import { TitleCards } from './hud/TitleCards';
 import { MaybePages, Page } from './hud/SubPages';
 import { FARM_VIEWS, type FarmView } from './hud/farmViews';
 import { drawerFrame, useDrawerKeys, useHintBottom, useWindowSize } from './hud/drawerHooks';
+import { cameraHint, goalChipOnly } from './hud/cameraHud';
+import { useCameraHud } from './hud/useCameraHud';
 import { useDrawerStore } from '../store/drawerStore';
 import { BAR_H, barBottom, hostOf, type DrawerId } from './hud/drawerRegistry';
 import { CAMERAS, CAMERA_TIP, VIEWS } from './hud/viewOptions';
@@ -273,6 +275,7 @@ export function Hud() {
   const supPage = useDrawerStore(d => d.pages.supplies) ?? 'stores';
   const { vw: winW, vh: winH } = useWindowSize();
   useDrawerKeys(A);
+  useCameraHud();
   // anything that asks for the Board (a chip, the menu, a link) opens its drawer in layout A
   useEffect(() => { if (A && boardOpen) { useDrawerStore.getState().show('board'); useWorldStore.getState().setBoardOpen(false); } }, [A, boardOpen]);
   const wantTab = A ? dOpen : null, [lastWant, setLastWant] = useState(wantTab);
@@ -378,7 +381,7 @@ export function Hud() {
 
       {/* Left: build menu (groups) · projects under way · the log */}
       {A && <>
-        {!w.hudHidden && !g.tool && !g.spendAsk && !boardOpen && <WhatToDoCard />}
+        {(!w.hudHidden || goalChipOnly(w.cameraMode, w.hudHidden)) && !g.tool && !g.spendAsk && !boardOpen && <WhatToDoCard chip={goalChipOnly(w.cameraMode, w.hudHidden)} />}
         <ActionBar alerts={barAlerts} dim={dimTabs} fresh={freshTabs} tickerOn={tickerOn} />
         {(!!g.spendAsk || !!g.tool || !!g.stakedNote) && <div data-testid="tool-card" style={{ position: 'fixed', left: 16, top: 10 + 44 * w.uiScale + 8, zIndex: 4, width: 280, boxSizing: 'border-box', transform: `scale(${w.uiScale})`, transformOrigin: 'top left', background: 'rgba(20,22,18,0.90)', border: '1px solid rgba(255,255,255,0.16)', borderRadius: 8, padding: '4px 10px 8px', fontSize: 12.5, color: '#f2efe4', boxShadow: '0 6px 18px rgba(0,0,0,.5)' }}>{leftFooter}</div>}
       </>}
@@ -790,9 +793,7 @@ export function Hud() {
       </div>}
       {w.cameraMode !== 'diorama' && (
         <div style={{ ...panel, position: 'fixed', top: w.layout === 'a' ? 10 + 44 * w.uiScale + 8 : 54, left: '50%', transform: 'translateX(-50%)', fontSize: 12 }}>
-          {w.cameraMode === 'walk' ? 'WASD to walk · drag or click to look · Shift to run · Esc to leave'
-            : w.cameraMode === 'fly' ? 'WASD + Space / C to fly · wheel sets speed · Esc to leave'
-            : 'Cinematic tour · Esc to leave'}
+          {cameraHint(w.cameraMode, w.hudHidden)}
         </div>
       )}
       {!A && <HomeLine />}

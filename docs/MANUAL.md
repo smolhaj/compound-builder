@@ -292,7 +292,7 @@ Letters open panels only in the Diorama camera and not while a tool is armed or 
 | M | Open or close the Shop and money. |
 | V | Cycle the building view: Walls, Cutaway, X-ray. |
 | U | Underground view: see-through ground, bunker rooms cut open. |
-| H | Hide or show the panels to see the whole map. |
+| H | Hide or show the panels to see the whole map. The Walk, Fly and Tour cameras fold the panels away when you enter (the goal card shrinks to a chip); H brings them back, and leaving the camera puts back whatever was open. |
 | Arrow keys | Pan the Diorama camera. |
 | R | While placing a building: rotate it (flip a yard). |
 | S | While placing: drop the piece at the snap point under the pointer. |
@@ -304,7 +304,7 @@ Letters open panels only in the Diorama camera and not while a tool is armed or 
 
 ### Views and cameras
 
-The bottom bar also has building views (Walls, Cutaway, X-ray), Underground, and the cameras: Diorama (orbit and pan with the arrow keys), Walk (eye-level, you steer), Fly (a free drone) and Tour (an automatic tour of the finished buildings with captions). The movement keys for Walk and Fly are in the Keys table above. The View box holds the season and weather look, graphics quality, the frame rate cap and the overlays: Blueprint, Sightlines, Terrain, Weak spots and the property line. Photo mode keeps captioned pictures in an album and the chronicle.
+The bottom bar also has building views (Walls, Cutaway, X-ray), Underground, and the cameras: Diorama (orbit and pan with the arrow keys), Walk (eye-level, you steer), Fly (a free drone) and Tour (an automatic tour of the finished buildings with captions). The movement keys for Walk and Fly are in the Keys table above. Walk, Fly and Tour close the open panel and the View box and fold the goal card to a one-line chip so the view is clear; H brings the panels back, and Esc leaves the camera and restores what was open. The View box holds the season and weather look, graphics quality, the frame rate cap and the overlays: Blueprint, Sightlines, Terrain, Weak spots and the property line. Photo mode keeps captioned pictures in an album and the chronicle.
 
 ### Graphics quality
 

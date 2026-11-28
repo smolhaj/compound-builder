@@ -187,7 +187,7 @@ describe('the clock runs through the siege exactly once', () => {
     expect(done.clock.t).toBe(direct.clock.t);
     expect(done.stock.canned).toBe(direct.stock.canned);
     expect(JSON.stringify(done.personState)).toBe(JSON.stringify(direct.personState));
-  }, 20_000);
+  }, 120_000);   // heavy: a whole siege committed to the clock (about 10 s on a loaded box)
 });
 
 describe('the scenes people watch', () => {
@@ -294,7 +294,7 @@ describe('the lock: you decide, then you watch', () => {
     useGameStore.getState().endCutscene();
     expect(useGameStore.getState().cutscene).toBeNull();
     expect(useGameStore.getState().game.gate.card).toBeNull();
-  }, 30_000);
+  }, 120_000);   // heavy: a staged siege through the store (several seconds alone, more in a parallel suite)
 });
 
 /** A night game with a gang at the gate whose plan is a siege of 3+ scenes. */
@@ -388,7 +388,7 @@ describe('one change of stance between scenes', () => {
     expect(useGameStore.getState().game.clock.t).toBeCloseTo(t0 + c.plan!.totalGame / 86_400, 9);
     useGameStore.getState().endCutscene();
     expect(useGameStore.getState().cutscene).toBeNull();
-  }, 30_000);
+  }, 120_000);   // heavy: a staged siege through the store (several seconds alone, more in a parallel suite)
 });
 
 describe('a night break-in plays as a short single scene', () => {
