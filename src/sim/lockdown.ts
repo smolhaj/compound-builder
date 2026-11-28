@@ -7,10 +7,10 @@
  * (`SALLY_HOLD`), and the lock cycles one gate at a time (sim/dome/vehiclePort). It does not say whether a gate stood open when the crew arrived, so this
  * module decides that from the home as it stands, on its own seeded stream:
  *
- *   closed         a dome in air lockdown, a guard on shift at night, or simply the small hours with nobody expecting anyone: the gate is shut and latched
+ *   closed         everything else (a dome in air lockdown, the working day, the small hours): the gate is shut and latched
  *                  before the first frame; no beat, closed throughout.
- *   open           a family vehicle out on a run and due back (the gate is held for it), the working day (traffic in and out), or, rarely, a gate someone
- *                  forgot to shut. The crew sees it at the end of the approach and closes it: a short beat at the end of the first scene's lead-in.
+ *   open           only a family vehicle out on a run and due back (the gate is held for it); owner decision, almost never. The working day and a forgotten
+ *                  gate are reachable only through `lockdownOptions.force`. The crew sees it at the end of the approach and closes it: a short beat at the end of the first scene's lead-in.
  *
  * The beat is part of the first scene's lead-in (the crew is still on the road, frozen in the first frame of the fight), so it always lands before a raider
  * reaches the line: `real` playback seconds added to the lead, `game` seconds it stands for (20 to 40), none added to the game clock (the clock runs through
@@ -46,14 +46,13 @@ export interface LockFacts {
   seed: number;
 }
 
-/** Odds that a gate stands open at the moment a raid arrives (PROPOSED), by what is going on. */
+/**
+ * Odds that a gate stands open at the moment a raid arrives. Owner decision 2026-11-28: almost never; only when a family vehicle is out on a run and due back
+ * (the gate is held for it). The working day and a gate forgotten after dark are NOT real triggers (they stay reachable through `lockdownOptions.force`, for QA).
+ */
 export const OPEN_ODDS = {
   /** A vehicle out on a run, in the hours it would be coming home. */
-  vehicle: 0.7,
-  /** The working day (6 AM to 8 PM): traffic in and out. Less often with a guard on shift. */
-  daytime: 0.55, daytimeGuarded: 0.25,
-  /** After dark with nobody on the gate: someone forgot. */
-  leftOpen: 0.12,
+  vehicle: 0.3,
 } as const;
 /** The working day, in hours. */
 export const DAY = { from: 6, to: 20 } as const;
@@ -112,15 +111,11 @@ export const lockdownOptions: { force: 'open' | 'shut' | null } = { force: null 
 /** Did the gate stand open when the raid arrived, and why. Deterministic in the facts. */
 export function gateWasOpen(f: LockFacts): { open: boolean; reason: OpenReason | null } {
   if (!f.gate || !f.fight) return { open: false, reason: null };
-  if (lockdownOptions.force) return lockdownOptions.force === 'open' ? { open: true, reason: 'daytime' } : { open: false, reason: null };
+  if (lockdownOptions.force === 'shut') return { open: false, reason: null };
+  if (lockdownOptions.force === 'open') return { open: true, reason: f.vehicleAway ? 'vehicle' : f.hour >= DAY.from && f.hour < DAY.to ? 'daytime' : 'left_open' };
   if (f.sealed) return { open: false, reason: null };
-  const r = mulberry32(f.seed * 2713 + 41);
-  const day = f.hour >= DAY.from && f.hour < DAY.to;
-  const roll = r();
-  if (f.vehicleAway && f.hour >= DAY.from && f.hour < 22 && roll < OPEN_ODDS.vehicle) return { open: true, reason: 'vehicle' };
-  if (day) return roll < (f.guards > 0 ? OPEN_ODDS.daytimeGuarded : OPEN_ODDS.daytime) ? { open: true, reason: 'daytime' } : { open: false, reason: null };
-  // after dark: a guard on the gate shuts it; with nobody there, one night in eight someone forgot
-  return f.guards === 0 && roll < OPEN_ODDS.leftOpen ? { open: true, reason: 'left_open' } : { open: false, reason: null };
+  const roll = mulberry32(f.seed * 2713 + 41)();
+  return f.vehicleAway && f.hour >= DAY.from && f.hour < 22 && roll < OPEN_ODDS.vehicle ? { open: true, reason: 'vehicle' } : { open: false, reason: null };
 }
 
 /** The lines of the beat: the watch calls it, the runner answers when it is done. */

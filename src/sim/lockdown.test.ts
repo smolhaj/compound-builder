@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { BEAT, beatReal, gateWasOpen, lockPose, planLockdown, type LockFacts } from './lockdown';
+import { afterEach } from 'vitest';
+import { BEAT, beatReal, gateWasOpen, lockdownOptions, lockPose, planLockdown, type LockFacts } from './lockdown';
 
-const base: LockFacts = { hour: 12, gate: true, sealed: false, guards: 0, vehicleAway: false, fight: true, seed: 1 };
+const base: LockFacts = { hour: 12, gate: true, sealed: false, guards: 0, vehicleAway: true, fight: true, seed: 1 };
+afterEach(() => { lockdownOptions.force = null; });
 const crew = [{ id: 'h_a', name: 'Elena' }, { id: 'h_b', name: 'Sam' }];
 /** A seed whose roll says open for the given facts. */
 const openSeed = (f: LockFacts): number => { for (let s = 1; s < 500; s++) if (gateWasOpen({ ...f, seed: s }).open) return s; throw new Error('none'); };
-const shutSeed = (f: LockFacts): number => { for (let s = 1; s < 500; s++) if (!gateWasOpen({ ...f, seed: s }).open) return s; throw new Error('none'); };
 
 describe('lockdown rule', () => {
   it('is deterministic in the facts', () => {
@@ -20,7 +21,7 @@ describe('lockdown rule', () => {
   it('open at the start: a beat of 20-40 game seconds is scheduled, inside the lead-in and complete before the fight', () => {
     const f = { ...base, seed: openSeed(base) };
     const p = planLockdown(f, crew);
-    expect(p.openAtStart).toBe(true); expect(p.reason).toBe('daytime');
+    expect(p.openAtStart).toBe(true); expect(p.reason).toBe('vehicle');
     const b = p.beat!;
     expect(b.game).toBeGreaterThanOrEqual(20); expect(b.game).toBeLessThanOrEqual(40);
     expect(b.travel).toBeGreaterThanOrEqual(BEAT.travel[0]); expect(b.travel).toBeLessThanOrEqual(BEAT.travel[1]);
@@ -44,7 +45,7 @@ describe('lockdown rule', () => {
     let prev = -1; for (let k = 0; k <= 40; k++) { const c = at(b.real * k / 40).closed; expect(c).toBeGreaterThanOrEqual(prev - 1e-9); prev = c; }
   });
   it('shut at the start: no beat, shut and latched in every scene and segment', () => {
-    const f = { ...base, hour: 2.25, guards: 1, seed: 3 };
+    const f = { ...base, hour: 2.25, guards: 1, vehicleAway: false, seed: 3 };
     const p = planLockdown(f, crew);
     expect(p.openAtStart).toBe(false); expect(p.beat).toBeNull(); expect(beatReal(p)).toBe(0);
     for (const scene of [0, 1, 2]) for (const seg of ['gap', 'lead', 'fight', 'tail'] as const) for (const t of [0, 1, 5]) {
@@ -56,18 +57,23 @@ describe('lockdown rule', () => {
     const p = planLockdown({ ...base, seed: openSeed(base) }, crew);
     for (const [scene, seg] of [[0, 'fight'], [0, 'tail'], [1, 'lead'], [1, 'fight'], [2, 'fight']] as const) { const q = lockPose(p, scene, 'fight' === seg ? seg : seg, 3, 9); expect(q.closed).toBe(1); expect(q.latched).toBe(true); }
   });
-  it('at night with a guard on shift it is never open; with nobody, rarely', () => {
-    const night = { ...base, hour: 2.25 };
-    for (let s = 1; s < 300; s++) expect(gateWasOpen({ ...night, guards: 1, seed: s }).open).toBe(false);
-    const n = Array.from({ length: 300 }, (_, i) => gateWasOpen({ ...night, seed: i + 1 }).open).filter(Boolean).length;
-    expect(n).toBeGreaterThan(5); expect(n).toBeLessThan(90);
-    expect(gateWasOpen({ ...night, seed: openSeed(night) }).reason).toBe('left_open');
+  it('owner decision: open at arrival only for a vehicle out on a run, and then not always', () => {
+    // no vehicle out: never open, whatever the hour or the guards
+    for (const hour of [2.25, 9, 12, 15, 21]) for (const guards of [0, 1]) for (let sd = 1; sd < 200; sd++) expect(gateWasOpen({ ...base, hour, guards, vehicleAway: false, seed: sd }).open).toBe(false);
+    // a vehicle out in the day: sometimes (about a third), never at 3 AM
+    const n = Array.from({ length: 300 }, (_, i) => gateWasOpen({ ...base, seed: i + 1 })).filter(x => x.open);
+    expect(n.length).toBeGreaterThan(40); expect(n.length).toBeLessThan(160);
+    expect(n.every(x => x.reason === 'vehicle')).toBe(true);
+    for (let sd = 1; sd < 200; sd++) expect(gateWasOpen({ ...base, hour: 3, seed: sd }).open).toBe(false);
   });
-  it('a vehicle on a run holds the gate open in the day more often than not', () => {
-    const f = { ...base, vehicleAway: true };
-    const n = Array.from({ length: 300 }, (_, i) => gateWasOpen({ ...f, seed: i + 1 })).filter(x => x.reason === 'vehicle').length;
-    expect(n).toBeGreaterThan(150);
-    expect(shutSeed(base)).toBeGreaterThan(0);
+  it('the working-day and forgotten-after-dark cases stay reachable through the QA override only', () => {
+    lockdownOptions.force = 'open';
+    expect(gateWasOpen({ ...base, vehicleAway: false, hour: 12 })).toEqual({ open: true, reason: 'daytime' });
+    expect(gateWasOpen({ ...base, vehicleAway: false, hour: 2.25 })).toEqual({ open: true, reason: 'left_open' });
+    const p = planLockdown({ ...base, vehicleAway: false, hour: 2.25 }, crew);
+    expect(p.openAtStart).toBe(true); expect(p.beat).not.toBeNull();
+    lockdownOptions.force = 'shut';
+    expect(gateWasOpen({ ...base, seed: 5 }).open).toBe(false);
   });
   it('one person on the place calls and runs; none gives narration only', () => {
     const f = { ...base, seed: openSeed(base) };
