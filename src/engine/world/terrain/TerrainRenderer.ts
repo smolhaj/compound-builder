@@ -516,6 +516,8 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
 export class TerrainRenderer {
   private readonly _scene: THREE.Scene;
   private _mesh: THREE.Mesh | null = null;
+  /** Counts up whenever the drawn ground changed (built, or a rect of it re-sampled): whatever was draped on it at the old height is stale. */
+  version = 0;
   private _u: Record<string, THREE.IUniform> | null = null;
   private _look: RegionLook | null = null;
   private _kind: RegionKind = 'mountain';
@@ -645,6 +647,7 @@ export class TerrainRenderer {
     mesh.frustumCulled = false;
     this._scene.add(mesh);
     this._mesh = mesh;
+    this.version++;
     if (this._opacity < 1) this.setOpacity(this._opacity);
     this.update();
   }
@@ -684,6 +687,7 @@ export class TerrainRenderer {
     if (retriangulate(am, hv, i0, i1 < 0 ? NX - 1 : i1, j0, j1 < 0 ? zs.length - 1 : j1, NX)) { const ix = geo.getIndex(); if (ix) ix.needsUpdate = true; }
     pos.needsUpdate = aF.needsUpdate = aD.needsUpdate = true;
     geo.computeVertexNormals();
+    this.version++;
   }
 
   /** The ground's live grass colors (the ground cover tints from these same objects) and its dry share. */

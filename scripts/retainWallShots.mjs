@@ -104,6 +104,8 @@ try {
   const shot = async name => {
     // FORCE_FAR=1 draws every wall's distance level (the leaning slab) in place of its stones, to see what the swap looks like
     if (process.env.FORCE_FAR) await page.evaluate(() => { for (const m of window.__cb.world.walls.group.children) m.visible = /_far$/.test(m.name); });
+    if (process.env.WALLK) await page.evaluate(k => { const seen = new Set(); for (const m of window.__cb.world.walls.group.children) { const c = m.geometry.attributes.color; if (seen.has(c)) continue; seen.add(c); for (let i = 0; i < c.array.length; i++) c.array[i] = Math.min(1, c.array[i] * k); c.needsUpdate = true; } }, Number(process.env.WALLK));   // (experiment: how bright must the stone be to read as stone in the shade?)
+    if (process.env.CAST) await page.evaluate(() => { for (const m of window.__cb.world.walls.group.children) m.castShadow = true; window.__cb.ws.invalidateShadows?.(); });   // (experiment: do the stones cast a shadow onto the ground in front of them?)
     await page.evaluate(() => window.__cb.qa.renderFull('high'));
     const f = `${out}/${String(++n).padStart(2, '0')}-${name}.png`;
     await page.screenshot({ path: f, timeout: 120000 });
@@ -117,7 +119,7 @@ try {
           cb.ws.scene.traverse(o => { if (o.isMesh && o.name === 'terrain') terr.push(o); });
           rc.setFromCamera(new T.Vector2(px / 1280 * 2 - 1, -(py / 800) * 2 + 1), cam);
           const my = (x, z) => { const r = new T.Raycaster(new T.Vector3(x, 80, z), dn, 0, 200); const h = r.intersectObjects(terr, false); return h.length ? +h[0].point.y.toFixed(3) : null; };
-          return rc.intersectObjects(cb.ws.scene.children, true).filter(h => h.object.visible).slice(0, 4).map(h => { let o = h.object; const names = []; while (o) { names.push(o.name || o.type); o = o.parent; } return { d: +h.distance.toFixed(2), p: h.point.toArray().map(v => +v.toFixed(3)), meshY: my(h.point.x, h.point.z), fnY: +cb.world.groundAt(h.point.x, h.point.z).toFixed(3), names: names.slice(0, 3) }; });
+          return rc.intersectObjects(cb.ws.scene.children, true).filter(h => h.object.visible).slice(0, 4).map(h => { let o = h.object; const names = []; while (o) { names.push(o.name || o.type); o = o.parent; } return { d: +h.distance.toFixed(2), p: h.point.toArray().map(v => +v.toFixed(3)), meshY: my(h.point.x, h.point.z), fnY: +cb.world.groundAt(h.point.x, h.point.z).toFixed(3), names: names.slice(0, 3), ny: h.face ? +h.face.normal.y.toFixed(2) : null, col: h.object.material?.color?.getHexString?.() }; });
         }, [px, py])));
       }
     }

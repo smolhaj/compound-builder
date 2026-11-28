@@ -53,7 +53,21 @@ function stairGaps(run: WallRun, stairs: readonly WallStair[]): Array<[number, n
   return out.sort((a, b) => a[0] - b[0]);
 }
 
+/**
+ * How much lighter the wall stone is than its first draw (which rendered black in any shade: a face in the lee of the sun is lit by the sky alone, and
+ * stone at 10 % lightness gives a hole under the sunlit coping that reads as the shadow of a slab hovering over the ground). Lifted so a shaded face
+ * shows its courses, still darker than the coping.
+ */
+const LIFT = 2.2;
+/** The coping and the tread slabs, lit from above, were already pale: lifted less so they stay lighter than the face under them. */
+const COPING_LIFT = 1.4;
 const stone = (r: () => number, low: number): THREE.Color => {
+  const c = stoneBase(r, low);
+  const hsl = { h: 0, s: 0, l: 0 };
+  c.getHSL(hsl);
+  return c.setHSL(hsl.h, hsl.s, Math.min(0.5, hsl.l * LIFT));
+};
+const stoneBase = (r: () => number, low: number): THREE.Color => {
   const c = new THREE.Color();
   // warm gray-buff fieldstone; the foot is darker and greener (damp, moss), now and then a rust-stained or pale block
   const mossy = low > 0 && r() < 0.35 * low;
@@ -78,7 +92,7 @@ function stairParts(parts: THREE.BufferGeometry[], s: WallStair, ground: Ground,
     const low = Math.min(gy, T - 0.03) - 0.03;
     // riser block, the tread slab on it, a cheek stone at each side stepping up with the flight
     box(parts, cx, (low + T - 0.016) / 2, cz, ld, T - 0.016 - low, W - 0.012, yaw, stone(r, 0.6));
-    box(parts, cx, T - 0.008, cz, ld + 0.008, 0.016, W, yaw, new THREE.Color().setHSL(0.09, 0.05, 0.19 + 0.05 * r()));
+    box(parts, cx, T - 0.008, cz, ld + 0.008, 0.016, W, yaw, new THREE.Color().setHSL(0.09, 0.05, (0.19 + 0.05 * r()) * COPING_LIFT));
     for (const sg of [-1, 1]) box(parts, cx + px * sg * (W / 2 + RW.CHEEK / 2), (low + T + 0.03) / 2, cz + pz * sg * (W / 2 + RW.CHEEK / 2), ld, T + 0.03 - low, RW.CHEEK, yaw, stone(r, 0.3));
   }
 }
@@ -169,7 +183,7 @@ function stretchNear(parts: THREE.BufferGeometry[], plan: PadPlan, run: WallRun,
       let dd = 0;   // (leaning back from the same base as the courses: from the plan's foot it would stand proud of them wherever the footing went deeper)
       const dc = cut ? (face - 0.015 + backCut) / 2 : (face + 0.015 + backFill) / 2;
       dd = cut ? backCut - face + 0.015 : face + 0.015 - backFill;
-      box(parts, ox + tx * sc + nx * dc, top + COPING_T / 2 - 0.002, oz + tz * sc + nz * dc, (s1 - s0) - 0.004, COPING_T, dd, yaw0, new THREE.Color().setHSL(0.1, 0.03, 0.17 + 0.06 * r()));
+      box(parts, ox + tx * sc + nx * dc, top + COPING_T / 2 - 0.002, oz + tz * sc + nz * dc, (s1 - s0) - 0.004, COPING_T, dd, yaw0, new THREE.Color().setHSL(0.1, 0.03, (0.17 + 0.06 * r()) * COPING_LIFT));
     }
     // weep holes: a dark square low in the face every couple of metres, with a lip of drain pipe
     const nh = Math.floor((b - a) / 0.4);
@@ -203,7 +217,7 @@ function leanSlab(parts: THREE.BufferGeometry[], cx: number, y0: number, cz: num
 /** The far version of one stretch: a battered slab per sample pair and a coping line. */
 function stretchFar(parts: THREE.BufferGeometry[], plan: PadPlan, run: WallRun, i0: number, i1: number, k: number, ground: Ground): void {
   const [tx, tz] = TAN[run.side], [nx, nz] = NOR[run.side], yaw0 = Math.atan2(-tz, tx);
-  const c = new THREE.Color().setHSL(0.08, 0.08, 0.12), cc = new THREE.Color().setHSL(0.09, 0.05, 0.19);
+  const c = new THREE.Color().setHSL(0.08, 0.08, 0.12 * LIFT), cc = new THREE.Color().setHSL(0.09, 0.05, 0.19 * COPING_LIFT);
   const gaps = stairGaps(run, plan.stairs), [ox, oz] = run.pts[0];
   const seg = Math.hypot(run.pts[1][0] - run.pts[0][0], run.pts[1][1] - run.pts[0][1]);
   for (let i = i0; i < i1; i++) {

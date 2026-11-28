@@ -246,3 +246,41 @@ export function crownsOverBuildings(world: HomesteadWorld, frac = CROWN_OVER): A
   }
   return out;
 }
+
+/** The sheet layers laid on the ground at a fixed lift (u): the path ribbons and patches, the worn skirt at a building's foot, the gravel apron. */
+export const DRAPE_LIFT: Readonly<Record<string, number>> = { path_skirts: 0.009, path_apron: 0.013, path_worn: 0.011, path_patch: 0.010 };
+/** How far a sheet may sit from the drawn ground plus its lift (u; 0.02 is under 5 inches). */
+export const DRAPE_TOL = 0.02;
+
+export interface DrapeRow { layer: string; n: number; /** least and greatest (y - ground - lift) over the layer's vertices (or instance origins) inside the lot */ min: number; max: number; at: [number, number] }
+
+/**
+ * Every layer laid on the ground, against the ground the world draws there: the sheet meshes (vertex heights) and the ground cover's instances
+ * (cards, litter, stones: origin heights). A layer that was draped on the terrain before the terrain was graded again shows here as a gap
+ * (positive: it floats over the new ground; negative: it is buried).
+ */
+export function drapeLayers(root: THREE.Object3D, ground: (x: number, z: number) => number, size = PARCEL_SIZE_FOR_AUDIT): DrapeRow[] {
+  root.updateMatrixWorld(true);
+  const rows = new Map<string, DrapeRow>(), v = new THREE.Vector3(), m4 = new THREE.Matrix4();
+  root.traverse(o => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || !m.visible || !m.geometry) return;
+    const lift = DRAPE_LIFT[m.name], cover = m.name.startsWith('ground_cover_');
+    if (lift === undefined && !cover) return;
+    const r = rows.get(m.name) ?? { layer: m.name, n: 0, min: Infinity, max: -Infinity, at: [0, 0] as [number, number] };
+    rows.set(m.name, r);
+    const note = (x: number, y: number, z: number, off: number): void => {
+      if (x < 0 || z < 0 || x > size || z > size || !Number.isFinite(y)) return;
+      const d = y - ground(x, z) - off;
+      r.n++; if (d < r.min) r.min = d; if (d > r.max) { r.max = d; r.at = [x, z]; }
+    };
+    const inst = (m as THREE.InstancedMesh).isInstancedMesh ? (m as THREE.InstancedMesh) : null;
+    if (inst) {
+      for (let k = 0; k < inst.count; k++) { inst.getMatrixAt(k, m4); m4.premultiply(m.matrixWorld); note(m4.elements[12], m4.elements[13], m4.elements[14], 0); }
+      return;
+    }
+    const pos = m.geometry.getAttribute('position');
+    for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld); note(v.x, v.y, v.z, lift ?? 0); }
+  });
+  return [...rows.values()].filter(r => r.n > 0);
+}
