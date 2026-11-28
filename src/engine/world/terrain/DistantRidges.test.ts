@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { extraRelief, ridgePlan, ringHaze, ringPoint } from './DistantRidges';
+import { CLEAR_FOG_DENSITY, extraRelief, fogExcess, ridgePlan, ringHaze, ringPoint, ridgeVeil } from './DistantRidges';
 
 describe('DistantRidges', () => {
   it('walks the square ring at constant Chebyshev radius and closes', () => {
@@ -17,5 +17,15 @@ describe('DistantRidges', () => {
     expect(t('low')).toBeLessThan(t('medium'));
     expect(t('high')).toBeLessThan(4000);
     expect(extraRelief('mountain')).toBeGreaterThan(extraRelief('plains') * 5);
+  });
+  it('only the weather\'s fog over the clear day\'s veils the ridges: a storm hides the rock, a clear day keeps the ranges', () => {
+    expect(fogExcess(CLEAR_FOG_DENSITY)).toBe(0);
+    expect(fogExcess(CLEAR_FOG_DENSITY * 0.4)).toBe(0);
+    const storm = fogExcess(0.0027);
+    // the nearest ring stands 2.1 km out: in a storm nothing of its own colour is left, on a clear day all of it is
+    expect(ridgeVeil(storm, 2100)).toBeLessThan(0.01);
+    expect(ridgeVeil(fogExcess(CLEAR_FOG_DENSITY), 2100)).toBe(1);
+    // a faint haze leaves half the range visible
+    expect(ridgeVeil(fogExcess(CLEAR_FOG_DENSITY * 1.02), 2100)).toBeGreaterThan(0.5);
   });
 });
