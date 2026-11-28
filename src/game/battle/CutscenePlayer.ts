@@ -76,7 +76,7 @@ export class CutscenePlayer {
     this._boxes = this.d.obstacles?.() ?? [];
     this._dir.setObstacles(this._boxes, this.d.shells?.() ?? []);
     this.active = true;
-    this._lockT = null; this._lockRunner = null; this._lockLine = '';
+    this._lockRunner = null; this._lockLine = '';
     this.d.gates?.begin(); this.d.gates?.set(c.plan && !c.plan.scenes[0]?.lock?.openAtStart ? 1 : 0, !c.plan?.scenes[0]?.lock?.openAtStart);
     liveBreach.clear();
     this._publish(true);
@@ -219,7 +219,6 @@ export class CutscenePlayer {
 
   /** QA: the gate's pose the last frame (sim/lockdown.ts lockPose). */
   lastLock: LockPose | null = null;
-  private _lockT: number | null = null;
   private _lockRunner: { id: string; x0: number; z0: number } | null = null;
   private _lockLine = '';
   private _lockShotCache: Shot | null = null;

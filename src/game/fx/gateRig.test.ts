@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
 vi.mock('../buildkit/materials', () => ({ kitMaterial: () => new THREE.MeshStandardMaterial(), setWindowGlow: () => {} }));
-import { GateRig, LeafSink, buildLeaves } from './gateRig';
+import { GateRig, LeafSink, buildLeaves, type LeafSpec } from './gateRig';
 import { buildRun } from '../perimeter/perimeterGeometry';
 import { planRun } from '../../sim/perimeter';
 import { newGame } from '../../sim/state';
@@ -25,11 +25,11 @@ const wallRun = () => {
 describe('gate rig', () => {
   it('a swing, a slide, an arm and a pin riding on a leaf reach their shut poses', () => {
     const sink = new LeafSink();
-    const leaf = { gate: 'g', kind: 'swing' as const, yaw: 0, at: [0, 0, 0] as const, open: 1.2, closed: 0, pieces: [['steel', new THREE.BoxGeometry(1, 0.4, 0.02).translate(0.5, 0.2, 0)] as [never, THREE.BufferGeometry]] };
-    sink.add(leaf as never);
-    sink.add({ gate: 'g', kind: 'slide', axis: 'y', yaw: 0, at: [0.9, 0, 0], open: 0.3, closed: 0, from: 0.8, to: 1, parent: leaf as never, pieces: [['steel', new THREE.BoxGeometry(0.02, 0.2, 0.02)] as never] });
-    sink.add({ gate: 'a', kind: 'slide', yaw: Math.PI / 2, at: [0, 0, 0], open: 2, closed: 0, pieces: [['steel', new THREE.BoxGeometry(1, 0.3, 0.1)] as never] });
-    sink.add({ gate: 'b', kind: 'arm', yaw: 0, at: [0, 0, 0], open: 1.4, closed: 0, pieces: [['steel', new THREE.BoxGeometry(1, 0.05, 0.05).translate(0.5, 0, 0)] as never] });
+    const leaf = { gate: 'g', kind: 'swing' as const, yaw: 0, at: [0, 0, 0] as const, open: 1.2, closed: 0, pieces: [['steel', new THREE.BoxGeometry(1, 0.4, 0.02).translate(0.5, 0.2, 0)]] as LeafSpec['pieces'] };
+    sink.add(leaf as LeafSpec);
+    sink.add({ gate: 'g', kind: 'slide', axis: 'y', yaw: 0, at: [0.9, 0, 0], open: 0.3, closed: 0, from: 0.8, to: 1, parent: leaf as LeafSpec, pieces: [['steel', new THREE.BoxGeometry(0.02, 0.2, 0.02)]] as LeafSpec['pieces'] });
+    sink.add({ gate: 'a', kind: 'slide', yaw: Math.PI / 2, at: [0, 0, 0], open: 2, closed: 0, pieces: [['steel', new THREE.BoxGeometry(1, 0.3, 0.1)]] as LeafSpec['pieces'] });
+    sink.add({ gate: 'b', kind: 'arm', yaw: 0, at: [0, 0, 0], open: 1.4, closed: 0, pieces: [['steel', new THREE.BoxGeometry(1, 0.05, 0.05).translate(0.5, 0, 0)]] as LeafSpec['pieces'] });
     const root = buildLeaves(sink)!, rig = new GateRig(), scene = new THREE.Scene(); scene.add(root); rig.attach(root);
     expect(rig.count).toBe(4);
     rig.set(0);
