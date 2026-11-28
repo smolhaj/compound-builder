@@ -72,6 +72,8 @@ try {
     else if (m === 'top') { cb.qa.pose = null; cb.cam.target.set(c.x, 0, c.z); cb.cam.radius = 95; cb.cam.pitch = 1.35; cb.cam.yaw = 0.2; }
     else if (m === 'houses') { const x = c.x + 12, z = c.z - 6; cb.qa.pose = { x, y: gr(x, z) + 0.9, z, lx: c.x - 20, ly: gr(c.x - 20, c.z) + 0.5, lz: c.z + 2, fov: 78 }; }
     else if (m === 'housesair') { cb.qa.pose = null; cb.cam.target.set(c.x - 10, 0, c.z - 2); cb.cam.radius = 42; cb.cam.pitch = 0.75; cb.cam.yaw = 1.3; }
+    else if (m === 'housesclose') { cb.qa.pose = null; cb.cam.target.set(c.x - 17, 0, c.z - 2); cb.cam.radius = 24; cb.cam.pitch = 0.5; cb.cam.yaw = 1.2; }
+    else if (m === 'housesblow') { const x = c.x - 3, z = c.z + 2; cb.qa.pose = { x, y: gr(x, z) + 0.6, z, lx: c.x - 20, ly: gr(c.x - 20, c.z - 2) + 0.7, lz: c.z - 2, fov: 62 }; }
     else if (m === 'creek') { const x = cb.world.center.x + 78, z = cb.world.parcel.creek.zAt(x); cb.qa.pose = null; cb.cam.target.set(x, gr(x, z), z); cb.cam.radius = 70; cb.cam.pitch = 0.5; cb.cam.yaw = 2.2; }
     else if (m === 'creekeast') { const x = cb.world.center.x + 110, z = cb.world.parcel.creek.zAt(x); cb.qa.pose = null; cb.cam.target.set(x, gr(x, z), z); cb.cam.radius = 90; cb.cam.pitch = 0.9; cb.cam.yaw = 0.3; }
     else { cb.qa.pose = null; cb.cam.target.set(c.x, 0, c.z); cb.cam.radius = 48; cb.cam.pitch = 0.62; cb.cam.yaw = 0.8; }
