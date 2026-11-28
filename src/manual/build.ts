@@ -5,8 +5,13 @@ import { buildKit, domeTiers } from './gen/build';
 import { chips, drawerPages, drawers, hotkeys, operationalRows, quality } from './gen/hud';
 import { shopFood, shopGoods, shopOther, shopPresets } from './gen/shop';
 import { difficulty, lifestyles, lots, modes, peace, regions, richStarts } from './gen/world';
-import { disasters, storms, tracks, yearlyThreats } from './gen/threats';
-import { gateChoices, orders, scouts, stages } from './gen/raids';
+import { disasters, regionOdds, storms, tracks, yearlyThreats } from './gen/threats';
+import { animals, crops, dishes, kitchenMethods, seedAndSoil } from './gen/farm';
+import { courses, jobs, skills } from './gen/family';
+import { calibers, guns } from './gen/armory';
+import { bunkerRooms, domeAir, domeClimate, domePlant } from './gen/domeSys';
+import { firstHourGoals, foodChip, settleInGoals, takeInWarning, whereThingsAre } from './gen/guide';
+import { encounterKinds, gateChoices, orders, scouts, stages } from './gen/raids';
 import { utilityBuildings, utilityFacts } from './gen/utilities';
 import type { Generator, Manual, ManualSection } from './types';
 
@@ -19,6 +24,10 @@ export const GENERATORS: Record<string, Generator> = {
   'build-kit': buildKit, 'dome-tiers': domeTiers,
   tracks, disasters, storms, 'yearly-threats': yearlyThreats,
   'gate-choices': gateChoices, scouts, orders, stages,
+  'region-odds': regionOdds, 'encounter-kinds': encounterKinds, 'take-in-warning': takeInWarning,
+  crops, 'seed-soil': seedAndSoil, animals, 'kitchen-methods': kitchenMethods, dishes, jobs, skills, courses, calibers, guns,
+  'dome-air': domeAir, 'dome-plant': domePlant, 'dome-climate': domeClimate, 'bunker-rooms': bunkerRooms,
+  'first-hour-goals': firstHourGoals, 'settle-in': settleInGoals, 'food-chip': foodChip, where: whereThingsAre,
   glossary: () => table(['Term', 'Meaning'], GLOSSARY.map(([t, m]) => [t, m])),
 };
 

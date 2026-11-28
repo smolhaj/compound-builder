@@ -10,7 +10,7 @@ export const GLOSSARY: ReadonlyArray<readonly [string, string]> = [
   ['Board', 'The clipboard drawer (N): vitals, the wave clock, what is different today, the radio and the log.'],
   ['Chip', 'One of the status badges in the top bar: threat, cash, food, water, power, needs, defense, morale, fuel.'],
   ['Chronicle', 'The family\'s written history: births, deaths, weddings, eras. Find it in the Years drawer.'],
-  ['Cozy, Standard, Hardcore', 'The three difficulty levels. Cozy warns early and nobody dies for good; Hardcore warns late, hits hard and is permadeath.'],
+  ['Cozy, Standard, Hardcore', 'The three difficulty levels. The Difficulty section lists exactly what each one changes.'],
   ['Dome', 'A large enclosure over part of the place: earthen, geodesic, glass or arcology. It shields from weather and fallout and holds its own climate.'],
   ['Drawer', 'A panel that slides in from the right (or left) with its own hotkey. Only one is open at a time.'],
   ['Era', 'One disaster and what follows it. A family can live through several; the next era is rolled once the world settles.'],
@@ -55,19 +55,25 @@ Pick a mode, a difficulty and a place on the new-game screen (see *Starting out*
 
 ### Read the goal card
 
-The top of the screen shows one goal at a time, "2 of 6". The goals are the **Get operational** checklist: a roof, water, food, power, a driveway and a fence. A goal the land already meets is not listed. Each goal has a reason, a button and an honest time estimate, and says what to do when cash is short.
+The top of the screen shows one goal at a time with a count ("2 of 6"). These are the **Get operational** goals, read from the game on a bare lot:
+
+{{gen:first-hour-goals}}
+
+### After that: Settle in
+
+{{gen:settle-in}}
 
 ### Do these in order
 
 - **A roof.** Open **Build** (B) and stake a house. The Build menu shows what each piece costs if the family builds it and with a hired crew. A county permit can add a wait before work starts.
 - **Water.** A hand-dug well is cheap and slow. A drilled well gives far more water but needs power for the pump. A cistern stores rain.
-- **Food.** Check **Supplies** (S). Quick-buy in the Shop (M) will top the pantry up to 30 or 90 days.
+- **Food.** Check **Supplies** (S). Quick-buy in the Shop (M) will top the pantry up to 30 or 90 days. The Food chip is amber under 30 days and red under 7 (see *The top bar*).
 - **Power.** Solar, a generator, a battery shed. Buildings join the networks on their own when they are close enough.
 - **The way in and a fence.** A drive that works in snow, and a wall or fence with a gate.
 
 ### Learn the screen
 
-The bar at the bottom opens the panels. The bar at the top is the clock and the chips. Hover anything for a card. Panels you do not need yet appear as the game decides they matter, so the screen starts small. Press **Esc** to close the top thing.
+The bar at the bottom opens the panels, and *Where things are* below says which panel holds what. The bar at the top is the clock and the chips. Hover anything for a card. Panels you do not need yet appear as the game decides they matter, so the screen starts small. Press **Esc** to close the top thing.
 
 ### Before the warning signs
 
@@ -113,6 +119,10 @@ The clock and speed buttons (pause, then 1x to 4x) sit on the left, then the chi
 
 {{gen:chips}}
 
+The **Food** chip colors:
+
+{{gen:food-chip}}
+
 ### The panels
 
 {{gen:drawers}}
@@ -131,13 +141,17 @@ Letters open panels only in the Diorama camera and not while a tool is armed or 
 
 ### Views and cameras
 
-The bottom bar also has building views (Walls, Cutaway, X-ray), Underground, and the cameras: Diorama (orbit and pan), Walk, Fly and Tour. The View box holds the season and weather look, graphics quality, the frame rate cap and the overlays: Blueprint, Sightlines, Terrain, Weak spots and the property line. Photo mode keeps captioned pictures in an album and the chronicle.
+The bottom bar also has building views (Walls, Cutaway, X-ray), Underground, and the cameras: Diorama (orbit and pan with the arrow keys), Walk (eye-level, you steer), Fly (a free drone) and Tour (an automatic tour of the finished buildings with captions). The movement keys for Walk and Fly are in the Keys table above. The View box holds the season and weather look, graphics quality, the frame rate cap and the overlays: Blueprint, Sightlines, Terrain, Weak spots and the property line. Photo mode keeps captioned pictures in an album and the chronicle.
 
 ### Graphics quality
 
 {{gen:quality}}
 
 If the frame rate stays low, the game steps down one tier by itself. It never steps back up; you do that.`,
+  },
+  {
+    id: 'where', title: 'Where things are', about: 'An index of what lives in which panel',
+    md: `{{gen:where}}`,
   },
   {
     id: 'starting', title: 'Starting out', about: 'Modes, difficulty, regions and the money you begin with',
@@ -200,10 +214,78 @@ Prices below are at the start of a game on Standard. Fences, walls and lines are
 {{gen:build-kit}}`,
   },
   {
-    id: 'dome', title: 'Domes', about: 'The four enclosure tiers',
+    id: 'dome', title: 'Domes', about: 'The four enclosure tiers, air, plant, climate and bunker rooms',
     md: `A dome shelters part of the place from weather and fallout and keeps its own air and climate. It has a buried skirt so tunnelers cannot dig under it, and an airlock and sally port as its main entrance. Size it while placing with **+** and **-**. A sealed dome has a finite air supply until you add an air plant, and it needs power to hold its climate. The Utilities drawer has a Dome page for lockdown, the air clock, filtering, the closed ecology and climate.
 
-{{gen:dome-tiers}}`,
+{{gen:dome-tiers}}
+
+### Air and water
+
+{{gen:dome-air}}
+
+### The plant
+
+{{gen:dome-plant}}
+
+### Climate and heat
+
+{{gen:dome-climate}}
+
+### The bunker
+
+{{gen:bunker-rooms}}`,
+  },
+  {
+    id: 'farm', title: 'Farm and kitchen', about: 'Crops, seed and soil, livestock, preserving and the table',
+    md: `Food you grow beats food you buy. A field is a quarter acre and grows one crop a year; a garden covers the vegetables a field cannot. The Supplies drawer (S) has a page for fields, the kitchen and the animals.
+
+### Field crops
+
+{{gen:crops}}
+
+### Seed, soil and rotation
+
+{{gen:seed-soil}}
+
+### Livestock
+
+{{gen:animals}}
+
+### Keeping food
+
+The kitchen puts the day's glut by in jars, on screens, in crocks, in salt or in the freezer. Its capacity depends on the cook's day, lids, fuel, and the gear you own.
+
+{{gen:kitchen-methods}}
+
+### The table
+
+{{gen:dishes}}`,
+  },
+  {
+    id: 'family', title: 'Family, skills and courses', about: 'Jobs, skills, courses',
+    md: `The Family drawer (F) shows everyone on the place. A job drives a person's starting skills and a day's pay; skills rise with use and slip when left alone; courses give a certificate and a floor level.
+
+### Jobs
+
+{{gen:jobs}}
+
+### Skills
+
+{{gen:skills}}
+
+### Courses
+
+{{gen:courses}}`,
+  },
+  {
+    id: 'armory', title: 'The armory', about: 'Guns, calibers and the law',
+    md: `Guns and ammunition are sold on the **Kit & security** shelf of the Shop (M) while the gun shop is open. Fights spend rounds, so ammunition is counted in fights. A range class and drills raise skill and readiness.
+
+### Calibers
+
+{{gen:calibers}}
+
+{{gen:guns}}`,
   },
   {
     id: 'threats', title: 'Disasters and threats', about: 'Every disaster, the storms, and the yearly threats',
@@ -225,9 +307,15 @@ Storms come by region and season, quite apart from the big disaster.
 
 {{gen:storms}}
 
+### Which disasters each region favors
+
+Every disaster has a base chance; a region multiplies it.
+
+{{gen:region-odds}}
+
 ### Yearly threats
 
-If the world has not recovered, a small new threat can arrive each autumn from a year after the hit. Cozy has none; Standard has half strength; Hardcore full.
+If the world has not recovered, a small new threat can arrive each autumn from a year after the hit. The chance and strength of each year's roll depend on the difficulty.
 
 {{gen:yearly-threats}}`,
   },
@@ -241,7 +329,15 @@ Each wave grows with the collapse. A well-defended place draws a somewhat larger
 
 When someone arrives, a card asks what to do. The choices you see depend on who they are. Some can be talked to; a crew under a white flag has its own choices; a crew that is spotted early may be scouts.
 
+{{gen:encounter-kinds}}
+
+The buttons on the card, by situation:
+
 {{gen:gate-choices}}
+
+### Newcomers and food
+
+{{gen:take-in-warning}}
 
 ### Scouts
 
