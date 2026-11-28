@@ -104,10 +104,9 @@ export function obstaclesOf(g: GameState): Box[] {
     if (def.frontCells > 0) out.push({ ...footprint(def, st.x, st.z, st.rot, true), h: PORCH_HEIGHT, kind: 'building' });
   }
   for (const d of domesOf(g)) for (const l of d.airlocks) {
-    if (d.tier === 'arcology') { out.push(...vestibuleBoxes(l, LOOK.arcology.vestH)); continue; }
-    const hw = Math.max(AIRLOCK_HALF, (l.w ?? 0) / 2 + 0.1);
-    const cx = d.x + Math.sin(l.angle) * d.r, cz = d.z + Math.cos(l.angle) * d.r;
-    out.push({ x0: cx - hw, x1: cx + hw, z0: cz - hw, z1: cz + hw, h: AIRLOCK_H, kind: 'building', id: 'dome_airlock' });
+    // every tier: the chamber as it stands (from its inner door out past the shell, on its own parallel axis, tiled tight), not a square at the shell point: the person
+    // chamber and the vehicle port stand side by side, and a square on the axis left the camera free to sit inside the lock between its walls, the whole picture a dark panel
+    out.push(...vestibuleBoxes(l, d.tier === 'arcology' ? LOOK.arcology.vestH : AIRLOCK_H));
   }
   for (const d of domesOf(g)) out.push(...domeWallBoxes(d));
   for (const run of g.perimeter) {
