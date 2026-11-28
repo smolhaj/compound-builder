@@ -27,7 +27,7 @@ const afterSecs = Number(opt('--after', 4));
 // --bt 9.4:tank,12:rpg : (battle clock of the SEALED dome fight only, not the scouting scenes before it) capture a frame when the battle clock of the dome fight reaches each time (and write the heavy and spoken events to events.json)
 const btT = (opt('--bt', '') || '').split(',').filter(Boolean).map(x => { const [t, n] = x.split(':'); return { t: Number(t), n: n || 't' + t, done: false }; });
 let lastBt = null, battleDump = false, lastLk = null, afterBeat = 0, seenBeat = false;
-const lockForce = opt('--lock', null), after = Number(opt('--afterframes', 200));
+const every = Number(opt('--every', 18)), lockForce = opt('--lock', null), after = Number(opt('--afterframes', 200));
 mkdirSync(outDir, { recursive: true });
 const vite = spawn('node', ['node_modules/vite/bin/vite.js', '--config', 'scripts/vite.shots.config.ts', '--port', String(port), '--strictPort'], { stdio: ['ignore', 'pipe', 'inherit'] });
 await new Promise((ok, fail) => { vite.stdout.on('data', d => { if (/localhost:\d+/.test(String(d).replace(/\x1b\[[0-9;]*m/g, ''))) ok(); }); vite.on('exit', c => fail(new Error('vite exited ' + c))); });
@@ -127,7 +127,7 @@ try {
     for (const T of btT) if (!T.done && lastBt != null && lastBt + 0.5 / FPS >= T.t) { T.done = true; btName = T.n; }
     let grab;
     if (lastLk && lastLk.beatT >= 0) { seenBeat = true; grab = p % 3 === 0; }
-    else if (seenBeat || (lastLk && lastLk.beatT < 0 && lastLk.closed >= 1)) { afterBeat++; grab = afterBeat < after && afterBeat % 18 === 1; }
+    else if (seenBeat || (lastLk && lastLk.beatT < 0 && lastLk.closed >= 1)) { afterBeat++; grab = afterBeat < after && afterBeat % every === 1; }
     else grab = p % 24 === 0;
     const st = await page.evaluate(async ([q0, FPS, grab, lowrender, qq, onlySealed]) => {
       const cb = window.__cb, gs = cb.game.getState();
