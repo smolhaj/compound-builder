@@ -147,12 +147,12 @@ export function odds(s: GameState, doy: number): Partial<Record<WeatherKind, num
 }
 
 /** Warning a day ahead (watches and forecasts); hail and blizzards come with a same-day warning. */
-const AHEAD: Record<WeatherKind, number> = { blizzard: 1, tornado: 1, derecho: 1, hail: 0, heat_wave: 1, flood: 1, lightning_fire: 0, ice_storm: 1, hurricane_remnants: 2, flash_flood: 0, windstorm: 1 };
-const LASTS: Record<WeatherKind, [number, number]> = {
+export const AHEAD: Record<WeatherKind, number> = { blizzard: 1, tornado: 1, derecho: 1, hail: 0, heat_wave: 1, flood: 1, lightning_fire: 0, ice_storm: 1, hurricane_remnants: 2, flash_flood: 0, windstorm: 1 };
+export const LASTS: Record<WeatherKind, [number, number]> = {
   blizzard: [2, 4], tornado: [0, 0], derecho: [0, 0], hail: [0, 0], heat_wave: [3, 5], flood: [1, 2], lightning_fire: [1, 1],
   ice_storm: [2, 4], hurricane_remnants: [1, 2], flash_flood: [0, 0], windstorm: [1, 2],
 };
-const WARN: Record<WeatherKind, string> = {
+export const WARN: Record<WeatherKind, string> = {
   blizzard: 'Blizzard warning for the county: heavy snow and drifting starting tomorrow.',
   tornado: 'Tornado watch for the county tomorrow afternoon.',
   derecho: 'Severe storm watch tomorrow: a line of damaging winds coming across the state.',

@@ -8,15 +8,19 @@
 2. Your first hour: A walkthrough from an empty lot to an operational compound
 3. The four pillars: Food, water, power and defense
 4. Reading the screen: The top bar, the bottom bar, the drawers and every key
-5. Starting out: Modes, difficulty, regions and the money you begin with
-6. The Shop: Every good for sale, its unit, price and buying advice
-7. The build kit: Every building, wall and line with its cost
-8. Domes: The four enclosure tiers
-9. Disasters and threats: Every disaster, the storms, and the yearly threats
-10. Raids: Gate cards, parleys, orders and the wave clock
-11. The long game: Eras, family, and a world that stays broken
-12. Strategy tips: What experienced players do
-13. Glossary: Terms used in the game
+5. Where things are: An index of what lives in which panel
+6. Starting out: Modes, difficulty, regions and the money you begin with
+7. The Shop: Every good for sale, its unit, price and buying advice
+8. The build kit: Every building, wall and line with its cost
+9. Domes: The four enclosure tiers, air, plant, climate and bunker rooms
+10. Farm and kitchen: Crops, seed and soil, livestock, preserving and the table
+11. Family, skills and courses: Jobs, skills, courses
+12. The armory: Guns, calibers and the law
+13. Disasters and threats: Every disaster, the storms, and the yearly threats
+14. Raids: Gate cards, parleys, orders and the wave clock
+15. The long game: Eras, family, and a world that stays broken
+16. Strategy tips: What experienced players do
+17. Glossary: Terms used in the game
 
 ## Welcome
 
@@ -36,19 +40,45 @@ Pick a mode, a difficulty and a place on the new-game screen (see *Starting out*
 
 ### Read the goal card
 
-The top of the screen shows one goal at a time, "2 of 6". The goals are the **Get operational** checklist: a roof, water, food, power, a driveway and a fence. A goal the land already meets is not listed. Each goal has a reason, a button and an honest time estimate, and says what to do when cash is short.
+The top of the screen shows one goal at a time with a count ("2 of 6"). These are the **Get operational** goals, read from the game on a bare lot:
+
+<!-- gen:first-hour-goals -->
+| Goal | Why it matters (the card's own words) |
+| --- | --- |
+| A roof for the family | Without a roof the family sleeps in tents, and cold, rain and crowding wear on health and mood. A house takes weeks to months to build, and it is the one job a crew will not take once the county breaks. |
+| Water you can count on | A well takes days to weeks to dig and the pump needs power. Skip it and water comes from a truck or a creek until the trucks stop. |
+| Food on the shelf and in the ground | Plants need a full season before the first harvest. If the shelves run low before then, the family goes hungry, and bought food gets scarce and costly once deliveries stop. |
+| A fence around the yard | Unfenced land is the easy mark for looters. A fence does not stop a big crew, but it turns back the opportunists and slows the rest. |
+
+This is the sample lot, where 4 goals apply. The full list is roof, water, food, power, drive, fence; a goal the land already meets (a well that came with it, a house, a drive that is in) is not listed and not counted. The card shows one at a time ("1 of 4") with a button, an honest time estimate and what to do when cash is short.
+<!-- /gen:first-hour-goals -->
+
+### After that: Settle in
+
+<!-- gen:settle-in -->
+When every "Get operational" goal is ticked, the goal card moves on to **Settle in**. Nothing here is required; each goal comes from a system that already exists and has one button and a plain reason.
+
+| Goal | Why it matters |
+| --- | --- |
+| A year of food put by | A bare shelf is the first thing that kills a household when the trucks stop. A year in the pantry rides out a bad harvest, a siege and a sick season. |
+| A second water source | One well is one pump, one pipe and one power line. A cistern or a second well keeps the house drinking when the first fails. |
+| Close the property line | Walkers go through the gaps, and a closed line is what the gate and the towers hang on. The Defense tab draws and prices the ring. |
+| Hire a guard for the gate | A paid shift on the gate sees trouble coming at night and takes the first fight. Contract guards are hired in the Defense tab by the month. |
+| A root cellar | Roots, apples and jars keep for months in the cool, and a cellar keeps the freezer stock from thawing when the power fails. |
+| A lookout over the road | A rise and a pair of eyes show who is coming a minute sooner, which is the time it takes to get everyone inside. |
+<!-- /gen:settle-in -->
 
 ### Do these in order
 
 - **A roof.** Open **Build** (B) and stake a house. The Build menu shows what each piece costs if the family builds it and with a hired crew. A county permit can add a wait before work starts.
 - **Water.** A hand-dug well is cheap and slow. A drilled well gives far more water but needs power for the pump. A cistern stores rain.
-- **Food.** Check **Supplies** (S). Quick-buy in the Shop (M) will top the pantry up to 30 or 90 days.
+- **Food.** Check **Supplies** (S). Quick-buy in the Shop (M) will top the pantry up to 30 or 90 days. The Food chip is amber under 30 days and red under 7 (see *The top bar*).
 - **Power.** Solar, a generator, a battery shed. Buildings join the networks on their own when they are close enough.
 - **The way in and a fence.** A drive that works in snow, and a wall or fence with a gate.
 
 ### Learn the screen
 
-The bar at the bottom opens the panels. The bar at the top is the clock and the chips. Hover anything for a card. Panels you do not need yet appear as the game decides they matter, so the screen starts small. Press **Esc** to close the top thing.
+The bar at the bottom opens the panels, and *Where things are* below says which panel holds what. The bar at the top is the clock and the chips. Hover anything for a card. Panels you do not need yet appear as the game decides they matter, so the screen starts small. Press **Esc** to close the top thing.
 
 ### Before the warning signs
 
@@ -137,6 +167,15 @@ The clock and speed buttons (pause, then 1x to 4x) sit on the left, then the chi
 | morale | Morale | The household mood. Low morale hurts work and, in time, keeps people from staying. |
 | fuel | Fuel | Days of fuel for the generator and vehicles. |
 <!-- /gen:chips -->
+
+The **Food** chip colors:
+
+<!-- gen:food-chip -->
+- **Normal (no mark):** 30 days of food or more.
+- **Amber, ▲:** fewer than 30 days, or a thin pantry in the calm early days.
+- **Red, ✕:** fewer than 7 days, once hunger is real or the warning signs and the collapse are on.
+- In peacetime, before anyone is hungry and before any warning, an empty pantry reads **Nothing put by** in calm amber rather than red. It turns red in the warning window, in a collapse, or the moment the family goes hungry.
+<!-- /gen:food-chip -->
 
 ### The panels
 
@@ -265,7 +304,7 @@ Letters open panels only in the Diorama camera and not while a tool is armed or 
 
 ### Views and cameras
 
-The bottom bar also has building views (Walls, Cutaway, X-ray), Underground, and the cameras: Diorama (orbit and pan), Walk, Fly and Tour. The View box holds the season and weather look, graphics quality, the frame rate cap and the overlays: Blueprint, Sightlines, Terrain, Weak spots and the property line. Photo mode keeps captioned pictures in an album and the chronicle.
+The bottom bar also has building views (Walls, Cutaway, X-ray), Underground, and the cameras: Diorama (orbit and pan with the arrow keys), Walk (eye-level, you steer), Fly (a free drone) and Tour (an automatic tour of the finished buildings with captions). The movement keys for Walk and Fly are in the Keys table above. The View box holds the season and weather look, graphics quality, the frame rate cap and the overlays: Blueprint, Sightlines, Terrain, Weak spots and the property line. Photo mode keeps captioned pictures in an album and the chronicle.
 
 ### Graphics quality
 
@@ -278,6 +317,54 @@ The bottom bar also has building views (Walls, Cutaway, X-ray), Underground, and
 <!-- /gen:quality -->
 
 If the frame rate stays low, the game steps down one tier by itself. It never steps back up; you do that.
+
+## Where things are
+
+<!-- gen:where -->
+| Looking for | Where it is |
+| --- | --- |
+| Armory: guns, ammunition, range classes | Shop (M), Kit & security shelf |
+| Ammunition left, in fights | Defense (D), Checks page |
+| Animals, bees, greenhouses, orchards | Supplies (S), Animals page |
+| Birth, death and wedding record | Years (Y), Chronicle page |
+| Bunker rooms | Build (B), Bunker category; Utilities > Dome for a bunker under a dome |
+| Camps outside the wall | Outside (O), Camps page |
+| Canning, drying, curing and the table | Supplies (S), Kitchen page |
+| Courses and drills | Family (F), Classes page |
+| Courses to buy (book sets) | Shop (M), Courses & evenings shelf |
+| Dogs and their posts | Family (F), Dogs page |
+| Dome air clock, filtering, climate, geothermal | Utilities (T), Dome page |
+| Eras and milestones | Years (Y), Eras & milestones page |
+| Fields, seed, soil and gardens | Supplies (S), Fields page |
+| Firewood and the chimney | Utilities (T), Heat page |
+| Food in days, spoilage, a year of food | Supplies (S), Food plan page |
+| Gates, towers, wall tops, floodlights | Defense (D), Walls & towers page |
+| Guards, armed response, reputation | Defense (D), Staff & reputation page |
+| Hunting, fishing and wildlife | Supplies (S), Keeping & wild page |
+| Hardening a house, safe room | Defense (D), Houses page |
+| House rules and quarters | Family (F), Home page |
+| Injuries, illness and medicine | Family (F), Medical page |
+| Jobs, wages and the household budget | Family (F), Work and money page |
+| Kin and newcomers | Family (F), Kin & guests page |
+| Land to buy next door | Land (L), Next door page |
+| Neighbors, the market and trade | Outside (O), Neighbors page |
+| Permits, taxes and fines | Land (L), Paperwork page |
+| Photos | Years (Y), Album page |
+| Power, solar, batteries, generator | Utilities (T), Power page |
+| Prisoners and how exposed you are | Outside (O), Security page |
+| Radio and rumors | Board (N), Radio page |
+| Roadblock and what shows from the road | Defense (D), Road page |
+| Scavenging and what was taken | Outside (O), The world page |
+| Skills and who is learning what | Family (F), People page |
+| The day plan and duties | Family (F), Daily page |
+| The defense score | Defense (D), Score page |
+| The wave clock and the vitals | Board (N), Status page |
+| Tunnels, digging and the way in | Defense (D), Ground page |
+| Vehicles and the garage | Utilities (T), Vehicles page |
+| Water: wells, storage, what ran short | Utilities (T), Water page |
+| Everything being built, and what it waits for | Projects (P) |
+| Every price, build piece or rule, searchable | Field Guide (I) |
+<!-- /gen:where -->
 
 ## Starting out
 
@@ -945,6 +1032,331 @@ A 360 ft space-frame dome of clear polycarbonate-composite panels that rifle fir
 - Cash, family builds: $1,099,155,425
 <!-- /gen:dome-tiers -->
 
+### Air and water
+
+<!-- gen:dome-air -->
+| Air system | Takes back of the CO2 | Makes of the oxygen | Cost, Geodesic dome | Cost, Glass & steel dome | Cost, Arcology dome | What it is |
+| --- | --- | --- | --- | --- | --- | --- |
+| None (shell leakage only) | 0% | 0% | free | free | free | The shell leaks and that is all. |
+| CO2 scrubbers | 75% | 0% | $22,000 | $121,000 | $1,481,000 | Soda-lime and amine beds that take most of the CO2 out. Powered. |
+| Advanced air bank | 97% | 45% | $111,000 | $855,000 | $11,053,000 | HEPA, carbon and CO2 stripping plus an oxygen concentrator: takes nearly all the CO2, makes about half the oxygen, and keeps dust out of the vents. Powered. |
+| Closed ecology | 100% | 100% | $6,240,000 | $28,510,000 | $154,680,000 | Algae and plant loops, soil beds, sensors and a second power plant. Makes the air for good and some food. Very expensive to build and to keep, and it can fail. |
+
+Sealed air is read two ways: carbon dioxide (the alarm sounds at 5,000 ppm and it turns dangerous at 20,000 ppm) and oxygen (20.9% is normal, trouble from 17%, danger at 14%). The **air clock** on the Dome page counts the hours left. CO2 scrubbers: 2 days to install; Advanced air bank: 14 days to install; Closed ecology: 90 days to install.
+
+| Dome | Shell leaks a day |
+| --- | --- |
+| Earthen dome | 40% of its air |
+| Geodesic dome | 5% of its air |
+| Glass & steel dome | 4% of its air |
+| Arcology dome | 1% of its air |
+
+Water loops (the Dome page):
+
+| Loop | Reuses of the household water | What it does |
+| --- | --- | --- |
+| No loop | 0% | Nothing is recycled. |
+| Graywater loop | 35% | Sink and shower water goes to the beds and toilets, a first-flush diverter and sand filter clean the rain off the shell. Reuses about a third of the household water. |
+| Full recycle loop | 80% | Wastewater is treated through a membrane skid and drunk again, plus everything the graywater loop does. Reuses about four fifths of the household water. |
+<!-- /gen:dome-air -->
+
+### The plant
+
+<!-- gen:dome-plant -->
+| Machine | Where it stands, by dome | A second one can be bought |
+| --- | --- | --- |
+| Chillers and heat pumps | Geodesic: inside the shell; Glass & steel: walled yard outside; Arcology: walled yard outside | yes (a spare carries the load while one is down) |
+| Air-handling and scrubber house | Geodesic: inside the shell; Glass & steel: inside the shell; Arcology: service gallery in the band | yes (a spare carries the load while one is down) |
+| Substation and transformers | Geodesic: inside the shell; Glass & steel: walled yard outside; Arcology: walled yard outside | yes (a spare carries the load while one is down) |
+| Water recycling plant | Geodesic: inside the shell; Glass & steel: inside the shell; Arcology: service gallery in the band | no |
+| Battery block | Geodesic: inside the shell; Glass & steel: inside the shell; Arcology: service gallery in the band | no |
+| Roof vent hatches | Geodesic: inside the shell; Glass & steel: inside the shell; Arcology: inside the shell | no |
+| Control block | Arcology: inside the shell | no |
+
+A machine is whole, damaged (half its work) or down (none). A raid, a fire or a storm damages it, and mending the repair job mends it. More damage never helps the air, the heat, the power or the water. The earthen dome has no machinery to lose.
+<!-- /gen:dome-plant -->
+
+### Climate and heat
+
+<!-- gen:dome-climate -->
+| Climate mode | Held between |
+| --- | --- |
+| Frost | 34 and 95 degrees F |
+| Temperate | 50 and 85 degrees F |
+| Comfortable | 64 and 78 degrees F |
+
+| Dome | Shell insulation (heat loss per sq ft per degree F) |
+| --- | --- |
+| Earthen dome | 0.03 |
+| Geodesic dome | 0.55 |
+| Glass & steel dome | 0.45 |
+| Arcology dome | 0.3 |
+
+When the air drifts out of its band the plant works down a ladder, cheapest first:
+
+- Floating inside the band: nothing running
+- Heating (heat pump)
+- Cooling with vents and fans
+- Cooling with roof screens drawn
+- Cooling with evaporative pads (drinks water)
+- Cooling with chillers (the dear last resort)
+
+Heat rejection and extras for the glass and arcology plants (prices at the default size; they run a wider yard):
+
+| Option | Cost, Glass & steel dome | Cost, Arcology dome |
+| --- | --- | --- |
+| High-ambient chiller package (trips at 140 F, not 125 F) | $218,000 | $1,228,000 |
+| Cooling tower (limited by wet-bulb, drinks water) | $721,000 | $3,876,000 |
+| Ground loop, half the plant (bore field) | $981,000 | $5,524,000 |
+| Ground loop, the whole plant (bore field) | $1,635,000 | $9,207,000 |
+| Deep well and pump (make-up water) | $50,000 | $72,000 |
+| Thermal curtains on the roof screens | $123,500 | $712,500 |
+<!-- /gen:dome-climate -->
+
+### The bunker
+
+<!-- gen:bunker-rooms -->
+| Room | Beds | What it is |
+| --- | --- | --- |
+| Buried container | 4 | A 40 ft shipping container in a gravel bed, braced and waterproofed: the cheap first bunker. Bunks, a table, a pantry. |
+| Bunkroom | 8 | Bunks for eight, lockers, a rug and the family pictures: somewhere to sleep through a bad week. |
+| Galley | 2 | Kitchen counter, two-burner stove, a table for eight and shelves of food. |
+| Medical bay | 1 | An exam table, a cot, a sink, cabinets of supplies and an oxygen bottle. |
+| Control room & armory | 1 | A desk under a wall of screens (camera feeds, radar, weather, the radio net), a laptop, a cot and a rifle rack, the site plan on a corkboard, a gun safe and ammunition. The night watch sits here when there are cameras and power. |
+
+Every other finished bunker room (the plant room, stores, hatch and stairs excepted) adds standing room for 2. Under a dome, the bunker is one more refuge when the shell is breached, burning, fallout falls or a siege closes in.
+<!-- /gen:bunker-rooms -->
+
+## Farm and kitchen
+
+Food you grow beats food you buy. A field is a quarter acre and grows one crop a year; a garden covers the vegetables a field cannot. The Supplies drawer (S) has a page for fields, the kitchen and the animals.
+
+### Field crops
+
+<!-- gen:crops -->
+| Crop | Yield | Kept in | What the harvest does to the soil | Legume | Notes |
+| --- | --- | --- | --- | --- | --- |
+| Potatoes | 120% of an average crop | root cellar | -14% of the soil's richness | no | Heavy feeder; keeps in the cellar through the winter |
+| Dry beans | 85% of an average crop | dry store | none | yes | Fix nitrogen; the dry store; the best crop before potatoes or wheat |
+| Wheat | 95% of an average crop | dry store | -10% of the soil's richness | no | Grain for bread; keeps for years |
+| Resting | no crop | none | +6% of the soil's richness | no | No crop: the soil builds (more with cover-crop seed) |
+<!-- /gen:crops -->
+
+### Seed, soil and rotation
+
+<!-- gen:seed-soil -->
+- **Auto rotation:** Dry beans, then Potatoes, then Wheat, staggered across the fields so every year brings some of each. The Fields page can pin a field to one crop or rest it.
+- **Soil:** each plot has a fertility, 1 as the soil began. The ground recovers about 8% a year by itself, a rest under cover-crop seed gives back 20%, and a load of manure or compost adds 5% or 4%. A crop is multiplied by 0.7 plus 0.3 times the fertility.
+- **Hybrid seed** (the Shop's plain field seed) gives about 12% more crop, but seed saved from it does not come true and yields 80% of a crop, recovering 4% a year.
+- **Heirloom seed** costs more, gives an ordinary crop, and the seed you save comes true and adapts to your land by 1% a year, up to 4% over.
+- **No seed in the spring:** the field comes up in weeds and volunteers for about 40% of a crop. Harvests set aside next spring's seed first (about 6% of the gross crop).
+- The same crop two years running pays for it (blight in potatoes, bean beetle, wheat rust, a tired soil); a bean year before potatoes or wheat is worth about 6% more.
+<!-- /gen:seed-soil -->
+
+### Livestock
+
+<!-- gen:animals -->
+| Animal | Hay a day | Feed a day | Pasture (animal units) | Meat a head | Illness a year | What else it gives, and limits |
+| --- | --- | --- | --- | --- | --- | --- |
+| Goat | 5 lb | 1 lb | 0.15 | 30,000 Calories | 12% | Milk (about 1,300 Calories a day in milk), kids (25,000 Calories each). At most 14 on the place. |
+| Cow | 26 lb | 3 lb | 1 | 140,000 Calories | 15% | Milk (about 6,000 Calories a day in milk, dry for about seven weeks in late winter), butter and cheese, calves. At most 3. |
+| Pig | none | 6 lb | none | 165,000 Calories | 6% | Litters of about 10, 8 weaned after 56 days; lard from the fat. A sow, a boar or a stud fee. At most 12. |
+| Steer | 24 lb | 2 lb | 0.7 | 450,000 Calories | 5% | Beef on the hoof, a slow feeder. At most 6. |
+| Rabbit | none | 0.35 lb | none | 2,000 Calories | 15% | A litter of about 6 every 60 days; fryers are quick meat. At most 12. |
+| Sheep | 4 lb | 0.4 lb | 0.15 | 50,000 Calories | 10% | 1.3 lambs per ewe, a fleece worth about $22, mutton (50,000 Calories a head). At most 40. |
+
+A vet call costs about $250. Pasture feeds a limited number of animal units a year; hay covers the winter and the gaps.
+<!-- /gen:animals -->
+
+### Keeping food
+
+The kitchen puts the day's glut by in jars, on screens, in crocks, in salt or in the freezer. Its capacity depends on the cook's day, lids, fuel, and the gear you own.
+
+<!-- gen:kitchen-methods -->
+| Way of keeping food | What it needs and how much it does |
+| --- | --- |
+| Pressure canning | Needs a house with a kitchen, a pressure canner, lids and fuel or power for the stove. About 2 cases of jars a day. Meat and low-acid vegetables. |
+| Water-bath canning | Needs a kitchen, lids and a heat source. About 1 case a day. High-acid fruit, pickles and jams. |
+| Drying | Screens in the sun, or a powered dehydrator. About 2 baskets a day in the sun, 3 with a dehydrator. Needs dry weather in the summer. |
+| Fermenting | Needs crocks and salt. About 2 baskets a day. Sauerkraut, pickles, cultured dairy. |
+| Salt-curing | Salt and a cool place (winter, a root cellar or a bunker store room). For meat when the weather is cold enough. |
+| Smoking | A smokehouse or smoker and wood. Smoked meat keeps for months. |
+| Freezer | A freezer on a powered cellar or house. Everything in it thaws if the power fails. |
+<!-- /gen:kitchen-methods -->
+
+### The table
+
+<!-- gen:dishes -->
+| Dish | What it takes | Table quality |
+| --- | --- | --- |
+| Beans and rice | beans and a grain | 34% |
+| Porridge and stewed fruit | oats or meal and something sweet | 40% |
+| Cornbread and beans | cornmeal, beans and salt | 45% |
+| Potato soup | potatoes from the cellar and salt | 45% |
+| Potatoes fried in lard | potatoes and lard or oil | 52% |
+| Pancakes with honey | flour, eggs and something sweet | 50% |
+| Chili | beans, meat and vegetables | 55% |
+| Stew with vegetables | meat, vegetables and salt | 60% |
+| Pickle and cured-meat plate | ferments and cured meat | 50% |
+| Fresh bread and soup | an oven and flour (or wheat and a mill) | 62% |
+| Roast and roots from the oven | an oven, meat and roots | 68% |
+| Omelet with herbs | a coop and a garden | 50% |
+
+The family eats the best dish the pantry allows each day, and the table quality lifts or lowers morale.
+<!-- /gen:dishes -->
+
+## Family, skills and courses
+
+The Family drawer (F) shows everyone on the place. A job drives a person's starting skills and a day's pay; skills rise with use and slip when left alone; courses give a certificate and a floor level.
+
+### Jobs
+
+<!-- gen:jobs -->
+| Job | Pay a day | Trains | Degree | What it is good for |
+| --- | --- | --- | --- | --- |
+| Carpenter | $210 | Carpentry, Mechanics | no | Frames, roofs and finish work: the fastest builder you can start with. |
+| Electrician | $260 | Mechanics, Carpentry | no | Wires the place and keeps solar, batteries and generators alive. |
+| Plumber | $250 | Carpentry, Mechanics | no | Wells, pipe runs, water treatment and septic. |
+| Farmer / rancher | $150 | Gardening, Mechanics, Hunting and tracking | no | Fields, livestock and old machinery; thin pay, strong food skills. |
+| EMT / paramedic | $200 | Medicine, Negotiating | no | Trauma care and a steady head when people are hurt. |
+| Nurse at the county hospital | $280 | Medicine, Teaching | yes | Sickness, medicines and long-term care; good pay. |
+| Police officer | $250 | Negotiating, Hunting and tracking, Medicine | no | De-escalation, the gate and a steady hand with a gun; knows the county. |
+| Large-animal veterinarian | $330 | Medicine, Gardening | yes | Medicine for people and livestock; stock-keeping. |
+| Diesel mechanic | $230 | Mechanics, Carpentry | no | Keeps trucks, tractors and generators running. |
+| Welder / fabricator | $235 | Mechanics, Carpentry | no | Steel gates, frames and repairs; hardens the perimeter. |
+| Schoolteacher | $190 | Teaching, Negotiating | yes | Teaches the kids and the neighbors; steady with people. |
+| National Guard soldier | $200 | Hunting and tracking, Negotiating, Medicine | no | Weapons, discipline and first aid; a veteran of drills and the field. |
+| Remote software developer | $400 | Radio, Teaching | yes | Best pay and works from home; electronics and radio, weak with tools. |
+| Long-haul truck driver | $220 | Mechanics, Radio | no | Roads, routes, CB radio and enough mechanics to keep a rig going. |
+| HVAC technician | $235 | Mechanics, Carpentry | no | Stoves, heat, ventilation and filtered air. |
+| Butcher / meat cutter | $175 | Hunting and tracking, Gardening | no | Dresses game and livestock; smoking and curing. |
+| Forester / logger | $215 | Carpentry, Hunting and tracking | no | Fells, bucks and skids timber; reads woods and game. |
+| Pharmacist | $450 | Medicine, Teaching | yes | Medicines, doses and interactions; the highest pay, soft hands. |
+| Accountant | $270 | Negotiating, Teaching | yes | Money, deals and barter; light on tools. |
+| Nursery hand | $140 | Gardening | no | Plants, seed and soil: the garden starts strong. |
+| Game warden | $200 | Hunting and tracking, Gardening | no | Tracking, hunting and wild food. |
+| Insurance agent | $220 | Negotiating | no | Talks to anyone; knows the county and what things cost. |
+| Dispatcher | $175 | Radio, Negotiating | no | Radio, emergencies and keeping a head count. |
+| Utility lineman | $300 | Mechanics, Radio, Carpentry | no | Poles, lines and climbing; understands the grid and why it fails. |
+| Heavy equipment operator | $240 | Carpentry, Mechanics | no | Digs trenches, ponds and foundations in a day. |
+<!-- /gen:jobs -->
+
+### Skills
+
+<!-- gen:skills -->
+- Hours to climb a level (practice, work and lessons all count): level 0 to 1: 100 hours; level 1 to 2: 145 hours; level 2 to 3: 210 hours; level 3 to 4: 305 hours; level 4 to 5: 442 hours, each level about 1.45 times the last.
+- Cooking, Animal husbandry, Electrical and solar, Leadership are kept on the household rather than the person sheet.
+
+| Skill | Starts to slip after | Levels lost a year after that |
+| --- | --- | --- |
+| Firearms | 90 days without practice | 0.8 |
+| Carpentry | 240 days without practice | 0.35 |
+| Gardening | 270 days without practice | 0.3 |
+| Medicine | 240 days without practice | 0.45 |
+| Mechanics | 240 days without practice | 0.35 |
+| Hunting and tracking | 240 days without practice | 0.35 |
+| Negotiating | 300 days without practice | 0.3 |
+| Teaching | 300 days without practice | 0.2 |
+| Radio | 240 days without practice | 0.45 |
+| Cooking | 300 days without practice | 0.2 |
+| Animal husbandry | 270 days without practice | 0.3 |
+| Electrical and solar | 240 days without practice | 0.35 |
+| Leadership | 360 days without practice | 0.15 |
+<!-- /gen:skills -->
+
+### Courses
+
+<!-- gen:courses -->
+Each course can be taken with a teacher at home, from the book set or online. A person at level 3 or better in the skill can teach it at home.
+
+| Course | Skill | Study time | Cost | Minimum age | Certificate guarantees | What it gives |
+| --- | --- | --- | --- | --- | --- | --- |
+| First aid and first responder | Medicine | 20 hours | $90 online; $45 for the book set | age 12+ | level 2 | Bleeding, breathing, bones, burns and when it is beyond you. Casualty care (dressings, splints, who lives) runs on this skill. |
+| Ham radio license | Radio | 20 hours | $70 online; $35 for the book set | age 12+ | level 2 | Radio theory, rules and operating practice. The radio duty and the net run on this skill. |
+| Small engines | Mechanics | 30 hours | $110 online; $48 for the book set | age 14+ | level 2 | Chainsaws, mowers, pumps and the generator: carburetors, plugs, filters, starting. Tools and vehicles last longer in these hands. |
+| Welding and metalwork | Mechanics | 40 hours | $150 online; $60 for the book set | age 15+ | level 2 | Stick and wire welding, cutting and fitting steel: gates, brackets, trailers, repairs to the tools. |
+| Carpentry | Carpentry | 30 hours | $100 online; $42 for the book set | age 12+ | level 2 | Framing, roofing and finish work. Builds go up faster with a good carpenter. |
+| Wiring and solar | Electrical and solar | 30 hours | $120 online; $52 for the book set | age 15+ | level 2 | Home wiring, batteries, inverters and generators. Fewer faults on the pump and the panels, and the wiring goes in faster. |
+| Gardening | Gardening | 24 hours | $80 online; $32 for the book set | age 10+ | level 2 | Soil, spacing, succession planting, saving seed. Better yields from the same beds. |
+| Animal husbandry | Animal husbandry | 24 hours | $85 online; $38 for the book set | age 10+ | level 2 | Feed, water, hooves, birthing and when to call it. Healthier stock, more eggs and milk. |
+| Hunter safety | Hunting and tracking | 12 hours | $40 online; $25 for the book set | age 10+ | level 2 | Firearm handling in the field, shot placement, tracking, game laws and field dressing. The hunter skill, and the game on the table, run on it. |
+| Canning and cooking | Cooking | 20 hours | $65 online; $30 for the book set | age 10+ | level 2 | Putting food by safely and cooking from scratch with what the place gives. |
+<!-- /gen:courses -->
+
+## The armory
+
+Guns and ammunition are sold on the **Kit & security** shelf of the Shop (M) while the gun shop is open. Fights spend rounds, so ammunition is counted in fights. A range class and drills raise skill and readiness.
+
+### Calibers
+
+<!-- gen:calibers -->
+| Caliber | Box holds | Price a box | Fired from |
+| --- | --- | --- | --- |
+| .308 Winchester | 20 rounds | $26 | Remington 700 SPS, Springfield M1A Standard |
+| .357 Magnum | 50 rounds | $38 | Ruger GP100 |
+| 5.56 NATO | 20 rounds | $11 | Smith & Wesson M&P15 Sport III, Ruger Mini-14 Ranch, Colt LE6920, Palmetto State Armory PA-15, Colt M16A1 (registered, full auto) |
+| .30-06 | 20 rounds | $30 | Savage Axis II |
+| .30-30 | 20 rounds | $32 | Marlin 336 |
+| .22 LR | 500 rounds | $35 | Ruger 10/22, Henry Classic Lever .22 |
+| 9mm | 50 rounds | $16 | Zenith Z-5RS, Heckler & Koch SP5, Uzi (registered, full auto), H&K MP5 (registered, full auto), Glock 19, Smith & Wesson M&P9 2.0 |
+| .38 Special | 50 rounds | $27 | Ruger LCR |
+| .45 ACP | 50 rounds | $30 | MAC-10 (registered, full auto) |
+| 7.62×39 | 20 rounds | $10 | Zastava ZPAP M70, Century WASR-10, Yugoslav SKS (surplus), AK-47 (registered, full auto) |
+| 6.5 Creedmoor | 20 rounds | $30 | Ruger American Gen II |
+| 12 gauge (buckshot / slugs) | 25 rounds | $22 | Mossberg 500, Remington 870 Fieldmaster |
+<!-- /gen:calibers -->
+
+<!-- gen:guns -->
+### Hunting rifles & shotguns
+
+| Gun | Kind | Caliber | Price | Rounds | Law | About |
+| --- | --- | --- | --- | --- | --- | --- |
+| Ruger 10/22 | rimfire rifle | .22 LR | $300 | 10 |  | The classic .22 for rabbits, grouse and teaching the kids. |
+| Henry Classic Lever .22 | rimfire rifle | .22 LR | $380 | 15 |  | Lever-action .22: small game and plinking. |
+| Remington 700 SPS | bolt-action rifle | .308 Winchester | $650 | 4 |  | Bolt-action .308 deer and elk rifle; accurate to 450 yards with a scope. |
+| Savage Axis II | bolt-action rifle | .30-06 | $450 | 4 |  | Budget bolt-action .30-06, big enough for elk. |
+| Ruger American Gen II | bolt-action rifle | 6.5 Creedmoor | $600 | 3 |  | Light, flat-shooting 6.5 Creedmoor for deer and antelope. |
+| Marlin 336 | lever-action rifle | .30-30 | $900 | 6 |  | Lever-action .30-30: the timber deer rifle. |
+| Mossberg 500 | pump shotgun | 12 gauge (buckshot / slugs) | $450 | 5 |  | Pump 12-gauge: birds, deer with slugs, the house at night. |
+| Remington 870 Fieldmaster | pump shotgun | 12 gauge (buckshot / slugs) | $550 | 4 |  | The other classic pump 12-gauge. |
+
+### Handguns
+
+| Gun | Kind | Caliber | Price | Rounds | Law | About |
+| --- | --- | --- | --- | --- | --- | --- |
+| Glock 19 | pistol | 9mm | $550 | 15 |  | Compact 9mm pistol: simple, reliable, common. |
+| Smith & Wesson M&P9 2.0 | pistol | 9mm | $550 | 17 |  | Full-size 9mm pistol. |
+| Ruger GP100 | revolver | .357 Magnum | $850 | 6 |  | .357 revolver: shoots .38 Special too; bear country sidearm. |
+| Ruger LCR | revolver | .38 Special | $600 | 5 |  | Light .38 Special revolver. |
+
+### Semi-auto: AR, AK, MP5-style
+
+| Gun | Kind | Caliber | Price | Rounds | Law | About |
+| --- | --- | --- | --- | --- | --- | --- |
+| Smith & Wesson M&P15 Sport III | semi-auto rifle | 5.56 NATO | $750 | 30 | banned for sale in some states | AR-pattern 5.56 rifle: light recoil, 30-round magazines. |
+| Ruger Mini-14 Ranch | semi-auto rifle | 5.56 NATO | $1,100 | 20 |  | Ranch rifle in 5.56: coyotes, predators, and the gate. |
+| Colt LE6920 | semi-auto rifle | 5.56 NATO | $1,100 | 30 | banned for sale in some states | The benchmark AR-15: mil-spec, chrome-lined barrel. |
+| Palmetto State Armory PA-15 | semi-auto rifle | 5.56 NATO | $500 | 30 | banned for sale in some states | Budget AR-15 that runs. |
+| Zastava ZPAP M70 | semi-auto rifle | 7.62×39 | $1,000 | 30 | banned for sale in some states | Serbian AK on a thick receiver: rugged and cheap to feed. |
+| Century WASR-10 | semi-auto rifle | 7.62×39 | $950 | 30 | banned for sale in some states | Romanian AK: rough finish, runs dirty. |
+| Yugoslav SKS (surplus) | semi-auto rifle | 7.62×39 | $550 | 10 |  | Cold War surplus: fixed 10-round magazine, a fine brush gun for deer. |
+| Springfield M1A Standard | semi-auto rifle | .308 Winchester | $1,800 | 20 |  | Semi-auto .308 battle rifle: reaches out, hits hard, heavy. |
+| Zenith Z-5RS | pistol-caliber carbine | 9mm | $1,850 | 30 | banned for sale in some states | MP5-pattern 9mm, roller-delayed, semi-auto only (a braced pistol). |
+| Heckler & Koch SP5 | pistol-caliber carbine | 9mm | $3,000 | 30 | banned for sale in some states | H&K's own civilian MP5: semi-auto, same gun otherwise. |
+
+### Machine guns (federally regulated)
+
+| Gun | Kind | Caliber | Price | Rounds | Law | About |
+| --- | --- | --- | --- | --- | --- | --- |
+| MAC-10 (registered, full auto) | full-auto sub-gun | .45 ACP | $9,000 | 30 |  | Pre-1986 transferable: 1,100 rounds a minute, hard to hit anything with. |
+| Uzi (registered, full auto) | full-auto sub-gun | 9mm | $18,000 | 32 |  | Pre-1986 transferable open-bolt Uzi: heavy, controllable, reliable. |
+| AK-47 (registered, full auto) | full-auto rifle | 7.62×39 | $28,000 | 30 |  | A pre-1986 registered select-fire AK: rock, paper, AK. |
+| Colt M16A1 (registered, full auto) | full-auto rifle | 5.56 NATO | $35,000 | 30 |  | A pre-1986 transferable Colt M16: the real thing, at collector prices. |
+| H&K MP5 (registered, full auto) | full-auto sub-gun | 9mm | $45,000 | 30 |  | A transferable MP5 on a registered sear: the most wanted sub-gun there is. |
+
+Machine guns need a $200 tax stamp and a federal wait of 120 to 270 days. A range class costs $350 a person. Black market only (illegal to own, never on the shop shelves): M4-type carbine (unregistered, select-fire) (street value $2,500); AK-type rifle (unregistered, select-fire) (street value $2,000).
+<!-- /gen:guns -->
+
 ## Disasters and threats
 
 One main disaster hits each era, and some chain into another. The warning signs begin days or weeks before.
@@ -1007,32 +1419,54 @@ A disaster is a set of curves on eight outside systems, each of which falls and 
 Storms come by region and season, quite apart from the big disaster.
 
 <!-- gen:storms -->
-| Storm | Usual season | What it does | Where it comes |
-| --- | --- | --- | --- |
-| blizzard | Dec to Mar | Heavy snow and wind. Roads shut, roofs load up, heat and firewood matter. | Mountain West, North Woods, Great Plains, Upper Midwest, New England, Rust Belt edge |
-| tornado | Apr to Jul | A narrow path of ruin. A low or weak building may go. A hardened safe room is the answer. | Appalachia, Great Plains, Upper Midwest, Ozarks, Texas Hill Country, Rust Belt edge |
-| derecho | Apr to Jul | A line of straight-line wind that takes trees, roofs and power. | North Woods, Great Plains, Upper Midwest, Ozarks, Rust Belt edge |
-| hail | May to Aug | Hail takes that season's crop and cracks glass and film. | Mountain West, Appalachia, Desert Southwest, North Woods, Great Plains, Pacific Northwest, Upper Midwest, New England, Ozarks, Texas Hill Country, Rust Belt edge |
-| heat wave | Jun to Aug | Days of heat. Elders and anyone without fans or cool shade suffer. | Mountain West, Appalachia, Desert Southwest, North Woods, Great Plains, Pacific Northwest, Upper Midwest, New England, Ozarks, Texas Hill Country, Rust Belt edge |
-| flood | Mar to Jun | The creek floods the bottom land. Build above it. | Mountain West, Appalachia, North Woods, Great Plains, Pacific Northwest, Upper Midwest, New England, Ozarks, Rust Belt edge |
-| lightning fire | Jun to Sep | Lightning or a spark starts a grass or forest fire. Defensible space and a water source help. | Mountain West, Appalachia, Desert Southwest, North Woods, Great Plains, Pacific Northwest, Ozarks, Texas Hill Country |
-| ice storm | Dec to Mar | Ice on lines and branches. The power is out for days. | Appalachia, North Woods, Great Plains, Pacific Northwest, Upper Midwest, New England, Ozarks, Texas Hill Country, Rust Belt edge |
-| hurricane remnants | Aug to Oct | A foot of rain on the ridges. The creek floods, trees come down, the power is out a day or two. | Appalachia, New England, Rust Belt edge |
-| flash flood | Jul to Sep | A wash runs bank-full with no warning. A low structure may go and the drive is cut for the day. | Desert Southwest, Texas Hill Country |
-| windstorm | Oct to Feb | A big Pacific low. Big firs come down and the power is out a day or two. | Pacific Northwest |
+| Storm | Usual season | Notice | Lasts | The warning you hear | What it does | Where it comes |
+| --- | --- | --- | --- | --- | --- | --- |
+| blizzard | Dec to Mar | 1 day | 2 to 4 days | Blizzard warning for the county: heavy snow and drifting starting tomorrow. | Heavy snow and wind. Roads shut, roofs load up, heat and firewood matter. | Mountain West, North Woods, Great Plains, Upper Midwest, New England, Rust Belt edge |
+| tornado | Apr to Jul | 1 day | strikes at once | Tornado watch for the county tomorrow afternoon. | A narrow path of ruin. A low or weak building may go. A hardened safe room is the answer. | Appalachia, Great Plains, Upper Midwest, Ozarks, Texas Hill Country, Rust Belt edge |
+| derecho | Apr to Jul | 1 day | strikes at once | Severe storm watch tomorrow: a line of damaging winds coming across the state. | A line of straight-line wind that takes trees, roofs and power. | North Woods, Great Plains, Upper Midwest, Ozarks, Rust Belt edge |
+| hail | May to Aug | none | strikes at once | Severe thunderstorm warning: large hail possible this afternoon. | Hail takes that season's crop and cracks glass and film. | Mountain West, Appalachia, Desert Southwest, North Woods, Great Plains, Pacific Northwest, Upper Midwest, New England, Ozarks, Texas Hill Country, Rust Belt edge |
+| heat wave | Jun to Aug | 1 day | 3 to 5 days | Excessive heat warning starting tomorrow: highs over 100°F for days. | Days of heat. Elders and anyone without fans or cool shade suffer. | Mountain West, Appalachia, Desert Southwest, North Woods, Great Plains, Pacific Northwest, Upper Midwest, New England, Ozarks, Texas Hill Country, Rust Belt edge |
+| flood | Mar to Jun | 1 day | 1 to 2 days | Flood watch: the creek is running high and more rain is coming. | The creek floods the bottom land. Build above it. | Mountain West, Appalachia, North Woods, Great Plains, Pacific Northwest, Upper Midwest, New England, Ozarks, Rust Belt edge |
+| lightning fire | Jun to Sep | none | 1 day | Red flag warning: dry lightning tonight, and a fire was spotted on the ridge. | Lightning or a spark starts a grass or forest fire. Defensible space and a water source help. | Mountain West, Appalachia, Desert Southwest, North Woods, Great Plains, Pacific Northwest, Ozarks, Texas Hill Country |
+| ice storm | Dec to Mar | 1 day | 2 to 4 days | Ice storm warning tomorrow: freezing rain, half an inch of ice or more. Expect power outages. | Ice on lines and branches. The power is out for days. | Appalachia, North Woods, Great Plains, Pacific Northwest, Upper Midwest, New England, Ozarks, Texas Hill Country, Rust Belt edge |
+| hurricane remnants | Aug to Oct | 2 days | 1 to 2 days | Flood watch: the remnants of the hurricane reach the mountains in two days, with a foot of rain on the ridges. | A foot of rain on the ridges. The creek floods, trees come down, the power is out a day or two. | Appalachia, New England, Rust Belt edge |
+| flash flood | Jul to Sep | none | strikes at once | Flash flood warning: a monsoon storm upstream. The washes are running. | A wash runs bank-full with no warning. A low structure may go and the drive is cut for the day. | Desert Southwest, Texas Hill Country |
+| windstorm | Oct to Feb | 1 day | 1 to 2 days | High wind warning tomorrow: gusts to 70 mph. Big trees will come down. | A big Pacific low. Big firs come down and the power is out a day or two. | Pacific Northwest |
 <!-- /gen:storms -->
+
+### Which disasters each region favors
+
+Every disaster has a base chance; a region multiplies it.
+
+<!-- gen:region-odds -->
+| Region | Likelier than usual (1.5x or more) | Rarer than usual (0.5x or less) |
+| --- | --- | --- |
+| Mountain West | Supervolcano (2.5x), Wildfire (2x), Water war (2x), Mega-earthquake (1.6x), Invasion (1.5x), Civil war (1.5x), Drought (1.5x), Supervolcano / ash winter (1.5x), Cult takeover (1.5x) | Reactor meltdown (0.3x) |
+| Appalachia | Dam failure and great flood (2x), Cult takeover (1.6x) | Mega-earthquake (0.5x), Supervolcano (0.5x), Water war (0.4x) |
+| Desert Southwest | Invasion (3x), Water war (3x), Drought (2.5x), Runaway heat (2x) | Ice age (0.5x), Dam failure and great flood (0.3x) |
+| North Woods | Invasion (3x), Ice age (2x) | Drought (0.5x), Supervolcano (0.5x), Mass exodus and martial law (0.5x), Runaway heat (0.4x), Water war (0.3x), Mega-earthquake (0.15x) |
+| Great Plains | Crop blight and pest plague (1.8x), Water war (1.8x), Drought (1.6x), Livestock plague (1.6x), Civil war (1.5x), Global famine (1.5x), Runaway heat (1.5x) | none |
+| Pacific Northwest | Invasion (3x), Mega-earthquake (3x), Cult takeover (1.8x), Oil and fuel shock (1.6x), Civil war (1.5x) | Supervolcano (0.5x), Runaway heat (0.5x) |
+| Upper Midwest | Invasion (2x), Mass exodus and martial law (2x), Ice age (1.6x), Livestock plague (1.5x) | Water war (0.2x) |
+| New England | Invasion (3x), Oil and fuel shock (1.6x), Ice age (1.6x), Mass exodus and martial law (1.5x) | Supervolcano (0.5x), Wildfire (0.4x), Mega-earthquake (0.3x), Water war (0.3x) |
+| Ozarks | Dam failure and great flood (1.5x), Runaway heat (1.5x) | Supervolcano (0.5x), Water war (0.5x), Ice age (0.5x) |
+| Texas Hill Country | Invasion (3x), Water war (2.2x), Drought (2x), Runaway heat (1.8x), Dam failure and great flood (1.5x) | Supervolcano (0.5x), Ice age (0.4x), Mega-earthquake (0.15x) |
+| Rust Belt edge | Mass exodus and martial law (1.8x), Dam failure and great flood (1.6x), Engineered bioweapon (1.5x), Invasion (1.5x), Oil and fuel shock (1.5x), Cult takeover (1.5x) | Supervolcano (0.5x), Water war (0.5x), Wildfire (0.3x), Mega-earthquake (0.3x) |
+<!-- /gen:region-odds -->
 
 ### Yearly threats
 
-If the world has not recovered, a small new threat can arrive each autumn from a year after the hit. Cozy has none; Standard has half strength; Hardcore full.
+If the world has not recovered, a small new threat can arrive each autumn from a year after the hit. The chance and strength of each year's roll depend on the difficulty.
 
 <!-- gen:yearly-threats -->
-| Threat | What happens |
-| --- | --- |
-| A plague | Fevers at home and a worse year for the neighbors. Lasts about 60 days. More likely when the hospitals and pharmacies are gone. |
-| A famine year | A bad growing season. Lasts about 300 days. More likely when the stores are empty. |
-| A hard winter | A deep freeze that burns wood and fuel, and a thaw after it that spoils fresh and frozen food. |
-| A warlord scare | More raids for about 45 days. More likely when there is no law. |
+| Threat | The news when it starts | The news when it ends | How long | Share of the threats that come |
+| --- | --- | --- | --- | --- |
+| A plague | A sickness is going around the county. Fevers, and nobody to see them: keep the sick apart and the medicine close. | The fever has run its course through the county. | about 60 days | 25% of years; 35% when the hospitals and pharmacies are gone |
+| A famine year | The harvest is failing across the county. Whatever the fields give this year, it will be less. | The famine year is behind them. | about 300 days | 25% of years; 35% when the stores are empty |
+| A hard winter | The old-timers say it will be a hard winter. Wood and fuel in before the freeze. | The winter has let go. | the freeze and the thaw after it | 25% of years |
+| A warlord scare | A man with trucks and a few dozen guns is taking the county road by road. His scouts have been seen. | The warlord has moved on, or been put down. The county road is quiet again. | about 45 days | 25% of years; 35% when there is no law |
+
+A year after the hit, once each autumn (from about day 250 of the year), a world that has not recovered rolls for a threat. The chance is 70% if nothing has come back, 50% if things have partly come back and 30% if they are back but not yet whole, times the strength of the difficulty: Cozy 0%, Standard 50%, Hardcore 100%.
 <!-- /gen:yearly-threats -->
 
 ## Raids
@@ -1045,7 +1479,38 @@ Each wave grows with the collapse. A well-defended place draws a somewhat larger
 
 When someone arrives, a card asks what to do. The choices you see depend on who they are. Some can be talked to; a crew under a white flag has its own choices; a crew that is spotted early may be scouts.
 
+<!-- gen:encounter-kinds -->
+| Who | What it is |
+| --- | --- |
+| A stranger at the gate | A lone traveler or small party asking for help, work or a place to stay. The commonest visitor. |
+| A column of refugees | Families on foot out of the city: hungry, mostly harmless. More come the more of the place shows from the road. |
+| Looters | A few men in a pickup after easy food and fuel. They keep away from a hard place. |
+| An armed crew | Organized and armed, working the farms. They come where the law is gone and the place looks worth it. |
+| A requisition team | A deputy and guardsmen with a clipboard, taking fuel, food and medicine for the common good (when the government hinders). |
+| A trader | A truck of odds and ends to swap: goods for goods, now and then a used tool. |
+| A neighbor comes by | News, a swap or a hand from a neighbor who is still home. |
+| A herd of the dead | In pulpy zombie runs only: drawn by noise and light. |
+| An occupation patrol | Soldiers and an armored car, in an invasion: they check papers and take what they like. |
+| Militia at the gate | Armed men with a recruiter and a list: food, fuel and a fighting-age person for the line. |
+| A break-in | A burglar or two inside the wall at night, before the collapse. |
+| A ransom demand | A crew holds one of your people and names a price. |
+| A month's trial ends | The camped newcomers have worked their month: keep them or send them off. |
+| Tunnelers | A crew digging under the wall, found by sensors, a guard or a dog. |
+| Kin arrive | Relatives show up and ask to stay. |
+| Neighbors need shelter | Neighbors driven out ask for a roof. |
+| Weekenders decide | The family that owns the place only on weekends has to decide about moving in for good. |
+| Stranded on the road | The long drive home from town when the collapse hits. |
+| An insider suspected | Someone on the place may be passing the layout to a crew. |
+| A guard with nowhere to go | A contract guard whose job ended and who asks to be taken in. |
+<!-- /gen:encounter-kinds -->
+
+The buttons on the card, by situation:
+
 <!-- gen:gate-choices -->
+### Crews at the gate (looters, gangs, militia, patrols, the dead)
+
+The raid choices. Defending is a fight; the others try to end it first.
+
 | Choice | What it does |
 | --- | --- |
 | Hide | Lights out, everyone underground or into the timber. They may never know you're here, or they may take what they find. |
@@ -1053,13 +1518,36 @@ When someone arrives, a card asks what to do. The choices you see depend on who 
 | Warn off | Show the walls and the rifles. Opportunists turn around; some don't. |
 | Defend | Hold the line. Walls, fighters, the armory and allies on the radio decide it. |
 | Trade | Offer something for peace, or for what they carry. |
+| Pay them | Hand it over at the gate and pray they keep their word. |
+| Refuse | Send them off with nothing. |
+
+### People who ask to stay (arrivals, refugees, kin, a guard with nowhere to go)
+
+A household decision more than a fight. The card warns when the food would not stretch.
+
+| Choice | What it does |
+| --- | --- |
 | Take them in | They join the family: more hands, more mouths. |
 | A month's trial | They camp outside the wall for a month and work for their keep, fed from your supplies. You'll see what they're made of. |
 | Turn them away | The gate stays shut. |
+| Build them a place first | Not a couch in the hall: tell them to wait until there is a house of their own for them. Beds in a guest house, a cottage or Mom’s house end the wait; if the hit comes first, they come anyway. |
+
+### A break-in at night
+
+Someone is already inside the wall.
+
+| Choice | What it does |
+| --- | --- |
 | Lock in and call 911 | Everyone behind the safe-room or a locked bedroom door, on the phone with dispatch. They'll likely take something and be gone before the deputies come. |
 | Lights on and shout | Every light on, and a shout down the stairs that the police are coming. Most burglars run. |
-| Pay them | Hand it over at the gate and pray they keep their word. |
-| Refuse | Send them off with nothing. |
+| Confront them | Gun in hand. They'll probably run, but a shooting means the sheriff's investigation, lawyers, and the guns held as evidence. |
+
+### Tunnelers under the wall
+
+A crew digging in: answers that work against the dig.
+
+| Choice | What it does |
+| --- | --- |
 | Send the party to the dig site | The armed family wait at the breakout point with rifles. Early warning and good guns win it; the house is thin while they are out, and someone may get hurt. |
 | Send the defenders out: hold position | Armed defenders go to the dig site and wait where the crew will break through, on the surface and in the tunnel. Early warning, rifles and cover win it; the house is thin while they are out, and someone may get hurt. |
 | Send the defenders out: fall back to the airlock | Defenders meet the crew in the tunnel and give ground to the airlock sleeve, fighting through one door at a time. Fewer of the crew arrive at once, but the door can be forced. |
@@ -1067,7 +1555,34 @@ When someone arrives, a card asks what to do. The choices you see depend on who 
 | Flood the tunnel | Let the ditch drain into the tunnel. The water table does the rest. |
 | Collapse the tunnel | Hire the excavator and bring the roof of the dig down on them. |
 | Ignore it | Leave them to it. They will be through in a few days, and inside the wall. |
-| Build them a place first | Not a couch in the hall: tell them to wait until there is a house of their own for them. Beds in a guest house, a cottage or Mom’s house end the wait; if the hit comes first, they come anyway. |
+
+### Under a white flag
+
+A crew sends a man forward to ask for something.
+
+| Choice | What it does |
+| --- | --- |
+| Let them pass | They ask only for the road. Open the gate and let them by: no cost, no fight; word gets round that you let a crew through. |
+| Bluff: we are ready | Tell the man under the flag how many guns are behind the wall. Your best talker and a hard-looking place make them back off; if he calls it, the crew is angrier. |
+| Shoot the envoy | A man under a white flag. It costs humanity, takes one off the crew and almost always enrages the rest; a few run. |
+| Pay what they ask | Hand the man under the white flag exactly what he asked for. Nobody is hurt; word gets round that this place pays. |
+
+### Terms at a parley
+
+What you can offer once talks have started.
+
+| Choice | What it does |
+| --- | --- |
+| Pay a toll | Hand over a share of what they came for, at the gate, and let them go. |
+| A meal and the road | Feed them at the fence and point them on. For people who are hungry more than they are mean. |
+| Send them up the road | Tell them the neighbors have more, and where. It costs you nothing but your conscience and the neighbors' trust. |
+
+### Weekenders and the trip home
+
+Before the collapse, a town house and a long drive.
+
+| Choice | What it does |
+| --- | --- |
 | Sell the town house and move in | List it at today's price, pay off the mortgage, put the rest in the account and move everything up this weekend. There is no going back to it. |
 | Move in, and keep the town house | Lock it up and keep paying the mortgage and the bills while the banks work. Somewhere to go if the place falls, and a house you can still sell, if the market allows. |
 | Give notice and move in | End the lease this weekend, take the deposit back and move everything up. There is no house to sell and none to go back to. |
@@ -1075,16 +1590,21 @@ When someone arrives, a card asks what to do. The choices you see depend on who 
 | Drive straight home | The highway, now, with what is in the tank. Quickest if the road is clear; checkpoints and traffic are the risk. |
 | Take the back roads | Slower, and it uses more fuel, but fewer checkpoints and fewer people with the same idea. |
 | Fill up and shop first | Fuel, food and a few things from the shelves before they empty. Adds a day, and a day in a city that is coming apart. |
+
+### A man you suspect
+
+A guard or newcomer who may be working for someone else.
+
+| Choice | What it does |
+| --- | --- |
 | Let him go | Pay him off and send him down the road. He cannot sell what he no longer sees. |
-| Let them pass | They ask only for the road. Open the gate and let them by: no cost, no fight; word gets round that you let a crew through. |
-| Bluff: we are ready | Tell the man under the flag how many guns are behind the wall. Your best talker and a hard-looking place make them back off; if he calls it, the crew is angrier. |
-| Shoot the envoy | A man under a white flag. It costs humanity, takes one off the crew and almost always enrages the rest; a few run. |
-| Pay what they ask | Hand the man under the white flag exactly what he asked for. Nobody is hurt; word gets round that this place pays. |
-| Pay a toll | Hand over a share of what they came for, at the gate, and let them go. |
-| A meal and the road | Feed them at the fence and point them on. For people who are hungry more than they are mean. |
-| Send them up the road | Tell them the neighbors have more, and where. It costs you nothing but your conscience and the neighbors' trust. |
-| Confront them | Gun in hand. They'll probably run, but a shooting means the sheriff's investigation, lawyers, and the guns held as evidence. |
 <!-- /gen:gate-choices -->
+
+### Newcomers and food
+
+<!-- gen:take-in-warning -->
+When newcomers ask to stay, the card works out the food the household would have with them inside, counting what they carry. If that is under 7 days, a red line says so ("Taking them in now means going hungry"), and no button is lit as the default. Every choice is still open to you.
+<!-- /gen:take-in-warning -->
 
 ### Scouts
 
@@ -1149,7 +1669,7 @@ At the hamlet stage the household can hold votes on house rules. Joiners choose 
 | Board | The clipboard drawer (N): vitals, the wave clock, what is different today, the radio and the log. |
 | Chip | One of the status badges in the top bar: threat, cash, food, water, power, needs, defense, morale, fuel. |
 | Chronicle | The family's written history: births, deaths, weddings, eras. Find it in the Years drawer. |
-| Cozy, Standard, Hardcore | The three difficulty levels. Cozy warns early and nobody dies for good; Hardcore warns late, hits hard and is permadeath. |
+| Cozy, Standard, Hardcore | The three difficulty levels. The Difficulty section lists exactly what each one changes. |
 | Dome | A large enclosure over part of the place: earthen, geodesic, glass or arcology. It shields from weather and fallout and holds its own climate. |
 | Drawer | A panel that slides in from the right (or left) with its own hotkey. Only one is open at a time. |
 | Era | One disaster and what follows it. A family can live through several; the next era is rolled once the world settles. |
