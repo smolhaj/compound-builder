@@ -25,5 +25,5 @@ describe('no raw floats in the log or the ticker', () => {
       }
     }
     expect([...new Set(offenders)].slice(0, 12)).toEqual([]);
-  }, 120000);
+  }, 240_000);   // heavy: 8 regions x 3 simulated years (about 30 s alone, 100 s on a loaded box)
 });

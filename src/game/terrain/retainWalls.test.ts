@@ -316,3 +316,26 @@ describe('the far wall is a battered slab like the near wall', () => {
     });
   }
 });
+
+describe('the wall-foot bands (toe bands for the contact-shadow layer)', () => {
+  it('a standing wall gives pieces along its foot on the open side, none before it stands, and a changed key when it grows', () => {
+    const layer = new RetainWallLayer();
+    layer.set('a', plan, 0.25, 1);
+    expect(layer.toeBands()).toEqual([]);
+    const k0 = layer.toeKey();
+    layer.set('a', plan, 1, 1);
+    expect(layer.toeKey()).not.toBe(k0);
+    const bands = layer.toeBands();
+    expect(bands.length).toBeGreaterThan(2);
+    for (const b of bands) {
+      expect(Math.hypot(b.ox, b.oz)).toBeCloseTo(1, 6);
+      expect(Math.hypot(b.x1 - b.x0, b.z1 - b.z0)).toBeLessThanOrEqual(0.4);
+      expect(b.h).toBeGreaterThan(0.02);
+    }
+    // the slope falls toward +z: the cut wall is on the -z side (its band lies on the pad, pointing +z), the fill wall on the +z side (its band lies out past the face, pointing +z too)
+    const north = bands.filter(t => t.z0 < plan.rect.z0 + 0.01 && t.z1 < plan.rect.z0 + 0.01), south = bands.filter(t => t.z0 > plan.rect.z1 && t.z1 > plan.rect.z1);
+    expect(north.length).toBeGreaterThan(0); expect(south.length).toBeGreaterThan(0);
+    for (const t of [...north, ...south]) expect(t.oz).toBeCloseTo(1, 6);
+    layer.dispose();
+  });
+});
