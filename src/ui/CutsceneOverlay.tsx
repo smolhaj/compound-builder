@@ -45,7 +45,7 @@ export function CutsceneOverlay() {
   const light = lightLabel(hour);
   const plan = c.plan;
   const multi = !!plan && plan.scenes.length > 1;
-  const talking = !!view && (view.seg === 'fight' || (view.seg === 'tail' && !!view.wake));
+  const talking = !!view && (view.seg === 'fight' || (view.seg === 'tail' && !!view.wake) || !!view.lock);
   return (
     <>
       <div style={{ ...bar, top: 0, height: BAR, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 clamp(16px, 4vw, 48px)', color: '#efe6d4', fontFamily: FONT }}>

@@ -277,6 +277,16 @@ export class BattleRenderer {
   get playing(): boolean { return this.battle !== null; }
   /** Frozen at time 0: the cutscene's lead-in shows the cast in place before the first shot is fired. */
   hold = false;
+  /** While held, a unit sent with `walkTo` still walks (the lock-it-down beat: someone runs to the gate control while the crew stays frozen in place). */
+  holdWalk = false;
+  /** Send one unit walking (speed in units per second); during the hold it is the only one that moves. */
+  walkTo(id: string, x: number, z: number, speed: number): void { const u = this._units.get(id); if (u && !u.dead) { u.tx = x; u.tz = z; u.speed = speed; } }
+  /** Put a unit down at (x, z) at once (the lock beat starts the runner within a few steps of the control). */
+  placeUnit(id: string, x: number, z: number): void { const u = this._units.get(id); if (u) { u.x = u.tx = x; u.z = u.tz = z; } }
+  /** Back to where the battle put the unit at time 0 (the lock beat is over; the fight's own moves start from there). */
+  restoreUnit(id: string): void { const u = this._units.get(id); if (u) { u.x = u.tx = u.def.x; u.z = u.tz = u.def.z; u.speed = RUN; } }
+  /** A line spoken outside the timeline (the lock beat's): shown with the others, newest last. */
+  speak(who: string | undefined, text: string): void { this.lines = [...this.lines, { who, text }].slice(-4); }
   /** Whether the sky is dark for this fight (the player sets it from the clock before `play`): decides the clothes and the rim. Unset: the battle's own night flag. */
   lightNight: boolean | null = null;
 
@@ -425,7 +435,7 @@ export class BattleRenderer {
   update(dt: number): void {
     const b = this.battle;
     if (!b) return;
-    if (this.hold) { this._moveUnits(0); return; }
+    if (this.hold) { this._moveUnits(this.holdWalk ? dt : 0); return; }
     if (this.time < this._slowUntil) dt *= this._rate;
     this.time += dt;
     while (this._cursor < b.events.length && b.events[this._cursor].t <= this.time) this._apply(b.events[this._cursor++]);

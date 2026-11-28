@@ -31,6 +31,7 @@ import { airlockDims, airlockLoc, yardGeometry, yardPoint, YARD_GAP } from '../.
 import { controlBlockPlan } from '../../sim/dome/controlBlock';
 import { addControlBlock, scr as atlasQuad } from './domeControl';
 import { airlockSigns } from '../fx/AirlockProps';
+import { buildLeaves, type LeafSpec } from '../fx/gateRig';
 import { SHELL_INSET, SURROUND_PAD, axisOf, chamberColliders, chamberRho, vestibuleOf, type Vestibule } from '../../sim/dome/vestibule';
 
 /** World units of berm banked round a dome's shell inside its footprint (the footprint is shell plus berm). */
@@ -276,7 +277,7 @@ function airlock(p: Parts, tier: DomeTier, R: number, hole: Doorways['holes'][nu
     X('panel_light', 0.14 * big, 0.008, 0.012, 0, yy - 0.012, z);   // the readout strip: pressure and air quality
   };
   /** A hatch-style leaf: a thick steel slab with a gasketed edge, a viewport, a latch wheel, locking bars and a hazard border. */
-  const leaf = (g0: { w: number; lam: number; shut: boolean; rho: number; phi: number; pivot: number }): void => {
+  const leaf = (g0: { w: number; lam: number; shut: boolean; rho: number; phi: number; pivot: number }, rig = false): void => {
     const geoms: Array<[KitMaterialId, THREE.BufferGeometry]> = [];
     const w = g0.w, h = dhb * 0.97, put = (m: KitMaterialId, bw: number, bh: number, bd: number, x: number, y: number, z: number): void => { geoms.push([m, box(bw, bh, bd, x, y, z)]); };
     put('panel_steel', w, h, ds * 1.6, 0, 0, 0);                                                                // the leaf
@@ -287,10 +288,16 @@ function airlock(p: Parts, tier: DomeTier, R: number, hole: Doorways['holes'][nu
     for (let k = 0; k < 3; k++) { put('panel_dark', 0.05, 0.012, ds * 2.2, -w / 2 + 0.03, h * (0.22 + 0.25 * k), 0); put('panel_dark', 0.05, 0.012, ds * 2.2, w / 2 - 0.03, h * (0.22 + 0.25 * k), 0); }   // locking bars
     const wheel = new THREE.TorusGeometry(0.045 * big, 0.007, 5, 14).translate(-w * 0.18, h * 0.46, ds * 1.6); geoms.push(['panel_light', wheel]);   // the latch wheel
     put('panel_light', 0.09 * big, 0.008, 0.008, -w * 0.18, h * 0.46, ds * 1.8); put('panel_light', 0.008, 0.09 * big, 0.008, -w * 0.18, h * 0.46, ds * 1.8);
+    if (rig) {
+      // a raid is playing: the outer door is its own pivot, hinged on its jamb, so the cutscene can swing it shut (game/fx/gateRig.ts)
+      const [fx, fz] = frameAt(v.dw / 2 + off, g0.rho);
+      p.opts.rig!.add({ gate: gateId, kind: 'swing', yaw: a, at: [fx, yb, fz], open: g0.phi, closed: 0, shadow: true, pieces: geoms.map(([m, g]) => [m, g.translate(-w / 2, 0, 0)] as [KitMaterialId, THREE.BufferGeometry]) });
+      return;
+    }
     for (const [m, g] of geoms) p.add(m, place((g0.phi ? g.translate(-w / 2, 0, 0) : g).rotateY(g0.phi).translate(g0.pivot + (g0.phi ? 0 : g0.lam), yb, g0.rho)));
   };
   /** A blast gate: two heavy plates that meet in the middle (or slide apart), a gasket seam, hazard bands on the leading edges, a track and a bottom guide. */
-  const gate = (rho: number, face: 1 | -1, shut: boolean): void => {
+  const gate = (rho: number, face: 1 | -1, shut: boolean, rig = false): void => {
     const z = rho + face * 0.026, w = v.dw / 2, open = shut ? 0 : w * 0.82;
     for (const s of [-1, 1]) {
       const cx = s * (w / 2 + open) , geoms: Array<[KitMaterialId, THREE.BufferGeometry]> = [];
@@ -309,19 +316,31 @@ function airlock(p: Parts, tier: DomeTier, R: number, hole: Doorways['holes'][nu
         put('panel_light', 0.06, 0.03, 0.036, 0, gh, 0);                                                                                    // the roller carriage on the track
       }
       put('panel_dark', 0.03, 0.06, 0.036, -s * (w / 2 - 0.03), gh * 0.45, 0); put('panel_light', 0.02, 0.012, 0.04, -s * (w / 2 - 0.03), gh * 0.45 + 0.02, 0);   // the lock box and its bar
+      if (rig) {
+        // a raid is playing: each plate is its own slide on the track (open: slid back clear of the opening; shut: meeting in the middle), with a lock bolt that shoots across the seam
+        const [fx, fz] = frameAt(off + s * (w / 2), z);
+        const plate: LeafSpec = { gate: gateId, kind: 'slide', yaw: a, at: [fx, yb, fz], open: s * w * 0.82, closed: 0, shadow: true, pieces: geoms };
+        p.opts.rig!.add(plate);
+        p.opts.rig!.add({ gate: gateId, kind: 'slide', yaw: 0, at: [-s * (w / 2 - 0.06), gh * 0.45 + 0.02, 0.026], open: s * 0.09, closed: 0, from: 0.82, to: 1, shadow: false, parent: plate, pieces: [['steel', box(0.1, 0.02, 0.02, 0, 0, 0)]] });
+        continue;
+      }
       for (const [m, g] of geoms) p.add(m, place(g.translate(cx, yb, z)));
     }
-    X('panel_dark', v.dw * (shut ? 1 : 1.9) + 0.1, 0.022, 0.04, 0, y0 + v.dh, z);                                          // the track
+    X('panel_dark', v.dw * (shut && !rig ? 1 : 1.9) + 0.1, 0.022, 0.04, 0, y0 + v.dh, z);                                          // the track
     X('panel_dark', v.dw + 0.2, 0.01, 0.03, 0, yb, z);                                                                    // the bottom guide
   };
+  const rigOn = !!p.opts.rig, gateId = `door:${hole.vehicle ? 'port' : 'person'}:${a.toFixed(3)}:${off.toFixed(3)}`;
+  /** A point (lam, rho) of the chamber's frame in the dome group's coordinates: the frame is turned by `a` about the dome's center. */
+  const frameAt = (lam: number, rho: number): [number, number] => [lam * Math.cos(a) + rho * Math.sin(a), -lam * Math.sin(a) + rho * Math.cos(a)];
   const outerShut = doorLook !== 'open', innerShut = doorLook !== 'inside';
-  const personSwing = (rho: number, shut: boolean, into: 1 | -1): void => {
+  const personSwing = (rho: number, shut: boolean, into: 1 | -1, rig = false): void => {
     const w = v.dw * 0.96;
-    if (shut) leaf({ w, lam: 0, shut: true, rho: rho - into * 0.0, phi: 0, pivot: 0 });
+    if (rig) leaf({ w, lam: 0, shut: false, rho, phi: into * 1.35, pivot: v.dw / 2 }, true);
+    else if (shut) leaf({ w, lam: 0, shut: true, rho: rho - into * 0.0, phi: 0, pivot: 0 });
     else leaf({ w, lam: 0, shut: false, rho, phi: into * 1.35, pivot: v.dw / 2 });
   };
-  if (veh) { frame(outer, 1); frame(inner, -1); gate(outer, -1, outerShut); gate(inner, 1, innerShut); }
-  else { frame(outer, 1); frame(inner, -1); personSwing(outer, outerShut, -1); personSwing(inner, innerShut, 1); }
+  if (veh) { frame(outer, 1); frame(inner, -1); gate(outer, -1, outerShut, rigOn); gate(inner, 1, innerShut); }
+  else { frame(outer, 1); frame(inner, -1); personSwing(outer, outerShut, -1, rigOn); personSwing(inner, innerShut, 1); }
   panel(outer, 1); panel(inner, -1);
   // the outer face: a hazard-chevron sign plate and the interlock lamp
   X('paint_yellow', 0.22 * big, 0.04 * big, 0.01, 0, y0 + v.dh + 0.09 * big, outer + v.t / 2 + 0.02);
@@ -418,6 +437,7 @@ function earthen(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Group 
   p.add('metal_roof', new THREE.CylinderGeometry(0.02, 0.02, 0.05, 8).translate(0, L.stem + R * 0.95 + 0.02, 0));   // the vent pipe
   p.collide({ x0: -R * 0.85, z0: -R * 0.85, x1: R * 0.85, z1: R * 0.6 });
   const out = p.finish();
+  if (opts.rig) { const lg = buildLeaves(opts.rig); if (lg) out.add(lg); }
   out.userData.chimneyTop = null; out.userData.keep = ['frame', 'roof']; out.userData.layerFr = domeLayerFractions('earthen'); out.userData.digTier = 'earthen';
   return out;
 }
@@ -539,6 +559,7 @@ function triShell(def: KitPieceDef, tier: 'geodesic' | 'arcology', seed: number,
   }
   shellColliders(p, R, Math.max(24, Math.min(72, Math.round(R * 8))), doors, yg ? { a: portalA, hw: hwA, walls: svcWalls } : undefined);
   const out = p.finish();
+  if (opts.rig) { const lg = buildLeaves(opts.rig); if (lg) out.add(lg); }
   out.userData.chimneyTop = null; out.userData.keep = ['frame', 'roof']; out.userData.layerFr = domeLayerFractions(tier); out.userData.digTier = tier;
   out.userData.controlBlock = cbPlan;
   return out;
@@ -592,6 +613,7 @@ function glass(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Group {
   bulkheadFrame(p, R, y0, 'glass', doors.holes);
   shellColliders(p, R, 56, doors);
   const out = p.finish();
+  if (opts.rig) { const lg = buildLeaves(opts.rig); if (lg) out.add(lg); }
   out.userData.chimneyTop = null; out.userData.keep = ['frame', 'roof']; out.userData.layerFr = domeLayerFractions('glass'); out.userData.digTier = 'glass';
   return out;
 }
