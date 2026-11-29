@@ -96,11 +96,12 @@ const LOSS_WORDS: Record<(typeof STOCK_LOSSES)[number], readonly [string, string
 interface Keep { prev: StagedRaid; played: number }
 
 /** Resolve the player's stance on a copy and lay out the cutscene. */
-export function stageRaid(game: GameState, stance: Stance, keep?: Keep, orders?: readonly RaidOrder[], scoutPlan?: ScoutPlan): StagedRaid {
-  const e = game.gate.pending;
+export function stageRaid(game0: GameState, stance: Stance, keep?: Keep, orders?: readonly RaidOrder[], scoutPlan?: ScoutPlan): StagedRaid {
+  const e = game0.gate.pending;
   if (!e) throw new Error('no one at the gate');
+  // odd wall data (an unknown kind, a run with no gates) reads as the weakest known kind for the whole staging, the lock facts and defender looks included
+  const game = withKnownWalls(game0);
   const g = structuredClone(game);
-  g.perimeter = withKnownWalls(g).perimeter;
   const t0 = g.clock.t, hour = hourOf(t0);
   g.gate.battle = undefined;
   if (orders?.length) g.gate.orders = orders.map(o => ({ ...o }));   // (the family's orders for the fight; `resolve` reads them and clears them, so they are never saved)
