@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { newGame, dayIndex, type GameState, type Structure } from './state';
 import { setGroundOverride } from './terrainState';
 import { DIFFICULTY, type Difficulty } from './difficulty';
-import { WAVE, crewFactor, intensity, kitLevel, nextWaveDay, phaseOf, waveDue, warningSign, lullOf } from './waves';
+import { WAVE, crewFactor, intensity, kitLevel, nextWaveDay, phaseOf, waveDue, warningSign, lullOf, waveEndDay } from './waves';
 import { gateDay, postureOf, strengthOf } from './encounters';
 import { waveStatus } from './waveStatus';
 import { planBattle } from './battle';
@@ -223,5 +223,20 @@ describe('the civil-war lull (balance pass 3)', () => {
       expect(lullOf({ difficulty: d, kind: 'lawless' })).toBe(DIFFICULTY[d].lull);
     }
     expect(lullOf({})).toBe(1);
+  });
+});
+
+describe('the civil-war stalemate (balance pass 4)', () => {
+  it('no wave after the stalemate day in a Standard civil war, and no change anywhere else', () => {
+    const hit = 40, end = waveEndDay({ difficulty: 'standard', kind: 'civil_war', hitAt: hit + 0.5 });
+    expect(end).toBe(hit + WAVE.CIVIL_WAR_STALEMATE);
+    expect(waveEndDay({ kind: 'civil_war', hitAt: hit })).toBe(end);   // no difficulty = Standard
+    for (const kind of ['lawless', 'nuclear', 'invasion', null]) expect(waveEndDay({ difficulty: 'standard', kind, hitAt: hit })).toBe(Infinity);
+    for (const d of ['cozy', 'hardcore'] as const) expect(waveEndDay({ difficulty: d, kind: 'civil_war', hitAt: hit })).toBe(Infinity);
+  });
+  it('some waves are due before the stalemate and the schedule is untouched by it', () => {
+    const lull = lullOf({ difficulty: 'standard', kind: 'civil_war' });
+    expect(waveDue(7, 0, 1, lull)).toBeLessThan(WAVE.CIVIL_WAR_STALEMATE);
+    expect(waveDue(7, 0, 40, lull)).toBeGreaterThan(WAVE.CIVIL_WAR_STALEMATE);
   });
 });
