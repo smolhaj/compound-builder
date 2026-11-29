@@ -4,6 +4,8 @@ import { BURN_HELP, BURN_NAME, BURN_MODES, DOG_TRAINER } from '../../sim/stealth
 import { POST_FROM, POST_TO } from '../../sim/roadPost';
 import { CANCER_PER_SV, REPAIR_HALF_DAYS } from '../../sim/radiation';
 import { DRY_FATAL, DRY_LOSS_PER_DAY } from '../../sim/thirst';
+import { REP } from '../../sim/reputation';
+import { BOARD } from '../../sim/compoundBoard';
 import { bullets, table } from '../md';
 import { usd } from './common';
 
@@ -68,5 +70,32 @@ export function lockdownText(): string {
     'When a raid reaches the place, the gate (or a dome\'s vehicle sally port) is shut and latched. Almost always it is already shut when the crew arrives.',
     'Rarely a family vehicle is out on a run and due back, so the gate is held open for it; the crew sees that at the end of their approach and closes it, and the raid movie shows the gate being shut.',
     'This is what you see, not an extra roll: the gate counts as a barrier in the fight either way, and a sally port holds a crew in its chamber.',
+  ]);
+}
+
+
+const pct = (n: number): string => `${Math.round(n * 100)}%`;
+/** Fortress reputation: what the county road says about the place, and what it changes. */
+export function reputationText(): string {
+  return bullets([
+    'Defense (D), Staff & reputation page, "Reputation on the county road": a score from 0 to 100 and a name (An open place, Closed up, Hard-looking, A fortress). It is worked out from the place as it is; there is nothing to buy.',
+    `**What builds it:** the look of the walls (${pct(REP.W_LOOK)} of the score, how fortress-like they read from the road), word that this place shoots back (${pct(REP.W_WORD)}; it comes from raids you beat and fades over months), guards at the gate (${pct(REP.W_GUARDS)}; two guards count in full) and a posted warning sign such as a live electric fence (${pct(REP.W_SIGNS)}). Each line shows its points and a note.`,
+    `**What it does to opportunists:** looters come up to ${pct(REP.LOOT)} less often and peacetime burglaries up to ${pct(REP.BREAKIN)} less often on a fully hard place. It never makes a fight easier or harder once a crew is at the wall.`,
+    '**What it does not do:** an organized gang, a militia or a requisition party plans around a wall and is not put off. A dome that can be seen from far away can draw attention that the road\'s word has to answer (the same section shows it).',
+    `**Neighbors:** a wall that reads as a closed door cools neighbors who do not know you yet (their goodwill drifts down, never below ${REP.COOL_FLOOR}). A good-neighbor record (people taken in, kindness kept) warms every neighbor a little each day, up to ${REP.WARM_CAP}, more slowly behind a high wall. Neighbors who are already allies are never cooled, so a wall never costs you the help of a friend.`,
+    'It never takes anything away that you have built: more walls, a posted fence or a guard can only raise the score.',
+  ]);
+}
+
+/** The compound board (the Board drawer, N): one read-only page of how the place stands. */
+export function boardText(): string {
+  return bullets([
+    'Press **N** (or the Board button) to open it. It is a read-only summary: it changes nothing by itself, and every line is a button that jumps to the exact tab that fixes it.',
+    `**Vitals:** power (battery, made and used), water (a source and the days stored), food (days on hand; amber under ${BOARD.foodWarn} days, red under ${BOARD.foodBad}), defense (the score out of 100) and morale (the average of the people at home; amber under ${BOARD.moraleWarn}, red under ${BOARD.moraleBad}, and red if anyone is breaking). On the very first day a thin pantry shows calm amber with the first step beside it, and in peacetime before any warning a thin pantry reads "nothing put by" in amber; red comes with a warning, a collapse or real hunger.`,
+    '**Days with no resupply:** how long the place could last on what is stored, for each thing it runs on, tightest first.',
+    `**Threats** (up to ${BOARD.threats}): a yearly threat under way, a disaster expected, weather due, people hurt or ill, a sealed dome running short of air, and who is tied up at the road post.`,
+    `**Waiting on you** (up to ${BOARD.decisions}): somebody at the gate, wounded raiders on the drive, a project stuck with the cash in hand, loose wiring or plumbing, a missing shelter, then the next suggested steps.`,
+    `**Defense gaps** (the worst ${BOARD.gaps}, folded shut until you open it): failing checks from the defense score, red before amber.`,
+    'The line at the top ("Operational 4 of 5") is the Get operational checklist. When nothing is red or amber and nothing waits, the board says all clear.',
   ]);
 }

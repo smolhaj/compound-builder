@@ -15,6 +15,7 @@ export const OTHER_KEYS: readonly KeyRow[] = [
   { keys: 'R', does: 'While placing a building: rotate it (flip a yard).', file: 'src/game/PlacementTool.ts', token: "e.code === 'KeyR'" },
   { keys: 'S', does: 'While placing: drop the piece at the snap point under the pointer.', file: 'src/game/PlacementTool.ts', token: "e.code === 'KeyS'" },
   { keys: '+ and - (or [ and ])', does: 'While placing a dome: make it one step bigger or smaller.', file: 'src/game/PlacementTool.ts', token: "'BracketRight'" },
+  { keys: 'Enter, Backspace, Shift-click', does: 'While drawing a wall, fence or line: Enter (or a double-click) lays it out for the family to build, Backspace takes back the last point, and Shift-click on the line leaves a gate there. Esc or a right-click cancels.', file: 'src/game/PerimeterTool.ts', token: "e.code === 'Backspace'" },
   { keys: '/', does: 'With the Build drawer open: jump to its search box.', file: 'src/ui/hud/BuildDrawer.tsx', token: "'Slash'" },
   { keys: 'Alt+L', does: 'Switch between the new layout and Classic.', file: 'src/ui/useLayout.ts', token: "'KeyL'" },
   { keys: 'W A S D, Space or E, C or Q', does: 'In the Walk and Fly cameras: move, rise, descend.', file: 'src/engine/world/camera/TourController.ts', token: "k.has('KeyW')" },

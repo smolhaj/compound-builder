@@ -298,14 +298,54 @@ Letters open panels only in the Diorama camera and not while a tool is armed or 
 | R | While placing a building: rotate it (flip a yard). |
 | S | While placing: drop the piece at the snap point under the pointer. |
 | + and - (or [ and ]) | While placing a dome: make it one step bigger or smaller. |
+| Enter, Backspace, Shift-click | While drawing a wall, fence or line: Enter (or a double-click) lays it out for the family to build, Backspace takes back the last point, and Shift-click on the line leaves a gate there. Esc or a right-click cancels. |
 | / | With the Build drawer open: jump to its search box. |
 | Alt+L | Switch between the new layout and Classic. |
 | W A S D, Space or E, C or Q | In the Walk and Fly cameras: move, rise, descend. |
 <!-- /gen:hotkeys -->
 
+### The Board
+
+<!-- gen:board -->
+- Press **N** (or the Board button) to open it. It is a read-only summary: it changes nothing by itself, and every line is a button that jumps to the exact tab that fixes it.
+- **Vitals:** power (battery, made and used), water (a source and the days stored), food (days on hand; amber under 30 days, red under 7), defense (the score out of 100) and morale (the average of the people at home; amber under 55, red under 40, and red if anyone is breaking). On the very first day a thin pantry shows calm amber with the first step beside it, and in peacetime before any warning a thin pantry reads "nothing put by" in amber; red comes with a warning, a collapse or real hunger.
+- **Days with no resupply:** how long the place could last on what is stored, for each thing it runs on, tightest first.
+- **Threats** (up to 4): a yearly threat under way, a disaster expected, weather due, people hurt or ill, a sealed dome running short of air, and who is tied up at the road post.
+- **Waiting on you** (up to 4): somebody at the gate, wounded raiders on the drive, a project stuck with the cash in hand, loose wiring or plumbing, a missing shelter, then the next suggested steps.
+- **Defense gaps** (the worst 3, folded shut until you open it): failing checks from the defense score, red before amber.
+- The line at the top ("Operational 4 of 5") is the Get operational checklist. When nothing is red or amber and nothing waits, the board says all clear.
+<!-- /gen:board -->
+
+### Settings and saving
+
+- **Menu (the button at the right end of the top bar):** Compound board, Field Guide, Shop and money, New game, Save, and the settings **Layout** (the new layout or Classic; Alt+L switches) and **UI size** (a slider that scales the bars and the drawer). Settings are remembered on this device.
+- **View box:** weather look, graphics quality, the **Diorama look** (a tilt-shift blur at the top and bottom of the picture; High graphics only), the frame-rate cap (60, 30 or none), an **FPS** readout with frame time and draw calls, and the **Hit cinematic** switch (plays or skips the short film when a disaster hits; any key or click also skips it).
+- **Raid scenes:** **Raid blood** can be set to left out (Restrained): the fall and the grief stay. **Raid names** puts each defender's first name over their head, and **status dots** add a small mark beside it (green fine, amber wounded, red down, cross dead, gray held).
+- **Show every tab:** early on the panels appear as they become useful; the small "show all tabs" button in Classic layout reveals them all at once.
+- **Saving:** the game saves itself to this browser after most actions and picks up where you left off when you reopen it. **Save** in the menu exports the run to a file and imports one, for a backup or another device. Importing replaces the run you are in, after asking.
+
 ### Views and cameras
 
 The bottom bar also has building views (Walls, Cutaway, X-ray), Underground, and the cameras: Diorama (orbit and pan with the arrow keys), Walk (eye-level, you steer), Fly (a free drone) and Tour (an automatic tour of the finished buildings with captions). The movement keys for Walk and Fly are in the Keys table above. Walk, Fly and Tour close the open panel and the View box and fold the goal card to a one-line chip so the view is clear; H brings the panels back, and Esc leaves the camera and restores what was open. The View box holds the season and weather look, graphics quality, the frame rate cap and the overlays: Blueprint, Sightlines, Terrain, Weak spots and the property line. Photo mode keeps captioned pictures in an album and the chronicle.
+
+### Overlays
+
+<!-- gen:overlays -->
+- **Sightlines** (View box): **Road** shows how exposed each spot is to people on the county road (red-orange in plain view, blue-green hidden by trees, walls or the lie of the land). **Ridge** shows what is seen from the high ground to the west. **Night** shows which lit windows can be seen from the road after dark; with nothing lit there is nothing to draw. **View from...** asks you to click a spot and shows what can be seen from there (Shift-click for the view from a 33 ft tower). The maps fill in over a few seconds after a change.
+- **Blueprint:** names and roles over the buildings, the defensive rings, gates, towers and tunnels, with the defense readouts.
+- **Weak spots:** marks only where a climber can bypass a wall: something that stands within a step of it, a tree that reaches over it, or overgrown brush. With no marks, it tells you why.
+- **Boundary:** draws the property line on the ground; it also shows while you draw a fence or a wall.
+- **Terrain:** one wash at a time, with a one-line legend at the bottom of the screen:
+
+| Terrain overlay | What the colors mean |
+| --- | --- |
+| High ground | Orange: ground above the land around it. A tower here sees farther and shoots farther (an extra 33 ft of view at the best). Blue-gray: hollows that hide a watcher. |
+| Lanes | Green: easy going. Amber: a scramble. Red: cliff (ladders needed). Blue: the creek (a ford). The bright line is the way a crew takes: the cheapest; rings mark where it narrows to a choke. The road side counts as easy. |
+| Water | Deep blue: the creek's floodplain (floods take what stands here; spring mud slows building). Light blue: wet flats and gullies. Pale lilac: frost pockets where cold air pools. Green ring: a bench that would feed the camp by gravity. |
+| Fire | A ring around each building: green, cleared or fire-safe walls; amber, trees close in; red, trees hard against it. The ring grows with the chance (the same number the fire front rolls). Cut the trees nearest the red ones. |
+| Shade | Dark blue: shaded at noon on the winter solstice, when shadows are longest (hills, buildings, evergreens; bare oaks only dim). Clear: full sun. Site solar and beds in the clear; the list below says how much of each you have shaded. |
+| Sun | Amber: south-facing ground (up to +25% solar and warmer beds). Slate blue: north-facing ground (down to -25%, frost lingers). |
+<!-- /gen:overlays -->
 
 ### Graphics quality
 
@@ -362,7 +402,8 @@ If the frame rate stays low, the game steps down one tier by itself. It never st
 | Skills and who is learning what | Family (F), People page |
 | The day plan and duties | Family (F), Daily page |
 | The defense score | Defense (D), Score page |
-| The wave clock and the vitals | Board (N), Status page |
+| The wave clock, the vitals, days with no resupply, threats and what waits on you | Board (N), Status page |
+| What the county road says about the place (fortress reputation) | Defense (D), Staff & reputation page |
 | Tunnels, digging and the way in | Defense (D), Ground page |
 | Vehicles and the garage | Utilities (T), Vehicles page |
 | Water: wells, storage, what ran short | Utilities (T), Water page |
@@ -808,6 +849,39 @@ Prices are at the start of a game on Standard.
 <!-- gen:shop-other -->
 Every good for sale sits on a shelf above.
 <!-- /gen:shop-other -->
+
+### Money (the Money tab)
+
+<!-- gen:money-accounts -->
+- **Accounts** (Shop, Money tab): checking pays the bills, orders and crews; savings earns 4% a year; the brokerage account (an index fund) grows, swings and crashes; cash in the safe is what still spends when the banks do not; gold and silver are held at spot. **Net worth** adds them all up and takes off what you owe. Move money between the first four with the Move box.
+- **When the banks fail** checking, savings and the brokerage account freeze. Deposits are insured to $250,000; past that, a bank that fails for good can take a cut. Cash withdrawals over $10,000 are reported. Markets fall when the disaster hits.
+- **The card:** a bill that checking cannot cover goes on the card at 24% a year. Each statement is paid from checking as far as it goes. Short of the minimum it is late; after 6 missed statements it goes to collections; after 18 the collector gets a judgment, a lien on the land and 25% of wages. "Pay it down from checking" clears what it can.
+<!-- /gen:money-accounts -->
+
+### Gold and silver (the Gold & silver tab)
+
+<!-- gen:metals -->
+| Metal | Unit | Over spot | Buys back at |
+| --- | --- | --- | --- |
+| Gold eagles | 1 oz coin | 6% | -1% of spot |
+| Gold bar | 10 oz bar | 2.5% | -1.5% of spot |
+| Silver eagles | 1 oz coin | 18% | +0% of spot |
+| Silver rounds | 1 oz round | 7% | -3% of spot |
+| Junk silver | $1 face of pre-1965 dimes and quarters (0.715 oz) | 10% | -2% of spot |
+
+- Dealers ship insured in about a week, and only while the banks and deliveries still work. Buys of $10,000 or more go on the dealer's books.
+- Keep it in the safe (reachable, but a thief can take it), **buried** (safe from looters, but you must dig it up to sell or trade) or in a **safe-deposit box** ($150 a year, out of reach while the bank is shut). Move it between places on the same tab.
+- After the collapse metal is money: neighbors and traders barter at its value, and it climbs as trust in paper falls.
+<!-- /gen:metals -->
+
+### The black market (the Guns & ammo tab)
+
+<!-- gen:black-market -->
+- **Contact:** one try a month to be introduced. It needs at least $5,000 in the safe (deals are cash only) and either a net worth of $250,000 or a negotiator with skill 4 or more. A good negotiator improves the odds.
+- **Offers rotate monthly:** things no shop sells, at several times the street price. Each deal can be a scam (the money is gone) or a sting.
+- **A sting** seizes all your contraband, fines you twice the deal plus $25,000, costs $40,000 in lawyers, burns the contact and puts you under investigation that fades over about a year and raises the odds of the next sting. Odds rise with the size of the deal and the number of deals in a month, and fall with each clean deal with the same contact.
+- **After the law collapses** it is just traders: no stings and no contact needed, paid in gold and silver, prices swinging with scarcity. Scams still happen.
+<!-- /gen:black-market -->
 
 ## The build kit
 
@@ -1746,6 +1820,17 @@ Some dangers come from outside and some from inside the wire. This section cover
 - Vetting is never required: a place with no guards, or only vetted ones, is exactly where it would be had it never hired anyone.
 <!-- /gen:insider -->
 
+### Fortress reputation
+
+<!-- gen:reputation -->
+- Defense (D), Staff & reputation page, "Reputation on the county road": a score from 0 to 100 and a name (An open place, Closed up, Hard-looking, A fortress). It is worked out from the place as it is; there is nothing to buy.
+- **What builds it:** the look of the walls (50% of the score, how fortress-like they read from the road), word that this place shoots back (25%; it comes from raids you beat and fades over months), guards at the gate (15%; two guards count in full) and a posted warning sign such as a live electric fence (10%). Each line shows its points and a note.
+- **What it does to opportunists:** looters come up to 35% less often and peacetime burglaries up to 30% less often on a fully hard place. It never makes a fight easier or harder once a crew is at the wall.
+- **What it does not do:** an organized gang, a militia or a requisition party plans around a wall and is not put off. A dome that can be seen from far away can draw attention that the road's word has to answer (the same section shows it).
+- **Neighbors:** a wall that reads as a closed door cools neighbors who do not know you yet (their goodwill drifts down, never below -30). A good-neighbor record (people taken in, kindness kept) warms every neighbor a little each day, up to 70, more slowly behind a high wall. Neighbors who are already allies are never cooled, so a wall never costs you the help of a friend.
+- It never takes anything away that you have built: more walls, a posted fence or a guard can only raise the score.
+<!-- /gen:reputation -->
+
 ### Keeping quiet
 
 <!-- gen:stealth -->
@@ -1818,13 +1903,16 @@ At the hamlet stage the household can hold votes on house rules. Joiners choose 
 | Drawer | A panel that slides in from the right (or left) with its own hotkey. Only one is open at a time. |
 | Era | One disaster and what follows it. A family can live through several; the next era is rolled once the world settles. |
 | Face cord | A third of a cord of firewood: the unit the Shop sells it in. |
-| Fortress score | How hard the place is to take. Opportunists keep away from a hard place. |
+| Fortress reputation | What the county road says about the place: a score from the look of the walls, word of raids beaten, guards and warning signs. It keeps looters and burglars away, not organized crews. |
+| Fortress score | How hard the place is to take, and how hard the county road says it is. Opportunists keep away from a hard place. See Fortress reputation. |
 | Gate card | The decision that appears when someone arrives at the gate: take in, turn away, parley, warn off, defend and more. |
 | Hookup | The wiring or plumbing that joins a building to the power and water networks. The game does it for you within reach. |
 | Insider | A guard or newcomer who works for someone else and leaks the layout or opens the gate. A background check clears a person for good. |
 | Joiner | A newcomer who asks to stay. They bring cash, tools, food, sometimes a vehicle or a dog. |
 | Kin | Relatives who arrive and ask to stay. |
+| Net worth | Checking, savings, the brokerage account, cash in the safe and gold and silver at spot, less what is owed on the card. |
 | Operational | The five-line checklist: shelter, water, power, food, defense. A compound is operational when all five are in place. |
+| Overlay | A colored wash or mark drawn over the map: Sightlines, Terrain, Blueprint, Weak spots, Boundary. Open the View box to switch them on. |
 | Pantry | The stored food, item by item, each with its own shelf life. |
 | Parley | Talking with a crew at the gate. A good negotiator can send them away for little. |
 | Pulpy | A disaster that is not grounded in real life (zombies, invasion, asteroid). Marked as such in the lists. |
