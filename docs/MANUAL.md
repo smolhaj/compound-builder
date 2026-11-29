@@ -1170,6 +1170,82 @@ Food you grow beats food you buy. A field is a quarter acre and grows one crop a
 A vet call costs about $250. Pasture feeds a limited number of animal units a year; hay covers the winter and the gaps.
 <!-- /gen:animals -->
 
+### Pigs, breeding stock
+<!-- gen:swine -->
+- **Stock:** a bred gilt (the Shop's "sow") and a boar are goods you buy once. A sow eats 7 lb of feed a day (11 with a litter at her side) and a boar 5, out of the same bags as the feeder pigs.
+- **Litters:** two a year, in late March and late September. About 10 are born and, if the sow is fed well, 8 are weaned after 56 days. A hungry sow loses piglets.
+- **A sire:** a boar on the place, or (in peacetime, while the stores and banks are open) a breeder's stud fee of $60 a sow. With neither there is no litter, and the Animals page says so.
+- **Weaned piglets** join the feeder pigs and go to the butcher with them in November. The pen holds 12; past that the extras are sold for $75 each in peacetime, or killed young as roasters and put up by the kitchen.
+<!-- /gen:swine -->
+
+### Haying
+<!-- gen:haying -->
+- **The meadow:** 40% of your pasture is mown for hay instead of grazed. Only a place with goats, cows, steers or sheep has a haying season.
+- **Two cuttings** a year, each a 14-day window: early summer (50 days after the last frost) and late summer (110). The Animals page shows the bales standing and the days left.
+- **The work:** hay is put up over the window by the Fields duty's haying chore, about 15 minutes a bale by hand with a scythe, rake and fork, and 4 times faster with a running tractor. A 50 lb bale is the unit.
+- **What is lost:** hay not in by the window's close stands and spoils. A wet week costs 10% of what is put up that day, and a drought halves the crop. A wetter region grows more bales an acre than a dry one.
+- **Storage:** bales go straight into the stockpile as hay, what the herd eats from. The Shop still sells hay while the stores are open, cheapest at the fall cutting.
+<!-- /gen:haying -->
+
+### The kitchen garden
+<!-- gen:garden -->
+- **The beds:** a Kitchen garden is six raised beds inside a deer fence with compost bins. It grows nothing until about three weeks past the last frost, is full by midsummer, and ends a month past the first frost. A greenhouse or tunnel stretches both ends and lifts the peak.
+- **What the yield follows:** the best gardener's skill, your soil, the beds' fertility and the later sowings (successions) that run the season on a little. A cold-air pocket starts a bed late and ends it early; an open ridge dries it. Hail sets a bed back a month.
+- **Bees** lift the garden by up to 10%. The Garden duty (weeding, watering, picking) must be kept up: a backlog cuts the crop.
+- **Fertility** is tracked per bed on the Fields page, like a field plot.
+<!-- /gen:garden -->
+
+### Orchards
+<!-- gen:orchard-fruits -->
+| Fruit | First fruit | Full crop | A full tree bears | Blossom opens | Ripe | Keeps in the cellar |
+| --- | --- | --- | --- | --- | --- | --- |
+| Apple | year 4 | year 8 | 150 lb | 1 days after the median last frost | 140 days after blossom, picked over 60 days | 85% |
+| Pear | year 5 | year 10 | 140 lb | 3 days before the median last frost | 128 days after blossom, picked over 30 days | 60% |
+| Cherry | year 4 | year 8 | 60 lb | 8 days before the median last frost | 62 days after blossom, picked over 21 days | 0% |
+| Plum | year 3 | year 7 | 100 lb | 6 days before the median last frost | 118 days after blossom, picked over 35 days | 5% |
+
+A plot is one row of each fruit: 12 trees in an orchard, 48 in a grove or a terraced orchard. A pound of fruit put up (jarred, dried or cellared) counts as about 500 Calories. Trees take years: plan an orchard long before you need it.
+<!-- /gen:orchard-fruits -->
+
+<!-- gen:orchard-care -->
+- **Frost:** a hard frost (28°F or colder) takes the blossom that is open. It falls about 11 days before the median last frost, give or take nine, differently each year. Early bloomers (cherry, plum) lose the most, apple the least. A plot in a cold-air pocket (the Terrain overlay's white cells) is hit 9 days later in the season; a slope that drains cold air away is spared.
+- **Pruning:** done in winter, judged when the buds are about to break. An unpruned plot bears a fifth less and the pests come in. The Garden duty's orchard chore does the pruning, the watering and the picking.
+- **Pests:** some years bring codling moth (about a fifth of the crop) or fire blight (about two fifths). Pruned, airy trees halve the loss, and hens running under the trees cut it another fifth.
+- **Bees:** most fruit needs an insect on the blossom. A kept apiary raises the orchard crop by up to 18%, most for cherries.
+- **Water:** young trees need a few gallons a day each through the dry months. It comes off the pond first, then the well.
+<!-- /gen:orchard-care -->
+
+### Greenhouses and tunnels
+<!-- gen:greenhouse-tiers -->
+| Kind | Garden season grows by | Garden peak | Winter greens (October to April) | Heat |
+| --- | --- | --- | --- | --- |
+| Greenhouse | 42 days at each end | +15% | 600 Calories a day | Warm when powered; frost-free glass |
+| Heated greenhouse | 70 days at each end | +30% | 4,200 Calories a day | Electric heat or a wood boiler (your pick; it falls back to wood when the power fails) |
+| Polytunnel | 21 days at each end | +6% | 250 Calories a day | None: cold-hardy greens only; the film wears out |
+| High tunnel | 35 days at each end | +12% | 520 Calories a day | None: cold-hardy greens only; the film wears out |
+
+Only the best one counts toward the garden's season and peak; every one grows its own winter greens. Mild winters raise the greens and deep snow lowers them unless the house is heated. A heated greenhouse burns about 0.09 rick of firewood a day at full demand if it is on wood. Poly film lasts 4 years, then loses 10% of its light a year (down to half), and a wind or snow load can tear it. Vent and tend tunnels (the Garden duty's greenhouse chore) to hold pests down.
+<!-- /gen:greenhouse-tiers -->
+
+### Bees
+<!-- gen:bees -->
+- **Apiary:** the Apiary piece holds 4 hives. Buy a nucleus colony from the Shop (Food & farm) and put it in with the Stock button in spring. Hive supplies (frames, mite strips, sugar) cover a year for all the hives.
+- **Honey:** a strong colony makes about 55 lb of surplus a year after the 55 lb or more of winter stores it keeps (more in a cold region). Take the surplus in late summer: honey into the pantry and a pound of wax for every 40 lb. The nectar flow is June to August and depends on the garden, orchard and fields near the hives.
+- **Swarms:** in May a strong colony may swarm. Weekly inspections halve the chance, and a gardener of skill 4 can catch most swarms into a new hive while there is room.
+- **Mites:** varroa builds all summer. The fall treatment (a year of hive supplies) knocks it back; an untreated colony with a heavy load dies in winter. The spring check decides who lived: about 80% in a good year, 60% nationally.
+- **Bears** can wipe out the hives where bears live and the line is open.
+- **Pollination:** enough healthy colonies raise the garden by up to 10% and the orchard by up to 18%.
+<!-- /gen:bees -->
+
+### The sugar bush
+<!-- gen:sugar-bush -->
+- **Where:** only where sugar maples grow: New England (45%), Upper Midwest (30%), North Woods (20%), Rust Belt edge (20%), Appalachia (15%), as a share of the woods. Elsewhere there is nothing to tap.
+- **Taps:** about 40 an acre of maple woods. A tapping set from the Shop is 25 taps with buckets and lids.
+- **The run:** sap flows on freeze-thaw days for about five weeks before bud break, 55% of those days. A run gives about half a gallon a tap, and it boils down 40 to 1.
+- **The boil:** a Sugar shack evaporator boils 12 gallons of sap an hour and handles 150 taps. Without a shack, a steam pan on blocks does 3 an hour on twice the firewood and handles 40. A boil takes about 10 hours.
+- **Sour sap:** sap spoils if it waits; the Wood duty's sugaring chore is the gathering and boiling, so fall behind and less is made. A gallon of syrup is about 13,000 Calories and keeps for years sealed.
+<!-- /gen:sugar-bush -->
+
 ### Keeping food
 
 The kitchen puts the day's glut by in jars, on screens, in crocks, in salt or in the freezer. Its capacity depends on the cook's day, lids, fuel, and the gear you own.

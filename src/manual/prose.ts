@@ -251,6 +251,29 @@ Prices below are at the start of a game on Standard. Fences, walls and lines are
 
 {{gen:animals}}
 
+### Pigs, breeding stock
+{{gen:swine}}
+
+### Haying
+{{gen:haying}}
+
+### The kitchen garden
+{{gen:garden}}
+
+### Orchards
+{{gen:orchard-fruits}}
+
+{{gen:orchard-care}}
+
+### Greenhouses and tunnels
+{{gen:greenhouse-tiers}}
+
+### Bees
+{{gen:bees}}
+
+### The sugar bush
+{{gen:sugar-bush}}
+
 ### Keeping food
 
 The kitchen puts the day's glut by in jars, on screens, in crocks, in salt or in the freezer. Its capacity depends on the cook's day, lids, fuel, and the gear you own.
