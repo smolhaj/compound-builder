@@ -158,14 +158,15 @@ try {
         const near = e0 ? obstaclesOf(gg).map(b => ({ id: b.id ?? b.kind, kind: b.kind, h: +b.h.toFixed(2), d: +Math.hypot(Math.max(b.x0 - e0.x, 0, e0.x - b.x1), Math.max(b.z0 - e0.z, 0, e0.z - b.z1)).toFixed(2) })).sort((x, y) => x.d - y.d).slice(0, 3) : null;
         let ray = null;
         try {
-          const T = await import('three'), a2 = window.__cb.player.audit();
+          const T = await import('/node_modules/three/build/three.module.js'), a2 = window.__cb.player.audit();
           if (a2) {
             const sc = window.__cb.world._ws.scene, o = new T.Vector3(a2.eye.x, a2.eye.y, a2.eye.z), d = new T.Vector3(a2.look.x - a2.eye.x, a2.look.y - a2.eye.y, a2.look.z - a2.eye.z).normalize();
-            const hits = new T.Raycaster(o, d, 0.001, 6).intersectObjects(sc.children, true).filter(h => h.object.isMesh && h.object.visible).slice(0, 3);
+            const hits = new T.Raycaster(o, d, 0.001, 6).intersectObjects((() => { const m = []; sc.traverse(x => { if (x.isMesh && x.visible) m.push(x); }); return m; })(), false).slice(0, 3);
             ray = hits.map(h => ({ d: +h.distance.toFixed(2), name: h.object.name, mat: h.object.material?.name, up: (() => { let n = h.object, c = []; while (n && c.length < 4) { c.push(n.name || n.type); n = n.parent; } return c.join('<'); })() }));
           }
         } catch (e) { ray = String(e); }
-        return { ray, domes: domesOf(gg).map(d => ({ x: +d.x.toFixed(1), z: +d.z.toFixed(1), r: d.r, rot: d.structure.rot, airlocks: d.airlocks.map(l => ({ a: +l.angle.toFixed(2), role: l.role, w: l.w })) })), nb: near, ctl: obstaclesOf(gg).filter(b => b.id === 'dome_control').map(b => [b.x0, b.z0, b.x1, b.z1].map(v => +v.toFixed(1))), label: v?.sceneLabel, scene: v?.scene, seg: v?.seg, hour: v?.hour, inside: a?.inside, near: a?.nearest, cover: a?.cover, wall: a?.wall, eye: a?.eye, look: a?.look, kind: a?.kind, fb: a?.fallbacks, bt: b?.playing && b.battle?.sealed ? +b.time.toFixed(2) : null };
+        const leaves = window.__cb.world.gateLeaves ? window.__cb.world.gateLeaves().filter(l => l.gate.startsWith('door:port')).map(l => [l.gate.slice(10, 22), l.kind, ...l.world.map(v => +v.toFixed(2))]) : null;
+        return { leaves, ray, domes: domesOf(gg).map(d => ({ x: +d.x.toFixed(1), z: +d.z.toFixed(1), r: d.r, rot: d.structure.rot, airlocks: d.airlocks.map(l => ({ a: +l.angle.toFixed(2), role: l.role, w: l.w })) })), nb: near, ctl: obstaclesOf(gg).filter(b => b.id === 'dome_control').map(b => [b.x0, b.z0, b.x1, b.z1].map(v => +v.toFixed(1))), label: v?.sceneLabel, scene: v?.scene, seg: v?.seg, hour: v?.hour, inside: a?.inside, near: a?.nearest, cover: a?.cover, wall: a?.wall, eye: a?.eye, look: a?.look, kind: a?.kind, fb: a?.fallbacks, bt: b?.playing && b.battle?.sealed ? +b.time.toFixed(2) : null };
       });
       // let React flush the overlay
       await page.evaluate(() => new Promise(r => setTimeout(r, 30)));
