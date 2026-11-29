@@ -18,6 +18,7 @@
  * few, small and far apart. Old saves have no `gate.waves`: they play as before. Deterministic in the seed; pure.
  */
 import { mulberry32 } from './rng';
+import { diffOf, type Difficulty } from './difficulty';
 
 /** Every balance guess in one table (named so they can be tuned together). */
 export const WAVE = {
@@ -48,6 +49,8 @@ export const WAVE = {
    */
   OPEN: 0.25,
   OPEN_WAVES: 5,
+  /** Civil war: the draft, the quotas and the ridge sniper already bleed the household, so the quiet between waves is this much longer there (balance pass 3; on top of the difficulty's lull). */
+  CIVIL_WAR_LULL: 2.4,
   /** The Hardcore weight caps the heads multiplier here, so a wave never more than doubles a crew. */
   HEADS_CAP: 2.1,
 } as const;
@@ -87,6 +90,9 @@ export function openerFactor(n: number, weight: number): number {
   const fade = clamp01(1 - (n - 1) / WAVE.OPEN_WAVES), scale = weight >= 1 ? clamp01((1.4 - weight) / 0.4) : 0;
   return 1 - WAVE.OPEN * fade * scale;
 }
+
+/** The lull weight for a run: the difficulty's, longer in a civil war (WAVE.CIVIL_WAR_LULL). */
+export const lullOf = (d: { difficulty?: Difficulty; kind?: string | null }): number => diffOf(d).lull * (d.kind === 'civil_war' ? WAVE.CIVIL_WAR_LULL : 1);
 
 /** Crew-size factor for wave `n` against a place of defensive strength `ds` (0-1), at the difficulty's wave weight. 1 = the crew as rolled. */
 export function crewFactor(n: number, ds: number, weight: number): number {

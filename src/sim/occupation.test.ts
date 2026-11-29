@@ -93,8 +93,8 @@ describe('checkpoints, snipers, informants, money', () => {
     expect(papersOdds({ pass: false, homeCounty: true, tier: 1 })).toBeGreaterThan(papersOdds({ pass: false, homeCounty: true, tier: 3 }));
     expect(CHECKPOINT.FORGED_OK).toBe(0.6);
   });
-  it('the sniper: 0.02 an hour outdoors, cover cuts it', () => {
-    expect(sniperDayChance(1, 0)).toBeCloseTo(0.02); expect(sniperDayChance(6, 0)).toBeGreaterThan(0.1); expect(sniperDayChance(6, 0.9)).toBeLessThan(0.03); expect(sniperDayChance(0, 0)).toBe(0);
+  it('the sniper: 0.006 an hour outdoors (balance pass 3; was 0.02), cover cuts it', () => {
+    expect(sniperDayChance(1, 0)).toBeCloseTo(0.006); expect(sniperDayChance(6, 0)).toBeGreaterThan(0.03); expect(sniperDayChance(6, 0.9)).toBeLessThan(0.03); expect(sniperDayChance(0, 0)).toBe(0);
   });
   it('1 in 8 neighbors inform, 1 in 5 in tier 3, stable per household', () => {
     expect(informantFraction(1, false)).toBeCloseTo(0.125); expect(informantFraction(3, false)).toBeCloseTo(0.2);

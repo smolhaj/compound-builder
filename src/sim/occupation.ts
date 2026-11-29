@@ -154,8 +154,8 @@ export function papersOdds(o: { pass: boolean; homeCounty: boolean; tier: number
 
 // ── snipers and informants ─────────────────────────────────────────────────────────────────────
 
-export const SNIPER = { P_HOUR: 0.02 } as const;
-/** Chance someone working outdoors is hit in a day: 0.02 an hour in the arc, `cover` (0-1: berms, covered paths, a wall) cuts it. */
+export const SNIPER = { P_HOUR: 0.006 } as const;
+/** Chance someone working outdoors is hit in a day: 0.006 an hour in the arc, `cover` (0-1: berms, covered paths, a wall) cuts it. */
 export const sniperDayChance = (outdoorHours: number, cover: number): number => 1 - Math.pow(1 - SNIPER.P_HOUR * (1 - Math.max(0, Math.min(1, cover))), Math.max(0, outdoorHours));
 /** Share of neighbors who take pay: 1 in 8 (tier 1-2), 1 in 5 in tier 3; a watched phone adds a little. */
 export const informantFraction = (tier: number, phoneWatched: boolean): number => (tier >= 3 ? 0.2 : 0.125) + (phoneWatched ? 0.025 : 0);

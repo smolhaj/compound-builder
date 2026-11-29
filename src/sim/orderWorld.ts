@@ -57,7 +57,7 @@ export function sniperDay(s: GameState, ctx: FxCtx): string[] {
 export function sniperStart(s: GameState, ctx: FxCtx, force = false): string[] {
   const f = fxOf(s), d = since(s);
   if ((f.sniperUntil ?? -1) >= d) return [];
-  if (!force && (d < 7 || ctx.r() > 0.04)) return [];
+  if (!force && (d < 21 || ctx.r() > 0.04)) return [];
   f.sniperFrom = d; f.sniperUntil = d + 30;
   return ['Somebody is on the ridge with a scoped rifle. A shot cracked over the yard at dusk. Cover the paths, or stay under the roof.'];
 }

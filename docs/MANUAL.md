@@ -412,21 +412,23 @@ The intended game.
 
 ### Hardcore
 
-Little warning, bigger raids, permadeath, slow recovery. Raiders adapt: after the first year, crews bring more people and better weapons against a well-defended place, and the first winter is hard.
+Almost no warning, much bigger raids, a poorer start, hunger and wounds bite harder, permadeath, slow recovery. Raiders adapt: after the first year, crews bring more people and better weapons against a well-defended place, and the first winter is twice as hard.
 
-- warning before the hit -60%
-- size of raiding crews +30%
-- raids at the gate +54%
-- wound severity +50%
-- a crew finds a hiding family 12 points more often
+- warning before the hit -85%
+- size of raiding crews +70%
+- raids at the gate +82%
+- wound severity +120%
+- hunger on a short ration +80%
+- a crew finds a hiding family 25 points more often
 - severe storms +50%
-- time for the outside world to return +60%
+- time for the outside world to return +150%
+- savings after the land -40%
 - after the first year the crews that come for a well-defended place are bigger, better armed and come more often, and probe the wire first
 - raiders come in waves that climb fast, with short quiet between
-- the first winter after the hit brings a deep freeze that burns the woodpile and fuel, then a thaw that spoils fresh and frozen food
+- the first winter after the hit brings a deep freeze that burns twice the usual woodpile and fuel, then a thaw that spoils twice the fresh and frozen food
 - permadeath
 
-The waves climb 0.35, 1 and 1.7 on the three levels.
+The waves climb 0.35, 1 and 2.2 on the three levels.
 <!-- /gen:difficulty -->
 
 ### Regions
