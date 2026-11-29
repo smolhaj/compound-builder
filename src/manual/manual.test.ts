@@ -161,4 +161,8 @@ describe('coverage: the second manual pass', () => {
   it('every bunker room and dome plant has a name and the manual lists it', () => {
     for (const k of Object.keys(ROOM_BEDS)) { expect(KIT[k]?.name, k).toBeTruthy(); expect(manual.markdown, k).toContain(`| ${KIT[k].name} |`); }
   });
+  it('the farm-year and survival topics each have an entry (pigs, haying, garden, orchard, greenhouse, bees, sugar bush, guards, vetting, stealth, road post, lockdown, radiation, thirst, cold)', () => {
+    for (const h of ['### Pigs, breeding stock', '### Haying', '### The kitchen garden', '### Orchards', '### Greenhouses and tunnels', '### Bees', '### The sugar bush', '### Hired guards', '### Insiders and background checks', '### Keeping quiet', '### The road post', '### The gate in a raid', '### Radiation, thirst and cold']) expect(manual.markdown, h).toContain(h);
+    for (const w of ['Apple', 'Cherry', 'Polytunnel', 'Heated greenhouse', 'Radiation sickness', 'Thirst', 'Cold', 'Vet new hires']) expect(manual.markdown, w).toContain(w);
+  });
 });

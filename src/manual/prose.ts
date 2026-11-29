@@ -381,6 +381,34 @@ The aftermath covers the dead and wounded, burial, cleanup, prisoners and questi
 With two rings of defense you can check people at one gate, the other, or both. Each look takes guard hours and has a chance to catch a sick person, a thief or a scout; skilled medics and negotiators catch more. An inner-gate check is sharper because the person has been under watch for days.`,
   },
   {
+    id: 'staff-hiding', title: 'Guards, hiding and survival', about: 'Hired guards, insiders, stealth, the road post, lockdown, radiation, thirst and cold',
+    md: `Some dangers come from outside and some from inside the wire. This section covers the people you hire, how to stay unseen, and the bodies that fail when the basics run out.
+
+### Hired guards
+
+{{gen:guards}}
+
+### Insiders and background checks
+
+{{gen:insider}}
+
+### Keeping quiet
+
+{{gen:stealth}}
+
+### The road post
+
+{{gen:road-post}}
+
+### The gate in a raid
+
+{{gen:lockdown}}
+
+### Radiation, thirst and cold
+
+{{gen:survival}}`,
+  },
+  {
     id: 'long-game', title: 'The long game', about: 'Eras, family, and a world that stays broken',
     md: `When the first disaster has run its course, you can keep playing. The era closes with a grade in the chronicle, and once the world settles, the next era is rolled from where this one left it. Only a wipe ends the line. The **Years** drawer (Y) holds the family's chronicle, eras and milestones, and an album.
 
