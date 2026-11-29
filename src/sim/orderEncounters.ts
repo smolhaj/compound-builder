@@ -218,7 +218,7 @@ export function makeOrderCard(s: GameState, kind: ExtraEncounterKind, r: () => n
     case 'draft_notice': {
       const labor = kindOf(s) === 'invasion';
       const cands = s.people.filter((p, i) => s.personState[i]?.needs.died == null && draftable({ age: p.age, kid: p.kid, male: p.body === 'm' }, { kind: kindOf(s), difficulty: s.disaster.difficulty ?? 'standard', fate: s.disaster.fate ?? 'partial', day: d }));
-      if (!cands.length || adults(s).length < 3) return null;   // the sole-support exemption: a household of two adults is not left with one
+      if (!cands.length || adults(s).length < 2) return null;
       const who = pickOf(r, cands), elder = s.people.find((p, i) => p.elder && s.personState[i]?.needs.died == null);
       return base(s, kind, id, day, {
         title: labor ? `A labor order for ${who.first}` : `A draft notice for ${who.first}`, size: 4, armed: true, strength: 52, temper: 'hard', people: [who],

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { newGame, dayIndex, type GameState, type Structure } from './state';
 import { setGroundOverride } from './terrainState';
 import { DIFFICULTY, type Difficulty } from './difficulty';
-import { WAVE, crewFactor, intensity, kitLevel, nextWaveDay, phaseOf, waveDue, warningSign } from './waves';
+import { WAVE, crewFactor, intensity, kitLevel, nextWaveDay, phaseOf, waveDue, warningSign, lullOf } from './waves';
 import { gateDay, postureOf, strengthOf } from './encounters';
 import { waveStatus } from './waveStatus';
 import { planBattle } from './battle';
@@ -213,5 +213,15 @@ describe('defense is monotone against waves: more of it is never worse, crew gro
     let last = strengthOf(lot(3));
     const g = lot(3);
     for (const [, add] of LEVELS) { add(g); const s = strengthOf(g); expect(s).toBeGreaterThanOrEqual(last); last = s; }
+  });
+});
+
+describe('the civil-war lull (balance pass 3)', () => {
+  it('the quiet between waves is longer in a civil war, at every difficulty, and nowhere else', () => {
+    for (const d of ['cozy', 'standard', 'hardcore'] as const) {
+      expect(lullOf({ difficulty: d, kind: 'civil_war' })).toBeCloseTo(DIFFICULTY[d].lull * WAVE.CIVIL_WAR_LULL, 9);
+      expect(lullOf({ difficulty: d, kind: 'lawless' })).toBe(DIFFICULTY[d].lull);
+    }
+    expect(lullOf({})).toBe(1);
   });
 });
