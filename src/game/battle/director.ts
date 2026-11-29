@@ -18,6 +18,8 @@ export type ShotKind = 'establish' | 'wide' | 'wall' | 'house' | 'raiders' | 'cl
 export interface Shot { /** Points the picture must show unblocked (a heavy weapon's impact on the shell): a shot where one is out of frame or behind a wall or the plant yard is no shot. */ mustSee?: V3[]; /** A beat holds the shot until this time (the death scene's cuts are not cut away from by the next wound). */ pinUntil?: number; kind: ShotKind; subject?: string; eye: V3; look: V3; fov: number; since: number; hold: number; drift: V3; /** Who the shot is about (ids), and how many of them must be in frame. */ subjects?: string[]; need?: number; /** The fewest pixels tall (on a 720-line picture) the subjects must stand in the picture; unset = any. */ minPx?: number; /** The unit the operator pans after (the look eases to it as it moves). */ track?: string }
 
 const MIN_HOLD = 3.2;
+/** A figure other than the shot's subjects within this radius of the first ACTOR_LENS of the view axis fills the picture. */
+const ACTOR_LENS = 0.7, ACTOR_LENS_R = 0.28;
 const ORDER: ShotKind[] = ['wall', 'raiders', 'house', 'wide', 'gate', 'raiders'];
 /** The lead-in is only 3-9 s of playback: a wide pose, the crew from the side, a low shot out through the gate from the defenders' side (the caption is about the raiders, so never a defender's close-up), each held a few seconds and never twice running. */
 const LEAD_ORDER: ShotKind[] = ['wide', 'raiders', 'gate'];
@@ -285,6 +287,13 @@ export function shotProblems(s: Shot, ctx: ShotCtx): string[] {
         }
       }
     }
+    // another figure in the lens: a body a step from the eye fills the picture with a dark slab (the subjects are meant to be there, a step further)
+    { const fl = norm3(sub(look, eye)), L = ACTOR_LENS;
+      for (const a of ctx.actors.values()) {
+        if (a.dead || a.gone || (s.subjects ?? []).includes(a.id)) continue;
+        const rx = a.x - eye.x, rz = a.z - eye.z, u = Math.max(0, Math.min(L, rx * fl.x + rz * fl.z)), dx = rx - fl.x * u, dz = rz - fl.z * u;
+        if (Math.hypot(dx, dz) < ACTOR_LENS_R) { out.push(`a figure stands in the lens at t=${t.toFixed(1)}`); break; }
+      } }
     { const cov = surfaceCover(eye, look, s.fov, ctx.boxes, ctx.ground); if (cov > MAX_SURFACE_COVER) out.push(`a surface covers ${Math.round(cov * 100)}% of the picture at t=${t.toFixed(1)}`); }
     { const bc = brushCover(eye, look, s.fov, ctx.boxes, ctx.ground); if (bc > MAX_BRUSH_COVER) out.push(`a bush covers ${Math.round(bc * 100)}% of the picture at t=${t.toFixed(1)}`); }
     if (t === 0 && !out.length && !ctx.live) { const wc = wallCover(eye, look, s.fov, ctx.boxes, ctx.ground); if (wc > MAX_WALL_COVER) out.push(`a wall covers ${Math.round(wc * 100)}% of the picture at t=${t.toFixed(1)}`); }

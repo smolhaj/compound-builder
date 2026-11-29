@@ -106,7 +106,7 @@ export function obstaclesOf(g: GameState): Box[] {
   for (const d of domesOf(g)) for (const l of d.airlocks) {
     // every tier: the chamber as it stands (from its inner door out past the shell, on its own parallel axis, tiled tight), not a square at the shell point: the person
     // chamber and the vehicle port stand side by side, and a square on the axis left the camera free to sit inside the lock between its walls, the whole picture a dark panel
-    out.push(...vestibuleBoxes(l, d.tier === 'arcology' ? LOOK.arcology.vestH : AIRLOCK_H, 0.5, d.tier === 'arcology' ? 0.1 : 0.35));   // (a low shot beside a chamber wall filled half the picture with it: the lock gets a wider berth)
+    out.push(...vestibuleBoxes(l, d.tier === 'arcology' ? LOOK.arcology.vestH : AIRLOCK_H, 0.5, d.tier === 'arcology' ? 0.1 : 0.9));   // (a low shot beside a chamber wall filled half the picture with it: the lock gets a wider berth, and wider again: at 0.35 a low close shot at the port still stood a step from the module's dark wall, half the picture)
   }
   for (const d of domesOf(g)) out.push(...domeWallBoxes(d));
   for (const run of g.perimeter) {
