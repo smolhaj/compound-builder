@@ -10,7 +10,7 @@ export const MODES: Array<[Mode, string, string]> = [
   ['sandbox', 'Free build', 'Nothing happens until you say so. Trigger any disaster from the side panel.'],
   ['god', 'God Mode', 'Free build with unlimited money. Marked as a sandbox run: the report card is not graded.'],
 ];
-export const DIFFS: Array<[Difficulty, string, string]> = [['cozy', 'Cozy', 'Long warning, gentle raids, nobody dies for good'], ['standard', 'Standard', 'The intended game'], ['hardcore', 'Hardcore', 'Little warning, bigger raids, permadeath, slow recovery']];
+export const DIFFS: Array<[Difficulty, string, string]> = [['cozy', 'Cozy', 'Long warning, gentle raids, nobody dies for good'], ['standard', 'Standard', 'The intended game'], ['hardcore', 'Hardcore', 'Almost no warning, much bigger raids, a poorer start, hunger and wounds bite harder, permadeath, slow recovery']];
 /** What the one-line summary leaves out. */
-export const DIFF_MORE: Partial<Record<Difficulty, string>> = { hardcore: 'Raiders adapt: after the first year, crews bring more people and better weapons against a well-defended place, and the first winter is hard.' };
+export const DIFF_MORE: Partial<Record<Difficulty, string>> = { hardcore: 'Raiders adapt: after the first year, crews bring more people and better weapons against a well-defended place, and the first winter is twice as hard.' };
 export const PEACE: Array<[Exclude<PeaceLength, 'random'>, string]> = [['short', '18 months'], ['medium', '3 years'], ['long', '5 years']];

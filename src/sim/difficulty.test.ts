@@ -15,8 +15,11 @@ describe('difficulty table', () => {
   it('each knob is ordered Cozy < Standard < Hardcore (hardness) or the reverse (warning, money)', () => {
     const [c, s, h] = LEVELS.map(l => DIFFICULTY[l]);
     for (const k of ['raid', 'wound', 'storms', 'recovery'] as const) { expect(c[k]).toBeLessThan(s[k]); expect(s[k]).toBeLessThan(h[k]); }
-    // Hardcore is harder once it hits, never with money: price, permits and savings are Standard's; Cozy is only kinder
-    for (const k of ['price', 'permits', 'money'] as const) expect(h[k]).toBe(1);
+    // Hardcore keeps Standard's prices and permit waits (Cozy is only kinder); since balance pass 3 it also starts poorer (savings < Standard's)
+    for (const k of ['price', 'permits'] as const) expect(h[k]).toBe(1);
+    expect(h.money).toBeLessThan(1);
+    // the knobs the balance pass added: Hardcore starves people sooner and its winter and its search for a hiding family are harder
+    expect(h.hunger).toBeGreaterThan(s.hunger); expect(h.winter).toBeGreaterThan(s.winter); expect(h.hunt).toBeGreaterThan(s.hunt);
     // visits are further apart on Cozy, closer on Hardcore
     expect(c.cadence).toBeGreaterThan(s.cadence); expect(s.cadence).toBeGreaterThan(h.cadence);
     expect(c.warn).toBeGreaterThan(s.warn); expect(s.warn).toBeGreaterThan(h.warn);
@@ -65,10 +68,10 @@ describe('what the knobs do', () => {
     expect(days('hardcore')).toBe(days('standard'));
   });
 
-  it('the savings left after the land are bigger on Cozy; Hardcore is Standard', () => {
+  it('the savings left after the land are bigger on Cozy; Hardcore's are smaller', () => {
     const money = (l: Difficulty) => run(l).money;
     expect(money('cozy')).toBeGreaterThan(money('standard'));
-    expect(money('hardcore')).toBe(money('standard'));
+    expect(money('hardcore') / money('standard')).toBeCloseTo(DIFFICULTY.hardcore.money, 2);
     expect(money('cozy') / money('standard')).toBeCloseTo(DIFFICULTY.cozy.money, 2);
   });
 });
