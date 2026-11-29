@@ -319,7 +319,7 @@ Letters open panels only in the Diorama camera and not while a tool is armed or 
 ### Settings and saving
 
 - **Menu (the button at the right end of the top bar):** Compound board, Field Guide, Shop and money, New game, Save, and the settings **Layout** (the new layout or Classic; Alt+L switches) and **UI size** (a slider that scales the bars and the drawer). Settings are remembered on this device.
-- **View box:** weather look, graphics quality, the **Diorama look** (a tilt-shift blur at the top and bottom of the picture; High graphics only), the frame-rate cap (60, 30 or none), an **FPS** readout with frame time and draw calls, and **Skip hit cinematic** (skips the short film when a disaster hits; any key or click also skips it).
+- **View box:** weather look, graphics quality, the **Diorama look** (a tilt-shift blur at the top and bottom of the picture; High graphics only), the frame-rate cap (60, 30 or none), an **FPS** readout with frame time and draw calls, and the **Hit cinematic** switch (plays or skips the short film when a disaster hits; any key or click also skips it).
 - **Raid scenes:** **Raid blood** can be set to left out (Restrained): the fall and the grief stay. **Raid names** puts each defender's first name over their head, and **status dots** add a small mark beside it (green fine, amber wounded, red down, cross dead, gray held).
 - **Show every tab:** early on the panels appear as they become useful; the small "show all tabs" button in Classic layout reveals them all at once.
 - **Saving:** the game saves itself to this browser after most actions and picks up where you left off when you reopen it. **Save** in the menu exports the run to a file and imports one, for a backup or another device. Importing replaces the run you are in, after asking.
@@ -1903,13 +1903,16 @@ At the hamlet stage the household can hold votes on house rules. Joiners choose 
 | Drawer | A panel that slides in from the right (or left) with its own hotkey. Only one is open at a time. |
 | Era | One disaster and what follows it. A family can live through several; the next era is rolled once the world settles. |
 | Face cord | A third of a cord of firewood: the unit the Shop sells it in. |
+| Fortress reputation | What the county road says about the place: a score from the look of the walls, word of raids beaten, guards and warning signs. It keeps looters and burglars away, not organized crews. |
 | Fortress score | How hard the place is to take, and how hard the county road says it is. Opportunists keep away from a hard place. See Fortress reputation. |
 | Gate card | The decision that appears when someone arrives at the gate: take in, turn away, parley, warn off, defend and more. |
 | Hookup | The wiring or plumbing that joins a building to the power and water networks. The game does it for you within reach. |
 | Insider | A guard or newcomer who works for someone else and leaks the layout or opens the gate. A background check clears a person for good. |
 | Joiner | A newcomer who asks to stay. They bring cash, tools, food, sometimes a vehicle or a dog. |
 | Kin | Relatives who arrive and ask to stay. |
+| Net worth | Checking, savings, the brokerage account, cash in the safe and gold and silver at spot, less what is owed on the card. |
 | Operational | The five-line checklist: shelter, water, power, food, defense. A compound is operational when all five are in place. |
+| Overlay | A colored wash or mark drawn over the map: Sightlines, Terrain, Blueprint, Weak spots, Boundary. Open the View box to switch them on. |
 | Pantry | The stored food, item by item, each with its own shelf life. |
 | Parley | Talking with a crew at the gate. A good negotiator can send them away for little. |
 | Pulpy | A disaster that is not grounded in real life (zombies, invasion, asteroid). Marked as such in the lists. |
