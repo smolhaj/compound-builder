@@ -824,7 +824,7 @@ export function Hud() {
         <select value={w.frameCap} onChange={e => w.setFrameCap(Number(e.target.value) as FrameCap)} title="Frame-rate cap: 60 is smooth and halves the work on a 120 Hz display" aria-label="Frame-rate cap">
           <option value={60}>Frame cap: 60 fps</option><option value={30}>Frame cap: 30 fps</option><option value={0}>Frame cap: none</option>
         </select>
-        <button data-testid="skip-hit-toggle" style={btn(skipHit)} title="Skip the short cinematic when a disaster hits (it plays once per hit; any key or click also skips it)" onClick={() => setSkipHit(!skipHit)}>{skipHit ? 'Hit cinematic: skipped' : 'Skip hit cinematic'}</button>
+        <button data-testid="skip-hit-toggle" style={btn(skipHit)} title={skipHit ? 'The short film when a disaster hits is skipped. Click to play it again.' : 'The short film when a disaster hits plays once per hit (any key or click also skips it). Click to always skip it.'} onClick={() => setSkipHit(!skipHit)}>{skipHit ? 'Hit cinematic: skipped' : 'Hit cinematic: plays'}</button>
         <button style={btn(w.showPerf)} title="Show frames per second, frame time and draw calls" onClick={() => w.setShowPerf(!w.showPerf)}>FPS</button>
         {w.showPerf && w.quality !== 'high' && <button style={btn(false)} title="Switch to High graphics (remembered). If it runs slowly the game steps back down by itself." onClick={() => { w.setQuality('high', true); w.setPerfNotice(null); }}>Try High</button>}
         {w.showPerf && w.perfStats && (
