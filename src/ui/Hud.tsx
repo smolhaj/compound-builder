@@ -26,7 +26,8 @@ import { useDrawerStore } from '../store/drawerStore';
 import { BAR_H, barBottom, hostOf, type DrawerId } from './hud/drawerRegistry';
 import { CAMERAS, CAMERA_TIP, VIEWS } from './hud/viewOptions';
 import { unscripted } from '../sim/godMode';
-import { TERRAIN_LEGEND, type TerrainMode } from '../game/terrain/TerrainOverlay';
+import { PALETTE_IDS, PALETTE_LABEL, PALETTE_TIP, type PaletteId } from './palette';
+import { TERRAIN_LEGEND, terrainLegendText, type TerrainMode } from '../game/terrain/TerrainOverlay';
 import { stormOutage } from '../sim/weatherThreats';
 import { fogLineFor } from '../sim/fogFx';
 import { PersonInsight, PeopleSection, MedicalSection, ClassesSection } from './PeoplePanel';
@@ -179,9 +180,10 @@ function SightHint() {
 /** What the terrain colors mean (the Sun overlay was an unlabeled wash from above): one line, always on screen while a terrain overlay is up. Sun, shade, water and the rest need no click. */
 export function TerrainLegendChip() {
   const mode = useWorldStore(s => s.terrainMode), bottom = useHintBottom(24);
+  useWorldStore(s => s.palette);   // (the legend words follow the palette)
   if (mode === 'off') return null;
   return <div data-testid="terrain-legend" style={{ position: 'fixed', left: '50%', bottom, transform: 'translateX(-50%)', maxWidth: 'min(640px, calc(100vw - 32px))', color: '#f2ecd8', background: 'rgba(20,22,18,0.86)', border: '1px solid rgba(240,230,190,0.3)', borderRadius: 6, padding: '4px 12px', fontSize: 12, textAlign: 'center', pointerEvents: 'none', zIndex: 20 }}>
-    <b>{TERRAIN_LEGEND[mode].label}:</b> {TERRAIN_LEGEND[mode].legend}
+    <b>{TERRAIN_LEGEND[mode].label}:</b> {terrainLegendText(mode)}
   </div>;
 }
 
@@ -381,7 +383,7 @@ export function Hud() {
 
       {/* Left: build menu (groups) · projects under way · the log */}
       {A && <>
-        {(!w.hudHidden || goalChipOnly(w.cameraMode, w.hudHidden)) && !g.tool && !g.spendAsk && !boardOpen && <WhatToDoCard chip={goalChipOnly(w.cameraMode, w.hudHidden)} />}
+        {(!w.hudHidden || goalChipOnly(w.cameraMode, w.hudHidden)) && !g.tool && !g.spendAsk && !boardOpen && !(lay.narrow && dOpen) && <WhatToDoCard chip={goalChipOnly(w.cameraMode, w.hudHidden)} />}
         <ActionBar alerts={barAlerts} dim={dimTabs} fresh={freshTabs} tickerOn={tickerOn} />
         {(!!g.spendAsk || !!g.tool || !!g.stakedNote) && <div data-testid="tool-card" style={{ position: 'fixed', left: 16, top: 10 + 44 * w.uiScale + 8, zIndex: 4, width: 280, boxSizing: 'border-box', transform: `scale(${w.uiScale})`, transformOrigin: 'top left', background: 'rgba(20,22,18,0.90)', border: '1px solid rgba(255,255,255,0.16)', borderRadius: 8, padding: '4px 10px 8px', fontSize: 12.5, color: '#f2efe4', boxShadow: '0 6px 18px rgba(0,0,0,.5)' }}>{leftFooter}</div>}
       </>}
@@ -806,6 +808,7 @@ export function Hud() {
 
       {/* Bottom left: view (season / weather / quality / photo mode); opened from the View button below */}
       {w.viewOpen && <div ref={blRef} data-view-box={A ? '1' : undefined} style={{ ...(A ? VIEW_BOX_A : panel), position: 'fixed', left: EDGE, bottom: A ? aboveBar : lay.viewBottom, ...(A ? { zIndex: 4, maxHeight: `calc(100vh - ${aboveBar + 10 + 44 * w.uiScale + 16}px)`, overflowY: 'auto' as const } : {}), display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', maxWidth: 'min(560px, calc(100vw - 20px))', boxSizing: 'border-box' }}>
+        <div style={{ flexBasis: '100%', fontSize: 11, opacity: 0.6, textTransform: 'uppercase', letterSpacing: 0.6 }}>Look and performance</div>
         <select data-testid="view-layout" value={w.layout} onChange={e => w.setLayout(e.target.value as 'a' | 'classic')} title="HUD layout: Classic (today's panels) or the new layout A (Alt+L switches)" aria-label="HUD layout">
           <option value="classic">Layout: Classic</option><option value="a">Layout: New (A)</option>
         </select>
@@ -821,6 +824,9 @@ export function Hud() {
         <button data-testid="tilt-shift-toggle" style={{ ...btn(w.tiltShift && w.quality === 'high'), opacity: w.quality === 'high' ? 1 : 0.5 }} disabled={w.quality !== 'high'} title={w.quality === 'high' ? 'Diorama look: the middle of the picture stays sharp and the top and bottom blur, like a model on a table. It fades out near eye level.' : 'Diorama look needs High graphics'} onClick={() => w.setTiltShift(!w.tiltShift)}>Diorama</button>
         <ViolenceSelect />
         <NamesSelect />
+        <select data-testid="view-palette" value={w.palette} onChange={e => w.setPalette(e.target.value as PaletteId)} title={PALETTE_TIP} aria-label="Color palette">
+          {PALETTE_IDS.map(x => <option key={x} value={x}>{PALETTE_LABEL[x]}</option>)}
+        </select>
         <select value={w.frameCap} onChange={e => w.setFrameCap(Number(e.target.value) as FrameCap)} title="Frame-rate cap: 60 is smooth and halves the work on a 120 Hz display" aria-label="Frame-rate cap">
           <option value={60}>Frame cap: 60 fps</option><option value={30}>Frame cap: 30 fps</option><option value={0}>Frame cap: none</option>
         </select>
@@ -832,12 +838,13 @@ export function Hud() {
             {w.perfStats.fps.toFixed(0)} fps · {w.perfStats.ms.toFixed(1)} / {w.perfStats.budgetMs} ms · {w.perfStats.calls} calls · {(w.perfStats.tris / 1000).toFixed(0)}k tris
           </span>
         )}
+        <div style={{ flexBasis: '100%', fontSize: 11, opacity: 0.6, textTransform: 'uppercase', letterSpacing: 0.6 }} title="Overlays paint the land and the threat on the map; each shows a one-line legend while it is on">Overlays</div>
         <span style={{ opacity: 0.7 }}>Sightlines</span>
         {SIGHTS.map(([m, label, tip]) => <button key={m} title={tip} style={btn(w.sightMode === m)} onClick={() => w.setSightMode(m)}>{label}</button>)}
         <span style={{ opacity: 0.7 }}>Terrain</span>
         <button style={btn(w.terrainMode === 'off')} title="Hide the terrain overlay" onClick={() => w.setTerrainMode('off')}>Off</button>
         {(Object.keys(TERRAIN_LEGEND) as Array<Exclude<TerrainMode, 'off'>>).map(m => <button key={m} title={TERRAIN_LEGEND[m].tip} style={btn(w.terrainMode === m)} onClick={() => w.setTerrainMode(m)}>{TERRAIN_LEGEND[m].label}</button>)}
-        {w.terrainMode !== 'off' && <div style={{ flexBasis: '100%', fontSize: 11.5, opacity: 0.85 }}>{TERRAIN_LEGEND[w.terrainMode].legend}</div>}
+        {w.terrainMode !== 'off' && <div style={{ flexBasis: '100%', fontSize: 11.5, opacity: 0.85 }}>{terrainLegendText(w.terrainMode)}</div>}
         {w.terrainMode === 'fire' && w.fireNote && <div data-testid="fire-note" style={{ flexBasis: '100%', fontSize: 11.5, color: '#bcd' }}>{w.fireNote}</div>}
         {w.sightMode !== 'off' && w.sightMode !== 'viewshed' && <div data-testid="sight-legend" style={{ flexBasis: '100%', fontSize: 11.5, opacity: 0.85 }}>{SIGHT_LEGEND[w.sightMode]}</div>}
         {w.terrainMode === 'shade' && w.shadeReadout && <div data-testid="shade-readout" style={{ flexBasis: '100%', fontSize: 11.5, color: '#bcd', display: 'flex', flexWrap: 'wrap', gap: '2px 14px' }}>{w.shadeReadout.length ? w.shadeReadout.map(l => <span key={l}>{l}</span>) : <span>Nothing to site yet: place a solar array or a garden bed and its shade shows here.</span>}</div>}
