@@ -328,6 +328,25 @@ Letters open panels only in the Diorama camera and not while a tool is armed or 
 
 The bottom bar also has building views (Walls, Cutaway, X-ray), Underground, and the cameras: Diorama (orbit and pan with the arrow keys), Walk (eye-level, you steer), Fly (a free drone) and Tour (an automatic tour of the finished buildings with captions). The movement keys for Walk and Fly are in the Keys table above. Walk, Fly and Tour close the open panel and the View box and fold the goal card to a one-line chip so the view is clear; H brings the panels back, and Esc leaves the camera and restores what was open. The View box holds the season and weather look, graphics quality, the frame rate cap and the overlays: Blueprint, Sightlines, Terrain, Weak spots and the property line. Photo mode keeps captioned pictures in an album and the chronicle.
 
+### Overlays
+
+<!-- gen:overlays -->
+- **Sightlines** (View box): **Road** shows how exposed each spot is to people on the county road (red-orange in plain view, blue-green hidden by trees, walls or the lie of the land). **Ridge** shows what is seen from the high ground to the west. **Night** shows which lit windows can be seen from the road after dark; with nothing lit there is nothing to draw. **View from...** asks you to click a spot and shows what can be seen from there (Shift-click for the view from a 33 ft tower). The maps fill in over a few seconds after a change.
+- **Blueprint:** names and roles over the buildings, the defensive rings, gates, towers and tunnels, with the defense readouts.
+- **Weak spots:** marks only where a climber can bypass a wall: something that stands within a step of it, a tree that reaches over it, or overgrown brush. With no marks, it tells you why.
+- **Boundary:** draws the property line on the ground; it also shows while you draw a fence or a wall.
+- **Terrain:** one wash at a time, with a one-line legend at the bottom of the screen:
+
+| Terrain overlay | What the colors mean |
+| --- | --- |
+| High ground | Orange: ground above the land around it. A tower here sees farther and shoots farther (an extra 33 ft of view at the best). Blue-gray: hollows that hide a watcher. |
+| Lanes | Green: easy going. Amber: a scramble. Red: cliff (ladders needed). Blue: the creek (a ford). The bright line is the way a crew takes: the cheapest; rings mark where it narrows to a choke. The road side counts as easy. |
+| Water | Deep blue: the creek's floodplain (floods take what stands here; spring mud slows building). Light blue: wet flats and gullies. Pale lilac: frost pockets where cold air pools. Green ring: a bench that would feed the camp by gravity. |
+| Fire | A ring around each building: green, cleared or fire-safe walls; amber, trees close in; red, trees hard against it. The ring grows with the chance (the same number the fire front rolls). Cut the trees nearest the red ones. |
+| Shade | Dark blue: shaded at noon on the winter solstice, when shadows are longest (hills, buildings, evergreens; bare oaks only dim). Clear: full sun. Site solar and beds in the clear; the list below says how much of each you have shaded. |
+| Sun | Amber: south-facing ground (up to +25% solar and warmer beds). Slate blue: north-facing ground (down to -25%, frost lingers). |
+<!-- /gen:overlays -->
+
 ### Graphics quality
 
 <!-- gen:quality -->

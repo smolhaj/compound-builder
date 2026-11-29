@@ -155,6 +155,10 @@ Letters open panels only in the Diorama camera and not while a tool is armed or 
 
 The bottom bar also has building views (Walls, Cutaway, X-ray), Underground, and the cameras: Diorama (orbit and pan with the arrow keys), Walk (eye-level, you steer), Fly (a free drone) and Tour (an automatic tour of the finished buildings with captions). The movement keys for Walk and Fly are in the Keys table above. Walk, Fly and Tour close the open panel and the View box and fold the goal card to a one-line chip so the view is clear; H brings the panels back, and Esc leaves the camera and restores what was open. The View box holds the season and weather look, graphics quality, the frame rate cap and the overlays: Blueprint, Sightlines, Terrain, Weak spots and the property line. Photo mode keeps captioned pictures in an album and the chronicle.
 
+### Overlays
+
+{{gen:overlays}}
+
 ### Graphics quality
 
 {{gen:quality}}
