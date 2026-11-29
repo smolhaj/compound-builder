@@ -1186,7 +1186,7 @@ A vet call costs about $250. Pasture feeds a limited number of animal units a ye
 <!-- gen:haying -->
 - **The meadow:** 40% of your pasture is mown for hay instead of grazed. Only a place with goats, cows, steers or sheep has a haying season.
 - **Two cuttings** a year, each a 14-day window: early summer (50 days after the last frost) and late summer (110). The Animals page shows the bales standing and the days left.
-- **The work:** hay is put up over the window by the Fields duty's haying chore, about 15 minutes a bale by hand with a scythe, rake and fork, and 4 times faster with a running tractor. A 50 lb bale is the unit.
+- **The work:** hay is put up over the window by the haying chore (a job in the day plan), about 15 minutes a bale by hand with a scythe, rake and fork, and 4 times faster with a running tractor. A 50 lb bale is the unit.
 - **What is lost:** hay not in by the window's close stands and spoils. A wet week costs 10% of what is put up that day, and a drought halves the crop. A wetter region grows more bales an acre than a dry one.
 - **Storage:** bales go straight into the stockpile as hay, what the herd eats from. The Shop still sells hay while the stores are open, cheapest at the fall cutting.
 <!-- /gen:haying -->
@@ -1195,7 +1195,7 @@ A vet call costs about $250. Pasture feeds a limited number of animal units a ye
 <!-- gen:garden -->
 - **The beds:** a Kitchen garden is six raised beds inside a deer fence with compost bins. It grows nothing until about three weeks past the last frost, is full by midsummer, and ends a month past the first frost. A greenhouse or tunnel stretches both ends and lifts the peak.
 - **What the yield follows:** the best gardener's skill, your soil, the beds' fertility and the later sowings (successions) that run the season on a little. A cold-air pocket starts a bed late and ends it early; an open ridge dries it. Hail sets a bed back a month.
-- **Bees** lift the garden by up to 10%. The Garden duty (weeding, watering, picking) must be kept up: a backlog cuts the crop.
+- **Bees** lift the garden by up to 10%. The weeding chore must be kept up: a backlog cuts the crop.
 - **Fertility** is tracked per bed on the Fields page, like a field plot.
 <!-- /gen:garden -->
 
@@ -1228,7 +1228,7 @@ A plot is one row of each fruit: 12 trees in an orchard, 48 in a grove or a terr
 | Polytunnel | 21 days at each end | +6% | 250 Calories a day | None: cold-hardy greens only; the film wears out |
 | High tunnel | 35 days at each end | +12% | 520 Calories a day | None: cold-hardy greens only; the film wears out |
 
-Only the best one counts toward the garden's season and peak; every one grows its own winter greens. Mild winters raise the greens and deep snow lowers them unless the house is heated. A heated greenhouse burns about 0.09 rick of firewood a day at full demand if it is on wood. Poly film lasts 4 years, then loses 10% of its light a year (down to half), and a wind or snow load can tear it. Vent and tend tunnels (the Garden duty's greenhouse chore) to hold pests down.
+Only the best one counts toward the garden's season and peak; every one grows its own winter greens. Mild winters raise the greens and deep snow lowers them unless the house is heated. A heated greenhouse burns about 0.09 rick of firewood a day at full demand if it is on wood. Poly film lasts 4 years, then loses 10% of its light a year (down to half), and a wind or snow load can tear it. Vent and tend tunnels (the greenhouse chore) to hold pests down.
 <!-- /gen:greenhouse-tiers -->
 
 ### Bees
@@ -1247,7 +1247,7 @@ Only the best one counts toward the garden's season and peak; every one grows it
 - **Taps:** about 40 an acre of maple woods. A tapping set from the Shop is 25 taps with buckets and lids.
 - **The run:** sap flows on freeze-thaw days for about five weeks before bud break, 55% of those days. A run gives about half a gallon a tap, and it boils down 40 to 1.
 - **The boil:** a Sugar shack evaporator boils 12 gallons of sap an hour and handles 150 taps. Without a shack, a steam pan on blocks does 3 an hour on twice the firewood and handles 40. A boil takes about 10 hours.
-- **Sour sap:** sap spoils if it waits; the Wood duty's sugaring chore is the gathering and boiling, so fall behind and less is made. A gallon of syrup is about 13,000 Calories and keeps for years sealed.
+- **Sour sap:** sap spoils if it waits; the sugaring chore (a job in the day plan) is the gathering and boiling, so fall behind and less is made. A gallon of syrup is about 13,000 Calories and keeps for years sealed.
 <!-- /gen:sugar-bush -->
 
 ### Keeping food

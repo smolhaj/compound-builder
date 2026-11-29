@@ -27,7 +27,7 @@ export function haying(): string {
   return bullets([
     `**The meadow:** ${pct(MEADOW_SHARE)} of your pasture is mown for hay instead of grazed. Only a place with goats, cows, steers or sheep has a haying season.`,
     `**Two cuttings** a year, each a ${WINDOW_DAYS}-day window: early summer (${CUT_AFTER_FROST[0]} days after the last frost) and late summer (${CUT_AFTER_FROST[1]}). The Animals page shows the bales standing and the days left.`,
-    `**The work:** hay is put up over the window by the Fields duty's haying chore, about ${HAND_HOURS_PER_BALE * 60} minutes a bale by hand with a scythe, rake and fork, and ${TRACTOR_SPEEDUP} times faster with a running tractor. A 50 lb bale is the unit.`,
+    `**The work:** hay is put up over the window by the haying chore (a job in the day plan), about ${HAND_HOURS_PER_BALE * 60} minutes a bale by hand with a scythe, rake and fork, and ${TRACTOR_SPEEDUP} times faster with a running tractor. A 50 lb bale is the unit.`,
     `**What is lost:** hay not in by the window's close stands and spoils. A wet week costs ${pct(RAIN_LOSS)} of what is put up that day, and a drought halves the crop. A wetter region grows more bales an acre than a dry one.`,
     '**Storage:** bales go straight into the stockpile as hay, what the herd eats from. The Shop still sells hay while the stores are open, cheapest at the fall cutting.',
   ]);
@@ -64,7 +64,7 @@ export function greenhouseTiers(): string {
     return [t.name, `${t.extend} days at each end`, `+${Math.round((t.peak - 1) * 100)}%`, `${caloriesText(t.kcal)} a day`, heat];
   });
   return table(['Kind', 'Garden season grows by', 'Garden peak', 'Winter greens (October to April)', 'Heat'], rows)
-    + `\n\nOnly the best one counts toward the garden's season and peak; every one grows its own winter greens. Mild winters raise the greens and deep snow lowers them unless the house is heated. A heated greenhouse burns about ${GH_WOOD_RICKS} rick of firewood a day at full demand if it is on wood. Poly film lasts ${FILM_YEARS} years, then loses ${pct(FILM_FADE)} of its light a year (down to half), and a wind or snow load can tear it. Vent and tend tunnels (the Garden duty's greenhouse chore) to hold pests down.`;
+    + `\n\nOnly the best one counts toward the garden's season and peak; every one grows its own winter greens. Mild winters raise the greens and deep snow lowers them unless the house is heated. A heated greenhouse burns about ${GH_WOOD_RICKS} rick of firewood a day at full demand if it is on wood. Poly film lasts ${FILM_YEARS} years, then loses ${pct(FILM_FADE)} of its light a year (down to half), and a wind or snow load can tear it. Vent and tend tunnels (the greenhouse chore) to hold pests down.`;
 }
 
 /** The kitchen garden. */
@@ -72,7 +72,7 @@ export function garden(): string {
   return bullets([
     '**The beds:** a Kitchen garden is six raised beds inside a deer fence with compost bins. It grows nothing until about three weeks past the last frost, is full by midsummer, and ends a month past the first frost. A greenhouse or tunnel stretches both ends and lifts the peak.',
     '**What the yield follows:** the best gardener\'s skill, your soil, the beds\' fertility and the later sowings (successions) that run the season on a little. A cold-air pocket starts a bed late and ends it early; an open ridge dries it. Hail sets a bed back a month.',
-    '**Bees** lift the garden by up to 10%. The Garden duty (weeding, watering, picking) must be kept up: a backlog cuts the crop.',
+    '**Bees** lift the garden by up to 10%. The weeding chore must be kept up: a backlog cuts the crop.',
     '**Fertility** is tracked per bed on the Fields page, like a field plot.',
   ]);
 }
@@ -97,6 +97,6 @@ export function sugarBush(): string {
     `**Taps:** about ${TAPS_PER_ACRE} an acre of maple woods. A tapping set from the Shop is ${TAPS_PER_SET} taps with buckets and lids.`,
     `**The run:** sap flows on freeze-thaw days for about five weeks before bud break, ${pct(RUN_ODDS)} of those days. A run gives about half a gallon a tap, and it boils down ${SAP_TO_SYRUP} to 1.`,
     `**The boil:** a Sugar shack evaporator boils ${BOIL.evaporator.gph} gallons of sap an hour and handles ${BOIL.evaporator.taps} taps. Without a shack, a steam pan on blocks does ${BOIL.pan.gph} an hour on twice the firewood and handles ${BOIL.pan.taps}. A boil takes about ${BOIL_HOURS} hours.`,
-    `**Sour sap:** sap spoils if it waits; the Wood duty's sugaring chore is the gathering and boiling, so fall behind and less is made. A gallon of syrup is about ${caloriesText(13_000)} and keeps for years sealed.`,
+    `**Sour sap:** sap spoils if it waits; the sugaring chore (a job in the day plan) is the gathering and boiling, so fall behind and less is made. A gallon of syrup is about ${caloriesText(13_000)} and keeps for years sealed.`,
   ]);
 }
