@@ -251,6 +251,29 @@ Prices below are at the start of a game on Standard. Fences, walls and lines are
 
 {{gen:animals}}
 
+### Pigs, breeding stock
+{{gen:swine}}
+
+### Haying
+{{gen:haying}}
+
+### The kitchen garden
+{{gen:garden}}
+
+### Orchards
+{{gen:orchard-fruits}}
+
+{{gen:orchard-care}}
+
+### Greenhouses and tunnels
+{{gen:greenhouse-tiers}}
+
+### Bees
+{{gen:bees}}
+
+### The sugar bush
+{{gen:sugar-bush}}
+
 ### Keeping food
 
 The kitchen puts the day's glut by in jars, on screens, in crocks, in salt or in the freezer. Its capacity depends on the cook's day, lids, fuel, and the gear you own.
@@ -356,6 +379,34 @@ The aftermath covers the dead and wounded, burial, cleanup, prisoners and questi
 ### Vetting arrivals
 
 With two rings of defense you can check people at one gate, the other, or both. Each look takes guard hours and has a chance to catch a sick person, a thief or a scout; skilled medics and negotiators catch more. An inner-gate check is sharper because the person has been under watch for days.`,
+  },
+  {
+    id: 'staff-hiding', title: 'Guards, hiding and survival', about: 'Hired guards, insiders, stealth, the road post, lockdown, radiation, thirst and cold',
+    md: `Some dangers come from outside and some from inside the wire. This section covers the people you hire, how to stay unseen, and the bodies that fail when the basics run out.
+
+### Hired guards
+
+{{gen:guards}}
+
+### Insiders and background checks
+
+{{gen:insider}}
+
+### Keeping quiet
+
+{{gen:stealth}}
+
+### The road post
+
+{{gen:road-post}}
+
+### The gate in a raid
+
+{{gen:lockdown}}
+
+### Radiation, thirst and cold
+
+{{gen:survival}}`,
   },
   {
     id: 'long-game', title: 'The long game', about: 'Eras, family, and a world that stays broken',
