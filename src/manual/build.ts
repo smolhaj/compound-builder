@@ -8,7 +8,8 @@ import { difficulty, lifestyles, lots, modes, peace, regions, richStarts } from 
 import { disasters, regionOdds, storms, tracks, yearlyThreats } from './gen/threats';
 import { animals, crops, dishes, kitchenMethods, seedAndSoil } from './gen/farm';
 import { bees, garden, greenhouseTiers, haying, orchardCare, orchardFruits, sugarBush, swine } from './gen/farmYear';
-import { guardsText, insiderText, lockdownText, roadPostText, stealthText, survivalText } from './gen/survival';
+import { boardText, reputationText, guardsText, insiderText, lockdownText, roadPostText, stealthText, survivalText } from './gen/survival';
+import { blackMarketText, metalsText, moneyText } from './gen/money';
 import { courses, jobs, skills } from './gen/family';
 import { calibers, guns } from './gen/armory';
 import { bunkerRooms, domeAir, domeClimate, domePlant } from './gen/domeSys';
@@ -28,7 +29,7 @@ export const GENERATORS: Record<string, Generator> = {
   'gate-choices': gateChoices, scouts, orders, stages,
   'region-odds': regionOdds, 'encounter-kinds': encounterKinds, 'take-in-warning': takeInWarning,
   swine, haying, garden, 'orchard-fruits': orchardFruits, 'orchard-care': orchardCare, 'greenhouse-tiers': greenhouseTiers, bees, 'sugar-bush': sugarBush,
-  guards: guardsText, insider: insiderText, stealth: stealthText, 'road-post': roadPostText, survival: survivalText, lockdown: lockdownText,
+  'money-accounts': moneyText, metals: metalsText, 'black-market': blackMarketText, board: boardText, reputation: reputationText, guards: guardsText, insider: insiderText, stealth: stealthText, 'road-post': roadPostText, survival: survivalText, lockdown: lockdownText,
   crops, 'seed-soil': seedAndSoil, animals, 'kitchen-methods': kitchenMethods, dishes, jobs, skills, courses, calibers, guns,
   'dome-air': domeAir, 'dome-plant': domePlant, 'dome-climate': domeClimate, 'bunker-rooms': bunkerRooms,
   'first-hour-goals': firstHourGoals, 'settle-in': settleInGoals, 'food-chip': foodChip, where: whereThingsAre,
