@@ -1,11 +1,12 @@
 /** The Dome page (Utilities drawer): lockdown, the air clock, filtering and the closed ecology, the dome's own climate and power. (sim/dome/live.ts) */
+import { NAME, BLURB, STAGE, LOOP_BLURB } from './domeText';
 import { useDomeAct } from './domeAct';
 import { useGameStore } from '../../store/gameStore';
 import { Note, Row, Section } from './common';
 import { DIM, TONE, btn, usd, type Tone } from './style';
 import { TIER } from '../../sim/dome/tiers';
-import { CLIMATE_MODES, BAND, comfortAt, type ClimateMode, type CoolStage } from '../../sim/dome/climate';
-import { WATER_LOOPS, LOOP_NAME, REUSE, type WaterLoop } from '../../sim/dome/waterLoop';
+import { CLIMATE_MODES, BAND, comfortAt, type ClimateMode } from '../../sim/dome/climate';
+import { WATER_LOOPS, LOOP_NAME, REUSE } from '../../sim/dome/waterLoop';
 import { stockCover } from '../../sim/dome/agro';
 import { useState } from 'react';
 import { useWorldStore } from '../../store/worldStore';
@@ -21,21 +22,13 @@ import { DomeLinksSection } from './DomeLinksSection';
 import { DomeBunkerSection } from './DomeBunkerSection';
 import { portCycleSeconds, portWords } from '../../sim/dome/vehiclePort';
 
-const NAME: Record<Filtering, string> = { none: 'None (shell leakage only)', scrubber: 'CO2 scrubbers', advanced: 'Advanced air bank', closed: 'Closed ecology' };
 const BUY: Record<Filtering, string> = { none: '', scrubber: 'Fit CO2 scrubbers', advanced: 'Fit the advanced air bank', closed: 'Build the closed ecology' };
-const BLURB: Record<Filtering, string> = {
-  none: '', scrubber: 'Soda-lime and amine beds that take most of the CO2 out. Powered.',
-  advanced: 'HEPA, carbon and CO2 stripping plus an oxygen concentrator: takes nearly all the CO2, makes about half the oxygen, and keeps dust out of the vents. Powered.',
-  closed: 'Algae and plant loops, soil beds, sensors and a second power plant. Makes the air for good and some food. Very expensive to build and to keep, and it can fail.',
-};
 const hoursText = (h: number | null, short = false): string => (h === null ? (short ? 'no limit' : 'no limit while the plant runs') : h < 72 ? `${Math.floor(h)} hours` : `${Math.floor(h / 24)} days`);
 
 function Bar({ v, tone }: { v: number; tone: Tone }) {
   return <div style={{ height: 6, background: 'rgba(255,255,255,0.1)', borderRadius: 3, margin: '2px 0 5px' }}><div style={{ width: `${Math.round(Math.max(0, Math.min(1, v)) * 100)}%`, height: '100%', background: TONE[tone], borderRadius: 3 }} /></div>;
 }
 
-const STAGE: Record<CoolStage, string> = { idle: 'Floating inside the band: nothing running', heating: 'Heating (heat pump)', vent: 'Cooling with vents and fans', shade: 'Cooling with roof screens drawn', evap: 'Cooling with evaporative pads (drinks water)', chill: 'Cooling with chillers (the dear last resort)' };
-const LOOP_BLURB: Record<WaterLoop, string> = { none: '', grey: 'Sink and shower water goes to the beds and toilets, a first-flush diverter and sand filter clean the rain off the shell. Reuses about a third of the household water.', recycle: 'Wastewater is treated through a membrane skid and drunk again, plus everything the graywater loop does. Reuses about four fifths of the household water.' };
 const TIER_NAME = (v: DomeView): string => TIER[v.ref.tier].name;
 
 export function DomePanel() {

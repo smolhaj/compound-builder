@@ -12,6 +12,7 @@ import { APRON_LEN, apronSpan, apronTop, barrierBollards, type InsideLane, type 
 import type { DomeTier } from '../../sim/dome/tiers';
 import { vestibuleOf } from '../../sim/dome/vestibule';
 import { detailTier } from '../buildkit/buildingDetail';
+import { buildLeaves, type LeafSink, type LeafSpec } from './gateRig';
 
 /** The stem wall's height under each dome (buildkit/domeBuildings LOOK): the doors' sill height over the dome's pad. */
 const STEM: Record<DomeTier, number> = { earthen: 0.04, geodesic: 0.06, glass: 0.08, arcology: 0.14 };
@@ -106,7 +107,7 @@ function mark(f: Fr, rho0: number, rho1: number, lam0: number, lam1: number, top
   return tris(pos, color);
 }
 
-export function makeVehiclePorts(ins: readonly PortInput[], ground: (x: number, z: number) => number): PortFixtures {
+export function makeVehiclePorts(ins: readonly PortInput[], ground: (x: number, z: number) => number, rig?: LeafSink): PortFixtures {
   const group = new THREE.Group(); group.name = 'vehicle_ports';
   const geos: THREE.BufferGeometry[] = [];
   const lamps: Array<{ x: number; y: number; z: number; w: number; h: number; d: number; yaw: number; color: number; state?: boolean }> = [];
@@ -154,7 +155,12 @@ export function makeVehiclePorts(ins: readonly PortInput[], ground: (x: number, 
       for (const lam of [lamA + 0.02, lamB - 0.02]) { const [px, pz] = at(re, lam); geos.push(box(0.07, 0.2, 0.07, px, ye + 0.1, pz, yaw, DARK), box(0.08, 0.02, 0.08, px, ye + 0.21, pz, yaw, STEEL), box(0.075, 0.016, 0.075, px, ye + 0.012, pz, yaw, CURB), box(0.05, 0.05, 0.012, px, ye + 0.15, pz - u[0] * 0.0 + 0.0, yaw, 0xc23a2e)); }   // the armored gate posts, a footing and a red housing plate
       { const [px, pz] = at(re, lamA + 0.02); geos.push(box(0.05, 0.05, 0.05, px, ye + 0.15, pz, yaw, 0x30343a), cyl(0.014, 0.04, px, ye + 0.15, pz, 0x6b7078)); }   // the arm's pivot housing
       const nA = 6, wA = (lamB - lamA - 0.12) / nA;
-      for (let i = 0; i < nA; i++) { const [ax, az] = at(re, lamA + 0.06 + wA * (i + 0.5)); geos.push(box(wA, 0.03, 0.025, ax, ye + 0.15, az, yaw, i % 2 ? 0xe8e8e8 : 0xc23a2e)); }
+      if (rig) {
+        // a raid is playing: the boom arm is its own pivot on the housing, standing up while the port is open and lowered across the lane when it is shut
+        const [hx, hz] = at(re, lamA + 0.02), pieces: LeafSpec['pieces'] = [];
+        for (let i = 0; i < nA; i++) pieces.push([i % 2 ? 'enamel' : 'paint_red', new THREE.BoxGeometry(wA, 0.03, 0.025).translate(0.04 + wA * (i + 0.5), 0, 0)]);
+        rig.add({ gate: `port:${yaw.toFixed(3)}`, kind: 'arm', yaw: Math.atan2(u[0], u[1]), at: [hx, ye + 0.15, hz], open: 1.4, closed: 0, from: 0, to: 0.7, shadow: true, pieces });
+      } else for (let i = 0; i < nA; i++) { const [ax, az] = at(re, lamA + 0.06 + wA * (i + 0.5)); geos.push(box(wA, 0.03, 0.025, ax, ye + 0.15, az, yaw, i % 2 ? 0xe8e8e8 : 0xc23a2e)); }
       { const [ax, az] = at(re, lamB - 0.02 - 0.03); geos.push(box(0.03, 0.04, 0.03, ax, ye + 0.15, az, yaw, 0x30343a)); }     // the arm's end cap on its rest post        // the boom arm, striped
       const [cx2, cz2] = at(R + 0.35, lamB + 0.12); geos.push(cyl(0.012, 0.5, cx2, ground(cx2, cz2) + 0.25, cz2, DARK), box(0.05, 0.035, 0.08, cx2, ground(cx2, cz2) + 0.52, cz2, yaw + 0.5, DARK), cyl(0.008, 0.03, cx2, ground(cx2, cz2) + 0.56, cz2, STEEL));   // the second camera mast
       lamps.push({ x: cx2, y: ground(cx2, cz2) + 0.5, z: cz2, w: 0.018, h: 0.012, d: 0.012, yaw, color: 0xff4a3a });                                                                                           // its red recording lamp
@@ -255,6 +261,7 @@ export function makeVehiclePorts(ins: readonly PortInput[], ground: (x: number, 
     const m = new THREE.Mesh(merged, mat); m.name = 'vehicle_port_signs'; m.matrixAutoUpdate = false; m.updateMatrix(); m.castShadow = false; m.receiveShadow = false;
     group.add(m); owned.push(merged, mat);
   }
+  if (rig) { const lg = buildLeaves(rig); if (lg) group.add(lg); }
   const setState = (st: PortState): void => { if (!heads) return; lamps.forEach((l, i) => { if (l.state) heads!.setColorAt(i, new THREE.Color(STATE_COLOR[st])); }); if (heads.instanceColor) heads.instanceColor.needsUpdate = true; };
-  return { group, key: portsKey(ins), setState, dispose: () => { for (const o of owned) o.dispose(); } };
+  return { group, key: portsKey(ins), setState, dispose: () => { for (const o of owned) o.dispose(); group.traverse(o => { if (o.userData.leaf) (o as THREE.Group).children.forEach(c => (c as THREE.Mesh).geometry?.dispose()); }); } };
 }

@@ -178,9 +178,10 @@ import { interiorPlan, type Obstacle } from './fx/domeInteriorPlan';
 import { plantLayout, type AirlockLook } from '../sim/dome/plant';
 import { getDoorLook } from './buildkit/domeBuildings';
 import { makeVehiclePorts, type PortFixtures, type PortInput } from './fx/VehiclePorts';
+import { GateRig, LeafSink } from './fx/gateRig';
 import { planToPort, portFrameOf } from '../sim/dome/portRoad';
 import { controlBlockPlan, turnPlan } from '../sim/dome/controlBlock';
-import { insideLane, onApron, portCycleSeconds, vehicleTail, type PortFrame } from '../sim/dome/vehiclePort';
+import { apronSpan, insideLane, onApron, portCycleSeconds, vehicleTail, type PortFrame } from '../sim/dome/vehiclePort';
 /** Clear ground round a dome's shell and apron (world units: 2 = 40 ft). */
 const KILL_ZONE = 2.0;
 import { guardCount } from '../sim/guards';
@@ -231,6 +232,8 @@ interface Built {
   /** The footprint with its porch / steps, and the body alone (computed once: hit tests run per tree, per animal, per frame). */
   fpPorch: Rect4;
   fpBody: Rect4;
+  /** The terrain version the lime plan lines were laid on (they are laid again when the ground is graded). */
+  markVer?: number;
   /** The plan of the retaining wall round its graded pad (sim/retainPlan.ts), null when the pad is gentle. */
   wall: PadPlan | null;
   /** The footing the ground asked for when it was drawn (buildkit/footing.ts; empty: none): later grading under it (a neighbor's pad, the road's bed) draws it again. */
@@ -498,12 +501,56 @@ export class HomesteadWorld {
   private _portKey = '';
   private _ports: PortFixtures | null = null;
   private _portTail: Array<[number, number]> = [];
+  // ── lock it down (sim/lockdown.ts): while a raid plays every gate leaf is its own pivot, so the cutscene can shut them ──
+  private readonly _gates = { on: false, rig: new GateRig(), lamp: 'open' as 'open' | 'cycling' | 'sealed' };
+  /** Rebuild the gates of the place as pivots (the dome ports and airlock doors, the wall gates and the sally kit's inner leaves, the port's boom arm), standing open. */
+  beginGateRig(): void {
+    if (this._gates.on) return;
+    this._gates.on = true; this._gates.rig.clear(); this._gates.lamp = 'open';
+    for (const b of this._built.values()) { const tier = tierOfKind(b.placed.kind); if ((tier && tier !== 'earthen') || b.placed.kind === 'gate_garage' || b.placed.kind === 'motor_court') this._rebuild(b, { ...b.opts, rig: new LeafSink() }); }
+    this._portKey = '';
+    if (this._perimArgs) this.syncPerimeter(this._perimArgs.runs, this._perimArgs.t, this._perimArgs.opts);
+    this.setGateClosed(0, false);
+  }
+  /** Put the plain, merged gates back (the raid is over). */
+  endGateRig(): void {
+    if (!this._gates.on) return;
+    this._gates.on = false;
+    for (const b of this._built.values()) { if (b.opts.rig) { const { rig: _r, ...rest } = b.opts; void _r; this._rebuild(b, rest); } }
+    this._gates.rig.clear(); this._portKey = '';
+    if (this._perimArgs) this.syncPerimeter(this._perimArgs.runs, this._perimArgs.t, this._perimArgs.opts);
+    this._ports?.setState('open');
+  }
+  /** Close the gates: 0 standing open, 1 shut. `latched` turns the state lamps red (amber while moving, green open). */
+  setGateClosed(p: number, latched: boolean): void {
+    if (!this._gates.on) return;
+    this._gates.rig.set(p);
+    const lamp = latched || p >= 1 ? 'sealed' : p > 0 ? 'cycling' : 'open';
+    if (lamp !== this._gates.lamp) { this._gates.lamp = lamp; this._ports?.setState(lamp); }
+  }
+  /** QA and audits: every gate leaf standing now (closed 0 to 1 and its kind) and how far the gates are shut. */
+  gateLeaves(): { gate: string; kind: string; world: [number, number, number] }[] {
+    return this._gates.rig.frames().map(f => { const w = new THREE.Vector3(); f.getWorldPosition(w); return { gate: f.userData.leaf.gate as string, kind: f.userData.leaf.kind as string, world: [w.x, w.y, w.z] as [number, number, number] }; });
+  }
+  get gateClosed(): number { return this._gates.rig.progress; }
+  /** Where the cutscene looks to see the main gate shut: the gate, the way out toward the road, and the control a person walks to (the gate house or the motor). Null: nothing to show. */
+  gateStage(): { x: number; z: number; ox: number; oz: number; control: { x: number; z: number }; kind: 'port' | 'wall' } | null {
+    const f = this._portZones[0];
+    if (f) {
+      const { lamA } = apronSpan(f), at = (rho: number, lam: number): [number, number] => [f.cx + f.u[0] * rho + f.u[1] * lam, f.cz + f.u[1] * rho - f.u[0] * lam];
+      const c = at(f.r + 0.62, lamA - 0.3 - 0.3);
+      return { x: f.outer[0], z: f.outer[1], ox: f.u[0], oz: f.u[1], control: { x: c[0], z: c[1] }, kind: 'port' };
+    }
+    const e = this._entry; if (!e) return null;
+    const gx = e.crossing.x, gz = e.crossing.z, d0 = this.access.drive[0], dx = (d0?.[0] ?? gx + 1) - gx, dz = (d0?.[1] ?? gz) - gz, l = Math.hypot(dx, dz) || 1, ox = dx / l, oz = dz / l;
+    return { x: gx, z: gz, ox, oz, control: { x: gx - ox * 0.5 + oz * 0.45, z: gz - oz * 0.5 - ox * 0.45 }, kind: 'wall' };
+  }
   /** QA: set the state lamps of every entrance (green open, amber cycling, red sealed). */
   setPortState(s: 'open' | 'cycling' | 'sealed'): void { this._ports?.setState(s); }
   private _syncPorts(game: GameState): void {
     const domes = standingDomes(game).filter(d => portFrameOf(d));
     const guarded = guardCount(game) > 0;
-    const key = domes.map(d => `${d.id}:${d.x},${d.z}:${portFrameOf(d)!.angle.toFixed(3)}`).join('|') + `|${this._baseRef.signature}|${this._drive ? 1 : 0}|${guarded ? 1 : 0}`;
+    const key = domes.map(d => `${d.id}:${d.x},${d.z}:${portFrameOf(d)!.angle.toFixed(3)}`).join('|') + `|${this._baseRef.signature}|${this._drive ? 1 : 0}|${guarded ? 1 : 0}|${this._gates.on ? 'rig' : ''}`;
     if (key === this._portKey) return;
     this._portKey = key;
     { const zk = domes.map(d => portFrameOf(d)!).map(f => `${f.cx.toFixed(2)},${f.cz.toFixed(2)},${f.angle.toFixed(3)}`).join('|'); const had = this._portZones.map(f => `${f.cx.toFixed(2)},${f.cz.toFixed(2)},${f.angle.toFixed(3)}`).join('|'); this._portZones = domes.map(d => portFrameOf(d)!); if (zk !== had && this._quality && this._batchDepth === 0) { this._plant(this._quality); this._water(this._quality); } }
@@ -515,7 +562,7 @@ export class HomesteadWorld {
       return { id: d.id, tier: d.tier, frame: f, lane: insideLane(f), guarded, roadY: pr ? ((x: number, z: number): number | null => roadYAlong(pr.plan.pts.slice(-40), [{ s0: -Infinity, s1: Infinity }], x, z, 0.6)) : undefined, persons: d.airlocks.filter(a => !a.role).map(a => ({ angle: a.angle, x: a.x, z: a.z, off: a.off })), state: getDoorLook() !== 'open' ? 'sealed' as const : 'open' as const, baseY: this._built.get(d.id)?.group.position.y ?? this.groundAt(d.x, d.z) };
     });
     if (this._ports) { this._root.remove(this._ports.group); this._ports.dispose(); this._ports = null; }
-    if (ins.length) { const f = makeVehiclePorts(ins, (x, z) => this.groundAt(x, z)); this._root.add(f.group); this._ports = f; }
+    if (ins.length) { const sink = this._gates.on ? new LeafSink() : undefined, f = makeVehiclePorts(ins, (x, z) => this.groundAt(x, z), sink); this._root.add(f.group); this._ports = f; if (sink) { this._gates.rig.attach(f.group); this._ports.setState(this._gates.lamp); } }
     this._portTail = pr ? vehicleTail(pr.frame).slice(1) : [];
     this.truck.setLock(pr && pr.dome.tier !== 'earthen' ? { x: pr.frame.outer[0], z: pr.frame.outer[1], s: portCycleSeconds(pr.dome.tier) } : null);
     this._tailKey = '';
@@ -1319,8 +1366,10 @@ export class HomesteadWorld {
 
   private _channels = new Map<string, { key: string; ch: MoatChannel }>();
   /** Fences, hedges and walls drawn as built (hedges by growth); berms and ditches shape the terrain. */
+  private _perimArgs: { runs: readonly PerimeterRun[]; t: number; opts: Parameters<HomesteadWorld['syncPerimeter']>[2] } | null = null;
   syncPerimeter(runs: readonly PerimeterRun[], t: number, opts: { lit?: boolean; sensors?: boolean; /** The gate kit on the drive (sim/gateSecurity.ts). */ gateKit?: { sally: boolean; intercom: boolean; motor: boolean; signs?: boolean }; /** Each moat's water (sim/waterWorks `moatStates`). */ moats?: Record<string, { level: number; frozen: boolean }> } = {}): void {
     this._runs = runs;
+    this._perimArgs = { runs, t, opts };
     this.corridors.sync(runs);
     const lit = opts.lit ?? true, sensors = opts.sensors ?? false;
     const hostOf = (r: PerimeterRun) => (PERIMETER[r.kind].wallTop ? runs.find(x => x.id === r.hostId)?.kind ?? '' : '');
@@ -1348,17 +1397,19 @@ export class HomesteadWorld {
     for (const r of runs) {
       // old posts lean and rails sag (atmosphere/aging): rebuilt as the lean steps
       const lean = LEANS.has(r.kind) && r.finishedAt !== null ? Math.round(fenceLean((t - r.finishedAt) / 365) * 10) / 10 : 0;
-      const key = `${Math.round(runProgress(r) * 60)}:${Math.round(runGrowth(r, t) * 40)}:${r.finishedAt === null ? 0 : 1}:${r.gates.length}:${lean}:${hasSkirt(r, t) ? 1 : 0}:${lit ? 1 : 0}:${sensors ? 1 : 0}:${kitKeyOf(r)}:${driveKey}:${hostOf(r)}:${r.razor ? 1 : 0}:${r.electric ? 1 : 0}:${Math.round((r.brush ?? 0) * 5)}:${hostRazor(r) ? 1 : 0}:${deckOn(r) ? 1 : 0}:${r.collapsed ? 1 : 0}:${opts.moats?.[r.id] ? Math.round(opts.moats[r.id].level * 4) + (opts.moats[r.id].frozen ? 9 : 0) : ''}`;
+      const key = `${Math.round(runProgress(r) * 60)}:${Math.round(runGrowth(r, t) * 40)}:${r.finishedAt === null ? 0 : 1}:${r.gates.length}:${lean}:${hasSkirt(r, t) ? 1 : 0}:${lit ? 1 : 0}:${sensors ? 1 : 0}:${kitKeyOf(r)}:${driveKey}:${hostOf(r)}:${r.razor ? 1 : 0}:${r.electric ? 1 : 0}:${Math.round((r.brush ?? 0) * 5)}:${hostRazor(r) ? 1 : 0}:${deckOn(r) ? 1 : 0}:${r.collapsed ? 1 : 0}:${opts.moats?.[r.id] ? Math.round(opts.moats[r.id].level * 4) + (opts.moats[r.id].frozen ? 9 : 0) : ''}:${this._gates.on ? 'rig' : ''}`;
       const cur = this._runGroups.get(r.id);
       if (cur?.key === key) continue;
       if (cur) { this._root.remove(cur.group); cur.group.traverse(o => (o as THREE.Mesh).geometry?.dispose()); }
       const tunnel = r.kind === 'escape_tunnel' || r.kind === 'underground_passage';
+      let runRig: LeafSink | null = null;
       const group = tunnel
         ? buildTunnel(this._pathOf(r), this.groundAt, r.finishedAt !== null ? 1 : runProgress(r), this._exitWoods(r), r.kind === 'underground_passage' ? { woodsStart: this.tunnelExitWoods(r.pts[0][0], r.pts[0][1]) } : undefined)
-        : buildRun(r, this.groundAt, t, (x, z) => this.onBuilding(x, z, 0.02, false), { lit, sensors, hostKind: PERIMETER[r.kind].wallTop ? runs.find(x => x.id === r.hostId)?.kind : undefined, hostRazor: hostRazor(r), deck: deckOn(r), gateKit: kitOf(r), drive, moat: opts.moats?.[r.id], channel: channelOf(r), creek: this.parcel.creek });
+        : buildRun(r, this.groundAt, t, (x, z) => this.onBuilding(x, z, 0.02, false), { lit, sensors, hostKind: PERIMETER[r.kind].wallTop ? runs.find(x => x.id === r.hostId)?.kind : undefined, hostRazor: hostRazor(r), deck: deckOn(r), gateKit: kitOf(r), drive, moat: opts.moats?.[r.id], channel: channelOf(r), creek: this.parcel.creek, ...(this._gates.on ? { rig: runRig = new LeafSink() } : {}) });
       if (tunnel) this._applyTunnelView(group);
       if (lean > 0) leanRun(group, lean, hashStr(r.id) % 997, this.groundAt);
       this._root.add(group);
+      if (runRig) this._gates.rig.attach(group);
       this._runGroups.set(r.id, { key, group });
       this._ws.invalidateShadows();
     }
@@ -1488,7 +1539,8 @@ export class HomesteadWorld {
     // a dry desert place: the channel off the place is a dry wash too (no running water drawn)
     if ((this.parcel.relief === 'bajada' && !this.parcel.creekHome) || !this.parcel.hasStream) this.stream.clear();
     else this.stream.build({
-      x0: this.center.x - 62, x1: this.center.x + 62, zAt: c.zAt, waterY: c.waterY, band: 3,
+      // the course runs on past the county road, thins into a marsh and sinks away there (not cut off square in the neighbor's field)
+      x0: this.center.x - 62, x1: this.center.x + 92, zAt: c.zAt, waterY: c.waterY, band: 3, taper: { from: this.center.x + 54, to: this.center.x + 88 },
       site: {
         ground: this.groundAt,
         blocked: (x, z, r, tree) => tree && this.treeClearance(x, z) < r,
@@ -1982,8 +2034,8 @@ export class HomesteadWorld {
       group.add(light);
     }
     // a plan nobody has started is laid out in lime on the ground, so it reads from the air (the stakes alone don't)
-    if (!below) group.add(planMark(def, opts.ground));
-    this._built.set(p.id, { placed: p, group, smoke, key: '', finished: false, padY: y, light, services: '000', opts, cover: def.level === 'cover', under, lod: below ? [] : this._lodLayers(group), far: false, fpPorch: r, fpBody: footprint(def, p.x, p.z, p.rot, false), wall, foot: opts.footing ? footingKeyOf(def, opts.footing) : undefined });
+    if (!below) group.add(planMark(def, opts.ground ?? this._markGround(group, y)));
+    this._built.set(p.id, { placed: p, group, smoke, key: '', finished: false, padY: y, light, services: '000', opts, cover: def.level === 'cover', under, lod: below ? [] : this._lodLayers(group), far: false, fpPorch: r, fpBody: footprint(def, p.x, p.z, p.rot, false), wall, foot: opts.footing ? footingKeyOf(def, opts.footing) : undefined, markVer: this.terrain.version });
     // a dome's buried works (the skirt ring and the lines under it, sim/dome/dig.ts): drawn as the pit is worked, hidden under the earth once it is filled
     if (def.level === 'cover') {
       const tr = tierOfKind(p.kind);
@@ -2626,6 +2678,26 @@ export class HomesteadWorld {
     return c;
   }
 
+  /** The ground's height at a point in a building group's own frame, relative to the group (the plan marks follow it). */
+  private _markGround(group: THREE.Object3D, y: number): (lx: number, lz: number) => number {
+    const gx = group.position.x, gz = group.position.z, th = group.rotation.y, c = Math.cos(th), sn = Math.sin(th);
+    return (lx, lz) => this.groundAt(gx + lx * c + lz * sn, gz - lx * sn + lz * c) - y;
+  }
+
+  /** Lay the lime lines of a plan nobody has started on the ground as it is now (a neighbor's pad changed it). */
+  private _relayMark(b: Built): void {
+    b.markVer = this.terrain.version;
+    if (b.finished || b.cover) return;
+    const old = b.group.getObjectByName('planMark');
+    if (!old || !old.visible) return;   // (a mark that is hidden is never shown again: the plan has been started)
+    const def = KIT[b.placed.kind], visible = old.visible;
+    b.group.remove(old);
+    old.traverse(o => (o as THREE.Mesh).geometry?.dispose());
+    const mark = planMark(def, this._markGround(b.group, b.padY));
+    mark.visible = visible;
+    b.group.add(mark);
+  }
+
   /** Show each structure at its construction stage (scaffold → frame → roof → siding). */
   syncProgress(list: readonly Structure[]): void {
     // bunker hardening fitted: rebuild those rooms with their fittings
@@ -2640,6 +2712,7 @@ export class HomesteadWorld {
     for (const st of list) {
       const b = this._built.get(st.id);
       if (!b) continue;
+      if (b.markVer !== this.terrain.version) this._relayMark(b);
       const stages = blueprintOf(st).stages;   // (the slope's and the local material's bill: its hours, not the plain blueprint's)
       const done = st.stage >= stages.length;
       const f = done ? 0 : st.done / stages[st.stage].hours;
@@ -2708,6 +2781,7 @@ export class HomesteadWorld {
     b.lod = b.under ? [] : this._lodLayers(g);
     b.far = false;
     this._ws.scene.add(g);
+    if (opts.rig) this._gates.rig.attach(g);
     b.key = '';
     showStage(g, b.finished ? 5 : 0, 0);
     this._applyView(b);
@@ -2978,12 +3052,13 @@ export class HomesteadWorld {
   beginContact(): void { this.contact.begin(); }
 
   private _syncBands(): void {
+    const BAND_DROP = 0.1;   // u (2 ft): the most the floor may stand over the ground at a wall's foot and still shade it
     const c = this.contact, ws = this._ws;
     c.setLight(ws.sunDirection, ws.nightFactor);
     // wall-foot bands: a dark falloff along each side of every building, on its pad (rewritten only when the buildings change)
     let sum = this._built.size, fin = 0;
     for (const b of this._built.values()) { if (b.finished) fin++; sum += b.placed.x * 3.1 + b.placed.z * 1.7 + b.placed.rot; }
-    const key = `${c.wantsBands}|${this._built.size}|${fin}|${sum.toFixed(2)}`;
+    const key = `${c.wantsBands}|${this._built.size}|${fin}|${sum.toFixed(2)}|${this.terrain.version}|${this.walls.toeKey()}`;   // (the ground version: a band written on ground that was graded again would float or sink; the wall-toe key: standing walls)
     if (key !== this._bandKey) {
       this._bandKey = key;
       c.clearStatic(); c.begin();
@@ -3000,9 +3075,20 @@ export class HomesteadWorld {
             for (let i = 0; i < m; i++) {
               const ax = x0 + (x1 - x0) * i / m, az = z0 + (z1 - z0) * i / m, bx = x0 + (x1 - x0) * (i + 1) / m, bz = z0 + (z1 - z0) * (i + 1) / m;
               const mx = (ax + bx) / 2 + ox * W / 2, mz = (az + bz) / 2 + oz * W / 2, gy = this.groundAt(mx, mz);
-              c.strip(ax, az, bx, bz, Math.max(gy, b.padY), ox, oz, W, 0.9, gy >= b.padY ? groundNormal(this.groundAt, mx, mz, this._cN) : null);
+              // the band lies on the ground there; where the ground falls away from the floor (a pad's edge, a pier foundation on a slope) the wall does not meet it: no band
+              if (b.padY - gy > BAND_DROP) continue;
+              c.strip(ax, az, bx, bz, gy, ox, oz, W, 0.9, groundNormal(this.groundAt, mx, mz, this._cN));
             }
           }
+        }
+      }
+      // the foot of every retaining wall: the same soft band, so a wall sits in the ground and does not read as a plank laid on the pad's edge
+      if (c.wantsBands) {
+        const W = 0.17;
+        for (const t of this.walls.toeBands().slice(0, 400)) {   // (the layer holds 1024 decals in all, and the people's come after these)
+          // (short, narrow pieces: a flat quad on a slope that falls away from a fill wall stays within a hair of the ground)
+          const mx = (t.x0 + t.x1) / 2 + t.ox * W / 2, mz = (t.z0 + t.z1) / 2 + t.oz * W / 2;
+          c.strip(t.x0, t.z0, t.x1, t.z1, this.groundAt(mx, mz), t.ox, t.oz, W, Math.min(0.85, 0.5 + t.h * 1.3), groundNormal(this.groundAt, mx, mz, this._cN));
         }
       }
       c.endStatic();
@@ -3577,7 +3663,7 @@ export class HomesteadWorld {
     writeSeasonUniforms(p, climateFor(this.climate));
     writeWaterLock(waterLock);
     this.terrain.update();
-    this.ridges.update();
+    this.ridges.update((this._ws.scene.fog as THREE.FogExp2 | null)?.density ?? 0);
     this._clock += dt;
     ForestRenderer.setWindTime(this._clock);
     ForestRenderer.setGust(this.air.wind);
@@ -3684,15 +3770,25 @@ function planMark(def: KitPieceDef, ground?: (lx: number, lz: number) => number)
     }
     return g;
   }
-  const hx = def.cellsX * CELL / 2, hz = def.cellsZ * CELL / 2, w = 0.04, y = 0.012;
-  const strip = (sx: number, sz: number, x: number, z: number) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(sx, sz).rotateX(-Math.PI / 2), LIME);
-    m.position.set(x, y, z);
-    m.renderOrder = 1;
-    g.add(m);
+  // the four sides as ribbons laid on the ground (a vertex every half unit at the ground's height there, in the group's own frame): on a slope a flat
+  // strip would hang in the air on one side and sink into the hill on the other
+  const hx = def.cellsX * CELL / 2, hz = def.cellsZ * CELL / 2, w = 0.04, lift = 0.012, gr = ground ?? (() => 0);
+  const pos: number[] = [], idx: number[] = [];
+  const side = (x0: number, z0: number, x1: number, z1: number): void => {
+    const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(len / 0.5)), nx = -(z1 - z0) / len * w / 2, nz = (x1 - x0) / len * w / 2;
+    for (let i = 0; i <= n; i++) {
+      const x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * i / n, base = pos.length / 3;
+      pos.push(x - nx, gr(x - nx, z - nz) + lift, z - nz, x + nx, gr(x + nx, z + nz) + lift, z + nz);
+      if (i > 0) idx.push(base - 2, base - 1, base, base - 1, base + 1, base);
+    }
   };
-  strip(2 * hx + w, w, 0, -hz); strip(2 * hx + w, w, 0, hz);
-  strip(w, 2 * hz - w, -hx, 0); strip(w, 2 * hz - w, hx, 0);
+  side(-hx - w / 2, -hz, hx + w / 2, -hz); side(hx + w / 2, hz, -hx - w / 2, hz); side(-hx, hz - w / 2, -hx, -hz + w / 2); side(hx, -hz + w / 2, hx, hz - w / 2);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  const m = new THREE.Mesh(geo, LIME);
+  m.renderOrder = 1;
+  g.add(m);
   return g;
 }
 
