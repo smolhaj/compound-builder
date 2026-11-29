@@ -8,7 +8,7 @@ import { dayIndex, hourOf } from './state';
 import { diffOf } from './difficulty';
 import { postureOf } from './encounters';
 import { lifeOf } from './neighborLife';
-import { ALLIANCE_LEAN, hashUnit, otherFaction, sniperDayChance, reprisal, WAR_INFORM_P, type Faction } from './occupation';
+import { ALLIANCE_LEAN, SNIPER, hashUnit, otherFaction, sniperDayChance, reprisal, WAR_INFORM_P, type Faction } from './occupation';
 import { SALVAGE, pactBetray } from './lawlessMath';
 import { fxOf, hasPass, hostileNeighbors, takeGoods, bringBack, since, type OrderFx } from './orderEncounters';
 
@@ -41,8 +41,9 @@ export function tollOnRuns(s: GameState, ctx: FxCtx): string[] {
 export function sniperDay(s: GameState, ctx: FxCtx): string[] {
   const f = fxOf(s), d = since(s);
   if (!f.sniperUntil || d > f.sniperUntil) return [];
-  const p = postureOf(s), cover = Math.min(0.9, p.barrier / 130 + (p.bunker ? 0.15 : 0));
-  const chance = sniperDayChance(6, cover) * (diffOf(s.disaster).wound < 1 ? 0.5 : 1);
+  // balance pass 5: on Standard the shooter is half as sure and a wall or berm covers the paths sooner (barrier / 90, not / 130)
+  const std = s.disaster.difficulty === 'standard', p = postureOf(s), cover = Math.min(0.9, p.barrier / (std ? SNIPER.COVER_REACH : 130) + (p.bunker ? 0.15 : 0));
+  const chance = sniperDayChance(6, cover) * (diffOf(s.disaster).wound < 1 ? 0.5 : std ? SNIPER.STANDARD : 1);
   if (ctx.r() >= chance) return [];
   const idx = s.people.map((_, i) => i).filter(i => !s.people[i].kid && s.personState[i]?.needs.died == null);
   if (!idx.length) return [];

@@ -52,7 +52,7 @@ export const WAVE = {
   /** Civil war: the draft, the quotas and the ridge sniper already bleed the household, so the quiet between waves is this much longer there (balance pass 3; on top of the difficulty's lull). */
   CIVIL_WAR_LULL: 2.4,
   /** Civil war on Standard: the front stalemates this many days after the hit and no wave is sent after that (balance pass 4). Hardcore and Cozy keep their waves. */
-  CIVIL_WAR_STALEMATE: 180,
+  CIVIL_WAR_STALEMATE: 40,
   /** The Hardcore weight caps the heads multiplier here, so a wave never more than doubles a crew. */
   HEADS_CAP: 2.1,
 } as const;
