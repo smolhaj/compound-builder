@@ -8,6 +8,7 @@ import { BENCH, CRATE, LANE_W, PATH_W, type InteriorPlan } from './domeInteriorP
 import type { ControlBlockPlan } from '../../sim/dome/controlBlock';
 import { detailTier } from '../buildkit/buildingDetail';
 import { contactPatch, slabMarks } from './interiorWear';
+import { hydroPieces } from './domeHydro';
 
 
 const col = (g: THREE.BufferGeometry, hex: number, jitter = 0, seed = 0): THREE.BufferGeometry => {
@@ -25,7 +26,7 @@ const box = (w: number, h: number, d: number, x: number, y0: number, z: number, 
   return col(g, hex, jitter, seed);
 };
 
-export function interiorPieces(plan: InteriorPlan, ground: (lx: number, lz: number) => number): THREE.BufferGeometry[] {
+export function interiorPieces(plan: InteriorPlan, ground: (lx: number, lz: number) => number, lit = true): THREE.BufferGeometry[] {
   const tier = detailTier(), pieces: THREE.BufferGeometry[] = [], gy = (x: number, z: number): number => ground(x, z);
   plan.segs.forEach((s, i) => {
     const y = gy(s.x, s.z) + 0.002;
@@ -93,6 +94,7 @@ export function interiorPieces(plan: InteriorPlan, ground: (lx: number, lz: numb
     }
   });
   if (plan.control) controlPieces(plan.control, ground, pieces);
+  if (plan.hydro) pieces.push(...hydroPieces(plan.hydro, ground, lit));
   return pieces;
 }
 

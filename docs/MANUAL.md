@@ -1107,7 +1107,7 @@ A 360 ft space-frame dome of clear polycarbonate-composite panels that rifle fir
 - One main entrance on the road side: a two-door person airlock beside a vehicle sally port
 - Holds out wind to 300 mph, hail to 8 in, snow to 250 lb per sq ft
 - Rifle fire, rockets and shrapnel do not get through the panels
-- Keeps everyone under it safe from every threat outside while it stands, has power and its panels are whole: raids, sieges, the ridge sniper, the draft and the requisition, fallout, fire, flood, quakes, storms, the cold, the dead and wild animals. It carries its own power plant, hydroponic beds, kitchens and water plant, so everyone under it is fed, watered and powered with no wiring and an empty pantry. Illness, old age and childbirth can still kill, and so can leaving the shell
+- Keeps everyone under it safe from every threat outside while it stands, has power and its panels are whole: raids, sieges, the ridge sniper, the draft and the requisition, fallout, fire, flood, quakes, storms, the cold, the dead and wild animals. It carries its own power plant, hydroponic beds, kitchens and water plant, so everyone under it is fed, watered and powered with no wiring and an empty pantry. You can see the food grow: a bay of tiered hydroponic racks under purple-white grow lights, with nutrient tanks, planters and a harvest cart, stands on the dome floor where there is room. Illness, old age and childbirth can still kill, and so can leaving the shell
 - Climate: about 2,005 kWh a day to stay frost-free on a 20 F night
 - Sealed with 100 people and no scrubber the air lasts 30 days
 - Seen from about 11 mi by day, 16 mi at night

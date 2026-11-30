@@ -858,6 +858,9 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
     // (Atmosphere swaps the per-building variants); 'spill_glow' is what a building is built with
     case 'spill_glow': case 'spill_off': case 'spill_oil': case 'spill_oil_b': case 'spill_oil_c': case 'spill_electric': case 'spill_electric_b': case 'spill_electric_c': {
       m = new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 1, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, emissive: SPILL_COLOR[id] ?? new THREE.Color(1, 0.6, 0.27), emissiveMap: poolTexture(), emissiveIntensity: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      // (an instance color tints the pool's light: the arcology's purple-white grow-light pool; other pools have no instance color and are unchanged)
+      m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_INSTANCING_COLOR\ntotalEmissiveRadiance *= vColor;\n#endif'); };
+      m.customProgramCacheKey = () => 'spillTint1';
       m.visible = false; break;
     }
     // per-room colour temperature of the lit window (oil 2000-2400 K, electric 2700-3300 K)
