@@ -97,6 +97,7 @@ import { canJoin } from '../sim/aftermath';
 import { THREAT_NAME } from '../sim/threatState';
 import { MILESTONE_COUNT, MILESTONE_NAME, PART_LABEL, generations } from '../sim/lineage';
 import { nextTier, tierOfScore } from '../sim/peaceProjects';
+import { foundedProgress } from '../sim/founded';
 import { daysOfFood, KCAL, needOf } from '../sim/needs';
 import { starveWarning } from '../sim/starvation';
 import { effectiveDose } from '../sim/radiation';
@@ -988,6 +989,7 @@ function Chronicle() {
       <Row label="Living here" value={`${living.length} · ${gens} generation${gens === 1 ? '' : 's'}`} />
       {L.threat && <Row label={THREAT_NAME[L.threat.kind]} value={L.threat.kind === 'hard_winter' ? 'coming' : 'this year'} title="A small yearly threat while the world has not come back (long game). Cozy has none." />}
       {born > 0 && <Row label="Born on the place" value={born} />}
+      <Row label="Founded" value={L.founded ? `yes, in year ${L.founded.year} (grade ${L.founded.grade})` : `${foundedProgress(game).tests.filter(t => t.ok).length} of ${foundedProgress(game).tests.length} marks`} title={L.founded ? 'The place was founded: it has been lived on for years, by three generations, and feeds itself.' : foundedProgress(game).tests.map(t => `${t.label}: ${t.have} of ${t.need}`).join('\n')} />
       <Row label="Dynasty score" value={Math.round(L.points).toLocaleString('en-US')} title={Object.entries(L.parts ?? {}).filter(([, v]) => v >= 1).map(([k, v]) => `${PART_LABEL[k] ?? k}: ${Math.round(v)}`).join('\n') || "A point for each person-year on the place, each era's grade, 25 for each child, the milestones, strangers taken in, the size of the place and a place that feeds itself"} />
       {!L.unscored && <Row label="Dynasty tier" value={tierOfScore(L.points)?.name ?? 'None yet'} title={nextTier(L.points) ? `Next: ${nextTier(L.points)!.name} at ${nextTier(L.points)!.points.toLocaleString('en-US')} points. ${nextTier(L.points)!.perk}` : 'Every tier reached.'} />}
     </Section>

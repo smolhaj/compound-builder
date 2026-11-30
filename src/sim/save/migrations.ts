@@ -69,8 +69,10 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   107: s => ({ ...s, version: 108 }),
   // 108 to 109: optional ledger fields for debt grudges (HouseLedger.grudge and its days, NeighborLedger.head and thefts; sim/neighborGrudge.ts): absent means no grudge; nothing to back-fill
   108: s => ({ ...s, version: 109 }),
-  // 109 to 110: optional Lineage.projects and Lineage.tiers (peace-year projects and dynasty tiers, sim/peaceProjects.ts): absent means none finished; nothing to back-fill
+  // 109 to 110: optional Lineage.founded (the Founded ending, sim/founded.ts): absent means not founded yet; nothing to back-fill
   109: s => ({ ...s, version: 110 }),
+  // 110 to 111: optional Lineage.projects and Lineage.tiers (peace-year projects and dynasty tiers, sim/peaceProjects.ts): absent means none finished; nothing to back-fill
+  110: s => ({ ...s, version: 111 }),
   97: s => ({ ...s, version: 98 }),
   // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
   95: s => ({ ...s, version: 96 }),

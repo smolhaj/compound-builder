@@ -75,6 +75,7 @@ import { opsecOf } from '../sim/opsec';
 import { hardenProblem, orderHarden, orderHardenAll, tierOf, type HardenId } from '../sim/hardening';
 import { saveGame, AUTOSAVE } from '../sim/save/saveSystem';
 import { decisionOpen, planningHold, resumeSpeed } from '../sim/clockResume';
+import { retireAndContinue } from '../sim/founded';
 import { feltCardPending } from '../sim/felt/state';
 import { useFeelStore } from './feelStore';
 import { muteFeedback } from '../ui/feel/quiet';
@@ -934,7 +935,8 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
   playOn: () => {
     const g = structuredClone(get().game);
     if (!g.ending || g.ending.kind === 'wipe') return;   // a wipe cannot be played on: nobody is alive on the place (sim/wipe.ts)
-    g.ending.continued = true;
+    if (g.ending.kind === 'founded') retireAndContinue(g);   // the legacy card is put away; the era goes on as it was (sim/founded.ts)
+    else g.ending.continued = true;
     set({ game: g });
   },
   fixFried: (id) => {
