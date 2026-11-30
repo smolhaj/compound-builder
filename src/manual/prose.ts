@@ -325,6 +325,16 @@ The kitchen puts the day's glut by in jars, on screens, in crocks, in salt or in
     id: 'family', title: 'Family, skills and courses', about: 'Jobs, skills, courses',
     md: `The Family drawer (F) shows everyone on the place. A job drives a person's starting skills and a day's pay; skills rise with use and slip when left alone; courses give a certificate and a floor level.
 
+### Temperament, friends and rivals
+
+Everyone has two visible traits under their name (hover for the details). Each does one concrete thing: **cheerful** lifts their own mood a little every day; **worrier** weighs on them more under threat or just after a fight; **night owl** and **early bird** make the roster prefer them for, or off, the night watch; **steady hands** freeze about 15 percent less at the alarm; **tender-hearted** feel a loss about 20 percent more. The same person always has the same two.
+
+People who share work hours become friends, rivals or, at the teaching duty, mentor and pupil. Two rivals put on the same work duty for two hours or more in a day each work at about 94 percent, so the roster tries to keep them apart. A friend or mentor at home steadies a person in a fight (about 15 percent less freezing), and whoever carried you in under fire counts for more. When a friend or mentor dies the loss is grieved like a close relative's.
+
+To keep someone on a job, pin them: the Schedule tab's duty menu, or the "pinned" button under their name in the Family drawer, which hands them back to the planner. The planner honors a pin first whenever there is work of that duty.
+
+Birthdays get a line of their own at 1, 6, 12, 18, 40 and 65 (the 18th is the coming-of-age line); every other birthday is folded into one "This year's birthdays" line late in December. Parties still lift morale.
+
 ### Jobs
 
 {{gen:jobs}}

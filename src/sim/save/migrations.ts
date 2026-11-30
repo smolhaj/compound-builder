@@ -73,6 +73,8 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   109: s => ({ ...s, version: 110 }),
   // 110 to 111: optional Lineage.projects and Lineage.tiers (peace-year projects and dynasty tiers, sim/peaceProjects.ts): absent means none finished; nothing to back-fill
   110: s => ({ ...s, version: 111 }),
+  // 111 to 112: optional Bond.carriedBy and Loss.close (sim/temperament.ts, bonds.ts, grief.ts): absent means nobody carried them / no friend grieved; nothing to back-fill
+  111: s => ({ ...s, version: 112 }),
   97: s => ({ ...s, version: 98 }),
   // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
   95: s => ({ ...s, version: 96 }),
