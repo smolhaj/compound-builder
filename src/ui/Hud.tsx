@@ -48,6 +48,7 @@ import { KinPanel } from './KinPanel';
 import { RoadSection } from './RoadPanel';
 import { NewcomersPanel } from './NewcomersPanel';
 import { HouseRulesPanel } from './HouseRulesPanel';
+import { ChainAsk, SeasonWork } from './MoneyPanel';
 import { COMFORT, comfortMonthly, comfortTier, hasEstate } from '../sim/estate';
 import { originLabel } from '../sim/newcomers';
 import { WeekenderPanel } from './WeekenderPanel';
@@ -640,6 +641,7 @@ export function Hud() {
               {game.land.parcels.some(p => p.owner === 'you') && <Row label="Bought since" value={`${pluralize(game.land.parcels.filter(p => p.owner === 'you').reduce((a, p) => a + acresOf(p.rect), 0), 'acre')}`} />}
             </Section></Page>
             <Page id="paperwork"><Section title="Paperwork">
+              <ChainAsk />
               {countyWorks(game) ? <>
                 <Row label="Property tax" value={`${usd(yearlyTax(game))}/yr`} />
                 {hasEstate(game) && <div data-testid="comfort-tier" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginTop: 3 }}>
@@ -656,6 +658,7 @@ export function Hud() {
                 </div>
                 {game.structures.some(x => x.permit === 'none' && !isFinished(x)) && <Note tone="warn">{game.structures.filter(x => x.permit === 'none' && !isFinished(x)).length} build{game.structures.filter(x => x.permit === 'none' && !isFinished(x)).length > 1 ? 's' : ''} going up without a permit.</Note>}
                 {game.paper.fines > 0 && <Row label="Fines paid" value={usd(game.paper.fines)} />}
+                <SeasonWork />
               </> : <Note>Nobody at the county now: no permits, no tax bills{game.paper.backTax > 0 ? ` (back taxes on the books: ${usd(game.paper.backTax)})` : ''}, and no insurer paying out.</Note>}
             </Section></Page>
             <Page id="place"><PhysicalPanel game={game} /></Page>

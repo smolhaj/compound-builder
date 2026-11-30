@@ -7,6 +7,7 @@
  * Pure. `boardCache` keeps the answer until the day (or a card, a build, a person) changes, so a HUD that
  * redraws every frame still computes it about once a day.
  */
+import { askOf } from './threatChains';
 import { roadPostLine } from './roadPost';
 import { neighborBoardItems } from './neighborBoard';
 import type { Pt } from './perimeter';
@@ -167,6 +168,7 @@ export function compoundBoard(s: GameState, drive?: readonly Pt[]): CompoundBoar
   const decisions: BoardItem[] = [];
   const shelter = op('shelter');
   if (shelter && !shelter.done) decisions.push({ id: 'op:shelter', text: `Shelter: ${shelter.line}`, tone: 'warn', act: shelter.act && asAct(shelter.act.act) ? { label: shelter.act.label, act: asAct(shelter.act.act)! } : undefined });
+  { const ask = askOf(s); if (ask) decisions.push({ id: 'chain', text: `${ask.title}: a decision waits (${ask.daysLeft} days)`, tone: 'warn', act: { label: 'Land', act: open('land') } }); }
   if (s.gate.pending) decisions.push({ id: 'gate', text: `Someone is at the gate: ${s.gate.pending.title}`, tone: 'warn' });
   if (s.gate.aftermath) decisions.push({ id: 'aftermath', text: 'Raiders lie wounded on the drive: say what happens to them', tone: 'warn' });
   { const stuck = stuckProject(s);   // days of waiting with the cash in hand: first on the list, one click to fix

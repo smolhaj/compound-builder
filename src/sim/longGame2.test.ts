@@ -124,7 +124,7 @@ describe('yearly threats', () => {
     expect(count('cozy')).toBe(0);
     const std = count('standard'), hc = count('hardcore');
     expect(std).toBeGreaterThan(20);
-    expect(std).toBeLessThan(90);   // 180 years at 0.35 a year
+    expect(std).toBeLessThan(130);   // 180 years at 0.35 a year, plus the returns of the chains they start (sim/threatChains.ts)
     expect(hc).toBeGreaterThan(std);
   });
 

@@ -23,6 +23,7 @@
  *
  * Prices are 2025 US street prices.
  */
+import { ammoIndex } from './priceDrift';
 import { log } from './economy';
 import { backgroundOf } from './family';
 import { mulberry32 } from './rng';
@@ -141,6 +142,8 @@ export function gunPrices(s: GameState): number {
   return 1 + 1.2 * w * w;
 }
 /** Ammo purchase limit per visit once the panic starts (boxes per caliber). */
+/** Ammunition's own price level: the panic level times the yearly drift (sim/priceDrift.ts). */
+export const ammoPrices = (s: GameState): number => gunPrices(s) * ammoIndex(s.seed, s.clock.t);
 export const ammoLimit = (s: GameState) => (gunPrices(s) > 1.3 ? 4 : Infinity);
 
 export function buyGun(s: GameState, model: string): string | null {
@@ -179,7 +182,7 @@ export function buyAmmo(s: GameState, cal: Caliber, boxes: number): string | nul
   if (!shopOpen(s)) return 'the gun shop is closed';
   if (s.breakins?.prohibited) return 'a felony record: no ammunition either';
   if (boxes > ammoLimit(s)) return `limit ${ammoLimit(s)} boxes a caliber (everyone's buying)`;
-  const c = CALIBER[cal], cost = Math.round(c.price * boxes * gunPrices(s) * 1.08);
+  const c = CALIBER[cal], cost = Math.round(c.price * boxes * ammoPrices(s) * 1.08);
   if (s.money < cost) return 'not enough money';
   s.money -= cost;
   s.armory.ammo[cal] = (s.armory.ammo[cal] ?? 0) + c.box * boxes;

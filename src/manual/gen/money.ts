@@ -2,6 +2,8 @@ import { BOX_FEE, CARD_APR, CHARGE_OFF, FDIC_LIMIT, JUDGMENT, METALS, METAL_KIND
 import { INTRO_CASH, INTRO_NET, LAWYERS } from '../../sim/blackMarket';
 import { bullets, table } from '../md';
 import { usd } from './common';
+import { CONTRACTOR_RATE, LAND_UPKEEP_ACRE_YEAR, PARTS_RATE, SAVINGS_CAP, SEASON_SHARE, VEHICLE_PARTS_YEAR } from '../../sim/moneySinks';
+import { AMMO_DRIFT, FUEL_DRIFT } from '../../sim/priceDrift';
 
 /** The Shop's Money tab: accounts, the card, and what the banks do. */
 export function moneyText(): string {
@@ -9,6 +11,18 @@ export function moneyText(): string {
     '**Accounts** (Shop, Money tab): checking pays the bills, orders and crews; savings earns 4% a year; the brokerage account (an index fund) grows, swings and crashes; cash in the safe is what still spends when the banks do not; gold and silver are held at spot. **Net worth** adds them all up and takes off what you owe. Move money between the first four with the Move box.',
     `**When the banks fail** checking, savings and the brokerage account freeze. Deposits are insured to ${usd(FDIC_LIMIT)}; past that, a bank that fails for good can take a cut. Cash withdrawals over $10,000 are reported. Markets fall when the disaster hits.`,
     `**The card:** a bill that checking cannot cover goes on the card at ${Math.round(CARD_APR * 100)}% a year. Each statement is paid from checking as far as it goes. Short of the minimum it is late; after ${CHARGE_OFF} missed statements it goes to collections; after ${JUDGMENT} the collector gets a judgment, a lien on the land and 25% of wages. "Pay it down from checking" clears what it can.`,
+  ]);
+}
+
+/** What a place costs to keep: the season's repair bill, hired help, the fall toll and the drift in fuel and ammunition. */
+export function sinksText(): string {
+  const pct = (n: number) => `${Math.round(n * 100)}%`;
+  return bullets([
+    `**Repair seasons.** From the second year, at the start of each season the place wants parts: ${pct(PARTS_RATE)} a year of what the finished buildings cost in materials (spring ${pct(SEASON_SHARE.spring)}, summer ${pct(SEASON_SHARE.summer)}, fall ${pct(SEASON_SHARE.fall)}, winter ${pct(SEASON_SHARE.winter)} of the year), ${usd(VEHICLE_PARTS_YEAR)} a year for each vehicle, and ${usd(LAND_UPKEEP_ACRE_YEAR)} an acre a year for land beyond the home forty (brush and fence lines). The bill is never more than ${pct(SAVINGS_CAP)} of the savings; what the money does not cover is patched by hand.`,
+    '**Money against labor.** Each season also leaves hours of work (fences and roofs, the gear, the house) as backlog on the roster. Do it yourselves, or press **Hire help** in the Paperwork panel: a contractor takes it off the roster for ' + usd(CONTRACTOR_RATE) + ' a person-hour (more when the county is in trouble). **Hire help each season** does it by itself once the savings cover it four times over. It is off to begin with. Nobody is hiring once the banks and the law are gone.',
+    '**Property tax and insurance** are billed as before (the Paperwork panel); in Cozy the county reappraises the place each year from the third.',
+    `**Fuel and ammunition drift.** Each year the going rate takes a step: fuel creeps up about ${pct(FUEL_DRIFT.drift)} a year and ammunition about ${pct(AMMO_DRIFT.drift)}, with swings of ${pct(FUEL_DRIFT.swing)} and ${pct(AMMO_DRIFT.swing)}. A third of the fuel swing reaches every delivered order, because freight is part of the price. Stock bought early is worth more each year.`,
+    '**A standing toll.** If you agree to a warlord\'s ledger (Years, threat chains), the fee is billed each fall for good.',
   ]);
 }
 

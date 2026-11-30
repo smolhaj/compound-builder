@@ -14,6 +14,7 @@ import { CARRY_H } from './improvements';
 import { adoptDog, coatName } from './pets';
 import { addFood, CAT_KCAL, FOOD, foodCount, type FoodItemId } from './pantry';
 import { pushLog } from './logDigest';
+import { freightDrift } from './priceDrift';
 
 /** A line's price at list (a named food at its own price). */
 const linePrice = (l: OrderLine) => l.food ? (FOOD[l.food].price ?? 0) * (l.n ?? 0) : (MATERIALS[l.material].price ?? 0) * l.qty;
@@ -49,7 +50,7 @@ export function orderCost(lines: readonly OrderLine[], factor = 1): number {
 }
 
 /** Today's price level. */
-export const prices = (s: GameState) => priceFactor(s.disaster, s.clock.t) * fxPriceMod(s);   // (sim/disasters/<kind>.ts priceMods)
+export const prices = (s: GameState) => priceFactor(s.disaster, s.clock.t) * fxPriceMod(s) * freightDrift(s.seed, s.clock.t);   // (sim/disasters/<kind>.ts priceMods)
 
 export function orderProblem(s: GameState, lines: readonly OrderLine[]): OrderProblem | null {
   const real = lines.filter(isReal);
