@@ -18,6 +18,7 @@ import { BUNKER_ENTRANCES } from './bunkerEntrances';
 import { bunkerFindChance, claustrophobia, drainStores, entranceOf, hideSupplies, resolveFound, stayDays, type BunkerResult } from './bunkerHide';
 import { leaveAftermath } from './aftermath';
 import { planOpener, scoutSpotted } from './raidOpeners';
+import { FAIR, gentleFirstWave } from './raidFairness';
 import { raiderName } from './raiderStory';
 import { captureOdds, driveOffDeters, type ScoutPlan } from './scoutPlans';
 import { SHOOT_ENVOY_HUMANITY, asksPassage, bluffOdds, refusedAngry, shootEnvoy } from './parleyChoices';
@@ -404,7 +405,7 @@ export function strengthOf(s: GameState, p: Posture = postureOf(s)): number {
 }
 
 /** What the battle sim is told about a crew: how they fight and how well they have learned this place. */
-const battleOpts = (e: Encounter, extra: { insideBreach?: boolean; angry?: boolean; deter?: number; scoutPlan?: import('./scoutPlans').ScoutPlan; orders?: import('./raidOrders').RaidOrder[] } = {}) => ({ armed: e.armed, temper: e.temper, kind: e.kind, organized: ORGANIZED.has(e.kind), ...(e.opener ? { opener: e.opener } : {}), ...(extra.angry ? { angry: true } : {}), ...(extra.scoutPlan ? { scoutPlan: extra.scoutPlan } : {}), ...(e.adapt ? { adapt: e.adapt } : {}), ...extra });
+export const battleOpts = (e: Encounter, extra: { insideBreach?: boolean; angry?: boolean; deter?: number; scoutPlan?: import('./scoutPlans').ScoutPlan; orders?: import('./raidOrders').RaidOrder[] } = {}) => ({ armed: e.armed, temper: e.temper, kind: e.kind, organized: ORGANIZED.has(e.kind), ...(e.opener ? { opener: e.opener } : {}), ...(extra.angry ? { angry: true } : {}), ...(extra.scoutPlan ? { scoutPlan: extra.scoutPlan } : {}), ...(e.adapt ? { adapt: e.adapt } : {}), ...extra });
 
 /**
  * The threat matrix: who comes. Opportunists (looters) are put off by a
@@ -601,6 +602,7 @@ export function gateDay(s: GameState): Encounter | null {
     e.strength = Math.round(e.strength * size / Math.max(1, was));
     if (size !== was) { e.size = size; e.dossier = e.dossier.map((l, i) => i === 0 ? l.replace(String(was), String(size)) : l); }
   }
+  let gentle = false;
   if (waveKind && wv) {
     // a wave: bigger and better kitted with each one, a little more against a defended place (sim/waves.ts); it replaces the Hardcore adaptation of the same crew
     const n = wv.n + 1, w = diffOf(d).wave, ds = strengthOf(s, p);
@@ -611,12 +613,18 @@ export function gateDay(s: GameState): Encounter | null {
     e.adapt = Math.max(e.adapt ?? 0, kitLevel(n, ds, w)) || undefined;
     e.title = `Wave ${n}: ${e.title[0].toLowerCase()}${e.title.slice(1)}`;
     wv.n = n; wv.last = day;
+    // (raid fairness) wave 1 on Standard against a place with no defense is a scare, not a wipe: it opens with a demand (below), or is cut to a handful
+    if (gentleFirstWave(n, d.difficulty, ds)) {
+      gentle = true;
+      if (!['looters', 'gang', 'militia', 'patrol', 'requisition'].includes(e.kind)) { const w0 = e.size; e.size = Math.max(1, Math.round(w0 * FAIR.GENTLE_CUT)); e.strength = Math.round(e.strength * e.size / Math.max(1, w0)); }
+      else if (e.temper === 'savage') e.temper = 'hard';
+    }
   }
   // (Hardcore) the world learns a defended place: a probing raid first, then bigger, better-equipped crews (sim/adaptive.ts)
   else if (e.strength && !markProbe && ['looters', 'gang', 'militia'].includes(e.kind)) adaptCrew(s, e, p, day);
   // how the raid begins: scouts ahead of it, a man under a white flag, an ambush of the people at work, a diversion (sim/raidOpeners.ts; its own random stream)
   if (['looters', 'gang', 'militia', 'patrol', 'requisition'].includes(e.kind) && !e.back && !e.dig && !e.insiderHelp) {
-    const op = planOpener({ kind: crewKindOf(e.kind), temper: e.temper ?? 'desperate', size: e.size, armed: e.armed, difficulty: d.difficulty ?? 'standard', scoutK: domeRead(s, hardness(s, p).hard)?.scoutK }, mulberry32(s.seed * 977 + day * 13 + 5));
+    const op = (gentle ? { kind: 'demand' as const } : null) ?? planOpener({ kind: crewKindOf(e.kind), temper: e.temper ?? 'desperate', size: e.size, armed: e.armed, difficulty: d.difficulty ?? 'standard', scoutK: domeRead(s, hardness(s, p).hard)?.scoutK }, mulberry32(s.seed * 977 + day * 13 + 5));
     if (op) {
       e.opener = op;
       if (op.kind === 'demand') {
