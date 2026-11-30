@@ -1,56 +1,53 @@
 /** The Dome page (Utilities drawer): lockdown, the air clock, filtering and the closed ecology, the dome's own climate and power. (sim/dome/live.ts) */
+import { NAME, BLURB, STAGE, LOOP_BLURB } from './domeText';
+import { useDomeAct } from './domeAct';
 import { useGameStore } from '../../store/gameStore';
 import { Note, Row, Section } from './common';
 import { DIM, TONE, btn, usd, type Tone } from './style';
 import { TIER } from '../../sim/dome/tiers';
-import { CLIMATE_MODES, BAND, comfortAt, type ClimateMode, type CoolStage } from '../../sim/dome/climate';
-import { WATER_LOOPS, LOOP_NAME, REUSE, type WaterLoop } from '../../sim/dome/waterLoop';
+import { CLIMATE_MODES, BAND, comfortAt, type ClimateMode } from '../../sim/dome/climate';
+import { WATER_LOOPS, LOOP_NAME, REUSE } from '../../sim/dome/waterLoop';
 import { stockCover } from '../../sim/dome/agro';
 import { useState } from 'react';
 import { useWorldStore } from '../../store/worldStore';
 import { skirtFacts } from '../../sim/dome/skirtFacts';
 import { FILTERING, LIMIT_PPM, type Filtering } from '../../sim/dome/air';
-import { outside, dayLoad, planPowered, buyFiltering, buyLoop, loopBill, loopProblem, domeClean, domeClock, domeViews, filteringBill, filteringProblem, freshClock, replaceFilters, setClimateMode, setLockdown, spareFiltersUsd, tendCostUsd, tendEcology, type DomeView } from '../../sim/dome/live';
+import { setYardRoof, yardRoofOf, outside, dayLoad, planPowered, buyFiltering, buyLoop, loopBill, loopProblem, domeClean, domeClock, domeViews, filteringBill, filteringProblem, freshClock, replaceFilters, setClimateMode, setLockdown, spareFiltersUsd, tendCostUsd, tendEcology, type DomeView } from '../../sim/dome/live';
 import { pluralize } from '../../sim/words';
 import { DomePlantSection } from './DomePlantSection';
+import { DomeGeoSection } from './DomeGeoSection';
 import { domeRunning } from '../../sim/dome/runningLine';
 import { DomeClimateSection } from './DomeClimateSection';
 import { DomeLinksSection } from './DomeLinksSection';
 import { DomeBunkerSection } from './DomeBunkerSection';
 import { portCycleSeconds, portWords } from '../../sim/dome/vehiclePort';
 
-const NAME: Record<Filtering, string> = { none: 'None (shell leakage only)', scrubber: 'CO2 scrubbers', advanced: 'Advanced air bank', closed: 'Closed ecology' };
 const BUY: Record<Filtering, string> = { none: '', scrubber: 'Fit CO2 scrubbers', advanced: 'Fit the advanced air bank', closed: 'Build the closed ecology' };
-const BLURB: Record<Filtering, string> = {
-  none: '', scrubber: 'Soda-lime and amine beds that take most of the CO2 out. Powered.',
-  advanced: 'HEPA, carbon and CO2 stripping plus an oxygen concentrator: takes nearly all the CO2, makes about half the oxygen, and keeps dust out of the vents. Powered.',
-  closed: 'Algae and plant loops, soil beds, sensors and a second power plant. Makes the air for good and some food. Very expensive to build and to keep, and it can fail.',
-};
 const hoursText = (h: number | null, short = false): string => (h === null ? (short ? 'no limit' : 'no limit while the plant runs') : h < 72 ? `${Math.floor(h)} hours` : `${Math.floor(h / 24)} days`);
 
 function Bar({ v, tone }: { v: number; tone: Tone }) {
   return <div style={{ height: 6, background: 'rgba(255,255,255,0.1)', borderRadius: 3, margin: '2px 0 5px' }}><div style={{ width: `${Math.round(Math.max(0, Math.min(1, v)) * 100)}%`, height: '100%', background: TONE[tone], borderRadius: 3 }} /></div>;
 }
 
-const STAGE: Record<CoolStage, string> = { idle: 'Floating inside the band: nothing running', heating: 'Heating (heat pump)', vent: 'Cooling with vents and fans', shade: 'Cooling with roof screens drawn', evap: 'Cooling with evaporative pads (drinks water)', chill: 'Cooling with chillers (the dear last resort)' };
-const LOOP_BLURB: Record<WaterLoop, string> = { none: '', grey: 'Sink and shower water goes to the beds and toilets, a first-flush diverter and sand filter clean the rain off the shell. Reuses about a third of the household water.', recycle: 'Wastewater is treated through a membrane skid and drunk again, plus everything the graywater loop does. Reuses about four fifths of the household water.' };
 const TIER_NAME = (v: DomeView): string => TIER[v.ref.tier].name;
 
 export function DomePanel() {
-  const game = useGameStore(s => s.game), g = useGameStore();
+  const game = useGameStore(s => s.game);
   const [pick, setPick] = useState<string | null>(null);
+  const { act, note } = useDomeAct();
   const views = domeViews(game);
   if (!views.length) return null;
   const v = views.find(x => x.id === pick) ?? views[0], d = v.ref, id = d.st.id, st = v.st, t = TIER[d.tier];
   const clock = st.lockdown ? domeClock(game, id) : freshClock(game, id);
   const air = st.alarm === 'critical' ? 'bad' : st.alarm === 'low' ? 'warn' : 'good';
-  const act = (f: (x: typeof game) => string | null) => { const w = g.money(f); if (w) alert(w); };
+  
   const clean = domeClean(game, id), out = outside(game), load = dayLoad(game, d, st), kwh = Math.round(load.kwh), indoor = st.indoorF, powered = planPowered(game, d, st);
   const [lo, hi] = BAND[st.mode], inBandNow = indoor >= lo - 0.5 && indoor <= hi + 0.5, stock = stockCover(game);
   const bill = (l: Filtering) => { const b = filteringBill(game, l, id); return b ? `${usd(b.usd)}${b.permitUsd ? ` + ${usd(b.permitUsd)} county life-safety permit` : ''}, about ${pluralize(b.days, 'day')} to fit${b.reviewDays ? ` (${b.reviewDays} of them in review)` : ''}` : ''; };
   const loop = st.loop ?? 'none', loopDown = game.clock.t < (st.loopDownUntil ?? 0);
   const gal = (n: number | undefined) => `${Math.round(n ?? 0).toLocaleString('en-US')} gal`;
   return <div data-testid="dome-panel">
+    {note}
     <Section title={views.length > 1 ? `Your domes (${views.length})` : 'Your dome'}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
         {views.map(x => {
@@ -84,6 +81,16 @@ export function DomePanel() {
       <button data-testid="dome-lockdown" style={{ ...btn(st.lockdown), width: '100%', padding: '8px 9px', fontWeight: 700, letterSpacing: 0.5, background: st.lockdown ? '#8a3b2a' : '#3b6a3a', color: '#fff' }}
         title={st.lockdown ? 'Open the vents and airlocks. With dust in the air outside, it comes in.' : 'Shut the airlocks and vents. The air is then on a clock: people make CO2, the plant and the plants take it back.'}
         onClick={() => act(x => setLockdown(x, !st.lockdown, id))}>{st.lockdown ? 'OPEN THE DOME' : 'LOCK DOWN'}</button>
+      {d.tier === 'arcology' && (() => {
+        const roof = yardRoofOf(game, id), asked = st.yardRoof ?? 'closed';
+        return <div data-testid="dome-yard-roof" style={{ margin: '6px 0 2px' }}>
+          <Row label="Plant yard roof" value={roof === 'closed' ? 'sealed' : roof === 'vent' ? 'venting' : 'open to the sky'} tone={asked !== roof ? 'warn' : undefined} title="The plant yard stands outside the dome's envelope and is entered only from inside through its own airlock, so venting it never opens the dome. The roof shuts itself in lockdown, fallout, ash, smoke, floods, storms, heat and ice." />
+          <div style={{ display: 'flex', gap: 4 }}>
+            {(['closed', 'vent', 'open'] as const).map(r => <button key={r} data-testid={`dome-roof-${r}`} style={{ ...btn(roof === r), flex: 1, padding: '5px 4px' }} onClick={() => act(x => setYardRoof(x, r, id))}>{r === 'closed' ? 'Seal' : r === 'vent' ? 'Vent' : 'Open'}</button>)}
+          </div>
+          {asked !== roof && <Note>{`The roof was set to ${asked} and has been shut by an interlock (lockdown, hazard or dirty air).`}</Note>}
+        </div>;
+      })()}
       <Row label="Air left sealed" value={st.lockdown ? hoursText(st.hours) : clock ? hoursText(clock.hours === Infinity ? null : clock.hours) : '-'} tone={st.lockdown ? air : undefined} title="Hours until the CO2 hits the workplace limit (0.5 percent) or oxygen drops to 17 percent, from now, if nothing changes" />
       <Bar v={st.hours === null || !st.lockdown ? 1 : st.hours / 72} tone={air} />
       <Row label="CO2" value={`${(st.co2ppm / 10000).toFixed(2)} percent`} tone={st.co2ppm >= LIMIT_PPM.alarm ? 'bad' : st.co2ppm > 2000 ? 'warn' : undefined} title="Outside air is 0.04 percent. Headaches above 0.5 percent; the fail-safe vents open at 2 percent." />
@@ -127,14 +134,14 @@ export function DomePanel() {
       <Row label="Draw" value={`${kwh.toLocaleString('en-US')} kWh a day`} title={`Climate ${Math.round(load.climateKwh)} + house load (fans, pumps, controls) ${Math.round(load.auxKwh)} + water loop ${Math.round(load.loopKwh)} + air plant while sealed ${Math.round(load.airKwh)}. Life support is served before everything else while sealed.`} />
       <Row label="Air plant" value={st.filtering === 'none' ? 'none fitted' : powered ? 'running' : 'no power'} tone={st.filtering === 'none' ? undefined : powered ? 'good' : 'bad'} />
       <Row label="Beds and animals under glass" value={`${v.beds} ${v.beds === 1 ? 'bed' : 'beds'}${stock.share > 0 ? `, ${Math.round(stock.share * 100)} percent of the barns` : ''}`} title="A held climate gives frost-free growing, no hail, steady yields and fewer sick animals (a sealed, powered dome only)." />
-      {st.filtering === 'none' && <Note>Without filtering the shell's leakage is all that freshens the air, and a 60 ft dome with six people is in trouble within about two days.</Note>}
+      {st.filtering === 'none' && (st.hours !== null || !st.lockdown) && <Note>Without filtering the shell's leakage is all that freshens the air: sealed, a small dome with a full household is in trouble within about two days, and a large one takes longer.</Note>}
       {!powered && <Note tone="warn">No power: the vents and roof screens still work by hand, but heating, the pads and the chillers are off.</Note>}
     </Section>
     <Section title="Rain and the water loop">
       <Row label="Rain off the shell" value={st.cistern === false ? 'not kept (no cistern on its line)' : `${gal(st.rainGalDay)} a day`} tone={st.cistern === false ? 'warn' : undefined} title="The shell is a roof: its rain and snowmelt go to the cisterns when the dome is on the water network with one. A fitted loop adds a first-flush diverter and a sand filter." />
       <Row label="Water loop" value={`${LOOP_NAME[loop]}${loopDown ? ' (down)' : ''}`} tone={loopDown ? 'bad' : undefined} />
       <Row label="Water given back" value={`${gal(st.savedGalDay)} a day`} title={`Reuse of the household's water (${Math.round(REUSE[loop] * 100)} percent at this loop) plus condensate from the beds on the cold coils.`} />
-      <Row label="Cooling pads drink" value={`${gal(powered ? load.waterGal : 0)} a day`} title="Evaporative cooling uses water on hot days, most in dry country." />
+      <Row label={st.heatRejection === 'tower' ? 'Cooling pads and tower drink' : 'Cooling pads drink'} value={`${gal(powered ? load.waterGal : 0)} a day`} title="Evaporative cooling uses water on hot days, most in dry country." />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 4 }}>
         {WATER_LOOPS.filter(l => l !== 'none' && WATER_LOOPS.indexOf(l) > WATER_LOOPS.indexOf(loop)).map(l => {
           const why = loopProblem(game, l, id), b = loopBill(game, l, id)!;
@@ -153,6 +160,7 @@ export function DomePanel() {
       </div>
     </Section>
     <DomePlantSection v={v} />
+    <DomeGeoSection v={v} />
     <DomeLinksSection v={v} />
     <div style={{ fontSize: 11, color: DIM }}>The {TIER_NAME(v).toLowerCase()} sits over the bunker, which keeps its own fallout protection. It keeps weather, ash and fallout dust off the ground under it, and it can be seen for miles.</div>
   </div>;

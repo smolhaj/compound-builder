@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { mulberry32 } from './rng';
 import {
   ALLIANCE_LEAN, CHECKPOINT, FRONT, cadenceDays, cashMultiplier, decreePrice, dipTo, draftable, draftPrice, informantFraction, isInformant, maxTier, newFront, papersOdds, quotaOf, REQ,
-  requisitionDue, requisitionShare, reprisal, rollHolder, rollTierClock, searchChance, shortWeightCaught, sniperDayChance, stepFront, tierAt, tollOn, warPrice,
+  requisitionDue, requisitionShare, returnOffset, SNIPER, reprisal, rollHolder, rollTierClock, searchChance, shortWeightCaught, sniperDayChance, stepFront, tierAt, tollOn, warPrice,
 } from './occupation';
 
 describe('the front line', () => {
@@ -53,7 +53,8 @@ describe('requisition, search and reprisal', () => {
     expect(requisitionDue(20, 10, 'standard')).toBe(false); expect(requisitionDue(24, 10, 'standard')).toBe(true); expect(requisitionDue(18, 10, 'hardcore')).toBe(true);
   });
   it('a war asks 10-20%, an occupation 10-25%, Cozy halves it', () => {
-    expect(requisitionShare('civil_war', 1, 'standard', 0)).toBeCloseTo(0.1); expect(requisitionShare('civil_war', 1, 'standard', 1)).toBeCloseTo(0.2);
+    expect(requisitionShare('civil_war', 1, 'standard', 0)).toBeCloseTo(0.05); expect(requisitionShare('civil_war', 1, 'standard', 1)).toBeCloseTo(0.1);   // balance pass 5: half of Hardcore's 10-20%
+    expect(requisitionShare('civil_war', 1, 'hardcore', 0)).toBeCloseTo(0.1); expect(requisitionShare('civil_war', 1, 'hardcore', 1)).toBeCloseTo(0.2);
     expect(requisitionShare('invasion', 1, 'standard', 1)).toBeCloseTo(0.2); expect(requisitionShare('invasion', 3, 'standard', 1)).toBeCloseTo(0.3);
     expect(requisitionShare('civil_war', 1, 'cozy', 1)).toBeCloseTo(0.1);
   });
@@ -93,8 +94,16 @@ describe('checkpoints, snipers, informants, money', () => {
     expect(papersOdds({ pass: false, homeCounty: true, tier: 1 })).toBeGreaterThan(papersOdds({ pass: false, homeCounty: true, tier: 3 }));
     expect(CHECKPOINT.FORGED_OK).toBe(0.6);
   });
-  it('the sniper: 0.02 an hour outdoors, cover cuts it', () => {
-    expect(sniperDayChance(1, 0)).toBeCloseTo(0.02); expect(sniperDayChance(6, 0)).toBeGreaterThan(0.1); expect(sniperDayChance(6, 0.9)).toBeLessThan(0.03); expect(sniperDayChance(0, 0)).toBe(0);
+  it('the sniper: 0.006 an hour outdoors (balance pass 3; was 0.02), cover cuts it', () => {
+    expect(sniperDayChance(1, 0)).toBeCloseTo(0.006); expect(sniperDayChance(6, 0)).toBeGreaterThan(0.03); expect(sniperDayChance(6, 0.9)).toBeLessThan(0.03); expect(sniperDayChance(0, 0)).toBe(0);
+  });
+  it('balance pass 5: Standard civil war only, the ridge shooter is half as sure and a wall covers sooner; the raw rate is unchanged', () => {
+    expect(SNIPER.P_HOUR).toBe(0.006); expect(SNIPER.STANDARD).toBe(0.5); expect(SNIPER.COVER_REACH).toBeLessThan(130);
+  });
+  it('balance pass 5: on Standard a drafted man always comes home on leave in 45-65 days; Hardcore keeps half-never; invasion is the labor term', () => {
+    for (const u of [0, 0.3, 0.99]) { const v = returnOffset('civil_war', () => u, 'standard')!; expect(v).toBeGreaterThanOrEqual(45); expect(v).toBeLessThanOrEqual(65); }
+    expect(returnOffset('civil_war', () => 0.9, 'hardcore')).toBeNull(); expect(returnOffset('civil_war', () => 0.1, 'hardcore')).toBeGreaterThanOrEqual(60);
+    expect(returnOffset('invasion', () => 0.9, 'standard')).toBe(60);
   });
   it('1 in 8 neighbors inform, 1 in 5 in tier 3, stable per household', () => {
     expect(informantFraction(1, false)).toBeCloseTo(0.125); expect(informantFraction(3, false)).toBeCloseTo(0.2);

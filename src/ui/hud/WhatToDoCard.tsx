@@ -32,7 +32,8 @@ const btnStyle = (primary: boolean, off: boolean): CSSProperties => ({
   textAlign: 'left', lineHeight: 1.25,
 });
 
-export function WhatToDoCard() {
+/** `chip`: the Walk, Fly and Tour cameras fold the card to one line (the top item, no buttons) so the view stays clear. */
+export function WhatToDoCard({ chip = false }: { chip?: boolean } = {}) {
   const g = useGameStore(), scale = useWorldStore(w => w.uiScale), drive = useWorldStore(w => w.siteGeo)?.drive;
   const goalMem = useFeelStore(f => f.goalMem), closed = useFeelStore(f => f.goalsClosed);
   const [collapsed, setCollapsed] = useState(readCollapsed);
@@ -55,9 +56,22 @@ export function WhatToDoCard() {
   useEffect(() => { useHudText.getState().set([...todo.rows.map(r => r.title), ...(feedText ? [feedText] : [])]); return () => useHudText.getState().set([]); }, [todo, feedText]);
   // a decision card is centered and wide: on a narrow window it would sit on top of this card, so the card steps aside for it
   const { vw } = useWindowSize(), plan = useOverlayPlan();
+  // the run is over (the report card is up): "Out of food in 999 days" behind it helps nobody
+  if (game.ending && !game.ending.continued) return null;
   if (!todo.rows.length || (topTier(plan) === 'blocking' && vw / scale < 1240)) return null;
   const toggle = () => setCollapsed(c => { const n = !c; try { localStorage.setItem(KEY, n ? '1' : '0'); } catch { /* private mode */ } return n; });
   const [main, ...rest] = todo.rows;
+  if (chip) {
+    const n = todo.rows.length + todo.more;
+    return (
+      <div data-testid="todo-chip" style={{ position: 'fixed', left: T.edge, top: TOP_BAR.top + T.size.bar * scale + TOP_BAR.gap, zIndex: 3, maxWidth: 'min(300px, calc(100vw - 32px))', boxSizing: 'border-box', transform: `scale(${scale})`, transformOrigin: 'top left', pointerEvents: 'none',
+        display: 'flex', alignItems: 'center', gap: 6, padding: '4px 10px', background: tv.color('panel'), border: `1px solid ${T.color.line}`, borderRadius: tv.radius('panel'), color: tv.color('text'), fontFamily: tv.font('family'), fontSize: tv.font('sm') }}>
+        <span style={{ flex: 'none', color: tv.color('dim'), fontSize: tv.font('fine'), textTransform: 'uppercase', letterSpacing: 0.6 }}>Now</span>
+        <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{GLYPH[main.tone] && <span style={{ color: rowTone(main) }}>{GLYPH[main.tone]} </span>}{main.title}</span>
+        {n > 1 && <span style={{ flex: 'none', color: tv.color('dim') }}>+{n - 1}</span>}
+      </div>
+    );
+  }
   const total = todo.rows.length + todo.more;
   const box: CSSProperties = {
     position: 'fixed', left: T.edge, top: TOP_BAR.top + T.size.bar * scale + TOP_BAR.gap, zIndex: 3, width: T.size.card, boxSizing: 'border-box', transform: `scale(${scale})`, transformOrigin: 'top left',
@@ -78,7 +92,8 @@ export function WhatToDoCard() {
   );
   const press = (r: TodoRow) => { const a = r.act; if (!a || a.off) return; if (a.act.type === 'starter') { useFeelStore.getState().askStarter(); useDrawerStore.getState().show('build'); }   // (the proposal lives in the Build drawer)
     else run(a.act); };
-  const act = (r: TodoRow, primary: boolean) => r.act && <button type="button" data-testid={primary ? 'todo-primary' : 'todo-act'} disabled={!!r.act.off} title={r.act.off ?? r.act.label} onMouseDown={e => e.preventDefault()} onClick={() => press(r)} style={btnStyle(primary, !!r.act.off)}>{r.act.label}</button>;
+  const act = (r: TodoRow, primary: boolean) => r.act && <><button type="button" data-testid={primary ? 'todo-primary' : 'todo-act'} disabled={!!r.act.off} title={r.act.off ?? r.act.label} onMouseDown={e => e.preventDefault()} onClick={() => press(r)} style={btnStyle(primary, !!r.act.off)}>{r.act.label}</button>
+    {(r.act.note ?? r.act.off) && <div data-testid="todo-act-note" style={{ color: tv.color('dim'), fontSize: tv.font('fine'), marginTop: 3 }}>{r.act.note ?? r.act.off}</div>}</>;
   return (
     <div data-testid="todo-card" data-collapsed={collapsed ? '1' : '0'} style={box}>
       {head}

@@ -5,6 +5,7 @@
  * The numbers come from sim/vitals.ts (compound board, runway, collapse and wave clocks); nothing is worked out here.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { useDrawerStore } from '../../store/drawerStore';
 import { useGameStore } from '../../store/gameStore';
 import { useWorldStore } from '../../store/worldStore';
 import { boardCache, type BoardItem } from '../../sim/compoundBoard';
@@ -116,7 +117,7 @@ export function TopBar({ barRef, onBoard, onSide }: { barRef: RefObject<HTMLDivE
   const lostSpeeds = SPEEDS.slice(plan.speedButtons);
   const over = !!game.ending && !game.ending.continued;
   const barStyle: CSSProperties = {
-    position: 'fixed', top: 10, left: '50%', transform: `translateX(-50%) scale(${scale})`, transformOrigin: 'top center', zIndex: 3,
+    position: 'fixed', top: 10, left: '50%', transform: `translateX(-50%) scale(${scale})`, transformOrigin: 'top center', zIndex: 4,
     height: T.size.bar, boxSizing: 'border-box', display: 'flex', flexWrap: 'nowrap', alignItems: 'center', gap: BAR.gap, padding: `0 ${BAR.pad / 2}px`,
     background: tv.color('panel'), border: `1px solid ${T.color.line}`, borderRadius: tv.radius('panel'), boxShadow: tv.shadow(2),
     color: tv.color('text'), fontFamily: tv.font('family'), fontSize: tv.font('body'), width: 'max-content',
@@ -130,20 +131,20 @@ export function TopBar({ barRef, onBoard, onSide }: { barRef: RefObject<HTMLDivE
   return (
     <div ref={el => { rootRef.current = el; (barRef as { current: HTMLDivElement | null }).current = el; }} data-testid="top-bar-a" role="toolbar" aria-label="Status bar" style={barStyle}>
       {guardNode}
-      {/* clock */}
+      {/* clock: date over time, 104 px from 760 px wide, a compact 46 px one below (topBarPlan.dateMode); long-press for the full date and day */}
       <HoverHost scale={scale} align="start" card={<>
         <div style={{ fontSize: tv.font('title'), fontWeight: T.weight.semi }}>{dateLabel(cal.doy)}, {cal.year}</div>
         <div style={{ color: tv.color('dim') }}>Day {day + 1} · {seasonOfDoy(cal.doy)}{game.lineage.era > 1 ? ` · Era ${roman(game.lineage.era)}, the ${game.lineage.family} family` : ''}</div>
         {game.clock.speed > 0 && planningHold(g.tool, g.planOpen) && <div style={{ color: tv.color('warn') }}>▲ The clock holds while you place or draw something.</div>}
       </>}>
-        <span tabIndex={0} data-testid="top-clock" style={{ width: BAR.date, display: 'inline-flex', flexDirection: 'column', justifyContent: 'center', lineHeight: 1.15, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', paddingLeft: 4 }}>
+        <span tabIndex={0} data-testid="top-clock" data-mode={plan.dateMode} style={{ width: plan.dateMode === 'full' ? BAR.date : BAR.dateCompact, display: 'inline-flex', flexDirection: 'column', justifyContent: 'center', lineHeight: 1.15, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', paddingLeft: plan.dateMode === 'full' ? 4 : 0, flex: 'none' }}>
           <span style={{ fontSize: tv.font('body'), fontWeight: T.weight.semi }}>{dateLabel(cal.doy)}</span>
           <span style={{ fontSize: tv.font('sm'), color: tv.color('dim') }}>{clock(hour)}</span>
         </span>
       </HoverHost>
       {/* speed */}
       <span style={{ display: 'inline-flex', gap: BAR.speedGap }} role="group" aria-label="Game speed">{speedButtons.map(speedBtn)}</span>
-      <span aria-hidden style={{ width: 1, height: 22, background: T.color.line, margin: `0 ${(BAR.divider - 1) / 2}px`, flex: 'none' }} />
+      {plan.divider && <span aria-hidden style={{ width: 1, height: 22, background: T.color.line, margin: `0 ${(BAR.divider - 1) / 2}px`, flex: 'none' }} />}
       {/* chips */}
       {shown.map(c => <HoverHost key={c.id} scale={scale} align={c.id === 'threat' || c.id === 'cash' ? 'start' : 'center'} card={<ChipCard c={c} run={run} />}><VitalChip c={c} mode={plan.mode} onClick={() => run(c.open)} /></HoverHost>)}
       {hidden.length > 0 && <span style={{ position: 'relative', display: 'inline-flex' }}>
@@ -166,6 +167,7 @@ export function TopBar({ barRef, onBoard, onSide }: { barRef: RefObject<HTMLDivE
           style={{ ...btnBase, width: BAR.menu, height: T.size.control.md, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: menuOpen ? tv.color('accent') : tv.color('control'), color: menuOpen ? tv.color('onAccent') : tv.color('text'), border: `1px solid ${T.color.line}` }}><MenuIcon /></button>
         {menuOpen && <div role="menu" data-testid="top-menu-panel" style={{ ...popover, right: 0, width: 264 }}>
           <MenuButton label="Compound board" hint="Power, water, food, defense, threats" onClick={() => { setMenuOpen(false); onBoard(); }} />
+          <MenuButton label="Field Guide" hint="The player manual, searchable (I)" onClick={() => { setMenuOpen(false); useDrawerStore.getState().show('guide'); }} />
           <MenuButton label="Shop & money" hint="Town, the catalog, accounts, gold and silver" onClick={() => { setMenuOpen(false); g.openShop(true); }} />
           <MenuButton label="New game" disabled={over} hint={over ? 'Use the report card to start a new game' : undefined} onClick={() => { setMenuOpen(false); g.openSetup(true, true); }} />
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span style={{ flex: 1 }}>Save, export, import</span><SaveMenu /></div>

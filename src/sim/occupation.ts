@@ -89,7 +89,8 @@ export const cadenceDays = (d: Difficulty): number => (d === 'hardcore' ? REQ.CA
 export const requisitionDue = (day: number, last: number, d: Difficulty, first: number = REQ.FIRST): boolean => (last < 0 ? day >= first : day - last >= cadenceDays(d));
 /** The share of visible stores a quota asks: war 10-20%, occupation 10-25% (more each tier); Cozy halves it. */
 export function requisitionShare(kind: WarKind, tier: number, d: Difficulty, u: number): number {
-  const [lo, hi] = kind === 'civil_war' ? [0.1, 0.2] : [0.1, 0.1 + 0.05 * (1 + tier)];
+  // balance pass 5: a Standard civil war's quota is half as heavy (5-10%); Hardcore and the occupation keep 10-20% / 10-25%
+  const [lo, hi] = kind === 'civil_war' ? (d === 'standard' ? [0.05, 0.1] : [0.1, 0.2]) : [0.1, 0.1 + 0.05 * (1 + tier)];
   const share = lo + (hi - lo) * u;
   return Math.round(share * (d === 'cozy' ? 0.5 : 1) * 1000) / 1000;
 }
@@ -119,7 +120,7 @@ export function reprisal(miles: number, tier: number, r: () => number): { hostag
 // ── the draft ──────────────────────────────────────────────────────────────────────────────────
 
 export interface DraftPerson { age: number; kid: boolean; male: boolean }
-export const DRAFT = { MIN: 18, MAX: 45, LABOR_MAX: 35, LABOR_DAYS: 60, HIDE_FOUND: 0.1, LEAVE_DAY: 60 } as const;
+export const DRAFT = { MIN: 18, MAX: 45, LABOR_MAX: 35, LABOR_DAYS: 60, HIDE_FOUND: 0.1, LEAVE_DAY: 60, STANDARD_LEAVE: [45, 65] as [number, number] } as const;
 /** Is this person on the list? The war: men 18-45 (women too once the war has gone on 120 days with nobody coming); the labor draft: any adult 18-35. Cozy has no war draft. */
 export function draftable(p: DraftPerson, o: { kind: WarKind; difficulty: Difficulty; fate: 'full' | 'partial' | 'never'; day: number }): boolean {
   if (p.kid) return false;
@@ -135,8 +136,10 @@ export function draftPrice(kind: WarKind, day: number, u: number): { silver: num
   return { silver: kind === 'invasion' ? 4 : silver, usd: day < 60 ? 2000 : 3500 };
 }
 /** A drafted man's fate: leave at day 60 (he comes home on leave, half the time) or never. Returns the day offset he returns, or null. */
-export function returnOffset(kind: WarKind, r: () => number): number | null {
+export function returnOffset(kind: WarKind, r: () => number, d: Difficulty = 'hardcore'): number | null {
   if (kind === 'invasion') return DRAFT.LABOR_DAYS;
+  // balance pass 5: on Standard a drafted man always comes home on leave, 45 to 65 days after he goes
+  if (d === 'standard') return DRAFT.STANDARD_LEAVE[0] + Math.floor(r() * (DRAFT.STANDARD_LEAVE[1] - DRAFT.STANDARD_LEAVE[0] + 1));
   return r() < 0.5 ? DRAFT.LEAVE_DAY + Math.floor(r() * 21) : null;
 }
 
@@ -154,8 +157,8 @@ export function papersOdds(o: { pass: boolean; homeCounty: boolean; tier: number
 
 // ── snipers and informants ─────────────────────────────────────────────────────────────────────
 
-export const SNIPER = { P_HOUR: 0.02 } as const;
-/** Chance someone working outdoors is hit in a day: 0.02 an hour in the arc, `cover` (0-1: berms, covered paths, a wall) cuts it. */
+export const SNIPER = { P_HOUR: 0.006, STANDARD: 0.5, COVER_REACH: 90 } as const;
+/** Chance someone working outdoors is hit in a day: 0.006 an hour in the arc, `cover` (0-1: berms, covered paths, a wall) cuts it. */
 export const sniperDayChance = (outdoorHours: number, cover: number): number => 1 - Math.pow(1 - SNIPER.P_HOUR * (1 - Math.max(0, Math.min(1, cover))), Math.max(0, outdoorHours));
 /** Share of neighbors who take pay: 1 in 8 (tier 1-2), 1 in 5 in tier 3; a watched phone adds a little. */
 export const informantFraction = (tier: number, phoneWatched: boolean): number => (tier >= 3 ? 0.2 : 0.125) + (phoneWatched ? 0.025 : 0);

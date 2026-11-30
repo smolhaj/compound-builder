@@ -26,6 +26,8 @@ The camera is a smooth flight through rigs tied to the road, the person, the tru
 | a-night-04-aerial-lit-dome | Good. Lamps and lit lawn. |
 | a-night-05-inside-after-entry | Good. Inside at night. |
 
+> Note (2026-11-30, merged onto a newer main): the film was shot before the arcology shelter rule (`src/sim/domeShelter.ts`). Today a standing, powered arcology turns a raid back at the gate with no fight, so the `b-arcology-*` frames show the retired staged fight; the glass and geodesic parts and all of Part A still describe the game. Re-shoot Part B before relying on it.
+
 ## Part B: raiders try the dome and fail to get in
 Staged by the dome raid beats (probes at the shell, family voices, frustration, aftermath). Day 30 encounter, crew of 10.
 

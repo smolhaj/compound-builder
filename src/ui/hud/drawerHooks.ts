@@ -28,10 +28,16 @@ const typing = (t: EventTarget | null): boolean => {
   return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
 };
 
+/** A decision card, the recap or a day card is up: a modal that wants the whole screen (the Walk, Fly and Tour cameras step back for it). */
+export function blockingUp(): boolean {
+  const g = useGameStore.getState();
+  return feltCardPending(g.game) || !!(g.game.gate.pending || g.game.gate.card || g.game.gate.aftermath) || g.dayCard !== null || useFeelStore.getState().recap !== null;
+}
+
 /** What is up right now, as the Esc stack reads it (ui/hud/escStack.ts). */
 export function escSnapshot(): EscSnapshot {
   const g = useGameStore.getState(), w = useWorldStore.getState(), ds = useDrawerStore.getState();
-  const blocking = feltCardPending(g.game) || !!(g.game.gate.pending || g.game.gate.card || g.game.gate.aftermath) || g.dayCard !== null || useFeelStore.getState().recap !== null;
+  const blocking = blockingUp();
   const welcome = g.welcome && !blocking && !g.setupOpen;
   return {
     tool: !!g.tool || g.planOpen,

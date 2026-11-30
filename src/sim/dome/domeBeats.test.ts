@@ -4,7 +4,7 @@ import { place, opts } from '../raidTestKit';
 import { planBattle } from '../battle';
 import { LineDirector, resetRaidMemory, LINES } from '../raidDialogue';
 import { DOME_LINES, DOME_RAIDER_CTX, DOME_DEFENDER_CTX, DOME_VARIANT_KEYS } from '../raidLinesDome';
-import { domeBeats, BEAT_CTX_USED, shellWording, mildWording, sealedFight } from './domeBeats';
+import { domeBeats, BEAT_CTX_USED, shellWording, mildWording, sealedFight, settleAfterHeavy, HEAVY_QUIET } from './domeBeats';
 import { domesOf, PANELS } from './standing';
 import { addScars, visibleScars, SCAR_LIFE } from './scars';
 import { blastOdds, ramOdds } from '../breachMeans';
@@ -31,7 +31,7 @@ describe('raids on a dome are staged (presentation only)', () => {
         resetRaidMemory();
         const { b, dome } = fight(tier, seed);
         const out = domeBeats(b, { dome, seed, temper: 'hard', dir: new LineDirector(seed) });
-        expect(out.events.filter(e => e.kind !== 'say' && e.kind !== 'move' && e.kind !== 'cover' && e.kind !== 'probe' && e.kind !== 'tool' && e.kind !== 'dome_shot' && e.kind !== 'gesture')).toEqual((tier === 'arcology' ? sealedFight(b) : b).events.filter(e => e.kind !== 'say' && e.kind !== 'move' && e.kind !== 'cover'));
+        expect(out.events.filter(e => e.kind !== 'say' && e.kind !== 'move' && e.kind !== 'cover' && e.kind !== 'probe' && e.kind !== 'tool' && e.kind !== 'dome_shot' && e.kind !== 'gesture' && e.kind !== 'heavy')).toEqual((tier === 'arcology' ? sealedFight(b) : b).events.filter(e => e.kind !== 'say' && e.kind !== 'move' && e.kind !== 'cover'));
         for (let i = 1; i < out.events.length; i++) expect(out.events[i].t).toBeGreaterThanOrEqual(out.events[i - 1].t);
         for (const e of out.events) if (e.kind === 'probe') {
           probes++; kinds.add(e.what);
@@ -48,7 +48,7 @@ describe('raids on a dome are staged (presentation only)', () => {
         for (const e of out.events) if (e.kind === 'probe') {
           const mv = out.events.filter(m => m.kind === 'move' && m.unit === e.unit && m.t <= e.t).pop();
           expect(mv, `${tier} ${e.unit} @${e.t}`).toBeTruthy();
-          if (mv && mv.kind === 'move') { const walk = Math.hypot(mv.x - dome.x, mv.z - dome.z); expect(walk).toBeLessThan(dome.r + 1); }
+          if (mv && mv.kind === 'move') { const walk = Math.hypot(mv.x - dome.x, mv.z - dome.z); expect(walk, `${tier} ${e.unit} probe@${e.t} move@${mv.t}`).toBeLessThan(dome.r + 1); }
         }
         // an arcology shows nothing the shell does not hold against
         if (tier === 'arcology') for (const e of out.events) if (e.kind === 'probe') expect(e.holds).toBe(true);
@@ -131,7 +131,7 @@ describe('what a raid leaves on the shell, and the audit claims', () => {
 describe('dome caption wording', () => {
   it('names the right shell for each tier', () => {
     const everyLine = Object.values(DOME_LINES).flatMap(r => Object.values(r)).flatMap(v => Object.values(v ?? {}).flat() as string[]);
-    for (const tier of ['geodesic', 'arcology', 'earthen']) for (const l of everyLine) expect(shellWording(l, tier), `${tier}: ${l}`).not.toMatch(/glass/i);
+    for (const tier of ['geodesic', 'arcology', 'earthen']) for (const l of everyLine) expect(shellWording(l, tier).replace(tier === 'arcology' ? /\b(even|really made of|made of) glass\b/g : /^$/, ''), `${tier}: ${l}`).not.toMatch(/glass/i);
     expect(shellWording('Everybody on the glass! All at once!', 'geodesic')).toBe('Everybody on the panels! All at once!');
     expect(shellWording('Everybody on the glass! All at once!', 'glass')).toBe('Everybody on the glass! All at once!');
   });
@@ -218,5 +218,26 @@ describe('a sealed dome (the arcology) is a household watching, not a firefight'
   });
   it('the raiders\' bounce lines are about their own round, never a hit by the defenders', () => {
     for (const t of Object.values(DOME_LINES.raider.dome_bounce ?? {}).flat() as string[]) expect(t).not.toMatch(/\bhit\b|shot at|they shot/i);
+  });
+});
+
+describe('work chatter after a heavy strike', () => {
+  const say = (t: number, ctx: string): BattleEvent => ({ t, kind: 'say', text: ctx, who: 'r1', ctx });
+  const hv = (t: number): BattleEvent => ({ t, kind: 'heavy', unit: 'r0', weapon: 'mortar', x: 0, z: 0, y: 0, ox: 0, oz: 1, fx: 0, fz: 5, hold: 0 });
+  it('moves a pry-bar line off the strike and keeps the strike\'s own lines', () => {
+    const ev = [hv(51), say(52, 'dome_airlock'), say(52.6, 'dome_heavy_mortar'), say(40, 'dome_tool')];
+    settleAfterHeavy(ev, 80);
+    const air = ev.find(e => e.kind === 'say' && e.ctx === 'dome_airlock')!;
+    expect(air.t).toBeGreaterThanOrEqual(51 + HEAVY_QUIET);
+    expect(ev.find(e => e.kind === 'say' && e.ctx === 'dome_heavy_mortar')!.t).toBe(52.6);
+    expect(ev.find(e => e.kind === 'say' && e.ctx === 'dome_tool')!.t).toBe(40);
+  });
+  it('drops a line that would land in the next strike\'s window or past the end', () => {
+    const ev = [hv(10), hv(14), say(11, 'dome_tool'), say(78, 'dome_cut'), hv(77.5)];
+    settleAfterHeavy(ev, 80);
+    expect(ev.filter(e => e.kind === 'say')).toHaveLength(0);
+  });
+  it('does nothing without a heavy strike', () => {
+    const ev = [say(5, 'dome_airlock')]; settleAfterHeavy(ev, 80); expect(ev[0].t).toBe(5);
   });
 });

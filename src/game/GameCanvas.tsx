@@ -67,7 +67,10 @@ import { demoBattle } from './battle/demoBattle';
 import { CutscenePlayer } from './battle/CutscenePlayer';
 import { NameLabelLayer } from './battle/NameLabelLayer';
 import { RaidDamageRenderer, type GlassHome } from './props/RaidDamageRenderer';
-import { coverBoxes, obstaclesOf, treeBoxes } from './battle/cameraObstacles';
+import { coverBoxes, eyeOutOfTrees, obstaclesOf, treeBoxes, yardCordBoxes } from './battle/cameraObstacles';
+import { YARD_CORDS } from './props/yardGeometry';
+import { shellsOf } from './battle/domeStruts';
+import { detailTier } from './buildkit/buildingDetail';
 import { liveBreach } from './battle/liveBreach';
 import { decorateBreach } from '../sim/breach';
 import { planHouseAssault } from '../sim/houseAssault';
@@ -402,6 +405,7 @@ export function GameCanvas() {
       useWorldStore.subscribe(s => s.sightMode, m => sight.set(m)),
       // the terrain overlay (sim/terrain.ts): high ground, lanes, water, sun
       useWorldStore.subscribe(s => s.terrainMode, showTerrain),
+      useWorldStore.subscribe(s => s.palette, () => { if (useWorldStore.getState().terrainMode !== 'off') showTerrain(); }),
       useGameStore.subscribe(s => s.game.structures.length + '|' + s.game.perimeter.length, () => { if (['lanes', 'fire', 'shade'].includes(useWorldStore.getState().terrainMode)) showTerrain(); }),
       // the compound changed: recompute the overlay
       useGameStore.subscribe(s => `${s.game.structures.map(x => x.id + x.stage).join()}|${s.game.perimeter.map(r => r.id + (r.finishedAt === null ? Math.round(r.done) : 'f')).join()}`, () => sight.refresh()),
@@ -481,7 +485,7 @@ export function GameCanvas() {
       if (!navSolidCache || navSolidCache.sig !== sig || now - navSolidCache.at > 60000) navSolidCache = { sig, at: now, fn: (x: number, z: number) => world.walkBlocked(x, z, 0.04) };
       return navSolidCache.fn;
     };
-    const player = new CutscenePlayer({ battle, ground: world.groundAt, house: homeSpot, commit: () => useGameStore.getState().commitCutscene(), seed: useGameStore.getState().game.seed, obstacles: () => [...obstaclesOf(useGameStore.getState().game), ...treeBoxes(world.treeSpecs, homeSpot(), 70), ...(qa.noCover ? [] : coverBoxes(world.lowCover, homeSpot(), 70))] ,
+    const player = new CutscenePlayer({ battle, ground: world.groundAt, house: homeSpot, commit: () => useGameStore.getState().commitCutscene(), seed: useGameStore.getState().game.seed, domes: () => domesOf(useGameStore.getState().game).map(d => ({ x: d.x, z: d.z, r: d.r, tier: d.tier })), shells: () => shellsOf(domesOf(useGameStore.getState().game), detailTier()), obstacles: () => [...obstaclesOf(useGameStore.getState().game), ...treeBoxes(world.treeSpecs, homeSpot(), 70), ...yardCordBoxes(world.camp, YARD_CORDS), ...(qa.noCover ? [] : coverBoxes(world.lowCover, homeSpot(), 70))] ,
       // the invasion look (sim/breach.ts, sim/houseAssault.ts): how the wall comes down, and the fight inside the house; cinematic, the sim's result is kept
       prepare: b0 => {
         // 1. the invasion look (cinematic; the sim's result is kept); 2. the movement rule: every leg goes through a real opening (sim/cutNav.ts).
@@ -507,6 +511,7 @@ export function GameCanvas() {
         } catch (err) { console.warn('cutscene staging failed; playing the plain scene', err); b = b0; }
         return routeScene(deadSilent(b), solid, undefined, stepSegments(useGameStore.getState().game.perimeter), gatePortals(useGameStore.getState().game.perimeter)).battle;
       },
+      gates: { begin: () => world.beginGateRig(), end: () => world.endGateRig(), set: (c, l) => world.setGateClosed(c, l), stage: () => world.gateStage() },
       cutaway: on => { const ws2 = useWorldStore.getState(); if (on) { cutawayBefore ??= ws2.buildingView; ws2.setBuildingView('cutaway'); } else if (cutawayBefore) { ws2.setBuildingView(cutawayBefore); cutawayBefore = null; } } });
     const nameLayer = new NameLabelLayer();
     let nameCache: { battle: unknown; people: unknown; map: Map<string, string> } = { battle: null, people: null, map: new Map() };
@@ -668,6 +673,7 @@ export function GameCanvas() {
         snowBase: sp.snow, snowAllow: seasonState.weatherSnow, region: seasonState.climate.id,
         valleyBank: vc.bankDensity > 1e-4 ? { y: vc.bankTopY, amount: Math.min(1, vc.bankDensity * 2.5) } : null,
         mist: valley.nearMist(ws.camera.position.y),
+        ground: world.groundAt,
         ash: weatherMode === 'off' ? 0 : look.ash, ashColor: look.ashColor, ashCover: weatherMode === 'off' ? 0 : look.ashCover,
       });
       valley.applyTo(wx, weatherMode === 'auto');
@@ -739,6 +745,11 @@ export function GameCanvas() {
         }
         cam.apply(ws.camera);
         occluders.keepOut(ws.camera, cam.target.x, cam.target.z, cam.target.y);
+        // the raid prompt's low settle and the glide back to the player's own view have no director behind them: keep the eye out of every tree it passes
+        if (camBefore) {
+          const p = ws.camera.position, q = eyeOutOfTrees(p, treeBoxes(world.treeSpecs, p, 8), world.groundAt, 0.2);
+          if (q.x !== p.x || q.z !== p.z) { p.x = q.x; p.z = q.z; ws.camera.lookAt(cam.target.x, cam.target.y, cam.target.z); }
+        }
         // looking down, fit the shadows to the ground actually on screen (the far edge of the view
         // lies well beyond the target); low views keep the tight fit round the target for sharp shadows
         const foot = cam.pitch > 0.75 ? viewFootprint(ws.camera, cam.target.y, cam.radius * 3) : null;
@@ -812,7 +823,7 @@ export function GameCanvas() {
         const q = renderReq.quality;
         if (q) { setLook(q); ws.updateDayNight(t); }
         ws.renderFrame();
-        if (q) { setLook('low'); }
+        if (q) { setLook(lowRender.on ? lowRender.tier : 'low'); }
         renderReq.drawn();
       }
       qa.frames++;

@@ -33,6 +33,7 @@ import { ANIMALS } from './livestock';
 import { isFinished } from './construction';
 import { openLineText } from './format';
 import { logGate } from './nag';
+import { domeImmune } from './domeShelter';
 
 export type SpeciesId = 'deer' | 'elk' | 'moose' | 'antelope' | 'javelina' | 'turkey' | 'rabbit' | 'squirrel' | 'grouse' | 'waterfowl'
   | 'bear' | 'cougar' | 'wolf' | 'coyote';
@@ -348,7 +349,7 @@ type Target = 'stock' | 'hens' | 'dog' | 'kid' | 'scraps';
  * the user's choice): the child is killed. Returns the child's first name and whether they died.
  */
 export function hurtKid(s: GameState, sev: number, what: string): { name: string; died: boolean } | null {
-  const kids = s.people.filter((p, i) => p.kid && s.personState[i]?.needs.died == null);
+  const kids = s.people.filter((p, i) => p.kid && s.personState[i]?.needs.died == null && !domeImmune(s, 'wildlife', { personId: p.id }));
   if (!kids.length) return null;
   const kid = kids[0], ps = s.personState.find(x => x.id === kid.id)!;
   if (s.disaster.difficulty === 'hardcore') {

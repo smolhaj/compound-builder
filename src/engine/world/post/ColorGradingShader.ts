@@ -77,6 +77,9 @@ export const ColorGradingShader: {
 
     /** Warm lift added to the dark tones (linear RGB; 0,0,0 = none). The oasis: a held, lit compound is never pitch black. */
     uLift: { value: { r: 0, g: 0, b: 0 } },
+
+    /** Cool moonlit floor under the dark tones, from a high night camera (sky/nightAerial.ts; 0,0,0 = none). */
+    uSkyFloor: { value: { r: 0, g: 0, b: 0 } },
   },
 
   vertexShader: /* glsl */`
@@ -100,6 +103,7 @@ export const ColorGradingShader: {
     uniform float uVignette;
     uniform vec3 uCast;
     uniform vec3 uLift;
+    uniform vec3 uSkyFloor;
 
     varying vec2 vUv;
 
@@ -179,6 +183,7 @@ export const ColorGradingShader: {
 
       // 5b. warm lift in the darks (the oasis)
       color += uLift * (1.0 - smoothstep(0.0, 0.25, luma(color)));
+      color += uSkyFloor * (1.0 - smoothstep(0.0, 0.18, luma(color)));
 
       // 6. Vignette — smooth radial falloff, aspect-agnostic.
       vec2 vc = vUv - 0.5;

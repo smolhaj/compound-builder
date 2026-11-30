@@ -8,9 +8,10 @@ import { dayIndex, hourOf } from './state';
 import { diffOf } from './difficulty';
 import { postureOf } from './encounters';
 import { lifeOf } from './neighborLife';
-import { ALLIANCE_LEAN, hashUnit, otherFaction, sniperDayChance, reprisal, WAR_INFORM_P, type Faction } from './occupation';
+import { ALLIANCE_LEAN, SNIPER, hashUnit, otherFaction, sniperDayChance, reprisal, WAR_INFORM_P, type Faction } from './occupation';
 import { SALVAGE, pactBetray } from './lawlessMath';
 import { fxOf, hasPass, hostileNeighbors, takeGoods, bringBack, since, type OrderFx } from './orderEncounters';
+import { domeImmune, shelterLine } from './domeShelter';
 
 const homeNeighbors = (s: GameState) => s.neighbors.filter(n => n.status === 'home' && n.members > 0);
 const cap = (x: string) => x[0].toUpperCase() + x.slice(1);
@@ -41,12 +42,16 @@ export function tollOnRuns(s: GameState, ctx: FxCtx): string[] {
 export function sniperDay(s: GameState, ctx: FxCtx): string[] {
   const f = fxOf(s), d = since(s);
   if (!f.sniperUntil || d > f.sniperUntil) return [];
-  const p = postureOf(s), cover = Math.min(0.9, p.barrier / 130 + (p.bunker ? 0.15 : 0));
-  const chance = sniperDayChance(6, cover) * (diffOf(s.disaster).wound < 1 ? 0.5 : 1);
+  // balance pass 5: on Standard the shooter is half as sure and a wall or berm covers the paths sooner (barrier / 90, not / 130)
+  const std = s.disaster.difficulty === 'standard', p = postureOf(s), cover = Math.min(0.9, p.barrier / (std ? SNIPER.COVER_REACH : 130) + (p.bunker ? 0.15 : 0));
+  const chance = sniperDayChance(6, cover) * (diffOf(s.disaster).wound < 1 ? 0.5 : std ? SNIPER.STANDARD : 1);
   if (ctx.r() >= chance) return [];
   const idx = s.people.map((_, i) => i).filter(i => !s.people[i].kid && s.personState[i]?.needs.died == null);
   if (!idx.length) return [];
-  const i = idx[Math.floor(ctx.r() * idx.length)], n = s.personState[i].needs;
+  // under a standing, powered arcology the round flattens on a panel (sim/domeShelter.ts)
+  const open = idx.filter(i => !domeImmune(s, 'sniper', { personId: s.people[i].id }));
+  if (!open.length) return [shelterLine('sniper')];
+  const i = open[Math.floor(ctx.r() * open.length)], n = s.personState[i].needs;
   const sev = Math.round(35 * diffOf(s.disaster).wound);
   n.hurt.push({ what: 'a rifle round from the ridge', sev, trauma: true });
   n.health = Math.max(s.disaster.difficulty === 'cozy' ? 5 : 0, n.health - sev * 0.5);
@@ -57,7 +62,7 @@ export function sniperDay(s: GameState, ctx: FxCtx): string[] {
 export function sniperStart(s: GameState, ctx: FxCtx, force = false): string[] {
   const f = fxOf(s), d = since(s);
   if ((f.sniperUntil ?? -1) >= d) return [];
-  if (!force && (d < 7 || ctx.r() > 0.04)) return [];
+  if (!force && (d < 21 || ctx.r() > 0.04)) return [];
   f.sniperFrom = d; f.sniperUntil = d + 30;
   return ['Somebody is on the ridge with a scoped rifle. A shot cracked over the yard at dusk. Cover the paths, or stay under the roof.'];
 }

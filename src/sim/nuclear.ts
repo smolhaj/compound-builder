@@ -24,6 +24,7 @@ import { empVehicles } from './vehicles';
 import type { Stock } from './materials';
 import { takeIodide } from './radiation';
 import { domeShelter, domeFalloutAdj } from './dome/live';
+import { domeImmune } from './domeShelter';
 
 /** Dose rate at H+1 (Sv/h) at the compound, by variant, and hours until the fallout arrives. */
 const R1: Record<string, number> = { distant: 2.0, nearby: 4.0, exchange: 3.0 };
@@ -163,7 +164,8 @@ export function falloutDay(s: GameState): string[] {
       if (s.food.producedKcal > 0) dose += 0.002 * k * foodK * Math.min(1, s.food.producedKcal / Math.max(1, s.food.needKcal));
     }
     // (the sickness itself, with the body's repair, is sim/radiation.ts)
-    n.dose += dose;
+    // under a standing, powered arcology the dust never reaches the people (sim/domeShelter.ts)
+    if (!domeImmune(s, 'fallout', { personId: p.id })) n.dose += dose;
   });
   return out;
 }

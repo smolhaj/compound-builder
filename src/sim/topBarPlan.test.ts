@@ -6,7 +6,7 @@ const ALL = CHIP_ORDER.filter(c => c !== 'debt');
 describe('the top bar plan at the reference widths (docs/UX_AUDIT.md 11.1)', () => {
   it('1512: every chip, full mode, five speed buttons, nothing in the overflow', () => {
     const p = topBarPlan(1512);
-    expect(p.mode).toBe('full'); expect(p.speedButtons).toBe(5); expect(p.shown).toEqual(ALL); expect(p.overflow).toEqual([]); expect(p.showDate).toBe(true);
+    expect(p.mode).toBe('full'); expect(p.speedButtons).toBe(5); expect(p.shown).toEqual(ALL); expect(p.overflow).toEqual([]); expect(p.dateMode).toBe('full');
   });
   it('1280: still all nine, full', () => {
     const p = topBarPlan(1280);
@@ -25,7 +25,7 @@ describe('the top bar plan at the reference widths (docs/UX_AUDIT.md 11.1)', () 
   });
   it('760: three speed buttons, the date still shows, only the top chips stay', () => {
     const p = topBarPlan(760);
-    expect(p.speedButtons).toBe(3); expect(p.showDate).toBe(true); expect(p.shown[0]).toBe('threat'); expect(p.overflow).toContain('fuel'); expect(p.slack).toBeGreaterThanOrEqual(0);
+    expect(p.speedButtons).toBe(3); expect(p.dateMode).toBe('full'); expect(p.shown[0]).toBe('threat'); expect(p.overflow).toContain('fuel'); expect(p.slack).toBeGreaterThanOrEqual(0);
   });
   it('the debt chip rides after cash and is dropped only after the chips below it', () => {
     const a = topBarPlan(1100, { present: CHIP_ORDER });
@@ -33,6 +33,23 @@ describe('the top bar plan at the reference widths (docs/UX_AUDIT.md 11.1)', () 
     const b = topBarPlan(900, { present: CHIP_ORDER });
     expect(b.shown).toContain('debt'); expect(b.overflow.length).toBeGreaterThan(topBarPlan(900).overflow.length - 1);
   });
+});
+
+describe('phones: the date stays, compact, and the bar still fits', () => {
+  it('390: compact date, two speed buttons, no divider, the threat chip still shows, nothing wider than the window', () => {
+    const p = topBarPlan(390, { widths: DESIGN_WIDTHS.map(w => (w.id === 'threat' ? { ...w, compact: 72 } : w)) });
+    expect(p.dateMode).toBe('compact'); expect(p.speedButtons).toBe(2); expect(p.divider).toBe(false);
+    expect(p.shown[0]).toBe('threat'); expect(p.slack).toBeGreaterThanOrEqual(0);
+  });
+  it('every phone and small-tablet width from 320 to 760: the date is there and the bar never exceeds the window', () => {
+    for (let vw = 320; vw <= 760; vw += 10) for (const debt of [false, true]) {
+      const p = topBarPlan(vw, { present: debt ? CHIP_ORDER : ALL });
+      expect(p.showDate).toBe(true); expect(p.dateMode).toBe(vw >= 760 ? 'full' : 'compact');
+      expect(p.width, `width at ${vw}`).toBeLessThanOrEqual(vw - 2 * BAR.edge);
+      expect([...p.shown, ...p.overflow]).toEqual(debt ? CHIP_ORDER : ALL);
+    }
+  });
+  it('two speed buttons below 480, three from 480', () => { expect(topBarPlan(479).speedButtons).toBe(2); expect(topBarPlan(480).speedButtons).toBe(3); expect(speedWidth(2)).toBe(72); });
 });
 
 describe('invariants over every width', () => {

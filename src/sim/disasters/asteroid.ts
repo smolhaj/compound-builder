@@ -3,6 +3,7 @@
  * ground it hits is rolled once from the seed (variant, zone, distance, band); blast bands decide each building's state; the shared winter
  * engine (sim/winter.ts) replaces the single two-year dark; a rare deflection ends the scenario.
  */
+import { domeImmune } from '../domeShelter';
 import type { KindFx } from '../disasterFx';
 import type { GameState } from '../state';
 import { FULL } from '../disaster';
@@ -66,7 +67,7 @@ export const fx: KindFx = {
       for (const st of s.structures.filter(isFinished)) {
         if (st.kind.startsWith('bunker_') || st.kind === 'root_cellar') continue;
         if (ctx.r() > burnChance(fuel[st.id] ?? 6, emberFactor(st.kind), isHome(st.kind) ? emberK(s) : 1) * (I.band === 'near' ? 1 : 0.5)) continue;
-        if (burnStructure(s, st)) { out.push(`The ${st.kind.replace(/_/g, ' ')} burned: the heat of the flash lit it.`); const paid = insuranceClaim(s, st, 1); if (paid) out.push(paid); }
+        if (!domeImmune(s, 'impact', { structure: st }) && burnStructure(s, st)) { out.push(`The ${st.kind.replace(/_/g, ' ')} burned: the heat of the flash lit it.`); const paid = insuranceClaim(s, st, 1); if (paid) out.push(paid); }
       }
     }
     void P;

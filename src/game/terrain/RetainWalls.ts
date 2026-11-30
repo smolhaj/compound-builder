@@ -22,6 +22,11 @@ const COURSE = 0.055;       // 33 cm
 const EMBED = 0.03;         // the footing is bedded below the ground
 const BATTER = 0.14;        // the face leans back 1 : 7
 const COPING_T = 0.014;
+/** Where the back of a fill wall's stones ends (u out from the pad's edge): behind the leaning top course, so every upper course sits on the one below and none hangs behind it over the pad's edge (which the ground mesh rounds off). */
+const fillBack = (hMax: number): number => RW.SKIRT - DEPTH - (hMax + 0.3) * BATTER - 0.005;
+/** The same for a cut wall: its stones end behind the leaning top course, in the hill (u into it from the pad's edge). */
+const cutBack = (hMax: number): number => DEPTH + (hMax + 0.3) * BATTER + 0.005;
+const FOOT_OUT = 0.08;      // the footing reaches this far past the face (u, 48 cm): the ground there sets how low a fill wall is footed
 
 /** A coloured box, merged into the wall mesh. */
 function box(parts: THREE.BufferGeometry[], cx: number, cy: number, cz: number, sx: number, sy: number, sz: number, yaw: number, c: THREE.Color, roll = 0): void {
@@ -48,7 +53,21 @@ function stairGaps(run: WallRun, stairs: readonly WallStair[]): Array<[number, n
   return out.sort((a, b) => a[0] - b[0]);
 }
 
+/**
+ * How much lighter the wall stone is than its first draw (which rendered black in any shade: a face in the lee of the sun is lit by the sky alone, and
+ * stone at 10 % lightness gives a hole under the sunlit coping that reads as the shadow of a slab hovering over the ground). Lifted so a shaded face
+ * shows its courses, still darker than the coping.
+ */
+const LIFT = 2.2;
+/** The coping and the tread slabs, lit from above, were already pale: lifted less so they stay lighter than the face under them. */
+const COPING_LIFT = 1.4;
 const stone = (r: () => number, low: number): THREE.Color => {
+  const c = stoneBase(r, low);
+  const hsl = { h: 0, s: 0, l: 0 };
+  c.getHSL(hsl);
+  return c.setHSL(hsl.h, hsl.s, Math.min(0.5, hsl.l * LIFT));
+};
+const stoneBase = (r: () => number, low: number): THREE.Color => {
   const c = new THREE.Color();
   // warm gray-buff fieldstone; the foot is darker and greener (damp, moss), now and then a rust-stained or pale block
   const mossy = low > 0 && r() < 0.35 * low;
@@ -60,33 +79,62 @@ const stone = (r: () => number, low: number): THREE.Color => {
   return c;
 };
 
+
 /** The flight of steps through a wall, in boxes (treads, risers, cheeks). */
 function stairParts(parts: THREE.BufferGeometry[], s: WallStair, ground: Ground, r: () => number): void {
   const yaw = Math.atan2(-s.dz, s.dx), px = -s.dz, pz = s.dx, W = RW.STAIR_W, n = s.steps, rise = (s.topY - s.footY) / n;
   for (let k = 1; k <= n; k++) {
     const d0 = k === n ? 0 : RW.SKIRT + (n - k) * RW.RUN, d1 = RW.SKIRT + (n - k + 1) * RW.RUN, dm = (d0 + d1) / 2, ld = d1 - d0;
     const T = s.topY - (n - k) * rise, cx = s.x + s.dx * dm, cz = s.z + s.dz * dm;
-    const gy = Math.min(ground(cx, cz), ground(cx + px * W / 2, cz + pz * W / 2), ground(cx - px * W / 2, cz - pz * W / 2), ground(s.x + s.dx * d1, s.z + s.dz * d1));
+    // the lowest ground under the block, its cheeks and the step's whole run (a slope can drop away between the middle and either end or side)
+    let gy = Infinity;
+    for (const dd of [d0, dm, d1]) for (const lat of [-W / 2 - RW.CHEEK, -W / 2, 0, W / 2, W / 2 + RW.CHEEK]) gy = Math.min(gy, ground(s.x + s.dx * dd + px * lat, s.z + s.dz * dd + pz * lat));
     const low = Math.min(gy, T - 0.03) - 0.03;
     // riser block, the tread slab on it, a cheek stone at each side stepping up with the flight
     box(parts, cx, (low + T - 0.016) / 2, cz, ld, T - 0.016 - low, W - 0.012, yaw, stone(r, 0.6));
-    box(parts, cx, T - 0.008, cz, ld + 0.008, 0.016, W, yaw, new THREE.Color().setHSL(0.09, 0.05, 0.19 + 0.05 * r()));
+    box(parts, cx, T - 0.008, cz, ld + 0.008, 0.016, W, yaw, new THREE.Color().setHSL(0.09, 0.05, (0.19 + 0.05 * r()) * COPING_LIFT));
     for (const sg of [-1, 1]) box(parts, cx + px * sg * (W / 2 + RW.CHEEK / 2), (low + T + 0.03) / 2, cz + pz * sg * (W / 2 + RW.CHEEK / 2), ld, T + 0.03 - low, RW.CHEEK, yaw, stone(r, 0.3));
   }
 }
 
+/**
+ * How low a wall must be footed so no stone hangs over the ground: the lowest ground under the stone's foot (and, on a fill wall, a stride out past its face:
+ * a hill keeps falling there). It reads the world's own ground and not the plan's sample, because the ground can change after the wall is planned (the pad of
+ * a building staked later grades the slope away under it). Returns the ground level (u), never above the plan's; `s` is the place along the side. Pure.
+ */
+export function footAt(run: WallRun, ground: Ground, s: number, halfLen: number, planFoot: number, cut: boolean, hMax = 0): number {
+  const [tx, tz] = TAN[run.side], [nx, nz] = NOR[run.side], [ox, oz] = run.pts[0];
+  let low = planFoot;
+  const outs = cut ? [0, DEPTH / 2, DEPTH, DEPTH + BATTER * 0.45, cutBack(hMax)] : [fillBack(hMax), RW.SKIRT - DEPTH, RW.SKIRT, RW.SKIRT + FOOT_OUT];
+  for (const ds of [-halfLen, 0, halfLen]) for (const out of outs) {
+    const sc = s + ds;
+    low = Math.min(low, ground(ox + tx * sc + nx * out, oz + tz * sc + nz * out));
+  }
+  return low;
+}
+
 /** One stretch of wall, near: courses of stones filling each gap between stairs. */
-function stretchNear(parts: THREE.BufferGeometry[], plan: PadPlan, run: WallRun, i0: number, i1: number, k: number, r: () => number): void {
+function stretchNear(parts: THREE.BufferGeometry[], plan: PadPlan, run: WallRun, i0: number, i1: number, k: number, r: () => number, ground: Ground): void {
   const [tx, tz] = TAN[run.side], [nx, nz] = NOR[run.side], [ox, oz] = run.pts[0], yaw0 = Math.atan2(-tz, tx);
   const seg = Math.hypot(run.pts[1][0] - run.pts[0][0], run.pts[1][1] - run.pts[0][1]);
   const sA = i0 * seg, sB = i1 * seg;
-  const cut = run.h[Math.round((i0 + i1) / 2)] > 0;
+  /** Signed retained height at s (+ cut, - fill), and whether the wall there is a cut: a stretch can turn from cut to fill where the slope does (no sample between is under the trim), so each stone takes its own. */
+  const signedAt = (s: number): number => {
+    const f = Math.max(i0, Math.min(i1, s / seg)), i = Math.min(i1 - 1, Math.floor(f)), u = f - i;
+    return run.h[i] * (1 - u) + run.h[i + 1] * u;
+  };
+  const cutAt = (s: number): boolean => signedAt(s) > 0;
   /** Wall height (full, u) at s along the side. */
   const Hat = (s: number): number => {
     const f = Math.max(i0, Math.min(i1, s / seg)), i = Math.min(i1 - 1, Math.floor(f)), u = f - i;
     return Math.abs(run.h[i]) * (1 - u) + Math.abs(run.h[i + 1]) * u;
   };
-  const bottomAt = (_s: number, H: number): number => (cut ? plan.y : plan.y - H) - EMBED;
+  const planBot = (H: number, cut: boolean): number => (cut ? plan.y : plan.y - H) - EMBED;
+  let hMax = 0;
+  for (let i = i0; i <= i1; i++) hMax = Math.max(hMax, Math.abs(run.h[i]));
+  const backFill = fillBack(hMax), backCut = cutBack(hMax);
+  /** The foot of the wall at s: the plan's, or lower where the ground is lower than it was planned (falling away outside a fill wall, or graded away since). */
+  const bottomAt = (s: number, H: number, half = 0.05, cut = cutAt(s)): number => Math.min(planBot(H, cut), footAt(run, ground, s, half, planBot(H, cut) + EMBED, cut, hMax) - EMBED);
   // segments between the stairs
   const gaps = stairGaps(run, plan.stairs).filter(g => g[1] > sA && g[0] < sB);
   const spans: Array<[number, number]> = [];
@@ -95,7 +143,7 @@ function stretchNear(parts: THREE.BufferGeometry[], plan: PadPlan, run: WallRun,
   if (sB - cur > 0.03) spans.push([cur, sB]);
   // the courses sit on one grid for the whole stretch (from its lowest footing), so they run level however the ground falls
   let ref = Infinity;
-  for (let i = i0; i <= i1; i++) ref = Math.min(ref, bottomAt(0, Math.abs(run.h[i])));
+  for (let i = i0; i <= i1; i++) ref = Math.min(ref, bottomAt(i * seg, Math.abs(run.h[i]), seg / 2, run.h[i] > 0));
   for (const [a, b] of spans) {
     for (let j = 0, base = 0; j < 40; j++) {
       const ch = COURSE;                       // every course the same height, so the courses run level along the wall
@@ -108,7 +156,7 @@ function stretchNear(parts: THREE.BufferGeometry[], plan: PadPlan, run: WallRun,
       for (let q = 0; q < n0; q++) {
         const L = (b - a) * lens[q] / tot, sc = s + L / 2;
         s += L;
-        const H = Hat(sc), bot = bottomAt(sc, H), top = bot + (H + EMBED) * k;
+        const cut = cutAt(sc), H = Hat(sc), bot = bottomAt(sc, H, L / 2, cut), top = bot + (planBot(H, cut) + H + EMBED - bot) * k;
         const y0 = ref + base;
         if (y0 + ch <= bot + 0.01) { any = true; continue; }       // (this course is under the ground here: the next may not be)
         if (y0 > top - ch * 0.55) continue;
@@ -117,7 +165,8 @@ function stretchNear(parts: THREE.BufferGeometry[], plan: PadPlan, run: WallRun,
         any = true;
         // the face leans back with the batter; a stone may sit a little in from it, never proud of it
         const setback = (y0 - ref) * BATTER, face = cut ? setback : RW.SKIRT - setback;
-        const jit = r() * 0.008, dep = DEPTH, dc = cut ? face + jit + dep / 2 : face - jit - dep / 2;
+        const jit = r() * 0.008, front = cut ? face + jit : face - jit, back0 = cut ? backCut : backFill;
+        const dep = Math.abs(back0 - front), dc = (front + back0) / 2;
         const wx = ox + tx * sc + nx * dc, wz = oz + tz * sc + nz * dc;
         const low = Math.max(0, 1 - (y0 - bot) / 0.12);
         box(parts, wx, yb + hh / 2, wz, L - 0.004, hh, dep, yaw0, stone(r, low));
@@ -129,34 +178,60 @@ function stretchNear(parts: THREE.BufferGeometry[], plan: PadPlan, run: WallRun,
     // the coping: flat slabs along the top, a little proud of the face and the back
     const n1 = Math.max(1, Math.round((b - a) / 0.13));
     for (let q = 0; q < n1; q++) {
-      const s0 = a + (b - a) * q / n1, s1 = a + (b - a) * (q + 1) / n1, sc = (s0 + s1) / 2, H = Hat(sc), bot = bottomAt(sc, H), top = bot + H + EMBED;
-      const setback = (top - bot) * BATTER, face = cut ? setback : RW.SKIRT - setback, dd = DEPTH + 0.03;
-      const dc = cut ? face + DEPTH / 2 : face - DEPTH / 2;
-      box(parts, ox + tx * sc + nx * dc, top + COPING_T / 2 - 0.002, oz + tz * sc + nz * dc, (s1 - s0) - 0.004, COPING_T, dd, yaw0, new THREE.Color().setHSL(0.1, 0.03, 0.17 + 0.06 * r()));
+      const s0 = a + (b - a) * q / n1, s1 = a + (b - a) * (q + 1) / n1, sc = (s0 + s1) / 2, cut = cutAt(sc), H = Hat(sc), top = planBot(H, cut) + H + EMBED;
+      const setback = (top - ref) * BATTER, face = cut ? setback : RW.SKIRT - setback;
+      let dd = 0;   // (leaning back from the same base as the courses: from the plan's foot it would stand proud of them wherever the footing went deeper)
+      const dc = cut ? (face - 0.015 + backCut) / 2 : (face + 0.015 + backFill) / 2;
+      dd = cut ? backCut - face + 0.015 : face + 0.015 - backFill;
+      box(parts, ox + tx * sc + nx * dc, top + COPING_T / 2 - 0.002, oz + tz * sc + nz * dc, (s1 - s0) - 0.004, COPING_T, dd, yaw0, new THREE.Color().setHSL(0.1, 0.03, (0.17 + 0.06 * r()) * COPING_LIFT));
     }
     // weep holes: a dark square low in the face every couple of metres, with a lip of drain pipe
     const nh = Math.floor((b - a) / 0.4);
     for (let q = 0; q < nh && Hat((a + b) / 2) > 0.09; q++) {
-      const sc = a + (b - a) * (q + 0.5) / nh, H = Hat(sc), bot = bottomAt(sc, H), setback = 0.05 * BATTER, face = cut ? setback : RW.SKIRT - setback;
+      const sc = a + (b - a) * (q + 0.5) / nh, cut = cutAt(sc), H = Hat(sc), bot = bottomAt(sc, H, 0.02, cut), setback = 0.05 * BATTER, face = cut ? setback : RW.SKIRT - setback;
       const dc = cut ? face - 0.004 : face + 0.004;
       box(parts, ox + tx * sc + nx * dc, bot + EMBED + 0.07, oz + tz * sc + nz * dc, 0.034, 0.022, 0.012, yaw0, new THREE.Color(0.04, 0.04, 0.045));
     }
   }
 }
 
+
+/** A slab whose front face leans back by `lean` (u) from its foot to its top, the back upright: a battered wall in one box. `cut`: the front is the side toward the pad (the wall is in the hill). */
+function leanSlab(parts: THREE.BufferGeometry[], cx: number, y0: number, cz: number, sx: number, sy: number, sz: number, yaw: number, c: THREE.Color, lean: number, cut: boolean): void {
+  const g = new THREE.BoxGeometry(sx, sy, sz), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const front = cut ? p.getZ(i) > 0 : p.getZ(i) < 0;     // (a box's local +z is the way into the pad, -z the way out of it)
+    if (front) p.setZ(i, p.getZ(i) + (cut ? -1 : 1) * lean * (p.getY(i) + sy / 2) / Math.max(sy, 1e-6));
+  }
+  g.rotateY(yaw).translate(cx, y0 + sy / 2, cz);
+  const n = g.attributes.position.count, a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) c.toArray(a, i * 3);
+  g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+  g.deleteAttribute('uv');
+  const ng = g.toNonIndexed();
+  ng.computeVertexNormals();
+  g.dispose();
+  parts.push(ng);
+}
+
 /** The far version of one stretch: a battered slab per sample pair and a coping line. */
-function stretchFar(parts: THREE.BufferGeometry[], plan: PadPlan, run: WallRun, i0: number, i1: number, k: number): void {
+function stretchFar(parts: THREE.BufferGeometry[], plan: PadPlan, run: WallRun, i0: number, i1: number, k: number, ground: Ground): void {
   const [tx, tz] = TAN[run.side], [nx, nz] = NOR[run.side], yaw0 = Math.atan2(-tz, tx);
-  const cut = run.h[Math.round((i0 + i1) / 2)] > 0, c = new THREE.Color().setHSL(0.08, 0.08, 0.12), cc = new THREE.Color().setHSL(0.09, 0.05, 0.19);
+  const c = new THREE.Color().setHSL(0.08, 0.08, 0.12 * LIFT), cc = new THREE.Color().setHSL(0.09, 0.05, 0.19 * COPING_LIFT);
   const gaps = stairGaps(run, plan.stairs), [ox, oz] = run.pts[0];
   const seg = Math.hypot(run.pts[1][0] - run.pts[0][0], run.pts[1][1] - run.pts[0][1]);
   for (let i = i0; i < i1; i++) {
     const s0 = i * seg, s1 = (i + 1) * seg, sc = (s0 + s1) / 2;
     if (gaps.some(g => sc > g[0] - seg / 2 && sc < g[1] + seg / 2)) continue;
-    const H = (Math.abs(run.h[i]) + Math.abs(run.h[i + 1])) / 2, bot = (cut ? plan.y : plan.y - H) - EMBED, hh = (H + EMBED) * k;
-    const dc = cut ? 0.06 : RW.SKIRT - 0.06;
-    box(parts, ox + tx * sc + nx * dc, bot + hh / 2, oz + tz * sc + nz * dc, seg * 1.01, hh, 0.12, yaw0, c);
-    if (k > 0.999) box(parts, ox + tx * sc + nx * (cut ? 0.07 : RW.SKIRT - 0.07), bot + hh + COPING_T / 2, oz + tz * sc + nz * (cut ? 0.07 : RW.SKIRT - 0.07), seg * 1.01, COPING_T, 0.14, yaw0, cc);
+    const cut = run.h[i] + run.h[i + 1] > 0, H = (Math.abs(run.h[i]) + Math.abs(run.h[i + 1])) / 2, pb = (cut ? plan.y : plan.y - H) - EMBED;
+    const bot = Math.min(pb, footAt(run, ground, sc, seg / 2, pb + EMBED, cut) - EMBED), hh = (pb + H + EMBED - bot) * k;
+    // the face leans back with the same batter as the stones (a vertical slab would stand proud of the near wall's top by a hand's breadth)
+    const lean = hh * BATTER, depth = Math.max(0.12, lean + 0.05), dc = cut ? depth / 2 : RW.SKIRT - depth / 2;     // (a tall wall is a deeper slab, so the lean never reaches the back)
+    leanSlab(parts, ox + tx * sc + nx * dc, bot, oz + tz * sc + nz * dc, seg * 1.01, hh, depth, yaw0, c, lean, cut);
+    if (k > 0.999) {
+      const top = bot + hh, topFace = cut ? lean : RW.SKIRT - lean, back = cut ? depth : RW.SKIRT - depth, cdc = (topFace + back) / 2, cd = Math.abs(topFace - back) + 0.015;
+      box(parts, ox + tx * sc + nx * (cdc + (cut ? -0.0075 : 0.0075)), top + COPING_T / 2, oz + tz * sc + nz * (cdc + (cut ? -0.0075 : 0.0075)), seg * 1.01, COPING_T, cd, yaw0, cc);
+    }
   }
 }
 
@@ -165,8 +240,8 @@ export function wallGeometry(plan: PadPlan, k: number, ground: Ground, seed: num
   if (k <= 0.02 || !plan.runs.length) return null;
   const parts: THREE.BufferGeometry[] = [], r = mulberry32(seed);
   for (const run of plan.runs) for (const [i0, i1] of wallStretches(run)) {
-    if (detail === 'near') stretchNear(parts, plan, run, i0, i1, k, r);
-    else stretchFar(parts, plan, run, i0, i1, k);
+    if (detail === 'near') stretchNear(parts, plan, run, i0, i1, k, r, ground);
+    else stretchFar(parts, plan, run, i0, i1, k, ground);
   }
   if (k > 0.999) for (const s of plan.stairs) stairParts(parts, s, ground, r);
   if (!parts.length) return null;
@@ -177,7 +252,25 @@ export function wallGeometry(plan: PadPlan, k: number, ground: Ground, seed: num
 
 const DIST: Record<Quality, number> = { high: 24, medium: 17, low: 10 };
 
-interface WallEntry { plan: PadPlan; k: number; seed: number; built: string; near: THREE.Mesh | null; far: THREE.Mesh | null; isFar: boolean }
+/**
+ * A fingerprint of the ground a wall is footed in (what `footAt` reads under every sample of every run, to the half-centimeter). A wall is drawn from the
+ * ground as it was when it was built; when the ground there changes afterward (the pad of a building staked later grades the slope away beside it) the
+ * fingerprint changes and the wall is footed again. Pure.
+ */
+export function wallGroundSig(plan: PadPlan, ground: Ground): string {
+  let h = 0, n = 0;
+  for (const run of plan.runs) {
+    const seg = Math.hypot(run.pts[1][0] - run.pts[0][0], run.pts[1][1] - run.pts[0][1]);
+    for (let i = 0; i < run.h.length; i++) {
+      const cut = run.h[i] > 0;
+      h = (h * 31 + Math.round(footAt(run, ground, i * seg, seg / 2, 1e3, cut, plan.maxH) * 200)) | 0;
+      n++;
+    }
+  }
+  return `${n}:${h}`;
+}
+
+interface WallEntry { plan: PadPlan; k: number; seed: number; built: string; gsig: string; near: THREE.Mesh | null; far: THREE.Mesh | null; isFar: boolean }
 
 /** All the walls on the place: builds and swaps their meshes, answers what a walker may cross. */
 export class RetainWallLayer {
@@ -187,6 +280,7 @@ export class RetainWallLayer {
   /** Counts up when a wall is added, removed or finishes (the people's routes and the trails plan again). */
   version = 0;
   private _clock = 0;
+  private _sigClock = 0;
 
   constructor() { this.group.name = 'retaining_walls'; }
 
@@ -201,7 +295,7 @@ export class RetainWallLayer {
       have.plan = plan; have.k = kq;
       if (changed) this.version++;
     } else {
-      this._walls.set(id, { plan, k: kq, seed, built: '', near: null, far: null, isFar: false });
+      this._walls.set(id, { plan, k: kq, seed, built: '', gsig: '', near: null, far: null, isFar: false });
       this.version++;
     }
   }
@@ -218,6 +312,7 @@ export class RetainWallLayer {
     for (const m of [w.near, w.far]) if (m) { this.group.remove(m); m.geometry.dispose(); }
     w.near = w.far = null;
     w.built = '';
+    w.gsig = '';
   }
 
   /** Walls this far along (> 0.5): the ones that stop a walk. */
@@ -240,15 +335,62 @@ export class RetainWallLayer {
 
   get count(): number { return this._walls.size; }
 
+  /** Changes whenever a wall is added, removed, grows or is footed again (what `toeBands` would give changes with it). */
+  toeKey(): string {
+    let k = `${this._walls.size}`;
+    for (const [id, w] of this._walls) k += `|${id}:${w.k}:${w.gsig}`;
+    return k;
+  }
+
+  /**
+   * The line along the foot of every standing wall, in short pieces, for the contact-shadow layer's wall-base band: where the face meets the ground, which side is
+   * open (`ox`, `oz`, the outward unit vector: away from the pad for a fill wall, onto the pad for a cut wall) and how tall the wall is there (u). Stair gaps are left out.
+   */
+  toeBands(): Array<{ x0: number; z0: number; x1: number; z1: number; ox: number; oz: number; h: number }> {
+    const out: Array<{ x0: number; z0: number; x1: number; z1: number; ox: number; oz: number; h: number }> = [];
+    for (const w of this._walls.values()) {
+      if (!this._standing(w)) continue;
+      for (const run of w.plan.runs) {
+        const [tx, tz] = TAN[run.side], [nx, nz] = NOR[run.side], [ox, oz] = run.pts[0];
+        const seg = Math.hypot(run.pts[1][0] - run.pts[0][0], run.pts[1][1] - run.pts[0][1]);
+        const gaps = stairGaps(run, w.plan.stairs);
+        for (const [i0, i1] of wallStretches(run)) {
+          let a = i0 * seg;
+          const b = i1 * seg, spans: Array<[number, number]> = [];
+          for (const [g0, g1] of gaps) { if (g1 <= a || g0 >= b) continue; if (g0 - a > 0.05) spans.push([a, g0]); a = Math.max(a, g1); }
+          if (b - a > 0.05) spans.push([a, b]);
+          for (const [sa, sb] of spans) {
+            const m = Math.max(1, Math.ceil((sb - sa) / 0.3));
+            for (let q = 0; q < m; q++) {
+              const s0 = sa + (sb - sa) * q / m, s1 = sa + (sb - sa) * (q + 1) / m, sm = (s0 + s1) / 2;
+              const f = Math.max(i0, Math.min(i1, sm / seg)), i = Math.min(i1 - 1, Math.floor(f)), u = f - i, hs = run.h[i] * (1 - u) + run.h[i + 1] * u;
+              if (Math.abs(hs) < 0.03) continue;
+              const cut = hs > 0, face = cut ? 0 : RW.SKIRT, sg = cut ? -1 : 1;
+              const e = (s1 - s0) * 0.12;   // (each piece reaches a little into its neighbors: the ends fade, so the overlap fills the notch a tilt change leaves)
+              out.push({ x0: ox + tx * (s0 - e) + nx * face, z0: oz + tz * (s0 - e) + nz * face, x1: ox + tx * (s1 + e) + nx * face, z1: oz + tz * (s1 + e) + nz * face, ox: nx * sg, oz: nz * sg, h: Math.abs(hs) });
+            }
+          }
+        }
+      }
+    }
+    return out;
+  }
+
   /** Rebuild what changed (a couple of walls a frame) and swap near / far by the camera's distance. */
   update(cam: THREE.Vector3, tier: Quality, ground: Ground, dt: number, budget = 2): void {
     this._clock -= dt;
+    this._sigClock -= dt;
     let built = 0;
+    // the ground may have been regraded since a wall was drawn: look again twice a second and foot the walls whose ground moved
+    const probe = this._sigClock <= 0;
+    if (probe) this._sigClock = 0.5;
     for (const [id, w] of this._walls) {
+      if (probe && w.built) { const g = wallGroundSig(w.plan, ground); if (w.gsig && g !== w.gsig) w.built = ''; else w.gsig = g; }
       const key = `${w.k}|${w.plan.y.toFixed(3)}|${w.plan.rect.x0.toFixed(2)},${w.plan.rect.z0.toFixed(2)}`;
       if (key !== w.built && built < budget) {
         this._dispose(w);
         w.built = key;
+        w.gsig = wallGroundSig(w.plan, ground);
         built++;
         const mk = (detail: 'near' | 'far'): THREE.Mesh | null => {
           const g = wallGeometry(w.plan, w.k, ground, w.seed, detail);

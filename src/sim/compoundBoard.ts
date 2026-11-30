@@ -8,6 +8,7 @@
  * redraws every frame still computes it about once a day.
  */
 import { roadPostLine } from './roadPost';
+import { neighborBoardItems } from './neighborBoard';
 import type { Pt } from './perimeter';
 import { isFinished, holdReason } from './construction';
 import { defenseReport, type Check } from './defenseReport';
@@ -21,7 +22,7 @@ import { suggestions, type SuggestionAct } from './guidance';
 import { needsHookup, powerOnPlace } from './hookups';
 import { THREAT_NAME, threatOn } from './threatState';
 import { DISASTERS } from './disaster';
-import { stuckAction, stuckProject } from './stalls';
+import { stuckAction, stuckProject, theLabel } from './stalls';
 import { KIT } from '../game/buildkit/kit';
 import { dayIndex, type GameState } from './state';
 import { pluralize } from './words';
@@ -37,6 +38,10 @@ export interface BoardLine {
   tone: BoardTone;
   /** The number behind the value (food days, defense score, average morale) for the top-bar chips; absent for power and water. */
   n?: number;
+  /** The first-run state of a thin pantry (day 0, nobody hungry yet): shown calm amber, not alarm red, with the first step beside it. */
+  first?: boolean;
+  /** Peacetime, nobody hungry, a thin pantry: calm yellow "nothing put by" until a warning window, a collapse or hunger turns it red. */
+  calm?: boolean;
   /** Where the row itself jumps to. */
   open: BoardAct;
   /** The one-click fix when the checklist has one (never a requirement). */
@@ -59,6 +64,22 @@ export interface CompoundBoard {
 }
 
 /** How many of each list the page shows (the rest is one tap away in its own tab). */
+/**
+ * A thin pantry on the very first day, before the family has gone hungry: a starting state, not an emergency. The board shows it amber with the
+ * first step beside it (the sim is untouched: the days of food are what they were). From day 1 on, or in a collapse, it is red as before.
+ */
+export function openingFood(s: GameState, hungry: boolean, days: number): boolean {
+  return !hungry && days < BOARD.foodBad && dayIndex(s.clock.t) < 1 && s.disaster.phase !== 'impact' && s.disaster.phase !== 'survival';
+}
+
+/**
+ * A thin pantry in peacetime, before any collapse has been warned of and before anybody is hungry (Cozy can sit like this for years): "nothing put by",
+ * calm yellow. It turns red in the warning window, in a collapse, or the moment the family goes hungry.
+ */
+export function calmFood(s: GameState, hungry: boolean, days: number): boolean {
+  return !hungry && days < BOARD.foodBad && s.disaster.phase === 'peace' && !openingFood(s, hungry, days);
+}
+
 export const BOARD = { gaps: 3, threats: 4, decisions: 4, waterDaysOk: 7, foodWarn: RUNWAY.food.warn, foodBad: RUNWAY.food.bad, moraleWarn: 55, moraleBad: 40 } as const;
 
 const open = (right: Extract<BoardAct, { type: 'open' }>['right'], supplies?: 'stores' | 'farm'): BoardAct => ({ type: 'open', right, ...(supplies ? { supplies } : {}) });
@@ -101,8 +122,10 @@ export function compoundBoard(s: GameState, drive?: readonly Pt[]): CompoundBoar
     const n = Math.round(Math.min(d, 999));
     const growing = o?.done && o.line === 'Growing';
     const value = `${growing ? 'growing, ' : ''}${days(n)} of food on hand`;
-    const tone: BoardTone = hungry || n < BOARD.foodBad ? (growing && !hungry ? 'warn' : 'bad') : n < BOARD.foodWarn && !growing ? 'warn' : 'good';
-    vitals.push({ id: 'food', label: 'Food', value, tone, n, open: open('supplies', 'stores'), fix: fixOf(o) }); }
+    const first = openingFood(s, hungry, n);
+    const calm = calmFood(s, hungry, n);
+    const tone: BoardTone = hungry || n < BOARD.foodBad ? (growing && !hungry ? 'warn' : first || calm ? 'warn' : 'bad') : n < BOARD.foodWarn && !growing ? 'warn' : 'good';
+    vitals.push({ id: 'food', label: 'Food', value, tone, n, ...(first ? { first: true } : {}), ...(calm ? { calm: true } : {}), open: open('supplies', 'stores'), fix: fixOf(o) }); }
 
   // defense (the score, and the weakest failing checks come under "Gaps")
   vitals.push({ id: 'defense', label: 'Defense', value: `${dr.label}, ${dr.score} of 100`, tone: dr.tone, n: dr.score, open: open('defense'), fix: undefined });
@@ -147,11 +170,12 @@ export function compoundBoard(s: GameState, drive?: readonly Pt[]): CompoundBoar
   if (s.gate.pending) decisions.push({ id: 'gate', text: `Someone is at the gate: ${s.gate.pending.title}`, tone: 'warn' });
   if (s.gate.aftermath) decisions.push({ id: 'aftermath', text: 'Raiders lie wounded on the drive: say what happens to them', tone: 'warn' });
   { const stuck = stuckProject(s);   // days of waiting with the cash in hand: first on the list, one click to fix
-    if (stuck) decisions.unshift({ id: 'stalled', text: `${stuck.escalated ? 'STUCK: ' : ''}${stuckAction(stuck)}: the ${stuck.label} has been stuck ${pluralize(stuck.days, 'day')}${stuck.others > 0 ? ` (+${stuck.others} more stuck)` : ''}`, tone: 'bad', act: { label: 'Order', act: { type: 'order', lines: stuck.lines } } }); }
+    if (stuck) decisions.unshift({ id: 'stalled', text: `${stuck.escalated ? 'STUCK: ' : ''}${stuckAction(stuck)}: ${theLabel(stuck.label)} has been stuck ${pluralize(stuck.days, 'day')}${stuck.others > 0 ? ` (+${stuck.others} more stuck)` : ''}`, tone: 'bad', act: { label: 'Order', act: { type: 'order', lines: stuck.lines } } }); }
   { const held = s.structures.filter(st => !isFinished(st) && holdReason(s, st));
     if (held.length && !decisions.some(d => d.id === 'stalled')) decisions.push({ id: 'held', text: `${held.length} ${held.length === 1 ? 'project is' : 'projects are'} stuck: ${holdReason(s, held[0])}`, tone: 'warn', act: { label: 'Projects', act: { type: 'select', id: held[0].id } } }); }
   { const hook = needsHookup(s);
     if (hook.length) decisions.push({ id: 'hookups', text: `${cap(hook[0].name.replace(/_/g, ' '))}: ${hook[0].todo}${hook.length > 1 ? ` (+${hook.length - 1} more)` : ''}`, tone: 'warn', act: { label: 'Utilities', act: open('utilities') } }); }
+  for (const it of neighborBoardItems(s)) decisions.push({ ...it, act: { label: 'Outside', act: open('outside') } });
   for (const x of suggestions(s, 2, OP_COVERED)) {
     if (x.id === 'stalled') continue;   // (it is the first line above)
     const a = x.acts?.map(y => ({ label: y.label, act: asAct(y.act) })).find(y => y.act) as { label: string; act: BoardAct } | undefined;

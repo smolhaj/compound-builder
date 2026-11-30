@@ -6,7 +6,7 @@ import {
   CALM_MIN, CALM_RISE, HELP_CAP, MORALE_CAP, RETURN_BAND, calmStep, dayLift, nextScore, returnsAt, ritualDay, ritualHelp, ritualHour, ritualKind, ritualMorale, ritualsOf, stanceOf, tableSet,
 } from './rituals';
 import { mindDay, mindOf } from './mind';
-import { dayIndex } from './state';
+import { calendarOf, dayIndex } from './state';
 
 const game = (seed = 3) => { const g = newGame(seed, 105, 2027, { site: CLASSIC }); g.disaster.tracks.law = 1; return g; };
 const toHour = (g: GameState, hour: number, days = 1): GameState => {
@@ -100,7 +100,7 @@ describe('in the engine', () => {
   });
   it('writes a birthday supper into the chronicle, once, and respects the yearly cap', () => {
     const g = game(7);
-    const p = g.people[0]; p.kin = true;
+    const p = g.people[0]; p.kin = true; p.age = 40;
     const R = ritualsOf(g);
     const doy = ((g.clock.startDoy - 1 + dayIndex(g.clock.t - 0.5)) % 365) + 1;
     p.bday = doy;
@@ -111,6 +111,37 @@ describe('in the engine', () => {
     expect(g.lineage.chronicle.length).toBe(before + 1);
     expect(g.lineage.chronicle.at(-1)!.kind).toBe('home');
     ritualHour(g, 18);
+  });
+  it('writes no supper line for an ordinary birthday (the yearly digest has it)', () => {
+    const g = game(7);
+    const p = g.people[0]; p.kin = true; p.age = 9;
+    const R = ritualsOf(g);
+    p.bday = ((g.clock.startDoy - 1 + dayIndex(g.clock.t - 0.5)) % 365) + 1;
+    for (const q of g.people) R.today[q.id] = { dinner: true };
+    const before = g.lineage.chronicle.length;
+    expect(ritualDay(g).some(l => l.includes('turned'))).toBe(false);
+    expect(g.lineage.chronicle.length).toBe(before);
+  });
+  it('writes no supper line at 18 even before the coming-of-age line exists (lineage runs after)', () => {
+    const g = game(7);
+    const p = g.people[0]; p.kin = true; p.age = 18;
+    const R = ritualsOf(g);
+    p.bday = ((g.clock.startDoy - 1 + dayIndex(g.clock.t - 0.5)) % 365) + 1;
+    for (const q of g.people) R.today[q.id] = { dinner: true };
+    expect(ritualDay(g).some(l => l.includes('turned'))).toBe(false);
+  });
+  it('gives a person who came of age this year one line, not a coming-of-age line and a cake line', () => {
+    const g = game(7);
+    const p = g.people[0]; p.kin = true; p.age = 18;
+    const R = ritualsOf(g);
+    const doy = ((g.clock.startDoy - 1 + dayIndex(g.clock.t - 0.5)) % 365) + 1;
+    p.bday = doy;
+    const year = calendarOf(g.clock).year;
+    g.lineage.chronicle.push({ t: g.clock.t, year, kind: 'coming', text: `${p.first} turned 18 and found work as a plumber.` });
+    for (const q of g.people) R.today[q.id] = { dinner: true };
+    const lines = ritualDay(g);
+    expect(lines.some(l => l.includes('cake'))).toBe(false);
+    expect(g.lineage.chronicle.filter(c => c.text.startsWith(`${p.first} turned`))).toHaveLength(1);
   });
 });
 

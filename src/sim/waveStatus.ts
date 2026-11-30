@@ -4,7 +4,7 @@
  */
 import { diffOf } from './difficulty';
 import { strengthOf } from './encounters';
-import { WAVE, crewFactor, intensity, nextWaveDay, phaseOf, type WavePhase } from './waves';
+import { WAVE, crewFactor, lullOf, intensity, nextWaveDay, waveEndDay, phaseOf, type WavePhase } from './waves';
 import { dayIndex, type GameState } from './state';
 import { pluralize } from './words';
 
@@ -37,7 +37,11 @@ export function waveStatus(s: GameState): WaveStatus | null {
   if (d.tracks.law >= WAVE.LAW_END) {
     return w.n > 0 ? { phase: 'over', next: w.n + 1, done: w.n, peak: WAVE.PEAK, daysTo: 0, threat: 0, chip: 'No more waves', tone: 'good', explain: 'The county has order again. Nobody is organizing raids.', expect: '' } : null;
   }
-  const due = nextWaveDay(s.seed, Math.floor(d.hitAt), w, wt.lull), phase = phaseOf(day, due), daysTo = Math.max(0, due - day), next = w.n + 1;
+  const due = nextWaveDay(s.seed, Math.floor(d.hitAt), w, lullOf(d));
+  const end = waveEndDay(d);
+  if (due >= end && day < end) return { phase: 'quiet', next: w.n + 1, done: w.n, peak: WAVE.PEAK, daysTo: end - day, threat: 0, chip: `Front stalemates in ${pluralize(end - day, 'day')}`, tone: 'good', explain: 'The front is settling into a stalemate. No further wave is due before it does.', expect: '' };
+  if (due >= end) return { phase: 'over', next: w.n + 1, done: w.n, peak: WAVE.PEAK, daysTo: 0, threat: 0, chip: 'Front stalemated', tone: 'good', explain: 'The front has stalemated. The columns that sent raiders are dug in or gone home, and no more waves are coming.', expect: '' };
+  const phase = phaseOf(day, due), daysTo = Math.max(0, due - day), next = w.n + 1;
   const f = crewFactor(next, strengthOf(s), wt.wave);
   const when = daysTo === 0 ? 'today' : daysTo === 1 ? 'tomorrow' : `in ${pluralize(daysTo, 'day')}`;
   const chip = phase === 'arriving' ? `Wave ${next}: today` : `Wave ${next} ${when}`;

@@ -115,7 +115,7 @@ export type BattleEvent =
    * A ladder stands from the ground at (fx, fz) up to (x, z) at height `h` (cutscene only): the climbers' prop. Nobody is above the ground except on a real
    * surface (a roof, a tower, a built deck or fighting step) or on a ladder like this one (sim/standingSurfaces.ts, sim/cutLive.ts `elevateOnProps`).
    */
-  | { t: number; kind: 'ladder'; x: number; z: number; h: number; fx: number; fz: number }
+  | { t: number; kind: 'ladder'; x: number; z: number; h: number; fx: number; fz: number; /** The climber the ladder is for: once he has used it and left (or is down) it is laid flat and picked up. */ unit?: string }
   /** Goes to ground at (x, z): a closet or the cellar hatch (not drawn until found), a corner, under a bed. */
   | { t: number; kind: 'hide'; unit: string; x: number; z: number; how: 'closet' | 'cellar' | 'corner' | 'under_bed' }
   /** Rooted to the spot, hands to the face. */
@@ -163,6 +163,12 @@ export type BattleEvent =
   | { t: number; kind: 'probe'; unit: string; what: 'rifle' | 'sledge' | 'saw' | 'torch' | 'pry'; x: number; z: number; /** Unit vector pointing out of the dome at the spot. */ ox: number; oz: number; tier: 'earthen' | 'geodesic' | 'glass' | 'arcology'; holds: boolean; secs?: number }
   /** A raider fires at the shell (presentation only, no wound, no hit on anyone: sim/dome/domeBeats.ts). `bounce`: the round glances off, or comes back at the shooter, who is rocked for `down` seconds (never a wound). (x, z) is the point on the shell; (ox, oz) the outward unit vector. */
   | { t: number; kind: 'dome_shot'; unit: string; x: number; z: number; ox: number; oz: number; tier: 'earthen' | 'geodesic' | 'glass' | 'arcology'; bounce: 'glance' | 'back'; down?: number }
+  /**
+   * A heavy weapon is used against a sealed dome (presentation only, sim/dome/heavyFire.ts): `unit` fires `weapon` from (fx, fz) at the shell point (x, z) at height `y`,
+   * (ox, oz) the outward unit vector. It marks nobody and nothing: the shell takes no damage, the household is never hit. `prop`: the tank or truck that is driven up for it
+   * (shown for `hold` seconds, then gone).
+   */
+  | { t: number; kind: 'heavy'; unit: string; weapon: 'rpg' | 'tank' | 'hmg' | 'amr' | 'mortar' | 'thermite' | 'charge' | 'vbied'; x: number; z: number; y: number; ox: number; oz: number; fx: number; fz: number; hold: number }
   /** Someone at the shell makes a sign at the crew (presentation only): a wave-off, a pointing at the gate, a raised fist, facing (x, z). */
   | { t: number; kind: 'gesture'; unit: string; what: 'wave' | 'point' | 'fist'; x: number; z: number; secs: number }
   | { t: number; kind: 'end'; result: 'repelled' | 'fled' | 'breached' | 'overrun' };
@@ -220,6 +226,8 @@ export interface RaidFacts {
   result: 'repelled' | 'fled' | 'breached' | 'overrun';
   /** The crew got through the line at some point (even if it was then beaten back out of the yard). */
   linePassed: boolean;
+  /** (raid fairness) How many of the family went to a hiding place when the line fell (a bunker, a tunnel, an inner ring). */
+  hid?: number;
   /** Raiders in the yard were driven back out (result `repelled` or `fled` after the line was passed). */
   beatenBack: boolean;
   /** The furthest stage the crew reached: the wall, the yard, the main house. */

@@ -10,6 +10,7 @@
 import type { FireMark } from '../../sim/fireRisk';
 import * as THREE from 'three';
 import type { ShadeGrid } from '../../sim/shade';
+import { activePalette, PALETTES, type PaletteId } from '../../ui/palette';
 import { T, type Lane, type SiteCandidate, type Terrain } from '../../sim/terrain';
 
 export type TerrainMode = 'off' | 'high' | 'lanes' | 'water' | 'sun' | 'shade' | 'fire';
@@ -23,6 +24,14 @@ export const TERRAIN_LEGEND: Record<Exclude<TerrainMode, 'off'>, { label: string
   shade: { label: 'Shade', tip: 'What the low winter sun misses: noon on Dec 21', legend: 'Dark blue: shaded at noon on the winter solstice, when shadows are longest (hills, buildings, evergreens; bare oaks only dim). Clear: full sun. Site solar and beds in the clear; the list below says how much of each you have shaded.' },
   sun: { label: 'Sun', tip: 'Which slopes catch the sun', legend: 'Amber: south-facing ground (up to +25% solar and warmer beds). Slate blue: north-facing ground (down to -25%, frost lingers).' },
 };
+
+/** The legend for a mode in the live palette's color words (the standard text is TERRAIN_LEGEND; this only re-words Lanes and Fire when the color-blind set is on). */
+export function terrainLegendText(mode: Exclude<TerrainMode, 'off'>, id?: PaletteId): string {
+  const base = TERRAIN_LEGEND[mode].legend, w = (id ? PALETTES[id] : activePalette()).words;
+  if (mode === 'lanes') return base.replace('Green: easy going. Amber: a scramble. Red: cliff (ladders needed). Blue: the creek (a ford).', `${w.easy}: easy going. ${w.scramble}: a scramble. ${w.cliff}: cliff (ladders needed). ${w.creek}: the creek (a ford).`);
+  if (mode === 'fire') return base.replace('green, cleared or fire-safe walls; amber, trees close in; red, trees hard against it.', `${w.fireLow}, cleared or fire-safe walls; ${w.fireMid}, trees close in; ${w.fireHigh}, trees hard against it.`).replace('Cut the trees nearest the red ones.', `Cut the trees nearest the ${w.fireHigh} ones.`);
+  return base;
+}
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
@@ -95,7 +104,7 @@ export class TerrainOverlay {
     if (this._mode === 'lanes') this._laneMarks();
     if (this._mode === 'water') this._siteMarks(['reservoir', 'hydro']);
     if (this._mode === 'high') this._siteMarks(['tower_hill', 'keep_ridge']);
-    if (this._mode === 'fire') for (const f of this._fire) this._marks.add(this._ring(f.x, f.z, 1.0 + 1.6 * f.p, f.band === 'high' ? 0xe03020 : f.band === 'moderate' ? 0xf0a020 : 0x40c060));
+    if (this._mode === 'fire') for (const f of this._fire) this._marks.add(this._ring(f.x, f.z, 1.0 + 1.6 * f.p, f.band === 'high' ? activePalette().fire.high : f.band === 'moderate' ? activePalette().fire.moderate : activePalette().fire.low));
   }
 
   /** RGBA for a cell. */
@@ -110,10 +119,11 @@ export class TerrainOverlay {
       }
       case 'lanes': {
         const c = t.cost[k];
-        if (t.creek && c >= T.COST_WATER && t.slope[k] < T.EASY) return [0.2, 0.45, 0.95, 0.5];
-        if (c < 1.6) return [0.25, 0.8, 0.35, 0.18];
-        if (c < T.COST_HARD) return [0.95, 0.75, 0.2, 0.3];
-        return [0.9, 0.2, 0.15, 0.5];
+        const L = activePalette().lane;
+        if (t.creek && c >= T.COST_WATER && t.slope[k] < T.EASY) return [...L.creek, 0.5];
+        if (c < 1.6) return [...L.easy, 0.18];
+        if (c < T.COST_HARD) return [...L.scramble, 0.3];
+        return [...L.cliff, 0.5];
       }
       case 'water': {
         // one cool family, softly layered: floodplain deepest, wet flats lighter, frost a pale lilac wash (no white stripes)

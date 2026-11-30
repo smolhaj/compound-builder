@@ -17,7 +17,7 @@
 import type { GameState } from './state';
 
 /** One death in the household and whether it has been mourned. */
-export interface Loss { id: string; at: number; mourned: boolean }
+export interface Loss { id: string; at: number; mourned: boolean; /** Friends and mentors who were close when they died (bonds.ts; optional, so no save bump needed for old ledgers). */ close?: string[] }
 
 /** The ledger (lazily made, so old saves and hand-built test states work). */
 export const lossesOf = (s: GameState): Loss[] => (s.losses ??= []);

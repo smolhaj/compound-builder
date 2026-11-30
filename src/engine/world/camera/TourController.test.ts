@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   slideMove, followGround, boxBlocker, anyBlocked, findFreeSpot, pushOutOfBoxes, walkBlocker, pickTourStops,
-  buildCinematicPath, captionStopAt, occlusionScore, TOUR_EYE_HEIGHT, TOUR_BODY_RADIUS,
+  buildCinematicPath, tourInfoFor, captionStopAt, occlusionScore, TOUR_EYE_HEIGHT, TOUR_BODY_RADIUS,
   type TourBuildingInfo, type TourBox,
   type SiteBlockedFn,
 } from './TourController';
@@ -106,6 +106,18 @@ describe('TourController — spawn + drone collision', () => {
     expect(top.y).toBeCloseTo(6.3);
     const clear = pushOutOfBoxes({ x: 5, y: 2, z: 5 }, [b], 0.3);
     expect(clear).toEqual({ x: 5, y: 2, z: 5 });
+  });
+});
+
+describe('TourController — tourInfoFor', () => {
+  it('finished buildings are tour stops, staked or half-built ones are not', () => {
+    const done = tourInfoFor({ id: 'a', kind: 'timber_cabin', name: 'Timber cabin' }, true, 0);
+    const staked = tourInfoFor({ id: 'b', kind: 'barn', name: 'Barn' }, false, 1);
+    expect(done.solid).toBe(true);
+    expect(staked.solid).toBe(false);
+    expect(done.highlight).toBe('The homestead');
+    const stops = pickTourStops([{ ...done, box: box(0, 0, 6, 6, 5) }, { ...staked, box: box(20, 20, 30, 30, 4) }]);
+    expect(stops.map(x => x.info.id)).toEqual(['a']);
   });
 });
 

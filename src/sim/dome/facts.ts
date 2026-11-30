@@ -22,6 +22,7 @@ export function domeFacts(tier: DomeTier, cells: number = TIER[tier].cells): str
   ];
   out.push(`Holds out wind to ${n(s.wind)} mph, hail to ${s.hail >= 20 ? 'any size' : `${s.hail} in`}, snow to ${n(s.snow)} lb per sq ft`);
   out.push(impervious(tier) ? 'Rifle fire, rockets and shrapnel do not get through the panels' : tier === 'earthen' ? 'Thick earth turns most bullets' : 'Does not stop a rifle: it is a glazed wall');
+  if (tier === 'arcology') out.push('Keeps everyone under it safe from every threat outside while it stands, has power and its panels are whole: raids, sieges, the ridge sniper, the draft and the requisition, fallout, fire, flood, quakes, storms, the cold, the dead and wild animals. It carries its own power plant, hydroponic beds, kitchens and water plant, so everyone under it is fed, watered and powered with no wiring and an empty pantry. You can see the food grow: a bay of tiered hydroponic racks under purple-white grow lights, with nutrient tanks, planters and a harvest cart, stands on the dome floor where there is room. Illness, old age and childbirth can still kill, and so can leaving the shell');
   out.push(`Climate: about ${n(nightKwhPerDay(tier, cells, 20, 'frost'))} kWh a day to stay frost-free on a 20 F night`);
   out.push(`Sealed with ${CREW[tier]} people and no scrubber the air lasts ${days(clock.hoursToAlarm)}`);
   out.push(`Seen from about ${SEEN[tier].day.toFixed(SEEN[tier].day < 1 ? 1 : 0)} mi by day, ${SEEN[tier].night.toFixed(SEEN[tier].night < 1 ? 1 : 0)} mi at night`);

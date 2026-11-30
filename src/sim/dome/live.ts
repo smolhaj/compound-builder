@@ -21,6 +21,8 @@ import { log } from '../economy';
 import { mulberry32 } from '../rng';
 import { nightOf } from '../housing';
 import { regionFor } from '../climate';
+import { wellYield } from '../effects';
+import { wellGalDay, wellKwhDay } from './geothermal';
 import { solarFogK } from '../fogFx';
 import { powerOnPlace } from '../hookups';
 import { DIFFICULTY } from '../difficulty';
@@ -35,10 +37,12 @@ import { climateOpts, plantWearDay } from './plantClimateLive';
 import { shellSnowDay } from './snowLive';
 import { climateCards } from './climateReadout';
 import { ventsIced } from '../snowLoad';
+import { INTAKE, hasFilteredIntake, intakeAir } from './intake';
 import type { PlantKind } from './plantUnits';
-import { damagePlant, fxOf, plantJobs, rushPlant, rushQuote, specOf, unitsOf } from './plantLive';
-import { PLANT_SHORT, plantKinds, spareProblem, spareUsd } from './plantUnits';
+import { damagePlant, fxOf, plantJobs, rawFxOf, rushPlant, rushQuote, specOf, unitsOf } from './plantLive';
+import { PLANT_SHORT, controlCanSeal, plantKinds, spareProblem, spareUsd } from './plantUnits';
 import { billUpkeep } from './upkeep';
+import { effectiveRoof, roofHazard, roofRefusal, type RoofCtx, type RoofState } from './yardRoof';
 import {
   FILTERING, LIMIT_PPM, O2, SCRUB, BED_CAP, freshAir, lockdownClock, sealedAir, advancedFilterUsd, closedEcologyUsd, scrubberUsd,
   type AirCtx, type Clock, type Filtering,
@@ -68,6 +72,8 @@ export type LifeCard = 'foul' | 'plant' | 'blight' | 'power' | 'hot' | 'loop' | 
 export type DomeAlarm = 'ok' | 'low' | 'critical';
 
 export interface DomeState {
+  /** The arcology's plant yard roof as the player set it (sim/dome/yardRoof.ts): closed (the default), vent or open; the interlocks force it shut. Optional, so no save change. */
+  yardRoof?: RoofState;
   /** Sealed (true) or open (false). */
   lockdown: boolean;
   /** Game time the lockdown began, or null. */
@@ -99,6 +105,8 @@ export interface DomeState {
   powered: boolean;
   /** The last time the fail-safe vents opened (game time), or null. */
   ventedAt: number | null;
+  /** The last time the arcology's filtered emergency intake logged a cycle (game time; optional, so no save bump). */
+  intakeAt?: number;
   /** The structure this state belongs to (set when the state is filed under `GameState.domes`). */
   id?: string;
   /** Water loop level, and the game time its pumps are down until (a fouled membrane), or 0. (All below: save v100, optional.) */
@@ -120,6 +128,11 @@ export interface DomeState {
   spares?: PlantKind[];
   /** Upkeep (maintenance, insurance, staff) the family has not been able to pay, in dollars (save v105, optional; sim/dome/upkeep.ts). */
   upkeepOwed?: number;
+  /** Geothermal and heat-rejection purchases (save v107, optional; sim/dome/geothermal.ts): air (default) / high-ambient package / cooling tower; a ground loop (half or full plant); a deep well; thermal curtains. */
+  heatRejection?: import('./geothermal').Rejection;
+  groundLoop?: import('./geothermal').LoopSize;
+  deepWell?: boolean;
+  thermalCurtain?: boolean;
 }
 
 export const newDomeState = (): DomeState => ({
@@ -267,7 +280,7 @@ function dayProfile(s: GameState): Array<{ f: number; sun: number }> {
   return ([[2, 0], [8, 0.35], [14, 1], [20, 0]] as const).map(([h, sun]) => ({ f: n.lowF + 22 * (0.5 - 0.5 * Math.cos(2 * Math.PI * (h - 5) / 24)) + (n.hot ? 12 : 0) - (n.snowy ? 4 : 0), sun: sun * season * dim }));
 }
 
-export interface DayLoad { kwh: number; climateKwh: number; auxKwh: number; loopKwh: number; airKwh: number; waterGal: number }
+export interface DayLoad { kwh: number; climateKwh: number; auxKwh: number; loopKwh: number; airKwh: number; waterGal: number; /** Cooling water the deep well covers (gallons) and the pump's draw (kWh), save v107. */ wellGal: number; wellKwh: number }
 /** A dome's draw and water for today: the climate plant over the day's weather, the house load, the water loop's pumps and the air plant while sealed. */
 export function dayLoad(s: GameState, d: DomeRef, st: DomeState = stateOf(s, d)): DayLoad {
   let clim = 0, water = 0;
@@ -275,12 +288,16 @@ export function dayLoad(s: GameState, d: DomeRef, st: DomeState = stateOf(s, d))
   for (const p of dayProfile(s)) { const l = domeLoad(d.tier, d.cells, p.f, p.sun, st.mode, { sealed: st.lockdown, dry, ...climateOpts(s, d, st, p.f) }); clim += l.kwhPerDay / 4; water += l.waterGalDay / 4; }
   const air = st.lockdown || st.filtering === 'closed' ? airPlantKw(d.tier, d.cells, st.filtering) * 24 : 0;
   const loopK = loopKw(d.tier, d.cells, st.loop ?? 'none') * 24, aux = auxKwhDay(d.tier, d.cells);
-  clim *= fxOf(s, d, st).climate;
-  return { kwh: Math.max(0.2, clim + aux + loopK + air), climateKwh: clim, auxKwh: aux, loopKwh: loopK, airKwh: air, waterGal: water };
+  const fx = fxOf(s, d, st);
+  clim *= fx.climate;
+  // a deep well makes up the cooling water through the water plant before the cistern is drawn (sim/dome/geothermal.ts)
+  const yk = wellYield(s, 'well_drilled'), wellGal = st.deepWell ? Math.min(water, wellGalDay(d.tier, yk, fx.water)) : 0, wellKwh = wellGal > 0 ? wellKwhDay(d.tier, wellGal, yk) : 0;
+  return { kwh: Math.max(0.2, clim + aux + loopK + air + wellKwh), climateKwh: clim, auxKwh: aux, loopKwh: loopK, airKwh: air, waterGal: water, wellGal, wellKwh };
 }
 
 /** The dome's draw a day (kWh), read by utilities.ts. */
 export function domeKwhDay(s: GameState, st: Structure): number {
+  if (tierOfKind(st.kind) === 'arcology') return 0;   // the arcology carries its own plant (sim/domeShelter.ts): its load is never on the compound's lines
   const d = domeOf(s, st.id);
   return d ? dayLoad(s, d).kwh : 0;
 }
@@ -294,6 +311,7 @@ export function domeLoadPriority(s: GameState, kind: string, id?: string): numbe
 
 /** Is the air plant running: wired, on the load list's served side, not seized. */
 export function planPowered(s: GameState, d: DomeRef, st: DomeState): boolean {
+  if (d.tier === 'arcology') return true;   // an integral plant: never wired to the compound, never shed, never fried (owner decision 2026-11-30)
   if (s.clock.t < st.plantDownUntil) return false;
   if (!wired(s, d.st.id)) return false;
   if (s.utilities.report?.shed?.includes(d.st.id) || s.utilities.fried.includes(d.st.id)) return false;
@@ -367,6 +385,7 @@ export function stepDome(s: GameState, dtDays: number): string[] {
 function stepOne(s: GameState, d: DomeRef, st: DomeState, dtDays: number, multi: boolean): string[] {
   const out: string[] = [], name = multi ? `The ${domeLabel(s, d).toLowerCase()}'s ` : "The dome's ";
   const hrs = dtDays * 24;
+  if (st.yardRoof && st.yardRoof !== 'closed' && roofRefusal(roofCtxOf(s, st))) { st.yardRoof = 'closed'; out.push(`${name}plant yard roof has closed itself. ${roofRefusal(roofCtxOf(s, st)) ?? ''}`); }
   const powered = planPowered(s, d, st);
   st.powered = powered;
   const o = outside(s);
@@ -417,7 +436,15 @@ function stepOne(s: GameState, d: DomeRef, st: DomeState, dtDays: number, multi:
     }
     // the fail-safe vents: bad air, or a sealed shell cooking in the sun with the plant dark
     const hot = st.indoorF >= HEAT_VENT_F;
-    if ((st.co2ppm >= LIVE.VENT_PPM || st.o2pct <= LIVE.VENT_O2 || hot) && !iced) {
+    if (hasFilteredIntake(d.tier)) {
+      // the arcology has no open vents: bad air is drawn through sealed, filtered intakes (sim/dome/intake.ts): the lockdown stays, no dust gets in, the media pays for it
+      if (st.co2ppm >= LIVE.VENT_PPM || st.o2pct <= LIVE.VENT_O2) {
+        const a = intakeAir({ co2ppm: st.co2ppm, o2pct: st.o2pct }, hrs);
+        st.co2ppm = a.co2ppm; st.o2pct = a.o2pct;
+        if (st.filtering !== 'none') st.filterHealth = Math.max(0, st.filterHealth - (INTAKE.WEAR_PER_DAY + 0.04 * dirt) * dtDays);
+        if (!st.intakeAt || s.clock.t - st.intakeAt > 1) { st.intakeAt = s.clock.t; out.push(`${name}the air had gone bad (${(st.co2ppm / 10000).toFixed(1)} percent CO2): the filtered emergency intakes are cycling. The lockdown holds and nothing from outside gets in.`); }
+      }
+    } else if ((st.co2ppm >= LIVE.VENT_PPM || st.o2pct <= LIVE.VENT_O2 || hot) && !iced) {
       st.lockdown = false; st.since = null; st.ventedAt = s.clock.t;
       out.push(hot && st.co2ppm < LIVE.VENT_PPM
         ? `${name}fail-safe vents opened on their own: the sealed shell had reached ${Math.round(st.indoorF)} F. The lockdown is over.${dirt > 0.2 ? ' There is dust in the air outside, and it is coming in.' : ''}`
@@ -455,12 +482,33 @@ export function domeWaterFlows(s: GameState, rainMmDay: number, perPersonL: numb
     const wk = fxOf(s, d, st).water;   // the water plant's share (sim/dome/plantUnits.ts): lost, the loop is off and the rain runs in unfiltered
     const rain = link ? rainCatchL(d.tier, d.cells, rainMmDay, wk > 0 ? loop : 'none') : 0;
     const re = loop !== 'none' && up && pw ? reuseL(peopleUnder(s, d), perPersonL, loop) * wk : 0;
-    const cond = d.tier !== 'earthen' ? condensateL(bedsUnder(s, d), pw) : 0, cool = dayLoad(s, d, st).waterGal * 3.785;
+    const cond = d.tier !== 'earthen' ? condensateL(bedsUnder(s, d), pw) : 0, dl = dayLoad(s, d, st), cool = (dl.waterGal - (pw ? dl.wellGal : 0)) * 3.785;
     f.rainL += rain; f.reuseL += re; f.condL += cond; f.coolL += cool;
     const own = s.domes?.[d.st.id];
     if (own) { own.cistern = link; own.rainGalDay = rain * GAL_PER_L; own.savedGalDay = (re + cond) * GAL_PER_L; own.waterGalDay = cool / 3.785; }
   }
   return f;
+}
+
+/**
+ * Drinking and household water a dome's deep well gives (liters a day). The well is a drilled well, so what the cooling plant
+ * does not draw (see `dayLoad.wellGal`) is the family's water. Counts only domes with the well fitted, wired and not fried,
+ * with a water plant still standing. `fitted` is true when any dome has the well, whatever it gives today.
+ * PROPOSED (owner to confirm, docs/DECISIONS.md 2026-11-27): the pump's extra power for household use is not charged.
+ */
+export function domeWellHousehold(s: GameState): { fitted: boolean; litersPerDay: number } {
+  let fitted = false, liters = 0;
+  for (const d of domesOf(s)) {
+    const st = stateOf(s, d);
+    if (!st.deepWell) continue;
+    fitted = true;
+    if (!wired(s, d.st.id) || s.utilities.fried.includes(d.st.id)) continue;
+    const wk = fxOf(s, d, st).water;
+    if (wk <= 0) continue;
+    const full = wellGalDay(d.tier, wellYield(s, 'well_drilled'), wk);
+    liters += Math.max(0, full - dayLoad(s, d, st).wellGal) * 3.785;
+  }
+  return { fitted, litersPerDay: liters };
 }
 
 /** Hours a hot day pushes the plant over the band before it is a decision for the player. */
@@ -546,6 +594,28 @@ export function lockdownProblem(s: GameState, on: boolean, id?: string): string 
   const st = stateOf(s, d);
   if (on && st.lockdown) return 'already sealed';
   if (!on && !st.lockdown) return 'already open';
+  // the arcology's doors and airlocks are shut from its control block (sim/dome/controlBlock.ts, Doors wing): with the block down nobody can call the seal (opening always works; PROPOSED, owner to confirm)
+  if (on && !controlCanSeal(rawFxOf(s, d, st).control)) return 'the control block is down: the airlocks cannot be shut from the Operations Room until it is repaired';
+  return null;
+}
+
+/** What the plant yard roof's interlocks read from the world (sim/dome/yardRoof.ts). */
+export function roofCtxOf(s: GameState, st: DomeState): RoofCtx {
+  const dz = s.disaster;
+  return { lockdown: st.lockdown, dirt: outsideDirt(s), hazard: !!dz.kind && roofHazard(dz.kind) && s.clock.t >= dz.hitAt - 1 && s.clock.t < dz.hitAt + 45, serviceLocked: true };
+}
+/** The roof as it stands now (what the player set, forced shut while an interlock holds). */
+export const yardRoofOf = (s: GameState, id?: string): RoofState => { const d = domeOf(s, id); return d ? effectiveRoof(stateOf(s, d).yardRoof, roofCtxOf(s, stateOf(s, d))) : 'closed'; };
+/** Set the arcology's plant yard roof. Returns why not, or null. Opening is refused while an interlock holds; closing always works. */
+export function setYardRoof(s: GameState, want: RoofState, id?: string): string | null {
+  const d = domeOf(s, id);
+  if (!d) return 'no dome stands finished yet';
+  if (d.tier !== 'arcology') return 'only the arcology has a roofed plant yard';
+  const st = ownState(s, d), why = want === 'closed' ? null : roofRefusal(roofCtxOf(s, st));
+  if (why) return why;
+  if ((st.yardRoof ?? 'closed') === want) return null;
+  st.yardRoof = want;
+  log(s, want === 'closed' ? 'The plant yard roof slides shut and seals.' : want === 'vent' ? 'The plant yard roof leaves slide back a little: a gasketed gap, the yard breathes.' : 'The plant yard roof leaves are parked: the yard is open to the sky.');
   return null;
 }
 

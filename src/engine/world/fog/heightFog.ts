@@ -31,8 +31,17 @@ export interface HeightFogParams {
 
 export const NO_HEIGHT_FOG: HeightFogParams = { bankTop: 0, bankDensity: 0, cloudBase: 0, cloudDensity: 0, noise: 0, tint: [1.1, 1.1, 1.13], time: 0 };
 
-/** Falloff above the bank top and below the cloud base (1 / unit): the bank top is a fairly crisp lid, the cloud base fuzzier. */
-export const BANK_FALLOFF = 1.0, CLOUD_FALLOFF = 0.18;
+/**
+ * Falloff above the bank top and below the cloud base (1 / unit). The bank's lid used to be crisp (1.0: it fell to a third in 6 m), and where the
+ * ground crossed it the land showed a hard contour line, a pool with an edge; 0.5 spreads that edge over ~35 m, so the mist thins into the slope.
+ */
+export const BANK_FALLOFF = 0.5, CLOUD_FALLOFF = 0.18;
+
+/** How much of a valley bank's density a camera `above` units over its top sees: all of it up to 12 units over, half of it from 70 (a high view). */
+export function valleyBankAerialScale(above: number): number {
+  const t = Math.min(1, Math.max(0, (above - 12) / 58));
+  return 1 - 0.5 * t * t * (3 - 2 * t);
+}
 
 /** Shared uniform values: plain objects, so three keeps the reference when it clones the shader library's uniforms. */
 const A = { x: 0, y: 0, z: BANK_FALLOFF, w: 0 };           // bank top, bank density, falloff, time

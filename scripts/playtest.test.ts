@@ -55,6 +55,10 @@ import type { Difficulty } from '../src/sim/difficulty';
 import { joinersOf, stayOptions, type StayKind } from '../src/sim/joinerHome';
 import { householdsOf, livingPeople, moveHousehold, setRole } from '../src/sim/quarters';
 import { HOME_BEDS } from '../src/sim/blueprints';
+import type { RichStart } from '../src/sim/richStart';
+import { domeBarrier } from '../src/sim/dome/siege';
+import { domeCost } from '../src/sim/dome/cost';
+import { parseDomeKind, kindOfCells, TIER as DOME_TIER, type DomeTier } from '../src/sim/dome/tiers';
 
 /** (STAY / ADMIT) bots that take joiners in. STAY: bed | rig | modular | build | tent | mixed (cycles); ADMIT: fraction 0-1 of arrivals / kin admitted (a deterministic roll). Same calls as the gate card + StayPicker. */
 const STAY_MODES: Record<string, StayKind[]> = { bed: ['bed'], rig: ['rig'], modular: ['modular'], build: ['own_build'], tent: ['tent'], mixed: ['bed', 'rig', 'modular', 'own_build', 'tent', 'player_build'] };
@@ -292,14 +296,18 @@ const newcomerNote = (s: GameState): string => {
 export interface RunResult { causes: string; often: Array<[string, number]>; minMoney: number; site: string; strat: Strategy; kind: DisasterKind; variant: string; ending: string; grade: string; alive: string; hungry: number; days: number; moneyAtHit: number; builtAtHit: number; bugs: string[]; lines: string[]; fights: string[]; prisoners: number; hides: number; hidFound: number; owed: number; debtStage: string; trials: string; stripped: number; burned: number; joiners: string }
 
 /** Telemetry for the balance harness (src/sim/fuzz/balanceHarness.test.ts); unset in the ordinary playtest. */
-export const HOOKS: { day?: (s: GameState, day: number) => void; gate?: (s: GameState, e: NonNullable<GameState['gate']['pending']>, stance: string, def: number) => void; after?: (s: GameState, e: NonNullable<GameState['gate']['pending']>) => void; halt?: (s: GameState) => boolean } = {};
+export const HOOKS: { day?: (s: GameState, day: number) => void; gate?: (s: GameState, e: NonNullable<GameState['gate']['pending']>, stance: string, def: number) => void; after?: (s: GameState, e: NonNullable<GameState['gate']['pending']>) => void; halt?: (s: GameState) => boolean; stance?: (s: GameState, e: NonNullable<GameState['gate']['pending']>, dflt: string) => string | undefined } = {};
+/** (DOME=geodesic|glass|arcology) when the bot's dome was staked, permitted and finished (days from the start; builtSince = days after the hit, negative = before it). */
+export const DOME_LOG: { tier: string | null; kind: string | null; staked: boolean; problem: string | null; builtDay: number | null; builtSince: number | null; stageAtHit?: string; coversHome?: boolean; barrierAtHit?: number; standingAtHit?: boolean; standingAtWave1?: boolean | null; downDaysAfterHit?: number; lostTimes?: number } = { tier: null, kind: null, staked: false, problem: null, builtDay: null, builtSince: null };
 const passiveLog = { placed: 0, orders: 0, crews: 0 };
 
 export function play(strat: Strategy, kind: DisasterKind, seed: number, peace: 'short' | 'medium', site: Site = CLASSIC, years = 0, afterHit = 0): RunResult & { s: GameState } {
   // (LIFESTYLE=weekend plays the weekender: the family in town on weekdays, the move-in card, the road home; TOWN=rent sells the town house at setup and rents; BELT=1 tightens the belt from day one)
   const life = process.env.LIFESTYLE as Lifestyle | undefined;
+  // (START_MODE=sandbox|god: no scripted collapse; RICH=founder|magnate: the rich starts of sim/richStart.ts)
+  const START_MODE = process.env.START_MODE === 'sandbox' || process.env.START_MODE === 'god' ? process.env.START_MODE : undefined;
   const funds = process.env.FUNDS ? { ...startFunds(generateFamily(seed), life ?? 'fulltime', seed, 0, process.env.TOWN === 'rent' ? 'rent' : 'own'), budget: Number(process.env.FUNDS) } : undefined;
-  let s = newGame(seed, 105, 2027, { site: site === CLASSIC && !life ? undefined : site, lifestyle: life, funds, townPlan: process.env.TOWN === 'rent' ? 'rent' : 'own', mode: 'scenario', peace, kind, dayJobs: true, grid: true, difficulty: process.env.DIFF as Difficulty | undefined });
+  let s = newGame(seed, 105, 2027, { site: site === CLASSIC && !life ? undefined : site, lifestyle: life, funds, townPlan: process.env.TOWN === 'rent' ? 'rent' : 'own', mode: START_MODE ?? 'scenario', peace, kind: START_MODE ? null : kind, dayJobs: true, grid: true, difficulty: process.env.DIFF as Difficulty | undefined, rich: process.env.RICH as RichStart | undefined });
   // the plans are drawn on the 40; squeeze them into the place actually bought
   const h = s.site.home, M0 = (x: number, z: number): [number, number] => [h.x0 + x / 67 * (h.x1 - h.x0), h.z0 + z / 67 * (h.z1 - h.z0)];
   // on a lot with relief a player picks level ground: the nearest spot under a 7 % grade that is not on top of one already picked
@@ -351,7 +359,45 @@ export function play(strat: Strategy, kind: DisasterKind, seed: number, peace: '
   });
   const maxDays = afterHit ? s.disaster.hitAt + afterHit : years ? years * 365 : s.disaster.hitAt + 730;
   passiveLog.placed = passiveLog.orders = passiveLog.crews = 0;
+  // (DOME=geodesic|glass|arcology, DOME_CELLS=<n> default the tier's smallest, DOME_ALL=1 the usual size) the owner's question: the competent bot stakes a dome over the home on day 0, applies for the permit, orders its bill and hires a crew
+  const domeTier = process.env.DOME as DomeTier | undefined;
+  Object.assign(DOME_LOG, { tier: domeTier ?? null, kind: null, staked: false, problem: null, builtDay: null, builtSince: null });
+  let domeId: string | null = null, wasUp = false;
   for (let day = 0; day < maxDays; day++) {
+    if (domeTier && !domeId && day === 0) {
+      const kind = kindOfCells(domeTier, process.env.DOME_CELLS ? Number(process.env.DOME_CELLS) : process.env.DOME_ALL ? DOME_TIER[domeTier].cells : DOME_TIER[domeTier].minCells);
+      DOME_LOG.kind = kind;
+      const why = planProblem(s, kind);
+      if (why) DOME_LOG.problem = why;
+      else {
+        const st = planStructure(s, kind, C[0], C[1], 0); domeId = st.id; DOME_LOG.staked = true;
+        // (DOME_INSTANT=1: the hypothetical "family already lives in a finished dome": charge the bill, stand it finished and wire it, as dome/live.test.ts does)
+        if (process.env.DOME_INSTANT) {
+          const p = parseDomeKind(kind)!; if (!process.env.DOME_FREE) s.money -= domeCost(domeTier, p.cells ?? DOME_TIER[domeTier].cells).totalUsd;
+        // (DOME_POWER=1: the dome's own plant, 180 solar farms and 20 battery banks in a ring outside the shell, so the arcology is never shed)
+        if (process.env.DOME_POWER) for (let i = 0; i < 200; i++) { const a = i * 2.399, rr = 14 + 0.25 * i; s.structures.push({ id: `dp${i}`, kind: i < 180 ? 'solar_farm' : 'battery_bank', x: st.x + Math.cos(a) * rr, z: st.z + Math.sin(a) * rr, rot: 0, stage: 99, done: 0, supplied: true, finishedAt: 0 }); }
+          Object.assign(st, { stage: BLUEPRINTS[kind].stages.length, done: 0, supplied: true, finishedAt: 0, permit: 'ok' });
+          s.utilities.fittings.push({ building: st.id, kind: 'wire', done: 1, hours: 1, supplied: true, finishedAt: 0 });
+        } else applyForPermit(s, st);
+      }
+    }
+    if (domeId) {
+      const st = s.structures.find(x => x.id === domeId);
+      if (st) {
+        const up = isFinished(st), after = s.clock.t >= s.disaster.hitAt;
+        if (DOME_LOG.builtDay !== null && !up && wasUp) DOME_LOG.lostTimes = (DOME_LOG.lostTimes ?? 0) + 1;
+        wasUp = up;
+        if (after) {
+          if (DOME_LOG.standingAtHit === undefined) DOME_LOG.standingAtHit = up;
+          if (!up) DOME_LOG.downDaysAfterHit = (DOME_LOG.downDaysAfterHit ?? 0) + 1;
+          if (DOME_LOG.standingAtWave1 === undefined && (s.gate.waves?.n ?? 0) >= 1) DOME_LOG.standingAtWave1 = up;
+        }
+      }
+      if (st && !DOME_LOG.stageAtHit && s.clock.t >= s.disaster.hitAt) { const h0 = s.structures.find(x => isHome(x.kind) && isFinished(x)); DOME_LOG.barrierAtHit = h0 ? Math.round(domeBarrier(s, h0)) : -1; DOME_LOG.coversHome = DOME_LOG.barrierAtHit > 0; }
+      if (st && !DOME_LOG.stageAtHit && s.clock.t >= s.disaster.hitAt) DOME_LOG.stageAtHit = `${st.stage}/${BLUEPRINTS[st.kind].stages.length}${st.permit ? ' permit ' + st.permit : ''}`;
+      if (st && isFinished(st) && DOME_LOG.builtDay === null) { DOME_LOG.builtDay = day; DOME_LOG.builtSince = Math.floor(s.clock.t - s.disaster.hitAt); }
+      if (st && !isFinished(st) && day % 3 === 0 && !(s.crews ?? []).some(c => c.target === domeId)) { const w = hireCrew(s, domeId); if (w && !DOME_LOG.problem) DOME_LOG.problem = 'crew: ' + w; }
+    }
     if (strat === 'passive' && day % 2 === 0) botTurn(s, passiveLog);
     // build: one new plan when there's money for it (keep a reserve)
     const plans = PLANS[strat];
@@ -510,7 +556,9 @@ export function play(strat: Strategy, kind: DisasterKind, seed: number, peace: '
         if (!o) jt.fellBack++;
         jt.admitted++; admit = 'take_in';
       }
-      const stance = ransom ?? weekender ?? admit ?? welcome ?? (e.kind === 'trial_end' ? trialEnd(strat, s, e.size) : e.kind === 'shelter' ? (MARGIN[strat] && foodCovers(s, e.size, MARGIN[strat]) ? 'take_in' : 'turn_away') : STANCE[strat](e.stances, e.kind, s, e.size));
+      const stance0 = ransom ?? weekender ?? admit ?? welcome ?? (e.kind === 'trial_end' ? trialEnd(strat, s, e.size) : e.kind === 'shelter' ? (MARGIN[strat] && foodCovers(s, e.size, MARGIN[strat]) ? 'take_in' : 'turn_away') : STANCE[strat](e.stances, e.kind, s, e.size));
+      // (soak) a harness may swap the bot's answer for any stance the card offers (bad ones too)
+      const stance = (HOOKS.stance?.(s, e, stance0) ?? stance0) as typeof stance0;
 
       const hidBefore = s.gate.history.length;
       HOOKS.gate?.(s, e, stance, def);

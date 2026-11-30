@@ -26,6 +26,8 @@ export interface LivedHost {
   pathDist: (x: number, z: number) => number;
   /** Bumps whenever the path network is planned again. */
   pathVersion: () => number;
+  /** Bumps whenever the drawn ground changed: props, aprons and skirts are laid on it at the height it had, so they are laid again. */
+  groundVersion?: () => number;
   doors: () => ReadonlyArray<readonly [number, number]>;
   gate: () => LivedCtx['gate'];
   landing: (game: GameState) => LivedCtx['landing'];
@@ -85,7 +87,7 @@ export class LivedLayer {
     const key = [
       buildings.map(b => `${b.id}${b.kind}${b.x},${b.z},${b.rot}:${bucket(b.ageDays)}`).join(';'),
       `${folks.kids}${folks.youngKids}${folks.dogs}${folks.animals}${Math.min(14, Math.round(folks.hay / 3))}${folks.growing ? 1 : 0}`,
-      look.season, look.snow ? 's' : '', look.mud ? 'm' : '', tier, this._h.pathVersion(), bucket(placeAge),
+      look.season, look.snow ? 's' : '', look.mud ? 'm' : '', tier, this._h.pathVersion(), bucket(placeAge), `g${this._h.groundVersion?.() ?? 0}`,
     ].join('|');
     if (key === this._key) return;
     this._key = key;
@@ -96,15 +98,15 @@ export class LivedLayer {
     };
     this._plan = planLived(ctx);
     this._h.changed();
-    this.renderer.update(this._plan, { ground: this._h.groundAt, floor: this._h.floorAt, season: look.season, quality: look.quality, key: this._plan.key + look.season });
+    this.renderer.update(this._plan, { ground: this._h.groundAt, floor: this._h.floorAt, season: look.season, quality: look.quality, key: this._plan.key + look.season + (this._h.groundVersion?.() ?? 0) });
     const skirts = buildings.flatMap(b => {
       const k = SKIRT[roleOf(b.kind)];
       if (!k || b.ageDays < 6 || KIT[b.kind].level === 'cover') return [];
       const f = footprint(KIT[b.kind], b.x, b.z, b.rot, false);
       return [{ id: b.id, x0: f.x0, z0: f.z0, x1: f.x1, z1: f.z1, alpha: Math.min(0.85, k * (0.14 + 0.72 * (1 - Math.exp(-b.ageDays / 170)))) }];
     });
-    this._h.skirts(skirts, skirts.map(x => `${x.id}${Math.round(x.alpha * 20)}`).join(','));
-    this._h.aprons(this._plan.aprons, this._plan.aprons.map(a => `${a.x.toFixed(2)},${a.z.toFixed(2)}`).join('|'));
+    this._h.skirts(skirts, skirts.map(x => `${x.id}${Math.round(x.alpha * 20)}`).join(',') + `|g${this._h.groundVersion?.() ?? 0}`);
+    this._h.aprons(this._plan.aprons, this._plan.aprons.map(a => `${a.x.toFixed(2)},${a.z.toFixed(2)}`).join('|') + `|g${this._h.groundVersion?.() ?? 0}`);
   }
 
   dispose(): void {

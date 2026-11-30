@@ -17,6 +17,8 @@ export interface CutsceneView {
   progress: number;
   /** The tail is a wake (sim/raidDrama.ts): the lines and narration of the people in it show instead of the scene caption. */
   wake?: boolean;
+  /** The lock-it-down beat is playing (sim/lockdown.ts): the lines of the people at the gate show instead of the scene caption. */
+  lock?: boolean;
 }
 
 interface CutsceneViewStore {

@@ -96,7 +96,11 @@ export interface RoadStructure {
 export interface RoadWall { side: 'L' | 'R'; kind: 'cut' | 'fill'; s0: number; s1: number; heightU: number }
 export interface RoadSpan { side: 'L' | 'R'; s0: number; s1: number }
 /** A station: the road's height `y`, and `bank` the superelevation (rise per unit across, left of the heading positive: the outside of a curve is higher). */
-export interface RoadPt { x: number; z: number; y: number; s: number; bank: number }
+export interface RoadPt {
+  x: number; z: number; y: number; s: number; bank: number;
+  /** A graded corridor (the last stretch into a dome's sally port, sim/dome/portRoad): the flat bench's half width, the cut and fill batters (horizontal per vertical) and the bed's reach. Absent: the standard bed (BED). */
+  half?: number; cut?: number; fill?: number; reach?: number;
+}
 /** A hairpin: where it turns, and which side is the outside of the bend (`out`: the road turns away from it). */
 export interface Hairpin { s: number; x: number; z: number; turnDeg: number; out: 'L' | 'R' }
 
@@ -638,6 +642,12 @@ function finish(inp: RoadInput, style: RoadStyle, grid: GridData, found: Search 
     else if (sx.kind === 'culvert' || sx.kind === 'arch_culvert') { for (let i = i0; i <= i1; i++) y0[i] = Math.max(y0[i], (creek ? creek.waterY(st[i][0]) : y0[i]) + 0.55); }
   }
   anchor[0] = 0;
+  // the drive leaves the county road at the road's own height (the county bench is in the ground): the first stations ease from the edge's level into the averaged profile, so the join has no step or bump
+  if (!kindAt[0]) {
+    const e0 = gz[0];
+    for (let i = 0; i < n && s[i] < 2.5; i++) if (!anchor[i]) y0[i] = e0 + (y0[i] - e0) * sst(0, 2.5, s[i]);
+    anchor[0] = 1;
+  }
   // hairpins from the heading change
   const head = new Float64Array(n);
   for (let i = 0; i < n; i++) head[i] = rotAt(i);

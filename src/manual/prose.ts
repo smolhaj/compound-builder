@@ -1,0 +1,525 @@
+/**
+ * The hand-written part of the player manual. Each section is markdown with `{{gen:name}}` where a generated table goes
+ * (src/manual/gen, expanded by build.ts). Write for the player: plain words, U.S. units, no developer talk.
+ * Rule (CLAUDE.md): a new player-facing system adds its entry here or a generator for it, then runs `npm run manual`.
+ */
+export interface ProseSection { id: string; title: string; about: string; md: string }
+
+export const GLOSSARY: ReadonlyArray<readonly [string, string]> = [
+  ['Airlock', 'A two-door chamber on a dome. People and vehicles pass through it so the air inside stays sealed.'],
+  ['Board', 'The clipboard drawer (N): vitals, the wave clock, what is different today, the radio and the log.'],
+  ['Chip', 'One of the status badges in the top bar: threat, cash, food, water, power, needs, defense, morale, fuel.'],
+  ['Chronicle', 'The family\'s written history: births, deaths, weddings, eras. Find it in the Years drawer.'],
+  ['Cozy, Standard, Hardcore', 'The three difficulty levels. The Difficulty section lists exactly what each one changes.'],
+  ['Dome', 'A large enclosure over part of the place: earthen, geodesic, glass or arcology. It shields from weather and fallout and holds its own climate.'],
+  ['Drawer', 'A panel that slides in from the right (or left) with its own hotkey. Only one is open at a time.'],
+  ['Era', 'One disaster and what follows it. A family can live through several; the next era is rolled once the world settles.'],
+  ['Face cord', 'A third of a cord of firewood: the unit the Shop sells it in.'],
+  ['Fortress reputation', 'What the county road says about the place: a score from the look of the walls, word of raids beaten, guards and warning signs. It keeps looters and burglars away, not organized crews.'],
+  ['Fortress score', 'How hard the place is to take, and how hard the county road says it is. Opportunists keep away from a hard place. See Fortress reputation.'],
+  ['Gate card', 'The decision that appears when someone arrives at the gate: take in, turn away, parley, warn off, defend and more.'],
+  ['Hookup', 'The wiring or plumbing that joins a building to the power and water networks. The game does it for you within reach.'],
+  ['Insider', 'A guard or newcomer who works for someone else and leaks the layout or opens the gate. A background check clears a person for good.'],
+  ['Joiner', 'A newcomer who asks to stay. They bring cash, tools, food, sometimes a vehicle or a dog.'],
+  ['Kin', 'Relatives who arrive and ask to stay.'],
+  ['Net worth', 'Checking, savings, the brokerage account, cash in the safe and gold and silver at spot, less what is owed on the card.'],
+  ['Operational', 'The five-line checklist: shelter, water, power, food, defense. A compound is operational when all five are in place.'],
+  ['Overlay', 'A colored wash or mark drawn over the map: Sightlines, Terrain, Blueprint, Weak spots, Boundary. Open the View box to switch them on.'],
+  ['Pantry', 'The stored food, item by item, each with its own shelf life.'],
+  ['Parley', 'Talking with a crew at the gate. A good negotiator can send them away for little.'],
+  ['Pulpy', 'A disaster that is not grounded in real life (zombies, invasion, asteroid). Marked as such in the lists.'],
+  ['Quarters', 'Where each household sleeps. Crowding causes illness and trouble.'],
+  ['Quick-buy', 'The Shop\'s helper that fills the order with what the household is missing, without buying a one-time item twice.'],
+  ['Ring', 'A line of defense: the outer wall, an inner yard, the house. A raid falls back ring by ring.'],
+  ['Sally gate', 'A gate with two doors so a crew cannot rush through at once.'],
+  ['Sandbox', 'A run that is not graded: Free build and God Mode, and the rich starts.'],
+  ['Shelf life', 'How long a stored good keeps. Past it, food spoils slowly, medicine loses strength and gas goes stale.'],
+  ['Track', 'One of the outside systems that fail in a disaster: grid, fuel, stores, deliveries, hospitals, police, phones, banks.'],
+  ['Vetting', 'Checking arrivals at the gates before they come in, to catch a sick person, a thief or a scout.'],
+  ['Wave', 'A scheduled raid. The wave clock shows how long until the next one and how big it will be.'],
+];
+
+export const PROSE: readonly ProseSection[] = [
+  {
+    id: 'welcome', title: 'Welcome', about: 'What the game is and how to use this manual',
+    md: `Compound Builder asks you to build the family compound you would want when everything falls apart, then find out whether you were right. Building is the game: where you put the well, how thick the wall is, how far the house sits from the road. The disaster tests the build. It does not replace it.
+
+A run has phases. **Peacetime** is a few years of cozy building under money, jobs, permits and neighbors. **Warning signs** follow: prices climb and the news gets darker. Then the **disaster**, then **survival**, and at the end a **report card** that tells you what your choices were worth. In Surprise mode you do not know which disaster is coming, so a good build hedges.
+
+Fights are not twitch combat. A raid plays out from your walls, your sightlines, your people and your orders. The design is your skill.
+
+This manual is generated from the game itself: every price, building, disaster, key and choice below is read from the same data the game runs on, so it stays current. The same text is in the game as the **Field Guide** (press I).`,
+  },
+  {
+    id: 'first-hour', title: 'Your first hour', about: 'A walkthrough from an empty lot to an operational compound',
+    md: `### Start the game
+
+Pick a mode, a difficulty and a place on the new-game screen (see *Starting out* below). In Surprise mode you get several years of peace. In Scenario mode you pick the disaster and the time to prepare. The setup screen also shows the land: acreage, water, soil and whether a house stands on it.
+
+### Read the goal card
+
+The top of the screen shows one goal at a time with a count ("2 of 6"). These are the **Get operational** goals, read from the game on a bare lot:
+
+{{gen:first-hour-goals}}
+
+### After that: Settle in
+
+{{gen:settle-in}}
+
+### Peace-year projects and dynasty tiers
+
+{{gen:peace-projects}}
+
+### Do these in order
+
+- **A roof.** Open **Build** (B) and stake a house. The Build menu shows what each piece costs if the family builds it and with a hired crew. A county permit can add a wait before work starts.
+- **Water.** A hand-dug well is cheap and slow. A drilled well gives far more water but needs power for the pump. A cistern stores rain.
+- **Food.** Check **Supplies** (S). Quick-buy in the Shop (M) will top the pantry up to 30 or 90 days. The Food chip is amber under 30 days and red under 7 (see *The top bar*).
+- **Power.** Solar, a generator, a battery shed. Buildings join the networks on their own when they are close enough.
+- **The way in and a fence.** A drive that works in snow, and a wall or fence with a gate.
+
+### Learn the screen
+
+The bar at the bottom opens the panels, and *Where things are* below says which panel holds what. The bar at the top is the clock and the chips. Hover anything for a card. Panels you do not need yet appear as the game decides they matter, so the screen starts small. Press **Esc** to close the top thing.
+
+### Before the warning signs
+
+Keep a cash reserve. The game warns you before it lets you spend yourself below the money you need to live on. Buy food and water before the shelves empty. Read the news ticker and the Board: warning signs come in three stages, early, middle and the last days.
+
+The checklist rows, as the game words them:
+
+{{gen:operational}}`,
+  },
+  {
+    id: 'pillars', title: 'The four pillars', about: 'Food, water, power and defense',
+    md: `Every compound stands on four things. If one fails, the others carry it for a while and then they do not.
+
+### Food
+
+Food is kept item by item in the pantry, and each item has a shelf life: sealed rice and beans last decades, flour a year, cans two to five years, frozen food about a year if the freezer has power. Mice get into sacks unless you trap or build a vault. Grow what you can: gardens, fields, orchards, a greenhouse, chickens, goats, bees and a fishpond. Crops follow the season and soil, and you can preserve with canning, drying and smoking, or store in a root cellar. The **food chip** counts days of pantry at the family's pace.
+
+Stock for a sensible number of days with Quick-buy, then work toward growing your own.
+
+### Water
+
+A family drinks and washes with far more water than it expects. See the numbers below. A well gives a steady supply if its pump has power; a hand pump works without it; a cistern collects rain; a pond waters the garden but is not for drinking. Ground water can be hard, or carry iron or arsenic, and some regions have deep water tables. A filter makes stored water safe. The **water chip** shows days of stored water, or "Source OK" when a working well keeps the tanks full.
+
+{{gen:utility-facts}}
+
+The buildings that make and store water and power:
+
+{{gen:utility-buildings}}
+
+### Power
+
+Power runs the pump, the freezer, the lights and the dome's climate. You build sources (solar, a generator, wind or falling water) and storage (batteries), and the game wires buildings to the network when they are within reach. Solar follows the season and the sky; a generator needs fuel, and gasoline goes stale in about six months unless you add a stabilizer. When the grid dies, the **power chip** shows what you can make yourself. Priorities decide which loads are cut first when there is a shortfall.
+
+### Defense
+
+Defense is layers: a property line, walls and fences, gates, towers, lights, dogs, guards, an armory, a safe room, and the people who use them. The **defense chip** gives one number. The Defense drawer (D) breaks it into pages: the score, staff and reputation, walls and towers, the ground, houses, the road and checks. Higher walls cost more and take longer, and anything that shows food or light also tells the world you have it. A hard place makes opportunists keep away; a place with something to steal draws crews who are willing to try. See *Raids*.`,
+  },
+  {
+    id: 'hud', title: 'Reading the screen', about: 'The top bar, the bottom bar, the drawers and every key',
+    md: `### The top bar
+
+The date and time of day and the speed buttons (pause, then 1x to 4x) sit on the left, then the chips. On a narrow window the date is short ("Jun 21" over "12:00"; press and hold it for the year and the day number) and a phone keeps only Pause and 1x: the faster speeds are in the menu at the right end. A chip carries a symbol as well as a color, so you never rely on color alone. Hover for the reasons and a button that opens the right place.
+
+{{gen:chips}}
+
+The **Food** chip colors:
+
+{{gen:food-chip}}
+
+### The panels
+
+{{gen:drawers}}
+
+### Pages inside the panels
+
+A long panel shows one page at a time, chosen with the row of chips under its title.
+
+{{gen:drawer-pages}}
+
+### Keys
+
+Letters open panels only in the Diorama camera and not while a tool is armed or a window is up.
+
+{{gen:hotkeys}}
+
+### The Board
+
+{{gen:board}}
+
+### Settings and saving
+
+- **Menu (the button at the right end of the top bar):** Compound board, Field Guide, Shop and money, New game, Save, and the settings **Layout** (the new layout or Classic; Alt+L switches) and **UI size** (a slider that scales the bars and the drawer). Settings are remembered on this device.
+- **View box:** weather look, graphics quality, the **Diorama look** (a tilt-shift blur at the top and bottom of the picture; High graphics only), the frame-rate cap (60, 30 or none), an **FPS** readout with frame time and draw calls, and the **Hit cinematic** switch (plays or skips the short film when a disaster hits; any key or click also skips it).
+- **Colors (View box):** **Colors: color-blind safe** swaps the red, amber and green status colors for light blue, yellow and orange, which stay apart under red-green and blue-yellow color blindness. It changes the status chips and warnings, the Lanes and Fire overlays (their legends change wording to match) and the raid status dots, where wounded and down also get their own shapes. The standard colors are the default; the choice is remembered on this device.
+- **On a phone:** the side panels start folded away so the map shows; the **Panels** button at the right of the bottom bar brings back Build, Family, Shop and the rest. The panel buttons scroll sideways: a faded edge with a small arrow (‹ or ›) means more buttons are that way, so swipe along them or tap the arrow. The **View** button (settings, overlays, photo mode) has its name under its icon on a phone.
+- **Raid scenes:** **Raid blood** can be set to left out (Restrained): the fall and the grief stay. **Raid names** puts each defender's first name over their head, and **status dots** add a small mark beside it (green fine, amber wounded, red down, cross dead, gray held).
+- **Show every tab:** early on the panels appear as they become useful; the small "show all tabs" button in Classic layout reveals them all at once.
+- **Saving:** the game saves itself to this browser after most actions and picks up where you left off when you reopen it. **Save** in the menu exports the run to a file and imports one, for a backup or another device. Importing replaces the run you are in, after asking.
+
+### Views and cameras
+
+The bottom bar also has building views (Walls, Cutaway, X-ray), Underground, and the cameras: Diorama (orbit and pan with the arrow keys), Walk (eye-level, you steer), Fly (a free drone) and Tour (an automatic tour of the finished buildings with captions). The movement keys for Walk and Fly are in the Keys table above. Walk, Fly and Tour close the open panel and the View box and fold the goal card to a one-line chip so the view is clear; H brings the panels back, and Esc leaves the camera and restores what was open. The View box holds the season and weather look, graphics quality, the frame rate cap and the overlays: Blueprint, Sightlines, Terrain, Weak spots and the property line. Photo mode keeps captioned pictures in an album and the chronicle.
+
+### Overlays
+
+{{gen:overlays}}
+
+### Graphics quality
+
+{{gen:quality}}
+
+If the frame rate stays low, the game steps down one tier by itself. It never steps back up; you do that.`,
+  },
+  {
+    id: 'where', title: 'Where things are', about: 'An index of what lives in which panel',
+    md: `{{gen:where}}`,
+  },
+  {
+    id: 'starting', title: 'Starting out', about: 'Modes, difficulty, regions and the money you begin with',
+    md: `### Modes
+
+{{gen:modes}}
+
+Peace lengths: {{gen:peace}}
+
+### Difficulty
+
+{{gen:difficulty}}
+
+### Regions
+
+Each region has its own weather, land price, soil, water, wildlife, house styles and disaster odds.
+
+{{gen:regions}}
+
+### The land
+
+The lot you are offered has a shape: {{gen:lots}}.
+
+### How the family lives
+
+{{gen:lifestyles}}
+
+### Rich starts
+
+{{gen:rich-starts}}`,
+  },
+  {
+    id: 'shop', title: 'The Shop', about: 'Every good for sale, its unit, price and buying advice',
+    md: `The Shop (M) sells everything raw. Prices are 2025 rural retail prices, rounded, and they move with the news: they climb in the warning signs and in shortage. Orders arrive after a short wait. After the banks fail you pay cash from the safe, and later it is goods for goods.
+
+**Quick-buy** helps fill an order. It never buys a one-time item twice. Its advice per good is in the last column of each table. These kits fill several shelves at once:
+
+{{gen:shop-presets}}
+
+### Food
+
+{{gen:shop-food}}
+
+### Shelves
+
+Prices are at the start of a game on Standard.
+
+{{gen:shop-goods}}
+
+### Other goods
+
+{{gen:shop-other}}
+
+### Money (the Money tab)
+
+{{gen:money-accounts}}
+
+### Gold and silver (the Gold & silver tab)
+
+{{gen:metals}}
+
+### The black market (the Guns & ammo tab)
+
+{{gen:black-market}}`,
+  },
+  {
+    id: 'build', title: 'The build kit', about: 'Every building, wall and line with its cost',
+    md: `Open **Build** (B), pick a piece and place it. Rotate with **R**. A building shows its footprint, what it gives, and two bills: the cash if the family builds it themselves (using their own logs and labor) and the cash with a hired crew. Work takes the household's hours, so distance and skill matter. Some pieces need a county permit and a wait.
+
+Prices below are at the start of a game on Standard. Fences, walls and lines are priced per 100 feet.
+
+{{gen:build-kit}}`,
+  },
+  {
+    id: 'dome', title: 'Domes', about: 'The four enclosure tiers, air, plant, climate and bunker rooms',
+    md: `A dome shelters part of the place from weather and fallout and keeps its own air and climate. It has a buried skirt so tunnelers cannot dig under it, and an airlock and sally port as its main entrance. Size it while placing with **+** and **-**. A sealed dome has a finite air supply until you add an air plant, and it needs power to hold its climate. The Utilities drawer has a Dome page for lockdown, the air clock, filtering, the closed ecology and climate.
+
+{{gen:dome-tiers}}
+
+### Air and water
+
+{{gen:dome-air}}
+
+### The plant
+
+{{gen:dome-plant}}
+
+### Climate and heat
+
+{{gen:dome-climate}}
+
+### The bunker
+
+{{gen:bunker-rooms}}`,
+  },
+  {
+    id: 'farm', title: 'Farm and kitchen', about: 'Crops, seed and soil, livestock, preserving and the table',
+    md: `Food you grow beats food you buy. A field is a quarter acre and grows one crop a year; a garden covers the vegetables a field cannot. The Supplies drawer (S) has a page for fields, the kitchen and the animals.
+
+### Field crops
+
+{{gen:crops}}
+
+### Seed, soil and rotation
+
+{{gen:seed-soil}}
+
+### Livestock
+
+{{gen:animals}}
+
+### Pigs, breeding stock
+{{gen:swine}}
+
+### Haying
+{{gen:haying}}
+
+### The kitchen garden
+{{gen:garden}}
+
+### Orchards
+{{gen:orchard-fruits}}
+
+{{gen:orchard-care}}
+
+### Greenhouses and tunnels
+{{gen:greenhouse-tiers}}
+
+### Bees
+{{gen:bees}}
+
+### The sugar bush
+{{gen:sugar-bush}}
+
+### Keeping food
+
+The kitchen puts the day's glut by in jars, on screens, in crocks, in salt or in the freezer. Its capacity depends on the cook's day, lids, fuel, and the gear you own.
+
+{{gen:kitchen-methods}}
+
+### The table
+
+{{gen:dishes}}`,
+  },
+  {
+    id: 'family', title: 'Family, skills and courses', about: 'Jobs, skills, courses',
+    md: `The Family drawer (F) shows everyone on the place. A job drives a person's starting skills and a day's pay; skills rise with use and slip when left alone; courses give a certificate and a floor level.
+
+### Temperament, friends and rivals
+
+Everyone has two visible traits under their name (hover for the details). Each does one concrete thing: **cheerful** lifts their own mood a little every day; **worrier** weighs on them more under threat or just after a fight; **night owl** and **early bird** make the roster prefer them for, or off, the night watch; **steady hands** freeze about 15 percent less at the alarm; **tender-hearted** feel a loss about 20 percent more. The same person always has the same two.
+
+People who share work hours become friends, rivals or, at the teaching duty, mentor and pupil. Two rivals put on the same work duty for two hours or more in a day each work at about 94 percent, so the roster tries to keep them apart. A friend or mentor at home steadies a person in a fight (about 15 percent less freezing), and whoever carried you in under fire counts for more. When a friend or mentor dies the loss is grieved like a close relative's.
+
+To keep someone on a job, pin them: the Schedule tab's duty menu, or the "pinned" button under their name in the Family drawer, which hands them back to the planner. The planner honors a pin first whenever there is work of that duty.
+
+Birthdays get a line of their own at 1, 6, 12, 18, 40 and 65 (the 18th is the coming-of-age line); every other birthday is folded into one "This year's birthdays" line late in December. Parties still lift morale.
+
+### Jobs
+
+{{gen:jobs}}
+
+### Skills
+
+{{gen:skills}}
+
+### Courses
+
+{{gen:courses}}`,
+  },
+  {
+    id: 'armory', title: 'The armory', about: 'Guns, calibers and the law',
+    md: `Guns and ammunition are sold on the **Kit & security** shelf of the Shop (M) while the gun shop is open. Fights spend rounds, so ammunition is counted in fights. A range class and drills raise skill and readiness.
+
+### Calibers
+
+{{gen:calibers}}
+
+{{gen:guns}}`,
+  },
+  {
+    id: 'threats', title: 'Disasters and threats', about: 'Every disaster, the storms, and the yearly threats',
+    md: `One main disaster hits each era, and some chain into another. The warning signs begin days or weeks before.
+
+### What fails
+
+A disaster is a set of curves on eight outside systems, each of which falls and may come back:
+
+{{gen:tracks}}
+
+### The disasters
+
+{{gen:disasters}}
+
+### Weather
+
+Storms come by region and season, quite apart from the big disaster.
+
+{{gen:storms}}
+
+### Which disasters each region favors
+
+Every disaster has a base chance; a region multiplies it.
+
+{{gen:region-odds}}
+
+### Yearly threats
+
+If the world has not recovered, a small new threat can arrive each autumn from a year after the hit. The chance and strength of each year's roll depend on the difficulty.
+
+{{gen:yearly-threats}}`,
+  },
+  {
+    id: 'raids', title: 'Raids', about: 'Gate cards, parleys, orders and the wave clock',
+    md: `Hostile crews arrive in **waves** on a schedule you can read: quiet, then warning signs (smoke on the horizon, chatter on the radio, an empty road), then the wave, then a lull and a bigger one. The wave clock is in the Board and the top bar's threat chip. A wave is an ordinary raid, with an arrival, a battle, an aftermath, and a cutscene you can watch.
+
+Each wave grows with the collapse. A well-defended place draws a somewhat larger and better-equipped crew, but defense is never worse than none: every defensive element adds to the odds.
+
+### At the gate
+
+When someone arrives, a card asks what to do. The choices you see depend on who they are. Some can be talked to; a crew under a white flag has its own choices; a crew that is spotted early may be scouts.
+
+{{gen:encounter-kinds}}
+
+The buttons on the card, by situation:
+
+{{gen:gate-choices}}
+
+### Newcomers and food
+
+{{gen:take-in-warning}}
+
+### Scouts
+
+{{gen:scouts}}
+
+### Orders in the fight
+
+You can give orders as the fight plays. {{gen:stages}}
+
+{{gen:orders}}
+
+Each order button on the gate card shows its odds (good, fair, poor or grim). They come from rehearsing this same crew against your place a few times, so they say what usually happens, not what will. When the crew has far more rifles than you, falling back to the barricaded house pays: they need a much bigger edge to break the shorter line, and fewer of their rounds land on you.
+
+### Chain link, the first wave and hiding
+
+A chain-link fence is slow work for a crew. They stop at the wire to cut it, and the watch hears the cutters, so it buys the family seconds under fire before a ram or a ladder is needed. The very first wave on Standard, while the place has no defense at all, opens with a demand (pay, pass, talk, bluff or shoot) and not an unannounced full crew; once you have defense, waves come as rolled. When a wall falls and the crew is far stronger than the rifles at the line, people who can reach a hiding place (a bunker, an escape tunnel, a safe room or an inner ring) go there instead of dying at the posts, and the better the place, the more of them.
+
+### Afterward
+
+The aftermath covers the dead and wounded, burial, cleanup, prisoners and questioning (kind or harsh), loot, hostages and fire. Wounds last, and some of your people may not come back the same.
+
+### Vetting arrivals
+
+With two rings of defense you can check people at one gate, the other, or both. Each look takes guard hours and has a chance to catch a sick person, a thief or a scout; skilled medics and negotiators catch more. An inner-gate check is sharper because the person has been under watch for days.`,
+  },
+  {
+    id: 'staff-hiding', title: 'Guards, hiding and survival', about: 'Hired guards, insiders, stealth, the road post, lockdown, radiation, thirst and cold',
+    md: `Some dangers come from outside and some from inside the wire. This section covers the people you hire, how to stay unseen, and the bodies that fail when the basics run out.
+
+### Hired guards
+
+{{gen:guards}}
+
+### Insiders and background checks
+
+{{gen:insider}}
+
+### Fortress reputation
+
+{{gen:reputation}}
+
+### Keeping quiet
+
+{{gen:stealth}}
+
+### The road post
+
+{{gen:road-post}}
+
+### The gate in a raid
+
+{{gen:lockdown}}
+
+### Radiation, thirst and cold
+
+{{gen:survival}}`,
+  },
+  {
+    id: 'neighbors-trade', title: 'Neighbors and trade', about: 'Swap days, favors and debts, seasonal prices, relief and word of mouth',
+    md: `Four to six named households live round the place. Open **Outside**, then **Neighbors**, and tap a household to see what it has to spare, what it wants and what stands between you.
+
+### Swap days
+
+Each household makes one standing offer a week: what it has to spare comes from who it is (a ranch has meat and firewood, a prepper has meds and fuel), what it lacks from the season. Prices are the barter values, with a markup that shrinks as they come to like you. One swap per household per week, so trading is a rhythm; a fair swap warms them a little, a generous one more.
+
+### Seasonal prices
+
+Once the shops are gone, barter prices follow your region's calendar as well as the supply: food is cheap at harvest and dear in the hungry gap before it, seed is dear just before planting, firewood and fuel are dear in winter and cheap in summer. A note at the top of the Neighbors list says what the season is doing. Nothing moves while the shops still work.
+
+### Favors and debts
+
+A household remembers who owes whom. Dealing generously, or helping a neighbor in a bad way, leaves them owing you; help they bring you unasked leaves you owing them half its worth. **Call in a favor** (a work party, or canned food when your table is thin; once every two weeks) spends what they owe. **Repay** settles a debt in goods. Balances fade by half in about a year. A debt left over two months cools a household a point a week, never to the point of enmity, and the Board tells you when one is coming due.
+
+### When the trouble comes
+
+After a raid, pact members and friends within eight miles come the next day with food and hands, twice the hands if you lost; you owe them half of it. When a household you are close to loses its farm to fire, the family sends food and a day's work if it can (it warms them, and humanity rises); a pact member you could not help remembers. None of this changes how a fight is decided: neighbors only add help afterward.
+
+### Debts that turn bitter
+
+A big debt left alone for a long time can sour a household for good, but never in a day. Once you owe a household about $250 or more, and have owed it for about four months, it starts to say so (a line in the log and on the Compound Board). Two weeks later it asks for the money by a date, three weeks off. **Repay** in goods, or **Parley** (go over and talk it down; a good negotiator helps, and you can try again in a week) puts it right and buys you another month. Let the date pass and the household turns hostile: it will not swap with you, it sends no relief when you are in trouble, now and then something goes missing in the night (goods or a goat, never more than they say you owe, and what they take comes off the debt; the dogs and the watch may see them off), and its men may ride with a raiding crew. Pay most of it, or parley, and they make peace. Nobody gets in to steal under a standing, powered arcology. When the head of the family dies, every favor and debt with the neighbors is cut in half.
+
+### Word of mouth
+
+A household that owes you a great deal speaks well of you to the others, once a month. One you have left in debt a long time does the opposite. Refusing a neighbor in need still costs you with every household.`,
+  },
+  {
+    id: 'long-game', title: 'The long game', about: 'Eras, family, and a world that stays broken',
+    md: `When the first disaster has run its course, you can keep playing. The era closes with a grade in the chronicle, and once the world settles, the next era is rolled from where this one left it. Only a wipe ends the line. The **Years** drawer (Y) holds the family's chronicle, eras and milestones, and an album.
+
+A world that does not recover brings new threats each year (see *Disasters and threats*). Children grow up, kin arrive, joiners come and go, and neighbors remember how you treated them. Orphans may be taken in by a neighbor. On Cozy, later years bring property tax, insurance and a comfort level.
+
+At the hamlet stage the household can hold votes on house rules. Joiners choose where to stay: a spare bed, a rig, a modular home or a place you build.
+
+**Founded.** A place is founded when it has been lived on for 25 years, three generations of the family are alive on it, at least three people sit at the table, and it has fed itself for 365 days in a row. The Years drawer shows how many of those four marks you have. When all four are met (between eras, never over a raid or a decision) the front page reads "The place is founded": your final grade and the best lines of the chronicle. It adds 150 points to the dynasty score, plus 100 more for an A or 50 for a B. Choose **Retire and continue** and the game goes on exactly as it was; the card does not come back. A wipe still ends the line.
+
+**Era epilogues.** Each era ends with a line in the chronicle written for that disaster, how the world ended up (back, thinner or never) and the era's grade, not the same sentence every time. An era that closes with an A pays 40 dynasty points and a B pays 15; an era in which the world only came back thinner pays a quarter more, and one where it never came back pays half again. The payoff is points only: nothing is added to the stores and no threat changes.`,
+  },
+  {
+    id: 'tips', title: 'Strategy tips', about: 'What experienced players do',
+    md: `- **Water and food first, defense second, beauty last.** A thirsty family leaves no matter how tall the wall.
+- **Keep a reserve.** Never spend below the cash you need to live on, and fill the pantry before prices climb.
+- **Hedge.** In Surprise you do not know the disaster. A well that works by hand, a stove and stored fuel help in nearly every case.
+- **Make your own power early.** The grid is the first thing to go in several disasters.
+- **Layer the defense.** An outer wall, a yard, and a house you can hold. Orders let you fall back ring by ring.
+- **Mind the light and the smoke.** A lit greenhouse or a chimney at night tells people you have something.
+- **Put towers where the road can be seen,** and read the Sightlines overlay before choosing a spot.
+- **Choose people carefully.** Check arrivals at the gate; an unvetted guard can be bought.
+- **Let the crew build when time is short, and build yourself when cash is short.**
+- **Check the Board each morning.** It lists what is different today and what waits on you.`,
+  },
+  {
+    id: 'glossary', title: 'Glossary', about: 'Terms used in the game',
+    md: `{{gen:glossary}}`,
+  },
+];

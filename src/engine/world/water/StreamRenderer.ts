@@ -27,6 +27,21 @@ export interface StreamOptions {
   quality: Quality;
   season: string;
   seed: number;
+  /** Ground where the water must not render or flow (a dome's graded pad and plant yard): the stream ends at its edge. */
+  dry?(x: number, z: number): boolean;
+  /**
+   * Where the course gives out: from `from` to `to` (x) the water thins to nothing (its depth falls to nothing, so the zero contour closes in from both banks
+   * and the reeds crowd the shallows): a creek that runs into a marsh and sinks away, not a ribbon cut off square in a field.
+   */
+  taper?: { from: number; to: number };
+}
+
+/** The depth a tapering creek has left at `x`: the water's `d` thinned by how far into the taper it is (0 at the start, past 1 at the end). Pure, tested. */
+export function taperedDepth(d: number, x: number, taper: { from: number; to: number } | undefined): number {
+  // (only water thins: the dry ground beside it keeps its height above the waterline, or the whole band would read as damp bank where the course ends)
+  if (!taper || x <= taper.from || d <= 0) return d;
+  const u = Math.min(1, (x - taper.from) / Math.max(1e-6, taper.to - taper.from)), t = u * u * (3 - 2 * u);
+  return d * (1 - t) - 0.08 * t;
 }
 
 const TEXEL: Record<Quality, number> = { high: 0.12, medium: 0.18, low: 0.3 };
@@ -66,7 +81,7 @@ export class StreamRenderer {
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
       const x = ox + (i + 0.5) * texel, z = oz + (j + 0.5) * texel;
       const k = j * W + i;
-      const d = Math.abs(z - o.zAt(x)) > o.band ? -1 : o.waterY(x) - o.site.ground(x, z);
+      const d = Math.abs(z - o.zAt(x)) > o.band || o.dry?.(x, z) ? -1 : taperedDepth(o.waterY(x) - o.site.ground(x, z), x, o.taper);
       depth[k] = d;
       if (d > 0) wet[k] = 1;
       data[k * 4] = Math.round(Math.min(1, Math.max(0, (d + DEPTH_OFF) / DEPTH_RANGE)) * 255);

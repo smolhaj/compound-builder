@@ -18,6 +18,7 @@ import { BUNKER_ENTRANCES } from './bunkerEntrances';
 import { bunkerFindChance, claustrophobia, drainStores, entranceOf, hideSupplies, resolveFound, stayDays, type BunkerResult } from './bunkerHide';
 import { leaveAftermath } from './aftermath';
 import { planOpener, scoutSpotted } from './raidOpeners';
+import { FAIR, gentleFirstWave } from './raidFairness';
 import { raiderName } from './raiderStory';
 import { captureOdds, driveOffDeters, type ScoutPlan } from './scoutPlans';
 import { SHOOT_ENVOY_HUMANITY, asksPassage, bluffOdds, refusedAngry, shootEnvoy } from './parleyChoices';
@@ -27,7 +28,7 @@ import { ringPoints } from './rings';
 import { terrainPoints } from './terrainFx';
 import { mulberry32, pick } from './rng';
 import { diffOf, type Difficulty } from './difficulty';
-import { HOSTILE, WAVE, crewFactor, kitLevel, nextWaveDay, phaseOf, waveDossier, warningSign, type WaveState } from './waves';
+import { HOSTILE, WAVE, crewFactor, lullOf, kitLevel, nextWaveDay, waveEndDay, phaseOf, waveDossier, warningSign, type WaveState } from './waves';
 import { adaptation, adaptedHeads, defensiveStrength, adaptLevel, ADAPT, belowExtra, cadenceFactor, findBonus, followDays, probeHeads, probes, sinceHit, torchBonus, whyBigger } from './adaptive';
 import { logGate } from './nag';
 import { daysOfFood } from './needs';
@@ -35,6 +36,8 @@ import { forewarned } from './radio';
 import { gearPosture } from './gear';
 import { domeRead } from './dome/watched';
 import { domeBarrier } from './dome/siege';
+import { domeImmune, shelterLine, type OutsideThreat } from './domeShelter';
+import { grudgeCrewHands } from './neighborGrudge';
 import { fxEncounterWeights, fxMakeExtra, fxResolveExtra, isExtraRaid } from './disasterFx';
 import { deterrence, turnBackChance, lootPoints, lootK } from './deterrence';
 import { fogSightK } from './fogFx';
@@ -216,6 +219,8 @@ export type EncounterKind = 'insider' | 'guard_stay' | 'arrival' | 'looters' | '
 export type Stance = 'hide' | 'parley' | 'warn' | 'defend' | 'trade' | 'take_in' | 'trial' | 'turn_away' | 'call_911' | 'shout' | 'confront' | 'pay' | 'refuse' | 'ambush' | 'flood' | 'collapse' | 'counter_hold' | 'counter_fall' | 'seal' | 'ignore' | 'build_first' | 'move_sell' | 'move_keep' | 'move_lease' | 'hold_on' | 'drive_now' | 'back_roads' | 'resupply' | 'dismiss' | 'neg_toll' | 'neg_aid' | 'neg_redirect' | 'flag_pay' | 'flag_pass' | 'flag_bluff' | 'flag_shoot';
 
 export interface Encounter {
+  /** A neighbor household, sore over a debt, rides with this crew (sim/neighborGrudge.ts). */
+  grudge?: string;
   id: string;
   kind: EncounterKind;
   day: number;
@@ -400,7 +405,7 @@ export function strengthOf(s: GameState, p: Posture = postureOf(s)): number {
 }
 
 /** What the battle sim is told about a crew: how they fight and how well they have learned this place. */
-const battleOpts = (e: Encounter, extra: { insideBreach?: boolean; angry?: boolean; deter?: number; scoutPlan?: import('./scoutPlans').ScoutPlan; orders?: import('./raidOrders').RaidOrder[] } = {}) => ({ armed: e.armed, temper: e.temper, kind: e.kind, organized: ORGANIZED.has(e.kind), ...(e.opener ? { opener: e.opener } : {}), ...(extra.angry ? { angry: true } : {}), ...(extra.scoutPlan ? { scoutPlan: extra.scoutPlan } : {}), ...(e.adapt ? { adapt: e.adapt } : {}), ...extra });
+export const battleOpts = (e: Encounter, extra: { insideBreach?: boolean; angry?: boolean; deter?: number; scoutPlan?: import('./scoutPlans').ScoutPlan; orders?: import('./raidOrders').RaidOrder[] } = {}) => ({ armed: e.armed, temper: e.temper, kind: e.kind, organized: ORGANIZED.has(e.kind), ...(e.opener ? { opener: e.opener } : {}), ...(extra.angry ? { angry: true } : {}), ...(extra.scoutPlan ? { scoutPlan: extra.scoutPlan } : {}), ...(e.adapt ? { adapt: e.adapt } : {}), ...extra });
 
 /**
  * The threat matrix: who comes. Opportunists (looters) are put off by a
@@ -543,7 +548,8 @@ export function gateDay(s: GameState): Encounter | null {
   const p = postureOf(s);
   // the siege-wave clock (sim/waves.ts): signs on the road before a wave, and the wave itself on its day
   const wv = g.waves, lawOff = d.tracks.law < WAVE.LAW_END;
-  const due = wv && lawOff ? nextWaveDay(s.seed, Math.floor(d.hitAt), wv, diffOf(d).lull) : Infinity;
+  const due0 = wv && lawOff ? nextWaveDay(s.seed, Math.floor(d.hitAt), wv, lullOf(d)) : Infinity;
+  const due = due0 >= waveEndDay(d) ? Infinity : due0; // a Standard civil war's front has stalemated: no more waves
   const left = due - day;
   if (wv && left >= 1 && left <= WAVE.WARN) { const sign = warningSign(left, s.neighbors.some(n => n.radio && n.status === 'home') || (s.stock.sw_radio ?? 0) > 0); if (sign) log(s, sign); }
   let waveKind: EncounterKind | null = null;
@@ -596,6 +602,7 @@ export function gateDay(s: GameState): Encounter | null {
     e.strength = Math.round(e.strength * size / Math.max(1, was));
     if (size !== was) { e.size = size; e.dossier = e.dossier.map((l, i) => i === 0 ? l.replace(String(was), String(size)) : l); }
   }
+  let gentle = false;
   if (waveKind && wv) {
     // a wave: bigger and better kitted with each one, a little more against a defended place (sim/waves.ts); it replaces the Hardcore adaptation of the same crew
     const n = wv.n + 1, w = diffOf(d).wave, ds = strengthOf(s, p);
@@ -606,12 +613,18 @@ export function gateDay(s: GameState): Encounter | null {
     e.adapt = Math.max(e.adapt ?? 0, kitLevel(n, ds, w)) || undefined;
     e.title = `Wave ${n}: ${e.title[0].toLowerCase()}${e.title.slice(1)}`;
     wv.n = n; wv.last = day;
+    // (raid fairness) wave 1 on Standard against a place with no defense is a scare, not a wipe: it opens with a demand (below), or is cut to a handful
+    if (gentleFirstWave(n, d.difficulty, ds)) {
+      gentle = true;
+      if (!['looters', 'gang', 'militia', 'patrol', 'requisition'].includes(e.kind)) { const w0 = e.size; e.size = Math.max(1, Math.round(w0 * FAIR.GENTLE_CUT)); e.strength = Math.round(e.strength * e.size / Math.max(1, w0)); }
+      else if (e.temper === 'savage') e.temper = 'hard';
+    }
   }
   // (Hardcore) the world learns a defended place: a probing raid first, then bigger, better-equipped crews (sim/adaptive.ts)
   else if (e.strength && !markProbe && ['looters', 'gang', 'militia'].includes(e.kind)) adaptCrew(s, e, p, day);
   // how the raid begins: scouts ahead of it, a man under a white flag, an ambush of the people at work, a diversion (sim/raidOpeners.ts; its own random stream)
   if (['looters', 'gang', 'militia', 'patrol', 'requisition'].includes(e.kind) && !e.back && !e.dig && !e.insiderHelp) {
-    const op = planOpener({ kind: crewKindOf(e.kind), temper: e.temper ?? 'desperate', size: e.size, armed: e.armed, difficulty: d.difficulty ?? 'standard', scoutK: domeRead(s, hardness(s, p).hard)?.scoutK }, mulberry32(s.seed * 977 + day * 13 + 5));
+    const op = (gentle ? { kind: 'demand' as const } : null) ?? planOpener({ kind: crewKindOf(e.kind), temper: e.temper ?? 'desperate', size: e.size, armed: e.armed, difficulty: d.difficulty ?? 'standard', scoutK: domeRead(s, hardness(s, p).hard)?.scoutK }, mulberry32(s.seed * 977 + day * 13 + 5));
     if (op) {
       e.opener = op;
       if (op.kind === 'demand') {
@@ -623,6 +636,11 @@ export function gateDay(s: GameState): Encounter | null {
         if (op.spotted) e.dossier = [...e.dossier, 'Two men were seen on the ridge, glassing the place, a while before the rest came.'];
       }
     }
+  }
+  // a neighbor the family left in debt too long may ride with the crew (sim/neighborGrudge.ts): a few more hands and a face they know
+  if (['looters', 'gang', 'militia'].includes(e.kind) && !waveKind && !e.back && !e.dig && !e.insiderHelp) {
+    const gh = grudgeCrewHands(s, day);
+    if (gh) { const was = e.size; e.size += gh.hands; e.strength = Math.round(e.strength * e.size / Math.max(1, was)); e.dossier = [...e.dossier, gh.line]; e.grudge = gh.id; }
   }
   // an alarm: the passage hatches bolt themselves
   if (!['arrival', 'trader', 'neighbor_help'].includes(e.kind)) boltPassages(s);
@@ -788,6 +806,7 @@ const ODDS_CACHE = new Map<string, FightOdds>();
  * fifty, whose fights are long and lopsided.
  */
 export function fightOdds(s: GameState, e: Encounter, tries = Math.max(10, Math.min(24, Math.round(240 / Math.max(10, e.size))))): FightOdds {
+  if ((SHIELDED_KINDS[e.kind as string] || e.kind === 'refugees') && domeImmune(s, 'raid')) return { win: 1, loseSomeone: 0, lost: 0, tries: 0, turnBack: 1, deter: 0.9 };
   const living = s.personState.filter(ps => ps.needs.died == null).length;
   const key = `${s.seed}|${e.id}|${s.clock.ticks}|${living}|${s.armory.guns.length}|${s.structures.filter(isFinished).length}`;
   const hit = ODDS_CACHE.get(key);
@@ -808,6 +827,12 @@ export function fightOdds(s: GameState, e: Encounter, tries = Math.max(10, Math.
   return o;
 }
 
+/** Encounter kinds a standing, powered arcology turns back (hostile crews, the draft and the requisition), and the threat each one is (sim/domeShelter.ts). */
+const SHIELDED_KINDS: Record<string, OutsideThreat> = {
+  looters: 'raid', gang: 'raid', militia: 'raid', patrol: 'raid', horde: 'zombies', tunnelers: 'siege', break_in: 'raid',
+  deserters: 'raid', reprisal: 'raid', posse: 'raid', quota: 'requisition', draft_notice: 'draft',
+};
+
 /** Apply the player's stance. Returns the vignette card. */
 export function resolve(s: GameState, stance: Stance): Outcome {
   s.perimeter = withKnownWalls(s).perimeter;   // odd wall data (an unknown kind) reads as the weakest known one, never throws
@@ -824,8 +849,16 @@ export function resolve(s: GameState, stance: Stance): Outcome {
   const lines: string[] = [];
   let bunkerOut: BunkerResult | undefined;
   let title = '', text = '', tone: Outcome['tone'] = 'mixed';
-  const extra = fxResolveExtra(s, e, stance);   // (an extra kind a disaster adds, sim/disasters/<kind>.ts resolveExtra; null = the generic threat path)
-  if (extra) { title = extra.title; text = extra.text; tone = extra.tone; lines.push(...extra.lines); } else if (e.kind === 'ransom') {
+  // a standing, powered arcology over the home turns every hostile crew, draft and requisition back at the shell (sim/domeShelter.ts)
+  // (refugees are no threat until the family hides from them or fights them: then the crowd at the shell is a crowd at a wall it cannot pass)
+  const shield = SHIELDED_KINDS[e.kind as string] ?? (e.kind === 'refugees' && ['hide', 'defend', 'warn', 'ambush'].includes(stance) ? 'raid' as const : undefined);
+  const shielded = !!shield && domeImmune(s, shield);
+  const extra = shielded ? null : fxResolveExtra(s, e, stance);   // (an extra kind a disaster adds, sim/disasters/<kind>.ts resolveExtra; null = the generic threat path)
+  if (shielded) {
+    title = 'The shell held'; text = shelterLine(shield); tone = 'good';
+    if (!['quota', 'draft_notice'].includes(e.kind as string)) { g.respect = Math.min(1, (g.respect ?? 0) + 0.1); g.next = Math.max(g.next, e.day + Math.round(15 + 35 * g.respect)); g.raidsHeld++; }
+    lines.push('Nobody under the shell was hurt, taken or robbed.');
+  } else if (extra) { title = extra.title; text = extra.text; tone = extra.tone; lines.push(...extra.lines); } else if (e.kind === 'ransom') {
     const o = resolveRansom(s, e, stance);
     title = o.title; text = o.text; tone = o.tone; lines.push(...o.lines);
   } else if (e.kind === 'break_in') {

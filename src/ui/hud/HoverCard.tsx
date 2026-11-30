@@ -10,14 +10,14 @@ import { createPortal } from 'react-dom';
 import { CARD_W, cardShift, cardStyle, placeCard } from './cardLayout';
 import { useCardOpen } from './useCardOpen';
 
-export function HoverHost({ card, children, delay = 140, scale = 1, align = 'center', up = false, block = false }: { card: ReactNode; children: ReactNode; delay?: number; scale?: number; align?: 'center' | 'start' | 'end'; /** Open above the host (for the bottom bar). */ up?: boolean; /** Fill the line (a row), not just the content. */ block?: boolean }) {
+export function HoverHost({ card, children, delay = 140, scale = 1, align = 'center', up = false, block = false, off = false }: { card: ReactNode; children: ReactNode; delay?: number; scale?: number; align?: 'center' | 'start' | 'end'; /** Open above the host (for the bottom bar). */ up?: boolean; /** Fill the line (a row), not just the content. */ block?: boolean; /** Show no card (the control's own panel is open and would sit under it). */ off?: boolean }) {
   const host = useRef<HTMLSpanElement>(null), box = useRef<HTMLDivElement>(null);
   const { open, handlers } = useCardOpen(delay, host, box);
   const left = align === 'start' ? 0 : align === 'end' ? `calc(100% - ${CARD_W}px)` : `calc(50% - ${CARD_W / 2}px)`;
   return (
     <span ref={host} {...handlers} style={{ position: 'relative', display: block ? 'flex' : 'inline-flex', ...(block ? { width: '100%' } : {}) }}>
       {children}
-      {open && <ShiftedCard boxRef={box} scale={scale} style={{ ...(up ? { bottom: 'calc(100% + 8px)' } : { top: 'calc(100% + 8px)' }), left }}>{card}</ShiftedCard>}
+      {open && !off && <ShiftedCard boxRef={box} scale={scale} style={{ ...(up ? { bottom: 'calc(100% + 8px)' } : { top: 'calc(100% + 8px)' }), left }}>{card}</ShiftedCard>}
     </span>
   );
 }
