@@ -637,6 +637,18 @@ export function fallDoneDay(d: Pick<DisasterState, 'kind' | 'variant'>): number 
   return v ? Math.max(0, ...Object.values(v.curves).map(c => (c ? c.at + c.fall : 0))) : 0;
 }
 
+/**
+ * Whether a track has settled where it is going to stay (the era can close on it). A track that is back to its bar has; so has one the
+ * disaster never gives back at all (a curve with no return day, as the megadrought's deliveries at 70 %) on a world that came back everywhere
+ * else: waiting for it would hold the era open for good (playtest seed 63).
+ */
+export function trackSettled(d: DisasterState, k: Track): boolean {
+  if (d.tracks[k] >= Math.min(0.9, (d.ceiling?.[k] ?? 1) - 0.03)) return true;
+  if (d.fate !== 'full') return false;
+  // where the curves (the main one and the follow-ons) leave it for good: a floor nothing brings back
+  return d.tracks[k] >= tracksAt(d, d.hitAt + 100_000)[k] - 0.02;
+}
+
 /** All tracks at game day t (the main disaster and its follow-ons; the worse wins). */
 export function tracksAt(d: DisasterState, t: number): Record<Track, number> {
   if (!d.kind) return { ...FULL };

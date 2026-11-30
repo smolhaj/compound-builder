@@ -343,6 +343,8 @@ Letters open panels only in the Diorama camera and not while a tool is armed or 
 - The line at the top ("Operational 4 of 5") is the Get operational checklist. When nothing is red or amber and nothing waits, the board says all clear.
 <!-- /gen:board -->
 
+**The last one standing.** When one person is all that is left on the place and the rest of the family is gone, the log and the Years page say so once, plainly, and the Compound board keeps a red line at the top of Threats until it is no longer true. It names what is likeliest to kill them next (wounds, hunger, thirst, the cold, or being alone) and what can still be done: take in whoever comes to the gate, or go to the neighbors. If the last one goes, the run is over.
+
 ### Settings and saving
 
 - **Menu (the button at the right end of the top bar):** Compound board, Field Guide, Shop and money, New game, Save, and the settings **Layout** (the new layout or Classic; Alt+L switches) and **UI size** (a slider that scales the bars and the drawer). Settings are remembered on this device.
@@ -474,6 +476,7 @@ Long warning, gentle raids, nobody dies for good.
 - time for the outside world to return -25%
 - county permit waits -50%
 - savings after the land +15%
+- everyday accidents, illness and predators -40%
 - raiders come in a few small waves, weeks apart
 - nobody dies for good
 
@@ -498,6 +501,7 @@ Almost no warning, much bigger raids, a poorer start, hunger and wounds bite har
 - time for the outside world to return +150%
 - savings after the land -40%
 - after the first year the crews that come for a well-defended place are bigger, better armed and come more often, and probe the wire first
+- everyday accidents, illness and predators +60%
 - raiders come in waves that climb fast, with short quiet between
 - the first winter after the hit brings a deep freeze that burns twice the usual woodpile and fuel, then a thaw that spoils twice the fresh and frozen food
 - permadeath
