@@ -228,7 +228,10 @@ export function ritualDay(s: GameState): string[] {
   };
   if (together) {
     const bday = s.people.find(p => p.kin !== false && p.bday === doy && s.personState.find(x => x.id === p.id)?.needs.died == null && R.today[p.id]?.dinner);
-    if (bday) tell(`bday:${bday.id}:${year}`, STORY.birthday(bday.first, bday.age));
+    // one line per person-year: the coming-of-age line in the chronicle already says they turned 18
+    const comingToday = bday && s.lineage.chronicle.some(c => c.kind === 'coming' && c.year === year && c.text.startsWith(`${bday.first} turned ${bday.age}`));
+    if (bday && comingToday) R.told.push(`bday:${bday.id}:${year}`);
+    else if (bday) tell(`bday:${bday.id}:${year}`, STORY.birthday(bday.first, bday.age));
     else if (s.stats.kcalGrown >= heads * 2000 && s.structures.some(st => st.kind === 'field' && st.finishedAt !== null)) tell('harvest', STORY.harvest());
     else if (R.breaks > 0 && openDamage(s).filter(d => d.kind !== 'burn').length === 0) tell(null, STORY.fence());
   }

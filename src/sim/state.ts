@@ -230,7 +230,7 @@ export interface Heat {
   cold?: number;
 }
 
-export interface LogEntry { t: number; text: string }
+export interface LogEntry { t: number; text: string; /** a run of repeats folded into this line (sim/logDigest.ts) */ fold?: { key: string; n: number; first: number; base: string } }
 
 export interface GameState {
   version: number;
