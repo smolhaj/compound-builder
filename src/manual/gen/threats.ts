@@ -8,6 +8,8 @@ import { AHEAD, LASTS, SEASON, WARN } from '../../sim/weatherThreats';
 import type { StormKind } from '../../sim/regions';
 import { REGIONS } from '../../sim/regions';
 import { bullets, table } from '../md';
+import { ASK_DAYS, CHAIN_NAME, RETURN_DAYS } from '../../sim/threatChains';
+import { TRADE_ODDS } from '../../sim/threats';
 import { words } from './common';
 
 export const disasterKinds = (): DisasterKind[] => Object.keys(BLURB) as DisasterKind[];
@@ -46,7 +48,18 @@ export function yearlyThreats(): string {
     const t = THREAT_TRACK[k];
     return [THREAT_NAME[k], LINE_ON[k], LINE_OFF[k], lasts(k), t ? `${Math.round(share(k, null) * 100)}% of years; ${Math.round(share(k, t) * 100)}% when ${TRACK_WORDS[t]}` : `${Math.round(share(k, null) * 100)}% of years`];
   });
-  return `${table(['Threat', 'The news when it starts', 'The news when it ends', 'How long', 'Share of the threats that come'], rows)}\n\nA year after the hit, once each autumn (from about day ${THREAT_FROM_DOY} of the year), a world that has not recovered rolls for a threat. The chance is ${Math.round(THREAT_ODDS.never * 100)}% if nothing has come back, ${Math.round(THREAT_ODDS.partial * 100)}% if things have partly come back and ${Math.round(THREAT_ODDS.full * 100)}% if they are back but not yet whole, times the strength of the difficulty: Cozy ${Math.round(THREAT_K.cozy * 100)}%, Standard ${Math.round(THREAT_K.standard * 100)}%, Hardcore ${Math.round(THREAT_K.hardcore * 100)}%.`;
+  return `${table(['Threat', 'The news when it starts', 'The news when it ends', 'How long', 'Share of the threats that come'], rows)}\n\nA year after the hit, once each autumn (from about day ${THREAT_FROM_DOY} of the year), a world that has not recovered rolls for a threat. The chance is ${Math.round(THREAT_ODDS.never * 100)}% if nothing has come back, ${Math.round(THREAT_ODDS.partial * 100)}% if things have partly come back and ${Math.round(THREAT_ODDS.full * 100)}% if they are back but not yet whole, times the strength of the difficulty: Cozy ${Math.round(THREAT_K.cozy * 100)}%, Standard ${Math.round(THREAT_K.standard * 100)}%, Hardcore ${Math.round(THREAT_K.hardcore * 100)}%.\n\n${threatChains()}`;
+}
+
+/** The chains a threat grows into: two asks, the second about a year on. */
+export function threatChains(): string {
+  return `**Threat chains.** A threat does not end with its window. A few days after it ends, the family is asked what it does about it (the card is in the Paperwork panel and on the board under Waiting on you). The answer is remembered, and about ${RETURN_DAYS} days later the threat returns changed by it, with a second ask. Silence is an answer: after ${ASK_DAYS} days the default is taken. A world that has come back ends a chain on its own, and a standing arcology ends a warlord's.\n\n` + bullets([
+    `**${CHAIN_NAME.warlord}.** A named warlord's envoy asks a toll. Pay it, refuse it, or go down and talk (about even odds). Paid, he returns with a ledger and a standing yearly fee; refused, he returns with the riders from the creek and a harder road; insulted, harder still. Stand with the neighbors and they come with their rifles.`,
+    `**${CHAIN_NAME.plague}.** Stock the medicine shelf, close the gate for the winter, or do nothing. The fever returns with the first frost, lighter or heavier by what you did, and a neighbor's sick child is at the gate: take the child in or turn them away.`,
+    `**${CHAIN_NAME.famine}.** Buy seed, trade seed with the neighbors, or plant thin. The second lean year comes with the late crop: hire hands or tighten belts.`,
+    `**${CHAIN_NAME.hard_winter}.** After the thaw: fix the roof valleys right, patch them, or ignore the leak. The next autumn: winterize, or make do (an ignored leak costs a roofer in the thaw).`,
+    `**${CHAIN_NAME.trade_turn}.** In any year with no threat, or in Cozy, about ${Math.round(TRADE_ODDS * 100)}% of years: a neighbor you trade with asks for credit. Lend, swap straight, or decline. If you lent, he may not pay; collect, write it off or cut him off. Cozy has this chain only: money and goodwill, nothing lethal.`,
+  ]);
 }
 
 const STORM_TEXT: Record<StormKind, string> = {

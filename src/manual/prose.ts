@@ -230,6 +230,10 @@ Prices are at the start of a game on Standard.
 
 {{gen:money-accounts}}
 
+### What a place costs to keep (Paperwork panel)
+
+{{gen:money-sinks}}
+
 ### Gold and silver (the Gold & silver tab)
 
 {{gen:metals}}

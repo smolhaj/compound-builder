@@ -22,6 +22,8 @@ import { fxChoose } from '../sim/disasterFx';
 import { setEntrance as chooseEntrance } from '../sim/roadEntrance';
 import { applyForPermit } from '../sim/paperwork';
 import { callVote, voteProblem } from '../sim/rules';
+import { answerAsk, answerProblem } from '../sim/threatChains';
+import { hireHelp as hireSeasonHelp, setAutoHire as setSinksAuto } from '../sim/moneySinks';
 import { permitAffordable } from '../sim/spendGuard';
 import { sweepChimney } from '../sim/upkeep';
 import { stockUpRx } from '../sim/body';
@@ -38,7 +40,7 @@ import type { SiegePlan } from '../sim/siege';
 import type { Battle } from '../sim/battleTypes';
 import { create } from 'zustand';
 import { subscribeWithSelector } from 'zustand/middleware';
-import { gridChanged } from '../sim/lineage';
+import { chronicle, gridChanged } from '../sim/lineage';
 import { newGame, SECONDS_PER_DAY, dayIndex, hourOf, type GameState, type OrderLine, type Speed } from '../sim/state';
 import { step } from '../sim/engine';
 import { placeOrder } from '../sim/economy';
@@ -335,6 +337,11 @@ export interface GameStore {
   setPaper: (k: 'permits' | 'insured', on: boolean) => void;
   /** Comfort tier (Cozy; sim/estate.ts): a tier, or null to let the savings decide. */
   setComfort: (tier: import('../sim/estate').ComfortTier | null) => void;
+  /** Answer the threat chain's waiting ask (sim/threatChains.ts); returns the line, or why not. */
+  answerChain: (optionId: string) => string;
+  /** Hire the season's repair work out (sim/moneySinks.ts); returns why not, or null. */
+  hireHelp: () => string | null;
+  setAutoHire: (on: boolean) => void;
   /** Put a house rule to a vote (sim/rules.ts); returns the result line, or why not. */
   callRuleVote: (rule: import('../sim/rules').RuleId, option: string) => string;
   /** Sweep the chimney. */
@@ -900,6 +907,28 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     const g = structuredClone(get().game);
     if (tier) g.paper.comfort = tier; else delete g.paper.comfort;
     log(g, tier ? `The household will live ${tier === 'plain' ? 'plainly' : tier === 'comfortable' ? 'comfortably' : 'graciously'} from now on.` : 'The household will live as the savings allow.');
+    set({ game: g });
+  },
+  answerChain: (optionId) => {
+    if (locked()) return LOCKED_WHY;
+    const g = structuredClone(get().game);
+    const why = answerProblem(g, optionId);
+    if (why) return why;
+    const line = answerAsk(g, optionId, (k, text) => { chronicle(g, k, text); }) ?? '';
+    if (line) log(g, line);
+    set({ game: g });
+    return line;
+  },
+  hireHelp: () => {
+    if (locked()) return LOCKED_WHY;
+    const g = structuredClone(get().game);
+    const why = hireSeasonHelp(g);
+    if (!why) set({ game: g });
+    return why;
+  },
+  setAutoHire: (on) => {
+    const g = structuredClone(get().game);
+    setSinksAuto(g, on);
     set({ game: g });
   },
   callRuleVote: (rule, option) => {

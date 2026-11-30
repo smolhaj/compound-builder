@@ -72,6 +72,8 @@ export interface Lineage {
   /** The yearly threat in force, and the year it was last rolled (save v75; sim/threats.ts). */
   threat: Threat | null;
   threatYear: number;
+  /** The chain a threat has grown into: the asks, the answers and the return (sim/threatChains.ts; save v110). Absent or null: none. */
+  chain?: import('./threatChains').Chain | null;
   /** The place started on the county grid, and the day the family pulled the meter (null: still on it, or never was; save v75). */
   startedOnGrid: boolean;
   gridLeft: number | null;
