@@ -27,6 +27,10 @@ describe('the top bar plan at the reference widths (docs/UX_AUDIT.md 11.1)', () 
     const p = topBarPlan(760);
     expect(p.speedButtons).toBe(3); expect(p.showDate).toBe(true); expect(p.shown[0]).toBe('threat'); expect(p.overflow).toContain('fuel'); expect(p.slack).toBeGreaterThanOrEqual(0);
   });
+  it('390 phone: the date is dropped (the bar renders the clock only when showDate) and the bar fits the window', () => {
+    const p = topBarPlan(390);
+    expect(p.showDate).toBe(false); expect(p.slack).toBeGreaterThanOrEqual(0);
+  });
   it('the debt chip rides after cash and is dropped only after the chips below it', () => {
     const a = topBarPlan(1100, { present: CHIP_ORDER });
     expect(a.shown.slice(0, 3)).toEqual(['threat', 'cash', 'debt']);

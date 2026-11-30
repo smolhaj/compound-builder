@@ -131,8 +131,8 @@ export function TopBar({ barRef, onBoard, onSide }: { barRef: RefObject<HTMLDivE
   return (
     <div ref={el => { rootRef.current = el; (barRef as { current: HTMLDivElement | null }).current = el; }} data-testid="top-bar-a" role="toolbar" aria-label="Status bar" style={barStyle}>
       {guardNode}
-      {/* clock */}
-      <HoverHost scale={scale} align="start" card={<>
+      {/* clock (dropped under 760 px, as topBarPlan budgets: the bar never exceeds the window) */}
+      {plan.showDate && <HoverHost scale={scale} align="start" card={<>
         <div style={{ fontSize: tv.font('title'), fontWeight: T.weight.semi }}>{dateLabel(cal.doy)}, {cal.year}</div>
         <div style={{ color: tv.color('dim') }}>Day {day + 1} · {seasonOfDoy(cal.doy)}{game.lineage.era > 1 ? ` · Era ${roman(game.lineage.era)}, the ${game.lineage.family} family` : ''}</div>
         {game.clock.speed > 0 && planningHold(g.tool, g.planOpen) && <div style={{ color: tv.color('warn') }}>▲ The clock holds while you place or draw something.</div>}
@@ -141,7 +141,7 @@ export function TopBar({ barRef, onBoard, onSide }: { barRef: RefObject<HTMLDivE
           <span style={{ fontSize: tv.font('body'), fontWeight: T.weight.semi }}>{dateLabel(cal.doy)}</span>
           <span style={{ fontSize: tv.font('sm'), color: tv.color('dim') }}>{clock(hour)}</span>
         </span>
-      </HoverHost>
+      </HoverHost>}
       {/* speed */}
       <span style={{ display: 'inline-flex', gap: BAR.speedGap }} role="group" aria-label="Game speed">{speedButtons.map(speedBtn)}</span>
       <span aria-hidden style={{ width: 1, height: 22, background: T.color.line, margin: `0 ${(BAR.divider - 1) / 2}px`, flex: 'none' }} />
