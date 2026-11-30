@@ -7,10 +7,13 @@ import { MATERIALS, type MaterialId, type Stock } from './materials';
 import { listCapped, materialCount, pluralize } from './words';
 import { weatherDelay } from './upkeep';
 import type { GameState, OrderLine } from './state';
+import { truckHold } from './roadPost';
 import { canOrder, priceFactor } from './disaster';
+import { fxPriceMod } from './disasterFx';
 import { CARRY_H } from './improvements';
 import { adoptDog, coatName } from './pets';
 import { addFood, CAT_KCAL, FOOD, foodCount, type FoodItemId } from './pantry';
+import { pushLog } from './logDigest';
 
 /** A line's price at list (a named food at its own price). */
 const linePrice = (l: OrderLine) => l.food ? (FOOD[l.food].price ?? 0) * (l.n ?? 0) : (MATERIALS[l.material].price ?? 0) * l.qty;
@@ -46,7 +49,7 @@ export function orderCost(lines: readonly OrderLine[], factor = 1): number {
 }
 
 /** Today's price level. */
-export const prices = (s: GameState) => priceFactor(s.disaster, s.clock.t);
+export const prices = (s: GameState) => priceFactor(s.disaster, s.clock.t) * fxPriceMod(s);   // (sim/disasters/<kind>.ts priceMods)
 
 export function orderProblem(s: GameState, lines: readonly OrderLine[]): OrderProblem | null {
   const real = lines.filter(isReal);
@@ -56,6 +59,37 @@ export function orderProblem(s: GameState, lines: readonly OrderLine[]): OrderPr
   if (!how) return 'no_deliveries';
   if (orderCost(real, prices(s)) > (how === 'bank' ? s.money : s.fin.cash)) return 'cannot_afford';
   return null;
+}
+
+/** What is left to spend on an order today (the bank, or the safe's cash when the banks are shut); 0 when nobody delivers. */
+export function orderBudget(s: GameState): number {
+  const how = payWith(s);
+  return how === 'bank' ? s.money : how === 'cash' ? s.fin.cash : 0;
+}
+
+/** How much more cash the whole order wants than there is (0 when it can be paid). */
+export function orderShortfall(s: GameState, lines: readonly OrderLine[]): number {
+  return Math.max(0, orderCost(lines.filter(isReal), prices(s)) - orderBudget(s));
+}
+
+/**
+ * The first step of an order that is more than the cash on hand: the lines in their order, each cut to the whole units the money still covers (the
+ * delivery fee is kept back). Empty when not even one unit fits. Pure (tested).
+ */
+export function affordableFirstStep(s: GameState, lines: readonly OrderLine[]): OrderLine[] {
+  const f = prices(s);
+  let left = orderBudget(s) - DELIVERY_FEE;
+  const out: OrderLine[] = [];
+  for (const l of lines.filter(isReal)) {
+    if (l.food) continue;   // (a named food is bought from the shelf, not cut down here)
+    const unit = (MATERIALS[l.material].price ?? 0) * f;
+    if (unit <= 0 || left < unit) continue;
+    const qty = Math.min(l.qty, Math.floor(left / unit));
+    if (qty <= 0) continue;
+    out.push({ ...l, qty });
+    left -= qty * unit;
+  }
+  return out;
 }
 
 /** How an order gets paid: from the bank, or (banks shut, trucks still running, the law mostly holding) cash from the safe. */
@@ -82,6 +116,9 @@ export function placeOrder(s: GameState, lines: readonly OrderLine[]): string | 
 export function deliverOrders(s: GameState): void {
   for (const o of s.orders) {
     if (o.status !== 'ordered' || s.clock.t < o.dueAt) continue;
+    // a block on the county road holds the truck (sim/roadPassers.ts); neighbors are never stopped
+    const hold = truckHold(s, o);
+    if (hold > 0) { o.dueAt = s.clock.t + hold; log(s, 'The delivery truck was held up at the roadblock on the county road.'); continue; }
     o.status = 'delivered';
     const what = listCapped(o.lines.map(l => l.food ? foodCount(l.food, l.n ?? 0) : materialCount(l.material, l.qty, MATERIALS[l.material].name, String(l.qty))));
     // no drive yet, or the bridge on it is down: the truck leaves it at the road (at the creek) and the family carries it in
@@ -118,9 +155,25 @@ export function onOrder(s: GameState): Partial<Stock> {
 }
 
 export function log(s: GameState, text: string): void {
-  s.log.push({ t: s.clock.t, text });
-  if (s.log.length > 60) s.log.splice(0, s.log.length - 60);
+  pushLog(s.log, s.clock.t, text);
 }
+
+/**
+ * A load of one good reaches the stockpile a whole unit at a time as it is carried in, not all at once at the end
+ * (QA: 9 fieldstone sat behind 74 hours of carrying a 37-unit pile; a family with day jobs waited a month for them).
+ */
+export function releaseCarried(s: GameState, r: GameState['roadside'][number]): void {
+  if (r.lines.length !== 1) return;
+  const l = r.lines[0], per = CARRY_H[l.material] ?? 0;
+  if (l.food || per <= 0 || l.qty <= 1) return;
+  const k = Math.min(Math.floor(r.done / per + 1e-9), Math.floor(l.qty - 1e-9));
+  if (k < 1) return;
+  receive(s, { ...l, qty: k });
+  l.qty -= k; r.hours -= k * per; r.done -= k * per;
+}
+
+/** Is any of this good sitting at the road waiting to be carried in? */
+export const atTheRoad = (s: GameState, m: MaterialId): boolean => (s.roadside ?? []).some(r => r.lines.some(l => l.material === m && !l.food && l.qty > 0));
 
 /** Carry person-hours of deliveries in from the road (oldest first); returns the hours used. */
 export function addCarryWork(s: GameState, hours: number, wanted?: ReadonlySet<MaterialId>): number {
@@ -134,6 +187,7 @@ export function addCarryWork(s: GameState, hours: number, wanted?: ReadonlySet<M
     const r = s.roadside[0];
     const use = Math.min(left, r.hours - r.done);
     r.done += use; left -= use;
+    releaseCarried(s, r);
     if (r.done >= r.hours - 1e-9) {
       for (const l of r.lines) receive(s, l);
       s.roadside.shift();

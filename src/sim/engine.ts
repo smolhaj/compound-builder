@@ -13,17 +13,20 @@ import { crewStep } from './crews';
 import { guardDay } from './guards';
 import { insiderDay } from './insider';
 import { addWork, canGoOn, isFinished } from './construction';
-import { addCarryWork, deliverOrders } from './economy';
-import { stallsDay, wantedNow } from './stalls';
+import { addCarryWork, atTheRoad, deliverOrders } from './economy';
+import { autoOrderParts, stallsDay, wantedNow } from './stalls';
 import { addFixWork, nextFix, siteJobsDay } from './improvements';
 import { addDamageWork, nextDamage } from './raidDamage';
 import { paperworkDay } from './paperwork';
+import { rentalDay } from './shelterBridge';
+import { estateDay } from './estate';
 import { addFellWork, nextFellJob } from './forestry';
 import { burnFirewood, demandNow } from './heating';
 import { upkeepDay } from './upkeep';
 import { wallTopsDay } from './wallTops';
 import { armedResponseDay } from './armedResponse';
 import { watchDay } from './watch';
+import { roofEmergencyDay } from './roofSafety';
 import { rainStormOn, snowedIn, weatherDay } from './weatherThreats';
 import { fogLog } from './fogFx';
 import { slumpDay } from './retaining';
@@ -44,8 +47,11 @@ import { tunnelDay } from './tunnels';
 import { cropsDay } from './crops';
 import { beesDay } from './bees';
 import { mapleDay } from './maple';
+import { hayingDay } from './haying';
+import { poultryDay } from './poultry';
 import { cellarDay, crowdDay } from './storage';
 import { vehiclesDay } from './vehicles';
+import { plowDay } from './slope';
 import { kinDay } from './kin';
 import { newcomersDay } from './newcomers';
 import { radioDay } from './radio';
@@ -63,8 +69,13 @@ import { gateDay, neighborGossip, postureOf } from './encounters';
 import { digDay } from './tunnelers';
 import { winterDay } from './adaptive';
 import { mutualAidDay } from './barter';
+import { ledgerDay } from './neighborLedger';
+import { reliefDay } from './neighborRelief';
+import { grudgeDay, successionDay } from './neighborGrudge';
 import { arrivalCheck, hasCutscene, scheduleArrival } from './siege';
 import { scheduleLead } from './roadLead';
+import { passStep, postDay, roadDay } from './roadPassers';
+import { prepLine, roadWarnStep } from './roadWarn';
 import { scavengeDay } from './scavenge';
 import { marketDay } from './market';
 import { neighborLifeDay } from './neighborLife';
@@ -74,10 +85,15 @@ import { legalDay } from './breakins';
 import { prisonersDay } from './aftermath';
 import { storyDay } from './raiderStory';
 import { isAway, rescueDay } from './rescue';
-import { falloutDay, isNuclear, SHELTER_DAYS, strike } from './nuclear';
-import { tallyDay } from './report';
+import { stepDome, domeDay } from './dome/live';
+import { linkDay } from './dome/links';
+import { falloutDay, isNuclear, SHELTER_DAYS } from './nuclear';
+import { fxApplyServiceMods, fxOnHit, fxOnWarning } from './disasterFx';
+import { tallyDay, reportCard } from './report';
+import { foundedDay } from './founded';
 import { declareWipe, isWiped, wipeEnded } from './wipe';
 import { lineageDay } from './lineage';
+import { peaceDay } from './peaceProjects';
 import { erasDay } from './eras';
 import { landMarketDay } from './land';
 import { effectsDay } from './effects';
@@ -87,10 +103,13 @@ import { calendarOf, dayIndex } from './state';
 import { buildRate } from './family';
 import { taskFor } from './schedule';
 import { nightWork } from './blackout';
+import { heatWorkRate } from './heatWork';
 import { choresDay, choresStep, dailyTick, DUTY, DUTY_TASK, restFactor, tire, dutyWork, choreRate } from './daily';
 import { gatheringStep, gatheringsDay } from './gatherings';
 import { awayRates, caretakerWork, heatShare, presenceStep, weekenderDay, workDay, livingShare } from './weekender';
+import './felt/goalLib';
 import type { GameState, Structure } from './state';
+import { ritualDay, ritualHour } from './rituals';
 
 /** Household running costs a day in peacetime (rural Mountain West, 2020s): the truck, insurance, phone and property tax for the household, plus groceries a head ($160 for a family of four). Stops once the stores and banks are gone. */
 export const LIVING_BASE = 100, GROCERIES_PER_HEAD = 15;
@@ -111,7 +130,10 @@ function subStep(s: GameState): void {
   // animals walking past the motion lights at night (sim/wildlife.ts)
   for (const line of wildlifeNight(s)) log(s, line);
   // a raid rolled this morning reaches the gate at its hour of the night or day
-  { const arrived = arrivalCheck(s); if (arrived) log(s, `${arrived.title}.`); }
+  { const arrived = arrivalCheck(s); if (arrived) { log(s, `${arrived.title}.`); const pl = prepLine(s, arrived.id); if (pl) arrived.dossier.push(pl); } }
+  // the road: a held visitor comes into view; the day's passers-by come abreast of the gate (sim/roadWarn.ts, sim/roadPassers.ts)
+  roadWarnStep(s);
+  passStep(s);
   const h = (s.clock.ticks * 0.25 + 6) % 24;   // exact: the tick count is an integer (hourOf(t) can land a hair under the hour)
   const { target, run } = pickWork(s, { building: () => nextBuildTarget(s), line: () => nextRun(s) });
   const fit = target || run ? null : nextFit(s);
@@ -119,8 +141,10 @@ function subStep(s: GameState): void {
   const fix = target || run || fit || harden ? null : nextFix(s);
   const dmg = target || run || fit || harden || fix ? null : nextDamage(s);
   // deliveries at the road come in before anything else gets built
-  const carry = s.roadside?.length > 0;
-  const wanted = carry && s.roadside.length > 1 ? wantedNow(s) : undefined;
+  // (carrying comes first only while something waits on what is at the road, or there is nothing else to build: a pile of
+  // spare lumber must not hold up the outhouse that only needs a little stone, QA early playtest)
+  const wanted = s.roadside?.length > 0 ? wantedNow(s) : undefined;
+  const carry = s.roadside?.length > 0 && ([...(wanted ?? [])].some(m => atTheRoad(s, m)) || (!target && !run && !fit && !harden && !fix && !dmg));
   const job = nextFellJob(s);
   // with both building and felling to do, the family splits: every other person to the woods
   // the weekender (sim/weekender.ts): the family drives up Friday night and back Sunday afternoon; relatives and anyone taken in stay
@@ -134,6 +158,8 @@ function subStep(s: GameState): void {
   const party = gatheringStep(s);
   // fires a raid set grow, spread and are fought by the hour (sim/raidFire.ts)
   if (hourly && s.raidFires?.length) for (const l of tickRaidFires(s)) log(s, l);
+  // family rituals (sim/rituals.ts): the calm, and credit for the hour that just ended (the tasks are still last hour's)
+  if (hourly) ritualHour(s, h);
   s.people.forEach((p, i) => {
     const ps = s.personState.find(x => x.id === p.id)!;
     if (ps.needs.died != null) { ps.task = 'gone'; ps.target = null; return; }
@@ -162,7 +188,7 @@ function subStep(s: GameState): void {
     }
     if (hourly) tire(ps, duty, h, 1);
     if (duty === 'build' || (duty === 'wood' && job !== null && (rates.woodpile <= 0 || i % 2 === 0))) {
-      const rate = buildRate(p) * workFactor(ps.needs) * restFactor(ps) * nightWork(s, h);
+      const rate = buildRate(p) * workFactor(ps.needs) * restFactor(ps) * nightWork(s, h) * heatWorkRate(s, duty);
       const task = duty === 'wood' ? 'forestry' : taskFor('work', canBuild, job !== null, i % 2 === 1);
       ps.task = task;
       ps.target = task === 'build' && !carry ? (target?.id ?? run?.id ?? fit?.building ?? harden?.building ?? fix?.st.id ?? null) : task === 'forestry' && job ? job.id : null;
@@ -187,7 +213,7 @@ function subStep(s: GameState): void {
     }
     ps.task = DUTY_TASK[duty];
     ps.target = null;
-    if (hourly) dutyWork(s, p, ps, duty, choreRate(p) * workFactor(ps.needs) * restFactor(ps) * nightWork(s, h), h);
+    if (hourly) dutyWork(s, p, ps, duty, choreRate(p) * workFactor(ps.needs) * restFactor(ps) * nightWork(s, h) * heatWorkRate(s, duty), h);
   });
   if (hourly) choresStep(s, 1 / 24, split ? awayRates(s, rates) : rates);
   if (split && hourly && h === 10) caretakerWork(s, rates);
@@ -197,11 +223,14 @@ function subStep(s: GameState): void {
   if (s.disaster.tracks.banks > 0.5) s.money += (s.startFunds ? s.startFunds.passive : LIFESTYLE[s.lifestyle].passive) / 365 * SUBSTEP;
   crewStep(s, SUBSTEP);
   burnFirewood(s, SUBSTEP * (split ? heatShare(s) : 1));
+  for (const line of stepDome(s, SUBSTEP)) log(s, line);   // the dome's air and climate gauges (sim/dome/live.ts)
   // the collapse clock, once a day: warning signs, the hit, the outside world's services
   if (dayIndex(s.clock.t) !== s.disaster.day) {
     const before = s.disaster.phase;
     const dayStartCard = s.gate.pending?.id ?? null;
     for (const line of updateDisaster(s.disaster, s.clock.t, s.seed, { region: s.site.region, doy: calendarOf(s.clock).doy })) log(s, line);
+    fxApplyServiceMods(s);   // the kind's multipliers on the eight tracks (sim/disasters/<kind>.ts)
+    if (before !== 'warning' && s.disaster.phase === 'warning') for (const line of fxOnWarning(s)) log(s, line);
     // two homes: the town house's bills, the caretaker, an empty place's troubles, the move-in card, the hit while away
     for (const line of weekenderDay(s, before)) log(s, line);
     // the start of a season: a line of "years in review" in the log
@@ -213,13 +242,16 @@ function subStep(s: GameState): void {
     landMarketDay(s, dayIndex(s.clock.t));
     siteJobsDay(s);
     for (const line of paperworkDay(s)) log(s, line);
+    rentalDay(s);
+    estateDay(s);
     for (const line of shelfDay(s)) log(s, line);
-    for (const line of stallsDay(s)) { log(s, line); s.disaster.news.push({ t: s.clock.t, text: line, tone: 2 }); }   // a project stuck for want of materials we could buy (sim/stalls.ts)
+    for (const line of [...stallsDay(s), ...autoOrderParts(s)]) { log(s, line); s.disaster.news.push({ t: s.clock.t, text: line, tone: 2 }); }   // a project stuck for want of materials we could buy (sim/stalls.ts)
     for (const line of financeDay(s)) log(s, line);
     for (const line of armoryDay(s)) log(s, line);
     for (const line of petsDay(s)) log(s, line);
     for (const line of toolsDay(s)) log(s, line);
     for (const line of vehiclesDay(s)) log(s, line);
+    for (const line of plowDay(s)) log(s, line);   // the blade goes out after a heavy snow: fuel and wear from the truck that carries it (sim/plowing.ts)
     for (const line of radioDay(s)) log(s, line);
     for (const line of guardDay(s)) log(s, line);
     for (const line of insiderDay(s)) log(s, line);
@@ -230,6 +262,10 @@ function subStep(s: GameState): void {
     for (const line of armedResponseDay(s)) log(s, line);
     for (const line of watchDay(s)) log(s, line);
     for (const line of mutualAidDay(s)) log(s, line);
+    for (const line of reliefDay(s)) log(s, line);   // neighbors answer a bad raid or a burned barn (sim/neighborRelief.ts)
+    for (const line of successionDay(s)) log(s, line);   // the head of the family died: favors and debts halve (sim/neighborGrudge.ts)
+    for (const line of ledgerDay(s)) log(s, line);   // who owes whom fades, cools and is talked about (sim/neighborLedger.ts)    for (const line of grudgeDay(s, () => postureOf(s).detection)) log(s, line);   // a large old debt turns a household bitter, slowly (sim/neighborGrudge.ts)
+    for (const line of grudgeDay(s, () => postureOf(s).detection)) log(s, line);   // a large old debt turns a household bitter, slowly (sim/neighborGrudge.ts)
     // the world round the place: the neighbors' lives, the market, scavenging runs coming home
     for (const line of neighborLifeDay(s)) log(s, line);
     // monthly, thirty days a step: the look costs a posture pass (sim/reputation.ts)
@@ -242,6 +278,7 @@ function subStep(s: GameState): void {
     prisonersDay(s);   // (it logs its own lines)
     storyDay(s);   // the raider with a story comes back (sim/raiderStory.ts; it logs its own lines)
     for (const line of weatherDay(s)) log(s, line);
+    for (const line of roofEmergencyDay(s)) log(s, line);   // a roofless home with nobody under a roof: the family hires the re-roof itself (sim/roofSafety.ts)
     for (const line of fogLog(s)) log(s, line);   // valley fog and cloud: this morning, and the forecast for the next (sim/fog.ts)
     for (const line of slumpDay(s, rainStormOn(s))) log(s, line);   // a tall retaining wall with no drainage behind it can let go (sim/retaining.ts)
     for (const line of winterDay(s, dayIndex(s.clock.t))) log(s, line);   // (Hardcore) the first hard winter
@@ -258,8 +295,12 @@ function subStep(s: GameState): void {
     for (const line of cropsDay(s)) log(s, line);
     for (const line of beesDay(s)) log(s, line);
     for (const line of mapleDay(s)) log(s, line);
+    for (const line of hayingDay(s)) log(s, line);
+    for (const line of poultryDay(s)) log(s, line);
     for (const line of cellarDay(s)) log(s, line);
     for (const line of crowdDay(s)) log(s, line);
+    roadDay(s);
+    postDay(s);
     const e = gateDay(s);
     for (const line of kinDay(s)) log(s, line);
     for (const line of newcomersDay(s)) log(s, line);   // neighbors and strangers who joined; neighbors asking for shelter (after the gate: a card waits its turn)
@@ -268,8 +309,10 @@ function subStep(s: GameState): void {
     // kin, a neighbor asking to stay and the rest that set a card themselves walk up the road too
     if (!e && s.gate.pending && s.gate.pending.id !== dayStartCard) scheduleLead(s, s.gate.pending);
     rescueDay(s);   // the taken: their fate, leads, word from the crew, a rescue out (logs its own lines)
-    if (before !== 'impact' && s.disaster.phase === 'impact' && s.disaster.kind === 'nuclear') for (const line of strike(s)) log(s, line);
+    if (before !== 'impact' && s.disaster.phase === 'impact') for (const line of fxOnHit(s)) log(s, line);   // (nuclear's strike lives in sim/disasters/nuclear.ts)
     for (const line of falloutDay(s)) log(s, line);
+    for (const line of domeDay(s)) log(s, line);
+    linkDay(s);
     for (const line of effectsDay(s)) log(s, line);
     for (const line of choresDay(s, mulberry32(s.seed * 6151 + dayIndex(s.clock.t) * 3))) log(s, line);
     for (const line of gatheringsDay(s)) log(s, line);
@@ -293,11 +336,14 @@ function subStep(s: GameState): void {
     s.food = liveDay(s, y - Math.floor(y));
     for (const line of bodyDay(s)) log(s, line);
     for (const line of medicalDay(s)) log(s, line);
+    for (const line of ritualDay(s)) log(s, line);
     for (const line of peopleDay(s)) log(s, line);
     const end = tallyDay(s);
     if (end && end.kind !== 'wipe') log(s, end.kind === 'recovered' ? 'The outside world is coming back.' : end.kind === 'new_normal' ? 'The outside world has come back as far as it will.' : 'A full year the place has fed itself.');
     for (const line of lineageDay(s)) log(s, line);
+    for (const line of peaceDay(s)) log(s, line);
     for (const line of erasDay(s)) log(s, line);
+    if (foundedDay(s, reportCard)) log(s, 'The place is founded: three generations, twenty-five years, and it feeds itself.');
   }
 }
 

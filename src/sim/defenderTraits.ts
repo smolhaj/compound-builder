@@ -15,6 +15,7 @@ import type { Person } from './family';
 import { backgroundOf } from './family';
 import { griefFor } from './mind';
 import { skillOf } from './armory';
+import { backing, TEMPER } from './temperament';
 
 export type Courage = 'freezes' | 'steady' | 'heroic';
 export interface KinRef { id: string; name: string; rel: 'partner' | 'child' | 'parent' | 'sibling' | 'kin' | 'friend' | 'rival'; /** The unit id when that person is in this fight. */ unit?: string }
@@ -60,8 +61,12 @@ export function traitsOf(s: GameState, p: Person, unitOf: (pid: string) => strin
   if ((s.losses ?? []).some(l => l.id !== p.id)) history.push('lost_before');
   if (trauma >= 40) history.push('shaken');
   if (s.disaster.kind && s.clock.t - s.disaster.hitAt > 200) history.push('survivor');
+  // a friend or mentor in the same fight steadies them; one who carried them in once steadies them more (temperament.ts)
+  const back = backing(s, p.id);
+  const carried = !!back.carrier && !!unitOf(back.carrier), withFriend = !carried && !!back.friend && !!unitOf(back.friend);
+  if (carried) history.push('carried_by_friend'); else if (withFriend) history.push('with_friend');
   // courage: strain and trauma against service and practice
-  const nerve = experience * 5 + (veteran ? 18 : 0) + (kills ? 6 : 0) - trauma * 0.6 - Math.max(0, stress - 50) * 0.4 + (firstFight ? -12 : 0);
+  const nerve = (carried ? TEMPER.carriedNerve : withFriend ? TEMPER.friendNerve : 0) + experience * 5 + (veteran ? 18 : 0) + (kills ? 6 : 0) - trauma * 0.6 - Math.max(0, stress - 50) * 0.4 + (firstFight ? -12 : 0);
   const courage: Courage = nerve >= 52 ? 'heroic' : nerve < 14 || (trauma >= 55 && !veteran) ? 'freezes' : 'steady';
   return { trauma, stress, grief, experience, veteran, firstFight, courage, kin, history };
 }
@@ -86,17 +91,17 @@ export function lastWords(t: DefenderTraits, ctx: { first: string; lostName?: st
   const pick = <T,>(a: readonly T[]): T => a[Math.floor(r() * a.length)];
   const partner = t.kin.find(k => k.rel === 'partner'), child = t.kin.find(k => k.rel === 'child'), parent = t.kin.find(k => k.rel === 'parent'), sib = t.kin.find(k => k.rel === 'sibling');
   const pool: string[] = [];
-  if (partner) pool.push(`Tell ${partner.name} — tell ${partner.name} I —`, `${partner.name}… I'm sorry. I'm so sorry.`, `Go to ${partner.name}. Don't — don't let ${partner.name} come out.`);
-  if (child) pool.push(`Keep ${child.name} down in the cellar. Don't let ${child.name} see.`, `${child.name}… look after ${child.name}. Please.`);
-  if (parent && !child) pool.push(`Tell ${parent.name} I tried. I tried.`);
-  if (sib) pool.push(`${sib.name}, get down — get DOWN —`);
-  if (t.veteran) pool.push('Hold the line. Don\'t stop shooting.', 'Cover the door. Go. GO.', 'Keep your sectors. I\'m fine. Keep your sectors.');
-  if (t.history.includes('lost_before') && ctx.lostName) pool.push(`${ctx.lostName}… I'm coming.`, `Not like ${ctx.lostName}. Not this way.`);
-  else if (t.history.includes('lost_before')) pool.push('Not again. Not again…');
-  if (t.firstFight) pool.push('I didn\'t think it would — it\'s not like —', 'I\'m sorry, I can\'t — I can\'t feel my —');
-  if (t.history.includes('born_here')) pool.push('This is my house. This is my house…');
-  if (t.history.includes('elder')) pool.push('Well. I had a good long run.', 'Get the young ones out. Go on.');
-  if (!pool.length) pool.push(`Tell them I… tell them —`, 'Oh. Oh no.', `Stay down. Stay down, all of you.`);
+  if (partner) pool.push(`Tell ${partner.name}. Tell ${partner.name} I...`, `${partner.name}. I'm sorry. I'm sorry.`, `Go to ${partner.name}. Don't let ${partner.name} come out.`);
+  if (child) pool.push(`Keep ${child.name} in the cellar. Don't let ${child.name} see.`, `${child.name}. Look after ${child.name}. Please.`);
+  if (parent && !child) pool.push(`Tell ${parent.name} I tried.`);
+  if (sib) pool.push(`${sib.name}, get down. Get down.`);
+  if (t.veteran) pool.push('Keep the door. Keep the door.', 'Stay on your line. I\'m fine.', 'Hold your sectors. I\'m fine.');
+  if (t.history.includes('lost_before') && ctx.lostName) pool.push(`${ctx.lostName}. I'm coming.`, `Not like ${ctx.lostName}. Not like that.`);
+  else if (t.history.includes('lost_before')) pool.push('Not again. Not again.');
+  if (t.firstFight) pool.push('I didn\'t think it would. It\'s not like.', 'I\'m sorry. I can\'t feel my...');
+  if (t.history.includes('born_here')) pool.push('This is my house. This is my house.');
+  if (t.history.includes('elder')) pool.push('Well. I had a good run.', 'Get the young ones out. Go on.');
+  if (!pool.length) pool.push(`Tell them I... tell them.`, 'Oh. Oh no.', `Stay down. All of you. Stay down.`);
   void ctx.first;
   return pick(pool);
 }

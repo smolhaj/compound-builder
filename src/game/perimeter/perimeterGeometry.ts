@@ -9,6 +9,7 @@ import { deckGrade } from './bridgeDeck';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { kitMaterial, type KitMaterialId } from '../buildkit/materials';
+import { buildLeaves, type LeafSink, type LeafSpec } from '../fx/gateRig';
 import { worldUV } from '../buildkit/shell';
 import { DECK_W, walkwayAccess } from '../../sim/walkway';
 import { insideRing } from '../../sim/compounds';
@@ -88,7 +89,7 @@ export function offsetPts(pts: readonly Pt[], d: number): Pt[] {
  * `under` says whether a point is under a building: pipe and cable trenches
  * stop at its wall and their marker posts stand outside it.
  */
-export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (x: number, z: number) => boolean = () => false, opts: { /** The creek: a moat's water stops at its banks. */ creek?: { zAt(x: number): number; halfWidth: number }; /** A moat's water: how full (0-1) and whether it is ice (sim/waterWorks). */ moat?: { level: number; frozen: boolean }; /** A moat's graded channel (game/perimeter/moatChannel): its pools set the water levels. */ channel?: MoatChannel; lit?: boolean; sensors?: boolean; hostKind?: PerimeterKind; /** The host wall carries razor wire (drawn on the deck's outer rail). */ hostRazor?: boolean; /** A patrol deck rides on this wall (its wire is drawn on the deck). */ deck?: boolean; /** What the entry gate carries (sim/gateSecurity.ts): a double gate, an intercom pole, a caged motor, the response sign; set only on the run with the first way in. */ gateKit?: { sally: boolean; intercom: boolean; motor: boolean; signs?: boolean; /** The gate on this run that carries it (its `at`). */ at: number }; /** The driveway, road end first: every gate the drive passes through is built along its heading (game/perimeter/gateKitLayout.ts). */ drive?: readonly Pt[] } = {}): THREE.Group {
+export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (x: number, z: number) => boolean = () => false, opts: { /** The creek: a moat's water stops at its banks. */ creek?: { zAt(x: number): number; halfWidth: number }; /** A moat's water: how full (0-1) and whether it is ice (sim/waterWorks). */ moat?: { level: number; frozen: boolean }; /** A moat's graded channel (game/perimeter/moatChannel): its pools set the water levels. */ channel?: MoatChannel; lit?: boolean; sensors?: boolean; hostKind?: PerimeterKind; /** The host wall carries razor wire (drawn on the deck's outer rail). */ hostRazor?: boolean; /** A patrol deck rides on this wall (its wire is drawn on the deck). */ deck?: boolean; /** What the entry gate carries (sim/gateSecurity.ts): a double gate, an intercom pole, a caged motor, the response sign; set only on the run with the first way in. */ gateKit?: { sally: boolean; intercom: boolean; motor: boolean; signs?: boolean; /** The gate on this run that carries it (its `at`). */ at: number }; /** The driveway, road end first: every gate the drive passes through is built along its heading (game/perimeter/gateKitLayout.ts). */ drive?: readonly Pt[]; /** While a raid plays: gate leaves go here (each its own pivot, so the cutscene can shut them) instead of into the wall's mesh (game/fx/gateRig.ts). */ rig?: LeafSink } = {}): THREE.Group {
   const lit = opts.lit ?? true;
   // an upgrade of a finished run is drawn beside the old tier (not on top of it) until it is done and the old one comes down
   const run = run0.replaces ? { ...run0, pts: offsetPts(run0.pts, (run0.replacesKind === 'container_wall' || run0.replacesKind === 'container_stack') ? 0.36 : UPGRADE_OFFSET) } : run0;
@@ -135,13 +136,30 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
     const y = ground(x, z) - 0.02;
     add(m, round ? new THREE.CylinderGeometry(r, r * 1.1, h + 0.02, 7).translate(x, y + (h + 0.02) / 2, z) : new THREE.BoxGeometry(r * 2, h + 0.02, r * 2).translate(x, y + (h + 0.02) / 2, z));
   };
-  /** Bays along the spans at a spacing: f(a, b) for each bay, posts at both ends. */
+  /** Arc length of each polyline vertex (0 first): a wall bay must never straddle one, or its chord cuts the corner. */
+  const vertexS: number[] = [0];
+  for (let i = 1; i < run.pts.length; i++) vertexS.push(vertexS[i - 1] + Math.hypot(run.pts[i][0] - run.pts[i - 1][0], run.pts[i][1] - run.pts[i - 1][1]));
+  /** A span cut at the polyline's vertices: [s0, s1] pieces that are each one straight line. */
+  const straightPieces = ([s0, s1]: [number, number]): Array<[number, number]> => {
+    const cuts = vertexS.filter(v => v > s0 + 1e-4 && v < s1 - 1e-4);
+    const edges = [s0, ...cuts, s1], out: Array<[number, number]> = [];
+    for (let i = 1; i < edges.length; i++) out.push([edges[i - 1], edges[i]]);
+    return out;
+  };
+  /** Point at s heading into the piece that starts there (`along` at a vertex would give the direction of the piece before it). */
+  const alongIn = (s: number) => along(run.pts, s + 1e-5);
+  /** Bays along the spans at a spacing: f(a, b) for each bay, posts at both ends. Bays break at every corner so the wall turns it with a post. */
   const bays = (spacing: number, f: (a: ReturnType<typeof along>, b: ReturnType<typeof along>, i: number) => void) => {
-    for (const [s0, s1] of spans) {
+    let i = 0;
+    for (const span of spans) for (const [s0, s1] of straightPieces(span)) {
       const n = Math.max(1, Math.round((s1 - s0) / spacing));
-      for (let i = 0; i < n; i++) f(along(run.pts, s0 + (s1 - s0) * i / n), along(run.pts, s0 + (s1 - s0) * (i + 1) / n), i);
+      for (let k = 0; k < n; k++, i++) f(alongIn(s0 + (s1 - s0) * k / n), along(run.pts, s0 + (s1 - s0) * (k + 1) / n - 1e-5), i);
     }
   };
+  /** The corners inside a span (polyline vertices a wall passes round): the walls that are thick fill the outside of the turn here. */
+  const corners = () => spans.flatMap(([s0, s1]) => vertexS.filter(v => v > s0 + 1e-4 && v < s1 - 1e-4).map(v => alongIn(v)));
+  /** The same corners with the direction the line arrives in as well as the one it leaves in. */
+  const turns = () => spans.flatMap(([s0, s1]) => vertexS.filter(v => v > s0 + 1e-4 && v < s1 - 1e-4).map(v => ({ at: alongIn(v), from: along(run.pts, v - 1e-5) })));
   const spanEnds = () => spans.flatMap(([a, b]) => [along(run.pts, a), along(run.pts, b)]);
 
   /**
@@ -277,6 +295,55 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
       for (const e of spanEnds()) post(e.x, e.z, H + 0.15 * M, 0.11 * M, 'concrete');
       break;
     }
+    case 'link_walk_earthen': case 'link_walk_geodesic': case 'link_walk_glass': case 'link_walk_arcology': {
+      // a dome link's walkway (sim/dome/links.ts): a sealed tube clad in the shell of the dome it joins (the stronger of the two): glass in a steel gridshell, twin-wall
+      // polycarbonate in an aluminum frame with triangulated braces, armored panels in a dark space frame with a solid armored band, or an earth-covered adobe box under sod.
+      // A plank deck, structural ribs every bay, a lit interior. No open mesh, no timber roof.
+      const tier = run.kind.slice(10) as 'earthen' | 'geodesic' | 'glass' | 'arcology';
+      const big = tier === 'arcology', H = (big ? 3.4 : 2.9) * M, iw = (big ? 2.7 : 2.3) * M, FLH = 0.5 * M, hw2 = iw / 2 + 0.07 * M;
+      const panel: KitMaterialId = tier === 'glass' ? 'glass' : tier === 'geodesic' ? 'polycarb' : tier === 'arcology' ? 'arcology' : 'adobe';
+      const frame: KitMaterialId = tier === 'geodesic' ? 'aluminum' : tier === 'earthen' ? 'plaster' : 'steel';
+      const solid = tier === 'earthen';
+      bays(3 * M, (a, b, _i) => {
+        const nx = -a.dz, nz = a.dx, side = (u: number, p: typeof a) => ({ x: p.x + nx * u, z: p.z + nz * u });
+        const len = Math.hypot(b.x - a.x, b.z - a.z), mid = { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 };
+        for (const u of [-hw2, hw2]) {
+          const A = side(u, a), B = side(u, b);
+          if (!solid) {
+            beam(A.x, A.z, B.x, B.z, FLH - 0.1 * M, 0.1 * M, 0.09 * M, frame);                       // sill chord
+            beam(A.x, A.z, B.x, B.z, FLH + H - 0.09 * M, 0.09 * M, 0.09 * M, frame);               // top chord
+            beam(A.x, A.z, B.x, B.z, FLH + H * 0.5, 0.05 * M, 0.06 * M, frame);                     // mid rail: the gridshell's parallel
+            post(A.x, A.z, H + FLH, 0.045 * M, frame);                                               // rib post
+            // the glazing, closed to the sill (no open mesh)
+            beam(A.x, A.z, B.x, B.z, FLH, H - 0.1 * M, 0.014 * M, panel);
+            if (tier === 'glass') beam(A.x, A.z, B.x, B.z, FLH + 0.4 * M, H - 0.5 * M, 0.02 * M, 'polycarb');   // the laminate's milky interlayer: the glazing reads as a closed skin, not open frames
+            if (tier === 'geodesic') {                                                               // triangulated braces: a diagonal in each panel, alternating
+              const l = len, ang = Math.atan2(H - 0.2 * M, l);
+              const g = new THREE.BoxGeometry(Math.hypot(l, H - 0.2 * M), 0.035 * M, 0.035 * M).rotateZ((u > 0 ? 1 : -1) * ang);
+              g.rotateY(-Math.atan2(B.z - A.z, B.x - A.x)).translate(mid.x + nx * u, ground(mid.x, mid.z) + FLH + H / 2, mid.z + nz * u);
+              add(frame, g);
+            }
+            if (tier === 'glass') beam(A.x, A.z, B.x, B.z, FLH + H * 0.25, 0.04 * M, 0.05 * M, frame); // a second parallel: the gridshell's meridian pattern
+            if (big) beam(A.x, A.z, B.x, B.z, FLH, 0.9 * M, 0.06 * M, 'steel');                      // the armored band, solid to waist height
+            else beam(A.x, A.z, B.x, B.z, FLH, 0.4 * M, 0.05 * M, frame);                            // a solid sill panel under the glazing: the tube reads as closed
+          } else {
+            beam(A.x, A.z, B.x, B.z, FLH - 0.1 * M, H + 0.1 * M, 0.5 * M, panel);                    // a thick adobe wall, plastered
+            beam(A.x, A.z, B.x, B.z, FLH + H * 0.55, 0.04 * M, 0.52 * M, frame);                     // a plaster course line
+          }
+        }
+        // the roof: a closed panel across the span, with a rib over it (an earth-covered corridor takes a deep sod roof)
+        const span = iw + 0.2 * M;
+        beam(a.x, a.z, b.x, b.z, FLH + H, 0.03 * M, span, panel);
+        if (tier === 'glass') beam(a.x, a.z, b.x, b.z, FLH + H - 0.02 * M, 0.02 * M, span, 'polycarb');
+        beam(a.x, a.z, b.x, b.z, FLH + H + 0.03 * M, solid ? 0.16 * M : 0.03 * M, solid ? span + 0.1 * M : 0.09 * M, solid ? 'hedge' : frame);
+        // the floor: chords, then a plank deck
+        beam(a.x, a.z, b.x, b.z, FLH - 0.12 * M, 0.06 * M, span, tier === 'earthen' ? 'fieldstone' : 'steel');
+        beam(a.x, a.z, b.x, b.z, FLH - 0.06 * M, 0.025 * M, iw, 'deck');
+        // a ceiling light at the middle of the bay (lit with power)
+        add(lit ? 'bulb' : 'enamel', new THREE.SphereGeometry(0.075 * M, 10, 7).scale(1, 0.7, 1).translate(mid.x, ground(mid.x, mid.z) + FLH + H - 0.18 * M, mid.z));
+      });
+      break;
+    }
     case 'covered_walkway': {
       // an enclosed steel walkway on trusses between two yards (SCALE v2: 2 m inside width, 2.6 m to the roof): portal frames every 3 m, X-bracing,
       // mesh below and glass above, a handrail inside, a roof with a ridge cap, pendant lights (lit only with power)
@@ -324,6 +391,40 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
         add(lit ? 'bulb' : 'enamel', new THREE.SphereGeometry(0.075 * M, 10, 7).scale(1, 0.8, 1).translate(mid.x, ground(mid.x, mid.z) + floorY + H - 0.42 * M, mid.z));
         void i;
       });
+      // a bend: the two straight bays leave a notch on the outside of the turn (and overlap inside), so each side wall is carried round the mitre point,
+      // and the floor and the roof are a wedge to it; a column stands on the mitre
+      for (const { at: o, from: f } of turns()) {
+        const nA: [number, number] = [-f.dz, f.dx], nB: [number, number] = [-o.dz, o.dx];
+        const k = 1 + nA[0] * nB[0] + nA[1] * nB[1];
+        if (k < 0.15) continue;                                         // a hairpin: no mitre (the tool never lays one)
+        for (const u of [-hw, hw]) {
+          const PA = { x: o.x + nA[0] * u, z: o.z + nA[1] * u }, PB = { x: o.x + nB[0] * u, z: o.z + nB[1] * u }, Mx = { x: o.x + (nA[0] + nB[0]) * u / k, z: o.z + (nA[1] + nB[1]) * u / k };
+          for (const [A, B] of [[PA, Mx], [Mx, PB]] as const) {
+            beam(A.x, A.z, B.x, B.z, floorY - 0.1 * M, 0.1 * M, 0.09 * M, 'steel');
+            beam(A.x, A.z, B.x, B.z, floorY + H - 0.09 * M, 0.09 * M, 0.09 * M, 'steel');
+            beam(A.x, A.z, B.x, B.z, floorY + 0.05 * M, 1.0 * M, 0.012 * M, 'wire_mesh');
+            beam(A.x, A.z, B.x, B.z, floorY + 1.05 * M, H - 1.2 * M, 0.012 * M, 'glass');
+          }
+          post(Mx.x, Mx.z, H + FL, 0.05 * M, 'steel');
+          // the floor and the roof over the notch: a wedge between the two ends and the mitre
+          const gy = ground(o.x, o.z), wedge = (m: KitMaterialId, y: number, th: number) => {
+            const pos: number[] = [];
+            /** One triangle of the slab, wound so its face looks up (`up`) or down. */
+            const tri = (a: Pt, b: Pt, c: Pt, yy: number, up: boolean) => {
+              const ny = (b[1] - a[1]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[1] - a[1]);
+              const q = (ny > 0) === up ? [a, b, c] : [a, c, b];
+              for (const [x, z] of q) pos.push(x, gy + yy, z);
+            };
+            for (const [a, b, c] of [[[o.x, o.z], [PA.x, PA.z], [Mx.x, Mx.z]], [[o.x, o.z], [Mx.x, Mx.z], [PB.x, PB.z]]] as Array<[Pt, Pt, Pt]>) { tri(a, b, c, y + th, true); tri(a, b, c, y, false); }
+            const g = new THREE.BufferGeometry();
+            g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+            g.computeVertexNormals();
+            add(m, g);
+          };
+          wedge('steel', floorY - 0.12 * M, 0.06 * M);
+          wedge('metal_roof', floorY + H, 0.03 * M);
+        }
+      }
       for (const e of spanEnds()) {   // the door frame at each end where it meets a wall: a steel portal and a threshold step
         const nx = -e.dz, nz = e.dx;
         for (const u of [-hw, hw]) post(e.x + nx * u, e.z + nz * u, H + FL + 0.05 * M, 0.07 * M, 'steel');
@@ -475,7 +576,8 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
     case 'thorn_hedge': {
       const g = Math.max(0.04, growth), h = def.height * g, w = (0.4 + 1.6 * g) * M;
       let k = 0;
-      for (const [s0, s1] of spans) for (let s = s0; s < s1; s += 0.32 * M + 0.25 * M * g) {
+      // the blobs swell with growth: keep them out of a gate's gap (the span ends that are not the run's own ends)
+      for (const [s0, s1] of spans) for (let s = s0 + (s0 > 1e-6 ? w * 1.15 : 0); s < s1 - (s1 < wl - 1e-6 ? w * 1.15 : 0); s += 0.32 * M + 0.25 * M * g) {
         const p = along(run.pts, s), side = (k % 2 ? 1 : -1) * 0.25 * M, jitter = Math.sin(k * 12.9898) * 0.5 + 0.5;
         const x = p.x - p.dz * side, z = p.z + p.dx * side, y = ground(x, z);
         const r = w * (0.8 + 0.4 * jitter);
@@ -510,9 +612,9 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
       const single: Partial<Record<string, KitMaterialId>> = { black: 'container_black', rust: 'container_rust', red: 'container_red', blue: 'container_blue', green: 'container_green', tan: 'container_tan' };
       const L = 12.2 * M, W = 2.44 * M, H = 2.6 * M, layers = run.kind === 'container_stack' ? 2 : 1;
       let k = Math.abs(Math.round(run.pts[0][0] * 7 + run.pts[0][1] * 13));
-      for (const [s0, s1] of spans) for (let s = s0; s < s1 - 0.3 * M; s += L) {
+      for (const [s0, s1] of spans.flatMap(straightPieces)) for (let s = s0; s < s1 - 0.3 * M; s += L) {
         const e = Math.min(s1, s + L);
-        const a = along(run.pts, s), b = along(run.pts, e);
+        const a = alongIn(s), b = along(run.pts, e - 1e-5);   // a box never spans a corner: each straight piece is laid on its own
         // set level on concrete piers at the high point (containers don't bend to the ground)
         const len = Math.hypot(b.x - a.x, b.z - a.z);
         const samples = [0, 0.25, 0.5, 0.75, 1].map(f => ground(a.x + (b.x - a.x) * f, a.z + (b.z - a.z) * f));
@@ -533,6 +635,8 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
           for (const c of [a, b]) add('iron', new THREE.BoxGeometry(0.2 * M, H + 0.02 * M, W + 0.02 * M).rotateY(-Math.atan2(c.dz, c.dx)).translate(c.x, y0 + H / 2, c.z));
         }
       }
+      // a corner post where the line turns: the boxes meet end to end, so the outside of the turn would be an open notch
+      for (const c of corners()) for (let layer = 0; layer < layers; layer++) add('iron', new THREE.BoxGeometry(W + 0.02 * M, H + 0.02 * M, W + 0.02 * M).rotateY(-Math.atan2(c.dz, c.dx)).translate(c.x, Math.max(ground(c.x, c.z), ground(c.x - c.dx * W, c.z - c.dz * W), ground(c.x + c.dx * W, c.z + c.dz * W)) + 0.015 + layer * H + H / 2, c.z));
       break;
     }
     case 'stone_wall': {
@@ -549,11 +653,11 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
         box(len + 0.01, 0.1 * M, 0.5 * M, hi + 0.02 + H * 0.88, 'wood_mid');                     // the timber coping
         box(len + 0.01, 0.1 * M, 0.34 * M, hi + 0.02 + H * 0.88 + 0.1 * M, 'wood_dark');
         // a squared timber post at the joint, standing proud of the coping
-        add('wood_dark', new THREE.BoxGeometry(0.2 * M, H * 0.28, 0.2 * M).translate(a.x, hi + 0.02 + H * 0.88, a.z));
-        add('wood_mid', new THREE.BoxGeometry(0.26 * M, 0.06 * M, 0.26 * M).translate(a.x, hi + 0.02 + H * 0.88 + H * 0.28, a.z));
+        add('wood_dark', new THREE.BoxGeometry(0.2 * M, H * 0.28, 0.2 * M).translate(a.x, hi + 0.02 + H * 0.88 + H * 0.14, a.z));
+        add('wood_mid', new THREE.BoxGeometry(0.26 * M, 0.06 * M, 0.26 * M).translate(a.x, hi + 0.02 + H * 0.88 + H * 0.28 + 0.03 * M, a.z));
         void i;
       });
-      for (const e of spanEnds()) add('fieldstone', new THREE.BoxGeometry(0.7 * M, H, 0.7 * M).translate(e.x, ground(e.x, e.z) + H / 2, e.z));
+      for (const e of [...spanEnds(), ...corners()]) add('fieldstone', new THREE.BoxGeometry(0.7 * M, H, 0.7 * M).rotateY(-Math.atan2(e.dz, e.dx)).translate(e.x, ground(e.x, e.z) + H / 2 - 0.04, e.z));   // a squared pier at each end and each turn
       break;
     }
     case 'tunnel_bridge':
@@ -875,14 +979,28 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
    */
   const openFor = (outYaw: number | null, ang: number, own: number, mirror: number): number => outYaw === null ? own : mirror > 0 ? outYaw - ang : ang + Math.PI - outYaw;
   /** Plank leaf hinged at (hx, hz), `w` wide and `h` tall, swung by `open` radians (mirror -1 hinges on the far side): vertical boards, iron straps and a Z brace. */
+  let gateId = '';
+  /** A leaf hinged at (hx, hz): into the wall's mesh standing at `open`, or (while a raid plays) its own pivot that swings from `open` to shut along the wall line. */
+  const putLeaf = (parts: Array<[KitMaterialId, THREE.BufferGeometry]>, hx: number, hz: number, mirror: number, ang: number, open: number, w: number) => {
+    const gy = ground(hx, hz) + 0.01;
+    if (opts.rig) {
+      // the latch: a cane bolt on the free end, lifted while the leaf stands open and dropped into the ground when it is shut (a bracket on the leaf, a pin riding in it)
+      const bx = mirror * (w - 0.05 * M), pieces = parts.map(([m, g]) => [m, worldUV(g.scale(mirror, 1, 1))] as [KitMaterialId, THREE.BufferGeometry]);
+      pieces.push(['iron', new THREE.BoxGeometry(0.07 * M, 0.5 * M, 0.06 * M).translate(bx, 0.3 * M, 0)]);
+      const leaf: LeafSpec = { gate: gateId, kind: 'swing', yaw: 0, at: [hx, gy, hz], open: ang + mirror * open, closed: ang, shadow: true, pieces };
+      opts.rig.add(leaf);
+      opts.rig.add({ gate: gateId, kind: 'slide', axis: 'y', yaw: 0, at: [bx, 0.02 * M, 0], open: 0.32 * M, closed: 0, from: 0.82, to: 1, shadow: false, parent: leaf, pieces: [['steel', new THREE.CylinderGeometry(0.014 * M, 0.014 * M, 0.5 * M, 6).translate(0, 0.14 * M, 0)]] });
+      return;
+    }
+    for (const [m, g] of parts) add(m, g.scale(mirror, 1, 1).rotateY(ang + mirror * open).translate(hx, gy, hz));
+  };
   const plankLeaf = (hx: number, hz: number, w: number, h: number, open: number, mirror: number, ang: number) => {
     const parts: Array<[KitMaterialId, THREE.BufferGeometry]> = [];
     const bar = (x: number, y: number, bw: number, bh: number, th: number, m: KitMaterialId) => parts.push([m, new THREE.BoxGeometry(bw, bh, th).translate(x, y, 0)]);
     for (let x = 0.08 * M; x < w - 0.04 * M; x += 0.15 * M) bar(x, h / 2, 0.14 * M, h - 0.04 * M, 0.05 * M, 'wood_mid');
     for (const f of [0.18, 0.5, 0.82]) bar(w / 2, h * f, w, 0.12 * M, 0.07 * M, 'iron');
     parts.push(['wood_dark', new THREE.BoxGeometry(Math.hypot(w, h) * 0.8, 0.1 * M, 0.06 * M).rotateZ(Math.atan2(h, w)).translate(w / 2, h / 2, 0.02 * M)]);
-    const gy = ground(hx, hz) + 0.01;
-    for (const [m, g] of parts) add(m, g.scale(mirror, 1, 1).rotateY(ang + mirror * open).translate(hx, gy, hz));
+    putLeaf(parts, hx, hz, mirror, ang, open, w);
   };
   /** The stone gatehouse leaf (a gate gap in a stone wall) and the sally port (g.sally): see docs/DECISIONS.md, "Gatehouse leaf and sally port". */
   const stoneGate = (r: Pick<PerimeterRun, 'kind'>, g: { at: number; w: number; sally?: boolean }, p0: ReturnType<typeof along>, p1: ReturnType<typeof along>, outYaw: number | null) => {
@@ -924,6 +1042,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
       if (g.garage || g.breach) continue;   // a gatehouse garage fills this gap; a breach is bare
       const p0 = along(run.pts, g.at - g.w / 2), p1 = along(run.pts, g.at + g.w / 2);
       // the drive through this gate: the leaves open along it, and the entry gate's kit (sim/gateSecurity.ts) is laid out in its frame (gateKitLayout.ts)
+      gateId = `wall:${run.id}:${g.at.toFixed(2)}`;
       const dc = driveCrossing(run, g, opts.drive);
       const lay = dc && opts.drive ? gateKitLayout(g, dc, opts.drive, run.pts, run.kind === 'stone_wall' && g.w >= 0.35 ? 0.16 : 0.04) : null;
       if (opts.gateKit && lay && Math.abs(g.at - opts.gateKit.at) < 1e-6) {
@@ -946,7 +1065,27 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
           beam(lay.inner[0][0], lay.inner[0][1], lay.inner[1][0], lay.inner[1][1], 2.35 * M, 0.12 * M, 0.2 * M, 'steel');
           const NE: Pt = [lay.tEnd[1], -lay.tEnd[0]], mid: Pt = [(lay.inner[0][0] + lay.inner[1][0]) / 2 - lay.tEnd[0] * 0.012, (lay.inner[0][1] + lay.inner[1][1]) / 2 - lay.tEnd[1] * 0.012];
           add('paint_yellow', new THREE.BoxGeometry(KIT.clearHalf * 1.2, 0.18 * M, 0.02 * M).rotateY(yawOf(NE)).translate(mid[0], ground(mid[0], mid[1]) + 2.45 * M, mid[1]));   // the inner gate's warning plate, facing the approach
-          for (const lf of lay.innerLeaves) for (let i = 1; i < lf.length; i++) {   // the inner leaves, open against the side walls: a frame and two rails
+          if (opts.rig) {
+            // while a raid plays the inner leaves are pivots: hinged on the inner posts, open against the side walls, swung across the drive to meet in the middle
+            const h0 = lay.innerLeaves[0][lay.innerLeaves[0].length - 1], h1 = lay.innerLeaves[1][lay.innerLeaves[1].length - 1];
+            const across = Math.hypot(h1[0] - h0[0], h1[1] - h0[1]), len = across / 2 - 0.004;
+            ([[h0, h1, lay.innerLeaves[0]], [h1, h0, lay.innerLeaves[1]]] as const).forEach(([h, o, lf], k) => {
+              const far = lf[0], dOpen: Pt = [far[0] - h[0], far[1] - h[1]], dShut: Pt = [o[0] - h[0], o[1] - h[1]], gy = ground(h[0], h[1]);
+              const ll = Math.hypot(dOpen[0], dOpen[1]) || len;
+              const pieces: Array<[KitMaterialId, THREE.BufferGeometry]> = [
+                ['iron', new THREE.BoxGeometry(len, 1.9 * M, 0.012).translate(len / 2, 0.08 * M + 0.95 * M, 0)],
+                ['steel', new THREE.BoxGeometry(len, 0.05 * M, 0.02).translate(len / 2, 0.5 * M, 0)],
+                ['steel', new THREE.BoxGeometry(len, 0.05 * M, 0.02).translate(len / 2, 1.3 * M, 0)],
+                ['iron', new THREE.BoxGeometry(0.06 * M, 0.5 * M, 0.05 * M).translate(len - 0.03 * M, 0.3 * M, 0)],
+              ].map(([m, g]) => [m, worldUV(g as THREE.BufferGeometry)] as [KitMaterialId, THREE.BufferGeometry]);
+              void ll;
+              const leaf: LeafSpec = { gate: gateId, kind: 'swing', yaw: 0, at: [h[0], gy, h[1]], open: yawOf(dOpen), closed: yawOf(dShut), shadow: true, pieces };
+              opts.rig!.add(leaf);
+              opts.rig!.add({ gate: gateId, kind: 'slide', axis: 'y', yaw: 0, at: [len - 0.03 * M, 0.02 * M, 0], open: 0.32 * M, closed: 0, from: 0.82, to: 1, shadow: false, parent: leaf, pieces: [['steel', new THREE.CylinderGeometry(0.014 * M, 0.014 * M, 0.5 * M, 6).translate(0, 0.14 * M, 0)]] });
+              void k;
+            });
+          }
+          else for (const lf of lay.innerLeaves) for (let i = 1; i < lf.length; i++) {   // the inner leaves, open against the side walls: a frame and two rails
             beam(lf[i - 1][0], lf[i - 1][1], lf[i][0], lf[i][1], 0.08 * M, 1.9 * M, 0.012, 'iron');
             beam(lf[i - 1][0], lf[i - 1][1], lf[i][0], lf[i][1], 0.5 * M, 0.05 * M, 0.02, 'steel');
             beam(lf[i - 1][0], lf[i - 1][1], lf[i][0], lf[i][1], 1.3 * M, 0.05 * M, 0.02, 'steel');
@@ -987,8 +1126,10 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
         for (const p of [p0, p1]) post(p.x, p.z, def.height + 0.08 * M, 0.1 * M, 'steel');
         beam(p0.x, p0.z, p1.x, p1.z, def.height, 0.14 * M, 0.3 * M, 'steel');
       }
-      const wall = run.kind === 'log_palisade' || run.kind === 'container_wall' || run.kind === 'container_stack' || run.kind === 'stone_wall' || run.kind === 'concrete_wall';
-      const leafH = wall ? Math.abs(def.height) * 0.95 : 1.3 * M;
+      const wall = run.kind === 'log_palisade' || run.kind === 'container_wall' || run.kind === 'container_stack' || run.kind === 'stone_wall' || run.kind === 'concrete_wall' || run.kind === 'steel_wall' || run.kind === 'electric_steel';
+      // a gate stands as tall as the fence it is in: a 1.3 m farm gate in a 2.4 m wire or iron fence would leave a hole over it
+      const tallFence = run.kind === 'woven_wire' || run.kind === 'chain_link' || run.kind === 'wrought_iron' || run.kind === 'iron_barbed' || run.kind === 'bar_fence';
+      const leafH = wall ? Math.abs(def.height) * 0.95 : tallFence ? Math.abs(def.height) * 0.97 : 1.3 * M;
       const ang = -Math.atan2(p0.dz, p0.dx);
       /** A gate leaf, hinged at (hx, hz), `w` wide, swung open by `open` radians. */
       const leaf = (hx: number, hz: number, w: number, open: number, mirror: number) => {
@@ -1008,11 +1149,10 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
           bar(w / 2, leafH * 0.5, w, 0.05 * M);
         } else {
           // tube farm gate: five rails and a diagonal
-          for (const f of [0.3, 0.5, 0.7]) bar(w / 2, leafH * f, w, 0.035 * M, 'scaffold');
+          for (const f of leafH > 1.6 * M ? [0.2, 0.4, 0.6, 0.8] : [0.3, 0.5, 0.7]) bar(w / 2, leafH * f, w, 0.035 * M, 'scaffold');
           parts.push(['scaffold', new THREE.BoxGeometry(Math.hypot(w, leafH) * 0.92, 0.03 * M, 0.02 * M).rotateZ(Math.atan2(leafH, w)).translate(w / 2, leafH / 2, 0)]);
         }
-        const gy = ground(hx, hz) + 0.01;
-        for (const [m, g] of parts) add(m, g.scale(mirror, 1, 1).rotateY(ang + mirror * open).translate(hx, gy, hz));
+        putLeaf(parts, hx, hz, mirror, ang, open, w);
       };
       // a narrow gate is a pedestrian man-door: one leaf, even in a wall; wide ones are a double vehicle gate
       if (wall && g.w >= 0.35) { leaf(p0.x, p0.z, g.w / 2 - 0.01, openFor(outYaw, ang, 1.3, 1), 1); leaf(p1.x, p1.z, g.w / 2 - 0.01, openFor(outYaw, ang, -1.3, -1), -1); }
@@ -1034,6 +1174,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
   }
   for (const g of tubes) group.add(new THREE.Mesh(g, boreDark()));
   for (const dg of doors) group.add(dg);
+  if (opts.rig) { const lg = buildLeaves(opts.rig); if (lg) group.add(lg); }
   group.userData = { type: 'perimeter', runId: run.id };
   return group;
 }

@@ -27,6 +27,21 @@ export interface StreamOptions {
   quality: Quality;
   season: string;
   seed: number;
+  /** Ground where the water must not render or flow (a dome's graded pad and plant yard): the stream ends at its edge. */
+  dry?(x: number, z: number): boolean;
+  /**
+   * Where the course gives out: from `from` to `to` (x) the water thins to nothing (its depth falls to nothing, so the zero contour closes in from both banks
+   * and the reeds crowd the shallows): a creek that runs into a marsh and sinks away, not a ribbon cut off square in a field.
+   */
+  taper?: { from: number; to: number };
+}
+
+/** The depth a tapering creek has left at `x`: the water's `d` thinned by how far into the taper it is (0 at the start, past 1 at the end). Pure, tested. */
+export function taperedDepth(d: number, x: number, taper: { from: number; to: number } | undefined): number {
+  // (only water thins: the dry ground beside it keeps its height above the waterline, or the whole band would read as damp bank where the course ends)
+  if (!taper || x <= taper.from || d <= 0) return d;
+  const u = Math.min(1, (x - taper.from) / Math.max(1e-6, taper.to - taper.from)), t = u * u * (3 - 2 * u);
+  return d * (1 - t) - 0.08 * t;
 }
 
 const TEXEL: Record<Quality, number> = { high: 0.12, medium: 0.18, low: 0.3 };
@@ -44,6 +59,8 @@ export class StreamRenderer {
   private _W = 0;
   private _H = 0;
   private _texel = 1;
+  private _dtex: THREE.DataTexture | null = null;
+  private readonly _rect = new THREE.Vector4(0, 0, 0, 0);
 
   constructor(scene: THREE.Scene) {
     this._scene = scene;
@@ -64,7 +81,7 @@ export class StreamRenderer {
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
       const x = ox + (i + 0.5) * texel, z = oz + (j + 0.5) * texel;
       const k = j * W + i;
-      const d = Math.abs(z - o.zAt(x)) > o.band ? -1 : o.waterY(x) - o.site.ground(x, z);
+      const d = Math.abs(z - o.zAt(x)) > o.band || o.dry?.(x, z) ? -1 : taperedDepth(o.waterY(x) - o.site.ground(x, z), x, o.taper);
       depth[k] = d;
       if (d > 0) wet[k] = 1;
       data[k * 4] = Math.round(Math.min(1, Math.max(0, (d + DEPTH_OFF) / DEPTH_RANGE)) * 255);
@@ -86,6 +103,7 @@ export class StreamRenderer {
     ftex.magFilter = ftex.minFilter = THREE.LinearFilter;
     ftex.needsUpdate = true;
     const rect = new THREE.Vector4(ox, oz, 1 / (W * texel), 1 / (H * texel));
+    this._dtex = dtex; this._rect.copy(rect);
     const mat = new THREE.MeshStandardMaterial({ color: 0xffffff });
     patchWaterMaterial(mat, {
       key: 'stream',
@@ -100,6 +118,7 @@ export class StreamRenderer {
         wEdge = 1.0 - smoothstep(0.0, 0.05, sd);`,
       flow: { tex: { value: ftex }, rect: { value: rect }, scale: { value: fscale } },
       rippleScale: 0.45,
+      lite: o.quality === 'low',
       detailFade: [40, 260],
     });
     // Ribbon: stations along x, a strip across the course at each station's water level
@@ -151,6 +170,21 @@ export class StreamRenderer {
     });
   }
 
+  /**
+   * Drought: lower the water surface by `k` (0 = as it runs, 1 = dry). The ribbon sits under the banks, so the terrain hides it where the bed
+   * rises above it; at 1 the surface is gone (the felt layer draws the cracked bed). The depth raster is left alone (reeds, the damp bank).
+   */
+  setDrop(k: number): void {
+    const m = this._mesh;
+    if (!m) return;
+    const c = Math.max(0, Math.min(1, k));
+    m.position.y = -0.7 * c;
+    m.visible = c < 0.97;
+  }
+
+  /** The signed-depth raster and its world rect (x0, z0, 1/w, 1/h) for the terrain's damp bank band; null when there is no creek. */
+  get wetBank(): { tex: THREE.Texture; rect: THREE.Vector4 } | null { return this._dtex ? { tex: this._dtex, rect: this._rect } : null; }
+
   /** Signed water depth at (x, z) (bilinear in the raster; −1 outside). */
   depthAt(x: number, z: number): number {
     const D = this._depth;
@@ -181,6 +215,8 @@ export class StreamRenderer {
     this._edges.clear();
     this._flow = null;
     this._depth = null;
+    this._dtex = null;
+    this._rect.set(0, 0, 0, 0);
   }
 
   dispose(): void {

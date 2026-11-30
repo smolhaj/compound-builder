@@ -5,25 +5,31 @@ import { BLUEPRINTS } from '../../sim/blueprints';
 import { billText, type MaterialId } from '../../sim/materials';
 import { orderCost, orderProblem, prices } from '../../sim/economy';
 import { ToolNeedsNote } from '../ToolsPanel';
-import { blockedReason, holdReason, isFinished, progress } from '../../sim/construction';
-import { CREW_RATE, CREW_SIZE, crewProblem, crewQuote } from '../../sim/crews';
+import { blockedReason, ROAD_SUFFIX, holdReason, isFinished, progress } from '../../sim/construction';
+import { CREW_RATE, CREW_SIZE, crewProblem, crewQuote, crewRate, CREW_WEEK, crewsFor, crewsOn } from '../../sim/crews';
 import { fixBill, fixBlocked, fixDef, pendingFixes } from '../../sim/improvements';
 import { KIT } from '../../game/buildkit/kit';
 import { ResidentsLine } from '../QuartersPanel';
 import { useSpendGuard } from './useSpendGuard';
 import { FIT, FUEL_UNIT_L, fitProblem, plant, serviceOf, UTILITY, SPARE_FOR } from '../../sim/utilities';
 import { HARDEN, HARDEN_IDS, type TierDef, hardenCost, hardenProblem, isBunkerRoom, protectionOf, tierOf } from '../../sim/hardening';
-import { PERIMETER, runBlocked, runFinished, runGrowth, runProgress } from '../../sim/perimeter';
-import { eta, paceOf, slowHint, totalHoursLeft, weeksFor, weeksUntil } from '../../sim/pace';
+import { runFinished, runGrowth } from '../../sim/perimeter';
+import { crewWeeksFor, eta, paceOf, slowHint, totalHoursLeft, weeksFor, weeksUntil } from '../../sim/pace';
 import { hookupsFor, fitRows, needsHookup, drawLabel } from '../../sim/hookups';
-import { projectRows } from '../../sim/priority';
+import { lineRows, projectRows } from '../../sim/priority';
 import { litersText } from '../../sim/format';
 import { setBelt } from '../../sim/weekender';
 import { CREW_DAY_USD, crewIdea, nextLongStay, nextStageOrder, weekendBudget, weekendsFor } from '../../sim/weekendPlan';
 import { dayIndex } from '../../sim/state';
+import { groupStuckRows, stuckRows, stuckShort } from '../../sim/stalls';
 import { Clamp, Note, Row, Section } from './common';
 import { TONE, DIM, LINE, btn, usd } from './style';
 import { pluralize } from '../../sim/words';
+import { digLabel, digState, digVolumes } from '../../sim/dome/dig';
+import { TIER, cellsOfKind, tierOfKind } from '../../sim/dome/tiers';
+import { bunkerShellPct } from '../../sim/dome/bunkerLive';
+import { blueprintOf } from '../../sim/construction';
+import type { Structure } from '../../sim/state';
 
 export function ProjectsTab() {
   const g = useGameStore();
@@ -33,9 +39,11 @@ export function ProjectsTab() {
   const game = g.game;
   const sel = game.structures.find(s => s.id === g.selected) ?? game.structures.find(s => !isFinished(s)) ?? null;
   const pace = paceOf(game), left = totalHoursLeft(game), weeks = weeksFor(left, pace);
+  const crewIds = (game.crews ?? []).map(c => c.target), crewWeeks = Math.max(0, ...crewIds.map(id => crewWeeksFor(game, id) ?? 0)), crewLeft = crewIds.length ? crewWeeks : 0;
   const selWeeks = sel && !isFinished(sel) ? weeksUntil(game, sel.id, pace) : null;
   const hint = left > 0 ? slowHint(game, weeks, pace) : null;
-  const rows = projectRows(game), todo = needsHookup(game);
+  const rows = projectRows(game), todo = needsHookup(game), stuck = stuckRows(game), stuckGroups = groupStuckRows(game, stuck);
+  const openCrews = (game.crews ?? []).map(c => ({ ...c, kind: game.structures.find(x => x.id === c.target)?.kind ?? '' }));
   const wkPlan = game.weekend?.mode === 'split' ? weekendBudget(game) : null;
   const wkNext = wkPlan ? nextStageOrder(game, 1) : null, wkStay = wkPlan ? nextLongStay(game.clock.startDoy, game.clock.startYear, dayIndex(game.clock.t)) : null, wkCrew = wkPlan ? crewIdea(game) : null;
   return <>
@@ -53,9 +61,10 @@ export function ProjectsTab() {
       {wkStay && <Row label="Next long stay" value={`${wkStay.name}, ${pluralize(wkStay.days, 'day')} from ${wkStay.label}`} title="More building than three ordinary weekends: have the next stage on site before it" />}
       {wkCrew && <button style={{ ...btn(), width: '100%', marginTop: 3 }} title={`${usd(CREW_DAY_USD)} a day for four, billed only for the hours they work; they build the weekdays while you are at the jobs`} onClick={() => g.hire(wkCrew.st.id)}>Hire a crew for the weekdays: ~{usd(wkCrew.usd)}, {wkCrew.weeks} week{wkCrew.weeks === 1 ? '' : 's'}</button>}
     </Section>}
-    {left > 0 && <Section title="Pace">
-      <Row label="Work left" value={`${Math.round(left).toLocaleString('en-US')} h`} />
-      <Row label="At the family's pace" value={eta(weeks)} tone={weeks !== null && weeks > 26 ? 'warn' : undefined} title={`${Math.round(pace.perWeek)} effective hours of building a week`} />
+    {(left > 0 || crewLeft > 0) && <Section title="Pace">
+      {left > 0 && <Row label="Work left" value={`${Math.round(left).toLocaleString('en-US')} h`} />}
+      {left > 0 && <Row label="At the family's pace" value={eta(weeks)} tone={weeks !== null && weeks > 26 ? 'warn' : undefined} title={`${Math.round(pace.perWeek)} effective hours of building a week`} />}
+      {crewLeft > 0 && <Row label={`With the ${(game.crews ?? []).length === 1 ? 'crew' : 'crews'}`} value={eta(crewWeeks)} title="The longest of the hired crews, at four people on weekdays; they work alongside the family" />}
       {selWeeks !== null && sel && <Row label={`${KIT[sel.kind].name} done in`} value={eta(selWeeks)} title="Counting what the family finishes first, in the order of the list" />}
       {hint && <Clamp text={hint}><span style={{ color: TONE.warn }}>{hint}</span></Clamp>}
     </Section>}
@@ -64,11 +73,35 @@ export function ProjectsTab() {
           <span style={{ flex: 1, cursor: r.kind === 'building' ? 'pointer' : 'default' }} title={r.blocked ?? undefined} onClick={() => r.kind === 'building' && g.select(r.id)}>
             {i === 0 && r.first ? '★ ' : ''}{r.kind === 'building' ? (KIT[r.name]?.name ?? r.name) : r.name} <span style={{ color: DIM, fontSize: 11 }}>{Math.round(r.pct * 100)}% · {Math.round(r.hours).toLocaleString('en-US')} h</span>
             {r.blocked && <div style={{ fontSize: 10.5, color: TONE.warn }}>{r.blocked}</div>}
+            {r.kind === 'line' && (() => {
+              // how long the family and hired crews need for a run (the crews side by side)
+              const run = game.perimeter.find(x => x.id === r.id), n = crewsOn(game, r.id);
+              if (!run || r.hours < 100) return null;
+              const fam = weeksFor(r.hours, pace), cw = crewWeeksFor(game, r.id), more = crewsFor(game, run, 4);
+              return <div style={{ fontSize: 10.5, color: DIM }}>
+                Family: {eta(fam)}{cw !== null ? ` · ${n} ${n === 1 ? 'crew' : 'crews'}: ${eta(cw)}` : ''}
+                {more > 0 && !crewProblem(game, run) && <> · <a style={{ color: TONE.good, cursor: 'pointer' }} title={`Wages come to about ${usd(crewQuote(run, 1, crewRate(game)).usd)} either way: more crews finish sooner, the bill is the same`} onClick={() => guard(crewQuote(run, 1, crewRate(game)).usd, () => { g.hire(r.id, more); })}>hire {more} {more === 1 ? 'crew' : 'crews'} ({eta(r.hours / (CREW_WEEK * (n + more)))})</a></>}
+              </div>;
+            })()}
           </span>
           {!(i === 0) && <button style={btn()} title="Put this ahead of everything else (the family still works on something else while it waits for materials)" onClick={() => g.setFocus(r.id)}>Work on this first</button>}
           {i === 0 && r.first && <button style={btn()} onClick={() => g.setFocus(null)}>Clear</button>}
         </div>)}
         {rows.length > 8 && <Note>…and {rows.length - 8} more.</Note>}
+      </Section>}
+      {(stuck.length > 0 || openCrews.length > 0) && <Section title="Stuck and crew jobs">
+        {stuckGroups.slice(0, 6).map(x => <div key={x.key} data-testid="stuck-row" style={{ padding: '3px 0', borderBottom: `1px solid ${LINE}`, overflowWrap: 'anywhere' }}>
+          <div><b>{x.label}</b>{x.count > 1 && <b> ×{x.count}</b>} <span style={{ color: TONE.warn }}>{x.count > 1 ? `have waited ${x.minDays === x.days ? pluralize(x.days, 'day') : `${x.minDays} to ${pluralize(x.days, 'day')}`} for ${x.what} each` : `has waited ${pluralize(x.days, 'day')} for ${x.what}`}</span></div>
+          <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 2 }}>
+            {x.lines && <button style={{ ...btn(true), whiteSpace: 'normal', textAlign: 'left' }} onClick={() => g.order(x.lines!)}>{x.count > 1 ? `Order all ${x.count}, ${usd(x.cost)}` : stuckShort({ ...x, lines: x.lines, escalated: false, others: 0 })}</button>}
+            {x.at && <button style={btn()} onClick={() => g.select(x.at!)}>Open{x.count > 1 ? ' the oldest' : ''}</button>}
+          </div>
+        </div>)}
+        {stuckGroups.length > 6 && <Note>…and {stuckGroups.length - 6} more kinds.</Note>}
+        {openCrews.map(c => <div key={c.id} data-testid="crew-row" style={{ padding: '3px 0', borderBottom: `1px solid ${LINE}`, display: 'flex', justifyContent: 'space-between', gap: 6 }}>
+          <span>Crew on the {KIT[c.kind]?.name ?? c.kind} <span style={{ color: DIM, fontSize: 11 }}>${Math.round(c.paid).toLocaleString('en-US')} so far</span></span>
+          <button style={btn()} onClick={() => g.select(c.target)}>Open</button>
+        </div>)}
       </Section>}
       {todo.length > 0 && <Section title="Finished, but not working yet">
         {todo.slice(0, 6).map((t, i) => <div key={t.id + t.kind + i} style={{ padding: '3px 0', borderBottom: `1px solid ${LINE}` }}>
@@ -81,11 +114,13 @@ export function ProjectsTab() {
         </div>)}
         {todo.length > 6 && <Note>…and {todo.length - 6} more.</Note>}
       </Section>}
-      {!sel && !rows.length && !game.forestry.jobs.length && !todo.length && <Note>Nothing under way. Stake something out from the Build tab.</Note>}
+      {!sel && !rows.length && !game.forestry.jobs.length && !todo.length && !stuck.length && !openCrews.length && <Note>Nothing under way. Stake something out from the Build tab.</Note>}
       {sel && (
         <Section title={KIT[sel.kind].name} flashKey={`struct:${sel.id}`}>
           <div ref={el => { if (el && g.selected === sel.id && selSeen.current !== sel.id) { selSeen.current = sel.id; el.scrollIntoView?.({ block: 'start' }); } }} />
           <Row label="Stage" value={sel.pre ? 'Came with the land' : isFinished(sel) ? 'Finished' : BLUEPRINTS[sel.kind].stages[sel.stage].name} />
+          {!sel.pre && !isFinished(sel) && <DigLine st={sel} />}
+          {sel.underDome && <div data-testid="bunker-under-dome-line"><Note>{sel.underDome.with ? 'Built with the dome: it shares the crater, so it takes about half the hours.' : 'Dug under the dome\'s floor with shoring: it takes longer than in the open.'}{sel.underDome.footFt > 0 ? ` Its deep footing takes the skirt ${sel.underDome.footFt} ft deeper.` : ''}</Note></div>}
           {isFinished(sel) && <ResidentsLine id={sel.id} />}
           {(sel.fixes ?? []).length > 0 && <>
             {(sel.fixes ?? []).map(f => <div key={f.part} style={{ display: 'flex', justifyContent: 'space-between', gap: 6, marginTop: 3 }}>
@@ -116,6 +151,8 @@ export function ProjectsTab() {
               : <>
                 {!why && !isFinished(sel) && blockedReason(game, sel) && <Note tone="warn">{blockedReason(game, sel) === holdReason(game, sel) && /permit/i.test(blockedReason(game, sel)!)
                   ? 'A crew would stand idle (billing nothing) until the permit clears.'
+                  : blockedReason(game, sel)!.endsWith(ROAD_SUFFIX)
+                  ? 'The materials are at the road. A crew carries them in first, on its own hours; a gravel drive ends the carrying.'
                   : `Still need ${blockedReason(game, sel)!.replace(/^Waiting for /, '')}: order first, a crew would stand idle (billing nothing).`}</Note>}
                 <button style={{ ...btn(), width: '100%', marginTop: 4 }} disabled={!!why} title={why ?? `${CREW_SIZE} workers at $${CREW_RATE}/h, weekdays 8 to 5; you still buy the materials`} onClick={() => guard(q.usd, () => g.hire(sel.id))}>
                   Hire a crew{!why && !isFinished(sel) && blockedReason(game, sel) ? ' anyway' : ''}: ~{usd(q.usd)}, about {q.weeks} week{q.weeks > 1 ? 's' : ''}
@@ -195,8 +232,7 @@ export function ProjectsTab() {
       )}
       {game.perimeter.some(r => !runFinished(r) || runGrowth(r, game.clock.t) < 1) && (
         <Section title="Lines going in">
-          {game.perimeter.filter(r => !runFinished(r) || runGrowth(r, game.clock.t) < 1).slice(0, 6).map(r => (
-            <Row key={r.id} label={PERIMETER[r.kind].name} value={runFinished(r) ? `growing ${Math.round(runGrowth(r, game.clock.t) * 100)}%` : runBlocked(game, r) ?? `${Math.round(runProgress(r) * 100)}%`} />))}
+          {lineRows(game).slice(0, 6).map(r => <Row key={r.key} label={r.label} value={r.value} />)}
         </Section>
       )}
       {game.forestry.jobs.length > 0 && (
@@ -209,4 +245,15 @@ export function ProjectsTab() {
       )}
 
   </>;
+}
+
+/** A dome's ground works, in words: what the crew is doing now (the crater, the utilities, the skirt, the backfill) and how much dirt there is. */
+export function DigLine({ st }: { st: Structure }) {
+  const game = useGameStore(g => g.game);
+  const tier = tierOfKind(st.kind);
+  if (!tier) return null;
+  const hrs = blueprintOf(st).stages[st.stage]?.hours ?? 1, d = digState(tier, st.stage, st.done / hrs, st.supplied), cells = cellsOfKind(st.kind) ?? TIER[tier].cells;
+  const shell = bunkerShellPct(game, st.id);
+  return <div data-testid="dome-dig-line"><Note>{digLabel(tier, d, d.phase === 'excavation' ? digVolumes(tier, cells, d.depthFt) : undefined)}</Note>
+    {shell !== null && <Note tone={st.stage === 2 && shell < 100 ? 'warn' : undefined}><span data-testid="dome-bunker-shell">Bunker shell: {shell} percent{shell < 100 ? ' (the crater is not backfilled until its walls and roof stand)' : ''}</span></Note>}</div>;
 }

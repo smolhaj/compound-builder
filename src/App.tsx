@@ -7,24 +7,33 @@ import { SetupScreen } from './ui/SetupScreen';
 import { ShopWindow } from './ui/ShopWindow';
 import { SchedulePanel } from './ui/SchedulePanel';
 import { Ticker } from './ui/Ticker';
+import { BreakingBanner } from './ui/hud/BreakingBanner';
+import { ToastStack } from './ui/hud/ToastStack';
+import { CrisisDim } from './ui/hud/CrisisDim';
+import { WelcomeCard } from './ui/hud/Feedback';
+import { topTier } from './sim/overlayQueue';
 import { BattleOverlay } from './ui/BattleOverlay';
 import { GateCard } from './ui/GateCard';
+import { RoadAlert } from './ui/RoadPanel';
 import { CutsceneOverlay } from './ui/CutsceneOverlay';
 import { ReportCard } from './ui/ReportCard';
 import { DayCard } from './ui/DayCard';
 import { TitleScreen } from './ui/feel/TitleScreen';
 import { RecapCard } from './ui/feel/RecapCard';
 import { PurchaseToast, MilestoneCard } from './ui/feel/PurchaseToast';
+import { HitMoment } from './ui/felt/HitMoment';
+import { FeltCard } from './ui/felt/FeltCard';
 import { useOverlayPlan } from './ui/feel/useOverlayPlan';
 import { startFeedback } from './ui/feel/feedbackWatcher';
 import { useFeelStore } from './store/feelStore';
 import { useGameStore } from './store/gameStore';
 import { useWorldStore } from './store/worldStore';
+import { useLayoutRoot } from './ui/useLayout';
 import { loadGame, AUTOSAVE } from './sim/save/saveSystem';
 import { newGame } from './sim/state';
 import { makeLotSite } from './sim/lotListing';
 import type { LotKind } from './sim/lots';
-import { CLASSIC, type Acres } from './sim/site';
+import { CLASSIC, listings, ANY_WISH, type Acres } from './sim/site';
 import type { RegionId } from './sim/regions';
 
 /**
@@ -33,6 +42,7 @@ import type { RegionId } from './sim/regions';
  */
 export default function App() {
   const [ready, setReady] = useState(false);
+  useLayoutRoot();
   useEffect(() => {
     let stop: (() => void) | undefined;
     const q = new URLSearchParams(location.search);
@@ -42,8 +52,10 @@ export default function App() {
       const lotKind = q.get('lot') as LotKind | null;
       const lotSite = lotKind ? makeLotSite({ kind: lotKind, relief: Number(q.get('relief') ?? 8), acres: Number(q.get('acres') ?? 40) as Acres, region: (q.get('region') ?? 'mountain_west') as RegionId, seed: Number(q.get('lotseed') ?? 3), outlier: q.has('outlier'), creek: q.has('lotcreek'), cutbank: q.has('lotcut'), flip: q.get('flip') === '-1' ? -1 : 1, elevM: Number(q.get('elev') ?? 2000) }) : null;
       // QA: ?region=plains (no lot) is the classic forty in that region; &drive puts the gravel drive in (the road works are drawn only once it is built)
-      const regionSite = !lotSite && q.has('region') ? { ...CLASSIC, region: q.get('region') as RegionId, creek: !q.has('nocreek') } : null;
-      const qaSite = lotSite ?? regionSite;
+      // QA: ?seed=2&listing=mountain_west.4 starts on that real listing of the market (region.index, the seed is the game seed): the scene the audit (sim/sceneAudit) walked
+      const lst = q.get('listing')?.split('.'), listed = lst && !lotSite ? listings(Number(q.get('seed') ?? 1), lst[0] as RegionId, ANY_WISH, 6, 5_000_000)[Number(lst[1] ?? 0)] : null;
+      const regionSite = !lotSite && !listed && q.has('region') ? { ...CLASSIC, region: q.get('region') as RegionId, creek: !q.has('nocreek') } : null;
+      const qaSite = lotSite ?? listed ?? regionSite;
       if (qaSite && q.has('drive')) qaSite.improvements = { ...qaSite.improvements, drive: true };
       const game = saved ?? (qaSite ? newGame(useWorldStore.getState().seed, undefined, undefined, { site: qaSite }) : newGame(useWorldStore.getState().seed));
       if (!saved && q.has('bridgedown')) game.roadBridge = { down: true, due: null };   // QA: the bridge on the way in, brought down
@@ -65,6 +77,8 @@ export default function App() {
   const raid = useGameStore(s => s.cutscene !== null);
   const title = useFeelStore(s => s.title);
   const plan = useOverlayPlan();
+  const A = useWorldStore(w => w.layout) === 'a';
+  const dim = A && !raid && (plan.feltCard || plan.hitMoment || plan.gate);
   // a new place (another seed or listing) is a new world
   const worldKey = useGameStore(s => `${s.game.seed}:${s.game.site.id}:${s.game.site.creek}:${s.game.site.lot?.kind ?? ''}${s.game.site.lot?.seed ?? ''}`);
   const clean = new URLSearchParams(location.search).has('clean');
@@ -73,16 +87,25 @@ export default function App() {
     <>
       <GameCanvas key={worldKey} />
       <LoadingScreen />
-      <PerfNotice />
+      {!A && <PerfNotice />}
       {!raid && !title && <Hud />}
-      {!clean && !raid && <PurchaseToast />}
+      {!clean && !raid && !A && <PurchaseToast />}
       {!clean && !raid && plan.milestone && <MilestoneCard />}
-      {!clean && !raid && <Ticker />}
+      {!clean && !raid && !A && <Ticker />}
+      {!clean && !raid && !title && A && <>
+        <BreakingBanner blocked={topTier(plan) !== null} />
+        <ToastStack blocked={topTier(plan) !== null} />
+        {plan.welcome && <WelcomeCard queued />}
+        <CrisisDim on={dim} />
+      </>}
       {!clean && !raid && <BattleOverlay />}
       {!clean && <CutsceneOverlay />}
       {!clean && plan.gate && <GateCard />}
+      {!clean && !raid && !title && <RoadAlert />}
       {!clean && plan.ending && <ReportCard />}
+      {!clean && !raid && plan.hitMoment && <HitMoment />}
       {!clean && plan.dayCard && <DayCard />}
+      {!clean && !raid && plan.feltCard && <FeltCard />}
       {shop && !clean && !raid && <ShopWindow />}
       {schedule && !clean && <SchedulePanel />}
       {setup && !clean && <SetupScreen />}

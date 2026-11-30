@@ -13,10 +13,10 @@
  */
 import type { Pt } from './perimeter';
 import { PERIMETER, UTILITY_LINES, runFinished } from './perimeter';
-import { BLUEPRINTS, HOME_BEDS, isHome, totalBill, totalHours } from './blueprints';
-import { MATERIALS, type MaterialId } from './materials';
+import { BLUEPRINTS, HOME_BEDS, homeBeds, isHome, totalHours } from './blueprints';
 import { isFinished } from './construction';
-import { onOrder, orderCost, orderProblem, prices } from './economy';
+import { affordableFirstStep, onOrder, orderCost, orderProblem, orderShortfall, prices } from './economy';
+import { homeAdvice, kitUsd } from './homeAdvice';
 import { buildOff, costPer100m, perimeterOff, plansNeedLines, type SuggestionAct } from './guidance';
 import { operational, type OpId, type OpItem } from './operational';
 import { RESERVE_MIN, RESERVE_SHARE, starterWanted } from './starterCompound';
@@ -24,7 +24,7 @@ import { crewNudge } from './crewNudge';
 import { crewProblem, crewQuote } from './crews';
 import { eta, paceOf, weeksFor, weeksUntil } from './pace';
 import { permitHold } from './paperwork';
-import { FOOD_NUDGE_DAYS, foodNudge, spendCheck } from './spendGuard';
+import { FOOD_NUDGE_DAYS, foodNudge, spendCheck, usdShort } from './spendGuard';
 import { daysOfFood } from './needs';
 import { driveQuote, hookupProblem } from './improvements';
 import { TENT_PRICE, TENT_SEATS, housingShortfall } from './housing';
@@ -34,6 +34,7 @@ import { diffOf } from './difficulty';
 import { WAVE } from './waves';
 import { dayIndex, type GameState, type Structure } from './state';
 import { pluralize } from './words';
+import { etaForKind, rentalQuote, rushQuote } from './shelterBridge';
 
 export type GoalId = 'roof' | 'water' | 'food' | 'power' | 'drive' | 'fence';
 export const GOAL_IDS: readonly GoalId[] = ['roof', 'water', 'food', 'power', 'drive', 'fence'];
@@ -45,14 +46,16 @@ export type GoalStatus = 'todo' | 'underway' | 'done';
 export type GoalAct = { type: 'starter' } | SuggestionAct;
 
 export interface FirstHourGoal {
-  id: GoalId;
+  id: string;
+  /** A short word for the strip (a felt-layer goal supplies its own; the first-hour goals use the card's table). */
+  short?: string;
   /** "A roof for the family". */
   title: string;
   status: GoalStatus;
   /** One short line of where it stands ("No roof yet"). */
   line: string;
   /** The single primary button, when there is something to click. `off` is why it cannot be pressed now. */
-  act?: { label: string; act: GoalAct; off?: string };
+  act?: { label: string; act: GoalAct; off?: string; /** A line under the button: why it is off, or what the full job costs. */ note?: string };
   /** "Why this matters": what happens if you skip it, tied to the real clocks. */
   why: string;
   /** The reward line on the goal card when it is done. */
@@ -72,10 +75,15 @@ export interface GoalMemory {
 export const EMPTY_MEMORY: GoalMemory = { seen: [], done: [] };
 
 export interface FirstHour {
+  /** The card's heading when it is not "Get operational" (a disaster's signature chain), and the reward line of the last step done. */
+  heading?: string;
+  rewardLine?: string;
   /** The goals that apply to this lot, in order. */
   goals: FirstHourGoal[];
   /** The one to show: the first with something to do, else the first still under way. Null when all are done. */
   current: FirstHourGoal | null;
+  /** While the roof is the current goal: the water, food and power goals that can be started now, so one stuck goal never blocks the rest. */
+  alsoOpen: FirstHourGoal[];
   done: number;
   total: number;
   /** Every goal on the list is done (and there is at least one). */
@@ -98,14 +106,12 @@ const OP_OF: Partial<Record<GoalId, OpId>> = { roof: 'shelter', water: 'water', 
 const placedOf = (s: GameState, id: GoalId): Structure[] => s.structures.filter(st => !st.unplaced && KINDS[id](st.kind));
 const openRuns = (s: GameState) => s.perimeter.filter(r => !runFinished(r) && !UTILITY_LINES.includes(r.kind));
 /** Something of the player's own making is placed on the land (the starter proposal is for an empty lot). */
-const anyOwnPlaced = (s: GameState) => s.structures.some(st => !st.pre && !st.unplaced) || s.perimeter.length > 0;
+// (the pipe and cable laid in for a house that came with the land are not the player's own work: a house-start lot still gets its starter plan)
+const anyOwnPlaced = (s: GameState) => s.structures.some(st => !st.pre && !st.unplaced) || s.perimeter.some(r => !UTILITY_LINES.includes(r.kind));
 
 /** The price of a kit piece in today's market (the buyable part of its bill). */
 export function kitCost(s: GameState, kind: string): number {
-  const bp = BLUEPRINTS[kind];
-  if (!bp) return 0;
-  const lines = (Object.entries(totalBill(bp)) as Array<[MaterialId, number]>).filter(([m]) => MATERIALS[m].price !== null).map(([material, qty]) => ({ material, qty }));
-  return orderCost(lines, prices(s));
+  return kitUsd(s, kind);
 }
 
 /** Days from the collapse to the first raiders at this difficulty (the wave clock's own table). */
@@ -184,7 +190,8 @@ function paceLine(s: GameState, id: GoalId, kind?: string): string | null {
   }
   if (kind && BLUEPRINTS[kind]) {
     const hrs = totalHours(BLUEPRINTS[kind]), w = weeksFor(hrs, pace);
-    return `About ${pluralize(Math.round(hrs), 'hour')} of work: ${eta(w)} at the family's pace, after the materials and any permit come in.`;
+    const adv = id === 'roof' ? homeAdvice(s) : null, crew = adv && adv.kind === kind && adv.crewUsd !== null ? ` A crew of four would do it in about ${pluralize(adv.crewWeeks!, 'week')} for ~${usd(adv.crewUsd)} more.` : '';
+    return `About ${pluralize(Math.round(hrs), 'hour')} of work: ${eta(w)} at the family's pace, after the materials and any permit come in.${crew}`;
   }
   return null;
 }
@@ -218,6 +225,19 @@ function whyText(s: GameState, id: GoalId): string {
   }
 }
 
+/**
+ * The plans' order when the cash is short: the reason in the open ("Need $245k more") and, when some of it can be bought, a first step that does
+ * (the lines in their order, cut to what the money covers). With nothing affordable the button is off and carries only the reason. Pure (tested).
+ */
+export function shortOrder(s: GameState, lines: ReturnType<typeof plansNeedLines>, cost: number): NonNullable<FirstHourGoal['act']> {
+  const need = `Need ${usdShort(orderShortfall(s, lines))} more`;
+  const first = affordableFirstStep(s, lines);
+  if (first.length && !orderProblem(s, first)) {
+    return { label: `Order the first part now (~${usd(orderCost(first, prices(s)))})`, act: { type: 'order', lines: first }, note: `The full order is ~${usd(cost)}. ${need}.` };
+  }
+  return { label: `Order what the plans need (~${usd(cost)})`, act: { type: 'order', lines }, off: need, note: `${need}.` };
+}
+
 /** Raw state of one goal, before the memory decides what "met" means: met, placed-and-unfinished, and the buttons. */
 function look(s: GameState, id: GoalId, ops: Map<OpId, OpItem>, nudge: ReturnType<typeof crewNudge>): { /** Cannot be done at all now (nobody takes the job): not a goal. */ skip?: boolean; met: boolean; evidence: boolean; line: string; placed: boolean; act?: FirstHourGoal['act'] } {
   const needLines = plansNeedLines(s);
@@ -225,7 +245,8 @@ function look(s: GameState, id: GoalId, ops: Map<OpId, OpItem>, nudge: ReturnTyp
   const order = (): FirstHourGoal['act'] | undefined => {
     if (!needLines.length) return undefined;
     const off = orderProblem(s, needLines);
-    return { label: `Order what the plans need (~${usd(needCost)})`, act: { type: 'order', lines: needLines }, ...(off ? { off: 'Cannot order that now' } : {}) };
+    if (off === 'cannot_afford') return shortOrder(s, needLines, needCost);
+    return { label: `Order what the plans need (~${usd(needCost)})`, act: { type: 'order', lines: needLines }, ...(off ? { off: 'Nobody is delivering now' } : {}) };
   };
   if (id === 'drive') {
     const inNow = !!s.site.improvements.drive;
@@ -254,18 +275,19 @@ function look(s: GameState, id: GoalId, ops: Map<OpId, OpItem>, nudge: ReturnTyp
   if (placed) {
     const o = order();
     if (o) return { ...base, act: o };
-    if (id === 'roof' && nudge && placedOf(s, 'roof').some(h => h.id === nudge.id)) return { ...base, act: { label: `Hire a crew (~${usd(nudge.usd)})`, act: { type: 'crew', id: nudge.id } } };
+    if (id === 'roof' && nudge && placedOf(s, 'roof').some(h => h.id === nudge.id)) return { ...base, act: { label: nudge.lines.length ? `Order and hire a crew (~${usd(nudge.totalUsd)})` : `Hire a crew (~${usd(nudge.usd)})`, act: { type: 'crew', id: nudge.id, ...(nudge.lines.length ? { lines: nudge.lines } : {}) } } };
     return base;
   }
   if (id === 'roof') {
-    const kind = homeToStake(s) ?? 'cottage';
+    const adv = homeAdvice(s), kind = adv?.kind ?? homeToStake(s) ?? 'cottage';
     // the cash cannot cover a home and its reserve: tents now (so nobody sleeps outside), a home when the money is there
     if (starterBudget(s) < kitCost(s, kind)) {
       const out = housingShortfall(s).outside, tents = out > 0 && (s.stock.tent ?? 0) < 1 && !(onOrder(s).tent ?? 0) ? Math.ceil(out / TENT_SEATS) : 0;
       return { ...base, ...(tents > 0 && s.money >= tents * TENT_PRICE ? { act: { label: `Buy ${pluralize(tents, 'tent')} (${usd(tents * TENT_PRICE)}) so nobody sleeps outside`, act: { type: 'order' as const, lines: [{ material: 'tent' as const, qty: tents }] } } } : {}) };
     }
     // a finished home with too few beds, or no home at all
-    return { ...base, ...(kind ? { act: { label: `Stake a ${kind === 'cottage' ? 'cottage' : 'cabin'} (~${usd(kitCost(s, kind))})`, act: { type: 'stake' as const, kind } } } : op.act ? { act: { label: op.act.label, act: op.act.act } } : {}) };
+    const et = kind ? etaForKind(s, kind) : null;
+    return { ...base, ...(et ? { line: `${base.line} ${et.line}.` } : {}), ...(kind ? { act: { label: `Stake a ${adv?.name ?? (kind === 'cottage' ? 'cottage' : 'cabin')} (~${usd(kitCost(s, kind))}${adv ? `, ${pluralize(adv.beds, 'bed')}` : ''})`, act: { type: 'stake' as const, kind }, ...(buildOff(s, kind) ? { off: buildOff(s, kind)! } : {}) } } : op.act ? { act: { label: op.act.label, act: op.act.act } } : {}) };
   }
   if (id === 'fence') {
     if (!anyOwnPlaced(s) && starterFits(s)) return { ...base, act: { label: 'Lay out a starter compound', act: { type: 'starter' } } };
@@ -288,8 +310,10 @@ function look(s: GameState, id: GoalId, ops: Map<OpId, OpItem>, nudge: ReturnTyp
 function actCost(s: GameState, a: GoalAct): number {
   if (a.type === 'stake') return kitCost(s, a.kind);
   if (a.type === 'order') return orderCost(a.lines, prices(s));
-  if (a.type === 'crew') { const st = s.structures.find(x => x.id === a.id); return st ? crewQuote(st).usd : 0; }
+  if (a.type === 'crew') { const st = s.structures.find(x => x.id === a.id) ?? s.perimeter.find(x => x.id === a.id); return st ? crewQuote(st).usd + (a.lines ? orderCost(a.lines, prices(s)) : 0) : 0; }
   if (a.type === 'hookup') return driveQuote(s.site.improvements, s.site, s.seed).usd;
+  if (a.type === 'rent') { const q = rentalQuote(s, a.kind); return q.upfront + q.nightly; }
+  if (a.type === 'rush') { const st = s.structures.find(x => x.id === a.id); return (st && rushQuote(s, st)?.fee) || 0; }
   return 0;
 }
 
@@ -340,14 +364,24 @@ export function firstHour(s: GameState, drive?: readonly Pt[], memory: GoalMemor
     const pace = isDone ? null : paceLine(s, id, kind);
     // a goal with nothing placed and nothing to press is still "to do" (it is the player's move), unless it is placed
     const st: GoalStatus = isDone ? 'done' : status === 'underway' && !l.placed ? 'todo' : status;
-    goals.push({ id, title: TITLE[id], status: st, line: isDone ? 'Done' : l.line, ...(isDone || !l.act ? {} : { act: l.act }), why: whyText(s, id), reward: reward(s, id), pace,
+    // a home that sleeps too few is a different, solvable goal: "a bed for everyone" (the same recommendation the Build list and the Housing panel give)
+    const undersized = id === 'roof' && !isDone && s.structures.some(x => !x.unplaced && isHome(x.kind));
+    goals.push({ id, title: undersized ? 'A bed for everyone' : TITLE[id], status: st, line: isDone ? 'Done' : undersized && !l.placed ? `${Math.max(1, s.people.length - homeBeds(s))} without a bed` : l.line, ...(isDone || !l.act ? {} : { act: l.act }), why: whyText(s, id), reward: reward(s, id), pace,
       money: isDone ? null : moneyLine(s, id, l.act, l.placed) });
   }
   const done = goals.filter(g => g.status === 'done').length;
   // the first goal with a button; else the first one the family is working on; else a goal waiting on cash
   const payable = (g: FirstHourGoal) => !!g.act && !g.act.off && actCost(s, g.act.act) <= s.money;   // (a button the cash cannot press is not the one to lead with)
   const current = goals.find(g => g.status === 'todo' && payable(g)) ?? goals.find(g => g.status === 'underway') ?? goals.find(g => g.status === 'todo' && g.act && !g.act.off) ?? goals.find(g => g.status === 'todo') ?? null;
-  return { goals, current, done, total: goals.length, complete: goals.length > 0 && done === goals.length,
+  // food is promoted (playtest 3: 2 days of food at day 146 with $486k): once the roof is staked the drive and the fence do not push it off the card,
+  // and a low pantry gets its own one-tap order of a month of staples in place of "plant a garden"
+  const lead = current && (current.id === 'roof' || current.id === 'drive' || current.id === 'fence') && current.status === 'todo';
+  const fn = foodNudge(s);
+  const alsoOpen = lead
+    ? goals.filter(g => (g.id === 'water' || g.id === 'food' || g.id === 'power') && g.status === 'todo' && g.act && !g.act.off && g.act.act.type !== 'starter')
+      .map(g => g.id === 'food' && fn ? { ...g, act: { label: `Stock a month of staples (~${usd(fn.cost)})`, act: { type: 'order' as const, lines: fn.lines } } } : g)
+      .sort((a, b) => (b.id === 'food' && fn ? 1 : 0) - (a.id === 'food' && fn ? 1 : 0)) : [];
+  return { goals, current, alsoOpen, done, total: goals.length, complete: goals.length > 0 && done === goals.length,
     memory: { seen: GOAL_IDS.filter(i => seen.has(i)), done: GOAL_IDS.filter(i => doneMem.has(i)) } };
 }
 

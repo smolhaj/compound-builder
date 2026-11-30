@@ -21,8 +21,12 @@ import { MATERIALS } from '../sim/materials';
 import { prices } from '../sim/economy';
 import { Note, Row, Section } from './hud/common';
 import { closeRows } from '../sim/bonds';
+import { traitsFor, temperTip, pinnedDuty } from '../sim/temperament';
+import { DUTY, setFocus, type Duty } from '../sim/daily';
 import { pluralize } from '../sim/words';
 import { runOver } from '../sim/wipe';
+import { ritualCaption, ritualPhotoPrompt } from '../sim/rituals';
+import { capturePhoto } from '../game/photoCapture';
 
 const strainColor = (v: number) => (v >= 65 ? TONE.bad : v >= 40 ? TONE.warn : '#9cc070');
 const bar = (v: number, c: string, t: string) => <div title={t} style={{ flex: 1, height: 4, background: '#333', borderRadius: 2 }}><div style={{ width: `${Math.max(0, Math.min(100, v))}%`, height: '100%', background: c, borderRadius: 2 }} /></div>;
@@ -44,6 +48,10 @@ export function PersonInsight({ p }: { p: Person }) {
     <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
       <span style={{ color: DIM, width: 34 }}>stress</span>{bar(shown, strainColor(shown), `Stress ${shown}${ps && ps.trauma >= 20 ? `, trauma ${Math.round(ps.trauma)}` : ''}${ps && ps.low >= 40 ? `, low mood ${Math.round(ps.low)}` : ''}`)}
       <button style={{ ...btn(open), padding: '0 6px', fontSize: 10.5 }} title="What weighs on them, what lifts it, and what they are good at" onClick={() => setOpen(!open)}>{open ? 'less' : 'how they are'}</button>
+    </div>
+    <div style={{ color: DIM, marginTop: 1 }} title={temperTip(p)}>
+      {traitsFor(p).map(t => <span key={t.id} title={t.tip} style={{ marginRight: 6, borderBottom: `1px dotted ${LINE}` }}>{t.name}</span>)}
+      {pinnedDuty(game, p.id) && <button style={{ ...btn(true), padding: '0 6px', fontSize: 10.5 }} title="Pinned: the roster always puts them on this first. Click to hand them back to the planner." onClick={() => g.daily(d => setFocus(d, p.id, null))}>pinned: {DUTY[pinnedDuty(game, p.id) as Duty]?.name.toLowerCase()} (unpin)</button>}
     </div>
     {(mood || skills.length > 0) && <div style={{ color: b ? TONE.bad : mood ? TONE.warn : DIM, marginTop: 1 }}>
       {mood || ''}{mood && skills.length > 0 ? ' · ' : ''}<span style={{ color: DIM }}>{skills.map(x => `${SKILL_NAME[x.skill].split(' ')[0].toLowerCase()} ${Math.floor(x.level)}${x.rusty ? '↓' : ''}`).join(', ')}</span>
@@ -102,6 +110,8 @@ export function PeopleSection() {
     {!nobodyHome && struggling.length === 0 && <Note tone="good">Everyone is holding up.{game.stock.games >= 1 || game.stock.instrument >= 1 ? ' The evenings help.' : ''}</Note>}
     {struggling.map(x => <Row key={x.p.id} label={x.p.first} value={<span style={{ color: x.kind === 'break' ? TONE.bad : TONE.warn }}>{x.why}</span>} title={(game.mind?.psyche[x.p.id]?.weighs ?? []).slice(0, 3).map(w => `${w[0]} ${w[1]}`).join(', ')} />)}
     {M?.rift && <Note tone="warn">{game.people.find(p => p.id === M.rift!.a)?.first} and {game.people.find(p => p.id === M.rift!.b)?.first} are not speaking.</Note>}
+    {!nobodyHome && (() => { const rc = ritualCaption(game); return rc ? <Note tone={rc.tone}>{rc.text}</Note> : null; })()}
+    {!nobodyHome && (() => { const pp = ritualPhotoPrompt(game); return pp ? <Note tone="good"><span data-testid="ritual-photo">{pp.why} </span><button style={btn(false)} data-testid="ritual-photo-take" onClick={() => { const d = capturePhoto(); if (d) g.keepPhoto(d, pp.caption); }}>Keep a photo</button></Note> : null; })()}
     {hardened(game) && <Note tone="warn">The house has gone hard since what was done at the gate. The kids feel it.</Note>}
     {!over && <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 4 }}>
       <button style={btn(rest)} disabled={rest} title="Everyone off everything that can wait until midnight: the animals, the kitchen, the dogs, the watch and the sick are still tended. Lowers stress; the backlog grows." onClick={() => g.daily(d => takeRestDay(d))}>{rest ? 'Resting today' : 'Take a rest day'}</button>

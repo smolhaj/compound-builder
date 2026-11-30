@@ -38,7 +38,7 @@ import { sleepSpotFor } from './housing';
 import { gatePoint, raidDelta } from './quarters';
 import { houseCoverK } from './houseHardening';
 import { isFinished } from './construction';
-import { PERIMETER, fenceLive, runFinished, withKnownWalls, type PerimeterRun } from './perimeter';
+import { PERIMETER, climbHoldS, climbRateK, fenceLive, runFinished, runGrowth, wallToughness, withKnownWalls, type PerimeterKind, type PerimeterRun } from './perimeter';
 import { climbPenaltyK, topClimb } from './wallTops';
 import { ARMORY_LIGHTS, floodlightLit } from './lights';
 import { DOOR_DELAY, doorsLocked, raidAngle } from './terrainFx';
@@ -46,9 +46,10 @@ import { moatFx } from './waterWorks';
 import { lureOf, raidYardLosses } from './vehicleYard';
 import { doorTierOf, planBreach, type DoorPlan } from './doorBreach';
 import { sapperBreach } from './corridors';
+import { HEAVY_BLAST, SHELL_ODDS, SALLY_HOLD, isShellKind, tierOfShell, withDomeShell } from './dome/siege';
 import { roadStart } from './roadFx';
 import { WALK_CLIMB_FACTOR, WALK_POST, deckSpots, walkLength, walkRuns } from './walkway';
-import { TURRET_JAM, highBonus, litTowerIds, isTower, mountReady, towerPosture, towerPosts, towerReach, turretsReady } from './towers';
+import { TURRET_JAM, battleTowerPosts, highBonus, litTowerIds, isTower, mountReady, towerPosture, towerPosts, towerReach, turretsReady } from './towers';
 import { enclosure } from './enclosure';
 import { mulberry32 } from './rng';
 import { diffOf } from './difficulty';
@@ -57,6 +58,8 @@ import { leaveAftermath } from './aftermath';
 import { peopleAfterFight } from './people';
 import { fightNerves } from './mind';
 import { hourOf, type GameState } from './state';
+import { MAX_GUARDS, onDuty } from './guards';
+import { cameraAim, cameraNightSee, wallDogEffect } from './defenseTune';
 import { pluralize } from './words';
 import { FireMap, PARTIAL_HIT, fireBoxesOf, fireLine, FIRE_SOLID, stepHeight, type Sight, type Stance } from './lineOfFire';
 import { stepSegments, stepHeightAt } from './standingSurfaces';
@@ -64,12 +67,14 @@ import { breachFates, takeCap, type Fate } from './breachFates';
 import { crewKindOf, crewSurrenders, downedSurrenderOdds, type CrewKind } from './surrender';
 import { FUSE_S, blastOdds, chooseHow, countersOf, crewMeans, ramOdds, truckSeconds, wallTarget, whyRamFailed, type BreachHow, type CrewMeans } from './breachMeans';
 import { nervesAim, woundFx } from './lingering';
+import { nerveK } from './deterrence';
 import { freezeSecs, heroOdds, lastWords, panicOdds, traitsOf, type DefenderTraits } from './defenderTraits';
 import { WALL_RESIST } from './breachMeans';
 import { envOf, FLARE, SMOKE_ACC } from './raidConditions';
 import { PREPARED_GATE, crewKeepsIntel } from './scoutPlans';
 import { scoutSpotted, weakestApproach, workerAmbush, OUTDOOR_TASKS } from './raidOpeners';
 import { dispositionOf, doorSeconds, hidingFate, snapOdds, temperamentOf } from './crewMercy';
+import { cutHoldS, fallbackEdge, hideShare, type HideKind } from './raidFairness';
 import { ORDER_FX, STAGE_COVER, STAGE_HOLD, nextStage, orderAt, stageRadius, type RaidOrder } from './raidOrders';
 import { arsonOdds, holdingsOf, parleyAccepted, parleyOffer, planLoot, FIREPROOF, type LootItem } from './raidOutcomes';
 import type { BreachWhere, RaidFacts, RaidOrderKind, RaidStage } from './battleTypes';
@@ -78,6 +83,7 @@ import { TRIBUTE_SHARE } from './raidOutcomes';
 import { startFires } from './raidFire';
 import { exposedBeyond } from './raidOrders';
 import { shock } from './mind';
+import { domeImmune, shelterLine } from './domeShelter';
 import { addStory, makeStory, raiderName } from './raiderStory';
 
 type Post = NonNullable<BattleUnit['post']>;
@@ -110,22 +116,33 @@ const MOUNT_GUN: Omit<Arm, 'cal'> = { range: 70, rate: 0.9, acc: 0.95, auto: tru
 /** The remote turret: fast, steady, accurate, fed from a 200-round can. */
 export const TURRET_GUN: Omit<Arm, 'cal'> = { range: 60, rate: 0.75, acc: 1.0, auto: true, mag: 200, feed: 'mag' };
 export const FISTS: Arm = { range: 0.6, rate: 0.5, acc: 0.8, auto: false, cal: null, mag: 0, feed: 'mag' };
+/**
+ * A militia is not a gang (balance pass: the two battle rows were identical): drilled and better armed, so more of them carry a rifle and soft armor,
+ * they shoot a point better, they hold their ranks after the first man falls and take heavier losses before they break. A gang is the baseline.
+ */
+/** A contract guard's marksmanship (armory skill scale 1-10): trained, not a veteran. */
+export const GUARD_SKILL = 4;
+/** Seconds an off-shift guard needs to be up and at a post. */
+export const GUARD_LATE_S = 20;
+export const MILITIA = { rifleShare: [0.55, 0.8] as const, skill: 1, soft: 0.2, helmet: 0.12, morale: 0.1 } as const;
+/** The share of hits that still land on a defender at a wall post (lower is better cover): thin fences hide a man, a heavy wall shelters him (it was 0.22 for every wall: now 0.25 for a rail fence down to 0.16 for poured concrete). */
+export const wallPostCover = (kind: string): number => (kind in PERIMETER ? 0.25 - 0.09 * wallToughness(kind as PerimeterKind) : 0.22);
 /** What a wall does to the crew getting over it, a chance per raider at the line each second, and how badly (hp). */
 const WALL_HAZARD: Record<string, { p: number; min: number; max: number; what: string; lines: string[] }> = {
-  barbed_wire: { p: 0.07, min: 10, max: 35, what: 'barbed wire', lines: ['AGH — the wire — it\'s in my — FUCK!', 'Cut — I\'m cut — get me off this —', 'The barbs — oh Jesus, my hands —'] },
-  woven_wire: { p: 0.04, min: 8, max: 25, what: 'wire', lines: ['Shit — it\'s got me — hold it, hold it —', 'The wire — I\'m caught!'] },
-  thorn_hedge: { p: 0.09, min: 8, max: 30, what: 'thorns', lines: ['The thorns — Jesus, they\'re like knives —', 'I can\'t get through this — AGH — my face!', 'It\'s all thorns — back, BACK —'] },
-  ditch: { p: 0.06, min: 15, max: 50, what: 'ditch', lines: ['I fell — my leg — I think it\'s broken —', 'The ditch — I can\'t climb out —'] },
-  log_palisade: { p: 0.02, min: 10, max: 30, what: 'sharpened logs', lines: ['Splinters — shit — the points —', 'Slipped — I slipped — my arm —'] },
-  chain_link: { p: 0.025, min: 6, max: 20, what: 'chain-link', lines: ['The fence — it\'s cutting my hands —', 'Shit — it\'s sharp at the top — AGH!'] },
-  wrought_iron: { p: 0.03, min: 10, max: 30, what: 'iron spikes', lines: ['The points — it\'s got me — oh God —', 'Slipped — the spikes — my leg!'] },
-  iron_barbed: { p: 0.08, min: 12, max: 38, what: 'barbed wire on iron', lines: ['The wire — and the spikes — I can\'t —', 'AGH — it\'s everywhere — get me off —'] },
-  concrete_wall: { p: 0.02, min: 8, max: 25, what: 'smooth concrete', lines: ['There\'s nothing to hold — it\'s smooth — I can\'t —', 'It\'s too high — it\'s just a wall —'] },
-  stone_wall: { p: 0.018, min: 8, max: 28, what: 'rough stone', lines: ['The stones — they\'re loose at the top — AGH —', 'Nothing to hold — I slipped — my hands —'] },
-  container_stack: { p: 0.02, min: 10, max: 35, what: 'stacked steel', lines: ['It\'s two boxes high — I can\'t reach the top —', 'The edge — it\'s razor sharp — AGH!'] },
-  steel_wall: { p: 0.015, min: 10, max: 35, what: 'razor wire', lines: ['Razor wire — Jesus — it\'s razor wire —', 'Can\'t climb it — it\'s smooth — my hands —'] },
-  electric_steel: { p: 0.22, min: 25, max: 75, what: 'live wire', lines: ['AAAGH — it\'s LIVE — it\'s electrified —', 'I can\'t let go — oh God — it\'s —', 'Don\'t touch it — don\'t TOUCH it!'] },
-  creek_bars: { p: 0.05, min: 8, max: 28, what: 'bars', lines: ['The bars — I can\'t get through — my hand —'] },
+  barbed_wire: { p: 0.07, min: 10, max: 35, what: 'barbed wire', lines: ['The wire! It\'s in my hands. Fuck!', 'I\'m cut. Get me off this.', 'Barbs. Oh Jesus, my hands.'] },
+  woven_wire: { p: 0.04, min: 8, max: 25, what: 'wire', lines: ['Shit. It\'s got me. Hold it, hold it.', 'The wire. I\'m caught.'] },
+  thorn_hedge: { p: 0.09, min: 8, max: 30, what: 'thorns', lines: ['The thorns. Jesus, they\'re like knives.', 'I can\'t get through. My face!', 'It\'s all thorns. Back. Go back.'] },
+  ditch: { p: 0.06, min: 15, max: 50, what: 'ditch', lines: ['I fell. My leg. I think it\'s broken.', 'The ditch. I can\'t climb out.'] },
+  log_palisade: { p: 0.02, min: 10, max: 30, what: 'sharpened logs', lines: ['Splinters. Shit. The points.', 'I slipped. My arm.'] },
+  chain_link: { p: 0.025, min: 6, max: 20, what: 'chain-link', lines: ['The fence is cutting my hands.', 'Shit. It\'s sharp at the top.'] },
+  wrought_iron: { p: 0.03, min: 10, max: 30, what: 'iron spikes', lines: ['The points. It\'s got me.', 'I slipped. The spikes. My leg!'] },
+  iron_barbed: { p: 0.08, min: 12, max: 38, what: 'barbed wire on iron', lines: ['The wire. And the spikes. I can\'t.', 'It\'s everywhere. Get me off.'] },
+  concrete_wall: { p: 0.02, min: 8, max: 25, what: 'smooth concrete', lines: ['Nothing to hold. It\'s smooth.', 'Too high. It\'s just a wall.'] },
+  stone_wall: { p: 0.018, min: 8, max: 28, what: 'rough stone', lines: ['The stones are loose at the top.', 'Nothing to hold. I slipped. My hands.'] },
+  container_stack: { p: 0.02, min: 10, max: 35, what: 'stacked steel', lines: ['Two boxes high. I can\'t reach the top.', 'The edge is razor sharp!'] },
+  steel_wall: { p: 0.015, min: 10, max: 35, what: 'razor wire', lines: ['Razor wire. Jesus. It\'s razor wire.', 'Can\'t climb it. It\'s smooth. My hands.'] },
+  electric_steel: { p: 0.22, min: 25, max: 75, what: 'live wire', lines: ['It\'s live! It\'s electrified!', 'I can\'t let go. Oh God.', 'Don\'t touch it! Don\'t touch it!'] },
+  creek_bars: { p: 0.05, min: 8, max: 28, what: 'bars', lines: ['The bars. I can\'t get through. My hand.'] },
 };
 /** Houses with an upper floor to shoot from (sill about 5 m up), and how high the muzzle is there. */
 const TWO_STOREY = new Set(['farmhouse', 'stone_house', 'timber_frame', 'moms_house', 'modular_home', 'lodge', 'lodge_solar', 'log_house']);
@@ -135,6 +152,8 @@ const GRENADE_RANGE = 5;   // ≈ 30 m
 const ROCKET_RANGE = 50;
 
 export interface BattleOptions {
+  /** First-contact deterrence of the place, 0-0.9 (sim/deterrence.ts): raiders break after fewer losses and more of them quit the line. */
+  deter?: number;
   /** false: the raid always comes up the road side (the ground's lanes are ignored: sim/terrainFx.ts). */
   terrain?: boolean;
   /** Raiders armed with guns (false: clubs, the dead). Default true. */
@@ -324,7 +343,10 @@ export function hitRoll(r: () => number, covered: boolean, rifle: boolean, armor
 }
 
 export function planBattle(state: GameState, raiders: number, seed: number, opts: BattleOptions = {}): PlannedBattle {
-  const s = withKnownWalls(state);   // a run of a wall kind this build does not know reads as the weakest known one: odd data never throws
+  const s0 = withKnownWalls(state);   // a run of a wall kind this build does not know reads as the weakest known one: odd data never throws
+  // a dome standing over the home is the outermost wall, its airlocks the gates (sim/dome/siege.ts): laid into a copy for this fight, never saved
+  const home0 = s0.structures.filter(isFinished).find(st => isHome(st.kind)) ?? s0.structures.filter(isFinished)[0] ?? { x: 0, z: 0 };
+  const s = withDomeShell(s0, home0);
   // no crew, or nonsense for one: nobody came (a plain, harmless result rather than a throw)
   if (!Number.isFinite(raiders) || raiders < 1) return { night: false, units: [], events: [{ t: 0, kind: 'end', result: 'repelled' }], duration: 1, spent: {}, minesUsed: 0, dropped: { grenades: 0, rpg_rounds: 0 }, result: 'repelled', leftBehind: { wounded: 0, dead: 0, surrendered: 0 } };
   raiders = Math.min(400, Math.floor(raiders));
@@ -391,7 +413,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
   // cover (the share of hits that still land): a prepared position beats what a raider finds in a ditch or behind a tree (0.4).
   // (round 4: a wall post was 0.55 and a log house 0.5–0.6, worse than the raiders' 0.3, so they out-shot a fortified family)
   const posts: PostSpot[] = [];
-  for (const tp of towerPosts(s)) posts.push({ kind: 'tower', x: tp.st.x, z: tp.st.z, y: tp.post.y, cover: tp.post.cover, value: tp.post.value, cap: 1, wrecked: false, fire: 0, reach: tp.post.reach + (tp.def ? highBonus(tp.st, tp.def.kind).reach : 0), acc: tp.post.acc, mount: !!(tp.def?.mount && mount) });
+  for (const tp of battleTowerPosts(s)) posts.push({ kind: 'tower', x: tp.st.x, z: tp.st.z, y: tp.post.y, cover: tp.post.cover, value: tp.post.value, cap: 1, wrecked: false, fire: 0, reach: tp.post.reach + (tp.def ? highBonus(tp.st, tp.def.kind).reach : 0), acc: tp.post.acc, mount: !!(tp.def?.mount && mount) });
   const isPostKind = (k: string) => k.includes('tower') || isTower(k);
   for (let i = 0; i < Math.min(3, n('sandbags')); i++) { const p = at(3, (i - 1) * 2.5); posts.push({ kind: 'sandbags', ...p, y: 0, cover: 0.22, value: 3, cap: 1, wrecked: false, fire: 0 }); }
   // a wall only delays a crew that has to come over it: a gap, an open gate or an unbarred creek in the property line is the way round
@@ -418,7 +440,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
   const tWall = noWall ? null : wallTarget(s.perimeter, C, dir, { width: 0.7, preferGate: false });
   const tGate = noWall ? null : wallTarget(s.perimeter, C, dir, { width: 0.7, preferGate: true });
   const ramAt = (t: BreachWhere | null) => (t ? ramOdds({ wallKind: t.kind, gate: t.gate, difficulty, ...countersOf(s, t, C, t.runId) }) * (opts.scoutPlan === 'prepare' && t.gate ? PREPARED_GATE : 1) : 0);   // (a gate shut and chained on the scouts' warning)
-  const blastAt = (t: BreachWhere | null) => (t ? blastOdds({ wallKind: t.kind, gate: t.gate, difficulty, gateBarrier: countersOf(s, t, C, t.runId).gateBarrier }) * (opts.scoutPlan === 'prepare' && t.gate ? PREPARED_GATE : 1) : 0);
+  const blastAt = (t: BreachWhere | null) => (t ? blastOdds({ wallKind: t.kind, gate: t.gate, difficulty, heavy: means.satchels >= HEAVY_BLAST.satchels && late >= HEAVY_BLAST.late, gateBarrier: countersOf(s, t, C, t.runId).gateBarrier }) * (opts.scoutPlan === 'prepare' && t.gate ? PREPARED_GATE : 1) : 0);
   const ramBest = tGate && tGate.gate && ramAt(tGate) > ramAt(tWall) ? tGate : tWall;
   const how: BreachHow = noWall || !tWall ? 'climb' : chooseHow(means, ramAt(ramBest), blastAt(tWall));
   const target: BreachWhere | null = how === 'ram' ? ramBest : tWall;
@@ -434,7 +456,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
   const solidSegs: Array<{ ax: number; az: number; bx: number; bz: number; h: number }> = [];
   for (const run of s.perimeter) {
     if (!runFinished(run) || !FIRE_SOLID.has(run.kind)) continue;
-    for (let i = 1; i < run.pts.length; i++) solidSegs.push({ ax: run.pts[i - 1][0], az: run.pts[i - 1][1], bx: run.pts[i][0], bz: run.pts[i][1], h: PERIMETER[run.kind].height });
+    for (let i = 1; i < run.pts.length; i++) solidSegs.push({ ax: run.pts[i - 1][0], az: run.pts[i - 1][1], bx: run.pts[i][0], bz: run.pts[i][1], h: PERIMETER[run.kind].shell ? 0 : PERIMETER[run.kind].height });   // (a dome's shell is not a wall a man stands on top of)
   }
   /** The nearest point on a solid wall within `maxD` of (x, z), the wall's height, and the unit vector from it toward the compound. */
   const snapWall = (x: number, z: number, maxD: number): { x: number; z: number; h: number; ix: number; iz: number } | null => {
@@ -453,13 +475,16 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
   const stepY = (p: { x: number; z: number }): number => stepHeightAt(steps, p.x, p.z) ?? 0;
   /** A post just inside the wall, where a defender stands behind it (or the spot itself where there is no solid wall near). */
   const behindWall = (p: { x: number; z: number }): { x: number; z: number } => { const q = snapWall(p.x, p.z, 7); return q ? { x: q.x + q.ix * 0.3, z: q.z + q.iz * 0.3 } : p; };
+  // (walls matter) how the wall's own toughness slows the crew at it: a free palisade, a chain-link fence and a poured wall are no longer one climb rate
+  const wallGrowth = wallRun ? runGrowth(wallRun, s.clock.t) : 1;
+  let wallClimbK = wallKind in PERIMETER ? climbRateK(wallKind as PerimeterKind, wallGrowth) : 1, wallClimbHold = wallKind in PERIMETER ? climbHoldS(wallKind as PerimeterKind, wallGrowth) + cutHoldS(wallKind) : 0;
   const wallTop = topClimb(s, wallRun), climbWeak = climbPenaltyK(s, wallRun);   // a moat with no wall behind it is the line itself
   // a patrol deck on the wall (sim/walkway.ts): the posts on it are on the real deck where the raid meets the wall, higher and better covered than a spot behind it
   const decks = walkRuns(s), deckPosts = decks.length ? deckSpots(s, wallR ? [at(wallR, 0).x, at(wallR, 0).z] : [C.x, C.z], 3 + Math.min(2, Math.floor(walkLength(s) / 20))) : [];
   const deck = deckPosts.length > 0;
   if (wallR) {
     if (deck) for (const p of deckPosts) posts.push({ kind: 'wall', x: p.x, z: p.z, y: p.y, cover: WALK_POST.cover, value: WALK_POST.value, cap: 1, wrecked: false, fire: 0, reach: WALK_POST.reach, acc: WALK_POST.acc });
-    else for (let i = 0; i < 3; i++) { const p = behindWall(at(wallR, (i - 1) * 4)); posts.push({ kind: 'wall', ...p, y: stepY(p), cover: 0.22, value: 2, cap: 1, wrecked: false, fire: 0 }); }
+    else for (let i = 0; i < 3; i++) { const p = behindWall(at(wallR, (i - 1) * 4)); posts.push({ kind: 'wall', ...p, y: stepY(p), cover: wallPostCover(wallKind), value: 2, cap: 1, wrecked: false, fire: 0 }); }
   }
   // sandbags are laid on the firing step behind a wall that has one (that is where the cover is), not out in the yard where the wall hides what they could shoot at
   if (wallR && !deck && stepHeight(wallKind, 1) > 0) {
@@ -485,7 +510,9 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
   posts.sort((a, b) => rankOf(b) - rankOf(a));
   // (lineR moves in as the defenders fall back ring by ring: sim/ringFallback.ts)
   // manned inner rings (sim/rings.ts, sim/ringFallback.ts): the defenders fall back to each in turn; the crew has to take every wall under fire before the house is breached
-  const ringHold = opts.insideBreach ? 0 : wallHoldSeconds(s);   // the tall retaining walls a crew has to climb or go round at the outer line (sim/retaining.ts)
+  // an airlock is a sally port: a crew through the outer door is still in the chamber with the defenders at the inner one (sim/dome/siege.ts)
+  const chamberHold = target && target.gate && isShellKind(target.kind) ? SALLY_HOLD[tierOfShell(target.kind)!] : 0;
+  const ringHold = (opts.insideBreach ? 0 : wallHoldSeconds(s)) + chamberHold;   // the tall retaining walls a crew has to climb or go round at the outer line (sim/retaining.ts)
   const ringRs = opts.insideBreach || opts.peacetime ? [] : ringRadii(s, C, lineR);
   const ringStay = ringDelay(s, ringRs.length);
   let ringK = 0;
@@ -522,6 +549,20 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
     f.traits = traitsOf(s, p, pid => (alive.some(a => a.p.id === pid) ? `h_${pid}` : undefined));
     F.push(f); units.push({ id: f.id, side: 'home', personId: p.id, x: r2(x), z: r2(z), post: 'open', traits: { trauma: f.traits.trauma, stress: f.traits.stress, grief: f.traits.grief, experience: f.traits.experience, veteran: f.traits.veteran, firstFight: f.traits.firstFight, courage: f.traits.courage, kin: f.traits.kin.map(k => ({ ...k })), history: [...f.traits.history] } });
   }
+  // contract guards (sim/guards.ts) stand a post with their own rifle: the one on shift is up with the alarm, the others are off the property or asleep
+  // in the gate house and come up late. Peacetime break-ins and tunnel surprises find them where they are not (they never replace a family fighter).
+  const guardIds = new Set<string>(), guardLate = new Set<string>();
+  if (!peace && opts.ambush === undefined) {
+    const duty = new Set(onDuty(s, hr).map(x => x.id));
+    for (const gd of (s.guards?.staff ?? []).slice(0, MAX_GUARDS)) {
+      if (gd.turned || gd.plant) continue;   // a bought guard is a danger, not a defender (sim/insider.ts)
+      const id = `h_${gd.person.id}`, gr = mulberry32(seed * 7907 + gd.person.age * 31);
+      const arm: Arm = { ...ARMS.semi_rifle, cal: null };
+      const f: Fighter = { id, side: 'home', x: C.x + (gr() - 0.5) * 2, z: C.z + (gr() - 0.5) * 2, y: 0, hp: 100, out: false, dead: false, arm, skill: GUARD_SKILL, readyAt: Infinity, post: null, cover: 0.8, moving: false, nextMove: 0, shelter: false, grenades: 0, rockets: 0, armor: { plate: false, soft: true, helmet: false }, vet: true, inGun: arm.mag, spare: 3, bleed: 0, supp: 0, nvg: false, wear: 1 };
+      F.push(f); units.push({ id, side: 'home', personId: gd.person.id, x: r2(f.x), z: r2(f.z), post: 'open', y: 0, armor: f.armor });
+      guardIds.add(id); if (!duty.has(gd.id)) guardLate.add(id);
+    }
+  }
   // explosives are rare in an American collapse: a looted Guard armory, a veteran's souvenir. An organized crew may carry
   // a few grenades and, late, a rocket; a pickup of desperate men a grenade now and then, never a rocket
   // (round 4: a rocket came with every other pair of looters after day 120 and one blast took a whole family in the house)
@@ -552,10 +593,10 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
       : arc0 !== undefined ? onRoute(arc0, (r() - 0.5) * 8)
       : at(start + r() * 4, (r() - 0.5) * 8);
     const autoR = armedR && late > 0.5 && r() < 0.3 + kit.auto;
-    const arm: Arm = !armedR ? FISTS : peace ? { ...ARMS.pistol, cal: null } : { ...(autoR ? ARMS.auto_rifle : r() < 0.55 ? ARMS.semi_rifle : r() < 0.6 ? ARMS.pump : ARMS.pistol), cal: null };
+    const arm: Arm = !armedR ? FISTS : peace ? { ...ARMS.pistol, cal: null } : { ...(autoR ? ARMS.auto_rifle : r() < MILITIA.rifleShare[crewKind === 'militia' ? 1 : 0] ? ARMS.semi_rifle : r() < 0.6 ? ARMS.pump : ARMS.pistol), cal: null };
     const gr = gLeft > 0 ? 1 : 0; gLeft -= gr;
     const rk = rLeft > 0 && i > 0 ? 1 : 0; rLeft -= rk;
-    const f: Fighter = { id: `r${i}`, side: 'raider', ...p, ...(arc0 !== undefined ? { rd: arc0 } : {}), y: 0, hp: 100, out: false, dead: false, arm, skill: 3 + Math.floor(r() * 4), readyAt: opts.ambush ?? (lane?.via ? DOOR_DELAY : isScout ? 7 : isDecoy ? 0 : mainDelay), ...(isDecoy ? { decoy: true } : {}), post: null, cover: 1, moving: true, nextMove: 0, shelter: false, grenades: gr, rockets: rk, leader: i === 0, armor: { plate: armedR && !peace && r() < late * 0.35 + kit.plate, soft: armedR && !peace && r() < 0.15 + late * 0.2, helmet: armedR && !peace && r() < late * 0.3 }, inGun: arm.mag, spare: 2 + Math.round(late * 3), bleed: 0, supp: 0, nvg: armedR && !peace && late > 0.6 && r() < 0.25, wear: 0.5 + r() * 0.4 };
+    const f: Fighter = { id: `r${i}`, side: 'raider', ...p, ...(arc0 !== undefined ? { rd: arc0 } : {}), y: 0, hp: 100, out: false, dead: false, arm, skill: 3 + Math.floor(r() * 4) + (crewKind === 'militia' && !peace ? MILITIA.skill : 0), readyAt: opts.ambush ?? (lane?.via ? DOOR_DELAY : isScout ? 7 : isDecoy ? 0 : mainDelay), ...(isDecoy ? { decoy: true } : {}), post: null, cover: 1, moving: true, nextMove: 0, shelter: false, grenades: gr, rockets: rk, leader: i === 0, armor: { plate: armedR && !peace && r() < late * 0.35 + kit.plate, soft: armedR && !peace && r() < 0.15 + late * 0.2 + (crewKind === 'militia' ? MILITIA.soft : 0), helmet: armedR && !peace && r() < late * 0.3 + (crewKind === 'militia' ? MILITIA.helmet : 0) }, inGun: arm.mag, spare: 2 + Math.round(late * 3), bleed: 0, supp: 0, nvg: armedR && !peace && late > 0.6 && r() < 0.25, wear: 0.5 + r() * 0.4 };
     F.push(f); units.push({ id: f.id, side: 'raider', x: r2(p.x), z: r2(p.z), post: 'open' });
   }
   const H = F.filter(f => f.side === 'home'), R = F.filter(f => f.side === 'raider');
@@ -616,7 +657,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
   // a moat across the way they come (sim/waterWorks.ts): held at the water, or filed across the covered bridge; only ever adds time and hurt
   const moat = opts.terrain === false || opts.insideBreach ? null : moatFx(s, [C.x, C.z], ang, night, detection);
   // the tunnel-bridge's doors lock at night and on the alarm (a watch good enough to call it before they arrive); by day, unwarned, they stand open
-  // (sim/doorBreach.ts) a locked door is a job: tools, a ram, a torch, charges against its tier, slowed by the towers that see it and a sortie from the sally port
+  // (sim/doorBreach.ts) a locked door is a job: tools, a ram, a torch, charges against its tier, slowed by the towers that see it and a counterattack from the sally port
   let door: DoorPlan | null = null;
   if (lane?.via && opts.ambush === undefined) {
     const run = s.perimeter.find(x => x.id === lane.via), chokeAt = lane.lane.choke?.at;
@@ -639,8 +680,12 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
   // fog (sim/fog.ts): the towers and the people on watch see a crew a fraction as far out in dense fog (thermal gear keeps its reach, and it is in `detection`)
   const fogEye = fogSightK(s, 'eye');
   const detectAt = lineR + (towerReach(s, night, lightsOn) * fogEye + Math.max(2, (6 + detection * 0.24) * (darkBlind ? 0.7 : 1), night ? 0 : (16 + detection * 0.06) * fogEye)) * env.detect + env.animalNoise;   // (storms deaden the sound, the livestock in the yard add to it: sim/raidConditions.ts)
+  // powered cameras (sim/defenseTune.ts): the watch sees where the crew is, so the shots land more often by day and the dark costs the defenders less
+  const camCount = powered ? n('cameras') + 2 * n('thermal_cam') : 0;
+  const camAim = cameraAim(camCount), camSee = cameraNightSee(camCount);
   const what: 'dog' | 'sensor' | 'tripwire' | 'camera' | 'watch' = dogCount(s) ? 'dog' : n('driveway_alarm') ? 'sensor' : n('tripwire') ? 'tripwire' : powered && (n('cameras') || n('thermal_cam')) ? 'camera' : 'watch';
   let alarmed = false;
+  const wallDogs = wallDogEffect(livingDogs(s));
   const mines = Math.min(n('mines'), 12);
   let minesLeft = mines;
   const mineR = lineR + 4;
@@ -700,16 +745,16 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
         }
       }
       const m = mate();
-      if (f.side === 'home' && m) say(t + 0.4, v(m, [`No! ${nameOf(f)}! NO!`, `Oh God — ${nameOf(f)}! ${nameOf(f)}, get up!`, `They shot ${nameOf(f)} — fuck, fuck, FUCK!`], [`${nameOf(f)}'s down. Keep firing.`, `Man down — ${nameOf(f)}.`]), m);
-      else if (f.side === 'raider' && by?.side === 'home' && !by.machine && r() < 0.5) say(t + 0.3, v(by, ['I got one — oh God, I got one.', 'He\'s down! Holy shit, he\'s down!', 'Did I — I think I hit him!'], ['One down.', 'Got him. Next.']), by);
+      if (f.side === 'home' && m) say(t + 0.4, v(m, [`No! ${nameOf(f)}! No!`, `${nameOf(f)}! ${nameOf(f)}, get up!`, `They shot ${nameOf(f)}. Fuck. Fuck!`], [`${nameOf(f)}'s down. Still shooting.`, `Man down. ${nameOf(f)}.`]), m);
+      else if (f.side === 'raider' && by?.side === 'home' && !by.machine && r() < 0.5) say(t + 0.3, v(by, ['I got one. Oh God. I got one.', 'He\'s down. Holy shit.', 'Did I hit him? I think I hit him.'], ['One down.', 'He\'s down.']), by);
       return;
     }
     ev.push({ t: r2(t + 0.05), kind: 'wound', unit: f.id, sev: Math.round(sev), ...(part ? { part } : {}) });
-    if (f.side === 'home' && part === 'leg') say(t + 0.3, sev > 60 ? v(f, ['It\'s pumping — oh God, it\'s pumping! I need a tourniquet!', 'My leg — fuck — there\'s so much blood!'], ['Leg — arterial. Tourniquet, on me, now!']) : v(f, ['Fuck! My leg! I can\'t — I can\'t stand —', 'AHH — shit — my leg!'], ['Hit in the leg. Still in it.']), f);
-    else if (f.side === 'home' && part === 'head') say(t + 0.3, v(f, ['Something hit my head — I can\'t see right —', 'My head — oh God, is it bad?'], ['Head wound. I\'m… I\'m okay.']), f);
-    else if (f.side === 'home' && !part) say(t + 0.3, v(f, ['AAGH — fuck — the blast!', 'I\'m hit — I\'m hit — shit!'], ['Frag got me. Still up.']), f);
-    else if (f.side === 'home') say(t + 0.3, sev < 30 ? v(f, ['Fuck! I\'m hit — I\'m okay, I\'m okay!', 'Shit — it grazed me —'], ['Grazed. I\'m good.']) : sev < 55 ? v(f, ['Ahh — fuck, my arm!', 'They got my arm — shit, shit!'], ['Hit in the arm. Still shooting.']) : v(f, ['I can\'t… can\'t breathe —', 'Help me — please — I\'m hit bad —'], ['I\'m hit bad.']), f);
-    else if (by?.side === 'home' && !by.machine && r() < 0.3) say(t + 0.3, v(by, ['I hit him! I think I hit him!', 'He\'s hit — he\'s hit!'], ['Hit.']), by);
+    if (f.side === 'home' && part === 'leg') say(t + 0.3, sev > 60 ? v(f, ['It\'s pumping. Oh God, it\'s pumping. Tourniquet!', 'My leg. Fuck. There\'s so much blood.'], ['Leg. Bleeding bad. Tourniquet, now.']) : v(f, ['Fuck! My leg! I can\'t stand.', 'Shit. My leg.'], ['Hit in the leg. Still in it.']), f);
+    else if (f.side === 'home' && part === 'head') say(t + 0.3, v(f, ['Something hit my head. I can\'t see right.', 'My head. Oh God, is it bad?'], ['Head. I\'m okay. I\'m okay.']), f);
+    else if (f.side === 'home' && !part) say(t + 0.3, v(f, ['Fuck! The blast!', 'I\'m hit. I\'m hit. Shit.'], ['Frag got me. Still up.']), f);
+    else if (f.side === 'home') say(t + 0.3, sev < 30 ? v(f, ['Fuck! I\'m hit. I\'m okay. I\'m okay.', 'Shit. It grazed me.'], ['Grazed. I\'m good.']) : sev < 55 ? v(f, ['Fuck, my arm!', 'They got my arm. Shit, shit.'], ['Arm. Still shooting.']) : v(f, ['I can\'t. I can\'t breathe.', 'Help me. Please. I\'m hit bad.'], ['I\'m hit bad.']), f);
+    else if (by?.side === 'home' && !by.machine && r() < 0.3) say(t + 0.3, v(by, ['I hit him. I think I hit him.', 'He\'s hit. He\'s hit.'], ['Hit.']), by);
     // an open wound to the body or a leg bleeds until someone stops it (the femoral artery fast)
     if (part === 'torso' || (part === 'leg' && sev >= 40) || (!part && sev >= 50)) {
       f.bleed = Math.max(f.bleed, part === 'leg' && sev >= 70 ? 3 : sev / 45);
@@ -722,7 +767,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
     f.dead = true; f.out = true; f.bleed = 0;
     ev.push({ t: r2(t), kind: 'death', unit: f.id });
     const m = H.find(h => h !== f && !h.out && !h.shelter);
-    if (f.side === 'home' && m) say(t + 0.4, v(m, [`${nameOf(f)}? ${nameOf(f)}! Oh God, they're not breathing — they're not breathing!`, `No no no — ${nameOf(f)}, stay with me — STAY WITH ME —`], [`${nameOf(f)}'s gone. Bled out.`]), m);
+    if (f.side === 'home' && m) say(t + 0.4, v(m, [`${nameOf(f)}? ${nameOf(f)}! They're not breathing!`, `No no no. ${nameOf(f)}, stay with me. Stay with me.`], [`${nameOf(f)}'s gone.`]), m);
   };
   /** Stop the bleeding: a tourniquet on a limb, a chest seal or packing on the body. */
   const stopBleed = (f: Fighter, by: Fighter, t: number, medic: boolean) => {
@@ -742,7 +787,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
       hurt(u, (60 + r() * 50) * (1 - d / radius * 0.6) * (u.side === 'home' && u.shelter ? 0.35 : 1) * (u.post === wreck ? 1 : Math.max(0.4, u.cover)) * (u.armor.plate || u.armor.soft ? 0.7 : 1) * (u.armor.helmet ? 0.85 : 1), t);   // armor takes some of the fragments
     }
     let wrecks: 'post' | 'wall' | undefined;
-    if (wreck && wreck.kind !== 'open') { wreck.wrecked = true; smokeFrom = Math.min(smokeFrom, t); wrecks = wreck.kind === 'wall' ? 'wall' : 'post'; if (wreck.kind === 'wall') wallDown = true; }
+    if (wreck && wreck.kind !== 'open') { wreck.wrecked = true; smokeFrom = Math.min(smokeFrom, t); wrecks = wreck.kind === 'wall' ? 'wall' : 'post'; if (wreck.kind === 'wall' && !(wallKind in PERIMETER && PERIMETER[wallKind as PerimeterKind].impervious) && (!isShellKind(wallKind) || r() < SHELL_ODDS[tierOfShell(wallKind)!].blast)) wallDown = true; }   // (an arcology's panels are not a wall a rocket brings down)
     ev.push({ t: r2(t), kind: 'explosion', x: r2(x), z: r2(z), radius, hits, ...(wrecks ? { wrecks } : {}) });
   };
   // how organized they are: later in the collapse, armored, more of them carry rifles
@@ -769,10 +814,10 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
       b.hp -= 4;
       if (b.side === 'home') say(t + 0.3, text, b);
     };
-    if (h.kind === 'stopped') return stop(h.by === 'plate' ? v(b, ['It hit my vest — holy shit, it held!', 'Jesus — the plate — I\'m okay, I\'m okay!'], ['Plate caught it. Good.']) : v(b, ['Oh God — the vest stopped it —', 'Something hit me — the vest — I\'m okay!'], ['Vest stopped it.']));
+    if (h.kind === 'stopped') return stop(h.by === 'plate' ? v(b, ['It hit my vest. Holy shit. It held.', 'The plate. Jesus. I\'m okay.'], ['Plate caught it.']) : v(b, ['The vest stopped it. Oh God.', 'Something hit me. The vest. I\'m okay.'], ['Vest stopped it.']));
     if (h.kind === 'helmet') {   // the helmet holds: a concussion, not a hole
       b.hp -= 15; ev.push({ t: r2(t + 0.05), kind: 'wound', unit: b.id, sev: 15, part });
-      if (b.side === 'home') say(t + 0.4, v(b, ['Jesus Christ — it hit my helmet — my ears —', 'What the — my head — the helmet, it — I\'m okay —'], ['Helmet took it. Ears ringing.']), b);
+      if (b.side === 'home') say(t + 0.4, v(b, ['Jesus Christ. It hit my helmet. My ears.', 'My head. The helmet. I\'m okay.'], ['Helmet took it. Ears ringing.']), b);
       return;
     }
     return hurt(b, h.kind === 'kill' ? b.hp + 1 : h.sev, t, a, part);
@@ -790,19 +835,19 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
       const secs = a.arm.feed === 'tube' ? a.arm.mag * (a.vet ? 0.5 : 0.9) : a.vet ? 2 : 3 + r() * 3;
       a.readyAt = t + secs;
       ev.push({ t: r2(t), kind: 'reload', unit: a.id, secs: r2(secs) });
-      if (a.side === 'home' && r() < 0.7) sayF(a, t, ['Reloading — reloading! Cover me!', 'I\'m empty — shit — hang on —', 'Mag — where\'s my — got it, got it —', 'Out — loading — come on, come ON —'], ['Reloading!', 'Changing mags.', 'Loading.']);
-      else if (a.side === 'raider' && r() < 0.15) say(t, pick(['Reloading!', 'Cover me, I\'m out!']), a);
+      if (a.side === 'home' && r() < 0.7) sayF(a, t, ['Reloading! Cover me!', 'I\'m empty. Shit. Hang on.', 'Mag. Where\'s my mag. Got it.', 'Out. Loading. Come on.'], ['Reloading.', 'Changing mags.', 'Loading.']);
+      else if (a.side === 'raider' && r() < 0.15) say(t, pick(['Reloading!', 'Cover me. I\'m out.']), a);
       return;
     }
     if (a.side === 'home' && cal && (ammo[cal] ?? 0) >= a.arm.mag) {
       a.spare = 2; a.readyAt = t + 12 + r() * 6;
-      sayF(a, t, ['I\'m out of mags — I need ammo! I\'m going in for more!', 'That\'s my last one — I\'ve got nothing — getting more from the house!'], ['Last mag. Getting more from the house — cover my sector.'], 0);
+      sayF(a, t, ['I\'m out of mags. Going in for more.', 'That was my last one. Getting more from the house.'], ['Last mag. Getting more from the house. Cover my side.'], 0);
       ev.push({ t: r2(t + 0.3), kind: 'move', unit: a.id, x: r2(C.x), z: r2(C.z) });
       ev.push({ t: r2(a.readyAt - 2), kind: 'move', unit: a.id, x: r2(a.x), z: r2(a.z), ...(a.y ? { y: a.y } : {}) });
       return;
     }
     a.dry = true;
-    if (a.side === 'home') sayF(a, t, ['I\'m out! I\'m OUT! I\'ve got nothing left!', 'No more — there\'s no more ammo — oh God —'], ['I\'m dry. Out of ammo.'], 0);
+    if (a.side === 'home') sayF(a, t, ['I\'m out! I\'ve got nothing left!', 'No more ammo. Oh God.'], ['I\'m dry. Out of ammo.'], 0);
   };
 
   const shoot = (a: Fighter, b: Fighter, t: number) => {
@@ -819,7 +864,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
       const secs = a.vet ? 2 + r() : 4 + r() * 6;
       a.readyAt = t + secs;
       ev.push({ t: r2(t), kind: 'jam', unit: a.id, secs: r2(secs) });
-      if (a.side === 'home') sayF(a, t, ['It\'s jammed — it won\'t fire — fuck! FUCK!', 'Come on, come on — it\'s stuck — why won\'t it —', 'It just clicked — it\'s not working!'], ['Malfunction. Clearing.', 'Jam — tap, rack — good.'], 0);
+      if (a.side === 'home') sayF(a, t, ['It\'s jammed. It won\'t fire. Fuck!', 'Come on, come on. It\'s stuck.', 'It just clicked. It\'s not working.'], ['Malfunction. Clearing.', 'Jam. Tap, rack. Good.'], 0);
       return;
     }
     a.inGun -= cost;
@@ -830,11 +875,11 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
     // the dark: half the hits, unless they have night vision; rounds snapping past spoil the aim (less so for those who served)
     const see = night && !lightsOn && !(t >= flareFrom && t < flareUntil) ? (a.nvg ? 0.9 : 0.5) : 1;
     const steady = 1 / (1 + a.supp * (a.vet ? 0.07 : 0.16));
-    let p = (0.06 + 0.025 * a.skill) * a.arm.acc * rangeF * tgtCover * see * steady * (a.side === 'home' ? a.post?.acc ?? 1 : 1);
+    let p = (0.06 + 0.025 * a.skill) * a.arm.acc * rangeF * tgtCover * (a.side === 'home' ? Math.max(see, camSee) * camAim : see) * steady * (a.side === 'home' ? a.post?.acc ?? 1 : 1);
     if (a.side === 'home' && a.moving) p *= 0.5;
     if (b.side === 'home' && b.post?.kind === 'tower') p *= TOWER_PARAPET;   // up a tower behind the parapet, shot at from below at a steep angle: fewer rounds find the cab
     if (sortie > 1 && a.side === 'home' && b.side === 'raider' && dist(b, C) <= lineR + 2) p *= sortie;
-    if (a.side === 'home') p *= ordFx.acc * (a.rage !== undefined && t < a.rage ? 1.15 : 1); else if (b.side === 'home' && !b.machine) p *= ordFx.hit * STAGE_COVER[stage];
+    if (a.side === 'home') p *= ordFx.acc * (a.rage !== undefined && t < a.rage ? 1.15 : 1); else if (b.side === 'home' && !b.machine) p *= ordFx.hit * STAGE_COVER[stage] * (curOrder === 'fallback' ? fallbackEdge(outRatio()).hit : 1);
     if (a.arm.auto) p *= 1.6;
     p *= env.acc * (t >= smokeFrom ? SMOKE_ACC : 1);   // a storm on the place; smoke from what is burning (sim/raidConditions.ts)
     p *= eff(a);                                   // a wounded shooter shoots worse
@@ -859,7 +904,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
       if (seen > bestN || (seen > 0 && seen === bestN && best && p.value > best.value)) { best = p; bestN = seen; }
     }
     if (!best) return;
-    if (r() < 0.6) sayF(f, t, ['I can\'t hit anything from here — moving!', 'The wall is in the way — I\'m going up!'], ['No line from here. Relocating.'], 8);
+    if (r() < 0.6) sayF(f, t, ['I can\'t hit anything from here. Moving.', 'The wall\'s in the way. Going up.'], ['No line from here. Moving.'], 8);
     takePost(f, t, best);
   };
   /** A raider with no line of fire to any defender steps along the wall (or closer) to a spot that has one, instead of shooting at it. */
@@ -889,6 +934,8 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
     const p = w ? { x: w.x, z: w.z } : at(lineR, 0);
     breachInfo = { method: hw, where: w, t };
     ev.push({ t, kind: 'breach', x: r2(p.x), z: r2(p.z), method: hw, ...(w ? { where: { ...w, x: r2(w.x), z: r2(w.z) } } : {}) });
+    // a crew that cut its way through a dome's shell (saws and axes, no truck, no charge) leaves the hole the scene draws: a panel gap (sim/dome/siege.ts)
+    if (w && hw === 'climb' && isShellKind(w.kind) && !w.gate) ev.push({ t, kind: 'gap', runId: w.runId, at: w.at, w: w.w, x: r2(w.x), z: r2(w.z) });
     reachedStage = 'yard';
     // arson, first half: hostile crews burn what they can reach in the yard (sheds, coops, barns); the smoke is in the fight
     if (!peace && crewKind !== 'horde') {
@@ -907,15 +954,26 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
       if (gd.n) for (const f of rUp.sort((a, b) => dist(a, C) - dist(b, C)).slice(0, gd.n)) {
         f.readyAt = Math.max(f.readyAt, t) + gd.hold;
         if (r() < 0.6) hurt(f, gd.bite + r() * 10, t + 1, undefined, 'arm');
-        if (r() < 0.5) say(t + 0.6, pick(['Dog! Get it off — GET IT OFF!', 'The dog — aah — shoot it, shoot the dog!']), f);
+        if (r() < 0.5) say(t + 0.6, pick(['The dog! Get it off me!', 'Dog! Shoot it. Shoot the dog!']), f);
       }
-      say(t, v(lead(), ['They\'re inside the fence — fuck! Get to the house!', 'They\'re through — they\'re through! Oh God —'], ['They\'re through the line. Fall back to the house.']), lead());
+      say(t, v(lead(), ['They\'re inside the fence. Fuck. Get to the house!', 'They\'re through. They\'re through!'], ['They\'re through the line. Fall back to the house.']), lead());
+      // (raid fairness) a wall that falls need not be a wipe: when the crew outnumbers the rifles, part of the family goes to the best hiding place there is
+      {
+        const hup = H.filter(h => !h.out && !h.shelter && !h.dead && h.arm !== FISTS), rifles = rUp.filter(x => !x.out && x.arm !== FISTS).length;
+        const place: HideKind | null = hardShelter && shelterAt !== home ? 'bunker' : s.perimeter.some(x => (x.kind === 'escape_tunnel' || x.kind === 'underground_passage') && runFinished(x)) ? 'tunnel' : g.safeRoom || ringRs.length > 0 ? 'ring' : null;
+        if (place && !peace && hup.length >= 2 && rifles >= 1.5 * hup.length) {
+          const n = Math.min(hup.length - 1, Math.round(hup.length * hideShare(place, true)));
+          const go = [...hup].sort((a, b) => (b.bleed > 0 ? 1 : 0) - (a.bleed > 0 ? 1 : 0) || a.hp - b.hp).slice(0, n);
+          for (const h of go) toShelter(h, t + 0.5 + r());
+          if (go.length) { hidCount = go.length; say(t + 0.8, v(lead(), ['Get down below! Go, go, go!', 'Everybody who can\'t hold, into the cellar!'], ['Non-shooters, to the shelter. Move.']), lead()); }
+        }
+      }
       // the escape tunnel: whoever's sheltering gets out, away from the fighting
       const tunnel = s.perimeter.find(x => x.kind === 'escape_tunnel' && runFinished(x));
       const out = tunnel?.pts[tunnel.pts.length - 1];
       const fleeing = H.filter(h => h.shelter && !h.dead);
       if (out && fleeing.length) {
-        say(t + 1, v(lead(), ['Take the kids — the tunnel — go, go, GO! Don\'t look back!', 'Get them out through the tunnel — NOW!'], ['Shelter group: out through the tunnel. Go.']), lead());
+        say(t + 1, v(lead(), ['Take the kids. The tunnel. Go, go. Don\'t look back!', 'Get them out through the tunnel. Now!'], ['Shelter group, out through the tunnel. Go.']), lead());
         for (const h of fleeing) { h.escaped = true; h.x = out[0]; h.z = out[1]; ev.push({ t: r2(t + 2 + r()), kind: 'move', unit: h.id, x: r2(out[0]), z: r2(out[1]) }); }
       }
   };
@@ -930,10 +988,10 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
   /** The crew has broken the line and there is another ring behind it: the defenders fall back, carrying the wounded in to the sickbay. */
   const fallBack = (t: number) => {
     const ring = ringRs[ringK]; ringK++; fallTimes.push(t);
-    lineR = ring.r; wallKind = ring.kind; wallDown = false; gapOnly = false; pendingHow = 'climb'; lineSince = -1;
+    lineR = ring.r; wallKind = ring.kind; wallClimbK = ring.kind in PERIMETER ? climbRateK(ring.kind as PerimeterKind) : 1; wallClimbHold = ring.kind in PERIMETER ? climbHoldS(ring.kind as PerimeterKind) : 0; wallDown = false; gapOnly = false; pendingHow = 'climb'; lineSince = -1;
     const here = at(lineR, 0);
     ev.push({ t, kind: 'fallback', ring: ringK, of: ringRs.length, x: r2(here.x), z: r2(here.z) });
-    say(t, v(lead(), ['Fall back! Fall back to the inner wall — go, go!', 'They\'re over the outer wall — back, BACK to the next gate!'], ['Outer line is gone. Fall back to the inner ring.']), lead());
+    say(t, v(lead(), ['Fall back to the inner wall! Go!', 'They\'re over the outer wall. Back to the next gate!'], ['Outer line\'s gone. Fall back to the inner ring.']), lead());
     for (const p of posts) if (p.kind === 'wall') p.wrecked = true;
     for (let i = 0; i < 3; i++) { const p = behindWall(at(Math.max(1.5, lineR - 0.4), (i - 1) * Math.min(3, lineR * 0.6))); posts.push({ kind: 'wall', ...p, y: stepY(p), cover: 0.22, value: 2, cap: 1, wrecked: false, fire: 0 }); }
     for (const p of posts) if (!p.wrecked) p.view = viewOf(p);
@@ -946,7 +1004,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
       h.carried = true; h.shelter = true; h.x = shelterAt.x; h.z = shelterAt.z; h.post = null;
       ev.push({ t: r2(t + 1.2), kind: 'move', unit: h.id, x: r2(shelterAt.x), z: r2(shelterAt.z) });
       ev.push({ t: r2(t + 1.2), kind: 'carry', unit: h.id, ...(by ? { by: by.id } : {}) });
-      if (by) { by.readyAt = Math.max(by.readyAt, t + 5); say(t + 0.5, v(by, [`Got you — I've got you, ${nameOf(h)}, hang on!`, `Come on — up — we're getting you inside!`], [`Moving ${nameOf(h)} to the sickbay.`]), by); }
+      if (by) { by.readyAt = Math.max(by.readyAt, t + 5); say(t + 0.5, v(by, [`I've got you, ${nameOf(h)}. Hang on.`, `Come on. Up. We're getting you inside.`], [`Moving ${nameOf(h)} to the sickbay.`]), by); }
       if (h.bleed > 0 && by) stopBleed(h, by, t + 1.5, !!by.medic);
     }
     for (const f of H) if (!f.out && !f.shelter) assignPost(f, t + 1);
@@ -963,8 +1021,8 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
     fled = true;
     const t = t0 + 1;
     const l1 = lead(), spokesman = R[0].out ? rUp[0] : R[0];
-    say(t, v(l1, ['They\'re putting their guns down! They\'re giving up!', 'Hold your fire! Hold your fire — they\'re surrendering!'], ['They\'re surrendering. Hold fire. Watch their hands.']), l1);
-    say(t + 0.4, pick(['Don\'t shoot! Don\'t shoot! We give up!', 'We\'re done! We\'re done, don\'t shoot!', 'Okay, okay! Hands up! Hands up!']), spokesman);
+    say(t, v(l1, ['They\'re putting their guns down!', 'Hold your fire. They\'re surrendering.'], ['They\'re surrendering. Hold fire. Watch their hands.']), l1);
+    say(t + 0.4, pick(['Don\'t shoot! We give up!', 'We\'re done! Don\'t shoot!', 'Okay, okay. Hands up. Hands up!']), spokesman);
     rUp.forEach((f, i) => markSurrender(f, t + 0.6 + i * 0.25));
     for (const f of R) if (f.out && !f.dead && !f.fled && !f.surrendered) markSurrender(f, t + 1.4);
     // each defender answers a surrender for himself: the calm hold fire, the grieving and the angry may not (sim/crewMercy.ts `snapOdds`)
@@ -979,18 +1037,19 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
         vic.surrendered = false; vic.dead = true; vic.out = true; vic.hp = 0;
         ev.push({ t: r2(t + 1.7 + snaps.length * 0.6), kind: 'shot', from: h.id, to: vic.id, hit: true });
         ev.push({ t: r2(t + 1.75 + snaps.length * 0.6), kind: 'death', unit: vic.id });
-        say(t + 1.9 + snaps.length * 0.6, pick(['They killed Dad — I don\'t care if his hands are up —', 'You took him from us — you don\'t get to surrender —', 'No. No, you don\'t get to give up.']), h);
+        say(t + 1.9 + snaps.length * 0.6, pick(['They killed Dad. I don\'t care if his hands are up.', 'You took him from us. No.', 'No. No, you don\'t get to give up.']), h);
         snaps.push({ shooter: h.id, victim: vic.id });
       }
     }
-    say(t + 2.2, v(l1, ['On your knees! Hands where I can see them! Nobody move!', 'Drop it! Down — get down on the ground!'], ['Weapons on the ground. Down on your knees. Now.']), l1);
+    say(t + 2.2, v(l1, ['On your knees! Hands where I can see them!', 'Drop it! Get down on the ground!'], ['Weapons down. On your knees. Now.']), l1);
     end = 'repelled'; endT = t + 6;
   };
   // ── orders, stages and the extras ──
   const wallR0 = wallR;
+  const outRatio = () => R.filter(x => !x.out && x.arm !== FISTS).length / Math.max(1, H.filter(x => !x.out && !x.shelter && x.arm !== FISTS).length);
   let ordFx = ORDER_FX.hold, curOrder: RaidOrderKind = 'hold', stage = 'wall' as RaidStage, stageT = -99, synth = false, fbFrom = -1;
   const orderLog: RaidFacts['orders'] = [];
-  let leaderRallied = false, offered = false, beatenBack = false;
+  let leaderRallied = false, offered = false, beatenBack = false, hidCount = 0;
   let parleyEnd: RaidFacts['ending'] | undefined;
   const snaps: Array<{ shooter: string; victim: string }> = [];
   const spareSaid = new Set<string>();
@@ -1001,10 +1060,10 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
   const fallToStage = (t: number, st: RaidStage) => {
     stageT = t;
     if (ringK < ringRs.length) { fallBack(t); stage = nextStage(stage); return; }
-    stage = st; synth = true; lineR = stageRadius(st, wallR0); wallKind = ''; wallDown = false; gapOnly = false; pendingHow = 'climb'; lineSince = -1;
+    stage = st; synth = true; lineR = stageRadius(st, wallR0); wallKind = ''; wallClimbK = 1; wallClimbHold = 0; wallDown = false; gapOnly = false; pendingHow = 'climb'; lineSince = -1;
     const here = at(lineR, 0);
     ev.push({ t, kind: 'fallback', ring: st === 'yard' ? 1 : 2, of: 2, x: r2(here.x), z: r2(here.z) });
-    say(t, st === 'yard' ? v(lead(), ['Back to the yard — behind the cars, the woodpile, GO!', 'Leave the wall — fall back to the yard cover!'], ['Fall back to the yard cover. Keep your lanes.']) : v(lead(), ['Everybody in the house! Bar the doors — NOW!', 'Into the house! Furniture against the doors!'], ['Final line is the house. Barricade the doors.']), lead());
+    say(t, st === 'yard' ? v(lead(), ['Back to the yard. Cars, woodpile. Go!', 'Leave the wall. Back to the yard!'], ['Fall back to the yard cover. Keep your lanes.']) : v(lead(), ['Everybody in the house! Bar the doors!', 'Into the house! Furniture against the doors!'], ['Final line is the house. Barricade the doors.']), lead());
     for (const p of posts) if (p.kind === 'wall' || (st === 'house' && p.kind === 'sandbags')) p.wrecked = true;
     if (st === 'yard') for (let i = 0; i < 3; i++) { const q = at(Math.max(1.5, lineR - 0.4), (i - 1) * Math.min(2.6, lineR * 0.7)); posts.push({ kind: 'sandbags', x: q.x, z: q.z, y: 0, cover: 0.24, value: 2.5, cap: 1, wrecked: false, fire: 0 }); }
     for (const p of posts) if (!p.wrecked) p.view = viewOf(p);
@@ -1054,7 +1113,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
         dr.x = stop.x; dr.z = stop.z;
         ev.push({ t: 0, kind: 'ram', fromX: r2(tk.from.x), fromZ: r2(tk.from.z), x: r2(target!.x), z: r2(target!.z), secs: secs(t + 1.2), ok: false, why: 'driver_down', stopX: r2(stop.x), stopZ: r2(stop.z), driver: dr.id });
         attempts.push({ how: 'ram', ok: false, why: 'driver_down', t, odds: tk.odds });
-        say(t + 0.3, pick(['The driver\'s hit — the truck\'s dead in the road!', 'He got the driver! The truck\'s stopping!']), lead());
+        say(t + 0.3, pick(['Driver\'s hit. Truck\'s dead in the road.', 'He got the driver. It\'s stopping.']), lead());
       } else if (t >= tk.arriveT) {
         tk.done = true; dr.veh = false; dr.cover = 0.4; dr.x = tk.to.x; dr.z = tk.to.z;
         const ok = mr() < tk.odds, why = ok ? 'ok' : whyRamFailed(countersOf(s, target!, C, target!.runId), target!.gate);
@@ -1062,7 +1121,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
         attempts.push({ how: 'ram', ok, why, t, odds: tk.odds });
         ev.push({ t: r2(t), kind: 'move', unit: dr.id, x: r2(dr.x), z: r2(dr.z) });
         if (ok) breakThrough(t, 'ram');
-        else { hurt(dr, 12 + r() * 25, t + 0.2, undefined, 'arm'); say(t + 0.5, pick(['It didn\'t go — the truck\'s wedged!', 'We\'re stuck on it — get out, get OUT!']), dr); }
+        else { hurt(dr, 12 + r() * 25, t + 0.2, undefined, 'arm'); say(t + 0.5, pick(['It didn\'t go. Truck\'s wedged.', 'We\'re stuck on it. Get out. Get out!']), dr); }
       } else { dr.x = at0.x; dr.z = at0.z; }
     }
     if (sapper && blowAt < 0 && !breached) {
@@ -1080,7 +1139,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
         attempts.push({ how: 'charge', ok, why: ok ? 'ok' : target!.gate ? 'gate_held' : 'wall_held', t: t + FUSE_S, odds: chargeOdds });
         const back = { x: pad.x + target!.out.x * 1.4, z: pad.z + target!.out.z * 1.4 };
         sp.x = back.x; sp.z = back.z; ev.push({ t: r2(t + 0.6), kind: 'cover', unit: sp.id, x: r2(back.x), z: r2(back.z) });
-        say(t + 0.3, pick(['Fire in the hole! Back, BACK!', 'It\'s set — get away from the wall!']), sp);
+        say(t + 0.3, pick(['Charge! Back from the wall!', 'It\'s set. Get away from the wall.']), sp);
       }
     } else if (sapper && blowAt > 0 && t >= blowAt) {
       const a = attempts[attempts.length - 1], ok = !!a && a.how === 'charge' && a.ok;
@@ -1095,8 +1154,8 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
         curOrder = want; ordFx = ORDER_FX[want]; fbFrom = want === 'fallback' ? t : -1;
         orderLog.push({ t, order: want, stage });
         ev.push({ t: r2(t), kind: 'order', order: want, stage, units: hUp.map(h => h.id) });
-        if (want === 'counter' && !peace) say(t + 0.3, v(lead(), ['We\'re going at them — everybody FORWARD!', 'Push them back — now, NOW — go!'], ['Counterattack. On me. Move.']), lead());
-        else if (want === 'hold') say(t + 0.3, v(lead(), ['Hold your ground — nobody leaves the line!', 'Stay where you are! Hold!'], ['Hold the line. Hold your sectors.']), lead());
+        if (want === 'counter' && !peace) say(t + 0.3, v(lead(), ['We\'re going at them. Everybody forward!', 'Push them back. Now. Go!'], ['Counterattack. On me. Move.']), lead());
+        else if (want === 'hold') say(t + 0.3, v(lead(), ['Hold your ground. Nobody leaves the line.', 'Stay where you are. Hold.'], ['Hold the line. Hold your sectors.']), lead());
       }
       if (curOrder === 'fallback' && alarmed && !breached && stage !== 'house' && t >= Math.max(fbFrom, 0) && t - stageT >= 10) fallToStage(t, nextStage(stage));
     }
@@ -1113,7 +1172,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
         if ((mainSeenT >= 0 && t >= mainSeenT + 3) || t >= (opener?.decoy?.until ?? 30) + 25) {   // (the noise stopped, but they only know it was a feint when the main body shows)
           pulledBack = true;
           for (const f of pulled) if (!f.out && !f.shelter) { assignPost(f, t + 1); f.readyAt = Math.max(f.readyAt, t + 9); }
-          say(t, v(lead(), ['It was a feint — they\'re coming from the road! Back, BACK!', 'The shooting was a decoy — get back to the front!'], ['Feint. Main body from the front. Everybody back to your lanes.']), lead());
+          say(t, v(lead(), ['It was a feint. They\'re coming from the road! Back!', 'That shooting was a decoy. Get back to the front!'], ['Feint. Main body from the front. Back to your lanes.']), lead());
         }
       }
     }
@@ -1133,26 +1192,26 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
           flareFrom = t + 2; flareUntil = t + 2 + FLARE.secs;
           if (ours) flaresUsed++;
           ev.push({ t: r2(t + 2), kind: 'flare', x: r2(fp.x), z: r2(fp.z), by: by.id, secs: FLARE.secs });
-          say(t + 2, ours ? v(by, ['Flare! Everybody look — there they are!', 'Lighting it up — flare going up!'], ['Flare up. Sectors.']) : pick(['Flare — light \'em up!', 'Put one up so we can see!']), by);
+          say(t + 2, ours ? v(by, ['Flare! There they are!', 'Flare going up!'], ['Flare up. Sectors.']) : pick(['Flare. Put it up.', 'Put one up so we can see.']), by);
         }
       }
-      if (doorNoise && nearest > detectAt) say(t + 0.4, v(lead(), ['That noise — the door! Somebody\'s at the door!', 'Oh God, that banging — they\'re on the gate!'], ['Contact at the tunnel door. Everyone up.']), lead());
+      if (doorNoise && nearest > detectAt) say(t + 0.4, v(lead(), ['That noise. The door! Somebody\'s at the door!', 'Oh God, that banging. They\'re on the gate!'], ['Contact at the tunnel door. Everyone up.']), lead());
       if (lightsOn) {
         const masts = mast ? towerPosts(s).filter(x => x.def?.flood && mastIds.includes(x.st.id)).slice(0, 3).map(x => ({ x: r2(x.st.x), z: r2(x.st.z), y: x.post.y + 0.1 })) : [];
         const aimAt = at(lineR + 8, 0);
         ev.push({ t: t + 1, kind: 'lights', ...(masts.length ? { masts, aim: { x: r2(aimAt.x), z: r2(aimAt.z) } } : {}) });
       }
       const l0 = lead();
-      say(t, peace ? v(l0, ['Who\'s there?! Someone\'s in the house — oh God —', 'I hear you down there — I have a gun!'], ['Intruder, downstairs. Everyone stay put.']) : l0?.vet ? (what === 'dog' ? 'Dog\'s alerting. Contact on the drive — everyone to your spots.' : 'Contact. Everyone up, to your spots. Now.')
-        : what === 'dog' ? pick(['The dog — shit, there\'s people out there! Get up, get UP!', 'Why is the dog — oh fuck. Fuck! They\'re coming!'])
-        : what === 'camera' ? pick(['There\'s people on the camera — oh shit, they\'ve got guns!', 'Fuck — look at the camera — they\'re coming up the drive!'])
-        : what === 'tripwire' ? 'That\'s the tripwire — shit — they\'re in the trees!' : pick(['Shit, shit — there\'s people coming up the drive!', 'Fuck! They\'re coming! Everybody up!']), l0);
+      say(t, peace ? v(l0, ['Who\'s there? Someone\'s in the house. Oh God.', 'I hear you down there. I have a gun!'], ['Intruder downstairs. Everyone stay put.']) : l0?.vet ? (what === 'dog' ? 'Dog\'s alerting. Contact on the drive — everyone to your spots.' : 'Contact. Everyone up, to your spots. Now.')
+        : what === 'dog' ? pick(['The dog. Shit, there\'s people out there. Get up!', 'Why is the dog barking? Oh fuck. They\'re coming.'])
+        : what === 'camera' ? pick(['People on the camera. Oh shit, they\'ve got guns.', 'Look at the camera. They\'re coming up the drive.'])
+        : what === 'tripwire' ? 'That\'s the tripwire. Shit. They\'re in the trees.' : pick(['Shit. People coming up the drive.', 'Fuck. They\'re coming. Everybody up!']), l0);
       if (H.some(h => h.shelter && h.kid)) {
-        say(t + 1, v(l0, ['Kids — downstairs, NOW! Don\'t come out till I say!', 'Get the kids in the back — go, go, GO!'], ['Kids to the shelter. Stay down, stay quiet.']), l0);
-        say(t + 2.2, pick(['What\'s happening?! Is that — are those guns?!', 'I\'m scared — I\'m scared —', 'Is somebody coming?']), H.find(h => h.shelter && h.kid));
+        say(t + 1, v(l0, ['Kids, downstairs. Now. Stay there till I say.', 'Get the kids in the back. Go.'], ['Kids to the shelter. Stay down, stay quiet.']), l0);
+        say(t + 2.2, pick(['What\'s happening? Are those guns?', 'I\'m scared.', 'Is somebody coming?']), H.find(h => h.shelter && h.kid));
       }
-      if (peace) say(t + 1.5, v(l0, ['I called 911! The police are on their way! GET OUT OF MY HOUSE!', 'The sheriff\'s coming — get out, GET OUT!'], ['Sheriff\'s on the way. Leave. Now.']), l0);
-      if (peace) say(t + 2, pick(['Shit — somebody\'s home!', 'Go, go — he\'s got a gun!']), R[0]); else say(t + 2, pick(['Spread out! Hit the house!', 'Go, go — flank \'em!', 'Come out and nobody gets hurt! We just want the food!', 'Light \'em up!']), R[0]);
+      if (peace) say(t + 1.5, v(l0, ['I called 911! They\'re on the way! Get out of my house!', 'The sheriff\'s coming. Get out!'], ['Sheriff\'s on the way. Leave. Now.']), l0);
+      if (peace) say(t + 2, pick(['Shit. Somebody\'s home.', 'Go, go. He\'s got a gun.']), R[0]); else say(t + 2, pick(['Spread out. Go.', 'Go, go. Left side.', 'Come out! Nobody gets hurt. We want the food!', 'Get on the house.']), R[0]);
       // where each one sleeps (sim/quarters.ts): guards by the gate are up sooner, those housed far from the house are slower to a post or to the shelter
       const gateAt = gatePoint(s);
       const qDelta = (f: Fighter): number => {
@@ -1161,6 +1220,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
         return raidDelta({ at: st ? { x: st.x, z: st.z } : null, role: st ? (s.quarters?.roles[st.id] ?? null) : null, tower: false, house: C, gate: gateAt, night });
       };
       for (const f of H) if (f.shelter) toShelter(f, t + Math.max(0, qDelta(f))); else { assignPost(f, t); if (!f.vet && opts.ambush === undefined) f.readyAt += 1 + r() * 3 + (f.pid ? fightNerves(s, s.people.find(q => q.id === f.pid)!).freeze : 0); if (opts.ambush === undefined && f.readyAt < Infinity) f.readyAt = Math.max(t, f.readyAt + qDelta(f)); }   // civilians freeze a moment; those who served go straight to it
+      for (const f of H) if (guardLate.has(f.id) && f.readyAt < Infinity) f.readyAt += GUARD_LATE_S;
       // scouts the watch saw: the family is warned and stands ready sooner
       if (scoutsSeen) for (const f of H) if (!f.shelter && f.readyAt < Infinity) f.readyAt = Math.max(t, f.readyAt - (prepared ? 6 : 2));
       // a diversion: half the defenders run to the noise on the wrong side (sim/raidOpeners.ts)
@@ -1171,7 +1231,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
         pulled.forEach((f, j2) => takePost(f, t, dp[j2 % 3]));
         const from = atD(lineR + 6, 0);
         ev.push({ t: r2(t + 0.5), kind: 'diversion', decoys: decoys.map(d => d.id), from: { x: r2(from.x), z: r2(from.z) }, until: opener?.decoy?.until ?? 30, pulled: pulled.map(f => f.id) });
-        if (pulled.length) say(t + 1, v(lead(), ['They\'re on the other side — go, go, GO!', 'That\'s the east fence! Everybody to the east!'], ['Contact east. Shift two to the east wall.']), lead());
+        if (pulled.length) say(t + 1, v(lead(), ['They\'re on the other side. Go!', 'That\'s the east fence! Everybody east!'], ['Contact east. Two to the east wall.']), lead());
       }
     }
     for (const p of posts) p.fire *= 0.7;
@@ -1186,7 +1246,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
       if (!f.out && !f.aided && f.side === 'home' && t - (f.bleedAt ?? t) >= (f.vet ? 2 : 6) && ifaks > 0) {
         f.aided = true;   // one go at it: what's left of the bleeding is for the medic
         stopBleed(f, f, t, !!f.vet);
-        sayF(f, t, f.bleedPart === 'leg' || f.bleedPart === 'arm' ? ['Tourniquet — I got it on — oh God, oh God, tighter —', 'I\'m putting the tourniquet on — fuck, it hurts —'] : ['Pressing on it — I\'m pressing on it —', 'There\'s a hole in me — the seal, where\'s the seal —'], ['Tourniquet\'s on. Back in it.', 'Sealed it. I\'m good.'], 0);
+        sayF(f, t, f.bleedPart === 'leg' || f.bleedPart === 'arm' ? ['Tourniquet. It\'s on. Tighter. Oh God.', 'Putting the tourniquet on. Fuck, it hurts.'] : ['Pressing on it. I\'m pressing on it.', 'There\'s a hole in me. The seal. Where\'s the seal?'], ['Tourniquet\'s on. Back in it.', 'Sealed it. I\'m good.'], 0);
       } else if (!f.out && f.side === 'raider' && t - (f.bleedAt ?? t) >= 5 && r() < 0.15) f.bleed *= 0.3;
     }
 
@@ -1215,10 +1275,10 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
       if (f.mounted && f.dry) armFor(f, null);
       if (t < f.readyAt) continue;
       // a wrecked post is left at once; one under heavy fire only now and then (moving under fire is worse than staying behind cover)
-      if (f.post && f.post.kind !== 'open' && (f.post.wrecked || (f.post.fire > (f.vet ? 14 : 9) && t - (f.movedAt ?? -99) > 20 && r() < 0.15))) { const old = f.post; old.fire = 0; say(t, old.wrecked ? v(f, ['It\'s gone — the whole thing\'s gone — I\'m getting out of here!', 'Shit — it\'s on fire — moving back!'], ['Position\'s gone. Falling back.']) : v(f, ['They\'re all shooting at me — fuck — I\'m moving!', 'I can\'t stay here — I can\'t — moving back!'], ['Too hot. Moving. Cover me.']), f); assignPost(f, t, old); continue; }
+      if (f.post && f.post.kind !== 'open' && (f.post.wrecked || (f.post.fire > (f.vet ? 14 : 9) && t - (f.movedAt ?? -99) > 20 && r() < 0.15))) { const old = f.post; old.fire = 0; say(t, old.wrecked ? v(f, ['It\'s gone. The whole thing. I\'m getting out of here!', 'Shit. It\'s on fire. Moving back.'], ['Position\'s gone. Falling back.']) : v(f, ['They\'re all shooting at me. Fuck. Moving!', 'I can\'t stay here. Moving back.'], ['Too hot. Moving. Cover me.']), f); assignPost(f, t, old); continue; }
       if (f.grenades > 0) {
         const tg = rUp.find(x => dist(x, f) <= GRENADE_RANGE);
-        if (tg) { f.grenades--; say(t, v(f, ['Throwing it — get down, get DOWN!', 'Here goes — everybody down!'], ['Frag out!']), f); ev.push({ t, kind: 'throw', from: f.id, x: r2(tg.x), z: r2(tg.z), what: 'grenade' }); explode(tg.x + (r() - 0.5), tg.z + (r() - 0.5), t + 2, 1.5); continue; }
+        if (tg) { f.grenades--; say(t, v(f, ['Throwing it. Get down!', 'Here it goes. Everybody down.'], ['Frag out.']), f); ev.push({ t, kind: 'throw', from: f.id, x: r2(tg.x), z: r2(tg.z), what: 'grenade' }); explode(tg.x + (r() - 0.5), tg.z + (r() - 0.5), t + 2, 1.5); continue; }
       }
       if (r() > f.arm.rate * (0.5 + 0.5 * eff(f))) continue;     // and slower
       // threat: close, carrying explosives, caught in the open; only those in front of the post and in range
@@ -1240,8 +1300,8 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
       down.rescued = true;
       if (med === hero) { ev.push({ t: r2(t + 0.3), kind: 'heroic', unit: med.id, act: med.supp > 1 ? 'cover' : 'drag', for: down.id }); moments.push({ t: r2(t + 0.3), kind: 'heroic', unit: med.id }); }
       ev.push({ t: r2(t + 0.4), kind: 'move', unit: med.id, x: r2(down.x), z: r2(down.z) });
-      say(t + 0.5, v(med, [`${nameOf(down)}!! Oh God — hold on, I'm coming! Somebody shoot!`, `I've got ${nameOf(down)} — I don't know what I'm doing — just keep them back!`], [`Cover me. Getting ${nameOf(down)}.`]), med);
-      say(t + 4, v(med, [`Where's it coming from — oh God — I'm pressing, I'm pressing —`, `You're okay, you're okay — look at me — LOOK AT ME —`], [`Pressure's on. You're going to be fine.`]), med);
+      say(t + 0.5, v(med, [`${nameOf(down)}! Oh God. Hold on, I'm coming. Somebody shoot!`, `I've got ${nameOf(down)}. I don't know what I'm doing. Keep them back!`], [`Cover me. Getting ${nameOf(down)}.`]), med);
+      say(t + 4, v(med, [`Where's it coming from? Oh God. I'm pressing. I'm pressing.`, `You're okay. You're okay. Look at me.`], [`Pressure's on. Stay with me.`]), med);
       stopBleed(down, med, t + 4, !!med.vet);
       toShelter(down, t + 4.5);
       med.readyAt = t + 8;
@@ -1249,8 +1309,8 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
     } else if (alarmed && med && down && !breached) {
       down.rescued = true;
       ev.push({ t: r2(t + 0.4), kind: 'move', unit: med.id, x: r2(down.x), z: r2(down.z) });
-      say(t + 0.5, v(med, [`${nameOf(down)}! Hold on — I'm coming! Somebody cover me!`, `I'm getting ${nameOf(down)} — shoot at them, keep them down!`], [`Cover me. Getting ${nameOf(down)}.`]), med);
-      say(t + 3.2, v(med, [`Stay with me, ${nameOf(down)}. Stay with me. Press here — hard — HARD.`, `I've got you — you're gonna be okay — oh God, there's so much —`], [`Got you, ${nameOf(down)}. Pressure on it. Don't move.`]), med);
+      say(t + 0.5, v(med, [`${nameOf(down)}! Hold on. I'm coming. Somebody cover me!`, `Getting ${nameOf(down)}. Shoot at them. Keep them down!`], [`Cover me. Getting ${nameOf(down)}.`]), med);
+      say(t + 3.2, v(med, [`Stay with me, ${nameOf(down)}. Stay with me. Press here. Hard.`, `I've got you. You're gonna be okay. Oh God, there's so much.`], [`Got you, ${nameOf(down)}. Pressure on it. Don't move.`]), med);
       stopBleed(down, med, t + 3, true);
       toShelter(down, t + 3);
       med.readyAt = t + 6;
@@ -1267,11 +1327,11 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
     // a savage crew doesn't scare: they take more losses before they quit
     // the post-breach fight: a crew in the yard is winning, so it takes more to break it, but a family that holds (or counterattacks) can still beat it back out
     const upArmed = hUp.filter(h => h.arm !== FISTS).length;
-    const lossLimit = Math.max(1, raiders * (0.25 + 0.3 * org + (temper === 'savage' ? 0.2 : 0) + (breached ? 0.2 : 0) + (opts.angry ? 0.15 : 0)) * ordFx.morale);
+    const lossLimit = Math.max(1, raiders * (0.25 + 0.3 * org + (crewKind === 'militia' ? MILITIA.morale : 0) + (temper === 'savage' ? 0.2 : 0) + (breached ? 0.2 : 0) + (opts.angry ? 0.15 : 0)) * ordFx.morale * nerveK(opts.deter ?? 0));
     const leaderBreak = R[0].out && temper !== 'savage' && (!breached || losses >= Math.ceil(raiders * 0.3));
     let rallied = false;
-    if (leaderBreak && !leaderRallied && !fled && org > 0.3 && mr() < 0.3 + 0.3 * org) { leaderRallied = true; rallied = true; const lt = rUp.find(f => f !== R[0]); if (lt) { ev.push({ t, kind: 'rally', unit: lt.id }); say(t + 0.3, pick(['I\'ve got them! Hold, HOLD — we\'re not leaving!', 'Stay on it! He\'s down, I\'m in charge — keep moving!']), lt); } }
-    if (!fled && (!breached || upArmed > 0) && rUp.length && (losses >= lossLimit || (leaderBreak && !rallied && !leaderRallied) || (!breached && firstBlood && temper === 'desperate') || peaceBreak)) {
+    if (leaderBreak && !leaderRallied && !fled && org > 0.3 && mr() < 0.3 + 0.3 * org) { leaderRallied = true; rallied = true; const lt = rUp.find(f => f !== R[0]); if (lt) { ev.push({ t, kind: 'rally', unit: lt.id }); say(t + 0.3, pick(['I\'ve got them. Hold. We\'re not leaving.', 'Stay on it. He\'s down. I\'m in charge. Keep moving.']), lt); } }
+    if (!fled && (!breached || upArmed > 0) && rUp.length && (losses >= lossLimit || (leaderBreak && !rallied && !leaderRallied) || (!breached && firstBlood && temper === 'desperate' && crewKind !== 'militia') || peaceBreak)) {
       // a crew that has lost heavily and has no way out (cut off, pinned, outgunned) may lay down its arms instead of running (sim/surrender.ts)
       if (!peace && crewSurrenders({ temper, kind: crewKind, lossShare: losses / Math.max(1, R.length), pinnedShare: rUp.filter(f => f.supp > 3).length / Math.max(1, rUp.length), outnumbered: upArmed / Math.max(1, rUp.length), trapped: opts.ambush !== undefined || !!opts.insideBreach, leaderDown: R[0].out }, r)) { giveUp(t, rUp); break; }
       // a hurt crew that still has teeth may offer terms instead of running (sim/raidOutcomes.ts): tribute for leaving, or passage
@@ -1282,22 +1342,22 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
         if (offer) {
           const ok = parleyAccepted(ctx, mr), tt = t + 1;
           ev.push({ t: r2(tt), kind: 'parley', offer, accepted: ok, ...(offer === 'tribute' ? { what: 'a share of the food and fuel' } : { what: 'to go through' }) });
-          say(tt, offer === 'tribute' ? pick(['Give us food and fuel and we walk. Nobody else has to get hurt.', 'Hold your fire! We\'ll go — leave a share at the gate and we\'re gone!']) : pick(['We\'re just passing through! Let us by and we\'ll leave you be!', 'Hold fire! We want the road, not your place!']), R[0].out ? rUp[0] : R[0]);
+          say(tt, offer === 'tribute' ? pick(['Food and fuel and we walk. Nobody else gets hurt.', 'Hold your fire! Leave a share at the gate and we go.']) : pick(['We\'re passing through. Let us by.', 'Hold fire! We want the road, not your place.']), R[0].out ? rUp[0] : R[0]);
           if (ok) {
-            say(tt + 1.4, v(lead(), ['Okay — okay! Take it and go! Just GO!', 'Don\'t shoot! Let them go — let them take it and go!'], ['Terms accepted. Weapons down. They walk.']), lead());
+            say(tt + 1.4, v(lead(), ['Okay. Okay. Take it and go.', 'Don\'t shoot. Let them take it and go.'], ['Terms accepted. Weapons down. They walk.']), lead());
             fled = true;
             for (const f of rUp) { f.fled = true; const q = at(34, (r() - 0.5) * 10); ev.push({ t: r2(tt + 2 + r()), kind: 'move', unit: f.id, x: r2(q.x), z: r2(q.z), walk: true }); }
             parleyEnd = { kind: offer, at: tt, what: offer === 'tribute' ? 'tribute' : 'passage', units: rUp.map(f => f.id) };
             end = 'fled'; endT = tt + 9; break;
           }
-          say(tt + 1.2, v(lead(), ['No! Get off my land!', 'We\'re not paying you anything!'], ['Refused. Stay on your spots.']), lead());
+          say(tt + 1.2, v(lead(), ['No. Get off my land.', 'We\'re not paying you anything.'], ['Refused. Stay on your spots.']), lead());
         }
       }
       fled = true;
       const l1 = lead();
       t += 1;   // after this second's shots land
-      say(t, v(l1, R[0].out ? ['Their guy\'s down — they\'re running! They\'re RUNNING!', 'They\'re leaving — oh thank God, they\'re leaving —'] : ['They\'re running — they\'re running!', 'Are they — they\'re pulling back!'], ['They\'re breaking contact. Hold your fire, stay on your spots.']), l1);
-      if (!R[0].out) say(t + 0.5, pick(['Fall back! Fall back!', 'Fuck this — it\'s not worth it, go!']), R[0]);
+      say(t, v(l1, R[0].out ? ['Their guy\'s down. They\'re running!', 'They\'re leaving. Oh thank God.'] : ['They\'re running. They\'re running!', 'They\'re pulling back.'], ['They\'re breaking contact. Hold your fire, stay on your spots.']), l1);
+      if (!R[0].out) say(t + 0.5, pick(['Fall back! Fall back!', 'Fuck this. Not worth it. Go!']), R[0]);
       for (const f of rUp) { f.fled = true; const p = at(36, (r() - 0.5) * 10); ev.push({ t: r2(t + r()), kind: 'flee', unit: f.id }); ev.push({ t: r2(t + 1), kind: 'move', unit: f.id, x: r2(p.x), z: r2(p.z) }); }
       // a crew that holds together carries its hurt out with it; the rest are left on the drive
       const hurtOnes = R.filter(f => f.out && !f.dead && !f.surrendered && !f.fled);
@@ -1313,13 +1373,13 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
     // a door that will not give: the crew has been at it as long as it will stay
     if (door?.gaveUp && t >= door.secs && !breached && rUp.length) {
       const l1 = lead();
-      say(t, v(l1, ['They\'re leaving — they couldn\'t get through the door!', 'They gave up on the door — oh thank God —'], ['They\'re pulling back from the door.']), l1);
+      say(t, v(l1, ['They\'re leaving. They couldn\'t get through the door.', 'They gave up on the door. Oh thank God.'], ['They\'re pulling back from the door.']), l1);
       for (const f of rUp) { f.fled = true; const p = at(36, (r() - 0.5) * 10); ev.push({ t: r2(t + r()), kind: 'flee', unit: f.id }); ev.push({ t: r2(t + 1), kind: 'move', unit: f.id, x: r2(p.x), z: r2(p.z) }); }
       end = 'fled'; endT = t + 6; break;
     }
     if (!rUp.length) { end = 'repelled'; endT = t + 3; break; }
     // they can't get over the wall and give up
-    if (!breached && wallR && !synth && !wallDown && opts.ambush === undefined && lineSince >= 0 && t - lineSince > 40 && (lineClosed || !propLine.onLine.size)) { say(t, v(lead(), ['They can\'t get over the wall — they\'re giving up — oh my God —'], ['They can\'t breach. They\'re pulling out.']), lead()); for (const f of rUp) { f.fled = true; ev.push({ t: r2(t + r()), kind: 'flee', unit: f.id }); } end = 'fled'; endT = t + 6; break; }
+    if (!breached && wallR && !synth && !wallDown && opts.ambush === undefined && lineSince >= 0 && t - lineSince > 40 && (lineClosed || !propLine.onLine.size)) { say(t, v(lead(), ['They can\'t get over the wall. They\'re giving up. Oh my God.'], ['They can\'t breach. They\'re pulling out.']), lead()); for (const f of rUp) { f.fled = true; ev.push({ t: r2(t + r()), kind: 'flee', unit: f.id }); } end = 'repelled'; endT = t + 6; break; }   // (the wall held: nobody was across, so it is a repelled raid, not just a crew that ran)
     const climbing0 = wallR > 0 && !synth && !wallDown && opts.ambush === undefined && (lineClosed || !propLine.onLine.size);
     // the weak side: which flank has fewer defenders
     const leftDef = hUp.filter(h => (h.x - C.x) * lx + (h.z - C.z) * lz > 0).length;
@@ -1327,7 +1387,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
     for (const [k, f] of rUp.entries()) {
       const d = dist(f, C);
       if (f.veh) continue;   // still in the cab
-      if (f.dry) { f.fled = true; ev.push({ t, kind: 'flee', unit: f.id }); if (r() < 0.5) say(t, pick(['I\'m dry! I\'m out!', 'No ammo — I\'m outta here!']), f); continue; }
+      if (f.dry) { f.fled = true; ev.push({ t, kind: 'flee', unit: f.id }); if (r() < 0.5) say(t, pick(['I\'m dry. I\'m out.', 'No ammo. I\'m outta here.']), f); continue; }
       if (t < f.readyAt) continue;
       if (breached) {
         f.y = 0;
@@ -1346,7 +1406,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
           downed.dead = true; downed.bleed = 0;
           ev.push({ t: r2(t + 0.4), kind: 'shot', from: f.id, to: downed.id, hit: true });
           ev.push({ t: r2(t + 0.45), kind: 'death', unit: downed.id, executed: true });
-          if (r() < 0.5) say(t, pick(savage ? ['Nobody gets up.', 'Leave nobody.'] : ['That one\'s still moving.']), f);
+          if (r() < 0.5) say(t, pick(savage ? ['Finish it.', 'Check him.'] : ['That one\'s still moving.']), f);
           continue;
         }
         // (the people hiding in the house are judged when the fight is over, by the crew's temper and by how long the doors held: sim/crewMercy.ts)
@@ -1355,9 +1415,9 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
         if (tg && r() < f.arm.rate) { if (tg.shelter) tg.cover = 0.5; shoot(f, tg, t + r() * 0.9); }
         if (!fighting && !heldUp && !savage && d <= 2 && r() < 0.3 && H.some(h => h.shelter && !h.dead && !h.escaped && !hardShelter)) {
           heldUp = true;
-          say(t, pick(['Hands where I can see them! Don\'t move!', 'On the floor! Nobody be a hero!', 'Where\'s the food? WHERE\'S THE FOOD?']), f);
+          say(t, pick(['Hands where I can see them! Don\'t move!', 'On the floor! Everybody on the floor!', 'Where\'s the food? Where is it?']), f);
           const kid = H.find(h => h.shelter && h.kid && !h.dead && !h.escaped);
-          if (kid) say(t + 1, pick(['Please don\'t hurt us — please —', 'Mom? Dad? DAD?', 'Take it, take it all, just go —']), kid);
+          if (kid) say(t + 1, pick(['Please don\'t hurt us.', 'Mom? Dad? Dad!', 'Take it. Take it all. Just go.']), kid);
         }
         continue;
       }
@@ -1365,7 +1425,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
       if (f.rockets > 0 && alarmed) {
         const pt = posts.find(p => !p.wrecked && p.kind !== 'open' && H.some(h => h.post === p && !h.out) && dist(p, f) <= ROCKET_RANGE);
         if (pt) {
-          f.rockets--; say(t - 0.3, v(lead(), ['Is that — RPG! RPG! GET DOWN!', 'Oh shit — they\'ve got a rocket —'], ['RPG! Get off the tower!']), lead()); ev.push({ t, kind: 'rocket', from: f.id, x: r2(pt.x), z: r2(pt.z), ...(pt.y ? { y: pt.y } : {}) });
+          f.rockets--; say(t - 0.3, v(lead(), ['RPG! RPG! Get down!', 'Oh shit. They\'ve got a rocket.'], ['RPG. Get off the tower.']), lead()); ev.push({ t, kind: 'rocket', from: f.id, x: r2(pt.x), z: r2(pt.z), ...(pt.y ? { y: pt.y } : {}) });
           const onTarget = r() < 0.6;
           explode(pt.x + (onTarget ? 0 : (r() - 0.5) * 3), pt.z + (onTarget ? 0 : (r() - 0.5) * 3), t + 1, 1.2, onTarget ? pt : undefined);
           continue;
@@ -1374,7 +1434,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
       // grenades within ~30 m
       if (f.grenades > 0) {
         const tg = hUp.find(h => dist(h, f) <= GRENADE_RANGE);
-        if (tg) { f.grenades--; say(t + 0.3, v(tg, ['GRENADE! Oh fuck — get DOWN!', 'Something landed — GRENADE!'], ['Grenade!']), tg); ev.push({ t, kind: 'throw', from: f.id, x: r2(tg.x), z: r2(tg.z), what: 'grenade' }); explode(tg.x + (r() - 0.5), tg.z + (r() - 0.5), t + 2, 1.5, tg.post && r() < 0.4 ? tg.post : undefined); continue; }
+        if (tg) { f.grenades--; say(t + 0.3, v(tg, ['Grenade! Oh fuck. Get down!', 'Something landed. Grenade!'], ['Grenade!']), tg); ev.push({ t, kind: 'throw', from: f.id, x: r2(tg.x), z: r2(tg.z), what: 'grenade' }); explode(tg.x + (r() - 0.5), tg.z + (r() - 0.5), t + 2, 1.5, tg.post && r() < 0.4 ? tg.post : undefined); continue; }
       }
       // bounding: half move while half suppress; swap each bound
       const movers = Math.floor(t / 4) % 2 === k % 2;
@@ -1435,17 +1495,24 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
         bitten++;
         ev.push({ t: r2(t + 0.1), kind: 'snag', unit: f.id, x: r2(f.x), z: r2(f.z), what: moat.hazard.what });
         hurt(f, moat.hazard.min + r() * (moat.hazard.max - moat.hazard.min), t + 0.1, undefined, 'leg');
-        if (!f.dead && r() < 0.7) say(t + 0.3, pick(moat.frozen ? ['The ice — it went — it went under me —', 'It cracked — get me out — GET ME OUT —'] : ['Cold — Christ, it\'s cold — I can\'t feel my — ', 'It\'s over my head — I\'ve lost the rifle —', 'The bank is slick — I can\'t climb out —']), f);
+        if (!f.dead && r() < 0.7) say(t + 0.3, pick(moat.frozen ? ['The ice went. It went under me.', 'It cracked. Get me out. Get me out!'] : ['Christ, it\'s cold. I can\'t feel my legs.', 'It\'s over my head. I lost the rifle.', 'The bank\'s slick. I can\'t climb out.']), f);
       }
-      if (temper !== 'savage' && !peace && t - lineSince >= 6) for (const f of atLine) if (!f.fled && !f.out && r() < 0.03 + 0.05 * Math.min(1, losses / Math.max(1, raiders)) + 0.03 * bitten) {
+      // the guard dogs posted at the wall bite whoever is on the ladder, and the crew loses heart (sim/defenseTune.ts)
+      if (wallDogs.n) for (const f of atLine) if (r() < wallDogs.bitePerS) {
+        bitten++;
+        ev.push({ t: r2(t + 0.1), kind: 'snag', unit: f.id, x: r2(f.x), z: r2(f.z), what: 'a guard dog' });
+        hurt(f, wallDogs.minHurt + r() * wallDogs.spanHurt, t + 0.1, undefined, 'leg');
+        if (!f.dead && r() < 0.6) say(t + 0.3, pick(['The dog! Get it off me!', 'Dog! It\'s got my leg!']), f);
+      }
+      if (temper !== 'savage' && !peace && t - lineSince >= 6) for (const f of atLine) if (!f.fled && !f.out && r() < (0.03 + 0.05 * Math.min(1, losses / Math.max(1, raiders)) + 0.03 * bitten) * (1 + 3 * (opts.deter ?? 0))) {
         f.fled = true; ev.push({ t, kind: 'flee', unit: f.id });
-        if (r() < 0.5) say(t + 0.2, pick(['Fuck this — I\'m not going over that.', 'It\'s not worth it — back, get BACK!', 'No way — I\'m out — I\'m out of here!']), f);
+        if (r() < 0.5) say(t + 0.2, pick(['Fuck this. I\'m not going over that.', 'Not worth it. Back. Get back!', 'No way. I\'m out of here.']), f);
       }
     }
     // (round 4) clubs against rifles need far more of them to rush the line; going over a wall, every rifle at a post on it slows them
-    const outnumber = armedR ? 2 : 4;
+    const outnumber = (armedR ? 2 : 4) * (synth && curOrder === 'fallback' ? fallbackEdge(rUp.filter(x => x.arm !== FISTS).length / Math.max(1, hNow)).outK : 1);
     const onWall = H.filter(f => !f.out && !f.shelter && f.arm !== FISTS && t >= f.readyAt && f.post?.kind !== 'open' && atLine.some(x => sight(f, x) !== 'blocked')).length;   // (every rifle that bears on the climbers)
-    if (!breached && !peace && atLine.length && ((wallDown && !gapOnly) || hNow === 0 || rUp.length > hNow * outnumber) && (opts.ambush === undefined || hNow === 0 || t - lineSince >= 12 + opts.ambush) && (hNow === 0 || t - lineSince >= (synth ? STAGE_HOLD[stage] : ringK === 0 ? ringHold : ringStay)) && (!climbing || (t - lineSince >= 10 + (moat && ringK === 0 ? moat.holdS : 0) && r() < 0.02 * atLine.length * (deck ? WALK_CLIMB_FACTOR : 1) * wallTop.climb * climbWeak / (1 + onWall)))) {
+    if (!breached && !peace && atLine.length && ((wallDown && !gapOnly) || (hNow === 0 && (wallDown || !isShellKind(wallKind))) || (rUp.length > hNow * outnumber && (wallDown || !isShellKind(wallKind)))) && (opts.ambush === undefined || hNow === 0 || t - lineSince >= 12 + opts.ambush) && (hNow === 0 || t - lineSince >= (synth ? STAGE_HOLD[stage] : ringK === 0 ? ringHold : ringStay)) && (!climbing || (t - lineSince >= 10 + wallClimbHold + (moat && ringK === 0 ? moat.holdS : 0) && r() < 0.02 * atLine.length * (deck ? WALK_CLIMB_FACTOR : 1) * wallTop.climb * climbWeak * wallClimbK / (1 + onWall)))) {
       if (ringK < ringRs.length) fallBack(t);
       else openLine(t, pendingHow, rUp);
     }
@@ -1498,12 +1565,12 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
         hurt(h, (h.hp + 1) / Math.max(0.1, diffOf(s.disaster).wound), tt, by, 'torso');
         if (h.dead && disposition === 'hostile') { const de = ev.slice().reverse().find(e => e.kind === 'death' && e.unit === h.id); if (de && de.kind === 'death') de.executed = true; }   // a hostile crew's kill after the fight is lost is an execution
         if (!h.dead) { done = 'wounded'; h.out = true; }
-        if (h.dead && by && !horde && r() < 0.5) say(tt + 0.3, pick(savage ? ['Nobody leaves.', 'Leave nobody.', 'Done.'] : ['I said stay down!', 'Should have stayed down.']), by);
+        if (h.dead && by && !horde && r() < 0.5) say(tt + 0.3, pick(savage ? ['Finish it.', 'Check them.', 'Done.'] : ['I said stay down!', 'Stay down. Stay down.']), by);
       } else if (fate === 'finished') {
         h.dead = true; h.bleed = 0;
         if (by) ev.push({ t: r2(tt), kind: 'shot', from: by.id, to: h.id, hit: true });
         ev.push({ t: r2(tt + 0.05), kind: 'death', unit: h.id, executed: true });
-        if (by && !horde && r() < 0.5) say(tt + 0.3, pick(['That one\'s still moving.', 'Nobody gets up.']), by);
+        if (by && !horde && r() < 0.5) say(tt + 0.3, pick(['That one\'s still moving.', 'Check him.']), by);
       } else if (fate === 'wounded') {
         if (!h.out) {
           if (by) ev.push({ t: r2(tt), kind: 'shot', from: by.id, to: h.id, hit: true });
@@ -1512,16 +1579,16 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
         }
       } else if (fate === 'taken') {
         h.escaped = true; h.taken = true;
-        if (by) { ev.push({ t: r2(tt), kind: 'taken', unit: h.id, by: by.id }); ev.push({ t: r2(tt + 0.01), kind: 'hostage', unit: h.id, by: by.id }); say(tt, pick(h.kid ? ['Grab the kid. Put it in the truck.', 'This one comes with us.'] : ['This one can work. Tie his hands.', 'Up. You\'re coming with us. You can dig.']), by); }
-        if (!h.kid) say(tt + 0.8, pick(['No — my family — please —', 'Take the food, take it, just leave me —']), h);
+        if (by) { ev.push({ t: r2(tt), kind: 'taken', unit: h.id, by: by.id }); ev.push({ t: r2(tt + 0.01), kind: 'hostage', unit: h.id, by: by.id }); say(tt, pick(h.kid ? ['Grab the kid. Truck.', 'This one comes with us.'] : ['This one can work. Tie his hands.', 'Up. You\'re coming with us.']), by); }
+        if (!h.kid) say(tt + 0.8, pick(['No. My family. Please.', 'Take the food. Take it. Just leave me.']), h);
       } else if (fate === 'spared') {
-        if (by) { ev.push({ t: r2(tt), kind: 'spare', unit: h.id, by: by.id, why: h.kid ? 'child' : 'complied' }); if (!spareSaid.has(by.id) && r() < 0.5) { spareSaid.add(by.id); say(tt, pick(h.kid ? ['Not the kid. Leave the kid.', 'Get the little one out of the way.'] : ['Stay down and nobody else gets hurt.', 'You. Stay put. We\'re not here for you.']), by); } }
+        if (by) { ev.push({ t: r2(tt), kind: 'spare', unit: h.id, by: by.id, why: h.kid ? 'child' : 'complied' }); if (!spareSaid.has(by.id) && r() < 0.5) { spareSaid.add(by.id); say(tt, pick(h.kid ? ['Not the kid. Leave the kid.', 'Get the little one out of the way.'] : ['Stay down. Nobody else gets hurt.', 'You. Stay put. Not here for you.']), by); } }
       } else if (fate === 'hid') {
         // never found: nothing happens to them
       } else if (fate === 'held') {
         h.surrendered = true;
         ev.push({ t: r2(tt), kind: 'surrender', unit: h.id });
-        if (by && r() < 0.6) say(tt, pick(['Hands where I can see them! Don\'t move!', 'Drop it! On your knees!', 'Nobody be a hero!']), by);
+        if (by && r() < 0.6) say(tt, pick(['Hands where I can see them!', 'Drop it! On your knees!', 'Stay down. Stay down.']), by);
       } else {   // got away: out the tunnel if there is one, else to the shelter
         if (tunnelOut) { h.escaped = true; h.x = tunnelOut[0]; h.z = tunnelOut[1]; ev.push({ t: r2(tt), kind: 'flee', unit: h.id }); ev.push({ t: r2(tt + 0.2), kind: 'move', unit: h.id, x: r2(tunnelOut[0]), z: r2(tunnelOut[1]) }); }
         else { ev.push({ t: r2(tt), kind: 'flee', unit: h.id }); toShelter(h, tt); }
@@ -1570,14 +1637,14 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
   let raid: RaidFacts | undefined;
   if (!peace) {
     const linePassed = breached, reached: RaidStage = end === 'overrun' ? 'house' : reachedStage !== 'wall' ? reachedStage : synth && R.some(f => dist(f, C) < wallR0 - 1) ? 'yard' : 'wall';
-    const fateOf = (k: Fate) => fates.filter(f => f.fate === k).length;
+    const fateOf = (k: Fate) => fates.filter(f => f.fate === k && !guardIds.has(f.unit)).length;
     const takenBy = new Map<string, string>();
     for (const e of ev) if (e.kind === 'taken') takenBy.set(e.unit, e.by);
     const hostages = [...takenBy].map(([unit, by]) => ({ unit, by }));
     const yardLoot = lootList.filter(l => l.from === 'yard'), houseLoot = lootList.filter(l => l.from === 'house');
-    const deadHome = H.filter(h => h.dead).length;
+    const deadHome = H.filter(h => h.dead && !guardIds.has(h.id)).length;
     const bi = breachInfo as { method: BreachHow; where: BreachWhere | null; t: number } | null;
-    const partial = { result: end, linePassed, beatenBack: beatenBack && (end === 'fled' || end === 'repelled'), reached, breach: bi ? { method: bi.method, where: bi.where, t: bi.t, attempts, crewHad: { truck: means.truck, satchels: means.satchels } } : attempts.length ? { method: 'climb' as const, where: target, t: -1, attempts, crewHad: { truck: means.truck, satchels: means.satchels } } : undefined, ending: parleyEnd, loot: lootList, fires: fireList, hostages, disposition };
+    const partial = { ...(hidCount ? { hid: hidCount } : {}), result: end, linePassed, beatenBack: beatenBack && (end === 'fled' || end === 'repelled'), reached, breach: bi ? { method: bi.method, where: bi.where, t: bi.t, attempts, crewHad: { truck: means.truck, satchels: means.satchels } } : attempts.length ? { method: 'climb' as const, where: target, t: -1, attempts, crewHad: { truck: means.truck, satchels: means.satchels } } : undefined, ending: parleyEnd, loot: lootList, fires: fireList, hostages, disposition };
     raid = {
       ...partial,
       ...(opener || opts.opener ? { opener: { kind: (opener ?? opts.opener)!.kind, ...(opener?.kind === 'scouts' ? { spotted: scoutsSeen, intel: crewIntel } : {}), ...(ambushVictims.length ? { victims: ambushVictims } : {}), ...(decoys.length ? { decoys: decoys.map(d => d.id), pulled: pulled.map(f => f.id) } : {}) } } : {}),
@@ -1590,7 +1657,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
       loss: {
         yard: [...yardLoot.map(l => `${l.n} ${l.what}`), ...fireList.filter(f => !isHome(fin.find(x => x.id === f.structure)?.kind ?? '')).map(f => `burned: ${f.structure}`)],
         house: [...houseLoot.map(l => `${l.n} ${l.what}`), ...fireList.filter(f => isHome(fin.find(x => x.id === f.structure)?.kind ?? '')).map(f => `burned: ${f.structure}`)],
-        people: { killed: deadHome, wounded: H.filter(h => h.out && !h.dead).length, taken: fateOf('taken') + H.filter(h => h.taken && !fates.some(f => f.unit === h.id)).length, held: fateOf('held'), spared: fateOf('spared') },
+        people: { killed: deadHome, wounded: H.filter(h => h.out && !h.dead && !guardIds.has(h.id)).length, taken: fateOf('taken') + H.filter(h => h.taken && !guardIds.has(h.id) && !fates.some(f => f.unit === h.id)).length, held: fateOf('held'), spared: fateOf('spared') },
       },
       text: '',
     } as RaidFacts;
@@ -1604,7 +1671,8 @@ export function applyBattle(s: GameState, b: Battle): string[] {
   const out: string[] = [];
   const pb = b as Partial<PlannedBattle>;
   const endEv = b.events.find(e => e.kind === 'end');
-  const result = endEv && endEv.kind === 'end' ? endEv.result : 'repelled';
+  // under a standing, powered arcology no fight ends in a breach: nothing is taken, burned or held (sim/domeShelter.ts)
+  const result = endEv && endEv.kind === 'end' && !domeImmune(s, 'raid') ? endEv.result : 'repelled';
   out.push(...applyCasualties(s, b));
   peopleAfterFight(s, b);   // the mind's toll and the practice a real fight is (sim/people.ts)
   {
@@ -1696,11 +1764,14 @@ export function applyBattle(s: GameState, b: Battle): string[] {
 /** The fight's wounds, deaths and children carried off, written into each person's needs (the compound or a rescue raid). */
 export function applyCasualties(s: GameState, b: Battle): string[] {
   const out: string[] = [];
+  let sheltered = false;
   const day = Math.floor(s.clock.t);
   const byUnit = new Map(b.units.filter(u => u.personId).map(u => [u.id, u.personId!]));
   const idx = (unit: string) => s.people.findIndex(p => p.id === byUnit.get(unit));
   const carried = new Set(b.events.filter(e => e.kind === 'carry').map(e => (e as { unit: string }).unit));   // carried in to the sickbay: pressure held on it, cleaned and dressed sooner
   for (const e of b.events) {
+    // a standing, powered arcology turns every outside threat back for whoever is under the shell (sim/domeShelter.ts)
+    if ((e.kind === 'wound' || e.kind === 'taken' || e.kind === 'death') && byUnit.has(e.unit) && domeImmune(s, 'raid', { personId: byUnit.get(e.unit) })) { sheltered = true; continue; }
     if (e.kind === 'wound' && byUnit.has(e.unit)) {
       const i = idx(e.unit); if (i < 0) continue;
       const nd = s.personState[i].needs;
@@ -1727,6 +1798,7 @@ export function applyCasualties(s: GameState, b: Battle): string[] {
       out.push(`${s.people[i].first} was killed.`);
     }
   }
+  if (sheltered) out.push(shelterLine('raid'));
   return out;
 }
 

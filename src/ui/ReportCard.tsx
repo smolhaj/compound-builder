@@ -1,12 +1,14 @@
 import { useRef, useState } from 'react';
 import { useGameStore } from '../store/gameStore';
 import { wipeSummary } from '../sim/wipe';
+import { importVault } from '../sim/save/photoVault';
 import { readSaveFile } from '../sim/save/saveFile';
 import { saveGame, AUTOSAVE } from '../sim/save/saveSystem';
 import { reportCard } from '../sim/report';
 import { roman } from '../sim/eras';
 import { useWorldStore } from '../store/worldStore';
 import { spanText } from '../sim/words';
+import { legacyChronicle } from '../sim/founded';
 
 const serif = 'Georgia, "Times New Roman", serif';
 
@@ -26,12 +28,13 @@ export function ReportCard() {
     setLoadMsg(`Loading ${f.name}…`);
     const res = readSaveFile(await f.text(), f.size);
     if (!res.ok) { setLoadMsg(res.message); return; }
+    await importVault(res.photoData);
     g.load(res.state); g.openSetup(false); void saveGame(AUTOSAVE, res.state);
     setLoadMsg(null);
   };
   // finishing a run unlocks the pulpy scenarios (GDS: zombies, invasion … as unlockables)
   try { localStorage.setItem('cb.unlocked', '1'); } catch { /* storage blocked: stays locked */ }
-  const gradeColor = r.grade === 'A' ? '#2f6b2a' : r.grade === 'B' ? '#4f6b2a' : r.grade === 'C' ? '#7a6a20' : '#8a2f22';
+  const gradeColor = r.grade === 'R' || r.grade === 'S' ? '#4a4a44' : r.grade === 'A' ? '#2f6b2a' : r.grade === 'B' ? '#4f6b2a' : r.grade === 'C' ? '#7a6a20' : '#8a2f22';
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(10,12,9,0.7)', alignItems: 'center', justifyContent: 'center', zIndex: 12, padding: 16, display: hidden ? 'none' : 'flex' }}>
       <div style={{ background: '#f2ecdc', color: '#1d1b16', width: 620, maxWidth: '100%', maxHeight: '100%', overflowY: 'auto', borderRadius: 4, padding: '18px 26px 20px', boxShadow: '0 12px 50px rgba(0,0,0,0.6)', fontFamily: serif }}>
@@ -52,6 +55,10 @@ export function ReportCard() {
         <div style={{ columnCount: 2, columnGap: 22, borderTop: '1px solid #1d1b16', paddingTop: 10, fontSize: 14, lineHeight: 1.45 }}>
           {r.lines.map((l, i) => <p key={i} style={{ margin: '0 0 7px', breakInside: 'avoid' }}>{l}</p>)}
         </div>
+        {e.kind === 'founded' && <div data-testid="legacy-chronicle" style={{ borderTop: '1px solid #1d1b16', marginTop: 8, paddingTop: 8, fontSize: 14, lineHeight: 1.45 }}>
+          <div style={{ fontFamily: 'system-ui, sans-serif', fontSize: 10.5, letterSpacing: 0.8, textTransform: 'uppercase', opacity: 0.6 }}>From the chronicle</div>
+          {legacyChronicle(g.game).map((x, i) => <div key={i}>{x}</div>)}
+        </div>}
         {wipe && <div data-testid="wipe-roll" style={{ borderTop: '1px solid #1d1b16', marginTop: 8, paddingTop: 8, fontSize: 14, lineHeight: 1.45 }}>
           <div style={{ fontFamily: 'system-ui, sans-serif', fontSize: 10.5, letterSpacing: 0.8, textTransform: 'uppercase', opacity: 0.6 }}>Who we lost</div>
           {wipe.roll.length ? wipe.roll.map(x => <div key={x.id}>{x.text}</div>) : <div>Nobody is on record.</div>}
@@ -62,9 +69,11 @@ export function ReportCard() {
         </div>
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', alignItems: 'center', marginTop: 14, fontFamily: 'system-ui, sans-serif' }}>
           <span style={{ flex: 1, fontSize: 12, opacity: 0.7 }}>{e.kind === 'bug_out' ? 'The place stands empty behind them, and the road ahead is theirs to find.' : e.kind === 'wipe'
-            ? `The ${g.game.lineage.family} line ran ${spanText(g.game.clock.t)}. Dynasty score ${Math.round(g.game.lineage.points + r.score).toLocaleString('en-US')}.`
+            ? `The ${g.game.lineage.family} line ran ${spanText(g.game.clock.t)}. ${g.game.richStart ? 'Rich start: no dynasty score.' : `Dynasty score ${Math.round(g.game.lineage.points + r.score).toLocaleString('en-US')}.`}`
+            : e.kind === 'founded' ? `Dynasty score ${Math.round(g.game.lineage.points).toLocaleString('en-US')}. Retiring here keeps this card in the chronicle.`
             : 'The family goes on. The world will turn again.'}</span>
-          {e.kind !== 'wipe' && e.kind !== 'bug_out' && <button style={{ padding: '7px 14px', borderRadius: 6, border: '1px solid #1d1b16', background: 'transparent', cursor: 'pointer' }} onClick={() => g.playOn()}>Keep playing: the next era</button>}
+          {e.kind === 'founded' && <button style={{ padding: '7px 14px', borderRadius: 6, border: '1px solid #1d1b16', background: 'transparent', cursor: 'pointer' }} title="Put this card away and keep playing exactly as before" onClick={() => g.playOn()}>Retire and continue</button>}
+          {e.kind !== 'wipe' && e.kind !== 'bug_out' && e.kind !== 'founded' && <button style={{ padding: '7px 14px', borderRadius: 6, border: '1px solid #1d1b16', background: 'transparent', cursor: 'pointer' }} onClick={() => g.playOn()}>Keep playing: the next era</button>}
           {e.kind === 'wipe' && <>
             <button style={{ padding: '7px 14px', borderRadius: 6, border: '1px solid #1d1b16', background: 'transparent', cursor: 'pointer' }} title="Open a save file you exported earlier (Save menu, then Export save)" onClick={() => { setLoadMsg('Choose a save file (.json) in the window that opens. If you have none, start a new game.'); file.current?.click(); }}>Load a save</button>
             <input ref={file} type="file" accept=".json,application/json" style={{ display: 'none' }} onChange={ev => { void onFile(ev.target.files?.[0]); ev.target.value = ''; }} />

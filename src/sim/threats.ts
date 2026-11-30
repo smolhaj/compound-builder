@@ -66,13 +66,13 @@ export function winterWindow(clock: GameState['clock'], day: number, r: () => nu
   return { from, to: from + lasts - 1 + WINTER.THAW_AFTER };
 }
 
-const LINE_ON: Record<ThreatKind, string> = {
+export const LINE_ON: Record<ThreatKind, string> = {
   plague: 'A sickness is going around the county. Fevers, and nobody to see them: keep the sick apart and the medicine close.',
   famine: 'The harvest is failing across the county. Whatever the fields give this year, it will be less.',
   hard_winter: 'The old-timers say it will be a hard winter. Wood and fuel in before the freeze.',
   warlord: 'A man with trucks and a few dozen guns is taking the county road by road. His scouts have been seen.',
 };
-const LINE_OFF: Record<ThreatKind, string> = {
+export const LINE_OFF: Record<ThreatKind, string> = {
   plague: 'The fever has run its course through the county.',
   famine: 'The famine year is behind them.',
   hard_winter: 'The winter has let go.',

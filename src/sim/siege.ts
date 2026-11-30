@@ -27,12 +27,14 @@ import { log } from './economy';
 import type { Battle, BattleEvent, BattleUnit } from './battleTypes';
 import { planBattle, type RaiderTemper } from './battle';
 import { ORGANIZED, type Encounter, type EncounterKind, type Stance } from './encounters';
+import { isExtraRaid } from './disasterFx';
 import { isFinished } from './construction';
 import { isHome } from './blueprints';
 import { mulberry32 } from './rng';
 import { crewStyle, sceneStyle, sceneTactic, styleCaption, type CrewStyle, type Tactic } from './raiderKinds';
 import { dayIndex, hourOf, type GameState } from './state';
 import { pluralize } from './words';
+import { beatReal, type LockPlan } from './lockdown';
 
 // ─────────────────────────────────────────────────────────────────────────
 // Which encounters are raids, and when they come
@@ -48,7 +50,7 @@ export function hasCutscene(e: Pick<Encounter, 'kind' | 'strength' | 'stances'> 
 
 /** An encounter that plays as a raid: an armed (or dead) crew at the gate that can be fought. */
 export function isRaid(e: Pick<Encounter, 'kind' | 'strength' | 'stances'> | null | undefined): boolean {
-  return !!e && RAID_KINDS.has(e.kind) && e.strength > 0 && e.stances.includes('defend');
+  return !!e && (RAID_KINDS.has(e.kind) || isExtraRaid(e.kind)) && e.strength > 0 && e.stances.includes('defend');
 }
 
 /** Windows of the day [from, to) in hours, with weights, by kind. */
@@ -137,11 +139,15 @@ export interface Scene {
   fight: number;
   /** Game seconds of the lull after, time-lapsed. */
   tail: number;
+  /** How much the approach and the quiet after are stretched in the playback: 1 a skirmish (about a minute whole), more for a serious raid (3-4 min) and a full invasion (up to about 6; sim/raidLength.ts). */
+  pace?: number;
   /** Who is drawn and how the scene is played (sim/raiderKinds.ts); absent on a scene from before. */
   style?: CrewStyle;
   tactic?: Tactic;
   /** Battle seconds of a wake after the fight (sim/raidDrama.ts): the tail plays at least that long, in real time. Cosmetic: the game clock is untouched. */
   wake?: number;
+  /** Lock it down (sim/lockdown.ts): whether the gate stood open when the crew came and the beat that shuts it, at the end of this scene's lead-in. Presentation only; set on the first scene. */
+  lock?: LockPlan;
   /** How the fight ended (the battle's own result): the tail's words and the poses at the end agree with it (sim/raidEnding.ts). */
   ending?: 'repelled' | 'fled' | 'breached' | 'overrun';
 }
@@ -179,10 +185,11 @@ export interface SiegeInput {
 
 /** How long a scene's lead-in, fight and tail take in the playback (real seconds). */
 export function playbackLengths(sc: Scene): { lead: number; fight: number; tail: number } {
+  const k = sc.pace ?? 1;
   return {
-    lead: sc.lead > 0 ? Math.min(9, Math.max(3, sc.lead / 22)) : 0,
+    lead: (sc.lead > 0 ? Math.min(9 * k, Math.max(3, sc.lead / 22 * k)) : 0) + beatReal(sc.lock),
     fight: sc.fight,
-    tail: Math.max(sc.tail > 0 ? Math.min(6, Math.max(2, sc.tail / 18)) : 0, sc.wake ? sc.wake + 3 : 0),
+    tail: Math.max(sc.tail > 0 ? Math.min(6 * k, Math.max(2, sc.tail / 18 * k)) : 0, sc.wake ? sc.wake + 3 : 0),
   };
 }
 /** The card shown over a skipped gap, in playback seconds. */
@@ -352,6 +359,8 @@ export const hourAfter = (plan: SiegePlan, game: number) => (plan.startHour + ga
 // ─────────────────────────────────────────────────────────────────────────
 
 const pickOf = <T,>(r: () => number, xs: readonly T[]): T => xs[Math.floor(r() * xs.length) % xs.length];
+/** One exchange of a parley: [seconds after the start, speaker key, line]. Gaps are pauses; two lines a second apart are people talking over each other. */
+type Beat = readonly [number, 'f' | 'o' | 'e' | 'm' | 'x', string];
 
 /** One line for the Watch prompt: what you can see and hear from the porch. */
 export function promptNarration(s: GameState, e: Pick<Encounter, 'kind' | 'size' | 'id'>, hour: number): string {
@@ -488,7 +497,7 @@ export type PlannedSpent = Record<string, number>;
  * `tone` is the outcome card's: good = they leave, mixed = they leave with something, bad = they
  * go through the house.
  */
-export function gateScene(s: GameState, e: Pick<Encounter, 'size' | 'kind' | 'id'>, stance: Stance, tone: 'good' | 'mixed' | 'bad', seed: number): Battle {
+export function gateScene(s: GameState, e: Pick<Encounter, 'size' | 'kind' | 'id'>, stance: Stance, tone: 'good' | 'mixed' | 'bad', seed: number, bunker?: { fight: string }): Battle {
   const r = mulberry32(seed * 7717 + 3);
   const { C, at } = stage(s, seed);
   const n = Math.max(2, Math.min(8, e.size));
@@ -519,25 +528,87 @@ export function gateScene(s: GameState, e: Pick<Encounter, 'size' | 'kind' | 'id
     ev.push({ t: r2(14 + r() * 3), kind: 'move', unit: `r${i}`, x: r2(b.x), z: r2(b.z) });
   }
   if (hiding) {
-    say(16, pickOf(r, ['Anybody here? The lights were on an hour ago.', 'Check the house. Somebody lives here.', 'Look at the garden. Somebody has been working this ground.']), 'r0');
+    say(16, pickOf(r, ['Anybody here? Lights were on an hour ago.', 'Somebody lives here. Check the house.', 'Garden\'s been worked. Somebody\'s here.']), 'r0');
+    if (n > 1) say(18.5, pickOf(r, ['Or they left.', 'Or they\'re watching us right now.', 'Keep your voice down.']), 'r1');
     if (tone === 'bad') {
-      say(24, pickOf(r, ['Shop first. Grab the cans, all of it, and whatever fuel there is.', 'Load the truck. Get everything with a label on it.']), 'r0');
+      say(24, pickOf(r, ['Shop first. Cans, all of it. Fuel too.', 'Load the truck. Anything with a label.']), 'r0');
       for (let i = 0; i < n; i++) { const p = at(1.2 + (i % 3) * 0.6, (i - (n - 1) / 2) * 0.8); ev.push({ t: r2(28 + r() * 8), kind: 'move', unit: `r${i}`, x: r2(p.x), z: r2(p.z) }); }
+      if (bunker && bunker.fight !== 'hidden') {
+        // they found the way down: the crew gathers at the house, and what is said at the hatch is the scene (the fight below is on the outcome card)
+        say(34, pickOf(r, ['Hatch. There\'s a hatch under the rug.', 'Here. Steel door. Somebody\'s down there.', 'Stairs. Under us. Look.']), 'r1');
+        say(42, bunker.fight === 'door_held' ? pickOf(r, ['It won\'t move. Forget it.', 'Solid steel. We\'re wasting time.']) : bunker.fight === 'shootout' ? pickOf(r, ['Open it. Go.', 'On three. One at a time.']) : pickOf(r, ['Open it. They\'ve got nothing down there.', 'Get the door. Everybody out.']), 'r0');
+      }
       for (let i = 0; i < n; i++) { const p = at(start, (i - 3) * 1.8); ev.push({ t: r2(52 + r() * 8), kind: 'move', unit: `r${i}`, x: r2(p.x), z: r2(p.z) }); }
     } else {
-      say(26, pickOf(r, ['Nobody. Empty. Let\'s go.', 'Nothing here. Back in the truck.']), 'r0');
+      say(26, pickOf(r, ['Nobody. Empty. Let\'s go.', 'Nothing here. Truck.']), 'r0');
       for (let i = 0; i < n; i++) { const p = at(start, (i - 3) * 1.8); ev.push({ t: r2(30 + r() * 6), kind: 'move', unit: `r${i}`, x: r2(p.x), z: r2(p.z) }); }
+    }
+  } else if (stance.startsWith('flag_')) {
+    // the man under the white flag (sim/parleyChoices.ts): he walks up alone with a white cloth on a stick; what the family does with it decides the rest
+    const envoy = 'r0', who = faces[0] ? `h_${faces[0].id}` : undefined, other = faces[1] ? `h_${faces[1].id}` : undefined;
+    ev.push({ t: 14, kind: 'flag', unit: envoy });
+    const gate = at(6.2, 0), meet = at(5.0, 0);
+    ev.push({ t: 15, kind: 'move', unit: envoy, x: r2(gate.x), z: r2(gate.z), walk: true });
+    // the rest of the crew waits where it stopped, down on a knee
+    for (let i = 1; i < n; i++) { const p = at(11 + r() * 2, (i - (n - 1) / 2) * 1.2); ev.push({ t: r2(15 + r() * 2), kind: 'cover', unit: `r${i}`, x: r2(p.x), z: r2(p.z) }); }
+    // the speakers: f the first at the gate, o the second (or the first again), e the envoy, m a man of his crew, x another of his
+    const spk = { f: who, o: other ?? who, e: envoy, m: n > 1 ? 'r1' : envoy, x: n > 2 ? 'r2' : n > 1 ? 'r1' : envoy };
+    const play = (beats: readonly Beat[]) => { for (const [t, k, text] of beats) say(t, text, spk[k]); };
+    play(pickOf(r, [
+      [[16, 'f', 'Far enough. Stop there.'], [17.4, 'e', 'I\'m not armed. We just want to...'], [18.2, 'f', 'Stop. I said stop.'], [19.4, 'e', 'Okay. Okay, I\'m stopped.'], [20.8, 'o', 'How many of you?'], [21.5, 'm', 'Six. Tell him, Mack.']],
+      [[16, 'o', 'Somebody\'s coming up the drive. One man. White cloth.'], [17.2, 'f', 'Hold your fire. Hold it.'], [18.4, 'e', 'Hey! Don\'t shoot! I want to talk!'], [19.6, 'f', 'Then talk. From there.'], [20.8, 'e', 'From here? That\'s a long way to shout.'], [21.6, 'f', 'Shout, then.']],
+      [[16, 'f', 'White cloth. Who is he?'], [17.5, 'o', 'Don\'t know. Hands look empty.'], [18.7, 'e', 'Can I come closer?'], [19.7, 'f', 'No.'], [20.5, 'e', 'Okay. Okay. Is there anybody else I can...'], [21.4, 'f', 'You\'re talking to me.']],
+    ] as Beat[][]));
+    if (stance === 'flag_pay') {
+      play(pickOf(r, [
+        [[22.1, 'f', 'Here. That\'s what you asked for. Go.'], [23.4, 'e', 'That\'s... that\'s all of it?'], [24.4, 'f', 'It\'s what you asked for.'], [25.5, 'm', 'Take it, Mack. Come on.']],
+        [[22.1, 'f', 'Take it. Don\'t come back.'], [23.3, 'e', 'Thank you. I mean it.'], [24.5, 'f', 'Just go.']],
+      ] as Beat[][]));
+      if (who) ev.push({ t: 23, kind: 'move', unit: who, x: r2(meet.x), z: r2(meet.z), walk: true });
+      ev.push({ t: 26, kind: 'loot', by: envoy, what: 'food and fuel', n: 1, from: 'yard' });
+      say(27.4, pickOf(r, ['That\'s fair. You won\'t see us again.', 'Okay. Okay. We\'re going.', 'We\'re going. We\'re going now.']), envoy);
+      for (let i = 0; i < n; i++) { const p = at(start, (i - 3) * 1.8); ev.push({ t: r2(30 + r() * 5), kind: 'move', unit: `r${i}`, x: r2(p.x), z: r2(p.z) }); }
+      if (who) ev.push({ t: 29, kind: 'move', unit: who, x: r2(wall.x), z: r2(wall.z), walk: true });
+    } else if (stance === 'flag_pass') {
+      play(pickOf(r, [
+        [[22.1, 'f', 'You want the road. Take it.'], [23.2, 'e', 'Just the road? That\'s all?'], [24.2, 'f', 'Past the fence, not near it.'], [25.6, 'e', 'Single file. Eyes front.'], [27, 'm', 'Is this a trick?'], [28, 'e', 'Quiet. Walk.']],
+        [[22.1, 'o', 'Let them by. Nobody shoots.'], [23.3, 'e', 'You mean it?'], [24.3, 'f', 'Keep to the road.'], [26, 'e', 'Eyes front. Nobody looks at the house.']],
+      ] as Beat[][]));
+      for (let i = 0; i < n; i++) { const a = at(11, 7 + i * 0.7), b = at(11, -9 - i * 0.7); ev.push({ t: r2(24 + i * 0.8), kind: 'move', unit: `r${i}`, x: r2(a.x), z: r2(a.z), walk: true }); ev.push({ t: r2(34 + i * 1.2), kind: 'move', unit: `r${i}`, x: r2(b.x), z: r2(b.z), walk: true }); }
+    } else if (stance === 'flag_bluff') {
+      play(pickOf(r, [
+        [[22.1, 'f', 'Look at the wall. The tower. Count us.'], [23.4, 'e', '...I count a tower. One.'], [24.5, 'o', 'Count again.']],
+        [[22.1, 'f', 'You see the barn? The roof? There\'s more of us than you think.'], [23.5, 'e', 'You\'re saying that to scare me.'], [24.6, 'o', 'Am I?']],
+      ] as Beat[][]));
+      // the defenders show themselves along the wall: more of them than the crew saw
+      [who, other].forEach((id, i) => { if (!id) return; const p = at(4.6, (i ? 3.5 : -3.5)); ev.push({ t: 21 + i, kind: 'move', unit: id, x: r2(p.x), z: r2(p.z) }); });
+      say(27, tone === 'good' ? pickOf(r, ['Too many. Back to the truck.', 'Okay. Okay, we\'re leaving. Nobody shoot.']) : pickOf(r, ['They\'re bluffing. Probably.', 'They\'re bluffing. ...Probably. Hold here.']), envoy);
+      for (let i = 0; i < n; i++) { const p = at(start, (i - 3) * 1.8); ev.push({ t: r2(30 + r() * 5), kind: 'move', unit: `r${i}`, x: r2(p.x), z: r2(p.z) }); }
+    } else {
+      // flag_shoot: someone shoots the man under the flag. It is not a fight yet; it is a murder in the road, and the crew runs for cover
+      if (who) { ev.push({ t: 22, kind: 'shot', from: who, to: envoy, hit: true }); }
+      ev.push({ t: 22.2, kind: 'death', unit: envoy, executed: true });
+      say(22.8, 'Mack? Mack!', 'r1');
+      say(23.6, 'He had a flag! He had a white flag!', 'r1');
+      say(24.2, 'Get down! Down!', 'r2');
+      say(25.2, 'Back to the truck. Go. Go!', 'r2');
+      for (let i = 1; i < n; i++) { const p = at(start, (i - 3) * 1.8); ev.push({ t: r2(26 + r() * 4), kind: 'move', unit: `r${i}`, x: r2(p.x), z: r2(p.z) }); }
     }
   } else {
     const who = faces[0] ? `h_${faces[0].id}` : undefined;
-    const line = stance === 'neg_toll' ? 'Here. This is what we can spare. Take it and go.' : stance === 'neg_aid' ? 'There is food on the fence post. Eat, and then move on.' : stance === 'neg_redirect' ? 'The next place up the road has a lot more than we do. Go see.' : stance === 'warn' ? 'This is private property. Turn around.' : stance === 'trade' ? 'We can make a trade. Nobody has to get hurt.' : stance === 'parley' ? 'Say what you came to say. From there.' : 'Stay where you are.';
+    const line = stance === 'neg_toll' ? 'Here. That\'s what we can spare. Take it and go.' : stance === 'neg_aid' ? 'There\'s food on the fence post. Eat. Then move on.' : stance === 'neg_redirect' ? 'Next place up the road has more than we do. Try there.' : stance === 'warn' ? 'This is private property. Turn around.' : stance === 'trade' ? 'We can trade. Nobody has to get hurt.' : stance === 'parley' ? 'What do you need? Stay where you are.' : 'Stay where you are.';
     say(18, line, who);
     if (stance === 'neg_toll' || stance === 'neg_aid' || stance === 'neg_redirect') {
-      say(21, stance === 'neg_aid' ? 'Thank you. God, thank you.' : stance === 'neg_toll' ? 'That will do. We were never here.' : 'Up the road, you say? How far?', 'r0');
-      say(27, stance === 'neg_redirect' ? 'Come on. Back in the truck.' : 'Let\'s go. Nobody says a word about this.', 'r0');
+      say(19.6, pickOf(r, ['What? Say that again.', 'Wait. Which one of you is in charge?', 'That\'s it?']), 'r0');
+      say(21, stance === 'neg_aid' ? pickOf(r, ['Thank you. God. Thank you.', 'Is it... can the kids have some?']) : stance === 'neg_toll' ? pickOf(r, ['That\'ll do. We were never here.', 'That\'s less than we asked. ...It\'ll do.']) : pickOf(r, ['Up the road? How far?', 'How far up the road? Is it guarded?']), 'r0');
+      if (n > 1) say(22.6, pickOf(r, ['Don\'t thank them. Just go.', 'Mack. Mack, come on.']), 'r1');
+      say(27, stance === 'neg_redirect' ? 'Come on. Truck.' : 'Let\'s go. Nobody talks about this.', 'r0');
     } else {
-    say(21, tone === 'bad' ? 'Open the gate or we take it.' : pickOf(r, ['We\'re not looking for trouble. Just what you can spare.', 'Easy. We can talk about this.']), 'r0');
-    say(27, tone === 'good' ? pickOf(r, ['Forget it. Not worth it. Come on.', 'They\'re ready for us. Back to the truck.']) : 'Put it by the gate and we go. Slowly.', 'r0');
+      say(19.4, pickOf(r, ['Who? Me?', 'What do we need? Food. We\'re hungry. That\'s all.', 'We don\'t want trouble.']), 'r0');
+      say(21, tone === 'bad' ? pickOf(r, ['Open the gate. Last time.', 'Open it. I mean it.']) : pickOf(r, ['We\'re not looking for trouble. Whatever you can spare.', 'Easy. We can talk.']), 'r0');
+      if (who) say(22.4, pickOf(r, ['Talk, then. Stay there.', 'We\'re not opening anything.']), who);
+      if (n > 1) say(23.6, pickOf(r, ['He\'s lying.', 'Just ask him again.']), 'r1');
+      say(27, tone === 'good' ? pickOf(r, ['Forget it. Not worth it. Come on.', 'They\'re ready for us. Truck.']) : pickOf(r, ['Put it by the gate. We go. Slow.', 'Put it down there. Then we go.']), 'r0');
     }
     for (let i = 0; i < n; i++) { const p = at(start, (i - 3) * 1.8); ev.push({ t: r2(32 + r() * 6), kind: 'move', unit: `r${i}`, x: r2(p.x), z: r2(p.z) }); }
   }
@@ -562,11 +633,13 @@ export function breakInScene(s: GameState, e: Pick<Encounter, 'size'>, stance: S
   ev.push({ t: 0, kind: 'alarm', what: (s.stock.dog ?? 0) >= 1 ? 'dog' : 'watch' });
   if (stance === 'shout') {
     ev.push({ t: 2, kind: 'lights' });
-    say(3, 'Every light on! The sheriff is on the way!');
-    say(6, 'Shit — go, go, GO!', 'r0');
+    say(3, 'Lights on! I\'m on the phone with the sheriff!');
+    say(4.6, 'What? Who said that?', 'r0');
+    say(5.4, 'Upstairs. He said sheriff.', n > 1 ? 'r1' : 'r0');
+    say(6.4, 'Shit. Go, go. Out!', 'r0');
   } else {
-    say(5, 'Quiet. Check the kitchen. Look for the guns.', 'r0');
-    say(18, 'Take the laptop. Tools in the shop. Come on.', 'r0');
+    say(5, 'Quiet. Kitchen first. Look for guns.', 'r0');
+    say(18, 'Laptop. Tools in the shop. Come on.', 'r0');
   }
   for (let i = 0; i < n; i++) {
     const door = at(0.5 + i * 0.4, (i - 1) * 0.7), out = at(36, (i - 1) * 2);

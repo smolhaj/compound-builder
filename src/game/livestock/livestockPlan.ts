@@ -29,7 +29,7 @@ export function housesFor(kind: StockKind): readonly string[] {
 export function drawnHerd(stock: Readonly<Record<string, number>>, coops: number): Array<{ id: string; kind: StockKind }> {
   const out: Array<{ id: string; kind: StockKind }> = [];
   for (const kind of STOCK_KINDS) {
-    const head = kind === 'hen' ? coops * 12 : Math.floor(stock[kind] ?? 0);
+    const head = kind === 'hen' ? coops * 12 : Math.floor(stock[kind] ?? 0) + (kind === 'pig' ? Math.floor(stock.sow ?? 0) + Math.floor(stock.boar ?? 0) : 0);
     const n = Math.min(DRAW_CAP, Math.max(0, head));
     for (let i = 0; i < n; i++) out.push({ id: `${kind}${i}`, kind });
   }
@@ -73,26 +73,100 @@ export interface AnimalGoal {
   home: string | null;
   /** Hurrying (a raid). */
   panic: boolean;
+  /** Where in the doorway it crosses (local lateral offset, world units); only for an animal going in. */
+  across?: number;
+  /** How it gets in: the spot outside the doorway it walks to by the route, the doorway in the wall, and just inside it. Set by `restSlots`. */
+  entry?: Entry;
+}
+
+/** The way in through a door: walk by the route to `stage` (clear of the wall), then straight in through `door` and `inner` to the rest spot. */
+export interface Entry { stage: Pt; door: Pt; inner: Pt }
+
+/** The doorway in the wall of a building (local +z is the front), and the way out from it. */
+export function wallDoor(h: Home): { x: number; z: number; ux: number; uz: number } {
+  const r = h.rot * Math.PI / 2, ux = Math.sin(r), uz = Math.cos(r), half = h.d / 2;
+  return { x: h.x + ux * half, z: h.z + uz * half, ux, uz };
+}
+
+/** The doorway points for an animal of body length `len` crossing at lateral offset `across` (kept inside the door, which is about 60 % of the front). */
+export function entryOf(h: Home, across: number, len: number): Entry {
+  const w = wallDoor(h), px = -w.uz, pz = w.ux, lane = Math.max(-0.18, Math.min(0.18, across));
+  const at = (o: number): Pt => [w.x + w.ux * o + px * lane, w.z + w.uz * o + pz * lane];
+  return { stage: at(0.36 + len * 0.5), door: at(0), inner: at(-Math.min(0.3, h.d * 0.25)) };
+}
+
+/**
+ * The spot each animal that is going in rests at: inside the footprint, packed in rows from the back wall toward the door (the doorway stays clear),
+ * the rows kept off the side walls. Sets `x`, `z` and `entry` on the goals that are going in. Pure (tested).
+ */
+export function restSlots(herd: ReadonlyArray<{ id: string; kind: StockKind }>, goals: AnimalGoal[], homes: readonly Home[], len: (k: StockKind) => number): void {
+  const byId = new Map(homes.map(h => [h.id, h]));
+  const per = new Map<string, number[]>();
+  goals.forEach((g, i) => { if (g.home && byId.has(g.home)) (per.get(g.home) ?? per.set(g.home, []).get(g.home)!).push(i); });
+  for (const [hid, list] of per) {
+    const h = byId.get(hid)!, w = wallDoor(h), px = -w.uz, pz = w.ux;
+    const half = Math.max(0.1, h.w / 2 - Math.max(0.12, Math.min(0.4, h.w * 0.22)));
+    const sMin = Math.min(0.3, h.d * 0.25), sMax = Math.max(sMin + 0.1, h.d - 0.45);
+    // rows from the back: each row is as wide as the animals in it side by side
+    const rows: Array<{ items: number[]; width: number; depth: number }> = [];
+    let row = { items: [] as number[], width: 0, depth: 0 };
+    for (const i of list) {
+      const l = len(herd[i].kind), wd = l * 0.45 + 0.05;
+      if (row.items.length && row.width + wd > half * 2) { rows.push(row); row = { items: [], width: 0, depth: 0 }; }
+      row.items.push(i); row.width += wd; row.depth = Math.max(row.depth, l);
+    }
+    if (row.items.length) rows.push(row);
+    const need = rows.reduce((t, r) => t + r.depth + 0.03, 0), room = sMax - sMin, squeeze = need > room ? room / need : 1;
+    let s = sMax;
+    for (const r of rows) {
+      const d = (r.depth + 0.03) * squeeze, sc = s - d / 2;
+      let x = -r.width / 2;
+      for (const i of r.items) {
+        const wd = len(herd[i].kind) * 0.45 + 0.05, l = x + wd / 2;
+        if (goals[i].inside) {
+          goals[i].x = w.x - w.ux * sc + px * l; goals[i].z = w.z - w.uz * sc + pz * l;
+          goals[i].entry = entryOf(h, goals[i].across ?? 0, len(herd[i].kind));
+        }
+        x += wd;
+      }
+      s -= d;
+    }
+  }
 }
 
 /** In the cold rain, or at night, or on the alarm, they are shut in. */
 export interface HerdCtx { hour: number; raided: boolean; storm: boolean; house: Pt; clock: number }
 
-export function animalGoal(a: { id: string; kind: StockKind }, homes: readonly Home[], c: HerdCtx, noWay: ReadonlySet<string> = new Set()): AnimalGoal {
-  const night = c.hour >= 19.5 || c.hour < 6.2;
+export function animalGoal(a: { id: string; kind: StockKind }, homes: readonly Home[], c: HerdCtx, noWay: ReadonlySet<string> = new Set(), free?: (x: number, z: number) => boolean): AnimalGoal {
+  // dusk and dawn are staggered by animal (some go in at 19.5, the last about 20.8; out between 6.2 and 7), so they file through the door, not all at once
+  const night = c.hour >= 19.5 + hash(a.id, 13) * 1.3 || c.hour < 6.2 + hash(a.id, 14) * 0.8;
   const home = shelterOf(a.kind, a.id, homes, c.raided, c.house, noWay);
   if (!home) {
     // no roof: lying up by the camp
     return { x: c.house[0] + (hash(a.id, 1) - 0.5) * 1.6, z: c.house[1] + 1.4 + hash(a.id, 2) * 0.8, inside: false, home: null, panic: c.raided };
   }
   const door = doorOf(home);
-  if (c.raided || night || c.storm) return { x: door.x, z: door.z, inside: true, home: home.id, panic: c.raided };
+  if (c.raided || night || c.storm) {
+    // in through the door one by one: each aims for its own spot across the doorway, so they file in instead of piling at one point
+    const across = (hash(a.id, 12) - 0.5) * 0.5, px = -door.uz, pz = door.ux;
+    return { x: door.x + px * across, z: door.z + pz * across, inside: true, home: home.id, panic: c.raided, across };
+  }
   // turned out: a spot in the paddock in front of the door, moving on every few game hours
-  const k = Math.floor(c.clock / 0.12 + hash(a.id, 4) * 40);
-  const along = (hash(a.id + k, 5) - 0.5) * (home.w + 1.6), out = 0.35 + hash(a.id + k, 6) * (a.kind === 'hen' || a.kind === 'rabbit' ? 0.6 : 1.5);
-  const px = -door.uz, pz = door.ux;      // across the front
-  return { x: door.x + door.ux * out + px * along, z: door.z + door.uz * out + pz * along, inside: false, home: home.id, panic: false };
+  const k0 = Math.floor(c.clock / 0.12 + hash(a.id, 4) * 40);
+  // (a paddock wide enough for the herd to graze apart: about 5 m deep for the big animals, a coop yard for the hens)
+  const small = a.kind === 'hen' || a.kind === 'rabbit', px = -door.uz, pz = door.ux;      // across the front
+  // (a spot in another building, the creek or the road is passed over for the next: the herd never has a goal it cannot stand on)
+  for (let t = 0; t < PADDOCK_TRIES; t++) {
+    const k = k0 + t * 17, along = (hash(a.id + k, 5) - 0.5) * (home.w + (small ? 1.6 : 4.5)), out = 0.35 + hash(a.id + k, 6) * (small ? 0.6 : 3.2);
+    const x = door.x + door.ux * out + px * along, z = door.z + door.uz * out + pz * along;
+    if (!free || free(x, z)) return { x, z, inside: false, home: home.id, panic: false };
+  }
+  // nowhere free in the paddock: at the door
+  return { x: door.x + door.ux * 0.3, z: door.z + door.uz * 0.3, inside: false, home: home.id, panic: false };
 }
+
+/** Spots tried in the paddock before the animal stands at the door. */
+export const PADDOCK_TRIES = 8;
 
 /** Is the crew at the gate one that means harm (the animals are driven in), as against a trader, a neighbour or refugees? */
 export function hostileAtGate(enc: { kind: string; armed: boolean } | null | undefined): boolean {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { overlayPlan, type OverlayInputs } from './overlayQueue';
+import { overlayPlan, topTier, type OverlayInputs } from './overlayQueue';
 
 const none: OverlayInputs = { title: false, setup: false, ending: false, cutscene: 'none', decision: false, dayCard: false, recap: false, milestones: 0 };
 const up = (p: ReturnType<typeof overlayPlan>) => Object.entries(p).filter(([k, v]) => k !== 'decisionWaiting' && v).map(([k]) => k);
@@ -26,6 +26,12 @@ describe('overlay queue', () => {
   it('the day card waits for a decision and outranks the recap', () => {
     expect(up(overlayPlan({ ...none, dayCard: true, recap: true }))).toEqual(['dayCard']);
   });
+  it('a run that ends inside the raid aftermath report waits behind that report, then shows', () => {
+    expect(up(overlayPlan({ ...none, ending: true, cutscene: 'playing', aftermath: true }))).toEqual(['gate']);
+    expect(up(overlayPlan({ ...none, ending: true, cutscene: 'none', aftermath: false }))).toEqual(['ending']);
+    expect(up(overlayPlan({ ...none, ending: true, cutscene: 'playing', aftermath: false }))).toEqual(['ending']);
+  });
+
   it('the ending report outranks everything but the title', () => {
     expect(up(overlayPlan({ ...none, ending: true, decision: true, recap: true, milestones: 1 }))).toEqual(['ending']);
   });
@@ -38,5 +44,35 @@ describe('overlay queue', () => {
   it('a goal or milestone card waits while a tool or the starter proposal is open, then comes up', () => {
     expect(up(overlayPlan({ ...none, milestones: 2, planning: true }))).toEqual([]);
     expect(up(overlayPlan({ ...none, milestones: 2, planning: false }))).toEqual(['milestone']);
+  });
+  it('felt layer: gate > hit moment > day card > felt card > recap > milestone, and nothing is lost', () => {
+    const all = { ...none, hitMoment: true, dayCard: true, feltCard: true, recap: true, milestones: 1 };
+    expect(up(overlayPlan({ ...all, decision: true }))).toEqual(['gate']);
+    expect(up(overlayPlan(all))).toEqual(['hitMoment']);
+    expect(up(overlayPlan({ ...all, hitMoment: false }))).toEqual(['dayCard']);
+    expect(up(overlayPlan({ ...all, hitMoment: false, dayCard: false }))).toEqual(['feltCard']);
+    expect(up(overlayPlan({ ...all, hitMoment: false, dayCard: false, feltCard: false }))).toEqual(['recap']);
+    expect(up(overlayPlan({ ...all, hitMoment: false, dayCard: false, feltCard: false, recap: false }))).toEqual(['milestone']);
+  });
+  it('felt layer: a felt card waits for the new-game screen and a placing tool; the title and a cutscene hide the new slots', () => {
+    expect(up(overlayPlan({ ...none, feltCard: true, setup: true }))).toEqual([]);
+    expect(up(overlayPlan({ ...none, feltCard: true, planning: true }))).toEqual([]);
+    expect(up(overlayPlan({ ...none, feltCard: true, planning: false }))).toEqual(['feltCard']);
+    expect(up(overlayPlan({ ...none, title: true, hitMoment: true, feltCard: true }))).toEqual([]);
+    expect(up(overlayPlan({ ...none, cutscene: 'playing', hitMoment: true, feltCard: true }))).toEqual(['gate']);
+  });
+  it('a milestone card waits while the Board is open', () => {
+    expect(overlayPlan({ ...none, milestones: 1, board: true }).milestone).toBe(false);
+    expect(overlayPlan({ ...none, milestones: 1 }).milestone).toBe(true);
+  });
+  it('layout A: the welcome card is a queue entry that waits for every decision, the recap and the new-game screen', () => {
+    expect(overlayPlan({ ...none, welcome: true }).welcome).toBe(true);
+    expect(overlayPlan({ ...none }).welcome).toBe(false);   // Classic never sets it
+    for (const over of [{ decision: true }, { hitMoment: true }, { dayCard: true }, { feltCard: true }, { recap: true }, { setup: true }, { planning: true }]) expect(overlayPlan({ ...none, welcome: true, ...over }).welcome).toBe(false);
+  });
+  it('tiers: decisions block, cards wait under them, a clear map has no tier', () => {
+    expect(topTier(overlayPlan({ ...none, feltCard: true }))).toBe('blocking');
+    expect(topTier(overlayPlan({ ...none, welcome: true }))).toBe('card');
+    expect(topTier(overlayPlan({ ...none }))).toBeNull();
   });
 });

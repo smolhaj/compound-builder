@@ -1,0 +1,149 @@
+/**
+ * What a big dome's floor is dressed with between the buildings (pure; drawn by DomeInterior.ts): a gravel path from each airlock in toward a central plaza,
+ * benches along the paths, a supply crate stack and a sign at each door, planters round the plaza and lamp posts at the plaza. Everything keeps clear of
+ * the buildings, the plant machinery, the airlock lanes and the shell (`Obstacle` boxes in the dome's local frame: x = rho sin a, z = rho cos a, a from +z).
+ * SCALE v2: a person is 0.28 tall, a path 0.3 wide (2 m), a bench seat 0.075 high.
+ */
+/** An axis-aligned box in the dome's local frame: center and half sizes (a round thing is a square of its radius). */
+export interface Obstacle { x: number; z: number; hx: number; hz: number; /** A lived-in house: its lit windows throw a pool of light round it at night. */ home?: boolean; /** The height of its floor above the ground (the porch deck): its light pool lies there. */ y?: number }
+export interface PathSeg { x: number; z: number; rot: number; len: number; /** Width: a footpath is PATH_W, the vehicle lane LANE_W. */ w?: number }
+export interface Prop { x: number; z: number; rot: number }
+export interface InteriorPlan {
+  /** The arcology's control block (sim/dome/controlBlock.ts) in this frame: its pipes and manifold are drawn with the floor dressing, its paths are among `segs`. */
+  control?: ControlBlockPlan;
+  segs: PathSeg[]; benches: Prop[]; crates: Prop[]; planters: Prop[]; signs: Prop[]; lamps: Array<{ x: number; z: number }>;
+  plaza: { x: number; z: number; r: number } | null;
+  /** Pools of window light round the houses (center, radius). */
+  glows: Array<{ x: number; z: number; r: number; y?: number; /** 'grow': the hydroponic bay's purple-white grow light (tinted pool). */ tint?: 'grow' }>;
+  /** The arcology's in-dome hydroponic bay (domeHydroPlan.ts), when the floor has room for one. */
+  hydro?: HydroPlan;
+}
+export const PATH_W = 0.3, LANE_W = 0.55, BENCH = { len: 0.17, dep: 0.06, seat: 0.075, back: 0.15 }, CRATE = 0.07;
+const STEP = 0.3;
+
+const hash = (n: number): number => { let h = (n | 0) * 374761393 + 668265263; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+
+import { vestibuleOf } from '../../sim/dome/vestibule';
+import { portVestibule } from '../../sim/dome/vehiclePort';
+import type { DomeTier } from '../../sim/dome/tiers';
+import { obstaclesOf, type ControlBlockPlan } from '../../sim/dome/controlBlock';
+import { hydroPlan, type HydroPlan } from './domeHydroPlan';
+
+export function interiorPlan(tier: string, r: number, angles: readonly number[], obstacles0: readonly Obstacle[], seed = 1, vehicles: readonly number[] = [], control: ControlBlockPlan | null = null): InteriorPlan {
+  // the control block stands on the floor like any building: nothing else is set on it
+  const obstacles: readonly Obstacle[] = control ? [...obstacles0, ...obstaclesOf(control)] : obstacles0;
+  const out: InteriorPlan = { segs: [], benches: [], crates: [], planters: [], signs: [], lamps: [], plaza: null, glows: [] };
+  if (tier !== 'glass' && tier !== 'arcology' && tier !== 'geodesic') return out;
+  const nearLane = (x: number, z: number): boolean => vehicles.some(a => { const al = x * Math.sin(a) + z * Math.cos(a), ac = Math.abs(x * Math.cos(a) - z * Math.sin(a)); return al > r * 0.4 && ac < LANE_W / 2 + 0.45; });
+  const free = (x: number, z: number, pad: number, inner = 0.9): boolean => Math.hypot(x, z) < r * inner && !nearLane(x, z) && !obstacles.some(o => Math.abs(x - o.x) < o.hx + pad && Math.abs(z - o.z) < o.hz + pad);
+  // a lit house throws its light on the lawn round it: the pool is centered a little toward the middle of the dome, so the lit part lies where the ground shows
+  // (centered on the house it hides under the floor; lying at porch height it washes the deck to white)
+  for (const o of obstacles) if (o.home) { const m = Math.max(o.hx, o.hz), d = Math.hypot(o.x, o.z) || 1, off = Math.min(d, m + 0.4); out.glows.push({ x: o.x - o.x / d * off, z: o.z - o.z / d * off, r: m * 1.5 + 0.35 }); }
+  // a lamp post by every lived-in house (on the side toward the middle of the dome, where its yard and porch usually lie)
+  for (const o of obstacles) if (o.home) { const m = Math.max(o.hx, o.hz) + 0.3, d = Math.hypot(o.x, o.z) || 1; if (d > m) { const x = o.x - o.x / d * m, z = o.z - o.z / d * m; if (free(x, z, 0.05, 1)) out.lamps.push({ x, z }); } }
+  const plazaR = Math.min(0.9, r * 0.11);
+  const plazaOk = free(0, 0, plazaR + 0.25, 1);
+  if (plazaOk) out.plaza = { x: 0, z: 0, r: plazaR };
+  const rho0 = r * 0.86, rho1 = plazaOk ? plazaR : r * 0.12;
+  // nothing on the floor stands inside an airlock's chamber or against its inner door: the chambers run in from the shell, so the floor's dressing stops short of them
+  const personLen = vestibuleOf(tier as DomeTier, r).len, portLen = portVestibule(tier as DomeTier, r)?.len ?? 0;
+  const innerOf = (len: number): number => r - len - 0.35;
+  angles.forEach((a, ai) => {
+    const inner = innerOf(personLen);
+    const sx = Math.sin(a), sz = Math.cos(a), px = sz, pz = -sx;   // along (outward) and across
+    // the path, in pieces of one step; a piece that would cross a building is left out (the path stops at its door and goes on after it)
+    const n = Math.max(0, Math.floor((rho0 - rho1) / STEP));
+    for (let i = 0; i < n; i++) {
+      const rho = rho0 - (i + 0.5) * STEP;
+      if (rho > Math.min(r * 0.88, inner)) continue;
+      const x = sx * rho, z = sz * rho;
+      if (free(x, z, PATH_W / 2 + 0.03) && free(sx * (rho + STEP / 2), sz * (rho + STEP / 2), PATH_W / 2) && free(sx * (rho - STEP / 2), sz * (rho - STEP / 2), PATH_W / 2)) out.segs.push({ x, z, rot: Math.atan2(sx, sz), len: STEP + 0.01 });
+    }
+    const onPath = (rho: number): boolean => out.segs.some(s => Math.hypot(s.x - sx * rho, s.z - sz * rho) < STEP * 0.6);
+    // benches: every few steps, alternating sides, facing the path
+    const bs = [0.74, 0.56, 0.4].map((f, k) => ({ rho: Math.min(r * f, inner - 0.1 - k * 0.0), side: (k + ai) % 2 ? 1 : -1 }));
+    for (const b of bs) {
+      if (!onPath(b.rho)) continue;
+      const off = PATH_W / 2 + BENCH.dep / 2 + 0.06, x = sx * b.rho + px * off * b.side, z = sz * b.rho + pz * off * b.side;
+      if (free(x, z, BENCH.len / 2 + 0.04)) {
+        out.benches.push({ x, z, rot: Math.atan2(-b.side * sz, b.side * sx) });
+        // a lamp post at every other bench, its pool of light reaching across the path
+        if (out.lamps.length < 9 && (b.rho === bs[0].rho || b.rho === bs[2].rho)) out.lamps.push({ x: x + sx * 0.14, z: z + sz * 0.14 });
+      }
+    }
+    // two lamp posts flank the inner door
+    for (const side of [-1, 1]) { const x = sx * Math.min(r * 0.86, inner - 0.05) + px * 0.5 * side, z = sz * Math.min(r * 0.86, inner - 0.05) + pz * 0.5 * side; if (free(x, z, 0.05, 0.97)) out.lamps.push({ x, z }); }
+    // the door: a crate stack off the lane (a supply drop), a sign on the other side
+    const dr = Math.min(r * 0.82, inner - 0.15);
+    for (const [side, kind] of [[1, 'crate'], [-1, 'sign']] as const) {
+      const off = 0.62, x = sx * dr + px * off * side, z = sz * dr + pz * off * side;
+      if (!free(x, z, 0.2, 0.95)) continue;
+      (kind === 'crate' ? out.crates : out.signs).push({ x, z, rot: Math.atan2(sx, sz) + hash(seed + ai) * 0.3 });
+    }
+  });
+  // a ring path round the middle of the dome, in pieces; the pieces a building or a spoke already covers are left out
+  { const rr = r * 0.6, n = Math.floor(2 * Math.PI * rr / STEP);
+    for (let i = 0; i < n; i++) {
+      const a = (i + 0.5) * 2 * Math.PI / n, x = Math.sin(a) * rr, z = Math.cos(a) * rr, d = 2 * Math.PI / n * rr + 0.02;
+      if (!free(x, z, PATH_W / 2 + 0.03)) continue;
+      // where a spoke crosses, the ring leaves a gap (the spoke's own curbs run through, with no dark bar across the path)
+      if (angles.some(an => Math.abs(Math.atan2(Math.sin(a - an), Math.cos(a - an))) * rr < PATH_W / 2 + d / 2 + 0.02)) continue;
+      const a0 = i * 2 * Math.PI / n, a1 = (i + 1) * 2 * Math.PI / n;
+      if (!free(Math.sin(a0) * rr, Math.cos(a0) * rr, PATH_W / 2) || !free(Math.sin(a1) * rr, Math.cos(a1) * rr, PATH_W / 2)) continue;
+      out.segs.push({ x, z, rot: Math.atan2(Math.cos(a), -Math.sin(a)), len: d });
+    }
+    // benches on the ring, facing inward
+    for (let i = 0; i < 8; i++) {
+      const a = (i + 0.5) * Math.PI / 4 + 0.2, off = rr + PATH_W / 2 + BENCH.dep / 2 + 0.06, x = Math.sin(a) * off, z = Math.cos(a) * off;
+      if (out.segs.some(s => Math.hypot(s.x - Math.sin(a) * rr, s.z - Math.cos(a) * rr) < STEP * 0.6) && free(x, z, BENCH.len / 2 + 0.04) && !angles.some(an => Math.abs(Math.atan2(Math.sin(a - an), Math.cos(a - an))) < 0.2)) { out.benches.push({ x, z, rot: Math.atan2(-Math.sin(a), -Math.cos(a)) }); if (i % 2 === 0 && out.lamps.length < 14) out.lamps.push({ x: x + Math.cos(a) * 0.16, z: z - Math.sin(a) * 0.16 }); }
+    }
+  }
+  // the vehicle sally port: a paved lane from its inner door in to a parking pad (trucks stop on pavement, never on the lawn); nothing is set in its way
+  for (const a of vehicles) {
+    const sx = Math.sin(a), sz = Math.cos(a), r1 = r * 0.5;
+    const vin = innerOf(portLen);
+    for (let rho = Math.min(r * 0.86, vin); rho > r1; rho -= STEP) {
+      const x = sx * (rho - STEP / 2), z = sz * (rho - STEP / 2);
+      if (Math.hypot(x, z) >= r * 0.92 || obstacles.some(o => Math.abs(x - o.x) < o.hx + LANE_W / 2 + 0.03 && Math.abs(z - o.z) < o.hz + LANE_W / 2 + 0.03)) break;
+      out.segs.push({ x, z, rot: Math.atan2(sx, sz), len: STEP + 0.01, w: LANE_W });
+    }
+    // lamp posts down both sides of the lane, every few steps, so the truck lane reads lit and clean at night
+    const px = Math.cos(a), pz = -Math.sin(a);
+    for (let rho = Math.min(r * 0.8, vin - 0.1), k = 0; rho > r1 && k < 6; rho -= STEP * 3, k++) for (const side of [-1, 1]) {
+      const x = sx * rho + px * 0.75 * side, z = sz * rho + pz * 0.75 * side;      // (beside the poured lane and its pad, never on them)
+      if (Math.hypot(x, z) < r * 0.93 && !obstacles.some(o => Math.abs(x - o.x) < o.hx + 0.05 && Math.abs(z - o.z) < o.hz + 0.05)) out.lamps.push({ x, z });
+    }
+  }
+  // the control block: footpaths from the yard's service airlock in to the ring path and from the ring path to its door, lamp posts at the door and the manifold, pools of light
+  if (control) {
+    out.control = control;
+    for (const pl of control.paths) for (let i = 1; i < pl.length; i++) {
+      const [ax, az] = pl[i - 1], [bx, bz] = pl[i], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L / STEP));
+      for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t; if (!nearLane(x, z) && !obstacles0.some(o => Math.abs(x - o.x) < o.hx + PATH_W / 2 && Math.abs(z - o.z) < o.hz + PATH_W / 2)) out.segs.push({ x, z, rot: Math.atan2(bx - ax, bz - az), len: L / n + 0.01 }); }
+    }
+    const [dx, dz] = control.landing, ux = Math.sin(control.yaw + Math.PI), uz = Math.cos(control.yaw + Math.PI), lx = Math.cos(control.yaw), lz = -Math.sin(control.yaw);
+    for (const sd of [-1, 1]) out.lamps.push({ x: dx + lx * 0.5 * sd - ux * 0.0, z: dz + lz * 0.5 * sd });
+    out.lamps.push({ x: control.manifold[0] - control.yardDoor[0] * 0.02 + 0, z: control.manifold[1] });
+    out.glows.push({ x: dx - ux * 0.15, z: dz - uz * 0.15, r: 1.5 }, { x: control.manifold[0], z: control.manifold[1], r: 0.9 });
+    void ux; void uz;
+  }
+  if (out.plaza) {
+    const k = 6, pr = out.plaza.r + 0.2;
+    for (let i = 0; i < k; i++) {
+      const a = (i + 0.5) * Math.PI * 2 / k, x = Math.sin(a) * pr, z = Math.cos(a) * pr;
+      if (angles.some(an => Math.abs(Math.atan2(Math.sin(a - an), Math.cos(a - an))) < 0.32)) continue;   // keep the paths' mouths open
+      if (free(x, z, 0.1, 1)) out.planters.push({ x, z, rot: a });
+    }
+    for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3 + 0.5, x = Math.sin(a) * (out.plaza.r + 0.02), z = Math.cos(a) * (out.plaza.r + 0.02); if (free(x, z, 0.05, 1)) out.lamps.push({ x, z }); }
+  }
+  // the arcology's hydroponic bay: the last thing set on the floor, in the first free patch clear of every building, path, bench, crate, sign, planter and lamp
+  if (tier === 'arcology') {
+    const near = (x: number, z: number, pad: number): boolean =>
+      out.segs.some(s => Math.hypot(s.x - x, s.z - z) < (s.w ?? PATH_W) / 2 + s.len / 2 + pad)
+      || [...out.benches, ...out.crates, ...out.signs, ...out.planters, ...out.lamps].some(q => Math.hypot(q.x - x, q.z - z) < 0.14 + pad)
+      || (out.plaza !== null && Math.hypot(out.plaza.x - x, out.plaza.z - z) < out.plaza.r + 0.1 + pad);
+    const hy = hydroPlan(r, (x, z) => free(x, z, 0.05, 0.9) && !near(x, z, 0.04), seed);
+    if (hy) { out.hydro = hy; out.glows.push(...hy.glows); }
+  }
+  return out;
+}

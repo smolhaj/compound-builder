@@ -53,14 +53,16 @@ export interface SeasonParams {
   cold: number;
   /** Damp, dull ground (Pacific NW winters). */
   wet: number;
+  /** Winter hoar-frost / thin patchy snow on open ground where little snow lies (visual only; see SeasonClimate.rime). */
+  rime: number;
 }
 
 export const SEASON_KEYS: readonly (keyof SeasonParams)[] = [
-  'fall', 'bare', 'fresh', 'bloom', 'snow', 'dormant', 'dry', 'litter', 'ice', 'cold', 'wet',
+  'fall', 'bare', 'fresh', 'bloom', 'snow', 'dormant', 'dry', 'litter', 'ice', 'cold', 'wet', 'rime',
 ];
 
 export function zeroSeasonParams(): SeasonParams {
-  return { fall: 0, bare: 0, fresh: 0, bloom: 0, snow: 0, dormant: 0, dry: 0, litter: 0, ice: 0, cold: 0, wet: 0 };
+  return { fall: 0, bare: 0, fresh: 0, bloom: 0, snow: 0, dormant: 0, dry: 0, litter: 0, ice: 0, cold: 0, wet: 0, rime: 0 };
 }
 
 /** Climate of one location. Days are days of the year (Jan 1 = 1). */
@@ -105,6 +107,11 @@ export interface SeasonClimate {
   freeze: boolean;
   /** Damp, dull winter ground (PNW). */
   wetWinter: number;
+  /**
+   * Winter hoar-frost / thin patchy snow on the open ground where the region has little lying snow (0 = none). Visual only: it shows
+   * while it is cold and fades as real snow cover builds, so a snowless winter still reads as winter (PNW lowlands: frosted grass, damp).
+   */
+  rime: number;
 }
 
 const BASE: Omit<SeasonClimate, 'id'> = {
@@ -114,7 +121,7 @@ const BASE: Omit<SeasonClimate, 'id'> = {
   snow: 0.88, snowOn: 334, snowFull: 348, snowMelt: 66, snowGone: 84, weatherSnow: 1,
   dormant: 1, dormantOn: 300, greenUp: 105,
   dry: 0, dryStart: 200, dryFull: 228, dryEnd: 320,
-  freeze: true, wetWinter: 0,
+  freeze: true, wetWinter: 0, rime: 0,
 };
 
 export const CLIMATES: Record<string, SeasonClimate> = {
@@ -134,7 +141,7 @@ export const CLIMATES: Record<string, SeasonClimate> = {
     ...BASE, id: 'pacific_northwest', blaze: 0.75, palette: [0.04, 0.18, 0.68, 0.1],
     turnStart: 268, peak: 296, dropEnd: 322, leafOut: 104, bloomDay: 88,
     snow: 0, weatherSnow: 0.55, dormant: 0.15, dormantOn: 320, greenUp: 70,
-    freeze: false, wetWinter: 0.55,
+    freeze: false, wetWinter: 0.55, rime: 0.6,
   },
   deep_south: {
     ...BASE, id: 'deep_south', blaze: 0.38, palette: [0.1, 0.22, 0.18, 0.5],
@@ -275,6 +282,8 @@ export function seasonTargets(c: SeasonClimate, d: number): SeasonParams {
   const fallen = late ? sstep(c.peak - 14, c.dropEnd - 6, d) : 0.3 * (1 - sstep(c.greenUp - 30, c.greenUp + 4, d));
   p.litter = leaves * fallen * (1 - Math.min(1, p.snow * 1.1));
   p.wet = c.wetWinter * window(d, 290, 320, 75, 110);
+  // Rime: the snow window's own months (Dec–Feb), gone by the end of February, and only where snow does not lie (it gives way to real cover)
+  p.rime = c.rime * window(d, c.snowOn, c.snowFull, c.snowMelt - 24, c.snowGone - 28) * (1 - Math.min(1, p.snow * 2));
   return p;
 }
 
@@ -334,6 +343,46 @@ export const SEASON_TAU_DAYS = 2.5;
 /** Easing time constant in real seconds while a Settings override changes. */
 export const SEASON_TAU_OVERRIDE_S = 0.6;
 
+/**
+ * The slow climate disasters on the drawn ground (sim/climateLook.ts through the game): `scorch` dries and thins the lawns and crowns, `snow`
+ * is a lying pack that no season melts, `freeze` locks the water under ice. All 0-1; all zeros change nothing (the same object comes back).
+ */
+export interface ClimateOverlay { scorch: number; snow: number; freeze: number }
+export const NO_OVERLAY: ClimateOverlay = { scorch: 0, snow: 0, freeze: 0 };
+
+/**
+ * Bend a day's season targets by the climate overlay. Pure; only raises the winter-ish parameters for cold and the dry ones for heat, never
+ * lowers anything the season already set, and every value stays 0-1 (so it eases through the controller's own smoothing, no popping).
+ */
+export function applyClimateOverlay(t: SeasonParams, c: SeasonClimate, o: ClimateOverlay | undefined): SeasonParams {
+  if (!o || (o.scorch <= 0 && o.snow <= 0 && o.freeze <= 0)) return t;
+  const cl = (x: number) => Math.max(0, Math.min(1, Number.isFinite(x) ? x : 0));
+  const sc = cl(o.scorch), sn = cl(o.snow), fz = cl(o.freeze);
+  const r: SeasonParams = { ...t };
+  // heat: tan, brittle lawns (dry and dormant read the same shader paths), crowns thin and brown a little, nothing flushes green
+  if (sc > 0) {
+    const live = 1 - Math.min(1, t.snow * 1.5);
+    r.dry = Math.max(r.dry, sc * live);
+    r.dormant = Math.max(r.dormant, 0.55 * sc * live);
+    r.fall = Math.max(r.fall, 0.3 * sc * live);
+    r.bare = Math.max(r.bare, 0.2 * sc * c.bareMax * live);
+    r.fresh = r.fresh * (1 - sc);
+    r.bloom = r.bloom * (1 - sc);
+  }
+  // cold: a pack that stays (more than the calendar's own snow), frozen water, dead brown grass, bare crowns, no spring
+  if (sn > 0) r.snow = Math.max(r.snow, sn);
+  if (fz > 0) {
+    r.ice = Math.max(r.ice, fz);
+    r.cold = Math.max(r.cold, fz);
+    r.dormant = Math.max(r.dormant, 0.9 * fz);
+    r.bare = Math.max(r.bare, c.bareMax * fz);
+    r.fresh = r.fresh * (1 - fz);
+    r.bloom = r.bloom * (1 - fz);
+  }
+  r.litter = r.litter * (1 - Math.min(1, r.snow * 1.1));
+  return r;
+}
+
 export interface SeasonFrame {
   locationId: string | null | undefined;
   /** Day of the year (1–365) of the game calendar. */
@@ -343,6 +392,8 @@ export interface SeasonFrame {
   mode: SeasonMode;
   /** Real seconds since last frame. */
   dt: number;
+  /** The slow climate kinds' bend on the ground (heat, a perennial snow pack, frozen water); omitted = none. */
+  overlay?: ClimateOverlay;
 }
 
 /**
@@ -362,7 +413,7 @@ export class SeasonController {
   update(f: SeasonFrame): SeasonParams {
     const climate = climateFor(f.locationId);
     const doy = f.mode === 'auto' ? f.doy : overrideDay(f.mode, climate);
-    const target = seasonTargets(climate, doy);
+    const target = applyClimateOverlay(seasonTargets(climate, doy), climate, f.overlay);
     const loc = f.locationId ?? '';
     const jump = !Number.isFinite(this._lastTotal) || f.totalDays < this._lastTotal || f.totalDays - this._lastTotal > 40;
     const snap = this._loc !== loc || jump;

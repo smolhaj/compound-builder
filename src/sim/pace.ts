@@ -8,7 +8,7 @@
  */
 import { buildRate, workHoursPerDay } from './family';
 import { isFinished } from './construction';
-import { hoursLeft } from './crews';
+import { CREW_WEEK, crewHoursLeft, crewsOn, hoursLeft } from './crews';
 import { isAway } from './rescue';
 import { runFinished, type PerimeterRun } from './perimeter';
 import type { GameState } from './state';
@@ -52,11 +52,22 @@ const runLeft = (r: PerimeterRun) => (runFinished(r) ? 0 : Math.max(0, r.hours -
 /** The queue the family works through, oldest first: structures, then lines, then hardening (as engine.subStep picks them). */
 export interface QueueItem { id: string; name: string; hours: number }
 
+/** Hours a week a hired crew puts in (four people, 9 hours, 5 weekdays). */
+export const CREW_WEEK_HOURS = CREW_WEEK;
+
+const crewed = (s: GameState, id: string): boolean => (s.crews ?? []).some(c => c.target === id);
+
+/** Weeks the hired crews need for what is left on a building or a run (null: no crew on it); several crews on a run work side by side. */
+export function crewWeeksFor(s: GameState, id: string): number | null {
+  return crewed(s, id) ? crewHoursLeft(s, id) / (CREW_WEEK_HOURS * crewsOn(s, id)) : null;
+}
+
 export function workQueue(s: GameState): QueueItem[] {
   const out: QueueItem[] = [];
   const first = s.focus;
-  for (const st of s.structures) if (!isFinished(st)) out.push({ id: st.id, name: st.kind, hours: hoursLeft(st) });
-  for (const r of s.perimeter) if (!runFinished(r)) out.push({ id: r.id, name: r.kind, hours: runLeft(r) });
+  // a building with a hired crew on it is the crew's work, not the family's
+  for (const st of s.structures) if (!isFinished(st) && !crewed(s, st.id)) out.push({ id: st.id, name: st.kind, hours: hoursLeft(st) });
+  for (const r of s.perimeter) if (!runFinished(r) && !crewed(s, r.id)) out.push({ id: r.id, name: r.kind, hours: runLeft(r) });
   for (const j of s.hardenJobs) if (j.finishedAt === null) out.push({ id: j.id, name: 'hardening', hours: Math.max(0, j.hours - j.done) });
   // "work on this first" (sim/priority.ts) jumps the queue
   const i = first ? out.findIndex(q => q.id === first) : -1;
@@ -68,6 +79,8 @@ export const totalHoursLeft = (s: GameState): number => workQueue(s).reduce((a, 
 
 /** Weeks until the queue has worked through `id` (inclusive), at the family's pace. */
 export function weeksUntil(s: GameState, id: string, pace = paceOf(s)): number | null {
+  const cw = crewWeeksFor(s, id);
+  if (cw !== null) return cw;
   if (pace.perWeek <= 0) return null;
   let h = 0;
   for (const q of workQueue(s)) { h += q.hours; if (q.id === id) return h / pace.perWeek; }
@@ -90,14 +103,15 @@ export function eta(weeks: number | null): string {
 export function slowHint(s: GameState, weeks: number | null, pace = paceOf(s), slow = 6): string | null {
   if (weeks === null) return 'No one is free to build.';
   if (weeks < slow) return null;
-  const parts: string[] = [];
+  const parts: string[] = [], crewed = (s.crews ?? []).length > 0;   // (a crew already on the work: do not tell the player to hire one)
   if (pace.siteDays !== undefined) {
     parts.push(`the family is on the place only about ${pluralize(Math.round(pace.siteDays * 10) / 10, 'day')} a week (Friday night to Sunday afternoon)`);
-    parts.push('hire a crew for the weekdays');
-    parts.push('or move in full time (Family tab)');
+    if (!crewed) parts.push('hire a crew for the weekdays');
+    parts.push(`${crewed ? '' : 'or '}move in full time (Family tab)`);
     return `Slow going: ${parts.join('; ')}.`;
   }
   if (pace.employed.length) parts.push(`${pace.employed.join(' and ')} ${pace.employed.length > 1 ? 'work' : 'works'} in town, so building waits for weekends (quit the job in the Family tab)`);
+  if (crewed) return parts.length ? `Slow going: ${parts.join('; ')}.` : null;
   parts.push('or hire a crew');
   return `Slow going: ${parts.join('; ')}.`;
 }

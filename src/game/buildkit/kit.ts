@@ -7,6 +7,13 @@
  * units. Footprints are in cells; `rot` turns in quarter turns.
  */
 import type { KitMaterialId } from './materials';
+import { TIER, DOME_TIERS, parseDomeKind, withSizedDomes } from '../../sim/dome/tiers';
+import { rectVsCircle } from '../../sim/dome/siting';
+import { BUNKER_PROBLEM_TEXT } from '../../sim/dome/bunker';
+import { CONTROL_PROBLEM_TEXT } from '../../sim/dome/controlBlock';
+
+const TIER_CELLS = Object.fromEntries(DOME_TIERS.map(t => [t, TIER[t].cells])) as Record<(typeof DOME_TIERS)[number], number>;
+const TIER_BLURB = Object.fromEntries(DOME_TIERS.map(t => [t, TIER[t].blurb])) as Record<(typeof DOME_TIERS)[number], string>;
 
 /** World units per build cell (3 m). */
 export const CELL = 0.5;
@@ -24,7 +31,7 @@ export interface KitPieceDef {
   /** Steepest ground (rise / run) under the footprint before it needs a bigger pad. */
   maxSlope: number;
   /** Build-menu group and one-line description. */
-  category: 'home' | 'work' | 'food' | 'sanitation' | 'water' | 'power' | 'bunker' | 'defense';
+  category: 'home' | 'work' | 'food' | 'sanitation' | 'water' | 'power' | 'bunker' | 'defense' | 'enclosure';
   blurb: string;
   /** Floor height above the pad (walking height inside) and porch depth in front of the +z wall (world units). */
   floorY: number;
@@ -44,7 +51,7 @@ export interface KitPieceDef {
    * don't clash with what stands above them); entrances, wells, cellars and
    * septic fields reach both. Default surface.
    */
-  level?: 'surface' | 'underground' | 'both';
+  level?: 'surface' | 'underground' | 'both' | 'cover';
   /** People it shelters in an emergency (bunker rooms). */
   shelters?: number;
   /** Floodlights on a mast: a hard white lamp over the approach at night, with power (towers.ts tier 4+). */
@@ -540,7 +547,7 @@ export const GATEHOUSE_ORDER: readonly string[] = ['gate_garage', 'motor_court',
 const room = (id: string, name: string, cx: number, cz: number, blurb: string, shelters = 0, level: 'underground' | 'both' = 'underground'): KitPieceDef => ({
   id, name, category: 'bunker', blurb, cellsX: cx, cellsZ: cz, frontCells: 0,
   parts: { foundation: 'concrete', walls: 'concrete', roof: 'concrete' },
-  maxSlope: level === 'both' ? 0.3 : 9, floorY: 0, porch: 0, sleeps: 0, light: [0, 0.24, 0], level, shelters,
+  maxSlope: level === 'both' ? 0.3 : 9, floorY: 0, porch: 0, sleeps: 0, light: [0, 0.37, 0], level, shelters,
 });
 export const BUNKER_KIT: KitPieceDef[] = [
   room('bunker_hatch', 'Bunker hatch', 1, 1, 'The way down: a steel hatch in a concrete collar, a ladder down a 16 ft shaft, a blast door at the bottom. Easy to hide under a woodpile.', 0, 'both'),
@@ -558,7 +565,23 @@ export const BUNKER_KIT: KitPieceDef[] = [
 /** Underground menu order. */
 export const BUNKER_ORDER: readonly string[] = BUNKER_KIT.map(d => d.id);
 
-export const KIT: Record<string, KitPieceDef> = Object.fromEntries([ORCHARD_TERRACED, CABIN_VILLAGE, HELIPAD, TOWER_POD, STILTED_HOUSE, BOAT_DOCK, MARINA, POLYTUNNEL, HIGH_TUNNEL, AQUAPONICS, LODGE, LODGE_PLINTH, LODGE_SOLAR, STONE_HOUSE, TIMBER_FRAME_HOUSE, CONTAINER_HOUSE, ADOBE_HOUSE, APIARY, FORGE, SUGAR_SHACK, BARNYARD, WOOD_OVEN, GATE_GARAGE_KIT, MOTOR_COURT_KIT, VEHICLE_YARD_KIT, TIMBER_CABIN, LOG_HOUSE, FARMHOUSE, TRAILER, TRAVEL_TRAILER, RV_CAMPER, MODULAR_HOME, BARN, COTTAGE, GUEST_HOUSE, MOMS_HOUSE, METAL_GARAGE, GARAGE_SOLAR, OUTHOUSE, WORKSHOP, ROOT_CELLAR, CHICKEN_COOP, GARDEN, FIELD, GREENHOUSE, GREENHOUSE_HEATED, ORCHARD, ORCHARD_GROVE, POND, RESERVOIR, SHEEP_BARN, EQUIPMENT_YARD, TERRACE_STAIR, TERRACE_RAMP, ...UTILITY_KIT, ...BUNKER_KIT, ...TOWER_KIT].map(d => [d.id, d]));
+// ── Enclosure (sim/dome/): a shell over part of the property; the family builds whatever it likes under it ──
+/** A dome stands over other buildings: it takes no pad, does not clash with what is under it, and is judged on whether anything is cut by its wall. */
+const dome = (id: string, name: string, cells: number, blurb: string, maxSlope: number, parts: KitPieceDef['parts'], cover = true): KitPieceDef => ({
+  id, name, category: 'enclosure', blurb, cellsX: cells, cellsZ: cells, frontCells: 0, parts, maxSlope, floorY: 0, porch: 0, sleeps: 0, light: null, ...(cover ? { level: 'cover' as const } : {}),
+});
+export const DOME_KIT: KitPieceDef[] = [
+  dome('dome_earthen', 'Earthen dome', TIER_CELLS.earthen, TIER_BLURB.earthen, 0.35, { foundation: 'fieldstone', walls: 'adobe', roof: 'earth' }, false),   // (a solid earthbag hut: an ordinary building on its own pad, nothing stands under it)
+  dome('dome_geodesic', 'Geodesic dome', TIER_CELLS.geodesic, TIER_BLURB.geodesic, 0.3, { foundation: 'concrete', walls: 'aluminum', roof: 'polycarb' }),
+  dome('dome_glass', 'Glass & steel dome', TIER_CELLS.glass, TIER_BLURB.glass, 0.3, { foundation: 'concrete', walls: 'steel', roof: 'glass' }),
+  dome('dome_arcology', 'Arcology dome', TIER_CELLS.arcology, TIER_BLURB.arcology, 0.35, { foundation: 'concrete', walls: 'steel', roof: 'polycarb' }),
+];
+/** The Enclosure menu order. */
+export const DOME_ORDER: readonly string[] = DOME_KIT.map(d => d.id);
+
+const KIT_BASE: Record<string, KitPieceDef> = Object.fromEntries([...DOME_KIT, ORCHARD_TERRACED, CABIN_VILLAGE, HELIPAD, TOWER_POD, STILTED_HOUSE, BOAT_DOCK, MARINA, POLYTUNNEL, HIGH_TUNNEL, AQUAPONICS, LODGE, LODGE_PLINTH, LODGE_SOLAR, STONE_HOUSE, TIMBER_FRAME_HOUSE, CONTAINER_HOUSE, ADOBE_HOUSE, APIARY, FORGE, SUGAR_SHACK, BARNYARD, WOOD_OVEN, GATE_GARAGE_KIT, MOTOR_COURT_KIT, VEHICLE_YARD_KIT, TIMBER_CABIN, LOG_HOUSE, FARMHOUSE, TRAILER, TRAVEL_TRAILER, RV_CAMPER, MODULAR_HOME, BARN, COTTAGE, GUEST_HOUSE, MOMS_HOUSE, METAL_GARAGE, GARAGE_SOLAR, OUTHOUSE, WORKSHOP, ROOT_CELLAR, CHICKEN_COOP, GARDEN, FIELD, GREENHOUSE, GREENHOUSE_HEATED, ORCHARD, ORCHARD_GROVE, POND, RESERVOIR, SHEEP_BARN, EQUIPMENT_YARD, TERRACE_STAIR, TERRACE_RAMP, ...UTILITY_KIT, ...BUNKER_KIT, ...TOWER_KIT].map(d => [d.id, d]));
+/** The kit, and the domes the player sized (`dome_geodesic_9`: the same piece 9 cells across; see sim/dome/tiers.ts). */
+export const KIT: Record<string, KitPieceDef> = withSizedDomes(KIT_BASE, (b, p) => ({ ...b, cellsX: p.cells, cellsZ: p.cells, id: `${b.id}_${p.cells}` }));
 /** Build-menu order. */
 /** Rigs a joiner brought (sim/joinerHome.ts): in the build menu only while one is waiting for a pad. */
 export const RIG_ORDER: readonly string[] = ['travel_trailer', 'rv_camper'];
@@ -647,15 +670,20 @@ export interface SiteQuery {
   rule?(kind: string, x: number, z: number): PlaceProblem | null;
 }
 
-export type PlaceProblem = 'cross_slope' | 'needs_house' | 'needs_slope' | 'no_climb' | 'no_creek' | 'no_head' | 'no_water' | 'not_connected' | 'not_on_bank' | 'not_shore' | 'off_parcel' | 'overlaps' | 'pad_clash' | 'thin_cover' | 'too_deep' | 'too_much_climb' | 'too_steep' | 'water';
+export type PlaceProblem = 'cross_slope' | 'needs_house' | 'needs_slope' | 'no_climb' | 'no_creek' | 'no_head' | 'no_water' | 'not_connected' | 'not_on_bank' | 'not_shore' | 'off_parcel' | 'overlaps' | 'pad_clash' | 'pad_over_road' | 'straddles_dome' | 'straddles_skirt' | 'airlock_lane' | 'utility_lane' | 'skirt_too_shallow' | 'earthen_hut' | 'thin_cover' | 'too_deep' | 'too_much_climb' | 'too_steep' | 'water' | 'water_near_dome' | 'control_block' | 'control_path';
 
 const levelOf = (d: KitPieceDef) => d.level ?? 'surface';
 /** Do pieces at these levels compete for the same ground? (Bunker rooms go under the yard and houses.) */
-const levelsMeet = (a: KitPieceDef, b: KitPieceDef) => levelOf(a) === 'both' || levelOf(b) === 'both' || levelOf(a) === levelOf(b);
+const levelsMeet = (a: KitPieceDef, b: KitPieceDef) => levelOf(a) === 'cover' || levelOf(b) === 'cover' ? levelOf(a) === levelOf(b) : levelOf(a) === 'both' || levelOf(b) === 'both' || levelOf(a) === levelOf(b);
+/** The shell of a dome piece placed at (x, z): a circle inscribed in its square footprint. */
+export const domeCircle = (d: KitPieceDef, x: number, z: number) => ({ x, z, r: d.cellsX * CELL / 2 });
+
+/** How far past a dome's footprint water must stay (world units: the graded pad and terraces, the plant yard and the 40 ft kill zone). */
+export const DOME_WATER_MARGIN = 2.5;
 
 /** Why a piece can't go here (null = it can). Underground pieces also need underground.ts's rules. */
 export function placementProblem(def: KitPieceDef, x: number, z: number, rot: number, site: SiteQuery, placed: readonly Placed[]): PlaceProblem | null {
-  const below = levelOf(def) === 'underground';
+  const below = levelOf(def) === 'underground', cover = levelOf(def) === 'cover', round = parseDomeKind(def.id) !== null;
   const r = footprint(def, x, z, rot, !below);
   const N = 4;
   const hs: number[][] = [];
@@ -672,13 +700,38 @@ export function placementProblem(def: KitPieceDef, x: number, z: number, rot: nu
     const row: number[] = [];
     for (let j = 0; j <= N; j++) {
       const [px, pz] = spot(i, j);
+      if (round && Math.hypot(px - x, pz - z) > hx + 1e-6) { row.push(site.height(px, pz)); continue; }    // (a dome is a circle: the square's corners are not its ground)
       if (!site.owned(px, pz)) return 'off_parcel';
       if (def.waterside) { if (site.water(px, pz)) wet++; else dry++; }
       else if (site.water(px, pz)) return 'water';
-      if (!below && site.blocked?.(px, pz)) return 'overlaps';
+      if (!below && !cover && site.blocked?.(px, pz)) return 'overlaps';
       row.push(site.height(px, pz));
     }
     hs.push(row);
+  }
+  // the 5 x 5 samples above are 1 to 1.5 u apart on a big footprint: a creek (1.2 u wide), the drive (0.55 u) or the county road can slip between them,
+  // so the things that are thin lines are tested again on a grid no wider than a drive (0.3 u): water, the camp, the drive, the road's banks, the lot's edge.
+  // The ground graded for the piece reaches 0.06 u past its footprint, so what it must keep clear of is tested out to there.
+  if (!turned) {
+    const m = below ? 0 : 0.06, x0 = r.x0 - m, x1 = r.x1 + m, z0 = r.z0 - m, z1 = r.z1 + m;
+    const nx = Math.min(28, Math.ceil((x1 - x0) / 0.3)), nz = Math.min(28, Math.ceil((z1 - z0) / 0.3));
+    for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) {
+      const px = x0 + (x1 - x0) * i / nx, pz = z0 + (z1 - z0) * j / nz;
+      if (round && Math.hypot(px - x, pz - z) > hx + 1e-6) continue;
+      const inside = px >= r.x0 && px <= r.x1 && pz >= r.z0 && pz <= r.z1;
+      if (inside && !site.owned(px, pz)) return 'off_parcel';
+      if (inside && !def.waterside && site.water(px, pz)) return 'water';
+      if (!below && !cover && site.blocked?.(px, pz)) return 'overlaps';
+    }
+  }
+  // a dome keeps off water by more than its footprint (owner, 2026-11-21): its graded pad and terraces, the plant yard and the 40 ft kill zone reach about this far past the footprint,
+  // so a river or pond that close would run over the earthwork
+  if (round && !below) {
+    const M = DOME_WATER_MARGIN, nn = Math.min(40, Math.ceil((2 * (hx + M)) / 0.3));
+    for (let i = 0; i <= nn; i++) for (let j = 0; j <= nn; j++) {
+      const px = x - hx - M + 2 * (hx + M) * i / nn, pz = z - hz - M + 2 * (hz + M) * j / nn;
+      if (Math.hypot(px - x, pz - z) <= hx + M && site.water(px, pz)) return 'water_near_dome';
+    }
   }
   // steepest grade across the footprint along either axis
   let grade = 0;
@@ -719,6 +772,9 @@ export function placementProblem(def: KitPieceDef, x: number, z: number, rot: nu
   for (const p of placed) {
     if (host && p.id === host.id) continue;
     const od = KIT[p.kind];
+    // a dome's wall must not cut through a building (or a building's footprint through a dome's wall): inside and clear are both fine
+    if (cover && levelOf(od) !== 'underground' && levelOf(od) !== 'cover' && rectVsCircle(domeCircle(def, x, z), footprint(od, p.x, p.z, p.rot, true)) === 'straddles') return 'straddles_dome';
+    if (levelOf(od) === 'cover' && !below && !cover && rectVsCircle(domeCircle(od, p.x, p.z), r) === 'straddles') return 'straddles_dome';
     if (!levelsMeet(def, od)) continue;
     const o = footprint(od, p.x, p.z, p.rot, levelOf(od) !== 'underground');
     if (r.x0 < o.x1 && r.x1 > o.x0 && r.z0 < o.z1 && r.z1 > o.z0) return 'overlaps';
@@ -729,6 +785,7 @@ export function placementProblem(def: KitPieceDef, x: number, z: number, rot: nu
 export const PROBLEM_TEXT: Record<PlaceProblem, string> = {
   off_parcel: 'Outside your land',
   water: 'In the creek',
+  water_near_dome: 'Too close to water: move the dome or pick another spot (its pad, plant yard and cleared ground need dry land)',
   too_steep: 'Too steep — find flatter ground',
   overlaps: 'Overlaps another building',
   not_connected: 'Start a bunker at a hatch or stairwell, then add rooms wall to wall',
@@ -739,6 +796,10 @@ export const PROBLEM_TEXT: Record<PlaceProblem, string> = {
   too_much_climb: 'The ground climbs too much along it: a stair takes up to 12 ft, a ramp 4 ft. Terrace the slope or switch back',
   cross_slope: 'The ground falls away sideways across it: turn it (R) to run up the hill, not across',
   pad_clash: 'Its graded pad would cut into a neighbor\'s pad at another level',
+  ...BUNKER_PROBLEM_TEXT,
+  ...CONTROL_PROBLEM_TEXT,
+  straddles_dome: 'The dome\'s wall would cut through a building (or a building would stand across the wall): put it wholly inside or wholly outside',
+  pad_over_road: 'Its flat ground (and the wall that holds it) would be graded over the drive, the camp or the road\'s bank: move it clear of the road',
   no_water: 'Your land has no lake or river wide enough for a dock',
   not_shore: 'A dock runs from dry land out over the water: put one end on the bank and the other in the lake (R turns it)',
   no_creek: 'No creek runs through your land: a turbine needs falling water',

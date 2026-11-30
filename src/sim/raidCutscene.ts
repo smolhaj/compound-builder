@@ -10,6 +10,7 @@
  *  raidReport  what the aftermath card says: who was hurt, killed or taken, what
  *              was lost, how many raiders are left on the drive.
  */
+import { raidBreakdown, type RaidBreakdown } from './raidBreakdown';
 import { withKnownWalls } from './perimeter';
 import type { Battle, RaidFacts } from './battleTypes';
 import type { RaidOrder } from './raidOrders';
@@ -17,7 +18,9 @@ import type { ScoutPlan } from './scoutPlans';
 import { resolve, type Outcome, type Stance } from './encounters';
 import { newDamage } from './raidDamage';
 import { decorateDefenders } from './defenderMoments';
+import { lockFacts, planLockdown } from './lockdown';
 import { ASSAULT_EXTRA } from './houseAssault';
+import { raidClass, withPace } from './raidLength';
 import { decorateRaiders } from './raiderKinds';
 import { LineDirector, voiceCutscene, rotateRaidMemory } from './raidDialogue';
 import { dramatize, type DramaInfo } from './raidDrama';
@@ -29,6 +32,9 @@ import { breakInScene, commitDays, finishPlan, gateScene, planSiege, probeBattle
 import { step } from './engine';
 import { hourOf, type GameState } from './state';
 import { pluralize } from './words';
+import { domesOf } from './dome/standing';
+import { domeBeats } from './dome/domeBeats';
+import { addScars } from './dome/scars';
 
 export interface StagedRaid {
   /** The game with the stance resolved but the clock still at the arrival. */
@@ -62,6 +68,8 @@ export interface RaidReport {
   raidersDead: number;
   /** The explicit data of the fight (sim/battleTypes.ts `RaidFacts`): how the wall fell, the stage reached, fates, loot, fires, hostages, the leader. Absent when there was no fight or on a report from before save v87. */
   facts?: RaidFacts;
+  /** Why it went the way it did: what stopped the crew and what failed (sim/raidBreakdown.ts). Absent when there was no fight. */
+  breakdown?: RaidBreakdown;
   /** Raiders who gave up and are held at the gate (sim/surrender.ts). Absent in a report from before save v86. */
   raidersSurrendered?: number;
   /** Family members the crew disarmed and held at gunpoint when it broke the line, then left standing in the yard (sim/breachFates.ts). */
@@ -88,11 +96,12 @@ const LOSS_WORDS: Record<(typeof STOCK_LOSSES)[number], readonly [string, string
 interface Keep { prev: StagedRaid; played: number }
 
 /** Resolve the player's stance on a copy and lay out the cutscene. */
-export function stageRaid(game: GameState, stance: Stance, keep?: Keep, orders?: readonly RaidOrder[], scoutPlan?: ScoutPlan): StagedRaid {
-  const e = game.gate.pending;
+export function stageRaid(game0: GameState, stance: Stance, keep?: Keep, orders?: readonly RaidOrder[], scoutPlan?: ScoutPlan): StagedRaid {
+  const e = game0.gate.pending;
   if (!e) throw new Error('no one at the gate');
+  // odd wall data (an unknown kind, a run with no gates) reads as the weakest known kind for the whole staging, the lock facts and defender looks included
+  const game = withKnownWalls(game0);
   const g = structuredClone(game);
-  g.perimeter = withKnownWalls(g).perimeter;
   const t0 = g.clock.t, hour = hourOf(t0);
   g.gate.battle = undefined;
   if (orders?.length) g.gate.orders = orders.map(o => ({ ...o }));   // (the family's orders for the fight; `resolve` reads them and clears them, so they are never saved)
@@ -105,6 +114,12 @@ export function stageRaid(game: GameState, stance: Stance, keep?: Keep, orders?:
   rotateRaidMemory(seed);   // (this raid's words count against the next raid's)
   const played: Stance = battle ? 'defend' : stance;
   const fresh = planSiege({ kind: e.kind, size: e.size, temper: e.temper ?? 'desperate', hour, seed, fought: !!battle, fightSeconds: battle?.duration ?? null, armed: e.armed });
+  // the white flag was answered and the answer led to a fight (a bluff that failed, a shot envoy that did not scatter the crew): the exchange at the gate is the first
+  // scene, then the assault. (Before this the fight alone was staged, and the man under the flag, the bluff and the shot were never shown.)
+  if (!keep && stance.startsWith('flag_') && battle) {
+    const pre: Scene = { index: 0, kind: 'gate', label: 'At the gate', gap: 0, lead: 0, fight: 48, tail: 6, ...(fresh.style ? { style: fresh.style } : {}) };
+    fresh.scenes = [pre, ...fresh.scenes.map((sc, i) => ({ ...sc, index: i + 1, gap: i === 0 ? 20 : sc.gap }))];
+  }
   const finalScene = fresh.scenes[fresh.scenes.length - 1];
   // a fight that ends with the line broken gets the invasion's last act (the crew in the house, sim/houseAssault.ts): the scene runs ASSAULT_EXTRA seconds longer,
   // cinematic only (the sim's result, wounds and deaths are what they were)
@@ -118,7 +133,7 @@ export function stageRaid(game: GameState, stance: Stance, keep?: Keep, orders?:
   const finalBattle = (): Battle => {
     if (battle) return deco(battle, finalScene);
     if (e.kind === 'break_in') return breakInScene(game, e, stance, outcome.tone, seed);
-    return deco(gateScene(game, e, stance, outcome.tone, seed), finalScene);
+    return deco(gateScene(game, e, stance, outcome.tone, seed, outcome.bunker), finalScene);
   };
   let scenes: Scene[], battles: Battle[], spent: Array<Record<string, number>>;
   let voiceFrom = 0;
@@ -133,6 +148,8 @@ export function stageRaid(game: GameState, stance: Stance, keep?: Keep, orders?:
     scenes = fresh.scenes; battles = []; spent = [];
     for (const sc of scenes) {
       if (sc.index === scenes.length - 1) { battles.push(finalBattle()); spent.push({}); continue; }
+      // the man shot under his white flag is the opening of the siege: a murder on the drive, then the crew's answer (the scenes after it)
+      if (sc.index === 0 && stance.startsWith('flag_')) { battles.push(gateScene(game, e, stance, stance === 'flag_shoot' ? 'bad' : outcome.tone, seed)); spent.push({}); continue; }
       const p = probeBattle(game, sc.kind, e.size, seed + sc.index * 977);
       battles.push(deco(p, sc)); spent.push(p.spent);
     }
@@ -142,19 +159,40 @@ export function stageRaid(game: GameState, stance: Stance, keep?: Keep, orders?:
   if (e.kind !== 'break_in') {
     const dir = new LineDirector(seed);
     battles = voiceCutscene(battles, { dir, seed, temper: e.temper ?? 'desperate', scenes, from: voiceFrom });
+    // a dome over the home: the crew's time at the shell is staged (probes, frustration, the family watching; sim/dome/domeBeats.ts), and the marks stay on the shell
+    if (battle) {
+      const f0 = g.structures.filter(isFinished), h0 = f0.find(st => isHome(st.kind)) ?? f0[0] ?? { x: 0, z: 0 };
+      const dome = domesOf(g).find(dm => Math.hypot(h0.x - dm.x, h0.z - dm.z) < dm.r);
+      if (dome) {
+        const li = battles.length - 1;
+        battles[li] = domeBeats(battles[li], { dome, seed, temper: e.temper ?? 'desperate', dir, skirtCrew: e.kind === 'tunnelers' });
+        addScars(g, dome, battles[li]);
+      }
+    }
     // the death and the quiet after it (presentation only)
     const fin = g.structures.filter(isFinished), home = fin.find(st => isHome(st.kind)) ?? fin[0] ?? { x: 0, z: 0 };
     // how the last fight ends on screen agrees with the sim's result: the crew beaten (down or hands up, never a standing cluster) or the family held (sim/raidEnding.ts)
     const last = battles.length - 1, temper = e.temper ?? 'desperate';
-    battles = battles.map((b, i) => (i === last ? dragTheWounded(b, { x: home.x, z: home.z }) : b));
-    const ep = endPoses({ battle: battles[last], temper, style: scenes[last].style, dir, seed, house: { x: home.x, z: home.z } });
+    // (a fight at a dome nothing can breach is shown as raiders turned back outside and a household watching: no wounded to drag, no one down or giving up, no death scene)
+    const sealed = !!battles[last].sealed;
+    if (sealed) g.gate.aftermath = null;   // (nobody lies hurt on the drive, none is held at the gate: the crew is frustrated and unhurt)
+    if (!sealed) battles = battles.map((b, i) => (i === last ? dragTheWounded(b, { x: home.x, z: home.z }) : b));
+    const ep = sealed ? { battle: battles[last], ending: null, wake: 0 } as ReturnType<typeof endPoses> : endPoses({ battle: battles[last], temper, style: scenes[last].style, dir, seed, house: { x: home.x, z: home.z } });
     battles = battles.map((b, i) => (i === last ? ep.battle : b));
     const crewWon = ep.ending === 'breached' || ep.ending === 'overrun';
-    const d = dramatize({ before: game, after: g, battles, house: { x: home.x, z: home.z }, raidersWounded: g.gate.aftermath?.wounded ?? 0, temper, style: fresh.style ?? undefined, dir, seed, skipWake: crewWon });
+    const d = sealed ? { battles, info: null } as ReturnType<typeof dramatize> : dramatize({ before: game, after: g, battles, house: { x: home.x, z: home.z }, raidersWounded: g.gate.aftermath?.wounded ?? 0, temper, style: fresh.style ?? undefined, dir, seed, skipWake: crewWon });
     battles = d.battles; drama = d.info;
     scenes = scenes.map((sc, i) => (i === last && ep.ending ? { ...sc, ending: ep.ending, ...(ep.wake > 0 ? { wake: ep.wake } : {}) } : sc));
     if (drama) scenes = scenes.map((sc, i) => (i === drama!.scene ? { ...sc, wake: drama!.wake } : sc));
   }
+  const broke = !!battle && battle.events.some(ev => ev.kind === 'breach') && battle.events.some(ev => ev.kind === 'end' && (ev.result === 'breached' || ev.result === 'overrun'));
+  // lock it down (sim/lockdown.ts): was the gate open when the crew came, and the beat that shuts it at the end of the first scene's lead-in (presentation only)
+  if (scenes[0] && scenes[0].lock === undefined && battles[0]) {
+    const fight = e.kind !== 'break_in' && !stance.startsWith('flag_');
+    const crew = battles[0].units.filter(u => u.side === 'home' && u.personId && !u.machine && !u.bystander && !u.civilian).map(u => ({ id: u.id, name: game.people.find(p => p.id === u.personId)?.first ?? 'Someone' }));
+    scenes = scenes.map((sc, i) => (i === 0 ? { ...sc, lock: planLockdown(lockFacts(game, { hour, seed, fight }), crew) } : sc));
+  }
+  scenes = withPace(scenes, raidClass({ scenes: scenes.length, crew: e.size, broke }));
   const plan = finishPlan(e.kind, hour, scenes, fresh.style);
   // the scenes before the assault are cosmetic fights that cost rounds, never blood
   let rounds = 0;
@@ -192,6 +230,12 @@ export function commitRaid(st: Pick<StagedRaid, 'staged' | 'plan'>): GameState {
   return step(st.staged, commitDays(st.plan));
 }
 
+/** "The fence held" names the real outermost layer: "The stone-and-timber wall held" (or "The line held" with no wall). */
+export function retitle(title: string, bd: RaidBreakdown | null): string {
+  if (!bd || !/^The fence held/.test(title)) return title;
+  return title.replace(/^The fence held/, bd.wall ? `The ${bd.wall} held` : 'The line held');
+}
+
 /** What changed for the family and the stores between `before` and `after`, in the card's words. */
 export function raidReport(before: GameState, after: GameState, outcome: Outcome, extraRounds = 0): RaidReport {
   const killed: string[] = [], wounded: string[] = [], taken: string[] = [];
@@ -205,10 +249,11 @@ export function raidReport(before: GameState, after: GameState, outcome: Outcome
   for (const k of STOCK_LOSSES) { const d = Math.floor((before.stock[k] ?? 0) - (after.stock[k] ?? 0)); if (d > 0) lost.push([LOSS_WORDS[k][d === 1 ? 0 : 1], d]); }
   const am = after.gate.aftermath;
   const b = after.gate.battle;
+  const bd = b ? raidBreakdown(after, b, lost) : null;
   const held = (b?.surrendered?.defenders ?? []).map(id => after.people.find(p => p.id === b!.units.find(u => u.id === id)?.personId)?.first).filter((n): n is string => !!n && !killed.includes(n) && !taken.includes(n));
   const rounds = (b ? b.events.filter(e => e.kind === 'shot' && e.from.startsWith('h_')).length : 0) + extraRounds;
   return {
-    title: outcome.title, text: outcome.text, tone: outcome.tone, killed, wounded, taken, lost,
-    ...(b?.raid ? { facts: b.raid } : {}), damage: newDamage(before, after), raidersWounded: am?.wounded ?? 0, raidersDead: am?.dead ?? 0, raidersSurrendered: am?.surrendered ?? 0, held, rounds, lines: outcome.lines, aftermath: !!am,
+    title: retitle(outcome.title, bd), text: outcome.text, tone: outcome.tone, killed, wounded, taken, lost,
+    ...(b?.raid ? { facts: b.raid } : {}), ...(bd ? { breakdown: bd } : {}), damage: newDamage(before, after), raidersWounded: am?.wounded ?? 0, raidersDead: am?.dead ?? 0, raidersSurrendered: am?.surrendered ?? 0, held, rounds, lines: outcome.lines, aftermath: !!am,
   };
 }

@@ -13,6 +13,8 @@
  * Draw calls: one ribbon per run of surface plus one merged mesh per material
  * (about 8 in all), however long the road. Procedural only.
  */
+import { boreParts } from '../perimeter/boreGeometry';
+import { worldUV } from '../buildkit/shell';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildRibbon } from '../../engine/world/roads/RoadRibbon';
@@ -115,6 +117,19 @@ export function bankExtent(diffAt: (o: number) => number, reach: number, step = 
   return end === 0 ? 0 : Math.min(reach, end + step);
 }
 
+/**
+ * The tallest a stone facing stands: 0.2 u is 4 ft (SCALE v2: 1 u is 20 ft). A retaining face is a course or two of dry-laid stone at the foot of the bank, running along the
+ * road; a taller bank keeps its earth above the facing's top line. Without the cap a 10 ft cut was veneered 14 ft up the slope, a gray slab wider than the road itself.
+ */
+export const FACING_MAX_HEIGHT = 0.2;
+/** Facing stones are laid this much larger than the kit's fieldstone (0.4: blocks of about a foot, not pebbles that alias into a hatched pattern from above). */
+export const FACING_UV_SCALE = 0.4;
+
+/** The horizontal reach of a facing on a bank `heightU` tall: the capped height at the bank's batter, plus a hand's width. Pure, tested. */
+export function facingReachMax(heightU: number, ratio: number): number {
+  return Math.min(FACING_MAX_HEIGHT, heightU) * ratio + 0.1;
+}
+
 /** The narrowest a bank facing may be, as a share of the full reach the bank would have: a narrower band is a sliver (a thin diagonal strip of stone up the slope) and is not drawn. */
 export const FACING_MIN_SHARE = 0.45;
 
@@ -185,12 +200,16 @@ function bankStrip(fr: readonly Frame[], i0: number, i1: number, sg: number, rea
     // the facing starts a hair out from the bench edge and ends before the toe: it never lies on level ground
     const reach = drawn[r] === 0 ? 0 : Math.max(0, drawn[r] - 0.04);   // (a bank that is only a sliver wide is no facing: no thin strip of stone lying up the slope)
     if (reach > 0.06) any = true;
+    let arcRow = 0, prevO = 0;
     for (let k = 0; k <= across; k++) {
       const o = reach * k / across, [x, z] = at(r, o), q = r * (across + 1) + k;
       // laid on the highest ground within a terrain cell across the bank: the terrain mesh is coarser than the ground is sampled, and on a steep cut it rose through the stone
       const [x2, z2] = at(r, o + 0.09), [x3, z3] = at(r, Math.max(0, o - 0.09));
       pos[q * 3] = x; pos[q * 3 + 1] = Math.max(ground(x, z), ground(x2, z2), ground(x3, z3)) + lift; pos[q * 3 + 2] = z;
-      uv[q * 2] = sAcc; uv[q * 2 + 1] = o;
+      // texture coordinates along the road and up the slope (the length of the stone's face, not its plan), in the larger facing scale
+      const slope = k === 0 ? 0 : arcRow + Math.hypot(o - prevO, pos[q * 3 + 1] - pos[(q - 1) * 3 + 1]);
+      arcRow = slope; prevO = o;
+      uv[q * 2] = sAcc * FACING_UV_SCALE; uv[q * 2 + 1] = slope * FACING_UV_SCALE;
     }
   }
   if (!any) return null;
@@ -333,9 +352,9 @@ export function buildRoadWorks(plan: RoadPlan, ground: Ground, o: RoadWorksOpts)
   for (const wl of plan.walls) {
     const i0 = stationAt(wl.s0 - 1e-6), i1 = stationAt(wl.s1 + 1e-6);
     if (i1 <= i0) continue;
-    const sg = wl.side === 'L' ? 1 : -1, h = Math.min(0.5, wl.heightU), reach = h * (wl.kind === 'cut' ? BED.cutRatio : BED.fillRatio);
+    const sg = wl.side === 'L' ? 1 : -1, reach = facingReachMax(wl.heightU, wl.kind === 'cut' ? BED.cutRatio : BED.fillRatio);
     // (a few stations either side: the facing fades out along the slope where the bank dies away, never ends square on the grass)
-    const g = bankStrip(fr, Math.max(0, i0 - 6), Math.min(n - 1, i1 + 6), sg, reach + 0.1, ground, o.natural, 0.012);
+    const g = bankStrip(fr, Math.max(0, i0 - 6), Math.min(n - 1, i1 + 6), sg, reach, ground, o.natural, 0.014);
     if (!g) continue;
     const mesh = new THREE.Mesh(g, kitMaterial('fieldstone'));
     mesh.receiveShadow = true; mesh.castShadow = false;
@@ -378,7 +397,7 @@ export function buildRoadWorks(plan: RoadPlan, ground: Ground, o: RoadWorksOpts)
       case 'culvert': case 'arch_culvert': culvert(parts, fr, a, b, ground, o.natural, sx.kind === 'arch_culvert'); break;
       case 'ford': case 'low_water': slab(parts, fr, plan, a, b, ground, sx.kind === 'low_water'); break;
       case 'bridge1': case 'bridge': bridge(parts, stone, fr, plan, a, b, ground, sx.kind === 'bridge', !!o.bridgeDown); break;
-      case 'tunnel': portals(group, stone, fr, a, b, ground); break;
+      case 'tunnel': portals(group, parts, plan, a, b, ground); break;
       case 'cattle_guard': cattleGuard(parts, fr[Math.round((a + b) / 2)]); break;
       case 'pass': cairn(stone, fr[Math.round((a + b) / 2)], ground); break;
     }
@@ -439,16 +458,23 @@ export function buildRoadWorks(plan: RoadPlan, ground: Ground, o: RoadWorksOpts)
 
 // ── culvert: a corrugated pipe through the fill, ends at the toe of the slope, a headwall each ──
 
-function culvert(parts: Parts, fr: readonly Frame[], a: number, b: number, ground: Ground, natural: Ground, big: boolean): void {
-  const f = fr[Math.round((a + b) / 2)], r = big ? 0.08 : 0.05;
+/** The two mouths of a culvert under the road at frame `f` (the toe of the fill each side, under the road surface), and the pipe radius. */
+export function culvertEnds(f: Pick<Frame, 'x' | 'z' | 'y' | 'nx' | 'nz'>, ground: Ground, natural: Ground, big: boolean): { A: V3; B: V3; r: number } {
+  const r = big ? 0.08 : 0.05;
   const toe = (sg: number): V3 => {
     // walk out along the cross-section to where the fill slope meets the natural ground
     let o = BED.halfW + 0.1;
     for (; o < 4; o += 0.05) { const x = f.x + f.nx * sg * o, z = f.z + f.nz * sg * o; if (ground(x, z) - natural(x, z) < 0.02) break; }
     const x = f.x + f.nx * sg * (o + 0.06), z = f.z + f.nz * sg * (o + 0.06);
-    return [x, natural(x, z) + r + 0.01, z];
+    // (the pipe runs under the road: where the bed is cut into the hill the natural ground at the toe stands above the road, and a pipe laid on it lay on top of the road)
+    return [x, Math.min(natural(x, z) + r + 0.01, f.y - r - 0.045), z];
   };
-  const A = toe(1), B = toe(-1);
+  return { A: toe(1), B: toe(-1), r };
+}
+
+function culvert(parts: Parts, fr: readonly Frame[], a: number, b: number, ground: Ground, natural: Ground, big: boolean): void {
+  const f = fr[Math.round((a + b) / 2)];
+  const { A, B, r } = culvertEnds(f, ground, natural, big);
   // the pipe: corrugated metal
   parts.tube('steel', A, B, r, 12);
   for (const e of [A, B]) {
@@ -523,64 +549,24 @@ function bridge(parts: Parts, stone: Parts, fr: readonly Frame[], plan: RoadPlan
   void big;
 }
 
-// ── a rock bore: a rough stone portal at each end, a dark tube between ──
+// ── a rock bore: the same portals, wing walls, banked earth and dark tube as the rock tunnel (game/perimeter/boreGeometry.ts) ──
 
-const ARCH_W = 0.66, ARCH_H = 0.46;
+let _boreDark: THREE.MeshStandardMaterial | null = null;
+const boreDark = (): THREE.MeshStandardMaterial => (_boreDark ??= new THREE.MeshStandardMaterial({ color: 0x2a2520, roughness: 1, side: THREE.BackSide }));
 
-function portals(group: THREE.Group, stone: Parts, fr: readonly Frame[], a: number, b: number, ground: Ground): void {
-  const A = fr[a], B = fr[b];
-  // the dark tube: an arch profile extruded along the bore, seen from inside
-  const prof = new THREE.Shape();
-  prof.moveTo(-ARCH_W / 2, 0); prof.lineTo(-ARCH_W / 2, ARCH_H);
-  prof.absarc(0, ARCH_H, ARCH_W / 2, Math.PI, 0, true);
-  prof.lineTo(ARCH_W / 2, 0); prof.lineTo(-ARCH_W / 2, 0);
-  const len = Math.hypot(B.x - A.x, B.z - A.z) + 0.2;
-  const tube = new THREE.ExtrudeGeometry(prof, { depth: len, bevelEnabled: false, curveSegments: 10 });
-  const rot = Math.atan2(B.x - A.x, B.z - A.z), mid = new THREE.Mesh(tube, new THREE.MeshStandardMaterial({ color: 0x2a2520, roughness: 1, side: THREE.BackSide }));
-  mid.position.set(A.x - Math.sin(rot) * 0.1, A.y - 0.0, A.z - Math.cos(rot) * 0.1);
-  mid.rotation.y = rot;
-  // (the road inside: a dark floor)
-  group.add(mid);
-  // lights inside so the bore reads as a tunnel, not a hole
-  const dark = new THREE.Mesh(new THREE.PlaneGeometry(ARCH_W * 0.98, len).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x5a5148, roughness: 1 }));
-  dark.position.set((A.x + B.x) / 2, (A.y + B.y) / 2 + 0.004, (A.z + B.z) / 2); dark.rotation.y = rot;
-  group.add(dark);
-  // the two faces
-  for (const [f, out] of [[A, -1], [B, 1]] as const) portalFace(group, stone, f, out, ground);
+/** The road's two ends of a bore: where the plan's stations meet the face, with the ground the portals are set into (the road's own height at each end). */
+/** Stations (0.5 u each) the faces stand out in the cutting from where the hill closes over, and how deep the headwall block is (a lined mouth 11 m long: longer than the ramp where the cut ends, so the hill never lies across the arch). */
+export const FACE_OUT = 2, FACE_DEPTH = 1.9;
+export function borePortals(plan: RoadPlan, a: number, b: number, ground: Ground): { pts: Array<[number, number]>; ground: Ground } {
+  // the faces stand `FACE_OUT` stations out in the cutting, clear of the wall where the cut ends: a mesh cell cannot make a vertical step, so the ramp up to the hill would otherwise lie over the face
+  const A = plan.pts[Math.max(0, a - FACE_OUT)], B = plan.pts[Math.min(plan.pts.length - 1, b + FACE_OUT)];
+  return { pts: [[A.x, A.z], [B.x, B.z]], ground: (x, z) => (Math.hypot(x - A.x, z - A.z) < 1e-4 ? A.y : Math.hypot(x - B.x, z - B.z) < 1e-4 ? B.y : ground(x, z)) };
 }
 
-function portalFace(group: THREE.Group, stone: Parts, f: Frame, out: number, ground: Ground): void {
-  // `out` is +1 where the opening looks along the road's heading (the far end of the bore), -1 at the near end.
-  // The face is a stone block with the arch cut from it, extruded 0.3 deep into the hill.
-  const W = 1.7, H = 1.0, D = 0.3;
-  const shape = new THREE.Shape();
-  shape.moveTo(-W / 2, -0.4); shape.lineTo(W / 2, -0.4); shape.lineTo(W / 2, H); shape.lineTo(-W / 2, H); shape.lineTo(-W / 2, -0.4);
-  const hole = new THREE.Path();
-  hole.moveTo(-ARCH_W / 2, 0); hole.lineTo(-ARCH_W / 2, ARCH_H);
-  hole.absarc(0, ARCH_H, ARCH_W / 2, Math.PI, 0, true);
-  hole.lineTo(ARCH_W / 2, 0); hole.lineTo(-ARCH_W / 2, 0);
-  shape.holes.push(hole);
-  const g = new THREE.ExtrudeGeometry(shape, { depth: D, bevelEnabled: false, curveSegments: 10 });
-  // world-unit UVs for the stone texture
-  const pos = g.attributes.position as THREE.BufferAttribute, uv = g.attributes.uv as THREE.BufferAttribute, nrm = g.attributes.normal as THREE.BufferAttribute;
-  for (let i = 0; i < pos.count; i++) { const side = Math.abs(nrm.getX(i)) > 0.5; uv.setXY(i, side ? pos.getZ(i) : pos.getX(i), pos.getY(i)); }
-  const m = new THREE.Mesh(g, kitMaterial('fieldstone'));
-  m.castShadow = true; m.receiveShadow = true;
-  // local +z (the extrusion) points into the hill: against the opening's outward direction
-  m.position.set(f.x, f.y, f.z);
-  m.rotation.y = f.rot + (out > 0 ? Math.PI : 0);
-  group.add(m);
-  // voussoirs: rough stones round the arch, a little proud of the face
-  for (let k = 0; k <= 14; k++) {
-    const t = Math.PI * k / 14, lat = Math.cos(t) * (ARCH_W / 2 + 0.04), up = ARCH_H + Math.sin(t) * (ARCH_W / 2 + 0.04), jit = ((k * 37) % 5) * 0.004;
-    stone.box('fieldstone', f.x + f.nx * lat + f.fx * out * (0.03 + jit), f.y + up, f.z + f.nz * lat + f.fz * out * (0.03 + jit), 0.078, 0.088, 0.07, f.rot + (k % 2 ? 0.06 : -0.06));
-  }
-  // wing walls stepping back along the cut, lower as they go
-  for (const s of [-1, 1]) for (let k = 1; k <= 3; k++) {
-    const lat = 0.85 + 0.3 * k, back = 0.12 + 0.28 * k, hgt = 0.6 - 0.14 * k;
-    stone.box('fieldstone', f.x + f.nx * s * lat - f.fx * out * back, f.y + hgt / 2 - 0.04, f.z + f.nz * s * lat - f.fz * out * back, 0.12, hgt, 0.42, f.rot + s * out * 0.55);
-  }
-  void ground;
+function portals(group: THREE.Group, parts: Parts, plan: RoadPlan, a: number, b: number, ground: Ground): void {
+  const bp = borePortals(plan, a, b, ground), bore = boreParts(bp.pts, bp.ground, 1, true, false, false, FACE_DEPTH, false);
+  for (const [m, g] of bore.parts) parts.add(m, worldUV(g));
+  if (bore.tube) { const t = new THREE.Mesh(bore.tube, boreDark()); t.receiveShadow = false; group.add(t); }
 }
 
 // ── a cattle guard at the gate: pit, rails, concrete ends ──

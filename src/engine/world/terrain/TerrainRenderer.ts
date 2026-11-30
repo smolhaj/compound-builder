@@ -14,7 +14,9 @@ import * as THREE from 'three';
 import { regionLookFor, type RegionKind, type RegionLook } from './regionalLandscape';
 import { CROP_SLOTS, cropSlotsFor } from './cropCalendar';
 import { applyEdgeHaze } from './edgeHaze';
+import { applySnaps, buildAdaptiveMesh, leafSurface, planLeaves, retriangulate, type AdaptiveMesh } from './terrainLod';
 import { HEIGHT_FOG_GLSL } from '../fog/heightFog';
+import { LAWN_UNIFORM } from '../materials/lawnTexture';
 import { applyGroundSkyFill, ensureGroundTextures, groundUniforms } from '../materials/groundTextures';
 import { seasonState } from '../season/seasonState';
 import type { Quality } from '../WorldScene';
@@ -46,6 +48,8 @@ export const R_MAX = 2000;
 const CORE_CELL: Record<Quality, number> = { high: 0.35, medium: 0.5, low: 0.8 };
 /** Cell growth per step outside the core. */
 const GROWTH: Record<Quality, number> = { high: 1.055, medium: 1.07, low: 1.1 };
+/** Far-field leaf size as a share of its distance from the fine core (terrainLod.ts): the old tensor bands were 5.5 / 7 / 10 % of the distance one way and slivers the other. */
+const LOD_TAU: Record<Quality, number> = { high: 0.055, medium: 0.07, low: 0.1 };
 
 /** Axis: uniform `cell` within ±core of c, then cells growing by `growth` out to ±R_MAX. */
 export function terrainAxis(c: number, core: number, cell: number, growth: number): number[] {
@@ -85,6 +89,8 @@ uniform float uFarm;
 uniform float uFieldSize;
 uniform float uStoneWalls;
 uniform float uWaterY;
+uniform sampler2D uWetTex;
+uniform vec4 uWetRect;
 uniform float uSeaY;
 uniform float uSnowCover;
 uniform float uFieldMode;
@@ -96,6 +102,9 @@ uniform float uRockSlope;
 uniform sampler2D uFarmTex;
 uniform vec4 uFarmRect;
 uniform vec4 uHoles[4];
+uniform vec4 uPits[4];
+uniform vec4 uCutA;
+uniform vec4 uCutB;
 varying vec3 vRPos;
 varying vec3 vRNrm;
 varying float vForest;
@@ -156,6 +165,9 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
     uFieldSize: { value: look.fieldSize },
     uStoneWalls: { value: look.stoneWalls ? 1 : 0 },
     uWaterY: { value: waterY ?? -1e6 },
+    // a creek's signed-depth raster (StreamRenderer): the bank above the waterline goes damp, then wet mud (rect.z = 0: none)
+    uWetTex: { value: null as THREE.Texture | null },
+    uWetRect: { value: new THREE.Vector4(0, 0, 0, 0) },
     uSeaY: { value: -1e6 },
     uSnowCover: { value: 0 },
     uFieldMode: { value: look.fieldMode === 'plss' ? 0 : look.fieldMode === 'irregular' ? 1 : 2 },
@@ -168,16 +180,22 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
     uFarmRect: { value: new THREE.Vector4(0, 0, 1, 0) },
     // openings cut clean through the ground (a floor hatch's stairwell under a house): x0, z0, x1, z1 in world units, up to four
     uHoles: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 0, 0)) },
+    // round pits cut through the ground (a dome's crater, or the moat round its skirt): centre x, z, outer radius, inner radius; up to four
+    uPits: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 0, 0)) },
+    // a straight slab cut away for a section: centre x, z, axis x, z (toward the viewer) / half width, length, on (1)
+    uCutA: { value: new THREE.Vector4(0, 0, 0, 1) },
+    uCutB: { value: new THREE.Vector4(0, 0, 0, 0) },
     uCropC: { value: Array.from({ length: CROP_SLOTS }, () => new THREE.Vector3(0.3, 0.4, 0.15)) },
     uCropT: { value: Array.from({ length: CROP_SLOTS }, (_, i) => (i + 1) / CROP_SLOTS) },
   };
   ensureGroundTextures(); // r15: the shared grass-blade texture (sampled near the camera)
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.96, metalness: 0 });
   // the thawed ground goes to mud in mud season (season patch, uSeaD.z)
-  mat.defines = { ...mat.defines, SEA_MUD: '' };
+  mat.defines = { ...mat.defines, SEA_MUD: '', SEA_LAWN: '' };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.uniforms.uGDetail = groundUniforms.uGDetail;
+    sh.uniforms.uSeaLawn = LAWN_UNIFORM;   // the dome lawn's shared grass sheet (null until a dome stands: ensureLawnTexture)
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float aForest;\nattribute float aField;\nvarying vec3 vRPos;\nvarying vec3 vRNrm;\nvarying float vForest;\nvarying float vField;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvRPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvRNrm = normalize(mat3(modelMatrix) * objectNormal);\nvForest = aForest;\nvField = aField;');
@@ -185,6 +203,8 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
       .replace('#include <common>', '#include <common>\n' + TERRAIN_PARS)
       .replace('#include <color_fragment>', /* glsl */`#include <color_fragment>
         for (int hi = 0; hi < 4; hi++) { vec4 hh = uHoles[hi]; if (hh.z > hh.x && vRPos.x > hh.x && vRPos.x < hh.z && vRPos.z > hh.y && vRPos.z < hh.w) discard; }
+        for (int pi = 0; pi < 4; pi++) { vec4 pp = uPits[pi]; if (pp.z > 0.0) { float pd = length(vRPos.xz - pp.xy); if (pd < pp.z && pd >= pp.w) discard; } }
+        if (uCutB.z > 0.5) { vec2 cd = vRPos.xz - uCutA.xy; float ca = dot(cd, uCutA.zw); float cw = abs(dot(cd, vec2(-uCutA.w, uCutA.z))); if (ca > 0.0 && ca < uCutB.y && cw < uCutB.x) discard; }
         vec3 N = normalize(vRNrm);
         float slope = 1.0 - N.y;
         float alt = vRPos.y;
@@ -346,8 +366,27 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
         // floor under them: an even, darker ground with only a subtle seasonal
         // shift — the speckled far-canopy colors there read as camouflage
         // blotches across the hillside (QA, Mega Campus by the station)
-        float nearFo = 1.0 - smoothstep(110.0, 340.0, length(vRPos - cameraPosition));
+        float camDcF = length(vRPos - cameraPosition);
+        float nearFo = 1.0 - smoothstep(110.0, 340.0, camDcF);
         col = mix(col, uForest * mix((0.7 + 0.55 * nc) * (0.85 + 0.3 * na), 0.8 + 0.12 * nb, nearFo), fo);
+        // Far field (beyond the planted trees and the fine noise): the wood reads as a canopy of crowns lit from the sun side, not a flat tint,
+        // and open ground gets large-scale patches so it is never a clean sheet. Both fade out where a pixel spans several crowns (no shimmer).
+        {
+          float farG = smoothstep(150.0, 480.0, camDcF);
+          if (farG > 0.0) {
+            float pxF = clamp(camDcF * 0.0012, 0.05, 4.0);                 // world units per pixel, roughly
+            float crownF = 1.0 - smoothstep(0.35, 1.1, pxF / 3.2);          // crowns (~3 u) resolve until ~1.5 px
+            if (fo > 0.02 && crownF > 0.0) {
+              vec2 cq = xz / 3.4;
+              float c0 = rNoise(cq) * 0.6 + rNoise(cq * 2.1 + 5.3) * 0.4;
+              float c1 = rNoise(cq + vec2(0.45, 0.3)) * 0.6 + rNoise((cq + vec2(0.45, 0.3)) * 2.1 + 5.3) * 0.4;
+              float crown = clamp(0.5 + (c0 - 0.5) * 1.5 + (c0 - c1) * 2.2, 0.0, 1.0);
+              col = mix(col, col * (0.62 + 0.8 * crown), fo * farG * crownF * 0.8);
+            }
+            float patch1 = rFbm(xz * 0.0075 + 31.0), patch2 = rNoise(xz * 0.021 + 7.0);
+            col *= mix(1.0, 0.86 + 0.3 * patch1 + 0.1 * (patch2 - 0.5), farG * (1.0 - fo * 0.5) * (1.0 - smoothstep(0.35, 0.6, slope)));
+          }
+        }
         // Forest floor under the near canopy (Appalachia / PNW / north woods): brown duff with
         // drifts of leaf litter and needles, moss on the damp patches and over stones, fine speckle up close
         if (uFloorK.z > 0.0) {
@@ -374,6 +413,30 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
         float camDc = length(vRPos - cameraPosition);
         float nearK = 1.0 - smoothstep(250.0, 500.0, camDc);   // fine detail only where it resolves
         vec3 rockC = uRock * (0.68 + 0.5 * na) * (0.85 + 0.3 * mix(0.5, nc, nearK)) * (1.0 + nearK * 0.1 * sin(alt * 0.55 + na * 7.0));
+        // Rock face detail (the cliff band is a few units tall, far finer than the ranges' own noise): sedimentary strata that warp and pinch out,
+        // warm ochre / cool grey tints between them, rust-and-dark water streaks down the face, and lichen on the ledges and flats. Procedural, no extra draws.
+        if (rk > 0.01) {
+          float fineK = 1.0 - smoothstep(70.0, 330.0, camDc);
+          float warp = rNoise(vRPos.xz * 0.35 + vRPos.y * 0.2) * 1.6 + rNoise(vRPos.xz * 1.3) * 0.4;
+          float sPh = alt * 2.1 + warp * 2.0;
+          float strata = 0.5 + 0.5 * sin(sPh * 3.14159) * (0.6 + 0.4 * sin(sPh * 0.53 + 1.3));
+          float bandId = floor(sPh);
+          float bandT = rHash(vec2(bandId, 17.0));
+          vec3 warmT = vec3(1.18, 1.02, 0.80), coolT = vec3(0.86, 0.92, 1.0);
+          vec3 tint = mix(coolT, warmT, bandT);
+          float grain = rTriN(vRPos, tw, 1.7) * 0.6 + rTriN(vRPos, tw, 5.3) * 0.4;
+          vec3 detail = tint * (0.9 + 0.2 * strata) * (0.86 + 0.28 * grain);
+          rockC *= mix(vec3(1.0), detail, fineK * 0.85);
+          // vertical streaks where water runs
+          float streak = rNoise(vec2((vRPos.x + vRPos.z) * 2.6, alt * 0.18 + rNoise(vRPos.xz * 0.7) * 0.5));
+          rockC *= 1.0 - 0.32 * smoothstep(0.55, 0.85, streak) * fineK * smoothstep(0.1, 0.35, slope);
+          // lichen: yellow-green crust on the flatter ledges, patchy
+          float lich = smoothstep(0.58, 0.74, rNoise(vRPos.xz * 1.1 + vRPos.y * 1.4) * 0.65 + rNoise(vRPos.xz * 4.0 + vRPos.y * 3.0) * 0.35);
+          lich *= (1.0 - smoothstep(0.35, 0.8, slope)) * 0.8 + 0.2 * smoothstep(0.55, 0.7, grain);
+          rockC = mix(rockC, vec3(0.36, 0.40, 0.17) * (0.8 + 0.4 * grain), lich * 0.55 * fineK);
+          // a little lift so a shaded face keeps its colour in grey light
+          rockC = rockC * 1.3 + vec3(0.02, 0.019, 0.02);
+        }
         col = mix(col, rockC, rk);
         // Snow: above the snow line, sticking to all but the steepest faces
         // (lower on shaded north faces, patchy along its edge, shed only by near-vertical rock)
@@ -388,10 +451,23 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
         float sThr = mix(0.36, 0.62, smoothstep(500.0, 1300.0, camDc));
         float snow = smoothstep(sl - 30.0, sl + 30.0, alt) * (1.0 - smoothstep(sThr, sThr + 0.14, slope));
         snow = max(snow, uSnowCover * (1.0 - smoothstep(0.25, 0.55, slope)) * (1.0 - 0.8 * fo) * (1.0 - 0.45 * smoothstep(0.22, 0.55, vForest)));
+        if ( uSeaDomeI.x > 0.5 ) snow *= 1.0 - seaDomeK( vRPos );   // a climate-controlled dome's ground is never snow-covered (season/domeMask.ts)
         col = mix(col, uSnow * (0.9 + 0.1 * nb), snow);
         // Damp shore and wet mud just above the water line
-        float shore = 1.0 - smoothstep(0.0, 0.7, alt - uWaterY);
-        col = mix(col, vec3(0.20, 0.19, 0.14), shore * 0.7);
+        float shore = 1.0 - smoothstep(0.0, 0.25, alt - uWaterY);
+        col = mix(col, vec3(0.20, 0.19, 0.14), shore * 0.6);
+        // Creek bank: a darker, wetter band just above the waterline (damp → mud → dark wet sand at the edge), nothing under water
+        if (uWetRect.z > 0.0) {
+          vec2 wuv = (vRPos.xz - uWetRect.xy) * uWetRect.zw;
+          if (wuv.x > 0.0 && wuv.x < 1.0 && wuv.y > 0.0 && wuv.y < 1.0) {
+            float wsd = texture2D(uWetTex, wuv).r * 3.0 - 1.0;      // + under water, − above (units)
+            float damp = 1.0 - smoothstep(0.0, 0.34, -wsd);
+            float mud = 1.0 - smoothstep(0.0, 0.11, -wsd);
+            vec3 wetC = mix(vec3(0.17, 0.155, 0.11), vec3(0.30, 0.27, 0.19), smoothstep(0.02, 0.08, -wsd) * (0.5 + 0.5 * nb));
+            col *= 1.0 - 0.38 * damp;
+            col = mix(col, wetC, mud * 0.85);
+          }
+        }
         // Seabed (coastal maps): the ground under the ocean is sand fading to
         // dark sediment with depth — never fields or meadow showing through
         // the clear shallow water (eye test: lawn / field "slabs" in the SoCal sea)
@@ -411,6 +487,16 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           vec3 grad = vec3(RH(vRPos + vec3(e, 0.0, 0.0)) - h0, RH(vRPos + vec3(0.0, e, 0.0)) - h0, RH(vRPos + vec3(0.0, 0.0, e)) - h0) / e;
           vec3 bump = -(grad - N * dot(grad, N)) * bk * 5.0;
           normal = normalize(normal + (viewMatrix * vec4(bump, 0.0)).xyz);
+          // rock face: strata ledges and chipped grain (finer than the grid above carries), near the camera only
+          float rkn = rk * (1.0 - snow) * (1.0 - smoothstep(60.0, 260.0, camD));
+          if (rkn > 0.02) {
+            float e2 = 0.1;
+            #define RF(q) (0.3 * sin(((q).y * 2.1 + rNoise((q).xz * 0.35 + (q).y * 0.2) * 3.2) * 6.2832) + 0.7 * rTriN((q), tw, 3.1) + 0.4 * rTriN((q), tw, 9.0))
+            float f0 = RF(vRPos);
+            vec3 g2 = vec3(RF(vRPos + vec3(e2, 0.0, 0.0)) - f0, RF(vRPos + vec3(0.0, e2, 0.0)) - f0, RF(vRPos + vec3(0.0, 0.0, e2)) - f0) / e2;
+            vec3 b2 = -(g2 - N * dot(g2, N)) * rkn * 0.03;
+            normal = normalize(normal + (viewMatrix * vec4(b2, 0.0)).xyz);
+          }
         }`)
       .replace('#include <fog_fragment>', /* glsl */`#ifdef USE_FOG
           // Aerial perspective: thinner fog with distance so the ranges stay legible
@@ -421,7 +507,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           ${HEIGHT_FOG_GLSL}
         #endif`);
   };
-  mat.customProgramCacheKey = () => 'regional_terrain_v5_' + look.evergreen + (look.floor ? 'f' : '') + (look.kudzu ? 'k' : '');
+  mat.customProgramCacheKey = () => 'regional_terrain_v6_' + look.evergreen + (look.floor ? 'f' : '') + (look.kudzu ? 'k' : '');
   applyGroundSkyFill(mat); // r15 dusk
   return { mat, u };
 }
@@ -430,6 +516,8 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
 export class TerrainRenderer {
   private readonly _scene: THREE.Scene;
   private _mesh: THREE.Mesh | null = null;
+  /** Counts up whenever the drawn ground changed (built, or a rect of it re-sampled): whatever was draped on it at the old height is stale. */
+  version = 0;
   private _u: Record<string, THREE.IUniform> | null = null;
   private _look: RegionLook | null = null;
   private _kind: RegionKind = 'mountain';
@@ -438,6 +526,7 @@ export class TerrainRenderer {
   private _gx: number[] = [];
   private _gz: number[] = [];
   private _gh: Float32Array | null = null;
+  private _am: AdaptiveMesh | null = null;
 
   constructor(scene: THREE.Scene) {
     this._scene = scene;
@@ -446,6 +535,20 @@ export class TerrainRenderer {
   get mesh(): THREE.Mesh | null { return this._mesh; }
   private _holes: Array<[number, number, number, number]> = [];
   /** Cut openings clean through the ground (world rects, at most four): you look down a floor hatch's stairwell through the house's floor. */
+  /** The creek's signed-depth raster (rect: x0, z0, 1/w, 1/h) for the damp bank band; null clears it. */
+  setWetBank(tex: THREE.Texture | null, rect: THREE.Vector4 | null): void {
+    const u = this._u;
+    if (!u) return;
+    u['uWetTex'].value = tex;
+    (u['uWetRect'].value as THREE.Vector4).copy(rect ?? new THREE.Vector4(0, 0, 0, 0));
+  }
+
+  /** The water level of a lake on a lot (shore mud on the parcel's own ground); null = the region's. */
+  setShoreY(y: number | null, fallback: number | null): void {
+    const u = this._u;
+    if (u) u['uWaterY'].value = y ?? fallback ?? -1e6;
+  }
+
   setHoles(rects: ReadonlyArray<readonly [number, number, number, number]>): void {
     this._holes = rects.slice(0, 4).map(r => [r[0], r[1], r[2], r[3]]);
     this._applyHoles();
@@ -455,6 +558,23 @@ export class TerrainRenderer {
     if (!v) return;
     v.forEach((q, i) => { const r = this._holes[i]; if (r) q.set(r[0], r[1], r[2], r[3]); else q.set(0, 0, 0, 0); });
   }
+  private _pits: Array<[number, number, number, number]> = [];
+  private _cut: [number, number, number, number, number, number, number] | null = null;
+  /** Round pits cut clean through the ground (centre x, z, outer radius, inner radius; at most four): a dome's crater, or the moat round its buried skirt. */
+  setPits(circles: ReadonlyArray<readonly [number, number, number, number]>): void {
+    this._pits = circles.slice(0, 4).map(c => [c[0], c[1], c[2], c[3]]);
+    this._applyPits();
+  }
+  private _applyPits(): void {
+    const u = this._u;
+    if (!u) return;
+    (u['uPits'].value as THREE.Vector4[]).forEach((q, i) => { const c = this._pits[i]; if (c) q.set(c[0], c[1], c[2], c[3]); else q.set(0, 0, 0, 0); });
+    const c = this._cut, a = u['uCutA'].value as THREE.Vector4, b = u['uCutB'].value as THREE.Vector4;
+    if (c) { a.set(c[0], c[1], c[2], c[3]); b.set(c[4], c[5], 1, 0); } else { a.set(0, 0, 0, 1); b.set(0, 0, 0, 0); }
+  }
+  /** A straight slab of ground cut away (a section): from the centre out toward (ax, az) for `len`, `half` either side; null puts the ground back. */
+  setCut(cx: number, cz: number, ax: number, az: number, half: number, len: number): void { this._cut = [cx, cz, ax, az, half, len, 1]; this._applyPits(); }
+  clearCut(): void { this._cut = null; this._applyPits(); }
   private _opacity = 1;
   /** See-through ground (1 = solid): the underground view looks down through it. */
   setOpacity(k: number): void {
@@ -480,36 +600,34 @@ export class TerrainRenderer {
     const xs = terrainAxis(o.cx, core.x, CORE_CELL[o.quality], GROWTH[o.quality]);
     const zs = terrainAxis(o.cz, core.z, CORE_CELL[o.quality], GROWTH[o.quality]);
     const NX = xs.length, NZ = zs.length;
-    const pos = new Float32Array(NX * NZ * 3);
-    const aF = new Float32Array(NX * NZ);
-    const aD = new Float32Array(NX * NZ);
+    const nodeH = new Float32Array(NX * NZ), nodeF = new Float32Array(NX * NZ), nodeD = new Float32Array(NX * NZ);
     for (let j = 0; j < NZ; j++) {
       for (let i = 0; i < NX; i++) {
-        const x = xs[i], z = zs[j];
-        const s = o.source.sample(x, z);
+        const s = o.source.sample(xs[i], zs[j]);
         const k = j * NX + i;
-        pos[k * 3] = x; pos[k * 3 + 1] = s.h; pos[k * 3 + 2] = z;
-        aF[k] = s.forest; aD[k] = s.field;
+        nodeH[k] = s.h; nodeF[k] = s.forest; nodeD[k] = s.field;
       }
     }
     this._gx = xs; this._gz = zs;
-    this._gh = new Float32Array(NX * NZ);
-    for (let k = 0; k < NX * NZ; k++) this._gh[k] = pos[k * 3 + 1];
-    const idx = new Uint32Array((NX - 1) * (NZ - 1) * 6);
-    let q = 0;
-    for (let j = 0; j < NZ - 1; j++) {
-      for (let i = 0; i < NX - 1; i++) {
-        const a = j * NX + i, b = a + 1, c = a + NX, d = c + 1;
-        const ya = pos[a * 3 + 1], yb = pos[b * 3 + 1], yc = pos[c * 3 + 1], yd = pos[d * 3 + 1];
-        if (Math.abs(ya - yd) <= Math.abs(yb - yc)) { idx[q++] = a; idx[q++] = c; idx[q++] = d; idx[q++] = a; idx[q++] = d; idx[q++] = b; }
-        else { idx[q++] = a; idx[q++] = c; idx[q++] = b; idx[q++] = b; idx[q++] = c; idx[q++] = d; }
-      }
+    this._gh = nodeH;
+    // the fine core keeps every cell; outside it the grid is tiled in leaves about tau x their distance wide
+    const focus = { x0: o.cx - core.x, x1: o.cx + core.x, z0: o.cz - core.z, z1: o.cz + core.z };
+    const hOut: { out: Float32Array | null } = { out: null };
+    const am = buildAdaptiveMesh(xs, zs, planLeaves(xs, zs, focus, LOD_TAU[o.quality], CORE_CELL[o.quality] * 1.01), nodeH, hOut);
+    const nv = am.nodeOf.length;
+    // cover shares are 0..1, so one byte each (normalized) is plenty and saves about 1.6 MB of heap over two float arrays
+    const pos = new Float32Array(nv * 3), aF = new Uint8Array(nv), aD = new Uint8Array(nv);
+    for (let v = 0; v < nv; v++) {
+      const k = am.nodeOf[v], i = k % NX, j = (k - i) / NX;
+      pos[v * 3] = xs[i]; pos[v * 3 + 1] = hOut.out![v]; pos[v * 3 + 2] = zs[j];
+      aF[v] = Math.round(Math.min(1, Math.max(0, nodeF[k])) * 255); aD[v] = Math.round(Math.min(1, Math.max(0, nodeD[k])) * 255);
     }
+    this._am = am;
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    geo.setAttribute('aForest', new THREE.BufferAttribute(aF, 1));
-    geo.setAttribute('aField', new THREE.BufferAttribute(aD, 1));
-    geo.setIndex(new THREE.BufferAttribute(idx, 1));
+    geo.setAttribute('aForest', new THREE.BufferAttribute(aF, 1, true));
+    geo.setAttribute('aField', new THREE.BufferAttribute(aD, 1, true));
+    geo.setIndex(new THREE.BufferAttribute(am.index, 1));
     geo.computeVertexNormals();
     geo.computeBoundingSphere();
     const { mat, u } = makeTerrainMaterial(look, o.waterY ?? null);
@@ -517,6 +635,7 @@ export class TerrainRenderer {
     (u['uFieldOrigin'].value as THREE.Vector2).set(fox, foz);
     this._u = u;
     this._applyHoles();
+    this._applyPits();
     const g = (u['uGrass'].value as THREE.Color).setHex(o.grass ?? look.grass ?? 0x557a3a);
     const gray = (g.r + g.g + g.b) / 3;
     g.lerp(new THREE.Color(gray, gray, gray), 0.18).multiplyScalar(0.8);
@@ -528,6 +647,7 @@ export class TerrainRenderer {
     mesh.frustumCulled = false;
     this._scene.add(mesh);
     this._mesh = mesh;
+    this.version++;
     if (this._opacity < 1) this.setOpacity(this._opacity);
     this.update();
   }
@@ -537,8 +657,8 @@ export class TerrainRenderer {
    * a new building): positions, cover attributes, normals and surfaceAt.
    */
   refresh(source: TerrainSource, x0: number, z0: number, x1: number, z1: number): void {
-    const mesh = this._mesh, H = this._gh;
-    if (!mesh || !H) return;
+    const mesh = this._mesh, H = this._gh, am = this._am;
+    if (!mesh || !H || !am) return;
     const geo = mesh.geometry;
     const pos = geo.getAttribute('position') as THREE.BufferAttribute;
     const aF = geo.getAttribute('aForest') as THREE.BufferAttribute;
@@ -550,13 +670,44 @@ export class TerrainRenderer {
       for (let i = i0; i <= (i1 < 0 ? NX - 1 : i1); i++) {
         const k = j * NX + i;
         const sm = source.sample(xs[i], zs[j]);
-        pos.setY(k, sm.h);
-        aF.setX(k, sm.forest); aD.setX(k, sm.field);
         H[k] = sm.h;
+        const v = am.vertexOf[k];
+        if (v < 0) continue;
+        pos.setY(v, sm.h);
+        aF.setX(v, sm.forest); aD.setX(v, sm.field);
       }
     }
+    // snapped T-junction vertices follow the (possibly changed) corners of the edge they sit on
+    const ys = pos.array as Float32Array;
+    const hv = new Float32Array(pos.count);
+    for (let v = 0; v < hv.length; v++) hv[v] = ys[v * 3 + 1];
+    applySnaps(hv, am.snaps);
+    for (const s of am.snaps) pos.setY(s.v, hv[s.v]);
+    // the diagonals follow the corner heights: choose them again where the grading changed them, so the drawn triangles are the ones surfaceAt reads
+    if (retriangulate(am, hv, i0, i1 < 0 ? NX - 1 : i1, j0, j1 < 0 ? zs.length - 1 : j1, NX)) { const ix = geo.getIndex(); if (ix) ix.needsUpdate = true; }
     pos.needsUpdate = aF.needsUpdate = aD.needsUpdate = true;
     geo.computeVertexNormals();
+    this.version++;
+  }
+
+  /** The ground's live grass colors (the ground cover tints from these same objects) and its dry share. */
+  groundColors(): { grass: THREE.Color; dryGrass: THREE.Color; dry: number } | null {
+    if (!this._u || !this._look) return null;
+    return { grass: this._u['uGrass'].value as THREE.Color, dryGrass: this._u['uDryGrass'].value as THREE.Color, dry: this._look.dry };
+  }
+
+  /** Forest and farmland shares (0..1) at the nearest grid vertex: what the ground cover reads. */
+  coverAt(x: number, z: number): { forest: number; field: number } {
+    const mesh = this._mesh, xs = this._gx, zs = this._gz;
+    if (!mesh || xs.length < 2) return { forest: 0, field: 0 };
+    const near = (a: number[], v: number): number => {
+      let lo = 0, hi = a.length - 1;
+      while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] < v) lo = m + 1; else hi = m; }
+      return lo > 0 && v - a[lo - 1] < a[lo] - v ? lo - 1 : lo;
+    };
+    const k = near(zs, z) * xs.length + near(xs, x);
+    const aF = mesh.geometry.getAttribute('aForest') as THREE.BufferAttribute, aD = mesh.geometry.getAttribute('aField') as THREE.BufferAttribute;
+    return { forest: aF.getX(k), field: aD.getX(k) };
   }
 
   /**
@@ -564,23 +715,11 @@ export class TerrainRenderer {
    * the mesh uses, so anything draped on it sits exactly on the ground.
    */
   surfaceAt(x: number, z: number): number {
-    const xs = this._gx, zs = this._gz, H = this._gh;
-    if (!H || xs.length < 2) return 0;
-    const find = (a: number[], v: number): number => {
-      let lo = 0, hi = a.length - 2;
-      if (v <= a[0]) return 0;
-      if (v >= a[a.length - 1]) return a.length - 2;
-      while (lo < hi) { const m = (lo + hi + 1) >> 1; if (a[m] <= v) lo = m; else hi = m - 1; }
-      return lo;
-    };
-    const i = find(xs, x), j = find(zs, z), NX = xs.length;
-    const u = Math.max(0, Math.min(1, (x - xs[i]) / (xs[i + 1] - xs[i])));
-    const v = Math.max(0, Math.min(1, (z - zs[j]) / (zs[j + 1] - zs[j])));
-    const ya = H[j * NX + i], yb = H[j * NX + i + 1], yc = H[(j + 1) * NX + i], yd = H[(j + 1) * NX + i + 1];
-    if (Math.abs(ya - yd) <= Math.abs(yb - yc)) {
-      return v >= u ? ya + v * (yc - ya) + u * (yd - yc) : ya + u * (yb - ya) + v * (yd - yb);
-    }
-    return u + v <= 1 ? ya + u * (yb - ya) + v * (yc - ya) : yd + (1 - u) * (yc - yd) + (1 - v) * (yb - yd);
+    const xs = this._gx, zs = this._gz, am = this._am, mesh = this._mesh;
+    if (!am || !mesh || xs.length < 2) return 0;
+    const p = mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
+    const ys = p.array as Float32Array;
+    return leafSurface(xs, zs, am, x, z, v => ys[v * 3 + 1]);
   }
 
   /**
@@ -622,5 +761,6 @@ export class TerrainRenderer {
     }
     this._u = null;
     this._gh = null;
+    this._am = null;
   }
 }

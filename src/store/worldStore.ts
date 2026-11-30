@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { subscribeWithSelector } from 'zustand/middleware';
 import type { Quality } from '../engine/world/WorldScene';
-import type { SeasonMode } from '../engine/world/season/seasonState';
+import { isSeasonMode, type SeasonMode } from '../engine/world/season/seasonState';
 import type { WeatherMode } from '../engine/world/weather/weatherState';
 import type { TourCaption, TourMode } from '../engine/world/camera/TourController';
 import type { PropertyGeometry } from '../sim/propertyWall';
@@ -11,8 +11,12 @@ import type { StarterPlan } from '../sim/starterCompound';
 import type { BpReadout } from '../game/blueprint/blueprintPlan';
 import type { PathSummary } from '../game/paths/pathNet';
 import { autoStartTier } from '../engine/perf/device';
+import { clampScale } from '../ui/hud/tokens';
+import { applyPalette, parsePalette, type PaletteId } from '../ui/palette';
 
 export type FrameCap = 0 | 30 | 60;
+/** The HUD layout: layout A (the default since 2026-11-18) or Classic (today's panels, kept behind a toggle until stage 6) (docs/UX_AUDIT.md section 11). `?layout=a|classic` overrides for QA; Settings and Alt+L change it (remembered as cb.layout). */
+export type Layout = 'classic' | 'a';
 /** Once-a-second readout of the running game (Settings -> Graphics). */
 export interface PerfStats { fps: number; ms: number; calls: number; tris: number; tier: Quality; budgetMs: number }
 
@@ -42,6 +46,17 @@ export interface WorldState {
   seasonMode: SeasonMode;
   weatherMode: WeatherMode;
   quality: Quality;
+  layout: Layout;
+  setLayout: (l: Layout) => void;
+  /** UI scale for layout A, 0.9 to 1.25 (Settings; remembered as cb.uiscale). */
+  uiScale: number;
+  setUiScale: (x: number) => void;
+  /** The tilt-shift diorama look (engine/world/post/tiltShift.ts): off by default, High quality only. */
+  tiltShift: boolean;
+  setTiltShift: (on: boolean) => void;
+  /** Status and overlay colors: the standard set or a color-blind-safe one (ui/palette.ts; View -> Colors; remembered as cb.palette). */
+  palette: PaletteId;
+  setPalette: (p: PaletteId) => void;
   /** The loading screen: what the boot is doing and how far along (null once the world is up). */
   boot: { label: string; pct: number; hold?: boolean } | null;
   /** Frame-rate cap (0 = uncapped). 60 by default: a 120 Hz display otherwise does twice the work for no visible gain. */
@@ -63,13 +78,25 @@ export interface WorldState {
   buildingView: BuildingView;
   /** Sightline overlay: off / exposure from the road / from the ridge / night lights / viewshed from a point. */
   sightMode: 'off' | 'road' | 'ridge' | 'night' | 'viewshed';
+  /** The viewshed has a point to look from (picked by a click on the ground); the on-screen hint shows until then. */
+  sightPicked: boolean;
+  setSightPicked: (b: boolean) => void;
   /** The terrain overlay (high ground, lanes, water, sun): game/terrain/TerrainOverlay.ts. */
-  terrainMode: 'off' | 'high' | 'lanes' | 'water' | 'sun' | 'fire';
+  terrainMode: 'off' | 'high' | 'lanes' | 'water' | 'sun' | 'shade' | 'fire';
   setTerrainMode: (m: WorldState['terrainMode']) => void;
   /** The blueprint view: names and roles of the buildings, rings, gates, towers and tunnels, with the defense readouts (game/blueprint). */
   blueprint: boolean;
   setBlueprint: (on: boolean) => void;
   blueprintReadout: BpReadout | null;
+  /** Shade overlay: one line per solar array / bed (sim/shade.ts). */
+  shadeReadout: string[] | null;
+  /** The Fire overlay's empty-state line (nothing built, or every ring green), or null while there is a ring to read. */
+  fireNote: string | null;
+  /** What someone in the home just said (sim/domesticLines.ts), shown as a caption while the camera is near the house; null: nothing. */
+  homeLine: { who: string; text: string; tone: 'warm' | 'low' | 'scared'; at: number } | null;
+  setHomeLine: (l: WorldState['homeLine']) => void;
+  setFireNote: (n: string | null) => void;
+  setShadeReadout: (r: string[] | null) => void;
   setBlueprintReadout: (r: BpReadout | null) => void;
   /** The property line drawn on the ground (also shown while a fence or wall is being drawn). */
   showBoundary: boolean;
@@ -78,7 +105,7 @@ export interface WorldState {
   weakView: boolean;
   setWeakView: (on: boolean) => void;
   /** The standing trees on our land (set by the canvas): the weak-spot scan and the felling read them. */
-  wallTrees: (() => Array<{ id: number; x: number; z: number; scale: number; kind: 'conifer' | 'oval' | 'broad'; haulDist: number }>) | null;
+  wallTrees: (() => Array<{ id: number; x: number; z: number; scale: number; kind: 'conifer' | 'oval' | 'broad' | 'juniper' | 'mesquite' | 'paloverde'; haulDist: number }>) | null;
   setWallTrees: (f: WorldState['wallTrees']) => void;
   /** What the world knows of the land that the sim does not (the creek's line, the road gate): the "Wall my property" planner reads it. Set by the canvas. */
   siteGeo: PropertyGeometry | null;
@@ -89,8 +116,14 @@ export interface WorldState {
   /** Underground view (bunker rooms; the ground goes see-through). */
   underground: boolean;
   setUnderground: (on: boolean) => void;
+  /** The dome whose skirt is shown in section (the ground and the dome cut open along a vertical plane), or null. */
+  domeSection: string | null;
+  setDomeSection: (id: string | null) => void;
   /** The side panels hidden (H) so the map shows. */
   hudHidden: boolean;
+  /** The Compound Board panel is open (mirrors Hud's local state): milestone cards wait while it is. */
+  boardOpen: boolean;
+  setBoardOpen: (v: boolean) => void;
   setHudHidden: (on: boolean) => void;
   /** Marks the n nearest trees to the yard for felling (set by the canvas; returns how many were marked). */
   markNearestTrees: ((n: number, logs?: number) => number) | null;
@@ -134,12 +167,23 @@ function savedQuality(): Quality {
   try { const q = localStorage.getItem('cb.quality'); if (q === 'high' || q === 'medium' || q === 'low') return q; } catch { /* no storage */ }
   try { return autoStartTier(); } catch { return 'medium'; }
 }
+function savedLayout(): Layout {
+  try { const q = new URLSearchParams(location.search).get('layout'); if (q === 'a' || q === 'classic') return q; } catch { /* no location */ }
+  try { return localStorage.getItem('cb.layout') === 'classic' ? 'classic' : 'a'; } catch { return 'a'; }
+}
+function savedUiScale(): number {
+  try { const v = Number(localStorage.getItem('cb.uiscale')); if (v) return clampScale(v); } catch { /* no storage */ }
+  return 1;
+}
 function savedFrameCap(): FrameCap {
   try { const v = Number(localStorage.getItem('cb.fpscap')); if (v === 0 || v === 30 || v === 60) return v; } catch { /* no storage */ }
   return 60;
 }
 /** Off unless the player turned it on (View menu): a first-time player does not need frame-time numbers. */
 function savedShowPerf(): boolean { try { return localStorage.getItem('cb.showperf') === '1'; } catch { return false; } }
+
+/** The saved palette, applied before the first render so the HUD never flashes the standard colors. */
+const initialPalette: PaletteId = (() => { let id: PaletteId = 'default'; try { id = parsePalette(localStorage.getItem('cb.palette')); } catch { /* no storage */ } applyPalette(id); return id; })();
 
 export const useWorldStore = create<WorldState>()(subscribeWithSelector((set) => ({
   seed: initialSeed(),
@@ -150,6 +194,11 @@ export const useWorldStore = create<WorldState>()(subscribeWithSelector((set) =>
   seasonMode: 'auto',
   weatherMode: 'auto',
   quality: savedQuality(),
+  layout: savedLayout(),
+  setLayout: (layout) => { try { localStorage.setItem('cb.layout', layout); } catch { /* private mode */ } set({ layout }); },
+  uiScale: savedUiScale(),
+  setUiScale: (x) => { const uiScale = clampScale(x); try { localStorage.setItem('cb.uiscale', String(uiScale)); } catch { /* private mode */ } set({ uiScale }); },
+  tiltShift: false,
   boot: { label: 'Starting', pct: 0.02 },
   frameCap: savedFrameCap(),
   setFrameCap: (frameCap) => { try { localStorage.setItem('cb.fpscap', String(frameCap)); } catch { /* private mode */ } set({ frameCap }); },
@@ -165,10 +214,17 @@ export const useWorldStore = create<WorldState>()(subscribeWithSelector((set) =>
   cameraMode: 'diorama',
   buildingView: 'full',
   sightMode: 'off',
+  sightPicked: false,
   terrainMode: 'off',
   blueprint: false,
   setBlueprint: (blueprint) => set({ blueprint }),
   blueprintReadout: null,
+  shadeReadout: null,
+  fireNote: null,
+  homeLine: null,
+  setHomeLine: (homeLine) => set({ homeLine }),
+  setFireNote: (fireNote) => set({ fireNote }),
+  setShadeReadout: (shadeReadout) => set({ shadeReadout }),
   setBlueprintReadout: (blueprintReadout) => set({ blueprintReadout }),
   showBoundary: false,
   weakView: false,
@@ -179,9 +235,13 @@ export const useWorldStore = create<WorldState>()(subscribeWithSelector((set) =>
   setPathNet: (pathNet) => set({ pathNet }),
   underground: false,
   setUnderground: (underground) => set({ underground }),
+  domeSection: null,
+  setDomeSection: (domeSection) => set({ domeSection }),
   // a phone-sized window starts with the side panels folded away (they would cover the whole map); "Show panels" brings them back
   hudHidden: typeof window !== 'undefined' && window.innerWidth < 760,
   setHudHidden: (hudHidden) => set({ hudHidden }),
+  boardOpen: false,
+  setBoardOpen: (boardOpen) => set({ boardOpen }),
   markNearestTrees: null,
   siteQuery: null,
   setSiteQuery: (siteQuery) => set({ siteQuery }),
@@ -192,7 +252,8 @@ export const useWorldStore = create<WorldState>()(subscribeWithSelector((set) =>
   starterPreview: null,
   setStarterPreview: (starterPreview) => set({ starterPreview }),
   setMarkNearestTrees: (markNearestTrees) => set({ markNearestTrees }),
-  setSightMode: (sightMode) => set({ sightMode }),
+  setSightMode: (sightMode) => set({ sightMode, sightPicked: false }),
+  setSightPicked: (sightPicked) => set({ sightPicked }),
   setTerrainMode: (terrainMode) => set({ terrainMode }),
   setShowBoundary: (showBoundary) => set({ showBoundary }),
   setWeakView: (weakView) => set({ weakView }),
@@ -206,7 +267,10 @@ export const useWorldStore = create<WorldState>()(subscribeWithSelector((set) =>
   setDayOfYear: (d) => set(s => ({ dayOfYear: wrapDoy(d), totalDays: s.totalDays + 100, photo: true })),
   setPhoto: (photo) => set({ photo }),
   syncClock: (timeOfDay, dayOfYear, totalDays) => set({ timeOfDay, dayOfYear, totalDays }),
-  setSeasonMode: (seasonMode) => set({ seasonMode }),
+  setSeasonMode: (seasonMode) => set({ seasonMode: isSeasonMode(seasonMode) ? seasonMode : 'auto' }),   // (a name the season code does not know turned the whole land black: every shader read NaN)
+  setTiltShift: (tiltShift) => set({ tiltShift }),
+  palette: initialPalette,
+  setPalette: (palette) => { try { localStorage.setItem('cb.palette', palette); } catch { /* private mode */ } applyPalette(palette); set({ palette }); },
   setQuality: (quality, manual = false) => {
     if (manual) { try { localStorage.setItem('cb.quality', quality); } catch { /* private mode */ } }
     set({ quality });

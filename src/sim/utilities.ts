@@ -12,11 +12,13 @@
  * plumbed), rain into the cisterns. Batteries fade, pumps fail and need
  * repair. Shortages are logged. Pure (tested).
  */
+import { solarDerate } from './physicalSolar';
+import { lakeIntakeL } from './waterfront';
 import { pumpDrawFactor, sunFactor } from './terrainFx';
 import { orchardWaterL } from './orchard';
 import { solarFogK } from './fogFx';
 import { SPRING_LPD } from './site';
-import { toteStorage, waterPrice } from './water';
+import { handPumpHours, handPumpLph, handPumpReady, toteStorage, waterPrice } from './water';
 import { sound } from './improvements';
 
 import { log } from './economy';
@@ -34,6 +36,10 @@ import { intakeCare, renewablesDay, type RenewDay } from './renewables';
 import { bestLevel } from './skills';
 import { regionFor } from './climate';
 import { gallonsText } from './units';
+import { domeKwhDay, domeLoadPriority, domeWaterFlows, domeWellHousehold } from './dome/live';
+import { tierOfKind } from './dome/tiers';
+import { coldBatteryK, dieselGelK, iceColdF } from './slowClimate';
+import { nightOf } from './housing';
 
 /** What utility buildings provide. */
 export interface UtilityDef {
@@ -80,7 +86,7 @@ export const UTILITY: Record<string, UtilityDef> = {
 };
 
 /** Daily power draw (kWh) of a wired building by kind, and water use (L/person/day) carried vs plumbed. */
-export const DRAW_KWH: Record<string, number> = { lodge: 16, lodge_plinth: 15, lodge_solar: 16, stone_house: 8, timber_frame: 6, container_house: 5, adobe_house: 5, timber_cabin: 5, log_house: 8, farmhouse: 9, trailer: 6, travel_trailer: 2, rv_camper: 3, modular_home: 4, cottage: 4, guest_house: 3, moms_house: 5, barn: 1, workshop: 4, metal_garage: 1, garage_solar: 1, filtration_shed: 0.3, root_cellar: 0.2, chicken_coop: 0.3, outhouse: 0, garden: 0, field: 0, greenhouse: 1, greenhouse_heated: 4, aquaponics: 4, high_tunnel: 0.5,marina: 2, boat_dock: 0.1,stilted_house: 4, cabin_village: 3, helipad: 0.3, tower_pod: 0.4, orchard: 0, orchard_grove: 0, pond: 1.5, reservoir: 1, sheep_barn: 0.3, equipment_yard: 0.2, solar_farm: 0, battery_bank: 0 };
+export const DRAW_KWH: Record<string, number> = { dome_earthen: 0.2, dome_geodesic: 1, dome_glass: 1, dome_arcology: 1, lodge: 16, lodge_plinth: 15, lodge_solar: 16, stone_house: 8, timber_frame: 6, container_house: 5, adobe_house: 5, timber_cabin: 5, log_house: 8, farmhouse: 9, trailer: 6, travel_trailer: 2, rv_camper: 3, modular_home: 4, cottage: 4, guest_house: 3, moms_house: 5, barn: 1, workshop: 4, metal_garage: 1, garage_solar: 1, filtration_shed: 0.3, root_cellar: 0.2, chicken_coop: 0.3, outhouse: 0, garden: 0, field: 0, greenhouse: 1, greenhouse_heated: 4, aquaponics: 4, high_tunnel: 0.5,marina: 2, boat_dock: 0.1,stilted_house: 4, cabin_village: 3, helipad: 0.3, tower_pod: 0.4, orchard: 0, orchard_grove: 0, pond: 1.5, reservoir: 1, sheep_barn: 0.3, equipment_yard: 0.2, solar_farm: 0, battery_bank: 0 };
 export const WATER_CARRIED = 25, WATER_PLUMBED = 130;
 /** Fitting jobs: hours and materials (per building). */
 export const FIT = {
@@ -108,7 +114,7 @@ export const NET_METER_USD_PER_KWH = 0.05;
  * Who gets power first when there isn't enough (lower first): pumps, the
  * root cellar (freezer), homes, then the coop and the workshop.
  */
-export const LOAD_PRIORITY: Record<string, number> = { well_drilled: 0, root_cellar: 1, timber_cabin: 2, log_house: 2, lodge: 2, lodge_plinth: 2, lodge_solar: 2, stone_house: 2, timber_frame: 2, container_house: 2, adobe_house: 2, farmhouse: 2, trailer: 2, travel_trailer: 2, rv_camper: 2, modular_home: 2, cottage: 2, guest_house: 2, moms_house: 2, filtration_shed: 0, barn: 4, chicken_coop: 3, workshop: 4, metal_garage: 4, garage_solar: 4, greenhouse: 3, greenhouse_heated: 3, aquaponics: 1,marina: 5,stilted_house: 2, cabin_village: 3, pond: 1, reservoir: 3, sheep_barn: 4, equipment_yard: 5 };
+export const LOAD_PRIORITY: Record<string, number> = { dome_earthen: 2, dome_geodesic: 2, dome_glass: 2, dome_arcology: 2, well_drilled: 0, root_cellar: 1, timber_cabin: 2, log_house: 2, lodge: 2, lodge_plinth: 2, lodge_solar: 2, stone_house: 2, timber_frame: 2, container_house: 2, adobe_house: 2, farmhouse: 2, trailer: 2, travel_trailer: 2, rv_camper: 2, modular_home: 2, cottage: 2, guest_house: 2, moms_house: 2, filtration_shed: 0, barn: 4, chicken_coop: 3, workshop: 4, metal_garage: 4, garage_solar: 4, greenhouse: 3, greenhouse_heated: 3, aquaponics: 1,marina: 5,stilted_house: 2, cabin_village: 3, pond: 1, reservoir: 3, sheep_barn: 4, equipment_yard: 5 };
 
 export interface Fitting { building: string; kind: 'plumb' | 'wire'; done: number; hours: number; supplied: boolean; finishedAt: number | null }
 
@@ -149,10 +155,12 @@ export interface UtilityReport {
   /** From the grid, and what it cost; loads cut for want of power (building ids). */
   gridKwh: number; billUsd: number; shed: string[];
   waterL: number; useL: number; shortL: number; storedL: number;
+  /** Pumped by hand from the drilled well today (L), and the hours it took (sim/water.ts). */
+  handL?: number; handH?: number;
 }
 
 export function emptyUtilities(): Utilities {
-  return { fittings: [], batteryKwh: 0, batteryFade: 0, storedL: 0, fuelL: 0, broken: [], fried: [], grid: false, off: [], lit: [], lastDay: -1, report: { solarKwh: 0, drawKwh: 0, genKwh: 0, shortKwh: 0, batteryPct: 0, gridKwh: 0, billUsd: 0, shed: [], waterL: 0, useL: 0, shortL: 0, storedL: 0 } };
+  return { fittings: [], batteryKwh: 0, batteryFade: 0, storedL: 0, fuelL: 0, broken: [], fried: [], grid: false, off: [], lit: [], lastDay: -1, report: { solarKwh: 0, drawKwh: 0, genKwh: 0, shortKwh: 0, batteryPct: 0, gridKwh: 0, billUsd: 0, shed: [], waterL: 0, useL: 0, shortL: 0, storedL: 0, handL: 0, handH: 0 } };
 }
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -301,7 +309,7 @@ export function joinBank(nodes: readonly Node[], power: Map<string, number>): Ma
   return out;
 }
 
-function fitted(s: GameState, id: string, kind: Fitting['kind']): boolean {
+export function fitted(s: GameState, id: string, kind: Fitting['kind']): boolean {
   return s.utilities.fittings.some(f => f.building === id && f.kind === kind && f.finishedAt !== null);
 }
 
@@ -367,7 +375,7 @@ export function sunHours(doy: number): number {
 }
 
 /** Half-size (world units) a line must reach to touch a building, and its roof area (m²) for rain catchment, by kind. */
-export const NODE_R: Record<string, number> = { orchard_terraced: 2, stilted_house: 0.6, cabin_village: 2, helipad: 0.8, tower_pod: 0.3, aquaponics: 2, high_tunnel: 2, polytunnel: 1.2, micro_hydro: 0.7, wind_turbine: 0.4, solar_farm: 1.5, battery_bank: 0.5, greenhouse_heated: 1.5, orchard_grove: 2, pond: 1.5, reservoir: 1.2, sheep_barn: 1, equipment_yard: 1, timber_cabin: 0.5, lodge: 1.3, lodge_plinth: 1.3, lodge_solar: 1.3, stone_house: 0.8, timber_frame: 0.8, container_house: 0.6, adobe_house: 0.8, log_house: 0.75, farmhouse: 0.75, trailer: 0.6, travel_trailer: 0.5, rv_camper: 0.5, modular_home: 0.55, cottage: 0.55, guest_house: 0.45, moms_house: 0.75, barn: 1.0, workshop: 0.75, metal_garage: 0.8, garage_solar: 0.8, filtration_shed: 0.2, root_cellar: 0.4, chicken_coop: 0.4, garden: 0.7, field: 2.2, outhouse: 0.2, well_hand: 0.25, well_drilled: 0.3, cistern: 0.3, water_tower: 0.35, solar_array: 0.6, battery_shed: 0.3, generator_shed: 0.3, septic: 0.4, greenhouse: 0.6, orchard: 1.3 };
+export const NODE_R: Record<string, number> = { dome_earthen: 0.6, dome_geodesic: 1.6, dome_glass: 3.8, dome_arcology: 9, orchard_terraced: 2, stilted_house: 0.6, cabin_village: 2, helipad: 0.8, tower_pod: 0.3, aquaponics: 2, high_tunnel: 2, polytunnel: 1.2, micro_hydro: 0.7, wind_turbine: 0.4, solar_farm: 1.5, battery_bank: 0.5, greenhouse_heated: 1.5, orchard_grove: 2, pond: 1.5, reservoir: 1.2, sheep_barn: 1, equipment_yard: 1, timber_cabin: 0.5, lodge: 1.3, lodge_plinth: 1.3, lodge_solar: 1.3, stone_house: 0.8, timber_frame: 0.8, container_house: 0.6, adobe_house: 0.8, log_house: 0.75, farmhouse: 0.75, trailer: 0.6, travel_trailer: 0.5, rv_camper: 0.5, modular_home: 0.55, cottage: 0.55, guest_house: 0.45, moms_house: 0.75, barn: 1.0, workshop: 0.75, metal_garage: 0.8, garage_solar: 0.8, filtration_shed: 0.2, root_cellar: 0.4, chicken_coop: 0.4, garden: 0.7, field: 2.2, outhouse: 0.2, well_hand: 0.25, well_drilled: 0.3, cistern: 0.3, water_tower: 0.35, solar_array: 0.6, battery_shed: 0.3, generator_shed: 0.3, septic: 0.4, greenhouse: 0.6, orchard: 1.3 };
 export const ROOF_M2: Record<string, number> = { stilted_house: 70, cabin_village: 120, timber_cabin: 70, lodge: 330, lodge_plinth: 330, lodge_solar: 330, stone_house: 140, timber_frame: 150, container_house: 90, adobe_house: 120, log_house: 160, farmhouse: 140, trailer: 90, travel_trailer: 25, rv_camper: 30, modular_home: 45, cottage: 60, guest_house: 40, moms_house: 80, barn: 220, workshop: 120, metal_garage: 120, garage_solar: 120, filtration_shed: 5, chicken_coop: 6, outhouse: 2, battery_shed: 8, generator_shed: 8, well_drilled: 6, well_hand: 3, greenhouse: 26, greenhouse_heated: 216, sheep_barn: 110, battery_bank: 18 };
 
 /** Rain and snowmelt (mm a day, averaged by month): wet spring, dry late summer. */
@@ -401,7 +409,7 @@ export function balanceDay(s: GameState, p: Plant, rnd: number, roofM2: (kind: s
   const pumpFactor = pumpDrawFactor(s);
   const loadOf = (o: Node) => u.off.includes(o.id) ? 0
     : UTILITY[o.kind]?.water?.needsPower ? (u.broken.includes(o.id) || u.fried.includes(o.id) ? 0 : UTILITY[o.kind]!.water!.needsPower! * pumpFactor)
-    : fitted(s, o.id, 'wire') ? (o.kind === 'greenhouse_heated' ? greenhouseKwh(s, built.get(o.id)!) : o.kind === 'aquaponics' ? aquaKwh(s, built.get(o.id)) : DRAW_KWH[o.kind] ?? 0) : 0;
+    : fitted(s, o.id, 'wire') ? (o.kind === 'greenhouse_heated' ? greenhouseKwh(s, built.get(o.id)!) : o.kind === 'aquaponics' ? aquaKwh(s, built.get(o.id)) : tierOfKind(o.kind) ? domeKwhDay(s, built.get(o.id)!) : DRAW_KWH[o.kind] ?? 0) : 0;
   const isSource = (o: Node) => !!(UTILITY[o.kind]?.solarKw || UTILITY[o.kind]?.genKw || UTILITY[o.kind]?.batteryKwh || UTILITY[o.kind]?.renew);
   // a gale strips an exposed ground array (sim/microclimate.ts): it makes nothing until a hardware kit and two panels put the panels back
   for (const st of fin) if (arrayStripped(s, st) && !u.broken.includes(st.id)) { u.broken.push(st.id); log(s, `The gale tore panels off the ${st.kind.replace(/_/g, ' ')}. A hardware kit and two solar panels will put them back.`); }
@@ -414,21 +422,25 @@ export function balanceDay(s: GameState, p: Plant, rnd: number, roofM2: (kind: s
     let l = groups.get(key); if (!l) groups.set(key, l = []); l.push(o);
   }
   // the battery's energy is one number for the place; split it among the banks by capacity so two banks never draw on the same charge
-  const capOf = (members: Node[]) => members.filter(o => !u.fried.includes(o.id)).reduce((a, o) => a + (UTILITY[o.kind]?.batteryKwh ?? 0), 0) * (1 - u.batteryFade);
+  // the long cold (an ice age, sim/slowClimate.ts): batteries give up about half their charge near zero, and untreated diesel gels in the generator's tank
+  const iceCold = s.disaster.kind === 'ice_age' ? iceColdF(s) : 0;
+  const coldBat = iceCold > 0 ? coldBatteryK(iceCold) : 1;
+  const gelK = iceCold > 0 ? dieselGelK(nightOf(s, undefined, true).lowF, (s.stock.stabilizer ?? 0) >= 1) : 1;
+  const capOf = (members: Node[]) => members.filter(o => !u.fried.includes(o.id)).reduce((a, o) => a + (UTILITY[o.kind]?.batteryKwh ?? 0), 0) * (1 - u.batteryFade) * coldBat;
   let capAll = 0;
   for (const members of groups.values()) capAll += capOf(members);
   const bat0 = u.batteryKwh;
   for (const [key, members] of groups) {
     // a building on no network of its own: the grid or nothing (dark, no shortage to report)
     if (typeof key === 'string' && !gridUp) continue;
-    const loads = members.filter(o => loadOf(o) > 0).sort((a, b) => (LOAD_PRIORITY[a.kind] ?? 2) - (LOAD_PRIORITY[b.kind] ?? 2));
+    const loads = members.filter(o => loadOf(o) > 0).sort((a, b) => (domeLoadPriority(s, a.kind, a.id) ?? LOAD_PRIORITY[a.kind] ?? 2) - (domeLoadPriority(s, b.kind, b.id) ?? LOAD_PRIORITY[b.kind] ?? 2));
     const d = loads.reduce((a, o) => a + loadOf(o), 0);
-    const cap = members.filter(live).reduce((a, o) => a + (UTILITY[o.kind]?.batteryKwh ?? 0), 0) * (1 - u.batteryFade);
-    const genKw = members.filter(live).reduce((a, o) => a + (UTILITY[o.kind]?.genKw ?? 0), 0);
+    const cap = members.filter(live).reduce((a, o) => a + (UTILITY[o.kind]?.batteryKwh ?? 0), 0) * (1 - u.batteryFade) * coldBat;
+    const genKw = members.filter(live).reduce((a, o) => a + (UTILITY[o.kind]?.genKw ?? 0), 0) * gelK;
     // grid-tied solar shuts off in a blackout unless a battery (hybrid inverter) is on the network
     const solarOk = gridUp || cap > 0 || !u.grid;
     // each array's ground faces the sun a little more or less (sim/terrainFx.ts: south-facing slope up to +25 %, north-facing down to -25 %)
-    const sol = solarOk ? members.filter(live).reduce((a, o) => a + (UTILITY[o.kind]?.solarKw ?? 0) * sunFactor(s, o) * (GROUND_ARRAYS.includes(o.kind) ? solarCoolK(s, o) : 1), 0) * sunHours(doy) * fogK * 0.8 : 0;
+    const sol = solarOk ? members.filter(live).reduce((a, o) => a + (UTILITY[o.kind]?.solarKw ?? 0) * sunFactor(s, o) * (GROUND_ARRAYS.includes(o.kind) ? solarCoolK(s, o) : 1), 0) * sunHours(doy) * fogK * solarDerate(s) * 0.8 : 0;
     // falling water and wind (sim/renewables.ts): their own day's energy, not the sun's; grid-tied they trip with the grid like the panels
     const ren = solarOk ? members.filter(live).reduce((a, o) => a + (renew.hydro.get(o.id)?.kwh ?? 0) + (renew.wind.get(o.id)?.kwh ?? 0), 0) : 0;
     draw += d; solar += sol + ren; capKwh += cap;
@@ -500,7 +512,12 @@ export function balanceDay(s: GameState, p: Plant, rnd: number, roofM2: (kind: s
   // the ponds (and a reservoir nobody filters) fill their own pool; a filtered reservoir fills the drinking store
   const toPool = (ponds + (drinkOk ? 0 : reservoirs)) * perBasin, toStore = (drinkOk ? reservoirs : 0) * perBasin;
   u.pondL = Math.max(0, Math.min(irrigCap, (u.pondL ?? 0) + toPool));
-  const rainL = roof * rainMm(doy) * regionFor(s.site).rainMm / 400 * 0.8 + toStore;
+  // a dome's shell is a roof too (sim/dome/waterLoop.ts): rain and melt to the cistern; a greywater or recycle loop and the beds' condensate give water back, the cooling pads drink some
+  const domeMm = rainMm(doy) * regionFor(s.site).rainMm / 400;
+  const domeW = domeWaterFlows(s, domeMm, WATER_PLUMBED, id => p.water.has(id) && p.nodes.some(o => p.water.get(o.id) === p.water.get(id) && !!UTILITY[o.kind]?.store));
+  // a dome's deep well gives the household what its cooling plant does not draw (sim/dome/live.ts domeWellHousehold)
+  supply += domeWellHousehold(s).litersPerDay;
+  const rainL = roof * rainMm(doy) * regionFor(s.site).rainMm / 400 * 0.8 + toStore + domeW.rainL;
   // the living drink and wash (playtest round 3: the dead and the taken were still counted, doubling a long game's water use)
   const people = s.personState.filter(ps => ps.needs?.died == null).length;
   const homePlumbed = fin.some(st => fitted(s, st.id, 'plumb') && (DRAW_KWH[st.kind] ?? 0) >= 5);
@@ -510,7 +527,17 @@ export function balanceDay(s: GameState, p: Plant, rnd: number, roofM2: (kind: s
   // the garden and the orchard drink from the pond first: irrigation is what it is for
   const fromPond = Math.min(u.pondL ?? 0, gardenUse + orchardUse);
   u.pondL = (u.pondL ?? 0) - fromPond;
-  const use = people * (homePlumbed ? WATER_PLUMBED : WATER_CARRIED) + (gardenUse + orchardUse - fromPond) + (fin.some(st => st.kind === 'chicken_coop') ? 10 : 0);
+  // a dock's intake line pumps the lake for what the pond did not cover (sim/waterfront.ts)
+  const fromLake = Math.min(lakeIntakeL(s), gardenUse + orchardUse - fromPond);
+  const use = Math.max(0, people * (homePlumbed ? WATER_PLUMBED : WATER_CARRIED) + (gardenUse + orchardUse - fromPond - fromLake) + (fin.some(st => st.kind === 'chicken_coop') ? 10 : 0) + domeW.coolL - domeW.reuseL - domeW.condL);
+  // no power for the well pump (or it's dead): the hand pump down the same casing, as much as the day needs and arms allow
+  let handL = 0, handH = 0;
+  if (supply < use && handPumpReady(s)) {
+    const lph = handPumpLph(s.site.gwDepth) * wellYield(s, 'well_drilled');
+    handL = Math.min(use - supply, lph * handPumpHours(s));
+    handH = lph > 0 ? handL / lph : 0;
+    supply += handL;
+  }
   u.storedL = Math.max(0, Math.min(store, u.storedL + rainL));
   let left = supply - use, shortL = 0;
   if (left < 0) { const take = Math.min(-left, u.storedL); u.storedL -= take; left += take; }
@@ -526,7 +553,7 @@ export function balanceDay(s: GameState, p: Plant, rnd: number, roofM2: (kind: s
     else { shortL = -left; log(s, `Water ran short by ${gallonsText(shortL)}.`); }
   }
   const nameplate = fin.reduce((a, st) => a + (u.fried.includes(st.id) ? 0 : UTILITY[st.kind]?.solarKw ?? 0), 0);
-  u.report = { hydroKwh: renew.hydroKwh, windKwh: renew.windKwh, exportKwh: exported, creditUsd: credit, wastedKwh: wasted, solarKw: nameplate, storedKwh: u.batteryKwh, capKwh, solarKwh: solar, drawKwh: draw, genKwh: gen, shortKwh: short, batteryPct: capKwh > 0 ? u.batteryKwh / capKwh : 0, gridKwh, billUsd: bill, shed, waterL: supply + Math.max(0, rainL), useL: use, shortL, storedL: u.storedL };
+  u.report = { hydroKwh: renew.hydroKwh, windKwh: renew.windKwh, exportKwh: exported, creditUsd: credit, wastedKwh: wasted, solarKw: nameplate, storedKwh: u.batteryKwh, capKwh, solarKwh: solar, drawKwh: draw, genKwh: gen, shortKwh: short, batteryPct: capKwh > 0 ? u.batteryKwh / capKwh : 0, gridKwh, billUsd: bill, shed, waterL: supply + Math.max(0, rainL), useL: use, shortL, storedL: u.storedL, handL, handH };
   u.lastDay = dayIndex(s.clock.t);
 }
 

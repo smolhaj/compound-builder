@@ -91,8 +91,8 @@ export function diffAction(prev: GameState, next: GameState): FeedbackEvent[] {
   const crewsBefore = new Set(prev.crews.map(c => c.id));
   const newCrews = next.crews.filter(c => !crewsBefore.has(c.id));
   if (newCrews.length) {
-    const target = next.structures.find(x => x.id === newCrews[0].target);
-    out.push({ kind: 'hire', title: `Hired ${newCrews.length === 1 ? `a crew of ${CREW_SIZE}` : pluralize(newCrews.length, 'crew')}${target ? ` for the ${kitName(target.kind)}` : ''}`, cost: Math.max(0, spent), note: 'They are paid for the hours they work.', flash: ['tab:projects', ...newCrews.map(c => `struct:${c.target}`)] });
+    const target = next.structures.find(x => x.id === newCrews[0].target), wall = next.perimeter.find(x => x.id === newCrews[0].target);
+    out.push({ kind: 'hire', title: `Hired ${newCrews.length === 1 ? `a crew of ${CREW_SIZE}` : pluralize(newCrews.length, 'crew')}${target ? ` for the ${kitName(target.kind)}` : wall ? ` for the ${(PERIMETER[wall.kind]?.name ?? wall.kind).toLowerCase()}` : ''}`, cost: Math.max(0, spent), note: 'They are paid for the hours they work.', flash: ['tab:projects', ...newCrews.map(c => `struct:${c.target}`)] });
   }
   const guardsBefore = prev.guards?.staff.length ?? 0, guardsNow = next.guards?.staff.length ?? 0;
   if (guardsNow > guardsBefore) out.push({ kind: 'hire', title: `Hired a guard (${plural(guardsNow, 'guard')} on staff)`, cost: Math.max(0, spent), note: 'Paid by the month.', flash: ['tab:defense'] });
@@ -122,6 +122,29 @@ export function messageText(e: FeedbackEvent, cashLeft: number): string {
 export interface ToastModel { id: number; at: number; events: FeedbackEvent[]; cashLeft: number; flash: string[] }
 
 /** A burst of actions inside this many milliseconds is one toast. */
+/** A first-hour goal card (it has a kicker) is a small strip at the bottom while the clock runs, so it never covers the map; the parchment card is for a paused game. */
+export const compactCard = (c: Pick<Celebration, 'kicker'>, running: boolean): boolean => !!c.kicker && running;
+
+/**
+ * Add cards to the queue. A first-hour goal card (id `goal_*`) that would wait behind the one on screen is folded into the one
+ * already waiting, so five goals met in a stretch of fast-forward read as one card instead of a 12-second queue each.
+ */
+export function queueCards(queue: readonly Celebration[], incoming: readonly Celebration[]): Celebration[] {
+  const out = [...queue];
+  for (const c of incoming) {
+    const i = out.findIndex((x, k) => k >= 1 && x.id.startsWith('goal_'));
+    if (c.id.startsWith('goal_') && i >= 1) out[i] = { ...c, title: `${out[i].title} and ${c.title.charAt(0).toLowerCase()}${c.title.slice(1)}`, line: `${out[i].line} ${c.line}`.trim(), bornDay: out[i].bornDay ?? c.bornDay };
+    else out.push(c);
+  }
+  return out;
+}
+
+/** "done 3 days ago" for a card that was not on screen the day it was earned (it waited behind other cards or a pause); empty when it is fresh. */
+export function staleNote(c: Pick<Celebration, 'bornDay'>, today: number): string {
+  const d = c.bornDay === undefined ? 0 : today - c.bornDay;
+  return d >= 2 ? `done ${d} days ago` : '';
+}
+
 export const COALESCE_MS = 1200;
 
 /** Fold a new event into the toast on screen when it came right after (a burst), else start a fresh one. */
@@ -142,7 +165,7 @@ export function toastText(t: ToastModel): string {
 
 // ---- celebrations ------------------------------------------------------------------------------------------------------
 
-export interface Celebration { id: string; title: string; line: string; points: number; flash: string[]; /** Small heading in place of "A milestone" (a first-hour goal: "Goal 2 of 6"). */ kicker?: string; /** Foot line in place of the points ("Next: water"). */ footer?: string }
+export interface Celebration { id: string; title: string; line: string; points: number; flash: string[]; /** Small heading in place of "A milestone" (a first-hour goal: "Goal 2 of 6"). */ kicker?: string; /** Foot line in place of the points ("Next: water"). */ footer?: string; /** The game day it was earned (a card that waited behind others says so). */ bornDay?: number }
 
 /** One line of why each lineage milestone matters (plain words); others fall back to the points. */
 const MILESTONE_LINE: Record<string, string> = {
@@ -172,6 +195,15 @@ const FIRSTS: Array<{ id: string; title: string; line: string; test: (s: GameSta
     test: s => (s.gate.waves?.n ?? 0) >= 1 && !s.gate.pending && !s.gate.aftermath && s.people.length > 0 },
 ];
 
+/** People who died on the place (not guests who moved on, not anyone taken): the toll a "survived" card has to be honest about. */
+export function deadCount(s: GameState): number { return s.personState.filter(p => p.needs.died != null && !p.needs.left && !p.needs.taken).length; }
+
+/** The first-wave card's line: "the place held" is only the whole story when nobody was lost. */
+export function firstWaveLine(s: GameState): string {
+  const n = deadCount(s);
+  return n === 0 ? 'They came, and the place held. The next wave will be bigger.' : `The place held, but ${n === 1 ? 'one of yours is' : `${n} of yours are`} gone. The next wave will be bigger.`;
+}
+
 /** Celebrations the change from `prev` to `next` brought: new lineage milestones and first-of-a-kind moments. `done` is what was already shown. */
 export function celebrations(prev: GameState, next: GameState, done: ReadonlySet<string> = new Set()): Celebration[] {
   if (prev === next || prev.seed !== next.seed) return [];
@@ -181,6 +213,6 @@ export function celebrations(prev: GameState, next: GameState, done: ReadonlySet
     const pts = MILESTONE_POINTS[id] ?? 0;
     out.push({ id, title: MILESTONE_NAME[id], line: MILESTONE_LINE[id] ?? 'Another chapter for the family.', points: pts, flash: ['tab:chronicle'] });
   }
-  for (const f of FIRSTS) if (!done.has(f.id) && !f.test(prev) && f.test(next)) out.push({ id: f.id, title: f.title, line: f.line, points: 0, flash: ['tab:chronicle'] });
+  for (const f of FIRSTS) if (!done.has(f.id) && !f.test(prev) && f.test(next)) out.push({ id: f.id, title: f.title, line: f.id === 'first_wave' ? firstWaveLine(next) : f.line, points: 0, flash: ['tab:chronicle'] });
   return out;
 }

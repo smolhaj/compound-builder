@@ -6,9 +6,12 @@
  */
 import * as THREE from 'three';
 import { CELL, KIT, type KitPieceDef } from './kit';
+import { footingGeometry, footingKey } from './footing';
+import { kitMaterial } from './materials';
 import { foodSlot, Furniture, M, wallRun, sickSlot } from './interior';
 import { buildCabinLayers } from './cabinGeometry';
 import { box, buildGabled, CUT_H, Parts, showStage, type BuildOpts, type FurnishCtx } from './shell';
+import { dressCozy } from './cozyDress';
 import { Clutter } from './clutter';
 import { dressEvenings } from './goodsDress';
 import { UTILITY_BUILDERS } from './utilityBuildings';
@@ -22,6 +25,8 @@ import { FOOD_BUILDERS } from './foodBuildings';
 import { FARM_BUILDERS } from './farmBuildings';
 import { RENEWABLE_BUILDERS } from './renewableBuildings';
 import { TUNNEL_BUILDERS } from './tunnelBuildings';
+import { DOME_BUILDERS } from './domeBuildings';
+import { parseDomeKind } from '../../sim/dome/tiers';
 import { DOCK_BUILDERS } from './dockBuildings';
 import { OUTPOST_BUILDERS } from './outpostBuildings';
 import { HERD_BUILDERS } from './herdBuildings';
@@ -487,13 +492,26 @@ function dressLogHouse(c: FurnishCtx): void {
   C({ x: hw + 0.18, z: -0.7, y: 0.004, rot: -Math.PI / 2 }, a => Clutter.dogHouse(a), 0.7);
   C({ x: 0.55, z: -hd - 0.12, y: 0.004 }, a => Clutter.washtub(a), 0.6);
   void right;
+  dressCozy(c, {
+    seats: [{ x: -0.4, z: -0.45, rot: Math.PI, kind: 'sofa' }, { x: -0.64, z: -0.8, rot: Math.PI / 2 + 0.4, kind: 'armchair' }, { x: -0.12, z: -0.82, rot: -Math.PI / 2 - 0.4, kind: 'armchair' }],
+    hearth: { x: -0.4, z: back + 0.06, fwd: 0.27, w: 0.5, d: 0.34 },
+    mantel: { x: -0.4, z: back + 0.06, topM: 1.47, zM: 0.42 },
+    kettle: { x: left + 0.06, z: 0.22 - 0.07, rot: Math.PI / 2, topM: 0.87 },
+    lamps: [{ x: 0.35, z: 0.78, r: 0.32 }],
+    rug2: { x: -0.4, z: -0.62, rot: 0.2, w: 1.7, d: 1.2 },
+  });
 }
 
 /** Evening seats per kind (local). */
 const SEATS: Record<string, Seat[]> = {
+  // the old farmhouse: four places on the benches of the kitchen table, two armchairs facing the range
+  farmhouse: [[-0.09, -0.667, 0, -0.55], [0.09, -0.667, 0, -0.55], [-0.09, -0.433, 0, -0.55], [0.09, -0.433, 0, -0.55], [-0.43, -0.11, -0.62, -0.11], [-0.43, 0.03, -0.62, 0.03]],
   log_house: [[-0.3, -0.45, -0.4, -1.1], [-0.5, -0.45, -0.4, -1.1], [0.35, 0.62, 0.35, 0.78], [0.35, 0.94, 0.35, 0.78]],
   ...HOUSING_SEATS,
 };
+
+/** Seats whose role is not what the facing heuristic says (game/people/ritualGoals seatRole): the farmhouse's table is at the back wall. */
+const SEAT_ROLES: Record<string, Array<'fire' | 'table'>> = { farmhouse: ['table', 'table', 'table', 'table', 'fire', 'fire'] };
 
 const BUILDERS: Record<string, (def: KitPieceDef, seed?: number, opts?: BuildOpts) => THREE.Group> = {
   timber_cabin: buildCabinLayers,
@@ -520,15 +538,38 @@ const BUILDERS: Record<string, (def: KitPieceDef, seed?: number, opts?: BuildOpt
   ...OUTPOST_BUILDERS,
   ...HOUSING_BUILDERS,
   ...TERRACE_BUILDERS,
+  ...DOME_BUILDERS,
 };
 
 /** Every layer of a kit piece (construction shows them stage by stage). */
 export function buildLayers(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Group {
-  const g = BUILDERS[def.id](def, seed, opts);
+  if (def.sleeps > 0 && !opts.home) opts = { ...opts, home: true };
+  const g = BUILDERS[parseDomeKind(def.id)?.base ?? def.id](def, seed, opts);
   g.userData.opts = opts;
   g.userData.seats ??= SEATS[def.id] ?? [];
+  if (SEAT_ROLES[def.id]) g.userData.seatRoles ??= SEAT_ROLES[def.id];
   g.userData.chimneyTop ??= null;
+  if (opts.footing) addFooting(g, def, opts.footing);
   return g;
+}
+
+/** A stem wall down to ground that falls away under the floor (see footing.ts); a new 'foundation' layer mesh, whole triangles counted like any other layer. */
+/** The footing's reach past the front wall: the porch, and the steps and the mat a hand's breadth beyond it. */
+const footReach = (def: KitPieceDef): number => def.cellsZ * CELL / 2 + def.frontCells * CELL + 0.2;
+
+/** Which footing the ground asks for under this piece (empty: none); a change means the building is drawn again. */
+export function footingKeyOf(def: KitPieceDef, ground: (lx: number, lz: number) => number): string {
+  return footingKey(def.cellsX * CELL / 2, def.cellsZ * CELL / 2, ground, footReach(def));
+}
+
+function addFooting(g: THREE.Group, def: KitPieceDef, ground: (lx: number, lz: number) => number): void {
+  const geo = footingGeometry(def.cellsX * CELL / 2, def.cellsZ * CELL / 2, ground, footReach(def));
+  if (!geo) return;
+  const mesh = new THREE.Mesh(geo, kitMaterial('concrete'));
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  mesh.name = 'bldg_foundation_footing';
+  mesh.userData = { layer: 'foundation', mat: 'concrete', vertexCount: geo.getAttribute('position').count };
+  g.add(mesh);
 }
 
 /** The finished piece as a placement ghost (shell only, no interior). */

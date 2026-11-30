@@ -76,16 +76,17 @@ describe('the road, drawn', () => {
     expect(finite(buildRoadWorks(q, dry.h, opts(dry)))).toBe(true);
   });
 
-  it('a rock bore: a stone portal at each end (two extruded faces) and a dark tube between', () => {
+  it('a rock bore: the same portals as the rock tunnel (headwall, wings, banked earth, merged by material) and a dark tube between', () => {
     const tight: Partial<RoadInput> = { rect: { x0: 0, z0: 22, x1: 67, z1: 42 }, frontage: { x: 67, zMin: 24, zMax: 40, band: [24, 40] }, yard: [25, 32] };
     const p = planRoad(input('mountain_west', spur, tight));
     const t = p.structures.find(s => s.kind === 'tunnel');
     expect(t).toBeTruthy();
     const g = buildRoadWorks(p, spur.h, opts(spur));
     expect(finite(g)).toBe(true);
-    let extruded = 0;
-    g.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && m.geometry.type === 'ExtrudeGeometry') extruded++; });
-    expect(extruded).toBe(3);                                  // the tube and the two faces
+    let tubes = 0;
+    g.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && (m.material as THREE.Material).side === THREE.BackSide) tubes++; });
+    expect(tubes).toBe(1);                                     // the dark tube with a dark plug at each mouth (the faces are merged into the stone and earth meshes)
+    expect(meshes(g)).toBeGreaterThan(3);
     // the surface ribbon is not drawn through the bore
     const b = bounds(g);
     expect(b.max.y - b.min.y).toBeGreaterThan(0.5);
@@ -220,5 +221,14 @@ describe('facingReaches', () => {
     const r = facingReaches(ext, full);
     expect(r[1]).toBeCloseTo(0.7 / 3); expect(r[7]).toBeCloseTo(0.7 / 3); expect(r[4]).toBeCloseTo(0.7);
     r.forEach((v, i) => expect(v).toBeLessThanOrEqual(ext[i]));
+  });
+});
+
+import { facingReachMax, FACING_MAX_HEIGHT } from './roadWorks';
+describe('facing reach cap', () => {
+  it('never veneers more than a few feet of bank, however tall the cut', () => {
+    expect(facingReachMax(0.5, 1.2)).toBeCloseTo(FACING_MAX_HEIGHT * 1.2 + 0.1, 6);
+    expect(facingReachMax(0.5, 1.2)).toBeLessThan(0.4);   // 8 ft out at most (1 u = 20 ft), not the 14 ft slab
+    expect(facingReachMax(0.1, 1.2)).toBeCloseTo(0.22, 6);   // a low bank keeps its own height
   });
 });

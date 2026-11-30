@@ -80,7 +80,7 @@ describe('the armory', () => {
     for (const m of ['glock_19', 'mossberg_500', 'ruger_1022']) buyGun(g, m);
     g = step(g, 365);
     expect(g.armory.guns.every(x => x.where === 'safe')).toBe(true);
-  }, 30_000);   // a full simulated year per seed
+  }, 180_000);   // heavy: up to 40 seeds of a full simulated year (about 15 s alone); a parallel suite or a loaded box takes several times that
 
   it('AR, AK and MP5-pattern semi-autos sell over the counter, but not in Washington', () => {
     const g = fresh();
@@ -89,7 +89,7 @@ describe('the armory', () => {
     expect(buyGun(w, 'zpap_m70')).toMatch(/Washington/);
     expect(buyGun(w, 'sw_mp15')).toMatch(/Washington/);
     expect(buyGun(w, 'ruger_mini14')).toBeNull();        // a ranch rifle isn't on the list
-  });
+  }, 180_000);   // heavy: multi-seed sim, about 10 to 20 s alone, so it needs headroom when the suite runs in parallel
 
   it('a machine gun: collector price, the $200 stamp, months on a Form 4, picked up only from an open dealer', () => {
     const g = fresh(); g.money = 100_000;

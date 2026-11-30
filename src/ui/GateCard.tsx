@@ -1,13 +1,18 @@
-import type { CSSProperties } from 'react';
+import { useMemo, type CSSProperties } from 'react';
 import { useGameStore } from '../store/gameStore';
 import { ambushOdds, ambushParty, chosenParty } from '../sim/tunnelers';
+import { counterEdge, counterInputs, counterOdds, edgeWord } from '../sim/dome/linkDefense';
+import { linksOf } from '../sim/dome/linkGraph';
 import { doorHoldLine } from '../sim/terrainFx';
+import { hidePreview } from '../sim/bunkerHide';
 import { fightOdds, hideFoundChance, postureOf, type Stance } from '../sim/encounters';
+import { deterLine, deterrence } from '../sim/deterrence';
 import { askQuestion, carryLines, carryOf, MAX_QUESTIONS, QUESTIONS } from '../sim/newcomers';
 import { AFTERMATH_TEXT, SURRENDER_TEXT, aftermathHeads } from '../sim/aftermath';
 import { canPay, DOUBLE_CROSS } from '../sim/rescue';
 import type { Caliber } from '../sim/armory';
 import { STANCE } from './stanceText';
+import { extraKicker, fxStanceLabels } from '../sim/disasterFx';
 import { ArrivalHousing } from './HousingPanel';
 import { vetting } from '../sim/ringFallback';
 import { canChoose, catchChance, vetDetail, vetLine, VET_POLICIES, type VetPolicy } from '../sim/gateVetting';
@@ -17,8 +22,13 @@ import { Clamp, Hint } from './hud/common';
 import { StayPicker } from './StayPicker';
 import { defaultStay, kitDetail, kitLine } from '../sim/joinerHome';
 import { pluralize } from '../sim/words';
+import { defaultStance } from '../sim/raidDefault';
+import { takeInFood } from '../sim/takeInFood';
 import { isTalk, talkOffer } from '../sim/negotiation';
 import { ORDERS, ORDER_HINT, ORDER_NAME } from '../sim/raidOrders';
+import { previewOrderOdds } from '../sim/raidOddsPreview';
+import { oddsWord } from '../sim/raidFairness';
+import { homeUnderSealedDome } from '../sim/dome/sealed';
 import { SCOUT_HINT, SCOUT_NAME, SCOUT_PLANS } from '../sim/scoutPlans';
 
 
@@ -57,7 +67,7 @@ const RANSOM: Partial<Record<Stance, [string, string]>> = {
 
 const box: CSSProperties = { position: 'fixed', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', width: 460, maxWidth: 'calc(100vw - 32px)', background: 'rgba(24,22,18,0.97)', color: '#eee', borderRadius: 12, padding: '18px 20px', zIndex: 12, boxShadow: '0 10px 40px rgba(0,0,0,0.5)', fontSize: 13.5 };
 /** The raid prompt: to the right, so the view down the drive stays open between the bars. */
-const raidBox: CSSProperties = { ...box, left: 'auto', right: 'clamp(12px, 3vw, 40px)', top: 'calc(clamp(54px, 12vh, 120px) + 12px)', transform: 'none', width: 'min(400px, calc(100vw - 24px))', maxHeight: 'calc(100vh - 2 * clamp(54px, 12vh, 120px) - 24px)', overflowY: 'auto', zIndex: 40, padding: '14px 16px' };
+const raidBox: CSSProperties = { ...box, left: 'auto', right: 'clamp(12px, 3vw, 40px)', top: 'calc(clamp(54px, 12vh, 120px) + 12px)', transform: 'none', width: 'min(400px, calc(100vw - 24px))', maxHeight: 'calc(100vh - 2 * clamp(54px, 12vh, 120px) - 24px)', overflowY: 'hidden', display: 'flex', flexDirection: 'column', zIndex: 40, padding: '14px 16px' };
 const button = (primary: boolean): CSSProperties => ({ padding: '7px 12px', borderRadius: 7, border: 0, cursor: 'pointer', background: primary ? '#d8c9a0' : '#3a3d34', color: primary ? '#1c1d18' : '#eee', fontSize: 13, textAlign: 'left' });
 
 const CLAMP2: CSSProperties = { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' };
@@ -102,11 +112,14 @@ export function GateCard() {
     const p = postureOf(g.game);
     // honest odds: the battle sim itself, a couple of dozen times (cached per encounter)
     const odds = e.strength > 0 && e.kind !== 'break_in' && e.stances.includes('defend') ? fightOdds(g.game, e) : null;
-    const label = (st: Stance) => (e.kind === 'kin' && st === 'take_in' && defaultStay(g.game, e) === 'player_build' && STANCE.build_first) || (e.ransom && RANSOM[st]) || (e.kind === 'trial_end' && TRIAL_END[st]) || (e.kind === 'shelter' && SHELTER[st]) || (e.kind === 'guard_stay' && GUARD_STAY[st]) || (e.kind === 'insider' && INSIDER_CARD[st]) || STANCE[st];
-    const picked = cut ? cut.stance ?? e.stances[0] : null;
+    const extraLabels = fxStanceLabels(g.game, e);   // (an extra kind's buttons with odds and costs, sim/disasters/<kind>.ts)
+    const label = (st: Stance) => (extraLabels?.[st]) || (e.kind === 'kin' && st === 'take_in' && defaultStay(g.game, e) === 'player_build' && STANCE.build_first) || (e.ransom && RANSOM[st]) || (e.kind === 'trial_end' && TRIAL_END[st]) || (e.kind === 'shelter' && SHELTER[st]) || (e.kind === 'guard_stay' && GUARD_STAY[st]) || (e.kind === 'insider' && INSIDER_CARD[st]) || STANCE[st];
+    const picked = cut ? cut.stance ?? defaultStance(e.stances, p) : null;
+    const feed = cut ? null : takeInFood(g.game, e);   // never default to the harmful choice: thin food lights no button
     return (
       <div style={cut ? raidBox : box}>
-        <div style={{ fontSize: 11, letterSpacing: 1, opacity: 0.6, textTransform: 'uppercase' }}>{e.kind === 'break_in' ? 'In the night' : e.kind === 'ransom' ? 'Word about your child' : e.kind === 'trial_end' ? 'The camp outside the wall' : e.kind === 'guard_stay' ? 'The guard asks to stay' : e.kind === 'insider' ? 'Someone on the inside' : e.kind === 'kin' ? 'Family' : e.kind === 'shelter' ? 'Neighbors at the door' : e.kind === 'move_in' ? (e.title.startsWith('Time') ? 'The warning signs' : 'A decision') : e.kind === 'stranded' ? 'Caught in town' : e.neighbor ? 'A neighbor at the gate' : 'At the gate'}</div>
+        <div data-testid={cut ? 'raid-card-scroll' : undefined} style={cut ? { flex: '1 1 auto', minHeight: 0, overflowY: 'auto', paddingRight: 4 } : undefined}>
+        <div style={{ fontSize: 11, letterSpacing: 1, opacity: 0.6, textTransform: 'uppercase' }}>{extraKicker(e.kind) ?? (e.kind === 'break_in' ? 'In the night' : e.kind === 'ransom' ? 'Word about your child' : e.kind === 'trial_end' ? 'The camp outside the wall' : e.kind === 'guard_stay' ? 'The guard asks to stay' : e.kind === 'insider' ? 'Someone on the inside' : e.kind === 'kin' ? 'Family' : e.kind === 'shelter' ? 'Neighbors at the door' : e.kind === 'move_in' ? (e.title.startsWith('Time') ? 'The warning signs' : 'A decision') : e.kind === 'stranded' ? 'Caught in town' : e.neighbor ? 'A neighbor at the gate' : 'At the gate')}</div>
         <div style={{ fontSize: 19, fontWeight: 700, margin: '2px 0 8px' }}>{e.title}</div>
         <Dossier e={e} />
         {e.kind === 'arrival' && (() => { const v = vetting(g.game).line; return v ? <div style={{ marginBottom: 4, opacity: 0.8, fontStyle: 'italic' }}>{v}</div> : null; })()}
@@ -138,11 +151,23 @@ export function GateCard() {
           const have = [...(Object.keys(t.goods) as Array<keyof typeof gm.stock>).map(k => `${Math.floor(gm.stock[k])} ${k}`), ...(Object.keys(t.ammo) as Caliber[]).map(k => `${pluralize(gm.armory.ammo[k] ?? 0, 'round')} of ${k}`)].join(', ');
           return <div style={{ margin: '8px 0', fontSize: 12, opacity: 0.75 }}>You have: {have}{canPay(gm, t) ? '' : ' (not enough for all of it)'} · a double-cross is {e.temper === 'savage' ? 'a real risk with this crew' : e.temper === 'hard' ? 'possible' : 'unlikely'} (about {Math.round(DOUBLE_CROSS[e.temper ?? 'savage'] * 100)}%)</div>;
         })()}
-        {e.dig?.phase === 'warning' && e.stances.includes('ambush') && (() => {
+        {e.dig?.phase === 'warning' && (e.stances.includes('ambush') || e.stances.includes('counter_hold')) && (() => {
           const gm = g.game, able = ambushParty(gm, true), going = chosenParty(gm);
           return <div style={{ margin: '8px 0', fontSize: 12, opacity: 0.85 }}>Who goes to the dig site:{' '}
             {able.map(id => { const p = gm.people.find(x => x.id === id)!; return <label key={id} style={{ marginRight: 10 }}><input type="checkbox" checked={going.includes(id)} onChange={ev => g.setAmbushParty(ev.target.checked ? [...going, id] : going.filter(x => x !== id))} /> {p.first}</label>; })}
             <div style={{ opacity: 0.7 }}>The rest hold the house.</div></div>;
+        })()}
+        {e.dig?.phase === 'warning' && e.dig.link && e.stances.includes('counter_hold') && (() => {
+          const gm = g.game, l = linksOf(gm).find(x => x.id === e.dig!.link);
+          if (!l) return null;
+          const edge = counterEdge(counterInputs(gm, { size: e.size }, e.dig!.lead, l)), hold = counterOdds(gm, { size: e.size, temper: e.temper ?? 'hard' }, e.dig!.lead, 'hold'), fall = counterOdds(gm, { size: e.size, temper: e.temper ?? 'hard' }, e.dig!.lead, 'fall');
+          const line = (o: typeof hold) => `driven off ${inTen(o.driven_off)} · standoff ${inTen(o.standoff)} · a door forced or the tunnel lost ${inTen(o.partial_breach)} · defenders lost ${inTen(o.defenders_lost)}`;
+          return <div data-testid="link-odds" style={{ margin: '8px 0', fontSize: 12, opacity: 0.8 }}>
+            <div>Our edge: {edgeWord(edge)} (guards, towers, ammunition, cover and warning all count).</div>
+            <div>Hold position at the breach: {line(hold)}</div>
+            <div>Fall back to the airlock: {line(fall)}</div>
+            <div style={{ opacity: 0.8 }}>Collapsing the tunnel on them costs the link. Sealing the airlock costs it for days.</div>
+          </div>;
         })()}
         {e.dig?.phase === 'warning' && e.stances.includes('ambush') && (() => {
           const o = ambushOdds(g.game, { size: e.size, lead: e.dig!.lead, temper: e.temper });
@@ -155,7 +180,12 @@ export function GateCard() {
           <div>{e.size} {e.armed ? 'armed' : 'unarmed'} · walls {Math.round(p.barrier)}% · {Math.round(p.detection)}% chance we see them coming{p.bunker ? ' · bunker to hide in' : p.safeRoom ? ' · safe room' : ''}</div>
           {odds && <div>If you fight: you hold {inTen(odds.win)} · someone of yours killed or taken {inTen(odds.loseSomeone)}</div>}
           {odds && (() => { const d = doorHoldLine(g.game); return d ? <div style={{ opacity: 0.85 }}>{d}</div> : null; })()}
+          {odds && (() => { const dl = deterLine(deterrence(g.game, p), odds.turnBack ?? 0); return dl ? <div data-testid="deter-line" style={{ opacity: 0.85 }}>{dl}</div> : null; })()}
           {e.stances.includes('hide') && <div>If you hide: they find the place lived in {inTen(hideFoundChance(g.game, e, p))}, and strip it</div>}
+          {e.stances.includes('hide') && p.bunker && (() => { const hp = hidePreview(g.game, e, hideFoundChance(g.game, e, p)); return <div data-testid="hide-cost" style={{ margin: '8px 0 2px', padding: '7px 10px', border: '1px solid rgba(216,201,160,0.3)', borderRadius: 8, display: 'flex', flexDirection: 'column', flexShrink: 0, gap: 4, opacity: 0.95, overflow: 'visible', lineHeight: 1.35 }}>
+            <div style={{ fontSize: 11, letterSpacing: 1, opacity: 0.65, textTransform: 'uppercase' }}>If you hide in the bunker</div>
+            <div>{hp.costLine}.</div><div style={hp.viable ? undefined : { color: '#e0a090' }}>{hp.daysLine}.</div><div>{hp.riskLine}.</div><div>{hp.foundLine}.</div>
+          </div>; })()}
         </div>}
         {cut && e.strength > 0 && e.kind !== 'break_in' && (() => {
           const offer = talkOffer(g.game, e, p);
@@ -173,17 +203,19 @@ export function GateCard() {
             {picked && isTalk(picked) && <div style={{ fontSize: 11.5, opacity: 0.7, marginTop: 5 }}>If it fails, the fight is on, and a trap means they are through the gate before it starts.</div>}
           </div>;
         })()}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 10 }}>
+        {cut && (picked === 'defend' || picked === 'warn') && e.opener?.kind === 'scouts' && e.opener.spotted && <ScoutChoices />}
+        {cut && picked === 'defend' && <RaidOrders />}
+        </div>
+        {feed?.risky && <div data-testid="take-in-cost" style={{ marginTop: 10, padding: '7px 10px', borderRadius: 7, border: '1px solid #c0584a', background: 'rgba(192,88,74,0.16)', fontSize: 13, fontWeight: 600 }}>{feed.line}</div>}
+        <div data-testid={cut ? 'stance-buttons' : undefined} style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 10, ...(cut ? { flex: '0 0 auto', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 5 } : {}) }}>
           {e.stances.filter(st => !(e.kind === 'kin' && st === 'build_first')).map((st, i) => (
-            <button key={st} style={cut ? { ...button(st === picked), outline: st === picked ? '2px solid #d8c9a0' : undefined, background: st === picked ? '#4a4a3c' : '#2e302a', color: '#eee' } : button(i === 0)} title={label(st)[1]} onClick={() => (cut ? g.chooseStance(st) : g.answer(st))}>
+            <button key={st} disabled={st === 'hide' && p.bunker && !hidePreview(g.game, e, 0).viable} data-testid={`stance-${st}`} style={cut ? { ...button(st === picked), outline: st === picked ? '2px solid #d8c9a0' : undefined, background: st === picked ? '#4a4a3c' : '#2e302a', color: '#eee' } : button(i === 0 && !feed?.risky)} title={label(st)[1]} onClick={() => (cut ? g.chooseStance(st) : g.answer(st))}>
               <div style={{ fontWeight: 600 }}>{label(st)[0]}</div>
               <div style={{ fontSize: 11.5, opacity: 0.75, ...CLAMP2 }}>{label(st)[1]}</div>
             </button>
           ))}
         </div>
-        {cut && (picked === 'defend' || picked === 'warn') && e.opener?.kind === 'scouts' && e.opener.spotted && <ScoutChoices />}
-        {cut && picked === 'defend' && <RaidOrders />}
-        {cut && <button style={{ ...button(true), position: 'sticky', bottom: 0, marginTop: 12, width: '100%', textAlign: 'center', fontSize: 15, padding: '10px 12px', fontWeight: 700, letterSpacing: 0.5 }} onClick={g.watchRaid}>Watch</button>}
+        {cut && <button style={{ ...button(true), flex: '0 0 auto', marginTop: 10, width: '100%', textAlign: 'center', fontSize: 15, padding: '10px 12px', fontWeight: 700, letterSpacing: 0.5 }} onClick={g.watchRaid}>Watch</button>}
       </div>
     );
   }
@@ -232,15 +264,20 @@ export function GateCard() {
 
 /** Orders for the fight (sim/raidOrders.ts): what the family does when the line is pressed. One tap each; hold is the default. */
 export function RaidOrders() {
+  const sealed = useGameStore(s => homeUnderSealedDome(s.game));
   const cut = useGameStore(s => s.cutscene);
   const set = useGameStore(s => s.setRaidOrder);
   const now = cut?.orders?.[0]?.order ?? 'hold';
+  const pend = useGameStore(s => s.game.gate.pending);
+  // (raid fairness) what each order usually gets: rehearsed once per raid, not per frame
+  const odds = useMemo(() => (pend ? previewOrderOdds(useGameStore.getState().game) : null), [pend?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  if (sealed) return null;   // (a dome nothing can breach: nothing to decide)
   return <div style={{ marginTop: 10 }} data-testid="raid-orders">
     <div style={{ fontSize: 11, letterSpacing: 1.6, textTransform: 'uppercase', opacity: 0.6, marginBottom: 4 }}>Orders for the fight</div>
     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-      {ORDERS.map(o => <button key={o} data-testid={`order-${o}`} title={ORDER_HINT[o]} onClick={() => set(o)} style={{ flex: '1 1 30%', padding: '6px 8px', borderRadius: 4, cursor: 'pointer', font: '12.5px system-ui, sans-serif', border: '1px solid rgba(239,230,212,0.3)', background: o === now ? '#4a4a3c' : '#2e302a', color: '#eee', outline: o === now ? '2px solid #d8c9a0' : undefined }}>{ORDER_NAME[o]}</button>)}
+      {ORDERS.map(o => <button key={o} data-testid={`order-${o}`} title={ORDER_HINT[o]} onClick={() => set(o)} style={{ flex: '1 1 30%', padding: '6px 8px', borderRadius: 4, cursor: 'pointer', font: '12.5px system-ui, sans-serif', border: '1px solid rgba(239,230,212,0.3)', background: o === now ? '#4a4a3c' : '#2e302a', color: '#eee', outline: o === now ? '2px solid #d8c9a0' : undefined }}>{ORDER_NAME[o]}{odds && <span data-testid={`order-odds-${o}`} style={{ display: 'block', fontSize: 10.5, opacity: 0.75 }}>Odds: {oddsWord(odds.find((x: { order: string }) => x.order === o)?.win ?? 0)}</span>}</button>)}
     </div>
-    <div style={{ fontSize: 11.5, opacity: 0.75, marginTop: 4 }}>{ORDER_HINT[now]}</div>
+    <div style={{ fontSize: 11.5, opacity: 0.75, marginTop: 4 }}>{ORDER_HINT[now]}{odds && ' Odds are a rehearsal of this fight, not a promise.'}</div>
   </div>;
 }
 

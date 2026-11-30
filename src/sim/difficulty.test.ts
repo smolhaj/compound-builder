@@ -15,8 +15,11 @@ describe('difficulty table', () => {
   it('each knob is ordered Cozy < Standard < Hardcore (hardness) or the reverse (warning, money)', () => {
     const [c, s, h] = LEVELS.map(l => DIFFICULTY[l]);
     for (const k of ['raid', 'wound', 'storms', 'recovery'] as const) { expect(c[k]).toBeLessThan(s[k]); expect(s[k]).toBeLessThan(h[k]); }
-    // Hardcore is harder once it hits, never with money: price, permits and savings are Standard's; Cozy is only kinder
-    for (const k of ['price', 'permits', 'money'] as const) expect(h[k]).toBe(1);
+    // Hardcore keeps Standard's prices and permit waits (Cozy is only kinder); since balance pass 3 it also starts poorer (savings < Standard's)
+    for (const k of ['price', 'permits'] as const) expect(h[k]).toBe(1);
+    expect(h.money).toBeLessThan(1);
+    // the knobs the balance pass added: Hardcore starves people sooner and its winter and its search for a hiding family are harder
+    expect(h.hunger).toBeGreaterThan(s.hunger); expect(h.winter).toBeGreaterThan(s.winter); expect(h.hunt).toBeGreaterThan(s.hunt);
     // visits are further apart on Cozy, closer on Hardcore
     expect(c.cadence).toBeGreaterThan(s.cadence); expect(s.cadence).toBeGreaterThan(h.cadence);
     expect(c.warn).toBeGreaterThan(s.warn); expect(s.warn).toBeGreaterThan(h.warn);
@@ -65,10 +68,10 @@ describe('what the knobs do', () => {
     expect(days('hardcore')).toBe(days('standard'));
   });
 
-  it('the savings left after the land are bigger on Cozy; Hardcore is Standard', () => {
+  it('the savings left after the land are bigger on Cozy; Hardcore are smaller', () => {
     const money = (l: Difficulty) => run(l).money;
     expect(money('cozy')).toBeGreaterThan(money('standard'));
-    expect(money('hardcore')).toBe(money('standard'));
+    expect(money('hardcore') / money('standard')).toBeCloseTo(DIFFICULTY.hardcore.money, 2);
     expect(money('cozy') / money('standard')).toBeCloseTo(DIFFICULTY.cozy.money, 2);
   });
 });
@@ -77,11 +80,12 @@ describe('the menu text', () => {
   it('Standard is the intended game; the others list what changes against it', () => {
     expect(difficultySummary('standard')).toEqual(['after the first year crews are a little bigger against a well-defended place', 'raiders come in waves that grow over the collapse, with quiet weeks between']);
     const hc = difficultySummary('hardcore').join('; ');
-    expect(hc).toContain('size of raiding crews +30%');
-    expect(hc).toContain('raids at the gate +54%');
-    expect(hc).toContain('wound severity +50%');
-    expect(hc).toContain('a crew finds a hiding family 12 points more often');
-    expect(hc).not.toMatch(/price|permit|savings/);
+    expect(hc).toContain('size of raiding crews +70%');
+    expect(hc).toContain('raids at the gate +82%');
+    expect(hc).toContain('wound severity +120%');
+    expect(hc).toContain('a crew finds a hiding family 25 points more often');
+    expect(hc).not.toMatch(/price|permit/);
+    expect(hc).toContain('savings after the land -40%'); expect(hc).toContain('hunger on a short ration +80%');
     expect(hc).toContain('permadeath');
     expect(hc).toContain('after the first year the crews that come for a well-defended place are bigger');
     expect(hc).toContain('the first winter after the hit brings a deep freeze');

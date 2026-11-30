@@ -29,16 +29,24 @@ import { StockTank } from '../props/stockTank';
 import { Flashlights, type Carrier } from '../fx/Flashlights';
 import type { FamilyRenderer } from '../people/FamilyRenderer';
 import { SmokePlume } from '../../engine/world/fx/SmokePlume';
+import { FireFx } from '../../engine/world/fx/FireFx';
+import { feltFireCount, fireSources, type FireBox } from './fireSources';
 import { seasonState } from '../../engine/world/season/seasonState';
 import { writeSeasonExtras } from '../../engine/world/season/seasonShader';
 import { containerWear, overgrowth, packWear, structureAge, wearFor, wetnessOf, type Wear } from './aging';
 import { curtainSets, lightsOutNow } from '../../sim/blackout';
-import { awakeAtHome, firePitLit, flashlightCarriers, generatorRunning, windowLight, type LampKind, type NightPerson } from './nightLife';
+import { awakeAtHome, awakeByHome, firePitLit, flashlightCarriers, generatorRunning, windowLight, type LampKind, type NightPerson } from './nightLife';
+import { homeSafety, homeSafetyInput, type HomeSafety, type HomeSafetyInput } from './homeSafety';
+import { fireLevel, roomVariant } from './hearth';
 import { frostAt, mudSeason, troughIce } from './seasonCover';
 import { kitIdOf, setMeshWear, WEAR_CLASS } from './weathering';
 import { SnowDrifts, type DriftWall } from './snowDrifts';
+import { setBuildingWeather, SNOW_MESH, WINTER } from '../buildkit/buildingDetail';
 import { Overgrowth, type WildArea } from './Overgrowth';
+import { WallLanterns } from './WallLanterns';
+import { homeSafetyNow } from './OasisState';
 import { regionFor } from '../../sim/climate';
+import { sleepSpotFor } from '../../sim/housing';
 
 /** What the atmosphere needs of a built structure. */
 export interface AtmosBuilding {
@@ -59,6 +67,8 @@ export interface AtmosHost {
   family: FamilyRenderer;
   /** Is the spot taken (buildings, access, camp): no weeds there. */
   blocked: (x: number, z: number) => boolean;
+  /** Steel and slab floors where nothing grows even inside a wild area (a dome's service lock, its passage and the plant yard's slab). */
+  noGrow?: (x: number, z: number) => boolean;
 }
 
 /** The frame's sky and weather. */
@@ -77,9 +87,16 @@ export interface AtmosFrame {
   snow: number;
   viewportH: number;
   battle: boolean;
+  /** Vertical field of view of the view camera, degrees (sizes the lantern glow). */
+  fov?: number;
 }
 
 const LAMP_MAT: Record<LampKind, KitMaterialId> = { off: 'glow_off', oil: 'glow_oil', electric: 'glow_electric', curtained: 'glow_curtain' };
+/** The lit window and the light it throws, by lamp kind and the room's colour temperature (hearth.ts `roomVariant`). */
+const GLOW_VARIANT: Record<'oil' | 'electric', readonly KitMaterialId[]> = { oil: ['glow_oil', 'glow_oil_b', 'glow_oil_c'], electric: ['glow_electric', 'glow_electric_b', 'glow_electric_c'] };
+const SPILL_VARIANT: Record<'oil' | 'electric', readonly KitMaterialId[]> = { oil: ['spill_oil', 'spill_oil_b', 'spill_oil_c'], electric: ['spill_electric', 'spill_electric_b', 'spill_electric_c'] };
+const glowFor = (kind: LampKind, v: number): KitMaterialId => (kind === 'oil' || kind === 'electric' ? GLOW_VARIANT[kind][v] : LAMP_MAT[kind]);
+const spillFor = (kind: LampKind, v: number): KitMaterialId => (kind === 'oil' || kind === 'electric' ? SPILL_VARIANT[kind][v] : 'spill_off');
 /** Layers that are the building's inside (never weathered). */
 const INSIDE = new Set(['interior', 'decor', 'loft']);
 /** No drifts against these (open, flat or tiny). */
@@ -94,9 +111,21 @@ export class Atmosphere {
   private readonly _flash: Flashlights;
   private readonly _drifts: SnowDrifts;
   private readonly _wild: Overgrowth;
+  readonly lanterns: WallLanterns;
+  private readonly _fireFx = new FireFx();
+  private readonly _fireBoxes = new Map<string, FireBox>();
+  /** Char on a building that has burned this session (0-1, only ever up): soot on its walls and roof. */
+  private readonly _char = new Map<string, number>();
   private _tank: StockTank | null = null;
   private _tankKey = '';
   private _q: Quality = 'high';
+  /** The sense of safety (homeSafety.ts) and the warmth of the lit interiors that follows it: falls fast, recovers slowly (hearth.ts). */
+  safety: HomeSafety = { level: 1, target: 1, reasons: [] };
+  warmth = 1;
+  private _safetyT = 0;
+  private _safetyIn: HomeSafetyInput | null = null;
+  /** How hard the stoves and hearths burn now, 0–1. */
+  hearthFire = 0;
   /** Room brightness per building (0–1), for its lamp. */
   private readonly _room = new Map<string, number>();
   private readonly _wearKey = new Map<string, string>();
@@ -107,8 +136,10 @@ export class Atmosphere {
   private _wearTimer = 0;
   private _mud = 0;
   private _frost = 0;
+  /** Wet surfaces after rain (rises with the rain, dries over about a minute). */
+  private _wet = 0;
   /** QA: force every window's lamp kind / the fire. */
-  qa: { lamp?: LampKind; fire?: number } = {};
+  qa: { lamp?: LampKind; fire?: number; /** Hold the sense of safety (0-1) instead of reading the game. */ safety?: number } = {};
 
   constructor(host: AtmosHost) {
     this._h = host;
@@ -122,6 +153,8 @@ export class Atmosphere {
     this._flash = new Flashlights(host.scene);
     this._drifts = new SnowDrifts(host.scene);
     this._wild = new Overgrowth(host.scene);
+    this.lanterns = new WallLanterns(host.scene, host.groundAt);
+    this._fireFx.addTo(host.scene);
   }
 
   setQuality(q: Quality): void {
@@ -129,6 +162,8 @@ export class Atmosphere {
     this.firePit.setQuality(q);
     this._flash.setQuality(q);
     this._wild.setQuality(q);
+    this.lanterns.setQuality(q);
+    this._fireFx.setQuality(q);
   }
 
   /** Room brightness for a building's lamp tonight (undefined: not decided here). */
@@ -145,6 +180,11 @@ export class Atmosphere {
       return { id: p.id, task: st?.task ?? 'idle', kid: !!p.kid, gone: st?.needs.died != null };
     });
     const lightsOut = lightsOutNow(game), curtains = curtainSets(game);
+    // ── the sense of safety → the warmth of every lit room (homeSafety.ts: drops in about a second, recovers in about 25) ──
+    this._safetyT -= f.dt;
+    if (this._safetyT <= 0 || !this._safetyIn) { this._safetyT = 0.5; this._safetyIn = homeSafetyInput(game, f.battle ? { raid: 'attack' } : {}); }
+    this.safety = homeSafety({ ...this._safetyIn, prev: this.warmth, dt: f.dt });
+    this.warmth = this.qa.safety ?? this.safety.level;
     const built = [...this._h.buildings()];
     // ── seasons: mud, frost, drifts, the stock tank ──
     const R = regionFor(game.site);
@@ -152,6 +192,20 @@ export class Atmosphere {
     this._mud = mudSeason(doy, R.frost[0], R.cold, sp.snow);
     this._frost = frostAt(f.hour, sp.cold, f.snow, f.cloud);
     writeSeasonExtras(this._frost, this._mud);
+    // buildings' weather: wet runs on the walls, snow slabs and icicles on the roof, rime on the trim
+    this._wet = Math.max(f.rain, this._wet - f.dt / 60);
+    setBuildingWeather(this._wet, f.snow, this._frost * 0.9);
+    const roofSnow = this._q !== 'low' && f.snow > (WINTER.on ? 0.22 : 0.3);
+    kitMaterial('snow').visible = roofSnow;
+    if (roofSnow !== WINTER.on) {
+      WINTER.on = roofSnow;
+      // each building's winter roof mesh is drawn (and counted) only while snow lies, and never over a roof the view has hidden
+      for (const b of built) for (const o of b.group.children) {
+        const m = o as THREE.Mesh;
+        if (m.name !== SNOW_MESH) continue;
+        m.visible = roofSnow && b.group.children.some(c => (c as THREE.Mesh).isMesh && c.userData.layer === 'roof' && c.name !== SNOW_MESH && c.visible);
+      }
+    }
     const driftsOn = this._q !== 'low';
     if (driftsOn && f.snow > 0.05) this._drifts.build(this._driftKey(built), this._driftWalls(built, game.perimeter), this._h.groundAt);
     this._drifts.update(f.snow, driftsOn);
@@ -161,20 +215,24 @@ export class Atmosphere {
     const awake = awakeAtHome(people);
     const watch = people.some(p => !p.gone && p.task === 'watch');
     const homes = built.filter(b => b.finished && !b.under && isHome(b.kind)).sort((a, b) => KIT[b.kind].sleeps - KIT[a.kind].sleeps);
+    const byHome = awakeByHome(people, id => sleepSpotFor(game, id)?.where ?? null);
+    const housed = homes.reduce((a, b) => a + (byHome.get(b.id) ?? 0), 0);
     for (const b of built) {
-      if (!b.finished || b.under || !KIT[b.kind].light) { if (!b.under) this._setLamp(b.group, 'off'); continue; }
+      if (!b.finished || b.under || !KIT[b.kind].light) { if (!b.under) this._setLamp(b.group, 'off', 0); continue; }
       const home = KIT[b.kind].sleeps > 0;
       const rank = homes.indexOf(b);
-      // the main house holds the household; another house is lit when there are more people than the first sleeps
-      const here = !home ? 0 : rank === 0 ? awake : Math.max(0, awake - KIT[homes[0].kind].sleeps * rank);
+      // a house is lit by the household that lives in it (the quarters: sim/housing); with nobody placed in a house, the main house holds everyone
+      // and another house is lit when there are more people than the first sleeps
+      const here = !home ? 0 : housed > 0 ? (byHome.get(b.id) ?? 0) : rank === 0 ? awake : Math.max(0, awake - KIT[homes[0].kind].sleeps * rank);
       const powered = game.utilities.lit.includes(b.id);
       // lights out: a house with a set of curtains keeps its room lit behind them; every other building goes dark
       const covered = lightsOut && home && rank < curtains;
       const w = windowLight({ hour: f.hour, night: f.night, home, awake: here, powered, blackout: covered, dark: lightsOut && !covered, watch: watch && rank === 0 });
       const kind = this.qa.lamp ?? w.kind;
       this._room.set(b.id, this.qa.lamp ? (kind === 'off' ? 0 : 0.8) : w.room);
-      this._setLamp(b.group, kind);
+      this._setLamp(b.group, kind, roomVariant(b.id));
     }
+    this.hearthFire = fireLevel(f.night, sp.cold, this.warmth);
     // ── the fire pit ──
     const hasHome = homes.length > 0;
     let sitting = 0;
@@ -183,6 +241,24 @@ export class Atmosphere {
     const lit = this.qa.fire ?? firePitLit({ hour: f.hour, sittingOut: sitting, rain: f.rain, cold: sp.cold, hasHome, blackout: lightsOut, collapsed: collapsed || lightsOut, night: f.night });
     const wx = 0.08 + f.wind * 0.45, wz = 0.03 + f.wind * 0.12;
     this.firePit.update(f.time, lit, wx, wz, f.daylight, f.viewportH);
+    // ── fire: flames, embers and smoke on what burns, smoke over a fresh ruin; soot stays on what burned ──
+    const burning = (game.raidFires?.length ?? 0) > 0 || (game.raidDamage?.length ?? 0) > 0 || feltFireCount() > 0;
+    if (burning) {
+      const grp = new Map(built.map(b => [b.id, b.group]));
+      const src = fireSources(game, id => {
+        const g = grp.get(id);
+        if (!g) return undefined;
+        let bx = this._fireBoxes.get(g.uuid);
+        if (!bx) {
+          const b3 = new THREE.Box3().setFromObject(g);
+          bx = { cx: (b3.min.x + b3.max.x) / 2, cz: (b3.min.z + b3.max.z) / 2, w: b3.max.x - b3.min.x, d: b3.max.z - b3.min.z, y0: b3.min.y, h: b3.max.y - b3.min.y };
+          this._fireBoxes.set(g.uuid, bx);
+        }
+        return bx;
+      }, this._h.groundAt);
+      for (const fr of game.raidFires ?? []) { const c = Math.min(1, fr.intensity * 1.3); if (c > (this._char.get(fr.structure) ?? 0)) { this._char.set(fr.structure, c); this._wearKey.delete(fr.structure); } }
+      this._fireFx.update(f.time, src, 0.08 + f.wind * 0.45, 0.03 + f.wind * 0.12, f.daylight, f.viewportH);
+    } else this._fireFx.update(f.time, [], 0, 0, f.daylight, f.viewportH);
     // ── flashlights ──
     const threat = {
       radioWarned: !!game.radio && dayIndex(game.clock.t) <= game.radio.warnedUntil,
@@ -193,6 +269,8 @@ export class Atmosphere {
     const carriers: Carrier[] = [];
     for (const id of ids) { const p = this._h.family.poseOf(id); if (p) carriers.push({ x: p.x, y: this._h.groundAt(p.x, p.z), z: p.z, rot: p.rot }); }
     this._flash.update(carriers, f.night, f.time);
+    // lanterns on the wall ring and over the gates: lit from dusk, dark under a blackout
+    this.lanterns.update([...this._h.runs()].map(x => x.run), f.hour, lightsOut, homeSafetyNow().level, f.time, f.fov ?? 55, f.viewportH);
     // ── the generator ──
     this._syncGenerators(built, game, f, wx, wz);
     // ── aging (a few times a second is plenty: it changes over years) ──
@@ -206,15 +284,21 @@ export class Atmosphere {
   }
 
   // ── night ───────────────────────────────────────────────────────────────
-  private _setLamp(group: THREE.Group, kind: LampKind): void {
-    const want = kitMaterial(LAMP_MAT[kind]);
+  private _setLamp(group: THREE.Group, kind: LampKind, variant: number): void {
+    const wantGlow = kitMaterial(glowFor(kind, variant)), wantSpill = kitMaterial(spillFor(kind, variant));
     for (const o of group.children) {
       const m = o as THREE.Mesh;
       if (!m.isMesh) continue;
-      const ud = m.userData as { baseMat?: THREE.Material; glow?: boolean };
+      const ud = m.userData as { baseMat?: THREE.Material; glow?: boolean; mat?: string };
+      // the fire's glow and its pool on the floor: drawn only while the stove burns (no draw call by day)
+      if (ud.mat === 'hearth_glow') { m.visible = this.hearthFire > 0.03; continue; }
       const base = ud.baseMat ?? (m.material as THREE.Material);
-      if (!ud.glow && !base.name.startsWith('kit_glow')) continue;
+      const spill = base.name.startsWith('kit_spill');
+      if (!ud.glow && !spill && !base.name.startsWith('kit_glow')) continue;
       ud.glow = true;
+      const want = spill ? wantSpill : wantGlow;
+      // the light a window throws on the yard: no draw call while the lamp is off (by day)
+      if (spill) m.visible = kind === 'oil' || kind === 'electric';
       if (base === want) continue;
       if (m.material === base) m.material = want;
       ud.baseMat = want;
@@ -273,10 +357,12 @@ export class Atmosphere {
     const byId = new Map(game.structures.map(s => [s.id, s]));
     for (const b of built) {
       const a = this._ages(byId.get(b.id), game);
-      const key = `${b.group.uuid}|${b.finished}|${Math.round(a.walls * 10)}|${Math.round(a.roof * 10)}|${a.repaired === null ? '-' : Math.round(a.repaired * 10)}`;
+      const char = this._char.get(b.id) ?? 0;
+      const key = `${b.group.uuid}|${b.finished}|${Math.round(char * 20)}|${Math.round(a.walls * 10)}|${Math.round(a.roof * 10)}|${a.repaired === null ? '-' : Math.round(a.repaired * 10)}`;
       if (this._wearKey.get(b.id) === key) continue;
       this._wearKey.set(b.id, key);
       const walls = wearFor(a.walls, wet, a.repaired), roof = wearFor(a.roof, wet);
+      if (char > 0) { walls.grime = 1 + char; roof.grime = 1 + char; }
       const cont = containerWear(a.walls, wet);
       for (const o of b.group.children) {
         const m = o as THREE.Mesh;
@@ -326,7 +412,7 @@ export class Atmosphere {
     const key = areas.map(a => `${a.x0.toFixed(2)},${a.z0.toFixed(2)},${a.weeds},${a.saplings}`).join('|');
     const blocked = (x: number, z: number) => this._h.blocked(x, z);
     // weeds in a field grow between the rows too: only the walls and the access block them
-    this._wild.build(key, areas, this._h.groundAt, (x, z) => blocked(x, z) && !areas.some(a => !a.ring && x > a.x0 && x < a.x1 && z > a.z0 && z < a.z1));
+    this._wild.build(key, areas, this._h.groundAt, (x, z) => !!this._h.noGrow?.(x, z) || blocked(x, z) && !areas.some(a => !a.ring && x > a.x0 && x < a.x1 && z > a.z0 && z < a.z1));
   }
 
   get wildCounts(): { weeds: number; saplings: number } { return this._wild.counts; }
@@ -339,7 +425,7 @@ export class Atmosphere {
   private _driftWalls(built: readonly AtmosBuilding[], runs: readonly PerimeterRun[]): DriftWall[] {
     const out: DriftWall[] = [];
     for (const b of built) {
-      if (!b.finished || b.under || NO_DRIFT.has(b.kind)) continue;
+      if (!b.finished || b.under || NO_DRIFT.has(b.kind) || KIT[b.kind].level === 'cover') continue;
       const r = footprint(KIT[b.kind], b.x, b.z, b.rot, false);
       out.push(
         { x0: r.x1, z0: r.z0, x1: r.x1, z1: r.z1, nx: 1, nz: 0 },
@@ -383,6 +469,8 @@ export class Atmosphere {
     this._flash.dispose();
     this._drifts.dispose();
     this._wild.dispose();
+    this.lanterns.dispose();
+    this._fireFx.dispose();
     if (this._tank) { this._h.scene.remove(this._tank.group); this._tank.dispose(); }
     for (const g of this._gens.values()) { g.smoke.points.parent?.remove(g.smoke.points); g.smoke.dispose(); g.lamp.parent?.remove(g.lamp); }
     writeSeasonExtras(0, 0);

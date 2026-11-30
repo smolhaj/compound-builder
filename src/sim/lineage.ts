@@ -33,9 +33,10 @@ import { afterBirth, birthRisk, duePregnancies, startPregnancy } from './medical
 import { fosterOut, wardsDay, type Ward } from './orphans';
 import { threatsDay } from './threats';
 import type { Threat } from './threatState';
+import { DIGEST_DOY, birthdayDigest } from './birthdays';
 
-export type ChronicleKind = 'era' | 'birth' | 'death' | 'partner' | 'coming' | 'milestone' | 'retire' | 'home' | 'threat' | 'bond';
-export interface ChronicleEntry { t: number; year: number; kind: ChronicleKind; text: string }
+export type ChronicleKind = 'era' | 'birth' | 'death' | 'partner' | 'coming' | 'milestone' | 'retire' | 'home' | 'threat' | 'bond' | 'photo';
+export interface ChronicleEntry { t: number; year: number; kind: ChronicleKind; text: string; /** A photo kept with this line (sim/photos.ts). */ photo?: string }
 
 /** One era: a disaster lived through (eras.ts fills these in). */
 export interface EraRecord { n: number; kind: string; name: string; fate: string; hitDay: number; endDay: number; ending: string; grade: string; score: number; /** The report card's front-page line (older saves have none). */ headline?: string }
@@ -59,6 +60,8 @@ export interface Lineage {
   day: number;
   /** The era whose hit is already in the chronicle. */
   hitEra: number;
+  /** A rich start: nothing here scores and no milestone is awarded (save v105, optional). */
+  unscored?: boolean;
   /** Where the dynasty score came from (sums to `points`; save v73). */
   parts: Record<string, number>;
   /** Kinds of building already written up as "finished" in the chronicle. */
@@ -76,11 +79,17 @@ export interface Lineage {
   /** Upgrade / rebuild lines written this year, to keep the chronicle from filling with them. */
   noteYear: number;
   noteCount: number;
+  /** Set once the place is founded (save v110, optional; sim/founded.ts). */
+  founded?: { day: number; year: number; grade: string; score: number; headline: string; retired: boolean };
+  /** Peace-year projects finished and dynasty tiers reached (save v111, optional; sim/peaceProjects.ts). */
+  projects?: string[];
+  tiers?: string[];
 }
 
-export const PART_LABEL: Record<string, string> = { years: 'People kept on the place', eras: 'Eras weathered', births: 'Children', milestones: 'Milestones', takenIn: 'People taken in', place: 'Size of the place', selfFed: 'Years feeding itself' };
+export const PART_LABEL: Record<string, string> = { years: 'People kept on the place', eras: 'Eras weathered', births: 'Children', milestones: 'Milestones', takenIn: 'People taken in', projects: 'Peace-year projects', place: 'Size of the place', selfFed: 'Years feeding itself', founded: 'A place founded', honors: 'Eras closed with honors' };
 /** Add to the dynasty score, filed under where it came from. */
 export function award(L: Lineage, part: string, n: number): void {
+  if (L.unscored) return;   // a rich start (sim/richStart.ts) is outside the dynasty score
   L.points += n;
   L.parts[part] = (L.parts[part] ?? 0) + n;
 }
@@ -109,9 +118,9 @@ export function foundLineage(people: Person[], seed: number): void {
 const alive = (s: GameState, p: Person) => s.personState.find(x => x.id === p.id)?.needs.died == null;
 const kinOf = (a: Person, b: Person) => a.parents?.includes(b.id) || b.parents?.includes(a.id) || !!a.parents?.some(x => b.parents?.includes(x));
 
-export function chronicle(s: GameState, kind: ChronicleKind, text: string): void {
+export function chronicle(s: GameState, kind: ChronicleKind, text: string, photo?: string): void {
   const L = s.lineage;
-  L.chronicle.push({ t: s.clock.t, year: calendarOf(s.clock).year, kind, text });
+  L.chronicle.push({ t: s.clock.t, year: calendarOf(s.clock).year, kind, text, ...(photo ? { photo } : {}) });
   if (L.chronicle.length > 400) L.chronicle.splice(0, L.chronicle.length - 400);
 }
 
@@ -236,6 +245,8 @@ export function lineageDay(s: GameState): string[] {
       delete p.job;
     }
   }
+  // everyone else's birthdays: one line a year (birthdays.ts)
+  if (doy === DIGEST_DOY) { const line = birthdayDigest(living); if (line) say('home', line); }
   // old age
   for (const p of living) {
     if (p.age < 45 || r() >= oldAgeRisk(p.age, doctor) / 365) continue;
@@ -326,7 +337,7 @@ export function lineageDay(s: GameState): string[] {
   award(L, 'years', (s.people.filter(p => alive(s, p)).length + L.wards.length) / 365);
   // milestones
   const years = Math.floor(day / 365);
-  for (const m of MILESTONES) if (!L.milestones.includes(m.id) && m.test(s, years)) {
+  for (const m of MILESTONES) if (!L.unscored && !L.milestones.includes(m.id) && m.test(s, years)) {
     L.milestones.push(m.id);
     award(L, 'milestones', m.points);
     say('milestone', `${m.name}.`);

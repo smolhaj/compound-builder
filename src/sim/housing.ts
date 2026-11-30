@@ -26,6 +26,8 @@
  * sleep quality (0–1) moves the morale target, wears health when it is
  * really bad (freezing, soaked) and builds up `Needs.tired`.
  */
+import { heatLiftF } from './slowClimate';
+import { homeAdvice, homeAdviceText } from './homeAdvice';
 import { calendarOf, dayIndex, type GameState } from './state';
 import { HOME_BEDS } from './blueprints';
 import { isFinished } from './construction';
@@ -36,6 +38,8 @@ import type { Person } from './family';
 import { regionFor } from './climate';
 import { crowdingFx, quarterHomes, quartersKey } from './quarters';
 import { pluralize } from './words';
+import { townHeat } from './cold';
+import { rentalSeats, rentalQuality } from './shelterBridge';
 
 export type SpotKind = 'bed' | 'bunk' | 'couch' | 'floor' | 'tent' | 'outbuilding' | 'nowhere';
 export const SPOT_ORDER: readonly SpotKind[] = ['bed', 'bunk', 'couch', 'floor', 'tent', 'outbuilding', 'nowhere'];
@@ -101,7 +105,7 @@ const STORMY = new Set(['blizzard', 'ice_storm', 'flood', 'hurricane_remnants', 
 /** The mean overnight low (°F) for a day of the year here: January's low at mid-January, a summer low 26° under July's high. */
 export function meanLow(s: GameState, doy: number): number {
   const R = regionFor(s.site), a = R.janLowF, b = R.julyHighF - 26;
-  return (a + b) / 2 - (b - a) / 2 * Math.cos(2 * Math.PI * (doy - 15) / 365) - climate(s).cold * 40;
+  return (a + b) / 2 - (b - a) / 2 * Math.cos(2 * Math.PI * (doy - 15) / 365) - climate(s).cold * 40 + heatLiftF(s, doy);   // (a runaway-heat disaster lifts every night: sim/slowClimate.ts; 0 otherwise)
 }
 
 /** Tonight's weather. `calm` leaves out the day-to-day noise and any storm (the season's usual night: used to decide who goes where). */
@@ -126,7 +130,7 @@ export function nightOf(s: GameState, day = dayIndex(s.clock.t), calm = false): 
 }
 
 /** Is the stove going? (There is firewood in the shed.) */
-export const heatOn = (s: GameState): boolean => s.stock.firewood >= 0.5;
+export const heatOn = (s: GameState): boolean => s.stock.firewood >= 0.5 || townHeat(s) !== null;
 
 // ── Capacity ───────────────────────────────────────────────────────────────
 
@@ -183,6 +187,8 @@ export interface Sleeper {
   morale: number;
   /** Health lost tonight (cold, wet). */
   harm: number;
+  /** How warm it is in bed (°F): the shelter, the stove, the bedding (sim/cold.ts hypothermia reads it). */
+  effF: number;
   /** Hours of tiredness added tonight. */
   tired: number;
   hasBag: boolean;
@@ -229,6 +235,8 @@ function pools(s: GameState): Pool[] {
   const fin = finished(s);
   for (const st of fin) add('bed', st.id, HOME_BEDS[st.kind] ?? 0);
   for (const st of fin) add('bunk', st.id, HOMES[st.kind]?.bunks ?? 0);
+  // a rented room, suite, RV or modular unit (sim/shelterBridge.ts): a real bed, but not the family's own house
+  if (s.rental && rentalSeats(s) > 0) add('bed', `rental:${s.rental.kind}`, rentalSeats(s), { quality: rentalQuality(s) });
   for (const st of fin) add('couch', st.id, HOMES[st.kind]?.couches ?? 0);
   for (const st of fin) { const sp = HOMES[st.kind]; if (sp && !sp.outbuilding) add('floor', st.id, Math.floor((sp.floorM2 ?? 0) / M2_PER_BAG), { quality: sp.floorQ }); }
   const tents: Pool[] = [];
@@ -250,7 +258,7 @@ const PRIVACY: Record<SpotKind, number> = { bed: 1, bunk: 0.5, couch: 0.3, floor
 const SHELTER: Record<SpotKind, number> = { bed: 22, bunk: 20, couch: 22, floor: 22, tent: 3, outbuilding: 12, nowhere: 5 };
 
 /** How good one night is in one place for one person. Pure. */
-export function sleepQuality(kind: SpotKind, p: Pick<Person, 'age' | 'elder' | 'kid'>, night: Night, o: { bag: boolean; stove: boolean; wall?: boolean; floorQ?: number }): { quality: number; harm: number; note: string } {
+export function sleepQuality(kind: SpotKind, p: Pick<Person, 'age' | 'elder' | 'kid'>, night: Night, o: { bag: boolean; stove: boolean; wall?: boolean; floorQ?: number }): { quality: number; harm: number; effF: number; note: string } {
   let q = o.floorQ ?? BASE[kind];
   if (kind === 'tent' && o.wall) q += 0.03;
   const bedding = kind === 'bed' || kind === 'bunk' || kind === 'couch' || o.bag;
@@ -272,7 +280,7 @@ export function sleepQuality(kind: SpotKind, p: Pick<Person, 'age' | 'elder' | '
   else if (isElder(p as Person) && kind === 'couch') q -= 0.03;
   q = Math.max(0.05, Math.min(1, q));
   const note = night.stormy && open ? 'a storm over the tent' : night.rainy && open ? 'rain' : eff < 20 ? 'bitter cold' : cold > 0.2 ? 'cold' : night.hot && open ? 'stifling' : q >= 0.7 ? 'a good night' : q >= 0.5 ? 'a rough night' : 'barely sleeping';
-  return { quality: q, harm, note };
+  return { quality: q, harm, effF: eff, note };
 }
 
 /** Morale target change, and tiredness, from a night's quality and privacy. */
@@ -353,7 +361,7 @@ export function housingPlan(s: GameState, guests: readonly Person[] = []): Housi
     const privacy = Math.max(0, PRIVACY[spot.kind] - crowd);
     const fx = effects(sq.quality, privacy, x.p);
     const own = spot.kind === 'bed' && ((wantsOwnPlace(x.p) && SEPARATE_DWELLINGS.has(kindOf.get(spot.where ?? '') ?? '')) || (!!x.p.home && spot.where === x.p.home));
-    out.push({ index: x.index, id: x.p.id, spot, quality: sq.quality, privacy, morale: fx.morale + (own ? OWN_PLACE_MORALE : 0), harm: sq.harm, tired: fx.tired, hasBag: bag, note: own ? 'a front door of their own' : sq.note, own });
+    out.push({ index: x.index, id: x.p.id, spot, quality: sq.quality, privacy, morale: fx.morale + (own ? OWN_PLACE_MORALE : 0), harm: sq.harm, effF: sq.effF, tired: fx.tired, hasBag: bag, note: own ? 'a front door of their own' : sq.note, own });
   }
   const noBed = counts.couch + counts.floor + counts.tent + counts.outbuilding + counts.nowhere;
   const used = counts.bed + counts.bunk;
@@ -364,7 +372,7 @@ let memo: { key: string; plan: HousingPlan } | null = null;
 /** The plan, reused while nothing it depends on has changed (the world asks every frame). */
 export function cachedPlan(s: GameState): HousingPlan {
   const fin = finished(s).length;
-  const key = `${s.seed}|${s.clock.startDoy}|${dayIndex(s.clock.t)}|${s.site.region}|${s.people.length}|${s.personState.map(p => (p.needs.died != null || p.needs.taken ? 1 : 0)).join('')}|${s.structures.length}|${fin}|${s.people.map(p => p.home ?? '').join(',')}|${s.stock.tent}|${s.stock.sleeping_bag}|${heatOn(s) ? 1 : 0}|${s.weather?.active?.kind ?? ''}|${quartersKey(s)}`;
+  const key = `${s.seed}|${s.clock.startDoy}|${dayIndex(s.clock.t)}|${s.site.region}|${s.people.length}|${s.personState.map(p => (p.needs.died != null || p.needs.taken ? 1 : 0)).join('')}|${s.structures.length}|${fin}|${s.people.map(p => p.home ?? '').join(',')}|${s.stock.tent}|${s.stock.sleeping_bag}|${s.rental ? `${s.rental.kind}${rentalSeats(s)}` : ''}|${heatOn(s) ? 1 : 0}|${s.weather?.active?.kind ?? ''}|${quartersKey(s)}`;
   if (memo?.key === key) return memo.plan;
   const plan = housingPlan(s);
   memo = { key, plan };
@@ -388,10 +396,10 @@ export function tentsPitched(s: GameState): number {
 // ── The morale / health hook (needs.ts liveDay) ────────────────────────────
 
 /** Tonight's effect on each person by index in `s.people` (absent = no effect). */
-export function sleepEffects(s: GameState): Map<number, { morale: number; harm: number; tired: number }> {
-  const out = new Map<number, { morale: number; harm: number; tired: number }>();
+export function sleepEffects(s: GameState): Map<number, { morale: number; harm: number; tired: number; effF: number }> {
+  const out = new Map<number, { morale: number; harm: number; tired: number; effF: number }>();
   const plan = housingPlan(s);
-  for (const sl of plan.sleepers) if (sl.index >= 0) out.set(sl.index, { morale: sl.morale, harm: sl.harm, tired: sl.tired });
+  for (const sl of plan.sleepers) if (sl.index >= 0) out.set(sl.index, { morale: sl.morale, harm: sl.harm, tired: sl.tired, effF: sl.effF });
   for (const [id, fx] of quartersFx(s, plan)) { const i = s.people.findIndex(p => p.id === id); const o = i >= 0 ? out.get(i) : undefined; if (o) { o.morale += fx.morale; o.tired += fx.tired; } }
   return out;
 }
@@ -417,21 +425,15 @@ export interface Fix {
   text: string;
 }
 
-const HOME_NAME: Record<string, string> = { guest_house: 'a guest house', cottage: 'a cottage', moms_house: 'Mom\u2019s house', timber_cabin: 'a timber cabin', log_house: 'a log house', lodge: 'a lodge', lodge_plinth: 'a lodge', lodge_solar: 'a lodge', stone_house: 'a stone house', timber_frame: 'a timber-frame house', container_house: 'a container house', adobe_house: 'an adobe house' };
-/** Candidate homes to build, cheapest per bed first. (Kit pieces in the Build list.) */
-const BUILDABLE_HOMES = ['guest_house', 'cottage', 'moms_house', 'timber_cabin', 'log_house'] as const;
 
 /** Ways to fix a shortage, best first; empty when everyone has a bed. `homeCost` gives the price of a kit piece (the UI's own figure). */
 export function housingFixes(s: GameState, homeCost: (kind: string) => number): Fix[] {
   const plan = cachedPlan(s);
   const out: Fix[] = [];
   if (plan.noBed <= 0) return out;
-  const fixes = (kind: string) => HOME_BEDS[kind] ?? 0;
-  // a home that gets everybody a bed, or the one that gets the most
-  const cands = BUILDABLE_HOMES.map(k => ({ k, beds: fixes(k), cost: homeCost(k) }));
-  const enough = cands.filter(c => c.beds >= plan.noBed).sort((a, b) => a.cost - b.cost)[0];
-  const best = enough ?? [...cands].sort((a, b) => b.beds - a.beds)[0];
-  out.push({ action: 'build', item: best.k, qty: 1, cost: best.cost, helps: Math.min(plan.noBed, best.beds), text: `build ${HOME_NAME[best.k]} (~$${Math.round(best.cost).toLocaleString('en-US')}, ${pluralize(best.beds, 'bed')})` });
+  // the same home the Build list and the first-hour card recommend (sim/homeAdvice.ts); none when the beds on the place, counting homes going up, cover everyone
+  const adv = homeAdvice(s, homeCost);
+  if (adv) out.push({ action: 'build', item: adv.kind, qty: 1, cost: adv.usd, helps: Math.min(plan.noBed, adv.beds), text: `build ${homeAdviceText(adv)}` });
   if (plan.outside > 0) {
     const have = plan.cap.tents * TENT_SEATS + WALL_TENT_SEATS;
     const seated = plan.sleepers.filter(x => x.spot.kind === 'tent').length;

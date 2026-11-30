@@ -14,7 +14,11 @@
  * ever reaches the family through it. Pure and seeded.
  */
 import { withKnownWalls } from './perimeter';
+import { BUNKER_ENTRANCES } from './bunkerEntrances';
+import { bunkerFindChance, claustrophobia, drainStores, entranceOf, hideSupplies, resolveFound, stayDays, type BunkerResult } from './bunkerHide';
+import { leaveAftermath } from './aftermath';
 import { planOpener, scoutSpotted } from './raidOpeners';
+import { FAIR, gentleFirstWave } from './raidFairness';
 import { raiderName } from './raiderStory';
 import { captureOdds, driveOffDeters, type ScoutPlan } from './scoutPlans';
 import { SHOOT_ENVOY_HUMANITY, asksPassage, bluffOdds, refusedAngry, shootEnvoy } from './parleyChoices';
@@ -23,13 +27,19 @@ import { nobodyHome } from './orphans';
 import { ringPoints } from './rings';
 import { terrainPoints } from './terrainFx';
 import { mulberry32, pick } from './rng';
-import { diffOf } from './difficulty';
-import { HOSTILE, WAVE, crewFactor, kitLevel, nextWaveDay, phaseOf, waveDossier, warningSign, type WaveState } from './waves';
+import { diffOf, type Difficulty } from './difficulty';
+import { HOSTILE, WAVE, crewFactor, lullOf, kitLevel, nextWaveDay, waveEndDay, phaseOf, waveDossier, warningSign, type WaveState } from './waves';
 import { adaptation, adaptedHeads, defensiveStrength, adaptLevel, ADAPT, belowExtra, cadenceFactor, findBonus, followDays, probeHeads, probes, sinceHit, torchBonus, whyBigger } from './adaptive';
 import { logGate } from './nag';
 import { daysOfFood } from './needs';
 import { forewarned } from './radio';
 import { gearPosture } from './gear';
+import { domeRead } from './dome/watched';
+import { domeBarrier } from './dome/siege';
+import { domeImmune, shelterLine, type OutsideThreat } from './domeShelter';
+import { grudgeCrewHands } from './neighborGrudge';
+import { fxEncounterWeights, fxMakeExtra, fxResolveExtra, isExtraRaid } from './disasterFx';
+import { deterrence, turnBackChance, lootPoints, lootK } from './deterrence';
 import { fogSightK } from './fogFx';
 import { fenceHold, watchDetection } from './daily';
 import { armed, firepower } from './armory';
@@ -42,7 +52,7 @@ import { isHome } from './blueprints';
 import { log } from './economy';
 import { burnStructure, isFinished } from './construction';
 import { raidPressure } from './opsec';
-import { PERIMETER, peopleBlock, runFinished, runGrowth, wallLength } from './perimeter';
+import { PERIMETER, holdScale, peopleBlock, runFinished, runGrowth, wallLength } from './perimeter';
 import { weakPenalty } from './wallTops';
 import { gatePosture } from './gateSecurity';
 import { enclosure } from './enclosure';
@@ -53,6 +63,7 @@ import type { Person, SkillId } from './family';
 import { dayIndex, hourOf, type GameState } from './state';
 import type { Stock } from './materials';
 import type { Battle } from './battleTypes';
+import { ruleWatch } from './rules';
 import { gateLead, isAway, recordBattle, resolveRansom, type RansomTerms } from './rescue';
 import { defenders } from './pact';
 import { genSound, glowFactor } from './blackout';
@@ -68,12 +79,16 @@ import { practice } from './skills';
 import { turbineNoise } from './renewables';
 import { villageWatch } from './outposts';
 import { guardPosture, resolveGuardStay } from './guards';
+import { isGuardUnit } from './defenseTune';
 import { hardness, opportunistK } from './reputation';
 import { resolveInsider } from './insider';
 import { resolveTrialEnd, startTrial, trialDay, type Character, type TrialCamp } from './trial';
 import { vetArrival } from './gateVetting';
 import { admitNewcomers, resolveShelter, strangerArrival, type Extras, type ShelterWhy } from './newcomers';
-import { pluralize } from './words';
+import { gallonsText } from './units';
+import { pluralize, familyLabel, pluralSurname } from './words';
+import { prepPosture } from './roadWarn';
+import { markKind, takeMark } from './roadPassers';
 
 // ─────────────────────────────────────────────────────────────────────────
 // Neighbors
@@ -120,7 +135,7 @@ export function generateNeighbors(seed: number): Neighbor[] {
   return Array.from({ length: n }, (_, i) => {
     const [kind, skill, base] = kinds[i % kinds.length];
     return {
-      id: `n${i + 1}`, name: `the ${names[i]}s`, kind, skill,
+      id: `n${i + 1}`, name: `the ${pluralSurname(names[i])}`, kind, skill,
       disposition: base + Math.round((r() - 0.5) * 30),
       members: kind === 'young_family' ? 4 : kind === 'widow' || kind === 'loner' ? 1 : 2 + Math.floor(r() * 3),
       dir: dirs[Math.floor(r() * 4)], km: Math.round((0.8 + r() * 4) * 10) / 10,
@@ -164,13 +179,14 @@ export function postureOf(s: GameState): Posture {
   const visibility = Math.min(100, 12 + surface * 5 + (lit ? 18 * glowFactor(s) : 0) + (s.utilities.report.genKwh > 0.1 ? 15 * genSound(s) : 0) + (homes.length ? 8 : 0) + turbineNoise(s) + chimneyPoints(s) + nightNoiseTotal(s));
   // the line: barrier runs weighted by how much they stop people, against a ring of ≈ 240 m
   const line = enclosure(s);
+  const domeLook = domeRead(s, 0);   // a dome is seen from the road and reads as a fortress (sim/dome/watched.ts; its attraction, which needs the road's hardness, is read in whoComes)
   let held = 0, look = 0, wall = 0;
   for (const r of s.perimeter) {
     const d = PERIMETER[r.kind];
     if (!runFinished(r) || d.blocks.people <= 0) continue;
     if (line.onLine.has(r.id)) { look += wallLength(r) * (d.height > 0.35 ? 1 : 0.3) * runGrowth(r, s.clock.t); continue; }   // the property line holds by whether it is closed (sim/enclosure.ts)
     const g = runGrowth(r, s.clock.t), len = wallLength(r);
-    held += len * Math.max(0, peopleBlock(s, r) - weakPenalty(s, r)) * g;
+    held += len * Math.max(0, peopleBlock(s, r) - weakPenalty(s, r)) * holdScale(r.kind) * g;   // (walls matter) times the tier's toughness: a palisade is not a concrete wall
     wall += len * g;
     look += len * (d.height > 0.35 ? 1 : 0.3) * g;
   }
@@ -178,7 +194,7 @@ export function postureOf(s: GameState): Posture {
   // (balance pass) the ring needs ≈ 40 units of wall to close, and how good it is decides the rest: a ring of woven wire holds 50, a steel one 93,
   // so every tier up the chain raises the number (it used to be held / 40, which any 80 units of woven wire already maxed out)
   const ringQuality = wall > 0 ? held / wall : 0;
-  const barrier = Math.max(0, Math.max(Math.min(1, wall / 40) * ringQuality * 100, line.barrier) * fenceHold(s) - damagePenalty(s)), fortress = Math.min(100, look / 40 * 100);
+  const barrier = Math.max(0, Math.max(Math.min(1, wall / 40) * ringQuality * 100, line.barrier, domeBarrier(s, homes[0] ?? { x: 1e9, z: 1e9 })) * fenceHold(s) - damagePenalty(s)), fortress = Math.min(100, look / 40 * 100 + (domeLook?.lookPts ?? 0));
   // anyone away (a rescue, a run, the market) isn't on the line
   const here = (i: number) => s.personState[i]?.needs.died == null && !isAway(s, s.people[i].id);
   const adults = s.people.filter((p, i) => !p.kid && here(i));
@@ -190,8 +206,9 @@ export function postureOf(s: GameState): Posture {
   const tw = towerPosture(s);
   // fog (sim/fog.ts) takes what the eyes add: the watch's own score, the towers' view and the posted guard (the gear's share is already in gear.detection)
   const kEye = fogSightK(s, 'eye');
-  const detection = Math.min(100, 25 + (watch * 5 + tw.detection + watchDetection(s)) * kEye + (radioNet ? 20 : 0) + (barrier > 50 ? 10 : 0) + gear.detection + guards.detection + forewarned(s) + villageWatch(s));
-  return { visibility: Math.min(100, visibility + gear.visibility + tw.visibility), fortress, barrier: Math.min(100, barrier + gear.barrier), detection, fighters, deter: gear.deter, signs: gear.signs, safeRoom: gear.safeRoom, armed: armed(s), firepower: firepower(s) * gear.fight * tw.fire, bunker: fin.some(st => st.kind === 'bunker_hatch' || st.kind === 'bunker_stairs') };
+  const pre = prepPosture(s);
+  const detection = Math.min(100, pre.detection + 25 + (watch * 5 + tw.detection + watchDetection(s)) * kEye + (radioNet ? 20 : 0) + (barrier > 50 ? 10 : 0) + gear.detection + guards.detection + forewarned(s) + villageWatch(s) + ruleWatch(s));
+  return { visibility: Math.min(100, visibility + gear.visibility + tw.visibility + (domeLook?.visibilityPts ?? 0)), fortress, barrier: Math.min(100, barrier + gear.barrier + pre.barrier), detection, fighters: fighters + pre.fighters, deter: gear.deter, signs: gear.signs, safeRoom: gear.safeRoom, armed: armed(s), firepower: firepower(s) * gear.fight * tw.fire, bunker: fin.some(st => BUNKER_ENTRANCES.includes(st.kind)) };
 }
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -199,9 +216,11 @@ export function postureOf(s: GameState): Posture {
 // ─────────────────────────────────────────────────────────────────────────
 
 export type EncounterKind = 'insider' | 'guard_stay' | 'arrival' | 'looters' | 'gang' | 'refugees' | 'requisition' | 'neighbor_help' | 'trader' | 'horde' | 'patrol' | 'militia' | 'break_in' | 'ransom' | 'trial_end' | 'tunnelers' | 'kin' | 'shelter' | 'move_in' | 'stranded';
-export type Stance = 'hide' | 'parley' | 'warn' | 'defend' | 'trade' | 'take_in' | 'trial' | 'turn_away' | 'call_911' | 'shout' | 'confront' | 'pay' | 'refuse' | 'ambush' | 'flood' | 'collapse' | 'ignore' | 'build_first' | 'move_sell' | 'move_keep' | 'move_lease' | 'hold_on' | 'drive_now' | 'back_roads' | 'resupply' | 'dismiss' | 'neg_toll' | 'neg_aid' | 'neg_redirect' | 'flag_pay' | 'flag_pass' | 'flag_bluff' | 'flag_shoot';
+export type Stance = 'hide' | 'parley' | 'warn' | 'defend' | 'trade' | 'take_in' | 'trial' | 'turn_away' | 'call_911' | 'shout' | 'confront' | 'pay' | 'refuse' | 'ambush' | 'flood' | 'collapse' | 'counter_hold' | 'counter_fall' | 'seal' | 'ignore' | 'build_first' | 'move_sell' | 'move_keep' | 'move_lease' | 'hold_on' | 'drive_now' | 'back_roads' | 'resupply' | 'dismiss' | 'neg_toll' | 'neg_aid' | 'neg_redirect' | 'flag_pay' | 'flag_pass' | 'flag_bluff' | 'flag_shoot';
 
 export interface Encounter {
+  /** A neighbor household, sore over a debt, rides with this crew (sim/neighborGrudge.ts). */
+  grudge?: string;
   id: string;
   kind: EncounterKind;
   day: number;
@@ -257,7 +276,7 @@ export interface Encounter {
   placeRig?: boolean;
   /** A neighbor household asking to shelter (or, for `settle`, to stay for good). */
   shelter?: { nid: string; why: ShelterWhy; days: number; settle?: boolean };
-  dig?: { phase: 'warning' | 'inside'; id: string; /** Days left in the dig when it was found. */ lead: number; by?: string };
+  dig?: { phase: 'warning' | 'inside'; id: string; /** Days left in the dig when it was found. */ lead: number; by?: string; /** The dome link the crew is digging toward (sim/dome/linkDefense.ts). */ link?: string };
   /** Hardcore (sim/adaptive.ts): how far this crew has learned the place, 0-1 (set when they are rolled; the battle and the gate card's odds read it). */
   adapt?: number;
   /** Hardcore: two or three men sent to test the wire; the crew they report to is `probe` (it turns up within a week or so, knowing where the line is thin). */
@@ -306,7 +325,7 @@ const TEMPER_SIGN: Record<RaiderTemper, string[]> = {
   desperate: ['Thin, dirty, scared. More hungry than mean.', ''],
 };
 
-export interface Outcome { title: string; text: string; tone: 'good' | 'mixed' | 'bad'; lines: string[] }
+export interface Outcome { title: string; text: string; tone: 'good' | 'mixed' | 'bad'; lines: string[]; /** Hiding in the bunker: what happened below (sim/bunkerHide.ts); the cutscene reads it. */ bunker?: BunkerResult }
 
 export interface GateState {
   /** Waiting for the player's stance (the game pauses). */
@@ -351,7 +370,7 @@ export interface GateState {
   /** A crew that found nobody home and means to come back (they know someone lives here). */
   comeBack?: ComeBack | null;
   /** A raid rolled for today that has not arrived yet: it reaches the gate at `at` (game days), at its hour of the night or day (sim/siege.ts). */
-  incoming?: { e: Encounter; at: number; /** When it was sighted (game days): the road draws the approach from here (sim/roadLead.ts). Absent on a raid, which is seen over the last LEAD days. */ from?: number } | null;
+  incoming?: { e: Encounter; at: number; /** When it was sighted (game days): the road draws the approach from here (sim/roadLead.ts). Absent on a raid, which is seen over the last LEAD days. */ from?: number; /** The family has seen them coming (game time; sim/roadWarn.ts). */ seen?: number } | null;
   /** Hardcore: the day of the last probing raid (sim/adaptive.ts). */
   lastProbe?: number;
   /** The siege-wave clock (sim/waves.ts): waves so far. Absent on a save from before v82: raids stay random. */
@@ -386,7 +405,7 @@ export function strengthOf(s: GameState, p: Posture = postureOf(s)): number {
 }
 
 /** What the battle sim is told about a crew: how they fight and how well they have learned this place. */
-const battleOpts = (e: Encounter, extra: { insideBreach?: boolean; angry?: boolean; scoutPlan?: import('./scoutPlans').ScoutPlan; orders?: import('./raidOrders').RaidOrder[] } = {}) => ({ armed: e.armed, temper: e.temper, kind: e.kind, organized: ORGANIZED.has(e.kind), ...(e.opener ? { opener: e.opener } : {}), ...(extra.angry ? { angry: true } : {}), ...(extra.scoutPlan ? { scoutPlan: extra.scoutPlan } : {}), ...(e.adapt ? { adapt: e.adapt } : {}), ...extra });
+export const battleOpts = (e: Encounter, extra: { insideBreach?: boolean; angry?: boolean; deter?: number; scoutPlan?: import('./scoutPlans').ScoutPlan; orders?: import('./raidOrders').RaidOrder[] } = {}) => ({ armed: e.armed, temper: e.temper, kind: e.kind, organized: ORGANIZED.has(e.kind), ...(e.opener ? { opener: e.opener } : {}), ...(extra.angry ? { angry: true } : {}), ...(extra.scoutPlan ? { scoutPlan: extra.scoutPlan } : {}), ...(e.adapt ? { adapt: e.adapt } : {}), ...extra });
 
 /**
  * The threat matrix: who comes. Opportunists (looters) are put off by a
@@ -395,23 +414,19 @@ const battleOpts = (e: Encounter, extra: { insideBreach?: boolean; angry?: boole
  */
 export function whoComes(s: GameState, p: Posture, r: () => number): EncounterKind {
   const law = s.disaster.tracks.law;
+  const hard = hardness(s, p).hard, dome = domeRead(s, hard);   // a dome draws the curious, scouts and hostile crews, less the better it is defended (sim/dome/watched.ts)
   const w: Array<[EncounterKind, number]> = [
-    ['arrival', 30],
+    ['arrival', 30 * (dome?.curiousK ?? 1)],
     ['refugees', 12 * (p.visibility / 50)],
-    ['looters', 30 * (1 - law) * (1 - p.fortress / 130) * (1 - 0.5 * (s.gate.respect ?? 0)) * opportunistK(hardness(s, p).hard)],   // the compound's name on the county road (sim/reputation.ts): opportunists only
-    ['gang', 18 * (1 - law) * (0.3 + p.fortress / 100 + p.visibility / 150) * (1 - 0.5 * (s.gate.respect ?? 0))],
+    ['looters', 30 * (1 - law) * (1 - p.fortress / 130) * (1 - 0.5 * (s.gate.respect ?? 0)) * opportunistK(hard) * (dome?.looterK ?? 1)],   // the compound's name on the county road (sim/reputation.ts): opportunists only
+    ['gang', 18 * (1 - law) * (0.3 + p.fortress / 100 + p.visibility / 150) * (1 - 0.5 * (s.gate.respect ?? 0)) * (dome?.gangK ?? 1)],
     ['requisition', s.gate.government === 'hindrance' ? 10 * (0.5 + p.visibility / 100) : 0],
     ['trader', 10],
     ['neighbor_help', s.gate.government === 'help' ? 8 : 4],
   ];
   // each disaster has its own crowd at the gate
-  const k = s.disaster.kind, scale = (kind: EncounterKind, f: number) => { for (const e of w) if (e[0] === kind) e[1] *= f; };
-  if (k === 'zombies') { w.push(['horde', 60 * (0.5 + p.visibility / 100)]); scale('trader', 0.2); scale('refugees', 0.5); scale('requisition', 0); }
-  if (k === 'invasion') { w.push(['patrol', 40 * (0.5 + p.visibility / 100)]); scale('requisition', 0); scale('trader', 0.3); }
-  if (k === 'civil_war') { w.push(['militia', 35 * (0.4 + p.fortress / 100 + p.visibility / 150)]); }
-  if (k === 'pandemic' || k === 'bioweapon') { scale('arrival', 1.4); scale('refugees', 1.5); scale('trader', 0.5); }
-  if (k === 'drought') { scale('refugees', 1.6); scale('looters', 1.3); }
-  if (k === 'unknown') { scale('arrival', 0.4); scale('looters', 0.3); scale('gang', 0.3); scale('trader', 0.1); }
+  fxEncounterWeights(s, w, p);   // (sim/disasters/<kind>.ts)
+  const scale = (kind: EncounterKind, f: number) => { for (const e of w) if (e[0] === kind) e[1] *= f; };
   // OPSEC: the more the county knows, the more of them come for what you have
   const rp = raidPressure(s);
   for (const kind of ['looters', 'gang', 'requisition', 'horde', 'militia'] as EncounterKind[]) scale(kind, rp);
@@ -421,7 +436,7 @@ export function whoComes(s: GameState, p: Posture, r: () => number): EncounterKi
   return 'arrival';
 }
 
-function makeThreat(kind: EncounterKind, r: () => number, id: string, day: number, s: GameState): Encounter {
+export function makeThreat(kind: EncounterKind, r: () => number, id: string, day: number, s: GameState): Encounter {
   const e = makeThreat0(kind, r, id, day, s);
   if (kind === 'looters' || kind === 'gang' || kind === 'militia') {
     e.temper = raiderTemper(s, kind, r);
@@ -471,7 +486,7 @@ function makeThreat0(kind: EncounterKind, r: () => number, id: string, day: numb
       const size = 6 + Math.floor(r() * 8);
       return { id, kind, day, title: 'Militia at the gate', dossier: [`${size} armed men from the Plains Alliance, a recruiter with a list.`, 'They want food, fuel, and a fighting-age man or woman for the line.'], size, armed: true, strength: size * 11, wants: { canned: 5, fuel: 3 }, stances: ['parley', 'trade', 'hide', 'defend'] };
     }
-    default: return strangerArrival(s, r, id, day);
+    default: return fxMakeExtra(s, kind, r, id, day) ?? strangerArrival(s, r, id, day);
   }
 }
 
@@ -533,13 +548,14 @@ export function gateDay(s: GameState): Encounter | null {
   const p = postureOf(s);
   // the siege-wave clock (sim/waves.ts): signs on the road before a wave, and the wave itself on its day
   const wv = g.waves, lawOff = d.tracks.law < WAVE.LAW_END;
-  const due = wv && lawOff ? nextWaveDay(s.seed, Math.floor(d.hitAt), wv, diffOf(d).lull) : Infinity;
+  const due0 = wv && lawOff ? nextWaveDay(s.seed, Math.floor(d.hitAt), wv, lullOf(d)) : Infinity;
+  const due = due0 >= waveEndDay(d) ? Infinity : due0; // a Standard civil war's front has stalemated: no more waves
   const left = due - day;
   if (wv && left >= 1 && left <= WAVE.WARN) { const sign = warningSign(left, s.neighbors.some(n => n.radio && n.status === 'home') || (s.stock.sw_radio ?? 0) > 0); if (sign) log(s, sign); }
   let waveKind: EncounterKind | null = null;
   if (wv && phaseOf(day, due) === 'arriving') {
     const rw = mulberry32(s.seed * 4231 + day * 29 + 3);
-    for (let i = 0; i < 16 && !waveKind; i++) { const k = whoComes(s, p, rw); if (HOSTILE.has(k)) waveKind = k; }
+    for (let i = 0; i < 16 && !waveKind; i++) { const k = whoComes(s, p, rw); if (HOSTILE.has(k) || isExtraRaid(k)) waveKind = k; }
   }
   if (!waveKind) {
     if (g.next < 0) g.next = day + Math.round(cadence(s, p) * (0.4 + 0.6 * r()));
@@ -548,13 +564,29 @@ export function gateDay(s: GameState): Encounter | null {
   }
   // a crew that found the place empty last time, back for the rest
   const cb = waveKind ? null : g.comeBack;
-  const kind = waveKind ?? (cb && (cb.probed || r() < 0.7) ? cb.kind : whoComes(s, p, r));
+  const mk0 = waveKind || cb ? null : markKind(s, day);
+  const kind = waveKind ?? (cb && (cb.probed || r() < 0.7) ? cb.kind : mk0 && r() < 0.85 ? mk0.kind : whoComes(s, p, r));
   // with the clock on, the waves are the hostile visits (a crew coming back to a place it stripped excepted); travelers stay away in the days before one
-  if (wv && !waveKind && !(cb && kind === cb.kind)) {
-    if (HOSTILE.has(kind)) return null;
+  // under the wave clock a mark (sim/roadPassers.ts) does not add a raid or grow a wave: it brings two or three men to look the place over, once
+  const markProbe = !!wv && !waveKind && !cb && !!mk0 && kind === mk0.kind && (kind === 'looters' || kind === 'gang');
+  if (wv && !waveKind && !(cb && kind === cb.kind) && !markProbe) {
+    if (HOSTILE.has(kind) || isExtraRaid(kind)) return null;
     if (left >= 1 && left <= WAVE.WARN) return null;
   }
   const e = makeThreat(kind, r, `e${s.nextId++}`, day, s);
+  // a crew that looked the place over from the county road (sim/roadPassers.ts) comes in as the crew it saw
+  if (markProbe && mk0) {
+    const n = probeHeads(mulberry32(s.seed * 4157 + day * 23 + 7)());
+    e.size = n; e.strength = n * 9; e.armed = true;
+    e.title = 'Men who looked you over';
+    e.dossier = [`${n} men on foot along the drive and the fence at dusk, looking at the lights, the windows and the gate. Rifles slung.`, mk0.line.replace(/ has come back\b.*$/, ' came back to look again.'), 'They are not here for your supplies yet. The raids come when they come; these are looking, and will go and say.'];
+    takeMark(s);
+  } else if (mk0 && kind === mk0.kind && e.strength) {
+    const was = e.size;
+    e.size = Math.max(was, mk0.size); e.strength = Math.round(e.strength * e.size / Math.max(1, was));
+    e.dossier = [e.dossier[0]?.replace(String(was), String(e.size)) ?? '', mk0.line, ...e.dossier.slice(1)].filter(Boolean);
+    takeMark(s);
+  }
   if (cb && kind === cb.kind) {
     e.size = cb.size; e.armed = cb.armed; e.temper = cb.temper; e.back = true;
     if (cb.scouted && cb.guide) e.scouted = cb.guide;
@@ -570,6 +602,7 @@ export function gateDay(s: GameState): Encounter | null {
     e.strength = Math.round(e.strength * size / Math.max(1, was));
     if (size !== was) { e.size = size; e.dossier = e.dossier.map((l, i) => i === 0 ? l.replace(String(was), String(size)) : l); }
   }
+  let gentle = false;
   if (waveKind && wv) {
     // a wave: bigger and better kitted with each one, a little more against a defended place (sim/waves.ts); it replaces the Hardcore adaptation of the same crew
     const n = wv.n + 1, w = diffOf(d).wave, ds = strengthOf(s, p);
@@ -580,29 +613,54 @@ export function gateDay(s: GameState): Encounter | null {
     e.adapt = Math.max(e.adapt ?? 0, kitLevel(n, ds, w)) || undefined;
     e.title = `Wave ${n}: ${e.title[0].toLowerCase()}${e.title.slice(1)}`;
     wv.n = n; wv.last = day;
+    // (raid fairness) wave 1 on Standard against a place with no defense is a scare, not a wipe: it opens with a demand (below), or is cut to a handful
+    if (gentleFirstWave(n, d.difficulty, ds)) {
+      gentle = true;
+      if (!['looters', 'gang', 'militia', 'patrol', 'requisition'].includes(e.kind)) { const w0 = e.size; e.size = Math.max(1, Math.round(w0 * FAIR.GENTLE_CUT)); e.strength = Math.round(e.strength * e.size / Math.max(1, w0)); }
+      else if (e.temper === 'savage') e.temper = 'hard';
+    }
   }
   // (Hardcore) the world learns a defended place: a probing raid first, then bigger, better-equipped crews (sim/adaptive.ts)
-  else if (e.strength && ['looters', 'gang', 'militia'].includes(e.kind)) adaptCrew(s, e, p, day);
+  else if (e.strength && !markProbe && ['looters', 'gang', 'militia'].includes(e.kind)) adaptCrew(s, e, p, day);
   // how the raid begins: scouts ahead of it, a man under a white flag, an ambush of the people at work, a diversion (sim/raidOpeners.ts; its own random stream)
   if (['looters', 'gang', 'militia', 'patrol', 'requisition'].includes(e.kind) && !e.back && !e.dig && !e.insiderHelp) {
-    const op = planOpener({ kind: crewKindOf(e.kind), temper: e.temper ?? 'desperate', size: e.size, armed: e.armed, difficulty: d.difficulty ?? 'standard' }, mulberry32(s.seed * 977 + day * 13 + 5));
+    const op = (gentle ? { kind: 'demand' as const } : null) ?? planOpener({ kind: crewKindOf(e.kind), temper: e.temper ?? 'desperate', size: e.size, armed: e.armed, difficulty: d.difficulty ?? 'standard', scoutK: domeRead(s, hardness(s, p).hard)?.scoutK }, mulberry32(s.seed * 977 + day * 13 + 5));
     if (op) {
       e.opener = op;
       if (op.kind === 'demand') {
         e.wants = e.wants && Object.keys(e.wants).length ? e.wants : { canned: Math.max(3, e.size), fuel: 1 };
         e.stances = [...e.stances.filter(st => !st.startsWith('flag_')), 'flag_pay', ...(asksPassage(crewKindOf(e.kind)) ? ['flag_pass' as const] : []), 'flag_bluff', 'flag_shoot'];
-        e.dossier = [...e.dossier, 'A man walks up the drive alone with a white rag on a stick. He wants a toll, and says nobody has to get hurt.'];
+        e.dossier = [...e.dossier.filter(l => !/^A man walks up/.test(l)), demandLine(e.kind)];
       } else if (op.kind === 'scouts') {
         op.spotted = mulberry32(s.seed * 4057 + day * 11 + 3)() < scoutSpotted(p.detection, hourOf(s.clock.t) < 6 || hourOf(s.clock.t) >= 20);
         if (op.spotted) e.dossier = [...e.dossier, 'Two men were seen on the ridge, glassing the place, a while before the rest came.'];
       }
     }
   }
+  // a neighbor the family left in debt too long may ride with the crew (sim/neighborGrudge.ts): a few more hands and a face they know
+  if (['looters', 'gang', 'militia'].includes(e.kind) && !waveKind && !e.back && !e.dig && !e.insiderHelp) {
+    const gh = grudgeCrewHands(s, day);
+    if (gh) { const was = e.size; e.size += gh.hands; e.strength = Math.round(e.strength * e.size / Math.max(1, was)); e.dossier = [...e.dossier, gh.line]; e.grudge = gh.id; }
+  }
   // an alarm: the passage hatches bolt themselves
   if (!['arrival', 'trader', 'neighbor_help'].includes(e.kind)) boltPassages(s);
   g.pending = e;
   raiseAlert(s);
   return e;
+}
+
+/**
+ * The line that says how a crew opens with a demand, written for who they are:
+ * a requisition team or a patrol is officials with an order, not a man with a
+ * rag asking for a toll (the dossier used to say both).
+ */
+export function demandLine(kind: string): string {
+  switch (kind) {
+    case 'requisition': return 'The deputy walks up the drive alone, clipboard in hand, and reads the order. He wants a share, and says nobody has to get hurt.';
+    case 'patrol': return 'An officer steps down from the armored car and walks up the drive alone, hands open. He wants a share, and says nobody has to get hurt.';
+    case 'militia': return 'A recruiter walks up the drive alone with a list and a white cloth on his rifle. He wants supplies and a place on the line, and says nobody has to get hurt.';
+    default: return 'A man walks up the drive alone with a white rag on a stick. He wants a toll, and says nobody has to get hurt.';
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -643,13 +701,46 @@ const alliesOf = defenders;
 /** How many come at the line once the allies are there (about one fewer per two of them). */
 const raidersAfterHelp = (e: Encounter, help: number) => Math.max(1, e.size - Math.floor(help / 12));
 
+/**
+ * Hiding stops being free (balance pass "hide vs defend"): a flat 10-12 % find chance whatever the crew, the wave or the number of times it had worked.
+ * Every wave that has come is a crew that has learned the county (WAVE points each, to WAVE_MAX waves); each time a crew already found the place
+ * hiding in the last REPEAT_DAYS days they know somebody lives here and look harder (REPEAT points each, to REPEAT_MAX finds), on top of the
+ * +20 for a crew that came back.
+ */
+export const HIDE = { WAVE: 2, WAVE_MAX: 10, REPEAT: 10, REPEAT_MAX: 3, REPEAT_DAYS: 120 } as const;
+/**
+ * Where the new hide costs apply (HIDE's wave and repeat-find points, STRIP's bigger share): Cozy and Standard take them in full; Hardcore keeps hiding as it
+ * was (it already adds +12 to the find chance and 1.5x wounds, and the owner's rule for this pass is that Hardcore gets no harsher than today: its
+ * best hiding bots survived about a third of runs and must stay there).
+ */
+export const HIDE_COST_K: Record<Difficulty, number> = { cozy: 1, standard: 1, hardcore: 0 };
+/** Times a hiding family was found by a crew in the recent past (counts the gate history, so no new state). */
+export function repeatFinds(s: GameState, e: Pick<Encounter, 'day'>): number {
+  const n = s.gate.history.filter(h => h.stance === 'hide' && h.tone === 'bad' && e.day - h.day <= HIDE.REPEAT_DAYS && e.day - h.day >= 0).length;
+  return HIDE.REPEAT * Math.min(HIDE.REPEAT_MAX, n);
+}
+
+/** Extra standing in the county (0-1) for a raid that ended 'repelled': the wall held and none of them got over it. */
+export const REPELLED_RESPECT = 0.15;
+/**
+ * A crew that finds the place while the family hides still has to get at the stores: a closed ring that holds (the posture's wall strength, which now
+ * reads the tier) keeps them out of most of it. The share they carry off is cut by up to `MAX` when the barrier is `FULL` or more, and not at all
+ * at `FROM` or less. A palisade ring (barrier ~30) saves almost nothing, a steel or concrete one most of it.
+ */
+export const HIDE_WALL = { FROM: 25, FULL: 90, MAX: 0.65 } as const;
+export const holdOutK = (barrier: number): number => 1 - HIDE_WALL.MAX * Math.max(0, Math.min(1, (barrier - HIDE_WALL.FROM) / (HIDE_WALL.FULL - HIDE_WALL.FROM)));
+
 /** The chance a crew finds the place lived in if the family hides (it shows; a savage crew looks hard; a crew come back knows). */
 export function hideFoundChance(s: GameState, e: Encounter, p: Posture = postureOf(s)): number {
   const hunt = diffOf(s.disaster).hunt;
   if (e.kind === 'horde') return Math.min(0.95, p.visibility * 0.6 / 100);
-  return Math.max(0, Math.min(0.95, (p.visibility * 0.6 + (e.temper === 'savage' ? 25 : 0) + (e.back ? 20 : 0) + (e.scouted ? SCOUT_HIDE_BONUS : 0) + (e.dig ? 40 : 0) + hunt + findBonus(e.adapt ?? 0)) / 100));
+  return Math.max(0, Math.min(0.95, (p.visibility * 0.6 + (e.temper === 'savage' ? 25 : 0) + (e.back ? 20 : 0) + HIDE_COST_K[s.disaster.difficulty ?? 'standard'] * (HIDE.WAVE * Math.min(HIDE.WAVE_MAX, e.wave ?? 0) + repeatFinds(s, e)) + (e.scouted ? SCOUT_HIDE_BONUS : 0) + (e.dig ? 40 : 0) + hunt + findBonus(e.adapt ?? 0) + HIDE_COST_K[s.disaster.difficulty ?? 'standard'] * lootPoints(s)) / 100));
 }
 
+/** The share of the stores a crew carries off from a place where the family hid and was found: BASE + PER_HEAD per man, to CAP (it was 8 % + 1.5 %, to 30 %). */
+export const STRIP = { BASE: 0.15, PER_HEAD: 0.02, CAP: 0.45 } as const;
+/** The same on Hardcore (unchanged by the balance pass: see HIDE_COST_K). */
+export const STRIP_HARDCORE = { BASE: 0.08, PER_HEAD: 0.015, CAP: 0.3 } as const;
 /**
  * Hiding when they find the place (round 4, playtest Q3: hiding cost nothing
  * and the prepper hid its way through every run): nobody is there to stop
@@ -666,7 +757,7 @@ function stripEmpty(s: GameState, e: Encounter, p: Posture, r: () => number, los
   const belowBase = s.structures.some(st => st.kind === 'bunker_stores' && isFinished(st)) ? 0.3 : p.bunker ? 0.6 : 1;
   // a scout counted the doors: they know there is a stores room below, and dig for it
   const below = Math.min(1, belowBase + (e.scouted ? SCOUT_BELOW_EXTRA : 0) + belowExtra(e.adapt ?? 0));
-  const share = Math.min(0.3, 0.08 + 0.015 * e.size) * (e.temper === 'savage' || e.temper === 'hard' ? 1.3 : 1) * below * (crew ? 1 : e.kind === 'refugees' ? 0.3 : 0.5);
+  const strip = s.disaster.difficulty === 'hardcore' ? STRIP_HARDCORE : STRIP, share = Math.min(strip.CAP, strip.BASE + strip.PER_HEAD * e.size) * (e.temper === 'savage' || e.temper === 'hard' ? 1.3 : 1) * below * holdOutK(p.barrier) * (HIDE_COST_K[s.disaster.difficulty ?? 'standard'] ? lootK(s) : 1) * (crew ? 1 : e.kind === 'refugees' ? 0.3 : 0.5);
   for (const k of ['fresh', 'canned', 'staples', 'frozen', 'fuel', 'meds'] as const) {
     const t = Math.floor((s.stock[k] ?? 0) * share);
     if (t > 0) { s.stock[k] -= t; lost.push(`${t} ${k}`); }
@@ -702,6 +793,9 @@ export interface FightOdds {
   /** Killed or taken, on average. */
   lost: number;
   tries: number;
+  /** Share of crews that turn back before a shot (already counted in win and loseSomeone) and the place's deterrence score 0-0.9 (sim/deterrence.ts). */
+  turnBack?: number;
+  deter?: number;
 }
 const ODDS_CACHE = new Map<string, FightOdds>();
 /**
@@ -712,24 +806,32 @@ const ODDS_CACHE = new Map<string, FightOdds>();
  * fifty, whose fights are long and lopsided.
  */
 export function fightOdds(s: GameState, e: Encounter, tries = Math.max(10, Math.min(24, Math.round(240 / Math.max(10, e.size))))): FightOdds {
+  if ((SHIELDED_KINDS[e.kind as string] || e.kind === 'refugees') && domeImmune(s, 'raid')) return { win: 1, loseSomeone: 0, lost: 0, tries: 0, turnBack: 1, deter: 0.9 };
   const living = s.personState.filter(ps => ps.needs.died == null).length;
   const key = `${s.seed}|${e.id}|${s.clock.ticks}|${living}|${s.armory.guns.length}|${s.structures.filter(isFinished).length}`;
   const hit = ODDS_CACHE.get(key);
   if (hit) return hit;
   const help = alliesOf(s).reduce((a, n) => a + n.members * 6, 0);
   let win = 0, loseSomeone = 0, lost = 0;
+  const inside = !!(e.dig || e.insiderHelp), d = deterrence(s, postureOf(s)).score, tb = inside ? 0 : turnBackChance(d, e);
   for (let i = 0; i < tries; i++) {
-    const b = planBattle(s, raidersAfterHelp(e, help), 7_919 + i * 104_729 + e.day, battleOpts(e, e.dig || e.insiderHelp ? { insideBreach: true } : {}));
+    const b = planBattle(s, raidersAfterHelp(e, help), 7_919 + i * 104_729 + e.day, battleOpts(e, { deter: d, ...(inside ? { insideBreach: true } : {}) }));
     if (b.result === 'repelled' || b.result === 'fled') win++;
-    const n = b.events.filter(x => (x.kind === 'death' || x.kind === 'taken') && x.unit.startsWith('h_')).length;
+    const n = b.events.filter(x => (x.kind === 'death' || x.kind === 'taken') && x.unit.startsWith('h_') && !isGuardUnit(x.unit)).length;
     if (n) loseSomeone++;
     lost += n;
   }
-  const o = { win: win / tries, loseSomeone: loseSomeone / tries, lost: lost / tries, tries };
+  const o = { win: tb + (1 - tb) * win / tries, loseSomeone: (1 - tb) * loseSomeone / tries, lost: (1 - tb) * lost / tries, tries, turnBack: tb, deter: d };
   if (ODDS_CACHE.size > 64) ODDS_CACHE.clear();
   ODDS_CACHE.set(key, o);
   return o;
 }
+
+/** Encounter kinds a standing, powered arcology turns back (hostile crews, the draft and the requisition), and the threat each one is (sim/domeShelter.ts). */
+const SHIELDED_KINDS: Record<string, OutsideThreat> = {
+  looters: 'raid', gang: 'raid', militia: 'raid', patrol: 'raid', horde: 'zombies', tunnelers: 'siege', break_in: 'raid',
+  deserters: 'raid', reprisal: 'raid', posse: 'raid', quota: 'requisition', draft_notice: 'draft',
+};
 
 /** Apply the player's stance. Returns the vignette card. */
 export function resolve(s: GameState, stance: Stance): Outcome {
@@ -745,8 +847,18 @@ export function resolve(s: GameState, stance: Stance): Outcome {
   { const talker = s.people.filter((x, i) => !x.kid && s.personState[i]?.needs.died == null).sort((a, b) => b.skills.negotiator - a.skills.negotiator)[0];
     if (talker) { practice(s, talker.id, 'negotiator', 1.5); practice(s, talker.id, 'leadership', 0.5); } }
   const lines: string[] = [];
+  let bunkerOut: BunkerResult | undefined;
   let title = '', text = '', tone: Outcome['tone'] = 'mixed';
-  if (e.kind === 'ransom') {
+  // a standing, powered arcology over the home turns every hostile crew, draft and requisition back at the shell (sim/domeShelter.ts)
+  // (refugees are no threat until the family hides from them or fights them: then the crowd at the shell is a crowd at a wall it cannot pass)
+  const shield = SHIELDED_KINDS[e.kind as string] ?? (e.kind === 'refugees' && ['hide', 'defend', 'warn', 'ambush'].includes(stance) ? 'raid' as const : undefined);
+  const shielded = !!shield && domeImmune(s, shield);
+  const extra = shielded ? null : fxResolveExtra(s, e, stance);   // (an extra kind a disaster adds, sim/disasters/<kind>.ts resolveExtra; null = the generic threat path)
+  if (shielded) {
+    title = 'The shell held'; text = shelterLine(shield); tone = 'good';
+    if (!['quota', 'draft_notice'].includes(e.kind as string)) { g.respect = Math.min(1, (g.respect ?? 0) + 0.1); g.next = Math.max(g.next, e.day + Math.round(15 + 35 * g.respect)); g.raidsHeld++; }
+    lines.push('Nobody under the shell was hurt, taken or robbed.');
+  } else if (extra) { title = extra.title; text = extra.text; tone = extra.tone; lines.push(...extra.lines); } else if (e.kind === 'ransom') {
     const o = resolveRansom(s, e, stance);
     title = o.title; text = o.text; tone = o.tone; lines.push(...o.lines);
   } else if (e.kind === 'break_in') {
@@ -889,18 +1001,44 @@ export function resolve(s: GameState, stance: Stance): Outcome {
     }
     if (stance === 'hide') {
       // everyone underground (or in the timber); they take what's lying about. Nobody gets in by the tunnel: it only opens from inside.
-      const found = r() < hideFoundChance(s, e, p);
-      if (e.scouted) lines.push(found ? `${e.scouted} had walked your fence line and told them where you would hide. They knew where to look.` : `${e.scouted} told them where you would hide. They looked, and did not find it.`);
+      let found = r() < hideFoundChance(s, e, p);
+      // the bunker costs stores for every day below, and a crew that finds the place may find the way down (sim/bunkerHide.ts)
+      let bunkerRes: BunkerResult | undefined, bunkerDone = false;
+      if (p.bunker) {
+        const sup = hideSupplies(s);
+        if (!sup.viable) { stance = 'defend'; lines.push('There was nothing stored to eat or drink down there. They could not hide.'); found = true; bunkerDone = true; }
+        else {
+          const stay = found ? stayDays(e) : 1, can = Math.min(stay, Math.floor(sup.days)), forced = stay > sup.days;
+          const used = drainStores(s, can);
+          { const hit = claustrophobia(s, can); if (hit > 0) lines.push(hit >= 12 ? 'Days sealed in the dark wore on everyone: the kids cried, the old man would not speak, and morale is low.' : 'A day sealed in the dark: nobody slept, and morale is down.'); }
+          lines.push(`Below for ${pluralize(can, 'day')}: ${Math.round(used.kcal / 6000)} cases of food and ${gallonsText(used.liters)} of water used.`);
+          if (found) {
+            let foundDay = 0;
+            const ent = entranceOf(s), fc = bunkerFindChance(s, e, can, ent);
+            for (let d = 0; d < can && !foundDay; d++) if (r() < fc.perDay[d]) foundDay = d + 1;
+            if (forced && !foundDay) foundDay = can + 1;
+            if (foundDay) {
+              const o = resolveFound(s, e, foundDay, can, forced && foundDay > can, r);
+              title = o.title; text = o.text; tone = o.tone; lines.push(...o.lines); bunkerRes = o.result; bunkerDone = true;
+              if (o.left.wounded || o.left.dead) leaveAftermath(s, o.left.wounded, o.left.dead);
+              if (o.held) { g.respect = Math.min(1, (g.respect ?? 0) + 0.25 + 0.1 * (o.left.wounded + o.left.dead)); g.next = Math.max(g.next, e.day + Math.round(15 + 35 * g.respect)); g.raidsHeld++; }
+              else if (o.tone === 'bad') g.raidsLost++;
+            }
+          }
+        }
+      }
+      if (bunkerRes) bunkerOut = bunkerRes;
+      if (e.scouted && !bunkerDone) lines.push(found ? `${e.scouted} had walked your fence line and told them where you would hide. They knew where to look.` : `${e.scouted} told them where you would hide. They looked, and did not find it.`);
       const hidden = p.bunker || p.safeRoom;
       // a savage crew doesn't stop at the stores: they hunt for whoever lives here; so does a crew come back for them
       // (a crew of hungry men back for more stores takes them; a hard one back for whoever lives here looks harder)
-      if (found && !hidden && ((e.temper === 'savage' && r() < 0.6) || (e.back && e.temper === 'hard' && r() < 0.35))) {
+      if (bunkerDone) { /* settled below ground (sim/bunkerHide.ts) */ } else if (found && !hidden && ((e.temper === 'savage' && r() < 0.6) || (e.back && e.temper === 'hard' && r() < 0.35))) {
         stance = 'defend';
         lines.push(e.back ? 'This time they came looking. They found the trail into the timber.' : 'They didn\'t stop at the house. They came into the trees after you, with dogs.');
       } else if (!found) { title = 'They never knew'; text = p.bunker ? 'Lights out, everyone down the hatch. Boots on the porch, voices, then the truck pulls away.' : 'Everyone into the timber, flat in the deadfall. Boots on the porch, voices, then the truck pulls away.'; tone = 'good'; }
       else {
         // (round 4) nobody home to stop them: they go through the place at their leisure, not only for what they came for
-        const lost = take(s, e.wants ?? {}, p.bunker ? 1 : 1.5);
+        const lost = take(s, e.wants ?? {}, (p.bunker ? 1 : 1.5) * holdOutK(p.barrier));
         lines.push(...stripEmpty(s, e, p, r, lost));
         title = 'They took what they found'; text = p.bunker ? 'From the bunker you hear them go through the house and the shop.' : 'From the trees you watch them load your supplies into the truck.'; tone = 'bad';
         if (!p.bunker && !p.safeRoom && r() < 0.3) lines.push(wound(s, r, 30, 'hurt running for the timber'));
@@ -923,16 +1061,26 @@ export function resolve(s: GameState, stance: Stance): Outcome {
       if (deterred) { title = 'They thought better of it'; text = 'A shot over the truck and the walls behind it. They turn around in the road.'; tone = 'good'; if (e.kind === 'refugees') g.humanity = Math.max(0, g.humanity - 5); }
       else stance = 'defend';
     }
+    const deterAll = stance === 'defend' && !skipFight ? deterrence(s, p) : null;
+    const deter = deterAll?.score ?? 0;
     if (stance === 'defend' && !skipFight) {
       // the fight itself, second by second (sim/battle.ts); the world can play it back from g.battle
       // a crew up inside the wall (tunnelers), or one that finds a hatch outside it (an underground passage's way in): no wall to get over
+      // first contact (sim/deterrence.ts): guards, dogs, cameras, the wall and towers can turn the crew back before a shot
+      if (!e.dig && !e.insiderHelp && !talkAmbush && r() < turnBackChance(deter, e, angry)) {
+        title = 'They thought better of it'; tone = 'good'; text = `They looked the place over from the road${deterAll?.lines.length ? `: ${deterAll.lines.join(', ')}` : ''}, and the crew turned round. No shot was fired.`;
+        g.respect = Math.min(1, (g.respect ?? 0) + 0.12); g.next = Math.max(g.next, e.day + Math.round(12 + 30 * g.respect)); g.raidsHeld++;
+        skipFight = true;
+      }
+    }
+    if (stance === 'defend' && !skipFight) {
       boltPassages(s);
       const via = e.dig ? null : passageEntry(s, r, ORGANIZED.has(e.kind), e.scouted ? SCOUT_HATCH_FOUND : 1);
       if (via && e.scouted) lines.push(`${e.scouted} had marked the hatch on the way in.`);
       if (via) lines.push(via.forced ? 'They found a steel hatch in the leaf litter out in the trees and blew the blast door. They are in the passage.' : 'They found a steel hatch out in the trees, left unbolted. They are in the passage.');
       const raiders = via ? Math.min(raidersAfterHelp(e, help), 4 + Math.floor(e.size / 4)) : raidersAfterHelp(e, help);
       const orders = g.orders; delete g.orders;
-      const b = planBattle(s, raiders, s.seed * 131 + e.day * 7 + 1, battleOpts(e, { ...(e.dig || via || e.insiderHelp || talkAmbush ? { insideBreach: true } : {}), ...(orders?.length ? { orders } : {}), ...(angry ? { angry: true } : {}), ...(scoutPlan ? { scoutPlan } : {}) }));
+      const b = planBattle(s, raiders, s.seed * 131 + e.day * 7 + 1, battleOpts(e, { deter, ...(e.dig || via || e.insiderHelp || talkAmbush ? { insideBreach: true } : {}), ...(orders?.length ? { orders } : {}), ...(angry ? { angry: true } : {}), ...(scoutPlan ? { scoutPlan } : {}) }));
       if (via) { const run = s.perimeter.find(x => x.id === via.runId); if (run) run.revealed = true; }
       g.battle = b;
       const stockBefore = stockTotal(s);
@@ -943,14 +1091,16 @@ export function resolve(s: GameState, stance: Stance): Outcome {
       if (b.result === 'repelled' || b.result === 'fled') {
         // honest about the cost: the fence held, but not everyone on the place walked away whole
         const hurtNew = s.personState.filter(ps => ps.needs.died == null && ps.needs.hurt.length > 0 && !hurtBefore.has(ps.id)).length;
-        title = hurtNew > 0 ? `The fence held, but ${hurtNew} hurt` : 'The fence held'; text = `${help ? `${allies.map(a => a.name).join(' and ')} came over the ridge when they heard the shooting. ` : ''}${b.result === 'fled' ? 'They broke off and ran.' : 'None of them got past the fence.'}${hurtNew > 0 ? ` ${pluralize(hurtNew, 'person', 'people')} on the place ${hurtNew === 1 ? 'was' : 'were'} hurt in the fight.` : ''}`; tone = hurtNew > 0 ? 'mixed' : 'good';
+        title = hurtNew > 0 ? `The fence held, but ${hurtNew} hurt` : 'The fence held'; text = `${help ? `${allies.map(a => familyLabel(a.name)).join(' and ')} came over the ridge when they heard the shooting. ` : ''}${b.result === 'fled' ? 'They broke off and ran.' : 'None of them got past the fence.'}${hurtNew > 0 ? ` ${pluralize(hurtNew, 'person', 'people')} on the place ${hurtNew === 1 ? 'was' : 'were'} hurt in the fight.` : ''}`; tone = hurtNew > 0 ? 'mixed' : 'good';
         if (b.raid?.linePassed) lines.push(...applyRaidDamage(s, b, false, r));   // they were in the yard once: the gap stays in the wall
         if (b.raid?.ending) { title = b.raid.ending.kind === 'tribute' ? 'They took terms' : 'They passed through'; text = b.raid.text; tone = 'mixed'; }
         else if (b.raid?.beatenBack) { title = 'Driven back out'; text = b.raid.text; tone = 'mixed'; }
         for (const n of allies) n.disposition = Math.min(100, n.disposition + 5);
         // word gets around: this place shoots back (more so if they left people on the drive)
         const downed = (b.leftBehind?.wounded ?? 0) + (b.leftBehind?.dead ?? 0) + (b.leftBehind?.surrendered ?? 0);
-        g.respect = Math.min(1, (g.respect ?? 0) + 0.25 + 0.1 * downed);
+        // (walls/hide balance pass) a wall that held with nobody across is the best word to leave on the county road: standing is not only the costly choice
+        const heldFirm = b.result === 'repelled' ? REPELLED_RESPECT : 0;
+        g.respect = Math.min(1, (g.respect ?? 0) + 0.25 + 0.1 * downed + heldFirm);
         g.next = Math.max(g.next, e.day + Math.round(15 + 35 * g.respect));
       } else {
         // (round 4: no second take of their wants here: applyBattle has already taken its 30–90 % share of the stores)
@@ -982,7 +1132,7 @@ export function resolve(s: GameState, stance: Stance): Outcome {
   }
   g.history.push({ day: e.day, kind: e.kind, stance, tone });
   g.pending = null;
-  const out: Outcome = { title, text, tone, lines: lines.filter(Boolean) };
+  const out: Outcome = { title, text, tone, lines: lines.filter(Boolean), ...(bunkerOut ? { bunker: bunkerOut } : {}) };
   g.card = out;
   log(s, `${e.title}: ${title}.`);
   return out;

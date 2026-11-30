@@ -22,13 +22,17 @@ import { FXAAShader } from 'three/examples/jsm/shaders/FXAAShader.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ColorGradingShader, COLOR_GRADING_PRESETS } from './post/ColorGradingShader';
 import { GodRayShader } from './post/GodRayShader';
+import { TiltShiftH, TiltShiftV, tiltStrength } from './post/tiltShift';
 import {
-  ProceduralSky, SKY_PALETTES, blendSkyPalettes, createSkyPalette, type SkyPalette, type SkyWeather,
+  ProceduralSky, SKY_PALETTES, blendSkyPalettes, createSkyPalette, skyHorizonUniforms, type SkyPalette, type SkyWeather,
 } from './sky/ProceduralSky';
+import { heightLift, moonDarkScale, nightAerialGains } from './sky/nightAerial';
 import { godRayStrength, milkyWayVisibility, moonAngle, moonIllumination, starVisibility } from './sky/skyState';
 import { phaseWeights, type DayPhase } from './sky/dayPhase';
 import { installSeasonShaderPatch } from './season/seasonShader';
-import { NO_HEIGHT_FOG, installHeightFogPatch, setHeightFog as applyHeightFog, type HeightFogParams } from './fog/heightFog';
+import { weatherFogAerialScale } from './fog/aerialFog';
+import { gradeDelta, oasisFactors, FIRE_HAZE, GOLD_HAZE, type GradeDelta } from './post/oasisGrade';
+import { AERIAL_TINT, NO_HEIGHT_FOG, valleyBankAerialScale, installHeightFogPatch, setAerialSky, setHeightFog as applyHeightFog, type HeightFogParams } from './fog/heightFog';
 
 export type Quality = 'high' | 'medium' | 'low';
 
@@ -67,8 +71,8 @@ export class WorldScene {
     DAY_SUN: 2.9,
     DAY_SKY: 1.15,
     DAY_FILL: 0.55,
-    NIGHT_SKY: 0.30,
-    NIGHT_FILL: 0.08,
+    NIGHT_SKY: 0.40,
+    NIGHT_FILL: 0.12,
   };
   /** Daytime aerial-perspective haze — pale blue-gray that matches the sky horizon. */
   static readonly FOG_DAY = 0xb4c4d4;
@@ -98,6 +102,8 @@ export class WorldScene {
   private _colorGradingPass: ShaderPass | null = null;
   private _bloomPass: UnrealBloomPass | null = null;
   private _godRayPass: ShaderPass | null = null;
+  private _tiltPasses: ShaderPass[] = [];
+  private _tiltOn = false;
   private _postProcessingEnabled = true;
   private _shadowFrame = 0;
   private _sky: ProceduralSky | null = null;
@@ -108,7 +114,10 @@ export class WorldScene {
   private _envBakeCloud = 0;
   private _envBakeTint = 0;
   /** The collapse's look (setCollapseLook): sun dim, sky tint, grade cast. Neutral = nothing. */
-  private readonly _collapse = { dim: 1, tint: new THREE.Color(), amt: 0, night: false, cast: new THREE.Color(1, 1, 1), sat: 1, contrast: 0, townGlow: 1, flicker: 0, fireGlow: 0, smoke: 0, nightLift: 0, nightGlow: new THREE.Color(0, 0, 0), fog: 0, haze: 0, townLights: 0, traffic: 0, convoy: 0, flashes: 0, aurora: 0, comet: 0, az: { town: 3.14, road: 3.09, fire: 3.14, war: 3.14 } };
+  private readonly _collapse = { dim: 1, tint: new THREE.Color(), amt: 0, night: false, cast: new THREE.Color(1, 1, 1), sat: 1, contrast: 0, townGlow: 1, flicker: 0, fireGlow: 0, smoke: 0, nightLift: 0, nightGlow: new THREE.Color(0, 0, 0), fog: 0, haze: 0, townLights: 0, traffic: 0, convoy: 0, flashes: 0, aurora: 0, comet: 0, sunScale: 1, sunLower: 0, wash: 0, az: { town: 3.14, road: 3.09, fire: 3.14, war: 3.14 } };
+  /** The oasis contrast grade (setOasis): warm inside a held compound, cold and ashy outside. Neutral = nothing (peacetime). */
+  private _oasis: GradeDelta = gradeDelta(oasisFactors({ collapse: 0, safety: 1, inside: 1 }), 0, 0);
+  private readonly _oasisIn = { collapse: 0, safety: 1, inside: 1 };
   private readonly _skyState = createSkyPalette();
   private readonly _phase: DayPhase = { day: 1, golden: 0, night: 0 };
   private _quality: Quality = 'high';
@@ -231,6 +240,9 @@ export class WorldScene {
   /** Event / season wetness (0–1); the weather layer turns it into wet surfaces. */
   get eventWetness(): number { return this._wetnessCurrent; }
 
+  /** Unit vector toward the light that casts shadows (the sun by day, the moon at night). */
+  get sunDirection(): THREE.Vector3 { return this._sunDir; }
+
   /** Current night weight of the lighting cycle (0 = day … 1 = night). */
   get nightFactor(): number { return this._phase.night; }
 
@@ -259,14 +271,23 @@ export class WorldScene {
    * at night for an aurora), and the grade's cast, saturation and contrast. Pass the neutral values to clear it.
    */
   setCollapseLook(l: { dim: number; tint: readonly number[]; amt: number; night: boolean; cast: readonly number[]; sat: number; contrast: number; townGlow?: number; flicker?: number; fireGlow?: number; smoke?: number; nightLift?: number; nightGlow?: readonly number[];
-    fog?: number; haze?: number; townLights?: number; traffic?: number; convoy?: number; flashes?: number; aurora?: number; comet?: number; az?: { town: number; road: number; fire: number; war: number } }): void {
+    fog?: number; haze?: number; townLights?: number; traffic?: number; convoy?: number; flashes?: number; aurora?: number; comet?: number; sunScale?: number; sunLower?: number; wash?: number; az?: { town: number; road: number; fire: number; war: number } }): void {
     const c = this._collapse;
     c.dim = l.dim; c.tint.setRGB(l.tint[0], l.tint[1], l.tint[2]); c.amt = l.amt; c.night = l.night;
     c.cast.setRGB(l.cast[0], l.cast[1], l.cast[2]); c.sat = l.sat; c.contrast = l.contrast;
     c.townGlow = l.townGlow ?? 1; c.flicker = l.flicker ?? 0; c.fireGlow = l.fireGlow ?? 0; c.smoke = l.smoke ?? 0; c.nightLift = l.nightLift ?? 0;
     if (l.nightGlow) c.nightGlow.setRGB(l.nightGlow[0], l.nightGlow[1], l.nightGlow[2]); else c.nightGlow.setRGB(0, 0, 0);
-    c.fog = l.fog ?? 0; c.haze = l.haze ?? 0; c.townLights = l.townLights ?? 0; c.traffic = l.traffic ?? 0; c.convoy = l.convoy ?? 0; c.flashes = l.flashes ?? 0; c.aurora = l.aurora ?? 0; c.comet = l.comet ?? 0;
+    c.fog = l.fog ?? 0; c.haze = l.haze ?? 0; c.townLights = l.townLights ?? 0; c.traffic = l.traffic ?? 0; c.convoy = l.convoy ?? 0; c.flashes = l.flashes ?? 0; c.aurora = l.aurora ?? 0; c.comet = l.comet ?? 0; c.sunScale = l.sunScale ?? 1; c.sunLower = l.sunLower ?? 0; c.wash = l.wash ?? 0;
     if (l.az) c.az = l.az;
+  }
+
+  /**
+   * The oasis contrast for the next updateDayNight() (post/oasisGrade.ts): how far the world has fallen, the home safety level and how far
+   * inside the held walls the camera is (all smooth, 0-1). Peacetime (collapse 0) changes nothing.
+   */
+  setOasis(collapse: number, safety: number, inside: number): void {
+    const o = this._oasisIn;
+    o.collapse = collapse; o.safety = safety; o.inside = inside;
   }
 
   /** The raid cutscene is playing: at night the eye-level rig gets a moonlit lift (0-1) so terrain and silhouettes read. */
@@ -448,8 +469,8 @@ export class WorldScene {
       fillColor: new THREE.Color(0.60, 0.46, 0.88), rimColor: new THREE.Color(1.0, 0.62, 0.36),
     },
     night: {
-      sun: 0.62, hemi: WorldScene.LIGHT.NIGHT_SKY, fill: WorldScene.LIGHT.NIGHT_FILL, rim: 0.0,
-      hemiSky: new THREE.Color(0.38, 0.52, 0.92), hemiGround: new THREE.Color(0.08, 0.09, 0.14),
+      sun: 0.78, hemi: WorldScene.LIGHT.NIGHT_SKY, fill: WorldScene.LIGHT.NIGHT_FILL, rim: 0.0,
+      hemiSky: new THREE.Color(0.38, 0.52, 0.92), hemiGround: new THREE.Color(0.11, 0.13, 0.20),
       fillColor: new THREE.Color(0.35, 0.45, 0.78), rimColor: new THREE.Color(0.5, 0.6, 0.9),
     },
   } as const;
@@ -461,12 +482,14 @@ export class WorldScene {
     const radius = 100;
     const elevation = Math.sin(angle) * 80;
     const sunX = Math.cos(angle) * radius;
-    const sunY = Math.max(elevation, -20);
+    // (an ice age pulls the day's arc down: a low, long-shadowed sun; zero in every other world)
+    const sunY = Math.max(elevation > 0 ? elevation * (1 - this._collapse.sunLower) : elevation, -20);
 
     const ph = this._phase;
     phaseWeights(timeOfDay, ph);
     const { day: wd, golden: wg, night: wn } = ph;
     const isMorning = timeOfDay < 12;
+    const oa = this._oasis = gradeDelta(oasisFactors(this._oasisIn), wn, wg);
 
     const sky = blendSkyPalettes(this._skyState, [
       [SKY_PALETTES.day, wd],
@@ -486,6 +509,17 @@ export class WorldScene {
       if (col.fireGlow > 0.001) sky.glow.add(this._c.tmp.setRGB(0.22, 0.075, 0.014).multiplyScalar(0.4 * col.fireGlow * (0.25 + 0.75 * wn + 0.5 * wg)));
     }
     if (wn > 0.01 && (col.nightGlow.r + col.nightGlow.g + col.nightGlow.b) > 0.0005) sky.glow.add(this._c.tmp.copy(col.nightGlow).multiplyScalar(wn));
+    if (oa.horizonFire > 0.001) {
+      // the world outside is burning a long way off: an orange band along the far horizon at dusk and night
+      sky.glow.add(this._c.tmp.setRGB(0.5, 0.16, 0.02).multiplyScalar(0.9 * oa.horizonFire * (0.6 + 0.4 * wn)));
+    }
+    if (oa.fogDark > 0.001 || oa.fogGold > 0.001) {
+      // the haze: darker and warmer toward fire glow outside, a touch of gold inside
+      const lum = (sky.fog.r + sky.fog.g + sky.fog.b) / 3;
+      if (oa.fogFire > 0.001) sky.fog.lerp(this._c.tmp.setRGB(FIRE_HAZE[0], FIRE_HAZE[1], FIRE_HAZE[2]).multiplyScalar(Math.max(0.05, lum) / 0.16), Math.min(0.6, oa.fogFire * 0.55));
+      if (oa.fogGold > 0.001) sky.fog.lerp(this._c.tmp.setRGB(GOLD_HAZE[0], GOLD_HAZE[1], GOLD_HAZE[2]).multiplyScalar(Math.max(0.05, lum) / 0.75), oa.fogGold);
+      sky.fog.multiplyScalar(1 - oa.fogDark);
+    }
     const tintAmt = col.amt * (col.night ? Math.max(0, Math.min(1, (wn - 0.3) / 0.5)) : 1 - 0.6 * wn);
     if (tintAmt > 0.001) this._applyCollapseToSky(sky, tintAmt);
 
@@ -568,8 +602,10 @@ export class WorldScene {
     if (this.scene.fog) {
       const fog = this.scene.fog as THREE.FogExp2;
       fog.color.copy(sky.fog);
+      // weather fog thins as the camera climbs (eye level stays stormy, the aerial view stays readable): see weatherFogAerialScale
+      const wk = weatherFogAerialScale(this.camera.position.y);
       fog.density = this._fogConfig.density * (wd + wg * 1.12 + wn * 1.35)
-        * (1 + fogW * 6.5 + wx.rain * 1.4 + wx.snow * 2.2) * (0.8 + 0.5 * hazeW);
+        * (1 + (fogW * 6.5 + wx.rain * 1.4 + wx.snow * 2.2) * wk) * (0.8 + 0.5 * hazeW) * oa.fogDensityMul;
       const r = this._viewRadius;
       if (r > WorldScene.FOG_FULL_RADIUS) {
         fog.density = Math.min(fog.density * (WorldScene.FOG_FULL_RADIUS / r) ** 2, WorldScene.FOG_OVERVIEW_DEPTH / r);
@@ -577,15 +613,22 @@ export class WorldScene {
       fog.density = Math.min(fog.density, WorldScene.FOG_WEATHER_DEPTH / Math.max(1, r));
     }
 
-    applyHeightFog(this._quality === 'low' || !this.scene.fog ? NO_HEIGHT_FOG : this._hfog);
+    // rain, snow and storm: the valley bank and low cloud thin out as the camera climbs, so an aerial view of a storm still shows the compound
+    // (eye level keeps the full wall of weather; a pure fog day, with no precipitation, is left as it is)
+    const hf = this._hfog, precip = Math.min(1, Math.max(wx.rain, wx.snow) * 1.5), hk = 1 - precip * (1 - weatherFogAerialScale(this.camera.position.y));
+    // from well above the valley bank (a high view over the land) the mist pool thins to half: the white sea with the contour edge is the dawn and rain look, not the noon one
+    const bk = valleyBankAerialScale(this.camera.position.y - hf.bankTop);
+    applyHeightFog(this._quality === 'low' || !this.scene.fog ? NO_HEIGHT_FOG : hk >= 0.999 && bk >= 0.999 ? hf : { ...hf, bankDensity: hf.bankDensity * hk * bk, cloudDensity: hf.cloudDensity * hk });
+    setAerialSky(this._quality === 'low' || !this.scene.fog ? null : skyHorizonUniforms(), AERIAL_TINT);
 
-    this.scene.environmentIntensity = 0.10 + (1 - wn) * 0.24;
+    this.scene.environmentIntensity = 0.15 + (1 - wn) * 0.19;
     if (this.outdoorLight < 0.999) {
       const k = this.outdoorLight;
       this._sunLight.intensity *= k; this._hemiLight.intensity *= k; this._fillLight.intensity *= k; this._rimLight.intensity *= k;
       this.scene.environmentIntensity *= k;
     }
     if (this._bloomPass) this._bloomPass.threshold = 0.85 + (1 - wn) * 0.75;
+    this._sunLight.shadow.intensity *= oa.sunShadow;   // softer shadows in the held compound
     this._applyGradeForTime();
     // the rig as the clock and weather set it; renderFrame lifts it from there when the camera is high at night
     const ab = this._aerialBase;
@@ -601,7 +644,8 @@ export class WorldScene {
       this._sky.setMoonDirection(tmpV);
       this._sky.setNight(wn);
       this._sky.setSmoke(col.smoke * (1 - 0.5 * overcast));
-      this._sky.setSkyline({ town: col.townLights, flashes: col.flashes, traffic: col.traffic, fire: col.fireGlow, convoy: col.convoy, twilight: wg, aurora: col.aurora, comet: col.comet, az: col.az });
+      this._sky.setSunScale(col.sunScale);
+      this._sky.setSkyline({ town: col.townLights, flashes: col.flashes, traffic: col.traffic, fire: Math.max(col.fireGlow, 0.8 * oa.horizonFire), convoy: col.convoy, twilight: wg, aurora: col.aurora, comet: col.comet, az: col.az });
       const sw = this._skyWeather;
       const nightSee = Math.max(0, Math.min(1, (wn - 0.35) / 0.65));
       sw.cumulus = wx.cumulus * (1 - overcast * 0.6);
@@ -678,6 +722,15 @@ export class WorldScene {
     const pull = (c: THREE.Color, k: number) => { const l = Math.max(0.02, lum(c)); tmp.copy(t).multiplyScalar(l / Math.max(0.02, lum(t))); c.lerp(tmp, Math.min(1, amt * k)); };
     pull(sky.zenith, 0.95); pull(sky.horizonSun, 1); pull(sky.horizonAnti, 1); pull(sky.fog, 1);
     pull(sky.cloudLit, 0.9); pull(sky.cloudShade, 0.9);
+    const wash = this._collapse.wash;
+    if (wash > 0.001 && !this._collapse.night) {
+      // runaway heat: the sky is washed to a pale, hot white-yellow (the tint alone keeps each part's brightness, which reads as a dull olive grey)
+      sky.zenith.lerp(tmp.setRGB(0.90, 0.84, 0.58), 0.7 * wash);
+      sky.horizonSun.lerp(tmp.setRGB(1.0, 0.93, 0.66), 0.75 * wash);
+      sky.horizonAnti.lerp(tmp.setRGB(0.98, 0.90, 0.64), 0.75 * wash);
+      sky.fog.lerp(tmp.setRGB(0.96, 0.88, 0.62), 0.75 * wash);
+      sky.cloudLit.lerp(tmp.setRGB(1.0, 0.97, 0.88), 0.5 * wash);
+    }
     if (!this._collapse.night) {
       sky.sunDisc *= 1 - 0.8 * amt; sky.sunGlow *= 1 - 0.6 * amt;
       sky.cloudCover += (0.97 - sky.cloudCover) * Math.min(1, amt * 0.8);
@@ -864,6 +917,10 @@ export class WorldScene {
 
     composer.addPass(new OutputPass());
 
+    // the optional tilt-shift diorama look (post/tiltShift.ts): off until asked for, High only; a disabled pass is skipped
+    this._tiltPasses = [new ShaderPass(TiltShiftH), new ShaderPass(TiltShiftV)];
+    for (const p of this._tiltPasses) { p.enabled = false; p.uniforms['uAspect'].value = w / h; composer.addPass(p); }
+
     const fxaaPass = new ShaderPass(FXAAShader);
     fxaaPass.uniforms['resolution'].value.set(1 / w, 1 / h);
     composer.addPass(fxaaPass);
@@ -872,6 +929,16 @@ export class WorldScene {
     this._fxaaPass = fxaaPass;
     this._lastEnvUpdateHour = -999;
     if (this.qaPixelRatio != null) this.renderer.setPixelRatio(this.qaPixelRatio);
+  }
+
+  /** The diorama look on or off (the player's choice; it only draws on High quality and when the camera looks down). */
+  setTiltShift(on: boolean): void { this._tiltOn = on; if (!on) for (const p of this._tiltPasses) p.enabled = false; }
+  get tiltShift(): boolean { return this._tiltOn; }
+  private _applyTiltShift(): void {
+    if (!this._tiltPasses.length) return;
+    let s = 0;
+    if (this._tiltOn && this._quality === 'high') { this.camera.getWorldDirection(this._ssaoDir); s = tiltStrength(this._ssaoDir.y); }
+    for (const p of this._tiltPasses) { p.enabled = s > 0.01; p.uniforms['uStrength'].value = s; }
   }
 
   /** QA only (`?lowrender`): a fixed pixel ratio that overrides the tier's, or null for the tier's own. */
@@ -888,26 +955,26 @@ export class WorldScene {
 
   /**
    * Seen from high up at night the compound is near-black: the hemisphere and moon light are tuned for eye level, where lamps and
-   * windows do the work. Past about 14 units of camera height the sky fill, the moon and the environment ease up (full lift by 48),
+   * windows do the work. Past about 7 units of camera height the sky fill, the moon, the environment and a cool floor in the grade ease up (full lift by 40; sky/nightAerial.ts),
    * scaled by how dark it is, a little less under a bright moon. Four uniform multiplies, only when the lift moves: no extra
    * passes, lights or draw calls. At eye level (or by day) the lift is 0 and the rig is exactly the one updateDayNight set.
    */
   private _applyAerialLift(): void {
     const wn = this._phase.night;
     const h = this.camera.position.y;
-    const t = Math.min(1, Math.max(0, (h - 14) / 34));
-    const aerial = this.aerialLiftOn ? t * t * (3 - 2 * t) : 0;
+    const aerial = this.aerialLiftOn ? heightLift(h) : 0;
     // (a raid cutscene at night and a blacked-out county lift the eye-level rig too: the moon and the stars are all the light there is)
     const lift = wn > 0.001 ? Math.max(aerial, this.cutsceneLift * 0.85, this._collapse.nightLift) * wn : 0;
     const rimUp = this.cutsceneLift * this._phase.night;
     if (Math.abs(lift - this._aerialLift) < 0.004 && Math.abs(rimUp - this._rimSeen) < 0.004 && this.aerialLiftGain === this._gainSeen && !(lift === 0 && this._aerialLift !== 0)) return;
     this._aerialLift = lift; this._gainSeen = this.aerialLiftGain; this._rimSeen = rimUp;
-    const b = this._aerialBase, dark = 1 - 0.4 * moonIllumination(this._moonPhase) * this._moonUp;
-    const k = lift * dark * this.aerialLiftGain;
-    this._hemiLight.intensity = b.hemi * (1 + 2.4 * k);
-    this._fillLight.intensity = b.fill * (1 + 4.5 * k);
-    this._sunLight.intensity = b.sun * (1 + 0.8 * k);
-    this.scene.environmentIntensity = b.env + 0.24 * k;
+    const b = this._aerialBase, g = nightAerialGains(lift, moonDarkScale(moonIllumination(this._moonPhase), this._moonUp), this.aerialLiftGain);
+    this._hemiLight.intensity = b.hemi * g.hemi;
+    this._fillLight.intensity = b.fill * g.fill;
+    this._sunLight.intensity = b.sun * g.sun;
+    this.scene.environmentIntensity = b.env + g.env;
+    const fl = this._colorGradingPass?.uniforms['uSkyFloor']?.value as { r: number; g: number; b: number } | undefined;
+    if (fl) { fl.r = g.floor[0]; fl.g = g.floor[1]; fl.b = g.floor[2]; }
     this._rimLight.intensity = b.rim + 0.55 * rimUp;
   }
 
@@ -930,6 +997,7 @@ export class WorldScene {
         this._ssaoPass.enabled = this._quality === 'high' && this._ssaoDir.y < -0.3;
         this._ssaoPass.kernelRadius = Math.max(0.3, Math.min(4, this.camera.position.y * 0.3));
       }
+      this._applyTiltShift();
       this._composer.render();
     } else {
       this.renderer.render(this.scene, this.camera);
@@ -949,6 +1017,7 @@ export class WorldScene {
       this._composer.setSize(w, h);
       this._ssaoPass?.setSize(Math.floor(w / 2), Math.floor(h / 2));
       this._fxaaPass?.uniforms['resolution'].value.set(1 / w, 1 / h);
+      for (const p of this._tiltPasses) p.uniforms['uAspect'].value = w / Math.max(1, h);
     }
   }
 
@@ -968,9 +1037,20 @@ export class WorldScene {
     const col = this._collapse;
     u['uSaturation'].value *= col.sat;
     u['uContrast'].value += col.contrast;
-    (u['uCast'].value as { r: number; g: number; b: number }).r = col.cast.r;
-    (u['uCast'].value as { r: number; g: number; b: number }).g = col.cast.g;
-    (u['uCast'].value as { r: number; g: number; b: number }).b = col.cast.b;
+    // the oasis: the held, safe compound eases the collapse's grade (relief) and warms; outside and breached it goes cold, ashy and dark
+    const oa = this._oasis, rl = oa.relief;
+    u['uSaturation'].value = (u['uSaturation'].value + (1 - col.sat) * g.saturation * rl) * oa.satMul + oa.satAdd;
+    u['uContrast'].value += oa.contrastAdd - col.contrast * rl;
+    u['uWarmStrength'].value += oa.warmAdd;
+    u['uWarmThreshold'].value += oa.warmThresholdAdd;
+    u['uShadowTintStrength'].value *= oa.shadowTint;
+    u['uNight'].value *= oa.nightKeep;
+    const lift = u['uLift'].value as { r: number; g: number; b: number };
+    lift.r = oa.lift[0]; lift.g = oa.lift[1]; lift.b = oa.lift[2];
+    const cast = u['uCast'].value as { r: number; g: number; b: number };
+    cast.r = (col.cast.r + (1 - col.cast.r) * rl) * oa.cast[0];
+    cast.g = (col.cast.g + (1 - col.cast.g) * rl) * oa.cast[1];
+    cast.b = (col.cast.b + (1 - col.cast.b) * rl) * oa.cast[2];
   }
 
   dispose(): void {

@@ -1,6 +1,14 @@
 import { moatStates } from '../sim/waterWorks';
-import { fireMarks } from '../sim/fireRisk';
+import { domesOf } from '../sim/dome/standing';
+import { shelterUnderDome } from '../sim/dome/shelter';
+import { DomeScars } from './props/DomeScars';
+import { DomePortals } from './props/DomePortals';
+import { shellPointAt } from '../sim/dome/siege';
+import { fireMarks, fireOverlayNote } from '../sim/fireRisk';
 import { litTowerIds } from '../sim/towers';
+import { encodePhoto, setPhotoCapturer } from './photoCapture';
+import { shadeGrid } from '../sim/shade';
+import { shadeReadout, shadeSceneOf } from './terrain/shadeScene';
 import { TerrainOverlay } from './terrain/TerrainOverlay';
 import { BlueprintOverlay } from './blueprint/BlueprintOverlay';
 import { blueprintPlan } from './blueprint/blueprintPlan';
@@ -9,10 +17,24 @@ import { siteCandidates } from '../sim/terrain';
 import { goodsKey, houseGoods } from '../sim/evenings';
 import { blackoutNow } from '../sim/lights';
 import { burnedFarms } from '../sim/neighborLife';
+import { FeltWorld } from './felt/FeltWorld';
+import { tracksAt, triggerDisaster, type DisasterKind } from '../sim/disaster';
+import { bearingNudge } from './felt/cameraKick';
+import { getHitLive } from './felt/hitLive';
 import { useEffect, useRef } from 'react';
-import type { GameState } from '../sim/state';
+import type { GameState, FellJob } from '../sim/state';
 import { MushroomCloud } from './fx/MushroomCloud';
 import { collapseLook, withWeather } from '../sim/collapseLook';
+import { shellBleachOf, shellFrostOf, shimmerOf, waterLockOf } from '../sim/climateLook';
+import { domeOf, stateOf } from '../sim/dome/live';
+import { setShellClimate } from './fx/DomeShell';
+import { easeInside, warmInside } from './fx/DomeCameraGrade';
+import { DomeInteriorLook } from './fx/DomeInteriorLook';
+import { breachOf } from '../sim/dome/interiorClimate';
+import { clearDomeMask, writeDomeDaylight } from '../engine/world/season/domeMask';
+import type { ClimateOverlay } from '../engine/world/season/seasonState';
+import { OasisState } from './atmosphere/OasisState';
+import { applyDust, dustStorm } from '../engine/world/weather/dustStorm';
 import * as THREE from 'three';
 import { WorldScene } from '../engine/world/WorldScene';
 import { moonPhase, skyDarkness } from '../engine/world/sky/skyState';
@@ -45,16 +67,21 @@ import { demoBattle } from './battle/demoBattle';
 import { CutscenePlayer } from './battle/CutscenePlayer';
 import { NameLabelLayer } from './battle/NameLabelLayer';
 import { RaidDamageRenderer, type GlassHome } from './props/RaidDamageRenderer';
-import { coverBoxes, obstaclesOf, treeBoxes } from './battle/cameraObstacles';
+import { coverBoxes, eyeOutOfTrees, obstaclesOf, treeBoxes, yardCordBoxes } from './battle/cameraObstacles';
+import { YARD_CORDS } from './props/yardGeometry';
+import { shellsOf } from './battle/domeStruts';
+import { detailTier } from './buildkit/buildingDetail';
 import { liveBreach } from './battle/liveBreach';
 import { decorateBreach } from '../sim/breach';
 import { planHouseAssault } from '../sim/houseAssault';
-import { routeScene } from '../sim/cutLive';
+import { routeScene, gatePortals } from '../sim/cutLive';
+import { voiceMoments } from '../sim/momentVoices';
+import { deadSilent } from '../sim/deadSilent';
 import { stepSegments } from '../sim/standingSurfaces';
 import { LineDirector } from '../sim/raidDialogue';
 import { fireBoxesOf } from './battle/lineOfFire';
 import { useCutsceneView } from '../store/cutsceneStore';
-import { isFinished } from '../sim/construction';
+import { blueprintOf, isFinished } from '../sim/construction';
 import { isHome } from '../sim/blueprints';
 import { calendarOf, hourOf, SECONDS_PER_DAY } from '../sim/state';
 import { setWindowGlow } from './buildkit/materials';
@@ -70,7 +97,7 @@ import { sceneCensus } from './perfCensus';
 import { yieldToBrowser, warmShaders } from './bootStages';
 import { StarterPreview } from './StarterPreview';
 import { parseLowRender, RenderRequests, type QaQuality } from './qaRender';
-import { onEntrancePreview } from './roadPreview';
+import { entrancePick, nearestSpot, onEntrancePreview, setEntrancePreview } from './roadPreview';
 
 /** Background damp of the season (ground darkens a little in the shoulder seasons). */
 const SEASON_WETNESS: Record<VisualSeason, number> = { spring: 0.22, fall: 0.28, winter: 0.14, summer: 0 };
@@ -121,7 +148,7 @@ export function GameCanvas() {
         height: (x, z) => world.parcel.natural(x, z).h,
         owned: (x, z) => ownsAt(useGameStore.getState().game, x, z),
         water: (x, z) => world.parcel.isCreek(x, z) || world.stream.depthAt(x, z) > 0,
-        blocked: (x, z) => world.onCamp(x, z, 0.4) || world.onAccess(x, z, 0.4),
+        blocked: (x, z) => world.onCamp(x, z, 0.4) || world.onAccess(x, z, 0.4) || world.onRoadBed(x, z),
       };
       useGameStore.getState().placeImprovements(world.siteImprovements(unplaced, query));
     }
@@ -157,6 +184,7 @@ export function GameCanvas() {
       onCaption: c => useWorldStore.getState().setTourCaption(c),
     });
     const tool = new PlacementTool(ws.scene, ws.camera, canvas, world);
+    cam.wheelHook = e => tool.wheel(e);
     const marker = new MarkTool(ws.scene, ws.camera, canvas, world);
     const fence = new PerimeterTool(ws.scene, ws.camera, canvas, world);
     // the HUD's "Mark 10 trees": the nearest standing trees on our land, nearest the yard first
@@ -164,7 +192,7 @@ export function GameCanvas() {
     useWorldStore.getState().setMarkNearestTrees((n, logs) => {
       const st = useGameStore.getState(), g = st.game, y = world.access.yard;
       const all = world.treeSpecs
-        .filter(t => t.x > -0.5 && t.z > -0.5 && t.x < PARCEL_SIZE + 0.5 && t.z < PARCEL_SIZE + 0.5 && t.scale >= 0.6 && ownsAt(g, t.x, t.z) && !isMarked(g, t.id) && !g.forestry.cleared.includes(t.id))
+        .filter(t => t.x > -0.5 && t.z > -0.5 && t.x < PARCEL_SIZE + 0.5 && t.z < PARCEL_SIZE + 0.5 && t.scale >= 0.6 && t.kind !== 'saguaro' && ownsAt(g, t.x, t.z) && !isMarked(g, t.id) && !g.forestry.cleared.includes(t.id))
         .map(t => ({ t, d: Math.hypot(t.x - y.x, t.z - y.z) }))
         .sort((a, b) => a.d - b.d);
       let near = all.slice(0, n);
@@ -172,13 +200,13 @@ export function GameCanvas() {
         near = [];
         let got = 0;
         for (const c of all) {
-          const lg = yieldOf(c.t.kind as 'conifer' | 'oval' | 'broad', c.t.scale).logs;
+          const lg = yieldOf(c.t.kind as FellJob['kind'], c.t.scale).logs;
           if (lg <= 0) continue;
           near.push(c); got += lg;
           if (got >= logs) break;
         }
       }
-      return st.markTrees(near.map(({ t, d }) => ({ tree: { id: t.id, x: t.x, z: t.z, kind: t.kind as 'conifer' | 'oval' | 'broad', scale: t.scale }, haulDist: d })));
+      return st.markTrees(near.map(({ t, d }) => ({ tree: { id: t.id, x: t.x, z: t.z, kind: t.kind as FellJob['kind'], scale: t.scale }, haulDist: d })));
     });
     // the weak-spots overlay (sim/wallTops.ts): trees on our land feed the scan, the markers show where a climber bypasses a wall
     const ownedTrees = () => {
@@ -199,8 +227,29 @@ export function GameCanvas() {
     let vsDown: { x: number; y: number } | null = null;
     const onVsDown = (e: PointerEvent) => { vsDown = { x: e.clientX, y: e.clientY }; };
     let servicesKey = '';
+    // the entrance card's map pick: the point of the ground under the pointer, when it is on the county road
+    const roadPoint = (cx: number, cy: number): number | null => {
+      const r = canvas.getBoundingClientRect();
+      vsNdc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+      vsRay.setFromCamera(vsNdc, ws.camera);
+      const h = world.terrain.mesh ? vsRay.intersectObject(world.terrain.mesh, false)[0] : undefined;
+      const p = h ? h.point : vsRay.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
+      return p && Math.abs(p.x - world.county.x(p.z)) < 5 ? p.z : null;
+    };
+    const onPickMove = (e: PointerEvent) => {
+      const pk = entrancePick();
+      if (!pk || useGameStore.getState().tool) return;
+      const z = roadPoint(e.clientX, e.clientY);
+      setEntrancePreview(z === null ? null : nearestSpot(pk.spots, z));
+    };
     const onVsUp = (e: PointerEvent) => {
       const d = vsDown; vsDown = null;
+      const pk = entrancePick();
+      if (pk && d && e.button === 0 && Math.hypot(e.clientX - d.x, e.clientY - d.y) <= 5 && !useGameStore.getState().tool) {
+        const z = roadPoint(e.clientX, e.clientY);
+        const pick = z === null ? null : nearestSpot(pk.spots, z);
+        if (pick !== null) { pk.apply(pick); return; }
+      }
       // click a building (no tool, no viewshed) to select it
       if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) <= 5 && e.button === 0 && !useGameStore.getState().tool && useWorldStore.getState().sightMode !== 'viewshed') {
         const r = canvas.getBoundingClientRect();
@@ -215,9 +264,10 @@ export function GameCanvas() {
       vsNdc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       vsRay.setFromCamera(vsNdc, ws.camera);
       const h = vsRay.intersectObject(world.terrain.mesh, false)[0];
-      if (h) sight.set('viewshed', { x: h.point.x, z: h.point.z, eye: e.shiftKey ? 1.7 : 0.3 });
+      if (h) { sight.set('viewshed', { x: h.point.x, z: h.point.z, eye: e.shiftKey ? 1.7 : 0.3 }); useWorldStore.getState().setSightPicked(true); }
     };
     canvas.addEventListener('pointerdown', onVsDown);
+    canvas.addEventListener('pointermove', onPickMove);
     canvas.addEventListener('pointerup', onVsUp);
     const applyCameraMode = () => {
       const m = useWorldStore.getState().cameraMode;
@@ -256,16 +306,38 @@ export function GameCanvas() {
       height: (x, z) => world.parcel.natural(x, z).h,
       owned: (x, z) => ownsAt(useGameStore.getState().game, x, z),
       water: (x, z) => world.parcel.isCreek(x, z) || world.stream.depthAt(x, z) > 0,
-      blocked: (x, z) => world.onCamp(x, z) || world.onAccess(x, z, 0.1),
+      blocked: (x, z) => world.onCamp(x, z) || world.onAccess(x, z, 0.1) || world.onRoadBed(x, z),
     });
     const starter = new StarterPreview(ws.scene, world);
     world.setBurnedFarms(burnedFarms(useGameStore.getState().game));
+    // FL2: persistent world state (flood, cracks, roadside set, dark and boarded farms, fires): rebuilt only when the marks change
+    const felt = new FeltWorld(ws.scene);
+    felt.onFarms = looks => world.setFarmLooks(looks);
+    const feltTier = (): 'low' | 'medium' | 'high' => (renderReq.quality ?? useWorldStore.getState().quality) as 'low' | 'medium' | 'high';
+    const feltSync = (now: boolean): void => {
+      { const c = ws.camera.position, k = world.camp; felt.setViewDistance(Math.hypot(c.x - k.x, c.y - world.groundAt(k.x, k.z), c.z - k.z)); }
+      felt.update(useGameStore.getState().game, world.feltHost(), feltTier(), now);
+      world.setCropLook(felt.crop.dead, felt.crop.empty); world.stream.setDrop(felt.streamDrop);
+    };
+    let feltAcc = 9, hitOff = 0, hitBase = 0, hitHeld = false;
+    const climOverlay: ClimateOverlay = { scorch: 0, snow: 0, freeze: 0 };
+    let shellAcc = 6;
+    let camInside = 0;   // (how much the camera stands under a protected dome: the frame's cold grade eases to a warm neutral by it; fx/DomeCameraGrade)
+    const domeInterior = new DomeInteriorLook();   // (the ground under a climate-held dome keeps its normal season: fx/DomeInteriorLook)
     const terrainOv = new TerrainOverlay(ws.scene, world.groundAt);
     const showTerrain = () => {
       const g = useGameStore.getState().game, m = useWorldStore.getState().terrainMode, t = terrainOf(g);
-      if (m === 'off' || !t) { terrainOv.set('off', null); return; }
+      if (m === 'off' || !t) { terrainOv.set('off', null); useWorldStore.getState().setShadeReadout(null); useWorldStore.getState().setFireNote(null); return; }
+      let sg = null;
+      if (m === 'shade') {
+        const { sc, own } = shadeSceneOf(g, world.groundAt, world.treeSpecs);
+        sg = shadeGrid(sc, t.grid);
+        useWorldStore.getState().setShadeReadout(shadeReadout(g, sc, own));
+      } else useWorldStore.getState().setShadeReadout(null);
       const lanes = lanesOf(g);
-      terrainOv.set(m, t, lanes, siteCandidates(t, { lot: g.site.home, camp: campOf(g) }, lanes), m === 'fire' ? fireMarks(g, world.fuelNear(g.structures)) : []);
+      const fire = m === 'fire' ? fireMarks(g, world.fuelNear(g.structures)) : [];
+      useWorldStore.getState().setFireNote(m === 'fire' ? fireOverlayNote(fire, g.structures.filter(isFinished).length) : null);
+      terrainOv.set(m, t, lanes, siteCandidates(t, { lot: g.site.home, camp: campOf(g) }, lanes), fire, sg);
     };
     // the blueprint view: names, rings, gates, towers and tunnels (game/blueprint)
     const host = canvas.parentElement ?? document.body;
@@ -279,6 +351,7 @@ export function GameCanvas() {
       blueprintOv.set(plan); useWorldStore.getState().setBlueprintReadout(plan.readout);
     };
     const refreshBlueprint = () => { if (useWorldStore.getState().blueprint) { clearTimeout(bpTimer); bpTimer = window.setTimeout(showBlueprint, 250); } };
+    setPhotoCapturer(() => { ws.renderFrame(); return encodePhoto(ws.renderer.domElement); });
     const unsub = [
       useWorldStore.subscribe(s => s.weakView, showWeak),
       useGameStore.subscribe(s => `${s.game.structures.length}|${s.game.forestry.cleared.length}|${s.game.forestry.jobs.length}|${s.game.perimeter.map(r => r.id + (r.finishedAt === null ? 'p' : 'f') + Math.round((r.brush ?? 0) * 4)).join()}`, () => { if (useWorldStore.getState().weakView) showWeak(); }),
@@ -303,7 +376,7 @@ export function GameCanvas() {
           height: (x, z) => world.parcel.natural(x, z).h,
           owned: (x, z) => ownsAt(useGameStore.getState().game, x, z),
           water: (x, z) => world.parcel.isCreek(x, z) || world.stream.depthAt(x, z) > 0,
-          blocked: (x, z) => world.onCamp(x, z, 0.4) || world.onAccess(x, z, 0.4),
+          blocked: (x, z) => world.onCamp(x, z, 0.4) || world.onAccess(x, z, 0.4) || world.onRoadBed(x, z),
         };
         const a = anchorOf(gm);
         const spots = world.siteImprovements(todo, query, a);
@@ -311,6 +384,7 @@ export function GameCanvas() {
         for (const st of todo) world.removeStructure(st.id);
         useGameStore.getState().respotJoiners(spots);
       }),
+      useWorldStore.subscribe(s => s.tiltShift, on => ws.setTiltShift(on)),
       useGameStore.subscribe(s => s.game.site.improvements.drive, on => world.setDrive(on)),
       useGameStore.subscribe(s => s.game.roadBridge?.down ?? false, on => world.setBridgeDown(on)),
       useGameStore.subscribe(s => s.game.site.entrance ?? null, () => { world.replan(useGameStore.getState().game.site); world.previewEntrance(useGameStore.getState().game.site, null); }),
@@ -327,10 +401,12 @@ export function GameCanvas() {
       }),
       useWorldStore.subscribe(s => s.buildingView, v => world.setBuildingView(v)),
       useWorldStore.subscribe(s => s.underground, on => world.setUnderground(on)),
+      useWorldStore.subscribe(s => s.domeSection, id => world.setDomeSection(id)),
       useWorldStore.subscribe(s => s.sightMode, m => sight.set(m)),
       // the terrain overlay (sim/terrain.ts): high ground, lanes, water, sun
       useWorldStore.subscribe(s => s.terrainMode, showTerrain),
-      useGameStore.subscribe(s => s.game.structures.length + '|' + s.game.perimeter.length, () => { if (['lanes', 'fire'].includes(useWorldStore.getState().terrainMode)) showTerrain(); }),
+      useWorldStore.subscribe(s => s.palette, () => { if (useWorldStore.getState().terrainMode !== 'off') showTerrain(); }),
+      useGameStore.subscribe(s => s.game.structures.length + '|' + s.game.perimeter.length, () => { if (['lanes', 'fire', 'shade'].includes(useWorldStore.getState().terrainMode)) showTerrain(); }),
       // the compound changed: recompute the overlay
       useGameStore.subscribe(s => `${s.game.structures.map(x => x.id + x.stage).join()}|${s.game.perimeter.map(r => r.id + (r.finishedAt === null ? Math.round(r.done) : 'f')).join()}`, () => sight.refresh()),
     ];
@@ -344,6 +420,10 @@ export function GameCanvas() {
     /** QA hooks: frame counter, and an exact camera pose (eye → look) for interior shots. */
     // what a raid broke stays broken until it is mended (sim/raidDamage.ts)
     const damageView = new RaidDamageRenderer(ws.scene, world.groundAt, d => {
+      if (d.kind === 'panel') {   // a hole in a dome's shell: the wall runs along the shell, at right angles to the radius
+        const dome = domesOf(useGameStore.getState().game).find(x => x.id === d.structure);
+        return dome ? Math.atan2(d.x - dome.x, d.z - dome.z) - Math.PI / 2 : 0;   // (its local x is the hole's thin side, so x points out along the radius and the hole lies in the shell)
+      }
       const run = useGameStore.getState().game.perimeter.find(r => r.id === d.runId);
       if (!run) return 0;
       let best = 0, bd = Infinity;
@@ -354,8 +434,24 @@ export function GameCanvas() {
       return best;
     });
     const glassHomes = (): GlassHome[] => useGameStore.getState().game.structures.filter(st => isFinished(st) && isHome(st.kind) && st.fixes?.some(f => f.part === 'glass' && f.done < f.hours) && KIT[st.kind]).map(st => ({ id: st.id, ...footprint(KIT[st.kind], st.x, st.z, st.rot, false) }));
+    // the holes a cutscene cuts in a dome (its `gap` events name the shell run `dome:<structure>`): drawn while it plays
+    const syncLiveDome = () => {
+      const g = useGameStore.getState().game, open = liveBreach.open.filter(x => x.runId.startsWith('dome:'));
+      if (!open.length) { damageView.setLive([]); return; }
+      const domes = domesOf(g);
+      damageView.setLive(open.flatMap(x => { const d = domes.find(q => q.id === x.runId.slice(5)); if (!d) return []; const p = shellPointAt(d, x.at); if (d.airlocks.some(a => Math.hypot(a.x - p.x, a.z - p.z) < 0.4)) return []; return [{ id: `live:${x.runId}:${x.at.toFixed(2)}`, kind: 'panel' as const, x: p.x, z: p.z, structure: d.id, day: 0, hours: 1, done: 0, supplied: true, bill: {} }]; }));
+    };
     const syncDamage = () => damageView.sync(useGameStore.getState().game.raidDamage, glassHomes());
     syncDamage();
+    const portals = new DomePortals(ws.scene, world.groundAt);
+    const syncPortals = () => { const g = useGameStore.getState().game; portals.sync(domesOf(g), g.perimeter); };
+    syncPortals();
+    // the marks a raid left on a dome's shell, fading with the days (sim/dome/scars.ts)
+    const scars = new DomeScars(ws.scene, world.groundAt);
+    const syncScars = () => { const g = useGameStore.getState().game; scars.sync(domesOf(g), g); };
+    syncScars();
+    const unsubScars = useGameStore.subscribe(s => `${(s.game.shellScars ?? []).length}|${Math.floor(s.game.clock.t)}|${s.game.structures.filter(st => st.kind.startsWith('dome_')).length}`, syncScars);
+    const unsubPortals = useGameStore.subscribe(s => `${s.game.perimeter.length}|${s.game.perimeter.filter(r => r.finishedAt !== null).length}|${s.game.structures.filter(st => st.kind.startsWith('dome_')).map(st => `${st.id}${st.finishedAt}`).join()}`, syncPortals);
     const unsubDamage = useGameStore.subscribe(s => `${(s.game.raidDamage ?? []).filter(d => d.done < d.hours).map(d => d.id).join()}|${s.game.structures.filter(st => st.fixes?.some(f => f.part === 'glass' && f.done < f.hours)).map(st => st.id).join()}`, syncDamage);
     const battle = new BattleRenderer(ws.scene, world.groundAt, () => useGameStore.getState().game.people);
     battle.coverSource = () => world.lowCover;
@@ -379,13 +475,23 @@ export function GameCanvas() {
       return h ? { x: h.x, y: 0, z: h.z } : { x: world.camp.x, y: 0, z: world.camp.z };
     };
     let cutawayBefore: ReturnType<typeof useWorldStore.getState>['buildingView'] | null = null;
-    const player = new CutscenePlayer({ battle, ground: world.groundAt, house: homeSpot, commit: () => useGameStore.getState().commitCutscene(), seed: useGameStore.getState().game.seed, obstacles: () => [...obstaclesOf(useGameStore.getState().game), ...treeBoxes(world.treeSpecs, homeSpot(), 70), ...(qa.noCover ? [] : coverBoxes(world.lowCover, homeSpot(), 70))] ,
+    // the movement router's static ground test: ONE function for as long as the compound stands as it is, so what the router has learned about it (its lattice of solid
+    // cells and its graph of openings, sim/cutNav.ts) serves every scene of the cutscene and is thrown away the moment a structure or a wall run changes (or after a minute)
+    let navSolidCache: { sig: string; at: number; fn: (x: number, z: number) => boolean } | null = null;
+    const navSolid = () => {
+      const g = useGameStore.getState().game;
+      const sig = g.structures.filter(st => isFinished(st)).map(st => `${st.id}:${st.kind}:${st.x},${st.z},${st.rot}`).join('|') + '#' + g.perimeter.map(r => `${r.id}:${r.kind}:${r.finishedAt}:${r.done}:${JSON.stringify(r.pts)}${JSON.stringify(r.gates)}`).join('|');
+      const now = performance.now();
+      if (!navSolidCache || navSolidCache.sig !== sig || now - navSolidCache.at > 60000) navSolidCache = { sig, at: now, fn: (x: number, z: number) => world.walkBlocked(x, z, 0.04) };
+      return navSolidCache.fn;
+    };
+    const player = new CutscenePlayer({ battle, ground: world.groundAt, house: homeSpot, commit: () => useGameStore.getState().commitCutscene(), seed: useGameStore.getState().game.seed, domes: () => domesOf(useGameStore.getState().game).map(d => ({ x: d.x, z: d.z, r: d.r, tier: d.tier })), shells: () => shellsOf(domesOf(useGameStore.getState().game), detailTier()), obstacles: () => [...obstaclesOf(useGameStore.getState().game), ...treeBoxes(world.treeSpecs, homeSpot(), 70), ...yardCordBoxes(world.camp, YARD_CORDS), ...(qa.noCover ? [] : coverBoxes(world.lowCover, homeSpot(), 70))] ,
       // the invasion look (sim/breach.ts, sim/houseAssault.ts): how the wall comes down, and the fight inside the house; cinematic, the sim's result is kept
       prepare: b0 => {
         // 1. the invasion look (cinematic; the sim's result is kept); 2. the movement rule: every leg goes through a real opening (sim/cutNav.ts).
         // Any failure leaves the scene as the sim staged it: a cutscene must never take the game down.
         let b = b0;
-        const solid = (x: number, z: number) => world.walkBlocked(x, z, 0.04);
+        const solid = navSolid();
         try {
           if (b0.events.some(e => e.kind === 'breach')) {
             const g = useGameStore.getState().game, hs = homeSpot();
@@ -398,9 +504,14 @@ export function GameCanvas() {
             const nameOf = (id: string) => { const pid = b0.units.find(u => u.id === id)?.personId; const p = pid ? g.people.find(q => q.id === pid) : undefined; return (p as { first?: string } | undefined)?.first; };
             if (home) b = planHouseAssault(b, { box: footprint(KIT[home.kind], home.x, home.z, home.rot, false), blocked: solid, seed, dir, nameOf });
           }
+          // the human moments the sim marks (a reload, a man frozen with fear, a flare, a friend dragged in) get a voice where the sim wrote none
+          const g2 = useGameStore.getState().game, d2 = new LineDirector(g2.seed * 977 + Math.round(b0.duration * 5));
+          for (const other of useGameStore.getState().cutscene?.battles ?? []) if (other !== b0) d2.noteAll(other);
+          b = voiceMoments(b, d2, id => { const pid = b0.units.find(u => u.id === id)?.personId; const p = pid ? g2.people.find(q => q.id === pid) : undefined; return (p as { first?: string } | undefined)?.first; });
         } catch (err) { console.warn('cutscene staging failed; playing the plain scene', err); b = b0; }
-        return routeScene(b, solid, undefined, stepSegments(useGameStore.getState().game.perimeter)).battle;
+        return routeScene(deadSilent(b), solid, undefined, stepSegments(useGameStore.getState().game.perimeter), gatePortals(useGameStore.getState().game.perimeter)).battle;
       },
+      gates: { begin: () => world.beginGateRig(), end: () => world.endGateRig(), set: (c, l) => world.setGateClosed(c, l), stage: () => world.gateStage() },
       cutaway: on => { const ws2 = useWorldStore.getState(); if (on) { cutawayBefore ??= ws2.buildingView; ws2.setBuildingView('cutaway'); } else if (cutawayBefore) { ws2.setBuildingView(cutawayBefore); cutawayBefore = null; } } });
     const nameLayer = new NameLabelLayer();
     let nameCache: { battle: unknown; people: unknown; map: Map<string, string> } = { battle: null, people: null, map: new Map() };
@@ -409,7 +520,8 @@ export function GameCanvas() {
     let camBefore: { x: number; y: number; z: number; radius: number; pitch: number; yaw: number } | null = null, camBack = false;
     let promptAt = -1, skipScene = useCutsceneView.getState().skipScene, skipAll = useCutsceneView.getState().skipAll;
     let battleView: { x: number; z: number; radius: number; pitch: number } | null = null;
-    const qa: { noCover?: boolean; /** QA: run the frame (sim, camera, effects) without drawing it, to skip ahead cheaply. */ skipDraw?: boolean; frames: number; frameMs: number; lowrender?: boolean; weather?: boolean; renderNow?: () => Promise<void>; renderFull?: (q?: QaQuality) => Promise<void>; pose: null | { x: number; y: number; z: number; lx: number; ly: number; lz: number; fov?: number } } = { frames: 0, frameMs: 0, pose: null };
+    const oasis = new OasisState();
+    const qa: { /** QA: force the dust-storm strength 0-1. */ dust?: number; noCover?: boolean; /** QA: run the frame (sim, camera, effects) without drawing it, to skip ahead cheaply. */ skipDraw?: boolean; frames: number; frameMs: number; lowrender?: boolean; weather?: boolean; renderNow?: () => Promise<void>; renderFull?: (q?: QaQuality) => Promise<void>; pose: null | { x: number; y: number; z: number; lx: number; ly: number; lz: number; fov?: number } } = { frames: 0, frameMs: 0, pose: null };
     // window.__cb.qa.renderNow(): draw one frame (a promise); renderFull('high'|'medium'): one slow full-quality, full-resolution shot
     if (lowRender.on) Object.assign(qa, { lowrender: true, renderNow: () => renderReq.request(), renderFull: (q: QaQuality = 'high') => renderReq.request(q) });
     const budget = new FrameBudget(), loopStart = performance.now();
@@ -484,12 +596,14 @@ export function GameCanvas() {
           let dy = Math.PI - cam.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); cam.yaw += dy * k;
         }
       } else promptAt = -1;
+      world.setSensors(game.stock.ground_sensor ?? 0);
       world.syncProgress(game.structures);
       world.syncFood(game);
       world.syncBunker(game, now / 1000, hourOf(game.clock.t));
       world.syncTents(game);
       world.syncForestry(game.forestry);
       world.simTime = game.clock.t;
+      syncLiveDome();
       world.syncPerimeter(liveBreach.apply(game.perimeter), game.clock.t, { lit: fenceLive(game) && !blackoutNow(game), sensors: (game.stock.ground_sensor ?? 0) > 0, gateKit: { sally: hasSallyGate(game), intercom: hasIntercom(game), motor: hasGateMotor(game), signs: responseActive(game) }, moats: Object.fromEntries(moatStates(game).map(m => [m.run.id, { level: m.level, frozen: m.frozen }])) });
       const svKey = `${game.structures.filter(x => x.stage >= 5).length}|${game.perimeter.filter(r => r.finishedAt !== null).length}|${game.utilities.fittings.filter(f => f.finishedAt !== null).length}|${goodsKey(houseGoods(game))}`;
       if (svKey !== servicesKey) { servicesKey = svKey; world.syncServices(game); }
@@ -499,13 +613,25 @@ export function GameCanvas() {
       world.updateWildlife(dt, game, speedK);
       world.updateLivestock(dt, game, hourOf(game.clock.t), speedK);
       world.updateFleet(dt, game, speedK);
+      world.endContact();
       world.updateDeliveries(dt, game, speedK);
       world.updateRoadLife(dt, game, speedK);
       const speed = game.clock.speed;
       const { timeOfDay: t, dayOfYear, totalDays, seasonMode, weatherMode } = useWorldStore.getState();
-      ws.setNightSky(moonPhase(dayOfYear + t / 24), (d0 => d0 + (1 - d0) * collapseLook(useGameStore.getState().game).blackout)(skyDarkness(world.climate, false)));
+      const lookRaw = collapseLook(game);   // (once a frame: the night sky, the ground's climate bend and the weather-adjusted look below all read it)
+      ws.setNightSky(moonPhase(dayOfYear + t / 24), (d0 => d0 + (1 - d0) * lookRaw.blackout)(skyDarkness(world.climate, false)));
+      writeDomeDaylight(1 - ws.nightFactor);   // (the dome's warm self-light and lawn glow are daylight only)
       Object.assign(world.air, { hour: t, wind: weather.outputs.wind, daylight: 1 - ws.nightFactor * 0.85, viewportH: canvas.clientHeight || 800 });
-      world.tick(dt, dayOfYear, totalDays, seasonMode);
+      // the slow climate kinds bend the ground (scorched lawns, a lying snow pack, frozen still water) and the dome glass (frost, bleach)
+      climOverlay.scorch = lookRaw.scorch; climOverlay.snow = lookRaw.snowCover; climOverlay.freeze = lookRaw.freeze;
+      world.tick(dt, dayOfYear, totalDays, seasonMode, climOverlay, waterLockOf(lookRaw.freeze));
+      // (every sixth frame: cheap, and a paused or lowrender QA clock, whose dt is tiny, still reaches it)
+      if (++shellAcc >= 6) {
+        shellAcc = 0;
+        const d0 = domeOf(game), st0 = d0 ? stateOf(game, d0) : null;
+        setShellClimate(st0 ? shellFrostOf(st0.outF, st0.indoorF) : 0, st0 ? shellBleachOf(lookRaw.scorch, st0.outF) : 0);
+        domeInterior.update(game, world.groundAt);
+      }
       const sp = world.seasons.params;
       // Season grade, particles and damp ground follow the drawn (eased) visual season
       const vis: VisualSeason = seasonState.visual;
@@ -532,14 +658,22 @@ export function GameCanvas() {
         valley.update(dt, fogTarget(fn, { campY: fogCampY, floorY: fogCampY - fogPlace.campAboveFloorM / 6 }));
       }
       const vc = valley.cur;
-      const gs = useGameStore.getState().game, wo = weather.outputs, look = withWeather(collapseLook(gs), { rain: wo.rain, snow: wo.snow, season: vis });
+      const gs = useGameStore.getState().game, wo = weather.outputs;
+      // dry country in a windy rainless spell lifts dust; a hot dry midday shimmers in a haze (weather/dustStorm.ts: from the weather already running)
+      const dustIn = dustStorm({ region: seasonState.climate.id, season: vis, wind: wo.wind, rain: wo.rain, storm: wo.storm, snow: wo.snow, cloud: wo.cloud, hour: t });
+      if (qa.dust !== undefined) dustIn.dust = qa.dust;
+      // runaway heat: the existing midday heat haze (a pale low band in the sky and a warm cast) rides the heat anomaly, strongest mid-afternoon
+      // (a true shimmer needs a refraction pass; that is cut: no new pass)
+      if (lookRaw.scorch > 0) dustIn.heat = Math.max(dustIn.heat, shimmerOf(lookRaw.scorch, t));
+      const look = applyDust(withWeather(gs === game ? lookRaw : collapseLook(gs), { rain: wo.rain, snow: wo.snow, season: vis }), weatherMode === 'off' ? { dust: 0, heat: 0 } : dustIn);
       const wx = weather.update({
         dt, speed: speed === 0 ? 1 : 60 / SECONDS_PER_DAY[speed], season: wxSeason, hour: t,
         mode: weatherMode, eventWetness: ws.eventWetness, night: ws.nightFactor,
-        camera: ws.camera, focus: cam.target,
+        camera: ws.camera, focus: cam.target, sheltered: shelterUnderDome(domesOf(gs).map(d => ({ x: d.x, z: d.z, r: d.r, k: 1 - breachOf(d.health) })), ws.camera.position, world.groundAt(ws.camera.position.x, ws.camera.position.z)),
         snowBase: sp.snow, snowAllow: seasonState.weatherSnow, region: seasonState.climate.id,
         valleyBank: vc.bankDensity > 1e-4 ? { y: vc.bankTopY, amount: Math.min(1, vc.bankDensity * 2.5) } : null,
         mist: valley.nearMist(ws.camera.position.y),
+        ground: world.groundAt,
         ash: weatherMode === 'off' ? 0 : look.ash, ashColor: look.ashColor, ashCover: weatherMode === 'off' ? 0 : look.ashCover,
       });
       valley.applyTo(wx, weatherMode === 'auto');
@@ -557,16 +691,22 @@ export function GameCanvas() {
         wx.haze = Math.max(wx.haze ?? 0.4, look.haze);
         wx.snow = Math.max(wx.snow, 0.5 * look.ash);
       }
-      ws.setCollapseLook({ dim: look.dim, tint: look.skyTint, amt: look.skyAmt, night: look.skyNight, cast: look.cast, sat: look.sat, contrast: look.contrast, townGlow: look.townGlow, flicker: look.flicker, fireGlow: look.fireGlow, smoke: look.smoke, nightLift: look.nightLift, nightGlow: look.nightGlow,
+      camInside = easeInside(camInside, shelterUnderDome(domesOf(gs).map(d => ({ x: d.x, z: d.z, r: d.r, k: domeInterior.protectionOf(d.id) })), ws.camera.position, world.groundAt(ws.camera.position.x, ws.camera.position.z)), dt);
+      const inLook = warmInside({ cast: look.cast, sat: look.sat, contrast: look.contrast, dim: look.dim, amt: look.skyAmt }, camInside);
+      ws.setCollapseLook({ dim: inLook.dim, tint: look.skyTint, amt: inLook.amt, night: look.skyNight, cast: inLook.cast, sat: inLook.sat, contrast: inLook.contrast, sunScale: look.sunScale, sunLower: look.sunLower, wash: look.scorch, townGlow: look.townGlow, flicker: look.flicker, fireGlow: look.fireGlow, smoke: look.smoke, nightLift: look.nightLift, nightGlow: look.nightGlow,
         fog: look.fog, haze: look.haze, townLights: look.townLights, traffic: look.traffic, convoy: look.convoy, flashes: look.flashes, aurora: look.aurora, comet: look.comet, az: look.az });
       ws.cutsceneLift = player.active ? 1 : 0;
-      ws.setWeather(wx, Math.max(weather.flash, look.flash), weather.skyLightning);
+      ws.setWeather(wx, Math.max(weather.flash, look.flash, 0.6 * (getHitLive()?.flash ?? 0)), weather.skyLightning);
       // lamps on inside from dusk (which windows, and how, is the atmosphere's: who's up, power, blackout curtains)
-      setWindowGlow(Math.max(0, Math.min(1, (ws.nightFactor - 0.25) / 0.4)), now / 1000);
+      setWindowGlow(Math.max(0, Math.min(1, (ws.nightFactor - 0.25) / 0.4)), now / 1000, world.atmos.warmth, world.atmos.hearthFire);
       world.updateAtmosphere({
         dt, time: now / 1000, hour: t, night: ws.nightFactor, daylight: 1 - ws.nightFactor * 0.85, wind: wx.wind, rain: wx.rain, cloud: wx.cloud,
-        snow: Math.max(sp.snow, wx.snowCover * seasonState.weatherSnow) * (wx.rain > 0.3 ? 0.4 : 1), viewportH: canvas.clientHeight || 800, battle: battle.playing,
+        snow: Math.max(sp.snow, wx.snowCover * seasonState.weatherSnow) * (wx.rain > 0.3 ? 0.4 : 1), viewportH: canvas.clientHeight || 800, battle: battle.playing, fov: ws.camera.fov,
       }, gs, seasonState.doy);
+      // FL2: the persistent marks (about once a second; at once when a QA shot asks for a full-quality frame)
+      feltAcc += dt;
+      if (feltAcc >= 1 || renderReq.quality) { feltAcc = 0; feltSync(!!renderReq.quality || qa.skipDraw === true); }
+      felt.frame(dt, ws.nightFactor);
       if (tour.active) {
         const f = tour.update(dt);
         // walking indoors: a near plane short enough that walls and furniture never clip
@@ -590,8 +730,26 @@ export function GameCanvas() {
       } else {
         cam.step(dt, shiftDown);
         cam.stepGlide(dt);
+        // the hit moment's camera nudge (FL1 beats carry a bearing): turn up to 25 degrees toward it, then ease back (FL2)
+        {
+          const hl = getHitLive(), az = hl?.bearing != null ? (typeof hl.bearing === 'number' ? hl.bearing : look.az[hl.bearing]) : null;
+          if (az != null && cam.enabled) {
+            if (!hitHeld) { hitHeld = true; hitBase = cam.yaw; hitOff = 0; }
+            hitOff += (bearingNudge(hitBase, az) - hitOff) * Math.min(1, dt * 1.6);
+            cam.yaw = hitBase + hitOff;
+          } else if (hitHeld) {
+            hitOff -= hitOff * Math.min(1, dt * 2.5);
+            cam.yaw = hitBase + hitOff;
+            if (Math.abs(hitOff) < 0.002) { cam.yaw = hitBase; hitHeld = false; hitOff = 0; }
+          }
+        }
         cam.apply(ws.camera);
         occluders.keepOut(ws.camera, cam.target.x, cam.target.z, cam.target.y);
+        // the raid prompt's low settle and the glide back to the player's own view have no director behind them: keep the eye out of every tree it passes
+        if (camBefore) {
+          const p = ws.camera.position, q = eyeOutOfTrees(p, treeBoxes(world.treeSpecs, p, 8), world.groundAt, 0.2);
+          if (q.x !== p.x || q.z !== p.z) { p.x = q.x; p.z = q.z; ws.camera.lookAt(cam.target.x, cam.target.y, cam.target.z); }
+        }
         // looking down, fit the shadows to the ground actually on screen (the far edge of the view
         // lies well beyond the target); low views keep the tight fit round the target for sharp shadows
         const foot = cam.pitch > 0.75 ? viewFootprint(ws.camera, cam.target.y, cam.radius * 3) : null;
@@ -644,6 +802,8 @@ export function GameCanvas() {
         if (battleSync > 0.2 && battle.playing) { battleSync = 0; bs.setProgress(battle.time, battle.lines); }
       }
       ws.tick(dt);
+      // the oasis contrast: warm inside the held walls, cold and ashy outside, dimmed by a breach or a raid (atmosphere/OasisState.ts)
+      { const o = oasis.update(dt, gs, ws.camera.position, cam.target, world.groundAt(ws.camera.position.x, ws.camera.position.z), battle.playing ? 'attack' : gs.gate.pending ? 'knock' : 'none'); ws.setOasis(o.collapse, o.safety, o.inside); }
       ws.updateDayNight(t);
       blueprintOv.update(performance.now());
       if (!lowRender.on) {
@@ -663,7 +823,7 @@ export function GameCanvas() {
         const q = renderReq.quality;
         if (q) { setLook(q); ws.updateDayNight(t); }
         ws.renderFrame();
-        if (q) { setLook('low'); }
+        if (q) { setLook(lowRender.on ? lowRender.tier : 'low'); }
         renderReq.drawn();
       }
       qa.frames++;
@@ -674,7 +834,8 @@ export function GameCanvas() {
     if (!showcaseNext) requestAnimationFrame(() => requestAnimationFrame(() => { if (!cancelled) useWorldStore.getState().setBoot(null); }));
 
     // QA hook (screenshot harness, console poking).
-    (window as unknown as Record<string, unknown>).__cb = { census: () => sceneCensus(ws.scene), terrainOv, blueprintOv, player, ws, world, weather, valley, cam, tour, tool, marker, fence, sight, game: useGameStore, store: useWorldStore, THREE, qa, battle,
+    (window as unknown as Record<string, unknown>).__cb = { oasis, domeInterior, census: () => sceneCensus(ws.scene), terrainOv, blueprintOv, player, ws, world, weather, valley, cam, tour, tool, marker, fence, sight, game: useGameStore, store: useWorldStore, THREE, qa, battle,
+      feltWorld: felt, feltSync,
       demoBattle: () => {
         const g = useGameStore.getState().game;
         const b = demoBattle(g.structures, g.people, g.structures.length ? undefined : world.camp);
@@ -705,6 +866,42 @@ export function GameCanvas() {
           });
         } catch (e) { w.__showcase = { error: String((e as Error)?.stack ?? e) }; }
         w.__showcaseMs = performance.now() - t0;
+        // perf scenes (scripts/perfBudget.json "felt_*"): the same compound with a disaster `feltday` days past its hit, the felt layer's marks laid
+        const fk = qs.get('feltkind');
+        if (fk && !cancelled) {
+          const fd = Number(qs.get('feltday') ?? 30) || 30;
+          useGameStore.setState(s => {
+            const g = structuredClone(s.game);
+            g.disaster.mode = 'sandbox'; g.disaster.phase = 'survival';
+            triggerDisaster(g.disaster, 0, fk as DisasterKind, g.seed, 14);
+            // (the hit is put in the past, so the clock, the season and the trees stay as the mountain scene has them)
+            g.disaster.hitAt = g.clock.t - fd; g.disaster.warnAt = g.disaster.hitAt - 14; g.disaster.fate = 'full';
+            g.clock.speed = 0; g.disaster.tracks = tracksAt(g.disaster, g.clock.t);
+            return { game: g };
+          });
+          feltSync(true);
+        }
+        // perf scenes "dome_*": the same compound with one finished dome staked over open ground by the camp (scripts/perfBudget.json)
+        const dk = qs.get('domekind');
+        if (dk && !cancelled) {
+          const cb = w.__cb as unknown as { tool: { findSpot(k: string, x: number, z: number, rot: number, r: number): [number, number] | null }; world: { camp: { x: number; z: number } } };
+          const kind = `dome_${dk}`, c = cb.world.camp, sp = cb.tool.findSpot(kind, c.x - 1, c.z - 1, 0, 60);
+          if (sp) {
+            useGameStore.setState(s => ({ game: { ...s.game, money: Math.max(s.game.money, 500_000_000) } }));
+            useGameStore.getState().plan(kind, sp[0], sp[1], 0);
+            // (&domeprogress=0.25 leaves it that share of the way built, the crater open: the perf scene "dome_dig_*")
+            const dp = Number(qs.get('domeprogress') ?? 1);
+            useGameStore.setState(s => {
+              const g = structuredClone(s.game); const st = g.structures[g.structures.length - 1];
+              if (st && st.kind === kind) {
+                const bp = blueprintOf(st).stages, total = bp.reduce((a, x) => a + x.hours, 0);
+                if (dp >= 1) { st.stage = 99; st.done = 0; st.finishedAt = 0; } else { let left = dp * total, i = 0; while (i < bp.length - 1 && left >= bp[i].hours) { left -= bp[i].hours; i++; } st.stage = i; st.done = left; }
+                st.supplied = true;
+              }
+              return { game: g };
+            });
+          }
+        }
         // the new pieces' shaders compile behind the loading screen too
         boot('Compiling shaders', 0.97, true); await warmShaders(ws);
         if (!cancelled) useWorldStore.getState().setBoot(null);
@@ -720,7 +917,7 @@ export function GameCanvas() {
       window.removeEventListener('keyup', onShift);
       player.stop();
       unCamReq();
-      nameLayer.dispose(); battle.dispose(); unsubDamage(); damageView.dispose();
+      nameLayer.dispose(); battle.dispose(); unsubDamage(); damageView.dispose(); unsubPortals(); portals.dispose(); unsubScars(); scars.dispose();
       tour.dispose();
       tool.dispose();
       marker.dispose();
@@ -739,14 +936,16 @@ export function GameCanvas() {
       useWorldStore.getState().setMarkNearestTrees(null);
       useWorldStore.getState().setUnderground(false);
       canvas.removeEventListener('pointerdown', onVsDown);
+      canvas.removeEventListener('pointermove', onPickMove);
       canvas.removeEventListener('pointerup', onVsUp);
       cam.dispose();
       weather.dispose();
+      felt.dispose();
       world.dispose();
       ws.dispose();
     };
     })();
-    return () => { cancelled = true; stop(); useWorldStore.getState().setBoot(null); };
+    return () => { cancelled = true; stop(); clearDomeMask(); setPhotoCapturer(null); useWorldStore.getState().setBoot(null); };
   }, []);
 
   return <canvas ref={ref} style={{ width: '100%', height: '100%' }} />;

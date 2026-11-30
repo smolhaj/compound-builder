@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { LivestockRenderer } from './LivestockRenderer';
+import { LivestockRenderer, LOOK } from './LivestockRenderer';
 import type { Home } from './livestockPlan';
 import { animalRoute } from '../paths/groundMovers';
 
@@ -55,5 +55,71 @@ describe('a creek between the barns', () => {
     // they start by the barn each prefers by day; now the alarm
     for (let i = 0; i < 2500; i++) r.update(0.1, { goat: 4 }, 0, two, c({ raided: true, house: [38, 4] }), { ground: flat, via }, 1);
     for (const a of r.animals()) { if (a.x < 25) expect(a.inside).toBe(true); expect(Math.abs(a.x - 25)).toBeGreaterThan(0.4); }
+  });
+});
+
+describe('the herd is spread out', () => {
+  it('no two animals in the field are sent to the same spot, and none to the strip the barn stands on', () => {
+    const r = new LivestockRenderer(new THREE.Scene());
+    const stock = { cow: 8, sheep: 8, pig: 8, goat: 8 };
+    const one: Home[] = [{ id: 'b', kind: 'barn', x: 10, z: 0, rot: 0, w: 3, d: 4, depth: 0 }];
+    for (let i = 0; i < 4000; i++) r.update(0.1, stock, 0, one, c({ clock: 5 }), ctx, 1);
+    const out = r.animals().filter(a => !a.inside);
+    expect(out.length).toBe(32);
+    let min = Infinity;
+    for (let i = 0; i < out.length; i++) for (let j = i + 1; j < out.length; j++) min = Math.min(min, Math.hypot(out[i].x - out[j].x, out[i].z - out[j].z));
+    expect(min).toBeGreaterThan(0.12);
+  });
+});
+
+describe('48 animals at one barn', () => {
+  it('end up with no two bodies overlapping', () => {
+    const r = new LivestockRenderer(new THREE.Scene());
+    const one: Home[] = [{ id: 'b', kind: 'barn', x: 10, z: 0, rot: 0, w: 3, d: 4, depth: 0 }];
+    const stock = { cow: 8, steer: 8, sheep: 8, pig: 8, goat: 8, rabbit: 8 };
+    for (let i = 0; i < 2500; i++) r.update(0.1, stock, 0, one, c({ clock: 5 + i * 0.001 }), ctx, 1);
+    const out = r.animals().filter(a => !a.inside);
+    let worst = Infinity;
+    for (let i = 0; i < out.length; i++) for (let j = i + 1; j < out.length; j++) {
+      const need = (LOOK[out[i].kind].len + LOOK[out[j].kind].len) * 0.42;
+      worst = Math.min(worst, Math.hypot(out[i].x - out[j].x, out[i].z - out[j].z) / need);
+    }
+    expect(out.length).toBe(48);
+    expect(worst).toBeGreaterThan(0.85);
+  });
+});
+
+describe('the drawing', () => {
+  it('draws each kind with its own model: few draw calls, hidden when unused, a breed per animal, a soft shadow under each', () => {
+    const scene = new THREE.Scene(), r = new LivestockRenderer(scene);
+    const one: Home[] = [{ id: 'b', kind: 'barn', x: 10, z: 0, rot: 0, w: 3, d: 4, depth: 0 }];
+    const stock = { cow: 3, goat: 2 };
+    for (let i = 0; i < 100; i++) r.update(0.1, stock, 1, [...one, { id: 'c', kind: 'chicken_coop', x: 12, z: 6, rot: 0, w: 1.5, d: 1.5, depth: 1 }], c(), ctx, 1, { x: 10, y: 3, z: 3 });
+    const visible = scene.children.filter(o => o.visible && (o as THREE.InstancedMesh).isInstancedMesh) as THREE.InstancedMesh[];
+    // cow + goat + rooster + hens (+ the shadow): never more than a handful, and nothing is drawn for a kind that is not there
+    expect(visible.length).toBeLessThanOrEqual(7);
+    expect(visible.some(m => m.name.startsWith('stock_pig'))).toBe(false);
+    const shadow = scene.children.find(o => o.name === 'contact_shadows') as THREE.InstancedMesh;
+    const bodies = visible.filter(m => m !== shadow).reduce((s, m) => s + m.count, 0);
+    expect(shadow.count).toBe(bodies);
+    for (const m of visible) { expect(m.castShadow).toBe(false); expect(m.userData.noSSAO).toBe(true); }
+    r.dispose();
+  });
+  it('the preview draws the breeds it is asked for', () => {
+    const scene = new THREE.Scene(), r = new LivestockRenderer(scene);
+    r.preview([{ kind: 'cow', breed: 0, x: 0, z: 0, rot: 0 }, { kind: 'cow', breed: 2, x: 1, z: 0, rot: 0 }, { kind: 'hen', rooster: true, x: 2, z: 0, rot: 0 }]);
+    const meshes = scene.children.filter(o => o.visible && (o as THREE.InstancedMesh).isInstancedMesh) as THREE.InstancedMesh[];
+    const cow = meshes.find(m => m.name.startsWith('stock_cow'))!;
+    expect(cow.count).toBe(2);
+    const coat = cow.geometry.attributes.iCoat as THREE.BufferAttribute;
+    expect([coat.getX(0), coat.getX(1)]).toEqual([0, 2]);
+    expect(meshes.some(m => m.name.startsWith('stock_rooster'))).toBe(true);
+    r.dispose();
+  });
+  it('the animals stop moving their feet when they stand still', () => {
+    const r = new LivestockRenderer(new THREE.Scene());
+    const one: Home[] = [{ id: 'b', kind: 'barn', x: 10, z: 0, rot: 0, w: 3, d: 4, depth: 0 }];
+    for (let i = 0; i < 3000; i++) r.update(0.1, { cow: 1 }, 0, one, c({ clock: 5 }), ctx, 1);
+    expect(r.animals().every(a => !a.moving)).toBe(true);
   });
 });

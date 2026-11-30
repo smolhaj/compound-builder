@@ -21,7 +21,10 @@ import { topBonus } from './wallTops';
 import { pluralize } from './words';
 import { cuYdText, lengthText } from './units';
 
-export type PerimeterKind = 'split_rail' | 'barbed_wire' | 'woven_wire' | 'thorn_hedge' | 'log_palisade' | 'container_wall' | 'earth_berm' | 'ditch' | 'creek_bars' | 'chain_link' | 'wrought_iron' | 'iron_barbed' | 'steel_wall' | 'electric_steel' | 'water_pipe' | 'power_cable' | 'escape_tunnel' | 'covered_walkway' | 'underground_passage' | 'concrete_wall' | 'wall_walk' | 'stone_wall' | 'container_stack' | 'tunnel_bridge' | 'slope_tunnel' | 'rock_tunnel' | 'bar_fence' | 'drain_channel' | 'moat' | 'covered_bridge';
+export type PerimeterKind = 'split_rail' | 'barbed_wire' | 'woven_wire' | 'thorn_hedge' | 'log_palisade' | 'container_wall' | 'earth_berm' | 'ditch' | 'creek_bars' | 'chain_link' | 'wrought_iron' | 'iron_barbed' | 'steel_wall' | 'electric_steel' | 'water_pipe' | 'power_cable' | 'escape_tunnel' | 'covered_walkway' | 'underground_passage' | 'concrete_wall' | 'wall_walk' | 'stone_wall' | 'container_stack' | 'tunnel_bridge' | 'slope_tunnel' | 'rock_tunnel' | 'bar_fence' | 'drain_channel' | 'moat' | 'covered_bridge'
+  /** The shell of a dome as the raid sim sees it (sim/dome/siege.ts `withDomeShell`): never drawn as a run, never in the Build menu, never saved. */
+  | 'shell_earthen' | 'shell_geodesic' | 'shell_glass' | 'shell_arcology'
+  | 'link_walk_earthen' | 'link_walk_geodesic' | 'link_walk_glass' | 'link_walk_arcology';
 
 export interface PerimeterDef {
   id: PerimeterKind;
@@ -64,6 +67,10 @@ export interface PerimeterDef {
   bore?: boolean;
   /** A timber bridge over water (a creek or a moat): a gated way across, not a wall (sim/waterWorks.ts). */
   bridge?: boolean;
+  /** A dome's shell stands in the raid sim as a closed ring with its airlocks as gates (sim/dome/siege.ts): not a plantable wall. */
+  shell?: boolean;
+  /** Firearms and missiles do not get through it (the arcology's panels, owner decision 4): nothing is climbed, rammed or shot through. */
+  impervious?: boolean;
   /** Footing poured deep enough that a tunnel can't go under it (concrete and steel tiers); cheaper fences need a buried skirt. */
   deepFooting?: boolean;
 }
@@ -72,8 +79,8 @@ export const PERIMETER: Record<PerimeterKind, PerimeterDef> = {
   split_rail: { id: 'split_rail', name: 'Split-rail fence', blurb: 'Keeps stock in and marks the line. Stops no one.', hours: 3, materials: { lumber: 0.08 }, height: 0.2, blocks: { people: 0.1, animals: 0.5, vehicles: 0.2 }, sight: 0, growYears: 0 },
   barbed_wire: { id: 'barbed_wire', name: 'Barbed-wire fence', blurb: 'Four strands on steel T-posts. Slows walkers, turns cattle.', hours: 2.5, materials: { wire: 0.08, hardware: 0.06 }, height: 0.22, blocks: { people: 0.35, animals: 0.6, vehicles: 0.25 }, sight: 0, growYears: 0 },
   woven_wire: { id: 'woven_wire', name: 'Game fence (woven wire)', blurb: '8 ft woven wire on wood posts: deer, coyotes and dogs stay out.', hours: 4, materials: { wire: 0.2, lumber: 0.2 }, height: 0.4, blocks: { people: 0.5, animals: 0.95, vehicles: 0.3 }, sight: 0.1, growYears: 0 },
-  thorn_hedge: { id: 'thorn_hedge', name: 'Thorn hedge', blurb: 'Hawthorn and wild rose whips, double row. Cheap, but 4 years to become a wall you can\'t see through.', hours: 2, materials: { seedlings: 0.5 }, height: 0.42, blocks: { people: 0.9, animals: 0.75, vehicles: 0.6 }, sight: 0.85, growYears: 4 },
-  log_palisade: { id: 'log_palisade', name: 'Log palisade', blurb: 'Your own logs set upright in a trench and pointed. Heavy work, solid wall.', hours: 14, materials: { logs: 3 }, height: 0.5, blocks: { people: 0.85, animals: 0.95, vehicles: 0.7 }, sight: 1, growYears: 0 },
+  thorn_hedge: { id: 'thorn_hedge', name: 'Thorn hedge', blurb: 'Hawthorn and wild rose whips, double row. Cheap, but 4 years to become a wall you can\'t see through, and even grown it turns walkers rather than a crew that means it.', hours: 2, materials: { seedlings: 0.5 }, height: 0.42, blocks: { people: 0.6, animals: 0.75, vehicles: 0.6 }, sight: 0.85, growYears: 4 },
+  log_palisade: { id: 'log_palisade', name: 'Log palisade', blurb: 'Your own logs set upright in a trench and pointed. Heavy work and nearly free, but it only turns a crowd: a crew with ladders is over it, and a rifle round goes through some of the logs. Stone, steel and concrete hold a crew that has no truck or charge.', hours: 14, materials: { logs: 3 }, height: 0.5, blocks: { people: 0.6, animals: 0.95, vehicles: 0.7 }, sight: 1, growYears: 0 },
   container_wall: { id: 'container_wall', name: 'Container wall', blurb: 'Used 40 ft shipping containers end to end (each is also storage). Fast with a rented crane; costly.', hours: 3, materials: { container: 0.5 }, height: 0.43, blocks: { people: 0.9, animals: 1, vehicles: 1 }, sight: 1, growYears: 0 },
   earth_berm: { id: 'earth_berm', name: 'Earth berm', blurb: 'A 6.5 ft bank of earth. Stops vehicles and bullets and hides what\'s behind it. Weeks of shovel work.', hours: 30, materials: {}, height: 0.3, blocks: { people: 0.35, animals: 0.2, vehicles: 0.9 }, sight: 1, growYears: 0 },
   water_pipe: { id: 'water_pipe', name: 'Water line (buried)', blurb: 'PEX pipe in a trench below the frost line (4 ft) so it never freezes. Joins wells, cisterns and towers to the houses.', hours: 5, materials: { pipe: 0.2 }, height: 0, blocks: { people: 0, animals: 0, vehicles: 0 }, sight: 0, growYears: 0 },
@@ -99,6 +106,17 @@ export const PERIMETER: Record<PerimeterKind, PerimeterDef> = {
   moat: { id: 'moat', name: 'Moat (water ditch)', blurb: 'A dug ditch 10 ft deep and 20 ft wide, filled from the creek or a pond through a channel. No truck crosses; a man wades or swims it in the cold, under fire.', hours: 56, materials: { fieldstone: 0.15 }, height: -0.4, blocks: { people: 0.45, animals: 0.85, vehicles: 1 }, sight: 0, growYears: 0 },
   covered_bridge: { id: 'covered_bridge', name: 'Covered bridge (timber)', blurb: 'A roofed timber truss bridge over a creek or your moat, with a plank gate at each end: the one way across. Wood burns and gives way to a ram sooner than steel, but it is cheap, and a crew has to come single file.', hours: 24, materials: { lumber: 2.4, roofing: 1.2, hardware: 0.5 }, height: 0.4, blocks: { people: 0, animals: 0, vehicles: 0 }, sight: 0, growYears: 0, bridge: true },
   ditch: { id: 'ditch', name: 'Ditch / dry moat', blurb: 'A 6.5 ft deep, 10 ft wide ditch. No vehicle crosses; the spoil can build a berm.', hours: 40, materials: {}, height: -0.33, blocks: { people: 0.45, animals: 0.3, vehicles: 1 }, sight: 0, growYears: 0 },
+  // the shells of the domes (sim/dome/): the raid sim lays a ring of one of these where a dome stands, with the airlocks as its gates. Hours and materials are nominal (never planted).
+  shell_earthen: { id: 'shell_earthen', name: 'Earthen dome shell', blurb: 'Plastered earthbag courses on a stem wall.', hours: 0, materials: {}, height: 0.5, blocks: { people: 0.95, animals: 1, vehicles: 1 }, sight: 0.9, growYears: 0, shell: true },
+  shell_geodesic: { id: 'shell_geodesic', name: 'Geodesic dome shell', blurb: 'Twin-wall polycarbonate in an aluminum frame.', hours: 0, materials: {}, height: 1.4, blocks: { people: 0.7, animals: 1, vehicles: 0.8 }, sight: 0.1, growYears: 0, shell: true },
+  shell_glass: { id: 'shell_glass', name: 'Glass dome shell', blurb: 'Laminated glass in a steel gridshell on a concrete ring beam.', hours: 0, materials: {}, height: 3.2, blocks: { people: 0.9, animals: 1, vehicles: 1 }, sight: 0.1, growYears: 0, shell: true },
+  // the walkway of a dome link (sim/dome/links.ts): a sealed tube clad in the shell of the dome it joins (the stronger of the two), so it takes that tier's wall,
+  // ram, blast and weather rating. Materials per world unit (20 ft) are the tier's shell goods for a 34 sq ft cross-section tube (a test holds them to sim/dome/cost.ts); hours are PROPOSED.
+  link_walk_earthen: { id: 'link_walk_earthen', name: 'Earth-covered walkway', blurb: 'A sealed adobe corridor under a sod roof, the same shell as an earthen dome.', hours: 30, materials: { dome_earthbag: 6.8, hardware: 0.2, cable: 0.1 }, height: 0.44, blocks: { people: 0.95, animals: 1, vehicles: 1 }, sight: 0.6, growYears: 0, walkway: true },
+  link_walk_geodesic: { id: 'link_walk_geodesic', name: 'Polycarbonate walkway', blurb: 'A sealed tube of twin-wall polycarbonate in a triangulated aluminum frame, the same shell as a geodesic dome.', hours: 20, materials: { dome_geodesic_kit: 0.68, hardware: 0.2, cable: 0.1 }, height: 0.44, blocks: { people: 0.7, animals: 1, vehicles: 0.8 }, sight: 0.1, growYears: 0, walkway: true },
+  link_walk_glass: { id: 'link_walk_glass', name: 'Glass walkway', blurb: 'A sealed tube of laminated glass in a steel gridshell, the same shell as a glass dome.', hours: 24, materials: { dome_glass_kit: 0.68, hardware: 0.2, cable: 0.1 }, height: 0.44, blocks: { people: 0.9, animals: 1, vehicles: 1 }, sight: 0.1, growYears: 0, walkway: true },
+  link_walk_arcology: { id: 'link_walk_arcology', name: 'Armored walkway', blurb: 'A sealed tube of armored polycarbonate-composite panels on a space frame, with a solid armored band: the same shell as an arcology.', hours: 44, materials: { dome_arcology_kit: 0.68, hardware: 0.2, cable: 0.1 }, height: 0.52, blocks: { people: 1, animals: 1, vehicles: 1 }, sight: 0.1, growYears: 0, walkway: true, impervious: true },
+  shell_arcology: { id: 'shell_arcology', name: 'Arcology dome shell', blurb: 'Armored polycarbonate-composite panels on a space frame.', hours: 0, materials: {}, height: 9, blocks: { people: 1, animals: 1, vehicles: 1 }, sight: 0.1, growYears: 0, shell: true, impervious: true },
 };
 
 export const PERIMETER_ORDER: readonly PerimeterKind[] = ['split_rail', 'barbed_wire', 'woven_wire', 'thorn_hedge', 'log_palisade', 'container_wall', 'earth_berm', 'ditch', 'creek_bars', 'chain_link', 'wrought_iron', 'iron_barbed', 'steel_wall', 'electric_steel', 'concrete_wall', 'covered_walkway', 'stone_wall', 'container_stack', 'tunnel_bridge', 'slope_tunnel', 'rock_tunnel', 'bar_fence', 'moat', 'covered_bridge'];
@@ -113,7 +131,7 @@ export interface Gate {
   w: number;
   /** The gap is filled by a gatehouse garage (sim/garage.ts): no gate leaves are drawn, and the garage holds the line here. */
   garage?: boolean;
-  /** A sally port: a small side door in a ring wall (sim/rings.ts SALLY): a weak spot a crew funnels to, and a way for the defenders to sortie. */
+  /** A sally port: a small side door in a ring wall (sim/rings.ts SALLY): a weak spot a crew funnels to, and a way for the defenders to counterattack. */
   sally?: boolean;
   /** A gap knocked through the wall for the cutscene (game/battle/liveBreach.ts): drawn as bare open ground, never saved. */
   breach?: boolean;
@@ -183,7 +201,7 @@ export interface PerimeterRun {
  */
 export const PREDATOR_BLOCK: Record<PerimeterKind, number> = {
   split_rail: 0.02, barbed_wire: 0.1, woven_wire: 0.35, thorn_hedge: 0.75, log_palisade: 0.97, container_wall: 1, earth_berm: 0.2, ditch: 0.2,
-  creek_bars: 0.95, chain_link: 0.9, wrought_iron: 0.97, iron_barbed: 0.98, steel_wall: 1, electric_steel: 1, water_pipe: 0, power_cable: 0, escape_tunnel: 0, covered_walkway: 1, underground_passage: 0, concrete_wall: 1, wall_walk: 0, stone_wall: 1, container_stack: 1, tunnel_bridge: 1, slope_tunnel: 1, rock_tunnel: 1, bar_fence: 0.97, drain_channel: 0, moat: 0.5, covered_bridge: 0,
+  creek_bars: 0.95, chain_link: 0.9, wrought_iron: 0.97, iron_barbed: 0.98, steel_wall: 1, electric_steel: 1, water_pipe: 0, power_cable: 0, escape_tunnel: 0, covered_walkway: 1, underground_passage: 0, concrete_wall: 1, wall_walk: 0, stone_wall: 1, container_stack: 1, tunnel_bridge: 1, slope_tunnel: 1, rock_tunnel: 1, bar_fence: 0.97, drain_channel: 0, moat: 0.5, covered_bridge: 0, shell_earthen: 1, shell_geodesic: 1, shell_glass: 1, shell_arcology: 1, link_walk_earthen: 1, link_walk_geodesic: 1, link_walk_glass: 1, link_walk_arcology: 1,
 };
 
 /** The next tier up, where there is one (upgraded in place: sim `upgradeRun`). */
@@ -230,6 +248,45 @@ export function peopleBlock(s: GameState, r: Pick<PerimeterRun, 'kind'>): number
   if ((r as PerimeterRun).electric) return base + topBonus(s, r as PerimeterRun, base);
   return (r as { razor?: boolean }).razor && base >= RAZOR.MIN_BLOCK ? Math.min(RAZOR.CAP, base + RAZOR.PEOPLE) : base;
 }
+
+/**
+ * How much punishment a wall takes before a crew is through (hit points, a rough relative scale: a split-rail fence is 10, poured concrete 250).
+ * `blocks.people` says whether a stretch turns a person round at all; this says how long it holds against a crew that means it (ladders, bolt
+ * cutters, a pry bar, a vehicle). Balance pass "wall quality matters": a log palisade used to score within noise of a concrete wall because both
+ * "stop" 85-97 % of people and the ring saturated; now the posture's barrier, the climb rate in the battle sim and the give-up time all read this.
+ */
+export const WALL_HP: Partial<Record<PerimeterKind, number>> = {
+  split_rail: 10, barbed_wire: 25, woven_wire: 40, thorn_hedge: 45, chain_link: 55, earth_berm: 60, log_palisade: 70, creek_bars: 85,
+  bar_fence: 90, wrought_iron: 90, covered_walkway: 90, iron_barbed: 105, container_wall: 140, container_stack: 190, stone_wall: 200,
+  steel_wall: 210, electric_steel: 220, concrete_wall: 250,
+  // a dome's shell: twin-wall polycarbonate is cut with snips, laminated glass takes a crew with axes and a long while, the arcology's panels are not a wall a crew can work
+  shell_earthen: 190, shell_geodesic: 175, shell_glass: 190, shell_arcology: 1000,
+  // a dome link's walkway wears its tier's shell (the same hit points)
+  link_walk_earthen: 190, link_walk_geodesic: 175, link_walk_glass: 190, link_walk_arcology: 1000,
+};
+/** The toughest wall in the table (concrete): the top of the scale. */
+export const WALL_HP_TOP = 250;
+/** Hit points of a wall kind (an unknown one counts as the weakest). */
+export const wallHp = (kind: PerimeterKind): number => WALL_HP[kind] ?? WALL_HP.split_rail!;
+/**
+ * 0-1 how good a run of this kind is as a barrier against a determined crew: its hit points on the scale of the top wall. A wall that grows
+ * (a hedge) has only the grown share of it. The posture's wall strength is the people-block times this, so the tiers spread from about 5 % (split rail)
+ * to 97 % (concrete) and a free palisade no longer reads as a $2,800 a unit wall.
+ */
+export const wallToughness = (kind: PerimeterKind, growth = 1): number => Math.min(1, wallHp(kind) / WALL_HP_TOP) * growth;
+/** The share of the people-block that counts toward the ring's wall strength: a floor (any wall slows a walker) rising to the full block at the top tier. */
+export const holdScale = (kind: PerimeterKind): number => 0.3 + 0.7 * wallToughness(kind);
+/** Walls a crew cannot get over with ladders and hand tools in the time it will stay: they need a truck or a charge (breachMeans.ts) or they give up. */
+export const needsMeans = (kind: PerimeterKind): boolean => wallHp(kind) >= 190;
+/**
+ * Multiplier on how fast a crew at the line gets over a wall kind (1 = the old flat rate; the sim's climb chance per second is 0.02 per raider at the line
+ * times this). Tougher walls hold much longer; a wall that needs means is almost never climbed. `growth` is a hedge's grown share.
+ */
+/** How fast a crew with ladders and hand tools gets through a dome's shell (PROPOSED, docs/design/dome_raids.md): the older hit-point rule let a 16-man crew cut laminated glass in a minute. */
+export const SHELL_CLIMB_K: Partial<Record<PerimeterKind, number>> = { shell_earthen: 0.5, shell_geodesic: 0.25, shell_glass: 0.05, link_walk_earthen: 0.5, link_walk_geodesic: 0.25, link_walk_glass: 0.05 };
+export const climbRateK = (kind: PerimeterKind, growth = 1): number => (SHELL_CLIMB_K[kind] !== undefined && !PERIMETER[kind].impervious ? SHELL_CLIMB_K[kind]! : PERIMETER[kind].impervious ? 0 : needsMeans(kind) ? 0.12 : Math.max(0.35, Math.min(1.6, 60 / Math.max(10, wallHp(kind) * Math.max(0.2, growth)))));
+/** Extra seconds a crew spends at a wall before the first can be across (ladders, cutters): longer for a tougher wall. */
+export const climbHoldS = (kind: PerimeterKind, growth = 1): number => Math.min(8, wallHp(kind) * growth / 30);
 
 /**
  * Razor wire along the top of a wall or fence (docs/DECISIONS.md, "Motor court, bar fence and razor wire"): concertina coils on brackets. Priced per
@@ -394,12 +451,15 @@ export function runBlocked(s: GameState, r: PerimeterRun): string | null {
   return waitingFor(miss);
 }
 
-/** Add person-hours to a run (takes its materials first). */
-export function addRunWork(s: GameState, r: PerimeterRun, hours: number): void {
-  if (runFinished(r)) return;
+/**
+ * Add person-hours to a run (takes its materials first). Returns the person-hours actually worked (a hired crew bills that:
+ * it brings its own tools, so `crew` skips the family's tool upkeep and wear and works at full speed).
+ */
+export function addRunWork(s: GameState, r: PerimeterRun, hours: number, crew = false): number {
+  if (runFinished(r)) return 0;
   if (!r.supplied) {
     const bill = runBill(r.kind, wallLength(r));
-    if (!hasAll(s.stock, bill)) return;
+    if (!hasAll(s.stock, bill)) return 0;
     for (const [k, n] of Object.entries(bill) as Array<[MaterialId, number]>) s.stock[k] -= n;
     r.supplied = true;
     // a berm takes what it can from the spoil pile (bunker digs, ditches): much less shovel work
@@ -411,11 +471,13 @@ export function addRunWork(s: GameState, r: PerimeterRun, hours: number): void {
     }
   }
   // the family's shovel, pliers and so on (sim/tools.ts)
-  hours = payUpkeep(s, hours);
-  const task = { kind: 'fence', run: r.kind } as const, m = workSpeed(s, task);
-  if (m <= 0) return;
-  wearTools(s, task, hours);
+  if (!crew) hours = payUpkeep(s, hours);
+  const task = { kind: 'fence', run: r.kind } as const, m = crew ? 1 : workSpeed(s, task);
+  if (m <= 0) return 0;
+  const before = r.done;
   r.done = Math.min(r.hours, r.done + hours * m);
+  const used = (r.done - before) / m;
+  if (!crew) wearTools(s, task, used);
   if (r.done >= r.hours - 1e-9) {
     r.finishedAt = s.clock.t;
     if (r.kind === 'ditch') s.stock.spoil += Math.round(DITCH_M3 * wallLength(r));
@@ -436,6 +498,7 @@ export function addRunWork(s: GameState, r: PerimeterRun, hours: number): void {
     }
     log(s, d.growYears ? `${d.name} planted. Give it ${pluralize(d.growYears, 'year')}.` : `${d.name} ${r.kind === 'water_pipe' || r.kind === 'power_cable' || r.kind === 'drain_channel' ? 'laid' : 'finished'}.`);
   }
+  return used;
 }
 
 /** Built fraction 0–1 (drawn along the run). */

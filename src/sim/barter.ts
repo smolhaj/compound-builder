@@ -7,12 +7,16 @@
  * (stocks run down; a can is worth more in month six than in week one).
  * A day's labor is the other yardstick (`LABOR_DAY`).
  */
+import { familyLabel, singularSurname } from './words';
 import { CALIBER, type Caliber } from './armory';
 import { barterValue, METALS, type MetalKind } from './finance';
 import { MATERIALS } from './materials';
 import { addTool, kitOf, readKit, TOOL_KINDS, TOOLS, usedValue, type ToolKind } from './tools';
 import { blockedReason, isFinished, addWork } from './construction';
 import { mulberry32 } from './rng';
+import { barterMult } from './moneyMath';
+import { seasonMult } from './barterSeason';
+import { recordFavor } from './neighborLedger';
 import { dayIndex, type GameState } from './state';
 
 /** A day's labor in peacetime (2025 dollars, farm hand). */
@@ -68,7 +72,7 @@ export function barterPrices(s: GameState): Record<Good, number> {
       : g === 'seed' ? (1 + 1.2 * (1 - t.deliveries)) * age
       : g === 'hygiene' ? (1 + 1 * (1 - t.stores)) * age
       : food;
-    out[g] = base * m;
+    out[g] = base * m * seasonMult(s, g, scarce);   // the calendar moves it too (sim/barterSeason.ts; nothing while the shops work)
   }
   for (const c of Object.keys(CALIBER) as Caliber[]) out[`ammo:${c}`] = CALIBER[c].price / CALIBER[c].box * (1 + 3 * (1 - t.law)) * age;
   for (const k of Object.keys(METALS) as MetalKind[]) out[`metal:${k}`] = barterValue(s, k);
@@ -76,6 +80,8 @@ export function barterPrices(s: GameState): Record<Good, number> {
   for (const k of TOOL_KINDS) out[`tool:${k}`] = usedValue(k, 0.65) * (TOOLS[k].crude ? 0.5 : 1) * (1 + 1.5 * scarce * Math.min(1, sinceHit(s) / 365));
   // a day's work is worth less in goods when everyone has time and nobody has things
   out.labor = LABOR_DAY * (1 - 0.4 * scarce);
+  // a financial collapse: cash is dear, so hard goods are worth several times their cash price (sim/moneyMath.ts)
+  for (const g of Object.keys(out) as Good[]) out[g] *= barterMult(s, g);
   return out;
 }
 
@@ -133,14 +139,14 @@ export function trade(s: GameState, give: readonly Lot[], get: readonly Lot[], n
   const gv = valueOf(p, give), tv = valueOf(p, get);
   const fail = (problem: TradeProblem, line: string): TradeResult => ({ ok: false, problem, give: gv, get: tv, line });
   if (!n) return fail('no_neighbor', 'No such neighbor.');
-  if (n.status !== 'home') return fail('not_home', `The ${n.name} place is empty.`);
-  if (n.disposition < TRADE_MIN_DISPOSITION) return fail('unfriendly', `The ${n.name}s won't deal with you.`);
+  if (n.status !== 'home') return fail('not_home', `The ${singularSurname(n.name)} place is empty.`);
+  if (n.disposition < TRADE_MIN_DISPOSITION) return fail('unfriendly', `${familyLabel(n.name).replace(/^the/, 'The')} won't deal with you.`);
   if (!give.some(l => l.qty > 0) || !get.some(l => l.qty > 0)) return fail('empty', 'Nothing to trade.');
   if (give.some(l => l.qty < 0) || get.some(l => l.qty < 0)) return fail('empty', 'Nothing to trade.');
   if (give.some(l => have(s, l.good) < l.qty)) return fail('short', "You don't have that much.");
-  if (tv > SPARE_PER_MEMBER * n.members) return fail('too_much', `The ${n.name}s can't spare that much.`);
+  if (tv > SPARE_PER_MEMBER * n.members) return fail('too_much', `${familyLabel(n.name).replace(/^the/, 'The')} can't spare that much.`);
   const markup = 1 + Math.max(0, 50 - n.disposition) / 200;
-  if (gv < tv * markup - 1e-9) return fail('unfair', `The ${n.name}s want more for it.`);
+  if (gv < tv * markup - 1e-9) return fail('unfair', `${familyLabel(n.name).replace(/^the/, 'The')} want more for it.`);
   for (const l of give) {
     if (l.good === 'labor') barterOf(s).laborOwed += l.qty;
     else move(s, l.good, -l.qty);
@@ -152,7 +158,9 @@ export function trade(s: GameState, give: readonly Lot[], get: readonly Lot[], n
   // a generous deal goes further
   n.disposition = Math.min(100, n.disposition + 2 + Math.min(4, (gv - tv) / 100));
   barterOf(s).trades++;
-  return { ok: true, give: gv, get: tv, line: `Traded with the ${n.name}s.` };
+  // what the family gave beyond the asking price is a favor the household remembers (sim/neighborLedger.ts)
+  recordFavor(s, n.id, gv - tv * markup);
+  return { ok: true, give: gv, get: tv, line: `Traded with ${familyLabel(n.name)}.` };
 }
 
 /** Chance a day that a friendly household helps, and that it asks for help. */
@@ -177,21 +185,24 @@ export function mutualAidDay(s: GameState): string[] {
   if (b.laborOwed > 0) b.laborOwed = Math.max(0, b.laborOwed - 1);
   for (const n of s.neighbors) {
     if (n.status !== 'home' || n.disposition <= 50) continue;
-    const name = `The ${n.name}s`;
+    const name = familyLabel(n.name).replace(/^the/, 'The');
     if (r() < AID_CHANCE) {
+      const pr = barterPrices(s);
       if (s.food.daysLeft < 7) {
+        recordFavor(s, n.id, -0.5 * n.members * pr.canned);   // unasked help is half a debt
         s.stock.canned += n.members;
         out.push(`${name} brought over ${n.members} cases of canned food.`);
         b.aidReceived++;
       } else {
         const st = s.structures.find(x => !isFinished(x) && blockedReason(s, x) === null);
-        if (st) { addWork(s, st, n.members * WORK_PARTY_H); out.push(`${name} came over for a work party.`); b.aidReceived++; }
+        if (st) { addWork(s, st, n.members * WORK_PARTY_H); recordFavor(s, n.id, -0.5 * n.members * WORK_PARTY_H / 8 * pr.labor); out.push(`${name} came over for a work party.`); b.aidReceived++; }
       }
     }
     if (r() < ASK_CHANCE) {
       if (b.helpNeighbors && s.stock.canned >= 2) {
         s.stock.canned -= 2;
         b.laborOwed += 1;
+        recordFavor(s, n.id, 2 * barterPrices(s).canned + barterPrices(s).labor);   // the family helped: they owe it
         n.disposition = Math.min(100, n.disposition + 5);
         s.gate.humanity = Math.min(100, s.gate.humanity + 2);
         b.aidGiven++;

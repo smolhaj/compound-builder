@@ -49,7 +49,8 @@ import { scoutCrew, type Encounter, type Neighbor, type NeighborKind, type Outco
 import type { Character } from './trial';
 import { lifeOf, plural, surname } from './neighborLife';
 import { joinersDay, kitLine, pool, rigLeaves, rollKit, settleStay, type StayKind } from './joinerHome';
-import { pluralize } from './words';
+import { pluralize, familyLabel } from './words';
+import { noteAdmission, ruleLoyalty } from './rules';
 import { caloriesText } from './units';
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -450,6 +451,7 @@ export function admitNewcomers(s: GameState, people: readonly Person[], o: Admit
   }
   if (secret === 'sick' && !o.known && r() < 0.35) { const l = infect(s, r, 'they brought it in'); if (l) lines.push(l); }
   g.tookIn += people.length;
+  { const broke = noteAdmission(s, people.length, [o.kind]); if (broke) lines.push(broke); }
   return lines;
 }
 
@@ -583,7 +585,7 @@ export function refuseNeighbor(s: GameState, n: Neighbor, hard: number): string[
   n.disposition = Math.max(-100, n.disposition - hard);
   let heard = 0;
   for (const o of s.neighbors) if (o.id !== n.id && o.status === 'home' && o.members > 0) { o.disposition = Math.max(-100, o.disposition - 3); heard++; }
-  if (heard) out.push(`Word gets round: ${heard} ${heard === 1 ? 'household hears' : 'households hear'} the gate was shut on the ${surname(n)}s.`);
+  if (heard) out.push(`Word gets round: ${heard} ${heard === 1 ? 'household hears' : 'households hear'} the gate was shut on ${familyLabel(n.name)}.`);
   lifeOf(s, n).history.push({ day: dayIndex(s.clock.t), text: 'Turned away at the family’s gate when they asked for shelter.', known: true, how: 'seen' });
   return out;
 }
@@ -789,7 +791,7 @@ export function newcomersDay(s: GameState): string[] {
     if (i < 0) continue;
     const p = s.people[i], ps = s.personState[i];
     const sl = plan?.sleepers.find(x => x.id === p.id);
-    b.loyalty = Math.max(0, Math.min(100, b.loyalty + loyaltyDelta({ hunger: ps.needs.hunger, over, spot: sl?.spot.kind ?? null, own: !!sl?.own, privacy: sl?.privacy ?? 1, stormy, humanity: g.humanity, neighbor: b.kind !== 'stranger' })));
+    b.loyalty = Math.max(0, Math.min(100, b.loyalty + loyaltyDelta({ hunger: ps.needs.hunger, over, spot: sl?.spot.kind ?? null, own: !!sl?.own, privacy: sl?.privacy ?? 1, stormy, humanity: g.humanity, neighbor: b.kind !== 'stranger' }) + ruleLoyalty(s, false)));
     b.low = b.loyalty < 15 ? b.low + 1 : 0;
 
     // hints before the secret shows (a stranger taken in without a month's trial)
@@ -965,8 +967,8 @@ function shelterDay(s: GameState, N: NewcomerState, day: number, r: () => number
 export function originLabel(s: GameState, p: Person): string {
   const o = p.origin;
   if (!o) return '';
-  if (o.kind === 'guest') { const n = s.neighbors.find(x => x.id === o.from); return `guest${n ? ` of the ${surname(n)}s` : ''}`; }
-  if (o.kind === 'neighbor') { const n = s.neighbors.find(x => x.id === o.from); return `neighbor${n ? `, the ${surname(n)}s` : ''}`; }
+  if (o.kind === 'guest') { const n = s.neighbors.find(x => x.id === o.from); return `guest${n ? ` of ${familyLabel(n.name)}` : ''}`; }
+  if (o.kind === 'neighbor') { const n = s.neighbors.find(x => x.id === o.from); return `neighbor${n ? `, ${familyLabel(n.name)}` : ''}`; }
   return 'stranger you took in';
 }
 

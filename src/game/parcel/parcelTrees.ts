@@ -45,6 +45,13 @@ export interface PlantOptions {
 /** A parcel tree: a forest spec plus a stable id (its grid cell), so marks and stumps survive replanting. */
 export type ParcelTree = ForestTreeSpec & { id: number };
 
+/** Crown radius of a woodland tree at scale 1 (u; measured on the forest geometry: oak 1.05, maple 0.88, conifer 0.72). */
+export const CROWN_R: Record<string, number> = { broad: 1.0, oval: 0.85, conifer: 0.72, longleaf: 0.6, juniper: 0.6, mesquite: 0.9, paloverde: 0.9, saguaro: 0.3 };
+/** A tree's crown radius as drawn (the kind's radius at scale 1, times the instance's scale and horizontal stretch). */
+export const crownRadius = (t: Pick<ForestTreeSpec, 'kind' | 'scale' | 'sx'>): number => (CROWN_R[t.kind] ?? 0.9) * t.scale * Math.max(1, t.sx);
+/** How far a crown may reach over a building before the tree is not planted: its centre stands at least this fraction of the radius off the footprint. */
+export const CROWN_OVER = 0.65;
+
 export function planParcelTrees(t: ParcelTerrain, o: PlantOptions): ParcelTree[] {
   const rnd = mulberry32(t.seed * 7919 + 17 + (o.idBase ?? 0));
   const out: ParcelTree[] = [];
@@ -75,7 +82,11 @@ export function planParcelTrees(t: ParcelTerrain, o: PlantOptions): ParcelTree[]
         const mix = t.world.trees;
         const wash = t.wash && Math.abs(z - t.wash(x)) < 5;
         let sx = 0.88 + sxR * 0.24, sy = 0.9 + syR * 0.25;
-        if (riparian || wash) { kind = mix.riparian.kind; scale = mix.riparian.scale[0] + sRoll * (mix.riparian.scale[1] - mix.riparian.scale[0]); }
+        if (riparian || wash) {
+          // a dry wash takes its own mix (desert); a real creek keeps the riparian kind
+          const rm = wash && !riparian && mix.wash ? mix.wash : mix.riparian;
+          kind = rm.kind; scale = rm.scale[0] + sRoll * (rm.scale[1] - rm.scale[0]);
+        }
         else {
           const tot = mix.timber.reduce((a, m) => a + m.w, 0);
           let acc = 0, pickM = mix.timber[mix.timber.length - 1];
@@ -146,7 +157,7 @@ export function planUnderstory(t: ParcelTerrain, o: PlantOptions): ParcelTree[] 
       const under = t.world.trees.under;
       const kind: ForestTreeSpec['kind'] | null = t.relief === 'benches' ? (thick ? 'conifer' : 'oval') : thick ? under.thick : under.edge;
       if (!kind) continue;
-      const scale = kind === 'conifer' ? 0.32 + sRoll * 0.3 : 0.4 + sRoll * 0.25;
+      const scale = kind === 'conifer' ? 0.32 + sRoll * 0.3 : kind === 'juniper' ? 0.5 + sRoll * 0.3 : 0.4 + sRoll * 0.25;
       out.push({ id: (o.idBase ?? 0) + 500_000 + cell, x, y: s.h, z, kind, scale, sx: 0.85 + sxR * 0.25, sy: kind === 'oval' ? 1.15 + syR * 0.3 : 0.95 + syR * 0.2, rotY, cr });
     }
   }

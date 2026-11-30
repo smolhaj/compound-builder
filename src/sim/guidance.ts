@@ -4,6 +4,9 @@
  * what the bunker needs, what the plans still lack, and how the Perimeter
  * list groups by price. Pure (tested); the HUD only draws it.
  */
+import { tierOfKind } from './dome/tiers';
+import { wealthGate } from './dome/siting';
+import { gapLine, homeAdvice, homeAdviceText } from './homeAdvice';
 import { partsOutlook, partsYears } from './parts';
 import { serviceRate } from './vehicles';
 import { sanitationLine, worstWell } from './sanitation';
@@ -16,10 +19,10 @@ import { enclosure } from './enclosure';
 import { hardenCost } from './hardening';
 import { blueprintOf, isFinished, planProblem } from './construction';
 import { countyWorks, needsPermit, permitFee, reviewDays } from './paperwork';
-import { onOrder, orderCost, prices } from './economy';
+import { onOrder, orderCost, orderProblem, prices } from './economy';
 import { firewoodOutlook } from './heating';
 import { FIT, UTILITY } from './utilities';
-import { stuckProject, stuckAction, linesText, logWait, ESCALATE_DAYS, STALL_DAYS } from './stalls';
+import { theLabel, roadWait, stuckProject, stuckAction, linesText, logWait, roadNote, ESCALATE_DAYS, STALL_DAYS } from './stalls';
 import { activeNeeds, needDays } from './needsStuck';
 import { rxStatus } from './body';
 import { driveQuote, fixBill, hookupProblem, pendingFixes } from './improvements';
@@ -28,7 +31,15 @@ import { anyBearing } from './orchard';
 import { drawLabel, hookupTone, needsHookup, storageTip } from './hookups';
 import { MATERIAL_IDS, MATERIALS, type MaterialId } from './materials';
 import { isAre, materialCount, pluralize } from './words';
+import { crewProblem, crewQuote } from './crews';
 import { crewNudge } from './crewNudge';
+import { wallCrewCard, wallFirstCard } from './wallCrew';
+import { eta } from './pace';
+import { reroofLines, winterRoofRisk, WINTER_ROOF_URGENT_DAYS } from './roofSafety';
+import { idleCash } from './idleCash';
+import { lostPower, rebuildLines } from './powerLoss';
+import { permitWait, permitWaitText } from './permitWait';
+import { bridgeActs, bridgeCards, bridgeSentence } from './bridgeText';
 import { PERIMETER, PERIMETER_ORDER, UPGRADE_NEXT, fenceLive, runBill, runFinished, wallLength, type PerimeterKind, type Pt } from './perimeter';
 import { MAX_TOWERS, ringStatus } from './fortress';
 import { canHostWalkway } from './walkway';
@@ -55,6 +66,8 @@ import { restackPallets, slumped, wallOf } from './retaining';
 import { nobodyHome } from './orphans';
 import { damageHoursLeft, damageName, damageNeed, damageSummary, openDamage } from './raidDamage';
 import { lengthText } from './units';
+import { fxCards, fxGoal } from './disasterFx';
+import { chainWindowOpen } from './felt/goalWindow';
 
 const usd = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
 
@@ -139,7 +152,7 @@ export interface BuildAdvice {
 }
 
 const hasKind = (s: GameState, ...kinds: string[]) => s.structures.some(st => kinds.includes(st.kind));
-const hasPower = (s: GameState) => (!!s.site.improvements?.power && s.disaster.tracks.grid > 0.5) || hasKind(s, 'solar_array', 'garage_solar', 'lodge_solar', 'generator_shed', 'battery_shed');
+const hasPower = (s: GameState) => (!!s.site.improvements?.power && s.disaster.tracks.grid > 0.5) || s.structures.some(st => ['solar_array', 'garage_solar', 'lodge_solar', 'generator_shed', 'battery_shed'].includes(st.kind) && !(st.lost && !isFinished(st)));
 
 /** What to order for people who are strained: wearing-thin restocks first, then the evenings' missing goods (a strained child wants toys and picture books). At most three lines. */
 export function moodOrderLines(s: GameState, mood: ReturnType<typeof moodSummary>): OrderLine[] {
@@ -167,15 +180,24 @@ export type SuggestionAct =
   | { type: 'belt'; on: boolean }
   /** All hands on the fires a raid set (sim/raidFire.ts), or back to the usual share. */
   | { type: 'fire'; on: boolean }
-  | { type: 'crew'; id: string }
+  /** Hire the crew for a project; with `lines`, order those materials first (one tap). */
+  | { type: 'crew'; id: string; lines?: OrderLine[]; /** Crews to hire side by side (a perimeter run takes several; default 1). */ count?: number }
+  /** Put a project (a wall run) ahead of the other work (sim/priority.ts setFocus). */
+  | { type: 'focus'; id: string }
   /** Hire the contractor for the gravel drive (or the power line). */
   | { type: 'hookup'; what: 'drive' | 'power' }
   | { type: 'open'; right: 'family' | 'supplies' | 'utilities' | 'land' | 'defense' | 'outside' | 'chronicle'; supplies?: 'stores' | 'farm' }
   | { type: 'moveIn' }
+  /** Rent a place to sleep while the house goes up (sim/shelterBridge.ts). */
+  | { type: 'rent'; kind: import('./shelterBridge').RentalKind }
+  /** Pay to rush a permit under review. */
+  | { type: 'rush'; id: string }
   /** Open the Shop on a shelf (never buys). */
   | { type: 'shop'; tab: string }
   | { type: 'restDay' }
   | { type: 'quarantine'; on: boolean }
+  /** A disaster kind's decision card button (sim/disasterFx.ts `cards` / `choose`). */
+  | { type: 'fx'; choice: string }
   | { type: 'rx' }
   | { type: 'gather'; kind: GatheringKind }
   /** Show the terrain overlay in this mode (the land's suggestions: sim/terrainFx.ts). */
@@ -216,10 +238,12 @@ export function landSuggestions(s: GameState): Suggestion[] {
     const cut = s.structures.find(st => !isFinished(st) && bucket(st) >= 2 && st.stage <= 1);
     if (cut) {
       const extra = 2 * bucket(cut) ** 2, name = cut.kind.replace(/_/g, ' '), pending = onOrder(s), wall = wallOf(s, cut);
-      const short = Math.max(0, Math.ceil(extra - Math.max(0, s.stock.fieldstone - 0) - (pending.fieldstone ?? 0)));
+      // short of stone for every plan, not just this wall: the yard's stone is spoken for by all the foundations, and what is on order is not yet in the yard
+      const short = Math.max(0, plansNeed(s).fieldstone ?? 0);
+      const have = s.stock.fieldstone >= extra && short === 0, coming = !have && short === 0 && (pending.fieldstone ?? 0) > 0;
       const lines: OrderLine[] = short > 0 ? [{ material: 'fieldstone', qty: short }] : [];
       out.push({ id: 'retaining', kind: '', title: 'This slope needs a retaining wall', urgency: 94,
-        why: `the ${name} is staked on a ${Math.round((cut.grade ?? 0) * 100)}% slope: the pad is cut into the hill and held by a dry-stack wall${wall ? ` (up to ${lengthText(wall.heightM)} high and ${lengthText(wall.lenM)} long, with ${wall.stairs ? 'a stair' : 'no stair'} set in it${wall.tall ? '; a wall that tall needs a drainage channel above it' : ''})` : ''}, about ${extra} pallets of fieldstone more than level ground${short > 0 ? '' : ' (you have them)'}. The wall goes up with the foundation and is paid for by those pallets`,
+        why: `the ${name} is staked on a ${Math.round((cut.grade ?? 0) * 100)}% slope: the pad is cut into the hill and held by a dry-stack wall${wall ? ` (up to ${lengthText(wall.heightM)} high and ${lengthText(wall.lenM)} long, with ${wall.stairs ? 'a stair' : 'no stair'} set in it${wall.tall ? '; a wall that tall needs a drainage channel above it' : ''})` : ''}, about ${extra} pallets of fieldstone more than level ground${short > 0 ? '' : have ? ' (you have them)' : coming ? ' (they are on order)' : ''}. The wall goes up with the foundation and is paid for by those pallets`,
         acts: [...(lines.length ? [{ label: `Order ${short} pallet${short > 1 ? 's' : ''} of fieldstone (${usd(orderCost(lines, prices(s)))})`, act: { type: 'order' as const, lines } }] : []), { label: 'Show me', act: { type: 'select', id: cut.id } }] });
     }
     // a retaining wall that let go (sim/retaining.ts): the stone to put it back
@@ -256,8 +280,10 @@ export function suggestions(s: GameState, limit = 3, skip?: ReadonlySet<string>)
   const beds = homeBeds(s);
   const out: Suggestion[] = [];
   const add = (id: string, kind: string, why: string, urgency: number) => { if (!buildOff(s, kind)) out.push({ id, kind, why, urgency }); };
-  if (homes.length === 0) add('roof', 'timber_cabin', 'no roof over the family yet', 100);
-  else if (beds < people && homes.every(h => structDone(h))) add('beds', 'cottage', `${people - beds} of ${people} have no bed`, 80);
+  // one home recommendation for the whole screen (sim/homeAdvice.ts): the Build list highlight, the Next-steps card and the Housing panel's Fix line agree
+  const homeAdv = homeAdvice(s);
+  if (homes.length === 0) add('roof', homeAdv?.kind ?? 'timber_cabin', homeAdv ? `no roof over the family yet: ${homeAdviceText(homeAdv)}` : 'no roof over the family yet', 100);
+  else if (beds < people && homes.every(h => structDone(h))) add('beds', homeAdv?.kind ?? 'cottage', homeAdv ? `${gapLine(homeAdv, people)}: ${homeAdviceText(homeAdv)}` : `${people - beds} of ${people} have no bed`, 80);
   // relatives waiting on a place of their own (sim/kin.ts): a guest house for one or two, Mom's house for more
   const wait = s.kin?.waiting ?? [];
   if (wait.length && !s.structures.some(st => SEPARATE_DWELLINGS.has(st.kind) && !isFinished(st))) {
@@ -281,7 +307,7 @@ export function suggestions(s: GameState, limit = 3, skip?: ReadonlySet<string>)
   // a project that has waited days for materials we could pay for: the loudest card on the list (sim/stalls.ts)
   const stuck = stuckProject(s);
   if (stuck) out.push({ id: 'stalled', kind: '', title: stuck.escalated ? `Stuck for ${pluralize(stuck.days, 'day')}: waiting on ${linesText(stuck.lines)}` : `Stuck: waiting on ${linesText(stuck.lines)}`, urgency: stuck.escalated ? 100 : 99, ...(stuck.escalated ? { tone: 'alarm' as const } : {}),
-    why: `The ${stuck.label} has waited ${pluralize(stuck.days, 'day')} for materials, and you have the money (${usd(s.money)}). Work cannot continue until they are ordered${stuck.others > 0 ? `; ${stuck.others} more project${stuck.others > 1 ? 's wait' : ' waits'} too` : ''}.`,
+    why: `${theLabel(stuck.label, true)} has waited ${pluralize(stuck.days, 'day')} for materials, and you have the money (${usd(s.money)}). Work cannot continue until they are ordered${stuck.others > 0 ? `; ${stuck.others} more project${stuck.others > 1 ? 's wait' : ' waits'} too` : ''}.${roadNote(s) ? ` ${roadNote(s)}` : ''}`,
     acts: [{ label: stuckAction(stuck), act: { type: 'order', lines: stuck.lines } }, { label: 'Show me', act: stuck.at ? { type: 'select', id: stuck.at } : { type: 'open', right: 'defense' } }] });
   // a project waits on logs: they cannot be bought, only felled from the family's own trees, so the card says so and marks them (sim/stalls.ts logWait)
   { const lw = logWait(s);
@@ -296,28 +322,86 @@ export function suggestions(s: GameState, limit = 3, skip?: ReadonlySet<string>)
             why: `The trees you marked will cover it (${pluralize(lw.queued, 'log')} coming). The family fells them in work hours, so keep someone on wood.${idle}`,
             acts: lw.at ? [{ label: 'Show me', act: { type: 'select' as const, id: lw.at } }] : [] }); } }
   // deliveries pile up at the road because there is no drive in: the family carries every load by hand (sim/economy.ts), so say what ends it
-  { const hours = (s.roadside ?? []).reduce((a, r) => a + r.hours - r.done, 0);
-    if (hours >= 24 && !s.site.improvements.drive && hookupProblem(s, 'drive') === null) {
+  { const hours = (s.roadside ?? []).reduce((a, r) => a + r.hours - r.done, 0), rw = roadWait(s);
+    if ((hours >= 24 || (rw && rw.days >= 2)) && !s.site.improvements.drive && hookupProblem(s, 'drive') === null) {
       const q = driveQuote(s.site.improvements, s.site, s.seed);
-      out.push({ id: 'road_pile', kind: '', title: `Put in a gravel drive: ${pluralize(Math.round(hours), 'hour')} of deliveries are waiting at the road`, urgency: 92,
-        why: `There is no drive in, so the truck leaves every order at the road and the family carries it in by hand. A contractor puts in the drive in about ${pluralize(q.days, 'day')} for ${usd(q.usd)}; after that the trucks come to the yard. A hired crew also carries the pile in.`,
-        acts: [{ label: `Hire the drive contractor (${usd(q.usd)})`, act: { type: 'hookup', what: 'drive' } }] }); } }
+      out.push({ id: 'road_pile', kind: '', title: rw ? `The ${rw.label.toLowerCase()} is waiting for ${rw.what}: it is at the road, not on the place` : `Put in a gravel drive: ${pluralize(Math.round(hours), 'hour')} of deliveries are waiting at the road`, urgency: rw && rw.days >= STALL_DAYS ? 95 : 92, ...(rw && rw.days >= ESCALATE_DAYS ? { tone: 'alarm' as const } : {}),
+        why: `There is no drive in, so the truck leaves every order at the road and the family carries it in by hand (${pluralize(Math.round(hours), 'hour')} of carrying in all, done in the hours after the day job). A contractor puts in the drive in about ${pluralize(q.days, 'day')} for ${usd(q.usd)}; after that the trucks come to the yard. A hired crew also carries the pile in.`,
+        acts: [{ label: `Hire the drive contractor (${usd(q.usd)})`, act: { type: 'hookup', what: 'drive' } }, ...(rw?.at ? [{ label: 'Show me', act: { type: 'select' as const, id: rw.at } }] : [])] }); } }
+  // the county is reviewing permits: say what to do with the days (sim/permitWait.ts; the rules themselves are not touched)
+  { const need = plansNeedLines(s), pw = permitWait(s, need);
+    if (pw) {
+      const t = permitWaitText(pw);
+      const br = bridgeSentence(s);
+      out.push({ id: 'permit_wait', kind: '', title: t.title, urgency: 56, why: br ? `${t.why} ${br}` : t.why,
+        acts: [
+          ...(pw.lines.length && !orderProblem(s, pw.lines) ? [{ label: `Order what the plans need (${usd(pw.linesUsd)})`, act: { type: 'order' as const, lines: pw.lines } }] : []),
+          ...bridgeActs(s),
+          ...(pw.tents > 0 ? [{ label: `Buy ${pluralize(pw.tents, 'tent')} (${usd(pw.tentUsd)})`, act: { type: 'order' as const, lines: [{ material: 'tent' as const, qty: pw.tents }] } }] : []),
+          { label: 'Show me', act: { type: 'select' as const, id: pw.longestId } },
+        ] }); } }
+  // the cash shelter bridge: a rental for the people with no roof, a rushed permit (sim/shelterBridge.ts, bridgeText.ts)
+  for (const c of bridgeCards(s, housingShortfall(s).outside)) out.push({ id: c.id, kind: '', title: c.title, urgency: c.urgency, why: c.why, acts: c.acts });
   // the family's own hands would take weeks on the house and the cash covers a crew: say so, with the price and a one-click hire (sim/crewNudge.ts)
   { const n = crewNudge(s);
     if (n) out.push({ id: 'house_crew', kind: '', title: n.title, urgency: 93, why: n.why,
-      acts: [{ label: `Hire the crew (~${usd(n.usd)})`, act: { type: 'crew', id: n.id } },
+      acts: [{ label: n.lines.length ? `Order the materials and hire the crew (~${usd(n.totalUsd)})` : `Hire the crew (~${usd(n.usd)})`, act: { type: 'crew', id: n.id, ...(n.lines.length ? { lines: n.lines } : {}) } },
         ...(n.tents > 0 ? [{ label: `Or buy ${pluralize(n.tents, 'tent')} for now (${usd(n.tentUsd)})`, act: { type: 'order' as const, lines: [{ material: 'tent' as const, qty: n.tents }] } }] : [{ label: 'Show me', act: { type: 'select' as const, id: n.id } }])] }); }
+  // the wall ring: the family builds structures first, so a ring can sit at zero for a year; offer to put it first, and to hire crews for it (sim/wallCrew.ts)
+  { const w = wallCrewCard(s);
+    if (w) out.push({ id: 'wall_crew', kind: '', title: `Hire ${pluralize(w.add, 'crew')} to put up the ${w.name} in about ${pluralize(w.crewWeeks, 'week')} (~${usd(w.lines.length ? w.totalUsd : w.wagesUsd)})`, urgency: 92,
+      why: `${w.familyWeeks === null ? 'No one is free to build it' : `The family alone would take ${eta(w.familyWeeks)}`} (${Math.round(w.hours).toLocaleString('en-US')} person-hours). Crews of four work every weekday, side by side on different stretches of the wall, and you pay only for the hours they work: about ${usd(w.wagesUsd)} in wages. Money buys speed here; more crews finish sooner for the same wages. ${w.lines.length ? 'One tap orders the materials and hires them; they start when the delivery lands.' : 'The materials are in.'}`,
+      acts: [{ label: `${w.lines.length ? 'Order and hire' : 'Hire'} ${pluralize(w.add, 'crew')} (~${usd(w.totalUsd)})`, act: { type: 'crew', id: w.run.id, count: w.add, ...(w.lines.length ? { lines: w.lines } : {}) } }, { label: 'Show me', act: { type: 'select', id: w.run.id } }] }); }
+  { const w = wallFirstCard(s);
+    if (w) out.push({ id: 'wall_first', kind: '', title: `Work on the ${w.name} first`, urgency: 74,
+      why: `The family finishes buildings before wall, so a ${w.name} of ${Math.round(w.hours).toLocaleString('en-US')} person-hours can wait for months while the other projects go on. This puts it at the front of the list; the family still works on something else whenever it is waiting for materials. You can clear it in the Projects tab.`,
+      acts: [{ label: 'Wall first', act: { type: 'focus', id: w.run.id } }] }); }
+  // spare cash with a job to do: another crew, a few months of guards once the warning is up, a small metals hedge (sim/idleCash.ts; advice only)
+  { const ic = idleCash(s);
+    if (ic) {
+      const parts = [ic.crew ? `hire a second crew on the ${ic.crew.name} (about ${pluralize(ic.crew.weeks, 'week')})` : '', ic.guards ? `hire ${pluralize(ic.guards.n, 'contract guard')} (${usd(ic.guards.usd)} for the first quarter)` : '', ic.metals > 0 ? `buy ${usd(ic.metals)} of gold and silver for barter` : '', ic.stake ? `stake the next project, a ${ic.stake.name} (~${usd(ic.stake.usd)})` : '', ...ic.sinks.map(k => `${k.name.toLowerCase()} (~${usd(k.usd)})`)].filter(Boolean);
+      out.push({ id: 'idle_cash', kind: '', title: `About ${usd(Math.round(ic.spare / 1000) * 1000)} is sitting idle: put it to work`, urgency: 58,
+        why: `Cash does not build anything by itself, and money is not what limits the first months: permits, deliveries and labor hours are. You could put it to work: ${parts.join(', ')}. Each is your call; the family keeps a living reserve either way.${ic.sinks.length ? ` What the goods do: ${ic.sinks.map(k => `${k.name}: ${k.effect}`).join(' ')}` : ''}`,
+        acts: [
+          ...(ic.crew ? [{ label: `${ic.crew.lines.length ? 'Order and hire' : 'Hire'} a crew for the ${ic.crew.name} (~${usd(ic.crew.totalUsd)})`, act: { type: 'crew' as const, id: ic.crew.id, ...(ic.crew.lines.length ? { lines: ic.crew.lines } : {}) } }] : []),
+          ...(ic.stake ? [{ label: `Stake a ${ic.stake.name} (~${usd(ic.stake.usd)})`, act: { type: 'stake' as const, kind: ic.stake.kind } }] : []),
+          ...ic.sinks.map(k => ({ label: `${k.name} (~${usd(k.usd)})`, act: k.act })),
+          ...(ic.guards ? [{ label: ic.guards.n > 3 ? 'A hired watch: contract guards, two to a shift (Defense tab)' : 'Contract guards (Defense tab)', act: { type: 'open' as const, right: 'defense' as const } }] : []),
+          ...(ic.metals > 0 ? [{ label: 'Gold and silver shelf', act: { type: 'shop' as const, tab: 'metals' } }] : []),
+        ] }); } }
   // a home that lost its roof (chimney fire, storm, looters): re-roof it before anything else, the family should not winter in tents
   { const bare = homes.find(h => h.roofLost && !isFinished(h));
     if (bare && stuck?.key !== `s:${bare.id}`) {
-      const need = blueprintOf(bare).stages[bare.stage]?.materials ?? {}, pending = onOrder(s);
-      const lines: OrderLine[] = (Object.entries(need) as Array<[MaterialId, number]>)
-        .map(([material, n]) => ({ material, qty: Math.ceil(n - (bare.supplied ? n : s.stock[material]) - (pending[material] ?? 0) - 1e-6) }))
-        .filter(l => l.qty > 0 && MATERIALS[l.material].price !== null);
-      const name = bare.kind.replace(/_/g, ' ');
+      const lines = reroofLines(s, bare), name = bare.kind.replace(/_/g, ' ');
+      const canHire = !(s.crews ?? []).some(c => c.target === bare.id) && !crewProblem(s, bare);
       out.push({ id: 'reroof', kind: '', title: 'Re-roof your home', urgency: 97,
         why: lines.length ? `the ${name} lost its roof and the family cannot live in it; the roof needs ${lines.map(l => materialCount(l.material, l.qty, MATERIALS[l.material].name, String(l.qty))).join(' and ')} more` : `the ${name} lost its roof; the crew is on it, and it is the first thing to finish`,
-        acts: [...(lines.length ? [{ label: `Order the roof materials (${usd(orderCost(lines, prices(s)))})`, act: { type: 'order' as const, lines } }] : []), { label: 'Show me', act: { type: 'select', id: bare.id } }] });
+        // the one tap first: order what is missing and hire the crew in one press (a bare "Order" leaves the roof unbuilt)
+        acts: [...(canHire ? [{ label: `${lines.length ? 'Order and hire a crew' : 'Hire a crew'} (~${usd(crewQuote(bare).usd + (lines.length ? orderCost(lines, prices(s)) : 0))})`, act: { type: 'crew' as const, id: bare.id, ...(lines.length ? { lines } : {}) } }] : []),
+          ...(lines.length ? [{ label: `Order the roof materials (${usd(orderCost(lines, prices(s)))})`, act: { type: 'order' as const, lines } }] : []),
+          { label: 'Show me', act: { type: 'select', id: bare.id } }] });
+    } }
+  // a power source the weather, fire or a wreck took back to a job: say so and offer the rebuild (sim/powerLoss.ts)
+  for (const st of lostPower(s)) {
+    if (stuck?.key === `s:${st.id}`) continue;
+    const lines = rebuildLines(s, st), nm = st.kind.replace(/_/g, ' ');
+    const canHire = !(s.crews ?? []).some(c => c.target === st.id) && !crewProblem(s, st);
+    out.push({ id: `power_lost_${st.id}`, kind: '', title: `Rebuild the ${nm}`, urgency: 88,
+      why: `The ${nm} was lost and makes no power${lines.length ? `; the rebuild needs ${lines.map(l => materialCount(l.material, l.qty, MATERIALS[l.material].name, String(l.qty))).join(' and ')}` : '; the materials are in and it is waiting on work'}.`,
+      acts: [...(canHire ? [{ label: `${lines.length ? 'Order and hire a crew' : 'Hire a crew'} (~${usd(crewQuote(st).usd + (lines.length ? orderCost(lines, prices(s)) : 0))})`, act: { type: 'crew' as const, id: st.id, ...(lines.length ? { lines } : {}) } }] : []),
+        ...(lines.length ? [{ label: `Order the materials (${usd(orderCost(lines, prices(s)))})`, act: { type: 'order' as const, lines } }] : []),
+        { label: 'Show me', act: { type: 'select' as const, id: st.id } }] });
+  }
+  // a home that still has the old roof it came with: a blizzard can bring it down (sim/weatherThreats.ts). Said months ahead, in the cold regions.
+  { const risk = winterRoofRisk(s);
+    if (risk && !(s.crews ?? []).some(c => c.target === risk.st.id)) {
+      const name = risk.st.kind.replace(/_/g, ' '), urgent = risk.days <= WINTER_ROOF_URGENT_DAYS;
+      const canHire = !crewProblem(s, risk.st);
+      out.push({ id: 'roof_winter', kind: '', title: 'Fix the roof before winter', urgency: risk.days === 0 ? 96 : urgent ? 90 : 64,
+        why: `The ${name} roof will not take a snowload; fix it before winter. ${risk.days === 0 ? 'Blizzard season is on now.' : `Blizzards can start in about ${pluralize(Math.max(1, Math.round(risk.days / 7)), 'week')}.`} If it caves in, the family is out in tents until a crew re-roofs it${risk.lines.length ? `. The roof needs ${risk.lines.map(l => materialCount(l.material, l.qty, MATERIALS[l.material].name, String(l.qty))).join(' and ')}` : ''}.`,
+        acts: [...(canHire ? [{ label: `${risk.lines.length ? 'Order and hire a crew' : 'Hire a crew'} for the roof (~${usd(risk.totalUsd)})`, act: { type: 'crew' as const, id: risk.st.id, ...(risk.lines.length ? { lines: risk.lines } : {}) } }] : []),
+          ...(risk.lines.length ? [{ label: `Order the roofing (${usd(orderCost(risk.lines, prices(s)))})`, act: { type: 'order' as const, lines: risk.lines } }] : []),
+          { label: 'Show me', act: { type: 'select', id: risk.st.id } }] });
     } }
   const growing = hasKind(s, 'garden', 'field', 'greenhouse', 'orchard');
   if (!growing) add('food', 'garden', daysOfFood(s) < 90 ? 'little food stored and nothing growing' : 'nothing growing yet', daysOfFood(s) < 90 ? 70 : 45);
@@ -328,7 +412,7 @@ export function suggestions(s: GameState, limit = 3, skip?: ReadonlySet<string>)
       acts: [{ label: 'Show me', act: { type: 'select', id: ww.source!.id } }] }); }
   { const f = foodNudge(s);   // a prompt before the warning signs, while there is cash and the trucks run
     if (f) out.push({ id: 'stock_food', kind: '', title: f.days < 1 ? 'No food stored: stock up' : 'Stock some food', urgency: foodUrgency(s, f.days), why: `${f.days < 1 ? 'No food' : Math.floor(f.days) + (Math.floor(f.days) === 1 ? ' day' : ' days') + ' of food'} on hand for ${s.people.length}${foodUrgency(s, f.days) >= 60 ? ', and the warning signs are up' : ''}. A month of staples is about ${usd(f.cost)}.`, acts: [{ label: 'Open the food shelf', act: { type: 'shop', tab: 'food' } }] }); }
-  if (!hasPower(s)) add('power', 'solar_array', 'no power for the pump, lights and the freezer', 40);
+  if (!hasPower(s) && !lostPower(s).length) add('power', 'solar_array', 'no power for the pump, lights and the freezer', 40);
   if (growing && !hasKind(s, 'root_cellar')) add('cellar', 'root_cellar', 'nowhere cool to keep what you grow', 30);
   if (hasMaples(s) && woodsTaps(s) >= 60 && hasKind(s, 'timber_cabin', 'log_house', 'farmhouse', 'lodge', 'lodge_plinth', 'lodge_solar', 'stone_house', 'timber_frame') && !hasKind(s, 'sugar_shack')) add('sugar', 'sugar_shack', `the woods have maples for ${woodsTaps(s)} taps: late-winter syrup`, 14);
   if (hasKind(s, 'field') && hasKind(s, 'root_cellar') && !hasKind(s, 'wood_oven')) add('oven', 'wood_oven', 'the wheat and flour need an oven: bread and roasts without heating the house', 18);
@@ -425,6 +509,9 @@ export function suggestions(s: GameState, limit = 3, skip?: ReadonlySet<string>)
     } }
   // the land: a ridge that suits a keep, a gorge that is a choke, a bench for a reservoir (sim/terrainFx.ts): a card to look at, never a requirement
   for (const c of terrainCards(s)) out.push({ id: c.id, kind: '', title: c.title, urgency: c.urgency, why: c.why, acts: [{ label: 'Show me on the map', act: { type: 'terrain', mode: c.mode } }, ...(c.span ? [{ label: `Plan a tunnel-bridge across it (~${usd(costPer100m('tunnel_bridge') * c.span.lengthM / 100)})`, act: { type: 'span' as const, a: c.span.a, b: c.span.b } }] : []), ...(c.bore ? [{ label: `Plan a rock tunnel (${lengthText(c.bore.lengthM)}, ~${usd(costPer100m('rock_tunnel') * c.bore.lengthM / 100)})`, act: { type: 'span' as const, kind: 'rock_tunnel' as const, a: c.bore.a, b: c.bore.b } }] : []), ...(c.drain ? [{ label: `Plan a drainage channel (~${usd(costPer100m('drain_channel') * Math.hypot(c.drain.b[0] - c.drain.a[0], c.drain.b[1] - c.drain.a[1]) * 6 / 100)})`, act: { type: 'drain' as const, a: c.drain.a, b: c.drain.b } }] : [])] });
+  // the running disaster's own decision cards and its signature goal chain (sim/disasters/<kind>.ts); while the felt goal card is up it shows the same chain (sim/felt/goals.ts), so this line waits
+  for (const c of fxCards(s)) out.push({ id: c.id, kind: '', title: c.title, why: c.why, urgency: c.urgency, ...(c.tone ? { tone: c.tone } : {}), acts: c.acts.map(a => ({ label: a.label, act: { type: 'fx' as const, choice: a.choice } })) });
+  { const gl = chainWindowOpen(s) ? null : fxGoal(s); if (gl && gl.steps.some(x => !x.done)) { const next = gl.steps.find(x => !x.done)!; out.push({ id: `goal_${gl.id}`, kind: '', title: gl.title, urgency: 40, why: `${gl.steps.filter(x => x.done).length} of ${gl.steps.length} done: ${gl.steps.map(x => `${x.done ? '✓' : '○'} ${x.label}`).join(', ')}. Next: ${next.label}` }); } }
   { const t = terraceSuggestion(s); if (t) out.push(t); }   // a slope that suits terraced beds: offered, never staked unasked
   { const c = courseSuggestion(s); if (c) out.push(c); }
   { const d = drillsSuggestion(s); if (d) out.push(d); }
@@ -579,6 +666,7 @@ export function selfSufficient(s: GameState): Goal {
 export function buildOff(s: GameState, kind: string): string | null {
   const site = planProblem(s, kind);
   if (site) return site;
+  { const dt = tierOfKind(kind); if (dt) { const g = wealthGate(dt, s.money); if (g) return g; } }
   if (kind === 'sugar_shack' && !hasMaples(s)) return 'no sugar maples in the woods here: the sap will not run';
   if (kind.startsWith('bunker_') && !BUNKER_ENTRANCES.includes(kind) && !bunkerKinds(s).some(st => BUNKER_ENTRANCES.includes(st.kind))) return 'needs a hatch or stairwell first: the way down';
   if (needsPermit(kind) && s.paper.permits && countyWorks(s) && s.money < permitFee(s, kind)) return `needs a ${usd(permitFee(s, kind))} county permit: you have ${usd(s.money)}`;
@@ -679,7 +767,7 @@ function escalateNeeds(s: GameState, out: Suggestion[]): void {
     c.title = title(d); c.tone = 'alarm'; c.urgency = Math.max(c.urgency, d >= ESCALATE_DAYS ? 99 : 97);
   };
   raise('stock_food', 'need:food', d => `Out of food for ${pluralize(d, 'day')}`, () => ({ id: 'stock_food', kind: '', title: 'No food stored: stock up', urgency: 70, why: `No food on hand for ${s.people.length}. Open the food shelf: a month of staples is the fastest fix.`, acts: [{ label: 'Open the food shelf', act: { type: 'shop', tab: 'food' } }] }));
-  raise('beds', 'need:beds', d => `${pluralize(housingShortfall(s).outside, 'person', 'people')} without a bed for ${pluralize(d, 'day')}`, () => ({ id: 'beds', kind: 'cottage', why: `${housingShortfall(s).outside} of ${s.people.length} have no bed`, urgency: 80 }));
+  raise('beds', 'need:beds', d => `${pluralize(housingShortfall(s).outside, 'person', 'people')} without a bed for ${pluralize(d, 'day')}`, () => ({ id: 'beds', kind: homeAdvice(s)?.kind ?? 'cottage', why: `${housingShortfall(s).outside} of ${s.people.length} have no bed`, urgency: 80 }));
   if (on.includes('need:meds')) {
     const out0 = rxStatus(s).filter(x => x.days <= 0), d = needDays(s, 'need:meds'), names = joinNames(out0.map(x => x.p.first));
     const open = pharmacyOpen(s);

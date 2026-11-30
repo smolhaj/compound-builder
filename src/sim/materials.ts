@@ -11,7 +11,7 @@ export type MaterialId = 'lumber' | 'logs' | 'firewood' | 'fieldstone' | 'concre
   | 'pipe' | 'cable' | 'fixtures' | 'pump' | 'drilling' | 'solar_panel' | 'battery' | 'inverter' | 'generator' | 'fuel' | 'tank' | 'septic_tank'
   | 'rebar' | 'membrane' | 'excavator' | 'blast_door' | 'nbc_filter' | 'spoil' | 'culvert' | 'egress_hatch'
   | 'lead_sheet' | 'faraday_mesh' | 'blast_valve' | 'filter_set'
-  | 'fresh' | 'frozen' | 'canned' | 'staples' | 'meds' | 'seed' | 'lids' | 'plow' | 'stabilizer' | 'traps' | 'hygiene' | 'gun_safe' | 'gun_cleaning' | 'fishing_gear' | 'snares' | 'smoker' | 'goat' | 'pig' | 'steer' | 'rabbit' | 'hay' | 'feed' | 'water_jugs' | 'ibc_tote' | 'water_trailer' | 'water_filter' | 'ro_system' | 'softener' | 'greywater'
+  | 'fresh' | 'frozen' | 'canned' | 'staples' | 'meds' | 'seed' | 'lids' | 'plow' | 'stabilizer' | 'traps' | 'hygiene' | 'gun_safe' | 'gun_cleaning' | 'fishing_gear' | 'snares' | 'smoker' | 'goat' | 'pig' | 'steer' | 'rabbit' | 'hay' | 'feed' | 'water_jugs' | 'ibc_tote' | 'water_trailer' | 'water_filter' | 'ro_system' | 'softener' | 'greywater' | 'hand_pump' | 'potassium_iodide' | 'geiger_counter'
   | 'plate_carrier' | 'ifak' | 'nvg' | 'thermal' | 'radios' | 'cameras' | 'thermal_cam' | 'driveway_alarm' | 'floodlights' | 'blackout_curtains' | 'wall_insulation' | 'gen_baffles' | 'gen_vault' | 'tripwire' | 'dog' | 'puppy' | 'kibble' | 'dogbed' | 'doghouse' | 'steel_door' | 'window_bars' | 'sandbags' | 'safe_room' | 'sw_radio' | 'ham_rig' | 'helmet' | 'soft_armor'
   | 'modular_unit'
   | 'grenades' | 'rpg_launcher' | 'rpg_rounds' | 'suppressor'
@@ -35,7 +35,15 @@ export type MaterialId = 'lumber' | 'logs' | 'firewood' | 'fieldstone' | 'concre
   // medical depth (sim/medical.ts)
   | 'antibiotics' | 'splints' | 'ors' | 'dental_kit' | 'midwife_kit' | 'medical_books'
   // the herd, the bees and the sugar bush (sim/herd.ts, sim/bees.ts, sim/maple.ts)
-  | 'cow' | 'cheese_kit' | 'vet_kit' | 'bee_nuc' | 'hive_supplies' | 'beeswax' | 'maple_taps';
+  | 'cow' | 'cheese_kit' | 'vet_kit' | 'bee_nuc' | 'hive_supplies' | 'beeswax' | 'maple_taps'
+  // breeding swine and reusable canning lids (sim/swine.ts, sim/kitchen.ts)
+  | 'sow' | 'boar' | 'lids_reuse'
+  // the domed compound (sim/dome/): kits sold by the contractor, installed by their erectors
+  | 'dome_earthbag' | 'dome_geodesic_kit' | 'dome_glass_kit' | 'dome_arcology_kit' | 'dome_air_plant' | 'dome_airlock' | 'dome_fitout'
+  // the civil work under a dome and the hardened concrete of a bunker (sim/dome/pricing.ts); contractor services, sold by the unit
+  | 'dome_dig' | 'dome_rock' | 'dome_shoring' | 'dome_dewater' | 'dome_skirtwork' | 'bunker_works'
+  // replacement shell panels, sold by the 100 sq ft (the whole-dome kits above are 1,000 sq ft units): a glazier's repair order
+  | 'dome_geodesic_panels' | 'dome_glass_panels' | 'dome_arcology_panels';
 
 export interface MaterialDef {
   id: MaterialId;
@@ -75,11 +83,11 @@ export const MATERIALS: Record<MaterialId, MaterialDef> = {
   rebar: { id: 'rebar', name: 'Rebar', unit: 'bundle (20 #4 bars, 20 ft each, with ties)', price: 240 },
   membrane: { id: 'membrane', name: 'Waterproofing membrane', unit: 'roll (≈ 215 sq ft)', price: 400 },
   excavator: { id: 'excavator', name: 'Excavator hire', unit: 'day (mini-excavator, delivered)', price: 650 },
-  blast_door: { id: 'blast_door', name: 'Blast door', unit: 'steel blast door and frame', price: 14000 },
-  nbc_filter: { id: 'nbc_filter', name: 'Fallout and gas air filter', unit: 'filtration unit, hand crank, blast valves', price: 9500 },
+  blast_door: { id: 'blast_door', name: 'Blast door', unit: 'steel blast door and frame', price: 22000 },
+  nbc_filter: { id: 'nbc_filter', name: 'Fallout and gas air filter', unit: 'filtration unit, hand crank, blast valves', price: 16000 },
   spoil: { id: 'spoil', name: 'Spoil (dug earth)', unit: 'cu yd', price: null },
   culvert: { id: 'culvert', name: 'Tunnel vault', unit: '20 ft of poured arch: forms, rebar, concrete', price: 3600 },
-  egress_hatch: { id: 'egress_hatch', name: 'Egress hatch', unit: 'steel lid, collar, inside drop-bolts, ladder', price: 4500 },
+  egress_hatch: { id: 'egress_hatch', name: 'Egress hatch', unit: 'steel lid, collar, inside drop-bolts, ladder', price: 6500 },
   lead_sheet: { id: 'lead_sheet', name: 'Lead sheet', unit: '3 × 7 ft sheet, ¼ in thick (≈ 300 lb)', price: 650 },
   faraday_mesh: { id: 'faraday_mesh', name: 'Faraday mesh', unit: 'roll of welded copper-clad mesh + bonding strap', price: 420 },
   blast_valve: { id: 'blast_valve', name: 'Blast valve', unit: 'spring-loaded vent valve', price: 2200 },
@@ -153,7 +161,7 @@ export const MATERIALS: Record<MaterialId, MaterialDef> = {
   blackout_curtains: { id: 'blackout_curtains', name: 'Blackout curtains', unit: 'heavy light-blocking curtains and tracks for one house: the room stays lit, the window stays dark', price: 140 },
   vehicle_parts: { id: 'vehicle_parts', name: 'Vehicle parts', unit: 'kit: filters, belts, hoses, plugs, a fuel pump and a battery for one truck or tractor', price: 260 },
   ground_sensor: { id: 'ground_sensor', name: 'Ground sensors', unit: 'a string of buried geophones along about 390 ft of wall and a base unit: hears digging days out (needs power)', price: 1400 },
-  passage_hatch: { id: 'passage_hatch', name: 'Passage hatch', unit: 'steel blast hatch, collar and locks from both sides (one for each end of an underground passage)', price: 3800 },
+  passage_hatch: { id: 'passage_hatch', name: 'Passage hatch', unit: 'steel blast hatch, collar and locks from both sides (one for each end of an underground passage)', price: 7500 },
   ai_sensor_module: { id: 'ai_sensor_module', name: 'AI sensor module', unit: 'a chip and lens for one floodlight: tells people from animals, so the light comes on for people only (needs the light powered; fit it in Defense)', price: 180 },
   tripwire: { id: 'tripwire', name: 'Tripwire alarms', unit: 'tripwire noisemakers for the trails into the place', price: 60 },
   dog: { id: 'dog', name: 'Dog (trained adult)', unit: 'a named, trained adult dog: a family pet who also barks at strangers. It must be fed, watered, walked and doctored, and it will grieve and be grieved', price: 600 },
@@ -199,6 +207,9 @@ export const MATERIALS: Record<MaterialId, MaterialDef> = {
   water_filter: { id: 'water_filter', name: 'Gravity water filter', unit: 'ceramic gravity filter, about a year of cartridges for a family', price: 350 },
   ro_system: { id: 'ro_system', name: 'Reverse osmosis', unit: 'under-sink reverse osmosis for drinking water (takes out arsenic)', price: 1200 },
   softener: { id: 'softener', name: 'Water softener', unit: 'for hard water: saves the pump and the pipes', price: 900 },
+  hand_pump: { id: 'hand_pump', name: 'Deep-well hand pump', unit: 'a Simple Pump-style hand pump fitted down the drilled well\'s casing beside the electric pump: water with no power, by hand, from as deep as 330 ft', price: 2200 },
+  potassium_iodide: { id: 'potassium_iodide', name: 'Potassium iodide', unit: 'a 14-tablet pack (130 mg): guards one person\'s thyroid against radioactive iodine for two weeks, and nothing else', price: 12 },
+  geiger_counter: { id: 'geiger_counter', name: 'Radiation meter', unit: 'a handheld survey meter (reads up to 1,000 R/h): tells the shelter the real outside dose rate, so the family comes out when it is safe', price: 450 },
   greywater: { id: 'greywater', name: 'Graywater system', unit: 'diverter, surge tank and mulch basins: sink and shower water to the garden', price: 900 },
   fishing_gear: { id: 'fishing_gear', name: 'Fishing gear', unit: 'rods, reels, tackle box, waders', price: 120 },
   snares: { id: 'snares', name: 'Snares', unit: 'a dozen wire snares for rabbits and grouse', price: 40 },
@@ -228,6 +239,28 @@ export const MATERIALS: Record<MaterialId, MaterialDef> = {
   gun_cleaning: { id: 'gun_cleaning', name: 'Gun cleaning kit', unit: 'rods, brushes, solvent, oil, patches: about a year', price: 60 },
   traps: { id: 'traps', name: 'Traps & bait stations', unit: 'snap traps, bait stations and bait: about two months', price: 35 },
   plow: { id: 'plow', name: 'Plow blade', unit: 'a snowplow blade for the truck (keep the drive open)', price: 3500 },
+  sow: { id: 'sow', name: 'Bred sow', unit: 'a bred gilt: eight or so piglets a litter, two litters a year with a boar on the place (feed, a pen)', price: 450 },
+  boar: { id: 'boar', name: 'Boar', unit: 'a breeding boar: sires every sow on the place (feed, a stout pen)', price: 400 },
+  lids_reuse: { id: 'lids_reuse', name: 'Reusable canning lids', unit: 'sleeve of 12 Tattler-style lids and rubber rings (one case of quarts a day; the rings wear out about every 16 uses; 4% of jars fail to seal)', price: 32 },
+  // the domed compound (sim/dome/cost.ts sizes the order; the erectors' labor is in each kit's price)
+  dome_earthbag: { id: 'dome_earthbag', name: 'Earthbag dome shell', unit: '100 sq ft of earthbag, barbed wire, plaster and sod, delivered with a mason\'s crew', price: 1800 },
+  dome_geodesic_kit: { id: 'dome_geodesic_kit', name: 'Geodesic dome kit', unit: '1,000 sq ft of steel strut-and-hub frame with twin-wall polycarbonate and film glazing, erected', price: 75000 },
+  dome_glass_kit: { id: 'dome_glass_kit', name: 'Glass and steel dome kit', unit: '1,000 sq ft of steel gridshell with laminated glass, crane-set', price: 650000 },
+  dome_arcology_kit: { id: 'dome_arcology_kit', name: 'Arcology panel kit', unit: '1,000 sq ft of space frame with clear polycarbonate-composite armor panels, set by a contractor firm', price: 5000000 },
+  // replacement panels by the 100 sq ft, PROPOSED: a tenth of the matching kit (same price a square foot), so a repair is billed by the area lost, not by a whole 1,000 sq ft kit
+  dome_geodesic_panels: { id: 'dome_geodesic_panels', name: 'Geodesic replacement panels', unit: '100 sq ft of twin-wall polycarbonate or film glazing with frame members, cut to fit and set', price: 7500 },
+  dome_glass_panels: { id: 'dome_glass_panels', name: 'Glass replacement panels', unit: '100 sq ft of laminated insulated glass with gridshell members, crane-set', price: 65000 },
+  dome_arcology_panels: { id: 'dome_arcology_panels', name: 'Arcology replacement panels', unit: '100 sq ft of clear polycarbonate-composite armor panel with frame members, set by a contractor firm', price: 500000 },
+  dome_air_plant: { id: 'dome_air_plant', name: 'Dome air plant', unit: 'per 10,000 cu ft of enclosed air: heat pumps, energy-recovery ventilators, particulate filters, ducts and controls', price: 22000 },
+  dome_airlock: { id: 'dome_airlock', name: 'Dome airlock', unit: 'two sealed doors, a vestibule, a pressure gauge and an interlock', price: 160000 },
+  // the civil work under a dome (sim/dome/pricing.ts), PROPOSED 2025 prices; a contractor's service, sold by the unit
+  dome_dig: { id: 'dome_dig', name: 'Crater excavation', unit: '100 cu yd of crater: cut, load, haul off the third that will not go back, and place and compact the rest as backfill', price: 2500 },
+  dome_rock: { id: 'dome_rock', name: 'Rock excavation premium', unit: '100 cu yd of weathered rock: rippers, a hydraulic hammer and some blasting, over the common-earth rate', price: 4500 },
+  dome_shoring: { id: 'dome_shoring', name: 'Pit shoring', unit: '100 sq ft of pit wall: soil nails and shotcrete, or soldier piles and lagging', price: 7000 },
+  dome_dewater: { id: 'dome_dewater', name: 'Dewatering', unit: 'one deep well for a month: drilling, pump, power and the discharge permit', price: 5500 },
+  dome_skirtwork: { id: 'dome_skirtwork', name: 'Skirt forms and placement', unit: 'cu yd of skirt: forms, concrete pump, placing the steel, finishing and the special inspector', price: 650 },
+  bunker_works: { id: 'bunker_works', name: 'Hardened concrete works', unit: 'cu yd of below-grade structural concrete in place: shoring, forms, pump, waterproofing detail, the engineer\'s stamp and inspections (the concrete and steel are bought separately)', price: 1200 },
+  dome_fitout: { id: 'dome_fitout', name: 'Dome fit-out', unit: 'per 1,000 sq ft of floor: paths, drainage, beds, lighting and finishes', price: 65000 },
   lids: { id: 'lids', name: 'Canning lids', unit: 'sleeve of 12 lids (one case of quarts filled; the jars come back, the lids don\'t)', price: 6 },
   filter_set: { id: 'filter_set', name: 'HEPA filter set', unit: 'HEPA cartridges + hand-crank blower', price: 1100 },
 };
@@ -282,5 +315,14 @@ export function billText(bill: Partial<Stock>): string {
     .filter(Boolean).join(', ');
 }
 
+/** Goods that come in whole pieces: "waiting for 0.08 door and window kits" is read as "waiting for 1" (you cannot order a sliver of a kit). */
+const WHOLE_PIECES: ReadonlySet<MaterialId> = new Set<MaterialId>(['hardware', 'roofing', 'pipe', 'cable', 'rebar', 'membrane', 'fixtures', 'wire', 'tank', 'pump', 'septic_tank', 'solar_panel', 'battery', 'inverter', 'generator']);
+/** A shortfall as text: the piece goods rounded up to whole pieces, the rest as billText. */
+export function shortText(miss: Partial<Stock>): string {
+  const up: Partial<Stock> = {};
+  for (const [k, n] of Object.entries(miss) as Array<[MaterialId, number]>) up[k] = WHOLE_PIECES.has(k) && n > 0.005 ? Math.ceil(n - 1e-6) : n;
+  return billText(up);
+}
+
 /** "Waiting for ..." for a shortfall; a sliver that rounds to nothing still says so. */
-export const waitingFor = (miss: Partial<Stock>): string => `Waiting for ${billText(miss) || 'a little more material'}`;
+export const waitingFor = (miss: Partial<Stock>): string => `Waiting for ${shortText(miss) || 'a little more material'}`;

@@ -92,7 +92,8 @@ function late(l: Difficulty, daysAfter: number, seed = 3): GameState {
   g.clock.t = g.disaster.hitAt + daysAfter;
   g.disaster.tracks = { ...g.disaster.tracks, law: 0, stores: 0, deliveries: 0, banks: 0 };
   delete g.gate.waves;   // the random-visit adaptation is under test here; waves have their own tests (waves.test.ts)
-  const r = planRun(g, 'container_wall', [[0, 0], [20, 0], [20, 20], [0, 20], [0, 0]]);
+  // (walls/hide balance pass: a defended place is read from the wall's toughness now, so the test place has a concrete wall; a container ring reads about half as strong)
+  const r = planRun(g, 'concrete_wall', [[0, 0], [20, 0], [20, 20], [0, 20], [0, 0]]);
   r.done = r.hours; r.supplied = true; r.finishedAt = 0;
   return g;
 }
@@ -205,13 +206,13 @@ describe('the first hard winter', () => {
     g.stock.firewood = 40; g.stock.fuel = 40; g.stock.fresh = 100; g.stock.frozen = 100; g.stock.canned = 100; g.stock.staples = 100;
     const lines: string[] = [];
     for (let d = w.from - 3; d <= w.thaw + 3; d++) lines.push(...winterDay(g, d));
-    const days = w.to - w.from + 1;
-    expect(g.stock.firewood).toBe(40 - Math.floor(days * WINTER.RICKS_PER_DAY));
-    expect(g.stock.fuel).toBe(40 - Math.floor(40 * WINTER.FUEL_SHARE));
-    expect(g.stock.fresh).toBe(100 - Math.floor(100 * WINTER.SPOIL_FRESH));
-    expect(g.stock.frozen).toBe(100 - Math.floor(100 * WINTER.SPOIL_FROZEN));
-    expect(g.stock.canned).toBe(100 - Math.floor(100 * WINTER.SPOIL_CANNED));
-    expect(g.stock.staples).toBe(100 - Math.floor(100 * WINTER.SPOIL_STAPLES));
+    const days = w.to - w.from + 1, k = DIFFICULTY.hardcore.winter;
+    expect(g.stock.firewood).toBe(40 - Math.floor(days * WINTER.RICKS_PER_DAY * k));
+    expect(g.stock.fuel).toBe(40 - Math.floor(40 * WINTER.FUEL_SHARE * k));
+    expect(g.stock.fresh).toBe(100 - Math.floor(100 * WINTER.SPOIL_FRESH * k));
+    expect(g.stock.frozen).toBe(100 - Math.floor(100 * WINTER.SPOIL_FROZEN * k));
+    expect(g.stock.canned).toBe(100 - Math.floor(100 * WINTER.SPOIL_CANNED * k));
+    expect(g.stock.staples).toBe(100 - Math.floor(100 * WINTER.SPOIL_STAPLES * k));
     expect(lines.some(l => l.includes('deep freeze'))).toBe(true);
     expect(lines.some(l => l.includes('The thaw'))).toBe(true);
     expect(inFreeze(g, w.from)).toBe(true); expect(inFreeze(g, w.to + 1)).toBe(false);

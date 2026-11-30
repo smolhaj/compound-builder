@@ -13,10 +13,11 @@
 import * as THREE from 'three';
 import { patchWaterMaterial, WATER_LOOKS } from '../../engine/world/water/waterShading';
 import { generateNormalMap } from '../../engine/world/materials/normalMapGen';
-import { patchWear, WEAR_CLASS } from '../atmosphere/weathering';
+import { patchWear, patchSnowSlab, WEAR_CLASS } from '../atmosphere/weathering';
+import { glowAtlas } from './buildingDetail';
 import { screenTexture, siteMapTexture } from './screenFeeds';
 
-export type KitMaterialId = 'timber_lap' | 'trim' | 'fieldstone' | 'metal_roof' | 'deck' | 'door' | 'glass' | 'chimney_cap' | 'frame' | 'scaffold' | 'string'
+export type KitMaterialId = 'snow' | 'timber_lap' | 'trim' | 'fieldstone' | 'metal_roof' | 'deck' | 'door' | 'glass' | 'chimney_cap' | 'frame' | 'scaffold' | 'string'
   // interior finishes and furnishings
   | 'pine_panel' | 'wood_dark' | 'wood_mid' | 'iron' | 'enamel' | 'quilt_red' | 'quilt_blue' | 'linen' | 'rug' | 'books' | 'lamp' | 'cutcap' | 'crockery'
   // more buildings
@@ -29,6 +30,12 @@ export type KitMaterialId = 'timber_lap' | 'trim' | 'fieldstone' | 'metal_roof' 
   'art_mountains' | 'art_sunset' | 'art_lake' | 'photo_family' | 'photo_couple' | 'poster_map' | 'poster_seeds' | 'sampler' | 'curtain' | 'curtain_red' | 'flowers'
   // greenhouse and orchard
   | 'polycarb' | 'aluminum' | 'fruit'
+  // the dome shells' own glazing (a copy of glass and polycarb, so frost and bleaching in game/fx/DomeShell.ts leave a house's windows and the greenhouses alone)
+  | 'dome_glass' | 'dome_polycarb'
+  // the entrance complex's cool painted steel (airlock lining, gates): matte, low metalness, so it reads grey and never picks up the warm cast or the planks' brown
+  | 'panel_steel' | 'panel_dark' | 'panel_light'
+  // the arcology's clear polycarbonate-composite armor panel (sim/dome/): faintly blue, lit from within at night
+  | 'arcology'
   // the orchard's other fruit and its blossom (sim/orchard.ts: each kind blooms and ripens in its own weeks)
   | 'fruit_cherry' | 'fruit_plum' | 'blossom_apple' | 'blossom_pear' | 'blossom_cherry' | 'blossom_plum'
   // the pond, its fish and crayfish, the flock
@@ -48,15 +55,22 @@ export type KitMaterialId = 'timber_lap' | 'trim' | 'fieldstone' | 'metal_roof' 
   // housing styles (sim/housingStyles.ts): painted standing-seam roofs, rammed earth, lime plaster
   | 'metal_roof_green' | 'metal_roof_grey' | 'adobe' | 'plaster'
   // a house's shipping container, painted (less metal sheen than the perimeter's)
-  | 'shell_blue' | 'shell_rust' | 'shell_tan' | 'shell_green';
+  | 'shell_blue' | 'shell_rust' | 'shell_tan' | 'shell_green'
+  // warm interiors (game/atmosphere/hearth.ts): per-room colour temperatures of the lit window, the light a lamp or a window
+  // throws on the floor, porch and yard (additive, soft-edged, per building), and the fire's glow and its pool on the floor
+  | 'glow_oil_b' | 'glow_oil_c' | 'glow_electric_b' | 'glow_electric_c'
+  | 'spill_glow' | 'spill_oil' | 'spill_oil_b' | 'spill_oil_c' | 'spill_electric' | 'spill_electric_b' | 'spill_electric_c' | 'spill_off'
+  | 'hearth_glow'
+  // cosy decor: a woollen throw, dried herbs, a braid of garlic, a pot of tea
+  | 'wool_grey' | 'herb_green' | 'herb_dry' | 'garlic';
 
-/** World units covered by one texture repeat. */
+/** World units covered by one texture repeat. Fieldstone: 0.14 u (84 cm) a repeat, so a stone is 5-12 cm in world units (30-70 cm was bigger than a head). */
 const TEX_WORLD: Partial<Record<KitMaterialId, number>> = {
-  timber_lap: 0.5, fieldstone: 0.5, metal_roof: 0.5, metal_roof_green: 0.5, metal_roof_grey: 0.5, adobe: 0.9, plaster: 0.5, deck: 0.5, door: 0.2,
+  timber_lap: 0.5, fieldstone: 0.14, metal_roof: 0.5, metal_roof_green: 0.5, metal_roof_grey: 0.5, adobe: 0.9, plaster: 0.5, deck: 0.5, door: 0.2,
   curtain: 0.15, curtain_red: 0.15, hedge: 0.25, hedge2: 0.25,
   pine_panel: 0.5, quilt_red: 0.12, quilt_blue: 0.12, rug: 0.3, books: 0.1,
   lap_white: 0.5, vinyl: 0.5, shingle: 0.5,
-  concrete: 0.6, whitewash: 0.5, wet_concrete: 0.6, metal_siding: 0.5, container_red: 0.4, container_blue: 0.4, container_green: 0.4, container_tan: 0.4, container_black: 0.4, container_rust: 0.4, shell_blue: 0.4, shell_rust: 0.4, shell_tan: 0.4, shell_green: 0.4, log_wall: 0.5, board_batten: 0.5, wire_mesh: 0.15, straw: 0.3, soil: 0.4, earth: 0.8, pegboard: 0.2,
+  panel_steel: 0.36, panel_dark: 0.36, panel_light: 0.36, concrete: 0.6, whitewash: 0.5, wet_concrete: 0.6, metal_siding: 0.5, container_red: 0.4, container_blue: 0.4, container_green: 0.4, container_tan: 0.4, container_black: 0.4, container_rust: 0.4, shell_blue: 0.4, shell_rust: 0.4, shell_tan: 0.4, shell_green: 0.4, log_wall: 0.5, board_batten: 0.5, wire_mesh: 0.15, straw: 0.3, soil: 0.4, earth: 0.8, pegboard: 0.2,
   // 1 repeat: a 1.5 × 1.5 m patch of pea gravel; 2 × 2 pavers of 45 cm; 1.8 m of 13 cm floorboards
   gravel: 0.25, pavers: 0.15, floorboards: 0.3,
 };
@@ -73,6 +87,34 @@ function canvas(n: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
 }
 
 const rgb = (r: number, g: number, b: number) => `rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`;
+
+
+/**
+ * Armored steel plating, as a 2 x 2 sheet of plates: panel seams with a bevel highlight, rows of rivets with rust-free streaks beneath them, brushed grain, scuffs and
+ * edge wear, grime pooled at each plate's foot. Painted near-white so the material color tints it; `tone` shifts the base brightness (the kit's light, mid and dark panels).
+ */
+function paintPanelSteel(seed: number, tone: number): () => HTMLCanvasElement {
+  return () => {
+    const N = 256, h = N / 2, [c, g] = canvas(N), r = lcg(seed);
+    for (let py = 0; py < 2; py++) for (let px = 0; px < 2; px++) {
+      const x0 = px * h, y0 = py * h, t = tone * (0.93 + r() * 0.07);
+      g.fillStyle = rgb(236 * t, 238 * t, 241 * t); g.fillRect(x0, y0, h, h);
+      for (let k = 0; k < 90; k++) { const yy = y0 + r() * h, a = 0.05 + r() * 0.08; g.fillStyle = r() < 0.5 ? `rgba(255,255,255,${a})` : `rgba(20,26,34,${a})`; g.fillRect(x0 + r() * h * 0.3, yy, h * (0.4 + r() * 0.6), 0.7); }   // brushed grain
+      const gr = g.createLinearGradient(0, y0, 0, y0 + h); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.7, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(30,26,22,0.30)');
+      g.fillStyle = gr; g.fillRect(x0, y0, h, h);                                                                                          // grime at the plate's foot
+      for (let i = 0; i < 4; i++) for (const [rx, ry] of [[x0 + 8 + i * (h - 16) / 3, y0 + 7], [x0 + 8 + i * (h - 16) / 3, y0 + h - 7]] as const) {
+        g.fillStyle = 'rgba(25,30,38,0.75)'; g.beginPath(); g.arc(rx, ry, 2.1, 0, Math.PI * 2); g.fill();                                   // rivet
+        g.fillStyle = 'rgba(255,255,255,0.55)'; g.beginPath(); g.arc(rx - 0.6, ry - 0.7, 0.9, 0, Math.PI * 2); g.fill();
+        if (r() < 0.5) { g.fillStyle = 'rgba(40,34,28,0.22)'; g.fillRect(rx - 0.8, ry + 2, 1.6, 6 + r() * 16); }                              // a streak below it
+      }
+      for (let k = 0; k < 5; k++) { g.strokeStyle = `rgba(255,255,255,${0.25 + r() * 0.25})`; g.lineWidth = 0.7; g.beginPath(); const sx = x0 + r() * h, sy = y0 + r() * h; g.moveTo(sx, sy); g.lineTo(sx + 6 + r() * 14, sy + (r() - 0.5) * 6); g.stroke(); }  // scuffs
+      g.fillStyle = 'rgba(15,20,28,0.8)'; g.fillRect(x0, y0, h, 1.6); g.fillRect(x0, y0, 1.6, h);                                          // the seam
+      g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(x0 + 1.6, y0 + 1.6, h - 1.6, 1); g.fillRect(x0 + 1.6, y0 + 1.6, 1, h - 1.6);     // its bevel
+      g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(x0 + h - 2.2, y0, 1.6, h); g.fillRect(x0, y0 + h - 2.2, h, 1.6);                  // edge wear
+    }
+    return c;
+  };
+}
 
 /**
  * Lap siding: horizontal boards ~20 cm exposure (0.033 u → 15 boards per
@@ -158,7 +200,15 @@ function paintMetalRoof(base: [number, number, number] = [122, 52, 40]): HTMLCan
     g.fillRect(i * pw, 0, 2, N);
     g.fillStyle = 'rgba(40,15,10,0.6)';
     g.fillRect(i * pw + 2, 0, 3, N);
+    // the clip screws along each seam (a head every ~35 cm of run: 3 mm washers on a 43 cm panel)
+    for (let y = 18 + (i % 2) * 20; y < N; y += 64) {
+      g.fillStyle = 'rgba(25,20,18,0.8)'; g.beginPath(); g.arc(i * pw + pw * 0.5, y, 2.2, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(235,225,215,0.5)'; g.fillRect(i * pw + pw * 0.5 - 1, y - 1.5, 1.2, 1.2);
+    }
   }
+  // a lap where two sheets overlap, a thin shadow line with a bright lip
+  g.fillStyle = 'rgba(20,10,8,0.45)'; g.fillRect(0, 128, N, 1.5);
+  g.fillStyle = 'rgba(235,215,205,0.3)'; g.fillRect(0, 129.5, N, 1);
   return c;
 }
 
@@ -514,7 +564,12 @@ function paintShingle(): HTMLCanvasElement {
     }
     g.fillStyle = 'rgba(15,15,15,0.6)'; g.fillRect(0, j * rh + rh - 2, N, 2);
     for (let k = 0; k < 3; k++) if (r() < 0.4) { g.fillStyle = 'rgba(90,110,60,0.3)'; g.fillRect(r() * N, j * rh, 10 + r() * 20, rh); }
+    // the slots that split each course into tabs, and a few nail heads in the course above
+    g.fillStyle = 'rgba(12,12,12,0.55)';
+    for (let i = -1; i < 9; i++) for (const f of [1 / 3, 2 / 3]) g.fillRect(i * tw + (j % 2) * tw / 2 + tw * f, j * rh + rh * 0.38, 1.4, rh * 0.62);
   }
+  // granules: grit in the asphalt, fine enough that the normal map reads it as a rough surface
+  for (let k = 0; k < 2600; k++) { const v = 40 + r() * 70; g.fillStyle = `rgba(${v},${v},${v},0.35)`; g.fillRect(r() * N, r() * N, 1, 1); }
   return c;
 }
 
@@ -717,6 +772,45 @@ function paintSolar(): HTMLCanvasElement {
 
 const _cache = new Map<KitMaterialId, THREE.MeshStandardMaterial>();
 
+/** Colours of the lit window by room (the three colour temperatures of game/atmosphere/hearth.ts `roomVariant`). */
+const GLOW_COLOR: Partial<Record<KitMaterialId, THREE.Color>> = {
+  glow_oil_b: new THREE.Color(1.0, 0.5, 0.2), glow_oil_c: new THREE.Color(1.0, 0.68, 0.33),
+  glow_electric_b: new THREE.Color(1.0, 0.8, 0.56), glow_electric_c: new THREE.Color(1.0, 0.9, 0.74),
+};
+const SPILL_COLOR: Partial<Record<KitMaterialId, THREE.Color>> = {
+  spill_oil: new THREE.Color(1.0, 0.6, 0.27), spill_oil_b: new THREE.Color(1.0, 0.5, 0.2), spill_oil_c: new THREE.Color(1.0, 0.68, 0.33),
+  spill_electric: new THREE.Color(1.0, 0.86, 0.66), spill_electric_b: new THREE.Color(1.0, 0.8, 0.56), spill_electric_c: new THREE.Color(1.0, 0.9, 0.74),
+};
+
+let _pool: THREE.CanvasTexture | null = null;
+/** A soft round pool of light (white centre to nothing at the edge, smooth falloff): the emissive map of every spill and hearth pool. */
+function poolTexture(): THREE.CanvasTexture {
+  if (_pool) return _pool;
+  const n = 64, c = document.createElement('canvas');
+  c.width = c.height = n;
+  const x = c.getContext('2d')!, g = x.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
+  for (const [t, a] of [[0, 1], [0.25, 0.7], [0.55, 0.28], [0.8, 0.07], [1, 0]] as const) g.addColorStop(t, `rgba(255,255,255,${a})`);
+  x.fillStyle = '#000'; x.fillRect(0, 0, n, n);   // (the emissive map reads colour, not alpha: black outside, the falloff as grey)
+  x.fillStyle = g; x.fillRect(0, 0, n, n);
+  _pool = new THREE.CanvasTexture(c);
+  _pool.colorSpace = THREE.SRGBColorSpace;
+  return _pool;
+}
+
+/** Shared flicker clock for the hearth materials (seconds), set by setWindowGlow. */
+const HEARTH_T = { value: 0 };
+/** Fire light that moves: the emissive is modulated by a few travelling sines of the position, so the glow licks instead of pulsing flat. */
+function patchFlicker(m: THREE.MeshStandardMaterial): void {
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uHearthT = HEARTH_T;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vHearthP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHearthP = (modelMatrix * vec4(position, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uHearthT;\nvarying vec3 vHearthP;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float fl = 0.80 + 0.12 * sin(uHearthT * 9.0 + vHearthP.x * 55.0 + vHearthP.z * 40.0) + 0.08 * sin(uHearthT * 23.0 + vHearthP.y * 90.0 + vHearthP.x * 30.0); totalEmissiveRadiance *= fl; }');
+  };
+  m.customProgramCacheKey = () => 'hearth_flicker';
+}
+
+
 function texMat(id: KitMaterialId, paint: () => HTMLCanvasElement, strength: number, roughness: number, metalness = 0, ns = 1): THREE.MeshStandardMaterial {
   const cv = paint();
   const map = new THREE.CanvasTexture(cv);
@@ -753,13 +847,35 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
     // see-through (rooms are furnished); a little reflection, warm glow from the lamps at night
     case 'glass': m = new THREE.MeshStandardMaterial({ color: 0x9fb4c0, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.28, depthWrite: false }); break;
     // lit windows from outside: one-sided (faces out), invisible by day
-    case 'glow': m = new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 1, transparent: true, opacity: 0, depthWrite: false, emissive: new THREE.Color(1.0, 0.72, 0.42), emissiveIntensity: 0, side: THREE.FrontSide }); m.visible = false; break;
+    case 'glow': m = new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 1, transparent: true, opacity: 0, depthWrite: false, emissive: new THREE.Color(1.0, 0.72, 0.42), emissiveMap: glowAtlas(), emissiveIntensity: 0, side: THREE.FrontSide }); m.visible = false; break;
     // per-building window light (atmosphere/nightLife): oil lamp, electric light, blackout curtain, dark
     case 'glow_oil': case 'glow_electric': case 'glow_curtain': case 'glow_off': {
       const e = id === 'glow_oil' ? new THREE.Color(1.0, 0.6, 0.27) : id === 'glow_electric' ? new THREE.Color(1.0, 0.86, 0.66) : new THREE.Color(0.32, 0.12, 0.05);
-      m = new THREE.MeshStandardMaterial({ color: id === 'glow_curtain' ? 0x1a1512 : 0x000000, roughness: 1, transparent: true, opacity: 0, depthWrite: false, emissive: e, emissiveIntensity: 0, side: THREE.FrontSide });
+      m = new THREE.MeshStandardMaterial({ color: id === 'glow_curtain' ? 0x1a1512 : 0x000000, roughness: 1, transparent: true, opacity: 0, depthWrite: false, emissive: e, emissiveMap: glowAtlas(), emissiveIntensity: 0, side: THREE.FrontSide });
       m.visible = false; break;
     }
+    // the light a lit room throws outside and on its floor: a soft additive pool, invisible until the building's lamp is lit
+    // (Atmosphere swaps the per-building variants); 'spill_glow' is what a building is built with
+    case 'spill_glow': case 'spill_off': case 'spill_oil': case 'spill_oil_b': case 'spill_oil_c': case 'spill_electric': case 'spill_electric_b': case 'spill_electric_c': {
+      m = new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 1, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, emissive: SPILL_COLOR[id] ?? new THREE.Color(1, 0.6, 0.27), emissiveMap: poolTexture(), emissiveIntensity: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      // (an instance color tints the pool's light: the arcology's purple-white grow-light pool; other pools have no instance color and are unchanged)
+      m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_INSTANCING_COLOR\ntotalEmissiveRadiance *= vColor;\n#endif'); };
+      m.customProgramCacheKey = () => 'spillTint1';
+      m.visible = false; break;
+    }
+    // per-room colour temperature of the lit window (oil 2000-2400 K, electric 2700-3300 K)
+    case 'glow_oil_b': case 'glow_oil_c': case 'glow_electric_b': case 'glow_electric_c': {
+      m = new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 1, transparent: true, opacity: 0, depthWrite: false, emissive: GLOW_COLOR[id], emissiveMap: glowAtlas(), emissiveIntensity: 0, side: THREE.FrontSide });
+      m.visible = false; break;
+    }
+    // the fire: the glow in the stove door and the pool it throws on the floor (one additive, flickering mesh per home); lit by the hearth's fire level, not the lamp
+    case 'hearth_glow': { m = new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 1, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, emissive: new THREE.Color(1.0, 0.3, 0.05), emissiveMap: poolTexture(), emissiveIntensity: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); patchFlicker(m); m.visible = false; break; }
+    case 'wool_grey': m = new THREE.MeshStandardMaterial({ color: 0x8a8782, roughness: 1 }); break;
+    case 'herb_green': m = new THREE.MeshStandardMaterial({ color: 0x5f7a45, roughness: 0.95 }); break;
+    case 'herb_dry': m = new THREE.MeshStandardMaterial({ color: 0x9a8a55, roughness: 0.95 }); break;
+    case 'garlic': m = new THREE.MeshStandardMaterial({ color: 0xe6dcc6, roughness: 0.85 }); break;
+    // the winter roof: snow slabs that rise with the snow and icicles on the gutters; not drawn (material.visible) until it snows
+    case 'snow': { const mm = new THREE.MeshStandardMaterial({ color: 0xf1f5fa, roughness: 0.92 }); mm.visible = false; patchSnowSlab(mm); m = mm; break; }
     case 'pine_panel': m = texMat(id, paintPinePanel, 1.2, 0.7); break;
     case 'wood_dark': m = new THREE.MeshStandardMaterial({ color: 0x5a3b24, roughness: 0.6 }); break;
     case 'wood_mid': m = new THREE.MeshStandardMaterial({ color: 0x9a6a3e, roughness: 0.65 }); break;
@@ -792,6 +908,9 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
     case 'pegboard': m = texMat(id, paintPegboard, 1, 0.8); break;
     case 'crop': m = new THREE.MeshStandardMaterial({ color: 0x4f8a34, roughness: 0.85 }); break;
     case 'grain': m = new THREE.MeshStandardMaterial({ color: 0xb8913f, roughness: 0.9 }); break;
+    case 'panel_steel': m = texMat(id, paintPanelSteel(201, 1), 1.6, 0.55, 0.2, 0.9); (m as THREE.MeshStandardMaterial).color.set(0x6a7c90); (m as THREE.MeshStandardMaterial).emissive.set(0x546474); break;
+    case 'panel_dark': m = texMat(id, paintPanelSteel(202, 0.9), 1.6, 0.6, 0.2, 0.9); (m as THREE.MeshStandardMaterial).color.set(0x3e4a5a); (m as THREE.MeshStandardMaterial).emissive.set(0x40505f); break;
+    case 'panel_light': m = texMat(id, paintPanelSteel(203, 1), 1.4, 0.45, 0.25, 0.8); (m as THREE.MeshStandardMaterial).color.set(0xb4c2d0); (m as THREE.MeshStandardMaterial).emissive.set(0x606e7c); break;
     case 'steel': m = new THREE.MeshStandardMaterial({ color: 0x7c8186, roughness: 0.4, metalness: 0.75 }); break;
     case 'copper': m = new THREE.MeshStandardMaterial({ color: 0xb8734a, roughness: 0.35, metalness: 0.85 }); break;
     case 'lead': m = new THREE.MeshStandardMaterial({ color: 0x4f5659, roughness: 0.55, metalness: 0.5 }); break;
@@ -824,6 +943,9 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
     case 'hedge': m = texMat(id, paintLeaves([52, 84, 44], 131), 3.5, 0.9, 0, 1.6); break;
     case 'hedge2': m = texMat(id, paintLeaves([70, 96, 48], 137), 3.5, 0.9, 0, 1.6); break;
     // twin-wall polycarbonate: milky, lets the light through, seen from both sides
+    case 'arcology': m = new THREE.MeshStandardMaterial({ color: 0xc4e8f4, roughness: 0.1, metalness: 0.35, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide, emissive: new THREE.Color(0.18, 0.5, 0.62), emissiveIntensity: 0.12 }); break;
+    case 'dome_glass': m = new THREE.MeshStandardMaterial({ color: 0x9fb4c0, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.28, depthWrite: false }); break;
+    case 'dome_polycarb': m = new THREE.MeshStandardMaterial({ color: 0xdfeef0, roughness: 0.25, metalness: 0.05, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide }); break;
     case 'polycarb': m = new THREE.MeshStandardMaterial({ color: 0xdfeef0, roughness: 0.25, metalness: 0.05, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide }); break;
     case 'aluminum': m = new THREE.MeshStandardMaterial({ color: 0xc4c8cc, roughness: 0.35, metalness: 0.7 }); break;
     case 'fruit': m = new THREE.MeshStandardMaterial({ color: 0xc23a22, roughness: 0.45 }); break;
@@ -888,18 +1010,45 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
   return m;
 }
 
-/** Interior lights behind the glass (0 = off … 1 = a warm lit room at night). */
-export function setWindowGlow(k: number, time = 0): void {
+/**
+ * Interior lights behind the glass (0 = off … 1 = a warm lit room at night).
+ * `warmth` 0–1 is the compound's sense of safety (atmosphere/hearth.ts): lamps dim and the fire sinks as it falls.
+ * `fire` 0–1 is how hard the stoves and hearths burn (hearth.ts `fireLevel`).
+ */
+export function setWindowGlow(k: number, time = 0, warmth = 1, fire = 0): void {
+  const lw = 0.3 + 0.7 * Math.max(0, Math.min(1, warmth));
+  const kk = k * lw;
   const g = _cache.get('glow');
-  if (g) { g.emissiveIntensity = 1.1 * k; g.opacity = Math.min(0.9, k * 1.2); g.visible = k > 0.02; }
+  if (g) { g.emissiveIntensity = 1.1 * kk; g.opacity = Math.min(0.9, kk * 1.2); g.visible = kk > 0.02; }
   const l = _cache.get('lamp');
-  if (l) l.emissiveIntensity = 0.4 + 2.6 * k;
+  if (l) l.emissiveIntensity = 0.4 + 2.6 * kk;
+  // the lifted self-light of the painted panel steel (so shaded gates read by day) fades with the daylight: a dim blue-gray at night, never glowing
+  for (const id of ['panel_steel', 'panel_dark', 'panel_light'] as const) { const ps = _cache.get(id) as THREE.MeshStandardMaterial | undefined; if (ps) ps.emissiveIntensity = 0.1 + 0.9 * (1 - Math.max(0, Math.min(1, k))); }
+  const ar = _cache.get('arcology');
+  if (ar) ar.emissiveIntensity = 0.12 + 0.3 * kk;
   // an oil lamp's flame breathes; electric light holds steady; a blackout curtain lets a glimmer round its edges
   const flick = 0.9 + 0.06 * Math.sin(time * 7.1) + 0.04 * Math.sin(time * 17.3 + 1.3);
-  const o = _cache.get('glow_oil');
-  if (o) { o.emissiveIntensity = 0.95 * k * flick; o.opacity = Math.min(0.88, k * 1.2); o.visible = k > 0.02; }
-  const e = _cache.get('glow_electric');
-  if (e) { e.emissiveIntensity = 1.5 * k; e.opacity = Math.min(0.92, k * 1.3); e.visible = k > 0.02; }
+  for (const id of ['glow_oil', 'glow_oil_b', 'glow_oil_c'] as const) {
+    const o = _cache.get(id);
+    if (o) { o.emissiveIntensity = 0.95 * kk * flick; o.opacity = Math.min(0.88, kk * 1.2); o.visible = kk > 0.02; }
+  }
+  for (const id of ['glow_electric', 'glow_electric_b', 'glow_electric_c'] as const) {
+    const e = _cache.get(id);
+    if (e) { e.emissiveIntensity = 1.5 * kk; e.opacity = Math.min(0.92, kk * 1.3); e.visible = kk > 0.02; }
+  }
   const c = _cache.get('glow_curtain');
   if (c) { c.emissiveIntensity = 0.05 * k; c.opacity = Math.min(0.97, k * 2); c.visible = k > 0.02; }
+  // the light on the porch, the yard and the floor: oil breathes with the lamp, electric holds
+  for (const id of ['spill_oil', 'spill_oil_b', 'spill_oil_c'] as const) {
+    const o = _cache.get(id);
+    if (o) { o.opacity = Math.min(0.55, kk * 0.5) * flick; o.visible = kk > 0.02; }
+  }
+  for (const id of ['spill_electric', 'spill_electric_b', 'spill_electric_c'] as const) {
+    const e = _cache.get(id);
+    if (e) { e.opacity = Math.min(0.55, kk * 0.55); e.visible = kk > 0.02; }
+  }
+  // the fire: flickers in place (shader), sinks faster than the lamps as safety falls
+  HEARTH_T.value = time;
+  const h = _cache.get('hearth_glow');
+  if (h) { h.opacity = Math.min(0.7, 0.7 * fire); h.emissiveIntensity = 1.0; h.visible = fire > 0.03; }
 }

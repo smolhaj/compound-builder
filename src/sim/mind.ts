@@ -56,7 +56,9 @@ import { tension } from './disaster';
 import { eveningHelps, sharedPoints, wearKits, type KitId } from './evenings';
 import { drilledOf } from './courses';
 import { comfortPoints } from './comfort';
+import { ritualHelp } from './rituals';
 import { bondHelp, bondsRift } from './bonds';
+import { backingFreeze, hasTrait, rivalFriction, temperFit, temperGrief, temperReading, TEMPER } from './temperament';
 
 export type TraumaKind = 'raid' | 'wounded' | 'killed' | 'execution' | 'captivity' | 'witness' | 'disaster';
 export type BreakKind = 'irritable' | 'withdrawn' | 'panic' | 'burnout' | 'reckless';
@@ -279,6 +281,7 @@ export function mindWork(s: GameState, pid: string): number {
   if (ps.stress >= 70) f *= 0.92;
   const R = s.mind!.rift;
   if (R && (R.a === pid || R.b === pid)) f *= 0.93;
+  f *= rivalFriction(s, pid);   // a rival on the same duty beside them (temperament.ts)
   return Math.max(0.2, f);
 }
 /**
@@ -290,11 +293,15 @@ export function fightNerves(s: GameState, p: Person): { freeze: number; shelter:
   if (!ps) return { freeze: 0, shelter: false };
   const vet = backgroundOf(p) !== null;
   // a household that drills (sim/courses.ts) freezes less at the alarm: everyone knows where to go and what to do
-  const freeze = ((ps.trauma / 100) * (vet ? 1.5 : 4) + Math.max(0, ps.stress - 40) / 60 * (vet ? 0.4 : 1.2)) * (1 - 0.45 * drilledOf(s, p.id));
+  const freeze = ((ps.trauma / 100) * (vet ? 1.5 : 4) + Math.max(0, ps.stress - 40) / 60 * (vet ? 0.4 : 1.2)) * (1 - 0.45 * drilledOf(s, p.id)) * backingFreeze(s, p.id) * (hasTrait(p, 'steady_hands') ? TEMPER.steadyFreeze : 1);
   return { freeze, shelter: breaking(s, ps)?.kind === 'panic' };
 }
 /** The roster's view of a person: 1 = fine, 0 = should not be given this duty now. */
 export function mindFit(s: GameState, pid: string, duty: Duty): number {
+  const t = temperFit({ id: pid, first: s.people.find(x => x.id === pid)?.first ?? '' }, duty);
+  return t * mindFitBase(s, pid, duty);
+}
+function mindFitBase(s: GameState, pid: string, duty: Duty): number {
   const ps = s.mind?.psyche[pid];
   if (!ps) return 1;
   const b = breaking(s, ps);
@@ -320,7 +327,7 @@ export function takeRestDay(s: GameState): string | null {
   return null;
 }
 /** The duties that do not wait for a rest day. */
-export const ESSENTIAL: ReadonlySet<Duty> = new Set<Duty>(['sleep', 'meal', 'leisure', 'school', 'livestock', 'kitchen', 'pets', 'watch', 'medic']);
+export const ESSENTIAL: ReadonlySet<Duty> = new Set<Duty>(['sleep', 'meal', 'leisure', 'school', 'livestock', 'kitchen', 'pets', 'watch', 'medic', 'post']);
 
 /** A word for the Family tab: how they are. */
 export function moodText(s: GameState, p: Person): string {
@@ -350,11 +357,11 @@ export function griefFor(s: GameState, p: Person): number {
     if (!lost) continue;
     const n = needsOf(s, l.id);
     if (n?.left) continue;
-    sum += griefPoints(l.mourned, s.clock.t - l.at) * closeness(p, lost);
+    sum += griefPoints(l.mourned, s.clock.t - l.at) * Math.max(closeness(p, lost), l.close?.includes(p.id) ? 0.8 : 0);
   }
   // a child taken is a loss nobody has closed
   for (const q of s.people) { const n = needsOf(s, q.id); if (n?.taken && n.died != null && !lossesOf(s).some(l => l.id === q.id)) sum += 14 * closeness(p, q); }
-  return Math.min(30, sum);
+  return Math.min(30, sum * temperGrief(p));
 }
 
 // ── the day's reading ──
@@ -421,6 +428,7 @@ export function reading(s: GameState, p: Person, sleeping: ReturnType<typeof sle
   h('work that means something', !p.kid && meaningful ? 3 : 0);
   h('passing a trade on', row.filter(d => d === 'mentor').length >= 2 ? 5 : 0);
   if (p.kid) h('school, bedtime and a parent near', (row.filter(d => d === 'school' || d === 'mentor').length >= 2 ? 3 : 0) + (row.filter(d => d === 'sleep').length >= 9 ? 2 : 0) + (living.some(q => !q.kid && closeness(p, q) >= 1) ? 2 : 0));
+  h('family evenings', ritualHelp(s.rituals?.score[p.id] ?? 0));
   h('a dog', dogEffects(s, p.id).morale > 0 ? (p.kid ? 3 : 2) : 0);
   const mate = p.partner ? person(s, p.partner) : undefined;
   h('someone close', mate && here(s, mate) ? 2 : living.some(q => q !== p && closeness(p, q) >= 0.8) ? 1.5 : 0);
@@ -429,6 +437,9 @@ export function reading(s: GameState, p: Person, sleeping: ReturnType<typeof sle
   h('a roof of their own', s.structures.some(x => isFinished(x) && isHome(x.kind)) ? 2 : 0);
   const lead = bestLevel(s, 'leadership');
   h('someone steady in charge', lead >= 4 ? Math.min(4, lead - 2) : 0);
+  const tr = temperReading(p, threat >= 1 || sinceFight < 14);
+  for (const [l2, v] of tr.helps) h(l2, v);
+  for (const [l2, v] of tr.weighs) w(l2, v);
   const res = resilienceOf(s, p);
   const wsum = weighs.reduce((a, x) => a + x[1], 0), hsum = helps.reduce((a, x) => a + x[1], 0);
   void ps;

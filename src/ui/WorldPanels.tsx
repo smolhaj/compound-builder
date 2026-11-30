@@ -13,11 +13,17 @@ import { litersText } from '../sim/format';
 import { tripPlan, VEHICLES } from '../sim/vehicles';
 import { askPrice, CURRENCY, daysToMarket, goodName, goProblem, goToMarket, MARKET_KM, haggle, isMarketDay, marketOpen, marketPrices, mhave, refuses, type DealMode, type MarketGood } from '../sim/market';
 import { BAG_BASE, BAG_GOODS } from '../sim/tradeGoods';
+import { balanceLine, callInFavor, favorProblem } from '../sim/neighborLedger';
+import { grudgeLine, parley, parleyProblem } from '../sim/neighborGrudge';
+import { offerFor, repay, swap, swapProblem } from '../sim/neighborTrade';
+import { seasonNote } from '../sim/barterSeason';
 import { answerCallout, askPact, joinGroup, joinGroupProblem, leaveGroup, leavePact, PACT_MIN, stateWord, surname } from '../sim/neighborLife';
 import { inPact } from '../sim/pact';
+import { verifyRumor } from '../sim/cyberMath';
+import { radioSet } from '../sim/radio';
 import { clarity, openRumors, roadRisk, scoutProblem, sendScout } from '../sim/rumors';
 import { pluralize } from '../sim/words';
-import { gallonsText, kmText } from '../sim/units';
+import { gallonsText, kmText, remText } from '../sim/units';
 
 const DIM = 'rgba(238,238,238,0.6)', LINE = 'rgba(255,255,255,0.08)';
 const TONE = { good: '#a8d080', warn: '#f0c070', bad: '#f08060' } as const;
@@ -76,7 +82,7 @@ export function ScavengeSection() {
       const r = riskOf(game, x, Math.max(1, team.length));
       const w = riskWord(r);
       const picked = pickedOver(x);
-      const tip = [`Someone else there ${pct(r.people)}`, x.claim?.known ? `${cap(x.claim.crew)} hold it` : '', `dogs ${pct(r.dogs)}`, `a fall or a nail ${pct(r.hurt)}`, r.fallout > 0 ? `fallout ≈ ${Math.round(r.fallout * 1000)} mSv each` : '', r.sickness > 0 ? `sickness ${pct(r.sickness)}` : ''].filter(Boolean).join(' · ');
+      const tip = [`Someone else there ${pct(r.people)}`, x.claim?.known ? `${cap(x.claim.crew)} hold it` : '', `dogs ${pct(r.dogs)}`, `a fall or a nail ${pct(r.hurt)}`, r.fallout > 0 ? `fallout ≈ ${remText(r.fallout)} each` : '', r.sickness > 0 ? `sickness ${pct(r.sickness)}` : ''].filter(Boolean).join(' · ');
       return <button key={x.id} onClick={() => setSel(x.id === sel ? null : x.id)} title={tip}
         style={{ display: 'block', width: '100%', textAlign: 'left', padding: '4px 6px', marginBottom: 2, borderRadius: 6, border: 0, cursor: 'pointer', background: x.id === sel ? 'rgba(216,201,160,0.22)' : 'rgba(255,255,255,0.04)', color: '#eee', fontSize: 12 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}><span>{cap(x.name)}</span><span style={{ color: DIM }}>{kmText(x.km)}</span></div>
@@ -130,6 +136,8 @@ export function RumorsSection() {
         <Note>{h.text}{h.status === 'unclear' ? ' (nobody could tell)' : ''}</Note>
         <button style={{ ...btn(), opacity: why ? 0.4 : 1 }} disabled={!!why} title={why ?? 'Go and see, on foot. Back tomorrow.'}
           onClick={() => { const w = g.money(d => sendScout(d, h.id, pid)); if (w) alert(w); }}>Go and see</button>
+        {radioSet(game) === 'ham' && <button style={{ ...btn(), marginLeft: 4 }} title="Check it against another net: an hour of the operator, two a day."
+          onClick={() => { const w = g.money(d => verifyRumor(d, h.id)); if (w) alert(w); }}>Verify on ham</button>}
       </div>;
     })}
   </Section>;
@@ -230,7 +238,9 @@ export function NeighborsSection() {
   const c = L?.callout;
   const cn = c ? game.neighbors.find(n => n.id === c.neighbor) : undefined;
   const why = joinGroupProblem(game);
+  const sn = seasonNote(game);
   return <Section title="Neighbors">
+    {sn && <Note>{sn}</Note>}
     {c && cn && <div style={{ padding: 6, marginBottom: 6, borderRadius: 6, background: 'rgba(240,96,80,0.15)' }}>
       <Note tone="bad">The {surname(cn)} place is under attack: {c.raiders} raiders. They're calling for the pact.</Note>
       <Picker game={game} picked={team} set={setTeam} />
@@ -253,6 +263,21 @@ export function NeighborsSection() {
           <Note>{l?.blurb ?? NEIGHBOR_BLURB[n.kind]}</Note>
           {home && <Row label="Household" value={`${n.members} · head ${l?.head ?? '?'} · ${kmText(n.km)} ${n.dir}`} />}
           {home && <Row label="Good at" value={n.skill} />}
+          {home && (() => {
+            const o = offerFor(game, n), bal = balanceLine(game, n.id), sp = swapProblem(game, n.id), fp = favorProblem(game, n.id);
+            const owe = (game.ledger?.houses[n.id]?.credit ?? 0) <= -20;
+            return <div style={{ marginTop: 3 }}>
+              {o && <Note>{o.line}</Note>}
+              {bal && <Note tone={bal.startsWith('You owe') ? 'bad' : 'good'}>{bal}</Note>}
+              {grudgeLine(game, n.id) && <Note tone="bad">{grudgeLine(game, n.id)}</Note>}
+              <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                <button style={{ ...btn(), opacity: sp ? 0.4 : 1 }} title={sp ?? "This week's swap at barter value. One a week per household."} onClick={() => { const w = g.money(d => swap(d, n.id)); if (w) alert(w); }}>Swap</button>
+                {!fp && <button style={btn()} title="They owe you: a work party, or food if the table is thin." onClick={() => { const w = g.money(d => callInFavor(d, n.id)); if (w) alert(w); }}>Call in a favor</button>}
+                {owe && <button style={btn()} title="Settle what you owe in goods." onClick={() => { const w = g.money(d => repay(d, n.id)); if (w) alert(w); }}>Repay</button>}
+                {(game.ledger?.houses[n.id]?.grudge ?? 0) > 0 && <button style={{ ...btn(), opacity: parleyProblem(game, n.id) ? 0.4 : 1 }} title={parleyProblem(game, n.id) ?? 'Go over and talk it down. A good negotiator helps.'} onClick={() => { const w = g.money(d => parley(d, n.id)); if (w) alert(w); }}>Parley</button>}
+              </div>
+            </div>;
+          })()}
           {known.slice(-5).reverse().map((h, i) => <Note key={i}>{day - h.day === 0 ? 'Today' : `${day - h.day} d ago`}{h.how && HOW[h.how] ? ` (${HOW[h.how]})` : ''}: {h.text}</Note>)}
           {!known.length && <Note>Nothing new you've heard.</Note>}
           {home && game.disaster.kind && game.clock.t >= game.disaster.hitAt && <div style={{ display: 'flex', gap: 4, marginTop: 3 }}>

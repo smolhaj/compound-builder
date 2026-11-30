@@ -7,10 +7,12 @@
  * timber, a sickness that comes in with strangers, neighbors who are simply
  * gone. Pure.
  */
+import { domeImmune } from './domeShelter';
+import { heatWellYield } from './slowClimate';
+import { waterWarYield } from './waterWar';
 import { medicalBay } from './richSinks';
-import { burnStructure, isFinished, knockBack } from './construction';
+import { burnStructure, isFinished } from './construction';
 import { insuranceClaim } from './paperwork';
-import { BLUEPRINTS } from './blueprints';
 import { emberFactor } from './housingStyles';
 import { emberK } from './houseHardening';
 import { isHome } from './blueprints';
@@ -18,6 +20,8 @@ import { burnChance } from './fireRisk';
 import { mulberry32 } from './rng';
 import type { GameState } from './state';
 import { threatOn } from './threatState';
+import { fxDaily, fxMedical, fxStructureDamage, fxSupplyMods } from './disasterFx';
+import { feltDaily } from './felt/daily';
 
 /** Growing-season and warmth factor after a full exchange: 1–3 years of nuclear winter. */
 export function winterFactor(s: GameState): { grow: number; cold: number } {
@@ -32,6 +36,8 @@ const hit = (s: GameState, ...k: string[]) => !!s.disaster.kind && k.includes(s.
 
 /** Wells: share of their yield left (drought draws the water table down). */
 export function wellYield(s: GameState, kind: string): number {
+  if (hit(s, 'water_war')) return waterWarYield(s.disaster.variant, kind, since(s));   // (the compact broke, or the aquifer fell: sim/waterWar.ts)
+  if (hit(s, 'runaway_heat')) return heatWellYield(s, kind);   // (the water table falls over years: sim/slowClimate.ts)
   if (!hit(s, 'drought')) return 1;
   const d = since(s);
   return kind === 'well_hand' ? Math.max(0, 1 - d / 45) : Math.max(0.35, 1 - d / 200);
@@ -52,14 +58,13 @@ export function climate(s: GameState): { grow: number; cold: number } {
   // a famine year (sim/threats.ts): a poor harvest across the county, up to a third off at full strength
   const famine = threatOn(s, 'famine');
   grow *= 1 - 0.35 * famine;
-  return { grow, cold };
+  const m = fxSupplyMods(s);
+  return { grow: grow * m.grow, cold: cold + m.cold };
 }
 
 /** How catching the sickness is: per contact at the gate, and spread at home per sick person a day. */
 export function contagion(s: GameState): { contact: number; spread: number } {
-  if (hit(s, 'bioweapon')) return { contact: 0.55, spread: 0.12 };
-  if (hit(s, 'pandemic')) return { contact: 0.25, spread: 0.06 };
-  return { contact: 0, spread: 0 };
+  return fxMedical(s);   // (sim/disasters/pandemic.ts, bioweapon.ts)
 }
 
 /** Someone catches it (from a contact at the gate). */
@@ -82,18 +87,7 @@ export function effectsDay(s: GameState): string[] {
   const r = mulberry32(s.seed * 6007 + day * 3 + 1);
   const out: string[] = [];
   const once = (key: string) => { if (d.done?.includes(key)) return false; (d.done ??= []).push(key); return true; };
-  // ash: long, low-pitched roofs give way under wet ash (about 10 cm of it is enough)
-  if (d.kind === 'ash_winter' && day >= 4 && once('ash_roofs')) {
-    for (const st of s.structures.filter(isFinished)) {
-      if (!['workshop', 'chicken_coop', 'garden'].includes(st.kind) || r() > 0.55) continue;
-      const roof = BLUEPRINTS[st.kind].stages.findIndex(x => x.id === 'roof');
-      if (roof < 0) continue;
-      knockBack(s, st, roof);
-      out.push(`The ${st.kind.replace('_', ' ')} roof came down under the wet ash: it has to be rebuilt.`);
-      const paid = insuranceClaim(s, st, 0.4);
-      if (paid) out.push(paid);
-    }
-  }
+  // (ash on the roofs is a daily load clock now: sim/disasters/ashShared.ts structureDamage, sim/ashfall.ts)
   // the fire front: buildings burn by the fuel round them (trees close in, measured by the world); bunkers and stone don't
   if (d.kind === 'wildfire' && day === 0 && once('fire_front')) {
     const fuel = d.fuel ?? {};
@@ -101,7 +95,7 @@ export function effectsDay(s: GameState): string[] {
       if (st.kind.startsWith('bunker_') || st.kind === 'root_cellar') continue;
       const near = fuel[st.id] ?? 6;
       const p = burnChance(near, emberFactor(st.kind), isHome(st.kind) ? emberK(s) : 1);   // stone, earth and steel shed the embers (sim/housingStyles.ts)
-      if (r() > p) continue;
+      if (r() > p || domeImmune(s, 'fire', { structure: st })) continue;   // the fire stops at the shell of a standing, powered arcology (sim/domeShelter.ts)
       if (!burnStructure(s, st)) continue;
       out.push(st.kind === 'well_drilled' ? 'The pump house over the drilled well burned. The bore and the pump down it came through; the pump house, pressure tank and controls have to be redone.'
         : st.kind === 'well_hand' ? 'The well house burned. The stoned shaft and the hand pump came through; it needs a new roof.' : `The ${st.kind.replace('_', ' ')} burned: embers in the timber${near > 8 ? ' right up against it' : ''}.`);
@@ -114,6 +108,9 @@ export function effectsDay(s: GameState): string[] {
   if (d.kind === 'unknown' && once('vanished')) {
     for (const n of s.neighbors) if (r() < 0.5) { n.status = 'gone'; out.push(`${n.name[0].toUpperCase() + n.name.slice(1)} are gone. Their trucks are still in the drive.`); }
   }
+  // the kind's own daily teeth and its damage to buildings (sim/disasters/<kind>.ts)
+  const fctx = { day, r: mulberry32(s.seed * 6011 + day * 5 + 3), once };
+  out.push(...fxStructureDamage(s, fctx), ...fxDaily(s, fctx), ...feltDaily(s, fctx));
   // sickness spreads at home (a medical bay lets you keep the sick apart)
   const c = contagion(s);
   if (c.spread > 0) {

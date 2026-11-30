@@ -18,6 +18,7 @@ import type { BreachWhere } from './battleTypes';
 import type { CrewKind } from './surrender';
 import type { GameState } from './state';
 import { GATE_SEC, hasGateMotor, hasSallyGate } from './gateSecurity';
+import { HEAVY_BLAST, SHELL_ODDS, airlockDoor } from './dome/siege';
 
 export type BreachHow = 'climb' | 'ram' | 'charge';
 
@@ -53,14 +54,18 @@ export function crewMeans(c: { kind: CrewKind; men: number; organized: boolean; 
 /** A wall's resistance: the chance ONE truck hit (ram) or ONE satchel (blast) opens it, before the counters. */
 export const WALL_RESIST: Record<PerimeterKind, { ram: number; blast: number }> = {
   split_rail: { ram: 0.95, blast: 0.95 }, barbed_wire: { ram: 0.9, blast: 0.95 }, woven_wire: { ram: 0.85, blast: 0.95 }, chain_link: { ram: 0.8, blast: 0.92 },
-  thorn_hedge: { ram: 0.55, blast: 0.85 }, log_palisade: { ram: 0.55, blast: 0.8 }, wrought_iron: { ram: 0.4, blast: 0.7 }, iron_barbed: { ram: 0.4, blast: 0.7 },
-  bar_fence: { ram: 0.4, blast: 0.7 }, container_wall: { ram: 0.28, blast: 0.6 }, container_stack: { ram: 0.14, blast: 0.5 }, steel_wall: { ram: 0.28, blast: 0.5 },
-  electric_steel: { ram: 0.28, blast: 0.5 }, concrete_wall: { ram: 0.18, blast: 0.55 }, stone_wall: { ram: 0.24, blast: 0.5 }, earth_berm: { ram: 0.12, blast: 0.45 },
+  thorn_hedge: { ram: 0.6, blast: 0.9 }, log_palisade: { ram: 0.6, blast: 0.85 }, wrought_iron: { ram: 0.4, blast: 0.7 }, iron_barbed: { ram: 0.4, blast: 0.7 },
+  bar_fence: { ram: 0.4, blast: 0.7 }, container_wall: { ram: 0.3, blast: 0.65 }, container_stack: { ram: 0.14, blast: 0.5 }, steel_wall: { ram: 0.16, blast: 0.42 },
+  electric_steel: { ram: 0.16, blast: 0.42 }, concrete_wall: { ram: 0.12, blast: 0.45 }, stone_wall: { ram: 0.2, blast: 0.45 }, earth_berm: { ram: 0.12, blast: 0.45 },
   creek_bars: { ram: 0.35, blast: 0.6 }, covered_walkway: { ram: 0.5, blast: 0.7 }, covered_bridge: { ram: 0.5, blast: 0.7 },
   // a trench no truck crosses; a charge only fills it in a little
   ditch: { ram: 0, blast: 0.1 }, moat: { ram: 0, blast: 0.05 },
   water_pipe: { ram: 0.95, blast: 0.95 }, power_cable: { ram: 0.95, blast: 0.95 }, escape_tunnel: { ram: 0.2, blast: 0.4 }, underground_passage: { ram: 0.2, blast: 0.4 }, wall_walk: { ram: 0.3, blast: 0.5 },
   tunnel_bridge: { ram: 0.2, blast: 0.4 }, slope_tunnel: { ram: 0.2, blast: 0.4 }, rock_tunnel: { ram: 0.1, blast: 0.3 }, drain_channel: { ram: 0.9, blast: 0.9 },
+  // the shell of a dome (sim/dome/siege.ts): one table there, by tier
+  shell_earthen: SHELL_ODDS.earthen, shell_geodesic: SHELL_ODDS.geodesic, shell_glass: SHELL_ODDS.glass, shell_arcology: SHELL_ODDS.arcology,
+  // a dome link's walkway is clad in its tier's shell and takes the shell's odds (sim/dome/links.ts)
+  link_walk_earthen: SHELL_ODDS.earthen, link_walk_geodesic: SHELL_ODDS.geodesic, link_walk_glass: SHELL_ODDS.glass, link_walk_arcology: SHELL_ODDS.arcology,
 };
 const resistOf = (k: string): { ram: number; blast: number } => WALL_RESIST[k as PerimeterKind] ?? { ram: 0.4, blast: 0.6 };
 
@@ -110,18 +115,21 @@ export function countersOf(s: Pick<GameState, 'stock' | 'perimeter' | 'utilities
 /** The chance one ram opens the target. 0 when nothing can reach it; every counter only lowers it. */
 export function ramOdds(a: { wallKind: string; gate: boolean; difficulty: Difficulty } & MeansCounters): number {
   const d = MEANS_DIFF[a.difficulty] ?? MEANS_DIFF.standard;
-  let p = a.gate ? GATE_BASE.ram - 0.035 * a.gateBarrier : resistOf(a.wallKind).ram;
-  p = Math.max(a.gate ? 0.1 : 0, p);
+  const door = a.gate ? airlockDoor(a.wallKind) : null;   // an airlock's outer door (a dome): its own odds, not a farm gate's
+  let p = door ? door.ram - 0.035 * a.gateBarrier : a.gate ? GATE_BASE.ram - 0.035 * a.gateBarrier : resistOf(a.wallKind).ram;
+  p = Math.max(door ? Math.min(0.1, door.ram) : a.gate ? 0.1 : 0, p);
   if (a.bollards) p *= a.gate ? BOLLARD.gate : BOLLARD.wall;
   p *= 1 - a.vehicleBlocked;
   return Math.max(0, Math.min(0.95, p * d.odds));
 }
 
 /** The chance one satchel opens the target (a bollard does nothing against a charge; a reinforced gate helps a little). */
-export function blastOdds(a: { wallKind: string; gate: boolean; difficulty: Difficulty } & Pick<MeansCounters, 'gateBarrier'>): number {
+export function blastOdds(a: { wallKind: string; gate: boolean; difficulty: Difficulty; /** false: not a heavy crew (see `HEAVY_BLAST`): a glass dome's satchel odds are a tenth. */ heavy?: boolean } & Pick<MeansCounters, 'gateBarrier'>): number {
   const d = MEANS_DIFF[a.difficulty] ?? MEANS_DIFF.standard;
-  const p = a.gate ? Math.max(0.35, GATE_BASE.blast - 0.03 * a.gateBarrier) : resistOf(a.wallKind).blast;
-  return Math.max(0, Math.min(0.95, p * d.odds));
+  const door = a.gate ? airlockDoor(a.wallKind) : null;
+  const p = door ? Math.max(Math.min(0.35, door.blast), door.blast - 0.03 * a.gateBarrier) : a.gate ? Math.max(0.35, GATE_BASE.blast - 0.03 * a.gateBarrier) : resistOf(a.wallKind).blast;
+  const soft = a.heavy === false && a.wallKind === 'shell_glass' ? HEAVY_BLAST.otherwise : 1;
+  return Math.max(0, Math.min(0.95, p * d.odds * soft));
 }
 
 /** The reason an attempt failed, for the card and the scene. */
@@ -178,7 +186,7 @@ export function wallTarget(runs: readonly PerimeterRun[], home: { x: number; z: 
       const den = dir.x * ez - dir.z * ex;
       if (len > 1e-9 && Math.abs(den) > 1e-9) {
         const t = ((ax - home.x) * ez - (az - home.z) * ex) / den, u = ((ax - home.x) * dir.z - (az - home.z) * dir.x) / den;
-        if (t > 1 && t <= maxD && u >= 0 && u <= 1 && (!best || t > best.d)) best = { run, d: t, at: acc + u * len, px: ax + ex * u, pz: az + ez * u, hx: ex / len, hz: ez / len };
+        if (t > (run.kind.startsWith('shell_') ? 0.3 : 1) && t <= maxD && u >= 0 && u <= 1 && (!best || t > best.d)) best = { run, d: t, at: acc + u * len, px: ax + ex * u, pz: az + ez * u, hx: ex / len, hz: ez / len };
       }
       acc += len;
     }

@@ -1,19 +1,27 @@
+import { takePhoto as takePhotoRecord, dropPhoto } from '../sim/photos';
+import { putPhoto, removePhotos, syncVault } from '../sim/save/photoVault';
 import { wipeEnded } from '../sim/wipe';
 import { planProblem } from '../sim/construction';
 import { unscripted } from '../sim/godMode';
 import { dropBridge, routeProblem } from '../sim/terrainFx';
+import { routeThroughDomes } from '../sim/dome/crossing';
+import { clampCells, tierOfKind, type DomeTier } from '../sim/dome/tiers';
+import { gradingCost, isGradedTier } from '../sim/dome/grading';
+import { stampUnderDome, type BunkerSite } from '../sim/dome/bunkerLive';
 import { clearCollapse, strandAway } from '../sim/corridors';
 import { dropRoadBridge, rebuildRoadBridge } from '../sim/roadFx';
 import { interrogate, type Approach, type Question } from '../sim/interrogation';
 import { AFTERMATH_TEXT, joinPrisoner, releasePrisoner, resolveAftermath, type AftermathChoice } from '../sim/aftermath';
-import { dismissCrew, hireCrew } from '../sim/crews';
+import { dismissCrew, hireCrews } from '../sim/crews';
 import { dismissGuard, hireGuard } from '../sim/guards';
 import { setFocus } from '../sim/priority';
 import { orderHookup, placeImprovements } from '../sim/improvements';
 import { claimForWaiting, claimWaitingRig, isRig, type StayKind } from '../sim/joinerHome';
 import { kinOf } from '../sim/kin';
+import { fxChoose } from '../sim/disasterFx';
 import { setEntrance as chooseEntrance } from '../sim/roadEntrance';
 import { applyForPermit } from '../sim/paperwork';
+import { callVote, voteProblem } from '../sim/rules';
 import { permitAffordable } from '../sim/spendGuard';
 import { sweepChimney } from '../sim/upkeep';
 import { stockUpRx } from '../sim/body';
@@ -49,6 +57,8 @@ import { addRazor } from '../sim/razor';
 import { addElectric, addBackup, trimAll, trimRun } from '../sim/wallTops';
 import { cancelResponse, subscribe as subscribeResponse } from '../sim/armedResponse';
 import { foundWatch, leaveWatch } from '../sim/watch';
+import { answerHail, buildBlock, hailPass, removeBlock, setBlockPolicy, type BlockKind, type BlockPolicy, type HailAnswer } from '../sim/roadPassers';
+import { prepare, type PrepKind } from '../sim/roadWarn';
 import { layPaths, pickUpPath, type LaidKind, type LayEdge } from '../sim/paths';
 import { compoundRegion, layFortress, planFortress, type FortressOptions } from '../sim/fortress';
 import type { RingShape } from '../sim/ringShape';
@@ -57,13 +67,16 @@ import { fitProblem, orderFit, plant, repairPump, replaceFried } from '../sim/ut
 /** Reconnection fee to get back on the grid after leaving it. */
 const GRID_RECONNECT = 250;
 import { triggerDisaster, type DisasterKind } from '../sim/disaster';
-import { resolve, type Stance } from '../sim/encounters';
+import { postureOf, resolve, type Stance } from '../sim/encounters';
+import { defaultStance } from '../sim/raidDefault';
 import { buyLand, type LandKind } from '../sim/land';
 import { log } from '../sim/economy';
 import { opsecOf } from '../sim/opsec';
 import { hardenProblem, orderHarden, orderHardenAll, tierOf, type HardenId } from '../sim/hardening';
 import { saveGame, AUTOSAVE } from '../sim/save/saveSystem';
 import { decisionOpen, planningHold, resumeSpeed } from '../sim/clockResume';
+import { retireAndContinue } from '../sim/founded';
+import { feltCardPending } from '../sim/felt/state';
 import { useFeelStore } from './feelStore';
 import { muteFeedback } from '../ui/feel/quiet';
 
@@ -74,6 +87,11 @@ import { muteFeedback } from '../ui/feel/quiet';
  *  playing    the scenes play; the visible game is untouched and the clock reads off the siege timeline
  *  aftermath  the result is committed (the clock advanced once); the report card, then control returns
  */
+/** The earthwork a graded dome pad needs, measured by the world under the cursor (sim/dome/grading.ts). */
+export interface SiteWork { cutCy: number; fillCy: number; wallSf: number }
+/** What the circle ghost says about the spot under the cursor. */
+export interface DomeSite { tier: DomeTier; cells: number; ok: boolean; summary: string; work?: SiteWork; workLine?: string; /** Deep footing the dome pays for bunker pieces already under it (ft, cu yd) and the line the card shows. */ foot?: { ft: number; yd: number; goods?: Record<string, number>; usd?: number }; footLine?: string }
+
 export interface CutsceneState {
   phase: 'prompt' | 'playing' | 'aftermath';
   /** The hour of day the raid arrived, and one line of what you can see and hear. */
@@ -130,6 +148,17 @@ export interface GameStore {
   setPlanOpen: (on: boolean) => void;
   /** Placement feedback for the HUD (null = valid or no tool). */
   toolProblem: string | null;
+  /** The dome diameter the player picked, per tier (footprint cells across; absent = the tier's default). The wheel, +/- keys and the placing card's slider set it. Not saved. */
+  domeCells: Partial<Record<DomeTier, number>>;
+  setDomeCells: (tier: DomeTier, cells: number) => void;
+  /** What the circle ghost says about the spot under the cursor (the placing card shows it). Not saved. */
+  domeSite: DomeSite | null;
+  setDomeSite: (s: DomeSite | null) => void;
+  /** What the spot under the cursor is for a bunker piece placed inside a dome (skirt against floor depth, with the dome or after), and whether the player chose to build it with the dome. Not saved. */
+  bunkerSite: BunkerSite | null;
+  setBunkerSite: (s: BunkerSite | null) => void;
+  bunkerWithDome: boolean;
+  setBunkerWithDome: (on: boolean) => void;
   /** A one-line notice that fades by itself (a refused click: why). Not saved. */
   toast: { text: string; id: number } | null;
   showToast: (text: string) => void;
@@ -179,7 +208,7 @@ export interface GameStore {
   /** Jump ahead by game days (debug / QA). */
   advance: (days: number) => void;
   order: (lines: OrderLine[]) => boolean;
-  plan: (kind: string, x: number, z: number, rot: number) => void;
+  plan: (kind: string, x: number, z: number, rot: number, site?: SiteWork) => void;
   /** The gate card: where the joiners will sleep, and whether the player picks a rig's pad (sim/joinerHome.ts). */
   setStay: (stay: StayKind, placeRig?: boolean) => void;
   /** The world checked the sim's spots for joiners' homes against the terrain (sim/joinerHome.ts). */
@@ -189,6 +218,10 @@ export interface GameStore {
   /** Stake starter-compound pieces (and the yard fence) in one go; each is an ordinary structure afterwards. Returns how many went in. */
   layStarter: (pieces: ReadonlyArray<{ kind: string; x: number; z: number; rot: number }>, yard: WallPlan | null, geo: PropertyGeometry) => number;
   load: (g: GameState) => void;
+  /** Keep a picture of the place in the album with a caption (sim/photos.ts). Null on success, else why not. */
+  keepPhoto: (data: string, caption: string) => string | null;
+  /** Throw an album photo away. */
+  tossPhoto: (id: string) => void;
   /** Speed to pick up again once the decision card that paused the clock is answered (null: stay paused). */
   resumeTo: Speed | null;
   /** Lay out a fence / hedge / wall run for the family to build. */
@@ -216,6 +249,12 @@ export interface GameStore {
   subscribeArmedResponse: () => string | null;
   cancelArmedResponse: () => string | null;
   foundRoadWatch: () => string | null;
+  prepareForVisitors: (kind: PrepKind) => string | null;
+  hailPasser: (id: string) => string | null;
+  answerRoadHail: (how: HailAnswer) => string | null;
+  buildRoadBlock: (kind: BlockKind) => string | null;
+  setRoadBlockPolicy: (p: BlockPolicy) => string | null;
+  removeRoadBlock: () => string | null;
   leaveRoadWatch: () => string | null;
   /** Fit an electric fence on outriggers along a finished wall (sim/wallTops.ts); `backup` adds the sealed battery. */
   addElectric: (id: string, backup: boolean) => string | null;
@@ -248,7 +287,8 @@ export interface GameStore {
   harden: (buildingId: string, upgrade: HardenId, all?: boolean) => string | null;
   repairPump: (id: string) => boolean;
   /** Hire a crew for a building, or send one home. */
-  hire: (buildingId: string) => string | null;
+  /** Hire a crew on a building or a perimeter run; `count` crews side by side on a run. */
+  hire: (buildingId: string, count?: number) => string | null;
   dismiss: (crewId: string) => void;
   hireGuard: () => string | null;
   dismissGuard: () => void;
@@ -294,6 +334,10 @@ export interface GameStore {
   setEntrance: (z: number) => string | null;
   /** Paperwork switches: pull permits for new builds; keep the insurance. */
   setPaper: (k: 'permits' | 'insured', on: boolean) => void;
+  /** Comfort tier (Cozy; sim/estate.ts): a tier, or null to let the savings decide. */
+  setComfort: (tier: import('../sim/estate').ComfortTier | null) => void;
+  /** Put a house rule to a vote (sim/rules.ts); returns the result line, or why not. */
+  callRuleVote: (rule: import('../sim/rules').RuleId, option: string) => string;
   /** Sweep the chimney. */
   sweep: () => void;
   /** Eat what you store (rotate the pantry). */
@@ -315,7 +359,7 @@ export interface GameStore {
   /** Keep or quit an adult's day job (peacetime only). */
   setEmployed: (personId: string, on: boolean) => void;
   /** Free build: start a disaster now, after `warnDays` of warning signs. */
-  trigger: (kind: DisasterKind, warnDays: number) => void;
+  trigger: (kind: DisasterKind, warnDays: number, variant?: string) => void;
   /** Whether the new-game screen is up. */
   setupOpen: boolean;
   /** The shop & money window. */
@@ -328,6 +372,8 @@ export interface GameStore {
   openSchedule: (open: boolean) => void;
   /** Run a daily-life change (roster, templates, gatherings) on a draft; returns why not, or null. */
   daily: (op: (g: GameState) => string | null) => string | null;
+  /** Answer a disaster decision card (`fx` act): the choice is always applied, and the returned line is the note for the player (not a refusal, so `daily` would have thrown the change away). */
+  fxChoice: (choice: string) => string | null;
   /** Run a money operation on a draft (transfer, buy / sell / move metal); returns why not, or null. */
   money: (op: (g: GameState) => string | null) => string | null;
   /** The setup screen offers "Back to my game" (opened from the New button, not at boot). */
@@ -344,6 +390,14 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
   planOpen: false,
   setPlanOpen: (planOpen) => set({ planOpen }),
   toolProblem: null,
+  domeCells: {},
+  setDomeCells: (tier, cells) => set(st => ({ domeCells: { ...st.domeCells, [tier]: clampCells(tier, cells) } })),
+  domeSite: null,
+  setDomeSite: (domeSite) => set({ domeSite }),
+  bunkerSite: null,
+  setBunkerSite: (bunkerSite) => set({ bunkerSite }),
+  bunkerWithDome: true,
+  setBunkerWithDome: (bunkerWithDome) => set({ bunkerWithDome }),
   toast: null,
   showToast: (text) => {
     const id = (get().toast?.id ?? 0) + 1;
@@ -374,7 +428,7 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
   watchRaid: () => {
     const c = get().cutscene, g = get().game;
     if (c?.phase !== 'prompt' || !g.gate.pending) return;
-    const stance = c.stance ?? g.gate.pending.stances[0];
+    const stance = c.stance ?? defaultStance(g.gate.pending.stances, postureOf(g));
     const st = stageRaid(g, stance, undefined, c.orders, c.scoutPlan);
     set({ tool: null, toolProblem: null, shopOpen: false, selected: null, cutscene: { ...c, phase: 'playing', stance, ...fromRaid(st), offer: null, changed: false } });
   },
@@ -428,12 +482,12 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     const feel = useFeelStore.getState();
     if (feel.title || feel.recap) return;
     if (planningHold(get().tool, get().planOpen)) return;   // drawing or placing, or the starter proposal is open: the clock waits (speed kept)
-    if (get().cutscene || get().dayCard !== null || g.clock.speed === 0 || g.gate.pending || g.gate.aftermath || (g.ending && !g.ending.continued)) return;
+    if (get().cutscene || get().dayCard !== null || g.clock.speed === 0 || g.gate.pending || g.gate.aftermath || (g.ending && !g.ending.continued) || feltCardPending(g)) return;
     const days = Math.min(realDt, MAX_DT) / SECONDS_PER_DAY[g.clock.speed];
     const next = step(g, days);
     // someone at the gate: stop the clock until the player decides
     // (and when news of a rescue comes in: the card)
-    const paused = (next.gate.pending && !g.gate.pending) || (next.gate.card && !g.gate.card) || (next.ending && !g.ending);
+    const paused = (next.gate.pending && !g.gate.pending) || (next.gate.card && !g.gate.card) || (next.ending && !g.ending) || (feltCardPending(next) && !feltCardPending(g));
     // the collapse hits: the day-it-happened card, and the clock waits for the player
     const hitNow = !!next.disaster.kind && g.clock.t < g.disaster.hitAt && next.clock.t >= next.disaster.hitAt && get().dayCardSeen !== next.disaster.hitAt;
     if (paused || hitNow) next.clock = { ...next.clock, speed: 0 };
@@ -454,16 +508,20 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     if (ok) { set({ game: g }); void saveGame(AUTOSAVE, g); }
     return ok;
   },
-  plan: (kind, x, z, rot) => {
+  plan: (kind, x, z, rot, site) => {
     if (locked()) return;
     const why0 = planProblem(get().game, kind);
     if (why0) { get().showToast(why0[0].toUpperCase() + why0.slice(1) + '.'); return; }
     const aff = permitAffordable(get().game, kind);
     if (!aff.ok) { set({ spendAsk: null, toolProblem: aff.why }); get().showToast(aff.why ?? 'That is not affordable now.'); return; }   // the permit fee would take cash below zero
+    const work = site && isGradedTier(tierOfKind(kind)) ? { ...site, usd: gradingCost(site).usd } : null;
+    if (work && get().game.disaster.mode !== 'god' && get().game.money < work.usd + aff.cost) { const m = `The site work for the dome pad is $${work.usd.toLocaleString('en-US')} and you have $${Math.max(0, Math.round(get().game.money)).toLocaleString('en-US')}.`; set({ toolProblem: m }); get().showToast(m); return; }
     if (isRig(kind) && !(get().game.joiners?.waiting.length)) return;   // a rig is parked only for a joiner who is waiting for a pad
     const g = structuredClone(get().game);
     const st = planStructure(g, kind, x, z, rot);
     stampHighGround(st);
+    { const bs = get().bunkerSite, ds = get().domeSite; if (bs && st.kind.startsWith('bunker_')) stampUnderDome(g, st, bs, get().bunkerWithDome); else if (ds?.foot && tierOfKind(kind)) st.domeFoot = ds.foot; }
+    if (work) { st.siteWork = work; g.money -= work.usd; log(g, `Graded the dome pad: ${work.cutCy.toLocaleString('en-US')} cu yd cut, ${work.fillCy.toLocaleString('en-US')} cu yd filled, $${work.usd.toLocaleString('en-US')}.`); }
     if (isRig(kind)) claimWaitingRig(g, st);
     else {
       claimForWaiting(g, st, kinOf(g).waiting);
@@ -513,16 +571,26 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
       n++;
     }
     if (yard && layPropertyWall(g, yard, geo) > 0) n++;
-    if (n) { set({ game: g }); void saveGame(AUTOSAVE, g); }
+    if (n) { set({ game: g, welcome: false }); void saveGame(AUTOSAVE, g); }   // (the welcome line has done its job once the player lays the compound)
     return n;
   },
   resumeTo: null,
-  load: (game) => { muteFeedback(); set({ game, welcome: false, selected: null, tool: null, cutscene: promptFor(game), resumeTo: null, dayCard: null }); },
+  keepPhoto: (data, caption) => {
+    const g = structuredClone(get().game), id = 'p' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+    const r = takePhotoRecord(g, data, caption, id);
+    if (!r.ok) return r.why;
+    if (!putPhoto(id, data)) return 'The album is full.';
+    removePhotos(r.dropped);
+    set({ game: g }); void saveGame(AUTOSAVE, g);
+    return null;
+  },
+  tossPhoto: (id) => { const g = structuredClone(get().game); if (dropPhoto(g, id)) { removePhotos([id]); set({ game: g }); void saveGame(AUTOSAVE, g); } },
+  load: (game) => { void syncVault((game.photos ?? []).map(p => p.id)); muteFeedback(); set({ game, welcome: false, selected: null, tool: null, cutscene: promptFor(game), resumeTo: null, dayCard: null }); },
   planRun: (kind, pts, gates, offLen = 0) => {
     if (locked()) return;
     if (routeProblem(get().game, kind, pts)) return;   // a tunnel-bridge needs real low ground, a slope tunnel a hillside (the tool says why)
     const g = structuredClone(get().game);
-    planRun(g, kind, pts, gates, offLen);
+    planRun(g, kind, routeThroughDomes(g, kind, pts), gates, offLen);   // (a corridor that crosses a dome goes through the airlock: sim/dome/crossing.ts)
     set({ game: g });
     void saveGame(AUTOSAVE, g);
   },
@@ -538,7 +606,7 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     const why = routeProblem(get().game, kind, [a, b]);
     if (why) return why;
     const g = structuredClone(get().game);
-    planRun(g, kind, [a, b], []);
+    planRun(g, kind, routeThroughDomes(g, kind, [a, b]), []);
     set({ game: g });
     void saveGame(AUTOSAVE, g);
     return null;
@@ -614,6 +682,12 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
   },
   subscribeArmedResponse: () => { if (locked()) return LOCKED_WHY; const g = structuredClone(get().game); const why = subscribeResponse(g); if (!why) { set({ game: g }); void saveGame(AUTOSAVE, g); } return why; },
   cancelArmedResponse: () => { if (locked()) return LOCKED_WHY; const g = structuredClone(get().game); const why = cancelResponse(g); if (!why) { set({ game: g }); void saveGame(AUTOSAVE, g); } return why; },
+  prepareForVisitors: (kind: PrepKind) => { if (locked()) return LOCKED_WHY; const g = structuredClone(get().game); const why = prepare(g, kind); if (!why) set({ game: g }); return why; },
+  hailPasser: (id: string) => { if (locked()) return LOCKED_WHY; const g = structuredClone(get().game); const why = hailPass(g, id); if (!why) set({ game: g }); return why; },
+  answerRoadHail: (how: HailAnswer) => { if (locked()) return LOCKED_WHY; const g = structuredClone(get().game); const why = answerHail(g, how); if (!why) set({ game: g }); return why; },
+  buildRoadBlock: (kind: BlockKind) => { if (locked()) return LOCKED_WHY; const g = structuredClone(get().game); const why = buildBlock(g, kind); if (!why) { set({ game: g }); void saveGame(AUTOSAVE, g); } return why; },
+  setRoadBlockPolicy: (p: BlockPolicy) => { if (locked()) return LOCKED_WHY; const g = structuredClone(get().game); const why = setBlockPolicy(g, p); if (!why) set({ game: g }); return why; },
+  removeRoadBlock: () => { if (locked()) return LOCKED_WHY; const g = structuredClone(get().game); const why = removeBlock(g); if (!why) { set({ game: g }); void saveGame(AUTOSAVE, g); } return why; },
   foundRoadWatch: () => { if (locked()) return LOCKED_WHY; const g = structuredClone(get().game); const why = foundWatch(g); if (!why) { set({ game: g }); void saveGame(AUTOSAVE, g); } return why; },
   leaveRoadWatch: () => { if (locked()) return LOCKED_WHY; const g = structuredClone(get().game); const why = leaveWatch(g); if (!why) { set({ game: g }); void saveGame(AUTOSAVE, g); } return why; },
   addElectric: (id, backup) => {
@@ -706,7 +780,7 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     const changed = isMarked(g, t.id) ? unmarkTree(g, t.id) : markTree(g, t, haulDist) !== null;
     if (changed) set({ game: g });
   },
-  setTool: (tool) => { if (!locked()) set({ tool, toolProblem: null, spendAsk: null, ...(tool ? { stakedNote: null } : {}) }); },
+  setTool: (tool) => { if (!locked()) set({ tool, toolProblem: null, domeSite: null, bunkerSite: null, spendAsk: null, ...(tool ? { stakedNote: null } : {}) }); },
   setToolProblem: (toolProblem) => set({ toolProblem }),
   flashStaked: (text) => {
     set({ stakedNote: text });
@@ -714,12 +788,12 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
   },
   select: (selected) => { if (!locked()) set({ selected }); },
   focusHud: (hudFocus) => set({ hudFocus }),
-  hire: (id) => {
+  hire: (id, count = 1) => {
     if (locked()) return LOCKED_WHY;
     const g = structuredClone(get().game);
-    const why = hireCrew(g, id);
-    if (!why) { set({ game: g }); void saveGame(AUTOSAVE, g); }
-    return why;
+    const { hired, why } = hireCrews(g, id, count);
+    if (hired) { set({ game: g }); void saveGame(AUTOSAVE, g); }
+    return hired ? null : why;
   },
   setFocus: (id) => {
     if (locked()) return LOCKED_WHY;
@@ -822,6 +896,22 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     log(g, k === 'permits' ? (on ? 'From now on: permits for everything that needs one.' : 'From now on: no permits. Hope the inspector doesn\'t drive by.') : (on ? 'Took out insurance on the place.' : 'Dropped the insurance.'));
     set({ game: g });
   },
+  setComfort: (tier) => {
+    if (locked()) return;
+    const g = structuredClone(get().game);
+    if (tier) g.paper.comfort = tier; else delete g.paper.comfort;
+    log(g, tier ? `The household will live ${tier === 'plain' ? 'plainly' : tier === 'comfortable' ? 'comfortably' : 'graciously'} from now on.` : 'The household will live as the savings allow.');
+    set({ game: g });
+  },
+  callRuleVote: (rule, option) => {
+    if (locked()) return LOCKED_WHY;
+    const g = structuredClone(get().game);
+    const why = voteProblem(g, rule, option);
+    if (why) return why;
+    const r = callVote(g, rule, option)!;
+    set({ game: g });
+    return r.line;
+  },
   hookup: (what) => {
     if (locked()) return LOCKED_WHY;
     const g = structuredClone(get().game);
@@ -845,7 +935,8 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
   playOn: () => {
     const g = structuredClone(get().game);
     if (!g.ending || g.ending.kind === 'wipe') return;   // a wipe cannot be played on: nobody is alive on the place (sim/wipe.ts)
-    g.ending.continued = true;
+    if (g.ending.kind === 'founded') retireAndContinue(g);   // the legacy card is put away; the era goes on as it was (sim/founded.ts)
+    else g.ending.continued = true;
     set({ game: g });
   },
   fixFried: (id) => {
@@ -943,11 +1034,11 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     log(g, on ? `${p.first} is back at work as a ${p.job.title.toLowerCase()}.` : `${p.first} quit the job to work on the place full time.`);
     set({ game: g });
   },
-  trigger: (kind, warnDays) => {
+  trigger: (kind, warnDays, variant) => {
     if (locked()) return;
     const g = structuredClone(get().game);
     if (!unscripted(g.disaster.mode) || (g.disaster.kind && g.disaster.phase !== 'peace')) return;
-    triggerDisaster(g.disaster, g.clock.t, kind, g.seed, warnDays);
+    triggerDisaster(g.disaster, g.clock.t, kind, g.seed, warnDays, variant);
     set({ game: g });
   },
   setupOpen: false,
@@ -961,6 +1052,12 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     const why = op(g);
     if (!why) set({ game: g });
     return why;
+  },
+  fxChoice: (choice) => {
+    const g = structuredClone(get().game);
+    const note = fxChoose(g, choice);
+    set({ game: g });
+    return note;
   },
   money: (op) => {
     if (locked()) return LOCKED_WHY;

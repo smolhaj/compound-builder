@@ -10,6 +10,8 @@
  * bulk staples. A diet of one thing wears on morale; going hungry wears on
  * health, and with it how much work people can do.
  */
+import { domeImmune, domeSupplies, personInside } from './domeShelter';
+import { flockFactor } from './poultry';
 import { hasBasement } from './housingStyles';
 import { layFactor } from './wildlife';
 import { calendarOf, type GameState } from './state';
@@ -36,18 +38,26 @@ import { socialMorale } from './gatherings';
 import { addFoodKcal, dietDay, dietEffects, eatFrom, inDateKcal, syncPantry } from './pantry';
 import { mulberry32 } from './rng';
 import { dogEffects } from './pets';
-import { sleepEffects } from './housing';
+import { heatOn, sleepEffects } from './housing';
 import { CROPS, fieldFactor, fieldsOf, GROSS, gardenFactor, keepSeed, successionDays } from './crops';
 import { kitchenDay, putByDay } from './kitchen';
 import { pollination } from './bees';
 import { freshSpoilRate, shelveRoots } from './storage';
 import { newcomerMorale } from './newcomers';
+import { ruleMorale } from './rules';
+import { comfortTierMorale } from './estate';
 import { mindMorale } from './mind';
 import { bestLevel } from './skills';
 import { regionFor } from './climate';
 import { healthFloor, HUNGER_MAX, nextStarved, starveWarning, STARVE_WARN, STARVE_GRACE } from './starvation';
 import { harvestShare } from './sharedHarvest';
 import { caloriesText } from './units';
+import { isRadiationHurt, radiationDay, type RadState } from './radiation';
+import { diffOf } from './difficulty';
+import { drinkShare, dryWork, heatFactor, isThirstHurt, thirstDay } from './thirst';
+import { coldDay, isColdHurt, propaneDay, rooflessGain } from './cold';
+import { treated } from './water';
+import { domeSeason, domeYieldK } from './dome/agro';
 
 export type FoodId = 'fresh' | 'frozen' | 'canned' | 'staples';
 /** Food is kept in the stockpile in these units; kcal in one unit. */
@@ -68,8 +78,14 @@ export interface Needs {
   hunger: number;
   /** Consecutive days starving (hungry past STARVE_LEVEL and eating under half the need); Cozy lets this kill slowly (sim/starvation.ts). Absent = 0. */
   starved?: number;
-  /** Radiation dose (sieverts). */
+  /** Radiation dose (sieverts), lifetime total. */
   dose: number;
+  /** Radiation: the dose not yet repaired, acute sickness, the cancer risk (sim/radiation.ts). */
+  rad?: RadState;
+  /** Dehydration: body weight lost to it, % (sim/thirst.ts). */
+  dry?: number;
+  /** Cold strain toward hypothermia (sim/cold.ts). */
+  chill?: number;
   /** Wounds / illness being treated: severity 0–100, what it is. */
   /** `trauma`: a wound from a fight (gunshot, shrapnel) that needs treating: meds, a medic or a medical bay. Untreated it barely heals and can go septic. */
   hurt: Array<{ what: string; sev: number; trauma?: boolean; /** A case in a treatment chain (sim/medical.ts runs its course). */ med?: import('./medical').MedCase }>;
@@ -88,7 +104,7 @@ export interface Needs {
   lasting?: number;
 }
 
-export const freshNeeds = (): Needs => ({ health: 100, morale: 70, hunger: 0, dose: 0, hurt: [], died: null });
+export const freshNeeds = (): Needs => ({ health: 100, morale: 70, hunger: 0, dose: 0, rad: { seen: 0, rep: 0, risk: 0 }, dry: 0, chill: 0, hurt: [], died: null });
 
 /**
  * A quarter-acre field: potatoes, dry beans and wheat, ≈ 700,000 kcal a
@@ -160,7 +176,7 @@ export function produceParts(s: GameState): ProduceParts {
   // later sowings (successions, sim/crops.ts) run the end of the season on a little and raise the crop
   const [g0, g1a] = gardenSeason(s), g1 = g1a + successionDays(s);
   // each bed has its own frost dates and wind (sim/microclimate.ts): a cold-air pocket starts late and ends early, an open ridge dries the bed
-  const season = fin.filter(st => st.kind === 'garden').reduce((a, st) => a + gardenSeasonK(s, st, doy, g0, g1) * fertigationK(s, st), 0);
+  const season = fin.filter(st => st.kind === 'garden').reduce((a, st) => a + gardenSeasonK(s, st, doy, ...domeSeason(s, st, g0, g1)) * fertigationK(s, st) * domeYieldK(s, st), 0);
   const skill = bestGardener(s);
   // a month to come back after hail (replanted from saved seed), then a shorter season
   const hd = hailThisYear(s), hail = hd == null || doy < hd ? 1 : doy - hd < 30 ? 0 : 0.7;
@@ -168,7 +184,7 @@ export function produceParts(s: GameState): ProduceParts {
   const grow = climate(s).grow, pol = pollination(s);
   const pick = orchardPicking(s, pol.orchard), orchardK = careYield(s, 'orchard') * grow;
   return {
-    eggs: Math.max(0, eggs) * Math.max(0.5, grow) * henSeason(s, doy),
+    eggs: Math.max(0, eggs) * Math.max(0.5, grow) * henSeason(s, doy) * flockFactor(s),
     veg: Math.max(0, veg) * grow * pol.garden,
     greens: (greenhouseGreens(s) * careYield(s, 'greenhouse') + aquaPlants(s)) * grow,
     orchard: pick.kcal * orchardK,
@@ -239,6 +255,9 @@ export function liveDay(s: GameState, rnd: number): FoodReport {
   let risk = 0, botRisk = 0, old = 0;
   // broke in peacetime: food stamps and the food bank cover a household's worth; anyone past that eats from the pantry
   if (fromStores) { ate = s.money > 0 ? need : Math.min(need, FOOD_BANK_KCAL); plate.push(['grocery', ate]); }
+  // an arcology feeds everyone under it from its own hydroponic beds and kitchens (sim/domeShelter.ts): the pantry is not touched
+  const domeFeed = domeSupplies(s);
+  if (domeFeed && ate < need) { plate.push(['fresh', need - ate]); ate = need; }
   if (ate < need) {
     // fresh first (it spoils), then the freezer; then canned and staples side by side, in proportion to what's on hand;
     // food still in date before anything past it (sim/pantry.ts: expired food gives less and can make people sick)
@@ -305,19 +324,27 @@ export function liveDay(s: GameState, rnd: number): FoodReport {
   const bay = medicalBay(s);
   // where everybody slept and how well (sim/housing.ts): bed, couch, floor, tent, nowhere
   const slept = sleepEffects(s);
+  // radiation care, the day's drinking water, tonight's shelter (sim/radiation.ts, thirst.ts, cold.ts)
+  const said: string[] = [];
+  const radCare = { medic, meds: s.stock.meds >= 0.1 || (s.stock.antibiotics ?? 0) >= 0.1, bay, cleanWater: !s.utilities.hauling || treated(s) || s.stock.water_filter >= 0.01 };
+  const share = drinkShare(s), heat = heatFactor(s);
+  propaneDay(s);
   // gatherings' afterglow and grief (sim/gatherings.ts: a funeral eases it)
   const social = socialMorale(s);
+  const hungerK = diffOf(s.disaster).hunger;
   s.people.forEach((p, i) => {
     const n = s.personState[i]?.needs;
     if (!n || n.died != null) return;
     const sl = slept.get(i);
     const mine = needOf(p) / Math.max(1, need);
-    n.hunger = Math.min(HUNGER_MAX, Math.max(0, n.hunger + short * mine - (short === 0 ? Math.max(600, n.hunger * 0.08) : 0)));
+    n.hunger = Math.min(HUNGER_MAX, Math.max(0, n.hunger + short * mine * hungerK - (short === 0 ? Math.max(600, n.hunger * 0.08) : 0)));
     n.starved = nextStarved(n.starved ?? 0, n.hunger, short / Math.max(1, need));
     if (n.starved === STARVE_WARN || n.starved === STARVE_GRACE - 10) log(s, `${starveWarning(p.first, n.starved)}.`);
     // health: hunger, wounds and radiation take it; rest and food bring it back
     let dh = n.hunger > 15000 ? -1.5 : n.hunger > 5000 ? -0.5 : 0.6;
     n.hurt.forEach((h, k) => {
+      // radiation sickness, thirst and hypothermia run their own course (below)
+      if (isRadiationHurt(h.what) || isThirstHurt(h.what) || isColdHurt(h.what)) return;
       // (a broken bone or a baby's recovery does not wear the body down like an infection does)
       dh -= h.sev / 60 * (h.med && (h.med.kind === 'fracture' || h.med.kind === 'postpartum' || h.med.kind === 'frostbite' || h.med.kind === 'abscess') ? 0.25 : 1);
       if (h.med) return;   // its course is run by sim/medical.ts
@@ -337,14 +364,14 @@ export function liveDay(s: GameState, rnd: number): FoodReport {
       h.sev = Math.max(0, h.sev - (1 + 0.5 * medic + (bay ? 2.5 : 0) + (meds ? 1.5 : 0)));
     });
     n.hurt = n.hurt.filter(h => h.sev > 0);
-    if (n.dose > 1) dh -= (n.dose - 1) * 2;           // radiation sickness above ~1 Sv
-    if (s.utilities.report.shortL > s.utilities.report.useL * 0.5) dh -= 2;   // not enough to drink
+    // radiation (repair, acute sickness, a cancer years on), thirst, the cold
+    dh += radiationDay(s, i, p, n, { ...radCare, fed: n.hunger < 5000 }, said) + thirstDay(p, n, domeFeed && personInside(s, p.id) ? 1 : share, heat, cozy, said) + coldDay(p, n, domeImmune(s, 'cold', { personId: p.id }) ? undefined : sl?.effF, cozy, said, rooflessGain(s, heatOn(s)));
     // a diet short of fat or protein (or salt, working hard) keeps health from coming all the way back
     if (n.health + dh > diet.healthCap) dh = Math.min(dh, n.health > diet.healthCap ? -0.2 : diet.healthCap - n.health);
     if (sl) dh -= sl.harm;
     n.health = Math.max(healthFloor(cozy, n.starved ?? 0, { kid: !!p.kid, age: p.age, sick: n.hurt.length > 0, id: p.id }), Math.min(100, n.health + dh));
     // morale: drifts to a baseline that variety, a home, light and safety raise; hunger and loss lower
-    const target = 45 + 6 * Math.min(variety, 4) + diet.morale + (home ? 8 : -6) + (dark ? -8 : 0) + darkMood(s, !!p.kid, (s.personState[i]?.task as string) === 'watch') + chillMorale(s) + (s.utilities.hauling ? (s.utilities.haulFar ? -10 : -4) : 0) - Math.min(25, n.hunger / 1000) + social + lifeMorale(s, i) + newcomerMorale(s, p.id) + (fromStores ? 0 : table) + (sl?.morale ?? 0) + dogEffects(s, p.id).morale + mindMorale(s, p.id) - beltMorale(s, p.id);
+    const target = 45 + 6 * Math.min(variety, 4) + diet.morale + (home ? 8 : -6) + (dark ? -8 : 0) + darkMood(s, !!p.kid, (s.personState[i]?.task as string) === 'watch') + chillMorale(s) + (s.utilities.hauling ? (s.utilities.haulFar ? -10 : -4) : 0) - Math.min(25, n.hunger / 1000) + social + lifeMorale(s, i) + newcomerMorale(s, p.id) + ruleMorale(s, p.id) + comfortTierMorale(s) + (fromStores ? 0 : table) + (sl?.morale ?? 0) + dogEffects(s, p.id).morale + mindMorale(s, p.id) - beltMorale(s, p.id);
     n.morale += (Math.max(0, Math.min(100, target)) - n.morale) * 0.08;
     // stumbling about in dark rooms under lights-out without curtains (sim/blackout.ts)
     const stumble = ((rnd * 7919 + i * 211 + 5) % 1 + 1) % 1;
@@ -358,6 +385,7 @@ export function liveDay(s: GameState, rnd: number): FoodReport {
       log(s, `${p.first} ${p.last} has died.`);
     }
   });
+  for (const line of said) log(s, line);
   // people taken in who are going hungry may move on rather than starve at your table
   if (short > need * 0.3 && !fromStores) {
     const family = s.people[0]?.last;
@@ -368,7 +396,7 @@ export function liveDay(s: GameState, rnd: number): FoodReport {
       s.people.splice(i, 1); s.personState.splice(i, 1);
     }
   }
-  return { needKcal: need, ateKcal: ate, producedKcal: grown - seedKept + meat + stock, spoiledKcal: spoiled, fromStores, kinds, daysLeft: daysOfFood(s) };
+  return { needKcal: need, ateKcal: ate, producedKcal: grown - seedKept + meat + stock, spoiledKcal: spoiled, fromStores, kinds, daysLeft: Math.min(daysOfFood(s), 36_500) };
 }
 
 /** Work rate multiplier from health and morale (the hungry, hurt or hopeless get less done). */
@@ -378,5 +406,5 @@ export function workFactor(n: Needs | undefined): number {
   if (n.hurt.some(h => h.trauma && h.sev >= 50)) return 0.1;
   const h = n.health >= 60 ? 1 : 0.35 + 0.65 * n.health / 60;
   const m = n.morale >= 35 ? 1 : 0.6 + 0.4 * n.morale / 35;
-  return h * m * (1 - Math.min(0.35, (n.tired ?? 0) * 0.05)) * (n.coping ?? 1) * (n.lasting ?? 1);
+  return h * m * (1 - Math.min(0.35, (n.tired ?? 0) * 0.05)) * (n.coping ?? 1) * (n.lasting ?? 1) * dryWork(n);
 }

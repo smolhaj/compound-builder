@@ -4,6 +4,7 @@
  * Bump SAVE_VERSION and add a migration in save/migrations.ts whenever a
  * field changes (CLAUDE.md rule 5).
  */
+import type { PhotoMeta } from './photos';
 import { foundLineage, newLineage, type Lineage } from './lineage';
 import type { RadioState } from './radio';
 import { emptyStock, type Stock, type MaterialId } from './materials';
@@ -46,7 +47,8 @@ import type { QuartersState } from './quarters';
 import type { Evenings } from './evenings';
 import type { Courses } from './courses';
 import { starterKit, type ToolKit } from './tools';
-export const SAVE_VERSION = 89;
+import { richFunds } from './richStart';
+export const SAVE_VERSION = 112;
 import type { BlackMarket } from './blackMarket';
 import { newRescue, type RescueState } from './rescue';
 import { newBreakins, type Breakins } from './breakins';
@@ -109,6 +111,8 @@ export interface Order {
   placedAt: number;
   dueAt: number;
   status: 'ordered' | 'delivered';
+  /** The truck was already held at a roadblock once (sim/roadPost.ts `truckHold`; save v94). */
+  held?: boolean;
 }
 
 export interface Structure {
@@ -136,9 +140,23 @@ export interface Structure {
   filmAt?: number;
   /** County permit (sim/paperwork.ts): under review, approved, built without one, or stopped by the inspector; when review / the stop ends. */
   permit?: 'review' | 'ok' | 'none' | 'stopped';
+  /** The earthwork paid for a graded dome pad (sim/dome/grading.ts): cubic yards cut and filled, retaining wall face in square feet, and what it cost. */
+  /** A bunker piece standing inside a dome's skirt ring (sim/dome/bunker.ts): which dome, whether it was staked with the dome's crater open, and the deep footing it pays for (optional, so no save bump). */
+  underDome?: import('./dome/bunker').UnderDome;
+  /** A dome staked over a bunker that was already there: the deep footing its foundation pays for (cu yd of concrete; optional, so no save bump). */
+  domeFoot?: { ft: number; yd: number; goods?: Record<string, number>; usd?: number };
+  /** A dome's vehicle sally port: the angle on the shell (radians from +z toward +x) it was staked at, facing the approach road (sim/dome/vehiclePort.ts; optional, so no save bump; absent: the free angle nearest the east). */
+  portAngle?: number;
+  siteWork?: { cutCy: number; fillCy: number; wallSf: number; usd: number };
   permitAt?: number;
+  /** The permit was rushed (sim/shelterBridge.ts): paid through the expedite desk, or the runner was caught and the review started over (optional; save v101). */
+  rushed?: 'ok' | 'caught';
   /** A fire, storm or looters took its roof off after it stood: the guidance suggests re-roofing it until it is finished again (optional, so no save bump). */
   roofLost?: boolean;
+  /** The game time the roof came off (sim/roofSafety.ts: the family hires a crew on its own a day after, if nobody has; optional, so no save bump). */
+  roofLostAt?: number;
+  /** The snow took only the roof; the walls and the rooms came through, so putting a roof back finishes the home again (sim/weatherThreats.ts, construction.ts; optional, so no save bump). */
+  kept?: boolean;
   /** It stood finished once and was knocked back (a storm, a fire): finishing it again is a rebuild, one line in the chronicle (absent on older saves). */
   lost?: boolean;
   /** An upgrade of this finished structure (sim/towers.ts): the old tier keeps working until this one is done, then goes (half its materials back). */
@@ -187,7 +205,7 @@ export interface FellJob {
   treeId: number;
   x: number;
   z: number;
-  kind: 'conifer' | 'oval' | 'broad';
+  kind: 'conifer' | 'oval' | 'broad' | 'juniper' | 'mesquite' | 'paloverde';
   scale: number;
   /** marked → felled (on the ground) → bucked (cut to length) → hauled (done). */
   stage: 'marked' | 'felled' | 'bucked';
@@ -208,9 +226,11 @@ export interface Heat {
   burned: number;
   /** Day index of the last "out of firewood" warning. */
   warned: number;
+  /** Day a cold spell in the house began (no heat, under 10 °C), or −1 (sim/cold.ts). */
+  cold?: number;
 }
 
-export interface LogEntry { t: number; text: string }
+export interface LogEntry { t: number; text: string; /** a run of repeats folded into this line (sim/logDigest.ts) */ fold?: { key: string; n: number; first: number; base: string } }
 
 export interface GameState {
   version: number;
@@ -220,7 +240,7 @@ export interface GameState {
   stock: Stock;
   orders: Order[];
   /** Projects waiting on materials: key (sim/stalls.ts) -> the day first seen waiting, and whether the stuck line was already said. Absent on a save from before v83. */
-  stalls?: Record<string, { since: number; said?: boolean }>;
+  stalls?: Record<string, { since: number; said?: boolean; /** Last day it was seen waiting (a wait that breaks for a day because a unit arrived and was used is the same wait). Optional: no migration. */ seen?: number }>;
   people: Person[];
   personState: PersonState[];
   structures: Structure[];
@@ -260,6 +280,16 @@ export interface GameState {
   upkeep: Upkeep;
   /** Severe weather: the storm on or warned of (sim/weatherThreats.ts; lazily set, absent in old saves). */
   weather?: WeatherState;
+  /** The dome: lockdown, air filtering, closed ecology and the gauges (sim/dome/live.ts; absent until the player touches it; save v99). */
+  /** A rich start (sim/richStart.ts, save v105): sandbox-like, not graded, outside the dynasty score and milestones. Absent: an ordinary start. */
+  richStart?: import('./richStart').RichStart;
+  dome?: import('./dome/live').DomeState;
+  /** Every finished dome's own state by structure id (each runs its own air, climate and water loop; save v100). `dome` mirrors the biggest one's. */
+  domes?: Record<string, import('./dome/live').DomeState>;
+  /** Marks a raid left on a dome's shell (sim/dome/scars.ts): scorch, chips, dents. They wear off with the days. Optional (save v105). */
+  shellScars?: import('./dome/scars').ShellScar[];
+  /** A rented place to sleep while the house goes up: motel, extended stay, RV or modular unit (sim/shelterBridge.ts; absent until rented; save v101). */
+  rental?: import('./shelterBridge').Rental;
   /** How old the stores are, rotation, traps. */
   shelf: Shelf;
   /** What the food stores are made of, item by item, and the diet's running averages (sim/pantry.ts; save v39). */
@@ -280,6 +310,8 @@ export interface GameState {
   wild: Wild;
   /** Native wildlife on the land: predators taken, sightings, raids (sim/wildlife.ts). Save v49; made lazily. */
   wildlife?: Wildlife;
+  /** The album: records of the photos the family took (sim/photos.ts); the pixels are in the photo vault, not here. Save v93. */
+  photos?: PhotoMeta[];
   /** The long game: eras, the chronicle, milestones, the dynasty score. */
   lineage: Lineage;
   /** Goats, pigs, the steer, rabbits (lazily made: `s.livestock ??= newLivestock()`). */
@@ -302,6 +334,8 @@ export interface GameState {
   market?: MarketState;
   /** The neighbors' lives: ages, history, news on its way, the co-op or militia, the pact (sim/neighborLife.ts). Save v42. */
   locals?: LocalsState;
+  /** Who owes whom among the neighbors, relief and word of mouth (sim/neighborLedger.ts). Save v108; made lazily. */
+  ledger?: import('./neighborLedger').NeighborLedger;
   /** An armed-response subscription and a neighborhood watch (sim/armedResponse.ts, sim/watch.ts). Absent: neither. */
   security?: import('./securityState').Security;
   /** Tunnelers: the dig in progress, the party sent to a breakout, tallies (sim/tunnelers.ts). Save v47; `??=` for safety. */
@@ -310,6 +344,8 @@ export interface GameState {
   dogs: Dog[];
   /** Breaks a raid left that are still to be mended: fence gaps, a broken gate, burned wrecks (sim/raidDamage.ts; save v85). Absent: none. */
   raidDamage?: import('./raidDamage').RaidDamage[];
+  /** Tunnels and enclosed walkways that join domes (sim/dome/links.ts; save v104). Absent: none. */
+  domeLinks?: import('./dome/linkGraph').DomeLink[];
   /** Fires a raid set that are still burning (sim/raidFire.ts; save v87). Absent: none. */
   raidFires?: import('./raidFire').RaidFire[];
   /** Raiders who will be back with a story (sim/raiderStory.ts; save v88). Absent: none. */
@@ -318,6 +354,8 @@ export interface GameState {
   kin?: Kin;
   /** Neighbors and strangers who joined: loyalty, hidden character, guests sheltering, who left (sim/newcomers.ts). Save v60; `newcomersOf` makes it lazily. */
   newcomers?: NewcomerState;
+  /** House rules the grown residents voted on, from the hamlet stage (sim/rules.ts; save v90; `rulesOf` makes it lazily). */
+  rules?: import('./rules').RulesState;
   /** Joiners' own homes: rigs, modular homes and cabins being built for them, rigs waiting for a pad (sim/joinerHome.ts). Save v77; `joinersOf` makes it lazily. */
   joiners?: JoinerState;
   /** Pet care settings, the family's grief for lost pets, yesterday's care (sim/pets.ts; save v43; `??=` for safety). */
@@ -328,6 +366,8 @@ export interface GameState {
   learning?: Learning;
   /** Mental health: strain, trauma, low mood, breakdowns, the fight a household remembers (sim/mind.ts). Save v63; `mindOf` makes it lazily. */
   mind?: MindState;
+  /** Family rituals: the household's calm, today's dinners and firesides, the faded scores, the stories told (sim/rituals.ts). Save v97; `ritualsOf` makes it lazily. */
+  rituals?: import('./rituals').RitualState;
   /** Friends, rivals and mentors, from time shared and dangers lived through (sim/bonds.ts). Optional, made lazily: an old save has none and plays as before (no save bump). */
   bonds?: import('./bonds').Bonds;
   /** Medical depth: lasting effects, pregnancies, the epidemic, the antibiotics policy (sim/medical.ts). Save v64; `medicalOf` makes it lazily. */
@@ -346,6 +386,8 @@ export interface GameState {
   paths?: PathsState;
   /** Radio and rumors after the collapse (radio.ts); made on first use. */
   radio?: RadioState;
+  /** Life on the county road: the day's passers-by, a hail at the line, a roadblock, a mark on the place (sim/roadPassers.ts; save v92). */
+  road?: import('./roadPassers').RoadLife;
   /** Tallies since the hit (the report card), and how the run ended (null while it goes on). */
   stats: RunStats;
   ending: Ending | null;
@@ -362,7 +404,7 @@ export interface GameState {
 }
 
 /** New-game choices (the setup screen). Defaults (tests, the dev scene): Free build, no day jobs. */
-export interface RunSetup { site?: Site; lifestyle?: Lifestyle; /** The weekender's town home: keep the house (default) or sell it before day one and rent. */ townPlan?: TownPlan; difficulty?: Difficulty; mode?: Mode; peace?: PeaceLength; kind?: DisasterKind | null; variant?: string; dayJobs?: boolean; grid?: boolean; family?: Person[]; funds?: StartFunds; /** Relatives left in town at setup (they may ask to come), and whether they may. */ kinAway?: Person[]; kinOpen?: boolean }
+export interface RunSetup { /** A rich start (Founder or Magnate): replaces the family's savings with a fixed sum and marks the run unscored. */ rich?: import('./richStart').RichStart; site?: Site; lifestyle?: Lifestyle; /** The weekender's town home: keep the house (default) or sell it before day one and rent. */ townPlan?: TownPlan; difficulty?: Difficulty; mode?: Mode; peace?: PeaceLength; kind?: DisasterKind | null; variant?: string; dayJobs?: boolean; grid?: boolean; family?: Person[]; funds?: StartFunds; /** Relatives left in town at setup (they may ask to come), and whether they may. */ kinAway?: Person[]; kinOpen?: boolean }
 
 /**
  * Where a game started from the setup screen begins: Monday 12 April 2027. The weekender's week (sim/weekender.ts) and the market,
@@ -377,7 +419,7 @@ export function newGame(seed: number, startDoy = 105, startYear = 2027, setup: R
   linkKin(people);
   foundLineage(people, seed);
   const site = setup.site ?? CLASSIC;
-  const funds: StartFunds | null = setup.site ? setup.funds ?? startFunds(people, setup.lifestyle ?? 'fulltime', seed, 0, setup.townPlan) : null;
+  const funds: StartFunds | null = setup.site ? setup.funds ?? (setup.rich ? richFunds(setup.rich) : startFunds(people, setup.lifestyle ?? 'fulltime', seed, 0, setup.townPlan)) : null;
   const g: GameState = {
     version: SAVE_VERSION,
     seed,
@@ -400,7 +442,8 @@ export function newGame(seed: number, startDoy = 105, startYear = 2027, setup: R
     armory: newArmory(),
     wild: newWild(),
     wildlife: newWildlife(),
-    lineage: newLineage(people[0].last),
+    lineage: { ...newLineage(people[0].last), ...(setup.rich && setup.site ? { unscored: true } : {}) },
+    ...(setup.rich && setup.site ? { richStart: setup.rich } : {}),
     site,
     stock: { ...emptyStock(), firewood: STARTING_FIREWOOD, canned: 2, canner: 1, ...startingBedding(people.length) },
     neighbors: generateNeighbors(seed),
@@ -429,7 +472,7 @@ export function newGame(seed: number, startDoy = 105, startYear = 2027, setup: R
     personState: people.map(p => ({ id: p.id, task: 'idle', target: null, needs: freshNeeds(), fatigue: 0, ...(setup.dayJobs && p.job ? { employed: true } : {}) })),
     structures: [],
     forestry: { jobs: [], cleared: [] },
-    heat: { burned: 0, warned: -1 },
+    heat: { burned: 0, warned: -1, cold: -1 },
     perimeter: [],
     utilities: { ...emptyUtilities(), grid: (setup.grid ?? false) && site.improvements.power },
     hardenJobs: [],

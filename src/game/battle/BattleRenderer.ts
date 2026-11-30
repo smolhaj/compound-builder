@@ -8,15 +8,20 @@
  * canvas applies.
  */
 import * as THREE from 'three';
-import { FigureLayer, FIG_POSE, FIG_SCALE } from '../../engine/world/people/figureKit';
-import { pickPersonaWear, type Wear } from '../../engine/world/people/crowdWear';
+import { FigureLayer, FIG_POSE, FIG_SCALE, FIG_TOOL, GEAR, HEADWEAR, stridePhase } from '../../engine/world/people/figureKit';
+import type { Wear } from '../../engine/world/people/crowdWear';
+import { wearForRole, roleOfPerson, seedOf, type Role } from '../../engine/world/people/roleWear';
 import type { Battle, BattleEvent, BattleUnit } from '../../sim/battleTypes';
+import { blockedAt, keepPush } from '../../sim/cutNav';
+import { navFor } from '../../sim/cutLive';
 import { coverPusher, type Box } from './cameraObstacles';
 import { MUZZLE, OWN_BOX, TORSO, WALL_POST, faceNormal, lineOfFire } from './lineOfFire';
 import { chooseCover, dropsProne, type Round } from './coverChoice';
 import { getViolence, poolRadius, spatter, stain, woundSpot } from './bloodFx';
 import { buildVehicle } from '../props/vehicleGeometry';
 import { InvasionFx } from './InvasionFx';
+import { ShellFx } from './ShellFx';
+import { HeavyFx, buildTank, buildBombTruck, buildWeapon } from './HeavyFx';
 import { SceneProps } from './SceneProps';
 
 const RUN = 1.1;          // world units / s (≈ 6.5 m/s)
@@ -63,7 +68,7 @@ interface U {
   rot: number; phase: number; speed: number;
   wear: Wear; wound: number; dead: boolean; crouch: boolean; gone: boolean;
   /** Battle time the fall began (a body drops after the round has arrived), and when a living one was laid down. */
-  fallAt?: number; layAt?: number;
+  fallAt?: number; layAt?: number; /** Taken out of the picture at this time (buried: the earth has covered the fallen). */ hideAt?: number; /** Being laid into a grave: slides from where it lay to (x, z) over `secs`. */ sink?: { x: number; z: number; x0: number; z0: number; t0: number; secs: number };
   /** Who carries this unit in their arms now. */
   carriedBy?: string;
   /** Wounds to draw as patches (graphic only) and when the first-aid bandage went on. */
@@ -73,13 +78,21 @@ interface U {
   hands?: boolean;
   /** Gone to ground in a closet or the cellar (not drawn until found), and who leads this unit by the arm (a hostage). */
   hidden?: boolean; hideHow?: string; ledBy?: string;
+  /** Lasting wounds (drawn for the rest of the scene): a limp (a hit leg), a crawl (a leg gone or a bad hit), an arm held to the chest (a hit arm). */
+  limp?: boolean; crawl?: boolean; sling?: boolean;
+  /** Frozen with fear until this time (sim `panic`), and the one who stands over a fallen friend (sim `heroic`). */
+  frozenUntil?: number;
   /** Behind cover: which way they lean out round it (-1, +1; 0 none), when cover was last chosen, and until when they are flat on the ground under fire. */
   lean?: number; coverAt?: number; proneUntil?: number; /** Heads down while rounds crack past (suppression). */ duckUntil?: number;
   /** Drawn size this frame (the figure grows with the camera's distance). */
   gs?: number;
+  /** Carries a rifle (every defender on the line, a raider who has fired), and until when the muzzle is up at the target. */
+  armed?: boolean; aimUntil?: number; /** A spectator at a sealed dome: never raises a rifle, points with a raised hand. */ relaxed?: boolean;
+  /** Where it stood last frame (the stride follows the ground covered). */
+  px?: number; pz?: number;
 }
 /** A flat mark on the ground or a wall: pools, spatter. `born`: a pool still spreading (radius `r1` after a few seconds). */
-interface Stain { x: number; y: number; z: number; r: number; stretch: number; rot: number; color: number; wall?: { nx: number; nz: number }; born?: number; r1?: number; /** A prop on the ground (a dropped rifle): drawn in Restrained too. */ prop?: boolean }
+interface Stain { clean?: { t0: number; secs: number }; x: number; y: number; z: number; r: number; stretch: number; rot: number; color: number; wall?: { nx: number; nz: number }; born?: number; r1?: number; /** A prop on the ground (a dropped rifle): drawn in Restrained too. */ prop?: boolean }
 const WALK = 0.8;
 const MAX_STAINS = 200;
 interface Tracer { ttl: number; a: THREE.Vector3; b: THREE.Vector3 }
@@ -117,6 +130,9 @@ export class BattleRenderer {
   onGap: ((runId: string, at: number, w: number) => void) | null = null;
   /** The invasion look: the ramming truck, the charge, the debris (game/battle/InvasionFx.ts). */
   readonly invasion: InvasionFx;
+  readonly shellFx: ShellFx;
+  /** Heavy weapons against a sealed shell (visual only, idle cost zero; QA and the cutscene use it). */
+  readonly heavy: HeavyFx;
   /** The door leaf, the loot packs and the set fires (game/battle/SceneProps.ts). */
   readonly props: SceneProps;
   battle: Battle | null = null;
@@ -124,19 +140,35 @@ export class BattleRenderer {
   coverSource: () => ReadonlyArray<{ x: number; z: number; r: number }> = () => [];
   /** Is the spot inside a wall, a building or furniture (set by the canvas: the world's walk collision)? A raider is never nudged out of a bush into one. */
   walkSolid: (x: number, z: number) => boolean = () => false;
+  /** The walk collision as it is right now in this scene: the world's own, with the scene's breaches open from their moment and its shut doors shut (sim/cutNav.ts). */
+  private _navFor: { battle: Battle; nav: ReturnType<typeof navFor> } | null = null;
+  private _solidNow(): (x: number, z: number) => boolean {
+    const b = this.battle;
+    if (!b) return this.walkSolid;
+    if (this._navFor?.battle !== b) this._navFor = { battle: b, nav: navFor(b, this.walkSolid) };
+    const nav = this._navFor.nav, t = this.time;
+    return (x, z) => blockedAt(nav, x, z, t);
+  }
   private _coverIdx: { src: unknown; push: (x: number, z: number) => { x: number; z: number } } | null = null;
-  private _clearOfCover(x: number, z: number): { x: number; z: number } {
+  private _clearOfCover(x: number, z: number, now?: { x: number; z: number }, unit?: string): { x: number; z: number } {
     const cover = this.coverSource();
     if (!cover.length) return { x, z };
     if (this._coverIdx?.src !== cover) this._coverIdx = { src: cover, push: coverPusher(cover) };
     const p = this._coverIdx.push(x, z);
-    // (the push out of a bush must not end inside something solid: then he stays where the plan put him)
-    return (p.x !== x || p.z !== z) && this.walkSolid(p.x, p.z) && !this.walkSolid(x, z) ? { x, z } : p;
+    // (a push that ends inside something solid, or hops a wall beside the breach, is refused: sim/cutNav.ts `keepPush`)
+    // (the plan's next waypoint for him, if there is one: the leg on from the pushed spot must run clear to it as the plan's did)
+    let next: { at: { x: number; z: number }; solid: (x: number, z: number) => boolean } | undefined;
+    const b = this.battle;
+    if (b && unit && this._navFor?.battle === b) {
+      const nav = this._navFor.nav;
+      for (const f of b.events) if (f.t > this.time + 1e-6 && (f.kind === 'move' || f.kind === 'cover') && f.unit === unit) { next = { at: { x: f.x, z: f.z }, solid: (sx, sz) => blockedAt(nav, sx, sz, f.t) }; break; }
+    }
+    return keepPush(this._solidNow(), { x, z }, p, now, next);
   }
 
   private readonly _scene: THREE.Scene;
   private readonly _ground: (x: number, z: number) => number;
-  private readonly _people: () => ReadonlyArray<{ id: string; shirt: number; body: 'f' | 'm' }>;
+  private readonly _people: () => ReadonlyArray<{ id: string; shirt: number; body: 'f' | 'm'; kid?: boolean; age?: number; elder?: boolean }>;
   private readonly _layer: FigureLayer;
   private readonly _group = new THREE.Group();
   private _units = new Map<string, U>();
@@ -179,6 +211,8 @@ export class BattleRenderer {
   private readonly _projs: Proj[] = [];
   private readonly _decals: THREE.Mesh[] = [];
   private readonly _flashes: THREE.PointLight[] = [];
+  /** The steady lights of the fires (one each, a fixed four). */
+  private readonly _glows: THREE.PointLight[] = [];
   private readonly _lanternLights: THREE.PointLight[] = [];
   private _flashI = 0;
   private _alarm: THREE.PointLight | null = null;
@@ -196,7 +230,7 @@ export class BattleRenderer {
   private readonly _c = new THREE.Color();
 
   constructor(scene: THREE.Scene, ground: (x: number, z: number) => number,
-    people: () => ReadonlyArray<{ id: string; shirt: number; body: 'f' | 'm' }>) {
+    people: () => ReadonlyArray<{ id: string; shirt: number; body: 'f' | 'm'; kid?: boolean; age?: number; elder?: boolean }>) {
     this._scene = scene; this._ground = ground; this._people = people;
     this._layer = new FigureLayer(scene, 64, 'battle');
     this._group.name = 'battle-fx';
@@ -205,7 +239,10 @@ export class BattleRenderer {
       ground, puff: (p, r0, r1, life, rise, color, o0, glow) => this._puff(p, r0, r1, life, rise, color, o0, glow), flash: (p, k, c) => this._flash(p, k, c),
       boom: (x, y, z, r, dust) => this._boom(x, y, z, r, dust), shake: v => { this.shake = Math.max(this.shake, v); }, gap: (id, at, w) => this.onGap?.(id, at, w),
     });
-    this.props = new SceneProps(this._group, { ground, puff: (p, r0, r1, life, rise, color, o0, glow) => this._puff(p, r0, r1, life, rise, color, o0, glow), flash: (p, k, c) => this._flash(p, k, c), shake: v => { this.shake = Math.max(this.shake, v); } });
+    this.shellFx = new ShellFx(this._group, { ground, puff: (p, r0, r1, life, rise, color, o0, glow) => this._puff(p, r0, r1, life, rise, color, o0, glow), flash: (p, k, c) => this._flash(p, k, c), shake: v => { this.shake = Math.max(this.shake, v); }, tracer: (a, b) => this._tracer(a, b) });
+    this.heavy = new HeavyFx(this._group, { ground, puff: (p, r0, r1, life, rise, color, o0, glow) => this._puff(p, r0, r1, life, rise, color, o0, glow), flash: (p, k, c) => this._flash(p, k, c), shake: v => { this.shake = Math.max(this.shake, v); }, tracer: (a, b) => this._tracer(a, b) });
+    this.props = new SceneProps(this._group, { ground, puff: (p, r0, r1, life, rise, color, o0, glow) => this._puff(p, r0, r1, life, rise, color, o0, glow), flash: (p, k, c) => this._flash(p, k, c), glow: (i, p, k, c) => { const l = this._glows[i]; if (l) { l.position.copy(p); l.color.setHex(c); l.intensity = k; l.distance = 3 + k * 0.5; } }, shake: v => { this.shake = Math.max(this.shake, v); } });
+    this.props.centerOf = () => ({ x: this._center.x, z: this._center.z });
     this._trGeo.setAttribute('position', new THREE.BufferAttribute(this._trPos, 3).setUsage(THREE.DynamicDrawUsage));
     this._trGeo.setDrawRange(0, 0);
     this._trLines = new THREE.LineSegments(this._trGeo, new THREE.LineBasicMaterial({ color: 0xffd27a, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
@@ -234,11 +271,22 @@ export class BattleRenderer {
       l.castShadow = false;
       this._flashes.push(l); this._group.add(l);
     }
+    for (let i = 0; i < 4; i++) { const l = new THREE.PointLight(0xff8a30, 0, 5, 2); l.castShadow = false; this._glows.push(l); this._group.add(l); }
   }
 
   get playing(): boolean { return this.battle !== null; }
   /** Frozen at time 0: the cutscene's lead-in shows the cast in place before the first shot is fired. */
   hold = false;
+  /** While held, a unit sent with `walkTo` still walks (the lock-it-down beat: someone runs to the gate control while the crew stays frozen in place). */
+  holdWalk = false;
+  /** Send one unit walking (speed in units per second); during the hold it is the only one that moves. */
+  walkTo(id: string, x: number, z: number, speed: number): void { const u = this._units.get(id); if (u && !u.dead) { u.tx = x; u.tz = z; u.speed = speed; } }
+  /** Put a unit down at (x, z) at once (the lock beat starts the runner within a few steps of the control). */
+  placeUnit(id: string, x: number, z: number): void { const u = this._units.get(id); if (u) { u.x = u.tx = x; u.z = u.tz = z; } }
+  /** Back to where the battle put the unit at time 0 (the lock beat is over; the fight's own moves start from there). */
+  restoreUnit(id: string): void { const u = this._units.get(id); if (u) { u.x = u.tx = u.def.x; u.z = u.tz = u.def.z; u.speed = RUN; } }
+  /** A line spoken outside the timeline (the lock beat's): shown with the others, newest last. */
+  speak(who: string | undefined, text: string): void { this.lines = [...this.lines, { who, text }].slice(-4); }
   /** Whether the sky is dark for this fight (the player sets it from the clock before `play`): decides the clothes and the rim. Unset: the battle's own night flag. */
   lightNight: boolean | null = null;
 
@@ -290,30 +338,39 @@ export class BattleRenderer {
     for (const def of b.units) {
       const r = rnd(hashStr(def.personId ?? def.id));
       let wear: Wear, scale = 1;
+      const night = dark;
+      let armed = false;
       if (def.side === 'home') {
         const p = people.find(q => q.id === def.personId);
-        wear = pickPersonaWear(r, 'resident', { season: 'fall', team: null });
-        if (p) { wear.shirt = p.shirt; wear.longHair = p.body === 'f'; }
-        if (def.civilian) scale = 0.66;
+        // the household as people: age, sex and build from the person; a defender on the line wears a vest, radio and cap or helmet over their own shirt
+        const role: Role = def.civilian ? (p ? roleOfPerson({ kid: !!p.kid, age: p.age ?? 30, elder: p.elder }) : 'adult') : 'guard';
+        wear = wearForRole(seedOf(def.personId ?? def.id), role, { season: 'fall', climate: 'mild', female: p?.body === 'f', age: p?.age, night });
+        if (p) { wear.shirt = p.shirt; if (p.body === 'f' && wear.hairStyle === 0) wear.longHair = true; }
+        if (def.civilian) scale = p ? (p.kid ? ((p.age ?? 9) < 8 ? 0.62 : 0.78) : 1) : 0.66;
         wear.pants = 0x3b4a66;
+        armed = !def.civilian && !def.machine && !b.sealed;   // (a household at a dome nothing can breach has put its rifles down: it watches)
       } else {
-        wear = pickPersonaWear(r, 'resident', { season: 'winter', team: null });
+        const rl = def.look?.role;
+        const role: Role = rl === 'scout' || rl === 'leader' ? (rl === 'leader' ? 'militia' : 'tactical') : rl === 'soldier' ? 'militia' : rl === 'kid' ? 'child' : rl === 'parent' ? 'neighbor' : !def.look ? (hashStr(def.id) % 3 === 0 ? 'militia' : 'scavenger') : 'scavenger';
+        wear = wearForRole(seedOf(def.id), role, { season: 'winter', climate: 'mild', night });
         // (work clothes and old surplus, not one black: by day the tones read against snow and grass, at night they stay near-black)
         const shirts = dark ? RAIDER_SHIRTS_NIGHT : RAIDER_SHIRTS_DAY, pants = dark ? RAIDER_PANTS_NIGHT : RAIDER_PANTS_DAY;
         wear.shirt = shirts[Math.floor(r() * shirts.length)];
-        wear.pants = pants[Math.floor(r() * pants.length)]; wear.hat = -1; wear.coat = 1;
+        wear.pants = pants[Math.floor(r() * pants.length)]; wear.coat = 1;
         if (def.look) scale = dressRaider(wear, def.look, dark, r);
+        if (role === 'militia' || role === 'tactical') { wear.headwear = wear.headwear || HEADWEAR.HELMET; }
+        armed = !def.machine && role !== 'child' && role !== 'neighbor' && rl !== 'rabble' && rl !== 'shouter';
       }
-      if (!def.look) wear.hasPack = false;
+      if (def.side === 'raider' && !def.look) wear.hasPack = false;
       wear.shorts = false;
       // armor over the clothes: a coyote plate carrier (back panel), a navy soft vest, an olive helmet
-      if (def.armor?.plate) { wear.shirt = 0x6e6446; wear.coat = 1; wear.hasPack = true; wear.pack = 0x4b4a3a; }
-      else if (def.armor?.soft) { wear.shirt = 0x2d3440; wear.coat = 1; }
-      if (def.armor?.helmet) wear.hat = 0x3d4232;
+      if (def.armor?.plate) { wear.coat = 1; wear.gear = ((wear.gear ?? 0) & ~GEAR.VEST) | GEAR.PLATE; wear.pack = 0x6e6446; wear.hasPack = false; }
+      else if (def.armor?.soft) { wear.coat = 1; wear.gear = (wear.gear ?? 0) | GEAR.VEST; wear.pack = 0x2d3440; }
+      if (def.armor?.helmet) { wear.headwear = HEADWEAR.HELMET; wear.hat = 0x3d4232; }
       const y = def.y ?? 0;
       const start = def.side === 'raider' && !def.machine ? this._clearOfCover(def.x, def.z) : { x: def.x, z: def.z };
       this._units.set(def.id, { scale, def, x: start.x, y, z: start.z, tx: start.x, ty: y, tz: start.z, rot: def.side === 'raider' ? Math.atan2(this._center.x - def.x, this._center.z - def.z) : 0,
-        phase: r() * 6, speed: RUN, wear, wound: 0, dead: false, crouch: false, gone: false });
+        phase: r() * 6, speed: RUN, wear, armed, relaxed: !!b.sealed && def.side === 'home' && !def.machine, wound: 0, dead: false, crouch: false, gone: false });
     }
     if (b.vehicle) {
       // (the opportunists' pickup: one small group of merged parts, only while this scene plays)
@@ -322,8 +379,9 @@ export class BattleRenderer {
       v.position.set(c.x, this._ground(c.x, c.z), c.z); v.rotation.y = b.vehicle.rot;
       this._group.add(v); this._vehicle = v;
     }
-    this.invasion.begin(b);
+    this.invasion.begin(b); this.shellFx.begin();
     this.props.end();
+    this._floodsOutAt = -1; this._floodBase = []; this._lightsSparked = false;
     this._alarm = new THREE.PointLight(0xff2020, 0, 14, 1.6);
     this._alarm.position.set(this._center.x, this._ground(this._center.x, this._center.z) + 0.8, this._center.z);
     this._group.add(this._alarm);
@@ -345,7 +403,7 @@ export class BattleRenderer {
   private _vehicle: THREE.Group | null = null;
 
   stop(): void {
-    this.invasion.end();
+    this.invasion.end(); this.shellFx.end(); this.heavy.end();
     this.props.end();
     if (this._vehicle) { this._group.remove(this._vehicle); this._vehicle.traverse(o => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).geometry.dispose(); }); this._vehicle = null; }
     for (const m of this._marks) { this._group.remove(m.sprite); m.sprite.material.dispose(); }
@@ -368,6 +426,7 @@ export class BattleRenderer {
     if (this._alarm) { this._group.remove(this._alarm); this._alarm.dispose(); this._alarm = null; }
     this._alarmOn = false;
     for (const f of this._flashes) f.intensity = 0;
+    for (const f of this._glows) f.intensity = 0;
     for (const l of this._lanternLights) l.intensity = 0;
     this.shake = 0;
     this._layer.commit(0, false);
@@ -376,7 +435,7 @@ export class BattleRenderer {
   update(dt: number): void {
     const b = this.battle;
     if (!b) return;
-    if (this.hold) { this._moveUnits(0); return; }
+    if (this.hold) { this._moveUnits(this.holdWalk ? dt : 0); return; }
     if (this.time < this._slowUntil) dt *= this._rate;
     this.time += dt;
     while (this._cursor < b.events.length && b.events[this._cursor].t <= this.time) this._apply(b.events[this._cursor++]);
@@ -385,6 +444,7 @@ export class BattleRenderer {
     if (this._endAt >= 0 && this.time - this._endAt > END_HOLD) { this.stop(); this.onEnd?.(); return; }
     this._moveUnits(dt);
     this.invasion.update(dt);
+    this.heavy.update(dt);
     this.props.update(dt, id => { const u = this._units.get(id); return u ? { x: u.x, y: u.y, z: u.z, rot: u.rot, dead: u.dead, gone: u.gone } : null; });
     this._tickFx(dt);
     if (this._alarm) this._alarm.intensity = this._alarmOn ? (0.5 + 0.5 * Math.sin(this.time * 9)) * 6 : 0;
@@ -425,6 +485,10 @@ export class BattleRenderer {
   /** Where a rifle's muzzle is (the shoulder: SCALE v2, a person is 0.28 tall) and where a round aimed at someone lands (the chest). */
   private _muzzle(u: U, out: THREE.Vector3): THREE.Vector3 { return out.set(u.x, this._ground(u.x, u.z) + u.y + (u.crouch ? MUZZLE.kneel : MUZZLE.stand) * u.scale, u.z); }
   private _torso(u: U, out: THREE.Vector3): THREE.Vector3 { return out.set(u.x, this._ground(u.x, u.z) + u.y + (u.crouch ? TORSO.kneel : TORSO.stand) * u.scale, u.z); }
+  /** Sand over the blood: every pool within a hand's breadth of the place shrinks away over `secs`. */
+  private _cleanStains(x: number, z: number, secs: number): void {
+    for (const s of this._stains) if (!s.prop && Math.hypot(s.x - x, s.z - z) < 0.45) s.clean = { t0: this.time, secs: Math.max(0.5, secs) };
+  }
   private _stain(s: Stain): void {
     if (this._stains.length >= MAX_STAINS) { const i = this._stains.findIndex(x => x.born == null); if (i >= 0) this._stains.splice(i, 1); else this._stains.shift(); }
     this._stains.push(s);
@@ -459,10 +523,10 @@ export class BattleRenderer {
     if (this._fed.length < 64) this._fed.push(e);
     const U_ = (id: string) => this._units.get(id);
     switch (e.kind) {
-      case 'alarm': this._alarmOn = true; break;
+      case 'alarm': this._alarmOn = true; if (e.what === 'dog') this.props.onEvent({ ...e }); break;
       case 'lights': this._lightsOn(e.masts, e.aim); break;
-      case 'move': { const u = U_(e.unit); if (u && !u.dead) { const n = this._near(e), c = u.def.side === 'raider' ? this._clearOfCover(n.x, n.z) : n; u.tx = c.x; u.tz = c.z; u.ty = e.y ?? 0; u.crouch = false; u.lean = 0; if (e.walk) u.speed = WALK; } break; }
-      case 'cover': { const u = U_(e.unit); if (u && !u.dead) { const n = this._near(e), c = u.def.side === 'raider' ? this._clearOfCover(n.x, n.z) : n; u.tx = c.x; u.tz = c.z; u.ty = 0; u.crouch = true; if (e.walk) u.speed = WALK; } break; }
+      case 'move': { const u = U_(e.unit); if (u && !u.dead) { const n = this._near(e), c = u.def.side === 'raider' ? this._clearOfCover(n.x, n.z, { x: u.x, z: u.z }, e.unit) : n; u.tx = c.x; u.tz = c.z; u.ty = e.y ?? 0; u.crouch = false; u.lean = 0; if (e.walk) u.speed = WALK; } break; }
+      case 'cover': { const u = U_(e.unit); if (u && !u.dead) { const n = this._near(e), c = u.def.side === 'raider' ? this._clearOfCover(n.x, n.z, { x: u.x, z: u.z }, e.unit) : n; u.tx = c.x; u.tz = c.z; u.ty = 0; u.crouch = true; if (e.walk) u.speed = WALK; } break; }
       case 'beat':
         if (e.rate && e.secs) { this._rate = e.rate; this._slowUntil = Math.max(this._slowUntil, this.time + e.secs); }
         if (e.role === 'vigil') this._alarmOn = false;   // the shooting is over: the alarm light goes out, and the yard is quiet
@@ -483,6 +547,12 @@ export class BattleRenderer {
       case 'found': { const u = U_(e.unit); if (u && !u.dead) { u.hidden = false; u.hideHow = undefined; u.hands = true; u.crouch = false; u.tx = u.x; u.tz = u.z; } break; }
       case 'hostage': { const u = U_(e.unit); if (u && !u.dead) { u.ledBy = e.by; u.hands = true; u.crouch = false; u.hidden = false; u.hideHow = undefined; } break; }
       case 'spare': { const u = U_(e.unit); if (u && !u.dead) { u.hidden = false; u.hideHow = undefined; u.hands = true; u.crouch = false; u.tx = u.x; u.tz = u.z; } break; }
+      case 'scout': { for (const id of e.units) { const u = U_(id); if (u && !u.dead) { u.crouch = true; u.tx = u.x; u.tz = u.z; } } break; }   // (two men at the edge of the light, down on a knee, watching the place)
+      case 'panic': {
+        const u = U_(e.unit);
+        if (u && !u.dead && e.how === 'freeze') { u.frozenUntil = this.time + e.secs; u.tx = u.x; u.tz = u.z; u.hands = true; u.crouch = false; }
+        break;
+      }
       case 'lift': { const v = U_(e.unit), c = U_(e.by); if (v && c) { v.carriedBy = c.def.id; v.crouch = false; } break; }
       case 'lower': { const v = U_(e.unit); if (v?.carriedBy) { const c = U_(v.carriedBy); if (c) { v.x = v.tx = c.x + Math.sin(c.rot) * 0.1; v.z = v.tz = c.z + Math.cos(c.rot) * 0.1; v.rot = c.rot + Math.PI / 2; } v.carriedBy = undefined; if (!v.dead) v.crouch = true; } break; }
       case 'shot': {
@@ -491,6 +561,7 @@ export class BattleRenderer {
         const p0 = this._muzzle(a, new THREE.Vector3()), p1 = this._torso(t, new THREE.Vector3());
         if (!e.hit) { p1.x += (Math.random() - 0.5) * 0.6; p1.z += (Math.random() - 0.5) * 0.6; p1.y += (Math.random() - 0.3) * 0.3; }
         a.rot = Math.atan2(p1.x - p0.x, p1.z - p0.z);
+        a.armed = true; a.aimUntil = this.time + 1.1;
         // a round only crosses a wall or a roof when the line clears its top (a tower, a wall walk): otherwise it stops at the face (lineOfFire.ts)
         const lof = lineOfFire(p0, p1, this._fireBoxes(), this._ground, { from: a.def.side === 'home' && !a.def.machine ? WALL_POST : OWN_BOX, to: OWN_BOX });
         if (lof.blocked && lof.at) { p1.set(lof.at.x, lof.at.y, lof.at.z); this._impact(p1, p0); } else if (e.hit) this._hit(p1.clone(), p0);
@@ -534,12 +605,56 @@ export class BattleRenderer {
       case 'explosion': {
         const y = this._ground(e.x, e.z) + (e.y ?? 0);
         this._boom(e.x, y, e.z, Math.max(0.3, e.radius), !!e.wrecks);
-        if (e.wrecks) this._decal(e.x, e.z, e.radius * 0.8);
+        if (e.wrecks) this._decal(e.x, e.z, e.radius * 0.8); else this.invasion.spent(e.x, e.z);
         break;
       }
       case 'ram': case 'charge': case 'gap': this.invasion.onEvent(e); break;
-      case 'house_door': case 'loot': case 'fire': case 'ladder': this.props.onEvent(e); break;
-      case 'breach': this._boom(e.x, this._ground(e.x, e.z), e.z, 0.5, true); break;
+      case 'dome_shot': {
+        const u = U_(e.unit); if (!u || u.dead) break;
+        const p0 = this._muzzle(u, new THREE.Vector3()), chest = this._torso(u, new THREE.Vector3());
+        u.rot = Math.atan2(e.x - u.x, e.z - u.z); u.armed = true; u.aimUntil = this.time + 0.9; u.tx = u.x; u.tz = u.z;
+        this.shellFx.onDomeShot(e, p0, chest);
+        // the round that comes back rocks him: down on a knee for a moment, then up (no wound: nothing in the fight changes)
+        if (e.bounce === 'back') { u.proneUntil = this.time + (e.down ?? 2); u.limp = true; this.shake = Math.max(this.shake, 0.06); }
+        break;
+      }
+      case 'heavy': {
+        // a heavy weapon against the sealed shell (sim/dome/heavyFire.ts): a prop driven or set up for it, the shot, the burst on the shell; the shell takes no mark
+        const u = U_(e.unit);
+        if (u && !u.dead) { u.rot = Math.atan2(e.x - u.x, e.z - u.z); u.armed = true; u.aimUntil = this.time + 1.4; u.tx = u.x; u.tz = u.z; u.crouch = false; }
+        const T = THREE, gy = this._ground(e.fx, e.fz), yaw = Math.atan2(-e.ox, -e.oz);
+        const P = new T.Vector3(e.x, this._ground(e.x, e.z) + e.y, e.z), n = new T.Vector3(e.ox, 0, e.oz);
+        let from = new T.Vector3(e.fx, gy + 0.22, e.fz), delay = 0.3;
+        const place = (o: THREE.Object3D, ttl: number, y = 0) => { o.position.set(e.fx, gy + y, e.fz); o.rotation.y = yaw; if (y) o.scale.setScalar(1.8); this.heavy.temp(o, ttl); o.updateMatrixWorld(true); return o; };
+        if (e.weapon === 'tank') { const o = place(buildTank(), e.hold); from = (o.userData.turret as THREE.Object3D).localToWorld((o.userData.muzzle as THREE.Vector3).clone()); delay = 1.0; }
+        else if (e.weapon === 'vbied') { place(buildBombTruck(), e.hold); from = new T.Vector3(e.fx, gy + 0.1, e.fz); delay = Math.max(0.5, e.hold - 0.3); }
+        else if (e.weapon === 'rpg' || e.weapon === 'amr' || e.weapon === 'hmg' || e.weapon === 'mortar') { const o = place(buildWeapon(e.weapon), 6, 0.17); const m = o.userData.muzzle as THREE.Vector3 | undefined; from = m ? o.localToWorld(m.clone()) : o.localToWorld(new T.Vector3(0, 0.02, 0.06)); }
+        this.heavy.fire(e.weapon, from, P, n, delay);
+        break;
+      }
+      case 'gesture': {
+        const u = U_(e.unit); if (!u || u.dead) break;
+        u.rot = Math.atan2(e.x - u.x, e.z - u.z); u.tx = u.x; u.tz = u.z; u.crouch = false;
+        if (e.what === 'point' && !u.relaxed) { u.armed = true; u.aimUntil = this.time + e.secs; }
+        else { u.hands = true; u.frozenUntil = this.time + e.secs; }   // (arms up: a wave-off, a raised fist)
+        break;
+      }
+      case 'probe': { const u = U_(e.unit); if (u && !u.dead) u.rot = Math.atan2(-e.ox, -e.oz); this.shellFx.onEvent(e); break; }   // (he faces the shell while he works at it)
+      case 'house_door': case 'loot': case 'fire': case 'ladder': case 'flare': case 'flag': case 'tool': case 'repair': this.props.onEvent(e); break;
+      case 'grave': {
+        this.props.onEvent(e);
+        // under the earth: the fallen is no longer on the ground once the filling has begun
+        if (e.stage === 'fill' && e.unit) { const v = U_(e.unit); if (v) v.hideAt = this.time + 1.2; }
+        // laid in: the body is slid from where it was set down into the pit
+        if (e.stage === 'lower' && e.unit) { const v = U_(e.unit); if (v) v.sink = { x: e.x, z: e.z, x0: v.x, z0: v.z, t0: this.time, secs: Math.max(0.6, e.secs) }; }
+        break;
+      }
+      case 'clean': this._cleanStains(e.x, e.z, e.secs); break;
+      case 'breach':
+        this._boom(e.x, this._ground(e.x, e.z), e.z, 0.5, true);
+        // a crew that has broken the line shoots out the floodlights: the yard goes dark a moment after (night only: by day nobody needs them)
+        if (this._floods.length && (this.lightNight ?? this.battle?.night)) this._floodsOutAt = this.time + 1.4;
+        break;
       case 'door': this.onDoor?.(e.open, e.x, e.z, e.what); break;      // the crew at the tunnel's steel door: shut while they work at it, forced when they are through
       case 'fallback': this.shake = Math.max(this.shake, 0.15); break;
       case 'carry': break;   // the wounded's own move event carries them in
@@ -547,7 +662,8 @@ export class BattleRenderer {
         const u = U_(e.unit);
         if (u && !e.stopped) {
           u.wound = Math.min(1, u.wound + Math.max(0.3, e.sev)); this._tint(u, e.part);
-          if (!u.dead) u.duckUntil = Math.max(u.duckUntil ?? 0, this.time + 1.6);   // (a hit is felt: down on a knee, a hand to it, whatever else he is doing)
+          if (!u.dead) u.duckUntil = Math.max(u.duckUntil ?? 0, this.time + 1.6);
+          if (e.part === 'leg') { if (u.limp || e.sev >= 45) u.crawl = true; u.limp = true; } else if (e.part === 'arm') u.sling = true; else if (e.part === 'torso' && e.sev >= 60) u.crawl = true;   // (a hit is felt: down on a knee, a hand to it, whatever else he is doing)
           if (this._graphic) {
             (u.marks ??= []).push({ part: e.part, sev: e.sev }); if (u.marks.length > 2) u.marks.shift();
             this._stain({ x: u.x, y: this._ground(u.x, u.z) + 0.006, z: u.z, r: 0.008 + 0.012 * Math.min(1, e.sev / 60), stretch: 1.3, rot: u.rot, color: 0x5e0d0b });
@@ -696,9 +812,16 @@ export class BattleRenderer {
 
   private _moveUnits(dt: number): void {
     let n = 0;
+    this._layer.setTime(this.time);
+    const carriers = new Set<string>();
+    for (const q of this._units.values()) if (q.carriedBy && !q.gone) carriers.add(q.carriedBy);
     for (const u of this._units.values()) {
+      if (u.hideAt != null && this.time >= u.hideAt) u.gone = true;   // (buried: under the earth)
+      if (u.sink) { const k = Math.max(0, Math.min(1, (this.time - u.sink.t0) / u.sink.secs)); u.x = u.tx = u.sink.x0 + (u.sink.x - u.sink.x0) * k; u.z = u.tz = u.sink.z0 + (u.sink.z - u.sink.z0) * k; u.y = -0.004 * k; }
       if (u.gone || u.def.machine) continue;
       let moving = false;
+      if (u.frozenUntil != null && this.time >= u.frozenUntil) { u.frozenUntil = undefined; u.hands = false; }
+      if (u.frozenUntil != null) { u.tx = u.x; u.tz = u.z; }   // (rooted to the spot, hands to the face, until the fear lets go)
       // (someone who has gone to ground is crouched where they hide, in plain sight of the camera: nobody blinks out of the picture)
       if (u.ledBy && !u.dead) {
         // led by the arm: a step behind the captor, wherever they go
@@ -711,7 +834,7 @@ export class BattleRenderer {
       } else if (!u.dead && u.layAt == null) {
         const dx = u.tx - u.x, dz = u.tz - u.z, d = Math.hypot(dx, dz);
         if (d > 0.02) {
-          const step = Math.min(d, u.speed * (u.wound > 0.5 ? 0.6 : 1) * dt);
+          const step = Math.min(d, u.speed * (u.wound > 0.5 ? 0.6 : 1) * (u.crawl ? 0.4 : u.limp ? 0.8 : 1) * dt);
           u.x += dx / d * step; u.z += dz / d * step; moving = true;
           let dr = Math.atan2(dx, dz) - u.rot; dr = Math.atan2(Math.sin(dr), Math.cos(dr));
           u.rot += dr * Math.min(1, dt * 10);
@@ -720,23 +843,46 @@ export class BattleRenderer {
         } else u.y += (u.ty - u.y) * Math.min(1, dt * 4);
         if (u.speed === FLEE && Math.hypot(u.x - this._center.x, u.z - this._center.z) > 50) { u.gone = true; continue; }
       }
-      u.phase += dt * (moving ? 12 : 0);
+      // the stride follows the ground covered, so the planted foot does not slide; the swing grows with the pace
+      const stepD = u.px === undefined ? 0 : Math.hypot(u.x - u.px, u.z - (u.pz ?? u.z));
+      u.px = u.x; u.pz = u.z;
+      const pace = dt > 1e-4 ? stepD / dt : 0;
+      const amp = moving ? (u.limp ? 0.3 : pace > 0.75 ? 0.85 : 0.55) : 0;
+      if (moving) u.phase = (u.phase + stridePhase(stepD, u.scale, Math.max(0.3, amp))) % 6283.19;
       if (n >= this._layer.capacity) break;
       this._layer.setWear(n, u.wear);
       const gy = this._ground(u.x, u.z) + u.y;
       // from far off the figures grow a little (up to 2.4x), so a crew at the end of the drive is still people, not specks
       const dv = this.viewer ? Math.hypot(u.x - this.viewer.x, gy - this.viewer.y, u.z - this.viewer.z) : 0;
       const gs = u.scale * Math.min(2.4, Math.max(1, dv / 16));
-      this._layer.setPose(n, { x: u.x, y: gy, z: u.z, rot: u.rot, scale: gs,
-        pose: u.hands && !moving ? FIG_POSE.REACH : (u.crouch || (u.duckUntil != null && this.time < u.duckUntil)) && !moving ? FIG_POSE.KNEEL : FIG_POSE.STAND, phase: u.phase, amp: moving ? 0.6 : 0 });
+      const ducking = u.duckUntil != null && this.time < u.duckUntil;
+      const aiming = u.aimUntil != null && this.time < u.aimUntil && !moving && !u.dead && !u.hands;
+      const fallT = u.dead ? Math.max(0, Math.min(1, (this.time - (u.fallAt ?? 0)) / 0.95)) : -1;
+      let pose: number = FIG_POSE.STAND, tool: number = FIG_TOOL.NONE;
+      if ((u.hands && !moving) || (u.y > 0.06 && u.def.side === 'raider' && !u.dead)) pose = FIG_POSE.REACH;   // (a raider off the ground is on a ladder's rungs: arms up, reaching for the next one)
+      else if (fallT >= 0 && fallT < 1) pose = FIG_POSE.FALL;
+      else if (ducking && !moving) pose = FIG_POSE.COVER;
+      else if (aiming && u.armed) { pose = FIG_POSE.AIM; tool = FIG_TOOL.RIFLE; }
+      else if (u.crouch && !moving) { pose = u.armed && !u.dead ? FIG_POSE.RIFLE : FIG_POSE.KNEEL; tool = u.armed && !u.dead ? FIG_TOOL.RIFLE : tool; }
+      else if (carriers.has(u.def.id)) pose = FIG_POSE.CARRYP;
+      else if (u.sling && !u.dead) pose = FIG_POSE.CROSS;
+      else if (u.armed && !u.dead && !u.def.civilian) { pose = FIG_POSE.RIFLE; tool = FIG_TOOL.RIFLE; }
+      const slope = (this._ground(u.x + Math.sin(u.rot) * 0.1, u.z + Math.cos(u.rot) * 0.1) - this._ground(u.x - Math.sin(u.rot) * 0.1, u.z - Math.cos(u.rot) * 0.1)) / 0.2;
+      this._layer.setPose(n, { x: u.x, y: gy, z: u.z, rot: u.rot, scale: gs, pose, tool, slope, phase: pose === FIG_POSE.FALL ? fallT : u.phase, amp });
       u.gs = gs;
       const down = u.carriedBy ? 1 : u.dead ? Math.max(0, Math.min(1, (this.time - (u.fallAt ?? 0)) / 0.95)) : u.layAt != null ? Math.max(0, Math.min(1, (this.time - u.layAt) / 0.7)) : -1;
-      const flat = u.proneUntil != null && this.time < u.proneUntil && !u.dead && u.layAt == null && !u.carriedBy && !moving && !u.hands;
+      const flat = ((u.proneUntil != null && this.time < u.proneUntil && !moving) || !!u.crawl) && !u.dead && u.layAt == null && !u.carriedBy && !u.hands && u.frozenUntil == null;
       if (flat) {
         // flat on the ground under fire: chest down, head toward the threat
         this._e.set(Math.PI / 2, u.rot + Math.PI, 0, 'YXZ');
         this._q.setFromEuler(this._e);
         this._m.compose(this._v.set(u.x, gy + 0.025, u.z), this._q, this._s.setScalar(FIG_SCALE * gs));
+        this._m.toArray(this._layer.mesh.instanceMatrix.array as Float32Array, n * 16);
+      } else if (u.y > 0.06 && u.def.side === 'raider' && !u.dead && u.layAt == null && !u.carriedBy) {
+        // on a ladder's rungs: pitched into the ladder with both arms up (the reach pose), feet on a rung, bobbing a little as he climbs: never upright at the top
+        this._e.set(0.32 + (moving ? Math.sin(u.phase + this.time * 7) * 0.05 : 0), u.rot, 0, 'YXZ');
+        this._q.setFromEuler(this._e);
+        this._m.compose(this._v.set(u.x, gy, u.z), this._q, this._s.setScalar(FIG_SCALE * gs));
         this._m.toArray(this._layer.mesh.instanceMatrix.array as Float32Array, n * 16);
       } else if (u.lean && !(u.duckUntil != null && this.time < u.duckUntil) && !u.dead && u.layAt == null && !u.carriedBy && !moving) {
         // standing back from something tall and leaning out round the edge of it to fire
@@ -823,8 +969,9 @@ export class BattleRenderer {
     };
     for (const s of this._stains) {
       if (!this._graphic && !s.prop) continue;
-      const r = s.born != null ? (this.time < s.born ? 0 : Math.max(0.004, poolRadius(this.time - s.born, s.r1 ?? s.r))) : s.r;
-      if (r <= 0) continue;
+      let r = s.born != null ? (this.time < s.born ? 0 : Math.max(0.004, poolRadius(this.time - s.born, s.r1 ?? s.r))) : s.r;
+      if (s.clean) r *= Math.max(0, 1 - (this.time - s.clean.t0) / s.clean.secs);
+      if (r <= 0.002) continue;
       if (s.wall) put(s.x, s.y, s.z, r, r * s.stretch, s.color, Math.atan2(s.wall.nx, s.wall.nz), false);
       else put(s.x, s.y, s.z, r * s.stretch, r, s.color, 0, true, s.rot);
     }
@@ -849,7 +996,17 @@ export class BattleRenderer {
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
   }
 
+  /** When the floodlights are shot out (a night breach), and how bright they were. */
+  private _floodsOutAt = -1;
+  private _lightsSparked = false;
+  private _floodBase: number[] = [];
   private _tickFx(dt: number): void {
+    if (this._floodsOutAt >= 0 && this.time >= this._floodsOutAt) {
+      if (!this._floodBase.length) this._floodBase = this._floods.map(f => f.intensity);
+      const k = Math.max(0, 1 - (this.time - this._floodsOutAt) / 0.5);
+      this._floods.forEach((f, i) => { f.intensity = (this._floodBase[i] ?? 0) * k; });
+      if (k <= 0 && !this._lightsSparked) { this._lightsSparked = true; for (const f of this._floods) this._puff(f.position, 0.02, 0.12, 0.4, 0.05, 0xffd890, 1, true); }
+    }
     for (let i = this._marks.length - 1; i >= 0; i--) {
       const m = this._marks[i], u = this._units.get(m.unit);
       m.ttl -= dt;

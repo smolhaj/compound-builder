@@ -5,6 +5,7 @@
  * in real time (a little faster at fast-forward). One truck at a time,
  * further loads queue.
  */
+import { yieldSpeed } from './wildlife/roadCrossing';
 import * as THREE from 'three';
 import { buildTruck } from './props/truckGeometry';
 import { buildStockpile } from './props/stockpileGeometry';
@@ -12,6 +13,7 @@ import { emptyStock, type Stock } from '../sim/materials';
 import type { OrderLine } from '../sim/state';
 import { lineLength, type Pt } from './region/access';
 import { inCorridorAt, sampleRoute } from './paths/deckWalk';
+import { surfacePitch } from './paths/driveHeight';
 import type { Wp } from './paths/linkRoute';
 import { drivablePrefix } from './paths/groundMovers';
 
@@ -22,7 +24,25 @@ export class DeliveryTruck {
   private readonly _scene: THREE.Scene;
   private _load: THREE.Group | null = null;
   private readonly _queue: OrderLine[][] = [];
-  private _cur: { lines: OrderLine[]; phase: Phase; d: number; t: number } | null = null;
+  private _cur: { lines: OrderLine[]; phase: Phase; d: number; t: number; wait?: number; waited?: boolean } | null = null;
+  /** A dome's vehicle port on the way: the truck waits `s` seconds at its outer gate while the lock cycles (sim/dome/vehiclePort `portCycleSeconds`), each way. */
+  private _lock: { x: number; z: number; s: number } | null = null;
+  private _lockIn = Infinity;
+  private _lockOut = Infinity;
+  setLock(l: { x: number; z: number; s: number } | null): void {
+    if (this._cur || this._held) return;
+    this._lock = l; this._lay();
+  }
+  private _lockAt(path: readonly Wp[]): number {
+    if (!this._lock) return Infinity;
+    let best = Infinity, at = Infinity, d = 0;
+    for (let i = 0; i < path.length; i++) {
+      if (i > 0) d += Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]);
+      const e = Math.hypot(path[i][0] - this._lock.x, path[i][1] - this._lock.z);
+      if (e < best) { best = e; at = d; }
+    }
+    return best < 0.6 ? at : Infinity;
+  }
   private _in: Wp[] = [];
   private _out: Wp[] = [];
   private _south: Pt[] = [];
@@ -33,11 +53,16 @@ export class DeliveryTruck {
   private _inLen = 0;
   private _outLen = 0;
   private _held = false;
+  private _roadX: (z: number) => number;
+  /** Animals on the county road now (along it): the truck stops short of them on the road (game/wildlife/roadCrossing). */
+  private _crossers: ReadonlyArray<{ z: number }> = [];
+  setCrossers(list: ReadonlyArray<{ z: number }>): void { this._crossers = list; }
 
   private readonly _ground: (x: number, z: number) => number;
 
   constructor(scene: THREE.Scene, drive: readonly Pt[], ground: (x: number, z: number) => number, roadX: (z: number) => number, roadY: (x: number, z: number) => number | null = () => null) {
     this._scene = scene;
+    this._roadX = roadX;
     this._ground = (x, z) => roadY(x, z) ?? ground(x, z);   // (over a bridge deck the truck rides the deck, not the creek bed)
     this._truck = buildTruck();
     this._truck.visible = false;
@@ -73,6 +98,8 @@ export class DeliveryTruck {
     this._out = [...onYard.reverse(), ...this._north];
     this._inLen = lineLength(this._in as unknown as Pt[]);
     this._outLen = lineLength(this._out as unknown as Pt[]);
+    this._lockIn = this._lockAt(this._in);
+    this._lockOut = this._lockAt(this._out);
   }
 
   /** The yard lies beyond a tunnel: the truck drives on through it (only between deliveries). Returns whether the way changed. */
@@ -134,11 +161,21 @@ export class DeliveryTruck {
       // fast on the road, slow on the driveway
       const onDrive = c.phase === 'in' ? c.d > this._inLen - lineLength(this._in.slice(-Math.ceil(this._in.length / 3)) as unknown as Pt[]) : c.d < 40;
       const inside = inCorridorAt(path, c.d);
-      c.d += dt * k * (inside ? 1.2 : onDrive ? 1.4 : 5);
+      // an animal on the county road ahead: slow and stop short of it (the road runs north, +z, both ways of the delivery)
+      let yieldK = 1;
+      if (this._crossers.length && !onDrive && !inside) {
+        const here = sampleRoute(path, Math.min(c.d, len));
+        if (Math.abs(here.x - this._roadX(here.z)) < 0.7) for (const a of this._crossers) yieldK = Math.min(yieldK, yieldSpeed(a.z - here.z - 0.4, 1));
+      }
+      // the vehicle port: the outer gate opens, the truck rolls into the chamber, the gate shuts behind it and the inner one opens (the lock cycle)
+      const gate = c.phase === 'in' ? this._lockIn : this._lockOut;
+      if (c.wait !== undefined && c.wait > 0) { c.wait -= dt * k; return; }
+      if (this._lock && gate !== Infinity && !c.waited && c.d >= gate - 0.05 && c.d <= gate + 1.5) { c.wait = this._lock.s; c.waited = true; return; }
+      c.d += dt * k * (inside ? 1.2 : onDrive ? 1.4 : 5) * yieldK;
       const p = sampleRoute(path, Math.min(c.d, len));
       this._truck.position.set(p.x, p.y ?? this._ground(p.x, p.z), p.z);
       this._truck.rotation.order = 'YXZ';
-      this._truck.rotation.set(-p.pitch, p.rot, 0);
+      this._truck.rotation.set(-(p.y !== null ? p.pitch : surfacePitch(this._ground, p.x, p.z, p.rot)), p.rot, 0);   // (on a deck the route's own pitch; on the road, and in a bore, the surface it drives)
       this._truck.visible = true;
       if (c.d >= len) {
         if (c.phase === 'in') { c.phase = 'unload'; c.t = 0; }
@@ -147,7 +184,7 @@ export class DeliveryTruck {
     } else {
       c.t += dt * k;
       if (c.t > 2.5 && this._load) this._setLoad(null);
-      if (c.t > 4) { c.phase = 'out'; c.d = 0; }
+      if (c.t > 4) { c.phase = 'out'; c.d = 0; c.waited = false; c.wait = undefined; }
     }
   }
 

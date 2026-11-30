@@ -1,8 +1,7 @@
 name: CI
+# Manual only (owner decision 2026-11-16: no CI mail on every PR). Run it from the Actions tab, or locally with npm run lint, npm test, npm run build.
 on:
-  pull_request:
-  push:
-    branches: [main]
+  workflow_dispatch:
 # a newer push to the same branch supersedes the older run (cancelled runs are not failures, so no failure mail)
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}

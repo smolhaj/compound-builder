@@ -15,7 +15,9 @@ import { POWER_BUILDINGS as POWER, needsHookup, powerOnPlace } from './hookups';
 import type { GameState } from './state';
 import { stuckAction, stuckProject } from './stalls';
 import { pluralize } from './words';
+import { domeWellHousehold } from './dome/live';
 import { crewNudge } from './crewNudge';
+import { homeAdvice } from './homeAdvice';
 
 export type OpId = 'shelter' | 'water' | 'power' | 'food' | 'defense';
 export interface OpItem {
@@ -29,8 +31,11 @@ export interface OpItem {
   act?: { label: string; act: SuggestionAct };
 }
 
-/** A defense score at or above this counts as guarded (the Defense tab's "Guarded"). */
-export const DEFENSE_OK = 45;
+/**
+ * A defense score at or above this ticks the checklist's Defense row. The tab's own "Guarded" label starts at 45; the row ticks at 40 because a
+ * chain-link ring with the adults armed scores 43 and a first-timer could not otherwise reach the tick before the first hit (playtest 3: 1 %).
+ */
+export const DEFENSE_OK = 40;
 
 const WATER = ['well_hand', 'well_drilled', 'cistern', 'water_tower'];
 const FOOD = ['garden', 'field', 'greenhouse', 'greenhouse_heated', 'polytunnel', 'high_tunnel', 'orchard', 'orchard_grove', 'orchard_terraced', 'aquaponics'];
@@ -47,17 +52,18 @@ export function operational(s: GameState, drive?: readonly Pt[], report?: Defens
 
   // shelter: a finished home with a bed for everyone
   const people = s.people.length, beds = homeBeds(s), homes = s.structures.filter(st => isHome(st.kind));
-  const stuck = stuckProject(s), nudge = crewNudge(s);
+  const stuck = stuckProject(s), nudge = crewNudge(s), adv = homeAdvice(s);
   const shelterDone = homes.some(isFinished) && beds >= people;
   out.push({ id: 'shelter', label: 'Shelter', done: shelterDone,
     line: shelterDone ? `${pluralize(beds, 'bed')} for ${people}` : homes.length === 0 ? 'No roof yet' : !homes.some(isFinished) ? 'Home going up' : `${people - beds} without a bed`,
-    ...(shelterDone ? {} : homes.length === 0 ? { act: stake('timber_cabin', 'Stake a cabin') } : homes.some(isFinished) ? { act: stake('cottage', 'Add a cottage') } : stuck?.at && homes.some(h => h.id === stuck.at) ? { act: { label: stuckAction(stuck), act: { type: 'order' as const, lines: stuck.lines } } } : nudge && homes.some(h => h.id === nudge.id) ? { act: { label: `Hire a crew (~$${nudge.usd.toLocaleString('en-US')})`, act: { type: 'crew' as const, id: nudge.id } } } : { act: { label: 'Projects', act: { type: 'select' as const, id: homes[0].id } } }) });
+    ...(shelterDone ? {} : homes.length === 0 ? { act: stake(adv?.kind ?? 'timber_cabin', `Stake a ${adv?.name ?? 'cabin'}`) } : homes.some(isFinished) ? { act: stake(adv?.kind ?? 'cottage', `Add a ${adv?.name ?? 'cottage'}`) } : stuck?.at && homes.some(h => h.id === stuck.at) ? { act: { label: stuckAction(stuck), act: { type: 'order' as const, lines: stuck.lines } } } : nudge && homes.some(h => h.id === nudge.id) ? { act: { label: nudge.lines.length ? `Order and hire a crew (~$${nudge.totalUsd.toLocaleString('en-US')})` : `Hire a crew (~$${nudge.usd.toLocaleString('en-US')})`, act: { type: 'crew' as const, id: nudge.id, ...(nudge.lines.length ? { lines: nudge.lines } : {}) } } } : { act: { label: 'Projects', act: { type: 'select' as const, id: homes[0].id } } }) });
 
   // water
   // a source standing is not water in the house when it was meant to reach it: a pump with no power, or a home with no running water, keeps the tick off (QA run 4: the tick lied)
   const wet = fin(WATER) ? needsHookup(s).find(h => ((h.kind === 'plumb' && h.tool !== null) || h.kind === 'pump_power') &&   // (a hand well or a cistern is water without a pipe: only a drilled well or tower promises running water)
      s.structures.find(x => x.id === h.id && (h.kind === 'pump_power' || isHome(x.kind)))) : undefined;
-  const waterDone = fin(WATER) && !wet;
+  const domeWell = domeWellHousehold(s).fitted;   // a bought dome deep well is a drilled well too
+  const waterDone = (fin(WATER) && !wet) || domeWell;
   out.push({ id: 'water', label: 'Water', done: waterDone, line: waterDone ? 'A working source' : wet ? `${wet.kind === 'plumb' ? 'The home has no running water' : 'Pump has no power'}` : staked(WATER) ? 'Well going in' : 'No water on the place',
     ...(waterDone ? {} : wet ? { act: { label: 'Show me', act: { type: 'select' as const, id: wet.id } } } : staked(WATER) ? {} : { act: stake(s.site.gwDepth > 9 ? 'well_drilled' : 'well_hand', s.site.gwDepth > 9 ? 'Drill a well' : 'Dig a well') }) });
 
@@ -76,7 +82,7 @@ export function operational(s: GameState, drive?: readonly Pt[], report?: Defens
   const d = report ?? defenseReport(s, drive);
   const defDone = d.score >= DEFENSE_OK;
   out.push({ id: 'defense', label: 'Defense', done: defDone, line: `${d.label}, ${d.score} of 100`,
-    ...(defDone ? {} : { act: { label: 'Defense', act: { type: 'open' as const, right: 'defense' as const } } }) });
+    ...(defDone ? {} : d.barrier < 40 && !buildOff(s, 'chain_link') ? { act: { label: 'Fence the compound (chain link)', act: { type: 'tool' as const, tool: 'chain_link' } } } : { act: { label: 'Defense', act: { type: 'open' as const, right: 'defense' as const } } }) });
 
   return out;
 }

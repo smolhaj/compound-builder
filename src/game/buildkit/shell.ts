@@ -14,6 +14,8 @@
 import type { HardenId } from '../../sim/hardening';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { addBaseAndPorch, addRoofTrim, chimneyDetail, doorDetail, pipeDetail, windowDetail } from './detailTrim';
+import { roomCell, SNOW_MESH, WINTER } from './buildingDetail';
 import { kitMaterial, type KitMaterialId } from './materials';
 import { piece, wallRun, type Collider, type Opening, type Place, type Sink } from './interior';
 import { rng } from './clutter';
@@ -39,11 +41,28 @@ export const WIN = { w: 0.17, h: 0.2, sill: 0.17 } as const;
 // Parts: geometry collected by layer × material, merged at the end
 // ─────────────────────────────────────────────────────────────────────────
 
+/** Remove zero-area triangles (the pole fans of capsules and spheres): they draw nothing and only cost vertices. Non-indexed geometry only. */
+export function dropDegenerate(geo: THREE.BufferGeometry): void {
+  const pos = geo.getAttribute('position');
+  const keep: number[] = [];
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  for (let t = 0; t + 2 < pos.count; t += 3) {
+    a.fromBufferAttribute(pos, t); b.fromBufferAttribute(pos, t + 1); c.fromBufferAttribute(pos, t + 2);
+    if (b.sub(a).cross(c.sub(a)).lengthSq() > 1e-20) keep.push(t);
+  }
+  if (keep.length * 3 === pos.count) return;
+  const out = new Float32Array(keep.length * 9);
+  keep.forEach((t, i) => { for (let k = 0; k < 3; k++) { out[i * 9 + k * 3] = pos.getX(t + k); out[i * 9 + k * 3 + 1] = pos.getY(t + k); out[i * 9 + k * 3 + 2] = pos.getZ(t + k); } });
+  geo.setAttribute('position', new THREE.BufferAttribute(out, 3));
+  geo.deleteAttribute('normal'); geo.deleteAttribute('uv');
+}
+
 /** World-scaled UVs from position by dominant normal axis (walls: u along the face, v up). */
 export function worldUV(g: THREE.BufferGeometry): THREE.BufferGeometry {
   const geo = g.index ? g.toNonIndexed() : g;
   // pictures, photos, posters: their own 0–1 UVs (one image per face)
   if (g.userData.keepUV) { if (!geo.getAttribute('normal')) geo.computeVertexNormals(); return geo; }
+  dropDegenerate(geo);
   geo.computeVertexNormals();
   const p = geo.getAttribute('position'), n = geo.getAttribute('normal');
   const uv = new Float32Array(p.count * 2);
@@ -63,11 +82,21 @@ export function worldUV(g: THREE.BufferGeometry): THREE.BufferGeometry {
 export interface BuildOpts {
   /** Stairs and ramps (terraceProps.ts): the height of the +z end over the -z end (u, signed): the ground they stand on climbs this much along their length. */
   rise?: number;
+  /** A house set up on piles (stilted_house): yard dressing that stands on the ground (woodpile, a potted plant) is left out instead of hanging in the air with the house. */
+  lifted?: boolean;
   plumbed?: boolean; wired?: boolean; septic?: boolean;
   /** A vehicle yard: length of its gravel spur from the gate to the drive's edge (buildkit/yardSite `yardSpur`). */
   spur?: number;
   /** ... and the ground's height over the yard's pad at a point of the yard's own frame (x across, z toward the road): the spur is laid draped on it. */
   spurH?: (lx: number, lz: number) => number;
+  /** A dome: the angle (radians from +z toward +x, in the dome's own frame) of its vehicle sally port (sim/dome/vehiclePort.ts); absent: none is cut. */
+  port?: number;
+  /** While a raid plays: the dome's gate leaves go here as pivots instead of into the merged mesh (game/fx/gateRig.ts). */
+  rig?: import('../fx/gateRig').LeafSink;
+  /** A dome (cover level, no pad): the natural ground's height over the group's origin at a point of its own frame, so its stem wall and berm meet the hill. */
+  ground?: (lx: number, lz: number) => number;
+  /** The ground's height against the floor at a point of the building's own frame (x across, z along): a building that stands over ground falling away from its floor gets a stem-wall footing down to it (buildkit/footing.ts). Absent: none. */
+  footing?: (lx: number, lz: number) => number;
   /** Underground pieces: doorways by local side (position along that wall) and the ground's height above the floor. */
   doors?: Partial<Record<'front' | 'back' | 'left' | 'right', number>>;
   depth?: number;
@@ -83,6 +112,10 @@ export interface BuildOpts {
   hatches?: Array<{ x0: number; z0: number; x1: number; z1: number }>;
   /** Bunkroom: what the family owns for the long evenings (sim stock: games, an instrument, paperbacks); the room shows them. */
   morale?: { games: boolean; music: boolean; books: boolean };
+  /** A place people sleep (set by buildLayers): its lit windows throw light on the porch and the yard. */
+  home?: boolean;
+  /** How lived-in the home is (buildkit/cozy.ts): from how long the family has been there and what they own. Absent = the plain furnishing. */
+  cozy?: import('./cozy').Cozy;
   /** The evenings' goods on and by the family's table (sim/evenings.ts `houseGoods`): 1 in good shape, 2 worn thin. Only the main home gets them. */
   goods?: Partial<Record<'games' | 'guitar' | 'player' | 'books' | 'toys' | 'kidbooks', 1 | 2>>;
 }
@@ -121,6 +154,10 @@ export class Parts {
   layer: BuildLayer = 'stakes';
   /** Shift applied to everything added (and to colliders): a shell set off-center in its footprint. */
   ox = 0; oz = 0;
+  /** The shell's floor height and porch depth, and the z of its front wall (set by buildGabled): where a lit window's light falls. */
+  deckY = 0; porchD = 0; frontZ = Infinity;
+  /** Window sills inside a home (where a candle, a jar or a pot can stand): the middle of the board's top, the turn that faces into the room, the width. */
+  readonly sills: Array<{ x: number; z: number; y: number; rot: number; w: number }> = [];
   /** Seeded random for this building (clutter varies house to house). */
   readonly rnd: () => number;
   /** Services the building has (interiors change: faucets, lights, fridge, flush toilet). */
@@ -128,6 +165,8 @@ export class Parts {
   constructor(seed = 1, opts: BuildOpts = {}) { this.rnd = rng(seed); this.opts = opts; }
   readonly map = new Map<string, THREE.BufferGeometry[]>();
   readonly colliders: Collider[] = [];
+  /** The solid ground-floor pieces placed so far (building frame, before the offset): decor that stands on a sill checks them. */
+  readonly furniture: Collider[] = [];
   /** Shelf boards and pallets where stored food goes (game/props/FoodShelfRenderer), in the building's frame. */
   readonly foodSlots: FoodSlot[] = [];
   /** Beds the sick are put in (game/people/sickbayPlan), in the building's frame. */
@@ -158,10 +197,10 @@ export class Parts {
       if (!g) continue;
       g.computeBoundingSphere();
       const mesh = new THREE.Mesh(g, kitMaterial(m));
-      mesh.castShadow = m !== 'glass' && m !== 'polycarb' && m !== 'glow' && m !== 'string' && m !== 'wire_mesh' && m !== 'oil_stain';
+      mesh.castShadow = m !== 'glass' && m !== 'polycarb' && m !== 'arcology' && m !== 'dome_glass' && m !== 'dome_polycarb' && m !== 'snow' && m !== 'glow' && !m.endsWith('_glow') && m !== 'string' && m !== 'wire_mesh' && m !== 'oil_stain' && !(layer === 'foundation' && m === 'earth');
       mesh.receiveShadow = true;
       mesh.name = `bldg_${layer}_${m}`;
-      mesh.userData = { layer, vertexCount: g.getAttribute('position').count };
+      mesh.userData = { layer, mat: m, vertexCount: g.getAttribute('position').count };
       group.add(mesh);
     }
     group.userData.colliders = this.colliders;
@@ -208,6 +247,21 @@ export function gable(halfW: number, rise: number, t: number, y0: number, z: num
   return new THREE.ExtrudeGeometry(s, { depth: t, bevelEnabled: false }).translate(0, y0, z - t / 2);
 }
 
+/**
+ * The light a lit window throws outside: a soft pool on the porch deck (sized to the porch) or on the yard by the wall. It is part of the
+ * 'spill_glow' mesh Atmosphere lights only when the building's lamp is on (invisible by day).
+ */
+export function windowSpill(parts: Parts, cx: number, cz: number, nx: number, nz: number, w: number): void {
+  const onPorch = nz > 0 && parts.porchD > 0.05 && Math.abs(cz - parts.frontZ) < 0.05;
+  const depth = onPorch ? parts.porchD * 1.05 : 0.34, y = onPorch ? parts.deckY + 0.004 : 0.004;
+  const wide = Math.max(w * 2.4, 0.3);
+  const g = new THREE.PlaneGeometry(wide, depth).rotateX(-Math.PI / 2);
+  g.userData.keepUV = true;
+  const off = depth * 0.5 - 0.01;
+  if (nx !== 0) { g.rotateY(Math.PI / 2); g.translate(cx + nx * off, y, cz); } else g.translate(cx, y, cz + nz * off);
+  parts.add('spill_glow', g, 'interior');
+}
+
 /** A window on a wall face: frame, glass, muntins, sill. (cx, cz) on the face, `nx/nz` the outward normal. */
 export function windowAt(parts: Parts, cx: number, cz: number, y: number, nx: number, nz: number, wallT: number, w: number = WIN.w, h: number = WIN.h, trim: KitMaterialId = 'trim'): void {
   const t = 0.012, out = wallT / 2 + 0.004;
@@ -219,12 +273,27 @@ export function windowAt(parts: Parts, cx: number, cz: number, y: number, nx: nu
   parts.add('glass', bx(w, h, 0.006, 0, y, c + out - 0.006));
   // lamplight seen from outside: a one-sided glow just outside the glass (from inside you look out into the night)
   const glow = new THREE.PlaneGeometry(w, h).rotateY(alongX ? (nz > 0 ? 0 : Math.PI) : (nx > 0 ? Math.PI / 2 : -Math.PI / 2));
+  // which of four lit rooms (curtain, a figure, a lamp, plain) shows behind this window: its UVs address one cell of the glow atlas
+  {
+    const cell = roomCell(cx, y, cz), uv = glow.getAttribute('uv'), u0 = (cell & 1) * 0.5, v0 = (cell >> 1) * 0.5;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) * 0.5, v0 + uv.getY(i) * 0.5);
+    glow.userData.keepUV = true;
+  }
   const o = c + out - 0.002;
   parts.add('glow', glow.translate(cx + nx * o, y + h / 2, cz + nz * o));
+  if (parts.opts.home && y - parts.deckY < 0.35) windowSpill(parts, cx, cz, nx, nz, w);
+  if (parts.opts.home && y - parts.deckY < 0.5 && w >= 0.1) {
+    // an inside sill board under the glass, a shelf for a candle, jars or a pot (buildkit/cozyDress.ts)
+    const inX = -wallT - 0.015, bw = w - 0.02;
+    const board = alongX ? new THREE.BoxGeometry(bw, 0.008, 0.034).translate(cx, y - 0.004, cz + nz * inX) : new THREE.BoxGeometry(0.034, 0.008, bw).translate(cx + nx * inX, y - 0.004, cz);
+    parts.add('trim', board, 'interior');
+    parts.sills.push({ x: cx + nx * (-wallT - 0.017), z: cz + nz * (-wallT - 0.017), y, rot: Math.atan2(-nx, -nz), w: bw });
+  }
   parts.add(trim, bx(w + 2 * t, t, 0.016, 0, y + h, c + out));
   parts.add(trim, bx(w + 2 * t, t, 0.016, 0, y - t, c + out));
-  parts.add(trim, bx(t, h, 0.016, -w / 2 - t / 2, y, c + out));
-  parts.add(trim, bx(t, h, 0.016, w / 2 + t / 2, y, c + out));
+  // (the casings stand 0.001 off the reveal, not flush with it: flush faces of two meshes z-fight)
+  parts.add(trim, bx(t, h, 0.016, -w / 2 - t / 2 - 0.001, y, c + out));
+  parts.add(trim, bx(t, h, 0.016, w / 2 + t / 2 + 0.001, y, c + out));
   if (w < 0.3) {
     parts.add(trim, bx(0.006, h, 0.01, 0, y, c + out));
     parts.add(trim, bx(w, 0.006, 0.01, 0, y + h / 2, c + out));
@@ -232,6 +301,7 @@ export function windowAt(parts: Parts, cx: number, cz: number, y: number, nx: nu
     for (let k = 1; k < Math.round(w / 0.1); k++) parts.add(trim, bx(0.008, h, 0.012, -w / 2 + k * w / Math.round(w / 0.1), y, c + out));
   }
   parts.add(trim, bx(w + 0.05, 0.012, 0.035, 0, y - t - 0.012, c + out + 0.01));
+  windowDetail((_m, g) => parts.add(trim, g), bx, w, h, y, c, out, t);
 }
 
 /** Clearance kept between any opening and a roof rake, corner or another opening (world units ≈ 30 cm). */
@@ -264,7 +334,15 @@ function gablePane(parts: Parts, poly: ReadonlyArray<[number, number]>, z: numbe
   const glass = new THREE.ShapeGeometry(sh).translate(0, yE, z + out - nz * 0.002);
   if (nz < 0) glass.rotateY(Math.PI).translate(0, 0, 2 * z);
   parts.add('glass', glass);
-  parts.add('glow', glass.clone().translate(0, 0, nz * 0.003));
+  {
+    // the room behind the glass: the plain cell of the glow atlas stretched over the pane (a lamp-lit ceiling, falling off toward the sill)
+    const gl = glass.clone().translate(0, 0, nz * 0.003), pp = gl.getAttribute('position'), uv = gl.getAttribute('uv');
+    gl.computeBoundingBox();
+    const bb = gl.boundingBox!;
+    for (let i = 0; i < pp.count; i++) uv.setXY(i, 0.5 * (pp.getX(i) - bb.min.x) / Math.max(1e-4, bb.max.x - bb.min.x), 0.5 * (pp.getY(i) - bb.min.y) / Math.max(1e-4, bb.max.y - bb.min.y));
+    gl.userData.keepUV = true;
+    parts.add('glow', gl);
+  }
   // frame along every edge
   for (let i = 0; i < poly.length; i++) {
     const [ax, ay] = poly[i], [bx, by] = poly[(i + 1) % poly.length];
@@ -312,6 +390,9 @@ export function validateSpec(s: GabledSpec): string[] {
 /** Problems found while building shells (tests fail if any). */
 export const SPEC_PROBLEMS: string[] = [];
 
+/** Test hook (buildkit/geometryAudit.test.ts): while `on`, every gabled shell built records its spec and the offset it was built at. */
+export const AUDIT: { on: boolean; shells: Array<{ spec: GabledSpec; ox: number; oz: number }>; furniture: Array<{ kind: 'I' | 'L'; c: Collider; spec: GabledSpec; ox: number; oz: number }>; decor: Array<{ name: string; box: THREE.Box3; spec: GabledSpec; ox: number; oz: number }>; partitions: Array<{ ax: number; az: number; bx: number; bz: number; h: number; spec: GabledSpec }> } = { on: false, shells: [], furniture: [], decor: [], partitions: [] };
+
 // ─────────────────────────────────────────────────────────────────────────
 // Construction stages → layer fractions
 // ─────────────────────────────────────────────────────────────────────────
@@ -349,6 +430,9 @@ export function layerFractions(stage: number, f: number, supplied: boolean): Rec
 /** Show a layered building group at a stage: each layer drawn up to its fraction (pieces in build order). */
 export function showStage(group: THREE.Group, stage: number, f: number, supplied = true): void {
   const fr = layerFractions(stage, f, supplied);
+  // a building that times some layers its own way (a dome's pit works: utilities, skirt, stem) says so
+  const own = group.userData.layerFr as ((stage: number, f: number, supplied: boolean) => Partial<Record<BuildLayer, number>>) | undefined;
+  if (own) Object.assign(fr, own(stage, f, supplied));
   // pieces whose frame is the finished thing (posts, stands, racking) keep it; stageAs times a layer like another
   const keep = (group.userData.keep ?? []) as BuildLayer[];
   const stageAs = (group.userData.stageAs ?? {}) as Partial<Record<BuildLayer, BuildLayer>>;
@@ -357,7 +441,7 @@ export function showStage(group: THREE.Group, stage: number, f: number, supplied
     if (!m.isMesh) continue;            // lights etc. are managed by the world
     const layer = m.userData.layer as BuildLayer;
     const k = stage >= 5 ? (keep.includes(layer) ? 1 : fr[layer]) : fr[stageAs[layer] ?? layer];
-    m.visible = k > 0.001;
+    m.visible = k > 0.001 && (m.name !== SNOW_MESH || WINTER.on);
     const n = m.userData.vertexCount as number;
     // whole triangles only, so partial layers end on a finished piece edge
     m.geometry.setDrawRange(0, k >= 0.999 ? Infinity : Math.floor((n * k) / 3) * 3);
@@ -391,6 +475,8 @@ export interface GabledSpec {
   foundation: 'fieldstone' | 'concrete' | 'piers' | 'none';
   /** No entry steps at the front door (the building builds its own stair). */
   noSteps?: boolean;
+  /** Steps at the back and side doors too (default: unless `noSteps`); a house that builds its own front stair but has a plain side door says so. */
+  sideSteps?: boolean;
   floorMat: KitMaterialId;
   /** Outer cladding, inner lining (null = single skin, studs show inside). */
   outer: KitMaterialId; inner: KitMaterialId | null;
@@ -444,9 +530,11 @@ export interface GabledResult {
  */
 export function buildGabled(s: GabledSpec, furnish?: (c: FurnishCtx) => void, parts = new Parts(), extras?: (p: Parts) => void): GabledResult {
   for (const p of validateSpec(s)) if (!SPEC_PROBLEMS.includes(p)) SPEC_PROBLEMS.push(p);
+  if (AUDIT.on) AUDIT.shells.push({ spec: s, ox: parts.ox, oz: parts.oz });
   const { W, D } = s;
   const hw = W / 2, hd = D / 2;
   const y0 = s.floor, yE = s.floor + s.wallH;
+  parts.deckY = s.floor; parts.porchD = s.porch; parts.frontZ = hd;
   const pitch = Math.atan2(s.rise, hw);
   const z0 = -hd - s.gableOver, z1 = hd + (s.porch > 0 ? s.porch + 0.03 : s.gableOver);
   const pz1 = hd + s.porch;
@@ -489,12 +577,24 @@ export function buildGabled(s: GabledSpec, furnish?: (c: FurnishCtx) => void, pa
   else slab(s.floorMat, W - 0.01, D - 0.01, y0 - 0.002, 0.004);
   const frontDoor = (s.front ?? []).find(o => o.kind === 'door' || o.kind === 'arch');
   if (s.porch > 0) {
-    parts.add('deck', box(W + 0.02, 0.025, s.porch, 0, y0 - 0.025, (hd + pz1) / 2));
+    // (starts just past the foundation's edge: its top is at the same height, and the strip where they overlapped flickered)
+    parts.add('deck', box(W + 0.016, 0.025, s.porch - 0.02, 0, y0 - 0.025, (hd + 0.016 + pz1 - 0.004) / 2));
   }
   if (frontDoor && y0 > 0.04 && !s.noSteps) {
     const sz = hd + Math.max(0, s.porch);
     parts.add('deck', box(0.32, 0.03, 0.06, frontDoor.at, y0 * 0.5 - 0.03, sz + 0.03));
     parts.add('deck', box(0.32, 0.03, 0.06, frontDoor.at, -0.03, sz + 0.09));
+  }
+  // a back or side door on a raised floor opens onto steps too (not a drop); a building with its own steps says `noSteps`
+  if (y0 > 0.04 && (s.sideSteps ?? !s.noSteps)) {
+    for (const [side, list] of [['back', s.back], ['left', s.left], ['right', s.right]] as const) for (const o of list ?? []) {
+      if (o.kind !== 'door' && o.kind !== 'arch') continue;
+      const n = Math.max(2, Math.ceil(y0 / 0.055)), rise = y0 / n;
+      for (let i = 1; i < n; i++) {
+        const out = 0.03 + (i - 1) * 0.06, top = y0 - i * rise;
+        parts.add('deck', side === 'back' ? box(0.32, 0.03, 0.06, o.at, top - 0.03, -hd - out) : box(0.06, 0.03, 0.32, (side === 'left' ? -1 : 1) * (hw + out), top - 0.03, o.at));
+      }
+    }
   }
 
   // ── Wall framing: plates, studs ~40 cm apart, gable studs, porch posts ──
@@ -561,6 +661,8 @@ export function buildGabled(s: GabledSpec, furnish?: (c: FurnishCtx) => void, pa
     }
   }
   for (const z of s.tieBeams ?? []) parts.add('wood_dark', box(W - 2 * T, 0.03, 0.025, 0, yE - 0.03, z));
+  const sf = { hw, hd, y0, yE, z0, z1, pz1, pitch, roofT, slopeLen };
+  addRoofTrim(parts, s, sf);
 
   // ── Walls: outer cladding, inner lining, openings through both ──
   const asOpening = (o: WallOpening): Opening => {
@@ -637,9 +739,10 @@ export function buildGabled(s: GabledSpec, furnish?: (c: FurnishCtx) => void, pa
     // casing in the wall's own frame (a = along the wall, outward = +z), then turned onto the wall
     const onWall = (g: THREE.BufferGeometry) => g.rotateY(rot).translate(fx, 0, fz);
     const ow = 0.004;
-    parts.add(s.trim, onWall(box(p.w + 0.04, 0.02, 0.018, 0, y0 + p.h, ow)));
-    for (const e of [-1, 1]) parts.add(s.trim, onWall(box(0.02, p.h, 0.018, e * (p.w / 2 + 0.01), y0, ow)));
+    parts.add(s.trim, onWall(box(p.w + 0.04, 0.02, 0.018, 0, y0 + p.h + 0.001, ow)));
+    for (const e of [-1, 1]) parts.add(s.trim, onWall(box(0.02, p.h, 0.018, e * (p.w / 2 + 0.011), y0, ow)));
     if (o.kind === 'door') {
+      doorDetail(parts, s.trim, onWall, p.w, p.h, y0);
       // plank door standing open into the room, hinged on its left jamb
       const g = box(p.w, p.h, 0.012, p.w / 2, 0, -0.006).rotateY(1.35).translate(-p.w / 2 + 0.006, y0, -T);
       parts.add('door', onWall(g));
@@ -655,6 +758,7 @@ export function buildGabled(s: GabledSpec, furnish?: (c: FurnishCtx) => void, pa
     for (const sx of [-1, 1]) parts.add(s.trim, box(0.032, yE - 0.01 - y0, 0.032, sx * (hw - 0.03), y0, pz1 - 0.03));
     parts.add(s.trim, box(W + 0.004, 0.037, 0.032, 0, yE - 0.031, pz1 - 0.03));
   }
+  addBaseAndPorch(parts, s, sf);
 
   // ── Chimney (fieldstone, built in courses) or stovepipe through the roof ──
   parts.layer = 'chimney';
@@ -665,12 +769,14 @@ export function buildGabled(s: GabledSpec, furnish?: (c: FurnishCtx) => void, pa
     const cc = 8;
     for (let i = 0; i < cc; i++) parts.add('fieldstone', box(chW, (chTop + 0.03) / cc, chW, cx, -0.03 + i * (chTop + 0.03) / cc, -hd - chW / 2 + 0.01));
     parts.add('chimney_cap', box(chW + 0.02, 0.02, chW + 0.02, cx, chTop - 0.03, -hd - chW / 2 + 0.01));
+    chimneyDetail(parts, cx, -hd - chW / 2 + 0.01, chW, chTop);
     chimneyTop = new THREE.Vector3(cx, chTop, -hd - 0.06);
   } else if (s.chimney?.kind === 'pipe') {
     const { x, z } = s.chimney;
     const roofY = yE + s.rise * (1 - Math.abs(x) / hw);
     parts.add('iron', new THREE.CylinderGeometry(0.014, 0.014, 0.14, 10).translate(x, roofY + 0.06, z));
     parts.add('iron', new THREE.ConeGeometry(0.03, 0.025, 10).translate(x, roofY + 0.14, z));
+    pipeDetail(parts, x, z, roofY, x === 0 ? 0 : (x > 0 ? -pitch : pitch));
     chimneyTop = new THREE.Vector3(x, roofY + 0.15, z);
   }
 
@@ -705,9 +811,10 @@ export function buildGabled(s: GabledSpec, furnish?: (c: FurnishCtx) => void, pa
       left: -hw + T, right: hw - T, front: hd - T, back: -hd + T,
       rnd: parts.rnd,
       C: (p, fn, prob = 0.75) => { if (parts.rnd() < prob) piece(parts.sink, (p.y ?? y0) > y0 + CUT_H ? 'decor' : 'interior', { ...p, y: p.y ?? y0 + 0.004 }, fn, false, clear); },
-      I: (p, fn, solid = true) => { const c = piece(parts.sink, 'interior', { ...p, y: p.y ?? y0 + 0.004 }, fn, solid, clear); if (c) parts.collide(c); },
-      L: (p, fn, solid = false) => { const c = piece(parts.sink, 'loft', { ...p, y: p.y ?? yE }, fn, solid); if (c) parts.collide(c); },
+      I: (p, fn, solid = true) => { const c = piece(parts.sink, 'interior', { ...p, y: p.y ?? y0 + 0.004 }, fn, solid, clear); if (c) { parts.collide(c); parts.furniture.push(c); if (AUDIT.on) AUDIT.furniture.push({ kind: 'I', c, spec: s, ox: parts.ox, oz: parts.oz }); } },
+      L: (p, fn, solid = false) => { const c = piece(parts.sink, 'loft', { ...p, y: p.y ?? yE }, fn, solid); if (c) { parts.collide(c); if (AUDIT.on) AUDIT.furniture.push({ kind: 'L', c, spec: s, ox: parts.ox, oz: parts.oz }); } },
       partition: (ax, az, bx, bz, openings = [], mat = s.inner ?? 'pine_panel', h = s.wallH) => {
+        if (AUDIT.on) AUDIT.partitions.push({ ax, az, bx, bz, h, spec: s });
         parts.collide(...wallRun(parts.sink, 'walls', mat, { ax, az, bx, bz, y0, h, t: 0.02, openings }));
         wallRun(parts.sink, 'cutwalls', mat, { ax, az, bx, bz, y0, h, t: 0.02, openings, cut: CUT_H });
       },

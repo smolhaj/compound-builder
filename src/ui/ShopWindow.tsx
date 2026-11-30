@@ -49,7 +49,7 @@ export function Icon({ id, tint }: { id: string; tint?: number }) {
     case 'lumber': return planks('#c89a62');
     case 'firewood': return g(<>{[[14, 26], [26, 26], [20, 18]].map(([x, y]) => <g key={x + '' + y}><circle cx={x} cy={y} r="6" fill="#8a6440" /><circle cx={x} cy={y} r="3" fill="#c8a070" /></g>)}</>);
     case 'fieldstone': return g(<>{[[14, 26, 8], [28, 24, 9], [20, 16, 7]].map(([x, y, r]) => <ellipse key={x} cx={x} cy={y} rx={r} ry={r * 0.75} fill="#9a9488" stroke="#5a564e" />)}</>);
-    case 'concrete': return bag('#b4b0a8', 'MIX');
+    case 'concrete': case 'dome_skirtwork': case 'bunker_works': return bag('#b4b0a8', 'MIX');
     case 'roofing': return g(<>{[8, 16, 24, 32].map(x => <rect key={x} x={x} y="10" width="6" height="24" fill="#7a3428" stroke="#4a1a14" />)}</>);
     case 'hardware': return box('#5a6068', 'BOLTS');
     case 'wire': return g(<><circle cx="22" cy="22" r="11" fill="none" stroke="#a0a6aa" strokeWidth="3" /><circle cx="22" cy="22" r="6" fill="none" stroke="#a0a6aa" strokeWidth="2" /></>);
@@ -91,7 +91,7 @@ export function Icon({ id, tint }: { id: string; tint?: number }) {
     case 'traps': return g(<><rect x="10" y="20" width="24" height="10" fill="#c8a070" /><path d="M12 20 q10 -10 20 0" fill="none" stroke="#9aa0a4" strokeWidth="2" /></>);
     case 'fuel': case 'stabilizer': return g(<><path d="M12 12 h16 l6 6 v18 h-22 z" fill={id === 'fuel' ? '#b83a2a' : '#3a7ab8'} /><rect x="26" y="8" width="5" height="6" fill="#333" /></>);
     case 'plow': return g(<path d="M6 30 q16 -16 32 0 v4 h-32 z" fill="#d8a020" stroke="#7a5a10" />);
-    case 'excavator': return g(<><rect x="8" y="24" width="18" height="8" fill="#e0b020" /><path d="M26 26 l8 -10 l4 6" stroke="#e0b020" strokeWidth="3" fill="none" /><rect x="8" y="32" width="18" height="4" fill="#333" /></>);
+    case 'excavator': case 'dome_dig': case 'dome_rock': case 'dome_shoring': case 'dome_dewater': return g(<><rect x="8" y="24" width="18" height="8" fill="#e0b020" /><path d="M26 26 l8 -10 l4 6" stroke="#e0b020" strokeWidth="3" fill="none" /><rect x="8" y="32" width="18" height="4" fill="#333" /></>);
     case 'pipe': return g(<><circle cx="22" cy="22" r="12" fill="none" stroke="#c84a30" strokeWidth="4" /></>);
     case 'cable': return g(<><circle cx="22" cy="22" r="12" fill="none" stroke="#2a2a2a" strokeWidth="5" /><circle cx="22" cy="22" r="12" fill="none" stroke="#c8a040" strokeWidth="1" /></>);
     case 'fixtures': return g(<><rect x="10" y="16" width="24" height="14" rx="3" fill="#f0eee8" /><path d="M22 10 v6" stroke="#aaa" strokeWidth="3" /></>);
@@ -106,6 +106,9 @@ export function Icon({ id, tint }: { id: string; tint?: number }) {
     case 'membrane': case 'faraday_mesh': case 'lead_sheet': case 'culvert': return g(<rect x="8" y="10" width="28" height="24" rx={id === 'culvert' ? 12 : 1} fill={id === 'membrane' ? '#1a1a1a' : id === 'faraday_mesh' ? '#b87333' : id === 'lead_sheet' ? '#707880' : '#9aa0a4'} />);
     case 'water_jugs': return g(<><rect x="12" y="12" width="20" height="24" rx="5" fill="#5a9ad0" opacity="0.85" /><rect x="18" y="7" width="8" height="6" fill="#3a6a9a" /></>);
     case 'ibc_tote': return g(<><rect x="8" y="9" width="28" height="26" fill="#e8e8e0" /><path d="M8 18 h28 M8 27 h28 M17 9 v26 M27 9 v26" stroke="#888" /><rect x="8" y="35" width="28" height="3" fill="#8a6a40" /></>);
+    case 'hand_pump': return g(<><rect x="19" y="10" width="6" height="28" fill="#7a8088" /><path d="M22 14 L36 8" stroke="#3a3e44" strokeWidth="3" strokeLinecap="round" /><path d="M19 18 h-8 v4" stroke="#7a8088" strokeWidth="3" fill="none" /><path d="M11 25 v4" stroke="#5a9ad0" strokeWidth="2" /></>);
+    case 'potassium_iodide': return g(<><rect x="8" y="12" width="28" height="20" rx="2" fill="#e8e4dc" />{[14, 22, 30].map(x => [18, 26].map(y => <circle key={`${x}${y}`} cx={x} cy={y} r="2.6" fill="#c8c4bc" />))}</>);
+    case 'geiger_counter': return g(<><rect x="12" y="8" width="20" height="30" rx="3" fill="#d8b43a" stroke="#6a5a1a" /><rect x="15" y="12" width="14" height="9" fill="#2a3a22" /><path d="M17 18 l3 -3 l3 4 l3 -5" stroke="#9ad06a" fill="none" /><circle cx="22" cy="29" r="4" fill="#4a4a40" /></>);
     case 'water_trailer': return g(<><rect x="8" y="12" width="26" height="16" rx="8" fill="#e8e8e0" /><circle cx="14" cy="32" r="4" fill="#222" /><circle cx="28" cy="32" r="4" fill="#222" /><path d="M34 26 h6" stroke="#888" strokeWidth="2" /></>);
     case 'water_filter': return g(<><rect x="14" y="6" width="16" height="30" rx="3" fill="#c8ccd0" /><path d="M22 36 v4" stroke="#5a9ad0" strokeWidth="2" /></>);
     case 'ro_system': case 'softener': return g(<>{[12, 22, 32].map(x => <rect key={x} x={x - 4} y="10" width="8" height="24" rx="3" fill={id === 'ro_system' ? '#5a8ab0' : '#c8ccd0'} />)}</>);
@@ -134,6 +137,11 @@ export function Icon({ id, tint }: { id: string; tint?: number }) {
     case 'gate_motor': return g(<><rect x="6" y="14" width="32" height="20" fill="none" stroke="#6a7068" strokeWidth="3" /><rect x="10" y="18" width="24" height="12" fill="#c8a020" /><path d="M14 18 v12 M20 18 v12 M26 18 v12 M32 18 v12" stroke="#3a3e38" strokeWidth="1.5" /></>);
     case 'flares': return g(<><path d="M10 34 L22 14" stroke="#a33" strokeWidth="5" strokeLinecap="round" /><circle cx="26" cy="10" r="6" fill="#ffd870" opacity="0.9" /><path d="M26 1 v4 M35 10 h-4 M33 3 l-3 3 M17 3 l3 3" stroke="#ffd870" strokeWidth="2" /></>);
     case 'bollards': return g(<><path d="M4 36 h36" stroke="#3a3d3a" strokeWidth="3" />{[9, 17, 25, 33].map(x => <g key={x}><rect x={x - 2.5} y="14" width="5" height="22" fill="#c8a020" stroke="#222622" strokeWidth="1.5" /><rect x={x - 2.5} y="20" width="5" height="3" fill="#222622" /></g>)}</>);
+    case 'dome_earthbag': case 'dome_geodesic_kit': case 'dome_glass_kit': case 'dome_arcology_kit': case 'dome_geodesic_panels': case 'dome_glass_panels': case 'dome_arcology_panels': case 'dome_air_plant': case 'dome_airlock': case 'dome_fitout': {
+      // one dome silhouette, tinted by the kit: earth, film frame, glass, composite; the plant, lock and fit-out are small parts under it
+      const tint = { dome_earthbag: '#a89068', dome_geodesic_kit: '#cfe6e8', dome_glass_kit: '#8fc4dc', dome_arcology_kit: '#7ad8e8', dome_geodesic_panels: '#cfe6e8', dome_glass_panels: '#8fc4dc', dome_arcology_panels: '#7ad8e8', dome_air_plant: '#9aa0a8', dome_airlock: '#7a8088', dome_fitout: '#8aa070' }[id];
+      return g(<><path d="M5 34 A17 20 0 0 1 39 34 Z" fill={tint} fillOpacity="0.55" stroke="#26333a" strokeWidth="2" /><path d="M22 14 V34 M13 20 L31 34 M31 20 L13 34 M8 28 H36" stroke="#26333a" strokeWidth="1" fill="none" opacity="0.7" /><rect x="3" y="34" width="38" height="3" fill="#5a5a54" /></>);
+    }
     case 'sally_gate': return g(<><path d="M6 36 V12 M38 36 V12" stroke="#6a7068" strokeWidth="4" /><path d="M10 36 V16 M34 36 V16 M10 16 h24" stroke="#8a9098" strokeWidth="2.5" fill="none" />{[14, 18, 22, 26, 30].map(x => <path key={x} d={`M${x} 16 v20`} stroke="#9a9a9a" strokeWidth="1.5" />)}</>);
     case 'trellis_gates': return g(<><rect x="9" y="6" width="26" height="32" fill="none" stroke="#6a7068" strokeWidth="3" /><path d="M9 6 L35 38 M35 6 L9 38 M9 22 h26 M22 6 v32" stroke="#9a9a9a" strokeWidth="2" /></>);
     case 'gate_house': return g(<><rect x="8" y="14" width="20" height="22" fill="#5a625e" stroke="#222622" strokeWidth="2" /><rect x="12" y="18" width="12" height="8" fill="#7aa0b0" /><path d="M28 28 h12" stroke="#d8b84a" strokeWidth="3" /><path d="M6 14 h24" stroke="#222622" strokeWidth="3" /></>);

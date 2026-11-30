@@ -38,6 +38,7 @@
  * Chronic medicines (sim/body.ts) now have a shelf life, and supply
  * warnings go to the next-step card.
  */
+import { domeImmune } from './domeShelter';
 import { frostChance } from './cold';
 import { seepageChance } from './sanitation';
 import { airliftBill, airliftCase, airliftReady } from './outposts';
@@ -139,7 +140,7 @@ export function takeCourse(s: GameState): boolean {
 }
 const takeDressings = (s: GameState): boolean => { if (s.stock.meds >= 0.1 - 1e-9) { s.stock.meds -= 0.1; return true; } return false; };
 const hygieneOk = (s: GameState) => s.disaster.tracks.stores >= 0.5 || s.stock.hygiene >= 0.5;
-const bayOn = medicalBay;
+const bayOn = (s: GameState): boolean => medicalBay(s); // a wrapper, not an alias: richSinks imports back into the sim, so the alias was undefined when this module loaded first
 
 /** Is a course worth spending here under the policy: everything on `all`, only the serious ones (sepsis, the old and the little, deep infections) on `serious`. */
 function worthCourse(s: GameState, p: Person, sev: number): boolean {
@@ -366,6 +367,8 @@ export function startCase(s: GameState, pid: string, kind: MedKind, sev: number,
   if (!p || !n || n.died != null) return false;
   const day = dayIndex(s.clock.t);
   if (n.hurt.some(h => h.med?.kind === kind && kind !== 'wound')) return false;
+  // an injury from outside (a quake, a flood, a flash, a fall in the ice) does not reach anyone under a standing, powered arcology (sim/domeShelter.ts)
+  if ((kind === 'wound' || kind === 'burn' || kind === 'fracture' || kind === 'frostbite') && domeImmune(s, 'quake', { personId: pid })) return false;
   n.hurt.push({ what: what ?? MED_NAME[kind], sev, ...(kind === 'wound' ? { trauma: true } : {}), med: { kind, day, care: 'not treated yet', ...extra } });
   medicalOf(s).seen++;
   return true;

@@ -45,6 +45,44 @@ type Raw = Record<string, unknown> & { version?: number };
 
 /** version n → n + 1 upgraders. */
 const STEPS: Record<number, (s: Raw) => Raw> = {
+  // 89 → 90: survival realism (sim/radiation.ts, thirst.ts, cold.ts): `Needs.rad / dry / chill` are optional and made on first use, the hand pump, iodide and radiation meter are stock goods that read as zero. Nothing to back-fill.
+  // 91 → 92: life on the county road (sim/roadPassers.ts, sim/roadWarn.ts): `road` is optional and made on first use
+  // 93 → 94: the road post (sim/roadPost.ts): `RoadBlock.crew`, `Order.held`, both optional; no old-save work
+  // 97 → 98: the per-kind disaster hook seam (sim/disasterFx.ts): `disaster.fx` is optional, made on first use; no old-save work
+  98: s => ({ ...s, version: 99 }),
+  99: s => ({ ...s, version: 100 }),
+  // 100 → 101: the cash shelter bridge (sim/shelterBridge.ts): optional GameState.rental and Structure.rushed, nothing to back-fill
+  100: s => ({ ...s, version: 101 }),
+  // 101 → 102: the graded dome pad (sim/dome/grading.ts): `Structure.siteWork`, optional; no old-save work
+  101: s => ({ ...s, version: 102 }),
+  // 102 → 103: the dome plant (sim/dome/plantUnits.ts): optional `DomeState.spares` and plant fields on `RaidDamage` (kind 'plant'); nothing to back-fill
+  102: s => ({ ...s, version: 103 }),
+  // 103 → 104: dome links (sim/dome/links.ts): optional `domeLinks` (absent: none), `Dig.link`, the dome's tunnel counterattack card; nothing to back-fill
+  103: s => ({ ...s, version: 104 }),
+  // 104 → 105: a rich start (`richStart`, optional), `Lineage.unscored` (optional) and the dome's upkeep owed (`DomeState.upkeepOwed`, optional): absent means an ordinary start and nothing owed; nothing to back-fill
+  104: s => ({ ...s, version: 105 }),
+  // 105 → 106: optional GameState.shellScars (scorch, chip and dent marks a raid leaves on a dome's shell, sim/dome/scars.ts); nothing to back-fill
+  105: s => ({ ...s, version: 106 }),
+  // 106 to 107: optional DomeState geothermal fields (heatRejection, groundLoop, deepWell, thermalCurtain; sim/dome/geothermal.ts): absent means air-cooled with no loop, well or curtains; nothing to back-fill
+  106: s => ({ ...s, version: 107 }),
+  // 107 to 108: optional GameState.ledger (the neighbor ledger, sim/neighborLedger.ts): absent means nobody owes anybody; nothing to back-fill
+  107: s => ({ ...s, version: 108 }),
+  // 108 to 109: optional ledger fields for debt grudges (HouseLedger.grudge and its days, NeighborLedger.head and thefts; sim/neighborGrudge.ts): absent means no grudge; nothing to back-fill
+  108: s => ({ ...s, version: 109 }),
+  // 109 to 110: optional Lineage.founded (the Founded ending, sim/founded.ts): absent means not founded yet; nothing to back-fill
+  109: s => ({ ...s, version: 110 }),
+  // 110 to 111: optional Lineage.projects and Lineage.tiers (peace-year projects and dynasty tiers, sim/peaceProjects.ts): absent means none finished; nothing to back-fill
+  110: s => ({ ...s, version: 111 }),
+  // 111 to 112: optional Bond.carriedBy and Loss.close (sim/temperament.ts, bonds.ts, grief.ts): absent means nobody carried them / no friend grieved; nothing to back-fill
+  111: s => ({ ...s, version: 112 }),
+  97: s => ({ ...s, version: 98 }),
+  // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
+  95: s => ({ ...s, version: 96 }),
+  94: s => ({ ...s, version: 95 }),
+  93: s => ({ ...s, version: 94 }),
+  96: s => ({ ...s, version: 97 }),
+  91: s => ({ ...s, version: 92 }),
+  89: s => ({ ...s, version: 90 }),
   // 78 → 79: Cozy starvation (sim/starvation.ts): `Needs.starved` counts consecutive starving days; old saves start at 0, and a runaway `hunger` is clamped
   78: s => ({ ...s, version: 79, personState: ((s.personState as Array<{ needs?: { hunger?: number; starved?: number } }>) ?? []).map(ps => ps?.needs ? { ...ps, needs: { ...ps.needs, starved: ps.needs.starved ?? 0, hunger: Math.min(ps.needs.hunger ?? 0, 400_000) } } : ps) }),
   // 77 → 78: per-ring gate vetting (sim/gateVetting.ts): no one is checked at the gates until the household chooses
@@ -72,6 +110,10 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   // 86 → 87: raid depth (sim/breachMeans.ts, crewMercy.ts, raidOrders.ts, raidOutcomes.ts, raidFire.ts). `raidFires` (fires a raid set) is optional and absent on an old save; the bollards are a new shop good (zero stock)
   // 87 → 88: raid openers and the raider's story (sim/raidOpeners.ts, sim/raiderStory.ts). `Encounter.opener` and `raiderStories` are optional and absent on an old save
   // 88 → 89: questioning prisoners and the plans for scouts (sim/interrogation.ts, sim/scoutPlans.ts, sim/parleyChoices.ts). `Prisoner.asked`, `Opener.spotted` are optional and absent on an old save
+  // 92 → 93: the photo album (sim/photos.ts). `photos` is optional; the pixels live in the photo vault, not the save
+  92: s => ({ ...s, version: 93 }),
+  // 90 → 91: farm & kitchen part 3 (sim/haying.ts, swine.ts, poultry.ts): new goods start at zero; `farm.haying / swine / poultry` are made on first use
+  90: s => ({ ...s, version: 91 }),
   88: s => ({ ...s, version: 89 }),
   87: s => ({ ...s, version: 88 }),
   86: s => ({ ...s, version: 87 }),
@@ -312,13 +354,15 @@ export function migrate(raw: unknown): GameState {
 }
 
 /** JSON export (pretty, with a header the importer checks). */
-export function exportJson(s: GameState): string {
-  return JSON.stringify({ game: 'compound-builder', ...s }, null, 1);
+export function exportJson(s: GameState, photoData?: Record<string, string>): string {
+  return JSON.stringify({ game: 'compound-builder', ...s, ...(photoData && Object.keys(photoData).length ? { photoData } : {}) }, null, 1);
 }
 
-export function importJson(text: string): GameState {
+export function importJson(text: string, photoOut?: { data?: unknown }): GameState {
   const raw = JSON.parse(text) as Raw;
   if (raw.game !== 'compound-builder') throw new SaveVersionError('Not a Compound Builder save');
   delete raw.game;
+  if (photoOut) photoOut.data = raw.photoData;
+  delete raw.photoData;
   return migrate(raw);
 }

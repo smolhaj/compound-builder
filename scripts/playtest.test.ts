@@ -6,7 +6,7 @@
  *   PLAYTEST=1 npx vitest run scripts/playtest.test.ts
  * Report: playtest-report.md (repo root).
  * Default: each run stops at its first ending, about 400 days after the hit (the year-one measure). YEARS=6 plays on to about three years
- * after the hit (the horizon the Hardcore prepper target is measured at; docs/DECISIONS.md). Other env: SEEDS (long mode: only these seeds), STRATS, KINDS, DIFF, SEEDOFF, LIFESTYLE, WELCOME, STAY, ADMIT.
+ * after the hit (the horizon the Hardcore prepper target is measured at; docs/DECISIONS.md). Other env: SEEDS (long mode: only these seeds), STRATS, KINDS, DIFF, SEEDOFF, LIFESTYLE, WELCOME, STAY, ADMIT, STUCK_ORDERS (press the Next-step "Order it" card for a stalled project).
  */
 import { describe, expect, it } from 'vitest';
 import { appendFileSync, writeFileSync } from 'node:fs';
@@ -21,11 +21,15 @@ import { startFunds } from '../src/sim/startFunds';
 import { BLUEPRINTS, isHome } from '../src/sim/blueprints';
 import { fixBill, fixBlocked, orderHookup, pendingFixes, placeImprovements } from '../src/sim/improvements';
 import { hireCrew, hoursLeft } from '../src/sim/crews';
+import { stuckProject } from '../src/sim/stalls';
 import { applyForPermit } from '../src/sim/paperwork';
 import { sweepChimney } from '../src/sim/upkeep';
 import { stockUpRx } from '../src/sim/body';
 import { buyAmmo, buyGun, takeClass, type Caliber } from '../src/sim/armory';
 import { buyLicense } from '../src/sim/wildfood';
+import { isRadiationHurt } from '../src/sim/radiation';
+import { isColdHurt } from '../src/sim/cold';
+import { HAND_PUMP_MAX_M } from '../src/sim/water';
 import { markTree } from '../src/sim/forestry';
 import { askRansom, canPay, openCaptives } from '../src/sim/rescue';
 import { calendarOf } from '../src/sim/state';
@@ -51,6 +55,10 @@ import type { Difficulty } from '../src/sim/difficulty';
 import { joinersOf, stayOptions, type StayKind } from '../src/sim/joinerHome';
 import { householdsOf, livingPeople, moveHousehold, setRole } from '../src/sim/quarters';
 import { HOME_BEDS } from '../src/sim/blueprints';
+import type { RichStart } from '../src/sim/richStart';
+import { domeBarrier } from '../src/sim/dome/siege';
+import { domeCost } from '../src/sim/dome/cost';
+import { parseDomeKind, kindOfCells, TIER as DOME_TIER, type DomeTier } from '../src/sim/dome/tiers';
 
 /** (STAY / ADMIT) bots that take joiners in. STAY: bed | rig | modular | build | tent | mixed (cycles); ADMIT: fraction 0-1 of arrivals / kin admitted (a deterministic roll). Same calls as the gate card + StayPicker. */
 const STAY_MODES: Record<string, StayKind[]> = { bed: ['bed'], rig: ['rig'], modular: ['modular'], build: ['own_build'], tent: ['tent'], mixed: ['bed', 'rig', 'modular', 'own_build', 'tent', 'player_build'] };
@@ -175,6 +183,10 @@ function orderNeeds(s: GameState, strat: Strategy): void {
   if (strat === 'prepper' && s.stock.inverter + (pending.inverter ?? 0) < 1) lines.push({ material: 'inverter', qty: 1 });
   // (v2) a spare well pump on the shelf, and hardware kits to fix pumps and fit spares with, once nobody comes out to do it
   if ((strat === 'prepper' || strat === 'homestead') && s.structures.some(x => x.kind === 'well_drilled') && s.stock.pump + (pending.pump ?? 0) < 1) lines.push({ material: 'pump', qty: 1 });
+  // (survival realism) a hand pump down the drilled well for when the power's out; iodide and a radiation meter for the prepper
+  if ((strat === 'prepper' || strat === 'homestead') && s.structures.some(x => x.kind === 'well_drilled') && s.site.gwDepth <= HAND_PUMP_MAX_M && s.stock.hand_pump + (pending.hand_pump ?? 0) < 1) lines.push({ material: 'hand_pump', qty: 1 });
+  if (strat === 'prepper' && s.stock.potassium_iodide + (pending.potassium_iodide ?? 0) < heads) lines.push({ material: 'potassium_iodide', qty: heads });
+  if (strat === 'prepper' && s.stock.geiger_counter + (pending.geiger_counter ?? 0) < 1) lines.push({ material: 'geiger_counter', qty: 1 });
   // seed and fence for the fields still to come, after the shops close (v2): enough for a field per head and a few to spare
   if (PLANS[strat].some(p => p[0] === 'field')) {
     const extra = FIELD_SPARE[strat] + Math.max(0, fieldsWanted(s) - s.structures.filter(x => x.kind === 'field').length);
@@ -251,7 +263,13 @@ function fieldSpot(s: GameState, M: (x: number, z: number) => [number, number]):
  */
 export function siteFor(seed: number, region?: RegionId): Site {
   const life = (process.env.LIFESTYLE as Lifestyle | undefined) ?? 'fulltime';
-  const budget = startFunds(generateFamily(seed), life, seed, 0, process.env.TOWN === 'rent' ? 'rent' : 'own').budget;
+  // (FUNDS=<usd> sets the nest egg and LANDSHARE=<0-1> caps the land at that share of it and buys the priciest listing under the cap: the wealth harness, scripts/wealth.test.ts)
+  const budget = process.env.FUNDS ? Number(process.env.FUNDS) : startFunds(generateFamily(seed), life, seed, 0, process.env.TOWN === 'rent' ? 'rent' : 'own').budget;
+  if (process.env.LANDSHARE) {
+    const cap = Number(process.env.LANDSHARE) * budget, under = listings(seed, region, undefined, 6, budget).filter(l => affordable(l, budget) && l.price <= cap);
+    if (under.length) return under.sort((a, b) => b.acres - a.acres || b.price - a.price)[0];
+    return listings(seed, region, undefined, 6, budget).sort((a, b) => a.price - b.price)[0];
+  }
   // LOTKIND=gorge plays the first affordable listing of that lot archetype (sim/lots.ts) in the search for this seed; LOTKIND=none plays an
   // affordable listing's acreage and money on the region's ordinary ground (the control: the same family, no relief)
   const lotKind = process.env.LOTKIND;
@@ -278,13 +296,18 @@ const newcomerNote = (s: GameState): string => {
 export interface RunResult { causes: string; often: Array<[string, number]>; minMoney: number; site: string; strat: Strategy; kind: DisasterKind; variant: string; ending: string; grade: string; alive: string; hungry: number; days: number; moneyAtHit: number; builtAtHit: number; bugs: string[]; lines: string[]; fights: string[]; prisoners: number; hides: number; hidFound: number; owed: number; debtStage: string; trials: string; stripped: number; burned: number; joiners: string }
 
 /** Telemetry for the balance harness (src/sim/fuzz/balanceHarness.test.ts); unset in the ordinary playtest. */
-export const HOOKS: { day?: (s: GameState, day: number) => void; gate?: (s: GameState, e: NonNullable<GameState['gate']['pending']>, stance: string, def: number) => void; after?: (s: GameState, e: NonNullable<GameState['gate']['pending']>) => void; halt?: (s: GameState) => boolean } = {};
+export const HOOKS: { day?: (s: GameState, day: number) => void; gate?: (s: GameState, e: NonNullable<GameState['gate']['pending']>, stance: string, def: number) => void; after?: (s: GameState, e: NonNullable<GameState['gate']['pending']>) => void; halt?: (s: GameState) => boolean; stance?: (s: GameState, e: NonNullable<GameState['gate']['pending']>, dflt: string) => string | undefined } = {};
+/** (DOME=geodesic|glass|arcology) when the bot's dome was staked, permitted and finished (days from the start; builtSince = days after the hit, negative = before it). */
+export const DOME_LOG: { tier: string | null; kind: string | null; staked: boolean; problem: string | null; builtDay: number | null; builtSince: number | null; stageAtHit?: string; coversHome?: boolean; barrierAtHit?: number; standingAtHit?: boolean; standingAtWave1?: boolean | null; downDaysAfterHit?: number; lostTimes?: number } = { tier: null, kind: null, staked: false, problem: null, builtDay: null, builtSince: null };
 const passiveLog = { placed: 0, orders: 0, crews: 0 };
 
 export function play(strat: Strategy, kind: DisasterKind, seed: number, peace: 'short' | 'medium', site: Site = CLASSIC, years = 0, afterHit = 0): RunResult & { s: GameState } {
   // (LIFESTYLE=weekend plays the weekender: the family in town on weekdays, the move-in card, the road home; TOWN=rent sells the town house at setup and rents; BELT=1 tightens the belt from day one)
   const life = process.env.LIFESTYLE as Lifestyle | undefined;
-  let s = newGame(seed, 105, 2027, { site: site === CLASSIC && !life ? undefined : site, lifestyle: life, townPlan: process.env.TOWN === 'rent' ? 'rent' : 'own', mode: 'scenario', peace, kind, dayJobs: true, grid: true, difficulty: process.env.DIFF as Difficulty | undefined });
+  // (START_MODE=sandbox|god: no scripted collapse; RICH=founder|magnate: the rich starts of sim/richStart.ts)
+  const START_MODE = process.env.START_MODE === 'sandbox' || process.env.START_MODE === 'god' ? process.env.START_MODE : undefined;
+  const funds = process.env.FUNDS ? { ...startFunds(generateFamily(seed), life ?? 'fulltime', seed, 0, process.env.TOWN === 'rent' ? 'rent' : 'own'), budget: Number(process.env.FUNDS) } : undefined;
+  let s = newGame(seed, 105, 2027, { site: site === CLASSIC && !life ? undefined : site, lifestyle: life, funds, townPlan: process.env.TOWN === 'rent' ? 'rent' : 'own', mode: START_MODE ?? 'scenario', peace, kind: START_MODE ? null : kind, dayJobs: true, grid: true, difficulty: process.env.DIFF as Difficulty | undefined, rich: process.env.RICH as RichStart | undefined });
   // the plans are drawn on the 40; squeeze them into the place actually bought
   const h = s.site.home, M0 = (x: number, z: number): [number, number] => [h.x0 + x / 67 * (h.x1 - h.x0), h.z0 + z / 67 * (h.z1 - h.z0)];
   // on a lot with relief a player picks level ground: the nearest spot under a 7 % grade that is not on top of one already picked
@@ -331,12 +354,50 @@ export function play(strat: Strategy, kind: DisasterKind, seed: number, peace: '
     const n = ps.needs, p = s.people[i];
     if (n.died == null || n.left || mourned.has(ps.id)) return;   // (people who moved away are not lost)
     mourned.add(ps.id);
-    const why = n.taken ? 'taken' : fought ? 'killed in a fight' : n.hunger > 5000 ? 'hunger' : n.hurt.some(h => h.trauma) ? 'wounds' : n.dose > 1 ? 'radiation' : s.utilities.report.shortL > s.utilities.report.useL * 0.5 ? 'thirst' : n.hurt.some(h => h.what === 'fever') ? 'sickness' : (p?.age ?? 0) >= 65 ? 'old age' : 'other';
+    const why = n.taken ? 'taken' : fought ? 'killed in a fight' : n.hunger > 5000 ? 'hunger' : n.hurt.some(h => h.trauma) ? 'wounds' : (n.dry ?? 0) >= 5 ? 'thirst' : n.hurt.some(h => isRadiationHurt(h.what)) ? 'radiation' : n.hurt.some(h => isColdHurt(h.what)) || (n.chill ?? 0) >= 10 ? 'cold' : n.hurt.some(h => h.what === 'fever') ? 'sickness' : (p?.age ?? 0) >= 65 ? 'old age' : 'other';
     causes.set(why, (causes.get(why) ?? 0) + 1);
   });
   const maxDays = afterHit ? s.disaster.hitAt + afterHit : years ? years * 365 : s.disaster.hitAt + 730;
   passiveLog.placed = passiveLog.orders = passiveLog.crews = 0;
+  // (DOME=geodesic|glass|arcology, DOME_CELLS=<n> default the tier's smallest, DOME_ALL=1 the usual size) the owner's question: the competent bot stakes a dome over the home on day 0, applies for the permit, orders its bill and hires a crew
+  const domeTier = process.env.DOME as DomeTier | undefined;
+  Object.assign(DOME_LOG, { tier: domeTier ?? null, kind: null, staked: false, problem: null, builtDay: null, builtSince: null });
+  let domeId: string | null = null, wasUp = false;
   for (let day = 0; day < maxDays; day++) {
+    if (domeTier && !domeId && day === 0) {
+      const kind = kindOfCells(domeTier, process.env.DOME_CELLS ? Number(process.env.DOME_CELLS) : process.env.DOME_ALL ? DOME_TIER[domeTier].cells : DOME_TIER[domeTier].minCells);
+      DOME_LOG.kind = kind;
+      const why = planProblem(s, kind);
+      if (why) DOME_LOG.problem = why;
+      else {
+        const st = planStructure(s, kind, C[0], C[1], 0); domeId = st.id; DOME_LOG.staked = true;
+        // (DOME_INSTANT=1: the hypothetical "family already lives in a finished dome": charge the bill, stand it finished and wire it, as dome/live.test.ts does)
+        if (process.env.DOME_INSTANT) {
+          const p = parseDomeKind(kind)!; if (!process.env.DOME_FREE) s.money -= domeCost(domeTier, p.cells ?? DOME_TIER[domeTier].cells).totalUsd;
+        // (DOME_POWER=1: the dome's own plant, 180 solar farms and 20 battery banks in a ring outside the shell, so the arcology is never shed)
+        if (process.env.DOME_POWER) for (let i = 0; i < 200; i++) { const a = i * 2.399, rr = 14 + 0.25 * i; s.structures.push({ id: `dp${i}`, kind: i < 180 ? 'solar_farm' : 'battery_bank', x: st.x + Math.cos(a) * rr, z: st.z + Math.sin(a) * rr, rot: 0, stage: 99, done: 0, supplied: true, finishedAt: 0 }); }
+          Object.assign(st, { stage: BLUEPRINTS[kind].stages.length, done: 0, supplied: true, finishedAt: 0, permit: 'ok' });
+          s.utilities.fittings.push({ building: st.id, kind: 'wire', done: 1, hours: 1, supplied: true, finishedAt: 0 });
+        } else applyForPermit(s, st);
+      }
+    }
+    if (domeId) {
+      const st = s.structures.find(x => x.id === domeId);
+      if (st) {
+        const up = isFinished(st), after = s.clock.t >= s.disaster.hitAt;
+        if (DOME_LOG.builtDay !== null && !up && wasUp) DOME_LOG.lostTimes = (DOME_LOG.lostTimes ?? 0) + 1;
+        wasUp = up;
+        if (after) {
+          if (DOME_LOG.standingAtHit === undefined) DOME_LOG.standingAtHit = up;
+          if (!up) DOME_LOG.downDaysAfterHit = (DOME_LOG.downDaysAfterHit ?? 0) + 1;
+          if (DOME_LOG.standingAtWave1 === undefined && (s.gate.waves?.n ?? 0) >= 1) DOME_LOG.standingAtWave1 = up;
+        }
+      }
+      if (st && !DOME_LOG.stageAtHit && s.clock.t >= s.disaster.hitAt) { const h0 = s.structures.find(x => isHome(x.kind) && isFinished(x)); DOME_LOG.barrierAtHit = h0 ? Math.round(domeBarrier(s, h0)) : -1; DOME_LOG.coversHome = DOME_LOG.barrierAtHit > 0; }
+      if (st && !DOME_LOG.stageAtHit && s.clock.t >= s.disaster.hitAt) DOME_LOG.stageAtHit = `${st.stage}/${BLUEPRINTS[st.kind].stages.length}${st.permit ? ' permit ' + st.permit : ''}`;
+      if (st && isFinished(st) && DOME_LOG.builtDay === null) { DOME_LOG.builtDay = day; DOME_LOG.builtSince = Math.floor(s.clock.t - s.disaster.hitAt); }
+      if (st && !isFinished(st) && day % 3 === 0 && !(s.crews ?? []).some(c => c.target === domeId)) { const w = hireCrew(s, domeId); if (w && !DOME_LOG.problem) DOME_LOG.problem = 'crew: ' + w; }
+    }
     if (strat === 'passive' && day % 2 === 0) botTurn(s, passiveLog);
     // build: one new plan when there's money for it (keep a reserve)
     const plans = PLANS[strat];
@@ -393,6 +454,8 @@ export function play(strat: Strategy, kind: DisasterKind, seed: number, peace: '
         if (s.structures.some(x => isHome(x.kind) && isFinished(x)) && s.money > 90_000) orderNeeds(s, strat);
       } else orderNeeds(s, strat);
     }
+    // (STUCK_ORDERS=1) the Next-step card's "Order it" button, pressed: site works such as a retaining wall or a cut into the slope add materials the plans' bills do not list, and the bot never ordered them
+    if (process.env.STUCK_ORDERS && !LAZY(strat) && day % 3 === 1 && (s.clock.t < s.disaster.hitAt || payWith(s))) { const st = stuckProject(s); if (st && st.lines.length && !orderProblem(s, st.lines)) placeOrder(s, st.lines); }
     // (v2) someone taken: send word that the family will pay, whenever there's a lead to carry it
     if (!LAZY(strat) && day % 10 === 0) for (const c of openCaptives(s)) askRansom(s, c.pid);
     // (v2) a dead pump gets a hardware kit, an EMP-fried one its spare, as the HUD's buttons would
@@ -493,7 +556,9 @@ export function play(strat: Strategy, kind: DisasterKind, seed: number, peace: '
         if (!o) jt.fellBack++;
         jt.admitted++; admit = 'take_in';
       }
-      const stance = ransom ?? weekender ?? admit ?? welcome ?? (e.kind === 'trial_end' ? trialEnd(strat, s, e.size) : e.kind === 'shelter' ? (MARGIN[strat] && foodCovers(s, e.size, MARGIN[strat]) ? 'take_in' : 'turn_away') : STANCE[strat](e.stances, e.kind, s, e.size));
+      const stance0 = ransom ?? weekender ?? admit ?? welcome ?? (e.kind === 'trial_end' ? trialEnd(strat, s, e.size) : e.kind === 'shelter' ? (MARGIN[strat] && foodCovers(s, e.size, MARGIN[strat]) ? 'take_in' : 'turn_away') : STANCE[strat](e.stances, e.kind, s, e.size));
+      // (soak) a harness may swap the bot's answer for any stance the card offers (bad ones too)
+      const stance = (HOOKS.stance?.(s, e, stance0) ?? stance0) as typeof stance0;
 
       const hidBefore = s.gate.history.length;
       HOOKS.gate?.(s, e, stance, def);
@@ -573,8 +638,8 @@ describe.skipIf(!process.env.PLAYTEST || process.env.PLAYTEST === 'long')('playt
     // (the seed is fixed by the disaster's and the strategy's place in the full table, so a filtered run replays the same game)
     const ALL_KINDS = ['grid_down', 'nuclear', 'drought', 'pandemic', 'wildfire', 'ash_winter', 'financial', 'solar_flare', 'zombies'], ALL_STRATS: Strategy[] = ['idle', 'homestead', 'prepper', 'fortress'];
     for (const kind of kinds) for (const strat of strats) { const seed = 11 + ALL_KINDS.indexOf(kind) * 4 + ALL_STRATS.indexOf(strat) + Number(process.env.SEEDOFF ?? 0), site = siteFor(seed); const t0 = Date.now(); const yrs = Number(process.env.YEARS ?? 0); const r = play(strat, kind, seed, 'medium', site, yrs); results.push(r); if (process.env.TIMING) appendFileSync(process.env.TIMING, `${kind} ${strat} seed ${seed} ${yrs}y ${((Date.now() - t0) / 1000).toFixed(1)}s ${r.days} days ${(((Date.now() - t0) / Math.max(1, r.days))).toFixed(1)} ms/day ending ${r.ending} alive ${r.alive}\n`); }
-    const md = ['# Playtest report (scripted)', '', '| Site | Disaster | Strategy | Variant | Ending | Grade | Alive | Lost to | Hungry days | Days | $ at hit | Built at hit | Fights | Hid (found) | Trials | Joiners | Bugs |', '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|',
-      ...results.map(r => `| ${r.site} | ${r.kind} | ${r.strat} | ${r.variant} | ${r.ending} | ${r.grade} | ${r.alive} | ${r.causes || '-'} | ${r.hungry} | ${r.days} | ${r.moneyAtHit.toLocaleString('en-US')} | ${r.builtAtHit} | ${r.fights.join(', ') || '-'}${r.prisoners ? ` · ${r.prisoners} held` : ''} | ${r.hides ? `${r.hides} (${r.hidFound})${r.burned ? `, ${r.burned} burned` : ''}` : '-'} | ${r.trials} | ${r.joiners} | ${r.bugs.join('; ')} |`),
+    const md = ['# Playtest report (scripted)', '', '| Site | Disaster | Strategy | Variant | Ending | Grade | Alive | Lost to | Hungry days | Days | $ at hit | $ at end | Built at hit | Fights | Hid (found) | Trials | Joiners | Bugs |', '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|',
+      ...results.map(r => `| ${r.site} | ${r.kind} | ${r.strat} | ${r.variant} | ${r.ending} | ${r.grade} | ${r.alive} | ${r.causes || '-'} | ${r.hungry} | ${r.days} | ${r.moneyAtHit.toLocaleString('en-US')} | ${Math.round(r.s.money).toLocaleString('en-US')} | ${r.builtAtHit} | ${r.fights.join(', ') || '-'}${r.prisoners ? ` · ${r.prisoners} held` : ''} | ${r.hides ? `${r.hides} (${r.hidFound})${r.burned ? `, ${r.burned} burned` : ''}` : '-'} | ${r.trials} | ${r.joiners} | ${r.bugs.join('; ')} |`),
       '', '## Report card lines', '', ...results.map(r => `- **${r.kind} / ${r.strat}:** ${r.lines.join(' ')}`),
       '', '## What keeps happening (log lines seen 40+ times in a run, numbers taken out)', '', ...results.filter(r => r.often.length).map(r => `- **${r.kind} / ${r.strat}:** ${r.often.map(([k, n]) => `${n}× "${k}"`).join('; ')}`),
       // (round 4: checking can dip a few dollars under zero within a day, until the next morning moves it onto the card)

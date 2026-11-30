@@ -9,20 +9,51 @@
  */
 import type { FireMark } from '../../sim/fireRisk';
 import * as THREE from 'three';
+import type { ShadeGrid } from '../../sim/shade';
+import { activePalette, PALETTES, type PaletteId } from '../../ui/palette';
 import { T, type Lane, type SiteCandidate, type Terrain } from '../../sim/terrain';
 
-export type TerrainMode = 'off' | 'high' | 'lanes' | 'water' | 'sun' | 'fire';
+export type TerrainMode = 'off' | 'high' | 'lanes' | 'water' | 'sun' | 'shade' | 'fire';
 
 /** What each mode shows, in plain words (the legend). */
 export const TERRAIN_LEGEND: Record<Exclude<TerrainMode, 'off'>, { label: string; tip: string; legend: string }> = {
   high: { label: 'High ground', tip: 'Where the land stands above its surroundings', legend: 'Orange: ground above the land around it. A tower here sees farther and shoots farther (an extra 33 ft of view at the best). Blue-gray: hollows that hide a watcher.' },
   lanes: { label: 'Lanes', tip: 'The ways a crew would come at you', legend: 'Green: easy going. Amber: a scramble. Red: cliff (ladders needed). Blue: the creek (a ford). The bright line is the way a crew takes: the cheapest; rings mark where it narrows to a choke. The road side counts as easy.' },
-  water: { label: 'Water', tip: 'Floodplain, mud, frost pockets and reservoir sites', legend: 'Deep blue: the creek\'s floodplain (floods take what stands here; spring mud slows building). Light blue: wet flats and gullies. White: frost pockets where cold air pools. Green ring: a bench that would feed the camp by gravity.' },
+  water: { label: 'Water', tip: 'Floodplain, mud, frost pockets and reservoir sites', legend: 'Deep blue: the creek\'s floodplain (floods take what stands here; spring mud slows building). Light blue: wet flats and gullies. Pale lilac: frost pockets where cold air pools. Green ring: a bench that would feed the camp by gravity.' },
   fire: { label: 'Fire', tip: 'How likely each building is to burn in a wildfire', legend: 'A ring around each building: green, cleared or fire-safe walls; amber, trees close in; red, trees hard against it. The ring grows with the chance (the same number the fire front rolls). Cut the trees nearest the red ones.' },
-  sun: { label: 'Sun', tip: 'Which slopes catch the sun', legend: 'Yellow: south-facing ground (up to +25% solar and warmer beds). Blue: north-facing ground (down to -25%, frost lingers).' },
+  shade: { label: 'Shade', tip: 'What the low winter sun misses: noon on Dec 21', legend: 'Dark blue: shaded at noon on the winter solstice, when shadows are longest (hills, buildings, evergreens; bare oaks only dim). Clear: full sun. Site solar and beds in the clear; the list below says how much of each you have shaded.' },
+  sun: { label: 'Sun', tip: 'Which slopes catch the sun', legend: 'Amber: south-facing ground (up to +25% solar and warmer beds). Slate blue: north-facing ground (down to -25%, frost lingers).' },
 };
 
+/** The legend for a mode in the live palette's color words (the standard text is TERRAIN_LEGEND; this only re-words Lanes and Fire when the color-blind set is on). */
+export function terrainLegendText(mode: Exclude<TerrainMode, 'off'>, id?: PaletteId): string {
+  const base = TERRAIN_LEGEND[mode].legend, w = (id ? PALETTES[id] : activePalette()).words;
+  if (mode === 'lanes') return base.replace('Green: easy going. Amber: a scramble. Red: cliff (ladders needed). Blue: the creek (a ford).', `${w.easy}: easy going. ${w.scramble}: a scramble. ${w.cliff}: cliff (ladders needed). ${w.creek}: the creek (a ford).`);
+  if (mode === 'fire') return base.replace('green, cleared or fire-safe walls; amber, trees close in; red, trees hard against it.', `${w.fireLow}, cleared or fire-safe walls; ${w.fireMid}, trees close in; ${w.fireHigh}, trees hard against it.`).replace('Cut the trees nearest the red ones.', `Cut the trees nearest the ${w.fireHigh} ones.`);
+  return base;
+}
+
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
+/** Box-blur RGBA vertex colors in place, weighting colors by alpha so a clear neighbor does not tint the edge of a wash. */
+export function smoothColors(col: Float32Array, nx: number, nz: number, passes: number): void {
+  let src: Float32Array = col, dst: Float32Array = new Float32Array(col.length);
+  for (let p = 0; p < passes; p++) {
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      let r = 0, g = 0, b = 0, a = 0, n = 0;
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+        const ii = i + di, jj = j + dj;
+        if (ii < 0 || jj < 0 || ii >= nx || jj >= nz) continue;
+        const q = (jj * nx + ii) * 4, w = src[q + 3];
+        r += src[q] * w; g += src[q + 1] * w; b += src[q + 2] * w; a += w; n++;
+      }
+      const o = (j * nx + i) * 4;
+      dst[o] = a > 1e-6 ? r / a : 0; dst[o + 1] = a > 1e-6 ? g / a : 0; dst[o + 2] = a > 1e-6 ? b / a : 0; dst[o + 3] = n ? a / n : 0;
+    }
+    [src, dst] = [dst, src];
+  }
+  if (src !== col) col.set(src);
+}
 
 export class TerrainOverlay {
   private readonly _scene: THREE.Scene;
@@ -34,14 +65,15 @@ export class TerrainOverlay {
   private _lanes: Lane[] = [];
   private _sites: SiteCandidate[] = [];
   private _fire: FireMark[] = [];
+  private _shade: ShadeGrid | null = null;
 
   constructor(scene: THREE.Scene, ground: (x: number, z: number) => number) { this._scene = scene; this._ground = ground; }
 
   get mode(): TerrainMode { return this._mode; }
 
   /** Show a mode with the analysis it reads. */
-  set(mode: TerrainMode, t: Terrain | null, lanes: Lane[] = [], sites: SiteCandidate[] = [], fire: FireMark[] = []): void {
-    this._mode = mode; this._t = t; this._lanes = lanes; this._sites = sites; this._fire = fire;
+  set(mode: TerrainMode, t: Terrain | null, lanes: Lane[] = [], sites: SiteCandidate[] = [], fire: FireMark[] = [], shade: ShadeGrid | null = null): void {
+    this._shade = shade; this._mode = mode; this._t = t; this._lanes = lanes; this._sites = sites; this._fire = fire;
     this.refresh();
   }
 
@@ -59,6 +91,8 @@ export class TerrainOverlay {
       const c = this._paint(t, j * nx + i);
       col.set(c, v * 4);
     }
+    // the analysis cells are about 12 ft; smooth the soft modes so the washes read as ground, not as stepped tiles
+    if (this._mode === 'sun' || this._mode === 'water' || this._mode === 'high' || this._mode === 'shade') smoothColors(col, nx, nz, this._mode === 'sun' ? 5 : 2);
     geo.setAttribute('color', new THREE.BufferAttribute(col, 4));
     geo.computeBoundingSphere();
     const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
@@ -70,7 +104,7 @@ export class TerrainOverlay {
     if (this._mode === 'lanes') this._laneMarks();
     if (this._mode === 'water') this._siteMarks(['reservoir', 'hydro']);
     if (this._mode === 'high') this._siteMarks(['tower_hill', 'keep_ridge']);
-    if (this._mode === 'fire') for (const f of this._fire) this._marks.add(this._ring(f.x, f.z, 1.0 + 1.6 * f.p, f.band === 'high' ? 0xe03020 : f.band === 'moderate' ? 0xf0a020 : 0x40c060));
+    if (this._mode === 'fire') for (const f of this._fire) this._marks.add(this._ring(f.x, f.z, 1.0 + 1.6 * f.p, f.band === 'high' ? activePalette().fire.high : f.band === 'moderate' ? activePalette().fire.moderate : activePalette().fire.low));
   }
 
   /** RGBA for a cell. */
@@ -85,20 +119,28 @@ export class TerrainOverlay {
       }
       case 'lanes': {
         const c = t.cost[k];
-        if (t.creek && c >= T.COST_WATER && t.slope[k] < T.EASY) return [0.2, 0.45, 0.95, 0.5];
-        if (c < 1.6) return [0.25, 0.8, 0.35, 0.18];
-        if (c < T.COST_HARD) return [0.95, 0.75, 0.2, 0.3];
-        return [0.9, 0.2, 0.15, 0.5];
+        const L = activePalette().lane;
+        if (t.creek && c >= T.COST_WATER && t.slope[k] < T.EASY) return [...L.creek, 0.5];
+        if (c < 1.6) return [...L.easy, 0.18];
+        if (c < T.COST_HARD) return [...L.scramble, 0.3];
+        return [...L.cliff, 0.5];
       }
       case 'water': {
-        if (t.wet[k] === 2) return [0.1, 0.3, 0.85, 0.5];
-        if (t.wet[k] === 1) return [0.35, 0.6, 0.95, 0.38];
-        if (t.frost[k]) return [0.92, 0.92, 1, 0.5];
+        // one cool family, softly layered: floodplain deepest, wet flats lighter, frost a pale lilac wash (no white stripes)
+        if (t.wet[k] === 2) return [0.16, 0.38, 0.72, 0.36];
+        if (t.wet[k] === 1) return [0.34, 0.6, 0.82, 0.24];
+        if (t.frost[k]) return [0.66, 0.7, 0.92, 0.16];
         return [0, 0, 0, 0];
       }
+      case 'shade': {
+        const sh = this._shade?.shade[k] ?? 0;
+        return sh > 0.04 ? [0.1, 0.15, 0.6, Math.min(0.62, 0.15 + sh * 0.5)] : [1, 0.9, 0.4, 0.07];
+      }
       case 'sun': {
-        const s = t.sun[k] - 1;
-        return s >= 0 ? [1, 0.85, 0.2, Math.min(0.55, s * 3)] : [0.2, 0.4, 0.95, Math.min(0.55, -s * 3)];
+        // a few clear bands, not a gradient of speckle: the aspect is quantized to five steps (cool slate through a neutral gap to warm
+        // amber), then box-blurred so the band edges are soft but each band is one flat tone. Neutral ground stays clear.
+        const s = t.sun[k] - 1, u = Math.round(Math.max(0, Math.min(1, 0.5 + s * 3)) * 4) / 4, d = Math.abs(u - 0.5) * 2;
+        return d < 0.01 ? [0, 0, 0, 0] : [lerp(0.30, 0.98, u), lerp(0.46, 0.72, u), lerp(0.78, 0.30, u), 0.3 + 0.14 * d];
       }
       default: return [0, 0, 0, 0];
     }
