@@ -15,6 +15,8 @@ import { addTool, kitOf, readKit, TOOL_KINDS, TOOLS, usedValue, type ToolKind } 
 import { blockedReason, isFinished, addWork } from './construction';
 import { mulberry32 } from './rng';
 import { barterMult } from './moneyMath';
+import { seasonMult } from './barterSeason';
+import { recordFavor } from './neighborLedger';
 import { dayIndex, type GameState } from './state';
 
 /** A day's labor in peacetime (2025 dollars, farm hand). */
@@ -70,7 +72,7 @@ export function barterPrices(s: GameState): Record<Good, number> {
       : g === 'seed' ? (1 + 1.2 * (1 - t.deliveries)) * age
       : g === 'hygiene' ? (1 + 1 * (1 - t.stores)) * age
       : food;
-    out[g] = base * m;
+    out[g] = base * m * seasonMult(s, g, scarce);   // the calendar moves it too (sim/barterSeason.ts; nothing while the shops work)
   }
   for (const c of Object.keys(CALIBER) as Caliber[]) out[`ammo:${c}`] = CALIBER[c].price / CALIBER[c].box * (1 + 3 * (1 - t.law)) * age;
   for (const k of Object.keys(METALS) as MetalKind[]) out[`metal:${k}`] = barterValue(s, k);
@@ -156,6 +158,8 @@ export function trade(s: GameState, give: readonly Lot[], get: readonly Lot[], n
   // a generous deal goes further
   n.disposition = Math.min(100, n.disposition + 2 + Math.min(4, (gv - tv) / 100));
   barterOf(s).trades++;
+  // what the family gave beyond the asking price is a favor the household remembers (sim/neighborLedger.ts)
+  recordFavor(s, n.id, gv - tv * markup);
   return { ok: true, give: gv, get: tv, line: `Traded with ${familyLabel(n.name)}.` };
 }
 
@@ -183,19 +187,22 @@ export function mutualAidDay(s: GameState): string[] {
     if (n.status !== 'home' || n.disposition <= 50) continue;
     const name = familyLabel(n.name).replace(/^the/, 'The');
     if (r() < AID_CHANCE) {
+      const pr = barterPrices(s);
       if (s.food.daysLeft < 7) {
+        recordFavor(s, n.id, -0.5 * n.members * pr.canned);   // unasked help is half a debt
         s.stock.canned += n.members;
         out.push(`${name} brought over ${n.members} cases of canned food.`);
         b.aidReceived++;
       } else {
         const st = s.structures.find(x => !isFinished(x) && blockedReason(s, x) === null);
-        if (st) { addWork(s, st, n.members * WORK_PARTY_H); out.push(`${name} came over for a work party.`); b.aidReceived++; }
+        if (st) { addWork(s, st, n.members * WORK_PARTY_H); recordFavor(s, n.id, -0.5 * n.members * WORK_PARTY_H / 8 * pr.labor); out.push(`${name} came over for a work party.`); b.aidReceived++; }
       }
     }
     if (r() < ASK_CHANCE) {
       if (b.helpNeighbors && s.stock.canned >= 2) {
         s.stock.canned -= 2;
         b.laborOwed += 1;
+        recordFavor(s, n.id, 2 * barterPrices(s).canned + barterPrices(s).labor);   // the family helped: they owe it
         n.disposition = Math.min(100, n.disposition + 5);
         s.gate.humanity = Math.min(100, s.gate.humanity + 2);
         b.aidGiven++;

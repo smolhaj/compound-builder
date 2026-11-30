@@ -19,9 +19,10 @@
 13. Disasters and threats: Every disaster, the storms, and the yearly threats
 14. Raids: Gate cards, parleys, orders and the wave clock
 15. Guards, hiding and survival: Hired guards, insiders, stealth, the road post, lockdown, radiation, thirst and cold
-16. The long game: Eras, family, and a world that stays broken
-17. Strategy tips: What experienced players do
-18. Glossary: Terms used in the game
+16. Neighbors and trade: Swap days, favors and debts, seasonal prices, relief and word of mouth
+17. The long game: Eras, family, and a world that stays broken
+18. Strategy tips: What experienced players do
+19. Glossary: Terms used in the game
 
 ## Welcome
 
@@ -1870,6 +1871,30 @@ Some dangers come from outside and some from inside the wire. This section cover
 | Thirst | Drinking comes first: when water runs short the garden and washing go without before anyone's cup. With nothing to drink a resting adult loses about 3% of body weight a day (more in a heat wave, faster for children and the old). Thirst by 2%, weak and dizzy by 5%, confused by 10%, dead at about 15%: three to five days. | Water in storage, a hand pump (it works without power), a pond for the garden. Drinking again recovers a person in a day or two. |
 | Cold | While the town works nobody freezes. After the hit, a bare woodpile on a hard freezing night means a house as cold as the night: frostbite, then hypothermia night after night, the little and the old first. A tent or unfinished house is worse than a roofed one. Cozy never hurts, Standard is half, Hardcore the full risk. | Firewood (see Heat), insulated walls, a roof and a warm bed. The dusk-only stove trades warmth for stealth. |
 <!-- /gen:survival -->
+
+## Neighbors and trade
+
+Four to six named households live round the place. Open **Outside**, then **Neighbors**, and tap a household to see what it has to spare, what it wants and what stands between you.
+
+### Swap days
+
+Each household makes one standing offer a week: what it has to spare comes from who it is (a ranch has meat and firewood, a prepper has meds and fuel), what it lacks from the season. Prices are the barter values, with a markup that shrinks as they come to like you. One swap per household per week, so trading is a rhythm; a fair swap warms them a little, a generous one more.
+
+### Seasonal prices
+
+Once the shops are gone, barter prices follow your region's calendar as well as the supply: food is cheap at harvest and dear in the hungry gap before it, seed is dear just before planting, firewood and fuel are dear in winter and cheap in summer. A note at the top of the Neighbors list says what the season is doing. Nothing moves while the shops still work.
+
+### Favors and debts
+
+A household remembers who owes whom. Dealing generously, or helping a neighbor in a bad way, leaves them owing you; help they bring you unasked leaves you owing them half its worth. **Call in a favor** (a work party, or canned food when your table is thin; once every two weeks) spends what they owe. **Repay** settles a debt in goods. Balances fade by half in about a year. A debt left over two months cools a household a point a week, never to the point of enmity, and the Board tells you when one is coming due.
+
+### When the trouble comes
+
+After a raid, pact members and friends within eight miles come the next day with food and hands, twice the hands if you lost; you owe them half of it. When a household you are close to loses its farm to fire, the family sends food and a day's work if it can (it warms them, and humanity rises); a pact member you could not help remembers. None of this changes how a fight is decided: neighbors only add help afterward.
+
+### Word of mouth
+
+A household that owes you a great deal speaks well of you to the others, once a month. One you have left in debt a long time does the opposite. Refusing a neighbor in need still costs you with every household.
 
 ## The long game
 
