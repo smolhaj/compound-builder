@@ -68,7 +68,7 @@ export class NameLabelLayer {
       dot.style.display = pip ? '' : 'none';
       if (pip) {
         dot.dataset.pip = pip.kind;
-        const g = pip.cross ? '\u2020' : '\u25CF';
+        const g = pip.glyph;
         if (dot.textContent !== g) dot.textContent = g;
         dot.style.color = pip.color; dot.style.marginRight = `${Math.round(o.size * 0.3)}px`; dot.style.fontSize = pip.cross ? '1.1em' : '1em';
       }

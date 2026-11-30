@@ -12,6 +12,7 @@ import type { BpReadout } from '../game/blueprint/blueprintPlan';
 import type { PathSummary } from '../game/paths/pathNet';
 import { autoStartTier } from '../engine/perf/device';
 import { clampScale } from '../ui/hud/tokens';
+import { applyPalette, parsePalette, type PaletteId } from '../ui/palette';
 
 export type FrameCap = 0 | 30 | 60;
 /** The HUD layout: layout A (the default since 2026-11-18) or Classic (today's panels, kept behind a toggle until stage 6) (docs/UX_AUDIT.md section 11). `?layout=a|classic` overrides for QA; Settings and Alt+L change it (remembered as cb.layout). */
@@ -53,6 +54,9 @@ export interface WorldState {
   /** The tilt-shift diorama look (engine/world/post/tiltShift.ts): off by default, High quality only. */
   tiltShift: boolean;
   setTiltShift: (on: boolean) => void;
+  /** Status and overlay colors: the standard set or a color-blind-safe one (ui/palette.ts; View -> Colors; remembered as cb.palette). */
+  palette: PaletteId;
+  setPalette: (p: PaletteId) => void;
   /** The loading screen: what the boot is doing and how far along (null once the world is up). */
   boot: { label: string; pct: number; hold?: boolean } | null;
   /** Frame-rate cap (0 = uncapped). 60 by default: a 120 Hz display otherwise does twice the work for no visible gain. */
@@ -178,6 +182,9 @@ function savedFrameCap(): FrameCap {
 /** Off unless the player turned it on (View menu): a first-time player does not need frame-time numbers. */
 function savedShowPerf(): boolean { try { return localStorage.getItem('cb.showperf') === '1'; } catch { return false; } }
 
+/** The saved palette, applied before the first render so the HUD never flashes the standard colors. */
+const initialPalette: PaletteId = (() => { let id: PaletteId = 'default'; try { id = parsePalette(localStorage.getItem('cb.palette')); } catch { /* no storage */ } applyPalette(id); return id; })();
+
 export const useWorldStore = create<WorldState>()(subscribeWithSelector((set) => ({
   seed: initialSeed(),
   timeOfDay: 10,
@@ -262,6 +269,8 @@ export const useWorldStore = create<WorldState>()(subscribeWithSelector((set) =>
   syncClock: (timeOfDay, dayOfYear, totalDays) => set({ timeOfDay, dayOfYear, totalDays }),
   setSeasonMode: (seasonMode) => set({ seasonMode: isSeasonMode(seasonMode) ? seasonMode : 'auto' }),   // (a name the season code does not know turned the whole land black: every shader read NaN)
   setTiltShift: (tiltShift) => set({ tiltShift }),
+  palette: initialPalette,
+  setPalette: (palette) => { try { localStorage.setItem('cb.palette', palette); } catch { /* private mode */ } applyPalette(palette); set({ palette }); },
   setQuality: (quality, manual = false) => {
     if (manual) { try { localStorage.setItem('cb.quality', quality); } catch { /* private mode */ } }
     set({ quality });

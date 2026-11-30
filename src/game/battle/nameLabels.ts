@@ -82,10 +82,15 @@ export function setPips(on: boolean): void { pipsCached = on; try { localStorage
 
 export interface UnitStatus { wound: number; dead: boolean; lying: boolean; hands: boolean; carried: boolean }
 export type PipKind = 'fine' | 'wounded' | 'down' | 'dead' | 'held';
-export interface Pip { kind: PipKind; color: string; cross: boolean; label: string }
+export interface Pip { kind: PipKind; color: string; cross: boolean; label: string; glyph: string }
+import { activePalette, activePaletteId } from '../../ui/palette';
 export const PIP_COLORS: Record<PipKind, string> = { fine: '#6fcf6f', wounded: '#f0b43c', down: '#e5473f', dead: '#8a8f96', held: '#a7a7a7' };
 /** The sim's own state (the one that draws the wounded poses) as a pip: green fine, amber wounded, red down, dim cross dead, gray held. */
 export function pipFor(s: UnitStatus): Pip {
   const kind: PipKind = s.dead ? 'dead' : s.hands ? 'held' : (s.lying || s.carried || s.wound >= 0.7) ? 'down' : s.wound > 0.05 ? 'wounded' : 'fine';
-  return { kind, color: PIP_COLORS[kind], cross: kind === 'dead', label: kind };
+  // the color-blind palette recolors fine / wounded / down and gives wounded and down their own shapes, so no pip rests on color alone
+  const cb = activePaletteId() === 'colorblind' && (kind === 'fine' || kind === 'wounded' || kind === 'down');
+  const color = cb ? activePalette().tone[kind === 'fine' ? 'good' : kind === 'wounded' ? 'warn' : 'bad'] : PIP_COLORS[kind];
+  const glyph = kind === 'dead' ? '\u2020' : cb && kind === 'wounded' ? '\u25B2' : cb && kind === 'down' ? '\u25A0' : '\u25CF';
+  return { kind, color, cross: kind === 'dead', label: kind, glyph };
 }
