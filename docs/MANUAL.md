@@ -1405,6 +1405,15 @@ To keep someone on a job, pin them: the Schedule tab's duty menu, or the "pinned
 
 Birthdays get a line of their own at 1, 6, 12, 18, 40 and 65 (the 18th is the coming-of-age line); every other birthday is folded into one "This year's birthdays" line late in December. Parties still lift morale.
 
+### Standing orders
+
+For a family that builds and then cannot be at the desk, the Family drawer's Daily life block has **Standing orders**: Off (the default), Caretaker or Steward, for the whole place or for each household. They make neglect cost a slice of the output instead of all of it, and they are deliberately worse than playing.
+
+- **Caretaker:** once a week, orders food, soap and paper, and in cold weather firewood from the Shop, to about two weeks of food (about six weeks once the warning signs are up).
+- **Steward:** all of that, to about a month of food (about three months once the warning is up), plus seed ahead of the sowing window, spare hardware kits and a spare pump, the pump and any fried part put right when the kit is on the shelf, the chimney swept in the fall, and a hired hand (four hours a day at 60 percent of a family member's pace, $18 an hour) on whichever crop or repair chore has fallen behind.
+- Every standing order carries a 12 percent service fee, the routine spends at most 8 percent (caretaker) or 14 percent (steward) of the cash beyond your living reserve in 30 days, and it never takes the account under that reserve.
+- It stops when the shop and the bank stop: no deliveries, no standing orders and no hired hand. It never starts a building, answers a card or fights. A prepper's year of food on the shelf, and your own hands in the fields, still beat it.
+
 ### Jobs
 
 <!-- gen:jobs -->
