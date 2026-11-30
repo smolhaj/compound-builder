@@ -9,6 +9,8 @@ import { planRun } from '../src/sim/perimeter';
 import { planBattle, type BattleOptions } from '../src/sim/battle';
 import type { Difficulty } from '../src/sim/difficulty';
 import { MEANS_DIFF } from '../src/sim/breachMeans';
+import { orderOdds } from '../src/sim/raidFairness';
+import type { RaidOrderKind } from '../src/sim/battleTypes';
 
 const N = Number(process.env.RAID_BALANCE ?? 0);
 function afterHit(seed: number, diff: Difficulty): GameState {
@@ -41,7 +43,14 @@ describe.skipIf(!N)('raid balance', () => {
       const c: Record<string, number> = { repelled: 0, fled: 0, breached: 0, overrun: 0, homeDead: 0, homeWounded: 0 };
       for (let i = 0; i < N; i++) {
         const g = afterHit(1 + (i % 8), diff); site(g);
-        const b = planBattle(g, Math.round(crew.n * (diff === 'hardcore' ? 1.3 : diff === 'cozy' ? 0.7 : 1)), 100 + i, { ...crew.o, ...(process.env.RAID_OPENER ? { opener: { kind: process.env.RAID_OPENER as 'scouts' | 'diversion' | 'worker_ambush' | 'demand', ...(process.env.RAID_OPENER === 'diversion' ? { decoy: { share: 0.3, delay: 16, until: 30 } } : {}) } } : {}), ...(process.env.RAID_ORDER ? { orders: [{ t: 0, order: process.env.RAID_ORDER as 'hold' | 'fallback' | 'counter' }] } : {}) });
+        const heads = Math.round(crew.n * (diff === 'hardcore' ? 1.3 : diff === 'cozy' ? 0.7 : 1));
+        // RAID_POLICY=competent: the careful player rehearses the fight (other seeds, as the order card does) and gives the order that held most often
+        let pick: RaidOrderKind | undefined;
+        if (process.env.RAID_POLICY === 'competent') {
+          const odds = orderOdds((order, k) => { const rb = planBattle(g, heads, 5000 + i * 7 + k, { ...crew.o, ...(order === 'hold' ? {} : { orders: [{ t: 0, order }] }) }); return rb.result === 'repelled' || rb.result === 'fled'; }, 6);
+          pick = odds.reduce((a, b) => (b.win > a.win ? b : a), odds[0]).order;
+        }
+        const b = planBattle(g, heads, 100 + i, { ...crew.o, ...(pick && pick !== 'hold' ? { orders: [{ t: 0, order: pick }] } : {}), ...(process.env.RAID_OPENER ? { opener: { kind: process.env.RAID_OPENER as 'scouts' | 'diversion' | 'worker_ambush' | 'demand', ...(process.env.RAID_OPENER === 'diversion' ? { decoy: { share: 0.3, delay: 16, until: 30 } } : {}) } } : {}), ...(process.env.RAID_ORDER ? { orders: [{ t: 0, order: process.env.RAID_ORDER as 'hold' | 'fallback' | 'counter' }] } : {}) });
         c[b.result]++;
         c.homeDead += b.events.filter(e => e.kind === 'death' && e.unit.startsWith('h_')).length;
         c.homeWounded += b.events.filter(e => e.kind === 'wound' && !e.stopped && e.unit.startsWith('h_')).length;

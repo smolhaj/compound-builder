@@ -419,6 +419,12 @@ You can give orders as the fight plays. {{gen:stages}}
 
 {{gen:orders}}
 
+Each order button on the gate card shows its odds (good, fair, poor or grim). They come from rehearsing this same crew against your place a few times, so they say what usually happens, not what will. When the crew has far more rifles than you, falling back to the barricaded house pays: they need a much bigger edge to break the shorter line, and fewer of their rounds land on you.
+
+### Chain link, the first wave and hiding
+
+A chain-link fence is slow work for a crew. They stop at the wire to cut it, and the watch hears the cutters, so it buys the family seconds under fire before a ram or a ladder is needed. The very first wave on Standard, while the place has no defense at all, opens with a demand (pay, pass, talk, bluff or shoot) and not an unannounced full crew; once you have defense, waves come as rolled. When a wall falls and the crew is far stronger than the rifles at the line, people who can reach a hiding place (a bunker, an escape tunnel, a safe room or an inner ring) go there instead of dying at the posts, and the better the place, the more of them.
+
 ### Afterward
 
 The aftermath covers the dead and wounded, burial, cleanup, prisoners and questioning (kind or harsh), loot, hostages and fire. Wounds last, and some of your people may not come back the same.
