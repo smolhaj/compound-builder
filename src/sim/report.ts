@@ -10,7 +10,7 @@
 import { VEHICLES } from './vehicles';
 import { isFinished } from './construction';
 import { isHome } from './blueprints';
-import { DISASTERS, TRACKS, fallDoneDay } from './disaster';
+import { DISASTERS, TRACKS, fallDoneDay, trackSettled } from './disaster';
 import { dayIndex, type GameState } from './state';
 
 export interface RunStats {
@@ -81,7 +81,7 @@ export function tallyDay(s: GameState): Ending | null {
   st.needYear = st.needYear * (1 - 1 / 365) + f.needKcal;
   // back as far as it's coming: all the way, or (a partial recovery) where it settles
   // (and not before the last track has stopped falling: a mild drought dip sits above a partial ceiling from day 0, and must not read as "settled" at day 90)
-  const ok = d.fate === 'never' || day < fallDoneDay(d) ? false : TRACKS.every(k => d.tracks[k] >= Math.min(0.9, (d.ceiling?.[k] ?? 1) - 0.03));
+  const ok = d.fate === 'never' || day < fallDoneDay(d) ? false : TRACKS.every(k => trackSettled(d, k));
   if (!ok) st.okSince = -1; else if (st.okSince < 0) st.okSince = day;
   if (s.ending) return null;          // playing on after the card
   // the run ends: the world back for a month (and at least three months in); a year and more feeding yourselves

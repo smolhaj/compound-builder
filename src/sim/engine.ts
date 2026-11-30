@@ -33,6 +33,7 @@ import { slumpDay } from './retaining';
 import { shelfDay } from './shelf';
 import { bodyDay } from './body';
 import { peopleDay } from './people';
+import { lastOneDay } from './lastOne';
 import { medicalDay } from './medical';
 import { levelFor, practice } from './skills';
 import { financeDay } from './finance';
@@ -338,6 +339,7 @@ function subStep(s: GameState): void {
     for (const line of medicalDay(s)) log(s, line);
     for (const line of ritualDay(s)) log(s, line);
     for (const line of peopleDay(s)) log(s, line);
+    for (const line of lastOneDay(s)) log(s, line);
     const end = tallyDay(s);
     if (end && end.kind !== 'wipe') log(s, end.kind === 'recovered' ? 'The outside world is coming back.' : end.kind === 'new_normal' ? 'The outside world has come back as far as it will.' : 'A full year the place has fed itself.');
     for (const line of lineageDay(s)) log(s, line);

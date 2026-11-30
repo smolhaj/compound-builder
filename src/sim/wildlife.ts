@@ -19,6 +19,7 @@
  *               home: then a good shot fills the freezer.
  *  Lights       animals walking by at night trip a basic motion sensor (lights.ts); an AI module tells them from people.
  */
+import { eventK } from './difficulty';
 import { calendarOf, dayIndex, hourOf, type GameState } from './state';
 import type { RegionId } from './regions';
 import { ACRES_PER_UNIT2 } from './land';
@@ -340,7 +341,7 @@ export function predatorRisk(s: GameState, sp: SpeciesId, closed = proof(s, 'pre
   m *= a.dog === 0 ? 1 : a.dog === 1 ? 0.65 : 0.5;
   // after the collapse the woods are hungry and so are they
   if (s.disaster.kind && s.clock.t >= s.disaster.hitAt && s.disaster.tracks.stores < 0.5) m *= 1.4;
-  return Math.min(0.5, BASE_P[k] * count(s, sp) * m);
+  return Math.min(0.5, BASE_P[k] * count(s, sp) * m * eventK(s.disaster));
 }
 
 type Target = 'stock' | 'hens' | 'dog' | 'kid' | 'scraps';

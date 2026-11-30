@@ -38,6 +38,7 @@
  * Chronic medicines (sim/body.ts) now have a shelf life, and supply
  * warnings go to the next-step card.
  */
+import { eventK } from './difficulty';
 import { domeImmune } from './domeShelter';
 import { frostChance } from './cold';
 import { seepageChance } from './sanitation';
@@ -413,18 +414,18 @@ export function medicalDay(s: GameState): string[] {
   const r = mulberry32(s.seed * 7331 + day * 53 + 17);
   const { doy } = calendarOf(s.clock);
   const winter = doy > 320 || doy < 60;
-  const living = s.people.filter(p => here(s, p));
+  const living = s.people.filter(p => here(s, p)), ev = eventK(s.disaster);
   // new accidents and illnesses
   for (const p of living) {
     const ps = s.personState.find(x => x.id === p.id)!, n = ps.needs;
     // a burn at the stove
-    if (ps.task === 'kitchen' && r() < 0.0009 && !n.hurt.some(h => h.med?.kind === 'burn')) { n.hurt.push({ what: 'a burn from the stove', sev: 18 + Math.floor(r() * 20), med: { kind: 'burn', day, care: 'not treated yet' } }); out.push(`${p.first} burned a hand on the stove.`); M.seen++; }
+    if (ps.task === 'kitchen' && r() < 0.0009 * ev && !n.hurt.some(h => h.med?.kind === 'burn')) { n.hurt.push({ what: 'a burn from the stove', sev: 18 + Math.floor(r() * 20), med: { kind: 'burn', day, care: 'not treated yet' } }); out.push(`${p.first} burned a hand on the stove.`); M.seen++; }
     // frostbite on a long cold watch
-    if (ps.task === 'watch' && winter && r() < 0.006 && !n.hurt.some(h => h.med?.kind === 'frostbite')) { n.hurt.push({ what: 'frostbite', sev: 24 + Math.floor(r() * 14), med: { kind: 'frostbite', day, care: 'not treated yet' } }); out.push(`${p.first} came in off the cold watch with white, numb fingers.`); M.seen++; }
+    if (ps.task === 'watch' && winter && r() < 0.006 * ev && !n.hurt.some(h => h.med?.kind === 'frostbite')) { n.hurt.push({ what: 'frostbite', sev: 24 + Math.floor(r() * 14), med: { kind: 'frostbite', day, care: 'not treated yet' } }); out.push(`${p.first} came in off the cold watch with white, numb fingers.`); M.seen++; }
     // a cold house: the woodpile is bare on a hard-freeze night (sim/cold.ts)
     if (frostChance(s, p) > 0 && !n.hurt.some(h => h.med?.kind === 'frostbite') && r() < frostChance(s, p)) { n.hurt.push({ what: 'frostbite', sev: 24 + Math.floor(r() * 14), med: { kind: 'frostbite', day, care: 'not treated yet' } }); out.push(`${p.first} has white, numb fingers and toes: the house is freezing and the woodpile is bare.`); M.seen++; }
     // a baby's fever
-    if (p.kid && p.age < 1 && r() < 0.0035 && !n.hurt.some(h => h.med?.kind === 'infant')) { n.hurt.push({ what: 'a baby\'s fever', sev: 40, med: { kind: 'infant', day, care: 'not treated yet' } }); out.push(`${p.first}, the baby, has a fever and won't feed.`); M.seen++; }
+    if (p.kid && p.age < 1 && r() < 0.0035 * ev && !n.hurt.some(h => h.med?.kind === 'infant')) { n.hurt.push({ what: 'a baby\'s fever', sev: 40, med: { kind: 'infant', day, care: 'not treated yet' } }); out.push(`${p.first}, the baby, has a fever and won't feed.`); M.seen++; }
   }
   // dysentery from bad water: no filter and no boiling, or a house with no soap
   { const noSoap = !hygieneOk(s), dirty = s.utilities.hauling && !s.structures.some(x => x.kind === 'filtration_shed' && x.stage >= 5) && s.stock.water_filter < 0.01 && s.stock.firewood < 0.05;
@@ -436,7 +437,7 @@ export function medicalDay(s: GameState): string[] {
   // flu going round in the winter: it needs someone coming in from outside
   { const outside = s.newcomers ? Object.keys(s.newcomers.guests ?? {}).length + (s.newcomers.bonds ? Object.keys(s.newcomers.bonds).length : 0) : 0;
     const contacts = outside + (s.disaster.kind && s.clock.t >= s.disaster.hitAt ? 0 : 2);
-    if (winter && !M.epidemic && living.length >= 3 && r() < 0.0014 * (1 + 0.25 * contacts)) {
+    if (winter && !M.epidemic && living.length >= 3 && r() < 0.0014 * ev * (1 + 0.25 * contacts)) {
       const p = living[Math.floor(r() * living.length)];
       if (startCase(s, p.id, 'flu', 40, { src: 'contact' }, 'flu')) { out.push(`${p.first} is down with the flu. It goes around a house in winter.`); M.epidemic = { kind: 'flu', since: day, quarantine: false, asked: false, cases: 1 }; }
     } }

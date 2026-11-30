@@ -9,6 +9,7 @@
  */
 import { roadPostLine } from './roadPost';
 import { neighborBoardItems } from './neighborBoard';
+import { lastOne, lastOneText } from './lastOne';
 import type { Pt } from './perimeter';
 import { isFinished, holdReason } from './construction';
 import { defenseReport, type Check } from './defenseReport';
@@ -121,7 +122,7 @@ export function compoundBoard(s: GameState, drive?: readonly Pt[]): CompoundBoar
   { const d = daysOfFood(s), o = op('food'), hungry = !s.food.fromStores && s.food.ateKcal < s.food.needKcal * 0.95;
     const n = Math.round(Math.min(d, 999));
     const growing = o?.done && o.line === 'Growing';
-    const value = `${growing ? 'growing, ' : ''}${days(n)} of food on hand`;
+    const value = `${growing ? 'growing, ' : ''}${days(n)} of food on hand${s.food.fromStores && n < 1 ? ', eating from the store' : ''}`;
     const first = openingFood(s, hungry, n);
     const calm = calmFood(s, hungry, n);
     const tone: BoardTone = hungry || n < BOARD.foodBad ? (growing && !hungry ? 'warn' : first || calm ? 'warn' : 'bad') : n < BOARD.foodWarn && !growing ? 'warn' : 'good';
@@ -158,6 +159,10 @@ export function compoundBoard(s: GameState, drive?: readonly Pt[]): CompoundBoar
   // the dome's air while it is sealed and the clock is short (sim/dome/live.ts): one home for the fact
   { const da = domeAirLine(s);
     if (da) threats.unshift({ id: 'dome_air', text: da.text, tone: da.tone, act: { label: 'Dome', act: open('utilities') } }); }
+
+  // the last one standing (sim/lastOne.ts)
+  { const l = lastOne(s);
+    if (l) threats.unshift({ id: 'last_one', text: lastOneText(l), tone: 'bad', act: { label: 'Family', act: open('family') } }); }
 
   // the road post (sim/roadPost.ts): who is tied up at the drive
   { const post = roadPostLine(s);

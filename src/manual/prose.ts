@@ -150,6 +150,8 @@ Letters open panels only in the Diorama camera and not while a tool is armed or 
 
 {{gen:board}}
 
+**The last one standing.** When one person is all that is left on the place and the rest of the family is gone, the log and the Years page say so once, plainly, and the Compound board keeps a red line at the top of Threats until it is no longer true. It names what is likeliest to kill them next (wounds, hunger, thirst, the cold, or being alone) and what can still be done: take in whoever comes to the gate, or go to the neighbors. If the last one goes, the run is over.
+
 ### Settings and saving
 
 - **Menu (the button at the right end of the top bar):** Compound board, Field Guide, Shop and money, New game, Save, and the settings **Layout** (the new layout or Classic; Alt+L switches) and **UI size** (a slider that scales the bars and the drawer). Settings are remembered on this device.
