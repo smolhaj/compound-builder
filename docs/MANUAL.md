@@ -1004,7 +1004,7 @@ Prices below are at the start of a game on Standard. Fences, walls and lines are
 | Earthen dome | $20,675 | $62,675 | 88 work days | A 20 ft earthbag-and-plaster dome with a sod crown and one low door: a cool summer kitchen, a storm room, a hideout that looks like a haystack. |
 | Geodesic dome | $2,240,585 | $2,610,285 | 770 work days | A 60 ft geodesic dome of steel struts glazed in twin-wall polycarbonate, berm-footed, two airlocks: one climate under one skin, frost-free greens all winter. |
 | Glass & steel dome | $30,681,605 | $33,096,905 | 5,032 work days | A 150 ft steel gridshell glazed in laminated glass on a concrete ring beam: a conservatory over a whole yard, house, beds and well. |
-| Arcology dome | $1,099,155,425 | $1,108,232,625 | 18,911 work days | A 360 ft space-frame dome of clear polycarbonate-composite panels that rifle fire, rockets and shrapnel cannot get through. A small town under a sky of its own. |
+| Arcology dome | $1,099,155,425 | $1,108,232,625 | 18,911 work days | A 360 ft space-frame dome of clear polycarbonate-composite panels that rifle fire, rockets and shrapnel cannot get through. |
 
 ### Walls
 
@@ -1099,7 +1099,7 @@ A 150 ft steel gridshell glazed in laminated glass on a concrete ring beam: a co
 
 ### Arcology dome
 
-A 360 ft space-frame dome of clear polycarbonate-composite panels that rifle fire, rockets and shrapnel cannot get through. A small town under a sky of its own.
+A 360 ft space-frame dome of clear polycarbonate-composite panels that rifle fire, rockets and shrapnel cannot get through.
 
 - Footprint 360 x 360 ft
 - 360 ft across, 180 ft at the crown, covers 2.3 acres
@@ -1107,6 +1107,7 @@ A 360 ft space-frame dome of clear polycarbonate-composite panels that rifle fir
 - One main entrance on the road side: a two-door person airlock beside a vehicle sally port
 - Holds out wind to 300 mph, hail to 8 in, snow to 250 lb per sq ft
 - Rifle fire, rockets and shrapnel do not get through the panels
+- Keeps everyone under it safe from every threat outside while it stands, has power and its panels are whole: raids, sieges, the ridge sniper, the draft and the requisition, fallout, fire, flood, quakes, storms, the cold, the dead and wild animals. It carries its own power plant, hydroponic beds, kitchens and water plant, so everyone under it is fed, watered and powered with no wiring and an empty pantry. Illness, old age and childbirth can still kill, and so can leaving the shell
 - Climate: about 2,005 kWh a day to stay frost-free on a 20 F night
 - Sealed with 100 people and no scrubber the air lasts 30 days
 - Seen from about 11 mi by day, 16 mi at night

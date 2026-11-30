@@ -297,6 +297,7 @@ export function dayLoad(s: GameState, d: DomeRef, st: DomeState = stateOf(s, d))
 
 /** The dome's draw a day (kWh), read by utilities.ts. */
 export function domeKwhDay(s: GameState, st: Structure): number {
+  if (tierOfKind(st.kind) === 'arcology') return 0;   // the arcology carries its own plant (sim/domeShelter.ts): its load is never on the compound's lines
   const d = domeOf(s, st.id);
   return d ? dayLoad(s, d).kwh : 0;
 }
@@ -310,6 +311,7 @@ export function domeLoadPriority(s: GameState, kind: string, id?: string): numbe
 
 /** Is the air plant running: wired, on the load list's served side, not seized. */
 export function planPowered(s: GameState, d: DomeRef, st: DomeState): boolean {
+  if (d.tier === 'arcology') return true;   // an integral plant: never wired to the compound, never shed, never fried (owner decision 2026-11-30)
   if (s.clock.t < st.plantDownUntil) return false;
   if (!wired(s, d.st.id)) return false;
   if (s.utilities.report?.shed?.includes(d.st.id) || s.utilities.fried.includes(d.st.id)) return false;

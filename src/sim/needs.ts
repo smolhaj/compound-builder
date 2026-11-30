@@ -10,6 +10,7 @@
  * bulk staples. A diet of one thing wears on morale; going hungry wears on
  * health, and with it how much work people can do.
  */
+import { domeImmune, domeSupplies, personInside } from './domeShelter';
 import { flockFactor } from './poultry';
 import { hasBasement } from './housingStyles';
 import { layFactor } from './wildlife';
@@ -254,6 +255,9 @@ export function liveDay(s: GameState, rnd: number): FoodReport {
   let risk = 0, botRisk = 0, old = 0;
   // broke in peacetime: food stamps and the food bank cover a household's worth; anyone past that eats from the pantry
   if (fromStores) { ate = s.money > 0 ? need : Math.min(need, FOOD_BANK_KCAL); plate.push(['grocery', ate]); }
+  // an arcology feeds everyone under it from its own hydroponic beds and kitchens (sim/domeShelter.ts): the pantry is not touched
+  const domeFeed = domeSupplies(s);
+  if (domeFeed && ate < need) { plate.push(['fresh', need - ate]); ate = need; }
   if (ate < need) {
     // fresh first (it spoils), then the freezer; then canned and staples side by side, in proportion to what's on hand;
     // food still in date before anything past it (sim/pantry.ts: expired food gives less and can make people sick)
@@ -361,7 +365,7 @@ export function liveDay(s: GameState, rnd: number): FoodReport {
     });
     n.hurt = n.hurt.filter(h => h.sev > 0);
     // radiation (repair, acute sickness, a cancer years on), thirst, the cold
-    dh += radiationDay(s, i, p, n, { ...radCare, fed: n.hunger < 5000 }, said) + thirstDay(p, n, share, heat, cozy, said) + coldDay(p, n, sl?.effF, cozy, said, rooflessGain(s, heatOn(s)));
+    dh += radiationDay(s, i, p, n, { ...radCare, fed: n.hunger < 5000 }, said) + thirstDay(p, n, domeFeed && personInside(s, p.id) ? 1 : share, heat, cozy, said) + coldDay(p, n, domeImmune(s, 'cold', { personId: p.id }) ? undefined : sl?.effF, cozy, said, rooflessGain(s, heatOn(s)));
     // a diet short of fat or protein (or salt, working hard) keeps health from coming all the way back
     if (n.health + dh > diet.healthCap) dh = Math.min(dh, n.health > diet.healthCap ? -0.2 : diet.healthCap - n.health);
     if (sl) dh -= sl.harm;

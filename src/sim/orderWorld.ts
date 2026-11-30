@@ -11,6 +11,7 @@ import { lifeOf } from './neighborLife';
 import { ALLIANCE_LEAN, SNIPER, hashUnit, otherFaction, sniperDayChance, reprisal, WAR_INFORM_P, type Faction } from './occupation';
 import { SALVAGE, pactBetray } from './lawlessMath';
 import { fxOf, hasPass, hostileNeighbors, takeGoods, bringBack, since, type OrderFx } from './orderEncounters';
+import { domeImmune, shelterLine } from './domeShelter';
 
 const homeNeighbors = (s: GameState) => s.neighbors.filter(n => n.status === 'home' && n.members > 0);
 const cap = (x: string) => x[0].toUpperCase() + x.slice(1);
@@ -47,7 +48,10 @@ export function sniperDay(s: GameState, ctx: FxCtx): string[] {
   if (ctx.r() >= chance) return [];
   const idx = s.people.map((_, i) => i).filter(i => !s.people[i].kid && s.personState[i]?.needs.died == null);
   if (!idx.length) return [];
-  const i = idx[Math.floor(ctx.r() * idx.length)], n = s.personState[i].needs;
+  // under a standing, powered arcology the round flattens on a panel (sim/domeShelter.ts)
+  const open = idx.filter(i => !domeImmune(s, 'sniper', { personId: s.people[i].id }));
+  if (!open.length) return [shelterLine('sniper')];
+  const i = open[Math.floor(ctx.r() * open.length)], n = s.personState[i].needs;
   const sev = Math.round(35 * diffOf(s.disaster).wound);
   n.hurt.push({ what: 'a rifle round from the ridge', sev, trauma: true });
   n.health = Math.max(s.disaster.difficulty === 'cozy' ? 5 : 0, n.health - sev * 0.5);

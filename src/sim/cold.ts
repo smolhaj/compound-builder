@@ -21,6 +21,7 @@ import type { Person } from './family';
 import type { Needs } from './needs';
 import type { GameState } from './state';
 import { chillFrost } from './stealth';
+import { domeImmune } from './domeShelter';
 
 /** Heating demand below this is a mild night: no risk. */
 export const COLD_FLOOR = 0.45;
@@ -53,7 +54,7 @@ const DIFF: Record<string, number> = { cozy: 0, standard: 0.5, hardcore: 1 };
 /** Daily frostbite chance for one person. */
 export function frostChance(s: GameState, p: Person): number {
   const e = coldExposure(s);
-  if (e <= 0) return 0;
+  if (e <= 0 || domeImmune(s, 'cold', { personId: p.id })) return 0;   // the plant under a standing arcology holds the air livable (sim/domeShelter.ts)
   return FROST_DAILY * e * vulnerability(p) * (sheltered(s) ? 0.6 : 1.5) * (DIFF[s.disaster.difficulty ?? 'standard'] ?? 0.5);
 }
 
