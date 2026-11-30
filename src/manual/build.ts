@@ -7,6 +7,7 @@ import { shopFood, shopGoods, shopOther, shopPresets } from './gen/shop';
 import { difficulty, lifestyles, lots, modes, peace, regions, richStarts } from './gen/world';
 import { disasters, regionOdds, storms, tracks, yearlyThreats } from './gen/threats';
 import { animals, crops, dishes, kitchenMethods, seedAndSoil } from './gen/farm';
+import { weekly } from './gen/weekly';
 import { bees, garden, greenhouseTiers, haying, orchardCare, orchardFruits, sugarBush, swine } from './gen/farmYear';
 import { boardText, reputationText, guardsText, insiderText, lockdownText, roadPostText, stealthText, survivalText } from './gen/survival';
 import { blackMarketText, metalsText, moneyText } from './gen/money';
@@ -29,7 +30,7 @@ export const GENERATORS: Record<string, Generator> = {
   tracks, disasters, storms, 'yearly-threats': yearlyThreats,
   'gate-choices': gateChoices, scouts, orders, stages,
   'region-odds': regionOdds, 'encounter-kinds': encounterKinds, 'take-in-warning': takeInWarning,
-  swine, haying, garden, 'orchard-fruits': orchardFruits, 'orchard-care': orchardCare, 'greenhouse-tiers': greenhouseTiers, bees, 'sugar-bush': sugarBush,
+  weekly, swine, haying, garden, 'orchard-fruits': orchardFruits, 'orchard-care': orchardCare, 'greenhouse-tiers': greenhouseTiers, bees, 'sugar-bush': sugarBush,
   overlays: overlaysText, 'money-accounts': moneyText, metals: metalsText, 'black-market': blackMarketText, board: boardText, reputation: reputationText, guards: guardsText, insider: insiderText, stealth: stealthText, 'road-post': roadPostText, survival: survivalText, lockdown: lockdownText,
   crops, 'seed-soil': seedAndSoil, animals, 'kitchen-methods': kitchenMethods, dishes, jobs, skills, courses, calibers, guns,
   'dome-air': domeAir, 'dome-plant': domePlant, 'dome-climate': domeClimate, 'bunker-rooms': bunkerRooms,

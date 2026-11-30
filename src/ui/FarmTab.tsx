@@ -22,6 +22,7 @@ import { cuttingBales, cuttingWindows, hasHerd, hayingOf, meadowAcres } from '..
 import { butcher, butcherProblem, feedBudget, herdOf, sheltered } from '../sim/herd';
 import { MATERIALS } from '../sim/materials';
 import { FarmPanel } from './FarmPanel';
+import { WeekCard } from './WeekCard';
 import { Note, Row, Section, Tabs } from './hud/common';
 import { btn, DIM, TONE, type Tone } from './hud/style';
 import { regionFor } from '../sim/climate';
@@ -66,6 +67,7 @@ function SeasonView({ game }: { game: GameState }) {
     return n / (m1 - m0 + 1);
   };
   return <>
+    <WeekCard game={game} />
     <Section title={`Now: ${dateText(doy)}`}>
       {now.length === 0 && <Note>A quiet stretch. Nothing on the calendar for the next three weeks.</Note>}
       {now.map(d => <div key={d.item.id} style={{ fontSize: 12, padding: '2px 0', display: 'flex', gap: 6 }}>

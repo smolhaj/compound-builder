@@ -14,6 +14,9 @@ const KINDS: readonly FoldKind[] = [
   { key: 'wired', test: /^The [a-z ]+ is wired: lights on\.$/, back: 40, days: 400 },
   { key: 'fog', test: /^(Fog this morning|Valley fog this morning)/, back: 40, days: 30 },
   { key: 'forecast', test: /^Forecast: (valley fog|a winter inversion|low cloud|a gray, overcast)/, back: 40, days: 30 },
+  { key: 'snowshut', test: /^Snow has shut the road up to the place/, back: 40, days: 30 },
+  { key: 'roadblockhold', test: /^The delivery truck was held up at the roadblock/, back: 40, days: 60 },
+  { key: 'heatfan', test: /^[A-Z][a-z]+ is suffering in the heat with no fan\.$/, back: 40, days: 20 },
 ];
 
 /** The fold kind of a line, or null when it always stands alone. */

@@ -98,6 +98,7 @@ import { erasDay } from './eras';
 import { landMarketDay } from './land';
 import { effectsDay } from './effects';
 import { mulberry32 } from './rng';
+import { weeklyDay } from './weekAsk';
 import { log } from './economy';
 import { calendarOf, dayIndex } from './state';
 import { buildRate } from './family';
@@ -314,6 +315,7 @@ function subStep(s: GameState): void {
     for (const line of domeDay(s)) log(s, line);
     linkDay(s);
     for (const line of effectsDay(s)) log(s, line);
+    for (const line of weeklyDay(s)) log(s, line);   // the week's ask and the chore deadlines (sim/weekAsk.ts)
     for (const line of choresDay(s, mulberry32(s.seed * 6151 + dayIndex(s.clock.t) * 3))) log(s, line);
     for (const line of gatheringsDay(s)) log(s, line);
     if (before !== 'impact' && s.disaster.phase === 'impact') {
