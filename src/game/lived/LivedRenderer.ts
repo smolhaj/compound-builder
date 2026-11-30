@@ -59,7 +59,7 @@ export class LivedRenderer {
     this.lamps = [];
     for (const pr of plan.props) {
       const y = pr.porch ? o.floor(pr.x, pr.z) : o.ground(pr.x, pr.z);
-      p.begin(pr.x, y, pr.z, pr.rot, 1);
+      p.begin(pr.x, y, pr.z, pr.rot, 1, pr.porch ? null : o.ground);
       BUILD[pr.kind](p, { season: o.season, variant: pr.variant, rnd: rng(pr.seed), count: pr.count });
       if (pr.kind === 'lantern') this.lamps.push({ x: pr.x, y: y + 1.5 / 6, z: pr.z });
       if (pr.kind === 'yardlight') this.lamps.push({ x: pr.x, y: y + 3.8 / 6, z: pr.z });

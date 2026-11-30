@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { subscribeWithSelector } from 'zustand/middleware';
 import type { Quality } from '../engine/world/WorldScene';
-import type { SeasonMode } from '../engine/world/season/seasonState';
+import { isSeasonMode, type SeasonMode } from '../engine/world/season/seasonState';
 import type { WeatherMode } from '../engine/world/weather/weatherState';
 import type { TourCaption, TourMode } from '../engine/world/camera/TourController';
 import type { PropertyGeometry } from '../sim/propertyWall';
@@ -267,7 +267,7 @@ export const useWorldStore = create<WorldState>()(subscribeWithSelector((set) =>
   setDayOfYear: (d) => set(s => ({ dayOfYear: wrapDoy(d), totalDays: s.totalDays + 100, photo: true })),
   setPhoto: (photo) => set({ photo }),
   syncClock: (timeOfDay, dayOfYear, totalDays) => set({ timeOfDay, dayOfYear, totalDays }),
-  setSeasonMode: (seasonMode) => set({ seasonMode }),
+  setSeasonMode: (seasonMode) => set({ seasonMode: isSeasonMode(seasonMode) ? seasonMode : 'auto' }),   // (a name the season code does not know turned the whole land black: every shader read NaN)
   setTiltShift: (tiltShift) => set({ tiltShift }),
   palette: initialPalette,
   setPalette: (palette) => { try { localStorage.setItem('cb.palette', palette); } catch { /* private mode */ } applyPalette(palette); set({ palette }); },
