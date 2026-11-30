@@ -69,6 +69,8 @@ import { gateDay, neighborGossip, postureOf } from './encounters';
 import { digDay } from './tunnelers';
 import { winterDay } from './adaptive';
 import { mutualAidDay } from './barter';
+import { ledgerDay } from './neighborLedger';
+import { reliefDay } from './neighborRelief';
 import { arrivalCheck, hasCutscene, scheduleArrival } from './siege';
 import { scheduleLead } from './roadLead';
 import { passStep, postDay, roadDay } from './roadPassers';
@@ -257,6 +259,8 @@ function subStep(s: GameState): void {
     for (const line of armedResponseDay(s)) log(s, line);
     for (const line of watchDay(s)) log(s, line);
     for (const line of mutualAidDay(s)) log(s, line);
+    for (const line of reliefDay(s)) log(s, line);   // neighbors answer a bad raid or a burned barn (sim/neighborRelief.ts)
+    for (const line of ledgerDay(s)) log(s, line);   // who owes whom fades, cools and is talked about (sim/neighborLedger.ts)
     // the world round the place: the neighbors' lives, the market, scavenging runs coming home
     for (const line of neighborLifeDay(s)) log(s, line);
     // monthly, thirty days a step: the look costs a posture pass (sim/reputation.ts)
