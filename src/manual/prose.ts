@@ -66,6 +66,10 @@ The top of the screen shows one goal at a time with a count ("2 of 6"). These ar
 
 {{gen:settle-in}}
 
+### Peace-year projects and dynasty tiers
+
+{{gen:peace-projects}}
+
 ### Do these in order
 
 - **A roof.** Open **Build** (B) and stake a house. The Build menu shows what each piece costs if the family builds it and with a hired crew. A county permit can add a wait before work starts.

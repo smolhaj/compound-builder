@@ -70,6 +70,32 @@ When every "Get operational" goal is ticked, the goal card moves on to **Settle 
 | A lookout over the road | A rise and a pair of eyes show who is coming a minute sooner, which is the time it takes to get everyone inside. |
 <!-- /gen:settle-in -->
 
+### Peace-year projects and dynasty tiers
+
+<!-- gen:peace-projects -->
+When "Settle in" is finished, a year or more in and in peacetime, the card moves on to **Peace-year projects**: long jobs for the quiet years. Nothing is required. Each project gives dynasty points and a one-time perk the first time it is finished.
+
+| Project | Why it matters | Reward |
+| --- | --- | --- |
+| A second ring of wall | A breach of the outer wall then costs the raiders a second fight, and the family a second chance to fall back. The Defense tab plans the inner ring. | +40 points; The neighbors have seen a place that holds: every household at home thinks better of you. |
+| 3 years of firewood | Seasoned wood is the one fuel nobody can cut off. Three winters in the shed ride out a lost harvest, a sick year or a siege. | +30 points; Surplus cordwood sold up the road comes back as five cans of fuel. |
+| 2 years of food put by | Past one year the pantry buys nothing but time, and time is what a long collapse takes. Two years outlasts most droughts. | +30 points; A neighbor trades a season of heirloom seed for a look at your pantry. |
+| A schoolroom for the children | Children who learn at a table become the hands a long game needs. A grown-up good at teaching also lifts what the others learn. | +30 points; Neighbors pay in goods to send their children to the schoolroom: $1,500. |
+| A clinic corner | A trained medic and six courses of medicine turn an infection or a breech birth from a death sentence into a bad week. | +30 points; The county nurse leaves two medical kits for the place that keeps a clinic. |
+| Three households you trade with | Neighbors who trade fairly send word when trouble is coming and take in a hurt traveler. Swap goods and call in favors to earn it. | +35 points; Friends on the road settle an old account: $2,000. |
+| A working farm | Grain, fruit and animals together feed the place without the shop and give the neighbors something to trade for. | +30 points; The working farm saves two seasons of seed for the shelf. |
+| 3 lookouts or towers | Three eyes cover the road, the creek and the back line, so nothing walks up unseen from any side. | +25 points; The tower crews leave ten bundles of spare hardware. |
+| A forge and a workshop | Tools, hinges and traps wear out for good once the shop stops delivering. A forge and a bench make them here. | +25 points; The forge turns scrap into ten bundles of hardware. |
+
+**Dynasty tiers.** The dynasty score (Family tab) names three targets. Each pays out once, the day it is reached. A rich start has no score and no tiers.
+
+| Tier | Score | Boon |
+| --- | --- | --- |
+| Rooted | 250 | An heirloom seed pool: three seasons of open-pollinated field seed that comes true year after year. |
+| Known hereabouts | 500 | A neighbor alliance: every household at home owes you a little goodwill, and trusts you with it. |
+| A dynasty | 1,000 | A cache set aside for the next generation: $10,000, a year of staples and a stack of hardware. |
+<!-- /gen:peace-projects -->
+
 ### Do these in order
 
 - **A roof.** Open **Build** (B) and stake a house. The Build menu shows what each piece costs if the family builds it and with a hired crew. A county permit can add a wait before work starts.

@@ -18,12 +18,12 @@ export const YEAR_OF_FOOD_DAYS = 365;
 const WATER_KINDS = ['well_hand', 'well_drilled', 'cistern', 'water_tower'];
 const TOWERS = (k: string) => k === 'rise_lookout' || k.startsWith('watchtower');
 
-const fin = (s: GameState, f: (k: string) => boolean) => s.structures.filter(st => f(st.kind) && isFinished(st)).length;
-const staked = (s: GameState, f: (k: string) => boolean) => s.structures.some(st => f(st.kind) && !isFinished(st) && !st.unplaced);
+export const fin = (s: GameState, f: (k: string) => boolean) => s.structures.filter(st => f(st.kind) && isFinished(st)).length;
+export const staked = (s: GameState, f: (k: string) => boolean) => s.structures.some(st => f(st.kind) && !isFinished(st) && !st.unplaced);
 
-interface Spec { id: string; short: string; title: string; done: boolean; underway?: boolean; line: string; why: string; reward: { title: string; line: string }; act?: FirstHourGoal['act'] }
+export interface Spec { id: string; short: string; title: string; done: boolean; underway?: boolean; line: string; why: string; reward: { title: string; line: string }; act?: FirstHourGoal['act'] }
 
-const stake = (s: GameState, kind: string, label: string): FirstHourGoal['act'] => {
+export const stake = (s: GameState, kind: string, label: string): FirstHourGoal['act'] => {
   const off = buildOff(s, kind);
   return { label, act: { type: 'stake', kind }, ...(off ? { off } : {}) };
 };
@@ -69,18 +69,21 @@ function specs(s: GameState): Spec[] {
   ];
 }
 
-/** The Settle-in goals for this state, in the card's shape. `complete` when every one is done. */
-export function midGoals(s: GameState): FirstHour {
-  const goals: FirstHourGoal[] = specs(s).map(x => {
+/** Specs to the card's shape (shared with the later tiers). `complete` when every one is done. */
+export function tierOf(heading: string, list: Spec[]): FirstHour {
+  const goals: FirstHourGoal[] = list.map(x => {
     const status: GoalStatus = x.done ? 'done' : x.underway ? 'underway' : 'todo';
     return { id: x.id, short: x.short, title: x.title, status, line: x.done ? 'Done' : x.line, ...(!x.done && x.act ? { act: x.act } : {}), why: x.why, reward: x.reward, pace: null, money: null };
   });
   const done = goals.filter(g => g.status === 'done').length;
   const current = goals.find(g => g.status === 'todo' && g.act && !g.act.off) ?? goals.find(g => g.status === 'underway') ?? goals.find(g => g.status === 'todo') ?? null;
   const last = [...goals].reverse().find(g => g.status === 'done');
-  return { heading: MID_HEADING, goals, current, alsoOpen: [], done, total: goals.length, complete: goals.length > 0 && done === goals.length, memory: { seen: [], done: [] },
+  return { heading, goals, current, alsoOpen: [], done, total: goals.length, complete: goals.length > 0 && done === goals.length, memory: { seen: [], done: [] },
     ...(last ? { rewardLine: `${last.reward.title}. ${last.reward.line}` } : {}) };
 }
+
+/** The Settle-in goals for this state, in the card's shape. `complete` when every one is done. */
+export const midGoals = (s: GameState): FirstHour => tierOf(MID_HEADING, specs(s));
 
 /** Day the tier opens at the earliest (the first-hour goals must be done too: the caller checks). */
 export const midOpen = (s: GameState): boolean => dayIndex(s.clock.t) >= 1;
