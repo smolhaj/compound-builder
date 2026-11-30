@@ -465,6 +465,10 @@ A household remembers who owes whom. Dealing generously, or helping a neighbor i
 
 After a raid, pact members and friends within eight miles come the next day with food and hands, twice the hands if you lost; you owe them half of it. When a household you are close to loses its farm to fire, the family sends food and a day's work if it can (it warms them, and humanity rises); a pact member you could not help remembers. None of this changes how a fight is decided: neighbors only add help afterward.
 
+### Debts that turn bitter
+
+A big debt left alone for a long time can sour a household for good, but never in a day. Once you owe a household about $250 or more, and have owed it for about four months, it starts to say so (a line in the log and on the Compound Board). Two weeks later it asks for the money by a date, three weeks off. **Repay** in goods, or **Parley** (go over and talk it down; a good negotiator helps, and you can try again in a week) puts it right and buys you another month. Let the date pass and the household turns hostile: it will not swap with you, it sends no relief when you are in trouble, now and then something goes missing in the night (goods or a goat, never more than they say you owe, and what they take comes off the debt; the dogs and the watch may see them off), and its men may ride with a raiding crew. Pay most of it, or parley, and they make peace. Nobody gets in to steal under a standing, powered arcology. When the head of the family dies, every favor and debt with the neighbors is cut in half.
+
 ### Word of mouth
 
 A household that owes you a great deal speaks well of you to the others, once a month. One you have left in debt a long time does the opposite. Refusing a neighbor in need still costs you with every household.`,

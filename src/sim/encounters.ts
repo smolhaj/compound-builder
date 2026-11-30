@@ -36,6 +36,7 @@ import { gearPosture } from './gear';
 import { domeRead } from './dome/watched';
 import { domeBarrier } from './dome/siege';
 import { domeImmune, shelterLine, type OutsideThreat } from './domeShelter';
+import { grudgeCrewHands } from './neighborGrudge';
 import { fxEncounterWeights, fxMakeExtra, fxResolveExtra, isExtraRaid } from './disasterFx';
 import { deterrence, turnBackChance, lootPoints, lootK } from './deterrence';
 import { fogSightK } from './fogFx';
@@ -217,6 +218,8 @@ export type EncounterKind = 'insider' | 'guard_stay' | 'arrival' | 'looters' | '
 export type Stance = 'hide' | 'parley' | 'warn' | 'defend' | 'trade' | 'take_in' | 'trial' | 'turn_away' | 'call_911' | 'shout' | 'confront' | 'pay' | 'refuse' | 'ambush' | 'flood' | 'collapse' | 'counter_hold' | 'counter_fall' | 'seal' | 'ignore' | 'build_first' | 'move_sell' | 'move_keep' | 'move_lease' | 'hold_on' | 'drive_now' | 'back_roads' | 'resupply' | 'dismiss' | 'neg_toll' | 'neg_aid' | 'neg_redirect' | 'flag_pay' | 'flag_pass' | 'flag_bluff' | 'flag_shoot';
 
 export interface Encounter {
+  /** A neighbor household, sore over a debt, rides with this crew (sim/neighborGrudge.ts). */
+  grudge?: string;
   id: string;
   kind: EncounterKind;
   day: number;
@@ -625,6 +628,11 @@ export function gateDay(s: GameState): Encounter | null {
         if (op.spotted) e.dossier = [...e.dossier, 'Two men were seen on the ridge, glassing the place, a while before the rest came.'];
       }
     }
+  }
+  // a neighbor the family left in debt too long may ride with the crew (sim/neighborGrudge.ts): a few more hands and a face they know
+  if (['looters', 'gang', 'militia'].includes(e.kind) && !waveKind && !e.back && !e.dig && !e.insiderHelp) {
+    const gh = grudgeCrewHands(s, day);
+    if (gh) { const was = e.size; e.size += gh.hands; e.strength = Math.round(e.strength * e.size / Math.max(1, was)); e.dossier = [...e.dossier, gh.line]; e.grudge = gh.id; }
   }
   // an alarm: the passage hatches bolt themselves
   if (!['arrival', 'trader', 'neighbor_help'].includes(e.kind)) boltPassages(s);

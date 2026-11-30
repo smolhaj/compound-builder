@@ -16,6 +16,7 @@ import type { Neighbor } from './encounters';
 import { ledgerOf, recordFavor } from './neighborLedger';
 import { lifeOf } from './neighborLife';
 import { inPact } from './pact';
+import { isHostile } from './neighborGrudge';
 import { dayIndex, type GameState } from './state';
 
 /** How far a household comes from, how well it must think of the family, and the word it takes to ride. */
@@ -27,7 +28,7 @@ const word = (n: Neighbor) => familyLabel(n.name).replace(/^the/, 'The');
 
 /** Households that come to the family's relief. */
 export const reliefHouses = (s: GameState): Neighbor[] =>
-  s.neighbors.filter(n => n.status === 'home' && n.members > 0 && n.km <= RELIEF_KM && (inPact(s, n.id) || n.disposition > RELIEF_MIN));
+  s.neighbors.filter(n => n.status === 'home' && n.members > 0 && n.km <= RELIEF_KM && !isHostile(s, n.id) && (inPact(s, n.id) || n.disposition > RELIEF_MIN));
 
 export function reliefDay(s: GameState): string[] {
   const out: string[] = [];
@@ -56,7 +57,7 @@ export function reliefDay(s: GameState): string[] {
   }
   // a barn raising for a neighbor whose farm burned
   for (const n of s.neighbors) {
-    if (n.status !== 'home' || n.members <= 0 || L.answered[n.id] !== undefined) continue;
+    if (n.status !== 'home' || n.members <= 0 || L.answered[n.id] !== undefined || isHostile(s, n.id)) continue;
     const l = s.locals?.lives[n.id] ?? lifeOf(s, n);
     if (l.farm !== 'burned' || l.burnedDay === undefined || day - l.burnedDay > 3 || day < l.burnedDay) continue;
     const pact = inPact(s, n.id);
