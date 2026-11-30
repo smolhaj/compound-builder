@@ -33,6 +33,7 @@ import { afterBirth, birthRisk, duePregnancies, startPregnancy } from './medical
 import { fosterOut, wardsDay, type Ward } from './orphans';
 import { threatsDay } from './threats';
 import type { Threat } from './threatState';
+import { DIGEST_DOY, birthdayDigest } from './birthdays';
 
 export type ChronicleKind = 'era' | 'birth' | 'death' | 'partner' | 'coming' | 'milestone' | 'retire' | 'home' | 'threat' | 'bond' | 'photo';
 export interface ChronicleEntry { t: number; year: number; kind: ChronicleKind; text: string; /** A photo kept with this line (sim/photos.ts). */ photo?: string }
@@ -239,6 +240,8 @@ export function lineageDay(s: GameState): string[] {
       delete p.job;
     }
   }
+  // everyone else's birthdays: one line a year (birthdays.ts)
+  if (doy === DIGEST_DOY) { const line = birthdayDigest(living); if (line) say('home', line); }
   // old age
   for (const p of living) {
     if (p.age < 45 || r() >= oldAgeRisk(p.age, doctor) / 365) continue;

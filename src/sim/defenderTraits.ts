@@ -15,6 +15,7 @@ import type { Person } from './family';
 import { backgroundOf } from './family';
 import { griefFor } from './mind';
 import { skillOf } from './armory';
+import { backing, TEMPER } from './temperament';
 
 export type Courage = 'freezes' | 'steady' | 'heroic';
 export interface KinRef { id: string; name: string; rel: 'partner' | 'child' | 'parent' | 'sibling' | 'kin' | 'friend' | 'rival'; /** The unit id when that person is in this fight. */ unit?: string }
@@ -60,8 +61,12 @@ export function traitsOf(s: GameState, p: Person, unitOf: (pid: string) => strin
   if ((s.losses ?? []).some(l => l.id !== p.id)) history.push('lost_before');
   if (trauma >= 40) history.push('shaken');
   if (s.disaster.kind && s.clock.t - s.disaster.hitAt > 200) history.push('survivor');
+  // a friend or mentor in the same fight steadies them; one who carried them in once steadies them more (temperament.ts)
+  const back = backing(s, p.id);
+  const carried = !!back.carrier && !!unitOf(back.carrier), withFriend = !carried && !!back.friend && !!unitOf(back.friend);
+  if (carried) history.push('carried_by_friend'); else if (withFriend) history.push('with_friend');
   // courage: strain and trauma against service and practice
-  const nerve = experience * 5 + (veteran ? 18 : 0) + (kills ? 6 : 0) - trauma * 0.6 - Math.max(0, stress - 50) * 0.4 + (firstFight ? -12 : 0);
+  const nerve = (carried ? TEMPER.carriedNerve : withFriend ? TEMPER.friendNerve : 0) + experience * 5 + (veteran ? 18 : 0) + (kills ? 6 : 0) - trauma * 0.6 - Math.max(0, stress - 50) * 0.4 + (firstFight ? -12 : 0);
   const courage: Courage = nerve >= 52 ? 'heroic' : nerve < 14 || (trauma >= 55 && !veteran) ? 'freezes' : 'steady';
   return { trauma, stress, grief, experience, veteran, firstFight, courage, kin, history };
 }
