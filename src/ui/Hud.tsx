@@ -172,16 +172,16 @@ const SIGHT_LEGEND: Record<'road' | 'ridge' | 'night', string> = {
 
 /** "Click a point" for the viewshed overlay, which draws nothing until a spot on the ground is picked (always on screen, whatever panels are open). */
 function SightHint() {
-  const on = useWorldStore(s => s.sightMode === 'viewshed' && !s.sightPicked), bottom = useHintBottom(64);
-  if (!on) return null;
-  return <div data-testid="sight-hint" style={{ position: 'fixed', left: '50%', bottom, transform: 'translateX(-50%)', color: '#f2ecd8', background: 'rgba(20,22,18,0.86)', border: '1px solid rgba(240,230,190,0.4)', borderRadius: 6, padding: '6px 16px', fontSize: 14, pointerEvents: 'none', zIndex: 20, whiteSpace: 'nowrap' }}>Click a point on the ground to see what can be seen from there (Shift-click: from a 33 ft tower)</div>;
+  const on = useWorldStore(s => s.sightMode === 'viewshed' && !s.sightPicked), viewOpen = useWorldStore(s => s.viewOpen), bottom = useHintBottom(64);
+  if (!on || (viewOpen && window.innerWidth < 760)) return null;   // on a phone the View box fills that strip: the hint comes back when it closes
+  return <div data-testid="sight-hint" style={{ position: 'fixed', left: '50%', bottom, transform: 'translateX(-50%)', color: '#f2ecd8', background: 'rgba(20,22,18,0.86)', border: '1px solid rgba(240,230,190,0.4)', borderRadius: 6, padding: '6px 16px', fontSize: 14, pointerEvents: 'none', zIndex: 20, maxWidth: 'calc(100vw - 32px)', textAlign: 'center', boxSizing: 'border-box' }}>Click a point on the ground to see what can be seen from there (Shift-click: from a 33 ft tower)</div>;
 }
 
 /** What the terrain colors mean (the Sun overlay was an unlabeled wash from above): one line, always on screen while a terrain overlay is up. Sun, shade, water and the rest need no click. */
 export function TerrainLegendChip() {
-  const mode = useWorldStore(s => s.terrainMode), bottom = useHintBottom(24);
+  const mode = useWorldStore(s => s.terrainMode), viewOpen = useWorldStore(s => s.viewOpen), bottom = useHintBottom(24);
   useWorldStore(s => s.palette);   // (the legend words follow the palette)
-  if (mode === 'off') return null;
+  if (mode === 'off' || viewOpen) return null;   // the View box prints the same line under its Terrain buttons, and the chip sat on top of it
   return <div data-testid="terrain-legend" style={{ position: 'fixed', left: '50%', bottom, transform: 'translateX(-50%)', maxWidth: 'min(640px, calc(100vw - 32px))', color: '#f2ecd8', background: 'rgba(20,22,18,0.86)', border: '1px solid rgba(240,230,190,0.3)', borderRadius: 6, padding: '4px 12px', fontSize: 12, textAlign: 'center', pointerEvents: 'none', zIndex: 20 }}>
     <b>{TERRAIN_LEGEND[mode].label}:</b> {terrainLegendText(mode)}
   </div>;

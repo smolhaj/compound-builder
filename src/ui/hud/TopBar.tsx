@@ -117,7 +117,7 @@ export function TopBar({ barRef, onBoard, onSide }: { barRef: RefObject<HTMLDivE
   const lostSpeeds = SPEEDS.slice(plan.speedButtons);
   const over = !!game.ending && !game.ending.continued;
   const barStyle: CSSProperties = {
-    position: 'fixed', top: 10, left: '50%', transform: `translateX(-50%) scale(${scale})`, transformOrigin: 'top center', zIndex: 3,
+    position: 'fixed', top: 10, left: '50%', transform: `translateX(-50%) scale(${scale})`, transformOrigin: 'top center', zIndex: 4,
     height: T.size.bar, boxSizing: 'border-box', display: 'flex', flexWrap: 'nowrap', alignItems: 'center', gap: BAR.gap, padding: `0 ${BAR.pad / 2}px`,
     background: tv.color('panel'), border: `1px solid ${T.color.line}`, borderRadius: tv.radius('panel'), boxShadow: tv.shadow(2),
     color: tv.color('text'), fontFamily: tv.font('family'), fontSize: tv.font('body'), width: 'max-content',
@@ -131,20 +131,20 @@ export function TopBar({ barRef, onBoard, onSide }: { barRef: RefObject<HTMLDivE
   return (
     <div ref={el => { rootRef.current = el; (barRef as { current: HTMLDivElement | null }).current = el; }} data-testid="top-bar-a" role="toolbar" aria-label="Status bar" style={barStyle}>
       {guardNode}
-      {/* clock (dropped on a phone, where the plan has no room for it: topBarPlan.showDate) */}
-      {plan.showDate && <HoverHost scale={scale} align="start" card={<>
+      {/* clock: date over time, 104 px from 760 px wide, a compact 46 px one below (topBarPlan.dateMode); long-press for the full date and day */}
+      <HoverHost scale={scale} align="start" card={<>
         <div style={{ fontSize: tv.font('title'), fontWeight: T.weight.semi }}>{dateLabel(cal.doy)}, {cal.year}</div>
         <div style={{ color: tv.color('dim') }}>Day {day + 1} · {seasonOfDoy(cal.doy)}{game.lineage.era > 1 ? ` · Era ${roman(game.lineage.era)}, the ${game.lineage.family} family` : ''}</div>
         {game.clock.speed > 0 && planningHold(g.tool, g.planOpen) && <div style={{ color: tv.color('warn') }}>▲ The clock holds while you place or draw something.</div>}
       </>}>
-        <span tabIndex={0} data-testid="top-clock" style={{ width: BAR.date, display: 'inline-flex', flexDirection: 'column', justifyContent: 'center', lineHeight: 1.15, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', paddingLeft: 4 }}>
+        <span tabIndex={0} data-testid="top-clock" data-mode={plan.dateMode} style={{ width: plan.dateMode === 'full' ? BAR.date : BAR.dateCompact, display: 'inline-flex', flexDirection: 'column', justifyContent: 'center', lineHeight: 1.15, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', paddingLeft: plan.dateMode === 'full' ? 4 : 0, flex: 'none' }}>
           <span style={{ fontSize: tv.font('body'), fontWeight: T.weight.semi }}>{dateLabel(cal.doy)}</span>
           <span style={{ fontSize: tv.font('sm'), color: tv.color('dim') }}>{clock(hour)}</span>
         </span>
-      </HoverHost>}
+      </HoverHost>
       {/* speed */}
       <span style={{ display: 'inline-flex', gap: BAR.speedGap }} role="group" aria-label="Game speed">{speedButtons.map(speedBtn)}</span>
-      <span aria-hidden style={{ width: 1, height: 22, background: T.color.line, margin: `0 ${(BAR.divider - 1) / 2}px`, flex: 'none' }} />
+      {plan.divider && <span aria-hidden style={{ width: 1, height: 22, background: T.color.line, margin: `0 ${(BAR.divider - 1) / 2}px`, flex: 'none' }} />}
       {/* chips */}
       {shown.map(c => <HoverHost key={c.id} scale={scale} align={c.id === 'threat' || c.id === 'cash' ? 'start' : 'center'} card={<ChipCard c={c} run={run} />}><VitalChip c={c} mode={plan.mode} onClick={() => run(c.open)} /></HoverHost>)}
       {hidden.length > 0 && <span style={{ position: 'relative', display: 'inline-flex' }}>

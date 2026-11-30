@@ -29,7 +29,7 @@ try {
       const bad = []; const vw = innerWidth, vh = innerHeight;
       for (const el of document.querySelectorAll('body *')) {
         const cs = getComputedStyle(el); if (cs.position !== 'fixed' && cs.position !== 'absolute') continue;
-        const r = el.getBoundingClientRect(); if (r.width < 8 || r.height < 8) continue;
+        const r = el.getBoundingClientRect(); if (r.width < 8 || r.height < 8 || r.right < -5000) continue;   // (the chip measurer sits at -99999 on purpose)
         if (r.right > vw + 1 || r.left < -1 || r.bottom > vh + 1 || r.top < -1) bad.push([el.tagName, el.getAttribute('data-testid') || el.getAttribute('data-drawer') || el.className?.toString().slice(0, 20), Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]);
       }
       return bad.slice(0, 12);
@@ -43,9 +43,20 @@ try {
       if (await b.count()) { await b.click().catch(() => {}); await page.waitForTimeout(400); await shot(id); await overflow(id); await page.keyboard.press('Escape'); }
       else console.log(tag, 'no button', id);
     }
+    // phone HUD checks: the top bar fits and carries the date, the panel strip hints at more, hover cards stay inside the window
+    console.log(tag, 'top-bar', JSON.stringify(await page.evaluate(() => { const b = document.querySelector('[data-testid="top-bar-a"]').getBoundingClientRect(), c = document.querySelector('[data-testid="top-clock"]'); return { l: Math.round(b.left), r: Math.round(b.right), vw: innerWidth, clock: c ? c.textContent : null }; })));
+    await page.evaluate(() => window.__cb.store.getState().setHudHidden(false)); await page.waitForTimeout(300);
+    const strip = page.locator('[data-testid="bar-panels"]').first();
+    console.log(tag, 'strip', JSON.stringify(await page.evaluate(() => { const e = document.querySelector('[data-testid="bar-panels"]'); return { sw: e.scrollWidth, cw: e.clientWidth, right: !!document.querySelector('[data-testid="bar-panels-more-right"]'), left: !!document.querySelector('[data-testid="bar-panels-more-left"]') }; })));
+    await shot('2-strip-start');
+    await strip.evaluate(e => { e.scrollLeft = e.scrollWidth; }); await page.waitForTimeout(400); await shot('3-strip-end');
+    await strip.evaluate(e => { e.scrollLeft = 0; }); await page.waitForTimeout(300);
+    const hov = async (id, name) => { const b = page.locator(`[data-testid="${id}"]`).first(); if (!(await b.count())) return; await b.hover(); await page.waitForTimeout(700); await shot(name);
+      console.log(tag, name, 'card', JSON.stringify(await page.evaluate(() => { const c = document.querySelector('[data-hover-card]'); if (!c) return null; const r = c.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom), innerWidth]; }))); await page.mouse.move(200, 300); await page.waitForTimeout(400); };
+    await hov('bar-board', 'hover-board'); await hov('bar-build', 'hover-build'); await hov('top-clock', 'hover-clock');
     if (process.env.TERRAIN) await page.evaluate(m => window.__cb.store.getState().setTerrainMode(m), process.env.TERRAIN);
     await page.locator('[data-testid="view-toggle"]').first().click().catch(() => console.log('no view toggle'));
-    await page.waitForTimeout(300); if (process.env.TERRAIN) { await page.evaluate(() => window.__cb.store.getState().setViewOpen(false)); await page.waitForTimeout(300); await shot('terrain'); await page.evaluate(() => window.__cb.store.getState().setViewOpen(true)); } await shot('view'); await overflow('view');
+    await page.waitForTimeout(300); if (process.env.TERRAIN) { await page.evaluate(() => window.__cb.store.getState().setViewOpen(false)); await page.waitForTimeout(300); await shot('terrain'); await page.evaluate(() => window.__cb.store.getState().setViewOpen(true)); } await page.locator('[data-testid="view-toggle"]').first().hover().catch(() => {}); await page.waitForTimeout(700); await shot('view'); await overflow('view');
     await page.close();
   }
 } finally { await browser.close(); vite.kill(); setTimeout(() => process.exit(0), 200); }
