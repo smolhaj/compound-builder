@@ -22,6 +22,8 @@ const CAM_ICON = { diorama: 'diorama', walk: 'walk', fly: 'fly', cinematic: 'tou
 const base: CSSProperties = { font: 'inherit', cursor: 'pointer', border: 0, borderRadius: tv.radius('control'), color: tv.color('text'), background: 'transparent', boxSizing: 'border-box', position: 'relative', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none', padding: 0 };
 /** A click should not leave a focus ring on the button (the keyboard still gets one). */
 const noFocus = (e: { preventDefault: () => void }) => e.preventDefault();
+/** Width the bar's other buttons take on a phone (separators, Views and Camera menus, View settings, hide): what the panel strip leaves free. */
+const PHONE_REST = 190;
 const sep = <span aria-hidden style={{ width: 1, height: 26, background: T.color.line, margin: '0 6px', flex: 'none' }} />;
 
 export function ActionBar({ alerts, dim, fresh, tickerOn }: { alerts: Partial<Record<DrawerId, Tone>>; dim: ReadonlySet<DrawerId>; fresh: ReadonlySet<DrawerId>; tickerOn: boolean }) {
@@ -41,6 +43,7 @@ export function ActionBar({ alerts, dim, fresh, tickerOn }: { alerts: Partial<Re
     return () => { window.removeEventListener('pointerdown', down); window.removeEventListener('keydown', key); };
   }, [menu]);
 
+  const hidden0 = w.hudHidden;
   const labels = mode === 'labels';
   const panelBtn = (d: DrawerDef) => {
     const on = d.id === 'log' ? open === 'board' && boardPage === 'log' : d.id === 'board' ? open === 'board' && boardPage !== 'log' : open === d.id, alert = alerts[d.id], isNew = fresh.has(d.id) && !on, faded = dim.has(d.id) && !on && !alert;
@@ -74,7 +77,12 @@ export function ActionBar({ alerts, dim, fresh, tickerOn }: { alerts: Partial<Re
   const underground = small('ug', 'underground', 'Underground', 'See-through ground, bunker rooms cut open (U). It switches itself off when you put the bunker tool down.', w.underground, () => w.setUnderground(!w.underground), 'bar-underground');
   const cams = CAMERAS.map(([m, label]) => small(m, CAM_ICON[m], label, CAMERA_TIP[m], w.cameraMode === m, () => w.setCameraMode(m), `bar-cam-${m}`));
   const viewBtn = small('view', 'view', 'View settings', 'Season and weather look, graphics quality, frame rate, sightline and terrain overlays, blueprint, property line, photo mode', w.viewOpen, () => w.setViewOpen(!w.viewOpen), 'view-toggle');
-  const hideBtn = small('hide', w.hudHidden ? 'show' : 'hide', w.hudHidden ? 'Show panels (H)' : 'Hide panels (H)', 'Hide or show the panels to see the whole map (H)', w.hudHidden, () => w.setHudHidden(!w.hudHidden), 'bar-hide');
+  const hideSmall = small('hide', w.hudHidden ? 'show' : 'hide', w.hudHidden ? 'Show panels (H)' : 'Hide panels (H)', 'Hide or show the panels to see the whole map (H)', w.hudHidden, () => w.setHudHidden(!w.hudHidden), 'bar-hide');
+  /** While the panels are hidden (the start on a phone) the way back says so in words: an eye icon alone left a new phone player with a bare map and no Build button. */
+  const hideBtn = hidden0 ? <HoverHost key="hide" up scale={scale} align="center" delay={200} card={<><div style={{ fontSize: tv.font('title'), fontWeight: T.weight.semi }}>Show panels (H)</div><div style={{ color: tv.color('dim') }}>Bring back Build, Family, Shop and the other panels.</div></>}>
+    <button type="button" data-testid="bar-hide" aria-pressed aria-label="Show panels (H)" onMouseDown={noFocus} onClick={() => w.setHudHidden(false)}
+      style={{ ...base, height: 32, gap: 5, padding: '0 10px', background: tv.color('accent'), color: tv.color('onAccent'), fontSize: tv.font('sm'), fontWeight: T.weight.semi }}><BarIcon id="show" size={17} />Panels</button>
+  </HoverHost> : hideSmall;
 
   const popBtn = (id: 'look' | 'camera', icon: BarIconId, label: string, on: boolean, items: ReactNode) => <span key={id} style={{ position: 'relative', display: 'inline-flex' }}>
     <button type="button" data-testid={`bar-${id}-menu`} aria-expanded={menu === id} aria-label={label} title={label} onMouseDown={noFocus} onClick={() => setMenu(m => (m === id ? null : id))}
@@ -82,13 +90,16 @@ export function ActionBar({ alerts, dim, fresh, tickerOn }: { alerts: Partial<Re
     {menu === id && <div role="menu" data-testid="bar-popover" style={{ position: 'absolute', bottom: 'calc(100% + 8px)', left: '50%', transform: 'translateX(-50%)', display: 'flex', gap: 4, padding: 6, background: 'rgba(20,22,18,0.97)', border: `1px solid ${T.color.lineStrong}`, borderRadius: tv.radius('panel'), boxShadow: tv.shadow(2) }}>{items}</div>}
   </span>;
 
-  const hidden = w.hudHidden;
+  const hidden = hidden0;
   return (
     <div ref={root} data-testid="action-bar" role="toolbar" aria-label="Panels and views" data-mode={mode}
       style={{ position: 'fixed', bottom: barBottom(tickerOn), left: '50%', transform: `translateX(-50%) scale(${scale})`, transformOrigin: 'bottom center', zIndex: 3,
         height: BAR_H, boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: 2, padding: '0 8px', maxWidth: `${(vw - 2 * EDGE) / scale}px`,
         background: tv.color('panel'), border: `1px solid ${T.color.line}`, borderRadius: tv.radius('panel'), boxShadow: tv.shadow(2), color: tv.color('text'), fontFamily: tv.font('family'), width: 'max-content' }}>
-      {!hidden && <>{DRAWERS.filter(d => d.bar !== false).map(panelBtn)}{sep}</>}
+      {!hidden && <>
+        {/* on a phone the panel buttons do not all fit: they scroll sideways inside their own strip (the bar's popovers stay unclipped) */}
+        <div data-testid="bar-panels" style={{ display: 'flex', alignItems: 'center', gap: 2, ...(mode === 'menus' ? { overflowX: 'auto', scrollbarWidth: 'none', maxWidth: `${Math.max(120, (vw - 2 * EDGE) / scale - 16 - PHONE_REST)}px` } : {}) }}>{DRAWERS.filter(d => d.bar !== false).map(panelBtn)}</div>{sep}
+      </>}
       {mode === 'menus'
         ? <>{popBtn('look', 'look', 'Views: Walls, Cutaway, X-ray, Underground', w.buildingView !== 'full' || w.underground, <>{views}{underground}</>)}{popBtn('camera', 'camera', 'Camera: Diorama, Walk, Fly, Tour', w.cameraMode !== 'diorama', <>{cams}</>)}</>
         : <>{views}{underground}{sep}{cams}</>}

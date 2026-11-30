@@ -40,8 +40,41 @@ export const YARD_BOXES: readonly YardBox[] = (() => {
   ];
 })();
 
+/** String-light height (u above the camp ground) and the sag of a run between two poles. */
+const LIGHT_H = 0.3, LIGHT_SAG = 0.05, LIGHT_N = 14;
+/** The points of one sagging string-light run between two poles (camp-local x, y, z), ends included. */
+function lightRun(a: { x: number; z: number }, b: { x: number; z: number }): Array<[number, number, number]> {
+  const pts: Array<[number, number, number]> = [];
+  for (let k = 0; k <= LIGHT_N; k++) { const u = k / LIGHT_N; pts.push([a.x + (b.x - a.x) * u, LIGHT_H - 0.008 - LIGHT_SAG * 4 * u * (1 - u), a.z + (b.z - a.z) * u]); }
+  return pts;
+}
+
+/** Every drawn cord of the yard as camp-local segments (the two clothesline cords and the sagging string-light runs): thin and dark, a camera must not sit a hand from one. */
+export const YARD_CORDS: ReadonlyArray<{ a: readonly [number, number, number]; b: readonly [number, number, number] }> = (() => {
+  const out: Array<{ a: [number, number, number]; b: [number, number, number] }> = [];
+  for (const dz of [-0.03, 0.03]) out.push({ a: [YARD.line.x0, YARD.line.h - 0.005, YARD.line.z + dz], b: [YARD.line.x1, YARD.line.h - 0.005, YARD.line.z + dz] });
+  const P = YARD.poles;
+  for (const [a, b] of [[P[0], P[1]], [P[1], P[2]], [P[2], P[0]]] as const) {
+    const pts = lightRun(a, b);
+    for (let k = 1; k < pts.length; k++) out.push({ a: pts[k - 1], b: pts[k] });
+  }
+  return out;
+})();
+
+/** Camp-local distance from the point to the nearest cord (u). */
+export function yardCordDistance(lx: number, ly: number, lz: number): number {
+  let best = Infinity;
+  for (const { a, b } of YARD_CORDS) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], L2 = dx * dx + dy * dy + dz * dz;
+    const t = L2 > 0 ? Math.max(0, Math.min(1, ((lx - a[0]) * dx + (ly - a[1]) * dy + (lz - a[2]) * dz) / L2)) : 0;
+    best = Math.min(best, Math.hypot(lx - a[0] - dx * t, ly - a[1] - dy * t, lz - a[2] - dz * t));
+  }
+  return best;
+}
+
 /** Is the camp-local point (lx, ly above the camp ground, lz) inside a yard prop, grown by `pad`? */
 export function yardSolidLocal(lx: number, ly: number, lz: number, pad = 0): boolean {
+  if (ly > 0.15 && ly < 0.4 && yardCordDistance(lx, ly, lz) < pad) return true;   // (a clothesline or a string-light cord a hand from the lens draws a black diagonal across the picture)
   for (const b of YARD_BOXES) if (lx > b.x0 - pad && lx < b.x1 + pad && lz > b.z0 - pad && lz < b.z1 + pad && ly < b.top + pad) return true;
   return false;
 }
@@ -125,23 +158,21 @@ export function buildYard(): Yard {
   // log stools round the fire
   for (const st of YARD.stools) wood.push(cyl(0.03, 0.032, 0.075, st.x, 0.0375, st.z, 8));
   // string lights: poles and three sagging runs of bulbs
-  const H = 0.3;
+  const H = LIGHT_H;
   for (const p of YARD.poles) wood.push(box(0.012, H, 0.012, p.x, H / 2, p.z));
   const runs: Array<[{ x: number; z: number }, { x: number; z: number }]> = [[YARD.poles[0], YARD.poles[1]], [YARD.poles[1], YARD.poles[2]], [YARD.poles[2], YARD.poles[0]]];
   for (const [a, b] of runs) {
-    const n = 14;
     let prev: THREE.Vector3 | null = null;
-    for (let k = 0; k <= n; k++) {
-      const u = k / n, y = H - 0.008 - 0.05 * 4 * u * (1 - u);
-      const v = new THREE.Vector3(a.x + (b.x - a.x) * u, y, a.z + (b.z - a.z) * u);
-      if (k > 0 && k < n) bulb.push(new THREE.SphereGeometry(0.007, 5, 4).translate(v.x, v.y - 0.008, v.z));
+    lightRun(a, b).forEach(([x, y, z], k, all) => {
+      const v = new THREE.Vector3(x, y, z);
+      if (k > 0 && k < all.length - 1) bulb.push(new THREE.SphereGeometry(0.007, 5, 4).translate(v.x, v.y - 0.008, v.z));
       if (prev) {
         const seg = new THREE.CylinderGeometry(0.0012, 0.0012, prev.distanceTo(v), 3);
         seg.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v.clone().sub(prev).normalize()));
         cord.push(seg.translate((v.x + prev.x) / 2, (v.y + prev.y) / 2, (v.z + prev.z) / 2));
       }
       prev = v;
-    }
+    });
   }
   const g = new THREE.Group();
   g.name = 'chore_yard';

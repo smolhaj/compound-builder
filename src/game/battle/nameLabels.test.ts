@@ -51,3 +51,18 @@ describe('pipFor', () => {
     expect(new Set(['fine', 'wounded', 'down', 'dead', 'held'].map((_, i) => i)).size).toBe(5);
   });
 });
+
+describe('pipFor in the color-blind palette', () => {
+  it('recolors fine, wounded and down and gives them different shapes', async () => {
+    const { applyPalette } = await import('../../ui/palette');
+    const base = { dead: false, hands: false, lying: false, carried: false, wound: 0 };
+    try {
+      applyPalette('colorblind');
+      const f = pipFor(base), w = pipFor({ ...base, wound: 0.3 }), d = pipFor({ ...base, wound: 0.9 });
+      expect(new Set([f.glyph, w.glyph, d.glyph]).size).toBe(3);
+      expect(new Set([f.color, w.color, d.color]).size).toBe(3);
+      expect(pipFor({ ...base, dead: true }).glyph).toBe('†');
+    } finally { applyPalette('default'); }
+    expect(pipFor(base).color).toBe('#6fcf6f'); expect(pipFor(base).glyph).toBe('●');
+  });
+});

@@ -92,6 +92,20 @@ export function vestibuleBoxes(l: Pick<Airlock, 'angle' | 'inX' | 'inZ' | 'outX'
   return out;
 }
 
+/**
+ * The camp yard's clothesline and string-light cords as thin horizontal boxes (a hand wide, from 0.05 under the cord to 0.05 over it), so a cutscene
+ * camera does not sit at a cord and draw a black diagonal across the picture (inside a dome's wall the camp stands a few steps from the lens). `camp` is
+ * the camp's world position and heading, `y` its ground (the box heights are above the camp ground). Pure (tested).
+ */
+export function yardCordBoxes(camp: { x: number; z: number; rot: number }, cords: ReadonlyArray<{ a: readonly [number, number, number]; b: readonly [number, number, number] }>, pad = 0.07): Box[] {
+  const c = Math.cos(camp.rot), s = Math.sin(camp.rot);
+  const world = (p: readonly [number, number, number]): [number, number, number] => [camp.x + p[0] * c + p[2] * s, p[1], camp.z - p[0] * s + p[2] * c];
+  return cords.map(({ a, b }) => {
+    const A = world(a), B = world(b);
+    return { x0: Math.min(A[0], B[0]) - pad, x1: Math.max(A[0], B[0]) + pad, z0: Math.min(A[2], B[2]) - pad, z1: Math.max(A[2], B[2]) + pad, y0: Math.min(A[1], B[1]) - pad, h: Math.max(A[1], B[1]) + pad, kind: 'tree' as const, id: 'yard_cord' };
+  });
+}
+
 export function obstaclesOf(g: GameState): Box[] {
   const out: Box[] = [];
   for (const st of g.structures) {

@@ -60,21 +60,49 @@ function paint(g: THREE.BufferGeometry, color: number | THREE.Color): THREE.Buff
   return src;
 }
 
+/** A part this far (u) above its prop's base keeps none of the slope shift; below `SETTLE_FULL` it takes all of it. */
+const SETTLE_FULL = 0.1, SETTLE_NONE = 0.42;
+/** The most a vertex moves to meet the ground (u): a prop never jumps a ditch or a retaining wall. */
+const SETTLE_MAX = 0.12;
+
+/**
+ * Vertex sampling: a prop is built level on the ground under its middle, so on a slope its feet floated on the uphill side and sank on the downhill
+ * one (a bench, a lumber stack, a swing set's legs). Every vertex low on the prop moves by the ground's height under it minus the height under the
+ * middle (`y0`): full for the lowest 0.1 u (2 ft: the legs), fading to nothing by 0.42 u, so a roof or a flag stays true. Pure over the geometry.
+ */
+export function settleOnGround(g: THREE.BufferGeometry, y0: number, ground: (x: number, z: number) => number): void {
+  const pos = g.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) {
+    const h = pos.getY(i) - y0;
+    if (h >= SETTLE_NONE) continue;
+    const w = h <= SETTLE_FULL ? 1 : 1 - (h - SETTLE_FULL) / (SETTLE_NONE - SETTLE_FULL);
+    const d = Math.max(-SETTLE_MAX, Math.min(SETTLE_MAX, ground(pos.getX(i), pos.getZ(i)) - y0));
+    pos.setY(i, pos.getY(i) + d * w);
+  }
+  pos.needsUpdate = true;
+  g.computeBoundingSphere();
+}
+
 /** Collects the pieces of one or many props under a transform. */
 export class P {
   readonly out: Record<Grp, THREE.BufferGeometry[]> = { matte: [], metal: [], cloth: [], leaf: [], lamp: [] };
+  /** Ground under a world point, set by `begin` when the prop stands on the earth (not on a porch floor): its low parts follow it (see `settleOnGround`). */
+  private _ground: ((x: number, z: number) => number) | null = null;
+  private _y0 = 0;
   private readonly _m = new THREE.Matrix4();
   private readonly _q = new THREE.Quaternion();
   private readonly _e = new THREE.Euler();
 
   /** Start a prop: its place (world units), heading (radians, 0 faces +z) and size. */
-  begin(x: number, y: number, z: number, rot = 0, s = 1): void {
+  begin(x: number, y: number, z: number, rot = 0, s = 1, ground: ((x: number, z: number) => number) | null = null): void {
+    this._ground = ground; this._y0 = y;
     this._m.compose(new THREE.Vector3(x, y, z), this._q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot), new THREE.Vector3(s, s, s));
   }
 
   private _push(grp: Grp, g: THREE.BufferGeometry, color: number | THREE.Color): void {
     const p = paint(g, color);
     p.applyMatrix4(this._m);
+    if (this._ground) settleOnGround(p, this._y0, this._ground);
     this.out[grp].push(p);
   }
 

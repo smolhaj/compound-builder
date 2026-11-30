@@ -20,6 +20,8 @@ const shots = opt('--shots', 'a:summer:clear:noon:aerial').split(',').map(s => s
 const HOURS = { dawn: 6.4, noon: 12.5, dusk: 18.6, night: 23, eve: 21 };
 const TARGET = {
   clear: { cloud: 0, cumulus: 0.12, cirrus: 0.25, rain: 0, snow: 0, fog: 0, storm: 0, wind: 0.2, wetness: 0, snowCover: 0 },
+  fog50: { cloud: 0.45, cumulus: 0, cirrus: 0, rain: 0, snow: 0, fog: 0.5, storm: 0, wind: 0.05, wetness: 0.2, snowCover: 0 },
+  fog75: { cloud: 0.45, cumulus: 0, cirrus: 0, rain: 0, snow: 0, fog: 0.75, storm: 0, wind: 0.05, wetness: 0.2, snowCover: 0 },
   rain: { cloud: 0.88, cumulus: 0.15, cirrus: 0, rain: 0.6, snow: 0, fog: 0.3, storm: 0, wind: 0.45, wetness: 0.8, snowCover: 0 },
   storm: { cloud: 1, cumulus: 0.3, cirrus: 0, rain: 1, snow: 0, fog: 0.4, storm: 1, wind: 1, wetness: 1, snowCover: 0 },
   fog: { cloud: 0.45, cumulus: 0, cirrus: 0, rain: 0, snow: 0, fog: 1, storm: 0, wind: 0.05, wetness: 0.2, snowCover: 0 },
@@ -65,6 +67,7 @@ try {
     return { homes: homes.map(h => [h.kind, h.id]), people: G.getState().game.people.map(p => [p.id, p.home]), tasks: G.getState().game.personState.map(s => s.task) };
   })));
   const view = mode => page.evaluate(m => {
+    m = m.replace(/n(\d)/g, '-$1');
     const cb = window.__cb, gr = cb.world.groundAt, c = cb.world.camp, f = window.__fig;
     cb.world.setEyeView?.(null);
     if (m === 'eye') { const x = f[0] + 2.4, z = f[1] + 3.2; cb.qa.pose = { x, y: gr(x, z) + 0.34, z, lx: f[0] - 1, ly: gr(f[0], f[1]) + 0.35, lz: f[1] - 2, fov: 64 }; }
@@ -74,13 +77,15 @@ try {
     else if (m === 'housesair') { cb.qa.pose = null; cb.cam.target.set(c.x - 10, 0, c.z - 2); cb.cam.radius = 42; cb.cam.pitch = 0.75; cb.cam.yaw = 1.3; }
     else if (m === 'housesclose') { cb.qa.pose = null; cb.cam.target.set(c.x - 17, 0, c.z - 2); cb.cam.radius = 24; cb.cam.pitch = 0.5; cb.cam.yaw = 1.2; }
     else if (m === 'housesblow') { const x = c.x - 3, z = c.z + 2; cb.qa.pose = { x, y: gr(x, z) + 0.6, z, lx: c.x - 20, ly: gr(c.x - 20, c.z - 2) + 0.7, lz: c.z - 2, fov: 62 }; }
+    else if (m.startsWith('orb_')) { const [dx, dz, r, pi, ya] = m.slice(4).split('_').map(Number); const x = c.x + dx, z = c.z + dz; cb.qa.pose = null; cb.cam.target.set(x, gr(x, z), z); cb.cam.radius = r; cb.cam.pitch = pi; cb.cam.yaw = ya; }   // orbit at an offset from the camp: orb_dx_dz_radius_pitch_yaw (negatives as n12)
+    else if (m.startsWith('eyeat_')) { const [dx, dz, h, lx, lz] = m.slice(6).split('_').map(Number); const x = c.x + dx, z = c.z + dz; cb.qa.pose = { x, y: gr(x, z) + h, z, lx: c.x + lx, ly: gr(c.x + lx, c.z + lz) + h * 0.8, lz: c.z + lz, fov: 64 }; }   // eye pose: eyeat_dx_dz_height_lookdx_lookdz
     else if (m === 'creek') { const x = cb.world.center.x + 78, z = cb.world.parcel.creek.zAt(x); cb.qa.pose = null; cb.cam.target.set(x, gr(x, z), z); cb.cam.radius = 70; cb.cam.pitch = 0.5; cb.cam.yaw = 2.2; }
     else if (m === 'creekeast') { const x = cb.world.center.x + 110, z = cb.world.parcel.creek.zAt(x); cb.qa.pose = null; cb.cam.target.set(x, gr(x, z), z); cb.cam.radius = 90; cb.cam.pitch = 0.9; cb.cam.yaw = 0.3; }
     else { cb.qa.pose = null; cb.cam.target.set(c.x, 0, c.z); cb.cam.radius = 48; cb.cam.pitch = 0.62; cb.cam.yaw = 0.8; }
   }, mode);
   for (const [name, season, weather, hn, v] of shots) {
     const hour = HOURS[hn] ?? Number(hn);
-    await page.evaluate(([season, weather, hour]) => { const st = window.__cb.store.getState(); st.setSeasonMode(season); st.setWeatherMode(weather); st.setTimeOfDay(hour); }, [season, weather, hour]);
+    await page.evaluate(([season, weather, hour]) => { const st = window.__cb.store.getState(); st.setSeasonMode(season); st.setWeatherMode(weather.replace(/\d+$/, '')); st.setTimeOfDay(hour); }, [season, weather, hour]);
     await view(v);
     await frames(6);
     await page.evaluate(([w, T]) => { const o = window.__cb.weather.outputs; Object.assign(o, T[w] ?? T.clear); window.__cb.valley.snap(); }, [weather, TARGET]);
@@ -90,6 +95,14 @@ try {
     const f = `${outDir}/${name}.png`;
     await page.screenshot({ path: f, timeout: 600000 });
     lap(f);
+    if (opt('--probe', null)) for (const pr of opt('--probe').split(';')) {   // --probe px,py;px,py : what the camera sees at these pixels (first hits, nearest first)
+      const [px, py] = pr.split(',').map(Number);
+      console.log('probe', name, pr, JSON.stringify(await page.evaluate(async ([px, py]) => {
+        const T = await import('/node_modules/three/build/three.module.js'), cb = window.__cb, cam = cb.ws.camera, rc = new T.Raycaster();
+        rc.setFromCamera(new T.Vector2(px / 1280 * 2 - 1, -(py / 720 * 2 - 1)), cam);
+        return rc.intersectObjects(cb.ws.scene.children, true).slice(0, 3).map(h => { const chain = []; for (let o = h.object; o && chain.length < 4; o = o.parent) chain.push(o.name || o.type); return { d: +h.distance.toFixed(2), at: h.point.toArray().map(v => +v.toFixed(2)), mat: h.object.material?.name || h.object.material?.type, chain }; });
+      }, [px, py])));
+    }
     if (args.includes('--homes')) console.log('lit', JSON.stringify(await page.evaluate(() => {
       const w = window.__cb.world, out = [];
       for (const [id, b] of w._built) { let n = 0, on = 0; b.group.traverse(o => { if (o.isMesh && /^kit_glow/.test(o.material?.name ?? '')) { n++; if (/_(oil|electric)/.test(o.material.name)) on++; } }); if (n) out.push([b.placed.kind, id, on + '/' + n]); }
