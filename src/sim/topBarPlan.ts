@@ -17,6 +17,8 @@ export const BAR = {
   edge: 16, gap: 6, pad: 16, overflow: 56, safety: 8,
   /** Fixed zones: date, menu button, the divider between speed and chips. All set as explicit CSS widths. */
   date: 104, menu: 34, divider: 13,
+  /** The compact date (stacked "Jun 21" over "12:00") that stands in for the full one under 760 px. */
+  dateCompact: 46,
   /** A speed button, and the gap between speed buttons. */
   speedBtn: 34, speedGap: 4,
 } as const;
@@ -28,15 +30,20 @@ export const DESIGN_WIDTHS: readonly ChipWidth[] = [
   { id: 'needs', full: 46, compact: 46 }, { id: 'defense', full: 110, compact: 50 }, { id: 'morale', full: 73, compact: 34 }, { id: 'fuel', full: 67, compact: 67 },
 ];
 
-/** How many speed buttons fit: five (pause, 1x to 4x) from 1280, four from 900, three below. */
-export const speedButtonsFor = (vw: number): 3 | 4 | 5 => (vw >= 1280 ? 5 : vw >= 900 ? 4 : 3);
+/** How many speed buttons fit: five (pause, 1x to 4x) from 1280, four from 900, three from 480, two (pause and 1x) on a phone. */
+export const PHONE_W = 480;
+export const speedButtonsFor = (vw: number): 2 | 3 | 4 | 5 => (vw >= 1280 ? 5 : vw >= 900 ? 4 : vw >= PHONE_W ? 3 : 2);
 export const speedWidth = (n: number): number => n * BAR.speedBtn + (n - 1) * BAR.speedGap;
 
 export interface TopBarPlan {
   vw: number;
   mode: BarMode;
-  speedButtons: 3 | 4 | 5;
-  showDate: boolean;
+  speedButtons: 2 | 3 | 4 | 5;
+  /** The date is always on the bar now: full (date over clock, 104 px) from 760, compact (46 px) below. */
+  dateMode: 'full' | 'compact';
+  showDate: true;
+  /** The divider between speed and chips (left out on a phone to buy room for the date). */
+  divider: boolean;
   shown: ChipId[];
   overflow: ChipId[];
   /** The bar's content width and what is left of the window. */
@@ -51,8 +58,8 @@ export function topBarPlan(vw: number, opts: PlanOpts = {}): TopBarPlan {
   const table = new Map((opts.widths ?? DESIGN_WIDTHS).map(w => [w.id, w]));
   const chips = CHIP_ORDER.filter(c => present.has(c) && table.has(c)).map(c => table.get(c)!);
   const avail = vw - 2 * BAR.edge - BAR.safety;
-  const speedButtons = speedButtonsFor(vw), showDate = vw >= 760;
-  const fixed = BAR.pad + (showDate ? BAR.date : 0) + speedWidth(speedButtons) + BAR.menu + BAR.divider + 4 * BAR.gap;
+  const speedButtons = speedButtonsFor(vw), dateMode = vw >= 760 ? 'full' as const : 'compact' as const, phone = vw < PHONE_W;
+  const fixed = BAR.pad + (dateMode === 'full' ? BAR.date : BAR.dateCompact) + speedWidth(speedButtons) + BAR.menu + (phone ? 0 : BAR.divider) + (phone ? 3 : 4) * BAR.gap;
   let last: TopBarPlan | null = null;
   for (const mode of ['full', 'compact'] as const) {
     let used = fixed; const shown: ChipId[] = [];
@@ -62,7 +69,7 @@ export function topBarPlan(vw: number, opts: PlanOpts = {}): TopBarPlan {
     }
     const overflow = chips.filter(c => !shown.includes(c.id)).map(c => c.id);
     const width = used + (overflow.length ? BAR.overflow + BAR.gap : 0);
-    last = { vw, mode, speedButtons, showDate, shown, overflow, width, slack: avail - width };
+    last = { vw, mode, speedButtons, dateMode, showDate: true, divider: !phone, shown, overflow, width, slack: avail - width };
     if (!overflow.length || mode === 'compact') return last;
   }
   return last!;

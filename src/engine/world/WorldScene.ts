@@ -26,6 +26,7 @@ import { TiltShiftH, TiltShiftV, tiltStrength } from './post/tiltShift';
 import {
   ProceduralSky, SKY_PALETTES, blendSkyPalettes, createSkyPalette, skyHorizonUniforms, type SkyPalette, type SkyWeather,
 } from './sky/ProceduralSky';
+import { heightLift, moonDarkScale, nightAerialGains } from './sky/nightAerial';
 import { godRayStrength, milkyWayVisibility, moonAngle, moonIllumination, starVisibility } from './sky/skyState';
 import { phaseWeights, type DayPhase } from './sky/dayPhase';
 import { installSeasonShaderPatch } from './season/seasonShader';
@@ -954,26 +955,26 @@ export class WorldScene {
 
   /**
    * Seen from high up at night the compound is near-black: the hemisphere and moon light are tuned for eye level, where lamps and
-   * windows do the work. Past about 14 units of camera height the sky fill, the moon and the environment ease up (full lift by 48),
+   * windows do the work. Past about 7 units of camera height the sky fill, the moon, the environment and a cool floor in the grade ease up (full lift by 40; sky/nightAerial.ts),
    * scaled by how dark it is, a little less under a bright moon. Four uniform multiplies, only when the lift moves: no extra
    * passes, lights or draw calls. At eye level (or by day) the lift is 0 and the rig is exactly the one updateDayNight set.
    */
   private _applyAerialLift(): void {
     const wn = this._phase.night;
     const h = this.camera.position.y;
-    const t = Math.min(1, Math.max(0, (h - 14) / 34));
-    const aerial = this.aerialLiftOn ? t * t * (3 - 2 * t) : 0;
+    const aerial = this.aerialLiftOn ? heightLift(h) : 0;
     // (a raid cutscene at night and a blacked-out county lift the eye-level rig too: the moon and the stars are all the light there is)
     const lift = wn > 0.001 ? Math.max(aerial, this.cutsceneLift * 0.85, this._collapse.nightLift) * wn : 0;
     const rimUp = this.cutsceneLift * this._phase.night;
     if (Math.abs(lift - this._aerialLift) < 0.004 && Math.abs(rimUp - this._rimSeen) < 0.004 && this.aerialLiftGain === this._gainSeen && !(lift === 0 && this._aerialLift !== 0)) return;
     this._aerialLift = lift; this._gainSeen = this.aerialLiftGain; this._rimSeen = rimUp;
-    const b = this._aerialBase, dark = 1 - 0.4 * moonIllumination(this._moonPhase) * this._moonUp;
-    const k = lift * dark * this.aerialLiftGain;
-    this._hemiLight.intensity = b.hemi * (1 + 2.4 * k);
-    this._fillLight.intensity = b.fill * (1 + 4.5 * k);
-    this._sunLight.intensity = b.sun * (1 + 0.8 * k);
-    this.scene.environmentIntensity = b.env + 0.24 * k;
+    const b = this._aerialBase, g = nightAerialGains(lift, moonDarkScale(moonIllumination(this._moonPhase), this._moonUp), this.aerialLiftGain);
+    this._hemiLight.intensity = b.hemi * g.hemi;
+    this._fillLight.intensity = b.fill * g.fill;
+    this._sunLight.intensity = b.sun * g.sun;
+    this.scene.environmentIntensity = b.env + g.env;
+    const fl = this._colorGradingPass?.uniforms['uSkyFloor']?.value as { r: number; g: number; b: number } | undefined;
+    if (fl) { fl.r = g.floor[0]; fl.g = g.floor[1]; fl.b = g.floor[2]; }
     this._rimLight.intensity = b.rim + 0.55 * rimUp;
   }
 
