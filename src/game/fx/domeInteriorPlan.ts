@@ -14,7 +14,9 @@ export interface InteriorPlan {
   segs: PathSeg[]; benches: Prop[]; crates: Prop[]; planters: Prop[]; signs: Prop[]; lamps: Array<{ x: number; z: number }>;
   plaza: { x: number; z: number; r: number } | null;
   /** Pools of window light round the houses (center, radius). */
-  glows: Array<{ x: number; z: number; r: number; y?: number }>;
+  glows: Array<{ x: number; z: number; r: number; y?: number; /** 'grow': the hydroponic bay's purple-white grow light (tinted pool). */ tint?: 'grow' }>;
+  /** The arcology's in-dome hydroponic bay (domeHydroPlan.ts), when the floor has room for one. */
+  hydro?: HydroPlan;
 }
 export const PATH_W = 0.3, LANE_W = 0.55, BENCH = { len: 0.17, dep: 0.06, seat: 0.075, back: 0.15 }, CRATE = 0.07;
 const STEP = 0.3;
@@ -25,6 +27,7 @@ import { vestibuleOf } from '../../sim/dome/vestibule';
 import { portVestibule } from '../../sim/dome/vehiclePort';
 import type { DomeTier } from '../../sim/dome/tiers';
 import { obstaclesOf, type ControlBlockPlan } from '../../sim/dome/controlBlock';
+import { hydroPlan, type HydroPlan } from './domeHydroPlan';
 
 export function interiorPlan(tier: string, r: number, angles: readonly number[], obstacles0: readonly Obstacle[], seed = 1, vehicles: readonly number[] = [], control: ControlBlockPlan | null = null): InteriorPlan {
   // the control block stands on the floor like any building: nothing else is set on it
@@ -132,6 +135,15 @@ export function interiorPlan(tier: string, r: number, angles: readonly number[],
       if (free(x, z, 0.1, 1)) out.planters.push({ x, z, rot: a });
     }
     for (let i = 0; i < 3; i++) { const a = i * Math.PI * 2 / 3 + 0.5, x = Math.sin(a) * (out.plaza.r + 0.02), z = Math.cos(a) * (out.plaza.r + 0.02); if (free(x, z, 0.05, 1)) out.lamps.push({ x, z }); }
+  }
+  // the arcology's hydroponic bay: the last thing set on the floor, in the first free patch clear of every building, path, bench, crate, sign, planter and lamp
+  if (tier === 'arcology') {
+    const near = (x: number, z: number, pad: number): boolean =>
+      out.segs.some(s => Math.hypot(s.x - x, s.z - z) < (s.w ?? PATH_W) / 2 + s.len / 2 + pad)
+      || [...out.benches, ...out.crates, ...out.signs, ...out.planters, ...out.lamps].some(q => Math.hypot(q.x - x, q.z - z) < 0.14 + pad)
+      || (out.plaza !== null && Math.hypot(out.plaza.x - x, out.plaza.z - z) < out.plaza.r + 0.1 + pad);
+    const hy = hydroPlan(r, (x, z) => free(x, z, 0.05, 0.9) && !near(x, z, 0.04), seed);
+    if (hy) { out.hydro = hy; out.glows.push(...hy.glows); }
   }
   return out;
 }
