@@ -35,6 +35,7 @@ import { forewarned } from './radio';
 import { gearPosture } from './gear';
 import { domeRead } from './dome/watched';
 import { domeBarrier } from './dome/siege';
+import { domeImmune, shelterLine, type OutsideThreat } from './domeShelter';
 import { fxEncounterWeights, fxMakeExtra, fxResolveExtra, isExtraRaid } from './disasterFx';
 import { deterrence, turnBackChance, lootPoints, lootK } from './deterrence';
 import { fogSightK } from './fogFx';
@@ -789,6 +790,7 @@ const ODDS_CACHE = new Map<string, FightOdds>();
  * fifty, whose fights are long and lopsided.
  */
 export function fightOdds(s: GameState, e: Encounter, tries = Math.max(10, Math.min(24, Math.round(240 / Math.max(10, e.size))))): FightOdds {
+  if ((SHIELDED_KINDS[e.kind as string] || e.kind === 'refugees') && domeImmune(s, 'raid')) return { win: 1, loseSomeone: 0, lost: 0, tries: 0, turnBack: 1, deter: 0.9 };
   const living = s.personState.filter(ps => ps.needs.died == null).length;
   const key = `${s.seed}|${e.id}|${s.clock.ticks}|${living}|${s.armory.guns.length}|${s.structures.filter(isFinished).length}`;
   const hit = ODDS_CACHE.get(key);
@@ -809,6 +811,12 @@ export function fightOdds(s: GameState, e: Encounter, tries = Math.max(10, Math.
   return o;
 }
 
+/** Encounter kinds a standing, powered arcology turns back (hostile crews, the draft and the requisition), and the threat each one is (sim/domeShelter.ts). */
+const SHIELDED_KINDS: Record<string, OutsideThreat> = {
+  looters: 'raid', gang: 'raid', militia: 'raid', patrol: 'raid', horde: 'zombies', tunnelers: 'siege', break_in: 'raid',
+  deserters: 'raid', reprisal: 'raid', posse: 'raid', quota: 'requisition', draft_notice: 'draft',
+};
+
 /** Apply the player's stance. Returns the vignette card. */
 export function resolve(s: GameState, stance: Stance): Outcome {
   s.perimeter = withKnownWalls(s).perimeter;   // odd wall data (an unknown kind) reads as the weakest known one, never throws
@@ -825,8 +833,16 @@ export function resolve(s: GameState, stance: Stance): Outcome {
   const lines: string[] = [];
   let bunkerOut: BunkerResult | undefined;
   let title = '', text = '', tone: Outcome['tone'] = 'mixed';
-  const extra = fxResolveExtra(s, e, stance);   // (an extra kind a disaster adds, sim/disasters/<kind>.ts resolveExtra; null = the generic threat path)
-  if (extra) { title = extra.title; text = extra.text; tone = extra.tone; lines.push(...extra.lines); } else if (e.kind === 'ransom') {
+  // a standing, powered arcology over the home turns every hostile crew, draft and requisition back at the shell (sim/domeShelter.ts)
+  // (refugees are no threat until the family hides from them or fights them: then the crowd at the shell is a crowd at a wall it cannot pass)
+  const shield = SHIELDED_KINDS[e.kind as string] ?? (e.kind === 'refugees' && ['hide', 'defend', 'warn', 'ambush'].includes(stance) ? 'raid' as const : undefined);
+  const shielded = !!shield && domeImmune(s, shield);
+  const extra = shielded ? null : fxResolveExtra(s, e, stance);   // (an extra kind a disaster adds, sim/disasters/<kind>.ts resolveExtra; null = the generic threat path)
+  if (shielded) {
+    title = 'The shell held'; text = shelterLine(shield); tone = 'good';
+    if (!['quota', 'draft_notice'].includes(e.kind as string)) { g.respect = Math.min(1, (g.respect ?? 0) + 0.1); g.next = Math.max(g.next, e.day + Math.round(15 + 35 * g.respect)); g.raidsHeld++; }
+    lines.push('Nobody under the shell was hurt, taken or robbed.');
+  } else if (extra) { title = extra.title; text = extra.text; tone = extra.tone; lines.push(...extra.lines); } else if (e.kind === 'ransom') {
     const o = resolveRansom(s, e, stance);
     title = o.title; text = o.text; tone = o.tone; lines.push(...o.lines);
   } else if (e.kind === 'break_in') {

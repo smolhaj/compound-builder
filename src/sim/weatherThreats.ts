@@ -33,6 +33,7 @@
  * Which storms come where and how often is region data (regions.ts
  * `storms`); the seasons are here.
  */
+import { domeImmune, shelterLine } from './domeShelter';
 import { GROUND_ARRAYS } from './microclimate';
 import { forecastLeadScale } from './forecastLoss';
 import { calendarOf, dayIndex, type GameState, type Structure } from './state';
@@ -182,6 +183,8 @@ function cracksGlass(s: GameState, r: () => number, chance: number, by: string, 
 }
 
 function damage(s: GameState, st: Structure, share: number, what: string, out: string[], roofOnly = false): void {
+  // under a standing, powered arcology the storm, the water, the fire and the snow load do nothing (sim/domeShelter.ts)
+  if (domeImmune(s, 'storm', { structure: st })) { out.push(`${what} ${shelterLine('storm')}`); return; }
   const stages = blueprintOf(st).stages;
   const roof = stages.findIndex(x => x.id === 'roof');
   knockBack(s, st, roof >= 0 ? roof : stages.length - 1, 'storm damage');
@@ -214,6 +217,7 @@ function hit(s: GameState, e: WeatherEvent, r: () => number, out: string[]): voi
     for (const p of s.people) {
       const n = s.personState.find(x => x.id === p.id)?.needs;
       if (!n || n.died != null || r() > 0.08) continue;
+      if (domeImmune(s, 'storm', { personId: p.id })) continue;
       if (safe) { out.push(`${p.first} was in the cellar when it hit and came out fine.`); continue; }
       n.hurt.push({ what: 'hurt by flying debris in the storm', sev: 30 });
       out.push(`${p.first} was hurt by flying debris.`);

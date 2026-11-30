@@ -7,6 +7,7 @@
  * timber, a sickness that comes in with strangers, neighbors who are simply
  * gone. Pure.
  */
+import { domeImmune } from './domeShelter';
 import { heatWellYield } from './slowClimate';
 import { waterWarYield } from './waterWar';
 import { medicalBay } from './richSinks';
@@ -94,7 +95,7 @@ export function effectsDay(s: GameState): string[] {
       if (st.kind.startsWith('bunker_') || st.kind === 'root_cellar') continue;
       const near = fuel[st.id] ?? 6;
       const p = burnChance(near, emberFactor(st.kind), isHome(st.kind) ? emberK(s) : 1);   // stone, earth and steel shed the embers (sim/housingStyles.ts)
-      if (r() > p) continue;
+      if (r() > p || domeImmune(s, 'fire', { structure: st })) continue;   // the fire stops at the shell of a standing, powered arcology (sim/domeShelter.ts)
       if (!burnStructure(s, st)) continue;
       out.push(st.kind === 'well_drilled' ? 'The pump house over the drilled well burned. The bore and the pump down it came through; the pump house, pressure tank and controls have to be redone.'
         : st.kind === 'well_hand' ? 'The well house burned. The stoned shaft and the hand pump came through; it needs a new roof.' : `The ${st.kind.replace('_', ' ')} burned: embers in the timber${near > 8 ? ' right up against it' : ''}.`);

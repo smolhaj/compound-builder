@@ -4,6 +4,7 @@
  * insurance, make the same crews wait, and keep their peacetime choices (riders, retrofits) and decision cards in one JSON-safe bag:
  * `disaster.fx.physical` (save v98 `fx`, no save bump).
  */
+import { domeImmune, shelterLine, type OutsideThreat } from './domeShelter';
 import { log } from './economy';
 import { reportPowerLoss } from './powerLoss';
 import { blueprintOf, isFinished, knockBack } from './construction';
@@ -49,6 +50,7 @@ const MINOR_PART: Record<string, Array<'roof' | 'plumbing' | 'wiring' | 'glass'>
   quake: ['plumbing', 'roof'], flood: ['wiring', 'plumbing'], blast: ['glass', 'roof'], ash_load: ['roof'], wind: ['roof', 'glass'], fire: ['roof'], emp: [],
 };
 const WELLS = ['well_hand', 'well_drilled'];
+const THREAT_OF: Partial<Record<Hazard, OutsideThreat>> = { quake: 'quake', flood: 'flood', blast: 'impact', ash_load: 'ash', wind: 'storm', fire: 'fire', emp: 'emp' };
 
 /** Which stage a state-2 hit knocks a building back to. */
 function stageFor(st: Structure, hazard: Hazard): number {
@@ -61,6 +63,8 @@ function stageFor(st: Structure, hazard: Hazard): number {
 /** Carry out a damage state on a finished structure. Returns the log line (empty when nothing happened). */
 export function applyLevel(s: GameState, st: Structure, level: DamageLevel, hazard: Hazard, why: string): string {
   if (level === 0 || !isFinished(st)) return '';
+  // a quake, a flood, a blast, ash, wind or fire does not reach what stands under a standing, powered arcology (sim/domeShelter.ts)
+  if (domeImmune(s, THREAT_OF[hazard] ?? 'storm', { structure: st })) return `${why} ${shelterLine(THREAT_OF[hazard] ?? 'storm')}`;
   const P = physicalOf(s), name = label(st.kind), prev = P.damage[st.id]?.level ?? 0;
   let text: string;
   if (level === 1) {

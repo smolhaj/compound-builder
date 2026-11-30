@@ -82,6 +82,7 @@ import { TRIBUTE_SHARE } from './raidOutcomes';
 import { startFires } from './raidFire';
 import { exposedBeyond } from './raidOrders';
 import { shock } from './mind';
+import { domeImmune, shelterLine } from './domeShelter';
 import { addStory, makeStory, raiderName } from './raiderStory';
 
 type Post = NonNullable<BattleUnit['post']>;
@@ -1657,7 +1658,8 @@ export function applyBattle(s: GameState, b: Battle): string[] {
   const out: string[] = [];
   const pb = b as Partial<PlannedBattle>;
   const endEv = b.events.find(e => e.kind === 'end');
-  const result = endEv && endEv.kind === 'end' ? endEv.result : 'repelled';
+  // under a standing, powered arcology no fight ends in a breach: nothing is taken, burned or held (sim/domeShelter.ts)
+  const result = endEv && endEv.kind === 'end' && !domeImmune(s, 'raid') ? endEv.result : 'repelled';
   out.push(...applyCasualties(s, b));
   peopleAfterFight(s, b);   // the mind's toll and the practice a real fight is (sim/people.ts)
   {
@@ -1749,11 +1751,14 @@ export function applyBattle(s: GameState, b: Battle): string[] {
 /** The fight's wounds, deaths and children carried off, written into each person's needs (the compound or a rescue raid). */
 export function applyCasualties(s: GameState, b: Battle): string[] {
   const out: string[] = [];
+  let sheltered = false;
   const day = Math.floor(s.clock.t);
   const byUnit = new Map(b.units.filter(u => u.personId).map(u => [u.id, u.personId!]));
   const idx = (unit: string) => s.people.findIndex(p => p.id === byUnit.get(unit));
   const carried = new Set(b.events.filter(e => e.kind === 'carry').map(e => (e as { unit: string }).unit));   // carried in to the sickbay: pressure held on it, cleaned and dressed sooner
   for (const e of b.events) {
+    // a standing, powered arcology turns every outside threat back for whoever is under the shell (sim/domeShelter.ts)
+    if ((e.kind === 'wound' || e.kind === 'taken' || e.kind === 'death') && byUnit.has(e.unit) && domeImmune(s, 'raid', { personId: byUnit.get(e.unit) })) { sheltered = true; continue; }
     if (e.kind === 'wound' && byUnit.has(e.unit)) {
       const i = idx(e.unit); if (i < 0) continue;
       const nd = s.personState[i].needs;
@@ -1780,6 +1785,7 @@ export function applyCasualties(s: GameState, b: Battle): string[] {
       out.push(`${s.people[i].first} was killed.`);
     }
   }
+  if (sheltered) out.push(shelterLine('raid'));
   return out;
 }
 
