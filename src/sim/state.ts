@@ -48,7 +48,7 @@ import type { Evenings } from './evenings';
 import type { Courses } from './courses';
 import { starterKit, type ToolKit } from './tools';
 import { richFunds } from './richStart';
-export const SAVE_VERSION = 106;
+export const SAVE_VERSION = 112;
 import type { BlackMarket } from './blackMarket';
 import { newRescue, type RescueState } from './rescue';
 import { newBreakins, type Breakins } from './breakins';
@@ -230,7 +230,7 @@ export interface Heat {
   cold?: number;
 }
 
-export interface LogEntry { t: number; text: string }
+export interface LogEntry { t: number; text: string; /** a run of repeats folded into this line (sim/logDigest.ts) */ fold?: { key: string; n: number; first: number; base: string } }
 
 export interface GameState {
   version: number;
@@ -334,6 +334,8 @@ export interface GameState {
   market?: MarketState;
   /** The neighbors' lives: ages, history, news on its way, the co-op or militia, the pact (sim/neighborLife.ts). Save v42. */
   locals?: LocalsState;
+  /** Who owes whom among the neighbors, relief and word of mouth (sim/neighborLedger.ts). Save v108; made lazily. */
+  ledger?: import('./neighborLedger').NeighborLedger;
   /** An armed-response subscription and a neighborhood watch (sim/armedResponse.ts, sim/watch.ts). Absent: neither. */
   security?: import('./securityState').Security;
   /** Tunnelers: the dig in progress, the party sent to a breakout, tallies (sim/tunnelers.ts). Save v47; `??=` for safety. */

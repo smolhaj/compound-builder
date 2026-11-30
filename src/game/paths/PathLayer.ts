@@ -24,6 +24,8 @@ export interface PathHost {
   publish: (s: PathSummary) => void;
   /** A stair set in a retaining wall is here (the trail drawing leaves its own stair out: game/terrain/RetainWalls). */
   wallStair?: (x: number, z: number) => boolean;
+  /** Bumps whenever the drawn ground changed: the ribbons, stairs and patches are laid on it at the height it had, so they are laid again. */
+  groundVersion?: () => number;
 }
 
 const EMPTY: PathNetwork = { nodes: [], edges: [], trails: [], hub: null };
@@ -87,7 +89,7 @@ export class PathLayer {
     if (now - this._last < 250 && this._net !== EMPTY) return;
     this._last = now;
     const layout = PathLayer.layout(game);
-    const hh = `${game.people.length}|${Math.floor(game.clock.t / 4)}|${game.stock.goat ?? 0}${game.stock.pig ?? 0}${game.stock.steer ?? 0}${game.stock.sheep ?? 0}|${this._quality}`;
+    const hh = `${game.people.length}|${Math.floor(game.clock.t / 4)}|${game.stock.goat ?? 0}${game.stock.pig ?? 0}${game.stock.steer ?? 0}${game.stock.sheep ?? 0}|${this._quality}|g${this._h.groundVersion?.() ?? 0}`;
     if (layout === this._layoutKey && `${layout}${hh}` === this._wearKey) return;
     if (layout !== this._layoutKey) { this._layoutKey = layout; this._cache = newNetCache(); }
     this._wearKey = `${layout}${hh}`;
@@ -96,7 +98,7 @@ export class PathLayer {
     this._graph = walkGraph(this._net);
     this._near = nearTrail(this._net);
     this.version++;
-    const key = this._net.trails.map(t => `${t.id}${t.laid ?? ''}${Math.round(t.wear * 20)}${t.pts.length}`).join('|');
+    const key = this._net.trails.map(t => `${t.id}${t.laid ?? ''}${Math.round(t.wear * 20)}${t.pts.length}`).join('|') + `|g${this._h.groundVersion?.() ?? 0}`;
     this.renderer.update(this._net, this._h.groundAt, this._h.look(), this._quality, key, this._h.wallStair);
     const sum = summarize(this._net);
     if (sum.key !== this._sumKey) { this._sumKey = sum.key; this._h.publish(sum); }

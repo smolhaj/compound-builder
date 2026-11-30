@@ -18,6 +18,7 @@ import type { ScoutPlan } from './scoutPlans';
 import { resolve, type Outcome, type Stance } from './encounters';
 import { newDamage } from './raidDamage';
 import { decorateDefenders } from './defenderMoments';
+import { lockFacts, planLockdown } from './lockdown';
 import { ASSAULT_EXTRA } from './houseAssault';
 import { raidClass, withPace } from './raidLength';
 import { decorateRaiders } from './raiderKinds';
@@ -95,11 +96,12 @@ const LOSS_WORDS: Record<(typeof STOCK_LOSSES)[number], readonly [string, string
 interface Keep { prev: StagedRaid; played: number }
 
 /** Resolve the player's stance on a copy and lay out the cutscene. */
-export function stageRaid(game: GameState, stance: Stance, keep?: Keep, orders?: readonly RaidOrder[], scoutPlan?: ScoutPlan): StagedRaid {
-  const e = game.gate.pending;
+export function stageRaid(game0: GameState, stance: Stance, keep?: Keep, orders?: readonly RaidOrder[], scoutPlan?: ScoutPlan): StagedRaid {
+  const e = game0.gate.pending;
   if (!e) throw new Error('no one at the gate');
+  // odd wall data (an unknown kind, a run with no gates) reads as the weakest known kind for the whole staging, the lock facts and defender looks included
+  const game = withKnownWalls(game0);
   const g = structuredClone(game);
-  g.perimeter = withKnownWalls(g).perimeter;
   const t0 = g.clock.t, hour = hourOf(t0);
   g.gate.battle = undefined;
   if (orders?.length) g.gate.orders = orders.map(o => ({ ...o }));   // (the family's orders for the fight; `resolve` reads them and clears them, so they are never saved)
@@ -184,6 +186,12 @@ export function stageRaid(game: GameState, stance: Stance, keep?: Keep, orders?:
     if (drama) scenes = scenes.map((sc, i) => (i === drama!.scene ? { ...sc, wake: drama!.wake } : sc));
   }
   const broke = !!battle && battle.events.some(ev => ev.kind === 'breach') && battle.events.some(ev => ev.kind === 'end' && (ev.result === 'breached' || ev.result === 'overrun'));
+  // lock it down (sim/lockdown.ts): was the gate open when the crew came, and the beat that shuts it at the end of the first scene's lead-in (presentation only)
+  if (scenes[0] && scenes[0].lock === undefined && battles[0]) {
+    const fight = e.kind !== 'break_in' && !stance.startsWith('flag_');
+    const crew = battles[0].units.filter(u => u.side === 'home' && u.personId && !u.machine && !u.bystander && !u.civilian).map(u => ({ id: u.id, name: game.people.find(p => p.id === u.personId)?.first ?? 'Someone' }));
+    scenes = scenes.map((sc, i) => (i === 0 ? { ...sc, lock: planLockdown(lockFacts(game, { hour, seed, fight }), crew) } : sc));
+  }
   scenes = withPace(scenes, raidClass({ scenes: scenes.length, crew: e.size, broke }));
   const plan = finishPlan(e.kind, hour, scenes, fresh.style);
   // the scenes before the assault are cosmetic fights that cost rounds, never blood

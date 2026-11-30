@@ -7,8 +7,8 @@
  * Pure. `waiters` is also the test oracle for `guidance.plansNeedLines` (the order button must cover every
  * material any waiting project lacks). The only saved state is `GameState.stalls` (project key -> first day seen waiting).
  */
-import { shortfall, MATERIALS, MATERIAL_IDS, billText, type MaterialId, type Stock } from './materials';
-import { onOrder, orderCost, orderProblem, prices } from './economy';
+import { shortfall, MATERIALS, MATERIAL_IDS, shortText, type MaterialId, type Stock } from './materials';
+import { onOrder, orderCost, orderProblem, placeOrder, prices } from './economy';
 import { blueprintOf, isFinished, roadWaiting } from './construction';
 import { runFinished, runBill, wallLength } from './perimeter';
 import { fixBill, pendingFixes } from './improvements';
@@ -28,6 +28,8 @@ export const STALL_DAYS = 3;
 export const ESCALATE_DAYS = 7;
 
 type Miss = Partial<Record<MaterialId, number>>;
+/** "the Timber cabin" for a building, "the wall" for a wall run (its label already starts with "the"): never "the the wall". */
+export const theLabel = (label: string, capital = false): string => { const t = /^the\s/i.test(label) ? label : `the ${label}`; return capital ? t.charAt(0).toUpperCase() + t.slice(1) : t.charAt(0).toLowerCase() + t.slice(1); };
 export interface Waiter { key: string; label: string; home: boolean; miss: Miss; /** The building to select (null: a wall run). */ at: string | null }
 
 const nameOf = (kind: string) => (KIT[kind]?.name ?? kind.replace(/_/g, ' '));
@@ -131,8 +133,47 @@ export function stuckRows(s: GameState): StuckRow[] {
     .sort((a, b) => Number(b.w.home) - Number(a.w.home) || b.days - a.days)
     .map(({ w, days }) => {
       const lines = missLines(s, w.miss, pending), ok = lines.length > 0 && !orderProblem(s, lines);
-      return { key: w.key, at: w.at, label: w.label, days, what: billText(w.miss), lines: ok ? lines : null, cost: ok ? orderCost(lines, prices(s)) : 0 };
+      return { key: w.key, at: w.at, label: w.label, days, what: shortText(w.miss), lines: ok ? lines : null, cost: ok ? orderCost(lines, prices(s)) : 0 };
     });
+}
+
+/** Identical stalled rows folded into one: the same project label waiting for the same thing. */
+export interface StuckGroup extends StuckRow {
+  /** How many rows it stands for (1 = a lone row). */
+  count: number;
+  /** The shortest wait in the group (days); `days` is the longest. */
+  minDays: number;
+  /** Where each one is (the first is the longest wait). */
+  ats: string[];
+}
+
+/**
+ * Folds identical stalled rows ("Timber cabin (plumbing repair) has waited N days for 1 coil of PEX pipe" six times) into one row with a count and one
+ * order for all of them. Rows keep their first-seen order (homes first, longest wait first); a group's order is the sum of its lines, offered only
+ * while the whole sum can be paid (else the longest wait's own order, if that can). Pure (tested).
+ */
+export function groupStuckRows(s: GameState, rows: readonly StuckRow[]): StuckGroup[] {
+  const groups = new Map<string, StuckRow[]>();
+  for (const r of rows) {
+    const k = `${r.label}|${r.what}`;
+    const g = groups.get(k);
+    if (g) g.push(r); else groups.set(k, [r]);
+  }
+  const out: StuckGroup[] = [];
+  for (const g of groups.values()) {
+    const first = g[0];
+    if (g.length === 1) { out.push({ ...first, count: 1, minDays: first.days, ats: first.at ? [first.at] : [] }); continue; }
+    let lines: OrderLine[] | null = null, cost = 0;
+    if (g.every(r => r.lines)) {
+      const sum = new Map<OrderLine['material'], number>();
+      for (const r of g) for (const l of r.lines!) sum.set(l.material, (sum.get(l.material) ?? 0) + l.qty);
+      const all = [...sum].map(([material, qty]) => ({ material, qty }));
+      if (!orderProblem(s, all)) { lines = all; cost = orderCost(all, prices(s)); }
+    }
+    if (!lines && first.lines) { lines = first.lines; cost = first.cost; }
+    out.push({ ...first, lines, cost, count: g.length, minDays: Math.min(...g.map(r => r.days)), ats: g.flatMap(r => (r.at ? [r.at] : [])) });
+  }
+  return out;
 }
 
 /** A project that waits on logs: they cannot be bought, only felled from the family's own trees (sim/forestry.ts). */
@@ -168,12 +209,12 @@ export function roadWait(s: GameState): { label: string; at: string | null; days
   const c = waiters(s).filter(w => roadWaiting(s, w.miss))
     .map(w => ({ w, days: Math.max(0, s.clock.t - (marks[w.key]?.since ?? s.clock.t)) }))
     .sort((a, b) => Number(b.w.home) - Number(a.w.home) || b.days - a.days)[0];
-  return c ? { label: c.w.label, at: c.w.at, days: Math.floor(c.days), what: billText(c.w.miss) } : null;
+  return c ? { label: c.w.label, at: c.w.at, days: Math.floor(c.days), what: shortText(c.w.miss) } : null;
 }
 
 const usd = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
 /** "1 metal roofing" for order lines. */
-export const linesText = (lines: readonly OrderLine[]): string => billText(Object.fromEntries(lines.map(l => [l.material, l.qty])));
+export const linesText = (lines: readonly OrderLine[]): string => shortText(Object.fromEntries(lines.map(l => [l.material, l.qty])));
 /** "Order 1 metal roofing, $525". */
 export const stuckAction = (x: Stuck): string => `Order ${linesText(x.lines)}, ${usd(x.cost)}`;
 /** The same on a narrow button: "Order it, $525". */
@@ -186,7 +227,7 @@ export function stallsDay(s: GameState): string[] {
     const lines = missLines(s, w.miss, pending);
     if (!lines.length || orderProblem(s, lines)) continue;
     s.stalls![w.key].said = true;
-    out.push(`The ${w.label} has been stuck for ${pluralize(Math.floor(days), 'day')} waiting on ${linesText(lines)}. Order it (${usd(orderCost(lines, prices(s)))}) so work can continue.`);
+    out.push(`${theLabel(w.label, true)} has been stuck for ${pluralize(Math.floor(days), 'day')} waiting on ${linesText(lines)}. Order it (${usd(orderCost(lines, prices(s)))}) so work can continue.`);
   }
   // food, beds and medicine that stay short get the same loud line when they cross the limit
   const NEED_LINE: Record<NeedKey, (d: number) => string> = {
@@ -214,7 +255,38 @@ export function stallsDay(s: GameState): string[] {
     if (days !== ESCALATE_DAYS) continue;
     const lines = missLines(s, w.miss, pending);
     if (!lines.length || orderProblem(s, lines)) continue;
-    out.push(`STILL STUCK: the ${w.label} has waited ${pluralize(days, 'day')} and you have ${usd(s.money)}. Order ${linesText(lines)} (${usd(orderCost(lines, prices(s)))}) or the work cannot go on.`);
+    out.push(`STILL STUCK: ${theLabel(w.label)} has waited ${pluralize(days, 'day')} and you have ${usd(s.money)}. Order ${linesText(lines)} (${usd(orderCost(lines, prices(s)))}) or the work cannot go on.`);
   }
   return out;
+}
+
+/** Small repair parts the household orders for itself: at most this many dollars, and at most this share of the cash on hand. */
+export const AUTO_PARTS_USD = 3000, AUTO_PARTS_SHARE = 0.05;
+/** A repair waits this many days before the order is placed for the player (the first few days are theirs to do it). */
+export const AUTO_PARTS_DAYS = 2;
+
+/**
+ * Cozy dead stretch (playtest: a stuck "1 door and window kit, 1 cable" card sat for 700 days beside $500k). Once a repair, a raid mend or a
+ * wiring or plumbing job has waited AUTO_PARTS_DAYS for parts that cost little against the cash, the order is placed for the player. Never a
+ * new building stage, a wall or a hardening job (those are the player's to decide). Mutates the draft; returns one log line, or none.
+ */
+export function autoOrderParts(s: GameState): string[] {
+  const marks = s.stalls ?? {}, pending = onOrder(s), want = new Map<OrderLine['material'], number>();
+  for (const w of waiters(s)) {
+    if (!/^(f|d|u):/.test(w.key)) continue;
+    if (s.clock.t - (marks[w.key]?.since ?? s.clock.t) < AUTO_PARTS_DAYS) continue;
+    for (const l of missLines(s, w.miss, pending)) want.set(l.material, Math.max(want.get(l.material) ?? 0, l.qty));
+  }
+  const lines = [...want].map(([material, qty]) => ({ material, qty }));
+  if (!lines.length || orderProblem(s, lines)) return [];
+  const cost = orderCost(lines, prices(s));
+  if (cost > AUTO_PARTS_USD || cost > s.money * AUTO_PARTS_SHARE) return [];
+  if (!placeOrder(s, lines)) return [];
+  return [`Ordered for you: ${linesText(lines)} (${usd(cost)}) for the repairs that were waiting on parts.`];
+}
+
+/** One line for a stuck card when deliveries pile up at the road (no drive in), or null. */
+export function roadNote(s: GameState): string | null {
+  if (!(s.roadside ?? []).length || s.site.improvements.drive) return null;
+  return 'Parts already delivered sit at the road because there is no drive in; the family carries them in by hand, and a drive ends that.';
 }

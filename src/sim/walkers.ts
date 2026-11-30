@@ -6,6 +6,7 @@
  * State part (`walkerNight`, `biteCards`, ...): one night a day from the hit, bites on the wall duty and at the gate, the 24-hour rule,
  * the turn, the family-bite card, every death rising in the sleeper variant. State lives in `disaster.fx.zombies`.
  */
+import { domeImmune } from './domeShelter';
 import type { GameState } from './state';
 import { calendarOf, dayIndex } from './state';
 import { mulberry32 } from './rng';
@@ -153,6 +154,8 @@ function breachWall(s: GameState, run: PerimeterRun): void {
 export function bitePerson(s: GameState, i: number, r: () => number, src: string): string | null {
   const z = zombiesOf(s), p = s.people[i];
   if (z.bites.some(b => b.pid === p.id)) return null;
+  // a bite from the crowd at the wall cannot reach anyone under a standing, powered arcology (a bite 'by' one of the household is not from outside)
+  if (!src.startsWith('by ') && domeImmune(s, 'zombies', { personId: p.id })) return null;
   if (r() > biteChance(clothingOf(s), diff(s))) return `${p.first} was grabbed at the wall; the coat held, and the teeth did not get through.`;
   const site = r() < 0.15 ? 'head' : r() < 0.45 ? 'hand' : 'body';
   z.bites.push({ pid: p.id, at: s.clock.t, incub: z.v === 'rage' ? 0.1 : incubationHours(r, site), fever: z.v === 'rage' ? 0.05 : feverHours(r), site, hidden: false, plan: 'none', src });

@@ -126,3 +126,216 @@ describe('people and the wall', () => {
     if (!p.barrier) for (const run of p.runs) for (const [x, z] of run.pts) expect(layer.blocks(x, z)).toBe(false);
   });
 });
+
+describe('a fill wall is footed in the ground that falls away outside it', () => {
+  // the same pad on a hill that drops steeply just past the wall (the lot's own relief: a 3 : 1 fall under a graded pad)
+  const drop = (x: number, z: number): number => {
+    const d = Math.max(plan.rect.x0 - x, x - plan.rect.x1, plan.rect.z0 - z, z - plan.rect.z1, 0);
+    return ground(x, z) - 3.0 * Math.max(0, d - plan.skirt);
+  };
+  it('the plan-footed wall would hang over the drop; the drawn wall reaches the ground a stride out from its face', () => {
+    const lowOf = (gr: (x: number, z: number) => number) => { const g = wallGeometry(plan, 1, gr, 1, 'near')!; g.computeBoundingBox(); return g.boundingBox!.min.y; };
+    const flat = lowOf(ground), steep = lowOf(drop);
+    expect(steep).toBeLessThan(flat - 0.02);
+    // every footing on the fill side: the lowest point of the wall in a 0.1 u cell is at or under the ground a stride past its face
+    const g = wallGeometry(plan, 1, drop, 1, 'near')!, pos = g.getAttribute('position');
+    const cols = new Map<number, number>();
+    for (let i = 0; i < pos.count; i++) {
+      const z = pos.getZ(i), x = pos.getX(i);
+      if (z < plan.rect.z1 + 0.03 || z > plan.rect.z1 + RW.SKIRT + 0.01 || Math.abs(x) > 0.9) continue;   // (the middle of the south side, clear of the corners)
+      const k = Math.round(x / 0.3);
+      cols.set(k, Math.min(cols.get(k) ?? Infinity, pos.getY(i)));
+    }
+    let checked = 0;
+    for (const [k, y] of cols) {
+      const cx = k * 0.3;
+      checked++;
+      expect(y, `footing at x ${cx.toFixed(1)} floats`).toBeLessThanOrEqual(drop(cx, plan.rect.z1 + RW.SKIRT + 0.08) + 0.04);
+    }
+    expect(checked).toBeGreaterThan(4);
+  });
+  it('the top of the wall stays at the pad level however far the footing goes down', () => {
+    const g = wallGeometry(plan, 1, drop, 1, 'near')!;
+    g.computeBoundingBox();
+    expect(g.boundingBox!.max.y).toBeLessThan(plan.y + plan.maxH + 0.06);
+  });
+});
+
+describe('a stretch that turns from cut to fill takes each stone by its own sign', () => {
+  // the south side's ground is above the pad on the west half and below it on the east, the change quick enough that no sample falls between
+  const nat = (x: number, z: number) => 10 - 0.4 * (z - 0.5) * Math.tanh(x * 12);
+  const p2 = planPad(fp, nat);
+  const gr = (x: number, z: number): number => {
+    const d = Math.max(p2.rect.x0 - x, x - p2.rect.x1, p2.rect.z0 - z, z - p2.rect.z1, 0);
+    if (d >= p2.skirt) return nat(x, z);
+    const t = d / p2.skirt, k = 1 - t * t * (3 - 2 * t);
+    return nat(x, z) + (p2.y - nat(x, z)) * k;
+  };
+  it('no stone of the fill half hangs over the ground below it', () => {
+    const run = p2.runs.find(r => r.side === 2)!;
+    expect(run.h.some(v => v > RW.MIN_H) && run.h.some(v => v < -RW.MIN_H)).toBe(true);
+    const g = wallGeometry(p2, 1, gr, 1, 'near')!, pos = g.getAttribute('position');
+    const cols = new Map<number, number>();
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), z = pos.getZ(i);
+      if (x < 0.3 || x > p2.rect.x1 - 0.2 || z < p2.rect.z1 + 0.03 || z > p2.rect.z1 + RW.SKIRT + 0.01) continue;   // (the fill half of the south side, clear of the turn and the corner)
+      const k = Math.round(x / 0.3);
+      cols.set(k, Math.min(cols.get(k) ?? Infinity, pos.getY(i)));
+    }
+    expect(cols.size).toBeGreaterThan(1);
+    for (const [k, y] of cols) expect(y, `footing at x ${(k * 0.3).toFixed(1)} floats`).toBeLessThanOrEqual(gr(k * 0.3, p2.rect.z1 + RW.SKIRT + 0.04) + 0.04);
+  });
+});
+
+describe('a wall follows ground that was graded away after it was planned', () => {
+  it('a cut wall whose slope was dug out by a later pad reaches the new ground; the top stays put', () => {
+    // the north side is a cut wall (ground above the pad); a neighbour's pad then takes 0.35 u off the slope in front of it
+    const dug = (x: number, z: number): number => ground(x, z) - (z < plan.rect.z0 + 0.2 ? 0.35 : 0);
+    const north = (gr: (x: number, z: number) => number) => {
+      const g = wallGeometry(plan, 1, gr, 1, 'near')!, pos = g.getAttribute('position');
+      let lo = Infinity, hi = -Infinity;
+      for (let i = 0; i < pos.count; i++) if (Math.abs(pos.getX(i)) < 0.6 && pos.getZ(i) < plan.rect.z0 + 0.01 && pos.getZ(i) > plan.rect.z0 - 0.2) { lo = Math.min(lo, pos.getY(i)); hi = Math.max(hi, pos.getY(i)); }
+      return { lo, hi };
+    };
+    const was = north(ground), now = north(dug);
+    expect(now.lo).toBeLessThan(was.lo - 0.25);
+    expect(now.lo).toBeLessThanOrEqual(dug(0, plan.rect.z0 - 0.05) - 0.01);
+    expect(now.hi).toBeCloseTo(was.hi, 2);
+  });
+});
+
+describe('the wall layer foots a standing wall again when its ground is regraded', () => {
+  // a wall is built; later a neighbour's pad takes 0.35 u off the slope in front of the north (cut) side and drops the ground past the south (fill) side
+  let lowered = false;
+  const g2 = (x: number, z: number): number => ground(x, z) - (lowered ? 0.6 * Math.max(0, Math.min(1, (plan.rect.z0 - z) / 0.3)) + 0.6 * Math.max(0, Math.min(1, (z - plan.rect.z1) / 0.3)) : 0);
+  const gaps = (layer: RetainWallLayer): number => {
+    const m = layer.group.children.find(c => c.name.endsWith('_near')) as THREE.Mesh, pos = m.geometry.attributes.position;
+    const cells = new Map<string, number>();
+    for (let i = 0; i < pos.count; i++) { const k = `${Math.round(pos.getX(i) / 0.1)},${Math.round(pos.getZ(i) / 0.1)}`; cells.set(k, Math.min(cells.get(k) ?? Infinity, pos.getY(i))); }
+    let worst = -Infinity;
+    for (const [k, y] of cells) { const [cx, cz] = k.split(',').map(Number); if (Math.abs(cx * 0.1) > 0.6 || cz * 0.1 < plan.rect.z0 - 0.07 || cz * 0.1 > plan.rect.z1 + RW.SKIRT) continue;   /* the face and foot of the north and south walls, not the coping's lip past a cut wall's back */ worst = Math.max(worst, y - g2(cx * 0.1, cz * 0.1)); }
+    return worst;
+  };
+  it('no stone hangs in the air after the ground under it moved, and the unchanged ground is left alone', () => {
+    const layer = new RetainWallLayer(), cam = new THREE.Vector3(0, 5, 0);
+    layer.set('a', plan, 1, 1);
+    layer.update(cam, 'high', g2, 0.1);
+    const before = (layer.group.children.find(c => c.name.endsWith('_near')) as THREE.Mesh).geometry;
+    layer.update(cam, 'high', g2, 1);
+    expect((layer.group.children.find(c => c.name.endsWith('_near')) as THREE.Mesh).geometry).toBe(before);   // (nothing moved: not rebuilt)
+    lowered = true;
+    expect(gaps(layer)).toBeGreaterThan(0.1);                        // the wall as built now hangs over the dug slope
+    layer.update(cam, 'high', g2, 1);
+    layer.update(cam, 'high', g2, 1);
+    expect(gaps(layer)).toBeLessThanOrEqual(0.07);
+    lowered = false;
+    layer.dispose();
+  });
+});
+
+describe('no stone, coping slab or tread of a wall hangs over the ground it stands on', () => {
+  /** Every downward-facing face of every box (weep-hole squares aside): a point of it 6 cm in from the edge must have the ground within 3 cm, or another box of the wall right below it. Returns the worst gap in the air (u). */
+  const worstHover = (plan: ReturnType<typeof planPad>, gr: (x: number, z: number) => number, seed: number): number => {
+    const g = wallGeometry(plan, 1, gr, seed, 'near')!, pos = g.getAttribute('position'), nor = g.getAttribute('normal');
+    const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+    mesh.updateMatrixWorld(true);
+    const ray = new THREE.Raycaster(), dn = new THREE.Vector3(0, -1, 0);
+    let worst = 0;
+    for (let b = 0; b < pos.count / 36; b++) {
+      const box = new THREE.Box3();
+      for (let v = b * 36; v < b * 36 + 36; v++) box.expandByPoint(new THREE.Vector3(pos.getX(v), pos.getY(v), pos.getZ(v)));
+      if (box.max.x - box.min.x < 0.045 && box.max.z - box.min.z < 0.045) continue;   // (a weep hole is a dark square set in the face, not a stone)
+      for (let t = b * 36; t < b * 36 + 36; t += 3) {
+        if (nor.getY(t) > -0.9) continue;
+        const cx = (pos.getX(t) + pos.getX(t + 1) + pos.getX(t + 2)) / 3, cz = (pos.getZ(t) + pos.getZ(t + 1) + pos.getZ(t + 2)) / 3, y = pos.getY(t);
+        const tri = [0, 1, 2].map(i => [pos.getX(t + i), pos.getZ(t + i)]);
+        for (const [x, z] of [[cx, cz], ...tri.map(([px, pz]) => { const d = Math.hypot(cx - px, cz - pz) || 1, k = Math.min(0.06, 0.9 * d) / d; return [px + (cx - px) * k, pz + (cz - pz) * k]; })]) {
+          const gap = y - gr(x, z);
+          if (gap <= 0.03) continue;
+          ray.set(new THREE.Vector3(x, y - 0.004, z), dn); ray.far = 3;
+          if (ray.intersectObject(mesh).length) continue;
+          worst = Math.max(worst, gap);
+        }
+      }
+    }
+    g.dispose();
+    return worst;
+  };
+  it('on eight different hillsides, drawn on the ground mesh as it is (cells 0.35 u on High, 0.8 u on Low, which round off the pad\'s edge)', () => {
+    for (const cell of [0.35, 0.8]) for (let seed = 1; seed <= 8; seed++) {
+      const a = 0.1 + (seed % 7) * 0.08, b = ((seed * 13) % 11 - 5) * 0.08, c = (seed % 5) * 0.02;
+      const nat = (x: number, z: number) => 10 + a * z + b * x + c * Math.sin(x * 7 + seed) * Math.cos(z * 5);
+      const p = planPad({ x0: -0.55, z0: -0.9, x1: 0.55, z1: 0.9 }, nat);
+      const exact = (x: number, z: number): number => {
+        const d = Math.max(p.rect.x0 - x, x - p.rect.x1, p.rect.z0 - z, z - p.rect.z1, 0);
+        if (d >= p.skirt) return nat(x, z);
+        const t = d / p.skirt, k = 1 - t * t * (3 - 2 * t);
+        return nat(x, z) + (p.y - nat(x, z)) * k;
+      };
+      // the terrain mesh: the exact ground at the grid's corners, two triangles per cell between them
+      const ph = ((seed * 0.37) % 1) * cell;
+      const mesh = (x: number, z: number): number => {
+        const fx = (x - ph) / cell, fz = (z - ph) / cell, i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j;
+        const g = (ii: number, jj: number): number => exact(ii * cell + ph, jj * cell + ph);
+        return u + v < 1 ? g(i, j) + u * (g(i + 1, j) - g(i, j)) + v * (g(i, j + 1) - g(i, j)) : g(i + 1, j + 1) + (1 - u) * (g(i, j + 1) - g(i + 1, j + 1)) + (1 - v) * (g(i + 1, j) - g(i + 1, j + 1));
+      };
+      expect(worstHover(p, mesh, seed), `hillside ${seed} on ${cell} u cells has a stone in the air`).toBeLessThanOrEqual(0.03);
+    }
+  }, 60000);
+});
+
+describe('the far wall is a battered slab like the near wall', () => {
+  const steep = (_x: number, z: number) => 10 - 0.5 * z;
+  const p = planPad({ x0: -0.75, z0: -0.75, x1: 0.75, z1: 0.75 }, steep);
+  const g = (x: number, z: number): number => {
+    const d = Math.max(p.rect.x0 - x, x - p.rect.x1, p.rect.z0 - z, z - p.rect.z1, 0);
+    if (d >= p.skirt) return steep(x, z);
+    const t = d / p.skirt, k = 1 - t * t * (3 - 2 * t);
+    return steep(x, z) + (p.y - steep(x, z)) * k;
+  };
+  /** The vertices of a mesh as [x, y, z]. */
+  const verts = (geo: THREE.BufferGeometry): number[][] => { const pos = geo.getAttribute('position'); return Array.from({ length: pos.count }, (_, i) => [pos.getX(i), pos.getY(i), pos.getZ(i)]); };
+  it('the far slab is battered: its coping stands as far out as the near wall\'s, not proud of it', () => {
+    // the south side (normal +z) is the fill side on this hill: the farthest-out point of whatever stands in the top 3 cm of the wall
+    const topOut = (detail: 'near' | 'far'): number => {
+      const v = verts(wallGeometry(p, 1, g, 1, detail)!).filter(q => Math.abs(q[0]) < 0.6 && q[2] > p.rect.z1), top = Math.max(...v.map(q => q[1])) - 0.03;
+      expect(v.length).toBeGreaterThan(20);
+      return Math.max(...v.filter(q => q[1] > top).map(q => q[2] - p.rect.z1));
+    };
+    const near = topOut('near'), far = topOut('far');
+    expect(near).toBeLessThan(RW.SKIRT - 0.02);               // (the near wall does lean in at the top)
+    expect(far).toBeLessThanOrEqual(near + 0.012);
+    expect(far).toBeGreaterThanOrEqual(near - 0.02);
+  });
+  for (const detail of ['near', 'far'] as const) {
+    it(`a finished ${detail} wall stands the same distance from the pad at its foot whichever level of detail is drawn`, () => {
+      const v = verts(wallGeometry(p, 1, g, 1, detail)!).filter(q => Math.abs(q[0]) < 0.6 && q[2] > p.rect.z1), low = Math.min(...v.map(q => q[1])) + 0.04;
+      expect(v.length).toBeGreaterThan(20);
+      const out = Math.max(...v.filter(q => q[1] < low).map(q => q[2] - p.rect.z1));
+      expect(out).toBeGreaterThan(RW.SKIRT - 0.03);
+    });
+  }
+});
+
+describe('the wall-foot bands (toe bands for the contact-shadow layer)', () => {
+  it('a standing wall gives pieces along its foot on the open side, none before it stands, and a changed key when it grows', () => {
+    const layer = new RetainWallLayer();
+    layer.set('a', plan, 0.25, 1);
+    expect(layer.toeBands()).toEqual([]);
+    const k0 = layer.toeKey();
+    layer.set('a', plan, 1, 1);
+    expect(layer.toeKey()).not.toBe(k0);
+    const bands = layer.toeBands();
+    expect(bands.length).toBeGreaterThan(2);
+    for (const b of bands) {
+      expect(Math.hypot(b.ox, b.oz)).toBeCloseTo(1, 6);
+      expect(Math.hypot(b.x1 - b.x0, b.z1 - b.z0)).toBeLessThanOrEqual(0.4);
+      expect(b.h).toBeGreaterThan(0.02);
+    }
+    // the slope falls toward +z: the cut wall is on the -z side (its band lies on the pad, pointing +z), the fill wall on the +z side (its band lies out past the face, pointing +z too)
+    const north = bands.filter(t => t.z0 < plan.rect.z0 + 0.01 && t.z1 < plan.rect.z0 + 0.01), south = bands.filter(t => t.z0 > plan.rect.z1 && t.z1 > plan.rect.z1);
+    expect(north.length).toBeGreaterThan(0); expect(south.length).toBeGreaterThan(0);
+    for (const t of [...north, ...south]) expect(t.oz).toBeCloseTo(1, 6);
+    layer.dispose();
+  });
+});

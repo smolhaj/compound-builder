@@ -10,6 +10,7 @@
  * Per-kind state lives in `disaster.fx.runaway_heat` (JSON-safe, no save bump): `coolUntil` (the day a wet cool room is kept until), `ill`
  * (heat exhaustion cases so far), `told` (one-time lines already said).
  */
+import { domeImmune } from '../domeShelter';
 import type { FxCard, KindFx } from '../disasterFx';
 import type { GameState } from '../state';
 import { calendarOf, dayIndex } from '../state';
@@ -86,7 +87,7 @@ export const fx: KindFx = {
     // heat illness (PROPOSED teeth): the house too hot and nothing cooling it
     for (let i = 0; i < s.people.length; i++) {
       const p = s.people[i];
-      if (s.personState[i]?.needs.died != null) continue;
+      if (s.personState[i]?.needs.died != null || domeImmune(s, 'heat', { personId: p.id })) continue;   // the plant under a standing arcology holds the air livable (sim/domeShelter.ts)
       if (ctx.r() < heatIllnessChance(s, p.kid || p.age >= 65) && startCase(s, p.id, 'flu', 24, { src: 'house' }, 'heat exhaustion')) { H.ill++; out.push(`${p.first} has heat exhaustion: the house was too hot to sleep in.`); }
     }
     // neighbors leave for the north, a little more each year

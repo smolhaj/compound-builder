@@ -31,8 +31,12 @@ export function ridgePlan(q: Quality): { rings: number; seg: number } {
   return q === 'high' ? { rings: 4, seg: 480 } : q === 'medium' ? { rings: 3, seg: 360 } : { rings: 2, seg: 240 };
 }
 
-/** Haze of ring k of n: the nearest is already veiled, the farthest almost sky. */
-export const ringHaze = (k: number, n: number): number => 0.2 + 0.55 * (n <= 1 ? 0 : k / (n - 1));
+/**
+ * Haze of ring k of n: the nearest is already two thirds veiled, the farthest almost sky. (The nearest ring stands ~2 km out, where the terrain
+ * in front of it is already fully faded to the sky color; at the old 0.2 its dark rock showed as a hard-edged brown slab floating over
+ * the mist, so even the first ring takes about two thirds of its color from the sky.)
+ */
+export const ringHaze = (k: number, n: number): number => 0.68 + 0.27 * (n <= 1 ? 0 : k / (n - 1));
 
 /** Extra relief the regions would carry beyond the square (units): large for the high ranges, tiny for a plains horizon. */
 export function extraRelief(kind: RegionKind): number {
@@ -72,7 +76,7 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 const FRAG = /* glsl */`
-uniform vec3 uBody; uniform vec3 uBodyHi; uniform float uSnow; uniform float uSnowLine;
+uniform vec3 uBody; uniform vec3 uBodyHi; uniform float uSnow; uniform float uSnowLine; uniform float uFogD;
 varying vec3 vWPos; varying vec3 vRidge;
 ${SKY_HORIZON_GLSL}
 void main() {
@@ -88,10 +92,18 @@ void main() {
   float dist = length(vWPos - cameraPosition);
   float foot = 1.0 - smoothstep(0.0, 0.5, vRidge.x);
   float haze = clamp(vRidge.y + foot * 0.6 + smoothstep(2250.0, 2900.0, dist), 0.0, 1.0);
+  // the weather's air (the scene's exponential fog: rain, storm, snow and fog days) hides the rock as it hides the terrain in front of it,
+  // so a storm does not leave a brown slab standing in clear air behind a fogged valley
+  float fogK = 1.0 - exp( - uFogD * uFogD * dist * dist );
+  haze = 1.0 - ( 1.0 - haze ) * ( 1.0 - fogK );
   gl_FragColor = vec4(mix(body, sky, haze), 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
+
+/** The clear day's own fog density (WorldScene's `_fogConfig`): the rings already carry that much haze in their ring colours, so only the weather's excess veils them more. */
+export const CLEAR_FOG_DENSITY = 0.0019;
+export const fogExcess = (density: number): number => Math.sqrt(Math.max(0, density * density - CLEAR_FOG_DENSITY * CLEAR_FOG_DENSITY));
 
 export class DistantRidges {
   private readonly _scene: THREE.Scene;
@@ -136,11 +148,11 @@ export class DistantRidges {
     const body = new THREE.Color(o.look.rock).multiplyScalar(0.42).lerp(new THREE.Color(o.look.forest), 0.45 * o.look.evergreen + 0.2);
     const hi = new THREE.Color(o.look.rock).multiplyScalar(0.85);
     this._u = {
-      uBody: { value: body }, uBodyHi: { value: hi }, uSnow: { value: 0 }, uSnowLine: { value: 1e9 },
+      uBody: { value: body }, uBodyHi: { value: hi }, uSnow: { value: 0 }, uSnowLine: { value: 1e9 }, uFogD: { value: 0 },
     };
     const sky = skyHorizonUniforms() ?? {};
     const mat = new THREE.ShaderMaterial({ uniforms: { ...this._u, ...sky }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, fog: false, depthWrite: true });
-    mat.customProgramCacheKey = () => 'distant_ridges_v1_' + (skyHorizonUniforms() ? '1' : '0');
+    mat.customProgramCacheKey = () => 'distant_ridges_v2_' + (skyHorizonUniforms() ? '1' : '0');
     this._snowLine = Math.min(o.look.snowLine, 4000);
     this._snowWinter = Math.min(o.look.snowLineWinter, 4000);
     const mesh = new THREE.Mesh(geo, mat);
@@ -153,10 +165,11 @@ export class DistantRidges {
     this.update();
   }
 
-  /** Per frame: the snow line follows the season like the terrain's. */
-  update(): void {
+  /** Per frame: the snow line follows the season like the terrain's, and the weather's fog density (per unit) veils the rock. */
+  update(fogDensity = 0): void {
     const u = this._u;
     if (!u) return;
+    u['uFogD'].value = fogExcess(fogDensity);
     const p = seasonState.params;
     u['uSnowLine'].value = this._snowLine + (this._snowWinter - this._snowLine) * p.cold;
     u['uSnow'].value = this._snowLine < 1e8 || this._snowWinter < 1e8 ? 1 : 0;
@@ -172,3 +185,6 @@ export class DistantRidges {
     this._u = null;
   }
 }
+
+/** The share of a ridge's own colour the air leaves at `dist` (mirrors the shader's fog term, for tests): 1 in clear air, 0 in a dense fog. */
+export const ridgeVeil = (density: number, dist: number): number => Math.exp(-density * density * dist * dist);

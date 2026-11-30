@@ -17,7 +17,7 @@ export const BLURB: Record<DisasterKind, string> = {
   cyberattack: 'Cards, pumps, phones and controllers fail by turns. Cash and a manual override matter.',
   zombies: 'The dead walk. A wall, a quiet camp and a clear head. (Pulpy.)',
   invasion: 'Foreign troops hold the county: checkpoints, curfews and requisition orders. (Pulpy.)',
-  civil_war: 'Two armies split the country. Front lines, militias, recruiters and deserters. (Pulpy.)',
+  civil_war: 'Two armies split the country. Front lines, militias, recruiters and deserters. On Standard the front stalemates about six weeks in and the raiding waves stop, the ridge sniper is rarer and cover stops him sooner, a drafted man comes home on leave in 45 to 65 days, and a requisition takes 5 to 10 percent of what is in sight. (Pulpy.)',
   bioweapon: 'An engineered plague worse than any natural one. Quarantine and a closed gate. (Pulpy.)',
   asteroid: 'An asteroid is coming and everyone knows the date. Move or dig in, then a long dark winter. (Pulpy.)',
   unknown: 'Lights in the sky, and then the neighbors are simply gone. What happened is a secret. (Pulpy.)',

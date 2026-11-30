@@ -1,4 +1,6 @@
-# Branch inventory (2026-11-04)
+# Branch inventory (2026-11-04; update 2026-11-05 below)
+
+> Update 2026-11-05: claude/starter-compound (#173) and claude/visual-polish (#180) have merged and are now safe to delete, as are all branches of PRs #174-#198 (see RESUME.md section 6). Still KEEP: claude/resume-notes (open PR #55), claude/survival-realism, claude/farm-kitchen. Only PR #55 is open. In-flight branches (claude/encounter-lead, claude/cozy-hunger, claude/money-sinks, the next start-matrix sweep) are NOT safe to delete until their PRs merge.
 
 > **Snapshot, not current.** Taken 2026-11-04 at save v78 and not regenerated since. Rows that have changed: `claude/survival-realism` and `claude/farm-kitchen` were ported to `main` (#260 radiation, thirst and hypothermia; #261 farm and kitchen part 3), and `claude/starter-compound` merged as #173. Re-run the audit (method below) before deleting branches.
 

@@ -33,6 +33,8 @@
  * Which storms come where and how often is region data (regions.ts
  * `storms`); the seasons are here.
  */
+import { domeImmune, shelterLine } from './domeShelter';
+import { GROUND_ARRAYS } from './microclimate';
 import { forecastLeadScale } from './forecastLoss';
 import { calendarOf, dayIndex, type GameState, type Structure } from './state';
 import { type RegionId, type StormKind } from './regions';
@@ -75,15 +77,15 @@ const LOW = ['root_cellar', 'garden', 'field', 'outhouse', 'well_hand'];
 const label = (k: string) => k.replace(/_/g, ' ');
 
 /** The order storms are rolled in (the first that comes wins the day). */
-const ORDER: readonly WeatherKind[] = ['blizzard', 'tornado', 'derecho', 'hail', 'heat_wave', 'flood', 'lightning_fire', 'ice_storm', 'hurricane_remnants', 'flash_flood', 'windstorm'];
+export const ORDER: readonly WeatherKind[] = ['blizzard', 'tornado', 'derecho', 'hail', 'heat_wave', 'flood', 'lightning_fire', 'ice_storm', 'hurricane_remnants', 'flash_flood', 'windstorm'];
 /** Each storm's season (day of year, from–to; from > to wraps the new year). */
-const SEASON: Record<WeatherKind, [number, number]> = {
+export const SEASON: Record<WeatherKind, [number, number]> = {
   blizzard: [335, 75], tornado: [100, 210], derecho: [100, 210], hail: [140, 240], heat_wave: [180, 240],
   flood: [60, 170], lightning_fire: [180, 260], ice_storm: [335, 60], hurricane_remnants: [220, 290],
   flash_flood: [185, 260], windstorm: [290, 50],
 };
 /** Where a region's season differs from the usual. */
-const REGION_SEASON: Partial<Record<RegionId, Partial<Record<WeatherKind, [number, number]>>>> = {
+export const REGION_SEASON: Partial<Record<RegionId, Partial<Record<WeatherKind, [number, number]>>>> = {
   // the desert's heat comes in June, before the monsoon
   desert: { heat_wave: [155, 215] },
   // Appalachian woods burn in the dry leaf-fall (Gatlinburg, Nov 2016)
@@ -146,12 +148,12 @@ export function odds(s: GameState, doy: number): Partial<Record<WeatherKind, num
 }
 
 /** Warning a day ahead (watches and forecasts); hail and blizzards come with a same-day warning. */
-const AHEAD: Record<WeatherKind, number> = { blizzard: 1, tornado: 1, derecho: 1, hail: 0, heat_wave: 1, flood: 1, lightning_fire: 0, ice_storm: 1, hurricane_remnants: 2, flash_flood: 0, windstorm: 1 };
-const LASTS: Record<WeatherKind, [number, number]> = {
+export const AHEAD: Record<WeatherKind, number> = { blizzard: 1, tornado: 1, derecho: 1, hail: 0, heat_wave: 1, flood: 1, lightning_fire: 0, ice_storm: 1, hurricane_remnants: 2, flash_flood: 0, windstorm: 1 };
+export const LASTS: Record<WeatherKind, [number, number]> = {
   blizzard: [2, 4], tornado: [0, 0], derecho: [0, 0], hail: [0, 0], heat_wave: [3, 5], flood: [1, 2], lightning_fire: [1, 1],
   ice_storm: [2, 4], hurricane_remnants: [1, 2], flash_flood: [0, 0], windstorm: [1, 2],
 };
-const WARN: Record<WeatherKind, string> = {
+export const WARN: Record<WeatherKind, string> = {
   blizzard: 'Blizzard warning for the county: heavy snow and drifting starting tomorrow.',
   tornado: 'Tornado watch for the county tomorrow afternoon.',
   derecho: 'Severe storm watch tomorrow: a line of damaging winds coming across the state.',
@@ -181,12 +183,15 @@ function cracksGlass(s: GameState, r: () => number, chance: number, by: string, 
 }
 
 function damage(s: GameState, st: Structure, share: number, what: string, out: string[], roofOnly = false): void {
+  // under a standing, powered arcology the storm, the water, the fire and the snow load do nothing (sim/domeShelter.ts)
+  if (domeImmune(s, 'storm', { structure: st })) { out.push(`${what} ${shelterLine('storm')}`); return; }
   const stages = blueprintOf(st).stages;
   const roof = stages.findIndex(x => x.id === 'roof');
-  knockBack(s, st, roof >= 0 ? roof : stages.length - 1);
+  knockBack(s, st, roof >= 0 ? roof : stages.length - 1, 'storm damage');
   // a snow-load collapse takes the roof, not the rooms under it: a new roof makes the house a home again (construction.ts)
   if (roofOnly && roof >= 0 && isHome(st.kind)) st.kept = true;
-  out.push(`${what} The ${label(st.kind)} has to be ${roof >= 0 ? 're-roofed' : 'redone'}.`);
+  const ground = GROUND_ARRAYS.includes(st.kind);
+  out.push(`${what} The ${label(st.kind)} ${ground ? 'lost its panels: new ones have to be mounted' : `has to be ${roof >= 0 ? 're-roofed' : 'redone'}`}.`);
   const paid = insuranceClaim(s, st, share);
   if (paid) out.push(paid);
 }
@@ -212,6 +217,7 @@ function hit(s: GameState, e: WeatherEvent, r: () => number, out: string[]): voi
     for (const p of s.people) {
       const n = s.personState.find(x => x.id === p.id)?.needs;
       if (!n || n.died != null || r() > 0.08) continue;
+      if (domeImmune(s, 'storm', { personId: p.id })) continue;
       if (safe) { out.push(`${p.first} was in the cellar when it hit and came out fine.`); continue; }
       n.hurt.push({ what: 'hurt by flying debris in the storm', sev: 30 });
       out.push(`${p.first} was hurt by flying debris.`);

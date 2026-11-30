@@ -21,6 +21,7 @@ import { getViolence, poolRadius, spatter, stain, woundSpot } from './bloodFx';
 import { buildVehicle } from '../props/vehicleGeometry';
 import { InvasionFx } from './InvasionFx';
 import { ShellFx } from './ShellFx';
+import { HeavyFx, buildTank, buildBombTruck, buildWeapon } from './HeavyFx';
 import { SceneProps } from './SceneProps';
 
 const RUN = 1.1;          // world units / s (≈ 6.5 m/s)
@@ -130,6 +131,8 @@ export class BattleRenderer {
   /** The invasion look: the ramming truck, the charge, the debris (game/battle/InvasionFx.ts). */
   readonly invasion: InvasionFx;
   readonly shellFx: ShellFx;
+  /** Heavy weapons against a sealed shell (visual only, idle cost zero; QA and the cutscene use it). */
+  readonly heavy: HeavyFx;
   /** The door leaf, the loot packs and the set fires (game/battle/SceneProps.ts). */
   readonly props: SceneProps;
   battle: Battle | null = null;
@@ -237,6 +240,7 @@ export class BattleRenderer {
       boom: (x, y, z, r, dust) => this._boom(x, y, z, r, dust), shake: v => { this.shake = Math.max(this.shake, v); }, gap: (id, at, w) => this.onGap?.(id, at, w),
     });
     this.shellFx = new ShellFx(this._group, { ground, puff: (p, r0, r1, life, rise, color, o0, glow) => this._puff(p, r0, r1, life, rise, color, o0, glow), flash: (p, k, c) => this._flash(p, k, c), shake: v => { this.shake = Math.max(this.shake, v); }, tracer: (a, b) => this._tracer(a, b) });
+    this.heavy = new HeavyFx(this._group, { ground, puff: (p, r0, r1, life, rise, color, o0, glow) => this._puff(p, r0, r1, life, rise, color, o0, glow), flash: (p, k, c) => this._flash(p, k, c), shake: v => { this.shake = Math.max(this.shake, v); }, tracer: (a, b) => this._tracer(a, b) });
     this.props = new SceneProps(this._group, { ground, puff: (p, r0, r1, life, rise, color, o0, glow) => this._puff(p, r0, r1, life, rise, color, o0, glow), flash: (p, k, c) => this._flash(p, k, c), glow: (i, p, k, c) => { const l = this._glows[i]; if (l) { l.position.copy(p); l.color.setHex(c); l.intensity = k; l.distance = 3 + k * 0.5; } }, shake: v => { this.shake = Math.max(this.shake, v); } });
     this.props.centerOf = () => ({ x: this._center.x, z: this._center.z });
     this._trGeo.setAttribute('position', new THREE.BufferAttribute(this._trPos, 3).setUsage(THREE.DynamicDrawUsage));
@@ -273,6 +277,16 @@ export class BattleRenderer {
   get playing(): boolean { return this.battle !== null; }
   /** Frozen at time 0: the cutscene's lead-in shows the cast in place before the first shot is fired. */
   hold = false;
+  /** While held, a unit sent with `walkTo` still walks (the lock-it-down beat: someone runs to the gate control while the crew stays frozen in place). */
+  holdWalk = false;
+  /** Send one unit walking (speed in units per second); during the hold it is the only one that moves. */
+  walkTo(id: string, x: number, z: number, speed: number): void { const u = this._units.get(id); if (u && !u.dead) { u.tx = x; u.tz = z; u.speed = speed; } }
+  /** Put a unit down at (x, z) at once (the lock beat starts the runner within a few steps of the control). */
+  placeUnit(id: string, x: number, z: number): void { const u = this._units.get(id); if (u) { u.x = u.tx = x; u.z = u.tz = z; } }
+  /** Back to where the battle put the unit at time 0 (the lock beat is over; the fight's own moves start from there). */
+  restoreUnit(id: string): void { const u = this._units.get(id); if (u) { u.x = u.tx = u.def.x; u.z = u.tz = u.def.z; u.speed = RUN; } }
+  /** A line spoken outside the timeline (the lock beat's): shown with the others, newest last. */
+  speak(who: string | undefined, text: string): void { this.lines = [...this.lines, { who, text }].slice(-4); }
   /** Whether the sky is dark for this fight (the player sets it from the clock before `play`): decides the clothes and the rim. Unset: the battle's own night flag. */
   lightNight: boolean | null = null;
 
@@ -389,7 +403,7 @@ export class BattleRenderer {
   private _vehicle: THREE.Group | null = null;
 
   stop(): void {
-    this.invasion.end(); this.shellFx.end();
+    this.invasion.end(); this.shellFx.end(); this.heavy.end();
     this.props.end();
     if (this._vehicle) { this._group.remove(this._vehicle); this._vehicle.traverse(o => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).geometry.dispose(); }); this._vehicle = null; }
     for (const m of this._marks) { this._group.remove(m.sprite); m.sprite.material.dispose(); }
@@ -421,7 +435,7 @@ export class BattleRenderer {
   update(dt: number): void {
     const b = this.battle;
     if (!b) return;
-    if (this.hold) { this._moveUnits(0); return; }
+    if (this.hold) { this._moveUnits(this.holdWalk ? dt : 0); return; }
     if (this.time < this._slowUntil) dt *= this._rate;
     this.time += dt;
     while (this._cursor < b.events.length && b.events[this._cursor].t <= this.time) this._apply(b.events[this._cursor++]);
@@ -430,6 +444,7 @@ export class BattleRenderer {
     if (this._endAt >= 0 && this.time - this._endAt > END_HOLD) { this.stop(); this.onEnd?.(); return; }
     this._moveUnits(dt);
     this.invasion.update(dt);
+    this.heavy.update(dt);
     this.props.update(dt, id => { const u = this._units.get(id); return u ? { x: u.x, y: u.y, z: u.z, rot: u.rot, dead: u.dead, gone: u.gone } : null; });
     this._tickFx(dt);
     if (this._alarm) this._alarm.intensity = this._alarmOn ? (0.5 + 0.5 * Math.sin(this.time * 9)) * 6 : 0;
@@ -601,6 +616,20 @@ export class BattleRenderer {
         this.shellFx.onDomeShot(e, p0, chest);
         // the round that comes back rocks him: down on a knee for a moment, then up (no wound: nothing in the fight changes)
         if (e.bounce === 'back') { u.proneUntil = this.time + (e.down ?? 2); u.limp = true; this.shake = Math.max(this.shake, 0.06); }
+        break;
+      }
+      case 'heavy': {
+        // a heavy weapon against the sealed shell (sim/dome/heavyFire.ts): a prop driven or set up for it, the shot, the burst on the shell; the shell takes no mark
+        const u = U_(e.unit);
+        if (u && !u.dead) { u.rot = Math.atan2(e.x - u.x, e.z - u.z); u.armed = true; u.aimUntil = this.time + 1.4; u.tx = u.x; u.tz = u.z; u.crouch = false; }
+        const T = THREE, gy = this._ground(e.fx, e.fz), yaw = Math.atan2(-e.ox, -e.oz);
+        const P = new T.Vector3(e.x, this._ground(e.x, e.z) + e.y, e.z), n = new T.Vector3(e.ox, 0, e.oz);
+        let from = new T.Vector3(e.fx, gy + 0.22, e.fz), delay = 0.3;
+        const place = (o: THREE.Object3D, ttl: number, y = 0) => { o.position.set(e.fx, gy + y, e.fz); o.rotation.y = yaw; if (y) o.scale.setScalar(1.8); this.heavy.temp(o, ttl); o.updateMatrixWorld(true); return o; };
+        if (e.weapon === 'tank') { const o = place(buildTank(), e.hold); from = (o.userData.turret as THREE.Object3D).localToWorld((o.userData.muzzle as THREE.Vector3).clone()); delay = 1.0; }
+        else if (e.weapon === 'vbied') { place(buildBombTruck(), e.hold); from = new T.Vector3(e.fx, gy + 0.1, e.fz); delay = Math.max(0.5, e.hold - 0.3); }
+        else if (e.weapon === 'rpg' || e.weapon === 'amr' || e.weapon === 'hmg' || e.weapon === 'mortar') { const o = place(buildWeapon(e.weapon), 6, 0.17); const m = o.userData.muzzle as THREE.Vector3 | undefined; from = m ? o.localToWorld(m.clone()) : o.localToWorld(new T.Vector3(0, 0.02, 0.06)); }
+        this.heavy.fire(e.weapon, from, P, n, delay);
         break;
       }
       case 'gesture': {

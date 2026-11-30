@@ -6,19 +6,22 @@
  * advances once, by the plan's length).
  */
 import { domeShotGround, type DomeFloor } from './cameraObstacles';
+import type { Shell } from './domeStruts';
 import { useGameStore } from '../../store/gameStore';
 import { useBattleStore } from '../../store/battleStore';
 import { useCutsceneView } from '../../store/cutsceneStore';
 import type { CutsceneState } from '../../store/gameStore';
 import { hourAfter, locate, sceneCaption, sceneWindow } from '../../sim/siege';
 import { lightLabel } from './lightLabel';
-import { Director, auditPose, chestOf, poseAt, type PoseAudit, type V3, type Box } from './director';
+import { Director, auditPose, chestOf, poseAt, type PoseAudit, type V3, type Box, type Shot } from './director';
 import type { BattleRenderer } from './BattleRenderer';
 import type { Battle } from '../../sim/battleTypes';
 import { interiorShot, type CrewPos, type DoorBeat } from './interiorShot';
 import { breachShot } from './breachShot';
 import { liveBreach } from './liveBreach';
 import { setViewPeel } from '../../engine/world/trees/viewPeel';
+import { lockPose, type LockPlan, type LockPose } from '../../sim/lockdown';
+import { lockShot, type GateSpot } from './lockShot';
 
 export interface PlayerDeps {
   battle: BattleRenderer;
@@ -31,10 +34,14 @@ export interface PlayerDeps {
   obstacles?: () => Box[];
   /** Domes on the place: the shot camera stays above the embankment under their feet. */
   domes?: () => DomeFloor[];
+  /** The frame ribs of the domes standing (cameraObstacles / domeStruts): the camera keeps off them. */
+  shells?: () => Shell[];
   /** Last-minute cinematic work on a scene's battle before it plays (the invasion's break and house fight: sim/breach.ts, sim/houseAssault.ts); cached per battle. */
   prepare?: (b: Battle) => Battle;
   /** The roofs off (the cutaway view) while the fight is inside the house, and back after. */
   cutaway?: (on: boolean) => void;
+  /** The place's gates (lock it down, sim/lockdown.ts): `begin` makes every gate leaf a pivot standing open, `set` shuts them (0 open, 1 shut; `latched` turns the lamps red), `end` puts the plain gates back. */
+  gates?: { begin(): void; end(): void; set(closed: number, latched: boolean): void; stage(): GateSpot | null };
 }
 
 export class CutscenePlayer {
@@ -70,8 +77,10 @@ export class CutscenePlayer {
     this._real = 0; this._startedScene = -1; this._done = false; this._time = 0; this._lastKind = '';
     this._dir = new Director(this.d.seed);
     this._boxes = this.d.obstacles?.() ?? [];
-    this._dir.setObstacles(this._boxes);
+    this._dir.setObstacles(this._boxes, this.d.shells?.() ?? []);
     this.active = true;
+    this._lockRunner = null; this._lockLine = '';
+    this.d.gates?.begin(); this.d.gates?.set(c.plan && !c.plan.scenes[0]?.lock?.openAtStart ? 1 : 0, !c.plan?.scenes[0]?.lock?.openAtStart);
     liveBreach.clear();
     this._publish(true);
   }
@@ -81,6 +90,7 @@ export class CutscenePlayer {
     this.active = false; this._c = null;
     this.d.battle.lightNight = null;
     liveBreach.clear(); this._setInside(false); setViewPeel(null);
+    this._endLock(); this.d.gates?.end();
     useCutsceneView.getState().set(null);
   }
 
@@ -113,6 +123,7 @@ export class CutscenePlayer {
     // the card between scenes holds everything still until it is answered
     if (c.offer != null) {
       this._time += dt;
+      this.d.gates?.set(1, true);
       this._endBattle(); setViewPeel(null);
       // (the picture behind the card is its own frame, from the compound's own side, not the last shot of the scene before: the card can stay up a while)
       const house = this.d.house(), k = c.offer;
@@ -176,6 +187,8 @@ export class CutscenePlayer {
       if (!this._done) { this._done = true; this._publish(true); this.d.commit(); }
       return null;
     }
+    // lock it down: the gate's pose for this moment (shut from the fight on), and the beat at the end of the first scene's lead-in
+    const lock = this._lockStep(plan.scenes[0]?.lock, loc.segment, this._real - loc.segment.real0, battle);
     // camera
     const house = this.d.house();
     const b = c.battles[loc.segment.scene];
@@ -190,10 +203,14 @@ export class CutscenePlayer {
     const inner = battle.playing ? (interiorShot(battle.battle?.invasion, battle.time, ground, this._boxes, this._focusOf(battle), this._doorBeats(battle), this._crewOf(battle)) ?? breachShot(battle.battle?.invasion, battle.time, ground, this._boxes)) : null;
     this._setInside(inner?.kind === 'house');
     this._peel(battle, ground);
-    if (inner) {
+    if (lock.shot) {
+      this._dir.shot = lock.shot; this._lastKind = 'lock';
+      shot = lock.shot;
+    } else if (inner) {
       this._dir.shot = inner; this._lastKind = 'interior';
       shot = inner;
     } else if (battle.playing) {
+      if (this._lastKind === 'lock') { this._dir.shot = null; this._lastKind = ''; }
       if (this._lastKind === 'interior') { this._dir.shot = null; this._lastKind = ''; }
       shot = this._dir.update(this._time, battle.actors(), battle.drainEvents(), house, ground);
     } else {
@@ -203,6 +220,46 @@ export class CutscenePlayer {
     this._publish(false);
     return poseAt(shot, this._time);
   }
+
+  /** QA: the gate's pose the last frame (sim/lockdown.ts lockPose). */
+  lastLock: LockPose | null = null;
+  private _lockRunner: { id: string; x0: number; z0: number } | null = null;
+  private _lockLine = '';
+  private _lockShotCache: Shot | null = null;
+  /** The pose of the gates now: drives the world's gate leaves, the runner, the lines and (during the beat) the camera. */
+  private _lockStep(plan: LockPlan | undefined, seg: { kind: 'gap' | 'lead' | 'fight' | 'tail'; scene: number; realLen: number }, t: number, battle: BattleRenderer): { pose: LockPose; shot: Shot | null } {
+    const pose = lockPose(plan, seg.scene, seg.kind, t, seg.realLen);
+    this.lastLock = pose;
+    this.d.gates?.set(pose.closed, pose.latched);
+    const b = plan?.beat;
+    if (!b || pose.beatT < 0 || pose.beatT >= b.real) {
+      // outside the beat: put the runner back where the battle placed him, and clear the beat's lines before the fight speaks
+      if (this._lockRunner) { battle.holdWalk = false; battle.restoreUnit(this._lockRunner.id); this._lockRunner = null; battle.lines = []; this._lockLine = ''; }
+      this._lockShotCache = null;
+      return { pose, shot: null };
+    }
+    const stage = this.d.gates?.stage() ?? null;
+    // the runner: within a few steps of the control, then walking to it over the walk
+    if (stage && b.runner && !this._lockRunner && pose.beatT >= b.walkAt) {
+      const u = battle.actors().find(a => a.id === b.runner!.id);
+      if (u) {
+        this._lockRunner = { id: u.id, x0: u.x, z0: u.z };
+        const dx = stage.control.x - u.x, dz = stage.control.z - u.z, d = Math.hypot(dx, dz), reach = 2.2;
+        if (d > reach) battle.placeUnit(u.id, stage.control.x - dx / d * reach, stage.control.z - dz / d * reach);
+        battle.holdWalk = true;
+        battle.walkTo(u.id, stage.control.x, stage.control.z, Math.min(1.6, Math.min(d, reach) / Math.max(0.5, b.closeAt - b.walkAt - 0.2)));
+      }
+    }
+    // the lines, in the speaker's own name
+    const text = pose.line ? `${pose.line.by}|${pose.line.text}` : '';
+    if (text !== this._lockLine) {
+      this._lockLine = text;
+      if (pose.line) battle.speak(pose.line.by === 'caller' ? b.caller?.id : b.runner?.id, pose.line.text);
+    }
+    if (!stage) return { pose, shot: null };
+    return { pose, shot: (this._lockShotCache ??= lockShot(stage, this._time, this.d.ground, this._boxes)) };
+  }
+  private _endLock(): void { this._lockRunner = null; this._lockShotCache = null; this._lockLine = ''; this.d.battle.holdWalk = false; }
 
   /** Tell the forest where the people are, so crowns between the lens and them shrink out of the way (viewPeel). */
   private _peel(battle: BattleRenderer, ground: (x: number, z: number) => number): void {
@@ -274,6 +331,7 @@ export class CutscenePlayer {
       gap: kind === 'gap' ? sceneCaption(plan, sc, 'gap', this.d.seed) : null,
       progress: Math.min(1, this._real / Math.max(1, plan.totalReal)),
       wake: kind === 'tail' && !!sc.wake,
+      lock: kind === 'lead' && (this.lastLock?.beatT ?? -1) >= 0,
     });
   }
 }

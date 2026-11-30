@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest';
+import { foldKey, pushLog } from './logDigest';
+import type { LogEntry } from './state';
+
+describe('log digest', () => {
+  it('folds a freeze / replumb loop into two counted lines', () => {
+    const log: LogEntry[] = [];
+    for (let i = 0; i < 43; i++) {
+      pushLog(log, 10 + i * 365, "The pipes froze and burst in the trailer: no running water until they're fixed.");
+      pushLog(log, 10 + i * 365 + 1, 'The trailer is plumbed: water on tap.');
+    }
+    expect(log).toHaveLength(2);
+    expect(log.find(e => e.text.startsWith('The pipes'))!.text).toContain('(x43, since day 11)');
+    expect(log.find(e => e.text.startsWith('The trailer'))!.fold!.n).toBe(43);
+  });
+  it('folds fog and forecast mornings but never a storm or a changed warning', () => {
+    const log: LogEntry[] = [];
+    for (let d = 0; d < 20; d++) {
+      pushLog(log, d, 'Valley fog this morning, 40 ft below the camp: a white sea down the hollow, clear air up here.');
+      pushLog(log, d, 'Forecast: a gray, overcast day tomorrow; solar will be poor.');
+    }
+    pushLog(log, 21, 'A storm is coming.');
+    pushLog(log, 22, 'A storm is coming.');
+    expect(log.filter(e => e.text.startsWith('A storm'))).toHaveLength(2);
+    expect(log.filter(e => e.fold?.n === 20)).toHaveLength(2);
+    expect(foldKey('Ash forecast: about 2 in')).toBeNull();
+  });
+  it('does not fold across a long gap and keeps the cap', () => {
+    const log: LogEntry[] = [];
+    pushLog(log, 0, 'Fog this morning: the camp is in it, sight 100 ft. The watch cannot see the drive until it lifts.');
+    pushLog(log, 200, 'Fog this morning: the camp is in it, sight 100 ft. The watch cannot see the drive until it lifts.');
+    expect(log).toHaveLength(2);
+    for (let i = 0; i < 100; i++) pushLog(log, 300 + i, `Line ${i}`);
+    expect(log).toHaveLength(60);
+  });
+});

@@ -15,12 +15,13 @@ import * as THREE from 'three';
 import { CELL, type KitPieceDef } from './kit';
 import { box, Parts, type BuildOpts } from './shell';
 import { vehicleYard } from './vehicleYardGen';
+import { buildLeaves } from '../fx/gateRig';
 import { GARAGE_GATE_W, GARAGE_H, SLOT_X_M } from '../../sim/garage';
 
 const M = 1 / 6;
 
-function gateGarage(def: KitPieceDef, seed = 1): THREE.Group {
-  const p = new Parts(seed);
+function gateGarage(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Group {
+  const p = new Parts(seed, opts);
   const W = def.cellsX * CELL, D = def.cellsZ * CELL, H = GARAGE_H, gw = GARAGE_GATE_W, T = 0.05;
   const hw = W / 2, hd = D / 2, hg = gw / 2;
   const doorW = 3.2 * M, doorH = 3.0 * M;
@@ -71,8 +72,12 @@ function gateGarage(def: KitPieceDef, seed = 1): THREE.Group {
     for (let k = 1; k < 7; k++) p.add('iron', box(0.008, leafH - 0.04, 0.012, sg * (hg * k / 7), 0.04, -hd + 0.044), 'openings');
     p.add('iron', box(hg - 0.01, 0.014, 0.02, lx, 0.025 + leafH * 0.5, -hd + 0.044), 'openings');
     p.add('paint_yellow', box(hg - 0.012, 0.012, 0.016, lx, 0.025 + leafH - 0.04, -hd + 0.036), 'openings');
-    // the inner leaf, open against the passage wall
-    p.add('steel', box(0.014, leafH, hg - 0.02, sg * (hg - 0.02), 0.025, hd - 0.03 - (hg - 0.02) / 2), 'openings');
+    // the inner leaf, open against the passage wall (while a raid plays: a pivot hinged on the compound-side jamb that swings across the passage, game/fx/gateRig.ts)
+    if (opts.rig) {
+      const L = hg - 0.02;
+      opts.rig.add({ gate: 'garage', kind: 'swing', yaw: 0, at: [sg * (hg - 0.02), 0.025, hd - 0.03], open: Math.PI / 2, closed: sg > 0 ? Math.PI : 0, shadow: true,
+        pieces: [['steel', new THREE.BoxGeometry(L, leafH, 0.014).translate(L / 2, leafH / 2, 0)], ['iron', new THREE.BoxGeometry(L, 0.014, 0.02).translate(L / 2, leafH * 0.5, 0)]] });
+    } else p.add('steel', box(0.014, leafH, hg - 0.02, sg * (hg - 0.02), 0.025, hd - 0.03 - (hg - 0.02) / 2), 'openings');
   }
   p.add('iron', box(gw + 0.1, 0.03, 0.03, 0, H - 0.12, -hd + 0.01), 'openings');
 
@@ -116,6 +121,7 @@ function gateGarage(def: KitPieceDef, seed = 1): THREE.Group {
 
   p.collide({ x0: -hw, z0: -hd, x1: -hg, z1: hd }, { x0: hg, z0: -hd, x1: hw, z1: hd });
   const g = p.finish();
+  if (opts.rig) { const lg = buildLeaves(opts.rig); if (lg) g.add(lg); }
   g.userData.keep = ['frame'];
   g.userData.chimneyTop = null;
   return g;
@@ -126,8 +132,8 @@ function gateGarage(def: KitPieceDef, seed = 1): THREE.Group {
  * the garage), a double drive gate in the far fence, two rows of three marked bays for the fleet (sim/farm.ts bay slots: vehicles park here), concrete curbs,
  * gate piers with lamps. Local frame: origin at the footprint center on the pad; -z is the wall side (open), +z the road side with the gate.
  */
-function motorCourt(def: KitPieceDef, seed = 1): THREE.Group {
-  const p = new Parts(seed);
+function motorCourt(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Group {
+  const p = new Parts(seed, opts);
   const W = def.cellsX * CELL, D = def.cellsZ * CELL, hw = W / 2 - 0.03, hd = D / 2 - 0.03, H = 2.4 * M, gate = 0.84;
   p.layer = 'stakes';
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.add('trim', box(0.012, 0.09, 0.012, sx * hw, -0.02, sz * hd));
@@ -160,6 +166,13 @@ function motorCourt(def: KitPieceDef, seed = 1): THREE.Group {
     p.add('lamp', box(0.3 * M, 0.3 * M, 0.3 * M, sx * (gate / 2 + 0.03), 3.2 * M, hd));
     // the leaf, swung open inward against the fence: a frame of two rails and bars every 0.66 m
     const hx = sx * (gate / 2 - 0.045), len = gate / 2 - 0.05;
+    if (opts.rig) {
+      // while a raid plays the leaf is a pivot hinged on the pier: it swings from standing open against the fence to across the drive
+      const pieces: Array<['iron', THREE.BufferGeometry]> = [['iron', new THREE.BoxGeometry(len, 0.05 * M, 0.05 * M).translate(len / 2, 0.3 * M + 0.025 * M, 0)], ['iron', new THREE.BoxGeometry(len, 0.06 * M, 0.05 * M).translate(len / 2, 2.0 * M + 0.03 * M, 0)]];
+      for (let k = 0; k <= 8; k++) pieces.push(['iron', new THREE.BoxGeometry(0.025 * M, 2.0 * M - 0.2 * M, 0.025 * M).translate(len * k / 8, 0.2 * M + (2.0 * M - 0.2 * M) / 2, 0)]);
+      opts.rig.add({ gate: 'court', kind: 'swing', yaw: 0, at: [hx, 0, hd - 0.03], open: Math.PI / 2, closed: sx > 0 ? Math.PI : 0, shadow: true, pieces });
+      continue;
+    }
     p.add('iron', box(0.05 * M, 0.05 * M, len, hx, 0.3 * M, hd - len - 0.03));
     p.add('iron', box(0.05 * M, 0.06 * M, len, hx, 2.0 * M, hd - len - 0.03));
     for (let k = 0; k <= 8; k++) p.add('iron', box(0.025 * M, 2.0 * M - 0.2 * M, 0.025 * M, hx, 0.2 * M, hd - 0.03 - len * k / 8));
@@ -183,6 +196,7 @@ function motorCourt(def: KitPieceDef, seed = 1): THREE.Group {
   p.add('paint_red', box(0.3 * M, 0.2 * M, 0.02 * M, gate / 2 + 0.2, 0.9 * M, hd - 0.1 + 0.15 * M));
   for (const [x0, z0, x1, z1] of [[-hw, -hd, -hw + 0.03, hd], [hw - 0.03, -hd, hw, hd], [-hw, hd - 0.03, -gate / 2, hd], [gate / 2, hd - 0.03, hw, hd]] as const) p.collide({ x0, z0, x1, z1 });
   const g = p.finish();
+  if (opts.rig) { const lg = buildLeaves(opts.rig); if (lg) g.add(lg); }
   g.userData.chimneyTop = null;
   g.userData.keep = ['frame', 'rafters'];
   return g;

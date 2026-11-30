@@ -18,6 +18,7 @@
  * few, small and far apart. Old saves have no `gate.waves`: they play as before. Deterministic in the seed; pure.
  */
 import { mulberry32 } from './rng';
+import { diffOf, type Difficulty } from './difficulty';
 
 /** Every balance guess in one table (named so they can be tuned together). */
 export const WAVE = {
@@ -25,7 +26,7 @@ export const WAVE = {
   FIRST: 14,
   FIRST_JIT: 0.35,
   /** Days of quiet between one wave and the next at wave 1 (at Standard; scaled by the lull weight). */
-  LULL: 52,
+  LULL: 60,
   /** The lull shortens by this share by the time the waves have peaked (the world is more desperate), and never drops under LULL_MIN days. */
   LULL_SHRINK: 0.3,
   LULL_JIT: 0.25,
@@ -35,7 +36,7 @@ export const WAVE = {
   /** Days of warning signs before a wave: smoke at WARN, radio chatter at WARN-1, an empty road on the last day. */
   WARN: 3,
   /** Crew size: up to this much bigger at the peak wave (x the difficulty's wave weight). */
-  HEADS_ESC: 0.7,
+  HEADS_ESC: 0.5,
   /** Crew size: up to this much bigger against a fully defended place (strength 0 = no change). Doubled in the walls/hide balance pass (crews scale with the player's fortification; a taller wall still pays). */
   HEADS_DEF: 0.3,
   /** Kit (grenades, plate, automatic rifles, a rocket via sim/adaptive.extraKit): the `adapt` number a peak wave carries at weight 1 and full defense; half of it without any. */
@@ -47,7 +48,11 @@ export const WAVE = {
    * fading to nothing by wave OPEN_WAVES + 1, for Standard only (Cozy's waves are already small, Hardcore's are the design: no opener).
    */
   OPEN: 0.25,
-  OPEN_WAVES: 3,
+  OPEN_WAVES: 5,
+  /** Civil war: the draft, the quotas and the ridge sniper already bleed the household, so the quiet between waves is this much longer there (balance pass 3; on top of the difficulty's lull). */
+  CIVIL_WAR_LULL: 2.4,
+  /** Civil war on Standard: the front stalemates this many days after the hit and no wave is sent after that (balance pass 4). Hardcore and Cozy keep their waves. */
+  CIVIL_WAR_STALEMATE: 40,
   /** The Hardcore weight caps the heads multiplier here, so a wave never more than doubles a crew. */
   HEADS_CAP: 2.1,
 } as const;
@@ -87,6 +92,16 @@ export function openerFactor(n: number, weight: number): number {
   const fade = clamp01(1 - (n - 1) / WAVE.OPEN_WAVES), scale = weight >= 1 ? clamp01((1.4 - weight) / 0.4) : 0;
   return 1 - WAVE.OPEN * fade * scale;
 }
+
+/** The lull weight for a run: the difficulty's, longer in a civil war (WAVE.CIVIL_WAR_LULL). */
+export const lullOf = (d: { difficulty?: Difficulty; kind?: string | null }): number => diffOf(d).lull * (d.kind === 'civil_war' ? WAVE.CIVIL_WAR_LULL : 1);
+
+/**
+ * The first day with no waves: in a Standard civil war the front stalemates (WAVE.CIVIL_WAR_STALEMATE days after the hit) and the crews stop coming.
+ * Infinity for every other scenario and difficulty, so those schedules are untouched.
+ */
+export const waveEndDay = (d: { difficulty?: Difficulty; kind?: string | null; hitAt: number }): number =>
+  d.kind === 'civil_war' && (d.difficulty ?? 'standard') === 'standard' ? Math.floor(d.hitAt) + WAVE.CIVIL_WAR_STALEMATE : Infinity;
 
 /** Crew-size factor for wave `n` against a place of defensive strength `ds` (0-1), at the difficulty's wave weight. 1 = the crew as rolled. */
 export function crewFactor(n: number, ds: number, weight: number): number {

@@ -24,7 +24,7 @@ import { diffOf } from './difficulty';
 import { lifeOf, localsOf } from './neighborLife';
 import { barterOf } from './barter';
 import {
-  CHECKPOINT, DRAFT, FACTION, SCARED_LINES, DESERTER_LINES, TIER_NAME, draftPrice, draftable, informantFraction, isInformant, otherFaction, papersOdds, requisitionShare,
+  CHECKPOINT, DRAFT, FACTION, SCARED_LINES, DESERTER_LINES, TIER_NAME, draftPrice, draftable, returnOffset, informantFraction, isInformant, otherFaction, papersOdds, requisitionShare,
   quotaOf, reprisal, searchChance, shortWeightCaught, WAR_INFORM_P, REQ, type Faction, type Front, type TierClock, type WarKind,
 } from './occupation';
 import { INVADERS, pickInvader, type InvaderDef } from './invaders';
@@ -335,7 +335,7 @@ export function orderLabels(s: GameState, e: Encounter): Partial<Record<Stance, 
       const labor = s.disaster.kind === 'invasion', pr = draftPrice(kindOf(s), since(s), 0.5), who = e.people?.[0];
       const found = 1 - Math.pow(1 - DRAFT.HIDE_FOUND * (1 - 0.5 * conceal(s)), 3);
       return {
-        pay: L(labor ? `Send ${who?.first ?? 'them'} to the detail` : `Let ${who?.first ?? 'him'} report`, labor ? `Gone ${DRAFT.LABOR_DAYS} days; the family is safe and the committee is not told. Back after.` : 'He goes to the line. Safe for the family, standing with whoever holds the road; he may come home on leave around day 60, or never.'),
+        pay: L(labor ? `Send ${who?.first ?? 'them'} to the detail` : `Let ${who?.first ?? 'him'} report`, labor ? `Gone ${DRAFT.LABOR_DAYS} days; the family is safe and the committee is not told. Back after.` : ((s.disaster.difficulty ?? 'standard') === 'standard' ? `He goes to the line. Safe for the family, standing with whoever holds the road; he comes home on leave in about ${DRAFT.STANDARD_LEAVE[0]} to ${DRAFT.STANDARD_LEAVE[1]} days.` : 'He goes to the line. Safe for the family, standing with whoever holds the road; he may come home on leave around day 60, or never.')),
         hide: L(`Hide ${who?.first ?? 'him'}`, `They search three times: found ${inTen(found)}. Found: he goes anyway, and the family pays a fine and is marked.`),
         flag_pay: L('Pay the way out', `${pr.silver} oz of silver or ${usd(pr.usd)}${labor ? ` (${invaderIn(s)?.laborPrice ?? 'an officer'})` : ''}. ${payHow(s, pr.usd) ? `You would pay ${payLine(s, pr.usd)}.` : 'You cannot cover it.'}`),
         take_in: L('Send the elder instead', 'The elder goes in his place. The detail takes it, and the elder does not come back the same.'),
@@ -566,11 +566,11 @@ function resolveDraft(s: GameState, e: Encounter, stance: Stance, r: () => numbe
   const f = fxOf(s), labor = s.disaster.kind === 'invasion', d = since(s), who = e.people?.[0];
   f.lastDraft = d;
   if (!who) return out('Nothing came of it', 'The notice was for someone who is not here.', 'mixed', []);
-  const holder = f.front?.holder, retOff = labor ? DRAFT.LABOR_DAYS : (r() < 0.5 ? DRAFT.LEAVE_DAY + Math.floor(r() * 21) : null);
+  const holder = f.front?.holder, retOff = labor ? DRAFT.LABOR_DAYS : returnOffset('civil_war', r, s.disaster.difficulty ?? 'standard');
   if (stance === 'pay') {
     sendAway(s, who.id, retOff === null ? null : d + retOff, labor ? 'work detail' : 'line');
     if (holder) { const st = (f.standing ??= { compact: 50, alliance: 50 }); st[holder] = clamp(st[holder] + 8, 0, 100); (f.collab ??= { compact: 0, alliance: 0 })[holder]++; }
-    return out(`${who.first} goes`, `${who.first} packed a bag and did not say much. ${labor ? `The truck brought no word for ${DRAFT.LABOR_DAYS} days.` : retOff === null ? 'There was no word of leave.' : `They said leave comes around day ${DRAFT.LEAVE_DAY}.`}`, 'mixed', []);
+    return out(`${who.first} goes`, `${who.first} packed a bag and did not say much. ${labor ? `The truck brought no word for ${DRAFT.LABOR_DAYS} days.` : retOff === null ? 'There was no word of leave.' : (s.disaster.difficulty ?? 'standard') === 'standard' ? `They said leave comes in about ${DRAFT.STANDARD_LEAVE[0]} to ${DRAFT.STANDARD_LEAVE[1]} days.` : `They said leave comes around day ${DRAFT.LEAVE_DAY}.`}`, 'mixed', []);
   }
   if (stance === 'hide') {
     const per = DRAFT.HIDE_FOUND * (1 - 0.5 * conceal(s));

@@ -12,17 +12,22 @@ import { ActionBar } from './hud/ActionBar';
 import { T, tv } from './hud/tokens';
 import { WhatToDoCard } from './hud/WhatToDoCard';
 import { DrawerHeader } from './hud/DrawerHost';
+import { QUALITY_TITLE } from '../engine/perf/qualityHelp';
 import { BoardDrawer } from './hud/BoardDrawer';
+import { FieldGuide } from './hud/FieldGuide';
 import { LayoutAStyle } from './hud/LayoutAStyle';
 import { TitleCards } from './hud/TitleCards';
 import { MaybePages, Page } from './hud/SubPages';
 import { FARM_VIEWS, type FarmView } from './hud/farmViews';
 import { drawerFrame, useDrawerKeys, useHintBottom, useWindowSize } from './hud/drawerHooks';
+import { cameraHint, goalChipOnly } from './hud/cameraHud';
+import { useCameraHud } from './hud/useCameraHud';
 import { useDrawerStore } from '../store/drawerStore';
 import { BAR_H, barBottom, hostOf, type DrawerId } from './hud/drawerRegistry';
 import { CAMERAS, CAMERA_TIP, VIEWS } from './hud/viewOptions';
 import { unscripted } from '../sim/godMode';
-import { TERRAIN_LEGEND, type TerrainMode } from '../game/terrain/TerrainOverlay';
+import { PALETTE_IDS, PALETTE_LABEL, PALETTE_TIP, type PaletteId } from './palette';
+import { TERRAIN_LEGEND, terrainLegendText, type TerrainMode } from '../game/terrain/TerrainOverlay';
 import { stormOutage } from '../sim/weatherThreats';
 import { fogLineFor } from '../sim/fogFx';
 import { PersonInsight, PeopleSection, MedicalSection, ClassesSection } from './PeoplePanel';
@@ -91,6 +96,8 @@ import { canRigMines, rigMines } from '../sim/battle';
 import { canJoin } from '../sim/aftermath';
 import { THREAT_NAME } from '../sim/threatState';
 import { MILESTONE_COUNT, MILESTONE_NAME, PART_LABEL, generations } from '../sim/lineage';
+import { nextTier, tierOfScore } from '../sim/peaceProjects';
+import { foundedProgress } from '../sim/founded';
 import { daysOfFood, KCAL, needOf } from '../sim/needs';
 import { starveWarning } from '../sim/starvation';
 import { effectiveDose } from '../sim/radiation';
@@ -136,7 +143,7 @@ function ViolenceSelect() {
   const [v, setV] = useState<Violence>(getViolence());
   return (
     <select value={v} onChange={e => { const x = e.target.value as Violence; setViolence(x); setV(x); }} title="Raid scenes: Graphic shows blood and wounds; Restrained leaves them out (the fall and the grief stay)" aria-label="Violence in raid scenes" data-testid="violence-select">
-      <option value="graphic">Graphic</option><option value="restrained">Restrained</option>
+      <option value="graphic">Raid blood: shown</option><option value="restrained">Raid blood: left out</option>
     </select>
   );
 }
@@ -145,10 +152,10 @@ function NamesSelect() {
   const [n, setN] = useState(getNames()), [p, setP] = useState(getPips());
   return (<>
     <select value={n ? 'on' : 'off'} onChange={e => { const on = e.target.value === 'on'; setNames(on); setN(on); }} title="Raid scenes: show each defender's first name over their head" aria-label="Names in raid scenes" data-testid="names-select">
-      <option value="on">Names on</option><option value="off">Names off</option>
+      <option value="on">Raid names: on</option><option value="off">Raid names: off</option>
     </select>
     <select value={p ? 'on' : 'off'} onChange={e => { const on = e.target.value === 'on'; setPips(on); setP(on); }} title="Raid scenes: a small dot beside each name (green fine, amber wounded, red down, cross dead, gray held)" aria-label="Status pips in raid scenes" data-testid="pips-select">
-      <option value="on">Status pips on</option><option value="off">Status pips off</option>
+      <option value="on">Raid status dots: on</option><option value="off">Raid status dots: off</option>
     </select>
   </>);
 }
@@ -167,17 +174,18 @@ const SIGHT_LEGEND: Record<'road' | 'ridge' | 'night', string> = {
 
 /** "Click a point" for the viewshed overlay, which draws nothing until a spot on the ground is picked (always on screen, whatever panels are open). */
 function SightHint() {
-  const on = useWorldStore(s => s.sightMode === 'viewshed' && !s.sightPicked), bottom = useHintBottom(64);
-  if (!on) return null;
-  return <div data-testid="sight-hint" style={{ position: 'fixed', left: '50%', bottom, transform: 'translateX(-50%)', color: '#f2ecd8', background: 'rgba(20,22,18,0.86)', border: '1px solid rgba(240,230,190,0.4)', borderRadius: 6, padding: '6px 16px', fontSize: 14, pointerEvents: 'none', zIndex: 20, whiteSpace: 'nowrap' }}>Click a point on the ground to see what can be seen from there (Shift-click: from a 33 ft tower)</div>;
+  const on = useWorldStore(s => s.sightMode === 'viewshed' && !s.sightPicked), viewOpen = useWorldStore(s => s.viewOpen), bottom = useHintBottom(64);
+  if (!on || (viewOpen && window.innerWidth < 760)) return null;   // on a phone the View box fills that strip: the hint comes back when it closes
+  return <div data-testid="sight-hint" style={{ position: 'fixed', left: '50%', bottom, transform: 'translateX(-50%)', color: '#f2ecd8', background: 'rgba(20,22,18,0.86)', border: '1px solid rgba(240,230,190,0.4)', borderRadius: 6, padding: '6px 16px', fontSize: 14, pointerEvents: 'none', zIndex: 20, maxWidth: 'calc(100vw - 32px)', textAlign: 'center', boxSizing: 'border-box' }}>Click a point on the ground to see what can be seen from there (Shift-click: from a 33 ft tower)</div>;
 }
 
 /** What the terrain colors mean (the Sun overlay was an unlabeled wash from above): one line, always on screen while a terrain overlay is up. Sun, shade, water and the rest need no click. */
 export function TerrainLegendChip() {
-  const mode = useWorldStore(s => s.terrainMode), bottom = useHintBottom(24);
-  if (mode === 'off') return null;
+  const mode = useWorldStore(s => s.terrainMode), viewOpen = useWorldStore(s => s.viewOpen), bottom = useHintBottom(24);
+  useWorldStore(s => s.palette);   // (the legend words follow the palette)
+  if (mode === 'off' || viewOpen) return null;   // the View box prints the same line under its Terrain buttons, and the chip sat on top of it
   return <div data-testid="terrain-legend" style={{ position: 'fixed', left: '50%', bottom, transform: 'translateX(-50%)', maxWidth: 'min(640px, calc(100vw - 32px))', color: '#f2ecd8', background: 'rgba(20,22,18,0.86)', border: '1px solid rgba(240,230,190,0.3)', borderRadius: 6, padding: '4px 12px', fontSize: 12, textAlign: 'center', pointerEvents: 'none', zIndex: 20 }}>
-    <b>{TERRAIN_LEGEND[mode].label}:</b> {TERRAIN_LEGEND[mode].legend}
+    <b>{TERRAIN_LEGEND[mode].label}:</b> {terrainLegendText(mode)}
   </div>;
 }
 
@@ -271,6 +279,7 @@ export function Hud() {
   const supPage = useDrawerStore(d => d.pages.supplies) ?? 'stores';
   const { vw: winW, vh: winH } = useWindowSize();
   useDrawerKeys(A);
+  useCameraHud();
   // anything that asks for the Board (a chip, the menu, a link) opens its drawer in layout A
   useEffect(() => { if (A && boardOpen) { useDrawerStore.getState().show('board'); useWorldStore.getState().setBoardOpen(false); } }, [A, boardOpen]);
   const wantTab = A ? dOpen : null, [lastWant, setLastWant] = useState(wantTab);
@@ -306,7 +315,7 @@ export function Hud() {
   // layout A pieces: the drawer's frame, the action bar's alerts, and the footer that must stay visible when the drawer steps aside
   const tickerOn = !A && game.disaster.news.length > 0;
   const drawerShown = A && !!dOpen && !w.hudHidden && !parked;
-  const frame = (host: 'left' | 'right' | 'board') => drawerFrame(winW, winH, w.uiScale, tickerOn, drawerShown && !!dOpen && hostOf(dOpen) === host);
+  const frame = (host: 'left' | 'right' | 'board' | 'guide') => drawerFrame(winW, winH, w.uiScale, tickerOn, drawerShown && !!dOpen && hostOf(dOpen) === host);
   const barAlerts: Partial<Record<DrawerId, Tone>> = { family: familyAlert, supplies: worstTone(foodAlert, farmAlert(game)), utilities: utilAlert, defense: defenseAlert, outside: outsideAlert, projects: projectsAlert };
   const dimTabs = new Set<DrawerId>(RIGHT_TABS.filter(t => !shownTabs.has(t)));
   const freshTabs = new Set<DrawerId>(feel.fresh);
@@ -376,7 +385,7 @@ export function Hud() {
 
       {/* Left: build menu (groups) · projects under way · the log */}
       {A && <>
-        {!w.hudHidden && !g.tool && !g.spendAsk && !boardOpen && <WhatToDoCard />}
+        {(!w.hudHidden || goalChipOnly(w.cameraMode, w.hudHidden)) && !g.tool && !g.spendAsk && !boardOpen && !(lay.narrow && dOpen) && <WhatToDoCard chip={goalChipOnly(w.cameraMode, w.hudHidden)} />}
         <ActionBar alerts={barAlerts} dim={dimTabs} fresh={freshTabs} tickerOn={tickerOn} />
         {(!!g.spendAsk || !!g.tool || !!g.stakedNote) && <div data-testid="tool-card" style={{ position: 'fixed', left: 16, top: 10 + 44 * w.uiScale + 8, zIndex: 4, width: 280, boxSizing: 'border-box', transform: `scale(${w.uiScale})`, transformOrigin: 'top left', background: 'rgba(20,22,18,0.90)', border: '1px solid rgba(255,255,255,0.16)', borderRadius: 8, padding: '4px 10px 8px', fontSize: 12.5, color: '#f2efe4', boxShadow: '0 6px 18px rgba(0,0,0,.5)' }}>{leftFooter}</div>}
       </>}
@@ -766,6 +775,10 @@ export function Hud() {
         <DrawerHeader id="board" />
         <div style={{ overflowY: 'auto', flex: 1, paddingRight: 2 }}><BoardDrawer /></div>
       </div>}
+      {A && dOpen === 'guide' && <div data-drawer="guide" style={frame('guide')}>
+        <DrawerHeader id="guide" />
+        <div style={{ overflowY: 'auto', flex: 1, paddingRight: 2 }}><FieldGuide /></div>
+      </div>}
 
       {/* the tool hint stays up while the panels are hidden */}
       {!A && w.hudHidden && g.tool && <div style={{ ...panel, position: 'fixed', left: 10, top: 10, maxWidth: 300, fontSize: 12 }}>{g.toolProblem ?? (g.tool === 'fell' ? 'Point at a tree · click marks or unmarks · Esc stops' : 'Click to place · R rotates · Esc cancels')}</div>}
@@ -784,9 +797,7 @@ export function Hud() {
       </div>}
       {w.cameraMode !== 'diorama' && (
         <div style={{ ...panel, position: 'fixed', top: w.layout === 'a' ? 10 + 44 * w.uiScale + 8 : 54, left: '50%', transform: 'translateX(-50%)', fontSize: 12 }}>
-          {w.cameraMode === 'walk' ? 'WASD to walk · drag or click to look · Shift to run · Esc to leave'
-            : w.cameraMode === 'fly' ? 'WASD + Space / C to fly · wheel sets speed · Esc to leave'
-            : 'Cinematic tour · Esc to leave'}
+          {cameraHint(w.cameraMode, w.hudHidden)}
         </div>
       )}
       {!A && <HomeLine />}
@@ -799,25 +810,29 @@ export function Hud() {
 
       {/* Bottom left: view (season / weather / quality / photo mode); opened from the View button below */}
       {w.viewOpen && <div ref={blRef} data-view-box={A ? '1' : undefined} style={{ ...(A ? VIEW_BOX_A : panel), position: 'fixed', left: EDGE, bottom: A ? aboveBar : lay.viewBottom, ...(A ? { zIndex: 4, maxHeight: `calc(100vh - ${aboveBar + 10 + 44 * w.uiScale + 16}px)`, overflowY: 'auto' as const } : {}), display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', maxWidth: 'min(560px, calc(100vw - 20px))', boxSizing: 'border-box' }}>
+        <div style={{ flexBasis: '100%', fontSize: 11, opacity: 0.6, textTransform: 'uppercase', letterSpacing: 0.6 }}>Look and performance</div>
         <select data-testid="view-layout" value={w.layout} onChange={e => w.setLayout(e.target.value as 'a' | 'classic')} title="HUD layout: Classic (today's panels) or the new layout A (Alt+L switches)" aria-label="HUD layout">
           <option value="classic">Layout: Classic</option><option value="a">Layout: New (A)</option>
         </select>
         <select value={w.seasonMode} onChange={e => w.setSeasonMode(e.target.value as SeasonMode)} title="Season look">
-          {SEASON_MODES.map(x => <option key={x}>{x}</option>)}
+          {SEASON_MODES.map(x => <option key={x} value={x}>{`Season: ${x}`}</option>)}
         </select>
         <select value={w.weatherMode} onChange={e => w.setWeatherMode(e.target.value as WeatherMode)} title="Weather">
-          {WEATHER_MODES.map(x => <option key={x}>{x}</option>)}
+          {WEATHER_MODES.map(x => <option key={x} value={x}>{`Weather: ${x}`}</option>)}
         </select>
-        <select value={w.quality} onChange={e => { w.setQuality(e.target.value as Quality, true); w.setPerfNotice(null); }} title="Graphics quality (Low: no shadows or post-processing; Medium: soft shadows; High: adds ambient occlusion and a sharper pixel ratio)" aria-label="Graphics quality">
-          {QUALITIES.map(x => <option key={x}>{x}</option>)}
+        <select value={w.quality} onChange={e => { w.setQuality(e.target.value as Quality, true); w.setPerfNotice(null); }} title={QUALITY_TITLE} aria-label="Graphics quality">
+          {QUALITIES.map(x => <option key={x} value={x}>{`Graphics: ${x}`}</option>)}
         </select>
         <button data-testid="tilt-shift-toggle" style={{ ...btn(w.tiltShift && w.quality === 'high'), opacity: w.quality === 'high' ? 1 : 0.5 }} disabled={w.quality !== 'high'} title={w.quality === 'high' ? 'Diorama look: the middle of the picture stays sharp and the top and bottom blur, like a model on a table. It fades out near eye level.' : 'Diorama look needs High graphics'} onClick={() => w.setTiltShift(!w.tiltShift)}>Diorama</button>
         <ViolenceSelect />
         <NamesSelect />
-        <select value={w.frameCap} onChange={e => w.setFrameCap(Number(e.target.value) as FrameCap)} title="Frame-rate cap: 60 is smooth and halves the work on a 120 Hz display" aria-label="Frame-rate cap">
-          <option value={60}>60 fps</option><option value={30}>30 fps</option><option value={0}>uncapped</option>
+        <select data-testid="view-palette" value={w.palette} onChange={e => w.setPalette(e.target.value as PaletteId)} title={PALETTE_TIP} aria-label="Color palette">
+          {PALETTE_IDS.map(x => <option key={x} value={x}>{PALETTE_LABEL[x]}</option>)}
         </select>
-        <button data-testid="skip-hit-toggle" style={btn(skipHit)} title="Skip the short cinematic when a disaster hits (it plays once per hit; any key or click also skips it)" onClick={() => setSkipHit(!skipHit)}>{skipHit ? 'Hit cinematic: skipped' : 'Skip hit cinematic'}</button>
+        <select value={w.frameCap} onChange={e => w.setFrameCap(Number(e.target.value) as FrameCap)} title="Frame-rate cap: 60 is smooth and halves the work on a 120 Hz display" aria-label="Frame-rate cap">
+          <option value={60}>Frame cap: 60 fps</option><option value={30}>Frame cap: 30 fps</option><option value={0}>Frame cap: none</option>
+        </select>
+        <button data-testid="skip-hit-toggle" style={btn(skipHit)} title={skipHit ? 'The short film when a disaster hits is skipped. Click to play it again.' : 'The short film when a disaster hits plays once per hit (any key or click also skips it). Click to always skip it.'} onClick={() => setSkipHit(!skipHit)}>{skipHit ? 'Hit cinematic: skipped' : 'Hit cinematic: plays'}</button>
         <button style={btn(w.showPerf)} title="Show frames per second, frame time and draw calls" onClick={() => w.setShowPerf(!w.showPerf)}>FPS</button>
         {w.showPerf && w.quality !== 'high' && <button style={btn(false)} title="Switch to High graphics (remembered). If it runs slowly the game steps back down by itself." onClick={() => { w.setQuality('high', true); w.setPerfNotice(null); }}>Try High</button>}
         {w.showPerf && w.perfStats && (
@@ -825,12 +840,13 @@ export function Hud() {
             {w.perfStats.fps.toFixed(0)} fps · {w.perfStats.ms.toFixed(1)} / {w.perfStats.budgetMs} ms · {w.perfStats.calls} calls · {(w.perfStats.tris / 1000).toFixed(0)}k tris
           </span>
         )}
+        <div style={{ flexBasis: '100%', fontSize: 11, opacity: 0.6, textTransform: 'uppercase', letterSpacing: 0.6 }} title="Overlays paint the land and the threat on the map; each shows a one-line legend while it is on">Overlays</div>
         <span style={{ opacity: 0.7 }}>Sightlines</span>
         {SIGHTS.map(([m, label, tip]) => <button key={m} title={tip} style={btn(w.sightMode === m)} onClick={() => w.setSightMode(m)}>{label}</button>)}
         <span style={{ opacity: 0.7 }}>Terrain</span>
         <button style={btn(w.terrainMode === 'off')} title="Hide the terrain overlay" onClick={() => w.setTerrainMode('off')}>Off</button>
         {(Object.keys(TERRAIN_LEGEND) as Array<Exclude<TerrainMode, 'off'>>).map(m => <button key={m} title={TERRAIN_LEGEND[m].tip} style={btn(w.terrainMode === m)} onClick={() => w.setTerrainMode(m)}>{TERRAIN_LEGEND[m].label}</button>)}
-        {w.terrainMode !== 'off' && <div style={{ flexBasis: '100%', fontSize: 11.5, opacity: 0.85 }}>{TERRAIN_LEGEND[w.terrainMode].legend}</div>}
+        {w.terrainMode !== 'off' && <div style={{ flexBasis: '100%', fontSize: 11.5, opacity: 0.85 }}>{terrainLegendText(w.terrainMode)}</div>}
         {w.terrainMode === 'fire' && w.fireNote && <div data-testid="fire-note" style={{ flexBasis: '100%', fontSize: 11.5, color: '#bcd' }}>{w.fireNote}</div>}
         {w.sightMode !== 'off' && w.sightMode !== 'viewshed' && <div data-testid="sight-legend" style={{ flexBasis: '100%', fontSize: 11.5, opacity: 0.85 }}>{SIGHT_LEGEND[w.sightMode]}</div>}
         {w.terrainMode === 'shade' && w.shadeReadout && <div data-testid="shade-readout" style={{ flexBasis: '100%', fontSize: 11.5, color: '#bcd', display: 'flex', flexWrap: 'wrap', gap: '2px 14px' }}>{w.shadeReadout.length ? w.shadeReadout.map(l => <span key={l}>{l}</span>) : <span>Nothing to site yet: place a solar array or a garden bed and its shade shows here.</span>}</div>}
@@ -973,7 +989,9 @@ function Chronicle() {
       <Row label="Living here" value={`${living.length} · ${gens} generation${gens === 1 ? '' : 's'}`} />
       {L.threat && <Row label={THREAT_NAME[L.threat.kind]} value={L.threat.kind === 'hard_winter' ? 'coming' : 'this year'} title="A small yearly threat while the world has not come back (long game). Cozy has none." />}
       {born > 0 && <Row label="Born on the place" value={born} />}
+      <Row label="Founded" value={L.founded ? `yes, in year ${L.founded.year} (grade ${L.founded.grade})` : `${foundedProgress(game).tests.filter(t => t.ok).length} of ${foundedProgress(game).tests.length} marks`} title={L.founded ? 'The place was founded: it has been lived on for years, by three generations, and feeds itself.' : foundedProgress(game).tests.map(t => `${t.label}: ${t.have} of ${t.need}`).join('\n')} />
       <Row label="Dynasty score" value={Math.round(L.points).toLocaleString('en-US')} title={Object.entries(L.parts ?? {}).filter(([, v]) => v >= 1).map(([k, v]) => `${PART_LABEL[k] ?? k}: ${Math.round(v)}`).join('\n') || "A point for each person-year on the place, each era's grade, 25 for each child, the milestones, strangers taken in, the size of the place and a place that feeds itself"} />
+      {!L.unscored && <Row label="Dynasty tier" value={tierOfScore(L.points)?.name ?? 'None yet'} title={nextTier(L.points) ? `Next: ${nextTier(L.points)!.name} at ${nextTier(L.points)!.points.toLocaleString('en-US')} points. ${nextTier(L.points)!.perk}` : 'Every tier reached.'} />}
     </Section>
     <Section title="Generations">
       {generations(game).map(g => <div key={g.gen} style={{ padding: '2px 0' }} title={g.people.map(p => `${p.name}${p.parents.length ? ` (child of ${p.parents.join(' and ')})` : ''}`).join('\n')}>

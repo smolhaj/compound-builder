@@ -43,7 +43,7 @@ export type Animal = 'goat' | 'pig' | 'steer' | 'rabbit' | 'sheep' | 'cow';
 export const ANIMALS: Animal[] = ['goat', 'cow', 'pig', 'steer', 'rabbit', 'sheep'];
 
 /** Pounds a head eats a day: hay (out of the grazing season) and bagged feed. */
-const EAT: Record<Animal, { hay: number; feed: number }> = {
+export const EAT: Record<Animal, { hay: number; feed: number }> = {
   goat: { hay: 5, feed: 1 },
   pig: { hay: 0, feed: 6 },
   steer: { hay: 24, feed: 2 },
@@ -55,7 +55,7 @@ const BALE_LB = 50, BAG_LB = 50;
 /** On pasture in the frost-free season: the share of hay still fed. */
 const GRAZE = 0.15;
 const PORK_KCAL = 150 * 1100, BEEF_KCAL = 450 * 1000, FRYER_KCAL = 2000;
-const LITTER = 6, RABBIT_CYCLE = 60, RABBIT_CAP = 12;
+export const LITTER = 6, RABBIT_CYCLE = 60, RABBIT_CAP = 12;
 /** The share of a pig's calories in fat that is rendered into lard. */
 const LARD_SHARE = 0.15;
 /** Sheep: a lamb crop, the flock's ceiling, mutton a head (kcal), a fleece's price, and the roof the barns give. */

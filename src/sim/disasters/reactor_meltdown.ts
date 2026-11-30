@@ -3,6 +3,7 @@
  * the radiation machinery (needs.dose, takeIodide, the hot wildfood window, bestShelter and hoursOutside from nuclear.ts) with a reactor's
  * slower, longer release instead of the weapons curve. Whether the compound lies in the stripe is rolled once from the seed and the region.
  */
+import { domeImmune } from '../domeShelter';
 import type { KindFx } from '../disasterFx';
 import type { GameState } from '../state';
 import { kindBag } from '../physical';
@@ -66,6 +67,7 @@ export const fx: KindFx = {
     if (!M.inZone || ctx.day > 800) return [];
     const [pf] = bestShelter(s), h0 = ctx.day * 24, k = STRIPE * (DIFFICULTY[s.disaster.difficulty ?? 'standard'].wound);
     for (const { p, ps } of living(s)) {
+      if (domeImmune(s, 'fallout', { personId: p.id })) continue;   // under a standing, powered arcology (sim/domeShelter.ts)
       const out = hoursOutside(s, h0, !!p.kid);
       ps.needs.dose += k * (plumeDose(s.disaster.variant, h0, h0 + 24 - out) / pf + plumeDose(s.disaster.variant, h0 + 24 - out, h0 + 24) / 1.5);
     }

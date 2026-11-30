@@ -14,7 +14,7 @@ import { guardDay } from './guards';
 import { insiderDay } from './insider';
 import { addWork, canGoOn, isFinished } from './construction';
 import { addCarryWork, atTheRoad, deliverOrders } from './economy';
-import { stallsDay, wantedNow } from './stalls';
+import { autoOrderParts, stallsDay, wantedNow } from './stalls';
 import { addFixWork, nextFix, siteJobsDay } from './improvements';
 import { addDamageWork, nextDamage } from './raidDamage';
 import { paperworkDay } from './paperwork';
@@ -69,6 +69,9 @@ import { gateDay, neighborGossip, postureOf } from './encounters';
 import { digDay } from './tunnelers';
 import { winterDay } from './adaptive';
 import { mutualAidDay } from './barter';
+import { ledgerDay } from './neighborLedger';
+import { reliefDay } from './neighborRelief';
+import { grudgeDay, successionDay } from './neighborGrudge';
 import { arrivalCheck, hasCutscene, scheduleArrival } from './siege';
 import { scheduleLead } from './roadLead';
 import { passStep, postDay, roadDay } from './roadPassers';
@@ -86,9 +89,11 @@ import { stepDome, domeDay } from './dome/live';
 import { linkDay } from './dome/links';
 import { falloutDay, isNuclear, SHELTER_DAYS } from './nuclear';
 import { fxApplyServiceMods, fxOnHit, fxOnWarning } from './disasterFx';
-import { tallyDay } from './report';
+import { tallyDay, reportCard } from './report';
+import { foundedDay } from './founded';
 import { declareWipe, isWiped, wipeEnded } from './wipe';
 import { lineageDay } from './lineage';
+import { peaceDay } from './peaceProjects';
 import { erasDay } from './eras';
 import { landMarketDay } from './land';
 import { effectsDay } from './effects';
@@ -240,7 +245,7 @@ function subStep(s: GameState): void {
     rentalDay(s);
     estateDay(s);
     for (const line of shelfDay(s)) log(s, line);
-    for (const line of stallsDay(s)) { log(s, line); s.disaster.news.push({ t: s.clock.t, text: line, tone: 2 }); }   // a project stuck for want of materials we could buy (sim/stalls.ts)
+    for (const line of [...stallsDay(s), ...autoOrderParts(s)]) { log(s, line); s.disaster.news.push({ t: s.clock.t, text: line, tone: 2 }); }   // a project stuck for want of materials we could buy (sim/stalls.ts)
     for (const line of financeDay(s)) log(s, line);
     for (const line of armoryDay(s)) log(s, line);
     for (const line of petsDay(s)) log(s, line);
@@ -257,6 +262,10 @@ function subStep(s: GameState): void {
     for (const line of armedResponseDay(s)) log(s, line);
     for (const line of watchDay(s)) log(s, line);
     for (const line of mutualAidDay(s)) log(s, line);
+    for (const line of reliefDay(s)) log(s, line);   // neighbors answer a bad raid or a burned barn (sim/neighborRelief.ts)
+    for (const line of successionDay(s)) log(s, line);   // the head of the family died: favors and debts halve (sim/neighborGrudge.ts)
+    for (const line of ledgerDay(s)) log(s, line);   // who owes whom fades, cools and is talked about (sim/neighborLedger.ts)    for (const line of grudgeDay(s, () => postureOf(s).detection)) log(s, line);   // a large old debt turns a household bitter, slowly (sim/neighborGrudge.ts)
+    for (const line of grudgeDay(s, () => postureOf(s).detection)) log(s, line);   // a large old debt turns a household bitter, slowly (sim/neighborGrudge.ts)
     // the world round the place: the neighbors' lives, the market, scavenging runs coming home
     for (const line of neighborLifeDay(s)) log(s, line);
     // monthly, thirty days a step: the look costs a posture pass (sim/reputation.ts)
@@ -332,7 +341,9 @@ function subStep(s: GameState): void {
     const end = tallyDay(s);
     if (end && end.kind !== 'wipe') log(s, end.kind === 'recovered' ? 'The outside world is coming back.' : end.kind === 'new_normal' ? 'The outside world has come back as far as it will.' : 'A full year the place has fed itself.');
     for (const line of lineageDay(s)) log(s, line);
+    for (const line of peaceDay(s)) log(s, line);
     for (const line of erasDay(s)) log(s, line);
+    if (foundedDay(s, reportCard)) log(s, 'The place is founded: three generations, twenty-five years, and it feeds itself.');
   }
 }
 

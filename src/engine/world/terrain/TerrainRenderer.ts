@@ -14,8 +14,9 @@ import * as THREE from 'three';
 import { regionLookFor, type RegionKind, type RegionLook } from './regionalLandscape';
 import { CROP_SLOTS, cropSlotsFor } from './cropCalendar';
 import { applyEdgeHaze } from './edgeHaze';
-import { applySnaps, buildAdaptiveMesh, leafSurface, planLeaves, type AdaptiveMesh } from './terrainLod';
+import { applySnaps, buildAdaptiveMesh, leafSurface, planLeaves, retriangulate, type AdaptiveMesh } from './terrainLod';
 import { HEIGHT_FOG_GLSL } from '../fog/heightFog';
+import { LAWN_UNIFORM } from '../materials/lawnTexture';
 import { applyGroundSkyFill, ensureGroundTextures, groundUniforms } from '../materials/groundTextures';
 import { seasonState } from '../season/seasonState';
 import type { Quality } from '../WorldScene';
@@ -190,10 +191,11 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
   ensureGroundTextures(); // r15: the shared grass-blade texture (sampled near the camera)
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.96, metalness: 0 });
   // the thawed ground goes to mud in mud season (season patch, uSeaD.z)
-  mat.defines = { ...mat.defines, SEA_MUD: '' };
+  mat.defines = { ...mat.defines, SEA_MUD: '', SEA_LAWN: '' };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.uniforms.uGDetail = groundUniforms.uGDetail;
+    sh.uniforms.uSeaLawn = LAWN_UNIFORM;   // the dome lawn's shared grass sheet (null until a dome stands: ensureLawnTexture)
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float aForest;\nattribute float aField;\nvarying vec3 vRPos;\nvarying vec3 vRNrm;\nvarying float vForest;\nvarying float vField;')
       .replace('#include <project_vertex>', '#include <project_vertex>\nvRPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvRNrm = normalize(mat3(modelMatrix) * objectNormal);\nvForest = aForest;\nvField = aField;');
@@ -514,6 +516,8 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
 export class TerrainRenderer {
   private readonly _scene: THREE.Scene;
   private _mesh: THREE.Mesh | null = null;
+  /** Counts up whenever the drawn ground changed (built, or a rect of it re-sampled): whatever was draped on it at the old height is stale. */
+  version = 0;
   private _u: Record<string, THREE.IUniform> | null = null;
   private _look: RegionLook | null = null;
   private _kind: RegionKind = 'mountain';
@@ -611,17 +615,18 @@ export class TerrainRenderer {
     const hOut: { out: Float32Array | null } = { out: null };
     const am = buildAdaptiveMesh(xs, zs, planLeaves(xs, zs, focus, LOD_TAU[o.quality], CORE_CELL[o.quality] * 1.01), nodeH, hOut);
     const nv = am.nodeOf.length;
-    const pos = new Float32Array(nv * 3), aF = new Float32Array(nv), aD = new Float32Array(nv);
+    // cover shares are 0..1, so one byte each (normalized) is plenty and saves about 1.6 MB of heap over two float arrays
+    const pos = new Float32Array(nv * 3), aF = new Uint8Array(nv), aD = new Uint8Array(nv);
     for (let v = 0; v < nv; v++) {
       const k = am.nodeOf[v], i = k % NX, j = (k - i) / NX;
       pos[v * 3] = xs[i]; pos[v * 3 + 1] = hOut.out![v]; pos[v * 3 + 2] = zs[j];
-      aF[v] = nodeF[k]; aD[v] = nodeD[k];
+      aF[v] = Math.round(Math.min(1, Math.max(0, nodeF[k])) * 255); aD[v] = Math.round(Math.min(1, Math.max(0, nodeD[k])) * 255);
     }
     this._am = am;
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    geo.setAttribute('aForest', new THREE.BufferAttribute(aF, 1));
-    geo.setAttribute('aField', new THREE.BufferAttribute(aD, 1));
+    geo.setAttribute('aForest', new THREE.BufferAttribute(aF, 1, true));
+    geo.setAttribute('aField', new THREE.BufferAttribute(aD, 1, true));
     geo.setIndex(new THREE.BufferAttribute(am.index, 1));
     geo.computeVertexNormals();
     geo.computeBoundingSphere();
@@ -642,6 +647,7 @@ export class TerrainRenderer {
     mesh.frustumCulled = false;
     this._scene.add(mesh);
     this._mesh = mesh;
+    this.version++;
     if (this._opacity < 1) this.setOpacity(this._opacity);
     this.update();
   }
@@ -677,8 +683,11 @@ export class TerrainRenderer {
     for (let v = 0; v < hv.length; v++) hv[v] = ys[v * 3 + 1];
     applySnaps(hv, am.snaps);
     for (const s of am.snaps) pos.setY(s.v, hv[s.v]);
+    // the diagonals follow the corner heights: choose them again where the grading changed them, so the drawn triangles are the ones surfaceAt reads
+    if (retriangulate(am, hv, i0, i1 < 0 ? NX - 1 : i1, j0, j1 < 0 ? zs.length - 1 : j1, NX)) { const ix = geo.getIndex(); if (ix) ix.needsUpdate = true; }
     pos.needsUpdate = aF.needsUpdate = aD.needsUpdate = true;
     geo.computeVertexNormals();
+    this.version++;
   }
 
   /** The ground's live grass colors (the ground cover tints from these same objects) and its dry share. */

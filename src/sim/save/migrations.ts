@@ -63,6 +63,18 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   104: s => ({ ...s, version: 105 }),
   // 105 → 106: optional GameState.shellScars (scorch, chip and dent marks a raid leaves on a dome's shell, sim/dome/scars.ts); nothing to back-fill
   105: s => ({ ...s, version: 106 }),
+  // 106 to 107: optional DomeState geothermal fields (heatRejection, groundLoop, deepWell, thermalCurtain; sim/dome/geothermal.ts): absent means air-cooled with no loop, well or curtains; nothing to back-fill
+  106: s => ({ ...s, version: 107 }),
+  // 107 to 108: optional GameState.ledger (the neighbor ledger, sim/neighborLedger.ts): absent means nobody owes anybody; nothing to back-fill
+  107: s => ({ ...s, version: 108 }),
+  // 108 to 109: optional ledger fields for debt grudges (HouseLedger.grudge and its days, NeighborLedger.head and thefts; sim/neighborGrudge.ts): absent means no grudge; nothing to back-fill
+  108: s => ({ ...s, version: 109 }),
+  // 109 to 110: optional Lineage.founded (the Founded ending, sim/founded.ts): absent means not founded yet; nothing to back-fill
+  109: s => ({ ...s, version: 110 }),
+  // 110 to 111: optional Lineage.projects and Lineage.tiers (peace-year projects and dynasty tiers, sim/peaceProjects.ts): absent means none finished; nothing to back-fill
+  110: s => ({ ...s, version: 111 }),
+  // 111 to 112: optional Bond.carriedBy and Loss.close (sim/temperament.ts, bonds.ts, grief.ts): absent means nobody carried them / no friend grieved; nothing to back-fill
+  111: s => ({ ...s, version: 112 }),
   97: s => ({ ...s, version: 98 }),
   // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
   95: s => ({ ...s, version: 96 }),
