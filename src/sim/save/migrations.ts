@@ -77,8 +77,10 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   111: s => ({ ...s, version: 112 }),
   // 112 to 113: optional GameState.weekly (the week's ask and chore marks, sim/weekAsk.ts): absent means no ask yet and no chore marked; nothing to back-fill
   112: s => ({ ...s, version: 113 }),
-  // 113 to 114: optional GameState.autopilot (standing orders, sim/autopilot.ts): absent means every household is off; nothing to back-fill
+  // 113 to 114: optional GameState.sinks (season repair bills, hired work, standing toll; sim/moneySinks.ts) and Lineage.chain (threat chains, sim/threatChains.ts): absent means nothing billed and no chain; nothing to back-fill
   113: s => ({ ...s, version: 114 }),
+  // 114 to 115: optional GameState.autopilot (standing orders, sim/autopilot.ts): absent means every household is off; nothing to back-fill
+  114: s => ({ ...s, version: 115 }),
   97: s => ({ ...s, version: 98 }),
   // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
   95: s => ({ ...s, version: 96 }),

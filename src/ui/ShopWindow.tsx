@@ -24,7 +24,7 @@ import { kitNote } from '../sim/evenings';
 import { SHELF_TABS, SHELVES, shelvesNeeding, type ShelfTab } from '../sim/shelves';
 import { plansNeed, plansNeedLines } from '../sim/guidance';
 import { shopIconArt } from './shopIcons';
-import { ammoLimit, buyAmmo, buyGun, CALIBER, CALIBERS, CLASS_USD, GUN, GUN_GROUP, GUNS, groupOf, gunPrices, issue, NFA_STAMP, practice, shopOpen, skillOf, stateBan, takeClass, type Caliber, type GunGroup, type GunModel } from '../sim/armory';
+import { ammoLimit, buyAmmo, buyGun, CALIBER, CALIBERS, CLASS_USD, GUN, GUN_GROUP, GUNS, groupOf, ammoPrices, gunPrices, issue, NFA_STAMP, practice, shopOpen, skillOf, stateBan, takeClass, type Caliber, type GunGroup, type GunModel } from '../sim/armory';
 import { pluralize } from '../sim/words';
 import { caloriesShort } from '../sim/units';
 
@@ -456,7 +456,7 @@ function Guns({ onMsg }: { onMsg: (m: string | null) => void }) {
       {CALIBERS.map((c: Caliber) => <div key={c} style={{ background: C.card, border: `1px solid ${C.line}`, borderRadius: 10, padding: 8, display: 'flex', gap: 8, alignItems: 'center' }}>
         <Icon id="ammo" />
         <div style={{ flex: 1 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}><b>{CALIBER[c].name}</b><span style={{ color: C.gold }}>{usd(CALIBER[c].price * k)}</span></div>
+          <div style={{ display: 'flex', justifyContent: 'space-between' }}><b>{CALIBER[c].name}</b><span style={{ color: C.gold }}>{usd(CALIBER[c].price * ammoPrices(game))}</span></div>
           <div style={{ fontSize: 11.5, color: C.dim }}>box of {CALIBER[c].box} · have {a.ammo[c] ?? 0}</div>
           <div style={{ display: 'flex', gap: 4, marginTop: 3 }}>{[1, 4].map(n => <button key={n} style={btn(false, !open)} disabled={!open} onClick={() => run(d => buyAmmo(d, c, n))}>+{n}</button>)}</div>
         </div>

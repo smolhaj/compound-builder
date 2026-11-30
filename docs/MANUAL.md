@@ -887,6 +887,16 @@ Every good for sale sits on a shelf above.
 - **The card:** a bill that checking cannot cover goes on the card at 24% a year. Each statement is paid from checking as far as it goes. Short of the minimum it is late; after 6 missed statements it goes to collections; after 18 the collector gets a judgment, a lien on the land and 25% of wages. "Pay it down from checking" clears what it can.
 <!-- /gen:money-accounts -->
 
+### What a place costs to keep (Paperwork panel)
+
+<!-- gen:money-sinks -->
+- **Repair seasons.** From the second year, at the start of each season the place wants parts: 3% a year of what the finished buildings cost in materials (spring 40%, summer 20%, fall 30%, winter 10% of the year), $450 a year for each vehicle, and $14 an acre a year for land beyond the home forty (brush and fence lines). The bill is never more than 10% of the savings; what the money does not cover is patched by hand.
+- **Money against labor.** Each season also leaves hours of work (fences and roofs, the gear, the house) as backlog on the roster. Do it yourselves, or press **Hire help** in the Paperwork panel: a contractor takes it off the roster for $45 a person-hour (more when the county is in trouble). **Hire help each season** does it by itself once the savings cover it four times over. It is off to begin with. Nobody is hiring once the banks and the law are gone.
+- **Property tax and insurance** are billed as before (the Paperwork panel); in Cozy the county reappraises the place each year from the third.
+- **Fuel and ammunition drift.** Each year the going rate takes a step: fuel creeps up about 4% a year and ammunition about 3%, with swings of 12% and 16%. A third of the fuel swing reaches every delivered order, because freight is part of the price. Stock bought early is worth more each year.
+- **A standing toll.** If you agree to a warlord's ledger (Years, threat chains), the fee is billed each fall for good.
+<!-- /gen:money-sinks -->
+
 ### Gold and silver (the Gold & silver tab)
 
 <!-- gen:metals -->
@@ -1684,6 +1694,14 @@ If the world has not recovered, a small new threat can arrive each autumn from a
 | A warlord scare | A man with trucks and a few dozen guns is taking the county road by road. His scouts have been seen. | The warlord has moved on, or been put down. The county road is quiet again. | about 45 days | 25% of years; 35% when there is no law |
 
 A year after the hit, once each autumn (from about day 250 of the year), a world that has not recovered rolls for a threat. The chance is 70% if nothing has come back, 50% if things have partly come back and 30% if they are back but not yet whole, times the strength of the difficulty: Cozy 0%, Standard 50%, Hardcore 100%.
+
+**Threat chains.** A threat does not end with its window. A few days after it ends, the family is asked what it does about it (the card is in the Paperwork panel and on the board under Waiting on you). The answer is remembered, and about 320 days later the threat returns changed by it, with a second ask. Silence is an answer: after 12 days the default is taken. A world that has come back ends a chain on its own, and a standing arcology ends a warlord's.
+
+- **The warlord and his toll.** A named warlord's envoy asks a toll. Pay it, refuse it, or go down and talk (about even odds). Paid, he returns with a ledger and a standing yearly fee; refused, he returns with the riders from the creek and a harder road; insulted, harder still. Stand with the neighbors and they come with their rifles.
+- **The second fever.** Stock the medicine shelf, close the gate for the winter, or do nothing. The fever returns with the first frost, lighter or heavier by what you did, and a neighbor's sick child is at the gate: take the child in or turn them away.
+- **The lean years.** Buy seed, trade seed with the neighbors, or plant thin. The second lean year comes with the late crop: hire hands or tighten belts.
+- **The thaw and the next winter.** After the thaw: fix the roof valleys right, patch them, or ignore the leak. The next autumn: winterize, or make do (an ignored leak costs a roofer in the thaw).
+- **A trade partner who turned.** In any year with no threat, or in Cozy, about 30% of years: a neighbor you trade with asks for credit. Lend, swap straight, or decline. If you lent, he may not pay; collect, write it off or cut him off. Cozy has this chain only: money and goodwill, nothing lethal.
 <!-- /gen:yearly-threats -->
 
 ## Raids

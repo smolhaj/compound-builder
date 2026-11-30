@@ -20,6 +20,7 @@ import { addDamageWork, nextDamage } from './raidDamage';
 import { paperworkDay } from './paperwork';
 import { rentalDay } from './shelterBridge';
 import { estateDay } from './estate';
+import { sinksDay } from './moneySinks';
 import { addFellWork, nextFellJob } from './forestry';
 import { burnFirewood, demandNow } from './heating';
 import { upkeepDay } from './upkeep';
@@ -246,6 +247,7 @@ function subStep(s: GameState): void {
     for (const line of paperworkDay(s)) log(s, line);
     rentalDay(s);
     estateDay(s);
+    sinksDay(s);   // the season's repair bill and the fall toll (writes its own log lines)
     for (const line of shelfDay(s)) log(s, line);
     for (const line of [...stallsDay(s), ...autoOrderParts(s)]) { log(s, line); s.disaster.news.push({ t: s.clock.t, text: line, tone: 2 }); }   // a project stuck for want of materials we could buy (sim/stalls.ts)
     for (const line of financeDay(s)) log(s, line);
