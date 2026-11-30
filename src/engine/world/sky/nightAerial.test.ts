@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest';
+import { LIFT_FULL, LIFT_START, heightLift, moonDarkScale, nightAerialGains } from './nightAerial';
+
+describe('night aerial lift', () => {
+  it('leaves eye level and low walk views untouched', () => {
+    expect(heightLift(0.3)).toBe(0);
+    expect(heightLift(3)).toBe(0);
+    expect(heightLift(LIFT_START)).toBe(0);
+    const g = nightAerialGains(heightLift(2), 1);
+    expect(g.hemi).toBe(1); expect(g.fill).toBe(1); expect(g.sun).toBe(1); expect(g.env).toBe(0);
+    expect(g.floor).toEqual([0, 0, 0]);
+  });
+  it('rises smoothly and monotonically to full', () => {
+    let prev = -1;
+    for (let h = 0; h <= 80; h += 0.5) { const v = heightLift(h); expect(v).toBeGreaterThanOrEqual(prev); prev = v; }
+    expect(heightLift(LIFT_FULL)).toBe(1);
+    expect(heightLift(200)).toBe(1);
+    expect(heightLift(24)).toBeGreaterThan(0.3);
+  });
+  it('a bright risen moon trims the lift, a set moon does not', () => {
+    expect(moonDarkScale(1, 1)).toBeCloseTo(0.6);
+    expect(moonDarkScale(1, 0)).toBe(1);
+    expect(moonDarkScale(0, 1)).toBe(1);
+  });
+  it('the floor stays cool (blue over red) and small', () => {
+    const g = nightAerialGains(1, 1);
+    expect(g.floor[2]).toBeGreaterThan(g.floor[1]);
+    expect(g.floor[1]).toBeGreaterThan(g.floor[0]);
+    expect(g.floor[2]).toBeLessThan(0.03);
+    expect(g.hemi).toBeGreaterThan(1); expect(g.hemi).toBeLessThan(8);
+  });
+  it('gain scales it and never goes negative', () => {
+    expect(nightAerialGains(1, 1, 0).k).toBe(0);
+    expect(nightAerialGains(-1, 1).k).toBe(0);
+  });
+});
