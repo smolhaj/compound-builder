@@ -8,6 +8,7 @@
  * redraws every frame still computes it about once a day.
  */
 import { roadPostLine } from './roadPost';
+import { neighborBoardItems } from './neighborBoard';
 import type { Pt } from './perimeter';
 import { isFinished, holdReason } from './construction';
 import { defenseReport, type Check } from './defenseReport';
@@ -174,6 +175,7 @@ export function compoundBoard(s: GameState, drive?: readonly Pt[]): CompoundBoar
     if (held.length && !decisions.some(d => d.id === 'stalled')) decisions.push({ id: 'held', text: `${held.length} ${held.length === 1 ? 'project is' : 'projects are'} stuck: ${holdReason(s, held[0])}`, tone: 'warn', act: { label: 'Projects', act: { type: 'select', id: held[0].id } } }); }
   { const hook = needsHookup(s);
     if (hook.length) decisions.push({ id: 'hookups', text: `${cap(hook[0].name.replace(/_/g, ' '))}: ${hook[0].todo}${hook.length > 1 ? ` (+${hook.length - 1} more)` : ''}`, tone: 'warn', act: { label: 'Utilities', act: open('utilities') } }); }
+  for (const it of neighborBoardItems(s)) decisions.push({ ...it, act: { label: 'Outside', act: open('outside') } });
   for (const x of suggestions(s, 2, OP_COVERED)) {
     if (x.id === 'stalled') continue;   // (it is the first line above)
     const a = x.acts?.map(y => ({ label: y.label, act: asAct(y.act) })).find(y => y.act) as { label: string; act: BoardAct } | undefined;
