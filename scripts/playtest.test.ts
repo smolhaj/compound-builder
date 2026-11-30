@@ -41,6 +41,7 @@ import { defenseOf, fightOdds, hideFoundChance, postureOf, resolve, type Stance 
 import { resolveAftermath, type AftermathChoice } from '../src/sim/aftermath';
 import type { PlannedBattle } from '../src/sim/battle';
 const AFTER: Record<string, AftermathChoice> = { passive: 'leave', careless: 'leave', idle: 'leave', homestead: 'treat_release', prepper: 'hold', fortress: 'leave' };
+import { setAutopilot, type AutoPolicy } from '../src/sim/autopilot';
 import { botTurn } from '../src/sim/fuzz/passiveBot';
 import { reportCard } from '../src/sim/report';
 import { setBelt } from '../src/sim/weekender';
@@ -71,7 +72,9 @@ const dbg = (m: string) => appendFileSync(process.env.GATES!, m + '\n');
 
 export type Strategy = 'idle' | 'homestead' | 'prepper' | 'fortress' | 'careless' | 'passive';
 /** The two bots that build nothing themselves (passive presses only what the on-screen cards offer, src/sim/fuzz/passiveBot.ts). */
-const LAZY = (st: Strategy): boolean => st === 'idle' || st === 'passive';
+/** (LAPSE=<day>) the bot plays its strategy until that day, then stops acting: the "builds, then acts rarely" player. AUTOPILOT=caretaker|steward puts every household on that standing policy (sim/autopilot.ts) from day 0. */
+let LAPSED = false;
+const LAZY = (st: Strategy): boolean => LAPSED || st === 'idle' || st === 'passive';
 
 /** What a strategy builds, in order (x, z in the 67-unit parcel). */
 const PLANS: Record<Strategy, Array<[string, number, number]>> = {
@@ -363,7 +366,10 @@ export function play(strat: Strategy, kind: DisasterKind, seed: number, peace: '
   const domeTier = process.env.DOME as DomeTier | undefined;
   Object.assign(DOME_LOG, { tier: domeTier ?? null, kind: null, staked: false, problem: null, builtDay: null, builtSince: null });
   let domeId: string | null = null, wasUp = false;
+  if (process.env.AUTOPILOT) setAutopilot(s, process.env.AUTOPILOT as AutoPolicy);
+  const lapseDay = Number(process.env.LAPSE ?? 0);
   for (let day = 0; day < maxDays; day++) {
+    LAPSED = lapseDay > 0 && day >= lapseDay;
     if (domeTier && !domeId && day === 0) {
       const kind = kindOfCells(domeTier, process.env.DOME_CELLS ? Number(process.env.DOME_CELLS) : process.env.DOME_ALL ? DOME_TIER[domeTier].cells : DOME_TIER[domeTier].minCells);
       DOME_LOG.kind = kind;
@@ -402,7 +408,7 @@ export function play(strat: Strategy, kind: DisasterKind, seed: number, peace: '
     // build: one new plan when there's money for it (keep a reserve)
     const plans = PLANS[strat];
     while (planned < plans.length && ['timber_cabin', 'well_hand', 'well_drilled', 'septic'].includes(plans[planned][0]) && has(plans[planned][0])) planned++;
-    if (planned < plans.length && s.money > 25000 && s.structures.filter(x => !isFinished(x)).length < 2) {
+    if (!LAPSED && planned < plans.length && s.money > 25000 && s.structures.filter(x => !isFinished(x)).length < 2) {
       const [k0, x0, z0] = plans[planned++];
       // too deep to dig by hand: drill it
       const k = planProblem(s, k0) && k0 === 'well_hand' ? 'well_drilled' : k0;
@@ -452,7 +458,7 @@ export function play(strat: Strategy, kind: DisasterKind, seed: number, peace: '
       if (s.weekend?.mode === 'split' && s.clock.t < s.disaster.hitAt) {
         orderStages(s, 6000);
         if (s.structures.some(x => isHome(x.kind) && isFinished(x)) && s.money > 90_000) orderNeeds(s, strat);
-      } else orderNeeds(s, strat);
+      } else if (!LAPSED) orderNeeds(s, strat);
     }
     // (STUCK_ORDERS=1) the Next-step card's "Order it" button, pressed: site works such as a retaining wall or a cut into the slope add materials the plans' bills do not list, and the bot never ordered them
     if (process.env.STUCK_ORDERS && !LAZY(strat) && day % 3 === 1 && (s.clock.t < s.disaster.hitAt || payWith(s))) { const st = stuckProject(s); if (st && st.lines.length && !orderProblem(s, st.lines)) placeOrder(s, st.lines); }
@@ -493,8 +499,8 @@ export function play(strat: Strategy, kind: DisasterKind, seed: number, peace: '
     if (!LAZY(strat) && calendarOf(s.clock).doy === 260) sweepChimney(s);
     // wire and plumb the house once it can be; order what its repairs need
     const cabin = s.structures.find(x => isHome(x.kind) && isFinished(x));
-    if (cabin && day % 5 === 0) for (const f of pendingFixes(cabin)) if (fixBlocked(s, f) && !orderProblem(s, Object.entries(fixBill(f)).map(([material, qty]) => ({ material: material as MaterialId, qty: qty as number })))) { placeOrder(s, Object.entries(fixBill(f)).map(([material, qty]) => ({ material: material as MaterialId, qty: qty as number }))); break; }
-    if (cabin && day % 10 === 0) { const p = plant(s); for (const k of ['wire', 'plumb'] as const) if (!fitProblem(s, p, cabin, k)) orderFit(s, cabin.id, k); }
+    if (cabin && !LAPSED && day % 5 === 0) for (const f of pendingFixes(cabin)) if (fixBlocked(s, f) && !orderProblem(s, Object.entries(fixBill(f)).map(([material, qty]) => ({ material: material as MaterialId, qty: qty as number })))) { placeOrder(s, Object.entries(fixBill(f)).map(([material, qty]) => ({ material: material as MaterialId, qty: qty as number }))); break; }
+    if (cabin && !LAPSED && day % 10 === 0) { const p = plant(s); for (const k of ['wire', 'plumb'] as const) if (!fitProblem(s, p, cabin, k)) orderFit(s, cabin.id, k); }
     s = step(s, 1);
     // the day's log, with the numbers taken out, tallied: what keeps happening
     let insured = 0;   // (an insurance payout for burned buildings is real money, not a bug)

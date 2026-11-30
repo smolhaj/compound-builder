@@ -8,6 +8,7 @@
  *  hard_winter  the deep freeze and thaw (adaptive.winterDay), now on a window of its own
  *  warlord      raid pressure (opsec.raidPressure)
  *
+ * A threat grows into a chain (sim/threatChains.ts): two asks, the second a year on, the threat returning changed.
  * One roll a year, in the autumn, from a year after the hit and only while the world has not come back as far as it is
  * going to (stats.okSince < 0, which is always so where it never comes back). One threat at a time. Pure and seeded.
  */
@@ -17,6 +18,7 @@ import { mulberry32 } from './rng';
 import { infect } from './effects';
 import { WINTER } from './adaptive';
 import { THREAT_NAME, threatOn, type Threat, type ThreatKind } from './threatState';
+import { chainsDay, startChain } from './threatChains';
 
 /** Strength by difficulty: Cozy has none. */
 export const THREAT_K = { cozy: 0, standard: 0.5, hardcore: 1 } as const;
@@ -27,6 +29,8 @@ export const THREAT_DAYS = { plague: 60, famine: 300, warlord: 45 } as const;
 export const THREAT_FROM_DOY = 250, THREAT_SPREAD = 40;
 /** The first year after a hit is the era's own; threats start once it is over. */
 export const THREAT_AFTER_HIT = 365;
+/** The chance in a year with no threat (or none for Cozy) that a trade partner turns (sim/threatChains.ts). */
+export const TRADE_ODDS = 0.3;
 
 export const threatK = (s: Pick<GameState, 'disaster'>): number => THREAT_K[s.disaster.difficulty ?? 'standard'];
 
@@ -92,16 +96,21 @@ export function threatsDay(s: GameState, say: (kind: 'threat', text: string) => 
   const speak = (text: string) => { say('threat', text); out.push(text); };
   if (L.threat && day > L.threat.to) { speak(LINE_OFF[L.threat.kind]); L.threat = null; }
   const r = mulberry32(s.seed * 6007 + day * 13 + 11);
+  // the chain a threat grew into: the family is asked what it does, and the threat comes back changed (sim/threatChains.ts)
+  out.push(...chainsDay(s, !brokenWorld(s), say));
   if (!L.threat) {
     const k = threatK(s);
-    if (k <= 0 || L.threatYear === year || doy < rollDoy(s.seed, year) || !brokenWorld(s)) return out;
+    if (L.threatYear === year || doy < rollDoy(s.seed, year) || !brokenWorld(s)) return out;
     L.threatYear = year;
+    // Cozy has no lethal threat: its yearly roll is only the trade partner who turns (money and goodwill, nothing that kills)
+    if (k <= 0) { if (!L.chain && r() < TRADE_ODDS) startChain(s, 'trade_turn', 0, day, r); return out; }
     const odds = THREAT_ODDS[s.disaster.fate] * k;
-    if (r() >= odds) return out;
+    if (r() >= odds) { if (!L.chain && r() < TRADE_ODDS) startChain(s, 'trade_turn', k, day, r); return out; }
     const kind = pickThreat(s, r());
     const win = kind === 'hard_winter' ? winterWindow(s.clock, day, r) : { from: day, to: day + THREAT_DAYS[kind] - 1 };
     L.threat = { kind, from: win.from, to: win.to, k } as Threat;
     speak(`${THREAT_NAME[kind]}. ${LINE_ON[kind]}`);
+    startChain(s, kind, k, win.to, r);
     return out;
   }
   if (threatOn(s, 'plague') > 0 && r() < PLAGUE_PER_DAY * L.threat.k) {

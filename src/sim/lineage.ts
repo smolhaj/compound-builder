@@ -73,13 +73,15 @@ export interface Lineage {
   /** The yearly threat in force, and the year it was last rolled (save v75; sim/threats.ts). */
   threat: Threat | null;
   threatYear: number;
+  /** The chain a threat has grown into: the asks, the answers and the return (sim/threatChains.ts; save v113). Absent or null: none. */
+  chain?: import('./threatChains').Chain | null;
   /** The place started on the county grid, and the day the family pulled the meter (null: still on it, or never was; save v75). */
   startedOnGrid: boolean;
   gridLeft: number | null;
   /** Upgrade / rebuild lines written this year, to keep the chronicle from filling with them. */
   noteYear: number;
   noteCount: number;
-  /** Set once the place is founded (save v110, optional; sim/founded.ts). */
+  /** Set once the place is founded (save v113, optional; sim/founded.ts). */
   founded?: { day: number; year: number; grade: string; score: number; headline: string; retired: boolean };
   /** Peace-year projects finished and dynasty tiers reached (save v111, optional; sim/peaceProjects.ts). */
   projects?: string[];

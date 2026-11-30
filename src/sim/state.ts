@@ -48,7 +48,7 @@ import type { Evenings } from './evenings';
 import type { Courses } from './courses';
 import { starterKit, type ToolKit } from './tools';
 import { richFunds } from './richStart';
-export const SAVE_VERSION = 112;
+export const SAVE_VERSION = 115;
 import type { BlackMarket } from './blackMarket';
 import { newRescue, type RescueState } from './rescue';
 import { newBreakins, type Breakins } from './breakins';
@@ -336,6 +336,8 @@ export interface GameState {
   locals?: LocalsState;
   /** Who owes whom among the neighbors, relief and word of mouth (sim/neighborLedger.ts). Save v108; made lazily. */
   ledger?: import('./neighborLedger').NeighborLedger;
+  /** The season's repair parts, hired work and standing tolls (sim/moneySinks.ts; save v113). Absent: nothing billed yet. */
+  sinks?: import('./moneySinks').SinksState;
   /** An armed-response subscription and a neighborhood watch (sim/armedResponse.ts, sim/watch.ts). Absent: neither. */
   security?: import('./securityState').Security;
   /** Tunnelers: the dig in progress, the party sent to a breakout, tallies (sim/tunnelers.ts). Save v47; `??=` for safety. */
@@ -362,12 +364,16 @@ export interface GameState {
   petLife?: PetLife;
   /** Daily life (sim/daily.ts): the roster, chores, gatherings. Save v49; `dailyOf` makes it lazily. */
   daily?: Daily;
+  /** This week's ask and the yearly chore marks (sim/weekAsk.ts; save v110). Absent: none yet. */
+  weekly?: import('./weekAsk').WeeklyState;
   /** Skills from practice: hours toward the next level, when each was last used, the four skills kept here (sim/skills.ts). Save v63; `learningOf` makes it lazily. */
   learning?: Learning;
   /** Mental health: strain, trauma, low mood, breakdowns, the fight a household remembers (sim/mind.ts). Save v63; `mindOf` makes it lazily. */
   mind?: MindState;
   /** Family rituals: the household's calm, today's dinners and firesides, the faded scores, the stories told (sim/rituals.ts). Save v97; `ritualsOf` makes it lazily. */
   rituals?: import('./rituals').RitualState;
+  /** Standing orders (sim/autopilot.ts): the partial-autopilot policy per household. Absent: off. */
+  autopilot?: import('./autopilot').AutopilotState;
   /** Friends, rivals and mentors, from time shared and dangers lived through (sim/bonds.ts). Optional, made lazily: an old save has none and plays as before (no save bump). */
   bonds?: import('./bonds').Bonds;
   /** Medical depth: lasting effects, pregnancies, the epidemic, the antibiotics policy (sim/medical.ts). Save v64; `medicalOf` makes it lazily. */

@@ -891,6 +891,16 @@ Every good for sale sits on a shelf above.
 - **The card:** a bill that checking cannot cover goes on the card at 24% a year. Each statement is paid from checking as far as it goes. Short of the minimum it is late; after 6 missed statements it goes to collections; after 18 the collector gets a judgment, a lien on the land and 25% of wages. "Pay it down from checking" clears what it can.
 <!-- /gen:money-accounts -->
 
+### What a place costs to keep (Paperwork panel)
+
+<!-- gen:money-sinks -->
+- **Repair seasons.** From the second year, at the start of each season the place wants parts: 3% a year of what the finished buildings cost in materials (spring 40%, summer 20%, fall 30%, winter 10% of the year), $450 a year for each vehicle, and $14 an acre a year for land beyond the home forty (brush and fence lines). The bill is never more than 10% of the savings; what the money does not cover is patched by hand.
+- **Money against labor.** Each season also leaves hours of work (fences and roofs, the gear, the house) as backlog on the roster. Do it yourselves, or press **Hire help** in the Paperwork panel: a contractor takes it off the roster for $45 a person-hour (more when the county is in trouble). **Hire help each season** does it by itself once the savings cover it four times over. It is off to begin with. Nobody is hiring once the banks and the law are gone.
+- **Property tax and insurance** are billed as before (the Paperwork panel); in Cozy the county reappraises the place each year from the third.
+- **Fuel and ammunition drift.** Each year the going rate takes a step: fuel creeps up about 4% a year and ammunition about 3%, with swings of 12% and 16%. A third of the fuel swing reaches every delivered order, because freight is part of the price. Stock bought early is worth more each year.
+- **A standing toll.** If you agree to a warlord's ledger (Years, threat chains), the fee is billed each fall for good.
+<!-- /gen:money-sinks -->
+
 ### Gold and silver (the Gold & silver tab)
 
 <!-- gen:metals -->
@@ -1290,6 +1300,18 @@ A vet call costs about $250. Pasture feeds a limited number of animal units a ye
 - **Weaned piglets** join the feeder pigs and go to the butcher with them in November. The pen holds 12; past that the extras are sold for $75 each in peacetime, or killed young as roasters and put up by the kitchen.
 <!-- /gen:swine -->
 
+### This week and the chore calendar
+<!-- gen:weekly -->
+- **This week** (Farm, Season page): about once a week one small ask comes up, never the same kind twice running. It never stops the clock, and if you leave it alone the week passes and nothing changes.
+- **The pantry:** eat lean (stretches the stores a few percent, a little mood lost), a good Sunday dinner ($35, mood up), or keep as is.
+- **Something working loose:** fix it properly ($140, and clears what you owe), patch it ($40) or let it keep (free). Every repair put off raises the next fix by half; 3 owed at once breaks something for $300. On Cozy a repair put off is never worse than one owed.
+- **A big picking** (garden season): a canning day ($25, about 15 person-days of food), drying it (free, about 6 person-days), or eat it fresh and share a basket (mood up).
+- **A trip to town** (while the stores are open): errands ($45, mood up), a cash-and-carry run ($60, staples) or stay home.
+- **Chore calendar:** four deadlines in the year show under This week as they near, with a reminder three weeks, one week and two days out: bring in the late crop before the first hard frost (a paid picking day, $40 a field or garden, mood down a little, gets a basket into the cellar), the roof and stovepipe before the cold ($120), the woodpile (two months of wood by December 1) and the larder (30 days of food by December 1). Wood and food count as done by being there.
+- **Missing one** costs: the harvest costs the soil some fertility and a little mood, the roof a sweep called out at winter rates ($250), wood and food a scramble at winter prices (about 40% over, and what arrives is half-seasoned). Cozy takes 40% of the money and none of the mood; Hardcore 125%. When the stores are shut there is nothing to buy, so the cost is the cold itself. A standing, powered arcology turns back the frost and the cold, so the harvest and roof costs do not apply under it.
+- **The log:** snow-shut road lines, held-up trucks, fog and forecast mornings fold into one counted line instead of filling the log.
+<!-- /gen:weekly -->
+
 ### Haying
 <!-- gen:haying -->
 - **The meadow:** 40% of your pasture is mown for hay instead of grazed. Only a place with goats, cows, steers or sheep has a haying season.
@@ -1408,6 +1430,15 @@ People who share work hours become friends, rivals or, at the teaching duty, men
 To keep someone on a job, pin them: the Schedule tab's duty menu, or the "pinned" button under their name in the Family drawer, which hands them back to the planner. The planner honors a pin first whenever there is work of that duty.
 
 Birthdays get a line of their own at 1, 6, 12, 18, 40 and 65 (the 18th is the coming-of-age line); every other birthday is folded into one "This year's birthdays" line late in December. Parties still lift morale.
+
+### Standing orders
+
+For a family that builds and then cannot be at the desk, the Family drawer's Daily life block has **Standing orders**: Off (the default), Caretaker or Steward, for the whole place or for each household. They make neglect cost a slice of the output instead of all of it, and they are deliberately worse than playing.
+
+- **Caretaker:** once a week, orders food, soap and paper, and in cold weather firewood from the Shop, to about two weeks of food (about six weeks once the warning signs are up).
+- **Steward:** all of that, to about a month of food (about three months once the warning is up), plus seed ahead of the sowing window, spare hardware kits and a spare pump, the pump and any fried part put right when the kit is on the shelf, the chimney swept in the fall, and a hired hand (four hours a day at 60 percent of a family member's pace, $18 an hour) on whichever crop or repair chore has fallen behind.
+- Every standing order carries a 12 percent service fee, the routine spends at most 8 percent (caretaker) or 14 percent (steward) of the cash beyond your living reserve in 30 days, and it never takes the account under that reserve.
+- It stops when the shop and the bank stop: no deliveries, no standing orders and no hired hand. It never starts a building, answers a card or fights. A prepper's year of food on the shelf, and your own hands in the fields, still beat it.
 
 ### Jobs
 
@@ -1667,6 +1698,14 @@ If the world has not recovered, a small new threat can arrive each autumn from a
 | A warlord scare | A man with trucks and a few dozen guns is taking the county road by road. His scouts have been seen. | The warlord has moved on, or been put down. The county road is quiet again. | about 45 days | 25% of years; 35% when there is no law |
 
 A year after the hit, once each autumn (from about day 250 of the year), a world that has not recovered rolls for a threat. The chance is 70% if nothing has come back, 50% if things have partly come back and 30% if they are back but not yet whole, times the strength of the difficulty: Cozy 0%, Standard 50%, Hardcore 100%.
+
+**Threat chains.** A threat does not end with its window. A few days after it ends, the family is asked what it does about it (the card is in the Paperwork panel and on the board under Waiting on you). The answer is remembered, and about 320 days later the threat returns changed by it, with a second ask. Silence is an answer: after 12 days the default is taken. A world that has come back ends a chain on its own, and a standing arcology ends a warlord's.
+
+- **The warlord and his toll.** A named warlord's envoy asks a toll. Pay it, refuse it, or go down and talk (about even odds). Paid, he returns with a ledger and a standing yearly fee; refused, he returns with the riders from the creek and a harder road; insulted, harder still. Stand with the neighbors and they come with their rifles.
+- **The second fever.** Stock the medicine shelf, close the gate for the winter, or do nothing. The fever returns with the first frost, lighter or heavier by what you did, and a neighbor's sick child is at the gate: take the child in or turn them away.
+- **The lean years.** Buy seed, trade seed with the neighbors, or plant thin. The second lean year comes with the late crop: hire hands or tighten belts.
+- **The thaw and the next winter.** After the thaw: fix the roof valleys right, patch them, or ignore the leak. The next autumn: winterize, or make do (an ignored leak costs a roofer in the thaw).
+- **A trade partner who turned.** In any year with no threat, or in Cozy, about 30% of years: a neighbor you trade with asks for credit. Lend, swap straight, or decline. If you lent, he may not pay; collect, write it off or cut him off. Cozy has this chain only: money and goodwill, nothing lethal.
 <!-- /gen:yearly-threats -->
 
 ## Raids

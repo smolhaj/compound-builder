@@ -16,6 +16,8 @@ import {
 import { GATHERING, gatheringProblem, callGathering, type GatheringKind } from '../sim/gatherings';
 import { whoShouldDo } from '../sim/roster';
 import { caloriesText } from '../sim/units';
+import { AUTO_POLICIES, POLICY_HINT, POLICY_NAME, autopilotReport, policyOf, setAutopilot } from '../sim/autopilot';
+import { householdsOf } from '../sim/quarters';
 
 const C = { bg: 'rgba(22,24,20,0.98)', line: 'rgba(255,255,255,0.09)', gold: '#d8c9a0', dim: 'rgba(238,238,238,0.62)', warn: '#e0b050', bad: '#f0a080', good: '#a8d080' };
 const btn = (on = false, off = false): CSSProperties => ({ padding: '4px 9px', borderRadius: 6, border: `1px solid ${on ? C.gold : C.line}`, background: on ? 'rgba(216,201,160,0.18)' : 'rgba(255,255,255,0.06)', color: '#eee', cursor: off ? 'not-allowed' : 'pointer', opacity: off ? 0.45 : 1, fontSize: 12 });
@@ -40,6 +42,24 @@ function ChoreBars({ game }: { game: GameState }) {
   })}</>;
 }
 
+/** Standing orders (sim/autopilot.ts): one policy for the place, or one per household. */
+function StandingOrders({ game }: { game: GameState }) {
+  const g = useGameStore();
+  const hs = householdsOf(game.people), rep = autopilotReport(game), cur = game.autopilot?.policy ?? 'off';
+  return <div style={{ marginTop: 6 }}>
+    <div style={{ color: C.gold, fontWeight: 600, fontSize: 12 }}>Standing orders</div>
+    <div style={{ display: 'flex', gap: 4, margin: '3px 0' }}>
+      {AUTO_POLICIES.map(p => <button key={p} style={btn(cur === p)} title={POLICY_HINT[p]} onClick={() => g.daily(d => setAutopilot(d, p))}>{POLICY_NAME[p]}</button>)}
+    </div>
+    <div style={{ fontSize: 11, color: C.dim }}>{POLICY_HINT[cur]}</div>
+    {hs.length > 1 && hs.map(h => <div key={h.id} style={{ display: 'flex', gap: 4, alignItems: 'center', fontSize: 11.5, marginTop: 2 }}>
+      <span style={{ width: 110 }}>{h.name}</span>
+      {AUTO_POLICIES.map(p => <button key={p} style={btn(policyOf(game, h.id) === p)} onClick={() => g.daily(d => setAutopilot(d, p, h.id))}>{POLICY_NAME[p]}</button>)}
+    </div>)}
+    {rep.cover.care > 0 && <div style={{ fontSize: 11, color: C.dim, marginTop: 2 }}>{rep.orders} standing orders, ${Math.round(rep.spent).toLocaleString('en-US')} spent, {rep.fixes} repairs, {rep.hours} hired hand hours. {rep.note ?? ''}</div>}
+  </div>;
+}
+
 /** The Family tab's daily-life block. */
 export function DailySection() {
   const game = useGameStore(s => s.game), g = useGameStore();
@@ -53,6 +73,7 @@ export function DailySection() {
     </div>
     <div style={{ fontSize: 11.5, color: C.dim }}>{plan.auto ? 'Auto roster' : 'Hand-set roster'} · {THREAT[plan.threat]}{watch.length ? ` · on watch: ${watch.map(w => game.people.find(p => p.id === w.id)?.first).join(', ')}` : ''}</div>
     {so.active && <div style={{ fontSize: 11.5, color: C.good }}>{GATHERING[so.active.kind].name} {game.clock.t < so.active.at ? 'this evening' : 'now'}</div>}
+    <StandingOrders game={game} />
     {late.length > 0 && <div style={{ fontSize: 11.5, color: C.warn, marginTop: 2 }}>Falling behind: {late.map(([c]) => CHORE_NAME[c].toLowerCase()).join(', ')}</div>}
   </div>;
 }

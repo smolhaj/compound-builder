@@ -20,6 +20,7 @@ import { addDamageWork, nextDamage } from './raidDamage';
 import { paperworkDay } from './paperwork';
 import { rentalDay } from './shelterBridge';
 import { estateDay } from './estate';
+import { sinksDay } from './moneySinks';
 import { addFellWork, nextFellJob } from './forestry';
 import { burnFirewood, demandNow } from './heating';
 import { upkeepDay } from './upkeep';
@@ -60,6 +61,7 @@ import { scoutDay } from './rumors';
 import { waterDay } from './water';
 import { addRunWork, nextRun } from './perimeter';
 import { pickWork } from './priority';
+import { autopilotDay } from './autopilot';
 import { addFitWork, autoFit, balanceDay, nextFit, plant } from './utilities';
 import { addHardenWork, nextHardenJob } from './hardening';
 import { updateDisaster } from './disaster';
@@ -99,6 +101,7 @@ import { erasDay } from './eras';
 import { landMarketDay } from './land';
 import { effectsDay } from './effects';
 import { mulberry32 } from './rng';
+import { weeklyDay } from './weekAsk';
 import { log } from './economy';
 import { calendarOf, dayIndex } from './state';
 import { buildRate } from './family';
@@ -245,6 +248,7 @@ function subStep(s: GameState): void {
     for (const line of paperworkDay(s)) log(s, line);
     rentalDay(s);
     estateDay(s);
+    sinksDay(s);   // the season's repair bill and the fall toll (writes its own log lines)
     for (const line of shelfDay(s)) log(s, line);
     for (const line of [...stallsDay(s), ...autoOrderParts(s)]) { log(s, line); s.disaster.news.push({ t: s.clock.t, text: line, tone: 2 }); }   // a project stuck for want of materials we could buy (sim/stalls.ts)
     for (const line of financeDay(s)) log(s, line);
@@ -315,7 +319,9 @@ function subStep(s: GameState): void {
     for (const line of domeDay(s)) log(s, line);
     linkDay(s);
     for (const line of effectsDay(s)) log(s, line);
+    for (const line of weeklyDay(s)) log(s, line);   // the week's ask and the chore deadlines (sim/weekAsk.ts)
     for (const line of choresDay(s, mulberry32(s.seed * 6151 + dayIndex(s.clock.t) * 3))) log(s, line);
+    for (const line of autopilotDay(s)) log(s, line);   // standing orders: restock, seed, repairs, a hired hand (sim/autopilot.ts)
     for (const line of gatheringsDay(s)) log(s, line);
     if (before !== 'impact' && s.disaster.phase === 'impact') {
       for (const ps of s.personState) if (ps.employed) {
