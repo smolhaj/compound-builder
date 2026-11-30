@@ -6,7 +6,7 @@ import {
   CALM_MIN, CALM_RISE, HELP_CAP, MORALE_CAP, RETURN_BAND, calmStep, dayLift, nextScore, returnsAt, ritualDay, ritualHelp, ritualHour, ritualKind, ritualMorale, ritualsOf, stanceOf, tableSet,
 } from './rituals';
 import { mindDay, mindOf } from './mind';
-import { dayIndex } from './state';
+import { calendarOf, dayIndex } from './state';
 
 const game = (seed = 3) => { const g = newGame(seed, 105, 2027, { site: CLASSIC }); g.disaster.tracks.law = 1; return g; };
 const toHour = (g: GameState, hour: number, days = 1): GameState => {
@@ -111,6 +111,19 @@ describe('in the engine', () => {
     expect(g.lineage.chronicle.length).toBe(before + 1);
     expect(g.lineage.chronicle.at(-1)!.kind).toBe('home');
     ritualHour(g, 18);
+  });
+  it('gives a person who came of age this year one line, not a coming-of-age line and a cake line', () => {
+    const g = game(7);
+    const p = g.people[0]; p.kin = true; p.age = 18;
+    const R = ritualsOf(g);
+    const doy = ((g.clock.startDoy - 1 + dayIndex(g.clock.t - 0.5)) % 365) + 1;
+    p.bday = doy;
+    const year = calendarOf(g.clock).year;
+    g.lineage.chronicle.push({ t: g.clock.t, year, kind: 'coming', text: `${p.first} turned 18 and found work as a plumber.` });
+    for (const q of g.people) R.today[q.id] = { dinner: true };
+    const lines = ritualDay(g);
+    expect(lines.some(l => l.includes('cake'))).toBe(false);
+    expect(g.lineage.chronicle.filter(c => c.text.startsWith(`${p.first} turned`))).toHaveLength(1);
   });
 });
 

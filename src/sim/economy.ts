@@ -13,6 +13,7 @@ import { fxPriceMod } from './disasterFx';
 import { CARRY_H } from './improvements';
 import { adoptDog, coatName } from './pets';
 import { addFood, CAT_KCAL, FOOD, foodCount, type FoodItemId } from './pantry';
+import { pushLog } from './logDigest';
 
 /** A line's price at list (a named food at its own price). */
 const linePrice = (l: OrderLine) => l.food ? (FOOD[l.food].price ?? 0) * (l.n ?? 0) : (MATERIALS[l.material].price ?? 0) * l.qty;
@@ -154,8 +155,7 @@ export function onOrder(s: GameState): Partial<Stock> {
 }
 
 export function log(s: GameState, text: string): void {
-  s.log.push({ t: s.clock.t, text });
-  if (s.log.length > 60) s.log.splice(0, s.log.length - 60);
+  pushLog(s.log, s.clock.t, text);
 }
 
 /**
