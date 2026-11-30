@@ -34,3 +34,13 @@ describe('log digest', () => {
     expect(log).toHaveLength(60);
   });
 });
+
+describe('log digest: more repeating weather', () => {
+  it('folds the snow-shut road and a held-up truck', () => {
+    const log: LogEntry[] = [];
+    for (let d = 0; d < 6; d++) pushLog(log, d, `Snow has shut the road up to the place (${6 - d} more days): deliveries wait at the bottom of the hill.`);
+    for (let d = 0; d < 4; d++) pushLog(log, 10 + d, 'The delivery truck was held up at the roadblock on the county road.');
+    expect(log).toHaveLength(2);
+    expect(log.every(e => (e.fold?.n ?? 0) > 1)).toBe(true);
+  });
+});

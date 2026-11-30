@@ -287,6 +287,9 @@ Prices below are at the start of a game on Standard. Fences, walls and lines are
 ### Pigs, breeding stock
 {{gen:swine}}
 
+### This week and the chore calendar
+{{gen:weekly}}
+
 ### Haying
 {{gen:haying}}
 
