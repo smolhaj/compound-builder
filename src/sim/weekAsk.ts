@@ -1,5 +1,5 @@
 /**
- * "This week" asks and the yearly chore calendar (pure, seeded; state is the optional `GameState.weekly`, save v110).
+ * "This week" asks and the yearly chore calendar (pure, seeded; state is the optional `GameState.weekly`, save v113).
  *
  * Why: a playtest log of 3,090 lines was mostly weather and deliveries; after year one the player rarely had a decision, and the seasons
  * pressed thin. Two small things fix that without touching the raid or survival model:

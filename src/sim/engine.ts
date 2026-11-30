@@ -89,9 +89,11 @@ import { stepDome, domeDay } from './dome/live';
 import { linkDay } from './dome/links';
 import { falloutDay, isNuclear, SHELTER_DAYS } from './nuclear';
 import { fxApplyServiceMods, fxOnHit, fxOnWarning } from './disasterFx';
-import { tallyDay } from './report';
+import { tallyDay, reportCard } from './report';
+import { foundedDay } from './founded';
 import { declareWipe, isWiped, wipeEnded } from './wipe';
 import { lineageDay } from './lineage';
+import { peaceDay } from './peaceProjects';
 import { erasDay } from './eras';
 import { landMarketDay } from './land';
 import { effectsDay } from './effects';
@@ -341,7 +343,9 @@ function subStep(s: GameState): void {
     const end = tallyDay(s);
     if (end && end.kind !== 'wipe') log(s, end.kind === 'recovered' ? 'The outside world is coming back.' : end.kind === 'new_normal' ? 'The outside world has come back as far as it will.' : 'A full year the place has fed itself.');
     for (const line of lineageDay(s)) log(s, line);
+    for (const line of peaceDay(s)) log(s, line);
     for (const line of erasDay(s)) log(s, line);
+    if (foundedDay(s, reportCard)) log(s, 'The place is founded: three generations, twenty-five years, and it feeds itself.');
   }
 }
 

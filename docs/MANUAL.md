@@ -70,6 +70,32 @@ When every "Get operational" goal is ticked, the goal card moves on to **Settle 
 | A lookout over the road | A rise and a pair of eyes show who is coming a minute sooner, which is the time it takes to get everyone inside. |
 <!-- /gen:settle-in -->
 
+### Peace-year projects and dynasty tiers
+
+<!-- gen:peace-projects -->
+When "Settle in" is finished, a year or more in and in peacetime, the card moves on to **Peace-year projects**: long jobs for the quiet years. Nothing is required. Each project gives dynasty points and a one-time perk the first time it is finished.
+
+| Project | Why it matters | Reward |
+| --- | --- | --- |
+| A second ring of wall | A breach of the outer wall then costs the raiders a second fight, and the family a second chance to fall back. The Defense tab plans the inner ring. | +40 points; The neighbors have seen a place that holds: every household at home thinks better of you. |
+| 3 years of firewood | Seasoned wood is the one fuel nobody can cut off. Three winters in the shed ride out a lost harvest, a sick year or a siege. | +30 points; Surplus cordwood sold up the road comes back as five cans of fuel. |
+| 2 years of food put by | Past one year the pantry buys nothing but time, and time is what a long collapse takes. Two years outlasts most droughts. | +30 points; A neighbor trades a season of heirloom seed for a look at your pantry. |
+| A schoolroom for the children | Children who learn at a table become the hands a long game needs. A grown-up good at teaching also lifts what the others learn. | +30 points; Neighbors pay in goods to send their children to the schoolroom: $1,500. |
+| A clinic corner | A trained medic and six courses of medicine turn an infection or a breech birth from a death sentence into a bad week. | +30 points; The county nurse leaves two medical kits for the place that keeps a clinic. |
+| Three households you trade with | Neighbors who trade fairly send word when trouble is coming and take in a hurt traveler. Swap goods and call in favors to earn it. | +35 points; Friends on the road settle an old account: $2,000. |
+| A working farm | Grain, fruit and animals together feed the place without the shop and give the neighbors something to trade for. | +30 points; The working farm saves two seasons of seed for the shelf. |
+| 3 lookouts or towers | Three eyes cover the road, the creek and the back line, so nothing walks up unseen from any side. | +25 points; The tower crews leave ten bundles of spare hardware. |
+| A forge and a workshop | Tools, hinges and traps wear out for good once the shop stops delivering. A forge and a bench make them here. | +25 points; The forge turns scrap into ten bundles of hardware. |
+
+**Dynasty tiers.** The dynasty score (Family tab) names three targets. Each pays out once, the day it is reached. A rich start has no score and no tiers.
+
+| Tier | Score | Boon |
+| --- | --- | --- |
+| Rooted | 250 | An heirloom seed pool: three seasons of open-pollinated field seed that comes true year after year. |
+| Known hereabouts | 500 | A neighbor alliance: every household at home owes you a little goodwill, and trusts you with it. |
+| A dynasty | 1,000 | A cache set aside for the next generation: $10,000, a year of staples and a stack of hardware. |
+<!-- /gen:peace-projects -->
+
 ### Do these in order
 
 - **A roof.** Open **Build** (B) and stake a house. The Build menu shows what each piece costs if the family builds it and with a hired crew. A county permit can add a wait before work starts.
@@ -1381,6 +1407,16 @@ The family eats the best dish the pantry allows each day, and the table quality 
 
 The Family drawer (F) shows everyone on the place. A job drives a person's starting skills and a day's pay; skills rise with use and slip when left alone; courses give a certificate and a floor level.
 
+### Temperament, friends and rivals
+
+Everyone has two visible traits under their name (hover for the details). Each does one concrete thing: **cheerful** lifts their own mood a little every day; **worrier** weighs on them more under threat or just after a fight; **night owl** and **early bird** make the roster prefer them for, or off, the night watch; **steady hands** freeze about 15 percent less at the alarm; **tender-hearted** feel a loss about 20 percent more. The same person always has the same two.
+
+People who share work hours become friends, rivals or, at the teaching duty, mentor and pupil. Two rivals put on the same work duty for two hours or more in a day each work at about 94 percent, so the roster tries to keep them apart. A friend or mentor at home steadies a person in a fight (about 15 percent less freezing), and whoever carried you in under fire counts for more. When a friend or mentor dies the loss is grieved like a close relative's.
+
+To keep someone on a job, pin them: the Schedule tab's duty menu, or the "pinned" button under their name in the Family drawer, which hands them back to the planner. The planner honors a pin first whenever there is work of that duty.
+
+Birthdays get a line of their own at 1, 6, 12, 18, 40 and 65 (the 18th is the coming-of-age line); every other birthday is folded into one "This year's birthdays" line late in December. Parties still lift morale.
+
 ### Jobs
 
 <!-- gen:jobs -->
@@ -1803,6 +1839,12 @@ A fight moves through 3 stages: wall, then yard, then house. Each has its own co
 | Counterattack | Go at them with every rifle. Hits harder while it works; a failed rush costs people. |
 <!-- /gen:orders -->
 
+Each order button on the gate card shows its odds (good, fair, poor or grim). They come from rehearsing this same crew against your place a few times, so they say what usually happens, not what will. When the crew has far more rifles than you, falling back to the barricaded house pays: they need a much bigger edge to break the shorter line, and fewer of their rounds land on you.
+
+### Chain link, the first wave and hiding
+
+A chain-link fence is slow work for a crew. They stop at the wire to cut it, and the watch hears the cutters, so it buys the family seconds under fire before a ram or a ladder is needed. The very first wave on Standard, while the place has no defense at all, opens with a demand (pay, pass, talk, bluff or shoot) and not an unannounced full crew; once you have defense, waves come as rolled. When a wall falls and the crew is far stronger than the rifles at the line, people who can reach a hiding place (a bunker, an escape tunnel, a safe room or an inner ring) go there instead of dying at the posts, and the better the place, the more of them.
+
 ### Afterward
 
 The aftermath covers the dead and wounded, burial, cleanup, prisoners and questioning (kind or harsh), loot, hostages and fire. Wounds last, and some of your people may not come back the same.
@@ -1919,6 +1961,10 @@ When the first disaster has run its course, you can keep playing. The era closes
 A world that does not recover brings new threats each year (see *Disasters and threats*). Children grow up, kin arrive, joiners come and go, and neighbors remember how you treated them. Orphans may be taken in by a neighbor. On Cozy, later years bring property tax, insurance and a comfort level.
 
 At the hamlet stage the household can hold votes on house rules. Joiners choose where to stay: a spare bed, a rig, a modular home or a place you build.
+
+**Founded.** A place is founded when it has been lived on for 25 years, three generations of the family are alive on it, at least three people sit at the table, and it has fed itself for 365 days in a row. The Years drawer shows how many of those four marks you have. When all four are met (between eras, never over a raid or a decision) the front page reads "The place is founded": your final grade and the best lines of the chronicle. It adds 150 points to the dynasty score, plus 100 more for an A or 50 for a B. Choose **Retire and continue** and the game goes on exactly as it was; the card does not come back. A wipe still ends the line.
+
+**Era epilogues.** Each era ends with a line in the chronicle written for that disaster, how the world ended up (back, thinner or never) and the era's grade, not the same sentence every time. An era that closes with an A pays 40 dynasty points and a B pays 15; an era in which the world only came back thinner pays a quarter more, and one where it never came back pays half again. The payoff is points only: nothing is added to the stores and no threat changes.
 
 ## Strategy tips
 

@@ -28,6 +28,7 @@ import { bestHand, practice } from './skills';
 import { faithOf } from './mind';
 import { gatheringKitLift, noteShared, wearKits, type KitId } from './evenings';
 import { regionFor } from './climate';
+import { birthdayLineAge } from './birthdays';
 
 export type GatheringKind = 'cookout' | 'birthday' | 'thanksgiving' | 'christmas' | 'july4' | 'harvest' | 'movie' | 'campfire' | 'wedding' | 'funeral' | 'neighbors' | 'service';
 
@@ -104,7 +105,7 @@ export function gatheringProblem(s: GameState, kind: GatheringKind): string | nu
 const friendlyNeighbor = (s: GameState) => s.neighbors.filter(n => n.status === 'home' && n.disposition > 10).sort((a, b) => b.disposition - a.disposition)[0] ?? null;
 
 /** Plan one for this evening (18:00) or right now if it's past six. */
-export function callGathering(s: GameState, kind: GatheringKind, who?: string): string | null {
+export function callGathering(s: GameState, kind: GatheringKind, who?: string, quiet = false): string | null {
   const why = gatheringProblem(s, kind);
   if (why) return why;
   const so = socialOf(s), h = hourOf(s.clock.t);
@@ -115,7 +116,7 @@ export function callGathering(s: GameState, kind: GatheringKind, who?: string): 
   if (kind === 'funeral') g.who = who ?? unmourned(s)[0]?.id;
   if (kind === 'neighbors') g.guests = friendlyNeighbor(s)?.id;
   so.active = g;
-  log(s, CALL_LINE[kind](s, g));
+  if (!quiet) log(s, CALL_LINE[kind](s, g));
   // putting an evening together is practice in running things (sim/skills.ts)
   { const lead = bestHand(s, 'leadership'); if (lead) practice(s, lead.id, 'leadership', 1); }
   return null;
@@ -196,7 +197,7 @@ export function holdGathering(s: GameState, g: Gathering): string[] {
   if (g.kind === 'funeral') mourn(s, g.who);
   if (g.kind === 'neighbors') { const n = s.neighbors.find(x => x.id === g.guests); if (n) n.disposition = Math.min(100, n.disposition + 8); }
   if (covered < 0.5) out.push('There wasn\'t much to go around, but we were together.');
-  else if (quality >= 1.1) out.push(RICH_LINE[g.kind]);
+  else if (quality >= 1.1 && !(g.kind === 'birthday' && !birthdayLineAge(s.people.find(p => p.id === g.who)?.age ?? 0))) out.push(RICH_LINE[g.kind]);
   if (music && g.kind !== 'birthday' && g.kind !== 'service') out.push('Somebody got the guitar out and we sang until the fire burned down.');
   else if (kit.used.length >= 2) out.push(kit.used.includes('games') ? 'The cards came out after supper, and somebody put the music on. Nobody went to bed early.' : 'The evening ran long over the music.');
   if (hungry && def.noise >= 6) out.push('"Keep it down. Sound carries a long way out here now, and so does the smell of meat."');
@@ -240,7 +241,7 @@ export function gatheringsDay(s: GameState): string[] {
   noteLosses(s);
   if (so.active || so.auto === false) return out;
   const since = (k: GatheringKind) => s.clock.t - (so.last[k] ?? -1e9);
-  const auto = (k: GatheringKind, who?: string) => { callGathering(s, k, who); };
+  const auto = (k: GatheringKind, who?: string) => { callGathering(s, k, who, k === 'birthday' && !birthdayLineAge(s.people.find(p => p.id === who)?.age ?? 0)); };
   // a funeral the day after (one at a time)
   const toBury = unmourned(s).find(g => s.clock.t - g.at >= 0.5);
   if (toBury) { auto('funeral', toBury.id); return out; }

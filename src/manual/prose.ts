@@ -66,6 +66,10 @@ The top of the screen shows one goal at a time with a count ("2 of 6"). These ar
 
 {{gen:settle-in}}
 
+### Peace-year projects and dynasty tiers
+
+{{gen:peace-projects}}
+
 ### Do these in order
 
 - **A roof.** Open **Build** (B) and stake a house. The Build menu shows what each piece costs if the family builds it and with a hired crew. A county permit can add a wait before work starts.
@@ -324,6 +328,16 @@ The kitchen puts the day's glut by in jars, on screens, in crocks, in salt or in
     id: 'family', title: 'Family, skills and courses', about: 'Jobs, skills, courses',
     md: `The Family drawer (F) shows everyone on the place. A job drives a person's starting skills and a day's pay; skills rise with use and slip when left alone; courses give a certificate and a floor level.
 
+### Temperament, friends and rivals
+
+Everyone has two visible traits under their name (hover for the details). Each does one concrete thing: **cheerful** lifts their own mood a little every day; **worrier** weighs on them more under threat or just after a fight; **night owl** and **early bird** make the roster prefer them for, or off, the night watch; **steady hands** freeze about 15 percent less at the alarm; **tender-hearted** feel a loss about 20 percent more. The same person always has the same two.
+
+People who share work hours become friends, rivals or, at the teaching duty, mentor and pupil. Two rivals put on the same work duty for two hours or more in a day each work at about 94 percent, so the roster tries to keep them apart. A friend or mentor at home steadies a person in a fight (about 15 percent less freezing), and whoever carried you in under fire counts for more. When a friend or mentor dies the loss is grieved like a close relative's.
+
+To keep someone on a job, pin them: the Schedule tab's duty menu, or the "pinned" button under their name in the Family drawer, which hands them back to the planner. The planner honors a pin first whenever there is work of that duty.
+
+Birthdays get a line of their own at 1, 6, 12, 18, 40 and 65 (the 18th is the coming-of-age line); every other birthday is folded into one "This year's birthdays" line late in December. Parties still lift morale.
+
 ### Jobs
 
 {{gen:jobs}}
@@ -408,6 +422,12 @@ You can give orders as the fight plays. {{gen:stages}}
 
 {{gen:orders}}
 
+Each order button on the gate card shows its odds (good, fair, poor or grim). They come from rehearsing this same crew against your place a few times, so they say what usually happens, not what will. When the crew has far more rifles than you, falling back to the barricaded house pays: they need a much bigger edge to break the shorter line, and fewer of their rounds land on you.
+
+### Chain link, the first wave and hiding
+
+A chain-link fence is slow work for a crew. They stop at the wire to cut it, and the watch hears the cutters, so it buys the family seconds under fire before a ram or a ladder is needed. The very first wave on Standard, while the place has no defense at all, opens with a demand (pay, pass, talk, bluff or shoot) and not an unannounced full crew; once you have defense, waves come as rolled. When a wall falls and the crew is far stronger than the rifles at the line, people who can reach a hiding place (a bunker, an escape tunnel, a safe room or an inner ring) go there instead of dying at the posts, and the better the place, the more of them.
+
 ### Afterward
 
 The aftermath covers the dead and wounded, burial, cleanup, prisoners and questioning (kind or harsh), loot, hostages and fire. Wounds last, and some of your people may not come back the same.
@@ -482,7 +502,11 @@ A household that owes you a great deal speaks well of you to the others, once a 
 
 A world that does not recover brings new threats each year (see *Disasters and threats*). Children grow up, kin arrive, joiners come and go, and neighbors remember how you treated them. Orphans may be taken in by a neighbor. On Cozy, later years bring property tax, insurance and a comfort level.
 
-At the hamlet stage the household can hold votes on house rules. Joiners choose where to stay: a spare bed, a rig, a modular home or a place you build.`,
+At the hamlet stage the household can hold votes on house rules. Joiners choose where to stay: a spare bed, a rig, a modular home or a place you build.
+
+**Founded.** A place is founded when it has been lived on for 25 years, three generations of the family are alive on it, at least three people sit at the table, and it has fed itself for 365 days in a row. The Years drawer shows how many of those four marks you have. When all four are met (between eras, never over a raid or a decision) the front page reads "The place is founded": your final grade and the best lines of the chronicle. It adds 150 points to the dynasty score, plus 100 more for an A or 50 for a B. Choose **Retire and continue** and the game goes on exactly as it was; the card does not come back. A wipe still ends the line.
+
+**Era epilogues.** Each era ends with a line in the chronicle written for that disaster, how the world ended up (back, thinner or never) and the era's grade, not the same sentence every time. An era that closes with an A pays 40 dynasty points and a B pays 15; an era in which the world only came back thinner pays a quarter more, and one where it never came back pays half again. The payoff is points only: nothing is added to the stores and no threat changes.`,
   },
   {
     id: 'tips', title: 'Strategy tips', about: 'What experienced players do',

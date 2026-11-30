@@ -33,6 +33,7 @@ import { afterBirth, birthRisk, duePregnancies, startPregnancy } from './medical
 import { fosterOut, wardsDay, type Ward } from './orphans';
 import { threatsDay } from './threats';
 import type { Threat } from './threatState';
+import { DIGEST_DOY, birthdayDigest } from './birthdays';
 
 export type ChronicleKind = 'era' | 'birth' | 'death' | 'partner' | 'coming' | 'milestone' | 'retire' | 'home' | 'threat' | 'bond' | 'photo';
 export interface ChronicleEntry { t: number; year: number; kind: ChronicleKind; text: string; /** A photo kept with this line (sim/photos.ts). */ photo?: string }
@@ -78,9 +79,14 @@ export interface Lineage {
   /** Upgrade / rebuild lines written this year, to keep the chronicle from filling with them. */
   noteYear: number;
   noteCount: number;
+  /** Set once the place is founded (save v110, optional; sim/founded.ts). */
+  founded?: { day: number; year: number; grade: string; score: number; headline: string; retired: boolean };
+  /** Peace-year projects finished and dynasty tiers reached (save v111, optional; sim/peaceProjects.ts). */
+  projects?: string[];
+  tiers?: string[];
 }
 
-export const PART_LABEL: Record<string, string> = { years: 'People kept on the place', eras: 'Eras weathered', births: 'Children', milestones: 'Milestones', takenIn: 'People taken in', place: 'Size of the place', selfFed: 'Years feeding itself' };
+export const PART_LABEL: Record<string, string> = { years: 'People kept on the place', eras: 'Eras weathered', births: 'Children', milestones: 'Milestones', takenIn: 'People taken in', projects: 'Peace-year projects', place: 'Size of the place', selfFed: 'Years feeding itself', founded: 'A place founded', honors: 'Eras closed with honors' };
 /** Add to the dynasty score, filed under where it came from. */
 export function award(L: Lineage, part: string, n: number): void {
   if (L.unscored) return;   // a rich start (sim/richStart.ts) is outside the dynasty score
@@ -239,6 +245,8 @@ export function lineageDay(s: GameState): string[] {
       delete p.job;
     }
   }
+  // everyone else's birthdays: one line a year (birthdays.ts)
+  if (doy === DIGEST_DOY) { const line = birthdayDigest(living); if (line) say('home', line); }
   // old age
   for (const p of living) {
     if (p.age < 45 || r() >= oldAgeRisk(p.age, doctor) / 365) continue;

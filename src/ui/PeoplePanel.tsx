@@ -21,6 +21,8 @@ import { MATERIALS } from '../sim/materials';
 import { prices } from '../sim/economy';
 import { Note, Row, Section } from './hud/common';
 import { closeRows } from '../sim/bonds';
+import { traitsFor, temperTip, pinnedDuty } from '../sim/temperament';
+import { DUTY, setFocus, type Duty } from '../sim/daily';
 import { pluralize } from '../sim/words';
 import { runOver } from '../sim/wipe';
 import { ritualCaption, ritualPhotoPrompt } from '../sim/rituals';
@@ -46,6 +48,10 @@ export function PersonInsight({ p }: { p: Person }) {
     <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
       <span style={{ color: DIM, width: 34 }}>stress</span>{bar(shown, strainColor(shown), `Stress ${shown}${ps && ps.trauma >= 20 ? `, trauma ${Math.round(ps.trauma)}` : ''}${ps && ps.low >= 40 ? `, low mood ${Math.round(ps.low)}` : ''}`)}
       <button style={{ ...btn(open), padding: '0 6px', fontSize: 10.5 }} title="What weighs on them, what lifts it, and what they are good at" onClick={() => setOpen(!open)}>{open ? 'less' : 'how they are'}</button>
+    </div>
+    <div style={{ color: DIM, marginTop: 1 }} title={temperTip(p)}>
+      {traitsFor(p).map(t => <span key={t.id} title={t.tip} style={{ marginRight: 6, borderBottom: `1px dotted ${LINE}` }}>{t.name}</span>)}
+      {pinnedDuty(game, p.id) && <button style={{ ...btn(true), padding: '0 6px', fontSize: 10.5 }} title="Pinned: the roster always puts them on this first. Click to hand them back to the planner." onClick={() => g.daily(d => setFocus(d, p.id, null))}>pinned: {DUTY[pinnedDuty(game, p.id) as Duty]?.name.toLowerCase()} (unpin)</button>}
     </div>
     {(mood || skills.length > 0) && <div style={{ color: b ? TONE.bad : mood ? TONE.warn : DIM, marginTop: 1 }}>
       {mood || ''}{mood && skills.length > 0 ? ' · ' : ''}<span style={{ color: DIM }}>{skills.map(x => `${SKILL_NAME[x.skill].split(' ')[0].toLowerCase()} ${Math.floor(x.level)}${x.rusty ? '↓' : ''}`).join(', ')}</span>
