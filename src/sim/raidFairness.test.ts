@@ -73,7 +73,7 @@ describe('wave 1 on Standard with no defense', () => {
       for (let i = 0; i < 90; i++) {
         g.clock.t = Math.floor(g.clock.t) + 1.1;
         const e = gateDay(g);
-        if (e?.wave === 1) { total++; if (e.opener?.kind === 'demand' || e.kind === 'horde' || e.kind === 'other') gentle++; g.gate.pending = null; break; }
+        if (e?.wave === 1) { total++; if (e.opener?.kind === 'demand' || e.kind === 'horde') gentle++; g.gate.pending = null; break; }
         if (e) g.gate.pending = null;
       }
     }

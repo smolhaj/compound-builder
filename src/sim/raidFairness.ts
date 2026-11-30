@@ -22,7 +22,7 @@ export const FAIR = {
   /** The size cut on a gentle wave-1 crew that cannot open with a demand. */
   GENTLE_CUT: 0.5,
   /** Seconds at the line spent cutting, by fence. A hole through wire is slow; a wall is climbed or rammed instead. */
-  CUT_S: { chain_link: 9, woven_wire: 5, barbed_wire: 3, bar_fence: 0 } as Partial<Record<PerimeterKind, number>>,
+  CUT_S: { chain_link: 9 } as Partial<Record<PerimeterKind, number>>,
   /** How much a fallback raises the outnumbered threshold at the barricaded line (x), and how many fewer rounds land at full odds. */
   FALLBACK_OUT_K: 2.2,
   FALLBACK_HIT: 0.25,
