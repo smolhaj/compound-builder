@@ -16,22 +16,17 @@ const home = (tier: string, seed: number) => {
 };
 
 describe('a staged raid on a sealed dome (the arcology)', () => {
-  it('leaves nobody hurt on the drive and nothing to decide about, and flags the last fight sealed', () => {
-    let fights = 0;
+  it('under the shelter rule (src/sim/domeShelter.ts) the crew is turned back at the gate: nobody hurt, nothing to decide, no fight to dress as sealed', () => {
     for (let seed = 1; seed <= 8; seed++) {
       const g = home('dome_arcology', seed);
       expect(domesOf(g).length).toBe(1);
       expect(homeUnderSealedDome(g)).toBe(true);
       const st = stageRaid(g, 'defend');
-      const last = st.battles[st.battles.length - 1];
-      if (st.plan.scenes[st.plan.scenes.length - 1].kind !== 'assault') continue;   // (a crew that only talks at the gate)
-      fights++;
-      expect(last.sealed).toBe(true);
+      expect(st.plan.scenes.every(sc => sc.kind !== 'assault')).toBe(true);
       expect(st.staged.gate.aftermath ?? null).toBeNull();
       expect(st.report.raidersWounded).toBe(0); expect(st.report.raidersDead).toBe(0); expect(st.report.aftermath).toBe(false);
-      for (const e of last.events) expect(['shot', 'wound', 'death', 'surrender', 'taken']).not.toContain(e.kind);
+      for (const b of st.battles) for (const e of b.events) expect(['shot', 'wound', 'death', 'surrender', 'taken']).not.toContain(e.kind);
     }
-    expect(fights).toBeGreaterThan(2);
   });
   it('a glass dome is not sealed', () => {
     const g = home('dome_glass', 2);
