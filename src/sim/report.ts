@@ -11,7 +11,7 @@ import { VEHICLES } from './vehicles';
 import { isFinished } from './construction';
 import { isHome } from './blueprints';
 import { DISASTERS, TRACKS, fallDoneDay } from './disaster';
-import type { GameState } from './state';
+import { dayIndex, type GameState } from './state';
 
 export interface RunStats {
   /** Days since the hit that were tallied. */
@@ -43,7 +43,7 @@ export const emptyStats = (): RunStats => ({ days: 0, hungryDays: 0, dryDays: 0,
 /** The place feeds everyone: over the last year (and at least 13 months in) it grew 95 % of what was eaten. */
 export const selfSufficient = (st: RunStats) => st.days >= 400 && st.grownYear >= 0.95 * st.needYear;
 
-export type EndKind = 'recovered' | 'new_normal' | 'equilibrium' | 'wipe' | 'bug_out';
+export type EndKind = 'recovered' | 'new_normal' | 'equilibrium' | 'wipe' | 'bug_out' | 'founded';
 export interface Ending { kind: EndKind; day: number; continued: boolean }
 
 import { placeLine } from './settlement';
@@ -128,11 +128,13 @@ export function reportCard(s: GameState): ReportCard {
   const bo = st.bugOut;
   const headline = end === 'bug_out' ? `The ${family} family bugged out`
     : end === 'wipe' ? (away.length ? `The ${family} place is empty; the family lives on elsewhere` : `No one left at the ${family} place`)
+    : end === 'founded' ? `The ${family} place is founded`
     : end === 'recovered' ? `${family} family came through ${name.toLowerCase()}`
     : end === 'new_normal' ? `A thinner world: ${family} family settles in after ${name.toLowerCase()}`
     : `${family} homestead feeds itself a year on`;
   const sub = end === 'bug_out' ? `They left on day ${bo?.day ?? 0} with ${bo?.going ?? 0} of ${(bo?.going ?? 0) + (bo?.left ?? 0)}. ${bo?.dest === 'cache' ? 'They made for the buried cache.' : bo?.dest === 'town' ? 'They made for the town house.' : 'They had nowhere particular to go.'} ${bo?.outcome === 'lost_one' ? `${bo.lost ?? 'One of them'} did not make the trip. ` : ''}The rest is the next chapter, and it is not written yet.`
     : end === 'wipe' ? `${hit ? `${pluralize(days, 'day')} after it hit` : 'Before the collapse came'}, the last person on the place was gone.${away.length ? ` ${wipe.text}` : ''}`
+    : end === 'founded' ? `${pluralize(Math.floor(dayIndex(s.clock.t) / 365), 'year')} on the place, three generations at the table, and the land feeds them. ${alive} of ${total} are here.`
     : end === 'recovered' ? `${pluralize(days, 'day')} after it hit, the lights are back on in the valley. ${alive} of ${total} made it.`
     : end === 'new_normal' ? `${pluralize(days, 'day')} on, the power runs some hours and the store opens some days. It won't be like before. ${alive} of ${total} made it.`
     : `A year without a store. ${pluralize(alive, 'person')} live off what the place grows.`;
@@ -190,6 +192,10 @@ export function reportCard(s: GameState): ReportCard {
   if (g.raidsHeld) lines.push(`The line held ${g.raidsHeld} ${g.raidsHeld === 1 ? 'time' : 'times'}${g.raidsLost ? `, and broke ${g.raidsLost}` : ''}.`);
   else if (g.raidsLost) lines.push(`They got in ${g.raidsLost} ${g.raidsLost === 1 ? 'time' : 'times'}.`);
   if (s.perimeter.some(r => r.kind === 'escape_tunnel' && r.finishedAt !== null)) lines.push('The tunnel was never needed.');
+  if (end === 'founded') {
+    lines.push(`${pluralize(s.lineage.eras.length, 'era')} weathered, and the dynasty score stands at ${Math.round(s.lineage.points).toLocaleString('en-US')}.`);
+    lines.push('The place can go on without you: retire here, or keep playing and see what the next generation makes of it.');
+  }
   lines.push(placeLine(s, end === 'wipe'));
   if (sandbox) lines.push('Sandbox run: unlimited money, so this card is not graded.');
   else if (rich) lines.push(`Rich start (${RICH_START[s.richStart!].name}): this run began with ${compactUsd(s.startFunds?.budget ?? RICH_START[s.richStart!].budget)}, so this card is not graded and the dynasty score and milestones do not count.`);
