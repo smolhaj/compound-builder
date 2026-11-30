@@ -1286,6 +1286,18 @@ A vet call costs about $250. Pasture feeds a limited number of animal units a ye
 - **Weaned piglets** join the feeder pigs and go to the butcher with them in November. The pen holds 12; past that the extras are sold for $75 each in peacetime, or killed young as roasters and put up by the kitchen.
 <!-- /gen:swine -->
 
+### This week and the chore calendar
+<!-- gen:weekly -->
+- **This week** (Farm, Season page): about once a week one small ask comes up, never the same kind twice running. It never stops the clock, and if you leave it alone the week passes and nothing changes.
+- **The pantry:** eat lean (stretches the stores a few percent, a little mood lost), a good Sunday dinner ($35, mood up), or keep as is.
+- **Something working loose:** fix it properly ($140, and clears what you owe), patch it ($40) or let it keep (free). Every repair put off raises the next fix by half; 3 owed at once breaks something for $300. On Cozy a repair put off is never worse than one owed.
+- **A big picking** (garden season): a canning day ($25, about 15 person-days of food), drying it (free, about 6 person-days), or eat it fresh and share a basket (mood up).
+- **A trip to town** (while the stores are open): errands ($45, mood up), a cash-and-carry run ($60, staples) or stay home.
+- **Chore calendar:** four deadlines in the year show under This week as they near, with a reminder three weeks, one week and two days out: bring in the late crop before the first hard frost (a paid picking day, $40 a field or garden, mood down a little, gets a basket into the cellar), the roof and stovepipe before the cold ($120), the woodpile (two months of wood by December 1) and the larder (30 days of food by December 1). Wood and food count as done by being there.
+- **Missing one** costs: the harvest costs the soil some fertility and a little mood, the roof a sweep called out at winter rates ($250), wood and food a scramble at winter prices (about 40% over, and what arrives is half-seasoned). Cozy takes 40% of the money and none of the mood; Hardcore 125%. When the stores are shut there is nothing to buy, so the cost is the cold itself. A standing, powered arcology turns back the frost and the cold, so the harvest and roof costs do not apply under it.
+- **The log:** snow-shut road lines, held-up trucks, fog and forecast mornings fold into one counted line instead of filling the log.
+<!-- /gen:weekly -->
+
 ### Haying
 <!-- gen:haying -->
 - **The meadow:** 40% of your pasture is mown for hay instead of grazed. Only a place with goats, cows, steers or sheep has a haying season.

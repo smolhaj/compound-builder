@@ -48,7 +48,7 @@ import type { Evenings } from './evenings';
 import type { Courses } from './courses';
 import { starterKit, type ToolKit } from './tools';
 import { richFunds } from './richStart';
-export const SAVE_VERSION = 113;
+export const SAVE_VERSION = 114;
 import type { BlackMarket } from './blackMarket';
 import { newRescue, type RescueState } from './rescue';
 import { newBreakins, type Breakins } from './breakins';
@@ -362,6 +362,8 @@ export interface GameState {
   petLife?: PetLife;
   /** Daily life (sim/daily.ts): the roster, chores, gatherings. Save v49; `dailyOf` makes it lazily. */
   daily?: Daily;
+  /** This week's ask and the yearly chore marks (sim/weekAsk.ts; save v110). Absent: none yet. */
+  weekly?: import('./weekAsk').WeeklyState;
   /** Skills from practice: hours toward the next level, when each was last used, the four skills kept here (sim/skills.ts). Save v63; `learningOf` makes it lazily. */
   learning?: Learning;
   /** Mental health: strain, trauma, low mood, breakdowns, the fight a household remembers (sim/mind.ts). Save v63; `mindOf` makes it lazily. */
