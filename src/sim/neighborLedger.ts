@@ -20,6 +20,13 @@ export interface HouseLedger {
   lastFavor: number;
   /** Day the "not forgotten" line was last said (monthly at most). */
   lastCool: number;
+  /** Debt grudge (sim/neighborGrudge.ts): stage 0 cool, 1 grudge, 2 demand, 3 hostile; the day the stage began, the demand's deadline, the last theft, the last parley, the last time they rode with a raid. All optional. */
+  grudge?: number;
+  gAt?: number;
+  gDeadline?: number;
+  gTheft?: number;
+  gParley?: number;
+  gJoin?: number;
 }
 export interface NeighborLedger {
   houses: Record<string, HouseLedger>;
@@ -36,6 +43,9 @@ export interface NeighborLedger {
   /** Tallies. */
   favorsCalled: number;
   debtsRepaid: number;
+  /** The head of the family last seen (the eldest living adult), and night thefts by hostile households (sim/neighborGrudge.ts). */
+  head?: string;
+  thefts?: number;
 }
 
 export const newLedger = (): NeighborLedger => ({ houses: {}, raids: -1, lost: 0, relief: null, answered: {}, gossipDay: -999, favorsCalled: 0, debtsRepaid: 0 });

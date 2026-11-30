@@ -67,6 +67,8 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   106: s => ({ ...s, version: 107 }),
   // 107 to 108: optional GameState.ledger (the neighbor ledger, sim/neighborLedger.ts): absent means nobody owes anybody; nothing to back-fill
   107: s => ({ ...s, version: 108 }),
+  // 108 to 109: optional ledger fields for debt grudges (HouseLedger.grudge and its days, NeighborLedger.head and thefts; sim/neighborGrudge.ts): absent means no grudge; nothing to back-fill
+  108: s => ({ ...s, version: 109 }),
   97: s => ({ ...s, version: 98 }),
   // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
   95: s => ({ ...s, version: 96 }),

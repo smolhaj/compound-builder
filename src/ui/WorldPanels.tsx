@@ -14,6 +14,7 @@ import { tripPlan, VEHICLES } from '../sim/vehicles';
 import { askPrice, CURRENCY, daysToMarket, goodName, goProblem, goToMarket, MARKET_KM, haggle, isMarketDay, marketOpen, marketPrices, mhave, refuses, type DealMode, type MarketGood } from '../sim/market';
 import { BAG_BASE, BAG_GOODS } from '../sim/tradeGoods';
 import { balanceLine, callInFavor, favorProblem } from '../sim/neighborLedger';
+import { grudgeLine, parley, parleyProblem } from '../sim/neighborGrudge';
 import { offerFor, repay, swap, swapProblem } from '../sim/neighborTrade';
 import { seasonNote } from '../sim/barterSeason';
 import { answerCallout, askPact, joinGroup, joinGroupProblem, leaveGroup, leavePact, PACT_MIN, stateWord, surname } from '../sim/neighborLife';
@@ -268,10 +269,12 @@ export function NeighborsSection() {
             return <div style={{ marginTop: 3 }}>
               {o && <Note>{o.line}</Note>}
               {bal && <Note tone={bal.startsWith('You owe') ? 'bad' : 'good'}>{bal}</Note>}
+              {grudgeLine(game, n.id) && <Note tone="bad">{grudgeLine(game, n.id)}</Note>}
               <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
                 <button style={{ ...btn(), opacity: sp ? 0.4 : 1 }} title={sp ?? "This week's swap at barter value. One a week per household."} onClick={() => { const w = g.money(d => swap(d, n.id)); if (w) alert(w); }}>Swap</button>
                 {!fp && <button style={btn()} title="They owe you: a work party, or food if the table is thin." onClick={() => { const w = g.money(d => callInFavor(d, n.id)); if (w) alert(w); }}>Call in a favor</button>}
                 {owe && <button style={btn()} title="Settle what you owe in goods." onClick={() => { const w = g.money(d => repay(d, n.id)); if (w) alert(w); }}>Repay</button>}
+                {(game.ledger?.houses[n.id]?.grudge ?? 0) > 0 && <button style={{ ...btn(), opacity: parleyProblem(game, n.id) ? 0.4 : 1 }} title={parleyProblem(game, n.id) ?? 'Go over and talk it down. A good negotiator helps.'} onClick={() => { const w = g.money(d => parley(d, n.id)); if (w) alert(w); }}>Parley</button>}
               </div>
             </div>;
           })()}

@@ -8,6 +8,7 @@ import { familyLabel } from './words';
 import { barterPrices, have, move, trade, type Good, type Lot, type StockGood } from './barter';
 import type { Neighbor, NeighborKind } from './encounters';
 import { houseOf, ledgerOf, recordFavor } from './neighborLedger';
+import { isHostile } from './neighborGrudge';
 import { seasonOf } from './newsPool';
 import { regionFor } from './climate';
 import { seasons } from './regions';
@@ -65,6 +66,7 @@ export function offerFor(s: GameState, n: Neighbor): Offer | null {
 export function swapProblem(s: GameState, id: string): string | null {
   const n = s.neighbors.find(x => x.id === id);
   if (!n || n.status !== 'home' || n.members <= 0) return 'Nobody is home there.';
+  if (isHostile(s, id)) return `${word(n)} won't deal with you until the debt is settled.`;
   if (n.disposition < 0) return `${word(n)} won't deal with you.`;
   const h = s.ledger?.houses[id];
   const left = h ? SWAP_DAYS - (dayIndex(s.clock.t) - h.lastSwap) : 0;
