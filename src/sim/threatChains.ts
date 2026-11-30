@@ -10,7 +10,7 @@
  *  trade_turn   the neighbor you swap with asks for credit (lend / decline / swap straight) -> he did not pay, or he took his trade down the road
  *
  * Cozy rolls only `trade_turn` (money and goodwill, nothing lethal). A world that has come back, or a dome that stands over the home against a
- * warlord, ends a chain quietly. An ask nobody answers is answered by its default after 12 days (silence is a choice). State: `Lineage.chain` (save v110).
+ * warlord, ends a chain quietly. An ask nobody answers is answered by its default after 12 days (silence is a choice). State: `Lineage.chain` (save v113).
  */
 import type { GameState } from './state';
 import { dayIndex } from './state';

@@ -74,6 +74,7 @@ import { envOf, FLARE, SMOKE_ACC } from './raidConditions';
 import { PREPARED_GATE, crewKeepsIntel } from './scoutPlans';
 import { scoutSpotted, weakestApproach, workerAmbush, OUTDOOR_TASKS } from './raidOpeners';
 import { dispositionOf, doorSeconds, hidingFate, snapOdds, temperamentOf } from './crewMercy';
+import { cutHoldS, fallbackEdge, hideShare, type HideKind } from './raidFairness';
 import { ORDER_FX, STAGE_COVER, STAGE_HOLD, nextStage, orderAt, stageRadius, type RaidOrder } from './raidOrders';
 import { arsonOdds, holdingsOf, parleyAccepted, parleyOffer, planLoot, FIREPROOF, type LootItem } from './raidOutcomes';
 import type { BreachWhere, RaidFacts, RaidOrderKind, RaidStage } from './battleTypes';
@@ -476,7 +477,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
   const behindWall = (p: { x: number; z: number }): { x: number; z: number } => { const q = snapWall(p.x, p.z, 7); return q ? { x: q.x + q.ix * 0.3, z: q.z + q.iz * 0.3 } : p; };
   // (walls matter) how the wall's own toughness slows the crew at it: a free palisade, a chain-link fence and a poured wall are no longer one climb rate
   const wallGrowth = wallRun ? runGrowth(wallRun, s.clock.t) : 1;
-  let wallClimbK = wallKind in PERIMETER ? climbRateK(wallKind as PerimeterKind, wallGrowth) : 1, wallClimbHold = wallKind in PERIMETER ? climbHoldS(wallKind as PerimeterKind, wallGrowth) : 0;
+  let wallClimbK = wallKind in PERIMETER ? climbRateK(wallKind as PerimeterKind, wallGrowth) : 1, wallClimbHold = wallKind in PERIMETER ? climbHoldS(wallKind as PerimeterKind, wallGrowth) + cutHoldS(wallKind) : 0;
   const wallTop = topClimb(s, wallRun), climbWeak = climbPenaltyK(s, wallRun);   // a moat with no wall behind it is the line itself
   // a patrol deck on the wall (sim/walkway.ts): the posts on it are on the real deck where the raid meets the wall, higher and better covered than a spot behind it
   const decks = walkRuns(s), deckPosts = decks.length ? deckSpots(s, wallR ? [at(wallR, 0).x, at(wallR, 0).z] : [C.x, C.z], 3 + Math.min(2, Math.floor(walkLength(s) / 20))) : [];
@@ -878,7 +879,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
     if (a.side === 'home' && a.moving) p *= 0.5;
     if (b.side === 'home' && b.post?.kind === 'tower') p *= TOWER_PARAPET;   // up a tower behind the parapet, shot at from below at a steep angle: fewer rounds find the cab
     if (sortie > 1 && a.side === 'home' && b.side === 'raider' && dist(b, C) <= lineR + 2) p *= sortie;
-    if (a.side === 'home') p *= ordFx.acc * (a.rage !== undefined && t < a.rage ? 1.15 : 1); else if (b.side === 'home' && !b.machine) p *= ordFx.hit * STAGE_COVER[stage];
+    if (a.side === 'home') p *= ordFx.acc * (a.rage !== undefined && t < a.rage ? 1.15 : 1); else if (b.side === 'home' && !b.machine) p *= ordFx.hit * STAGE_COVER[stage] * (curOrder === 'fallback' ? fallbackEdge(outRatio()).hit : 1);
     if (a.arm.auto) p *= 1.6;
     p *= env.acc * (t >= smokeFrom ? SMOKE_ACC : 1);   // a storm on the place; smoke from what is burning (sim/raidConditions.ts)
     p *= eff(a);                                   // a wounded shooter shoots worse
@@ -956,6 +957,17 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
         if (r() < 0.5) say(t + 0.6, pick(['The dog! Get it off me!', 'Dog! Shoot it. Shoot the dog!']), f);
       }
       say(t, v(lead(), ['They\'re inside the fence. Fuck. Get to the house!', 'They\'re through. They\'re through!'], ['They\'re through the line. Fall back to the house.']), lead());
+      // (raid fairness) a wall that falls need not be a wipe: when the crew outnumbers the rifles, part of the family goes to the best hiding place there is
+      {
+        const hup = H.filter(h => !h.out && !h.shelter && !h.dead && h.arm !== FISTS), rifles = rUp.filter(x => !x.out && x.arm !== FISTS).length;
+        const place: HideKind | null = hardShelter && shelterAt !== home ? 'bunker' : s.perimeter.some(x => (x.kind === 'escape_tunnel' || x.kind === 'underground_passage') && runFinished(x)) ? 'tunnel' : g.safeRoom || ringRs.length > 0 ? 'ring' : null;
+        if (place && !peace && hup.length >= 2 && rifles >= 1.5 * hup.length) {
+          const n = Math.min(hup.length - 1, Math.round(hup.length * hideShare(place, true)));
+          const go = [...hup].sort((a, b) => (b.bleed > 0 ? 1 : 0) - (a.bleed > 0 ? 1 : 0) || a.hp - b.hp).slice(0, n);
+          for (const h of go) toShelter(h, t + 0.5 + r());
+          if (go.length) { hidCount = go.length; say(t + 0.8, v(lead(), ['Get down below! Go, go, go!', 'Everybody who can\'t hold, into the cellar!'], ['Non-shooters, to the shelter. Move.']), lead()); }
+        }
+      }
       // the escape tunnel: whoever's sheltering gets out, away from the fighting
       const tunnel = s.perimeter.find(x => x.kind === 'escape_tunnel' && runFinished(x));
       const out = tunnel?.pts[tunnel.pts.length - 1];
@@ -1034,9 +1046,10 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
   };
   // ── orders, stages and the extras ──
   const wallR0 = wallR;
+  const outRatio = () => R.filter(x => !x.out && x.arm !== FISTS).length / Math.max(1, H.filter(x => !x.out && !x.shelter && x.arm !== FISTS).length);
   let ordFx = ORDER_FX.hold, curOrder: RaidOrderKind = 'hold', stage = 'wall' as RaidStage, stageT = -99, synth = false, fbFrom = -1;
   const orderLog: RaidFacts['orders'] = [];
-  let leaderRallied = false, offered = false, beatenBack = false;
+  let leaderRallied = false, offered = false, beatenBack = false, hidCount = 0;
   let parleyEnd: RaidFacts['ending'] | undefined;
   const snaps: Array<{ shooter: string; victim: string }> = [];
   const spareSaid = new Set<string>();
@@ -1497,7 +1510,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
       }
     }
     // (round 4) clubs against rifles need far more of them to rush the line; going over a wall, every rifle at a post on it slows them
-    const outnumber = armedR ? 2 : 4;
+    const outnumber = (armedR ? 2 : 4) * (synth && curOrder === 'fallback' ? fallbackEdge(rUp.filter(x => x.arm !== FISTS).length / Math.max(1, hNow)).outK : 1);
     const onWall = H.filter(f => !f.out && !f.shelter && f.arm !== FISTS && t >= f.readyAt && f.post?.kind !== 'open' && atLine.some(x => sight(f, x) !== 'blocked')).length;   // (every rifle that bears on the climbers)
     if (!breached && !peace && atLine.length && ((wallDown && !gapOnly) || (hNow === 0 && (wallDown || !isShellKind(wallKind))) || (rUp.length > hNow * outnumber && (wallDown || !isShellKind(wallKind)))) && (opts.ambush === undefined || hNow === 0 || t - lineSince >= 12 + opts.ambush) && (hNow === 0 || t - lineSince >= (synth ? STAGE_HOLD[stage] : ringK === 0 ? ringHold : ringStay)) && (!climbing || (t - lineSince >= 10 + wallClimbHold + (moat && ringK === 0 ? moat.holdS : 0) && r() < 0.02 * atLine.length * (deck ? WALK_CLIMB_FACTOR : 1) * wallTop.climb * climbWeak * wallClimbK / (1 + onWall)))) {
       if (ringK < ringRs.length) fallBack(t);
@@ -1631,7 +1644,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
     const yardLoot = lootList.filter(l => l.from === 'yard'), houseLoot = lootList.filter(l => l.from === 'house');
     const deadHome = H.filter(h => h.dead && !guardIds.has(h.id)).length;
     const bi = breachInfo as { method: BreachHow; where: BreachWhere | null; t: number } | null;
-    const partial = { result: end, linePassed, beatenBack: beatenBack && (end === 'fled' || end === 'repelled'), reached, breach: bi ? { method: bi.method, where: bi.where, t: bi.t, attempts, crewHad: { truck: means.truck, satchels: means.satchels } } : attempts.length ? { method: 'climb' as const, where: target, t: -1, attempts, crewHad: { truck: means.truck, satchels: means.satchels } } : undefined, ending: parleyEnd, loot: lootList, fires: fireList, hostages, disposition };
+    const partial = { ...(hidCount ? { hid: hidCount } : {}), result: end, linePassed, beatenBack: beatenBack && (end === 'fled' || end === 'repelled'), reached, breach: bi ? { method: bi.method, where: bi.where, t: bi.t, attempts, crewHad: { truck: means.truck, satchels: means.satchels } } : attempts.length ? { method: 'climb' as const, where: target, t: -1, attempts, crewHad: { truck: means.truck, satchels: means.satchels } } : undefined, ending: parleyEnd, loot: lootList, fires: fireList, hostages, disposition };
     raid = {
       ...partial,
       ...(opener || opts.opener ? { opener: { kind: (opener ?? opts.opener)!.kind, ...(opener?.kind === 'scouts' ? { spotted: scoutsSeen, intel: crewIntel } : {}), ...(ambushVictims.length ? { victims: ambushVictims } : {}), ...(decoys.length ? { decoys: decoys.map(d => d.id), pulled: pulled.map(f => f.id) } : {}) } } : {}),

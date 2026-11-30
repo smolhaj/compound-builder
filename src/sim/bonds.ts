@@ -22,6 +22,7 @@ import { calendarOf, dayIndex, type GameState } from './state';
 import type { Battle } from './battleTypes';
 import type { Duty } from './daily';
 import type { Person } from './family';
+import { lossesOf, noteLosses } from './grief';
 
 export type BondTag = 'friend' | 'rival' | 'mentor' | 'couple';
 
@@ -66,6 +67,8 @@ export interface Bond {
   tag?: Exclude<BondTag, 'couple'>;
   /** The day the pair first shared hours. */
   since: number;
+  /** Set when one carried the other in under fire: the one who was carried remembers it (temperament.ts `backing`). */
+  carriedBy?: string;
 }
 export interface Bonds {
   day: number;
@@ -189,7 +192,18 @@ export function bondsDay(s: GameState): string[] {
   const plan = s.daily?.plan;
   const living = s.people.filter(p => here(s, p.id));
   const livingIds = new Set(living.map(p => p.id));
-  // the departed take their bonds with them (grief is the mind layer's)
+  // the departed take their bonds with them, but a friend or mentor who DIED is remembered in the loss ledger (grief.ts `close`)
+  noteLosses(s);
+  for (const k in B.pairs) {
+    const bd = B.pairs[k];
+    if (bd.tag === 'friend' || bd.tag === 'mentor') {
+      const [x, y] = k.split('|');
+      for (const [dead, other] of [[x, y], [y, x]] as const) {
+        const l = lossesOf(s).find(q => q.id === dead);
+        if (l && livingIds.has(other) && !livingIds.has(dead)) { l.close ??= []; if (!l.close.includes(other)) l.close.push(other); }
+      }
+    }
+  }
   for (const k in B.pairs) { const [a, b] = k.split('|'); if (!livingIds.has(a) || !livingIds.has(b)) delete B.pairs[k]; }
   if (!plan || living.length < 2) return [];
   const rows = new Map<string, Duty[]>();
@@ -267,6 +281,7 @@ export function bondsAfterFight(s: GameState, b: Battle): void {
     if (!hurt || !by || hurt === by || done.has(`${e.kind}:${hurt}`) || !here(s, hurt) || !here(s, by)) continue;
     done.add(`${e.kind}:${hurt}`);
     warm(s, hurt, by, e.kind === 'carry' ? BONDS.carryWarm : BONDS.aidWarm);
+    if (e.kind === 'carry') { const bd = bondsOf(s).pairs[pairKey(hurt, by)]; if (bd) bd.carriedBy = by; }
     if (said < 2 && moment(s, e.kind === 'carry' ? `${name(by)} carried ${name(hurt)} in to the sickbay under fire.` : `${name(by)} knelt in the open and held ${name(hurt)}'s wound shut until the shooting stopped.`)) said++;
   }
   // a defender hit while a child waited below: the child remembers who held the line

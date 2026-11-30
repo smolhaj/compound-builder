@@ -11,6 +11,7 @@ import { award, chronicle } from './lineage';
 import { dayJob } from './family';
 import { REGIONS } from './regions';
 import { dayIndex, type GameState } from './state';
+import { closeEraEpilogue } from './founded';
 import { eraHoldDays } from './slowClimate';
 
 export const roman = (n: number) => {
@@ -41,6 +42,7 @@ export function erasDay(s: GameState): string[] {
     award(L, 'eras', card.score);
     L.settling = true;
     chronicle(s, 'era', `Era ${roman(L.era)} closed (${card.grade}): ${card.headline}; ${FATE_TEXT[d.fate]}.`);
+    closeEraEpilogue(s, card.grade, d.kind ?? '', d.fate === 'never' || d.fate === 'partial' ? d.fate : 'full');   // (sim/founded.ts: the epilogue by era and kind, and a good grade's payoff)
   }
   // wait for the world to settle where it's going to: back, at its new level, or a year of nothing
   const since = t - d.hitAt;

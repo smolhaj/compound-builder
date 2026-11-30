@@ -15,7 +15,7 @@
  *  Standing toll  A fee a warlord's envoy was paid to keep the road quiet (sim/threatChains.ts) is billed each fall.
  *  Fuel, ammo     Their prices drift year to year (sim/priceDrift.ts).
  *
- * No state beyond `GameState.sinks` (save v110); everything else is read from the sim.
+ * No state beyond `GameState.sinks` (save v113); everything else is read from the sim.
  */
 import { MATERIALS, type MaterialId } from './materials';
 import { blueprintOf, isFinished } from './construction';

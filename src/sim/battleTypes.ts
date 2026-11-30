@@ -226,6 +226,8 @@ export interface RaidFacts {
   result: 'repelled' | 'fled' | 'breached' | 'overrun';
   /** The crew got through the line at some point (even if it was then beaten back out of the yard). */
   linePassed: boolean;
+  /** (raid fairness) How many of the family went to a hiding place when the line fell (a bunker, a tunnel, an inner ring). */
+  hid?: number;
   /** Raiders in the yard were driven back out (result `repelled` or `fled` after the line was passed). */
   beatenBack: boolean;
   /** The furthest stage the crew reached: the wall, the yard, the main house. */
