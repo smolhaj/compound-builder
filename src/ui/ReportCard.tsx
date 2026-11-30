@@ -55,7 +55,7 @@ export function ReportCard() {
         <div style={{ columnCount: 2, columnGap: 22, borderTop: '1px solid #1d1b16', paddingTop: 10, fontSize: 14, lineHeight: 1.45 }}>
           {r.lines.map((l, i) => <p key={i} style={{ margin: '0 0 7px', breakInside: 'avoid' }}>{l}</p>)}
         </div>
-        {e.kind === 'founded' && <div data-testid="legacy-chronicle" style={{ borderTop: '1px solid #1d1b16', marginTop: 8, paddingTop: 8, fontSize: 14, lineHeight: 1.45 }}>
+        {e.kind === 'founded' && legacyChronicle(g.game).length > 0 && <div data-testid="legacy-chronicle" style={{ borderTop: '1px solid #1d1b16', marginTop: 8, paddingTop: 8, fontSize: 14, lineHeight: 1.45 }}>
           <div style={{ fontFamily: 'system-ui, sans-serif', fontSize: 10.5, letterSpacing: 0.8, textTransform: 'uppercase', opacity: 0.6 }}>From the chronicle</div>
           {legacyChronicle(g.game).map((x, i) => <div key={i}>{x}</div>)}
         </div>}
@@ -67,8 +67,8 @@ export function ReportCard() {
         <div style={{ display: 'flex', gap: 10, borderTop: '1px solid #1d1b16', marginTop: 8, paddingTop: 8, fontFamily: 'system-ui, sans-serif', fontSize: 12 }}>
           {r.facts.map(([k, v]) => <div key={k} style={{ flex: 1 }}><div style={{ opacity: 0.6, textTransform: 'uppercase', letterSpacing: 0.8, fontSize: 10.5 }}>{k}</div><div style={{ fontSize: 16, fontWeight: 600 }}>{v}</div></div>)}
         </div>
-        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', alignItems: 'center', marginTop: 14, fontFamily: 'system-ui, sans-serif' }}>
-          <span style={{ flex: 1, fontSize: 12, opacity: 0.7 }}>{e.kind === 'bug_out' ? 'The place stands empty behind them, and the road ahead is theirs to find.' : e.kind === 'wipe'
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'flex-end', alignItems: 'center', marginTop: 14, fontFamily: 'system-ui, sans-serif' }}>
+          <span style={{ flex: '1 1 220px', fontSize: 12, opacity: 0.7 }}>{e.kind === 'bug_out' ? 'The place stands empty behind them, and the road ahead is theirs to find.' : e.kind === 'wipe'
             ? `The ${g.game.lineage.family} line ran ${spanText(g.game.clock.t)}. ${g.game.richStart ? 'Rich start: no dynasty score.' : `Dynasty score ${Math.round(g.game.lineage.points + r.score).toLocaleString('en-US')}.`}`
             : e.kind === 'founded' ? `Dynasty score ${Math.round(g.game.lineage.points).toLocaleString('en-US')}. Retiring here keeps this card in the chronicle.`
             : 'The family goes on. The world will turn again.'}</span>
