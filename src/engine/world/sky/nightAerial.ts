@@ -10,6 +10,13 @@
 export const LIFT_START = 7;
 export const LIFT_FULL = 40;
 
+/**
+ * The lift an eye-level night frame keeps (0 below LIFT_START used to mean none): away from lamps and windows the ground and the trees were
+ * a flat black. A fifth of the full lift (hemi x1.7, fill x2.4, a faint cool floor in the grade) lets the ground and the tree line read as
+ * moonlit shapes while lamps and windows still carry the night. Daylight is unaffected (the lift is scaled by the night weight).
+ */
+export const NIGHT_EYE_LIFT = 0.2;
+
 /** Smoothstep 0-1 of camera height between LIFT_START and LIFT_FULL. */
 export function heightLift(h: number): number {
   const t = Math.min(1, Math.max(0, (h - LIFT_START) / (LIFT_FULL - LIFT_START)));

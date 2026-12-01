@@ -1,3 +1,4 @@
+import { LONG_TEST_MS } from '../testTime';
 import { describe, expect, it } from 'vitest';
 import { step } from './engine';
 import { listings, ANY_WISH } from './site';
@@ -62,7 +63,7 @@ describe('the wait says it is at the road and a card says what to do', () => {
 });
 
 describe('family-only start on a lot with no drive (real sim)', () => {
-  it('the first building gets its stone within two weeks and no project waits on road stone for long', () => {
+  it('the first building gets its stone within two weeks and no project waits on road stone for long', { timeout: LONG_TEST_MS }, () => {
     for (const seed of [2, 3, 6, 10]) {
       const lots = listings(seed, 'mountain_west', { ...ANY_WISH, built: 'raw' }, 6, 800_000);
       let g = newGame(seed, undefined, undefined, { site: lots[seed % lots.length], lifestyle: 'fulltime', mode: 'surprise', peace: 'random', kind: null, difficulty: 'standard', dayJobs: true, grid: true } as never);
@@ -77,7 +78,7 @@ describe('family-only start on a lot with no drive (real sim)', () => {
       expect(worst, `seed ${seed}`).toBeLessThan(14);
       expect(out?.stage ?? 0, `seed ${seed} outhouse`).toBeGreaterThanOrEqual(1);
     }
-  }, 120_000);
+  });
 });
 
 describe('a wait that breaks for a moment is the same wait', () => {

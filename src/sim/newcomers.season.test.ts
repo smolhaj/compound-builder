@@ -1,4 +1,5 @@
 /** The whole engine over a hard stretch of the collapse with newcomers: taking in more than the table can feed hurts, and the readout is a usable guide. */
+import { LONG_TEST_MS } from '../testTime';
 import { describe, expect, it } from 'vitest';
 import { newGame, type GameState } from './state';
 import { step } from './engine';
@@ -25,7 +26,7 @@ function season(seed: number, policy: 'everyone' | 'careful', days = 200): GameS
 const unhappy = (g: GameState) => newcomersOf(g).departed.filter(d => /short of food|unhappy/.test(d.why)).length;
 
 describe('a stretch of the collapse with newcomers (engine)', () => {
-  it('taking everyone in drives people out and wears the table down; the careful readout keeps more of the family fed', () => {
+  it('taking everyone in drives people out and wears the table down; the careful readout keeps more of the family fed', { timeout: LONG_TEST_MS }, () => {
     let leftEveryone = 0, leftCareful = 0, humEveryone = 0, humCareful = 0, canEveryone = 0, canCareful = 0;
     for (const seed of [1, 3, 5]) {
       const a = season(seed, 'everyone'), b = season(seed, 'careful');
@@ -40,5 +41,5 @@ describe('a stretch of the collapse with newcomers (engine)', () => {
     expect(leftEveryone).toBeGreaterThan(leftCareful);   // unhappy and short-of-food departures
     expect(humCareful).toBeLessThan(humEveryone);        // saying no has a price too
     expect(canCareful).toBeGreaterThan(canEveryone);     // and the stores last
-  }, 120_000);
+  });
 });

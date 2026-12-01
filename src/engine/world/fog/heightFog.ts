@@ -43,6 +43,16 @@ export function valleyBankAerialScale(above: number): number {
   return 1 - 0.5 * t * t * (3 - 2 * t);
 }
 
+/**
+ * How much of a low cloud deck's density a camera `above` units over its base sees: all of it at or under the base and up to 4 units over (a
+ * storm at eye level), falling to 3% from 28 units over. From a high view the ray to the ground crosses the whole deck, so at full density
+ * (up to 0.18 a unit) the land was a white sheet; thinned like this the deck is a haze over the compound and the land stays readable.
+ */
+export function cloudDeckAerialScale(above: number): number {
+  const t = Math.min(1, Math.max(0, (above - 4) / 24));
+  return 1 - 0.97 * t * t * (3 - 2 * t);
+}
+
 /** Shared uniform values: plain objects, so three keeps the reference when it clones the shader library's uniforms. */
 const A = { x: 0, y: 0, z: BANK_FALLOFF, w: 0 };           // bank top, bank density, falloff, time
 const B = { x: 0, y: 0, z: CLOUD_FALLOFF, w: 0 };          // cloud base, cloud density, falloff, noise
@@ -168,7 +178,13 @@ export const HEIGHT_FOG_GLSL = /* glsl */`
     float tau = 0.0;
     if ( uHFogA.y > 1e-4 ) tau += hfBelow( cameraPosition.y, hfW.y, hfL, uHFogA.x, uHFogA.z, uHFogA.y * max( hfNA, 0.0 ) );
     if ( uHFogB.y > 1e-4 ) tau += hfBelow( - cameraPosition.y, - hfW.y, hfL, - uHFogB.x, uHFogB.z, uHFogB.y * max( hfNB, 0.0 ) );
-    gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor * uHFogC.rgb, 1.0 - exp( - tau ) );
+    // the mist carries a little of what it covers (the hue of the leaf or the grass behind it, clamped), so a wet valley is a veil over green and ochre,
+    // not a flat gray sheet: a third of the surface's hue at the surface's own brightness ratio
+    vec3 hfM = fogColor * uHFogC.rgb;
+    vec3 hfHue = clamp( gl_FragColor.rgb / max( dot( gl_FragColor.rgb, vec3( 0.3, 0.55, 0.15 ) ), 0.03 ), 0.45, 2.0 );
+    hfM = mix( hfM, hfM * hfHue, 0.35 );
+    // (at most 68 % mist (under half within a few units of the eye): a dense bank is a wall of white but never erases the mid-tones behind it, so a fog frame keeps its contrast and colour depth)
+    gl_FragColor.rgb = mix( gl_FragColor.rgb, hfM, 0.68 * mix( 0.28, 1.0, smoothstep( 6.0, 80.0, hfL ) ) * ( 1.0 - exp( - tau ) ) );
   }
   // aerial perspective: the far haze takes the sky's color in this view direction (warm and bright toward the sun, cool away from it)
   if ( uAeF.w > 0.0 ) {

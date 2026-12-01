@@ -231,7 +231,7 @@ function airlock(p: Parts, tier: DomeTier, R: number, hole: Doorways['holes'][nu
     X(wall, v.dw, v.h - v.dh, v.t, 0, y0 + v.dh, rho);                                                           // the lintel
   }
   // panelled inner faces: a rib every few inches, a band at mid height, a hazard-striped kick plate, a vent grille and the air-shower strip
-  const pitch = (tier === 'arcology' ? 0.45 : 0.6), nRib = Math.max(2, Math.floor(len / pitch)), inFace = v.cw / 2 - 0.004;
+  const lowTier = detailTier() === 'low', pitch = (tier === 'arcology' ? 0.45 : 0.6) * (lowTier ? 2 : 1), nRib = Math.max(2, Math.floor(len / pitch)), inFace = v.cw / 2 - 0.004;
   for (let k = 0; k < nRib; k++) { const rho = inner + (k + 0.5) * len / nRib; for (const s of [-1, 1]) X(rib, 0.01, v.h - 0.08, 0.014, s * inFace, y0 + 0.05, rho); }
   for (const s of [-1, 1]) {
     X('panel_light', 0.018, 0.016, len, s * inFace, y0 + v.h * 0.5, mid);                                           // the band
@@ -285,8 +285,8 @@ function airlock(p: Parts, tier: DomeTier, R: number, hole: Doorways['holes'][nu
     put('paint_yellow', 0.014, h * 0.9, ds * 2.2, -w / 2 + 0.01, h * 0.05, 0); put('paint_yellow', 0.014, h * 0.9, ds * 2.2, w / 2 - 0.01, h * 0.05, 0);   // hazard edge bands
     put('panel_dark', 0.1 * big, 0.1 * big, ds * 2.4, w * 0.18, h * 0.62, 0);                                  // the viewport bezel
     put('glass', 0.07 * big, 0.07 * big, ds * 2.6, w * 0.18, h * 0.62 + 0.015 * big, 0);                 // ...and its glass
-    for (let k = 0; k < 3; k++) { put('panel_dark', 0.05, 0.012, ds * 2.2, -w / 2 + 0.03, h * (0.22 + 0.25 * k), 0); put('panel_dark', 0.05, 0.012, ds * 2.2, w / 2 - 0.03, h * (0.22 + 0.25 * k), 0); }   // locking bars
-    const wheel = new THREE.TorusGeometry(0.045 * big, 0.007, 5, 14).translate(-w * 0.18, h * 0.46, ds * 1.6); geoms.push(['panel_light', wheel]);   // the latch wheel
+    if (!lowTier) for (let k = 0; k < 3; k++) { put('panel_dark', 0.05, 0.012, ds * 2.2, -w / 2 + 0.03, h * (0.22 + 0.25 * k), 0); put('panel_dark', 0.05, 0.012, ds * 2.2, w / 2 - 0.03, h * (0.22 + 0.25 * k), 0); }   // locking bars
+    if (!lowTier) geoms.push(['panel_light', new THREE.TorusGeometry(0.045 * big, 0.007, 5, 14).translate(-w * 0.18, h * 0.46, ds * 1.6)]);   // the latch wheel
     put('panel_light', 0.09 * big, 0.008, 0.008, -w * 0.18, h * 0.46, ds * 1.8); put('panel_light', 0.008, 0.09 * big, 0.008, -w * 0.18, h * 0.46, ds * 1.8);
     if (rig) {
       // a raid is playing: the outer door is its own pivot, hinged on its jamb, so the cutscene can swing it shut (game/fx/gateRig.ts)
@@ -407,6 +407,25 @@ export function domeLayerFractions(tier: DomeTier): (stage: number, f: number, s
   };
 }
 
+/**
+ * Draw-call folding for a dome (perf budget): the shell, the airlocks' openings and the crown pieces are built under several layers, but a layer is only timing
+ * (construction, cutaway and x-ray treat walls, openings and roof alike), so pieces of one material share one mesh: openings join the walls, panel pieces of the roof
+ * join the walls, glaze (the shell's panes, the door windows) joins the roof's glaze mesh, and the concrete of the walls and the control block joins the foundation's.
+ */
+const GLAZE: ReadonlySet<KitMaterialId> = new Set<KitMaterialId>(['arcology', 'dome_polycarb', 'dome_glass']);
+export function domeRemap(tier: DomeTier): (layer: BuildLayer, m: KitMaterialId) => [BuildLayer, KitMaterialId] {
+  const glaze: KitMaterialId = tier === 'geodesic' ? 'dome_polycarb' : tier === 'glass' ? 'dome_glass' : 'arcology';
+  return (layer, m) => {
+    if (tier === 'earthen') return [layer, m];
+    if (m === 'glass' && (layer === 'openings' || layer === 'walls')) return ['roof', glaze];
+    if (GLAZE.has(m) && (layer === 'walls' || layer === 'openings')) return ['roof', m];
+    if (layer === 'openings') return ['walls', m];
+    if (layer === 'roof' && !GLAZE.has(m)) return ['walls', m];
+    if (m === 'concrete' && (layer === 'walls' || layer === 'interior')) return ['foundation', m];
+    return [layer, m];
+  };
+}
+
 // ── the four builders ──
 
 function earthen(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Group {
@@ -446,6 +465,7 @@ function earthen(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Group 
 /** The shared build of a triangulated dome (geodesic and arcology). */
 function triShell(def: KitPieceDef, tier: 'geodesic' | 'arcology', seed: number, opts: BuildOpts, N: number, panelMat: 'dome_polycarb' | 'arcology', frameMat: 'aluminum' | 'steel'): THREE.Group {
   const p = new Parts(seed, opts), L = LOOK[tier], R = def.cellsX * CELL / 2 - 0.03 - bermU(tier), y0 = L.stem, g = opts.ground ?? (() => 0);
+  p.remap = domeRemap(tier);
   const rim = (a: number) => g(R * Math.sin(a), R * Math.cos(a));
   const nWall = Math.max(36, Math.min(detailTier() === 'high' ? 88 : 48, Math.round(R * 14)));
   p.layer = 'stakes';
@@ -557,7 +577,7 @@ function triShell(def: KitPieceDef, tier: 'geodesic' | 'arcology', seed: number,
       }
     }
   }
-  shellColliders(p, R, Math.max(24, Math.min(72, Math.round(R * 8))), doors, yg ? { a: portalA, hw: hwA, walls: svcWalls } : undefined);
+  shellColliders(p, R, Math.max(24, Math.min(200, Math.round(R * 8))), doors, yg ? { a: portalA, hw: hwA, walls: svcWalls } : undefined);
   const out = p.finish();
   if (opts.rig) { const lg = buildLeaves(opts.rig); if (lg) out.add(lg); }
   out.userData.chimneyTop = null; out.userData.keep = ['frame', 'roof']; out.userData.layerFr = domeLayerFractions(tier); out.userData.digTier = tier;
@@ -582,6 +602,7 @@ function arcology(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Group
 
 function glass(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Group {
   const p = new Parts(seed, opts), L = LOOK.glass, R = def.cellsX * CELL / 2 - 0.03, y0 = L.stem, g = opts.ground ?? (() => 0);
+  p.remap = domeRemap('glass');
   const rim = (a: number) => g(R * Math.sin(a), R * Math.cos(a));
   const M = 32, P = 8;                       // meridians and parallels
   const centre: Pt3 = [0, y0, 0];

@@ -16,4 +16,14 @@ describe('dome air shrubs', () => {
     const p = g.attributes.position.array as Float32Array;
     for (let i = 0; i < p.length; i += 3) expect(Math.hypot(p[i] - 2, p[i + 2] - 2)).toBeGreaterThan(2.8);
   });
+  it('are grass tufts, not saturated faceted gems', () => {
+    const g = box(makeDomeAir(9, () => 0));
+    const c = g.attributes.color.array as Float32Array;
+    // muted green: no channel pair stronger than a gem's (HSL s 0.75) and a tuft's blades are slim cones (3 radial sides)
+    for (let i = 0; i < c.length; i += 3) { expect(c[i + 1]).toBeLessThan(0.4); expect(c[i + 1] - c[i + 2]).toBeLessThan(0.25); }
+    const p = g.attributes.position.array as Float32Array;
+    expect(p.length / 9).toBeLessThan(4000);   // (a few triangles per blade)
+    // a blade is a cone 3 triangles wide: 3 faces per 9 vertices-triples; an icosahedron blob would give 20 faces per shrub
+    expect((p.length / 9) % 3).toBe(0);
+  });
 });

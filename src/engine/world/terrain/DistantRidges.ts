@@ -36,7 +36,7 @@ export function ridgePlan(q: Quality): { rings: number; seg: number } {
  * in front of it is already fully faded to the sky color; at the old 0.2 its dark rock showed as a hard-edged brown slab floating over
  * the mist, so even the first ring takes about two thirds of its color from the sky.)
  */
-export const ringHaze = (k: number, n: number): number => 0.68 + 0.27 * (n <= 1 ? 0 : k / (n - 1));
+export const ringHaze = (k: number, n: number): number => 0.4 + 0.5 * (n <= 1 ? 0 : k / (n - 1));
 
 /** Extra relief the regions would carry beyond the square (units): large for the high ranges, tiny for a plains horizon. */
 export function extraRelief(kind: RegionKind): number {
@@ -79,16 +79,37 @@ const FRAG = /* glsl */`
 uniform vec3 uBody; uniform vec3 uBodyHi; uniform float uSnow; uniform float uSnowLine; uniform float uFogD;
 varying vec3 vWPos; varying vec3 vRidge;
 ${SKY_HORIZON_GLSL}
+float rH(float n) { return fract(sin(n * 127.1 + 311.7) * 43758.5453); }
+float rN(vec2 p) { vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f); return mix(mix(rH(i.x + i.y * 57.0), rH(i.x + 1.0 + i.y * 57.0), u.x), mix(rH(i.x + (i.y + 1.0) * 57.0), rH(i.x + 1.0 + (i.y + 1.0) * 57.0), u.x), u.y); }
 void main() {
   vec3 dir = normalize(vWPos - cameraPosition);
   vec3 sky = skyHorizonColor(dir);
   float lum = dot(sky, vec3(0.3, 0.55, 0.15));
   // lit by the sky: dark against a bright horizon at dusk, never black
   float lit = clamp(0.1 + lum * 0.85, 0.0, 1.0);
+  // along the range: a coordinate that runs with the ridge (the ring's own length), so streaks and gullies stay put as the camera moves
+  float along = vWPos.x * 0.7 + vWPos.z * 0.7;
+  // gullies and spurs: vertical streaks (stretched across the ridge) in two scales, deeper toward the foot, so a range is not one flat slab
+  // (noise in the ridge's own plane, along the range and up the slope at the same scale: no vertical curtains)
+  vec2 pl = vec2(along, vWPos.y * 1.4);
+  float gul = rN(pl * 0.05 + vec2(0.0, 3.0)) * 0.6 + rN(pl * 0.19 + 7.0) * 0.4;
   vec3 body = mix(uBody, uBodyHi, smoothstep(0.35, 1.0, vRidge.x));
-  float snow = uSnow * smoothstep(uSnowLine - 18.0, uSnowLine + 18.0, vRidge.z) * smoothstep(0.45, 0.9, vRidge.x);
-  body = mix(body, vec3(0.86, 0.89, 0.93), snow * 0.9);
+  body *= 0.55 + 0.9 * gul;
+  // lit and shaded faces: the lower slopes fall into shade, the upper ones catch the sky
+  body *= 0.72 + 0.5 * smoothstep(0.1, 0.9, vRidge.x);
+  // the snow line wanders: it climbs the sunny spurs and drops in the gullies and with the wind-loaded lee, and a high crest carries more
+  float wander = (gul - 0.5) * 46.0 + (rN(vec2(along * 0.012, 3.0)) - 0.5) * 30.0;
+  float snow = uSnow * smoothstep(uSnowLine - 14.0 + wander, uSnowLine + 20.0 + wander, vWPos.y) * smoothstep(0.4, 0.8, vRidge.x);
+  // snow lies in the gullies and thins on the bare spurs: broken, not a white cap
+  snow *= 0.2 + 0.8 * smoothstep(0.38, 0.62, 1.0 - gul + 0.3 * vRidge.x);
+  vec3 snowCol = mix(vec3(0.74, 0.79, 0.88), vec3(0.93, 0.95, 0.98), gul);
+  body = mix(body, snowCol, snow * 0.92);
   body *= lit;
+  // rim light: the crest edge catches the sun, strongest looking toward it (a backlit ridge), a thin warm line at dusk
+  vec2 sxz = normalize(uSkySunDir.xz + vec2(1e-5)), dxz = normalize(dir.xz + vec2(1e-5));
+  float toSun = max(dot(dxz, sxz), 0.0);
+  float rim = smoothstep(0.86, 1.0, vRidge.x) * (0.25 + 0.75 * toSun * toSun) * clamp(uSkySunDir.y * 3.0 + 0.15, 0.0, 1.0);
+  body += uSkySunColor * rim * (0.35 + 0.5 * snow) * (0.6 + 0.4 * gul);
   float dist = length(vWPos - cameraPosition);
   float foot = 1.0 - smoothstep(0.0, 0.5, vRidge.x);
   float haze = clamp(vRidge.y + foot * 0.6 + smoothstep(2250.0, 2900.0, dist), 0.0, 1.0);
@@ -96,6 +117,8 @@ void main() {
   // so a storm does not leave a brown slab standing in clear air behind a fogged valley
   float fogK = 1.0 - exp( - uFogD * uFogD * dist * dist );
   haze = 1.0 - ( 1.0 - haze ) * ( 1.0 - fogK );
+  // (a thinner veil over the rim and the sunlit snow: the range keeps its form through the haze)
+  haze *= 1.0 - 0.28 * (rim + snow * 0.5) * (1.0 - fogK);
   gl_FragColor = vec4(mix(body, sky, haze), 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -152,7 +175,7 @@ export class DistantRidges {
     };
     const sky = skyHorizonUniforms() ?? {};
     const mat = new THREE.ShaderMaterial({ uniforms: { ...this._u, ...sky }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, fog: false, depthWrite: true });
-    mat.customProgramCacheKey = () => 'distant_ridges_v2_' + (skyHorizonUniforms() ? '1' : '0');
+    mat.customProgramCacheKey = () => 'distant_ridges_v6_' + (skyHorizonUniforms() ? '1' : '0');
     this._snowLine = Math.min(o.look.snowLine, 4000);
     this._snowWinter = Math.min(o.look.snowLineWinter, 4000);
     const mesh = new THREE.Mesh(geo, mat);

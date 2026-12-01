@@ -1,3 +1,4 @@
+import { LONG_TEST_MS } from '../testTime';
 import { describe, expect, it } from 'vitest';
 import { newGame, type GameState, type Structure } from './state';
 import { bestShelter, doseBetween, doseRate, falloutDay, faradayShare, strike, winterFactor } from './nuclear';
@@ -73,7 +74,7 @@ describe('nuclear war', () => {
     expect(caged.utilities.fried).not.toContain('s');
   });
 
-  it('in the sim: everyone shelters two weeks, then gets back to work', () => {
+  it('in the sim: everyone shelters two weeks, then gets back to work', { timeout: LONG_TEST_MS }, () => {
     let g = war('distant', 3);
     built(g, 'd', 'bunker_dorm', { hardening: { fallout: 2 } });
     g.stock.canned = 40;

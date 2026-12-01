@@ -1,3 +1,4 @@
+import { LONG_TEST_MS } from '../testTime';
 import { afterEach, describe, expect, it } from 'vitest';
 import { newGame, type GameState, type Structure } from './state';
 import { setGroundOverride } from './terrainState';
@@ -57,7 +58,7 @@ describe('losses by ring', () => {
 });
 
 describe('the defenders fall back through the rings in a raid', () => {
-  it('a crew that breaks the outer line meets the next ring, with a fallback event, before any breach of the house', () => {
+  it('a crew that breaks the outer line meets the next ring, with a fallback event, before any breach of the house', { timeout: LONG_TEST_MS }, () => {
     const g = lot(3);
     let falls = 0, checked = 0;
     for (let seed = 1; seed <= 120; seed++) {
@@ -70,7 +71,7 @@ describe('the defenders fall back through the rings in a raid', () => {
     }
     expect(falls).toBeGreaterThan(0);
     void checked;
-  }, 30_000);   // 120 planned raids: close to the 5 s default on a loaded CI runner (timed out twice on unrelated PRs)
+  });   // 120 planned raids: close to the 5 s default on a loaded CI runner (timed out twice on unrelated PRs)
   it('a lot with more rings is never an easier raid (same crews, same seeds)', () => {
     const count = (g: GameState) => { let n = 0; for (let seed = 1; seed <= 40; seed++) { const r = planBattle(g, 7, seed).result; if (r === 'breached' || r === 'overrun') n++; } return n; };
     const one = count(lot(1)), three = count(lot(3));

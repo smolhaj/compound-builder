@@ -22,17 +22,23 @@ export function makeDomeAir(r: number, ground: (lx: number, lz: number) => numbe
   const rnd = mulberry32(Math.round(r * 1000) + 17), blobs: THREE.BufferGeometry[] = [];
   const n = Math.max(24, Math.min(90, Math.round(r * r * 9)));
   for (let i = 0; i < n; i++) {
-    // (shrubs are 0.035 to 0.075 across, 0.7 to 1.5 ft: they once ran to 0.13, a green slab the size of a person in a hydroponic aisle; `avoid` keeps them out of the grow bay)
+    // (tufts are 0.035 to 0.075 wide, 0.7 to 1.5 ft; they were faceted icosahedron gems, then a green slab the size of a person in a hydroponic aisle: they once ran to 0.13, a green slab the size of a person in a hydroponic aisle; `avoid` keeps them out of the grow bay)
     const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * r * 0.82, x = Math.sin(a) * d, z = Math.cos(a) * d, s = 0.035 + rnd() * 0.04;
     if (avoid?.(x, z)) { rnd(); rnd(); rnd(); rnd(); continue; }
-    const g = new THREE.IcosahedronGeometry(s, 0);
-    g.scale(1, 0.8 + rnd() * 0.5, 1);
-    g.translate(x, ground(x, z) + s * 1.1, z);
-    const c = new THREE.Color().setHSL(0.28 + rnd() * 0.06, 0.75, 0.2 + rnd() * 0.1);
-    const col = new Float32Array(g.attributes.position.count * 3);
-    for (let k = 0; k < col.length; k += 3) { col[k] = c.r; col[k + 1] = c.g; col[k + 2] = c.b; }
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    blobs.push(g);
+    // a tuft of narrow tapered blades (never a faceted gem blob), muted grass green
+    const c = new THREE.Color().setHSL(0.24 + rnd() * 0.07, 0.35 + rnd() * 0.1, 0.14 + rnd() * 0.07);
+    const blades = 4 + Math.floor(rnd() * 3);
+    for (let b = 0; b < blades; b++) {
+      const h = s * (1.0 + rnd() * 0.9), ba = rnd() * Math.PI * 2, lean = 0.15 + rnd() * 0.35;
+      const g = new THREE.ConeGeometry(s * 0.11, h, 3, 1, true);
+      g.translate(0, h / 2, 0); g.rotateZ(lean); g.rotateY(ba);
+      g.translate(x + Math.cos(ba) * s * 0.25, ground(x, z), z + Math.sin(ba) * s * 0.25);
+      const col = new Float32Array(g.attributes.position.count * 3);
+      const k0 = 0.85 + rnd() * 0.3;
+      for (let k = 0; k < col.length; k += 3) { col[k] = c.r * k0; col[k + 1] = c.g * k0; col[k + 2] = c.b * k0; }
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      blobs.push(g);
+    }
   }
   const merged = mergeBlobs(blobs);
   const plantMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, flatShading: true });

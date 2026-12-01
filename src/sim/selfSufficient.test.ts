@@ -1,3 +1,4 @@
+import { LONG_TEST_MS } from '../testTime';
 import { describe, expect, it } from 'vitest';
 import { calendarOf, newGame, SAVE_VERSION, type GameState, type Structure } from './state';
 import { planRun } from './perimeter';
@@ -443,7 +444,7 @@ describe('integration', () => {
     expect(m.stock.sheep).toBe(0);
     expect(dailyOf(m).chores.levels.orchard).toBe(0);
   });
-  it('three years in play with the farm built: no crash, no raw floats in the log', () => {
+  it('three years in play with the farm built: no crash, no raw floats in the log', { timeout: LONG_TEST_MS }, () => {
     let g = at(60, 0, 5); g.money = 400000;
     for (const [k, x, z] of [['cottage', 10, 10], ['solar_farm', 20, 10], ['battery_bank', 25, 10], ['greenhouse_heated', 10, 20], ['orchard_grove', 20, 25], ['pond', 35, 25], ['sheep_barn', 10, 35], ['equipment_yard', 25, 40], ['workshop', 35, 10]] as const) built(g, `${k}1`, k, x, z);
     g.stock.sheep = 6; g.stock.hay = 500; g.stock.feed = 200; g.stock.trout_fry = 3; g.stock.fish_feed = 50; g.stock.firewood = 10;
@@ -451,5 +452,5 @@ describe('integration', () => {
     line(g, 'power_cable', [[20, 10], [10, 20], [35, 25]]);
     for (let i = 0; i < 24 * 3; i++) { g = step(g, 15); for (const e of g.log) expect(e.text).not.toMatch(/\d+\.\d{3,}/); }
     expect(g.utilities.report.solarKw).toBe(20);
-  }, 120000);
+  });
 });

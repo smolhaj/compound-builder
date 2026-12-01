@@ -1,3 +1,4 @@
+import { LONG_TEST_MS } from '../testTime';
 import { describe, expect, it } from 'vitest';
 import { LOT_KINDS } from './lots';
 import { countyGapsFor, parcelFor } from './roadState';
@@ -8,7 +9,7 @@ import type { RegionId } from './regions';
 const REGIONS: RegionId[] = ['mountain_west', 'appalachia', 'desert', 'north_woods', 'plains', 'pnw', 'upper_midwest', 'new_england', 'ozarks', 'hill_country', 'rust_belt'];
 
 describe('county road audit over many lots', () => {
-  it('every gap is sane: ordered, a real span, at most a few per lot, the deck above the water', () => {
+  it('every gap is sane: ordered, a real span, at most a few per lot, the deck above the water', { timeout: LONG_TEST_MS }, () => {
     const rows: string[] = [];
     for (const region of REGIONS) for (const kind of LOT_KINDS) for (const seed of [3, 8]) {
       const site = makeLotSite({ kind, relief: 8, acres: 40, region, seed, outlier: false, creek: kind === 'hillside', flip: 1, elevM: 1500 });
@@ -20,5 +21,5 @@ describe('county road audit over many lots', () => {
     }
     expect(rows.filter(r => r === 'MANY')).toEqual([]);
     expect(rows.length).toBe(REGIONS.length * LOT_KINDS.length * 2);
-  }, 120000);
+  });
 });
