@@ -20,6 +20,7 @@ import { dayIndex, type GameState } from './state';
 import { pluralize } from './words';
 import { roadNote } from './stalls';
 import { midGoals, midOpen } from './midGoals';
+import { foundedClose, foundedLine } from './founded';
 import { peaceGoals, peaceOpen } from './peaceProjects';
 
 export type TodoTone = 'bad' | 'warn' | 'info';
@@ -138,7 +139,7 @@ export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
   const first: FirstHour = chainUp ? chain : firstHour(s, ctx.drive, ctx.goalMem);
   // "Get operational" all ticked: the second tier ("Settle in", sim/midGoals.ts) leads, unless the player dismissed the goals
   const mid = !chainUp && first.complete && ctx.goalsClosed !== 'dismissed' && midOpen(s) ? midGoals(s) : null;
-  const peace = mid && mid.complete && ctx.goalsClosed !== 'dismissed' && peaceOpen(s) ? peaceGoals(s) : null;
+  const peace = mid && ctx.goalsClosed !== 'dismissed' && peaceOpen(s) ? peaceGoals(s) : null;
   const fh: FirstHour = peace && !peace.complete ? peace : mid && !mid.complete ? mid : first;
   const goalUp = peace ? !peace.complete && !!peace.current : mid ? !mid.complete && !!mid.current : (chainUp ? true : (ctx.goalsClosed ?? null) === null) && !fh.complete && fh.goals.length > 0 && !!fh.current;
   const goal: TodoRow | null = goalUp ? {
@@ -156,6 +157,7 @@ export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
     const r = suggestionRow(x, s);
     if (r) nextRows.push({ row: r, urgency: x.urgency });
   }
+  { const fl = foundedClose(s) || (s.lineage.established && !s.lineage.founded) ? foundedLine(s) : null; if (fl && !s.lineage.unscored) nextRows.push({ row: { id: 'next:founded', kind: 'next', tone: 'info', title: fl.split(': ')[0], sub: fl.includes(': ') ? fl.slice(fl.indexOf(': ') + 2) : undefined }, urgency: 35 }); }
   nextRows.sort((a, b) => b.urgency - a.urgency);
 
   // assemble: alarms (at most two, so the goal still shows), the goal, the rest; no two rows share a click or a title

@@ -188,6 +188,8 @@ export type SuggestionAct =
   | { type: 'hookup'; what: 'drive' | 'power' }
   | { type: 'open'; right: 'family' | 'supplies' | 'utilities' | 'land' | 'defense' | 'outside' | 'chronicle'; supplies?: 'stores' | 'farm' }
   | { type: 'moveIn' }
+  /** Stake the priced closed wall round the homes (sim/closeRing.ts). */
+  | { type: 'ringWall' }
   /** Rent a place to sleep while the house goes up (sim/shelterBridge.ts). */
   | { type: 'rent'; kind: import('./shelterBridge').RentalKind }
   /** Pay to rush a permit under review. */

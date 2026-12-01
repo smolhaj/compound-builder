@@ -63,6 +63,7 @@ import { foundWatch, leaveWatch } from '../sim/watch';
 import { answerHail, buildBlock, hailPass, removeBlock, setBlockPolicy, type BlockKind, type BlockPolicy, type HailAnswer } from '../sim/roadPassers';
 import { prepare, type PrepKind } from '../sim/roadWarn';
 import { layPaths, pickUpPath, type LaidKind, type LayEdge } from '../sim/paths';
+import { layCloseRing } from '../sim/closeRing';
 import { compoundRegion, layFortress, planFortress, type FortressOptions } from '../sim/fortress';
 import type { RingShape } from '../sim/ringShape';
 import { fitProblem, orderFit, plant, repairPump, replaceFried } from '../sim/utilities';
@@ -271,6 +272,8 @@ export interface GameStore {
   pickUpPath: (a: string, b: string) => void;
   /** "Fortify my ring": lay out the plan (container wall, decks, gate garage, towers, passage). Returns how many runs and structures. */
   fortifyRing: (geo: PropertyGeometry, opts: Partial<FortressOptions>) => { runs: number; structures: number };
+  /** The Settle-in "Close the ring" order (sim/closeRing.ts): returns the runs staked. */
+  closeRing: (geo: PropertyGeometry) => number;
   /** Cut a gate through every wall that crosses the driveway without one (the one-click fix). Returns how many. */
   cutRoadGates: (drive: Pt[] | undefined) => number;
   /** Bolt or unbolt the blast hatches of an underground passage. */
@@ -730,6 +733,14 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     // a wall already standing across the drive gets its gate too
     cutRoadGates(g, geo.drive);
     if (n.runs + n.structures) { set({ game: g }); void saveGame(AUTOSAVE, g); }
+    return n;
+  },
+  closeRing: (geo) => {
+    if (locked()) return 0;
+    const g = structuredClone(get().game);
+    const n = layCloseRing(g, geo);
+    cutRoadGates(g, geo.drive);
+    if (n) { set({ game: g }); void saveGame(AUTOSAVE, g); }
     return n;
   },
   cutRoadGates: (drive) => {

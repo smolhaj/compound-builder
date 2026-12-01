@@ -90,13 +90,15 @@ export interface Lineage {
   noteYear: number;
   noteCount: number;
   /** Set once the place is founded (save v113, optional; sim/founded.ts). */
+  /** Set once the Established tier paid out (save v124, optional; sim/founded.ts). */
+  established?: { day: number; year: number };
   founded?: { day: number; year: number; grade: string; score: number; headline: string; retired: boolean };
   /** Peace-year projects finished and dynasty tiers reached (save v111, optional; sim/peaceProjects.ts). */
   projects?: string[];
   tiers?: string[];
 }
 
-export const PART_LABEL: Record<string, string> = { years: 'People kept on the place', eras: 'Eras weathered', births: 'Children', milestones: 'Milestones', takenIn: 'People taken in', projects: 'Peace-year projects', place: 'Size of the place', selfFed: 'Years feeding itself', founded: 'A place founded', honors: 'Eras closed with honors' };
+export const PART_LABEL: Record<string, string> = { years: 'People kept on the place', eras: 'Eras weathered', births: 'Children', milestones: 'Milestones', takenIn: 'People taken in', projects: 'Peace-year projects', place: 'Size of the place', selfFed: 'Years feeding itself', established: 'An established place', founded: 'A place founded', honors: 'Eras closed with honors' };
 /** Add to the dynasty score, filed under where it came from. */
 export function award(L: Lineage, part: string, n: number): void {
   if (L.unscored) return;   // a rich start (sim/richStart.ts) is outside the dynasty score
