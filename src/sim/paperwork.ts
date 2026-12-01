@@ -18,6 +18,7 @@
  * 2025 figures: rural property tax 0.5–1.5 % by state; rural homeowners
  * insurance $1,500–3,000 a year; residential building permits $1,000–4,000.
  */
+import { reassessFactor } from './lastResort';
 import { log } from './economy';
 import { blueprintOf, isFinished } from './construction';
 import { isHome, totalBill } from './blueprints';
@@ -91,7 +92,7 @@ export function assessed(s: GameState): { land: number; built: number } {
   const built = s.structures.filter(x => isFinished(x) && !x.pre).reduce((a, x) => a + materialsValue(x.kind) * 1.6, 0);
   return { land, built };
 }
-export const yearlyTax = (s: GameState) => { const a = assessed(s); return Math.round((a.land + a.built) * COUNTY[s.site.region].tax * estateFactor(s)); };
+export const yearlyTax = (s: GameState) => { const a = assessed(s); return Math.round((a.land + a.built) * COUNTY[s.site.region].tax * estateFactor(s) * reassessFactor(s)); };
 
 /** The home's insured value and the year's premium (0 with no home). */
 export function premium(s: GameState): number {
