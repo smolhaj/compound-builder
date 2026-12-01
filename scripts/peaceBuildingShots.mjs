@@ -41,7 +41,7 @@ try {
       return { ok: true };
     }, [kind]);
     if (!info.ok) { console.error('NOSPOT', kind); continue; }
-    for (const [tag, time] of [['day', 14], ['night', 22]].filter(([g]) => only2.includes(g))) {
+    for (const [tag, time] of [['day', 14], ['night', 21.1]].filter(([g]) => only2.includes(g))) {
       await page.evaluate(t => window.__cb.store.getState().setTimeOfDay(t), time);
       await frame(3);
       for (const [view, R, pitch, yaw] of [['eye', 2.6, 0.1, 0.5], ['above', 3.4, 0.95, 0.5]]) {
