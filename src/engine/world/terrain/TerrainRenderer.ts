@@ -452,7 +452,12 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
         float snow = smoothstep(sl - 30.0, sl + 30.0, alt) * (1.0 - smoothstep(sThr, sThr + 0.14, slope));
         snow = max(snow, uSnowCover * (1.0 - smoothstep(0.25, 0.55, slope)) * (1.0 - 0.8 * fo) * (1.0 - 0.45 * smoothstep(0.22, 0.55, vForest)));
         if ( uSeaDomeI.x > 0.5 ) snow *= 1.0 - seaDomeK( vRPos );   // a climate-controlled dome's ground is never snow-covered (season/domeMask.ts)
+        // the ruined world (season/seasonShader writeRuinUniforms): the mountains' snow melts or ashes over, and the open ground dies to the world's dead colour (not inside a dome)
+        float ruinOut = 1.0;
+        if ( uSeaDomeI.x > 0.5 ) ruinOut = 1.0 - seaDomeK( vRPos );
+        snow *= 1.0 - uSeaX.y * ruinOut;
         col = mix(col, uSnow * (0.9 + 0.1 * nb), snow);
+        col = mix(col, uRuinG.xyz * (0.75 + 0.5 * nb) * mix(1.0, 0.7 + 0.6 * na, 0.5), uRuinG.w * ruinOut * (1.0 - snow * 0.7) * 0.92);
         // Damp shore and wet mud just above the water line
         float shore = 1.0 - smoothstep(0.0, 0.25, alt - uWaterY);
         col = mix(col, vec3(0.20, 0.19, 0.14), shore * 0.6);

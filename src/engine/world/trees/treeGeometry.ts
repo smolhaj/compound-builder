@@ -1613,7 +1613,7 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
         #ifdef SEA_DECID
           vColor.rgb *= mix(uBarkColor, seaLeaf(instanceColor.rgb, seaH), aLeaf);
         #else
-          vColor.rgb *= mix(uBarkColor, instanceColor.rgb, aLeaf);
+          vColor.rgb *= mix(uBarkColor * ( 1.0 - 0.5 * uRuinT.w * ( 1.0 - seaDomeKv ) ), seaRuinLeaf(instanceColor.rgb, seaH), aLeaf);
         #endif
       #else
         vColor.rgb *= mix(uBarkColor, vec3(1.0), aLeaf);
