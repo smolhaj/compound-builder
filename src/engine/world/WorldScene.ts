@@ -978,7 +978,6 @@ export class WorldScene {
     const fl = this._colorGradingPass?.uniforms['uSkyFloor']?.value as { r: number; g: number; b: number } | undefined;
     if (fl) { fl.r = g.floor[0]; fl.g = g.floor[1]; fl.b = g.floor[2]; }
     for (const m of this.roofLiftMaterials) {
-      if (g.k > 0 && !m.emissiveMap && m.map) { m.emissiveMap = m.map; m.needsUpdate = true; }      // (the roof's own texture carries the sheen; one recompile the first time)
       m.emissive.setRGB(g.roof[0], g.roof[1], g.roof[2]);
     }
     this._rimLight.intensity = b.rim + 0.55 * rimUp;

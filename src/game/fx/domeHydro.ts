@@ -197,14 +197,14 @@ function cropAt(kind: CropKind, r: number, grow: number, u: number, y: number, v
   const sz = 0.55 + 0.45 * grow, a0 = rnd(sd) * Math.PI * 2;
   if (kind === 'leaf') {
     const n = nb(7, 5, 4), hex = sd % 5 === 0 ? 0x8a3340 : [0x5fae4a, 0x3f8a3a, 0x7cc050][sd % 3];
-    for (let i = 0; i < n; i++) leafBlade(into, u, y + 0.002 + (i % 2) * 0.003, v, a0 + i * Math.PI * 2 / n + rnd(sd + i) * 0.5, 0.35 + (i % 2) * 0.5 + rnd(sd * 3 + i) * 0.15, 0.03 * sz, 0.017 * sz, i % 2 ? hex : 0x3f8a3a, lit, sd + i);
+    for (let i = 0; i < n; i++) leafBlade(into, u, y + 0.002 + (i % 2) * 0.003, v, a0 + i * Math.PI * 2 / n + rnd(sd + i) * 0.5, 0.35 + (i % 2) * 0.5 + rnd(sd * 3 + i) * 0.15, 0.038 * sz, 0.024 * sz, i % 2 ? hex : 0x3f8a3a, lit, sd + i);
   } else if (kind === 'herb') {
-    const n = nb(4, 3, 3), hex = sd % 4 === 0 ? 0x6b3a7a : 0x2f8a3e, h = 0.034 * sz;
+    const n = nb(4, 3, 3), hex = sd % 4 === 0 ? 0x6b3a7a : 0x2f8a3e, h = 0.04 * sz;
     leafBlade(into, u, y, v, 0, 1.5, h, 0.0035, 0x3a6a30, false, sd);      // the stem
-    for (let w = 0; w < 2; w++) for (let i = 0; i < n; i++) leafBlade(into, u, y + h * (0.35 + 0.4 * w), v, a0 + i * Math.PI * 2 / n + w * 0.8, 0.5 + w * 0.25, 0.017 * sz, 0.012 * sz, w ? hex : 0x2f7a3e, lit, sd + i + w * 7);
+    for (let w = 0; w < 2; w++) for (let i = 0; i < n; i++) leafBlade(into, u, y + h * (0.35 + 0.4 * w), v, a0 + i * Math.PI * 2 / n + w * 0.8, 0.5 + w * 0.25, 0.021 * sz, 0.015 * sz, w ? hex : 0x2f7a3e, lit, sd + i + w * 7);
   } else {
     const n = nb(5, 4, 3);
-    for (let i = 0; i < n; i++) leafBlade(into, u, y + 0.003, v, a0 + i * Math.PI * 2 / n + rnd(sd + i) * 0.4, 0.3 + rnd(sd + i * 5) * 0.2, 0.024 * sz, 0.02 * sz, 0x3f8a3a, lit, sd + i);
+    for (let i = 0; i < n; i++) leafBlade(into, u, y + 0.003, v, a0 + i * Math.PI * 2 / n + rnd(sd + i) * 0.4, 0.3 + rnd(sd + i * 5) * 0.2, 0.03 * sz, 0.024 * sz, 0x3f8a3a, lit, sd + i);
     if (hi && grow > 0.55) { const f = new THREE.OctahedronGeometry(0.005, 0); f.scale(1, 1.15, 1); f.translate(u + 0.012 * Math.cos(a0), y + 0.006, v + 0.012 * Math.sin(a0)); into.push(paint(f, 0xd0302a, 0.2, sd)); }
   }
   void r;
