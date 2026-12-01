@@ -18,7 +18,7 @@ import { BUNKER_ENTRANCES } from './bunkerEntrances';
 import { bunkerFindChance, claustrophobia, drainStores, entranceOf, hideSupplies, resolveFound, stayDays, type BunkerResult } from './bunkerHide';
 import { leaveAftermath } from './aftermath';
 import { planOpener, scoutSpotted } from './raidOpeners';
-import { FAIR, gentleFirstWave } from './raidFairness';
+import { FAIR, gentleCozy, gentleFirstWave } from './raidFairness';
 import { raiderName } from './raiderStory';
 import { captureOdds, driveOffDeters, type ScoutPlan } from './scoutPlans';
 import { SHOOT_ENVOY_HUMANITY, asksPassage, bluffOdds, refusedAngry, shootEnvoy } from './parleyChoices';
@@ -620,6 +620,8 @@ export function gateDay(s: GameState): Encounter | null {
       else if (e.temper === 'savage') e.temper = 'hard';
     }
   }
+  // (raid fairness, Cozy only) a place with no defense at all is a scare on every raid, not a wipe: a demand first, and a savage crew softens
+  if (!gentle && ['looters', 'gang', 'militia', 'patrol', 'requisition'].includes(e.kind) && gentleCozy(d.difficulty, strengthOf(s, p))) { gentle = true; if (e.temper === 'savage') e.temper = 'hard'; }
   // (Hardcore) the world learns a defended place: a probing raid first, then bigger, better-equipped crews (sim/adaptive.ts)
   else if (e.strength && !markProbe && ['looters', 'gang', 'militia'].includes(e.kind)) adaptCrew(s, e, p, day);
   // how the raid begins: scouts ahead of it, a man under a white flag, an ambush of the people at work, a diversion (sim/raidOpeners.ts; its own random stream)
