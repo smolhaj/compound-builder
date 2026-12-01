@@ -64,7 +64,7 @@ When every "Get operational" goal is ticked, the goal card moves on to **Settle 
 | --- | --- |
 | A year of food put by | A bare shelf is the first thing that kills a household when the trucks stop. A year in the pantry rides out a bad harvest, a siege and a sick season. |
 | A second water source | One well is one pump, one pipe and one power line. A cistern or a second well keeps the house drinking when the first fails. |
-| Close the property line | Walkers go through the gaps, and a closed line is what the gate and the towers hang on. The Defense tab draws and prices the ring. |
+| Close the property line | Walkers go through the gaps, and a closed line is what the gate and the towers hang on. The Close the ring order stakes a priced chain-link wall round the homes; the Defense tab plans better ones. |
 | Hire a guard for the gate | A paid shift on the gate sees trouble coming at night and takes the first fight. Contract guards are hired in the Defense tab by the month. |
 | A root cellar | Roots, apples and jars keep for months in the cool, and a cellar keeps the freezer stock from thawing when the power fails. |
 | A lookout over the road | A rise and a pair of eyes show who is coming a minute sooner, which is the time it takes to get everyone inside. |
@@ -1462,8 +1462,13 @@ For a family that builds and then cannot be at the desk, the Family drawer's Dai
 
 - **Caretaker:** once a week, orders food, soap and paper, and in cold weather firewood from the Shop, to about two weeks of food (about six weeks once the warning signs are up).
 - **Steward:** all of that, to about a month of food (about three months once the warning is up), plus seed ahead of the sowing window, spare hardware kits and a spare pump, the pump and any fried part put right when the kit is on the shelf, the chimney swept in the fall, and a hired hand (four hours a day at 60 percent of a family member's pace, $18 an hour) on whichever crop or repair chore has fallen behind.
+- A rich household is stocked deeper: from $100,000 in the account the shelf target rises (a month and a half to two months of food), and in the warning a caretaker keeps up to about six months and a steward up to nine. The steward also answers the weekly ask with a safe choice (keep the books, fix the repair, can the surplus, stock up in town).
 - Every standing order carries a 12 percent service fee, the routine spends at most 8 percent (caretaker) or 14 percent (steward) of the cash beyond your living reserve in 30 days, and it never takes the account under that reserve.
-- It stops when the shop and the bank stop: no deliveries, no standing orders and no hired hand. It never starts a building, answers a card or fights. A prepper's year of food on the shelf, and your own hands in the fields, still beat it.
+- It stops when the shop and the bank stop: no deliveries, no standing orders and no hired hand. It never starts a building, answers a gate card or fights. A prepper's year of food on the shelf, and your own hands in the fields, still beat it.
+
+### Spend it now and the pantry warning
+
+When the warning signs are up and you hold $15,000 or more, the What-to-do card offers **Spend it now**: one click that buys food (up to nine months on a big account), water, medicine, soap, first-aid and plate kits, a first shotgun with four boxes when the house has none, and a contract guard when the cash allows. It never spends more than half of what is left over your living reserve, lists every item and the total on the button, and pressing it twice buys nothing twice. Separately, about 90 days before the shelf and the harvest you can count on run out, in any season, the card says so and offers to top the pantry up to four months.
 
 ### Jobs
 
@@ -1780,11 +1785,12 @@ The buttons on the card, by situation:
 <!-- gen:gate-choices -->
 ### Crews at the gate (looters, gangs, militia, patrols, the dead)
 
-The raid choices. Defending is a fight; the others try to end it first.
+The raid choices. Defending is a fight; the others try to end it first. A small family (four able adults or fewer) in the first four years is spared the worst: one raid cannot kill more than half the household (three quarters on Hardcore), a child is not lost while an adult still stands, and the Take cover answer trades the yard for lives.
 
 | Choice | What it does |
 | --- | --- |
 | Hide | Lights out, everyone underground or into the timber. They may never know you're here, or they may take what they find. |
+| Take cover and send for help | Everyone into the house or the bunker, doors barricaded, and the phone or radio out for help. Nobody is lost, but the crew takes the yard and word gets round that this place gives way. |
 | Parley | Talk at the gate. A good negotiator can send them off with little. |
 | Warn off | Show the walls and the rifles. Opportunists turn around; some don't. |
 | Defend | Hold the line. Walls, fighters, the armory and allies on the radio decide it. |
@@ -2092,7 +2098,9 @@ A world that does not recover brings new threats each year (see *Disasters and t
 
 At the hamlet stage the household can hold votes on house rules. Joiners choose where to stay: a spare bed, a rig, a modular home or a place you build.
 
-**Founded.** A place is founded when it has been lived on for 25 years, three generations of the family are alive on it, at least three people sit at the table, and it has fed itself for 365 days in a row. "Feeding itself" is judged over the year, not the day: winter days with nothing coming in do not count against you while the year's harvest, meat and livestock cover at least 85 percent of what the table eats, and a long streak survives a bad stretch until the year's average falls under 80 percent. The Years drawer shows how many of those four marks you have. When all four are met (between eras, never over a raid or a decision) the front page reads "The place is founded": your final grade and the best lines of the chronicle. It adds 150 points to the dynasty score, plus 100 more for an A or 50 for a B. Choose **Retire and continue** and the game goes on exactly as it was; the card does not come back. A wipe still ends the line.
+**Established.** An earlier payoff: at year 12, with at least three people at the table and a 180-day streak of feeding yourselves, the place is established. It pays 75 dynasty points once and nothing else (no resources, no card). The Years drawer shows the next mark and what is missing.
+
+**Founded.** A place is founded when it has been lived on for 20 years, two generations of the family are alive on it, at least three people sit at the table, and it has fed itself for 365 days in a row. "Feeding itself" is judged over the year, not the day: winter days with nothing coming in do not count against you while the year's harvest, meat and livestock cover at least 85 percent of what the table eats, and a long streak survives a bad stretch until the year's average falls under 80 percent. The Years drawer shows how many of those four marks you have. When all four are met (between eras, never over a raid or a decision) the front page reads "The place is founded": your final grade and the best lines of the chronicle. It adds 150 points to the dynasty score, plus 100 more for an A or 50 for a B. Choose **Retire and continue** and the game goes on exactly as it was; the card does not come back. A wipe still ends the line.
 
 **Era epilogues.** Each era ends with a line in the chronicle written for that disaster, how the world ended up (back, thinner or never) and the era's grade, not the same sentence every time. An era that closes with an A pays 40 dynasty points and a B pays 15; an era in which the world only came back thinner pays a quarter more, and one where it never came back pays half again. The payoff is points only: nothing is added to the stores and no threat changes.
 

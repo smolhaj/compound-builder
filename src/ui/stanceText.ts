@@ -4,6 +4,7 @@ import { TALK_TEXT } from '../sim/negotiation';
 /** The gate card's words for each stance: [name, what it does]. */
 export const STANCE: Record<Stance, [string, string]> = {
   hide: ['Hide', 'Lights out, everyone underground or into the timber. They may never know you\'re here, or they may take what they find.'],
+  cover: ['Take cover and send for help', 'Everyone into the house or the bunker, doors barricaded, and the phone or radio out for help. Nobody is lost, but the crew takes the yard and word gets round that this place gives way.'],
   parley: ['Parley', 'Talk at the gate. A good negotiator can send them off with little.'],
   warn: ['Warn off', 'Show the walls and the rifles. Opportunists turn around; some don\'t.'],
   defend: ['Defend', 'Hold the line. Walls, fighters, the armory and allies on the radio decide it.'],

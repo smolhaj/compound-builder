@@ -172,6 +172,8 @@ export function moodOrderLines(s: GameState, mood: ReturnType<typeof moodSummary
 export type SuggestionAct =
   | { type: 'stake'; kind: string }
   | { type: 'order'; lines: OrderLine[] }
+  /** The "Spend it now" bundle (sim/spendIt.ts): recomputed when pressed, so it never buys a single twice. */
+  | { type: 'spendIt' }
   /** Mark trees to fell: the `n` nearest, or (with `logs`) the nearest pines and aspens that add up to that many saw logs. */
   | { type: 'markTrees'; n: number; logs?: number }
   | { type: 'select'; id: string }
@@ -188,6 +190,8 @@ export type SuggestionAct =
   | { type: 'hookup'; what: 'drive' | 'power' }
   | { type: 'open'; right: 'family' | 'supplies' | 'utilities' | 'land' | 'defense' | 'outside' | 'chronicle'; supplies?: 'stores' | 'farm' }
   | { type: 'moveIn' }
+  /** Stake the priced closed wall round the homes (sim/closeRing.ts). */
+  | { type: 'ringWall' }
   /** Rent a place to sleep while the house goes up (sim/shelterBridge.ts). */
   | { type: 'rent'; kind: import('./shelterBridge').RentalKind }
   /** Pay to rush a permit under review. */
