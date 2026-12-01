@@ -20,6 +20,7 @@ import { dayIndex, type GameState } from './state';
 import { pluralize } from './words';
 import { roadNote } from './stalls';
 import { midGoals, midOpen } from './midGoals';
+import { foundedClose, foundedLine } from './founded';
 import { peaceGoals, peaceOpen } from './peaceProjects';
 import { pantryLow, spendItPlan, spendItText } from './spendIt';
 
@@ -147,7 +148,7 @@ export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
   const first: FirstHour = chainUp ? chain : firstHour(s, ctx.drive, ctx.goalMem);
   // "Get operational" all ticked: the second tier ("Settle in", sim/midGoals.ts) leads, unless the player dismissed the goals
   const mid = !chainUp && first.complete && ctx.goalsClosed !== 'dismissed' && midOpen(s) ? midGoals(s) : null;
-  const peace = mid && mid.complete && ctx.goalsClosed !== 'dismissed' && peaceOpen(s) ? peaceGoals(s) : null;
+  const peace = mid && ctx.goalsClosed !== 'dismissed' && peaceOpen(s) ? peaceGoals(s) : null;
   const fh: FirstHour = peace && !peace.complete ? peace : mid && !mid.complete ? mid : first;
   const goalUp = peace ? !peace.complete && !!peace.current : mid ? !mid.complete && !!mid.current : (chainUp ? true : (ctx.goalsClosed ?? null) === null) && !fh.complete && fh.goals.length > 0 && !!fh.current;
   const goal: TodoRow | null = goalUp ? {
@@ -165,6 +166,7 @@ export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
     const r = suggestionRow(x, s);
     if (r) nextRows.push({ row: r, urgency: x.urgency });
   }
+  { const fl = foundedClose(s) || (s.lineage.established && !s.lineage.founded) ? foundedLine(s) : null; if (fl && !s.lineage.unscored) nextRows.push({ row: { id: 'next:founded', kind: 'next', tone: 'info', title: fl.split(': ')[0], sub: fl.includes(': ') ? fl.slice(fl.indexOf(': ') + 2) : undefined }, urgency: 35 }); }
   // "Spend it now": the warning is up and the cash is large (sim/spendIt.ts); the list and the total are on the button's note
   { const bundle = spendItPlan(s);
     if (bundle) nextRows.push({ urgency: 95, row: { id: 'next:spend_it', kind: 'next', tone: 'warn', title: 'Trouble is coming and the cash is idle', sub: 'Turn it into food, water, a first gun and a guard while the shop is open.',

@@ -11,6 +11,7 @@
  * Pure (tested). The reasons and numbers come from the sim's own functions, so the card cannot disagree with the Projects tab,
  * the Defense tab or the top-bar clock.
  */
+import { closeRingCost } from './closeRing';
 import type { Pt } from './perimeter';
 import { PERIMETER, UTILITY_LINES, runFinished } from './perimeter';
 import { BLUEPRINTS, HOME_BEDS, homeBeds, isHome, totalHours } from './blueprints';
@@ -311,6 +312,7 @@ function actCost(s: GameState, a: GoalAct): number {
   if (a.type === 'stake') return kitCost(s, a.kind);
   if (a.type === 'order') return orderCost(a.lines, prices(s));
   if (a.type === 'crew') { const st = s.structures.find(x => x.id === a.id) ?? s.perimeter.find(x => x.id === a.id); return st ? crewQuote(st).usd + (a.lines ? orderCost(a.lines, prices(s)) : 0) : 0; }
+  if (a.type === 'ringWall') return closeRingCost(s);
   if (a.type === 'hookup') return driveQuote(s.site.improvements, s.site, s.seed).usd;
   if (a.type === 'rent') { const q = rentalQuote(s, a.kind); return q.upfront + q.nightly; }
   if (a.type === 'rush') { const st = s.structures.find(x => x.id === a.id); return (st && rushQuote(s, st)?.fee) || 0; }

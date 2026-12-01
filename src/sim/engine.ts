@@ -95,7 +95,7 @@ import { linkDay } from './dome/links';
 import { falloutDay, isNuclear, SHELTER_DAYS } from './nuclear';
 import { fxApplyServiceMods, fxOnHit, fxOnWarning } from './disasterFx';
 import { tallyDay, reportCard } from './report';
-import { foundedDay } from './founded';
+import { establishedDay, foundedDay } from './founded';
 import { declareWipe, isWiped, wipeEnded } from './wipe';
 import { lineageDay } from './lineage';
 import { peaceDay } from './peaceProjects';
@@ -357,7 +357,8 @@ function subStep(s: GameState): void {
     for (const line of lineageDay(s)) log(s, line);
     for (const line of peaceDay(s)) log(s, line);
     for (const line of erasDay(s)) log(s, line);
-    if (foundedDay(s, reportCard)) log(s, 'The place is founded: three generations, twenty-five years, and it feeds itself.');
+    { const est = establishedDay(s); if (est) log(s, est); }
+    if (foundedDay(s, reportCard)) log(s, 'The place is founded: two generations, twenty years, and it feeds itself.');
   }
 }
 
