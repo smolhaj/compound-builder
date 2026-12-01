@@ -59,8 +59,11 @@ export function hydroLayout(x: number, z: number, rot: number, rows: number, see
     cart: { u: -0.58, v: rows % 2 ? rowV(0) + HYDRO.PITCH / 2 : 0, rot: 0.07 },
     glows: [],
   };
-  const [gx, gz] = hydroPoint(h, -0.1, 0);
-  h.glows.push({ x: gx, z: gz, r: 1.45, tint: 'grow' });
+  // the grow light spills down the aisles (and just outside the outer racks), not over the whole pad: a few soft pools along every aisle keep the racks' shadows between them
+  for (let a = 0; a <= rows; a++) {
+    const av = (a - rows / 2) * HYDRO.PITCH;
+    for (const au of [-0.5, -0.15, 0.2]) { const [gx, gz] = hydroPoint(h, au, av); h.glows.push({ x: gx, z: gz, r: 0.36, tint: 'grow' }); }
+  }
   return h;
 }
 

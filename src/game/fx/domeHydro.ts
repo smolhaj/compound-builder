@@ -65,7 +65,7 @@ export function hydroPieces(h: HydroPlan, ground: (x: number, z: number) => numb
 
   // pad: a pale epoxy floor with a low curb and a painted safety line
   const padLocal = new THREE.BoxGeometry(2 * h.hx, yTop - yBot, 2 * h.hz).translate(0, -(yTop - yBot) / 2, 0);      // (local y = 0 is the pad's top)
-  local.push(paint(padLocal, 0x7f8c88, 0.05, 3));
+  local.push(paint(padLocal, 0x6a7672, 0.05, 3));
   for (const sv of [-1, 1]) local.push(B(2 * h.hx + 0.03, 0.018, 0.022, 0, 0, sv * (h.hz + 0.005), 0x5a5d62, 0.1, 5, [3]));
   for (const su of [-1, 1]) local.push(B(0.022, 0.018, 2 * h.hz, su * (h.hx + 0.005), 0, 0, 0x5a5d62, 0.1, 7, [3]));
   for (const sv of [-1, 1]) local.push(B(2 * h.hx - 0.14, 0.0015, 0.012, 0, 0.0005, sv * (h.hz - 0.05), 0xd8b72a, 0.1, 9, [0, 1, 3, 4, 5]));
@@ -86,7 +86,7 @@ export function hydroPieces(h: HydroPlan, ground: (x: number, z: number) => numb
         // trough with a dark planting lid, and the crops on it
         local.push(B(L - 0.03, 0.014, D * 0.78, u0, y + 0.008, v0, 0xe6e9ea, 0.05, ri * 17 + k, [3]));
         local.push(B(L - 0.04, 0.002, D * 0.5, u0, y + 0.022, v0, 0x2c3a35, 0.1, ri * 19 + k, [0, 1, 3, 4, 5]));
-        const nC = hi ? 16 : low ? 9 : 14, rowsC = hi ? 2 : 1, base = y + 0.024;
+        const nC = hi ? 14 : low ? 8 : 12, rowsC = hi ? 2 : 1, base = y + 0.024;
         for (let q = 0; q < rowsC; q++) for (let c = 0; c < nC; c++) {
           const t = c / (nC - 1), grow = (t + 0.27 * k + 0.13 * ri + 0.5 * q) % 1, r = 0.012 + 0.017 * grow, cu = u0 - L / 2 + 0.07 + t * (L - 0.14), cv = v0 + (rowsC === 2 ? (q - 0.5) * 0.042 : ((c % 2) - 0.5) * 0.02), sd = ri * 1000 + k * 200 + q * 100 + c;
           cropAt(rk.kind, r, grow, cu, base, cv, sd, hi, local, lit);
@@ -162,18 +162,50 @@ export function hydroPieces(h: HydroPlan, ground: (x: number, z: number) => numb
   return out;
 }
 
-/** The crops on one tray position: a leafy rosette is a squashed eight-sided ball, a herb a taller one (some purple basil), a berry plant a low rosette with red fruit on the ripe ones. Under grow light they glow faintly. */
+const rnd = (n: number): number => { const x = Math.sin(n * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+
+/**
+ * One leaf: a kite from the plant's crown (base) rising at `pitch` to its widest point and drooping toward the tip, `len` long, `width` across, heading `yaw`. Vertex colors run
+ * darker at the crown to lighter at the tip. Faces up (single-sided; the rosette's overlap hides the undersides). `lit` marks the leaf self-lit (aDec 3) under the grow lights.
+ */
+function leafBlade(into: Geo[], u: number, y: number, v: number, yaw: number, pitch: number, len: number, width: number, hex: number, lit: boolean, sd: number): void {
+  const dx = Math.cos(yaw), dz = Math.sin(yaw), px = -dz, pz = dx, k = len * 0.5;
+  const mx = u + dx * k * Math.cos(pitch), my = y + k * Math.sin(pitch), mz = v + dz * k * Math.cos(pitch), p2 = pitch - 0.45;
+  const tx = mx + dx * k * Math.cos(p2), ty = my + k * Math.sin(p2), tz = mz + dz * k * Math.cos(p2);
+  const w2 = width / 2;
+  let L: [number, number, number] = [mx + px * w2, my, mz + pz * w2], Rr: [number, number, number] = [mx - px * w2, my, mz - pz * w2];
+  const b: [number, number, number] = [u, y, v], t: [number, number, number] = [tx, ty, tz];
+  // face up: the triangle's normal's y must be positive
+  const ny = (L[2] - b[2]) * (Rr[0] - b[0]) - (L[0] - b[0]) * (Rr[2] - b[2]);
+  if (ny < 0) [L, Rr] = [Rr, L];
+  const pos = new Float32Array([...b, ...L, ...Rr, ...L, ...t, ...Rr]), col = new Float32Array(18), c = new THREE.Color(hex), j = 1 + (rnd(sd) - 0.5) * 0.3;
+  const shade = [0.62, 0.95, 0.95, 0.95, 1.12, 0.95];
+  for (let i = 0; i < 6; i++) { col[i * 3] = c.r * j * shade[i]; col[i * 3 + 1] = c.g * j * shade[i]; col[i * 3 + 2] = c.b * j * shade[i]; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.computeVertexNormals();
+  if (lit) g.setAttribute('aDec', new THREE.BufferAttribute(new Uint8Array(6).fill(3), 1));
+  into.push(g);
+}
+
+/**
+ * The crops on one tray position, as plants: a lettuce is a rosette of overlapping leaves (some red-leaf), a herb (basil, mint; some purple) a short stem with two whorls of upright
+ * leaves, a berry plant a low spread of broad trifoliate leaves with red fruit on the ripe ones. Full size is about 0.045 across (a foot) and 0.04 tall, a person 0.28; they grow with `grow` (0 seedling to 1 ready).
+ * Under grow light the leaves are faintly self-lit.
+ */
 function cropAt(kind: CropKind, r: number, grow: number, u: number, y: number, v: number, sd: number, hi: boolean, into: Geo[], lit: boolean): void {
-  const leaf = (rr: number, hex: number, sy: number, yy: number, uu = u, vv = v, glow = lit): void => {
-    const g = new THREE.OctahedronGeometry(rr, 0); g.scale(1.4, sy, 1.4); g.rotateY(sd * 1.3); g.translate(uu, yy, vv);
-    const p = paint(g, hex, 0.35, sd + yy * 100);
-    if (glow) p.setAttribute('aDec', new THREE.BufferAttribute(new Uint8Array(p.attributes.position.count).fill(3), 1));
-    into.push(p);
-  };
-  if (kind === 'leaf') leaf(r, [0x5fae4a, 0x3f8a3a, 0x8cc85a][sd % 3], 0.5, y + r * 0.4);
-  else if (kind === 'herb') leaf(r * 0.85, sd % 4 === 0 ? 0x6b3a7a : 0x2f7a3e, 0.95, y + r * 0.62);
-  else {
-    leaf(r * 0.9, 0x3f8a3a, 0.5, y + r * 0.36);
-    if (hi && grow > 0.55) { const f = new THREE.IcosahedronGeometry(0.0065, 0); f.translate(u + 0.004, y + r * 0.9 + 0.004, v + r * 0.4); into.push(paint(f, 0xd0302a, 0.2, sd)); }
+  const tier = detailTier(), nb = (a: number, b: number, c: number): number => (hi ? a : tier === 'low' ? c : b);
+  const sz = 0.55 + 0.45 * grow, a0 = rnd(sd) * Math.PI * 2;
+  if (kind === 'leaf') {
+    const n = nb(7, 5, 4), hex = sd % 5 === 0 ? 0x8a3340 : [0x5fae4a, 0x3f8a3a, 0x7cc050][sd % 3];
+    for (let i = 0; i < n; i++) leafBlade(into, u, y + 0.002 + (i % 2) * 0.003, v, a0 + i * Math.PI * 2 / n + rnd(sd + i) * 0.5, 0.35 + (i % 2) * 0.5 + rnd(sd * 3 + i) * 0.15, 0.03 * sz, 0.017 * sz, i % 2 ? hex : 0x3f8a3a, lit, sd + i);
+  } else if (kind === 'herb') {
+    const n = nb(4, 3, 3), hex = sd % 4 === 0 ? 0x6b3a7a : 0x2f8a3e, h = 0.034 * sz;
+    leafBlade(into, u, y, v, 0, 1.5, h, 0.0035, 0x3a6a30, false, sd);      // the stem
+    for (let w = 0; w < 2; w++) for (let i = 0; i < n; i++) leafBlade(into, u, y + h * (0.35 + 0.4 * w), v, a0 + i * Math.PI * 2 / n + w * 0.8, 0.5 + w * 0.25, 0.017 * sz, 0.012 * sz, w ? hex : 0x2f7a3e, lit, sd + i + w * 7);
+  } else {
+    const n = nb(5, 4, 3);
+    for (let i = 0; i < n; i++) leafBlade(into, u, y + 0.003, v, a0 + i * Math.PI * 2 / n + rnd(sd + i) * 0.4, 0.3 + rnd(sd + i * 5) * 0.2, 0.024 * sz, 0.02 * sz, 0x3f8a3a, lit, sd + i);
+    if (hi && grow > 0.55) { const f = new THREE.OctahedronGeometry(0.005, 0); f.scale(1, 1.15, 1); f.translate(u + 0.012 * Math.cos(a0), y + 0.006, v + 0.012 * Math.sin(a0)); into.push(paint(f, 0xd0302a, 0.2, sd)); }
   }
+  void r;
 }

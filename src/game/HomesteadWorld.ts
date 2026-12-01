@@ -393,6 +393,7 @@ export class HomesteadWorld {
 
   constructor(ws: WorldScene, gameSeed: number, site: LandSite = CLASSIC) {
     this._ws = ws;
+    ws.roofLiftMaterials = (['shingle', 'metal_roof', 'metal_roof_green', 'metal_roof_grey'] as const).map(id => kitMaterial(id));      // (roofs read from above at night: engine/world/sky/nightAerial.ts)
     const seed = pinSeed(site, gameSeed);
     this._seed = seed;   // a lot's ground is the lot's own: what the listing showed is what is built
     ws.setSite({ x0: 0, z0: 0, x1: PARCEL_SIZE, z1: PARCEL_SIZE });

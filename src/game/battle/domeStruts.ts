@@ -22,7 +22,7 @@ const cache = new Map<string, readonly Seg[]>();
 
 /** Every strut of a dome tier's lattice, in the dome's frame (y up from the group origin). Cached by tier, radius and frequency. */
 export function shellSegments(tier: Dome['tier'], R: number, detail: DetailTier = 'high'): readonly Seg[] {
-  const N = tier === 'geodesic' ? 5 : tier === 'arcology' ? arcologyFrequency(detail) : 0;
+  const N = tier === 'geodesic' ? 5 : tier === 'arcology' ? arcologyFrequency(detail, R) : 0;
   const key = `${tier}|${R.toFixed(3)}|${N}`, hit = cache.get(key);
   if (hit) return hit;
   const y0 = LOOK[tier].stem, out: Seg[] = [];

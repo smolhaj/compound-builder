@@ -570,9 +570,15 @@ function geodesic(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Group
  * The arcology lattice's frequency by detail tier: 12 on High (a strut every ~30 ft at the default size), 8 on Medium and Low. The struts are the arcology's
  * biggest shadow caster (about 1,300 of them), and Medium's shadow-triangle budget (scripts/perfBudget.json, never raised) has room for the coarser lattice only.
  */
-export const arcologyFrequency = (t: DetailTier): number => (t === 'high' ? 12 : 8);
+export const arcologyFrequency = (t: DetailTier, R = 0): number => {
+  if (t !== 'high') return 8;
+  // a bigger dome keeps its panels from growing into barn doors: on High the frequency follows the square root of the radius past the default 36 cells (R 9), capped at 1.75x
+  // (the default dome and the perf budget scenes are unchanged; Medium and Low keep their shadow-triangle room)
+  const cells = Math.round(R / 0.25);
+  return cells <= 36 ? 12 : Math.round(12 * Math.min(1.75, Math.sqrt(cells / 36)));
+};
 
-function arcology(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Group { return triShell(def, 'arcology', seed, opts, arcologyFrequency(detailTier()), 'arcology', 'steel'); }
+function arcology(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Group { return triShell(def, 'arcology', seed, opts, arcologyFrequency(detailTier(), def.cellsX * CELL / 2 - 0.03 - bermU('arcology')), 'arcology', 'steel'); }
 
 function glass(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Group {
   const p = new Parts(seed, opts), L = LOOK.glass, R = def.cellsX * CELL / 2 - 0.03, y0 = L.stem, g = opts.ground ?? (() => 0);

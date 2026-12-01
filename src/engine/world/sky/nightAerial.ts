@@ -27,6 +27,8 @@ export interface NightAerialGains {
   hemi: number; fill: number; sun: number; env: number;
   /** Cool floor added to the dark tones in the grade (linear RGB). */
   floor: [number, number, number];
+  /** Cool moonlit emissive (linear RGB) added to roof materials, times the roof texture; 0 at eye level (see `roofMoonlift`). */
+  roof: [number, number, number];
 }
 
 /**
@@ -41,5 +43,7 @@ export function nightAerialGains(lift: number, dark: number, gain = 1): NightAer
     hemi: 1 + 3.6 * k, fill: 1 + 7 * k, sun: 1 + 1.5 * k, env: 0.4 * k,
     // a moonlit blue floor: the ground reads as silhouettes against cool shadow, never as pure black
     floor: [0.0034 * k, 0.0064 * k, 0.0130 * k],
+    // roofs face the sky: a faint cool sheen over their own texture so the buildings read from above (windows and lamps still do the eye-level work)
+    roof: [0.045 * k, 0.07 * k, 0.12 * k],
   };
 }
