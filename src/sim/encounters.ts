@@ -620,10 +620,10 @@ export function gateDay(s: GameState): Encounter | null {
       else if (e.temper === 'savage') e.temper = 'hard';
     }
   }
-  // (raid fairness, Cozy only) a place with no defense at all is a scare on every raid, not a wipe: a demand first, and a savage crew softens
-  if (!gentle && ['looters', 'gang', 'militia', 'patrol', 'requisition'].includes(e.kind) && gentleCozy(d.difficulty, strengthOf(s, p))) { gentle = true; if (e.temper === 'savage') e.temper = 'hard'; }
   // (Hardcore) the world learns a defended place: a probing raid first, then bigger, better-equipped crews (sim/adaptive.ts)
   else if (e.strength && !markProbe && ['looters', 'gang', 'militia'].includes(e.kind)) adaptCrew(s, e, p, day);
+  // (raid fairness, Cozy only) a place with no defense at all is a scare on every raid, not a wipe: a demand first, and a savage crew softens
+  if (!gentle && ['looters', 'gang', 'militia', 'patrol', 'requisition'].includes(e.kind) && gentleCozy(d.difficulty, strengthOf(s, p))) { gentle = true; if (e.temper === 'savage') e.temper = 'hard'; }
   // how the raid begins: scouts ahead of it, a man under a white flag, an ambush of the people at work, a diversion (sim/raidOpeners.ts; its own random stream)
   if (['looters', 'gang', 'militia', 'patrol', 'requisition'].includes(e.kind) && !e.back && !e.dig && !e.insiderHelp) {
     const op = (gentle ? { kind: 'demand' as const } : null) ?? planOpener({ kind: crewKindOf(e.kind), temper: e.temper ?? 'desperate', size: e.size, armed: e.armed, difficulty: d.difficulty ?? 'standard', scoutK: domeRead(s, hardness(s, p).hard)?.scoutK }, mulberry32(s.seed * 977 + day * 13 + 5));
