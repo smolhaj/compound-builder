@@ -47,14 +47,24 @@ const FAMILY_COATS = [0x7d6a54, 0x5d6b78, 0x806060, 0x6c7a62, 0x8a7a5a, 0x5a5048
 const KID_COATS = [0xd9a43a, 0x6aa0d0, 0xc65a5a, 0x7ab07a, 0xd08ab0, 0xe0d070];
 const WORK_COATS = [0x8a5a2a, 0x3f5a7a, 0x6a6a4a, 0x7a3a2a, 0x4a5a4a, 0x9a8a5a];
 
+/** Crew shades (shirt, pants, hat): olive, coyote, grey, dark navy, surplus tan. */
+const CREW_SHADES: ReadonlyArray<readonly [number, number, number]> = [[0x6a6a4a, 0x4a4a38, 0x3d4232], [0x7a6a4e, 0x4d4636, 0x5a4a34], [0x55595c, 0x2f3338, 0x2a2d30], [0x2f3a4c, 0x23262c, 0x1d222c], [0x8a7e5e, 0x544c3a, 0x6a5e44], [0x4d5a44, 0x3a3f30, 0x2f3828]];
+
 /** Dress a raider by his role (sim/raiderKinds.ts): the crew's style reads at a glance in a wide shot. */
-function dressRaider(w: Wear, look: NonNullable<BattleUnit['look']>, dark: boolean, r: () => number): number {
+function dressRaider(w: Wear, look: NonNullable<BattleUnit['look']>, dark: boolean, r: () => number, h: number): number {
   const k = dark ? 0.62 : 1;
   const pick = <T,>(xs: readonly T[]): T => xs[look.tone % xs.length];
   switch (look.role) {
     case 'scout': w.shirt = 0x16181a; w.pants = 0x121315; w.coat = 2; w.hat = 0x101112; w.hasPack = false; return 0.96;
     case 'shouter': case 'rabble': w.shirt = dim(pick(CROWD_COATS), k); w.pants = dark ? 0x1b1d20 : 0x3d3a2e; w.coat = look.role === 'shouter' ? 2 : 1; w.hat = r() < 0.4 ? dim(0xb04030, k) : -1; return 1.02;
-    case 'leader': case 'soldier': w.shirt = dark ? 0x23281e : 0x6a6a4a; w.pants = dark ? 0x1a1c16 : 0x4a4a38; w.coat = 1; w.hat = dark ? 0x1c2018 : 0x3d4232; w.hasPack = true; w.pack = dark ? 0x1d1d18 : 0x3a3a30; return look.role === 'leader' ? 1.05 : 1;
+    case 'leader': case 'soldier': {
+      // one crew, one palette, but no two men alike: the shade, the headgear, the kit and the build vary per man (hash of his id)
+      const v = CREW_SHADES[h % CREW_SHADES.length], lead = look.role === 'leader';
+      w.shirt = dim(lead ? 0x6a5a3a : v[0], k); w.pants = dim(v[1], k); w.coat = 1; w.hat = dim(v[2], k); w.hasPack = (h >> 3) % 3 !== 0; w.pack = dim(0x3a3a30, k);
+      const hw = (h >> 5) % 4; w.headwear = lead ? HEADWEAR.BOONIE : hw === 0 ? HEADWEAR.HELMET : hw === 1 ? HEADWEAR.CAP : hw === 2 ? HEADWEAR.BOONIE : HEADWEAR.HOOD;
+      w.gear = (w.gear ?? 0) | GEAR.BOOTS | GEAR.BELT | ((h >> 8) % 3 === 0 ? GEAR.VEST : 0) | ((h >> 10) % 4 === 0 ? GEAR.GLOVES : 0) | ((h >> 12) % 5 === 0 ? GEAR.SCARF : 0);
+      return (lead ? 1.05 : 1) * (0.97 + ((h >> 14) % 7) * 0.01);
+    }
     case 'parent': w.shirt = dim(pick(FAMILY_COATS), k); w.pants = dark ? 0x1b1d20 : 0x4a4436; w.coat = 1; w.hat = r() < 0.5 ? dim(0x6a5a4a, k) : -1; w.hasPack = true; w.pack = dim(0x5a5038, k); return 0.98;
     case 'kid': w.shirt = dim(pick(KID_COATS), dark ? 0.7 : 1); w.pants = dark ? 0x1d2230 : 0x3b4a66; w.coat = 1; w.hat = r() < 0.5 ? dim(0xc65a5a, k) : -1; w.hasPack = false; return 0.6;
     default: w.shirt = dim(pick(WORK_COATS), k); w.pants = dark ? 0x1b1d20 : 0x35383c; w.coat = 1; w.hat = dim(look.role === 'driver' ? 0xd9742a : 0x3a3a30, k); w.hasPack = look.role === 'looter'; if (w.hasPack) w.pack = dim(0x3a3a40, k); return 1;
@@ -357,7 +367,7 @@ export class BattleRenderer {
         const shirts = dark ? RAIDER_SHIRTS_NIGHT : RAIDER_SHIRTS_DAY, pants = dark ? RAIDER_PANTS_NIGHT : RAIDER_PANTS_DAY;
         wear.shirt = shirts[Math.floor(r() * shirts.length)];
         wear.pants = pants[Math.floor(r() * pants.length)]; wear.coat = 1;
-        if (def.look) scale = dressRaider(wear, def.look, dark, r);
+        if (def.look) scale = dressRaider(wear, def.look, dark, r, hashStr(def.id));
         if (role === 'militia' || role === 'tactical') { wear.headwear = wear.headwear || HEADWEAR.HELMET; }
         armed = !def.machine && role !== 'child' && role !== 'neighbor' && rl !== 'rabble' && rl !== 'shouter';
       }
