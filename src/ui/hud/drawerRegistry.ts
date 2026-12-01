@@ -68,6 +68,10 @@ export function drawerWidth(availW: number): number {
   return Math.max(280, Math.min(w, Math.floor(availW * 0.45)));
 }
 
+/** The toast stack is 300 wide at the left edge: on a window this narrow an open drawer reaches under it (design px). */
+export const TOAST_W = 300;
+export const toastOverlapsDrawer = (availW: number): boolean => EDGE + TOAST_W > availW - EDGE - drawerWidth(availW);
+
 /**
  * Where the drawer sits. `top` and `right` are screen px (the drawer is scaled about its top-right corner); `width` and
  * `height` are design px, so on screen it is `width * scale` by `height * scale`: right edge, just below the top bar

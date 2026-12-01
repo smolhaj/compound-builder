@@ -25,6 +25,8 @@ const base: CSSProperties = { font: 'inherit', cursor: 'pointer', border: 0, bor
 const noFocus = (e: { preventDefault: () => void }) => e.preventDefault();
 /** Width the bar's other buttons take on a phone (separators, Views and Camera menus, View settings, hide): what the panel strip leaves free. */
 const PHONE_REST = 198;
+/** Room kept at each end of the phone strip for its scroll arrow, so an arrow never sits on top of an icon. */
+const CUE_W = 16;
 /** A Tip with HoverHost's props, so a strip that clips can swap one for the other (`up` and `align` do not apply: the card sits next to the button, inside the window). */
 function PortalTip({ card, children, scale, delay }: { card: ReactNode; children: ReactNode; scale?: number; delay?: number; up?: boolean; align?: string }) {
   return <Tip card={card} scale={scale} delay={delay}>{children}</Tip>;
@@ -46,11 +48,11 @@ function PanelStrip({ maxWidth, children }: { maxWidth: number; children: ReactN
   useLayoutEffect(measure);
   useEffect(() => { window.addEventListener('resize', measure); return () => window.removeEventListener('resize', measure); }, [measure]);
   const go = (dir: 1 | -1) => el.current?.scrollBy({ left: dir * stripStep(el.current.clientWidth), behavior: 'smooth' });
-  const edge = (side: 'left' | 'right'): CSSProperties => ({ position: 'absolute', top: 0, bottom: 0, [side]: 0, width: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, border: 0, cursor: 'pointer', background: 'transparent', color: tv.color('text'), fontSize: 22, fontWeight: T.weight.semi, lineHeight: 1, fontFamily: 'inherit' });
+  const edge = (side: 'left' | 'right'): CSSProperties => ({ position: 'absolute', top: 0, bottom: 0, [side]: 0, width: CUE_W, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, border: 0, cursor: 'pointer', background: 'transparent', color: tv.color('text'), fontSize: 22, fontWeight: T.weight.semi, lineHeight: 1, fontFamily: 'inherit' });
   /** The buttons fade out under an arrow (a mask, so the bar's own translucent panel shows through untouched). */
-  const fade = `linear-gradient(to right, ${cue.left ? 'transparent 0, #000 26px' : '#000 0'}, ${cue.right ? '#000 calc(100% - 26px), transparent 100%' : '#000 100%'})`;
+  const fade = `linear-gradient(to right, ${cue.left ? `transparent 0, #000 ${CUE_W}px` : '#000 0'}, ${cue.right ? `#000 calc(100% - ${CUE_W}px), transparent 100%` : '#000 100%'})`;
   return <div style={{ position: 'relative', display: 'flex', minWidth: 0, maxWidth }}>
-    <div ref={el} data-testid="bar-panels" onScroll={measure} style={{ display: 'flex', alignItems: 'center', gap: 2, overflowX: 'auto', scrollbarWidth: 'none', minWidth: 0, ...(cue.left || cue.right ? { WebkitMaskImage: fade, maskImage: fade } : {}) }}>{children}</div>
+    <div ref={el} data-testid="bar-panels" onScroll={measure} style={{ display: 'flex', alignItems: 'center', gap: 2, overflowX: 'auto', scrollbarWidth: 'none', minWidth: 0, ...(cue.left || cue.right ? { WebkitMaskImage: fade, maskImage: fade } : {}) }}><span aria-hidden style={{ flex: `0 0 ${CUE_W - 2}px` }} />{children}<span aria-hidden style={{ flex: `0 0 ${CUE_W - 2}px` }} /></div>
     {cue.left && <button type="button" data-testid="bar-panels-more-left" aria-label="Scroll to earlier panels" onMouseDown={noFocus} onClick={() => go(-1)} style={edge('left')}><span aria-hidden>‹</span></button>}
     {cue.right && <button type="button" data-testid="bar-panels-more-right" aria-label="Scroll to more panels" onMouseDown={noFocus} onClick={() => go(1)} style={edge('right')}><span aria-hidden>›</span></button>}
   </div>;
