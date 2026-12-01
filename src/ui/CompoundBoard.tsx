@@ -52,7 +52,7 @@ export function BoardBody({ page = 'all', onClose, onSide }: { page?: BoardPage;
 
   const item = (x: BoardItem) => <div key={x.id} style={{ display: 'flex', alignItems: 'flex-start', gap: 6, padding: '3px 0' }}>
     <span style={{ paddingTop: 4 }}>{dot(x.tone)}</span>
-    <div style={{ flex: 1, minWidth: 0 }}><Clamp text={x.text}>{x.text}</Clamp></div>
+    <div style={{ flex: 1, minWidth: 0 }}><Clamp text={x.text} lines={4}>{x.text}</Clamp></div>
     {x.act && <button style={{ ...btn(), ...miniBtn }} onClick={() => go(x.act!.act)}>{x.act.label}</button>}
   </div>;
 

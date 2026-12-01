@@ -107,13 +107,20 @@ export const surname = (n: Neighbor) => singularSurname(n.name);
 /** "Ortiz" → "the Ortizes", "Bauer" → "the Bauers". */
 export const plural = pluralSurname;
 
+/** The head of a household's age, read-only: the stored life if it exists, else the age lifeOf would draw (lives are created lazily, so the UI must not show "?"). */
+export function headAge(s: GameState, n: Neighbor): number {
+  const l = s.locals?.lives[n.id];
+  if (l) return l.head;
+  const [a, b] = HEAD_AGE[n.kind];
+  const r = mulberry32(s.seed * 1013 + hashId(n.id));
+  return a + Math.floor(r() * (b - a + 1));
+}
+
 export function lifeOf(s: GameState, n: Neighbor): NeighborLife {
   const L = localsOf(s);
   let l = L.lives[n.id];
   if (!l) {
-    const [a, b] = HEAD_AGE[n.kind];
-    const r = mulberry32(s.seed * 1013 + hashId(n.id));
-    l = { head: a + Math.floor(r() * (b - a + 1)), history: [], farm: 'standing', origin: 'native' };
+    l = { head: headAge(s, n), history: [], farm: 'standing', origin: 'native' };
     L.lives[n.id] = l;
   }
   return l;

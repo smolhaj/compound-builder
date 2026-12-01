@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FAIR, cutHoldS, fallbackEdge, gentleFirstWave, hideShare, orderOdds, oddsWord } from './raidFairness';
+import { FAIR, cutHoldS, fallbackEdge, gentleCozy, gentleFirstWave, hideShare, orderOdds, oddsWord } from './raidFairness';
 import { place, CREWS, opts } from './raidTestKit';
 import { planBattle } from './battle';
 import { previewOrderOdds } from './raidOddsPreview';
@@ -11,6 +11,13 @@ describe('raid fairness', () => {
     expect(gentleFirstWave(2, 'standard', 0)).toBe(false);
     expect(gentleFirstWave(1, 'standard', 0.4)).toBe(false);
     expect(gentleFirstWave(1, 'hardcore', 0)).toBe(false);
+  });
+  it('Cozy softens an undefended place on every wave, never Standard or Hardcore, never a defended place', () => {
+    expect(gentleCozy('cozy', 0)).toBe(true);
+    expect(gentleCozy('cozy', 0.3)).toBe(false);
+    expect(gentleCozy('standard', 0)).toBe(false);
+    expect(gentleCozy('hardcore', 0)).toBe(false);
+    expect(gentleCozy(undefined, 0)).toBe(false);
   });
   it('chain link has a cutting delay; walls do not', () => {
     expect(cutHoldS('chain_link')).toBeGreaterThan(cutHoldS('barbed_wire'));
@@ -79,5 +86,30 @@ describe('wave 1 on Standard with no defense', () => {
     }
     expect(total).toBeGreaterThan(0);
     expect(gentle).toBe(total);
+  });
+});
+
+describe('Cozy with no defense, any wave', () => {
+  it('opens every crew with a demand, never an unannounced full crew; Standard wave 2 is untouched', () => {
+    const run = (diff: 'cozy' | 'standard') => {
+      let crews = 0, demands = 0, later = 0;
+      for (let seed = 1; seed <= 10; seed++) {
+        const g = newGame(seed, 105, 2027, { mode: 'scenario', peace: 'short', kind: 'grid_down', difficulty: diff });
+        g.disaster.tracks = { ...g.disaster.tracks, law: 0, stores: 0, deliveries: 0, banks: 0 };
+        g.clock.t = Math.floor(g.disaster.hitAt) + 1.1;
+        for (let i = 0; i < 160; i++) {
+          g.clock.t = Math.floor(g.clock.t) + 1.1;
+          const e = gateDay(g);
+          if (e && ['looters', 'gang', 'militia'].includes(e.kind) && !e.back && !e.dig && !e.insiderHelp) { crews++; if (e.opener?.kind === 'demand') demands++; if ((e.wave ?? 0) >= 2 && e.opener?.kind === 'demand') later++; }
+          if (e) g.gate.pending = null;
+        }
+      }
+      return { crews, demands, later };
+    };
+    const c = run('cozy'), s = run('standard');
+    expect(c.crews).toBeGreaterThan(0);
+    expect(c.demands).toBe(c.crews);
+    expect(c.later).toBeGreaterThan(0);
+    expect(s.demands).toBeLessThan(s.crews);
   });
 });

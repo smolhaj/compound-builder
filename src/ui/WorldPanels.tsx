@@ -17,7 +17,7 @@ import { balanceLine, callInFavor, favorProblem } from '../sim/neighborLedger';
 import { grudgeLine, parley, parleyProblem } from '../sim/neighborGrudge';
 import { offerFor, repay, swap, swapProblem } from '../sim/neighborTrade';
 import { seasonNote } from '../sim/barterSeason';
-import { answerCallout, askPact, joinGroup, joinGroupProblem, leaveGroup, leavePact, PACT_MIN, stateWord, surname } from '../sim/neighborLife';
+import { answerCallout, headAge, askPact, joinGroup, joinGroupProblem, leaveGroup, leavePact, PACT_MIN, stateWord, surname } from '../sim/neighborLife';
 import { inPact } from '../sim/pact';
 import { verifyRumor } from '../sim/cyberMath';
 import { radioSet } from '../sim/radio';
@@ -261,7 +261,7 @@ export function NeighborsSection() {
         </button>
         {open === n.id && <div style={{ paddingLeft: 12, paddingBottom: 4 }}>
           <Note>{l?.blurb ?? NEIGHBOR_BLURB[n.kind]}</Note>
-          {home && <Row label="Household" value={`${n.members} · head ${l?.head ?? '?'} · ${kmText(n.km)} ${n.dir}`} />}
+          {home && <Row label="Household" value={`${n.members} · head aged ${headAge(game, n)} · ${kmText(n.km)} ${n.dir}`} />}
           {home && <Row label="Good at" value={n.skill} />}
           {home && (() => {
             const o = offerFor(game, n), bal = balanceLine(game, n.id), sp = swapProblem(game, n.id), fp = favorProblem(game, n.id);

@@ -3,10 +3,11 @@
  * graphics-step notice, in one stack bottom-left, at most three, each a few seconds, never over a decision or a card (they wait, then
  * run their time). Classic keeps its own one-offs.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useDrawerStore } from '../../store/drawerStore';
 import { useWorldStore } from '../../store/worldStore';
 import { useToasts, startToastFeed } from './toastStore';
-import { hintBottom } from './drawerRegistry';
+import { TOAST_W, hintBottom, toastOverlapsDrawer } from './drawerRegistry';
 import { T, tv } from './tokens';
 
 export function ToastStack({ blocked }: { blocked: boolean }) {
@@ -24,6 +25,17 @@ export function ToastStack({ blocked }: { blocked: boolean }) {
     return () => { clearInterval(id); window.removeEventListener('resize', read); };
   }, [viewOpen, scale]);
   useEffect(() => startToastFeed(), []);
+  // on a phone the open drawer spans under the toasts: the drawer ends above them instead
+  const drawerOpen = useDrawerStore(d => d.open) !== null;
+  const box = useRef<HTMLDivElement>(null);
+  const showing = !blocked && list.length > 0;
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const dock = showing && drawerOpen && toastOverlapsDrawer(window.innerWidth / scale);
+    const h = dock ? box.current?.getBoundingClientRect().height ?? 0 : 0;
+    if (h > 0) root.style.setProperty('--cb-toast-h', `${Math.ceil(h) + 8}px`); else root.style.removeProperty('--cb-toast-h');
+  });
+  useEffect(() => () => { document.documentElement.style.removeProperty('--cb-toast-h'); }, []);
   // a hold under a decision or a card does not eat their time: when it clears, every toast starts its clock again
   useEffect(() => { if (!blocked) useToasts.getState().refresh(); }, [blocked]);
   useEffect(() => {
@@ -35,7 +47,7 @@ export function ToastStack({ blocked }: { blocked: boolean }) {
   const col = { good: tv.color('good'), warn: tv.color('warn'), info: tv.color('info') } as const;
   const glyph = { good: '', warn: `${T.glyph.warn} `, info: '' } as const;
   return (
-    <div data-testid="toast-stack" role="status" aria-live="polite" style={{ position: 'fixed', left: T.edge, bottom: Math.max(hintBottom(scale, false), viewOpen ? lift : 0), zIndex: 5, width: 300, display: 'flex', flexDirection: 'column', gap: 6, pointerEvents: 'none', transform: `scale(${scale})`, transformOrigin: 'bottom left', fontFamily: tv.font('family') }}>
+    <div ref={box} data-testid="toast-stack" role="status" aria-live="polite" style={{ position: 'fixed', left: T.edge, bottom: Math.max(hintBottom(scale, false), viewOpen ? lift : 0), zIndex: 5, width: TOAST_W, display: 'flex', flexDirection: 'column', gap: 6, pointerEvents: 'none', transform: `scale(${scale})`, transformOrigin: 'bottom left', fontFamily: tv.font('family') }}>
       {list.map(t => <div key={t.id} data-testid="toast-a" data-tone={t.tone} style={{ pointerEvents: 'auto', display: 'flex', gap: 8, alignItems: 'flex-start', background: tv.color('panel'), color: tv.color('text'), border: `1px solid ${T.color.line}`, borderLeft: `3px solid ${col[t.tone]}`, borderRadius: tv.radius('panel'), boxShadow: tv.shadow(1), padding: '6px 8px 6px 10px', fontSize: tv.font('sm'), lineHeight: 1.3 }}>
         <span style={{ flex: 1 }}><span style={{ color: col[t.tone] }}>{glyph[t.tone]}</span>{t.text}</span>
         <button type="button" aria-label="Dismiss" onMouseDown={e => e.preventDefault()} onClick={() => { useToasts.getState().remove(t.id); if (t.id.startsWith('p')) useWorldStore.getState().setPerfNotice(null); }} style={{ all: 'unset', cursor: 'pointer', color: tv.color('dim'), padding: '0 2px' }}>{'×'}</button>

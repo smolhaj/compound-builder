@@ -37,6 +37,14 @@ export function gentleFirstWave(n: number, difficulty: Difficulty | undefined, d
   return n === 1 && (difficulty ?? 'standard') === 'standard' && ds <= FAIR.GENTLE_DS;
 }
 
+/**
+ * Cozy only: a place with no defense at all (no rifles, no wall) is a scare on every wave, not a wipe: the crew opens with a demand and a savage one
+ * softens to hard, the same as Standard's wave 1. Standard and Hardcore keep the cliff (it is the lesson); Cozy's lesson is a bill, not a funeral.
+ */
+export function gentleCozy(difficulty: Difficulty | undefined, ds: number): boolean {
+  return difficulty === 'cozy' && ds <= FAIR.GENTLE_DS;
+}
+
 /** Seconds a crew spends cutting the fence at the line (0 for walls it climbs or rams). */
 export const cutHoldS = (kind: string): number => FAIR.CUT_S[kind as PerimeterKind] ?? 0;
 
