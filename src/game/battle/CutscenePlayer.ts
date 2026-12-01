@@ -73,6 +73,8 @@ export class CutscenePlayer {
     this.d = d; this._dir = new Director(d.seed);
     // fires start at the roof of the building they burn in (a barn's flames are seen over its ridge, not hidden inside its walls)
     if (d.battle.props) d.battle.props.roofAt = (x, z) => this._boxes.reduce((m, b) => (b.kind === 'building' && x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 ? Math.max(m, b.h) : m), 0);
+    // (the arson point is at the wall, often a hair outside the footprint box: look 0.7 units around it, nearest building first)
+    if (d.battle.props) d.battle.props.boxAt = (x, z) => this._boxes.reduce<{ x0: number; x1: number; z0: number; z1: number; h: number; d: number } | null>((m, b) => { if (b.kind !== 'building') return m; const dd = Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.z0 - z, 0, z - b.z1)); return dd < 0.7 && (!m || dd < m.d) ? { x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, h: b.h, d: dd } : m; }, null);
   }
 
   start(c: CutsceneState): void {
