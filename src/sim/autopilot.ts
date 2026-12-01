@@ -23,6 +23,7 @@ import { repairPump, replaceFried, SPARE_FOR } from './utilities';
 import { SWEEP_USD, sweepChimney, chimneyState } from './upkeep';
 import { calendarOf, dayIndex, type GameState, type OrderLine } from './state';
 import { sowWindow } from './crops';
+import { answerAsk as answerWeek, safeAnswer, weeklyOf } from './weekAsk';
 import { usdShort as fmtUsd } from './spendGuard';
 
 export type AutoPolicy = 'off' | 'caretaker' | 'steward';
@@ -225,6 +226,15 @@ export function autopilotDay(s: GameState): string[] {
         sweepChimney(s); a.fixes++;
         out.push('The chimney was swept for the fall by the standing order.');
       }
+    }
+    // the week's ask: the steward answers with the safest option the budget allows, so an unattended place never lapses into a break
+    const pick = weeklyOf(s).ask ? safeAnswer(s, budgetLeft(s, 'steward')) : null;
+    if (pick) {
+      const ask = weeklyOf(s).ask!, before = s.money, cashBefore = s.fin.cash;
+      const line = answerWeek(s, pick);
+      const spentNow = Math.max(0, before - s.money) + Math.max(0, cashBefore - s.fin.cash);
+      a.windowSpent += spentNow; a.spent += spentNow;
+      if (line) out.push(`The steward saw to this week's ask (${ask.title}): ${line}`);
     }
     // the hired hand: where a chore has fallen behind, at a fraction of a family member's pace, for wages
     const lv = dailyOf(s).chores.levels;

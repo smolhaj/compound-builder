@@ -21,16 +21,23 @@ import { regionFor } from './climate';
 import { seasons } from './regions';
 import { fieldsOf, gardensOf, plotsOf } from './crops';
 import { firewoodOutlook } from './heating';
-import { addFoodKcal } from './pantry';
+import { addFoodKcal, takeFood, FOOD } from './pantry';
+import { builtValue } from './moneySinks';
+import { recordFavor } from './neighborLedger';
+import { addChoreWork } from './daily';
 import { daysOfFood } from './needs';
 import { domeImmune } from './domeShelter';
 import { logGate } from './nag';
+import { familyLabel } from './words';
 
-export type AskKind = 'ration' | 'repair' | 'preserve' | 'town_trip';
+export type AskKind = 'ration' | 'repair' | 'preserve' | 'town_trip' | 'crew' | 'boundary' | 'dispute' | 'major_repair';
+/** The first tier: asks any place gets. */
 export const ASK_KINDS: readonly AskKind[] = ['ration', 'repair', 'preserve', 'town_trip'];
+/** The second tier: asks only a wealthy, established place gets (see `establishedPlace`). */
+export const TIER2_KINDS: readonly AskKind[] = ['crew', 'boundary', 'dispute', 'major_repair'];
 
 export interface AskOption { id: string; label: string; /** What it costs and gives, for the button's second line. */ detail: string }
-export interface WeekAsk { week: number; kind: AskKind; title: string; text: string; options: AskOption[] }
+export interface WeekAsk { week: number; kind: AskKind; title: string; text: string; options: AskOption[]; /** The neighbor a dispute or boundary ask is about (a household id). */ who?: string }
 
 export type ChoreId = 'harvest' | 'roof' | 'woodpile' | 'larder';
 export const CHORE_IDS: readonly ChoreId[] = ['harvest', 'roof', 'woodpile', 'larder'];
@@ -57,6 +64,29 @@ export const REPAIR_FIX_USD = 140, REPAIR_PATCH_USD = 40, REPAIR_OWED_STEP = 0.5
 export const CAN_USD = 25, CAN_KCAL = 30000, DRY_KCAL = 12000;
 export const TREAT_USD = 35, LEAN_SAVES = 0.08;
 export const ERRANDS_USD = 45, STOCKUP_USD = 60, STOCKUP_KCAL = 25000;
+
+// ── stakes scale with the place ──
+
+/** Wealth in the ask's eyes: cash plus a quarter of what the buildings cost new. */
+export const askWealth = (s: GameState): number => Math.max(0, s.money) + 0.25 * builtValue(s);
+export const SCALE_AT = 30000, SCALE_MAX = 8, COZY_SCALE_SHARE = 0.35;
+/** How much the stakes are multiplied: 1 at the starting purse, up to 8 for a rich place; Cozy only a third of the way up. Bounded and deterministic. */
+export function stakeScale(s: GameState): number {
+  const k = Math.max(1, Math.min(SCALE_MAX, askWealth(s) / SCALE_AT - 0.25));
+  return s.disaster?.difficulty === 'cozy' ? 1 + (k - 1) * COZY_SCALE_SHARE : k;
+}
+/** A base price scaled by the place, to the nearest $5. */
+export const scaled = (s: GameState, base: number): number => base <= 0 ? 0 : Math.max(5, Math.round(base * stakeScale(s) / 5) * 5);
+/** Food and work gains grow with the square root of the scale (costs outrun gains, so a rich place is not made richer by asks). */
+const gainScale = (s: GameState): number => Math.sqrt(stakeScale(s));
+/** Established: wealthy and built up enough for the second tier of asks. */
+export const ESTABLISHED_WEALTH = 90000, ESTABLISHED_BUILT = 12000;
+export const establishedPlace = (s: GameState): boolean => askWealth(s) >= ESTABLISHED_WEALTH && builtValue(s) >= ESTABLISHED_BUILT;
+export const CREW_USD = 400, BOUNDARY_USD = 300, DISPUTE_USD = 250, MAJOR_USD = 900, MAJOR_PATCH_USD = 200;
+/** Goodwill (neighbor ledger dollars) won or lost by a neighbor ask, before scale. */
+export const GOODWILL = 40;
+const cozyMode = (s: GameState): boolean => s.disaster?.difficulty === 'cozy';
+
 /** Mood nudges (points on the 0 to 100 scale; mood drifts back to its own baseline within a couple of weeks). */
 export const MOOD = { lean: -3, treat: 4, can: -1, eat: 2, errands: 2, stockup: 1, harvestDo: -2, harvestMiss: -3, woodMiss: -2, roofMiss: -2 };
 
@@ -126,6 +156,84 @@ const weekKcal = (s: GameState): number => livingIdx(s).length * 2000 * WEEK_DAY
 /** The market is open: the town can be driven to and sells at winter prices. */
 export const townOpen = (s: GameState): boolean => s.disaster.phase === 'peace' || s.disaster.phase === 'warning';
 
+
+// ── a lapsed ask costs something ──
+
+export const LAPSE_SPOIL = 0.04, SPOIL_SAFE_DAYS = 45;
+/** Kcal of the shelf lost to spoilage, from the staples, bounded by what is on hand. */
+function spoil(s: GameState, kcal: number): number {
+  if (daysOfFood(s) < SPOIL_SAFE_DAYS) return 0;   // a thin shelf never loses more: spoilage costs a surplus, it does not starve anyone
+  const units = kcal / FOOD.rice_bag.kcal;
+  return takeFood(s, 'rice_bag', units) * FOOD.rice_bag.kcal;
+}
+function goodwill(s: GameState, who: string | undefined, usd: number): void { if (who) recordFavor(s, who, usd * stakeScale(s)); }
+/** Crew work: hours into the outdoor chores and the repairs, growing with the place. */
+function crewWork(s: GameState, share: number): void {
+  const hours = 12 * share * gainScale(s);
+  for (const d of ['fields', 'garden', 'repairs'] as const) addChoreWork(s, d, hours / 3);
+}
+/** A repair put off `n` times: the owing grows; at the break point on Standard and Hardcore something gives way and costs real money. Null when nothing broke. */
+function putOff(s: GameState, n: number): string | null {
+  const w = weeklyOf(s);
+  w.owed = Math.min(cozyMode(s) ? 1 : REPAIR_BREAK_AT, w.owed + n);
+  if (!cozyMode(s) && w.owed >= REPAIR_BREAK_AT) {
+    const pay = Math.min(s.money, scaled(s, REPAIR_BREAK_USD) * (missScale(s)));
+    s.money -= pay; w.owed = 0;
+    return `The hardware you kept putting off gave way: $${Math.round(pay)} to put right.`;
+  }
+  return null;
+}
+
+/**
+ * An ask left alone to lapse costs something, in proportion to the place: the pantry spoils a little, a repair goes unpaid (and counts toward
+ * a break), a garden glut rots, a neighbor is let down. Cozy keeps the reminders but is gentle: a repair owed never grows past one, no
+ * stock is lost, and a neighbor loses only a little goodwill. Never touches health or the people. Returns the log line (or null).
+ */
+export function lapseAsk(s: GameState, a: WeekAsk): string | null {
+  const cozy = cozyMode(s);
+  switch (a.kind) {
+    case 'ration': {
+      if (cozy) return null;
+      const lost = spoil(s, weekKcal(s) * LAPSE_SPOIL * Math.min(2, stakeScale(s)));
+      return lost > 1 ? 'Nobody set the pantry for the week: some of it went soft and was thrown out.' : null;
+    }
+    case 'repair': return putOff(s, 1) ?? 'The loose hardware was left another week.';
+    case 'major_repair': return putOff(s, cozy ? 1 : 2) ?? 'The big repair was left to the season.';
+    case 'preserve': {
+      if (cozy) return null;
+      const lost = spoil(s, CAN_KCAL * gainScale(s) * 0.3);
+      return lost > 1 ? 'The extra picking sat too long and rotted; some of the shelf went with it.' : null;
+    }
+    case 'boundary': case 'dispute': goodwill(s, a.who, -GOODWILL * (cozy ? 0.25 : 0.5)); return `${nameOf(s, a.who)} noticed nothing was done about the ${a.kind === 'boundary' ? 'fence line' : 'trouble'}.`;
+    case 'town_trip': case 'crew': return null;
+  }
+}
+
+/** One plain line for the card: what happens if this ask is left alone. */
+export function lapseNote(s: GameState, kind: AskKind): string {
+  const cozy = cozyMode(s);
+  switch (kind) {
+    case 'ration': return cozy ? 'Left alone, the week passes and nothing changes.' : 'Left alone, a little of the week\'s food spoils.';
+    case 'repair': return cozy ? 'Left alone, it counts as a repair put off (one at most).' : 'Left alone, it counts as a repair put off.';
+    case 'major_repair': return cozy ? 'Left alone, it counts as one repair put off.' : 'Left alone, it counts as two repairs put off.';
+    case 'preserve': return cozy ? 'Left alone, the week passes and nothing changes.' : 'Left alone, the picking rots and takes some of the shelf with it.';
+    case 'boundary': case 'dispute': return 'Left alone, the neighbor remembers it and some goodwill is lost.';
+    default: return 'Left alone, the week passes and nothing changes.';
+  }
+}
+
+/** The safe default for a steward answering on the family's behalf (best affordable under the given budget, never a lapse). */
+export function safeAnswer(s: GameState, budget: number): string | null {
+  const a = weeklyOf(s).ask;
+  if (!a) return null;
+  const pref: Record<AskKind, string[]> = {
+    ration: ['keep'], repair: ['fix', 'patch', 'wait'], preserve: ['dry'], town_trip: ['stay'],
+    crew: ['day', 'family'], boundary: ['survey', 'press'], dispute: ['settle', 'talk'], major_repair: ['replace', 'patch', 'defer'],
+  };
+  for (const id of pref[a.kind]) { const usd = optionUsd(s, a.kind, id); if (usd <= budget && usd <= s.money && !answerProblem(s, id)) return id; }
+  return null;
+}
+
 // ── the weekly ask ──
 
 function eligible(s: GameState, kind: AskKind): boolean {
@@ -138,8 +246,18 @@ function eligible(s: GameState, kind: AskKind): boolean {
       return doy >= h[0] - 14 && doy <= h[1] && fieldsOf(s, true).length + gardensOf(s).length > 0;
     }
     case 'town_trip': return townOpen(s) && s.money >= STOCKUP_USD;
+    case 'crew': return establishedPlace(s) && townOpen(s);
+    case 'boundary': case 'dispute': return establishedPlace(s) && neighborFor(s) !== null;
+    case 'major_repair': return establishedPlace(s) && s.structures.some(st => st.finishedAt !== null);
   }
 }
+
+/** The household a neighbor ask is about: the nearest-named one still at home, seeded by the day (null when none). */
+function neighborFor(s: GameState): string | null {
+  const home = s.neighbors.filter(n => n.status === 'home' && n.members > 0);
+  return home.length ? home[Math.floor(dayIndex(s.clock.t) / WEEK_DAYS) % home.length].id : null;
+}
+const nameOf = (s: GameState, id: string | undefined): string => { const n = s.neighbors.find(x => x.id === id); return n ? familyLabel(n.name).replace(/^the/, 'The') : 'A neighbor'; };
 
 /** Build the ask for a kind (pure: prices read the state). */
 export function buildAsk(s: GameState, kind: AskKind, week: number): WeekAsk {
@@ -150,42 +268,83 @@ export function buildAsk(s: GameState, kind: AskKind, week: number): WeekAsk {
         text: 'The shelves are fine, but how you eat this week is yours to set.',
         options: [
           { id: 'lean', label: 'Eat lean', detail: `Stretches the stores about ${Math.round(LEAN_SAVES * 100)}%; mood ${MOOD.lean}.` },
-          { id: 'treat', label: 'A good Sunday dinner', detail: `$${TREAT_USD} of fresh meat and pie; mood +${MOOD.treat}.` },
+          { id: 'treat', label: 'A good Sunday dinner', detail: `$${scaled(s, TREAT_USD)} of fresh meat and pie; mood +${MOOD.treat}.` },
           { id: 'keep', label: 'Keep as is', detail: 'No change.' },
         ] };
     case 'repair': {
-      const fix = Math.round(REPAIR_FIX_USD * (1 + REPAIR_OWED_STEP * w.owed));
+      const fix = optionUsd(s, 'repair', 'fix');
       return { week, kind, title: 'Something is working loose',
         text: w.owed > 0 ? `A hinge, a latch, a gutter. You have put work off before (${w.owed} owing), and it is costing more each time.` : 'A hinge, a latch, a gutter bracket: small today, not small in a hard winter.',
         options: [
           { id: 'fix', label: 'Fix it properly', detail: `$${fix}; clears what you owe.` },
-          { id: 'patch', label: 'Patch it', detail: `$${REPAIR_PATCH_USD}; holds for now, owing stays.` },
-          { id: 'wait', label: 'It will keep', detail: `Free; owing goes up${s.disaster?.difficulty === 'cozy' ? '' : `, and ${REPAIR_BREAK_AT} owed at once breaks something ($${REPAIR_BREAK_USD})`}.` },
+          { id: 'patch', label: 'Patch it', detail: `$${scaled(s, REPAIR_PATCH_USD)}; holds for now, owing stays.` },
+          { id: 'wait', label: 'It will keep', detail: `Free; owing goes up${cozyMode(s) ? '' : `, and ${REPAIR_BREAK_AT} owed at once breaks something ($${scaled(s, REPAIR_BREAK_USD)})`}.` },
         ] };
     }
     case 'preserve':
       return { week, kind, title: 'The garden is giving more than you can eat',
         text: 'A good picking this week. One day of work either puts it by or it goes to the table.',
         options: [
-          { id: 'can', label: 'A canning day', detail: `$${CAN_USD} of jars and lids; about ${Math.round(CAN_KCAL / 2000)} person-days of food on the shelf; mood ${MOOD.can}.` },
-          { id: 'dry', label: 'Dry and bundle it', detail: `Free; about ${Math.round(DRY_KCAL / 2000)} person-days of food, keeps for years.` },
+          { id: 'can', label: 'A canning day', detail: `$${scaled(s, CAN_USD)} of jars and lids; about ${Math.round(CAN_KCAL * gainScale(s) / 2000)} person-days of food on the shelf; mood ${MOOD.can}.` },
+          { id: 'dry', label: 'Dry and bundle it', detail: `Free; about ${Math.round(DRY_KCAL * gainScale(s) / 2000)} person-days of food, keeps for years.` },
           { id: 'eat', label: 'Eat it fresh, share a basket', detail: `Nothing put by; mood +${MOOD.eat}.` },
         ] };
     case 'town_trip':
       return { week, kind, title: 'A trip to town?',
         text: 'The truck is gassed and the list is growing. A day in town is a day not spent here.',
         options: [
-          { id: 'errands', label: 'Errands and a coffee', detail: `$${ERRANDS_USD}; mood +${MOOD.errands}.` },
-          { id: 'stock_up', label: 'Cash-and-carry run', detail: `$${STOCKUP_USD}; about ${Math.round(STOCKUP_KCAL / 2000)} person-days of staples; mood +${MOOD.stockup}.` },
+          { id: 'errands', label: 'Errands and a coffee', detail: `$${scaled(s, ERRANDS_USD)}; mood +${MOOD.errands}.` },
+          { id: 'stock_up', label: 'Cash-and-carry run', detail: `$${scaled(s, STOCKUP_USD)}; about ${Math.round(STOCKUP_KCAL * gainScale(s) / 2000)} person-days of staples; mood +${MOOD.stockup}.` },
           { id: 'stay', label: 'Stay home', detail: 'No change.' },
         ] };
+
+    case 'crew': {
+      const hire = scaled(s, CREW_USD), day = scaled(s, CREW_USD / 3);
+      return { week, kind, title: 'A crew is free this week',
+        text: 'A contractor with a crew has an open week and is asking if you want the fields, fences and gear brought up to date.',
+        options: [
+          { id: 'hire', label: 'Hire the crew', detail: `$${hire}; a big push on the outdoor chores and the repairs; clears what you owe.` },
+          { id: 'day', label: 'Two day laborers', detail: `$${day}; a smaller push on the chores.` },
+          { id: 'family', label: 'Do it yourselves', detail: `Free; the family loses a few points of mood (${MOOD.lean}).` },
+        ] };
+    }
+    case 'boundary': {
+      const who = neighborFor(s) ?? undefined, survey = scaled(s, BOUNDARY_USD);
+      return { week, kind, title: 'The county is reassessing boundaries', who,
+        text: `The assessor's office is redrawing lines in the valley, and ${nameOf(s, who)} dispute where the fence belongs. A survey would settle it for good.`,
+        options: [
+          { id: 'survey', label: 'Pay for a survey', detail: `$${survey}; the line is settled fairly and ${nameOf(s, who)} think better of you.` },
+          { id: 'press', label: 'Press your claim', detail: `Free; you hold the line and ${nameOf(s, who)} take it badly.` },
+          { id: 'ignore', label: 'Let it lie', detail: 'Free; nothing changes yet.' },
+        ] };
+    }
+    case 'dispute': {
+      const who = neighborFor(s) ?? undefined, pay = scaled(s, DISPUTE_USD);
+      return { week, kind, title: 'A dispute with the neighbors', who,
+        text: `Stock got through a fence, or a ditch ran where it should not. ${nameOf(s, who)} want it made right.`,
+        options: [
+          { id: 'settle', label: 'Make it right', detail: `$${pay}; ${nameOf(s, who)} come away owing you a good word.` },
+          { id: 'talk', label: 'Talk it over', detail: `Free; a draw: little changes and the family loses a point of mood.` },
+          { id: 'stand', label: 'Stand your ground', detail: `Free; ${nameOf(s, who)} resent it. ` },
+        ] };
+    }
+    case 'major_repair': {
+      const big = scaled(s, MAJOR_USD), patch = scaled(s, MAJOR_PATCH_USD);
+      return { week, kind, title: 'A major repair is due',
+        text: 'The inspector, or the weather, has found something that cannot be a hinge and a prayer: a sagging beam, a failing flue, a cracked well cap.',
+        options: [
+          { id: 'replace', label: 'Do it properly', detail: `$${big}; clears everything you owe.` },
+          { id: 'patch', label: 'Shore it up', detail: `$${patch}; holds a season, owing stays.` },
+          { id: 'defer', label: 'Defer it', detail: cozyMode(s) ? 'Free; owing goes up one.' : `Free; owing goes up by two, and ${REPAIR_BREAK_AT} owed at once breaks something ($${scaled(s, REPAIR_BREAK_USD)}).` },
+        ] };
+    }
   }
 }
 
 /** Pick the week's kind: seeded, never the last two kinds when another is eligible. */
 export function pickKind(s: GameState, week: number): AskKind | null {
   const w = weeklyOf(s), rnd = mulberry32(s.seed * 7919 + week * 31);
-  const ok = ASK_KINDS.filter(k => eligible(s, k));
+  const ok = [...ASK_KINDS, ...TIER2_KINDS].filter(k => eligible(s, k));
   if (!ok.length) return null;
   const fresh = ok.filter(k => !w.recent.slice(-2).includes(k));
   const pool = fresh.length ? fresh : ok;
@@ -201,11 +360,15 @@ export function answerProblem(s: GameState, optionId: string): string | null {
   return usd > s.money ? `You need $${usd} for that.` : null;
 }
 
-function optionUsd(s: GameState, kind: AskKind, id: string): number {
-  if (kind === 'ration' && id === 'treat') return TREAT_USD;
-  if (kind === 'repair') return id === 'fix' ? Math.round(REPAIR_FIX_USD * (1 + REPAIR_OWED_STEP * weeklyOf(s).owed)) : id === 'patch' ? REPAIR_PATCH_USD : 0;
-  if (kind === 'preserve' && id === 'can') return CAN_USD;
-  if (kind === 'town_trip') return id === 'errands' ? ERRANDS_USD : id === 'stock_up' ? STOCKUP_USD : 0;
+export function optionUsd(s: GameState, kind: AskKind, id: string): number {
+  if (kind === 'ration' && id === 'treat') return scaled(s, TREAT_USD);
+  if (kind === 'repair') return id === 'fix' ? scaled(s, REPAIR_FIX_USD * (1 + REPAIR_OWED_STEP * weeklyOf(s).owed)) : id === 'patch' ? scaled(s, REPAIR_PATCH_USD) : 0;
+  if (kind === 'preserve' && id === 'can') return scaled(s, CAN_USD);
+  if (kind === 'town_trip') return id === 'errands' ? scaled(s, ERRANDS_USD) : id === 'stock_up' ? scaled(s, STOCKUP_USD) : 0;
+  if (kind === 'crew') return id === 'hire' ? scaled(s, CREW_USD) : id === 'day' ? scaled(s, CREW_USD / 3) : 0;
+  if (kind === 'boundary' && id === 'survey') return scaled(s, BOUNDARY_USD);
+  if (kind === 'dispute' && id === 'settle') return scaled(s, DISPUTE_USD);
+  if (kind === 'major_repair') return id === 'replace' ? scaled(s, MAJOR_USD) : id === 'patch' ? scaled(s, MAJOR_PATCH_USD) : 0;
   return 0;
 }
 
@@ -215,7 +378,6 @@ export function answerAsk(s: GameState, optionId: string): string | null {
   const w = weeklyOf(s), a = w.ask!;
   const usd = optionUsd(s, a.kind, optionId);
   if (usd > 0) spend(s, usd);
-  const cozy = s.disaster?.difficulty === 'cozy';
   let line = '';
   switch (`${a.kind}:${optionId}`) {
     case 'ration:lean': addFoodKcal(s, 'rice_bag', weekKcal(s) * LEAN_SAVES); moodAll(s, MOOD.lean); line = 'A lean week: second helpings skipped, the shelves hold a little longer.'; break;
@@ -223,17 +385,24 @@ export function answerAsk(s: GameState, optionId: string): string | null {
     case 'ration:keep': line = ''; break;
     case 'repair:fix': w.owed = 0; line = `The loose hardware is fixed properly ($${usd}).`; break;
     case 'repair:patch': line = `A quick patch ($${usd}): it holds, for now.`; break;
-    case 'repair:wait': {
-      w.owed = Math.min(cozy ? 1 : REPAIR_BREAK_AT, w.owed + 1);
-      line = 'You let the repair go for another week.';
-      if (!cozy && w.owed >= REPAIR_BREAK_AT) { const pay = Math.min(s.money, REPAIR_BREAK_USD); s.money -= pay; w.owed = 0; line = `The hardware you kept putting off gave way: $${Math.round(pay)} to put right.`; }
-      break;
-    }
-    case 'preserve:can': addFoodKcal(s, 'home_canned', CAN_KCAL); moodAll(s, MOOD.can); line = 'A day at the jars: the shelf is fuller.'; break;
-    case 'preserve:dry': addFoodKcal(s, 'home_dry', DRY_KCAL); line = 'The surplus is drying in bundles and trays.'; break;
+    case 'repair:wait': line = putOff(s, 1) ?? 'You let the repair go for another week.'; break;
+    case 'major_repair:replace': w.owed = 0; line = `The big repair is done properly ($${usd}).`; break;
+    case 'major_repair:patch': line = `Shored up for the season ($${usd}).`; break;
+    case 'major_repair:defer': line = putOff(s, 2) ?? 'The big repair waits another season.'; break;
+    case 'crew:hire': w.owed = 0; crewWork(s, 1); line = `The crew spent the week on the fields, fences and gear ($${usd}).`; break;
+    case 'crew:day': crewWork(s, 0.4); line = `Two laborers put in a few good days ($${usd}).`; break;
+    case 'crew:family': moodAll(s, MOOD.lean * moodScale(s)); line = 'The family took the chores on themselves, and it showed.'; break;
+    case 'boundary:survey': goodwill(s, a.who, GOODWILL); line = `The survey settled the line ($${usd}); it was fair to both sides.`; break;
+    case 'boundary:press': goodwill(s, a.who, -GOODWILL); line = 'You held the line, and the neighbors will not forget how.'; break;
+    case 'boundary:ignore': line = lapseAsk(s, a) ?? ''; break;
+    case 'dispute:settle': goodwill(s, a.who, GOODWILL); line = `You made it right ($${usd}) and parted on good terms.`; break;
+    case 'dispute:talk': moodAll(s, -1 * moodScale(s)); line = 'A long talk over the fence: a draw, and a tired evening.'; break;
+    case 'dispute:stand': goodwill(s, a.who, -GOODWILL); line = 'You stood your ground. The neighbors took it as an insult.'; break;
+    case 'preserve:can': addFoodKcal(s, 'home_canned', CAN_KCAL * gainScale(s)); moodAll(s, MOOD.can); line = 'A day at the jars: the shelf is fuller.'; break;
+    case 'preserve:dry': addFoodKcal(s, 'home_dry', DRY_KCAL * gainScale(s)); line = 'The surplus is drying in bundles and trays.'; break;
     case 'preserve:eat': moodAll(s, MOOD.eat); line = 'The extra picking went on the table and over the fence to a neighbor.'; break;
     case 'town_trip:errands': moodAll(s, MOOD.errands); line = 'A day in town: errands done, a coffee with someone not in the family.'; break;
-    case 'town_trip:stock_up': addFoodKcal(s, 'rice_bag', STOCKUP_KCAL); moodAll(s, MOOD.stockup); line = 'Back from the cash-and-carry with the truck low on its springs.'; break;
+    case 'town_trip:stock_up': addFoodKcal(s, 'rice_bag', STOCKUP_KCAL * gainScale(s)); moodAll(s, MOOD.stockup); line = 'Back from the cash-and-carry with the truck low on its springs.'; break;
     case 'town_trip:stay': line = ''; break;
   }
   w.ask = null; w.answered++;
@@ -344,7 +513,7 @@ function missed(s: GameState, id: ChoreId, out: string[]): void {
 export function weeklyDay(s: GameState): string[] {
   const out: string[] = [];
   const w = weeklyOf(s), day = dayIndex(s.clock.t), week = Math.floor(day / WEEK_DAYS);
-  if (w.ask && w.ask.week < week) { w.ask = null; w.lapsed++; }
+  if (w.ask && w.ask.week < week) { const lapsed = w.ask; w.ask = null; w.lapsed++; const l = lapseAsk(s, lapsed); if (l) out.push(l); }
   if (!w.ask && day % WEEK_DAYS === 2 && day >= 7) {
     const kind = pickKind(s, week);
     if (kind) { w.ask = buildAsk(s, kind, week); w.recent = [...w.recent, kind].slice(-4); }
