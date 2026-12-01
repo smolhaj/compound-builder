@@ -92,7 +92,7 @@ function grainMill(def: KitPieceDef, seed = 1): THREE.Group {
     left: [{ kind: 'window', at: 0.2, w: 0.1, h: 0.12, sill: 0.14 }],
     right: [{ kind: 'window', at: -0.2, w: 0.12, h: 0.14, sill: 0.12 }, { kind: 'window', at: 0.2, w: 0.12, h: 0.14, sill: 0.12 }],
     back: [{ kind: 'window', at: 0, w: 0.1, h: 0.12, sill: 0.14 }],
-    gableWindow: { front: true, w: 0.08, h: 0.08, y: 0.05 },
+    gableWindow: { front: true, w: 0.07, h: 0.09, y: 0.03 },
     tieBeams: [-0.25, 0.1], corners: 'boards',
   }, (c: FurnishCtx) => {
     const { I, left, right, back } = c;

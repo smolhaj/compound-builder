@@ -106,6 +106,31 @@ export function topChips(s: GameState, b: CompoundBoard): ChipModel[] {
   return out;
 }
 
+/**
+ * The chips the bar actually draws (UI pass 2, DECISIONS 2026-12-01): defense folds into the Threat chip, and mood and fuel
+ * share one "Mood and fuel" chip (id `morale`). Each folded chip takes the worst tone of its parts, so a critical defense,
+ * mood or fuel shows on the bar exactly as before; the hover card lists every part. `topChips` stays the full nine.
+ */
+export function barChips(all: readonly ChipModel[]): ChipModel[] {
+  const by = new Map(all.map(c => [c.id, c]));
+  const def = by.get('defense'), fuel = by.get('fuel');
+  const out: ChipModel[] = [];
+  for (const c of all) {
+    if (c.id === 'defense' || c.id === 'fuel') continue;
+    if (c.id === 'threat' && def) {
+      const tone = worst(c.tone, def.tone), takeDef = c.quiet && def.tone !== 'good';
+      out.push({ ...c, tone, quiet: c.quiet && def.tone === 'good', full: takeDef ? def.full : c.full, compact: takeDef ? def.compact : c.compact,
+        lines: [...c.lines, ...def.lines.map(l => `Defense: ${l}`)], items: c.items, fix: c.fix ?? def.fix });
+    } else if (c.id === 'morale') {
+      const parts = [c, ...(fuel ? [fuel] : [])], tone = parts.reduce<ChipTone>((a, p) => worst(a, p.tone), 'good');
+      const bad = parts.find(p => p.tone !== 'good' && p.tone === tone);
+      out.push({ ...c, label: 'Mood and fuel', tone, full: [c.full, fuel && !fuel.quiet ? `fuel ${fuel.compact}` : ''].filter(Boolean).join(' · '), compact: bad ? (bad.id === 'fuel' ? fuel!.compact : '') : '', 
+        lines: parts.flatMap(p => p.lines.map(l => (p.id === 'fuel' ? `Fuel: ${l}` : l))), fix: bad?.fix ?? c.fix, open: bad?.open ?? c.open });
+    } else out.push(c);
+  }
+  return out;
+}
+
 /** Plain words for a tone, for screen readers (the glyph is the visual signal). */
 export const TONE_WORD: Record<ChipTone, string> = { good: 'fine', warn: 'needs attention', bad: 'critical' };
 export const chipAria = (c: ChipModel): string => `${c.label}: ${c.full}${c.tone === 'good' ? '' : `, ${TONE_WORD[c.tone]}`}`;

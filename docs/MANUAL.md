@@ -191,9 +191,9 @@ The date and time of day and the speed buttons (pause, then 1x to 4x) sit on the
 | water | Water | Days of stored water, or "Source OK" when a working well fills the tanks as you draw. |
 | power | Power | Power you can make now, in kW. "None" means nothing is wired or no source is built. |
 | needs | Needs you | How many decisions and gaps wait on you. Open the Board to see them. |
-| defense | Defense | How hard the place is to take, with a word and a number. |
-| morale | Morale | The household mood. Low morale hurts work and, in time, keeps people from staying. |
-| fuel | Fuel | Days of fuel for the generator and vehicles. |
+| defense | Defense | How hard the place is to take. It has no chip of its own: it rides on the Threat chip, which turns to it when the clock is quiet and the defense is weak. Hover the Threat chip for the lines. |
+| morale | Morale | Mood and fuel in one chip: the household mood (low morale hurts work and, in time, keeps people from staying) and days of fuel. It shows the worse of the two; hover for both. |
+| fuel | Fuel | Days of fuel for the generator and vehicles. Shown in the Mood and fuel chip, and as a warning there when it runs low. |
 <!-- /gen:chips -->
 
 The **Food** chip colors:
@@ -211,17 +211,17 @@ The **Food** chip colors:
 | Panel | Key | What is in it | Pages |
 | --- | --- | --- | --- |
 | Build | B | Stake out buildings, wells, walls and paths; the starter compound and the goals | none |
-| Family | F | Everyone on the place: health, work, kin, dogs, housing | People, Medical, Work and money, Daily, Home, Kin & guests, Dogs, Classes |
+| Projects | P | What is being built, who works on it, what it waits for | none |
 | Supplies | S | Food, stores, orders, the farm | Stores, Keeping & wild, Season, Fields, Kitchen, Animals, Food plan |
 | Utilities | T | Water, power, fuel and heat | Heat, Power, Water, Vehicles, Dome |
 | Land | L | Parcels to buy, boundaries, the lay of the land | The place, Paperwork, Next door |
-| Defense | D | Walls, gates, watch, rules for visitors | Score, Staff & reputation, Walls & towers, Ground, Houses, Road, Checks |
+| Family | F | Everyone on the place: health, work, kin, dogs, housing | People, Medical, Work and money, Daily, Home, Kin & guests, Dogs, Classes |
 | Outside | O | The county, neighbors, the road, the news | The world, Neighbors, Security, Camps |
-| Projects | P | What is being built, who works on it, what it waits for | none |
+| Defense | D | Walls, gates, watch, rules for visitors | Score, Staff & reputation, Walls & towers, Ground, Houses, Road, Checks |
 | Years | Y | The family chronicle, season by season | Family, Eras & milestones, Album, Chronicle |
 | Board | N | The clipboard: vitals, the wave clock, what is different today, the radio, the log | Status, What’s different, Radio, Log |
-| Field Guide | I | The player manual: searchable, generated from the game's own data | none |
 | Log | G | The latest events on the place (the Board, Log page) | none |
+| Field Guide | I | The player manual: searchable, generated from the game's own data | none |
 <!-- /gen:drawers -->
 
 ### Pages inside the panels
@@ -304,17 +304,17 @@ Letters open panels only in the Diorama camera and not while a tool is armed or 
 | Key | What it does |
 | --- | --- |
 | B | Open or close Build: Stake out buildings, wells, walls and paths; the starter compound and the goals. |
-| F | Open or close Family: Everyone on the place: health, work, kin, dogs, housing. |
+| P | Open or close Projects: What is being built, who works on it, what it waits for. |
 | S | Open or close Supplies: Food, stores, orders, the farm. |
 | T | Open or close Utilities: Water, power, fuel and heat. |
 | L | Open or close Land: Parcels to buy, boundaries, the lay of the land. |
-| D | Open or close Defense: Walls, gates, watch, rules for visitors. |
+| F | Open or close Family: Everyone on the place: health, work, kin, dogs, housing. |
 | O | Open or close Outside: The county, neighbors, the road, the news. |
-| P | Open or close Projects: What is being built, who works on it, what it waits for. |
+| D | Open or close Defense: Walls, gates, watch, rules for visitors. |
 | Y | Open or close Years: The family chronicle, season by season. |
 | N | Open or close Board: The clipboard: vitals, the wave clock, what is different today, the radio, the log. |
-| I | Open or close Field Guide: The player manual: searchable, generated from the game's own data. |
 | G | Open or close Log: The latest events on the place (the Board, Log page). |
+| I | Open or close Field Guide: The player manual: searchable, generated from the game's own data. |
 | Esc | Close the top thing that is up: a tool, a card, a window, the camera mode, the View box, then the open drawer. One press closes one thing. |
 | Tab | Bring back the last drawer (or close the open one). |
 | M | Open or close the Shop and money. |
@@ -1719,6 +1719,12 @@ Hostile crews arrive in **waves** on a schedule you can read: quiet, then warnin
 
 Each wave grows with the collapse. A well-defended place draws a somewhat larger and better-equipped crew, but defense is never worse than none: every defensive element adds to the odds.
 
+### After a wave, and word getting out
+
+When a wave is **held** (the line stood), the crews pull back: raids and threat rolls at the gate pause for a rebuilding window of a few weeks, longer after a bigger wave, and the next wave is pushed to the end of it if it was due sooner. A wave that broke the line starts no window. The Board's wave card shows the days left.
+
+A place that is hard to get at, fed, on good terms with its neighbors and has a bed to spare is talked about on the county road. Now and then a family walks up and a normal arrival card appears with a line saying they heard of the place. They go through the same questions, trial stay and vetting as any stranger, so an insider can still be among them. It happens more when you have lost people and still have room, never when you are out of beds, short of food or just raided, and is capped at a few families a year. Cozy is kinder; Hardcore gets a shorter window and fewer, slower arrivals.
+
 ### At the gate
 
 When someone arrives, a card asks what to do. The choices you see depend on who they are. Some can be talked to; a crew under a white flag has its own choices; a crew that is spotted early may be scouts.
@@ -1743,6 +1749,7 @@ When someone arrives, a card asks what to do. The choices you see depend on who 
 | Kin arrive | Relatives show up and ask to stay. |
 | Neighbors need shelter | Neighbors driven out ask for a roof. |
 | Weekenders decide | The family that owns the place only on weekends has to decide about moving in for good. |
+| Seasonal visitors | Harvest hands, a family in the cold, a washed-out road, a peddler or hunters, by season and region, and the people who come back. |
 | Stranded on the road | The long drive home from town when the collapse hits. |
 | An insider suspected | Someone on the place may be passing the layout to a crew. |
 | A guard with nowhere to go | A contract guard whose job ended and who asks to be taken in. |
@@ -1834,6 +1841,25 @@ Before the collapse, a town house and a long drive.
 | Drive straight home | The highway, now, with what is in the tank. Quickest if the road is clear; checkpoints and traffic are the risk. |
 | Take the back roads | Slower, and it uses more fuel, but fewer checkpoints and fewer people with the same idea. |
 | Fill up and shop first | Fuel, food and a few things from the shelves before they empty. Adds a day, and a day in a city that is coming apart. |
+
+### The seasons on the county road
+
+Harvest hands, a family in the cold, a washed-out road, a peddler, hunters. Each card has its own answers with the cost on the button.
+
+| Who | When | Answers |
+| --- | --- | --- |
+| Harvest hands | Fall, most often on grain and orchard land. | Hire them for the week (wages and meals, a big haul of fresh food, and they may come back next harvest), take two for a day, a hot meal and the road, or no. |
+| A family in the cold | Winter, most often in the north. | Bring them in for the night (5 canned, 4 firewood), blankets at the fence, point them on, or shut the gate. How you answer decides whether they come back with thanks or are seen again, thinner. |
+| The road is out | Spring, most often in wet hill country, if a neighbor is home. | Send a crew with gravel and planks, lend the truck, radio the county, or leave it. A neighbor remembers it later, for good or ill. |
+| A peddler's wagon | Late summer. | Swap at his price, supper and news (he may leave a rumor, true or not; a scout can check it), or wave him on. If you were fair he comes back next summer with better goods. |
+| Hunters at the property line | Fall, most often in timber country. | Let them hunt for a share, warn them off (your best talker decides it), or send them to the public land. Turned off badly, they may be back after dark. |
+| Cards that come back | A season or a year later. | The hands, the family, the neighbor, the peddler and the hunters each return once, shaped by what you did. Every answer states its cost on the card. On Cozy nothing is stolen and nobody is hurt, and a powered dome keeps outside strangers from taking or harming anything under the shell. |
+
+| Choice | What it does |
+| --- | --- |
+| First answer | The top button on a seasonal card. Its name and cost are written on the card itself. |
+| Second answer | The second button on a seasonal card, with its cost. |
+| Third answer | The third button on a seasonal card, with its cost. |
 
 ### A man you suspect
 
@@ -1986,6 +2012,54 @@ After a raid, pact members and friends within eight miles come the next day with
 
 A big debt left alone for a long time can sour a household for good, but never in a day. Once you owe a household about $250 or more, and have owed it for about four months, it starts to say so (a line in the log and on the Compound Board). Two weeks later it asks for the money by a date, three weeks off. **Repay** in goods, or **Parley** (go over and talk it down; a good negotiator helps, and you can try again in a week). A won parley takes a quarter off the debt and the household lets the rest lie for about five months before it starts to bring it up again. The Neighbors panel gives the date the money is wanted by. Let the date pass and the household turns hostile: it will not swap with you, it sends no relief when you are in trouble, now and then something goes missing in the night (goods or a goat, never more than they say you owe, and what they take comes off the debt; the dogs and the watch may see them off), and its men may ride with a raiding crew. Pay most of it, or parley, and they make peace. Nobody gets in to steal under a standing, powered arcology. When the head of the family dies, every favor and debt with the neighbors is cut in half.
 
+### Trade and production
+
+The place can make things worth selling. Open **Outside**, **Neighbors**, **Trade and production**: it shows each chain, what it holds and what it is waiting on, what the neighbors would buy and at what price, and your standing orders.
+
+<!-- gen:trade-chains -->
+- **Bread.** Wheat to flour to loaves. Flour goes rancid in a year; wheat keeps for decades, so mill as you need it.
+- **Lumber.** Logs from the woodlot to boards for the next building: every bundle milled is $650 not paid at the yard.
+- **Wool.** A spring shearing, then yarn, then blankets to sell or keep. Needs sheep.
+- **Candles and soap.** The pig's lard makes candles for the dark and soap for the wash.
+- **Iron.** A broken tool is scrap iron: at the forge it becomes hardware again.
+
+| Step | Chain | Needs | Makes | Hours |
+| --- | --- | --- | --- | --- |
+| Mill flour | Bread | 1 bucket of wheat | 1.25 sacks of flour | 1.5 |
+| Bake | Bread | 1 sack of flour, a little firewood | 24 loaves | 3 |
+| Saw lumber | Lumber | 8 logs | 1 bundle of lumber, a face cord of offcuts | 8 |
+| Shear | Wool | the sheep, once in spring | 4 lb of wool a head | 0.5 |
+| Spin yarn | Wool | 4 lb of wool | 3 lb of yarn | 3 |
+| Weave a blanket | Wool | 4 lb of yarn | 1 blanket | 6 |
+| Dip candles | Candles and soap | half a pail of lard | 2 dozen candles | 1.5 |
+| Boil soap | Candles and soap | a pail of lard, half a face cord of firewood | 3 months of hygiene supplies | 4 |
+| Forge hardware | Iron | a broken tool, a little firewood | 0.3 kit of hardware | 3 |
+
+| Good | Unit | Base value |
+| --- | --- | --- |
+| flour | 25 lb sack | $22 |
+| bread | loaf | $4 |
+| wool | lb of raw wool | $5 |
+| yarn | lb of spun yarn | $11 |
+| blanket | blanket | $85 |
+| candles | dozen | $14 |
+| lumber | bundle (about 50 boards) | $650 |
+
+- The price of a good is its base value moved by the region (a short, cold season wants wool), the calendar (flour with the hungry gap and the harvest, wool and candles with winter, lumber with the building season) and, once the shops are shut, scarcity. Hover a price in **Sell and buy** to see what moved it. A household pays 85% to 95% of the quote, more as it likes you, and sells to you at 105% to 115%.
+- Nothing runs by itself: each step is a button, at most 4 runs a day, and it adds to the matching chore backlog (it will not start while that chore is nearly full).
+- **Standing orders** (at most 3): so much of one good to one named household every week, two weeks or month, paid in cash while money works and in the household's spare goods after. A household you owe, or one with a grudge, is late more often; it tries again the next day. Three no-shows in a row, or three short loads, drop the order (Cozy never drops one). A short load costs a little goodwill. A hostile household is not dealing at all.
+- **Buying** this week's spare good from a household for cash is one a week per household.
+
+What each kind of household will buy:
+
+- **old farmer** (farmed here fifty years): sacks of flour, lb of wool, bundles of lumber
+- **young family** (moved out from the city two years ago): loaves of bread, wool blankets, dozen candles
+- **prepper** (has a radio mast and a locked gate): dozen candles, lb of yarn, bundles of lumber
+- **widow** (a retired nurse living alone since her husband passed): loaves of bread, lb of yarn, wool blankets, dozen candles
+- **ranch** (cattle and hay on the bench): sacks of flour, loaves of bread, bundles of lumber
+- **loner** (keeps to himself up the gully): dozen candles, loaves of bread, sacks of flour
+<!-- /gen:trade-chains -->
+
 ### Word of mouth
 
 A household that owes you a great deal speaks well of you to the others, once a month. One you have left in debt a long time does the opposite. Refusing a neighbor in need still costs you with every household.
@@ -1998,7 +2072,7 @@ A world that does not recover brings new threats each year (see *Disasters and t
 
 At the hamlet stage the household can hold votes on house rules. Joiners choose where to stay: a spare bed, a rig, a modular home or a place you build.
 
-**Founded.** A place is founded when it has been lived on for 25 years, three generations of the family are alive on it, at least three people sit at the table, and it has fed itself for 365 days in a row. The Years drawer shows how many of those four marks you have. When all four are met (between eras, never over a raid or a decision) the front page reads "The place is founded": your final grade and the best lines of the chronicle. It adds 150 points to the dynasty score, plus 100 more for an A or 50 for a B. Choose **Retire and continue** and the game goes on exactly as it was; the card does not come back. A wipe still ends the line.
+**Founded.** A place is founded when it has been lived on for 25 years, three generations of the family are alive on it, at least three people sit at the table, and it has fed itself for 365 days in a row. "Feeding itself" is judged over the year, not the day: winter days with nothing coming in do not count against you while the year's harvest, meat and livestock cover at least 85 percent of what the table eats, and a long streak survives a bad stretch until the year's average falls under 80 percent. The Years drawer shows how many of those four marks you have. When all four are met (between eras, never over a raid or a decision) the front page reads "The place is founded": your final grade and the best lines of the chronicle. It adds 150 points to the dynasty score, plus 100 more for an A or 50 for a B. Choose **Retire and continue** and the game goes on exactly as it was; the card does not come back. A wipe still ends the line.
 
 **Era epilogues.** Each era ends with a line in the chronicle written for that disaster, how the world ended up (back, thinner or never) and the era's grade, not the same sentence every time. An era that closes with an A pays 40 dynasty points and a B pays 15; an era in which the world only came back thinner pays a quarter more, and one where it never came back pays half again. The payoff is points only: nothing is added to the stores and no threat changes.
 

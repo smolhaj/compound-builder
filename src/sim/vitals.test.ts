@@ -3,7 +3,7 @@ import { newGame, type GameState } from './state';
 import { planStructure } from './construction';
 import { triggerDisaster } from './disaster';
 import { compoundBoard } from './compoundBoard';
-import { chipAria, topChips } from './vitals';
+import { barChips, chipAria, topChips } from './vitals';
 import { CHIP_ORDER } from './topBarPlan';
 
 const fresh = (): GameState => { const g = newGame(11); g.structures = []; g.perimeter = []; g.site = { ...g.site, gwDepth: 5 }; return g; };
@@ -64,5 +64,18 @@ describe('top-bar chips', () => {
   it('Needs counts the board decisions and gaps and lists them', () => {
     const g = fresh(); const b = compoundBoard(g), n = chips(g).find(x => x.id === 'needs')!;
     expect(n.full).toBe(String(b.decisions.length + b.gaps.length)); expect(n.items?.length).toBe(b.decisions.length + b.gaps.length);
+  });
+});
+
+describe('bar chips (defense folds into threat, mood and fuel share a chip)', () => {
+  it('seven chips on a fresh start; no defense or fuel chip', () => {
+    const c = barChips(chips(fresh())).map(x => x.id);
+    expect(c).toEqual(['threat', 'cash', 'food', 'water', 'power', 'needs', 'morale']);
+  });
+  it('a bad folded part keeps its warning visible on the folded chip', () => {
+    const all = chips(fresh()).map(c => (c.id === 'fuel' ? { ...c, tone: 'bad' as const, quiet: false, compact: '1 d' } : c.id === 'defense' ? { ...c, tone: 'warn' as const } : c));
+    const bar = barChips(all);
+    expect(bar.find(c => c.id === 'morale')!.tone).toBe('bad');
+    expect(bar.find(c => c.id === 'threat')!.tone).toBe('warn');
   });
 });

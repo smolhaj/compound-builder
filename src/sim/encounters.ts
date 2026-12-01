@@ -32,6 +32,7 @@ import { HOSTILE, WAVE, crewFactor, lullOf, kitLevel, nextWaveDay, waveEndDay, p
 import { adaptation, adaptedHeads, defensiveStrength, adaptLevel, ADAPT, belowExtra, cadenceFactor, findBonus, followDays, probeHeads, probes, sinceHit, torchBonus, whyBigger } from './adaptive';
 import { logGate } from './nag';
 import { daysOfFood } from './needs';
+import { recoverDay, inCalm, noteWave, wordDay, type Recover } from './recovery';
 import { forewarned } from './radio';
 import { gearPosture } from './gear';
 import { domeRead } from './dome/watched';
@@ -89,6 +90,7 @@ import { gallonsText } from './units';
 import { pluralize, familyLabel, pluralSurname } from './words';
 import { prepPosture } from './roadWarn';
 import { markKind, takeMark } from './roadPassers';
+import { resolveSeasonal, seasonalDay } from './seasonalEncounters';
 
 // ─────────────────────────────────────────────────────────────────────────
 // Neighbors
@@ -215,8 +217,8 @@ export function postureOf(s: GameState): Posture {
 // Encounters
 // ─────────────────────────────────────────────────────────────────────────
 
-export type EncounterKind = 'insider' | 'guard_stay' | 'arrival' | 'looters' | 'gang' | 'refugees' | 'requisition' | 'neighbor_help' | 'trader' | 'horde' | 'patrol' | 'militia' | 'break_in' | 'ransom' | 'trial_end' | 'tunnelers' | 'kin' | 'shelter' | 'move_in' | 'stranded';
-export type Stance = 'hide' | 'parley' | 'warn' | 'defend' | 'trade' | 'take_in' | 'trial' | 'turn_away' | 'call_911' | 'shout' | 'confront' | 'pay' | 'refuse' | 'ambush' | 'flood' | 'collapse' | 'counter_hold' | 'counter_fall' | 'seal' | 'ignore' | 'build_first' | 'move_sell' | 'move_keep' | 'move_lease' | 'hold_on' | 'drive_now' | 'back_roads' | 'resupply' | 'dismiss' | 'neg_toll' | 'neg_aid' | 'neg_redirect' | 'flag_pay' | 'flag_pass' | 'flag_bluff' | 'flag_shoot';
+export type EncounterKind = 'insider' | 'guard_stay' | 'arrival' | 'looters' | 'gang' | 'refugees' | 'requisition' | 'neighbor_help' | 'trader' | 'horde' | 'patrol' | 'militia' | 'break_in' | 'ransom' | 'trial_end' | 'tunnelers' | 'kin' | 'shelter' | 'move_in' | 'stranded' | 'seasonal';
+export type Stance = 'hide' | 'parley' | 'warn' | 'defend' | 'trade' | 'take_in' | 'trial' | 'turn_away' | 'call_911' | 'shout' | 'confront' | 'pay' | 'refuse' | 'ambush' | 'flood' | 'collapse' | 'counter_hold' | 'counter_fall' | 'seal' | 'ignore' | 'build_first' | 'move_sell' | 'move_keep' | 'move_lease' | 'hold_on' | 'drive_now' | 'back_roads' | 'resupply' | 'dismiss' | 'neg_toll' | 'neg_aid' | 'neg_redirect' | 'flag_pay' | 'flag_pass' | 'flag_bluff' | 'flag_shoot' | 'opt_a' | 'opt_b' | 'opt_c';
 
 export interface Encounter {
   /** A neighbor household, sore over a debt, rides with this crew (sim/neighborGrudge.ts). */
@@ -283,6 +285,8 @@ export interface Encounter {
   probe?: { kind: EncounterKind; size: number; armed: boolean; temper?: RaiderTemper };
   /** The siege-wave clock (sim/waves.ts): which wave this crew is (1-based). */
   wave?: number;
+  /** A seasonal card or a chain card (sim/seasonalEncounters.ts): its answers and who it is about. */
+  seasonal?: import('./seasonalEncounters').SeasonalCard;
 }
 
 /** Crews that plan, carry more and might bring explosives (battle.ts `organized`). */
@@ -375,6 +379,10 @@ export interface GateState {
   lastProbe?: number;
   /** The siege-wave clock (sim/waves.ts): waves so far. Absent on a save from before v82: raids stay random. */
   waves?: WaveState;
+  /** Seasonal encounters and the chains that carry state forward (sim/seasonalEncounters.ts; save v119). Absent: none yet. */
+  seasonal?: import('./seasonalEncounters').SeasonalState;
+  /** Attrition recovery (sim/recovery.ts): the rebuilding window after a held wave and the families who come because word got out. Absent before v118. */
+  recover?: Recover;
 }
 
 export function newGate(seed: number): GateState {
@@ -523,6 +531,14 @@ function adaptCrew(s: GameState, e: Encounter, p: Posture, day: number): void {
   if (logGate(s, 'adapt-word', 400)) log(s, 'The crews are adapting. A well-defended place draws bigger, better-armed crews than one that is not, and they come more often. Walls and rifles buy time, not immunity.');
 }
 
+/** A seasonal or chain card, if one is due and the gate is free (sim/seasonalEncounters.ts). */
+function seasonalCard(s: GameState, day: number, _post: boolean): Encounter | null {
+  if (nobodyHome(s) || emptyNow(s)) return null;
+  const e = seasonalDay(s, day);
+  if (e) s.gate.pending = e;
+  return e;
+}
+
 /** Once a day after the hit: maybe someone comes. Returns the encounter set as pending (the UI pauses), or null. */
 export function gateDay(s: GameState): Encounter | null {
   const day = dayIndex(s.clock.t);
@@ -532,6 +548,7 @@ export function gateDay(s: GameState): Encounter | null {
   g.respect = (g.respect ?? 0) * 0.995;   // a reputation fades (half in ~4½ months)
   for (const line of trialDay(s)) log(s, line);
   if (g.comeBack && day > g.comeBack.until) g.comeBack = null;
+  { const rl = recoverDay(s, day); if (rl) log(s, rl); }
   // one card at a time: nothing new while one is up, or while a raid is on its way to the gate (it takes the gate at its hour)
   if (g.pending || g.incoming) return null;
   // the line is alive but the children are fostered: nobody home to answer the gate, so no cards queue until someone is back
@@ -539,7 +556,7 @@ export function gateDay(s: GameState): Encounter | null {
   const d = s.disaster;
   // while the law works (before the collapse, or once it's back): now and then a break-in (sim/breakins.ts)
   if (d.tracks.law >= 0.5) { const b = breakInDay(s, day); if (b) { g.pending = b; return b; } }
-  if (!d.kind || s.clock.t < d.hitAt + 1) return null;
+  if (!d.kind || s.clock.t < d.hitAt + 1) return null;   // (seasonal cards wait for the hit: peacetime stays as quiet as the tests and the owner's pacing expect)
   // the family is in town and the place stands empty (sim/weekender.ts): nobody to answer the gate, only what the strangers take
   if (emptyNow(s)) { const l = emptyLooting(s, mulberry32(s.seed * 7907 + day * 31 + 5)); if (l) log(s, l); return null; }
   // fallout keeps everyone indoors for the first two weeks of a nuclear war
@@ -548,14 +565,22 @@ export function gateDay(s: GameState): Encounter | null {
   const p = postureOf(s);
   // the siege-wave clock (sim/waves.ts): signs on the road before a wave, and the wave itself on its day
   const wv = g.waves, lawOff = d.tracks.law < WAVE.LAW_END;
-  const due0 = wv && lawOff ? nextWaveDay(s.seed, Math.floor(d.hitAt), wv, lullOf(d)) : Infinity;
+  const calmEnd = g.recover?.calmUntil ?? 0;
+  const due0 = wv && lawOff ? Math.max(nextWaveDay(s.seed, Math.floor(d.hitAt), wv, lullOf(d)), calmEnd) : Infinity;
   const due = due0 >= waveEndDay(d) ? Infinity : due0; // a Standard civil war's front has stalemated: no more waves
   const left = due - day;
   if (wv && left >= 1 && left <= WAVE.WARN) { const sign = warningSign(left, s.neighbors.some(n => n.radio && n.status === 'home') || (s.stock.sw_radio ?? 0) > 0); if (sign) log(s, sign); }
   let waveKind: EncounterKind | null = null;
+  const sz = wv && left <= WAVE.WARN + 1 && left >= 0 ? null : seasonalCard(s, day, true);
+  if (sz) return sz;
   if (wv && phaseOf(day, due) === 'arriving') {
     const rw = mulberry32(s.seed * 4231 + day * 29 + 3);
     for (let i = 0; i < 16 && !waveKind; i++) { const k = whoComes(s, p, rw); if (HOSTILE.has(k) || isExtraRaid(k)) waveKind = k; }
+  }
+  // word gets out (sim/recovery.ts): a hard, fed place with a bed to spare draws the occasional family; an ordinary arrival card
+  if (!waveKind && !(wv && left >= 1 && left <= WAVE.WARN)) {
+    const wd = wordDay(s, day, p);
+    if (wd) { g.pending = wd; return wd; }
   }
   if (!waveKind) {
     if (g.next < 0) g.next = day + Math.round(cadence(s, p) * (0.4 + 0.6 * r()));
@@ -573,6 +598,8 @@ export function gateDay(s: GameState): Encounter | null {
     if (HOSTILE.has(kind) || isExtraRaid(kind)) return null;
     if (left >= 1 && left <= WAVE.WARN) return null;
   }
+  // the rebuilding window (sim/recovery.ts): after a held wave the crews pull back, so no raid or threat roll reaches the gate
+  if (inCalm(s, day) && (HOSTILE.has(kind) || isExtraRaid(kind))) return null;
   const e = makeThreat(kind, r, `e${s.nextId++}`, day, s);
   // a crew that looked the place over from the county road (sim/roadPassers.ts) comes in as the crew it saw
   if (markProbe && mk0) {
@@ -613,6 +640,7 @@ export function gateDay(s: GameState): Encounter | null {
     e.adapt = Math.max(e.adapt ?? 0, kitLevel(n, ds, w)) || undefined;
     e.title = `Wave ${n}: ${e.title[0].toLowerCase()}${e.title.slice(1)}`;
     wv.n = n; wv.last = day;
+    noteWave(s, e.size, day);
     // (raid fairness) wave 1 on Standard against a place with no defense is a scare, not a wipe: it opens with a demand (below), or is cut to a handful
     if (gentleFirstWave(n, d.difficulty, ds)) {
       gentle = true;
@@ -887,6 +915,9 @@ export function resolve(s: GameState, stance: Stance): Outcome {
     title = o.title; text = o.text; tone = o.tone; lines.push(...o.lines);
   } else if (e.kind === 'move_in') {
     const o = resolveMoveIn(s, stance);
+    title = o.title; text = o.text; tone = o.tone; lines.push(...o.lines);
+  } else if (e.kind === 'seasonal') {
+    const o = resolveSeasonal(s, e, stance);
     title = o.title; text = o.text; tone = o.tone; lines.push(...o.lines);
   } else if (e.kind === 'stranded') {
     const o = resolveStranded(s, stance);
