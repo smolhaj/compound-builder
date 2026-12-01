@@ -99,7 +99,7 @@ void main() {
   body *= 0.72 + 0.5 * smoothstep(0.1, 0.9, vRidge.x);
   // the snow line wanders: it climbs the sunny spurs and drops in the gullies and with the wind-loaded lee, and a high crest carries more
   float wander = (gul - 0.5) * 46.0 + (rN(vec2(along * 0.012, 3.0)) - 0.5) * 30.0;
-  float snow = uSnow * smoothstep(uSnowLine - 14.0 + wander, uSnowLine + 20.0 + wander, vRidge.z) * smoothstep(0.4, 0.8, vRidge.x);
+  float snow = uSnow * smoothstep(uSnowLine - 14.0 + wander, uSnowLine + 20.0 + wander, vWPos.y) * smoothstep(0.4, 0.8, vRidge.x);
   // snow lies in the gullies and thins on the bare spurs: broken, not a white cap
   snow *= 0.2 + 0.8 * smoothstep(0.38, 0.62, 1.0 - gul + 0.3 * vRidge.x);
   vec3 snowCol = mix(vec3(0.74, 0.79, 0.88), vec3(0.93, 0.95, 0.98), gul);
