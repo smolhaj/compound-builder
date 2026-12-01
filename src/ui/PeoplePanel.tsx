@@ -6,9 +6,9 @@
  */
 import { bestForMap } from '../sim/peopleDepth';
 import { FamilyPlanCard, MoodLine, SkillGapCard } from './PeopleDepthCards';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useGameStore } from '../store/gameStore';
-import { hasGuns } from './peopleText';
+import { hasGuns, worstNeed } from './peopleText';
 import type { Person } from '../sim/family';
 import { BREAK_NAME, breakOf, hardened, moodSummary, moodText, mindOf, reading, resting, takeRestDay } from '../sim/mind';
 import { PRACTICED, SKILL_NAME, bestHand, levelFor, progressOf, rangeTime, rusting, topSkills, type Practiced } from '../sim/skills';
@@ -35,9 +35,9 @@ const bar = (v: number, c: string, t: string) => <div title={t} style={{ flex: 1
 const pts = (xs: Array<[string, number]>) => xs.slice(0, 4).map(([k, v]) => `${k} ${v}`).join(', ');
 
 /** One person's mind and skills, under their health and morale bars. */
-export function PersonInsight({ p }: { p: Person }) {
+export function PersonInsight({ p, detail = false }: { p: Person; detail?: boolean }) {
   const game = useGameStore(s => s.game), g = useGameStore();
-  const [open, setOpen] = useState(false);
+  const open = detail;   // the folded person row opens this (UI pass 2); no "how they are" link per row
   const n = game.personState.find(x => x.id === p.id)?.needs;
   if (!n || n.died != null || n.taken || n.left) return null;
   const ps = game.mind?.psyche[p.id];
@@ -50,7 +50,6 @@ export function PersonInsight({ p }: { p: Person }) {
   return <div style={{ marginTop: 3, fontSize: 12 }}>
     <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
       <span style={{ color: DIM, width: 34 }}>stress</span>{bar(shown, strainColor(shown), `Stress ${shown}${ps && ps.trauma >= 20 ? `, trauma ${Math.round(ps.trauma)}` : ''}${ps && ps.low >= 40 ? `, low mood ${Math.round(ps.low)}` : ''}`)}
-      <button style={{ ...btn(open), padding: '0 6px', fontSize: 12 }} title="What weighs on them, what lifts it, and what they are good at" onClick={() => setOpen(!open)}>{open ? 'less' : 'how they are'}</button>
     </div>
     <div style={{ color: DIM, marginTop: 1 }} title={temperTip(p)}>
       {traitsFor(p).map(t => <span key={t.id} title={t.tip} style={{ marginRight: 6, borderBottom: `1px dotted ${LINE}` }}>{t.name}</span>)}
@@ -79,6 +78,31 @@ export function PersonInsight({ p }: { p: Person }) {
         {hasGuns(game) && p.age >= 12 && <button style={{ ...btn(), marginTop: 3, padding: '1px 7px', fontSize: 12 }} title="An hour at the range: costs ammunition (dry-fire drills with none)" onClick={() => g.daily(d => { const m = rangeTime(d, p.id, 1); d.log.push({ t: d.clock.t, text: m }); return null; })}>An hour at the range</button>}
       </div>
     </div>}
+  </div>;
+}
+
+/**
+ * One person as one line (UI pass 2): dot, name, what they are doing, three small bars (health, morale, stress) and a flag
+ * for the worst need. Click (or Enter) opens the full block under it; the head and body are passed in by the Family page.
+ */
+export function PersonRow({ p, name, activity, health, morale, stress, note, children }: { p: Person; name: ReactNode; activity: string; health?: number; morale?: number; stress?: number; note?: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const alive = health != null && morale != null;
+  const w = alive ? worstNeed({ health: health!, morale: morale!, stress: stress ?? 0, note }) : null;
+  const mini = (v: number, c: string, t: string) => <span title={`${t} ${Math.round(v)}`} style={{ width: 26, height: 4, background: '#333', borderRadius: 2, flex: 'none' }}><span style={{ display: 'block', width: `${Math.max(0, Math.min(100, v))}%`, height: '100%', background: c, borderRadius: 2 }} /></span>;
+  return <div data-testid={`person-${p.id}`} data-open={open ? '1' : '0'} style={{ padding: '3px 0', borderBottom: `1px solid ${LINE}` }}>
+    <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} title={open ? 'Fold this person' : 'Open health, morale, stress, traits and skills'}
+      style={{ all: 'unset', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, width: '100%', boxSizing: 'border-box', padding: '2px 0', color: 'inherit', font: 'inherit' }}>
+      <span aria-hidden style={{ color: DIM, width: 10, fontSize: 12 }}>{open ? '▾' : '▸'}</span>
+      <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 4, background: '#' + p.shirt.toString(16).padStart(6, '0'), flex: 'none' }} />
+      <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
+      <span style={{ color: DIM, fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 120 }}>{activity}</span>
+      {alive && <span style={{ display: 'inline-flex', gap: 3, alignItems: 'center', flex: 'none' }}>
+        {mini(health!, health! > 60 ? '#9cc070' : health! > 30 ? '#e0b050' : '#e06a50', 'Health')}{mini(morale!, '#7aa0d0', 'Morale')}{mini(stress ?? 0, strainColor(stress ?? 0), 'Stress')}
+      </span>}
+      {w && w.tone !== 'good' && <span title={w.what} style={{ color: TONE[w.tone], fontSize: 12, flex: 'none', minWidth: 14, textAlign: 'center' }}><span aria-hidden>{w.tone === 'bad' ? '✕' : '▲'}</span><span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>{w.what}</span></span>}
+    </button>
+    {open && <div style={{ paddingLeft: 16 }}>{children}</div>}
   </div>;
 }
 
