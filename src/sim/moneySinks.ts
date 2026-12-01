@@ -24,6 +24,7 @@ import { CLEAR_HOURS, dailyOf, type ChoreId } from './daily';
 import { crewMarket } from './crews';
 import { log, payWith } from './economy';
 import { acresOf } from './land';
+import { lineUpkeepYear } from './landLadder';
 import { SEASON_START, type Season } from './newsPool';
 import { calendarOf, dayIndex, type GameState } from './state';
 import { pushLog } from './logDigest';
@@ -87,7 +88,7 @@ export function seasonBill(s: GameState, season: Season): SeasonBill {
   const parts = Math.round(builtValue(s) * PARTS_RATE * share);
   const vehicles = Math.round((s.vehicles?.length ?? 0) * VEHICLE_PARTS_YEAR * share);
   const acres = outlandAcres(s);
-  const land = Math.round(acres * LAND_UPKEEP_ACRE_YEAR * share);
+  const land = Math.round((acres * LAND_UPKEEP_ACRE_YEAR + lineUpkeepYear(s)) * share);
   const usd = parts + vehicles + land;
   const hours = usd <= 0 ? 0 : Math.min(HOURS_MAX, Math.max(HOURS_MIN, Math.round(usd * HOURS_PER_USD)));
   return { parts, land, vehicles, hours, acres };

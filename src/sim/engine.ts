@@ -101,6 +101,7 @@ import { lineageDay } from './lineage';
 import { peaceDay } from './peaceProjects';
 import { erasDay } from './eras';
 import { landMarketDay } from './land';
+import { landClosingDay } from './landDeals';
 import { effectsDay } from './effects';
 import { mulberry32 } from './rng';
 import { weeklyDay } from './weekAsk';
@@ -246,6 +247,7 @@ function subStep(s: GameState): void {
       if (gossip) { s.disaster.news.push({ t: s.clock.t, text: gossip, tone: 1 }); log(s, gossip); }
     }
     landMarketDay(s, dayIndex(s.clock.t));
+    landClosingDay(s);
     siteJobsDay(s);
     for (const line of paperworkDay(s)) log(s, line);
     rentalDay(s);
