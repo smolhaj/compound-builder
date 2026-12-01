@@ -160,7 +160,7 @@ export function SetupScreen() {
         </div>
 
         {/* body */}
-        <div style={{ padding: '4px 24px 16px', overflowY: 'auto', flex: 1 }}>
+        <div key={step} style={{ padding: '4px 24px 16px', overflowY: 'auto', flex: 1 }}>   {/* (keyed by step: each step opens at its top) */}
           {step === 0 && <>
             <H>Where to look for land</H>
             <div data-testid="setup-hint-1" style={{ fontSize: 12.5, color: C.dim, marginBottom: 8 }}>Step 1 of 3. The region sets the weather, the storms and what land costs. You can buy more land nearby later.</div>
