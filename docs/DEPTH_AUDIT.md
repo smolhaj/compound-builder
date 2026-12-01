@@ -1,6 +1,6 @@
 # Depth audit: tasks #25, #26, #27 (GDS §10.4 to §10.6)
 
-Checked against `src/sim` at origin/main (save v73; still accurate at v95 except that radiation sickness and thirst are now built, #260). Supersedes the older `docs/BACKLOG-AUDIT.md` rows for these items. Status: done / partial / missing. "Built here" = this PR.
+Checked against `src/sim` at origin/main (save v73). Refreshed 2026-12-01 against save v125: every row below still holds; radiation sickness and thirst are built (#260), and the later systems that touch these sections are listed under "Since v95" at the end. Supersedes the older `docs/BACKLOG-AUDIT.md` rows for these items. Status: done / partial / missing. "Built here" = this PR.
 
 ## #25 Peacetime (§10.4)
 | Item | Status | Where |
@@ -40,3 +40,20 @@ Checked against `src/sim` at origin/main (save v73; still accurate at v95 except
 ## Open (not built)
 - Cost (time, fuel) of fetching a delivery from town: DECISIONS lists it as not modelled; GDS silent. Needs a user decision.
 - Whether hunter safety should be required for tags: GDS silent, so it is a plain course for now.
+
+## Since v95 (checked against main, save v125)
+| Item | Status | Where |
+|---|---|---|
+| Paid courses: all five still run through one table | done | `sim/courses.ts` (the Field Guide lists every course from it) |
+| Farm and kitchen depth: pigs, haying, kitchen garden, orchards, greenhouses, bees, sugar bush | done | `sim/swine.ts`, `haying.ts`, `farm.ts`, `kitchen.ts`; manual "Farm and kitchen" |
+| Trade, favors and debts; production chains (bread, lumber, wool, candles and soap, iron, village trades) | done | `sim/neighborLedger.ts`, `sim/tradeChains.ts`, `sim/neighborTrade.ts` |
+| Hostile neighbor debts | done | `sim/neighborGrudge.ts` |
+| Seasonal encounters and chains | done | `sim/seasonalEncounters.ts` |
+| Weekly asks and a chore calendar | done | `sim/weekAsk.ts`, manual "This week and the chore calendar" |
+| Famine-year and small-family survival cards | done | `sim/survivalCards.ts`, `survivalFx.ts`, `survivalLevers.ts` |
+| Standing orders (partial autopilot), Spend it now | done | `sim/autopilot.ts`, `sim/spendIt.ts` |
+| Money sinks: season repair bills, hired help, fuel and ammo drift, standing toll, land ladder | done | `sim/moneySinks.ts`, `richSinks.ts`, `landLadder.ts` |
+| Personalities, bonds, courtship, heirlooms, epilogues | done | `sim/bonds.ts`, `sim/lineage.ts`, `sim/founded.ts` |
+| Dome shelter rule for every outside threat | done | `sim/domeShelter.ts` (`OUTSIDE_THREATS`, walked by `domeShelter.soak.test.ts`) |
+
+Still open from this audit: the cost (time, fuel) of fetching a delivery from town is not modelled (needs an owner decision); hunter safety is still not required for tags.

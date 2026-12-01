@@ -1,6 +1,29 @@
 # GDS audit (every section) against origin/main
 
-> **Status update (origin/main, save v95).** The audit below is a snapshot from save v78 and its rows are kept as written. Since then: tilt-shift Diorama look built (High only, off by default; DECISIONS 2026-11-11); Save / Load menu with JSON export and import (#183); flow as extra labor hours, no overlay (`sim/flow.ts`); shade overlay and radiation readout in Blueprint (#263); photo capture (#266); governance as house rules by vote at the hamlet stage (`sim/rules.ts`, #269); neighbors and strangers can join (#87, earlier); radiation sickness and real thirst (#260). Still open: room assignment inside a house, district zoning, the run-level medical-dependency draw, absorbing neighbors. Conflicts between this spec and the code are listed in the PR that last refreshed the docs, not decided here.
+> **Status update (origin/main, save v125, refreshed 2026-12-01).** The rows below are the v78 snapshot and are kept as written; this block says what has changed since, with evidence.
+>
+> **Closed since the snapshot**
+> - Tilt-shift Diorama look: built, High only, off by default (`engine/world/post/tiltShift.ts`; DECISIONS 2026-11-11).
+> - Hardcore "no reloads" / single slot: Save / Load menu with JSON export and import (`ui/SaveMenu.tsx`, `sim/save/saveFile.ts`, #183); Hardcore permadeath is unchanged.
+> - Flow: extra labor hours, no overlay (`sim/flow.ts`; DECISIONS 2026-11-04; the GDS no longer lists an overlay).
+> - Shade overlay and radiation readout in Blueprint (#263); photo capture with an album and the chronicle (#266).
+> - Governance: house rules by vote at the hamlet stage (`sim/rules.ts`, #269). Council, factions and leaving stay "future" in the GDS.
+> - Neighbors and strangers can join (#87); radiation sickness and real thirst (#260).
+> - Growth unlocks civic buildings: the Schoolroom, Grain mill and Trade post exist as kit pieces (`game/buildkit/civicBuildings.ts`, `sim/buildCatalog.ts`; DECISIONS 2026-12-01). There is still no meeting-hall or clinic kit.
+> - Settlement stage and play style now sit under a goal ladder: peace-year projects, Established (12 years) and Founded (20 years, two generations) with a legacy card (`sim/peaceProjects.ts`, `sim/founded.ts`).
+> - Domes and the arcology (GDS section 8 mentions only "environment"): built as a full system, `sim/dome/` and `docs/DOME_COMPOUND.md`; climate disasters runaway heat and ice age.
+> - Neighbor trade, favor ledger and production chains (`sim/neighborLedger.ts`, `sim/tradeChains.ts`) cover the GDS people-and-world trade lines.
+>
+> **Still open (checked against main)**
+> - Room assignment inside a house: no general assigner (`sim/quarters.ts` roles only).
+> - District zoning: no zoning module (`sim/rings.ts` and `sim/roadPlan.ts` only).
+> - Visibility and threat rising with size by stage: people count feeds `sim/opsec.ts` and raid size, not the stage label.
+> - Absorbing neighbors: no code path (no `absorb` in `src/sim`).
+> - Run-level medical-dependency draw (insulin, oxygen): not built, not planned (owner decision 2026-11-12).
+> - Damage states beyond breach and burn: scorch and rubble visuals remain limited.
+> - Council, factions and people who leave (GDS "Not built / future").
+>
+> Conflicts between this spec and the code are listed in the PR that last refreshed the docs, not decided here.
 
 
 Checked `COMPOUND_BUILDER_GDS.md` against the code at origin/main (save v78). Earlier audits (`BACKLOG-AUDIT.md`, `DEPTH_AUDIT.md`) covered §10.4 to §10.6, which are mostly done, so those rows are summarised. Status: **done**, **partial**, **missing**. "Built here" marks what this PR adds. Where the GDS is silent the item is listed under Open questions, not built.

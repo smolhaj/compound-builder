@@ -10,6 +10,7 @@
  */
 import * as THREE from 'three';
 import { M } from '../buildkit/interior';
+import { detailTier } from '../buildkit/buildingDetail';
 import type { FoodSlot } from '../buildkit/shell';
 import { PROP_SIZE, type PropPlace, type ShelfProp } from './foodShelfPlan';
 
@@ -18,7 +19,7 @@ const PARTS: readonly Part[] = ['bucket', 'lid', 'canBody', 'canLabel', 'soft', 
 
 /** A sack / bag / pouch: a box with its top and edges slumped. */
 function softGeometry(): THREE.BufferGeometry {
-  const g = new THREE.BoxGeometry(1, 1, 1, 4, 2, 4);
+  const g = new THREE.BoxGeometry(1, 1, 1, 3, 2, 3);      // (a sack is a few hundred of these in a big store: 3 x 3 slumps the top as well as 4 x 4 did at this size)
   const p = g.getAttribute('position');
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
@@ -32,20 +33,22 @@ function softGeometry(): THREE.BufferGeometry {
 }
 
 function geometry(part: Part): THREE.BufferGeometry {
+  // (cans and jars are a hand span wide at most: 8 and 7 sides read as round, and a loaded store holds thousands of them; High keeps 10 and 8)
+  const hi = detailTier() === 'high', canSides = hi ? 10 : 8, jarSides = hi ? 8 : 7;
   switch (part) {
     // unit-sized where the props reuse them at their own sizes (scale in the instance matrix)
     case 'bucket': return new THREE.CylinderGeometry(0.5, 0.45, 0.92, 14, 1).translate(0, 0.46, 0);
     case 'lid': return new THREE.CylinderGeometry(0.52, 0.52, 0.08, 14).translate(0, 0.96, 0);
-    case 'canBody': return new THREE.CylinderGeometry(0.5, 0.5, 1, 12).translate(0, 0.5, 0);
-    case 'canLabel': return new THREE.CylinderGeometry(0.505, 0.505, 0.72, 12, 1, true).translate(0, 0.5, 0);
+    case 'canBody': return new THREE.CylinderGeometry(0.5, 0.5, 1, canSides).translate(0, 0.5, 0);
+    case 'canLabel': return new THREE.CylinderGeometry(0.505, 0.505, 0.72, canSides, 1, true).translate(0, 0.5, 0);
     case 'soft': return softGeometry();
     case 'jug': {
       const g = new THREE.BoxGeometry(1, 0.86, 1).translate(0, 0.43, 0);
       return g;
     }
     case 'cap': return new THREE.CylinderGeometry(0.18, 0.18, 0.14, 8).translate(-0.18, 0.93, 0);
-    case 'jar': return new THREE.CylinderGeometry(0.5, 0.5, 0.86, 10).translate(0, 0.43, 0);
-    case 'jarLid': return new THREE.CylinderGeometry(0.44, 0.44, 0.12, 10).translate(0, 0.92, 0);
+    case 'jar': return new THREE.CylinderGeometry(0.5, 0.5, 0.86, jarSides).translate(0, 0.43, 0);
+    case 'jarLid': return new THREE.CylinderGeometry(0.44, 0.44, 0.12, jarSides).translate(0, 0.92, 0);
     case 'case': return new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
   }
 }
