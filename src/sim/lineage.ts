@@ -96,6 +96,23 @@ export function award(L: Lineage, part: string, n: number): void {
   L.parts[part] = (L.parts[part] ?? 0) + n;
 }
 
+/** A day feeds itself at this share of the table's need (the Founded streak and the yearly score part). */
+export const SELF_FED_RATIO = 0.9;
+/** Days of the era's tally needed before its year-long average is trusted over the day's own harvest. */
+export const SELF_FED_WARMUP = 60;
+/**
+ * Does the place feed itself today? The day's own harvest is lumpy (grain comes in on a few days, nothing in winter), so a bare
+ * day-by-day test reset the streak every winter and "feeds itself for a year" was never reached (long playtest 2026-12-01: 95 fed
+ * days in 40 years for a bot that had three generations). A day also passes when the era's year-long average of grown food (the
+ * one the report card uses, sim/report.ts) covers the table. The streak still breaks when that average falls below the line.
+ */
+export function feedsItself(s: GameState): boolean {
+  const f = s.food, st = s.stats;
+  if (f.needKcal <= 0) return false;
+  if (f.producedKcal >= f.needKcal * SELF_FED_RATIO) return true;
+  return st.days >= SELF_FED_WARMUP && st.needYear > 0 && st.grownYear >= st.needYear * SELF_FED_RATIO;
+}
+
 export const newLineage = (family: string): Lineage => ({ family, era: 1, eras: [], settling: false, chronicle: [], milestones: [], points: 0, lastBirth: {}, mourned: [], day: -1, hitEra: 0, parts: {}, built: [], selfFedDays: 0, wards: [], threat: null, threatYear: -1, startedOnGrid: false, gridLeft: null, noteYear: -1, noteCount: 0 });
 
 const NOTABLE = /tower|bunker|wall|gate|greenhouse|barn|orchard|well|cistern|solar|workshop|forge|clinic|cellar/;
@@ -322,7 +339,7 @@ export function lineageDay(s: GameState): string[] {
   out.push(...threatsDay(s, say));
   // feeding yourselves (a streak, kept across eras)
   const f = s.food;
-  L.selfFedDays = f.needKcal > 0 && f.producedKcal >= f.needKcal * 0.9 ? L.selfFedDays + 1 : 0;
+  L.selfFedDays = feedsItself(s) ? L.selfFedDays + 1 : 0;
   // what was built goes in the chronicle: the first of each notable kind
   for (const x of s.structures) if (!x.pre && isFinished(x) && !L.built.includes(x.kind) && (isHome(x.kind) || NOTABLE.test(x.kind))) {
     L.built.push(x.kind);

@@ -192,6 +192,17 @@ describe('the long game, v73', () => {
     expect(g.lineage.selfFedDays).toBe(0);
   });
 
+  it('a lumpy harvest does not break the streak while the year-long average covers the table', () => {
+    const g = newGame(5);
+    g.food.needKcal = 1000; g.food.producedKcal = 0;           // a winter day: nothing comes in today
+    g.stats.days = 200; g.stats.needYear = 1000 * 200; g.stats.grownYear = 1000 * 200 * 1.1;
+    live(g, 366);
+    expect(g.lineage.selfFedDays).toBeGreaterThanOrEqual(365);
+    g.stats.grownYear = 1000 * 200 * 0.6;                       // the year ran short
+    live(g, 1);
+    expect(g.lineage.selfFedDays).toBe(0);
+  });
+
   it('finished notable buildings are written up once', () => {
     const g = newGame(5);
     const x = g.structures.find(st => isFinished(st)) ;
