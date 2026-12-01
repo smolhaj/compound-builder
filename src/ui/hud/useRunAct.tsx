@@ -17,6 +17,7 @@ import { callGathering } from '../../sim/gatherings';
 import { pluralize } from '../../sim/words';
 import { useDrawerStore } from '../../store/drawerStore';
 import type { SuggestionAct } from '../../sim/guidance';
+import { spendItPlan } from '../../sim/spendIt';
 import { rentalQuote, rushQuote, rushPermit, startRental } from '../../sim/shelterBridge';
 
 export function useRunAct(showProjects: () => void): { run: (a: SuggestionAct) => void; arm: (tool: string) => void; note: string | null; setNote: (n: string | null) => void; guardNode: ReactNode } {
@@ -33,6 +34,7 @@ export function useRunAct(showProjects: () => void): { run: (a: SuggestionAct) =
     if (a.type === 'stake') arm(a.kind);
     else if (a.type === 'tool') g.setTool(a.tool);
     else if (a.type === 'order') { const lines = a.lines; guard(orderCost(lines, prices(game)), () => { if (!g.order(lines)) setNote('Could not place that order.'); }); }
+    else if (a.type === 'spendIt') { const p = spendItPlan(game); guard(p?.total ?? 0, () => { const why = g.spendIt(); if (why) setNote(why); }); }
     else if (a.type === 'markTrees') { const n = markTrees?.(a.n, a.logs) ?? 0; setNote(n ? `Marked ${pluralize(n, 'tree')}: the family fells ${n === 1 ? 'it' : 'them'} in work hours.` : a.logs ? 'There are no more pines or aspens to mark on your land. Logs are not for sale: buy a different kind of house instead.' : 'No more trees to mark near the yard.'); }
     else if (a.type === 'caretaker') { const why = g.money(d => hireCaretaker(d, a.kind)); if (why) setNote(`Could not arrange that: ${why}.`); }
     else if (a.type === 'fire') g.fireAllHands(a.on);

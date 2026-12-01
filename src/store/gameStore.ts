@@ -14,6 +14,7 @@ import { interrogate, type Approach, type Question } from '../sim/interrogation'
 import { AFTERMATH_TEXT, joinPrisoner, releasePrisoner, resolveAftermath, type AftermathChoice } from '../sim/aftermath';
 import { dismissCrew, hireCrews } from '../sim/crews';
 import { dismissGuard, hireGuard } from '../sim/guards';
+import { applySpendIt } from '../sim/spendIt';
 import { setFocus } from '../sim/priority';
 import { orderHookup, placeImprovements } from '../sim/improvements';
 import { claimForWaiting, claimWaitingRig, isRig, type StayKind } from '../sim/joinerHome';
@@ -294,6 +295,7 @@ export interface GameStore {
   hire: (buildingId: string, count?: number) => string | null;
   dismiss: (crewId: string) => void;
   hireGuard: () => string | null;
+  spendIt: () => string | null;
   dismissGuard: () => void;
   /** "Work on this first" for a building or wall (null clears it). */
   setFocus: (id: string | null) => string | null;
@@ -821,6 +823,13 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     for (const { tree, haulDist } of trees) if (!isMarked(g, tree.id) && markTree(g, tree, haulDist)) n++;
     if (n) set({ game: g });
     return n;
+  },
+  spendIt: () => {
+    if (locked()) return LOCKED_WHY;
+    const g = structuredClone(get().game);
+    const why = applySpendIt(g);
+    if (!why) { set({ game: g }); void saveGame(AUTOSAVE, g); }
+    return why;
   },
   hireGuard: () => {
     if (locked()) return LOCKED_WHY;

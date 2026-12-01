@@ -1458,8 +1458,13 @@ For a family that builds and then cannot be at the desk, the Family drawer's Dai
 
 - **Caretaker:** once a week, orders food, soap and paper, and in cold weather firewood from the Shop, to about two weeks of food (about six weeks once the warning signs are up).
 - **Steward:** all of that, to about a month of food (about three months once the warning is up), plus seed ahead of the sowing window, spare hardware kits and a spare pump, the pump and any fried part put right when the kit is on the shelf, the chimney swept in the fall, and a hired hand (four hours a day at 60 percent of a family member's pace, $18 an hour) on whichever crop or repair chore has fallen behind.
+- A rich household is stocked deeper: from $100,000 in the account the shelf target rises (a month and a half to two months of food), and in the warning a caretaker keeps up to about six months and a steward up to nine. The steward also answers the weekly ask with a safe choice (keep the books, fix the repair, can the surplus, stock up in town).
 - Every standing order carries a 12 percent service fee, the routine spends at most 8 percent (caretaker) or 14 percent (steward) of the cash beyond your living reserve in 30 days, and it never takes the account under that reserve.
-- It stops when the shop and the bank stop: no deliveries, no standing orders and no hired hand. It never starts a building, answers a card or fights. A prepper's year of food on the shelf, and your own hands in the fields, still beat it.
+- It stops when the shop and the bank stop: no deliveries, no standing orders and no hired hand. It never starts a building, answers a gate card or fights. A prepper's year of food on the shelf, and your own hands in the fields, still beat it.
+
+### Spend it now and the pantry warning
+
+When the warning signs are up and you hold $15,000 or more, the What-to-do card offers **Spend it now**: one click that buys food (up to nine months on a big account), water, medicine, soap, first-aid and plate kits, a first shotgun with four boxes when the house has none, and a contract guard when the cash allows. It never spends more than half of what is left over your living reserve, lists every item and the total on the button, and pressing it twice buys nothing twice. Separately, about 90 days before the shelf and the harvest you can count on run out, in any season, the card says so and offers to top the pantry up to four months.
 
 ### Jobs
 
