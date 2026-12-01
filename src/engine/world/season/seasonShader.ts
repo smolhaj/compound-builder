@@ -193,6 +193,8 @@ export const SEA_VEG_TREE = /* glsl */`
   float seaBare = 0.0;
   #ifdef SEA_DECID
     seaBare = seaBareFor(seaH);
+  #else
+    seaBare = 0.85 * uRuinT.w * ( 1.0 - seaDomeKv );   // (the ruined world: dead conifers lose most of their needles)
   #endif
   vSeaBare = seaBare;
 `;
