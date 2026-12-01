@@ -1,3 +1,4 @@
+import { LONG_TEST_MS } from '../testTime';
 import { describe, expect, it } from 'vitest';
 import { newGame, SAVE_VERSION, type GameState } from './state';
 import { planRun } from './perimeter';
@@ -147,7 +148,7 @@ describe('raid damage', () => {
     addDamageWork(g, nextDamage(g)!, 50);
     expect(openDamage(g).length).toBe(0);
   });
-  it('a lost fight leaves damage in the committed game, and it survives a JSON round trip', () => {
+  it('a lost fight leaves damage in the committed game, and it survives a JSON round trip', { timeout: LONG_TEST_MS }, () => {
     let found = false;
     for (let sd = 1; sd <= 12 && !found; sd++) {
       const g = base(sd);

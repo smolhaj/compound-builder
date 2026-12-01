@@ -1,3 +1,4 @@
+import { LONG_TEST_MS } from '../testTime';
 import { describe, expect, it } from 'vitest';
 import { place } from './raidTestKit';
 import { bunkerFindChance, dayFindChance, drainStores, entranceOf, fightBunker, hidePreview, hideSupplies, stayDays } from './bunkerHide';
@@ -120,7 +121,7 @@ describe('end to end: a family hides, the crew finds the bunker', () => {
     runCache.set(key, found);
     return found;
   };
-  it('unarmed: the crew loots the bunker and hostile crews kill or take people', () => {
+  it('unarmed: the crew loots the bunker and hostile crews kill or take people', { timeout: LONG_TEST_MS }, () => {
     const f = runs(false);
     expect(f.length).toBeGreaterThan(5);
     const loot = f.filter(x => x.o.bunker!.fight === 'loot');

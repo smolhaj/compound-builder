@@ -1,3 +1,4 @@
+import { LONG_TEST_MS } from '../testTime';
 import { describe, expect, it } from 'vitest';
 import { newGame, type GameState } from './state';
 import { planRun } from './perimeter';
@@ -105,7 +106,7 @@ describe('the battle at the compound', () => {
   });
 
 
-  it('a wounded fighter shoots worse and slower: the hurt start weaker', () => {
+  it('a wounded fighter shoots worse and slower: the hurt start weaker', { timeout: LONG_TEST_MS }, () => {
     let fitHits = 0, fitShots = 0, hurtHits = 0, hurtShots = 0, fitTime = 0, hurtTime = 0;
     for (let seed = 1; seed <= 80; seed++) {
       const fit = planBattle(fortify(afterHit(seed)), 6, seed);

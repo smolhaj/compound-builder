@@ -1,3 +1,4 @@
+import { LONG_TEST_MS } from '../../testTime';
 import { describe, expect, it } from 'vitest';
 import type { DomeTier } from './tiers';
 import { place, opts } from '../raidTestKit';
@@ -115,7 +116,7 @@ describe('what a raid leaves on the shell, and the audit claims', () => {
     for (const t of ['earthen', 'geodesic', 'glass'] as const) expect(cutSeconds(t, 16)).toBeLessThan(cutSeconds(t, 4));
     expect(cutSeconds('glass', 16)).toBeGreaterThan(300); expect(PANELS.glass).toBeGreaterThan(0);
   });
-  it('the proposed ladder: arcology never, glass rarely (more for a heavy late crew), geodesic about a third, and a smaller crew is never better', () => {
+  it('the proposed ladder: arcology never, glass rarely (more for a heavy late crew), geodesic about a third, and a smaller crew is never better', { timeout: LONG_TEST_MS }, () => {
     const big = { truck: true, satchels: 2 }, none = { truck: false, satchels: 0 };
     for (const n of [8, 12, 16]) expect(rate('arcology', n, big, 300, 24)).toBe(0);
     expect(rate('glass', 8, { truck: true, satchels: 1 }, 60, 30)).toBeLessThanOrEqual(0.1);
@@ -125,7 +126,7 @@ describe('what a raid leaves on the shell, and the audit claims', () => {
     expect(e[0]).toBeLessThanOrEqual(e[1] + 0.05); expect(e[1]).toBeLessThanOrEqual(e[2] + 0.05);
     expect((e[0] + e[1] + e[2]) / 3).toBeGreaterThan(0.2); expect((e[0] + e[1] + e[2]) / 3).toBeLessThan(0.55);
     for (const t of ['geodesic', 'glass'] as const) expect(rate(t, 4, none, 60, 30)).toBeLessThanOrEqual(rate(t, 16, big, 300, 30));
-  }, 120000);
+  });
 });
 
 describe('dome caption wording', () => {

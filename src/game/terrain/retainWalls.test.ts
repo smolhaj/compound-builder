@@ -1,3 +1,4 @@
+import { LONG_TEST_MS } from '../../testTime';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { RW, planPad, wallAt, type Rect } from '../../sim/retainPlan';
@@ -261,7 +262,7 @@ describe('no stone, coping slab or tread of a wall hangs over the ground it stan
     g.dispose();
     return worst;
   };
-  it('on eight different hillsides, drawn on the ground mesh as it is (cells 0.35 u on High, 0.8 u on Low, which round off the pad\'s edge)', () => {
+  it('on eight different hillsides, drawn on the ground mesh as it is (cells 0.35 u on High, 0.8 u on Low, which round off the pad\'s edge)', { timeout: LONG_TEST_MS }, () => {
     for (const cell of [0.35, 0.8]) for (let seed = 1; seed <= 8; seed++) {
       const a = 0.1 + (seed % 7) * 0.08, b = ((seed * 13) % 11 - 5) * 0.08, c = (seed % 5) * 0.02;
       const nat = (x: number, z: number) => 10 + a * z + b * x + c * Math.sin(x * 7 + seed) * Math.cos(z * 5);
@@ -281,7 +282,7 @@ describe('no stone, coping slab or tread of a wall hangs over the ground it stan
       };
       expect(worstHover(p, mesh, seed), `hillside ${seed} on ${cell} u cells has a stone in the air`).toBeLessThanOrEqual(0.03);
     }
-  }, 60000);
+  });
 });
 
 describe('the far wall is a battered slab like the near wall', () => {

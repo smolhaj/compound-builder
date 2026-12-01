@@ -1,3 +1,4 @@
+import { LONG_TEST_MS } from '../testTime';
 import { describe, expect, it } from 'vitest';
 import { canOrder, curveLevel, DISASTERS, NEVER, newDisaster, priceFactor, tension, tracksAt, triggerDisaster, updateDisaster } from './disaster';
 import { newGame } from './state';
@@ -96,7 +97,7 @@ describe('collapse clock', () => {
 });
 
 describe('day jobs and the hit, in the sim', () => {
-  it('adults earn in town on weekdays; the jobs end when it hits; then the yard stops delivering', () => {
+  it('adults earn in town on weekdays; the jobs end when it hits; then the yard stops delivering', { timeout: LONG_TEST_MS }, () => {
     let g = newGame(5, 105, 2027, { mode: 'scenario', peace: 'short', kind: 'grid_down', dayJobs: true });
     expect(g.people.filter(p => !p.kid).every(p => p.job && p.job.wage > 100)).toBe(true);
     const m0 = g.money;

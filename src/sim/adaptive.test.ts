@@ -1,3 +1,4 @@
+import { LONG_TEST_MS } from '../testTime';
 import { describe, expect, it } from 'vitest';
 import { newGame, dayIndex, type GameState } from './state';
 import { DIFFICULTY, type Difficulty } from './difficulty';
@@ -126,7 +127,7 @@ describe('the gate on Hardcore', () => {
     // Hardcore's own 1.5 and the adapting 1+: strictly more than Standard's
     expect(hardcoreRate).toBeGreaterThan(digChancePerDay(same) * 1.5 - 1e-12);
   });
-  it('crews are bigger and carry the reason, a probe comes first now and then, and the crew behind the probe follows', () => {
+  it('crews are bigger and carry the reason, a probe comes first now and then, and the crew behind the probe follows', { timeout: LONG_TEST_MS }, () => {
     let probed = 0, bigger = 0, withWhy = 0, followed = 0, crews = 0;
     for (let seed = 1; seed <= 60; seed++) {
       const h = late('hardcore', SINCE_FULL, seed);
@@ -151,7 +152,7 @@ describe('the gate on Hardcore', () => {
     expect(probed).toBeGreaterThan(0);
     expect(withWhy).toBe(bigger);
     expect(followed).toBe(probed);
-  }, 60_000);
+  });
   it('Cozy and Standard never get a probing raid, and before the end of year one no level adapts', () => {
     for (const l of ['cozy', 'standard'] as const) {
       for (let seed = 1; seed <= 30; seed++) {
@@ -217,7 +218,7 @@ describe('the first hard winter', () => {
     expect(lines.some(l => l.includes('The thaw'))).toBe(true);
     expect(inFreeze(g, w.from)).toBe(true); expect(inFreeze(g, w.to + 1)).toBe(false);
   });
-  it('runs through the engine: Hardcore loses wood and fuel in the first winter that Standard keeps', () => {
+  it('runs through the engine: Hardcore loses wood and fuel in the first winter that Standard keeps', { timeout: LONG_TEST_MS }, () => {
     const run = (l: Difficulty) => {
       let g = fresh(l); g.stock.firewood = 60; g.stock.fuel = 40;
       const w = firstWinter(g)!;
@@ -228,5 +229,5 @@ describe('the first hard winter', () => {
     expect(h.stock.fuel).toBeLessThan(s.stock.fuel);
     expect(h.log.some(e => e.text.includes('deep freeze'))).toBe(true);
     expect(s.log.some(e => e.text.includes('deep freeze'))).toBe(false);
-  }, 60_000);
+  });
 });

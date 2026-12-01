@@ -1,3 +1,4 @@
+import { LONG_TEST_MS } from '../testTime';
 import { describe, expect, it } from 'vitest';
 import { newGame, type GameState } from './state';
 import { planRun } from './perimeter';
@@ -120,7 +121,7 @@ describe('the death and the wake', () => {
     expect(none.st.battles.every(b => !kinds(b).includes('lift') && !b.events.some(e => e.kind === 'beat'))).toBe(true);
     for (let seed = 1; seed <= 25; seed++) expect(stageRaid(base(seed, 'cozy'), 'defend').drama).toBeNull();
   });
-  it('walks up to a raider only if the sim left one alive on the drive', () => {
+  it('walks up to a raider only if the sim left one alive on the drive', { timeout: LONG_TEST_MS }, () => {
     let withRaider = 0, without = 0;
     for (let seed = 1; seed <= 80; seed++) {
       const g = base(seed), st = stageRaid(g, 'defend');

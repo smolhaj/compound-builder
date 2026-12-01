@@ -1,3 +1,4 @@
+import { LONG_TEST_MS } from '../testTime';
 import { describe, expect, it } from 'vitest';
 import { newGame } from './state';
 import { step } from './engine';
@@ -30,7 +31,7 @@ describe('the paperwork', () => {
     expect(blockedReason(g, c2) ?? '').not.toMatch(/permit/);
   });
 
-  it('build without one and the inspector may come by: a fine, a stop-work order, the permit at double', () => {
+  it('build without one and the inspector may come by: a fine, a stop-work order, the permit at double', { timeout: LONG_TEST_MS }, () => {
     let caught = 0;
     for (let seed = 1; seed <= 30; seed++) {
       let g = newGame(seed, 105, 2027, { site: { ...CLASSIC, region: 'pnw' } });
@@ -44,7 +45,7 @@ describe('the paperwork', () => {
     }
     expect(caught).toBeGreaterThan(5);
     expect(caught).toBeLessThan(30);
-  }, 180_000);   // heavy: 30 two-hundred-day runs (about 3 s alone, 40 s on a loaded box)
+  });   // heavy: 30 two-hundred-day runs (about 3 s alone, 40 s on a loaded box)
 
   it('property tax on land and buildings, billed in halves; the ag rate with two fields; insurance once there\'s a home', () => {
     const g = fresh();

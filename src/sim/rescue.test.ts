@@ -1,3 +1,4 @@
+import { LONG_TEST_MS } from '../testTime';
 import { describe, expect, it } from 'vitest';
 import { newGame, dayIndex, calendarOf, type GameState } from './state';
 import { step } from './engine';
@@ -149,7 +150,7 @@ describe('the taken', () => {
     expect(small).toBeGreaterThan(big);
   });
 
-  it('a raid takes them off the place (lightly held), fights, and brings them back', () => {
+  it('a raid takes them off the place (lightly held), fights, and brings them back', { timeout: LONG_TEST_MS }, () => {
     const g = afterHit(4), c = takeKid(g);
     arm(g);
     addLead(g, c, 'prisoner', mulberry32(1));
@@ -168,7 +169,7 @@ describe('the taken', () => {
     for (const ps of back) expect(ps.task).not.toBe('away');
   });
 
-  it('a child who comes home rejoins cleanly: eats, ages, works, is on the Family tab', () => {
+  it('a child who comes home rejoins cleanly: eats, ages, works, is on the Family tab', { timeout: LONG_TEST_MS }, () => {
     const g = afterHit(6), c = takeKid(g);
     const kid = kidOf(g, c);
     // a day of eating without them

@@ -3,6 +3,7 @@
  * grid and on the compound board; delivery trucks lose time at a block and neighbors never do; and under the wave clock a roving crew's mark
  * brings a probe-style crew that neither adds a raid nor grows a wave.
  */
+import { LONG_TEST_MS } from '../testTime';
 import { describe, expect, it } from 'vitest';
 import { newGame, dayIndex, type GameState } from './state';
 import { dutyAt, DUTY, canDo, autoPlan } from './daily';
@@ -41,7 +42,7 @@ describe('the crew is a roster duty', () => {
     expect(canDo(a, 'post')).toBe(false);
     expect(DUTY.post.work).toBe(true);
   });
-  it('the crew do the duty in the sim step: their task reads as the watch at the drive while on post', async () => {
+  it('the crew do the duty in the sim step: their task reads as the watch at the drive while on post', { timeout: LONG_TEST_MS }, async () => {
     const g = world(); g.money = 5000;
     buildBlock(g, 'barrier'); atHour(g, 11);
     const id = g.road!.block!.crew[0];

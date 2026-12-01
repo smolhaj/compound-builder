@@ -1,3 +1,4 @@
+import { LONG_TEST_MS } from '../testTime';
 import { describe, expect, it } from 'vitest';
 import { newGame } from './state';
 import { armoryDay, buyAmmo, buyGun, firepower, GUNS, gunPrices, huntingRifle, NFA_STAMP, practice, skillOf, spendInFight, takeClass } from './armory';
@@ -64,7 +65,7 @@ describe('the armory', () => {
     expect(g.armory.ammo['3030']).toBe(17);
   });
 
-  it('a gun left out with little kids around can hurt someone; a safe prevents it', () => {
+  it('a gun left out with little kids around can hurt someone; a safe prevents it', { timeout: LONG_TEST_MS }, () => {
     // the accident roll lives in armoryDay (one seeded roll a day), so call it for a year of days instead of stepping the whole sim
     const yearOfDays = (g: ReturnType<typeof newGame>) => { const t0 = g.clock.t; for (let d = 0; d < 365; d++) { g.clock.t = t0 + d; armoryDay(g); } };
     let hurt = 0;

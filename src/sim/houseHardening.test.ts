@@ -1,3 +1,4 @@
+import { LONG_TEST_MS } from '../testTime';
 import { describe, expect, it } from 'vitest';
 import { newGame, type GameState, type Structure } from './state';
 import { LAYERS, emberK, hardenedSafeRoom, hasSafeRoom, houseBarrier, houseCoverK, layerTier, upgradeLayer, upgradeQuote } from './houseHardening';
@@ -35,7 +36,7 @@ describe('house hardening chain', () => {
     g.stock.ballistic_panels = 1; expect(emberK(g)).toBeLessThanOrEqual(e); expect(houseCoverK(g)).toBeLessThan(0.7);
   });
 
-  it('shutters cut the share of houses a wildfire front takes', () => {
+  it('shutters cut the share of houses a wildfire front takes', { timeout: LONG_TEST_MS }, () => {
     const burned = (shutters: boolean): number => {
       let n = 0;
       for (let seed = 1; seed <= 80; seed++) {

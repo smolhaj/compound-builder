@@ -1,3 +1,4 @@
+import { LONG_TEST_MS } from '../testTime';
 import { describe, expect, it } from 'vitest';
 import { newGame, type GameState, type Structure } from './state';
 import { step } from './engine';
@@ -12,7 +13,7 @@ const built = (g: GameState, id: string, kind: string): Structure => {
 };
 
 describe('endings and the report card', () => {
-  it('an ice storm passes: the run ends "recovered" once the world is back a month (at least 3 months in)', () => {
+  it('an ice storm passes: the run ends "recovered" once the world is back a month (at least 3 months in)', { timeout: LONG_TEST_MS }, () => {
     let g = newGame(4, 105, 2027, { mode: 'scenario', peace: 'short', kind: 'grid_down', variant: 'ice_storm' });
     g.stock.staples = 3; g.stock.canned = 10;
     g = step(g, g.disaster.hitAt - g.clock.t + 60);

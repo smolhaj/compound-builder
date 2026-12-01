@@ -2,6 +2,7 @@
  * Dialogue over whole staged scenes (user: about ten distinct lines per moment, name-aware, no repeats within a scene or across consecutive raids,
  * no long silences). Real sim battles, staged and prepared as the game does, on the fixture yard.
  */
+import { LONG_TEST_MS } from '../testTime';
 import { describe, expect, it } from 'vitest';
 import { LINES, resetRaidMemory, rotateRaidMemory, LineDirector, type Ctx } from './raidDialogue';
 import { scenes, prepared } from './cutFixtures';
@@ -36,7 +37,7 @@ describe('about ten lines per moment', () => {
 });
 
 describe('whole scenes', () => {
-  it('no line is said twice in a cutscene (invasions included) and nobody repeats themselves', () => {
+  it('no line is said twice in a cutscene (invasions included) and nobody repeats themselves', { timeout: LONG_TEST_MS }, () => {
     let lines = 0;
     for (const seed of [1, 2, 3, 4, 5]) {
       resetRaidMemory(); rotateRaidMemory(seed);
@@ -53,9 +54,9 @@ describe('whole scenes', () => {
       for (const e of all) { expect(last.get(e.who!)).not.toBe(e.text); last.set(e.who!, e.text); }
     }
     expect(lines).toBeGreaterThan(100);
-  }, 120000);
+  });
 
-  it('no long silence in a fight: a line at least every 8 seconds from the first shot to the end (every 5.5 in the house)', () => {
+  it('no long silence in a fight: a line at least every 8 seconds from the first shot to the end (every 5.5 in the house)', { timeout: LONG_TEST_MS }, () => {
     for (const seed of [1, 2, 3, 4]) for (const [hour, kind, size, temper] of [[2.25, 'gang', 12, 'savage'], [12.5, 'looters', 7, 'desperate']] as const) {
       resetRaidMemory(); rotateRaidMemory(seed * 7 + hour);
       const { g, battles } = scenes(seed, hour, kind, size, temper);
@@ -78,7 +79,7 @@ describe('whole scenes', () => {
         }
       });
     }
-  }, 180000);
+  });
 
   it('two raids in a row do not open with the same words', () => {
     resetRaidMemory();
