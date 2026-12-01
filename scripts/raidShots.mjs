@@ -149,7 +149,7 @@ async function runOne(name, hour) {
           const cb = window.__cb, g = cb.world.groundAt;
           const dm = await import('/src/game/battle/director.ts');
           const boxes = cb.player.obstacleBoxes, acts = cb.battle.actors();
-          const fy = g(focus.x, focus.z) + 0.22, look = { x: focus.x, y: fy, z: focus.z };
+          const fy = g(focus.x, focus.z) + (name === 'fire' ? 0.5 : 0.22), look = { x: focus.x, y: fy, z: focus.z };
           window.__force = null;
           if (cam !== 'dir') {
             const r = cam === 'close' ? 0.95 : 2.4, hgt = cam === 'close' ? 0.28 : 0.75;

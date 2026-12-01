@@ -108,14 +108,16 @@ export class SceneProps {
     const h = this._h, mesh = this._flameMesh;
     let n = 0;
     for (const f of this._fires) {
-      const grow = Math.min(1, 0.55 + f.age / 3), y = h.ground(f.x, f.z), R = f.big ? 0.34 : 0.12;
+      const grow = Math.min(1, 0.55 + f.age / 3), y = h.ground(f.x, f.z), R = f.big ? 0.4 : 0.12;
       for (let i = 0; i < FLAMES; i++) {
         const a = i * 2.399 + f.x * 3, rr = R * grow * (i === 0 ? 0 : 0.25 + 0.75 * ((i * 0.618) % 1));
         const fl = 0.7 + 0.3 * Math.sin(f.age * (6 + i * 1.3) + i * 2.1) + 0.12 * Math.sin(f.age * 17 + i);
-        const ht = (0.3 + 0.34 * (1 - rr / (R + 1e-6)) * (f.big ? 1 : 0.5)) * grow * fl * (f.big ? 1 : 0.5), wd = (0.13 + 0.05 * ((i * 0.37) % 1)) * (f.big ? 1 : 0.5) * (0.7 + 0.3 * grow);
+        const ht = (0.3 + 0.34 * (f.big ? 1.5 : 1) * (1 - rr / (R + 1e-6)) * (f.big ? 1 : 0.5)) * grow * fl * (f.big ? 1 : 0.5), wd = (0.13 + 0.05 * ((i * 0.37) % 1)) * (f.big ? 1 : 0.5) * (0.7 + 0.3 * grow);
         this._e.set(Math.sin(f.age * 4 + i) * 0.18, a, Math.cos(f.age * 3.3 + i * 1.7) * 0.18);
         this._q.setFromEuler(this._e);
-        this._m.compose(this._v.set(f.x + Math.cos(a) * rr, y + 0.02, f.z + Math.sin(a) * rr), this._q, this._s.set(wd, ht, wd));
+        // (every other tongue breaks through the roof: a fire inside a barn is seen from outside as flames over the ridge, not as a glow in the walls)
+        const lift = f.big && i % 2 === 1 ? 0.3 + 0.2 * Math.min(1, f.age / 2) : 0.02;
+        this._m.compose(this._v.set(f.x + Math.cos(a) * rr, y + lift, f.z + Math.sin(a) * rr), this._q, this._s.set(wd * 1.2, ht * 1.2, wd * 1.2));
         mesh.setMatrixAt(n, this._m);
         // hot core yellow-white in the middle, orange to red at the edge
         mesh.setColorAt(n, this._c.setHex(rr < R * 0.35 ? 0xffd070 : i % 3 === 0 ? 0xff6a1a : 0xff9a30));
@@ -126,7 +128,7 @@ export class SceneProps {
         const rise = ph * (0.6 + 0.35 * (i % 2)) * (f.big ? 1 : 0.5), drift = 0.1 * ph + 0.05 * Math.sin(f.age * 3 + i);
         const sc = 0.02 * (1 - ph) * (0.6 + grow * 0.4);
         this._q.identity();
-        this._m.compose(this._v.set(f.x + Math.cos(a) * (R * 0.5 + drift), y + 0.15 + rise, f.z + Math.sin(a) * (R * 0.5 + drift)), this._q, this._s.set(sc, sc * 3, sc));
+        this._m.compose(this._v.set(f.x + Math.cos(a) * (R * 0.5 + drift), y + 0.4 + rise, f.z + Math.sin(a) * (R * 0.5 + drift)), this._q, this._s.set(sc, sc * 3, sc));
         mesh.setMatrixAt(n, this._m);
         mesh.setColorAt(n, this._c.setHex(0xffb040));
         n++;
@@ -213,7 +215,7 @@ export class SceneProps {
       const parts = [stick, cloth(Math.PI / 4), cloth(-Math.PI / 4)];
       const geo = mergeGeometries(parts)!;
       for (const g of parts) g.dispose();
-      const mat = new THREE.MeshStandardMaterial({ color: 0xf2efe6, roughness: 0.9, emissive: 0xb8b6ae, side: THREE.DoubleSide });
+      const mat = new THREE.MeshStandardMaterial({ color: 0xf2efe6, roughness: 0.85, emissive: 0x7c7a74, side: THREE.DoubleSide });
       const U = this._flagU;
       mat.onBeforeCompile = sh => {
         sh.uniforms.uWind = U;
