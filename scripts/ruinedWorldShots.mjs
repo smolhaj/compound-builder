@@ -9,6 +9,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 let chromium; try { ({ chromium } = require('playwright')); } catch { ({ chromium } = await import('/opt/node22/lib/node_modules/playwright/index.mjs')); }
 const looks = (process.env.OUTSIDE || 'fallout,scorched,iceage,dust').split(',');
+const nightLooks = (process.env.NIGHTLOOKS || 'fallout,scorched').split(',');
 const out = process.argv[2], cells = Number(process.argv[3] || 134), port = Number(process.argv[4] || 5990), only = process.env.ONLY ? process.env.ONLY.split(',') : null;
 const W = Number(process.env.W || 1400), H = Number(process.env.H || 800), PR = process.env.PR || '0.9', DAY = Number(process.env.DAY || 13.5), NIGHT = Number(process.env.NIGHT || 21.5), QUAL = process.env.QUAL || 'high';
 mkdirSync(out, { recursive: true });
@@ -69,7 +70,7 @@ try {
   const pair = async (look, name, eye, look2, fov = 62, people = [], night = true) => {
     if (!want(name)) return;
     await figs(people.map(([fx, fz]) => [D.x + fx * R, D.z + fz * R]));
-    for (const [tag, hour] of [['day', DAY], ...(night ? [['night', NIGHT]] : [])]) {
+    for (const [tag, hour] of [['day', DAY], ...(night && nightLooks.includes(look) ? [['night', NIGHT]] : [])]) {
       await set(`cb.store.getState().setTimeOfDay(${hour}); cb.store.getState().setBuildingView('full'); cb.store.getState().setWeatherMode('auto');`);
       await setLook(look);
       await P(eye, look2, fov); await shotRaw(`${look}-${name}-${tag}`);
