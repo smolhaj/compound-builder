@@ -45,6 +45,7 @@ import { CompoundBoardPanel } from './CompoundBoard';
 import { WaveChip } from './WaveClock';
 import { CollapseChip } from './CollapseChip';
 import { KinPanel } from './KinPanel';
+import { TrialReadRows } from './PeopleDepthCards';
 import { RoadSection } from './RoadPanel';
 import { NewcomersPanel } from './NewcomersPanel';
 import { HouseRulesPanel } from './HouseRulesPanel';
@@ -344,6 +345,7 @@ export function Hud() {
               <Row label="People" value={c.people.map(p => `${p.first}${p.kid ? ` (${p.age})` : ''}`).join(', ')} />
               <Row label="Their ration" value={`${caloriesText(campNeed(c))} a day from your supplies${c.hungry ? ` · short ${pluralize(c.hungry, 'day')}` : ''}`} />
               <Row label="Work put in" value={`${Math.round(c.worked)} h`} />
+              <TrialReadRows c={c} />
               {c.learned.map((l, k) => <Note key={k} tone="warn">{l}</Note>)}
               {!c.learned.length && <div style={{ fontSize: 12, color: DIM }}>Not family yet. You'll know them better by the end of the month.</div>}
             </Section>);
