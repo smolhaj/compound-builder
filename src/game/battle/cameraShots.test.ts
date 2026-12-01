@@ -193,6 +193,18 @@ describe('every raid-cutscene shot frames its subject and stays out of the geome
   });
 });
 
+describe('night ground cover', () => {
+  it('is left out of a night shot unless a bush fills the lens', () => {
+    const actors = [{ id: 'h0', side: 'home' as const, post: 'open', x: 0, y: 0, z: 3, dead: false, gone: false }];
+    const base = { kind: 'raiders' as const, since: 0, hold: 5, fov: 58, drift: { x: 0, y: 0, z: 0 }, subjects: ['h0'], need: 1 };
+    const bush = [{ x0: -2, x1: 2, z0: 0.5, z1: 1.8, h: 0.6, kind: 'brush' as const }];
+    const eye = { x: 0, y: 0.15, z: 0.7 }, look = { x: 0, y: 0.2, z: 3 };
+    const ctx = { boxes: [] as Box[], ground: () => 0, actors: new Map(actors.map(a => [a.id, a])) };
+    expect(shotProblems({ ...base, eye, look }, { ...ctx, brush: bush }).join()).toMatch(/bush covers.*night/);
+    expect(shotProblems({ ...base, eye, look }, ctx).join()).not.toMatch(/bush/);
+  });
+});
+
 describe('the embankment under a dome is ground to the shot camera', () => {
   it('raises the ground round the foot of a dome, out to the embankment\'s reach, and nowhere else', () => {
     const flat = () => 0, g = domeShotGround(flat, [{ x: 0, z: 0, r: 5, tier: 'arcology' }]);
