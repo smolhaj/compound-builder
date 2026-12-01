@@ -52,7 +52,7 @@ export function escSnapshot(): EscSnapshot {
 
 /**
  * Hotkeys while layout A is on: a panel letter toggles that drawer (B P F S T L D O Y N G; N the Compound board, G its Log page), M the Shop & money,
- * Tab brings the last drawer back, Esc closes the top layer of the Esc stack (one press, one thing). Letters only work in the
+ * Space pauses and plays, Tab brings the last drawer back, Esc closes the top layer of the Esc stack (one press, one thing). Letters only work in the
  * Diorama camera and not while a tool is armed or a window is up (the Walk / Fly camera uses WASD; placing uses R and S).
  */
 export function useDrawerKeys(active: boolean): void {
@@ -74,6 +74,12 @@ export function useDrawerKeys(active: boolean): void {
         const t = e.target as HTMLElement | null;
         if (t && t !== document.body && t.tagName !== 'CANVAS') return;   // Tab keeps moving focus anywhere else
         e.preventDefault(); ds.reopen(); return;
+      }
+      if (e.code === 'Space') {   // pause and play (not while a button has focus: Space presses it; not while a decision card is up)
+        const t = e.target as HTMLElement | null;
+        if ((t && t !== document.body && t.tagName !== 'CANVAS') || blockingUp()) return;
+        const gs = useGameStore.getState();
+        e.preventDefault(); gs.setSpeed(gs.game.clock.speed > 0 ? 0 : 1); return;
       }
       if (e.code === 'KeyM') {   // the Shop lives in the action bar, not in a drawer
         if (escTop(escSnapshot()) === 'overlay') return;
