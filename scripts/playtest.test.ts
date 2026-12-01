@@ -12,6 +12,9 @@ import { describe, expect, it } from 'vitest';
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { newGame, type GameState } from '../src/sim/state';
 import { step } from '../src/sim/engine';
+import { midGoals } from '../src/sim/midGoals';
+import { hireGuard } from '../src/sim/guards';
+import { peaceOpen } from '../src/sim/peaceProjects';
 import { placeOrder, orderProblem, orderCost, payWith } from '../src/sim/economy';
 import { planStructure, planProblem, isFinished } from '../src/sim/construction';
 import { affordable, CLASSIC, listings, type Lifestyle, type Site } from '../src/sim/site';
@@ -304,12 +307,15 @@ export const HOOKS: { day?: (s: GameState, day: number) => void; gate?: (s: Game
 export const DOME_LOG: { tier: string | null; kind: string | null; staked: boolean; problem: string | null; builtDay: number | null; builtSince: number | null; stageAtHit?: string; coversHome?: boolean; barrierAtHit?: number; standingAtHit?: boolean; standingAtWave1?: boolean | null; downDaysAfterHit?: number; lostTimes?: number } = { tier: null, kind: null, staked: false, problem: null, builtDay: null, builtSince: null };
 const passiveLog = { placed: 0, orders: 0, crews: 0 };
 
+/** Best Settle-in count a run reached (and what was still missing), and the day the peace-year projects first opened (-1: never). */
+const midBest = { done: 0, missing: '', open: -1 };
 export function play(strat: Strategy, kind: DisasterKind, seed: number, peace: 'short' | 'medium', site: Site = CLASSIC, years = 0, afterHit = 0): RunResult & { s: GameState } {
   // (LIFESTYLE=weekend plays the weekender: the family in town on weekdays, the move-in card, the road home; TOWN=rent sells the town house at setup and rents; BELT=1 tightens the belt from day one)
   const life = process.env.LIFESTYLE as Lifestyle | undefined;
   // (START_MODE=sandbox|god: no scripted collapse; RICH=founder|magnate: the rich starts of sim/richStart.ts)
   const START_MODE = process.env.START_MODE === 'sandbox' || process.env.START_MODE === 'god' ? process.env.START_MODE : undefined;
   const funds = process.env.FUNDS ? { ...startFunds(generateFamily(seed), life ?? 'fulltime', seed, 0, process.env.TOWN === 'rent' ? 'rent' : 'own'), budget: Number(process.env.FUNDS) } : undefined;
+  midBest.done = 0; midBest.missing = ''; midBest.open = -1;
   let s = newGame(seed, 105, 2027, { site: site === CLASSIC && !life ? undefined : site, lifestyle: life, funds, townPlan: process.env.TOWN === 'rent' ? 'rent' : 'own', mode: START_MODE ?? 'scenario', peace, kind: START_MODE ? null : kind, dayJobs: true, grid: true, difficulty: process.env.DIFF as Difficulty | undefined, rich: process.env.RICH as RichStart | undefined });
   // the plans are drawn on the 40; squeeze them into the place actually bought
   const h = s.site.home, M0 = (x: number, z: number): [number, number] => [h.x0 + x / 67 * (h.x1 - h.x0), h.z0 + z / 67 * (h.z1 - h.z0)];
@@ -451,6 +457,17 @@ export function play(strat: Strategy, kind: DisasterKind, seed: number, peace: '
         if (tower && !s.structures.some(x => x.replaces)) upgradeTower(s, tower.id);
       }
     }
+    // (SETTLE=1) a player who follows the Settle-in card: a cistern, a root cellar and a lookout where they fit, and a contract guard once there is money (the other Settle-in goals come from the strategy)
+    if (process.env.SETTLE && !LAZY(strat) && day >= 60 && day % 15 === 0 && s.clock.t < s.disaster.hitAt + 1) {
+      const have = (f: (k: string) => boolean) => s.structures.some(x => f(x.kind));
+      for (const [k, f] of [['cistern', (q: string) => q === 'cistern' || q.startsWith('well')], ['root_cellar', (q: string) => q === 'root_cellar'], ['rise_lookout', (q: string) => q === 'rise_lookout' || q.startsWith('watchtower')]] as Array<[string, (q: string) => boolean]>) {
+        const spot = have(f) ? null : fieldSpot(s, M);
+        if (spot) { planStructure(s, k, spot[0], spot[1], 0); break; }
+      }
+      if (!s.guards?.staff.length && s.money > 40_000) hireGuard(s);
+      // the wall: a closed compound ring (not the whole property line), as the fortress strategy lays it
+      if (strat !== 'fortress' && !s.perimeter.length && s.money > 30_000) planRun(s, 'woven_wire', FORTRESS_RING.map(([x, z]) => M(x, z)));
+    }
     if (strat === 'prepper' && day === 600) for (const id of ['fallout', 'faraday', 'nbc'] as const) orderHardenAll(s, id, 1);
     // (v2: and after the hit too, for as long as the trucks still deliver)
     if (day % 3 === 0 && (s.clock.t < s.disaster.hitAt || payWith(s))) {
@@ -531,6 +548,7 @@ export function play(strat: Strategy, kind: DisasterKind, seed: number, peace: '
     else goneDay = null;
     if (s.money - lastMoney - insured > 100_000) bugs.push(`money jumped $${Math.round(s.money - lastMoney).toLocaleString('en-US')} on day ${day}`);
     lastMoney = s.money;
+    if (day % 10 === 0) { const m = midGoals(s); if (m.done >= midBest.done) { midBest.done = m.done; midBest.missing = m.goals.filter(g => g.status !== 'done').map(g => g.id.replace('mid_', '')).join(','); } if (midBest.open < 0 && peaceOpen(s)) midBest.open = day; }
     if (process.env.YEARLY && years && day % Number(process.env.YEARLY_EVERY ?? 91) === 0 && (!process.env.SEED || seed === Number(process.env.SEED))) {
       const liv = s.personState.filter(p => p.needs.died == null);
       appendFileSync(process.env.YEARLY!, `${seed} y${(day / 365).toFixed(2)} era ${s.lineage.era} ${s.disaster.kind} ph ${s.disaster.phase} hit ${Math.round(s.disaster.hitAt)} ppl ${liv.length} hp ${Math.round(Math.min(...liv.map(p => p.needs.health)))} hunger ${Math.round(Math.max(...liv.map(p => p.needs.hunger)))} days food ${Math.round(daysOfFood(s))} grown ${Math.round(s.food.producedKcal)} need ${Math.round(s.food.needKcal)} $${Math.round(s.money)} stores ${s.disaster.tracks.stores.toFixed(2)} deliv ${s.disaster.tracks.deliveries.toFixed(2)} med ${s.disaster.tracks.medical.toFixed(2)} grid ${s.disaster.tracks.grid.toFixed(2)} fields ${s.structures.filter(x => x.kind === 'field' && isFinished(x)).length} water ${Math.round(s.utilities.report.waterL)}/${Math.round(s.utilities.report.useL)} short ${Math.round(s.utilities.report.shortL)} stored ${Math.round(s.utilities.storedL)} banks ${s.disaster.tracks.banks.toFixed(2)} wells ${s.structures.filter(x => x.kind.startsWith('well')).map(x => `${x.kind}:${x.stage}${s.utilities.broken.includes(x.id) ? 'B' : ''}${s.utilities.fried.includes(x.id) ? 'F' : ''}${s.utilities.lit.includes(x.id) ? 'L' : ''}`).join(',')} hw ${Math.round(s.stock.hardware)} dose ${Math.max(0, ...liv.map(p => p.needs.dose)).toFixed(2)} haul ${s.utilities.hauling ? 1 : 0} shelter ${Math.round(bestShelter(s)[0])} creek ${s.site.creek ? 1 : 0} spring ${s.site.spring ? 1 : 0} end ${s.ending?.kind ?? ''}\n`);
@@ -612,7 +630,7 @@ export function play(strat: Strategy, kind: DisasterKind, seed: number, peace: '
 
 describe.skipIf(process.env.PLAYTEST !== 'long')('the long game', () => {
   it('plays on through the eras for 40 years', () => {
-    const rows: string[] = ['# Long-game playtest (scripted, 40 years)', '', '| Seed | Region | Strategy | Eras | Living | Lost to | Ended | Born here | Generations | Dynasty | Milestones | Bugs |', '|---|---|---|---|---|---|---|---|---|---|---|---|'];
+    const rows: string[] = ['# Long-game playtest (scripted, 40 years)', '', '| Seed | Region | Strategy | Eras | Living | Lost to | Ended | Born here | Generations | Dynasty | Milestones | Peace projects | Settle-in | Bugs |', '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|'];
     const notes: string[] = [];
     const bugs: string[] = [];
     let seed = 41;
@@ -625,7 +643,7 @@ describe.skipIf(process.env.PLAYTEST !== 'long')('the long game', () => {
       const s = r.s, L = s.lineage;
       const living = s.people.filter((_, i) => s.personState[i].needs.died == null);
       const total = s.people.filter((_, i) => !s.personState[i].needs.left).length;
-      rows.push(`| ${seed} | ${region} | ${strat} | ${L.eras.map(e => `${e.name} ${e.grade} (${e.fate})`).join(', ') || '-'}${s.ending?.kind === 'wipe' ? ' · wiped' : ''} | ${living.length}/${total} | ${r.causes || '-'} | ${s.ending?.kind === 'wipe' ? `${calendarOf(s.clock).year} (${s.disaster.phase})` : '-'} | ${s.people.filter(p => p.bornHere).length} | ${new Set(living.filter(p => p.kin).map(p => p.gen)).size} | ${Math.round(L.points)} | ${L.milestones.length} | ${r.bugs.join('; ')} |`);
+      rows.push(`| ${seed} | ${region} | ${strat} | ${L.eras.map(e => `${e.name} ${e.grade} (${e.fate})`).join(', ') || '-'}${s.ending?.kind === 'wipe' ? ' · wiped' : ''} | ${living.length}/${total} | ${r.causes || '-'} | ${s.ending?.kind === 'wipe' ? `${calendarOf(s.clock).year} (${s.disaster.phase})` : '-'} | ${s.people.filter(p => p.bornHere).length} | ${new Set(living.filter(p => p.kin).map(p => p.gen)).size} | ${Math.round(L.points)} | ${L.milestones.length} | ${(L.projects ?? []).length} | ${midBest.done}/6 (open day ${midBest.open}; missing ${midBest.missing || '-'}) | ${r.bugs.join('; ')} |`);
       notes.push(`## Seed ${seed} (${strat}, ${region})`, '', ...L.chronicle.map(e => `- ${e.year}: ${e.text}`), '');
       bugs.push(...r.bugs);
       if (s.people.length !== s.personState.length) bugs.push('people / personState out of step');
