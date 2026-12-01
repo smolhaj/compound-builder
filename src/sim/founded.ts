@@ -19,6 +19,7 @@ import { dayIndex } from './state';
 import type { Ending } from './report';
 import { award, chronicle } from './lineage';
 import { DISASTERS } from './disaster';
+import { legacyMark } from './legacyDepth';
 
 export const FOUNDED = { YEARS: 20, GENS: 2, SELF_FED_DAYS: 365, MIN_LIVING: 3 } as const;
 /** The earlier payoff (owner goals pass, 2026-12-01: a competent run got nothing between the Settle-in goals and year 25): years on the place, a half-year feeding streak and a table of three. Points only: no resources, no card. */
@@ -80,7 +81,8 @@ export function establishedDay(s: GameState): string | null {
   L.established = { day: dayIndex(s.clock.t), year };
   award(L, 'established', ESTABLISHED.POINTS);
   chronicle(s, 'milestone', `The ${L.family} place is established: ${year} years, and it feeds itself (+${ESTABLISHED.POINTS}).`);
-  return `The place is established: ${year} years on the land and the table is full. The county knows the ${L.family} name (+${ESTABLISHED.POINTS} dynasty points).`;
+  const kept = legacyMark(s, 'established');
+  return `${kept ? kept + ' ' : ''}The place is established: ${year} years on the land and the table is full. The county knows the ${L.family} name (+${ESTABLISHED.POINTS} dynasty points).`;
 }
 
 /** Dynasty points for founding the place: a base, more for a better final grade. */
@@ -98,6 +100,7 @@ export function foundedDay(s: GameState, grade: (s: GameState) => { grade: strin
   const card = grade(s);
   L.founded = { day: dayIndex(s.clock.t), year: Math.floor(dayIndex(s.clock.t) / 365), grade: card.grade, score: card.score, headline: card.headline, retired: false };
   award(L, 'founded', foundedPoints(card.grade));
+  legacyMark(s, 'founded');
   chronicle(s, 'milestone', `The ${L.family} place is founded: ${L.founded.year} years, ${FOUNDED.GENS} generations, and it feeds itself. Grade ${card.grade}.`);
   return s.ending;
 }

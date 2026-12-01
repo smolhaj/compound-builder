@@ -49,16 +49,17 @@ describe('people go through the airlocks of a dome, never through the shell', ()
       const w = world(kind), nav = boxWorld(grow(w.boxes, BODY)), R = w.R;      // (the shell's radius: the doors stand a little behind it, in the entrance module's plane)
       // the raider starts outside on the far side from every airlock (the middle of two neighbors) and is sent to the middle of the dome
       // (the middle of the shell away from the entrances: opposite the gate complex, or between the arcology's two)
-      const a0 = w.airlocks[0].angle, mid0 = (w.airlocks[1] ? (a0 + w.airlocks[1].angle) / 2 : a0 + Math.PI) + 0.02, out = R + 2;
-      // (a big arcology's plant-yard service gap can lie right there: step round until the straight line meets wall, as a raider who did not know the gap would)
-      const mk = (mid: number): Battle => ({
-        night: false, duration: 60, units: [unit('r0', 'raider', Math.sin(mid) * out, Math.cos(mid) * out), unit('h0', 'home', 0, 0)],
-        events: [{ t: 1, kind: 'move', unit: 'r0', x: 0.2, z: 0.2 }, { t: 60, kind: 'end', result: 'repelled' }],
-      });
-      // (and the router's grid is a fixed 300 cells across the leg, so a 1,340 ft dome's far side is coarser than a doorway: such a dome is tried from nearer the door)
-      const okAt = (m: number) => findClips(mk(m), nav).length > 0 && routeBattle(mk(m), nav).unrouted === 0;
-      let mid = mid0; if (!okAt(mid)) for (const off of [0.08, -0.08, 0.12, -0.12, 0.2, -0.2, 0.3, -0.3, 0.5, -0.5, 1, -1, 1.5, -1.5, 2, -2, 2.5, -2.5]) { if (okAt(a0 + off)) { mid = a0 + off; break; } }
-      const b = mk(mid), start = { x: Math.sin(mid) * out, z: Math.cos(mid) * out };
+      const a0 = w.airlocks[0].angle, base = (w.airlocks[1] ? (a0 + w.airlocks[1].angle) / 2 : a0 + Math.PI), out = R + 2;
+      // (a 1,340 ft dome is 33 units to its middle: time to walk it. Its ring is hundreds of small axis boxes, and a straight line can slip a staircase joint, so try a few bearings for one that clips)
+      const DUR = Math.max(60, Math.ceil(R * 15));
+      const mk = (mid: number): Battle => {
+        const start = { x: Math.sin(mid) * out, z: Math.cos(mid) * out };
+        return { night: false, duration: DUR, units: [unit('r0', 'raider', start.x, start.z), unit('h0', 'home', 0, 0)], events: [{ t: 1, kind: 'move', unit: 'r0', x: 0.2, z: 0.2 }, { t: DUR, kind: 'end', result: 'repelled' }] };
+      };
+      // (the router's search box is the leg's own box plus 24 units, with cells coarser the bigger it is: from the far side of a 134 cell dome the doorway is lost, so a big dome's raider starts a short walk from its entrance instead)
+      const cands = R > 20 ? [0.3, 0.4, 0.5, 0.6, 0.7].map(o => a0 + o) : [0.02, 0.11, 0.2, 0.3, 0.4].map(o => base + o);
+      const mid = cands.find(m => findClips(mk(m), nav).length > 0) ?? cands[0];
+      const b: Battle = mk(mid), start = { x: Math.sin(mid) * out, z: Math.cos(mid) * out };
       expect(findClips(b, nav).length).toBeGreaterThan(0);   // straight through the shell is a clip
       const r = routeBattle(b, nav);
       expect(r.unrouted).toBe(0);

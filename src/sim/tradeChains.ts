@@ -10,6 +10,7 @@
  *   Wool      shear the sheep in spring -> spin yarn -> weave blankets
  *   Light     rendered lard -> candles; (soap is the same shelf: sim/soap.ts)
  *   Iron      a broken tool + a little firewood -> hardware, at the forge
+ *   Village   knit mittens from yarn, resole boots (tacks and dubbin), mend a worn tool at the forge (2026-12-01, content depth)
  *
  * Surplus sells and shortages buy at the **quote** (`quote`): a base value moved by the region's season length, the calendar
  * (flour with the hungry gap and the harvest, wool and candles with winter, lumber with the building season) and, once
@@ -43,10 +44,10 @@ import { calendarOf, dayIndex, type GameState } from './state';
 import { log } from './economy';
 
 /** What the chains make that is not in the pantry or the stockpile proper. */
-export type ChainGood = 'bread' | 'wool' | 'yarn' | 'blanket' | 'candles';
+export type ChainGood = 'bread' | 'wool' | 'yarn' | 'blanket' | 'candles' | 'mittens' | 'boots';
 /** Everything a household will buy from the family. */
 export type Sellable = ChainGood | 'flour' | 'lumber';
-export const SELLABLE: readonly Sellable[] = ['flour', 'bread', 'wool', 'yarn', 'blanket', 'candles', 'lumber'];
+export const SELLABLE: readonly Sellable[] = ['flour', 'bread', 'wool', 'yarn', 'blanket', 'candles', 'lumber', 'mittens', 'boots'];
 export const GOOD_NAME: Record<Sellable, { one: string; many: string; unit: string }> = {
   flour: { one: 'sack of flour', many: 'sacks of flour', unit: '25 lb sack' },
   bread: { one: 'loaf of bread', many: 'loaves of bread', unit: 'loaf' },
@@ -55,19 +56,22 @@ export const GOOD_NAME: Record<Sellable, { one: string; many: string; unit: stri
   blanket: { one: 'wool blanket', many: 'wool blankets', unit: 'blanket' },
   candles: { one: 'dozen candles', many: 'dozen candles', unit: 'dozen' },
   lumber: { one: 'bundle of lumber', many: 'bundles of lumber', unit: 'bundle (about 50 boards)' },
+  mittens: { one: 'pair of knit mittens', many: 'pairs of knit mittens', unit: 'pair' },
+  boots: { one: 'pair of boots resoled', many: 'pairs of boots resoled', unit: 'pair resoled' },
 };
 /** Base value of one unit (2025 dollars-equivalent). */
-export const BASE_VALUE: Record<Sellable, number> = { flour: 22, bread: 4, wool: 5, yarn: 11, blanket: 85, candles: 14, lumber: 650 };
+export const BASE_VALUE: Record<Sellable, number> = { flour: 22, bread: 4, wool: 5, yarn: 11, blanket: 85, candles: 14, lumber: 650, mittens: 9, boots: 18 };
 
-export type RecipeId = 'mill' | 'bake' | 'saw' | 'shear' | 'spin' | 'weave' | 'candles' | 'soap' | 'forge';
+export type RecipeId = 'mill' | 'bake' | 'saw' | 'shear' | 'spin' | 'weave' | 'candles' | 'soap' | 'forge' | 'knit' | 'resole' | 'mend';
 export interface Recipe { id: RecipeId; chain: ChainId; name: string; in: string; out: string; hours: number }
-export type ChainId = 'bread' | 'lumber' | 'wool' | 'light' | 'iron';
+export type ChainId = 'bread' | 'lumber' | 'wool' | 'light' | 'iron' | 'village';
 export const CHAINS: ReadonlyArray<{ id: ChainId; name: string; blurb: string }> = [
   { id: 'bread', name: 'Bread', blurb: 'Wheat to flour to loaves. Flour goes rancid in a year; wheat keeps for decades, so mill as you need it.' },
   { id: 'lumber', name: 'Lumber', blurb: 'Logs from the woodlot to boards for the next building: every bundle milled is $650 not paid at the yard.' },
   { id: 'wool', name: 'Wool', blurb: 'A spring shearing, then yarn, then blankets to sell or keep. Needs sheep.' },
   { id: 'light', name: 'Candles and soap', blurb: 'The pig\'s lard makes candles for the dark and soap for the wash.' },
   { id: 'iron', name: 'Iron', blurb: 'A broken tool is scrap iron: at the forge it becomes hardware again.' },
+  { id: 'village', name: 'Village trades', blurb: 'The weaver, the cobbler and the blacksmith of a place that mends what it has: mittens from yarn, boots resoled, a worn tool brought back at the forge.' },
 ];
 export const RECIPES: Record<RecipeId, Recipe> = {
   mill: { id: 'mill', chain: 'bread', name: 'Mill flour', in: '1 bucket of wheat', out: '1.25 sacks of flour', hours: 1.5 },
@@ -78,9 +82,12 @@ export const RECIPES: Record<RecipeId, Recipe> = {
   weave: { id: 'weave', chain: 'wool', name: 'Weave a blanket', in: '4 lb of yarn', out: '1 blanket', hours: 6 },
   candles: { id: 'candles', chain: 'light', name: 'Dip candles', in: 'half a pail of lard', out: '2 dozen candles', hours: 1.5 },
   soap: { id: 'soap', chain: 'light', name: 'Boil soap', in: 'a pail of lard, half a face cord of firewood', out: '3 months of hygiene supplies', hours: SOAP.hours },
+  knit: { id: 'knit', chain: 'village', name: 'Knit mittens', in: '1 lb of yarn', out: '4 pairs of mittens', hours: 1.5 },
+  resole: { id: 'resole', chain: 'village', name: 'Resole boots', in: 'a little hardware (tacks), a little lard (dubbin)', out: '6 pairs of boots resoled', hours: 3 },
+  mend: { id: 'mend', chain: 'village', name: 'Mend a worn tool', in: 'a worn tool (not broken), a little hardware and firewood, a forge', out: 'the tool back to use, a little more worn each time', hours: 2 },
   forge: { id: 'forge', chain: 'iron', name: 'Forge hardware', in: 'a broken tool, a little firewood', out: '0.3 kit of hardware', hours: 3 },
 };
-export const RECIPE_ORDER: readonly RecipeId[] = ['mill', 'bake', 'saw', 'shear', 'spin', 'weave', 'candles', 'soap', 'forge'];
+export const RECIPE_ORDER: readonly RecipeId[] = ['mill', 'bake', 'saw', 'shear', 'spin', 'weave', 'candles', 'soap', 'forge', 'knit', 'resole', 'mend'];
 /** Most runs of one recipe in a day. */
 export const DAY_CAP = 4;
 /** Logs to a bundle of lumber, and the offcuts that come with it. */
@@ -171,12 +178,12 @@ export const chargeShare = (n: Neighbor): number => 1.15 - 0.1 * warm(n);
 
 /** What each kind of household will buy from the family. */
 export const APPETITE: Record<NeighborKind, readonly Sellable[]> = {
-  old_farmer: ['flour', 'wool', 'lumber'],
-  young_family: ['bread', 'blanket', 'candles'],
-  prepper: ['candles', 'yarn', 'lumber'],
-  widow: ['bread', 'yarn', 'blanket', 'candles'],
-  ranch: ['flour', 'bread', 'lumber'],
-  loner: ['candles', 'bread', 'flour'],
+  old_farmer: ['flour', 'wool', 'lumber', 'boots'],
+  young_family: ['bread', 'blanket', 'candles', 'mittens'],
+  prepper: ['candles', 'yarn', 'lumber', 'boots'],
+  widow: ['bread', 'yarn', 'blanket', 'candles', 'mittens'],
+  ranch: ['flour', 'bread', 'lumber', 'boots'],
+  loner: ['candles', 'bread', 'flour', 'mittens'],
 };
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -191,6 +198,9 @@ function backlog(s: GameState, chore: ChoreId, hours: number): void {
 const busy = (s: GameState, chore: ChoreId): boolean => dailyOf(s).chores.levels[chore] >= BACKLOG_FULL;
 const hasSaw = (s: GameState): boolean => readKit(s).items.some(t => t.cond > 0 && (TOOLS[t.kind].roles.cut ?? 0) > 0 && TOOLS[t.kind].price !== null);
 const brokenTool = (s: GameState) => readKit(s).items.find(t => t.cond <= 0);
+/** A tool that is worn (below half) but not broken: the smith can bring it back to this condition. */
+export const MEND_TO = 0.6;
+const wornTool = (s: GameState) => readKit(s).items.filter(t => t.cond > 0 && t.cond < 0.5 && t.max > 0.4).sort((a, b) => a.cond - b.cond)[0];
 /** A pantry item the mill can grind: a bucket of wheat, or the home-grown sack. */
 const grain = (s: GameState): 'wheat_bucket' | 'home_dry' | null => foodUnits(s, 'wheat_bucket') >= 1 ? 'wheat_bucket' : foodUnits(s, 'home_dry') >= 1 ? 'home_dry' : null;
 const shearingWindow = (s: GameState): boolean => { const g0 = seasons(regionFor(s.site)).garden[0], d = calendarOf(s.clock).doy; return d >= g0 - 35 && d < g0 + 35; };
@@ -227,6 +237,16 @@ export function problem(s: GameState, id: RecipeId): string | null {
     case 'weave': return held(s, 'yarn') < 4 ? 'needs 4 lb of yarn' : busy(s, 'kitchen') ? 'the kitchen is behind: catch up first' : null;
     case 'candles': return foodUnits(s, 'lard') < 0.5 ? 'needs lard (butcher a pig)' : busy(s, 'kitchen') ? 'the kitchen is behind: catch up first' : null;
     case 'soap': return soapProblem(s);
+    case 'knit': return held(s, 'yarn') < 1 ? 'needs a pound of yarn (spin some)' : busy(s, 'kitchen') ? 'the kitchen is behind: catch up first' : null;
+    case 'resole':
+      if (s.stock.hardware < 0.05) return 'needs a little hardware for tacks';
+      if (foodUnits(s, 'lard') < 0.1) return 'needs a little lard for dubbin (butcher a pig)';
+      return busy(s, 'gear') ? 'the gear is behind: catch up first' : null;
+    case 'mend':
+      if (!hasForge(s)) return 'needs a forge (Build, Home and work)';
+      if (!wornTool(s)) return 'needs a worn tool that is not yet broken';
+      if (s.stock.hardware < 0.05 || s.stock.firewood < 0.1) return 'needs a little hardware and firewood';
+      return null;
     case 'forge':
       if (!hasForge(s)) return 'needs a forge (Build, Home and work)';
       if (!brokenTool(s)) return 'needs a broken tool to melt down';
@@ -265,6 +285,18 @@ export function run(s: GameState, id: RecipeId): string | null {
     case 'weave': addInv(s, 'yarn', -4); addInv(s, 'blanket', 1); addKitchenHours(s, RECIPES.weave.hours); log(s, 'Wove a wool blanket.'); break;
     case 'candles': takeFood(s, 'lard', 0.5); addInv(s, 'candles', 2); addKitchenHours(s, RECIPES.candles.hours); log(s, 'Dipped two dozen candles.'); break;
     case 'soap': { const e = makeSoap(s); if (e) return e; break; }
+    case 'knit': addInv(s, 'yarn', -1); addInv(s, 'mittens', 4); addKitchenHours(s, RECIPES.knit.hours); log(s, 'Knit four pairs of mittens from a pound of yarn.'); break;
+    case 'resole':
+      s.stock.hardware -= 0.05; takeFood(s, 'lard', 0.1); addInv(s, 'boots', 6); backlog(s, 'gear', RECIPES.resole.hours);
+      log(s, 'A cobbler\'s day: six pairs of boots resoled and greased.');
+      break;
+    case 'mend': {
+      const t = wornTool(s)!;
+      t.cond = Math.min(t.max, Math.max(t.cond, MEND_TO)); t.max = Math.max(0.35, t.max - 0.03); t.cond = Math.min(t.cond, t.max); t.repairs += 1;
+      s.stock.hardware -= 0.05; s.stock.firewood -= 0.1; backlog(s, 'gear', RECIPES.mend.hours);
+      log(s, 'The smith\'s fire: a worn tool brought back to use (a repair always costs it a little).');
+      break;
+    }
     case 'forge': {
       const t = brokenTool(s)!, kit = kitOf(s);
       kit.items.splice(kit.items.indexOf(t), 1);
@@ -431,6 +463,7 @@ function holdsLine(s: GameState, id: ChainId): string {
     case 'wool': return `Wool ${f(held(s, 'wool'))} lb, yarn ${f(held(s, 'yarn'))} lb, blankets ${Math.floor(held(s, 'blanket'))}`;
     case 'light': return `Lard ${f(foodUnits(s, 'lard'))} pails, candles ${f(held(s, 'candles'))} dozen`;
     case 'iron': return `Broken tools ${readKit(s).items.filter(t => t.cond <= 0).length}, hardware ${f(s.stock.hardware)} kits`;
+    case 'village': return `Mittens ${Math.floor(held(s, 'mittens'))} pairs, boots resoled ${Math.floor(held(s, 'boots'))} pairs, worn tools ${readKit(s).items.filter(t => t.cond > 0 && t.cond < 0.5).length}`;
   }
 }
 /** Every chain with each step's state, for the Trade and production panel. */

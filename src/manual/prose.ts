@@ -22,6 +22,7 @@ export const GLOSSARY: ReadonlyArray<readonly [string, string]> = [
   ['Insider', 'A guard or newcomer who works for someone else and leaks the layout or opens the gate. A background check clears a person for good.'],
   ['Joiner', 'A newcomer who asks to stay. They bring cash, tools, food, sometimes a vehicle or a dog.'],
   ['Kin', 'Relatives who arrive and ask to stay.'],
+  ['Lean year', 'A year the harvest is forecast poor (drought, runaway heat, a famine year) while the shelf will not cover it. A pantry plan card comes up once: stretch rations, set a hunt, fish and forage quota, buy food ahead, or ask the neighbors for a share.'],
   ['Net worth', 'Checking, savings, the brokerage account, cash in the safe and gold and silver at spot, less what is owed on the card.'],
   ['Operational', 'The five-line checklist: shelter, water, power, food, defense. A compound is operational when all five are in place.'],
   ['Overlay', 'A colored wash or mark drawn over the map: Sightlines, Terrain, Blueprint, Weak spots, Boundary. Open the View box to switch them on.'],
@@ -96,7 +97,7 @@ The checklist rows, as the game words them:
 
 ### Food
 
-Food is kept item by item in the pantry, and each item has a shelf life: sealed rice and beans last decades, flour a year, cans two to five years, frozen food about a year if the freezer has power. Mice get into sacks unless you trap or build a vault. Grow what you can: gardens, fields, orchards, a greenhouse, chickens, goats, bees and a fishpond. Crops follow the season and soil, and you can preserve with canning, drying and smoking, or store in a root cellar. The **food chip** counts days of pantry at the family's pace.
+Food is kept item by item in the pantry, and each item has a shelf life: sealed rice and beans last decades, flour a year, cans two to five years, frozen food about a year if the freezer has power. Mice get into sacks unless you trap or build a vault. Grow what you can: gardens, fields, orchards, a greenhouse, chickens, goats, bees and a fishpond. Goats and cows you breed on the place build a **line**: after 6, 16 and 30 kept births (does, heifers) the herd is a settled, a good and a named line, giving 5, 10 and 15 percent more milk and 8, 16 and 24 percent fewer sick days. A line goes with its last animal. Crops follow the season and soil, and you can preserve with canning, drying and smoking, or store in a root cellar. The **food chip** counts days of pantry at the family's pace.
 
 Stock for a sensible number of days with Quick-buy, then work toward growing your own.
 
@@ -553,6 +554,8 @@ A world that does not recover brings new threats each year (see *Disasters and t
 At the hamlet stage the household can hold votes on house rules. Joiners choose where to stay: a spare bed, a rig, a modular home or a place you build.
 
 **Established.** An earlier payoff: at year 12, with at least three people at the table and a 180-day streak of feeding yourselves, the place is established. It pays 75 dynasty points once and nothing else (no resources, no card). The Years drawer shows the next mark and what is missing.
+
+**Heirlooms and epilogues.** When the place becomes established, when it becomes founded, and each time a whole generation of the family has passed with a younger one still on the place, the family keeps one thing from how it lived and the chronicle says so. There are fourteen: the seed box if you saved seed, a shoebox of swapped seed, a beam the neighbors signed at a barn raising, the smith's mended hatchet, the swarm box, the ice saw, the first wool blanket, a pair of knit mittens, the resoled boots, a small anvil, a candlestick, a bread board, and two plain ones every house has (the place ledger and the kitchen table). The pick is the first one your own history earns, in that order. Each is worth 10 dynasty points once and does nothing else. When a generation passes, the chronicle also gets a named epilogue: who they were, how many years they kept the place.
 
 **Founded.** A place is founded when it has been lived on for 20 years, two generations of the family are alive on it, at least three people sit at the table, and it has fed itself for 365 days in a row. "Feeding itself" is judged over the year, not the day: winter days with nothing coming in do not count against you while the year's harvest, meat and livestock cover at least 85 percent of what the table eats, and a long streak survives a bad stretch until the year's average falls under 80 percent. The Years drawer shows how many of those four marks you have. When all four are met (between eras, never over a raid or a decision) the front page reads "The place is founded": your final grade and the best lines of the chronicle. It adds 150 points to the dynasty score, plus 100 more for an A or 50 for a B. Choose **Retire and continue** and the game goes on exactly as it was; the card does not come back. A wipe still ends the line.
 

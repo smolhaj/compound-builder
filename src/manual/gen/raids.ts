@@ -16,7 +16,7 @@ export function scouts(): string {
 }
 type Group = 'crews' | 'newcomers' | 'breakin' | 'tunnel' | 'flag' | 'talk' | 'weekend' | 'insider' | 'seasonal';
 const GROUPS: ReadonlyArray<[Group, string, string]> = [
-  ['crews', 'Crews at the gate (looters, gangs, militia, patrols, the dead)', 'The raid choices. Defending is a fight; the others try to end it first. A small family (four able adults or fewer) in the first four years is spared the worst: one raid cannot kill more than half the household (three quarters on Hardcore), a child is not lost while an adult still stands, and the Take cover answer trades the yard for lives.'],
+  ['crews', 'Crews at the gate (looters, gangs, militia, patrols, the dead)', 'The raid choices. Defending is a fight; the others try to end it first. A small family (four able adults or fewer) in the first four years is spared the worst: one raid cannot kill more than half the household (three quarters on Hardcore), a child is not lost while an adult still stands, and the Take cover answer trades the yard for lives. A larger household with defenders on the ground loses at most about a third of its people in one raid (half on Hardcore); a fight with nobody defending is not capped. A small family with weak Defense gets one warning card a year with a button to the Defense tab.'],
   ['newcomers', 'People who ask to stay (arrivals, refugees, kin, a guard with nowhere to go)', 'A household decision more than a fight. The card warns when the food would not stretch.'],
   ['breakin', 'A break-in at night', 'Someone is already inside the wall.'],
   ['tunnel', 'Tunnelers under the wall', 'A crew digging in: answers that work against the dig.'],

@@ -13,6 +13,7 @@
  * The cap leaves late waves lethal for large places: five able adults or more, or a collapse past year four, and none of it applies.
  */
 import type { GameState } from './state';
+import type { Battle } from './battleTypes';
 import type { Encounter, EncounterKind } from './encounters';
 import { isFinished } from './construction';
 import { BUNKER_ENTRANCES } from './bunkerEntrances';
@@ -64,8 +65,8 @@ export function lossCap(s: GameState): number {
  * A judge for one battle's deaths and captures, in event order. `spare(i, isKid)` is true when this loss is turned into a grave wound; otherwise the loss
  * is counted and stands.
  */
-export function casualtyJudge(s: GameState): (i: number) => boolean {
-  const cap = lossCap(s);
+export function casualtyJudge(s: GameState, b?: Pick<Battle, 'units' | 'events'>): (i: number) => boolean {
+  const cap = Math.min(lossCap(s), largePlaceCap(s, b));
   if (cap === Infinity) return () => false;
   const bunker = hasBunker(s), hard = s.disaster.difficulty === 'hardcore';
   let lost = 0, adultsLost = 0;
@@ -82,3 +83,21 @@ export function casualtyJudge(s: GameState): (i: number) => boolean {
 
 /** Can `cover` be offered for this crew? */
 export const coverOffered = (s: GameState, e: Pick<Encounter, 'kind'>): boolean => smallFamilyOn(s) && SMALL.KINDS.includes(e.kind);
+
+/** A large, long-lived place: from this many people alive, a fight with defenders present has a ceiling on the dead. */
+export const LARGE = { HOUSEHOLD: 5, SHARE: { cozy: 1 / 3, standard: 1 / 3, hardcore: 0.5 } as Record<string, number>, DEFENDERS: 2, OVERRUN_DEFENDERS: 3 } as const;
+
+/**
+ * Most a large household loses in one raid when people were really defending (docs/DECISIONS.md 2026-12-01 "Hunger and long-run survival": seed 47
+ * lost 5 of 6 in one raid in year 31). About a third (half in Hardcore). Off for a small family (its own cap above), with no battle to read, with
+ * fewer than two defenders on the ground, and for an `overrun` (the houses fell) with fewer than three: nobody was holding the place.
+ */
+export function largePlaceCap(s: GameState, b?: Pick<Battle, 'units' | 'events'>): number {
+  if (!b || smallFamilyOn(s)) return Infinity;
+  const hh = householdSize(s);
+  if (hh < LARGE.HOUSEHOLD) return Infinity;
+  const defenders = b.units.filter(u => u.side === 'home' && u.personId && !u.machine && !s.people.find(p => p.id === u.personId)?.kid).length;
+  const end = b.events.find(e => e.kind === 'end') as { result?: string } | undefined;
+  if (defenders < LARGE.DEFENDERS || (end?.result === 'overrun' && defenders < LARGE.OVERRUN_DEFENDERS)) return Infinity;
+  return Math.max(1, Math.round(hh * (LARGE.SHARE[s.disaster.difficulty ?? 'standard'] ?? 1 / 3)));
+}

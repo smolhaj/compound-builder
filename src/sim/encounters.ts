@@ -16,7 +16,7 @@
 import { withKnownWalls } from './perimeter';
 import { BUNKER_ENTRANCES } from './bunkerEntrances';
 import { SMALL, coverOffered } from './smallFamily';
-import { smallFamilyWarning } from './smallFamilyWarn';
+import { survivalDay } from './survivalCards';
 import { bunkerFindChance, claustrophobia, drainStores, entranceOf, hideSupplies, resolveFound, stayDays, type BunkerResult } from './bunkerHide';
 import { leaveAftermath } from './aftermath';
 import { planOpener, scoutSpotted } from './raidOpeners';
@@ -549,7 +549,7 @@ export function gateDay(s: GameState): Encounter | null {
   const g = s.gate;
   if (day === g.day) return null;
   g.day = day;
-  { const w = smallFamilyWarning(s); if (w && logGate(s, 'small-family-defense', 14)) log(s, w); }
+  for (const line of survivalDay(s)) log(s, line);   // the small-family and famine-year cards (sim/survivalCards.ts; the 14-day log line is gone)
   g.respect = (g.respect ?? 0) * 0.995;   // a reputation fades (half in ~4½ months)
   for (const line of trialDay(s)) log(s, line);
   if (g.comeBack && day > g.comeBack.until) g.comeBack = null;

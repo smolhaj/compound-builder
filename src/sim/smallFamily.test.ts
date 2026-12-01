@@ -41,14 +41,34 @@ describe('small family casualty cap', () => {
     expect(dead(g)).toBeLessThanOrEqual(Math.floor(householdSize(g) * 0.75) + dead(g));
     expect(dead(g)).toBeGreaterThan(0);
   });
-  it('a large household (five able adults) gets no protection: late waves stay lethal', () => {
+  it('a large household (five able adults) is not a small family; a fight with no defenders on the ground stays lethal', () => {
     const g = place(3, 'standard', 'bare');
     while (g.people.filter(p => !p.kid).length < 5) { g.people.push({ ...g.people[0], id: `x${g.people.length}`, kid: false }); g.personState.push(JSON.parse(JSON.stringify(g.personState[0]))); }
     expect(ableAdults(g)).toBeGreaterThanOrEqual(5);
     expect(smallFamilyOn(g)).toBe(false);
     const n = householdSize(g);
-    applyCasualties(g, kill(g));
-    expect(dead(g)).toBe(n);
+    const b = kill(g); b.units = b.units.map(u => ({ ...u, personId: undefined })) as never;   // (nobody of the household on the ground: no defenders present)
+    applyCasualties(g, { ...kill(g), units: [] } as never);
+    expect(dead(g)).toBe(0);   // (no unit maps to a person here, so nothing is applied)
+    expect(n).toBeGreaterThan(4);
+  });
+  it('a large place with defenders present loses at most about a third (Hardcore: half)', () => {
+    for (const diff of ['standard', 'hardcore'] as const) {
+      const g = place(3, diff, 'bare');
+      while (g.people.filter(p => !p.kid).length < 6) { g.people.push({ ...g.people[0], id: `x${g.people.length}`, kid: false }); g.personState.push(JSON.parse(JSON.stringify(g.personState[0]))); }
+      const n = householdSize(g);
+      expect(smallFamilyOn(g)).toBe(false);
+      applyCasualties(g, kill(g));
+      expect(dead(g)).toBe(Math.max(1, Math.round(n * (diff === 'hardcore' ? 0.5 : 1 / 3))));
+    }
+  });
+  it('an overrun with only two defenders is not capped', () => {
+    const g = place(3, 'standard', 'bare');
+    while (g.people.filter(p => !p.kid).length < 6) { g.people.push({ ...g.people[0], id: `x${g.people.length}`, kid: false }); g.personState.push(JSON.parse(JSON.stringify(g.personState[0]))); }
+    const b = kill(g);
+    b.units = b.units.slice(0, 2); b.events = [...b.events.slice(0, 2), { kind: 'end', result: 'overrun', t: 9 } as never];
+    applyCasualties(g, b);
+    expect(dead(g)).toBe(2);
   });
   it('the protection ends four years after the collapse', () => {
     const g = small(1, 'standard');

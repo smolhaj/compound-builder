@@ -35,7 +35,7 @@ export function ensureFelt(s: Pick<GameState, 'disaster'>): FeltState {
 }
 
 /** A felt decision card is waiting for an answer: `decisionOpen` holds the clock while this is true. */
-export const feltCardPending = (s: Pick<GameState, 'disaster'>): boolean => !!feltOf(s)?.cards?.pending;
+export const feltCardPending = (s: Pick<GameState, 'disaster'>): boolean => !!feltOf(s)?.cards?.pending || !!(s.disaster?.fx?.survival as { card?: unknown } | undefined)?.card;   // (the survival cards, sim/survivalCards.ts, hold the clock the same way)
 
 /** Which phase of the disaster a game day (a clock `t`) falls in. */
 export function feltPhase(s: Pick<GameState, 'disaster' | 'clock'>): FeltPhase | null {

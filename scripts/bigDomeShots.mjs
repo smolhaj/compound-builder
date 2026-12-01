@@ -1,12 +1,12 @@
-// A dome over the whole 40-acre property (QA, docs/ux/big-dome). The arcology's own limit is 60 cells (600 ft); this lifts it (`TIER.arcology.maxCells`) in the page only.
-//   flock /tmp/cb.lock node scripts/bigDomeShots.mjs <outDir> [cells=130] [port=5990]
+// A dome over the whole 40-acre property (QA, docs/ux/big-dome). The arcology's limit is 134 cells (1,340 ft, the width of the 67-unit forty); the page asks for that many.
+//   flock /tmp/cb.lock node scripts/bigDomeShots.mjs <outDir> [cells=134] [port=5990]
 // ENV: QUAL=high|medium|low  PR=0.9  W H  ONLY=names  NIGHT=21.5  DAY=13.5
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 let chromium; try { ({ chromium } = require('playwright')); } catch { ({ chromium } = await import('/opt/node22/lib/node_modules/playwright/index.mjs')); }
-const out = process.argv[2], cells = Number(process.argv[3] || 130), port = Number(process.argv[4] || 5990), only = process.env.ONLY ? process.env.ONLY.split(',') : null;
+const out = process.argv[2], cells = Number(process.argv[3] || 134), port = Number(process.argv[4] || 5990), only = process.env.ONLY ? process.env.ONLY.split(',') : null;
 const W = Number(process.env.W || 1400), H = Number(process.env.H || 800), PR = process.env.PR || '0.9', DAY = Number(process.env.DAY || 13.5), NIGHT = Number(process.env.NIGHT || 21.5), QUAL = process.env.QUAL || 'high';
 mkdirSync(out, { recursive: true });
 const vite = spawn('node', ['node_modules/vite/bin/vite.js', '--config', 'scripts/vite.shots.config.ts', '--port', String(port), '--strictPort'], { stdio: ['ignore', 'pipe', 'inherit'] });
@@ -24,7 +24,7 @@ try {
   const frames = async (n = 1) => { for (let i = 0; i < n; i++) await page.evaluate(() => window.__cb.qa.renderNow()); };
   const set = js => page.evaluate(js => new Function('cb', js)(window.__cb), js);
   const info = await page.evaluate(async ([cells, NODOME]) => {
-    const T = await import('/src/sim/dome/tiers.ts'); T.TIER.arcology.maxCells = Math.max(T.TIER.arcology.maxCells, cells);
+    const T = await import('/src/sim/dome/tiers.ts'); if (cells > T.TIER.arcology.maxCells) throw new Error('over the arcology cap ' + T.TIER.arcology.maxCells);
     const cb = window.__cb, G = cb.game, c = cb.world.camp; G.getState().setSpeed(0);
     const land = await import('/src/sim/land.ts');
     G.setState(s => ({ game: { ...s.game, money: 2_000_000_000 } }));

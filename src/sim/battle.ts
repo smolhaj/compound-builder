@@ -1770,7 +1770,7 @@ export function applyCasualties(s: GameState, b: Battle): string[] {
   const byUnit = new Map(b.units.filter(u => u.personId).map(u => [u.id, u.personId!]));
   const idx = (unit: string) => s.people.findIndex(p => p.id === byUnit.get(unit));
   const carried = new Set(b.events.filter(e => e.kind === 'carry').map(e => (e as { unit: string }).unit));
-  const spare = casualtyJudge(s);   // a small family (sim/smallFamily.ts): a loss over the cap, or a child's, becomes a grave wound   // carried in to the sickbay: pressure held on it, cleaned and dressed sooner
+  const spare = casualtyJudge(s, b);   // a small family (sim/smallFamily.ts): a loss over the cap, or a child's, becomes a grave wound   // carried in to the sickbay: pressure held on it, cleaned and dressed sooner
   for (const e of b.events) {
     // a standing, powered arcology turns every outside threat back for whoever is under the shell (sim/domeShelter.ts)
     if ((e.kind === 'wound' || e.kind === 'taken' || e.kind === 'death') && byUnit.has(e.unit) && domeImmune(s, 'raid', { personId: byUnit.get(e.unit) })) { sheltered = true; continue; }
