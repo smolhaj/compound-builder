@@ -7,6 +7,8 @@ import { drainageLines } from '../../sim/drainage';
 import { retainingLines } from '../../sim/retaining';
 import { spotsText } from '../../sim/format';
 import { LightDiscipline } from '../LightDiscipline';
+import { VISIBILITY_NAME, lightsOutReason, visibilityOf } from '../../sim/blackout';
+import { lightLinesOf } from '../../sim/opsec';
 import { useGameStore } from '../../store/gameStore';
 import { useWorldStore } from '../../store/worldStore';
 import { defenseReport, type Check } from '../../sim/defenseReport';
@@ -106,6 +108,13 @@ function GuardsSection() {
   </Section>;
 }
 
+/** Light discipline and stealth, folded with a one-line summary (how seen from the road, whether the lights are out). */
+function LightGroup() {
+  const game = useGameStore(s => s.game);
+  const vis = visibilityOf(lightLinesOf(game).reduce((a, l) => a + l.points, 0)), out = lightsOutReason(game);
+  return <Group id="def-lightdisc" title="Light discipline and stealth" extra={`${VISIBILITY_NAME[vis]}${out ? ' · lights out' : ''}`} defaultOpen={false}><LightDiscipline bare /></Group>;
+}
+
 /** What the county road says about the place (sim/reputation.ts): how hard it looks, the neighbors' read of it, and the drivers. */
 function ReputationSection() {
   const game = useGameStore(s => s.game);
@@ -113,10 +122,12 @@ function ReputationSection() {
   const tone = r.hard >= 0.4 ? TONE.good : DIM;
   return <Section title="Reputation on the county road">
     <Row label="The road says" value={`${r.label} · ${Math.round(r.hard * 100)}`} tone={r.hard >= 0.4 ? 'good' : undefined} title="How hard the place looks and is known to be. Opportunists (looters, burglars) weigh it; organized crews plan around it." />
-    {r.drivers.map(d => <div key={d.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 12, padding: '1px 0' }} title={d.note}><span style={{ color: DIM }}>{d.label} <i>({d.note})</i></span><span style={{ color: tone }}>+{Math.round(d.points)}</span></div>)}
     {r.dome && <Row label="The dome is seen from" value={`${r.dome.seenMi < 10 ? r.dome.seenMi.toFixed(1) : Math.round(r.dome.seenMi)} miles · ${r.dome.attraction >= 0.5 ? 'an invitation' : r.dome.attraction >= 0.2 ? 'draws attention' : 'well answered'}`} tone={r.dome.attraction >= 0.5 ? 'bad' : r.dome.attraction >= 0.2 ? 'warn' : 'good'} title={`${r.dome.line}. Visibility the walls do not answer draws looters, gangs, scouts and the curious; the road's word for the place (above) answers it.`} />}
     <Row label="The neighbors say" value={r.neighbors + (r.goodwill != null ? ` · goodwill ${r.goodwill}` : '')} title="A fortress look cools neighbors who do not know you yet (never allies); a good-neighbor record warms them." />
     {r.lines.map((l, i) => <div key={i} style={{ color: DIM, fontSize: 12 }}>{l}</div>)}
+    <Group id="def-ledger" title="The ledger" extra={`${r.drivers.filter(d => d.points > 0).length} of ${r.drivers.length} adding · ${Math.round(r.hard * 100)}`} defaultOpen={false}>
+      {r.drivers.map(d => <div key={d.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 12, padding: '1px 0' }} title={d.note}><span style={{ color: DIM }}>{d.label} <i>({d.note})</i></span><span style={{ color: tone }}>+{Math.round(d.points)}</span></div>)}
+    </Group>
   </Section>;
 }
 
@@ -224,7 +235,7 @@ export function DefenseTab() {
     <WallTopsPanel />
     <GateSecurityPanel />
     </Page>
-    <Page id="staff"><CommunityPanel /><LightDiscipline /></Page>
+    <Page id="staff"><CommunityPanel /><LightGroup /></Page>
     <Page id="walls">
     <Group id="def-lights" title="Floodlights" defaultOpen={false}>
       <Hint more="Part of the night-time suite: lights that stay on draw the road's eyes to the camp. Always on costs power and is seen from the road; a motion sensor lights up when a threat is detected near and for a little after; off keeps the place dark. Light discipline (above) can turn every light off.">Lights that stay on draw eyes to the camp.</Hint>

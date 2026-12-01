@@ -191,9 +191,9 @@ The date and time of day and the speed buttons (pause, then 1x to 4x) sit on the
 | water | Water | Days of stored water, or "Source OK" when a working well fills the tanks as you draw. |
 | power | Power | Power you can make now, in kW. "None" means nothing is wired or no source is built. |
 | needs | Needs you | How many decisions and gaps wait on you. Open the Board to see them. |
-| defense | Defense | How hard the place is to take, with a word and a number. |
-| morale | Morale | The household mood. Low morale hurts work and, in time, keeps people from staying. |
-| fuel | Fuel | Days of fuel for the generator and vehicles. |
+| defense | Defense | How hard the place is to take. It has no chip of its own: it rides on the Threat chip, which turns to it when the clock is quiet and the defense is weak. Hover the Threat chip for the lines. |
+| morale | Morale | Mood and fuel in one chip: the household mood (low morale hurts work and, in time, keeps people from staying) and days of fuel. It shows the worse of the two; hover for both. |
+| fuel | Fuel | Days of fuel for the generator and vehicles. Shown in the Mood and fuel chip, and as a warning there when it runs low. |
 <!-- /gen:chips -->
 
 The **Food** chip colors:
@@ -211,17 +211,17 @@ The **Food** chip colors:
 | Panel | Key | What is in it | Pages |
 | --- | --- | --- | --- |
 | Build | B | Stake out buildings, wells, walls and paths; the starter compound and the goals | none |
-| Family | F | Everyone on the place: health, work, kin, dogs, housing | People, Medical, Work and money, Daily, Home, Kin & guests, Dogs, Classes |
+| Projects | P | What is being built, who works on it, what it waits for | none |
 | Supplies | S | Food, stores, orders, the farm | Stores, Keeping & wild, Season, Fields, Kitchen, Animals, Food plan |
 | Utilities | T | Water, power, fuel and heat | Heat, Power, Water, Vehicles, Dome |
 | Land | L | Parcels to buy, boundaries, the lay of the land | The place, Paperwork, Next door |
-| Defense | D | Walls, gates, watch, rules for visitors | Score, Staff & reputation, Walls & towers, Ground, Houses, Road, Checks |
+| Family | F | Everyone on the place: health, work, kin, dogs, housing | People, Medical, Work and money, Daily, Home, Kin & guests, Dogs, Classes |
 | Outside | O | The county, neighbors, the road, the news | The world, Neighbors, Security, Camps |
-| Projects | P | What is being built, who works on it, what it waits for | none |
+| Defense | D | Walls, gates, watch, rules for visitors | Score, Staff & reputation, Walls & towers, Ground, Houses, Road, Checks |
 | Years | Y | The family chronicle, season by season | Family, Eras & milestones, Album, Chronicle |
 | Board | N | The clipboard: vitals, the wave clock, what is different today, the radio, the log | Status, What’s different, Radio, Log |
-| Field Guide | I | The player manual: searchable, generated from the game's own data | none |
 | Log | G | The latest events on the place (the Board, Log page) | none |
+| Field Guide | I | The player manual: searchable, generated from the game's own data | none |
 <!-- /gen:drawers -->
 
 ### Pages inside the panels
@@ -304,17 +304,17 @@ Letters open panels only in the Diorama camera and not while a tool is armed or 
 | Key | What it does |
 | --- | --- |
 | B | Open or close Build: Stake out buildings, wells, walls and paths; the starter compound and the goals. |
-| F | Open or close Family: Everyone on the place: health, work, kin, dogs, housing. |
+| P | Open or close Projects: What is being built, who works on it, what it waits for. |
 | S | Open or close Supplies: Food, stores, orders, the farm. |
 | T | Open or close Utilities: Water, power, fuel and heat. |
 | L | Open or close Land: Parcels to buy, boundaries, the lay of the land. |
-| D | Open or close Defense: Walls, gates, watch, rules for visitors. |
+| F | Open or close Family: Everyone on the place: health, work, kin, dogs, housing. |
 | O | Open or close Outside: The county, neighbors, the road, the news. |
-| P | Open or close Projects: What is being built, who works on it, what it waits for. |
+| D | Open or close Defense: Walls, gates, watch, rules for visitors. |
 | Y | Open or close Years: The family chronicle, season by season. |
 | N | Open or close Board: The clipboard: vitals, the wave clock, what is different today, the radio, the log. |
-| I | Open or close Field Guide: The player manual: searchable, generated from the game's own data. |
 | G | Open or close Log: The latest events on the place (the Board, Log page). |
+| I | Open or close Field Guide: The player manual: searchable, generated from the game's own data. |
 | Esc | Close the top thing that is up: a tool, a card, a window, the camera mode, the View box, then the open drawer. One press closes one thing. |
 | Tab | Bring back the last drawer (or close the open one). |
 | M | Open or close the Shop and money. |

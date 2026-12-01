@@ -30,7 +30,7 @@ import { PALETTE_IDS, PALETTE_LABEL, PALETTE_TIP, type PaletteId } from './palet
 import { TERRAIN_LEGEND, terrainLegendText, type TerrainMode } from '../game/terrain/TerrainOverlay';
 import { stormOutage } from '../sim/weatherThreats';
 import { fogLineFor } from '../sim/fogFx';
-import { PersonInsight, PeopleSection, MedicalSection, ClassesSection } from './PeoplePanel';
+import { PersonInsight, PersonRow, PeopleSection, MedicalSection, ClassesSection } from './PeoplePanel';
 import { DailySection } from './SchedulePanel';
 import { DAILY_TASK_TEXT } from './dailyText';
 import { HomeLine } from './HomeLine';
@@ -419,23 +419,23 @@ export function Hud() {
               if (n?.left) return null;   // moved away (sim/newcomers.ts): not on the roll, noted under Newcomers
               const bar = (v: number, c: string, t: string) => <div title={t} style={{ flex: 1, height: 4, background: '#333', borderRadius: 2 }}><div style={{ width: `${Math.max(0, v)}%`, height: '100%', background: c, borderRadius: 2 }} /></div>;
               const notes = n && n.died == null ? [n.hunger > 5000 ? 'hungry' : '', ...n.hurt.map(h => h.med ? `${h.what} (${h.med.care})` : h.trauma ? `${h.what}: ${treating ? 'being treated' : 'needs dressings and antibiotics'}` : h.what), n.dose > 0.05 ? `${remText(n.dose)} (${remText(effectiveDose(n))} not yet repaired)` : ''].filter(Boolean).join(', ') : '';
-              return <div key={p.id} style={{ padding: '5px 0', borderBottom: `1px solid ${LINE}` }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
-                  <span><span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 4, background: '#' + p.shirt.toString(16).padStart(6, '0'), marginRight: 6 }} />{fullName(p)}, {p.age}{p.rel && <span style={{ color: DIM, fontSize: 12 }}> · {kinTitle(p, game.people)}</span>}{p.origin && <span style={{ color: DIM, fontSize: 12 }}> · {originLabel(game, p)}</span>}{backgroundOf(p) && <span style={{ color: '#c9b27a', fontSize: 12 }}> · {BACKGROUND_NAME[backgroundOf(p)!]}</span>}</span>
-                  <span style={{ color: DIM }}>{n?.taken ? 'Taken' : n?.left ? 'Left' : n?.died != null ? 'Died' : isAbsent(game, p.id) ? WHERE_TEXT[whereIs(game, p.id) as 'work'] : TASK_TEXT[st?.task ?? 'idle']}</span>
-                </div>
+              const activity = n?.taken ? 'Taken' : n?.left ? 'Left' : n?.died != null ? 'Died' : isAbsent(game, p.id) ? WHERE_TEXT[whereIs(game, p.id) as 'work'] : TASK_TEXT[st?.task ?? 'idle'];
+              const alive = !!n && n.died == null;
+              const name = <>{fullName(p)}, {p.age}</>;
+              return <PersonRow key={p.id} p={p} name={name} activity={activity} health={alive ? n!.health : undefined} morale={alive ? n!.morale : undefined} stress={alive ? game.mind?.psyche[p.id]?.stress ?? 0 : undefined} note={notes}>
+                <div style={{ color: DIM, fontSize: 12, marginTop: 2 }}>{[p.rel ? kinTitle(p, game.people) : '', p.origin ? originLabel(game, p) : '', backgroundOf(p) ? BACKGROUND_NAME[backgroundOf(p)!] : ''].filter(Boolean).join(' · ')}</div>
                 {n && n.died == null && <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 4, fontSize: 12 }}>
                   <span style={{ color: DIM, width: 34 }}>health</span>{bar(n.health, n.health > 60 ? '#9cc070' : n.health > 30 ? '#e0b050' : '#e06a50', `Health ${Math.round(n.health)}`)}
                   <span style={{ color: DIM, width: 36 }}>morale</span>{bar(n.morale, '#7aa0d0', `Morale ${Math.round(n.morale)}`)}
                 </div>}
                 {notes && <Note tone="warn">{notes}</Note>}
                 {n && n.died == null && game.disaster.difficulty === 'cozy' && starveWarning(p.first, n.starved ?? 0) && <Note tone="bad">{starveWarning(p.first, n.starved ?? 0)}.</Note>}
-                <PersonInsight p={p} />
+                <PersonInsight p={p} detail />
                 {n && n.died == null && (p.conditions?.length ?? 0) > 0 && (() => {
                   const days = rxDaysOf(game, p);
                   return <div style={{ fontSize: 12, color: days < 14 ? TONE.bad : days < 45 ? TONE.warn : DIM, marginTop: 2 }}>{p.conditions!.map(c => CONDITION[c].name).join(', ')}: {days > 0 ? `${pluralize(days, 'day')} of ${p.conditions!.map(c => CONDITION[c].rx).join(' and ')}` : 'out of medicine'}</div>;
                 })()}
-              </div>;
+              </PersonRow>;
             })}</Page>
             <Page id="kin"><WeekenderPanel /></Page>
             <Page id="dogs"><DogsPanel game={game} /></Page>
