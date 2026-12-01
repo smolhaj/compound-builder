@@ -766,5 +766,5 @@ First row that names each save version (a row may bump several). Current value: 
 - Green gem fix ([row](DECISIONS.md#L567))
 - Docs pass (owner request; no game or save change) (save v95) ([row](DECISIONS.md#L568))
 - Test and CI hardening ([row](DECISIONS.md#L569))
-- Ruined world outside the domes ([row](DECISIONS.md#L571))
-- Raid cutscene polish v2 ([row](DECISIONS.md#L573))
+- Ruined world outside the domes ([row](DECISIONS.md#L570))
+- Raid cutscene polish v2 ([row](DECISIONS.md#L571))
