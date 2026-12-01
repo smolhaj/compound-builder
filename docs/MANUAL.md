@@ -1846,6 +1846,12 @@ Harvest hands, a family in the cold, a washed-out road, a peddler, hunters. Each
 | Hunters at the property line | Fall, most often in timber country. | Let them hunt for a share, warn them off (your best talker decides it), or send them to the public land. Turned off badly, they may be back after dark. |
 | Cards that come back | A season or a year later. | The hands, the family, the neighbor, the peddler and the hunters each return once, shaped by what you did. Every answer states its cost on the card. On Cozy nothing is stolen and nobody is hurt, and a powered dome keeps outside strangers from taking or harming anything under the shell. |
 
+| Choice | What it does |
+| --- | --- |
+| First answer | The top button on a seasonal card. Its name and cost are written on the card itself. |
+| Second answer | The second button on a seasonal card, with its cost. |
+| Third answer | The third button on a seasonal card, with its cost. |
+
 ### A man you suspect
 
 A guard or newcomer who may be working for someone else.

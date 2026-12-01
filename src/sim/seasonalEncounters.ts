@@ -64,9 +64,11 @@ export const SEASONAL = {
   GAP: 22, SPREAD: 30,
   /** A chain card not answered within this many days of its due day is dropped. */
   STALE: 25,
+  /** Days after the hit before the first card: the first weeks are the crisis itself. */
+  SETTLE: 45,
 } as const;
 /** The switch the before/after harnesses flip (SEASONAL_OFF=1 in a Node run turns the new cards off). */
-export const SEASONAL_SWITCH = { on: !(typeof process !== 'undefined' && process.env?.SEASONAL_OFF === '1') };
+export const SEASONAL_SWITCH = { on: !((globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.SEASONAL_OFF === '1') };
 
 export const STANCE_OF_OPT: readonly Stance[] = ['opt_a', 'opt_b', 'opt_c'];
 /** The answer an encounter's stance picks (the last answer is `turn_away`). */
@@ -495,6 +497,7 @@ export function seasonalWeights(s: GameState, doy: number): Array<[SeasonalId, n
  */
 export function seasonalDay(s: GameState, day: number): Encounter | null {
   if (!SEASONAL_SWITCH.on || !SEASONAL.enabled) return null;
+  if (day < Math.floor(s.disaster.hitAt) + SEASONAL.SETTLE) return null;
   const st = seasonalOf(s);
   st.chains = st.chains.filter(c => day <= c.due + SEASONAL.STALE);
   const r = rngFor(s, day, 1);

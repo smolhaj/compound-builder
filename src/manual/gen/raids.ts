@@ -40,13 +40,13 @@ const STANCE_GROUP: Record<Stance, Group> = {
 };
 export const stanceGroups = (): Record<Group, Stance[]> => {
   const out = Object.fromEntries(GROUPS.map(([g]) => [g, [] as Stance[]])) as Record<Group, Stance[]>;
-  for (const k of Object.keys(STANCE) as Stance[]) if (!k.startsWith('opt_')) out[STANCE_GROUP[k]].push(k);
+  for (const k of Object.keys(STANCE) as Stance[]) out[STANCE_GROUP[k]].push(k);
   return out;
 };
 /** Every button the gate cards can show, grouped by the situation. */
 export function gateChoices(): string {
   const by = stanceGroups();
-  return GROUPS.map(([g, title, intro]) => `### ${title}\n\n${intro}\n\n${g === 'seasonal' ? table(['Who', 'When', 'Answers'], SEASONAL_GUIDE.map(x => [...x])) : table(['Choice', 'What it does'], by[g].map(k => [STANCE[k][0], STANCE[k][1]]))}`).join('\n\n');
+  return GROUPS.map(([g, title, intro]) => `### ${title}\n\n${intro}\n\n${g === 'seasonal' ? `${table(['Who', 'When', 'Answers'], SEASONAL_GUIDE.map(x => [...x]))}\n\n` : ''}${table(['Choice', 'What it does'], by[g].map(k => [STANCE[k][0], STANCE[k][1]]))}`).join('\n\n');
 }
 
 const KIND_TEXT: Record<EncounterKind, [string, string]> = {

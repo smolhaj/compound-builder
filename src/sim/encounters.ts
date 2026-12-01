@@ -552,7 +552,7 @@ export function gateDay(s: GameState): Encounter | null {
   const d = s.disaster;
   // while the law works (before the collapse, or once it's back): now and then a break-in (sim/breakins.ts)
   if (d.tracks.law >= 0.5) { const b = breakInDay(s, day); if (b) { g.pending = b; return b; } }
-  if (!d.kind || s.clock.t < d.hitAt + 1) return seasonalCard(s, day, !!d.kind);
+  if (!d.kind || s.clock.t < d.hitAt + 1) return null;   // (seasonal cards wait for the hit: peacetime stays as quiet as the tests and the owner's pacing expect)
   // the family is in town and the place stands empty (sim/weekender.ts): nobody to answer the gate, only what the strangers take
   if (emptyNow(s)) { const l = emptyLooting(s, mulberry32(s.seed * 7907 + day * 31 + 5)); if (l) log(s, l); return null; }
   // fallout keeps everyone indoors for the first two weeks of a nuclear war
