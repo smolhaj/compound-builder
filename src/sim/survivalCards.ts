@@ -102,7 +102,7 @@ export function famineFacts(s: GameState): FamineFacts | null {
   return null;
 }
 
-export function famineText(s: GameState, f: FamineFacts): string {
+export function famineText(_s: GameState, f: FamineFacts): string {
   if (f.cause === 'shelf') return `The shelf and a cautious share of the harvest run out in about ${f.runOutDays} days (${Math.floor(f.shelfDays)} days of food on the shelf now). Pick what you will do now; each can be taken once.`;
   const pct = Math.round(f.grow * 100);
   return `${f.harvestOpen ? 'This year\'s harvest is coming in poor' : 'A poor harvest is on the way'}: about ${pct} percent of a normal year. `
