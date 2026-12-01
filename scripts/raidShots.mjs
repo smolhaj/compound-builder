@@ -157,7 +157,8 @@ async function runOne(name, hour) {
               const a = i / 16 * Math.PI * 2, rr = r * k;
               const eye = { x: focus.x + Math.cos(a) * rr, y: g(focus.x + Math.cos(a) * rr, focus.z + Math.sin(a) * rr) + hgt, z: focus.z + Math.sin(a) * rr };
               const au = dm.auditPose(eye, look, 50, boxes, acts, g);
-              const score = (au.inside ? -100 : 0) + (au.ahead < rr * 0.8 ? -20 : 0) + au.visible * 2 + au.inPicture + (au.cover > 0.35 ? -8 : 0) + (au.nearest < 0.12 ? -6 : 0);
+              const nearBrush = boxes.some(b => b.kind === 'brush' && eye.x > b.x0 - 0.7 && eye.x < b.x1 + 0.7 && eye.z > b.z0 - 0.7 && eye.z < b.z1 + 0.7);
+              const score = (nearBrush ? -30 : 0) + (au.inside ? -100 : 0) + (au.ahead < rr * 0.8 ? -20 : 0) + au.visible * 2 + au.inPicture + (au.cover > 0.35 ? -8 : 0) + (au.nearest < 0.12 ? -6 : 0);
               if (!best || score > best.score) best = { score, eye, au };
             }
             window.__force = { eye: best.eye, look, fov: 50 };
