@@ -53,6 +53,8 @@ export interface Guard {
   turned?: boolean;
   /** The day the player was told (and chose to keep him): the card does not come again for a month. */
   ignoredAt?: number;
+  /** A hired gun on a prepaid contract (sim/lastResort.ts): leaves on this day, is paid up front, never quits early and is never a plant. */
+  until?: number;
 }
 export type WageTier = 'low' | 'fair' | 'high';
 /** Pay against the agency rate, and what it does to a guard's loyalty target. */
@@ -110,12 +112,19 @@ export function guardPosture(s: GameState): { fighters: number; detection: numbe
 
 /** Banks and law both gone and staying gone: the world has ended, not just a bad week. */
 export const permanentCollapse = (s: GameState): boolean => (s.guards?.collapseDays ?? 0) >= COLLAPSE.days;
-const failed = (s: GameState): boolean => { const t = s.disaster.tracks; return t.banks < COLLAPSE.track && t.law < COLLAPSE.track; };
+export const failed = (s: GameState): boolean => { const t = s.disaster.tracks; return t.banks < COLLAPSE.track && t.law < COLLAPSE.track; };
 
 /** Where the guards sleep and wait: the gate house, or their own cars at the drive. */
 export const bunk = (s: GameState): 'gate_house' | 'cars' => ((s.stock.gate_house ?? 0) >= 1 ? 'gate_house' : 'cars');
 /** Cars parked at the drive (one per guard on the place, off shift or on, when there is no gate house to sleep in). */
 export const parkedCars = (s: GameState): number => (bunk(s) === 'cars' ? guardCount(s) : 0);
+
+/** Why a hired gun cannot be taken on (null: one can): the same room and the home, but not the agency's market, which is the point of paying the premium. */
+export function mercProblem(s: GameState): string | null {
+  if (guardCount(s) >= MAX_GUARDS) return `${pluralize(MAX_GUARDS, 'guard')} is the most the contract covers`;
+  if (!s.structures.some(st => isHome(st.kind) && isFinished(st))) return 'there is nothing to guard yet: build a home first';
+  return null;
+}
 
 /** Why a guard cannot be hired now (null: one can). */
 export function guardProblem(s: GameState): string | null {
@@ -126,8 +135,8 @@ export function guardProblem(s: GameState): string | null {
   return null;
 }
 
-export function hireGuard(s: GameState): string | null {
-  const why = guardProblem(s);
+export function hireGuard(s: GameState, merc?: { days: number }): string | null {
+  const why = merc ? mercProblem(s) : guardProblem(s);
   if (why) return why;
   const g = guardsOf(s);
   const r = mulberry32(s.seed * 7919 + g.staff.length * 131 + Math.floor(s.clock.t));
@@ -138,9 +147,10 @@ export function hireGuard(s: GameState): string | null {
   const id = `g${s.nextId++}`;
   const skills = { builder: 1, gardener: 0, medic: 1, mechanic: 2, hunter: 6, negotiator: 1, teacher: 0, radio: 1 };
   const person: Person = { id: `p${id}`, first: name, last: SURNAMES[Math.floor(r() * SURNAMES.length)], age: 27 + Math.floor(r() * 26), kid: false, body: 'm', skills, shirt: 0x39475a };
-  g.staff.push({ id, name, hiredAt: s.clock.t, shift, local, holds: 2 + Math.floor(r() * 9), alone: guardAlone(s.seed, id, local), person, loyalty: INSIDER.START, ...(isPlant(s.seed, id) ? { plant: true } : {}) });
-  if (g.vetNew) startVet(s, id);
+  g.staff.push({ id, name, hiredAt: s.clock.t, shift, local, holds: 2 + Math.floor(r() * 9), alone: guardAlone(s.seed, id, local), person, loyalty: INSIDER.START, ...(!merc && isPlant(s.seed, id) ? { plant: true } : {}), ...(merc ? { until: s.clock.t + merc.days } : {}) });
+  if (g.vetNew && !merc) startVet(s, id);
   const where = bunk(s) === 'gate_house' ? 'He will have the gate house.' : 'He will park at the drive.';
+  if (merc) return null;   // (the caller writes the line: the price and the term)
   log(s, `Hired ${name} as a contract guard (${String(shift).padStart(2, '0')}:00 to ${String((shift + 8) % 24).padStart(2, '0')}:00): $${GUARD_MONTH.toLocaleString('en-US')} a month. ${where}`);
   return null;
 }
@@ -166,9 +176,12 @@ export function guardDay(s: GameState): string[] {
   const out: string[] = [];
   g.collapseDays = failed(s) ? g.collapseDays + 1 : 0;
   if (!g.staff.length) return out;
+  for (const x of [...g.staff]) if (x.until != null && s.clock.t >= x.until) { g.staff = g.staff.filter(y => y.id !== x.id); out.push(`${x.name}'s contract is up. He drove out the gate with his gear.`); }
+  if (!g.staff.length) return out;
   if (permanentCollapse(s)) {
     const sinceWeek = g.collapseDays - COLLAPSE.days;
     for (const x of [...g.staff]) {
+      if (x.until != null) continue;   // paid up front: he serves the term
       if (sinceWeek >= holdDays(s, x)) {
         if (x.alone && !x.asked) {
           // nobody to go to: he asks to stay (a decision card). If another card is up, he asks tomorrow.
@@ -183,8 +196,9 @@ export function guardDay(s: GameState): string[] {
     }
   }
   if (!g.staff.length) return out;
-  const bill = g.staff.length * wageDay(s);
-  if (s.money < bill) { const n = g.staff.length; g.staff = []; out.push(`The ${n > 1 ? `${pluralize(n, 'guard')}` : 'guard'} went home: there was no money to pay them.`); return out; }
+  const hired = g.staff.filter(x => x.until == null).length;
+  const bill = hired * wageDay(s);
+  if (hired && s.money < bill) { const n = hired; g.staff = g.staff.filter(x => x.until != null); out.push(`The ${n > 1 ? `${pluralize(n, 'guard')}` : 'guard'} went home: there was no money to pay them.`); return out; }
   s.money -= bill; g.paid += bill; g.days += 1;
   return out;
 }

@@ -3,6 +3,7 @@ import { INTRO_CASH, INTRO_NET, LAWYERS } from '../../sim/blackMarket';
 import { bullets, table } from '../md';
 import { usd } from './common';
 import { CONTRACTOR_RATE, LAND_UPKEEP_ACRE_YEAR, PARTS_RATE, SAVINGS_CAP, SEASON_SHARE, VEHICLE_PARTS_YEAR } from '../../sim/moneySinks';
+import { BUYOUT, DRAG, FREIGHT, MERC, OVERHEAD, REASSESS_CAP } from '../../sim/lastResort';
 import { AMMO_DRIFT, FUEL_DRIFT } from '../../sim/priceDrift';
 
 /** The Shop's Money tab: accounts, the card, and what the banks do. */
@@ -22,6 +23,8 @@ export function sinksText(): string {
     '**Money against labor.** Each season also leaves hours of work (fences and roofs, the gear, the house) as backlog on the roster. Do it yourselves, or press **Hire help** in the Paperwork panel: a contractor takes it off the roster for ' + usd(CONTRACTOR_RATE) + ' a person-hour (more when the county is in trouble). **Hire help each season** does it by itself once the savings cover it four times over. It is off to begin with. Nobody is hiring once the banks and the law are gone.',
     '**Property tax and insurance** are billed as before (the Paperwork panel); in Cozy the county reappraises the place each year from the third.',
     `**Fuel and ammunition drift.** Each year the going rate takes a step: fuel creeps up about ${pct(FUEL_DRIFT.drift)} a year and ammunition about ${pct(AMMO_DRIFT.drift)}, with swings of ${pct(FUEL_DRIFT.swing)} and ${pct(AMMO_DRIFT.swing)}. A third of the fuel swing reaches every delivered order, because freight is part of the price. Stock bought early is worth more each year.`,
+    `**The weight of wealth.** The county's appraisal follows what you build: the property tax rises by up to ${pct(REASSESS_CAP)} as the built value passes $2 million. Idle cash above ${usd(DRAG.from)} costs ${pct(DRAG.rate)} a year (${pct(DRAG.rateCollapse)} once the banks have failed, unless a standing, powered arcology shell covers the home), billed each quarter; Cozy pays half. Guards past the third cost ${pct(OVERHEAD.share)} of a wage more.`,
+    `**Last resorts.** Once the shops, the bank or the agencies are gone, cash still buys a way out at a steep price (Paperwork panel; Cozy pays 20% less). A **food convoy**: ${FREIGHT.days} days of canned food for the household at ${FREIGHT.mult} times the shelf price plus ${usd(FREIGHT.fee)}, ${FREIGHT.wait} days out, one every ${FREIGHT.cooldown} days and ${FREIGHT.max} in all. A **hired gun**: a ${MERC.days}-day contract guard at ${MERC.mult} times the agency month, paid up front, up to ${MERC.max} at a time, only when no agency is sending guards. A **broker** for a person a raider crew is holding: ${usd(BUYOUT.base)} (more for a savage crew), one try for each person, and it can fail.`,
     '**A standing toll.** If you agree to a warlord\'s ledger (Years, threat chains), the fee is billed each fall for good.',
   ]);
 }

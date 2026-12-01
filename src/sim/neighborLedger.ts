@@ -27,6 +27,8 @@ export interface HouseLedger {
   gTheft?: number;
   gParley?: number;
   gJoin?: number;
+  /** No new grudge before this day (a successful parley). */
+  gPause?: number;
 }
 export interface NeighborLedger {
   houses: Record<string, HouseLedger>;
@@ -142,7 +144,7 @@ export function ledgerDay(s: GameState): string[] {
     if (n.status !== 'home' || n.members <= 0) continue;
     if (h.credit <= -EVEN && day - h.since >= DEBT_DAYS && day % 7 === 0 && n.disposition > DEBT_FLOOR) {
       n.disposition = Math.max(DEBT_FLOOR, n.disposition - 1);
-      if (day - h.lastCool >= 30) { h.lastCool = day; out.push(`${shortName(s, n.id)} have not forgotten what you owe them.`); }
+      if (day - h.lastCool >= 120) { h.lastCool = day; out.push(`${shortName(s, n.id)} have not forgotten what you owe them.`); }
     }
   }
   if (day - L.gossipDay >= 30) {
