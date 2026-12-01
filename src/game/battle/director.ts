@@ -116,6 +116,7 @@ export function surfaceCover(eye: V3, look: V3, fov: number, boxes: readonly Box
 /** A bush or hedge this close to the lens (units, about 7 m) hides the picture behind it. */
 export const BRUSH_NEAR = 1.2;
 export const MAX_BRUSH_COVER = 0.2;
+export const NIGHT_BRUSH_COVER = 0.5;
 /**
  * The share of the picture ground cover (a bush, a hedge) fills within BRUSH_NEAR of the eye: the same 9 x 5 rays as `surfaceCover`, counting brush only.
  * A leaf wall across the frame is a bad shot even when it is nowhere near the subject. Pure.
@@ -252,7 +253,7 @@ export function lensProblem(eye: V3, look: V3, fov: number, trees: readonly Box[
   return hit / n >= LENS_FILL ? 'trees or a hillside fill the picture' : null;
 }
 
-export interface ShotCtx { boxes: readonly Box[]; /** The frame ribs of the domes standing: the eye keeps off them and the line of sight does not run along one. */ shells?: readonly Shell[]; ground: Ground; /** A shot already running is being re-checked: the wall rule (a choice made at the cut) is left out. */ live?: boolean; /** Everyone alive, by id. */ actors: ReadonlyMap<string, Actor> }
+export interface ShotCtx { boxes: readonly Box[]; /** The frame ribs of the domes standing: the eye keeps off them and the line of sight does not run along one. */ shells?: readonly Shell[]; ground: Ground; /** A shot already running is being re-checked: the wall rule (a choice made at the cut) is left out. */ live?: boolean; /** Everyone alive, by id. */ actors: ReadonlyMap<string, Actor>; /** By night, the ground cover left out of `boxes`: only a bush that fills the lens (over `NIGHT_BRUSH_COVER`) still spoils the shot. */ brush?: readonly Box[] }
 
 /** The pose of a shot `t` seconds in. */
 const poseOf = (s: Shot, t: number): { eye: V3; look: V3 } => {
@@ -297,6 +298,7 @@ export function shotProblems(s: Shot, ctx: ShotCtx): string[] {
         if (Math.hypot(dx, dz) < ACTOR_LENS_R) { out.push(`a figure stands in the lens at t=${t.toFixed(1)}`); break; }
       } }
     { const cov = surfaceCover(eye, look, s.fov, ctx.boxes, ctx.ground); if (cov > MAX_SURFACE_COVER) out.push(`a surface covers ${Math.round(cov * 100)}% of the picture at t=${t.toFixed(1)}`); }
+    if (ctx.brush) { const nb = brushCover(eye, look, s.fov, ctx.brush, ctx.ground); if (nb > NIGHT_BRUSH_COVER) out.push(`a bush covers ${Math.round(nb * 100)}% of the picture at t=${t.toFixed(1)} (night)`); }
     { const bc = brushCover(eye, look, s.fov, ctx.boxes, ctx.ground); if (bc > MAX_BRUSH_COVER) out.push(`a bush covers ${Math.round(bc * 100)}% of the picture at t=${t.toFixed(1)}`); }
     if (t === 0 && !out.length && !ctx.live) { const wc = wallCover(eye, look, s.fov, ctx.boxes, ctx.ground); if (wc > MAX_WALL_COVER) out.push(`a wall covers ${Math.round(wc * 100)}% of the picture at t=${t.toFixed(1)}`); }
     // dead ahead: nothing solid within VIEW_CLEAR (or before the look target, whichever is nearer)
@@ -436,6 +438,13 @@ export class Director {
    * The obstacles a shot is checked against. By night ground cover is left out (a dark figure in the sage is a silhouette against the moonlit field,
    * and the night frames the user liked stay as they were); by day a bush right in front of the crew hides it, so it counts.
    */
+  private _brushList: { src: readonly Box[]; list: Box[] } | null = null;
+  /** By night the ground cover that `_shotBoxes` leaves out, for the one rule that still applies to it (a bush filling the lens). */
+  private _nightBrush(): readonly Box[] | undefined {
+    if (!this.night || this._quiet) return undefined;
+    if (this._brushList?.src !== this._boxes) this._brushList = { src: this._boxes, list: this._boxes.filter(b => b.kind === 'brush') };
+    return this._brushList.list;
+  }
   private _shotBoxes(): readonly Box[] {
     if (!this.night || this._quiet) return this._boxes;
     if (this._nightBoxes?.src !== this._boxes) this._nightBoxes = { src: this._boxes, list: this._boxes.filter(b => b.kind !== 'brush') };
@@ -449,7 +458,7 @@ export class Director {
   establish(time: number, house: V3, roadDir: { x: number; z: number }, ground: Ground, focus?: V3, variant = 0): Shot {
     const px = -roadDir.z, pz = roadDir.x;
     const target = focus ?? { x: house.x + roadDir.x * 12, y: 0, z: house.z + roadDir.z * 12 };
-    const ctx: ShotCtx = { boxes: this._shotBoxes(), shells: this._shells, ground, actors: new Map() };
+    const ctx: ShotCtx = { boxes: this._shotBoxes(), brush: this._nightBrush(), shells: this._shells, ground, actors: new Map() };
     const mk = (rot: number, k: number, hb: number): Shot => {
       // (each scene's establishing pose takes the other side of the road and another height, so two scenes never open on the same frame)
       const side = variant % 2 ? -1.6 : 1.6, reach = 4.2 + (variant % 3) * 0.8, lift = [0.9, 0.45, 1.3][variant % 3];
@@ -520,7 +529,7 @@ export class Director {
     if (cur?.pinUntil !== undefined && time < cur.pinUntil) due = false;
     if (!due && cur && held >= 1.2 && time - this._lastCheck >= 0.5 && !(cur.pinUntil !== undefined && time < cur.pinUntil)) {
       this._lastCheck = time;
-      const ctx: ShotCtx = { boxes: this._shotBoxes(), shells: this._shells, ground, live: true, actors: new Map(live.map(a => [a.id, a])) };
+      const ctx: ShotCtx = { boxes: this._shotBoxes(), brush: this._nightBrush(), shells: this._shells, ground, live: true, actors: new Map(live.map(a => [a.id, a])) };
       const now: Shot = { ...cur, since: 0, hold: 0, drift: { x: 0, y: 0, z: 0 }, ...poseAt(cur, time), minPx: cur.minPx ? cur.minPx * 0.5 : undefined };
       if (cur.subjects?.length && shotProblems(now, ctx).length) due = true;   // (a subject that fell or left counts: nobody left to show)
     }
@@ -594,7 +603,7 @@ export class Director {
     const px = -road.z, pz = road.x, r = this._r;
     this._g = ground;
     const everyone = [...home, ...raiders];
-    const ctx: ShotCtx = { boxes: this._shotBoxes(), shells: this._shells, ground, actors: new Map(everyone.map(a => [a.id, a])) };
+    const ctx: ShotCtx = { boxes: this._shotBoxes(), brush: this._nightBrush(), shells: this._shells, ground, actors: new Map(everyone.map(a => [a.id, a])) };
     const at = (x: number, z: number, h: number): V3 => ({ x, y: ground(x, z) + h, z });
     const chest = (a: Actor): V3 => chestOf(a, ground);
     const base = { since: time, hold };

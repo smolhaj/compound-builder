@@ -124,7 +124,7 @@ async function runOne(name, hour) {
         const ram = by('ram'); if (ram) T.push({ name: 'ram', t: ram.t + Math.max(0, ram.secs - 0.3), f: () => ({ x: ram.x, z: ram.z }) });
         const ch = by('charge'); if (ch) T.push({ name: 'charge', t: ch.t + Math.max(0, ch.fuse) + 0.1, f: () => ({ x: ch.x, z: ch.z }) });
         const hd = by('house_door', e => e.action === 'kick' || e.action === 'charge'); if (hd) T.push({ name: 'house', t: hd.t + 0.5, f: () => ({ x: hd.x, z: hd.z }) });
-        const fire = first('fire'); if (fire) T.push({ name: 'fire', t: fire.t + 2.5, f: () => ({ x: fire.x, z: fire.z }) });
+        const fire = first('fire'); if (fire) T.push({ name: 'fire', t: fire.t + 7, f: () => ({ x: fire.x, z: fire.z }) });
         const fl = first('flag'); if (fl) T.push({ name: 'flag', t: fl.t + 0.8, f: () => { const u = byId.get(fl.unit); return u ? { x: u.x, z: u.z } : null; } });
         const hide = first('hide'); T.push({ name: 'cover', t: hide ? hide.t + 1 : 6, f: () => { const h = bat.invasion?.house; return h ? { x: (h.x0 + h.x1) / 2, z: (h.z0 + h.z1) / 2 } : cen(acts.filter(a => a.side === 'home')); } });
         const gr = by('grave', e => e.stage === 'dig') ?? first('grave'); if (gr) T.push({ name: 'grave', t: gr.t + 2, f: () => ({ x: gr.x, z: gr.z }) });
