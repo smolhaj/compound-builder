@@ -29,8 +29,11 @@ export function closeRingRect(s: GameState): Rect {
   return { x0: x - w, z0: z - d, x1: x + w, z1: z + d };
 }
 
+/** The ring is one closed run round the homes: a creek crossing would cut it into pieces that never read as a ring, so the order leaves creek bars to the Defense tab. */
+const closed = (geo: PropertyGeometry): PropertyGeometry => ({ ...geo, creekZ: undefined });
+
 export function planCloseRing(s: GameState, geo: PropertyGeometry = {}): WallPlan {
-  return planPropertyWall(s, CLOSE_RING_WALL, geo, { region: regionFromRects([closeRingRect(s)]), garage: false, gate: true });
+  return planPropertyWall(s, CLOSE_RING_WALL, closed(geo), { region: regionFromRects([closeRingRect(s)]), garage: false, gate: true });
 }
 
 /** What the order costs (cash for the buyable goods; the family's own logs are not priced). */

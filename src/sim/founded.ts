@@ -64,7 +64,7 @@ export function foundedLine(s: GameState): string | null {
     if (y < ESTABLISHED.YEARS) miss.push(`${ESTABLISHED.YEARS - y} more year${ESTABLISHED.YEARS - y === 1 ? '' : 's'}`);
     if (sf < ESTABLISHED.SELF_FED_DAYS) miss.push(`${ESTABLISHED.SELF_FED_DAYS - sf} more fed days in a row`);
     if (p.living < ESTABLISHED.MIN_LIVING) miss.push(`${ESTABLISHED.MIN_LIVING} at the table`);
-    return `Established (year ${ESTABLISHED.YEARS}): ${miss.join(', ')}`;
+    return miss.length ? `Established (year ${ESTABLISHED.YEARS}): ${miss.join(', ')}` : 'Established: counted at the next dawn';
   }
   const miss = p.tests.filter(gap).map(t => t.label === 'Years on the place' ? `${FOUNDED.YEARS - p.years} more years` : t.label === 'Generations living here' ? `${FOUNDED.GENS} generations alive` : t.label.startsWith('Days') ? `${FOUNDED.SELF_FED_DAYS - p.selfFedDays} more fed days in a row` : `${FOUNDED.MIN_LIVING} at the table`);
   return `Established. Founded (year ${FOUNDED.YEARS}): ${miss.join(', ')}`;
