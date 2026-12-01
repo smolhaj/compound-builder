@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { newGame } from './state';
-import { step } from './engine';
 import { armoryDay, buyAmmo, buyGun, firepower, GUNS, gunPrices, huntingRifle, NFA_STAMP, practice, skillOf, spendInFight, takeClass } from './armory';
 import { CLASSIC } from './site';
 import { defenseOf, postureOf } from './encounters';
@@ -66,21 +65,24 @@ describe('the armory', () => {
   });
 
   it('a gun left out with little kids around can hurt someone; a safe prevents it', () => {
+    // the accident roll lives in armoryDay (one seeded roll a day), so call it for a year of days instead of stepping the whole sim
+    const yearOfDays = (g: ReturnType<typeof newGame>) => { const t0 = g.clock.t; for (let d = 0; d < 365; d++) { g.clock.t = t0 + d; armoryDay(g); } };
     let hurt = 0;
-    for (let seed = 1; seed <= 40; seed++) {
-      let g = newGame(seed); g.money = 50_000;
+    for (let seed = 1; seed <= 40 && !hurt; seed++) {
+      const g = newGame(seed); g.money = 50_000;
       if (!g.people.some(p => p.kid && p.age < 13)) continue;
       for (const m of ['glock_19', 'mossberg_500', 'ruger_1022']) buyGun(g, m);
-      g = step(g, 365);
+      yearOfDays(g);
       if (g.personState.some(ps => ps.needs.hurt.some(h => h.what.includes('firearm')))) hurt++;
-      if (hurt) break;   // one is enough to show it happens (each seed is a full year of the sim)
     }
     expect(hurt).toBeGreaterThan(0);
-    let g = newGame(1); g.money = 50_000; g.stock.gun_safe = 1;
+    const g = newGame(1); g.money = 50_000; g.stock.gun_safe = 1;
     for (const m of ['glock_19', 'mossberg_500', 'ruger_1022']) buyGun(g, m);
-    g = step(g, 365);
+    yearOfDays(g);
+    expect(g.armory.guns.length).toBeGreaterThan(0);
     expect(g.armory.guns.every(x => x.where === 'safe')).toBe(true);
-  }, 180_000);   // heavy: up to 40 seeds of a full simulated year (about 15 s alone); a parallel suite or a loaded box takes several times that
+    expect(g.personState.some(ps => ps.needs.hurt.some(h => h.what.includes('firearm')))).toBe(false);
+  });
 
   it('AR, AK and MP5-pattern semi-autos sell over the counter, but not in Washington', () => {
     const g = fresh();
