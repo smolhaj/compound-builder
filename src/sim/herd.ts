@@ -33,6 +33,7 @@ import type { Animal, Livestock } from './livestock';
 import { regionFor } from './climate';
 import { caloriesShort } from './units';
 import { domeSickK } from './dome/agro';
+import { forgetEmpty, keepBirths, sickFactor } from './breedingLines';
 
 export interface Herd {
   /** Sick animals by kind. */
@@ -53,6 +54,8 @@ export interface Herd {
   cheeseLb: number;
   butchered: number;
   deaths: number;
+  /** Kept births of the bred kinds, for the line grade (save v125, optional; sim/breedingLines.ts). */
+  lines?: Partial<Record<Animal, { births: number }>>;
 }
 export const newHerd = (): Herd => ({ sick: {}, pasture: 1, kidded: -1, calved: -1, meatKids: 0, born: 0, vetAt: -99, year: 0, milk: 0, butterLb: 0, cheeseLb: 0, butchered: 0, deaths: 0 });
 export const herdOf = (s: GameState): Herd => (farmOf(s).herd ??= newHerd());
@@ -116,10 +119,10 @@ function sicknessDay(s: GameState, l: Livestock, r: () => number): string[] {
   const peacetime = s.disaster.tracks.stores > 0.5 && s.disaster.tracks.law > 0.5;
   for (const a of Object.keys(ILL_PER_YEAR) as Animal[]) {
     const n = head(s, a);
-    if (n <= 0) { h.sick[a] = 0; continue; }
+    if (n <= 0) { h.sick[a] = 0; forgetEmpty(s, a, n); continue; }
     let sick = Math.min(n, h.sick[a] ?? 0);
     // new cases
-    const p = ILL_PER_YEAR[a] / 365 * ((l.condition[a] ?? 1) < 0.6 ? 2 : 1) * neglect * (1 - 0.3 * sheltered(s)) * domeSickK(s);
+    const p = ILL_PER_YEAR[a] / 365 * ((l.condition[a] ?? 1) < 0.6 ? 2 : 1) * neglect * (1 - 0.3 * sheltered(s)) * domeSickK(s) * sickFactor(s, a);
     for (let k = 0; k < n - sick; k++) if (r() < p) { sick++; if (logGate(s, `ill:${a}`, 8)) out.push(`A ${a === 'steer' ? 'steer' : a} is off its feed and hanging its head: sick.`); }
     if (sick > 0) {
       l.condition[a] = Math.max(0, (l.condition[a] ?? 1) - 0.01 * sick / n);
@@ -154,6 +157,7 @@ function breedingDay(s: GameState, l: Livestock): string[] {
     const kids = Math.floor(goats * 1.5 * (l.condition.goat ?? 1) * (1 - sickShare(s, 'goat')));
     const does = Math.min(Math.max(0, GOAT_CAP - goats), Math.floor(kids / 2));
     st.goat = goats + does; h.meatKids += kids - does; h.born += kids;
+    { const up = keepBirths(s, 'goat', does); if (up) out.push(up); }
     if (kids > 0) out.push(`${kids} kid${kids === 1 ? '' : 's'} born in the barn: ${does} doe${does === 1 ? '' : 's'} kept, ${kids - does} to raise for meat.`);
   }
   const cows = head(s, 'cow');
@@ -162,6 +166,7 @@ function breedingDay(s: GameState, l: Livestock): string[] {
     let heifers = 0, bulls = 0;
     for (let k = 0; k < cows; k++) { if ((s.seed * 31 + year * 7 + k) % 2 === 0 && head(s, 'cow') + heifers < COW_CAP) heifers++; else bulls++; }
     st.cow = cows + heifers; st.steer = Math.min(STEER_CAP, head(s, 'steer') + bulls); h.born += heifers + bulls;
+    { const up = keepBirths(s, 'cow', heifers); if (up) out.push(up); }
     out.push(`${cows === 1 ? 'The cow has' : 'The cows have'} calved: ${heifers ? `${heifers} heifer calf kept` : ''}${heifers && bulls ? ', ' : ''}${bulls ? `${bulls} bull calf to raise for beef` : ''}. Milk is coming.`);
   }
   return out;
