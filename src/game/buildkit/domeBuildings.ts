@@ -231,7 +231,7 @@ function airlock(p: Parts, tier: DomeTier, R: number, hole: Doorways['holes'][nu
     X(wall, v.dw, v.h - v.dh, v.t, 0, y0 + v.dh, rho);                                                           // the lintel
   }
   // panelled inner faces: a rib every few inches, a band at mid height, a hazard-striped kick plate, a vent grille and the air-shower strip
-  const pitch = (tier === 'arcology' ? 0.45 : 0.6), nRib = Math.max(2, Math.floor(len / pitch)), inFace = v.cw / 2 - 0.004;
+  const lowTier = detailTier() === 'low', pitch = (tier === 'arcology' ? 0.45 : 0.6) * (lowTier ? 2 : 1), nRib = Math.max(2, Math.floor(len / pitch)), inFace = v.cw / 2 - 0.004;
   for (let k = 0; k < nRib; k++) { const rho = inner + (k + 0.5) * len / nRib; for (const s of [-1, 1]) X(rib, 0.01, v.h - 0.08, 0.014, s * inFace, y0 + 0.05, rho); }
   for (const s of [-1, 1]) {
     X('panel_light', 0.018, 0.016, len, s * inFace, y0 + v.h * 0.5, mid);                                           // the band
@@ -285,8 +285,8 @@ function airlock(p: Parts, tier: DomeTier, R: number, hole: Doorways['holes'][nu
     put('paint_yellow', 0.014, h * 0.9, ds * 2.2, -w / 2 + 0.01, h * 0.05, 0); put('paint_yellow', 0.014, h * 0.9, ds * 2.2, w / 2 - 0.01, h * 0.05, 0);   // hazard edge bands
     put('panel_dark', 0.1 * big, 0.1 * big, ds * 2.4, w * 0.18, h * 0.62, 0);                                  // the viewport bezel
     put('glass', 0.07 * big, 0.07 * big, ds * 2.6, w * 0.18, h * 0.62 + 0.015 * big, 0);                 // ...and its glass
-    for (let k = 0; k < 3; k++) { put('panel_dark', 0.05, 0.012, ds * 2.2, -w / 2 + 0.03, h * (0.22 + 0.25 * k), 0); put('panel_dark', 0.05, 0.012, ds * 2.2, w / 2 - 0.03, h * (0.22 + 0.25 * k), 0); }   // locking bars
-    const wheel = new THREE.TorusGeometry(0.045 * big, 0.007, 5, 14).translate(-w * 0.18, h * 0.46, ds * 1.6); geoms.push(['panel_light', wheel]);   // the latch wheel
+    if (!lowTier) for (let k = 0; k < 3; k++) { put('panel_dark', 0.05, 0.012, ds * 2.2, -w / 2 + 0.03, h * (0.22 + 0.25 * k), 0); put('panel_dark', 0.05, 0.012, ds * 2.2, w / 2 - 0.03, h * (0.22 + 0.25 * k), 0); }   // locking bars
+    if (!lowTier) geoms.push(['panel_light', new THREE.TorusGeometry(0.045 * big, 0.007, 5, 14).translate(-w * 0.18, h * 0.46, ds * 1.6)]);   // the latch wheel
     put('panel_light', 0.09 * big, 0.008, 0.008, -w * 0.18, h * 0.46, ds * 1.8); put('panel_light', 0.008, 0.09 * big, 0.008, -w * 0.18, h * 0.46, ds * 1.8);
     if (rig) {
       // a raid is playing: the outer door is its own pivot, hinged on its jamb, so the cutscene can swing it shut (game/fx/gateRig.ts)
