@@ -4,6 +4,8 @@ import { gateDay, resolve, type Encounter } from './encounters';
 import { mulberry32 } from './rng';
 import { SEASONAL_SWITCH, SEASONAL_GUIDE, optIndex, resolveSeasonal, seasonalDay, seasonalOf, seasonalWeights, type SeasonalId } from './seasonalEncounters';
 import { REGION_IDS, PLAYABLE, type RegionId } from './regions';
+import { mendWorn } from './seasonalEncounters';
+import { addTool, readKit } from './tools';
 import { migrate } from './save/migrations';
 import { SAVE_VERSION } from './state';
 
@@ -18,7 +20,7 @@ const card = (g: GameState, id: SeasonalId, doy = 280): Encounter => {
   st.chains.push({ id, due: dayIndex(g.clock.t), mood: 'good', nid: g.neighbors[0].id, who: 'The foreman', deal: { brings: { hardware: 3 }, wants: { canned: 3 } } });
   const e = seasonalDay(g, dayIndex(g.clock.t))!; void doy; return e;
 };
-const IDS: SeasonalId[] = ['harvest_hands', 'winter_walkers', 'washout', 'peddler', 'fall_hunters', 'hands_return', 'walkers_again', 'neighbor_calls', 'peddler_returns', 'hunters_return'];
+const IDS: SeasonalId[] = ['harvest_hands', 'winter_walkers', 'washout', 'peddler', 'fall_hunters', 'hands_return', 'walkers_again', 'neighbor_calls', 'peddler_returns', 'hunters_return', 'seed_swap', 'wandering_smith', 'barn_raising', 'ice_cutters', 'bee_swarm', 'smith_returns'];
 
 /** Play `years` of gate days (gateDay only, stocks topped up), answering from a seeded stream; returns the kinds seen. */
 export function playGate(seed: number, years: number, on: boolean, diff: 'cozy' | 'standard' | 'hardcore' = 'cozy'): { kinds: string[]; ids: string[]; labels: string[] } {
@@ -72,7 +74,7 @@ describe('seasonal encounters', () => {
     const names = (doy: number) => seasonalWeights(g, doy).map(([id]) => id);
     expect(names(280)).toContain('harvest_hands');
     expect(names(280)).toContain('fall_hunters');
-    expect(names(10)).toEqual(['winter_walkers']);
+    expect(names(10)).toContain('winter_walkers'); expect(names(10)).not.toContain('harvest_hands');
     expect(names(100)).toContain('washout');
     expect(names(220)).toEqual(['peddler']);
     expect(names(160)).not.toContain('winter_walkers');
@@ -148,5 +150,50 @@ describe('seasonal encounters', () => {
   it('the seasonal roll is deterministic', () => {
     expect(playGate(5, 3, true)).toEqual(playGate(5, 3, true));
     void resolveSeasonal;
+  });
+});
+
+describe('content depth cards (2026-12-01)', () => {
+  const pick = (g: GameState, id: SeasonalId, i: number) => { const e = card(g, id); const o = resolveSeasonal(g, e, (['opt_a', 'opt_b', 'opt_c', 'turn_away'] as const)[i] ?? 'turn_away'); g.gate.pending = null; return o; };
+  it('seed swap: canned for heirloom seed, saved seed for heirloom seed, and nothing from nothing', () => {
+    const g = world(); g.stock.canned = 10; g.stock.seed_heirloom = 0; g.stock.seed_saved = 0;
+    pick(g, 'seed_swap', 0);
+    expect(g.stock.seed_heirloom).toBe(1); expect(g.stock.canned).toBe(6);
+    const o = pick(g, 'seed_swap', 1);
+    expect(o.tone).toBe('mixed'); expect(g.stock.seed_heirloom).toBe(1);
+    g.stock.seed_saved = 1; pick(g, 'seed_swap', 1);
+    expect(g.stock.seed_saved).toBe(0); expect(g.stock.seed_heirloom).toBe(2);
+  });
+  it('the smith mends worn tools only, each mend costing a little, and promises to come back', () => {
+    const g = world();
+    const worn = addTool(g, 'hand_saw', 0.3, 0.9), sound = addTool(g, 'hand_saw', 0.9, 0.9), broken = addTool(g, 'hand_saw', 0, 0.9);
+    expect(mendWorn(g, 3)).toBe(1);
+    expect(worn.cond).toBeGreaterThanOrEqual(0.59); expect(worn.max).toBeLessThan(1); expect(sound.cond).toBe(0.9); expect(broken.cond).toBe(0);
+    expect(readKit(g).items.length).toBeGreaterThanOrEqual(3);
+    addTool(g, 'hand_saw', 0.2, 0.9);
+    pick(g, 'wandering_smith', 0);
+    expect(seasonalOf(g).chains.some(c => c.id === 'smith_returns')).toBe(true);
+  });
+  it('barn raising and ice cutting pay what they say, and the swarm is a free colony', () => {
+    const g = world(); g.stock.canned = 10; g.stock.lumber = 5; g.stock.fresh = 0; g.stock.bee_nuc = 0;
+    const n = g.neighbors.find(x => x.status === 'home'); if (n) n.disposition = 0;
+    pick(g, 'barn_raising', 1);
+    expect(g.stock.lumber).toBe(3); expect(g.stock.canned).toBe(8); expect(g.stock.fresh).toBe(6);
+    expect(seasonalOf(g).chains.some(c => c.id === 'neighbor_calls')).toBe(true);
+    pick(g, 'ice_cutters', 0); expect(g.stock.fresh).toBe(16);
+    pick(g, 'bee_swarm', 0); expect(g.stock.bee_nuc).toBe(1);
+  });
+  it('in season: ice only in a northern winter, swarms only in late spring, none out of its window', () => {
+    const g = world(5); g.site.region = 'hill_country';
+    expect(seasonalWeights(g, 380).some(([id]) => id === 'ice_cutters')).toBe(false);
+    g.site.region = 'north_woods';
+    expect(seasonalWeights(g, 380).some(([id]) => id === 'ice_cutters')).toBe(true);
+    expect(seasonalWeights(g, 150).some(([id]) => id === 'bee_swarm')).toBe(true);
+    expect(seasonalWeights(g, 300).some(([id]) => id === 'bee_swarm')).toBe(false);
+  });
+  it('Cozy is untouched: no card here takes more than it states or hurts anyone', () => {
+    const g = world(9, 'cozy'); const hurt0 = g.personState.reduce((a, p) => a + p.needs.hurt.length, 0);
+    for (const id of ['barn_raising', 'ice_cutters'] as SeasonalId[]) for (let k = 0; k < 4; k++) { g.clock.t += 1; pick(g, id, 0); }
+    expect(g.personState.reduce((a, p) => a + p.needs.hurt.length, 0)).toBe(hurt0);
   });
 });
