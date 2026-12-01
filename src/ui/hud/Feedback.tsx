@@ -11,6 +11,7 @@ import { useCutsceneView } from '../../store/cutsceneStore';
 import { panel } from './style';
 import { T, tv } from './tokens';
 import { TOP_BAR } from './drawerRegistry';
+import { GUIDE_STEPS } from './firstDayGuide';
 
 /** The refusal reason beside the pointer while a build tool is armed and the spot under it is not allowed. */
 export function CursorHint() {
@@ -55,17 +56,32 @@ export function WelcomeCard({ queued = false }: { queued?: boolean }) {
   const scale = useWorldStore(w => w.uiScale);
   const fighting = useBattleStore(b => !!b.battle), cut = useCutsceneView(c => !!c.view), raiding = fighting || cut;   // a raid is playing: the welcome waits (it is still there after)
   if (!on || raiding) return null;
-  if (queued) return <div data-testid="welcome" style={{ position: 'fixed', left: '50%', top: TOP_BAR.top + T.size.bar * scale + TOP_BAR.gap, transform: `translateX(-50%) scale(${scale})`, transformOrigin: 'top center', zIndex: 6, display: 'flex', gap: 12, alignItems: 'center',
-    background: tv.color('panel'), border: `1px solid ${tv.color('accent')}`, borderRadius: tv.radius('panel'), boxShadow: tv.shadow(2), padding: '10px 12px', color: tv.color('text'), fontFamily: tv.font('family'), fontSize: tv.font('body'), width: 'max-content', maxWidth: 'min(520px, calc(100vw - 720px))', minWidth: 300 }}>
-    <span>Welcome. The clock is paused: look around, then follow <b>What to do now</b> on the left, one step at a time. Press play when you are ready.</span>
-    <span style={{ display: 'flex', gap: 6, flex: 'none' }}>
-      <button type="button" onMouseDown={e => e.preventDefault()} style={{ cursor: 'pointer', font: 'inherit', fontWeight: T.weight.semi, padding: '5px 12px', borderRadius: tv.radius('control'), border: 0, background: tv.color('accent'), color: tv.color('onAccent') }} onClick={() => setSpeed(1)}>Start</button>
-      <button type="button" aria-label="Close" title="Close this and keep the clock paused (Esc)" onMouseDown={e => e.preventDefault()} style={{ cursor: 'pointer', font: 'inherit', padding: '5px 9px', borderRadius: tv.radius('control'), border: `1px solid ${T.color.lineStrong}`, background: tv.color('control'), color: tv.color('text') }} onClick={() => setWelcome(false)}>{'\u00D7'}</button>
-    </span>
-  </div>;
+  if (queued) return <GuideCard scale={scale} />;
   return <div data-testid="welcome" style={{ ...panel, position: 'fixed', left: '50%', ...(typeof window !== 'undefined' && window.innerWidth < 800 ? { bottom: 70 } : { top: 62 }), transform: 'translateX(-50%)', zIndex: 15, display: 'flex', gap: 10, alignItems: 'center', border: '1px solid #b9a36a', maxWidth: 'min(560px, calc(100vw - 40px))' }}>
     <span>Welcome. The clock is paused: look around, then follow the <b>Get operational</b> goals on the left, one at a time. Press play when you are ready.</span>
     <button style={{ cursor: 'pointer' }} onClick={() => setSpeed(1)}>Start</button>
     <button style={{ cursor: 'pointer' }} title="Close this and keep the clock paused" onClick={() => setWelcome(false)}>×</button>
+  </div>;
+}
+
+/** The welcome card for layout A: three short steps (welcome, the top bar, the bottom bar), skippable at any point. Ringing the bar buttons is a style rule while step 3 is up. */
+function GuideCard({ scale }: { scale: number }) {
+  const setSpeed = useGameStore(g => g.setSpeed), setWelcome = useGameStore(g => g.setWelcome);
+  const [i, setI] = useState(0);
+  const step = GUIDE_STEPS[i], last = i === GUIDE_STEPS.length - 1;
+  const btn = { cursor: 'pointer', font: 'inherit', padding: '5px 12px', borderRadius: tv.radius('control'), border: `1px solid ${T.color.lineStrong}`, background: tv.color('control'), color: tv.color('text') } as const;
+  const main = { ...btn, fontWeight: T.weight.semi, border: 0, background: tv.color('accent'), color: tv.color('onAccent') } as const;
+  const parts = step.text.split(/\*\*(.+?)\*\*/g);
+  return <div data-testid="welcome" data-step={step.id} style={{ position: 'fixed', left: '50%', top: TOP_BAR.top + T.size.bar * scale + TOP_BAR.gap, transform: `translateX(-50%) scale(${scale})`, transformOrigin: 'top center', zIndex: 6, display: 'flex', flexDirection: 'column', gap: 8,
+    background: tv.color('panel'), border: `1px solid ${tv.color('accent')}`, borderRadius: tv.radius('panel'), boxShadow: tv.shadow(2), padding: '10px 12px', color: tv.color('text'), fontFamily: tv.font('family'), fontSize: tv.font('body'), width: 'max-content', maxWidth: 'min(520px, calc(100vw - 720px))', minWidth: 300 }}>
+    {step.ring && <style>{step.ring.map(t => `[data-testid="${t}"]`).join(',') + ' { outline: 2px solid ' + tv.color('accent') + '; outline-offset: 2px; border-radius: 8px; }'}</style>}
+    <span>{parts.map((p, n) => (n % 2 ? <b key={n}>{p}</b> : p))}</span>
+    <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+      <span style={{ color: tv.color('dim'), fontSize: tv.font('fine'), marginRight: 'auto' }}>Tip {i + 1} of {GUIDE_STEPS.length}</span>
+      {i > 0 && <button type="button" data-testid="welcome-back" onMouseDown={e => e.preventDefault()} style={btn} onClick={() => setI(i - 1)}>Back</button>}
+      {!last && <button type="button" data-testid="welcome-next" onMouseDown={e => e.preventDefault()} style={btn} onClick={() => setI(i + 1)}>{i === 0 ? 'Show me around' : 'Next'}</button>}
+      <button type="button" data-testid="welcome-start" onMouseDown={e => e.preventDefault()} style={main} onClick={() => setSpeed(1)}>Start</button>
+      <button type="button" aria-label="Skip the tips" title="Skip the tips and keep the clock paused (Esc)" onMouseDown={e => e.preventDefault()} style={{ ...btn, padding: '5px 9px' }} onClick={() => setWelcome(false)}>{'\u00D7'}</button>
+    </span>
   </div>;
 }
