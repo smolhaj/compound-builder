@@ -35,7 +35,7 @@ export function ToastStack({ blocked }: { blocked: boolean }) {
     const h = dock ? box.current?.getBoundingClientRect().height ?? 0 : 0;
     if (h > 0) root.style.setProperty('--cb-toast-h', `${Math.ceil(h) + 8}px`); else root.style.removeProperty('--cb-toast-h');
   });
-  useEffect(() => () => document.documentElement.style.removeProperty('--cb-toast-h'), []);
+  useEffect(() => () => { document.documentElement.style.removeProperty('--cb-toast-h'); }, []);
   // a hold under a decision or a card does not eat their time: when it clears, every toast starts its clock again
   useEffect(() => { if (!blocked) useToasts.getState().refresh(); }, [blocked]);
   useEffect(() => {
