@@ -222,7 +222,7 @@ export function makeDomePlant(tier: DomeTier, r: number, filtering: Filtering, g
     glows.forEach((o, i) => pools.setMatrixAt(n + i, m4.compose(pos.set(o.x, o.tint === 'grow' && look.interior?.hydro ? hydroPadTop(look.interior.hydro, ground) + 0.01 : ground(o.x, o.z) + (o.y ?? 0) + 0.02, o.z), q0, sc.set(o.r / 0.55, 1, o.r / 0.55))));
     // the hydroponic bay's grow light is a purple-white pool: a per-instance tint (the spill material multiplies its emissive by it); every other pool stays white
     if (glows.some(o => o.tint === 'grow')) {
-      const white = new THREE.Color(1, 1, 1), grow = new THREE.Color(0.5, 0.2, 0.75);
+      const white = new THREE.Color(1, 1, 1), grow = new THREE.Color(0.5, 0.18, 1.3);
       for (let i = 0; i < n; i++) pools.setColorAt(i, white);
       glows.forEach((o, i) => pools.setColorAt(n + i, o.tint === 'grow' ? grow : white));
     }

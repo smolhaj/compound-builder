@@ -598,11 +598,13 @@ export class HomesteadWorld {
       if (b.cover) this._syncPlant(b, game);
       const fx = b.group.userData.domeAir as DomeAirFx | undefined;
       if (!d || b.placed.id !== d.st.id || !b.finished) { if (fx) fx.group.visible = false; continue; }
+      const hy = this._interiorCache.get(b.placed.id)?.plan.hydro, hyKey = hy ? `${hy.x.toFixed(2)},${hy.z.toFixed(2)}` : '';
       let f = fx;
+      if (f && b.group.userData.domeAirKey !== hyKey) { b.group.remove(f.group); f.dispose(); f = undefined; }   // (the grow bay appeared or moved: keep the shrubs out of it)
       if (!f) {
-        const gx = b.placed.x, gz = b.placed.z, y0 = b.group.position.y;
-        f = makeDomeAir(d.r, (lx, lz) => this.parcel.height(gx + lx, gz + lz) - y0 + 0.01);
-        b.group.add(f.group); b.group.userData.domeAir = f;
+        const gx = b.placed.x, gz = b.placed.z, y0 = b.group.position.y, hyR = hy ? Math.hypot(hy.hx, hy.hz) + 0.3 : 0;
+        f = makeDomeAir(d.r, (lx, lz) => this.parcel.height(gx + lx, gz + lz) - y0 + 0.01, hy ? (lx, lz) => Math.hypot(lx - hy.x, lz - hy.z) < hyR : undefined);
+        b.group.add(f.group); b.group.userData.domeAir = f; b.group.userData.domeAirKey = hyKey;
       }
       f.group.visible = true;
       f.apply(look);
