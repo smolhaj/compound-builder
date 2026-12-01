@@ -1790,7 +1790,7 @@ export function applyCasualties(s: GameState, b: Battle): string[] {
       const i = idx(e.unit); if (i < 0) continue;
       const nd = s.personState[i].needs;
       if (nd.died != null) continue;
-      if (spare(i)) { nd.hurt.push({ what: 'badly wounded in the fight', sev: 60, trauma: true }); nd.health = Math.min(nd.health, 8); out.push(`${s.people[i].first} was dragged to cover and lived.`); continue; }
+      if (spare(i)) { nd.hurt.push({ what: 'badly wounded in the fight', sev: 40, trauma: true }); nd.health = Math.min(nd.health, 30); out.push(`${s.people[i].first} was dragged to cover and lived.`); continue; }
       nd.died = day; nd.taken = true; nd.cause = 'raid';
       out.push(`${s.people[i].first} was taken.`);
     } else if (e.kind === 'death' && byUnit.has(e.unit)) {
@@ -1798,7 +1798,7 @@ export function applyCasualties(s: GameState, b: Battle): string[] {
       const nd = s.personState[i].needs;
       if (s.disaster.difficulty === 'cozy') { nd.hurt.push({ what: 'badly wounded in the fight', sev: 80, trauma: true }); nd.health = 5; out.push(`${s.people[i].first} was badly wounded.`); continue; }
       if (nd.died != null) continue;
-      if (spare(i)) { nd.hurt.push({ what: 'badly wounded in the fight', sev: 80, trauma: true }); nd.health = Math.min(Math.max(nd.health, 5), 8); out.push(`${s.people[i].first} was badly wounded, and dragged to cover.`); continue; }
+      if (spare(i)) { nd.hurt.push({ what: 'badly wounded in the fight', sev: 45, trauma: true }); nd.health = Math.min(Math.max(nd.health, 12), 30); out.push(`${s.people[i].first} was badly wounded, and dragged to cover.`); continue; }
       nd.health = 0; nd.died = day; nd.cause = 'raid';
       out.push(`${s.people[i].first} was killed.`);
     }
