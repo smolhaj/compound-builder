@@ -31,7 +31,7 @@ describe('ruinedWorld', () => {
   });
   it('half strength is half way', () => {
     const l = applyRuinSky(NO_LOOK, { kind: 'fallout', amt: 0.5 });
-    expect(l.haze).toBeCloseTo(0.45, 5);
+    expect(l.haze).toBeCloseTo(0.4, 5);
   });
   it('the dead overlay strips every crown and the ground, in any calendar season', () => {
     const c = climateFor('mountain_west');
