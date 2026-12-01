@@ -31,6 +31,8 @@ export const THREAT_FROM_DOY = 250, THREAT_SPREAD = 40;
 export const THREAT_AFTER_HIT = 365;
 /** The chance in a year with no threat (or none for Cozy) that a trade partner turns (sim/threatChains.ts). */
 export const TRADE_ODDS = 0.3;
+/** The same roll in a settled year (the world has come back): the trade partner can still turn, but less often. */
+export const SETTLED_TRADE_ODDS = 0.2;
 
 export const threatK = (s: Pick<GameState, 'disaster'>): number => THREAT_K[s.disaster.difficulty ?? 'standard'];
 
@@ -44,6 +46,14 @@ export function brokenWorld(s: GameState): boolean {
   if (s.ending && !s.ending.continued) return false;
   if (s.lineage.settling) return false;
   return s.stats.okSince < 0;
+}
+
+/** Past the first year after the hit, with the run still going: the years when a trade chain can roll even if the world has come back. */
+export function settledYear(s: GameState): boolean {
+  const d = s.disaster;
+  if (!d.kind || s.clock.t < d.hitAt + THREAT_AFTER_HIT) return false;
+  if (s.ending && !s.ending.continued) return false;
+  return !s.lineage.settling;
 }
 
 /** What kind this year: the world's state leans the odds (no doctors → plague, empty shelves → famine, no law → warlords). */
@@ -100,7 +110,11 @@ export function threatsDay(s: GameState, say: (kind: 'threat', text: string) => 
   out.push(...chainsDay(s, !brokenWorld(s), say));
   if (!L.threat) {
     const k = threatK(s);
-    if (L.threatYear === year || doy < rollDoy(s.seed, year) || !brokenWorld(s)) return out;
+    if (L.threatYear === year || doy < rollDoy(s.seed, year)) return out;
+    if (!brokenWorld(s)) {
+      if (settledYear(s)) { L.threatYear = year; if (!L.chain && r() < SETTLED_TRADE_ODDS) startChain(s, 'trade_turn', 0, day, r); }
+      return out;
+    }
     L.threatYear = year;
     // Cozy has no lethal threat: its yearly roll is only the trade partner who turns (money and goodwill, nothing that kills)
     if (k <= 0) { if (!L.chain && r() < TRADE_ODDS) startChain(s, 'trade_turn', 0, day, r); return out; }

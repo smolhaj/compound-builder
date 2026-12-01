@@ -81,6 +81,8 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   113: s => ({ ...s, version: 114 }),
   // 114 to 115: optional GameState.autopilot (standing orders, sim/autopilot.ts): absent means every household is off; nothing to back-fill
   114: s => ({ ...s, version: 115 }),
+  // 115 to 116: optional HouseLedger.gPause (no new debt grudge before this day, after a won parley; sim/neighborGrudge.ts): absent means no pause
+  115: s => ({ ...s, version: 116 }),
   97: s => ({ ...s, version: 98 }),
   // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
   95: s => ({ ...s, version: 96 }),
