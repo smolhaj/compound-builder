@@ -1433,6 +1433,18 @@ To keep someone on a job, pin them: the Schedule tab's duty menu, or the "pinned
 
 Birthdays get a line of their own at 1, 6, 12, 18, 40 and 65 (the 18th is the coming-of-age line); every other birthday is folded into one "This year's birthdays" line late in December. Parties still lift morale.
 
+### Who is good at what, and the first weeks
+
+Under each name the drawer says what that person is **best for**: the jobs where they are the household's best hand at level 3 or better (the pump and repairs, the garden, the sick). In the first six weeks, and after that while a gap stays open, a card lists what **nobody here can do well yet** (medicine 3, mechanics for the pump and the panels, gardening, carpentry) with the quickest fix: put the closest hand on that work, study it in a class, or take in someone who knows it. Under the bars one line reads the house's mood. Between 35 and 55 morale people are not yet slowed on their chores, but the watch is a little less sharp (up to 10 percent at 35); below 35 work slows as before.
+
+### Courtship and children
+
+Grown children and other adults of the household (18 to 45) may start seeing someone, from the next farm or from town: a line in the log and the chronicle says so, and a month or two later they are a couple. In a year an unpartnered adult has roughly a 10 percent chance (18 percent with the law about), and a couple who can have a child roughly 10 to 13 percent, with at least a year and a half between babies. Nothing is forced. The **Courtship and children** card lists who is single, courting or expecting with these odds, and one switch, **Leave it to them** or **Not now**, holds new courtships and pregnancies off for the hungry or dangerous years. A medic and a birthing kit make a birth much safer.
+
+### A camp on trial
+
+A camp outside the wall shows two things you can watch: hours worked per grown person a day (a fair hand puts in five or six) and what they have eaten from your stores. After a week the card adds a plain word about it. It never says whether they are honest.
+
 ### Standing orders
 
 For a family that builds and then cannot be at the desk, the Family drawer's Daily life block has **Standing orders**: Off (the default), Caretaker or Steward, for the whole place or for each household. They make neglect cost a slice of the output instead of all of it, and they are deliberately worse than playing.
