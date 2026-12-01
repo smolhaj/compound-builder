@@ -47,7 +47,6 @@ export class SceneProps {
   /** How high the roof of the building at (x, z) stands above the ground (set by the cutscene player from the obstacle boxes; 0 = open ground). Flames and smoke start there. */
   roofAt: (x: number, z: number) => number = () => 0;
   private _flameMesh: THREE.InstancedMesh | null = null;
-  private readonly _flameU = { value: 0 };
   private _flagU = { value: 0 };
   private readonly _m = new THREE.Matrix4();
   private readonly _q = new THREE.Quaternion();

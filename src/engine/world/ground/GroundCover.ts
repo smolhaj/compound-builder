@@ -39,6 +39,7 @@ uniform vec4 uSeaA;
 uniform vec4 uSeaB;
 uniform vec4 uSeaC;
 uniform vec4 uSeaD;
+uniform vec4 uRuinG;
 ${DOME_DECL}
 `;
 
@@ -121,6 +122,7 @@ else if (gcIs(10.0)) gcT = mix(gcG * 0.85, vec3(0.34, 0.12, 0.05), gcFall * 0.7 
 else if (gcIs(11.0)) gcT = mix(gcG * vec3(0.75, 0.9, 0.7), vec3(0.28, 0.1, 0.05), gcFall * 0.55);
 // morning frost / winter rime on the blades, snow lying on the tips
 gcT = mix(gcT, vec3(0.6, 0.64, 0.7), clamp(uSeaD.y * 0.55 + uSeaD.w * 0.4, 0.0, 0.7) * smoothstep(0.1, 0.9, position.y));
+gcT = mix(gcT, uRuinG.xyz * (0.7 + 0.6 * aRand), uRuinG.w * ( 1.0 - seDk ) * 0.9);
 vGcTint = gcT;
 vGcSnow = gcStiff ? 0.0 : clamp(gcSnowB * 1.15, 0.0, 1.0) * smoothstep(0.0, 0.6, position.y + 0.15);
 `;
@@ -149,6 +151,7 @@ gcVis *= gcThin(gcD, aRand);
 vec3 transformed = vec3(position) * gcFade * gcVis;
 vGcUv = (vec2(mod(aTile, uGcGrid), floor(aTile / uGcGrid)) + 0.02 + vec2(uv.x, 1.0 - uv.y) * 0.96) / uGcGrid;
 vGcUv.y = 1.0 - vGcUv.y;
+gcT = mix(gcT, uRuinG.xyz * (0.7 + 0.6 * aRand), uRuinG.w * ( 1.0 - seDk ) * 0.8);
 vGcTint = gcT; vGcFlag = 0.0; vGcFlower = vec3(0.0);
 `;
 

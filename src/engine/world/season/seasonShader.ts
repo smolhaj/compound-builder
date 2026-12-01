@@ -40,6 +40,9 @@ const P: V4 = { x: 0.25, y: 0.5, z: 0.75, w: 1 };
 const D: V4 = { x: 0, y: 0, z: 0, w: 0 };
 /** uSeaX = (water lock, 0, 0, 0): the ice age's grip on water (1 = every pond and creek frozen solid and still, whitened). */
 const X: V4 = { x: 0, y: 0, z: 0, w: 0 };
+/** The ruined world's dead foliage (rgb, amount) and dead ground (rgb, amount); both are masked off inside every dome (domeMask.ts). */
+const RT: V4 = { x: 0, y: 0, z: 0, w: 0 };
+const RG: V4 = { x: 0, y: 0, z: 0, w: 0 };
 
 /** Shared uniform objects (assign into shader.uniforms). */
 export const SEASON_UNIFORMS = {
@@ -49,6 +52,8 @@ export const SEASON_UNIFORMS = {
   uSeaP: { value: P },
   uSeaD: { value: D },
   uSeaX: { value: X },
+  uRuinT: { value: RT },
+  uRuinG: { value: RG },
   // the climate-controlled dome interiors (domeMask.ts): a typed array and a plain object, shared by reference like the vec4s above
   ...DOME_UNIFORMS,
 } as const;
@@ -77,6 +82,17 @@ export function writeSeasonExtras(frost: number, mud: number): void {
   D.z = Math.max(0, Math.min(1, mud));
 }
 
+/**
+ * The ruined world outside the domes (game/fx/ruinedWorld.ts): the colour the trees' foliage dies to (`tree`, rgb 0..1 linear + amount), the colour the open
+ * ground dies to (`ground`), and how much of the mountains' snow cap melts or ashes over (`snowKill`, 0..1). All zero = a living world.
+ */
+export function writeRuinUniforms(tree: readonly number[], ground: readonly number[], snowKill: number): void {
+  const c = (x: number | undefined) => (Number.isFinite(x) ? Math.max(0, Math.min(1, x as number)) : 0);
+  RT.x = c(tree[0]); RT.y = c(tree[1]); RT.z = c(tree[2]); RT.w = c(tree[3]);
+  RG.x = c(ground[0]); RG.y = c(ground[1]); RG.z = c(ground[2]); RG.w = c(ground[3]);
+  X.y = c(snowKill);
+}
+
 /** The ice age's grip on water (0-1): the open lead of a fast creek closes and the ice goes white-blue. One value write. */
 export function writeWaterLock(lock: number): void {
   X.x = Math.max(0, Math.min(1, Number.isFinite(lock) ? lock : 0));
@@ -96,6 +112,8 @@ uniform vec4 uSeaC;
 uniform vec4 uSeaP;
 uniform vec4 uSeaD;
 uniform vec4 uSeaX;
+uniform vec4 uRuinT;
+uniform vec4 uRuinG;
 ${DOME_DECL}
 #ifdef SEA_LAWN
 uniform sampler2D uSeaLawn;
@@ -117,6 +135,13 @@ vec4 seaTreeHash(vec2 p) {
 float seaEverFor(vec4 h) { return step(fract(h.y * 5.31 + h.z * 2.17), uSeaD.x); }
 /** Per-tree leaf drop (early droppers lead, stragglers hold on; evergreens keep their leaves). */
 float seaBareFor(vec4 h) { return clamp((uSeaA * (1.0 - seaDomeKv)).y * 1.35 - h.w * 0.35, 0.0, 1.0) * (1.0 - seaEverFor(h)); }
+/** The ruined world's dead foliage: the tree's own lightness, in the dead colour (ash grey, char, frost white, dust), outside the domes only. */
+vec3 seaRuinLeaf(vec3 c, vec4 h) {
+  float a = uRuinT.w * ( 1.0 - seaDomeKv );
+  if ( a < 0.002 ) return c;
+  float k = clamp( dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ) / 0.11, 0.55, 1.3 );
+  return mix( c, uRuinT.xyz * k * ( 0.7 + 0.6 * h.y ), a );
+}
 vec3 seaLeaf(vec3 base, vec4 h) {
   float lum = dot(base, vec3(0.2126, 0.7152, 0.0722));
   float k = clamp(lum / 0.11, 0.65, 1.4);
@@ -143,7 +168,7 @@ vec3 seaLeaf(vec3 base, vec4 h) {
   float b = seaBareFor(h);
   c = mix(c, vec3(0.15, 0.08, 0.03) * k, smoothstep(0.1, 0.6, b) * 0.55);
   c = mix(c, vec3(0.12, 0.10, 0.085) * (0.8 + 0.4 * h.y), smoothstep(0.5, 0.95, b));
-  return c;
+  return seaRuinLeaf(c, h);
 }
 `;
 
@@ -168,6 +193,8 @@ export const SEA_VEG_TREE = /* glsl */`
   float seaBare = 0.0;
   #ifdef SEA_DECID
     seaBare = seaBareFor(seaH);
+  #else
+    seaBare = 0.85 * uRuinT.w * ( 1.0 - seaDomeKv );   // (the ruined world: dead conifers lose most of their needles)
   #endif
   vSeaBare = seaBare;
 `;
@@ -267,7 +294,7 @@ vec3 seaSnowTint = vec3( 1.0 );
   }
 #endif
 #ifndef SEA_VEG
-if ( uSeaB.x + uSeaB.y + uSeaB.z + uSeaB.w + uSeaA.z + uSeaC.x + uSeaD.y + uSeaD.z + uSeaD.w + uSeaDomeI.y > 0.003 ) {
+if ( uSeaB.x + uSeaB.y + uSeaB.z + uSeaB.w + uSeaA.z + uSeaC.x + uSeaD.y + uSeaD.z + uSeaD.w + uSeaDomeI.y + uRuinG.w > 0.003 ) {
   vec3 seN = normalize( ( vec4( normal, 0.0 ) * viewMatrix ).xyz );
   vec3 seP = cameraPosition + ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz;
   float seUp = smoothstep( 0.6, 0.9, seN.y );
@@ -340,13 +367,18 @@ if ( uSeaB.x + uSeaB.y + uSeaB.z + uSeaB.w + uSeaA.z + uSeaC.x + uSeaD.y + uSeaD
     if ( seBumpK > 0.01 && seUp * seaDomeM > 0.5 ) normal = seaLawnBump( - vViewPosition, normal, seHL, 0.9 * seBumpK );
     roughnessFactor = mix( roughnessFactor, 0.97 - 0.2 * seHL + 0.08 * seDryP, seUp * seaDomeM );
     diffuseColor.rgb = mix( diffuseColor.rgb, seLawn * ( 1.14 + 0.24 * seN1 ), seUp * seaDomeM * 0.97 );
-    totalEmissiveRadiance += vec3( 0.006, 0.02, 0.003 ) * ( 0.8 + 0.4 * seN1 ) * ( 1.0 - 0.6 * seLB.y ) * seUp * seaDomeM * uSeaDomeI.w;
+    totalEmissiveRadiance += vec3( 0.006, 0.02, 0.003 ) * ( 1.0 + 4.0 * uRuinG.w ) * ( 0.8 + 0.4 * seN1 ) * ( 1.0 - 0.6 * seLB.y ) * seUp * seaDomeM * uSeaDomeI.w;
 #else
     vec3 seLawn = mix( vec3( 0.05, 0.27, 0.02 ), vec3( 0.17, 0.30, 0.06 ), sePatch * 0.7 );
     diffuseColor.rgb = mix( diffuseColor.rgb, seLawn * ( 0.85 + 0.3 * seN1 ) * seBlade * ( 1.0 - 0.6 * seLB.y ), seUp * seaDomeM * 0.95 );
     totalEmissiveRadiance += vec3( 0.008, 0.05, 0.004 ) * ( 0.8 + 0.4 * seN1 ) * ( 1.0 - 0.6 * seLB.y ) * seUp * seaDomeM * uSeaDomeI.w;
 #endif   // (by daylight, so a night interior is dark; keeps the grass green under the cold grade)
 #endif
+  }
+  // the ruined world: living green ground (lawns, yards, fields outside the domes) dies to the world's dead colour (ash, char, frost, dust)
+  if ( uRuinG.w > 0.002 ) {
+    float seRk = uRuinG.w * ( 1.0 - seaDomeM ) * clamp( seGreen * 1.6, 0.0, 1.0 );
+    diffuseColor.rgb = mix( diffuseColor.rgb, uRuinG.xyz * ( 0.8 + 0.4 * seN1 ), seRk );
   }
   // Fallen leaves: drifts on lawns, along curbs and in road gutters
   if ( seLB.w > 0.003 ) {
@@ -488,7 +520,18 @@ export function seasonIceGlsl(worldPos: string, openWater = '0.0', iceExpr = 'uS
  * per-tree seasonal color. Call from the material's onBeforeCompile.
  */
 export function applySeasonToFarTrees(shader: { uniforms: Record<string, THREE.IUniform>; vertexShader: string }, deciduous: boolean): void {
-  if (!deciduous) return;
+  if (!deciduous) {
+    // evergreen far trees keep their colour through the seasons, but the ruined world kills them too (uRuinT)
+    Object.assign(shader.uniforms, SEASON_UNIFORMS);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\n' + SEA_DECL + SEA_LEAF_FUNCS)
+      .replace('#include <color_vertex>', /* glsl */`#include <color_vertex>
+        #if defined( USE_INSTANCING )
+          { float ruA = uRuinT.w; vec3 ruC = vColor.rgb; float ruL = clamp( dot( ruC, vec3( 0.2126, 0.7152, 0.0722 ) ) / 0.11, 0.5, 1.3 );
+            vColor.rgb = mix( ruC, uRuinT.xyz * ruL * ( 0.8 + 0.4 * seaTreeHash( instanceMatrix[3].xz ).y ), ruA ); }
+        #endif`);
+    return;
+  }
   Object.assign(shader.uniforms, SEASON_UNIFORMS);
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\n' + SEA_DECL + SEA_LEAF_FUNCS)
