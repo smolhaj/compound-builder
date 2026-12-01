@@ -6,6 +6,8 @@ import { useState } from 'react';
 import { useGameStore } from '../store/gameStore';
 import { askOf } from '../sim/threatChains';
 import { hireCost, hireProblem, sinksOf } from '../sim/moneySinks';
+import { buyoutProblem, buyoutQuote, freightProblem, freightQuote, mercHireProblem, mercQuote, wealthOf } from '../sim/lastResort';
+import { openCaptives } from '../sim/rescue';
 import { fuelIndex, ammoIndex } from '../sim/priceDrift';
 import { Hint, Note, Row } from './hud/common';
 import { DIM, TONE, btn } from './hud/style';
@@ -26,6 +28,35 @@ export function ChainAsk() {
         {v.options.map(o => <button key={o.id} style={{ ...btn(o.id !== v.def), textAlign: 'left' }} disabled={o.usd > g.game.money} title={o.hint} onClick={() => setSaid(g.answerChain(o.id))}>{o.label}{o.usd > g.game.money ? ' (cannot afford)' : ''}<span style={{ color: DIM, fontSize: 11 }}> {o.hint}</span></button>)}
       </div>
       <div style={{ color: DIM, fontSize: 11.5, marginTop: 3 }}>{v.daysLeft} {v.daysLeft === 1 ? 'day' : 'days'} to decide. Silence is an answer: {v.options.find(o => o.id === v.def)?.label.toLowerCase()}.</div>
+    </div>
+  );
+}
+
+/** Cash into survival at punishing prices, once the ordinary ways are gone (sim/lastResort.ts). Shown only when something can be bought or has been. */
+export function LastResort() {
+  const g = useGameStore();
+  const game = g.game, w = wealthOf(game);
+  const freight = freightProblem(game), merc = mercHireProblem(game);
+  const caps = openCaptives(game).filter(c => c.known !== 'dead' && !w.bought.includes(c.pid));
+  const live = !freight || !merc || caps.length > 0 || w.spent > 0;
+  if (!live) return null;
+  const name = (pid: string) => game.people.find(p => p.id === pid)?.first ?? 'them';
+  return (
+    <div data-testid="last-resort">
+      <Hint more="When the shops, the bank and the agencies are gone, money still buys a way out, at a steep price: a convoy of canned food, a month of hired guns, a broker for a person a crew is holding. Each has a cap, and a broker can fail.">Last resorts: cash for survival, at a steep price.</Hint>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginTop: 3 }}>
+        <span style={{ color: DIM }}>Food convoy (30 days)</span>
+        <button style={btn(!freight)} disabled={!!freight} title={freight ?? `A hauler brings a month of canned food in ${6} days`} onClick={() => g.buyFreight()}>{usd(freightQuote(game))}</button>
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginTop: 3 }}>
+        <span style={{ color: DIM }}>Hired gun (30 days)</span>
+        <button style={btn(!merc)} disabled={!!merc} title={merc ?? 'A contract guard on the gate for a month, paid up front'} onClick={() => g.hireMerc()}>{usd(mercQuote(game))}</button>
+      </div>
+      {caps.map(c => { const why = buyoutProblem(game, c.pid); return (
+        <div key={c.pid} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginTop: 3 }}>
+          <span style={{ color: DIM }}>Broker for {name(c.pid)}</span>
+          <button style={btn(!why)} disabled={!!why} title={why ?? 'One try. If it fails the money is gone and the crew will not deal again.'} onClick={() => g.buyOutCaptive(c.pid)}>{usd(buyoutQuote(game, c.pid))}</button>
+        </div>); })}
     </div>
   );
 }

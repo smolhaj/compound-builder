@@ -192,7 +192,7 @@ export function insiderDay(s: GameState): string[] {
       }
       continue;
     }
-    if (isVetted(g)) continue;
+    if (isVetted(g) || g.until != null) continue;   // (a hired gun is on a prepaid term: nothing to buy)
     // bought since
     if (!g.plant && !g.turned && r() < turnChance(g.loyalty)) g.turned = true;
     if (!isThreat(g)) continue;
