@@ -51,7 +51,7 @@ export function FleetPanel() {
             <span>{vehicleName(game, v)}</span>
             <span style={{ color: st.tone ? TONE[st.tone] : DIM }}>{st.text}</span>
           </div>
-          <div style={{ fontSize: 11, color: DIM }}>
+          <div style={{ fontSize: 12, color: DIM }}>
             {Math.round(v.mileage).toLocaleString('en-US')} mi · {Math.round(v.condition * 100)}%{def.tankL > 0 ? ` · ${litersText(v.fuel)} of ${litersText(def.tankL)}` : ''} · {parkedText(game, v.id)}
           </div>
           {def.tankL > 0 && runs(v) && fuelPct < 0.5 && <Note tone={fuelPct < 0.15 ? 'bad' : 'warn'}>Tank low.</Note>}
@@ -89,7 +89,7 @@ export function FleetPanel() {
             <Row label="Time to leave" value={`${bo.hours} h${bo.covered ? ', under cover' : bo.mode === 'foot' ? '' : ', in plain view'}`} />
             {bo.miles > 0 && <Row label="Time on the road" value={bo.route.travelHours >= 48 ? `${pluralize(Math.round(bo.route.travelHours / 24), 'day')}` : `${bo.route.travelHours} h`} />}
             <Row label="Route risk" value={`${Math.round(bo.route.risk * 100)}% · ${bo.route.level}`} tone={bo.route.level === 'high' ? 'bad' : bo.route.level === 'moderate' ? 'warn' : 'good'} title="Chance something goes wrong on the way: a late arrival, a robbery, or worse" />
-            {bo.route.legs.filter(l => l.risk >= 0.03).map(l => <div key={l.id} style={{ fontSize: 11, color: DIM }} title={l.why}>{Math.round(l.risk * 100)}% {l.name}: {l.why}</div>)}
+            {bo.route.legs.filter(l => l.risk >= 0.03).map(l => <div key={l.id} style={{ fontSize: 12, color: DIM }} title={l.why}>{Math.round(l.risk * 100)}% {l.name}: {l.why}</div>)}
             {bo.mode === 'vehicle' && bo.route.vehicleBlocked && <Note tone="bad">No vehicle gets out: {bo.route.vehicleBlocked}. {game.stock.bugout_bag ? 'Go on foot.' : 'A bug-out bag each would let the family walk.'}</Note>}
             <Note tone="bad">Bugging out ends this run. {bo.going.length} go ({bo.going.map(p => p.first).join(', ')}); {bo.left.length ? `${bo.left.map(p => p.first).join(', ')} stay behind. ` : ''}{bo.dest === 'cache' ? 'Two weeks of food and water wait in the cache.' : bo.dest === 'town' ? 'The town house is kept for exactly this.' : 'With nowhere to go the road is the only plan.'}</Note>
             <div style={{ display: 'flex', gap: 6 }}>

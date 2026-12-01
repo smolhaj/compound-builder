@@ -17,6 +17,7 @@ import { useOverlayPlan } from '../feel/useOverlayPlan';
 import { topTier } from '../../sim/overlayQueue';
 import { useWindowSize } from './drawerHooks';
 import { feedOf } from '../../sim/felt/feed';
+import { issuesShownBy } from '../../sim/issueIds';
 
 const FEED_GLYPH = ['', '', T.glyph.warn, T.glyph.bad] as const;
 
@@ -41,14 +42,16 @@ export function WhatToDoCard({ chip = false }: { chip?: boolean } = {}) {
   const [cache] = useState(boardCache);
   const memo = useRef<{ k: string; v: WhatToDo } | null>(null);
   const game = g.game;
-  const k = todoKey(game, `${closed}|${goalMem.seen.length}|${goalMem.done.length}`);
+  const openDrawer = useDrawerStore(d => d.open), openPage = useDrawerStore(d => (d.open ? d.pages[d.open] : undefined));
+  const hide = useMemo(() => issuesShownBy(openDrawer, openPage), [openDrawer, openPage]);
+  const k = todoKey(game, `${closed}|${goalMem.seen.length}|${goalMem.done.length}|${[...hide].length}${openDrawer ?? ''}`);
   const todo = useMemo(() => {
     if (memo.current?.k === k) return memo.current.v;
-    const v = whatToDo(game, { drive, goalMem, goalsClosed: closed, board: cache(game, drive) });
+    const v = whatToDo(game, { drive, goalMem, goalsClosed: closed, board: cache(game, drive), hide });
     memo.current = { k, v };
     return v;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [k, drive]);
+  }, [k, drive, hide]);
   // the newest line of "What's different" (the Board's Feed page has all of them), once the world has been hit
   const d = game.disaster, feed = d.kind && game.clock.t >= d.hitAt ? feedOf(game) : undefined;
   const feedLines = (feed?.lines ?? []).filter(l => l.id !== 'radio.digest'), top = feedLines[0];

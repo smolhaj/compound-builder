@@ -46,13 +46,13 @@ export function SaveMenu() {
       {open && <div style={{ ...panel, position: 'absolute', top: 'calc(100% + 8px)', left: 0, width: 190, display: 'flex', flexDirection: 'column', gap: 6, whiteSpace: 'normal', background: 'rgba(20,22,18,0.95)', border: `1px solid ${LINE}` }}>
         {incoming ? <>
           <span>Replace this game with the {incoming.lineage.family} save?</span>
-          {warn && <span style={{ color: TONE.warn, fontSize: 11.5 }}>{warn}</span>}
+          {warn && <span style={{ color: TONE.warn, fontSize: 12 }}>{warn}</span>}
           <span style={{ display: 'flex', gap: 6 }}><button style={btn(true)} onClick={replace}>Replace</button><button style={btn()} onClick={close}>Cancel</button></span>
         </> : <>
           <button style={btn()} onClick={doExport}>Export save</button>
           <button style={btn()} onClick={() => file.current?.click()}>Import save</button>
-          {msg && <span style={{ color: TONE.bad, fontSize: 11.5 }}>{msg}</span>}
-          {!msg && <span style={{ color: DIM, fontSize: 11 }}>.json file</span>}
+          {msg && <span style={{ color: TONE.bad, fontSize: 12 }}>{msg}</span>}
+          {!msg && <span style={{ color: DIM, fontSize: 12 }}>.json file</span>}
         </>}
         <input ref={file} type="file" accept=".json,application/json" style={{ display: 'none' }} onChange={e => { void onFile(e.target.files?.[0]); e.target.value = ''; }} />
       </div>}

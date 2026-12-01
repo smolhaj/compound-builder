@@ -12,6 +12,7 @@ import { firstHour, type FirstHour, type GoalAct, type GoalMemory } from './firs
 import { feltChain } from './felt/goalLib';
 import { suggestions, type Suggestion } from './guidance';
 import { OP_COVERED } from './operational';
+import { issueOf } from './issueIds';
 import { orderProblem, orderShortfall } from './economy';
 import { usdShort } from './spendGuard';
 import { KIT } from '../game/buildkit/kit';
@@ -52,6 +53,8 @@ export interface TodoCtx {
   feltOff?: string | null;
   /** A board already worked out for this state (the HUD caches one). */
   board?: CompoundBoard;
+  /** Issues an open panel already lists (sim/issueIds.ts): their rows are left out, the panel has them. */
+  hide?: ReadonlySet<string>;
 }
 
 /** Rows on the card: the top one and two follow-ups. */
@@ -163,6 +166,7 @@ export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
   const seenAct = new Set<string>(), seenTitle = new Set<string>(), rows: TodoRow[] = [];
   let dropped = 0;
   for (const r of all) {
+    if (ctx.hide?.has(issueOf(r.id))) continue;
     const k = actKey(r.act?.act), t = r.title.toLowerCase();
     if ((k && seenAct.has(k)) || seenTitle.has(t)) { dropped++; continue; }
     if (k) seenAct.add(k); seenTitle.add(t); rows.push(r);

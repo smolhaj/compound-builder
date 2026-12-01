@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent as RPointer
 import { LONG_PRESS_MS, PRESS_SLOP } from './cardLayout';
 
 /** Open / close behavior shared by the hover cards: hover, keyboard focus, touch long press, tap-away, Esc. */
-export function useCardOpen(delay: number, hostRef: React.RefObject<HTMLElement | null>, cardRef: React.RefObject<HTMLElement | null>) {
+export function useCardOpen(delay: number, hostRef: React.RefObject<HTMLElement | null>, cardRef: React.RefObject<HTMLElement | null>, touch = true) {
   const [open, setOpen] = useState(false);
   const on = useRef<ReturnType<typeof setTimeout>>(undefined), off = useRef<ReturnType<typeof setTimeout>>(undefined), press = useRef<ReturnType<typeof setTimeout>>(undefined);
   const down = useRef<{ x: number; y: number } | null>(null), swallow = useRef(false), touched = useRef(false);
@@ -23,7 +23,7 @@ export function useCardOpen(delay: number, hostRef: React.RefObject<HTMLElement 
     onFocus: (e: React.FocusEvent) => { if (!touched.current && (e.target as HTMLElement).matches?.(':focus-visible')) show(); },
     onBlur: (e: React.FocusEvent) => { if (!hostRef.current?.contains(e.relatedTarget as Node)) hide(true); },
     onPointerDown: (e: RPointerEvent) => {
-      if (e.pointerType !== 'touch') return;
+      if (e.pointerType !== 'touch' || !touch) return;
       down.current = { x: e.clientX, y: e.clientY }; clearTimeout(press.current);
       press.current = setTimeout(() => { clear(); touched.current = true; swallow.current = true; setOpen(true); }, LONG_PRESS_MS);
     },

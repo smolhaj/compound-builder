@@ -15,7 +15,7 @@ import { DIM } from './hud/style';
 import { whereText } from './kinText';
 import { pluralize } from '../sim/words';
 
-const btn = (primary = false) => ({ padding: '2px 7px', borderRadius: 6, border: 0, cursor: 'pointer', background: primary ? '#d8c9a0' : '#3a3d34', color: primary ? '#1c1d18' : '#eee', fontSize: 11.5 } as const);
+const btn = (primary = false) => ({ padding: '2px 7px', borderRadius: 6, border: 0, cursor: 'pointer', background: primary ? '#d8c9a0' : '#3a3d34', color: primary ? '#1c1d18' : '#eee', fontSize: 12 } as const);
 
 export function NewcomersPanel() {
   const g = useGameStore();
@@ -53,14 +53,14 @@ export function NewcomersPanel() {
         return <div key={b.id} style={{ padding: '4px 0', borderTop: '1px solid rgba(255,255,255,0.07)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
             <span>{p.first} {p.last}, {p.age}</span>
-            <span style={{ color: DIM, fontSize: 11 }}>{originLabel(game, p)}{b.guestUntil != null ? ` · ${Math.max(0, b.guestUntil - day)} more days` : ''}</span>
+            <span style={{ color: DIM, fontSize: 12 }}>{originLabel(game, p)}{b.guestUntil != null ? ` · ${Math.max(0, b.guestUntil - day)} more days` : ''}</span>
           </div>
-          <div style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 11, marginTop: 2 }}>
+          <div style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12, marginTop: 2 }}>
             <span style={{ color: DIM, width: 34 }}>loyalty</span>
             <div title={`Loyalty ${Math.round(bar)}: ${loyaltyWord(b.loyalty)}`} style={{ flex: 1, height: 4, background: '#333', borderRadius: 2 }}><div style={{ width: `${bar}%`, height: '100%', background: bar >= 60 ? '#9cc070' : bar >= 30 ? '#e0b050' : '#e06a50', borderRadius: 2 }} /></div>
             <span style={{ width: 84, textAlign: 'right', color: DIM }}>{loyaltyWord(b.loyalty)}</span>
           </div>
-          <div style={{ fontSize: 11, color: DIM, marginTop: 2 }}>{whereText(game, p.id)} · {trustWord(b, day)}</div>
+          <div style={{ fontSize: 12, color: DIM, marginTop: 2 }}>{whereText(game, p.id)} · {trustWord(b, day)}</div>
           {b.tells.slice(-2).map((t, k) => <Note key={k} tone={b.revealed && (b.secret === 'thief' || b.secret === 'scout' || b.secret === 'lazy') ? 'warn' : undefined}>{t}</Note>)}
           <div style={{ display: 'flex', gap: 4, marginTop: 3, flexWrap: 'wrap' }}>
             {b.kind !== 'guest' && <button style={btn()} disabled={!opts.length} title={opts.length ? 'A building of their own: a door to close, and a better night' : 'No home with enough beds left (build a cottage or a guest house)'} onClick={() => setPick(pick === b.id ? null : b.id)}>Give {solo ? `${p.first} ` : mates.length > 1 ? 'them ' : ''}a place{opts.length ? '' : ' (none free)'}</button>}

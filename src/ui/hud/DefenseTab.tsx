@@ -51,8 +51,8 @@ function CheckRow({ c }: { c: Check }) {
   return <div title={c.detail} style={{ display: 'flex', gap: 6, padding: '2px 0', alignItems: 'baseline' }}>
     <span style={{ color: TONE[c.tone], width: 14, textAlign: 'center' }}>{c.ok ? '✓' : '✕'}</span>
     <span style={{ flex: 1 }}>{c.label}</span>
-    <span style={{ color: DIM, fontSize: 11.5, textAlign: 'right', maxWidth: '55%', overflowWrap: 'anywhere' }} title={c.detail}>{c.detail}</span>
-    {dog && <button style={{ ...btn(), padding: '1px 6px', fontSize: 11 }} title="Put this dog on a post at the line, or keep it inside with the family" onClick={() => money(g => { const d = g.dogs.find(x => x.id === dog); return d ? setGuard(g, dog, !d.guard) : null; })}>{c.detail.startsWith('on the post') ? 'bring in' : 'post'}</button>}
+    <span style={{ color: DIM, fontSize: 12, textAlign: 'right', maxWidth: '55%', overflowWrap: 'anywhere' }} title={c.detail}>{c.detail}</span>
+    {dog && <button style={{ ...btn(), padding: '1px 6px', fontSize: 12 }} title="Put this dog on a post at the line, or keep it inside with the family" onClick={() => money(g => { const d = g.dogs.find(x => x.id === dog); return d ? setGuard(g, dog, !d.guard) : null; })}>{c.detail.startsWith('on the post') ? 'bring in' : 'post'}</button>}
   </div>;
 }
 
@@ -87,15 +87,15 @@ function GuardsSection() {
       const state = isVetted(g) ? 'cleared: loyal for good' : g.vet === 'pending' ? `check back in ${Math.max(1, Math.ceil((g.vetDue ?? 0) - game.clock.t))} d` : g.vet === 'flagged' ? 'check found something' : 'not vetted';
       return <div key={g.id} data-testid="guard-row" style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12, padding: '2px 0' }}>
         <span style={{ flex: 1 }} title={`Loyalty ${l}: ${loyaltyWord(l)}. Low pay and low loyalty make an unvetted man easy to buy; a cleared man cannot be.`}>{g.name} · {String(g.shift).padStart(2, '0')}:00 · <span style={{ color: l >= 55 ? TONE.good : l >= 40 ? TONE.warn : TONE.bad }}>{loyaltyWord(l)} ({l})</span> · <span style={{ color: isVetted(g) ? TONE.good : g.vet === 'flagged' ? TONE.bad : DIM }}>{state}</span></span>
-        <button style={{ ...btn(!vp), padding: '1px 6px', fontSize: 11 }} disabled={!!vp} title={vp ?? `Background check: $${INSIDER.VET_COST} and ${pluralize(INSIDER.VET_DAYS, 'day')}. It finds a man working for someone else nine times in ten; a cleared man is loyal for good.`} onClick={() => setMsg(money(d => startVet(d, g.id)))}>Vet · ${INSIDER.VET_COST}</button>
-        <button style={{ ...btn(true), padding: '1px 6px', fontSize: 11 }} onClick={() => money(d => { dismissGuard(d, g.id); return null; })}>Let go</button>
+        <button style={{ ...btn(!vp), padding: '1px 6px', fontSize: 12 }} disabled={!!vp} title={vp ?? `Background check: $${INSIDER.VET_COST} and ${pluralize(INSIDER.VET_DAYS, 'day')}. It finds a man working for someone else nine times in ten; a cleared man is loyal for good.`} onClick={() => setMsg(money(d => startVet(d, g.id)))}>Vet · ${INSIDER.VET_COST}</button>
+        <button style={{ ...btn(true), padding: '1px 6px', fontSize: 12 }} onClick={() => money(d => { dismissGuard(d, g.id); return null; })}>Let go</button>
       </div>;
     })}
     {last && n === 0 && <Note tone="warn">{last.name} was the last to quit (day {last.day}). The guards are gone for good.</Note>}
     {last && n > 0 && <Note tone="warn">{last.name} quit on day {last.day}; {n} left.</Note>}
     <div style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12 }} title="Pay against the agency rate. Below it, loyalty falls and an unvetted guard can be bought; above it, loyalty rises. Cleared guards are loyal either way.">
       <span style={{ color: DIM }}>Wage</span>
-      {(Object.keys(WAGE) as WageTier[]).map(w => <button key={w} style={{ ...btn(wage === w), padding: '1px 6px', fontSize: 11 }} onClick={() => setG(G => { G.wage = w; })}>{WAGE[w].name}</button>)}
+      {(Object.keys(WAGE) as WageTier[]).map(w => <button key={w} style={{ ...btn(wage === w), padding: '1px 6px', fontSize: 12 }} onClick={() => setG(G => { G.wage = w; })}>{WAGE[w].name}</button>)}
       <label style={{ marginLeft: 'auto' }} title={`Order a background check on every new hire (+$${INSIDER.VET_COST}, ${pluralize(INSIDER.VET_DAYS, 'day')})`}><input type="checkbox" checked={vetNew} onChange={e => setG(G => { G.vetNew = e.target.checked; })} /> Vet new hires</label>
     </div>
     <div style={{ display: 'flex', gap: 6 }}>
@@ -134,7 +134,7 @@ export function DefenseTab() {
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
         <span style={{ fontSize: 30, fontWeight: 700, color: TONE[d.tone] }}>{d.score}</span>
         <span style={{ fontSize: 15, color: TONE[d.tone] }}>{d.label}</span>
-        <span style={{ color: DIM, fontSize: 11.5 }}>of 100</span>
+        <span style={{ color: DIM, fontSize: 12 }}>of 100</span>
       </div>
       <Row label="Keeps people out" value={`${Math.round(d.barrier)}%`} tone={d.barrier >= 65 ? 'good' : d.barrier >= 35 ? 'warn' : 'bad'} title="How hard the walls, gates and bars stop a crew, as the gate card and the battle read it" />
       <Row label="Early warning" title="How early you would notice a crew coming: watch posts, towers, cameras, dogs and a clear view of the road" value={`${Math.round(d.detection)}%`} tone={d.detection >= 60 ? 'good' : d.detection >= 35 ? 'warn' : 'bad'} />

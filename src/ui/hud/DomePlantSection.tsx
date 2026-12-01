@@ -42,9 +42,9 @@ export function DomePlantSection({ v }: { v: DomeView }) {
         const why = bank && !has ? sparesProblem(game, u.kind, id) : null, cost = bank ? spareBill(game, u.kind, id) : null;
         return <div key={u.id} data-testid={`plant-unit-${u.id}`} style={{ borderLeft: `3px solid ${TONE[c.tone]}`, paddingLeft: 8 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}><b>{u.name}</b><span style={{ color: TONE[c.tone] }}>{c.word}</span></div>
-          <div style={{ fontSize: 11.5, color: DIM }}>{PLACE_NAME[u.place][0].toUpperCase() + PLACE_NAME[u.place].slice(1)}{bank ? (has ? ' · second unit fitted (N+1)' : ' · no second unit') : ''}</div>
-          {line && <div style={{ fontSize: 11.5, color: TONE[c.tone] }}>{line}</div>}
-          {job && spec && <div style={{ fontSize: 11.5, color: DIM }}>
+          <div style={{ fontSize: 12, color: DIM }}>{PLACE_NAME[u.place][0].toUpperCase() + PLACE_NAME[u.place].slice(1)}{bank ? (has ? ' · second unit fitted (N+1)' : ' · no second unit') : ''}</div>
+          {line && <div style={{ fontSize: 12, color: TONE[c.tone] }}>{line}</div>}
+          {job && spec && <div style={{ fontSize: 12, color: DIM }}>
             Repair: {Object.entries(job.bill).map(([m, n]) => `${n} ${MATERIALS[m as keyof typeof MATERIALS]?.name.toLowerCase() ?? m}`).join(', ')}; {spec.hours} h of work{job.supplied || jobReady(game, job) ? '' : ' (parts missing)'}; {wait > 0 ? `parts on order, about ${pluralize(wait, 'day')}` : jobReady(game, job) ? `${Math.max(0, Math.round(job.hours - job.done))} h to go` : 'waiting on the parts'}.
             {q !== null && <> <button data-testid={`plant-rush-${u.id}`} style={{ ...btn(), padding: '1px 7px', marginLeft: 4 }} title="A contractor brings the parts and a crew and finishes it now, at a premium." onClick={() => act(x => rushPlantJob(x, job.id, id))}>Rush a contractor · {usd(q)}</button></>}
           </div>}

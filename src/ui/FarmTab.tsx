@@ -72,16 +72,16 @@ function SeasonView({ game }: { game: GameState }) {
       {now.length === 0 && <Note>A quiet stretch. Nothing on the calendar for the next three weeks.</Note>}
       {now.map(d => <div key={d.item.id} style={{ fontSize: 12, padding: '2px 0', display: 'flex', gap: 6 }}>
         <span style={{ width: 8, height: 8, borderRadius: 4, background: GROUP_COLOR[d.item.group], marginTop: 4, flex: 'none', opacity: d.state === 'now' ? 1 : 0.45 }} />
-        <span><b style={{ fontWeight: 600 }}>{d.item.label}</b> <span style={{ color: d.state === 'now' ? TONE.good : DIM }}>{d.state === 'now' ? 'on now' : `starts in ${pluralize(d.days, 'day')}`}</span><br /><span style={{ color: DIM, fontSize: 11 }}>{d.item.note}</span></span>
+        <span><b style={{ fontWeight: 600 }}>{d.item.label}</b> <span style={{ color: d.state === 'now' ? TONE.good : DIM }}>{d.state === 'now' ? 'on now' : `starts in ${pluralize(d.days, 'day')}`}</span><br /><span style={{ color: DIM, fontSize: 12 }}>{d.item.note}</span></span>
       </div>)}
     </Section>
     <Section title="The year">
-      <div style={{ display: 'grid', gridTemplateColumns: 'auto repeat(12, 1fr)', gap: '1px 1px', fontSize: 9.5, alignItems: 'center' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'auto repeat(12, 1fr)', gap: '1px 1px', fontSize: 12, alignItems: 'center' }}>
         <span />
         {MONTH_NAMES.map((m, i) => <span key={m} style={{ textAlign: 'center', color: i === cur ? '#fff' : DIM, fontWeight: i === cur ? 700 : 400 }}>{m[0]}</span>)}
         {items.map(it => <FragmentRow key={it.id} label={it.label} color={GROUP_COLOR[it.group]} cells={MONTH_NAMES.map((_, m) => span(it.from, it.to, m))} cur={cur} />)}
       </div>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 5, fontSize: 10.5, color: DIM }}>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 5, fontSize: 12, color: DIM }}>
         {(Object.keys(GROUP_NAME) as CalGroup[]).map(g => <span key={g}><span style={{ display: 'inline-block', width: 8, height: 8, background: GROUP_COLOR[g], marginRight: 3, borderRadius: 2 }} />{GROUP_NAME[g]}</span>)}
       </div>
     </Section>
@@ -93,7 +93,7 @@ const shortLabel = (l: string): string => l.split(':')[0].replace('Jars, dryer a
 
 function FragmentRow({ label, color, cells, cur }: { label: string; color: string; cells: number[]; cur: number }): ReactNode {
   return <>
-    <span style={{ fontSize: 10.5, color: DIM, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 92, paddingRight: 3 }} title={label}>{shortLabel(label)}</span>
+    <span style={{ fontSize: 12, color: DIM, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 92, paddingRight: 3 }} title={label}>{shortLabel(label)}</span>
     {cells.map((c, i) => <span key={i} style={{ height: 11, background: c > 0 ? color : 'rgba(255,255,255,0.04)', opacity: c > 0 ? 0.35 + 0.65 * c : 1, outline: i === cur ? '1px solid rgba(255,255,255,0.5)' : undefined }} />)}
   </>;
 }
@@ -116,12 +116,12 @@ function FieldsView({ game }: { game: GameState }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <span style={{ width: 54, color: DIM }}>Field {i + 1}</span>
             <button style={{ ...btn(r.pinned), minWidth: 74 }} title={`${CROPS[r.crop].note}. Click to cycle: Auto, potatoes, beans, wheat, rest.`} onClick={next}>{CROPS[r.crop].name}{r.pinned ? '' : ' · auto'}</button>
-            <span style={{ color: DIM, fontSize: 11 }}>after {r.prev ? CROPS[r.prev].name.toLowerCase() : 'nothing'}</span>
+            <span style={{ color: DIM, fontSize: 12 }}>after {r.prev ? CROPS[r.prev].name.toLowerCase() : 'nothing'}</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 2 }}>
-            <span style={{ width: 54, color: DIM, fontSize: 11 }}>soil</span>
+            <span style={{ width: 54, color: DIM, fontSize: 12 }}>soil</span>
             <Bar v={r.fert / 1.45} color={r.fert < 0.8 ? TONE.bad : r.fert < 0.95 ? TONE.warn : '#9cc070'} title={`Fertility ${Math.round(r.fert * 100)}%`} />
-            <span style={{ fontSize: 11, fontVariantNumeric: 'tabular-nums', width: 82, textAlign: 'right' }} title="This year's crop against an average field">{r.weedy ? `weedy ×${r.factor.total.toFixed(2)}` : r.factor.sown ? `crop ×${r.factor.total.toFixed(2)}` : r.crop === 'rest' ? 'resting' : 'not sown'}</span>
+            <span style={{ fontSize: 12, fontVariantNumeric: 'tabular-nums', width: 82, textAlign: 'right' }} title="This year's crop against an average field">{r.weedy ? `weedy ×${r.factor.total.toFixed(2)}` : r.factor.sown ? `crop ×${r.factor.total.toFixed(2)}` : r.crop === 'rest' ? 'resting' : 'not sown'}</span>
           </div>
           {r.note && <Note tone={r.weedy ? 'bad' : 'warn'}>{r.note}</Note>}
         </div>;
@@ -178,9 +178,9 @@ function KitchenView({ game }: { game: GameState }) {
   return <>
     <Section title="Preserving the harvest">
       {ms.map(m => <div key={m.method} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, padding: '1px 0' }}>
-        <span title={m.why ?? undefined}>{m.name} <span style={{ color: m.why ? TONE.warn : DIM, fontSize: 11 }}>{m.why ? m.why : `${m.per} ${m.unit} a day`}</span></span>
+        <span title={m.why ?? undefined}>{m.name} <span style={{ color: m.why ? TONE.warn : DIM, fontSize: 12 }}>{m.why ? m.why : `${m.per} ${m.unit} a day`}</span></span>
         <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-          <span style={{ fontSize: 11, color: DIM, fontVariantNumeric: 'tabular-nums' }}>{m.yearKcal > 0 ? `${k(m.yearKcal)} this year` : ''}</span>
+          <span style={{ fontSize: 12, color: DIM, fontVariantNumeric: 'tabular-nums' }}>{m.yearKcal > 0 ? `${k(m.yearKcal)} this year` : ''}</span>
           <button style={btn(!m.off)} title="Turn this method on or off" onClick={() => g.money(d => { toggleMethod(d, m.method); return null; })}>{m.off ? 'off' : 'on'}</button>
         </span>
       </div>)}
@@ -188,8 +188,8 @@ function KitchenView({ game }: { game: GameState }) {
       <Note>Jars need lids and a pressure canner for anything but tomatoes, fruit and pickles. Drying, crocks and salt need no lids and (on a sunny day) no power.</Note>
     </Section>
     <Section title="Storage">
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 86, color: DIM }}>Cellar bins</span><Bar v={cap ? cellarKcal(game) / cap : 0} color="#c8a060" title={`${k(cellarKcal(game))} of ${k(cap)}`} /><span style={{ fontSize: 11, width: 70, textAlign: 'right' }}>{cap ? `${Math.round(cellarKcal(game) / cap * 100)}%` : 'no cellar'}</span></div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 86, color: DIM }}>Pantry shelves</span><Bar v={room ? Math.min(1.2, load / room) / 1.2 : 0} color={overflow(game) > 0.05 ? TONE.warn : '#9cc070'} title={`${k(load)} of ${k(room)} of shelf room`} /><span style={{ fontSize: 11, width: 70, textAlign: 'right' }}>{room ? `${Math.round(load / room * 100)}%` : '—'}</span></div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 86, color: DIM }}>Cellar bins</span><Bar v={cap ? cellarKcal(game) / cap : 0} color="#c8a060" title={`${k(cellarKcal(game))} of ${k(cap)}`} /><span style={{ fontSize: 12, width: 70, textAlign: 'right' }}>{cap ? `${Math.round(cellarKcal(game) / cap * 100)}%` : 'no cellar'}</span></div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 86, color: DIM }}>Pantry shelves</span><Bar v={room ? Math.min(1.2, load / room) / 1.2 : 0} color={overflow(game) > 0.05 ? TONE.warn : '#9cc070'} title={`${k(load)} of ${k(room)} of shelf room`} /><span style={{ fontSize: 12, width: 70, textAlign: 'right' }}>{room ? `${Math.round(load / room * 100)}%` : '—'}</span></div>
       {cap > 0 && <Row label="Cellar temperature" value={`${tempText(cellarTempC(game))}`} />}
       <Row label="Jars on the shelf" value={`${foodUnits(game, 'home_canned').toFixed(1)} cases`} />
     </Section>
@@ -197,13 +197,13 @@ function KitchenView({ game }: { game: GameState }) {
       <Row label="Hygiene supplies" value={`${game.stock.hygiene.toFixed(1)} person-months`} title="Soap, paper, toothpaste. Out of soap the house gets sick" />
       {(() => { const why = soapProblem(game); return <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1 }}>
         <button style={{ ...btn(!why), opacity: why ? 0.55 : 1 }} disabled={!!why} title={why ?? `A pail of lard and half a face cord of firewood make ${SOAP.hygiene}+ person-months of soap`} onClick={() => g.money(d => makeSoap(d))}>Boil a batch of soap</button>
-        {why && <span style={{ fontSize: 10.5, color: DIM, maxWidth: 220, lineHeight: 1.25 }}>{why[0].toUpperCase() + why.slice(1)}</span>}
+        {why && <span style={{ fontSize: 12, color: DIM, maxWidth: 220, lineHeight: 1.25 }}>{why[0].toUpperCase() + why.slice(1)}</span>}
       </span>; })()}
     </Section>
     <Section title="The table">
       <Row label="Quality" value={`${Math.round(kt.quality * 100)}%`} tone={kt.quality >= 0.55 ? 'good' : kt.quality < 0.4 ? 'warn' : undefined} title="Best three dishes the pantry can make, salt, herbs and bread" />
       {kt.dishes.length > 0 && <Note>On the table: {kt.dishes.join(', ')}.</Note>}
-      {dl.map(l => <div key={l.dish.id} style={{ fontSize: 11.5, display: 'flex', justifyContent: 'space-between', gap: 6, color: l.ok ? undefined : DIM, opacity: l.ok ? 1 : 0.7 }}>
+      {dl.map(l => <div key={l.dish.id} style={{ fontSize: 12, display: 'flex', justifyContent: 'space-between', gap: 6, color: l.ok ? undefined : DIM, opacity: l.ok ? 1 : 0.7 }}>
         <span>{l.ok ? '✓' : '·'} {l.dish.name}</span><span style={{ color: DIM, textAlign: 'right' }}>{l.ok ? '' : `needs ${l.missing}`}</span>
       </div>)}
       {!hasOven(game) && <Note>A wood-fired oven (Build → Food) bakes bread and roasts{hasMill(game) ? '' : '; a grain mill turns wheat into flour'}.</Note>}
@@ -223,7 +223,7 @@ function AnimalsView({ game }: { game: GameState }) {
   // a greyed button says why on the page, not only in its tooltip
   const act = (label: string, why: string | null, run: () => void, tip: string) => <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1 }}>
     <button style={{ ...btn(!why), opacity: why ? 0.55 : 1 }} title={why ?? tip} disabled={!!why} onClick={run}>{label}</button>
-    {why && <span style={{ fontSize: 10.5, color: DIM, maxWidth: 140, lineHeight: 1.25 }}>{why[0].toUpperCase() + why.slice(1)}</span>}
+    {why && <span style={{ fontSize: 12, color: DIM, maxWidth: 140, lineHeight: 1.25 }}>{why[0].toUpperCase() + why.slice(1)}</span>}
   </span>;
   const hives = apiaries(game), bush = hasMaples(game);
   return <>
@@ -234,7 +234,7 @@ function AnimalsView({ game }: { game: GameState }) {
           <span style={{ color: DIM }}>{MATERIALS[a].name}</span>
           <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
             <span style={{ color: c < 0.5 ? TONE.bad : c < 0.9 ? TONE.warn : undefined }}>{Math.floor(game.stock[a])} head, {Math.round(c * 100)}%</span>
-            {sick > 0 && <span style={{ color: TONE.bad, fontSize: 11 }}>{sick} sick</span>}
+            {sick > 0 && <span style={{ color: TONE.bad, fontSize: 12 }}>{sick} sick</span>}
             {a === 'pig' && act('Sell one', sellFeederProblem(game, 1), () => g.money(d => sellFeeders(d, 1)), 'Sell a feeder pig live (peacetime): about $120')}
             {BUTCHERABLE.includes(a) && act('Butcher', butcherProblem(game, a, 1), () => g.money(d => butcher(d, a, 1)), `Butcher one ${a}: the meat is preserved (freezer, smoker, salt, canner); a pig gives lard`)}
           </span>

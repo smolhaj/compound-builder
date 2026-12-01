@@ -116,11 +116,11 @@ export function HousingStyleCards({ game, tool, arm }: { game: GameState; tool: 
       <div style={{ opacity: off ? 0.45 : 1 }}><StylePreview kind={kind} /></div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6, opacity: off ? 0.5 : 1 }}><b>{def.name}</b><span style={{ fontVariantNumeric: 'tabular-nums' }}>~{usd(q.cost)}</span></div>
-        <div style={{ fontSize: 11, opacity: 0.7 }}>{q.hours.toLocaleString('en-US')} h{q.own ? ` · + ${q.own}` : ''}{permit}</div>
-        {off ? <div style={{ fontSize: 11, color: '#e8b070' }}>{a.off}</div> : <>
-          <div style={{ fontSize: 11, color: on ? '#3a3d2c' : '#cfd8a8' }}>{fit.note}</div>
-          <div style={{ fontSize: 10.5, opacity: 0.6, color: on ? undefined : DIM }}>{styleFacts(kind, cold).join(' · ')}</div>
-          {a.next && !on && <div style={{ fontSize: 11, color: '#d8c9a0', fontWeight: 600 }}>▸ {a.note}</div>}
+        <div style={{ fontSize: 12, opacity: 0.7 }}>{q.hours.toLocaleString('en-US')} h{q.own ? ` · + ${q.own}` : ''}{permit}</div>
+        {off ? <div style={{ fontSize: 12, color: '#e8b070' }}>{a.off}</div> : <>
+          <div style={{ fontSize: 12, color: on ? '#3a3d2c' : '#cfd8a8' }}>{fit.note}</div>
+          <div style={{ fontSize: 12, opacity: 0.6, color: on ? undefined : DIM }}>{styleFacts(kind, cold).join(' · ')}</div>
+          {a.next && !on && <div style={{ fontSize: 12, color: '#d8c9a0', fontWeight: 600 }}>▸ {a.note}</div>}
         </>}
       </div>
     </button>;

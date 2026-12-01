@@ -46,8 +46,8 @@ export function Album() {
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
       {[...list].reverse().map(p => <div key={p.id} data-testid="album-photo" style={{ width: 120 }}>
         <Thumb id={p.id} onClick={() => setOpen(p.id)} />
-        <div style={{ fontSize: 11, lineHeight: 1.25, marginTop: 2 }}>{p.caption}</div>
-        <div style={{ fontSize: 10.5, color: DIM }}>Year {p.year} · <a href="#" style={{ color: DIM }} onClick={e => { e.preventDefault(); toss(p.id); }}>throw away</a></div>
+        <div style={{ fontSize: 12, lineHeight: 1.25, marginTop: 2 }}>{p.caption}</div>
+        <div style={{ fontSize: 12, color: DIM }}>Year {p.year} · <a href="#" style={{ color: DIM }} onClick={e => { e.preventDefault(); toss(p.id); }}>throw away</a></div>
       </div>)}
     </div>
     {open && <div onClick={() => setOpen(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', zIndex: 60, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'zoom-out' }}>

@@ -39,14 +39,14 @@ export function EntranceCard() {
             <div key={o.z} onMouseEnter={() => setEntrancePreview(o.z)} style={{ padding: '5px 7px', borderRadius: 6, background: o.current ? 'rgba(216,201,160,0.16)' : 'rgba(255,255,255,0.05)', border: i === choice.suggested ? `1px solid ${TONE.good}` : '1px solid transparent' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6, alignItems: 'center' }}>
                 <span><b>{usd(o.usd)}</b> <span style={{ color: DIM }}>· {pluralize(o.days, 'day')} · {lengthText(o.gateZ * 6)} along the line</span></span>
-                <span style={{ color: TONE.good, fontSize: 11.5 }}>{i === choice.suggested ? 'Suggested' : ''}{o.current ? (i === choice.suggested ? ' · in use' : 'In use') : ''}</span>
+                <span style={{ color: TONE.good, fontSize: 12 }}>{i === choice.suggested ? 'Suggested' : ''}{o.current ? (i === choice.suggested ? ' · in use' : 'In use') : ''}</span>
               </div>
-              <div style={{ color: DIM, fontSize: 11.5, lineHeight: 1.35, marginTop: 2 }}>{o.notes.join('. ')}.</div>
+              <div style={{ color: DIM, fontSize: 12, lineHeight: 1.35, marginTop: 2 }}>{o.notes.join('. ')}.</div>
               {!o.current && <button style={{ ...btn(i === choice.suggested), marginTop: 4 }} onClick={() => { const why = setEntrance(o.z); setMsg(why ? `Not now: ${why}.` : 'Entrance marked: the drive will come in there.'); }}>Use this entrance</button>}
             </div>
           ))}
-          <div style={{ color: DIM, fontSize: 11.5 }}>Or point at the county road on the map: it shows the nearest entrance, and a click uses it.</div>
-          {msg && <div style={{ color: DIM, fontSize: 11.5 }}>{msg}</div>}
+          <div style={{ color: DIM, fontSize: 12 }}>Or point at the county road on the map: it shows the nearest entrance, and a click uses it.</div>
+          {msg && <div style={{ color: DIM, fontSize: 12 }}>{msg}</div>}
         </div>
       )}
     </div>

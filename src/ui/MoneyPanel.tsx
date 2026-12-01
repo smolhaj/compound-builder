@@ -25,9 +25,9 @@ export function ChainAsk() {
       <div style={{ fontWeight: 600 }}>{v.title}</div>
       <div style={{ margin: '3px 0' }}>{v.text}</div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        {v.options.map(o => <button key={o.id} style={{ ...btn(o.id !== v.def), textAlign: 'left' }} disabled={o.usd > g.game.money} title={o.hint} onClick={() => setSaid(g.answerChain(o.id))}>{o.label}{o.usd > g.game.money ? ' (cannot afford)' : ''}<span style={{ color: DIM, fontSize: 11 }}> {o.hint}</span></button>)}
+        {v.options.map(o => <button key={o.id} style={{ ...btn(o.id !== v.def), textAlign: 'left' }} disabled={o.usd > g.game.money} title={o.hint} onClick={() => setSaid(g.answerChain(o.id))}>{o.label}{o.usd > g.game.money ? ' (cannot afford)' : ''}<span style={{ color: DIM, fontSize: 12 }}> {o.hint}</span></button>)}
       </div>
-      <div style={{ color: DIM, fontSize: 11.5, marginTop: 3 }}>{v.daysLeft} {v.daysLeft === 1 ? 'day' : 'days'} to decide. Silence is an answer: {v.options.find(o => o.id === v.def)?.label.toLowerCase()}.</div>
+      <div style={{ color: DIM, fontSize: 12, marginTop: 3 }}>{v.daysLeft} {v.daysLeft === 1 ? 'day' : 'days'} to decide. Silence is an answer: {v.options.find(o => o.id === v.def)?.label.toLowerCase()}.</div>
     </div>
   );
 }

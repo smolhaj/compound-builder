@@ -65,7 +65,7 @@ export function DomeLinksSection({ v }: { v: DomeView }) {
         {kinds.includes('tunnel') && depths.length > 0 && <div style={{ display: 'flex', gap: 4, alignItems: 'center', flexWrap: 'wrap', margin: '3px 0' }}>
           <span style={{ color: DIM }}>Depth:</span>
           {depths.map(d => <button key={d} data-testid={`link-depth-${d}`} style={btn(d === depth)} onClick={() => setDepth(d)}>{d} ft</button>)}
-          <span style={{ fontSize: 11.5, color: DIM }}>{depth} ft: {depthWord(depth)}. The deepest allowed is the shallower footing, {cap} ft.</span>
+          <span style={{ fontSize: 12, color: DIM }}>{depth} ft: {depthWord(depth)}. The deepest allowed is the shallower footing, {cap} ft.</span>
         </div>}
         {quotes.map(({ k, q }) => <div key={k} data-testid={`link-quote-${k}`} style={{ fontSize: 12, borderLeft: `3px solid ${q.problem ? TONE.bad : TONE.good}`, paddingLeft: 8, margin: '4px 0' }}>
           <b>{k === 'tunnel' ? 'Underground tunnel' : 'Above-ground walkway'}</b>: {q.lenFt ? `${q.lenFt.toLocaleString('en-US')} ft` : ''}{q.shellNote ? ` · ${q.shellNote}` : ''}{q.problem ? <span style={{ color: TONE.bad }}> {q.problem}</span>
@@ -93,10 +93,10 @@ function LinkRow({ l, self }: { l: DomeLink; self: string }) {
     {note}
     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}><b>{l.kind === 'tunnel' ? 'Underground tunnel' : 'Above-ground walkway'} to {nodeLabel(game, other.id)}</b>
       <span style={{ color: TONE[tone] }}>{state === 'open' ? 'open' : state === 'down' ? (l.down?.clearsAt !== null ? 'being repaired' : 'out of service') : `${Math.round(progressOf(game, l) * 100)} percent`}</span></div>
-    <div style={{ fontSize: 11.5, color: DIM }}>
+    <div style={{ fontSize: 12, color: DIM }}>
       {lengthText(l.lenFt * 0.3048)} · {state === 'building' ? STAGE_WORD[stageOf(game, l)] : l.kind === 'tunnel' ? `${l.depthFt ?? 0} ft down, ${depthWord(l.depthFt ?? 0)}` : `${l.shell ? `${SHELL_WORD[l.shell]} shell` : 'sealed shell'}, ${Math.round((1 - l.wear) * 100)} percent sound`}{both ? ' · backed by a second link' : ''}
     </div>
-    {state === 'down' && l.down && <div style={{ fontSize: 11.5, color: TONE.bad }}>Lost to {l.down.why === 'snow' ? 'snow load' : l.down.why === 'charge' ? 'an attack' : l.down.why}. Nothing crosses it until a contractor repairs it.
+    {state === 'down' && l.down && <div style={{ fontSize: 12, color: TONE.bad }}>Lost to {l.down.why === 'snow' ? 'snow load' : l.down.why === 'charge' ? 'an attack' : l.down.why}. Nothing crosses it until a contractor repairs it.
       {l.down.clearsAt === null && <button data-testid={`link-repair-${l.id}`} style={{ ...btn(), padding: '1px 7px', marginLeft: 6 }} disabled={game.money < l.down.repairUsd} onClick={() => act(x => repairLink(x, l.id))}>Repair · {usd(l.down.repairUsd)}</button>}</div>}
     {state === 'open' && l.kind === 'tunnel' && <button data-testid={`link-collapse-${l.id}`} style={{ ...btn(), padding: '1px 7px', marginTop: 3 }} title="Bring the tunnel down on purpose. It costs the link." onClick={() => { if (confirm('Bring the tunnel down? You lose the link until a contractor clears it.')) act(x => collapseLink(x, l.id)); }}>Collapse the tunnel</button>}
     <div style={{ display: 'none' }}>{linkName(l.kind)}</div>

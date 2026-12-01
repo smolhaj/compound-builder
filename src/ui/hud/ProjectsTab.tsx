@@ -55,7 +55,7 @@ export function ProjectsTab() {
       </div>
       {wkNext && <>
         <Row label="Order next" value={`${wkNext.name}: ${usd(wkNext.cost)}`} title={wkNext.stages.map(x => `${x.name} (${x.hours} h)`).join(', then ')} />
-        <div style={{ fontSize: 11, color: DIM }}>{wkNext.stages.map(x => x.name).join(', then ')} · {wkNext.hours} h{weekendsFor(game, wkNext.hours) ? `, about ${weekendsFor(game, wkNext.hours)} weekends` : ''}</div>
+        <div style={{ fontSize: 12, color: DIM }}>{wkNext.stages.map(x => x.name).join(', then ')} · {wkNext.hours} h{weekendsFor(game, wkNext.hours) ? `, about ${weekendsFor(game, wkNext.hours)} weekends` : ''}</div>
         <button style={{ ...btn(), width: '100%', marginTop: 3 }} disabled={!!orderProblem(game, wkNext.lines)} title={orderProblem(game, wkNext.lines) ? 'Cannot order that now (money, or nobody delivering)' : 'A stage at a time keeps cash for the next one'} onClick={() => g.order(wkNext.lines)}>Order this stage ({usd(wkNext.cost)})</button>
       </>}
       {wkStay && <Row label="Next long stay" value={`${wkStay.name}, ${pluralize(wkStay.days, 'day')} from ${wkStay.label}`} title="More building than three ordinary weekends: have the next stage on site before it" />}
@@ -71,14 +71,14 @@ export function ProjectsTab() {
       {rows.length > 1 && <Section title="Under way, in the order the family works">
         {rows.slice(0, 8).map((r, i) => <div key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '2px 0', borderBottom: `1px solid ${LINE}` }}>
           <span style={{ flex: 1, cursor: r.kind === 'building' ? 'pointer' : 'default' }} title={r.blocked ?? undefined} onClick={() => r.kind === 'building' && g.select(r.id)}>
-            {i === 0 && r.first ? '★ ' : ''}{r.kind === 'building' ? (KIT[r.name]?.name ?? r.name) : r.name} <span style={{ color: DIM, fontSize: 11 }}>{Math.round(r.pct * 100)}% · {Math.round(r.hours).toLocaleString('en-US')} h</span>
-            {r.blocked && <div style={{ fontSize: 10.5, color: TONE.warn }}>{r.blocked}</div>}
+            {i === 0 && r.first ? '★ ' : ''}{r.kind === 'building' ? (KIT[r.name]?.name ?? r.name) : r.name} <span style={{ color: DIM, fontSize: 12 }}>{Math.round(r.pct * 100)}% · {Math.round(r.hours).toLocaleString('en-US')} h</span>
+            {r.blocked && <div style={{ fontSize: 12, color: TONE.warn }}>{r.blocked}</div>}
             {r.kind === 'line' && (() => {
               // how long the family and hired crews need for a run (the crews side by side)
               const run = game.perimeter.find(x => x.id === r.id), n = crewsOn(game, r.id);
               if (!run || r.hours < 100) return null;
               const fam = weeksFor(r.hours, pace), cw = crewWeeksFor(game, r.id), more = crewsFor(game, run, 4);
-              return <div style={{ fontSize: 10.5, color: DIM }}>
+              return <div style={{ fontSize: 12, color: DIM }}>
                 Family: {eta(fam)}{cw !== null ? ` · ${n} ${n === 1 ? 'crew' : 'crews'}: ${eta(cw)}` : ''}
                 {more > 0 && !crewProblem(game, run) && <> · <a style={{ color: TONE.good, cursor: 'pointer' }} title={`Wages come to about ${usd(crewQuote(run, 1, crewRate(game)).usd)} either way: more crews finish sooner, the bill is the same`} onClick={() => guard(crewQuote(run, 1, crewRate(game)).usd, () => { g.hire(r.id, more); })}>hire {more} {more === 1 ? 'crew' : 'crews'} ({eta(r.hours / (CREW_WEEK * (n + more)))})</a></>}
               </div>;
@@ -99,7 +99,7 @@ export function ProjectsTab() {
         </div>)}
         {stuckGroups.length > 6 && <Note>…and {stuckGroups.length - 6} more kinds.</Note>}
         {openCrews.map(c => <div key={c.id} data-testid="crew-row" style={{ padding: '3px 0', borderBottom: `1px solid ${LINE}`, display: 'flex', justifyContent: 'space-between', gap: 6 }}>
-          <span>Crew on the {KIT[c.kind]?.name ?? c.kind} <span style={{ color: DIM, fontSize: 11 }}>${Math.round(c.paid).toLocaleString('en-US')} so far</span></span>
+          <span>Crew on the {KIT[c.kind]?.name ?? c.kind} <span style={{ color: DIM, fontSize: 12 }}>${Math.round(c.paid).toLocaleString('en-US')} so far</span></span>
           <button style={btn()} onClick={() => g.select(c.target)}>Open</button>
         </div>)}
       </Section>}
@@ -109,7 +109,7 @@ export function ProjectsTab() {
             <span><b>{KIT[t.name]?.name ?? t.name}</b>: <span style={{ color: TONE.warn }}>{t.text}</span></span>
             <button style={btn()} onClick={() => g.select(t.id)}>Open</button>
           </div>
-          <div style={{ fontSize: 11, color: DIM }}>{t.todo}</div>
+          <div style={{ fontSize: 12, color: DIM }}>{t.todo}</div>
           {t.tool && <button style={{ ...btn(), marginTop: 2 }} onClick={() => g.setTool(t.tool)}>{drawLabel(t.tool)}</button>}
         </div>)}
         {todo.length > 6 && <Note>…and {todo.length - 6} more.</Note>}
@@ -124,7 +124,7 @@ export function ProjectsTab() {
           {isFinished(sel) && <ResidentsLine id={sel.id} />}
           {(sel.fixes ?? []).length > 0 && <>
             {(sel.fixes ?? []).map(f => <div key={f.part} style={{ display: 'flex', justifyContent: 'space-between', gap: 6, marginTop: 3 }}>
-              <span style={{ color: DIM }} title={billText(fixBill(f))}>{fixDef(f).name} <span style={{ fontSize: 11 }}>({f.cond}, {f.hours} h)</span></span>
+              <span style={{ color: DIM }} title={billText(fixBill(f))}>{fixDef(f).name} <span style={{ fontSize: 12 }}>({f.cond}, {f.hours} h)</span></span>
               <span style={{ color: f.done >= f.hours ? TONE.good : f.done > 0 ? '#eee' : f.cond === 'poor' ? TONE.bad : TONE.warn }}>{f.done >= f.hours ? 'done' : f.done > 0 ? `${Math.round(f.done / f.hours * 100)}%` : fixBlocked(game, f) ? 'needs materials' : 'next up'}</span>
             </div>)}
             {pendingFixes(sel).some(f => fixBlocked(game, f)) && (() => {
@@ -179,8 +179,8 @@ export function ProjectsTab() {
                     : <button style={btn(!why)} disabled={!!why} title={why ?? `${FIT[k].hours} h · ${billText(FIT[k].materials)}`} onClick={() => g.fit(sel.id, k)}>{k === 'plumb' ? 'Plumb it' : 'Wire it'}</button>}
                 </div>
                 {/* a greyed button always says why, in text: a tooltip is not enough */}
-                {!j && !on && h && <div style={{ fontSize: 11, color: h.state === 'ready' ? TONE.warn : TONE.bad, marginTop: 1 }}>{h.text}. {h.todo}</div>}
-                {!j && !on && !h && why && <div style={{ fontSize: 11, color: DIM, marginTop: 1 }}>{why}</div>}
+                {!j && !on && h && <div style={{ fontSize: 12, color: h.state === 'ready' ? TONE.warn : TONE.bad, marginTop: 1 }}>{h.text}. {h.todo}</div>}
+                {!j && !on && !h && why && <div style={{ fontSize: 12, color: DIM, marginTop: 1 }}>{why}</div>}
               </div>;
             };
             return <>
@@ -188,7 +188,7 @@ export function ProjectsTab() {
               {show.wire && row('wire', 'Electric', sv.wired)}
               {hooks.filter(h => h.kind !== 'wire' && h.kind !== 'plumb').map(h => <div key={h.kind} style={{ marginTop: 3 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}><span style={{ color: DIM }}>{h.label}</span><span style={{ color: TONE.bad }}>{h.text}</span></div>
-                <div style={{ fontSize: 11, color: DIM }}>{h.todo}</div>
+                <div style={{ fontSize: 12, color: DIM }}>{h.todo}</div>
                 {h.tool && <button style={{ ...btn(), marginTop: 2 }} onClick={() => g.setTool(h.tool)}>{drawLabel(h.tool)}</button>}
               </div>)}
               {sel.kind === 'battery_shed' && <Row label="Charge" value={`${Math.round(game.utilities.report.batteryPct * 100)}%`} title="Yesterday's battery state of charge" />}
