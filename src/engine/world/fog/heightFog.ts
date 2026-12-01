@@ -161,6 +161,15 @@ const PARS_FRAG = /* glsl */`
 #endif
 `;
 /** The height-fog mix, to sit inside a `#ifdef USE_FOG` block after the material's own distance fog (regional terrain, far trees and farm props have their own). */
+/** The ruined world keeps the air off the dome's interior: save the colour before the fog (RUIN_FOG_PRE) and, after it, win most of it back where the fragment is inside a dome. */
+export const RUIN_FOG_PRE = 'vec3 ruC0 = gl_FragColor.rgb;';
+export const RUIN_FOG_POST = /* glsl */`
+  #ifdef STANDARD
+  if ( uRuinG.w > 0.002 && uSeaDomeI.x > 0.5 ) {
+    vec3 ruW = cameraPosition + ( vec4( vFogV, 0.0 ) * viewMatrix ).xyz;
+    gl_FragColor.rgb = mix( gl_FragColor.rgb, ruC0, 0.9 * min( uRuinG.w, 1.0 ) * seaDomeK( ruW ) );
+  }
+  #endif`;
 export const HEIGHT_FOG_GLSL = /* glsl */`
   #ifdef STANDARD
   if ( uHFogA.y + uHFogB.y > 1e-4 ) {
@@ -202,6 +211,7 @@ export const HEIGHT_FOG_GLSL = /* glsl */`
 `;
 const FRAG = /* glsl */`
 #ifdef USE_FOG
+  ${RUIN_FOG_PRE}
   #ifdef FOG_EXP2
     float fogThin = mix(1.0, 0.1, smoothstep(80.0, 420.0, vFogDepth));
     float fogFactor = 1.0 - exp(- fogDensity * fogDensity * fogThin * vFogDepth * vFogDepth);
@@ -210,6 +220,7 @@ const FRAG = /* glsl */`
   #endif
   gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);
   ${HEIGHT_FOG_GLSL}
+  ${RUIN_FOG_POST}
 #endif`;
 
 let installed = false;

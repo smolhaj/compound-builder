@@ -347,7 +347,7 @@ export const SEASON_TAU_OVERRIDE_S = 0.6;
  * The slow climate disasters on the drawn ground (sim/climateLook.ts through the game): `scorch` dries and thins the lawns and crowns, `snow`
  * is a lying pack that no season melts, `freeze` locks the water under ice. All 0-1; all zeros change nothing (the same object comes back).
  */
-export interface ClimateOverlay { scorch: number; snow: number; freeze: number }
+export interface ClimateOverlay { scorch: number; snow: number; freeze: number; /** The ruined world (game/fx/ruinedWorld): every crown bare and the ground dead, whatever the calendar says. */ dead?: number }
 export const NO_OVERLAY: ClimateOverlay = { scorch: 0, snow: 0, freeze: 0 };
 
 /**
@@ -355,10 +355,11 @@ export const NO_OVERLAY: ClimateOverlay = { scorch: 0, snow: 0, freeze: 0 };
  * lowers anything the season already set, and every value stays 0-1 (so it eases through the controller's own smoothing, no popping).
  */
 export function applyClimateOverlay(t: SeasonParams, c: SeasonClimate, o: ClimateOverlay | undefined): SeasonParams {
-  if (!o || (o.scorch <= 0 && o.snow <= 0 && o.freeze <= 0)) return t;
+  if (!o || (o.scorch <= 0 && o.snow <= 0 && o.freeze <= 0 && !(o.dead && o.dead > 0))) return t;
   const cl = (x: number) => Math.max(0, Math.min(1, Number.isFinite(x) ? x : 0));
-  const sc = cl(o.scorch), sn = cl(o.snow), fz = cl(o.freeze);
+  const sc = cl(o.scorch), sn = cl(o.snow), fz = cl(o.freeze), dd = cl(o.dead ?? 0);
   const r: SeasonParams = { ...t };
+  if (dd > 0) { r.bare = Math.max(r.bare, dd); r.dormant = Math.max(r.dormant, 0.9 * dd); r.fall = 0; r.fresh = 0; r.bloom = 0; r.litter = r.litter * (1 - dd); }
   // heat: tan, brittle lawns (dry and dormant read the same shader paths), crowns thin and brown a little, nothing flushes green
   if (sc > 0) {
     const live = 1 - Math.min(1, t.snow * 1.5);

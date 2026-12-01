@@ -50,7 +50,6 @@ export class SceneProps {
   boxAt: (x: number, z: number) => { x0: number; x1: number; z0: number; z1: number; h: number } | null = () => null;
   private _tex: THREE.Texture[] = [];
   private _flameMesh: THREE.InstancedMesh | null = null;
-  private readonly _flameU = { value: 0 };
   private _flagU = { value: 0 };
   private readonly _m = new THREE.Matrix4();
   private readonly _q = new THREE.Quaternion();

@@ -1551,8 +1551,10 @@ const VEG_DISCARD = `#include <clipping_planes_fragment>
           if (vSeaBare > 0.62 || fract(vCard.z) < vSeaBare * 1.6 - 0.1) discard;
           if (vegLeafMask(vCard.xy, fract(vCard.z), cfw) < 0.0) discard;
         } else if (vCard.z < 3.0) {
+          if (vSeaBare > 0.05 && vegNoise(vLeafP * 2.1 + vCard.z * 13.0) < vSeaBare * 0.9) discard;   // (dead conifers: most boughs gone)
           if (vegBoughMask(vCard.xy, fract(vCard.z), cfw) < 0.0) discard;
         } else {
+          if (vSeaBare > 0.05 && vegNoise(vLeafP * 2.1 + vCard.z * 13.0) < vSeaBare * 0.9) discard;
           if (vegFrondMask(vCard.xy, cfw) < 0.0) discard;
         }
       }
@@ -1613,7 +1615,7 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
         #ifdef SEA_DECID
           vColor.rgb *= mix(uBarkColor, seaLeaf(instanceColor.rgb, seaH), aLeaf);
         #else
-          vColor.rgb *= mix(uBarkColor, instanceColor.rgb, aLeaf);
+          vColor.rgb *= mix(uBarkColor * ( 1.0 - 0.5 * uRuinT.w * ( 1.0 - seaDomeKv ) ), seaRuinLeaf(instanceColor.rgb, seaH), aLeaf);
         #endif
       #else
         vColor.rgb *= mix(uBarkColor, vec3(1.0), aLeaf);

@@ -17,7 +17,7 @@ const MILK = new THREE.Color(0xc4d6e4), PALE = new THREE.Color(0xf3ecd3);
 const FROST = { rough: 0.78, opacity: 0.82 }, BLEACH = { rough: 0.3, opacity: 0.42 };
 const _base = new Map<KitMaterialId, Base>();
 const _tmp = new THREE.Color();
-let _frost = 0, _bleach = 0;
+let _frost = 0, _bleach = 0, _clear = 0;
 
 const q = (x: number): number => Math.round(Math.max(0, Math.min(1, Number.isFinite(x) ? x : 0)) * 64) / 64;
 
@@ -39,14 +39,17 @@ export const INNER_CLEAR_FRAG = {
   metal: '#include <metalnessmap_fragment>\nif ( !gl_FrontFacing ) metalnessFactor = uShellInR.y;',
 } as const;
 const _patched = new Set<KitMaterialId>();
+const _innerVec = new Map<KitMaterialId, THREE.Vector4>();
 function keepInnerClear(id: KitMaterialId): void {
   if (_patched.has(id)) return;
   const m = kitMaterial(id);
   if (m.side !== THREE.DoubleSide) return;
   _patched.add(id);
   const b = baseOf(id);
+  const inner = new THREE.Vector4(b.color.r, b.color.g, b.color.b, b.opacity);
+  _innerVec.set(id, inner);
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uShellIn = { value: new THREE.Vector4(b.color.r, b.color.g, b.color.b, b.opacity) };
+    sh.uniforms.uShellIn = { value: inner };
     sh.uniforms.uShellInR = { value: new THREE.Vector2(b.rough, b.metal) };
     sh.fragmentShader = 'uniform vec4 uShellIn;\nuniform vec2 uShellInR;\n' + sh.fragmentShader
       .replace('#include <color_fragment>', INNER_CLEAR_FRAG.color)
@@ -57,19 +60,21 @@ function keepInnerClear(id: KitMaterialId): void {
   m.needsUpdate = true;
 }
 
-/** Set the shell look: `frost` 0 (clear) to 1 (milky), `bleach` 0 to 1 (pale, hazy). Cheap; call every frame. */
-export function setShellClimate(frost: number, bleach: number): void {
-  const f = q(frost), b = q(bleach);
+/** Set the shell look: `clear` 0-1 thins the glass so a ruined world outside shows through; `frost` 0 (clear) to 1 (milky), `bleach` 0 to 1 (pale, hazy). Cheap; call every frame. */
+export function setShellClimate(frost: number, bleach: number, clear = 0): void {
+  const f = q(frost), b = q(bleach), c = q(clear);
   for (const id of IDS) keepInnerClear(id);
-  if (f === _frost && b === _bleach) return;
-  _frost = f; _bleach = b;
+  if (f === _frost && b === _bleach && c === _clear) return;
+  _frost = f; _bleach = b; _clear = c;
   for (const id of IDS) {
     const m = kitMaterial(id), base = baseOf(id);
     _tmp.copy(base.color).lerp(PALE, 0.7 * b).lerp(MILK, f);
     m.color.copy(_tmp);
+    const iv = _innerVec.get(id);
+    if (iv) iv.w = base.opacity * (1 - 0.6 * c);
     m.roughness = base.rough + (BLEACH.rough - base.rough) * b * (1 - f) + (FROST.rough - base.rough) * f;
     m.metalness = base.metal * (1 - 0.8 * f);
-    m.opacity = base.opacity + (BLEACH.opacity - base.opacity) * b * (1 - f) + (FROST.opacity - base.opacity) * f;
+    m.opacity = (base.opacity + (BLEACH.opacity - base.opacity) * b * (1 - f) + (FROST.opacity - base.opacity) * f) * (1 - 0.6 * c);   // (`clear`: the ruined world outside, seen through thinner glass)
   }
 }
 
