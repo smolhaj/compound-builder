@@ -365,7 +365,7 @@ if ( uSeaB.x + uSeaB.y + uSeaB.z + uSeaB.w + uSeaA.z + uSeaC.x + uSeaD.y + uSeaD
     if ( seBumpK > 0.01 && seUp * seaDomeM > 0.5 ) normal = seaLawnBump( - vViewPosition, normal, seHL, 0.9 * seBumpK );
     roughnessFactor = mix( roughnessFactor, 0.97 - 0.2 * seHL + 0.08 * seDryP, seUp * seaDomeM );
     diffuseColor.rgb = mix( diffuseColor.rgb, seLawn * ( 1.14 + 0.24 * seN1 ), seUp * seaDomeM * 0.97 );
-    totalEmissiveRadiance += vec3( 0.006, 0.02, 0.003 ) * ( 0.8 + 0.4 * seN1 ) * ( 1.0 - 0.6 * seLB.y ) * seUp * seaDomeM * uSeaDomeI.w;
+    totalEmissiveRadiance += vec3( 0.006, 0.02, 0.003 ) * ( 1.0 + 4.0 * uRuinG.w ) * ( 0.8 + 0.4 * seN1 ) * ( 1.0 - 0.6 * seLB.y ) * seUp * seaDomeM * uSeaDomeI.w;
 #else
     vec3 seLawn = mix( vec3( 0.05, 0.27, 0.02 ), vec3( 0.17, 0.30, 0.06 ), sePatch * 0.7 );
     diffuseColor.rgb = mix( diffuseColor.rgb, seLawn * ( 0.85 + 0.3 * seN1 ) * seBlade * ( 1.0 - 0.6 * seLB.y ), seUp * seaDomeM * 0.95 );
@@ -518,7 +518,17 @@ export function seasonIceGlsl(worldPos: string, openWater = '0.0', iceExpr = 'uS
  * per-tree seasonal color. Call from the material's onBeforeCompile.
  */
 export function applySeasonToFarTrees(shader: { uniforms: Record<string, THREE.IUniform>; vertexShader: string }, deciduous: boolean): void {
-  if (!deciduous) return;
+  if (!deciduous) {
+    // evergreen far trees keep their colour through the seasons, but the ruined world kills them too (uRuinT)
+    Object.assign(shader.uniforms, SEASON_UNIFORMS);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\n' + SEA_DECL + SEA_LEAF_FUNCS)
+      .replace('#include <color_vertex>', /* glsl */`#include <color_vertex>
+        #if defined( USE_INSTANCING_COLOR ) && defined( USE_INSTANCING )
+          if (color.r > 0.5) vColor.rgb = color.rgb * seaRuinLeaf(instanceColor.rgb, seaTreeHash(instanceMatrix[3].xz));
+        #endif`);
+    return;
+  }
   Object.assign(shader.uniforms, SEASON_UNIFORMS);
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\n' + SEA_DECL + SEA_LEAF_FUNCS)

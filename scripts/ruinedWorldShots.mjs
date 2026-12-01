@@ -80,6 +80,8 @@ try {
     await pair(look, '01-aerial-far', [D.x, ground + R * 3.2, D.z + R * 0.6], [D.x, ground, D.z], 55, [], false);
     await pair(look, '02-oblique-outside', [D.x + R * 1.5, ground + R * 0.6, D.z + R * 1.9], [D.x, ground + R * 0.2, D.z], 55);
     await pair(look, '03-eye-inside-person', L(0.1, 0.55, 0.3), L(-0.12, 0.10, 0.25), 70, [[0.07, 0.35], [-0.05, 0.28]]);
+    await pair(look, '04-wall-out-north', L(-0.15, -0.9, 0.25), L(-0.3, -1.7, 0.55), 75, [[-0.08, -0.78]], false);
+    await pair(look, '05-wall-out-east', L(0.9, 0.15, 0.25), L(1.7, 0.05, 0.55), 75, [[0.78, 0.2]], false);
   }
   await census('end');
   await page.close();

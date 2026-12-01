@@ -943,7 +943,7 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
     case 'hedge': m = texMat(id, paintLeaves([52, 84, 44], 131), 3.5, 0.9, 0, 1.6); break;
     case 'hedge2': m = texMat(id, paintLeaves([70, 96, 48], 137), 3.5, 0.9, 0, 1.6); break;
     // twin-wall polycarbonate: milky, lets the light through, seen from both sides
-    case 'arcology': m = new THREE.MeshStandardMaterial({ color: 0xc4e8f4, roughness: 0.1, metalness: 0.35, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide, emissive: new THREE.Color(0.18, 0.5, 0.62), emissiveIntensity: 0.12 }); break;
+    case 'arcology': m = new THREE.MeshStandardMaterial({ color: 0xc4e8f4, roughness: 0.22, metalness: 0.35, transparent: true, opacity: 0.4, depthWrite: false, side: THREE.DoubleSide, emissive: new THREE.Color(0.18, 0.5, 0.62), emissiveIntensity: 0.12 }); break;
     case 'dome_glass': m = new THREE.MeshStandardMaterial({ color: 0x9fb4c0, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.28, depthWrite: false }); break;
     case 'dome_polycarb': m = new THREE.MeshStandardMaterial({ color: 0xdfeef0, roughness: 0.25, metalness: 0.05, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide }); break;
     case 'polycarb': m = new THREE.MeshStandardMaterial({ color: 0xdfeef0, roughness: 0.25, metalness: 0.05, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide }); break;

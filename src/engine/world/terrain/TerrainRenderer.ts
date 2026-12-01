@@ -15,7 +15,7 @@ import { regionLookFor, type RegionKind, type RegionLook } from './regionalLands
 import { CROP_SLOTS, cropSlotsFor } from './cropCalendar';
 import { applyEdgeHaze } from './edgeHaze';
 import { applySnaps, buildAdaptiveMesh, leafSurface, planLeaves, retriangulate, type AdaptiveMesh } from './terrainLod';
-import { HEIGHT_FOG_GLSL } from '../fog/heightFog';
+import { HEIGHT_FOG_GLSL, RUIN_FOG_POST, RUIN_FOG_PRE } from '../fog/heightFog';
 import { LAWN_UNIFORM } from '../materials/lawnTexture';
 import { applyGroundSkyFill, ensureGroundTextures, groundUniforms } from '../materials/groundTextures';
 import { seasonState } from '../season/seasonState';
@@ -457,7 +457,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
         if ( uSeaDomeI.x > 0.5 ) ruinOut = 1.0 - seaDomeK( vRPos );
         snow *= 1.0 - uSeaX.y * ruinOut;
         col = mix(col, uSnow * (0.9 + 0.1 * nb), snow);
-        col = mix(col, uRuinG.xyz * (0.75 + 0.5 * nb) * mix(1.0, 0.7 + 0.6 * na, 0.5), uRuinG.w * ruinOut * (1.0 - snow * 0.7) * 0.92);
+        col = mix(col, uRuinG.xyz * (0.88 + 0.24 * nb), uRuinG.w * ruinOut * (1.0 - snow * 0.7) * 0.92);
         // Damp shore and wet mud just above the water line
         float shore = 1.0 - smoothstep(0.0, 0.25, alt - uWaterY);
         col = mix(col, vec3(0.20, 0.19, 0.14), shore * 0.6);
@@ -504,12 +504,14 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           }
         }`)
       .replace('#include <fog_fragment>', /* glsl */`#ifdef USE_FOG
+          ${RUIN_FOG_PRE}
           // Aerial perspective: thinner fog with distance so the ranges stay legible
           float rk2 = mix(1.0, 0.1, smoothstep(80.0, 420.0, vFogDepth));
           rk2 *= mix(1.0, 0.45, smoothstep(60.0, 300.0, vRPos.y)); // thinner air up high
           float rFog = 1.0 - exp(- fogDensity * fogDensity * rk2 * vFogDepth * vFogDepth);
           gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, rFog);
           ${HEIGHT_FOG_GLSL}
+          ${RUIN_FOG_POST}
         #endif`);
   };
   mat.customProgramCacheKey = () => 'regional_terrain_v6_' + look.evergreen + (look.floor ? 'f' : '') + (look.kudzu ? 'k' : '');
