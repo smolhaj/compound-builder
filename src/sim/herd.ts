@@ -23,7 +23,7 @@ import { calendarOf, type GameState } from './state';
 
 import { mulberry32 } from './rng';
 import { log } from './economy';
-import { extraPasture } from './landLadder';
+import { extraPasture } from './land';
 import { logGate } from './nag';
 import { addFoodKcal } from './pantry';
 import { farmOf } from './farm';

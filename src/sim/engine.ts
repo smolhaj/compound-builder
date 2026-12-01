@@ -101,7 +101,7 @@ import { lineageDay } from './lineage';
 import { peaceDay } from './peaceProjects';
 import { erasDay } from './eras';
 import { landMarketDay } from './land';
-import { landClosingDay } from './landLadder';
+import { landClosingDay } from './landDeals';
 import { effectsDay } from './effects';
 import { mulberry32 } from './rng';
 import { weeklyDay } from './weekAsk';

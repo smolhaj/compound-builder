@@ -208,3 +208,11 @@ export function landMarketDay(s: GameState, day: number): string | null {
   log(s, line);
   return line;
 }
+
+/** Share of bought ground that is usable grass (the rest is draws, rock and brush). */
+export const PASTURE_SHARE: Record<string, number> = { grazing: 0.6, hay: 0.75, creek_bottom: 0.7, timber: 0.15 };
+
+/** Acres of usable grass the bought ground adds. */
+export const extraPasture = (s: GameState): number =>
+  s.land.parcels.reduce((a, p) => a + (p.owner === 'you' ? acresOf(p.rect) * (PASTURE_SHARE[p.kind] ?? 0.5) : 0), 0);
+

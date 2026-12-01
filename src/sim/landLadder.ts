@@ -22,9 +22,9 @@
  *
  * Pure (tested). Cozy keeps all of it; nothing here is forced.
  */
-import { log } from './economy';
-import { COUNTY, countyWorks, yearlyTax } from './paperwork';
-import { acresOf, LAND_NAME, type Parcel, type Rect } from './land';
+import { COUNTY } from './countyTable';
+import { acresOf, extraPasture, type Parcel, type Rect } from './land';
+export { extraPasture };
 import { dayIndex, type GameState } from './state';
 
 export const RUNG_PRICE: readonly number[] = [1, 1.15, 1.35, 1.6, 1.9];
@@ -32,9 +32,6 @@ export const CLOSING_DAYS: readonly number[] = [14, 21, 35, 45, 60];
 export const SURVEY_FEE = 1200, RECORDING = 0.015;
 /** Fence and gate upkeep, $ a year a world unit (6 m) of line beyond the home place's own four sides. */
 export const LINE_UPKEEP_UNIT_YEAR = 9;
-/** Share of bought ground that is usable grass (the rest is draws, rock and brush). */
-export const PASTURE_SHARE: Record<string, number> = { grazing: 0.6, hay: 0.75, creek_bottom: 0.7, timber: 0.15 };
-
 const boughtList = (s: GameState): Parcel[] => s.land.parcels.filter(p => p.paid != null);
 /** How many parcels you have bought (closed or in contract): the rung you are on. */
 export const rungCount = (s: GameState): number => boughtList(s).length;
@@ -82,20 +79,6 @@ export const propertyLine = (s: GameState): number => lineLength(rectsYours(s));
 export const extraLine = (s: GameState): number => Math.max(0, propertyLine(s) - lineLength([s.site.home]));
 export const lineUpkeepYear = (s: GameState): number => Math.round(extraLine(s) * LINE_UPKEEP_UNIT_YEAR);
 
-/** Acres of usable grass the bought ground adds. */
-export const extraPasture = (s: GameState): number =>
-  s.land.parcels.reduce((a, p) => a + (p.owner === 'you' ? acresOf(p.rect) * (PASTURE_SHARE[p.kind] ?? 0.5) : 0), 0);
-
-/** What buying this parcel at this price adds a year in property tax and in fence upkeep (shown before the player signs). */
-export function yearlyCostOf(s: GameState, p: Parcel, price: number): { tax: number; line: number } {
-  const taxBefore = yearlyTax(s), lineBefore = lineUpkeepYear(s);
-  const was = { owner: p.owner, paid: p.paid };
-  p.owner = 'you'; p.paid = price;
-  const out = { tax: yearlyTax(s) - taxBefore, line: lineUpkeepYear(s) - lineBefore };
-  p.owner = was.owner; p.paid = was.paid;
-  return out;
-}
-
 /** What the land does for the place: a plain list for the Land tab. */
 export function payoffLines(s: GameState): string[] {
   const mine = s.land.parcels.filter(p => p.owner === 'you');
@@ -113,23 +96,6 @@ export function payoffLines(s: GameState): string[] {
 
 function clear(p: Parcel): void {
   p.closes = undefined; p.fee = undefined;
-}
-
-/** Once a day: deeds record, or the deal falls through when the county is gone. */
-export function landClosingDay(s: GameState): void {
-  const day = dayIndex(s.clock.t);
-  for (const p of s.land.parcels) {
-    if (p.closes == null) continue;
-    if (s.disaster.tracks.banks < 0.5 || s.disaster.tracks.law < 0.5) {
-      const back = (p.paid ?? 0) + (p.fee ?? 0);
-      s.money += back; p.paid = undefined; clear(p);
-      log(s, `The deal on ${p.name} fell through: nobody is left at the county to record the deed. The $${back.toLocaleString('en-US')} came back.`);
-      continue;
-    }
-    if (!countyWorks(s) || day < p.closes) continue;
-    p.owner = 'you'; p.forSale = false; clear(p);
-    log(s, `The deed on ${p.name} is recorded: ${acresOf(p.rect)} acres of ${LAND_NAME[p.kind]} are yours.`);
-  }
 }
 
 /** Test and tool helper: close every contract now. */

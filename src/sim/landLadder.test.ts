@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { newGame } from './state';
 import { buyLand, buyProblem, ownsAt, priceOf } from './land';
-import { closeAllNow, closingDays, extraLine, extraPasture, landClosingDay, lineLength, lineUpkeepYear, propertyLine, rungCount, rungFactor, yearlyCostOf } from './landLadder';
+import { closeAllNow, closingDays, extraLine, extraPasture, lineLength, lineUpkeepYear, propertyLine, rungCount, rungFactor } from './landLadder';
+import { landClosingDay, yearlyCostOf } from './landDeals';
 import { yearlyTax } from './paperwork';
 import { seasonBill } from './moneySinks';
 
