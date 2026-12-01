@@ -557,7 +557,7 @@ function triShell(def: KitPieceDef, tier: 'geodesic' | 'arcology', seed: number,
       }
     }
   }
-  shellColliders(p, R, Math.max(24, Math.min(72, Math.round(R * 8))), doors, yg ? { a: portalA, hw: hwA, walls: svcWalls } : undefined);
+  shellColliders(p, R, Math.max(24, Math.min(160, Math.round(R * 8))), doors, yg ? { a: portalA, hw: hwA, walls: svcWalls } : undefined);
   const out = p.finish();
   if (opts.rig) { const lg = buildLeaves(opts.rig); if (lg) out.add(lg); }
   out.userData.chimneyTop = null; out.userData.keep = ['frame', 'roof']; out.userData.layerFr = domeLayerFractions(tier); out.userData.digTier = tier;
