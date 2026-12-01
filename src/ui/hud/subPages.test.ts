@@ -63,6 +63,13 @@ describe('hover card placement', () => {
     expect(tipPlace({ ...a, left: 0, right: 20 }, 200, 80, 1000, 800).left).toBe(8);
     expect(tipPlace({ ...a, left: 960, right: 990 }, 200, 80, 1000, 800).left).toBe(792);
   });
+  it('puts the card beside a wide row, not on the next row, and never over the anchor', () => {
+    const row = { left: 20, right: 330, top: 300, bottom: 330 };
+    expect(tipPlace(row, 200, 80, 1000, 800)).toEqual({ left: 336, top: 300 });                 // right of the row
+    expect(tipPlace({ ...row, left: 700, right: 990 }, 200, 80, 1000, 800)).toEqual({ left: 494, top: 300 });   // no room right: left of it
+    const hit = (p: { left: number; top: number }, w: number, h: number, a: typeof row) => p.left < a.right && p.left + w > a.left && p.top < a.bottom && p.top + h > a.top;
+    for (const a of [row, { left: 400, right: 640, top: 100, bottom: 400 }, { left: 0, right: 1000, top: 300, bottom: 340 }]) expect(hit(tipPlace(a, 200, 80, 1000, 800), 200, 80, a) && a.right - a.left < 900).toBe(false);
+  });
   it('flips above when there is no room below', () => {
     expect(tipPlace({ left: 100, right: 160, top: 760, bottom: 780 }, 200, 80, 1000, 800).top).toBe(674);
   });

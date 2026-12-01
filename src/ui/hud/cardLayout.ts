@@ -20,14 +20,26 @@ export const LONG_PRESS_MS = 450;
 /** A finger that moves this far (px) is scrolling, not pressing. */
 export const PRESS_SLOP = 10;
 
-/** Where a portaled card of `w` by `h` (screen px) goes next to an anchor rect: below it, or above when there is no room; inside the window. Pure. */
+/**
+ * Where a portaled card of `w` by `h` (screen px) goes next to an anchor rect, inside the window and never over the anchor (the cursor is on it; a card on the
+ * content the cursor is about to move to is what people hate). A small anchor (a chip, a number) gets the card below it, or above when there is no room; a wide or tall
+ * one (a row, a bar) gets it beside it, to the right when there is room, else to the left, since below a row is the next row. When nothing fits clear of the
+ * anchor the card goes where it overlaps the anchor least. Pure.
+ */
 export function tipPlace(a: { left: number; right: number; top: number; bottom: number }, w: number, h: number, vw: number, vh: number, gap = 6, margin = 8, up = false): { left: number; top: number } {
-  let left = (a.left + a.right) / 2 - w / 2;
-  left = Math.max(margin, Math.min(left, vw - margin - w));
-  let top = up ? a.top - gap - h : a.bottom + gap;
-  if (up ? top < margin : top + h > vh - margin) top = up ? a.bottom + gap : a.top - gap - h;
-  top = Math.max(margin, Math.min(top, vh - margin - h));
-  return { left, top };
+  const cl = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(v, hi));
+  const cx = cl((a.left + a.right) / 2 - w / 2, margin, vw - margin - w);
+  const below = { left: cx, top: a.bottom + gap }, above = { left: cx, top: a.top - gap - h };
+  const right = { left: a.right + gap, top: cl(a.top, margin, vh - margin - h) }, left = { left: a.left - gap - w, top: cl(a.top, margin, vh - margin - h) };
+  const big = a.right - a.left >= 220 || a.bottom - a.top >= 44;
+  const order = big ? [right, left, up ? above : below, up ? below : above] : up ? [above, below, right, left] : [below, above, right, left];
+  const inside = (p: { left: number; top: number }) => p.left >= margin && p.top >= margin && p.left + w <= vw - margin && p.top + h <= vh - margin;
+  const hit = (p: { left: number; top: number }) => Math.max(0, Math.min(p.left + w, a.right) - Math.max(p.left, a.left)) * Math.max(0, Math.min(p.top + h, a.bottom) - Math.max(p.top, a.top));
+  const fit = order.find(inside);
+  if (fit) return fit;
+  // none fits whole: clamp each into the window and take the one that covers the anchor least (the first on a tie)
+  const clamped = order.map(p => ({ left: cl(p.left, margin, vw - margin - w), top: cl(p.top, margin, vh - margin - h) }));
+  return clamped.reduce((best, p) => (hit(p) < hit(best) ? p : best), clamped[0]);
 }
 
 /** Put a portaled card next to its anchor by writing its style directly (no state, so no extra render), then show it. */

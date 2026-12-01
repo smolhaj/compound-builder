@@ -20,7 +20,7 @@ import { dayIndex, type GameState } from './state';
 import { pluralize } from './words';
 import { roadNote } from './stalls';
 import { midGoals, midOpen } from './midGoals';
-import { foundedClose, foundedLine } from './founded';
+import { foundedClose, foundedRow } from './founded';
 import { peaceGoals, peaceOpen } from './peaceProjects';
 import { pantryLow, spendItPlan, spendItText } from './spendIt';
 
@@ -166,7 +166,7 @@ export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
     const r = suggestionRow(x, s);
     if (r) nextRows.push({ row: r, urgency: x.urgency });
   }
-  { const fl = foundedClose(s) || (s.lineage.established && !s.lineage.founded) ? foundedLine(s) : null; if (fl && !s.lineage.unscored) nextRows.push({ row: { id: 'next:founded', kind: 'next', tone: 'info', title: fl.split(': ')[0], sub: fl.includes(': ') ? fl.slice(fl.indexOf(': ') + 2) : undefined }, urgency: 35 }); }
+  { const fr = foundedClose(s) || (s.lineage.established && !s.lineage.founded) ? foundedRow(s) : null; if (fr && !s.lineage.unscored) nextRows.push({ row: { id: 'next:founded', kind: 'next', tone: 'info', title: fr.title, sub: fr.sub }, urgency: 35 }); }
   // "Spend it now": the warning is up and the cash is large (sim/spendIt.ts); the list and the total are on the button's note
   { const bundle = spendItPlan(s);
     if (bundle) nextRows.push({ urgency: 95, row: { id: 'next:spend_it', kind: 'next', tone: 'warn', title: 'Trouble is coming and the cash is idle', sub: 'Turn it into food, water, a first gun and a guard while the shop is open.',

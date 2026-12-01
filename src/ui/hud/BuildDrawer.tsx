@@ -198,8 +198,8 @@ export function BuildDrawer() {
     </label>
       <button type="button" title="Tree marking, housing styles, footpaths, the bunker plan, walls around the property, long-term goals" style={{ ...chip(tools), height: T.size.control.md, borderRadius: tv.radius('control') }} aria-pressed={tools} onClick={() => { setTools(t => !t); setCat(null); setRec(false); }}>Tools</button>
     </div>
-    <div data-testid="build-chips" onWheel={e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY; }}
-      style={{ display: 'flex', flexWrap: 'nowrap', gap: 3, marginBottom: T.space[2], overflowX: 'auto', scrollbarWidth: 'none', paddingBottom: 1, maskImage: 'linear-gradient(to right, #000 calc(100% - 22px), transparent)', WebkitMaskImage: 'linear-gradient(to right, #000 calc(100% - 22px), transparent)' }}>
+    <div data-testid="build-chips"
+      style={{ display: 'flex', flexWrap: 'wrap', gap: 3, marginBottom: T.space[2], paddingBottom: 1 }}>{/* (the chips wrap onto a second line: a one-line strip that scrolled sideways cut a chip in half at the edge) */}
       <button type="button" style={chip(rec, 'accent')} aria-pressed={rec} onClick={() => { setRec(r => !r); setCat(null); setTools(false); }}>Suggested {recKeys.size}</button>
       {CATS.map(c => <button key={c.id} type="button" ref={el => { if (el && cat === c.id) el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); }} style={chip(cat === c.id)} aria-pressed={cat === c.id} onClick={() => pick(c.id)}>{c.label}</button>)}
     </div>
