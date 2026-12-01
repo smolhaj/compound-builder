@@ -170,7 +170,7 @@
      "triangles": 1097338,
      "shadowTriangles": 295000,
      "shadowCasters": 350,
-     "heapMB": 134,
+     "heapMB": 123,
      "loadMsFail": 60000
     }
    }

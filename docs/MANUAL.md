@@ -1105,6 +1105,7 @@ A 20 ft earthbag-and-plaster dome with a sod crown and one low door: a cool summ
 
 - Footprint 20 x 20 ft
 - 20 ft across, 10 ft at the crown, covers 0.01 acre
+- Built from 20 to 40 ft across
 - Buried skirt 4 ft deep: tunnelers cannot dig under it; tunnels cross by an airlock
 - One low door, no airlock
 - Holds out wind to 200 mph, hail to any size, snow to 90 lb per sq ft
@@ -1121,6 +1122,7 @@ A 60 ft geodesic dome of steel struts glazed in twin-wall polycarbonate, berm-fo
 
 - Footprint 70 x 70 ft
 - 60 ft across, 30 ft at the crown, covers 0.06 acre
+- Built from 30 to 110 ft across
 - Buried skirt 30 ft deep: tunnelers cannot dig under it; tunnels cross by an airlock
 - One main entrance on the road side: a two-door person airlock beside a vehicle sally port
 - Holds out wind to 110 mph, hail to 1.5 in, snow to 40 lb per sq ft
@@ -1137,6 +1139,7 @@ A 150 ft steel gridshell glazed in laminated glass on a concrete ring beam: a co
 
 - Footprint 150 x 150 ft
 - 150 ft across, 75 ft at the crown, covers 0.41 acre
+- Built from 100 to 240 ft across
 - Buried skirt 30 ft deep: tunnelers cannot dig under it; tunnels cross by an airlock
 - One main entrance on the road side: a two-door person airlock beside a vehicle sally port
 - Holds out wind to 150 mph, hail to 2.5 in, snow to 60 lb per sq ft
@@ -1153,6 +1156,7 @@ A 360 ft space-frame dome of clear polycarbonate-composite panels that rifle fir
 
 - Footprint 360 x 360 ft
 - 360 ft across, 180 ft at the crown, covers 2.3 acres
+- Built from 240 to 1,340 ft across (the widest spans a 40-acre lot edge to edge)
 - Buried skirt 60 ft deep: tunnelers cannot dig under it; tunnels cross by an airlock
 - One main entrance on the road side: a two-door person airlock beside a vehicle sally port
 - Holds out wind to 300 mph, hail to 8 in, snow to 250 lb per sq ft
