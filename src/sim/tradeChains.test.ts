@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newGame, type GameState } from './state';
 import { addFood, foodUnits } from './pantry';
+import { BLUEPRINTS } from './blueprints';
 import { addTool } from './tools';
 import { houseOf } from './neighborLedger';
 import { addRoute, buy, buyProblem, chainLines, chainsDay, chainsOf, holding, problem, quote, reliability, routeProblem, run, APPETITE, MAX_ROUTES, LOGS_PER_BUNDLE } from './tradeChains';
@@ -42,8 +43,8 @@ describe('production chains', () => {
   });
   it('lists every chain with its steps', () => {
     const lines = chainLines(fresh());
-    expect(lines.length).toBe(5);
-    expect(lines.flatMap(l => l.steps).length).toBe(9);
+    expect(lines.length).toBe(6);
+    expect(lines.flatMap(l => l.steps).length).toBe(12);
   });
 });
 
@@ -102,5 +103,38 @@ describe('quotes and routes', () => {
     expect(buyProblem(g, n.id)).toBeNull();
     expect(buy(g, n.id)).toMatch(/You bought/);
     expect(buyProblem(g, n.id)).toMatch(/this week/);
+  });
+});
+
+describe('village trades', () => {
+  it('knits mittens from yarn', () => {
+    const g = fresh();
+    expect(problem(g, 'knit')).toMatch(/yarn/);
+    chainsOf(g).inv.yarn = 2;
+    expect(run(g, 'knit')).toBeNull();
+    expect(holding(g, 'mittens')).toBe(4);
+    expect(holding(g, 'yarn')).toBe(1);
+  });
+  it('resoles boots for hardware and lard, and a household buys them', () => {
+    const g = fresh();
+    expect(problem(g, 'resole')).toMatch(/hardware|lard/);
+    g.stock.hardware = 1; addFood(g, 'lard', 1);
+    expect(run(g, 'resole')).toBeNull();
+    expect(holding(g, 'boots')).toBe(6);
+    expect(g.stock.hardware).toBeCloseTo(0.95);
+    expect(quote(g, 'boots').value).toBeGreaterThan(14);
+    expect(Object.values(APPETITE).some(a => a.includes('boots'))).toBe(true);
+  });
+  it('mends a worn tool at the forge, never a broken or a sound one, and each mend costs a little', () => {
+    const g = fresh();
+    g.structures.push({ id: 'fg', kind: 'forge', x: 20, z: 20, rot: 0, stage: BLUEPRINTS.forge.stages.length, done: 0, supplied: true, finishedAt: 0 });
+    g.stock.hardware = 1; g.stock.firewood = 5;
+    const t = addTool(g, 'hand_saw', 0.3, 0.9);
+    expect(problem(g, 'mend')).toBeNull();
+    expect(run(g, 'mend')).toBeNull();
+    expect(t.cond).toBeGreaterThanOrEqual(0.6 - 1e-9);
+    expect(t.max).toBeLessThan(1);
+    expect(t.repairs).toBe(1);
+    t.cond = 0.9; expect(problem(g, 'mend')).toMatch(/worn tool/);
   });
 });

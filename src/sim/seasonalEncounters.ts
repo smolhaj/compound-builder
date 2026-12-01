@@ -26,10 +26,13 @@ import { domeImmune } from './domeShelter';
 import { recordFavor } from './neighborLedger';
 import { familyLabel } from './words';
 import { diffOf } from './difficulty';
+import { readKit } from './tools';
 
 export type SeasonalId =
   | 'harvest_hands' | 'winter_walkers' | 'washout' | 'peddler' | 'fall_hunters'
-  | 'hands_return' | 'walkers_again' | 'neighbor_calls' | 'peddler_returns' | 'hunters_return';
+  | 'hands_return' | 'walkers_again' | 'neighbor_calls' | 'peddler_returns' | 'hunters_return'
+  // content depth (2026-12-01): three more region-flavored cards, two seasonal extras and one chain return
+  | 'seed_swap' | 'wandering_smith' | 'barn_raising' | 'ice_cutters' | 'bee_swarm' | 'smith_returns';
 
 /** What the card shows: the kind, one line per answer ([name, what it costs and gets]); the last answer always declines. */
 export interface SeasonalCard {
@@ -91,9 +94,21 @@ const REGION_WEIGHT: Record<RegionId, [number, number, number, number, number]> 
 const CROP: Partial<Record<RegionId, string>> = { plains: 'the wheat', upper_midwest: 'the corn and beans', appalachia: 'the apples and tobacco', new_england: 'the apples', pnw: 'the hops and apples', ozarks: 'the hay', hill_country: 'the hay and pecans', mountain_west: 'the hay', north_woods: 'the potatoes', rust_belt: 'the sweet corn', desert: 'the melons' };
 const FLOOD: Partial<Record<RegionId, string>> = { desert: 'a flash flood took out the dip in the road', hill_country: 'a flash flood took out the low-water crossing', pnw: 'the rain took out the culvert', appalachia: 'the creek took the road at the ford', mountain_west: 'the snowmelt took out the culvert' };
 
-const DAY_RANGE: Record<'harvest_hands' | 'winter_walkers' | 'washout' | 'peddler' | 'fall_hunters', [number, number]> = {
+type BaseId = 'harvest_hands' | 'winter_walkers' | 'washout' | 'peddler' | 'fall_hunters';
+type ExtraId = 'seed_swap' | 'wandering_smith' | 'barn_raising' | 'ice_cutters' | 'bee_swarm';
+const DAY_RANGE: Record<BaseId | ExtraId, [number, number]> = {
   harvest_hands: [240, 320], winter_walkers: [335, 424], washout: [60, 150], peddler: [190, 262], fall_hunters: [268, 345],
+  seed_swap: [40, 100], wandering_smith: [275, 335], barn_raising: [150, 205], ice_cutters: [366, 425], bee_swarm: [125, 175],
 };
+/** How much each region sees of each extra card (1 where unlisted). Ice is cut where ponds freeze hard; swarms and barn-raisings are everywhere. */
+const EXTRA_WEIGHT: Record<ExtraId, Partial<Record<RegionId, number>>> = {
+  seed_swap: { appalachia: 1.5, ozarks: 1.4, new_england: 1.3, desert: 0.6, rust_belt: 0.7 },
+  wandering_smith: { appalachia: 1.3, ozarks: 1.3, mountain_west: 1.2, plains: 1.2, rust_belt: 0.5, pnw: 0.8 },
+  barn_raising: { plains: 1.5, upper_midwest: 1.5, new_england: 1.3, appalachia: 1.2, desert: 0.5, rust_belt: 0.4 },
+  ice_cutters: { north_woods: 1.7, upper_midwest: 1.5, new_england: 1.5, mountain_west: 1.2, appalachia: 0.6, ozarks: 0.3, hill_country: 0, desert: 0, pnw: 0.3, plains: 0.8, rust_belt: 0.7 },
+  bee_swarm: { pnw: 1.2, new_england: 1.1, desert: 0.5, mountain_west: 0.7 },
+};
+const EXTRA: readonly ExtraId[] = ['seed_swap', 'wandering_smith', 'barn_raising', 'ice_cutters', 'bee_swarm'];
 const inRange = (doy: number, [a, b]: [number, number]) => (doy >= a && doy <= b) || (b > 365 && doy + 365 <= b);
 
 /** Trouble costs more on a harder level; Cozy has none (no theft, no hurt). */
@@ -208,6 +223,72 @@ function build(s: GameState, id: SeasonalId, day: number, enc: Pick<ChainEntry, 
         ],
       });
     }
+    case 'seed_swap': {
+      const home = homeNeighbors(s), n = home.length ? home[Math.floor(r() * home.length)] : null, who = n ? familyLabel(n.name) : 'an old woman from up the valley';
+      return base('A seed swap at the gate', [`${cap(who)} came down the road with a shoebox of paper twists, each marked in pencil with a name and a year: a bean that has been in the family since the 1930s, a squash nobody sells, a tomato from a grandmother.`, 'They are not selling. They are looking for somebody who will keep the line going, and who has a kind of their own to trade.'], 2, {
+        kicker: 'Late winter, a box of seed', nid: n?.id, who,
+        opts: [
+          ['Trade 4 canned for a season of heirloom seed', 'Costs 4 canned. Gets 1 season of heirloom field seed (open-pollinated: the seed you save comes true).'],
+          ['Swap seed you saved yourself', 'Costs 1 season of your saved seed. Gets 1 season of heirloom seed, and a neighbor who likes how you farm.'],
+          ['Sit a while and talk seed', 'Costs 1 canned for the coffee. They tell you what is in the ground down the road.'],
+          ['Wish them luck', 'Costs nothing.'],
+        ],
+      });
+    }
+    case 'wandering_smith': {
+      return base(barter(s) ? 'A smith with a portable forge' : 'A wandering smith on the county road', ['A man with a trailer, an anvil bolted to a stump, a coal forge the size of a wheelbarrow. He sharpens and mends for a meal and a little something, and he has been doing it since before the hard times.', 'He is looking at your tools through the fence.'], 1, {
+        kicker: 'Fall, with an anvil on a trailer', foot: false,
+        opts: [
+          ['Put him to work on the tools', `Costs ${money(s, 40, { canned: 3 })} and 2 canned. He brings up to two worn tools back to use (a mend always costs a tool a little).`],
+          ['Supper and the news of the road', 'Costs 2 canned. He tells you what he has seen, and he remembers a fair table.'],
+          ['Wave him on', 'Costs nothing.'],
+        ],
+      });
+    }
+    case 'barn_raising': {
+      const home = homeNeighbors(s);
+      const n = home.length ? home[Math.floor(r() * home.length)] : null;
+      const who = n ? familyLabel(n.name) : 'the neighbors';
+      return base(`A barn raising at ${who}`, [`${cap(who)} have the sills down and the bents laid out on the grass, and they have asked every farm on the road for hands for one Saturday. Lemonade, a long table, a fiddle after.`, 'There is a sheet of paper nailed to the post with names on it. Yours is not there yet.'], 2, {
+        kicker: 'A day for the whole road', nid: n?.id, who,
+        opts: [
+          ['Send two people and a dish', 'Costs 2 canned for the dish and a day of two sets of hands. They will not forget it.'],
+          ['Send lumber too', 'Costs 2 lumber and 2 canned. Gets a table of food sent home (about 6 fresh) and a lot of goodwill.'],
+          ['Wish them well', 'Costs nothing. A small kindness.'],
+          ['Stay home', 'Costs nothing now. They notice who came.'],
+        ],
+      });
+    }
+    case 'ice_cutters': {
+      return base('Neighbors cutting ice on the pond', ['A line of trucks at the pond below the road, saws and tongs and a horse. The ice is fourteen inches and clear as a window; they are packing the icehouse in sawdust and there is more than they need.', 'They would take a few more hands, and they will share what keeps.'], 4, {
+        kicker: 'Deep winter, on the pond', foot: false,
+        opts: [
+          ['Spend the day cutting', 'Costs 1 canned for the thermos and a hard day (a small chance of a strain). Gets about 10 fresh kept cold into summer, and a neighbor\'s good word.'],
+          ['Buy a few blocks', `Costs ${money(s, 20, { canned: 2 })}. Gets about 4 fresh kept cold.`],
+          ['Wave from the road', 'Costs nothing.'],
+        ],
+      });
+    }
+    case 'bee_swarm': {
+      return base('A swarm in the orchard', ['A hanging beard of bees the size of a football on a low apple limb, humming like a dynamo. A swarm has left somebody\'s hive and decided it likes your orchard.', 'It will not stay long. A box and a sheet and a calm hand would do.'], 1, {
+        kicker: 'Late spring, a loud cloud',
+        opts: [
+          ['Box it and hive it', 'Costs an afternoon and a cardboard box. Gets a nucleus colony of bees (free).'],
+          ['Call a beekeeper neighbor', 'Costs nothing. They come and take it, and think well of you.'],
+          ['Let it go', 'Costs nothing. They leave by evening.'],
+        ],
+      });
+    }
+    case 'smith_returns': {
+      return base('The smith is back with his anvil', ['The same trailer and the same stump, a year older and a little slower, but he has held your place on his route: he said he would come back, and he did.', 'He remembers which of your tools were worst.'], 1, {
+        kicker: 'He remembers you',
+        opts: [
+          ['Let him mend, no charge', 'Costs 2 canned for supper. He brings up to three worn tools back to use, and leaves you a little hardware.'],
+          ['Supper and what he has heard', 'Costs 2 canned. He has been a long way, and he tells you straight.'],
+          ['Wave him on', 'Costs nothing.'],
+        ],
+      });
+    }
     case 'hands_return': {
       const who = enc.who ?? 'The harvest hands';
       return base(`${who} is back for the harvest`, [`${who}, who worked your fields last fall, is on the road with two friends, asking if you have work again. They say the last place paid late.`, 'They know the place and the rows.'], 3, {
@@ -302,6 +383,13 @@ const tell = (s: GameState, who: string, p: number, tag: number) => leaveRumor(s
 const disp = (s: GameState, nid: string | undefined, d: number) => { const n = s.neighbors.find(x => x.id === nid); if (n) n.disposition = Math.max(-100, Math.min(100, n.disposition + d)); };
 const nearestHome = (s: GameState) => homeNeighbors(s).sort((a, b) => a.km - b.km)[0];
 
+/** The smith's work: bring up to `max` worn (below half, not broken) tools back to use at 0.6, each costing a little of its best condition. Returns how many. */
+export function mendWorn(s: GameState, max: number): number {
+  const worn = readKit(s).items.filter(t => t.cond > 0 && t.cond < 0.5 && t.max > 0.4).sort((a, b) => a.cond - b.cond).slice(0, max);
+  for (const t of worn) { t.max = Math.max(0.35, t.max - 0.03); t.cond = Math.min(t.max, Math.max(t.cond, 0.6)); t.repairs += 1; }
+  return worn.length;
+}
+
 const ANSWERS: Record<SeasonalId, Answer[]> = {
   harvest_hands: [
     (s, _e, _c, r, _i, day) => {
@@ -375,6 +463,73 @@ const ANSWERS: Record<SeasonalId, Answer[]> = {
       return out('They went around', 'You hear two shots from the far ridge before dark. They are somebody who does not take no.', 'mixed', ['They may be back, after dark.']);
     },
     () => out('To the public land', 'You point them down the fire road toward the state ground. They go.', 'mixed'),
+  ],
+  seed_swap: [
+    (s) => { if (!has(s, { canned: 4 })) return out('Nothing to trade', 'You cannot spare four cans for it.', 'mixed'); takeAll(s, { canned: 4 }); giveAll(s, { seed_heirloom: 1 }); return out('A season of seed', 'They count the twists into your hand and tell you which is which, and which to keep apart so it does not cross.', 'good', ['Gave: 4 canned.', 'Got: 1 heirloom seed.']); },
+    (s, _e, c) => {
+      if (!has(s, { seed_saved: 1 })) return out('No seed of your own to swap', 'You have none saved yet. They are kind about it and tell you to come back when you do.', 'mixed', (disp(s, c.nid, 1), []));
+      takeAll(s, { seed_saved: 1 }); giveAll(s, { seed_heirloom: 1 }); disp(s, c.nid, 5);
+      return out('Seed for seed', 'They hold your saved seed up to the light and nod: a line adapted to this place is worth a line from theirs.', 'good', ['Gave: 1 saved seed.', 'Got: 1 heirloom seed.']);
+    },
+    (s, _e, c) => { if (!has(s, { canned: 1 })) return out('Nothing to set out', 'You cannot even give them coffee.', 'mixed'); takeAll(s, { canned: 1 }); disp(s, c.nid, 3); return out('Coffee and seed talk', 'An hour on the porch, and you know who has the good corn.', 'good', ['Gave: 1 canned.', tell(s, cap(c.who ?? 'They'), 0.85, 8)]); },
+    () => out('Another year', 'They fold the box shut and walk on to the next gate.', 'mixed'),
+  ],
+  wandering_smith: [
+    (s, _e, _c, r, _i, day) => {
+      const bad = pay(s, 40, { canned: 3 });
+      if (bad || !has(s, { canned: 2 })) return out('Cannot pay him', bad ?? 'You do not have the supper for him.', 'mixed');
+      takeAll(s, { canned: 2 });
+      const n = mendWorn(s, 2);
+      chain(s, 'smith_returns', day, 320, 400, r, { mood: 'good' });
+      return out('The anvil rings', n ? `He works until dark: ${n} tool${n > 1 ? 's' : ''} brought back to use, edges drawn out on the stump.` : 'He looks over every tool you own and finds nothing that needs him. He takes the supper anyway.', 'good', [`Gave: wages and 2 canned.`, n ? `${n} worn tool${n > 1 ? 's' : ''} mended (each costs a tool a little).` : 'No worn tools to mend.']);
+    },
+    (s, _e, _c, r, _i, day) => {
+      if (!has(s, { canned: 2 })) return out('Nothing to set before him', 'You have not the food to spare for a guest.', 'mixed');
+      takeAll(s, { canned: 2 }); chain(s, 'smith_returns', day, 320, 400, r, { mood: 'good' });
+      return out('Supper by the forge', 'He talks the whole meal and tells you where the roads are bad.', 'good', ['Gave: 2 canned.', tell(s, 'The smith', 0.8, 9)]);
+    },
+    () => out('Nothing today', 'He taps the anvil twice and moves on.', 'mixed'),
+  ],
+  barn_raising: [
+    (s, _e, c, r) => {
+      if (!has(s, { canned: 2 })) return out('Nothing to bring', 'You cannot even bring a dish. You go anyway, and carry boards.', 'mixed', (disp(s, c.nid, 3), []));
+      takeAll(s, { canned: 2 }); disp(s, c.nid, 10); if (c.nid) recordFavor(s, c.nid, 70);
+      const lines = ['Gave: 2 canned.', `${cap(c.who ?? 'They')} will remember who came.`];
+      const hurtable = s.personState.filter((p, k) => p.needs.died == null && !s.people[k].kid);
+      if (hurtable.length && r() < 0.05 * trouble(s)) { const p = hurtable[Math.floor(r() * hurtable.length)]; p.needs.hurt.push({ what: 'a smashed thumb at the barn raising', sev: 6 }); lines.push('Somebody smashed a thumb.'); }
+      chain(s, 'neighbor_calls', dayIndex(s.clock.t), 60, 160, r, { mood: 'good', nid: c.nid, who: c.who });
+      return out('The bents go up', 'By dusk the frame stands against the sky and somebody is playing the fiddle.', 'good', lines);
+    },
+    (s, _e, c, r) => {
+      if (!has(s, { canned: 2, lumber: 2 })) return out('Not enough to send', 'You do not have the planks and the dish. You send hands.', 'mixed', (disp(s, c.nid, 3), []));
+      takeAll(s, { canned: 2, lumber: 2 }); giveAll(s, { fresh: 6 }); disp(s, c.nid, 14); if (c.nid) recordFavor(s, c.nid, 110);
+      chain(s, 'neighbor_calls', dayIndex(s.clock.t), 60, 160, r, { mood: 'good', nid: c.nid, who: c.who });
+      return out('Planks and a dish', 'They put your lumber in the loft floor and send you home with a plate for everyone.', 'good', ['Gave: 2 canned, 2 lumber.', 'Got: about 6 fresh.']);
+    },
+    (s, _e, c) => { disp(s, c.nid, 1); return out('Best wishes', 'You send word and a jar of something. It is not the same as hands.', 'mixed'); },
+    (s, _e, c, r) => { disp(s, c.nid, -3); chain(s, 'neighbor_calls', dayIndex(s.clock.t), 60, 120, r, { mood: 'bad', nid: c.nid, who: c.who }); return out('Not there', 'The frame goes up without you. They did not say anything about it, which is how you know.', 'bad'); },
+  ],
+  ice_cutters: [
+    (s, _e, _c, r) => {
+      if (!has(s, { canned: 1 })) return out('No thermos', 'You have nothing to bring. You cut for an hour and go home.', 'mixed');
+      takeAll(s, { canned: 1 }); giveAll(s, { fresh: 10 }); const lines = ['Gave: 1 canned.', 'Got: about 10 fresh.'];
+      for (const n of homeNeighbors(s)) disp(s, n.id, 1);
+      const hurtable = s.personState.filter((p, k) => p.needs.died == null && !s.people[k].kid);
+      if (hurtable.length && r() < 0.06 * trouble(s)) { const p = hurtable[Math.floor(r() * hurtable.length)]; p.needs.hurt.push({ what: 'a wrenched back on the ice', sev: 8 }); lines.push('Somebody wrenched a back.'); }
+      return out('A day on the ice', 'Blocks come up green and heavy, slide into the sawdust and are gone by dusk. Your share is under straw by supper.', 'good', lines);
+    },
+    (s) => { const bad = pay(s, 20, { canned: 2 }); if (bad) return out('Cannot pay', bad, 'mixed'); giveAll(s, { fresh: 4 }); return out('A few blocks', 'They load them in a feed sack and tell you to keep them dark.', 'good', ['Got: about 4 fresh.']); },
+    () => out('Nothing today', 'You watch the saws from the road.', 'mixed'),
+  ],
+  bee_swarm: [
+    (s) => { giveAll(s, { bee_nuc: 1 }); return out('A new colony', 'Into the box with one shake and a wet sheet. By evening the bees are walking in a line into the hive body.', 'good', ['Got: 1 bee nucleus colony.']); },
+    (s) => { for (const n of homeNeighbors(s)) disp(s, n.id, 2); return out('The beekeeper comes', 'A neighbor in a veil takes it in ten minutes and says it is a good clean swarm.', 'good', ['A neighbor is glad you called.']); },
+    () => out('Gone by evening', 'The beard thins, lifts and drifts over the ridge.', 'mixed'),
+  ],
+  smith_returns: [
+    (s) => { if (!has(s, { canned: 2 })) return out('Nothing to set out', 'You cannot give him supper.', 'mixed'); takeAll(s, { canned: 2 }); const n = mendWorn(s, 3); giveAll(s, { hardware: 0.3 }); return out('A friend\'s work', 'He starts with the worst and does not stop until the light goes.', 'good', ['Gave: 2 canned.', n ? `${n} worn tool${n > 1 ? 's' : ''} mended.` : 'Nothing was worn enough to mend.', 'Got: a little hardware.']); },
+    (s) => { if (!has(s, { canned: 2 })) return out('Nothing to set out', 'You cannot give him supper.', 'mixed'); takeAll(s, { canned: 2 }); return out('Supper again', 'He has been farther this year.', 'good', ['Gave: 2 canned.', tell(s, 'The smith', 0.9, 10)]); },
+    () => out('Nothing today', 'He taps the anvil twice. He will not come this way again.', 'mixed'),
   ],
   hands_return: [
     (s) => {
@@ -480,13 +635,20 @@ export function seasonalWeights(s: GameState, doy: number): Array<[SeasonalId, n
   const crowd = hit ? 1 + 0.6 * (1 - s.disaster.tracks.law) : 1;
   const out: Array<[SeasonalId, number]> = [];
   BASE.forEach((id, k) => {
-    if (!inRange(doy, DAY_RANGE[id as keyof typeof DAY_RANGE])) return;
+    if (!inRange(doy, DAY_RANGE[id as BaseId])) return;
     let x = w[k];
     if (id === 'winter_walkers') x *= crowd;
     if (id === 'peddler') x *= hit ? 0.7 : 1;
     if (id === 'washout' && !homeNeighbors(s).length) x = 0;
     if (x > 0) out.push([id, x]);
   });
+  for (const id of EXTRA) {
+    if (!inRange(doy, DAY_RANGE[id])) continue;
+    let x = EXTRA_WEIGHT[id][s.site.region] ?? 1;
+    if (id === 'barn_raising' && !homeNeighbors(s).length) x = 0;
+    if (id === 'bee_swarm' && hit) x *= 0.8;
+    if (x > 0) out.push([id, x * 0.7]);
+  }
   return out;
 }
 
@@ -529,5 +691,10 @@ export const SEASONAL_GUIDE: ReadonlyArray<[string, string, string]> = [
   ['The road is out', 'Spring, most often in wet hill country, if a neighbor is home.', 'Send a crew with gravel and planks, lend the truck, radio the county, or leave it. A neighbor remembers it later, for good or ill.'],
   ['A peddler\'s wagon', 'Late summer.', 'Swap at his price, supper and news (he may leave a rumor, true or not; a scout can check it), or wave him on. If you were fair he comes back next summer with better goods.'],
   ['Hunters at the property line', 'Fall, most often in timber country.', 'Let them hunt for a share, warn them off (your best talker decides it), or send them to the public land. Turned off badly, they may be back after dark.'],
-  ['Cards that come back', 'A season or a year later.', 'The hands, the family, the neighbor, the peddler and the hunters each return once, shaped by what you did. Every answer states its cost on the card. On Cozy nothing is stolen and nobody is hurt, and a powered dome keeps outside strangers from taking or harming anything under the shell.'],
+  ['A seed swap at the gate', 'Late winter, most often in the mountains and the hills.', 'Trade 4 canned for a season of heirloom seed, swap a season of your own saved seed for one (and a neighbor who likes how you farm), sit and talk seed, or wish them luck.'],
+  ['A wandering smith', 'Fall, most often in hill and plains country.', 'Put him to work (wages, 2 canned; up to two worn tools brought back to use, each a little weaker for it), give him supper and the road news, or wave him on. If you were fair he comes back next fall and mends up to three tools free.'],
+  ['A barn raising', 'Summer, if a neighbor is home; most often on plains and in the Midwest.', 'Send two people and a dish (2 canned), send lumber too (2 lumber, 2 canned, a plate of food back), wish them well, or stay home. A neighbor remembers it later.'],
+  ['Neighbors cutting ice', 'Deep winter, in the north.', 'Spend the day cutting (1 canned, a small chance of a strain, about 10 fresh kept cold), buy a few blocks, or watch from the road.'],
+  ['A swarm in the orchard', 'Late spring.', 'Box it for a free nucleus colony of bees, call a beekeeper neighbor, or let it go.'],
+  ['Cards that come back', 'A season or a year later.', 'The hands, the family, the neighbor, the peddler, the hunters and the smith each return once, shaped by what you did. Every answer states its cost on the card. On Cozy nothing is stolen and nobody is hurt, and a powered dome keeps outside strangers from taking or harming anything under the shell.'],
 ];

@@ -33,6 +33,7 @@ import { logGate } from './nag';
 import { calendarOf, type GameState } from './state';
 
 import { MANURE, PILE_MAX } from './crops';
+import { milkFactor } from './breedingLines';
 import { butcherKids, COW_MILK_KCAL, cowInMilk, dairyDay, GOAT_MILK_KCAL, grazeShare, herdDay, sheltered, sickShare } from './herd';
 import { cookRatio } from './daily';
 import { MEAT_WHERE, putUpMeat, renderLard } from './kitchen';
@@ -141,8 +142,8 @@ export function livestockDay(s: GameState, freezer: boolean): number {
   };
   // milk: dry from Dec to mid-February
   const goats = head(s, 'goat'), cows = head(s, 'cow');
-  const goatMilk = goats > 0 && !(doy > 335 || doy < 45) ? goats * GOAT_MILK_KCAL * l.condition.goat * careYield(s, 'animals') * (1 - 0.5 * sickShare(s, 'goat')) : 0;
-  const cowMilk = cows > 0 && cowInMilk(doy) ? cows * COW_MILK_KCAL * l.condition.cow * careYield(s, 'animals') * (1 - 0.5 * sickShare(s, 'cow')) : 0;
+  const goatMilk = goats > 0 && !(doy > 335 || doy < 45) ? goats * GOAT_MILK_KCAL * l.condition.goat * careYield(s, 'animals') * (1 - 0.5 * sickShare(s, 'goat')) * milkFactor(s, 'goat') : 0;
+  const cowMilk = cows > 0 && cowInMilk(doy) ? cows * COW_MILK_KCAL * l.condition.cow * careYield(s, 'animals') * (1 - 0.5 * sickShare(s, 'cow')) * milkFactor(s, 'cow') : 0;
   // the family drinks, the cream is churned, the rest pressed with a kit (sim/herd.ts); goats alone: all on the table
   kcal += dairyDay(s, goatMilk + cowMilk, cows > 0, cookRatio(s));
   // sickness, kidding and calving, the pasture

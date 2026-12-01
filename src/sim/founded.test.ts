@@ -96,14 +96,15 @@ describe('save', () => {
   });
 });
 
+import { HEIRLOOM_POINTS } from './legacyDepth';
 import { ESTABLISHED, establishedDay, foundedLine, foundedClose } from './founded';
 describe('established tier', () => {
   const est = () => { const g = newGame(7); g.clock.t = ESTABLISHED.YEARS * 365 + 5; g.lineage.selfFedDays = 200; g.people = g.people.slice(0, 3); g.personState = g.personState.slice(0, 3); return g; };
   it('pays once, in points only, before Founded, and shows the gap while it waits', () => {
     const early = newGame(7); expect(establishedDay(early)).toBeNull(); expect(foundedLine(early)).toMatch(/^Established \(year 12\)/);
     const g = est(); const pts = g.lineage.points, cash = g.money;
-    expect(establishedDay(g)).toMatch(/established/); expect(g.lineage.points).toBe(pts + ESTABLISHED.POINTS); expect(g.money).toBe(cash);
-    expect(establishedDay(g)).toBeNull(); expect(g.lineage.points).toBe(pts + ESTABLISHED.POINTS);
+    expect(establishedDay(g)).toMatch(/established/); expect(g.lineage.points).toBe(pts + ESTABLISHED.POINTS + HEIRLOOM_POINTS); expect(g.money).toBe(cash);
+    expect(establishedDay(g)).toBeNull(); expect(g.lineage.points).toBe(pts + ESTABLISHED.POINTS + HEIRLOOM_POINTS);
     expect(g.ending).toBeNull(); expect(foundedLine(g)).toMatch(/^Established\. Founded \(year 20\)/); expect(foundedClose(g)).toBe(false);
   });
   it('needs the table and the streak; a rich start scores nothing', () => {

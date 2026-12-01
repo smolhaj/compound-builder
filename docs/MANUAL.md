@@ -130,7 +130,7 @@ Every compound stands on four things. If one fails, the others carry it for a wh
 
 ### Food
 
-Food is kept item by item in the pantry, and each item has a shelf life: sealed rice and beans last decades, flour a year, cans two to five years, frozen food about a year if the freezer has power. Mice get into sacks unless you trap or build a vault. Grow what you can: gardens, fields, orchards, a greenhouse, chickens, goats, bees and a fishpond. Crops follow the season and soil, and you can preserve with canning, drying and smoking, or store in a root cellar. The **food chip** counts days of pantry at the family's pace.
+Food is kept item by item in the pantry, and each item has a shelf life: sealed rice and beans last decades, flour a year, cans two to five years, frozen food about a year if the freezer has power. Mice get into sacks unless you trap or build a vault. Grow what you can: gardens, fields, orchards, a greenhouse, chickens, goats, bees and a fishpond. Goats and cows you breed on the place build a **line**: after 6, 16 and 30 kept births (does, heifers) the herd is a settled, a good and a named line, giving 5, 10 and 15 percent more milk and 8, 16 and 24 percent fewer sick days. A line goes with its last animal. Crops follow the season and soil, and you can preserve with canning, drying and smoking, or store in a root cellar. The **food chip** counts days of pantry at the family's pace.
 
 Stock for a sensible number of days with Quick-buy, then work toward growing your own.
 
@@ -1883,7 +1883,12 @@ Harvest hands, a family in the cold, a washed-out road, a peddler, hunters. Each
 | The road is out | Spring, most often in wet hill country, if a neighbor is home. | Send a crew with gravel and planks, lend the truck, radio the county, or leave it. A neighbor remembers it later, for good or ill. |
 | A peddler's wagon | Late summer. | Swap at his price, supper and news (he may leave a rumor, true or not; a scout can check it), or wave him on. If you were fair he comes back next summer with better goods. |
 | Hunters at the property line | Fall, most often in timber country. | Let them hunt for a share, warn them off (your best talker decides it), or send them to the public land. Turned off badly, they may be back after dark. |
-| Cards that come back | A season or a year later. | The hands, the family, the neighbor, the peddler and the hunters each return once, shaped by what you did. Every answer states its cost on the card. On Cozy nothing is stolen and nobody is hurt, and a powered dome keeps outside strangers from taking or harming anything under the shell. |
+| A seed swap at the gate | Late winter, most often in the mountains and the hills. | Trade 4 canned for a season of heirloom seed, swap a season of your own saved seed for one (and a neighbor who likes how you farm), sit and talk seed, or wish them luck. |
+| A wandering smith | Fall, most often in hill and plains country. | Put him to work (wages, 2 canned; up to two worn tools brought back to use, each a little weaker for it), give him supper and the road news, or wave him on. If you were fair he comes back next fall and mends up to three tools free. |
+| A barn raising | Summer, if a neighbor is home; most often on plains and in the Midwest. | Send two people and a dish (2 canned), send lumber too (2 lumber, 2 canned, a plate of food back), wish them well, or stay home. A neighbor remembers it later. |
+| Neighbors cutting ice | Deep winter, in the north. | Spend the day cutting (1 canned, a small chance of a strain, about 10 fresh kept cold), buy a few blocks, or watch from the road. |
+| A swarm in the orchard | Late spring. | Box it for a free nucleus colony of bees, call a beekeeper neighbor, or let it go. |
+| Cards that come back | A season or a year later. | The hands, the family, the neighbor, the peddler, the hunters and the smith each return once, shaped by what you did. Every answer states its cost on the card. On Cozy nothing is stolen and nobody is hurt, and a powered dome keeps outside strangers from taking or harming anything under the shell. |
 
 | Choice | What it does |
 | --- | --- |
@@ -2052,6 +2057,7 @@ The place can make things worth selling. Open **Outside**, **Neighbors**, **Trad
 - **Wool.** A spring shearing, then yarn, then blankets to sell or keep. Needs sheep.
 - **Candles and soap.** The pig's lard makes candles for the dark and soap for the wash.
 - **Iron.** A broken tool is scrap iron: at the forge it becomes hardware again.
+- **Village trades.** The weaver, the cobbler and the blacksmith of a place that mends what it has: mittens from yarn, boots resoled, a worn tool brought back at the forge.
 
 | Step | Chain | Needs | Makes | Hours |
 | --- | --- | --- | --- | --- |
@@ -2064,6 +2070,9 @@ The place can make things worth selling. Open **Outside**, **Neighbors**, **Trad
 | Dip candles | Candles and soap | half a pail of lard | 2 dozen candles | 1.5 |
 | Boil soap | Candles and soap | a pail of lard, half a face cord of firewood | 3 months of hygiene supplies | 4 |
 | Forge hardware | Iron | a broken tool, a little firewood | 0.3 kit of hardware | 3 |
+| Knit mittens | Village trades | 1 lb of yarn | 4 pairs of mittens | 1.5 |
+| Resole boots | Village trades | a little hardware (tacks), a little lard (dubbin) | 6 pairs of boots resoled | 3 |
+| Mend a worn tool | Village trades | a worn tool (not broken), a little hardware and firewood, a forge | the tool back to use, a little more worn each time | 2 |
 
 | Good | Unit | Base value |
 | --- | --- | --- |
@@ -2074,6 +2083,8 @@ The place can make things worth selling. Open **Outside**, **Neighbors**, **Trad
 | blanket | blanket | $85 |
 | candles | dozen | $14 |
 | lumber | bundle (about 50 boards) | $650 |
+| mittens | pair | $9 |
+| boots | pair resoled | $18 |
 
 - The price of a good is its base value moved by the region (a short, cold season wants wool), the calendar (flour with the hungry gap and the harvest, wool and candles with winter, lumber with the building season) and, once the shops are shut, scarcity. Hover a price in **Sell and buy** to see what moved it. A household pays 85% to 95% of the quote, more as it likes you, and sells to you at 105% to 115%.
 - Nothing runs by itself: each step is a button, at most 4 runs a day, and it adds to the matching chore backlog (it will not start while that chore is nearly full).
@@ -2082,12 +2093,12 @@ The place can make things worth selling. Open **Outside**, **Neighbors**, **Trad
 
 What each kind of household will buy:
 
-- **old farmer** (farmed here fifty years): sacks of flour, lb of wool, bundles of lumber
-- **young family** (moved out from the city two years ago): loaves of bread, wool blankets, dozen candles
-- **prepper** (has a radio mast and a locked gate): dozen candles, lb of yarn, bundles of lumber
-- **widow** (a retired nurse living alone since her husband passed): loaves of bread, lb of yarn, wool blankets, dozen candles
-- **ranch** (cattle and hay on the bench): sacks of flour, loaves of bread, bundles of lumber
-- **loner** (keeps to himself up the gully): dozen candles, loaves of bread, sacks of flour
+- **old farmer** (farmed here fifty years): sacks of flour, lb of wool, bundles of lumber, pairs of boots resoled
+- **young family** (moved out from the city two years ago): loaves of bread, wool blankets, dozen candles, pairs of knit mittens
+- **prepper** (has a radio mast and a locked gate): dozen candles, lb of yarn, bundles of lumber, pairs of boots resoled
+- **widow** (a retired nurse living alone since her husband passed): loaves of bread, lb of yarn, wool blankets, dozen candles, pairs of knit mittens
+- **ranch** (cattle and hay on the bench): sacks of flour, loaves of bread, bundles of lumber, pairs of boots resoled
+- **loner** (keeps to himself up the gully): dozen candles, loaves of bread, sacks of flour, pairs of knit mittens
 <!-- /gen:trade-chains -->
 
 ### Word of mouth
@@ -2103,6 +2114,8 @@ A world that does not recover brings new threats each year (see *Disasters and t
 At the hamlet stage the household can hold votes on house rules. Joiners choose where to stay: a spare bed, a rig, a modular home or a place you build.
 
 **Established.** An earlier payoff: at year 12, with at least three people at the table and a 180-day streak of feeding yourselves, the place is established. It pays 75 dynasty points once and nothing else (no resources, no card). The Years drawer shows the next mark and what is missing.
+
+**Heirlooms and epilogues.** When the place becomes established, when it becomes founded, and each time a whole generation of the family has passed with a younger one still on the place, the family keeps one thing from how it lived and the chronicle says so. There are fourteen: the seed box if you saved seed, a shoebox of swapped seed, a beam the neighbors signed at a barn raising, the smith's mended hatchet, the swarm box, the ice saw, the first wool blanket, a pair of knit mittens, the resoled boots, a small anvil, a candlestick, a bread board, and two plain ones every house has (the place ledger and the kitchen table). The pick is the first one your own history earns, in that order. Each is worth 10 dynasty points once and does nothing else. When a generation passes, the chronicle also gets a named epilogue: who they were, how many years they kept the place.
 
 **Founded.** A place is founded when it has been lived on for 20 years, two generations of the family are alive on it, at least three people sit at the table, and it has fed itself for 365 days in a row. "Feeding itself" is judged over the year, not the day: winter days with nothing coming in do not count against you while the year's harvest, meat and livestock cover at least 85 percent of what the table eats, and a long streak survives a bad stretch until the year's average falls under 80 percent. The Years drawer shows how many of those four marks you have. When all four are met (between eras, never over a raid or a decision) the front page reads "The place is founded": your final grade and the best lines of the chronicle. It adds 150 points to the dynasty score, plus 100 more for an A or 50 for a B. Choose **Retire and continue** and the game goes on exactly as it was; the card does not come back. A wipe still ends the line.
 

@@ -92,13 +92,16 @@ export interface Lineage {
   /** Set once the place is founded (save v113, optional; sim/founded.ts). */
   /** Set once the Established tier paid out (save v124, optional; sim/founded.ts). */
   established?: { day: number; year: number };
+  /** Heirlooms the family keeps and the generations whose epilogue is written (save v125, optional; sim/legacyDepth.ts). */
+  heirlooms?: import('./legacyDepth').Heirloom[];
+  epilogues?: number[];
   founded?: { day: number; year: number; grade: string; score: number; headline: string; retired: boolean };
   /** Peace-year projects finished and dynasty tiers reached (save v111, optional; sim/peaceProjects.ts). */
   projects?: string[];
   tiers?: string[];
 }
 
-export const PART_LABEL: Record<string, string> = { years: 'People kept on the place', eras: 'Eras weathered', births: 'Children', milestones: 'Milestones', takenIn: 'People taken in', projects: 'Peace-year projects', place: 'Size of the place', selfFed: 'Years feeding itself', established: 'An established place', founded: 'A place founded', honors: 'Eras closed with honors' };
+export const PART_LABEL: Record<string, string> = { years: 'People kept on the place', eras: 'Eras weathered', births: 'Children', milestones: 'Milestones', takenIn: 'People taken in', projects: 'Peace-year projects', place: 'Size of the place', selfFed: 'Years feeding itself', established: 'An established place', founded: 'A place founded', honors: 'Eras closed with honors', legacy: 'Heirlooms kept' };
 /** Add to the dynasty score, filed under where it came from. */
 export function award(L: Lineage, part: string, n: number): void {
   if (L.unscored) return;   // a rich start (sim/richStart.ts) is outside the dynasty score
