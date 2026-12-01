@@ -29,6 +29,8 @@ export class InvasionFx {
   private _run: Run | null = null;
   private _lamps: THREE.SpotLight[] = [];
   private _beams: THREE.Mesh[] = [];
+  /** Headlamps blaze only in the dark: in daylight they are a pale wash (70 over a pad a foot from the lens bloomed the whole frame white). */
+  private _dark = true;
   private _satchel: { mesh: THREE.Group; led: THREE.Mesh; age: number; fuse: number } | null = null;
   private _ring: { mesh: THREE.Mesh; age: number } | null = null;
   private _debris: InstancedMesh3 | null = null;
@@ -48,7 +50,7 @@ export class InvasionFx {
   /** The scene starts: if its wall comes down to a truck, the headlights exist from the first frame (no shader recompile mid-scene). */
   begin(b: Battle): void {
     this.end();
-    this._t = 0;
+    this._t = 0; this._dark = !!b.night;
     if (b.invasion?.method === 'ram') {
       for (let i = 0; i < 2; i++) {
         const l = new THREE.SpotLight(0xfff0d0, 0, 18, 0.42, 0.7, 1.3);
@@ -117,12 +119,12 @@ export class InvasionFx {
       const p = r.group.position.clone().addScaledVector(f, 0.5).addScaledVector(s, side * 0.1); p.y += 0.16;
       l.position.copy(p);
       l.target.position.copy(p).addScaledVector(f, 4).add(new THREE.Vector3(0, -0.5, 0));
-      l.intensity = intensity;
+      l.intensity = this._dark ? intensity : intensity * 0.1;
       const beam = this._beams[i];
       if (beam) {
         beam.position.copy(p);
         beam.rotation.set(0, r.yaw, 0);
-        (beam.material as THREE.MeshBasicMaterial).opacity = intensity > 0 ? 0.085 : 0;
+        (beam.material as THREE.MeshBasicMaterial).opacity = intensity > 0 ? (this._dark ? 0.085 : 0.02) : 0;
       }
     });
   }
