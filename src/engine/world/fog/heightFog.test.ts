@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { BANK_FALLOFF, valleyBankAerialScale, HEIGHT_FOG_GLSL, fogOpacity, heightFogOn, heightFogUniforms, installHeightFogPatch, opticalDepthBelow, setHeightFog, NO_HEIGHT_FOG } from './heightFog';
+import { BANK_FALLOFF, cloudDeckAerialScale, valleyBankAerialScale, HEIGHT_FOG_GLSL, fogOpacity, heightFogOn, heightFogUniforms, installHeightFogPatch, opticalDepthBelow, setHeightFog, NO_HEIGHT_FOG } from './heightFog';
 import { ValleyFog, extinctionPerUnit, fogTarget, NO_FOG_TARGET } from './ValleyFog';
 import { fogAt, fogDay, fogForMode, fogVisibilityM, type FogPlace } from '../../../sim/fog';
 import type { WeatherOutputs } from '../weather/weatherState';
@@ -36,6 +36,23 @@ describe('height fog optical depth', () => {
     const intoCloud = opticalDepthBelow(-10, -30, 40, -base, 0.18, 0.1);   // eye at 10, ridge at 30: the ray enters the deck
     const under = opticalDepthBelow(-10, -5, 40, -base, 0.18, 0.1);        // eye at 10, ground at 5: stays under the base
     expect(intoCloud).toBeGreaterThan(under * 3);
+  });
+});
+
+describe('a high view of a low cloud deck', () => {
+  it('keeps the full deck at and just over its base, thins it smoothly, and leaves 3% from 28 units over', () => {
+    expect(cloudDeckAerialScale(-20)).toBe(1);
+    expect(cloudDeckAerialScale(4)).toBe(1);
+    expect(cloudDeckAerialScale(28)).toBeCloseTo(0.03, 9);
+    expect(cloudDeckAerialScale(200)).toBeCloseTo(0.03, 9);
+    let prev = 1;
+    for (let a = 4; a <= 28; a += 2) { const v = cloudDeckAerialScale(a); expect(v).toBeLessThanOrEqual(prev); prev = v; }
+  });
+  it('a storm aerial: the thick deck no longer whites out the land below', () => {
+    const full = fogOpacity(opticalDepthBelow(-60, 0, 85, -15, 0.18, 0.18));      // eye 60 units up, the deck's base 15 over the ground, the ray 85 long
+    const D = 0.18 * cloudDeckAerialScale(60 - 15);
+    expect(full).toBeGreaterThan(0.99);
+    expect(fogOpacity(opticalDepthBelow(-60, 0, 85, -15, 0.18, D))).toBeLessThan(0.5);
   });
 });
 

@@ -43,6 +43,16 @@ export function valleyBankAerialScale(above: number): number {
   return 1 - 0.5 * t * t * (3 - 2 * t);
 }
 
+/**
+ * How much of a low cloud deck's density a camera `above` units over its base sees: all of it at or under the base and up to 4 units over (a
+ * storm at eye level), falling to 3% from 28 units over. From a high view the ray to the ground crosses the whole deck, so at full density
+ * (up to 0.18 a unit) the land was a white sheet; thinned like this the deck is a haze over the compound and the land stays readable.
+ */
+export function cloudDeckAerialScale(above: number): number {
+  const t = Math.min(1, Math.max(0, (above - 4) / 24));
+  return 1 - 0.97 * t * t * (3 - 2 * t);
+}
+
 /** Shared uniform values: plain objects, so three keeps the reference when it clones the shader library's uniforms. */
 const A = { x: 0, y: 0, z: BANK_FALLOFF, w: 0 };           // bank top, bank density, falloff, time
 const B = { x: 0, y: 0, z: CLOUD_FALLOFF, w: 0 };          // cloud base, cloud density, falloff, noise
