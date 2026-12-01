@@ -378,7 +378,7 @@ export interface GateState {
   lastProbe?: number;
   /** The siege-wave clock (sim/waves.ts): waves so far. Absent on a save from before v82: raids stay random. */
   waves?: WaveState;
-  /** Seasonal encounters and the chains that carry state forward (sim/seasonalEncounters.ts; save v118). Absent: none yet. */
+  /** Seasonal encounters and the chains that carry state forward (sim/seasonalEncounters.ts; save v119). Absent: none yet. */
   seasonal?: import('./seasonalEncounters').SeasonalState;
 }
 
