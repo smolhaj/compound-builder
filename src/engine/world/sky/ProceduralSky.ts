@@ -589,14 +589,34 @@ export const SKY_SHARED: { uniforms: Record<string, THREE.IUniform> | null } = {
 
 /** GLSL: the dome color for a direction just at / below the horizon (matches FRAG, no clouds). */
 export const SKY_HORIZON_GLSL = /* glsl */`
-uniform vec3 uSkyHS; uniform vec3 uSkyHA; uniform vec3 uSkyGround; uniform vec3 uSkyGlow;
+uniform vec3 uSkyHS; uniform vec3 uSkyHA; uniform vec3 uSkyGround; uniform vec3 uSkyGlow; uniform vec3 uSkyZenith; uniform float uSkyHaze; uniform vec4 uSkyB2;
 uniform vec3 uSkySunDir; uniform vec3 uSkySunColor; uniform float uSkySunGlow;
 vec3 skyHorizonColor(vec3 d) {
   vec2 dxz = normalize(d.xz + vec2(1e-5));
   vec2 sxz = normalize(uSkySunDir.xz + vec2(1e-5));
   float az = clamp(dot(dxz, sxz) * 0.5 + 0.5, 0.0, 1.0);
   vec3 horizon = mix(uSkyHA, uSkyHS, az * az);
-  vec3 sky = horizon * 1.14 + uSkyGlow;
+  // The dome's own gradient up from the horizon (the land at the edge of the world rises a few degrees above it, and the sky behind its crest
+  // is not the horizon band but the first degrees of the zenith gradient): the same terms as the dome's main(), minus clouds, smoke and stars.
+  // (the gradient fades out between 1.7 and 3.4 degrees: a high crest dissolves into the haze at the horizon, not into the zenith's blue or the fog day's violet)
+  float hp = max(d.y, 0.0) * (1.0 - smoothstep(0.03, 0.06, d.y));
+  float g = 1.0 - exp(-hp * 3.2 * (1.0 + 1.3 * uSkyB2.y));
+  vec3 sky = mix(horizon, uSkyZenith, g);
+  sky *= 1.0 - 0.22 * uSkyB2.y * smoothstep(0.02, 0.25, hp);
+  sky += horizon * (0.06 + 0.2 * uSkyHaze) * exp(-hp * 24.0);
+  sky += uSkyGlow * exp(-hp * 7.0);
+  if (uSkyB2.y > 0.001) {
+    float tw = uSkyB2.y;
+    vec3 ramp = mix(vec3(1.0, 0.70, 0.28), vec3(1.0, 0.40, 0.14), smoothstep(0.0, 0.07, hp));
+    ramp = mix(ramp, vec3(0.78, 0.30, 0.40), smoothstep(0.06, 0.18, hp));
+    ramp = mix(ramp, vec3(0.30, 0.22, 0.50), smoothstep(0.16, 0.42, hp));
+    ramp *= 1.0 - 0.7 * smoothstep(0.0, 0.5, hp);
+    sky = mix(sky, ramp, clamp(tw * az * az * exp(-hp * 4.5) * 0.7, 0.0, 0.85));
+    float away = 1.0 - az;
+    float bq = (hp - 0.075) / 0.06;
+    sky = mix(sky, vec3(0.50, 0.27, 0.33), tw * away * 0.5 * exp(-bq * bq));
+    sky = mix(sky, vec3(0.10, 0.14, 0.34), tw * away * 0.38 * smoothstep(0.1, 0.3, hp) * (1.0 - smoothstep(0.4, 0.9, hp)));
+  }
   float mu = max(dot(d, uSkySunDir), 0.0);
   sky += uSkySunColor * uSkySunGlow * (0.30 * pow(mu, 10.0) + 0.90 * pow(mu, 160.0));
   return mix(sky, uSkyGround, smoothstep(0.0, 0.08, -d.y));
@@ -608,7 +628,7 @@ export function skyHorizonUniforms(): Record<string, THREE.IUniform> | null {
   if (!u) return null;
   return {
     uSkyHS: u['uHorizonSun'], uSkyHA: u['uHorizonAnti'], uSkyGround: u['uGround'], uSkyGlow: u['uGlow'],
-    uSkySunDir: u['uSunDir'], uSkySunColor: u['uSunColor'], uSkySunGlow: u['uSunGlow'],
+    uSkyZenith: u['uZenith'], uSkyHaze: u['uHaze'], uSkyB2: u['uSkyB'], uSkySunDir: u['uSunDir'], uSkySunColor: u['uSunColor'], uSkySunGlow: u['uSunGlow'],
   };
 }
 

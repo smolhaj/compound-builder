@@ -26,13 +26,13 @@ import { TiltShiftH, TiltShiftV, tiltStrength } from './post/tiltShift';
 import {
   ProceduralSky, SKY_PALETTES, blendSkyPalettes, createSkyPalette, skyHorizonUniforms, type SkyPalette, type SkyWeather,
 } from './sky/ProceduralSky';
-import { heightLift, moonDarkScale, nightAerialGains } from './sky/nightAerial';
+import { NIGHT_EYE_LIFT, heightLift, moonDarkScale, nightAerialGains } from './sky/nightAerial';
 import { godRayStrength, milkyWayVisibility, moonAngle, moonIllumination, starVisibility } from './sky/skyState';
 import { phaseWeights, type DayPhase } from './sky/dayPhase';
 import { installSeasonShaderPatch } from './season/seasonShader';
 import { weatherFogAerialScale } from './fog/aerialFog';
 import { gradeDelta, oasisFactors, FIRE_HAZE, GOLD_HAZE, type GradeDelta } from './post/oasisGrade';
-import { AERIAL_TINT, NO_HEIGHT_FOG, valleyBankAerialScale, installHeightFogPatch, setAerialSky, setHeightFog as applyHeightFog, type HeightFogParams } from './fog/heightFog';
+import { AERIAL_TINT, NO_HEIGHT_FOG, cloudDeckAerialScale, valleyBankAerialScale, installHeightFogPatch, setAerialSky, setHeightFog as applyHeightFog, type HeightFogParams } from './fog/heightFog';
 
 export type Quality = 'high' | 'medium' | 'low';
 
@@ -618,7 +618,7 @@ export class WorldScene {
     const hf = this._hfog, precip = Math.min(1, Math.max(wx.rain, wx.snow) * 1.5), hk = 1 - precip * (1 - weatherFogAerialScale(this.camera.position.y));
     // from well above the valley bank (a high view over the land) the mist pool thins to half: the white sea with the contour edge is the dawn and rain look, not the noon one
     const bk = valleyBankAerialScale(this.camera.position.y - hf.bankTop);
-    applyHeightFog(this._quality === 'low' || !this.scene.fog ? NO_HEIGHT_FOG : hk >= 0.999 && bk >= 0.999 ? hf : { ...hf, bankDensity: hf.bankDensity * hk * bk, cloudDensity: hf.cloudDensity * hk });
+    applyHeightFog(this._quality === 'low' || !this.scene.fog ? NO_HEIGHT_FOG : hk >= 0.999 && bk >= 0.999 && !(hf.cloudDensity > 0) ? hf : { ...hf, bankDensity: hf.bankDensity * hk * bk, cloudDensity: hf.cloudDensity * hk * (hf.cloudDensity > 0 ? cloudDeckAerialScale(this.camera.position.y - hf.cloudBase) : 1) });
     setAerialSky(this._quality === 'low' || !this.scene.fog ? null : skyHorizonUniforms(), AERIAL_TINT);
 
     this.scene.environmentIntensity = 0.15 + (1 - wn) * 0.19;
@@ -748,7 +748,7 @@ export class WorldScene {
     gray(sky.zenith, 1.9, a);
     gray(sky.horizonSun, 0.95, a);
     gray(sky.horizonAnti, 1.0, a);
-    gray(sky.fog, 1.0, overcast * 0.7);
+    gray(sky.fog, 1.0, overcast * 0.5);
     gray(sky.cloudLit, 0.72, overcast * 0.8);
     gray(sky.cloudShade, 0.9, overcast * 0.6);
     sky.cloudShade.multiplyScalar(1 - overcast * 0.25);
@@ -964,7 +964,7 @@ export class WorldScene {
   private _applyAerialLift(): void {
     const wn = this._phase.night;
     const h = this.camera.position.y;
-    const aerial = this.aerialLiftOn ? heightLift(h) : 0;
+    const aerial = this.aerialLiftOn ? Math.max(heightLift(h), NIGHT_EYE_LIFT) : 0;
     // (a raid cutscene at night and a blacked-out county lift the eye-level rig too: the moon and the stars are all the light there is)
     const lift = wn > 0.001 ? Math.max(aerial, this.cutsceneLift * 0.85, this._collapse.nightLift) * wn : 0;
     const rimUp = this.cutsceneLift * this._phase.night;
@@ -1033,8 +1033,12 @@ export class WorldScene {
     const { golden: wg, night: wn } = this._phase;
     // overcast (a gray, soft-lit day): flatter contrast, quieter colour, no amber on the highlights, a cool cast in the shadows
     const oc = Math.min(1, (this._quality === 'low' ? this._noWeather : this._weather).cloud) * (1 - wn);
-    u['uContrast'].value = g.contrast + wg * 0.05 - wn * 0.08 - oc * 0.14;
-    u['uSaturation'].value = g.saturation + wg * 0.10 - oc * 0.16;
+    u['uContrast'].value = g.contrast + wg * 0.05 - wn * 0.08 - oc * 0.10;
+    u['uSaturation'].value = g.saturation + wg * 0.10 - oc * 0.09;   // (a rain day keeps its greens and ochres: -0.16 left the oak country one gray)
+    // a dense fog keeps its mid-tones: the grade adds back contrast and a little colour
+    const fogK = Math.min(1, (this._quality === 'low' ? this._noWeather : this._weather).fog) * (1 - wn);
+    u['uContrast'].value += fogK * 0.14;
+    u['uSaturation'].value += fogK * 0.12;
     u['uWarmStrength'].value = (g.warm + wg * 0.16) * (1 - 0.8 * oc);
     u['uWarmThreshold'].value = g.threshold - wg * 0.22;
     u['uShadowTintStrength'].value = 0.5 + 0.4 * oc;

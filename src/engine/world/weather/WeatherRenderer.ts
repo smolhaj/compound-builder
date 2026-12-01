@@ -98,10 +98,12 @@ if ( uWx.x + uWx.y > 0.002 ) {
     roughnessFactor = min( roughnessFactor, wxRough );
     // Puddles: flat ground only, noise-masked, spreading as it gets wetter.
     float wxFlat = smoothstep( 0.965, 0.995, wxN.y );
-    float wxPud = wxFlat * smoothstep( 0.69, 0.75, wxNz + uWx.x * 0.22 - 0.08 ) * smoothstep( 0.35, 0.85, uWx.x ) * wxPorous * ( 1.0 - wxVeg );
+    // (a wide soft edge on the broad noise only, so wet ground is a sheen that comes and goes, not hard dark blobs)
+    float wxPudN = wxNoise( wxP.xz * 0.12 ) * 0.7 + wxNoise( wxP.xz * 0.37 + 9.1 ) * 0.3;
+    float wxPud = wxFlat * smoothstep( 0.52, 0.95, wxPudN + uWx.x * 0.22 - 0.08 ) * smoothstep( 0.35, 0.85, uWx.x ) * wxPorous * ( 1.0 - wxVeg );
     if ( wxPud > 0.001 ) {
-      diffuseColor.rgb *= 1.0 - 0.6 * wxPud;
-      roughnessFactor = mix( roughnessFactor, 0.035, wxPud );
+      diffuseColor.rgb *= 1.0 - 0.2 * wxPud;
+      roughnessFactor = mix( roughnessFactor, 0.5, wxPud );
       metalnessFactor *= 1.0 - wxPud;
       // Rain ripples: one expanding ring per 0.7-unit cell, random phase.
       if ( uWx.z > 0.01 ) {

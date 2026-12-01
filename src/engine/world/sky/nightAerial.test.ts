@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { LIFT_FULL, LIFT_START, heightLift, moonDarkScale, nightAerialGains } from './nightAerial';
+import { NIGHT_EYE_LIFT, LIFT_FULL, LIFT_START, heightLift, moonDarkScale, nightAerialGains } from './nightAerial';
+
+describe('the eye-level night floor', () => {
+  it('is a modest lift, so lamps still carry the night', () => {
+    expect(NIGHT_EYE_LIFT).toBeGreaterThan(0.1);
+    expect(NIGHT_EYE_LIFT).toBeLessThan(0.3);
+    const g = nightAerialGains(NIGHT_EYE_LIFT, 1);
+    expect(g.hemi).toBeLessThan(2);
+    expect(g.fill).toBeLessThan(3);
+  });
+});
 
 describe('night aerial lift', () => {
   it('leaves eye level and low walk views untouched', () => {
