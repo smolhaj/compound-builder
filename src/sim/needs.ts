@@ -337,7 +337,7 @@ export function liveDay(s: GameState, rnd: number): FoodReport {
     const n = s.personState[i]?.needs;
     if (!n || n.died != null) return;
     const sl = slept.get(i);
-    const mine = needOf(p) / Math.max(1, need);
+    const mine = needOf(p) / Math.max(1, need / rationK(s));   // (a person's share of the day's shortfall: by the full need, not the stretched one)
     n.hunger = Math.min(HUNGER_MAX, Math.max(0, n.hunger + short * mine * hungerK - (short === 0 ? Math.max(600, n.hunger * 0.08) : 0)));
     n.starved = nextStarved(n.starved ?? 0, n.hunger, short / Math.max(1, need));
     if (n.starved === STARVE_WARN || n.starved === STARVE_GRACE - 10) log(s, `${starveWarning(p.first, n.starved)}.`);

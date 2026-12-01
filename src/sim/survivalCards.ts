@@ -8,7 +8,7 @@
  *    ash) and the shelf does not cover the lean stretch, ONE pantry plan card a year: stretch rations, a hunt / fish / forage quota, buy ahead,
  *    ask the neighbors for a share. Each lever is taken once; "Done" closes the card.
  *
- * A card nobody answers closes by itself after `CARD_DAYS` (a stretch of rations is the default for a famine year), so a headless run never hangs.
+ * A card nobody answers closes by itself after `CARD_DAYS` and changes nothing, so a headless run never hangs and plays exactly as before.
  */
 import type { GameState } from './state';
 import { calendarOf } from './state';
@@ -19,13 +19,14 @@ import { daysOfFood, produce, needOf } from './needs';
 import { defenseReport } from './defenseReport';
 import { smallFamilyOn } from './smallFamily';
 import { smallFamilyWarning } from './smallFamilyWarn';
-import { log } from './economy';
-import { ensureSurvival, survivalOf, rationK, quotaBoost, RATION_K, RATION_DAYS, type SurvivalKind } from './survivalFx';
+import { ensureSurvival, survivalOf, rationK, quotaBoost, RATION_K, type SurvivalKind } from './survivalFx';
 export * from './survivalFx';
 
 /** Days a card waits before it closes by itself. */
 export const STRETCH_LINE = 'Rations are stretched: a little less on every plate until the next harvest is in.';
 export const CARD_DAYS = 3;
+/** Morale a head a day while rations are stretched. */
+export const MORALE_RATION = 0.15;
 /** Same cut as the checklist's Defense row (sim/operational.ts DEFENSE_OK; repeated, to stay out of an import cycle). */
 export const DEFENSE_OK = 40;
 
@@ -109,11 +110,6 @@ export function famineText(s: GameState, f: FamineFacts): string {
     + 'Pick what you will do now. Each can be taken once.';
 }
 
-/** Take the free lever (the default when nobody answers). */
-function stretchRations(s: GameState): string {
-  ensureSurvival(s).ration = { k: RATION_K, until: s.clock.t + RATION_DAYS };
-  return STRETCH_LINE;
-}
 
 /** Close the card (mutates the draft). */
 export function closeCard(s: GameState): void {
@@ -133,13 +129,12 @@ export function survivalDay(s: GameState): string[] {
   const out: string[] = [];
   // stretched rations and a quota cost a little spirit a day
   if (sv && (rationK(s) < 1 || quotaBoost(s) > 1)) {
-    const n = (rationK(s) < 1 ? 0.35 : 0) + (quotaBoost(s) > 1 ? 0.2 : 0);
+    const n = (rationK(s) < 1 ? MORALE_RATION : 0) + (quotaBoost(s) > 1 ? 0.2 : 0);
     for (const ps of s.personState) if (ps.needs.died == null) ps.needs.morale = Math.max(0, ps.needs.morale - n);
   }
   if (sv?.card) {
     if (s.clock.t - sv.card.since < CARD_DAYS) return out;
-    // nobody answered: a famine year takes the free lever, then the card closes
-    if (sv.card.kind === 'famine' && sv.card.taken.length === 0) { sv.card.taken.push('stretch'); const line = stretchRations(s); log(s, line); out.push(`You did not decide, so: ${line}`); }
+    // nobody answered: the card closes and nothing is done for the player (an earlier build took the free ration lever here; on Cozy seeds 47 and 48 that wiped runs the base build carried to year 30, so it stays a choice)
     delete sv.card;
     return out;
   }

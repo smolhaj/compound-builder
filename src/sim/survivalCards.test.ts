@@ -70,14 +70,24 @@ describe('famine-year card', () => {
     survivalDay(g);
     expect(survivalCardPending(g)).toBe(false);   // once a year
   });
-  it('left alone, it takes the free lever and closes', () => {
+  it('left alone, it closes by itself and changes nothing', () => {
     const g = drought();
     survivalDay(g);
     g.clock.t += CARD_DAYS + 0.1;
-    const out = survivalDay(g);
+    survivalDay(g);
     expect(survivalCardPending(g)).toBe(false);
-    expect(rationK(g)).toBeLessThan(1);
-    expect(out.join(' ')).toMatch(/did not decide/);
+    expect(rationK(g)).toBe(1);
+  });
+  it('the shelf running out inside 90 days raises it in a good year too; buy ahead and the neighbors work', () => {
+    const g = place(4, 'standard', 'bare');
+    g.disaster.kind = 'grid_down'; g.disaster.hitAt = g.clock.t - 1600;
+    g.stock.staples = 0; g.stock.canned = 0; g.stock.fresh = 0; g.stock.frozen = 0;
+    const f = famineFacts(g);
+    expect(f?.cause).toBe('shelf');
+    survivalDay(g);
+    expect(survivalOf(g)?.card?.kind).toBe('famine');
+    g.stock.canned = 0;
+    expect('line' in takeLever(g, 'help')).toBe(g.neighbors.some(n => n.status === 'home'));
   });
   it('a good year raises nothing', () => {
     const g = place(4, 'standard', 'bare');
