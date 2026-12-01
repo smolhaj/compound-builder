@@ -958,6 +958,9 @@ Prices below are at the start of a game on Standard. Fences, walls and lines are
 | --- | --- | --- | --- | --- |
 | Workshop & garage | $47,295 | $107,295 | 125 work days | 30 × 40 ft steel-sided shop on a slab: a vehicle bay, workbench, tool wall, forge corner. |
 | Forge | $8,105 | $12,605 | 9 work days | An open-sided smithy: a stone hearth, bellows, an anvil on a stump and a quench trough. |
+| Schoolroom | $14,315 | $23,715 | 20 work days | A one-room schoolhouse, 20 × 30 ft: tall windows, a stove, a blackboard, rows of desks and a bell cupola. The children learn at a table; |
+| Grain mill | $13,565 | $23,365 | 20 work days | A small plank mill house with a millstone and hopper, turned by hand or by a wheel in a race, with a grain bin and a sack hoist. |
+| Trade post | $10,075 | $15,875 | 12 work days | A roadside plank store with a deep porch and a counter, a hanging sign, barrels and crates. Neighbors stop to swap; it counts toward the peace-year friends project. |
 | Metal garage | $25,215 | $40,215 | 31 work days | 30 × 40 ft steel pole building on a slab: corrugated walls and roof, two roll-up doors for the trucks. |
 | Barn | $48,055 | $102,055 | 113 work days | 40 × 60 ft board-and-batten barn: big doors at both ends, stalls for stock, a hay loft under a steep metal roof. |
 | Equipment yard | $6,435 | $13,235 | 14 work days | 40 × 40 ft fenced gravel yard with six marked bays, a fuel tank, a hitch rail and a wash pad: the place for the tractor and its implements. |
@@ -1750,6 +1753,7 @@ When someone arrives, a card asks what to do. The choices you see depend on who 
 | Kin arrive | Relatives show up and ask to stay. |
 | Neighbors need shelter | Neighbors driven out ask for a roof. |
 | Weekenders decide | The family that owns the place only on weekends has to decide about moving in for good. |
+| Seasonal visitors | Harvest hands, a family in the cold, a washed-out road, a peddler or hunters, by season and region, and the people who come back. |
 | Stranded on the road | The long drive home from town when the collapse hits. |
 | An insider suspected | Someone on the place may be passing the layout to a crew. |
 | A guard with nowhere to go | A contract guard whose job ended and who asks to be taken in. |
@@ -1841,6 +1845,25 @@ Before the collapse, a town house and a long drive.
 | Drive straight home | The highway, now, with what is in the tank. Quickest if the road is clear; checkpoints and traffic are the risk. |
 | Take the back roads | Slower, and it uses more fuel, but fewer checkpoints and fewer people with the same idea. |
 | Fill up and shop first | Fuel, food and a few things from the shelves before they empty. Adds a day, and a day in a city that is coming apart. |
+
+### The seasons on the county road
+
+Harvest hands, a family in the cold, a washed-out road, a peddler, hunters. Each card has its own answers with the cost on the button.
+
+| Who | When | Answers |
+| --- | --- | --- |
+| Harvest hands | Fall, most often on grain and orchard land. | Hire them for the week (wages and meals, a big haul of fresh food, and they may come back next harvest), take two for a day, a hot meal and the road, or no. |
+| A family in the cold | Winter, most often in the north. | Bring them in for the night (5 canned, 4 firewood), blankets at the fence, point them on, or shut the gate. How you answer decides whether they come back with thanks or are seen again, thinner. |
+| The road is out | Spring, most often in wet hill country, if a neighbor is home. | Send a crew with gravel and planks, lend the truck, radio the county, or leave it. A neighbor remembers it later, for good or ill. |
+| A peddler's wagon | Late summer. | Swap at his price, supper and news (he may leave a rumor, true or not; a scout can check it), or wave him on. If you were fair he comes back next summer with better goods. |
+| Hunters at the property line | Fall, most often in timber country. | Let them hunt for a share, warn them off (your best talker decides it), or send them to the public land. Turned off badly, they may be back after dark. |
+| Cards that come back | A season or a year later. | The hands, the family, the neighbor, the peddler and the hunters each return once, shaped by what you did. Every answer states its cost on the card. On Cozy nothing is stolen and nobody is hurt, and a powered dome keeps outside strangers from taking or harming anything under the shell. |
+
+| Choice | What it does |
+| --- | --- |
+| First answer | The top button on a seasonal card. Its name and cost are written on the card itself. |
+| Second answer | The second button on a seasonal card, with its cost. |
+| Third answer | The third button on a seasonal card, with its cost. |
 
 ### A man you suspect
 
