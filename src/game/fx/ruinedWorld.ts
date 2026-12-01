@@ -36,7 +36,7 @@ export const RUINS: Record<RuinKind, RuinSpec> = {
   },
   scorched: {
     tree: [0.02, 0.016, 0.014], ground: [0.045, 0.036, 0.03], snowKill: 1, overlay: { scorch: 1, snow: 0, freeze: 0, dead: 1 },
-    sky: { cloud: 0.55, fog: 0.5, haze: 1, ash: 0.35, ashColor: [0.30, 0.22, 0.18], ashCover: 0.5, dim: 0.5, skyTint: [0.78, 0.20, 0.07], skyAmt: 0.9, cast: [1.07, 0.92, 0.8], sat: 0.95, contrast: 0.02,
+    sky: { cloud: 0.55, fog: 0.34, haze: 0.9, ash: 0.35, ashColor: [0.30, 0.22, 0.18], ashCover: 0.5, dim: 0.5, skyTint: [0.78, 0.20, 0.07], skyAmt: 0.9, cast: [1.07, 0.92, 0.8], sat: 0.95, contrast: 0.02,
       fireGlow: 1, smoke: 1, townGlow: 0, nightGlow: [0.09, 0.025, 0.006], nightLift: 0.2, sunScale: 1.15 },
   },
   iceage: {

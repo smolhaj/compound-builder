@@ -698,6 +698,8 @@ export function GameCanvas() {
       }
       camInside = easeInside(camInside, shelterUnderDome(domesOf(gs).map(d => ({ x: d.x, z: d.z, r: d.r, k: domeInterior.protectionOf(d.id) })), ws.camera.position, world.groundAt(ws.camera.position.x, ws.camera.position.z)), dt);
       const inLook = warmInside({ cast: look.cast, sat: look.sat, contrast: look.contrast, dim: look.dim, amt: look.skyAmt }, camInside);
+      // a ruined world outside: the dome keeps the frame's grade warm, but the sky seen through the glass keeps its ruined tint (the lawn is not re-graded)
+      if (ruin) inLook.amt += (look.skyAmt - inLook.amt) * 0.9 * ruin.amt;
       ws.setCollapseLook({ dim: inLook.dim, tint: look.skyTint, amt: inLook.amt, night: look.skyNight, cast: inLook.cast, sat: inLook.sat, contrast: inLook.contrast, sunScale: look.sunScale, sunLower: look.sunLower, wash: look.scorch, townGlow: look.townGlow, flicker: look.flicker, fireGlow: look.fireGlow, smoke: look.smoke, nightLift: look.nightLift, nightGlow: look.nightGlow,
         fog: look.fog, haze: look.haze, townLights: look.townLights, traffic: look.traffic, convoy: look.convoy, flashes: look.flashes, aurora: look.aurora, comet: look.comet, az: look.az });
       ws.cutsceneLift = player.active ? 1 : 0;
