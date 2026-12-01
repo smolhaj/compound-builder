@@ -58,6 +58,7 @@ import { drinkShare, dryWork, heatFactor, isThirstHurt, thirstDay } from './thir
 import { coldDay, isColdHurt, propaneDay, rooflessGain } from './cold';
 import { treated } from './water';
 import { domeSeason, domeYieldK } from './dome/agro';
+import { rationK } from './survivalFx';
 
 export type FoodId = 'fresh' | 'frozen' | 'canned' | 'staples';
 /** Food is kept in the stockpile in these units; kcal in one unit. */
@@ -246,7 +247,7 @@ export function liveDay(s: GameState, rnd: number): FoodReport {
   // goats, pigs, the steer, rabbits (livestock.ts: feed, hunger, milk, November butchering, litters)
   const stock = livestockDay(s, freezer);
   // eating
-  const need = s.people.reduce((a, p, i) => a + (alive(s, i) ? needOf(p) : 0), 0);
+  const need = s.people.reduce((a, p, i) => a + (alive(s, i) ? needOf(p) : 0), 0) * rationK(s);   // (stretched rations, sim/survivalCards.ts)
   let ate = 0;
   const kinds: FoodId[] = [];
   /** What went on the plate, item by item (sim/pantry.ts: the diet's variety, protein, fat). */
