@@ -49,7 +49,7 @@ A run has phases. **Peacetime** is a few years of cozy building under money, job
 
 Fights are not twitch combat. A raid plays out from your walls, your sightlines, your people and your orders. The design is your skill.
 
-This manual is generated from the game itself: every price, building, disaster, key and choice below is read from the same data the game runs on, so it stays current. The same text is in the game as the **Field Guide** (press I).`,
+This manual is generated from the game itself: every price, building, disaster, key and choice below is read from the same data the game runs on, so it stays current. The same text is in the game as the **Field Guide** (press I). The game is built for desktop browsers (a window of about 1280 by 800 or larger); phones and tablets are not supported.`,
   },
   {
     id: 'first-hour', title: 'Your first hour', about: 'A walkthrough from an empty lot to an operational compound',
@@ -125,7 +125,7 @@ Defense is layers: a property line, walls and fences, gates, towers, lights, dog
     id: 'hud', title: 'Reading the screen', about: 'The top bar, the bottom bar, the drawers and every key',
     md: `### The top bar
 
-The date and time of day and the speed buttons (pause, then 1x to 4x) sit on the left, then the chips. On a narrow window the date is short ("Jun 21" over "12:00"; press and hold it for the year and the day number) and a phone keeps only Pause and 1x: the faster speeds are in the menu at the right end. A chip carries a symbol as well as a color, so you never rely on color alone. Hover for the reasons and a button that opens the right place.
+The date and time of day and the speed buttons (pause, then 1x to 4x) sit on the left, then the chips. On a narrow window the date is short ("Jun 21" over "12:00"; press and hold it for the year and the day number). A chip carries a symbol as well as a color, so you never rely on color alone. Hover for the reasons and a button that opens the right place.
 
 {{gen:chips}}
 
@@ -160,7 +160,6 @@ Letters open panels only in the Diorama camera and not while a tool is armed or 
 - **Menu (the button at the right end of the top bar):** Compound board, Field Guide, Shop and money, New game, Save, and the settings **Layout** (the new layout or Classic; Alt+L switches) and **UI size** (a slider that scales the bars and the drawer). Settings are remembered on this device.
 - **View box:** weather look, graphics quality, the **Diorama look** (a tilt-shift blur at the top and bottom of the picture; High graphics only), the frame-rate cap (60, 30 or none), an **FPS** readout with frame time and draw calls, and the **Hit cinematic** switch (plays or skips the short film when a disaster hits; any key or click also skips it).
 - **Colors (View box):** **Colors: color-blind safe** swaps the red, amber and green status colors for light blue, yellow and orange, which stay apart under red-green and blue-yellow color blindness. It changes the status chips and warnings, the Lanes and Fire overlays (their legends change wording to match) and the raid status dots, where wounded and down also get their own shapes. The standard colors are the default; the choice is remembered on this device.
-- **On a phone:** the side panels start folded away so the map shows; the **Panels** button at the right of the bottom bar brings back Build, Family, Shop and the rest. The panel buttons scroll sideways: a faded edge with a small arrow (‹ or ›) means more buttons are that way, so swipe along them or tap the arrow. The **View** button (settings, overlays, photo mode) has its name under its icon on a phone.
 - **Raid scenes:** **Raid blood** can be set to left out (Restrained): the fall and the grief stay. **Raid names** puts each defender's first name over their head, and **status dots** add a small mark beside it (green fine, amber wounded, red down, cross dead, gray held).
 - **Show every tab:** early on the panels appear as they become useful; the small "show all tabs" button in Classic layout reveals them all at once.
 - **Saving:** the game saves itself to this browser after most actions and picks up where you left off when you reopen it. **Save** in the menu exports the run to a file and imports one, for a backup or another device. Importing replaces the run you are in, after asking.
@@ -515,7 +514,7 @@ With two rings of defense you can check people at one gate, the other, or both. 
   },
   {
     id: 'neighbors-trade', title: 'Neighbors and trade', about: 'Swap days, favors and debts, seasonal prices, relief and word of mouth',
-    md: `Four to six named households live round the place. Open **Outside**, then **Neighbors**, and tap a household to see what it has to spare, what it wants and what stands between you.
+    md: `Four to six named households live round the place. Open **Outside**, then **Neighbors**, and click a household to see what it has to spare, what it wants and what stands between you.
 
 ### Swap days
 
