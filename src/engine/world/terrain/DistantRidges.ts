@@ -36,7 +36,7 @@ export function ridgePlan(q: Quality): { rings: number; seg: number } {
  * in front of it is already fully faded to the sky color; at the old 0.2 its dark rock showed as a hard-edged brown slab floating over
  * the mist, so even the first ring takes about two thirds of its color from the sky.)
  */
-export const ringHaze = (k: number, n: number): number => 0.52 + 0.4 * (n <= 1 ? 0 : k / (n - 1));
+export const ringHaze = (k: number, n: number): number => 0.4 + 0.5 * (n <= 1 ? 0 : k / (n - 1));
 
 /** Extra relief the regions would carry beyond the square (units): large for the high ranges, tiny for a plains horizon. */
 export function extraRelief(kind: RegionKind): number {
@@ -92,14 +92,14 @@ void main() {
   // gullies and spurs: vertical streaks (stretched across the ridge) in two scales, deeper toward the foot, so a range is not one flat slab
   float gul = rN(vec2(along * 0.045, vRidge.x * 1.6)) * 0.6 + rN(vec2(along * 0.16, vRidge.x * 3.5)) * 0.4;
   vec3 body = mix(uBody, uBodyHi, smoothstep(0.35, 1.0, vRidge.x));
-  body *= 0.4 + 1.1 * gul;
+  body *= 0.3 + 1.3 * gul;
   // lit and shaded faces: the lower slopes fall into shade, the upper ones catch the sky
   body *= 0.72 + 0.5 * smoothstep(0.1, 0.9, vRidge.x);
   // the snow line wanders: it climbs the sunny spurs and drops in the gullies and with the wind-loaded lee, and a high crest carries more
   float wander = (gul - 0.5) * 46.0 + (rN(vec2(along * 0.012, 3.0)) - 0.5) * 30.0;
   float snow = uSnow * smoothstep(uSnowLine - 14.0 + wander, uSnowLine + 20.0 + wander, vRidge.z) * smoothstep(0.4, 0.8, vRidge.x);
   // snow lies in the gullies and thins on the bare spurs: broken, not a white cap
-  snow *= 0.55 + 0.45 * smoothstep(0.25, 0.75, 1.0 - gul + 0.3 * vRidge.x);
+  snow *= 0.2 + 0.8 * smoothstep(0.38, 0.62, 1.0 - gul + 0.3 * vRidge.x);
   vec3 snowCol = mix(vec3(0.74, 0.79, 0.88), vec3(0.93, 0.95, 0.98), gul);
   body = mix(body, snowCol, snow * 0.92);
   body *= lit;
@@ -173,7 +173,7 @@ export class DistantRidges {
     };
     const sky = skyHorizonUniforms() ?? {};
     const mat = new THREE.ShaderMaterial({ uniforms: { ...this._u, ...sky }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, fog: false, depthWrite: true });
-    mat.customProgramCacheKey = () => 'distant_ridges_v4_' + (skyHorizonUniforms() ? '1' : '0');
+    mat.customProgramCacheKey = () => 'distant_ridges_v5_' + (skyHorizonUniforms() ? '1' : '0');
     this._snowLine = Math.min(o.look.snowLine, 4000);
     this._snowWinter = Math.min(o.look.snowLineWinter, 4000);
     const mesh = new THREE.Mesh(geo, mat);
