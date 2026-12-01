@@ -35,7 +35,7 @@ const pick = <T,>(r: () => number, a: readonly T[]): T => a[Math.floor(r() * a.l
 
 export interface GameRecord {
   i: number; seed: number; region: string; life: string; diff: string; style: string; kind: string; peace: string;
-  ending: string; endDay: number; causes: string; hitAt: number; alive: number; total: number; hungry: number; grade: string;
+  ending: string; endDay: number; causes: string; hitAt: number; alive: number; total: number; size0: number; left: number; hungry: number; grade: string;
   cash: Record<string, number>; minMoney: number; homeDay: number | null; homeCrew: boolean; homeCrewQuote: number | null; crewCardDay: number | null;
   foodAt: Record<string, number>; foodMin: number; waterShortDays: number; sickPeopleShare: number; sickDays: number; deadFirstYear: number;
   waves: Array<{ n: number; day: number; size: number; def: number; result: string; homeDead: number; people: number; win?: number; lose?: number; fighters?: number }>;
@@ -49,13 +49,14 @@ function runGame(i: number): GameRecord {
   process.env.DIFF = diff; process.env.LIFESTYLE = life;
   const site = siteFor(seed, region);
   const cash: Record<string, number> = {}, foodAt: Record<string, number> = {}, sick = new Set<string>();
-  const waves: GameRecord['waves'] = [], rec = { homeDay: null as number | null, homeCrew: false, homeCrewQuote: null as number | null, crewCardDay: null as number | null, foodMin: 1e9, water: 0, sickDays: 0, nothing: 0, nothingRun: 0, quiet: 0, quietRun: 0, lastLog: -1, lastDay: 0, deadFirstYear: 0, firstRaid: null as GameRecord['firstRaid'] };
+  const waves: GameRecord['waves'] = [], rec = { homeDay: null as number | null, homeCrew: false, homeCrewQuote: null as number | null, crewCardDay: null as number | null, foodMin: 1e9, water: 0, sickDays: 0, nothing: 0, nothingRun: 0, quiet: 0, quietRun: 0, lastLog: -1, lastDay: 0, deadFirstYear: 0, size0: 0, firstRaid: null as GameRecord['firstRaid'] };
   let personDays = 0, pendingWave: { n: number; size: number; def: number; win?: number; lose?: number; fighters?: number } | null = null, lastB: unknown, stanceNow = '';
   const living = (s: GameState) => s.personState.filter(p => p.needs.died == null).length;
   let era0 = -1;
   HOOKS.halt = s => s.lineage.era !== era0;   // the world has moved on to the next era (after an ending): the year is over
   HOOKS.day = (s, day) => {
     if (era0 < 0) era0 = s.lineage.era;
+    if (day === 0) rec.size0 = s.personState.length;
     for (const d of [0, 30, 90, 180, 365]) if (day === d) cash['d' + d] = Math.round(s.money);
     const sinceHit = s.clock.t - s.disaster.hitAt;
     rec.lastDay = Math.max(0, Math.floor(sinceHit));
@@ -93,7 +94,7 @@ function runGame(i: number): GameRecord {
   const s = res.s, total = s.personState.filter(p => !p.needs.left).length, alive = living(s);
   rec.deadFirstYear = s.personState.filter(p => p.needs.died != null && !p.needs.left).length;
   return {
-    i, seed, region, life, diff, style: styleName, kind, peace, ending: res.ending, endDay: rec.lastDay, causes: res.causes, hitAt: Math.round(s.disaster.hitAt), alive, total, hungry: res.hungry, grade: res.grade,
+    i, seed, region, life, diff, style: styleName, kind, peace, ending: res.ending, endDay: rec.lastDay, causes: res.causes, hitAt: Math.round(s.disaster.hitAt), alive, total, size0: rec.size0, left: s.personState.filter(p => p.needs.left).length, hungry: res.hungry, grade: res.grade,
     cash, minMoney: res.minMoney, homeDay: rec.homeDay, homeCrew: rec.homeCrew, homeCrewQuote: rec.homeCrewQuote, crewCardDay: rec.crewCardDay, foodAt, foodMin: rec.foodMin === 1e9 ? -1 : Math.round(rec.foodMin),
     waterShortDays: rec.water, sickPeopleShare: s.personState.length ? +(Math.min(1, sick.size / s.personState.length)).toFixed(3) : 0, sickDays: personDays ? +(rec.sickDays / personDays).toFixed(4) : 0, deadFirstYear: rec.deadFirstYear,
     waves, firstRaid: rec.firstRaid, nothingToDo: rec.nothing, quiet: rec.quiet, ms: Date.now() - t0,
