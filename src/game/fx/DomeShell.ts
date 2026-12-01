@@ -39,14 +39,17 @@ export const INNER_CLEAR_FRAG = {
   metal: '#include <metalnessmap_fragment>\nif ( !gl_FrontFacing ) metalnessFactor = uShellInR.y;',
 } as const;
 const _patched = new Set<KitMaterialId>();
+const _innerVec = new Map<KitMaterialId, THREE.Vector4>();
 function keepInnerClear(id: KitMaterialId): void {
   if (_patched.has(id)) return;
   const m = kitMaterial(id);
   if (m.side !== THREE.DoubleSide) return;
   _patched.add(id);
   const b = baseOf(id);
+  const inner = new THREE.Vector4(b.color.r, b.color.g, b.color.b, b.opacity);
+  _innerVec.set(id, inner);
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uShellIn = { value: new THREE.Vector4(b.color.r, b.color.g, b.color.b, b.opacity) };
+    sh.uniforms.uShellIn = { value: inner };
     sh.uniforms.uShellInR = { value: new THREE.Vector2(b.rough, b.metal) };
     sh.fragmentShader = 'uniform vec4 uShellIn;\nuniform vec2 uShellInR;\n' + sh.fragmentShader
       .replace('#include <color_fragment>', INNER_CLEAR_FRAG.color)
@@ -67,6 +70,8 @@ export function setShellClimate(frost: number, bleach: number, clear = 0): void 
     const m = kitMaterial(id), base = baseOf(id);
     _tmp.copy(base.color).lerp(PALE, 0.7 * b).lerp(MILK, f);
     m.color.copy(_tmp);
+    const iv = _innerVec.get(id);
+    if (iv) iv.w = base.opacity * (1 - 0.6 * c);
     m.roughness = base.rough + (BLEACH.rough - base.rough) * b * (1 - f) + (FROST.rough - base.rough) * f;
     m.metalness = base.metal * (1 - 0.8 * f);
     m.opacity = (base.opacity + (BLEACH.opacity - base.opacity) * b * (1 - f) + (FROST.opacity - base.opacity) * f) * (1 - 0.6 * c);   // (`clear`: the ruined world outside, seen through thinner glass)
