@@ -17,6 +17,7 @@ export function domeFacts(tier: DomeTier, cells: number = TIER[tier].cells): str
   const clock = lockdownClock(freshAir(), { tier, cells, people: CREW[tier], filtering: 'none', powered: true, beds: 0 });
   const out = [
     `${n(g.diameterFt)} ft across, ${n(g.heightFt)} ft at the crown, covers ${(g.footprintSf / 43560).toFixed(g.footprintSf < 43560 ? 2 : 1)} acre${g.footprintSf >= 43560 * 1.5 ? 's' : ''}`,
+    `Built from ${n(shellFt(tier, t.minCells))} to ${n(shellFt(tier, t.maxCells))} ft across${tier === 'arcology' ? ' (the widest spans a 40-acre lot edge to edge)' : ''}`,
     `Buried skirt ${n(t.skirtFt)} ft deep: tunnelers cannot dig under it; tunnels cross by an airlock`,
     t.airlocks ? `One main entrance on the road side: a two-door person airlock beside a vehicle sally port${t.airlocks > 1 ? ', and a second person airlock opposite' : ''}` : 'One low door, no airlock',
   ];

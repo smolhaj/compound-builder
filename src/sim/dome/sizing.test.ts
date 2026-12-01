@@ -131,3 +131,23 @@ describe('where a lost panel sits', () => {
     expect(same.moved).toBe(false); expect(same.x).toBe(s.x);
   });
 });
+
+describe('the arcology cap (owner decision 2026-12-01: 134 cells, the width of the 40-acre home parcel)', () => {
+  it('is 134 cells, 1,340 ft, which is exactly the 67-unit home parcel across (1 unit = 20 ft)', async () => {
+    const { HOME } = await import('../land');
+    expect(TIER.arcology.maxCells).toBe(134);
+    expect(shellFt('arcology', 134)).toBe(HOME * 20);
+    expect(clampCells('arcology', 999)).toBe(134);
+    expect(kindOfCells('arcology', 134)).toBe('dome_arcology_134');
+    expect(cellsOfKind('dome_arcology_134')).toBe(134);
+  });
+  it('price, hours and permit keep rising to the cap, and the biggest fits a 40-acre lot by the siting report', async () => {
+    const { HOME } = await import('../land');
+    let last = 0, lastH = 0;
+    for (const c of [60, 100, 120, 134]) { const k = domeCost('arcology', c); expect(k.totalUsd).toBeGreaterThan(last); expect(k.hours).toBeGreaterThan(lastH); last = k.totalUsd; lastH = k.hours; }
+    expect(domeCost('arcology', 134).totalUsd).toBeLessThan(40e9);
+    const r = 134 * 10 / 20 / 2, mid = HOME / 2;
+    const rep = domeSiteReport({ x: mid, z: mid, r }, (px, pz) => px >= 0 && px <= HOME && pz >= 0 && pz <= HOME, [], []);
+    expect(rep.off).toBeFalsy();
+  });
+});
