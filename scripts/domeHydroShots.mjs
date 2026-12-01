@@ -79,7 +79,7 @@ try {
   function frac(p) { return [(p[0] - D.x) / R, (p[2] - D.z) / R]; }
   const av = (hy.racks[0].v + hy.racks[1].v) / 2, v0 = hy.racks[0].v;
   await pair('h1-aisle-person', HP(-0.7, av, 0.25), HP(0.2, av, 0.2), 62, [FP(-0.1, av)]);
-  await pair('h2-rack-closeup', HP(-0.1, v0 - 0.3, 0.22), HP(-0.1, v0, 0.2), 60, [FP(0.25, v0 - 0.3)]);
+  await pair('h2-rack-closeup', HP(-0.1, v0 - 0.3, 0.22), HP(-0.1, v0, 0.2), 60, [FP(0.6, v0 - 0.3)]);
   await pair('h3-tanks-cart', HP(0.1, hy.hz + 0.5, 0.3), HP(0.66, 0.0, 0.1), 66, [FP(0.4, hy.hz + 0.4)]);
   await pair('h4-planters-and-bay', HP(-1.5, hy.hz + 0.5, 0.4), HP(-0.1, -0.1, 0.1), 66, [FP(-0.58, 0.0)]);
   await pair('h5-high-oblique', HP(-0.1, hy.hz + 1.8, 1.8), HP(-0.1, 0.0, 0.0), 58, [FP(-0.58, 0.0)]);

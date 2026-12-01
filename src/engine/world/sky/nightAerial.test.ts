@@ -29,6 +29,11 @@ describe('night aerial lift', () => {
     expect(g.floor[2]).toBeLessThan(0.03);
     expect(g.hemi).toBeGreaterThan(1); expect(g.hemi).toBeLessThan(8);
   });
+  it('roofs get a faint cool sheen only from above', () => {
+    expect(nightAerialGains(0, 1).roof).toEqual([0, 0, 0]);
+    const r = nightAerialGains(1, 1).roof;
+    expect(r[2]).toBeGreaterThan(r[1]); expect(r[1]).toBeGreaterThan(r[0]); expect(r[2]).toBeLessThan(0.2);
+  });
   it('gain scales it and never goes negative', () => {
     expect(nightAerialGains(1, 1, 0).k).toBe(0);
     expect(nightAerialGains(-1, 1).k).toBe(0);

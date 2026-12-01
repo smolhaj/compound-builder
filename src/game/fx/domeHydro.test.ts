@@ -51,6 +51,18 @@ describe('arcology hydroponic bay', () => {
     }
     setDetailTier('high');
   });
+  it('crops are plants: leaf blades that face up, a foot across at most and under a tray clearance', () => {
+    setDetailTier('high');
+    const h = interiorPlan('arcology', R, angles, []).hydro!, pieces = hydroPieces(h, () => 0, true);
+    const blades = pieces.filter(g => g.attributes.position.count === 6 && g.getAttribute('aDec')?.getX(0) === 3);
+    expect(blades.length).toBeGreaterThan(h.racks.length * 4 * 20);
+    for (const g of blades.slice(0, 400)) {
+      const n = g.getAttribute('normal'); expect(n.getY(0)).toBeGreaterThan(-0.05);
+      g.computeBoundingBox(); const b = g.boundingBox!; expect(Math.hypot(b.max.x - b.min.x, b.max.z - b.min.z)).toBeLessThan(0.075);
+    }
+    // the grow light lies in the aisles, not over the whole pad
+    expect(h.glows.length).toBeGreaterThanOrEqual(1); for (const o of h.glows) expect(o.r).toBeLessThan(0.6);
+  });
   it('the floor dressing carries the bay', () => {
     const h = interiorPlan('arcology', R, angles, []);
     expect(interiorPieces(h, () => 0).length).toBeGreaterThan(interiorPieces({ ...h, hydro: undefined }, () => 0).length + 50);

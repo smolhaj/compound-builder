@@ -59,8 +59,12 @@ export function hydroLayout(x: number, z: number, rot: number, rows: number, see
     cart: { u: -0.58, v: rows % 2 ? rowV(0) + HYDRO.PITCH / 2 : 0, rot: 0.07 },
     glows: [],
   };
-  const [gx, gz] = hydroPoint(h, -0.1, 0);
-  h.glows.push({ x: gx, z: gz, r: 1.45, tint: 'grow' });
+  // the grow light spills down the aisles between the racks as a run of overlapping soft pools (not one big disc over the whole pad, which washed the floor out); the outer sides keep only the planters' lamps
+  for (let a = 1; a < rows; a++) {
+    const av = (a - rows / 2) * HYDRO.PITCH;
+    for (let k = 0; k < 6; k++) { const [gx, gz] = hydroPoint(h, -0.68 + k * 0.2, av); h.glows.push({ x: gx, z: gz, r: 0.3, tint: 'grow' }); }
+  }
+  if (rows < 2) { const [gx, gz] = hydroPoint(h, -0.2, 0); h.glows.push({ x: gx, z: gz, r: 0.6, tint: 'grow' }); }
   return h;
 }
 
