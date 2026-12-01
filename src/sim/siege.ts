@@ -506,7 +506,7 @@ export function gateScene(s: GameState, e: Pick<Encounter, 'size' | 'kind' | 'id
   const ev: BattleEvent[] = [];
   const say = (t: number, text: string, who?: string) => ev.push({ t: r2(t), kind: 'say', text, ...(who ? { who } : {}) });
   const adults = s.people.filter((p, i) => !p.kid && s.personState[i]?.needs.died == null);
-  const hiding = stance === 'hide';
+  const hiding = stance === 'hide' || stance === 'cover';
   const faces = hiding ? [] : adults.slice(0, 2);
   const wall = at(4.5, 0);
   faces.forEach((p, i) => {

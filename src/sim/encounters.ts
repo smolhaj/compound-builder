@@ -15,6 +15,8 @@
  */
 import { withKnownWalls } from './perimeter';
 import { BUNKER_ENTRANCES } from './bunkerEntrances';
+import { SMALL, coverOffered } from './smallFamily';
+import { smallFamilyWarning } from './smallFamilyWarn';
 import { bunkerFindChance, claustrophobia, drainStores, entranceOf, hideSupplies, resolveFound, stayDays, type BunkerResult } from './bunkerHide';
 import { leaveAftermath } from './aftermath';
 import { planOpener, scoutSpotted } from './raidOpeners';
@@ -218,7 +220,7 @@ export function postureOf(s: GameState): Posture {
 // ─────────────────────────────────────────────────────────────────────────
 
 export type EncounterKind = 'insider' | 'guard_stay' | 'arrival' | 'looters' | 'gang' | 'refugees' | 'requisition' | 'neighbor_help' | 'trader' | 'horde' | 'patrol' | 'militia' | 'break_in' | 'ransom' | 'trial_end' | 'tunnelers' | 'kin' | 'shelter' | 'move_in' | 'stranded' | 'seasonal';
-export type Stance = 'hide' | 'parley' | 'warn' | 'defend' | 'trade' | 'take_in' | 'trial' | 'turn_away' | 'call_911' | 'shout' | 'confront' | 'pay' | 'refuse' | 'ambush' | 'flood' | 'collapse' | 'counter_hold' | 'counter_fall' | 'seal' | 'ignore' | 'build_first' | 'move_sell' | 'move_keep' | 'move_lease' | 'hold_on' | 'drive_now' | 'back_roads' | 'resupply' | 'dismiss' | 'neg_toll' | 'neg_aid' | 'neg_redirect' | 'flag_pay' | 'flag_pass' | 'flag_bluff' | 'flag_shoot' | 'opt_a' | 'opt_b' | 'opt_c';
+export type Stance = 'hide' | 'cover' | 'parley' | 'warn' | 'defend' | 'trade' | 'take_in' | 'trial' | 'turn_away' | 'call_911' | 'shout' | 'confront' | 'pay' | 'refuse' | 'ambush' | 'flood' | 'collapse' | 'counter_hold' | 'counter_fall' | 'seal' | 'ignore' | 'build_first' | 'move_sell' | 'move_keep' | 'move_lease' | 'hold_on' | 'drive_now' | 'back_roads' | 'resupply' | 'dismiss' | 'neg_toll' | 'neg_aid' | 'neg_redirect' | 'flag_pay' | 'flag_pass' | 'flag_bluff' | 'flag_shoot' | 'opt_a' | 'opt_b' | 'opt_c';
 
 export interface Encounter {
   /** A neighbor household, sore over a debt, rides with this crew (sim/neighborGrudge.ts). */
@@ -446,6 +448,8 @@ export function whoComes(s: GameState, p: Posture, r: () => number): EncounterKi
 
 export function makeThreat(kind: EncounterKind, r: () => number, id: string, day: number, s: GameState): Encounter {
   const e = makeThreat0(kind, r, id, day, s);
+  // a small family may take cover and send for help instead of fighting in the open (sim/smallFamily.ts)
+  if (coverOffered(s, e) && e.stances.includes('defend') && !e.stances.includes('cover')) { const k = e.stances.indexOf('hide'); e.stances = [...e.stances.slice(0, k + 1), 'cover', ...e.stances.slice(k + 1)]; }
   if (kind === 'looters' || kind === 'gang' || kind === 'militia') {
     e.temper = raiderTemper(s, kind, r);
     // the signs aren't always there to read
@@ -545,6 +549,7 @@ export function gateDay(s: GameState): Encounter | null {
   const g = s.gate;
   if (day === g.day) return null;
   g.day = day;
+  { const w = smallFamilyWarning(s); if (w && logGate(s, 'small-family-defense', 14)) log(s, w); }
   g.respect = (g.respect ?? 0) * 0.995;   // a reputation fades (half in ~4½ months)
   for (const line of trialDay(s)) log(s, line);
   if (g.comeBack && day > g.comeBack.until) g.comeBack = null;
@@ -1031,6 +1036,19 @@ export function resolve(s: GameState, stance: Stance): Outcome {
       if (paid.length) lines.push(`Paid: ${paid.join(', ')}`);
       g.respect = Math.max(0, (g.respect ?? 0) - 0.15);
       if (r() < 0.4) { g.comeBack = { kind: e.kind, size: e.size + 1, armed: e.armed, temper: e.temper, until: e.day + 30 }; g.next = Math.min(g.next < 0 ? e.day + 12 : g.next, e.day + 8 + Math.floor(r() * 8)); lines.push('A place that pays is a place that gets asked again.'); }
+    }
+    if (stance === 'cover') {
+      // everyone into the house (the bunker or safe room if there is one), the phone or radio out, the yard to the crew (sim/smallFamily.ts)
+      const hard = s.disaster.difficulty === 'hardcore';
+      const allyN = s.neighbors.filter(n => n.status === 'home' && (n.radio || n.disposition >= 50)).length;
+      const helped = r() < Math.min(SMALL.HELP_CAP, SMALL.HELP_BASE + SMALL.HELP_ALLY * allyN + (e.armed ? 0 : 0.1) - (hard ? 0.15 : 0));
+      const lost = take(s, e.wants ?? {}, SMALL.COVER_TAKE * (hard ? 1.4 : 1) * holdOutK(p.barrier) * (helped ? 0.5 : 1));
+      lines.push(helped ? 'Word went out on the phone and the radio, and help was on the road. The crew heard it and loaded up short.' : 'Word went out, but nobody was close enough to come.');
+      if (!p.bunker && !p.safeRoom && r() < SMALL.HURT * (hard ? 2 : 1)) lines.push(wound(s, r, 20, 'hurt when the door was kicked'));
+      title = helped ? 'Help came, and they left' : 'They took the yard'; tone = 'mixed';
+      text = `${p.bunker ? 'Everyone went down the hatch' : 'Everyone got into the house and barricaded the door'}. Nobody fired a shot and nobody was lost. ${lost.length ? 'The yard was theirs for an hour.' : 'There was little to take.'}`;
+      g.respect = Math.max(0, (g.respect ?? 0) - 0.1);
+      if (r() < (hard ? 0.4 : 0.25)) { g.comeBack = { kind: e.kind, size: e.size + 1, armed: e.armed, temper: e.temper, until: e.day + 30 }; g.next = Math.min(g.next < 0 ? e.day + 14 : g.next, e.day + 10 + Math.floor(r() * 8)); lines.push('A place that gives up the yard is a place that gets asked again.'); }
     }
     if (stance === 'hide') {
       // everyone underground (or in the timber); they take what's lying about. Nobody gets in by the tunnel: it only opens from inside.

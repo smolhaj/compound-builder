@@ -1781,11 +1781,12 @@ The buttons on the card, by situation:
 <!-- gen:gate-choices -->
 ### Crews at the gate (looters, gangs, militia, patrols, the dead)
 
-The raid choices. Defending is a fight; the others try to end it first.
+The raid choices. Defending is a fight; the others try to end it first. A small family (four able adults or fewer) in the first four years is spared the worst: one raid cannot kill more than half the household (three quarters on Hardcore), a child is not lost while an adult still stands, and the Take cover answer trades the yard for lives.
 
 | Choice | What it does |
 | --- | --- |
 | Hide | Lights out, everyone underground or into the timber. They may never know you're here, or they may take what they find. |
+| Take cover and send for help | Everyone into the house or the bunker, doors barricaded, and the phone or radio out for help. Nobody is lost, but the crew takes the yard and word gets round that this place gives way. |
 | Parley | Talk at the gate. A good negotiator can send them off with little. |
 | Warn off | Show the walls and the rifles. Opportunists turn around; some don't. |
 | Defend | Hold the line. Walls, fighters, the armory and allies on the radio decide it. |

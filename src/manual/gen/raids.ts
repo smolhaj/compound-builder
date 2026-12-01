@@ -16,7 +16,7 @@ export function scouts(): string {
 }
 type Group = 'crews' | 'newcomers' | 'breakin' | 'tunnel' | 'flag' | 'talk' | 'weekend' | 'insider' | 'seasonal';
 const GROUPS: ReadonlyArray<[Group, string, string]> = [
-  ['crews', 'Crews at the gate (looters, gangs, militia, patrols, the dead)', 'The raid choices. Defending is a fight; the others try to end it first.'],
+  ['crews', 'Crews at the gate (looters, gangs, militia, patrols, the dead)', 'The raid choices. Defending is a fight; the others try to end it first. A small family (four able adults or fewer) in the first four years is spared the worst: one raid cannot kill more than half the household (three quarters on Hardcore), a child is not lost while an adult still stands, and the Take cover answer trades the yard for lives.'],
   ['newcomers', 'People who ask to stay (arrivals, refugees, kin, a guard with nowhere to go)', 'A household decision more than a fight. The card warns when the food would not stretch.'],
   ['breakin', 'A break-in at night', 'Someone is already inside the wall.'],
   ['tunnel', 'Tunnelers under the wall', 'A crew digging in: answers that work against the dig.'],
@@ -28,7 +28,7 @@ const GROUPS: ReadonlyArray<[Group, string, string]> = [
 ];
 /** Each button, filed under the situation that shows it. A new stance without an entry here fails the build. */
 const STANCE_GROUP: Record<Stance, Group> = {
-  hide: 'crews', parley: 'crews', warn: 'crews', defend: 'crews', trade: 'crews', pay: 'crews', refuse: 'crews',
+  hide: 'crews', cover: 'crews', parley: 'crews', warn: 'crews', defend: 'crews', trade: 'crews', pay: 'crews', refuse: 'crews',
   take_in: 'newcomers', trial: 'newcomers', turn_away: 'newcomers', build_first: 'newcomers',
   call_911: 'breakin', shout: 'breakin', confront: 'breakin',
   ambush: 'tunnel', flood: 'tunnel', collapse: 'tunnel', counter_hold: 'tunnel', counter_fall: 'tunnel', seal: 'tunnel', ignore: 'tunnel',
