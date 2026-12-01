@@ -81,11 +81,11 @@ export function diffAction(prev: GameState, next: GameState): FeedbackEvent[] {
   const runs = next.perimeter.filter(r => !seenRuns.has(r.id) && !UTILITY_LINES.includes(r.kind));
   if (runs.length) out.push({ kind: 'build', title: `Laid out ${plural(runs.length, 'run')} of ${listNames([...new Set(runs.map(r => (PERIMETER[r.kind]?.name ?? r.kind).toLowerCase()))])}`, cost: 0, note: 'See the Projects tab.', flash: ['tab:projects', ...runs.map(r => `struct:${r.id}`)] });
   // land
-  const mine = new Set(prev.land.parcels.filter(p => p.owner === 'you').map(p => p.id));
-  const bought = next.land.parcels.filter(p => p.owner === 'you' && !mine.has(p.id));
+  const mine = new Set(prev.land.parcels.filter(p => p.paid != null).map(p => p.id));
+  const bought = next.land.parcels.filter(p => p.paid != null && !mine.has(p.id));
   if (bought.length) {
     const acres = bought.reduce((a, p) => a + acresOf(p.rect), 0);
-    out.push({ kind: 'land', title: `Bought ${plural(acres, 'acre')} of ${listNames([...new Set(bought.map(p => LAND_NAME[p.kind]))])}`, cost: bought.reduce((a, p) => a + (p.paid ?? 0), 0), note: bought.length === 1 ? bought[0].name[0].toUpperCase() + bought[0].name.slice(1) + ' is yours now.' : '', flash: ['tab:land', ...bought.map(p => `parcel:${p.id}`)] });
+    out.push({ kind: 'land', title: `Bought ${plural(acres, 'acre')} of ${listNames([...new Set(bought.map(p => LAND_NAME[p.kind]))])}`, cost: bought.reduce((a, p) => a + (p.paid ?? 0), 0), note: bought.length === 1 ? bought[0].name[0].toUpperCase() + bought[0].name.slice(1) + ' is under contract; the county records the deed in a few weeks.' : '', flash: ['tab:land', ...bought.map(p => `parcel:${p.id}`)] });
   }
   // hires
   const crewsBefore = new Set(prev.crews.map(c => c.id));

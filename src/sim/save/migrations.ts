@@ -87,6 +87,16 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   116: s => ({ ...s, version: 117 }),
   // 117 to 118: optional GameState.chains (production chains and standing trade routes, sim/tradeChains.ts): absent means none; nothing to back-fill
   117: s => ({ ...s, version: 118 }),
+  // 118 to 119: optional Lineage.fedGrown / fedNeed (the year-long average behind the self-fed streak; sim/lineage.ts feedsItself): absent means the average starts from nothing
+  118: s => ({ ...s, version: 119 }),
+  // 119 to 120: optional GateState.recover (rebuilding window after a held wave, families who come because word got out; sim/recovery.ts): absent means nothing recorded; nothing to back-fill
+  119: s => ({ ...s, version: 120 }),
+  // 120 to 121: optional GateState.seasonal (seasonal encounter cadence, chains and tallies; sim/seasonalEncounters.ts): absent means none rolled yet; nothing to back-fill
+  120: s => ({ ...s, version: 121 }),
+  // 121 to 122: parcels may carry closes / fee (the land ladder; optional fields)
+  121: s => ({ ...s, version: 122 }),
+  // 122 to 123: optional Lineage.courting and Lineage.planning (courtship and family planning, sim/peopleDepth.ts): absent means none under way and planning open; nothing to back-fill
+  122: s => ({ ...s, version: 123 }),
   97: s => ({ ...s, version: 98 }),
   // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
   95: s => ({ ...s, version: 96 }),
