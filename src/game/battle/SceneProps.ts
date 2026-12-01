@@ -21,6 +21,7 @@ export interface PropHooks {
 export interface UnitAt { x: number; y: number; z: number; rot: number; dead: boolean; gone: boolean }
 
 const MAX_PACKS = 12, MAX_FIRES = 4, MAX_LADDERS = 10, MAX_FLARES = 2;
+const FLAMES = 12, EMBERS = 6;
 const DOOR_W = 0.17, DOOR_H = 0.37;
 /** What a pack looks like by item (colors only: one box shape). */
 const ITEM_COLOR: Record<string, number> = { food: 0x8a6a3a, canned: 0x7a5a2c, fuel: 0xa8321e, meds: 0xd9d9d0, ammo: 0x3d4a2a, tools: 0x555a60, guns: 0x222426, radio: 0x2c3a44, bedding: 0x6a5a7a, default: 0x6a5238 };
@@ -43,10 +44,17 @@ export class SceneProps {
   private _ladders: { x: number; z: number; h: number; fx: number; fz: number; life: LadderLife }[] = [];
   private _ladderMesh: THREE.InstancedMesh | null = null;
   private _tFlag = 0;
+  /** How high the roof of the building at (x, z) stands above the ground (set by the cutscene player from the obstacle boxes; 0 = open ground). Flames and smoke start there. */
+  roofAt: (x: number, z: number) => number = () => 0;
+  private _flameMesh: THREE.InstancedMesh | null = null;
+  private readonly _flameU = { value: 0 };
+  private _flagU = { value: 0 };
   private readonly _m = new THREE.Matrix4();
   private readonly _q = new THREE.Quaternion();
   private readonly _e = new THREE.Euler();
   private readonly _c = new THREE.Color();
+  private readonly _v = new THREE.Vector3();
+  private readonly _s = new THREE.Vector3();
   private _geo: THREE.BufferGeometry[] = [];
   private _mat: THREE.Material[] = [];
   private readonly _group: THREE.Group;
@@ -64,6 +72,7 @@ export class SceneProps {
     if (this._ladderMesh) this._group.remove(this._ladderMesh);
     this._ladderMesh = null; this._ladders = [];
     this._door = null; this._packs = null; this._packOf = []; this._fires = []; this._flares = []; this._flagOf = []; if (this._dog) this._group.remove(this._dog.mesh); this._dog = null; if (this._flagMesh) this._group.remove(this._flagMesh); this._flagMesh = null;
+    if (this._flameMesh) this._group.remove(this._flameMesh); this._flameMesh = null;
     for (const g of this._geo) g.dispose();
     for (const m of this._mat) m.dispose();
     this._geo = []; this._mat = [];
@@ -82,6 +91,53 @@ export class SceneProps {
     } else if (e.kind === 'fire') {
       if (this._fires.length < MAX_FIRES) this._fires.push({ x: e.x, z: e.z, big: true, age: 0, acc: 0 });
     }
+  }
+
+  /**
+   * Flames: ONE instanced mesh for every fire (a tapered tongue, additive, unlit), FLAMES tongues and EMBERS sparks per fire, so a fire reads from the moment
+   * it is lit (the puffs alone were a dim blob for the first seconds). Each tongue flickers in height and leans; embers rise, shrink and start again.
+   */
+  private _updateFlames(dt: number): void {
+    if (!this._fires.length) { if (this._flameMesh) this._flameMesh.count = 0; return; }
+    if (!this._flameMesh) {
+      const geo = new THREE.ConeGeometry(0.5, 1, 6, 1, true).translate(0, 0.5, 0);
+      const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide, opacity: 0.9 });
+      this._geo.push(geo); this._mat.push(mat);
+      this._flameMesh = new THREE.InstancedMesh(geo, mat, MAX_FIRES * (FLAMES + EMBERS));
+      this._flameMesh.count = 0; this._flameMesh.frustumCulled = false; this._flameMesh.userData = { noSSAO: true };
+      this._group.add(this._flameMesh);
+    }
+    const h = this._h, mesh = this._flameMesh;
+    let n = 0;
+    for (const f of this._fires) {
+      const grow = Math.min(1, 0.55 + f.age / 3), y = h.ground(f.x, f.z), R = f.big ? 0.4 : 0.12, roof = f.big ? this.roofAt(f.x, f.z) : 0;
+      for (let i = 0; i < FLAMES; i++) {
+        const a = i * 2.399 + f.x * 3, rr = R * grow * (i === 0 ? 0 : 0.25 + 0.75 * ((i * 0.618) % 1));
+        const fl = 0.7 + 0.3 * Math.sin(f.age * (6 + i * 1.3) + i * 2.1) + 0.12 * Math.sin(f.age * 17 + i);
+        const ht = (0.3 + 0.34 * (f.big ? 1.5 : 1) * (1 - rr / (R + 1e-6)) * (f.big ? 1 : 0.5)) * grow * fl * (f.big ? 1 : 0.5), wd = (0.13 + 0.05 * ((i * 0.37) % 1)) * (f.big ? 1 : 0.5) * (0.7 + 0.3 * grow);
+        this._e.set(Math.sin(f.age * 4 + i) * 0.18, a, Math.cos(f.age * 3.3 + i * 1.7) * 0.18);
+        this._q.setFromEuler(this._e);
+        // (every other tongue breaks through the roof: a fire inside a barn is seen from outside as flames over the ridge, not as a glow in the walls)
+        const up = f.big && i % 2 === 1, lift = up ? Math.max(0.3, roof * 0.55) : 0.02, core = up && i % 4 === 3;
+        this._m.compose(this._v.set(f.x + Math.cos(a) * rr, y + lift, f.z + Math.sin(a) * rr), this._q, this._s.set(wd * (up ? (core ? 1.9 : 3.0) : 1.3), ht * (up ? (core ? 1.5 : 2.3) : 1.2), wd * (up ? (core ? 1.9 : 3.0) : 1.3)));
+        mesh.setMatrixAt(n, this._m);
+        // hot core yellow-white in the middle, orange to red at the edge
+        mesh.setColorAt(n, this._c.setHex(core ? 0xffc860 : up ? 0xff5a14 : rr < R * 0.35 ? 0xffd070 : i % 3 === 0 ? 0xff6a1a : 0xff9a30));
+        n++;
+      }
+      for (let i = 0; i < EMBERS; i++) {
+        const life = 1.4 + (i % 3) * 0.5, ph = ((f.age + i * 0.37) % life) / life, a = i * 2.1 + f.z * 5;
+        const rise = ph * (0.6 + 0.35 * (i % 2)) * (f.big ? 1 : 0.5), drift = 0.1 * ph + 0.05 * Math.sin(f.age * 3 + i);
+        const sc = 0.02 * (1 - ph) * (0.6 + grow * 0.4);
+        this._q.identity();
+        this._m.compose(this._v.set(f.x + Math.cos(a) * (R * 0.5 + drift), y + Math.max(0.4, roof) + rise, f.z + Math.sin(a) * (R * 0.5 + drift)), this._q, this._s.set(sc, sc * 3, sc));
+        mesh.setMatrixAt(n, this._m);
+        mesh.setColorAt(n, this._c.setHex(0xffb040));
+        n++;
+      }
+    }
+    mesh.count = n; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    void dt;
   }
 
   /** One instanced mesh for every ladder of the scene (two rails and six rungs, stretched to length). */
@@ -143,11 +199,30 @@ export class SceneProps {
   private _addFlag(unit: string): void {
     if (this._flagOf.length >= 2 || this._flagOf.includes(unit)) return;
     if (!this._flagMesh) {
-      // a tall stick and a big cloth (as wide as a man is tall), turned 45 degrees so it reads from behind, the side and the front
-      const parts = [new THREE.BoxGeometry(0.014, 0.56, 0.014).translate(0, 0.28, 0), new THREE.PlaneGeometry(0.3, 0.2).translate(0.15, 0.44, 0).rotateY(Math.PI / 4), new THREE.PlaneGeometry(0.3, 0.2).translate(0.15, 0.44, 0).rotateY(-Math.PI / 4)];   // two cloths in a V: one is never edge-on to the camera
+      // a tall stick and a real cloth: a subdivided sheet (0.42 x 0.28) with folds baked in and a wave weight `aw` (0 at the pole, 1 at the free edge) that the
+      // material's vertex shader swings in the wind; two sheets in a V (turned 45 degrees) so one is never edge-on to the camera, at gate distance included
+      const W = 0.42, Hc = 0.28, cloth = (ry: number): THREE.BufferGeometry => {
+        const g = new THREE.PlaneGeometry(W, Hc, 10, 5).translate(W / 2, 0, 0);
+        const pos = g.attributes.position as THREE.BufferAttribute, aw = new Float32Array(pos.count);
+        for (let i = 0; i < pos.count; i++) {
+          const w = pos.getX(i) / W; aw[i] = w;
+          pos.setZ(i, Math.sin(w * 11 + pos.getY(i) * 9) * 0.014 * w + Math.sin(w * 5) * 0.02 * w);   // static folds, deeper toward the free edge
+          pos.setY(i, pos.getY(i) - 0.05 * w * w);                                                     // the free edge sags
+        }
+        g.setAttribute('aw', new THREE.BufferAttribute(aw, 1)); g.computeVertexNormals(); g.translate(0, 0.47, 0).rotateY(ry);
+        return g;
+      };
+      const stick = new THREE.BoxGeometry(0.016, 0.64, 0.016).translate(0, 0.32, 0);
+      stick.setAttribute('aw', new THREE.BufferAttribute(new Float32Array(stick.attributes.position.count), 1));
+      const parts = [stick, cloth(Math.PI / 4), cloth(-Math.PI / 4)];
       const geo = mergeGeometries(parts)!;
       for (const g of parts) g.dispose();
-      const mat = new THREE.MeshStandardMaterial({ color: 0xf2efe6, roughness: 0.9, emissive: 0xb8b6ae, side: THREE.DoubleSide });
+      const mat = new THREE.MeshStandardMaterial({ color: 0xf2efe6, roughness: 0.85, emissive: 0x7c7a74, side: THREE.DoubleSide });
+      const U = this._flagU;
+      mat.onBeforeCompile = sh => {
+        sh.uniforms.uWind = U;
+        sh.vertexShader = 'attribute float aw; uniform float uWind;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed += normal * (sin(aw * 13.0 - uWind * 7.0) * 0.022 + sin(aw * 6.0 - uWind * 4.3) * 0.016) * aw;');
+      };
       this._geo.push(geo); this._mat.push(mat);
       this._flagMesh = new THREE.InstancedMesh(geo, mat, 2);
       this._flagMesh.count = 0; this._flagMesh.frustumCulled = false; this._flagMesh.userData = { noSSAO: true };
@@ -275,22 +350,23 @@ export class SceneProps {
         this._flagMesh.setMatrixAt(n++, this._m);
       }
       this._flagMesh.count = n; this._flagMesh.instanceMatrix.needsUpdate = true;
-      this._tFlag += dt;
+      this._tFlag += dt; this._flagU.value = this._tFlag;
     }
+    this._updateFlames(dt);
     for (const f of this._fires) {
       f.age += dt; f.acc += dt;
       // the fire spreads: a few seconds on, a second one takes along the wall (at most MAX_FIRES burning), and the smoke piles up thick enough to hide the yard behind it
       if (!f.spread && f.age > 7 && this._fires.length < MAX_FIRES) { f.spread = true; const a = f.x * 12.9898 + f.z * 78.233; this._fires.push({ x: f.x + Math.cos(a) * 0.5, z: f.z + Math.sin(a) * 0.5, big: f.big, age: 0, acc: 0 }); }
       // the firelight: ONE steady light per fire, brightening over the first seconds and then only breathing (two slow sines, under 10 % either way): a fire
       // lights a room evenly, it does not strobe (the old on-off flash every half second made the interior flicker between red and dark)
-      { const i = this._fires.indexOf(f), grow0 = Math.min(1, f.age / 6), target = (4 * grow0 + 1.2) * (1 + 0.06 * Math.sin(f.age * 1.9 + i) + 0.04 * Math.sin(f.age * 3.1 + i * 2));
+      { const i = this._fires.indexOf(f), grow0 = Math.min(1, 0.5 + f.age / 4), target = (4 * grow0 + 1.2) * (1 + 0.06 * Math.sin(f.age * 1.9 + i) + 0.04 * Math.sin(f.age * 3.1 + i * 2));
         f.light = (f.light ?? 0) + (target - (f.light ?? 0)) * Math.min(1, dt * 2.5);
         h.glow?.(i, new THREE.Vector3(f.x, h.ground(f.x, f.z) + 0.25, f.z), f.light, 0xff8a30); }
       f.smoke = (f.smoke ?? 0) + dt;
-      if (f.smoke > 0.45) { f.smoke = 0; const yy = h.ground(f.x, f.z); h.puff(new THREE.Vector3(f.x, yy + 0.3, f.z), 0.15, 0.9 + Math.min(1, f.age / 10) * 0.6, 5, 0.25, 0x2a2826, 0.42); }
+      if (f.smoke > 0.45) { f.smoke = 0; const yy = h.ground(f.x, f.z); h.puff(new THREE.Vector3(f.x, yy + (f.big ? Math.max(0.5, this.roofAt(f.x, f.z)) : 0.3), f.z), 0.15, 0.9 + Math.min(1, f.age / 10) * 0.6, 5, 0.25, 0x2a2826, 0.42); }
       if (f.acc < (f.big ? 0.1 : 0.16)) continue;
       f.acc = 0;
-      const y = h.ground(f.x, f.z), r = f.big ? 0.45 : 0.14, grow = Math.min(1, f.age / 6);
+      const y = h.ground(f.x, f.z), r = f.big ? 0.45 : 0.14, grow = Math.min(1, 0.55 + f.age / 5);
       const jx = (Math.sin(f.age * 7.3) * 0.5) * r * grow, jz = (Math.cos(f.age * 5.1) * 0.5) * r * grow;
       h.puff(new THREE.Vector3(f.x + jx, y + 0.05, f.z + jz), 0.05 * (0.5 + grow), 0.18 * (0.5 + grow) * (f.big ? 2 : 1), 0.7, 0.28, 0xff7a24, 0.9, true);
       h.puff(new THREE.Vector3(f.x - jx, y + 0.2 * grow, f.z - jz), 0.1, 0.5 * (f.big ? 2 : 1), 2.6, 0.45, 0x2a2826, 0.55);

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { SEALED_ORDER, Director, MAX_SURFACE_COVER, MAX_WALL_COVER, wallCover, STANDOFF, auditPose, bestEye, surfaceCover, brushCover, MAX_BRUSH_COVER, figurePx, lensProblem, poseAt, shotProblems, type Actor, type Box, type Shot } from './director';
 import { eyeOutOfTrees, obstaclesOf, treeBoxes, domeShotGround, domeWallBoxes, vestibuleBoxes, SKIRT_H, YARD_ROOF } from './cameraObstacles';
 import { YARD_H, yardGeometry, yardWallHeight } from '../../sim/dome/plantYard';
-import { blockedBetween, nearBox } from './director';
+import { blockedBetween, inFrame, nearBox } from './director';
 import { place } from '../../sim/raidTestKit';
 import { domesOf } from '../../sim/dome/standing';
 import { lightLabel } from './lightLabel';
@@ -191,6 +191,18 @@ describe('every raid-cutscene shot frames its subject and stays out of the geome
     expect(shotProblems({ ...base, eye: { x: 0, y: 0.5, z: -3 }, look: { x: 0, y: 0.2, z: 3 } }, ctx).join()).toMatch(/subjects in frame/);
     expect(shotProblems({ ...base, eye: { x: 0, y: 0.5, z: 3.8 }, look: { x: 0, y: 0.2, z: 3 } }, ctx).join()).toMatch(/too close/);
     expect(shotProblems({ ...base, eye: { x: 2.5, y: 0.5, z: 6 }, look: { x: 0, y: 0.2, z: 3 } }, ctx)).toEqual([]);
+  });
+});
+
+describe('night ground cover', () => {
+  it('is left out of a night shot unless a bush fills the lens', () => {
+    const actors = [{ id: 'h0', side: 'home' as const, post: 'open', x: 0, y: 0, z: 3, dead: false, gone: false }];
+    const base = { kind: 'raiders' as const, since: 0, hold: 5, fov: 58, drift: { x: 0, y: 0, z: 0 }, subjects: ['h0'], need: 1 };
+    const bush = [{ x0: -2, x1: 2, z0: 0.5, z1: 1.8, h: 0.6, kind: 'brush' as const }];
+    const eye = { x: 0, y: 0.15, z: 0.7 }, look = { x: 0, y: 0.2, z: 3 };
+    const ctx = { boxes: [] as Box[], ground: () => 0, actors: new Map(actors.map(a => [a.id, a])) };
+    expect(shotProblems({ ...base, eye, look }, { ...ctx, brush: bush }).join()).toMatch(/bush covers.*night/);
+    expect(shotProblems({ ...base, eye, look }, ctx).join()).not.toMatch(/bush/);
   });
 });
 
@@ -598,4 +610,21 @@ describe('eyeOutOfTrees: the glide back and the raid prompt never put the eye in
     expect(inBox(out, crown)).toBe(false);
     expect(inBox(out, b2)).toBe(false);
   });
+});
+
+describe('arson is shown: the camera cuts to the burning building, with the flames over its roof in frame and unblocked', () => {
+  it('cuts to a fire shot at the cabin a moment after it is lit, in several seeds, clear of the geometry', () => {
+    const bx = boxes();
+    for (let seed = 1; seed <= 12; seed++) {
+      const r = mulberry32(seed * 11), d = new Director(seed);
+      d.setObstacles(bx);
+      const actors = cast(r), ctx = { boxes: bx, ground, actors: new Map(actors.map(a => [a.id, a])) };
+      d.update(0, actors, [], house, ground);
+      const s = d.update(1, actors, [{ t: 1, kind: 'fire', structure: 'house', x: 0, z: 0 } as BattleEvent], house, ground);
+      expect(s.kind, `seed ${seed}`).toBe('fire');
+      expect(s.mustSee?.length, 'a mark on the flames').toBe(1);
+      expect(shotProblems(s, ctx), `seed ${seed}`).toEqual([]);
+      expect(inFrame(s.eye, s.look, s.fov, s.mustSee![0])).toBe(true);
+    }
+  }, 120_000);
 });
