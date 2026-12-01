@@ -9,7 +9,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProp
 import { useWorldStore } from '../../store/worldStore';
 import { useDrawerStore } from '../../store/drawerStore';
 import { BarIcon, type BarIconId } from './actionIcons';
-import { BAR_H, DRAWERS, EDGE, barBottom, barMode, type DrawerDef, type DrawerId } from './drawerRegistry';
+import { BAR_H, DRAWERS, EDGE, GROUP_LABEL, barBottom, barMode, type DrawerDef, type DrawerGroup, type DrawerId } from './drawerRegistry';
 import { CAMERAS, CAMERA_TIP, VIEWS } from './viewOptions';
 import { HoverHost, Tip } from './HoverCard';
 import { stripCue, stripStep, type StripCue } from './stripCue';
@@ -33,6 +33,7 @@ function PortalTip({ card, children, scale, delay }: { card: ReactNode; children
 }
 /** The bottom bar's cards come up above the buttons after a real pause, and never on a touch screen. */
 const BAR_TIP_DELAY = 650;
+const GROUPS: readonly DrawerGroup[] = ['run', 'people', 'protect', 'records'];
 const sep = <span aria-hidden style={{ width: 1, height: 26, background: T.color.line, margin: '0 6px', flex: 'none' }} />;
 
 /**
@@ -141,7 +142,12 @@ export function ActionBar({ alerts, dim, fresh, tickerOn }: { alerts: Partial<Re
         {/* on a phone the panel buttons do not all fit: they scroll sideways inside their own strip (the bar's popovers stay unclipped), with an edge cue */}
         {mode === 'menus'
           ? <PanelStrip maxWidth={Math.max(120, (vw - 2 * EDGE) / scale - 16 - PHONE_REST)}>{DRAWERS.filter(d => d.bar !== false).map(panelBtn)}</PanelStrip>
-          : <div data-testid="bar-panels" style={{ display: 'flex', alignItems: 'center', gap: 2 }}>{DRAWERS.filter(d => d.bar !== false).map(panelBtn)}</div>}{sep}
+          : <div data-testid="bar-panels" style={{ display: 'flex', alignItems: 'flex-end', gap: labels ? 10 : 6 }}>
+            {GROUPS.map(g => <div key={g} data-testid={`bar-group-${g}`} role="group" aria-label={GROUP_LABEL[g]} style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 3, ...(g !== GROUPS[0] ? { borderLeft: `1px solid ${T.color.line}`, paddingLeft: labels ? 8 : 4 } : {}) }}>
+              {labels && <span style={{ fontSize: tv.font('fine'), color: tv.color('dim'), whiteSpace: 'nowrap', lineHeight: 1, letterSpacing: 0.3, paddingLeft: 2 }}>{GROUP_LABEL[g]}</span>}
+              <div style={{ display: 'flex', gap: 2 }}>{DRAWERS.filter(d => d.bar !== false && d.group === g).map(panelBtn)}</div>
+            </div>)}
+          </div>}{sep}
       </>}
       {mode === 'menus'
         ? <>{popBtn('look', 'look', 'Views: Walls, Cutaway, X-ray, Underground', w.buildingView !== 'full' || w.underground, <>{views}{underground}</>)}{popBtn('camera', 'camera', 'Camera: Diorama, Walk, Fly, Tour', w.cameraMode !== 'diorama', <>{cams}</>)}</>
