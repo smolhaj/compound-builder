@@ -106,17 +106,15 @@ export class SceneProps {
       // two crossed quads (so a tongue never goes edge-on) wearing a soft teardrop texture: white-yellow heart, orange body, red transparent tip, additive
       const a = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), b = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0).rotateY(Math.PI / 2);
       const geo = mergeGeometries([a, b])!; a.dispose(); b.dispose();
-      const cv = document.createElement('canvas'); cv.width = 64; cv.height = 128;
-      const g = cv.getContext('2d')!, img = g.createImageData(64, 128);
+      const img = { data: new Uint8Array(64 * 128 * 4) };
       for (let y = 0; y < 128; y++) for (let x = 0; x < 64; x++) {
-        const t = 1 - y / 127, w = (x - 31.5) / 32;                       // t: 0 base .. 1 tip
+        const t = y / 127, w = (x - 31.5) / 32;                       // t: 0 base .. 1 tip
         const half = Math.pow(1 - t, 0.8) * (0.6 + 0.4 * Math.min(1, t * 5)) + 0.01, d = Math.abs(w) / Math.max(0.05, half), edge = Math.max(0, 1 - d * d), fade = Math.min(1, (1 - t) * 3);
         const al = Math.pow(edge, 1.3) * fade, hot = Math.max(0, 1 - d * 1.3) * Math.max(0, 1 - t * 1.35);   // hot = near the heart and base
         const i = (y * 64 + x) * 4;
         img.data[i] = 255; img.data[i + 1] = Math.round(70 + 185 * hot + 40 * (1 - t) * (1 - d)); img.data[i + 2] = Math.round(10 + 190 * hot * hot); img.data[i + 3] = Math.round(255 * Math.min(1, al));
       }
-      g.putImageData(img, 0, 0);
-      const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+      const tex = new THREE.DataTexture(img.data, 64, 128, THREE.RGBAFormat); tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.flipY = false; tex.needsUpdate = true;
       const mat = new THREE.MeshBasicMaterial({ map: tex, color: 0xffffff, transparent: true, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide });
       this._geo.push(geo); this._mat.push(mat); this._tex.push(tex);
       this._flameMesh = new THREE.InstancedMesh(geo, mat, MAX_FIRES * (FLAMES + EMBERS));
@@ -127,7 +125,7 @@ export class SceneProps {
     let n = 0;
     const cap = MAX_FIRES * (FLAMES + EMBERS);
     for (const f of this._fires) {
-      const grow = Math.min(1, 0.45 + f.age / 3), y = h.ground(f.x, f.z), box = f.big ? this.boxAt(f.x, f.z) : null;
+      const grow = Math.min(1, 0.45 + f.age / 3), box = f.big ? this.boxAt(f.x, f.z) : null, y = box ? h.ground((box.x0 + box.x1) / 2, (box.z0 + box.z1) / 2) : h.ground(f.x, f.z);
       const roof = box ? box.h : f.big ? this.roofAt(f.x, f.z) : 0;
       // the building's long axis: ridge flames run along it, window flames stand out of the long walls
       const cx = box ? (box.x0 + box.x1) / 2 : f.x, cz = box ? (box.z0 + box.z1) / 2 : f.z;
@@ -140,17 +138,17 @@ export class SceneProps {
           const rr = (f.big ? 0.3 : 0.1) * ((i * 0.618) % 1); [px, py, pz] = [f.x + Math.cos(ph) * rr, y + 0.01, f.z + Math.sin(ph) * rr]; ht = (f.big ? 0.4 : 0.16) * grow * fl; wd = ht * 0.5; hot = 0.5;
         } else if (i < 10) {            // along the ridge, jittered, tall in the middle of the roof
           const u = -0.8 + 1.6 * (i / 9) + 0.1 * Math.sin(ph * 2), mid = 1 - Math.abs(u) * 0.6;
-          [px, py, pz] = place(u, 0.15 * Math.sin(ph), roof * 0.8); ht = (0.2 + 0.2 * mid) * grow * fl; wd = ht * 0.55; hot = 0.35 + 0.4 * mid;
+          [px, py, pz] = place(u, 0.15 * Math.sin(ph), roof * 0.92 + 0.05); ht = (0.26 + 0.24 * mid) * grow * fl; wd = ht * 0.55; hot = 0.35 + 0.4 * mid;
         } else if (i < 14) {           // out of the windows and the door on the long walls
           const side = i % 2 ? 1 : -1, u = -0.6 + 0.6 * (i - 10);
           [px, py, pz] = place(u, side * 1.02, roof * (0.3 + 0.12 * (i % 3))); ht = (0.15 + 0.07 * (i % 2)) * grow * fl; wd = ht * 0.6; hot = 0.55;
         } else {                       // a lower roar over the whole roof
           const u = -0.6 + 1.2 * (((i - 14) * 0.618) % 1), v = ((i * 0.377) % 1 - 0.5) * 1.2;
-          [px, py, pz] = place(u, v, roof * 0.72); ht = 0.16 * grow * fl; wd = ht * 0.6; hot = 0.4;
+          [px, py, pz] = place(u, v, roof * 0.85); ht = 0.16 * grow * fl; wd = ht * 0.6; hot = 0.4;
         }
         this._e.set(Math.sin(f.age * 3.5 + i) * 0.12, ph, Math.cos(f.age * 2.9 + i * 1.7) * 0.12 + 0.05 * Math.sin(f.age * 11 + i));
         this._q.setFromEuler(this._e);
-        this._m.compose(this._v.set(px, py, pz), this._q, this._s.set(wd * 2.4, ht * 1.15, wd * 2.4));
+        this._m.compose(this._v.set(px, py, pz), this._q, this._s.set(wd * 2.4, ht * 1.3, wd * 2.4));
         mesh.setMatrixAt(n, this._m);
         mesh.setColorAt(n, this._c.setRGB(1, 0.55 + 0.45 * hot, 0.25 + 0.6 * hot * hot));
         n++;
