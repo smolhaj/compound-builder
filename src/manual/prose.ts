@@ -22,6 +22,7 @@ export const GLOSSARY: ReadonlyArray<readonly [string, string]> = [
   ['Insider', 'A guard or newcomer who works for someone else and leaks the layout or opens the gate. A background check clears a person for good.'],
   ['Joiner', 'A newcomer who asks to stay. They bring cash, tools, food, sometimes a vehicle or a dog.'],
   ['Kin', 'Relatives who arrive and ask to stay.'],
+  ['Lean year', 'A year the harvest is forecast poor (drought, runaway heat, a famine year) while the shelf will not cover it. A pantry plan card comes up once: stretch rations, set a hunt, fish and forage quota, buy food ahead, or ask the neighbors for a share.'],
   ['Net worth', 'Checking, savings, the brokerage account, cash in the safe and gold and silver at spot, less what is owed on the card.'],
   ['Operational', 'The five-line checklist: shelter, water, power, food, defense. A compound is operational when all five are in place.'],
   ['Overlay', 'A colored wash or mark drawn over the map: Sightlines, Terrain, Blueprint, Weak spots, Boundary. Open the View box to switch them on.'],

@@ -7,6 +7,8 @@ import type { CSSProperties } from 'react';
 import { useGameStore } from '../../store/gameStore';
 import { useFeltStore } from '../../store/feltStore';
 import { costChips, inTen, optionProblem, pendingCard } from '../../sim/felt/cards';
+import { SurvivalCard } from './SurvivalCard';
+import { survivalCardPending } from '../../sim/survivalCards';
 import { MATERIALS, type MaterialId } from '../../sim/materials';
 
 const box: CSSProperties = {
@@ -21,6 +23,7 @@ export function FeltCard() {
   const game = useGameStore(s => s.game);
   const answer = useFeltStore(s => s.answer);
   const card = pendingCard(game);
+  if (survivalCardPending(game)) return <SurvivalCard />;
   if (!card) return null;
   const name = (id: string) => MATERIALS[id as MaterialId]?.name.toLowerCase() ?? id;
   return (
