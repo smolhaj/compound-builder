@@ -16,7 +16,8 @@ import { T, tv } from './tokens';
 export function drawerFrame(vw: number, vh: number, scale: number, tickerOn: boolean, visible: boolean): CSSProperties {
   const b = drawerBox(vw, vh, scale, barBottom(tickerOn));
   return {
-    position: 'fixed', top: b.top, right: b.right, width: b.width, maxHeight: b.height, boxSizing: 'border-box', zIndex: 4,
+    position: 'fixed', top: b.top, right: b.right, width: b.width, // (a toast stack that would sit over the drawer on a phone sets --cb-toast-h, and the drawer ends above it)
+    maxHeight: `calc(${b.height}px - var(--cb-toast-h, 0px) / ${scale || 1})`, boxSizing: 'border-box', zIndex: 4,
     transform: `scale(${scale})`, transformOrigin: 'top right', display: visible ? 'flex' : 'none', flexDirection: 'column', minHeight: 0,
     background: tv.color('panel'), border: `1px solid ${T.color.line}`, borderRadius: tv.radius('panel'), boxShadow: tv.shadow(2),
     color: tv.color('text'), fontFamily: tv.font('family'), fontSize: tv.font('sm'), padding: `${T.space[2]}px ${T.space[3]}px`,

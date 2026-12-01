@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeEach } from 'vitest';
-import { BAR_W, DRAWERS, DRAWER_IDS, EDGE, barMode, drawerBox, drawerDef, drawerForCode, drawerWidth, hintBottom, hostOf, isDrawerId, resolveDrawer, nextOpen, TOP_BAR, BAR_H, barBottom } from './drawerRegistry';
+import { BAR_W, DRAWERS, DRAWER_IDS, EDGE, barMode, drawerBox, drawerDef, drawerForCode, drawerWidth, hintBottom, hostOf, isDrawerId, resolveDrawer, nextOpen, TOP_BAR, BAR_H, barBottom, toastOverlapsDrawer } from './drawerRegistry';
 import { RIGHT_TABS } from '../../sim/tabReveal';
 import { useDrawerStore } from '../../store/drawerStore';
 
@@ -95,5 +95,12 @@ describe('drawer names agree everywhere', () => {
   });
   it('the Family drawer says Family (hotkey F), not People', () => {
     expect(drawerDef('family')).toMatchObject({ label: 'Family', key: 'F' });
+  });
+});
+
+describe('toast over a drawer', () => {
+  it('overlaps on a phone, not on a wide window', () => {
+    expect(toastOverlapsDrawer(390)).toBe(true);
+    expect(toastOverlapsDrawer(1280)).toBe(false);
   });
 });
