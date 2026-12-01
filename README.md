@@ -30,14 +30,17 @@ CI (`.github/workflows/ci.yml`) runs two jobs on every pull request (not again a
 
 - **Setup:** modes (Surprise, Scenario, Sandbox, God Mode), 11 regions, three difficulties (Cozy, Standard, Hardcore), lifestyles (weekender, full-time, independent), a family with jobs and skills, and a lot listing with terrain, price and access.
 - **Build:** a modular kit with staged construction by hired crews or your family, furnished interiors, cutaway and X-ray views, bunkers under the ground, perimeter walls and gates, towers, moats, tunnels, utilities that wire themselves, farm, kitchen and livestock buildings, vehicles and a yard.
-- **Disasters:** 16 kinds on one collapse clock, with warning signs, a hidden fate, regional effects, and endings (recovered, new normal, equilibrium, wipe) on a report card.
+- **Disasters:** 31 kinds (the grid, war, plague and weather, plus runaway heat and an ice age) on one collapse clock, with warning signs, a hidden fate, regional effects, and endings (recovered, new normal, equilibrium, wipe) on a report card.
 - **Defense:** raids by ring, a siege-wave clock, gate cards with honest odds, a battle simulation, and a raid cutscene you watch (director-cut cameras, voices, aftermath scenes).
-- **Long game:** generations, eras, households and quarters, joiners, house rules by vote at the hamlet stage, a chronicle and a Generations view.
+- **Domes:** earthen, geodesic, glass and steel and arcology domes with their own air, water, climate and plant; a standing, powered arcology shelters everyone under it from outside threats.
+- **Long game:** neighbors and trade chains, goals (peace-year projects, Established, Founded), standing orders, generations, eras, households and quarters, joiners, house rules by vote at the hamlet stage, a chronicle and a Generations view.
 - **Overlays and views:** Blueprint, sightlines (road, ridge, night, viewshed), terrain (high ground, lanes, water, fire, shade, sun), weak spots, Diorama look (tilt-shift, High only), photo capture.
 
 ## Status
 
-Save version is 95 (`SAVE_VERSION` in `src/sim/state.ts`; migrations in `src/sim/save/migrations.ts`). What landed and why: [`docs/DECISIONS.md`](docs/DECISIONS.md). Open gaps: [`docs/GDS_AUDIT.md`](docs/GDS_AUDIT.md) (status block at the top), [`docs/DEPTH_AUDIT.md`](docs/DEPTH_AUDIT.md), [`docs/ROADMAP.md`](docs/ROADMAP.md). Branch inventory (a dated snapshot): [`docs/BRANCHES.md`](docs/BRANCHES.md).
+Save version is 125 (`SAVE_VERSION` in `src/sim/state.ts`; migrations in `src/sim/save/migrations.ts`). What landed and why: [`docs/DECISIONS.md`](docs/DECISIONS.md), with a one-line-per-row map in [`docs/DECISIONS_INDEX.md`](docs/DECISIONS_INDEX.md) (`npm run decisions:index`). The player manual is [`docs/MANUAL.md`](docs/MANUAL.md) (the in-game Field Guide, key I; `npm run manual`). Open gaps: [`docs/GDS_AUDIT.md`](docs/GDS_AUDIT.md) (status block at the top), [`docs/DEPTH_AUDIT.md`](docs/DEPTH_AUDIT.md), [`docs/ROADMAP.md`](docs/ROADMAP.md). Branch inventory (a dated snapshot): [`docs/BRANCHES.md`](docs/BRANCHES.md).
+
+**Desktop only:** the game is built for desktop browsers (1280x800 and up); phones and tablets are not supported.
 
 **Workflow:** feature branch, draft PR, squash-merge when `check` and `perf-budget` pass (merge `main` first; never raise the perf budgets). U.S. spelling and U.S. units, procedural art only, real scale. See [`CLAUDE.md`](CLAUDE.md).
 
