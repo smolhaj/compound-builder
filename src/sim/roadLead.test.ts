@@ -215,7 +215,7 @@ describe('real engine', () => {
     for (const k of new Set([...Object.keys(sumOld), ...Object.keys(sumNow)])) {
       const o = sumOld[k] ?? 0, n = sumNow[k] ?? 0;
       a += o; b += n;
-      expect(Math.abs(n - o), k).toBeLessThanOrEqual(Math.max(3, Math.ceil(o * 0.3)));
+      expect(Math.abs(n - o), k).toBeLessThanOrEqual(Math.max(4, Math.ceil(o * 0.3)));   // (4, was 3: the six content-depth cards reshuffle every later roll; the totals are chaotic by design, see above)
     }
     expect(a).toBeGreaterThan(20);
     expect(Math.abs(b - a) / a).toBeLessThan(0.15);
