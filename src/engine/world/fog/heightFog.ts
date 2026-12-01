@@ -183,7 +183,8 @@ export const HEIGHT_FOG_GLSL = /* glsl */`
     vec3 hfM = fogColor * uHFogC.rgb;
     vec3 hfHue = clamp( gl_FragColor.rgb / max( dot( gl_FragColor.rgb, vec3( 0.3, 0.55, 0.15 ) ), 0.03 ), 0.45, 2.0 );
     hfM = mix( hfM, hfM * hfHue, 0.35 );
-    gl_FragColor.rgb = mix( gl_FragColor.rgb, hfM, 1.0 - exp( - tau ) );
+    // (at most 80 % mist: a dense bank is a wall of white but never erases the mid-tones behind it, so a fog frame keeps its contrast and colour depth)
+    gl_FragColor.rgb = mix( gl_FragColor.rgb, hfM, 0.8 * ( 1.0 - exp( - tau ) ) );
   }
   // aerial perspective: the far haze takes the sky's color in this view direction (warm and bright toward the sun, cool away from it)
   if ( uAeF.w > 0.0 ) {
