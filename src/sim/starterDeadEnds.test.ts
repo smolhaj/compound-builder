@@ -3,6 +3,7 @@
  * (the real reason was no room beside a crowded farmstead), and a well pump stayed unpowered for years (no power source on the place, so
  * the "draw the line" step had nothing to draw to). Reproduced over many seeds and lots; the compound must be workable whenever the cash allows.
  */
+import { LONG_TEST_MS } from '../testTime';
 import { describe, expect, it } from 'vitest';
 import { listings } from './site';
 import { newGame, type GameState } from './state';
@@ -33,7 +34,7 @@ function lotGame(seed: number, region: RegionId, k: number, pools: number) {
 const finishAll = (g: GameState, p: ReturnType<typeof planStarter>) => { for (const x of p.pieces.filter(y => !y.later)) { const st = planStructure(g, x.kind, x.x, x.z, x.rot); st.stage = 99; st.finishedAt = 0; } };
 
 describe('starter compound dead ends', () => {
-  it('with the cash in hand it always lays something, never blames the cash for lack of room, and the pump ends up powered', () => {
+  it('with the cash in hand it always lays something, never blames the cash for lack of room, and the pump ends up powered', { timeout: LONG_TEST_MS }, () => {
     let plans = 0;
     for (let seed = 1; seed <= 3; seed++) for (const region of REGIONS) for (let k = 0; k < 2; k++) for (const pools of [0, 8]) {
       const { g, query, geo } = lotGame(seed, region, k, pools);

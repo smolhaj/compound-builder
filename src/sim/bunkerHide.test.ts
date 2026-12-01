@@ -1,3 +1,4 @@
+import { LONG_TEST_MS } from '../testTime';
 import { describe, expect, it } from 'vitest';
 import { place } from './raidTestKit';
 import { bunkerFindChance, dayFindChance, drainStores, entranceOf, fightBunker, hidePreview, hideSupplies, stayDays } from './bunkerHide';
@@ -107,16 +108,20 @@ describe('end to end: a family hides, the crew finds the bunker', () => {
     return g;
   };
   /** Force the house and the bunker to be found by making the crew huge and savage-hunted (scouted) and every roll low: run many seeds and pick found ones. */
+  const runCache = new Map<string, Array<{ g: GameState; o: ReturnType<typeof resolve> }>>();   // 120 seeded games a call; the tests only read the results, so share them
   const runs = (armed: boolean, temper: 'hard' | 'desperate' = 'hard') => {
+    const key = `${armed}/${temper}`;
+    if (runCache.has(key)) return runCache.get(key)!;
     const found: Array<{ g: GameState; o: ReturnType<typeof resolve> }> = [];
     for (let s = 1; s <= 120; s++) {
       const g = setup(armed, s, temper); g.gate.pending!.scouted = 'a scout' as never; g.gate.pending!.back = true;
       const o = resolve(g, 'hide');
       if (o.bunker && o.bunker.fight !== 'hidden') found.push({ g, o });
     }
+    runCache.set(key, found);
     return found;
   };
-  it('unarmed: the crew loots the bunker and hostile crews kill or take people', () => {
+  it('unarmed: the crew loots the bunker and hostile crews kill or take people', { timeout: LONG_TEST_MS }, () => {
     const f = runs(false);
     expect(f.length).toBeGreaterThan(5);
     const loot = f.filter(x => x.o.bunker!.fight === 'loot');

@@ -1,3 +1,4 @@
+import { LONG_TEST_MS } from '../../testTime';
 import { describe, expect, it } from 'vitest';
 import { SEALED_ORDER, Director, MAX_SURFACE_COVER, MAX_WALL_COVER, wallCover, STANDOFF, auditPose, bestEye, surfaceCover, brushCover, MAX_BRUSH_COVER, figurePx, lensProblem, poseAt, shotProblems, type Actor, type Box, type Shot } from './director';
 import { eyeOutOfTrees, obstaclesOf, treeBoxes, domeShotGround, domeWallBoxes, vestibuleBoxes, SKIRT_H, YARD_ROOF } from './cameraObstacles';
@@ -72,7 +73,7 @@ describe('every raid-cutscene shot frames its subject and stays out of the geome
   const bx = boxes();
   const ctxOf = (actors: Actor[]) => ({ boxes: bx, ground, actors: new Map(actors.map(a => [a.id, a])) });
 
-  it('passes its own check, and an independent audit, over 24 staged fights', () => {
+  it('passes its own check, and an independent audit, over 24 staged fights', { timeout: LONG_TEST_MS }, () => {
     let total = 0;
     const kinds = new Set<string>();
     for (let seed = 1; seed <= 24; seed++) {
@@ -95,16 +96,16 @@ describe('every raid-cutscene shot frames its subject and stays out of the geome
     }
     expect(total).toBeGreaterThan(150);
     for (const k of ['wall', 'raiders', 'house', 'wide', 'close']) expect(kinds.has(k), k).toBe(true);
-  }, 180_000);   // heavy: multi-seed sim, about 10 to 20 s alone, so it needs headroom when the suite runs in parallel
+  });   // heavy: multi-seed sim, about 10 to 20 s alone, so it needs headroom when the suite runs in parallel
 
-  it('keeps the minimum standoff for its type', () => {
+  it('keeps the minimum standoff for its type', { timeout: LONG_TEST_MS }, () => {
     for (let seed = 1; seed <= 25; seed++) for (const { s, actors } of cuts(seed, bx)) {
       for (const id of s.subjects ?? []) {
         const a = actors.find(x => x.id === id); if (!a || a.dead) continue;
         expect(Math.hypot(a.x - s.eye.x, a.z - s.eye.z), `${s.kind} on ${id}`).toBeGreaterThanOrEqual(STANDOFF[s.kind] - 1e-6);
       }
     }
-  }, 180_000);   // heavy: multi-seed sim, about 10 to 20 s alone, so it needs headroom when the suite runs in parallel
+  });   // heavy: multi-seed sim, about 10 to 20 s alone, so it needs headroom when the suite runs in parallel
 
   it('the old failure: a house shot used to put the eye a few centimetres off the cabin roof; now it stands clear in any direction the crew comes from', () => {
     for (let a = 0; a < 16; a++) {
@@ -214,7 +215,7 @@ describe('a dome\'s airlock modules are solid to the camera', () => {
     const inBox = (x: number, z: number) => bx.some(b => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && b.h >= 0.5);
     for (const l of dome.airlocks) for (const f of [0.1, 0.3, 0.5, 0.7, 0.9]) expect(inBox(l.inX + (l.outX - l.inX) * f, l.inZ + (l.outZ - l.inZ) * f), `${kind} airlock ${l.index} at ${f}`).toBe(true);
   });
-  it('the old failure (a shot inside the glass dome\'s lock, the picture one dark panel): over many staged fights no shot puts the eye in or hugging a chamber, the gate shot included', () => {
+  it('the old failure (a shot inside the glass dome\'s lock, the picture one dark panel): over many staged fights no shot puts the eye in or hugging a chamber, the gate shot included', { timeout: LONG_TEST_MS }, () => {
     const g = mkDome('dome_glass'), chambers = obstaclesOf(g).filter(b => b.id === 'dome_airlock'), all = [...boxes(), ...chambers];
     const kinds = new Set<string>();
     for (let seed = 1; seed <= 20; seed++) for (const { s, actors } of cuts(seed, all)) {
@@ -229,7 +230,7 @@ describe('a dome\'s airlock modules are solid to the camera', () => {
       }
     }
     expect(kinds.has('gate')).toBe(true);
-  }, 180_000);
+  });
 });
 
 describe('a dome\'s opaque walls are solid to the camera and hide name tags', () => {
@@ -367,7 +368,7 @@ describe('the daylight lead-in puts the crew in the picture, large, and varies i
     return { out, d };
   }
 
-  it('framing audit: by day every lead-in cut shows raiders at least 20 px tall (a 720-line picture), unblocked, with no fallback cut', () => {
+  it('framing audit: by day every lead-in cut shows raiders at least 20 px tall (a 720-line picture), unblocked, with no fallback cut', { timeout: LONG_TEST_MS }, () => {
     let n = 0;
     for (let seed = 1; seed <= 20; seed++) for (let scene = 0; scene < 4; scene++) {
       const { out, d } = leadCuts(seed, scene, false);
@@ -382,7 +383,7 @@ describe('the daylight lead-in puts the crew in the picture, large, and varies i
       }
     }
     expect(n).toBeGreaterThan(100);
-  }, 180_000);   // heavy: multi-seed sim, about 10 to 20 s alone, so it needs headroom when the suite runs in parallel
+  });   // heavy: multi-seed sim, about 10 to 20 s alone, so it needs headroom when the suite runs in parallel
 
   it('by day a wide cut on a crew still far from the house shows the crew at least 14 px tall', () => {
     let n = 0;
@@ -401,7 +402,7 @@ describe('the daylight lead-in puts the crew in the picture, large, and varies i
     expect(n).toBe(16);
   });
 
-  it('two scenes never open on the same frame, and a scene never repeats its own', () => {
+  it('two scenes never open on the same frame, and a scene never repeats its own', { timeout: LONG_TEST_MS }, () => {
     for (let seed = 1; seed <= 12; seed++) {
       // one director for the whole raid, as the player has: each scene starts afresh (no shot yet) with the lead-in on
       const d = new Director(seed);
@@ -425,7 +426,7 @@ describe('the daylight lead-in puts the crew in the picture, large, and varies i
         expect(same, `seed ${seed}: scenes ${i} and ${j} open on one frame`).toBe(false);
       }
     }
-  }, 180_000);   // heavy: multi-seed sim, about 10 to 20 s alone, so it needs headroom when the suite runs in parallel
+  });   // heavy: multi-seed sim, about 10 to 20 s alone, so it needs headroom when the suite runs in parallel
 
   it('the night lead-in keeps its own wide (no pixel rule on the crew)', () => {
     const { out, d } = leadCuts(3, 0, true);
@@ -451,7 +452,7 @@ describe('the lens stays clear of trees and hillsides', () => {
     expect(lensProblem(eye, look, 54, pine(0, 7), ground)).toBeNull();                                // a tree at the far end of the lens is scenery
   });
 
-  it('the director cuts clear of a grove between the camera and the crew', () => {
+  it('the director cuts clear of a grove between the camera and the crew', { timeout: LONG_TEST_MS }, () => {
     const bx = [...boxes()];
     // a grove around the yard, so the first angles are cluttered
     for (let a = 0; a < 14; a++) bx.push(...pine(Math.cos(a) * 11 + 1, Math.sin(a) * 11 + 12, 1.4 + (a % 3) * 0.4));
@@ -469,7 +470,7 @@ describe('the lens stays clear of trees and hillsides', () => {
       }
       expect(d.fallbacks, `seed ${seed}`).toBe(0);
     }
-  }, 180_000);   // heavy: multi-seed sim, about 10 to 20 s alone, so it needs headroom when the suite runs in parallel
+  });   // heavy: multi-seed sim, about 10 to 20 s alone, so it needs headroom when the suite runs in parallel
 
   it('treeBoxes gives each tree a trunk and a floating crown, nearest first, and skips shrubs', () => {
     const t = (x: number, z: number, scale: number) => ({ x, z, y: 0, scale, kind: 'conifer', sx: 1, sy: 1 });

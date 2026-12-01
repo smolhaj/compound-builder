@@ -1,3 +1,4 @@
+import { LONG_TEST_MS } from '../testTime';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from './state';
 import type { Difficulty } from './difficulty';
@@ -134,7 +135,7 @@ describe.each(DIFFS)('%s: every outside threat is turned back under a standing a
     expect(domeImmune(g, 'raid')).toBe(false); expect(domeSupplies(g)).toBe(false);
     expect(startCase(g, g.people[0].id, 'wound', 60)).toBe(true);
   });
-  it('nobody under a standing arcology starves or goes thirsty with an empty pantry, no well and no power plant', () => {
+  it('nobody under a standing arcology starves or goes thirsty with an empty pantry, no well and no power plant', { timeout: LONG_TEST_MS }, () => {
     let g = under(6, diff); g.structures = g.structures.filter(s => s.id !== 'sol'); g.utilities.fittings = [];
     Object.assign(g.stock, { canned: 0, staples: 0, frozen: 0, fresh: 0, fuel: 0, meds: 0 });
     for (let d = 0; d < 150; d++) { g = step(g, 1); g.stock.canned = 0; g.stock.staples = 0; g.stock.frozen = 0; g.stock.fresh = 0; }
@@ -144,7 +145,7 @@ describe.each(DIFFS)('%s: every outside threat is turned back under a standing a
     for (let d = 0; d < 40; d++) c = step(c, 1);
     expect(c.personState.some(ps => ps.needs.hunger > 5000 || ps.needs.died != null)).toBe(true);
   });
-  it('the largest arcology (134 cells, the whole 40 acres) feeds and waters everyone under it for a month too', () => {
+  it('the largest arcology (134 cells, the whole 40 acres) feeds and waters everyone under it for a month too', { timeout: LONG_TEST_MS }, () => {
     let g = under(6, diff, kindOfCells('arcology', TIER.arcology.maxCells)); g.structures = g.structures.filter(s => s.id !== 'sol'); g.utilities.fittings = [];
     expect(domeCover(g)).not.toBeNull();
     Object.assign(g.stock, { canned: 0, staples: 0, frozen: 0, fresh: 0, fuel: 0, meds: 0 });

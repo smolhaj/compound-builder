@@ -161,7 +161,7 @@ describe('saves', () => {
 function pickStance(e: Encounter) { return e.stances[0]; }
 
 describe('real engine', () => {
-  it('every approach turns into exactly one card, one at a time, hour by hour', () => {
+  it('every approach turns into exactly one card, one at a time, hour by hour', { timeout: 600000 }, () => {
     off.v = false;
     let total = 0;
     for (const [seed, kind] of [[3, 'grid_down'], [11, 'pandemic']] as const) {
@@ -184,9 +184,9 @@ describe('real engine', () => {
       expect(g.gate.incoming === null || started.has(g.gate.incoming!.e.id)).toBe(true);
     }
     expect(total).toBeGreaterThanOrEqual(5);
-  }, 600_000);
+  });
 
-  it('totals of each kind over the years match the generator without a lead (same seeds)', () => {
+  it('totals of each kind over the years match the generator without a lead (same seeds)', { timeout: 900000 }, () => {
     const run = (lead: boolean, seed: number) => {
       off.v = !lead;
       let g = world(seed, 'grid_down');
@@ -219,7 +219,7 @@ describe('real engine', () => {
     }
     expect(a).toBeGreaterThan(20);
     expect(Math.abs(b - a) / a).toBeLessThan(0.15);
-  }, 900_000);
+  });
 });
 
 void partyForEncounter;

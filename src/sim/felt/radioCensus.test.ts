@@ -26,7 +26,7 @@ export function census(kind: string, set: 'sw' | 'none', seed: number, days = 30
 }
 
 describe('radio census: every kind talks', () => {
-  it('shortwave: 3 lines in week 1, 5 in 30 days, claims on the lines, and a false rumor somewhere', () => {
+  it('shortwave: 3 lines in week 1, 5 in 30 days, claims on the lines, and a false rumor somewhere', { timeout: 300000 }, () => {
     let falseKinds = 0;
     for (const kind of FELT_KINDS) for (const seed of [7, 19]) {
       const c = census(kind, 'sw', seed);
@@ -36,7 +36,7 @@ describe('radio census: every kind talks', () => {
       if (c.falseHeard > 0 && seed === 7) falseKinds++;
     }
     expect(falseKinds).toBeGreaterThanOrEqual(24);
-  }, 300000);
+  });
   it('no set: the fence line and one plain "no working radio" line, EMP included', () => {
     for (const kind of ['emp', 'drought', 'zombies']) {
       const c = census(kind, 'none', 7);

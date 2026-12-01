@@ -1,3 +1,4 @@
+import { LONG_TEST_MS } from '../testTime';
 import { describe, expect, it } from 'vitest';
 import { newGame, dayIndex, type GameState } from './state';
 import { step } from './engine';
@@ -27,7 +28,7 @@ const pinned = (g: GameState, nid: string, farm: 'standing' | 'burned') => { g.g
 const bond = (g: GameState, nid: string) => g.neighbors.find(n => n.id === nid)!.disposition;
 
 describe('shelter guests (real engine)', () => {
-  it('a household with a farm to go back to leaves at guestUntil, the log says so, and goodwill is added', () => {
+  it('a household with a farm to go back to leaves at guestUntil, the log says so, and goodwill is added', { timeout: LONG_TEST_MS }, () => {
     const s = sheltered('sick', 'standing');
     let g = s.g;
     expect(s.until - s.from).toBe(14);

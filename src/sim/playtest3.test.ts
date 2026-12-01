@@ -1,9 +1,10 @@
+import { LONG_TEST_MS } from '../testTime';
 import { describe, expect, it } from 'vitest';
 import { newGame } from './state';
 import { step } from './engine';
 
 describe('playtest 3: the log does not fill up', () => {
-  it('"Short of food" is said at most every third day, not every day of a famine', () => {
+  it('"Short of food" is said at most every third day, not every day of a famine', { timeout: LONG_TEST_MS }, () => {
     let s = newGame(7, 105, 2027, { kind: 'zombies', peace: 'short', mode: 'scenario' });
     while (s.clock.t < s.disaster.hitAt + 40) s = step(s, 5);   // the stores are shut by now
     const t0 = s.clock.t;

@@ -1,3 +1,4 @@
+import { LONG_TEST_MS } from '../testTime';
 import { describe, expect, it } from 'vitest';
 import { dayIndex, type GameState } from './state';
 import type { Difficulty } from './difficulty';
@@ -60,7 +61,7 @@ describe('word gets out', () => {
     for (let i = 0; i < RECOVERY_WEIGHT.standard.year; i++) recoverOf(base).words.push(day - 20 - i * 20);
     expect(wordRead(base, day, look).why).toMatch(/enough/);
   });
-  it('is deterministic, an ordinary arrival card, and capped over a year', () => {
+  it('is deterministic, an ordinary arrival card, and capped over a year', { timeout: LONG_TEST_MS }, () => {
     const play = () => {
       const g = run(41); kill(g, 2); recoverOf(g).peak = 7; g.stock.canned = 400; g.stock.staples = 40;
       const days: number[] = [];

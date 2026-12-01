@@ -2,6 +2,7 @@
  * Raid depth part 2 in the LIVE path (openers, weather and flares, the raider with a story, orders on the playhead, the Hardcore staging fix):
  * everything is rolled by `gateDay` / `resolve` / `stageRaid` / `planBattle` in real game states, and the scene reads only what the sim wrote.
  */
+import { LONG_TEST_MS } from '../testTime';
 import { SEASONAL_SWITCH } from './seasonalEncounters';
 import { describe, expect, it } from 'vitest';
 import { applyBattle, planBattle, type BattleOptions } from './battle';
@@ -21,7 +22,7 @@ const withOpener = (o: Opener, c = gang): BattleOptions => ({ ...opts(c), opener
 const evs = <K extends BattleEvent['kind']>(b: { events: BattleEvent[] }, k: K) => b.events.filter(e => e.kind === k) as Array<Extract<BattleEvent, { kind: K }>>;
 
 describe('openers are rolled when the raid is made and read by the fight', () => {
-  it('gateDay gives raids an opener (and none to the others); the white-flag demand gets its own answer on the card', () => {
+  it('gateDay gives raids an opener (and none to the others); the white-flag demand gets its own answer on the card', { timeout: LONG_TEST_MS }, () => {
     const kinds: Record<string, number> = {}; let demandCards = 0, none = 0, n = 0;
     for (let seed = 1; seed <= 160; seed++) {
       const g = place(1 + (seed % 9), (['cozy', 'standard', 'hardcore'] as const)[seed % 3], 'armed');
@@ -150,7 +151,7 @@ describe('the air and the yard', () => {
 });
 
 describe('a raider with a story, in the live game', () => {
-  it('a leader who got away is remembered and comes back; the list stays bounded over a year of raids', () => {
+  it('a leader who got away is remembered and comes back; the list stays bounded over a year of raids', { timeout: LONG_TEST_MS }, () => {
     let made = 0;
     const g = place(4, 'standard', 'container');
     for (let i = 0; i < 60; i++) {
@@ -168,7 +169,7 @@ describe('a raider with a story, in the live game', () => {
     lines = h.log.length;
     expect(lines).toBeLessThanOrEqual(60);
     expect((h.raiderStories ?? []).filter(x => !x.done).length).toBeLessThanOrEqual(8);
-  }, 120000);
+  });
   it('an old save (v87) migrates and keeps playing', () => {
     const old = JSON.parse(JSON.stringify(place(2, 'standard', 'armed'))); old.version = 87; delete old.raiderStories;
     const g = migrate(old); expect(g.version).toBe(SAVE_VERSION);

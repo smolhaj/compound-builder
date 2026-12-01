@@ -182,7 +182,7 @@ describe('seed 5 (strategy playtest): the unrepaired farmhouse roof and a blizza
     expect(house().roofLost).toBeUndefined();
     expect(living(s)).toBe(s.people.length);
   }, 240_000);
-  it('and a family that presses nothing at all is saved by the crew the household hires on its own', () => {
+  it('and a family that presses nothing at all is saved by the crew the household hires on its own', { timeout: 240000 }, () => {
     let s = seed5();
     s = play(s, 232, null);
     s = stormUntilCollapse(s, 232, 330);
@@ -191,5 +191,5 @@ describe('seed 5 (strategy playtest): the unrepaired farmhouse roof and a blizza
     const house = s.structures.find(x => x.pre && x.kind === 'farmhouse')!;
     expect(isFinished(house)).toBe(true);
     expect(living(s)).toBe(s.people.length);
-  }, 240_000);
+  });
 });

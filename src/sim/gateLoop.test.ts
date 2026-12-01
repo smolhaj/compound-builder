@@ -5,6 +5,7 @@
  * none while a raid is on its way to the gate), every card kind has an answer that clears the gate, a card
  * always has a kind and at least one stance, and group sizes stay small.
  */
+import { LONG_TEST_MS } from '../testTime';
 import { describe, expect, it } from 'vitest';
 import { newGame, type GameState } from './state';
 import { gateDay, resolve, type Stance } from './encounters';
@@ -63,13 +64,13 @@ describe('the gate over years (rich, idle, walled family)', () => {
     }, 120_000);
   }
 
-  it('cards left unanswered for weeks are never replaced or stacked', () => {
+  it('cards left unanswered for weeks are never replaced or stacked', { timeout: LONG_TEST_MS }, () => {
     const t = play(rich(5, 'drought'), 365 * 4, 40, first);
     expect(t.replaced).toBe(0);
     expect(t.stuck).toBe(0);
-  }, 120_000);
+  });
 
-  it('every stance on every card kind that turns up clears the gate and leaves a result card', () => {
+  it('every stance on every card kind that turns up clears the gate and leaves a result card', { timeout: 300000 }, () => {
     // the same game, answered with a different stance each time round
     let checked = 0;
     for (let round = 0; round < 3; round++) {
@@ -89,7 +90,7 @@ describe('the gate over years (rich, idle, walled family)', () => {
       }
     }
     expect(checked).toBeGreaterThan(20);
-  }, 300_000);
+  });
 
   it('gateDay rolls nothing while a card is up or a raid is on its way to the gate', () => {
     const g = rich(3, 'pandemic');

@@ -1,3 +1,4 @@
+import { LONG_TEST_MS } from '../testTime';
 import { describe, expect, it } from 'vitest';
 import { newGame, SAVE_VERSION, dayIndex, type GameState } from './state';
 import { generateFamily, variedFamily, type Person } from './family';
@@ -421,7 +422,7 @@ describe('save', () => {
     expect(g.people.length).toBeGreaterThan(4);
     expect(dayIndex(g.clock.t)).toBeGreaterThanOrEqual(19);
   });
-  it('a four-year game with relatives asking, answered every way, stays sane and ends with the right people', () => {
+  it('a four-year game with relatives asking, answered every way, stays sane and ends with the right people', { timeout: LONG_TEST_MS }, () => {
     let askedAll = 0;
     for (const seed of [2, 9, 5, 11]) {
       let g = game(seed, { peace: 'medium' });
@@ -446,7 +447,7 @@ describe('save', () => {
       expect(Number.isFinite(g.money)).toBe(true);
     }
     expect(askedAll).toBeGreaterThan(0);
-  }, 120_000);
+  });
 });
 
 describe('playtest 3: whose in-laws they are', () => {

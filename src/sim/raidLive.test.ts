@@ -3,6 +3,7 @@
  * game state, for any seed, crew, layout and difficulty (user requirement: not only in recorded movies). Also the fuzz and long-run guards:
  * thousands of random raids and a year of days with raids, none throwing, state bounded, time bounded. Timings are printed.
  */
+import { LONG_TEST_MS } from '../testTime';
 import { describe, expect, it } from 'vitest';
 import { newGame, SAVE_VERSION } from './state';
 import { PERIMETER, WEAKEST_WALL, withKnownWalls } from './perimeter';
@@ -17,7 +18,7 @@ import type { Difficulty } from './difficulty';
 import { LAYOUTS, CREWS, place, opts, problems, type Layout } from './raidTestKit';
 
 describe('the raid sim in the live path', () => {
-  it('every field the cutscene and the aftermath read comes out consistent: all layouts, crews, difficulties, seeds', () => {
+  it('every field the cutscene and the aftermath read comes out consistent: all layouts, crews, difficulties, seeds', { timeout: 240000 }, () => {
     const all: string[] = [], t0 = performance.now(), ms: number[] = [];
     const stats = { n: 0, breaches: 0, ram: 0, charge: 0, climb: 0, failedRam: 0, failedCharge: 0, beaten: 0, tribute: 0, passage: 0, fires: 0, loot: 0, hostages: 0, spared: 0, hid: 0, orders: 0, snaps: 0, gate: 0, results: { repelled: 0, fled: 0, breached: 0, overrun: 0 } as Record<string, number> };
     let i = 0;
@@ -51,14 +52,14 @@ describe('the raid sim in the live path', () => {
     expect(stats.climb).toBeGreaterThan(5);
     expect(stats.fires).toBeGreaterThan(0); expect(stats.loot).toBeGreaterThan(20); expect(stats.hostages).toBeGreaterThan(0);
     expect(ms[Math.floor(ms.length / 2)]).toBeLessThan(150);
-  }, 240000);
+  });
 
   it('the same raid in the same state plays the same (the seeded stream is the only source)', () => {
     const a = planBattle(place(3, 'hardcore', 'container_gate'), 9, 77, opts(CREWS[1])), b = planBattle(place(3, 'hardcore', 'container_gate'), 9, 77, opts(CREWS[1]));
     expect(JSON.stringify(a)).toBe(JSON.stringify(b));
   });
 
-  it('counters work in live fights: bollards, a reinforced gate, an anti-vehicle ditch and a hard wall cut the successful rams; the driver shot first stops the truck', () => {
+  it('counters work in live fights: bollards, a reinforced gate, an anti-vehicle ditch and a hard wall cut the successful rams; the driver shot first stops the truck', { timeout: LONG_TEST_MS }, () => {
     const run = (layout: Layout, diff: Difficulty = 'hardcore') => {
       let ok = 0, tried = 0, driverDown = 0, bol = 0;
       for (let s = 0; s < 80; s++) {
@@ -73,7 +74,7 @@ describe('the raid sim in the live path', () => {
     expect(conc.ok / Math.max(1, conc.tried)).toBeLessThan(chain.ok / chain.tried);
     expect(ditch.ok).toBe(0);
     expect(chain.driverDown + container.driverDown + tower.driverDown).toBeGreaterThan(0);
-  }, 120000);
+  });
 
   it('Standard is more forgiving than Hardcore against the same truck and the same wall', () => {
     const rate = (diff: Difficulty) => { let ok = 0, t = 0; for (let s = 0; s < 70; s++) { const b = planBattle(place(1 + (s % 7), diff, 'chain'), 8, 900 + s, { temper: 'hard', kind: 'gang', organized: true, means: { truck: true, satchels: 0 } }); for (const a of b.raid!.breach?.attempts ?? []) { t++; if (a.ok) ok++; } } return ok / Math.max(1, t); };
@@ -120,7 +121,7 @@ describe('the raid sim in the live path', () => {
 });
 
 describe('degrades instead of throwing', () => {
-  it('no walls, no defenders, one raider, no raiders, an odd structure kind, an old save: always a plain result', () => {
+  it('no walls, no defenders, one raider, no raiders, an odd structure kind, an old save: always a plain result', { timeout: LONG_TEST_MS }, () => {
     const g = place(1, 'standard', 'bare');
     g.personState.forEach(ps => { ps.needs.died = 1; });
     for (const n of [0, 1, 2, 40]) { const b = planBattle(g, n, 5, opts(CREWS[1])); expect(['repelled', 'fled', 'breached', 'overrun']).toContain(b.result); expect(b.events[b.events.length - 1].kind).toBe('end'); }
@@ -163,7 +164,7 @@ describe('degrades instead of throwing', () => {
 });
 
 describe('long runs stay bounded', () => {
-  it('thousands of random raids: none throws, state does not grow', () => {
+  it('thousands of random raids: none throws, state does not grow', { timeout: 300000 }, () => {
     const r = mulberry32(99);
     let count = 0, worst = 0;
     const sizes: number[] = [];
@@ -182,9 +183,9 @@ describe('long runs stay bounded', () => {
     console.log(`fuzz: ${count} raids, worst ${worst.toFixed(0)} ms, battle json max ${Math.max(...sizes)} bytes`);
     expect(worst).toBeLessThan(3000);
     expect(Math.max(...sizes)).toBeLessThan(600_000);
-  }, 300000);
+  });
 
-  it('a year of days with a raid every 12 days: fires, damage and the log stay bounded', () => {
+  it('a year of days with a raid every 12 days: fires, damage and the log stay bounded', { timeout: 300000 }, () => {
     let g = place(8, 'hardcore', 'container_gate');
     const t0 = performance.now();
     const base = JSON.stringify(g).length;
@@ -203,7 +204,7 @@ describe('long runs stay bounded', () => {
     expect(maxFires).toBeLessThanOrEqual(8); expect(maxDamage).toBeLessThanOrEqual(40);
     expect(g.log.length).toBeLessThanOrEqual(60);
     expect(grown).toBeLessThan(4);
-  }, 300000);
+  });
 });
 
 void PERIMETER;

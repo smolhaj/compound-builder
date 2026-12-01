@@ -238,7 +238,7 @@ describe('the empty place', () => {
     expect(lightsOutNow(g)).toBe(true);
     expect(lightsOutNow(at(g, SATURDAY, 10))).toBe(false);
   });
-  it('a stretch of empty nights in peacetime finds a break-in, vandals or squatters sooner or later, and tells the family on arrival', () => {
+  it('a stretch of empty nights in peacetime finds a break-in, vandals or squatters sooner or later, and tells the family on arrival', { timeout: 300000 }, () => {
     let hits = 0;
     for (let seed = 1; seed <= 6; seed++) {
       let g = at(game(seed, { mode: 'sandbox' }), MONDAY, 6);
@@ -250,7 +250,7 @@ describe('the empty place', () => {
       expect(g.money).toBeDefined();
     }
     expect(hits).toBeGreaterThan(2);
-  }, 300_000);   // heavy: 6 seeds x 8 years, about 30 s alone, so it needs headroom when the suite runs in parallel
+  });   // heavy: 6 seeds x 8 years, about 30 s alone, so it needs headroom when the suite runs in parallel
   it('burns very little wood while away', () => {
     const g = game(3, { mode: 'sandbox' });
     expect(awayRates(g, choreRates(g))).toBeTruthy();

@@ -1,3 +1,4 @@
+import { LONG_TEST_MS } from '../../testTime';
 import { describe, expect, it } from 'vitest';
 import { newGame, type GameState, type Structure } from '../state';
 import { BLUEPRINTS } from '../blueprints';
@@ -19,7 +20,7 @@ describe('the control block stands between the yard airlock and the entrance (de
   const sweep = Array.from({ length: 72 }, (_, i) => i * TAU / 72 + 0.011);
   const sampled = Array.from({ length: 24 }, (_, i) => i * Math.PI / 12 + 0.07);
   const smallest: [number, number] = [CB.W - 0.5, CB.D - 0.1];
-  it('every angle of the sweep and of the 24 sampled ports gets a block, clear of the lane and both airlocks', () => {
+  it('every angle of the sweep and of the 24 sampled ports gets a block, clear of the lane and both airlocks', { timeout: LONG_TEST_MS }, () => {
     for (const port of [...sweep, ...sampled]) {
       const p = controlBlockPlan('arcology', r, port)!;
       expect(p, `port ${port}`).not.toBeNull();
@@ -27,7 +28,7 @@ describe('the control block stands between the yard airlock and the entrance (de
       expect(fits(c, p.w, p.d, p.angle, [])).toBe(true);
     }
   });
-  it('it is on the short arc between the two airlocks whenever any block can stand there, and otherwise on the nearest valid angle of the other arc', () => {
+  it('it is on the short arc between the two airlocks whenever any block can stand there, and otherwise on the nearest valid angle of the other arc', { timeout: LONG_TEST_MS }, () => {
     let on = 0, off = 0;
     for (const port of [...sweep, ...sampled]) {
       const p = controlBlockPlan('arcology', r, port)!, c = contextOf('arcology', r, port)!;

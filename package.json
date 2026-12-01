@@ -6,9 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "lint": "eslint .",
+    "lint": "eslint . --cache --cache-location .eslintcache",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:smoke": "vitest run src/smoke.test.tsx src/manual/manual.test.ts src/sim/unitsLint.test.ts",
     "test:watch": "vitest",
     "shots": "node scripts/shots.mjs",
     "perf:budget": "node scripts/perfBudget.mjs",

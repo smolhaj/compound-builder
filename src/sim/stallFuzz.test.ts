@@ -24,11 +24,11 @@ describe('stall fuzz: a passive player who only presses what the cards offer', (
       expect(r.violations.map(() => show(r))).toEqual([]);
     }, 120_000);
   }
-  it('a spread of fresh starts across regions, lots, homes, disasters and difficulties', () => {
+  it('a spread of fresh starts across regions, lots, homes, disasters and difficulties', { timeout: 300000 }, () => {
     const bad: string[] = [];
     for (let seed = 1001; seed <= 1006; seed++) { const r = fuzz(seed); if (r.violations.length) bad.push(show(r)); }
     expect(bad).toEqual([]);
-  }, 300_000);
+  });
   it.skipIf(!FULL)('manual full run (VITE_STALL_FUZZ_N=300 VITE_STALL_FUZZ_FROM=1): prints every violating seed', () => {
     const bad: FuzzRun[] = [];
     for (let seed = FROM; seed < FROM + FULL; seed++) {
