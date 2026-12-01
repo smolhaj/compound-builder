@@ -3,7 +3,8 @@
  * Null when there is no clock to show (an old save, before the hit, or a county with order again and no wave ever sent).
  */
 import { diffOf } from './difficulty';
-import { strengthOf } from './encounters';
+import { strengthOf, postureOf } from './encounters';
+import { recoveryLine } from './recovery';
 import { WAVE, crewFactor, lullOf, intensity, nextWaveDay, waveEndDay, phaseOf, type WavePhase } from './waves';
 import { dayIndex, type GameState } from './state';
 import { pluralize } from './words';
@@ -24,6 +25,8 @@ export interface WaveStatus {
   explain: string;
   /** What to expect, in words, given today's defense. */
   expect: string;
+  /** Attrition recovery (sim/recovery.ts): the rebuilding window, or word getting out; one plain line, or absent. */
+  recovery?: string;
 }
 
 export const WAVE_EXPLAIN = 'Raiders now come in waves. Each wave is bigger and better armed than the last. Between waves it is quiet: repair, rotate guards, stock up.';
@@ -46,5 +49,6 @@ export function waveStatus(s: GameState): WaveStatus | null {
   const when = daysTo === 0 ? 'today' : daysTo === 1 ? 'tomorrow' : `in ${pluralize(daysTo, 'day')}`;
   const chip = phase === 'arriving' ? `Wave ${next}: today` : `Wave ${next} ${when}`;
   const expect = `Wave ${next} of ${WAVE.PEAK}: expect ${crewWord(f)}${intensity(next) >= 1 ? ' (waves stop growing here)' : next > 1 ? ', larger than the last' : ', the smallest you will see'}.`;
-  return { phase, next, done: w.n, peak: WAVE.PEAK, daysTo, threat: intensity(next), chip, tone: phase === 'quiet' ? (daysTo > 14 ? 'good' : 'warn') : 'bad', explain: WAVE_EXPLAIN, expect };
+  const recovery = recoveryLine(s, day, postureOf(s)) ?? undefined;
+  return { phase, next, done: w.n, peak: WAVE.PEAK, daysTo, threat: intensity(next), chip, tone: phase === 'quiet' ? (daysTo > 14 ? 'good' : 'warn') : 'bad', explain: WAVE_EXPLAIN, expect, ...(recovery ? { recovery } : {}) };
 }

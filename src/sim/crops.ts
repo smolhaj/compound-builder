@@ -270,7 +270,7 @@ function lineOrder(first: StockLine): StockLine[] {
 export function takeSeed(s: GameState, first: StockLine = seedsOf(s).first): { line: StockLine; v: number } | null {
   for (const line of lineOrder(first)) {
     const k = SEED_STOCK[line];
-    if (stock(s, k) >= 0.999) { (s.stock as unknown as Record<string, number>)[k] = stock(s, k) - 1; return { line, v: lineVigor(s, line) }; }
+    if (stock(s, k) >= 0.999) { (s.stock as unknown as Record<string, number>)[k] = Math.max(0, stock(s, k) - 1); return { line, v: lineVigor(s, line) }; }
   }
   return null;
 }

@@ -31,6 +31,8 @@ export function perAcre(s: GameState, p: Parcel): number {
 
 import type { Rect } from './site';
 import { pluralize } from './words';
+import { closingDays, closingFee, rungFactor } from './landLadder';
+import { dayIndex } from './state';
 export type { Rect };
 export interface Parcel {
   id: string;
@@ -44,6 +46,10 @@ export interface Parcel {
   ring?: 2;
   /** What you paid for it (assessed value). */
   paid?: number;
+  /** Under contract: the day the county records the deed (sim/landLadder.ts); the land is still the seller's until then. */
+  closes?: number;
+  /** Survey and recording fees paid at signing (refunded if the deal falls through). */
+  fee?: number;
 }
 
 export interface LandState {
@@ -150,19 +156,20 @@ export function priceOf(s: GameState, p: Parcel): number {
   const n = s.neighbors.find(x => x.id === p.owner);
   const mood = (!n ? 1 : n.disposition > 50 ? 0.9 : n.disposition < -20 ? 1.35 : 1) * (premiumOffer(s, p) ? PREMIUM_OFFER : 1);
   const panic = 1 + 1.2 * tension(s.disaster, s.clock.t);
-  return Math.round(acresOf(p.rect) * perAcre(s, p) * mood * panic / 500) * 500;
+  return Math.round(acresOf(p.rect) * perAcre(s, p) * mood * panic * rungFactor(s) / 500) * 500;
 }
 
 /** Why it can't be bought now (null = it can). */
 export function buyProblem(s: GameState, p: Parcel): string | null {
   if (p.owner === 'you') return 'already yours';
+  if (p.closes != null) return 'under contract: the county is recording the deed';
   const n = s.neighbors.find(x => x.id === p.owner);
   // it must share a side with what you own (a corner forty needs the forty beside it first)
   const adjacent = shareEdge(s.site.home, p.rect) || s.land.parcels.some(q => q.owner === 'you' && shareEdge(q.rect, p.rect));
   if (!adjacent) return 'buy the land between first';
   if (s.disaster.kind && s.clock.t >= s.disaster.hitAt && s.disaster.tracks.banks < 0.5) return 'nobody sells land for cash now';
   if (!p.forSale && !(n && n.disposition >= 30) && !premiumOffer(s, p)) return `${n ? n.name[0].toUpperCase() + n.name.slice(1) : 'The owner'} won't sell`;
-  if (s.money < priceOf(s, p)) return 'not enough money';
+  if (s.money < priceOf(s, p) + closingFee(priceOf(s, p))) return 'not enough money';
   // (round 4) a judgment lien on the place: no title company will close until it's paid
   if (s.fin.debt?.lien && s.disaster.tracks.banks >= 0.5) return 'there\'s a judgment lien on your land';
   return null;
@@ -179,9 +186,10 @@ export function buyLand(s: GameState, id: string): string | null {
   const why = buyProblem(s, p);
   if (why) return why;
   const price = priceOf(s, p), seller = s.neighbors.find(x => x.id === p.owner);
-  s.money -= price;
-  p.owner = 'you'; p.forSale = false; p.paid = price;
-  log(s, `Bought ${p.name} (${pluralize(acresOf(p.rect), 'acre')} of ${LAND_NAME[p.kind]}) from ${seller?.name ?? 'the owner'} for $${price.toLocaleString('en-US')}.`);
+  const fee = closingFee(price), days = closingDays(s);
+  s.money -= price + fee;
+  p.forSale = false; p.paid = price; p.fee = fee; p.closes = dayIndex(s.clock.t) + days;
+  log(s, `Signed for ${p.name} (${pluralize(acresOf(p.rect), 'acre')} of ${LAND_NAME[p.kind]}) with ${seller?.name ?? 'the owner'}: $${price.toLocaleString('en-US')} plus $${fee.toLocaleString('en-US')} survey and recording. The county records the deed in ${pluralize(days, 'day')}.`);
   return null;
 }
 
@@ -200,3 +208,11 @@ export function landMarketDay(s: GameState, day: number): string | null {
   log(s, line);
   return line;
 }
+
+/** Share of bought ground that is usable grass (the rest is draws, rock and brush). */
+export const PASTURE_SHARE: Record<string, number> = { grazing: 0.6, hay: 0.75, creek_bottom: 0.7, timber: 0.15 };
+
+/** Acres of usable grass the bought ground adds. */
+export const extraPasture = (s: GameState): number =>
+  s.land.parcels.reduce((a, p) => a + (p.owner === 'you' ? acresOf(p.rect) * (PASTURE_SHARE[p.kind] ?? 0.5) : 0), 0);
+
