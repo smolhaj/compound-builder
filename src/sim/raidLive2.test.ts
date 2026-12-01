@@ -2,6 +2,7 @@
  * Raid depth part 2 in the LIVE path (openers, weather and flares, the raider with a story, orders on the playhead, the Hardcore staging fix):
  * everything is rolled by `gateDay` / `resolve` / `stageRaid` / `planBattle` in real game states, and the scene reads only what the sim wrote.
  */
+import { SEASONAL_SWITCH } from './seasonalEncounters';
 import { describe, expect, it } from 'vitest';
 import { applyBattle, planBattle, type BattleOptions } from './battle';
 import { demandLine, gateDay, resolve, type Encounter } from './encounters';
@@ -26,7 +27,9 @@ describe('openers are rolled when the raid is made and read by the fight', () =>
       const g = place(1 + (seed % 9), (['cozy', 'standard', 'hardcore'] as const)[seed % 3], 'armed');
       g.gate.day = -1; g.gate.next = dayIndex(g.clock.t); g.gate.pending = null;
       g.disaster.tracks = { ...g.disaster.tracks, law: 0 }; g.seed = seed;
+      SEASONAL_SWITCH.on = false;   // this test is about raids: no seasonal card may take the gate day
       const e = gateDay(g);
+      SEASONAL_SWITCH.on = true;
       if (!e || !['looters', 'gang', 'militia', 'patrol', 'requisition'].includes(e.kind)) continue;
       n++;
       if (!e.opener) { none++; continue; }

@@ -1,3 +1,4 @@
+import { SEASONAL_GUIDE } from '../../sim/seasonalEncounters';
 import { ORDERS, ORDER_HINT, ORDER_NAME, STAGES } from '../../sim/raidOrders';
 import { SCOUT_HINT, SCOUT_NAME, SCOUT_PLANS } from '../../sim/scoutPlans';
 import { STANCE } from '../../ui/stanceText';
@@ -13,7 +14,7 @@ export function stages(): string {
 export function scouts(): string {
   return table(['Plan for spotted scouts', 'What it does'], SCOUT_PLANS.map(p => [SCOUT_NAME[p], SCOUT_HINT[p]]));
 }
-type Group = 'crews' | 'newcomers' | 'breakin' | 'tunnel' | 'flag' | 'talk' | 'weekend' | 'insider';
+type Group = 'crews' | 'newcomers' | 'breakin' | 'tunnel' | 'flag' | 'talk' | 'weekend' | 'insider' | 'seasonal';
 const GROUPS: ReadonlyArray<[Group, string, string]> = [
   ['crews', 'Crews at the gate (looters, gangs, militia, patrols, the dead)', 'The raid choices. Defending is a fight; the others try to end it first.'],
   ['newcomers', 'People who ask to stay (arrivals, refugees, kin, a guard with nowhere to go)', 'A household decision more than a fight. The card warns when the food would not stretch.'],
@@ -22,6 +23,7 @@ const GROUPS: ReadonlyArray<[Group, string, string]> = [
   ['flag', 'Under a white flag', 'A crew sends a man forward to ask for something.'],
   ['talk', 'Terms at a parley', 'What you can offer once talks have started.'],
   ['weekend', 'Weekenders and the trip home', 'Before the collapse, a town house and a long drive.'],
+  ['seasonal', 'The seasons on the county road', 'Harvest hands, a family in the cold, a washed-out road, a peddler, hunters. Each card has its own answers with the cost on the button.'],
   ['insider', 'A man you suspect', 'A guard or newcomer who may be working for someone else.'],
 ];
 /** Each button, filed under the situation that shows it. A new stance without an entry here fails the build. */
@@ -34,6 +36,7 @@ const STANCE_GROUP: Record<Stance, Group> = {
   neg_toll: 'talk', neg_aid: 'talk', neg_redirect: 'talk',
   move_sell: 'weekend', move_keep: 'weekend', move_lease: 'weekend', hold_on: 'weekend', drive_now: 'weekend', back_roads: 'weekend', resupply: 'weekend',
   dismiss: 'insider',
+  opt_a: 'seasonal', opt_b: 'seasonal', opt_c: 'seasonal',
 };
 export const stanceGroups = (): Record<Group, Stance[]> => {
   const out = Object.fromEntries(GROUPS.map(([g]) => [g, [] as Stance[]])) as Record<Group, Stance[]>;
@@ -43,7 +46,7 @@ export const stanceGroups = (): Record<Group, Stance[]> => {
 /** Every button the gate cards can show, grouped by the situation. */
 export function gateChoices(): string {
   const by = stanceGroups();
-  return GROUPS.map(([g, title, intro]) => `### ${title}\n\n${intro}\n\n${table(['Choice', 'What it does'], by[g].map(k => [STANCE[k][0], STANCE[k][1]]))}`).join('\n\n');
+  return GROUPS.map(([g, title, intro]) => `### ${title}\n\n${intro}\n\n${g === 'seasonal' ? `${table(['Who', 'When', 'Answers'], SEASONAL_GUIDE.map(x => [...x]))}\n\n` : ''}${table(['Choice', 'What it does'], by[g].map(k => [STANCE[k][0], STANCE[k][1]]))}`).join('\n\n');
 }
 
 const KIND_TEXT: Record<EncounterKind, [string, string]> = {
@@ -64,6 +67,7 @@ const KIND_TEXT: Record<EncounterKind, [string, string]> = {
   kin: ['Kin arrive', 'Relatives show up and ask to stay.'],
   shelter: ['Neighbors need shelter', 'Neighbors driven out ask for a roof.'],
   move_in: ['Weekenders decide', 'The family that owns the place only on weekends has to decide about moving in for good.'],
+  seasonal: ['Seasonal visitors', 'Harvest hands, a family in the cold, a washed-out road, a peddler or hunters, by season and region, and the people who come back.'],
   stranded: ['Stranded on the road', 'The long drive home from town when the collapse hits.'],
   insider: ['An insider suspected', 'Someone on the place may be passing the layout to a crew.'],
   guard_stay: ['A guard with nowhere to go', 'A contract guard whose job ended and who asks to be taken in.'],

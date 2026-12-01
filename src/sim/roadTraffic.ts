@@ -389,6 +389,7 @@ export function stalledCars(seed: number, count: number, zMin: number, zMax: num
 /** What the sim knows of an encounter that the road can show. */
 export interface EncounterLike {
   id: string; kind: string; size: number; armed?: boolean; day?: number;
+  seasonal?: { foot?: boolean };
   extras?: { vehicle?: 'old_pickup' | 'pickup'; rig?: 'travel_trailer' | 'rv_camper'; dogs?: number };
 }
 
@@ -429,7 +430,7 @@ export function partyForEncounter(e: EncounterLike, seed: number): RoadParty {
     case 'trader': { members.push(mem('flatbed', 0, lane, 0.5, 0, true), mem('cart', 1.5, lane, 0.5, 0, true)); return { id: `e:${e.id}`, cls: 'traffic', dir, speed: 3.4, members, lights: true, heads: 1, encounter: e.id }; }
     default: break;
   }
-  if (!ON_FOOT.has(e.kind)) { members.push(mem('sedan', 0, lane, r(), 0, false)); return { id: `e:${e.id}`, cls: 'encounter', dir, speed: 4.2, members, lights: true, heads: Math.min(size, 4), encounter: e.id }; }
+  if (!ON_FOOT.has(e.kind) && !(e.kind === 'seasonal' && e.seasonal?.foot)) { members.push(mem('sedan', 0, lane, r(), 0, false)); return { id: `e:${e.id}`, cls: 'encounter', dir, speed: 4.2, members, lights: true, heads: Math.min(size, 4), encounter: e.id }; }
   // strangers who bring a vehicle or a rig arrive in it; the rest of the party walks
   const ex = e.extras;
   let walkers = shown;
