@@ -41,7 +41,7 @@ function ShiftedCard({ boxRef, scale, style, children }: { boxRef: React.RefObje
 export function Tip({ card, children, scale = 1, block = false, style, delay = 220, touch = true, up = false }: { up?: boolean; touch?: boolean; card: ReactNode; children: ReactNode; scale?: number; block?: boolean; style?: CSSProperties; delay?: number }) {
   const host = useRef<HTMLSpanElement>(null), box = useRef<HTMLDivElement>(null);
   const { open, handlers } = useCardOpen(delay, host, box, touch);
-  useLayoutEffect(() => { if (open && host.current && box.current) placeCard(host.current, box.current, up); }, [open, scale]);
+  useLayoutEffect(() => { if (open && host.current && box.current) placeCard(host.current, box.current, up); }, [open, scale, up]);
   return (
     <span ref={host} {...handlers} style={{ position: 'relative', display: block ? 'flex' : 'inline-flex', ...(block ? { width: '100%', minWidth: 0 } : {}), ...style }}>
       {children}
