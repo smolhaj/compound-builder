@@ -43,13 +43,13 @@ export const recoverOf = (s: GameState): Recover => (s.gate.recover ??= newRecov
 /** Every number here is tunable (named so they can be tuned together). */
 export const RECOVERY = {
   /** Calm: days = BASE + PER_HEAD x crew size, at most CAP, times the difficulty weight. Only for a wave that was held, read within READ_DAYS of its arrival. */
-  CALM_BASE: 5, CALM_PER_HEAD: 2, CALM_CAP: 45, READ_DAYS: 12,
+  CALM_BASE: 8, CALM_PER_HEAD: 4, CALM_CAP: 60, READ_DAYS: 12,
   /** Word: chance a day at every good condition, before the weights below. */
-  RATE: 0.03,
+  RATE: 0.05,
   /** Days after the hit before word can spread, minimum days between families, and the days a raid keeps people away. */
   START: 21, GAP: 14, RAID_SHY: 10,
   /** Food (days in the larder) at which the road calls it fed; below FED_MIN nobody comes. */
-  FED_FULL: 30, FED_MIN: 8,
+  FED_FULL: 20, FED_MIN: 8,
   /** The place stops drawing people at this many alive (the drain counts toward the peak): the cap on people, not on arrivals. */
   FULL: 12,
   /** The drain bonus: up to this share more at a place that has lost most of its peak. */

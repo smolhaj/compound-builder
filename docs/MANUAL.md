@@ -1716,6 +1716,12 @@ Hostile crews arrive in **waves** on a schedule you can read: quiet, then warnin
 
 Each wave grows with the collapse. A well-defended place draws a somewhat larger and better-equipped crew, but defense is never worse than none: every defensive element adds to the odds.
 
+### After a wave, and word getting out
+
+When a wave is **held** (the line stood), the crews pull back: raids and threat rolls at the gate pause for a rebuilding window of a few weeks, longer after a bigger wave, and the next wave is pushed to the end of it if it was due sooner. A wave that broke the line starts no window. The Board's wave card shows the days left.
+
+A place that is hard to get at, fed, on good terms with its neighbors and has a bed to spare is talked about on the county road. Now and then a family walks up and a normal arrival card appears with a line saying they heard of the place. They go through the same questions, trial stay and vetting as any stranger, so an insider can still be among them. It happens more when you have lost people and still have room, never when you are out of beds, short of food or just raided, and is capped at a few families a year. Cozy is kinder; Hardcore gets a shorter window and fewer, slower arrivals.
+
 ### At the gate
 
 When someone arrives, a card asks what to do. The choices you see depend on who they are. Some can be talked to; a crew under a white flag has its own choices; a crew that is spotted early may be scouts.

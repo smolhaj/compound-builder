@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { newGame, dayIndex, type GameState } from './state';
+import { dayIndex, type GameState } from './state';
 import type { Difficulty } from './difficulty';
 import { gateDay, postureOf } from './encounters';
 import { calmDays, inCalm, recoverDay, noteWave, wordRead, wordDay, RECOVERY, RECOVERY_WEIGHT, recoverOf } from './recovery';
@@ -63,8 +63,8 @@ describe('word gets out', () => {
   it('is deterministic, an ordinary arrival card, and capped over a year', () => {
     const play = () => {
       const g = run(41); kill(g, 2); recoverOf(g).peak = 7; g.stock.canned = 400; g.stock.staples = 40;
-      const days: number[] = []; let cards = 0;
-      for (let i = 0; i < 365; i++) { g.clock.t = Math.floor(g.clock.t) + 1.1; const e = gateDay(g); if (e) { cards++; if (e.title.startsWith('Word got out')) { days.push(dayIndex(g.clock.t)); expect(e.kind).toBe('arrival'); expect(e.stances).toContain('take_in'); } g.gate.pending = null; } }
+      const days: number[] = [];
+      for (let i = 0; i < 365; i++) { g.clock.t = Math.floor(g.clock.t) + 1.1; const e = gateDay(g); if (e) { if (e.title.startsWith('Word got out')) { days.push(dayIndex(g.clock.t)); expect(e.kind).toBe('arrival'); expect(e.stances).toContain('take_in'); } g.gate.pending = null; } }
       return days;
     };
     const a = play(), b = play();
