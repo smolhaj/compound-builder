@@ -1035,6 +1035,10 @@ export class WorldScene {
     const oc = Math.min(1, (this._quality === 'low' ? this._noWeather : this._weather).cloud) * (1 - wn);
     u['uContrast'].value = g.contrast + wg * 0.05 - wn * 0.08 - oc * 0.10;
     u['uSaturation'].value = g.saturation + wg * 0.10 - oc * 0.09;   // (a rain day keeps its greens and ochres: -0.16 left the oak country one gray)
+    // a dense fog keeps its mid-tones: the grade adds back contrast and a little colour
+    const fogK = Math.min(1, (this._quality === 'low' ? this._noWeather : this._weather).fog) * (1 - wn);
+    u['uContrast'].value += fogK * 0.14;
+    u['uSaturation'].value += fogK * 0.12;
     u['uWarmStrength'].value = (g.warm + wg * 0.16) * (1 - 0.8 * oc);
     u['uWarmThreshold'].value = g.threshold - wg * 0.22;
     u['uShadowTintStrength'].value = 0.5 + 0.4 * oc;
