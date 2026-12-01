@@ -10,6 +10,7 @@ const { chromium } = await import('/opt/node22/lib/node_modules/playwright/index
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const port = Number(opt('--port', 5320)), outDir = resolve(opt('--out', 'shots/peace-buildings'));
+const only2 = opt('--tags', 'day,night').split(',');
 const kinds = (opt('--only', 'schoolroom,grain_mill,trade_post')).split(',');
 mkdirSync(outDir, { recursive: true });
 const vite = spawn('node', ['node_modules/vite/bin/vite.js', '--config', 'scripts/vite.shots.config.ts', '--port', String(port), '--strictPort'], { stdio: ['ignore', 'pipe', 'inherit'] });
@@ -35,11 +36,12 @@ try {
       if (!best) return { ok: false };
       const cur = structuredClone(G.getState().game);
       cur.structures.push({ id: 'q1', kind, x: best.sp[0], z: best.sp[1], rot: best.r, stage: 99, done: 0, supplied: true, finishedAt: 0 });
+      cur.utilities.lit = ['q1'];   // the lamp is on, so the windows glow at night
       G.setState({ game: cur });
       return { ok: true };
     }, [kind]);
     if (!info.ok) { console.error('NOSPOT', kind); continue; }
-    for (const [tag, time] of [['day', 14], ['night', 22]]) {
+    for (const [tag, time] of [['day', 14], ['night', 22]].filter(([g]) => only2.includes(g))) {
       await page.evaluate(t => window.__cb.store.getState().setTimeOfDay(t), time);
       await frame(3);
       for (const [view, R, pitch, yaw] of [['eye', 2.6, 0.1, 0.5], ['above', 3.4, 0.95, 0.5]]) {
