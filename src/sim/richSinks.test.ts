@@ -8,6 +8,7 @@ import { reception } from './radio';
 import { careFor } from './medical';
 import { GATE_HOUSE, MAST, hasClinic, medicalBay } from './richSinks';
 import { buyLand, buyProblem, priceOf, PREMIUM_OFFER, premiumOffer } from './land';
+import { closeAllNow, closingFee } from './landLadder';
 import { migrate } from './save/migrations';
 
 const game = (): GameState => { const g = newGame(2, 105, 2027, { mode: 'scenario', peace: 'short', kind: 'grid_down' }); g.money = 5_000_000; return g; };
@@ -74,7 +75,7 @@ describe('a cash offer for land that is not for sale', () => {
     const g = game(); const p = west(g); const owner = g.neighbors.find(n => n.id === p.owner)!;
     owner.status = 'home'; owner.disposition = 0; p.forSale = false;
     const price = priceOf(g, p), m = g.money;
-    expect(buyLand(g, p.id)).toBeNull(); expect(g.money).toBe(m - price); expect(p.owner).toBe('you');
+    expect(buyLand(g, p.id)).toBeNull(); expect(g.money).toBe(m - price - closingFee(price)); expect(p.owner).not.toBe('you'); closeAllNow(g); expect(p.owner).toBe('you');
   });
 });
 
