@@ -10,7 +10,7 @@ import { createPortal } from 'react-dom';
 import { useWorldStore } from '../../store/worldStore';
 import { LONG_PRESS_MS, PRESS_SLOP, cardStyle, placeCard, titled } from './cardLayout';
 
-const DELAY = 280;
+const DELAY = 600;   // (a card opens only when the cursor rests: sweeping over a list does not flash cards over the rows)
 export function TitleCards() {
   const scale = useWorldStore(w => w.uiScale);
   const [tip, setTip] = useState<{ el: HTMLElement; text: string } | null>(null);

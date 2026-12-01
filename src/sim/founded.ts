@@ -70,6 +70,18 @@ export function foundedLine(s: GameState): string | null {
   const miss = p.tests.filter(gap).map(t => t.label === 'Years on the place' ? `${FOUNDED.YEARS - p.years} more years` : t.label === 'Generations living here' ? `${FOUNDED.GENS} generations alive` : t.label.startsWith('Days') ? `${FOUNDED.SELF_FED_DAYS - p.selfFedDays} more fed days in a row` : `${FOUNDED.MIN_LIVING} at the table`);
   return `Established. Founded (year ${FOUNDED.YEARS}): ${miss.join(', ')}`;
 }
+/**
+ * The same line split for a row of the What-to-do list: a title that already carries the year ("Established: year 5 of 12", so a row never reads as a bare
+ * label with the value clipped away) and, below it, what is still missing. Null once founded.
+ */
+export function foundedRow(s: GameState): { title: string; sub?: string } | null {
+  const line = foundedLine(s);
+  if (line === null) return null;
+  const years = foundedProgress(s).years, j = line.indexOf('): '), sub = j >= 0 ? line.slice(j + 3) : undefined;   // (what follows the "(year N)" label)
+  return s.lineage.established
+    ? { title: `Founded: year ${Math.min(years, FOUNDED.YEARS)} of ${FOUNDED.YEARS}`, sub }
+    : { title: `Established: year ${Math.min(years, ESTABLISHED.YEARS)} of ${ESTABLISHED.YEARS}`, sub };
+}
 /** "Close": established, and within three years of the Founded mark, or the Founded marks are mostly met. */
 export const foundedClose = (s: GameState): boolean => !s.lineage.founded && !!s.lineage.established && (foundedProgress(s).years >= FOUNDED.YEARS - 3 || foundedProgress(s).tests.filter(t => t.ok).length >= 3);
 

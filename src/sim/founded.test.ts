@@ -113,3 +113,12 @@ describe('established tier', () => {
   });
   it('Founded needs 20 years, two generations and a 365-day streak', () => { expect(FOUNDED).toMatchObject({ YEARS: 20, GENS: 2, SELF_FED_DAYS: 365 }); });
 });
+
+import { foundedRow } from './founded';
+describe('foundedRow: the year is in the title', () => {
+  it('reads year N of 12 with the gaps below, never a bare label', () => {
+    const g = newGame(7), r = foundedRow(g)!;
+    expect(r.title).toBe('Established: year 0 of 12');
+    expect(r.sub).toMatch(/12 more years/);
+  });
+});
