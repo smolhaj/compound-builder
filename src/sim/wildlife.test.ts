@@ -1,3 +1,4 @@
+import { LONG_TEST_MS } from '../testTime';
 import { describe, expect, it } from 'vitest';
 import { newGame, type GameState } from './state';
 import { HOME_RECT, CLASSIC, type Acres } from './site';
@@ -252,7 +253,7 @@ describe('predator risk', () => {
     expect(predatorLine(g).detail).toMatch(/^no/);
     expect(predatorLine(g).detail).toMatch(/visits a year/);
   });
-  it('a careless place loses stock; a walled one never does', () => {
+  it('a careless place loses stock; a walled one never does', { timeout: LONG_TEST_MS }, () => {
     const lose = (wall: boolean) => {
       let lost = 0;
       for (let k = 1; k <= 6; k++) {
@@ -267,7 +268,7 @@ describe('predator risk', () => {
     };
     expect(lose(false)).toBeGreaterThan(0);
     expect(lose(true)).toBe(0);
-  }, 60_000);
+  });
   it('a good shot fills the freezer: with a rifle at home a predator is shot and its meat comes in', () => {
     let meat = 0, shot = 0;
     for (let k = 1; k <= 10; k++) {

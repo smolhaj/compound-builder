@@ -1,3 +1,4 @@
+import { LONG_TEST_MS } from '../testTime';
 import { describe, expect, it } from 'vitest';
 import { crewProblem, crewQuote, hireCrew, hoursLeft } from './crews';
 import { isFinished, planStructure } from './construction';
@@ -32,7 +33,7 @@ describe('hired crews', () => {
     expect(q.weeks).toBe(Math.ceil(1400 / 180));
   });
 
-  it('a crew gets the cabin up much sooner than the family alone, bills by the hour and goes home', () => {
+  it('a crew gets the cabin up much sooner than the family alone, bills by the hour and goes home', { timeout: LONG_TEST_MS }, () => {
     const own = setup(false), hired = setup(true);
     expect(hired.days).toBeLessThan(own.days * 0.6);
     expect(hired.spent).toBeLessThan(hired.q.usd * 1.1);

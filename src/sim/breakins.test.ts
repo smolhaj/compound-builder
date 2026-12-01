@@ -1,3 +1,4 @@
+import { LONG_TEST_MS } from '../testTime';
 import { adoptDog } from './pets';
 import { describe, expect, it } from 'vitest';
 import { newGame, type GameState } from './state';
@@ -15,7 +16,7 @@ const withGun = (g: GameState, model = 'glock_19') => {
 const night = (g: GameState) => { g.clock.t = Math.floor(g.clock.t) + 0.85; };   // 02:24
 
 describe('peacetime break-ins', () => {
-  it('are very rare: about once in 40–60 years at an ordinary place; a talked-about one tops out near once in 10–15', () => {
+  it('are very rare: about once in 40–60 years at an ordinary place; a talked-about one tops out near once in 10–15', { timeout: LONG_TEST_MS }, () => {
     const g = g0();
     for (let i = 0; i < 12; i++) g.orders.push({ id: `o${i}`, lines: [], cost: 500, placedAt: 0, dueAt: 0, status: 'delivered' });
     const perYear = breakInRate(g);

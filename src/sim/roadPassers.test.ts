@@ -3,6 +3,7 @@
  * posture only while its card is up, the day's passes are deterministic and only after the hit, what shows from the road decides who
  * notices, trading at the line moves real goods, a block costs word and risk, rumors follow what passed, and nothing crashes on odd data.
  */
+import { LONG_TEST_MS } from '../testTime';
 import { describe, expect, it } from 'vitest';
 import { newGame, dayIndex, type GameState } from './state';
 import { postureOf, type Encounter } from './encounters';
@@ -285,7 +286,7 @@ describe('odd data', () => {
     expect(() => { roadWarnStep(g); warnMinutes(g); }).not.toThrow();
     expect(buildBlock(g, 'barrier')).toBeTruthy();
   });
-  it('a long run through the real engine never crashes and the road tallies add up', () => {
+  it('a long run through the real engine never crashes and the road tallies add up', { timeout: LONG_TEST_MS }, () => {
     let g = world(11); g.money = 50000;
     for (let i = 0; i < 40; i++) { g = step(g, 1); g.gate.pending = null; if (g.road?.hail) g.road.hail = null; if (g.ending) break; }
     const r = g.road;

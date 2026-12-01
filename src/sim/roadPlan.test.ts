@@ -1,3 +1,4 @@
+import { LONG_TEST_MS } from '../testTime';
 import { describe, expect, it } from 'vitest';
 import { crossingFor, driveLine, planRoad, planWords, roadBedOf, structurePrice, type RoadGround, type RoadInput, type RoadPlan } from './roadPlan';
 import { ROAD_PRICE, ROAD_STYLE } from './roadStyle';
@@ -191,7 +192,7 @@ describe('the road bed', () => {
 });
 
 describe('real lots', () => {
-  it('every kind of lot gets a road that reaches the yard, in the hill regions', () => {
+  it('every kind of lot gets a road that reaches the yard, in the hill regions', { timeout: LONG_TEST_MS }, () => {
     for (const region of ['mountain_west', 'appalachia', 'pnw', 'new_england'] as RegionId[]) for (const kind of LOT_KINDS) {
       const site = makeLotSite({ region, kind, seed: 2 });
       const p = roadPlanFor(site, 2);
@@ -202,7 +203,7 @@ describe('real lots', () => {
       // the structures exist only where the ground asks: a bore only in rock country and only where it was needed
       if (p.structures.some(s => s.kind === 'tunnel')) { expect(ROAD_STYLE[region].tunnels).toBe(true); expect(p.phase).toBeGreaterThanOrEqual(2); }
     }
-  }, 60_000);
+  });
 
   it('steeper ground costs more road than level ground', () => {
     const a = roadPlanFor(makeLotSite({ region: 'mountain_west', kind: 'hillside', seed: 2, relief: 11 }), 2), b = roadPlanFor(makeLotSite({ region: 'mountain_west', kind: 'bench', seed: 2, relief: 5 }), 2);

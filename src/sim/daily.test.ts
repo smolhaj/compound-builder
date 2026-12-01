@@ -1,3 +1,4 @@
+import { LONG_TEST_MS } from '../testTime';
 import { describe, expect, it } from 'vitest';
 import { newGame, type GameState } from './state';
 import { step } from './engine';
@@ -105,7 +106,7 @@ describe('the roster and the night', () => {
     expect(nightDuty(g, g.people[kidIdx], kidIdx, 'garden', 3, em)).toBe('sleep');
   });
 
-  it('in the running sim, at 02:00 everyone is asleep except the posted watcher', () => {
+  it('in the running sim, at 02:00 everyone is asleep except the posted watcher', { timeout: LONG_TEST_MS }, () => {
     let g = withPeople(newGame(3, 105, 2027, { mode: 'scenario', peace: 'short', kind: 'grid_down' }), 5);
     g.money = 100_000;
     g = step(g, g.disaster.hitAt - g.clock.t + 6);

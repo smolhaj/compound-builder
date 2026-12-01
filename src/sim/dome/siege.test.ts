@@ -1,3 +1,4 @@
+import { LONG_TEST_MS } from '../../testTime';
 import { describe, expect, it } from 'vitest';
 import { MATERIALS } from '../materials';
 import { DOME_TIERS, TIER, type DomeTier } from './tiers';
@@ -160,7 +161,7 @@ describe('the shell in a raid', () => {
     const p = shellPointAt(domesOf(g)[0], run.gates[0].at);
     expect(Math.hypot(p.x - domesOf(g)[0].airlocks[0].x, p.z - domesOf(g)[0].airlocks[0].z)).toBeLessThan(run.gates[0].w);   // (the complex's gate spans the person airlock and the port)
   });
-  it('the arcology holds against every crew, with a truck and charges, on every seed; the glass and geodesic domes are breached by some', () => {
+  it('the arcology holds against every crew, with a truck and charges, on every seed; the glass and geodesic domes are breached by some', { timeout: LONG_TEST_MS }, () => {
     const tally: Record<string, { n: number; breached: number; gap: number }> = {};
     const bad: string[] = [];
     for (const tier of BUILT) {
@@ -180,7 +181,7 @@ describe('the shell in a raid', () => {
     expect(tally.geodesic.breached).toBeGreaterThan(0); expect(tally.glass.breached).toBeGreaterThan(0);
     expect(tally.geodesic.gap + tally.glass.gap).toBeGreaterThan(0);
     expect(tally.glass.breached).toBeLessThanOrEqual(tally.geodesic.breached + 4);
-  }, 120000);
+  });
   it('a crew with no truck and no charge cuts through polycarbonate; the arcology turns it round without a breach', () => {
     let geo = 0, arc = 0;
     for (let i = 0; i < 16; i++) {

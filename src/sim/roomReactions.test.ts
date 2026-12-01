@@ -3,6 +3,7 @@
  * the room when raiders come in shoot or take cover within a couple of seconds; "covering fire" is said only by someone who is firing).
  * Run on the live planner (planHouseAssault -> routeScene), sampled along the replayed movement.
  */
+import { LONG_TEST_MS } from '../testTime';
 import { describe, expect, it } from 'vitest';
 import type { Battle } from './battleTypes';
 import { decorateBreach } from './breach';
@@ -90,7 +91,7 @@ describe('defenders in a room when the crew comes in react within two seconds', 
 });
 
 describe('the checks are not vacuous', () => {
-  it('the live planner makes clear calls, cover-fire calls and shared rooms to check', () => {
+  it('the live planner makes clear calls, cover-fire calls and shared rooms to check', { timeout: LONG_TEST_MS }, () => {
     let clears = 0, covers = 0, together = 0, runs = 0;
     for (const [style, seed] of STYLES) for (const box of [SMALL_HOUSE, HOUSE]) {
       const r = run(style, seed, box); if (!r) continue;
@@ -104,5 +105,5 @@ describe('the checks are not vacuous', () => {
     expect(clears).toBeGreaterThan(0);
     expect(covers).toBeGreaterThan(0);
     expect(together).toBeGreaterThan(5);
-  }, 120000);
+  });
 });

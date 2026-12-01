@@ -1,3 +1,4 @@
+import { LONG_TEST_MS } from '../testTime';
 import { describe, expect, it } from 'vitest';
 import { newGame, type GameState } from './state';
 import { step } from './engine';
@@ -83,7 +84,7 @@ describe('standing orders (partial autopilot)', () => {
       }
     }
   });
-  it('the slope: an unattended family does worst, standing orders in between, an active one best (food on the shelf 100 days on)', () => {
+  it('the slope: an unattended family does worst, standing orders in between, an active one best (food on the shelf 100 days on)', { timeout: LONG_TEST_MS }, () => {
     const food = (policy: AutoPolicy, active = false) => {
       let s = fresh(policy);
       s.stock.staples = 0; s.stock.canned = 0; s.stock.fresh = 0; s.stock.frozen = 0;

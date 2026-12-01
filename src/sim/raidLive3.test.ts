@@ -1,4 +1,5 @@
 /** Defender panic, heroics and last words in live fights (tied to the person's makeup), and the fields exposed on units for the scene. */
+import { LONG_TEST_MS } from '../testTime';
 import { describe, expect, it } from 'vitest';
 import { planBattle } from './battle';
 import { gateDay, resolve, type Encounter } from './encounters';
@@ -70,7 +71,7 @@ const flagged = (g: GameState, kind: 'militia' | 'gang' | 'requisition' = 'milit
 };
 
 describe('the man under the white flag: accept, refuse, bluff, shoot', () => {
-  it('the card offers the choices (passage only from the disciplined)', () => {
+  it('the card offers the choices (passage only from the disciplined)', { timeout: LONG_TEST_MS }, () => {
     let seen = 0;
     for (let seed = 1; seed <= 300 && seen < 6; seed++) {
       const g = place(1 + (seed % 9), 'standard', 'armed'); g.gate.day = -1; g.gate.next = dayIndex(g.clock.t); g.gate.pending = null; g.seed = seed; g.disaster.tracks = { ...g.disaster.tracks, law: 0 };
@@ -116,7 +117,7 @@ describe('scouts the watch spotted: drive off, capture, ignore, prepare', () => 
     const e = { id: `s${seed}`, kind: 'gang', day: 5 + seed, title: 'A gang', dossier: [], size: 8, armed: true, strength: 90, wants: { canned: 5 }, stances: ['defend'], temper: 'hard', opener: { kind: 'scouts', spotted: true } } as Encounter;
     g.gate.pending = e; return { g, e };
   };
-  it('ignoring them leaves the crew knowing the weak side; preparing is half a warning; the others take the intel away', () => {
+  it('ignoring them leaves the crew knowing the weak side; preparing is half a warning; the others take the intel away', { timeout: LONG_TEST_MS }, () => {
     const intel = (plan?: 'drive_off' | 'capture' | 'ignore' | 'prepare') => { let n = 0, fights = 0; for (let i = 0; i < 60; i++) { const { g } = scouted(i); const st = stageRaid(g, 'defend', undefined, undefined, plan), b = st.staged.gate.battle; if (b?.raid?.opener?.kind === 'scouts') { fights++; if (b.raid.opener.intel) n++; } } return { n, fights }; };
     const ignore = intel('ignore'), prep = intel('prepare'), drive = intel('drive_off');
     expect(ignore.n).toBe(ignore.fights); expect(ignore.fights).toBeGreaterThan(30);

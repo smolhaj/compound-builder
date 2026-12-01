@@ -99,7 +99,7 @@ describe('every defensive element is monotone: a raid is never easier with it', 
       expect(db.mean).toBeLessThanOrEqual(da.mean + 2 * Math.hypot(da.se, db.se) + 1e-9);
     }, 120000);
   }
-  it('rings: three manned rings against one, with and without sally ports', () => {
+  it('rings: three manned rings against one, with and without sally ports', { timeout: 240000 }, () => {
     const ringed = (rings: number, sally: boolean): GameState => {
       const g = base(); g.people.forEach(p => { p.kid = false; });
       layFortress(g, planFortress(g, { roadGate: [g.site.home.x1, 30] as Pt }, { ...DEFAULT_FORTRESS, rings, ringSally: sally, passage: false }));
@@ -109,7 +109,7 @@ describe('every defensive element is monotone: a raid is never easier with it', 
     const one = rate(ringed(1, false), 10), three = rate(ringed(3, false), 10), sally = rate(ringed(3, true), 10);
     notWorse(one, three);
     notWorse(three, sally);
-  }, 240000);
+  });
 });
 
 

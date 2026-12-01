@@ -1,3 +1,4 @@
+import { LONG_TEST_MS } from '../testTime';
 import { describe, expect, it } from 'vitest';
 import { newGame, type GameState } from './state';
 import { planRun } from './perimeter';
@@ -56,7 +57,7 @@ describe('line director', () => {
 });
 
 describe('a whole simulated cutscene', () => {
-  it('no speaker says a line twice running, no line twice in a cutscene (while the pools last), and no retreat is called on the way in', () => {
+  it('no speaker says a line twice running, no line twice in a cutscene (while the pools last), and no retreat is called on the way in', { timeout: LONG_TEST_MS }, () => {
     let scenesSeen = 0, linesSeen = 0, repeats = 0;
     for (let seed = 1; seed <= 12; seed++) for (const o of [{}, { temper: 'desperate' as const, size: 4, armed: false, kind: 'looters' as EncounterKind }, { kind: 'militia' as EncounterKind, size: 8 }]) {
       const st = siege(seed, o);

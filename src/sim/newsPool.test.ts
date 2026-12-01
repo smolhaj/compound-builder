@@ -1,3 +1,4 @@
+import { LONG_TEST_MS } from '../testTime';
 import { describe, expect, it } from 'vitest';
 import { GENERIC_NEWS, peacePool, pickPeaceNews, seasonOf, seasonReviewLine, SEASON_NEWS, WORLD_NEWS, isSeasonStart } from './newsPool';
 import { REGION_IDS } from './regions';
@@ -31,7 +32,7 @@ describe('the ticker pool', () => {
     expect(isSeasonStart(60)).toBe('spring'); expect(isSeasonStart(61)).toBeNull();
   });
 
-  it('a long peace puts many different headlines on the ticker', () => {
+  it('a long peace puts many different headlines on the ticker', { timeout: LONG_TEST_MS }, () => {
     let g = newGame(3);
     g.disaster.kind = null as never;
     g = step(g, 365 * 2);

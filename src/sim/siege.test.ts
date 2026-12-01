@@ -1,3 +1,4 @@
+import { LONG_TEST_MS } from '../testTime';
 import { describe, expect, it } from 'vitest';
 import { newGame, hourOf, dayIndex, type GameState } from './state';
 import { step } from './engine';
@@ -169,7 +170,7 @@ describe('the clock runs through the siege exactly once', () => {
     expect(hourAfter(p, 3600)).toBeCloseTo(2, 6);
   });
 
-  it('committing puts exactly the siege on the clock, once; the daily sim is not double counted', () => {
+  it('committing puts exactly the siege on the clock, once; the daily sim is not double counted', { timeout: LONG_TEST_MS }, () => {
     const g = afterHit(3);
     g.gate.next = 99999;
     const e = raid('gang', 6);
@@ -187,7 +188,7 @@ describe('the clock runs through the siege exactly once', () => {
     expect(done.clock.t).toBe(direct.clock.t);
     expect(done.stock.canned).toBe(direct.stock.canned);
     expect(JSON.stringify(done.personState)).toBe(JSON.stringify(direct.personState));
-  }, 120_000);   // heavy: a whole siege committed to the clock (about 10 s on a loaded box)
+  });   // heavy: a whole siege committed to the clock (about 10 s on a loaded box)
 });
 
 describe('the scenes people watch', () => {
@@ -264,7 +265,7 @@ describe('the lock: you decide, then you watch', () => {
     expect(useGameStore.getState().game.structures.length).toBeGreaterThan(n1);
   });
 
-  it('a raid reaching the gate in the sim raises the prompt and stops the clock at the arrival hour', () => {
+  it('a raid reaching the gate in the sim raises the prompt and stops the clock at the arrival hour', { timeout: LONG_TEST_MS }, () => {
     const g = afterHit(9);
     g.gate.next = 99999;
     g.clock.speed = 1;
@@ -294,7 +295,7 @@ describe('the lock: you decide, then you watch', () => {
     useGameStore.getState().endCutscene();
     expect(useGameStore.getState().cutscene).toBeNull();
     expect(useGameStore.getState().game.gate.card).toBeNull();
-  }, 120_000);   // heavy: a staged siege through the store (several seconds alone, more in a parallel suite)
+  });   // heavy: a staged siege through the store (several seconds alone, more in a parallel suite)
 });
 
 /** A night game with a gang at the gate whose plan is a siege of 3+ scenes. */

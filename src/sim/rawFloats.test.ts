@@ -9,7 +9,7 @@ import { adoptDog } from './pets';
 const RAW = /\d+\.\d{3,}/;
 
 describe('no raw floats in the log or the ticker', () => {
-  it('over three years in every region, with buildings, dogs, power and stock in play', () => {
+  it('over three years in every region, with buildings, dogs, power and stock in play', { timeout: 240000 }, () => {
     const offenders: string[] = [];
     for (const [i, region] of REGION_IDS.entries()) {
       let g: GameState = newGame(20 + i);
@@ -25,5 +25,5 @@ describe('no raw floats in the log or the ticker', () => {
       }
     }
     expect([...new Set(offenders)].slice(0, 12)).toEqual([]);
-  }, 240_000);   // heavy: 8 regions x 3 simulated years (about 30 s alone, 100 s on a loaded box)
+  });   // heavy: 8 regions x 3 simulated years (about 30 s alone, 100 s on a loaded box)
 });

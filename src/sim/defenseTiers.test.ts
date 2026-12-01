@@ -3,6 +3,7 @@
  * lowers the family's chance of keeping the house, each step up is worth a visible gap, the full fortress still falls to an overwhelming crew, Hardcore is
  * harsher than Standard and Standard than Cozy, and a bare lot is still survivable.
  */
+import { LONG_TEST_MS } from '../testTime';
 import { describe, expect, it } from 'vitest';
 import { TIER_CREWS, TIER_NAMES, tierGame, familyDeaths, type Tier } from './defenseTierKit';
 import { planBattle } from './battle';
@@ -41,13 +42,13 @@ describe('defense payoff', () => {
     expect(pct(over)).toBeLessThanOrEqual(65);
     expect(pct(over)).toBeGreaterThan(pct(run('standard', 'none', ['overwhelming18'])));
   }, 120_000);
-  it('Hardcore is harsher than Standard, and Standard than Cozy, at every tier', () => {
+  it('Hardcore is harsher than Standard, and Standard than Cozy, at every tier', { timeout: LONG_TEST_MS }, () => {
     for (const t of TIER_NAMES) {
       const c = pct(run('cozy', t, STD)), s = pct(run('standard', t, STD)), h = pct(run('hardcore', t, STD));
       expect(c, `${t} cozy vs standard`).toBeGreaterThanOrEqual(s);
       expect(s, `${t} standard vs hardcore`).toBeGreaterThanOrEqual(h);
     }
-  }, 120_000);
+  });
   it('a bare lot is still survivable (an armed family with nothing built keeps the house a real share of the time)', () => {
     expect(pct(run('standard', 'none', STD))).toBeGreaterThanOrEqual(15);
     expect(pct(run('hardcore', 'none', STD))).toBeGreaterThanOrEqual(10);
