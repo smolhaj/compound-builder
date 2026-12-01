@@ -191,9 +191,9 @@ The date and time of day and the speed buttons (pause, then 1x to 4x) sit on the
 | water | Water | Days of stored water, or "Source OK" when a working well fills the tanks as you draw. |
 | power | Power | Power you can make now, in kW. "None" means nothing is wired or no source is built. |
 | needs | Needs you | How many decisions and gaps wait on you. Open the Board to see them. |
-| defense | Defense | How hard the place is to take, with a word and a number. |
-| morale | Morale | The household mood. Low morale hurts work and, in time, keeps people from staying. |
-| fuel | Fuel | Days of fuel for the generator and vehicles. |
+| defense | Defense | How hard the place is to take. It has no chip of its own: it rides on the Threat chip, which turns to it when the clock is quiet and the defense is weak. Hover the Threat chip for the lines. |
+| morale | Morale | Mood and fuel in one chip: the household mood (low morale hurts work and, in time, keeps people from staying) and days of fuel. It shows the worse of the two; hover for both. |
+| fuel | Fuel | Days of fuel for the generator and vehicles. Shown in the Mood and fuel chip, and as a warning there when it runs low. |
 <!-- /gen:chips -->
 
 The **Food** chip colors:
@@ -211,17 +211,17 @@ The **Food** chip colors:
 | Panel | Key | What is in it | Pages |
 | --- | --- | --- | --- |
 | Build | B | Stake out buildings, wells, walls and paths; the starter compound and the goals | none |
-| Family | F | Everyone on the place: health, work, kin, dogs, housing | People, Medical, Work and money, Daily, Home, Kin & guests, Dogs, Classes |
+| Projects | P | What is being built, who works on it, what it waits for | none |
 | Supplies | S | Food, stores, orders, the farm | Stores, Keeping & wild, Season, Fields, Kitchen, Animals, Food plan |
 | Utilities | T | Water, power, fuel and heat | Heat, Power, Water, Vehicles, Dome |
 | Land | L | Parcels to buy, boundaries, the lay of the land | The place, Paperwork, Next door |
-| Defense | D | Walls, gates, watch, rules for visitors | Score, Staff & reputation, Walls & towers, Ground, Houses, Road, Checks |
+| Family | F | Everyone on the place: health, work, kin, dogs, housing | People, Medical, Work and money, Daily, Home, Kin & guests, Dogs, Classes |
 | Outside | O | The county, neighbors, the road, the news | The world, Neighbors, Security, Camps |
-| Projects | P | What is being built, who works on it, what it waits for | none |
+| Defense | D | Walls, gates, watch, rules for visitors | Score, Staff & reputation, Walls & towers, Ground, Houses, Road, Checks |
 | Years | Y | The family chronicle, season by season | Family, Eras & milestones, Album, Chronicle |
 | Board | N | The clipboard: vitals, the wave clock, what is different today, the radio, the log | Status, What’s different, Radio, Log |
-| Field Guide | I | The player manual: searchable, generated from the game's own data | none |
 | Log | G | The latest events on the place (the Board, Log page) | none |
+| Field Guide | I | The player manual: searchable, generated from the game's own data | none |
 <!-- /gen:drawers -->
 
 ### Pages inside the panels
@@ -304,17 +304,17 @@ Letters open panels only in the Diorama camera and not while a tool is armed or 
 | Key | What it does |
 | --- | --- |
 | B | Open or close Build: Stake out buildings, wells, walls and paths; the starter compound and the goals. |
-| F | Open or close Family: Everyone on the place: health, work, kin, dogs, housing. |
+| P | Open or close Projects: What is being built, who works on it, what it waits for. |
 | S | Open or close Supplies: Food, stores, orders, the farm. |
 | T | Open or close Utilities: Water, power, fuel and heat. |
 | L | Open or close Land: Parcels to buy, boundaries, the lay of the land. |
-| D | Open or close Defense: Walls, gates, watch, rules for visitors. |
+| F | Open or close Family: Everyone on the place: health, work, kin, dogs, housing. |
 | O | Open or close Outside: The county, neighbors, the road, the news. |
-| P | Open or close Projects: What is being built, who works on it, what it waits for. |
+| D | Open or close Defense: Walls, gates, watch, rules for visitors. |
 | Y | Open or close Years: The family chronicle, season by season. |
 | N | Open or close Board: The clipboard: vitals, the wave clock, what is different today, the radio, the log. |
-| I | Open or close Field Guide: The player manual: searchable, generated from the game's own data. |
 | G | Open or close Log: The latest events on the place (the Board, Log page). |
+| I | Open or close Field Guide: The player manual: searchable, generated from the game's own data. |
 | Esc | Close the top thing that is up: a tool, a card, a window, the camera mode, the View box, then the open drawer. One press closes one thing. |
 | Tab | Bring back the last drawer (or close the open one). |
 | M | Open or close the Shop and money. |
@@ -1716,6 +1716,12 @@ Hostile crews arrive in **waves** on a schedule you can read: quiet, then warnin
 
 Each wave grows with the collapse. A well-defended place draws a somewhat larger and better-equipped crew, but defense is never worse than none: every defensive element adds to the odds.
 
+### After a wave, and word getting out
+
+When a wave is **held** (the line stood), the crews pull back: raids and threat rolls at the gate pause for a rebuilding window of a few weeks, longer after a bigger wave, and the next wave is pushed to the end of it if it was due sooner. A wave that broke the line starts no window. The Board's wave card shows the days left.
+
+A place that is hard to get at, fed, on good terms with its neighbors and has a bed to spare is talked about on the county road. Now and then a family walks up and a normal arrival card appears with a line saying they heard of the place. They go through the same questions, trial stay and vetting as any stranger, so an insider can still be among them. It happens more when you have lost people and still have room, never when you are out of beds, short of food or just raided, and is capped at a few families a year. Cozy is kinder; Hardcore gets a shorter window and fewer, slower arrivals.
+
 ### At the gate
 
 When someone arrives, a card asks what to do. The choices you see depend on who they are. Some can be talked to; a crew under a white flag has its own choices; a crew that is spotted early may be scouts.
@@ -2063,7 +2069,7 @@ A world that does not recover brings new threats each year (see *Disasters and t
 
 At the hamlet stage the household can hold votes on house rules. Joiners choose where to stay: a spare bed, a rig, a modular home or a place you build.
 
-**Founded.** A place is founded when it has been lived on for 25 years, three generations of the family are alive on it, at least three people sit at the table, and it has fed itself for 365 days in a row. The Years drawer shows how many of those four marks you have. When all four are met (between eras, never over a raid or a decision) the front page reads "The place is founded": your final grade and the best lines of the chronicle. It adds 150 points to the dynasty score, plus 100 more for an A or 50 for a B. Choose **Retire and continue** and the game goes on exactly as it was; the card does not come back. A wipe still ends the line.
+**Founded.** A place is founded when it has been lived on for 25 years, three generations of the family are alive on it, at least three people sit at the table, and it has fed itself for 365 days in a row. "Feeding itself" is judged over the year, not the day: winter days with nothing coming in do not count against you while the year's harvest, meat and livestock cover at least 85 percent of what the table eats, and a long streak survives a bad stretch until the year's average falls under 80 percent. The Years drawer shows how many of those four marks you have. When all four are met (between eras, never over a raid or a decision) the front page reads "The place is founded": your final grade and the best lines of the chronicle. It adds 150 points to the dynasty score, plus 100 more for an A or 50 for a B. Choose **Retire and continue** and the game goes on exactly as it was; the card does not come back. A wipe still ends the line.
 
 **Era epilogues.** Each era ends with a line in the chronicle written for that disaster, how the world ended up (back, thinner or never) and the era's grade, not the same sentence every time. An era that closes with an A pays 40 dynasty points and a B pays 15; an era in which the world only came back thinner pays a quarter more, and one where it never came back pays half again. The payoff is points only: nothing is added to the stores and no threat changes.
 

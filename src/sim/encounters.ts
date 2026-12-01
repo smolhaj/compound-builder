@@ -32,6 +32,7 @@ import { HOSTILE, WAVE, crewFactor, lullOf, kitLevel, nextWaveDay, waveEndDay, p
 import { adaptation, adaptedHeads, defensiveStrength, adaptLevel, ADAPT, belowExtra, cadenceFactor, findBonus, followDays, probeHeads, probes, sinceHit, torchBonus, whyBigger } from './adaptive';
 import { logGate } from './nag';
 import { daysOfFood } from './needs';
+import { recoverDay, inCalm, noteWave, wordDay, type Recover } from './recovery';
 import { forewarned } from './radio';
 import { gearPosture } from './gear';
 import { domeRead } from './dome/watched';
@@ -380,6 +381,8 @@ export interface GateState {
   waves?: WaveState;
   /** Seasonal encounters and the chains that carry state forward (sim/seasonalEncounters.ts; save v119). Absent: none yet. */
   seasonal?: import('./seasonalEncounters').SeasonalState;
+  /** Attrition recovery (sim/recovery.ts): the rebuilding window after a held wave and the families who come because word got out. Absent before v118. */
+  recover?: Recover;
 }
 
 export function newGate(seed: number): GateState {
@@ -545,6 +548,7 @@ export function gateDay(s: GameState): Encounter | null {
   g.respect = (g.respect ?? 0) * 0.995;   // a reputation fades (half in ~4½ months)
   for (const line of trialDay(s)) log(s, line);
   if (g.comeBack && day > g.comeBack.until) g.comeBack = null;
+  { const rl = recoverDay(s, day); if (rl) log(s, rl); }
   // one card at a time: nothing new while one is up, or while a raid is on its way to the gate (it takes the gate at its hour)
   if (g.pending || g.incoming) return null;
   // the line is alive but the children are fostered: nobody home to answer the gate, so no cards queue until someone is back
@@ -561,7 +565,8 @@ export function gateDay(s: GameState): Encounter | null {
   const p = postureOf(s);
   // the siege-wave clock (sim/waves.ts): signs on the road before a wave, and the wave itself on its day
   const wv = g.waves, lawOff = d.tracks.law < WAVE.LAW_END;
-  const due0 = wv && lawOff ? nextWaveDay(s.seed, Math.floor(d.hitAt), wv, lullOf(d)) : Infinity;
+  const calmEnd = g.recover?.calmUntil ?? 0;
+  const due0 = wv && lawOff ? Math.max(nextWaveDay(s.seed, Math.floor(d.hitAt), wv, lullOf(d)), calmEnd) : Infinity;
   const due = due0 >= waveEndDay(d) ? Infinity : due0; // a Standard civil war's front has stalemated: no more waves
   const left = due - day;
   if (wv && left >= 1 && left <= WAVE.WARN) { const sign = warningSign(left, s.neighbors.some(n => n.radio && n.status === 'home') || (s.stock.sw_radio ?? 0) > 0); if (sign) log(s, sign); }
@@ -571,6 +576,11 @@ export function gateDay(s: GameState): Encounter | null {
   if (wv && phaseOf(day, due) === 'arriving') {
     const rw = mulberry32(s.seed * 4231 + day * 29 + 3);
     for (let i = 0; i < 16 && !waveKind; i++) { const k = whoComes(s, p, rw); if (HOSTILE.has(k) || isExtraRaid(k)) waveKind = k; }
+  }
+  // word gets out (sim/recovery.ts): a hard, fed place with a bed to spare draws the occasional family; an ordinary arrival card
+  if (!waveKind && !(wv && left >= 1 && left <= WAVE.WARN)) {
+    const wd = wordDay(s, day, p);
+    if (wd) { g.pending = wd; return wd; }
   }
   if (!waveKind) {
     if (g.next < 0) g.next = day + Math.round(cadence(s, p) * (0.4 + 0.6 * r()));
@@ -588,6 +598,8 @@ export function gateDay(s: GameState): Encounter | null {
     if (HOSTILE.has(kind) || isExtraRaid(kind)) return null;
     if (left >= 1 && left <= WAVE.WARN) return null;
   }
+  // the rebuilding window (sim/recovery.ts): after a held wave the crews pull back, so no raid or threat roll reaches the gate
+  if (inCalm(s, day) && (HOSTILE.has(kind) || isExtraRaid(kind))) return null;
   const e = makeThreat(kind, r, `e${s.nextId++}`, day, s);
   // a crew that looked the place over from the county road (sim/roadPassers.ts) comes in as the crew it saw
   if (markProbe && mk0) {
@@ -628,6 +640,7 @@ export function gateDay(s: GameState): Encounter | null {
     e.adapt = Math.max(e.adapt ?? 0, kitLevel(n, ds, w)) || undefined;
     e.title = `Wave ${n}: ${e.title[0].toLowerCase()}${e.title.slice(1)}`;
     wv.n = n; wv.last = day;
+    noteWave(s, e.size, day);
     // (raid fairness) wave 1 on Standard against a place with no defense is a scare, not a wipe: it opens with a demand (below), or is cut to a handful
     if (gentleFirstWave(n, d.difficulty, ds)) {
       gentle = true;

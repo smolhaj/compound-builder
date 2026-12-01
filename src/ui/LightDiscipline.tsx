@@ -15,7 +15,7 @@ const btn = (on = false): CSSProperties => ({ padding: '4px 9px', borderRadius: 
 const row: CSSProperties = { display: 'flex', justifyContent: 'space-between', gap: 8, padding: '2px 0' };
 const REASON = { manual: 'switched on by you', stealth: 'full stealth', dusk: 'every-dusk routine', warned: 'a warning sign', away: 'the empty place left dark' } as const;
 
-export function LightDiscipline() {
+export function LightDiscipline({ bare = false }: { bare?: boolean } = {}) {
   const game = useGameStore(s => s.game);
   const st = useGameStore.getState();
   const lines = lightLinesOf(game);
@@ -27,8 +27,8 @@ export function LightDiscipline() {
   const money = useGameStore.getState().money;
   const away = giveAwayReadout(game), full = fullStealth(game), costs = stealthCosts(game);
   const tone = vis === 'dark' ? '#8fc98f' : vis === 'faint' ? '#d8c9a0' : '#e0907a';
-  return <div style={{ padding: '6px 0', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
-    <div style={{ fontWeight: 600, padding: '4px 0' }}>Light discipline</div>
+  return <div style={bare ? { padding: '2px 0' } : { padding: '6px 0', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+    {!bare && <div style={{ fontWeight: 600, padding: '4px 0' }}>Light discipline</div>}
     <div style={{ color: DIM, fontSize: 12, paddingBottom: 4 }} title="Part of the night-time suite. A lit compound is seen from the road, by neighbors and by scouts; raids and visitors follow. A dark one is safer, but work, cooking and the kids' mood suffer in rooms with no curtains.">Lit means seen; dark is safer but harder to live in.</div>
     <div style={row}><span>Seen from the road</span><span style={{ color: tone }}>{VISIBILITY_NAME[vis]} · raids ×{raidPressure(game).toFixed(2)}</span></div>
     {lines.filter(l => l.points > 0).map(l => <div key={l.id} style={row} title={l.note}><span style={{ color: DIM }}>{l.label} <i>({l.note})</i></span><span>{l.points > 0 ? `+${Math.round(l.points * 10) / 10}` : '0'}</span></div>)}

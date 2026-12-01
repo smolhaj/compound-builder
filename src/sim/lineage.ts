@@ -68,6 +68,9 @@ export interface Lineage {
   built: string[];
   /** Days in a row the place has grown what it eats (across eras, quiet years included). */
   selfFedDays: number;
+  /** A year-long decaying sum of the kcal grown and of the kcal the table needed; the streak above counts a day when the first covers the second (save v118, optional; `feedsItself`). */
+  fedGrown?: number;
+  fedNeed?: number;
   /** Children away with a neighbor household after the last adult died; the place is held for them (save v75; sim/orphans.ts). */
   wards: Ward[];
   /** The yearly threat in force, and the year it was last rolled (save v75; sim/threats.ts). */
@@ -95,6 +98,33 @@ export function award(L: Lineage, part: string, n: number): void {
   L.points += n;
   L.parts[part] = (L.parts[part] ?? 0) + n;
 }
+
+/** A day feeds itself at this share of the table's need (the Founded streak and the yearly score part). */
+export const SELF_FED_RATIO = 0.9;
+/** The year-long average passes at this share (a good farm's year hovers just under the day line: the bot's 12-field farm sat at 0.89 and the streak reset every winter). */
+export const SELF_FED_YEAR_RATIO = 0.85;
+/** A streak already running is held (neither counted nor reset) while the year-long average stays at or above this share: a short dip does not undo years. */
+export const SELF_FED_HOLD_RATIO = 0.8;
+/** Days of history (as a multiple of today's need) the year-long average needs before it is trusted over the day's own harvest. */
+export const SELF_FED_WARMUP = 60;
+/**
+ * Does the place feed itself today? The day's own harvest is lumpy (grain comes in on a few days, nothing in winter), so a bare
+ * day-by-day test reset the streak every winter and "feeds itself for a year" was never reached (long playtest 2026-12-01: 95 fed
+ * days in 40 years for a bot with three generations on the place). Each day the lineage folds the harvest and the table's need into
+ * a year-long decaying average (`fedGrown`, `fedNeed`, kept across eras and quiet years); a day passes when its own harvest covers
+ * the table or that average does. The streak still breaks when a short year drops the average under the line. Updates the average.
+ */
+export function feedsItself(s: GameState): boolean {
+  const f = s.food, L = s.lineage;
+  L.fedGrown = (L.fedGrown ?? 0) * (1 - 1 / 365) + f.producedKcal;
+  L.fedNeed = (L.fedNeed ?? 0) * (1 - 1 / 365) + f.needKcal;
+  if (f.needKcal <= 0) return false;
+  if (f.producedKcal >= f.needKcal * SELF_FED_RATIO) return true;
+  return L.fedNeed >= f.needKcal * SELF_FED_WARMUP && L.fedGrown >= L.fedNeed * SELF_FED_YEAR_RATIO;
+}
+
+/** After `feedsItself` said no: a running streak survives a year-long average still above the hold line. */
+export const holdsStreak = (s: GameState): boolean => s.lineage.selfFedDays > 0 && s.food.needKcal > 0 && (s.lineage.fedNeed ?? 0) >= s.food.needKcal * SELF_FED_WARMUP && (s.lineage.fedGrown ?? 0) >= (s.lineage.fedNeed ?? 0) * SELF_FED_HOLD_RATIO;
 
 export const newLineage = (family: string): Lineage => ({ family, era: 1, eras: [], settling: false, chronicle: [], milestones: [], points: 0, lastBirth: {}, mourned: [], day: -1, hitEra: 0, parts: {}, built: [], selfFedDays: 0, wards: [], threat: null, threatYear: -1, startedOnGrid: false, gridLeft: null, noteYear: -1, noteCount: 0 });
 
@@ -321,8 +351,7 @@ export function lineageDay(s: GameState): string[] {
   // the yearly small threats of a world that has not come back (sim/threats.ts)
   out.push(...threatsDay(s, say));
   // feeding yourselves (a streak, kept across eras)
-  const f = s.food;
-  L.selfFedDays = f.needKcal > 0 && f.producedKcal >= f.needKcal * 0.9 ? L.selfFedDays + 1 : 0;
+  L.selfFedDays = feedsItself(s) ? L.selfFedDays + 1 : holdsStreak(s) ? L.selfFedDays : 0;
   // what was built goes in the chronicle: the first of each notable kind
   for (const x of s.structures) if (!x.pre && isFinished(x) && !L.built.includes(x.kind) && (isHome(x.kind) || NOTABLE.test(x.kind))) {
     L.built.push(x.kind);
