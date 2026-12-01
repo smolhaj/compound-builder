@@ -11,7 +11,7 @@
  * A card nobody answers closes by itself after `CARD_DAYS` (a stretch of rations is the default for a famine year), so a headless run never hangs.
  */
 import type { GameState } from './state';
-import { dayIndex, calendarOf } from './state';
+import { calendarOf } from './state';
 import { climate } from './effects';
 import { seasons } from './regions';
 import { regionFor } from './climate';
@@ -20,7 +20,7 @@ import { defenseReport } from './defenseReport';
 import { smallFamilyOn } from './smallFamily';
 import { smallFamilyWarning } from './smallFamilyWarn';
 import { log } from './economy';
-import { ensureSurvival, survivalOf, rationK, quotaBoost, RATION_K, RATION_DAYS, QUOTA_DAYS, QUOTA_BOOST, type FamineLever, type SurvivalKind } from './survivalFx';
+import { ensureSurvival, survivalOf, rationK, quotaBoost, RATION_K, RATION_DAYS, type SurvivalKind } from './survivalFx';
 export * from './survivalFx';
 
 /** Days a card waits before it closes by itself. */
