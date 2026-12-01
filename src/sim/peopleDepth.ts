@@ -142,7 +142,7 @@ export const moodAlert = (morale: number): number => morale >= MOOD_MID ? 1 : 0.
 /** One line for the Family drawer: how the house feels in a phrase. */
 export function moodLine(s: GameState): { text: string; tone: 'good' | 'warn' | 'bad' | undefined } {
   const ms: number[] = [];
-  s.people.forEach((p, i) => { const n = s.personState[i]?.needs; if (n && n.died == null && !n.taken && !n.left) ms.push(n.morale); });
+  s.personState.forEach(ps => { const n = ps.needs; if (n && n.died == null && !n.taken && !n.left) ms.push(n.morale); });
   if (!ms.length) return { text: '', tone: undefined };
   const avg = ms.reduce((a, b) => a + b, 0) / ms.length;
   const midCount = ms.filter(m => m < MOOD_MID && m >= MOOD_LOW).length, lowCount = ms.filter(m => m < MOOD_LOW).length;
