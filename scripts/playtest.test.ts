@@ -310,7 +310,7 @@ export const DOME_LOG: { tier: string | null; kind: string | null; staked: boole
 const passiveLog = { placed: 0, orders: 0, crews: 0 };
 
 /** Best Settle-in count a run reached (and what was still missing), and the day the peace-year projects first opened (-1: never). */
-const midBest = { done: 0, missing: '', open: -1, fedMax: 0, fedDays: 0, days: 0, rawRun: 0, rawMax: 0 };
+const midBest = { done: 0, missing: '', open: -1, fedMax: 0, fedDays: 0, days: 0, rawRun: 0, rawMax: 0, prev: 0 };
 export function play(strat: Strategy, kind: DisasterKind, seed: number, peace: 'short' | 'medium', site: Site = CLASSIC, years = 0, afterHit = 0): RunResult & { s: GameState } {
   // (LIFESTYLE=weekend plays the weekender: the family in town on weekdays, the move-in card, the road home; TOWN=rent sells the town house at setup and rents; BELT=1 tightens the belt from day one)
   const life = process.env.LIFESTYLE as Lifestyle | undefined;
@@ -554,7 +554,7 @@ export function play(strat: Strategy, kind: DisasterKind, seed: number, peace: '
     watchHarvest(s);
     tallyDeaths(false);
     HOOKS.day?.(s, day);
-    if (s.food.needKcal > 0) { midBest.days++; midBest.fedMax = Math.max(midBest.fedMax, s.lineage.selfFedDays); if (feedsItself(s)) midBest.fedDays++; midBest.rawRun = s.food.producedKcal >= s.food.needKcal * 0.9 ? midBest.rawRun + 1 : 0; midBest.rawMax = Math.max(midBest.rawMax, midBest.rawRun); if (process.env.FEDLOG && day % 90 === 0) appendFileSync(process.env.FEDLOG, `d${day} y${Math.floor(day / 365)} era${s.lineage.era} stDays ${s.stats.days} ratio ${(s.stats.grownYear / Math.max(1, s.stats.needYear)).toFixed(2)} today ${(s.food.producedKcal / Math.max(1, s.food.needKcal)).toFixed(2)} streak ${s.lineage.selfFedDays} pantryDays ${Math.round(daysOfFood(s))} fields ${s.structures.filter(x => x.kind === "field" && isFinished(x)).length}/${s.structures.filter(x => x.kind === "field").length} live ${livingCount(s)} money ${Math.round(s.money)} seed ${s.stock.seed}\n`); }
+    if (s.food.needKcal > 0) { midBest.days++; midBest.fedMax = Math.max(midBest.fedMax, s.lineage.selfFedDays); if (feedsItself(s)) midBest.fedDays++; if (process.env.FEDLOG && s.lineage.selfFedDays === 0 && midBest.prev > 20) appendFileSync(process.env.FEDLOG, `RESET d${day} was ${midBest.prev} need ${Math.round(s.food.needKcal)} prod ${Math.round(s.food.producedKcal)} avgG ${Math.round(s.lineage.fedGrown ?? 0)} avgN ${Math.round(s.lineage.fedNeed ?? 0)}\n`); midBest.prev = s.lineage.selfFedDays; midBest.rawRun = s.food.producedKcal >= s.food.needKcal * 0.9 ? midBest.rawRun + 1 : 0; midBest.rawMax = Math.max(midBest.rawMax, midBest.rawRun); if (process.env.FEDLOG && day % 90 === 0) appendFileSync(process.env.FEDLOG, `d${day} y${Math.floor(day / 365)} era${s.lineage.era} stDays ${s.stats.days} ratio ${((s.lineage.fedGrown ?? 0) / Math.max(1, s.lineage.fedNeed ?? 1)).toFixed(2)} today ${(s.food.producedKcal / Math.max(1, s.food.needKcal)).toFixed(2)} streak ${s.lineage.selfFedDays} pantryDays ${Math.round(daysOfFood(s))} fields ${s.structures.filter(x => x.kind === "field" && isFinished(x)).length}/${s.structures.filter(x => x.kind === "field").length} live ${livingCount(s)} money ${Math.round(s.money)} seed ${s.stock.seed}\n`); }
     if (HOOKS.halt?.(s)) break;
     // (checked after the day's tally; a death at the gate is tallied the next midnight)
     // (a line whose children were fostered by a neighbor (sim/orphans.ts) has an empty roster but is alive: that is an outcome, not a bug)
@@ -655,7 +655,7 @@ describe.skipIf(process.env.PLAYTEST !== 'long')('the long game', () => {
     for (const [strat, region] of runs) {
       if (process.env.SEEDS && !process.env.SEEDS.split(',').includes(String(seed))) { seed++; continue; }
       const kind = (['grid_down', 'pandemic', 'financial', 'drought', 'wildfire', 'cyberattack'] as DisasterKind[])[seed % 6];
-      const r = play(strat, kind, seed, 'short', siteFor(seed, region), 40);
+      const r = play(strat, kind, seed, 'short', siteFor(seed, region), Number(process.env.LONG_YEARS ?? 40));
       const s = r.s, L = s.lineage;
       const living = s.people.filter((_, i) => s.personState[i].needs.died == null);
       const total = s.people.filter((_, i) => !s.personState[i].needs.left).length;

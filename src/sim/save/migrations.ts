@@ -85,6 +85,8 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   115: s => ({ ...s, version: 116 }),
   // 116 to 117: optional GameState.wealth (carrying cost of idle cash, guard overhead, freight / hired guns / buy-outs; sim/lastResort.ts) and Guard.until (a hired gun's term): absent means nothing taken or bought; nothing to back-fill
   116: s => ({ ...s, version: 117 }),
+  // 117 to 118: optional Lineage.fedGrown / fedNeed (the year-long average behind the self-fed streak; sim/lineage.ts feedsItself): absent means the average starts from nothing
+  117: s => ({ ...s, version: 118 }),
   97: s => ({ ...s, version: 98 }),
   // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
   95: s => ({ ...s, version: 96 }),

@@ -187,18 +187,29 @@ describe('the long game, v73', () => {
     live(g, 366);
     expect(g.lineage.selfFedDays).toBeGreaterThanOrEqual(365);
     expect(g.lineage.milestones).toContain('self_fed_year');
-    g.food.producedKcal = 100;
+    g.food.producedKcal = 100;                  // one bad day is a dip in the year's average, not the end of the streak
     live(g, 1);
+    expect(g.lineage.selfFedDays).toBeGreaterThan(365);
+    live(g, 400);                                // a year of failed harvests is
     expect(g.lineage.selfFedDays).toBe(0);
   });
 
   it('a lumpy harvest does not break the streak while the year-long average covers the table', () => {
     const g = newGame(5);
-    g.food.needKcal = 1000; g.food.producedKcal = 0;           // a winter day: nothing comes in today
-    g.stats.days = 200; g.stats.needYear = 1000 * 200; g.stats.grownYear = 1000 * 200 * 1.1;
-    live(g, 366);
+    g.food.needKcal = 1000;
+    for (let d = 0; d < 460; d++) { g.food.producedKcal = d % 10 === 0 ? 11000 : 0; live(g, 1); }   // one big harvest day in ten: 1,100 a day on average
     expect(g.lineage.selfFedDays).toBeGreaterThanOrEqual(365);
-    g.stats.grownYear = 1000 * 200 * 0.6;                       // the year ran short
+    for (let d = 0; d < 400; d++) { g.food.producedKcal = d % 10 === 0 ? 5000 : 0; live(g, 1); }    // a short year: 500 a day
+    expect(g.lineage.selfFedDays).toBe(0);
+  });
+
+  it('a running streak holds through a dip above the hold line and breaks below it', () => {
+    const g = newGame(5);
+    g.food.needKcal = 1000; g.food.producedKcal = 0;
+    g.lineage.fedNeed = 1000 * 300; g.lineage.fedGrown = 1000 * 300 * 0.82; g.lineage.selfFedDays = 40;
+    live(g, 1);
+    expect(g.lineage.selfFedDays).toBe(40);
+    g.lineage.fedGrown = 1000 * 300 * 0.6;
     live(g, 1);
     expect(g.lineage.selfFedDays).toBe(0);
   });
