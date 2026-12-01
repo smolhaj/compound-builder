@@ -21,6 +21,7 @@ import { pluralize } from './words';
 import { roadNote } from './stalls';
 import { midGoals, midOpen } from './midGoals';
 import { peaceGoals, peaceOpen } from './peaceProjects';
+import { pantryLow, spendItPlan, spendItText } from './spendIt';
 
 export type TodoTone = 'bad' | 'warn' | 'info';
 export type TodoKind = 'alarm' | 'goal' | 'next';
@@ -70,6 +71,7 @@ export function actKey(a: GoalAct | undefined): string {
     case 'select': return `select:${a.id}`;
     case 'shop': return `shop:${a.tab}`;
     case 'open': return `open:${a.right}:${a.supplies ?? ''}`;
+    case 'spendIt': return 'spendIt';
     case 'order': return `order:${a.lines.map(l => `${l.material}x${l.qty}`).join(',')}`;
     case 'crew': return `crew:${a.id}`;
     case 'hookup': return `hookup:${a.what}`;
@@ -132,6 +134,13 @@ export function openingHour(s: GameState): boolean {
 export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
   const board = ctx.board ?? compoundBoard(s, ctx.drive);
   const alarms = boardAlarms(s, board);
+  // the pantry early warning (sim/spendIt.ts): about 90 days out the shelf and the trusted harvest run short; a food alarm above already says it
+  if (!alarms.some(a => a.id === 'alarm:food')) {
+    const low = pantryLow(s);
+    if (low) alarms.push({ id: 'alarm:pantry', kind: 'alarm', tone: 'warn', title: `The pantry runs short in about ${pluralize(low.runOutDays, 'day')}`,
+      sub: 'The shelf and the harvest you can count on will not last. Top it up while the trucks run.',
+      act: low.lines.length ? fix({ type: 'order', lines: low.lines }, s, `Top up the pantry (${usdShort(low.usd)})`) : { label: 'Open food shelf', act: { type: 'shop', tab: 'food' } } });
+  }
 
   // the goal: the disaster's chain while it is up (and not folded back), else the first-hour goals unless the player closed them
   const chain = feltChain(s), chainUp = !!chain && ctx.feltOff !== s.disaster.kind;
@@ -156,6 +165,10 @@ export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
     const r = suggestionRow(x, s);
     if (r) nextRows.push({ row: r, urgency: x.urgency });
   }
+  // "Spend it now": the warning is up and the cash is large (sim/spendIt.ts); the list and the total are on the button's note
+  { const bundle = spendItPlan(s);
+    if (bundle) nextRows.push({ urgency: 95, row: { id: 'next:spend_it', kind: 'next', tone: 'warn', title: 'Trouble is coming and the cash is idle', sub: 'Turn it into food, water, a first gun and a guard while the shop is open.',
+      act: { label: `Spend it now (${usdShort(bundle.total)})`, act: { type: 'spendIt' }, note: spendItText(bundle) } } }); }
   nextRows.sort((a, b) => b.urgency - a.urgency);
 
   // assemble: alarms (at most two, so the goal still shows), the goal, the rest; no two rows share a click or a title
