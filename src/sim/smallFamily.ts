@@ -16,7 +16,6 @@ import type { GameState } from './state';
 import type { Encounter, EncounterKind } from './encounters';
 import { isFinished } from './construction';
 import { BUNKER_ENTRANCES } from './bunkerEntrances';
-import { diffOf } from './difficulty';
 
 export const SMALL = {
   /** At most this many able adults is a small family. */
