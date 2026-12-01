@@ -92,7 +92,7 @@ describe('dome pricing (docs/design/dome_pricing.md)', () => {
         expect(k.permitUsd).toBeGreaterThanOrEqual(Math.round(build * PERMIT_SHARE / 1000) * 1000); last = k.permitUsd;
       }
     }
-    // 100 ft glass ($13.6M) now pays its floor of $350k; the 240 ft one ($97M) about $970k; a 600 ft arcology about $39M against the old flat $15M
+    // 100 ft glass ($13.6M) now pays its floor of $350k; the 240 ft one ($97M) about $970k; a 600 ft arcology about $39M (1,340 ft: $215M) against the old flat $15M
     expect(domeCost('glass', 10).permitUsd).toBe(TIER.glass.permitFee);   // the smallest glass dome sits on the floor
     expect(domeCost('glass', 24).permitUsd).toBeGreaterThan(domeCost('glass', 10).permitUsd * 2);
     expect(domeCost('arcology', 60).permitUsd).toBeGreaterThan(2 * TIER.arcology.permitFee);

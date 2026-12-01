@@ -15,7 +15,7 @@ import { hurtKid } from './wildlife';
 import { frostChance } from './cold';
 import { falloutDay } from './nuclear';
 import { applyCasualties } from './battle';
-import { kindOfCells, sizesOf } from './dome/tiers';
+import { kindOfCells, sizesOf, TIER } from './dome/tiers';
 import type { Battle } from './battleTypes';
 
 const DIFFS: Difficulty[] = ['cozy', 'standard', 'hardcore'];
@@ -143,5 +143,12 @@ describe.each(DIFFS)('%s: every outside threat is turned back under a standing a
     let c = place(6, diff, 'bare'); Object.assign(c.stock, { canned: 0, staples: 0, frozen: 0, fresh: 0 });
     for (let d = 0; d < 40; d++) c = step(c, 1);
     expect(c.personState.some(ps => ps.needs.hunger > 5000 || ps.needs.died != null)).toBe(true);
+  });
+  it('the largest arcology (134 cells, the whole 40 acres) feeds and waters everyone under it for a month too', () => {
+    let g = under(6, diff, kindOfCells('arcology', TIER.arcology.maxCells)); g.structures = g.structures.filter(s => s.id !== 'sol'); g.utilities.fittings = [];
+    expect(domeCover(g)).not.toBeNull();
+    Object.assign(g.stock, { canned: 0, staples: 0, frozen: 0, fresh: 0, fuel: 0, meds: 0 });
+    for (let d = 0; d < 30; d++) { g = step(g, 1); g.stock.canned = 0; g.stock.staples = 0; g.stock.frozen = 0; g.stock.fresh = 0; }
+    for (const ps of g.personState) { if (ps.needs.died != null) expect(['starvation', 'thirst']).not.toContain(ps.needs.cause); expect(ps.needs.hunger).toBeLessThan(5000); }
   });
 });
