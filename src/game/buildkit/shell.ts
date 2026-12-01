@@ -163,6 +163,8 @@ export class Parts {
   /** Services the building has (interiors change: faucets, lights, fridge, flush toilet). */
   readonly opts: BuildOpts;
   constructor(seed = 1, opts: BuildOpts = {}) { this.rnd = rng(seed); this.opts = opts; }
+  /** Optional re-keying of every piece's (layer, material) before it is collected: a dome folds pieces that share a material into one mesh (fewer draw calls). */
+  remap?: (layer: BuildLayer, m: KitMaterialId) => [BuildLayer, KitMaterialId];
   readonly map = new Map<string, THREE.BufferGeometry[]>();
   readonly colliders: Collider[] = [];
   /** The solid ground-floor pieces placed so far (building frame, before the offset): decor that stands on a sill checks them. */
@@ -174,6 +176,7 @@ export class Parts {
   add(m: KitMaterialId, g: THREE.BufferGeometry, layer: BuildLayer = this.layer): void {
     if (m === 'food_slot') { this.foodSlots.push(readFoodSlot(g, this.ox, this.oz)); g.dispose(); return; }
     if (m === 'sick_slot') { this.sickSlots.push(readSickSlot(g, this.ox, this.oz)); g.dispose(); return; }
+    if (this.remap) [layer, m] = this.remap(layer, m);
     const k = `${layer}|${m}`;
     let l = this.map.get(k);
     if (!l) this.map.set(k, l = []);

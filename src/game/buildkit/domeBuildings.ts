@@ -407,6 +407,25 @@ export function domeLayerFractions(tier: DomeTier): (stage: number, f: number, s
   };
 }
 
+/**
+ * Draw-call folding for a dome (perf budget): the shell, the airlocks' openings and the crown pieces are built under several layers, but a layer is only timing
+ * (construction, cutaway and x-ray treat walls, openings and roof alike), so pieces of one material share one mesh: openings join the walls, panel pieces of the roof
+ * join the walls, glaze (the shell's panes, the door windows) joins the roof's glaze mesh, and the concrete of the walls and the control block joins the foundation's.
+ */
+const GLAZE: ReadonlySet<KitMaterialId> = new Set<KitMaterialId>(['arcology', 'dome_polycarb', 'dome_glass']);
+export function domeRemap(tier: DomeTier): (layer: BuildLayer, m: KitMaterialId) => [BuildLayer, KitMaterialId] {
+  const glaze: KitMaterialId = tier === 'geodesic' ? 'dome_polycarb' : tier === 'glass' ? 'dome_glass' : 'arcology';
+  return (layer, m) => {
+    if (tier === 'earthen') return [layer, m];
+    if (m === 'glass' && (layer === 'openings' || layer === 'walls')) return ['roof', glaze];
+    if (GLAZE.has(m) && (layer === 'walls' || layer === 'openings')) return ['roof', m];
+    if (layer === 'openings') return ['walls', m];
+    if (layer === 'roof' && !GLAZE.has(m)) return ['walls', m];
+    if (m === 'concrete' && (layer === 'walls' || layer === 'interior')) return ['foundation', m];
+    return [layer, m];
+  };
+}
+
 // ── the four builders ──
 
 function earthen(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Group {
@@ -446,6 +465,7 @@ function earthen(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Group 
 /** The shared build of a triangulated dome (geodesic and arcology). */
 function triShell(def: KitPieceDef, tier: 'geodesic' | 'arcology', seed: number, opts: BuildOpts, N: number, panelMat: 'dome_polycarb' | 'arcology', frameMat: 'aluminum' | 'steel'): THREE.Group {
   const p = new Parts(seed, opts), L = LOOK[tier], R = def.cellsX * CELL / 2 - 0.03 - bermU(tier), y0 = L.stem, g = opts.ground ?? (() => 0);
+  p.remap = domeRemap(tier);
   const rim = (a: number) => g(R * Math.sin(a), R * Math.cos(a));
   const nWall = Math.max(36, Math.min(detailTier() === 'high' ? 88 : 48, Math.round(R * 14)));
   p.layer = 'stakes';
@@ -582,6 +602,7 @@ function arcology(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Group
 
 function glass(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Group {
   const p = new Parts(seed, opts), L = LOOK.glass, R = def.cellsX * CELL / 2 - 0.03, y0 = L.stem, g = opts.ground ?? (() => 0);
+  p.remap = domeRemap('glass');
   const rim = (a: number) => g(R * Math.sin(a), R * Math.cos(a));
   const M = 32, P = 8;                       // meridians and parallels
   const centre: Pt3 = [0, y0, 0];
