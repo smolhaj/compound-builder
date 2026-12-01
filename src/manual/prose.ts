@@ -497,7 +497,7 @@ Once the shops are gone, barter prices follow your region's calendar as well as 
 
 ### Favors and debts
 
-A household remembers who owes whom. Dealing generously, or helping a neighbor in a bad way, leaves them owing you; help they bring you unasked leaves you owing them half its worth. **Call in a favor** (a work party, or canned food when your table is thin; once every two weeks) spends what they owe. **Repay** settles a debt in goods. Balances fade by half in about a year. A debt left over two months cools a household a point a week, never to the point of enmity, and the Board tells you when one is coming due.
+A household remembers who owes whom. Dealing generously, or helping a neighbor in a bad way, leaves them owing you; help they bring you unasked leaves you owing them half its worth. **Call in a favor** (a work party, or canned food when your table is thin; once every two weeks) spends what they owe. **Repay** settles a debt in goods. Balances fade by half in about a year. A debt left over two months cools a household a point a week (and they say so only a few times a year), never to the point of enmity, and the Board tells you when one is coming due.
 
 ### When the trouble comes
 
@@ -505,7 +505,7 @@ After a raid, pact members and friends within eight miles come the next day with
 
 ### Debts that turn bitter
 
-A big debt left alone for a long time can sour a household for good, but never in a day. Once you owe a household about $250 or more, and have owed it for about four months, it starts to say so (a line in the log and on the Compound Board). Two weeks later it asks for the money by a date, three weeks off. **Repay** in goods, or **Parley** (go over and talk it down; a good negotiator helps, and you can try again in a week) puts it right and buys you another month. Let the date pass and the household turns hostile: it will not swap with you, it sends no relief when you are in trouble, now and then something goes missing in the night (goods or a goat, never more than they say you owe, and what they take comes off the debt; the dogs and the watch may see them off), and its men may ride with a raiding crew. Pay most of it, or parley, and they make peace. Nobody gets in to steal under a standing, powered arcology. When the head of the family dies, every favor and debt with the neighbors is cut in half.
+A big debt left alone for a long time can sour a household for good, but never in a day. Once you owe a household about $250 or more, and have owed it for about four months, it starts to say so (a line in the log and on the Compound Board). Two weeks later it asks for the money by a date, three weeks off. **Repay** in goods, or **Parley** (go over and talk it down; a good negotiator helps, and you can try again in a week). A won parley takes a quarter off the debt and the household lets the rest lie for about five months before it starts to bring it up again. The Neighbors panel gives the date the money is wanted by. Let the date pass and the household turns hostile: it will not swap with you, it sends no relief when you are in trouble, now and then something goes missing in the night (goods or a goat, never more than they say you owe, and what they take comes off the debt; the dogs and the watch may see them off), and its men may ride with a raiding crew. Pay most of it, or parley, and they make peace. Nobody gets in to steal under a standing, powered arcology. When the head of the family dies, every favor and debt with the neighbors is cut in half.
 
 ### Word of mouth
 
