@@ -99,6 +99,8 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   122: s => ({ ...s, version: 123 }),
   // 123 to 124: optional Lineage.established (the Established tier, sim/founded.ts): absent means not yet; nothing to back-fill
   123: s => ({ ...s, version: 124 }),
+  // 124 to 125: optional Lineage.heirlooms and Lineage.epilogues (legacy depth, sim/legacyDepth.ts): absent means none kept yet; nothing to back-fill
+  124: s => ({ ...s, version: 125 }),
   97: s => ({ ...s, version: 98 }),
   // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
   95: s => ({ ...s, version: 96 }),

@@ -463,6 +463,7 @@ function holdsLine(s: GameState, id: ChainId): string {
     case 'wool': return `Wool ${f(held(s, 'wool'))} lb, yarn ${f(held(s, 'yarn'))} lb, blankets ${Math.floor(held(s, 'blanket'))}`;
     case 'light': return `Lard ${f(foodUnits(s, 'lard'))} pails, candles ${f(held(s, 'candles'))} dozen`;
     case 'iron': return `Broken tools ${readKit(s).items.filter(t => t.cond <= 0).length}, hardware ${f(s.stock.hardware)} kits`;
+    case 'village': return `Mittens ${Math.floor(held(s, 'mittens'))} pairs, boots resoled ${Math.floor(held(s, 'boots'))} pairs, worn tools ${readKit(s).items.filter(t => t.cond > 0 && t.cond < 0.5).length}`;
   }
 }
 /** Every chain with each step's state, for the Trade and production panel. */
