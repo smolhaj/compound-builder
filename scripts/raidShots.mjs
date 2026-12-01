@@ -32,7 +32,7 @@ mkdirSync(outDir, { recursive: true });
 const SCEN = {
   ram: { stance: 'defend', kind: 'gang', size: 12, temper: 'hard', method: 'ram', need: ['breach'], beats: ['approach', 'wallhit', 'ram', 'house', 'grave'] },
   charge: { stance: 'defend', kind: 'gang', size: 12, temper: 'hard', method: 'charge', need: ['breach'], beats: ['wallhit', 'charge', 'house'] },
-  flag: { stance: 'parley', kind: 'militia', size: 8, temper: 'hard', need: ['flag'], beats: ['flag', 'approach'] },
+  flag: { stance: 'flag_pay', kind: 'gang', size: 8, temper: 'hard', need: ['flag'], beats: ['flag', 'approach'] },
   fire: { stance: 'defend', kind: 'gang', size: 10, temper: 'hard', need: ['fire'], beats: ['fire', 'wallhit'] },
   cover: { stance: 'cover', kind: 'gang', size: 8, temper: 'hard', need: [], beats: ['approach', 'cover'] },
   hold: { stance: 'defend', kind: 'looters', size: 6, temper: 'desperate', need: [], beats: ['approach', 'wallhit', 'grave', 'clean'] },
