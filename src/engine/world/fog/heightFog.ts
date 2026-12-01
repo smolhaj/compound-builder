@@ -178,7 +178,12 @@ export const HEIGHT_FOG_GLSL = /* glsl */`
     float tau = 0.0;
     if ( uHFogA.y > 1e-4 ) tau += hfBelow( cameraPosition.y, hfW.y, hfL, uHFogA.x, uHFogA.z, uHFogA.y * max( hfNA, 0.0 ) );
     if ( uHFogB.y > 1e-4 ) tau += hfBelow( - cameraPosition.y, - hfW.y, hfL, - uHFogB.x, uHFogB.z, uHFogB.y * max( hfNB, 0.0 ) );
-    gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor * uHFogC.rgb, 1.0 - exp( - tau ) );
+    // the mist carries a little of what it covers (the hue of the leaf or the grass behind it, clamped), so a wet valley is a veil over green and ochre,
+    // not a flat gray sheet: a third of the surface's hue at the surface's own brightness ratio
+    vec3 hfM = fogColor * uHFogC.rgb;
+    vec3 hfHue = clamp( gl_FragColor.rgb / max( dot( gl_FragColor.rgb, vec3( 0.3, 0.55, 0.15 ) ), 0.03 ), 0.45, 2.0 );
+    hfM = mix( hfM, hfM * hfHue, 0.35 );
+    gl_FragColor.rgb = mix( gl_FragColor.rgb, hfM, 1.0 - exp( - tau ) );
   }
   // aerial perspective: the far haze takes the sky's color in this view direction (warm and bright toward the sun, cool away from it)
   if ( uAeF.w > 0.0 ) {
