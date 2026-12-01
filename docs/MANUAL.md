@@ -2003,6 +2003,54 @@ After a raid, pact members and friends within eight miles come the next day with
 
 A big debt left alone for a long time can sour a household for good, but never in a day. Once you owe a household about $250 or more, and have owed it for about four months, it starts to say so (a line in the log and on the Compound Board). Two weeks later it asks for the money by a date, three weeks off. **Repay** in goods, or **Parley** (go over and talk it down; a good negotiator helps, and you can try again in a week). A won parley takes a quarter off the debt and the household lets the rest lie for about five months before it starts to bring it up again. The Neighbors panel gives the date the money is wanted by. Let the date pass and the household turns hostile: it will not swap with you, it sends no relief when you are in trouble, now and then something goes missing in the night (goods or a goat, never more than they say you owe, and what they take comes off the debt; the dogs and the watch may see them off), and its men may ride with a raiding crew. Pay most of it, or parley, and they make peace. Nobody gets in to steal under a standing, powered arcology. When the head of the family dies, every favor and debt with the neighbors is cut in half.
 
+### Trade and production
+
+The place can make things worth selling. Open **Outside**, **Neighbors**, **Trade and production**: it shows each chain, what it holds and what it is waiting on, what the neighbors would buy and at what price, and your standing orders.
+
+<!-- gen:trade-chains -->
+- **Bread.** Wheat to flour to loaves. Flour goes rancid in a year; wheat keeps for decades, so mill as you need it.
+- **Lumber.** Logs from the woodlot to boards for the next building: every bundle milled is $650 not paid at the yard.
+- **Wool.** A spring shearing, then yarn, then blankets to sell or keep. Needs sheep.
+- **Candles and soap.** The pig's lard makes candles for the dark and soap for the wash.
+- **Iron.** A broken tool is scrap iron: at the forge it becomes hardware again.
+
+| Step | Chain | Needs | Makes | Hours |
+| --- | --- | --- | --- | --- |
+| Mill flour | Bread | 1 bucket of wheat | 1.25 sacks of flour | 1.5 |
+| Bake | Bread | 1 sack of flour, a little firewood | 24 loaves | 3 |
+| Saw lumber | Lumber | 8 logs | 1 bundle of lumber, a face cord of offcuts | 8 |
+| Shear | Wool | the sheep, once in spring | 4 lb of wool a head | 0.5 |
+| Spin yarn | Wool | 4 lb of wool | 3 lb of yarn | 3 |
+| Weave a blanket | Wool | 4 lb of yarn | 1 blanket | 6 |
+| Dip candles | Candles and soap | half a pail of lard | 2 dozen candles | 1.5 |
+| Boil soap | Candles and soap | a pail of lard, half a face cord of firewood | 3 months of hygiene supplies | 4 |
+| Forge hardware | Iron | a broken tool, a little firewood | 0.3 kit of hardware | 3 |
+
+| Good | Unit | Base value |
+| --- | --- | --- |
+| flour | 25 lb sack | $22 |
+| bread | loaf | $4 |
+| wool | lb of raw wool | $5 |
+| yarn | lb of spun yarn | $11 |
+| blanket | blanket | $85 |
+| candles | dozen | $14 |
+| lumber | bundle (about 50 boards) | $650 |
+
+- The price of a good is its base value moved by the region (a short, cold season wants wool), the calendar (flour with the hungry gap and the harvest, wool and candles with winter, lumber with the building season) and, once the shops are shut, scarcity. Hover a price in **Sell and buy** to see what moved it. A household pays 85% to 95% of the quote, more as it likes you, and sells to you at 105% to 115%.
+- Nothing runs by itself: each step is a button, at most 4 runs a day, and it adds to the matching chore backlog (it will not start while that chore is nearly full).
+- **Standing orders** (at most 3): so much of one good to one named household every week, two weeks or month, paid in cash while money works and in the household's spare goods after. A household you owe, or one with a grudge, is late more often; it tries again the next day. Three no-shows in a row, or three short loads, drop the order (Cozy never drops one). A short load costs a little goodwill. A hostile household is not dealing at all.
+- **Buying** this week's spare good from a household for cash is one a week per household.
+
+What each kind of household will buy:
+
+- **old farmer** (farmed here fifty years): sacks of flour, lb of wool, bundles of lumber
+- **young family** (moved out from the city two years ago): loaves of bread, wool blankets, dozen candles
+- **prepper** (has a radio mast and a locked gate): dozen candles, lb of yarn, bundles of lumber
+- **widow** (a retired nurse living alone since her husband passed): loaves of bread, lb of yarn, wool blankets, dozen candles
+- **ranch** (cattle and hay on the bench): sacks of flour, loaves of bread, bundles of lumber
+- **loner** (keeps to himself up the gully): dozen candles, loaves of bread, sacks of flour
+<!-- /gen:trade-chains -->
+
 ### Word of mouth
 
 A household that owes you a great deal speaks well of you to the others, once a month. One you have left in debt a long time does the opposite. Refusing a neighbor in need still costs you with every household.

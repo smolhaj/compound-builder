@@ -122,8 +122,8 @@ describe('seasonal encounters', () => {
 
   it('old saves load with no seasonal state; the version is bumped', () => {
     const g = world(); delete g.gate.seasonal;
-    const m = migrate({ ...JSON.parse(JSON.stringify(g)), version: 117 } as never) as { version: number };
-    expect(m.version).toBeGreaterThanOrEqual(118); expect(SAVE_VERSION).toBeGreaterThanOrEqual(118);
+    const m = migrate({ ...JSON.parse(JSON.stringify(g)), version: 118 } as never) as { version: number };
+    expect(m.version).toBeGreaterThanOrEqual(119); expect(SAVE_VERSION).toBeGreaterThanOrEqual(119);
     expect(seasonalOf(g).chains).toEqual([]);
   });
 
