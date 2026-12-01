@@ -17,7 +17,7 @@ function census(kind: string, tier: DetailTier): { calls: number; tris: number; 
   return { calls, tris, names };
 }
 
-const CAP: Record<string, number> = { dome_geodesic: 12, dome_glass: 11, dome_arcology: 13 };
+const CAP: Record<string, number> = { dome_geodesic: 12, dome_glass: 12, dome_arcology: 14 };
 
 describe('a dome folds pieces that share a material into one mesh', () => {
   afterEach(() => setDetailTier('high'));
@@ -27,7 +27,7 @@ describe('a dome folds pieces that share a material into one mesh', () => {
       expect(c.calls).toBeLessThanOrEqual(CAP[kind]);
       const mats = c.names.map(n => n.replace(/^bldg_[a-z]+_/, ''));
       // a material appears in at most one layer, except where a layer has its own timing (stem, frame, stakes, interior)
-      const timed = new Set(kind === 'dome_arcology' ? ['panel_dark'] : []);      // (the control block's interior keeps its own layer: it stays in the cutaway)
+      const timed = new Set(kind === 'dome_arcology' ? ['panel_dark', 'steel'] : kind === 'dome_glass' ? ['steel'] : []);      // (the control block's interior keeps its own layer, it stays in the cutaway; the anchor flange and the spire's pipe are not frame members: the lattice tests read the frame mesh)
       const dup = mats.filter((m, i) => mats.indexOf(m) !== i && !timed.has(m));
       expect(dup).toEqual([]);
     });

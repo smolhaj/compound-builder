@@ -421,7 +421,6 @@ export function domeRemap(tier: DomeTier): (layer: BuildLayer, m: KitMaterialId)
     if (GLAZE.has(m) && (layer === 'walls' || layer === 'openings')) return ['roof', m];
     if (layer === 'openings') return ['walls', m];
     if (layer === 'roof' && !GLAZE.has(m)) return ['walls', m];
-    if (m === 'steel' && (layer === 'walls' || layer === 'roof')) return ['frame', m];      // (the crown spire's pipe: a frame member, which every dome keeps whole)
     if (m === 'concrete' && (layer === 'walls' || layer === 'interior')) return ['foundation', m];
     return [layer, m];
   };
