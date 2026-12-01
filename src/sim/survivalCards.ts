@@ -15,7 +15,7 @@ import { calendarOf } from './state';
 import { climate } from './effects';
 import { seasons } from './regions';
 import { regionFor } from './climate';
-import { daysOfFood } from './needs';
+import { daysOfFood, produce, needOf } from './needs';
 import { defenseReport } from './defenseReport';
 import { smallFamilyOn } from './smallFamily';
 import { smallFamilyWarning } from './smallFamilyWarn';
@@ -61,6 +61,23 @@ export interface FamineFacts {
   /** Days to the next harvest window's end. */
   daysToHarvestEnd: number;
   harvestOpen: boolean;
+  /** Why the card is up: a poor harvest forecast, or the shelf and the trusted harvest running out inside 90 days. */
+  cause: 'harvest' | 'shelf';
+  /** Days from now the shelf plus a cautious share of the harvest run out (Infinity: not within the horizon). */
+  runOutDays: number;
+}
+
+/** Days from now the shelf plus 80 percent of what the place will grow run out, read forward in ten-day steps over 90 days (the same reading as sim/spendIt.ts pantryOutlook, kept here to stay out of the shop's import graph). */
+export function runOutDays(s: GameState): number {
+  const need = s.people.reduce((a, p, i) => a + (s.personState[i]?.needs?.died == null ? needOf(p) : 0), 0);
+  if (need <= 0) return Infinity;
+  let kcal = Math.max(0, daysOfFood(s)) * need;
+  for (let d = 0; d < 90; d += 10) {
+    const at = { ...s, clock: { ...s.clock, t: s.clock.t + d + 5 } } as GameState;
+    kcal += produce(at) * 10 * 0.8 - need * 10;
+    if (kcal < 0) return d + 10;
+  }
+  return Infinity;
 }
 
 /** The harvest window (day of year) and where we are in it. */
@@ -73,17 +90,19 @@ function harvestClock(s: GameState): { toStart: number; toEnd: number; open: boo
 /** The famine facts when a poor harvest is forecast or on, else null. */
 export function famineFacts(s: GameState): FamineFacts | null {
   if (!s.disaster.kind || s.clock.t < s.disaster.hitAt) return null;
-  const grow = climate(s).grow;
-  if (grow > POOR_GROW) return null;
-  const hc = harvestClock(s);
-  // forecast in the four months before the harvest opens, or while it is open
-  if (!hc.open && hc.toStart > FORECAST_DAYS) return null;
-  const shelf = daysOfFood(s);
-  if (shelf >= SHELF_SHORT_DAYS) return null;
-  return { grow, shelfDays: Math.max(0, shelf), stretchedDays: Math.max(0, shelf) / RATION_K, daysToHarvestEnd: hc.toEnd, harvestOpen: hc.open };
+  if (s.disaster.phase === 'impact') return null;
+  const grow = climate(s).grow, hc = harvestClock(s), shelf = daysOfFood(s);
+  const base = { grow, shelfDays: Math.max(0, shelf), stretchedDays: Math.max(0, shelf) / RATION_K, daysToHarvestEnd: hc.toEnd, harvestOpen: hc.open };
+  // a poor harvest, forecast in the four months before it opens or while it is open, with a shelf that will not carry the year
+  if (grow <= POOR_GROW && (hc.open || hc.toStart <= FORECAST_DAYS) && shelf < SHELF_SHORT_DAYS) return { ...base, cause: 'harvest', runOutDays: runOutDays(s) };
+  // or any year the shelf and a cautious share of the harvest run out within 90 days (the audit's hunger wipes after thousands of fed days)
+  const out = runOutDays(s);
+  if (out <= 90 && s.clock.t - s.disaster.hitAt > 14) return { ...base, cause: 'shelf', runOutDays: out };
+  return null;
 }
 
 export function famineText(s: GameState, f: FamineFacts): string {
+  if (f.cause === 'shelf') return `The shelf and a cautious share of the harvest run out in about ${f.runOutDays} days (${Math.floor(f.shelfDays)} days of food on the shelf now). Pick what you will do now; each can be taken once.`;
   const pct = Math.round(f.grow * 100);
   return `${f.harvestOpen ? 'This year\'s harvest is coming in poor' : 'A poor harvest is on the way'}: about ${pct} percent of a normal year. `
     + `The shelf holds ${Math.floor(f.shelfDays)} days of food at full rations (about ${Math.floor(f.stretchedDays)} with rations stretched), and the lean stretch runs past the next harvest. `
