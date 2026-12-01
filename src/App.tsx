@@ -88,7 +88,7 @@ export default function App() {
       <GameCanvas key={worldKey} />
       <LoadingScreen />
       {!A && <PerfNotice />}
-      {!raid && !title && <Hud />}
+      {!raid && !title && !(setup && !clean) && <Hud />}   {/* (the new-game screen sits on the empty world: no goal card or chips from a game that has not started) */}
       {!clean && !raid && !A && <PurchaseToast />}
       {!clean && !raid && plan.milestone && <MilestoneCard />}
       {!clean && !raid && !A && <Ticker />}
