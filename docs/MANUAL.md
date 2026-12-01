@@ -954,6 +954,9 @@ Prices below are at the start of a game on Standard. Fences, walls and lines are
 | --- | --- | --- | --- | --- |
 | Workshop & garage | $47,295 | $107,295 | 125 work days | 30 × 40 ft steel-sided shop on a slab: a vehicle bay, workbench, tool wall, forge corner. |
 | Forge | $8,105 | $12,605 | 9 work days | An open-sided smithy: a stone hearth, bellows, an anvil on a stump and a quench trough. |
+| Schoolroom | $14,315 | $23,715 | 20 work days | A one-room schoolhouse, 20 × 30 ft: tall windows, a stove, a blackboard, rows of desks and a bell cupola. The children learn at a table; |
+| Grain mill | $13,565 | $23,365 | 20 work days | A small plank mill house with a millstone and hopper, turned by hand or by a wheel in a race, with a grain bin and a sack hoist. |
+| Trade post | $10,075 | $15,875 | 12 work days | A roadside plank store with a deep porch and a counter, a hanging sign, barrels and crates. Neighbors stop to swap; it counts toward the peace-year friends project. |
 | Metal garage | $25,215 | $40,215 | 31 work days | 30 × 40 ft steel pole building on a slab: corrugated walls and roof, two roll-up doors for the trucks. |
 | Barn | $48,055 | $102,055 | 113 work days | 40 × 60 ft board-and-batten barn: big doors at both ends, stalls for stock, a hay loft under a steep metal roof. |
 | Equipment yard | $6,435 | $13,235 | 14 work days | 40 × 40 ft fenced gravel yard with six marked bays, a fuel tank, a hitch rail and a wash pad: the place for the tractor and its implements. |
