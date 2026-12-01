@@ -103,7 +103,7 @@ if ( uWx.x + uWx.y > 0.002 ) {
     float wxPud = wxFlat * smoothstep( 0.52, 0.95, wxPudN + uWx.x * 0.22 - 0.08 ) * smoothstep( 0.35, 0.85, uWx.x ) * wxPorous * ( 1.0 - wxVeg );
     if ( wxPud > 0.001 ) {
       diffuseColor.rgb *= 1.0 - 0.2 * wxPud;
-      roughnessFactor = mix( roughnessFactor, 0.12, wxPud );
+      roughnessFactor = mix( roughnessFactor, 0.5, wxPud );
       metalnessFactor *= 1.0 - wxPud;
       // Rain ripples: one expanding ring per 0.7-unit cell, random phase.
       if ( uWx.z > 0.01 ) {

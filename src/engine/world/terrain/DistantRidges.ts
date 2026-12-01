@@ -90,9 +90,11 @@ void main() {
   // along the range: a coordinate that runs with the ridge (the ring's own length), so streaks and gullies stay put as the camera moves
   float along = vWPos.x * 0.7 + vWPos.z * 0.7;
   // gullies and spurs: vertical streaks (stretched across the ridge) in two scales, deeper toward the foot, so a range is not one flat slab
-  float gul = rN(vec2(along * 0.045, vRidge.x * 1.6)) * 0.6 + rN(vec2(along * 0.16, vRidge.x * 3.5)) * 0.4;
+  // (noise in the ridge's own plane, along the range and up the slope at the same scale: no vertical curtains)
+  vec2 pl = vec2(along, vWPos.y * 1.4);
+  float gul = rN(pl * 0.05 + vec2(0.0, 3.0)) * 0.6 + rN(pl * 0.19 + 7.0) * 0.4;
   vec3 body = mix(uBody, uBodyHi, smoothstep(0.35, 1.0, vRidge.x));
-  body *= 0.3 + 1.3 * gul;
+  body *= 0.55 + 0.9 * gul;
   // lit and shaded faces: the lower slopes fall into shade, the upper ones catch the sky
   body *= 0.72 + 0.5 * smoothstep(0.1, 0.9, vRidge.x);
   // the snow line wanders: it climbs the sunny spurs and drops in the gullies and with the wind-loaded lee, and a high crest carries more
@@ -173,7 +175,7 @@ export class DistantRidges {
     };
     const sky = skyHorizonUniforms() ?? {};
     const mat = new THREE.ShaderMaterial({ uniforms: { ...this._u, ...sky }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, fog: false, depthWrite: true });
-    mat.customProgramCacheKey = () => 'distant_ridges_v5_' + (skyHorizonUniforms() ? '1' : '0');
+    mat.customProgramCacheKey = () => 'distant_ridges_v6_' + (skyHorizonUniforms() ? '1' : '0');
     this._snowLine = Math.min(o.look.snowLine, 4000);
     this._snowWinter = Math.min(o.look.snowLineWinter, 4000);
     const mesh = new THREE.Mesh(geo, mat);
