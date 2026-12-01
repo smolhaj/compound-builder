@@ -21,7 +21,7 @@ export interface PropHooks {
 export interface UnitAt { x: number; y: number; z: number; rot: number; dead: boolean; gone: boolean }
 
 const MAX_PACKS = 12, MAX_FIRES = 4, MAX_LADDERS = 10, MAX_FLARES = 2;
-const FLAMES = 9, EMBERS = 6;
+const FLAMES = 12, EMBERS = 6;
 const DOOR_W = 0.17, DOOR_H = 0.37;
 /** What a pack looks like by item (colors only: one box shape). */
 const ITEM_COLOR: Record<string, number> = { food: 0x8a6a3a, canned: 0x7a5a2c, fuel: 0xa8321e, meds: 0xd9d9d0, ammo: 0x3d4a2a, tools: 0x555a60, guns: 0x222426, radio: 0x2c3a44, bedding: 0x6a5a7a, default: 0x6a5238 };
@@ -118,11 +118,11 @@ export class SceneProps {
         this._e.set(Math.sin(f.age * 4 + i) * 0.18, a, Math.cos(f.age * 3.3 + i * 1.7) * 0.18);
         this._q.setFromEuler(this._e);
         // (every other tongue breaks through the roof: a fire inside a barn is seen from outside as flames over the ridge, not as a glow in the walls)
-        const lift = f.big && i % 2 === 1 ? Math.max(0.35, roof - 0.12) : 0.02;
-        this._m.compose(this._v.set(f.x + Math.cos(a) * rr, y + lift, f.z + Math.sin(a) * rr), this._q, this._s.set(wd * 1.3, ht * (lift > 0.1 ? 1.5 : 1.2), wd * 1.3));
+        const up = f.big && i % 2 === 1, lift = up ? Math.max(0.3, roof * 0.55) : 0.02, core = up && i % 4 === 3;
+        this._m.compose(this._v.set(f.x + Math.cos(a) * rr, y + lift, f.z + Math.sin(a) * rr), this._q, this._s.set(wd * (up ? (core ? 1.9 : 3.0) : 1.3), ht * (up ? (core ? 1.5 : 2.3) : 1.2), wd * (up ? (core ? 1.9 : 3.0) : 1.3)));
         mesh.setMatrixAt(n, this._m);
         // hot core yellow-white in the middle, orange to red at the edge
-        mesh.setColorAt(n, this._c.setHex(rr < R * 0.35 ? 0xffd070 : i % 3 === 0 ? 0xff6a1a : 0xff9a30));
+        mesh.setColorAt(n, this._c.setHex(core ? 0xffc860 : up ? 0xff5a14 : rr < R * 0.35 ? 0xffd070 : i % 3 === 0 ? 0xff6a1a : 0xff9a30));
         n++;
       }
       for (let i = 0; i < EMBERS; i++) {
