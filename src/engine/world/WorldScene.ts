@@ -948,6 +948,8 @@ export class WorldScene {
   aerialLiftOn = true;
   /** QA: scale the lift while tuning it (1 = as shipped). */
   aerialLiftGain = 1;
+  /** Textured roof materials (shared, owned by the game layer) that get the faint cool moonlit sheen from a high night camera. */
+  roofLiftMaterials: THREE.MeshStandardMaterial[] = [];
   private readonly _aerialBase = { hemi: 0, fill: 0, sun: 0, env: 0, rim: 0 };
   private _aerialLift = 0;
   private _gainSeen = 1;
@@ -975,6 +977,9 @@ export class WorldScene {
     this.scene.environmentIntensity = b.env + g.env;
     const fl = this._colorGradingPass?.uniforms['uSkyFloor']?.value as { r: number; g: number; b: number } | undefined;
     if (fl) { fl.r = g.floor[0]; fl.g = g.floor[1]; fl.b = g.floor[2]; }
+    for (const m of this.roofLiftMaterials) {
+      m.emissive.setRGB(g.roof[0], g.roof[1], g.roof[2]);
+    }
     this._rimLight.intensity = b.rim + 0.55 * rimUp;
   }
 

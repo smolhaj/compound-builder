@@ -9,7 +9,7 @@ import { mulberry32 } from '../../sim/rng';
 export interface DomeAirFx { group: THREE.Group; apply(look: { sealed: boolean; haze: number; plants: number; dust: number }): void; dispose(): void }
 
 /** `r`: shell radius in world units; `ground(lx, lz)`: terrain height in the dome's local frame (0 = the shell's base). */
-export function makeDomeAir(r: number, ground: (lx: number, lz: number) => number): DomeAirFx {
+export function makeDomeAir(r: number, ground: (lx: number, lz: number) => number, avoid?: (lx: number, lz: number) => boolean): DomeAirFx {
   const group = new THREE.Group();
   group.name = 'dome_air';
   const hazeGeo = new THREE.SphereGeometry(r * 0.985, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2);
@@ -22,7 +22,9 @@ export function makeDomeAir(r: number, ground: (lx: number, lz: number) => numbe
   const rnd = mulberry32(Math.round(r * 1000) + 17), blobs: THREE.BufferGeometry[] = [];
   const n = Math.max(24, Math.min(90, Math.round(r * r * 9)));
   for (let i = 0; i < n; i++) {
-    const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * r * 0.82, x = Math.sin(a) * d, z = Math.cos(a) * d, s = 0.06 + rnd() * 0.07;
+    // (shrubs are 0.035 to 0.075 across, 0.7 to 1.5 ft: they once ran to 0.13, a green slab the size of a person in a hydroponic aisle; `avoid` keeps them out of the grow bay)
+    const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * r * 0.82, x = Math.sin(a) * d, z = Math.cos(a) * d, s = 0.035 + rnd() * 0.04;
+    if (avoid?.(x, z)) { rnd(); rnd(); rnd(); rnd(); continue; }
     const g = new THREE.IcosahedronGeometry(s, 0);
     g.scale(1, 0.8 + rnd() * 0.5, 1);
     g.translate(x, ground(x, z) + s * 1.1, z);

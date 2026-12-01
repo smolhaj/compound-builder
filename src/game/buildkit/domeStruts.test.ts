@@ -22,6 +22,15 @@ describe('arcology lattice by detail tier', () => {
     expect(arcologyFrequency('high')).toBeGreaterThan(arcologyFrequency('medium'));
     expect(arcologyFrequency('medium')).toBeGreaterThanOrEqual(arcologyFrequency('low'));
   });
+  it('a bigger arcology gets a finer lattice on High only; the default size and the lower tiers are unchanged', () => {
+    expect(arcologyFrequency('high', 9)).toBe(12);
+    expect(arcologyFrequency('high', 0)).toBe(12);
+    expect(arcologyFrequency('high', 15)).toBeGreaterThan(12);
+    expect(arcologyFrequency('high', 32.5)).toBeGreaterThan(arcologyFrequency('high', 15));
+    expect(arcologyFrequency('high', 200)).toBeLessThanOrEqual(21);
+    expect(arcologyFrequency('medium', 32.5)).toBe(arcologyFrequency('medium', 9));
+    expect(arcologyFrequency('low', 32.5)).toBe(8);
+  });
   it('struts are 3-sided prisms: 6 triangles each, and Medium has far fewer than High', () => {
     setDetailTier('high');
     const hi = strutTris();
