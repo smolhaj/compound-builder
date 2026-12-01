@@ -14,7 +14,6 @@
 import type { Person } from './family';
 import { bestHand, levelFor, SKILL_NAME, type Practiced } from './skills';
 import { dayIndex, type GameState } from './state';
-import { NEED_ADULT } from './needs';
 import type { TrialCamp } from './trial';
 
 const here = (s: GameState, pid: string) => { const n = s.personState.find(x => x.id === pid)?.needs; return !!n && n.died == null && !n.taken && !n.left; };
@@ -82,8 +81,6 @@ export function trialRead(s: GameState, c: Pick<TrialCamp, 'from' | 'worked' | '
     : 'They eat the ration and do very little for it.';
   return { days, hours: c.worked, perAdult, fedKcal: c.fed, ateDays: Math.max(0, days - c.hungry), verdict };
 }
-/** The camp's ration an adult eats a day, for the "eaten" line. */
-export const RATION_PER_ADULT = NEED_ADULT;
 
 // ─────────────────────────────────────────────────────────────────────────
 // Courtship and family planning
