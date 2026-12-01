@@ -69,9 +69,9 @@ export interface Lineage {
   built: string[];
   /** Days in a row the place has grown what it eats (across eras, quiet years included). */
   selfFedDays: number;
-  /** Courtships under way (save v121): someone here and someone from town (no `b`) or here; they become a couple at `until`. */
+  /** Courtships under way (save v123): someone here and someone from town (no `b`) or here; they become a couple at `until`. */
   courting?: Array<{ a: string; b?: string; since: number; until: number }>;
-  /** Family planning (save v121): 'wait' holds off new courtships and pregnancies; absent means open. */
+  /** Family planning (save v123): 'wait' holds off new courtships and pregnancies; absent means open. */
   planning?: 'open' | 'wait';
   /** A year-long decaying sum of the kcal grown and of the kcal the table needed; the streak above counts a day when the first covers the second (save v118, optional; `feedsItself`). */
   fedGrown?: number;

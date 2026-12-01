@@ -111,6 +111,8 @@ import { openRumors } from '../sim/rumors';
 import { alliesFor, canGo, FAR_COLD, isAway, latestFarLead, latestLead, LEAD_COLD, LEAD_WARM, leadAge, openCaptives, raidProblem, rescueOdds, tripFuel, tripProblem } from '../sim/rescue';
 import { EXPOSURE_NAME, exposure, raidPressure, topExposure } from '../sim/opsec';
 import { acresOf, buyProblem, LAND_NAME, premiumOffer, priceOf } from '../sim/land';
+import { closingDays, closingFee, daysToClose, payoffLines, propertyLine, rungCount} from '../sim/landLadder';
+import { yearlyCostOf } from '../sim/landDeals';
 import { runFinished } from '../sim/perimeter';
 import { plansNeed, plansNeedLines } from '../sim/guidance';
 import { populations, predatorLine } from '../sim/wildlife';
@@ -667,24 +669,30 @@ export function Hud() {
             </Section></Page>
             <Page id="place"><PhysicalPanel game={game} /></Page>
             <Page id="next"><Section title="Land next door">
+              {rungCount(game) > 0 && <div data-testid="land-ladder" style={{ fontSize: 12, color: DIM, paddingBottom: 4, borderBottom: `1px solid ${LINE}` }}>
+                <div>Your line runs {lengthText(propertyLine(game) * 6)}. Each parcel you add costs more and takes longer to close.</div>
+                {payoffLines(game).length > 0 && <div>Land brings: {payoffLines(game).join('; ')}.</div>}
+              </div>}
               {game.land.parcels.map(p => {
                 const n = game.neighbors.find(x => x.id === p.owner), why = buyProblem(game, p);
                 return <div key={p.id} style={{ padding: '4px 0', borderBottom: `1px solid ${LINE}` }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
                     <span>{p.name[4].toUpperCase() + p.name.slice(5)}</span>
                     {p.owner === 'you' ? <span style={{ color: TONE.good }}>yours</span>
+                      : p.closes != null ? <span style={{ color: TONE.warn }} title="The county is surveying the line and recording the deed">closes in {pluralize(daysToClose(game, p) ?? 0, 'day')}</span>
                       : why === 'nobody sells land for cash now' ? <span style={{ color: DIM }}>no cash sales</span>
                       : <button style={btn(!why)} disabled={!!why} title={why ?? `Buy ${pluralize(acresOf(p.rect), 'acre')} of land next door`} onClick={() => setLandAsk(landAsk === p.id ? null : p.id)}>Buy {pluralize(acresOf(p.rect), 'acre')} · {usd(priceOf(game, p))}</button>}
                   </div>
                   {landAsk === p.id && p.owner !== 'you' && !why && <div role="alertdialog" aria-label="Confirm the land purchase" style={{ border: `1px solid ${TONE.warn}`, borderRadius: 6, padding: '5px 7px', margin: '4px 0', fontSize: FS.small }}>
                     <div><b>Buy {pluralize(acresOf(p.rect), 'acre')} of {LAND_NAME[p.kind]}</b> from {n ? n.name : 'the owner'} for <b>{usd(priceOf(game, p))}</b>?</div>
-                    <div style={{ color: DIM, marginTop: 2 }}>You have {usd(game.money)}; that leaves {usd(game.money - priceOf(game, p))}. Land cannot be sold back.</div>
+                    <div style={{ color: DIM, marginTop: 2 }}>Plus {usd(closingFee(priceOf(game, p)))} for the survey and recording. The county takes about {pluralize(closingDays(game), 'day')} to record the deed; until then it is not yours. You have {usd(game.money)}; that leaves {usd(game.money - priceOf(game, p) - closingFee(priceOf(game, p)))}. Land cannot be sold back.</div>
+                    {(() => { const c = yearlyCostOf(game, p, priceOf(game, p)); return <div style={{ color: DIM, marginTop: 2 }}>Adds about {usd(c.tax)} a year in property tax{c.line > 0 ? ` and ${usd(c.line)} a year in fence and gate upkeep for the longer line` : ''}.</div>; })()}
                     <div style={{ display: 'flex', gap: 4, marginTop: 4 }}>
                       <button style={btn(true)} onClick={() => {
-                        const price = priceOf(game, p), acres = acresOf(p.rect), rect = p.rect, left = game.money - price;
+                        const price = priceOf(game, p), acres = acresOf(p.rect), rect = p.rect;
                         const bad = g.buy(p.id); setLandAsk(null);
                         if (bad) { g.showToast(`Could not buy the land: ${bad}.`); return; }
-                        g.showToast(`Bought ${pluralize(acres, 'acre')} of ${LAND_NAME[p.kind]} for ${usd(price)}. ${usd(left)} left.`);
+                        g.showToast(`Signed for ${pluralize(acres, 'acre')} of ${LAND_NAME[p.kind]} for ${usd(price)}; the deed records in a few weeks.`);
                         w.flashLand(rect);
                       }}>Buy it for {usd(priceOf(game, p))}</button>
                       <button style={btn()} onClick={() => setLandAsk(null)}>Not now</button>

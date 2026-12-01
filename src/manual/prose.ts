@@ -202,6 +202,10 @@ Each region has its own weather, land price, soil, water, wildlife, house styles
 
 The lot you are offered has a shape: {{gen:lots}}.
 
+### Buying more land
+
+Late in the game, idle money can buy the forty next door (Land tab). It is optional and works in every difficulty. Each parcel you buy costs more than the last (about 15, 35, 60 and 90 percent over the asking price on the next four), and you can only buy a parcel that shares an edge with land you already own. Signing pays the price plus a survey and recording fee, then the county takes two to eight weeks (longer in a strict county, and longer for each parcel) to record the deed: until then the land is the seller's. If the county and the banks fail first, the deal falls through and the money comes back. What it costs afterward: more property tax (the price goes on the assessment, and Cozy's reassessment applies), a yearly upkeep for the longer property line, and a longer line to wall or patrol. What it brings: pasture for stock, timber to fell, creek bottom and game, hay ground, and room for fields and joiners' homes.
+
 ### How the family lives
 
 {{gen:lifestyles}}

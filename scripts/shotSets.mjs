@@ -779,6 +779,26 @@ SETS.forge = [
 ];
 
 
+/** The peace buildings (docs/DECISIONS.md 2026-12-01): schoolroom, grain mill, trade post, finished; eye level with a person and from above, day and night. */
+const peaceSet = compound + `{ if (!window.__peace) { window.__peace = true;
+  const G = cb.game, c = cb.world.camp;
+  window.__b = window.__b || {};
+  for (const [key, dx, dz] of [['schoolroom', 11, -6], ['grain_mill', -12, -8], ['trade_post', 12, 8]]) {
+    const sp = cb.tool.findSpot(key, c.x + dx, c.z + dz, 0, 8); if (sp) { G.getState().plan(key, sp[0], sp[1], 0); window.__b[key] = G.getState().game.structures.at(-1); } else console.error('no spot', key);
+  }
+  G.setState(s => { const g = structuredClone(s.game);
+    for (const st of g.structures) { st.stage = 5; st.done = 0; st.supplied = true; st.finishedAt = g.clock.t - 3000; }
+    return { game: g }; });
+} }`;
+SETS.peacebuildings = [];
+for (const [k, fx, fz, ex, ez, lx, lz] of [['schoolroom', 0.2, 1.4, 1.2, 2.6, 0, 0.2], ['grain_mill', 0.1, 1.2, 0.7, 2.2, -0.3, 0], ['trade_post', 0.5, 1.3, 1.3, 2.4, 0, 0.2]]) {
+  for (const [tag, time] of [['day', 14], ['night', 22]]) {
+    SETS.peacebuildings.push({ name: `${k}-eye-level-person-${tag}`, time, season: 'summer', setup: peaceSet + figureAt(k, fx, fz) + eyeNear(k, ex, ez, lx, lz, 0.26), cam: D, frames: 14 });
+    SETS.peacebuildings.push({ name: `${k}-from-above-${tag}`, time, season: 'summer', setup: peaceSet + farmAt(k, 3.4, 0.8, 0.5), cam: D, frames: 14 });
+  }
+}
+
+
 /** Farm & kitchen part 2: the apiary, the sugar shack with its bush, and the barnyard with a cow, goats and pigs. */
 const herdSet = compound + `{ if (!window.__herd) { window.__herd = true;
   const G = cb.game, c = cb.world.camp, B = window.__b;

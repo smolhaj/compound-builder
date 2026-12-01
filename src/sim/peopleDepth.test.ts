@@ -92,12 +92,12 @@ describe('a middling mood', () => {
   });
 });
 
-describe('save v121', () => {
-  it('a v120 save loads with no courtship under way and planning open', () => {
+describe('save v123', () => {
+  it('a v122 save loads with no courtship under way and planning open', () => {
     const g = newGame(3);
-    const raw = JSON.parse(JSON.stringify(g)); raw.version = 120; delete raw.lineage.courting; delete raw.lineage.planning;
+    const raw = JSON.parse(JSON.stringify(g)); raw.version = 122; delete raw.lineage.courting; delete raw.lineage.planning;
     const m = migrate(raw);
-    expect(m.version).toBeGreaterThanOrEqual(121);
+    expect(m.version).toBeGreaterThanOrEqual(123);
     expect(m.lineage.planning).toBeUndefined();
   });
 });
