@@ -119,7 +119,7 @@ export class InvasionFx {
       const p = r.group.position.clone().addScaledVector(f, 0.5).addScaledVector(s, side * 0.1); p.y += 0.16;
       l.position.copy(p);
       l.target.position.copy(p).addScaledVector(f, 4).add(new THREE.Vector3(0, -0.5, 0));
-      l.intensity = this._dark ? intensity : intensity * 0.1;
+      l.intensity = this._dark ? intensity * 0.65 : intensity * 0.1;
       const beam = this._beams[i];
       if (beam) {
         beam.position.copy(p);
