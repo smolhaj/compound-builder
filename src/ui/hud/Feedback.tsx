@@ -6,6 +6,8 @@ import { useEffect, useState } from 'react';
 import { useGameStore } from '../../store/gameStore';
 import { KIT } from '../../game/buildkit/kit';
 import { useWorldStore } from '../../store/worldStore';
+import { useBattleStore } from '../../store/battleStore';
+import { useCutsceneView } from '../../store/cutsceneStore';
 import { panel } from './style';
 import { T, tv } from './tokens';
 import { TOP_BAR } from './drawerRegistry';
@@ -51,7 +53,8 @@ export function ToastLine() {
 export function WelcomeCard({ queued = false }: { queued?: boolean }) {
   const on = useGameStore(g => g.welcome), setWelcome = useGameStore(g => g.setWelcome), setSpeed = useGameStore(g => g.setSpeed);
   const scale = useWorldStore(w => w.uiScale);
-  if (!on) return null;
+  const raiding = useBattleStore(b => !!b.battle) || useCutsceneView(c => !!c.view);   // a raid is playing: the welcome waits (it is still there after)
+  if (!on || raiding) return null;
   if (queued) return <div data-testid="welcome" style={{ position: 'fixed', left: '50%', top: TOP_BAR.top + T.size.bar * scale + TOP_BAR.gap, transform: `translateX(-50%) scale(${scale})`, transformOrigin: 'top center', zIndex: 6, display: 'flex', gap: 12, alignItems: 'center',
     background: tv.color('panel'), border: `1px solid ${tv.color('accent')}`, borderRadius: tv.radius('panel'), boxShadow: tv.shadow(2), padding: '10px 12px', color: tv.color('text'), fontFamily: tv.font('family'), fontSize: tv.font('body'), width: 'max-content', maxWidth: 'min(520px, calc(100vw - 720px))', minWidth: 300 }}>
     <span>Welcome. The clock is paused: look around, then follow <b>What to do now</b> on the left, one step at a time. Press play when you are ready.</span>

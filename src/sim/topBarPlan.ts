@@ -14,7 +14,7 @@ export type BarMode = 'full' | 'compact';
 
 export const BAR = {
   /** Window edge margin, the gap between items, the bar's own padding, the overflow chip, and a safety for font rounding. */
-  edge: 16, gap: 6, pad: 16, overflow: 84, safety: 8,
+  edge: 16, gap: 6, pad: 16, overflow: 72, safety: 8,
   /** Fixed zones: date, menu button, the divider between speed and chips. All set as explicit CSS widths. */
   date: 104, menu: 34, divider: 13,
   /** The compact date (stacked "Jun 21" over "12:00") that stands in for the full one under 760 px. */

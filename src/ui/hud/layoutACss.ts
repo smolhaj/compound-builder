@@ -9,8 +9,7 @@ import { T } from './tokens';
 
 /** Ad-hoc inline sizes (px) found in the panel bodies, and the scale step each snaps to. Sizes already on the scale are left alone. */
 export const FONT_SNAP: ReadonlyArray<[number, keyof typeof T.font]> = [
-  [9, 'fine'], [9.5, 'fine'], [10, 'fine'], [10.5, 'fine'],
-  [11.5, 'sm'], [12, 'sm'],
+  [9, 'fine'], [9.5, 'fine'], [10, 'fine'], [10.5, 'fine'], [11, 'fine'], [11.5, 'fine'],
   [13, 'body'],
   [14, 'title'],
 ];

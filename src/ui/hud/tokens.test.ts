@@ -5,7 +5,7 @@ const TEXT_ROLES = ['text', 'dim', 'good', 'warn', 'bad', 'info', 'accent'] as c
 
 describe('type scale, spacing, layers', () => {
   it('has the five-step scale, ascending, and nothing else', () => {
-    expect(Object.values(T.font).filter(v => typeof v === 'number')).toEqual([11, 12.5, 13.5, 15, 20]);
+    expect(Object.values(T.font).filter(v => typeof v === 'number')).toEqual([12, 12.5, 13.5, 15, 20]);
   });
   it('spaces are multiples of the 4 px unit', () => {
     for (const v of Object.values(T.space)) expect(v % 4).toBe(0);

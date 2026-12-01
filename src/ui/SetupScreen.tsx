@@ -18,6 +18,7 @@ import { LotTerrain } from './LotTerrain';
 import { PLAYABLE, REGION_IDS, REGIONS, type RegionDef, type RegionId, type StormKind } from '../sim/regions';
 import { pluralize } from '../sim/words';
 import { DIFFS, DIFF_MORE, MODES, PEACE } from '../sim/startModes';
+import { Group } from './hud/common';
 
 
 const C = { bg: 'rgba(22,24,20,0.98)', card: 'rgba(255,255,255,0.045)', line: 'rgba(255,255,255,0.09)', gold: '#d8c9a0', dim: 'rgba(238,238,238,0.62)', good: '#a8d080', bad: '#f0a080' };
@@ -162,25 +163,28 @@ export function SetupScreen() {
         <div style={{ padding: '4px 24px 16px', overflowY: 'auto', flex: 1 }}>
           {step === 0 && <>
             <H>Where to look for land</H>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: 10 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: 10, alignItems: 'start' }}>
               {REGION_IDS.map(id => {
                 const r = REGIONS[id], ok = PLAYABLE.has(id);
+                const on = region === id, [lo, hi] = landPriceRange(id);
+                const winter = r.cold >= 1.25 ? 'Bitter' : r.cold >= 0.9 ? 'Cold' : r.cold >= 0.5 ? 'Mild' : 'Short, mild';
                 return (
-                  <button key={id} style={tile(region === id, !ok)} onClick={() => ok && (setRegion(id), setLotId(null))} title={ok ? undefined : 'This region\'s world is still being built'}>
+                  <button key={id} data-testid={`region-${id}`} aria-pressed={on} style={tile(on, !ok)} onClick={() => ok && (setRegion(id), setLotId(null))}
+                    title={ok ? `${r.name}: land ${usd(lo)} to ${usd(hi)}/acre, frost-free ${month(r.frost[0])} to ${month(r.frost[1])}, ${winter.toLowerCase()} winters (lows ${r.janLowF}°F), storms: ${stormList(r)}. Tap for all the numbers.` : 'This region\'s world is still being built'}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
                       <span style={{ fontWeight: 700, fontSize: 15 }}>{r.name}</span>
                       {!ok && <span style={{ fontSize: 12, color: C.dim }}>coming</span>}
                     </div>
-                    <div style={{ fontSize: 12, color: C.dim, margin: '2px 0 6px' }}>{r.where}</div>
-                    <div style={{ fontSize: 12.5, lineHeight: 1.35, marginBottom: 8 }}>{r.blurb}</div>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', columnGap: 10, rowGap: 2, fontSize: 12 }}>
-                      <span style={{ color: C.dim }}>Raw land</span><span>{(() => { const [lo, hi] = landPriceRange(id); return `${usd(lo)} to ${usd(hi)}/acre`; })()}</span>
+                    <div style={{ fontSize: 12, color: C.dim, margin: '2px 0 4px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.where}</div>
+                    <div style={{ fontSize: 12.5, lineHeight: 1.35, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{r.blurb}</div>
+                    <div style={{ fontSize: 12, color: C.gold, marginTop: 5 }}>{usd(lo)} to {usd(hi)}/acre · {winter.toLowerCase()} winters</div>
+                    {on && <div data-testid="region-stats" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', columnGap: 10, rowGap: 2, fontSize: 12, marginTop: 6, borderTop: `1px solid ${C.line}`, paddingTop: 6 }}>
                       <span style={{ color: C.dim }}>Frost-free</span><span>{month(r.frost[0])} to {month(r.frost[1])}</span>
                       <span style={{ color: C.dim }}>Zone</span><span>{r.zone} · {pluralize(r.frost[1] - r.frost[0], 'day')}</span>
-                      <span style={{ color: C.dim }}>Winter</span><span>{r.cold >= 1.25 ? 'Bitter' : r.cold >= 0.9 ? 'Cold' : r.cold >= 0.5 ? 'Mild' : 'Short, mild'} · lows {r.janLowF}°F · {Math.round(r.snowCm / 2.54)} in of snow</span>
+                      <span style={{ color: C.dim }}>Winter</span><span>{winter} · lows {r.janLowF}°F · {Math.round(r.snowCm / 2.54)} in of snow</span>
                       <span style={{ color: C.dim }}>Summer</span><span>highs {r.julyHighF}°F · {Math.round(r.rainMm / 25.4)} in of rain a year</span>
                       <span style={{ color: C.dim }}>Storms</span><span>{stormList(r)}</span>
-                    </div>
+                    </div>}
                   </button>
                 );
               })}
@@ -272,8 +276,7 @@ export function SetupScreen() {
                 );
               })}
             </div>
-            {pool.length > 0 && <>
-              <H>Extended family <span style={{ textTransform: 'none', letterSpacing: 0 }}>(optional)</span></H>
+            {pool.length > 0 && <div data-testid="setup-kin" style={{ marginTop: 10 }}><Group id="setup.kin" title="Extended family (optional)" defaultOpen={false} extra={brought.length ? `${brought.length} coming of ${pool.length}` : `${pool.length} relatives in town`}>
               <div style={{ fontSize: 12, color: C.dim, marginBottom: 6 }}>Tap a relative to bring them along: savings in, a bed to find, medicine to refill. <button style={moreBtn} onClick={() => setKinMore(!kinMore)}>{kinMore ? 'less' : 'more'}</button>
                 {kinMore && <div style={{ marginTop: 2 }}>The old bring Social Security and a pension while the banks work, and do best in a guest house or a cottage of their own.</div>}</div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 8 }}>
@@ -289,7 +292,7 @@ export function SetupScreen() {
                 })}
               </div>
               <div style={{ marginTop: 8 }}><Chips label="Later" value={kinOpen ? 'yes' : 'no'} set={v => setKinOpen(v === 'yes')} opts={[['yes', 'Those in town may ask to join'], ['no', 'None will ask']]} /></div>
-            </>}
+            </Group></div>}
             <H>Where the money came from</H>
             <div style={{ ...tile(false), cursor: 'default', padding: '10px 14px' }}>
               <button style={{ ...moreBtn, marginBottom: 2, display: 'block', textAlign: 'left' }} onClick={() => setMoneyOpen(!moneyOpen)}>{moneyOpen ? '\u25BE' : '\u25B8'} {funds.lines.length} sources{moneyOpen ? '' : ': ' + funds.lines.slice(0, 2).map(l => l.label).join(', ') + (funds.lines.length > 2 ? '\u2026' : '')}</button>
