@@ -31,10 +31,10 @@ const CALLABLE = (Object.keys(GATHERING) as GatheringKind[]).filter(k => GATHERI
 function ChoreBars({ game }: { game: GameState }) {
   const rates = choreRates(game), lv = dailyOf(game).chores.levels;
   const shown = CHORES.filter(c => rates[c] > 0 || lv[c] > 3);
-  if (!shown.length) return <div style={{ color: C.dim, fontSize: 11.5 }}>Nothing that needs keeping up yet.</div>;
+  if (!shown.length) return <div style={{ color: C.dim, fontSize: 12 }}>Nothing that needs keeping up yet.</div>;
   return <>{shown.map(c => {
     const v = lv[c], col = v >= 70 ? C.bad : v >= 40 ? C.warn : C.good;
-    return <div key={c} title={CHORE_WHY[c]} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, padding: '1px 0' }}>
+    return <div key={c} title={CHORE_WHY[c]} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, padding: '1px 0' }}>
       <span style={{ width: 150, color: v >= 40 ? col : undefined }}>{CHORE_NAME[c]}</span>
       <div style={{ flex: 1, height: 5, background: '#333', borderRadius: 3 }}><div style={{ width: `${Math.max(3, v)}%`, height: '100%', background: col, borderRadius: 3 }} /></div>
       <span style={{ width: 66, textAlign: 'right', color: C.dim }}>{v >= 70 ? 'behind' : v >= 40 ? 'slipping' : 'kept up'}</span>
@@ -51,12 +51,12 @@ function StandingOrders({ game }: { game: GameState }) {
     <div style={{ display: 'flex', gap: 4, margin: '3px 0' }}>
       {AUTO_POLICIES.map(p => <button key={p} style={btn(cur === p)} title={POLICY_HINT[p]} onClick={() => g.daily(d => setAutopilot(d, p))}>{POLICY_NAME[p]}</button>)}
     </div>
-    <div style={{ fontSize: 11, color: C.dim }}>{POLICY_HINT[cur]}</div>
-    {hs.length > 1 && hs.map(h => <div key={h.id} style={{ display: 'flex', gap: 4, alignItems: 'center', fontSize: 11.5, marginTop: 2 }}>
+    <div style={{ fontSize: 12, color: C.dim }}>{POLICY_HINT[cur]}</div>
+    {hs.length > 1 && hs.map(h => <div key={h.id} style={{ display: 'flex', gap: 4, alignItems: 'center', fontSize: 12, marginTop: 2 }}>
       <span style={{ width: 110 }}>{h.name}</span>
       {AUTO_POLICIES.map(p => <button key={p} style={btn(policyOf(game, h.id) === p)} onClick={() => g.daily(d => setAutopilot(d, p, h.id))}>{POLICY_NAME[p]}</button>)}
     </div>)}
-    {rep.cover.care > 0 && <div style={{ fontSize: 11, color: C.dim, marginTop: 2 }}>{rep.orders} standing orders, ${Math.round(rep.spent).toLocaleString('en-US')} spent, {rep.fixes} repairs, {rep.hours} hired hand hours. {rep.note ?? ''}</div>}
+    {rep.cover.care > 0 && <div style={{ fontSize: 12, color: C.dim, marginTop: 2 }}>{rep.orders} standing orders, ${Math.round(rep.spent).toLocaleString('en-US')} spent, {rep.fixes} repairs, {rep.hours} hired hand hours. {rep.note ?? ''}</div>}
   </div>;
 }
 
@@ -71,10 +71,10 @@ export function DailySection() {
       <span style={{ color: C.gold, fontWeight: 600 }}>Daily life</span>
       <button style={btn()} onClick={() => g.openSchedule(true)}>Schedule…</button>
     </div>
-    <div style={{ fontSize: 11.5, color: C.dim }}>{plan.auto ? 'Auto roster' : 'Hand-set roster'} · {THREAT[plan.threat]}{watch.length ? ` · on watch: ${watch.map(w => game.people.find(p => p.id === w.id)?.first).join(', ')}` : ''}</div>
-    {so.active && <div style={{ fontSize: 11.5, color: C.good }}>{GATHERING[so.active.kind].name} {game.clock.t < so.active.at ? 'this evening' : 'now'}</div>}
+    <div style={{ fontSize: 12, color: C.dim }}>{plan.auto ? 'Auto roster' : 'Hand-set roster'} · {THREAT[plan.threat]}{watch.length ? ` · on watch: ${watch.map(w => game.people.find(p => p.id === w.id)?.first).join(', ')}` : ''}</div>
+    {so.active && <div style={{ fontSize: 12, color: C.good }}>{GATHERING[so.active.kind].name} {game.clock.t < so.active.at ? 'this evening' : 'now'}</div>}
     <StandingOrders game={game} />
-    {late.length > 0 && <div style={{ fontSize: 11.5, color: C.warn, marginTop: 2 }}>Falling behind: {late.map(([c]) => CHORE_NAME[c].toLowerCase()).join(', ')}</div>}
+    {late.length > 0 && <div style={{ fontSize: 12, color: C.warn, marginTop: 2 }}>Falling behind: {late.map(([c]) => CHORE_NAME[c].toLowerCase()).join(', ')}</div>}
   </div>;
 }
 
@@ -112,7 +112,7 @@ export function SchedulePanel() {
             style={{ ...btn(brush === k), display: 'flex', alignItems: 'center', gap: 5 }}><span style={{ width: 12, height: 12, borderRadius: 3, background: DUTY[k].color, display: 'inline-block' }} />{DUTY[k].name}</button>)}
         </div>
         <div style={{ padding: '4px 20px 10px', overflowX: 'auto' }}>
-          <table style={{ borderCollapse: 'collapse', fontSize: 11 }}>
+          <table style={{ borderCollapse: 'collapse', fontSize: 12 }}>
             <thead><tr>
               <th style={{ textAlign: 'left', fontWeight: 500, color: C.dim, paddingRight: 8 }}>Person</th>
               {Array.from({ length: 24 }, (_, h) => <th key={h} style={{ width: cell, fontWeight: h === hourNow ? 700 : 400, color: h === hourNow ? C.gold : C.dim }}>{h}</th>)}
@@ -125,12 +125,12 @@ export function SchedulePanel() {
               const fat = Math.round(ps.fatigue ?? 0);
               return <tr key={p.id}>
                 <td style={{ paddingRight: 8, whiteSpace: 'nowrap' }} title={plan.notes?.[p.id] ?? ''}>{p.first}{p.kid ? <span style={{ color: C.dim }}> ({p.age})</span> : ''}
-                  <div style={{ fontSize: 10, color: chrono[p.id] === 'owl' ? C.warn : C.dim }}>{CHRONO_NAME[chrono[p.id]]}{plan.notes?.[p.id] ? ` · ${plan.notes[p.id]}` : ''}</div></td>
+                  <div style={{ fontSize: 12, color: chrono[p.id] === 'owl' ? C.warn : C.dim }}>{CHRONO_NAME[chrono[p.id]]}{plan.notes?.[p.id] ? ` · ${plan.notes[p.id]}` : ''}</div></td>
                 {Array.from({ length: 24 }, (_, h) => {
                   const duty = dutyAt(game, p, h) === 'post' ? 'post' : row[h] ?? 'sleep';
                   return <td key={h} title={`${p.first} ${h}:00 · ${DUTY[duty].name}`}
                     onMouseDown={() => { setPainting(true); paint(p.id, h); }} onMouseEnter={() => { if (painting) paint(p.id, h); }}
-                    style={{ width: cell, height: cell, background: DUTY[duty].color, textAlign: 'center', cursor: canDo(p, brush) ? 'crosshair' : 'not-allowed', border: `1px solid ${h === hourNow ? C.gold : 'rgba(0,0,0,0.35)'}`, color: 'rgba(255,255,255,0.85)', fontSize: 10 }}>{DUTY[duty].short}</td>;
+                    style={{ width: cell, height: cell, background: DUTY[duty].color, textAlign: 'center', cursor: canDo(p, brush) ? 'crosshair' : 'not-allowed', border: `1px solid ${h === hourNow ? C.gold : 'rgba(0,0,0,0.35)'}`, color: 'rgba(255,255,255,0.85)', fontSize: 12 }}>{DUTY[duty].short}</td>;
                 })}
                 <td style={{ paddingLeft: 8, whiteSpace: 'nowrap' }}>
                   <span style={{ color: workHours(row) > 12 ? C.warn : C.dim }}>{workHours(row)} h</span>
@@ -138,7 +138,7 @@ export function SchedulePanel() {
                   {locked ? <button style={{ ...btn(), padding: '1px 6px' }} title="Give this row back to the planner" onClick={() => g.daily(s => { unlockPerson(s, p.id); return null; })}>hand-set ✕</button> : <span style={{ color: C.dim }}>{plan.auto ? 'auto' : ''}</span>}
                 </td>
                 <td style={{ paddingLeft: 8 }}>
-                  <select value={plan.focus?.[p.id] ?? ''} style={{ fontSize: 11, background: '#222', color: '#eee', border: `1px solid ${C.line}`, borderRadius: 4 }}
+                  <select value={plan.focus?.[p.id] ?? ''} style={{ fontSize: 12, background: '#222', color: '#eee', border: `1px solid ${C.line}`, borderRadius: 4 }}
                     onChange={e => setMsg(g.daily(s => setFocus(s, p.id, (e.target.value || null) as Duty | null)))}>
                     <option value="">Planner decides</option>
                     {DUTIES.filter(k => DUTY[k].work && k !== 'study' && k !== 'drill' && k !== 'post' && canDo(p, k)).map(k => <option key={k} value={k}>{DUTY[k].name}</option>)}
@@ -149,12 +149,12 @@ export function SchedulePanel() {
           </table>
         </div>
         <div style={{ padding: '2px 20px 8px' }}>
-          <div style={{ color: C.gold, fontWeight: 600, marginBottom: 4 }}>Who should do what <span style={{ color: C.dim, fontWeight: 400, fontSize: 11.5 }}>· by skill, health, age and state of mind; the planner already prefers them</span></div>
+          <div style={{ color: C.gold, fontWeight: 600, marginBottom: 4 }}>Who should do what <span style={{ color: C.dim, fontWeight: 400, fontSize: 12 }}>· by skill, health, age and state of mind; the planner already prefers them</span></div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '2px 18px', fontSize: 12 }}>
             {whoShouldDo(game).map(a => <div key={a.duty} style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
               <span style={{ width: 12, height: 12, borderRadius: 3, background: DUTY[a.duty].color, display: 'inline-block' }} />
               <b style={{ minWidth: 70 }}>{DUTY[a.duty].name}</b>
-              {(a.duty === 'study' || a.duty === 'drill') ? a.best.map((b, k) => <span key={b.p.id + k} style={{ padding: '1px 6px', fontSize: 11, border: `1px solid ${C.line}`, borderRadius: 6 }} title={`${b.p.first}: ${b.why}. Set up in the Family tab → Classes and drills.`}>{b.p.first}{b.level !== null ? ` ${Math.floor(b.level)}` : ''}</span>) : a.best.map(b => <button key={b.p.id} style={{ ...btn(plan.focus?.[b.p.id] === a.duty), padding: '1px 6px', fontSize: 11 }} title={`${b.p.first}: ${b.why}. Click to always put ${b.p.first} on ${DUTY[a.duty].name.toLowerCase()} first.`} onClick={() => setMsg(g.daily(s => setFocus(s, b.p.id, plan.focus?.[b.p.id] === a.duty ? null : a.duty)))}>{plan.focus?.[b.p.id] === a.duty ? "📌 " : ""}{b.p.first}{b.level !== null ? ` ${Math.floor(b.level)}` : ''}</button>)}
+              {(a.duty === 'study' || a.duty === 'drill') ? a.best.map((b, k) => <span key={b.p.id + k} style={{ padding: '1px 6px', fontSize: 12, border: `1px solid ${C.line}`, borderRadius: 6 }} title={`${b.p.first}: ${b.why}. Set up in the Family tab → Classes and drills.`}>{b.p.first}{b.level !== null ? ` ${Math.floor(b.level)}` : ''}</span>) : a.best.map(b => <button key={b.p.id} style={{ ...btn(plan.focus?.[b.p.id] === a.duty), padding: '1px 6px', fontSize: 12 }} title={`${b.p.first}: ${b.why}. Click to always put ${b.p.first} on ${DUTY[a.duty].name.toLowerCase()} first.`} onClick={() => setMsg(g.daily(s => setFocus(s, b.p.id, plan.focus?.[b.p.id] === a.duty ? null : a.duty)))}>{plan.focus?.[b.p.id] === a.duty ? "📌 " : ""}{b.p.first}{b.level !== null ? ` ${Math.floor(b.level)}` : ''}</button>)}
             </div>)}
             {whoShouldDo(game).length === 0 && <span style={{ color: C.dim }}>Nothing pressing needs hands right now.</span>}
           </div>
@@ -178,7 +178,7 @@ export function SchedulePanel() {
               <input type="checkbox" checked={so.auto !== false} onChange={e => g.daily(s => { dailyOf(s).social.auto = e.target.checked; return null; })} />
               Holidays, birthdays, weddings and funerals happen on their own
             </label>
-            <div style={{ fontSize: 11.5, color: C.dim, marginTop: 6 }}>Held so far: {so.held}</div>
+            <div style={{ fontSize: 12, color: C.dim, marginTop: 6 }}>Held so far: {so.held}</div>
           </div>
         </div>
       </div>

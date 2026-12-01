@@ -67,7 +67,7 @@ export function WallProperty() {
         {RING_SHAPES.map(sh => <button key={sh.id} style={{ ...btn(around === sh.id), padding: '2px 7px' }} title={`A ${sh.name.toLowerCase()} compound around the family's buildings: ${sh.blurb}`} onClick={() => setAround(sh.id)}>{sh.name}</button>)}
       </div>
       {plan && <div style={{ borderTop: `1px solid ${LINE}`, borderBottom: `1px solid ${LINE}`, margin: '6px 0', padding: '6px 0' }}>
-        <div style={{ color: DIM, fontSize: 11.5, marginBottom: 2 }}>The plan for {PERIMETER[kind].name.toLowerCase()} (chips below show $ per 100 ft):</div>
+        <div style={{ color: DIM, fontSize: 12, marginBottom: 2 }}>The plan for {PERIMETER[kind].name.toLowerCase()} (chips below show $ per 100 ft):</div>
         {plan.runs.length === 0
           ? <Note tone="good">{plan.heldM > 0 ? 'The whole line is already held by what you have laid out.' : 'Nothing to lay out.'}</Note>
           : <>
@@ -76,7 +76,7 @@ export function WallProperty() {
             {plan.creekCrossings > 0 && <div>Creek bars at <b>{plan.creekCrossings}</b> crossing{plan.creekCrossings > 1 ? 's' : ''} ({lengthText(plan.barsM)})</div>}
             <div>{plan.gates > 0 ? <>Gate at the road <span style={{ color: DIM }}>· {plan.gateSpot?.onDrive ? 'where the driveway crosses the wall' : 'on the road side'}</span></> : <span style={{ color: DIM }}>No gate planned{plan.gateNote ? `: ${plan.gateNote}` : ''}</span>}</div>
             <div style={{ marginTop: 3 }}>Cost <b>{usd(plan.cost)}</b>{own ? <span style={{ color: DIM }}> + {own}</span> : null} · <b>{plan.hours.toLocaleString('en-US')} h</b> of work</div>
-            <div style={{ color: DIM, fontSize: 11.5 }}>With everything else on the list: {eta(weeks)}.</div>
+            <div style={{ color: DIM, fontSize: 12 }}>With everything else on the list: {eta(weeks)}.</div>
             {note && <Note tone="warn">{note}</Note>}
             {slowHint(game, weeks, pace, 10) && <Note tone="warn">{slowHint(game, weeks, pace, 10)}</Note>}
             {game.money < plan.cost && <Note tone="warn">You have {usd(game.money)}: the materials are bought as you can pay (Supplies: Order what the plans need).</Note>}
@@ -88,9 +88,9 @@ export function WallProperty() {
         {CONTAINER_LOOKS.map(l => <button key={l.id} style={{ ...btn(look === l.id), padding: '2px 7px' }} onClick={() => setLook(l.id)}>{l.name}</button>)}
       </div>}
       {tiers.map(t => <div key={t.id} style={{ marginBottom: 4 }}>
-        <div style={{ fontSize: 11, color: DIM }} title={t.hint}>{t.title} <span style={{ opacity: 0.7 }}>· {t.hint}</span></div>
+        <div style={{ fontSize: 12, color: DIM }} title={t.hint}>{t.title} <span style={{ opacity: 0.7 }}>· {t.hint}</span></div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 3, marginTop: 2 }}>
-          {t.kinds.map(k => <button key={k} style={{ ...btn(k === kind), padding: '2px 6px', fontSize: 11.5 }} title={PERIMETER[k].blurb} onClick={() => setKind(k)}>{PERIMETER[k].name.replace(/ \(.*\)/, '')} <span style={{ opacity: 0.7 }}>{costPer100m(k) > 0 ? `$${(perHundredFeet(costPer100m(k)) / 1000).toFixed(1)}k` : 'labor'}</span></button>)}
+          {t.kinds.map(k => <button key={k} style={{ ...btn(k === kind), padding: '2px 6px', fontSize: 12 }} title={PERIMETER[k].blurb} onClick={() => setKind(k)}>{PERIMETER[k].name.replace(/ \(.*\)/, '')} <span style={{ opacity: 0.7 }}>{costPer100m(k) > 0 ? `$${(perHundredFeet(costPer100m(k)) / 1000).toFixed(1)}k` : 'labor'}</span></button>)}
         </div>
       </div>)}
     </>}

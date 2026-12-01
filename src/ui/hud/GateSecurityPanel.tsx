@@ -23,7 +23,7 @@ export function GateSecurityPanel() {
       const have = (game.stock[g] ?? 0) >= 1, price = MATERIALS[g].price ?? 0, why = fitGateProblem(game, g, price);
       return <div key={g} style={{ padding: '3px 0', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
         <Row label={MATERIALS[g].name} value={have ? 'fitted' : usd(price)} tone={have ? 'good' : undefined} title={WHAT[g]} />
-        <div style={{ fontSize: 11, color: DIM }}>{WHAT[g]}</div>
+        <div style={{ fontSize: 12, color: DIM }}>{WHAT[g]}</div>
         {!have && <button style={{ ...btn(), width: '100%', marginTop: 3, opacity: why ? 0.55 : 1 }} disabled={!!why} title={why ?? WHAT[g]} onClick={() => { const w = money(s => { const e = fitGateProblem(s, g, price); if (e) return e; s.money -= price; s.stock[g] = (s.stock[g] ?? 0) + 1; return null; }); if (w) alert(w); }}>Fit {MATERIALS[g].name.toLowerCase()} · {usd(price)}{why ? ` · ${why}` : ''}</button>}
       </div>;
     })}

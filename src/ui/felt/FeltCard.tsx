@@ -15,7 +15,7 @@ const box: CSSProperties = {
   borderRadius: 12, padding: '16px 18px', zIndex: 12, boxShadow: '0 10px 40px rgba(0,0,0,0.5)', fontSize: 13.5,
 };
 const row = (on: boolean): CSSProperties => ({ padding: '8px 12px', borderRadius: 7, border: 0, cursor: on ? 'pointer' : 'not-allowed', background: on ? '#3a3d34' : '#2a2b26', color: on ? '#eee' : '#8a8a80', textAlign: 'left', fontSize: 13, display: 'block', width: '100%' });
-const chip: CSSProperties = { display: 'inline-block', padding: '1px 7px', borderRadius: 9, background: '#5a3a30', color: '#f4c8b8', fontSize: 11.5, marginRight: 5, marginTop: 4 };
+const chip: CSSProperties = { display: 'inline-block', padding: '1px 7px', borderRadius: 9, background: '#5a3a30', color: '#f4c8b8', fontSize: 12, marginRight: 5, marginTop: 4 };
 
 export function FeltCard() {
   const game = useGameStore(s => s.game);
@@ -34,15 +34,15 @@ export function FeltCard() {
           return (
             <button key={o.id} style={row(!why)} disabled={!!why} title={why ?? undefined} onClick={() => answer(card.id, o.id)}>
               <div style={{ fontWeight: 600 }}>{o.label}</div>
-              <div style={{ fontSize: 11.5, opacity: 0.8 }}>{o.hint(game)}</div>
+              <div style={{ fontSize: 12, opacity: 0.8 }}>{o.hint(game)}</div>
               {chips.length > 0 && <div>{chips.map(c => <span key={c} style={chip}>{c}</span>)}</div>}
-              {od && <div style={{ fontSize: 11.5, marginTop: 3, color: why ? '#8a8a80' : '#cfd8a8' }}>{inTen(od.p)}: {od.good} Otherwise: {od.bad}</div>}
-              {why && <div style={{ fontSize: 11.5, marginTop: 3, color: '#e0a090' }}>{why}</div>}
+              {od && <div style={{ fontSize: 12, marginTop: 3, color: why ? '#8a8a80' : '#cfd8a8' }}>{inTen(od.p)}: {od.good} Otherwise: {od.bad}</div>}
+              {why && <div style={{ fontSize: 12, marginTop: 3, color: '#e0a090' }}>{why}</div>}
             </button>
           );
         })}
       </div>
-      <div style={{ fontSize: 11, opacity: 0.55, marginTop: 8 }}>The clock waits for you.</div>
+      <div style={{ fontSize: 12, opacity: 0.55, marginTop: 8 }}>The clock waits for you.</div>
     </div>
   );
 }

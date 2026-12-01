@@ -71,7 +71,7 @@ export function HitMoment() {
           ? <div style={{ maxWidth: 'min(760px, 100%)', textAlign: 'center', overflowWrap: 'break-word', fontSize: 'clamp(24px, 3.6vw, 40px)', fontWeight: 700, lineHeight: 1.15 }} data-testid="hit-title">{f.title}</div>
           : <div style={{ maxWidth: 'min(760px, 100%)', textAlign: 'center', overflowWrap: 'break-word', fontSize: 'clamp(16px, 2.2vw, 24px)', fontStyle: 'italic', minHeight: 30 }} data-testid="hit-caption">{f.caption}</div>}
       </div>
-      <div style={{ position: 'absolute', right: 14, top: 8, zIndex: 1, fontSize: 11, fontFamily: 'system-ui, sans-serif', color: '#f1ebdb', opacity: 0.6, pointerEvents: 'none' }}>Click or press any key to skip</div>
+      <div style={{ position: 'absolute', right: 14, top: 8, zIndex: 1, fontSize: 12, fontFamily: 'system-ui, sans-serif', color: '#f1ebdb', opacity: 0.6, pointerEvents: 'none' }}>Click or press any key to skip</div>
     </div>
   );
 }

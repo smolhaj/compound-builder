@@ -57,26 +57,26 @@ export function PathsPanel({ startOpen = false }: { startOpen?: boolean }) {
     <Note>The family wears a track wherever it walks, door to door: the busier, the sooner. Lay something down where it matters. A laid walk is cleared of snow and does not go to mud, and walking on a path is a little quicker.</Note>
     {edges.length === 0 && <Note>Nothing to link yet: paths appear between buildings once there are two.</Note>}
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 3, margin: '4px 0' }}>
-      {LAID_KINDS.map(k => <button key={k} style={{ ...btn(k === kind), padding: '2px 7px', fontSize: 11.5 }} title={LAID_BLURB[k]} onClick={() => { setKind(k); setNote(null); }}>
+      {LAID_KINDS.map(k => <button key={k} style={{ ...btn(k === kind), padding: '2px 7px', fontSize: 12 }} title={LAID_BLURB[k]} onClick={() => { setKind(k); setNote(null); }}>
         {LAID_NAME[k].replace(' walk', '')} <span style={{ opacity: 0.7 }}>{usd(billPrice(laidBill(k, 100 / FT_PER_M)))}/100 ft</span>
       </button>)}
     </div>
-    <div style={{ color: DIM, fontSize: 11.5 }}>{LAID_BLURB[kind]}</div>
+    <div style={{ color: DIM, fontSize: 12 }}>{LAID_BLURB[kind]}</div>
     {edges.length > 0 && <div style={{ borderTop: `1px solid ${LINE}`, margin: '6px 0 4px', paddingTop: 6 }}>
       {todo.length === 0
         ? <Note tone="good">{kind === 'paved' ? 'Every busy walk between the main buildings has concrete on it, or there are none yet.' : 'Every busy walk already has this laid.'}</Note>
         : <>
           <div>Lay paths between my buildings: <b>{todo.length}</b> walk{todo.length > 1 ? 's' : ''}, <b>{lengthText(plan.lenM)}</b> of new {LAID_NAME[kind].toLowerCase()}</div>
-          <div style={{ color: DIM, fontSize: 11.5 }}>Needs {billText(plan.bill)} (about {usd(plan.cost)} at the yard); the family lays it in an afternoon.</div>
-          {lines.length > 0 && <Note tone="warn">Short: {billText(plan.short)}. <button style={{ ...btn(), padding: '0 6px', fontSize: 11 }} disabled={!!orderWhy} title={orderWhy ? 'Cannot order that now (money, or nobody delivering)' : undefined} onClick={() => { g.order(lines); }}>Order it ({usd(orderCost(lines, prices(game)))})</button></Note>}
+          <div style={{ color: DIM, fontSize: 12 }}>Needs {billText(plan.bill)} (about {usd(plan.cost)} at the yard); the family lays it in an afternoon.</div>
+          {lines.length > 0 && <Note tone="warn">Short: {billText(plan.short)}. <button style={{ ...btn(), padding: '0 6px', fontSize: 12 }} disabled={!!orderWhy} title={orderWhy ? 'Cannot order that now (money, or nobody delivering)' : undefined} onClick={() => { g.order(lines); }}>Order it ({usd(orderCost(lines, prices(game)))})</button></Note>}
           <button style={{ ...btn(true), width: '100%', marginTop: 4 }} disabled={lines.length > 0} onClick={() => lay(todo, kind)}>Lay paths between my buildings: {usd(plan.cost)}</button>
         </>}
       {note && <Note tone={note.tone}>{note.text}</Note>}
     </div>}
     {edges.length > 0 && <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: DIM, margin: '4px 0 2px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: DIM, margin: '4px 0 2px' }}>
         <span>THE WALKS · by trips a day</span>
-        <button style={{ ...btn(), padding: '0 6px', fontSize: 11 }} onClick={() => setAll(!all)}>{all ? 'Busiest only' : `All ${edges.length}`}</button>
+        <button style={{ ...btn(), padding: '0 6px', fontSize: 12 }} onClick={() => setAll(!all)}>{all ? 'Busiest only' : `All ${edges.length}`}</button>
       </div>
       {(all ? edges : edges.slice(0, 8)).map(e => {
         const one = planLay(game, net ? layShares(net, [e], kind) : [], kind);
@@ -84,11 +84,11 @@ export function PathsPanel({ startOpen = false }: { startOpen?: boolean }) {
         return <div key={e.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, padding: '2px 0', borderBottom: `1px solid ${LINE}` }}>
           <span style={{ minWidth: 0 }} title={`${lengthText(e.lenM)}, ${e.trips} trips a day`}>
             {cap(e.aName)} ↔ {e.bName}
-            <span style={{ color: DIM, fontSize: 11 }}> · {lengthText(e.lenM)} · {e.laid ? <span style={{ color: '#a8d080' }}>{LAID_NAME[e.laid].toLowerCase()}</span> : WORN_TEXT[e.worn]}</span>
+            <span style={{ color: DIM, fontSize: 12 }}> · {lengthText(e.lenM)} · {e.laid ? <span style={{ color: '#a8d080' }}>{LAID_NAME[e.laid].toLowerCase()}</span> : WORN_TEXT[e.worn]}</span>
           </span>
           {e.laid
-            ? <button style={{ ...btn(), padding: '1px 6px', fontSize: 11 }} title="Take it up: back to a worn track" onClick={() => g.pickUpPath(e.a, e.b)}>Take up</button>
-            : <button style={{ ...btn(), padding: '1px 6px', fontSize: 11 }} disabled={!!why || Object.keys(one.short).length > 0} title={why ?? (Object.keys(one.short).length ? `Short: ${billText(one.short)}` : `${LAID_NAME[kind]}: ${usd(one.cost)}`)} onClick={() => lay([e], kind)}>{usd(one.cost)}</button>}
+            ? <button style={{ ...btn(), padding: '1px 6px', fontSize: 12 }} title="Take it up: back to a worn track" onClick={() => g.pickUpPath(e.a, e.b)}>Take up</button>
+            : <button style={{ ...btn(), padding: '1px 6px', fontSize: 12 }} disabled={!!why || Object.keys(one.short).length > 0} title={why ?? (Object.keys(one.short).length ? `Short: ${billText(one.short)}` : `${LAID_NAME[kind]}: ${usd(one.cost)}`)} onClick={() => lay([e], kind)}>{usd(one.cost)}</button>}
         </div>;
       })}
     </div>}

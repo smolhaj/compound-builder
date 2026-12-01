@@ -10,7 +10,7 @@ export const TONE: Record<'good' | 'warn' | 'bad', string> = { good: '#a8d080', 
 export type Tone = keyof typeof TONE;
 
 /** The HUD type scale: section heading, body, secondary, fine print. Use these, not ad-hoc sizes. */
-export const FS = { h: 12, body: 12.5, small: 11.5, fine: 11 } as const;
+export const FS = { h: 12, body: 12.5, small: 12, fine: 12 } as const;
 /** A bordered card (checklists, suggestions); `gold` marks the one that wants attention. */
 export const card = (gold = false): CSSProperties => ({ border: `1px solid ${gold ? '#d8c9a0' : 'rgba(255,255,255,0.1)'}`, borderRadius: 8, padding: '6px 8px', marginBottom: 8, background: gold ? 'rgba(216,201,160,0.08)' : 'transparent' });
 /** A small action button that sits at the end of a line. */

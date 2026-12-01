@@ -37,7 +37,7 @@ export function QuartersPanel() {
   const roles = game.quarters?.roles ?? {};
   const roleSel = (role: QuartersRole) => {
     const cur = Object.entries(roles).find(([, r]) => r === role)?.[0] ?? '';
-    return <label style={{ display: 'flex', justifyContent: 'space-between', gap: 6, alignItems: 'center', fontSize: 11.5, margin: '3px 0' }} title={ROLE_HINT[role]}>
+    return <label style={{ display: 'flex', justifyContent: 'space-between', gap: 6, alignItems: 'center', fontSize: 12, margin: '3px 0' }} title={ROLE_HINT[role]}>
       <span style={{ color: DIM }}>{ROLE_NAME[role]}</span>
       <select style={sel} value={cur} onChange={e => g.money(d => { setRole(d, e.target.value || cur, e.target.value ? role : null); return null; })}>
         <option value="">none</option>
@@ -52,7 +52,7 @@ export function QuartersPanel() {
         {hh.map(h => {
           const ids = h.members.map(m => m.id);
           const chosen = h.members.every(m => m.home && homes.some(x => x.id === m.home)) ? h.members[0].home! : '';
-          return <div key={h.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, fontSize: 11.5, margin: '3px 0' }}>
+          return <div key={h.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, fontSize: 12, margin: '3px 0' }}>
             <span style={{ minWidth: 0 }} title={`${h.members.map(m => m.first).join(', ')}: ${where(ids)}${chosen ? ' (placed by you)' : ' (assigned by the game)'}`}>
               <span>{h.name}</span> <span style={{ color: DIM }}>{where(ids)}</span>
             </span>
@@ -77,7 +77,7 @@ export function ResidentsLine({ id }: { id: string }) {
   const plan = cachedPlan(game);
   const list = residentsOfStructure(livingPeople(game), plan.sleepers.map(x => ({ id: x.id, where: x.spot.where, kind: x.spot.kind })), id);
   const role = game.quarters?.roles[id];
-  return <div style={{ fontSize: 11.5, color: DIM, margin: '3px 0' }} title={role ? ROLE_HINT[role] : undefined} data-testid="residents">
+  return <div style={{ fontSize: 12, color: DIM, margin: '3px 0' }} title={role ? ROLE_HINT[role] : undefined} data-testid="residents">
     {role ? `${ROLE_NAME[role]} · ` : ''}{list.length ? `Lives here: ${list.join('; ')}` : 'Nobody sleeps here tonight.'}
   </div>;
 }

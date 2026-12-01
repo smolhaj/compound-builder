@@ -30,15 +30,15 @@ export function PantryPanel({ game }: { game: GameState }): ReactNode {
   const soon = rows.filter(r => r.tone !== 'good');
   return <div style={{ marginBottom: 10 }}>
     <div style={h3}>Pantry</div>
-    <div style={{ fontSize: 11.5, lineHeight: 1.35, margin: '0 0 4px' }}><span style={{ color: DIM }}>What we're eating:</span> {eatingLine(game)}</div>
-    {rows.length === 0 && <div style={{ fontSize: 11.5, color: DIM }}>No food stored. Buy food in the shop (Food tab).</div>}
-    {rows.length > 0 && <div style={{ display: 'grid', gridTemplateColumns: '1fr auto auto auto', columnGap: 8, rowGap: 1, fontSize: 11.5, fontVariantNumeric: 'tabular-nums' }}>
+    <div style={{ fontSize: 12, lineHeight: 1.35, margin: '0 0 4px' }}><span style={{ color: DIM }}>What we're eating:</span> {eatingLine(game)}</div>
+    {rows.length === 0 && <div style={{ fontSize: 12, color: DIM }}>No food stored. Buy food in the shop (Food tab).</div>}
+    {rows.length > 0 && <div style={{ display: 'grid', gridTemplateColumns: '1fr auto auto auto', columnGap: 8, rowGap: 1, fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>
       <span style={{ color: DIM }}>item</span><span style={{ color: DIM, textAlign: 'right' }}>have</span><span style={{ color: DIM, textAlign: 'right' }}>days</span><span style={{ color: DIM, textAlign: 'right' }}>keeps</span>
       {rows.map(r => <PantryLine key={r.id} r={r} />)}
     </div>}
     {soon.length > 0 && <Hint tone={soon.some(r => r.tone === 'bad') ? 'bad' : 'warn'} more={game.disaster.tracks.stores >= 0.5 ? 'Long-expired food gets thrown out and bought fresh while the stores sell; rotating keeps it young.' : 'Old food is still food: it gives less, and now and then makes someone sick.'}>
       {soon.slice(0, 3).map(r => `${FOOD[r.id].name.split(',')[0]} ${r.left <= 0 ? `is past its date (worth ${Math.round(r.value * 100)}%)` : `has ${span(r.left)} left`}`).join('; ')}.</Hint>}
-    {(() => { const old = rows.filter(r => r.left <= 0 && FOOD[r.id].kcal > 0); return old.length > 0 && <div style={{ fontSize: 11.5, color: DIM }}>Past date: {Math.round(old.reduce((a, r) => a + r.kcal, 0) / 1000)}k kcal, worth about {Math.round(old.reduce((a, r) => a + r.kcal * r.value, 0) / 1000)}k.</div>; })()}
+    {(() => { const old = rows.filter(r => r.left <= 0 && FOOD[r.id].kcal > 0); return old.length > 0 && <div style={{ fontSize: 12, color: DIM }}>Past date: {Math.round(old.reduce((a, r) => a + r.kcal, 0) / 1000)}k kcal, worth about {Math.round(old.reduce((a, r) => a + r.kcal * r.value, 0) / 1000)}k.</div>; })()}
     {diet.notes.length > 0 && <Hint tone={diet.notes.some(n => n.tone === 'bad') ? 'bad' : diet.notes.some(n => n.tone === 'warn') ? 'warn' : undefined} more={diet.notes.map((n, i) => <div key={i} style={{ margin: '2px 0', color: n.tone === 'good' ? DIM : TONE[n.tone] }}>{n.text}</div>)}>{diet.notes[0].text.length > 80 ? diet.notes[0].text.slice(0, 78).replace(/[ ,;:]+\S*$/, '') + '…' : diet.notes[0].text}{diet.notes.length > 1 ? ` (+${diet.notes.length - 1})` : ''}</Hint>}
   </div>;
 }

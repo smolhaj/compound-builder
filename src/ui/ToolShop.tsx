@@ -37,12 +37,12 @@ export function ToolShop({ onMsg }: { onMsg: (m: string | null) => void }) {
             <ToolIcon kind={k} />
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}><b>{TOOLS[k].name}</b><span style={{ color: C.gold }}>{usd(price)}</span></div>
-              <div style={{ fontSize: 11.5, color: C.dim, lineHeight: 1.3, margin: '2px 0 2px' }}>{TOOLS[k].blurb}</div>
-              <div style={{ fontSize: 11, color: C.dim, marginBottom: 6 }}>{toolUse(k)}</div>
+              <div style={{ fontSize: 12, color: C.dim, lineHeight: 1.3, margin: '2px 0 2px' }}>{TOOLS[k].blurb}</div>
+              <div style={{ fontSize: 12, color: C.dim, marginBottom: 6 }}>{toolUse(k)}</div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <button style={btn(can, !can)} disabled={!can} title="The farm-store grade" onClick={() => onMsg(g.money(d => buyTool(d, k)))}>Buy {usd(price)}</button>
                 {!TOOLS[k].honing && <button style={btn(false, !canPro)} disabled={!canPro} title="Pro grade: forged and hardened, lasts about twice as long" onClick={() => onMsg(g.money(d => buyTool(d, k, 'pro')))}>Pro {usd(pro)}</button>}
-                <span style={{ fontSize: 11, color: C.dim, marginLeft: 'auto' }}>have {have(k)}</span>
+                <span style={{ fontSize: 12, color: C.dim, marginLeft: 'auto' }}>have {have(k)}</span>
               </div>
             </div>
           </div>;

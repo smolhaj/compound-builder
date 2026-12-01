@@ -261,7 +261,7 @@ export function ShopWindow() {
           <button style={btn()} onClick={close}>Close</button>
         </div>
         <div style={{ display: 'flex', gap: 4, padding: '8px 16px', borderBottom: `1px solid ${C.line}`, flexWrap: 'wrap' }}>
-          {TABS.map(([t, name]) => <button key={t} style={btn(tab === t)} onClick={() => { setTab(t); setMsg(null); }}>{name}{(needTabs as Record<string, number>)[t] ? <span style={{ marginLeft: 5, fontSize: 10.5, color: '#1c1d18', background: C.gold, borderRadius: 8, padding: '0 5px' }} title="Things the plans still lack are on this shelf">{(needTabs as Record<string, number>)[t]} needed</span> : null}</button>)}
+          {TABS.map(([t, name]) => <button key={t} style={btn(tab === t)} onClick={() => { setTab(t); setMsg(null); }}>{name}{(needTabs as Record<string, number>)[t] ? <span style={{ marginLeft: 5, fontSize: 12, color: '#1c1d18', background: C.gold, borderRadius: 8, padding: '0 5px' }} title="Things the plans still lack are on this shelf">{(needTabs as Record<string, number>)[t]} needed</span> : null}</button>)}
         </div>
         {needLines.length > 0 && <div style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '7px 16px', borderBottom: `1px solid ${C.line}`, background: 'rgba(216,201,160,0.08)', flexWrap: 'wrap' }}>
           <span style={{ flex: 1, minWidth: 200 }} title={`The plans still lack: ${billText(Object.fromEntries(needLines.map(l => [l.material, l.qty])))}. Marked "need" below.`}>Plans are short <b>{needLines.length}</b> material{needLines.length > 1 ? 's' : ''}</span>
@@ -280,17 +280,17 @@ export function ShopWindow() {
                 <div key={m} style={{ background: C.card, border: `1px solid ${cart[m] || (need[m] ?? 0) > 0 ? C.gold : C.line}`, borderRadius: 10, padding: 10, display: 'flex', gap: 10 }}>
                   <Icon id={m} />
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}><b>{MATERIALS[m].name}{(() => { const ol = ownedLabel(game, m, hh); return ol ? <span title={ruleOf(m).kind === 'single' ? 'You have one already (in the stockpile, on order or built); you would never need a second.' : 'What the household needs: you have this many already, counting what is on order.'} style={{ marginLeft: 6, fontSize: 10.5, fontWeight: 600, color: ol.owned ? '#1c1d18' : C.dim, background: ol.owned ? C.good : 'rgba(255,255,255,0.1)', borderRadius: 8, padding: '0 6px' }}>{ol.text}</span> : null; })()}</b><span style={{ color: C.gold }}>{usd((MATERIALS[m].price ?? 0) * k)}</span></div>
-                    <div title={MATERIALS[m].unit} style={{ fontSize: 11.5, color: C.dim, lineHeight: 1.3, margin: '2px 0 6px', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{MATERIALS[m].unit}</div>
-                    {(() => { const kn = kitNote(game, m); return kn ? <div style={{ fontSize: 11.5, margin: '-2px 0 5px', color: kn.urgent ? '#e0b050' : C.good }}>{kn.text}</div> : null; })()}
-                    {(need[m] ?? 0) > 0 && <div style={{ fontSize: 11.5, margin: '-2px 0 5px' }}><span title={`The plans lack ${need[m]}`} style={{ color: '#1c1d18', background: C.gold, borderRadius: 8, padding: '0 6px', fontWeight: 600 }}>need {need[m]}</span> <button style={{ ...btn(), padding: '0 6px', fontSize: 11 }} onClick={() => setCart(c => ({ ...c, [m]: Math.max(c[m] ?? 0, need[m]!) }))}>add {need[m]}</button></div>}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}><b>{MATERIALS[m].name}{(() => { const ol = ownedLabel(game, m, hh); return ol ? <span title={ruleOf(m).kind === 'single' ? 'You have one already (in the stockpile, on order or built); you would never need a second.' : 'What the household needs: you have this many already, counting what is on order.'} style={{ marginLeft: 6, fontSize: 12, fontWeight: 600, color: ol.owned ? '#1c1d18' : C.dim, background: ol.owned ? C.good : 'rgba(255,255,255,0.1)', borderRadius: 8, padding: '0 6px' }}>{ol.text}</span> : null; })()}</b><span style={{ color: C.gold }}>{usd((MATERIALS[m].price ?? 0) * k)}</span></div>
+                    <div title={MATERIALS[m].unit} style={{ fontSize: 12, color: C.dim, lineHeight: 1.3, margin: '2px 0 6px', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{MATERIALS[m].unit}</div>
+                    {(() => { const kn = kitNote(game, m); return kn ? <div style={{ fontSize: 12, margin: '-2px 0 5px', color: kn.urgent ? '#e0b050' : C.good }}>{kn.text}</div> : null; })()}
+                    {(need[m] ?? 0) > 0 && <div style={{ fontSize: 12, margin: '-2px 0 5px' }}><span title={`The plans lack ${need[m]}`} style={{ color: '#1c1d18', background: C.gold, borderRadius: 8, padding: '0 6px', fontWeight: 600 }}>need {need[m]}</span> <button style={{ ...btn(), padding: '0 6px', fontSize: 12 }} onClick={() => setCart(c => ({ ...c, [m]: Math.max(c[m] ?? 0, need[m]!) }))}>add {need[m]}</button></div>}
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                       <button style={btn()} onClick={() => add(m, -1)}>−</button>
                       <span style={{ minWidth: 22, textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>{cart[m] ?? 0}</span>
                       <button style={btn(false, (cart[m] ?? 0) >= room(m))} disabled={(cart[m] ?? 0) >= room(m)} title={(cart[m] ?? 0) >= room(m) ? (ruleOf(m).kind === 'single' ? 'You already have one.' : 'You have enough for everyone.') : undefined} onClick={() => add(m, 1)}>+</button>
-                      <span style={{ fontSize: 11, color: C.dim, marginLeft: 'auto' }}>have {Math.floor(game.stock[m])}</span>
+                      <span style={{ fontSize: 12, color: C.dim, marginLeft: 'auto' }}>have {Math.floor(game.stock[m])}</span>
                     </div>
-                    {(() => { const f = shortfall(game, m, cart[m] ?? 0, 30, hh); return f > 0 && ruleOf(m).kind !== 'single' ? <button style={{ ...btn(), marginTop: 5, fontSize: 11.5, padding: '2px 8px' }} title="Top up to the recommended stock for this household (30 days)" onClick={() => setCart(c => ({ ...c, [m]: (c[m] ?? 0) + f }))}>Fill to recommended (+{f})</button> : null; })()}
+                    {(() => { const f = shortfall(game, m, cart[m] ?? 0, 30, hh); return f > 0 && ruleOf(m).kind !== 'single' ? <button style={{ ...btn(), marginTop: 5, fontSize: 12, padding: '2px 8px' }} title="Top up to the recommended stock for this household (30 days)" onClick={() => setCart(c => ({ ...c, [m]: (c[m] ?? 0) + f }))}>Fill to recommended (+{f})</button> : null; })()}
                   </div>
                 </div>
               ))}
@@ -305,9 +305,9 @@ export function ShopWindow() {
           {(!narrow || orderOpen) && tab !== 'metals' && tab !== 'money' && tab !== 'guns' && tab !== 'tools' && <div style={{ width: narrow ? undefined : 250, maxHeight: narrow ? '70%' : undefined, overflowY: narrow ? 'auto' : undefined, borderLeft: narrow ? undefined : `1px solid ${C.line}`, borderTop: narrow ? `1px solid ${C.line}` : undefined, padding: 14, display: 'flex', flexDirection: 'column', gap: 6 }}>
             {narrow && <button style={{ ...btn(), alignSelf: 'flex-end' }} onClick={() => setOrderOpen(false)}>Hide order</button>}
             <Group id="shop.kits" title="Complete kits" extra={stay ? 'within budget' : 'no budget cap'}>
-              <label style={{ display: 'flex', gap: 5, alignItems: 'center', color: C.dim, fontSize: 11.5 }} title="Leaves your living reserve (the same one the spend guard watches) untouched. Off: kits may spend down to the last dollar, and the spend guard still asks before you place the order."><input type="checkbox" checked={stay} onChange={e => setStay(e.target.checked)} />Stay within budget</label>
+              <label style={{ display: 'flex', gap: 5, alignItems: 'center', color: C.dim, fontSize: 12 }} title="Leaves your living reserve (the same one the spend guard watches) untouched. Off: kits may spend down to the last dollar, and the spend guard still asks before you place the order."><input type="checkbox" checked={stay} onChange={e => setStay(e.target.checked)} />Stay within budget</label>
               {PRESETS.map(pr => { const pl = planPreset(game, pr, cart, foodCart, stay); const nothing = pl.addedCost <= 0; return <button key={pr.id} style={{ ...btn(false, nothing), textAlign: 'left', fontSize: 12, padding: '3px 8px', display: 'flex', justifyContent: 'space-between', gap: 6 }} disabled={nothing} title={pr.text} onClick={() => applyPlan(pl, pr.name)}><span>{pr.name}</span><span style={{ color: C.dim }}>{nothing ? 'have it' : `~${usdShort(pl.addedCost)}`}</span></button>; })}
-              {note && <div style={{ fontSize: 11, color: C.dim, lineHeight: 1.35, borderTop: `1px solid ${C.line}`, paddingTop: 4 }}>
+              {note && <div style={{ fontSize: 12, color: C.dim, lineHeight: 1.35, borderTop: `1px solid ${C.line}`, paddingTop: 4 }}>
                 <div><b style={{ color: '#eee' }}>{note.title}:</b> {note.added.length ? `added ${note.added.length} line${note.added.length > 1 ? 's' : ''}.` : 'nothing to add.'}</div>
                 {note.skipped.length > 0 && <details><summary style={{ cursor: 'pointer' }}>Skipped {note.skipped.length}</summary>{note.skipped.slice(0, 12).map(s => <div key={s.id}>{s.name}: {s.reason}</div>)}{note.skipped.length > 12 && <div>and {note.skipped.length - 12} more</div>}</details>}
               </div>}
@@ -319,13 +319,13 @@ export function ShopWindow() {
             </div>
             {lines.length > 0 && <div style={{ borderTop: `1px solid ${C.line}`, paddingTop: 6 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Total, delivered</span><b>{usd(total)}</b></div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5, color: funds - total < 0 ? C.bad : C.dim }}><span>Left after the order</span><span>{usd(funds - total)}</span></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: funds - total < 0 ? C.bad : C.dim }}><span>Left after the order</span><span>{usd(funds - total)}</span></div>
             </div>}
             {onWay.length > 0 && <div style={{ borderTop: `1px solid ${C.line}`, paddingTop: 6, fontSize: 12 }} title="Orders already paid for; they arrive on their own">
               <b>On the way</b>
               {onWay.map(o => <div key={o.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 6, color: C.dim }}><span>{o.lines.length} item{o.lines.length > 1 ? 's' : ''} · {usd(o.cost)}</span><span>{o.dueAt - game.clock.t < 1 ? 'today' : `in ${Math.ceil(o.dueAt - game.clock.t)} d`}</span></div>)}
             </div>}
-            <div style={{ fontSize: 11.5, color: C.dim }}>{pay === 'cash' ? 'The banks are shut: paying cash from the safe.' : pay === 'bank' ? `From checking. The truck comes in about ${pluralize(2 + Math.floor(game.site.miles / 15), 'day')}.` : 'Nobody is delivering now.'}</div>
+            <div style={{ fontSize: 12, color: C.dim }}>{pay === 'cash' ? 'The banks are shut: paying cash from the safe.' : pay === 'bank' ? `From checking. The truck comes in about ${pluralize(2 + Math.floor(game.site.miles / 15), 'day')}.` : 'Nobody is delivering now.'}</div>
             <button style={{ ...btn(true, !!why), padding: '7px 10px', fontWeight: 600 }} disabled={!!why} onClick={() => guard(total, () => { if (g.order(lines)) { setCart({}); setFoodCart({}); setNote(null); } })}>
               {why === 'cannot_afford' ? 'Not enough money' : why === 'no_deliveries' ? 'No deliveries' : 'Place the order'}
             </button>
@@ -361,8 +361,8 @@ function Metals({ onMsg }: { onMsg: (m: string | null) => void }) {
           <Icon id={m} />
           <div style={{ flex: 1 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}><b>{METALS[m].name}</b><span style={{ color: C.gold }}>{usd(buyPrice(game, m))}</span></div>
-            <div style={{ fontSize: 11.5, color: C.dim }}>{METALS[m].unit} · {Math.round(METALS[m].premium * 100)}% over spot · buys back at {usd(sellPrice(game, m))}</div>
-            <div style={{ fontSize: 11.5, margin: '3px 0' }}>{held.length ? held.map(h => `${h.units} ${WHERE_NAME[h.where]}`).join(' · ') : <span style={{ color: C.dim }}>none held</span>}</div>
+            <div style={{ fontSize: 12, color: C.dim }}>{METALS[m].unit} · {Math.round(METALS[m].premium * 100)}% over spot · buys back at {usd(sellPrice(game, m))}</div>
+            <div style={{ fontSize: 12, margin: '3px 0' }}>{held.length ? held.map(h => `${h.units} ${WHERE_NAME[h.where]}`).join(' · ') : <span style={{ color: C.dim }}>none held</span>}</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
               <button style={btn()} onClick={() => setQty({ ...qty, [m]: Math.max(1, n - 1) })}>−</button>
               <span style={{ minWidth: 20, textAlign: 'center' }}>{n}</span>
@@ -370,12 +370,12 @@ function Metals({ onMsg }: { onMsg: (m: string | null) => void }) {
               <button style={btn(open, !open)} disabled={!open} onClick={() => run(d => buyMetal(d, m, n, where))}>Buy</button>
               <button style={btn(false, !open)} disabled={!open} onClick={() => run(d => sellMetal(d, m, n))}>Sell</button>
             </div>
-            {held.filter(h => h.where !== where).map(h => <button key={h.where} style={{ ...btn(), marginTop: 4, fontSize: 11.5 }} onClick={() => run(d => moveMetal(d, m, h.where, where, h.units))}>Move {h.units} {WHERE_NAME[h.where]} → {WHERE_NAME[where]}</button>)}
+            {held.filter(h => h.where !== where).map(h => <button key={h.where} style={{ ...btn(), marginTop: 4, fontSize: 12 }} onClick={() => run(d => moveMetal(d, m, h.where, where, h.units))}>Move {h.units} {WHERE_NAME[h.where]} → {WHERE_NAME[where]}</button>)}
           </div>
         </div>;
       })}
     </div>
-    <div style={{ fontSize: 11.5, color: C.dim, marginTop: 10, lineHeight: 1.4 }}>Dealers ship insured in about a week. Buys of $10,000 or more go on the dealer's books. A safe-deposit box costs ${150} a year and is out of reach while the bank is shut. Buried metal is safe from looters, but you have to dig it up to sell or trade it.</div>
+    <div style={{ fontSize: 12, color: C.dim, marginTop: 10, lineHeight: 1.4 }}>Dealers ship insured in about a week. Buys of $10,000 or more go on the dealer's books. A safe-deposit box costs ${150} a year and is out of reach while the bank is shut. Buried metal is safe from looters, but you have to dig it up to sell or trade it.</div>
   </>;
 }
 
@@ -394,7 +394,7 @@ function Money({ onMsg }: { onMsg: (m: string | null) => void }) {
   return <>
     <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', rowGap: 6, columnGap: 16, maxWidth: 520 }}>
       {acct.map(([id, name, v, note]) => [
-        <span key={id + 'n'}>{name} <span style={{ color: C.dim, fontSize: 11.5 }}>· {note}</span></span>,
+        <span key={id + 'n'}>{name} <span style={{ color: C.dim, fontSize: 12 }}>· {note}</span></span>,
         <b key={id + 'v'} style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{usd(v)}</b>,
       ])}
       <span style={{ borderTop: `1px solid ${C.line}`, paddingTop: 6 }}>Net worth</span><b style={{ borderTop: `1px solid ${C.line}`, paddingTop: 6, textAlign: 'right' }}>{usd(netWorth(game))}</b>
@@ -411,15 +411,15 @@ function Money({ onMsg }: { onMsg: (m: string | null) => void }) {
       const stage = { none: '', card: 'on the card, current', late: `late: ${d.missed} statement${d.missed > 1 ? 's' : ''} missed (charged off at ${CHARGE_OFF})`, collections: `in collections (a judgment after ${JUDGMENT} missed)`, judgment: `judgment: a $${d.lien.toLocaleString('en-US')} lien on the land, wages garnished 25%` }[d.stage];
       return <div style={{ marginTop: 16, maxWidth: 520 }}>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', rowGap: 4, columnGap: 16 }}>
-          <span>Owed <span style={{ color: C.dim, fontSize: 11.5 }}>· {Math.round(CARD_APR * 100)}% APR, {stage}</span></span><b style={{ textAlign: 'right', color: C.bad }}>{usd(d.owed)}</b>
+          <span>Owed <span style={{ color: C.dim, fontSize: 12 }}>· {Math.round(CARD_APR * 100)}% APR, {stage}</span></span><b style={{ textAlign: 'right', color: C.bad }}>{usd(d.owed)}</b>
           <span style={{ color: C.dim }}>Minimum due each month</span><span style={{ textAlign: 'right' }}>{usd(minimumDue(d.owed))}</span>
           <span style={{ color: C.dim }}>Interest and fees so far</span><span style={{ textAlign: 'right' }}>{usd(d.interest)}</span>
         </div>
         <button style={{ ...btn(open && game.money > 0, !open || game.money <= 0), marginTop: 6 }} disabled={!open || game.money <= 0} onClick={() => onMsg(g.money(x => payDebt(x, x.money)))}>Pay it down from checking</button>
-        <div style={{ fontSize: 11.5, color: C.dim, marginTop: 6, lineHeight: 1.4 }}>{open ? 'A bill checking can\'t cover goes on the card. Each statement is paid from checking as far as it goes; short of the minimum it\'s late, six months behind it goes to collections, a year after that the collector gets a lien on the land.' : 'The banks are gone, and nobody is collecting.'}</div>
+        <div style={{ fontSize: 12, color: C.dim, marginTop: 6, lineHeight: 1.4 }}>{open ? 'A bill checking can\'t cover goes on the card. Each statement is paid from checking as far as it goes; short of the minimum it\'s late, six months behind it goes to collections, a year after that the collector gets a lien on the land.' : 'The banks are gone, and nobody is collecting.'}</div>
       </div>;
     })()}
-    <div style={{ fontSize: 11.5, color: C.dim, marginTop: 12, lineHeight: 1.4 }}>Cash withdrawals over $10,000 are reported. Savings and checking are insured to $250,000; past that, a bank that fails for good can take a cut. Markets fall when the disaster hits. Metals climb as trust in money goes.</div>
+    <div style={{ fontSize: 12, color: C.dim, marginTop: 12, lineHeight: 1.4 }}>Cash withdrawals over $10,000 are reported. Savings and checking are insured to $250,000; past that, a bank that fails for good can take a cut. Markets fall when the disaster hits. Metals climb as trust in money goes.</div>
   </>;
 }
 
@@ -434,17 +434,17 @@ function Guns({ onMsg }: { onMsg: (m: string | null) => void }) {
     <div style={{ color: open ? C.dim : C.bad, marginBottom: 8 }}>{open ? `The gun shop in town: a background check at the counter${game.site.region === 'pnw' ? ', and the state\'s 10-business-day wait' : ''}. Every sale goes on the shop's records.${k > 1.05 ? ` Panic buying: prices up ${Math.round((k - 1) * 100)}%, ammo limited to ${ammoLimit(game)} boxes.` : ''}` : 'The gun shop is shut. Guns and ammo come by trade now.'}</div>
     {(['hunting', 'handgun', 'semi', 'nfa'] as GunGroup[]).map(grp => <div key={grp}>
       <div style={{ fontWeight: 600, margin: '12px 0 4px' }}>{GUN_GROUP[grp]}</div>
-      {grp === 'nfa' && <div style={{ fontSize: 11.5, color: C.dim, marginBottom: 6, lineHeight: 1.4 }}>Full auto. Only machine guns registered before May 1986 can be sold to a civilian, so they go at collector prices. Pay the dealer, send ATF Form 4 with fingerprints and a ${NFA_STAMP} tax stamp, and wait four to nine months. At the gate they hit harder and burn three times the ammo.</div>}
+      {grp === 'nfa' && <div style={{ fontSize: 12, color: C.dim, marginBottom: 6, lineHeight: 1.4 }}>Full auto. Only machine guns registered before May 1986 can be sold to a civilian, so they go at collector prices. Pay the dealer, send ATF Form 4 with fingerprints and a ${NFA_STAMP} tax stamp, and wait four to nine months. At the gate they hit harder and burn three times the ammo.</div>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: 8 }}>
       {GUNS.filter(m => !m.contraband && groupOf(m) === grp).map(m => { const ban = stateBan(game, m); return <div key={m.id} style={{ background: C.card, border: `1px solid ${C.line}`, borderRadius: 10, padding: 10, display: 'flex', gap: 10, opacity: ban ? 0.55 : 1 }}>
         <Icon id={icon(m)} />
         <div style={{ flex: 1 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}><b>{m.name}</b><span style={{ color: C.gold }}>{usd(m.price * k)}</span></div>
-          <div style={{ fontSize: 11.5, color: C.dim, lineHeight: 1.3, margin: '2px 0 5px' }}>{CALIBER[m.cal].name} · holds {m.capacity} · {m.blurb}</div>
+          <div style={{ fontSize: 12, color: C.dim, lineHeight: 1.3, margin: '2px 0 5px' }}>{CALIBER[m.cal].name} · holds {m.capacity} · {m.blurb}</div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <button style={btn(open && !ban, !open || !!ban)} disabled={!open || !!ban} onClick={() => run(d => buyGun(d, m.id))}>{m.nfa ? 'Buy + Form 4' : 'Buy'}</button>
-            {ban && <span style={{ fontSize: 11.5, color: C.bad }}>{ban}</span>}
-            {owned(m.id) > 0 && <span style={{ fontSize: 11.5, color: C.dim }}>own {owned(m.id)}</span>}
+            {ban && <span style={{ fontSize: 12, color: C.bad }}>{ban}</span>}
+            {owned(m.id) > 0 && <span style={{ fontSize: 12, color: C.dim }}>own {owned(m.id)}</span>}
           </div>
         </div>
       </div>; })}
@@ -457,7 +457,7 @@ function Guns({ onMsg }: { onMsg: (m: string | null) => void }) {
         <Icon id="ammo" />
         <div style={{ flex: 1 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between' }}><b>{CALIBER[c].name}</b><span style={{ color: C.gold }}>{usd(CALIBER[c].price * ammoPrices(game))}</span></div>
-          <div style={{ fontSize: 11.5, color: C.dim }}>box of {CALIBER[c].box} · have {a.ammo[c] ?? 0}</div>
+          <div style={{ fontSize: 12, color: C.dim }}>box of {CALIBER[c].box} · have {a.ammo[c] ?? 0}</div>
           <div style={{ display: 'flex', gap: 4, marginTop: 3 }}>{[1, 4].map(n => <button key={n} style={btn(false, !open)} disabled={!open} onClick={() => run(d => buyAmmo(d, c, n))}>+{n}</button>)}</div>
         </div>
       </div>)}
@@ -465,7 +465,7 @@ function Guns({ onMsg }: { onMsg: (m: string | null) => void }) {
     <div style={{ fontWeight: 600, margin: '14px 0 6px' }}>Your guns</div>
     {!a.guns.length && <div style={{ color: C.dim }}>None yet.</div>}
     {a.guns.map(x => <div key={x.id} style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '3px 0', borderBottom: `1px solid ${C.line}` }}>
-      <span style={{ flex: 1 }}>{GUN[x.model].name} <span style={{ color: C.dim, fontSize: 11.5 }}>· {CALIBER[GUN[x.model].cal].name} · {x.fired} rounds fired · <span style={{ color: x.condition < 0.5 ? C.bad : C.dim }}>{x.condition < 0.5 ? 'needs cleaning' : x.condition < 0.8 ? 'fair' : 'good'}</span> · {x.carrier ? `carried by ${game.people.find(p => p.id === x.carrier)?.first}` : x.where === 'safe' ? 'in the safe' : 'in the house'}</span></span>
+      <span style={{ flex: 1 }}>{GUN[x.model].name} <span style={{ color: C.dim, fontSize: 12 }}>· {CALIBER[GUN[x.model].cal].name} · {x.fired} rounds fired · <span style={{ color: x.condition < 0.5 ? C.bad : C.dim }}>{x.condition < 0.5 ? 'needs cleaning' : x.condition < 0.8 ? 'fair' : 'good'}</span> · {x.carrier ? `carried by ${game.people.find(p => p.id === x.carrier)?.first}` : x.where === 'safe' ? 'in the safe' : 'in the house'}</span></span>
       <select value={x.carrier ?? ''} onChange={e => run(d => { issue(d, x.id, e.target.value || null); return null; })} style={{ background: '#2a2c26', color: '#eee', border: `1px solid ${C.line}`, borderRadius: 6, padding: '2px 4px' }}>
         <option value="">{game.stock.gun_safe >= 1 ? 'in the safe' : 'not carried'}</option>
         {game.people.filter((p, i) => game.personState[i]?.needs.died == null && (!p.kid || p.age >= 15)).map(p => <option key={p.id} value={p.id}>{p.first}</option>)}
@@ -478,7 +478,7 @@ function Guns({ onMsg }: { onMsg: (m: string | null) => void }) {
       return <div key={p.id} style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '3px 0' }}>
         <span style={{ width: 120 }}>{p.first}, {p.age}</span>
         <div style={{ width: 120, height: 5, background: '#333', borderRadius: 3 }}><div style={{ width: `${sk * 10}%`, height: '100%', background: '#c9b27a', borderRadius: 3 }} /></div>
-        <span style={{ color: C.dim, fontSize: 11.5, width: 30 }}>{sk.toFixed(1)}</span>
+        <span style={{ color: C.dim, fontSize: 12, width: 30 }}>{sk.toFixed(1)}</span>
         <button style={btn(false, !open)} disabled={!open} title={`A weekend class in town: $${CLASS_USD}`} onClick={() => run(d => takeClass(d, p.id))}>Class ${CLASS_USD}</button>
         <button style={btn()} title="100 rounds at the range" onClick={() => run(d => practice(d, p.id))}>Practice</button>
       </div>;
@@ -493,13 +493,13 @@ function BlackMarket({ onMsg }: { onMsg: (m: string | null) => void }) {
   const pct = (x: number) => `${Math.round(x * 100)}%`;
   return <>
     <div style={{ fontWeight: 600, margin: '16px 0 4px' }}>Black market</div>
-    <div style={{ fontSize: 11.5, color: C.bad, marginBottom: 6, lineHeight: 1.4 }}>{after ? 'No law to speak of now: traders deal in gold and silver, and some of them cheat.' : 'Illegal: owning these is a federal felony. A sting means seizure, a heavy fine, lawyers and an investigation. Cash only, from the safe.'}</div>
+    <div style={{ fontSize: 12, color: C.bad, marginBottom: 6, lineHeight: 1.4 }}>{after ? 'No law to speak of now: traders deal in gold and silver, and some of them cheat.' : 'Illegal: owning these is a federal felony. A sting means seizure, a heavy fine, lawyers and an investigation. Cash only, from the safe.'}</div>
     {!after && !b.contact && <button style={btn(true)} onClick={() => run(d => findContact(d))}>Find a contact (${INTRO_CASH.toLocaleString('en-US')}+ cash on hand)</button>}
-    {!after && heatNow(game) > 0.1 && <div style={{ fontSize: 11.5, color: C.bad, margin: '4px 0' }}>Under investigation: any deal is far riskier.</div>}
+    {!after && heatNow(game) > 0.1 && <div style={{ fontSize: 12, color: C.bad, margin: '4px 0' }}>Under investigation: any deal is far riskier.</div>}
     {canTrade(game) && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: 8, marginTop: 6 }}>
       {offers(game).map(o => { const rk = risk(game, o); return <div key={o.id} style={{ background: C.card, border: `1px solid ${C.line}`, borderRadius: 10, padding: 10 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}><b>{o.name}</b><span style={{ color: C.gold }}>{usd(priceOfOffer(game, o))}{after ? ' in metal' : ''}</span></div>
-        <div style={{ fontSize: 11.5, color: C.bad, margin: '3px 0 5px' }}>{after ? '' : `sting ${pct(rk.sting)} · `}scam {pct(rk.scam)}{b.cleanDeals ? ` · ${b.cleanDeals} clean deal${b.cleanDeals > 1 ? 's' : ''}` : ''}</div>
+        <div style={{ fontSize: 12, color: C.bad, margin: '3px 0 5px' }}>{after ? '' : `sting ${pct(rk.sting)} · `}scam {pct(rk.scam)}{b.cleanDeals ? ` · ${b.cleanDeals} clean deal${b.cleanDeals > 1 ? 's' : ''}` : ''}</div>
         <button style={btn()} onClick={() => run(d => { const r = buyOffer(d, o.id); return typeof r === 'string' ? r : r.result === 'ok' ? null : r.result === 'scam' ? 'scammed: the money is gone' : `a sting: seized, fined $${(r.fine ?? 0).toLocaleString('en-US')}`; })}>Buy</button>
       </div>; })}
     </div>}
@@ -519,14 +519,14 @@ function FoodShelves({ game, k, cart, add }: { game: GameState; k: number; cart:
       <Icon id={`f:${it.prop}`} tint={it.color} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}><b>{it.name}</b><span style={{ color: C.gold }}>{usd((it.price ?? 0) * k)}</span></div>
-        <div style={{ fontSize: 11.5, color: C.dim, lineHeight: 1.3, margin: '2px 0 6px' }}>{it.unit} · {it.kcal > 0 ? `${caloriesShort(it.kcal)}${need > 0 ? `, ${pluralize((it.kcal / need).toFixed(it.kcal / need >= 10 ? 0 : 1), 'day')}` : ''}` : 'no calories'} · {keepsFor(lifeDays(game, id))}</div>
+        <div style={{ fontSize: 12, color: C.dim, lineHeight: 1.3, margin: '2px 0 6px' }}>{it.unit} · {it.kcal > 0 ? `${caloriesShort(it.kcal)}${need > 0 ? `, ${pluralize((it.kcal / need).toFixed(it.kcal / need >= 10 ? 0 : 1), 'day')}` : ''}` : 'no calories'} · {keepsFor(lifeDays(game, id))}</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <button style={btn()} onClick={() => add(id, -1)}>−</button>
           <span style={{ minWidth: 22, textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>{cart[id] ?? 0}</span>
           <button style={btn()} onClick={() => add(id, 1)}>+</button>
-          <span style={{ fontSize: 11, color: C.dim, marginLeft: 'auto' }}>have {Math.floor((have.get(id) ?? 0) + 1e-6)}</span>
+          <span style={{ fontSize: 12, color: C.dim, marginLeft: 'auto' }}>have {Math.floor((have.get(id) ?? 0) + 1e-6)}</span>
         </div>
-        {(() => { const f = foodRecommended(id, need, 30) - Math.floor((have.get(id) ?? 0) + 1e-6) - (cart[id] ?? 0); return f > 0 ? <button style={{ ...btn(), marginTop: 5, fontSize: 11.5, padding: '2px 8px' }} title="Top up to about 30 days of this in the basic pantry" onClick={() => add(id, f)}>Fill to recommended (+{f})</button> : null; })()}
+        {(() => { const f = foodRecommended(id, need, 30) - Math.floor((have.get(id) ?? 0) + 1e-6) - (cart[id] ?? 0); return f > 0 ? <button style={{ ...btn(), marginTop: 5, fontSize: 12, padding: '2px 8px' }} title="Top up to about 30 days of this in the basic pantry" onClick={() => add(id, f)}>Fill to recommended (+{f})</button> : null; })()}
       </div>
     </div>;
   };
@@ -539,7 +539,7 @@ function FoodShelves({ game, k, cart, add }: { game: GameState; k: number; cart:
         <Icon id="f:bucket" tint={0xb83a2a} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}><b>{kit.name}</b><span style={{ color: C.gold }}>{usd(cost * k)}</span></div>
-          <div style={{ fontSize: 11.5, color: C.dim, lineHeight: 1.3, margin: '2px 0 6px' }}>{kit.text} {pluralize(kit.days, 'day')} for {game.people.length}.</div>
+          <div style={{ fontSize: 12, color: C.dim, lineHeight: 1.3, margin: '2px 0 6px' }}>{kit.text} {pluralize(kit.days, 'day')} for {game.people.length}.</div>
           <button style={btn()} onClick={() => { for (const [id, n] of units) add(id, n); }}>Add to the order</button>
         </div>
       </div>;

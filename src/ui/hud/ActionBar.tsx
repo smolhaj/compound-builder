@@ -28,9 +28,11 @@ const PHONE_REST = 198;
 /** Room kept at each end of the phone strip for its scroll arrow, so an arrow never sits on top of an icon. */
 const CUE_W = 16;
 /** A Tip with HoverHost's props, so a strip that clips can swap one for the other (`up` and `align` do not apply: the card sits next to the button, inside the window). */
-function PortalTip({ card, children, scale, delay }: { card: ReactNode; children: ReactNode; scale?: number; delay?: number; up?: boolean; align?: string }) {
-  return <Tip card={card} scale={scale} delay={delay}>{children}</Tip>;
+function PortalTip({ card, children, scale, delay }: { card: ReactNode; children: ReactNode; scale?: number; delay?: number; up?: boolean; align?: string; touch?: boolean }) {
+  return <Tip card={card} scale={scale} delay={delay} up touch={false}>{children}</Tip>;
 }
+/** The bottom bar's cards come up above the buttons after a real pause, and never on a touch screen. */
+const BAR_TIP_DELAY = 650;
 const sep = <span aria-hidden style={{ width: 1, height: 26, background: T.color.line, margin: '0 6px', flex: 'none' }} />;
 
 /**
@@ -80,7 +82,7 @@ export function ActionBar({ alerts, dim, fresh, tickerOn }: { alerts: Partial<Re
   const panelBtn = (d: DrawerDef) => {
     const on = d.id === 'log' ? open === 'board' && boardPage === 'log' : d.id === 'board' ? open === 'board' && boardPage !== 'log' : open === d.id, alert = alerts[d.id], isNew = fresh.has(d.id) && !on, faded = dim.has(d.id) && !on && !alert;
     const Host = mode === 'menus' ? PortalTip : HoverHost;   // the phone strip scrolls and clips, so its cards are portaled to the page
-    return <Host key={d.id} up scale={scale} align="center" delay={200} card={<>
+    return <Host key={d.id} up scale={scale} align="center" delay={BAR_TIP_DELAY} touch={false} card={<>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: tv.font('title'), fontWeight: T.weight.semi }}>
         <BarIcon id={d.id} /><span>{d.title}</span>
         <kbd style={{ marginLeft: 'auto', fontFamily: T.font.mono, fontSize: tv.font('fine'), border: `1px solid ${T.color.lineStrong}`, borderRadius: 4, padding: '1px 6px', color: tv.color('dim') }}>{d.key}</kbd>
@@ -94,14 +96,14 @@ export function ActionBar({ alerts, dim, fresh, tickerOn }: { alerts: Partial<Re
         style={{ ...base, flexDirection: 'column', gap: 2, width: labels ? 54 : 36, height: 40, background: on ? tv.color('accent') : 'transparent', color: on ? tv.color('onAccent') : tv.color('text'), opacity: faded ? 0.62 : 1, fontSize: tv.font('fine'), fontWeight: T.weight.semi, lineHeight: 1, boxShadow: on ? tv.shadow(1) : 'none' }}>
         <BarIcon id={d.id as BarIconId} size={labels ? 17 : 18} />
         {labels && <span>{d.label}</span>}
-        {alert && <span aria-hidden data-testid={`bar-${d.id}-alert`} style={{ position: 'absolute', top: 1, right: 3, fontSize: 10, lineHeight: 1, color: on ? tv.color('onAccent') : TONE[alert], textShadow: on ? 'none' : '0 0 3px rgba(0,0,0,.9)' }}>{GLYPH[alert]}</span>}
+        {alert && <span aria-hidden data-testid={`bar-${d.id}-alert`} style={{ position: 'absolute', top: 1, right: 3, fontSize: 12, lineHeight: 1, color: on ? tv.color('onAccent') : TONE[alert], textShadow: on ? 'none' : '0 0 3px rgba(0,0,0,.9)' }}>{GLYPH[alert]}</span>}
         {isNew && !alert && <span aria-hidden data-testid={`new-${d.id}`} style={{ position: 'absolute', top: 3, right: 5, width: 6, height: 6, borderRadius: 3, background: tv.color('info') }} />}
       </button>
     </Host>;
   };
 
   const small = (key: string, icon: BarIconId, label: string, tip: string, on: boolean, click: () => void, testid?: string): ReactNode =>
-    <HoverHost key={key} up scale={scale} align="center" delay={200} card={<><div style={{ fontSize: tv.font('title'), fontWeight: T.weight.semi }}>{label}</div><div style={{ color: tv.color('dim') }}>{tip}</div></>}>
+    <HoverHost key={key} up scale={scale} align="center" delay={BAR_TIP_DELAY} touch={false} card={<><div style={{ fontSize: tv.font('title'), fontWeight: T.weight.semi }}>{label}</div><div style={{ color: tv.color('dim') }}>{tip}</div></>}>
       <button type="button" data-testid={testid} aria-pressed={on} aria-label={label} onMouseDown={noFocus} onClick={click}
         style={{ ...base, width: 32, height: 32, background: on ? tv.color('accent') : 'transparent', color: on ? tv.color('onAccent') : tv.color('text') }}><BarIcon id={icon} size={17} /></button>
     </HoverHost>;
@@ -110,7 +112,7 @@ export function ActionBar({ alerts, dim, fresh, tickerOn }: { alerts: Partial<Re
   const underground = small('ug', 'underground', 'Underground', 'See-through ground, bunker rooms cut open (U). It switches itself off when you put the bunker tool down.', w.underground, () => w.setUnderground(!w.underground), 'bar-underground');
   const cams = CAMERAS.map(([m, label]) => small(m, CAM_ICON[m], label, CAMERA_TIP[m], w.cameraMode === m, () => w.setCameraMode(m), `bar-cam-${m}`));
   /** The View button says what it is: icon over the word on a phone (where the bar has no room for more), icon alone on a wide bar. Its card stays away while its own box is open. */
-  const viewBtn = <HoverHost key="view" up scale={scale} align="center" delay={200} off={w.viewOpen} card={<><div style={{ fontSize: tv.font('title'), fontWeight: T.weight.semi }}>View settings</div><div style={{ color: tv.color('dim') }}>Season and weather look, graphics quality, frame rate, sightline and terrain overlays, blueprint, property line, photo mode</div></>}>
+  const viewBtn = <HoverHost key="view" up scale={scale} align="center" delay={BAR_TIP_DELAY} touch={false} off={w.viewOpen} card={<><div style={{ fontSize: tv.font('title'), fontWeight: T.weight.semi }}>View settings</div><div style={{ color: tv.color('dim') }}>Season and weather look, graphics quality, frame rate, sightline and terrain overlays, blueprint, property line, photo mode</div></>}>
     <button type="button" data-testid="view-toggle" aria-pressed={w.viewOpen} aria-label="View settings" onMouseDown={noFocus} onClick={() => w.setViewOpen(!w.viewOpen)}
       style={{ ...base, flexDirection: 'column', gap: 2, width: mode === 'menus' ? 40 : 32, height: mode === 'menus' ? 40 : 32, fontSize: tv.font('fine'), fontWeight: T.weight.semi, lineHeight: 1, background: w.viewOpen ? tv.color('accent') : 'transparent', color: w.viewOpen ? tv.color('onAccent') : tv.color('text') }}>
       <BarIcon id="view" size={mode === 'menus' ? 16 : 17} />{mode === 'menus' && <span aria-hidden>View</span>}
@@ -118,14 +120,14 @@ export function ActionBar({ alerts, dim, fresh, tickerOn }: { alerts: Partial<Re
   </HoverHost>;
   const hideSmall = small('hide', w.hudHidden ? 'show' : 'hide', w.hudHidden ? 'Show panels (H)' : 'Hide panels (H)', 'Hide or show the panels to see the whole map (H)', w.hudHidden, () => w.setHudHidden(!w.hudHidden), 'bar-hide');
   /** While the panels are hidden (the start on a phone) the way back says so in words: an eye icon alone left a new phone player with a bare map and no Build button. */
-  const hideBtn = hidden0 ? <HoverHost key="hide" up scale={scale} align="center" delay={200} card={<><div style={{ fontSize: tv.font('title'), fontWeight: T.weight.semi }}>Show panels (H)</div><div style={{ color: tv.color('dim') }}>Bring back Build, Family, Shop and the other panels.</div></>}>
+  const hideBtn = hidden0 ? <HoverHost key="hide" up scale={scale} align="center" delay={BAR_TIP_DELAY} touch={false} card={<><div style={{ fontSize: tv.font('title'), fontWeight: T.weight.semi }}>Show panels (H)</div><div style={{ color: tv.color('dim') }}>Bring back Build, Family, Shop and the other panels.</div></>}>
     <button type="button" data-testid="bar-hide" aria-pressed aria-label="Show panels (H)" onMouseDown={noFocus} onClick={() => w.setHudHidden(false)}
       style={{ ...base, height: 32, gap: 5, padding: '0 10px', background: tv.color('accent'), color: tv.color('onAccent'), fontSize: tv.font('sm'), fontWeight: T.weight.semi }}><BarIcon id="show" size={17} />Panels</button>
   </HoverHost> : hideSmall;
 
   const popBtn = (id: 'look' | 'camera', icon: BarIconId, label: string, on: boolean, items: ReactNode) => <span key={id} style={{ position: 'relative', display: 'inline-flex' }}>
     <button type="button" data-testid={`bar-${id}-menu`} aria-expanded={menu === id} aria-label={label} title={label} onMouseDown={noFocus} onClick={() => setMenu(m => (m === id ? null : id))}
-      style={{ ...base, width: 40, height: 32, gap: 2, background: on || menu === id ? tv.color('accent') : 'transparent', color: on || menu === id ? tv.color('onAccent') : tv.color('text') }}><BarIcon id={icon} size={17} /><span aria-hidden style={{ fontSize: 9 }}>▴</span></button>
+      style={{ ...base, width: 40, height: 32, gap: 2, background: on || menu === id ? tv.color('accent') : 'transparent', color: on || menu === id ? tv.color('onAccent') : tv.color('text') }}><BarIcon id={icon} size={17} /><span aria-hidden style={{ fontSize: 12 }}>▴</span></button>
     {menu === id && <div role="menu" data-testid="bar-popover" style={{ position: 'absolute', bottom: 'calc(100% + 8px)', left: '50%', transform: 'translateX(-50%)', display: 'flex', gap: 4, padding: 6, background: 'rgba(20,22,18,0.97)', border: `1px solid ${T.color.lineStrong}`, borderRadius: tv.radius('panel'), boxShadow: tv.shadow(2) }}>{items}</div>}
   </span>;
 

@@ -56,13 +56,16 @@ export function BoardBody({ page = 'all', onClose, onSide }: { page?: BoardPage;
     {x.act && <button style={{ ...btn(), ...miniBtn }} onClick={() => go(x.act!.act)}>{x.act.label}</button>}
   </div>;
 
+  const fine = b.vitals.filter(v => v.tone === 'good');
   const all = page === 'all', status = all || page === 'status';
   return <>
     {guardNode}
     {(all || page === 'feed') && <FeedCard part={all ? 'all' : 'feed'} />}
     {page === 'radio' && <FeedCard part="radio" />}
     {status && <>
-    {b.vitals.map(vital)}
+    {/* the same vitals sit in the top bar: the ones that are fine fold to one line, the ones that are off stay in view with their fixes */}
+    {b.vitals.filter(v => v.tone !== 'good').map(vital)}
+    {fine.length > 0 && <Group id="board.vitals" title="Vitals that are fine" defaultOpen={false} extra="same as the top bar">{fine.map(vital)}</Group>}
     <WaveCard />
     <Group id="board.runway" title="Days with no resupply" extra={tightest && tightest.tone !== 'good' ? `${tightest.label}: ${tightest.value}` : undefined}>
       {b.runway.map(runwayRow)}
