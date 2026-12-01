@@ -634,7 +634,7 @@ export function GameCanvas() {
       if (++shellAcc >= 6) {
         shellAcc = 0;
         const d0 = domeOf(game), st0 = d0 ? stateOf(game, d0) : null;
-        setShellClimate(st0 ? shellFrostOf(st0.outF, st0.indoorF) : 0, st0 ? shellBleachOf(lookRaw.scorch, st0.outF) : 0);
+        setShellClimate(st0 ? shellFrostOf(st0.outF, st0.indoorF) : 0, st0 ? shellBleachOf(lookRaw.scorch, st0.outF) : 0, ruin ? ruin.amt : 0);
         domeInterior.update(game, world.groundAt);
       }
       const sp = world.seasons.params;
