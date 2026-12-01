@@ -526,8 +526,9 @@ export function applySeasonToFarTrees(shader: { uniforms: Record<string, THREE.I
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\n' + SEA_DECL + SEA_LEAF_FUNCS)
       .replace('#include <color_vertex>', /* glsl */`#include <color_vertex>
-        #if defined( USE_INSTANCING_COLOR ) && defined( USE_INSTANCING )
-          if (color.r > 0.5) vColor.rgb = color.rgb * seaRuinLeaf(instanceColor.rgb, seaTreeHash(instanceMatrix[3].xz));
+        #if defined( USE_INSTANCING )
+          { float ruA = uRuinT.w; vec3 ruC = vColor.rgb; float ruL = clamp( dot( ruC, vec3( 0.2126, 0.7152, 0.0722 ) ) / 0.11, 0.5, 1.3 );
+            vColor.rgb = mix( ruC, uRuinT.xyz * ruL * ( 0.8 + 0.4 * seaTreeHash( instanceMatrix[3].xz ).y ), ruA ); }
         #endif`);
     return;
   }
