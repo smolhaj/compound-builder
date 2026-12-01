@@ -163,13 +163,13 @@ export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
   const early = goal !== null && openingHour(s), soft = (a: TodoRow) => early && a.id === 'alarm:food' && (board.vitals.find(v => v.id === 'food')?.n ?? 0) >= 1;
   const lead = alarms.filter(a => !soft(a)), later = alarms.filter(soft);
   const all: TodoRow[] = [...lead.slice(0, 2), ...(goal ? [goal] : []), ...later, ...lead.slice(2), ...nextRows.map(n => n.row)];
-  const seenAct = new Set<string>(), seenTitle = new Set<string>(), rows: TodoRow[] = [];
+  const seenIssue = new Set<string>(), seenAct = new Set<string>(), seenTitle = new Set<string>(), rows: TodoRow[] = [];
   let dropped = 0;
   for (const r of all) {
     if (ctx.hide?.has(issueOf(r.id))) continue;
-    const k = actKey(r.act?.act), t = r.title.toLowerCase();
-    if ((k && seenAct.has(k)) || seenTitle.has(t)) { dropped++; continue; }
-    if (k) seenAct.add(k); seenTitle.add(t); rows.push(r);
+    const k = actKey(r.act?.act), t = r.title.toLowerCase(), iss = r.kind === 'next' ? issueOf(r.id) : '';
+    if ((k && seenAct.has(k)) || seenTitle.has(t) || (iss && seenIssue.has(iss))) { dropped++; continue; }
+    if (k) seenAct.add(k); seenTitle.add(t); if (iss) seenIssue.add(iss); rows.push(r);
   }
   const shown = rows.slice(0, TODO_ROWS);
   const out: WhatToDo = { rows: shown, more: Math.max(0, rows.length - shown.length) };

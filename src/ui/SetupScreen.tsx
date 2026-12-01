@@ -179,6 +179,7 @@ export function SetupScreen() {
                     <div style={{ fontSize: 12.5, lineHeight: 1.35, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{r.blurb}</div>
                     <div style={{ fontSize: 12, color: C.gold, marginTop: 5 }}>{usd(lo)} to {usd(hi)}/acre · {winter.toLowerCase()} winters</div>
                     {on && <div data-testid="region-stats" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', columnGap: 10, rowGap: 2, fontSize: 12, marginTop: 6, borderTop: `1px solid ${C.line}`, paddingTop: 6 }}>
+                      <span style={{ color: C.dim }}>Where</span><span>{r.where}</span>
                       <span style={{ color: C.dim }}>Frost-free</span><span>{month(r.frost[0])} to {month(r.frost[1])}</span>
                       <span style={{ color: C.dim }}>Zone</span><span>{r.zone} · {pluralize(r.frost[1] - r.frost[0], 'day')}</span>
                       <span style={{ color: C.dim }}>Winter</span><span>{winter} · lows {r.janLowF}°F · {Math.round(r.snowCm / 2.54)} in of snow</span>
@@ -276,7 +277,7 @@ export function SetupScreen() {
                 );
               })}
             </div>
-            {pool.length > 0 && <div data-testid="setup-kin" style={{ marginTop: 10 }}><Group id="setup.kin" title="Extended family (optional)" defaultOpen={false} extra={brought.length ? `${brought.length} coming of ${pool.length}` : `${pool.length} relatives in town`}>
+            {pool.length > 0 && <div data-testid="setup-kin" style={{ marginTop: 10 }}><Group id="setup.kin" title="Extended family (optional)" defaultOpen={false} extra={brought.length ? `${brought.length} of ${pool.length} coming` : `${pool.length} in town`}>
               <div style={{ fontSize: 12, color: C.dim, marginBottom: 6 }}>Tap a relative to bring them along: savings in, a bed to find, medicine to refill. <button style={moreBtn} onClick={() => setKinMore(!kinMore)}>{kinMore ? 'less' : 'more'}</button>
                 {kinMore && <div style={{ marginTop: 2 }}>The old bring Social Security and a pension while the banks work, and do best in a guest house or a cottage of their own.</div>}</div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 8 }}>

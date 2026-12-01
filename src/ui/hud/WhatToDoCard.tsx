@@ -17,6 +17,8 @@ import { useOverlayPlan } from '../feel/useOverlayPlan';
 import { topTier } from '../../sim/overlayQueue';
 import { useWindowSize } from './drawerHooks';
 import { feedOf } from '../../sim/felt/feed';
+import { useBattleStore } from '../../store/battleStore';
+import { useCutsceneView } from '../../store/cutsceneStore';
 import { issuesShownBy } from '../../sim/issueIds';
 
 const FEED_GLYPH = ['', '', T.glyph.warn, T.glyph.bad] as const;
@@ -59,8 +61,10 @@ export function WhatToDoCard({ chip = false }: { chip?: boolean } = {}) {
   useEffect(() => { useHudText.getState().set([...todo.rows.map(r => r.title), ...(feedText ? [feedText] : [])]); return () => useHudText.getState().set([]); }, [todo, feedText]);
   // a decision card is centered and wide: on a narrow window it would sit on top of this card, so the card steps aside for it
   const { vw } = useWindowSize(), plan = useOverlayPlan();
+  const inFight = useBattleStore(b => !!b.battle), inCut = useCutsceneView(c => !!c.view), raiding = inFight || inCut;   // a raid is playing: the card waits, the raid has the screen
   // the run is over (the report card is up): "Out of food in 999 days" behind it helps nobody
   if (game.ending && !game.ending.continued) return null;
+  if (raiding) return null;
   if (!todo.rows.length || (topTier(plan) === 'blocking' && vw / scale < 1240)) return null;
   const toggle = () => setCollapsed(c => { const n = !c; try { localStorage.setItem(KEY, n ? '1' : '0'); } catch { /* private mode */ } return n; });
   const [main, ...rest] = todo.rows;

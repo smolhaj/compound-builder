@@ -6,8 +6,8 @@
 
 /** The issue an id names: a What to do row id (`alarm:food`, `next:hookups`) or a Board line id (`hookups`, `dome_air`), one spelling for both. */
 export function issueOf(id: string): string {
-  const bare = id.replace(/^(alarm|next):/, '');
-  return bare === 'dome' ? 'dome_air' : bare;
+  const bare = id.replace(/^(alarm|next|sug):/, '');
+  return bare === 'dome' ? 'dome_air' : bare === 'hookup' ? 'hookups' : bare;   // (the guidance engine says `hookup`, the Board `hookups`: one issue)
 }
 
 /** Issues listed by the Projects tab (stuck work, finished but not working). */
