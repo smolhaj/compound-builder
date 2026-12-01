@@ -38,7 +38,9 @@ This manual is generated from the game itself: every price, building, disaster, 
 
 ### Start the game
 
-Pick a mode, a difficulty and a place on the new-game screen (see *Starting out* below). In Surprise mode you get several years of peace. In Scenario mode you pick the disaster and the time to prepare. The setup screen also shows the land: acreage, water, soil and whether a house stands on it.
+The new-game screen has three steps, each with a one-line note at the top. **1. Region** sets the weather, the storms and what land costs. **2. Land** is how the family lives (it sets your savings) and, further down the same page, the parcels for sale: acreage, water, soil and whether a house stands on it. **3. Family & play** is the family (a job sets each adult's skills and pay), a mode and a difficulty (see *Starting out* below). In Surprise mode you get several years of peace. In Scenario mode you pick the disaster and the time to prepare.
+
+The game starts **paused** on day 0. A small card gives three short tips (the welcome, the top bar, the bottom bar); press **Start** or **Space** when you are ready, or the **x** to skip the tips. Nothing happens while the clock is paused, so look around and read the goal card first.
 
 ### Read the goal card
 
@@ -106,7 +108,7 @@ When "Settle in" is finished, a year or more in and in peacetime, the card moves
 
 ### Learn the screen
 
-The bar at the bottom opens the panels, and *Where things are* below says which panel holds what. The bar at the top is the clock and the chips. Hover anything for a card. Panels you do not need yet appear as the game decides they matter, so the screen starts small. Press **Esc** to close the top thing.
+The bar at the bottom opens the panels, and *Where things are* below says which panel holds what. Three to know on day one: **Build** (B) stakes a house, well or wall; **Supplies** (S) is the food shelf and your orders; **Land** (L) is parcels, fences and boundaries. The bar at the top is the clock and speed (**Space** pauses and plays) and the seven chips: threat, cash, food, water, power, things that need you, and mood with fuel. Hover a chip to read what it means and what to do about it; click it to open the page behind it. Hover anything for a card. The **Lay out a starter compound** button only shows a plan (roof, water, power) with its cost; nothing is placed until you press **Place all**. Panels you do not need yet appear as the game decides they matter, so the screen starts small. Press **Esc** to close the top thing.
 
 ### Before the warning signs
 
@@ -317,6 +319,7 @@ Letters open panels only in the Diorama camera and not while a tool is armed or 
 | I | Open or close Field Guide: The player manual: searchable, generated from the game's own data. |
 | Esc | Close the top thing that is up: a tool, a card, a window, the camera mode, the View box, then the open drawer. One press closes one thing. |
 | Tab | Bring back the last drawer (or close the open one). |
+| Space | Pause or play the clock (Diorama camera, when no button has focus). |
 | M | Open or close the Shop and money. |
 | V | Cycle the building view: Walls, Cutaway, X-ray. |
 | U | Underground view: see-through ground, bunker rooms cut open. |
