@@ -23,7 +23,7 @@ import { repairPump, replaceFried, SPARE_FOR } from './utilities';
 import { SWEEP_USD, sweepChimney, chimneyState } from './upkeep';
 import { calendarOf, dayIndex, type GameState, type OrderLine } from './state';
 import { sowWindow } from './crops';
-import { answerAsk, answerProblem } from './weekAsk';
+import { answerAsk, answerProblem, safeAnswer, type AskKind } from './weekAsk';
 import { usdShort as fmtUsd } from './spendGuard';
 
 export type AutoPolicy = 'off' | 'caretaker' | 'steward';
@@ -76,7 +76,7 @@ export const WOOD_BUY = 5;
 export const KITS = 2;
 
 /** The steward's answer to each weekly ask: keep the house in repair and put food by. */
-export const STEWARD_ANSWER: Record<'ration' | 'repair' | 'preserve' | 'town_trip', string> = { ration: 'keep', repair: 'fix', preserve: 'can', town_trip: 'stock_up' };
+export const STEWARD_ANSWER: Record<AskKind, string> = { ration: 'keep', repair: 'fix', preserve: 'can', town_trip: 'stock_up', crew: 'day', boundary: 'survey', dispute: 'settle', major_repair: 'replace' };
 
 export interface AutopilotState {
   /** The default policy for any household without its own. */
@@ -235,7 +235,7 @@ export function autopilotDay(s: GameState): string[] {
   if (cov.steward > 0) {
     // the weekly ask (sim/weekAsk.ts): answered with a safe default (never the lean week, never putting a repair off)
     const ask = s.weekly?.ask;
-    if (ask) { const pick = STEWARD_ANSWER[ask.kind], line = answerProblem(s, pick) ? null : answerAsk(s, pick); if (line) { a.fixes++; out.push(`The steward answered this week's ask: ${line}`); } }
+    if (ask) { const pick = (answerProblem(s, STEWARD_ANSWER[ask.kind]) ? safeAnswer(s, Infinity) : null) ?? STEWARD_ANSWER[ask.kind], line = answerProblem(s, pick) ? null : answerAsk(s, pick); if (line) { a.fixes++; out.push(`The steward answered this week's ask: ${line}`); } }
     // repairs with what is on the shelf
     for (const id of [...s.utilities.broken]) if (repairPump(s, id)) { a.fixes++; out.push('The standing repair order put the pump right.'); }
     for (const id of [...s.utilities.fried]) if (SPARE_FOR[s.structures.find(x => x.id === id)?.kind ?? ''] && replaceFried(s, id) === null) { a.fixes++; out.push('The standing repair order fitted a spare part.'); }
