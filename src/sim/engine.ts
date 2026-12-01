@@ -95,12 +95,13 @@ import { linkDay } from './dome/links';
 import { falloutDay, isNuclear, SHELTER_DAYS } from './nuclear';
 import { fxApplyServiceMods, fxOnHit, fxOnWarning } from './disasterFx';
 import { tallyDay, reportCard } from './report';
-import { foundedDay } from './founded';
+import { establishedDay, foundedDay } from './founded';
 import { declareWipe, isWiped, wipeEnded } from './wipe';
 import { lineageDay } from './lineage';
 import { peaceDay } from './peaceProjects';
 import { erasDay } from './eras';
 import { landMarketDay } from './land';
+import { landClosingDay } from './landDeals';
 import { effectsDay } from './effects';
 import { mulberry32 } from './rng';
 import { weeklyDay } from './weekAsk';
@@ -246,6 +247,7 @@ function subStep(s: GameState): void {
       if (gossip) { s.disaster.news.push({ t: s.clock.t, text: gossip, tone: 1 }); log(s, gossip); }
     }
     landMarketDay(s, dayIndex(s.clock.t));
+    landClosingDay(s);
     siteJobsDay(s);
     for (const line of paperworkDay(s)) log(s, line);
     rentalDay(s);
@@ -355,7 +357,8 @@ function subStep(s: GameState): void {
     for (const line of lineageDay(s)) log(s, line);
     for (const line of peaceDay(s)) log(s, line);
     for (const line of erasDay(s)) log(s, line);
-    if (foundedDay(s, reportCard)) log(s, 'The place is founded: three generations, twenty-five years, and it feeds itself.');
+    { const est = establishedDay(s); if (est) log(s, est); }
+    if (foundedDay(s, reportCard)) log(s, 'The place is founded: two generations, twenty years, and it feeds itself.');
   }
 }
 

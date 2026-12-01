@@ -2,7 +2,7 @@
 import type { GameState } from '../sim/state';
 import { useGameStore } from '../store/gameStore';
 import { log } from '../sim/economy';
-import { answerAsk, answerProblem, choreRows, doChore, weeklyOf } from '../sim/weekAsk';
+import { answerAsk, answerProblem, choreRows, doChore, lapseNote, weeklyOf } from '../sim/weekAsk';
 import { Note, Row, Section } from './hud/common';
 import { btn, DIM, TONE } from './hud/style';
 
@@ -21,7 +21,7 @@ export function WeekCard({ game }: { game: GameState }) {
           <b>{o.label}</b><span style={{ color: DIM, fontSize: 12 }}> {o.detail}</span>
         </button>;
       })}
-      <div style={{ fontSize: 12, color: DIM }}>Left alone, the week passes and nothing changes.</div>
+      <div style={{ fontSize: 12, color: DIM }}>{lapseNote(game, ask.kind)}</div>
     </div>}
     {chores.map(c => <div key={c.id} style={{ marginTop: 5 }}>
       <Row label={c.name} value={<span style={{ color: c.met ? TONE.good : c.daysLeft <= 7 ? TONE.bad : c.daysLeft <= 21 ? TONE.warn : undefined }}>{c.met ? 'ready' : c.daysLeft < 0 ? 'due' : `${c.daysLeft} d left`}</span>} />

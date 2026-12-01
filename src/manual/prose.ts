@@ -202,6 +202,10 @@ Each region has its own weather, land price, soil, water, wildlife, house styles
 
 The lot you are offered has a shape: {{gen:lots}}.
 
+### Buying more land
+
+Late in the game, idle money can buy the forty next door (Land tab). It is optional and works in every difficulty. Each parcel you buy costs more than the last (about 15, 35, 60 and 90 percent over the asking price on the next four), and you can only buy a parcel that shares an edge with land you already own. Signing pays the price plus a survey and recording fee, then the county takes two to eight weeks (longer in a strict county, and longer for each parcel) to record the deed: until then the land is the seller's. If the county and the banks fail first, the deal falls through and the money comes back. What it costs afterward: more property tax (the price goes on the assessment, and Cozy's reassessment applies), a yearly upkeep for the longer property line, and a longer line to wall or patrol. What it brings: pasture for stock, timber to fell, creek bottom and game, hay ground, and room for fields and joiners' homes.
+
 ### How the family lives
 
 {{gen:lifestyles}}
@@ -344,14 +348,31 @@ To keep someone on a job, pin them: the Schedule tab's duty menu, or the "pinned
 
 Birthdays get a line of their own at 1, 6, 12, 18, 40 and 65 (the 18th is the coming-of-age line); every other birthday is folded into one "This year's birthdays" line late in December. Parties still lift morale.
 
+### Who is good at what, and the first weeks
+
+Under each name the drawer says what that person is **best for**: the jobs where they are the household's best hand at level 3 or better (the pump and repairs, the garden, the sick). In the first six weeks, and after that while a gap stays open, a card lists what **nobody here can do well yet** (medicine 3, mechanics for the pump and the panels, gardening, carpentry) with the quickest fix: put the closest hand on that work, study it in a class, or take in someone who knows it. Under the bars one line reads the house's mood. Between 35 and 55 morale people are not yet slowed on their chores, but the watch is a little less sharp (up to 10 percent at 35); below 35 work slows as before.
+
+### Courtship and children
+
+Grown children and other adults of the household (18 to 45) may start seeing someone, from the next farm or from town: a line in the log and the chronicle says so, and a month or two later they are a couple. In a year an unpartnered adult has roughly a 10 percent chance (18 percent with the law about), and a couple who can have a child roughly 10 to 13 percent, with at least a year and a half between babies. Nothing is forced. The **Courtship and children** card lists who is single, courting or expecting with these odds, and one switch, **Leave it to them** or **Not now**, holds new courtships and pregnancies off for the hungry or dangerous years. A medic and a birthing kit make a birth much safer.
+
+### A camp on trial
+
+A camp outside the wall shows two things you can watch: hours worked per grown person a day (a fair hand puts in five or six) and what they have eaten from your stores. After a week the card adds a plain word about it. It never says whether they are honest.
+
 ### Standing orders
 
 For a family that builds and then cannot be at the desk, the Family drawer's Daily life block has **Standing orders**: Off (the default), Caretaker or Steward, for the whole place or for each household. They make neglect cost a slice of the output instead of all of it, and they are deliberately worse than playing.
 
 - **Caretaker:** once a week, orders food, soap and paper, and in cold weather firewood from the Shop, to about two weeks of food (about six weeks once the warning signs are up).
 - **Steward:** all of that, to about a month of food (about three months once the warning is up), plus seed ahead of the sowing window, spare hardware kits and a spare pump, the pump and any fried part put right when the kit is on the shelf, the chimney swept in the fall, and a hired hand (four hours a day at 60 percent of a family member's pace, $18 an hour) on whichever crop or repair chore has fallen behind.
+- A rich household is stocked deeper: from $100,000 in the account the shelf target rises (a month and a half to two months of food), and in the warning a caretaker keeps up to about six months and a steward up to nine. The steward also answers the weekly ask with a safe choice (keep the books, fix the repair, can the surplus, stock up in town).
 - Every standing order carries a 12 percent service fee, the routine spends at most 8 percent (caretaker) or 14 percent (steward) of the cash beyond your living reserve in 30 days, and it never takes the account under that reserve.
-- It stops when the shop and the bank stop: no deliveries, no standing orders and no hired hand. It never starts a building, answers a card or fights. A prepper's year of food on the shelf, and your own hands in the fields, still beat it.
+- It stops when the shop and the bank stop: no deliveries, no standing orders and no hired hand. It never starts a building, answers a gate card or fights. A prepper's year of food on the shelf, and your own hands in the fields, still beat it.
+
+### Spend it now and the pantry warning
+
+When the warning signs are up and you hold $15,000 or more, the What-to-do card offers **Spend it now**: one click that buys food (up to nine months on a big account), water, medicine, soap, first-aid and plate kits, a first shotgun with four boxes when the house has none, and a contract guard when the cash allows. It never spends more than half of what is left over your living reserve, lists every item and the total on the button, and pressing it twice buys nothing twice. Separately, about 90 days before the shelf and the harvest you can count on run out, in any season, the card says so and offers to top the pantry up to four months.
 
 ### Jobs
 
@@ -412,6 +433,12 @@ If the world has not recovered, a small new threat can arrive each autumn from a
     md: `Hostile crews arrive in **waves** on a schedule you can read: quiet, then warning signs (smoke on the horizon, chatter on the radio, an empty road), then the wave, then a lull and a bigger one. The wave clock is in the Board and the top bar's threat chip. A wave is an ordinary raid, with an arrival, a battle, an aftermath, and a cutscene you can watch.
 
 Each wave grows with the collapse. A well-defended place draws a somewhat larger and better-equipped crew, but defense is never worse than none: every defensive element adds to the odds.
+
+### After a wave, and word getting out
+
+When a wave is **held** (the line stood), the crews pull back: raids and threat rolls at the gate pause for a rebuilding window of a few weeks, longer after a bigger wave, and the next wave is pushed to the end of it if it was due sooner. A wave that broke the line starts no window. The Board's wave card shows the days left.
+
+A place that is hard to get at, fed, on good terms with its neighbors and has a bed to spare is talked about on the county road. Now and then a family walks up and a normal arrival card appears with a line saying they heard of the place. They go through the same questions, trial stay and vetting as any stranger, so an insider can still be among them. It happens more when you have lost people and still have room, never when you are out of beds, short of food or just raided, and is capped at a few families a year. Cozy is kinder; Hardcore gets a shorter window and fewer, slower arrivals.
 
 ### At the gate
 
@@ -525,7 +552,9 @@ A world that does not recover brings new threats each year (see *Disasters and t
 
 At the hamlet stage the household can hold votes on house rules. Joiners choose where to stay: a spare bed, a rig, a modular home or a place you build.
 
-**Founded.** A place is founded when it has been lived on for 25 years, three generations of the family are alive on it, at least three people sit at the table, and it has fed itself for 365 days in a row. The Years drawer shows how many of those four marks you have. When all four are met (between eras, never over a raid or a decision) the front page reads "The place is founded": your final grade and the best lines of the chronicle. It adds 150 points to the dynasty score, plus 100 more for an A or 50 for a B. Choose **Retire and continue** and the game goes on exactly as it was; the card does not come back. A wipe still ends the line.
+**Established.** An earlier payoff: at year 12, with at least three people at the table and a 180-day streak of feeding yourselves, the place is established. It pays 75 dynasty points once and nothing else (no resources, no card). The Years drawer shows the next mark and what is missing.
+
+**Founded.** A place is founded when it has been lived on for 20 years, two generations of the family are alive on it, at least three people sit at the table, and it has fed itself for 365 days in a row. "Feeding itself" is judged over the year, not the day: winter days with nothing coming in do not count against you while the year's harvest, meat and livestock cover at least 85 percent of what the table eats, and a long streak survives a bad stretch until the year's average falls under 80 percent. The Years drawer shows how many of those four marks you have. When all four are met (between eras, never over a raid or a decision) the front page reads "The place is founded": your final grade and the best lines of the chronicle. It adds 150 points to the dynasty score, plus 100 more for an A or 50 for a B. Choose **Retire and continue** and the game goes on exactly as it was; the card does not come back. A wipe still ends the line.
 
 **Era epilogues.** Each era ends with a line in the chronicle written for that disaster, how the world ended up (back, thinner or never) and the era's grade, not the same sentence every time. An era that closes with an A pays 40 dynasty points and a B pays 15; an era in which the world only came back thinner pays a quarter more, and one where it never came back pays half again. The payoff is points only: nothing is added to the stores and no threat changes.`,
   },

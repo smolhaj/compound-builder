@@ -64,7 +64,7 @@ When every "Get operational" goal is ticked, the goal card moves on to **Settle 
 | --- | --- |
 | A year of food put by | A bare shelf is the first thing that kills a household when the trucks stop. A year in the pantry rides out a bad harvest, a siege and a sick season. |
 | A second water source | One well is one pump, one pipe and one power line. A cistern or a second well keeps the house drinking when the first fails. |
-| Close the property line | Walkers go through the gaps, and a closed line is what the gate and the towers hang on. The Defense tab draws and prices the ring. |
+| Close the property line | Walkers go through the gaps, and a closed line is what the gate and the towers hang on. The Close the ring order stakes a priced chain-link wall round the homes; the Defense tab plans better ones. |
 | Hire a guard for the gate | A paid shift on the gate sees trouble coming at night and takes the first fight. Contract guards are hired in the Defense tab by the month. |
 | A root cellar | Roots, apples and jars keep for months in the cool, and a cellar keeps the freezer stock from thawing when the power fails. |
 | A lookout over the road | A rise and a pair of eyes show who is coming a minute sooner, which is the time it takes to get everyone inside. |
@@ -191,9 +191,9 @@ The date and time of day and the speed buttons (pause, then 1x to 4x) sit on the
 | water | Water | Days of stored water, or "Source OK" when a working well fills the tanks as you draw. |
 | power | Power | Power you can make now, in kW. "None" means nothing is wired or no source is built. |
 | needs | Needs you | How many decisions and gaps wait on you. Open the Board to see them. |
-| defense | Defense | How hard the place is to take, with a word and a number. |
-| morale | Morale | The household mood. Low morale hurts work and, in time, keeps people from staying. |
-| fuel | Fuel | Days of fuel for the generator and vehicles. |
+| defense | Defense | How hard the place is to take. It has no chip of its own: it rides on the Threat chip, which turns to it when the clock is quiet and the defense is weak. Hover the Threat chip for the lines. |
+| morale | Morale | Mood and fuel in one chip: the household mood (low morale hurts work and, in time, keeps people from staying) and days of fuel. It shows the worse of the two; hover for both. |
+| fuel | Fuel | Days of fuel for the generator and vehicles. Shown in the Mood and fuel chip, and as a warning there when it runs low. |
 <!-- /gen:chips -->
 
 The **Food** chip colors:
@@ -211,17 +211,17 @@ The **Food** chip colors:
 | Panel | Key | What is in it | Pages |
 | --- | --- | --- | --- |
 | Build | B | Stake out buildings, wells, walls and paths; the starter compound and the goals | none |
-| Family | F | Everyone on the place: health, work, kin, dogs, housing | People, Medical, Work and money, Daily, Home, Kin & guests, Dogs, Classes |
+| Projects | P | What is being built, who works on it, what it waits for | none |
 | Supplies | S | Food, stores, orders, the farm | Stores, Keeping & wild, Season, Fields, Kitchen, Animals, Food plan |
 | Utilities | T | Water, power, fuel and heat | Heat, Power, Water, Vehicles, Dome |
 | Land | L | Parcels to buy, boundaries, the lay of the land | The place, Paperwork, Next door |
-| Defense | D | Walls, gates, watch, rules for visitors | Score, Staff & reputation, Walls & towers, Ground, Houses, Road, Checks |
+| Family | F | Everyone on the place: health, work, kin, dogs, housing | People, Medical, Work and money, Daily, Home, Kin & guests, Dogs, Classes |
 | Outside | O | The county, neighbors, the road, the news | The world, Neighbors, Security, Camps |
-| Projects | P | What is being built, who works on it, what it waits for | none |
+| Defense | D | Walls, gates, watch, rules for visitors | Score, Staff & reputation, Walls & towers, Ground, Houses, Road, Checks |
 | Years | Y | The family chronicle, season by season | Family, Eras & milestones, Album, Chronicle |
 | Board | N | The clipboard: vitals, the wave clock, what is different today, the radio, the log | Status, What’s different, Radio, Log |
-| Field Guide | I | The player manual: searchable, generated from the game's own data | none |
 | Log | G | The latest events on the place (the Board, Log page) | none |
+| Field Guide | I | The player manual: searchable, generated from the game's own data | none |
 <!-- /gen:drawers -->
 
 ### Pages inside the panels
@@ -304,17 +304,17 @@ Letters open panels only in the Diorama camera and not while a tool is armed or 
 | Key | What it does |
 | --- | --- |
 | B | Open or close Build: Stake out buildings, wells, walls and paths; the starter compound and the goals. |
-| F | Open or close Family: Everyone on the place: health, work, kin, dogs, housing. |
+| P | Open or close Projects: What is being built, who works on it, what it waits for. |
 | S | Open or close Supplies: Food, stores, orders, the farm. |
 | T | Open or close Utilities: Water, power, fuel and heat. |
 | L | Open or close Land: Parcels to buy, boundaries, the lay of the land. |
-| D | Open or close Defense: Walls, gates, watch, rules for visitors. |
+| F | Open or close Family: Everyone on the place: health, work, kin, dogs, housing. |
 | O | Open or close Outside: The county, neighbors, the road, the news. |
-| P | Open or close Projects: What is being built, who works on it, what it waits for. |
+| D | Open or close Defense: Walls, gates, watch, rules for visitors. |
 | Y | Open or close Years: The family chronicle, season by season. |
 | N | Open or close Board: The clipboard: vitals, the wave clock, what is different today, the radio, the log. |
-| I | Open or close Field Guide: The player manual: searchable, generated from the game's own data. |
 | G | Open or close Log: The latest events on the place (the Board, Log page). |
+| I | Open or close Field Guide: The player manual: searchable, generated from the game's own data. |
 | Esc | Close the top thing that is up: a tool, a card, a window, the camera mode, the View box, then the open drawer. One press closes one thing. |
 | Tab | Bring back the last drawer (or close the open one). |
 | M | Open or close the Shop and money. |
@@ -541,6 +541,10 @@ The lot you are offered has a shape: <!-- gen:lots -->
 - Lakeshore bluff
 - Island
 <!-- /gen:lots -->.
+
+### Buying more land
+
+Late in the game, idle money can buy the forty next door (Land tab). It is optional and works in every difficulty. Each parcel you buy costs more than the last (about 15, 35, 60 and 90 percent over the asking price on the next four), and you can only buy a parcel that shares an edge with land you already own. Signing pays the price plus a survey and recording fee, then the county takes two to eight weeks (longer in a strict county, and longer for each parcel) to record the deed: until then the land is the seller's. If the county and the banks fail first, the deal falls through and the money comes back. What it costs afterward: more property tax (the price goes on the assessment, and Cozy's reassessment applies), a yearly upkeep for the longer property line, and a longer line to wall or patrol. What it brings: pasture for stock, timber to fell, creek bottom and game, hay ground, and room for fields and joiners' homes.
 
 ### How the family lives
 
@@ -954,6 +958,9 @@ Prices below are at the start of a game on Standard. Fences, walls and lines are
 | --- | --- | --- | --- | --- |
 | Workshop & garage | $47,295 | $107,295 | 125 work days | 30 × 40 ft steel-sided shop on a slab: a vehicle bay, workbench, tool wall, forge corner. |
 | Forge | $8,105 | $12,605 | 9 work days | An open-sided smithy: a stone hearth, bellows, an anvil on a stump and a quench trough. |
+| Schoolroom | $14,315 | $23,715 | 20 work days | A one-room schoolhouse, 20 × 30 ft: tall windows, a stove, a blackboard, rows of desks and a bell cupola. The children learn at a table; |
+| Grain mill | $13,565 | $23,365 | 20 work days | A small plank mill house with a millstone and hopper, turned by hand or by a wheel in a race, with a grain bin and a sack hoist. |
+| Trade post | $10,075 | $15,875 | 12 work days | A roadside plank store with a deep porch and a counter, a hanging sign, barrels and crates. Neighbors stop to swap; it counts toward the peace-year friends project. |
 | Metal garage | $25,215 | $40,215 | 31 work days | 30 × 40 ft steel pole building on a slab: corrugated walls and roof, two roll-up doors for the trucks. |
 | Barn | $48,055 | $102,055 | 113 work days | 40 × 60 ft board-and-batten barn: big doors at both ends, stalls for stock, a hay loft under a steep metal roof. |
 | Equipment yard | $6,435 | $13,235 | 14 work days | 40 × 40 ft fenced gravel yard with six marked bays, a fuel tank, a hitch rail and a wash pad: the place for the tractor and its implements. |
@@ -1311,6 +1318,10 @@ A vet call costs about $250. Pasture feeds a limited number of animal units a ye
 - **A trip to town** (while the stores are open): errands ($45, mood up), a cash-and-carry run ($60, staples) or stay home.
 - **Chore calendar:** four deadlines in the year show under This week as they near, with a reminder three weeks, one week and two days out: bring in the late crop before the first hard frost (a paid picking day, $40 a field or garden, mood down a little, gets a basket into the cellar), the roof and stovepipe before the cold ($120), the woodpile (two months of wood by December 1) and the larder (30 days of food by December 1). Wood and food count as done by being there.
 - **Missing one** costs: the harvest costs the soil some fertility and a little mood, the roof a sweep called out at winter rates ($250), wood and food a scramble at winter prices (about 40% over, and what arrives is half-seasoned). Cozy takes 40% of the money and none of the mood; Hardcore 125%. When the stores are shut there is nothing to buy, so the cost is the cold itself. A standing, powered arcology turns back the frost and the cold, so the harvest and roof costs do not apply under it.
+- **Stakes grow with the place:** every price on an ask is multiplied by how much you hold, cash plus a quarter of what the buildings cost new (1x at the starting purse, up to 8x for a rich place; Cozy rises only a third as fast). A $140 repair at the start is over $1,000 for a rich compound.
+- **Leaving an ask alone is a choice:** on Standard and Hardcore a lapsed pantry ask spoils a little of the week's food, a lapsed garden glut rots and takes some of the shelf, a lapsed repair counts as one put off (three break something), and a neighbor ask loses some goodwill. Cozy only counts one repair owed and a small goodwill loss; it never loses stock or health.
+- **Established places (cash and buildings well up) also get bigger asks:** hire a crew, a county boundary reassessment and a neighbor dispute (a survey or settling buys goodwill, pressing your claim spends it), and a major repair (do it properly, shore it up, or defer it for two owed).
+- **Standing orders:** a household on the Steward policy answers the week's ask with the safest option its budget allows, so an unattended place never lapses into a break.
 - **The log:** snow-shut road lines, held-up trucks, fog and forecast mornings fold into one counted line instead of filling the log.
 <!-- /gen:weekly -->
 
@@ -1433,14 +1444,31 @@ To keep someone on a job, pin them: the Schedule tab's duty menu, or the "pinned
 
 Birthdays get a line of their own at 1, 6, 12, 18, 40 and 65 (the 18th is the coming-of-age line); every other birthday is folded into one "This year's birthdays" line late in December. Parties still lift morale.
 
+### Who is good at what, and the first weeks
+
+Under each name the drawer says what that person is **best for**: the jobs where they are the household's best hand at level 3 or better (the pump and repairs, the garden, the sick). In the first six weeks, and after that while a gap stays open, a card lists what **nobody here can do well yet** (medicine 3, mechanics for the pump and the panels, gardening, carpentry) with the quickest fix: put the closest hand on that work, study it in a class, or take in someone who knows it. Under the bars one line reads the house's mood. Between 35 and 55 morale people are not yet slowed on their chores, but the watch is a little less sharp (up to 10 percent at 35); below 35 work slows as before.
+
+### Courtship and children
+
+Grown children and other adults of the household (18 to 45) may start seeing someone, from the next farm or from town: a line in the log and the chronicle says so, and a month or two later they are a couple. In a year an unpartnered adult has roughly a 10 percent chance (18 percent with the law about), and a couple who can have a child roughly 10 to 13 percent, with at least a year and a half between babies. Nothing is forced. The **Courtship and children** card lists who is single, courting or expecting with these odds, and one switch, **Leave it to them** or **Not now**, holds new courtships and pregnancies off for the hungry or dangerous years. A medic and a birthing kit make a birth much safer.
+
+### A camp on trial
+
+A camp outside the wall shows two things you can watch: hours worked per grown person a day (a fair hand puts in five or six) and what they have eaten from your stores. After a week the card adds a plain word about it. It never says whether they are honest.
+
 ### Standing orders
 
 For a family that builds and then cannot be at the desk, the Family drawer's Daily life block has **Standing orders**: Off (the default), Caretaker or Steward, for the whole place or for each household. They make neglect cost a slice of the output instead of all of it, and they are deliberately worse than playing.
 
 - **Caretaker:** once a week, orders food, soap and paper, and in cold weather firewood from the Shop, to about two weeks of food (about six weeks once the warning signs are up).
 - **Steward:** all of that, to about a month of food (about three months once the warning is up), plus seed ahead of the sowing window, spare hardware kits and a spare pump, the pump and any fried part put right when the kit is on the shelf, the chimney swept in the fall, and a hired hand (four hours a day at 60 percent of a family member's pace, $18 an hour) on whichever crop or repair chore has fallen behind.
+- A rich household is stocked deeper: from $100,000 in the account the shelf target rises (a month and a half to two months of food), and in the warning a caretaker keeps up to about six months and a steward up to nine. The steward also answers the weekly ask with a safe choice (keep the books, fix the repair, can the surplus, stock up in town).
 - Every standing order carries a 12 percent service fee, the routine spends at most 8 percent (caretaker) or 14 percent (steward) of the cash beyond your living reserve in 30 days, and it never takes the account under that reserve.
-- It stops when the shop and the bank stop: no deliveries, no standing orders and no hired hand. It never starts a building, answers a card or fights. A prepper's year of food on the shelf, and your own hands in the fields, still beat it.
+- It stops when the shop and the bank stop: no deliveries, no standing orders and no hired hand. It never starts a building, answers a gate card or fights. A prepper's year of food on the shelf, and your own hands in the fields, still beat it.
+
+### Spend it now and the pantry warning
+
+When the warning signs are up and you hold $15,000 or more, the What-to-do card offers **Spend it now**: one click that buys food (up to nine months on a big account), water, medicine, soap, first-aid and plate kits, a first shotgun with four boxes when the house has none, and a contract guard when the cash allows. It never spends more than half of what is left over your living reserve, lists every item and the total on the button, and pressing it twice buys nothing twice. Separately, about 90 days before the shelf and the harvest you can count on run out, in any season, the card says so and offers to top the pantry up to four months.
 
 ### Jobs
 
@@ -1716,6 +1744,12 @@ Hostile crews arrive in **waves** on a schedule you can read: quiet, then warnin
 
 Each wave grows with the collapse. A well-defended place draws a somewhat larger and better-equipped crew, but defense is never worse than none: every defensive element adds to the odds.
 
+### After a wave, and word getting out
+
+When a wave is **held** (the line stood), the crews pull back: raids and threat rolls at the gate pause for a rebuilding window of a few weeks, longer after a bigger wave, and the next wave is pushed to the end of it if it was due sooner. A wave that broke the line starts no window. The Board's wave card shows the days left.
+
+A place that is hard to get at, fed, on good terms with its neighbors and has a bed to spare is talked about on the county road. Now and then a family walks up and a normal arrival card appears with a line saying they heard of the place. They go through the same questions, trial stay and vetting as any stranger, so an insider can still be among them. It happens more when you have lost people and still have room, never when you are out of beds, short of food or just raided, and is capped at a few families a year. Cozy is kinder; Hardcore gets a shorter window and fewer, slower arrivals.
+
 ### At the gate
 
 When someone arrives, a card asks what to do. The choices you see depend on who they are. Some can be talked to; a crew under a white flag has its own choices; a crew that is spotted early may be scouts.
@@ -1740,6 +1774,7 @@ When someone arrives, a card asks what to do. The choices you see depend on who 
 | Kin arrive | Relatives show up and ask to stay. |
 | Neighbors need shelter | Neighbors driven out ask for a roof. |
 | Weekenders decide | The family that owns the place only on weekends has to decide about moving in for good. |
+| Seasonal visitors | Harvest hands, a family in the cold, a washed-out road, a peddler or hunters, by season and region, and the people who come back. |
 | Stranded on the road | The long drive home from town when the collapse hits. |
 | An insider suspected | Someone on the place may be passing the layout to a crew. |
 | A guard with nowhere to go | A contract guard whose job ended and who asks to be taken in. |
@@ -1750,11 +1785,12 @@ The buttons on the card, by situation:
 <!-- gen:gate-choices -->
 ### Crews at the gate (looters, gangs, militia, patrols, the dead)
 
-The raid choices. Defending is a fight; the others try to end it first.
+The raid choices. Defending is a fight; the others try to end it first. A small family (four able adults or fewer) in the first four years is spared the worst: one raid cannot kill more than half the household (three quarters on Hardcore), a child is not lost while an adult still stands, and the Take cover answer trades the yard for lives.
 
 | Choice | What it does |
 | --- | --- |
 | Hide | Lights out, everyone underground or into the timber. They may never know you're here, or they may take what they find. |
+| Take cover and send for help | Everyone into the house or the bunker, doors barricaded, and the phone or radio out for help. Nobody is lost, but the crew takes the yard and word gets round that this place gives way. |
 | Parley | Talk at the gate. A good negotiator can send them off with little. |
 | Warn off | Show the walls and the rifles. Opportunists turn around; some don't. |
 | Defend | Hold the line. Walls, fighters, the armory and allies on the radio decide it. |
@@ -1831,6 +1867,25 @@ Before the collapse, a town house and a long drive.
 | Drive straight home | The highway, now, with what is in the tank. Quickest if the road is clear; checkpoints and traffic are the risk. |
 | Take the back roads | Slower, and it uses more fuel, but fewer checkpoints and fewer people with the same idea. |
 | Fill up and shop first | Fuel, food and a few things from the shelves before they empty. Adds a day, and a day in a city that is coming apart. |
+
+### The seasons on the county road
+
+Harvest hands, a family in the cold, a washed-out road, a peddler, hunters. Each card has its own answers with the cost on the button.
+
+| Who | When | Answers |
+| --- | --- | --- |
+| Harvest hands | Fall, most often on grain and orchard land. | Hire them for the week (wages and meals, a big haul of fresh food, and they may come back next harvest), take two for a day, a hot meal and the road, or no. |
+| A family in the cold | Winter, most often in the north. | Bring them in for the night (5 canned, 4 firewood), blankets at the fence, point them on, or shut the gate. How you answer decides whether they come back with thanks or are seen again, thinner. |
+| The road is out | Spring, most often in wet hill country, if a neighbor is home. | Send a crew with gravel and planks, lend the truck, radio the county, or leave it. A neighbor remembers it later, for good or ill. |
+| A peddler's wagon | Late summer. | Swap at his price, supper and news (he may leave a rumor, true or not; a scout can check it), or wave him on. If you were fair he comes back next summer with better goods. |
+| Hunters at the property line | Fall, most often in timber country. | Let them hunt for a share, warn them off (your best talker decides it), or send them to the public land. Turned off badly, they may be back after dark. |
+| Cards that come back | A season or a year later. | The hands, the family, the neighbor, the peddler and the hunters each return once, shaped by what you did. Every answer states its cost on the card. On Cozy nothing is stolen and nobody is hurt, and a powered dome keeps outside strangers from taking or harming anything under the shell. |
+
+| Choice | What it does |
+| --- | --- |
+| First answer | The top button on a seasonal card. Its name and cost are written on the card itself. |
+| Second answer | The second button on a seasonal card, with its cost. |
+| Third answer | The third button on a seasonal card, with its cost. |
 
 ### A man you suspect
 
@@ -2043,7 +2098,9 @@ A world that does not recover brings new threats each year (see *Disasters and t
 
 At the hamlet stage the household can hold votes on house rules. Joiners choose where to stay: a spare bed, a rig, a modular home or a place you build.
 
-**Founded.** A place is founded when it has been lived on for 25 years, three generations of the family are alive on it, at least three people sit at the table, and it has fed itself for 365 days in a row. The Years drawer shows how many of those four marks you have. When all four are met (between eras, never over a raid or a decision) the front page reads "The place is founded": your final grade and the best lines of the chronicle. It adds 150 points to the dynasty score, plus 100 more for an A or 50 for a B. Choose **Retire and continue** and the game goes on exactly as it was; the card does not come back. A wipe still ends the line.
+**Established.** An earlier payoff: at year 12, with at least three people at the table and a 180-day streak of feeding yourselves, the place is established. It pays 75 dynasty points once and nothing else (no resources, no card). The Years drawer shows the next mark and what is missing.
+
+**Founded.** A place is founded when it has been lived on for 20 years, two generations of the family are alive on it, at least three people sit at the table, and it has fed itself for 365 days in a row. "Feeding itself" is judged over the year, not the day: winter days with nothing coming in do not count against you while the year's harvest, meat and livestock cover at least 85 percent of what the table eats, and a long streak survives a bad stretch until the year's average falls under 80 percent. The Years drawer shows how many of those four marks you have. When all four are met (between eras, never over a raid or a decision) the front page reads "The place is founded": your final grade and the best lines of the chronicle. It adds 150 points to the dynasty score, plus 100 more for an A or 50 for a B. Choose **Retire and continue** and the game goes on exactly as it was; the card does not come back. A wipe still ends the line.
 
 **Era epilogues.** Each era ends with a line in the chronicle written for that disaster, how the world ended up (back, thinner or never) and the era's grade, not the same sentence every time. An era that closes with an A pays 40 dynasty points and a B pays 15; an era in which the world only came back thinner pays a quarter more, and one where it never came back pays half again. The payoff is points only: nothing is added to the stores and no threat changes.
 

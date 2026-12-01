@@ -20,10 +20,20 @@ import { ledgerOf, CREDIT_CAP } from './neighborLedger';
 import { dayIndex, type GameState } from './state';
 import { pluralize } from './words';
 
+/** Settle-in goals done (of 6) that open the peace-year projects: the card no longer waits on the last two (owner goals pass, 2026-12-01). */
+export const PEACE_OPENS_AT = 4;
 export const PEACE_HEADING = 'Peace-year projects';
 const TOWERS = (k: string) => k === 'rise_lookout' || k.startsWith('watchtower');
 const alive = (s: GameState, id: string) => s.personState.find(x => x.id === id)?.needs.died == null;
 const HOME = (s: GameState) => s.neighbors.filter(n => n.status === 'home');
+/** The peace buildings (game/buildkit/civicBuildings.ts). Each is an extra way to finish its project; the skill and kit paths still work. */
+export const hasSchoolroom = (s: GameState): boolean => fin(s, k => k === 'schoolroom') > 0;
+export const hasGrainMill = (s: GameState): boolean => fin(s, k => k === 'grain_mill') > 0;
+export const hasTradePost = (s: GameState): boolean => fin(s, k => k === 'trade_post') > 0;
+/** With a trade post on the road, two friendly households are enough for the friends project (three without one). */
+export const friendsNeeded = (s: GameState): number => hasTradePost(s) ? FRIENDS_N - 1 : FRIENDS_N;
+/** A working farm: field, orchard and barnyard; a grain mill turns the field's grain into flour and stands in for either the orchard or the barnyard. */
+export const farmDone = (farm: boolean, orchard: boolean, yard: boolean, mill: boolean): boolean => farm && ((orchard && yard) || (mill && (orchard || yard)));
 export const FUEL_YEARS = 3, FOOD_YEARS = 2, FRIENDS_AT = 60, FRIENDS_N = 3, GUARDS_N = 3, TOWERS_N = 3, TEACHER_LEVEL = 3, MEDIC_LEVEL = 3;
 
 export interface Perk { cash?: number; stock?: Record<string, number>; credit?: number; line: string }
@@ -50,7 +60,7 @@ function specs(s: GameState): Spec[] {
   const friends = HOME(s).filter(n => n.disposition >= FRIENDS_AT).length;
   const farm = fin(s, k => k === 'field') > 0, orchard = fin(s, k => k.startsWith('orchard')) > 0, yard = fin(s, k => k === 'barnyard') > 0;
   const towers = fin(s, TOWERS), forge = fin(s, k => k === 'forge') > 0, shop = fin(s, k => k === 'workshop') > 0;
-  const kit = courses(s);
+  const kit = courses(s), school = hasSchoolroom(s), mill = hasGrainMill(s), post = hasTradePost(s), need = friendsNeeded(s);
   return [
     { id: 'pp_ring2', short: 'Second ring', title: 'A second ring of wall', done: rings >= 2,
       line: rings >= 2 ? `${rings} rings hold` : `${pluralize(rings, 'ring')} holding; a second line behind the first`,
@@ -64,20 +74,20 @@ function specs(s: GameState): Spec[] {
       line: `${pluralize(food, 'day')} of food on hand, ${365 * FOOD_YEARS} to go`,
       why: 'Past one year the pantry buys nothing but time, and time is what a long collapse takes. Two years outlasts most droughts.',
       reward: { title: 'Two years ahead', line: 'No single bad season can corner the family.' }, act: { label: 'Open the pantry', act: { type: 'open', right: 'supplies', supplies: 'stores' } } },
-    { id: 'pp_school', short: 'A schoolroom', title: 'A schoolroom for the children', done: kids > 0 && teacher,
-      line: kids === 0 ? 'No children in the house to teach yet' : teacher ? 'Teaching' : `Nobody here teaches at level ${TEACHER_LEVEL} yet; a teacher or tutoring books help`,
+    { id: 'pp_school', short: 'A schoolroom', title: 'A schoolroom for the children', done: kids > 0 && (teacher || school),
+      line: kids === 0 ? 'No children in the house to teach yet' : school ? 'The schoolroom is open' : teacher ? 'Teaching' : `Nobody here teaches at level ${TEACHER_LEVEL} yet; a teacher or tutoring books help, or build a schoolroom`,
       why: 'Children who learn at a table become the hands a long game needs. A grown-up good at teaching also lifts what the others learn.',
-      reward: { title: 'A schoolroom', line: 'The children learn at a table, not in the dirt.' }, act: { label: 'Open the family', act: { type: 'open', right: 'family' } } },
+      reward: { title: 'A schoolroom', line: 'The children learn at a table, not in the dirt.' }, act: kids > 0 && !school && !teacher ? stake(s, 'schoolroom', 'Stake a schoolroom') : { label: 'Open the family', act: { type: 'open', right: 'family' } } },
     { id: 'pp_clinic', short: 'A clinic', title: 'A clinic corner', done: medic && kit >= 6,
       line: `${medic ? 'A medic is here' : `Nobody here treats at level ${MEDIC_LEVEL}`}; ${pluralize(kit, 'course')} of medicine on the shelf, 6 wanted`,
       why: 'A trained medic and six courses of medicine turn an infection or a breech birth from a death sentence into a bad week.',
       reward: { title: 'A clinic corner', line: 'Sickness has somewhere to go.' }, act: { label: 'Open Supplies', act: { type: 'open', right: 'supplies' } } },
-    { id: 'pp_friends', short: 'Friends on the road', title: 'Three households you trade with', done: friends >= FRIENDS_N,
-      line: `${friends} of ${FRIENDS_N} households think well of you`,
+    { id: 'pp_friends', short: 'Friends on the road', title: 'Three households you trade with', done: friends >= need,
+      line: `${friends} of ${need} households think well of you${post ? ' (the trade post counts for one)' : ''}`,
       why: 'Neighbors who trade fairly send word when trouble is coming and take in a hurt traveler. Swap goods and call in favors to earn it.',
-      reward: { title: 'A circle of friends', line: 'The road has friendly doors.' }, act: { label: 'Open Outside', act: { type: 'open', right: 'outside' } } },
-    { id: 'pp_farm', short: 'A working farm', title: 'A working farm', done: farm && orchard && yard,
-      line: `${farm ? 'Field' : 'no field'}, ${orchard ? 'orchard' : 'no orchard'}, ${yard ? 'barnyard' : 'no barnyard'}`,
+      reward: { title: 'A circle of friends', line: 'The road has friendly doors.' }, act: !post && friends < FRIENDS_N ? stake(s, 'trade_post', 'Stake a trade post') : { label: 'Open Outside', act: { type: 'open', right: 'outside' } } },
+    { id: 'pp_farm', short: 'A working farm', title: 'A working farm', done: farmDone(farm, orchard, yard, mill),
+      line: `${farm ? 'Field' : 'no field'}, ${orchard ? 'orchard' : 'no orchard'}, ${yard ? 'barnyard' : 'no barnyard'}${mill ? ', grain mill' : ''}`,
       why: 'Grain, fruit and animals together feed the place without the shop and give the neighbors something to trade for.',
       reward: { title: 'A working farm', line: 'Grain, fruit and stock on the place.' }, act: stake(s, farm ? orchard ? 'barnyard' : 'orchard' : 'field', farm ? orchard ? 'Stake a barnyard' : 'Stake an orchard' : 'Stake a field') },
     { id: 'pp_towers', short: 'Three lookouts', title: `${TOWERS_N} lookouts or towers`, done: towers >= TOWERS_N,
@@ -92,7 +102,7 @@ function specs(s: GameState): Spec[] {
 }
 
 /** The tier opens once "Settle in" is done, after the first full year and in peacetime. */
-export const peaceOpen = (s: GameState): boolean => dayIndex(s.clock.t) >= 365 && s.disaster.phase !== 'impact' && s.disaster.phase !== 'survival' && midGoals(s).complete;
+export const peaceOpen = (s: GameState): boolean => dayIndex(s.clock.t) >= 365 && s.disaster.phase !== 'impact' && s.disaster.phase !== 'survival' && midGoals(s).done >= PEACE_OPENS_AT;
 export const peaceGoals = (s: GameState): FirstHour => tierOf(PEACE_HEADING, specs(s));
 
 // ---- dynasty tiers ----

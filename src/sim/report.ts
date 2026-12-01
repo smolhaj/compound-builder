@@ -134,7 +134,7 @@ export function reportCard(s: GameState): ReportCard {
     : `${family} homestead feeds itself a year on`;
   const sub = end === 'bug_out' ? `They left on day ${bo?.day ?? 0} with ${bo?.going ?? 0} of ${(bo?.going ?? 0) + (bo?.left ?? 0)}. ${bo?.dest === 'cache' ? 'They made for the buried cache.' : bo?.dest === 'town' ? 'They made for the town house.' : 'They had nowhere particular to go.'} ${bo?.outcome === 'lost_one' ? `${bo.lost ?? 'One of them'} did not make the trip. ` : ''}The rest is the next chapter, and it is not written yet.`
     : end === 'wipe' ? `${hit ? `${pluralize(days, 'day')} after it hit` : 'Before the collapse came'}, the last person on the place was gone.${away.length ? ` ${wipe.text}` : ''}`
-    : end === 'founded' ? `${pluralize(Math.floor(dayIndex(s.clock.t) / 365), 'year')} on the place, three generations at the table, and the land feeds them. ${alive} of ${total} are here.`
+    : end === 'founded' ? `${pluralize(Math.floor(dayIndex(s.clock.t) / 365), 'year')} on the place, two generations at the table, and the land feeds them. ${alive} of ${total} are here.`
     : end === 'recovered' ? `${pluralize(days, 'day')} after it hit, the lights are back on in the valley. ${alive} of ${total} made it.`
     : end === 'new_normal' ? `${pluralize(days, 'day')} on, the power runs some hours and the store opens some days. It won't be like before. ${alive} of ${total} made it.`
     : `A year without a store. ${pluralize(alive, 'person')} live off what the place grows.`;

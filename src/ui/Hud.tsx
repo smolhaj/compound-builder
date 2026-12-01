@@ -30,7 +30,7 @@ import { PALETTE_IDS, PALETTE_LABEL, PALETTE_TIP, type PaletteId } from './palet
 import { TERRAIN_LEGEND, terrainLegendText, type TerrainMode } from '../game/terrain/TerrainOverlay';
 import { stormOutage } from '../sim/weatherThreats';
 import { fogLineFor } from '../sim/fogFx';
-import { PersonInsight, PeopleSection, MedicalSection, ClassesSection } from './PeoplePanel';
+import { PersonInsight, PersonRow, PeopleSection, MedicalSection, ClassesSection } from './PeoplePanel';
 import { DailySection } from './SchedulePanel';
 import { DAILY_TASK_TEXT } from './dailyText';
 import { HomeLine } from './HomeLine';
@@ -45,6 +45,7 @@ import { CompoundBoardPanel } from './CompoundBoard';
 import { WaveChip } from './WaveClock';
 import { CollapseChip } from './CollapseChip';
 import { KinPanel } from './KinPanel';
+import { TrialReadRows } from './PeopleDepthCards';
 import { RoadSection } from './RoadPanel';
 import { NewcomersPanel } from './NewcomersPanel';
 import { HouseRulesPanel } from './HouseRulesPanel';
@@ -98,7 +99,7 @@ import { canJoin } from '../sim/aftermath';
 import { THREAT_NAME } from '../sim/threatState';
 import { MILESTONE_COUNT, MILESTONE_NAME, PART_LABEL, generations } from '../sim/lineage';
 import { nextTier, tierOfScore } from '../sim/peaceProjects';
-import { foundedProgress } from '../sim/founded';
+import { foundedLine, foundedProgress } from '../sim/founded';
 import { daysOfFood, KCAL, needOf } from '../sim/needs';
 import { starveWarning } from '../sim/starvation';
 import { effectiveDose } from '../sim/radiation';
@@ -110,6 +111,8 @@ import { openRumors } from '../sim/rumors';
 import { alliesFor, canGo, FAR_COLD, isAway, latestFarLead, latestLead, LEAD_COLD, LEAD_WARM, leadAge, openCaptives, raidProblem, rescueOdds, tripFuel, tripProblem } from '../sim/rescue';
 import { EXPOSURE_NAME, exposure, raidPressure, topExposure } from '../sim/opsec';
 import { acresOf, buyProblem, LAND_NAME, premiumOffer, priceOf } from '../sim/land';
+import { closingDays, closingFee, daysToClose, payoffLines, propertyLine, rungCount} from '../sim/landLadder';
+import { yearlyCostOf } from '../sim/landDeals';
 import { runFinished } from '../sim/perimeter';
 import { plansNeed, plansNeedLines } from '../sim/guidance';
 import { populations, predatorLine } from '../sim/wildlife';
@@ -344,6 +347,7 @@ export function Hud() {
               <Row label="People" value={c.people.map(p => `${p.first}${p.kid ? ` (${p.age})` : ''}`).join(', ')} />
               <Row label="Their ration" value={`${caloriesText(campNeed(c))} a day from your supplies${c.hungry ? ` · short ${pluralize(c.hungry, 'day')}` : ''}`} />
               <Row label="Work put in" value={`${Math.round(c.worked)} h`} />
+              <TrialReadRows c={c} />
               {c.learned.map((l, k) => <Note key={k} tone="warn">{l}</Note>)}
               {!c.learned.length && <div style={{ fontSize: 12, color: DIM }}>Not family yet. You'll know them better by the end of the month.</div>}
             </Section>);
@@ -420,23 +424,23 @@ export function Hud() {
               if (n?.left) return null;   // moved away (sim/newcomers.ts): not on the roll, noted under Newcomers
               const bar = (v: number, c: string, t: string) => <div title={t} style={{ flex: 1, height: 4, background: '#333', borderRadius: 2 }}><div style={{ width: `${Math.max(0, v)}%`, height: '100%', background: c, borderRadius: 2 }} /></div>;
               const notes = n && n.died == null ? [n.hunger > 5000 ? 'hungry' : '', ...n.hurt.map(h => h.med ? `${h.what} (${h.med.care})` : h.trauma ? `${h.what}: ${treating ? 'being treated' : 'needs dressings and antibiotics'}` : h.what), n.dose > 0.05 ? `${remText(n.dose)} (${remText(effectiveDose(n))} not yet repaired)` : ''].filter(Boolean).join(', ') : '';
-              return <div key={p.id} style={{ padding: '5px 0', borderBottom: `1px solid ${LINE}` }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
-                  <span><span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 4, background: '#' + p.shirt.toString(16).padStart(6, '0'), marginRight: 6 }} />{fullName(p)}, {p.age}{p.rel && <span style={{ color: DIM, fontSize: 12 }}> · {kinTitle(p, game.people)}</span>}{p.origin && <span style={{ color: DIM, fontSize: 12 }}> · {originLabel(game, p)}</span>}{backgroundOf(p) && <span style={{ color: '#c9b27a', fontSize: 12 }}> · {BACKGROUND_NAME[backgroundOf(p)!]}</span>}</span>
-                  <span style={{ color: DIM }}>{n?.taken ? 'Taken' : n?.left ? 'Left' : n?.died != null ? 'Died' : isAbsent(game, p.id) ? WHERE_TEXT[whereIs(game, p.id) as 'work'] : TASK_TEXT[st?.task ?? 'idle']}</span>
-                </div>
+              const activity = n?.taken ? 'Taken' : n?.left ? 'Left' : n?.died != null ? 'Died' : isAbsent(game, p.id) ? WHERE_TEXT[whereIs(game, p.id) as 'work'] : TASK_TEXT[st?.task ?? 'idle'];
+              const alive = !!n && n.died == null;
+              const name = <>{fullName(p)}, {p.age}</>;
+              return <PersonRow key={p.id} p={p} name={name} activity={activity} health={alive ? n!.health : undefined} morale={alive ? n!.morale : undefined} stress={alive ? game.mind?.psyche[p.id]?.stress ?? 0 : undefined} note={notes}>
+                <div style={{ color: DIM, fontSize: 12, marginTop: 2 }}>{[p.rel ? kinTitle(p, game.people) : '', p.origin ? originLabel(game, p) : '', backgroundOf(p) ? BACKGROUND_NAME[backgroundOf(p)!] : ''].filter(Boolean).join(' · ')}</div>
                 {n && n.died == null && <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 4, fontSize: 12 }}>
                   <span style={{ color: DIM, width: 34 }}>health</span>{bar(n.health, n.health > 60 ? '#9cc070' : n.health > 30 ? '#e0b050' : '#e06a50', `Health ${Math.round(n.health)}`)}
                   <span style={{ color: DIM, width: 36 }}>morale</span>{bar(n.morale, '#7aa0d0', `Morale ${Math.round(n.morale)}`)}
                 </div>}
                 {notes && <Note tone="warn">{notes}</Note>}
                 {n && n.died == null && game.disaster.difficulty === 'cozy' && starveWarning(p.first, n.starved ?? 0) && <Note tone="bad">{starveWarning(p.first, n.starved ?? 0)}.</Note>}
-                <PersonInsight p={p} />
+                <PersonInsight p={p} detail />
                 {n && n.died == null && (p.conditions?.length ?? 0) > 0 && (() => {
                   const days = rxDaysOf(game, p);
                   return <div style={{ fontSize: 12, color: days < 14 ? TONE.bad : days < 45 ? TONE.warn : DIM, marginTop: 2 }}>{p.conditions!.map(c => CONDITION[c].name).join(', ')}: {days > 0 ? `${pluralize(days, 'day')} of ${p.conditions!.map(c => CONDITION[c].rx).join(' and ')}` : 'out of medicine'}</div>;
                 })()}
-              </div>;
+              </PersonRow>;
             })}</Page>
             <Page id="kin"><WeekenderPanel /></Page>
             <Page id="dogs"><DogsPanel game={game} /></Page>
@@ -665,24 +669,30 @@ export function Hud() {
             </Section></Page>
             <Page id="place"><PhysicalPanel game={game} /></Page>
             <Page id="next"><Section title="Land next door">
+              {rungCount(game) > 0 && <div data-testid="land-ladder" style={{ fontSize: 12, color: DIM, paddingBottom: 4, borderBottom: `1px solid ${LINE}` }}>
+                <div>Your line runs {lengthText(propertyLine(game) * 6)}. Each parcel you add costs more and takes longer to close.</div>
+                {payoffLines(game).length > 0 && <div>Land brings: {payoffLines(game).join('; ')}.</div>}
+              </div>}
               {game.land.parcels.map(p => {
                 const n = game.neighbors.find(x => x.id === p.owner), why = buyProblem(game, p);
                 return <div key={p.id} style={{ padding: '4px 0', borderBottom: `1px solid ${LINE}` }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
                     <span>{p.name[4].toUpperCase() + p.name.slice(5)}</span>
                     {p.owner === 'you' ? <span style={{ color: TONE.good }}>yours</span>
+                      : p.closes != null ? <span style={{ color: TONE.warn }} title="The county is surveying the line and recording the deed">closes in {pluralize(daysToClose(game, p) ?? 0, 'day')}</span>
                       : why === 'nobody sells land for cash now' ? <span style={{ color: DIM }}>no cash sales</span>
                       : <button style={btn(!why)} disabled={!!why} title={why ?? `Buy ${pluralize(acresOf(p.rect), 'acre')} of land next door`} onClick={() => setLandAsk(landAsk === p.id ? null : p.id)}>Buy {pluralize(acresOf(p.rect), 'acre')} · {usd(priceOf(game, p))}</button>}
                   </div>
                   {landAsk === p.id && p.owner !== 'you' && !why && <div role="alertdialog" aria-label="Confirm the land purchase" style={{ border: `1px solid ${TONE.warn}`, borderRadius: 6, padding: '5px 7px', margin: '4px 0', fontSize: FS.small }}>
                     <div><b>Buy {pluralize(acresOf(p.rect), 'acre')} of {LAND_NAME[p.kind]}</b> from {n ? n.name : 'the owner'} for <b>{usd(priceOf(game, p))}</b>?</div>
-                    <div style={{ color: DIM, marginTop: 2 }}>You have {usd(game.money)}; that leaves {usd(game.money - priceOf(game, p))}. Land cannot be sold back.</div>
+                    <div style={{ color: DIM, marginTop: 2 }}>Plus {usd(closingFee(priceOf(game, p)))} for the survey and recording. The county takes about {pluralize(closingDays(game), 'day')} to record the deed; until then it is not yours. You have {usd(game.money)}; that leaves {usd(game.money - priceOf(game, p) - closingFee(priceOf(game, p)))}. Land cannot be sold back.</div>
+                    {(() => { const c = yearlyCostOf(game, p, priceOf(game, p)); return <div style={{ color: DIM, marginTop: 2 }}>Adds about {usd(c.tax)} a year in property tax{c.line > 0 ? ` and ${usd(c.line)} a year in fence and gate upkeep for the longer line` : ''}.</div>; })()}
                     <div style={{ display: 'flex', gap: 4, marginTop: 4 }}>
                       <button style={btn(true)} onClick={() => {
-                        const price = priceOf(game, p), acres = acresOf(p.rect), rect = p.rect, left = game.money - price;
+                        const price = priceOf(game, p), acres = acresOf(p.rect), rect = p.rect;
                         const bad = g.buy(p.id); setLandAsk(null);
                         if (bad) { g.showToast(`Could not buy the land: ${bad}.`); return; }
-                        g.showToast(`Bought ${pluralize(acres, 'acre')} of ${LAND_NAME[p.kind]} for ${usd(price)}. ${usd(left)} left.`);
+                        g.showToast(`Signed for ${pluralize(acres, 'acre')} of ${LAND_NAME[p.kind]} for ${usd(price)}; the deed records in a few weeks.`);
                         w.flashLand(rect);
                       }}>Buy it for {usd(priceOf(game, p))}</button>
                       <button style={btn()} onClick={() => setLandAsk(null)}>Not now</button>
@@ -995,7 +1005,9 @@ function Chronicle() {
       <Row label="Living here" value={`${living.length} · ${gens} generation${gens === 1 ? '' : 's'}`} />
       {L.threat && <Row label={THREAT_NAME[L.threat.kind]} value={L.threat.kind === 'hard_winter' ? 'coming' : 'this year'} title="A small yearly threat while the world has not come back (long game). Cozy has none." />}
       {born > 0 && <Row label="Born on the place" value={born} />}
-      <Row label="Founded" value={L.founded ? `yes, in year ${L.founded.year} (grade ${L.founded.grade})` : `${foundedProgress(game).tests.filter(t => t.ok).length} of ${foundedProgress(game).tests.length} marks`} title={L.founded ? 'The place was founded: it has been lived on for years, by three generations, and feeds itself.' : foundedProgress(game).tests.map(t => `${t.label}: ${t.have} of ${t.need}`).join('\n')} />
+      {L.established && <Row label="Established" value={`yes, in year ${L.established.year}`} title="The place has been lived on for years and feeds itself: a payoff in dynasty points, no resources." />}
+      <Row label="Founded" value={L.founded ? `yes, in year ${L.founded.year} (grade ${L.founded.grade})` : `${foundedProgress(game).tests.filter(t => t.ok).length} of ${foundedProgress(game).tests.length} marks`} title={L.founded ? 'The place was founded: it has been lived on for years, by two generations, and feeds itself.' : [foundedLine(game), ...foundedProgress(game).tests.map(t => `${t.label}: ${t.have} of ${t.need}`)].join('\n')} />
+      {!L.founded && <Note>{foundedLine(game)}</Note>}
       <Row label="Dynasty score" value={Math.round(L.points).toLocaleString('en-US')} title={Object.entries(L.parts ?? {}).filter(([, v]) => v >= 1).map(([k, v]) => `${PART_LABEL[k] ?? k}: ${Math.round(v)}`).join('\n') || "A point for each person-year on the place, each era's grade, 25 for each child, the milestones, strangers taken in, the size of the place and a place that feeds itself"} />
       {!L.unscored && <Row label="Dynasty tier" value={tierOfScore(L.points)?.name ?? 'None yet'} title={nextTier(L.points) ? `Next: ${nextTier(L.points)!.name} at ${nextTier(L.points)!.points.toLocaleString('en-US')} points. ${nextTier(L.points)!.perk}` : 'Every tier reached.'} />}
     </Section>

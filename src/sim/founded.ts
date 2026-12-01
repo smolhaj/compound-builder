@@ -2,7 +2,7 @@
  * The Founded ending and the era epilogues (owner-approved 2026-11-30, playtest audit: the run had no win state and
  * every era closed with the same line). Pure.
  *
- *  Founded   a place is "founded" when it has been lived on for 25 years, three generations of the family are alive
+ *  Founded   a place is "founded" when it has been lived on for 20 years, two generations of the family are alive
  *            on it, and it has fed itself for a full year (the streak the dynasty score already keeps). The run gets
  *            an ending card of kind `founded` (the legacy screen: final grade and the chronicle), once, between
  *            eras (never over a report card, a gate card or a raid). "Retire and continue" clears the card and the
@@ -20,7 +20,9 @@ import type { Ending } from './report';
 import { award, chronicle } from './lineage';
 import { DISASTERS } from './disaster';
 
-export const FOUNDED = { YEARS: 25, GENS: 3, SELF_FED_DAYS: 365, MIN_LIVING: 3 } as const;
+export const FOUNDED = { YEARS: 20, GENS: 2, SELF_FED_DAYS: 365, MIN_LIVING: 3 } as const;
+/** The earlier payoff (owner goals pass, 2026-12-01: a competent run got nothing between the Settle-in goals and year 25): years on the place, a half-year feeding streak and a table of three. Points only: no resources, no card. */
+export const ESTABLISHED = { YEARS: 12, SELF_FED_DAYS: 180, MIN_LIVING: 3, POINTS: 75 } as const;
 
 /** The state kept on the lineage once the place is founded (save v110, optional). */
 export interface FoundedRecord { day: number; year: number; grade: string; score: number; headline: string; /** The player chose "retire and continue". */ retired: boolean }
@@ -46,6 +48,39 @@ export function foundedProgress(s: GameState): FoundedProgress {
     { label: 'People at the table', have: `${living.length}`, need: `${FOUNDED.MIN_LIVING}`, ok: living.length >= FOUNDED.MIN_LIVING },
   ];
   return { years, gens, selfFedDays: sf, living: living.length, tests, met: tests.every(t => t.ok) };
+}
+
+const livingOf = (s: GameState) => s.people.filter(p => alive(s, p.id) && !s.personState.find(ps => ps.id === p.id)?.needs.left).length;
+export const establishedMet = (s: GameState): boolean => Math.floor(dayIndex(s.clock.t) / 365) >= ESTABLISHED.YEARS && s.lineage.selfFedDays >= ESTABLISHED.SELF_FED_DAYS && livingOf(s) >= ESTABLISHED.MIN_LIVING;
+
+/** The compact Founded / Established line for the Years drawer and the What-to-do card: the next payoff and what is still missing. Null once founded. */
+export function foundedLine(s: GameState): string | null {
+  const L = s.lineage;
+  if (L.founded) return null;
+  const p = foundedProgress(s);
+  const gap = (t: FoundedProgress['tests'][number]) => !t.ok;
+  if (!L.established) {
+    const y = p.years, sf = s.lineage.selfFedDays, miss: string[] = [];
+    if (y < ESTABLISHED.YEARS) miss.push(`${ESTABLISHED.YEARS - y} more year${ESTABLISHED.YEARS - y === 1 ? '' : 's'}`);
+    if (sf < ESTABLISHED.SELF_FED_DAYS) miss.push(`${ESTABLISHED.SELF_FED_DAYS - sf} more fed days in a row`);
+    if (p.living < ESTABLISHED.MIN_LIVING) miss.push(`${ESTABLISHED.MIN_LIVING} at the table`);
+    return miss.length ? `Established (year ${ESTABLISHED.YEARS}): ${miss.join(', ')}` : 'Established: counted at the next dawn';
+  }
+  const miss = p.tests.filter(gap).map(t => t.label === 'Years on the place' ? `${FOUNDED.YEARS - p.years} more years` : t.label === 'Generations living here' ? `${FOUNDED.GENS} generations alive` : t.label.startsWith('Days') ? `${FOUNDED.SELF_FED_DAYS - p.selfFedDays} more fed days in a row` : `${FOUNDED.MIN_LIVING} at the table`);
+  return `Established. Founded (year ${FOUNDED.YEARS}): ${miss.join(', ')}`;
+}
+/** "Close": established, and within three years of the Founded mark, or the Founded marks are mostly met. */
+export const foundedClose = (s: GameState): boolean => !s.lineage.founded && !!s.lineage.established && (foundedProgress(s).years >= FOUNDED.YEARS - 3 || foundedProgress(s).tests.filter(t => t.ok).length >= 3);
+
+/** Once a day: the Established tier pays its dynasty points the first day its marks are met (once, never a card). Returns the log line. */
+export function establishedDay(s: GameState): string | null {
+  const L = s.lineage;
+  if (L.established || L.founded || !establishedMet(s)) return null;
+  const year = Math.floor(dayIndex(s.clock.t) / 365);
+  L.established = { day: dayIndex(s.clock.t), year };
+  award(L, 'established', ESTABLISHED.POINTS);
+  chronicle(s, 'milestone', `The ${L.family} place is established: ${year} years, and it feeds itself (+${ESTABLISHED.POINTS}).`);
+  return `The place is established: ${year} years on the land and the table is full. The county knows the ${L.family} name (+${ESTABLISHED.POINTS} dynasty points).`;
 }
 
 /** Dynasty points for founding the place: a base, more for a better final grade. */

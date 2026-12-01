@@ -4,6 +4,7 @@ import { TALK_TEXT } from '../sim/negotiation';
 /** The gate card's words for each stance: [name, what it does]. */
 export const STANCE: Record<Stance, [string, string]> = {
   hide: ['Hide', 'Lights out, everyone underground or into the timber. They may never know you\'re here, or they may take what they find.'],
+  cover: ['Take cover and send for help', 'Everyone into the house or the bunker, doors barricaded, and the phone or radio out for help. Nobody is lost, but the crew takes the yard and word gets round that this place gives way.'],
   parley: ['Parley', 'Talk at the gate. A good negotiator can send them off with little.'],
   warn: ['Warn off', 'Show the walls and the rifles. Opportunists turn around; some don\'t.'],
   defend: ['Defend', 'Hold the line. Walls, fighters, the armory and allies on the radio decide it.'],
@@ -35,6 +36,9 @@ export const STANCE: Record<Stance, [string, string]> = {
   flag_bluff: ['Bluff: we are ready', 'Tell the man under the flag how many guns are behind the wall. Your best talker and a hard-looking place make them back off; if he calls it, the crew is angrier.'],
   flag_shoot: ['Shoot the envoy', 'A man under a white flag. It costs humanity, takes one off the crew and almost always enrages the rest; a few run.'],
   flag_pay: ['Pay what they ask', 'Hand the man under the white flag exactly what he asked for. Nobody is hurt; word gets round that this place pays.'],
+  opt_a: ['First answer', 'The top button on a seasonal card. Its name and cost are written on the card itself.'],
+  opt_b: ['Second answer', 'The second button on a seasonal card, with its cost.'],
+  opt_c: ['Third answer', 'The third button on a seasonal card, with its cost.'],
   neg_toll: TALK_TEXT.neg_toll,
   neg_aid: TALK_TEXT.neg_aid,
   neg_redirect: TALK_TEXT.neg_redirect,

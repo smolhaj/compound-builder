@@ -299,6 +299,7 @@ describe('the battle at the compound', () => {
       const b = planBattle(g, 6, seed, { temper: 'savage' });
       executed += b.events.filter(e => e.kind === 'death' && e.executed).length;
       taken += b.events.filter(e => e.kind === 'taken').length;
+      g.disaster.hitAt -= 2000;   // past the small-family protection (sim/smallFamily.ts): this test is about what a savage crew does with nobody in the way
       applyBattle(g, b);
       if (g.personState.every(ps => ps.needs.died != null)) wiped++;
       for (const ps of g.personState) if (ps.needs.taken) expect(ps.needs.died).not.toBeNull();

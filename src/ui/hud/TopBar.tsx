@@ -1,5 +1,5 @@
 /**
- * Layout A top bar (docs/UX_AUDIT.md 11.1): clock, speed, the nine vital chips, the overflow menu and the main menu.
+ * Layout A top bar (docs/UX_AUDIT.md 11.1): clock, speed, the seven vital chips (defense folds into Threat, mood and fuel share one chip), the overflow menu and the main menu.
  * One row, 44 px, never wraps, never wider than the window: `topBarPlan` (sim/topBarPlan.ts) decides from the measured
  * chip widths which chips show, whether they are full or compact, and which fall into the overflow popover.
  * The numbers come from sim/vitals.ts (compound board, runway, collapse and wave clocks); nothing is worked out here.
@@ -9,7 +9,7 @@ import { useDrawerStore } from '../../store/drawerStore';
 import { useGameStore } from '../../store/gameStore';
 import { useWorldStore } from '../../store/worldStore';
 import { boardCache, type BoardItem } from '../../sim/compoundBoard';
-import { topChips, type ChipAct, type ChipModel, type ChipTone } from '../../sim/vitals';
+import { barChips, topChips, type ChipAct, type ChipModel, type ChipTone } from '../../sim/vitals';
 import { BAR, DESIGN_WIDTHS, CHIP_ORDER, topBarPlan, worstTone, type ChipId, type ChipWidth } from '../../sim/topBarPlan';
 import { calendarOf, dayIndex, hourOf, type Speed } from '../../sim/state';
 import { orderCost, prices } from '../../sim/economy';
@@ -69,7 +69,7 @@ export function TopBar({ barRef, onBoard, onSide }: { barRef: RefObject<HTMLDivE
   const board = cache(game, drive);
   const day = dayIndex(game.clock.t);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const chips = useMemo(() => topChips(game, board), [board, day, game.money, game.disaster.phase, game.gate.waves?.n, game.gate.pending, game.gate.incoming, game.fin.debt?.owed, game.utilities.report, game.ending?.kind]);
+  const chips = useMemo(() => barChips(topChips(game, board)), [board, day, game.money, game.disaster.phase, game.gate.waves?.n, game.gate.pending, game.gate.incoming, game.fin.debt?.owed, game.utilities.report, game.ending?.kind]);
   const { guard, node: guardNode } = useSpendGuard();
 
   const run = (a: ChipAct) => {

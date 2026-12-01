@@ -10,6 +10,7 @@ import { buildOff } from './guidance';
 import { enclosure } from './enclosure';
 import { guardCount } from './guards';
 import { ringCount } from './rings';
+import { ringUnderway } from './closeRing';
 import { daysOfFood } from './needs';
 import { dayIndex, type GameState } from './state';
 import { pluralize } from './words';
@@ -38,6 +39,7 @@ function specs(s: GameState): Spec[] {
   const closed = lineClosed || ringCount(s) >= 1;
   // a guard once hired stays met: quitting in a collapse or being dismissed does not un-tick the goal (the payroll days are the record)
   const guards = guardCount(s), guardMet = guards > 0 || (s.guards?.days ?? 0) > 0;
+  const ringGoing = !closed && ringUnderway(s);
   const cellar = fin(s, k => k === 'root_cellar'), towers = fin(s, TOWERS);
   return [
     { id: 'mid_year_food', short: 'Year of food', title: 'A year of food put by', done: food >= YEAR_OF_FOOD_DAYS,
@@ -50,11 +52,11 @@ function specs(s: GameState): Spec[] {
       why: 'One well is one pump, one pipe and one power line. A cistern or a second well keeps the house drinking when the first fails.',
       reward: { title: 'Water twice over', line: 'One failure no longer shuts off the tap.' },
       act: sources >= 2 || waterStaked ? undefined : stake(s, 'cistern', 'Stake a rain cistern') },
-    { id: 'mid_ring', short: 'Close the ring', title: 'Close the property line', done: closed,
-      line: lineClosed ? 'The line is closed all the way around' : closed ? 'A closed wall rings the homes' : line.openShare >= 1 ? 'No wall on the line yet' : `${Math.round(line.openShare * 100)}% of the line is open`,
-      why: 'Walkers go through the gaps, and a closed line is what the gate and the towers hang on. The Defense tab draws and prices the ring.',
+    { id: 'mid_ring', short: 'Close the ring', title: 'Close the property line', done: closed, underway: ringGoing,
+      line: lineClosed ? 'The line is closed all the way around' : ringGoing ? 'The ring is going up' : closed ? 'A closed wall rings the homes' : line.openShare >= 1 ? 'No wall on the line yet' : `${Math.round(line.openShare * 100)}% of the line is open`,
+      why: 'Walkers go through the gaps, and a closed line is what the gate and the towers hang on. The Close the ring order stakes a priced chain-link wall round the homes; the Defense tab plans better ones.',
       reward: { title: 'A closed line', line: 'Anyone coming has to come to the gate.' },
-      act: { label: 'Open Defense', act: { type: 'open', right: 'defense' } } },
+      act: closed || ringGoing ? undefined : { label: 'Close the ring', act: { type: 'ringWall' } } },
     { id: 'mid_guard', short: 'A guard', title: 'Hire a guard for the gate', done: guardMet,
       line: guards > 0 ? `${pluralize(guards, 'guard')} on the roster` : guardMet ? 'A guard has stood the gate' : 'Nobody watches while the family sleeps',
       why: 'A paid shift on the gate sees trouble coming at night and takes the first fight. Contract guards are hired in the Defense tab by the month.',

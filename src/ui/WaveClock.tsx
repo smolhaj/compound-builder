@@ -43,6 +43,7 @@ export function WaveCard() {
     </div>
     <div style={{ fontSize: FS.small, color: DIM, marginTop: 2 }}>{w.explain}</div>
     {w.expect && <div style={{ fontSize: FS.small, marginTop: 2 }}>{w.expect}</div>}
+    {w.recovery && <div style={{ fontSize: FS.small, marginTop: 2, color: TONE.good }}>{w.recovery}</div>}
     {sign && <div style={{ fontSize: FS.small, marginTop: 2, color: TONE.bad }}>{sign}</div>}
   </div>;
 }

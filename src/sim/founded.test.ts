@@ -95,3 +95,20 @@ describe('save', () => {
     expect(m.lineage.founded).toBeUndefined();
   });
 });
+
+import { ESTABLISHED, establishedDay, foundedLine, foundedClose } from './founded';
+describe('established tier', () => {
+  const est = () => { const g = newGame(7); g.clock.t = ESTABLISHED.YEARS * 365 + 5; g.lineage.selfFedDays = 200; g.people = g.people.slice(0, 3); g.personState = g.personState.slice(0, 3); return g; };
+  it('pays once, in points only, before Founded, and shows the gap while it waits', () => {
+    const early = newGame(7); expect(establishedDay(early)).toBeNull(); expect(foundedLine(early)).toMatch(/^Established \(year 12\)/);
+    const g = est(); const pts = g.lineage.points, cash = g.money;
+    expect(establishedDay(g)).toMatch(/established/); expect(g.lineage.points).toBe(pts + ESTABLISHED.POINTS); expect(g.money).toBe(cash);
+    expect(establishedDay(g)).toBeNull(); expect(g.lineage.points).toBe(pts + ESTABLISHED.POINTS);
+    expect(g.ending).toBeNull(); expect(foundedLine(g)).toMatch(/^Established\. Founded \(year 20\)/); expect(foundedClose(g)).toBe(false);
+  });
+  it('needs the table and the streak; a rich start scores nothing', () => {
+    const a = est(); a.lineage.selfFedDays = 10; expect(establishedDay(a)).toBeNull();
+    const b = est(); b.lineage.unscored = true; establishedDay(b); expect(b.lineage.points).toBe(newGame(7).lineage.points);
+  });
+  it('Founded needs 20 years, two generations and a 365-day streak', () => { expect(FOUNDED).toMatchObject({ YEARS: 20, GENS: 2, SELF_FED_DAYS: 365 }); });
+});

@@ -8,6 +8,9 @@ import { useWorldStore } from '../../store/worldStore';
 import { useHudText } from '../../store/hudTextStore';
 import { useFeelStore } from '../../store/feelStore';
 import { useDrawerStore } from '../../store/drawerStore';
+import { useBuildFocus } from '../../store/buildFocusStore';
+import { operational } from '../../sim/operational';
+import { OpStrip } from './OpStrip';
 import { boardCache } from '../../sim/compoundBoard';
 import { todoKey, whatToDo, type TodoRow, type WhatToDo } from '../../sim/whatToDo';
 import { useRunAct } from './useRunAct';
@@ -114,6 +117,7 @@ export function WhatToDoCard({ chip = false }: { chip?: boolean } = {}) {
           <span style={{ lineHeight: T.lineHeight.tight, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }} title={r.sub ? `${r.title}. ${r.sub}` : r.title}><span style={{ color: rowTone(r) }}>{GLYPH[r.tone] && `${GLYPH[r.tone]} `}</span>{r.title}</span>
           {act(r, false)}
         </div>)}
+        <div style={{ borderTop: `1px solid ${T.color.line}`, paddingTop: 8 }}><OpStrip ops={operational(game, drive)} pick={c => { useBuildFocus.getState().ask(c); useDrawerStore.getState().show('build'); }} /></div>
         {todo.progress && <div data-testid="todo-progress" style={{ color: tv.color('dim'), fontSize: tv.font('fine') }}>{todo.progress.heading}: {todo.progress.done} of {todo.progress.total} done</div>}
         {todo.more > 0 && <div style={{ color: tv.color('dim'), fontSize: tv.font('fine') }}>+{todo.more} more in the Build and Board panels</div>}
         {note && <div style={{ color: tv.color('warn') }}>{note}</div>}
