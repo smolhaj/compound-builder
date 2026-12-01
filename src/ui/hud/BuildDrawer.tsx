@@ -10,7 +10,7 @@ import { LONG_PRESS_MS, PRESS_SLOP } from './cardLayout';
 import { useGameStore } from '../../store/gameStore';
 import { useWorldStore } from '../../store/worldStore';
 import { useDrawerStore } from '../../store/drawerStore';
-import { operational, type OpItem } from '../../sim/operational';
+import { useBuildFocus } from '../../store/buildFocusStore';
 import { adviceCtx, billFor, catalogEntries, cardState, CATS, filterCatalog, moveIndex, priceText, recommendedKeys, type Bill, type CardState, type CatId, type CatalogEntry } from '../../sim/buildCatalog';
 import { runOver } from '../../sim/wipe';
 import { TIER, cellsOfKind, kindOfCells, shellFt, tierOfKind } from '../../sim/dome/tiers';
@@ -24,7 +24,6 @@ import { T, tv } from './tokens';
 
 const ALL = catalogEntries();
 const usd = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
-const OP_CAT: Partial<Record<OpItem['id'], CatId>> = { shelter: 'shelter', water: 'water', power: 'power', food: 'food', defense: 'defense' };
 
 const chip = (on: boolean, tone?: 'accent'): CSSProperties => ({
   font: 'inherit', fontSize: tv.font('sm'), lineHeight: 1.2, padding: '3px 7px', borderRadius: T.radius.chip, cursor: 'pointer', whiteSpace: 'nowrap',
@@ -32,18 +31,6 @@ const chip = (on: boolean, tone?: 'accent'): CSSProperties => ({
 });
 
 const typing = (t: EventTarget | null) => { const el = t as HTMLElement | null; return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable); };
-
-/** The slim Get-operational strip: five marks, each opens its category. */
-function OpStrip({ ops, pick }: { ops: OpItem[]; pick: (c: CatId) => void }) {
-  const done = ops.filter(o => o.done).length;
-  return <div data-testid="build-ops" style={{ display: 'flex', alignItems: 'center', gap: 3, flexWrap: 'wrap', marginBottom: T.space[2] }}>
-    <span title="Get operational: shelter, water, power, food, defense. Click one to see what builds it." style={{ color: tv.color('dim'), fontSize: tv.font('fine'), marginRight: 2 }}>{done}/{ops.length}</span>
-    {ops.map(o => <button key={o.id} type="button" title={`${o.label}: ${o.line}`} onClick={() => { const c = OP_CAT[o.id]; if (c) pick(c); }}
-      style={{ font: 'inherit', fontSize: tv.font('fine'), padding: '1px 5px', borderRadius: T.radius.chip, cursor: 'pointer', border: `1px solid ${o.done ? 'transparent' : T.color.line}`, background: o.done ? 'rgba(168,208,128,0.14)' : 'transparent', color: o.done ? tv.color('good') : tv.color('text') }}>
-      <span aria-hidden="true">{o.done ? '✓' : '○'}</span> {o.label}<span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>{o.done ? ' done' : ' to do'}</span>
-    </button>)}
-  </div>;
-}
 
 function Row({ e, st, idx, armed, onHover, onArm }: { e: CatalogEntry; st: CardState; idx: number; armed: boolean; onHover: (e: CatalogEntry | null, el: HTMLElement | null, touch?: boolean) => void; onArm: (e: CatalogEntry) => void }) {
   const off = st.kind === 'off', next = st.kind === 'next';
@@ -107,7 +94,7 @@ function BillCard({ bill, anchor, scale }: { bill: Bill; anchor: HTMLElement; sc
 }
 
 export function BuildDrawer() {
-  const g = useGameStore(), game = g.game, scale = useWorldStore(w => w.uiScale), drive = useWorldStore(w => w.siteGeo)?.drive;
+  const g = useGameStore(), game = g.game, scale = useWorldStore(w => w.uiScale);
   const { arm, note, guardNode } = useRunAct(() => useDrawerStore.getState().show('projects'));
   const [query, setQuery] = useState(''), [cat, setCat] = useState<CatId | null>(null), [rec, setRec] = useState(false), [tools, setTools] = useState(false);
   const [hover, setHover] = useState<{ e: CatalogEntry; el: HTMLElement; touch?: boolean } | null>(null);
@@ -123,7 +110,6 @@ export function BuildDrawer() {
   const recKeys = useMemo(() => recommendedKeys(game, ALL, ctx),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [ctx]);
-  const ops = operational(game, drive);
 
   const searching = query.trim().length > 0 || cat !== null || rec;
   const shown = useMemo(() => {
@@ -146,6 +132,9 @@ export function BuildDrawer() {
   const flat = searching ? shown : sections.flatMap(s => s.list);
   const idxOf = new Map(flat.map((e, i) => [e.key, i] as const));
 
+  // the Get-operational marks in the What-to-do card ask for a category
+  const focusSeq = useBuildFocus(f => f.seq);
+  useEffect(() => { const c = useBuildFocus.getState().cat; if (c) { setCat(c); setRec(false); setTools(false); setQuery(''); useBuildFocus.getState().clear(); } }, [focusSeq]);
   const pick = (c: CatId | null) => { setCat(cur => (cur === c ? null : c)); setRec(false); setTools(false); };
   const onArm = (e: CatalogEntry) => { setHover(null); arm(e.tool); };
   const touchBill = !!hover?.touch;
@@ -197,7 +186,6 @@ export function BuildDrawer() {
   if (over || foster) return <BuildMenu toolsOnly />;
   const rowOf = (e: CatalogEntry) => <Row key={e.key} e={e} st={states.get(e.key)!} idx={idxOf.get(e.key) ?? 0} armed={g.tool === e.tool} onHover={(x, el, touch) => setHover(x && el ? { e: x, el, touch } : null)} onArm={onArm} />;
   return <div data-testid="build-drawer" style={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-    <OpStrip ops={ops} pick={c => pick(c)} />
     <StarterCompound wanted={starterWanted(game)} first={!game.structures.some(s => !s.unplaced)} />
     {note && <div style={{ color: tv.color('dim'), margin: '4px 0' }}>{note}</div>}
     {guardNode}
@@ -210,9 +198,10 @@ export function BuildDrawer() {
     </label>
       <button type="button" title="Tree marking, housing styles, footpaths, the bunker plan, walls around the property, long-term goals" style={{ ...chip(tools), height: T.size.control.md, borderRadius: tv.radius('control') }} aria-pressed={tools} onClick={() => { setTools(t => !t); setCat(null); setRec(false); }}>Tools</button>
     </div>
-    <div data-testid="build-chips" style={{ display: 'flex', flexWrap: 'wrap', gap: 3, marginBottom: T.space[2] }}>
+    <div data-testid="build-chips" onWheel={e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY; }}
+      style={{ display: 'flex', flexWrap: 'nowrap', gap: 3, marginBottom: T.space[2], overflowX: 'auto', scrollbarWidth: 'none', paddingBottom: 1, maskImage: 'linear-gradient(to right, #000 calc(100% - 22px), transparent)', WebkitMaskImage: 'linear-gradient(to right, #000 calc(100% - 22px), transparent)' }}>
       <button type="button" style={chip(rec, 'accent')} aria-pressed={rec} onClick={() => { setRec(r => !r); setCat(null); setTools(false); }}>Suggested {recKeys.size}</button>
-      {CATS.map(c => <button key={c.id} type="button" style={chip(cat === c.id)} aria-pressed={cat === c.id} onClick={() => pick(c.id)}>{c.label}</button>)}
+      {CATS.map(c => <button key={c.id} type="button" ref={el => { if (el && cat === c.id) el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); }} style={chip(cat === c.id)} aria-pressed={cat === c.id} onClick={() => pick(c.id)}>{c.label}</button>)}
     </div>
     <div ref={listRef} onKeyDown={onListKey} style={{ display: 'flex', flexDirection: 'column', gap: 3, minHeight: 0 }}>
       {tools ? toolBox

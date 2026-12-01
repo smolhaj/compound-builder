@@ -18,9 +18,9 @@ export const CHIP_MEANING: Record<ChipKey, string> = {
   water: 'Days of stored water, or "Source OK" when a working well fills the tanks as you draw.',
   power: 'Power you can make now, in kW. "None" means nothing is wired or no source is built.',
   needs: 'How many decisions and gaps wait on you. Open the Board to see them.',
-  defense: 'How hard the place is to take, with a word and a number.',
-  morale: 'The household mood. Low morale hurts work and, in time, keeps people from staying.',
-  fuel: 'Days of fuel for the generator and vehicles.',
+  defense: 'How hard the place is to take. It has no chip of its own: it rides on the Threat chip, which turns to it when the clock is quiet and the defense is weak. Hover the Threat chip for the lines.',
+  morale: 'Mood and fuel in one chip: the household mood (low morale hurts work and, in time, keeps people from staying) and days of fuel. It shows the worse of the two; hover for both.',
+  fuel: 'Days of fuel for the generator and vehicles. Shown in the Mood and fuel chip, and as a warning there when it runs low.',
 };
 
 export function chips(): string {
