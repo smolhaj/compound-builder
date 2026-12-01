@@ -507,6 +507,12 @@ After a raid, pact members and friends within eight miles come the next day with
 
 A big debt left alone for a long time can sour a household for good, but never in a day. Once you owe a household about $250 or more, and have owed it for about four months, it starts to say so (a line in the log and on the Compound Board). Two weeks later it asks for the money by a date, three weeks off. **Repay** in goods, or **Parley** (go over and talk it down; a good negotiator helps, and you can try again in a week). A won parley takes a quarter off the debt and the household lets the rest lie for about five months before it starts to bring it up again. The Neighbors panel gives the date the money is wanted by. Let the date pass and the household turns hostile: it will not swap with you, it sends no relief when you are in trouble, now and then something goes missing in the night (goods or a goat, never more than they say you owe, and what they take comes off the debt; the dogs and the watch may see them off), and its men may ride with a raiding crew. Pay most of it, or parley, and they make peace. Nobody gets in to steal under a standing, powered arcology. When the head of the family dies, every favor and debt with the neighbors is cut in half.
 
+### Trade and production
+
+The place can make things worth selling. Open **Outside**, **Neighbors**, **Trade and production**: it shows each chain, what it holds and what it is waiting on, what the neighbors would buy and at what price, and your standing orders.
+
+{{gen:trade-chains}}
+
 ### Word of mouth
 
 A household that owes you a great deal speaks well of you to the others, once a month. One you have left in debt a long time does the opposite. Refusing a neighbor in need still costs you with every household.`,
