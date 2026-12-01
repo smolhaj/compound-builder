@@ -58,6 +58,7 @@ import { drinkShare, dryWork, heatFactor, isThirstHurt, thirstDay } from './thir
 import { coldDay, isColdHurt, propaneDay, rooflessGain } from './cold';
 import { treated } from './water';
 import { domeSeason, domeYieldK } from './dome/agro';
+import { rationK } from './survivalFx';
 
 export type FoodId = 'fresh' | 'frozen' | 'canned' | 'staples';
 /** Food is kept in the stockpile in these units; kcal in one unit. */
@@ -246,7 +247,7 @@ export function liveDay(s: GameState, rnd: number): FoodReport {
   // goats, pigs, the steer, rabbits (livestock.ts: feed, hunger, milk, November butchering, litters)
   const stock = livestockDay(s, freezer);
   // eating
-  const need = s.people.reduce((a, p, i) => a + (alive(s, i) ? needOf(p) : 0), 0);
+  const need = s.people.reduce((a, p, i) => a + (alive(s, i) ? needOf(p) : 0), 0) * rationK(s);   // (stretched rations, sim/survivalCards.ts)
   let ate = 0;
   const kinds: FoodId[] = [];
   /** What went on the plate, item by item (sim/pantry.ts: the diet's variety, protein, fat). */
@@ -336,7 +337,7 @@ export function liveDay(s: GameState, rnd: number): FoodReport {
     const n = s.personState[i]?.needs;
     if (!n || n.died != null) return;
     const sl = slept.get(i);
-    const mine = needOf(p) / Math.max(1, need);
+    const mine = needOf(p) / Math.max(1, need / rationK(s));   // (a person's share of the day's shortfall: by the full need, not the stretched one)
     n.hunger = Math.min(HUNGER_MAX, Math.max(0, n.hunger + short * mine * hungerK - (short === 0 ? Math.max(600, n.hunger * 0.08) : 0)));
     n.starved = nextStarved(n.starved ?? 0, n.hunger, short / Math.max(1, need));
     if (n.starved === STARVE_WARN || n.starved === STARVE_GRACE - 10) log(s, `${starveWarning(p.first, n.starved)}.`);

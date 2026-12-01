@@ -658,6 +658,8 @@ describe.skipIf(process.env.PLAYTEST !== 'long')('the long game', () => {
     const rows: string[] = ['# Long-game playtest (scripted, 40 years)', '', '| Seed | Region | Strategy | Eras | Living | Lost to | Ended | Born here | Generations | Dynasty | Milestones | Peace projects | Settle-in | Fed days (best streak; old day-by-day streak) | Founded | Established | Cash end / peak | Threats / chains / asks | Bugs |', '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|'];
     const notes: string[] = [];
     const bugs: string[] = [];
+    /** Cause-of-death tally over every run, and the years of the wipes (docs/DECISIONS.md 2026-12-01 "Hunger and long-run survival"). */
+    const tally = new Map<string, number>(), wipes: string[] = [];
     let seed = 41;
     // (round 3: every region, a homestead and a prepper in each, then the idle and fortress baselines)
     const runs: Array<[Strategy, RegionId]> = [...REGION_IDS.flatMap(g => [['homestead', g], ['prepper', g]] as Array<[Strategy, RegionId]>), ['idle', 'mountain_west'], ['fortress', 'mountain_west']];
@@ -669,12 +671,15 @@ describe.skipIf(process.env.PLAYTEST !== 'long')('the long game', () => {
       const living = s.people.filter((_, i) => s.personState[i].needs.died == null);
       const total = s.people.filter((_, i) => !s.personState[i].needs.left).length;
       rows.push(`| ${seed} | ${region} | ${strat} | ${L.eras.map(e => `${e.name} ${e.grade} (${e.fate})`).join(', ') || '-'}${s.ending?.kind === 'wipe' ? ' · wiped' : ''} | ${living.length}/${total} | ${r.causes || '-'} | ${s.ending?.kind === 'wipe' ? `${calendarOf(s.clock).year} (${s.disaster.phase})` : '-'} | ${s.people.filter(p => p.bornHere).length} | ${new Set(living.filter(p => p.kin).map(p => p.gen)).size} | ${Math.round(L.points)} | ${L.milestones.length} | ${(L.projects ?? []).length} | ${midBest.done}/6 (open day ${midBest.open}; missing ${midBest.missing || '-'}) | ${midBest.fedDays}/${midBest.days} (best streak ${midBest.fedMax}; day-by-day test: ${midBest.rawMax}) | ${L.founded ? `year ${L.founded.year} ${L.founded.grade}` : '-'} | ${L.established ? `year ${L.established.year}` : '-'} | ${usdK(r.endMoney)} / ${usdK(r.peakMoney)} |${midBest.threats} / ${midBest.chains} / ${midBest.asks} | ${r.bugs.join('; ')} |`);
+      for (const part of r.causes.split(', ').filter(Boolean)) { const m = /^(\d+) (.+)$/.exec(part); if (m) tally.set(m[2], (tally.get(m[2]) ?? 0) + Number(m[1])); }
+      if (s.ending?.kind === 'wipe') wipes.push(`seed ${seed} (${strat}, ${region}): year ${Math.max(0, Math.floor((s.clock.t - s.disaster.hitAt) / 365))} after the hit, ${r.causes || '-'}`);
       notes.push(`## Seed ${seed} (${strat}, ${region})`, '', ...L.chronicle.map(e => `- ${e.year}: ${e.text}`), '');
       bugs.push(...r.bugs);
       if (s.people.length !== s.personState.length) bugs.push('people / personState out of step');
       seed++;
     }
-    writeFileSync(process.env.LONG_OUT ?? 'playtest-long.md', [...rows, '', ...notes].join('\n'));
+    const causes = ['', '## Causes of death (all runs above)', '', '| Cause | Deaths |', '|---|---|', ...[...tally].sort((a, b) => b[1] - a[1]).map(([k, n]) => `| ${k} | ${n} |`), '', '## Wipes (years after the hit)', '', ...(wipes.length ? wipes.map(w => `- ${w}`) : ['- none']), ''];
+    writeFileSync(process.env.LONG_OUT ?? 'playtest-long.md', [...rows, ...causes, '', ...notes].join('\n'));
     expect(bugs).toEqual([]);
   }, 3_600_000);
 });

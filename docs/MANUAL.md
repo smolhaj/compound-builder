@@ -1789,7 +1789,7 @@ The buttons on the card, by situation:
 <!-- gen:gate-choices -->
 ### Crews at the gate (looters, gangs, militia, patrols, the dead)
 
-The raid choices. Defending is a fight; the others try to end it first. A small family (four able adults or fewer) in the first four years is spared the worst: one raid cannot kill more than half the household (three quarters on Hardcore), a child is not lost while an adult still stands, and the Take cover answer trades the yard for lives.
+The raid choices. Defending is a fight; the others try to end it first. A small family (four able adults or fewer) in the first four years is spared the worst: one raid cannot kill more than half the household (three quarters on Hardcore), a child is not lost while an adult still stands, and the Take cover answer trades the yard for lives. A larger household with defenders on the ground loses at most about a third of its people in one raid (half on Hardcore); a fight with nobody defending is not capped. A small family with weak Defense gets one warning card a year with a button to the Defense tab.
 
 | Choice | What it does |
 | --- | --- |
@@ -2155,6 +2155,7 @@ At the hamlet stage the household can hold votes on house rules. Joiners choose 
 | Insider | A guard or newcomer who works for someone else and leaks the layout or opens the gate. A background check clears a person for good. |
 | Joiner | A newcomer who asks to stay. They bring cash, tools, food, sometimes a vehicle or a dog. |
 | Kin | Relatives who arrive and ask to stay. |
+| Lean year | A year the harvest is forecast poor (drought, runaway heat, a famine year) while the shelf will not cover it. A pantry plan card comes up once: stretch rations, set a hunt, fish and forage quota, buy food ahead, or ask the neighbors for a share. |
 | Net worth | Checking, savings, the brokerage account, cash in the safe and gold and silver at spot, less what is owed on the card. |
 | Operational | The five-line checklist: shelter, water, power, food, defense. A compound is operational when all five are in place. |
 | Overlay | A colored wash or mark drawn over the map: Sightlines, Terrain, Blueprint, Weak spots, Boundary. Open the View box to switch them on. |

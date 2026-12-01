@@ -17,6 +17,7 @@
  *              that keeps without a freezer.
  */
 import { huntFactor } from './daily';
+import { quotaBoost } from './survivalFx';
 import { log } from './economy';
 import { boatFishK, lakeIce } from './waterfront';
 import { calendarOf, type GameState } from './state';
@@ -109,7 +110,7 @@ export function wildDay(s: GameState, freezer: boolean): number {
   };
   const warden = () => { if (lawful(s) && r() < 0.15) { s.money -= POACH_FINE; log(s, `The game warden caught it: a $${POACH_FINE.toLocaleString('en-US')} fine and the meat taken.`); return true; } return false; };
   // big game: a hunter, a rifle, and (in peacetime) the season and a tag
-  const hf = huntFactor(s);   // yesterday's Hunt hours (sim/daily.ts)
+  const hf = huntFactor(s) * quotaBoost(s);   // yesterday's Hunt hours (sim/daily.ts)
   const timber = Math.min(1.4, 0.6 + s.site.timber * 0.5);
   const bigs = local(s, 'big');
   if (hunter >= 2 && bigs.length) {
