@@ -591,19 +591,12 @@ export const SKY_SHARED: { uniforms: Record<string, THREE.IUniform> | null } = {
 export const SKY_HORIZON_GLSL = /* glsl */`
 uniform vec3 uSkyHS; uniform vec3 uSkyHA; uniform vec3 uSkyGround; uniform vec3 uSkyGlow;
 uniform vec3 uSkySunDir; uniform vec3 uSkySunColor; uniform float uSkySunGlow;
-uniform float uSkyHaze; uniform float uSkyNight; uniform vec4 uSkyTw;
 vec3 skyHorizonColor(vec3 d) {
   vec2 dxz = normalize(d.xz + vec2(1e-5));
   vec2 sxz = normalize(uSkySunDir.xz + vec2(1e-5));
   float az = clamp(dot(dxz, sxz) * 0.5 + 0.5, 0.0, 1.0);
   vec3 horizon = mix(uSkyHA, uSkyHS, az * az);
-  // the dome's own horizon: its haze band (humidity), the night airglow and the twilight ramp at height 0 (so a far slab of land has no step to the sky)
-  vec3 sky = horizon * (1.06 + 0.2 * uSkyHaze) + uSkyGlow + vec3(0.007, 0.011, 0.024) * uSkyNight;
-  if (uSkyTw.y > 0.001) {
-    float tw = uSkyTw.y, away = 1.0 - az;
-    sky = mix(sky, vec3(1.0, 0.70, 0.28), clamp(tw * az * az * 0.7, 0.0, 0.85));
-    sky = mix(sky, vec3(0.50, 0.27, 0.33), tw * away * 0.5 * 0.21);
-  }
+  vec3 sky = horizon * 1.14 + uSkyGlow;
   float mu = max(dot(d, uSkySunDir), 0.0);
   sky += uSkySunColor * uSkySunGlow * (0.30 * pow(mu, 10.0) + 0.90 * pow(mu, 160.0));
   return mix(sky, uSkyGround, smoothstep(0.0, 0.08, -d.y));
@@ -616,7 +609,6 @@ export function skyHorizonUniforms(): Record<string, THREE.IUniform> | null {
   return {
     uSkyHS: u['uHorizonSun'], uSkyHA: u['uHorizonAnti'], uSkyGround: u['uGround'], uSkyGlow: u['uGlow'],
     uSkySunDir: u['uSunDir'], uSkySunColor: u['uSunColor'], uSkySunGlow: u['uSunGlow'],
-    uSkyHaze: u['uHaze'], uSkyNight: u['uNight'], uSkyTw: u['uSkyB'],
   };
 }
 
