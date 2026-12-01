@@ -21,10 +21,11 @@ const names = await page.evaluate(() => window.__cb.ws.scene.children.map((c, i)
 console.log(names.join('\n'));
 const shoot = async (tag) => { await page.evaluate(() => window.__cb.qa.renderFull('high')); await page.waitForTimeout(200); await page.screenshot({ path: `${out}/${region}-${tag}.png`, clip: { x: 640, y: 120, width: 640, height: 200 } }); };
 await shoot('base');
-const n = names.length;
-for (let i = 0; i < n; i++) {
+const only = opt('--only', 'terrain,distant_ridges,weather_fogbank,regional_water,sky,forest_conifer_lod2,regional_trees_lod1,weather_precip').split(',');
+for (let i = 0; i < names.length; i++) {
+  if (!only.some(o => names[i].split(':')[2] === o)) continue;
   await page.evaluate(k => { window.__cb.ws.scene.children[k].visible = false; }, i);
-  await shoot(`hide${i}`);
+  await shoot(`hide-${names[i].split(':')[2]}${i}`);
   await page.evaluate(k => { window.__cb.ws.scene.children[k].visible = true; }, i);
 }
 await browser.close(); vite.kill(); process.exit(0);
