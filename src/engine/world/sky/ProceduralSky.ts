@@ -598,8 +598,8 @@ vec3 skyHorizonColor(vec3 d) {
   vec3 horizon = mix(uSkyHA, uSkyHS, az * az);
   // The dome's own gradient up from the horizon (the land at the edge of the world rises a few degrees above it, and the sky behind its crest
   // is not the horizon band but the first degrees of the zenith gradient): the same terms as the dome's main(), minus clouds, smoke and stars.
-  // (capped at 3 degrees: a high crest dissolves into the haze at the horizon, not into the zenith's blue or the fog day's violet)
-  float hp = clamp(d.y, 0.0, 0.05);
+  // (the gradient fades out between 1.7 and 3.4 degrees: a high crest dissolves into the haze at the horizon, not into the zenith's blue or the fog day's violet)
+  float hp = max(d.y, 0.0) * (1.0 - smoothstep(0.03, 0.06, d.y));
   float g = 1.0 - exp(-hp * 3.2 * (1.0 + 1.3 * uSkyB2.y));
   vec3 sky = mix(horizon, uSkyZenith, g);
   sky *= 1.0 - 0.22 * uSkyB2.y * smoothstep(0.02, 0.25, hp);
