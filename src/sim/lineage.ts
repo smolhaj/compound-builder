@@ -33,6 +33,7 @@ import { afterBirth, birthRisk, duePregnancies, startPregnancy } from './medical
 import { fosterOut, wardsDay, type Ward } from './orphans';
 import { threatsDay } from './threats';
 import type { Threat } from './threatState';
+import { BIRTH_AGE, BIRTH_GAP, birthOdds, COURT_DAYS, PARTNER_AGE, partnerOdds } from './peopleDepth';
 import { DIGEST_DOY, birthdayDigest } from './birthdays';
 
 export type ChronicleKind = 'era' | 'birth' | 'death' | 'partner' | 'coming' | 'milestone' | 'retire' | 'home' | 'threat' | 'bond' | 'photo';
@@ -68,6 +69,10 @@ export interface Lineage {
   built: string[];
   /** Days in a row the place has grown what it eats (across eras, quiet years included). */
   selfFedDays: number;
+  /** Courtships under way (save v123): someone here and someone from town (no `b`) or here; they become a couple at `until`. */
+  courting?: Array<{ a: string; b?: string; since: number; until: number }>;
+  /** Family planning (save v123): 'wait' holds off new courtships and pregnancies; absent means open. */
+  planning?: 'open' | 'wait';
   /** A year-long decaying sum of the kcal grown and of the kcal the table needed; the streak above counts a day when the first covers the second (save v118, optional; `feedsItself`). */
   fedGrown?: number;
   fedNeed?: number;
@@ -298,9 +303,15 @@ export function lineageDay(s: GameState): string[] {
   if (wardsDay(s, doy, day, town, r, say)) for (const p of s.people) if (p.job) { const ps = s.personState.find(x => x.id === p.id); if (ps) ps.employed = true; }
   // partners: meet someone (from town, or a neighbor; after, a survivor), or pair with someone here who isn't kin
   const lawful = d.tracks.law >= 0.5;
-  for (const p of s.people.filter(x => alive(s, x) && !x.kid && !x.elder && !x.partner && x.kin && x.age >= 20 && x.age <= 45)) {
-    if (r() >= (lawful ? 0.12 : 0.05) / 365) continue;
-    const here = s.people.find(x => x !== p && alive(s, x) && !x.kid && !x.elder && !x.partner && Math.abs(x.age - p.age) <= 10 && !kinOf(p, x));
+  const wait = L.planning === 'wait';
+  const eligible = (x: Person) => alive(s, x) && !x.kid && !x.elder && !x.partner;
+  // courtships run their weeks; then the pair is a couple (someone from town arrives and stays)
+  L.courting ??= [];
+  for (const c of [...L.courting]) {
+    const p = s.people.find(x => x.id === c.a), here = c.b ? s.people.find(x => x.id === c.b) : undefined;
+    if (!p || !eligible(p) || (c.b && (!here || !eligible(here)))) { L.courting.splice(L.courting.indexOf(c), 1); continue; }
+    if (day < c.until) continue;
+    L.courting.splice(L.courting.indexOf(c), 1);
     const body: 'f' | 'm' = r() < 0.88 ? (p.body === 'f' ? 'm' : 'f') : p.body;
     const mate = here ?? newPerson(s, {
       first: pickName(s, body, r), last: LAST[Math.floor(r() * LAST.length)], age: Math.max(20, p.age + Math.floor(r() * 7) - 3), kid: false, body, kin: true,
@@ -312,6 +323,15 @@ export function lineageDay(s: GameState): string[] {
     if (s.weekend?.mode === 'split' && s.weekend.travelers.includes(p.id)) s.weekend.travelers.push(mate.id);
     if (!here && town) { mate.job = dayJob(mate, s.seed + day); const ms = s.personState.find(x => x.id === mate.id); if (ms) ms.employed = true; }
     say('partner', here ? `${p.first} and ${mate.first} are together now.` : `${p.first} married ${fullName(mate)}, ${lawful ? 'from town' : 'who came up the road one spring and stayed'}.`);
+  }
+  // a start: an unpartnered adult of the household (18-45) begins seeing someone, with a line, never forced (planning 'wait' holds it)
+  if (!wait) for (const p of s.people.filter(x => eligible(x) && x.kin && x.age >= PARTNER_AGE.min && x.age <= PARTNER_AGE.max)) {
+    if (L.courting.some(c => c.a === p.id || c.b === p.id)) continue;
+    const here = s.people.find(x => x !== p && eligible(x) && !L.courting!.some(c => c.a === x.id || c.b === x.id) && Math.abs(x.age - p.age) <= 10 && x.age >= 18 && !kinOf(p, x) && x.kin);
+    if (r() >= partnerOdds(lawful, !!here) / 365) continue;
+    const weeks = COURT_DAYS[0] + Math.floor(r() * (COURT_DAYS[1] - COURT_DAYS[0]));
+    L.courting.push({ a: p.id, ...(here ? { b: here.id } : {}), since: day, until: day + weeks });
+    say('partner', here ? `${p.first} and ${here.first} have been spending their evenings together.` : `${p.first} has been walking out with someone ${lawful ? 'from town' : 'who keeps coming up the road'}.`);
   }
   // deliveries: a pregnancy comes due (sim/medical.ts: who is there and what they have decides the risk)
   for (const { mother, father } of duePregnancies(s)) {
@@ -331,16 +351,16 @@ export function lineageDay(s: GameState): string[] {
     if (!mate || !alive(s, mate) || doneP.has(p.id)) continue;
     doneP.add(p.id); doneP.add(mate.id);
     const last = Math.max(L.lastBirth[p.id] ?? -1e9, L.lastBirth[mate.id] ?? -1e9);
-    if (day - last < 2 * 365) continue;
+    if (day - last < BIRTH_GAP) continue;
     const mother = p.body === 'f' && p.body !== mate.body ? p : mate.body === 'f' && mate.body !== p.body ? mate : null;
     const kidsNow = s.people.filter(k => k.kid && alive(s, k) && k.parents?.includes(p.id)).length;
     if (mother) {
-      if (mother.age < 18 || mother.age > 43 || r() >= (town ? 0.1 : 0.07) * (kidsNow >= 4 ? 0.3 : 1) / 365) continue;
+      if (wait || mother.age < BIRTH_AGE.min || mother.age > BIRTH_AGE.max || r() >= birthOdds(town, kidsNow) / 365) continue;
       L.lastBirth[p.id] = L.lastBirth[mate.id] = day;
       r();   // (the draw the sex of the baby used to take, kept so a seeded game's other rolls do not move)
       startPregnancy(s, mother, mother === p ? mate : p);
       say('birth', `${mother.first} is expecting. The baby is due in about nine months.`);
-    } else if (p.age <= 50 && kidsNow < 3 && r() < 0.04 / 365) {
+    } else if (!wait && p.age <= 50 && kidsNow < 3 && r() < 0.04 / 365) {
       L.lastBirth[p.id] = L.lastBirth[mate.id] = day;
       const body: 'f' | 'm' = r() < 0.5 ? 'f' : 'm';
       const kid = newPerson(s, { first: pickName(s, body, r), last: L.family, age: town ? Math.floor(r() * 4) : 3 + Math.floor(r() * 9), kid: true, body, kin: true, bday: 1 + Math.floor(r() * 365), gen: Math.max(p.gen ?? 1, mate.gen ?? 1) + 1, parents: [p.id, mate.id] }, r);

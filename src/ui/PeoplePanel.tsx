@@ -4,6 +4,8 @@
  * household block: who is struggling, a rest day, a gathering, and who is
  * best at what (sim/mind.ts, sim/skills.ts).
  */
+import { bestForMap } from '../sim/peopleDepth';
+import { FamilyPlanCard, MoodLine, SkillGapCard } from './PeopleDepthCards';
 import { useState, type ReactNode } from 'react';
 import { useGameStore } from '../store/gameStore';
 import { hasGuns, worstNeed } from './peopleText';
@@ -42,6 +44,7 @@ export function PersonInsight({ p, detail = false }: { p: Person; detail?: boole
   const mood = moodText(game, p);
   const b = ps ? breakOf(game, p.id) : null;
   const skills = topSkills(game, p, 3);
+  const bestFor = bestForMap(game)[p.id] ?? [];
   const rd = open && ps ? reading(game, p) : null;
   const shown = ps ? Math.round(ps.stress) : 0;
   return <div style={{ marginTop: 3, fontSize: 12 }}>
@@ -52,6 +55,7 @@ export function PersonInsight({ p, detail = false }: { p: Person; detail?: boole
       {traitsFor(p).map(t => <span key={t.id} title={t.tip} style={{ marginRight: 6, borderBottom: `1px dotted ${LINE}` }}>{t.name}</span>)}
       {pinnedDuty(game, p.id) && <button style={{ ...btn(true), padding: '0 6px', fontSize: 12 }} title="Pinned: the roster always puts them on this first. Click to hand them back to the planner." onClick={() => g.daily(d => setFocus(d, p.id, null))}>pinned: {DUTY[pinnedDuty(game, p.id) as Duty]?.name.toLowerCase()} (unpin)</button>}
     </div>
+    {bestFor.length > 0 && <div data-testid="best-for" style={{ color: TONE.good, marginTop: 1 }} title="The household's best hand at these (level 3 or better)">best for: {bestFor.join(', ')}</div>}
     {(mood || skills.length > 0) && <div style={{ color: b ? TONE.bad : mood ? TONE.warn : DIM, marginTop: 1 }}>
       {mood || ''}{mood && skills.length > 0 ? ' · ' : ''}<span style={{ color: DIM }}>{skills.map(x => `${SKILL_NAME[x.skill].split(' ')[0].toLowerCase()} ${Math.floor(x.level)}${x.rusty ? '↓' : ''}`).join(', ')}</span>
     </div>}
@@ -143,6 +147,9 @@ export function PeopleSection() {
       <button style={btn()} disabled={!!service} title={service ?? 'A reading, a hymn or two and a few words about the week, at six. Lifts people of faith a lot and the rest a little for a week; costs nothing.'} onClick={() => g.daily(d => callGathering(d, 'service'))}>Hold a service</button>
     </div>}
     <CloseRows />
+    {!nobodyHome && <MoodLine />}
+    {!nobodyHome && <SkillGapCard />}
+    {!nobodyHome && !over && <FamilyPlanCard />}
     {!over && <Evenings />}
     {!over && <div style={{ fontSize: 12, color: DIM, marginTop: 4 }}>A rest day, a gathering or a service, faith and someone close lower stress too. Stress costs morale and work only once it is real.</div>}
     <div style={{ marginTop: 5 }}>

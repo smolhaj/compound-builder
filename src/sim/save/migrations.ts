@@ -95,6 +95,8 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   120: s => ({ ...s, version: 121 }),
   // 121 to 122: parcels may carry closes / fee (the land ladder; optional fields)
   121: s => ({ ...s, version: 122 }),
+  // 122 to 123: optional Lineage.courting and Lineage.planning (courtship and family planning, sim/peopleDepth.ts): absent means none under way and planning open; nothing to back-fill
+  122: s => ({ ...s, version: 123 }),
   97: s => ({ ...s, version: 98 }),
   // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
   95: s => ({ ...s, version: 96 }),
