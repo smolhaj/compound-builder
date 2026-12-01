@@ -169,7 +169,8 @@ async function runOne(name, hour) {
           const poseNow = window.__force ? { eye: window.__force.eye, look: window.__force.look } : a ? { eye: a.eye, look: a.look } : null;
           const au = poseNow ? dm.auditPose(poseNow.eye, poseNow.look, window.__force?.fov ?? 55, boxes, acts, g) : null;
           const view = (await import('/src/store/cutsceneStore.ts')).useCutsceneView.getState().view;
-          return { kind: a?.kind, audit: au, caption: view?.caption ?? null, hour: view?.hour ?? null, scene: view?.scene ?? null };
+          const pr = cb.battle.props, fm = pr._flameMesh, mm = new (fm?.matrix.constructor ?? Object)(); let fpos = null; if (fm && fm.count) { fm.getMatrixAt(0, mm); fpos = [mm.elements[12], mm.elements[13], mm.elements[14], fm.count, fm.parent ? 1 : 0]; }
+          return { flames: fpos, fires: pr._fires?.map(f => [f.x, f.z, f.age]), kind: a?.kind, audit: au, caption: view?.caption ?? null, hour: view?.hour ?? null, scene: view?.scene ?? null };
         }, [cam, st.focus, st.due]);
         await page.evaluate(() => new Promise(r => setTimeout(r, 120)));
         const file = `${tag}_${st.due}_${cam}.jpg`;

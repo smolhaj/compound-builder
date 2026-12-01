@@ -44,6 +44,8 @@ export class SceneProps {
   private _ladders: { x: number; z: number; h: number; fx: number; fz: number; life: LadderLife }[] = [];
   private _ladderMesh: THREE.InstancedMesh | null = null;
   private _tFlag = 0;
+  /** How high the roof of the building at (x, z) stands above the ground (set by the cutscene player from the obstacle boxes; 0 = open ground). Flames and smoke start there. */
+  roofAt: (x: number, z: number) => number = () => 0;
   private _flameMesh: THREE.InstancedMesh | null = null;
   private readonly _flameU = { value: 0 };
   private _flagU = { value: 0 };
@@ -108,7 +110,7 @@ export class SceneProps {
     const h = this._h, mesh = this._flameMesh;
     let n = 0;
     for (const f of this._fires) {
-      const grow = Math.min(1, 0.55 + f.age / 3), y = h.ground(f.x, f.z), R = f.big ? 0.4 : 0.12;
+      const grow = Math.min(1, 0.55 + f.age / 3), y = h.ground(f.x, f.z), R = f.big ? 0.4 : 0.12, roof = f.big ? this.roofAt(f.x, f.z) : 0;
       for (let i = 0; i < FLAMES; i++) {
         const a = i * 2.399 + f.x * 3, rr = R * grow * (i === 0 ? 0 : 0.25 + 0.75 * ((i * 0.618) % 1));
         const fl = 0.7 + 0.3 * Math.sin(f.age * (6 + i * 1.3) + i * 2.1) + 0.12 * Math.sin(f.age * 17 + i);
@@ -116,8 +118,8 @@ export class SceneProps {
         this._e.set(Math.sin(f.age * 4 + i) * 0.18, a, Math.cos(f.age * 3.3 + i * 1.7) * 0.18);
         this._q.setFromEuler(this._e);
         // (every other tongue breaks through the roof: a fire inside a barn is seen from outside as flames over the ridge, not as a glow in the walls)
-        const lift = f.big && i % 2 === 1 ? 0.3 + 0.2 * Math.min(1, f.age / 2) : 0.02;
-        this._m.compose(this._v.set(f.x + Math.cos(a) * rr, y + lift, f.z + Math.sin(a) * rr), this._q, this._s.set(wd * 1.2, ht * 1.2, wd * 1.2));
+        const lift = f.big && i % 2 === 1 ? Math.max(0.35, roof - 0.12) : 0.02;
+        this._m.compose(this._v.set(f.x + Math.cos(a) * rr, y + lift, f.z + Math.sin(a) * rr), this._q, this._s.set(wd * 1.3, ht * (lift > 0.1 ? 1.5 : 1.2), wd * 1.3));
         mesh.setMatrixAt(n, this._m);
         // hot core yellow-white in the middle, orange to red at the edge
         mesh.setColorAt(n, this._c.setHex(rr < R * 0.35 ? 0xffd070 : i % 3 === 0 ? 0xff6a1a : 0xff9a30));
@@ -128,7 +130,7 @@ export class SceneProps {
         const rise = ph * (0.6 + 0.35 * (i % 2)) * (f.big ? 1 : 0.5), drift = 0.1 * ph + 0.05 * Math.sin(f.age * 3 + i);
         const sc = 0.02 * (1 - ph) * (0.6 + grow * 0.4);
         this._q.identity();
-        this._m.compose(this._v.set(f.x + Math.cos(a) * (R * 0.5 + drift), y + 0.4 + rise, f.z + Math.sin(a) * (R * 0.5 + drift)), this._q, this._s.set(sc, sc * 3, sc));
+        this._m.compose(this._v.set(f.x + Math.cos(a) * (R * 0.5 + drift), y + Math.max(0.4, roof) + rise, f.z + Math.sin(a) * (R * 0.5 + drift)), this._q, this._s.set(sc, sc * 3, sc));
         mesh.setMatrixAt(n, this._m);
         mesh.setColorAt(n, this._c.setHex(0xffb040));
         n++;
@@ -361,7 +363,7 @@ export class SceneProps {
         f.light = (f.light ?? 0) + (target - (f.light ?? 0)) * Math.min(1, dt * 2.5);
         h.glow?.(i, new THREE.Vector3(f.x, h.ground(f.x, f.z) + 0.25, f.z), f.light, 0xff8a30); }
       f.smoke = (f.smoke ?? 0) + dt;
-      if (f.smoke > 0.45) { f.smoke = 0; const yy = h.ground(f.x, f.z); h.puff(new THREE.Vector3(f.x, yy + 0.3, f.z), 0.15, 0.9 + Math.min(1, f.age / 10) * 0.6, 5, 0.25, 0x2a2826, 0.42); }
+      if (f.smoke > 0.45) { f.smoke = 0; const yy = h.ground(f.x, f.z); h.puff(new THREE.Vector3(f.x, yy + (f.big ? Math.max(0.5, this.roofAt(f.x, f.z)) : 0.3), f.z), 0.15, 0.9 + Math.min(1, f.age / 10) * 0.6, 5, 0.25, 0x2a2826, 0.42); }
       if (f.acc < (f.big ? 0.1 : 0.16)) continue;
       f.acc = 0;
       const y = h.ground(f.x, f.z), r = f.big ? 0.45 : 0.14, grow = Math.min(1, 0.55 + f.age / 5);

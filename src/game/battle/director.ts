@@ -14,7 +14,7 @@ import { ribGapAll, RIB_EYE, RIB_VIEW, RIB_LOOK, type Shell } from './domeStruts
 export type { Box } from './cameraObstacles';
 export interface Actor { id: string; side: 'home' | 'raider'; post?: string; x: number; y: number; z: number; dead: boolean; gone: boolean }
 export interface V3 { x: number; y: number; z: number }
-export type ShotKind = 'establish' | 'wide' | 'wall' | 'house' | 'raiders' | 'close' | 'gate' | 'vigil' | 'strike';
+export type ShotKind = 'establish' | 'wide' | 'wall' | 'house' | 'raiders' | 'close' | 'gate' | 'vigil' | 'strike' | 'fire';
 export interface Shot { /** Points the picture must show unblocked (a heavy weapon's impact on the shell): a shot where one is out of frame or behind a wall or the plant yard is no shot. */ mustSee?: V3[]; /** A beat holds the shot until this time (the death scene's cuts are not cut away from by the next wound). */ pinUntil?: number; kind: ShotKind; subject?: string; eye: V3; look: V3; fov: number; since: number; hold: number; drift: V3; /** Who the shot is about (ids), and how many of them must be in frame. */ subjects?: string[]; need?: number; /** The fewest pixels tall (on a 720-line picture) the subjects must stand in the picture; unset = any. */ minPx?: number; /** The unit the operator pans after (the look eases to it as it moves). */ track?: string }
 
 const MIN_HOLD = 3.2;
@@ -35,7 +35,7 @@ const spanOf = (s: Pick<Shot, 'kind'>): number => (s.kind === 'establish' ? 30 :
 const FIG_H = 0.28, VIEW_H = 720;
 
 /** The least distance (world units, 1 = 6 m) from the camera to what a shot is about, by shot type. */
-export const STANDOFF: Record<ShotKind, number> = { establish: 3, wide: 3, wall: 0.9, house: 2, raiders: 1.6, close: 0.8, gate: 1.2, vigil: 0.6, strike: 1.0 };
+export const STANDOFF: Record<ShotKind, number> = { establish: 3, wide: 3, wall: 0.9, house: 2, raiders: 1.6, close: 0.8, gate: 1.2, vigil: 0.6, strike: 1.0, fire: 1.5 };
 /** The farthest a subject may be before it is a speck. */
 export const REACH = 30;
 /** The camera stays this far from every wall and roof (the near plane is 0.02, so nothing clips). */
@@ -402,6 +402,9 @@ export class Director {
   private _lastCheck = -99;
   /** The latest heavy-weapon strike on a dome's shell (sim/dome/heavyFire.ts): the next cut is to it. */
   private _strike: Extract<BattleEvent, { kind: 'heavy' }> | null = null;
+  /** The arson being shown (its place): the camera cuts to the burning building a moment after it is lit. */
+  private _fire: { x: number; z: number } | null = null;
+  private _fireCut = false;
   /** The latest crew member seen at work on a dome's shell (sim/dome/domeBeats.ts probes): the next cut is to him while the work is on. */
   private _probe: { unit: string; t: number } | null = null;
   /** The fight is at a sealed dome (Battle.sealed): no house or wall shots of the family's side. */
@@ -430,7 +433,7 @@ export class Director {
   constructor(seed: number) { this._r = mulberry32(seed * 3119 + 11); }
 
   /** The buildings and walls the camera must keep out of. */
-  setObstacles(boxes: readonly Box[], shells: readonly Shell[] = []): void { this._shells = shells; this._boxes = boxes; this._nightBoxes = null; this._quiet = false; }
+  setObstacles(boxes: readonly Box[], shells: readonly Shell[] = []): void { this._shells = shells; this._boxes = boxes; this._nightBoxes = null; this._quiet = false; this._fireCut = false; }
   /** The quiet after the fight: ground cover counts at night too (a bush in front of the people being shown hides them). */
   private _quiet = false;
   private _nightBoxes: { src: readonly Box[]; list: Box[] } | null = null;
@@ -503,6 +506,7 @@ export class Director {
       else if (e.kind === 'gesture' || (e.kind === 'dome_shot' && (e.bounce === 'back' || this._r() < 0.4))) { this._probe = { unit: e.unit, t: time }; want = { kind: 'close', subject: e.unit, hold: 3.6 }; }
       else if (e.kind === 'heavy') { this._probe = { unit: e.unit, t: time }; this._strike = e; want = { kind: 'strike', subject: e.unit, hold: e.weapon === 'tank' ? 5.2 : e.weapon === 'thermite' ? 5 : 3.6, force: true }; }
       else if (e.kind === 'probe') { this._probe = { unit: e.unit, t: time }; if (e.what !== 'rifle' && this._r() < 0.85) want = { kind: 'close', subject: e.unit, hold: 3.8 }; }
+      else if (e.kind === 'fire' && !this._fireCut && !this.sealed) { this._fire = { x: e.x, z: e.z }; this._fireCut = true; want = { kind: 'fire', hold: 4.6, force: true }; }
       else if (e.kind === 'alarm' && !this.shot && !this.sealed) want = { kind: 'house', hold: 5 };
       else if (e.kind === 'say' && e.who && !want) {
         const u = byId.get(e.who); const lastSaid = this._last.get(e.who) ?? -99;
@@ -642,6 +646,15 @@ export class Director {
       return this._set(this._search((rot, kk, hb) => {
         const o = rotate({ x: k.ox * B + tx * S, z: k.oz * B + tz * S }, rot, kk);
         return { ...base, kind: 'strike', subject: k.unit, subjects: who, mustSee: [at(k.x, k.z, k.y)], need: 0.5, eye: at(ax + o.x, az + o.z, (burn ? 0.5 : truck ? 1.7 : 0.7) + hb), look, fov: burn ? 50 : 58, drift: { x: tx * 0.02, y: 0, z: tz * 0.02 } };
+      }, ctx));
+    }
+    if (kind === 'fire' && this._fire) {
+      // the burning building from outside, low, at a standoff scaled to its height, the flames over the roof in frame (the first arson of a scene only; the rest of the fight carries on)
+      const F = this._fire, roof = this._boxes.reduce((m, b) => (b.kind === 'building' && F.x >= b.x0 && F.x <= b.x1 && F.z >= b.z0 && F.z <= b.z1 ? Math.max(m, b.h) : m), 0.5);
+      const look = at(F.x, F.z, roof * 0.8 + 0.2), B = 1.6 + roof * 2.2, S = 1.2 + roof;
+      return this._set(this._search((rot, kk, hb) => {
+        const o = rotate({ x: road.x * B + px * S, z: road.z * B + pz * S }, rot, kk);
+        return { ...base, kind: 'fire', mustSee: [at(F.x, F.z, roof + 0.25)], eye: at(F.x + o.x, F.z + o.z, 0.45 + hb), look, fov: 54, drift: { x: px * 0.015, y: 0, z: pz * 0.015 } };
       }, ctx));
     }
     if (kind === 'close' && subject) {

@@ -69,7 +69,11 @@ export class CutscenePlayer {
   clockGame = 0;
 
   private readonly d: PlayerDeps;
-  constructor(d: PlayerDeps) { this.d = d; this._dir = new Director(d.seed); }
+  constructor(d: PlayerDeps) {
+    this.d = d; this._dir = new Director(d.seed);
+    // fires start at the roof of the building they burn in (a barn's flames are seen over its ridge, not hidden inside its walls)
+    d.battle.props.roofAt = (x, z) => this._boxes.reduce((m, b) => (b.kind === 'building' && x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 ? Math.max(m, b.h) : m), 0);
+  }
 
   start(c: CutsceneState): void {
     this._c = c;
