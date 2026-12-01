@@ -254,7 +254,7 @@ export function makeVehiclePorts(ins: readonly PortInput[], ground: (x: number, 
     hm.instanceMatrix.needsUpdate = true; if (hm.instanceColor) hm.instanceColor.needsUpdate = true; hm.frustumCulled = false; hm.castShadow = false;
     heads = hm; group.add(hm); owned.push(geo, mat);
   }
-  if (signs.length && typeof document !== 'undefined') {
+  if (signs.length && typeof document !== 'undefined' && detailTier() !== 'low') {      // (the sign plates are a draw call of their own: the Low tier leaves the plates off, the posts stay)
     const sg = signs.map(q => { const g = signQuad(q.cell, q.w, q.h); g.rotateY(q.yaw); g.translate(q.x, q.y, q.z); return g; });
     const merged = mergeGeometries(sg, false); sg.forEach(g => g.dispose());
     const mat = new THREE.MeshStandardMaterial({ map: signAtlas(), roughness: 0.6, metalness: 0.1, side: THREE.DoubleSide, emissive: new THREE.Color(0x1a1a1a), emissiveMap: signAtlas() });

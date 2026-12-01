@@ -33,9 +33,9 @@ export function interiorPieces(plan: InteriorPlan, ground: (lx: number, lz: numb
     const w = s.w ?? PATH_W, lane = w >= LANE_W;
     if (lane) return;   // (the vehicle lane is the entrance complex's own poured lane, fx/VehiclePorts: a second one drawn here floated in slabs over it)
     // a dark bed under the slab shows as seams between slabs and a darker edge; the slab is a little shorter than its step; moss and stains sit on its top
-    pieces.push(box(w + 0.016, 0.012, s.len, s.x, y - 0.002, s.z, s.rot, 0x4a4d4a, 0, 0, 0, 0.1, i + 21, [0, 1, 3, 4, 5]));
+    if (tier !== 'low') pieces.push(box(w + 0.016, 0.012, s.len, s.x, y - 0.002, s.z, s.rot, 0x4a4d4a, 0, 0, 0, 0.1, i + 21, [0, 1, 3, 4, 5]));      // (Low: no dark bed under the slab, no curbs: a path is its slab)
     pieces.push(box(w, 0.02, s.len - 0.01, s.x, y, s.z, s.rot, 0x8e9094, 0, 0, 0, 0.2, i, [0, 1, 3, 4, 5]));
-    for (const k of [-1, 1]) pieces.push(box(0.022, 0.028, s.len, s.x, y, s.z, s.rot, 0x5a5d62, k * (w / 2 + 0.006), 0, 0, 0.1, i + 7, [3, 4, 5]));
+    if (tier !== 'low') for (const k of [-1, 1]) pieces.push(box(0.022, 0.028, s.len, s.x, y, s.z, s.rot, 0x5a5d62, k * (w / 2 + 0.006), 0, 0, 0.1, i + 7, [3, 4, 5]));
     // worn lawn edge: a darker, packed-earth band just outside each curb (the lawn is textured; this is the contact line where feet cut the corner)
     if (tier === 'high') for (const k of [-1, 1]) pieces.push(box(0.03, 0.002, s.len, s.x, y - 0.0005, s.z, s.rot, 0x2e3420, k * (w / 2 + 0.032), 0, 0, 0.18, i + 40, [0, 1, 3, 4, 5]));
     for (const m of slabMarks(i, w, s.len, tier)) {

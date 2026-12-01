@@ -39,6 +39,8 @@ export function sceneCensus(scene: THREE.Object3D): Census {
       const m = o as THREE.Mesh;
       const drawable = m.isMesh || (o as THREE.Line).isLine || (o as THREE.Points).isPoints || (o as THREE.Sprite).isSprite;
       if (!drawable || !visible(o)) return;
+      // an instanced mesh with no instances is skipped by the renderer (renderBufferDirect returns on a zero instance count): no draw call, so none here (the forest and tree LODs and the battle layer keep empty meshes parked)
+      if ((m as THREE.InstancedMesh).isInstancedMesh && (m as THREE.InstancedMesh).count <= 0) return;
       const nm = Array.isArray(m.material) ? m.material.length : 1;
       calls += nm;
       if (m.isMesh) {
