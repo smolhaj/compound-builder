@@ -17,7 +17,7 @@ const tiers = opt('--tiers', 'low,medium,high').split(','), port = Number(opt('-
 const budget = JSON.parse(readFileSync(new URL('./perfBudget.json', import.meta.url), 'utf8'));
 const only = opt('--scenes', '') ? opt('--scenes', '').split(',') : null;   // e.g. --scenes dome_glass,dome_arcology
 const scenes = Object.fromEntries(Object.entries(budget.scenes).filter(([k]) => !only || only.includes(k)));
-setTimeout(() => { console.error('perfBudget watchdog: over 9 minutes, giving up'); process.exit(2); }, 9 * 60 * 1000).unref();
+setTimeout(() => { console.error('perfBudget watchdog: over 9 minutes, giving up'); process.exit(2); }, Number(process.env.PERF_WATCHDOG_MIN || 9) * 60 * 1000).unref();
 const srv = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--port', String(port), '--strictPort', ...(opt('--dist', '') ? ['--outDir', opt('--dist', '')] : [])], { stdio: ['ignore', 'pipe', 'inherit'] });
 await new Promise((ok, no) => { srv.stdout.on('data', d => /localhost:\d+/.test(String(d).replace(/\x1b\[[0-9;]*m/g, '')) && ok()); srv.on('exit', c => no(new Error('preview exited ' + c))); });
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-accelerated-2d-canvas', '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
@@ -26,7 +26,7 @@ const step = m => console.error(`[${new Date().toISOString().slice(11, 19)}] ${m
 try {
   for (const [sceneName, sc] of Object.entries(scenes)) for (const tier of tiers) {
     const ctx = await browser.newContext({ viewport: { width: 1000, height: 640 } });
-    const page = await ctx.newPage(); page.setDefaultTimeout(150000);
+    const page = await ctx.newPage(); page.setDefaultTimeout(Number(process.env.PERF_TIMEOUT || 150000));
     page.on('pageerror', e => { console.error('pageerror:', e.message); failed = true; });
     page.on('console', c => { if (c.type() === 'error') step('console error: ' + c.text().slice(0, 200)); });
     page.on('crash', () => { step('PAGE CRASHED'); failed = true; });
