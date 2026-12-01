@@ -48,7 +48,7 @@ import { KinPanel } from './KinPanel';
 import { RoadSection } from './RoadPanel';
 import { NewcomersPanel } from './NewcomersPanel';
 import { HouseRulesPanel } from './HouseRulesPanel';
-import { ChainAsk, SeasonWork } from './MoneyPanel';
+import { ChainAsk, SeasonWork, LastResort } from './MoneyPanel';
 import { COMFORT, comfortMonthly, comfortTier, hasEstate } from '../sim/estate';
 import { originLabel } from '../sim/newcomers';
 import { WeekenderPanel } from './WeekenderPanel';
@@ -660,6 +660,7 @@ export function Hud() {
                 {game.paper.fines > 0 && <Row label="Fines paid" value={usd(game.paper.fines)} />}
                 <SeasonWork />
               </> : <Note>Nobody at the county now: no permits, no tax bills{game.paper.backTax > 0 ? ` (back taxes on the books: ${usd(game.paper.backTax)})` : ''}, and no insurer paying out.</Note>}
+              <LastResort />
             </Section></Page>
             <Page id="place"><PhysicalPanel game={game} /></Page>
             <Page id="next"><Section title="Land next door">

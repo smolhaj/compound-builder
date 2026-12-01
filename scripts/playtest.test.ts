@@ -34,6 +34,7 @@ import { isRadiationHurt } from '../src/sim/radiation';
 import { isColdHurt } from '../src/sim/cold';
 import { HAND_PUMP_MAX_M } from '../src/sim/water';
 import { markTree } from '../src/sim/forestry';
+import { buyFreight, buyOut, hireMerc } from '../src/sim/lastResort';
 import { askRansom, canPay, openCaptives } from '../src/sim/rescue';
 import { calendarOf } from '../src/sim/state';
 import { planRun, upgradeRun, runBill, runFinished, wallLength, UPGRADE_NEXT, type PerimeterKind } from '../src/sim/perimeter';
@@ -490,6 +491,12 @@ export function play(strat: Strategy, kind: DisasterKind, seed: number, peace: '
     if (!LAZY(strat) && s.disaster.phase === 'warning' && day % 30 === 0) stockUpRx(s);
     // (SINKS=noop: a control that buys one $25 hygiene pack at the same moment, to show a purchase alone moves a run)
     if (process.env.SINKS === 'noop' && !LAZY(strat) && s.disaster.phase === 'warning' && day % 30 === 15 && s.structures.some(x => isHome(x.kind) && isFinished(x)) && !s.stock.__noop) { (s.stock as Record<string, number>).__noop = 1; placeOrder(s, [{ material: 'hygiene', qty: 1 }]); }
+    // (last resorts, optional: LASTRESORT=1, sim/lastResort.ts) once ordinary buying has failed: a convoy when food runs short, hired guns, a broker for anyone held
+    if (process.env.LASTRESORT && !LAZY(strat) && s.clock.t >= s.disaster.hitAt) {
+      if (daysOfFood(s) < 12) buyFreight(s);
+      if (day % 7 === 0) hireMerc(s);
+      for (const c of openCaptives(s)) buyOut(s, c.pid);
+    }
     // (money sinks, optional: SINKS=1) a family with spare money fits the clinic, the radio mast and the gate house once the warning is out (sim/richSinks.ts)
     if (process.env.SINKS && !LAZY(strat) && s.disaster.phase === 'warning' && day % 30 === 15 && s.structures.some(x => isHome(x.kind) && isFinished(x))) {
       for (const m of ['clinic_suite', 'radio_mast', 'gate_house'] as const) if ((process.env.SINKS === '1' || (process.env.SINKS === 'noop' ? [] : process.env.SINKS!.split(',')).some(w => m.startsWith(w))) && (s.stock[m] ?? 0) < 1 && s.money > MATERIALS[m].price! + 120_000) placeOrder(s, [{ material: m, qty: 1 }]);

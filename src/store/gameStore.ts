@@ -23,6 +23,7 @@ import { setEntrance as chooseEntrance } from '../sim/roadEntrance';
 import { applyForPermit } from '../sim/paperwork';
 import { callVote, voteProblem } from '../sim/rules';
 import { answerAsk, answerProblem } from '../sim/threatChains';
+import { buyFreight, buyOut, hireMerc } from '../sim/lastResort';
 import { hireHelp as hireSeasonHelp, setAutoHire as setSinksAuto } from '../sim/moneySinks';
 import { permitAffordable } from '../sim/spendGuard';
 import { sweepChimney } from '../sim/upkeep';
@@ -343,6 +344,10 @@ export interface GameStore {
   /** Hire the season's repair work out (sim/moneySinks.ts); returns why not, or null. */
   hireHelp: () => string | null;
   setAutoHire: (on: boolean) => void;
+  /** Cash into survival at punishing prices (sim/lastResort.ts): returns why not, or null. */
+  buyFreight: () => string | null;
+  hireMerc: () => string | null;
+  buyOutCaptive: (pid: string) => string | null;
   /** Put a house rule to a vote (sim/rules.ts); returns the result line, or why not. */
   callRuleVote: (rule: import('../sim/rules').RuleId, option: string) => string;
   /** Sweep the chimney. */
@@ -927,6 +932,9 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     if (!why) set({ game: g });
     return why;
   },
+  buyFreight: () => { if (locked()) return LOCKED_WHY; const g = structuredClone(get().game); const why = buyFreight(g); if (!why) set({ game: g }); return why; },
+  hireMerc: () => { if (locked()) return LOCKED_WHY; const g = structuredClone(get().game); const why = hireMerc(g); if (!why) set({ game: g }); return why; },
+  buyOutCaptive: (pid) => { if (locked()) return LOCKED_WHY; const g = structuredClone(get().game); const why = buyOut(g, pid); if (!why) set({ game: g }); return why; },
   setAutoHire: (on) => {
     const g = structuredClone(get().game);
     setSinksAuto(g, on);
