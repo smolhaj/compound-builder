@@ -37,7 +37,7 @@ const END_HOLD = 3.5;
 /** Raider clothing by light: dark and varied at night (the look stays), mid-dark work tones by day. */
 const RAIDER_SHIRTS_NIGHT = [0x1a1c1e, 0x23261f, 0x2a2622, 0x20252e, 0x2b2d24];
 const RAIDER_PANTS_NIGHT = [0x161718, 0x1b1d20, 0x1d1a16];
-const RAIDER_SHIRTS_DAY = [0x4b5240, 0x5b4c3a, 0x3f4a5a, 0x6b6a5a, 0x7a4a3c, 0x38403a, 0x62594a];
+const RAIDER_SHIRTS_DAY = [0x6a7352, 0x7b6648, 0x587090, 0x8a8870, 0x9a5a48, 0x56644e, 0x82765e];
 const RAIDER_PANTS_DAY = [0x2f3338, 0x3d3a2e, 0x4a4436, 0x272b31, 0x35383c];
 
 /** A color dimmed for the dark (a mob's bright coats are dark shapes at night; the torch lights them). */
@@ -925,12 +925,12 @@ export class BattleRenderer {
       // from afar the markers grow with the distance (a ring 0.22 wide is under a pixel at 30 units, and a sliver at a low angle)
       const d = this.viewer ? Math.hypot(u.x - this.viewer.x, gy - this.viewer.y, u.z - this.viewer.z) : 0;
       const k = Math.max(1, d / 8);
-      const hex = u.def.side === 'raider' ? 0xff3b30 : 0x4aa8ff;
+      const hex = u.def.side === 'raider' ? 0xff3b30 : 0x4aa8ff;   // (a raider's pip is a lighter hot red-orange than the ring: it reads against both grass and snow)
       this._m.compose(this._v.set(u.x, gy + 0.02, u.z), this._q.identity(), this._s.set(k, 1, k));
       this._rings.setMatrixAt(ri, this._m);
       this._rings.setColorAt(ri, this._c.setHex(hex));
       // (a marker only past 30 units, small (raiders from 14, so the crew reads against the field): the figures themselves are scaled up by then)
-      this._m.compose(this._v.set(u.x, gy + 0.36 * u.scale * Math.max(1, d / 16) + 0.1, u.z), this._q.identity(), this._s.setScalar(d > (u.def.side === 'raider' ? 14 : 30) ? Math.min(2.6, d / (u.def.side === 'raider' ? 12 : 30)) : 0));
+      this._m.compose(this._v.set(u.x, gy + 0.36 * u.scale * Math.max(1, d / 16) + 0.1, u.z), this._q.identity(), this._s.setScalar(d > (u.def.side === 'raider' ? 6 : 30) ? Math.min(3.2, Math.max(u.def.side === 'raider' ? 1.1 : 0, d / (u.def.side === 'raider' ? 8 : 30))) : 0));
       this._pips.setMatrixAt(ri, this._m);
       this._pips.setColorAt(ri, this._c.setHex(hex));
       ri++;

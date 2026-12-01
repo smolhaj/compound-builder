@@ -30,7 +30,7 @@ mkdirSync(outDir, { recursive: true });
 
 // scenario: stance, crew, forced breach method, what the staged raid must contain (scanned over encounter days), the beats to shoot
 const SCEN = {
-  ram: { stance: 'defend', kind: 'gang', size: 12, temper: 'hard', method: 'ram', need: ['breach'], beats: ['approach', 'wallhit', 'ram', 'house', 'grave'] },
+  ram: { stance: 'defend', kind: 'gang', size: 12, temper: 'hard', method: 'ram', need: ['breach'], beats: ['approach', 'wallhit', 'ramin', 'ram', 'house', 'grave'] },
   charge: { stance: 'defend', kind: 'gang', size: 12, temper: 'hard', method: 'charge', need: ['breach'], beats: ['wallhit', 'charge', 'house'] },
   flag: { stance: 'flag_pay', kind: 'gang', size: 8, temper: 'hard', need: ['flag'], beats: ['flag', 'approach'] },
   fire: { stance: 'defend', kind: 'gang', size: 10, temper: 'hard', need: ['fire'], beats: ['fire', 'wallhit'] },
@@ -123,8 +123,9 @@ async function runOne(name, hour) {
         if (shot) T.push({ name: 'wallhit', t: shot.t + 0.4, f: () => { const u = byId.get(shot.to); const r = byId.get(shot.from); return u && r ? { x: (u.x + r.x) / 2, z: (u.z + r.z) / 2 } : u ? { x: u.x, z: u.z } : null; } });
         const ram = by('ram'); if (ram) T.push({ name: 'ram', t: ram.t + Math.max(0, ram.secs - 0.3), f: () => ({ x: ram.x, z: ram.z }) });
         const ch = by('charge'); if (ch) T.push({ name: 'charge', t: ch.t + Math.max(0, ch.fuse) + 0.1, f: () => ({ x: ch.x, z: ch.z }) });
+        const ramIn = by('ram'); if (ramIn) T.push({ name: 'ramin', t: ramIn.t + Math.max(0, ramIn.secs * 0.55), f: () => ({ x: (ramIn.x * 2 + ramIn.fromX) / 3, z: (ramIn.z * 2 + ramIn.fromZ) / 3 }) });
         const hd = by('house_door', e => e.action === 'kick' || e.action === 'charge'); if (hd) T.push({ name: 'house', t: hd.t + 0.5, f: () => ({ x: hd.x, z: hd.z }) });
-        const fire = first('fire'); if (fire) T.push({ name: 'fire', t: fire.t + 7, f: () => ({ x: fire.x, z: fire.z }) });
+        const fire = first('fire'); if (fire) T.push({ name: 'fire', t: fire.t + 2.5, f: () => ({ x: fire.x, z: fire.z }) });
         const fl = first('flag'); if (fl) T.push({ name: 'flag', t: fl.t + 0.8, f: () => { const u = byId.get(fl.unit); return u ? { x: u.x, z: u.z } : null; } });
         const hide = first('hide'); T.push({ name: 'cover', t: hide ? hide.t + 1 : 6, f: () => { const h = bat.invasion?.house; return h ? { x: (h.x0 + h.x1) / 2, z: (h.z0 + h.z1) / 2 } : cen(acts.filter(a => a.side === 'home')); } });
         const gr = by('grave', e => e.stage === 'dig') ?? first('grave'); if (gr) T.push({ name: 'grave', t: gr.t + 2, f: () => ({ x: gr.x, z: gr.z }) });
