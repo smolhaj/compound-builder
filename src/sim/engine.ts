@@ -73,6 +73,7 @@ import { gateDay, neighborGossip, postureOf } from './encounters';
 import { digDay } from './tunnelers';
 import { winterDay } from './adaptive';
 import { mutualAidDay } from './barter';
+import { chainsDay } from './tradeChains';
 import { ledgerDay } from './neighborLedger';
 import { reliefDay } from './neighborRelief';
 import { grudgeDay, successionDay } from './neighborGrudge';
@@ -269,6 +270,7 @@ function subStep(s: GameState): void {
     for (const line of armedResponseDay(s)) log(s, line);
     for (const line of watchDay(s)) log(s, line);
     for (const line of mutualAidDay(s)) log(s, line);
+    for (const line of chainsDay(s)) log(s, line);   // standing trade routes (sim/tradeChains.ts; nothing with no routes)
     for (const line of reliefDay(s)) log(s, line);   // neighbors answer a bad raid or a burned barn (sim/neighborRelief.ts)
     for (const line of successionDay(s)) log(s, line);   // the head of the family died: favors and debts halve (sim/neighborGrudge.ts)
     for (const line of ledgerDay(s)) log(s, line);   // who owes whom fades, cools and is talked about (sim/neighborLedger.ts)    for (const line of grudgeDay(s, () => postureOf(s).detection)) log(s, line);   // a large old debt turns a household bitter, slowly (sim/neighborGrudge.ts)
