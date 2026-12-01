@@ -351,7 +351,6 @@ export function lineageDay(s: GameState): string[] {
   // the yearly small threats of a world that has not come back (sim/threats.ts)
   out.push(...threatsDay(s, say));
   // feeding yourselves (a streak, kept across eras)
-  const f = s.food;
   L.selfFedDays = feedsItself(s) ? L.selfFedDays + 1 : holdsStreak(s) ? L.selfFedDays : 0;
   // what was built goes in the chronicle: the first of each notable kind
   for (const x of s.structures) if (!x.pre && isFinished(x) && !L.built.includes(x.kind) && (isHome(x.kind) || NOTABLE.test(x.kind))) {
