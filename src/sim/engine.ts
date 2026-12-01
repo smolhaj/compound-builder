@@ -21,6 +21,7 @@ import { paperworkDay } from './paperwork';
 import { rentalDay } from './shelterBridge';
 import { estateDay } from './estate';
 import { sinksDay } from './moneySinks';
+import { wealthDay } from './lastResort';
 import { addFellWork, nextFellJob } from './forestry';
 import { burnFirewood, demandNow } from './heating';
 import { upkeepDay } from './upkeep';
@@ -72,6 +73,7 @@ import { gateDay, neighborGossip, postureOf } from './encounters';
 import { digDay } from './tunnelers';
 import { winterDay } from './adaptive';
 import { mutualAidDay } from './barter';
+import { chainsDay } from './tradeChains';
 import { ledgerDay } from './neighborLedger';
 import { reliefDay } from './neighborRelief';
 import { grudgeDay, successionDay } from './neighborGrudge';
@@ -93,12 +95,13 @@ import { linkDay } from './dome/links';
 import { falloutDay, isNuclear, SHELTER_DAYS } from './nuclear';
 import { fxApplyServiceMods, fxOnHit, fxOnWarning } from './disasterFx';
 import { tallyDay, reportCard } from './report';
-import { foundedDay } from './founded';
+import { establishedDay, foundedDay } from './founded';
 import { declareWipe, isWiped, wipeEnded } from './wipe';
 import { lineageDay } from './lineage';
 import { peaceDay } from './peaceProjects';
 import { erasDay } from './eras';
 import { landMarketDay } from './land';
+import { landClosingDay } from './landDeals';
 import { effectsDay } from './effects';
 import { mulberry32 } from './rng';
 import { weeklyDay } from './weekAsk';
@@ -244,10 +247,12 @@ function subStep(s: GameState): void {
       if (gossip) { s.disaster.news.push({ t: s.clock.t, text: gossip, tone: 1 }); log(s, gossip); }
     }
     landMarketDay(s, dayIndex(s.clock.t));
+    landClosingDay(s);
     siteJobsDay(s);
     for (const line of paperworkDay(s)) log(s, line);
     rentalDay(s);
     estateDay(s);
+    for (const line of wealthDay(s)) log(s, line);   // idle-cash carrying cost, guard overhead, freight arriving (sim/lastResort.ts)
     sinksDay(s);   // the season's repair bill and the fall toll (writes its own log lines)
     for (const line of shelfDay(s)) log(s, line);
     for (const line of [...stallsDay(s), ...autoOrderParts(s)]) { log(s, line); s.disaster.news.push({ t: s.clock.t, text: line, tone: 2 }); }   // a project stuck for want of materials we could buy (sim/stalls.ts)
@@ -267,6 +272,7 @@ function subStep(s: GameState): void {
     for (const line of armedResponseDay(s)) log(s, line);
     for (const line of watchDay(s)) log(s, line);
     for (const line of mutualAidDay(s)) log(s, line);
+    for (const line of chainsDay(s)) log(s, line);   // standing trade routes (sim/tradeChains.ts; nothing with no routes)
     for (const line of reliefDay(s)) log(s, line);   // neighbors answer a bad raid or a burned barn (sim/neighborRelief.ts)
     for (const line of successionDay(s)) log(s, line);   // the head of the family died: favors and debts halve (sim/neighborGrudge.ts)
     for (const line of ledgerDay(s)) log(s, line);   // who owes whom fades, cools and is talked about (sim/neighborLedger.ts)    for (const line of grudgeDay(s, () => postureOf(s).detection)) log(s, line);   // a large old debt turns a household bitter, slowly (sim/neighborGrudge.ts)
@@ -351,7 +357,8 @@ function subStep(s: GameState): void {
     for (const line of lineageDay(s)) log(s, line);
     for (const line of peaceDay(s)) log(s, line);
     for (const line of erasDay(s)) log(s, line);
-    if (foundedDay(s, reportCard)) log(s, 'The place is founded: three generations, twenty-five years, and it feeds itself.');
+    { const est = establishedDay(s); if (est) log(s, est); }
+    if (foundedDay(s, reportCard)) log(s, 'The place is founded: two generations, twenty years, and it feeds itself.');
   }
 }
 

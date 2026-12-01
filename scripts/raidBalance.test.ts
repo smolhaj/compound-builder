@@ -1,6 +1,6 @@
 /**
  * Raid balance report (off by default): win / breach / overrun rates of the battle sim on the farmhouse holdouts, by difficulty and crew.
- *   RAID_BALANCE=40 RAID_BALANCE_OUT=/path/out.json npx vitest run src/sim/raidBalance.test.ts
+ *   RAID_BALANCE=40 [RAID_LAYERS=1] RAID_BALANCE_OUT=/path/out.json npx vitest run scripts/raidBalance.test.ts
  */
 import { describe, it } from 'vitest';
 import { writeFileSync } from 'node:fs';
@@ -11,6 +11,8 @@ import type { Difficulty } from '../src/sim/difficulty';
 import { MEANS_DIFF } from '../src/sim/breachMeans';
 import { orderOdds } from '../src/sim/raidFairness';
 import type { RaidOrderKind } from '../src/sim/battleTypes';
+import { adoptDog } from '../src/sim/pets';
+import { hireGuard } from '../src/sim/guards';
 
 const N = Number(process.env.RAID_BALANCE ?? 0);
 function afterHit(seed: number, diff: Difficulty): GameState {
@@ -25,14 +27,31 @@ function afterHit(seed: number, diff: Difficulty): GameState {
 const arm = (g: GameState) => { for (const [i, p] of g.people.entries()) if (!p.kid || p.age >= 15) { g.armory.guns.push({ id: `g${i}`, model: 'sw_mp15', condition: 1, fired: 0, where: 'house', carrier: p.id }); g.armory.skill[p.id] = 6; } g.armory.ammo['556'] = 2000; };
 const wall = (g: GameState, kind: 'container_wall' | 'chain_link') => { const r = planRun(g, kind, [[-15, -15], [15, -15], [15, 15], [-15, 15], [-15, -15]]); r.done = r.hours; r.supplied = true; r.finishedAt = 0; };
 const tower = (g: GameState) => { g.structures.push({ id: 'tw', kind: 'watchtower_wood', x: 6, z: 9, rot: 0, stage: 9, done: 0, supplied: true, finishedAt: 0 }); g.stock.sandbags = 3; };
+// layered defense (RAID_LAYERS=1 adds the rows): a second manned ring, more towers, trained guard dogs, contract guards
+const ring2 = (g: GameState, kind: 'container_wall' | 'chain_link' = 'container_wall') => { const r = planRun(g, kind, [[-8, -8], [8, -8], [8, 8], [-8, 8], [-8, -8]]); r.done = r.hours; r.supplied = true; r.finishedAt = 0; };
+const tower2 = (g: GameState) => { g.structures.push({ id: 'tw2', kind: 'watchtower_wood', x: -9, z: -6, rot: 0, stage: 9, done: 0, supplied: true, finishedAt: 0 }); g.stock.sandbags = 6; };
+const dogs = (g: GameState) => { for (let i = 0; i < 2; i++) adoptDog(g, { ageYears: 3, training: 70, guard: true }); };
+const guards = (g: GameState) => { const tr = g.disaster.tracks; g.disaster.tracks = { ...tr, law: 1, banks: 1 }; g.money = 100000; for (let i = 0; i < 3; i++) hireGuard(g); g.disaster.tracks = tr; };   // hired before the collapse closed the agencies
+const base = (g: GameState) => { arm(g); wall(g, 'container_wall'); tower(g); };
+const LAYERS: Record<string, (g: GameState) => void> = {
+  'base+tower2': g => { base(g); tower2(g); },
+  'base+dogs': g => { base(g); dogs(g); },
+  'base+guards3': g => { base(g); guards(g); },
+  'base+ring2': g => { base(g); ring2(g); },
+  'base+ring2chain': g => { base(g); ring2(g, 'chain_link'); },
+  'layered(all)': g => { base(g); tower2(g); dogs(g); guards(g); ring2(g); },
+};
 const SITES: Record<string, (g: GameState) => void> = {
   bare: () => {}, armed: arm, 'armed+chainlink': g => { arm(g); wall(g, 'chain_link'); }, 'armed+container': g => { arm(g); wall(g, 'container_wall'); }, 'armed+container+tower': g => { arm(g); wall(g, 'container_wall'); tower(g); },
+  ...(process.env.RAID_LAYERS ? LAYERS : {}),
 };
 const CREWS: Record<string, { n: number; o: BattleOptions }> = {
   'looters6': { n: 6, o: { temper: 'desperate', kind: 'looters' } },
   'gang8-hard': { n: 8, o: { temper: 'hard', kind: 'gang', organized: true } },
   'militia8': { n: 8, o: { temper: 'hard', kind: 'militia', organized: true } },
   'savage10': { n: 10, o: { temper: 'savage', kind: 'gang', organized: true } },
+  // a late wave against a fortified place (sim/waves.ts crewFactor ~2x heads, kitLevel ~0.7: grenades, plate, a rocket)
+  ...(process.env.RAID_LAYERS ? { 'late-militia14': { n: 14, o: { temper: 'hard', kind: 'militia', organized: true, adapt: 0.7 } }, 'late-savage18': { n: 18, o: { temper: 'savage', kind: 'gang', organized: true, adapt: 0.7 } } } as typeof CREWS : {}),
 };
 describe.skipIf(!N)('raid balance', () => {
   it('reports', () => {

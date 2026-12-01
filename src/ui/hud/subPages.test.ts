@@ -43,7 +43,7 @@ describe('layout A stylesheet', () => {
   it('snaps each ad-hoc size onto the five-step scale and never invents a size', () => {
     const steps = [T.font.fine, T.font.sm, T.font.body, T.font.title, T.font.display];
     for (const px of [9, 9.5, 10, 10.5, 11, 11.5, 12, 12.5, 13, 13.5, 14, 15]) expect(steps).toContain(snapFont(px));
-    expect(snapFont(11.5)).toBe(12.5); expect(snapFont(12)).toBe(12.5); expect(snapFont(13)).toBe(13.5); expect(snapFont(14)).toBe(15); expect(snapFont(10.5)).toBe(11);
+    expect(snapFont(11.5)).toBe(12); expect(snapFont(12)).toBe(12); expect(snapFont(13)).toBe(13.5); expect(snapFont(14)).toBe(15); expect(snapFont(10.5)).toBe(12);
     for (const [px, step] of FONT_SNAP) expect(T.font[step]).toBe(snapFont(px));   // the table and the function agree
   });
   it('writes one rule per size, keyboard-only focus rings, and drops motion under prefers-reduced-motion', () => {

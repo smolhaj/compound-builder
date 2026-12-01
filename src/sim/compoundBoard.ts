@@ -185,6 +185,7 @@ export function compoundBoard(s: GameState, drive?: readonly Pt[]): CompoundBoar
   for (const it of neighborBoardItems(s)) decisions.push({ ...it, act: { label: 'Outside', act: open('outside') } });
   for (const x of suggestions(s, 2, OP_COVERED)) {
     if (x.id === 'stalled') continue;   // (it is the first line above)
+    if (x.id === 'hookup' && decisions.some(d => d.id === 'hookups')) continue;   // (the same issue, the line above)
     const a = x.acts?.map(y => ({ label: y.label, act: asAct(y.act) })).find(y => y.act) as { label: string; act: BoardAct } | undefined;
     decisions.push({ id: `sug:${x.id}`, text: `${x.title ?? KIT[x.kind]?.name ?? x.kind}: ${x.why}`, tone: 'good', act: a ?? (x.kind ? { label: 'Stake it', act: { type: 'stake', kind: x.kind } } : undefined) });
   }

@@ -44,7 +44,7 @@ import { HousingStyleCards } from './HousingStyles';
 /** Suggestions the operational checklist already shows as its own lines. */
 
 const BUILD_GROUPS: ReadonlyArray<readonly [string, string, readonly string[]]> = [
-  ['home', 'Home & work', ['timber_cabin', 'log_house', 'cottage', 'guest_house', 'moms_house', 'modular_home', 'stilted_house', 'cabin_village', 'outhouse', 'workshop', 'forge', 'metal_garage', 'barn', 'equipment_yard', 'helipad', 'boat_dock', 'marina', ...TERRACE_ORDER]],
+  ['home', 'Home & work', ['timber_cabin', 'log_house', 'cottage', 'guest_house', 'moms_house', 'modular_home', 'stilted_house', 'cabin_village', 'outhouse', 'workshop', 'forge', 'schoolroom', 'grain_mill', 'trade_post', 'metal_garage', 'barn', 'equipment_yard', 'helipad', 'boat_dock', 'marina', ...TERRACE_ORDER]],
   ['food', 'Food', ['garden', 'greenhouse', 'polytunnel', 'high_tunnel', 'greenhouse_heated', 'aquaponics', 'orchard', 'orchard_grove', 'orchard_terraced', 'field', 'chicken_coop', 'sheep_barn', 'pond', 'root_cellar', 'wood_oven', 'apiary', 'sugar_shack', 'barnyard']],
   ['water', 'Water & power', UTILITY_ORDER],
   ['defense', 'Watch towers & gatehouse', [...TOWER_ORDER, ...POD_ORDER, ...GATEHOUSE_ORDER]],
@@ -179,13 +179,13 @@ export function BuildMenu({ showProjects = () => undefined, toolsOnly = false }:
     </Group>}
     <Group id="under" title={toolsOnly ? 'Bunker plan' : 'Underground'} extra={shelters > 0 ? `shelters ${shelters}` : undefined} defaultOpen={false}>
       <div style={{ border: '1px solid rgba(255,255,255,0.1)', borderRadius: 6, padding: '5px 8px', marginBottom: 3 }}>
-        <div style={{ fontSize: 11, color: DIM, textTransform: 'uppercase', letterSpacing: 0.6 }}>The bunker needs, in order</div>
+        <div style={{ fontSize: 12, color: DIM, textTransform: 'uppercase', letterSpacing: 0.6 }}>The bunker needs, in order</div>
         {bunker.map((c, i) => {
           const first = !c.done && bunker.findIndex(x => !x.done) === i;
           return <div key={c.id} style={{ display: 'flex', gap: 6, alignItems: 'baseline', padding: '1px 0', opacity: c.done ? 0.6 : 1 }} title={c.detail}>
             <span style={{ width: 12, color: c.done ? '#a8d080' : first ? '#d8c9a0' : DIM }}>{c.done ? '✓' : first ? '▸' : '·'}</span>
-            <span style={{ flex: 1, fontWeight: first ? 600 : 400 }}>{c.label}{c.building && <span style={{ color: '#e0b050', fontWeight: 400, fontSize: 11 }}> · being built</span>}</span>
-            {first && <button style={{ ...btn(true), padding: '1px 6px', fontSize: 11 }} onClick={() => arm(c.kind)}>{KIT[c.kind].name}</button>}
+            <span style={{ flex: 1, fontWeight: first ? 600 : 400 }}>{c.label}{c.building && <span style={{ color: '#e0b050', fontWeight: 400, fontSize: 12 }}> · being built</span>}</span>
+            {first && <button style={{ ...btn(true), padding: '1px 6px', fontSize: 12 }} onClick={() => arm(c.kind)}>{KIT[c.kind].name}</button>}
           </div>;
         })}
         {!bunkerStarted && <Note>Start with a hatch or stairwell.</Note>}
@@ -199,7 +199,7 @@ export function BuildMenu({ showProjects = () => undefined, toolsOnly = false }:
       <FortifyRing />
       {!toolsOnly && <><Hint more={`Fences upgrade in place, tier to tier (Defense tab, Upgrade the walls): ${chain}.`}>Fences upgrade in place.</Hint>
       {perimeterTiers().map(t => <div key={t.id}>
-        <div style={{ fontSize: 11, color: DIM, margin: '4px 2px 2px' }} title={t.hint}>{t.title} <span style={{ opacity: 0.7 }}>· {t.hint}</span></div>
+        <div style={{ fontSize: 12, color: DIM, margin: '4px 2px 2px' }} title={t.hint}>{t.title} <span style={{ opacity: 0.7 }}>· {t.hint}</span></div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>{t.kinds.map(k => lineItem(k, 100 / FT_PER_M, '100 ft'))}</div>
       </div>)}</>}
     </Group>

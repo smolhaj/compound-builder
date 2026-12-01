@@ -18,6 +18,7 @@ import { LotTerrain } from './LotTerrain';
 import { PLAYABLE, REGION_IDS, REGIONS, type RegionDef, type RegionId, type StormKind } from '../sim/regions';
 import { pluralize } from '../sim/words';
 import { DIFFS, DIFF_MORE, MODES, PEACE } from '../sim/startModes';
+import { Group } from './hud/common';
 
 
 const C = { bg: 'rgba(22,24,20,0.98)', card: 'rgba(255,255,255,0.045)', line: 'rgba(255,255,255,0.09)', gold: '#d8c9a0', dim: 'rgba(238,238,238,0.62)', good: '#a8d080', bad: '#f0a080' };
@@ -30,7 +31,7 @@ const tile = (on: boolean, off = false): CSSProperties => ({
 });
 const chip = (on: boolean): CSSProperties => ({ padding: '5px 11px', borderRadius: 999, border: `1px solid ${on ? C.gold : C.line}`, background: on ? 'rgba(216,201,160,0.18)' : 'transparent', color: '#eee', cursor: 'pointer', fontSize: 12.5 });
 const moreBtn: CSSProperties = { background: 'transparent', border: 0, padding: 0, color: C.gold, cursor: 'pointer', fontSize: 12 };
-const H = ({ children }: { children: ReactNode }) => <div style={{ fontSize: 11.5, textTransform: 'uppercase', letterSpacing: 0.8, color: C.dim, margin: '14px 0 8px' }}>{children}</div>;
+const H = ({ children }: { children: ReactNode }) => <div style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.8, color: C.dim, margin: '14px 0 8px' }}>{children}</div>;
 
 /** A row of choices (the land filters, difficulty, peacetime). */
 function Chips<T extends string | number>({ label, value, opts, set }: { label: string; value: T; opts: Array<[T, string]>; set: (v: T) => void }) {
@@ -61,7 +62,7 @@ function ListingCard({ l, on, pick, budget }: { l: Site; on: boolean; pick: () =
       <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', columnGap: 10, rowGap: 3, fontSize: 12.5, borderTop: `1px solid ${C.line}`, paddingTop: 6 }}>
         {builtFacts(l).map((f, k) => [
           <span key={k + 'l'} style={{ color: C.dim }}>{f.label}</span>,
-          <span key={k + 'v'} style={{ color: f.tone === 'good' ? C.good : f.tone === 'bad' ? C.bad : '#eee', fontSize: f.label ? 12.5 : 11.5 }}>{f.value}</span>,
+          <span key={k + 'v'} style={{ color: f.tone === 'good' ? C.good : f.tone === 'bad' ? C.bad : '#eee', fontSize: f.label ? 12.5 : 12 }}>{f.value}</span>,
         ])}
       </div>
       <div style={{ fontSize: 12, color: ok ? C.dim : C.bad, borderTop: `1px solid ${C.line}`, paddingTop: 6 }}>
@@ -162,25 +163,29 @@ export function SetupScreen() {
         <div style={{ padding: '4px 24px 16px', overflowY: 'auto', flex: 1 }}>
           {step === 0 && <>
             <H>Where to look for land</H>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: 10 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: 10, alignItems: 'start' }}>
               {REGION_IDS.map(id => {
                 const r = REGIONS[id], ok = PLAYABLE.has(id);
+                const on = region === id, [lo, hi] = landPriceRange(id);
+                const winter = r.cold >= 1.25 ? 'Bitter' : r.cold >= 0.9 ? 'Cold' : r.cold >= 0.5 ? 'Mild' : 'Short, mild';
                 return (
-                  <button key={id} style={tile(region === id, !ok)} onClick={() => ok && (setRegion(id), setLotId(null))} title={ok ? undefined : 'This region\'s world is still being built'}>
+                  <button key={id} data-testid={`region-${id}`} aria-pressed={on} style={tile(on, !ok)} onClick={() => ok && (setRegion(id), setLotId(null))}
+                    title={ok ? `${r.name}: land ${usd(lo)} to ${usd(hi)}/acre, frost-free ${month(r.frost[0])} to ${month(r.frost[1])}, ${winter.toLowerCase()} winters (lows ${r.janLowF}°F), storms: ${stormList(r)}. Tap for all the numbers.` : 'This region\'s world is still being built'}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
                       <span style={{ fontWeight: 700, fontSize: 15 }}>{r.name}</span>
-                      {!ok && <span style={{ fontSize: 11, color: C.dim }}>coming</span>}
+                      {!ok && <span style={{ fontSize: 12, color: C.dim }}>coming</span>}
                     </div>
-                    <div style={{ fontSize: 12, color: C.dim, margin: '2px 0 6px' }}>{r.where}</div>
-                    <div style={{ fontSize: 12.5, lineHeight: 1.35, marginBottom: 8 }}>{r.blurb}</div>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', columnGap: 10, rowGap: 2, fontSize: 12 }}>
-                      <span style={{ color: C.dim }}>Raw land</span><span>{(() => { const [lo, hi] = landPriceRange(id); return `${usd(lo)} to ${usd(hi)}/acre`; })()}</span>
+                    <div style={{ fontSize: 12, color: C.dim, margin: '2px 0 4px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.where}</div>
+                    <div style={{ fontSize: 12.5, lineHeight: 1.35, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{r.blurb}</div>
+                    <div style={{ fontSize: 12, color: C.gold, marginTop: 5 }}>{usd(lo)} to {usd(hi)}/acre · {winter.toLowerCase()} winters</div>
+                    {on && <div data-testid="region-stats" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', columnGap: 10, rowGap: 2, fontSize: 12, marginTop: 6, borderTop: `1px solid ${C.line}`, paddingTop: 6 }}>
+                      <span style={{ color: C.dim }}>Where</span><span>{r.where}</span>
                       <span style={{ color: C.dim }}>Frost-free</span><span>{month(r.frost[0])} to {month(r.frost[1])}</span>
                       <span style={{ color: C.dim }}>Zone</span><span>{r.zone} · {pluralize(r.frost[1] - r.frost[0], 'day')}</span>
-                      <span style={{ color: C.dim }}>Winter</span><span>{r.cold >= 1.25 ? 'Bitter' : r.cold >= 0.9 ? 'Cold' : r.cold >= 0.5 ? 'Mild' : 'Short, mild'} · lows {r.janLowF}°F · {Math.round(r.snowCm / 2.54)} in of snow</span>
+                      <span style={{ color: C.dim }}>Winter</span><span>{winter} · lows {r.janLowF}°F · {Math.round(r.snowCm / 2.54)} in of snow</span>
                       <span style={{ color: C.dim }}>Summer</span><span>highs {r.julyHighF}°F · {Math.round(r.rainMm / 25.4)} in of rain a year</span>
                       <span style={{ color: C.dim }}>Storms</span><span>{stormList(r)}</span>
-                    </div>
+                    </div>}
                   </button>
                 );
               })}
@@ -197,7 +202,7 @@ export function SetupScreen() {
                   <div style={{ fontSize: 12, color: C.dim, margin: '3px 0 6px', lineHeight: 1.35 }}>{L.blurb}</div>
                   <div style={{ fontSize: 12.5 }}>{usdK(FUNDS_RANGE[id][0])} to {usdK(FUNDS_RANGE[id][1])} to spend{L.passive ? ' · investment income' : L.jobs ? ' · two wages' : ''}</div>
                   {life === id && !rich && <div style={{ fontSize: 12, color: C.gold, marginTop: 2 }}>This family: {usd(budget)}</div>}
-                  {life === id && id === 'weekend' && <div style={{ fontSize: 11.5, color: C.dim, marginTop: 3, lineHeight: 1.35 }}>{plan === 'rent'
+                  {life === id && id === 'weekend' && <div style={{ fontSize: 12, color: C.dim, marginTop: 3, lineHeight: 1.35 }}>{plan === 'rent'
                     ? `Sells the town house before day one (about ${usd(equityNet(town))} after the agent and the mortgage goes into the budget) and rents in town. Building goes at weekend pace, and the place needs a caretaker.`
                     : `Keeps a town house worth about ${usd(town.value)} (${usd(town.mortgage)} owed): not part of the budget. Building goes at weekend pace, and the place needs a caretaker.`}</div>}
                 </button>;
@@ -208,7 +213,7 @@ export function SetupScreen() {
               {RICH_STARTS.map(id => {
                 const R2 = RICH_START[id], on = rich === id;
                 return <button key={id} data-testid={`rich-start-${id}`} aria-pressed={on} style={tile(on)} onClick={() => { setRich(on ? null : id); setLotId(null); }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}><span style={{ fontWeight: 700 }}>{R2.name}</span><span style={{ fontSize: 11, color: C.gold }}>RICH START</span></div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}><span style={{ fontWeight: 700 }}>{R2.name}</span><span style={{ fontSize: 12, color: C.gold }}>RICH START</span></div>
                   <div style={{ fontSize: 12.5, margin: '3px 0 4px' }}>about {compactUsd(R2.budget)} to spend</div>
                   <div style={{ fontSize: 12, color: C.dim, lineHeight: 1.35 }}>{R2.blurb}</div>
                   <div style={{ fontSize: 12, marginTop: 5 }}>{richPriceLines(id).map(t => <div key={t}>{t[0].toUpperCase() + t.slice(1)}.</div>)}</div>
@@ -231,7 +236,7 @@ export function SetupScreen() {
             <Chips label="Town" value={wish.town} set={v => setW({ town: v })} opts={[['any', 'Any'], ['near', 'Close in'], ['far', 'Way out']]} />
             <Chips label="Built" value={wish.built ?? 'any'} set={v => setW({ built: v })} opts={[['any', 'Any'], ['raw', 'Raw land'], ['house', 'With a house']]} />
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', margin: '14px 0 8px' }}>
-              <span style={{ fontSize: 11.5, textTransform: 'uppercase', letterSpacing: 0.8, color: C.dim }}>Listings · {usd(budget)} to spend <span style={{ textTransform: 'none', letterSpacing: 0 }}>(from this family’s savings; see step 3)</span></span>
+              <span style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.8, color: C.dim }}>Listings · {usd(budget)} to spend <span style={{ textTransform: 'none', letterSpacing: 0 }}>(from this family’s savings; see step 3)</span></span>
               <button style={chip(false)} onClick={() => { setBatch(batch + 1); setLotId(null); }}>More listings</button>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: 10 }}>
@@ -242,7 +247,7 @@ export function SetupScreen() {
 
           {step === 2 && <>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '14px 0 8px', gap: 8, flexWrap: 'wrap' }}>
-              <span style={{ fontSize: 11.5, textTransform: 'uppercase', letterSpacing: 0.8, color: C.dim }}>The family · {HOUSEHOLD_NAME[household]}</span>
+              <span style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.8, color: C.dim }}>The family · {HOUSEHOLD_NAME[household]}</span>
               <span style={{ display: 'flex', gap: 6 }}>
                 <button style={chip(false)} onClick={() => { setShuffles(shuffles + 1); setPicks(workers.reduce<string[]>((a, _, i) => [...a, randomJobId(seed, famRoll, i, shuffles + 1, i ? a[0] : undefined)], [])); }} title="Draw new occupations for the adults; the rest of the family stays">Shuffle jobs</button>
                 <button style={chip(false)} onClick={() => { setFamRoll(famRoll + 1); setPicks([]); setKinWith([]); }} title="Another family">Reroll family</button>
@@ -265,15 +270,14 @@ export function SetupScreen() {
                           onClick={() => { setShuffles(shuffles + 1); setPicks(workers.map((_, i) => (i === slot ? randomJobId(seed, famRoll, i, shuffles + 1, i ? workers[0].job?.id : undefined) : picks[i]))); }}>{'\u21BB'}</button>
                       </div>
                       <div style={{ fontSize: 12, color: C.dim }}>{LIFESTYLE[life].jobs ? `Paid $${p.job.wage}/day` : 'Former career'}</div>
-                      {def && <div title={`${def.title}: ${def.good}`} style={{ fontSize: 11.5, color: C.dim, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{def.good}</div>}
+                      {def && <div title={`${def.title}: ${def.good}`} style={{ fontSize: 12, color: C.dim, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{def.good}</div>}
                     </> : <div style={{ fontSize: 12, color: C.dim }}>{p.elder ? 'Grandparent, retired' : p.kid ? (p.age < 6 ? 'little one' : p.age < 13 ? 'kid' : 'teen') : 'at home'}</div>}
-                    <div style={{ fontSize: 11.5, color: C.dim, marginTop: 2 }}>{(Object.entries(p.skills) as Array<[string, number]>).filter(([, v]) => v >= 4).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${k} ${v}`).join(' \u00B7 ') || 'learning'}</div>
+                    <div style={{ fontSize: 12, color: C.dim, marginTop: 2 }}>{(Object.entries(p.skills) as Array<[string, number]>).filter(([, v]) => v >= 4).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${k} ${v}`).join(' \u00B7 ') || 'learning'}</div>
                   </div>
                 );
               })}
             </div>
-            {pool.length > 0 && <>
-              <H>Extended family <span style={{ textTransform: 'none', letterSpacing: 0 }}>(optional)</span></H>
+            {pool.length > 0 && <div data-testid="setup-kin" style={{ marginTop: 10 }}><Group id="setup.kin" title="Extended family (optional)" defaultOpen={false} extra={brought.length ? `${brought.length} of ${pool.length} coming` : `${pool.length} in town`}>
               <div style={{ fontSize: 12, color: C.dim, marginBottom: 6 }}>Tap a relative to bring them along: savings in, a bed to find, medicine to refill. <button style={moreBtn} onClick={() => setKinMore(!kinMore)}>{kinMore ? 'less' : 'more'}</button>
                 {kinMore && <div style={{ marginTop: 2 }}>The old bring Social Security and a pension while the banks work, and do best in a guest house or a cottage of their own.</div>}</div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 8 }}>
@@ -281,7 +285,7 @@ export function SetupScreen() {
                   const on = kinWith.includes(p.id), inc = p.income ?? (p.elder ? retirementIncome(p, seed) : null);
                   return (
                     <button key={p.id} style={{ ...tile(on), padding: '8px 12px' }} onClick={() => setKinWith(on ? kinWith.filter(x => x !== p.id) : [...kinWith, p.id])} title={on ? 'Brings them along' : 'Stays in town'}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}><span style={{ fontWeight: 600 }}>{fullName(p)}, {p.age}</span><span style={{ fontSize: 11.5, color: on ? C.good : C.dim, whiteSpace: 'nowrap' }}>{on ? '\u2713 comes' : 'in town'}</span></div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}><span style={{ fontWeight: 600 }}>{fullName(p)}, {p.age}</span><span style={{ fontSize: 12, color: on ? C.good : C.dim, whiteSpace: 'nowrap' }}>{on ? '\u2713 comes' : 'in town'}</span></div>
                       <div style={{ fontSize: 12, color: C.gold }}>{kinTitle(p, baseFamily) || ROLE_NAME[p.rel!.role]}</div>
                       <div style={{ fontSize: 12, color: C.dim, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={`${p.elder ? `Retired${inc ? `: ${usd(inc.perDay * 30)} a month (${inc.label})` : ''}` : p.job ? `${p.job.title}, $${p.job.wage}/day` : 'at home'}${(p.conditions?.length ?? 0) > 0 ? `. Needs: ${p.conditions!.map(c => CONDITION[c].rx).join(', ')}` : ''}`}>{p.elder ? `Retired${inc ? `: ${usd(inc.perDay * 30)}/mo` : ''}` : p.job ? `${p.job.title}, $${p.job.wage}/day` : 'at home'}{(p.conditions?.length ?? 0) > 0 ? ` \u00B7 needs ${p.conditions!.map(c => CONDITION[c].rx).join(', ')}` : ''}</div>
                     </button>
@@ -289,7 +293,7 @@ export function SetupScreen() {
                 })}
               </div>
               <div style={{ marginTop: 8 }}><Chips label="Later" value={kinOpen ? 'yes' : 'no'} set={v => setKinOpen(v === 'yes')} opts={[['yes', 'Those in town may ask to join'], ['no', 'None will ask']]} /></div>
-            </>}
+            </Group></div>}
             <H>Where the money came from</H>
             <div style={{ ...tile(false), cursor: 'default', padding: '10px 14px' }}>
               <button style={{ ...moreBtn, marginBottom: 2, display: 'block', textAlign: 'left' }} onClick={() => setMoneyOpen(!moneyOpen)}>{moneyOpen ? '\u25BE' : '\u25B8'} {funds.lines.length} sources{moneyOpen ? '' : ': ' + funds.lines.slice(0, 2).map(l => l.label).join(', ') + (funds.lines.length > 2 ? '\u2026' : '')}</button>
@@ -305,7 +309,7 @@ export function SetupScreen() {
               {moneyOpen && life === 'weekend' && <div style={{ fontSize: 12, color: C.dim, marginTop: 3 }}>{plan === 'rent'
                 ? `They rent in town: about ${usd(rentFor(town.value))} a month. Moving in later is giving notice; there is no house to sell.`
                 : `The town house stays theirs: about ${usd(town.value)} with ${usd(town.mortgage)} owed (about ${usd(mortgagePayment(town) + townUpkeep(town))} a month to keep, and the property tax twice a year). Selling it later, if the signs come, adds to the account.`}</div>}
-              {moneyOpen && <div style={{ fontSize: 11.5, color: C.dim, marginTop: 3 }}>{LIFESTYLE[life].name} families start with {usdK(FUNDS_RANGE[life][0])} to {usdK(FUNDS_RANGE[life][1])}; better jobs, age and a bit of luck raise it, debts take it down.</div>}
+              {moneyOpen && <div style={{ fontSize: 12, color: C.dim, marginTop: 3 }}>{LIFESTYLE[life].name} families start with {usdK(FUNDS_RANGE[life][0])} to {usdK(FUNDS_RANGE[life][1])}; better jobs, age and a bit of luck raise it, debts take it down.</div>}
               {!lot && <div style={{ color: C.bad, fontSize: 12.5, marginTop: 6 }}>The place you picked is over this budget: go back to Land and pick another.</div>}
             </div>
             <H>How it plays</H>

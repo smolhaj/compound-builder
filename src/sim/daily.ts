@@ -42,6 +42,7 @@ import { hayingRate } from './haying';
 import { putByHours } from './kitchen';
 import { wearTools, workSpeed } from './tools';
 import { absentIdx, jobDayOf } from './weekender';
+import { moodAlert } from './peopleDepth';
 import { bestLevel, levelFor, mentorSkill, practice, skillFactor, teach, type Practiced } from './skills';
 import { ESSENTIAL, mindFit, mindStaysIn, resting } from './mind';
 import { classSlots, COURSES, courseHour, DRILL_HOUR, drillable, drillDay, drillHour, enrollmentOf, teachHour } from './courses';
@@ -957,7 +958,7 @@ export function watchNow(s: GameState): Watcher[] {
     const k = out.length;
     // at night the first watcher sits at the control room's screens when there are cameras and power (sim/bunkerLife.ts); the tower keeps the second
     const post: WatchPost = k === 0 && night && consoleManned(s) ? 'console' : (k === 0 || (k === 1 && night && consoleManned(s))) && tower ? 'tower' : wall && k <= (deck ? 2 : 1) ? 'wall' : 'gate';
-    out.push({ id: ps.id, post, night, ...(s.people.find(q => q.id === ps.id)?.guard ? { guard: true } : {}), alert: Math.max(0.3, 1 - (ps.fatigue ?? 0) / 140), ...(post === 'wall' && deck ? { walk: true } : {}) });
+    out.push({ id: ps.id, post, night, ...(s.people.find(q => q.id === ps.id)?.guard ? { guard: true } : {}), alert: Math.max(0.3, 1 - (ps.fatigue ?? 0) / 140) * moodAlert(ps.needs.morale), ...(post === 'wall' && deck ? { walk: true } : {}) });
   }
   return out;
 }

@@ -1,5 +1,5 @@
 /**
- * Layout A top bar (docs/UX_AUDIT.md 11.1): clock, speed, the nine vital chips, the overflow menu and the main menu.
+ * Layout A top bar (docs/UX_AUDIT.md 11.1): clock, speed, the seven vital chips (defense folds into Threat, mood and fuel share one chip), the overflow menu and the main menu.
  * One row, 44 px, never wraps, never wider than the window: `topBarPlan` (sim/topBarPlan.ts) decides from the measured
  * chip widths which chips show, whether they are full or compact, and which fall into the overflow popover.
  * The numbers come from sim/vitals.ts (compound board, runway, collapse and wave clocks); nothing is worked out here.
@@ -9,7 +9,7 @@ import { useDrawerStore } from '../../store/drawerStore';
 import { useGameStore } from '../../store/gameStore';
 import { useWorldStore } from '../../store/worldStore';
 import { boardCache, type BoardItem } from '../../sim/compoundBoard';
-import { topChips, type ChipAct, type ChipModel, type ChipTone } from '../../sim/vitals';
+import { barChips, topChips, type ChipAct, type ChipModel, type ChipTone } from '../../sim/vitals';
 import { BAR, DESIGN_WIDTHS, CHIP_ORDER, topBarPlan, worstTone, type ChipId, type ChipWidth } from '../../sim/topBarPlan';
 import { calendarOf, dayIndex, hourOf, type Speed } from '../../sim/state';
 import { orderCost, prices } from '../../sim/economy';
@@ -20,6 +20,7 @@ import { VitalChip } from './VitalChip';
 import { glyphOf } from './chipStyle';
 import { ChipIcon, MenuIcon } from './icons';
 import { HoverHost } from './HoverCard';
+import { cardShift } from './cardLayout';
 import { useSpendGuard } from './useSpendGuard';
 import { SaveMenu } from '../SaveMenu';
 import { clock, dateLabel, seasonOfDoy } from './dateText';
@@ -68,7 +69,7 @@ export function TopBar({ barRef, onBoard, onSide }: { barRef: RefObject<HTMLDivE
   const board = cache(game, drive);
   const day = dayIndex(game.clock.t);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const chips = useMemo(() => topChips(game, board), [board, day, game.money, game.disaster.phase, game.gate.waves?.n, game.gate.pending, game.gate.incoming, game.fin.debt?.owed, game.utilities.report, game.ending?.kind]);
+  const chips = useMemo(() => barChips(topChips(game, board)), [board, day, game.money, game.disaster.phase, game.gate.waves?.n, game.gate.pending, game.gate.incoming, game.fin.debt?.owed, game.utilities.report, game.ending?.kind]);
   const { guard, node: guardNode } = useSpendGuard();
 
   const run = (a: ChipAct) => {
@@ -101,9 +102,19 @@ export function TopBar({ barRef, onBoard, onSide }: { barRef: RefObject<HTMLDivE
   const plan = topBarPlan(vw / scale, { present, widths });
   const shown = plan.shown.map(id => chips.find(c => c.id === id)!), hidden = plan.overflow.map(id => chips.find(c => c.id === id)!);
   const hiddenTone = worstTone<ChipTone>(hidden.map(h => h.tone));
+  /** The chips that fell into the menu and want the player: the one clear urgency chip says how many. */
+  const needs = hidden.filter(h => h.tone !== 'good');
+  const hiddenSorted = [...needs, ...hidden.filter(h => h.tone === 'good')];
 
   const [menuOpen, setMenuOpen] = useState(false), [overflowOpen, setOverflowOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null), menuBox = useRef<HTMLDivElement>(null);
+  // the overflow menu hangs off its chip, which sits wherever the bar ends: on a phone it is shifted to stay inside the window
+  const [menuShift, setMenuShift] = useState(0);
+  useLayoutEffect(() => {
+    if (!overflowOpen || !menuBox.current) { setMenuShift(0); return; }
+    const r = menuBox.current.getBoundingClientRect();
+    setMenuShift(sh => sh + cardShift(r.left, r.width, window.innerWidth) / (scale || 1));
+  }, [overflowOpen, scale, vw]);
   useEffect(() => {
     if (!menuOpen && !overflowOpen) return;
     const down = (e: PointerEvent) => { if (!rootRef.current?.contains(e.target as Node)) { setMenuOpen(false); setOverflowOpen(false); } };
@@ -148,13 +159,14 @@ export function TopBar({ barRef, onBoard, onSide }: { barRef: RefObject<HTMLDivE
       {/* chips */}
       {shown.map(c => <HoverHost key={c.id} scale={scale} align={c.id === 'threat' || c.id === 'cash' ? 'start' : 'center'} card={<ChipCard c={c} run={run} />}><VitalChip c={c} mode={plan.mode} onClick={() => run(c.open)} /></HoverHost>)}
       {hidden.length > 0 && <span style={{ position: 'relative', display: 'inline-flex' }}>
-        <button type="button" data-testid="top-overflow" data-tone={hiddenTone} aria-expanded={overflowOpen} aria-label={`${hidden.length} more status ${hidden.length === 1 ? 'chip' : 'chips'}: ${hidden.map(h => h.label).join(', ')}${hiddenTone === 'good' ? '' : ', one needs attention'}`} title={`More: ${hidden.map(h => h.label).join(', ')}`}
+        <button type="button" data-testid="top-overflow" data-tone={hiddenTone} aria-expanded={overflowOpen} aria-label={`${hidden.length} more status ${hidden.length === 1 ? 'chip' : 'chips'}: ${hidden.map(h => h.label).join(', ')}${hiddenTone === 'good' ? '' : `, ${needs.length} need you`}`} title={needs.length > 0 ? `Needs you: ${needs.map(h => h.label).join(', ')}` : `More: ${hidden.map(h => h.label).join(', ')}`}
           onClick={() => { setOverflowOpen(o => !o); setMenuOpen(false); }}
           style={{ ...btnBase, height: T.size.chip, width: BAR.overflow, borderRadius: tv.radius('chip'), padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 4, background: hiddenTone === 'good' ? tv.color('raised') : 'rgba(0,0,0,0.30)', color: hiddenTone === 'good' ? tv.color('text') : tv.color(hiddenTone), border: `1px solid ${hiddenTone === 'good' ? T.color.line : tv.color(hiddenTone)}` }}>
-          {glyphOf(hiddenTone) && <span aria-hidden style={{ fontSize: tv.font('fine') }}>{glyphOf(hiddenTone)}</span>}<span>⋯ +{hidden.length}</span>
+          {needs.length > 0 ? <span>{needs.length} need you</span> : <span>⋯ +{hidden.length}</span>}
         </button>
-        {overflowOpen && <div role="menu" data-testid="top-overflow-menu" style={{ ...popover, right: 0, width: 300 }}>
-          {hidden.map(h => <div key={h.id} style={{ display: 'flex', flexDirection: 'column', gap: 6, paddingBottom: T.space[2], borderBottom: `1px solid ${T.color.line}` }}>
+        {overflowOpen && <div ref={menuBox} role="menu" data-testid="top-overflow-menu" style={{ ...popover, transform: `translateX(${menuShift}px)`, right: 0, width: 300, maxWidth: 'calc(100vw - 24px)', maxHeight: 'calc(100vh - 80px)', overflowY: 'auto' }}>
+          {needs.length > 0 && <div data-testid="top-needs-title" style={{ color: tv.color(hiddenTone), fontWeight: T.weight.semi }}>Needs you ({needs.length})</div>}
+          {hiddenSorted.map(h => <div key={h.id} style={{ display: 'flex', flexDirection: 'column', gap: 6, paddingBottom: T.space[2], borderBottom: `1px solid ${T.color.line}` }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><VitalChip c={h} mode="full" onClick={() => run(h.open)} /><span style={{ color: tv.color('dim') }}>{h.label}</span></div>
             {h.lines[0] && <div style={{ color: tv.color('dim') }}>{h.lines[0]}</div>}
             {h.fix && <button type="button" onClick={() => run(h.fix!.act)} style={{ ...btnBase, background: tv.color('accent'), color: tv.color('onAccent'), alignSelf: 'flex-start', padding: '0 12px' }}>{h.fix.label}</button>}

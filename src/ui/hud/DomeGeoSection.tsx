@@ -23,7 +23,7 @@ export function DomeGeoSection({ v }: { v: DomeView }) {
   const cover = (oid: GeoOption['id']): string => { if (oid !== 'loop_half' && oid !== 'loop_full') return ''; const share = loopField(d.tier, d.cells, oid === 'loop_half' ? 'half' : 'full').share; return share < 0.999 ? ` · covers ${Math.round(share * 100)} percent of the plant` : ''; };
   const buy = (o: GeoOption) => {
     const why = geoBuyProblem(game, o.id, id), has = (o.id === 'high_ambient' && have.rejection === 'high_ambient') || (o.id === 'tower' && have.rejection === 'tower') || (o.id === 'loop_half' && have.groundLoop === 'half') || (o.id === 'loop_full' && have.groundLoop === 'full') || (o.id === 'deep_well' && have.deepWell) || (o.id === 'curtains' && have.curtains);
-    if (has) return <div key={o.id} data-testid={`geo-have-${o.id}`} style={{ fontSize: 11.5, color: TONE.good }}>{GEO_LABEL[o.id]}: in place</div>;
+    if (has) return <div key={o.id} data-testid={`geo-have-${o.id}`} style={{ fontSize: 12, color: TONE.good }}>{GEO_LABEL[o.id]}: in place</div>;
     return <button key={o.id} data-testid={`geo-buy-${o.id}`} style={{ ...btn(), marginTop: 3, marginRight: 5, opacity: why ? 0.55 : 1 }} disabled={!!why} title={why ?? GEO_LABEL[o.id]} onClick={() => act(x => buyGeo(x, o.id, id))}>{GEO_LABEL[o.id]} · {usd(o.usd)}{cover(o.id)}{why && !/needs/.test(why) ? ` · ${why}` : ''}</button>;
   };
   return <Section title="Heat rejection and ground">

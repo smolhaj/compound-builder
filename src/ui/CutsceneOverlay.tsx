@@ -18,7 +18,7 @@ const BAR = 'clamp(54px, 12vh, 120px)';
 const FONT = '"Iowan Old Style", "Palatino Linotype", Georgia, serif';
 
 const bar: CSSProperties = { position: 'fixed', left: 0, right: 0, background: '#050504', zIndex: 38, pointerEvents: 'none' };
-const label: CSSProperties = { fontSize: 11, letterSpacing: 2.2, textTransform: 'uppercase', opacity: 0.6, fontFamily: 'system-ui, sans-serif' };
+const label: CSSProperties = { fontSize: 12, letterSpacing: 2.2, textTransform: 'uppercase', opacity: 0.6, fontFamily: 'system-ui, sans-serif' };
 const btn: CSSProperties = { background: 'rgba(30,26,22,0.9)', color: '#efe6d4', border: '1px solid rgba(239,230,212,0.35)', borderRadius: 4, padding: '5px 12px', cursor: 'pointer', font: '12.5px system-ui, sans-serif', pointerEvents: 'auto' };
 
 /** The speaker of a line in the fight. */
@@ -113,13 +113,13 @@ function Offer() {
       </div>
       <button style={{ ...btn, width: '100%', textAlign: 'left', background: '#d8c9a0', color: '#1c1d18', border: 0, padding: '9px 12px', marginBottom: 6 }} onClick={() => mid(null)}>
         <div style={{ fontWeight: 700 }}>Continue as you are</div>
-        <div style={{ fontSize: 11.5, opacity: 0.75 }}>{STANCE[c.stance ?? 'defend'][0]}: {STANCE[c.stance ?? 'defend'][1]}</div>
+        <div style={{ fontSize: 12, opacity: 0.75 }}>{STANCE[c.stance ?? 'defend'][0]}: {STANCE[c.stance ?? 'defend'][1]}</div>
       </button>
       <RaidOrders />
       {others.map(st => (
         <button key={st} style={{ ...btn, width: '100%', textAlign: 'left', padding: '8px 12px', marginBottom: 6 }} onClick={() => mid(st)}>
           <div style={{ fontWeight: 600 }}>Change to: {STANCE[st][0]}</div>
-          <div style={{ fontSize: 11.5, opacity: 0.75 }}>{STANCE[st][1]}</div>
+          <div style={{ fontSize: 12, opacity: 0.75 }}>{STANCE[st][1]}</div>
         </button>
       ))}
     </div>
@@ -182,7 +182,7 @@ function Breakdown({ b }: { b: RaidBreakdown }) {
       <button style={{ ...btn, width: '100%', textAlign: 'left', background: 'rgba(30,26,22,0.9)' }} data-testid="raid-breakdown-toggle" onClick={() => setOpen(o => !o)}>{open ? '▾' : '▸'} Why it went this way: {b.headline}</button>
       {open && <div style={{ marginTop: 6 }}>
         {b.lines.map((l, i) => <div key={i} data-testid={`breakdown-${l.layer}`} style={{ display: 'flex', gap: 8, padding: '3px 0', borderBottom: '1px solid rgba(239,230,212,0.1)', fontSize: 13, lineHeight: 1.3 }}>
-          <span style={{ width: 62, flex: 'none', fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.6, color: l.held ? '#a8d080' : '#f08070' }}>{l.held ? 'Held' : 'Failed'}</span>
+          <span style={{ width: 62, flex: 'none', fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.6, color: l.held ? '#a8d080' : '#f08070' }}>{l.held ? 'Held' : 'Failed'}</span>
           <span style={{ opacity: 0.9 }}>{l.text}</span>
         </div>)}
       </div>}

@@ -12,6 +12,7 @@ import { firstHour, type FirstHour, type GoalAct, type GoalMemory } from './firs
 import { feltChain } from './felt/goalLib';
 import { suggestions, type Suggestion } from './guidance';
 import { OP_COVERED } from './operational';
+import { issueOf } from './issueIds';
 import { orderProblem, orderShortfall } from './economy';
 import { usdShort } from './spendGuard';
 import { KIT } from '../game/buildkit/kit';
@@ -19,7 +20,9 @@ import { dayIndex, type GameState } from './state';
 import { pluralize } from './words';
 import { roadNote } from './stalls';
 import { midGoals, midOpen } from './midGoals';
+import { foundedClose, foundedLine } from './founded';
 import { peaceGoals, peaceOpen } from './peaceProjects';
+import { pantryLow, spendItPlan, spendItText } from './spendIt';
 
 export type TodoTone = 'bad' | 'warn' | 'info';
 export type TodoKind = 'alarm' | 'goal' | 'next';
@@ -52,6 +55,8 @@ export interface TodoCtx {
   feltOff?: string | null;
   /** A board already worked out for this state (the HUD caches one). */
   board?: CompoundBoard;
+  /** Issues an open panel already lists (sim/issueIds.ts): their rows are left out, the panel has them. */
+  hide?: ReadonlySet<string>;
 }
 
 /** Rows on the card: the top one and two follow-ups. */
@@ -67,6 +72,7 @@ export function actKey(a: GoalAct | undefined): string {
     case 'select': return `select:${a.id}`;
     case 'shop': return `shop:${a.tab}`;
     case 'open': return `open:${a.right}:${a.supplies ?? ''}`;
+    case 'spendIt': return 'spendIt';
     case 'order': return `order:${a.lines.map(l => `${l.material}x${l.qty}`).join(',')}`;
     case 'crew': return `crew:${a.id}`;
     case 'hookup': return `hookup:${a.what}`;
@@ -129,13 +135,20 @@ export function openingHour(s: GameState): boolean {
 export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
   const board = ctx.board ?? compoundBoard(s, ctx.drive);
   const alarms = boardAlarms(s, board);
+  // the pantry early warning (sim/spendIt.ts): about 90 days out the shelf and the trusted harvest run short; a food alarm above already says it
+  if (!alarms.some(a => a.id === 'alarm:food')) {
+    const low = pantryLow(s);
+    if (low) alarms.push({ id: 'alarm:pantry', kind: 'alarm', tone: 'warn', title: `The pantry runs short in about ${pluralize(low.runOutDays, 'day')}`,
+      sub: 'The shelf and the harvest you can count on will not last. Top it up while the trucks run.',
+      act: low.lines.length ? fix({ type: 'order', lines: low.lines }, s, `Top up the pantry (${usdShort(low.usd)})`) : { label: 'Open food shelf', act: { type: 'shop', tab: 'food' } } });
+  }
 
   // the goal: the disaster's chain while it is up (and not folded back), else the first-hour goals unless the player closed them
   const chain = feltChain(s), chainUp = !!chain && ctx.feltOff !== s.disaster.kind;
   const first: FirstHour = chainUp ? chain : firstHour(s, ctx.drive, ctx.goalMem);
   // "Get operational" all ticked: the second tier ("Settle in", sim/midGoals.ts) leads, unless the player dismissed the goals
   const mid = !chainUp && first.complete && ctx.goalsClosed !== 'dismissed' && midOpen(s) ? midGoals(s) : null;
-  const peace = mid && mid.complete && ctx.goalsClosed !== 'dismissed' && peaceOpen(s) ? peaceGoals(s) : null;
+  const peace = mid && ctx.goalsClosed !== 'dismissed' && peaceOpen(s) ? peaceGoals(s) : null;
   const fh: FirstHour = peace && !peace.complete ? peace : mid && !mid.complete ? mid : first;
   const goalUp = peace ? !peace.complete && !!peace.current : mid ? !mid.complete && !!mid.current : (chainUp ? true : (ctx.goalsClosed ?? null) === null) && !fh.complete && fh.goals.length > 0 && !!fh.current;
   const goal: TodoRow | null = goalUp ? {
@@ -153,6 +166,11 @@ export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
     const r = suggestionRow(x, s);
     if (r) nextRows.push({ row: r, urgency: x.urgency });
   }
+  { const fl = foundedClose(s) || (s.lineage.established && !s.lineage.founded) ? foundedLine(s) : null; if (fl && !s.lineage.unscored) nextRows.push({ row: { id: 'next:founded', kind: 'next', tone: 'info', title: fl.split(': ')[0], sub: fl.includes(': ') ? fl.slice(fl.indexOf(': ') + 2) : undefined }, urgency: 35 }); }
+  // "Spend it now": the warning is up and the cash is large (sim/spendIt.ts); the list and the total are on the button's note
+  { const bundle = spendItPlan(s);
+    if (bundle) nextRows.push({ urgency: 95, row: { id: 'next:spend_it', kind: 'next', tone: 'warn', title: 'Trouble is coming and the cash is idle', sub: 'Turn it into food, water, a first gun and a guard while the shop is open.',
+      act: { label: `Spend it now (${usdShort(bundle.total)})`, act: { type: 'spendIt' }, note: spendItText(bundle) } } }); }
   nextRows.sort((a, b) => b.urgency - a.urgency);
 
   // assemble: alarms (at most two, so the goal still shows), the goal, the rest; no two rows share a click or a title
@@ -160,12 +178,13 @@ export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
   const early = goal !== null && openingHour(s), soft = (a: TodoRow) => early && a.id === 'alarm:food' && (board.vitals.find(v => v.id === 'food')?.n ?? 0) >= 1;
   const lead = alarms.filter(a => !soft(a)), later = alarms.filter(soft);
   const all: TodoRow[] = [...lead.slice(0, 2), ...(goal ? [goal] : []), ...later, ...lead.slice(2), ...nextRows.map(n => n.row)];
-  const seenAct = new Set<string>(), seenTitle = new Set<string>(), rows: TodoRow[] = [];
+  const seenIssue = new Set<string>(), seenAct = new Set<string>(), seenTitle = new Set<string>(), rows: TodoRow[] = [];
   let dropped = 0;
   for (const r of all) {
-    const k = actKey(r.act?.act), t = r.title.toLowerCase();
-    if ((k && seenAct.has(k)) || seenTitle.has(t)) { dropped++; continue; }
-    if (k) seenAct.add(k); seenTitle.add(t); rows.push(r);
+    if (ctx.hide?.has(issueOf(r.id))) continue;
+    const k = actKey(r.act?.act), t = r.title.toLowerCase(), iss = r.kind === 'next' ? issueOf(r.id) : '';
+    if ((k && seenAct.has(k)) || seenTitle.has(t) || (iss && seenIssue.has(iss))) { dropped++; continue; }
+    if (k) seenAct.add(k); seenTitle.add(t); if (iss) seenIssue.add(iss); rows.push(r);
   }
   const shown = rows.slice(0, TODO_ROWS);
   const out: WhatToDo = { rows: shown, more: Math.max(0, rows.length - shown.length) };

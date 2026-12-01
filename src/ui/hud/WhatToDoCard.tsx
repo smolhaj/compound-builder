@@ -8,6 +8,9 @@ import { useWorldStore } from '../../store/worldStore';
 import { useHudText } from '../../store/hudTextStore';
 import { useFeelStore } from '../../store/feelStore';
 import { useDrawerStore } from '../../store/drawerStore';
+import { useBuildFocus } from '../../store/buildFocusStore';
+import { operational } from '../../sim/operational';
+import { OpStrip } from './OpStrip';
 import { boardCache } from '../../sim/compoundBoard';
 import { todoKey, whatToDo, type TodoRow, type WhatToDo } from '../../sim/whatToDo';
 import { useRunAct } from './useRunAct';
@@ -17,6 +20,9 @@ import { useOverlayPlan } from '../feel/useOverlayPlan';
 import { topTier } from '../../sim/overlayQueue';
 import { useWindowSize } from './drawerHooks';
 import { feedOf } from '../../sim/felt/feed';
+import { useBattleStore } from '../../store/battleStore';
+import { useCutsceneView } from '../../store/cutsceneStore';
+import { issuesShownBy } from '../../sim/issueIds';
 
 const FEED_GLYPH = ['', '', T.glyph.warn, T.glyph.bad] as const;
 
@@ -41,14 +47,16 @@ export function WhatToDoCard({ chip = false }: { chip?: boolean } = {}) {
   const [cache] = useState(boardCache);
   const memo = useRef<{ k: string; v: WhatToDo } | null>(null);
   const game = g.game;
-  const k = todoKey(game, `${closed}|${goalMem.seen.length}|${goalMem.done.length}`);
+  const openDrawer = useDrawerStore(d => d.open), openPage = useDrawerStore(d => (d.open ? d.pages[d.open] : undefined));
+  const hide = useMemo(() => issuesShownBy(openDrawer, openPage), [openDrawer, openPage]);
+  const k = todoKey(game, `${closed}|${goalMem.seen.length}|${goalMem.done.length}|${[...hide].length}${openDrawer ?? ''}`);
   const todo = useMemo(() => {
     if (memo.current?.k === k) return memo.current.v;
-    const v = whatToDo(game, { drive, goalMem, goalsClosed: closed, board: cache(game, drive) });
+    const v = whatToDo(game, { drive, goalMem, goalsClosed: closed, board: cache(game, drive), hide });
     memo.current = { k, v };
     return v;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [k, drive]);
+  }, [k, drive, hide]);
   // the newest line of "What's different" (the Board's Feed page has all of them), once the world has been hit
   const d = game.disaster, feed = d.kind && game.clock.t >= d.hitAt ? feedOf(game) : undefined;
   const feedLines = (feed?.lines ?? []).filter(l => l.id !== 'radio.digest'), top = feedLines[0];
@@ -56,8 +64,10 @@ export function WhatToDoCard({ chip = false }: { chip?: boolean } = {}) {
   useEffect(() => { useHudText.getState().set([...todo.rows.map(r => r.title), ...(feedText ? [feedText] : [])]); return () => useHudText.getState().set([]); }, [todo, feedText]);
   // a decision card is centered and wide: on a narrow window it would sit on top of this card, so the card steps aside for it
   const { vw } = useWindowSize(), plan = useOverlayPlan();
+  const inFight = useBattleStore(b => !!b.battle), inCut = useCutsceneView(c => !!c.view), raiding = inFight || inCut;   // a raid is playing: the card waits, the raid has the screen
   // the run is over (the report card is up): "Out of food in 999 days" behind it helps nobody
   if (game.ending && !game.ending.continued) return null;
+  if (raiding) return null;
   if (!todo.rows.length || (topTier(plan) === 'blocking' && vw / scale < 1240)) return null;
   const toggle = () => setCollapsed(c => { const n = !c; try { localStorage.setItem(KEY, n ? '1' : '0'); } catch { /* private mode */ } return n; });
   const [main, ...rest] = todo.rows;
@@ -107,6 +117,7 @@ export function WhatToDoCard({ chip = false }: { chip?: boolean } = {}) {
           <span style={{ lineHeight: T.lineHeight.tight, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }} title={r.sub ? `${r.title}. ${r.sub}` : r.title}><span style={{ color: rowTone(r) }}>{GLYPH[r.tone] && `${GLYPH[r.tone]} `}</span>{r.title}</span>
           {act(r, false)}
         </div>)}
+        <div style={{ borderTop: `1px solid ${T.color.line}`, paddingTop: 8 }}><OpStrip ops={operational(game, drive)} pick={c => { useBuildFocus.getState().ask(c); useDrawerStore.getState().show('build'); }} /></div>
         {todo.progress && <div data-testid="todo-progress" style={{ color: tv.color('dim'), fontSize: tv.font('fine') }}>{todo.progress.heading}: {todo.progress.done} of {todo.progress.total} done</div>}
         {todo.more > 0 && <div style={{ color: tv.color('dim'), fontSize: tv.font('fine') }}>+{todo.more} more in the Build and Board panels</div>}
         {note && <div style={{ color: tv.color('warn') }}>{note}</div>}

@@ -14,6 +14,7 @@ import { interrogate, type Approach, type Question } from '../sim/interrogation'
 import { AFTERMATH_TEXT, joinPrisoner, releasePrisoner, resolveAftermath, type AftermathChoice } from '../sim/aftermath';
 import { dismissCrew, hireCrews } from '../sim/crews';
 import { dismissGuard, hireGuard } from '../sim/guards';
+import { applySpendIt } from '../sim/spendIt';
 import { setFocus } from '../sim/priority';
 import { orderHookup, placeImprovements } from '../sim/improvements';
 import { claimForWaiting, claimWaitingRig, isRig, type StayKind } from '../sim/joinerHome';
@@ -23,6 +24,7 @@ import { setEntrance as chooseEntrance } from '../sim/roadEntrance';
 import { applyForPermit } from '../sim/paperwork';
 import { callVote, voteProblem } from '../sim/rules';
 import { answerAsk, answerProblem } from '../sim/threatChains';
+import { buyFreight, buyOut, hireMerc } from '../sim/lastResort';
 import { hireHelp as hireSeasonHelp, setAutoHire as setSinksAuto } from '../sim/moneySinks';
 import { permitAffordable } from '../sim/spendGuard';
 import { sweepChimney } from '../sim/upkeep';
@@ -62,6 +64,7 @@ import { foundWatch, leaveWatch } from '../sim/watch';
 import { answerHail, buildBlock, hailPass, removeBlock, setBlockPolicy, type BlockKind, type BlockPolicy, type HailAnswer } from '../sim/roadPassers';
 import { prepare, type PrepKind } from '../sim/roadWarn';
 import { layPaths, pickUpPath, type LaidKind, type LayEdge } from '../sim/paths';
+import { layCloseRing } from '../sim/closeRing';
 import { compoundRegion, layFortress, planFortress, type FortressOptions } from '../sim/fortress';
 import type { RingShape } from '../sim/ringShape';
 import { fitProblem, orderFit, plant, repairPump, replaceFried } from '../sim/utilities';
@@ -270,6 +273,8 @@ export interface GameStore {
   pickUpPath: (a: string, b: string) => void;
   /** "Fortify my ring": lay out the plan (container wall, decks, gate garage, towers, passage). Returns how many runs and structures. */
   fortifyRing: (geo: PropertyGeometry, opts: Partial<FortressOptions>) => { runs: number; structures: number };
+  /** The Settle-in "Close the ring" order (sim/closeRing.ts): returns the runs staked. */
+  closeRing: (geo: PropertyGeometry) => number;
   /** Cut a gate through every wall that crosses the driveway without one (the one-click fix). Returns how many. */
   cutRoadGates: (drive: Pt[] | undefined) => number;
   /** Bolt or unbolt the blast hatches of an underground passage. */
@@ -293,6 +298,7 @@ export interface GameStore {
   hire: (buildingId: string, count?: number) => string | null;
   dismiss: (crewId: string) => void;
   hireGuard: () => string | null;
+  spendIt: () => string | null;
   dismissGuard: () => void;
   /** "Work on this first" for a building or wall (null clears it). */
   setFocus: (id: string | null) => string | null;
@@ -343,6 +349,10 @@ export interface GameStore {
   /** Hire the season's repair work out (sim/moneySinks.ts); returns why not, or null. */
   hireHelp: () => string | null;
   setAutoHire: (on: boolean) => void;
+  /** Cash into survival at punishing prices (sim/lastResort.ts): returns why not, or null. */
+  buyFreight: () => string | null;
+  hireMerc: () => string | null;
+  buyOutCaptive: (pid: string) => string | null;
   /** Put a house rule to a vote (sim/rules.ts); returns the result line, or why not. */
   callRuleVote: (rule: import('../sim/rules').RuleId, option: string) => string;
   /** Sweep the chimney. */
@@ -727,6 +737,14 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     if (n.runs + n.structures) { set({ game: g }); void saveGame(AUTOSAVE, g); }
     return n;
   },
+  closeRing: (geo) => {
+    if (locked()) return 0;
+    const g = structuredClone(get().game);
+    const n = layCloseRing(g, geo);
+    cutRoadGates(g, geo.drive);
+    if (n) { set({ game: g }); void saveGame(AUTOSAVE, g); }
+    return n;
+  },
   cutRoadGates: (drive) => {
     if (locked()) return 0;
     const g = structuredClone(get().game);
@@ -816,6 +834,13 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     for (const { tree, haulDist } of trees) if (!isMarked(g, tree.id) && markTree(g, tree, haulDist)) n++;
     if (n) set({ game: g });
     return n;
+  },
+  spendIt: () => {
+    if (locked()) return LOCKED_WHY;
+    const g = structuredClone(get().game);
+    const why = applySpendIt(g);
+    if (!why) { set({ game: g }); void saveGame(AUTOSAVE, g); }
+    return why;
   },
   hireGuard: () => {
     if (locked()) return LOCKED_WHY;
@@ -927,6 +952,9 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     if (!why) set({ game: g });
     return why;
   },
+  buyFreight: () => { if (locked()) return LOCKED_WHY; const g = structuredClone(get().game); const why = buyFreight(g); if (!why) set({ game: g }); return why; },
+  hireMerc: () => { if (locked()) return LOCKED_WHY; const g = structuredClone(get().game); const why = hireMerc(g); if (!why) set({ game: g }); return why; },
+  buyOutCaptive: (pid) => { if (locked()) return LOCKED_WHY; const g = structuredClone(get().game); const why = buyOut(g, pid); if (!why) set({ game: g }); return why; },
   setAutoHire: (on) => {
     const g = structuredClone(get().game);
     setSinksAuto(g, on);

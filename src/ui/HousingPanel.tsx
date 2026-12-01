@@ -16,7 +16,7 @@ import { rentalLabel } from '../sim/bridgeText';
 const DIM = 'rgba(238,238,238,0.6)';
 const TONE = { good: '#a8d080', warn: '#f0c070', bad: '#f08060' } as const;
 const h3: CSSProperties = { margin: '0 0 4px', fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.6, opacity: 0.65, fontWeight: 600 };
-const small: CSSProperties = { fontSize: 11.5, lineHeight: 1.35, margin: '3px 0' };
+const small: CSSProperties = { fontSize: 12, lineHeight: 1.35, margin: '3px 0' };
 const btn: CSSProperties = { padding: '3px 8px', borderRadius: 6, border: 0, cursor: 'pointer', background: '#3a3d34', color: '#eee', fontSize: 12 };
 
 const WHERE: Record<SpotKind, string> = { bed: 'In beds', bunk: 'In bunks', couch: 'On the couch', floor: 'On the floor (bags)', tent: 'In tents', outbuilding: 'On the shop floor', nowhere: 'Nowhere (truck, porch)' };

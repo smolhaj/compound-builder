@@ -5,6 +5,7 @@ import { counterEdge, counterInputs, counterOdds, edgeWord } from '../sim/dome/l
 import { linksOf } from '../sim/dome/linkGraph';
 import { doorHoldLine } from '../sim/terrainFx';
 import { hidePreview } from '../sim/bunkerHide';
+import { optIndex } from '../sim/seasonalEncounters';
 import { fightOdds, hideFoundChance, postureOf, type Stance } from '../sim/encounters';
 import { deterLine, deterrence } from '../sim/deterrence';
 import { askQuestion, carryLines, carryOf, MAX_QUESTIONS, QUESTIONS } from '../sim/newcomers';
@@ -113,13 +114,13 @@ export function GateCard() {
     // honest odds: the battle sim itself, a couple of dozen times (cached per encounter)
     const odds = e.strength > 0 && e.kind !== 'break_in' && e.stances.includes('defend') ? fightOdds(g.game, e) : null;
     const extraLabels = fxStanceLabels(g.game, e);   // (an extra kind's buttons with odds and costs, sim/disasters/<kind>.ts)
-    const label = (st: Stance) => (extraLabels?.[st]) || (e.kind === 'kin' && st === 'take_in' && defaultStay(g.game, e) === 'player_build' && STANCE.build_first) || (e.ransom && RANSOM[st]) || (e.kind === 'trial_end' && TRIAL_END[st]) || (e.kind === 'shelter' && SHELTER[st]) || (e.kind === 'guard_stay' && GUARD_STAY[st]) || (e.kind === 'insider' && INSIDER_CARD[st]) || STANCE[st];
+    const label = (st: Stance) => (extraLabels?.[st]) || (e.seasonal && e.seasonal.opts[optIndex(e, st)]) || (e.kind === 'kin' && st === 'take_in' && defaultStay(g.game, e) === 'player_build' && STANCE.build_first) || (e.ransom && RANSOM[st]) || (e.kind === 'trial_end' && TRIAL_END[st]) || (e.kind === 'shelter' && SHELTER[st]) || (e.kind === 'guard_stay' && GUARD_STAY[st]) || (e.kind === 'insider' && INSIDER_CARD[st]) || STANCE[st];
     const picked = cut ? cut.stance ?? defaultStance(e.stances, p) : null;
     const feed = cut ? null : takeInFood(g.game, e);   // never default to the harmful choice: thin food lights no button
     return (
       <div style={cut ? raidBox : box}>
         <div data-testid={cut ? 'raid-card-scroll' : undefined} style={cut ? { flex: '1 1 auto', minHeight: 0, overflowY: 'auto', paddingRight: 4 } : undefined}>
-        <div style={{ fontSize: 11, letterSpacing: 1, opacity: 0.6, textTransform: 'uppercase' }}>{extraKicker(e.kind) ?? (e.kind === 'break_in' ? 'In the night' : e.kind === 'ransom' ? 'Word about your child' : e.kind === 'trial_end' ? 'The camp outside the wall' : e.kind === 'guard_stay' ? 'The guard asks to stay' : e.kind === 'insider' ? 'Someone on the inside' : e.kind === 'kin' ? 'Family' : e.kind === 'shelter' ? 'Neighbors at the door' : e.kind === 'move_in' ? (e.title.startsWith('Time') ? 'The warning signs' : 'A decision') : e.kind === 'stranded' ? 'Caught in town' : e.neighbor ? 'A neighbor at the gate' : 'At the gate')}</div>
+        <div style={{ fontSize: 12, letterSpacing: 1, opacity: 0.6, textTransform: 'uppercase' }}>{extraKicker(e.kind) ?? (e.seasonal ? e.seasonal.kicker : e.kind === 'break_in' ? 'In the night' : e.kind === 'ransom' ? 'Word about your child' : e.kind === 'trial_end' ? 'The camp outside the wall' : e.kind === 'guard_stay' ? 'The guard asks to stay' : e.kind === 'insider' ? 'Someone on the inside' : e.kind === 'kin' ? 'Family' : e.kind === 'shelter' ? 'Neighbors at the door' : e.kind === 'move_in' ? (e.title.startsWith('Time') ? 'The warning signs' : 'A decision') : e.kind === 'stranded' ? 'Caught in town' : e.neighbor ? 'A neighbor at the gate' : 'At the gate')}</div>
         <div style={{ fontSize: 19, fontWeight: 700, margin: '2px 0 8px' }}>{e.title}</div>
         <Dossier e={e} />
         {e.kind === 'arrival' && (() => { const v = vetting(g.game).line; return v ? <div style={{ marginBottom: 4, opacity: 0.8, fontStyle: 'italic' }}>{v}</div> : null; })()}
@@ -142,7 +143,7 @@ export function GateCard() {
           return <div style={{ margin: '6px 0' }}>
             <button disabled={asked >= MAX_QUESTIONS} style={{ ...button(false), opacity: asked >= MAX_QUESTIONS ? 0.5 : 1, width: '100%' }} title="Talk to them through the gate before you decide. A good talker hears more than they say." onClick={() => g.money(d => askQuestion(d))}>
               <div style={{ fontWeight: 600 }}>{asked >= MAX_QUESTIONS ? 'You have asked what you can' : `Ask them: \u201c${QUESTIONS[asked]}\u201d`}</div>
-              <div style={{ fontSize: 11.5, opacity: 0.75 }}>{asked}/{MAX_QUESTIONS} asked. It costs nothing, and you cannot tell everything from the gate.</div>
+              <div style={{ fontSize: 12, opacity: 0.75 }}>{asked}/{MAX_QUESTIONS} asked. It costs nothing, and you cannot tell everything from the gate.</div>
             </button>
           </div>;
         })()}
@@ -183,7 +184,7 @@ export function GateCard() {
           {odds && (() => { const dl = deterLine(deterrence(g.game, p), odds.turnBack ?? 0); return dl ? <div data-testid="deter-line" style={{ opacity: 0.85 }}>{dl}</div> : null; })()}
           {e.stances.includes('hide') && <div>If you hide: they find the place lived in {inTen(hideFoundChance(g.game, e, p))}, and strip it</div>}
           {e.stances.includes('hide') && p.bunker && (() => { const hp = hidePreview(g.game, e, hideFoundChance(g.game, e, p)); return <div data-testid="hide-cost" style={{ margin: '8px 0 2px', padding: '7px 10px', border: '1px solid rgba(216,201,160,0.3)', borderRadius: 8, display: 'flex', flexDirection: 'column', flexShrink: 0, gap: 4, opacity: 0.95, overflow: 'visible', lineHeight: 1.35 }}>
-            <div style={{ fontSize: 11, letterSpacing: 1, opacity: 0.65, textTransform: 'uppercase' }}>If you hide in the bunker</div>
+            <div style={{ fontSize: 12, letterSpacing: 1, opacity: 0.65, textTransform: 'uppercase' }}>If you hide in the bunker</div>
             <div>{hp.costLine}.</div><div style={hp.viable ? undefined : { color: '#e0a090' }}>{hp.daysLine}.</div><div>{hp.riskLine}.</div><div>{hp.foundLine}.</div>
           </div>; })()}
         </div>}
@@ -191,16 +192,16 @@ export function GateCard() {
           const offer = talkOffer(g.game, e, p);
           if (!offer.open) return null;
           return <div data-testid="talk-card" style={{ margin: '10px 0 2px', padding: '8px 10px', border: '1px solid rgba(216,201,160,0.35)', borderRadius: 8 }}>
-            <div style={{ fontSize: 11, letterSpacing: 1, opacity: 0.6, textTransform: 'uppercase' }}>They may talk</div>
+            <div style={{ fontSize: 12, letterSpacing: 1, opacity: 0.6, textTransform: 'uppercase' }}>They may talk</div>
             <div style={{ fontStyle: 'italic', opacity: 0.85, margin: '2px 0 6px', fontSize: 12.5 }}>{offer.lead}</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
               {offer.terms.map(t => <button key={t.stance} disabled={!!t.blocked} data-testid={`talk-${t.stance}`} title={t.blurb} style={{ ...button(t.stance === picked), outline: t.stance === picked ? '2px solid #d8c9a0' : undefined, background: t.stance === picked ? '#4a4a3c' : '#2e302a', color: '#eee', opacity: t.blocked ? 0.5 : 1 }} onClick={() => g.chooseStance(t.stance)}>
                 <div style={{ fontWeight: 600 }}>{t.name}</div>
-                <div style={{ fontSize: 11.5, opacity: 0.8 }}>Costs: {t.cost}</div>
-                <div style={{ fontSize: 11.5, opacity: 0.8 }}>{t.blocked ?? `Works: ${t.odds} · ${t.risk}`}</div>
+                <div style={{ fontSize: 12, opacity: 0.8 }}>Costs: {t.cost}</div>
+                <div style={{ fontSize: 12, opacity: 0.8 }}>{t.blocked ?? `Works: ${t.odds} · ${t.risk}`}</div>
               </button>)}
             </div>
-            {picked && isTalk(picked) && <div style={{ fontSize: 11.5, opacity: 0.7, marginTop: 5 }}>If it fails, the fight is on, and a trap means they are through the gate before it starts.</div>}
+            {picked && isTalk(picked) && <div style={{ fontSize: 12, opacity: 0.7, marginTop: 5 }}>If it fails, the fight is on, and a trap means they are through the gate before it starts.</div>}
           </div>;
         })()}
         {cut && (picked === 'defend' || picked === 'warn') && e.opener?.kind === 'scouts' && e.opener.spotted && <ScoutChoices />}
@@ -211,7 +212,7 @@ export function GateCard() {
           {e.stances.filter(st => !(e.kind === 'kin' && st === 'build_first')).map((st, i) => (
             <button key={st} disabled={st === 'hide' && p.bunker && !hidePreview(g.game, e, 0).viable} data-testid={`stance-${st}`} style={cut ? { ...button(st === picked), outline: st === picked ? '2px solid #d8c9a0' : undefined, background: st === picked ? '#4a4a3c' : '#2e302a', color: '#eee' } : button(i === 0 && !feed?.risky)} title={label(st)[1]} onClick={() => (cut ? g.chooseStance(st) : g.answer(st))}>
               <div style={{ fontWeight: 600 }}>{label(st)[0]}</div>
-              <div style={{ fontSize: 11.5, opacity: 0.75, ...CLAMP2 }}>{label(st)[1]}</div>
+              <div style={{ fontSize: 12, opacity: 0.75, ...CLAMP2 }}>{label(st)[1]}</div>
             </button>
           ))}
         </div>
@@ -229,7 +230,7 @@ export function GateCard() {
     const title = a.wounded && sur ? `${heads} of them are in your hands` : only ? (sur === 1 ? 'One of them gave up' : `${sur} of them gave up`) : a.wounded ? `${a.wounded === 1 ? 'One of them is' : `${a.wounded} of them are`} still out there` : 'The bodies';
     return (
       <div style={box}>
-        <div style={{ fontSize: 11, letterSpacing: 1, opacity: 0.6, textTransform: 'uppercase' }}>After the shooting</div>
+        <div style={{ fontSize: 12, letterSpacing: 1, opacity: 0.6, textTransform: 'uppercase' }}>After the shooting</div>
         <div style={{ fontSize: 19, fontWeight: 700, margin: '2px 0 8px' }}>{title}</div>
         {sur > 0 && <div style={{ marginBottom: 4, opacity: 0.9 }}>{sur === 1 ? 'He dropped his gun and put his hands up. He is on his knees at the gate.' : 'They dropped their guns and put their hands up. They are on their knees at the gate, with someone watching them.'}</div>}
         {a.wounded > 0 && <div style={{ marginBottom: 4, opacity: 0.9 }}>{a.wounded === 1 ? 'He\'s down on the drive, hurt, calling for help.' : 'They\'re down on the drive, hurt. One of them is calling for his mother.'}</div>}
@@ -240,7 +241,7 @@ export function GateCard() {
           {(heads > 0 ? (['treat_release', 'hold', 'leave', 'finish'] as const) : (['leave'] as const)).map((ch, i) => (
             <button key={ch} style={button(i === 0)} onClick={() => g.decideAftermath(ch)}>
               <div style={{ fontWeight: 600 }}>{heads > 0 ? text[ch][0] : 'Bury them'}</div>
-              {heads > 0 && <div style={{ fontSize: 11.5, opacity: 0.75 }}>{text[ch][1]}</div>}
+              {heads > 0 && <div style={{ fontSize: 12, opacity: 0.75 }}>{text[ch][1]}</div>}
             </button>
           ))}
         </div>
@@ -273,11 +274,11 @@ export function RaidOrders() {
   const odds = useMemo(() => (pend ? previewOrderOdds(useGameStore.getState().game) : null), [pend?.id]);   // eslint-disable-line react-hooks/exhaustive-deps
   if (sealed) return null;   // (a dome nothing can breach: nothing to decide)
   return <div style={{ marginTop: 10 }} data-testid="raid-orders">
-    <div style={{ fontSize: 11, letterSpacing: 1.6, textTransform: 'uppercase', opacity: 0.6, marginBottom: 4 }}>Orders for the fight</div>
+    <div style={{ fontSize: 12, letterSpacing: 1.6, textTransform: 'uppercase', opacity: 0.6, marginBottom: 4 }}>Orders for the fight</div>
     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-      {ORDERS.map(o => <button key={o} data-testid={`order-${o}`} title={ORDER_HINT[o]} onClick={() => set(o)} style={{ flex: '1 1 30%', padding: '6px 8px', borderRadius: 4, cursor: 'pointer', font: '12.5px system-ui, sans-serif', border: '1px solid rgba(239,230,212,0.3)', background: o === now ? '#4a4a3c' : '#2e302a', color: '#eee', outline: o === now ? '2px solid #d8c9a0' : undefined }}>{ORDER_NAME[o]}{odds && <span data-testid={`order-odds-${o}`} style={{ display: 'block', fontSize: 10.5, opacity: 0.75 }}>Odds: {oddsWord(odds.find((x: { order: string }) => x.order === o)?.win ?? 0)}</span>}</button>)}
+      {ORDERS.map(o => <button key={o} data-testid={`order-${o}`} title={ORDER_HINT[o]} onClick={() => set(o)} style={{ flex: '1 1 30%', padding: '6px 8px', borderRadius: 4, cursor: 'pointer', font: '12.5px system-ui, sans-serif', border: '1px solid rgba(239,230,212,0.3)', background: o === now ? '#4a4a3c' : '#2e302a', color: '#eee', outline: o === now ? '2px solid #d8c9a0' : undefined }}>{ORDER_NAME[o]}{odds && <span data-testid={`order-odds-${o}`} style={{ display: 'block', fontSize: 12, opacity: 0.75 }}>Odds: {oddsWord(odds.find((x: { order: string }) => x.order === o)?.win ?? 0)}</span>}</button>)}
     </div>
-    <div style={{ fontSize: 11.5, opacity: 0.75, marginTop: 4 }}>{ORDER_HINT[now]}{odds && ' Odds are a rehearsal of this fight, not a promise.'}</div>
+    <div style={{ fontSize: 12, opacity: 0.75, marginTop: 4 }}>{ORDER_HINT[now]}{odds && ' Odds are a rehearsal of this fight, not a promise.'}</div>
   </div>;
 }
 
@@ -287,10 +288,10 @@ export function ScoutChoices() {
   const set = useGameStore(s => s.setScoutPlan);
   const now = cut?.scoutPlan ?? 'ignore';
   return <div style={{ marginTop: 10 }} data-testid="scout-choices">
-    <div style={{ fontSize: 11, letterSpacing: 1.6, textTransform: 'uppercase', opacity: 0.6, marginBottom: 4 }}>The watch saw two men on the ridge</div>
+    <div style={{ fontSize: 12, letterSpacing: 1.6, textTransform: 'uppercase', opacity: 0.6, marginBottom: 4 }}>The watch saw two men on the ridge</div>
     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
       {SCOUT_PLANS.map(o => <button key={o} data-testid={`scout-${o}`} title={SCOUT_HINT[o]} onClick={() => set(o)} style={{ flex: '1 1 45%', padding: '6px 8px', borderRadius: 4, cursor: 'pointer', font: '12.5px system-ui, sans-serif', border: '1px solid rgba(239,230,212,0.3)', background: o === now ? '#4a4a3c' : '#2e302a', color: '#eee', outline: o === now ? '2px solid #d8c9a0' : undefined }}>{SCOUT_NAME[o]}</button>)}
     </div>
-    <div style={{ fontSize: 11.5, opacity: 0.75, marginTop: 4 }}>{SCOUT_HINT[now]}</div>
+    <div style={{ fontSize: 12, opacity: 0.75, marginTop: 4 }}>{SCOUT_HINT[now]}</div>
   </div>;
 }

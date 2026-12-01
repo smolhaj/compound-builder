@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-vi.mock('./midGoals', async orig => ({ ...(await orig<typeof import('./midGoals')>()), midGoals: () => ({ complete: true, goals: [] }) }));
+vi.mock("./midGoals", async orig => ({ ...(await orig<typeof import("./midGoals")>()), midGoals: () => ({ complete: true, done: 6, goals: [] }) }));
 import { newGame } from './state';
 import { peaceDay, peaceOpen } from './peaceProjects';
 import { whatToDo } from './whatToDo';

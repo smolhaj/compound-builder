@@ -57,7 +57,7 @@ export function DomePanel() {
           return <button key={x.id} data-testid={`dome-card-${x.id}`} onClick={() => setPick(x.id)} style={{ ...btn(on), textAlign: 'left', display: 'block', width: '100%', padding: '6px 8px' }}
             title="Show this dome's air, climate and water below">
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontWeight: 700 }}><span>{x.label}{x.main ? ' (main)' : ''}</span><span style={{ color: on ? '#1c1d18' : x.st.lockdown ? TONE[a] : TONE.good }}>{x.st.lockdown ? 'SEALED' : 'open'}</span></div>
-            <div style={{ fontSize: 11.5, color: on ? '#3a3b30' : DIM, display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+            <div style={{ fontSize: 12, color: on ? '#3a3b30' : DIM, display: 'flex', justifyContent: 'space-between', gap: 8 }}>
               <span>{x.st.lockdown ? 'air' : 'air if sealed'}: {hoursText(h, true)}</span>
               <span>{Math.round(x.st.indoorF)} F · {x.people} {x.people === 1 ? 'person' : 'people'} · {x.st.powered ? 'powered' : 'no power'}</span>
             </div>
@@ -162,7 +162,7 @@ export function DomePanel() {
     <DomePlantSection v={v} />
     <DomeGeoSection v={v} />
     <DomeLinksSection v={v} />
-    <div style={{ fontSize: 11, color: DIM }}>The {TIER_NAME(v).toLowerCase()} sits over the bunker, which keeps its own fallout protection. It keeps weather, ash and fallout dust off the ground under it, and it can be seen for miles.</div>
+    <div style={{ fontSize: 12, color: DIM }}>The {TIER_NAME(v).toLowerCase()} sits over the bunker, which keeps its own fallout protection. It keeps weather, ash and fallout dust off the ground under it, and it can be seen for miles.</div>
   </div>;
 }
 

@@ -18,12 +18,13 @@
  * 2025 figures: rural property tax 0.5–1.5 % by state; rural homeowners
  * insurance $1,500–3,000 a year; residential building permits $1,000–4,000.
  */
+import { COUNTY } from './countyTable';
+import { reassessFactor } from './lastResort';
 import { log } from './economy';
 import { blueprintOf, isFinished } from './construction';
 import { isHome, totalBill } from './blueprints';
 import { MATERIALS, type MaterialId } from './materials';
 import { calendarOf, dayIndex, type GameState, type Structure } from './state';
-import type { RegionId } from './regions';
 import { townTaxHalf } from './weekender';
 import { mulberry32 } from './rng';
 import { diffOf } from './difficulty';
@@ -36,19 +37,13 @@ import { pluralize } from './words';
 export const CLOSING_COSTS = 0.03;
 
 /** Property tax rate (of assessed value, a year) and how strict the county is about permits, by region. */
-export const COUNTY: Record<RegionId, { tax: number; strict: number }> = {
-  mountain_west: { tax: 0.0055, strict: 1 }, appalachia: { tax: 0.005, strict: 0.6 }, desert: { tax: 0.006, strict: 0.6 },
-  north_woods: { tax: 0.012, strict: 0.8 },
-  // Vermont's Act 250 and NH's high property tax; most Missouri / Arkansas counties have no building code; unincorporated Texas almost none
-  new_england: { tax: 0.019, strict: 1.4 }, ozarks: { tax: 0.009, strict: 0.35 }, hill_country: { tax: 0.018, strict: 0.3 }, rust_belt: { tax: 0.016, strict: 1.1 },
-  plains: { tax: 0.013, strict: 0.5 }, pnw: { tax: 0.009, strict: 1.6 }, upper_midwest: { tax: 0.015, strict: 1.3 },
-};
+export { COUNTY };
 
 /** Permit fee by kind (none = no permit needed); review days for homes are longer. */
 const PERMIT_BASE: Record<string, number> = {
   timber_cabin: 2500, log_house: 4000, lodge: 6000, lodge_plinth: 5500, lodge_solar: 7000, stone_house: 4000, timber_frame: 4000, container_house: 2500, adobe_house: 3000, cottage: 2000, modular_home: 1800, guest_house: 1500, moms_house: 2500, workshop: 900, metal_garage: 700, garage_solar: 1000, barn: 800, root_cellar: 300, greenhouse: 150, well_drilled: 450, septic: 900, solar_array: 500, solar_farm: 1500, battery_bank: 600, greenhouse_heated: 600, pond: 700, reservoir: 700, sheep_barn: 500, equipment_yard: 200,
   watchtower_wood: 350, watchtower_octagon: 450, watchtower_concrete: 800, watchtower_hex: 900, watchtower_flood: 900, watchtower_mount: 1200, watchtower_turret: 1500,
-  concrete_wall: 1200, container_stack: 900, stone_wall: 800, tunnel_bridge: 2500, covered_bridge: 600, moat: 500, slope_tunnel: 1500, rock_tunnel: 3500, micro_hydro: 1800,cabin_village: 4000, helipad: 1800, tower_pod: 900, stilted_house: 3000,boat_dock: 600, marina: 2500, high_tunnel: 300, aquaponics: 900, wind_turbine: 900, gate_garage: 1500, sugar_shack: 500, forge: 400, barnyard: 600,
+  concrete_wall: 1200, container_stack: 900, stone_wall: 800, tunnel_bridge: 2500, covered_bridge: 600, moat: 500, slope_tunnel: 1500, rock_tunnel: 3500, micro_hydro: 1800,cabin_village: 4000, helipad: 1800, tower_pod: 900, stilted_house: 3000,boat_dock: 600, marina: 2500, high_tunnel: 300, aquaponics: 900, wind_turbine: 900, gate_garage: 1500, sugar_shack: 500, forge: 400, barnyard: 600, schoolroom: 600, grain_mill: 350, trade_post: 400,
   bunker_hatch: 600, bunker_floorhatch: 600, bunker_stairs: 600, bunker_corridor: 300, bunker_container: 600, bunker_dorm: 600, bunker_galley: 600, bunker_stores: 600, bunker_plant: 600, bunker_medical: 600, bunker_comms: 300,
 };
 // the enclosures (sim/dome): the engineered tiers need real permits (owner decision 8)
@@ -91,7 +86,7 @@ export function assessed(s: GameState): { land: number; built: number } {
   const built = s.structures.filter(x => isFinished(x) && !x.pre).reduce((a, x) => a + materialsValue(x.kind) * 1.6, 0);
   return { land, built };
 }
-export const yearlyTax = (s: GameState) => { const a = assessed(s); return Math.round((a.land + a.built) * COUNTY[s.site.region].tax * estateFactor(s)); };
+export const yearlyTax = (s: GameState) => { const a = assessed(s); return Math.round((a.land + a.built) * COUNTY[s.site.region].tax * estateFactor(s) * reassessFactor(s)); };
 
 /** The home's insured value and the year's premium (0 with no home). */
 export function premium(s: GameState): number {

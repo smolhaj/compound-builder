@@ -63,7 +63,7 @@ export function FortifyRing() {
         : <div style={{ display: 'flex', gap: 4, alignItems: 'stretch', flexWrap: 'wrap', padding: '3px 0' }}>
           {([['core', 'Core compound', 'about 5 acres around the family', priced.core], ['full', 'Expand to the full property line', `${lengthText(priced.full.wall.lineM)} of line`, priced.full]] as const).map(([k, label, sub, p]) =>
             <button key={k} style={{ ...btn(opts.scope === k), flex: 1, textAlign: 'left', padding: '4px 7px' }} title={sub} onClick={() => setOpts({ ...opts, scope: k })}>
-              <div>{label}</div><div style={{ fontSize: 11, opacity: 0.75 }}>{usd(p.cost)} · {p.hours.toLocaleString('en-US')} h</div>
+              <div>{label}</div><div style={{ fontSize: 12, opacity: 0.75 }}>{usd(p.cost)} · {p.hours.toLocaleString('en-US')} h</div>
             </button>)}
         </div>)}
       <div style={{ display: 'flex', gap: 4, alignItems: 'center', flexWrap: 'wrap', padding: '3px 0', opacity: opts.scope === 'full' && !(priced?.core.coreIsFull) ? 0.5 : 1 }} title="The outline of the ring around the core compound. The whole-property wall follows the land's own line.">
@@ -84,8 +84,8 @@ export function FortifyRing() {
       </div>
       {opts.rings > 1 && <div style={{ display: 'flex', gap: 4, alignItems: 'center', flexWrap: 'wrap', padding: '3px 0' }}>
         <span style={{ flex: 1, color: DIM }}>Inner walls</span>
-        {RING_WALLS.map(k => <button key={k} style={{ ...btn(opts.ringWall === k), padding: '2px 7px', fontSize: 11.5 }} title={PERIMETER[k].blurb} onClick={() => setOpts({ ...opts, ringWall: k })}>{PERIMETER[k].name.replace('Poured-concrete wall', 'Concrete').replace('Stone-and-timber wall', 'Stone').replace('Container wall', 'Containers').replace('Stacked containers', 'Stacked')}</button>)}
-        <button style={{ ...btn(opts.ringGates === 'alternate'), padding: '2px 7px', fontSize: 11.5 }} title="Gates on opposite sides, ring by ring: a crew has to walk around each" onClick={() => setOpts({ ...opts, ringGates: opts.ringGates === 'alternate' ? 'aligned' : 'alternate' })}>{opts.ringGates === 'alternate' ? 'Gates alternate' : 'Gates aligned'}</button>
+        {RING_WALLS.map(k => <button key={k} style={{ ...btn(opts.ringWall === k), padding: '2px 7px', fontSize: 12 }} title={PERIMETER[k].blurb} onClick={() => setOpts({ ...opts, ringWall: k })}>{PERIMETER[k].name.replace('Poured-concrete wall', 'Concrete').replace('Stone-and-timber wall', 'Stone').replace('Container wall', 'Containers').replace('Stacked containers', 'Stacked')}</button>)}
+        <button style={{ ...btn(opts.ringGates === 'alternate'), padding: '2px 7px', fontSize: 12 }} title="Gates on opposite sides, ring by ring: a crew has to walk around each" onClick={() => setOpts({ ...opts, ringGates: opts.ringGates === 'alternate' ? 'aligned' : 'alternate' })}>{opts.ringGates === 'alternate' ? 'Gates alternate' : 'Gates aligned'}</button>
       </div>}
       {opts.rings > 1 && <div style={{ display: 'flex', gap: 4, alignItems: 'center', padding: '3px 0' }} title="A small man-door in each inner wall, opposite its main gate. A crew finds it and funnels to it (the manned rings hold a few seconds less), and the defenders can come out of it and catch the crew at the wall from the flank. Costs lumber and hardware per ring.">
         <span style={{ flex: 1, color: DIM }}>Sally ports</span>
@@ -97,7 +97,7 @@ export function FortifyRing() {
       </div>
       <div style={{ display: 'flex', gap: 4, alignItems: 'center', flexWrap: 'wrap', padding: '3px 0' }}>
         <span style={{ flex: 1, color: DIM }}>Start them as</span>
-        {RING_TOWER_KINDS.map(k => <button key={k} style={{ ...btn(opts.towerKind === k), padding: '2px 7px', fontSize: 11.5 }} title={TOWERS[k].blurb} onClick={() => setOpts({ ...opts, towerKind: k })}>{TOWERS[k].name}</button>)}
+        {RING_TOWER_KINDS.map(k => <button key={k} style={{ ...btn(opts.towerKind === k), padding: '2px 7px', fontSize: 12 }} title={TOWERS[k].blurb} onClick={() => setOpts({ ...opts, towerKind: k })}>{TOWERS[k].name}</button>)}
       </div>
       <div style={{ display: 'flex', gap: 4, alignItems: 'center', padding: '3px 0' }} title="A road gate in the wall on the road side, with the gatehouse garage across it. Off: a closed wall with no gate, for a compound whose way in is somewhere else (a rock tunnel's door, a bridge).">
         <span style={{ flex: 1, color: DIM }}>A gate and gate garage on the road side</span>
@@ -121,7 +121,7 @@ export function FortifyRing() {
           <div>Towers <b>{plan.towers.length}</b> <span style={{ color: DIM }}>· {TOWERS[opts.towerKind].name.toLowerCase()}, upgradeable in place</span></div>
           {opts.passage && <div>{plan.passage ? <>Underground passage to the house</> : <span style={{ color: DIM }}>No passage yet</span>}</div>}
           <div style={{ marginTop: 3 }}>Cost <b>{usd(plan.cost)}</b>{plan.permits > 0 && <span style={{ color: DIM }}> (permits {usd(plan.permits)})</span>}{own ? <span style={{ color: DIM }}> + {own}</span> : null} · <b>{plan.hours.toLocaleString('en-US')} h</b> of work</div>
-          <div style={{ color: DIM, fontSize: 11.5 }}>With everything else on the list: {eta(weeks)}.</div>
+          <div style={{ color: DIM, fontSize: 12 }}>With everything else on the list: {eta(weeks)}.</div>
           {plan.notes.map(n => <Note key={n} tone="warn">{n}</Note>)}
           {slowHint(game, weeks, pace, 10) && <Note tone="warn">{slowHint(game, weeks, pace, 10)}</Note>}
           {game.money < plan.cost && <Note tone="warn">You have {usd(game.money)}: the materials are bought as you can pay (Supplies: Order what the plans need).</Note>}

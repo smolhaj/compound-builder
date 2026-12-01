@@ -10,9 +10,9 @@ import { createPortal } from 'react-dom';
 import { CARD_W, cardShift, cardStyle, placeCard } from './cardLayout';
 import { useCardOpen } from './useCardOpen';
 
-export function HoverHost({ card, children, delay = 140, scale = 1, align = 'center', up = false, block = false, off = false }: { card: ReactNode; children: ReactNode; delay?: number; scale?: number; align?: 'center' | 'start' | 'end'; /** Open above the host (for the bottom bar). */ up?: boolean; /** Fill the line (a row), not just the content. */ block?: boolean; /** Show no card (the control's own panel is open and would sit under it). */ off?: boolean }) {
+export function HoverHost({ card, children, delay = 140, scale = 1, align = 'center', up = false, block = false, off = false, touch = true }: { card: ReactNode; children: ReactNode; delay?: number; scale?: number; align?: 'center' | 'start' | 'end'; /** Open above the host (for the bottom bar). */ up?: boolean; /** Fill the line (a row), not just the content. */ block?: boolean; /** Show no card (the control's own panel is open and would sit under it). */ off?: boolean; /** false: no long-press card on a touch screen (the bottom bar: a tap is a tap and the card would stick over the map). */ touch?: boolean }) {
   const host = useRef<HTMLSpanElement>(null), box = useRef<HTMLDivElement>(null);
-  const { open, handlers } = useCardOpen(delay, host, box);
+  const { open, handlers } = useCardOpen(delay, host, box, touch);
   const left = align === 'start' ? 0 : align === 'end' ? `calc(100% - ${CARD_W}px)` : `calc(50% - ${CARD_W / 2}px)`;
   return (
     <span ref={host} {...handlers} style={{ position: 'relative', display: block ? 'flex' : 'inline-flex', ...(block ? { width: '100%' } : {}) }}>
@@ -38,10 +38,10 @@ function ShiftedCard({ boxRef, scale, style, children }: { boxRef: React.RefObje
  * A hover card for a number or a row inside a drawer (portaled, scaled with the UI size). `text` is the plain-text fallback:
  * without a card the browser's own tooltip would be the only way to read it, and a phone has no hover.
  */
-export function Tip({ card, children, scale = 1, block = false, style, delay = 220 }: { card: ReactNode; children: ReactNode; scale?: number; block?: boolean; style?: CSSProperties; delay?: number }) {
+export function Tip({ card, children, scale = 1, block = false, style, delay = 220, touch = true, up = false }: { up?: boolean; touch?: boolean; card: ReactNode; children: ReactNode; scale?: number; block?: boolean; style?: CSSProperties; delay?: number }) {
   const host = useRef<HTMLSpanElement>(null), box = useRef<HTMLDivElement>(null);
-  const { open, handlers } = useCardOpen(delay, host, box);
-  useLayoutEffect(() => { if (open && host.current && box.current) placeCard(host.current, box.current); }, [open, scale]);
+  const { open, handlers } = useCardOpen(delay, host, box, touch);
+  useLayoutEffect(() => { if (open && host.current && box.current) placeCard(host.current, box.current, up); }, [open, scale, up]);
   return (
     <span ref={host} {...handlers} style={{ position: 'relative', display: block ? 'flex' : 'inline-flex', ...(block ? { width: '100%', minWidth: 0 } : {}), ...style }}>
       {children}

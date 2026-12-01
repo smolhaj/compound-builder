@@ -18,7 +18,7 @@ import { emptyNow } from './weekender';
 import { partyForEncounter } from './roadTraffic';
 
 /** The kinds that arrive by the road and wait at the gate for an answer (raids have their own hour: sim/siege.ts). */
-export const LEAD_KINDS: ReadonlySet<string> = new Set(['arrival', 'refugees', 'trader', 'neighbor_help', 'kin', 'shelter']);
+export const LEAD_KINDS: ReadonlySet<string> = new Set(['arrival', 'refugees', 'trader', 'neighbor_help', 'kin', 'shelter', 'seasonal']);
 
 /** Approach time in game minutes: [min, max] by how they travel. Quarter-hour steps (the sim ticks every 15 minutes). */
 export const LEAD_FOOT: readonly [number, number] = [60, 180];

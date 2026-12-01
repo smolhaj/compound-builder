@@ -23,6 +23,7 @@ import { repairPump, replaceFried, SPARE_FOR } from './utilities';
 import { SWEEP_USD, sweepChimney, chimneyState } from './upkeep';
 import { calendarOf, dayIndex, type GameState, type OrderLine } from './state';
 import { sowWindow } from './crops';
+import { answerAsk, answerProblem, safeAnswer, type AskKind } from './weekAsk';
 import { usdShort as fmtUsd } from './spendGuard';
 
 export type AutoPolicy = 'off' | 'caretaker' | 'steward';
@@ -38,7 +39,22 @@ export const POLICY_HINT: Record<AutoPolicy, string> = {
 export const FOOD_DAYS: Record<AutoPolicy, number> = { off: 0, caretaker: 14, steward: 28 };
 /** Once the warning signs are up (the news turns) the routine stocks deeper, still far under a prepper's year. */
 export const WARNING_DAYS: Record<AutoPolicy, number> = { off: 0, caretaker: 45, steward: 90 };
-export const foodDays = (s: GameState, p: AutoPolicy): number => (s.disaster.kind && s.clock.t >= s.disaster.warnAt ? WARNING_DAYS[p] : FOOD_DAYS[p]);
+/** Rich households stock deeper (2026-12-01): the warning-time target by cash in the open account, and a deeper peacetime floor from $100k. */
+export const RICH_WARNING_DAYS: ReadonlyArray<{ cash: number; caretaker: number; steward: number }> = [{ cash: 50_000, caretaker: 120, steward: 180 }, { cash: 150_000, caretaker: 180, steward: 270 }];
+export const RICH_PEACE_DAYS: ReadonlyArray<{ cash: number; caretaker: number; steward: number }> = [{ cash: 100_000, caretaker: 45, steward: 60 }, { cash: 300_000, caretaker: 90, steward: 120 }];
+const richCash = (s: GameState): number => { const how = payWith(s); return how === 'bank' ? s.money : how === 'cash' ? s.fin.cash : Math.max(s.money, s.fin.cash); };
+export function foodDays(s: GameState, p: AutoPolicy): number {
+  if (p === 'off') return 0;
+  const cash = richCash(s);
+  if (s.disaster.kind && s.clock.t >= s.disaster.warnAt) {
+    let d = WARNING_DAYS[p];
+    for (const r of RICH_WARNING_DAYS) if (cash >= r.cash) d = Math.max(d, r[p]);
+    return d;
+  }
+  let d = FOOD_DAYS[p];
+  for (const r of RICH_PEACE_DAYS) if (cash >= r.cash) d = Math.max(d, r[p]);
+  return d;
+}
 /** Every standing order costs this much more than the same order placed by hand (the service and rush fee). */
 export const SERVICE_FEE = 0.12;
 /** Share of the cash beyond the living reserve the routine may spend in 30 days. */
@@ -58,6 +74,9 @@ export const WOOD_MIN = 3;
 export const WOOD_BUY = 5;
 /** The routine keeps this many hardware kits and (with a drilled well) one spare pump. */
 export const KITS = 2;
+
+/** The steward's answer to each weekly ask: keep the house in repair and put food by. */
+export const STEWARD_ANSWER: Record<AskKind, string> = { ration: 'keep', repair: 'fix', preserve: 'can', town_trip: 'stock_up', crew: 'day', boundary: 'survey', dispute: 'settle', major_repair: 'replace' };
 
 export interface AutopilotState {
   /** The default policy for any household without its own. */
@@ -214,6 +233,9 @@ export function autopilotDay(s: GameState): string[] {
   }
 
   if (cov.steward > 0) {
+    // the weekly ask (sim/weekAsk.ts): answered with a safe default (never the lean week, never putting a repair off)
+    const ask = s.weekly?.ask;
+    if (ask) { const pick = (answerProblem(s, STEWARD_ANSWER[ask.kind]) ? safeAnswer(s, Infinity) : null) ?? STEWARD_ANSWER[ask.kind], line = answerProblem(s, pick) ? null : answerAsk(s, pick); if (line) { a.fixes++; out.push(`The steward answered this week's ask: ${line}`); } }
     // repairs with what is on the shelf
     for (const id of [...s.utilities.broken]) if (repairPump(s, id)) { a.fixes++; out.push('The standing repair order put the pump right.'); }
     for (const id of [...s.utilities.fried]) if (SPARE_FOR[s.structures.find(x => x.id === id)?.kind ?? ''] && replaceFried(s, id) === null) { a.fixes++; out.push('The standing repair order fitted a spare part.'); }

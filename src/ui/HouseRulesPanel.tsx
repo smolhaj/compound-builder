@@ -10,7 +10,7 @@ import { atVoteStage, RULE_IDS, RULES, rulesOf, tally, voteProblem, voters } fro
 import { Hint, Note, Row, Section } from './hud/common';
 import { DIM } from './hud/style';
 
-const btn = (primary = false) => ({ padding: '2px 7px', borderRadius: 6, border: 0, cursor: 'pointer', background: primary ? '#d8c9a0' : '#3a3d34', color: primary ? '#1c1d18' : '#eee', fontSize: 11.5 } as const);
+const btn = (primary = false) => ({ padding: '2px 7px', borderRadius: 6, border: 0, cursor: 'pointer', background: primary ? '#d8c9a0' : '#3a3d34', color: primary ? '#1c1d18' : '#eee', fontSize: 12 } as const);
 
 export function HouseRulesPanel() {
   const g = useGameStore();

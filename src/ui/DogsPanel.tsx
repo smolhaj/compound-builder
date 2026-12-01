@@ -15,12 +15,12 @@ import { pluralize } from '../sim/words';
 
 const DIM = 'rgba(238,238,238,0.6)', LINE = 'rgba(255,255,255,0.08)';
 const TONE = { good: '#a8d080', warn: '#f0c070', bad: '#f08060' } as const;
-const btn = (on = false, off = false): CSSProperties => ({ padding: '3px 7px', borderRadius: 6, border: 0, cursor: off ? 'not-allowed' : 'pointer', background: on ? '#d8c9a0' : '#3a3d34', color: on ? '#1c1d18' : '#eee', fontSize: 11.5, opacity: off ? 0.5 : 1 });
+const btn = (on = false, off = false): CSSProperties => ({ padding: '3px 7px', borderRadius: 6, border: 0, cursor: off ? 'not-allowed' : 'pointer', background: on ? '#d8c9a0' : '#3a3d34', color: on ? '#1c1d18' : '#eee', fontSize: 12, opacity: off ? 0.5 : 1 });
 const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
 const MOOD: Record<Temper, [string, keyof typeof TONE | null]> = { happy: ['happy', 'good'], content: ['content', null], restless: ['restless', 'warn'], withdrawn: ['withdrawn', 'bad'], aggressive: ['snappish', 'bad'] };
 
 function Bar({ label, v, color, title }: { label: string; v: number; color: string; title: string }) {
-  return <div title={title} style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11, marginTop: 2 }}>
+  return <div title={title} style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, marginTop: 2 }}>
     <span style={{ color: DIM, width: 40 }}>{label}</span>
     <div style={{ flex: 1, height: 4, background: '#333', borderRadius: 2 }}><div style={{ width: `${Math.max(0, Math.min(100, v))}%`, height: '100%', background: color, borderRadius: 2 }} /></div>
   </div>;
@@ -42,16 +42,16 @@ function DogCard({ game, d }: { game: GameState; d: Dog }) {
       <span title={TRAIT_TEXT[d.trait]}><span style={{ display: 'inline-block', width: 9, height: 9, borderRadius: 5, background: hex(coat.body), border: `2px solid ${hex(coat.trim)}`, marginRight: 6, verticalAlign: -1 }} /><b>{d.name}</b></span>
       <span style={{ color: moodTone ? TONE[moodTone] : DIM }}>{moodWord}</span>
     </div>
-    <div style={{ color: DIM, fontSize: 11 }}>{coatName(d)} {d.breed}, {d.sex === 'f' ? 'female' : 'male'}, {ageText(d, day)}{st === 'puppy' ? ' (puppy)' : st === 'old' ? ' (old)' : ''} · {d.trait}{d.fixed ? ' · fixed' : ''}{d.due != null ? ' · expecting' : ''}</div>
+    <div style={{ color: DIM, fontSize: 12 }}>{coatName(d)} {d.breed}, {d.sex === 'f' ? 'female' : 'male'}, {ageText(d, day)}{st === 'puppy' ? ' (puppy)' : st === 'old' ? ' (old)' : ''} · {d.trait}{d.fixed ? ' · fixed' : ''}{d.due != null ? ' · expecting' : ''}</div>
     <Bar label="fed" v={100 - d.hunger} color={hungry ? TONE.bad : '#9cc070'} title={`Hunger ${Math.round(d.hunger)}: it eats real food from the pantry`} />
     <Bar label="health" v={d.health} color={d.health > 60 ? '#9cc070' : d.health > 30 ? '#e0b050' : '#e06a50'} title={`Health ${Math.round(d.health)}`} />
     <Bar label="mood" v={d.mood} color="#7aa0d0" title={`Mood ${Math.round(d.mood)}`} />
     <Bar label="bond" v={b.v} color="#d09ab0" title={who ? `Closest to ${who.first}` : 'Not close to anyone yet'} />
-    <div style={{ fontSize: 11, color: DIM, marginTop: 2 }}>{who ? `${who.first}'s dog (bond ${Math.round(b.v)})` : 'Does not have a person yet: walk it, play with it.'} · trained {Math.round(d.training)}%</div>
-    {(bad || need || d.thirst > 60) && <div style={{ fontSize: 11, color: bad ? TONE.bad : TONE.warn, marginTop: 2 }}>{[hungry ? 'hungry' : '', d.thirst > 60 ? 'thirsty' : '', d.health < 40 ? 'unwell' : '', need ? `vet: ${need}` : ''].filter(Boolean).join(' · ')}</div>}
-    <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4, fontSize: 11 }}>
+    <div style={{ fontSize: 12, color: DIM, marginTop: 2 }}>{who ? `${who.first}'s dog (bond ${Math.round(b.v)})` : 'Does not have a person yet: walk it, play with it.'} · trained {Math.round(d.training)}%</div>
+    {(bad || need || d.thirst > 60) && <div style={{ fontSize: 12, color: bad ? TONE.bad : TONE.warn, marginTop: 2 }}>{[hungry ? 'hungry' : '', d.thirst > 60 ? 'thirsty' : '', d.health < 40 ? 'unwell' : '', need ? `vet: ${need}` : ''].filter(Boolean).join(' · ')}</div>}
+    <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4, fontSize: 12 }}>
       <span style={{ color: DIM }}>Looked after by</span>
-      <select value={d.caretaker ?? ''} onChange={e => money(g => setCaretaker(g, d.id, e.target.value || null))} style={{ background: '#2a2d26', color: '#eee', border: `1px solid ${LINE}`, borderRadius: 4, fontSize: 11, padding: '1px 3px', flex: 1 }}>
+      <select value={d.caretaker ?? ''} onChange={e => money(g => setCaretaker(g, d.id, e.target.value || null))} style={{ background: '#2a2d26', color: '#eee', border: `1px solid ${LINE}`, borderRadius: 4, fontSize: 12, padding: '1px 3px', flex: 1 }}>
         <option value="">Auto (whoever is free)</option>
         {carers.map(p => <option key={p.id} value={p.id}>{p.first}{p.kid ? ` (${p.age})` : ''}</option>)}
       </select>
@@ -85,24 +85,24 @@ export function DogsPanel({ game }: { game: GameState }): ReactNode {
   const h3: CSSProperties = { margin: '0 0 4px', fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.6, opacity: 0.65, fontWeight: 600 };
   if (!allDogs(game).length) return <div style={{ marginBottom: 10 }}>
     <div style={h3}>Dogs</div>
-    <div style={{ color: DIM, fontSize: 11.5, lineHeight: 1.5 }} title="A dog is family: it needs feeding, walking, vet care and love, and it warns you of trouble at the gate.">No dogs yet. They warn you of trouble at the gate.</div>
+    <div style={{ color: DIM, fontSize: 12, lineHeight: 1.5 }} title="A dog is family: it needs feeding, walking, vet care and love, and it warns you of trouble at the gate.">No dogs yet. They warn you of trouble at the gate.</div>
     <button style={{ ...btn(), marginTop: 4 }} onClick={() => openShop(true, 'defense')}>Find a dog in the shop (Kit & security)</button>
   </div>;
   return <div style={{ marginBottom: 10 }}>
     <div style={h3}>Dogs ({dogs.length})</div>
-    {dogs.length > 0 && <div style={{ fontSize: 11, color: DIM, display: 'flex', justifyContent: 'space-between', gap: 6, alignItems: 'center' }}>
+    {dogs.length > 0 && <div style={{ fontSize: 12, color: DIM, display: 'flex', justifyContent: 'space-between', gap: 6, alignItems: 'center' }}>
       <span title="Person-hours a day to feed, water, walk, play with, train and doctor the dogs">Care: {hours} h/day · {w.onPost} on guard</span>
       <button style={btn(L?.auto ?? true)} title="On: the house shares out the dog chores by itself. Off: only dogs with a named caretaker are looked after; use the buttons." onClick={() => money(g => { setAutoCare(g, !(g.petLife?.auto ?? true)); return null; })}>{(L?.auto ?? true) ? 'Auto-care on' : 'Auto-care off'}</button>
     </div>}
-    {careWarning(game) && <div style={{ fontSize: 11, color: TONE.warn, margin: '3px 0' }}>{careWarning(game)}</div>}
-    {dogs.some(d => !d.fixed && ageYears(d, dayIndex(game.clock.t)) >= 0.8) && <div style={{ fontSize: 11, color: DIM, display: 'flex', justifyContent: 'space-between', gap: 6, alignItems: 'center', margin: '3px 0' }}>
+    {careWarning(game) && <div style={{ fontSize: 12, color: TONE.warn, margin: '3px 0' }}>{careWarning(game)}</div>}
+    {dogs.some(d => !d.fixed && ageYears(d, dayIndex(game.clock.t)) >= 0.8) && <div style={{ fontSize: 12, color: DIM, display: 'flex', justifyContent: 'space-between', gap: 6, alignItems: 'center', margin: '3px 0' }}>
       <span title="Dogs that are not fixed only have puppies while this is on. A litter is four to six puppies to feed and months of care; fixing a dog (the Fix button on its card) ends it for good.">Puppies: {L?.allowPups ? <span style={{ color: TONE.warn }}>allowed (unfixed dogs will breed)</span> : 'not wanted'}</span>
       <button style={btn(!!L?.allowPups)} onClick={() => money(g => { setAllowPups(g, !(g.petLife?.allowPups)); return null; })}>{L?.allowPups ? 'Stop puppies' : 'Allow puppies'}</button>
     </div>}
-    {dogs.length > 0 && <div style={{ fontSize: 11, color: kibbleDays < 10 && game.disaster.tracks.stores < 0.5 ? TONE.warn : DIM }}>Dog food: {game.disaster.tracks.stores >= 0.5 ? 'comes with the groceries' : `${game.stock.kibble > 0.01 ? `${pluralize(kibbleDays, 'day')} of kibble, then ` : ''}the family's own food`}</div>}
-    {L?.report && L.report.tasks.some(t => !t.who) && <div style={{ fontSize: 11, color: TONE.warn }}>Left undone yesterday: {[...new Set(L.report.tasks.filter(t => !t.who).map(t => `${game.dogs.find(d => d.id === t.dog)?.name ?? '?'} (${t.duty})`))].slice(0, 4).join(', ')}. Not enough hours in the day.</div>}
+    {dogs.length > 0 && <div style={{ fontSize: 12, color: kibbleDays < 10 && game.disaster.tracks.stores < 0.5 ? TONE.warn : DIM }}>Dog food: {game.disaster.tracks.stores >= 0.5 ? 'comes with the groceries' : `${game.stock.kibble > 0.01 ? `${pluralize(kibbleDays, 'day')} of kibble, then ` : ''}the family's own food`}</div>}
+    {L?.report && L.report.tasks.some(t => !t.who) && <div style={{ fontSize: 12, color: TONE.warn }}>Left undone yesterday: {[...new Set(L.report.tasks.filter(t => !t.who).map(t => `${game.dogs.find(d => d.id === t.dog)?.name ?? '?'} (${t.duty})`))].slice(0, 4).join(', ')}. Not enough hours in the day.</div>}
     {dogs.map(d => <DogCard key={d.id} game={game} d={d} />)}
-    {grieving.length > 0 && <div style={{ fontSize: 11, color: TONE.warn, marginTop: 4 }}>Grieving for {L!.lost[0]?.name ?? 'a lost dog'}: {grieving.map(([id]) => game.people.find(p => p.id === id)?.first).filter(Boolean).join(', ')}.</div>}
-    {(L?.lost.length ?? 0) > 0 && <div style={{ fontSize: 11, color: DIM, marginTop: 3 }}>Remembered: {L!.lost.slice(0, 4).map(l => `${l.name} (${l.cause})`).join(' · ')}</div>}
+    {grieving.length > 0 && <div style={{ fontSize: 12, color: TONE.warn, marginTop: 4 }}>Grieving for {L!.lost[0]?.name ?? 'a lost dog'}: {grieving.map(([id]) => game.people.find(p => p.id === id)?.first).filter(Boolean).join(', ')}.</div>}
+    {(L?.lost.length ?? 0) > 0 && <div style={{ fontSize: 12, color: DIM, marginTop: 3 }}>Remembered: {L!.lost.slice(0, 4).map(l => `${l.name} (${l.cause})`).join(' · ')}</div>}
   </div>;
 }

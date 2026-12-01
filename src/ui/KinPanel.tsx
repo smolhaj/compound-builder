@@ -28,7 +28,7 @@ export function KinPanel() {
   const own = rel.length > 0 && !rel.some(p => cachedPlan(game).sleepers.find(x => x.id === p.id)?.own) && !game.structures.some(s => s.finishedAt !== null && SEPARATE_DWELLINGS.has(s.kind));
   return (
     <Section title="Relatives">
-      {rel.map(p => <Row key={p.id} label={<span>{p.first} <span style={{ opacity: 0.7 }}>({kinTitle(p, game.people)})</span></span>} value={<span style={{ fontSize: 11.5 }}>{whereText(game, p.id)}</span>} />)}
+      {rel.map(p => <Row key={p.id} label={<span>{p.first} <span style={{ opacity: 0.7 }}>({kinTitle(p, game.people)})</span></span>} value={<span style={{ fontSize: 12 }}>{whereText(game, p.id)}</span>} />)}
       {retire > 0 && <Row label="Retirees bring in" value={banks ? `${usd(retire * 30)} a month` : 'nothing: the banks are closed'} tone={banks ? 'good' : 'warn'} title="Social Security and pensions, paid while the banks work; it stops at the collapse" />}
       {mindingElders(game) > 0 && game.people.some(p => p.kid && p.age < 8) && <Hint more="The grandparents mind the little ones and take the lessons: the parents get their hours back.">Grandparents are minding the little ones.</Hint>}
       {own && <Hint tone="warn" more={<>A guest house, a cottage or Mom{'’'}s house (Build → Home &amp; work) keeps the old happier.</>}>They are sleeping in the main house or worse.</Hint>}

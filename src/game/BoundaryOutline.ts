@@ -56,10 +56,13 @@ export class BoundaryOutline {
   /** Rebuild from the owned rectangles (home first). */
   build(rects: readonly Rect[]): void {
     for (const c of [...this._group.children]) { this._group.remove(c); (c as THREE.Mesh).geometry.dispose(); }
-    const inside = (x: number, z: number, skip: Rect) => rects.some(r => r !== skip && x > r.x0 + 0.01 && x < r.x1 - 0.01 && z > r.z0 + 0.01 && z < r.z1 - 0.01);
+    // a point on a side is not property line when the ground just outside that side is also yours (a shared edge, or inside another parcel)
+    const covered = (x: number, z: number, skip: Rect) => rects.some(r => r !== skip && x > r.x0 + 0.01 && x < r.x1 - 0.01 && z > r.z0 + 0.01 && z < r.z1 - 0.01);
     for (const r of rects) {
       const sides: Array<[Pt, Pt]> = [[[r.x0, r.z0], [r.x1, r.z0]], [[r.x1, r.z0], [r.x1, r.z1]], [[r.x1, r.z1], [r.x0, r.z1]], [[r.x0, r.z1], [r.x0, r.z0]]];
-      for (const [a, b] of sides) {
+      sides.forEach(([a, b], k) => {
+        const out: Pt = [[0, -1], [1, 0], [0, 1], [-1, 0]][k] as Pt;   // outward normal of this side
+        const inside = (x: number, z: number, skip: Rect) => covered(x + out[0] * 0.3, z + out[1] * 0.3, skip) || covered(x, z, skip);
         const len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(2, Math.ceil(len / 2));
         let run: Pt[] = [];
         const flush = () => { if (run.length > 1) this._group.add(new THREE.Mesh(buildRibbon(run, 0.32, this._ground, 0.05, 1), this._mat)); run = []; };
@@ -68,7 +71,7 @@ export class BoundaryOutline {
           if (inside(x, z, r)) flush(); else run.push([x, z]);
         }
         flush();
-      }
+      });
     }
   }
 

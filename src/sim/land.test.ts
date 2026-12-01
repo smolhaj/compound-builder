@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { closeAllNow } from './landLadder';
 import { newGame } from './state';
 import { acresOf, buyLand, buyProblem, HOME, landMarketDay, ownsAt, priceOf } from './land';
 
@@ -24,6 +25,7 @@ describe('buying land', () => {
     west.forSale = true;
     expect(buyProblem(g, nw)).toMatch(/between first/);
     expect(buyLand(g, west.id)).toBeNull();
+    closeAllNow(g);
     expect(ownsAt(g, -10, 30)).toBe(true);
     nw.forSale = true;
     expect(buyProblem(g, nw)).toBeNull();
@@ -77,6 +79,6 @@ describe('the second ring of land', () => {
     near.kind = 'grazing'; far.kind = 'grazing';
     const ratio = priceOf(g, far) / priceOf(g, near);
     expect(ratio).toBeGreaterThan(RING2_PRICE * 0.9); expect(ratio).toBeLessThan(RING2_PRICE * 1.1);
-    buyLand(g, near.id); expect(buyProblem(g, far)).toBeNull();
+    buyLand(g, near.id); closeAllNow(g); expect(buyProblem(g, far)).toBeNull();
   });
 });

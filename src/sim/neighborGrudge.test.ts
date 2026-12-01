@@ -49,7 +49,7 @@ describe('staged escalation', () => {
   it('the line reads for each stage', () => {
     const g = afterHit(); const n = indebted(g);
     step(g, 1); expect(grudgeLine(g, n.id)).toMatch(/festers/);
-    step(g, WARN_DAYS); expect(grudgeLine(g, n.id)).toMatch(/by day/);
+    step(g, WARN_DAYS); expect(grudgeLine(g, n.id)).toMatch(/by [A-Z][a-z]{2} \d+/);
     step(g, DEMAND_DAYS); expect(grudgeLine(g, n.id)).toMatch(/grudge/);
   });
   it('does nothing before the hit', () => {
@@ -82,7 +82,7 @@ describe('ways out', () => {
     expect(n.disposition).toBeGreaterThanOrEqual(0);
     expect(lines.join(' ')).toMatch(/square/);
   });
-  it('parley can buy a month and drop the grudge to a warning; it is limited to once a week', () => {
+  it('a won parley trims the debt and pauses the grudge; it is limited to once a week', () => {
     let won = 0;
     for (let seed = 1; seed <= 12; seed++) {
       const g = afterHit(seed); const n = indebted(g);
@@ -90,7 +90,7 @@ describe('ways out', () => {
       expect(parleyProblem(g, n.id)).toBeNull();
       const msg = parley(g, n.id);
       expect(parleyProblem(g, n.id)).toMatch(/short while/);
-      if (/heard you out/.test(msg)) { won++; expect(stageOf(g, n.id)).toBe('grudge'); expect(isHostile(g, n.id)).toBe(false); }
+      if (/heard you out/.test(msg)) { won++; expect(stageOf(g, n.id)).toBe('cool'); expect(isHostile(g, n.id)).toBe(false); }
       else expect(isHostile(g, n.id)).toBe(true);
     }
     expect(won).toBeGreaterThan(0); expect(won).toBeLessThan(12);
@@ -191,5 +191,23 @@ describe('succession', () => {
   it('plain ledger fade still runs alongside', () => {
     const g = afterHit(); const n = home(g); recordFavor(g, n.id, -300);
     ledgerDay(g); expect(houseOf(g, n.id).credit).toBeGreaterThan(-300);
+  });
+});
+
+describe('parley pause', () => {
+  it('a won parley takes a quarter off and keeps the cycle from restarting for months', () => {
+    let tried = 0;
+    for (let seed = 1; seed <= 30 && tried < 1; seed++) {
+      const g = afterHit(seed); g.people.forEach(p => { p.skills.negotiator = 10; }); const n = indebted(g, 600);
+      step(g, 1 + WARN_DAYS);
+      const before = -houseOf(g, n.id).credit;
+      if (!/heard you out/.test(parley(g, n.id))) continue;
+      tried++;
+      expect(-houseOf(g, n.id).credit).toBeLessThan(before * 0.8);
+      const lines = step(g, 100);
+      expect(stageOf(g, n.id)).toBe('cool');
+      expect(lines.join(' ')).not.toMatch(/started to say what you owe/);
+    }
+    expect(tried).toBe(1);
   });
 });

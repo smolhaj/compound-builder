@@ -17,7 +17,7 @@ import { balanceLine, callInFavor, favorProblem } from '../sim/neighborLedger';
 import { grudgeLine, parley, parleyProblem } from '../sim/neighborGrudge';
 import { offerFor, repay, swap, swapProblem } from '../sim/neighborTrade';
 import { seasonNote } from '../sim/barterSeason';
-import { answerCallout, askPact, joinGroup, joinGroupProblem, leaveGroup, leavePact, PACT_MIN, stateWord, surname } from '../sim/neighborLife';
+import { answerCallout, headAge, askPact, joinGroup, joinGroupProblem, leaveGroup, leavePact, PACT_MIN, stateWord, surname } from '../sim/neighborLife';
 import { inPact } from '../sim/pact';
 import { verifyRumor } from '../sim/cyberMath';
 import { radioSet } from '../sim/radio';
@@ -36,7 +36,7 @@ const Row = ({ label, value, tone, title }: { label: ReactNode; value: ReactNode
     <span style={{ color: DIM }}>{label}</span>
     <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums', color: tone ? TONE[tone] : undefined }}>{value}</span>
   </div>);
-const Note = ({ tone, children }: { tone?: Tone; children: ReactNode }) => <div style={{ fontSize: 11.5, lineHeight: 1.35, margin: '3px 0', color: tone ? TONE[tone] : DIM }}>{children}</div>;
+const Note = ({ tone, children }: { tone?: Tone; children: ReactNode }) => <div style={{ fontSize: 12, lineHeight: 1.35, margin: '3px 0', color: tone ? TONE[tone] : DIM }}>{children}</div>;
 const cap = (x: string) => x[0].toUpperCase() + x.slice(1);
 const ago = (day: number, d?: number) => d == null ? 'never' : day - d === 0 ? 'today' : `${day - d} d ago`;
 const RISK_TONE = { low: 'good', some: undefined, high: 'warn', deadly: 'bad' } as const;
@@ -86,14 +86,14 @@ export function ScavengeSection() {
       return <button key={x.id} onClick={() => setSel(x.id === sel ? null : x.id)} title={tip}
         style={{ display: 'block', width: '100%', textAlign: 'left', padding: '4px 6px', marginBottom: 2, borderRadius: 6, border: 0, cursor: 'pointer', background: x.id === sel ? 'rgba(216,201,160,0.22)' : 'rgba(255,255,255,0.04)', color: '#eee', fontSize: 12 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}><span>{cap(x.name)}</span><span style={{ color: DIM }}>{kmText(x.km)}</span></div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6, fontSize: 11 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6, fontSize: 12 }}>
           <span style={{ color: DIM }}>{PLACE_KIND_NAME[x.kind]} · {picked >= 0.97 ? 'stripped' : `${Math.round(picked * 100)}% picked over`} · {ago(day, x.visited)}</span>
           <span style={{ color: RISK_TONE[w] ? TONE[RISK_TONE[w]!] : undefined }}>{x.claim?.known ? 'held by a crew' : `risk: ${w}`}</span>
         </div>
       </button>;
     })}
     {p && !run && <div style={{ marginTop: 4 }}>
-      <div style={{ fontSize: 11.5, color: DIM, marginBottom: 2 }}>Who goes to {p.name}:</div>
+      <div style={{ fontSize: 12, color: DIM, marginBottom: 2 }}>Who goes to {p.name}:</div>
       <Picker game={game} picked={team} set={setTeam} />
       <div style={{ display: 'flex', gap: 4, marginTop: 4, flexWrap: 'wrap' }}>
         <button style={btn(mode === 'foot')} onClick={() => setMode('foot')} title="A pack each, about 55 lb">On foot · {runDays(p, 'foot')} d</button>
@@ -128,7 +128,7 @@ export function RumorsSection() {
     {sc && <Note tone="warn">{game.people.find(p => p.id === sc.pid)?.first ?? 'Someone'} is out checking a rumor, back tomorrow.</Note>}
     {can.length > 0 && !sc && <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginBottom: 2 }}>
       {can.map(p => <button key={p.id} style={btn(pid === p.id)} onClick={() => setWho(p.id)}>{p.first}</button>)}
-      <span style={{ color: DIM, fontSize: 11 }}>clear view {pct(clarity(hunter))} · road risk {pct(roadRisk(game, hunter))}</span>
+      <span style={{ color: DIM, fontSize: 12 }}>clear view {pct(clarity(hunter))} · road risk {pct(roadRisk(game, hunter))}</span>
     </div>}
     {open.slice().reverse().map(h => {
       const why = scoutProblem(game, h.id, pid);
@@ -178,7 +178,7 @@ export function MarketSection() {
     {bag.length > 0 && <Row label="Trade goods" value={bag.map(b => `${m.bag[b]} ${BAG_BASE[b].unit}`).join(', ')} />}
     {!today && <Note>Saturdays by the old Grange hall. Next one in {pluralize(daysToMarket(game), 'day')}.</Note>}
     {today && !there && <div>
-      <div style={{ fontSize: 11.5, color: DIM, marginBottom: 2 }}>Market day. Who goes:</div>
+      <div style={{ fontSize: 12, color: DIM, marginBottom: 2 }}>Market day. Who goes:</div>
       <Picker game={game} picked={who} set={x => setWho(x.slice(-1))} max={2} />
       <div style={{ display: 'flex', gap: 4, marginTop: 4 }}>
         <button style={btn(armed)} onClick={() => setArmed(!armed)} title="Half as likely to be robbed on the way home">{armed ? '✓ ' : ''}Take a rifle</button>
@@ -216,7 +216,7 @@ export function MarketSection() {
       </div>}
     </>}
     <details style={{ marginTop: 4 }}>
-      <summary style={{ fontSize: 11.5, color: DIM, cursor: 'pointer' }}>What things fetch now (2025 dollars-equivalent)</summary>
+      <summary style={{ fontSize: 12, color: DIM, cursor: 'pointer' }}>What things fetch now (2025 dollars-equivalent)</summary>
       {([['ammo:22lr', '.22 LR, 100 rounds', 100], ['ammo:9mm', '9mm, 50 rounds', 50], ['ammo:12ga', '12 gauge, 25 shells', 25], ['meds', 'Meds / antibiotics kit', 1], ['fuel', 'Fuel, 5-gal can', 1], ['seed', 'Seed, a season', 1], ['bag:salt', 'Salt, 2 lb bag', 1], ['bag:coffee', 'Coffee, lb', 1], ['bag:batteries', 'AA four-pack', 1], ['bag:tobacco', 'Cigarettes, pack', 1], ['metal:silver_coin', 'Silver eagle', 1], ['metal:gold_coin', 'Gold eagle', 1]] as Array<[MarketGood, string, number]>).map(([k, l, n]) => <Row key={k} label={l} value={usd((prices[k] ?? 0) * n)} />)}
     </details>
   </Section>;
@@ -261,7 +261,7 @@ export function NeighborsSection() {
         </button>
         {open === n.id && <div style={{ paddingLeft: 12, paddingBottom: 4 }}>
           <Note>{l?.blurb ?? NEIGHBOR_BLURB[n.kind]}</Note>
-          {home && <Row label="Household" value={`${n.members} · head ${l?.head ?? '?'} · ${kmText(n.km)} ${n.dir}`} />}
+          {home && <Row label="Household" value={`${n.members} · head aged ${headAge(game, n)} · ${kmText(n.km)} ${n.dir}`} />}
           {home && <Row label="Good at" value={n.skill} />}
           {home && (() => {
             const o = offerFor(game, n), bal = balanceLine(game, n.id), sp = swapProblem(game, n.id), fp = favorProblem(game, n.id);

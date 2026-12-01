@@ -11,6 +11,8 @@ export type DrawerId = LeftPanel | RightTab | 'board' | 'guide';
 
 export interface DrawerDef {
   id: DrawerId;
+  /** Which family of the action bar it sits in. */
+  group: DrawerGroup;
   /** Full title in the drawer header. */
   title: string;
   /** Action-bar label (short). */
@@ -26,20 +28,24 @@ export interface DrawerDef {
   bar?: false;
 }
 
-/** Order is the action-bar order. */
+/** The action bar draws its panels in four families, each with a small caption (UI pass 2); the Field Guide has no button. */
+export type DrawerGroup = 'run' | 'people' | 'protect' | 'records' | 'guide';
+export const GROUP_LABEL: Record<DrawerGroup, string> = { run: 'Run the place', people: 'People & world', protect: 'Protect', records: 'Records', guide: 'Guide' };
+
+/** Order is the action-bar order: grouped, hotkeys unchanged. */
 export const DRAWERS: readonly DrawerDef[] = [
-  { id: 'build', title: 'Build', label: 'Build', code: 'KeyB', key: 'B', host: 'left', blurb: 'Stake out buildings, wells, walls and paths; the starter compound and the goals' },
-  { id: 'family', title: 'Family', label: 'Family', code: 'KeyF', key: 'F', host: 'right', blurb: 'Everyone on the place: health, work, kin, dogs, housing' },
-  { id: 'supplies', title: 'Supplies', label: 'Supplies', code: 'KeyS', key: 'S', host: 'right', blurb: 'Food, stores, orders, the farm' },
-  { id: 'utilities', title: 'Utilities', label: 'Utilities', code: 'KeyT', key: 'T', host: 'right', blurb: 'Water, power, fuel and heat' },
-  { id: 'land', title: 'Land', label: 'Land', code: 'KeyL', key: 'L', host: 'right', blurb: 'Parcels to buy, boundaries, the lay of the land' },
-  { id: 'defense', title: 'Defense', label: 'Defense', code: 'KeyD', key: 'D', host: 'right', blurb: 'Walls, gates, watch, rules for visitors' },
-  { id: 'outside', title: 'Outside', label: 'Outside', code: 'KeyO', key: 'O', host: 'right', blurb: 'The county, neighbors, the road, the news' },
-  { id: 'projects', title: 'Projects', label: 'Projects', code: 'KeyP', key: 'P', host: 'left', blurb: 'What is being built, who works on it, what it waits for' },
-  { id: 'chronicle', title: 'Years', label: 'Years', code: 'KeyY', key: 'Y', host: 'right', blurb: 'The family chronicle, season by season' },
-  { id: 'board', title: 'Board', label: 'Board', code: 'KeyN', key: 'N', host: 'board', blurb: 'The clipboard: vitals, the wave clock, what is different today, the radio, the log' },
-  { id: 'guide', title: 'Field Guide', label: 'Field Guide', code: 'KeyI', key: 'I', host: 'guide', bar: false, blurb: 'The player manual: searchable, generated from the game\'s own data' },
-  { id: 'log', title: 'Log', label: 'Log', code: 'KeyG', key: 'G', host: 'board', blurb: 'The latest events on the place (the Board, Log page)' },
+  { id: 'build', group: 'run', title: 'Build', label: 'Build', code: 'KeyB', key: 'B', host: 'left', blurb: 'Stake out buildings, wells, walls and paths; the starter compound and the goals' },
+  { id: 'projects', group: 'run', title: 'Projects', label: 'Projects', code: 'KeyP', key: 'P', host: 'left', blurb: 'What is being built, who works on it, what it waits for' },
+  { id: 'supplies', group: 'run', title: 'Supplies', label: 'Supplies', code: 'KeyS', key: 'S', host: 'right', blurb: 'Food, stores, orders, the farm' },
+  { id: 'utilities', group: 'run', title: 'Utilities', label: 'Utilities', code: 'KeyT', key: 'T', host: 'right', blurb: 'Water, power, fuel and heat' },
+  { id: 'land', group: 'run', title: 'Land', label: 'Land', code: 'KeyL', key: 'L', host: 'right', blurb: 'Parcels to buy, boundaries, the lay of the land' },
+  { id: 'family', group: 'people', title: 'Family', label: 'Family', code: 'KeyF', key: 'F', host: 'right', blurb: 'Everyone on the place: health, work, kin, dogs, housing' },
+  { id: 'outside', group: 'people', title: 'Outside', label: 'Outside', code: 'KeyO', key: 'O', host: 'right', blurb: 'The county, neighbors, the road, the news' },
+  { id: 'defense', group: 'protect', title: 'Defense', label: 'Defense', code: 'KeyD', key: 'D', host: 'right', blurb: 'Walls, gates, watch, rules for visitors' },
+  { id: 'chronicle', group: 'records', title: 'Years', label: 'Years', code: 'KeyY', key: 'Y', host: 'right', blurb: 'The family chronicle, season by season' },
+  { id: 'board', group: 'records', title: 'Board', label: 'Board', code: 'KeyN', key: 'N', host: 'board', blurb: 'The clipboard: vitals, the wave clock, what is different today, the radio, the log' },
+  { id: 'log', group: 'records', title: 'Log', label: 'Log', code: 'KeyG', key: 'G', host: 'board', blurb: 'The latest events on the place (the Board, Log page)' },
+  { id: 'guide', group: 'guide', title: 'Field Guide', label: 'Field Guide', code: 'KeyI', key: 'I', host: 'guide', bar: false, blurb: 'The player manual: searchable, generated from the game\'s own data' },
 ];
 
 export const DRAWER_IDS: readonly DrawerId[] = DRAWERS.map(d => d.id);
@@ -59,7 +65,7 @@ export function nextOpen(cur: DrawerId | null, id: DrawerId, how: 'toggle' | 'op
 export const EDGE = 16;
 /** Top bar height and gap below it (layout A top bar is 44 design px at the top edge offset 10). */
 export const TOP_BAR = { top: 10, h: 44, gap: 8 } as const;
-export const BAR_H = 48;
+export const BAR_H = 62;
 export const DRAWER_W = { min: 360, max: 420 } as const;
 
 /** Drawer width in design px: 380 wide, 360 on narrow windows, 420 on very wide ones; never more than 45 percent of the window. */
@@ -67,6 +73,10 @@ export function drawerWidth(availW: number): number {
   const w = availW >= 1700 ? DRAWER_W.max : availW >= 1280 ? 380 : DRAWER_W.min;
   return Math.max(280, Math.min(w, Math.floor(availW * 0.45)));
 }
+
+/** The toast stack is 300 wide at the left edge: on a window this narrow an open drawer reaches under it (design px). */
+export const TOAST_W = 300;
+export const toastOverlapsDrawer = (availW: number): boolean => EDGE + TOAST_W > availW - EDGE - drawerWidth(availW);
 
 /**
  * Where the drawer sits. `top` and `right` are screen px (the drawer is scaled about its top-right corner); `width` and
@@ -82,7 +92,7 @@ export function drawerBox(vw: number, vh: number, scale: number, barBottomPx: nu
 
 export type BarMode = 'labels' | 'icons' | 'menus';
 /** Widths of the action bar in each mode, design px (measured from the real buttons; the test sweeps the window sizes). */
-export const BAR_W: Record<BarMode, number> = { labels: 1017, icons: 819, menus: 628 };
+export const BAR_W: Record<BarMode, number> = { labels: 1068, icons: 846, menus: 628 };
 /** The richest mode that fits `availW` design px (window width over UI scale, less the margins). Pure. */
 export function barMode(availW: number): BarMode {
   if (availW >= BAR_W.labels + 2 * EDGE) return 'labels';

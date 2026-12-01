@@ -24,7 +24,7 @@ export function DomeClimateSection({ v }: { v: DomeView }) {
       <Row label="Next repair" value={r.nextRepair ? `${r.nextRepair.what}: ${r.nextRepair.days > 0 ? `parts in about ${pluralize(r.nextRepair.days, 'day')}` : 'the family is working on it'}` : 'none open'} />
       {cards.map(c => <div key={c.id} data-testid={c.id} style={{ ...card(false), borderColor: c.tone === 'alarm' ? TONE.bad : undefined, marginTop: 6 }}>
         <b style={{ color: c.tone === 'alarm' ? TONE.bad : TONE.warn }}>{c.title}</b>
-        <div style={{ fontSize: 11.5, color: DIM }}>{c.why}</div>
+        <div style={{ fontSize: 12, color: DIM }}>{c.why}</div>
       </div>)}
     </div>
   </Section>;

@@ -33,6 +33,7 @@ import { afterBirth, birthRisk, duePregnancies, startPregnancy } from './medical
 import { fosterOut, wardsDay, type Ward } from './orphans';
 import { threatsDay } from './threats';
 import type { Threat } from './threatState';
+import { BIRTH_AGE, BIRTH_GAP, birthOdds, COURT_DAYS, PARTNER_AGE, partnerOdds } from './peopleDepth';
 import { DIGEST_DOY, birthdayDigest } from './birthdays';
 
 export type ChronicleKind = 'era' | 'birth' | 'death' | 'partner' | 'coming' | 'milestone' | 'retire' | 'home' | 'threat' | 'bond' | 'photo';
@@ -68,6 +69,13 @@ export interface Lineage {
   built: string[];
   /** Days in a row the place has grown what it eats (across eras, quiet years included). */
   selfFedDays: number;
+  /** Courtships under way (save v123): someone here and someone from town (no `b`) or here; they become a couple at `until`. */
+  courting?: Array<{ a: string; b?: string; since: number; until: number }>;
+  /** Family planning (save v123): 'wait' holds off new courtships and pregnancies; absent means open. */
+  planning?: 'open' | 'wait';
+  /** A year-long decaying sum of the kcal grown and of the kcal the table needed; the streak above counts a day when the first covers the second (save v118, optional; `feedsItself`). */
+  fedGrown?: number;
+  fedNeed?: number;
   /** Children away with a neighbor household after the last adult died; the place is held for them (save v75; sim/orphans.ts). */
   wards: Ward[];
   /** The yearly threat in force, and the year it was last rolled (save v75; sim/threats.ts). */
@@ -82,19 +90,48 @@ export interface Lineage {
   noteYear: number;
   noteCount: number;
   /** Set once the place is founded (save v113, optional; sim/founded.ts). */
+  /** Set once the Established tier paid out (save v124, optional; sim/founded.ts). */
+  established?: { day: number; year: number };
   founded?: { day: number; year: number; grade: string; score: number; headline: string; retired: boolean };
   /** Peace-year projects finished and dynasty tiers reached (save v111, optional; sim/peaceProjects.ts). */
   projects?: string[];
   tiers?: string[];
 }
 
-export const PART_LABEL: Record<string, string> = { years: 'People kept on the place', eras: 'Eras weathered', births: 'Children', milestones: 'Milestones', takenIn: 'People taken in', projects: 'Peace-year projects', place: 'Size of the place', selfFed: 'Years feeding itself', founded: 'A place founded', honors: 'Eras closed with honors' };
+export const PART_LABEL: Record<string, string> = { years: 'People kept on the place', eras: 'Eras weathered', births: 'Children', milestones: 'Milestones', takenIn: 'People taken in', projects: 'Peace-year projects', place: 'Size of the place', selfFed: 'Years feeding itself', established: 'An established place', founded: 'A place founded', honors: 'Eras closed with honors' };
 /** Add to the dynasty score, filed under where it came from. */
 export function award(L: Lineage, part: string, n: number): void {
   if (L.unscored) return;   // a rich start (sim/richStart.ts) is outside the dynasty score
   L.points += n;
   L.parts[part] = (L.parts[part] ?? 0) + n;
 }
+
+/** A day feeds itself at this share of the table's need (the Founded streak and the yearly score part). */
+export const SELF_FED_RATIO = 0.9;
+/** The year-long average passes at this share (a good farm's year hovers just under the day line: the bot's 12-field farm sat at 0.89 and the streak reset every winter). */
+export const SELF_FED_YEAR_RATIO = 0.85;
+/** A streak already running is held (neither counted nor reset) while the year-long average stays at or above this share: a short dip does not undo years. */
+export const SELF_FED_HOLD_RATIO = 0.8;
+/** Days of history (as a multiple of today's need) the year-long average needs before it is trusted over the day's own harvest. */
+export const SELF_FED_WARMUP = 60;
+/**
+ * Does the place feed itself today? The day's own harvest is lumpy (grain comes in on a few days, nothing in winter), so a bare
+ * day-by-day test reset the streak every winter and "feeds itself for a year" was never reached (long playtest 2026-12-01: 95 fed
+ * days in 40 years for a bot with three generations on the place). Each day the lineage folds the harvest and the table's need into
+ * a year-long decaying average (`fedGrown`, `fedNeed`, kept across eras and quiet years); a day passes when its own harvest covers
+ * the table or that average does. The streak still breaks when a short year drops the average under the line. Updates the average.
+ */
+export function feedsItself(s: GameState): boolean {
+  const f = s.food, L = s.lineage;
+  L.fedGrown = (L.fedGrown ?? 0) * (1 - 1 / 365) + f.producedKcal;
+  L.fedNeed = (L.fedNeed ?? 0) * (1 - 1 / 365) + f.needKcal;
+  if (f.needKcal <= 0) return false;
+  if (f.producedKcal >= f.needKcal * SELF_FED_RATIO) return true;
+  return L.fedNeed >= f.needKcal * SELF_FED_WARMUP && L.fedGrown >= L.fedNeed * SELF_FED_YEAR_RATIO;
+}
+
+/** After `feedsItself` said no: a running streak survives a year-long average still above the hold line. */
+export const holdsStreak = (s: GameState): boolean => s.lineage.selfFedDays > 0 && s.food.needKcal > 0 && (s.lineage.fedNeed ?? 0) >= s.food.needKcal * SELF_FED_WARMUP && (s.lineage.fedGrown ?? 0) >= (s.lineage.fedNeed ?? 0) * SELF_FED_HOLD_RATIO;
 
 export const newLineage = (family: string): Lineage => ({ family, era: 1, eras: [], settling: false, chronicle: [], milestones: [], points: 0, lastBirth: {}, mourned: [], day: -1, hitEra: 0, parts: {}, built: [], selfFedDays: 0, wards: [], threat: null, threatYear: -1, startedOnGrid: false, gridLeft: null, noteYear: -1, noteCount: 0 });
 
@@ -268,9 +305,15 @@ export function lineageDay(s: GameState): string[] {
   if (wardsDay(s, doy, day, town, r, say)) for (const p of s.people) if (p.job) { const ps = s.personState.find(x => x.id === p.id); if (ps) ps.employed = true; }
   // partners: meet someone (from town, or a neighbor; after, a survivor), or pair with someone here who isn't kin
   const lawful = d.tracks.law >= 0.5;
-  for (const p of s.people.filter(x => alive(s, x) && !x.kid && !x.elder && !x.partner && x.kin && x.age >= 20 && x.age <= 45)) {
-    if (r() >= (lawful ? 0.12 : 0.05) / 365) continue;
-    const here = s.people.find(x => x !== p && alive(s, x) && !x.kid && !x.elder && !x.partner && Math.abs(x.age - p.age) <= 10 && !kinOf(p, x));
+  const wait = L.planning === 'wait';
+  const eligible = (x: Person) => alive(s, x) && !x.kid && !x.elder && !x.partner;
+  // courtships run their weeks; then the pair is a couple (someone from town arrives and stays)
+  L.courting ??= [];
+  for (const c of [...L.courting]) {
+    const p = s.people.find(x => x.id === c.a), here = c.b ? s.people.find(x => x.id === c.b) : undefined;
+    if (!p || !eligible(p) || (c.b && (!here || !eligible(here)))) { L.courting.splice(L.courting.indexOf(c), 1); continue; }
+    if (day < c.until) continue;
+    L.courting.splice(L.courting.indexOf(c), 1);
     const body: 'f' | 'm' = r() < 0.88 ? (p.body === 'f' ? 'm' : 'f') : p.body;
     const mate = here ?? newPerson(s, {
       first: pickName(s, body, r), last: LAST[Math.floor(r() * LAST.length)], age: Math.max(20, p.age + Math.floor(r() * 7) - 3), kid: false, body, kin: true,
@@ -282,6 +325,15 @@ export function lineageDay(s: GameState): string[] {
     if (s.weekend?.mode === 'split' && s.weekend.travelers.includes(p.id)) s.weekend.travelers.push(mate.id);
     if (!here && town) { mate.job = dayJob(mate, s.seed + day); const ms = s.personState.find(x => x.id === mate.id); if (ms) ms.employed = true; }
     say('partner', here ? `${p.first} and ${mate.first} are together now.` : `${p.first} married ${fullName(mate)}, ${lawful ? 'from town' : 'who came up the road one spring and stayed'}.`);
+  }
+  // a start: an unpartnered adult of the household (18-45) begins seeing someone, with a line, never forced (planning 'wait' holds it)
+  if (!wait) for (const p of s.people.filter(x => eligible(x) && x.kin && x.age >= PARTNER_AGE.min && x.age <= PARTNER_AGE.max)) {
+    if (L.courting.some(c => c.a === p.id || c.b === p.id)) continue;
+    const here = s.people.find(x => x !== p && eligible(x) && !L.courting!.some(c => c.a === x.id || c.b === x.id) && Math.abs(x.age - p.age) <= 10 && x.age >= 18 && !kinOf(p, x) && x.kin);
+    if (r() >= partnerOdds(lawful, !!here) / 365) continue;
+    const weeks = COURT_DAYS[0] + Math.floor(r() * (COURT_DAYS[1] - COURT_DAYS[0]));
+    L.courting.push({ a: p.id, ...(here ? { b: here.id } : {}), since: day, until: day + weeks });
+    say('partner', here ? `${p.first} and ${here.first} have been spending their evenings together.` : `${p.first} has been walking out with someone ${lawful ? 'from town' : 'who keeps coming up the road'}.`);
   }
   // deliveries: a pregnancy comes due (sim/medical.ts: who is there and what they have decides the risk)
   for (const { mother, father } of duePregnancies(s)) {
@@ -301,16 +353,16 @@ export function lineageDay(s: GameState): string[] {
     if (!mate || !alive(s, mate) || doneP.has(p.id)) continue;
     doneP.add(p.id); doneP.add(mate.id);
     const last = Math.max(L.lastBirth[p.id] ?? -1e9, L.lastBirth[mate.id] ?? -1e9);
-    if (day - last < 2 * 365) continue;
+    if (day - last < BIRTH_GAP) continue;
     const mother = p.body === 'f' && p.body !== mate.body ? p : mate.body === 'f' && mate.body !== p.body ? mate : null;
     const kidsNow = s.people.filter(k => k.kid && alive(s, k) && k.parents?.includes(p.id)).length;
     if (mother) {
-      if (mother.age < 18 || mother.age > 43 || r() >= (town ? 0.1 : 0.07) * (kidsNow >= 4 ? 0.3 : 1) / 365) continue;
+      if (wait || mother.age < BIRTH_AGE.min || mother.age > BIRTH_AGE.max || r() >= birthOdds(town, kidsNow) / 365) continue;
       L.lastBirth[p.id] = L.lastBirth[mate.id] = day;
       r();   // (the draw the sex of the baby used to take, kept so a seeded game's other rolls do not move)
       startPregnancy(s, mother, mother === p ? mate : p);
       say('birth', `${mother.first} is expecting. The baby is due in about nine months.`);
-    } else if (p.age <= 50 && kidsNow < 3 && r() < 0.04 / 365) {
+    } else if (!wait && p.age <= 50 && kidsNow < 3 && r() < 0.04 / 365) {
       L.lastBirth[p.id] = L.lastBirth[mate.id] = day;
       const body: 'f' | 'm' = r() < 0.5 ? 'f' : 'm';
       const kid = newPerson(s, { first: pickName(s, body, r), last: L.family, age: town ? Math.floor(r() * 4) : 3 + Math.floor(r() * 9), kid: true, body, kin: true, bday: 1 + Math.floor(r() * 365), gen: Math.max(p.gen ?? 1, mate.gen ?? 1) + 1, parents: [p.id, mate.id] }, r);
@@ -321,8 +373,7 @@ export function lineageDay(s: GameState): string[] {
   // the yearly small threats of a world that has not come back (sim/threats.ts)
   out.push(...threatsDay(s, say));
   // feeding yourselves (a streak, kept across eras)
-  const f = s.food;
-  L.selfFedDays = f.needKcal > 0 && f.producedKcal >= f.needKcal * 0.9 ? L.selfFedDays + 1 : 0;
+  L.selfFedDays = feedsItself(s) ? L.selfFedDays + 1 : holdsStreak(s) ? L.selfFedDays : 0;
   // what was built goes in the chronicle: the first of each notable kind
   for (const x of s.structures) if (!x.pre && isFinished(x) && !L.built.includes(x.kind) && (isHome(x.kind) || NOTABLE.test(x.kind))) {
     L.built.push(x.kind);

@@ -13,11 +13,11 @@ export function HouseHardening() {
       const L = LAYERS[layer], have = layerTier(game, layer), q = upgradeQuote(game, layer);
       return <div key={layer} style={{ padding: '3px 0', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
         <Row label={L.name} value={layerLine(game, layer)} tone={have === 0 ? undefined : have >= L.tiers.length ? 'good' : 'warn'} title={have ? L.tiers[have - 1].does : 'Nothing fitted yet'} />
-        {have > 0 && <div style={{ fontSize: 11, color: DIM }}>{L.tiers[have - 1].does}</div>}
+        {have > 0 && <div style={{ fontSize: 12, color: DIM }}>{L.tiers[have - 1].does}</div>}
         {q ? <button style={{ ...btn(), width: '100%', marginTop: 3, textAlign: 'left', opacity: q.problem ? 0.55 : 1 }} disabled={!!q.problem}
           title={q.problem ?? q.to.does} onClick={() => { const w = money(g => upgradeLayer(g, layer)); if (w) alert(w); }}>
           {have ? 'Upgrade to' : 'Fit'} {MATERIALS[q.to.good].name.toLowerCase()} · {usd(q.cost)}{q.credit ? ` (after ${usd(q.credit)} trade-in)` : ''}{q.problem ? ` · ${q.problem}` : ''}
-        </button> : <div style={{ fontSize: 11, color: DIM }}>Top of the chain.</div>}
+        </button> : <div style={{ fontSize: 12, color: DIM }}>Top of the chain.</div>}
       </div>;
     })}
     {emberK(game) < 1 && <Note tone="good">Shutters keep embers out of the house: a wildfire front takes fewer houses.</Note>}

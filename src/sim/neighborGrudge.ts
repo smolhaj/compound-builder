@@ -23,7 +23,11 @@ import { dayIndex, type GameState } from './state';
 
 export const GRUDGE_DEBT = 250, GRUDGE_DAYS = 120, WARN_DAYS = 14, DEMAND_DAYS = 21, HOSTILE_DISP = -25;
 export const THEFT_GAP = 14, THEFT_CHANCE = 0.1, THEFT_MAX = 120, LIVESTOCK_USD = 120;
-export const PARLEY_GAP = 7, PARLEY_DAYS = 30;
+export const PARLEY_GAP = 7;
+/** A successful parley wipes the slate for this long (no new grudge starts) and takes this share off the debt. */
+export const PARLEY_PAUSE = 150, PARLEY_TRIM = 0.25;
+/** "Oct 14" for a sim day (a calendar date, not a day number). */
+export const dateOf = (s: GameState, day: number): string => new Date(Date.UTC(s.clock.startYear, 0, ((s.clock.startDoy - 1 + day) % 365) + 1)).toLocaleString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 /** The share of a debt that must be paid down (of the grudge line) before a hostile household makes peace. */
 export const PEACE_AT = GRUDGE_DEBT / 2;
 
@@ -37,7 +41,8 @@ const owes = (h: HouseLedger | undefined) => (h ? Math.max(0, -h.credit) : 0);
 
 /** Does this household's debt meet the line (large and old)? */
 function ripe(s: GameState, h: HouseLedger | undefined): boolean {
-  return !!h && owes(h) >= GRUDGE_DEBT && dayIndex(s.clock.t) - h.since >= GRUDGE_DAYS;
+  const day = dayIndex(s.clock.t);
+  return !!h && owes(h) >= GRUDGE_DEBT && day - h.since >= GRUDGE_DAYS && day >= (h.gPause ?? -999);
 }
 
 /** A line for the Neighbors panel and the Board (null: nothing to say). */
@@ -47,7 +52,7 @@ export function grudgeLine(s: GameState, id: string): string | null {
   if (!h || st <= 0) return null;
   const who = word(s, id);
   if (st === 1) return `${who} keep bringing up the $${Math.round(owes(h))} you owe them. Settle it, or talk to them, before it festers.`;
-  if (st === 2) return `${who} want their $${Math.round(owes(h))} by day ${h.gDeadline}. Repay in goods, or parley.`;
+  if (st === 2) return `${who} want their $${Math.round(owes(h))} by ${dateOf(s, h.gDeadline ?? 0)}. Repay in goods, or parley.`;
   return `${who} hold a grudge over $${Math.round(owes(h))}. They will not deal, and things go missing. Repay, or parley.`;
 }
 
@@ -56,9 +61,10 @@ export function parleyProblem(s: GameState, id: string): string | null {
   const n = s.neighbors.find(x => x.id === id);
   if (!n || n.status !== 'home' || n.members <= 0) return 'Nobody is home there.';
   const h = s.ledger?.houses[id];
-  if (!h || (h.grudge ?? 0) < 1) return 'There is no grudge to talk down.';
+  if (!h) return 'There is no grudge to talk down.';
   const left = PARLEY_GAP - (dayIndex(s.clock.t) - (h.gParley ?? -999));
-  if (left > 0) return `You talked with ${word(s, id)} a short while ago; give it ${left} ${left === 1 ? 'day' : 'days'}.`;
+  if (left > 0 && h.gParley !== undefined) return `You talked with ${word(s, id)} a short while ago; give it ${left} ${left === 1 ? 'day' : 'days'}.`;
+  if ((h.grudge ?? 0) < 1) return 'There is no grudge to talk down.';
   return null;
 }
 
@@ -75,9 +81,9 @@ export function parley(s: GameState, id: string): string {
   const chance = Math.min(0.9, (0.4 + 0.05 * talker(s) + Math.max(0, n.disposition) / 400) * (hostile ? 0.7 : 1));
   const u = mulberry32(s.seed * 5381 + day * 37 + id.length * 11 + Math.round(owes(h)))();
   if (u < chance) {
-    h.grudge = 1; h.gAt = day - WARN_DAYS + PARLEY_DAYS;
+    h.credit *= 1 - PARLEY_TRIM; h.grudge = 0; h.gPause = day + PARLEY_PAUSE;
     if (hostile && n.disposition < 0) n.disposition = 0;
-    return `${word(s, id)} heard you out. They will wait another month for the $${Math.round(owes(h))}, and not hold it against you.`;
+    return `${word(s, id)} heard you out. They took a quarter off, and will let the remaining $${Math.round(owes(h))} lie for five months.`;
   }
   return `${word(s, id)} would not be talked round. Pay what you can, or try again in a week.`;
 }
@@ -120,7 +126,7 @@ export function grudgeDay(s: GameState, detect: () => number = () => 0): string[
       if (ripe(s, h)) { h.grudge = 1; h.gAt = day; out.push(`${who} have started to say what you owe them. $${Math.round(owes(h))} and counting. Settle it, or talk to them, before it festers.`); }
     } else if (st === 1) {
       if (owes(h) < GRUDGE_DEBT) { h.grudge = 0; out.push(`${who} let the matter of the debt drop.`); }
-      else if (day - (h.gAt ?? day) >= WARN_DAYS) { h.grudge = 2; h.gDeadline = day + DEMAND_DAYS; out.push(`${who} came to the gate: they want the $${Math.round(owes(h))} by day ${h.gDeadline}. Repay in goods, or parley.`); }
+      else if (day - (h.gAt ?? day) >= WARN_DAYS) { h.grudge = 2; h.gDeadline = day + DEMAND_DAYS; out.push(`${who} came to the gate: they want the $${Math.round(owes(h))} by ${dateOf(s, h.gDeadline)}. Repay in goods, or parley.`); }
     } else if (st === 2) {
       if (owes(h) < GRUDGE_DEBT) { h.grudge = 0; out.push(`${who} are satisfied with what you paid.`); }
       else if (day >= (h.gDeadline ?? day)) {

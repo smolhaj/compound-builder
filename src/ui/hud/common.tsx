@@ -21,7 +21,7 @@ export function Row({ label, value, tone, title }: { label: ReactNode; value: Re
 
 /** A note line (a warning or a hint), colored by tone. */
 export function Note({ tone, children }: { tone?: Tone; children: ReactNode }) {
-  return <div style={{ fontSize: 11.5, lineHeight: 1.35, margin: '3px 0', color: tone ? TONE[tone] : DIM }}>{children}</div>;
+  return <div style={{ fontSize: 12, lineHeight: 1.35, margin: '3px 0', color: tone ? TONE[tone] : DIM }}>{children}</div>;
 }
 
 /** Tabs across the top of a panel (one row: the labels shrink to fit); a dot marks a tab that wants attention, a blue dot one that has just appeared, and a tab the player just touched glows briefly. */
@@ -33,7 +33,7 @@ export function Tabs<T extends string>({ tabs, value, set }: { tabs: Array<[T, s
 
 function TabButton({ id, label, alert, fresh, on, set }: { id: string; label: string; alert?: Tone; fresh?: boolean; on: boolean; set: () => void }) {
   const flash = useFlash(`tab:${id}`);
-  return <button onClick={set} data-flash={flash} data-tab={id} style={{ flex: '1 1 auto', padding: '5px 3px', border: 0, borderBottom: `2px solid ${on ? '#d8c9a0' : 'transparent'}`, background: 'transparent', color: on ? '#fff' : DIM, cursor: 'pointer', fontSize: 11, fontWeight: on ? 600 : 400, whiteSpace: 'nowrap' }}>
+  return <button onClick={set} data-flash={flash} data-tab={id} style={{ flex: '1 1 auto', padding: '5px 3px', border: 0, borderBottom: `2px solid ${on ? '#d8c9a0' : 'transparent'}`, background: 'transparent', color: on ? '#fff' : DIM, cursor: 'pointer', fontSize: 12, fontWeight: on ? 600 : 400, whiteSpace: 'nowrap' }}>
     {label}{alert && <span style={{ display: 'inline-block', width: 6, height: 6, borderRadius: 3, background: TONE[alert], marginLeft: 3, verticalAlign: 'middle' }} />}
     {fresh && <span data-testid={`new-${id}`} title="New: this just became useful" aria-label="new" style={{ display: 'inline-block', width: 7, height: 7, borderRadius: 4, background: '#6fb7ff', marginLeft: 3, verticalAlign: 'middle', boxShadow: '0 0 0 2px rgba(111,183,255,0.3)' }} />}
   </button>;
@@ -60,10 +60,10 @@ export function Item({ name, cost, sub, on, off, next, title, click, flashKey }:
   const flash = useFlash(flashKey);
   return <button disabled={!!off} data-flash={flash} title={off ?? title} onClick={click} style={{ textAlign: 'left', padding: '5px 8px', borderRadius: 6, border: next && !on ? '1px solid #d8c9a0' : '1px solid transparent', cursor: off ? 'not-allowed' : 'pointer', background: on ? '#d8c9a0' : next ? 'rgba(216,201,160,0.14)' : 'rgba(255,255,255,0.05)', color: on ? '#1c1d18' : '#eee' }}>
     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6, opacity: off ? 0.4 : 1 }}><span>{name}</span><span style={{ fontVariantNumeric: 'tabular-nums' }}>{cost}</span></div>
-    {off ? <div style={{ fontSize: 11, color: '#e8b070' }}>{off}</div>
+    {off ? <div style={{ fontSize: 12, color: '#e8b070' }}>{off}</div>
       : <>
-        {sub && <div style={{ fontSize: 11, opacity: 0.65 }}>{sub}</div>}
-        {next && !on && <div style={{ fontSize: 11, color: '#d8c9a0', fontWeight: 600 }}>▸ {next}</div>}
+        {sub && <div style={{ fontSize: 12, opacity: 0.65 }}>{sub}</div>}
+        {next && !on && <div style={{ fontSize: 12, color: '#d8c9a0', fontWeight: 600 }}>▸ {next}</div>}
       </>}
   </button>;
 }
@@ -80,9 +80,9 @@ export function Hint({ children, more, tone }: { children: ReactNode; more: Reac
 }
 
 /** Text held to two lines; the whole text is the tooltip and a click opens it. */
-export function Clamp({ children, text, full }: { children: ReactNode; /** The full text, for the tooltip. */ text?: string; /** Never cut it off (a stuck-work card must be read whole). */ full?: boolean }) {
+export function Clamp({ children, text, full, lines = 2 }: { children: ReactNode; /** Lines shown before it is cut (tap to read the rest). */ lines?: number; /** The full text, for the tooltip. */ text?: string; /** Never cut it off (a stuck-work card must be read whole). */ full?: boolean }) {
   const [open0, setOpen] = useState(false), open = open0 || !!full;
-  return <div title={open ? undefined : text} onClick={() => setOpen(!open0)} style={{ color: DIM, fontSize: FS.small, lineHeight: 1.35, cursor: full ? 'default' : 'pointer', ...(open ? {} : { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }) }}>{children}</div>;
+  return <div title={open ? undefined : text} onClick={() => setOpen(!open0)} style={{ color: DIM, fontSize: FS.small, lineHeight: 1.35, cursor: full ? 'default' : 'pointer', ...(open ? {} : { display: '-webkit-box', WebkitLineClamp: lines, WebkitBoxOrient: 'vertical', overflow: 'hidden' }) }}>{children}</div>;
 }
 
 /** A checklist line: a green tick or an open dot, a short label, one line of status, and one button when something is left to do. */

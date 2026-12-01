@@ -6,7 +6,7 @@
  */
 export const T = {
   font: { family: 'system-ui, -apple-system, "Segoe UI", sans-serif', mono: 'ui-monospace, Menlo, monospace',
-    fine: 11, sm: 12.5, body: 13.5, title: 15, display: 20 },   // the 5-step scale
+    fine: 12, sm: 12.5, body: 13.5, title: 15, display: 20 },   // the 5-step scale
   weight: { regular: 400, semi: 600, bold: 700 },
   lineHeight: { tight: 1.2, body: 1.35 },
   /** 4 px unit: gaps inside a row 8, padding inside a card 8 to 12, between cards 12, window edge 16. */

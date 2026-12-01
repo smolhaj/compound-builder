@@ -190,6 +190,12 @@ export const ColorGradingShader: {
       float vig = 1.0 - smoothstep(0.35, 0.95, length(vc) * 1.25);
       color *= mix(1.0, vig, uVignette);
 
+      // 7. Triangular dither, about one 8-bit step after the tone map and sRGB encode (scaled by the encode's slope, so it is the same size in
+      // the darks and the lights): breaks the stair-step bands in smooth sky gradients, overcast cloud and fog.
+      vec2 dp = gl_FragCoord.xy;
+      float dn = fract(sin(dot(dp, vec2(12.9898, 78.233))) * 43758.5453) + fract(sin(dot(dp + 17.31, vec2(12.9898, 78.233))) * 43758.5453) - 1.0;
+      color += dn * (1.6 / 255.0) * pow(max(color, vec3(0.002)), vec3(0.55));
+
       gl_FragColor = vec4(color, texel.a);
     }
   `,

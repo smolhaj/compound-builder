@@ -31,14 +31,14 @@ export function DayCard() {
   };
   const short = typeof window !== 'undefined' && window.innerHeight < 760;
   const fs = short ? 13 : 14;
-  const h3 = { fontSize: 11, letterSpacing: 2, textTransform: 'uppercase' as const, opacity: 0.7, margin: short ? '6px 0 2px' : '8px 0 3px', fontFamily: 'system-ui, sans-serif' };
+  const h3 = { fontSize: 12, letterSpacing: 2, textTransform: 'uppercase' as const, opacity: 0.7, margin: short ? '6px 0 2px' : '8px 0 3px', fontFamily: 'system-ui, sans-serif' };
   const stepBtn = { marginLeft: 6, padding: '1px 9px', borderRadius: 4, border: '1px solid #1d1b16', background: 'transparent', cursor: 'pointer', fontFamily: 'system-ui, sans-serif', fontSize: 12 } as const;
   return (
     <div role="dialog" aria-label="The day it happened" style={{ position: 'fixed', inset: 0, background: 'rgba(8,8,6,0.62)', alignItems: 'center', justifyContent: 'center', zIndex: 14, padding: short ? 8 : 16, display: hidden ? 'none' : 'flex' }}>
       <div data-testid="day-card" style={{ background: '#ece4d0', color: '#1d1b16', width: 600, maxWidth: '100%', maxHeight: '100%', display: 'flex', flexDirection: 'column', borderRadius: 3, boxShadow: '0 12px 50px rgba(0,0,0,0.65)', fontFamily: serif, overflow: 'hidden' }}>
         <div style={{ textAlign: 'center', borderBottom: '3px double #1d1b16', padding: short ? '8px 22px 4px' : '12px 26px 6px', flex: '0 0 auto' }}>
           <div style={{ fontSize: short ? 20 : 24, fontWeight: 700, letterSpacing: 1, lineHeight: 1.1 }}>{c.masthead}</div>
-          <div style={{ fontSize: 11, letterSpacing: 2, textTransform: 'uppercase', opacity: 0.7 }}>{c.date} · The day it happened</div>
+          <div style={{ fontSize: 12, letterSpacing: 2, textTransform: 'uppercase', opacity: 0.7 }}>{c.date} · The day it happened</div>
         </div>
         <div data-testid="day-card-body" style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: short ? '2px 22px 6px' : '4px 26px 8px' }}>
           <div style={{ fontSize: short ? 22 : 25, fontWeight: 700, lineHeight: 1.15, margin: '8px 0 3px' }}>{c.headline}</div>

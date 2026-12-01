@@ -21,6 +21,6 @@ export function CommunityPanel() {
     {watch
       ? <button style={btn(false)} title="Leaving costs a little goodwill" onClick={() => { const w = useGameStore.getState().leaveRoadWatch(); if (w) alert(w); }}>Leave the watch</button>
       : <button style={{ ...btn(), opacity: wwhy ? 0.55 : 1 }} disabled={!!wwhy} title={wwhy ?? `${usd(WATCH.SETUP_USD)} for radios, batteries and the sign, then ${usd(WATCH.MONTHLY_USD)} a month while the banks work`} onClick={() => { const w = useGameStore.getState().foundRoadWatch(); if (w) alert(w); }}>Start a road watch · {usd(WATCH.SETUP_USD)}{wwhy ? ` · ${wwhy}` : ''}</button>}
-    <div style={{ fontSize: 11, color: DIM }}>A private patrol and a fortress look can cool a neighborhood; the watch is the other way to buy minutes.</div>
+    <div style={{ fontSize: 12, color: DIM }}>A private patrol and a fortress look can cool a neighborhood; the watch is the other way to buy minutes.</div>
   </Group>;
 }

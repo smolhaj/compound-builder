@@ -17,10 +17,11 @@ const withGame = (mut: (g: ReturnType<typeof newGame>) => void = () => undefined
 };
 
 describe('layout A top bar (server-rendered)', () => {
-  it('renders the clock, the speed buttons, all nine chips and the menu', () => {
+  it('renders the clock, the speed buttons, the seven chips and the menu (defense folds into threat, mood and fuel share one)', () => {
     withGame();
     const html = render();
-    for (const id of ['threat', 'cash', 'food', 'water', 'power', 'needs', 'defense', 'morale', 'fuel']) expect(html, id).toContain(`data-chip="${id}"`);
+    for (const id of ['threat', 'cash', 'food', 'water', 'power', 'needs', 'morale']) expect(html, id).toContain(`data-chip="${id}"`);
+    for (const id of ['defense', 'fuel']) expect(html, id).not.toContain(`data-chip="${id}"`);
     expect(html).toContain('data-testid="top-menu"'); expect(html).toContain('aria-label="Game speed"'); expect(html).toContain('data-testid="top-clock"');
     expect(html).not.toContain('data-chip="debt"');
   });
