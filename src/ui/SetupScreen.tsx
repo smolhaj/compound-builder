@@ -163,6 +163,7 @@ export function SetupScreen() {
         <div style={{ padding: '4px 24px 16px', overflowY: 'auto', flex: 1 }}>
           {step === 0 && <>
             <H>Where to look for land</H>
+            <div data-testid="setup-hint-1" style={{ fontSize: 12.5, color: C.dim, marginBottom: 8 }}>Step 1 of 3. The region sets the weather, the storms and what land costs. You can buy more land nearby later.</div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: 10, alignItems: 'start' }}>
               {REGION_IDS.map(id => {
                 const r = REGIONS[id], ok = PLAYABLE.has(id);
@@ -170,7 +171,7 @@ export function SetupScreen() {
                 const winter = r.cold >= 1.25 ? 'Bitter' : r.cold >= 0.9 ? 'Cold' : r.cold >= 0.5 ? 'Mild' : 'Short, mild';
                 return (
                   <button key={id} data-testid={`region-${id}`} aria-pressed={on} style={tile(on, !ok)} onClick={() => ok && (setRegion(id), setLotId(null))}
-                    title={ok ? `${r.name}: land ${usd(lo)} to ${usd(hi)}/acre, frost-free ${month(r.frost[0])} to ${month(r.frost[1])}, ${winter.toLowerCase()} winters (lows ${r.janLowF}°F), storms: ${stormList(r)}. Tap for all the numbers.` : 'This region\'s world is still being built'}>
+                    title={ok ? `${r.name}: land ${usd(lo)} to ${usd(hi)}/acre, frost-free ${month(r.frost[0])} to ${month(r.frost[1])}, ${winter.toLowerCase()} winters (lows ${r.janLowF}°F), storms: ${stormList(r)}. Click for all the numbers.` : 'This region\'s world is still being built'}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
                       <span style={{ fontWeight: 700, fontSize: 15 }}>{r.name}</span>
                       {!ok && <span style={{ fontSize: 12, color: C.dim }}>coming</span>}
@@ -194,6 +195,7 @@ export function SetupScreen() {
 
           {step === 1 && <>
             <H>How the family will live</H>
+            <div data-testid="setup-hint-2" style={{ fontSize: 12.5, color: C.dim, marginBottom: 8 }}>Step 2 of 3. Pick how the family lives (it sets your savings), then scroll down to choose a parcel from the listings. The land and the house on it come out of those savings.</div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 8, marginBottom: 6, alignItems: 'start' }}>
               {(['fulltime', 'independent', 'weekend'] as Lifestyle[]).map(id => {
                 const L = LIFESTYLE[id];
@@ -246,6 +248,7 @@ export function SetupScreen() {
           </>}
 
           {step === 2 && <>
+            <div data-testid="setup-hint-3" style={{ fontSize: 12.5, color: C.dim, marginTop: 6 }}>Step 3 of 3. Look over the family (a job sets each adult's skills and pay), pick how the game plays and how hard it is, then start. The clock begins paused.</div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '14px 0 8px', gap: 8, flexWrap: 'wrap' }}>
               <span style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.8, color: C.dim }}>The family · {HOUSEHOLD_NAME[household]}</span>
               <span style={{ display: 'flex', gap: 6 }}>
@@ -278,7 +281,7 @@ export function SetupScreen() {
               })}
             </div>
             {pool.length > 0 && <div data-testid="setup-kin" style={{ marginTop: 10 }}><Group id="setup.kin" title="Extended family (optional)" defaultOpen={false} extra={brought.length ? `${brought.length} of ${pool.length} coming` : `${pool.length} in town`}>
-              <div style={{ fontSize: 12, color: C.dim, marginBottom: 6 }}>Tap a relative to bring them along: savings in, a bed to find, medicine to refill. <button style={moreBtn} onClick={() => setKinMore(!kinMore)}>{kinMore ? 'less' : 'more'}</button>
+              <div style={{ fontSize: 12, color: C.dim, marginBottom: 6 }}>Click a relative to bring them along: savings in, a bed to find, medicine to refill. <button style={moreBtn} onClick={() => setKinMore(!kinMore)}>{kinMore ? 'less' : 'more'}</button>
                 {kinMore && <div style={{ marginTop: 2 }}>The old bring Social Security and a pension while the banks work, and do best in a guest house or a cottage of their own.</div>}</div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 8 }}>
                 {pool.map(p => {

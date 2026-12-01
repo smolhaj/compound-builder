@@ -43,6 +43,9 @@ export const GOAL_IDS: readonly GoalId[] = ['roof', 'water', 'food', 'power', 'd
 /** 'todo': there is something to do now. 'underway': placed, and only time (or nothing you can speed up) is left. 'done'. */
 export type GoalStatus = 'todo' | 'underway' | 'done';
 
+/** Under the starter button: it only proposes; nothing is placed or spent until you press Place all. */
+export const STARTER_NOTE = 'It shows a plan for the roof, water and power with the cost first. Nothing is placed until you press Place all, and you can change the plan first.';
+
 /** The one primary button: a normal suggestion action, or the starter-compound proposal (the HUD opens it). */
 export type GoalAct = { type: 'starter' } | SuggestionAct;
 
@@ -272,7 +275,7 @@ function look(s: GameState, id: GoalId, ops: Map<OpId, OpItem>, nudge: ReturnTyp
   if (base.met) return base;
   if (op.done) return base;
   // nothing of your own on the land yet and the starter proposal still has something to say: that one click does the right thing for the whole first hour
-  if (!anyOwnPlaced(s) && starterFits(s) && id !== 'fence') return { ...base, act: { label: 'Lay out a starter compound', act: { type: 'starter' } } };
+  if (!anyOwnPlaced(s) && starterFits(s) && id !== 'fence') return { ...base, act: { label: 'Lay out a starter compound', act: { type: 'starter' }, note: STARTER_NOTE } };
   if (placed) {
     const o = order();
     if (o) return { ...base, act: o };
@@ -291,7 +294,7 @@ function look(s: GameState, id: GoalId, ops: Map<OpId, OpItem>, nudge: ReturnTyp
     return { ...base, ...(et ? { line: `${base.line} ${et.line}.` } : {}), ...(kind ? { act: { label: `Stake a ${adv?.name ?? (kind === 'cottage' ? 'cottage' : 'cabin')} (~${usd(kitCost(s, kind))}${adv ? `, ${pluralize(adv.beds, 'bed')}` : ''})`, act: { type: 'stake' as const, kind }, ...(buildOff(s, kind) ? { off: buildOff(s, kind)! } : {}) } } : op.act ? { act: { label: op.act.label, act: op.act.act } } : {}) };
   }
   if (id === 'fence') {
-    if (!anyOwnPlaced(s) && starterFits(s)) return { ...base, act: { label: 'Lay out a starter compound', act: { type: 'starter' } } };
+    if (!anyOwnPlaced(s) && starterFits(s)) return { ...base, act: { label: 'Lay out a starter compound', act: { type: 'starter' }, note: STARTER_NOTE } };
     const kind = (['woven_wire', 'barbed_wire', 'split_rail'] as const).find(k => !perimeterOff(s, k));
     if (kind) return { ...base, act: { label: `Draw a ${PERIMETER[kind].name.replace(/ \(.*\)/, '').toLowerCase()} around the house (about ${usd(costPer100m(kind) * 30.48 / 100)} per 100 ft)`, act: { type: 'tool', tool: `fence:${kind}` } } };
     return { ...base, act: { label: 'Open Defense: walls and gates', act: { type: 'open', right: 'defense' } } };
