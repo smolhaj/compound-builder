@@ -115,3 +115,31 @@ Balance harness, 45 games (indices 0 to 44, `CARDS_STRESS=1`): no card bug, no s
 4. **Swaps are unbounded income of goodwill:** 17,571 swaps (about 730 a game) as every household offers one a week; no stuck state, but the favor ledger never goes deep enough to reach a grudge by itself.
 5. **Chain asks stay rare:** 5 asks in 24 long games, all in settled years;  The survival cards are exercised (16 famine cards, 23 levers) but each is one a year at most.
 6. No NaN, impossible state or stuck loop was found by the new invariants (`cardInvariants`: weekly debt, stuck cards, ledger and disposition ranges, chain inventory, route limits, autopilot totals). Only 18 and 45 games, so not proven absent.
+
+## 8. Addendum 2026-12-02 (later): the ask-stakes ceiling and the standing-order cap
+
+Owner decisions after section 7 findings 2 and 3. Both changes are constants and one formula in pure sim code; no state field changed (no save bump).
+
+**Changes.**
+1. `weekAsk.SCALE_MAX` 8 -> **3** (the ceiling of `stakeScale`; reached at about $97k of holdings, cash plus a quarter of what the buildings cost new). At the starting purse and for any poor place the scale is unchanged (1 up to about $37k, then 1.0 to 3.0). Cozy still rises a third as fast.
+2. Standing orders (`tradeChains.ts`): a household can spare `ROUTE_SPARE_PER_DAY` = 0.006 of `SPARE_PER_MEMBER` ($400), i.e. **$2.40 per member per day**, times the days between runs (it was one lump of $400 a head per run, so a weekly order could take $400 a head every week; and a good dearer than that always sold at the one-unit floor). A run takes the whole units that fit plus one more with the odds of the fraction left (seeded, `hash01`), so lumber ($650 a bundle) sells now and then rather than every run. Order form and run use the same number (`routeProblem` takes the interval).
+
+**Method.** Long game, 10 years, seeds 41 to 64 (24 games, one process per variant, `PLAYTEST=long LONG_YEARS=10`, card bot on), identical seeds and code except the constant. "Spend" is the card bot's cash moved at the weekly ask (`cash weekly` in the Cards column), "sold" is `chains.sold`.
+
+| variant | wipes (of 24) | people alive at 10 y | ask spend, all 24 games | ask spend, the 13 games that spent $100k+ before | trade sold, all 24 | orders added (dropped) |
+|---|---|---|---|---|---|---|
+| before (8x, old orders) | 13 | 59 | $2.77M | $2.32M | $3.78M ($157k a game) | 256 (211) |
+| 4x + order cap | 15 | 50 | $2.35M (-15%) | $1.95M (-16%) | $0.59M | 198 (147) |
+| **3x + order cap (chosen)** | 15 | 51 | $2.07M (-25%) | $1.71M (-26%) | $0.59M ($25k a game) | 200 (148) |
+| 2.5x + order cap | 13 | 64 | $1.75M (-37%) | $1.44M (-38%) | $0.61M | 207 (151) |
+| 2x + order cap | 13 | 64 | $1.52M (-45%) | $1.25M (-46%) | $0.61M | 208 (150) |
+
+Trade income is now **$0 to about $60k per game, $25k on average** (before: $65k to $360k). Seed 47 alone (the $445k case): ask spend $463k (8x), $435k (4x), $357k (3x), $244k (2x) with trade sold falling from $247k to $29k.
+
+**Reading.**
+- Halving the ask spend is not reachable by the ceiling alone: the bot spends down to a few thousand dollars, so wealth (and the scale) sits below the cap for most of a game, and a place with real cash survives longer and so answers more asks. 3x cuts spend a quarter; 2x about 45%. The dial is one constant (`SCALE_MAX`); 3 is the owner's range and what is shipped, 2.5 or 2 is the next step if the owner still wants it halved. Poor places never feel it.
+- Wipes: 13 (before), 15 (4x and 3x), 13 (2.5x and 2x). That is not monotone in the cap, so it is dice (a raid fight diverges the whole game once cash differs: seed 56 was lost to "2 killed in a fight" in 2029 at 3x, 2.5x and 2x, seed 50 lost three people at 3x), not a cliff; both the cap and the order change are mild early (orders still sell $2.40 a head a day from the first run). Same caveat as section 7: 24 games.
+- Orders dropped stay about three in four (three no-shows or shortfalls): that is the card bot's over-commitment, unchanged by this.
+- No new stuck state: `cardInvariants` found nothing in any of the five runs (the long test asserts no bugs).
+
+**Not verified.** Early-game trade value for a human player (only the bot orders); balance harness `scripts/balance.test.ts` was not re-run for this change (the ask cap and the order cap are outside the opening weeks); wipes difference 13 vs 15 not explained beyond the seed-56 chain.

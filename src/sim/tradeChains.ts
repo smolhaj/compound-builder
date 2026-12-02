@@ -334,13 +334,23 @@ export function reliability(s: GameState, n: Neighbor): number {
   return Math.max(0.3, Math.min(0.98, p));
 }
 
-/** Most the household can pay in one run, in units of the good (a household can only spare so much). */
-function capQty(s: GameState, n: Neighbor, g: Sellable): number {
-  return Math.max(1, Math.floor(SPARE_PER_MEMBER * n.members / (quote(s, g).value * payShare(n))));
+/** A household's spare cash for a standing order, per member per day (2026-12-02 cap: trade stays a supplement; it was one lump of SPARE_PER_MEMBER a run, so a weekly order could drain $400 a head every week). */
+export const ROUTE_SPARE_PER_DAY = 0.006;
+/** How many units of the good the household can spare on a run, fractional: its spare per day times the days between runs, over the price. */
+const spareUnits = (s: GameState, n: Neighbor, g: Sellable, every: number): number =>
+  SPARE_PER_MEMBER * ROUTE_SPARE_PER_DAY * every * n.members / (quote(s, g).value * payShare(n));
+/** Most the household can pay in one run, in whole units (at least one for the order form). */
+function capQty(s: GameState, n: Neighbor, g: Sellable, every: number): number {
+  return Math.max(1, Math.ceil(spareUnits(s, n, g, every) - 1e-9));
+}
+/** What it really takes on this run: the whole units it can spare, plus one more with the odds of the fraction left over (seeded), so a good dearer than the household's spare sells now and then, not every run. */
+function runQty(s: GameState, n: Neighbor, g: Sellable, every: number, key: string): number {
+  const f = spareUnits(s, n, g, every), whole = Math.floor(f);
+  return whole + (hash01(`${key}:cap`, s.seed) < f - whole ? 1 : 0);
 }
 
 /** Why a route cannot be set up (null: it can). */
-export function routeProblem(s: GameState, nid: string, g: Sellable, qty: number): string | null {
+export function routeProblem(s: GameState, nid: string, g: Sellable, qty: number, every: number = 7): string | null {
   const n = s.neighbors.find(x => x.id === nid);
   if (!n || n.status !== 'home' || n.members <= 0) return 'Nobody is home there.';
   if (isHostile(s, nid) || n.disposition < 10) return `${word(n)} do not trust you enough for a standing order.`;
@@ -348,11 +358,11 @@ export function routeProblem(s: GameState, nid: string, g: Sellable, qty: number
   const c = chainsOf(s);
   if (c.routes.length >= MAX_ROUTES) return `Most ${MAX_ROUTES} standing orders at once.`;
   if (c.routes.some(r => r.nid === nid && r.good === g)) return 'You already supply them with that.';
-  if (!(qty >= 1) || qty > capQty(s, n, g)) return `${word(n)} can take up to ${capQty(s, n, g)} at a time.`;
+  if (!(qty >= 1) || qty > capQty(s, n, g, every)) return `${word(n)} can take up to ${capQty(s, n, g, every)} at a time.`;
   return null;
 }
 export function addRoute(s: GameState, nid: string, g: Sellable, qty: number, every: number): string | null {
-  const why = routeProblem(s, nid, g, qty);
+  const why = routeProblem(s, nid, g, qty, every);
   if (why) return why;
   const c = chainsOf(s), n = s.neighbors.find(x => x.id === nid)!;
   c.routes.push({ id: `r${c.nextRoute++}`, nid, good: g, qty, every, due: dayIndex(s.clock.t) + every, late: 0, short: 0, runs: 0, last: 'Not yet run.' });
@@ -408,7 +418,8 @@ export function chainsDay(s: GameState): string[] {
       continue;
     }
     r.short = 0;
-    const cap = capQty(s, n, r.good), deliver = Math.min(q, cap);
+    const cap = runQty(s, n, r.good, r.every, `${r.id}:${day}`), deliver = Math.min(q, cap);
+    if (deliver < 1) { r.due = day + r.every; r.last = `${word(n)} had no cash to spare this time.`; continue; }
     take(s, r.good, deliver);
     const paid = pay(s, n, r.good, deliver);
     n.disposition = Math.min(100, n.disposition + 0.4);
