@@ -30,7 +30,7 @@ export interface RuinSpec {
 
 export const RUINS: Record<RuinKind, RuinSpec> = {
   fallout: {
-    tree: [0.055, 0.053, 0.05], ground: [0.13, 0.125, 0.115], snowKill: 1, overlay: { scorch: 0.2, snow: 0, freeze: 0, dead: 1 },
+    tree: [0.075, 0.059, 0.045], ground: [0.13, 0.125, 0.115], snowKill: 1, overlay: { scorch: 0.2, snow: 0, freeze: 0, dead: 1 },
     sky: { cloud: 1, fog: 0.38, haze: 0.8, ash: 0.55, ashColor: [0.5, 0.49, 0.47], ashCover: 0.7, dim: 0.5, skyTint: [0.42, 0.40, 0.36], skyAmt: 0.92, cast: [1.03, 1.0, 0.96], sat: 0.6, contrast: -0.04,
       fireGlow: 0.95, smoke: 0.55, townGlow: 0, nightGlow: [0.07, 0.032, 0.012], nightLift: 0.25, sunLower: 0.25 },
   },
