@@ -49,6 +49,7 @@ import { TrialReadRows } from './PeopleDepthCards';
 import { RoadSection } from './RoadPanel';
 import { NewcomersPanel } from './NewcomersPanel';
 import { HouseRulesPanel } from './HouseRulesPanel';
+import { GovernancePanel } from './GovernancePanel';
 import { ChainAsk, SeasonWork, LastResort } from './MoneyPanel';
 import { COMFORT, comfortMonthly, comfortTier, hasEstate } from '../sim/estate';
 import { originLabel } from '../sim/newcomers';
@@ -446,7 +447,7 @@ export function Hud() {
             <Page id="dogs"><DogsPanel game={game} /></Page>
             <Page id="kin"><KinPanel /></Page>
             <Page id="kin"><NewcomersPanel /></Page>
-            <Page id="home"><HouseRulesPanel /></Page>
+            <Page id="home"><HouseRulesPanel /><GovernancePanel /></Page>
             {!A && <RoadSection />}
             <Page id="home"><HousingPanel /></Page>
             <Page id="home"><QuartersPanel /></Page>

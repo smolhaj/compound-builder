@@ -29,6 +29,7 @@ import { KIT } from '../game/buildkit/kit';
 import { dayIndex, type GameState } from './state';
 import { pluralize } from './words';
 import { domeAirLine } from './dome/live';
+import { governanceNote } from './governance';
 
 export type BoardTone = 'good' | 'warn' | 'bad';
 /** What a board button does (the HUD handles these four): open a right-hand tab, select a building, arm a kit piece, open the Shop. */
@@ -135,8 +136,9 @@ export function compoundBoard(s: GameState, drive?: readonly Pt[]): CompoundBoar
   // morale: the average of those at home, and how many are struggling
   { const avg = alive.length ? alive.reduce((a, x) => a + x.morale, 0) / alive.length : 0;
     const m = moodSummary(s);
-    const tone: BoardTone = avg < BOARD.moraleBad || m.breaking > 0 ? 'bad' : avg < BOARD.moraleWarn || m.struggling.length > 0 ? 'warn' : 'good';
-    const value = `${Math.round(avg)} of 100${m.struggling.length ? `, ${m.struggling.length} struggling` : ''}`;
+    const gov = governanceNote(s);
+    const tone: BoardTone = avg < BOARD.moraleBad || m.breaking > 0 || gov?.tone === 'bad' ? 'bad' : avg < BOARD.moraleWarn || m.struggling.length > 0 || gov ? 'warn' : 'good';
+    const value = `${Math.round(avg)} of 100${m.struggling.length ? `, ${m.struggling.length} struggling` : ''}${gov ? `; ${gov.text}` : ''}`;
     vitals.push({ id: 'morale', label: 'Morale', value, tone, n: Math.round(avg), open: open('family'), fix: undefined }); }
 
   // defense gaps: failing checks, red before amber
