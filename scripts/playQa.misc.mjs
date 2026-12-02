@@ -9,7 +9,7 @@ export async function play(A) {
     await page.evaluate(() => window.__cb.game.getState().advance(10));
     const s = await st();
     if (s.pending && s.pendKind === 'shelter') { found = true; note('shelter card day ' + s.day); await scanText('shelter card'); await shot('shelter-card'); note('CARD: ' + (await body(700))); }
-    else if (s.pending || s.cutscene || s.aftermath || s.card) await handleGate(s, { stance: () => [/^Turn them away/, /^Hide/, /^Parley/], shotGate: () => false });
+    else if (s.pending || s.cutscene || s.aftermath || s.card) await handleGate(s, { stance: () => [/^Turn them away/, /^Hide(?! panels)/, /^Parley/], shotGate: () => false });
   }
   if (SKIP5) {} else if (!found) issue('no shelter card in 800 days');
   else {

@@ -13,7 +13,7 @@
  * Succession (`successionDay`): when the head of the family (the eldest living adult) dies, every favor and debt halves; old grievances pass
  * down smaller. No peacetime swap day (the owner said no). A standing, powered arcology keeps the thieves out (`domeImmune`). Pure, seeded.
  */
-import { familyLabel } from './words';
+import { familyLabel, countOf } from './words';
 import { mulberry32 } from './rng';
 import { barterPrices, have, move, type Good, type StockGood } from './barter';
 import type { Neighbor } from './encounters';
@@ -101,7 +101,7 @@ function takeThing(s: GameState, h: HouseLedger, pickAnimal: boolean): { text: s
     const q = Math.min(Math.floor(have(s, g)), Math.max(1, Math.floor(cap / Math.max(1, p[g]))));
     if (q <= 0) continue;
     move(s, g as Good, -q);
-    return { text: `${q} ${g === 'canned' ? 'cases of canned food' : g === 'fuel' ? 'cans of fuel' : g === 'firewood' ? 'face cords of firewood' : 'sacks of staples'}`, value: q * p[g] };
+    return { text: countOf(q, g === 'canned' ? 'cases of canned food' : g === 'fuel' ? 'cans of fuel' : g === 'firewood' ? 'face cords of firewood' : 'sacks of staples'), value: q * p[g] };
   }
   return { text: '', value: 0 };
 }

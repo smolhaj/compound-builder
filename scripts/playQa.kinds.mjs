@@ -5,7 +5,7 @@ export async function play(A) {
   const { page, st, shot, note, issue, wizard, run, scanText } = A;
   const KINDS = (process.env.KINDS ?? 'nuclear,ash_winter,asteroid,civil_war,lawless,invasion,zombies,bioweapon,solar_flare,financial,pandemic,grid_down,drought,wildfire,cyberattack,unknown').split(',');
   const DIFFS = (process.env.DIFFS ?? 'Standard').split(',');
-  const policy = { stance: c => c.pendKind === 'arrival' || c.pendKind === 'refugees' ? [/^Take them in/, /^Open the house/] : [/^Open the house/, /^Defend/, /^Hide/, /^Parley/, /^Warn off/], shotGate: () => false };
+  const policy = { stance: c => c.pendKind === 'arrival' || c.pendKind === 'refugees' ? [/^Take them in/, /^Open the house/] : [/^Open the house/, /^Defend/, /^Hide(?! panels)/, /^Parley/, /^Warn off/], shotGate: () => false };
   const regions = ['Appalachia', 'Mountain West', 'Great Plains', 'Pacific Northwest', 'Desert Southwest', 'New England'];
   let k = 0;
   for (const kind of KINDS) {

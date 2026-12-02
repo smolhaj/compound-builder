@@ -264,8 +264,16 @@ export function Hud() {
   const [lastFocus, setLastFocus] = useState<typeof g.hudFocus>(g.hudFocus);
   if (g.hudFocus !== lastFocus) {
     setLastFocus(g.hudFocus);
-    if (g.hudFocus) { setRightTab(g.hudFocus.right); if (g.hudFocus.supplies) { setSuppliesTab(g.hudFocus.supplies); if (w.layout === 'a') useDrawerStore.getState().setPage('supplies', g.hudFocus.supplies === 'farm' ? 'season' : 'stores'); } }
+    if (g.hudFocus) { setRightTab(g.hudFocus.right); if (g.hudFocus.supplies) setSuppliesTab(g.hudFocus.supplies); }
   }
+  // (the drawer store is another store: it is updated after the render, not during it)
+  const focusSeen = useRef(g.hudFocus);
+  useEffect(() => {
+    if (focusSeen.current === g.hudFocus) return;
+    focusSeen.current = g.hudFocus;
+    const sup = g.hudFocus?.supplies;
+    if (sup && w.layout === 'a') useDrawerStore.getState().setPage('supplies', sup === 'farm' ? 'season' : 'stores');
+  }, [g.hudFocus, w.layout]);
   // First-hour HUD (sim/tabReveal.ts): right-hand tabs appear as they become relevant; "Show all tabs" brings them all back
   const feel = useFeelStore();
   const revealedSet = new Set<RightTab>(feel.revealed);

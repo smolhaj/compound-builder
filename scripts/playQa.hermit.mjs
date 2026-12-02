@@ -1,7 +1,7 @@
 import { playWith } from './playQa.generic.mjs';
 /** Sweep 1: Hermit. Tiny, off-grid, self-sufficient, minimal defense: say no to everyone, hide when they come. */
 export async function play(A) {
-  const policy = { stance: c => c.pendKind === 'arrival' || c.pendKind === 'refugees' || /kin/.test(c.pendKind ?? '') || c.pendKind === 'shelter' ? [/^Send them on/, /^Turn them away/, /^Warn off/] : c.pendKind === 'trader' ? [/^Trade/, /^Parley/] : [/^Hide/, /^Parley/, /^Warn off/, /^Pay/, /^Defend/], shotGate: r => r <= 2 };
+  const policy = { stance: c => c.pendKind === 'arrival' || c.pendKind === 'refugees' || /kin/.test(c.pendKind ?? '') || c.pendKind === 'shelter' ? [/^Send them on/, /^Turn them away/, /^Warn off/] : c.pendKind === 'trader' ? [/^Trade/, /^Parley/] : [/^Hide(?! panels)/, /^Parley/, /^Warn off/, /^Pay/, /^Defend/], shotGate: r => r <= 2 };
   await playWith(A, {
     continues: 0, name: 'hermit',
     each: async (s) => { if (s.alive < (globalThis.__lastAlive ?? 99)) { globalThis.__lastAlive = s.alive; const d = await A.page.evaluate(() => { const g = window.__cb.game.getState().game; return { ending: g.ending ?? null, ppl: g.personState.map(p => ({ died: p.needs.died, left: p.needs.left, taken: p.needs.taken, h: Math.round(p.needs.health), hu: Math.round(p.needs.hunger) })), log: (g.log ?? []).slice(-6).map(l => l.text) }; }); A.note('ALIVE DROP ' + s.alive + ' day ' + s.day + ' ' + JSON.stringify(d).slice(0, 900)); } }, policy, winterAt: 330, logEvery: 90,
