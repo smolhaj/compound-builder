@@ -23,16 +23,29 @@ export function boxOf(st: Pick<Structure, 'kind' | 'x' | 'z' | 'rot'>): { x0: nu
   return def ? footprint(def, st.x, st.z, st.rot, false) : { x0: st.x - 0.6, z0: st.z - 0.6, x1: st.x + 0.6, z1: st.z + 0.6 };
 }
 
-/** The face of a building that looks toward a point: the point on its wall, the yaw of the outward normal and the face's length. */
-export function faceToward(box: { x0: number; z0: number; x1: number; z1: number }, px: number, pz: number): { x: number; z: number; face: number; w: number } {
+/** The footprint with the porch or front yard cells included (marks never go on a face that has a porch standing in front of it). */
+export function fullBoxOf(st: Pick<Structure, 'kind' | 'x' | 'z' | 'rot'>): { x0: number; z0: number; x1: number; z1: number } {
+  const def = KIT[st.kind];
+  return def ? footprint(def, st.x, st.z, st.rot, true) : boxOf(st);
+}
+
+type Box = { x0: number; z0: number; x1: number; z1: number };
+
+/**
+ * The face of a building that looks toward a point: the point on its wall, the yaw of the outward normal and the face's length. `full` is the footprint with
+ * the porch; a face the porch stands in front of is skipped (the next face that looks nearest the point is used).
+ */
+export function faceToward(box: Box, px: number, pz: number, full: Box = box): { x: number; z: number; face: number; w: number } {
   const cx = (box.x0 + box.x1) / 2, cz = (box.z0 + box.z1) / 2, hx = (box.x1 - box.x0) / 2 || 0.5, hz = (box.z1 - box.z0) / 2 || 0.5;
-  const dx = px - cx, dz = pz - cz;
-  if (Math.abs(dx) / hx > Math.abs(dz) / hz) {
-    const sx = dx >= 0 ? 1 : -1;
-    return { x: sx > 0 ? box.x1 : box.x0, z: Math.max(box.z0 + 0.15, Math.min(box.z1 - 0.15, pz)), face: Math.atan2(sx, 0), w: box.z1 - box.z0 };
-  }
-  const sz = dz >= 0 ? 1 : -1;
-  return { x: Math.max(box.x0 + 0.15, Math.min(box.x1 - 0.15, px)), z: sz > 0 ? box.z1 : box.z0, face: Math.atan2(0, sz), w: box.x1 - box.x0 };
+  const dx = (px - cx) / hx, dz = (pz - cz) / hz;
+  const eps = 0.05, mz = Math.max(0.15, (box.z1 - box.z0) * 0.25), mx = Math.max(0.15, (box.x1 - box.x0) * 0.25);   // (a mark sits well in from the corners, clear of the porch)
+  const faces = [
+    { s: dx, ok: full.x1 <= box.x1 + eps, f: () => ({ x: box.x1, z: Math.max(box.z0 + mz, Math.min(box.z1 - mz, pz)), face: Math.PI / 2, w: box.z1 - box.z0 }) },
+    { s: -dx, ok: full.x0 >= box.x0 - eps, f: () => ({ x: box.x0, z: Math.max(box.z0 + mz, Math.min(box.z1 - mz, pz)), face: -Math.PI / 2, w: box.z1 - box.z0 }) },
+    { s: dz, ok: full.z1 <= box.z1 + eps, f: () => ({ x: Math.max(box.x0 + mx, Math.min(box.x1 - mx, px)), z: box.z1, face: 0, w: box.x1 - box.x0 }) },
+    { s: -dz, ok: full.z0 >= box.z0 - eps, f: () => ({ x: Math.max(box.x0 + mx, Math.min(box.x1 - mx, px)), z: box.z0, face: Math.PI, w: box.x1 - box.x0 }) },
+  ].sort((a, b) => b.s - a.s);
+  return (faces.find(f => f.ok) ?? faces[0]).f();
 }
 
 const nameOf = (st: Structure): string => `the ${st.kind.replace(/_/g, ' ')}`;
@@ -52,7 +65,7 @@ const marked = (s: GameState, kind: 'scorch' | 'pocks', st: Structure): boolean 
 /** Soot on a building's wall on the side of a point (a fire put out, a blast against it). */
 export function addScorch(s: GameState, st: Structure, px: number, pz: number): boolean {
   if (marked(s, 'scorch', st)) return false;
-  const f = faceToward(boxOf(st), px, pz);
+  const f = faceToward(boxOf(st), px, pz, fullBoxOf(st));
   return !!pushDamage(s, { kind: 'scorch', x: f.x, z: f.z, face: f.face, w: f.w, structure: st.id, hours: 6, bill: {}, what: nameOf(st) });
 }
 
@@ -89,7 +102,7 @@ export function layRaidMarks(s: GameState, battle: Battle | null, overrun: boole
     let target: Structure | null = null, bd = Infinity;
     for (const st of home) { const d = fight ? Math.hypot(st.x - fight.x, st.z - fight.z) : 0; if (d < bd) { bd = d; target = st; } }
     if (target && !marked(s, 'pocks', target)) {
-      const f = faceToward(boxOf(target), fight?.x ?? target.x, fight?.z ?? target.z + 5);
+      const f = faceToward(boxOf(target), fight?.x ?? target.x, fight?.z ?? target.z + 5, fullBoxOf(target));
       if (pushDamage(s, { kind: 'pocks', x: f.x, z: f.z, face: f.face, w: f.w, structure: target.id, hours: 6 + Math.min(8, Math.round(stray / 4)), bill: { hardware: 1 }, what: nameOf(target) })) lines.push(`Bullets chewed up the wall of ${nameOf(target)}.`);
     }
   }

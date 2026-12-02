@@ -73,7 +73,7 @@ import { coverBoxes, eyeOutOfTrees, obstaclesOf, treeBoxes, yardCordBoxes } from
 import { YARD_CORDS } from './props/yardGeometry';
 import { shellsOf } from './battle/domeStruts';
 import { detailTier } from './buildkit/buildingDetail';
-import { liveBreach } from './battle/liveBreach';
+import { liveBreach, withDamageGaps } from './battle/liveBreach';
 import { decorateBreach } from '../sim/breach';
 import { planHouseAssault } from '../sim/houseAssault';
 import { routeScene, gatePortals } from '../sim/cutLive';
@@ -606,7 +606,7 @@ export function GameCanvas() {
       world.syncForestry(game.forestry);
       world.simTime = game.clock.t;
       syncLiveDome();
-      world.syncPerimeter(liveBreach.apply(game.perimeter), game.clock.t, { lit: fenceLive(game) && !blackoutNow(game), sensors: (game.stock.ground_sensor ?? 0) > 0, gateKit: { sally: hasSallyGate(game), intercom: hasIntercom(game), motor: hasGateMotor(game), signs: responseActive(game) }, moats: Object.fromEntries(moatStates(game).map(m => [m.run.id, { level: m.level, frozen: m.frozen }])) });
+      world.syncPerimeter(withDamageGaps(liveBreach.apply(game.perimeter), game.raidDamage), game.clock.t, { lit: fenceLive(game) && !blackoutNow(game), sensors: (game.stock.ground_sensor ?? 0) > 0, gateKit: { sally: hasSallyGate(game), intercom: hasIntercom(game), motor: hasGateMotor(game), signs: responseActive(game) }, moats: Object.fromEntries(moatStates(game).map(m => [m.run.id, { level: m.level, frozen: m.frozen }])) });
       const svKey = `${game.structures.filter(x => x.stage >= 5).length}|${game.perimeter.filter(r => r.finishedAt !== null).length}|${game.utilities.fittings.filter(f => f.finishedAt !== null).length}|${goodsKey(houseGoods(game))}`;
       if (svKey !== servicesKey) { servicesKey = svKey; world.syncServices(game); }
       sight.update(6);

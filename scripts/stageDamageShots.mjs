@@ -15,6 +15,8 @@ catch { ({ chromium } = await import('/opt/node22/lib/node_modules/playwright/in
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const port = Number(opt('--port', 5981)), quality = opt('--quality', 'medium');
+const viewsOpt = opt('--views', 'aerial,house,east,wall').split(',');
+const tag = opt('--tag', '');
 const stages = opt('--stages', '1,2,3').split(',');
 const outDir = resolve(opt('--out', 'docs/shots/stage-damage'));
 mkdirSync(outDir, { recursive: true });
@@ -33,7 +35,7 @@ try {
   await page.evaluate(() => { window.__cb.qa.weather = true; });
   const frames = async (k) => { const f0 = await page.evaluate(() => window.__cb.qa.frames); await page.waitForFunction(x => window.__cb.qa.frames >= x, f0 + k, { polling: 200 }); };
   let warmed = false;
-  const shot = async (name) => { await frames(warmed ? 3 : 10); warmed = true; await page.evaluate(q => window.__cb.qa.renderFull(q), quality); const f = `${outDir}/${name}.png`; await page.screenshot({ path: f }); console.log(f); };
+  const shot = async (name) => { await frames(warmed ? 10 : 12); for (const n of ['OK', 'Close', 'Got it']) { const b = page.getByRole('button', { name: n, exact: true }); if (await b.count()) { await b.first().click({ timeout: 2000 }).catch(() => {}); await frames(3); } } warmed = true; await page.evaluate(q => window.__cb.qa.renderFull(q), quality); const f = `${outDir}/${name}.png`; await page.screenshot({ path: f }); console.log(f); };
   await page.evaluate(() => {
     const cb = window.__cb, G = cb.game, c = cb.world.camp;
     const sp = cb.tool.findSpot('timber_cabin', c.x, c.z, 0);
@@ -42,6 +44,7 @@ try {
     G.getState().planRun('stone_wall', [[sp[0] - h, sp[1] - h], [sp[0] + h, sp[1] - h], [sp[0] + h, sp[1] + h], [sp[0] - h, sp[1] + h], [sp[0] - h, sp[1] - h]], [], 0);
     window.__spot = sp;
   });
+  await page.evaluate(async () => { const { boxOf } = await import('/src/sim/raidWear.ts'); const h = window.__cb.game.getState().game.structures.find(x => x.kind === 'timber_cabin'); window.__box = boxOf(h); });
   await frames(4);
   const when = (hour) => page.evaluate(h => {
     window.__cb.game.setState(s => {
@@ -75,26 +78,32 @@ try {
       return { game: g };
     });
   });
-  const view = (mode) => page.evaluate(mode => {
+  const view = async (mode) => { await page.evaluate(async () => { if (window.__wallPt) return; const { nearestWall } = await import('/src/sim/raidDamage.ts'); const sp = window.__spot, w = nearestWall(window.__cb.game.getState().game, sp[0] + 3, sp[1] + 9.2); window.__wallPt = [w.x, w.z]; }); return view0(mode); };
+  const view0 = (mode) => page.evaluate(mode => {
     window.__cb.store.setState({ hudHidden: true });
+    for (const el of document.querySelectorAll('#root *')) { if (el.tagName !== 'CANVAS' && getComputedStyle(el).position === 'fixed') el.style.visibility = 'hidden'; }
     const cb = window.__cb, sp = window.__spot, gr = cb.world.groundAt;
-    if (mode === 'house') { const x = sp[0] + 6.4, z = sp[1] + 5.2; cb.qa.pose = { x, y: gr(x, z) + 0.34, z, lx: sp[0] + 1.5, ly: gr(sp[0], sp[1]) + 0.3, lz: sp[1] + 0.6, fov: 62 }; }
-    else if (mode === 'wall') { const x = sp[0] + 3, z = sp[1] + 5.2; cb.qa.pose = { x, y: gr(x, z) + 0.34, z, lx: sp[0] + 3, ly: gr(sp[0] + 3, sp[1] + 9) + 0.25, lz: sp[1] + 9.2, fov: 62 }; }
+    const b = window.__box;
+    if (mode === 'house') { const x = b.x1 + 2.3, z = b.z1 + 2.3; cb.qa.pose = { x, y: gr(x, z) + 0.3, z, lx: b.x1 - 0.2, ly: gr(b.x1, b.z1) + 0.2, lz: b.z1 - 0.6, fov: 72 }; }
+    else if (mode === 'wall') { const [wx, wz] = window.__wallPt, dx = sp[0] - wx, dz = sp[1] - wz, l = Math.hypot(dx, dz), x = wx + dx / l * 3.4, z = wz + dz / l * 3.4; cb.qa.pose = { x, y: gr(x, z) + 0.3, z, lx: wx, ly: gr(wx, wz) + 0.22, lz: wz, fov: 66 }; }
+    else if (mode === 'east') { const cz = (b.z0 + b.z1) / 2, x = b.x1 + 2.3, z = b.z1 + 0.3; cb.qa.pose = { x, y: gr(x, z) + 0.28, z, lx: b.x1, ly: gr(b.x1, cz) + 0.18, lz: cz + 0.2, fov: 64 }; }
+    else if (mode === 'pocks') { const x = (b.x0 + b.x1) / 2 + 0.2, z = b.z1 + 1.5; cb.qa.pose = { x, y: gr(x, z) + 0.28, z, lx: x - 0.1, ly: gr(x, b.z1) + 0.2, lz: b.z1, fov: 62 }; }
     else { cb.qa.pose = null; cb.cam.target.set(sp[0] + 1.5, gr(sp[0], sp[1]), sp[1] + 3); cb.cam.radius = 15; cb.cam.pitch = 0.75; cb.cam.yaw = 0.7; }
   }, mode);
   for (const [hn, hour] of stages.includes('1') ? [['day', 12], ['night', 23]] : []) {
     await when(hour);
-    for (const m of ['aerial', 'house', 'wall']) { await view(m); await shot(`1-before-${hn}-${m}`); }
+    for (const m of viewsOpt) { await view(m); await shot(`${tag}1-before-${hn}-${m}`); }
   }
+  await when(12);
   await raid();
   for (const [hn, hour] of stages.includes('2') ? [['day', 12], ['night', 23]] : []) {
     await when(hour);
-    for (const m of ['aerial', 'house', 'wall']) { await view(m); await shot(`2-after-raid-${hn}-${m}`); }
+    for (const m of viewsOpt) { await view(m); await shot(`${tag}2-after-raid-${hn}-${m}`); }
   }
   await repair();
   for (const [hn, hour] of stages.includes('3') ? [['day', 12], ['night', 23]] : []) {
     await when(hour);
-    for (const m of ['aerial', 'house', 'wall']) { await view(m); await shot(`3-repaired-${hn}-${m}`); }
+    for (const m of viewsOpt) { await view(m); await shot(`${tag}3-repaired-${hn}-${m}`); }
   }
   console.log(JSON.stringify(await page.evaluate(() => window.__cb.census().drawCalls ?? null)));
 } finally {

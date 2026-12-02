@@ -30,3 +30,33 @@ export const liveBreach = {
     return out;
   },
 };
+
+/**
+ * The lasting gaps (sim/raidDamage.ts `breach` and `collapse`, until mended) as openings in the drawn runs, so a fence gap or a fallen length of wall
+ * is really missing from the wall and the heap of blocks lies in the hole. Draw-only: the sim keeps its own rules for what a gap does. Pure; memoized on
+ * the run array and the open ids.
+ */
+let dmemo: { src: readonly PerimeterRun[]; key: string; out: readonly PerimeterRun[] } | null = null;
+export function withDamageGaps(runs: readonly PerimeterRun[], damage: ReadonlyArray<{ id: string; kind: string; x: number; z: number; runId?: string; done: number; hours: number }> | undefined): readonly PerimeterRun[] {
+  const open = (damage ?? []).filter(d => (d.kind === 'breach' || d.kind === 'collapse') && d.runId && d.done < d.hours);
+  if (!open.length) return runs;
+  const key = open.map(d => d.id).join();
+  if (dmemo && dmemo.src === runs && dmemo.key === key) return dmemo.out;
+  const out = runs.map(r => {
+    const mine = open.filter(d => d.runId === r.id);
+    if (!mine.length) return r;
+    const gates = mine.map(d => {
+      let acc = 0, best = { at: 0, d: Infinity };
+      for (let i = 1; i < r.pts.length; i++) {
+        const [ax, az] = r.pts[i - 1], [bx, bz] = r.pts[i], dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz), l2 = dx * dx + dz * dz || 1;
+        const u = Math.max(0, Math.min(1, ((d.x - ax) * dx + (d.z - az) * dz) / l2)), dist = Math.hypot(d.x - (ax + dx * u), d.z - (az + dz * u));
+        if (dist < best.d) best = { at: acc + len * u, d: dist };
+        acc += len;
+      }
+      return { at: best.at, w: d.kind === 'collapse' ? 2.2 : 1.5, breach: true };
+    });
+    return { ...r, gates: [...r.gates, ...gates] };
+  });
+  dmemo = { src: runs, key, out };
+  return out;
+}

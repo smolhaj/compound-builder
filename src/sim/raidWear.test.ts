@@ -33,7 +33,7 @@ describe('damage states beyond breach and burn', () => {
     applyRaidDamage(g, battleWith([...miss(14), { t: 20, kind: 'breach', x: (b.x0 + b.x1) / 2, z: b.z1 + 4 }]), false, mulberry32(2));
     const p = openDamage(g).find(d => d.kind === 'pocks')!;
     expect(p).toBeTruthy();
-    expect(p.face).toBeCloseTo(0);   // the +z face
+    expect(p.face).not.toBeCloseTo(0);   // not the +z face: the porch stands in front of it, so the marks go on a side wall
     expect(p.bill).toEqual({ hardware: 1 });
   });
 

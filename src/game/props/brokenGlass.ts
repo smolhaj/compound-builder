@@ -36,7 +36,7 @@ let _mat: THREE.MeshStandardMaterial | null = null;
 export function brokenGlassMaterial(): THREE.MeshStandardMaterial {
   if (_mat) return _mat;
   const m = new THREE.MeshStandardMaterial({ color: 0x1a2228, roughness: 0.25, metalness: 0.1, transparent: true, depthWrite: false });
-  m.name = 'broken_glass';
+  m.name = 'kit_broken_glass';
   m.onBeforeCompile = sh => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${VERT_PARS}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERT}`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${FRAG_PARS}`).replace('#include <map_fragment>', `#include <map_fragment>\n${FRAG}`);
@@ -52,9 +52,10 @@ export function setGlassBroken(group: THREE.Object3D, broken: boolean, isGlass: 
     if (!m.isMesh || !isGlass(m)) continue;
     const u = m.userData as { intactMat?: THREE.Material; baseMat?: THREE.Material };
     if (broken) {
-      if (!u.intactMat) { u.intactMat = m.material as THREE.Material; u.baseMat ??= u.intactMat; }
-      m.material = brokenGlassMaterial();
-    } else if (u.intactMat) { m.material = u.intactMat; delete u.intactMat; }
+      // (HomesteadWorld's view pass sets `material` from `userData.baseMat` every sync, so the swap goes there)
+      if (!u.intactMat) u.intactMat = u.baseMat ?? (m.material as THREE.Material);
+      u.baseMat = brokenGlassMaterial(); m.material = u.baseMat;
+    } else if (u.intactMat) { u.baseMat = u.intactMat; m.material = u.intactMat; delete u.intactMat; }
   }
 }
 

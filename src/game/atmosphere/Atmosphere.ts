@@ -368,7 +368,7 @@ export class Atmosphere {
       this._wearKey.set(b.id, key);
       const walls = wearFor(a.walls, wet, a.repaired), roof = wearFor(a.roof, wet);
       if (char > 0) { walls.grime = 1 + char; roof.grime = 1 + char; }
-      setGlassBroken(b.group, shattered, m => kitIdOf(m) === 'glass');
+      setGlassBroken(b.group, shattered, m => kitIdOf(m) === 'glass' || kitIdOf(m) === 'broken_glass');
       const cont = containerWear(a.walls, wet);
       for (const o of b.group.children) {
         const m = o as THREE.Mesh;

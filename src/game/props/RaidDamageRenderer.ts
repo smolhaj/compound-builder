@@ -77,9 +77,9 @@ function scorchPieces(d: Pick<RaidDamage, 'id' | 'w'>): THREE.BufferGeometry[] {
   const r = mulberry32(hashOf(d.id) + 3), out: THREE.BufferGeometry[] = [], span = Math.min(0.6, (d.w ?? 1.2) / 3);
   const cx = (r() - 0.5) * span, sooty = [0x14110e, 0x1d1915, 0x26201b];
   out.push(raw(new THREE.CylinderGeometry(0.34, 0.4, 0.008, 11), 0x17130f, cx, 0.005, 0.4));                                     // scorched ground at its foot
-  out.push(raw(new THREE.CircleGeometry(1, 12), sooty[0], cx, 0.07, 0.004, 0, 0, 0, 0.34, 0.12, 1));                              // the fan, widest low and narrowing up
-  out.push(raw(new THREE.CircleGeometry(1, 12), sooty[1], cx + (r() - 0.5) * 0.05, 0.17, 0.0045, 0, 0, 0, 0.24, 0.14, 1));
-  out.push(raw(new THREE.CircleGeometry(1, 10), sooty[2], cx + (r() - 0.5) * 0.08, 0.28, 0.005, 0, 0, 0, 0.14, 0.14, 1));
+  out.push(raw(new THREE.CircleGeometry(1, 12), sooty[0], cx, 0.06, 0.004, 0, 0, 0, 0.24, 0.09, 1));                              // the fan, widest low and narrowing up
+  out.push(raw(new THREE.CircleGeometry(1, 12), sooty[1], cx + (r() - 0.5) * 0.05, 0.15, 0.0045, 0, 0, 0, 0.17, 0.11, 1));
+  out.push(raw(new THREE.CircleGeometry(1, 10), sooty[2], cx + (r() - 0.5) * 0.08, 0.25, 0.005, 0, 0, 0, 0.1, 0.1, 1));
   for (let i = 0; i < 4; i++) out.push(raw(box(0.018 + r() * 0.012, 0.16 + r() * 0.1, 0.002), sooty[i % 3], cx + (r() - 0.5) * 0.36, 0.2 + r() * 0.12, 0.0055));   // streaks licking up
   for (let i = 0; i < 3; i++) out.push(raw(box(0.06, 0.008, 0.05), 0x2b2520, cx + (r() - 0.5) * 0.5, 0.01, 0.12 + r() * 0.2, 0, r() * 3, 0));                // charred scraps on the ground
   return out;
@@ -89,9 +89,9 @@ function scorchPieces(d: Pick<RaidDamage, 'id' | 'w'>): THREE.BufferGeometry[] {
 function pocksPieces(d: Pick<RaidDamage, 'id' | 'w'>): THREE.BufferGeometry[] {
   const r = mulberry32(hashOf(d.id) + 9), out: THREE.BufferGeometry[] = [], span = Math.max(0.3, Math.min(0.7, (d.w ?? 1.2) / 2 - 0.1));
   const ax = (r() - 0.5) * 0.4;
-  for (let i = 0; i < 26; i++) {
-    const x = ax + (r() + r() - 1) * span, y = 0.07 + (r() + r()) * 0.15, s = 0.011 + r() * 0.01;
-    out.push(raw(new THREE.CircleGeometry(s * 2.3, 7), r() > 0.4 ? 0xcfc7b4 : 0xb99a6c, x, y, 0.0035, 0, 0, r() * 3));            // the chipped halo (pale plaster, or bare wood)
+  for (let i = 0; i < 34; i++) {
+    const x = ax + (r() + r() - 1) * span, y = 0.07 + (r() + r()) * 0.15, s = 0.005 + r() * 0.004;
+    out.push(raw(new THREE.CircleGeometry(s * 2.6, 7), r() > 0.4 ? 0xcfc7b4 : 0xb99a6c, x, y, 0.0035, 0, 0, r() * 3));            // the chipped halo (pale plaster, or bare wood)
     out.push(raw(new THREE.CircleGeometry(s, 6), 0x120e0b, x, y, 0.0045));                                                          // the hole
   }
   for (let i = 0; i < 3; i++) { const x = ax + (r() - 0.5) * span * 1.6, y = 0.1 + r() * 0.2; out.push(raw(box(0.1 + r() * 0.1, 0.008, 0.002), 0x2a231d, x, y, 0.005, 0, 0, (r() - 0.5) * 0.9)); }   // gouges where a round skipped
