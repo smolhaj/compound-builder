@@ -26,7 +26,7 @@ export const breachOptions: { force: BreachMethod | null; /** QA: why the last s
 const WIDTH: Record<BreachMethod, number> = { ram: 0.78, charge: 0.62 };
 
 /** The longest stretch of a ram's run-in the camera follows (seconds before the wall gives). */
-const RUN_SHOT_MAX = 22;
+const RUN_SHOT_MAX = 14;
 
 /** The wall run nearest a point and where along it, or null when no finished wall is within `maxD`. `home` points the "out" side away from the house. */
 export function breachSpot(runs: readonly PerimeterRun[], x: number, z: number, home: { x: number; z: number }, method: BreachMethod, maxD = 4): BreachSpot | null {
