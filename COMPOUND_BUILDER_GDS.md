@@ -248,10 +248,14 @@ Built scope (decided with the user, option (a): rules votes only). From the haml
 
 Each resident leans from what they are (relative or newcomer, hungry, elder or sick, fighter) and from the play style; a majority carries it. The losing side is sore for a couple of weeks, the winners glad, and each rule has a standing effect on morale, loyalty or detection. A run that never votes is unchanged. The decisions row of 2026-11-09 has the numbers.
 
+**Built since (2026-12-02, `sim/rules.ts` forms, `sim/governance.ts`, `ui/GovernancePanel.tsx`, DECISIONS "Governance"):**
+- **Standing form of government:** the whole table votes (default), one head (patriarch or matriarch) decides by decree, or a council of up to five decides. Changeable from the hamlet stage every 120 days; whoever loses a voice is sore.
+- **Factions** along two derived lines, relatives vs newcomers and fighters vs farmers: tension from the mood gap, cross-line rivals and friends, a side with no seat, and a short table; *uneasy* and *split* stages cost the smaller side morale and (newcomers) loyalty, with warning lines in the log and on the Compound board, and a table meeting to ease it.
+- **People who leave** (open question 6, yes): a restless person is telegraphed through the log, the Family panel, morale and traits for a week; a talk can turn it; otherwise they go with partner and children, taking a share of the stores.
+
 **Not built / future (design ideas kept, not promised):**
-- Choosing how the place is run: family patriarch or matriarch, council, or vote as a standing form of government.
-- Factions along lines like relatives vs. newcomers, or soldiers vs. farmers.
-- Rules beyond the three above (who gets the good cabin) and unhappy groups leaving, taking things with them.
+- Rules beyond the three above (who gets the good cabin).
+- Absorbing a standing neighbor homestead (its land and herds) after mutual aid or a collapse chain: deliberately deferred with the land ladder (a household whose place fell can already ask to settle and join).
 
 ### 5.5 Neighbors and reputation
 Neighbors remember peacetime: who you helped, who you snubbed, whether you shared. After the collapse you can form a mutual-aid network with nearby homesteads, trade, run a militia, absorb them, or stay hidden.
