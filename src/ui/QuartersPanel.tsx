@@ -7,8 +7,8 @@ import type { CSSProperties } from 'react';
 import { useGameStore } from '../store/gameStore';
 import { HOME_BEDS } from '../sim/blueprints';
 import { isFinished } from '../sim/construction';
-import { cachedPlan, quartersFx } from '../sim/housing';
-import { householdsOf, livingPeople, moveHousehold, residentsOfStructure, ROLE_HINT, ROLE_NAME, setRole, summaryLine, type QuartersRole } from '../sim/quarters';
+import { bedrooms, cachedPlan, quartersFx } from '../sim/housing';
+import { householdsOf, livingPeople, moveHousehold, residentsOfStructure, roomLines, roomName, ROLE_HINT, ROLE_NAME, setRole, setRoom, summaryLine, type QuartersRole } from '../sim/quarters';
 import { KIT } from '../game/buildkit/kit';
 import { Group, Hint, Note } from './hud/common';
 import { DIM } from './hud/style';
@@ -64,6 +64,7 @@ export function QuartersPanel() {
         })}
         {line && <Hint tone="warn" more="Sharing a room or a roof with another household, or more people than beds, costs a little morale and sleep (capped). Give each household its own building to end it.">{line}</Hint>}
         {homes.length > 0 && <div style={{ marginTop: 4 }}>{roleSel('sickbay')}{roleSel('guards')}</div>}
+        {homes.length > 0 && <BedroomsList label={label} homeIds={homes.map(h => h.id)} />}
         {homes.length === 0 && <Note>No finished home yet.</Note>}
       </div>
     </Group>
@@ -77,7 +78,36 @@ export function ResidentsLine({ id }: { id: string }) {
   const plan = cachedPlan(game);
   const list = residentsOfStructure(livingPeople(game), plan.sleepers.map(x => ({ id: x.id, where: x.spot.where, kind: x.spot.kind })), id);
   const role = game.quarters?.roles[id];
+  const rooms = roomLines(bedrooms(game, plan), id);
   return <div style={{ fontSize: 12, color: DIM, margin: '3px 0' }} title={role ? ROLE_HINT[role] : undefined} data-testid="residents">
     {role ? `${ROLE_NAME[role]} · ` : ''}{list.length ? `Lives here: ${list.join('; ')}` : 'Nobody sleeps here tonight.'}
+    {rooms.length > 1 && <div data-testid="rooms-line">{rooms.join(' · ')}</div>}
   </div>;
+}
+
+/** Who sleeps in which bedroom of a house: the game's pick with a "Room" choice for each person (a house of one bedroom has nothing to choose). */
+function BedroomsList({ label, homeIds }: { label: (id: string) => string; homeIds: string[] }) {
+  const g = useGameStore();
+  const game = g.game;
+  const rp = bedrooms(game);
+  const mine = homeIds.filter(id => (rp.byHome.get(id) ?? []).flat().length > 1);
+  if (!mine.length) return null;
+  return <Group id="bedrooms" title="Bedrooms" extra={`${mine.length} ${mine.length === 1 ? 'house' : 'houses'}`} defaultOpen={false}>
+    <div data-testid="bedrooms">
+      {mine.map(id => {
+        const rooms = rp.byHome.get(id)!, chosen = game.quarters?.rooms ?? {};
+        return <div key={id} style={{ margin: '4px 0' }}>
+          <div style={{ fontSize: 12, fontWeight: 600 }}>{label(id)}</div>
+          {rooms.flatMap((r, i) => r.map(p => <label key={p.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 6, alignItems: 'center', fontSize: 12, margin: '2px 0' }}>
+            <span style={{ color: DIM }}>{p.first}</span>
+            <select style={sel} aria-label={`Bedroom for ${p.first}`} value={chosen[p.id]?.where === id ? String(chosen[p.id].room) : ''} onChange={e => g.money(d => { setRoom(d, p.id, id, e.target.value === '' ? null : Number(e.target.value)); return null; })}>
+              <option value="">Auto: {roomName(i)}</option>
+              {rooms.map((_, j) => <option key={j} value={j}>{roomName(j)}</option>)}
+            </select>
+          </label>))}
+        </div>;
+      })}
+      <Hint more="Couples and parents with their little ones share a room; another household gets its own while a room is free, and someone with flu or dysentery gets a spare one. A room shared across households costs morale and sleep, and an illness spreads in it.">Rooms are given out for you; pick one to override.</Hint>
+    </div>
+  </Group>;
 }

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { place } from './raidTestKit';
 import type { GameState } from './state';
-import { survivalDay, survivalOf, survivalCardPending, closeCard, famineFacts, rationK, quotaBoost, CARD_DAYS } from './survivalCards';
+import { survivalDay, survivalOf, survivalCardPending, closeCard, FAMINE_AGAIN_DAYS, famineFacts, rationK, quotaBoost, CARD_DAYS } from './survivalCards';
 import { takeLever } from './survivalLevers';
 import { feltCardPending } from './felt/state';
 import { seasons } from './regions';
@@ -88,6 +88,20 @@ describe('famine-year card', () => {
     expect(survivalOf(g)?.card?.kind).toBe('famine');
     g.stock.canned = 0;
     expect('line' in takeLever(g, 'help')).toBe(g.neighbors.some(n => n.status === 'home'));
+  });
+  it('a second plan comes in the same year only when the food is out inside a month and four months have passed', () => {
+    const g = place(4, 'standard', 'bare');
+    g.disaster.kind = 'grid_down'; g.disaster.hitAt = g.clock.t - 1600;
+    g.stock.staples = 0; g.stock.canned = 0; g.stock.fresh = 0; g.stock.frozen = 0;
+    survivalDay(g);
+    expect(survivalOf(g)?.card?.kind).toBe('famine');
+    closeCard(g);
+    g.clock.t += 30; survivalDay(g);
+    expect(survivalOf(g)?.card).toBeUndefined();   // too soon (and still the same year)
+    g.clock.t += FAMINE_AGAIN_DAYS; g.stock.staples = 0; survivalDay(g);
+    const year = survivalOf(g)!.famineYear;
+    expect(year).toBeDefined();
+    expect(survivalOf(g)?.card?.kind === 'famine' || Math.floor((g.clock.t - g.disaster.hitAt) / 365) !== year).toBe(true);
   });
   it('a good year raises nothing', () => {
     const g = place(4, 'standard', 'bare');

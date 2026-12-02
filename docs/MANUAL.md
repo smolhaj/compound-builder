@@ -83,7 +83,7 @@ When "Settle in" is finished, a year or more in and in peacetime, the card moves
 | 3 years of firewood | Seasoned wood is the one fuel nobody can cut off. Three winters in the shed ride out a lost harvest, a sick year or a siege. | +30 points; Surplus cordwood sold up the road comes back as five cans of fuel. |
 | 2 years of food put by | Past one year the pantry buys nothing but time, and time is what a long collapse takes. Two years outlasts most droughts. | +30 points; A neighbor trades a season of heirloom seed for a look at your pantry. |
 | A schoolroom for the children | Children who learn at a table become the hands a long game needs. A grown-up good at teaching also lifts what the others learn. | +30 points; Neighbors pay in goods to send their children to the schoolroom: $1,500. |
-| A clinic corner | A trained medic and six courses of medicine turn an infection or a breech birth from a death sentence into a bad week. | +30 points; The county nurse leaves two medical kits for the place that keeps a clinic. |
+| A clinic corner | A trained medic (or a clinic building with its cots and sink) and six courses of medicine turn an infection or a breech birth from a death sentence into a bad week. | +30 points; The county nurse leaves two medical kits for the place that keeps a clinic. |
 | Three households you trade with | Neighbors who trade fairly send word when trouble is coming and take in a hurt traveler. Swap goods and call in favors to earn it. | +35 points; Friends on the road settle an old account: $2,000. |
 | A working farm | Grain, fruit and animals together feed the place without the shop and give the neighbors something to trade for. | +30 points; The working farm saves two seasons of seed for the shelf. |
 | 3 lookouts or towers | Three eyes cover the road, the creek and the back line, so nothing walks up unseen from any side. | +25 points; The tower crews leave ten bundles of spare hardware. |
@@ -132,7 +132,7 @@ Every compound stands on four things. If one fails, the others carry it for a wh
 
 ### Food
 
-Food is kept item by item in the pantry, and each item has a shelf life: sealed rice and beans last decades, flour a year, cans two to five years, frozen food about a year if the freezer has power. Mice get into sacks unless you trap or build a vault. Grow what you can: gardens, fields, orchards, a greenhouse, chickens, goats, bees and a fishpond. Goats and cows you breed on the place build a **line**: after 6, 16 and 30 kept births (does, heifers) the herd is a settled, a good and a named line, giving 5, 10 and 15 percent more milk and 8, 16 and 24 percent fewer sick days. A line goes with its last animal. Crops follow the season and soil, and you can preserve with canning, drying and smoking, or store in a root cellar. The **food chip** counts days of pantry at the family's pace.
+Food is kept item by item in the pantry, and each item has a shelf life: sealed rice and beans last decades, flour a year, cans two to five years, frozen food about a year if the freezer has power. Mice get into sacks unless you trap or build a vault. Grow what you can: gardens, fields, orchards, a greenhouse, chickens, goats, bees and a fishpond. Goats and cows you breed on the place build a **line**: after 6, 16 and 30 kept births (does, heifers) the herd is a settled, a good and a named line, giving 5, 10 and 15 percent more milk and 8, 16 and 24 percent fewer sick days. A line goes with its last animal. Crops follow the season and soil, and you can preserve with canning, drying and smoking, or store in a root cellar. The **food chip** counts days of pantry at the family's pace. The **Food** row of the Get operational list ticks when something is growing **and** at least 30 days are put by (or 90 days with nothing growing); a garden alone does not tick it, and the row offers the food shelf or, when the family's own hours leave the planting half built, a hired crew. If the pantry still runs out inside 90 days after the collapse, the plan card (stretch rations, hunt and fish quota, buy ahead, ask the neighbors) comes again in the same year once four months have passed, but only when the food is out inside a month.
 
 Stock for a sensible number of days with Quick-buy, then work toward growing your own.
 
@@ -966,6 +966,8 @@ Prices below are at the start of a game on Standard. Fences, walls and lines are
 | Schoolroom | $14,315 | $23,715 | 20 work days | A one-room schoolhouse, 20 × 30 ft: tall windows, a stove, a blackboard, rows of desks and a bell cupola. The children learn at a table; |
 | Grain mill | $13,565 | $23,365 | 20 work days | A small plank mill house with a millstone and hopper, turned by hand or by a wheel in a race, with a grain bin and a sack hoist. |
 | Trade post | $10,075 | $15,875 | 12 work days | A roadside plank store with a deep porch and a counter, a hanging sign, barrels and crates. Neighbors stop to swap; it counts toward the peace-year friends project. |
+| Meeting hall | $27,005 | $42,505 | 32 work days | A 30 × 40 ft plank hall: a deep porch, benches in two blocks with an aisle, a low stage with a lectern and a flag, a stove and a notice board. |
+| Clinic | $21,555 | $33,155 | 24 work days | A 30 × 30 ft clapboard clinic with a porch ramp and a red cross sign: a waiting room, an exam room with a sink and a cabinet, and a ward of two cots. |
 | Metal garage | $25,215 | $40,215 | 31 work days | 30 × 40 ft steel pole building on a slab: corrugated walls and roof, two roll-up doors for the trucks. |
 | Barn | $48,055 | $102,055 | 113 work days | 40 × 60 ft board-and-batten barn: big doors at both ends, stalls for stock, a hay loft under a steep metal roof. |
 | Equipment yard | $6,435 | $13,235 | 14 work days | 40 × 40 ft fenced gravel yard with six marked bays, a fuel tank, a hitch rail and a wash pad: the place for the tractor and its implements. |
@@ -2138,7 +2140,7 @@ When the first disaster has run its course, you can keep playing. The era closes
 
 A world that does not recover brings new threats each year (see *Disasters and threats*). Children grow up, kin arrive, joiners come and go, and neighbors remember how you treated them. Orphans may be taken in by a neighbor. On Cozy, later years bring property tax, insurance and a comfort level.
 
-At the hamlet stage the household can hold votes on house rules. Joiners choose where to stay: a spare bed, a rig, a modular home or a place you build.
+At the hamlet stage the household can hold votes on house rules (a meeting hall makes them quicker and kinder). Joiners choose where to stay: a spare bed, a rig, a modular home or a place you build.
 
 **Established.** An earlier payoff: at year 12, with at least three people at the table and a 180-day streak of feeding yourselves, the place is established. It pays 75 dynasty points once and nothing else (no resources, no card). The Years drawer shows the next mark and what is missing.
 
@@ -2167,9 +2169,11 @@ At the hamlet stage the household can hold votes on house rules. Joiners choose 
 | Term | Meaning |
 | --- | --- |
 | Airlock | A two-door chamber on a dome. People and vehicles pass through it so the air inside stays sealed. |
+| Bedrooms | A house has about a bedroom for every two beds. The game puts couples and parents with their little ones together and gives another household its own room while one is free; someone with flu or dysentery gets a spare room. Pick a room yourself in Family, Quarters, Bedrooms. A room shared across households costs morale and sleep, and an illness spreads in it. |
 | Board | The clipboard drawer (N): vitals, the wave clock, what is different today, the radio and the log. |
 | Chip | One of the seven status badges in the top bar: threat, cash, food, water, power, needs you, and mood with fuel. Defense rides on the threat chip. |
 | Chronicle | The family's written history: births, deaths, weddings, eras. Find it in the Years drawer. |
+| Clinic | A clinic building works as a medical bay for the whole place: wounds heal faster, infections are rarer, the sick can be kept apart, and an epidemic spreads a quarter as fast. It also finishes the peace-year clinic project without a trained medic. |
 | Cozy, Standard, Hardcore | The three difficulty levels. The Difficulty section lists exactly what each one changes. |
 | Dome | A large enclosure over part of the place: earthen, geodesic, glass or arcology. It shields from weather and fallout and holds its own climate. |
 | Drawer | A panel that slides in from the right (or left) with its own hotkey. Only one is open at a time. |
@@ -2184,6 +2188,7 @@ At the hamlet stage the household can hold votes on house rules. Joiners choose 
 | Joiner | A newcomer who asks to stay. They bring cash, tools, food, sometimes a vehicle or a dog. |
 | Kin | Relatives who arrive and ask to stay. |
 | Lean year | A year the harvest is forecast poor (drought, runaway heat, a famine year) while the shelf will not cover it. A pantry plan card comes up once: stretch rations, set a hunt, fish and forage quota, buy food ahead, or ask the neighbors for a share. |
+| Meeting hall | A plank hall for the table. Votes on house rules can come every 20 days instead of 30, the overruled side feels it less, and everyone is a little less alone. |
 | Net worth | Checking, savings, the brokerage account, cash in the safe and gold and silver at spot, less what is owed on the card. |
 | Operational | The five-line checklist: shelter, water, power, food, defense. A compound is operational when all five are in place. |
 | Overlay | A colored wash or mark drawn over the map: Sightlines, Terrain, Blueprint, Weak spots, Boundary. Open the View box to switch them on. |
@@ -2201,4 +2206,5 @@ At the hamlet stage the household can hold votes on house rules. Joiners choose 
 | Track | One of the outside systems that fail in a disaster: grid, fuel, stores, deliveries, hospitals, police, phones, banks. |
 | Vetting | Checking arrivals at the gates before they come in, to catch a sick person, a thief or a scout. |
 | Wave | A scheduled raid. The wave clock shows how long until the next one and how big it will be. |
+| Zoning | The county code, or the covenants of a 5-acre subdivision lot, judge what you build and where. Noisy works (forge, mill, workshop, machine yard, barnyard, garage) in view of the road within 160 ft of the drive, and more dwellings than the lot allows, draw complaints that slowly cool neighbors who are not yet friends; a clinic, meeting hall, schoolroom or trade post within 280 ft of the road earns goodwill. Nothing is forbidden. The Compound Board and the stake-out note tell you. More land allows more dwellings; a wall round the yard screens half the complaint. |
 <!-- /gen:glossary -->

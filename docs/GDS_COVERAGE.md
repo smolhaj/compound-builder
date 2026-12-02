@@ -36,7 +36,7 @@ Status words: **built** (code and a test or a shot exist), **partial** (the core
 | 2.1 High ground, creek, forest effects | built | `sim/site.ts`, `sim/effects.ts`, `sim/fireRisk.ts` |
 | 2.2 Tile grid plus freeform walls, fences, paths, trenches, beds | built | `game/PlacementTool.ts`, `game/PerimeterTool.ts`, `sim/perimeter.ts` |
 | 2.2 Modular structure: foundation, walls, roof, interior with material choice | built | `sim/blueprints.ts`, `sim/housingStyles.ts` |
-| 2.2 Rooms by function inside buildings | in progress | room assignment is being built on another branch; today `sim/quarters.ts` roles, `sim/houseHardening.ts` safe room, bunker modules |
+| 2.2 Rooms by function inside buildings | built | `assignRooms` in `sim/quarters.ts` (merged with save v126), `sim/houseHardening.ts` safe room, bunker modules |
 | 2.2 Underground layer with its own view | built | `sim/bunkerLife.ts`, `game/buildkit/underground.ts`, key U |
 | 2.3 Material stats (cost, time, skill, durability, protection, insulation, fire, visibility, beauty, repairability, home-made) | built | `sim/materials.ts`, `sim/housingStyles.ts` |
 | 2.3 All eight materials (timber, log, rammed earth, stone, CMU, earthbag, steel container, glass) | built | `sim/housingStyles.ts`, `sim/perimeter.ts` |
@@ -114,9 +114,9 @@ Status words: **built** (code and a test or a shot exist), **partial** (the core
 | 5.2 Dossier with hidden traits; negotiator skill and acquaintance decide what shows | built | `ui/GateCard.tsx`, `sim/gateVetting.ts` |
 | 5.2 Options: take in, trial, trade and send on, turn away, point to a neighbor | built | `sim/trial.ts`, `sim/neighborLife.ts` (stances `take_in`, `trial`, `turn_away`, neighbor referral) |
 | 5.3 Growth unlocks projects, housing, latrines, school | built | `sim/quarters.ts`, `game/buildkit/civicBuildings.ts` (Schoolroom, Grain mill, Trade post) |
-| 5.3 Meeting hall, clinic | in progress | civic meeting hall and clinic kit is on another branch |
+| 5.3 Meeting hall, clinic | built | `game/buildkit/civicBuildings.ts`, `sim/civic.ts` (save v126) |
 | 5.3 Stages homestead, compound, hamlet, walled village, small town | built | `sim/settlement.ts` |
-| 5.3 Districts (residential, fields, workshops, defense ring) | in progress | zoning is on another branch; `sim/rings.ts`, `sim/roadPlan.ts` today |
+| 5.3 Districts (residential, fields, workshops, defense ring) | built | `sim/zoning.ts` (district zoning with HOA covenants, save v126), `sim/rings.ts`, `sim/roadPlan.ts` |
 | 5.3 Each stage raises visibility and threat attention | in progress | stage-based threat is on another branch; people count feeds `sim/opsec.ts` and raid size today |
 | 5.4 Rules votes from the hamlet stage (rations, night watch, admitted) | built | `sim/rules.ts` (DECISIONS 2026-11-09) |
 | 5.4 Council, patriarch, factions, leaving | in progress | governance branch |
@@ -172,7 +172,7 @@ Built and far exceeded: one region and parcel, a family, grid-down, gate arrival
 | 10.4 Vehicles: pickup, trailer, tractor | built | `sim/vehicles.ts` |
 | 10.4 Courses and slow learning | built | `sim/courses.ts`, `sim/skills.ts` |
 | 10.4 County: permits, inspections, property tax; neighbors notice deliveries | built | `sim/paperwork.ts`, `sim/permitWait.ts`, `sim/moneySinks.ts`, `sim/opsec.ts` |
-| 10.4 HOA and zoning limits in peacetime (section 1) | in progress | zoning branch |
+| 10.4 HOA and zoning limits in peacetime (section 1) | built | `sim/zoning.ts` |
 | 10.5 Firewood, freezing, outhouse-to-well distance, dysentery | built | `sim/heating.ts`, `sim/cold.ts`, `sim/sanitation.ts` |
 | 10.5 Barter values, market day, mutual-aid pact, shared watch and harvest | built | `sim/barter.ts`, `sim/market.ts` (the crossroads market), `sim/pact.ts`, `sim/barterSeason.ts` |
 | 10.5 Scavenging trips with finds that run out | built | `sim/scavenge.ts` |
@@ -193,4 +193,4 @@ Built and far exceeded: one region and parcel, a family, grid-down, gate arrival
 Domes and the arcology (`sim/dome/`, `docs/DOME_COMPOUND.md`), the neighbor ledger and production chains, peace-year projects, weekly asks, autopilot, land ladder, guards and insider threat. GDS section 8 mentions only environment; see DECISIONS 2026-12-02 (GDS coverage pass).
 
 ## Counts
-Rows: 120. Built 105, built here 1, in progress 8 (other branches: room assignment, zoning and districts, stage-based threat, governance, absorbing neighbors, civic hall and clinic, damage states), deferred 3 (wood gasifier, run-level medical dependency, archetype backstory). Missing: 0 that is small enough to build and not already assigned.
+Rows: about 120. Built: all but the rows marked in progress or deferred. In progress on other branches at the time of writing: stage-based threat, governance (council, factions, leaving, absorbing neighbors), damage states. Deferred: wood gasifier, run-level medical dependency, archetype backstory, a separate smokehouse building. Built by this pass: the sawmill.

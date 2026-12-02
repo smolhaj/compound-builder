@@ -16,7 +16,7 @@ import type { GameState } from './state';
 import { stuckAction, stuckProject } from './stalls';
 import { pluralize } from './words';
 import { domeWellHousehold } from './dome/live';
-import { crewNudge } from './crewNudge';
+import { crewNudge, foodCrewNudge } from './crewNudge';
 import { homeAdvice } from './homeAdvice';
 
 export type OpId = 'shelter' | 'water' | 'power' | 'food' | 'defense';
@@ -36,6 +36,8 @@ export interface OpItem {
  * chain-link ring with the adults armed scores 43 and a first-timer could not otherwise reach the tick before the first hit (playtest 3: 1 %).
  */
 export const DEFENSE_OK = 40;
+/** The Food row ticks with something growing only when at least this many days of food are put by too. */
+export const FOOD_OK_DAYS = 30;
 
 const WATER = ['well_hand', 'well_drilled', 'cistern', 'water_tower'];
 const FOOD = ['garden', 'field', 'greenhouse', 'greenhouse_heated', 'polytunnel', 'high_tunnel', 'orchard', 'orchard_grove', 'orchard_terraced', 'aquaponics'];
@@ -74,9 +76,16 @@ export function operational(s: GameState, drive?: readonly Pt[], report?: Defens
 
   // food: something growing, or ninety days put by
   const left = daysOfFood(s), days = Math.round(Math.min(left, 999)), put = Number.isFinite(left) ? `${days} ${days === 1 ? 'day' : 'days'} of food on hand` : 'nobody left to feed';
-  const foodDone = fin(FOOD) || days >= 90;
-  out.push({ id: 'food', label: 'Food', done: foodDone, line: foodDone ? (fin(FOOD) ? 'Growing' : put) : staked(FOOD) ? `Planting; ${put}` : `Nothing growing; ${put}`,
-    ...(foodDone ? {} : days < 1 && foodNudge(s) ? { act: { label: 'Stock some food', act: { type: 'shop' as const, tab: 'food' as const } } } : staked(FOOD) ? {} : { act: stake('garden', 'Stake a garden') }) });
+  // (balance 2026-12) a finished garden alone no longer ticks Food: a household with under a month on the shelf and one garden went hungry in most
+  // of the audit's hunger wipes, so the tick wants a month put by as well, and the row offers the shelf at any shortfall below it
+  const growing = fin(FOOD), thin = days < FOOD_OK_DAYS;
+  const foodDone = days >= 90 || (growing && !thin);
+  const shelf = !foodDone && thin && (growing || staked(FOOD) || days < 1) && foodNudge(s, FOOD_OK_DAYS) ? { act: { label: 'Stock some food', act: { type: 'shop' as const, tab: 'food' as const } } } : null;
+  // a garden staked and not going up (the family's hours are short) is the crew's job, as for the home
+  const fc = !foodDone && !growing && staked(FOOD) && days >= 14 ? foodCrewNudge(s) : null;
+  const crew = fc ? { act: { label: `Hire a crew to finish the planting (~$${fc.usd.toLocaleString('en-US')})`, act: { type: 'crew' as const, id: fc.id, ...(fc.lines.length ? { lines: fc.lines } : {}) } } } : null;
+  out.push({ id: 'food', label: 'Food', done: foodDone, line: foodDone ? (growing ? 'Growing' : put) : growing ? `Growing, but only ${days} ${days === 1 ? 'day' : 'days'} on hand` : staked(FOOD) ? `Planting; ${put}` : `Nothing growing; ${put}`,
+    ...(foodDone ? {} : crew ? crew : shelf ? shelf : growing || staked(FOOD) ? {} : { act: stake('garden', 'Stake a garden') }) });
 
   // defense: guarded or better
   const d = report ?? defenseReport(s, drive);

@@ -7,9 +7,11 @@ export interface ProseSection { id: string; title: string; about: string; md: st
 
 export const GLOSSARY: ReadonlyArray<readonly [string, string]> = [
   ['Airlock', 'A two-door chamber on a dome. People and vehicles pass through it so the air inside stays sealed.'],
+  ['Bedrooms', 'A house has about a bedroom for every two beds. The game puts couples and parents with their little ones together and gives another household its own room while one is free; someone with flu or dysentery gets a spare room. Pick a room yourself in Family, Quarters, Bedrooms. A room shared across households costs morale and sleep, and an illness spreads in it.'],
   ['Board', 'The clipboard drawer (N): vitals, the wave clock, what is different today, the radio and the log.'],
   ['Chip', 'One of the seven status badges in the top bar: threat, cash, food, water, power, needs you, and mood with fuel. Defense rides on the threat chip.'],
   ['Chronicle', 'The family\'s written history: births, deaths, weddings, eras. Find it in the Years drawer.'],
+  ['Clinic', 'A clinic building works as a medical bay for the whole place: wounds heal faster, infections are rarer, the sick can be kept apart, and an epidemic spreads a quarter as fast. It also finishes the peace-year clinic project without a trained medic.'],
   ['Cozy, Standard, Hardcore', 'The three difficulty levels. The Difficulty section lists exactly what each one changes.'],
   ['Dome', 'A large enclosure over part of the place: earthen, geodesic, glass or arcology. It shields from weather and fallout and holds its own climate.'],
   ['Drawer', 'A panel that slides in from the right (or left) with its own hotkey. Only one is open at a time.'],
@@ -24,6 +26,7 @@ export const GLOSSARY: ReadonlyArray<readonly [string, string]> = [
   ['Joiner', 'A newcomer who asks to stay. They bring cash, tools, food, sometimes a vehicle or a dog.'],
   ['Kin', 'Relatives who arrive and ask to stay.'],
   ['Lean year', 'A year the harvest is forecast poor (drought, runaway heat, a famine year) while the shelf will not cover it. A pantry plan card comes up once: stretch rations, set a hunt, fish and forage quota, buy food ahead, or ask the neighbors for a share.'],
+  ['Meeting hall', 'A plank hall for the table. Votes on house rules can come every 20 days instead of 30, the overruled side feels it less, and everyone is a little less alone.'],
   ['Net worth', 'Checking, savings, the brokerage account, cash in the safe and gold and silver at spot, less what is owed on the card.'],
   ['Operational', 'The five-line checklist: shelter, water, power, food, defense. A compound is operational when all five are in place.'],
   ['Overlay', 'A colored wash or mark drawn over the map: Sightlines, Terrain, Blueprint, Weak spots, Boundary. Open the View box to switch them on.'],
@@ -41,6 +44,7 @@ export const GLOSSARY: ReadonlyArray<readonly [string, string]> = [
   ['Track', 'One of the outside systems that fail in a disaster: grid, fuel, stores, deliveries, hospitals, police, phones, banks.'],
   ['Vetting', 'Checking arrivals at the gates before they come in, to catch a sick person, a thief or a scout.'],
   ['Wave', 'A scheduled raid. The wave clock shows how long until the next one and how big it will be.'],
+  ['Zoning', 'The county code, or the covenants of a 5-acre subdivision lot, judge what you build and where. Noisy works (forge, mill, workshop, machine yard, barnyard, garage) in view of the road within 160 ft of the drive, and more dwellings than the lot allows, draw complaints that slowly cool neighbors who are not yet friends; a clinic, meeting hall, schoolroom or trade post within 280 ft of the road earns goodwill. Nothing is forbidden. The Compound Board and the stake-out note tell you. More land allows more dwellings; a wall round the yard screens half the complaint.'],
 ];
 
 export const PROSE: readonly ProseSection[] = [
@@ -102,7 +106,7 @@ The checklist rows, as the game words them:
 
 ### Food
 
-Food is kept item by item in the pantry, and each item has a shelf life: sealed rice and beans last decades, flour a year, cans two to five years, frozen food about a year if the freezer has power. Mice get into sacks unless you trap or build a vault. Grow what you can: gardens, fields, orchards, a greenhouse, chickens, goats, bees and a fishpond. Goats and cows you breed on the place build a **line**: after 6, 16 and 30 kept births (does, heifers) the herd is a settled, a good and a named line, giving 5, 10 and 15 percent more milk and 8, 16 and 24 percent fewer sick days. A line goes with its last animal. Crops follow the season and soil, and you can preserve with canning, drying and smoking, or store in a root cellar. The **food chip** counts days of pantry at the family's pace.
+Food is kept item by item in the pantry, and each item has a shelf life: sealed rice and beans last decades, flour a year, cans two to five years, frozen food about a year if the freezer has power. Mice get into sacks unless you trap or build a vault. Grow what you can: gardens, fields, orchards, a greenhouse, chickens, goats, bees and a fishpond. Goats and cows you breed on the place build a **line**: after 6, 16 and 30 kept births (does, heifers) the herd is a settled, a good and a named line, giving 5, 10 and 15 percent more milk and 8, 16 and 24 percent fewer sick days. A line goes with its last animal. Crops follow the season and soil, and you can preserve with canning, drying and smoking, or store in a root cellar. The **food chip** counts days of pantry at the family's pace. The **Food** row of the Get operational list ticks when something is growing **and** at least 30 days are put by (or 90 days with nothing growing); a garden alone does not tick it, and the row offers the food shelf or, when the family's own hours leave the planting half built, a hired crew. If the pantry still runs out inside 90 days after the collapse, the plan card (stretch rations, hunt and fish quota, buy ahead, ask the neighbors) comes again in the same year once four months have passed, but only when the food is out inside a month.
 
 Stock for a sensible number of days with Quick-buy, then work toward growing your own.
 
@@ -579,7 +583,7 @@ A household that owes you a great deal speaks well of you to the others, once a 
 
 A world that does not recover brings new threats each year (see *Disasters and threats*). Children grow up, kin arrive, joiners come and go, and neighbors remember how you treated them. Orphans may be taken in by a neighbor. On Cozy, later years bring property tax, insurance and a comfort level.
 
-At the hamlet stage the household can hold votes on house rules. Joiners choose where to stay: a spare bed, a rig, a modular home or a place you build.
+At the hamlet stage the household can hold votes on house rules (a meeting hall makes them quicker and kinder). Joiners choose where to stay: a spare bed, a rig, a modular home or a place you build.
 
 **Established.** An earlier payoff: at year 12, with at least three people at the table and a 180-day streak of feeding yourselves, the place is established. It pays 75 dynasty points once and nothing else (no resources, no card). The Years drawer shows the next mark and what is missing.
 
