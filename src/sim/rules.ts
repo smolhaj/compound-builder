@@ -27,6 +27,7 @@ import { mulberry32 } from './rng';
 import { dayIndex, type GameState } from './state';
 import { stageNow, styleNow, type Stage } from './settlement';
 import type { Person } from './family';
+import { HALL, hasMeetingHall } from './civic';
 
 export type RuleId = 'rations' | 'watch' | 'admission';
 export type RationsRule = 'open' | 'shared' | 'tight';
@@ -73,6 +74,9 @@ export const VOTE_STAGE: Stage = 'hamlet';
 const STAGE_ORDER: Stage[] = ['homestead', 'compound', 'hamlet', 'walled_village', 'small_town'];
 export const atVoteStage = (st: Stage): boolean => STAGE_ORDER.indexOf(st) >= STAGE_ORDER.indexOf(VOTE_STAGE);
 export const VOTE_GAP_DAYS = 30, RULE_GAP_DAYS = 90, MOOD_DAYS = 14;
+/** The gaps in force: a meeting hall shortens both (sim/civic.ts). */
+export const voteGap = (s: GameState): number => (hasMeetingHall(s) ? HALL.VOTE_GAP : VOTE_GAP_DAYS);
+export const ruleGap = (s: GameState): number => (hasMeetingHall(s) ? HALL.RULE_GAP : RULE_GAP_DAYS);
 
 const alive = (s: GameState, i: number) => { const n = s.personState[i]?.needs; return !!n && n.died == null && !n.left && !n.taken; };
 
@@ -87,8 +91,8 @@ export function voteProblem(s: GameState, rule: RuleId, option: string): string 
   if (!atVoteStage(stageNow(s))) return 'The place is not yet a hamlet: with fewer than 15 people the decisions are still yours.';
   if (R.adopted[rule] === option) return 'That is already the rule.';
   if (!RULES[rule].options.some(o => o.id === option)) return 'No such choice.';
-  if (day - R.lastVote < VOTE_GAP_DAYS) return `The table voted ${Math.max(1, day - R.lastVote)} days ago; give it ${VOTE_GAP_DAYS - (day - R.lastVote)} more.`;
-  if (day - (R.lastOn[rule] ?? -999) < RULE_GAP_DAYS) return `${RULES[rule].name} was voted on lately.`;
+  if (day - R.lastVote < voteGap(s)) return `The table voted ${Math.max(1, day - R.lastVote)} days ago; give it ${voteGap(s) - (day - R.lastVote)} more.`;
+  if (day - (R.lastOn[rule] ?? -999) < ruleGap(s)) return `${RULES[rule].name} was voted on lately.`;
   if (voters(s).length < 3) return 'Too few grown people to hold a vote.';
   return null;
 }
@@ -158,20 +162,20 @@ export function callVote(s: GameState, rule: RuleId, option: string): { passed: 
 
 /** Morale (strain points toward the baseline) a resident gets from the rules in force and the last vote. */
 export function ruleMorale(s: GameState, id: string): number {
-  const R = s.rules;
-  if (!R) return 0;
+  const R = s.rules, hall = hasMeetingHall(s);
+  if (!R) return hall ? HALL.MORALE : 0;
   const i = s.people.findIndex(p => p.id === id), p = s.people[i];
   if (!p) return 0;
   const day = dayIndex(s.clock.t);
   const ps = s.personState[i], sick = (p.conditions?.length ?? 0) > 0 || (ps?.needs.hurt?.length ?? 0) > 0;
-  let m = 0;
+  let m = hall ? HALL.MORALE : 0;
   const a = R.adopted;
   if (a.rations === 'shared') m += p.kid || p.elder || sick ? 1.2 : p.age >= 16 ? -0.3 : 0;
   if (a.rations === 'tight') m += (s.newcomers?.strain ?? 0) > 0 ? 0.8 : -1.2;
   if (a.watch === 'rota' && !p.kid && p.age >= 16 && !p.elder && (p.skills.hunter ?? 0) < 4 && !p.guard) m -= 0.7;
   if (a.admission === 'open' && (s.newcomers?.strain ?? 0) > 0 && !p.origin) m -= 0.8;
   if (a.admission === 'kin') m += p.kin || !p.origin ? 0.5 : -0.8;
-  if (R.mood && day < R.mood.until) m += R.mood.glad.includes(id) ? 1.5 : R.mood.sore.includes(id) ? -2 : 0;
+  if (R.mood && day < R.mood.until) m += R.mood.glad.includes(id) ? (hall ? HALL.GLAD : 1.5) : R.mood.sore.includes(id) ? (hall ? HALL.SORE : -2) : 0;
   return m;
 }
 

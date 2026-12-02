@@ -29,6 +29,7 @@ const HOME = (s: GameState) => s.neighbors.filter(n => n.status === 'home');
 /** The peace buildings (game/buildkit/civicBuildings.ts). Each is an extra way to finish its project; the skill and kit paths still work. */
 export const hasSchoolroom = (s: GameState): boolean => fin(s, k => k === 'schoolroom') > 0;
 export const hasGrainMill = (s: GameState): boolean => fin(s, k => k === 'grain_mill') > 0;
+export const hasClinicHouse = (s: GameState): boolean => fin(s, k => k === 'clinic') > 0;
 export const hasTradePost = (s: GameState): boolean => fin(s, k => k === 'trade_post') > 0;
 /** With a trade post on the road, two friendly households are enough for the friends project (three without one). */
 export const friendsNeeded = (s: GameState): number => hasTradePost(s) ? FRIENDS_N - 1 : FRIENDS_N;
@@ -60,7 +61,7 @@ function specs(s: GameState): Spec[] {
   const friends = HOME(s).filter(n => n.disposition >= FRIENDS_AT).length;
   const farm = fin(s, k => k === 'field') > 0, orchard = fin(s, k => k.startsWith('orchard')) > 0, yard = fin(s, k => k === 'barnyard') > 0;
   const towers = fin(s, TOWERS), forge = fin(s, k => k === 'forge') > 0, shop = fin(s, k => k === 'workshop') > 0;
-  const kit = courses(s), school = hasSchoolroom(s), mill = hasGrainMill(s), post = hasTradePost(s), need = friendsNeeded(s);
+  const kit = courses(s), clin = hasClinicHouse(s), school = hasSchoolroom(s), mill = hasGrainMill(s), post = hasTradePost(s), need = friendsNeeded(s);
   return [
     { id: 'pp_ring2', short: 'Second ring', title: 'A second ring of wall', done: rings >= 2,
       line: rings >= 2 ? `${rings} rings hold` : `${pluralize(rings, 'ring')} holding; a second line behind the first`,
@@ -78,10 +79,10 @@ function specs(s: GameState): Spec[] {
       line: kids === 0 ? 'No children in the house to teach yet' : school ? 'The schoolroom is open' : teacher ? 'Teaching' : `Nobody here teaches at level ${TEACHER_LEVEL} yet; a teacher or tutoring books help, or build a schoolroom`,
       why: 'Children who learn at a table become the hands a long game needs. A grown-up good at teaching also lifts what the others learn.',
       reward: { title: 'A schoolroom', line: 'The children learn at a table, not in the dirt.' }, act: kids > 0 && !school && !teacher ? stake(s, 'schoolroom', 'Stake a schoolroom') : { label: 'Open the family', act: { type: 'open', right: 'family' } } },
-    { id: 'pp_clinic', short: 'A clinic', title: 'A clinic corner', done: medic && kit >= 6,
-      line: `${medic ? 'A medic is here' : `Nobody here treats at level ${MEDIC_LEVEL}`}; ${pluralize(kit, 'course')} of medicine on the shelf, 6 wanted`,
-      why: 'A trained medic and six courses of medicine turn an infection or a breech birth from a death sentence into a bad week.',
-      reward: { title: 'A clinic corner', line: 'Sickness has somewhere to go.' }, act: { label: 'Open Supplies', act: { type: 'open', right: 'supplies' } } },
+    { id: 'pp_clinic', short: 'A clinic', title: 'A clinic corner', done: (medic || clin) && kit >= 6,
+      line: `${clin ? 'The clinic is open' : medic ? 'A medic is here' : `Nobody here treats at level ${MEDIC_LEVEL}`}; ${pluralize(kit, 'course')} of medicine on the shelf, 6 wanted`,
+      why: 'A trained medic (or a clinic building with its cots and sink) and six courses of medicine turn an infection or a breech birth from a death sentence into a bad week.',
+      reward: { title: 'A clinic corner', line: 'Sickness has somewhere to go.' }, act: !clin && !medic ? stake(s, 'clinic', 'Stake a clinic') : { label: 'Open Supplies', act: { type: 'open', right: 'supplies' } } },
     { id: 'pp_friends', short: 'Friends on the road', title: 'Three households you trade with', done: friends >= need,
       line: `${friends} of ${need} households think well of you${post ? ' (the trade post counts for one)' : ''}`,
       why: 'Neighbors who trade fairly send word when trouble is coming and take in a hurt traveler. Swap goods and call in favors to earn it.',
