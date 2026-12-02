@@ -49,8 +49,9 @@ import { scoutCrew, type Encounter, type Neighbor, type NeighborKind, type Outco
 import type { Character } from './trial';
 import { lifeOf, plural, surname } from './neighborLife';
 import { joinersDay, kitLine, pool, rigLeaves, rollKit, settleStay, type StayKind } from './joinerHome';
-import { pluralize, familyLabel } from './words';
+import { pluralize, familyLabel, countOf } from './words';
 import { noteAdmission, ruleLoyalty } from './rules';
+import { factionLoyalty } from './governance';
 import { caloriesText } from './units';
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -317,7 +318,7 @@ const BRING_NAME: Partial<Record<keyof Stock, string>> = { canned: 'cans of food
 /** "2 cans of food, 3 sheep, a dog and a wrench set". */
 export function bringsLine(brings: Partial<Stock> | undefined, ex: Extras | undefined): string {
   const out: string[] = [];
-  for (const [k, n] of Object.entries(brings ?? {}) as Array<[keyof Stock, number]>) if (n > 0) out.push(k === 'tent' ? 'a tent' : `${n} ${BRING_NAME[k] ?? k}`);
+  for (const [k, n] of Object.entries(brings ?? {}) as Array<[keyof Stock, number]>) if (n > 0) out.push(k === 'tent' ? 'a tent' : countOf(n, BRING_NAME[k] ?? String(k)));
   if (ex?.dogs) out.push(ex.dogs === 1 ? 'a dog' : `${ex.dogs} dogs`);
   for (const t of ex?.tools ?? []) out.push(`a ${t.replace(/_/g, ' ')}`);
   if (ex?.vehicle) out.push('an old pickup (not much gas in it)');
@@ -667,7 +668,7 @@ function returnHome(s: GameState, b: Bond): boolean {
 }
 
 /** One of a neighbor household has left: when none of them is left here the household goes back to its farm (or has none), and cools toward you by `cost`. */
-function leftNeighbor(s: GameState, b: Bond, cost: number): boolean {
+export function leftNeighbor(s: GameState, b: Bond, cost: number): boolean {
   if (!b.neighbor) return false;
   const n = s.neighbors.find(x => x.id === b.neighbor);
   if (n && cost) n.disposition = Math.max(-100, n.disposition - cost);
@@ -791,7 +792,7 @@ export function newcomersDay(s: GameState): string[] {
     if (i < 0) continue;
     const p = s.people[i], ps = s.personState[i];
     const sl = plan?.sleepers.find(x => x.id === p.id);
-    b.loyalty = Math.max(0, Math.min(100, b.loyalty + loyaltyDelta({ hunger: ps.needs.hunger, over, spot: sl?.spot.kind ?? null, own: !!sl?.own, privacy: sl?.privacy ?? 1, stormy, humanity: g.humanity, neighbor: b.kind !== 'stranger' }) + ruleLoyalty(s, false)));
+    b.loyalty = Math.max(0, Math.min(100, b.loyalty + loyaltyDelta({ hunger: ps.needs.hunger, over, spot: sl?.spot.kind ?? null, own: !!sl?.own, privacy: sl?.privacy ?? 1, stormy, humanity: g.humanity, neighbor: b.kind !== 'stranger' }) + ruleLoyalty(s, false) + factionLoyalty(s, b.id)));
     b.low = b.loyalty < 15 ? b.low + 1 : 0;
 
     // hints before the secret shows (a stranger taken in without a month's trial)

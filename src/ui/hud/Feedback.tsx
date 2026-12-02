@@ -69,7 +69,7 @@ function GuideCard({ scale }: { scale: number }) {
   const setSpeed = useGameStore(g => g.setSpeed), setWelcome = useGameStore(g => g.setWelcome);
   const [i, setI] = useState(0);
   const step = GUIDE_STEPS[i], last = i === GUIDE_STEPS.length - 1;
-  const btn = { cursor: 'pointer', font: 'inherit', padding: '5px 12px', borderRadius: tv.radius('control'), border: `1px solid ${T.color.lineStrong}`, background: tv.color('control'), color: tv.color('text') } as const;
+  const btn = { cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit', fontWeight: 'inherit', lineHeight: 'inherit', padding: '5px 12px', borderRadius: tv.radius('control'), border: `1px solid ${T.color.lineStrong}`, background: tv.color('control'), color: tv.color('text') } as const;
   const main = { ...btn, fontWeight: T.weight.semi, border: 0, background: tv.color('accent'), color: tv.color('onAccent') } as const;
   const parts = step.text.split(/\*\*(.+?)\*\*/g);
   return <div data-testid="welcome" data-step={step.id} style={{ position: 'fixed', left: '50%', top: TOP_BAR.top + T.size.bar * scale + TOP_BAR.gap, transform: `translateX(-50%) scale(${scale})`, transformOrigin: 'top center', zIndex: 6, display: 'flex', flexDirection: 'column', gap: 8,

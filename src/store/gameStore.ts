@@ -22,7 +22,8 @@ import { kinOf } from '../sim/kin';
 import { fxChoose } from '../sim/disasterFx';
 import { setEntrance as chooseEntrance } from '../sim/roadEntrance';
 import { applyForPermit } from '../sim/paperwork';
-import { callVote, voteProblem } from '../sim/rules';
+import { callVote, voteProblem, setForm, formProblem, type FormId } from '../sim/rules';
+import { airIt, airProblem, talkItOver, talkProblem, type LineId } from '../sim/governance';
 import { answerAsk, answerProblem } from '../sim/threatChains';
 import { buyFreight, buyOut, hireMerc } from '../sim/lastResort';
 import { hireHelp as hireSeasonHelp, setAutoHire as setSinksAuto } from '../sim/moneySinks';
@@ -355,6 +356,10 @@ export interface GameStore {
   buyOutCaptive: (pid: string) => string | null;
   /** Put a house rule to a vote (sim/rules.ts); returns the result line, or why not. */
   callRuleVote: (rule: import('../sim/rules').RuleId, option: string) => string;
+  /** How the place is run, a table meeting on a line, and a talk with someone restless (sim/rules.ts, sim/governance.ts); each returns the line, or why not. */
+  setGovForm: (form: FormId) => string;
+  airLine: (line: LineId) => string;
+  talkTo: (pid: string) => string;
   /** Sweep the chimney. */
   sweep: () => void;
   /** Eat what you store (rotate the pantry). */
@@ -509,7 +514,8 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     const hitNow = !!next.disaster.kind && g.clock.t < g.disaster.hitAt && next.clock.t >= next.disaster.hitAt && get().dayCardSeen !== next.disaster.hitAt;
     if (paused || hitNow) next.clock = { ...next.clock, speed: 0 };
     set({ game: next, ...(hitNow ? { dayCard: next.disaster.hitAt } : {}), ...(paused || hitNow ? { resumeTo: g.clock.speed } : {}), ...(next.gate.pending && !g.gate.pending ? { cutscene: promptFor(next), tool: null } : {}) });
-    if (dayIndex(next.clock.t) !== dayIndex(g.clock.t)) {
+    // (also when the clock stops for a decision: a reload with a card open used to fall back to the start of the day, before the card)
+    if (dayIndex(next.clock.t) !== dayIndex(g.clock.t) || paused) {
       void saveGame(AUTOSAVE, next);
       // a project or a need has just become "stuck": its card is on the Build tab, and a one-line toast says so
       const saidNow = Object.values(next.stalls ?? {}).filter(x => x.said).length;
@@ -968,6 +974,33 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     const r = callVote(g, rule, option)!;
     set({ game: g });
     return r.line;
+  },
+  setGovForm: (form) => {
+    if (locked()) return LOCKED_WHY;
+    const g = structuredClone(get().game);
+    const why = formProblem(g, form);
+    if (why) return why;
+    const line = setForm(g, form) ?? '';
+    set({ game: g });
+    return line;
+  },
+  airLine: (line) => {
+    if (locked()) return LOCKED_WHY;
+    const g = structuredClone(get().game);
+    const why = airProblem(g, line);
+    if (why) return why;
+    const text = airIt(g, line) ?? '';
+    set({ game: g });
+    return text;
+  },
+  talkTo: (pid) => {
+    if (locked()) return LOCKED_WHY;
+    const g = structuredClone(get().game);
+    const why = talkProblem(g, pid);
+    if (why) return why;
+    const text = talkItOver(g, pid) ?? '';
+    set({ game: g });
+    return text;
   },
   hookup: (what) => {
     if (locked()) return LOCKED_WHY;

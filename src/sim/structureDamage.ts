@@ -105,7 +105,7 @@ export const SEISMIC_K: Record<string, number> = {
   timber_cabin: 1.0, log_house: 0.5, lodge: 1.2, lodge_plinth: 0.55, lodge_solar: 1.2, stone_house: 2.2, timber_frame: 0.5, container_house: 0.7, adobe_house: 2.2,
   cottage: 1.0, guest_house: 1.0, moms_house: 1.0, farmhouse: 1.3, trailer: 1.6, modular_home: 1.3, travel_trailer: 0.5, rv_camper: 0.5, stilted_house: 1.4, cabin_village: 1.0,
   barn: 0.9, sheep_barn: 0.9, workshop: 0.7, metal_garage: 0.7, garage_solar: 0.8, chicken_coop: 0.6, greenhouse: 0.8, greenhouse_heated: 0.8, polytunnel: 0.4, high_tunnel: 0.4,
-  outhouse: 0.6, forge: 1.0, schoolroom: 1.0, grain_mill: 1.1, trade_post: 1.0, wood_oven: 1.6, well_hand: 0.5, well_drilled: 0.7, cistern: 1.5, water_tower: 1.8, filtration_shed: 0.9, solar_array: 0.5, battery_shed: 0.8, generator_shed: 0.8,
+  outhouse: 0.6, forge: 1.0, schoolroom: 1.0, grain_mill: 1.1, trade_post: 1.0, meeting_hall: 1.1, clinic: 1.0, wood_oven: 1.6, well_hand: 0.5, well_drilled: 0.7, cistern: 1.5, water_tower: 1.8, filtration_shed: 0.9, solar_array: 0.5, battery_shed: 0.8, generator_shed: 0.8,
   root_cellar: 0.4, watchtower_wood: 1.1, watchtower_octagon: 1.1, watchtower_concrete: 0.9, watchtower_hex: 1.1, watchtower_flood: 1.1, watchtower_mount: 1.2, watchtower_turret: 1.2,
 };
 export const seismicK = (kind: string): number => { const dt = tierOfKind(kind); return dt ? SEISMIC[dt] : kind.startsWith('bunker_') ? 0.2 : SEISMIC_K[kind] ?? 1; };

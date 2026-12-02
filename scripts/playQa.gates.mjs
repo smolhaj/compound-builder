@@ -3,7 +3,7 @@ export async function play(A) {
   const { page, st, note, issue, wizard, handleGate, shot } = A;
   await wizard({ region: 'Appalachia', difficulty: 'Standard', lotPick: 'first', mode: 'Scenario', scenario: { kind: 'grid_down', peace: '18 months' } });
   await page.evaluate(() => window.__cb.game.getState().advance(560));
-  const labels = { hide: /^Hide/, parley: /^Parley/, trade: /^Trade/, warn: /^Warn off/, defend: /^Defend/, pay: /^Pay/, refuse: /^Refuse/, take_in: /^Take them in/, turn_away: /^Turn them away/, trial: /^A month/ };
+  const labels = { hide: /^Hide(?! panels)/, parley: /^Parley/, trade: /^Trade/, warn: /^Warn off/, defend: /^Defend/, pay: /^Pay/, refuse: /^Refuse/, take_in: /^Take them in/, turn_away: /^Turn them away/, trial: /^A month/ };
   const specs = [
     ['refugees', ['hide', 'parley', 'trade', 'warn'], 6, false],
     ['looters', ['hide', 'parley', 'warn', 'defend'], 5, true],

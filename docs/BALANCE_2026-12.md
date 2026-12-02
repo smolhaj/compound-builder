@@ -143,3 +143,62 @@ Trade income is now **$0 to about $60k per game, $25k on average** (before: $65k
 - No new stuck state: `cardInvariants` found nothing in any of the five runs (the long test asserts no bugs).
 
 **Not verified.** Early-game trade value for a human player (only the bot orders); balance harness `scripts/balance.test.ts` was not re-run for this change (the ask cap and the order cap are outside the opening weeks); wipes difference 13 vs 15 not explained beyond the seed-56 chain.
+
+## 9. Addendum 2026-12-02: the last adult of a small family, and the walled question
+
+Same harness, Standard only (Cozy never kills in a fight, Hardcore is untouched by the change, so neither moved). Cells are the same 40 games per style on indices 0 to 599 (`BALANCE_DIFFS=standard BALANCE_STYLES=average,careful,walled`, shards `1/9 4/9 7/9`), identical seeds before and after.
+
+### Two-adult households (finding 2 of section 4)
+
+Cause found: the cap is half the household counted with the children (4 people = 2 deaths), so one overrun could take both adults at once (18 of the 26 two-person wipes were "2 killed in a fight"), and a person spared by the cap was left at 12 to 30 health with a gunshot case and no care, so most spared adults died of "wounds" a few weeks later. `SMALL.LAST_ADULT_SPARED` (Cozy and Standard only): one raid never kills or carries off the last able adult of a household with two or more; for `RECOVER_DAYS` (120) after a raid took an adult the one left is spared too; the spared adult is hurt (15 severity, health at least 50, not a septic-prone gunshot case). Hardcore keeps the old rule. `SHARE` and `DAYS` are unchanged (the window still ends at four years; `smallFamily.test.ts` pins it).
+
+| Standard, 40 games per cell | base wipes | after wipes | base people lost | after people lost |
+|---|---|---|---|---|
+| average | 13 (32%) | 10 (25%) | 26% | 26% |
+| careful | 13 (32%) | 9 (22%) | 23% | 19% |
+| walled | 11 (28%) | 10 (25%) | 27% | 25% |
+| all 120 | 37 (31%) | 29 (24%) | | |
+
+Games that ended with a two-person roster: 26 (all wipes) before, 14 after. Wipes that remain are hunger (11 of 29), a second raid after the four-month window, and wounds from earlier fights. Intermediate builds: sparing without the milder wound gave 31 and 30 of 120 (the spared adult then died of the wound); sparing with a 40 health floor but a gunshot case still gave 30.
+
+### Walled against careful
+
+On 40 games per cell the two were level (11 against 13 wipes). On 80 more games per cell (indices 600 to 1359, Standard, base code) walled wiped 32 of 80 (40%, people lost 33%) against careful 18 of 80 (22%, 22%); pooled 43 of 120 against 31 of 120. After the raid-cap change on the same 80: walled 20 (25%) against careful 12 (15%). So the gap is real but about half of it was the two-adult cliff. What the records show: the walled bot has twice the cash at the hit (median $199k against $85k), so walls are not starving it of money; it holds less food (661 against 1,096 days at day 0) and goes hungry in 16 games against 10; it fights more (37 defends and 19 breaches in 120 games against 7 and 1; careful hides in a bunker 365 times) and loses more people in waves (45 against 27).
+
+Two bot fixes were tried on the 80-game cells and did not close the gap, so both were reverted: defending only when `outclassed` (the prepper's rule) gave 21 of 80 (27%) against 20 (25%); adding a four-room bunker to the fortress build list gave 19 of 80 (24%). No game-side wall cost was found (no upkeep, labor or targeting rule penalizes a wall; defense elements stay monotone, `monotone.test.ts` passes). Unresolved: the remaining 10 points are most likely the food stock and the lack of a hide that a raid cannot overrun, i.e. a strategy difference, not a wall defect. 80 games per cell cannot separate a 10-point gap from noise with confidence (standard error about 5 points).
+
+## 10. Addendum 2026-12-02: hunger, and the walled question again
+
+Same harness, Standard only, 40 games per style (indices 0 to 599, `BALANCE_DIFFS=standard BALANCE_STYLES=average,careful,walled`, shards `1/9 4/9 7/9`), identical seeds before and after. `BALANCE_TRACE=file` (and `BALANCE_TRACE_PRE=1` for the weeks before the hit) now writes one line per ten days with the food stock by kind, hunger, structures and the last log lines.
+
+### Why households ran out of food
+
+Traced games 472, 103 and the hunger wipes of the section 9 table:
+
+1. **A green tick on an empty shelf.** The Get-operational Food row ticked on one finished garden whatever the pantry held. A garden is a fraction of four mouths.
+2. **The bot's food order was refused as part of the building bill** (seed 103, walled, fulltime, 547 days of peace). `orderNeeds` put the year of staples ($85 for 80,000 Calories, about $3,700 for four people a year), jars and the canner on the same order as the building list; the whole order failed `cannot_afford` while the house materials were over the account, so the walled bot held 15 to 35 days of food for 18 months with $40,000 idle and went hungry in the first winter. A person fills the shelf and the build list apart.
+3. **A garden half built for a year.** A fulltime family's own hours left it at stage 2; only the home had a "hire a crew" step.
+4. **After the collapse** the shop is shut (`stores` 0.05) and the farm covers 35 percent of need in a year on 12 fields (seed 472, 3 adults and a boy, $1.4M in the bank): the pantry (749 days at the hit) was halved by the day-72 looters ("They took what they found") and again by day 91, then ran out at day 239. That one is the world doing what it is meant to do; what a person has left is the famine card (stretch rations, quota, neighbors) and field count.
+
+### Built (game side first, `docs/DECISIONS.md` 2026-12-02 "Hunger")
+
+- Food row: needs something growing **and** 30 days put by (or 90 days alone); under that it says how many days and offers the shelf (`foodNudge(s, 30)`, the same staples order) or a crew for a staked planting (`foodCrewNudge`).
+- The famine plan card can come a second time in a year (120 days later, food out inside 30 days).
+- Harness bot: food is its own order; the bot presses the Food row's buttons. `FOODROW=0` restores the old bot.
+
+### Result
+
+| Standard, 40 games per cell | wipes before | wipes after | hunger wipes before | after | people lost before | after | median days of food at the hit before | after |
+|---|---|---|---|---|---|---|---|---|
+| average | 9 | 8 | 4 | 5 | 28% | 30% | 534 | 825 |
+| careful | 12 | 7 | 2 | 0 | 27% | 17% | 908 | 1,218 |
+| walled | 10 | 7 | 4 | 2 | 27% | 23% | 807 | 986 |
+| all 120 | 31 | 22 | 10 | 7 | | | | |
+
+The before row matches section 9 (29 wipes, 11 hunger). Hunger went from 10 to 7 and total wipes 31 to 22, but 120 games cannot tell 31 from 22 with confidence (standard error about 4 games each), and hunger itself is 10 against 7. What is solid: the median pantry at the hit rose and the walled bot's 15 to 55 day starts are gone from the list. What is left (seeds 37, 172, 532, 247, 463, 472, 367 and walled 523): pantries of 300 to 900 days at the hit that were looted or eaten while the farm covered a third of the need; all after the shop closed. A harness bot that never adds fields past `fieldsWanted` is part of it; the game side offers the same levers a person has (famine plan, quota, neighbors, more fields).
+
+### Walled against careful
+
+In this run the two are level: before 10 against 12 wipes, after 7 against 7 (people lost 23% against 17%). Section 9's 80 extra games per cell (walled 25%, careful 15%) are not reproduced on these 40, and the food gap (walled 661 against careful 1,096 days at the hit, section 9) was the only concrete difference found; it narrowed (986 against 1,218). **No hide was added to the walled bot**: the in-game hide is the bunker (hatch, corridor, dorm, stores; `bunker_*` pieces), which a person can build, but section 9 already tried a four-room bunker on the fortress list on 80 games per cell and it did not move the gap (19 against 20), and the walled bot already chooses `hide` whenever it is outgunned and the card offers it (`STANCE.fortress`). Nothing in the game makes a bunker unbreachable (a hidden family can be found, `hidFound`), so a bot that retreated to "a hide that cannot be overrun" would have something a person cannot build; the bot is left alone. Pinned by `sim/crewNudge.test.ts` and `sim/operational.test.ts` (food row) and `sim/survivalCards.test.ts` (second plan).
+
+**Not verified:** Cozy and Hardcore with the changed bot (the sim rules are unchanged for them; only the Food row text and the second famine plan reach them) and the ordering Cozy < Standard < Hardcore; the UI of the new row text on screen (no screenshots).

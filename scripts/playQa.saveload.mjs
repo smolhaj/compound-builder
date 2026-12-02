@@ -6,13 +6,15 @@ export async function play(A) {
   await page.evaluate(() => window.__cb.game.getState().advance(30));
   const lawless = () => page.evaluate(() => window.__cb.game.setState(s => { const g = structuredClone(s.game); g.disaster.tracks.law = 0.05; g.gate.next = Math.floor(g.clock.t) + 1; g.gate.pending = null; return { game: g, cutscene: null }; }));
   const snap = () => page.evaluate(() => { const gs = window.__cb.game.getState(), g = gs.game; return { day: Math.floor(g.clock.t), money: Math.round(g.money), people: g.people.length, structs: g.structures.length, pend: g.gate.pending?.kind ?? null, aft: !!g.gate.aftermath, card: !!g.gate.card, cut: gs.cutscene?.phase ?? null, speed: g.clock.speed }; });
+  // (Save lives in the top menu popover since the layout A bar)
+  const openSave = async () => { if (!(await page.getByRole('button', { name: /^Save$/ }).count())) { await page.locator('[data-testid=top-menu]').click().catch(() => {}); await page.waitForTimeout(250); } await click(/^Save$/); await page.waitForTimeout(250); };
   const exportTo = async name => {
-    if (!(await page.getByRole('button', { name: 'Export save' }).count())) { await click(/^Save$/); await page.waitForTimeout(250); }
+    if (!(await page.getByRole('button', { name: 'Export save' }).count())) { await openSave(); }
     const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }), page.getByRole('button', { name: 'Export save' }).click({ timeout: 4000 })]).catch(e => { issue(`export ${name} failed: ${e.message.slice(0, 100)}`); return [null]; });
     if (!dl) return null; const p = `${out}/${name}.json`; await dl.saveAs(p); return p;
   };
   const importFrom = async (p, tag) => {
-    if (!(await page.locator('input[type=file]').count())) { await click(/^Save$/); await page.waitForTimeout(250); }
+    if (!(await page.locator('input[type=file]').count())) { await openSave(); }
     await page.locator('input[type=file]').setInputFiles(p); await page.waitForTimeout(700);
     const t = await page.evaluate(() => document.body.innerText); const m = t.match(/(Replace|not a|newer|damaged|invalid|could not|incomplete|too big)[^\n]{0,120}/i);
     note(`import ${tag}: ${m ? m[0] : 'NO MESSAGE'}`); return t;
@@ -20,7 +22,7 @@ export async function play(A) {
   // trigger a raid prompt
   let s;
   for (let tries = 0; tries < 8; tries++) {
-    await lawless(); await click(/^▶▶▶$/);
+    await lawless(); await click(/Three times as fast/);
     await page.evaluate(() => { const G = window.__cb.game; for (let i = 0; i < 4000; i++) { G.getState().tick(0.25); const x = G.getState(); if (x.game.clock.speed === 0 || x.cutscene) break; } });
     s = await snap(); if (s.pend || s.cut) break;
   }
@@ -38,7 +40,7 @@ export async function play(A) {
     await shot('after-midraid-import'); await scanText('after import mid raid');
     // can we answer it?
     const btns = await page.getByRole('button').allInnerTexts(); note('buttons after import: ' + btns.join(' / ').slice(0, 300));
-    await click(/^Open the house|^Hide|^Defend|^Parley|^Take them in|^Send them on|^Watch$/); await page.waitForTimeout(500);
+    await click(/^Open the house|^Hide(?! panels)|^Defend|^Parley|^Take them in|^Send them on|^Watch$/); await page.waitForTimeout(500);
     for (let i = 0; i < 30; i++) { const c = await st(); note(`  clear step ${i}: ` + JSON.stringify({ p: c.pendKind, cut: c.cutscene, aft: c.aftermath, card: c.card, speed: c.speed })); if (!c.pending && !c.cutscene && !c.aftermath && !c.card) break; await click(/^Skip scene$|^Skip( all)?$|^Continue|Pick up the pieces|See to the drive|Carry on|Treat|Bury|Leave/); await page.waitForTimeout(250); }
     const c = await st(); note('after answering imported raid ' + JSON.stringify({ pending: c.pending, cut: c.cutscene, speed: c.speed, day: c.day }));
     if (c.pending || c.cutscene) issue('imported mid-raid save: raid could not be cleared');
@@ -63,7 +65,7 @@ export async function play(A) {
   }
   // autosave persistence: reload mid-card
   await wizard({ region: 'Appalachia', difficulty: 'Standard', lotPick: 'first', mode: 'Scenario', scenario: { kind: 'grid_down', peace: '18 months' } });
-  for (let tries = 0; tries < 8; tries++) { await lawless(); await click(/^▶▶▶$/); await page.evaluate(() => { const G = window.__cb.game; for (let i = 0; i < 4000; i++) { G.getState().tick(0.25); const x = G.getState(); if (x.game.clock.speed === 0 || x.cutscene) break; } }); s = await snap(); if (s.pend || s.cut) break; }
+  for (let tries = 0; tries < 8; tries++) { await lawless(); await click(/Three times as fast/); await page.evaluate(() => { const G = window.__cb.game; for (let i = 0; i < 4000; i++) { G.getState().tick(0.25); const x = G.getState(); if (x.game.clock.speed === 0 || x.cutscene) break; } }); s = await snap(); if (s.pend || s.cut) break; }
   const pre = await snap(); note('pre-reload ' + JSON.stringify(pre)); await page.waitForTimeout(3000);
   await page.goto(`http://localhost:${new URL(page.url()).port}/?lowrender`); await page.waitForTimeout(7000);
   const ok = await page.evaluate(() => !!window.__cb?.game).catch(() => false);

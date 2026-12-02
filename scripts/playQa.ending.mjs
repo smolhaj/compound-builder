@@ -12,7 +12,7 @@ export async function play(A) {
   if (after.setup || Math.abs(after.day - before.day) > 2) issue('autosave did not restore the game on reload: ' + JSON.stringify({ before: before.day, after: after.day, setup: after.setup }));
   await shot('after-reload');
   // a day at a time through to the card so nothing runs on behind it (the real loop stops at the ending)
-  const pol = c => [/^Turn them away/, /^Hide/, /^Warn off/, /^Open the house/, /^Take them in/, /^Defend/];
+  const pol = c => [/^Turn them away/, /^Hide(?! panels)/, /^Warn off/, /^Open the house/, /^Take them in/, /^Defend/];
   for (let i = 0; i < 1500; i++) {
     let s = await st();
     if (s.ending) break;

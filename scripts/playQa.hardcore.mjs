@@ -1,6 +1,6 @@
 import { playWith } from './playQa.generic.mjs';
 export async function play(A) {
-  const policy = { stance: c => c.pendKind === 'arrival' || c.pendKind === 'refugees' ? [/^Turn them away/, /^Warn off/] : [/^Hide/, /^Parley/, /^Pay/, /^Warn off/, /^Defend/], shotGate: r => r <= 2 };
+  const policy = { stance: c => c.pendKind === 'arrival' || c.pendKind === 'refugees' ? [/^Turn them away/, /^Warn off/] : [/^Hide(?! panels)/, /^Parley/, /^Pay/, /^Warn off/, /^Defend/], shotGate: r => r <= 2 };
   const s = await playWith(A, {
     name: 'hardcore', policy, winterAt: 330, logEvery: 60,
     wizard: { region: 'Desert Southwest', difficulty: 'Hardcore', lotPick: 'first', mode: 'Scenario', scenario: { kind: 'grid_down', peace: '18 months' } },

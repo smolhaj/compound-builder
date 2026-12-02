@@ -25,6 +25,8 @@ export const SMALL = {
   DAYS: 1460,
   /** Share of the household one raid may kill or carry off. */
   SHARE: { cozy: 0.5, standard: 0.5, hardcore: 0.75 } as Record<string, number>,
+  /** Cozy and Standard: a raid never kills or carries off the last able adult of a small family, and for this many days after a raid took an adult the one who is left is spared too (a couple needs two raids and a breather to end). Hardcore has neither. */
+  LAST_ADULT_SPARED: true, RECOVER_DAYS: 120, LAST_WOUND_SEV: 15, LAST_WOUND_HP: 50, LAST_WOUND_CAP: 15,
   /** Crews that make `cover` available. */
   KINDS: ['looters', 'gang', 'militia', 'requisition', 'patrol'] as EncounterKind[],
   /** Cover: share of the crew's wants it takes (before the wall holds it out), and the chance help arrives (halves the take). */
@@ -39,6 +41,10 @@ const alive = (s: GameState, i: number): boolean => s.personState[i]?.needs.died
 export function ableAdults(s: GameState): number {
   return s.people.reduce((a, p, i) => a + (!p.kid && alive(s, i) && s.personState[i].task !== 'town' ? 1 : 0), 0);
 }
+
+/** A raid killed or carried off an adult of the household within the last `days` days. */
+export const recentRaidLoss = (s: GameState, days: number): boolean =>
+  s.people.some((p, i) => !p.kid && s.personState[i]?.needs.cause === 'raid' && s.personState[i].needs.died != null && s.clock.t - (s.personState[i].needs.died as number) <= days);
 
 /** Everyone alive in the household. */
 export const householdSize = (s: GameState): number => s.people.reduce((a, _p, i) => a + (alive(s, i) ? 1 : 0), 0);
@@ -65,20 +71,23 @@ export function lossCap(s: GameState): number {
  * A judge for one battle's deaths and captures, in event order. `spare(i, isKid)` is true when this loss is turned into a grave wound; otherwise the loss
  * is counted and stands.
  */
-export function casualtyJudge(s: GameState, b?: Pick<Battle, 'units' | 'events'>): (i: number) => boolean {
+export type Judge = ((i: number) => boolean) & { lastAdult: Set<number> };
+export function casualtyJudge(s: GameState, b?: Pick<Battle, 'units' | 'events'>): Judge {
   const cap = Math.min(lossCap(s), largePlaceCap(s, b));
-  if (cap === Infinity) return () => false;
+  const lastAdult = new Set<number>();
+  if (cap === Infinity) return Object.assign((): boolean => false, { lastAdult });
   const bunker = hasBunker(s), hard = s.disaster.difficulty === 'hardcore';
   let lost = 0, adultsLost = 0;
-  const adults = ableAdults(s);
-  return (i: number) => {
+  const adults = ableAdults(s), recent = recentRaidLoss(s, SMALL.RECOVER_DAYS);
+  return Object.assign((i: number): boolean => {
     const kid = s.people[i]?.kid === true;
     if (kid && ((!hard && adults - adultsLost > 0) || bunker)) return true;
     if (lost >= cap) return true;
+    if (!kid && !hard && SMALL.LAST_ADULT_SPARED && (adults - adultsLost <= 1) && (adults >= 2 || recent)) { lastAdult.add(i); return true; }
     lost++;
     if (!kid) adultsLost++;
     return false;
-  };
+  }, { lastAdult });
 }
 
 /** Can `cover` be offered for this crew? */
