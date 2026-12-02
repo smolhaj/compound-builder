@@ -6,13 +6,15 @@ export async function play(A) {
   await page.evaluate(() => window.__cb.game.getState().advance(30));
   const lawless = () => page.evaluate(() => window.__cb.game.setState(s => { const g = structuredClone(s.game); g.disaster.tracks.law = 0.05; g.gate.next = Math.floor(g.clock.t) + 1; g.gate.pending = null; return { game: g, cutscene: null }; }));
   const snap = () => page.evaluate(() => { const gs = window.__cb.game.getState(), g = gs.game; return { day: Math.floor(g.clock.t), money: Math.round(g.money), people: g.people.length, structs: g.structures.length, pend: g.gate.pending?.kind ?? null, aft: !!g.gate.aftermath, card: !!g.gate.card, cut: gs.cutscene?.phase ?? null, speed: g.clock.speed }; });
+  // (Save lives in the top menu popover since the layout A bar)
+  const openSave = async () => { if (!(await page.getByRole('button', { name: /^Save$/ }).count())) { await page.locator('[data-testid=top-menu]').click().catch(() => {}); await page.waitForTimeout(250); } await click(/^Save$/); await page.waitForTimeout(250); };
   const exportTo = async name => {
-    if (!(await page.getByRole('button', { name: 'Export save' }).count())) { await click(/^Save$/); await page.waitForTimeout(250); }
+    if (!(await page.getByRole('button', { name: 'Export save' }).count())) { await openSave(); }
     const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }), page.getByRole('button', { name: 'Export save' }).click({ timeout: 4000 })]).catch(e => { issue(`export ${name} failed: ${e.message.slice(0, 100)}`); return [null]; });
     if (!dl) return null; const p = `${out}/${name}.json`; await dl.saveAs(p); return p;
   };
   const importFrom = async (p, tag) => {
-    if (!(await page.locator('input[type=file]').count())) { await click(/^Save$/); await page.waitForTimeout(250); }
+    if (!(await page.locator('input[type=file]').count())) { await openSave(); }
     await page.locator('input[type=file]').setInputFiles(p); await page.waitForTimeout(700);
     const t = await page.evaluate(() => document.body.innerText); const m = t.match(/(Replace|not a|newer|damaged|invalid|could not|incomplete|too big)[^\n]{0,120}/i);
     note(`import ${tag}: ${m ? m[0] : 'NO MESSAGE'}`); return t;
