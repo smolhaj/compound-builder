@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addFoodKcal } from './pantry';
 import { newGame, type GameState } from './state';
-import { answerAsk, buildAsk, establishedPlace, lapseAsk, safeAnswer, scaled, stakeScale, TIER2_KINDS, weeklyDay, weeklyOf } from './weekAsk';
+import { answerAsk, buildAsk, establishedPlace, lapseAsk, safeAnswer, scaled, SCALE_MAX, stakeScale, TIER2_KINDS, weeklyDay, weeklyOf } from './weekAsk';
 
 const game = (seed = 5, difficulty: 'cozy' | 'standard' | 'hardcore' = 'standard'): GameState => {
   const g = newGame(seed, 105, 2027, { difficulty });
@@ -15,8 +15,8 @@ describe('stakes scale with the place', () => {
   it('is 1 at the starting purse, grows with cash, is bounded, and Cozy rises more gently', () => {
     expect(stakeScale(game())).toBe(1);
     const a = stakeScale(rich(game(), 120000)), b = stakeScale(rich(game(), 10_000_000));
-    expect(a).toBeGreaterThan(3); expect(b).toBe(8);
-    expect(stakeScale(rich(game(1, 'cozy'), 120000))).toBeLessThan(a / 1.5);
+    expect(a).toBeGreaterThan(2); expect(b).toBe(SCALE_MAX); expect(SCALE_MAX).toBeLessThanOrEqual(4);
+    expect(stakeScale(rich(game(1, 'cozy'), 120000))).toBeLessThan(a / 1.3);
     expect(scaled(rich(game(), 120000), 140)).toBeGreaterThan(400);
   });
   it('prices on the card follow the scale and answering charges the scaled price', () => {
