@@ -18,7 +18,7 @@ const issue = s => { if (issueSet.has(s)) return; issueSet.add(s); note('ISSUE: 
 
 const vite = spawn('node', ['node_modules/vite/bin/vite.js', '--config', 'scripts/vite.shots.config.ts', '--port', String(port), '--strictPort'], { stdio: ['ignore', 'pipe', 'inherit'] });
 await new Promise((ok, fail) => { vite.stdout.on('data', d => { if (/localhost:\d+/.test(String(d).replace(/\x1b\[[0-9;]*m/g, ''))) ok(); }); vite.on('exit', c => fail(new Error('vite ' + c))); });
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', ...(process.env.PW_DEBUG_PORT ? [`--remote-debugging-port=${process.env.PW_DEBUG_PORT}`] : [])] });   // (PW_DEBUG_PORT: attach over CDP to see where a hung page is stuck)
 let n = 0;
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 page.setDefaultTimeout(30000);
@@ -26,7 +26,11 @@ page.on('pageerror', e => issue('PAGEERROR: ' + e.message.slice(0, 300)));
 page.on('console', m => { if (m.type() === 'error') issue('console error: ' + m.text().slice(0, 300)); });
 
 const shot = async (name, full = false) => {
-  await page.evaluate(f => (f ? window.__cb.qa.renderFull('high') : window.__cb.qa.renderNow()), full).catch(() => {});
+  // (a request made while the canvas is being rebuilt, as after an import, is dropped with the old canvas and never resolves: wait 20 s inside the page, then ask the new one)
+  for (let k = 0; k < 2; k++) {
+    const ok = await page.evaluate(f => Promise.race([(f ? window.__cb.qa.renderFull('high') : window.__cb.qa.renderNow()).then(() => true), new Promise(r => setTimeout(() => r(false), 20000))]), full).catch(() => true);
+    if (ok) break;
+  }
   const f = `${out}/${String(++n).padStart(2, '0')}-${name}${full ? '-full' : ''}.png`;
   try { await page.screenshot({ path: f, timeout: 120000 }); note('shot ' + f); } catch (e) { note('shot failed ' + name + ': ' + e.message.slice(0, 80)); }
   return f;

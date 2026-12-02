@@ -40,7 +40,7 @@ export async function play(A) {
     await shot('after-midraid-import'); await scanText('after import mid raid');
     // can we answer it?
     const btns = await page.getByRole('button').allInnerTexts(); note('buttons after import: ' + btns.join(' / ').slice(0, 300));
-    await click(/^Open the house|^Hide|^Defend|^Parley|^Take them in|^Send them on|^Watch$/); await page.waitForTimeout(500);
+    await click(/^Open the house|^Hide(?! panels)|^Defend|^Parley|^Take them in|^Send them on|^Watch$/); await page.waitForTimeout(500);
     for (let i = 0; i < 30; i++) { const c = await st(); note(`  clear step ${i}: ` + JSON.stringify({ p: c.pendKind, cut: c.cutscene, aft: c.aftermath, card: c.card, speed: c.speed })); if (!c.pending && !c.cutscene && !c.aftermath && !c.card) break; await click(/^Skip scene$|^Skip( all)?$|^Continue|Pick up the pieces|See to the drive|Carry on|Treat|Bury|Leave/); await page.waitForTimeout(250); }
     const c = await st(); note('after answering imported raid ' + JSON.stringify({ pending: c.pending, cut: c.cutscene, speed: c.speed, day: c.day }));
     if (c.pending || c.cutscene) issue('imported mid-raid save: raid could not be cleared');
