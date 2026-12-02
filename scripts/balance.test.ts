@@ -39,7 +39,7 @@ export interface GameRecord {
   cash: Record<string, number>; minMoney: number; homeDay: number | null; homeCrew: boolean; homeCrewQuote: number | null; crewCardDay: number | null;
   foodAt: Record<string, number>; foodMin: number; waterShortDays: number; sickPeopleShare: number; sickDays: number; deadFirstYear: number;
   waves: Array<{ n: number; day: number; size: number; def: number; result: string; homeDead: number; people: number; win?: number; lose?: number; fighters?: number }>;
-  firstRaid: { day: number; result: string; homeDead: number } | null; nothingToDo: number; quiet: number; ms: number;
+  firstRaid: { day: number; result: string; homeDead: number } | null; cards?: string; cardBugs?: string[]; nothingToDo: number; quiet: number; ms: number;
 }
 
 function runGame(i: number): GameRecord {
@@ -97,7 +97,7 @@ function runGame(i: number): GameRecord {
     i, seed, region, life, diff, style: styleName, kind, peace, ending: res.ending, endDay: rec.lastDay, causes: res.causes, hitAt: Math.round(s.disaster.hitAt), alive, total, size0: rec.size0, left: s.personState.filter(p => p.needs.left).length, hungry: res.hungry, grade: res.grade,
     cash, minMoney: res.minMoney, homeDay: rec.homeDay, homeCrew: rec.homeCrew, homeCrewQuote: rec.homeCrewQuote, crewCardDay: rec.crewCardDay, foodAt, foodMin: rec.foodMin === 1e9 ? -1 : Math.round(rec.foodMin),
     waterShortDays: rec.water, sickPeopleShare: s.personState.length ? +(Math.min(1, sick.size / s.personState.length)).toFixed(3) : 0, sickDays: personDays ? +(rec.sickDays / personDays).toFixed(4) : 0, deadFirstYear: rec.deadFirstYear,
-    waves, firstRaid: rec.firstRaid, nothingToDo: rec.nothing, quiet: rec.quiet, ms: Date.now() - t0,
+    waves, firstRaid: rec.firstRaid, cards: res.cards, cardBugs: res.bugs.filter(b => b.startsWith('cards:')), nothingToDo: rec.nothing, quiet: rec.quiet, ms: Date.now() - t0,
   };
 }
 

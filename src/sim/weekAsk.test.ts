@@ -78,3 +78,15 @@ describe('chore calendar', () => {
     expect(lines.length).toBeGreaterThanOrEqual(2); expect(new Set(lines).size).toBe(lines.length);
   });
 });
+
+describe('free options on a slightly negative balance', () => {
+  it('can still be taken (checking can dip a few cents under zero)', () => {
+    const g = game();
+    advanceDays(g, 40);
+    const ask = weeklyOf(g).ask!;
+    g.money = -0.5;
+    const free = ask.options.find(o => o.id === 'keep' || o.id === 'wait' || o.id === 'stay' || o.id === 'dry' || o.id === 'eat' || o.id === 'family' || o.id === 'defer' || o.id === 'ignore' || o.id === 'talk' || o.id === 'press' || o.id === 'stand' || o.id === 'lean')!;
+    expect(free).toBeTruthy();
+    expect(answerProblem(g, free.id)).toBeNull();
+  });
+});
