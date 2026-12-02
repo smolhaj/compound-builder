@@ -6,7 +6,7 @@ import { bedrooms } from './housing';
 import { assignRooms, bedroomCount, contactFactor, crowdingFx, roomLines, roomName, setRoom, Q, type Sleeper } from './quarters';
 
 let n = 0;
-const person = (age: number, o: Partial<Person> = {}): Person => ({ id: `r${++n}`, first: `R${n}`, last: 'Rowe', age, kid: age < 18, body: 'f', skills: { builder: 0, gardener: 0, medic: 0, mechanic: 0, cook: 0, hunter: 0 } as Person['skills'], ...o } as Person);
+const person = (age: number, o: Partial<Person> = {}): Person => ({ id: `r${++n}`, first: `R${n}`, last: 'Rowe', age, kid: age < 18, body: 'f', skills: { builder: 0, gardener: 0, medic: 0, mechanic: 0, cook: 0, hunter: 0 } as unknown as Person['skills'], ...o } as unknown as Person);
 const finish = (s: GameState, kind: string) => {
   const st = { id: `t${s.nextId++}`, kind, x: 0, z: 0, rot: 0, stage: BLUEPRINTS[kind].stages.length, done: 0, supplied: true, finishedAt: 0 };
   s.structures.push(st as GameState['structures'][number]);

@@ -88,7 +88,9 @@ const near = (drive: readonly P[], x: number, z: number): number => (drive.lengt
 export const dwellingsAllowed = (acres: number, strict: number): number => Math.max(ZONE.MIN_HOMES, Math.round(acres / (ZONE.ACRES_PER_HOME * strict)));
 
 /** The rules applied to the finished buildings. `drive` is the way in from the county road (its first point is the entrance). */
-export function readZoning(s: GameState, drive: readonly P[], screened = ringCount(s) >= 1): ZoneRead {
+export function readZoning(s: GameState, drive: readonly P[], screenedIn?: boolean): ZoneRead {
+  let screenedMemo = screenedIn;
+  const isScreened = (): boolean => (screenedMemo ??= ringCount(s) >= 1);   // (the wall check costs a pass over the perimeter: only when a work stands in view)
   const strict = COUNTY[s.site.region].strict, hoa = s.site.acres <= 5, k = hoa ? ZONE.HOA_K : 1;
   const done = s.structures.filter(st => isFinished(st) && !st.unplaced);
   const homes = done.filter(st => isHome(st.kind));
@@ -98,7 +100,7 @@ export function readZoning(s: GameState, drive: readonly P[], screened = ringCou
   for (const st of done) {
     if (NOISY_KINDS.has(st.kind)) {
       const d = near(drive, st.x, st.z);
-      if (d <= ZONE.FRONT) findings.push({ id: 'frontage', kind: 'complaint', weight: screened ? ZONE.SCREENED : 1, structure: st.id, text: `The ${nameOf(st.kind)} stands ${ft(d)} ft from the road, in view and earshot${screened ? ' (screened by your wall)' : ''}` });
+      if (d <= ZONE.FRONT) findings.push({ id: 'frontage', kind: 'complaint', weight: isScreened() ? ZONE.SCREENED : 1, structure: st.id, text: `The ${nameOf(st.kind)} stands ${ft(d)} ft from the road, in view and earshot${isScreened() ? ' (screened by your wall)' : ''}` });
       else if (hoa && homes.some(h => Math.hypot(h.x - st.x, h.z - st.z) <= ZONE.HOA_NOISE)) findings.push({ id: 'covenant', kind: 'complaint', weight: 1, structure: st.id, text: `The ${nameOf(st.kind)} is within 100 ft of a dwelling, against the covenants` });
     } else if (CIVIC_KINDS.has(st.kind) && near(drive, st.x, st.z) <= ZONE.CIVIC_REACH) {
       findings.push({ id: 'civic', kind: 'credit', weight: ZONE.CREDIT[st.kind] ?? 1, structure: st.id, text: `The ${nameOf(st.kind)} is ${ft(near(drive, st.x, st.z))} ft from the road: the neighbors can find it` });
