@@ -11,7 +11,7 @@ const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const port = Number(opt('--port', 5320)), outDir = resolve(opt('--out', 'shots/peace-buildings'));
 const only2 = opt('--tags', 'day,night').split(',');
-const kinds = (opt('--only', 'schoolroom,grain_mill,trade_post')).split(',');
+const kinds = (opt('--only', 'schoolroom,grain_mill,trade_post,sawmill')).split(',');
 mkdirSync(outDir, { recursive: true });
 const vite = spawn('node', ['node_modules/vite/bin/vite.js', '--config', 'scripts/vite.shots.config.ts', '--port', String(port), '--strictPort'], { stdio: ['ignore', 'pipe', 'inherit'] });
 await new Promise((ok, fail) => { vite.stdout.on('data', d => { if (/localhost:\d+/.test(String(d).replace(/\x1b\[[0-9;]*m/g, ''))) ok(); }); vite.on('exit', c => fail(new Error('vite ' + c))); });
