@@ -377,7 +377,7 @@ if ( uSeaB.x + uSeaB.y + uSeaB.z + uSeaB.w + uSeaA.z + uSeaC.x + uSeaD.y + uSeaD
   }
   // the ruined world: living green ground (lawns, yards, fields outside the domes) dies to the world's dead colour (ash, char, frost, dust)
   if ( uRuinG.w > 0.002 ) {
-    float seRk = uRuinG.w * ( 1.0 - seaDomeM ) * 1.0;   // (all open ground, green or bare, goes to the dead colour: the old green-only mask left the bare-ground cells standing out as brick-red blocks from the air)
+    float seRk = clamp( uRuinG.w * 1.06, 0.0, 1.0 ) * ( 1.0 - seaDomeM );   // (all open ground, green or bare, goes to the dead colour: the old green-only mask left the bare-ground cells standing out as brick-red blocks from the air)
     diffuseColor.rgb = mix( diffuseColor.rgb, uRuinG.xyz * ( 0.8 + 0.4 * seN1 ), seRk );
   }
   // Fallen leaves: drifts on lawns, along curbs and in road gutters
@@ -519,17 +519,21 @@ export function seasonIceGlsl(worldPos: string, openWater = '0.0', iceExpr = 'uS
  * trees): leaf vertices (white vertex color) of deciduous sets take the
  * per-tree seasonal color. Call from the material's onBeforeCompile.
  */
-export function applySeasonToFarTrees(shader: { uniforms: Record<string, THREE.IUniform>; vertexShader: string }, deciduous: boolean): void {
+export function applySeasonToFarTrees(shader: { uniforms: Record<string, THREE.IUniform>; vertexShader: string; fragmentShader: string }, deciduous: boolean): void {
   if (!deciduous) {
     // evergreen far trees keep their colour through the seasons, but the ruined world kills them too (uRuinT)
     Object.assign(shader.uniforms, SEASON_UNIFORMS);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\n' + SEA_DECL + SEA_LEAF_FUNCS)
+      .replace('#include <common>', '#include <common>\nvarying float vRuinK;\n' + SEA_DECL + SEA_LEAF_FUNCS)
       .replace('#include <color_vertex>', /* glsl */`#include <color_vertex>
+        vRuinK = 1.0;
         #if defined( USE_INSTANCING )
           { float ruA = uRuinT.w; vec3 ruC = vColor.rgb; float ruL = clamp( dot( ruC, vec3( 0.2126, 0.7152, 0.0722 ) ) / 0.11, 0.5, 1.3 );
-            vColor.rgb = mix( ruC, uRuinT.xyz * ruL * ( 0.8 + 0.4 * seaTreeHash( instanceMatrix[3].xz ).y ), ruA ); }
+            vColor.rgb = mix( ruC, uRuinT.xyz * ruL * ( 0.8 + 0.4 * seaTreeHash( instanceMatrix[3].xz ).y ), ruA );
+            // (the ruined world: a dead far conifer is mostly gone, ragged patches of its crown dropping out; the hash is per vertex, so whole facets go)
+            vRuinK = fract( sin( dot( position.xyz * 37.0 + vec3( instanceMatrix[3].x, 0.0, instanceMatrix[3].z ) * 0.13, vec3( 12.9898, 78.233, 37.719 ) ) ) * 43758.5453 ) - 0.72 * ruA; }
         #endif`);
+    shader.fragmentShader = 'varying float vRuinK;\n' + shader.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n        if ( vRuinK < 0.0 ) discard;');
     return;
   }
   Object.assign(shader.uniforms, SEASON_UNIFORMS);

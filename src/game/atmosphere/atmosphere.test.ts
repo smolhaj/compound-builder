@@ -128,6 +128,11 @@ describe('season cover', () => {
     expect(frostAt(6.5, 0, 0)).toBe(0);
     expect(frostAt(6.5, 0.6, 1)).toBe(0);
     expect(frostAt(6.5, 0.6, 0, 1)).toBeLessThan(frostAt(6.5, 0.6, 0, 0));
+    // the region's own freeze dates (Hill Country: last spring frost day 84, first fall frost day 322): none in mid-October, full in December
+    expect(frostAt(6.5, 0.74, 0, 0.45, 288, [84, 322])).toBe(0);
+    expect(frostAt(6.5, 0.74, 0, 0, 350, [84, 322])).toBeGreaterThan(0.8);
+    expect(frostAt(6.5, 0.6, 0, 0, 200, [140, 263])).toBe(0);
+    expect(frostAt(6.5, 0.6, 0, 0, 280, [140, 263])).toBeGreaterThan(0.8);
   });
   it('drifts build deepest in the lee of a wall', () => {
     expect(driftDepth(0, 'lee').h).toBe(0);
