@@ -138,7 +138,8 @@ export function answerProblem(s: GameState, optId: string): string | null {
   if (!v) return 'nothing is waiting';
   const o = v.options.find(x => x.id === optId);
   if (!o) return 'not one of the choices';
-  if (o.usd > s.money) return 'not enough money';
+  // (a free answer is always open: a checking balance a few cents under zero used to lock the free options and leave the ask on screen forever)
+  if (o.usd > 0 && o.usd > s.money) return 'not enough money';
   return null;
 }
 

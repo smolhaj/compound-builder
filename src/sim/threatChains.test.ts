@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newGame, dayIndex, type GameState } from './state';
 import { threatsDay, brokenWorld, settledYear } from './threats';
-import { askOf, answerAsk, chainOf } from './threatChains';
+import { askOf, answerAsk, answerProblem, chainOf, chainsDay } from './threatChains';
 
 const world = (seed: number, settled: boolean): GameState => {
   const g = newGame(seed, 105, 2027, { difficulty: 'standard', mode: 'scenario' });
@@ -54,5 +54,19 @@ describe('threat chains over a long run', () => {
     g.clock.t += 20; threatsDay(g, () => undefined);
     expect(askOf(g)?.chain.ask).not.toBe(v!.chain.ask);
     expect(dayIndex(g.clock.t)).toBeGreaterThan(0);
+  });
+});
+
+describe('free answers stay open when the balance is a few cents under zero', () => {
+  it('the deadline default resolves an ask at -$0.76 (bot seed 50 stayed stuck for 14 days)', () => {
+    const g = world(3, true);
+    g.lineage.chain = { kind: 'trade_turn', stage: 1, who: 'The Running Horses', other: g.neighbors[0].id, path: '', k: 0, askDay: 0, ask: { stage: 1, due: dayIndex(g.clock.t) - 1 }, stake: 300 } as never;
+    g.money = -0.76;
+    const v = askOf(g)!;
+    expect(answerProblem(g, 'swap')).toBeNull();
+    expect(answerProblem(g, 'lend')).toBe('not enough money');
+    chainsDay(g, false, () => undefined);
+    expect(chainOf(g)?.ask ?? null).toBeNull();
+    expect(v.def).toBe('swap');
   });
 });

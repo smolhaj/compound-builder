@@ -357,7 +357,7 @@ export function answerProblem(s: GameState, optionId: string): string | null {
   if (!a) return 'There is no ask this week.';
   if (!a.options.some(o => o.id === optionId)) return 'That is not on offer.';
   const usd = optionUsd(s, a.kind, optionId);
-  return usd > s.money ? `You need $${usd} for that.` : null;
+  return usd > 0 && usd > s.money ? `You need $${usd} for that.` : null;
 }
 
 export function optionUsd(s: GameState, kind: AskKind, id: string): number {
