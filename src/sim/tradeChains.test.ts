@@ -4,7 +4,7 @@ import { addFood, foodUnits } from './pantry';
 import { BLUEPRINTS } from './blueprints';
 import { addTool } from './tools';
 import { houseOf } from './neighborLedger';
-import { addRoute, buy, buyProblem, chainLines, chainsDay, chainsOf, holding, problem, quote, reliability, routeProblem, run, APPETITE, MAX_ROUTES, LOGS_PER_BUNDLE } from './tradeChains';
+import { addRoute, buy, buyProblem, chainLines, chainsDay, chainsOf, holding, problem, quote, reliability, routeProblem, run, APPETITE, MAX_ROUTES, LOGS_PER_BUNDLE, ROUTE_SPARE_PER_DAY } from './tradeChains';
 
 const fresh = (seed = 1): GameState => newGame(seed, 105, 2027, { mode: 'scenario', peace: 'short', kind: 'grid_down' });
 const homeN = (g: GameState) => g.neighbors.find(n => n.status === 'home')!;
@@ -76,6 +76,19 @@ describe('quotes and routes', () => {
     expect(n.disposition).toBeLessThan(d0);
     for (let i = 0; i < 10; i++) { const o = g.neighbors.filter(x => x.status === 'home'); for (const m of o) addRoute(g, m.id, APPETITE[m.kind][0], 1, 7); }
     expect(c.routes.length).toBeLessThanOrEqual(MAX_ROUTES);
+  });
+  it('a weekly standing order is a supplement: a household pays out about its spare per day, not a lump a week', () => {
+    const g = fresh(5);
+    const n = homeN(g); n.disposition = 100; n.members = 3; houseOf(g, n.id);
+    const good = APPETITE[n.kind][0];
+    expect(addRoute(g, n.id, good, 1, 7)).toMatch(/will take/);
+    const c = chainsOf(g);
+    for (let d = 0; d < 365; d++) {
+      c.inv.bread = 50; c.inv.candles = 50; c.inv.wool = 50; c.inv.yarn = 50; c.inv.blanket = 50; c.inv.mittens = 50; c.inv.boots = 50; g.stock.lumber = 50; addFood(g, 'flour', 50 - foodUnits(g, 'flour'));
+      chainsDay(g); g.clock.t += 1;
+    }
+    expect(c.sold).toBeGreaterThan(0);
+    expect(c.sold).toBeLessThan(400 * ROUTE_SPARE_PER_DAY * 365 * 3 * 1.6);   // about $2,600 a year for three people at the 0.006 default
   });
   it('a grudge or a debt lowers reliability; a hostile house is 0; Cozy is steadier', () => {
     const g = fresh();

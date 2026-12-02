@@ -148,12 +148,25 @@ function positionsAt(b: Battle, t: number): Pos {
   return pos;
 }
 
+/**
+ * Does the fight reach the house? Only an `overrun` (the houses fell) or a crew that really got to the house door (`raid.reached === 'house'`) gets the
+ * house assault. A line broken but held (`repelled` / `fled`: the crew beaten back) or a crew that only holds the yard (`breached`, houses standing) never
+ * plays it: the family goes straight to its aftermath (grave, cleanup, repair). A battle with no raid facts (an older save's) keeps `breached` as it was.
+ */
+export function houseAssaultWanted(b: Battle): boolean {
+  const end = b.events.find(e => e.kind === 'end') as Extract<BattleEvent, { kind: 'end' }> | undefined;
+  if (!end || !b.events.some(e => e.kind === 'breach')) return false;
+  if (end.result === 'overrun') return true;
+  if (end.result === 'breached') return !b.raid || b.raid.reached === 'house';
+  return false;
+}
+
 /** Plan the house fight onto a battle that has a break (b.invasion). Returns the battle unchanged when there is no break or no breach. */
 export function planHouseAssault(b: Battle, ctx: AssaultCtx): Battle {
   const br = b.events.find(e => e.kind === 'breach') as Extract<BattleEvent, { kind: 'breach' }> | undefined;
   const end = b.events.find(e => e.kind === 'end') as Extract<BattleEvent, { kind: 'end' }> | undefined;
   const inv0 = b.invasion ?? (b.raid && (end?.result === 'breached' || end?.result === 'overrun') ? { method: 'climb' as const } : undefined);
-  if (!br || !end || !inv0 || inv0.interior) return b;
+  if (!br || !end || !inv0 || inv0.interior || !houseAssaultWanted(b)) return b;
   const r = mulberry32(ctx.seed * 6007 + 19), dir = ctx.dir ?? new LineDirector(ctx.seed);
   dir.noteUnits(b.units);
   dir.noteAll(b);   // (what the scene already said counts as said)
