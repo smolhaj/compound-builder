@@ -209,7 +209,7 @@ export function cardTurn(s: GameState, style: CardStyle, L: CardLog): void {
     if (chainsOf(s).routes.length < MAX_ROUTES && day % 7 === 4) {
       outer: for (const n of s.neighbors) for (const g of APPETITE[n.kind] as readonly Sellable[]) {
         if (holding(s, g) < 2) continue;
-        for (const q of [3, 2, 1]) if (holding(s, g) >= q && !routeProblem(s, n.id, g, q)) { const before = chainsOf(s).routes.length; addRoute(s, n.id, g, q, 14); if (chainsOf(s).routes.length > before) L.routes++; if (chainsOf(s).routes.length >= MAX_ROUTES) break outer; break; }
+        for (const q of [3, 2, 1]) if (holding(s, g) >= q && !routeProblem(s, n.id, g, q, 14)) { const before = chainsOf(s).routes.length; addRoute(s, n.id, g, q, 14); if (chainsOf(s).routes.length > before) L.routes++; if (chainsOf(s).routes.length >= MAX_ROUTES) break outer; break; }
       }
     }
     if (style === 'careful' && day % 14 === 6 && s.money > 5000) for (const n of s.neighbors) if (!buyProblem(s, n.id)) { buy(s, n.id); L.buys++; break; }
