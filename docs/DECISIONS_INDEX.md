@@ -774,5 +774,5 @@ First row that names each save version (a row may bump several). Current value: 
 - Field Guide refresh to current main ([row](DECISIONS.md#L575))
 - Harness bots answer the cards ([row](DECISIONS.md#L577))
 - Heap: what the JS-heap budget measures, and where 8 to 10 MB went (no budget raised, most lowered) ([row](DECISIONS.md#L578))
-- A held raid goes straight to its aftermath ([row](DECISIONS.md#L580))
-- Cap the weekly-ask stakes and standing-order income ([row](DECISIONS.md#L582))
+- A held raid goes straight to its aftermath ([row](DECISIONS.md#L579))
+- Cap the weekly-ask stakes and standing-order income ([row](DECISIONS.md#L580))
