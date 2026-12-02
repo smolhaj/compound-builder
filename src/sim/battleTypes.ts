@@ -204,7 +204,7 @@ export interface InvasionMeta {
   /** `climb`: the crew went over the wall (no truck, no blast): only the house fight is staged. */
   method: 'ram' | 'charge' | 'climb';
   /** The break, for the camera: where the wall falls, which way is out, and the stretch of the scene it is shown in (s). */
-  breach?: { x: number; z: number; ox: number; oz: number; from: number; to: number; at: number };
+  breach?: { x: number; z: number; ox: number; oz: number; from: number; to: number; at: number; /** The truck's whole run-in (a ram only, presentation: the camera follows the truck from where it starts). */ run?: { t0: number; secs: number; fromX: number; fromZ: number } };
   /** The house the crew fights in, if it was found: its footprint box (world units), the door and the inside point just past it. */
   house?: { x0: number; z0: number; x1: number; z1: number; door: { x: number; z: number }; inside: { x: number; z: number } };
   /** The stretch of the battle played inside the house (s): the camera goes to the cutaway view for it. */

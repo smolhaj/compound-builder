@@ -47,3 +47,20 @@ describe('the fight inside: tactics through real doors', () => {
     });
   }
 });
+
+describe('children in the house fight', () => {
+  it('a child who is a plain unit (the sim shelters them, never marks them civilian) hides, never holds the door', () => {
+    resetRaidMemory();
+    const g = gameWithWall(), solid = fixtureWorld(g), seed = 2;
+    const b0 = invasionBattle('crew');
+    // the live battle: the kids are ordinary home units with a person behind them
+    const live = { ...b0, units: b0.units.map(u => (u.civilian ? { ...u, civilian: undefined, personId: `p_${u.id}` } : u)) };
+    const dir = new LineDirector(seed), d = decorateBreach(live, g.perimeter, { x: 0, z: 0 }, seed, false, dir);
+    const ctx = { box: HOUSE, blocked: (x: number, z: number) => solid(x, z), seed };
+    const without = planHouseAssault(d, { ...ctx, dir: new LineDirector(seed) });
+    const withKids = planHouseAssault(d, { ...ctx, dir: new LineDirector(seed), childIds: new Set(['p_h_k', 'p_h_k2', 'p_h_k3']) });
+    expect(without.events.some(e => e.kind === 'hide')).toBe(false);
+    const hid = withKids.events.filter(e => e.kind === 'hide').map(e => (e as { unit: string }).unit);
+    expect(new Set(hid)).toEqual(new Set(['h_k', 'h_k2', 'h_k3']));
+  });
+});

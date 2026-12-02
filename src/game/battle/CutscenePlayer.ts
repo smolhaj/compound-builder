@@ -46,6 +46,9 @@ export interface PlayerDeps {
   gates?: { begin(): void; end(): void; set(closed: number, latched: boolean): void; stage(): GateSpot | null };
 }
 
+/** The height of a cabin's walls (a storey of a residential building is about 0.5): where flames burn while the roof is cut away. */
+const EAVES = 0.5;
+
 export class CutscenePlayer {
   active = false;
   private _c: CutsceneState | null = null;
@@ -83,7 +86,9 @@ export class CutscenePlayer {
   /** The roof height of a building box above its ground: from the real geometry (the box's own height is a generous camera bound, well over the ridge). */
   private _ridge(b: Box): number {
     const cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, r = this._roofs.find(t => cx >= t.x0 && cx <= t.x1 && cz >= t.z0 && cz <= t.z1);
-    return r ? Math.max(0.2, r.top - this.d.ground(cx, cz)) : b.h;
+    const top = r ? Math.max(0.2, r.top - this.d.ground(cx, cz)) : b.h;
+    // (while the house is in the cutaway the roof is off: flames at the ridge hung in the air above the open walls, so they burn along the wall tops instead)
+    return this._inside ? Math.min(top, EAVES) : top;
   }
 
   start(c: CutsceneState): void {

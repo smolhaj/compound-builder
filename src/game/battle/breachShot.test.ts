@@ -34,3 +34,18 @@ describe('the ram run-in shows the truck', () => {
     });
   }
 });
+
+describe('a long ram run-in is followed from where the truck starts', () => {
+  it('the truck is in frame and unblocked all the way in, and the window opens at the start of the run', () => {
+    const hx = 3, hz = -2, ox = 0, oz = 1, boxes = wallBoxes(hx, hz, ox, oz);
+    const meta = { method: 'ram', breach: { x: hx, z: hz, ox, oz, from: 8, to: 30, at: 24.5, run: { t0: 8, secs: 16.5, fromX: hx + ox * 30, fromZ: hz + oz * 30 } } } as InvasionMeta;
+    for (let t = 8.5; t < 19.8; t += 1.1) {
+      const s = breachShot(meta, t, ground, boxes)!;
+      expect(s, `t=${t}`).not.toBeNull();
+      const u = (t - 8) / 16.5, d = 30 * (1 - u * u), truck = { x: hx + ox * d, y: 0.14, z: hz + oz * d };
+      expect(inFrame(s.eye, s.look, s.fov, truck), `t=${t}: truck out of frame`).toBe(true);
+      expect(blockedBetween(s.eye, truck, boxes, ground), `t=${t}: truck behind the palisade`).toBe(false);
+      expect((s.eye.x - hx) * ox + (s.eye.z - hz) * oz, 'eye outside the wall').toBeGreaterThan(0.3);
+    }
+  });
+});

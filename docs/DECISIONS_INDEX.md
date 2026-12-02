@@ -772,5 +772,5 @@ First row that names each save version (a row may bump several). Current value: 
 ### 2026-12-02
 
 - Field Guide refresh to current main ([row](DECISIONS.md#L575))
-- Harness bots answer the cards ([row](DECISIONS.md#L576))
-- Heap: what the JS-heap budget measures, and where 8 to 10 MB went (no budget raised, most lowered) ([row](DECISIONS.md#L577))
+- Harness bots answer the cards ([row](DECISIONS.md#L577))
+- Heap: what the JS-heap budget measures, and where 8 to 10 MB went (no budget raised, most lowered) ([row](DECISIONS.md#L578))

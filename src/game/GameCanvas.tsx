@@ -504,7 +504,7 @@ export function GameCanvas() {
             for (const other of useGameStore.getState().cutscene?.battles ?? []) if (other !== b0) dir.noteAll(other);
             b = decorateBreach(b0, g.perimeter, hs, seed, carries, dir);
             const nameOf = (id: string) => { const pid = b0.units.find(u => u.id === id)?.personId; const p = pid ? g.people.find(q => q.id === pid) : undefined; return (p as { first?: string } | undefined)?.first; };
-            if (home) b = planHouseAssault(b, { box: footprint(KIT[home.kind], home.x, home.z, home.rot, false), blocked: solid, seed, dir, nameOf });
+            if (home) b = planHouseAssault(b, { box: footprint(KIT[home.kind], home.x, home.z, home.rot, false), blocked: solid, seed, dir, nameOf, childIds: new Set(g.people.filter(p => p.kid && p.age < 15).map(p => p.id)) });
           }
           // the human moments the sim marks (a reload, a man frozen with fear, a flare, a friend dragged in) get a voice where the sim wrote none
           const g2 = useGameStore.getState().game, d2 = new LineDirector(g2.seed * 977 + Math.round(b0.duration * 5));

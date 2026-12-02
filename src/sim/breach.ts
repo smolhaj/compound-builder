@@ -25,6 +25,9 @@ export const breachOptions: { force: BreachMethod | null; /** QA: why the last s
 
 const WIDTH: Record<BreachMethod, number> = { ram: 0.78, charge: 0.62 };
 
+/** The longest stretch of a ram's run-in the camera follows (seconds before the wall gives). */
+const RUN_SHOT_MAX = 14;
+
 /** The wall run nearest a point and where along it, or null when no finished wall is within `maxD`. `home` points the "out" side away from the house. */
 export function breachSpot(runs: readonly PerimeterRun[], x: number, z: number, home: { x: number; z: number }, method: BreachMethod, maxD = 4): BreachSpot | null {
   let best: { run: PerimeterRun; d: number; px: number; pz: number; at: number; hx: number; hz: number } | null = null;
@@ -159,6 +162,9 @@ export function decorateBreach(b: Battle, runs: readonly PerimeterRun[], home: {
     }
   }
   const events = [...kept, ...ev, ...bound].sort((a, c) => a.t - c.t);
-  const shownFrom = method === 'ram' ? tb - 3.4 - 1.2 : tb - 4.2 - 1.2;
-  return { ...b, events, invasion: { method, breach: { x: spot.x, z: spot.z, ox: spot.out.x, oz: spot.out.z, from: Math.round(shownFrom * 10) / 10, to: Math.round((tb + 5.5) * 10) / 10, at: tb } } };
+  // the camera follows a ram from where the truck starts (the sim's run is long, ~17 s; before this only the last 4.6 s had a shot that showed the truck)
+  const ramEv = method === 'ram' ? events.find((e): e is Extract<BattleEvent, { kind: 'ram' }> => e.kind === 'ram' && e.ok !== false) : undefined;
+  const run = ramEv && ramEv.secs > 4.6 ? { t0: Math.max(ramEv.t, tb - RUN_SHOT_MAX), secs: ramEv.secs, fromX: ramEv.fromX, fromZ: ramEv.fromZ } : undefined;
+  const shownFrom = run ? Math.min(run.t0, tb - 4.6) : method === 'ram' ? tb - 3.4 - 1.2 : tb - 4.2 - 1.2;
+  return { ...b, events, invasion: { method, breach: { x: spot.x, z: spot.z, ox: spot.out.x, oz: spot.out.z, from: Math.round(shownFrom * 10) / 10, to: Math.round((tb + 5.5) * 10) / 10, at: tb, ...(run ? { run: { ...run, t0: ramEv!.t } } : {}) } } };
 }

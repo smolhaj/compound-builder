@@ -10,7 +10,7 @@
 // The framed poses are picked among 16 candidates around the focus: not inside a box, lens clear, the most people in frame. Every frame gets an
 // audit row (inside / nearest / ahead / raiderPx) in shots.json. OPEN the jpgs: the audit does not see everything.
 //
-//   flock /tmp/cb.lock node scripts/raidShots.mjs --out /tmp/claude-0/raidshots/after [--hours 13,2.25] [--only ram,charge,flag,fire,cover,hold] [--port 5981]
+//   flock /tmp/cb.lock node scripts/raidShots.mjs --out /tmp/claude-0/raidshots/after [--hours 13,2.25] [--only ram,charge,flag,fire,wake,repair,overrun,hold] [--port 5981]
 //     --w/--h picture size (default 1100x620)   --dt pump step in seconds (default 0.1)   --frames dir,med,close (which cameras)
 // Needs playwright (npm install --no-save playwright@1.63.0) or /opt/node22's.
 import { spawn } from 'node:child_process';
@@ -23,19 +23,25 @@ try { ({ chromium } = require('playwright')); } catch { ({ chromium } = await im
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const port = Number(opt('--port', 5981)), outDir = resolve(opt('--out', '/tmp/claude-0/raidshots/run'));
-const hours = opt('--hours', '13,2.25').split(',').map(Number), only = opt('--only', 'ram,charge,flag,fire,cover,hold').split(',');
+const hours = opt('--hours', '13,2.25').split(',').map(Number), only = opt('--only', 'ram,charge,flag,fire,wake,repair,overrun,hold').split(',');
 const DT = Number(opt('--dt', 0.1)), cams = opt('--frames', 'dir,med,close').split(',');
 const W = Number(opt('--w', 1100)), H = Number(opt('--h', 620)), maxPumps = Number(opt('--maxpumps', 6000));
 mkdirSync(outDir, { recursive: true });
 
 // scenario: stance, crew, forced breach method, what the staged raid must contain (scanned over encounter days), the beats to shoot
 const SCEN = {
-  ram: { stance: 'defend', kind: 'gang', size: 12, temper: 'hard', method: 'ram', need: ['breach'], beats: ['approach', 'wallhit', 'ramin', 'ram', 'house', 'grave'] },
-  charge: { stance: 'defend', kind: 'gang', size: 12, temper: 'hard', method: 'charge', need: ['breach'], beats: ['wallhit', 'charge', 'house'] },
+  ram: { stance: 'defend', kind: 'gang', size: 12, temper: 'hard', method: 'ram', need: ['breach'], beats: ['approach', 'wallhit', 'ramin', 'ramin2', 'ram', 'house'] },
+  // (the staged raid must really contain a charge: with the method only forced, the sim's own ram won and no charge beat existed)
+  charge: { stance: 'defend', kind: 'gang', size: 12, temper: 'hard', sizes: [12, 9, 15, 7, 18], need: ['charge'], beats: ['wallhit', 'charge', 'chargeafter', 'house'] },
   flag: { stance: 'flag_pay', kind: 'gang', size: 8, temper: 'hard', need: ['flag'], beats: ['flag', 'approach'] },
   fire: { stance: 'defend', kind: 'gang', size: 10, temper: 'hard', need: ['fire'], beats: ['fire', 'wallhit'] },
-  cover: { stance: 'cover', kind: 'gang', size: 8, temper: 'hard', need: [], beats: ['approach', 'cover'] },
-  hold: { stance: 'defend', kind: 'looters', size: 6, temper: 'desperate', need: [], beats: ['approach', 'wallhit', 'grave', 'clean'] },
+  hold: { stance: 'defend', kind: 'looters', size: 6, temper: 'desperate', need: [], beats: ['approach', 'wallhit'] },
+  // the family buries its dead and cleans up (needs a defender killed and the crew beaten: scanned over days; the grave/clean/repair events exist only then)
+  wake: { stance: 'defend', kind: 'gang', size: 12, temper: 'hard', sizes: [12, 9, 15, 7, 18], need: ['grave', 'clean'], beats: ['grave', 'lower', 'fill', 'marker', 'clean'] },
+  // planks across the breach after the fight (needs a drawn-wall breach and a family that held)
+  repair: { stance: 'defend', kind: 'gang', size: 12, temper: 'hard', sizes: [12, 9, 15, 7, 18, 5], need: ['repair'], beats: ['repair'] },
+  // the crew overruns the yard and takes the house: the kids hide (the hide events are planned live, in GameCanvas, when the line is broken), the door is kicked
+  overrun: { stance: 'defend', kind: 'gang', size: 16, temper: 'savage', end: 'overrun', kids: true, single: true, sizes: [16, 14, 18, 12], need: [], beats: ['house', 'cover'] },
 };
 
 const vite = spawn('node', ['node_modules/vite/bin/vite.js', '--config', 'scripts/vite.shots.config.ts', '--port', String(port), '--strictPort'], { stdio: ['ignore', 'pipe', 'inherit'] });
@@ -77,18 +83,25 @@ async function runOne(name, hour) {
       g.disaster.tracks = { ...g.disaster.tracks, law: 0, stores: 0, deliveries: 0, banks: 0 };
       g.stock.canned = 20; g.stock.meds = 3; g.stock.sandbags = 3; g.stock.dog = 1; g.armory.ammo['556'] = 2000;
       for (const [i, p] of g.people.entries()) if (!p.kid || p.age >= 15) { g.armory.guns.push({ id: `g${i}`, model: 'sw_mp15', condition: 1, fired: 0, where: 'house', carrier: p.id }); g.armory.skill[p.id] = 5; }
-      const mk = d => ({ id: 'e9', kind: sc.kind, day: d, title: 'A crew at the gate', dossier: ['They know what they want.'], size: sc.size, armed: true, strength: sc.size * 12, wants: { canned: 8, fuel: 4 }, stances: ['hide', 'cover', 'parley', 'defend', 'trade'], temper: sc.temper });
-      let ed = 0, why = '';
-      for (let d = 1; d < 300 && !ed; d++) {
-        const t = structuredClone(g); t.gate.pending = mk(d);
+      // a household with children (the hide beat needs them in the house): two are added when the staged family has none
+      if (sc.kids && !g.people.some(p => p.kid)) for (const [i, nm] of ['Mia', 'Theo'].entries()) {
+        const src = g.people.find(p => !p.kid), st = g.personState.find(x => x.id === src.id);
+        g.people.push({ ...structuredClone(src), id: `kid${i}`, first: nm, age: 6 + i * 3, kid: true, job: undefined, partner: undefined, parents: [src.id] });
+        g.personState.push({ ...structuredClone(st), id: `kid${i}`, target: null });
+      }
+      const mk = (d, size = sc.size) => ({ id: 'e9', kind: sc.kind, day: d, title: 'A crew at the gate', dossier: ['They know what they want.'], size, armed: true, strength: size * 12, wants: { canned: 8, fuel: 4 }, stances: ['hide', 'cover', 'parley', 'defend', 'trade'], temper: sc.temper });
+      let ed = 0, why = '', edSize = sc.size;
+      for (let d = 1; d < 300 && !ed; d++) for (const sz of sc.sizes ?? [sc.size]) {
+        const t = structuredClone(g); t.gate.pending = mk(d, sz);
         let st; try { st = stageRaid(t, sc.stance); } catch (e) { why = String(e); continue; }
         const evs = st.battles.flatMap(b => b.events);
-        if (sc.need.every(k => evs.some(e => e.kind === k))) ed = d;
+        const endR = st.battles.at(-1).events.at(-1)?.result;
+        if (sc.need.every(k => evs.some(e => e.kind === k)) && (!sc.end || endR === sc.end) && (!sc.single || st.battles.length === 1)) { ed = d; edSize = sz; break; }
       }
       if (!ed) return { ed: 0, why };
-      g.gate.pending = mk(ed);
+      g.gate.pending = mk(ed, edSize);
       G.getState().load(g);
-      return { ed, adults: g.people.filter(p => !p.kid).length };
+      return { ed, size: edSize, adults: g.people.filter(p => !p.kid).length, kids: g.people.filter(p => p.kid).length };
     }, [sc, hour]);
     lap(`${tag}: staged ${JSON.stringify(staged)}`);
     if (!staged.ed) { index.push({ tag, error: 'no day with the needed events', staged }); return; }
@@ -122,13 +135,17 @@ async function runOne(name, hour) {
         const shot = by('shot', e => e.from?.startsWith?.('r_') !== false && e.hit && byId.get(e.to)?.side === 'home') ?? by('shot');
         if (shot) T.push({ name: 'wallhit', t: shot.t + 0.4, f: () => { const u = byId.get(shot.to); const r = byId.get(shot.from); return u && r ? { x: (u.x + r.x) / 2, z: (u.z + r.z) / 2 } : u ? { x: u.x, z: u.z } : null; } });
         const ram = by('ram'); if (ram) T.push({ name: 'ram', t: ram.t + Math.max(0, ram.secs - 0.3), f: () => ({ x: ram.x, z: ram.z }) });
-        const ch = by('charge'); if (ch) T.push({ name: 'charge', t: ch.t + Math.max(0, ch.fuse) + 0.1, f: () => ({ x: ch.x, z: ch.z }) });
-        const ramIn = by('ram'); if (ramIn) T.push({ name: 'ramin', t: ramIn.t + Math.max(0, ramIn.secs * 0.55), f: () => ({ x: (ramIn.x * 2 + ramIn.fromX) / 3, z: (ramIn.z * 2 + ramIn.fromZ) / 3 }) });
+        const ch = by('charge'); if (ch) { T.push({ name: 'charge', t: ch.t + Math.max(0, ch.fuse) + 0.1, f: () => ({ x: ch.x, z: ch.z }) }); T.push({ name: 'chargeafter', t: ch.t + Math.max(0, ch.fuse) + 1.8, f: () => ({ x: ch.x, z: ch.z }) }); }
+        const ramIn = by('ram'); if (ramIn) for (const [nm, u] of [['ramin', 0.5], ['ramin2', 0.72]]) T.push({ name: nm, t: ramIn.t + ramIn.secs * u, f: () => { const k = 1 - u * u; return { x: ramIn.x + (ramIn.fromX - ramIn.x) * k, z: ramIn.z + (ramIn.fromZ - ramIn.z) * k }; } });
         const hd = by('house_door', e => e.action === 'kick' || e.action === 'charge'); if (hd) T.push({ name: 'house', t: hd.t + 0.5, f: () => ({ x: hd.x, z: hd.z }) });
         const fire = first('fire'); if (fire) T.push({ name: 'fire', t: fire.t + 2.5, f: () => ({ x: fire.x, z: fire.z }) });
         const fl = first('flag'); if (fl) T.push({ name: 'flag', t: fl.t + 0.8, f: () => { const u = byId.get(fl.unit); return u ? { x: u.x, z: u.z } : null; } });
-        const hide = first('hide'); T.push({ name: 'cover', t: hide ? hide.t + 1 : 6, f: () => { const h = bat.invasion?.house; return h ? { x: (h.x0 + h.x1) / 2, z: (h.z0 + h.z1) / 2 } : cen(acts.filter(a => a.side === 'home')); } });
+        const hide = first('hide'); if (hide) T.push({ name: 'cover', t: hide.t + 1.8, f: () => { const u = byId.get(hide.unit); return u ? { x: u.x, z: u.z } : { x: hide.x, z: hide.z }; } });
         const gr = by('grave', e => e.stage === 'dig') ?? first('grave'); if (gr) T.push({ name: 'grave', t: gr.t + 2, f: () => ({ x: gr.x, z: gr.z }) });
+        const gl = by('grave', e => e.stage === 'lower'); if (gl) T.push({ name: 'lower', t: gl.t + 0.9, f: () => ({ x: gl.x, z: gl.z }) });
+        const gf = by('grave', e => e.stage === 'fill'); if (gf) T.push({ name: 'fill', t: gf.t + 3.5, f: () => ({ x: gf.x, z: gf.z }) });
+        if (gf) T.push({ name: 'marker', t: gf.t + gf.secs + 3.5, f: () => ({ x: gf.x, z: gf.z }) });
+        const rp = first('repair'); if (rp) T.push({ name: 'repair', t: rp.t + 2.5, f: () => ({ x: rp.x, z: rp.z }) });
         const cl = first('clean'); if (cl) T.push({ name: 'clean', t: cl.t + 1, f: () => ({ x: cl.x, z: cl.z }) });
         // the next beat due (earliest time already reached that is wanted and not shot yet)
         const due = T.filter(x => want.includes(x.name) && !done.includes(x.name) && b.time >= x.t).sort((a, c2) => a.t - c2.t)[0];
@@ -139,7 +156,7 @@ async function runOne(name, hour) {
         return { phase: c?.phase, bt: +b.time.toFixed(1), key, scene: sceneView?.scene, due: due.name, focus: f };
       }, [DT, [...want], [...done], cams]);
       pumps++;
-      if (st.phase === 'aftermath') { if (++aft > 30) break; }
+      if (st.phase === 'aftermath') { if (++aft > 200) break; }
       if (st.skip) { done.add(st.skip); continue; }
       if (!st.due) continue;
       done.add(st.due);
@@ -149,20 +166,26 @@ async function runOne(name, hour) {
           const cb = window.__cb, g = cb.world.groundAt;
           const dm = await import('/src/game/battle/director.ts');
           const boxes = cb.player.obstacleBoxes, acts = cb.battle.actors();
-          const fy = g(focus.x, focus.z) + (name === 'fire' ? 0.5 : 0.22), look = { x: focus.x, y: fy, z: focus.z };
+          const fy = g(focus.x, focus.z) + (name === 'fire' ? 0.5 : name === 'cover' ? 0.12 : 0.22), look = { x: focus.x, y: fy, z: focus.z };
           window.__force = null;
+          // the hidden children are inside the house: the cutaway view takes the roof off, and the poses look down into it from above the walls
+          const ws = (await import('/src/store/worldStore.ts')).useWorldStore;
+          if (name === 'cover') { window.__bv ??= ws.getState().buildingView; ws.getState().setBuildingView('cutaway'); } else if (window.__bv) { ws.getState().setBuildingView(window.__bv); window.__bv = null; }
           if (cam !== 'dir') {
-            const r = cam === 'close' ? 0.95 : 2.4, hgt = cam === 'close' ? 0.28 : 0.75;
+            const hid = name === 'cover';
+            const r = hid ? (cam === 'close' ? 0.8 : 1.5) : cam === 'close' ? 0.95 : 2.4, hgt = hid ? (cam === 'close' ? 1.0 : 1.5) : cam === 'close' ? 0.28 : 0.75;
             let best = null;
-            for (let i = 0; i < 16; i++) for (const k of [1, 0.75, 1.3]) {
-              const a = i / 16 * Math.PI * 2, rr = r * k;
+            for (let i = 0; i < 24; i++) for (const k of [1, 0.75, 1.3, 1.7, 2.2]) {
+              const a = i / 24 * Math.PI * 2, rr = r * k;
               const eye = { x: focus.x + Math.cos(a) * rr, y: g(focus.x + Math.cos(a) * rr, focus.z + Math.sin(a) * rr) + hgt, z: focus.z + Math.sin(a) * rr };
               const au = dm.auditPose(eye, look, 50, boxes, acts, g);
               const nearBrush = boxes.some(b => b.kind === 'brush' && eye.x > b.x0 - 0.7 && eye.x < b.x1 + 0.7 && eye.z > b.z0 - 0.7 && eye.z < b.z1 + 0.7);
-              const score = (nearBrush ? -30 : 0) + (au.inside ? -100 : 0) + (au.ahead < rr * 0.8 ? -20 : 0) + au.visible * 2 + au.inPicture + (au.cover > 0.35 ? -8 : 0) + (au.nearest < 0.12 ? -6 : 0);
+              // (a pose against a wall or looking into one shows one flat texture: rejected hard, whatever it frames; the close pose's old soft penalties let one through)
+              const score = (nearBrush ? -30 : 0) + (au.inside ? -300 : 0) + (au.ahead < rr * 0.7 ? -60 : 0) + au.visible * 2 + au.inPicture + (au.cover > 0.3 ? -80 : 0) + (au.wall > 0.3 ? -80 : 0) + (au.nearest < 0.22 ? -60 : 0);
               if (!best || score > best.score) best = { score, eye, au };
             }
-            window.__force = { eye: best.eye, look, fov: 50 };
+            if (best.score < -40) { window.__force = null; return { rejected: Math.round(best.score) }; }   // (every candidate looks into a wall or stands in one: no frame, never a flat texture)
+            window.__force = { eye: best.eye, look, fov: 50, score: Math.round(best.score) };
           }
           const draw = cb.qa.renderFull('high'); window.__pump(1); await draw;
           const a = cb.player.audit();
@@ -170,15 +193,18 @@ async function runOne(name, hour) {
           const au = poseNow ? dm.auditPose(poseNow.eye, poseNow.look, window.__force?.fov ?? 55, boxes, acts, g) : null;
           const view = (await import('/src/store/cutsceneStore.ts')).useCutsceneView.getState().view;
           const pr = cb.battle.props, fm = pr._flameMesh, mm = new (fm?.matrix.constructor ?? Object)(); let fpos = null; if (fm && fm.count) { fm.getMatrixAt(0, mm); fpos = [mm.elements[12], mm.elements[13], mm.elements[14], fm.count, fm.parent ? 1 : 0]; }
-          return { flames: fpos, fires: pr._fires?.map(f => [f.x, f.z, f.age]), kind: a?.kind, audit: au, caption: view?.caption ?? null, hour: view?.hour ?? null, scene: view?.scene ?? null };
+          const inv = cb.battle.battle?.invasion, ramE = cb.battle.battle?.events.find(x => x.kind === 'ram'), tr = cb.battle.invasion?._run?.group?.position;
+          const kinds = {}; for (const x of cb.battle.battle?.events ?? []) kinds[x.kind] = (kinds[x.kind] ?? 0) + 1;
+          return { dbg: { kinds, civ: (cb.battle.battle?.units ?? []).filter(u => u.civilian).length, units: (cb.battle.battle?.units ?? []).filter(u => u.side === 'home').map(u => u.id + ':' + (u.personId ?? '')).join(','), run: inv?.breach?.run, from: inv?.breach?.from, at: inv?.breach?.at, ram: ramE && [ramE.t, ramE.secs, ramE.fromX, ramE.fromZ, ramE.x, ramE.z], truck: tr && [tr.x, tr.z], eye: poseNow?.eye, look: poseNow?.look, bt: cb.battle.time }, poseScore: window.__force?.score ?? null, flames: fpos, fires: pr._fires?.map(f => [f.x, f.z, f.age]), kind: a?.kind, audit: au, caption: view?.caption ?? null, hour: view?.hour ?? null, scene: view?.scene ?? null };
         }, [cam, st.focus, st.due]);
+        if (info.rejected !== undefined) { lap(`${tag}_${st.due}_${cam}: REJECTED (best pose scores ${info.rejected}), no frame`); shots.push({ file: null, beat: st.due, cam, rejected: info.rejected }); continue; }
         await page.evaluate(() => new Promise(r => setTimeout(r, 120)));
         const file = `${tag}_${st.due}_${cam}.jpg`;
         await page.screenshot({ path: `${outDir}/${file}`, type: 'jpeg', quality: 88 });
         shots.push({ file, beat: st.due, cam, bt: st.bt, ...info });
         lap(`${file} bt=${st.bt} kind=${info.kind} inside=${info.audit?.inside} ahead=${info.audit?.ahead}`);
       }
-      await page.evaluate(() => { window.__force = null; });
+      await page.evaluate(async () => { window.__force = null; if (window.__bv) { (await import('/src/store/worldStore.ts')).useWorldStore.getState().setBuildingView(window.__bv); window.__bv = null; } });
     }
     lap(`${tag}: ${pumps} pumps, shot ${[...done].join(',')} of ${[...want].join(',')}`);
     index.push({ tag, staged, pumps, done: [...done], missing: [...want].filter(x => !done.has(x)), shots });
