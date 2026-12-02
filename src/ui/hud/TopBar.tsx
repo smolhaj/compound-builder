@@ -27,6 +27,8 @@ import { clock, dateLabel, seasonOfDoy } from './dateText';
 
 const SPEEDS: Array<[Speed, string, string]> = [[0, '❚❚', 'Pause'], [1, '1×', 'Normal speed'], [2, '2×', 'Twice as fast'], [3, '3×', 'Three times as fast'], [4, '4×', 'Four times as fast']];
 
+/** A mouse click must not leave focus on a top-bar button: Space (pause / play) is ignored while a button has focus, so click 1x then Space would do nothing. Tab still focuses. */
+const noFocus = (e: { preventDefault: () => void }) => e.preventDefault();
 const btnBase: CSSProperties = { fontFamily: 'inherit', fontSize: tv.font('sm'), fontWeight: T.weight.semi, cursor: 'pointer', border: 0, borderRadius: tv.radius('control'), height: T.size.control.sm, boxSizing: 'border-box', lineHeight: 1 };
 const popover: CSSProperties = { position: 'absolute', top: 'calc(100% + 8px)', background: 'rgba(20,22,18,0.97)', border: `1px solid ${T.color.lineStrong}`, borderRadius: tv.radius('panel'), boxShadow: tv.shadow(2), padding: T.space[3], color: tv.color('text'), fontSize: tv.font('sm'), display: 'flex', flexDirection: 'column', gap: T.space[2], zIndex: 6, whiteSpace: 'normal', fontWeight: T.weight.regular };
 
@@ -135,7 +137,7 @@ export function TopBar({ barRef, onBoard, onSide }: { barRef: RefObject<HTMLDivE
   };
   const speedBtn = ([s, label, tip]: [Speed, string, string]) => {
     const on = game.clock.speed === s;
-    return <button key={s} type="button" title={tip} aria-label={tip} aria-pressed={on} onClick={() => g.setSpeed(s)}
+    return <button key={s} type="button" title={tip} aria-label={tip} aria-pressed={on} onMouseDown={noFocus} onClick={() => g.setSpeed(s)}
       style={{ ...btnBase, width: BAR.speedBtn, height: T.size.control.md, background: on ? tv.color('accent') : tv.color('control'), color: on ? tv.color('onAccent') : tv.color('text'), border: `1px solid ${on ? tv.color('accent') : T.color.line}` }}>{label}</button>;
   };
 
@@ -159,7 +161,7 @@ export function TopBar({ barRef, onBoard, onSide }: { barRef: RefObject<HTMLDivE
       {/* chips */}
       {shown.map(c => <HoverHost key={c.id} scale={scale} align={c.id === 'threat' || c.id === 'cash' ? 'start' : 'center'} card={<ChipCard c={c} run={run} />}><VitalChip c={c} mode={plan.mode} onClick={() => run(c.open)} /></HoverHost>)}
       {hidden.length > 0 && <span style={{ position: 'relative', display: 'inline-flex' }}>
-        <button type="button" data-testid="top-overflow" data-tone={hiddenTone} aria-expanded={overflowOpen} aria-label={`${hidden.length} more status ${hidden.length === 1 ? 'chip' : 'chips'}: ${hidden.map(h => h.label).join(', ')}${hiddenTone === 'good' ? '' : `, ${needs.length} need you`}`} title={needs.length > 0 ? `Needs you: ${needs.map(h => h.label).join(', ')}` : `More: ${hidden.map(h => h.label).join(', ')}`}
+        <button type="button" data-testid="top-overflow" onMouseDown={noFocus} data-tone={hiddenTone} aria-expanded={overflowOpen} aria-label={`${hidden.length} more status ${hidden.length === 1 ? 'chip' : 'chips'}: ${hidden.map(h => h.label).join(', ')}${hiddenTone === 'good' ? '' : `, ${needs.length} need you`}`} title={needs.length > 0 ? `Needs you: ${needs.map(h => h.label).join(', ')}` : `More: ${hidden.map(h => h.label).join(', ')}`}
           onClick={() => { setOverflowOpen(o => !o); setMenuOpen(false); }}
           style={{ ...btnBase, height: T.size.chip, width: BAR.overflow, borderRadius: tv.radius('chip'), padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 4, background: hiddenTone === 'good' ? tv.color('raised') : 'rgba(0,0,0,0.30)', color: hiddenTone === 'good' ? tv.color('text') : tv.color(hiddenTone), border: `1px solid ${hiddenTone === 'good' ? T.color.line : tv.color(hiddenTone)}` }}>
           {needs.length > 0 ? <span>{needs.length} need you</span> : <span>⋯ +{hidden.length}</span>}
@@ -175,14 +177,14 @@ export function TopBar({ barRef, onBoard, onSide }: { barRef: RefObject<HTMLDivE
       </span>}
       {/* main menu */}
       <span style={{ position: 'relative', display: 'inline-flex' }}>
-        <button type="button" data-testid="top-menu" aria-label="Menu" aria-expanded={menuOpen} title="Menu: new game, save, settings" onClick={() => { setMenuOpen(o => !o); setOverflowOpen(false); }}
+        <button type="button" data-testid="top-menu" onMouseDown={noFocus} aria-label="Menu" aria-expanded={menuOpen} title="Menu: new game, save, settings" onClick={() => { setMenuOpen(o => !o); setOverflowOpen(false); }}
           style={{ ...btnBase, width: BAR.menu, height: T.size.control.md, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: menuOpen ? tv.color('accent') : tv.color('control'), color: menuOpen ? tv.color('onAccent') : tv.color('text'), border: `1px solid ${T.color.line}` }}><MenuIcon /></button>
         {menuOpen && <div role="menu" data-testid="top-menu-panel" style={{ ...popover, right: 0, width: 264 }}>
           <MenuButton label="Compound board" hint="Power, water, food, defense, threats" onClick={() => { setMenuOpen(false); onBoard(); }} />
           <MenuButton label="Field Guide" hint="The player manual, searchable (I)" onClick={() => { setMenuOpen(false); useDrawerStore.getState().show('guide'); }} />
           <MenuButton label="Shop & money" hint="Town, the catalog, accounts, gold and silver" onClick={() => { setMenuOpen(false); g.openShop(true); }} />
           <MenuButton label="New game" disabled={over} hint={over ? 'Use the report card to start a new game' : undefined} onClick={() => { setMenuOpen(false); g.openSetup(true, true); }} />
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span style={{ flex: 1 }}>Save, export, import</span><SaveMenu /></div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span style={{ flex: 1 }}>Save, export, import</span><SaveMenu align="right" /></div>
           {lostSpeeds.length > 0 && <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ flex: 1 }}>Faster</span>{lostSpeeds.map(speedBtn)}</div>}
           <div style={{ height: 1, background: T.color.line }} />
           <div style={{ color: tv.color('dim'), fontSize: tv.font('fine'), textTransform: 'uppercase', letterSpacing: 0.6 }}>Settings</div>
