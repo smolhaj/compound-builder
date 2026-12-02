@@ -19,6 +19,9 @@ import { askOf, answerAsk } from '../src/sim/threatChains';
 import { hireGuard } from '../src/sim/guards';
 import { peaceOpen } from '../src/sim/peaceProjects';
 import { placeOrder, orderProblem, orderCost, payWith } from '../src/sim/economy';
+import { foodNudge } from '../src/sim/spendGuard';
+import { foodCrewNudge } from '../src/sim/crewNudge';
+import { FOOD_OK_DAYS } from '../src/sim/operational';
 import { planStructure, planProblem, isFinished } from '../src/sim/construction';
 import { affordable, CLASSIC, listings, type Lifestyle, type Site } from '../src/sim/site';
 import { gradeAt } from '../src/sim/slope';
@@ -206,6 +209,12 @@ function orderNeeds(s: GameState, strat: Strategy): void {
       const have = s.stock[m] + (pending[m] ?? 0) + (lines.find(l => l.material === m)?.qty ?? 0) - (need[m] ?? 0);
       if (have < n) lines.push({ material: m, qty: Math.ceil(n - have) });
     }
+  }
+  // (balance 2026-12, FOODROW) the food is its own order, as a person fills the shelf and the building list apart: one combined bill over the
+  // account refused the staples with the rest, and families went into the collapse on thirty days' food with the cash idle (staples are $85 for 80,000 Calories)
+  if (process.env.FOODROW !== '0') {
+    const food = lines.filter(l => l.material === 'staples' || l.material === 'lids' || l.material === 'canner' || l.material === 'crocks');
+    if (food.length && !orderProblem(s, food)) { placeOrder(s, food); for (const f of food) lines.splice(lines.indexOf(f), 1); }
   }
   if (lines.length && !orderProblem(s, lines)) placeOrder(s, lines);
 }
@@ -489,6 +498,15 @@ export function play(strat: Strategy, kind: DisasterKind, seed: number, peace: '
       if (strat !== 'fortress' && !s.perimeter.length && s.money > 30_000) { if (process.env.SETTLE === 'old') planRun(s, 'woven_wire', FORTRESS_RING.map(([x, z]) => M(x, z))); else layCloseRing(s); }
     }
     if (strat === 'prepper' && day === 600) for (const id of ['fallout', 'faraday', 'nbc'] as const) orderHardenAll(s, id, 1);
+    // the Get-operational Food row, pressed as a person would (FOODROW=0 turns it off): under a month on the shelf and cash to fix it, press "Stock some food"
+    // (sim/operational.ts, the same order the shelf button places), and stake a garden when nothing is growing or planned
+    if (process.env.FOODROW !== '0' && !LAZY(strat) && day % 5 === 0 && (s.clock.t < s.disaster.hitAt || payWith(s))) {
+      const nudge = foodNudge(s, FOOD_OK_DAYS);
+      if (nudge && !orderProblem(s, nudge.lines) && !s.orders.some(o => o.status === 'ordered' && o.lines.some(l => l.material === 'staples'))) placeOrder(s, nudge.lines);
+      // and the row's "Hire a crew" for a garden the family's own hours leave half built
+      const fc = day % 10 === 0 && daysOfFood(s) >= 14 ? foodCrewNudge(s) : null;
+      if (fc) { if (fc.lines.length && !orderProblem(s, fc.lines)) placeOrder(s, fc.lines); hireCrew(s, fc.id); }
+    }
     // (v2: and after the hit too, for as long as the trucks still deliver)
     if (day % 3 === 0 && (s.clock.t < s.disaster.hitAt || payWith(s))) {
       // (weekender, round 5) a stage at a time while the family is in two homes; the whole list once the house is up and the cash is easy

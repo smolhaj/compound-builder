@@ -8,6 +8,7 @@
 > - Flow: extra labor hours, no overlay (`sim/flow.ts`; DECISIONS 2026-11-04; the GDS no longer lists an overlay).
 > - Shade overlay and radiation readout in Blueprint (#263); photo capture with an album and the chronicle (#266).
 > - Governance: house rules by vote at the hamlet stage (`sim/rules.ts`, #269). Council, factions and leaving stay "future" in the GDS.
+> - Hunger (2026-12-02): the Food row wants a month put by, offers the shelf and a crew for a half-built planting (`sim/operational.ts`, `sim/crewNudge.ts` `foodCrewNudge`), a second famine plan in a year (`sim/survivalCards.ts`); measured in `docs/BALANCE_2026-12.md` section 10 (Standard wipes 31 to 22 of 120, hunger wipes 10 to 7). The walled-bot hide stays open: not added (nothing a person builds cannot be overrun), gap not reproduced on 40 games.
 > - Neighbors and strangers can join (#87); radiation sickness and real thirst (#260).
 > - Growth unlocks civic buildings: the Schoolroom, Grain mill and Trade post exist as kit pieces (`game/buildkit/civicBuildings.ts`, `sim/buildCatalog.ts`; DECISIONS 2026-12-01). There is still no meeting-hall or clinic kit.
 > - Settlement stage and play style now sit under a goal ladder: peace-year projects, Established (12 years) and Founded (20 years, two generations) with a legacy card (`sim/peaceProjects.ts`, `sim/founded.ts`).

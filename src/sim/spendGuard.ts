@@ -90,10 +90,10 @@ export function foodUrgency(s: GameState, days: number): number {
 export interface FoodNudge { days: number; cost: number; /** The order that gets the family to a month of staples. */ lines: OrderLine[] }
 
 /** Low on put-by food with the cash to fix it (a month of staples leaves the living reserve intact); null otherwise. */
-export function foodNudge(s: GameState): FoodNudge | null {
+export function foodNudge(s: GameState, below = FOOD_NUDGE_DAYS): FoodNudge | null {
   if (!s.people.length) return null;
   const days = daysOfFood(s);
-  if (days >= FOOD_NUDGE_DAYS) return null;
+  if (days >= below) return null;
   const perDay = s.people.reduce((a, p, i) => a + (s.personState[i]?.needs?.died == null ? needOf(p) : 0), 0);
   if (perDay <= 0) return null;
   const qty = Math.max(1, Math.ceil((FOOD_NUDGE_TARGET_DAYS - Math.max(0, days)) * perDay / KCAL.staples));

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { newGame, type GameState } from './state';
 import { planStructure } from './construction';
 import { emptyStock } from './materials';
-import { crewNudge, CREW_NUDGE_SHARE, CREW_NUDGE_SLACK, CREW_NUDGE_WEEKS } from './crewNudge';
+import { crewNudge, foodCrewNudge, CREW_NUDGE_SHARE, CREW_NUDGE_SLACK, CREW_NUDGE_WEEKS } from './crewNudge';
 import { crewQuote, hireCrew } from './crews';
 import { suggestions } from './guidance';
 import { operational } from './operational';
@@ -79,5 +79,26 @@ describe('the crew nudge', () => {
     const n = crewNudge(g)!;
     expect(n.totalUsd).toBe(n.usd + orderCost(n.lines, prices(g)));
     expect(n.title).toContain(n.totalUsd.toLocaleString('en-US'));
+  });
+});
+
+describe('the food crew nudge', () => {
+  it('offers a crew for a staked garden the family would be weeks on, and the Food row carries it', () => {
+    const g = fresh(60_000);
+    g.stock.staples = 3;   // a few weeks put by (the row offers the crew once the pantry is not empty)
+    const garden = planStructure(g, 'field', 0, 0, 0);
+    const n = foodCrewNudge(g);
+    expect(n).not.toBeNull();
+    if (n) {
+      expect(n.id).toBe(garden.id);
+      expect(n.usd).toBeGreaterThan(0);
+      expect(operational(g).find(i => i.id === 'food')!.act?.act).toMatchObject({ type: 'crew', id: garden.id });
+    }
+    // with no cash the nudge stays quiet
+    g.money = 100;
+    expect(foodCrewNudge(g)).toBeNull();
+    // and a crew already on it means no second offer
+    g.money = 60_000; hireCrew(g, garden.id);
+    expect(foodCrewNudge(g)).toBeNull();
   });
 });
