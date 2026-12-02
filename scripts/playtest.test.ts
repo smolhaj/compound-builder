@@ -50,6 +50,7 @@ import type { PlannedBattle } from '../src/sim/battle';
 const AFTER: Record<string, AftermathChoice> = { passive: 'leave', careless: 'leave', idle: 'leave', homestead: 'treat_release', prepper: 'hold', fortress: 'leave' };
 import { setAutopilot, type AutoPolicy } from '../src/sim/autopilot';
 import { botTurn } from '../src/sim/fuzz/passiveBot';
+import { stressDebt, cardInvariants, cardSummary, cardTurn, cardWatch, newCardLog, seasonalStance, styleOf, type CardLog } from '../src/sim/fuzz/cardBot';
 import { reportCard } from '../src/sim/report';
 import { setBelt } from '../src/sim/weekender';
 import { weekendBudget } from '../src/sim/weekendPlan';
@@ -304,13 +305,16 @@ const newcomerNote = (s: GameState): string => {
   return came || stays ? `joined ${came} (${gone.length} left${gone.some(d => /stole|night/.test(d.why)) ? ', incl. thief/scout' : ''}), ${stays} shelter stays` : '';
 };
 const usdK = (n: number): string => '$' + n.toLocaleString('en-US');
-export interface RunResult { causes: string; often: Array<[string, number]>; minMoney: number; peakMoney: number; endMoney: number; site: string; strat: Strategy; kind: DisasterKind; variant: string; ending: string; grade: string; alive: string; hungry: number; days: number; moneyAtHit: number; builtAtHit: number; bugs: string[]; lines: string[]; fights: string[]; prisoners: number; hides: number; hidFound: number; owed: number; debtStage: string; trials: string; stripped: number; burned: number; joiners: string }
+export interface RunResult { cards: string; causes: string; often: Array<[string, number]>; minMoney: number; peakMoney: number; endMoney: number; site: string; strat: Strategy; kind: DisasterKind; variant: string; ending: string; grade: string; alive: string; hungry: number; days: number; moneyAtHit: number; builtAtHit: number; bugs: string[]; lines: string[]; fights: string[]; prisoners: number; hides: number; hidFound: number; owed: number; debtStage: string; trials: string; stripped: number; burned: number; joiners: string }
 
 /** Telemetry for the balance harness (src/sim/fuzz/balanceHarness.test.ts); unset in the ordinary playtest. */
 export const HOOKS: { day?: (s: GameState, day: number) => void; gate?: (s: GameState, e: NonNullable<GameState['gate']['pending']>, stance: string, def: number) => void; after?: (s: GameState, e: NonNullable<GameState['gate']['pending']>) => void; halt?: (s: GameState) => boolean; stance?: (s: GameState, e: NonNullable<GameState['gate']['pending']>, dflt: string) => string | undefined } = {};
 /** (DOME=geodesic|glass|arcology) when the bot's dome was staked, permitted and finished (days from the start; builtSince = days after the hit, negative = before it). */
 export const DOME_LOG: { tier: string | null; kind: string | null; staked: boolean; problem: string | null; builtDay: number | null; builtSince: number | null; stageAtHit?: string; coversHome?: boolean; barrierAtHit?: number; standingAtHit?: boolean; standingAtWave1?: boolean | null; downDaysAfterHit?: number; lostTimes?: number } = { tier: null, kind: null, staked: false, problem: null, builtDay: null, builtSince: null };
 const passiveLog = { placed: 0, orders: 0, crews: 0 };
+/** The card / ask policy's counters for the run in progress (src/sim/fuzz/cardBot.ts). CARDBOT=0 turns the policy off (the old harness: nothing answers a card). */
+export let CARDS: CardLog = newCardLog();
+const cardsOn = (): boolean => process.env.CARDBOT !== '0';
 
 /** Best Settle-in count a run reached (and what was still missing), and the day the peace-year projects first opened (-1: never). */
 const midBest = { done: 0, missing: '', open: -1, fedMax: 0, fedDays: 0, days: 0, rawRun: 0, rawMax: 0, prev: 0, threats: 0, chains: 0, asks: 0, lastThreat: '', lastChain: '', lastAsk: '' };
@@ -378,6 +382,8 @@ export function play(strat: Strategy, kind: DisasterKind, seed: number, peace: '
   Object.assign(DOME_LOG, { tier: domeTier ?? null, kind: null, staked: false, problem: null, builtDay: null, builtSince: null });
   let domeId: string | null = null, wasUp = false;
   if (process.env.AUTOPILOT) setAutopilot(s, process.env.AUTOPILOT as AutoPolicy);
+  CARDS = newCardLog();
+  const cardStyle = cardsOn() ? styleOf(strat) : null;
   const lapseDay = Number(process.env.LAPSE ?? 0);
   for (let day = 0; day < maxDays; day++) {
     LAPSED = lapseDay > 0 && day >= lapseDay;
@@ -416,6 +422,8 @@ export function play(strat: Strategy, kind: DisasterKind, seed: number, peace: '
       if (st && !isFinished(st) && day % 3 === 0 && !(s.crews ?? []).some(c => c.target === domeId)) { const w = hireCrew(s, domeId); if (w && !DOME_LOG.problem) DOME_LOG.problem = 'crew: ' + w; }
     }
     if (strat === 'passive' && day % 2 === 0) botTurn(s, passiveLog);
+    if (process.env.CARDS_STRESS && Math.floor(s.clock.t - s.disaster.hitAt) === 10) stressDebt(s);
+    if (cardStyle && !LAPSED && !s.gate.pending) cardTurn(s, cardStyle, CARDS);
     // build: one new plan when there's money for it (keep a reserve)
     const plans = PLANS[strat];
     while (planned < plans.length && ['timber_cabin', 'well_hand', 'well_drilled', 'septic'].includes(plans[planned][0]) && has(plans[planned][0])) planned++;
@@ -561,8 +569,9 @@ export function play(strat: Strategy, kind: DisasterKind, seed: number, peace: '
       const L2 = s.lineage, th = L2.threat ? `${L2.threat.kind}@${L2.threatYear}` : '', ch = L2.chain ? `${L2.chain.kind}#${L2.chain.stage}@${L2.chain.askDay}` : '', ak = L2.chain?.ask ? `${L2.chain.kind}${L2.chain.ask.stage}@${L2.chain.ask.due}` : '';
       if (th && th !== midBest.lastThreat) midBest.threats++; midBest.lastThreat = th;
       if (ch && ch.split('@')[0] + L2.chain!.who !== midBest.lastChain) { midBest.chains++; } midBest.lastChain = ch ? ch.split('@')[0] + L2.chain!.who : '';
-      if (ak && ak !== midBest.lastAsk) { midBest.asks++; const v = askOf(s); if (v && process.env.ANSWER_ASKS) answerAsk(s, v.def, () => {}); } midBest.lastAsk = ak;
+      if (ak && ak !== midBest.lastAsk) { midBest.asks++; const v = askOf(s); if (v && process.env.ANSWER_ASKS && !cardStyle) answerAsk(s, v.def, () => {}); } midBest.lastAsk = ak;
     }
+    { cardWatch(s, CARDS); cardInvariants(s, CARDS); for (const b of CARDS.bugs) if (!bugs.some(x => x.startsWith(`cards: ${b}`))) bugs.push(`cards: ${b} (day ${day}, seed ${seed}, ${strat})`);    }
     if (s.food.needKcal > 0) { midBest.days++; midBest.fedMax = Math.max(midBest.fedMax, s.lineage.selfFedDays); if (feedsItself(s)) midBest.fedDays++; if (process.env.FEDLOG && s.lineage.selfFedDays === 0 && midBest.prev > 20) appendFileSync(process.env.FEDLOG, `RESET d${day} was ${midBest.prev} need ${Math.round(s.food.needKcal)} prod ${Math.round(s.food.producedKcal)} avgG ${Math.round(s.lineage.fedGrown ?? 0)} avgN ${Math.round(s.lineage.fedNeed ?? 0)}\n`); midBest.prev = s.lineage.selfFedDays; midBest.rawRun = s.food.producedKcal >= s.food.needKcal * 0.9 ? midBest.rawRun + 1 : 0; midBest.rawMax = Math.max(midBest.rawMax, midBest.rawRun); if (process.env.FEDLOG && day % 90 === 0) appendFileSync(process.env.FEDLOG, `d${day} y${Math.floor(day / 365)} era${s.lineage.era} stDays ${s.stats.days} ratio ${((s.lineage.fedGrown ?? 0) / Math.max(1, s.lineage.fedNeed ?? 1)).toFixed(2)} today ${(s.food.producedKcal / Math.max(1, s.food.needKcal)).toFixed(2)} streak ${s.lineage.selfFedDays} pantryDays ${Math.round(daysOfFood(s))} fields ${s.structures.filter(x => x.kind === "field" && isFinished(x)).length}/${s.structures.filter(x => x.kind === "field").length} live ${livingCount(s)} money ${Math.round(s.money)} seed ${s.stock.seed}\n`); }
     if (HOOKS.halt?.(s)) break;
     // (checked after the day's tally; a death at the gate is tallied the next midnight)
@@ -605,7 +614,7 @@ export function play(strat: Strategy, kind: DisasterKind, seed: number, peace: '
         if (!o) jt.fellBack++;
         jt.admitted++; admit = 'take_in';
       }
-      const stance0 = ransom ?? weekender ?? admit ?? welcome ?? (e.kind === 'trial_end' ? trialEnd(strat, s, e.size) : e.kind === 'shelter' ? (MARGIN[strat] && foodCovers(s, e.size, MARGIN[strat]) ? 'take_in' : 'turn_away') : STANCE[strat](e.stances, e.kind, s, e.size));
+      const stance0 = ransom ?? weekender ?? admit ?? welcome ?? seasonalStance(cardStyle, e, () => { CARDS.seasonalPicked++; }) ?? (e.kind === 'trial_end' ? trialEnd(strat, s, e.size) : e.kind === 'shelter' ? (MARGIN[strat] && foodCovers(s, e.size, MARGIN[strat]) ? 'take_in' : 'turn_away') : STANCE[strat](e.stances, e.kind, s, e.size));
       // (soak) a harness may swap the bot's answer for any stance the card offers (bad ones too)
       const stance = (HOOKS.stance?.(s, e, stance0) ?? stance0) as typeof stance0;
 
@@ -650,12 +659,12 @@ export function play(strat: Strategy, kind: DisasterKind, seed: number, peace: '
   const often = [...seen].filter(([, n]) => n >= 40).sort((a, b) => b[1] - a[1]).slice(0, 6);
   const jk = (k: StayKind) => joinersOf(s).stays.filter(x => x.kind === k).length;
   const joiners = process.env.STAY ? `${jt.admitted} adm, ${joinersOf(s).rigsParked} rigs, ${jk('modular')} mod, ${jk('own_build') + jk('player_build')} built, ${jt.quarters} qtr${jt.fellBack ? `, ${jt.fellBack} fell back` : ''}` : '-';
-  return { joiners, causes: [...causes].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n} ${k}`).join(', '), often, minMoney: Math.round(minMoney), peakMoney: Math.round(peakMoney), endMoney: Math.round(s.money), site: `${s.site.lot ? s.site.lot.kind + ' ' + s.site.lot.elevM + ' m, ' : ''}${s.site.acres} ac ${s.site.creek ? 'creek' : s.site.spring ? 'spring' : 'dry'} ${s.site.gwDepth} m ${s.site.improvements.house ? s.site.improvements.house.kind + ' ' : 'raw '}$${Math.round(s.site.price / 1000)}k`, strat, kind, variant: s.disaster.variant, ending: s.ending?.kind ?? (nobodyHome && livingCount(s) === 0 ? 'line alive, nobody home (fostered)' : 'still going (2 yrs)'), grade: r.grade, alive: `${alive}/${s.personState.filter(ps => !ps.needs.left).length}`, hungry: s.stats.hungryDays, days: s.stats.days, moneyAtHit, builtAtHit, bugs: [...new Set(bugs)].slice(0, 5), lines: r.lines, fights, prisoners: s.gate.prisoners?.length ?? 0, hides, hidFound, owed: Math.round(owed), debtStage, trials: [trial.started ? `${trial.started}: ${trial.in} in, ${trial.on} sent on, ${trial.stole} stole, ${trial.left} left` : '', newcomerNote(s)].filter(Boolean).join(' · ') || '-', stripped, burned, s };
+  return { cards: cardSummary(s, CARDS), joiners, causes: [...causes].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n} ${k}`).join(', '), often, minMoney: Math.round(minMoney), peakMoney: Math.round(peakMoney), endMoney: Math.round(s.money), site: `${s.site.lot ? s.site.lot.kind + ' ' + s.site.lot.elevM + ' m, ' : ''}${s.site.acres} ac ${s.site.creek ? 'creek' : s.site.spring ? 'spring' : 'dry'} ${s.site.gwDepth} m ${s.site.improvements.house ? s.site.improvements.house.kind + ' ' : 'raw '}$${Math.round(s.site.price / 1000)}k`, strat, kind, variant: s.disaster.variant, ending: s.ending?.kind ?? (nobodyHome && livingCount(s) === 0 ? 'line alive, nobody home (fostered)' : 'still going (2 yrs)'), grade: r.grade, alive: `${alive}/${s.personState.filter(ps => !ps.needs.left).length}`, hungry: s.stats.hungryDays, days: s.stats.days, moneyAtHit, builtAtHit, bugs: [...new Set(bugs)].slice(0, 5), lines: r.lines, fights, prisoners: s.gate.prisoners?.length ?? 0, hides, hidFound, owed: Math.round(owed), debtStage, trials: [trial.started ? `${trial.started}: ${trial.in} in, ${trial.on} sent on, ${trial.stole} stole, ${trial.left} left` : '', newcomerNote(s)].filter(Boolean).join(' · ') || '-', stripped, burned, s };
 }
 
 describe.skipIf(process.env.PLAYTEST !== 'long')('the long game', () => {
   it('plays on through the eras for 40 years', () => {
-    const rows: string[] = ['# Long-game playtest (scripted, 40 years)', '', '| Seed | Region | Strategy | Eras | Living | Lost to | Ended | Born here | Generations | Dynasty | Milestones | Peace projects | Settle-in | Fed days (best streak; old day-by-day streak) | Founded | Established | Cash end / peak | Threats / chains / asks | Bugs |', '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|'];
+    const rows: string[] = ['# Long-game playtest (scripted, 40 years)', '', '| Seed | Region | Strategy | Eras | Living | Lost to | Ended | Born here | Generations | Dynasty | Milestones | Peace projects | Settle-in | Fed days (best streak; old day-by-day streak) | Founded | Established | Cash end / peak | Threats / chains / asks | Cards | Bugs |', '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|'];
     const notes: string[] = [];
     const bugs: string[] = [];
     /** Cause-of-death tally over every run, and the years of the wipes (docs/DECISIONS.md 2026-12-01 "Hunger and long-run survival"). */
@@ -670,7 +679,7 @@ describe.skipIf(process.env.PLAYTEST !== 'long')('the long game', () => {
       const s = r.s, L = s.lineage;
       const living = s.people.filter((_, i) => s.personState[i].needs.died == null);
       const total = s.people.filter((_, i) => !s.personState[i].needs.left).length;
-      rows.push(`| ${seed} | ${region} | ${strat} | ${L.eras.map(e => `${e.name} ${e.grade} (${e.fate})`).join(', ') || '-'}${s.ending?.kind === 'wipe' ? ' · wiped' : ''} | ${living.length}/${total} | ${r.causes || '-'} | ${s.ending?.kind === 'wipe' ? `${calendarOf(s.clock).year} (${s.disaster.phase})` : '-'} | ${s.people.filter(p => p.bornHere).length} | ${new Set(living.filter(p => p.kin).map(p => p.gen)).size} | ${Math.round(L.points)} | ${L.milestones.length} | ${(L.projects ?? []).length} | ${midBest.done}/6 (open day ${midBest.open}; missing ${midBest.missing || '-'}) | ${midBest.fedDays}/${midBest.days} (best streak ${midBest.fedMax}; day-by-day test: ${midBest.rawMax}) | ${L.founded ? `year ${L.founded.year} ${L.founded.grade}` : '-'} | ${L.established ? `year ${L.established.year}` : '-'} | ${usdK(r.endMoney)} / ${usdK(r.peakMoney)} |${midBest.threats} / ${midBest.chains} / ${midBest.asks} | ${r.bugs.join('; ')} |`);
+      rows.push(`| ${seed} | ${region} | ${strat} | ${L.eras.map(e => `${e.name} ${e.grade} (${e.fate})`).join(', ') || '-'}${s.ending?.kind === 'wipe' ? ' · wiped' : ''} | ${living.length}/${total} | ${r.causes || '-'} | ${s.ending?.kind === 'wipe' ? `${calendarOf(s.clock).year} (${s.disaster.phase})` : '-'} | ${s.people.filter(p => p.bornHere).length} | ${new Set(living.filter(p => p.kin).map(p => p.gen)).size} | ${Math.round(L.points)} | ${L.milestones.length} | ${(L.projects ?? []).length} | ${midBest.done}/6 (open day ${midBest.open}; missing ${midBest.missing || '-'}) | ${midBest.fedDays}/${midBest.days} (best streak ${midBest.fedMax}; day-by-day test: ${midBest.rawMax}) | ${L.founded ? `year ${L.founded.year} ${L.founded.grade}` : '-'} | ${L.established ? `year ${L.established.year}` : '-'} | ${usdK(r.endMoney)} / ${usdK(r.peakMoney)} |${midBest.threats} / ${midBest.chains} / ${midBest.asks} | ${r.cards} | ${r.bugs.join('; ')} |`);
       for (const part of r.causes.split(', ').filter(Boolean)) { const m = /^(\d+) (.+)$/.exec(part); if (m) tally.set(m[2], (tally.get(m[2]) ?? 0) + Number(m[1])); }
       if (s.ending?.kind === 'wipe') wipes.push(`seed ${seed} (${strat}, ${region}): year ${Math.max(0, Math.floor((s.clock.t - s.disaster.hitAt) / 365))} after the hit, ${r.causes || '-'}`);
       notes.push(`## Seed ${seed} (${strat}, ${region})`, '', ...L.chronicle.map(e => `- ${e.year}: ${e.text}`), '');
