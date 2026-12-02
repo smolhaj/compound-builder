@@ -40,12 +40,12 @@ function sawmill(_def: KitPieceDef, seed = 1): THREE.Group {
   // the saw head: a column on the far side of the rails, a housing with two band wheels and the blade between, a guide arm
   const hx = 0.2;
   p.add('iron', box(0.03, 0.34, 0.03, hx, 0.02, rz - 0.11), 'interior');
-  p.add('paint_green', box(0.1, 0.1, 0.05, hx, 0.3, rz - 0.11), 'interior');
-  p.add('steel', new THREE.CylinderGeometry(0.04, 0.04, 0.012, 14).rotateX(Math.PI / 2).translate(hx - 0.08, 0.3, rz - 0.075), 'interior');
-  p.add('steel', new THREE.CylinderGeometry(0.04, 0.04, 0.012, 14).rotateX(Math.PI / 2).translate(hx + 0.08, 0.3, rz - 0.075), 'interior');
+  p.add('paint_green', box(0.2, 0.1, 0.03, hx, 0.3, rz - 0.11), 'interior');
+  p.add('steel', new THREE.CylinderGeometry(0.04, 0.04, 0.012, 14).rotateX(Math.PI / 2).translate(hx - 0.065, 0.3, rz - 0.087), 'interior');
+  p.add('steel', new THREE.CylinderGeometry(0.04, 0.04, 0.012, 14).rotateX(Math.PI / 2).translate(hx + 0.065, 0.3, rz - 0.087), 'interior');
   p.add('steel', box(0.01, 0.008, 0.2, hx, 0.13, rz - 0.01).rotateY(0), 'interior');
-  p.add('steel', box(0.002, 0.17, 0.008, hx - 0.075, 0.215, rz - 0.075), 'interior');
-  p.add('iron', box(0.002, 0.17, 0.008, hx + 0.075, 0.215, rz - 0.075), 'interior');
+  p.add('steel', box(0.002, 0.17, 0.008, hx - 0.065, 0.215, rz - 0.087), 'interior');
+  p.add('iron', box(0.002, 0.17, 0.008, hx + 0.065, 0.215, rz - 0.087), 'interior');
   // the engine on a skid behind the head: a small diesel with a belt guard
   p.add('wood_dark', box(0.14, 0.012, 0.09, -0.34, 0.02, -D / 2 + 0.09), 'interior');
   p.add('paint_red', box(0.1, 0.07, 0.07, -0.34, 0.032, -D / 2 + 0.09), 'interior');
