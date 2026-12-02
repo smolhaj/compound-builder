@@ -27,7 +27,7 @@ import { clock, dateLabel, seasonOfDoy } from './dateText';
 
 const SPEEDS: Array<[Speed, string, string]> = [[0, '❚❚', 'Pause'], [1, '1×', 'Normal speed'], [2, '2×', 'Twice as fast'], [3, '3×', 'Three times as fast'], [4, '4×', 'Four times as fast']];
 
-const btnBase: CSSProperties = { font: 'inherit', fontSize: tv.font('sm'), fontWeight: T.weight.semi, cursor: 'pointer', border: 0, borderRadius: tv.radius('control'), height: T.size.control.sm, boxSizing: 'border-box', lineHeight: 1 };
+const btnBase: CSSProperties = { fontFamily: 'inherit', fontSize: tv.font('sm'), fontWeight: T.weight.semi, cursor: 'pointer', border: 0, borderRadius: tv.radius('control'), height: T.size.control.sm, boxSizing: 'border-box', lineHeight: 1 };
 const popover: CSSProperties = { position: 'absolute', top: 'calc(100% + 8px)', background: 'rgba(20,22,18,0.97)', border: `1px solid ${T.color.lineStrong}`, borderRadius: tv.radius('panel'), boxShadow: tv.shadow(2), padding: T.space[3], color: tv.color('text'), fontSize: tv.font('sm'), display: 'flex', flexDirection: 'column', gap: T.space[2], zIndex: 6, whiteSpace: 'normal', fontWeight: T.weight.regular };
 
 function useViewportWidth(): number {

@@ -263,7 +263,9 @@ export async function play(A) {
     stage('geometry');
     // ---- every tab / window / overlay / camera mode
     const press = async (name, opt = {}) => {
-      const b = page.getByRole('button', { name, exact: opt.exact ?? true }).first();
+      // the bottom bar's buttons are labeled 'Title (K)', so an exact name also matches that form
+      const nm = (opt.exact ?? true) && typeof name === 'string' ? new RegExp('^' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '( \\(.\\))?$') : name;
+      const b = page.getByRole('button', { name: nm, exact: nm === name ? (opt.exact ?? true) : undefined }).first();
       if (!(await b.count())) { bug('ui', `button not found: ${name}`); return false; }
       const t = Date.now();
       await b.click({ timeout: 5000 }).catch(e => bug('ui', `click ${name}: ${e.message.slice(0, 80)}`));

@@ -92,7 +92,7 @@ export function PersonRow({ p, name, activity, health, morale, stress, note, chi
   const mini = (v: number, c: string, t: string) => <span title={`${t} ${Math.round(v)}`} style={{ width: 26, height: 4, background: '#333', borderRadius: 2, flex: 'none' }}><span style={{ display: 'block', width: `${Math.max(0, Math.min(100, v))}%`, height: '100%', background: c, borderRadius: 2 }} /></span>;
   return <div data-testid={`person-${p.id}`} data-open={open ? '1' : '0'} style={{ padding: '3px 0', borderBottom: `1px solid ${LINE}` }}>
     <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} title={open ? 'Fold this person' : 'Open health, morale, stress, traits and skills'}
-      style={{ all: 'unset', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, width: '100%', boxSizing: 'border-box', padding: '2px 0', color: 'inherit', font: 'inherit' }}>
+      style={{ all: 'unset', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, width: '100%', boxSizing: 'border-box', padding: '2px 0', color: 'inherit', fontFamily: 'inherit', fontSize: 'inherit', fontWeight: 'inherit', lineHeight: 'inherit' }}>
       <span aria-hidden style={{ color: DIM, width: 10, fontSize: 12 }}>{open ? '▾' : '▸'}</span>
       <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 4, background: '#' + p.shirt.toString(16).padStart(6, '0'), flex: 'none' }} />
       <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
