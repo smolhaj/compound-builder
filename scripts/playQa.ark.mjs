@@ -2,7 +2,7 @@ import { playWith } from './playQa.generic.mjs';
 /** Sweep: ark. */
 export async function play(A) {
   const open = [/^Open the house/, /^Take them in/, /^Build them a place/, /^A month/, /^Trade/, /^Parley/];
-  const policy = { stance: c => (c.pendKind === 'trader' ? [/^Trade/, /^Parley/] : [/^Hide/, /^Parley/, /^Warn off/, /^Send them on/, /^Turn them away/]), shotGate: r => r <= 2 };
+  const policy = { stance: c => (c.pendKind === 'trader' ? [/^Trade/, /^Parley/] : [/^Hide(?! panels)/, /^Parley/, /^Warn off/, /^Send them on/, /^Turn them away/]), shotGate: r => r <= 2 };
   await playWith(A, {
     continues: 0, continueDays: 365, name: 'ark', policy, winterAt: 330, logEvery: 90,
     wizard: { region: 'Mountain West', difficulty: 'Standard', lotPick: 'first', mode: 'Scenario', scenario: { kind: 'grid_down', peace: '18 months' }, kin: 0, extra: {} },

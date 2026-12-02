@@ -80,7 +80,7 @@ export async function play(A) {
   if (s.pending || s.cutscene) {
     for (let i = 0; i < 6; i++) { await page.keyboard.press('Escape'); await click(/^Pause$/); await click(/Normal speed/); await page.keyboard.press('Space').catch(() => {}); }
     s = await st(); note('after Esc/pause spam in raid ' + JSON.stringify({ pend: s.pendKind, cut: s.cutscene, speed: s.speed })); await shot('raid-after-spam');
-    await handleGate(s, { stance: () => [/^Open the house/, /^Defend/, /^Hide/, /^Parley/], shotGate: () => false });
+    await handleGate(s, { stance: () => [/^Open the house/, /^Defend/, /^Hide(?! panels)/, /^Parley/], shotGate: () => false });
   }
   // 10. reload mid-game: IndexedDB autosave
   await page.evaluate(() => window.__cb.game.getState().advance(20));
