@@ -78,7 +78,7 @@ export function TopBar({ barRef, onBoard, onSide }: { barRef: RefObject<HTMLDivE
     setOverflowOpen(false); setMenuOpen(false);
     switch (a.type) {
       case 'board': onBoard(); break;
-      case 'open': g.focusHud({ right: a.right, ...(a.supplies ? { supplies: a.supplies } : {}) }); onSide('right'); break;
+      case 'open': if (a.page) useDrawerStore.getState().setPage(a.right, a.page); g.focusHud({ right: a.right, ...(a.supplies ? { supplies: a.supplies } : {}) }); onSide('right'); break;
       case 'select': g.select(a.id); onSide('left'); break;
       case 'stake': g.setTool(a.kind); onSide('left'); break;
       case 'order': { const lines = a.lines; guard(orderCost(lines, prices(game)), () => g.order(lines)); break; }
