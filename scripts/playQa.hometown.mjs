@@ -12,7 +12,7 @@ export async function play(A) {
   };
   const above = async tag => { await A.frameCamp(); await page.waitForTimeout(300); await shot(tag + '-above'); };
   let seasons = 0, lastSeason = -1, homes = 0;
-  const policy = { stance: c => c.pendKind === 'arrival' || c.pendKind === 'refugees' || c.pendKind === 'kin' || c.pendKind === 'shelter' ? [/^Take them in/, /^Open the house/, /^Give notice and move in/] : c.pendKind === 'trader' ? [/^Trade/, /^Parley/] : [/^Defend/, /^Parley/, /^Hold/, /^Hide/], shotGate: r => r <= 2 };
+  const policy = { stance: c => c.pendKind === 'arrival' || c.pendKind === 'refugees' || c.pendKind === 'kin' || c.pendKind === 'shelter' ? [/^Take them in/, /^Open the house/, /^Give notice and move in/] : c.pendKind === 'trader' ? [/^Trade/, /^Parley/] : [/^Defend/, /^Parley/, /^Hold/, /^Hide(?! panels)/], shotGate: r => r <= 2 };
   const fortify = async () => {
     const r = await page.evaluate(() => {
       const cb = window.__cb, G = cb.game, geo = cb.store.getState().siteGeo ?? {}, out = {};

@@ -20,7 +20,7 @@ export async function play(A) {
   if (await ord.count()) { await ord.first().click(); await page.waitForTimeout(500); await shot('order-clicked'); note('ORDER: ' + (await txt()).slice(0, 300)); }
   note('hired ' + await A.hireAll());
   const op = async tag => { await page.getByRole('button', { name: 'Build', exact: true }).first().click().catch(() => {}); await page.waitForTimeout(150); const t = await txt(); const m = t.match(/GET OPERATIONAL.*?(NEXT STEPS|LONG-TERM)/); note(tag + ' OP: ' + (m ? m[0].slice(0,420) : t.slice(0, 300))); const f = t.match(/Stock some food[^|]*\|[^|]*/); note(tag + ' foodNudge: ' + (f ? f[0] : 'none')); };
-  const policy = { stance: () => [/^Open the house/, /^Defend/, /^Take them in/, /^Parley/, /^Hide/], shotGate: () => false };
+  const policy = { stance: () => [/^Open the house/, /^Defend/, /^Take them in/, /^Parley/, /^Hide(?! panels)/], shotGate: () => false };
   let last = -99;
   s = await run({ until: x => x.day >= 365, policy, step: 5, label: 'year', hook: async (x, it) => {
     if (it % 2 === 0) { await A.orderPlans(); if (x.built < x.planned) await A.hireAll(); }

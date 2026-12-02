@@ -36,12 +36,12 @@ export async function play(A) {
   // ---- card + clock resume
   const lawless = () => page.evaluate(() => window.__cb.game.setState(s => { const g = structuredClone(s.game); g.disaster.tracks.law = 0.05; g.gate.next = Math.floor(g.clock.t) + 1; g.gate.pending = null; return { game: g, cutscene: null }; }));
   const tickUntilStop = () => page.evaluate(() => { const G = window.__cb.game; for (let i = 0; i < 4000; i++) { G.getState().tick(0.25); const s = G.getState(); if (s.game.clock.speed === 0 || s.cutscene) break; } const s = G.getState(); return { speed: s.game.clock.speed, pending: s.game.gate.pending?.kind ?? null, cut: s.cutscene?.phase ?? null, resumeTo: s.resumeTo }; });
-  const pol = { stance: () => [/^Open the house/, /^Take them in/, /^Hide/, /^Parley/, /^Warn off/], shotGate: () => false };
+  const pol = { stance: () => [/^Open the house/, /^Take them in/, /^Hide(?! panels)/, /^Parley/, /^Warn off/], shotGate: () => false };
   for (const mode of ['running', 'paused']) {
     let ok = false;
     for (let tries = 0; tries < 6 && !ok; tries++) {
       await lawless();
-      if (mode === 'running') { await click(/^▶▶▶$/); } else { await click(/^❚❚$/); await page.evaluate(() => { window.__cb.game.setState(s => { const g = structuredClone(s.game); g.clock.speed = 0; g.gate.pending = { id: 'qaP', kind: 'refugees', day: Math.floor(g.clock.t), title: 'QA', dossier: ['QA'], size: 3, armed: false, strength: 3, wants: { canned: 1 }, stances: ['hide', 'parley', 'trade', 'warn'] }; return { game: g, cutscene: null, resumeTo: null }; }); window.__cb.game.getState().advance(0.001); }); }
+      if (mode === 'running') { await click(/Three times as fast/); } else { await click(/^Pause$/); await page.evaluate(() => { window.__cb.game.setState(s => { const g = structuredClone(s.game); g.clock.speed = 0; g.gate.pending = { id: 'qaP', kind: 'refugees', day: Math.floor(g.clock.t), title: 'QA', dossier: ['QA'], size: 3, armed: false, strength: 3, wants: { canned: 1 }, stances: ['hide', 'parley', 'trade', 'warn'] }; return { game: g, cutscene: null, resumeTo: null }; }); window.__cb.game.getState().advance(0.001); }); }
       let r;
       if (mode === 'running') r = await tickUntilStop(); else { r = await page.evaluate(() => { const s = window.__cb.game.getState(); return { speed: s.game.clock.speed, pending: s.game.gate.pending?.kind ?? null, cut: s.cutscene?.phase ?? null, resumeTo: s.resumeTo }; }); }
       note(`${mode} gate arrival: ` + JSON.stringify(r));

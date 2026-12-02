@@ -26,7 +26,7 @@ const ALL = catalogEntries();
 const usd = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
 
 const chip = (on: boolean, tone?: 'accent'): CSSProperties => ({
-  font: 'inherit', fontSize: tv.font('sm'), lineHeight: 1.2, padding: '3px 7px', borderRadius: T.radius.chip, cursor: 'pointer', whiteSpace: 'nowrap',
+  fontFamily: 'inherit', fontSize: tv.font('sm'), lineHeight: 1.2, padding: '3px 7px', borderRadius: T.radius.chip, cursor: 'pointer', whiteSpace: 'nowrap',
   border: `1px solid ${on ? tv.color('accent') : T.color.line}`, background: on ? tv.color('accent') : 'transparent', color: on ? tv.color('onAccent') : tone === 'accent' ? tv.color('accent') : tv.color('text'), fontWeight: on ? T.weight.semi : T.weight.regular,
 });
 
@@ -44,7 +44,7 @@ function Row({ e, st, idx, armed, onHover, onArm }: { e: CatalogEntry; st: CardS
     onPointerMove={ev => { if (Math.hypot(ev.clientX - at.current.x, ev.clientY - at.current.y) > PRESS_SLOP) stop(); }} onPointerUp={stop} onPointerCancel={stop}
     onContextMenu={ev => { if (press.current || swallow.current) ev.preventDefault(); }}
     onClick={() => { if (swallow.current) { swallow.current = false; return; } if (!off) onArm(e); }}
-    style={{ display: 'flex', alignItems: 'center', gap: T.space[2], width: '100%', boxSizing: 'border-box', textAlign: 'left', font: 'inherit', color: armed ? tv.color('onAccent') : tv.color('text'), cursor: off ? 'not-allowed' : 'pointer',
+    style={{ display: 'flex', alignItems: 'center', gap: T.space[2], width: '100%', boxSizing: 'border-box', textAlign: 'left', fontFamily: 'inherit', fontSize: 'inherit', fontWeight: 'inherit', lineHeight: 'inherit', color: armed ? tv.color('onAccent') : tv.color('text'), cursor: off ? 'not-allowed' : 'pointer',
       padding: '5px 8px 5px 6px', minHeight: 46, borderRadius: tv.radius('control'), border: `1px solid ${next && !armed ? tv.color('accent') : 'transparent'}`,
       background: armed ? tv.color('accent') : next ? 'rgba(216,201,160,0.10)' : 'rgba(255,255,255,0.04)' }}>
     <span style={{ opacity: off ? 0.45 : 1, display: 'flex', background: 'rgba(0,0,0,0.28)', borderRadius: 6, padding: 3 }}><CatIcon cat={e.cat} kind={e.key} /></span>
@@ -193,8 +193,8 @@ export function BuildDrawer() {
     <label style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 6, border: `1px solid ${T.color.lineStrong}`, borderRadius: tv.radius('control'), padding: '0 8px', height: T.size.control.md, background: 'rgba(0,0,0,0.25)' }}>
       <span aria-hidden="true" style={{ color: tv.color('dim') }}>⌕</span>
       <input ref={searchRef} data-testid="build-search" value={query} onChange={e => { setQuery(e.target.value); setTools(false); }} onKeyDown={onSearchKey} placeholder={`Search ${ALL.length} pieces... ( / )`} aria-label="Search the build catalog" spellCheck={false}
-        style={{ flex: 1, minWidth: 0, font: 'inherit', fontSize: tv.font('body'), color: tv.color('text'), background: 'transparent', border: 0, outline: 'none' }} />
-      {query && <button type="button" aria-label="Clear search" onClick={() => { setQuery(''); searchRef.current?.focus(); }} style={{ font: 'inherit', background: 'transparent', border: 0, color: tv.color('dim'), cursor: 'pointer', padding: 0 }}>✕</button>}
+        style={{ flex: 1, minWidth: 0, fontFamily: 'inherit', fontWeight: 'inherit', lineHeight: 'inherit', fontSize: tv.font('body'), color: tv.color('text'), background: 'transparent', border: 0, outline: 'none' }} />
+      {query && <button type="button" aria-label="Clear search" onClick={() => { setQuery(''); searchRef.current?.focus(); }} style={{ fontFamily: 'inherit', fontSize: 'inherit', fontWeight: 'inherit', lineHeight: 'inherit', background: 'transparent', border: 0, color: tv.color('dim'), cursor: 'pointer', padding: 0 }}>✕</button>}
     </label>
       <button type="button" title="Tree marking, housing styles, footpaths, the bunker plan, walls around the property, long-term goals" style={{ ...chip(tools), height: T.size.control.md, borderRadius: tv.radius('control') }} aria-pressed={tools} onClick={() => { setTools(t => !t); setCat(null); setRec(false); }}>Tools</button>
     </div>
@@ -205,7 +205,7 @@ export function BuildDrawer() {
     </div>
     <div ref={listRef} onKeyDown={onListKey} style={{ display: 'flex', flexDirection: 'column', gap: 3, minHeight: 0 }}>
       {tools ? toolBox
-        : searching ? (shown.length ? shown.map(rowOf) : <div data-testid="build-empty" style={{ color: tv.color('dim'), padding: `${T.space[3]}px 2px` }}>Nothing matches "{query}". Tree marking, housing styles, footpaths and walls around the property are under <button type="button" onClick={() => { setTools(true); setCat(null); setRec(false); }} style={{ font: 'inherit', background: 'transparent', border: 0, color: tv.color('accent'), cursor: 'pointer', padding: 0, textDecoration: 'underline' }}>Tools</button>.</div>)
+        : searching ? (shown.length ? shown.map(rowOf) : <div data-testid="build-empty" style={{ color: tv.color('dim'), padding: `${T.space[3]}px 2px` }}>Nothing matches "{query}". Tree marking, housing styles, footpaths and walls around the property are under <button type="button" onClick={() => { setTools(true); setCat(null); setRec(false); }} style={{ fontFamily: 'inherit', fontSize: 'inherit', fontWeight: 'inherit', lineHeight: 'inherit', background: 'transparent', border: 0, color: tv.color('accent'), cursor: 'pointer', padding: 0, textDecoration: 'underline' }}>Tools</button>.</div>)
         : sections.map(s => <div key={s.id} style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           <div style={{ fontSize: tv.font('fine'), color: tv.color('dim'), textTransform: 'uppercase', letterSpacing: 0.6, fontWeight: T.weight.semi, margin: `${T.space[2]}px 2px 1px` }}>{s.title}</div>
           {s.list.map(rowOf)}

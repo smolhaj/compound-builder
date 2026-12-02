@@ -10,7 +10,7 @@ export function OpStrip({ ops, pick }: { ops: OpItem[]; pick: (c: CatId) => void
   return <div data-testid="build-ops" style={{ display: 'flex', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
     <span title="Get operational: shelter, water, power, food, defense. Click one to see what builds it." style={{ color: tv.color('dim'), fontSize: tv.font('fine'), marginRight: 2 }}>Operational {done}/{ops.length}</span>
     {ops.map(o => <button key={o.id} type="button" title={`${o.label}: ${o.line}`} onMouseDown={e => e.preventDefault()} onClick={() => { const c = OP_CAT[o.id]; if (c) pick(c); }}
-      style={{ font: 'inherit', fontSize: tv.font('fine'), padding: '1px 5px', borderRadius: T.radius.chip, cursor: 'pointer', border: `1px solid ${o.done ? 'transparent' : T.color.line}`, background: o.done ? 'rgba(168,208,128,0.14)' : 'transparent', color: o.done ? tv.color('good') : tv.color('text') }}>
+      style={{ fontFamily: 'inherit', fontWeight: 'inherit', lineHeight: 'inherit', fontSize: tv.font('fine'), padding: '1px 5px', borderRadius: T.radius.chip, cursor: 'pointer', border: `1px solid ${o.done ? 'transparent' : T.color.line}`, background: o.done ? 'rgba(168,208,128,0.14)' : 'transparent', color: o.done ? tv.color('good') : tv.color('text') }}>
       <span aria-hidden="true">{o.done ? '✓' : '○'}</span> {o.label}<span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>{o.done ? ' done' : ' to do'}</span>
     </button>)}
   </div>;

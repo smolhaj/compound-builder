@@ -12,7 +12,7 @@ export function chipStyle(c: ChipModel, mode: BarMode): CSSProperties {
   return {
     display: 'inline-flex', alignItems: 'center', gap: 6, height: T.size.chip, boxSizing: 'border-box', flex: 'none',
     padding: text ? '0 10px 0 8px' : '0 8px', borderRadius: tv.radius('chip'), cursor: 'pointer', whiteSpace: 'nowrap',
-    font: 'inherit', fontSize: tv.font('sm'), fontWeight: T.weight.semi, fontVariantNumeric: 'tabular-nums', lineHeight: 1,
+    fontFamily: 'inherit', fontSize: tv.font('sm'), fontWeight: T.weight.semi, fontVariantNumeric: 'tabular-nums', lineHeight: 1,
     background: hot ? 'rgba(0,0,0,0.30)' : tv.color('raised'), color: c.quiet ? tv.color('dim') : toneCss(c.tone),
     border: `1px solid ${hot ? tv.color(c.tone) : tv.color('line')}`, boxShadow: tv.shadow(1),
   };
