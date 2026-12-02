@@ -29,7 +29,7 @@ import { birthdayLineAge } from './birthdays';
 import { FOOD_CATS, pantryKcal } from './pantry';
 import { hostileAtGate } from '../game/livestock/livestockPlan';
 import { collapseProgress, homeSafety, homeSafetyInput } from '../game/atmosphere/homeSafety';
-import { openDamage } from './raidDamage';
+import { isMark, openDamage } from './raidDamage';
 
 export type RitualKind = 'dinner' | 'fireside' | 'play';
 export const RITUAL_KINDS: readonly RitualKind[] = ['dinner', 'fireside', 'play'];
@@ -153,7 +153,7 @@ export function simSafety(s: GameState): number {
   if (!input) {
     let hurt = 0, alive = 0;
     s.people.forEach((_, i) => { const n = s.personState[i]?.needs; if (!n || n.died != null) return; alive++; if (n.health < 45) hurt++; });
-    input = { perimeter: 1, breaches: openDamage(s).filter(d => d.kind !== 'burn').length + (s.raidFires?.length ?? 0), raid: raid ?? (s.gate.pending ? 'knock' : 'none'), power: true, heat: true, collapse: 0, hurt, missing: 0, people: alive };
+    input = { perimeter: 1, breaches: openDamage(s).filter(d => !isMark(d.kind)).length + (s.raidFires?.length ?? 0), raid: raid ?? (s.gate.pending ? 'knock' : 'none'), power: true, heat: true, collapse: 0, hurt, missing: 0, people: alive };
   }
   const base = homeSafety(input).level;
   return hostile ? Math.min(base, 0.2) : base;
@@ -235,11 +235,11 @@ export function ritualDay(s: GameState): string[] {
     if (bday && (comingToday || !birthdayLineAge(bday.age))) R.told.push(`bday:${bday.id}:${year}`);
     else if (bday) tell(`bday:${bday.id}:${year}`, STORY.birthday(bday.first, bday.age));
     else if (s.stats.kcalGrown >= heads * 2000 && s.structures.some(st => st.kind === 'field' && st.finishedAt !== null)) tell('harvest', STORY.harvest());
-    else if (R.breaks > 0 && openDamage(s).filter(d => d.kind !== 'burn').length === 0) tell(null, STORY.fence());
+    else if (R.breaks > 0 && openDamage(s).filter(d => !isMark(d.kind)).length === 0) tell(null, STORY.fence());
   }
   const inWinter = doy >= 345 || doy <= 50;
   if (inWinter && fireside.length >= Math.ceil(heads * 0.75) && R.calm >= 0.9) tell(`winter:${doy >= 345 ? year : year - 1}`, STORY.winter());
-  R.breaks = openDamage(s).filter(d => d.kind !== 'burn').length;
+  R.breaks = openDamage(s).filter(d => !isMark(d.kind)).length;
   R.today = {};
   R.day = day;
   return out;

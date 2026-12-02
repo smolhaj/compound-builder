@@ -40,6 +40,8 @@ import { homeSafety, homeSafetyInput, type HomeSafety, type HomeSafetyInput } fr
 import { fireLevel, roomVariant } from './hearth';
 import { frostAt, mudSeason, troughIce } from './seasonCover';
 import { kitIdOf, setMeshWear, WEAR_CLASS } from './weathering';
+import { setGlassBroken } from '../props/brokenGlass';
+import { openDamage } from '../../sim/raidDamage';
 import { SnowDrifts, type DriftWall } from './snowDrifts';
 import { setBuildingWeather, SNOW_MESH, WINTER } from '../buildkit/buildingDetail';
 import { Overgrowth, type WildArea } from './Overgrowth';
@@ -242,7 +244,7 @@ export class Atmosphere {
     const wx = 0.08 + f.wind * 0.45, wz = 0.03 + f.wind * 0.12;
     this.firePit.update(f.time, lit, wx, wz, f.daylight, f.viewportH);
     // ── fire: flames, embers and smoke on what burns, smoke over a fresh ruin; soot stays on what burned ──
-    const burning = (game.raidFires?.length ?? 0) > 0 || (game.raidDamage?.length ?? 0) > 0 || feltFireCount() > 0;
+    const burning = (game.raidFires?.length ?? 0) > 0 || (game.raidDamage ?? []).some(d => d.kind !== 'rubble' && d.kind !== 'scorch' && d.kind !== 'pocks') || feltFireCount() > 0;
     if (burning) {
       const grp = new Map(built.map(b => [b.id, b.group]));
       const src = fireSources(game, id => {
@@ -355,14 +357,18 @@ export class Atmosphere {
   private _syncWear(built: readonly AtmosBuilding[], game: GameState): void {
     const wet = wetnessOf(regionFor(game.site).rainMm);
     const byId = new Map(game.structures.map(s => [s.id, s]));
+    // soot a raid left on a wall stays until the family scrubs it (sim/raidWear.ts), and a house with a glass repair open has shattered windows
+    const scorched = new Set(openDamage(game).filter(d => d.kind === 'scorch' && d.structure).map(d => d.structure));
     for (const b of built) {
       const a = this._ages(byId.get(b.id), game);
-      const char = this._char.get(b.id) ?? 0;
-      const key = `${b.group.uuid}|${b.finished}|${Math.round(char * 20)}|${Math.round(a.walls * 10)}|${Math.round(a.roof * 10)}|${a.repaired === null ? '-' : Math.round(a.repaired * 10)}`;
+      const char = Math.max(this._char.get(b.id) ?? 0, scorched.has(b.id) ? 0.5 : 0);
+      const st0 = byId.get(b.id), shattered = !!st0?.fixes?.some(f => f.part === 'glass' && f.done < f.hours);
+      const key = `${b.group.uuid}|${b.finished}|${shattered ? 'g' : '-'}|${Math.round(char * 20)}|${Math.round(a.walls * 10)}|${Math.round(a.roof * 10)}|${a.repaired === null ? '-' : Math.round(a.repaired * 10)}`;
       if (this._wearKey.get(b.id) === key) continue;
       this._wearKey.set(b.id, key);
       const walls = wearFor(a.walls, wet, a.repaired), roof = wearFor(a.roof, wet);
       if (char > 0) { walls.grime = 1 + char; roof.grime = 1 + char; }
+      setGlassBroken(b.group, shattered, m => kitIdOf(m) === 'glass' || kitIdOf(m) === 'broken_glass');
       const cont = containerWear(a.walls, wet);
       for (const o of b.group.children) {
         const m = o as THREE.Mesh;
