@@ -1463,6 +1463,11 @@ export class HomesteadWorld {
   set simTime(t: number) { this._simT = t; }
 
   // ── Sightlines ────────────────────────────────────────────────────────
+  /** Finished buildings' world-space outlines and top (roof ridge) height, for the cutscene's flames. */
+  roofTops(): Array<{ x0: number; z0: number; x1: number; z1: number; top: number }> {
+    return [...this._built.values()].filter(b => !b.under && b.finished).map(b => { const box = new THREE.Box3().setFromObject(b.group); return { x0: box.min.x, z0: box.min.z, x1: box.max.x, z1: box.max.z, top: box.max.y }; });
+  }
+
   /** What blocks sight now: terrain, standing trees, the regional forest, grown hedges / walls, buildings. */
   sightWorld(): SightWorld {
     // bunker rooms are under the ground (an entrance's hatch or headhouse is too small to count)

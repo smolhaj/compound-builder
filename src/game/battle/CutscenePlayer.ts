@@ -41,6 +41,8 @@ export interface PlayerDeps {
   /** The roofs off (the cutaway view) while the fight is inside the house, and back after. */
   cutaway?: (on: boolean) => void;
   /** The place's gates (lock it down, sim/lockdown.ts): `begin` makes every gate leaf a pivot standing open, `set` shuts them (0 open, 1 shut; `latched` turns the lamps red), `end` puts the plain gates back. */
+  /** The finished buildings' real outlines in world space (top = the highest point of the roof, world y), to put flames on the actual ridge. */
+  roofTops?: () => Array<{ x0: number; z0: number; x1: number; z1: number; top: number }>;
   gates?: { begin(): void; end(): void; set(closed: number, latched: boolean): void; stage(): GateSpot | null };
 }
 
@@ -61,6 +63,7 @@ export class CutscenePlayer {
   private _done = false;
   private _lastKind = '';
   private _boxes: Box[] = [];
+  private _roofs: Array<{ x0: number; z0: number; x1: number; z1: number; top: number }> = [];
   private _prepared = new WeakMap<Battle, Battle>();
   private _inside = false;
   /** Wall-clock seconds the player has run (the camera operator's time base). */
@@ -72,9 +75,15 @@ export class CutscenePlayer {
   constructor(d: PlayerDeps) {
     this.d = d; this._dir = new Director(d.seed);
     // fires start at the roof of the building they burn in (a barn's flames are seen over its ridge, not hidden inside its walls)
-    if (d.battle.props) d.battle.props.roofAt = (x, z) => this._boxes.reduce((m, b) => (b.kind === 'building' && x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 ? Math.max(m, b.h) : m), 0);
+    if (d.battle.props) d.battle.props.roofAt = (x, z) => d.battle.props?.boxAt(x, z)?.h ?? 0;
     // (the arson point is at the wall, often a hair outside the footprint box: look 1.5 units around it, nearest building first)
-    if (d.battle.props) d.battle.props.boxAt = (x, z) => this._boxes.reduce<{ x0: number; x1: number; z0: number; z1: number; h: number; d: number } | null>((m, b) => { if (b.kind !== 'building') return m; const dd = Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.z0 - z, 0, z - b.z1)); return dd < 1.5 && (!m || dd < m.d) ? { x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, h: b.h, d: dd } : m; }, null);
+    if (d.battle.props) d.battle.props.boxAt = (x, z) => this._boxes.reduce<{ x0: number; x1: number; z0: number; z1: number; h: number; d: number } | null>((m, b) => { if (b.kind !== 'building' || !b.id) return m; const dd = Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.z0 - z, 0, z - b.z1)); return dd < 1.5 && (!m || dd < m.d) ? { x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, h: this._ridge(b), d: dd } : m; }, null);
+  }
+
+  /** The roof height of a building box above its ground: from the real geometry (the box's own height is a generous camera bound, well over the ridge). */
+  private _ridge(b: Box): number {
+    const cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, r = this._roofs.find(t => cx >= t.x0 && cx <= t.x1 && cz >= t.z0 && cz <= t.z1);
+    return r ? Math.max(0.2, r.top - this.d.ground(cx, cz)) : b.h;
   }
 
   start(c: CutsceneState): void {
@@ -82,7 +91,7 @@ export class CutscenePlayer {
     this.clockGame = 0; this._offered.clear();
     this._real = 0; this._startedScene = -1; this._done = false; this._time = 0; this._lastKind = '';
     this._dir = new Director(this.d.seed);
-    this._boxes = this.d.obstacles?.() ?? [];
+    this._boxes = this.d.obstacles?.() ?? []; this._roofs = this.d.roofTops?.() ?? [];
     this._dir.setObstacles(this._boxes, this.d.shells?.() ?? []);
     this.active = true;
     this._lockRunner = null; this._lockLine = '';

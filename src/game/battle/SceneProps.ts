@@ -92,7 +92,9 @@ export class SceneProps {
       if (this._packOf.length < MAX_PACKS && !this._packOf.some(p => p.unit === e.by)) this._packOf.push({ unit: e.by, color: itemColor(lootKind(e.what)) });
       this._ensurePacks();
     } else if (e.kind === 'fire') {
-      if (this._fires.length < MAX_FIRES) this._fires.push({ x: e.x, z: e.z, big: true, age: 0, acc: 0 });
+      // arson burns IN a building: the point is snapped into the nearest building box (the wall is often a hair outside it); with no building near, no free-standing flame is lit
+      const bx = this.boxAt(e.x, e.z), cl = (v: number, lo: number, hi: number) => Math.min(hi - 0.05, Math.max(lo + 0.05, v));
+      if (bx && this._fires.length < MAX_FIRES) this._fires.push({ x: cl(e.x, bx.x0, bx.x1), z: cl(e.z, bx.z0, bx.z1), big: true, age: 0, acc: 0 });
     }
   }
 
@@ -138,17 +140,17 @@ export class SceneProps {
           const rr = (f.big ? 0.3 : 0.1) * ((i * 0.618) % 1); [px, py, pz] = [f.x + Math.cos(ph) * rr, y + 0.01, f.z + Math.sin(ph) * rr]; ht = (f.big ? 0.4 : 0.16) * grow * fl; wd = ht * 0.5; hot = 0.5;
         } else if (i < 10) {            // along the ridge, jittered, tall in the middle of the roof
           const u = -0.8 + 1.6 * (i / 9) + 0.1 * Math.sin(ph * 2), mid = 1 - Math.abs(u) * 0.6;
-          [px, py, pz] = place(u, 0.15 * Math.sin(ph), roof * 0.92 + 0.05); ht = (0.26 + 0.24 * mid) * grow * fl; wd = ht * 0.55; hot = 0.35 + 0.4 * mid;
+          [px, py, pz] = place(u, 0.1 * Math.sin(ph), roof - 0.02); ht = (0.11 + 0.1 * mid) * grow * fl; wd = ht * 0.5; hot = 0.35 + 0.4 * mid;
         } else if (i < 14) {           // out of the windows and the door on the long walls
-          const side = i % 2 ? 1 : -1, u = -0.6 + 0.6 * (i - 10);
+          const side = i % 2 ? 1 : -1, u = -0.6 + 0.4 * (i - 10);
           [px, py, pz] = place(u, side * 1.02, roof * (0.3 + 0.12 * (i % 3))); ht = (0.15 + 0.07 * (i % 2)) * grow * fl; wd = ht * 0.6; hot = 0.55;
         } else {                       // a lower roar over the whole roof
           const u = -0.6 + 1.2 * (((i - 14) * 0.618) % 1), v = ((i * 0.377) % 1 - 0.5) * 1.2;
-          [px, py, pz] = place(u, v, roof * 0.85); ht = 0.16 * grow * fl; wd = ht * 0.6; hot = 0.4;
+          [px, py, pz] = place(u, v * 0.5, roof - 0.1); ht = 0.09 * grow * fl; wd = ht * 0.55; hot = 0.4;
         }
         this._e.set(Math.sin(f.age * 3.5 + i) * 0.12, ph, Math.cos(f.age * 2.9 + i * 1.7) * 0.12 + 0.05 * Math.sin(f.age * 11 + i));
         this._q.setFromEuler(this._e);
-        this._m.compose(this._v.set(px, py, pz), this._q, this._s.set(wd * 2.4, ht * 1.3, wd * 2.4));
+        this._m.compose(this._v.set(px, py, pz), this._q, this._s.set(wd * 1.8, ht * 1.3, wd * 1.8));
         mesh.setMatrixAt(n, this._m);
         mesh.setColorAt(n, this._c.setRGB(1, 0.55 + 0.45 * hot, 0.25 + 0.6 * hot * hot));
         n++;
