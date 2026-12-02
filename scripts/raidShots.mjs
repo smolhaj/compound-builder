@@ -31,7 +31,8 @@ mkdirSync(outDir, { recursive: true });
 // scenario: stance, crew, forced breach method, what the staged raid must contain (scanned over encounter days), the beats to shoot
 const SCEN = {
   ram: { stance: 'defend', kind: 'gang', size: 12, temper: 'hard', method: 'ram', need: ['breach'], beats: ['approach', 'wallhit', 'ramin', 'ramin2', 'ram', 'house'] },
-  charge: { stance: 'defend', kind: 'gang', size: 12, temper: 'hard', method: 'charge', need: ['breach'], beats: ['wallhit', 'charge', 'house'] },
+  // (the staged raid must really contain a charge: with the method only forced, the sim's own ram won and no charge beat existed)
+  charge: { stance: 'defend', kind: 'gang', size: 12, temper: 'hard', sizes: [12, 9, 15, 7, 18], need: ['charge'], beats: ['wallhit', 'charge', 'chargeafter', 'house'] },
   flag: { stance: 'flag_pay', kind: 'gang', size: 8, temper: 'hard', need: ['flag'], beats: ['flag', 'approach'] },
   fire: { stance: 'defend', kind: 'gang', size: 10, temper: 'hard', need: ['fire'], beats: ['fire', 'wallhit'] },
   hold: { stance: 'defend', kind: 'looters', size: 6, temper: 'desperate', need: [], beats: ['approach', 'wallhit'] },
@@ -134,7 +135,7 @@ async function runOne(name, hour) {
         const shot = by('shot', e => e.from?.startsWith?.('r_') !== false && e.hit && byId.get(e.to)?.side === 'home') ?? by('shot');
         if (shot) T.push({ name: 'wallhit', t: shot.t + 0.4, f: () => { const u = byId.get(shot.to); const r = byId.get(shot.from); return u && r ? { x: (u.x + r.x) / 2, z: (u.z + r.z) / 2 } : u ? { x: u.x, z: u.z } : null; } });
         const ram = by('ram'); if (ram) T.push({ name: 'ram', t: ram.t + Math.max(0, ram.secs - 0.3), f: () => ({ x: ram.x, z: ram.z }) });
-        const ch = by('charge'); if (ch) T.push({ name: 'charge', t: ch.t + Math.max(0, ch.fuse) + 0.1, f: () => ({ x: ch.x, z: ch.z }) });
+        const ch = by('charge'); if (ch) { T.push({ name: 'charge', t: ch.t + Math.max(0, ch.fuse) + 0.1, f: () => ({ x: ch.x, z: ch.z }) }); T.push({ name: 'chargeafter', t: ch.t + Math.max(0, ch.fuse) + 1.8, f: () => ({ x: ch.x, z: ch.z }) }); }
         const ramIn = by('ram'); if (ramIn) for (const [nm, u] of [['ramin', 0.5], ['ramin2', 0.72]]) T.push({ name: nm, t: ramIn.t + ramIn.secs * u, f: () => { const k = 1 - u * u; return { x: ramIn.x + (ramIn.fromX - ramIn.x) * k, z: ramIn.z + (ramIn.fromZ - ramIn.z) * k }; } });
         const hd = by('house_door', e => e.action === 'kick' || e.action === 'charge'); if (hd) T.push({ name: 'house', t: hd.t + 0.5, f: () => ({ x: hd.x, z: hd.z }) });
         const fire = first('fire'); if (fire) T.push({ name: 'fire', t: fire.t + 2.5, f: () => ({ x: fire.x, z: fire.z }) });
@@ -143,7 +144,7 @@ async function runOne(name, hour) {
         const gr = by('grave', e => e.stage === 'dig') ?? first('grave'); if (gr) T.push({ name: 'grave', t: gr.t + 2, f: () => ({ x: gr.x, z: gr.z }) });
         const gl = by('grave', e => e.stage === 'lower'); if (gl) T.push({ name: 'lower', t: gl.t + 0.9, f: () => ({ x: gl.x, z: gl.z }) });
         const gf = by('grave', e => e.stage === 'fill'); if (gf) T.push({ name: 'fill', t: gf.t + 3.5, f: () => ({ x: gf.x, z: gf.z }) });
-        if (gf) T.push({ name: 'marker', t: gf.t + gf.secs + 0.8, f: () => ({ x: gf.x, z: gf.z }) });
+        if (gf) T.push({ name: 'marker', t: gf.t + gf.secs + 3.5, f: () => ({ x: gf.x, z: gf.z }) });
         const rp = first('repair'); if (rp) T.push({ name: 'repair', t: rp.t + 2.5, f: () => ({ x: rp.x, z: rp.z }) });
         const cl = first('clean'); if (cl) T.push({ name: 'clean', t: cl.t + 1, f: () => ({ x: cl.x, z: cl.z }) });
         // the next beat due (earliest time already reached that is wanted and not shot yet)
