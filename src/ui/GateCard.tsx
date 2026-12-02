@@ -1,4 +1,4 @@
-import { useMemo, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useGameStore } from '../store/gameStore';
 import { ambushOdds, ambushParty, chosenParty } from '../sim/tunnelers';
 import { counterEdge, counterInputs, counterOdds, edgeWord } from '../sim/dome/linkDefense';
@@ -100,6 +100,31 @@ function Dossier({ e }: { e: NonNullable<ReturnType<typeof useGameStore.getState
     : <div key={i} style={{ marginBottom: 3 }}><Clamp text={l}>{l}</Clamp></div>)}</>;
 }
 
+/**
+ * The raid card's scrolling dossier: a plain wrapper off a raid; on a raid card it scrolls, and a fade with "More below" shows
+ * while there is text under the fold (the decision line, such as the white flag, can be down there).
+ */
+function ScrollCue({ on, children }: { on: boolean; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!on || !el) return;
+    const look = () => setMore(el.scrollHeight - el.scrollTop - el.clientHeight > 6);
+    look();
+    el.addEventListener('scroll', look);
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(look);
+    ro?.observe(el); if (el.firstElementChild) ro?.observe(el.firstElementChild);
+    const t = setInterval(look, 700);   // (the text inside changes as the stance is picked)
+    return () => { el.removeEventListener('scroll', look); ro?.disconnect(); clearInterval(t); };
+  }, [on]);
+  if (!on) return <>{children}</>;
+  return <div style={{ position: 'relative', flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+    <div ref={ref} data-testid="raid-card-scroll" style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', paddingRight: 6 }}>{children}</div>
+    {more && <div data-testid="scroll-cue" aria-hidden onClick={() => ref.current?.scrollBy({ top: 120, behavior: 'smooth' })} style={{ position: 'absolute', left: 0, right: 6, bottom: 0, height: 34, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', paddingBottom: 2, fontSize: 11, letterSpacing: 0.5, color: '#d8c9a0', cursor: 'pointer', background: 'linear-gradient(to bottom, rgba(24,22,18,0), rgba(24,22,18,0.96) 80%)' }}>More below &#9662;</div>}
+  </div>;
+}
+
 /** Someone at the gate: the dossier and the stances (the game is paused); then what happened. */
 export function GateCard() {
   const g = useGameStore();
@@ -118,7 +143,7 @@ export function GateCard() {
     const feed = cut ? null : takeInFood(g.game, e);   // never default to the harmful choice: thin food lights no button
     return (
       <div style={cut ? raidBox : box}>
-        <div data-testid={cut ? 'raid-card-scroll' : undefined} style={cut ? { flex: '1 1 auto', minHeight: 0, overflowY: 'auto', paddingRight: 4 } : undefined}>
+        <ScrollCue on={!!cut}>
         <div style={{ fontSize: 12, letterSpacing: 1, opacity: 0.6, textTransform: 'uppercase' }}>{extraKicker(e.kind) ?? (e.seasonal ? e.seasonal.kicker : e.kind === 'break_in' ? 'In the night' : e.kind === 'ransom' ? 'Word about your child' : e.kind === 'trial_end' ? 'The camp outside the wall' : e.kind === 'guard_stay' ? 'The guard asks to stay' : e.kind === 'insider' ? 'Someone on the inside' : e.kind === 'kin' ? 'Family' : e.kind === 'shelter' ? 'Neighbors at the door' : e.kind === 'move_in' ? (e.title.startsWith('Time') ? 'The warning signs' : 'A decision') : e.kind === 'stranded' ? 'Caught in town' : e.neighbor ? 'A neighbor at the gate' : 'At the gate')}</div>
         <div style={{ fontSize: 19, fontWeight: 700, margin: '2px 0 8px' }}>{e.title}</div>
         <Dossier e={e} />
@@ -205,16 +230,17 @@ export function GateCard() {
         })()}
         {cut && (picked === 'defend' || picked === 'warn') && e.opener?.kind === 'scouts' && e.opener.spotted && <ScoutChoices />}
         {cut && picked === 'defend' && <RaidOrders />}
-        </div>
+        </ScrollCue>
         {feed?.risky && <div data-testid="take-in-cost" style={{ marginTop: 10, padding: '7px 10px', borderRadius: 7, border: '1px solid #c0584a', background: 'rgba(192,88,74,0.16)', fontSize: 13, fontWeight: 600 }}>{feed.line}</div>}
         <div data-testid={cut ? 'stance-buttons' : undefined} style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 10, ...(cut ? { flex: '0 0 auto', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 5 } : {}) }}>
           {e.stances.filter(st => !(e.kind === 'kin' && st === 'build_first')).map((st, i) => (
             <button key={st} disabled={st === 'hide' && p.bunker && !hidePreview(g.game, e, 0).viable} data-testid={`stance-${st}`} style={cut ? { ...button(st === picked), outline: st === picked ? '2px solid #d8c9a0' : undefined, background: st === picked ? '#4a4a3c' : '#2e302a', color: '#eee' } : button(i === 0 && !feed?.risky)} title={label(st)[1]} onClick={() => (cut ? g.chooseStance(st) : g.answer(st))}>
               <div style={{ fontWeight: 600 }}>{label(st)[0]}</div>
-              <div style={{ fontSize: 12, opacity: 0.75 }}>{label(st)[1]}</div>
+              {!cut && <div style={{ fontSize: 12, opacity: 0.75 }}>{label(st)[1]}</div>}
             </button>
           ))}
         </div>
+        {cut && picked && <div data-testid="stance-blurb" style={{ flex: '0 0 auto', marginTop: 6, fontSize: 12, opacity: 0.8, lineHeight: 1.3 }}>{label(picked)[1]}</div>}
         {cut && <button style={{ ...button(true), flex: '0 0 auto', marginTop: 10, width: '100%', textAlign: 'center', fontSize: 15, padding: '10px 12px', fontWeight: 700, letterSpacing: 0.5 }} onClick={g.watchRaid}>Watch</button>}
       </div>
     );

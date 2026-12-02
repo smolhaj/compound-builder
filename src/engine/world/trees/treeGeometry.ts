@@ -1544,17 +1544,22 @@ const VEG_DISCARD = `#include <clipping_planes_fragment>
         } else if (vCard.z < 0.75) {
           // near crown shell: a few gaps in leaf; as the leaves fall it thins
           // away to a sparse twig speckle (the bare limbs and twigs show)
+#ifdef SEA_DECID
           if (vegNoise(vLeafP * 1.25 + 7.0) * 0.72 + vegNoise(vLeafP * 3.4 + 2.0) * 0.28 > 0.73 - 0.5 * vSeaBare) discard;
+#else
+          // (a dead conifer, evergreen shells only: the crown shell thins to a few flecks, so the ruined world's pines read as bare trunks and limbs)
+          if (vegNoise(vLeafP * 1.25 + 7.0) * 0.72 + vegNoise(vLeafP * 3.4 + 2.0) * 0.28 > 0.73 - 0.68 * vSeaBare) discard;
+#endif
         } else if (vCard.z < 2.0) {
           // leaves drop card by card as the crown goes bare
           // (once a crown is well bare no leaf card is left hanging in the twigs)
           if (vSeaBare > 0.62 || fract(vCard.z) < vSeaBare * 1.6 - 0.1) discard;
           if (vegLeafMask(vCard.xy, fract(vCard.z), cfw) < 0.0) discard;
         } else if (vCard.z < 3.0) {
-          if (vSeaBare > 0.05 && vegNoise(vLeafP * 2.1 + vCard.z * 13.0) < vSeaBare * 0.9) discard;   // (dead conifers: most boughs gone)
+          if (vSeaBare > 0.05 && vegNoise(vLeafP * 2.1 + vCard.z * 13.0) < vSeaBare * 0.97) discard;   // (dead conifers: nearly every bough gone)
           if (vegBoughMask(vCard.xy, fract(vCard.z), cfw) < 0.0) discard;
         } else {
-          if (vSeaBare > 0.05 && vegNoise(vLeafP * 2.1 + vCard.z * 13.0) < vSeaBare * 0.9) discard;
+          if (vSeaBare > 0.05 && vegNoise(vLeafP * 2.1 + vCard.z * 13.0) < vSeaBare * 0.97) discard;
           if (vegFrondMask(vCard.xy, cfw) < 0.0) discard;
         }
       }
@@ -1696,7 +1701,7 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
       }
     }
   };
-  mat.customProgramCacheKey = () => `campus-veg-v8-${detail}-${evergreen ? 'e' : 'd'}`;
+  mat.customProgramCacheKey = () => `campus-veg-v9-${detail}-${evergreen ? 'e' : 'd'}`;
   // Shadows follow the cut-outs (leaf cards, shell gaps) — and, deciduous,
   // the seasonal leaf drop
   {

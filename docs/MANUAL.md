@@ -964,6 +964,7 @@ Prices below are at the start of a game on Standard. Fences, walls and lines are
 | --- | --- | --- | --- | --- |
 | Workshop & garage | $47,295 | $107,295 | 125 work days | 30 × 40 ft steel-sided shop on a slab: a vehicle bay, workbench, tool wall, forge corner. |
 | Forge | $8,105 | $12,605 | 9 work days | An open-sided smithy: a stone hearth, bellows, an anvil on a stump and a quench trough. |
+| Sawmill | $13,405 | $21,305 | 16 work days | An open-sided shed with a log carriage on rails, a band-saw head, a log deck and a stack of boards. |
 | Schoolroom | $14,315 | $23,715 | 20 work days | A one-room schoolhouse, 20 × 30 ft: tall windows, a stove, a blackboard, rows of desks and a bell cupola. The children learn at a table; |
 | Grain mill | $13,565 | $23,365 | 20 work days | A small plank mill house with a millstone and hopper, turned by hand or by a wheel in a race, with a grain bin and a sack hoist. |
 | Trade post | $10,075 | $15,875 | 12 work days | A roadside plank store with a deep porch and a counter, a hanging sign, barrels and crates. Neighbors stop to swap; it counts toward the peace-year friends project. |
@@ -2097,7 +2098,7 @@ The place can make things worth selling. Open **Outside**, **Neighbors**, **Trad
 | --- | --- | --- | --- | --- |
 | Mill flour | Bread | 1 bucket of wheat | 1.25 sacks of flour | 1.5 |
 | Bake | Bread | 1 sack of flour, a little firewood | 24 loaves | 3 |
-| Saw lumber | Lumber | 8 logs | 1 bundle of lumber, a face cord of offcuts | 8 |
+| Saw lumber | Lumber | 8 logs (6 with a sawmill) | 1 bundle of lumber, a face cord of offcuts | 8 |
 | Shear | Wool | the sheep, once in spring | 4 lb of wool a head | 0.5 |
 | Spin yarn | Wool | 4 lb of wool | 3 lb of yarn | 3 |
 | Weave a blanket | Wool | 4 lb of yarn | 1 blanket | 6 |
@@ -2145,7 +2146,11 @@ When the first disaster has run its course, you can keep playing. The era closes
 
 A world that does not recover brings new threats each year (see *Disasters and threats*). Children grow up, kin arrive, joiners come and go, and neighbors remember how you treated them. Orphans may be taken in by a neighbor. On Cozy, later years bring property tax, insurance and a comfort level.
 
-At the hamlet stage the household can hold votes on house rules (a meeting hall makes them quicker and kinder). Joiners choose where to stay: a spare bed, a rig, a modular home or a place you build.
+At the hamlet stage the household can hold votes on house rules (a meeting hall makes them quicker and kinder), and choose how the place is run (Family, *How the place is run*): the whole table votes (the default), one head decides by decree (a patriarch or matriarch: quick, never lost, but everyone who would have voted the other way is sore and the newcomers have no voice), or a small council of up to five decides (the head, the eldest, the best fighter, the best farmer and a newcomer). The form can be changed once every 120 days; whoever loses a voice is sore for two weeks.
+
+**Factions.** From the hamlet stage the place can split along two lines: relatives against newcomers, and fighters against farmers. A line needs two grown people on each side. Its tension rises with a gap in mood between the sides (the house rules count), rivals across the line, a side with no seat under the form in force, and a short table; friends and couples across the line pull it down. At *uneasy* (35 percent) the smaller side loses a little morale; at *split* (65 percent) it loses more, the larger side loses a little too, and newcomers on the smaller side lose loyalty each day. Each step is said in the log and on the Compound board. *Hold a meeting* eases a line by 18 points once every ten days. Nothing here touches the defense.
+
+**People who leave.** A grown resident whose spirits are low, who sits on the smaller side of an uneasy line, whose loyalty is thin (a newcomer) or who is a worrier may become *restless*: the log says so and the Family tab lists them with the reason and their traits. They give it a week. *Talk* eases the pull for ten days and warms a newcomer. If nothing has changed, they go, with a partner and children, taking a share of the canned food, staples, fuel and medicine, and the chronicle records it. The head never leaves, only one party leaves every twelve days, and nobody goes if it would leave fewer than four grown people. Joiners choose where to stay: a spare bed, a rig, a modular home or a place you build.
 
 **Established.** An earlier payoff: at year 12, with at least three people at the table and a 180-day streak of feeding yourselves, the place is established. It pays 75 dynasty points once and nothing else (no resources, no card). The Years drawer shows the next mark and what is missing.
 

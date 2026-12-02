@@ -103,8 +103,10 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   124: s => ({ ...s, version: 125 }),
   // 125 to 126: optional QuartersState.rooms (the player's bedroom choices, sim/quarters.ts `setRoom`): absent means the game assigns every bedroom; nothing to back-fill
   125: s => ({ ...s, version: 126 }),
-  // 126 to 127: optional RaidDamage.mat / face / w and the new damage kinds (collapse, rubble, scorch, pocks; sim/raidWear.ts): absent means none; nothing to back-fill
+  // 126 to 127: optional GameState.governance (factions, restless, departures; sim/governance.ts) and RulesState.form / formSince (form of government): absent means the old behavior; nothing to back-fill
   126: s => ({ ...s, version: 127 }),
+  // 127 to 128: optional RaidDamage.mat / face / w and the new damage kinds (collapse, rubble, scorch, pocks; sim/raidWear.ts): absent means none; nothing to back-fill
+  127: s => ({ ...s, version: 128 }),
   97: s => ({ ...s, version: 98 }),
   // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
   95: s => ({ ...s, version: 96 }),

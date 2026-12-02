@@ -286,7 +286,7 @@ const FRAG = /* glsl */`
     float mu   = max(cosS, 0.0);
     sky += uSunColor * uSunGlow * (0.30 * pow(mu, 10.0 / max(uSunScale, 0.3)) + 0.90 * pow(mu, 160.0 / (uSunScale * uSunScale)));
 
-  #ifndef BAKE
+  #if !defined(BAKE) && !defined(LOW)
     float cloudOcc = 0.0;
     float px = max(length(fwidth(d)), 1e-5);
     if (h > -0.02) {
@@ -570,6 +570,11 @@ const FRAG = /* glsl */`
     float illum = 0.5 - 0.5 * cos(6.2831853 * uMoonPhase);
     sky += vec3(0.55, 0.65, 0.85) * uNight * uMoonBright * illum * (0.012 * pow(mm, 900.0) + (0.006 + 0.025 * cloudOcc) * pow(mm, 12.0));
   #endif
+  #ifdef LOW
+    // Low quality: the same gradient, twilight bands and sun glow, plus the sun disc; no clouds, stars or moon (one cheap pass, no noise)
+    float dscL = uSunScale * uSunScale;
+    sky += uSunColor * uSunDisc * smoothstep(1.0 - 0.00038 * dscL, 1.0 - 0.00015 * dscL, cosS);
+  #endif
 
     // Below the horizon: fade into the ground / fog color.
     sky = mix(sky, uGround, smoothstep(0.0, 0.08, -h));
@@ -651,6 +656,9 @@ export class ProceduralSky {
   readonly mesh: THREE.Mesh;
   /** Same uniforms, BAKE variant (no clouds / sun disc) for PMREM IBL. */
   readonly bakeMesh: THREE.Mesh;
+  /** Same uniforms, LOW variant: gradient, twilight bands, sun glow and disc, no clouds or stars. Shown on the Low tier instead of a flat color. */
+  readonly lowMesh: THREE.Mesh;
+  private readonly _lowMat: THREE.ShaderMaterial;
   readonly uniforms: Record<string, THREE.IUniform>;
   private readonly _geo: THREE.SphereGeometry;
   private readonly _mat: THREE.ShaderMaterial;
@@ -729,6 +737,21 @@ export class ProceduralSky {
     });
     this.bakeMesh = new THREE.Mesh(this._geo, this._bakeMat);
     this.bakeMesh.frustumCulled = false;
+
+    this._lowMat = new THREE.ShaderMaterial({
+      uniforms: this.uniforms,
+      vertexShader: VERT,
+      fragmentShader: FRAG,
+      defines: { LOW: 1 },
+      side: THREE.BackSide,
+      depthWrite: false,
+      fog: false,
+    });
+    this.lowMesh = new THREE.Mesh(this._geo, this._lowMat);
+    this.lowMesh.frustumCulled = false;
+    this.lowMesh.renderOrder = -1000;
+    this.lowMesh.visible = false;
+    this.lowMesh.userData = { type: 'sky' };
   }
 
   /** Copy a blended palette into the uniforms. `ground` = fog color for the visible dome. */
@@ -820,6 +843,7 @@ export class ProceduralSky {
     this._geo.dispose();
     this._mat.dispose();
     this._bakeMat.dispose();
+    this._lowMat.dispose();
   }
 }
 

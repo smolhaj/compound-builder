@@ -63,7 +63,7 @@ export interface RaidDamage {
   at?: number;
   /** A wall that fell (kind 'collapse'): what it was made of, for the pile of blocks. */
   mat?: 'stone' | 'concrete' | 'container';
-  /** A mark on a building's wall (kind 'scorch', 'pocks'): the structure, the yaw of the wall's outward normal (atan2(nx, nz)) and the length of that face. x, z is the point on the wall. Optional (save v127). */
+  /** A mark on a building's wall (kind 'scorch', 'pocks'): the structure, the yaw of the wall's outward normal (atan2(nx, nz)) and the length of that face. x, z is the point on the wall. Optional (save v128). */
   face?: number;
   w?: number;
 }

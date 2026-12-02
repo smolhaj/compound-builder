@@ -1,5 +1,7 @@
 # GDS audit (every section) against origin/main
 
+> **Superseded for counts by `docs/GDS_COVERAGE.md` (2026-12-02, every section re-checked at save v125).**
+>
 > **Status update (origin/main, save v125, refreshed 2026-12-01).** The rows below are the v78 snapshot and are kept as written; this block says what has changed since, with evidence.
 >
 > **Closed since the snapshot**
@@ -7,7 +9,7 @@
 > - Hardcore "no reloads" / single slot: Save / Load menu with JSON export and import (`ui/SaveMenu.tsx`, `sim/save/saveFile.ts`, #183); Hardcore permadeath is unchanged.
 > - Flow: extra labor hours, no overlay (`sim/flow.ts`; DECISIONS 2026-11-04; the GDS no longer lists an overlay).
 > - Shade overlay and radiation readout in Blueprint (#263); photo capture with an album and the chronicle (#266).
-> - Governance: house rules by vote at the hamlet stage (`sim/rules.ts`, #269). Council, factions and leaving stay "future" in the GDS.
+> - Governance: house rules, forms of government (head, council, vote), factions and people who leave are built (`sim/rules.ts`, `sim/governance.ts`, DECISIONS 2026-12-02).
 > - Hunger (2026-12-02): the Food row wants a month put by, offers the shelf and a crew for a half-built planting (`sim/operational.ts`, `sim/crewNudge.ts` `foodCrewNudge`), a second famine plan in a year (`sim/survivalCards.ts`); measured in `docs/BALANCE_2026-12.md` section 10 (Standard wipes 31 to 22 of 120, hunger wipes 10 to 7). The walled-bot hide stays open: not added (nothing a person builds cannot be overrun), gap not reproduced on 40 games.
 > - Neighbors and strangers can join (#87); radiation sickness and real thirst (#260).
 > - Growth unlocks civic buildings: the Schoolroom, Grain mill and Trade post exist as kit pieces (`game/buildkit/civicBuildings.ts`, `sim/buildCatalog.ts`; DECISIONS 2026-12-01). There is still no meeting-hall or clinic kit.
@@ -15,12 +17,12 @@
 > - Domes and the arcology (GDS section 8 mentions only "environment"): built as a full system, `sim/dome/` and `docs/DOME_COMPOUND.md`; climate disasters runaway heat and ice age.
 > - Neighbor trade, favor ledger and production chains (`sim/neighborLedger.ts`, `sim/tradeChains.ts`) cover the GDS people-and-world trade lines.
 >
+> - Sawmill: built as a kit piece that speeds the lumber chain (`sim/sawmill.test.ts`, `game/buildkit/workBuildings.ts`; DECISIONS 2026-12-02).
 > **Built 2026-12-02 (save v126):** room assignment inside a house (`assignRooms` in `sim/quarters.ts`, Family, Quarters, Bedrooms), district zoning with HOA covenants (`sim/zoning.ts`), a meeting hall and a clinic (`game/buildkit/civicBuildings.ts`, `sim/civic.ts`).
 >
 > **Still open (checked against main)**
-> - Absorbing neighbors: no code path (no `absorb` in `src/sim`).
+> - Absorbing neighbors: deliberately deferred with the land ladder (DECISIONS 2026-12-02 "Governance"); a household whose place fell can already ask to settle.
 > - Run-level medical-dependency draw (insulin, oxygen): not built, not planned (owner decision 2026-11-12).
-> - Council, factions and people who leave (GDS "Not built / future").
 >
 > Conflicts between this spec and the code are listed in the PR that last refreshed the docs, not decided here.
 
@@ -119,8 +121,8 @@ Checked `COMPOUND_BUILDER_GDS.md` against the code at origin/main (save v78). Ea
 | Settlement stages homestead, compound, hamlet, walled village, small town | **missing -> built here** | `sim/settlement.ts` (derived label), HUD chip |
 | Districts (residential, fields, workshops, defense ring) and roads | done (zoning added 2026-12-02) | roads and rings (`sim/rings.ts`, `sim/roadPlan.ts`); district zoning and HOA covenants judge what you build and where, and move neighbor opinion (`sim/zoning.ts`, `sim/zoning.test.ts`, Compound Board line, stake-out note); nothing is forbidden |
 | Visibility and threat rise with size | done | the stage feeds exposure, raid pressure and crew size (`sim/stageAttention.ts`, `sim/opsec.ts`, `sim/encounters.ts`), Board line in `sim/compoundBoard.ts`; tested in `sim/stageAttention.test.ts` |
-| Governance: patriarch / council / vote, factions, rules, people who leave | partial | house-rule votes from the hamlet stage (`sim/rules.ts`, DECISIONS 2026-11-09); council, factions and leaving are in the GDS as "Not built / future" |
-| Neighbor reputation, alliance, militia, absorb | partial | pact, alliance, shared watch done; absorbing neighbors missing |
+| Governance: patriarch / council / vote, factions, rules, people who leave | done | house-rule votes (`sim/rules.ts`), forms of government, two faction lines and restless people who leave with supplies (`sim/governance.ts`, `ui/GovernancePanel.tsx`, `sim/governance.test.ts`, card bot `govTurn`); only extra rules like the good cabin stay future |
+| Neighbor reputation, alliance, militia, absorb | partial | pact, alliance, shared watch done; absorbing a standing homestead deliberately deferred with the land ladder (DECISIONS 2026-12-02 "Governance") |
 | Play styles Hermit / Clan / Ark / Haven | **missing -> built here** | `sim/settlement.ts` (derived, shown on card) |
 
 ## §6 Presentation

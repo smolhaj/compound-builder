@@ -1,4 +1,4 @@
-// Raid cutscene UX shots through the real sim: gate card fit at 1280x800 / 1440x900, and the cutscene with the tree peel off vs on at the same instant.
+// Raid cutscene UX shots through the real sim: gate card fit at 1280x800 / 1440x900 / 1920x1080, and the cutscene with the tree peel off vs on at the same instant.
 //   flock /tmp/cb.lock node scripts/playQa.mjs raidux shots/raidux [port]
 export async function play(A) {
   const { page, st, shot, note, issue, wizard, stake } = A;
@@ -23,7 +23,7 @@ export async function play(A) {
   const text = await page.evaluate(() => window.__cb.game.getState().game.gate.pending?.dossier);
   note('DOSSIER ' + JSON.stringify(text));
   // gate card fit
-  for (const [w, h] of [[1280, 800], [1440, 900]]) {
+  for (const [w, h] of [[1280, 800], [1440, 900], [1920, 1080]]) {
     await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(400);
     const fit = await page.evaluate(() => {
       const btn = [...document.querySelectorAll('button')].find(b => /^Defend/.test(b.innerText.trim()));

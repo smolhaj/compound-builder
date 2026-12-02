@@ -194,7 +194,7 @@ export const SEA_VEG_TREE = /* glsl */`
   #ifdef SEA_DECID
     seaBare = seaBareFor(seaH);
   #else
-    seaBare = 0.85 * uRuinT.w * ( 1.0 - seaDomeKv );   // (the ruined world: dead conifers lose most of their needles)
+    seaBare = 1.0 * uRuinT.w * ( 1.0 - seaDomeKv );   // (the ruined world: dead conifers lose most of their needles)
   #endif
   vSeaBare = seaBare;
 `;
@@ -355,7 +355,7 @@ if ( uSeaB.x + uSeaB.y + uSeaB.z + uSeaB.w + uSeaA.z + uSeaC.x + uSeaD.y + uSeaD
     seLawn = mix( seLawn, seLawn * ( seT3.rgb / max( vec3( 0.04 ), vec3( 0.09, 0.16, 0.045 ) ) ) * 0.7 + seLawn * 0.3, 0.55 * seFine );
     // right at the camera the sheet's texels would show as blocks: a finer, unaligned grain breaks the grid up (fades out by 6 units), and the green is pulled toward the arcology's olive
     seLawn *= 1.0 + 0.16 * seFine * ( 1.0 - smoothstep( 2.0, 6.0, length( vViewPosition ) ) ) * ( seaNoise( seP.xz * 173.0 + 5.3 ) - 0.5 ) + 0.06 * seFine * ( seaNoise( seP.xz * 61.0 + 1.7 ) - 0.5 );
-    seLawn = mix( seLawn, vec3( dot( seLawn, vec3( 0.3, 0.55, 0.15 ) ) ) * vec3( 1.06, 1.0, 0.8 ), 0.26 ) * 0.94;
+    seLawn = mix( seLawn, vec3( dot( seLawn, vec3( 0.3, 0.55, 0.15 ) ) ) * vec3( 1.06, 1.0, 0.8 ), 0.26 + 0.2 * uRuinG.w ) * 0.94;   // (under a ruined sky the sunlit green reads lime beside the grey: a little more olive and less lift then)
     float seMow = smoothstep( 0.4, 0.62, seaNoise( seP.xz * 0.23 + 3.1 ) );
     seLawn *= mix( vec3( 0.84, 0.92, 0.8 ), vec3( 1.08, 1.06, 0.96 ), seMow );
     seLawn *= 1.0 + 0.05 * seMow * ( sin( dot( seP.xz, vec2( 0.8, 0.6 ) ) * 5.2 ) );
@@ -366,8 +366,8 @@ if ( uSeaB.x + uSeaB.y + uSeaB.z + uSeaB.w + uSeaA.z + uSeaC.x + uSeaD.y + uSeaD
     float seBumpK = 1.0 - smoothstep( 3.0, 20.0, length( vViewPosition ) );
     if ( seBumpK > 0.01 && seUp * seaDomeM > 0.5 ) normal = seaLawnBump( - vViewPosition, normal, seHL, 0.9 * seBumpK );
     roughnessFactor = mix( roughnessFactor, 0.97 - 0.2 * seHL + 0.08 * seDryP, seUp * seaDomeM );
-    diffuseColor.rgb = mix( diffuseColor.rgb, seLawn * ( 1.14 + 0.24 * seN1 ), seUp * seaDomeM * 0.97 );
-    totalEmissiveRadiance += vec3( 0.006, 0.02, 0.003 ) * ( 1.0 + 4.0 * uRuinG.w ) * ( 0.8 + 0.4 * seN1 ) * ( 1.0 - 0.6 * seLB.y ) * seUp * seaDomeM * uSeaDomeI.w;
+    diffuseColor.rgb = mix( diffuseColor.rgb, seLawn * ( 1.14 - 0.14 * uRuinG.w + 0.24 * seN1 ), seUp * seaDomeM * 0.97 );
+    totalEmissiveRadiance += vec3( 0.006, 0.018, 0.004 ) * ( 1.0 + 1.2 * uRuinG.w ) * ( 0.8 + 0.4 * seN1 ) * ( 1.0 - 0.6 * seLB.y ) * seUp * seaDomeM * uSeaDomeI.w;
 #else
     vec3 seLawn = mix( vec3( 0.05, 0.27, 0.02 ), vec3( 0.17, 0.30, 0.06 ), sePatch * 0.7 );
     diffuseColor.rgb = mix( diffuseColor.rgb, seLawn * ( 0.85 + 0.3 * seN1 ) * seBlade * ( 1.0 - 0.6 * seLB.y ), seUp * seaDomeM * 0.95 );
@@ -377,7 +377,7 @@ if ( uSeaB.x + uSeaB.y + uSeaB.z + uSeaB.w + uSeaA.z + uSeaC.x + uSeaD.y + uSeaD
   }
   // the ruined world: living green ground (lawns, yards, fields outside the domes) dies to the world's dead colour (ash, char, frost, dust)
   if ( uRuinG.w > 0.002 ) {
-    float seRk = uRuinG.w * ( 1.0 - seaDomeM ) * clamp( seGreen * 1.6, 0.0, 1.0 );
+    float seRk = clamp( uRuinG.w * 1.06, 0.0, 1.0 ) * ( 1.0 - seaDomeM );   // (all open ground, green or bare, goes to the dead colour: the old green-only mask left the bare-ground cells standing out as brick-red blocks from the air)
     diffuseColor.rgb = mix( diffuseColor.rgb, uRuinG.xyz * ( 0.8 + 0.4 * seN1 ), seRk );
   }
   // Fallen leaves: drifts on lawns, along curbs and in road gutters
@@ -519,17 +519,21 @@ export function seasonIceGlsl(worldPos: string, openWater = '0.0', iceExpr = 'uS
  * trees): leaf vertices (white vertex color) of deciduous sets take the
  * per-tree seasonal color. Call from the material's onBeforeCompile.
  */
-export function applySeasonToFarTrees(shader: { uniforms: Record<string, THREE.IUniform>; vertexShader: string }, deciduous: boolean): void {
+export function applySeasonToFarTrees(shader: { uniforms: Record<string, THREE.IUniform>; vertexShader: string; fragmentShader: string }, deciduous: boolean): void {
   if (!deciduous) {
     // evergreen far trees keep their colour through the seasons, but the ruined world kills them too (uRuinT)
     Object.assign(shader.uniforms, SEASON_UNIFORMS);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\n' + SEA_DECL + SEA_LEAF_FUNCS)
+      .replace('#include <common>', '#include <common>\nvarying float vRuinK;\n' + SEA_DECL + SEA_LEAF_FUNCS)
       .replace('#include <color_vertex>', /* glsl */`#include <color_vertex>
+        vRuinK = 1.0;
         #if defined( USE_INSTANCING )
           { float ruA = uRuinT.w; vec3 ruC = vColor.rgb; float ruL = clamp( dot( ruC, vec3( 0.2126, 0.7152, 0.0722 ) ) / 0.11, 0.5, 1.3 );
-            vColor.rgb = mix( ruC, uRuinT.xyz * ruL * ( 0.8 + 0.4 * seaTreeHash( instanceMatrix[3].xz ).y ), ruA ); }
+            vColor.rgb = mix( ruC, uRuinT.xyz * ruL * ( 0.8 + 0.4 * seaTreeHash( instanceMatrix[3].xz ).y ), ruA );
+            // (the ruined world: a dead far conifer is mostly gone, ragged patches of its crown dropping out; the hash is per vertex, so whole facets go)
+            vRuinK = fract( sin( dot( position.xyz * 37.0 + vec3( instanceMatrix[3].x, 0.0, instanceMatrix[3].z ) * 0.13, vec3( 12.9898, 78.233, 37.719 ) ) ) * 43758.5453 ) - 0.72 * ruA; }
         #endif`);
+    shader.fragmentShader = 'varying float vRuinK;\n' + shader.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n        if ( vRuinK < 0.0 ) discard;');
     return;
   }
   Object.assign(shader.uniforms, SEASON_UNIFORMS);

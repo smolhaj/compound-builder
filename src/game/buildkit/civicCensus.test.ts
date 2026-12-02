@@ -16,7 +16,7 @@ const census = (kind: string) => {
 describe('peace buildings stay peer-sized', () => {
   const peers = ['workshop', 'forge', 'barn', 'cottage', 'guest_house'].map(k => census(k));
   const ceil = { tris: Math.max(...peers.map(p => p.tris)), meshes: Math.max(...peers.map(p => p.meshes)) };
-  for (const k of ['schoolroom', 'grain_mill', 'trade_post', 'meeting_hall', 'clinic']) {
+  for (const k of ['schoolroom', 'grain_mill', 'trade_post', 'meeting_hall', 'clinic', 'sawmill']) {
     it(`${k} is no bigger than the largest of its building peers (workshop, barn, cottage)`, () => {
       const c = census(k); console.log(k, c, 'peer ceiling', ceil);
       expect(c.tris).toBeLessThanOrEqual(ceil.tris); expect(c.meshes).toBeLessThanOrEqual(ceil.meshes);
