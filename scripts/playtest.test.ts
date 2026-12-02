@@ -50,7 +50,7 @@ import type { PlannedBattle } from '../src/sim/battle';
 const AFTER: Record<string, AftermathChoice> = { passive: 'leave', careless: 'leave', idle: 'leave', homestead: 'treat_release', prepper: 'hold', fortress: 'leave' };
 import { setAutopilot, type AutoPolicy } from '../src/sim/autopilot';
 import { botTurn } from '../src/sim/fuzz/passiveBot';
-import { stressDebt, cardInvariants, cardSummary, cardTurn, cardWatch, newCardLog, seasonalStance, styleOf, type CardLog } from '../src/sim/fuzz/cardBot';
+import { stressDebt, stressHamlet, cardInvariants, cardSummary, cardTurn, cardWatch, newCardLog, seasonalStance, styleOf, type CardLog } from '../src/sim/fuzz/cardBot';
 import { reportCard } from '../src/sim/report';
 import { setBelt } from '../src/sim/weekender';
 import { weekendBudget } from '../src/sim/weekendPlan';
@@ -423,6 +423,7 @@ export function play(strat: Strategy, kind: DisasterKind, seed: number, peace: '
     }
     if (strat === 'passive' && day % 2 === 0) botTurn(s, passiveLog);
     if (process.env.CARDS_STRESS && Math.floor(s.clock.t - s.disaster.hitAt) === 10) stressDebt(s);
+    if (process.env.GOV_STRESS && Math.floor(s.clock.t - s.disaster.hitAt) === 30) stressHamlet(s);
     if (cardStyle && !LAPSED && !s.gate.pending) cardTurn(s, cardStyle, CARDS);
     // build: one new plan when there's money for it (keep a reserve)
     const plans = PLANS[strat];

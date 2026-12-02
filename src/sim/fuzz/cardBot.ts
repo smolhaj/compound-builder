@@ -33,6 +33,8 @@ import type { Stance } from '../encounters';
 import { atVoteStage, formProblem, setForm, type FormId } from '../rules';
 import { airIt, airProblem, govOf, LINE_IDS, talkItOver, talkProblem, GOV } from '../governance';
 import { stageNow } from '../settlement';
+import { variedFamily } from '../family';
+import { admitNewcomers } from '../newcomers';
 
 export type CardStyle = 'careful' | 'competent' | 'careless' | 'passive';
 /** The harness strategies by name; `idle` has no policy. */
@@ -274,4 +276,21 @@ export function stressDebt(s: GameState, dollars = 400): number {
   const home = s.neighbors.filter(n => n.status === 'home' && n.members > 0).slice(0, 2);
   for (const n of home) { const h = houseOf(s, n.id); h.credit = -dollars; h.since = day - 200; }
   return home.length;
+}
+/**
+ * Governance stress setup (GOV_STRESS=1): a bot family rarely grows to a hamlet (15 people) inside a game, so the factions and the people who
+ * leave would never run. This takes in strangers through the real gate path (`admitNewcomers`, with food for the table) until the place is a
+ * hamlet, each household in its own arrival: the state a long run of welcomed arrivals leaves behind. A setup, not an answer: nothing here
+ * calms anyone. Returns how many were added.
+ */
+export function stressHamlet(s: GameState, want = 15): number {
+  const day = dayIndex(s.clock.t);
+  let added = 0, k = 0;
+  while (s.people.length < want && k < 12) {
+    const { people } = variedFamily(s.seed + 900 + k, day, []);
+    const fresh = people.map((p, j) => ({ ...p, id: `gs${k}_${j}`, kin: false, partner: undefined, parents: undefined }));
+    admitNewcomers(s, fresh, { kind: 'stranger', known: true, brings: { canned: 12, staples: 6 } });
+    added += fresh.length; k++;
+  }
+  return added;
 }
