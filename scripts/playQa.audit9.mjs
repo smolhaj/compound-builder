@@ -53,6 +53,7 @@ export async function play(A) {
     note(`=== ${tag0} (${mode})`);
     await page.setViewportSize({ width: 1280, height: 800 });
     await wizard({ region, difficulty, lotPick: ci % 2 ? 'first' : 'poorest', mode, scenario: mode === 'Scenario' ? { kind: 'grid_down', peace: '18 months' } : undefined });
+    await page.evaluate(() => { window.__hh = []; window.__cb.store.subscribe(s => s.hudHidden, v => window.__hh.push(String(v) + ' ' + new Error().stack.split('\n').slice(2, 9).map(l => l.trim().replace(/http:[^ ]*\//, '')).join(' < '))); });
     await frameCamp(); await page.waitForTimeout(600);
     await probe(tag0 + ' start'); await shot(tag0 + '-start');
     if (await click(/Lay out a starter compound/)) { await page.waitForTimeout(600); if (await click(/^Place all$/)) await page.waitForTimeout(500); }
@@ -63,7 +64,7 @@ export async function play(A) {
       if (s.pending || s.cutscene || s.aftermath || s.card) { await handleGate(s, { stance: c => [/^Defend/, /^Parley/, /^Hide/, /^Warn off/] }); s = await st(); }
       if (s.ending && !s.continued) break;
       await page.evaluate(() => window.__cb.game.getState().advance(3));
-      if (await page.evaluate(() => window.__cb.store.getState().hudHidden)) { issue(`${tag0}: panels folded (hudHidden) during the first days, iteration ${it}, camera ${await page.evaluate(() => window.__cb.store.getState().cameraMode)}`); await page.evaluate(() => window.__cb.store.getState().setHudHidden(false)); }
+      if (await page.evaluate(() => window.__cb.store.getState().hudHidden)) { issue(`${tag0}: panels folded (hudHidden) during the first days, iteration ${it}, camera ${await page.evaluate(() => window.__cb.store.getState().cameraMode)}; who: ${(await page.evaluate(() => window.__hh)).join(' || ').slice(0, 1200)}`); await page.evaluate(() => window.__cb.store.getState().setHudHidden(false)); }
       if (it % 3 === 0) { await orderPlans(); await hireAll(); }
     }
     note('state ' + JSON.stringify(await st()).slice(0, 300));
