@@ -67,6 +67,7 @@ function runGame(i: number): GameRecord {
       if ((s.crews ?? []).some(c => c.target === open.id)) rec.homeCrew = true;
       if (rec.homeCrewQuote === null && !isFinished(open)) rec.homeCrewQuote = Math.round(crewQuote(open).usd);
     }
+    if (process.env.BALANCE_TRACE && (sinceHit >= 0 || process.env.BALANCE_TRACE_PRE) && day % 10 === 0) appendFileSync(process.env.BALANCE_TRACE, `g${i} d${Math.floor(sinceHit)} ppl ${s.personState.filter(p => p.needs.died == null).length} $${Math.round(s.money)} daysFood ${Math.round(daysOfFood(s))} fresh ${s.stock.fresh.toFixed(1)} frozen ${s.stock.frozen.toFixed(1)} canned ${s.stock.canned.toFixed(1)} staples ${s.stock.staples.toFixed(1)} grownYr ${Math.round(s.stats.grownYear)}/${Math.round(s.stats.needYear)} grown ${Math.round(s.food.producedKcal)} need ${Math.round(s.food.needKcal)} structs ${s.structures.map(x => x.kind + ':' + x.stage + (x.supplied ? 's' : '')).join(',')} hunger ${Math.round(Math.max(0, ...s.personState.filter(p => p.needs.died == null).map(p => p.needs.hunger)))} stores ${s.disaster.tracks.stores.toFixed(2)} fields ${s.structures.filter(x => x.kind === 'field' && isFinished(x)).length}\n` + s.log.filter(l => l.t > s.clock.t - 10).slice(-8).map(l => `    ${l.text}\n`).join(''));
     if (sinceHit >= 0) {
       for (const d of [0, 90, 180, 365]) if (Math.floor(sinceHit) === d) cash['h' + d] = Math.round(s.money);
       const live = s.personState.filter(p => p.needs.died == null);
