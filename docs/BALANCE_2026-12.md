@@ -143,3 +143,26 @@ Trade income is now **$0 to about $60k per game, $25k on average** (before: $65k
 - No new stuck state: `cardInvariants` found nothing in any of the five runs (the long test asserts no bugs).
 
 **Not verified.** Early-game trade value for a human player (only the bot orders); balance harness `scripts/balance.test.ts` was not re-run for this change (the ask cap and the order cap are outside the opening weeks); wipes difference 13 vs 15 not explained beyond the seed-56 chain.
+
+## 9. Addendum 2026-12-02: the last adult of a small family, and the walled question
+
+Same harness, Standard only (Cozy never kills in a fight, Hardcore is untouched by the change, so neither moved). Cells are the same 40 games per style on indices 0 to 599 (`BALANCE_DIFFS=standard BALANCE_STYLES=average,careful,walled`, shards `1/9 4/9 7/9`), identical seeds before and after.
+
+### Two-adult households (finding 2 of section 4)
+
+Cause found: the cap is half the household counted with the children (4 people = 2 deaths), so one overrun could take both adults at once (18 of the 26 two-person wipes were "2 killed in a fight"), and a person spared by the cap was left at 12 to 30 health with a gunshot case and no care, so most spared adults died of "wounds" a few weeks later. `SMALL.LAST_ADULT_SPARED` (Cozy and Standard only): one raid never kills or carries off the last able adult of a household with two or more; for `RECOVER_DAYS` (120) after a raid took an adult the one left is spared too; the spared adult is hurt (15 severity, health at least 50, not a septic-prone gunshot case). Hardcore keeps the old rule. `SHARE` and `DAYS` are unchanged (the window still ends at four years; `smallFamily.test.ts` pins it).
+
+| Standard, 40 games per cell | base wipes | after wipes | base people lost | after people lost |
+|---|---|---|---|---|
+| average | 13 (32%) | 10 (25%) | 26% | 26% |
+| careful | 13 (32%) | 9 (22%) | 23% | 19% |
+| walled | 11 (28%) | 10 (25%) | 27% | 25% |
+| all 120 | 37 (31%) | 29 (24%) | | |
+
+Games that ended with a two-person roster: 26 (all wipes) before, 14 after. Wipes that remain are hunger (11 of 29), a second raid after the four-month window, and wounds from earlier fights. Intermediate builds: sparing without the milder wound gave 31 and 30 of 120 (the spared adult then died of the wound); sparing with a 40 health floor but a gunshot case still gave 30.
+
+### Walled against careful
+
+On 40 games per cell the two were level (11 against 13 wipes). On 80 more games per cell (indices 600 to 1359, Standard, base code) walled wiped 32 of 80 (40%, people lost 33%) against careful 18 of 80 (22%, 22%); pooled 43 of 120 against 31 of 120. After the raid-cap change on the same 80: walled 20 (25%) against careful 12 (15%). So the gap is real but about half of it was the two-adult cliff. What the records show: the walled bot has twice the cash at the hit (median $199k against $85k), so walls are not starving it of money; it holds less food (661 against 1,096 days at day 0) and goes hungry in 16 games against 10; it fights more (37 defends and 19 breaches in 120 games against 7 and 1; careful hides in a bunker 365 times) and loses more people in waves (45 against 27).
+
+Two bot fixes were tried on the 80-game cells and did not close the gap, so both were reverted: defending only when `outclassed` (the prepper's rule) gave 21 of 80 (27%) against 20 (25%); adding a four-room bunker to the fortress build list gave 19 of 80 (24%). No game-side wall cost was found (no upkeep, labor or targeting rule penalizes a wall; defense elements stay monotone, `monotone.test.ts` passes). Unresolved: the remaining 10 points are most likely the food stock and the lack of a hide that a raid cannot overrun, i.e. a strategy difference, not a wall defect. 80 games per cell cannot separate a 10-point gap from noise with confidence (standard error about 5 points).

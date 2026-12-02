@@ -84,7 +84,7 @@ import { startFires } from './raidFire';
 import { exposedBeyond } from './raidOrders';
 import { shock } from './mind';
 import { domeImmune, shelterLine } from './domeShelter';
-import { casualtyJudge } from './smallFamily';
+import { casualtyJudge, SMALL } from './smallFamily';
 import { addStory, makeStory, raiderName } from './raiderStory';
 
 type Post = NonNullable<BattleUnit['post']>;
@@ -1790,7 +1790,7 @@ export function applyCasualties(s: GameState, b: Battle): string[] {
       const i = idx(e.unit); if (i < 0) continue;
       const nd = s.personState[i].needs;
       if (nd.died != null) continue;
-      if (spare(i)) { nd.hurt.push({ what: 'badly wounded in the fight', sev: 40, trauma: true }); nd.health = Math.min(nd.health, 30); out.push(`${s.people[i].first} was dragged to cover and lived.`); continue; }
+      if (spare(i)) { const last = spare.lastAdult.has(i); nd.hurt.push({ what: 'badly wounded in the fight', sev: last ? SMALL.LAST_WOUND_SEV : 40, trauma: true }); nd.health = last ? Math.min(Math.max(nd.health, SMALL.LAST_WOUND_HP), 60) : Math.min(nd.health, 30); out.push(`${s.people[i].first} was dragged to cover and lived.`); continue; }
       nd.died = day; nd.taken = true; nd.cause = 'raid';
       out.push(`${s.people[i].first} was taken.`);
     } else if (e.kind === 'death' && byUnit.has(e.unit)) {
@@ -1798,11 +1798,16 @@ export function applyCasualties(s: GameState, b: Battle): string[] {
       const nd = s.personState[i].needs;
       if (s.disaster.difficulty === 'cozy') { nd.hurt.push({ what: 'badly wounded in the fight', sev: 80, trauma: true }); nd.health = 5; out.push(`${s.people[i].first} was badly wounded.`); continue; }
       if (nd.died != null) continue;
-      if (spare(i)) { nd.hurt.push({ what: 'badly wounded in the fight', sev: 45, trauma: true }); nd.health = Math.min(Math.max(nd.health, 12), 30); out.push(`${s.people[i].first} was badly wounded, and dragged to cover.`); continue; }
+      if (spare(i)) {
+        // the last able adult of a small family (sim/smallFamily.ts) is hurt, not finished: a wound the family can nurse them through
+        const last = spare.lastAdult.has(i);
+        nd.hurt.push({ what: 'badly wounded in the fight', sev: last ? SMALL.LAST_WOUND_SEV : 45, trauma: true }); nd.health = last ? Math.min(Math.max(nd.health, SMALL.LAST_WOUND_HP), 60) : Math.min(Math.max(nd.health, 12), 30); out.push(`${s.people[i].first} was badly wounded, and dragged to cover.`); continue; }
       nd.health = 0; nd.died = day; nd.cause = 'raid';
       out.push(`${s.people[i].first} was killed.`);
     }
   }
+  // the last able adult of a small family, spared above, is not left to bleed out on the bunk: no wound of this fight is worse than they can be nursed through
+  for (const i of spare.lastAdult) { const nd = s.personState[i]?.needs; if (!nd || nd.died != null) continue; nd.health = Math.max(nd.health, SMALL.LAST_WOUND_HP); for (const h of nd.hurt) if (h.trauma && !h.med) { h.sev = Math.min(h.sev, SMALL.LAST_WOUND_CAP); h.trauma = false; } }   // (a hurt that is not a gunshot case: it heals in about two weeks, it does not turn septic)
   if (sheltered) out.push(shelterLine('raid'));
   return out;
 }
