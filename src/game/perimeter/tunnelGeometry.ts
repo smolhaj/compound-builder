@@ -18,6 +18,7 @@
  * moving pool of point lights.
  */
 import * as THREE from 'three';
+import { compactGeometry } from '../../engine/world/geometry/compactGeometry';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { kitMaterial, type KitMaterialId } from '../buildkit/materials';
 import { worldUV } from '../buildkit/shell';
@@ -218,7 +219,7 @@ export function buildTunnel(samples: readonly PathSample[], ground: (x: number, 
     const geo = mergeGeometries(list);
     list.forEach(g => g.dispose());
     if (!geo) continue;
-    const mesh = new THREE.Mesh(geo, m === 'whitewash' || m === 'concrete' ? twoSided(m) : kitMaterial(m));
+    const mesh = new THREE.Mesh(compactGeometry(geo), m === 'whitewash' || m === 'concrete' ? twoSided(m) : kitMaterial(m));
     mesh.castShadow = part === 'surface';
     mesh.receiveShadow = true;
     mesh.userData.part = part;
