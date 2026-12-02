@@ -77,7 +77,7 @@ try {
     await set(`cb.qa.pose = null`); await shotRaw(`${name}-day`);
     await set(`cb.store.getState().setTimeOfDay(21.5)`); await shotRaw(`${name}-night`);
   };
-  await eyeShot('01-eye-person', Number(process.env.BEARING ?? 0.9), info.dome ? [8, 10, 6] : [5, 6.5, 4]);
+  await eyeShot('01-eye-person', Number(process.env.BEARING ?? 0.9), process.env.RADII ? process.env.RADII.split(',').map(Number) : info.dome ? [8, 10, 6] : [5, 6.5, 4]);
   if (process.env.ONLY === 'eye') throw new Error('only eye');
   await pair('02-oblique', [cx + 16, g + 11, cz + 22], [cx, g + 1, cz], 55, [[cx + 3.5, cz + 5]]);
   await pair('03-overhead', [cx + 0.1, g + 34, cz + 6], [cx, g, cz], 55, []);
