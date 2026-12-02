@@ -45,7 +45,7 @@ export function GovernancePanel() {
           <div style={{ color: TONE.warn, fontSize: 12 }}>Thinking of leaving</div>
           {restless.map(({ p, r }) => (
             <div key={p.id} style={{ fontSize: 12, margin: '2px 0' }}>
-              {p.first}: {r.why}{traitsFor(p).length ? ` (${traitsFor(p).map(t => t.name).join(', ')})` : ''}; {Math.max(0, WARN_DAYS - (day - r.since))} days before they decide{' '}
+              {p.first}: {r.why}{traitsFor(p).length ? ` (${traitsFor(p).map(t => t.name).join(', ')})` : ''}; {Math.max(0, Math.ceil(WARN_DAYS - (day - r.since)))} days before they decide{' '}
               <button style={{ ...btn(), opacity: talkProblem(game, p.id) ? 0.5 : 1 }} disabled={!!talkProblem(game, p.id)} title={talkProblem(game, p.id) ?? 'Sit with them. It eases the pull for ten days and warms a newcomer.'} onClick={() => setSaid(g.talkTo(p.id))}>Talk</button>
             </div>
           ))}
