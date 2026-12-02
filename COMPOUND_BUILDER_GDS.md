@@ -56,7 +56,7 @@ During survival, building continues with scavenged and produced materials instea
 ### 2.2 Freeform-on-grid building
 - A tile grid for structures, with freeform walls, fences, paths, trenches and planting beds that snap to curves.
 - **Modular structures:** foundation → walls → roof → interior, each with a material choice.
-- **Rooms** inside buildings (kitchen, pantry, bunk room, infirmary, workshop, radio room, safe room) affect function.
+- **Rooms** inside buildings (kitchen, pantry, bunk room, infirmary, workshop, radio room, safe room) affect function. *Built (2026-12-02):* each house has bedrooms assigned automatically (couples and parents with little ones together, another household in its own room, the sick in a spare room) with a player override; a shared bedroom costs morale and spreads illness (`sim/quarters.ts`).
 - **Underground layer:** root cellar, cistern, bunker, tunnels between buildings. A separate build view, like Two Point's floor toggle.
 
 ### 2.3 Materials (the big lever)
@@ -236,7 +236,7 @@ Options: **take them in**, **trial period** (a camp outside the wall), **trade a
 
 ### 5.3 Growth changes the build
 - More people unlock bigger projects: a mason crew can build the stone wall, a mechanic can run the gasifier, a teacher lets kids learn skills.
-- They also need housing (bunkhouse → cabins → a street of houses), a bigger kitchen, latrines, water capacity, a meeting hall and eventually a school, clinic and market.
+- They also need housing (bunkhouse → cabins → a street of houses), a bigger kitchen, latrines, water capacity, a meeting hall and eventually a school, clinic and market. *Built (2026-12-02):* the meeting hall (quicker, kinder house-rule votes, a little morale) and the clinic (a medical bay for the whole place) are kit pieces (`game/buildkit/civicBuildings.ts`, `sim/civic.ts`); the schoolroom and trade post already were; the market has no kit piece yet.
 - The layout scales from **homestead → compound → hamlet → walled village → small town**, with **districts** (residential, fields, workshops, defense ring) and roads.
 - Each stage also raises visibility and threat attention: a town is a target, but also a power.
 
@@ -248,10 +248,14 @@ Built scope (decided with the user, option (a): rules votes only). From the haml
 
 Each resident leans from what they are (relative or newcomer, hungry, elder or sick, fighter) and from the play style; a majority carries it. The losing side is sore for a couple of weeks, the winners glad, and each rule has a standing effect on morale, loyalty or detection. A run that never votes is unchanged. The decisions row of 2026-11-09 has the numbers.
 
+**Built since (2026-12-02, `sim/rules.ts` forms, `sim/governance.ts`, `ui/GovernancePanel.tsx`, DECISIONS "Governance"):**
+- **Standing form of government:** the whole table votes (default), one head (patriarch or matriarch) decides by decree, or a council of up to five decides. Changeable from the hamlet stage every 120 days; whoever loses a voice is sore.
+- **Factions** along two derived lines, relatives vs newcomers and fighters vs farmers: tension from the mood gap, cross-line rivals and friends, a side with no seat, and a short table; *uneasy* and *split* stages cost the smaller side morale and (newcomers) loyalty, with warning lines in the log and on the Compound board, and a table meeting to ease it.
+- **People who leave** (open question 6, yes): a restless person is telegraphed through the log, the Family panel, morale and traits for a week; a talk can turn it; otherwise they go with partner and children, taking a share of the stores.
+
 **Not built / future (design ideas kept, not promised):**
-- Choosing how the place is run: family patriarch or matriarch, council, or vote as a standing form of government.
-- Factions along lines like relatives vs. newcomers, or soldiers vs. farmers.
-- Rules beyond the three above (who gets the good cabin) and unhappy groups leaving, taking things with them.
+- Rules beyond the three above (who gets the good cabin).
+- Absorbing a standing neighbor homestead (its land and herds) after mutual aid or a collapse chain: deliberately deferred with the land ladder (a household whose place fell can already ask to settle and join).
 
 ### 5.5 Neighbors and reputation
 Neighbors remember peacetime: who you helped, who you snubbed, whether you shared. After the collapse you can form a mutual-aid network with nearby homesteads, trade, run a militia, absorb them, or stay hidden.
@@ -363,6 +367,7 @@ Everything below goes into v1, built one system at a time, each with its own PR,
   - slow learning by doing.
 - **The county and OPSEC:**
   - permits and inspections, and property tax;
+  - zoning and covenants (*built 2026-12-02*, `sim/zoning.ts`): noisy works in view of the road, more dwellings than the lot allows, and civic buildings near the road are judged; the neighbors' opinion drifts with the result; nothing is forbidden;
   - neighbors notice big deliveries or a bunker dig, which raises later risk.
 
 ### 10.5 Survival systems

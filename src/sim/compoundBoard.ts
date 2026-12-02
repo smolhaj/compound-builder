@@ -10,6 +10,7 @@
 import { askOf } from './threatChains';
 import { roadPostLine } from './roadPost';
 import { neighborBoardItems } from './neighborBoard';
+import { zoningLine } from './zoning';
 import { lastOne, lastOneText } from './lastOne';
 import type { Pt } from './perimeter';
 import { isFinished, holdReason } from './construction';
@@ -29,6 +30,7 @@ import { KIT } from '../game/buildkit/kit';
 import { dayIndex, type GameState } from './state';
 import { pluralize } from './words';
 import { domeAirLine } from './dome/live';
+import { governanceNote } from './governance';
 
 export type BoardTone = 'good' | 'warn' | 'bad';
 /** What a board button does (the HUD handles these four): open a right-hand tab, select a building, arm a kit piece, open the Shop. */
@@ -135,8 +137,9 @@ export function compoundBoard(s: GameState, drive?: readonly Pt[]): CompoundBoar
   // morale: the average of those at home, and how many are struggling
   { const avg = alive.length ? alive.reduce((a, x) => a + x.morale, 0) / alive.length : 0;
     const m = moodSummary(s);
-    const tone: BoardTone = avg < BOARD.moraleBad || m.breaking > 0 ? 'bad' : avg < BOARD.moraleWarn || m.struggling.length > 0 ? 'warn' : 'good';
-    const value = `${Math.round(avg)} of 100${m.struggling.length ? `, ${m.struggling.length} struggling` : ''}`;
+    const gov = governanceNote(s);
+    const tone: BoardTone = avg < BOARD.moraleBad || m.breaking > 0 || gov?.tone === 'bad' ? 'bad' : avg < BOARD.moraleWarn || m.struggling.length > 0 || gov ? 'warn' : 'good';
+    const value = `${Math.round(avg)} of 100${m.struggling.length ? `, ${m.struggling.length} struggling` : ''}${gov ? `; ${gov.text}` : ''}`;
     vitals.push({ id: 'morale', label: 'Morale', value, tone, n: Math.round(avg), open: open('family'), fix: undefined }); }
 
   // defense gaps: failing checks, red before amber
@@ -183,6 +186,7 @@ export function compoundBoard(s: GameState, drive?: readonly Pt[]): CompoundBoar
   { const hook = needsHookup(s);
     if (hook.length) decisions.push({ id: 'hookups', text: `${cap(hook[0].name.replace(/_/g, ' '))}: ${hook[0].todo}${hook.length > 1 ? ` (+${hook.length - 1} more)` : ''}`, tone: 'warn', act: { label: 'Utilities', act: open('utilities') } }); }
   for (const it of neighborBoardItems(s)) decisions.push({ ...it, act: { label: 'Outside', act: open('outside') } });
+  { const z = zoningLine(s, drive as ReadonlyArray<readonly [number, number]> | undefined); if (z && z.tone === 'warn') decisions.push({ id: 'zoning', text: z.text, tone: 'warn', act: { label: 'Outside', act: open('outside') } }); }
   for (const x of suggestions(s, 2, OP_COVERED)) {
     if (x.id === 'stalled') continue;   // (it is the first line above)
     if (x.id === 'hookup' && decisions.some(d => d.id === 'hookups')) continue;   // (the same issue, the line above)

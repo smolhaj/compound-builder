@@ -27,11 +27,14 @@ import { mulberry32 } from './rng';
 import { dayIndex, type GameState } from './state';
 import { stageNow, styleNow, type Stage } from './settlement';
 import type { Person } from './family';
+import { HALL, hasMeetingHall } from './civic';
 
 export type RuleId = 'rations' | 'watch' | 'admission';
 export type RationsRule = 'open' | 'shared' | 'tight';
 export type WatchRule = 'volunteers' | 'rota';
 export type AdmissionRule = 'ask' | 'open' | 'kin';
+/** How the place is run (GDS 5.4): everyone votes (the hamlet's tradition, the default), one head decides, or a small council decides. */
+export type FormId = 'vote' | 'head' | 'council';
 export interface Adopted { rations: RationsRule; watch: WatchRule; admission: AdmissionRule }
 
 export const RULE_IDS: RuleId[] = ['rations', 'watch', 'admission'];
@@ -52,6 +55,14 @@ export const RULES: Record<RuleId, { name: string; blurb: string; options: Array
   ] },
 };
 
+export const FORM_IDS: FormId[] = ['vote', 'head', 'council'];
+export const FORMS: Record<FormId, { name: string; blurb: string }> = {
+  vote: { name: 'The whole table votes', blurb: 'Every grown resident has a vote. Slow, and the losing side is sore for a while, but nobody is left out.' },
+  head: { name: 'One head decides', blurb: 'The patriarch or matriarch rules by decree: quick and never lost. Everyone who would have voted the other way is sore, and the newcomers have no voice.' },
+  council: { name: 'A small council', blurb: 'Up to five seats: the head, the eldest, the best fighter, the best farmer and a newcomer. The rest are heard through them.' },
+};
+export const FORM_GAP_DAYS = 120, COUNCIL_SEATS = 5;
+
 export const DEFAULT_RULES: Adopted = { rations: 'open', watch: 'volunteers', admission: 'ask' };
 
 export interface VoteRecord { day: number; rule: RuleId; option: string; yes: number; no: number; passed: boolean }
@@ -65,6 +76,9 @@ export interface RulesState {
   /** Times the kin-only rule has been broken. */
   broken: number;
   history: VoteRecord[];
+  /** Standing form of government (absent = the whole table votes) and the day it was set (save v126). */
+  form?: FormId;
+  formSince?: number;
 }
 export const newRules = (): RulesState => ({ adopted: { ...DEFAULT_RULES }, lastVote: -999, lastOn: {}, mood: null, broken: 0, history: [] });
 export const rulesOf = (s: GameState): RulesState => (s.rules ??= newRules());
@@ -73,6 +87,9 @@ export const VOTE_STAGE: Stage = 'hamlet';
 const STAGE_ORDER: Stage[] = ['homestead', 'compound', 'hamlet', 'walled_village', 'small_town'];
 export const atVoteStage = (st: Stage): boolean => STAGE_ORDER.indexOf(st) >= STAGE_ORDER.indexOf(VOTE_STAGE);
 export const VOTE_GAP_DAYS = 30, RULE_GAP_DAYS = 90, MOOD_DAYS = 14;
+/** The gaps in force: a meeting hall shortens both (sim/civic.ts). */
+export const voteGap = (s: GameState): number => (hasMeetingHall(s) ? HALL.VOTE_GAP : VOTE_GAP_DAYS);
+export const ruleGap = (s: GameState): number => (hasMeetingHall(s) ? HALL.RULE_GAP : RULE_GAP_DAYS);
 
 const alive = (s: GameState, i: number) => { const n = s.personState[i]?.needs; return !!n && n.died == null && !n.left && !n.taken; };
 
@@ -87,8 +104,8 @@ export function voteProblem(s: GameState, rule: RuleId, option: string): string 
   if (!atVoteStage(stageNow(s))) return 'The place is not yet a hamlet: with fewer than 15 people the decisions are still yours.';
   if (R.adopted[rule] === option) return 'That is already the rule.';
   if (!RULES[rule].options.some(o => o.id === option)) return 'No such choice.';
-  if (day - R.lastVote < VOTE_GAP_DAYS) return `The table voted ${Math.max(1, day - R.lastVote)} days ago; give it ${VOTE_GAP_DAYS - (day - R.lastVote)} more.`;
-  if (day - (R.lastOn[rule] ?? -999) < RULE_GAP_DAYS) return `${RULES[rule].name} was voted on lately.`;
+  if (day - R.lastVote < voteGap(s)) return `The table voted ${Math.max(1, day - R.lastVote)} days ago; give it ${voteGap(s) - (day - R.lastVote)} more.`;
+  if (day - (R.lastOn[rule] ?? -999) < ruleGap(s)) return `${RULES[rule].name} was voted on lately.`;
   if (voters(s).length < 3) return 'Too few grown people to hold a vote.';
   return null;
 }
@@ -134,18 +151,24 @@ export function tally(s: GameState, rule: RuleId, option: string): Tally {
 /** Call the vote. Returns the log line (and applies the result), or null with `voteProblem` explaining. */
 export function callVote(s: GameState, rule: RuleId, option: string): { passed: boolean; yes: number; no: number; line: string } | null {
   if (voteProblem(s, rule, option)) return null;
-  const R = rulesOf(s), day = dayIndex(s.clock.t), t = tally(s, rule, option);
-  const passed = t.yes > t.no;
+  const R = rulesOf(s), day = dayIndex(s.clock.t), all = tally(s, rule, option), form = formOf(s);
+  // who decides: the whole table, the council's seats, or the head alone (a decree always carries)
+  const seat = new Set(casters(s).map(p => p.id));
+  const dec = form === 'vote' ? all : form === 'head' ? { yes: 1, no: 0 } : (() => { const rows = all.rows.filter(r => seat.has(r.id)), y = rows.filter(r => r.yes).length; return { yes: y, no: rows.length - y }; })();
+  const passed = dec.yes > dec.no;
+  const t = { yes: dec.yes, no: dec.no };
   const opt = RULES[rule].options.find(o => o.id === option)!.name;
   R.lastVote = day; R.lastOn[rule] = day;
   R.history.push({ day, rule, option, yes: t.yes, no: t.no, passed });
   if (R.history.length > 8) R.history.shift();
-  const win = t.rows.filter(r => r.yes === passed).map(r => r.id), lose = t.rows.filter(r => r.yes !== passed).map(r => r.id);
+  const win = all.rows.filter(r => r.yes === passed).map(r => r.id), lose = all.rows.filter(r => r.yes !== passed).map(r => r.id);
   R.mood = { until: day + MOOD_DAYS, glad: win, sore: lose };
   if (passed) { (R.adopted as unknown as Record<string, string>)[rule] = option; if (rule === 'admission') R.broken = 0; }
-  const line = passed
-    ? `The table voted ${t.yes} to ${t.no}: ${RULES[rule].name.toLowerCase()} is now "${opt.toLowerCase()}".`
-    : `The table voted ${t.no} to ${t.yes} against "${opt.toLowerCase()}" for ${RULES[rule].name.toLowerCase()}; it stays as it was.`;
+  const who = form === 'council' ? 'The council' : 'The table';
+  const line = form === 'head' ? `${headOf(s)?.first ?? 'The head'} decreed ${RULES[rule].name.toLowerCase()} is now "${opt.toLowerCase()}". ${lose.length ? `${lose.length} at the table would have voted otherwise.` : 'Nobody argued.'}`
+    : passed
+    ? `${who} voted ${t.yes} to ${t.no}: ${RULES[rule].name.toLowerCase()} is now "${opt.toLowerCase()}".`
+    : `${who} voted ${t.no} to ${t.yes} against "${opt.toLowerCase()}" for ${RULES[rule].name.toLowerCase()}; it stays as it was.`;
   log(s, line);
   // newcomers who were overruled take it to heart, the winners are glad (loyalty, once)
   for (const b of Object.values(s.newcomers?.bonds ?? {})) {
@@ -158,20 +181,20 @@ export function callVote(s: GameState, rule: RuleId, option: string): { passed: 
 
 /** Morale (strain points toward the baseline) a resident gets from the rules in force and the last vote. */
 export function ruleMorale(s: GameState, id: string): number {
-  const R = s.rules;
-  if (!R) return 0;
+  const R = s.rules, hall = hasMeetingHall(s);
+  if (!R) return hall ? HALL.MORALE : 0;
   const i = s.people.findIndex(p => p.id === id), p = s.people[i];
   if (!p) return 0;
   const day = dayIndex(s.clock.t);
   const ps = s.personState[i], sick = (p.conditions?.length ?? 0) > 0 || (ps?.needs.hurt?.length ?? 0) > 0;
-  let m = 0;
+  let m = hall ? HALL.MORALE : 0;
   const a = R.adopted;
   if (a.rations === 'shared') m += p.kid || p.elder || sick ? 1.2 : p.age >= 16 ? -0.3 : 0;
   if (a.rations === 'tight') m += (s.newcomers?.strain ?? 0) > 0 ? 0.8 : -1.2;
   if (a.watch === 'rota' && !p.kid && p.age >= 16 && !p.elder && (p.skills.hunter ?? 0) < 4 && !p.guard) m -= 0.7;
   if (a.admission === 'open' && (s.newcomers?.strain ?? 0) > 0 && !p.origin) m -= 0.8;
   if (a.admission === 'kin') m += p.kin || !p.origin ? 0.5 : -0.8;
-  if (R.mood && day < R.mood.until) m += R.mood.glad.includes(id) ? 1.5 : R.mood.sore.includes(id) ? -2 : 0;
+  if (R.mood && day < R.mood.until) m += R.mood.glad.includes(id) ? (hall ? HALL.GLAD : 1.5) : R.mood.sore.includes(id) ? (hall ? HALL.SORE : -2) : 0;
   return m;
 }
 
@@ -200,4 +223,70 @@ export function noteAdmission(s: GameState, n: number, kinds: Array<'neighbor' |
   R.mood = { until: day + MOOD_DAYS, glad: R.mood?.glad ?? [], sore };
   if (R.broken >= 2) { R.adopted.admission = 'ask'; R.broken = 0; return 'Taking them in against the house rule was the second time. The table drops "kin only"; the family decides again.'; }
   return 'Taking them in goes against the "kin only" rule. The old hands are sore about it; do it again and the rule goes.';
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Forms of government
+// ─────────────────────────────────────────────────────────────────────────
+
+export const formOf = (s: GameState): FormId => s.rules?.form ?? 'vote';
+
+/** The head of the household: the senior living kin who is still working (an elder only when nobody else is grown), by generation then age. Null if nobody is. */
+export function headOf(s: GameState): Person | null {
+  const kin = voters(s).filter(p => p.kin || !p.origin);
+  const pool = kin.length ? kin : voters(s);
+  return [...pool].sort((a, b) => Number(!!a.elder) - Number(!!b.elder) || (a.gen ?? 1) - (b.gen ?? 1) || b.age - a.age || (a.id < b.id ? -1 : 1))[0] ?? null;
+}
+/** What the head is called (the figure's body decides). */
+export const headTitle = (p: Person | null): string => (p ? (p.body === 'f' ? 'matriarch' : 'patriarch') : 'head');
+
+export const isFarmer = (p: Person): boolean => ['farmer', 'nursery'].includes(p.job?.id ?? '') || (p.skills.gardener ?? 0) >= 5;
+export const isFighter = (p: Person): boolean => !!p.guard || ['soldier', 'police', 'warden'].includes(p.job?.id ?? '') || (p.skills.hunter ?? 0) >= 5;
+
+/** The council's seats: the head, the eldest, the best fighter, the best farmer and (if any) the best-spoken newcomer, filled up to three with the next oldest. */
+export function council(s: GameState): Person[] {
+  const v = voters(s), seats: Person[] = [];
+  const add = (p?: Person) => { if (p && !seats.includes(p) && seats.length < COUNCIL_SEATS) seats.push(p); };
+  add(headOf(s) ?? undefined);
+  add([...v].sort((a, b) => b.age - a.age)[0]);
+  add([...v].filter(isFighter).sort((a, b) => (b.skills.hunter ?? 0) - (a.skills.hunter ?? 0))[0]);
+  add([...v].filter(isFarmer).sort((a, b) => (b.skills.gardener ?? 0) - (a.skills.gardener ?? 0))[0]);
+  add([...v].filter(p => p.origin && !p.kin).sort((a, b) => (b.skills.negotiator ?? 0) - (a.skills.negotiator ?? 0))[0]);
+  for (const p of [...v].sort((a, b) => b.age - a.age)) { if (seats.length >= Math.min(3, v.length)) break; add(p); }
+  return seats;
+}
+
+/** Who has a say in a decision under the standing form. */
+export function casters(s: GameState): Person[] {
+  const f = formOf(s);
+  if (f === 'head') { const h = headOf(s); return h ? [h] : []; }
+  return f === 'council' ? council(s) : voters(s);
+}
+
+/** Why the form cannot be changed now (null = it can). */
+export function formProblem(s: GameState, form: FormId): string | null {
+  const day = dayIndex(s.clock.t);
+  if (!atVoteStage(stageNow(s))) return 'The place is not yet a hamlet: with fewer than 15 people the decisions are still yours.';
+  if (formOf(s) === form) return 'That is already how the place is run.';
+  const since = s.rules?.formSince ?? -999;
+  if (day - since < FORM_GAP_DAYS) return `The place changed how it is run ${Math.max(1, day - since)} days ago; give it ${FORM_GAP_DAYS - (day - since)} more.`;
+  if (voters(s).length < 3) return 'Too few grown people to run it any other way.';
+  return null;
+}
+
+/** Change how the place is run. Whoever loses a voice is sore for two weeks, whoever gains one is glad. Returns the log line, or null with `formProblem` explaining. */
+export function setForm(s: GameState, form: FormId): string | null {
+  if (formProblem(s, form)) return null;
+  const R = rulesOf(s), day = dayIndex(s.clock.t), before = new Set(casters(s).map(p => p.id));
+  R.form = form; R.formSince = day;
+  const after = new Set(casters(s).map(p => p.id));
+  const glad = [...after].filter(id => !before.has(id));
+  const sore = form === 'vote' ? [...before].filter(id => !after.has(id)) : voters(s).filter(p => !after.has(p.id)).map(p => p.id);
+  R.mood = { until: day + MOOD_DAYS, glad, sore };
+  const h = headOf(s);
+  const line = form === 'head' ? `${h?.first ?? 'The head'}, the ${headTitle(h)}, will decide from now on. Some of the table nod; some look at their plates.`
+    : form === 'council' ? `A council of ${council(s).map(p => p.first).join(', ')} will decide from now on.`
+    : 'Every grown person at the table has a vote again.';
+  log(s, line);
+  return line;
 }

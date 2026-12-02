@@ -30,6 +30,11 @@ import { addRoute, APPETITE, buy, buyProblem, chainsOf, holding, MAX_ROUTES, pro
 import { setAutopilot, type AutoPolicy } from '../autopilot';
 import { seasonalOf } from '../seasonalEncounters';
 import type { Stance } from '../encounters';
+import { atVoteStage, formProblem, setForm, type FormId } from '../rules';
+import { airIt, airProblem, govOf, LINE_IDS, talkItOver, talkProblem, GOV } from '../governance';
+import { stageNow } from '../settlement';
+import { variedFamily } from '../family';
+import { admitNewcomers } from '../newcomers';
 
 export type CardStyle = 'careful' | 'competent' | 'careless' | 'passive';
 /** The harness strategies by name; `idle` has no policy. */
@@ -46,6 +51,8 @@ export interface CardLog {
   seasonalPicked: number; autopilot: AutoPolicy;
   /** Highest grudge stage any household reached, and days with a hostile household. */
   grudgeMax: number; hostileDays: number;
+  /** Governance (sim/governance.ts): meetings held, talks had, forms set, the worst tension seen, and how many left or were restless. */
+  govAired: number; govTalks: number; govForms: number; govTensionMax: number; govRestlessMax: number; govSplitDays: number;
   /** Cards that were open for more than their own deadline (should be 0). */
   stuck: number;
   /** Invariant failures found (de-duplicated). */
@@ -55,7 +62,7 @@ export interface CardLog {
   /** Last day each card id was counted, so one card is counted once. */
   _seen: Record<string, number>;
 }
-export const newCardLog = (): CardLog => ({ weekAnswered: 0, weekLapsedByBot: 0, chores: 0, chainSeen: 0, chainAnswered: 0, chainByKind: {}, famineSeen: 0, famineLevers: 0, smallSeen: 0, repays: 0, parleys: 0, parleyWon: 0, swaps: 0, favors: 0, recipes: 0, routes: 0, buys: 0, seasonalPicked: 0, autopilot: 'off', grudgeMax: 0, hostileDays: 0, stuck: 0, bugs: [], cash: {}, _seen: {} });
+export const newCardLog = (): CardLog => ({ weekAnswered: 0, weekLapsedByBot: 0, chores: 0, chainSeen: 0, chainAnswered: 0, chainByKind: {}, famineSeen: 0, famineLevers: 0, smallSeen: 0, repays: 0, parleys: 0, parleyWon: 0, swaps: 0, favors: 0, recipes: 0, routes: 0, buys: 0, seasonalPicked: 0, govAired: 0, govTalks: 0, govForms: 0, govTensionMax: 0, govRestlessMax: 0, govSplitDays: 0, autopilot: 'off', grudgeMax: 0, hostileDays: 0, stuck: 0, bugs: [], cash: {}, _seen: {} });
 
 const budgetShare: Record<CardStyle, number> = { careful: 0.2, competent: 0.1, careless: 0, passive: 1 };
 
@@ -129,8 +136,36 @@ export function cardInvariants(s: GameState, L: CardLog): void {
   }
   const sz = s.gate.seasonal;
   if (sz && sz.chains.length > 40) bad(`${sz.chains.length} seasonal chain returns queued`);
+  const gv = s.governance;
+  if (gv) {
+    for (const [id, l] of Object.entries(gv.lines)) if (!fin(l.tension) || l.tension < 0 || l.tension > 100 || ![0, 1, 2].includes(l.stage)) bad(`governance line ${id} tension ${l.tension} stage ${l.stage}`);
+    if (Object.keys(gv.restless).length > GOV.maxRestless) bad(`${Object.keys(gv.restless).length} restless at once`);
+    for (const [id, r] of Object.entries(gv.restless)) {
+      const i = s.people.findIndex(p => p.id === id), n = s.personState[i]?.needs;
+      if (i < 0 || !n || n.died != null || n.left) bad(`restless entry for ${id} who is not at home`);
+      else if (day - r.since > 200) { L.stuck++; bad(`${s.people[i].first} has been restless for ${day - r.since} days`); }
+    }
+    const grown = s.people.filter((p, i) => !p.kid && p.age >= 16 && s.personState[i]?.needs.died == null).length;
+    if (stageNow(s) !== 'homestead' && gv.departed.length && grown < 1) bad('governance left nobody grown');
+  }
   const a = s.autopilot;
   if (a && (!fin(a.spent) || a.spent < 0 || !fin(a.windowSpent))) bad(`autopilot spent ${a.spent} / window ${a.windowSpent}`);
+}
+
+/** The governance policy: careful and competent keep the table talking (meetings, a word with the restless), careful moves to a council, careless decrees by one head, passive does nothing. */
+function govTurn(s: GameState, style: CardStyle, L: CardLog, day: number): void {
+  const G = s.governance;
+  if (G) {
+    for (const l of Object.values(G.lines)) L.govTensionMax = Math.max(L.govTensionMax, Math.round(l.tension));
+    L.govRestlessMax = Math.max(L.govRestlessMax, Object.keys(G.restless).length);
+    if (Object.values(G.lines).some(l => l.stage === 2)) L.govSplitDays++;
+  }
+  if (!atVoteStage(stageNow(s))) return;
+  const want: FormId | null = style === 'careful' ? 'council' : style === 'careless' ? 'head' : null;
+  if (want && !formProblem(s, want)) { if (setForm(s, want)) L.govForms++; }
+  if (style === 'careless' || style === 'passive') return;
+  for (const line of LINE_IDS) if (!airProblem(s, line) && govOf(s).lines[line].stage >= 1) { if (airIt(s, line)) L.govAired++; }
+  for (const id of Object.keys(s.governance?.restless ?? {})) if (!talkProblem(s, id) && (style === 'careful' || day % 3 === 0)) { if (talkItOver(s, id)) L.govTalks++; }
 }
 
 /** One visit to the cards, once a day. Mutates `s`. */
@@ -155,6 +190,8 @@ export function cardTurn(s: GameState, style: CardStyle, L: CardLog): void {
     }
     closeCard(s);
   }
+
+  govTurn(s, style, L, day);
 
   let m0 = s.money;
   const book = (k: string) => { L.cash[k] = (L.cash[k] ?? 0) + (s.money - m0); m0 = s.money; };
@@ -225,7 +262,7 @@ export function cardSummary(s: GameState, L: CardLog): string {
   return [
     `week ${w?.answered ?? 0}/${w?.lapsed ?? 0}`, `chores ${L.chores}`, `chain asks ${L.chainAnswered}/${L.chainSeen}`, `famine ${L.famineSeen}c/${L.famineLevers}l`, `small ${L.smallSeen}`,
     `grudge max ${L.grudgeMax} (${L.hostileDays} hostile d)`, `repay ${L.repays}/${led?.debtsRepaid ?? 0}`, `parley ${L.parleyWon}/${L.parleys}`, `swaps ${L.swaps}`, `favors ${led?.favorsCalled ?? 0}`,
-    `recipes ${L.recipes}`, `routes ${L.routes}/${ch?.dropped ?? 0}d`, `sold $${Math.round(ch?.sold ?? 0)}`, `seasonal ${sz}`, `autopilot ${L.autopilot} ${ap?.orders ?? 0}o/${ap?.fixes ?? 0}f`, `cash ${Object.entries(L.cash).map(([k, v]) => k + ' ' + Math.round(v / 1000) + 'k').join(' ')}`, f ? 'famine-now' : '',
+    `recipes ${L.recipes}`, `routes ${L.routes}/${ch?.dropped ?? 0}d`, `sold $${Math.round(ch?.sold ?? 0)}`, `seasonal ${sz}`, `gov ${L.govAired} meetings ${L.govTalks} talks ${L.govForms} forms, tension max ${L.govTensionMax}, split ${L.govSplitDays} days, restless max ${L.govRestlessMax}, left ${s.governance?.departed.reduce((a, d) => a + d.names.length, 0) ?? 0}`, `autopilot ${L.autopilot} ${ap?.orders ?? 0}o/${ap?.fixes ?? 0}f`, `cash ${Object.entries(L.cash).map(([k, v]) => k + ' ' + Math.round(v / 1000) + 'k').join(' ')}`, f ? 'famine-now' : '',
   ].filter(Boolean).join(', ');
 }
 
@@ -239,4 +276,21 @@ export function stressDebt(s: GameState, dollars = 400): number {
   const home = s.neighbors.filter(n => n.status === 'home' && n.members > 0).slice(0, 2);
   for (const n of home) { const h = houseOf(s, n.id); h.credit = -dollars; h.since = day - 200; }
   return home.length;
+}
+/**
+ * Governance stress setup (GOV_STRESS=1): a bot family rarely grows to a hamlet (15 people) inside a game, so the factions and the people who
+ * leave would never run. This takes in strangers through the real gate path (`admitNewcomers`, with food for the table) until the place is a
+ * hamlet, each household in its own arrival: the state a long run of welcomed arrivals leaves behind. A setup, not an answer: nothing here
+ * calms anyone. Returns how many were added.
+ */
+export function stressHamlet(s: GameState, want = 15): number {
+  const day = dayIndex(s.clock.t);
+  let added = 0, k = 0;
+  while (s.people.length < want && k < 12) {
+    const { people } = variedFamily(s.seed + 900 + k, day, []);
+    const fresh = people.map((p, j) => ({ ...p, id: `gs${k}_${j}`, kin: false, partner: undefined, parents: undefined }));
+    admitNewcomers(s, fresh, { kind: 'stranger', known: true, brings: { canned: 12, staples: 6 } });
+    added += fresh.length; k++;
+  }
+  return added;
 }

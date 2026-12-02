@@ -10,6 +10,7 @@ import { buildGhost } from './buildkit/buildings';
 import type { HomesteadWorld } from './HomesteadWorld';
 import { useGameStore } from '../store/gameStore';
 import { hydroProblem } from '../sim/renewables';
+import { zoningNote } from '../sim/zoning';
 import { dockProblem, isDock } from '../sim/waterfront';
 import { siteNote } from '../sim/microclimate';
 import { onJustPlaced, type Spot } from './buildkit/justPlaced';
@@ -178,7 +179,7 @@ export class PlacementTool {
     if (placed && !repeat) {
       this.setKind(null);
       // (an orchard planted in a cold-air pocket loses its blossom to the late frosts: say so while it can still be moved: sim/orchard.ts)
-      const gm = useGameStore.getState().game, note = isOrchard(kind) ? [orchardSiteNote(gm, x, z), siteNote(gm, kind, { x, z })].filter(Boolean).join(' ') || null : siteNote(gm, kind, { x, z });
+      const gm = useGameStore.getState().game, zone = zoningNote(gm, kind, { x, z }), note = [isOrchard(kind) ? [orchardSiteNote(gm, x, z), siteNote(gm, kind, { x, z })].filter(Boolean).join(' ') || null : siteNote(gm, kind, { x, z }), zone].filter(Boolean).join(' ') || null;
       useGameStore.getState().flashStaked(`Staked out the ${kind.replace(/_/g, ' ')}. The family will start when the materials are in (Projects tab). Shift-click stakes several in a row.${note ? ' ' + note : ''}`);
       return;
     }

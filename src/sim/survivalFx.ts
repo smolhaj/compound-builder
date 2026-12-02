@@ -8,6 +8,8 @@ export interface SurvivalFx {
   /** The year (days since the hit / 365) the small-family card last came up, and the famine card. */
   smallYear?: number;
   famineYear?: number;
+  /** Clock day the last famine card was raised (a shelf running out within a month raises a second one in the same year after FAMINE_AGAIN_DAYS). */
+  famineAt?: number;
   /** The card on screen (the clock holds while it is up). */
   card?: { kind: SurvivalKind; since: number; year: number; taken: FamineLever[] };
   /** Rations stretched: share of the daily need eaten (0.85), until a day. */
