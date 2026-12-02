@@ -61,7 +61,7 @@ export async function play(A) {
     // first 30 days
     for (let it = 0; it < 12; it++) {
       let s = await st();
-      if (s.pending || s.cutscene || s.aftermath || s.card) { await handleGate(s, { stance: c => [/^Defend/, /^Parley/, /^Hide/, /^Warn off/] }); s = await st(); }
+      if (s.pending || s.cutscene || s.aftermath || s.card) { await handleGate(s, { stance: c => [/^Defend/, /^Parley/, /^Hide(?! panels)/, /^Warn off/] }); s = await st(); }
       if (s.ending && !s.continued) break;
       await page.evaluate(() => window.__cb.game.getState().advance(3));
       if (await page.evaluate(() => window.__cb.store.getState().hudHidden)) { issue(`${tag0}: panels folded (hudHidden) during the first days, iteration ${it}, camera ${await page.evaluate(() => window.__cb.store.getState().cameraMode)}; who: ${(await page.evaluate(() => window.__hh)).join(' || ').slice(0, 1200)}`); await page.evaluate(() => window.__cb.store.getState().setHudHidden(false)); }

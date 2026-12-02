@@ -31,7 +31,7 @@ export async function play(A) {
     }
     await page.setViewportSize({ width: 1280, height: 800 });
     if (!process.env.AUDIT_FAST) {
-      await handleGate(await st(), { stance: () => [/^Defend/, /^Parley/, /^Hide/] });
+      await handleGate(await st(), { stance: () => [/^Defend/, /^Parley/, /^Hide(?! panels)/] });
       for (let i = 0; i < 8; i++) { const x = await st(); note(`after: ${JSON.stringify({ cut: x.cutscene, pend: x.pending, aft: x.aftermath, alive: x.alive, day: x.day })}`); if (!x.cutscene && !x.pending && !x.aftermath && !x.card) break; await shot(`${region.replace(/\W/g, '')}-after-${i}`); await handleGate(x, { stance: () => [/^Defend/] }); }
     }
   }
