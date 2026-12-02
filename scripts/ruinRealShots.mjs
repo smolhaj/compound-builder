@@ -66,7 +66,7 @@ try {
   const census = async name => { const r = await page.evaluate(async () => { const cb = window.__cb, m = await import('/src/game/perfCensus.ts'); cb.ws.renderer.info.autoReset = false; cb.ws.renderer.info.reset(); const t = performance.now(); cb.qa.renderNow(); const dt = performance.now() - t; const i = cb.ws.renderer.info.render; const c = m.sceneCensus(cb.ws.scene); return { glCalls: i.calls, glTris: i.triangles, ms: Math.round(dt), census: { dc: c.drawCalls, tris: c.triangles, casters: c.shadowCasters, shTris: c.shadowTriangles, top: c.top.slice(0, 6) } }; }); lap(`CENSUS ${name} ` + JSON.stringify(r)); };
   const shotRaw = async name => { await frames(3); await page.evaluate(() => { const cb = window.__cb, p = cb.qa.pose; if (p) cb.ws.camera.position.set(p.x, p.y, p.z); cb.world._litNow = new Set(); cb.world._updateLights(0.3); }); await frames(2); await page.screenshot({ path: `${out}/${name}.png` }); lap(name); };
   await page.evaluate(() => { window.__cb.qa.weather = true; });
-  const setLook = kind => page.evaluate(async kind => {
+  const setLook = kind => page.evaluate(async ([kind, HIDEBANK]) => {
     const cb = window.__cb, G = cb.game, dz = await import('/src/sim/disaster.ts'), cl = await import('/src/sim/collapseLook.ts'), rw = await import('/src/game/fx/ruinedWorld.ts');
     if (cb.__baseGame === undefined) cb.__baseGame = structuredClone(G.getState().game.disaster);
     const g = structuredClone(G.getState().game); g.disaster = structuredClone(cb.__baseGame);
@@ -75,8 +75,9 @@ try {
     for (let day = 0; day <= 90; day += 1) { g.clock.t = now + day; const r = rw.ruinOf(g.disaster.kind, cl.collapseLook(g), null); if (r && r.amt > best.a) best = { d: day, a: r.amt, k: r.kind }; }
     g.clock.t = now + best.d; G.setState({ game: g });
     cb.qa.ruin = null;
+    if (HIDEBANK) cb.ws.scene.traverse(o => { if (o.material?.uniforms?.uBank) o.scale.setScalar(1e-6); });
     return { kind, qaRuin: cb.qa.ruin, bestDay: best.d, ruin: best.k, amt: +best.a.toFixed(3), stage: cl.collapseLook(g).stage, disaster: g.disaster.kind, variant: g.disaster.variant };
-  }, kind).then(r => lap('REAL STATE ' + JSON.stringify(r)));
+  }, [kind, !!process.env.HIDEBANK]).then(r => lap('REAL STATE ' + JSON.stringify(r)));
   const pair = async (look, name, eye, look2, fov = 62, people = [], night = true) => {
     if (!want(name)) return;
     await figs(people.map(([fx, fz]) => [D.x + fx * R, D.z + fz * R]));

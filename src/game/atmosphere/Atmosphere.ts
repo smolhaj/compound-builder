@@ -190,7 +190,7 @@ export class Atmosphere {
     const R = regionFor(game.site);
     const sp = seasonState.params;
     this._mud = mudSeason(doy, R.frost[0], R.cold, sp.snow);
-    this._frost = frostAt(f.hour, sp.cold, f.snow, f.cloud, doy, R.frost);
+    this._frost = frostAt(f.hour, sp.cold, f.snow, f.cloud, doy, R.frost, R.cold);
     writeSeasonExtras(this._frost, this._mud);
     // buildings' weather: wet runs on the walls, snow slabs and icicles on the roof, rime on the trim
     this._wet = Math.max(f.rain, this._wet - f.dt / 60);
