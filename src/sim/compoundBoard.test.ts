@@ -31,6 +31,11 @@ describe('the compound board', () => {
     expect(b.decisions.some(d => d.id === 'op:shelter')).toBe(true);
   });
 
+  it('the power and water rows open their own Utilities page, not the first one', () => {
+    const v = compoundBoard(fresh()).vitals;
+    expect(v.find(x => x.id === 'power')?.open).toMatchObject({ type: 'open', right: 'utilities', page: 'power' });
+    expect(v.find(x => x.id === 'water')?.open).toMatchObject({ type: 'open', right: 'utilities', page: 'water' });
+  });
   it('every jump is an act the HUD can run and every row opens a tab', () => {
     for (const g of [fresh(), midGame()]) {
       const b = compoundBoard(g);

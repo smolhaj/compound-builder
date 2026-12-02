@@ -31,7 +31,7 @@ export function DomeSizeCard() {
   const entry: CatalogEntry = { key: kind, tool: kind, name: `${t.name}, ${d} ft`, cat: 'enclosure', run: false, blurb: KIT[kind].blurb };
   const bill = billFor(game, entry, adviceCtx(game));
   const facts = bill.facts.filter(f => /^Climate|^Sealed|across/.test(f));
-  const btn = { cursor: 'pointer', font: 'inherit', width: 28, height: 26, borderRadius: tv.radius('control'), border: `1px solid ${T.color.lineStrong}`, background: tv.color('control'), color: tv.color('text') } as const;
+  const btn = { cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit', fontWeight: 'inherit', lineHeight: 'inherit', width: 28, height: 26, borderRadius: tv.radius('control'), border: `1px solid ${T.color.lineStrong}`, background: tv.color('control'), color: tv.color('text') } as const;
   const bad = site && !site.ok;
   return <div data-testid="dome-size-card" role="group" aria-label="Dome size" style={{ position: 'fixed', left: 12, bottom: 78 * scale, transform: `scale(${scale})`, transformOrigin: 'bottom left', zIndex: 17, width: 380,
     boxSizing: 'border-box', padding: T.space[3], background: 'rgba(20,22,18,0.95)', color: tv.color('text'), border: `1px solid ${bad ? tv.color('warn') : T.color.lineStrong}`, borderRadius: tv.radius('panel'), boxShadow: tv.shadow(2),
@@ -62,7 +62,7 @@ export function DomeSizeCard() {
     {facts.map(f => <div key={f} style={{ color: tv.color('dim') }}>{f}</div>)}
     {bill.needs.map(n => <div key={n} style={{ color: tv.color('warn') }}>{T.glyph.warn} {n}</div>)}
     <div style={{ color: tv.color('dim'), fontSize: tv.font('fine') }}>+ and - or Shift+wheel: diameter. Click places it, R turns it, Esc cancels.</div>
-    {t.skirtFt >= 20 && <button type="button" data-testid="dome-skirt-info" style={{ cursor: 'pointer', font: 'inherit', textAlign: 'left', padding: '4px 8px', borderRadius: tv.radius('control'), border: `1px solid ${T.color.lineStrong}`, background: tv.color('control'), color: tv.color('text') }} onMouseDown={e => e.preventDefault()} onClick={() => setSkirtOpen(o => !o)}>{skirtOpen ? 'Close: ' : ''}How the {t.skirtFt} ft skirt stops a tunnel</button>}
+    {t.skirtFt >= 20 && <button type="button" data-testid="dome-skirt-info" style={{ cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit', fontWeight: 'inherit', lineHeight: 'inherit', textAlign: 'left', padding: '4px 8px', borderRadius: tv.radius('control'), border: `1px solid ${T.color.lineStrong}`, background: tv.color('control'), color: tv.color('text') }} onMouseDown={e => e.preventDefault()} onClick={() => setSkirtOpen(o => !o)}>{skirtOpen ? 'Close: ' : ''}How the {t.skirtFt} ft skirt stops a tunnel</button>}
     {skirtOpen && createPortal(<div data-testid="dome-skirt-card" role="dialog" aria-label="How the buried skirt works" onClick={() => setSkirtOpen(false)} style={{ position: 'fixed', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', width: 'min(1500px, 94vw)', zIndex: 30, borderRadius: 10, overflow: 'hidden', boxShadow: '0 12px 60px rgba(0,0,0,0.6)', cursor: 'pointer' }}><SkirtSection standalone={false} /></div>, document.body)}
   </div>;
 }

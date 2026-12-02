@@ -24,7 +24,7 @@ export function PhotoShutter() {
   };
   return <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
     <input data-testid="photo-caption" value={cap} maxLength={MAX_CAPTION} placeholder={defaultCaption(game)} onChange={e => setCap(e.target.value)} onKeyDown={e => { e.stopPropagation(); if (e.key === 'Enter') snap(); }}
-      style={{ width: 170, background: 'rgba(0,0,0,0.35)', color: 'inherit', border: `1px solid ${LINE}`, borderRadius: 4, padding: '2px 6px', font: 'inherit' }} />
+      style={{ width: 170, background: 'rgba(0,0,0,0.35)', color: 'inherit', border: `1px solid ${LINE}`, borderRadius: 4, padding: '2px 6px', fontFamily: 'inherit', fontSize: 'inherit', fontWeight: 'inherit', lineHeight: 'inherit' }} />
     <button data-testid="photo-take" style={btn(false)} title={`Keep a picture of this view with a caption. The album holds ${MAX_PHOTOS}; the oldest is let go when it is full.`} onClick={snap}>Take photo ({n}/{MAX_PHOTOS})</button>
     {msg && <span style={{ opacity: 0.85 }}>{msg}</span>}
   </span>;

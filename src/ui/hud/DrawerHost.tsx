@@ -10,7 +10,7 @@ export function DrawerHeader({ id }: { id: DrawerId }) {
     <span style={{ fontSize: tv.font('title'), fontWeight: T.weight.semi }}>{d.title}</span>
     <span style={{ color: tv.color('dim'), fontSize: tv.font('fine') }}>{d.key}</span>
     <button type="button" data-testid="drawer-close" aria-label={`Close ${d.title} (Esc)`} title="Close (Esc)" onClick={close}
-      style={{ marginLeft: 'auto', width: 28, height: 28, border: 0, borderRadius: tv.radius('control'), background: tv.color('control'), color: tv.color('text'), cursor: 'pointer', fontSize: 14, lineHeight: 1, font: 'inherit' }}>✕</button>
+      style={{ marginLeft: 'auto', width: 28, height: 28, border: 0, borderRadius: tv.radius('control'), background: tv.color('control'), color: tv.color('text'), cursor: 'pointer', fontSize: 14, lineHeight: 1, fontFamily: 'inherit', fontWeight: 'inherit' }}>✕</button>
   </div>;
 }
 

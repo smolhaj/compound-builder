@@ -31,7 +31,7 @@ export async function play(A) {
   await page.getByRole('button', { name: 'Build' }).first().click().catch(() => {});
   // 4. play: a week at a time, pressing the goal card's primary button and ordering, until the first gate
   const policy = {
-    stance: c => c.pendKind === 'arrival' || c.pendKind === 'refugees' ? [/^Take them in/, /^Open the house/] : [/^Defend/, /^Parley/, /^Hide/, /^Warn off/],
+    stance: c => c.pendKind === 'arrival' || c.pendKind === 'refugees' ? [/^Take them in/, /^Open the house/] : [/^Defend/, /^Parley/, /^Hide(?! panels)/, /^Warn off/],
     shotGate: r => { if (raidSeen) page.locator('[data-testid=raid-breakdown-toggle]').click({ timeout: 300 }).catch(() => {}); return raidSeen; },
   };
   let lastDay = -1, warned = false, gateSeen = false, done = false, raidSeen = false;

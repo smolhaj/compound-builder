@@ -39,10 +39,10 @@ export function FieldGuide() {
     <input data-testid="guide-search" type="search" value={q} placeholder="Search the manual (try: well, tornado, gate)" aria-label="Search the manual"
       onChange={e => setQ(e.target.value)}
       onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); if (q) setQ(''); else (e.target as HTMLElement).blur(); } }}
-      style={{ font: 'inherit', fontSize: tv.font('sm'), padding: '5px 8px', margin: '0 0 8px', borderRadius: tv.radius('control'), border: `1px solid ${T.color.line}`, background: tv.color('control'), color: tv.color('text') }} />
+      style={{ fontFamily: 'inherit', fontWeight: 'inherit', lineHeight: 'inherit', fontSize: tv.font('sm'), padding: '5px 8px', margin: '0 0 8px', borderRadius: tv.radius('control'), border: `1px solid ${T.color.line}`, background: tv.color('control'), color: tv.color('text') }} />
     {hits ? <div data-testid="guide-hits">
       <div style={{ color: tv.color('dim'), fontSize: tv.font('fine'), marginBottom: 6 }}>{hits.length === 0 ? 'Nothing matches. Try one word.' : `${hits.length}${hits.length >= 40 ? '+' : ''} matches`}</div>
-      {hits.map((h, i) => <button key={i} type="button" onClick={() => go(h.section)} style={{ display: 'block', width: '100%', textAlign: 'left', font: 'inherit', fontSize: tv.font('fine'), lineHeight: 1.4, margin: '0 0 6px', padding: '6px 8px', border: 0, borderRadius: tv.radius('control'), background: tv.color('raised'), color: tv.color('text'), cursor: 'pointer' }}>
+      {hits.map((h, i) => <button key={i} type="button" onClick={() => go(h.section)} style={{ display: 'block', width: '100%', textAlign: 'left', fontFamily: 'inherit', fontWeight: 'inherit', fontSize: tv.font('fine'), lineHeight: 1.4, margin: '0 0 6px', padding: '6px 8px', border: 0, borderRadius: tv.radius('control'), background: tv.color('raised'), color: tv.color('text'), cursor: 'pointer' }}>
         <div style={{ color: tv.color('accent'), fontWeight: T.weight.semi }}>{h.title}</div>
         <div>{h.text.length > 220 ? `${h.text.slice(0, 217)}...` : h.text}</div>
       </button>)}

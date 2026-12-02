@@ -33,7 +33,7 @@ const GLYPH = { bad: T.glyph.bad, warn: T.glyph.warn, info: '' } as const;
 const rowTone = (r: TodoRow) => (r.kind === 'goal' ? tv.color('accent') : r.tone === 'bad' ? tv.color('bad') : r.tone === 'warn' ? tv.color('warn') : tv.color('line'));
 
 const btnStyle = (primary: boolean, off: boolean): CSSProperties => ({
-  font: 'inherit', fontSize: tv.font('sm'), fontWeight: T.weight.semi, cursor: off ? 'default' : 'pointer', borderRadius: tv.radius('control'), padding: primary ? '6px 10px' : '3px 8px',
+  fontFamily: 'inherit', fontSize: tv.font('sm'), fontWeight: T.weight.semi, cursor: off ? 'default' : 'pointer', borderRadius: tv.radius('control'), padding: primary ? '6px 10px' : '3px 8px',
   border: `1px solid ${primary ? tv.color('accent') : T.color.lineStrong}`, background: primary ? tv.color('accent') : tv.color('control'), color: primary ? tv.color('onAccent') : tv.color('text'), opacity: off ? 0.5 : 1,
   textAlign: 'left', lineHeight: 1.25,
 });
