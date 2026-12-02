@@ -101,6 +101,8 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   123: s => ({ ...s, version: 124 }),
   // 124 to 125: optional Lineage.heirlooms and Lineage.epilogues (legacy depth, sim/legacyDepth.ts): absent means none kept yet; nothing to back-fill
   124: s => ({ ...s, version: 125 }),
+  // 125 to 126: optional QuartersState.rooms (the player's bedroom choices, sim/quarters.ts `setRoom`): absent means the game assigns every bedroom; nothing to back-fill
+  125: s => ({ ...s, version: 126 }),
   97: s => ({ ...s, version: 98 }),
   // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
   95: s => ({ ...s, version: 96 }),

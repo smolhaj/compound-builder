@@ -10,6 +10,7 @@
 import { askOf } from './threatChains';
 import { roadPostLine } from './roadPost';
 import { neighborBoardItems } from './neighborBoard';
+import { zoningLine } from './zoning';
 import { lastOne, lastOneText } from './lastOne';
 import type { Pt } from './perimeter';
 import { isFinished, holdReason } from './construction';
@@ -183,6 +184,7 @@ export function compoundBoard(s: GameState, drive?: readonly Pt[]): CompoundBoar
   { const hook = needsHookup(s);
     if (hook.length) decisions.push({ id: 'hookups', text: `${cap(hook[0].name.replace(/_/g, ' '))}: ${hook[0].todo}${hook.length > 1 ? ` (+${hook.length - 1} more)` : ''}`, tone: 'warn', act: { label: 'Utilities', act: open('utilities') } }); }
   for (const it of neighborBoardItems(s)) decisions.push({ ...it, act: { label: 'Outside', act: open('outside') } });
+  { const z = zoningLine(s, drive as ReadonlyArray<readonly [number, number]> | undefined); if (z && z.tone === 'warn') decisions.push({ id: 'zoning', text: z.text, tone: 'warn', act: { label: 'Outside', act: open('outside') } }); }
   for (const x of suggestions(s, 2, OP_COVERED)) {
     if (x.id === 'stalled') continue;   // (it is the first line above)
     if (x.id === 'hookup' && decisions.some(d => d.id === 'hookups')) continue;   // (the same issue, the line above)

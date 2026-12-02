@@ -36,7 +36,7 @@ import { climate } from './effects';
 import { mulberry32 } from './rng';
 import type { Person } from './family';
 import { regionFor } from './climate';
-import { crowdingFx, quarterHomes, quartersKey } from './quarters';
+import { crowdingFx, quarterHomes, quartersKey, roomsFor, type Place, type RoomPlan } from './quarters';
 import { pluralize } from './words';
 import { townHeat } from './cold';
 import { rentalSeats, rentalQuality } from './shelterBridge';
@@ -518,10 +518,28 @@ function tentNote(night: Night, stove: boolean, n: number): string {
 }
 
 
-/** What crowding and sharing with other households cost each person tonight (sim/quarters.ts); empty in an ordinary house. */
-export function quartersFx(s: GameState, plan: HousingPlan = cachedPlan(s)) {
+/** Bed counts of the finished homes (beds plus bunks), by building id. */
+const bedCounts = (s: GameState): Map<string, number> => {
   const beds = new Map<string, number>();
   for (const st of finished(s)) { const b = (HOME_BEDS[st.kind] ?? 0) + (HOMES[st.kind]?.bunks ?? 0); if (b > 0) beds.set(st.id, b); }
+  return beds;
+};
+
+/** Who sleeps in which bedroom of each house tonight (sim/quarters.ts `assignRooms`: the game's pick, with the player's choices kept). */
+export function bedrooms(s: GameState, plan: HousingPlan = cachedPlan(s)): RoomPlan {
   const live = plan.sleepers.filter(x => x.index >= 0);
-  return crowdingFx(live.map(x => ({ id: x.id, where: x.spot.where, kind: x.spot.kind })), live.map(x => s.people[x.index]), beds);
+  return roomsFor(s, live.map(x => ({ id: x.id, where: x.spot.where, kind: x.spot.kind })), bedCounts(s));
+}
+
+/** Each sleeper's place with the bedroom filled in (for illness spread and crowding). */
+export function placesWithRooms(s: GameState, plan: HousingPlan = cachedPlan(s)): Map<string, Place> {
+  const rp = bedrooms(s, plan), out = new Map<string, Place>();
+  for (const z of plan.sleepers) out.set(z.id, { id: z.id, where: z.spot.where, kind: z.spot.kind, room: rp.of.get(z.id)?.room });
+  return out;
+}
+
+/** What crowding and sharing with other households cost each person tonight (sim/quarters.ts); empty in an ordinary house. */
+export function quartersFx(s: GameState, plan: HousingPlan = cachedPlan(s)) {
+  const live = plan.sleepers.filter(x => x.index >= 0), pl = placesWithRooms(s, plan);
+  return crowdingFx(live.map(x => pl.get(x.id)!), live.map(x => s.people[x.index]), bedCounts(s));
 }
