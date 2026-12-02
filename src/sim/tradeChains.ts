@@ -37,7 +37,7 @@ import { seasons } from './regions';
 import { foodUnits, takeFood, addFood } from './pantry';
 import { addKitchenHours, hasMill, hasOven } from './kitchen';
 import { CLEAR_HOURS, dailyOf, hash01, type ChoreId } from './daily';
-import { hasForge, hasWorkshop } from './farm';
+import { hasForge, hasSawmill, hasWorkshop } from './farm';
 import { kitOf, TOOLS, readKit } from './tools';
 import { makeSoap, soapProblem, SOAP } from './soap';
 import { calendarOf, dayIndex, type GameState } from './state';
@@ -76,7 +76,7 @@ export const CHAINS: ReadonlyArray<{ id: ChainId; name: string; blurb: string }>
 export const RECIPES: Record<RecipeId, Recipe> = {
   mill: { id: 'mill', chain: 'bread', name: 'Mill flour', in: '1 bucket of wheat', out: '1.25 sacks of flour', hours: 1.5 },
   bake: { id: 'bake', chain: 'bread', name: 'Bake', in: '1 sack of flour, a little firewood', out: '24 loaves', hours: 3 },
-  saw: { id: 'saw', chain: 'lumber', name: 'Saw lumber', in: '8 logs', out: '1 bundle of lumber, a face cord of offcuts', hours: 8 },
+  saw: { id: 'saw', chain: 'lumber', name: 'Saw lumber', in: '8 logs (6 with a sawmill)', out: '1 bundle of lumber, a face cord of offcuts', hours: 8 },
   shear: { id: 'shear', chain: 'wool', name: 'Shear', in: 'the sheep, once in spring', out: '4 lb of wool a head', hours: 0.5 },
   spin: { id: 'spin', chain: 'wool', name: 'Spin yarn', in: '4 lb of wool', out: '3 lb of yarn', hours: 3 },
   weave: { id: 'weave', chain: 'wool', name: 'Weave a blanket', in: '4 lb of yarn', out: '1 blanket', hours: 6 },
@@ -92,6 +92,10 @@ export const RECIPE_ORDER: readonly RecipeId[] = ['mill', 'bake', 'saw', 'shear'
 export const DAY_CAP = 4;
 /** Logs to a bundle of lumber, and the offcuts that come with it. */
 export const LOGS_PER_BUNDLE = 8, OFFCUTS = 1;
+/** With a sawmill (a thin band blade wastes less wood, the carriage does the lifting): fewer logs a bundle and fewer hours. */
+export const SAWMILL_LOGS_PER_BUNDLE = 6, SAWMILL_SAW_HOURS = 3;
+export const logsPerBundle = (s: GameState): number => (hasSawmill(s) ? SAWMILL_LOGS_PER_BUNDLE : LOGS_PER_BUNDLE);
+export const sawHours = (s: GameState): number => (hasSawmill(s) ? SAWMILL_SAW_HOURS : RECIPES.saw.hours);
 export const SHEEP_LB = 4;
 /** The chore backlog is full beyond this: the work waits a day. */
 const BACKLOG_FULL = 85;
@@ -223,7 +227,7 @@ export function problem(s: GameState, id: RecipeId): string | null {
       return null;
     case 'saw':
       if (!hasSaw(s)) return 'needs a working saw';
-      if (s.stock.logs < LOGS_PER_BUNDLE) return `needs ${LOGS_PER_BUNDLE} logs (you have ${Math.floor(s.stock.logs)})`;
+      if (s.stock.logs < logsPerBundle(s)) return `needs ${logsPerBundle(s)} logs (you have ${Math.floor(s.stock.logs)})`;
       if (busy(s, 'woodpile')) return 'the woodpile is behind: catch up first';
       return null;
     case 'shear': {
@@ -271,10 +275,12 @@ export function run(s: GameState, id: RecipeId): string | null {
       takeFood(s, 'flour', 1); s.stock.firewood -= 0.05; addInv(s, 'bread', 24); addKitchenHours(s, RECIPES.bake.hours);
       log(s, 'A baking day: 24 loaves out of the oven.');
       break;
-    case 'saw':
-      s.stock.logs -= LOGS_PER_BUNDLE; s.stock.lumber += 1; s.stock.firewood += OFFCUTS * 0.3; backlog(s, 'woodpile', RECIPES.saw.hours);
-      log(s, `Sawed ${LOGS_PER_BUNDLE} logs into a bundle of lumber (about $650 at the yard) and the offcuts for the stove.`);
+    case 'saw': {
+      const n = logsPerBundle(s), mill = hasSawmill(s);
+      s.stock.logs -= n; s.stock.lumber += 1; s.stock.firewood += OFFCUTS * 0.3; backlog(s, 'woodpile', sawHours(s));
+      log(s, `${mill ? `Ran ${n} logs through the sawmill` : `Sawed ${n} logs`} into a bundle of lumber (about $650 at the yard) and the offcuts for the stove.`);
       break;
+    }
     case 'shear': {
       const sheep = Math.floor(s.stock.sheep ?? 0);
       addInv(s, 'wool', sheep * SHEAR_LB()); c.shorn = calendarOf(s.clock).year; backlog(s, 'animals', sheep * RECIPES.shear.hours);
