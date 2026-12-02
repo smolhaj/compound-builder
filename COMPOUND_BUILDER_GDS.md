@@ -238,7 +238,7 @@ Options: **take them in**, **trial period** (a camp outside the wall), **trade a
 - More people unlock bigger projects: a mason crew can build the stone wall, a mechanic can run the gasifier, a teacher lets kids learn skills.
 - They also need housing (bunkhouse → cabins → a street of houses), a bigger kitchen, latrines, water capacity, a meeting hall and eventually a school, clinic and market.
 - The layout scales from **homestead → compound → hamlet → walled village → small town**, with **districts** (residential, fields, workshops, defense ring) and roads.
-- Each stage also raises visibility and threat attention: a town is a target, but also a power.
+- Each stage also raises visibility and threat attention: a town is a target, but also a power. **Built:** the derived stage adds exposure points (`stage` source in `sim/opsec.ts`), multiplies `raidPressure` and the size of a crew at the gate (`sim/stageAttention.ts`, `encounters.ts`); difficulty scales only the part above a homestead (Cozy 0.5, Standard 1, Hardcore 1.5, so Cozy <= Standard < Hardcore); the Compound board shows a "Size of the place" line.
 
 ### 5.4 Governance (light, from the hamlet stage)
 Built scope (decided with the user, option (a): rules votes only). From the hamlet stage (15 or more people) the grown residents, not kids or guests, vote on three standing rules when the player calls a vote:
@@ -304,7 +304,7 @@ Separate repo. Same stack as University Empire: Vite, TypeScript, React, Zustand
 - **Modular wall, roof and foundation pieces**, with materials (timber, log, stone, rammed earth, earthbag, CMU, container) as procedural PBR materials built on `normalMapGen`.
 - **Weathering:** moss, rust, bleaching and stains driven by age, the same approach as UE's historic patina.
 - **Construction stages:** scaffold → frame → clad.
-- **Damage states:** scorch, breach, rubble.
+- **Damage states:** scorch, breach, rubble. **Built:** breach, gate, burned wreck, collapsed wall length (stone, concrete, stacked containers), rubble heaps, soot on walls (the weathering char channel), bullet-pocked walls and shattered windows. All are `GameState.raidDamage` rows or the house's glass repair, persist until the family mends them (`sim/raidDamage.ts`, `sim/raidWear.ts`) and draw as one merged mesh (`game/props/RaidDamageRenderer.ts`) plus a material swap on the glass (`game/props/brokenGlass.ts`).
 
 **Step 3: overlays.** Defense (sightline coverage), visibility, sun and shade, and fire risk, as ground-projected shader layers. Flow is not an overlay; it is extra labor hours (§2.4).
 

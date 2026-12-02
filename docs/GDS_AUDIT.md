@@ -17,10 +17,8 @@
 > **Still open (checked against main)**
 > - Room assignment inside a house: no general assigner (`sim/quarters.ts` roles only).
 > - District zoning: no zoning module (`sim/rings.ts` and `sim/roadPlan.ts` only).
-> - Visibility and threat rising with size by stage: people count feeds `sim/opsec.ts` and raid size, not the stage label.
 > - Absorbing neighbors: no code path (no `absorb` in `src/sim`).
 > - Run-level medical-dependency draw (insulin, oxygen): not built, not planned (owner decision 2026-11-12).
-> - Damage states beyond breach and burn: scorch and rubble visuals remain limited.
 > - Council, factions and people who leave (GDS "Not built / future").
 >
 > Conflicts between this spec and the code are listed in the PR that last refreshed the docs, not decided here.
@@ -119,7 +117,7 @@ Checked `COMPOUND_BUILDER_GDS.md` against the code at origin/main (save v78). Ea
 | Growth unlocks projects, housing, latrines, hall, school, clinic, market | partial | housing and quarters done (`sim/quarters.ts`); no meeting hall, school building or market building kits |
 | Settlement stages homestead, compound, hamlet, walled village, small town | **missing -> built here** | `sim/settlement.ts` (derived label), HUD chip |
 | Districts (residential, fields, workshops, defense ring) and roads | partial | roads and rings exist (`sim/rings.ts`, `sim/roadPlan.ts`); no district zoning |
-| Visibility and threat rise with size | partial | people count feeds `sim/opsec.ts` and raid size; not tied to stage |
+| Visibility and threat rise with size | done | the stage feeds exposure, raid pressure and crew size (`sim/stageAttention.ts`, `sim/opsec.ts`, `sim/encounters.ts`), Board line in `sim/compoundBoard.ts`; tested in `sim/stageAttention.test.ts` |
 | Governance: patriarch / council / vote, factions, rules, people who leave | partial | house-rule votes from the hamlet stage (`sim/rules.ts`, DECISIONS 2026-11-09); council, factions and leaving are in the GDS as "Not built / future" |
 | Neighbor reputation, alliance, militia, absorb | partial | pact, alliance, shared watch done; absorbing neighbors missing |
 | Play styles Hermit / Clan / Ark / Haven | **missing -> built here** | `sim/settlement.ts` (derived, shown on card) |
@@ -141,7 +139,7 @@ Checked `COMPOUND_BUILDER_GDS.md` against the code at origin/main (save v78). Ea
 | Port of UE modules (table in §8.1) | done | `src/engine/world`, `docs/PORTING.md` |
 | Build kit: modular pieces, procedural PBR, weathering | done | `game/buildkit`, `game/atmosphere/aging.ts` |
 | Construction stages scaffold, frame, clad | done | `game/HomesteadWorld.ts` |
-| Damage states (scorch, breach, rubble) | partial | breach and burn (`sim/doorBreach.ts`, `sim/construction.ts burnStructure`); scorch/rubble visuals limited |
+| Damage states (scorch, breach, rubble) | done | breach, burn, collapsed wall, rubble, scorch, bullet pocks, shattered windows persist until repaired (`sim/raidDamage.ts`, `sim/raidWear.ts`, `game/props/RaidDamageRenderer.ts`, `game/props/brokenGlass.ts`); shots in `docs/shots/stage-damage/` |
 | Quality tiers High / Medium / Low, frame cap, perf budget | done | `ui/Hud.tsx`, `engine/perf`, `scripts/perfBudget.mjs` |
 | Playwright screenshot QA harness | done | `scripts/shots.mjs`, `src/game/qaRender.ts` |
 | Tilt-shift diorama look | done | optional, High only, off by default (`engine/world/post/tiltShift.ts`, DECISIONS 2026-11-11) |

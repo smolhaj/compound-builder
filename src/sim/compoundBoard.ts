@@ -29,6 +29,8 @@ import { KIT } from '../game/buildkit/kit';
 import { dayIndex, type GameState } from './state';
 import { pluralize } from './words';
 import { domeAirLine } from './dome/live';
+import { stageAttention } from './stageAttention';
+import { STAGE_NAME } from './stage';
 
 export type BoardTone = 'good' | 'warn' | 'bad';
 /** What a board button does (the HUD handles these four): open a right-hand tab, select a building, arm a kit piece, open the Shop. */
@@ -59,6 +61,8 @@ export interface CompoundBoard {
   gaps: BoardItem[];
   /** Days the place could last with no resupply, per thing it runs on (sim/runway.ts). */
   runway: RunwayRow[];
+  /** The settlement stage and what it adds to how much the county sees and how hard it comes (sim/stageAttention.ts). Absent on a homestead. */
+  size?: { stage: string; text: string; tone: BoardTone };
   threats: BoardItem[];
   decisions: BoardItem[];
   /** Nothing in threats, no gap, nothing waiting. */
@@ -190,8 +194,12 @@ export function compoundBoard(s: GameState, drive?: readonly Pt[]): CompoundBoar
     decisions.push({ id: `sug:${x.id}`, text: `${x.title ?? KIT[x.kind]?.name ?? x.kind}: ${x.why}`, tone: 'good', act: a ?? (x.kind ? { label: 'Stake it', act: { type: 'stake', kind: x.kind } } : undefined) });
   }
 
+  // the size of the place: stage, how far it shows, how much harder they come
+  const sa = stageAttention(s);
+  const size = sa.stage === 'homestead' ? undefined : { stage: STAGE_NAME[sa.stage], tone: (sa.stage === 'compound' || sa.stage === 'hamlet' ? 'good' : 'warn') as BoardTone,
+    text: `${STAGE_NAME[sa.stage]}: seen from the road +${Math.round(sa.visibility)}, raids ×${sa.attention.toFixed(2)} as often, crews ×${sa.crew.toFixed(2)} as big. A bigger place shows more and draws more.` };
   const count = operationalCount(ops);
-  const out: CompoundBoard = { day, operational: count, vitals, gaps, runway: runway(s), threats: threats.slice(0, BOARD.threats), decisions: decisions.slice(0, BOARD.decisions), allClear: false };
+  const out: CompoundBoard = { day, operational: count, vitals, gaps, runway: runway(s), ...(size ? { size } : {}), threats: threats.slice(0, BOARD.threats), decisions: decisions.slice(0, BOARD.decisions), allClear: false };
   out.allClear = !out.threats.length && !out.gaps.length && !out.decisions.length && out.vitals.every(v => v.tone === 'good');
   return out;
 }

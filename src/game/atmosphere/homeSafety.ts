@@ -15,7 +15,7 @@
 import { tracksAt, tension, TRACKS } from '../../sim/disaster';
 import { fxOasis } from '../../sim/disasterFx';
 import { postureOf } from '../../sim/encounters';
-import { openDamage } from '../../sim/raidDamage';
+import { isMark, openDamage } from '../../sim/raidDamage';
 import { isHome } from '../../sim/blueprints';
 import { isFinished } from '../../sim/construction';
 import { openCaptives } from '../../sim/rescue';
@@ -118,7 +118,7 @@ export function homeSafetyInput(s: GameState, live: LiveSafety = {}): HomeSafety
   const raid: RaidState = live.raid ?? (s.gate.pending ? 'knock' : 'none');
   return {
     perimeter: clamp01(postureOf(s).barrier / 100),
-    breaches: openDamage(s).filter(d => d.kind !== 'burn').length + (s.raidFires?.length ?? 0),
+    breaches: openDamage(s).filter(d => !isMark(d.kind)).length + (s.raidFires?.length ?? 0),
     raid,
     power: homes.length === 0 || homes.some(h => lit.includes(h.id)),
     heat: (s.heat.cold ?? -1) < 0,

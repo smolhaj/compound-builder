@@ -23,8 +23,84 @@ function part(geo: THREE.BufferGeometry, color: number, x: number, y: number, z:
 }
 const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d);
 
+/** Like `part`, but at true size (no 1.5x): for marks on a house wall, whose size is fixed by the wall they sit on. */
+function raw(geo: THREE.BufferGeometry, color: number, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1): THREE.BufferGeometry {
+  const g = geo.index ? geo.toNonIndexed() : geo;
+  g.deleteAttribute('uv');
+  g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(sx, sy, sz)));
+  const c = new THREE.Color(color), n = g.attributes.position.count, col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return g;
+}
+const hashOf = (id: string): number => { let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
+
+const BLOCK: Record<string, number[]> = { stone: [0x8a8272, 0x6f685c, 0x9a9283, 0x7b7466], concrete: [0xa9a8a3, 0x8c8b87, 0xb7b6b0], container: [0x7a3a2a, 0x2f4a6a, 0x5a5d60] };
+
+/** A wall that fell (local frame: +x along the wall, +z outward): the stumps either side, the heap in the gap, blocks thrown out, the dust. */
+function collapsePieces(d: Pick<RaidDamage, 'id' | 'mat'>): THREE.BufferGeometry[] {
+  const r = mulberry32(hashOf(d.id) + 11), out: THREE.BufferGeometry[] = [], cols = BLOCK[d.mat ?? 'stone'];
+  const c = () => cols[Math.floor(r() * cols.length)];
+  out.push(raw(new THREE.CylinderGeometry(0.62, 0.7, 0.008, 11), 0x6d6659, 0, 0.005, 0.05));                                  // dust and trampled ground
+  // the stumps: a stepped, jagged top where the wall broke off
+  for (const sx of [-1, 1]) {
+    const h = 0.46 - r() * 0.1;
+    out.push(raw(box(0.3, h, 0.17), c(), sx * 0.52, h / 2, 0));
+    out.push(raw(box(0.2, h * 0.7 + 0.05, 0.15), c(), sx * 0.37, (h * 0.7 + 0.05) / 2, 0.005, 0, 0, 0));
+    out.push(raw(box(0.12, 0.1, 0.15), c(), sx * 0.3, h * 0.7 + 0.1, 0.01, 0, r() * 0.3, sx * 0.35));                          // a leaning block on the broken edge
+  }
+  // the heap in the gap, and blocks thrown to both sides
+  for (let i = 0; i < 16; i++) {
+    const x = (r() - 0.5) * 0.68, k = 1 - Math.abs(x) / 0.4, s = 0.05 + r() * 0.08;
+    out.push(raw(box(s * (1 + r()), s, s * (0.9 + r() * 0.6)), c(), x, s / 2 + Math.max(0, k) * r() * 0.11, (r() - 0.5) * 0.3, (r() - 0.5) * 0.7, r() * 3, (r() - 0.5) * 0.7));
+  }
+  for (let i = 0; i < 8; i++) { const s = 0.04 + r() * 0.06; out.push(raw(box(s * 1.4, s, s), c(), (r() - 0.5) * 1.3, s / 2, (r() > 0.5 ? 1 : -1) * (0.2 + r() * 0.3), 0, r() * 3, 0)); }
+  if (d.mat === 'concrete') for (let i = 0; i < 4; i++) out.push(raw(box(0.008, 0.2 + r() * 0.12, 0.008), 0x6a4a35, (r() - 0.5) * 0.5, 0.14, (r() - 0.5) * 0.18, (r() - 0.5) * 0.9, 0, (r() - 0.5) * 0.9));   // bent rebar
+  if (d.mat === 'container') out.push(raw(box(0.5, 0.23, 0.23), cols[0], 0.05, 0.1, 0.22, 0.3, 0.5, 0.25));                    // a box that came down off the stack
+  return out;
+}
+
+/** A heap where something blew up: a crater, lumps of earth and broken masonry, splintered boards, a few bricks. */
+function rubblePieces(d: Pick<RaidDamage, 'id'>): THREE.BufferGeometry[] {
+  const r = mulberry32(hashOf(d.id) + 5), out: THREE.BufferGeometry[] = [];
+  const grey = [0x7b776e, 0x5f5b54, 0x8b857a, 0x4a4540, 0x6a5a48];
+  out.push(raw(new THREE.CylinderGeometry(0.42, 0.5, 0.008, 11), 0x2a241e, 0, 0.005, 0));                                       // the crater's scorched ring
+  out.push(raw(new THREE.CylinderGeometry(0.2, 0.26, 0.012, 9), 0x18140f, 0.02, 0.01, 0.02));
+  for (let i = 0; i < 11; i++) { const s = 0.035 + r() * 0.07, a = r() * Math.PI * 2, rr = 0.06 + r() * 0.3; out.push(raw(new THREE.IcosahedronGeometry(1, 0), grey[i % grey.length], Math.cos(a) * rr, s * 0.35 + (rr < 0.15 ? 0.04 : 0), Math.sin(a) * rr, r() * 3, r() * 3, 0, s * 1.2, s * 0.7, s)); }
+  for (let i = 0; i < 5; i++) out.push(raw(box(0.2 + r() * 0.16, 0.012, 0.035), i % 2 ? 0x6b5a45 : 0x8a7355, (r() - 0.5) * 0.5, 0.03 + r() * 0.05, (r() - 0.5) * 0.5, (r() - 0.5) * 0.5, r() * 3, (r() - 0.5) * 0.5));
+  for (let i = 0; i < 5; i++) out.push(raw(box(0.045, 0.02, 0.022), 0x8a4a3a, (r() - 0.5) * 0.7, 0.012, (r() - 0.5) * 0.7, 0, r() * 3, 0));
+  return out;
+}
+
+/** Soot on a house wall (local: origin at the wall's foot, +z outward): a fan of black blots rising from the ground, streaks above, and a scorched patch on the ground. */
+function scorchPieces(d: Pick<RaidDamage, 'id' | 'w'>): THREE.BufferGeometry[] {
+  const r = mulberry32(hashOf(d.id) + 3), out: THREE.BufferGeometry[] = [], span = Math.min(0.6, (d.w ?? 1.2) / 3);
+  const cx = (r() - 0.5) * span, sooty = [0x14110e, 0x1d1915, 0x26201b];
+  out.push(raw(new THREE.CylinderGeometry(0.34, 0.4, 0.008, 11), 0x17130f, cx, 0.005, 0.4));                                     // scorched ground at its foot
+  out.push(raw(new THREE.CircleGeometry(1, 12), sooty[0], cx, 0.07, 0.004, 0, 0, 0, 0.34, 0.12, 1));                              // the fan, widest low and narrowing up
+  out.push(raw(new THREE.CircleGeometry(1, 12), sooty[1], cx + (r() - 0.5) * 0.05, 0.17, 0.0045, 0, 0, 0, 0.24, 0.14, 1));
+  out.push(raw(new THREE.CircleGeometry(1, 10), sooty[2], cx + (r() - 0.5) * 0.08, 0.28, 0.005, 0, 0, 0, 0.14, 0.14, 1));
+  for (let i = 0; i < 4; i++) out.push(raw(box(0.018 + r() * 0.012, 0.16 + r() * 0.1, 0.002), sooty[i % 3], cx + (r() - 0.5) * 0.36, 0.2 + r() * 0.12, 0.0055));   // streaks licking up
+  for (let i = 0; i < 3; i++) out.push(raw(box(0.06, 0.008, 0.05), 0x2b2520, cx + (r() - 0.5) * 0.5, 0.01, 0.12 + r() * 0.2, 0, r() * 3, 0));                // charred scraps on the ground
+  return out;
+}
+
+/** Bullet holes in a wall (local as above): a spray of dark pits with pale chips round them, a few long gouges, and splinters on the ground below. */
+function pocksPieces(d: Pick<RaidDamage, 'id' | 'w'>): THREE.BufferGeometry[] {
+  const r = mulberry32(hashOf(d.id) + 9), out: THREE.BufferGeometry[] = [], span = Math.max(0.3, Math.min(0.7, (d.w ?? 1.2) / 2 - 0.1));
+  const ax = (r() - 0.5) * 0.4;
+  for (let i = 0; i < 26; i++) {
+    const x = ax + (r() + r() - 1) * span, y = 0.07 + (r() + r()) * 0.15, s = 0.011 + r() * 0.01;
+    out.push(raw(new THREE.CircleGeometry(s * 2.3, 7), r() > 0.4 ? 0xcfc7b4 : 0xb99a6c, x, y, 0.0035, 0, 0, r() * 3));            // the chipped halo (pale plaster, or bare wood)
+    out.push(raw(new THREE.CircleGeometry(s, 6), 0x120e0b, x, y, 0.0045));                                                          // the hole
+  }
+  for (let i = 0; i < 3; i++) { const x = ax + (r() - 0.5) * span * 1.6, y = 0.1 + r() * 0.2; out.push(raw(box(0.1 + r() * 0.1, 0.008, 0.002), 0x2a231d, x, y, 0.005, 0, 0, (r() - 0.5) * 0.9)); }   // gouges where a round skipped
+  for (let i = 0; i < 7; i++) out.push(raw(box(0.03 + r() * 0.03, 0.004, 0.008), 0xb89a6a, ax + (r() - 0.5) * span * 1.6, 0.003, 0.03 + r() * 0.1, 0, r() * 3, 0));   // splinters and plaster on the ground
+  return out;
+}
+
 /** The pieces of one damage, in its own frame (origin on the ground, +x along the wall). */
-export function damagePieces(d: Pick<RaidDamage, 'kind' | 'id'>): THREE.BufferGeometry[] {
+export function damagePieces(d: Pick<RaidDamage, 'kind' | 'id'> & Partial<Pick<RaidDamage, 'mat' | 'w'>>): THREE.BufferGeometry[] {
   let h = 0; for (const ch of d.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const r = mulberry32(h + 7), out: THREE.BufferGeometry[] = [];
   const wood = [0x6b5a45, 0x5a4a38, 0x7a6a52], char = [0x1a1713, 0x241f1a, 0x15120f];
@@ -52,6 +128,14 @@ export function damagePieces(d: Pick<RaidDamage, 'kind' | 'id'>): THREE.BufferGe
     out.push(part(box(0.022, 0.22, 0.022), frame[1], 0.02, 0.2, 0.05, 0.9, 0, 0.3));                                 // a strut hanging across it
     for (let i = 0; i < 7; i++) out.push(part(box(0.1 + r() * 0.1, 0.004, 0.06 + r() * 0.08), pane[i % 3], (i % 2 ? 1 : -1) * (0.06 + r() * 0.2), 0.006 + i * 0.001, (r() - 0.5) * 0.7, 0, r() * 3, 0));   // panes on the ground, both sides
     out.push(part(new THREE.CylinderGeometry(0.3, 0.36, 0.01, 9), 0x3a2f24, 0, 0.005, 0));                          // trampled ground
+  } else if (d.kind === 'collapse') {
+    return collapsePieces(d);
+  } else if (d.kind === 'rubble') {
+    return rubblePieces(d);
+  } else if (d.kind === 'scorch') {
+    return scorchPieces(d);
+  } else if (d.kind === 'pocks') {
+    return pocksPieces(d);
   } else if (d.kind === 'plant') {
     // a unit of a dome's plant that was wrecked or scorched: a small scorched patch and a few fallen pieces (the unit itself is drawn burned by game/fx/DomePlant.ts)
     out.push(part(new THREE.CylinderGeometry(0.22, 0.26, 0.008, 9), char[0], 0, 0.005, 0));
@@ -91,7 +175,7 @@ function placed(list: THREE.BufferGeometry[], x: number, y: number, z: number, r
 export function buildDamageGeometry(items: readonly RaidDamage[], ground: Ground, heading: (d: RaidDamage) => number, glass: readonly GlassHome[] = []): THREE.BufferGeometry | null {
   const all: THREE.BufferGeometry[] = [];
   for (const h of glass) all.push(...glassPieces(h, ground).map(g => g));
-  for (const d of items) if (d.done < d.hours) all.push(...placed(damagePieces(d), d.x, ground(d.x, d.z) + (d.kind === 'plant' ? 0.07 : 0), d.z, d.kind === 'burn' || d.kind === 'plant' ? 0 : heading(d)));   // (a plant unit's scorch lies on the yard slab or the pad, above it)
+  for (const d of items) if (d.done < d.hours) all.push(...placed(damagePieces(d), d.x, ground(d.x, d.z) + (d.kind === 'plant' ? 0.07 : 0), d.z, d.kind === 'burn' || d.kind === 'plant' || d.kind === 'rubble' ? 0 : d.kind === 'scorch' || d.kind === 'pocks' ? d.face ?? 0 : heading(d)));   // (a plant unit's scorch lies on the yard slab or the pad, above it)
   return all.length ? mergeGeometries(all) : null;
 }
 
