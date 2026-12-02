@@ -83,3 +83,35 @@ None. Harness only: `scripts/balance.test.ts` records `size0` and `left`. Candid
     BALANCE=450 BALANCE_FROM=150 BALANCE_DIFFS=standard BALANCE_STYLES=walled,careful,average ...
     node scripts/balanceReport.mjs out.jsonl > REPORT.md
     PLAYTEST=long LONG_YEARS=10 SEEDS=41,42,43 LONG_OUT=long.md npx vitest run scripts/playtest.test.ts
+
+## 7. Addendum 2026-12-02: the bots now answer the cards
+
+`src/sim/fuzz/cardBot.ts` gives every harness bot a deterministic card and ask policy (it calls the same pure actions as the UI: `takeLever`, `answerAsk` for weekly and chain asks, `doChore`, `repay`, `parley`, `swap`, `callInFavor`, tradeChains `run` / `addRoute` / `buy`, `setAutopilot`, and the seasonal answer through `resolve`). Styles: careful (prepper, fortress) answers everything to a 20% budget and runs Steward; competent (homestead) a 10% budget and Caretaker; careless takes defaults and lets weekly asks lapse; passive presses the first button if it can pay. `CARDBOT=0` restores the old harness; `CARDS_STRESS=1` writes a $400 old debt to two neighbors ten days after the hit (organic debts almost never reach $250 for 120 days, so the grudge stages were never entered). The long table has a new Cards column.
+
+Long game, 10 years, seeds 41 to 64 (24 games, one process, `PLAYTEST=long LONG_YEARS=10`), counters now read:
+
+| counter | total |
+|---|---|
+| weekly asks answered / lapsed | 8,494 / 518 |
+| chores done by hand | 251 |
+| chain asks (plague, lean years, winter, warlord, trade turn) seen / answered | 5 / 5 (seeds 46, 50, 54, 56) |
+| famine cards / levers taken | 16 / 23 |
+| small-family cards | 34 |
+| debts repaid / parleys | 33 / 0 (no grudge arises on its own in 10 years) |
+| swaps / favors called | 17,571 / 46 |
+| recipes run / standing orders added (dropped) | 36 / 256 (211) |
+| seasonal cards answered | 276 |
+| standing-order orders / fixes | 170 / 2,410 |
+
+Wipes in seeds 41 to 58 (the 18 of section 3): 12 with no card policy (`CARDBOT=0`), 10 with it (people alive at ten years 24 against 42). Seeds 44, 50, 56 went from a wipe or a loss to full households (5/5, 5/5, 7/9 alive); seed 53 lost two people (4/7 against 6/6). Same seeds, same code, so this is the cards helping a bot, not noise in the dice, but it is 18 games.
+
+Balance harness, 45 games (indices 0 to 44, `CARDS_STRESS=1`): no card bug, no stuck card. Wipes by difficulty 0/15 Cozy, 4/15 Standard, 9/15 Hardcore. Hostile debt days (grudge stage 3) appeared only for the bots that never answer: careless 336 days and passive 515 days over nine games each, none for the careful, competent or walled bots (they repay and parley down).
+
+### Findings (no constant changed)
+
+1. **Real bug, fixed:** with money a few cents under zero (checking can dip), `threatChains.answerProblem` and `weekAsk.answerProblem` refused even free options (`0 > -0.76`), so the deadline default could not run and a chain ask stayed on screen forever (seed 50, a trade-turn ask open 14 days and counting). Free answers are always open now (tests in `threatChains.test.ts`, `weekAsk.test.ts`).
+2. **Money sink at the weekly ask:** a bot that answers every ask with the safe paid option spends $300k to $445k over ten years on a rich place (seeds 47 and 53 ended at about $0 against $163k to $232k with no policy), because the stakes scale up to 8 times with wealth (`stakeScale`). Both households survived, so no cliff yet, but an answering player on a rich start ends the decade with no cash. Candidate for the owner: cap the scale or let cash from standing orders offset it.
+3. **Standing trade orders are a large income:** the bots' orders sold $65k to $360k of goods per ten years. 211 of 256 orders were dropped (three no-shows or three shortfalls on Standard and Hardcore), so the bot over-commits; but the turnover is far above what the chains were tuned for. Worth a look at `quote` / `payShare` for lumber and flour.
+4. **Swaps are unbounded income of goodwill:** 17,571 swaps (about 730 a game) as every household offers one a week; no stuck state, but the favor ledger never goes deep enough to reach a grudge by itself.
+5. **Chain asks stay rare:** 5 asks in 24 long games, all in settled years;  The survival cards are exercised (16 famine cards, 23 levers) but each is one a year at most.
+6. No NaN, impossible state or stuck loop was found by the new invariants (`cardInvariants`: weekly debt, stuck cards, ledger and disposition ranges, chain inventory, route limits, autopilot totals). Only 18 and 45 games, so not proven absent.
