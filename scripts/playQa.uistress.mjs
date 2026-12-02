@@ -5,7 +5,7 @@ export async function play(A) {
   await wizard({ region: 'Appalachia', difficulty: 'Standard', lotPick: 'first', mode: 'Scenario', scenario: { kind: 'grid_down', peace: '18 months' } });
   await frameCamp(); await shot('start');
   // 1. speed spam
-  for (let i = 0; i < 60; i++) { await click(new RegExp(['^❚❚$', '^▶$', '^▶▶$', '^▶▶▶$'][i % 4])); }
+  for (let i = 0; i < 60; i++) { await click(new RegExp(['^❚❚$', '^1×$', '^2×$', '^3×$'][i % 4])); }
   await page.evaluate(() => { const G = window.__cb.game; for (let i = 0; i < 40; i++) G.getState().tick(0.25); });
   note('after speed spam ' + JSON.stringify(await st())); await scanText('speed spam');
   // 2. Esc everywhere
@@ -74,11 +74,11 @@ export async function play(A) {
   for (const [w, h] of [[800, 600], [420, 800], [1600, 900], [1280, 800]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(250); await shot(`resize-${w}x${h}`); await scanText(`resize ${w}`); }
   // 9. pause/unpause around a raid and Esc in a cutscene
   await page.evaluate(() => window.__cb.game.setState(s => { const g = structuredClone(s.game); g.disaster.tracks.law = 0.05; g.gate.next = Math.floor(g.clock.t) + 1; g.gate.pending = null; return { game: g, cutscene: null }; }));
-  await click(/^▶▶▶$/);
+  await click(/^3×$/);
   for (let i = 0; i < 400; i++) { await page.evaluate(() => window.__cb.game.getState().tick(0.25)); const s = await st(); if (s.pending || s.cutscene) break; }
   let s = await st(); note('raid state ' + JSON.stringify({ pend: s.pendKind, cut: s.cutscene, speed: s.speed }));
   if (s.pending || s.cutscene) {
-    for (let i = 0; i < 6; i++) { await page.keyboard.press('Escape'); await click(/^❚❚$/); await click(/^▶$/); await page.keyboard.press('Space').catch(() => {}); }
+    for (let i = 0; i < 6; i++) { await page.keyboard.press('Escape'); await click(/^❚❚$/); await click(/^1×$/); await page.keyboard.press('Space').catch(() => {}); }
     s = await st(); note('after Esc/pause spam in raid ' + JSON.stringify({ pend: s.pendKind, cut: s.cutscene, speed: s.speed })); await shot('raid-after-spam');
     await handleGate(s, { stance: () => [/^Open the house/, /^Defend/, /^Hide/, /^Parley/], shotGate: () => false });
   }

@@ -13,7 +13,7 @@ export async function play(A) {
   const before = await st(); note('before raid ' + JSON.stringify({ alive: before.alive, money: before.money, cut: before.cutscene }));
   await shot('prompt');
   // locked controls during the prompt: speed buttons must not change the clock
-  await click(/^▶▶▶$/); const sp = (await st()).speed; note('speed after clicking x3 during prompt: ' + sp); if (sp !== 0) issue('clock changed during raid prompt');
+  await click(/^3×$/); const sp = (await st()).speed; note('speed after clicking x3 during prompt: ' + sp); if (sp !== 0) issue('clock changed during raid prompt');
   const txt = (await page.evaluate(() => document.body.innerText)).replace(/\n+/g, ' | '); note('PROMPT: ' + txt.slice(0, 700));
   await handleGate(before, { stance: () => [/^Defend/], shotGate: () => true });
   const after = await st(); note('after raid ' + JSON.stringify({ alive: after.alive, dead: after.dead, money: after.money, held: after.raidsHeld, lost: after.raidsLost, cut: after.cutscene, speed: after.speed }));

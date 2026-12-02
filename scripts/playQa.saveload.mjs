@@ -22,7 +22,7 @@ export async function play(A) {
   // trigger a raid prompt
   let s;
   for (let tries = 0; tries < 8; tries++) {
-    await lawless(); await click(/^▶▶▶$/);
+    await lawless(); await click(/^3×$/);
     await page.evaluate(() => { const G = window.__cb.game; for (let i = 0; i < 4000; i++) { G.getState().tick(0.25); const x = G.getState(); if (x.game.clock.speed === 0 || x.cutscene) break; } });
     s = await snap(); if (s.pend || s.cut) break;
   }
@@ -65,7 +65,7 @@ export async function play(A) {
   }
   // autosave persistence: reload mid-card
   await wizard({ region: 'Appalachia', difficulty: 'Standard', lotPick: 'first', mode: 'Scenario', scenario: { kind: 'grid_down', peace: '18 months' } });
-  for (let tries = 0; tries < 8; tries++) { await lawless(); await click(/^▶▶▶$/); await page.evaluate(() => { const G = window.__cb.game; for (let i = 0; i < 4000; i++) { G.getState().tick(0.25); const x = G.getState(); if (x.game.clock.speed === 0 || x.cutscene) break; } }); s = await snap(); if (s.pend || s.cut) break; }
+  for (let tries = 0; tries < 8; tries++) { await lawless(); await click(/^3×$/); await page.evaluate(() => { const G = window.__cb.game; for (let i = 0; i < 4000; i++) { G.getState().tick(0.25); const x = G.getState(); if (x.game.clock.speed === 0 || x.cutscene) break; } }); s = await snap(); if (s.pend || s.cut) break; }
   const pre = await snap(); note('pre-reload ' + JSON.stringify(pre)); await page.waitForTimeout(3000);
   await page.goto(`http://localhost:${new URL(page.url()).port}/?lowrender`); await page.waitForTimeout(7000);
   const ok = await page.evaluate(() => !!window.__cb?.game).catch(() => false);

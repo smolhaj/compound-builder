@@ -4,7 +4,7 @@
  * what it lacks from the season. Priced at barter value with the usual markup (`trade`), one swap per household
  * a week so trading is a rhythm and not a way to farm goodwill. Also `repay`, which settles a debt in goods. Pure.
  */
-import { familyLabel } from './words';
+import { familyLabel, countOf } from './words';
 import { barterPrices, have, move, trade, type Good, type Lot, type StockGood } from './barter';
 import type { Neighbor, NeighborKind } from './encounters';
 import { houseOf, ledgerOf, recordFavor } from './neighborLedger';
@@ -58,7 +58,7 @@ export function offerFor(s: GameState, n: Neighbor): Offer | null {
   return {
     give: { good: giveG, qty: giveQ }, get: { good: getG, qty: getQ },
     giveValue: giveQ * p[giveG], getValue: getQ * p[getG],
-    line: `${word(n)} would swap ${getQ} ${NAME[getG]} for ${giveQ} ${NAME[giveG]}.`,
+    line: `${word(n)} would swap ${countOf(getQ, NAME[getG])} for ${countOf(giveQ, NAME[giveG])}.`,
   };
 }
 
@@ -73,7 +73,7 @@ export function swapProblem(s: GameState, id: string): string | null {
   if (left > 0) return `You swapped with ${word(n)} this week; try again in ${left} ${left === 1 ? 'day' : 'days'}.`;
   const o = offerFor(s, n);
   if (!o) return 'Nobody is home there.';
-  if (have(s, o.give.good) < o.give.qty) return `You don't have ${o.give.qty} ${NAME[o.give.good as StockGood]} to swap.`;
+  if (have(s, o.give.good) < o.give.qty) return `You don't have ${countOf(o.give.qty, NAME[o.give.good as StockGood])} to swap.`;
   return null;
 }
 
@@ -107,7 +107,7 @@ export function repay(s: GameState, id: string): string {
     if (q <= 0) continue;
     move(s, g as Good, -q);
     paid += q * p[g]; left -= q * p[g];
-    gave.push(`${q} ${NAME[g]}`);
+    gave.push(countOf(q, NAME[g]));
   }
   if (paid <= 0) return 'You have nothing to pay it with.';
   recordFavor(s, id, paid);

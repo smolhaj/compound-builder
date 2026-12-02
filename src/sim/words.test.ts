@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { listText, materialCount, nounFor, pluralize, pluralOf } from './words';
+import { listText, materialCount, nounFor, pluralize, pluralOf, countOf, singularPhrase } from './words';
 import { billText, MATERIAL_IDS, MATERIALS, emptyStock } from './materials';
 import { epidemicCountText } from './medical';
 
@@ -81,5 +81,21 @@ describe('family names', () => {
     for (let seed = 1; seed <= 80; seed++) for (const n of generateNeighbors(seed)) names.add(n.name);
     expect([...names]).toContain('the Ortizes');
     for (const n of names) expect(n).not.toMatch(/(z|x|ch|sh)s$/);
+  });
+});
+
+describe('counted goods read right at exactly one', () => {
+  it('singularPhrase takes the head noun, before "of" or last', () => {
+    expect(singularPhrase('cans of food')).toBe('can of food');
+    expect(singularPhrase('face cords of firewood')).toBe('face cord of firewood');
+    expect(singularPhrase('med kits')).toBe('med kit');
+    expect(singularPhrase('sheep')).toBe('sheep');
+    expect(singularPhrase('fresh food')).toBe('fresh food');
+    expect(singularPhrase('batteries')).toBe('battery');
+  });
+  it('countOf says 1 can and 2 cans', () => {
+    expect(countOf(1, 'sacks of staples')).toBe('1 sack of staples');
+    expect(countOf(2, 'sacks of staples')).toBe('2 sacks of staples');
+    expect(countOf(1, 'goats')).toBe('1 goat');
   });
 });

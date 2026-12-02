@@ -20,6 +20,7 @@ export async function play(A) {
     const r = await page.evaluate(() => {
       const W = innerWidth, H = innerHeight, out = { bad: [], off: [], clip: [], over: [] };
       const t = document.body.innerText; const m = t.match(/.{0,40}(\bNaN\b|\bundefined\b|\[object|Infinity|\$-?NaN).{0,40}/); if (m) out.bad.push(m[0].replace(/\n/g, ' '));
+      const pl = t.match(/(?<![\d.,$/-])\b1 (?:[a-z]+ )?[a-z]{3,}s\b(?! (?:of the|a day))/g); if (pl) for (const x of new Set(pl)) if (!/\b1 (?:gas|glass|bus|class|brass|grass|axis|dress|stress|hours? )\b/.test(x)) out.bad.push('plural after one: ' + x);
       if (document.documentElement.scrollWidth > W + 1) out.off.push('page scrolls horizontally ' + document.documentElement.scrollWidth);
       const boxes = [];
       for (const e of document.body.querySelectorAll('*')) {
@@ -76,6 +77,14 @@ export async function play(A) {
         await b.click({ timeout: 4000 }).catch(e => issue(`${vt}: click ${d}: ${e.message.slice(0, 60)}`));
         await page.waitForTimeout(250); await probe(`${vt} ${d}`); await cover(`${vt} ${d}`);
         if (['build', 'supplies', 'family', 'defense', 'guide'].includes(d) || ci === 0) await shot(`${vt}-drawer-${d}`);
+        if (w === 1280) {   // every sub-page of the drawer
+          const pages = await page.locator('[data-testid^=page-chip-]').evaluateAll(es => es.map(e => e.getAttribute('data-testid')));
+          for (const pid of pages) {
+            await page.locator(`[data-testid=${pid}]`).first().click({ timeout: 2000 }).catch(() => {});
+            await page.waitForTimeout(150); await probe(`${vt} ${d}/${pid}`);
+            if (['family', 'supplies', 'defense', 'land', 'utilities'].includes(d) && ci < 2) await shot(`${vt}-${d}-${pid.replace('page-chip-', '')}`);
+          }
+        }
         await b.click({ timeout: 2000 }).catch(() => {});
       }
       // Field Guide by its key
