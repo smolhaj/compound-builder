@@ -266,7 +266,8 @@ export const useWorldStore = create<WorldState>()(subscribeWithSelector((set) =>
   setTimeOfDay: (t) => set({ timeOfDay: ((t % 24) + 24) % 24, photo: true }),
   setDayOfYear: (d) => set(s => ({ dayOfYear: wrapDoy(d), totalDays: s.totalDays + 100, photo: true })),
   setPhoto: (photo) => set({ photo }),
-  syncClock: (timeOfDay, dayOfYear, totalDays) => set({ timeOfDay, dayOfYear, totalDays }),
+  // (the frame loop calls this every frame: a paused clock must not notify, or every HUD part that reads the whole store re-renders at frame rate)
+  syncClock: (timeOfDay, dayOfYear, totalDays) => set(s => (s.timeOfDay === timeOfDay && s.dayOfYear === dayOfYear && s.totalDays === totalDays ? s : { timeOfDay, dayOfYear, totalDays })),
   setSeasonMode: (seasonMode) => set({ seasonMode: isSeasonMode(seasonMode) ? seasonMode : 'auto' }),   // (a name the season code does not know turned the whole land black: every shader read NaN)
   setTiltShift: (tiltShift) => set({ tiltShift }),
   palette: initialPalette,

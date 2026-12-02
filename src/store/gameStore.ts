@@ -514,7 +514,8 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     const hitNow = !!next.disaster.kind && g.clock.t < g.disaster.hitAt && next.clock.t >= next.disaster.hitAt && get().dayCardSeen !== next.disaster.hitAt;
     if (paused || hitNow) next.clock = { ...next.clock, speed: 0 };
     set({ game: next, ...(hitNow ? { dayCard: next.disaster.hitAt } : {}), ...(paused || hitNow ? { resumeTo: g.clock.speed } : {}), ...(next.gate.pending && !g.gate.pending ? { cutscene: promptFor(next), tool: null } : {}) });
-    if (dayIndex(next.clock.t) !== dayIndex(g.clock.t)) {
+    // (also when the clock stops for a decision: a reload with a card open used to fall back to the start of the day, before the card)
+    if (dayIndex(next.clock.t) !== dayIndex(g.clock.t) || paused) {
       void saveGame(AUTOSAVE, next);
       // a project or a need has just become "stuck": its card is on the Build tab, and a one-line toast says so
       const saidNow = Object.values(next.stalls ?? {}).filter(x => x.said).length;
