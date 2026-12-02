@@ -19,7 +19,7 @@ import { resolve, type Outcome, type Stance } from './encounters';
 import { newDamage } from './raidDamage';
 import { decorateDefenders } from './defenderMoments';
 import { lockFacts, planLockdown } from './lockdown';
-import { ASSAULT_EXTRA } from './houseAssault';
+import { ASSAULT_EXTRA, houseAssaultWanted } from './houseAssault';
 import { raidClass, withPace } from './raidLength';
 import { decorateRaiders } from './raiderKinds';
 import { LineDirector, voiceCutscene, rotateRaidMemory } from './raidDialogue';
@@ -123,7 +123,7 @@ export function stageRaid(game0: GameState, stance: Stance, keep?: Keep, orders?
   const finalScene = fresh.scenes[fresh.scenes.length - 1];
   // a fight that ends with the line broken gets the invasion's last act (the crew in the house, sim/houseAssault.ts): the scene runs ASSAULT_EXTRA seconds longer,
   // cinematic only (the sim's result, wounds and deaths are what they were)
-  if (battle && battle.events.some(e => e.kind === 'breach') && battle.events.some(e => e.kind === 'end' && (e.result === 'breached' || e.result === 'overrun'))) finalScene.fight += ASSAULT_EXTRA;
+  if (battle && houseAssaultWanted(battle)) finalScene.fight += ASSAULT_EXTRA;
   const deco = (b: Battle, sc: Scene): Battle => {
     const style = sc.style ?? fresh.style;
     if (e.kind === 'break_in') return b;
