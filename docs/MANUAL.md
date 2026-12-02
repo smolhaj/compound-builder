@@ -1804,7 +1804,7 @@ The buttons on the card, by situation:
 <!-- gen:gate-choices -->
 ### Crews at the gate (looters, gangs, militia, patrols, the dead)
 
-The raid choices. Defending is a fight; the others try to end it first. A small family (four able adults or fewer) in the first four years is spared the worst: one raid cannot kill more than half the household (three quarters on Hardcore), a child is not lost while an adult still stands, and the Take cover answer trades the yard for lives. A larger household with defenders on the ground loses at most about a third of its people in one raid (half on Hardcore); a fight with nobody defending is not capped. A small family with weak Defense gets one warning card a year with a button to the Defense tab.
+The raid choices. Defending is a fight; the others try to end it first. A small family (four able adults or fewer) in the first four years is spared the worst: one raid cannot kill more than half the household (three quarters on Hardcore), a child is not lost while an adult still stands, a raid never takes the last able adult (hurt, not finished; the next four months too, on Cozy and Standard), and the Take cover answer trades the yard for lives. A larger household with defenders on the ground loses at most about a third of its people in one raid (half on Hardcore); a fight with nobody defending is not capped. A small family with weak Defense gets one warning card a year with a button to the Defense tab.
 
 | Choice | What it does |
 | --- | --- |
