@@ -69,8 +69,8 @@ export const ERRANDS_USD = 45, STOCKUP_USD = 60, STOCKUP_KCAL = 25000;
 
 /** Wealth in the ask's eyes: cash plus a quarter of what the buildings cost new. */
 export const askWealth = (s: GameState): number => Math.max(0, s.money) + 0.25 * builtValue(s);
-export const SCALE_AT = 30000, SCALE_MAX = 8, COZY_SCALE_SHARE = 0.35;
-/** How much the stakes are multiplied: 1 at the starting purse, up to 8 for a rich place; Cozy only a third of the way up. Bounded and deterministic. */
+export const SCALE_AT = 30000, SCALE_MAX = 3, COZY_SCALE_SHARE = 0.35;
+/** How much the stakes are multiplied: 1 at the starting purse, up to 3 for a rich place (capped 2026-12-02; it was 8); Cozy only a third of the way up. Bounded and deterministic. */
 export function stakeScale(s: GameState): number {
   const k = Math.max(1, Math.min(SCALE_MAX, askWealth(s) / SCALE_AT - 0.25));
   return s.disaster?.difficulty === 'cozy' ? 1 + (k - 1) * COZY_SCALE_SHARE : k;

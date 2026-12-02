@@ -64,7 +64,7 @@ export function TradeSection() {
         <select value={gd} onChange={e => setGood(e.target.value as Sellable)} style={{ fontSize: 12 }}>{goods.map(x => <option key={x} value={x}>{GOOD_NAME[x].unit}</option>)}</select>
         <input type="number" min={1} value={qty} onChange={e => setQty(Math.max(1, Math.floor(+e.target.value || 1)))} style={{ width: 48, fontSize: 12 }} />
         <select value={every} onChange={e => setEvery(+e.target.value)} style={{ fontSize: 12 }}>{EVERY_CHOICES.map(d => <option key={d} value={d}>every {d} d</option>)}</select>
-        <button style={{ ...btn, opacity: routeProblem(game, pick.id, gd, qty) ? 0.4 : 1 }} title={routeProblem(game, pick.id, gd, qty) ?? `They pay about ${money(quote(game, gd).value * payShare(pick))} each; you hold ${Math.floor(holding(game, gd))}.`} onClick={() => { const w = g.money(d => addRoute(d, pick.id, gd, qty, every)); if (w) alert(w); }}>Add order</button>
+        <button style={{ ...btn, opacity: routeProblem(game, pick.id, gd, qty, every) ? 0.4 : 1 }} title={routeProblem(game, pick.id, gd, qty, every) ?? `They pay about ${money(quote(game, gd).value * payShare(pick))} each; you hold ${Math.floor(holding(game, gd))}.`} onClick={() => { const w = g.money(d => addRoute(d, pick.id, gd, qty, every)); if (w) alert(w); }}>Add order</button>
       </div>}
     </Group>
   </div>;
