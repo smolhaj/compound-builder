@@ -772,4 +772,4 @@ First row that names each save version (a row may bump several). Current value: 
 ### 2026-12-02
 
 - Field Guide refresh to current main ([row](DECISIONS.md#L575))
-- Harness bots answer the cards ([row](DECISIONS.md#L576))
+- Harness bots answer the cards ([row](DECISIONS.md#L577))

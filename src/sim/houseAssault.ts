@@ -30,6 +30,8 @@ export interface AssaultCtx {
   dir?: LineDirector;
   /** A person's first name for a unit id (names in the callouts); absent = nameless lines. */
   nameOf?: (unitId: string) => string | undefined;
+  /** The ids of the people too young to fight (the sim shelters them: `canFight` in sim/battle.ts). In the house they hide, never hold the door with a rifle; absent = only units already marked `civilian` hide. */
+  childIds?: ReadonlySet<string>;
 }
 
 export const CELL = 0.06, RUN = 1.1, PAD = 0.7;
@@ -167,7 +169,8 @@ export function planHouseAssault(b: Battle, ctx: AssaultCtx): Battle {
   for (const e of b.events) { if (e.kind === 'death' && e.t <= tI) dead.add(e.unit); if (e.kind === 'wound' && !e.stopped && e.t <= tI + 40 && !hurtT.has(e.unit)) hurtT.set(e.unit, e.t); }
   const homeAll = b.units.filter(u => u.side === 'home' && !u.machine && !dead.has(u.id));
   const raiders = b.units.filter(u => u.side === 'raider' && !u.machine && !dead.has(u.id) && !b.events.some(e => e.kind === 'flee' && e.unit === u.id && e.t <= tI));
-  const adults = homeAll.filter(u => !u.civilian), kids = homeAll.filter(u => u.civilian);
+  const isKid = (u: BattleUnit) => !!u.civilian || (!!u.personId && !!ctx.childIds?.has(u.personId));
+  const adults = homeAll.filter(u => !isKid(u)), kids = homeAll.filter(isKid);
   if (!raiders.length) return b;
   const ev: BattleEvent[] = [];
   const style = raiders.find(u => u.look)?.look?.style;
