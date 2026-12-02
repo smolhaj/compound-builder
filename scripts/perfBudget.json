@@ -1,5 +1,5 @@
 {
- "_doc": "Per-tier budgets for the mountain showcase census (scripts/perfBudget.mjs, docs/DECISIONS.md). Counts are the scene-graph census (visible meshes, upper bound, no frustum culling), set at about 10 % over what was measured on 2026-10-30. Lower these when a PR makes the scene lighter; raising one needs a reason in docs/DECISIONS.md. Shadow numbers are 0 at Low (no shadow pass). loadMsFail is JS-only boot time on a slow CI box (measured 12-20 s) and only catches a blow-up. Heap is measured after a forced GC (lowest of 4 samples) and set about 30 % over (65 / 79 / 91 MB), so it only catches a real leak. The felt_* scenes (FL2) are the mountain showcase with a disaster 30 days (or 1 day for the flood) past its hit, so the felt layer's marks are drawn; their draw-call and triangle limits are the measured value plus 6 calls and 4 % (measured 2026-11-16: the felt layer adds 4 calls, 1 to 6k triangles and no shadow casters); shadow and heap limits are the mountain's. No existing limit was raised. The dome_* scenes (domed compound slice) are the mountain showcase with one finished dome staked by the camp (&domekind=); limits are measured plus 6 calls and 4 % triangles (a dome adds about 5 calls and 3 to 30k triangles); shadow and heap limits are the mountain's. No existing limit was raised. The dome_dig_* scenes (dome under construction, &domeprogress=0.25: the crater open with its crew, haul road and spoil) are new: limits are measured plus 6 calls and 4 % triangles (the open crater adds about 22 merged draw calls; with no shell yet it has fewer triangles than the finished dome); shadow limits a little above the mountain's at Medium (new scene only). No existing limit was raised.",
+ "_doc": "Per-tier budgets for the mountain showcase census (scripts/perfBudget.mjs, docs/DECISIONS.md). Counts are the scene-graph census (visible meshes, upper bound, no frustum culling), set at about 10 % over what was measured on 2026-10-30. Lower these when a PR makes the scene lighter; raising one needs a reason in docs/DECISIONS.md. Shadow numbers are 0 at Low (no shadow pass). loadMsFail is JS-only boot time on a slow CI box (measured 12-20 s) and only catches a blow-up. Heap is measured after a forced GC (lowest of 4 samples); the limits were lowered on 2026-12-02 to about 4 MB over what the leaner build measures (mountain 75.6 / 92.1 / 107.5 MB, limits 80 / 97 / 112; the run-to-run spread on a loaded machine is about 1.7 MB), so they still only catch a real leak or a new fat attribute. The felt_* scenes (FL2) are the mountain showcase with a disaster 30 days (or 1 day for the flood) past its hit, so the felt layer's marks are drawn; their draw-call and triangle limits are the measured value plus 6 calls and 4 % (measured 2026-11-16: the felt layer adds 4 calls, 1 to 6k triangles and no shadow casters); shadow and heap limits are the mountain's. No existing limit was raised. The dome_* scenes (domed compound slice) are the mountain showcase with one finished dome staked by the camp (&domekind=); limits are measured plus 6 calls and 4 % triangles (a dome adds about 5 calls and 3 to 30k triangles); shadow and heap limits are the mountain's. No existing limit was raised. The dome_dig_* scenes (dome under construction, &domeprogress=0.25: the crater open with its crew, haul road and spoil) are new: limits are measured plus 6 calls and 4 % triangles (the open crater adds about 22 merged draw calls; with no shell yet it has fewer triangles than the finished dome); shadow limits a little above the mountain's at Medium (new scene only). No existing limit was raised. 2026-12-02 (heap): every heapMB was lowered, none raised; dome_arcology at Low stays at 85 (measured 83 to 84, too little headroom to tighten).",
  "scenes": {
   "mountain": {
    "query": "clean&seed=7&region=pnw&lot=hillside&lotcut&relief=9&acres=40&lotseed=8&elev=600&showcase=mountain",
@@ -9,7 +9,7 @@
      "triangles": 600000,
      "shadowTriangles": 0,
      "shadowCasters": 0,
-     "heapMB": 85,
+     "heapMB": 80,
      "loadMsFail": 60000
     },
     "medium": {
@@ -17,7 +17,7 @@
      "triangles": 880000,
      "shadowTriangles": 240000,
      "shadowCasters": 345,
-     "heapMB": 105,
+     "heapMB": 97,
      "loadMsFail": 60000
     },
     "high": {
@@ -25,7 +25,7 @@
      "triangles": 1200000,
      "shadowTriangles": 295000,
      "shadowCasters": 350,
-     "heapMB": 120,
+     "heapMB": 112,
      "loadMsFail": 60000
     }
    }
@@ -38,7 +38,7 @@
      "triangles": 538324,
      "shadowTriangles": 0,
      "shadowCasters": 0,
-     "heapMB": 85,
+     "heapMB": 80,
      "loadMsFail": 60000
     },
     "medium": {
@@ -46,7 +46,7 @@
      "triangles": 783813,
      "shadowTriangles": 240000,
      "shadowCasters": 345,
-     "heapMB": 105,
+     "heapMB": 97,
      "loadMsFail": 60000
     },
     "high": {
@@ -54,7 +54,7 @@
      "triangles": 1084642,
      "shadowTriangles": 295000,
      "shadowCasters": 350,
-     "heapMB": 120,
+     "heapMB": 112,
      "loadMsFail": 60000
     }
    }
@@ -67,7 +67,7 @@
      "triangles": 542734,
      "shadowTriangles": 0,
      "shadowCasters": 0,
-     "heapMB": 85,
+     "heapMB": 80,
      "loadMsFail": 60000
     },
     "medium": {
@@ -75,7 +75,7 @@
      "triangles": 788187,
      "shadowTriangles": 240000,
      "shadowCasters": 345,
-     "heapMB": 105,
+     "heapMB": 97,
      "loadMsFail": 60000
     },
     "high": {
@@ -83,7 +83,7 @@
      "triangles": 1089049,
      "shadowTriangles": 295000,
      "shadowCasters": 350,
-     "heapMB": 120,
+     "heapMB": 112,
      "loadMsFail": 60000
     }
    }
@@ -96,7 +96,7 @@
      "triangles": 540814,
      "shadowTriangles": 0,
      "shadowCasters": 0,
-     "heapMB": 85,
+     "heapMB": 83,
      "loadMsFail": 60000
     },
     "medium": {
@@ -104,7 +104,7 @@
      "triangles": 786324,
      "shadowTriangles": 240000,
      "shadowCasters": 345,
-     "heapMB": 105,
+     "heapMB": 100,
      "loadMsFail": 60000
     },
     "high": {
@@ -112,7 +112,7 @@
      "triangles": 1087162,
      "shadowTriangles": 295000,
      "shadowCasters": 350,
-     "heapMB": 120,
+     "heapMB": 115,
      "loadMsFail": 60000
     }
    }
@@ -125,7 +125,7 @@
      "triangles": 543040,
      "shadowTriangles": 0,
      "shadowCasters": 0,
-     "heapMB": 85,
+     "heapMB": 84,
      "loadMsFail": 60000
     },
     "medium": {
@@ -133,7 +133,7 @@
      "triangles": 788512,
      "shadowTriangles": 243000,
      "shadowCasters": 345,
-     "heapMB": 105,
+     "heapMB": 102,
      "loadMsFail": 60000
     },
     "high": {
@@ -141,7 +141,7 @@
      "triangles": 1089251,
      "shadowTriangles": 295000,
      "shadowCasters": 350,
-     "heapMB": 120,
+     "heapMB": 117,
      "loadMsFail": 60000
     }
    }
@@ -162,7 +162,7 @@
      "triangles": 796372,
      "shadowTriangles": 244000,
      "shadowCasters": 345,
-     "heapMB": 108,
+     "heapMB": 105,
      "loadMsFail": 60000
     },
     "high": {
@@ -170,7 +170,7 @@
      "triangles": 1097338,
      "shadowTriangles": 295000,
      "shadowCasters": 350,
-     "heapMB": 123,
+     "heapMB": 120,
      "loadMsFail": 60000
     }
    }
@@ -183,7 +183,7 @@
      "triangles": 546000,
      "shadowTriangles": 0,
      "shadowCasters": 0,
-     "heapMB": 85,
+     "heapMB": 84,
      "loadMsFail": 60000
     },
     "medium": {
@@ -191,7 +191,7 @@
      "triangles": 784000,
      "shadowTriangles": 250000,
      "shadowCasters": 360,
-     "heapMB": 105,
+     "heapMB": 100,
      "loadMsFail": 60000
     },
     "high": {
@@ -199,7 +199,7 @@
      "triangles": 1068000,
      "shadowTriangles": 295000,
      "shadowCasters": 350,
-     "heapMB": 120,
+     "heapMB": 116,
      "loadMsFail": 60000
     }
    }

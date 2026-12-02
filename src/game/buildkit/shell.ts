@@ -19,6 +19,7 @@ import { roomCell, SNOW_MESH, WINTER } from './buildingDetail';
 import { kitMaterial, type KitMaterialId } from './materials';
 import { piece, wallRun, type Collider, type Opening, type Place, type Sink } from './interior';
 import { rng } from './clutter';
+import { compactGeometry } from '../../engine/world/geometry/compactGeometry';
 
 /** Build-order layers: each is drawn (and grown) separately as construction proceeds. */
 export type BuildLayer = 'stakes' | 'foundation' | 'deck' | 'frame' | 'rafters' | 'roof' | 'walls' | 'openings' | 'chimney' | 'scaffold'
@@ -199,6 +200,7 @@ export class Parts {
       list.forEach(x => x.dispose());
       if (!g) continue;
       g.computeBoundingSphere();
+      compactGeometry(g);
       const mesh = new THREE.Mesh(g, kitMaterial(m));
       mesh.castShadow = m !== 'glass' && m !== 'polycarb' && m !== 'arcology' && m !== 'dome_glass' && m !== 'dome_polycarb' && m !== 'snow' && m !== 'glow' && !m.endsWith('_glow') && m !== 'string' && m !== 'wire_mesh' && m !== 'oil_stain' && !(layer === 'foundation' && m === 'earth');
       mesh.receiveShadow = true;

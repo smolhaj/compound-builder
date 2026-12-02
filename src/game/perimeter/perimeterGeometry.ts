@@ -7,6 +7,7 @@
 import { MOAT, poolAt, waterHalf, type MoatChannel } from './moatChannel';
 import { deckGrade } from './bridgeDeck';
 import * as THREE from 'three';
+import { compactGeometry } from '../../engine/world/geometry/compactGeometry';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { kitMaterial, type KitMaterialId } from '../buildkit/materials';
 import { buildLeaves, type LeafSink, type LeafSpec } from '../fx/gateRig';
@@ -1167,7 +1168,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
     const geo = mergeGeometries(list);
     list.forEach(x => x.dispose());
     if (!geo) continue;
-    const mesh = new THREE.Mesh(geo, kitMaterial(m));
+    const mesh = new THREE.Mesh(compactGeometry(geo), kitMaterial(m));
     mesh.castShadow = m !== 'wire_mesh';
     mesh.receiveShadow = true;
     group.add(mesh);

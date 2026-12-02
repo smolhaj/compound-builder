@@ -225,15 +225,19 @@ export function patchSnowSlab(m: THREE.MeshStandardMaterial): void {
   m.customProgramCacheKey = () => 'snowslab';
 }
 
-/** Set a mesh's wear (packed, aging.packWear): one value for every vertex. */
+/**
+ * Set a mesh's wear (packed, aging.packWear): one value for the whole mesh. It is kept as ONE vec4 read with a divisor of 1
+ * (an InstancedBufferAttribute of one element: a non-instanced draw is instance 0, so every vertex reads it), not a copy per vertex
+ * (that was 16 bytes a vertex, 3.6 MB of the mountain's heap).
+ */
 export function setMeshWear(mesh: THREE.Mesh, v: readonly [number, number, number, number]): void {
-  const g = mesh.geometry, n = g.getAttribute('position')?.count ?? 0;
-  if (!n) return;
+  const g = mesh.geometry;
+  if (!g.getAttribute('position')?.count) return;
   let a = g.getAttribute('aWear') as THREE.BufferAttribute | undefined;
-  if (!a || a.count !== n) { a = new THREE.BufferAttribute(new Float32Array(n * 4), 4); g.setAttribute('aWear', a); }
+  if (!a || !(a as THREE.InstancedBufferAttribute).isInstancedBufferAttribute) { a = new THREE.InstancedBufferAttribute(new Float32Array(4), 4, false, 1); g.setAttribute('aWear', a); }
   const arr = a.array as Float32Array;
-  if (arr[0] === v[0] && arr[1] === v[1] && arr[2] === v[2] && arr[3] === v[3] && arr[n * 4 - 1] === v[3]) return;
-  for (let i = 0; i < n; i++) { arr[i * 4] = v[0]; arr[i * 4 + 1] = v[1]; arr[i * 4 + 2] = v[2]; arr[i * 4 + 3] = v[3]; }
+  if (arr[0] === v[0] && arr[1] === v[1] && arr[2] === v[2] && arr[3] === v[3]) return;
+  arr[0] = v[0]; arr[1] = v[1]; arr[2] = v[2]; arr[3] = v[3];
   a.needsUpdate = true;
 }
 

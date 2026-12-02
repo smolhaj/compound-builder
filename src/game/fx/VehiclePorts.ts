@@ -12,6 +12,7 @@ import { APRON_LEN, apronSpan, apronTop, barrierBollards, type InsideLane, type 
 import type { DomeTier } from '../../sim/dome/tiers';
 import { vestibuleOf } from '../../sim/dome/vestibule';
 import { detailTier } from '../buildkit/buildingDetail';
+import { compactGeometry } from '../../engine/world/geometry/compactGeometry';
 import { buildLeaves, type LeafSink, type LeafSpec } from './gateRig';
 
 /** The stem wall's height under each dome (buildkit/domeBuildings LOOK): the doors' sill height over the dome's pad. */
@@ -244,7 +245,7 @@ export function makeVehiclePorts(ins: readonly PortInput[], ground: (x: number, 
     portUV(merged);
     const tx = typeof document !== 'undefined' ? portTextures() : null;
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, ...(tx ? { map: tx.map, normalMap: tx.normalMap, normalScale: new THREE.Vector2(0.9, 0.9) } : {}), roughness: 0.82, metalness: 0.1, flatShading: true, side: THREE.DoubleSide });
-    const m = new THREE.Mesh(merged, mat); m.name = 'vehicle_port_fixtures'; m.matrixAutoUpdate = false; m.updateMatrix(); m.castShadow = false; m.receiveShadow = true;
+    const m = new THREE.Mesh(compactGeometry(merged), mat); m.name = 'vehicle_port_fixtures'; m.matrixAutoUpdate = false; m.updateMatrix(); m.castShadow = false; m.receiveShadow = true;
     group.add(m); owned.push(merged, mat);
   }
   if (lamps.length) {
