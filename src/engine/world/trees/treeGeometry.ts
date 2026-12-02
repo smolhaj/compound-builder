@@ -1551,10 +1551,10 @@ const VEG_DISCARD = `#include <clipping_planes_fragment>
           if (vSeaBare > 0.62 || fract(vCard.z) < vSeaBare * 1.6 - 0.1) discard;
           if (vegLeafMask(vCard.xy, fract(vCard.z), cfw) < 0.0) discard;
         } else if (vCard.z < 3.0) {
-          if (vSeaBare > 0.05 && vegNoise(vLeafP * 2.1 + vCard.z * 13.0) < vSeaBare * 0.9) discard;   // (dead conifers: most boughs gone)
+          if (vSeaBare > 0.05 && vegNoise(vLeafP * 2.1 + vCard.z * 13.0) < vSeaBare * 0.97) discard;   // (dead conifers: nearly every bough gone)
           if (vegBoughMask(vCard.xy, fract(vCard.z), cfw) < 0.0) discard;
         } else {
-          if (vSeaBare > 0.05 && vegNoise(vLeafP * 2.1 + vCard.z * 13.0) < vSeaBare * 0.9) discard;
+          if (vSeaBare > 0.05 && vegNoise(vLeafP * 2.1 + vCard.z * 13.0) < vSeaBare * 0.97) discard;
           if (vegFrondMask(vCard.xy, cfw) < 0.0) discard;
         }
       }

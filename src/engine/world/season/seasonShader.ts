@@ -194,7 +194,7 @@ export const SEA_VEG_TREE = /* glsl */`
   #ifdef SEA_DECID
     seaBare = seaBareFor(seaH);
   #else
-    seaBare = 0.85 * uRuinT.w * ( 1.0 - seaDomeKv );   // (the ruined world: dead conifers lose most of their needles)
+    seaBare = 1.0 * uRuinT.w * ( 1.0 - seaDomeKv );   // (the ruined world: dead conifers lose most of their needles)
   #endif
   vSeaBare = seaBare;
 `;
@@ -367,7 +367,7 @@ if ( uSeaB.x + uSeaB.y + uSeaB.z + uSeaB.w + uSeaA.z + uSeaC.x + uSeaD.y + uSeaD
     if ( seBumpK > 0.01 && seUp * seaDomeM > 0.5 ) normal = seaLawnBump( - vViewPosition, normal, seHL, 0.9 * seBumpK );
     roughnessFactor = mix( roughnessFactor, 0.97 - 0.2 * seHL + 0.08 * seDryP, seUp * seaDomeM );
     diffuseColor.rgb = mix( diffuseColor.rgb, seLawn * ( 1.14 + 0.24 * seN1 ), seUp * seaDomeM * 0.97 );
-    totalEmissiveRadiance += vec3( 0.006, 0.02, 0.003 ) * ( 1.0 + 4.0 * uRuinG.w ) * ( 0.8 + 0.4 * seN1 ) * ( 1.0 - 0.6 * seLB.y ) * seUp * seaDomeM * uSeaDomeI.w;
+    totalEmissiveRadiance += vec3( 0.006, 0.018, 0.004 ) * ( 1.0 + 1.2 * uRuinG.w ) * ( 0.8 + 0.4 * seN1 ) * ( 1.0 - 0.6 * seLB.y ) * seUp * seaDomeM * uSeaDomeI.w;
 #else
     vec3 seLawn = mix( vec3( 0.05, 0.27, 0.02 ), vec3( 0.17, 0.30, 0.06 ), sePatch * 0.7 );
     diffuseColor.rgb = mix( diffuseColor.rgb, seLawn * ( 0.85 + 0.3 * seN1 ) * seBlade * ( 1.0 - 0.6 * seLB.y ), seUp * seaDomeM * 0.95 );
@@ -377,7 +377,7 @@ if ( uSeaB.x + uSeaB.y + uSeaB.z + uSeaB.w + uSeaA.z + uSeaC.x + uSeaD.y + uSeaD
   }
   // the ruined world: living green ground (lawns, yards, fields outside the domes) dies to the world's dead colour (ash, char, frost, dust)
   if ( uRuinG.w > 0.002 ) {
-    float seRk = uRuinG.w * ( 1.0 - seaDomeM ) * clamp( seGreen * 1.6, 0.0, 1.0 );
+    float seRk = uRuinG.w * ( 1.0 - seaDomeM ) * 1.0;   // (all open ground, green or bare, goes to the dead colour: the old green-only mask left the bare-ground cells standing out as brick-red blocks from the air)
     diffuseColor.rgb = mix( diffuseColor.rgb, uRuinG.xyz * ( 0.8 + 0.4 * seN1 ), seRk );
   }
   // Fallen leaves: drifts on lawns, along curbs and in road gutters
