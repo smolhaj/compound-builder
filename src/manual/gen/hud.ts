@@ -1,4 +1,4 @@
-import { DRAWERS } from '../../ui/hud/drawerRegistry';
+import { DRAWERS, GROUP_LABEL } from '../../ui/hud/drawerRegistry';
 import { PAGES } from '../../ui/hud/subPages';
 import { compoundBoard } from '../../sim/compoundBoard';
 import { topChips } from '../../sim/vitals';
@@ -29,7 +29,7 @@ export function chips(): string {
 }
 
 export function drawers(): string {
-  return table(['Panel', 'Key', 'What is in it', 'Pages'], DRAWERS.map(d => [d.title, d.key, d.blurb, (PAGES[d.id] ?? []).map(p => p.label).join(', ') || 'none']));
+  return table(['Panel', 'Key', 'Bar group', 'What is in it', 'Pages'], DRAWERS.map(d => [d.title, d.key, d.bar === false ? 'no button' : GROUP_LABEL[d.group], d.blurb, (PAGES[d.id] ?? []).map(p => p.label).join(', ') || 'none']));
 }
 
 export function drawerPages(): string {

@@ -8,12 +8,13 @@ export interface ProseSection { id: string; title: string; about: string; md: st
 export const GLOSSARY: ReadonlyArray<readonly [string, string]> = [
   ['Airlock', 'A two-door chamber on a dome. People and vehicles pass through it so the air inside stays sealed.'],
   ['Board', 'The clipboard drawer (N): vitals, the wave clock, what is different today, the radio and the log.'],
-  ['Chip', 'One of the status badges in the top bar: threat, cash, food, water, power, needs, defense, morale, fuel.'],
+  ['Chip', 'One of the seven status badges in the top bar: threat, cash, food, water, power, needs you, and mood with fuel. Defense rides on the threat chip.'],
   ['Chronicle', 'The family\'s written history: births, deaths, weddings, eras. Find it in the Years drawer.'],
   ['Cozy, Standard, Hardcore', 'The three difficulty levels. The Difficulty section lists exactly what each one changes.'],
   ['Dome', 'A large enclosure over part of the place: earthen, geodesic, glass or arcology. It shields from weather and fallout and holds its own climate.'],
   ['Drawer', 'A panel that slides in from the right (or left) with its own hotkey. Only one is open at a time.'],
   ['Era', 'One disaster and what follows it. A family can live through several; the next era is rolled once the world settles.'],
+  ['Established, Founded', 'Two long-run marks for a place that lasts. Established comes at year 12 (a small payoff); Founded comes after 20 years, two generations alive and a year of feeding yourselves. See The long game.'],
   ['Face cord', 'A third of a cord of firewood: the unit the Shop sells it in.'],
   ['Fortress reputation', 'What the county road says about the place: a score from the look of the walls, word of raids beaten, guards and warning signs. It keeps looters and burglars away, not organized crews.'],
   ['Fortress score', 'How hard the place is to take, and how hard the county road says it is. Opportunists keep away from a hard place. See Fortress reputation.'],
@@ -31,10 +32,12 @@ export const GLOSSARY: ReadonlyArray<readonly [string, string]> = [
   ['Pulpy', 'A disaster that is not grounded in real life (zombies, invasion, asteroid). Marked as such in the lists.'],
   ['Quarters', 'Where each household sleeps. Crowding causes illness and trouble.'],
   ['Quick-buy', 'The Shop\'s helper that fills the order with what the household is missing, without buying a one-time item twice.'],
+  ['Rebuilding window', 'The few quiet weeks after a held wave, when no raids or gate threats roll. See Raids.'],
   ['Ring', 'A line of defense: the outer wall, an inner yard, the house. A raid falls back ring by ring.'],
   ['Sally gate', 'A gate with two doors so a crew cannot rush through at once.'],
   ['Sandbox', 'A run that is not graded: Free build and God Mode, and the rich starts.'],
   ['Shelf life', 'How long a stored good keeps. Past it, food spoils slowly, medicine loses strength and gas goes stale.'],
+  ['Standing orders', 'A policy (Off, Caretaker or Steward) that restocks and keeps chores going while you are away from the desk, at a fee. Worse than playing. See Family, skills and courses.'],
   ['Track', 'One of the outside systems that fail in a disaster: grid, fuel, stores, deliveries, hospitals, police, phones, banks.'],
   ['Vetting', 'Checking arrivals at the gates before they come in, to catch a sick person, a thief or a scout.'],
   ['Wave', 'A scheduled raid. The wave clock shows how long until the next one and how big it will be.'],
@@ -125,7 +128,7 @@ Defense is layers: a property line, walls and fences, gates, towers, lights, dog
     id: 'hud', title: 'Reading the screen', about: 'The top bar, the bottom bar, the drawers and every key',
     md: `### The top bar
 
-The date and time of day and the speed buttons (pause, then 1x to 4x) sit on the left, then the chips. On a narrow window the date is short ("Jun 21" over "12:00"; press and hold it for the year and the day number). A chip carries a symbol as well as a color, so you never rely on color alone. Hover for the reasons and a button that opens the right place.
+The date and time of day and the speed buttons (pause, then 1x to 4x) sit on the left, then **seven chips**: threat, cash, food, water, power, needs you, and mood with fuel. A chip carries a symbol as well as a color, so you never rely on color alone. Hover for the reasons and a button that opens the right place. Some chips fold two things into one so the bar stays short: the **Threat** chip also carries the defense words when the clock is quiet and your defense is weak, and the **Mood and fuel** chip shows whichever of the two is worse. A folded chip takes the worst color of its parts and its hover card lists every part, so a critical one is never hidden. The **Owed** chip joins after cash only while you owe money on the card.
 
 {{gen:chips}}
 
@@ -133,7 +136,9 @@ The **Food** chip colors:
 
 {{gen:food-chip}}
 
-### The panels
+### The bottom bar and the panels
+
+The bar at the bottom sorts the panels into four captioned groups: **Run the place** (Build, Projects, Supplies, Utilities, Land), **People & world** (Family, Outside), **Protect** (Defense) and **Records** (Years, Board, Log). The Field Guide has no button; press I. Each panel opens from the right (Build and Projects from the left) and only one is open at a time.
 
 {{gen:drawers}}
 
@@ -267,6 +272,17 @@ Prices below are at the start of a game on Standard. Fences, walls and lines are
     md: `A dome shelters part of the place from weather and fallout and keeps its own air and climate. It has a buried skirt so tunnelers cannot dig under it, and an airlock and sally port as its main entrance. Size it while placing with **+** and **-**. A sealed dome has a finite air supply until you add an air plant, and it needs power to hold its climate. The Utilities drawer has a Dome page for lockdown, the air clock, filtering, the closed ecology and climate.
 
 {{gen:dome-tiers}}
+
+### The world outside a dome
+
+After a real disaster the land outside the domes goes dead. The sky, the ground and the trees follow the disaster; inside a dome the grass and trees stay green and the sky stays clear, so the shell shows what it is holding out. It is a look only: nothing in the game changes because of it, and it fades in from the impact as the collapse takes hold.
+
+| After | The land outside looks like |
+| --- | --- |
+| Nuclear war, reactor meltdown | **Fallout:** a gray ash sky, a dim sun, dead gray-black trees and an orange glow on the horizon. |
+| Wildfire, runaway heat | **Scorched:** burnt black earth, charred stumps, columns of smoke and a red sky. |
+| Ice age | **Ice age:** frozen white land, a blizzard, snow-bound dead trees and a pale blue sky, with an aurora at night. |
+| Drought | **Dust:** an ochre wasteland, a small pale sun and dust in the air. |
 
 ### Air and water
 
@@ -471,6 +487,17 @@ Each order button on the gate card shows its odds (good, fair, poor or grim). Th
 ### Chain link, the first wave and hiding
 
 A chain-link fence is slow work for a crew. They stop at the wire to cut it, and the watch hears the cutters, so it buys the family seconds under fire before a ram or a ladder is needed. The very first wave on Standard, while the place has no defense at all, opens with a demand (pay, pass, talk, bluff or shoot) and not an unannounced full crew; once you have defense, waves come as rolled. On Cozy only, an undefended place gets that demand on every raid, not just the first wave, and a savage crew softens to hard: a bill to pay, not a wipe. When a wall falls and the crew is far stronger than the rifles at the line, people who can reach a hiding place (a bunker, an escape tunnel, a safe room or an inner ring) go there instead of dying at the posts, and the better the place, the more of them.
+
+### Watching a raid
+
+A raid you do not skip plays as a short film in a letterboxed picture. The bars show the light (Night, Dawn, Day or Dusk), the clock, a scene count when a siege has several scenes, and a caption or the spoken lines. **Skip scene** (a siege has more than one) and **Skip** or **Skip all** are in the top bar; the result is the same as watching. Between the scenes of a siege a card says **They have pulled back** and lets you change what the family does before the next one.
+
+- **Who is who.** A ring on the ground and a small bright dot over each head mark a person: red-orange for a raider, blue for yours. They grow as the camera pulls away, so a crew at the far end of the drive still reads. At night about half the raiders carry a lantern or a flashlight, a warm or white dot.
+- **A crew in its own clothes.** A disciplined crew does not wear matching uniforms: each man has his own surplus color, hat or helmet, and may carry a vest, gloves, a scarf or a pack.
+- **The ram.** When a truck or a ram goes at the gate or the wall, the camera watches from outside, low and to one side, so the palisade does not hide the run-in.
+- **Fire.** When a crew sets a building alight, the camera cuts to it and the flames burn along the real roof ridge, with soft tongues and rising embers, not over the yard.
+- **A white flag.** In a parley one man walks to the gate holding a white cloth on a pole, to scale with the people around him, and the crew waits behind him while the family answers (see *Under a white flag*).
+- **Orders.** During the last fight scene of a siege the order buttons (hold, fall back, counterattack) are on screen while it plays; see *Orders in the fight*.
 
 ### Afterward
 
