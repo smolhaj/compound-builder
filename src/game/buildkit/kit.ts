@@ -133,6 +133,14 @@ export const FORGE: KitPieceDef = {
   maxSlope: 0.25, floorY: 0.02, porch: 0, sleeps: 0, light: [0, 0.25, 0],
 };
 
+export const SAWMILL: KitPieceDef = {
+  id: 'sawmill', name: 'Sawmill', category: 'work',
+  blurb: 'An open-sided shed with a log carriage on rails, a band-saw head, a log deck and a stack of boards. Turns your logs into lumber: a bundle from 6 logs, not 8, in 3 hours, not 8.',
+  cellsX: 2, cellsZ: 1, frontCells: 1,
+  parts: { foundation: 'concrete', walls: 'board_batten', roof: 'metal_roof' },
+  maxSlope: 0.25, floorY: 0.02, porch: 0, sleeps: 0, light: [0, 0.25, 0],
+};
+
 export const SCHOOLROOM: KitPieceDef = {
   id: 'schoolroom', name: 'Schoolroom', category: 'work',
   blurb: 'A one-room schoolhouse, 20 × 30 ft: tall windows, a stove, a blackboard, rows of desks and a bell cupola. The children learn at a table; it counts toward the peace-year schoolroom project.',
@@ -603,13 +611,13 @@ export const DOME_KIT: KitPieceDef[] = [
 /** The Enclosure menu order. */
 export const DOME_ORDER: readonly string[] = DOME_KIT.map(d => d.id);
 
-const KIT_BASE: Record<string, KitPieceDef> = Object.fromEntries([...DOME_KIT, ORCHARD_TERRACED, CABIN_VILLAGE, HELIPAD, TOWER_POD, STILTED_HOUSE, BOAT_DOCK, MARINA, POLYTUNNEL, HIGH_TUNNEL, AQUAPONICS, LODGE, LODGE_PLINTH, LODGE_SOLAR, STONE_HOUSE, TIMBER_FRAME_HOUSE, CONTAINER_HOUSE, ADOBE_HOUSE, APIARY, FORGE, SCHOOLROOM, GRAIN_MILL, TRADE_POST, SUGAR_SHACK, BARNYARD, WOOD_OVEN, GATE_GARAGE_KIT, MOTOR_COURT_KIT, VEHICLE_YARD_KIT, TIMBER_CABIN, LOG_HOUSE, FARMHOUSE, TRAILER, TRAVEL_TRAILER, RV_CAMPER, MODULAR_HOME, BARN, COTTAGE, GUEST_HOUSE, MOMS_HOUSE, METAL_GARAGE, GARAGE_SOLAR, OUTHOUSE, WORKSHOP, ROOT_CELLAR, CHICKEN_COOP, GARDEN, FIELD, GREENHOUSE, GREENHOUSE_HEATED, ORCHARD, ORCHARD_GROVE, POND, RESERVOIR, SHEEP_BARN, EQUIPMENT_YARD, TERRACE_STAIR, TERRACE_RAMP, ...UTILITY_KIT, ...BUNKER_KIT, ...TOWER_KIT].map(d => [d.id, d]));
+const KIT_BASE: Record<string, KitPieceDef> = Object.fromEntries([...DOME_KIT, ORCHARD_TERRACED, CABIN_VILLAGE, HELIPAD, TOWER_POD, STILTED_HOUSE, BOAT_DOCK, MARINA, POLYTUNNEL, HIGH_TUNNEL, AQUAPONICS, LODGE, LODGE_PLINTH, LODGE_SOLAR, STONE_HOUSE, TIMBER_FRAME_HOUSE, CONTAINER_HOUSE, ADOBE_HOUSE, APIARY, FORGE, SAWMILL, SCHOOLROOM, GRAIN_MILL, TRADE_POST, SUGAR_SHACK, BARNYARD, WOOD_OVEN, GATE_GARAGE_KIT, MOTOR_COURT_KIT, VEHICLE_YARD_KIT, TIMBER_CABIN, LOG_HOUSE, FARMHOUSE, TRAILER, TRAVEL_TRAILER, RV_CAMPER, MODULAR_HOME, BARN, COTTAGE, GUEST_HOUSE, MOMS_HOUSE, METAL_GARAGE, GARAGE_SOLAR, OUTHOUSE, WORKSHOP, ROOT_CELLAR, CHICKEN_COOP, GARDEN, FIELD, GREENHOUSE, GREENHOUSE_HEATED, ORCHARD, ORCHARD_GROVE, POND, RESERVOIR, SHEEP_BARN, EQUIPMENT_YARD, TERRACE_STAIR, TERRACE_RAMP, ...UTILITY_KIT, ...BUNKER_KIT, ...TOWER_KIT].map(d => [d.id, d]));
 /** The kit, and the domes the player sized (`dome_geodesic_9`: the same piece 9 cells across; see sim/dome/tiers.ts). */
 export const KIT: Record<string, KitPieceDef> = withSizedDomes(KIT_BASE, (b, p) => ({ ...b, cellsX: p.cells, cellsZ: p.cells, id: `${b.id}_${p.cells}` }));
 /** Build-menu order. */
 /** Rigs a joiner brought (sim/joinerHome.ts): in the build menu only while one is waiting for a pad. */
 export const RIG_ORDER: readonly string[] = ['travel_trailer', 'rv_camper'];
-export const KIT_ORDER: readonly string[] = ['timber_cabin', 'log_house', 'lodge', 'lodge_plinth', 'lodge_solar', 'stone_house', 'timber_frame', 'container_house', 'adobe_house', 'cottage', 'guest_house', 'moms_house', 'modular_home', 'stilted_house', 'cabin_village', 'outhouse', 'garden', 'greenhouse', 'polytunnel', 'high_tunnel', 'greenhouse_heated', 'aquaponics', 'orchard', 'orchard_grove', 'orchard_terraced', 'field', 'chicken_coop', 'sheep_barn', 'pond', 'root_cellar', 'wood_oven', 'apiary', 'sugar_shack', 'barnyard', 'workshop', 'schoolroom', 'grain_mill', 'trade_post', 'metal_garage', 'barn', 'equipment_yard', 'helipad', 'boat_dock', 'marina'];
+export const KIT_ORDER: readonly string[] = ['timber_cabin', 'log_house', 'lodge', 'lodge_plinth', 'lodge_solar', 'stone_house', 'timber_frame', 'container_house', 'adobe_house', 'cottage', 'guest_house', 'moms_house', 'modular_home', 'stilted_house', 'cabin_village', 'outhouse', 'garden', 'greenhouse', 'polytunnel', 'high_tunnel', 'greenhouse_heated', 'aquaponics', 'orchard', 'orchard_grove', 'orchard_terraced', 'field', 'chicken_coop', 'sheep_barn', 'pond', 'root_cellar', 'wood_oven', 'apiary', 'sugar_shack', 'barnyard', 'workshop', 'sawmill', 'schoolroom', 'grain_mill', 'trade_post', 'metal_garage', 'barn', 'equipment_yard', 'helipad', 'boat_dock', 'marina'];
 /** Water & power menu order. */
 export const UTILITY_ORDER: readonly string[] = ['well_hand', 'well_drilled', 'cistern', 'water_tower', 'filtration_shed', 'septic', 'solar_array', 'solar_farm', 'garage_solar', 'battery_shed', 'battery_bank', 'generator_shed', 'micro_hydro', 'wind_turbine', 'reservoir'];
 

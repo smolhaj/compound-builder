@@ -91,7 +91,7 @@ Each material has stats: **cost, build time, skill required, durability, protect
 - **Comfort and beauty:** gardens, views, porches, a fire pit, a kids' play area and good light all raise morale. A beautiful compound has happier people. This is the aesthetic payoff, and it's mechanical too.
 
 ### 2.5 Systems you build
-Water (well, cistern, rain catchment, creek pump, filtration), food (garden beds, orchard, greenhouse, chickens, goats, fishpond, smokehouse, root cellar), power (solar, micro-hydro, wind, wood gasifier, generator plus fuel), heat (wood stove, passive solar, thermal mass), waste (composting, septic), comms (ham radio, antenna mast), medical (infirmary), security (walls, gates, towers, lights, dogs, alarms), workshop (repairs, crafting, the sawmill).
+Water (well, cistern, rain catchment, creek pump, filtration), food (garden beds, orchard, greenhouse, chickens, goats, fishpond, smokehouse, root cellar), power (solar, micro-hydro, wind, wood gasifier, generator plus fuel), heat (wood stove, passive solar, thermal mass), **domes and the arcology** (built beyond this list: a sealed, powered dome over the home shelters everyone under it from every outside threat; `docs/DOME_COMPOUND.md`), waste (composting, septic), comms (ham radio, antenna mast), medical (infirmary), security (walls, gates, towers, lights, dogs, alarms), workshop (repairs, crafting) and the sawmill (a built kit piece: logs to lumber in 6 logs and 3 hours a bundle instead of 8 and 8; `sim/tradeChains.ts`).
 
 ## 3. People
 - A family of 4–6 to start (procedurally generated, named). Others can join after the disaster: neighbors, refugees, skilled strangers.
@@ -277,7 +277,7 @@ Neighbors remember peacetime: who you helped, who you snubbed, whether you share
 - Modes: Surprise is a stub (always grid-down for the MVP); God Mode exists from day one, since it is cheap and great for testing.
 
 ## 8. Tech
-Separate repo. Same stack as University Empire: Vite, TypeScript, React, Zustand, Three.js and Vitest. The simulation is a pure, seeded `step(state)` over a plain `GameState` object (no entity-component system), which keeps it deterministic and easy to test. Procedural art only, with no external assets.
+Separate repo. Same stack as University Empire: Vite, TypeScript, React, Zustand, Three.js and Vitest. The simulation is a pure, seeded `step(state)` over a plain `GameState` object in quarter-hour sub-steps (no entity-component system; `src/sim/engine.ts`), which keeps it deterministic and easy to test. The line-by-line check of this spec against the code is `docs/GDS_COVERAGE.md`. Procedural art only, with no external assets.
 
 ### 8.1 Graphics port from University Empire (the quality bar)
 **Target: Compound Builder looks at least as good as University Empire does today.** The plan is to lift UE's rendering stack into a game-agnostic package first, then build on it.

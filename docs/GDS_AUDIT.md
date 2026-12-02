@@ -1,5 +1,7 @@
 # GDS audit (every section) against origin/main
 
+> **Superseded for counts by `docs/GDS_COVERAGE.md` (2026-12-02, every section re-checked at save v125).**
+>
 > **Status update (origin/main, save v125, refreshed 2026-12-01).** The rows below are the v78 snapshot and are kept as written; this block says what has changed since, with evidence.
 >
 > **Closed since the snapshot**
@@ -13,6 +15,8 @@
 > - Settlement stage and play style now sit under a goal ladder: peace-year projects, Established (12 years) and Founded (20 years, two generations) with a legacy card (`sim/peaceProjects.ts`, `sim/founded.ts`).
 > - Domes and the arcology (GDS section 8 mentions only "environment"): built as a full system, `sim/dome/` and `docs/DOME_COMPOUND.md`; climate disasters runaway heat and ice age.
 > - Neighbor trade, favor ledger and production chains (`sim/neighborLedger.ts`, `sim/tradeChains.ts`) cover the GDS people-and-world trade lines.
+>
+> - Sawmill: built as a kit piece that speeds the lumber chain (`sim/sawmill.test.ts`, `game/buildkit/workBuildings.ts`; DECISIONS 2026-12-02).
 >
 > **Still open (checked against main)**
 > - Room assignment inside a house: no general assigner (`sim/quarters.ts` roles only).
