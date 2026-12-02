@@ -85,6 +85,7 @@ import { scavengeDay } from './scavenge';
 import { marketDay } from './market';
 import { neighborLifeDay } from './neighborLife';
 import { reputationDay } from './reputation';
+import { zoningDay } from './zoning';
 import { minesDay } from './battle';
 import { legalDay } from './breakins';
 import { prisonersDay } from './aftermath';
@@ -282,6 +283,7 @@ function subStep(s: GameState): void {
     for (const line of neighborLifeDay(s)) log(s, line);
     // monthly, thirty days a step: the look costs a posture pass (sim/reputation.ts)
     if (dayIndex(s.clock.t) % 30 === 0) for (const line of reputationDay(s, () => (s.perimeter.length ? postureOf(s) : { fortress: 0 }), 30)   /* no wall laid: no fortress look, and no posture pass to learn it */) log(s, line);
+    if (dayIndex(s.clock.t) % 30 === 15) for (const line of zoningDay(s, 30)) log(s, line);   // the county code and the covenants cool or warm the neighbors (sim/zoning.ts)
     for (const line of sharedHarvestDay(s)) log(s, line);
     for (const line of marketDay(s)) log(s, line);
     for (const line of scavengeDay(s)) log(s, line);

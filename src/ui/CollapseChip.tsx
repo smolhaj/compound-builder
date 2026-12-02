@@ -15,7 +15,7 @@ export function CollapseChip({ onOpen }: { onOpen?: () => void }) {
   if (!c || runOver(game)) return null;
   const col = c.tone === 'dim' ? DIM : TONE[c.tone];
   return <button type="button" onClick={onOpen} title={`${c.title}${onOpen ? ' (click: open the compound board)' : ''}`} aria-label={`Collapse clock: ${c.chip}`}
-    style={{ cursor: onOpen ? 'pointer' : 'default', font: 'inherit', display: 'inline-flex', alignItems: 'center', gap: 6, background: 'rgba(0,0,0,0.25)', border: `1px solid ${col}`, borderRadius: 6, padding: '2px 8px', color: col, fontSize: 13 }}>
+    style={{ cursor: onOpen ? 'pointer' : 'default', fontFamily: 'inherit', fontWeight: 'inherit', lineHeight: 'inherit', display: 'inline-flex', alignItems: 'center', gap: 6, background: 'rgba(0,0,0,0.25)', border: `1px solid ${col}`, borderRadius: 6, padding: '2px 8px', color: col, fontSize: 13 }}>
     <b style={{ fontWeight: 600 }}>{c.chip}</b>
     {c.tone !== 'dim' && <span aria-hidden style={{ width: 34, height: 4, borderRadius: 2, background: 'rgba(255,255,255,0.14)', overflow: 'hidden' }}><span style={{ display: 'block', width: `${Math.round(c.w * 100)}%`, height: '100%', background: col }} /></span>}
   </button>;

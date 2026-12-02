@@ -51,7 +51,7 @@ import { mulberry32 } from './rng';
 import { practice } from './skills';
 import { psyOf } from './mind';
 import type { Person } from './family';
-import { cachedPlan } from './housing';
+import { placesWithRooms } from './housing';
 import { contactFactor, Q as QUARTERS, roleHome } from './quarters';
 import { pluralize } from './words';
 
@@ -344,7 +344,7 @@ function spread(x: Ctx, rate: number): void {
   // quarters (sim/quarters.ts): a sick bay building holds the sick as well as the medical bay; a shared room spreads it, another building slows it
   const bay = roleHome(s, 'sickbay');
   const iso = E?.quarantine ? (bayOn(s) ? 0.15 : bay ? QUARTERS.sickbayIso : 0.3) : 1;
-  const places = new Map(cachedPlan(s).sleepers.map(z => [z.id, { id: z.id, where: z.spot.where, kind: z.spot.kind }] as const));
+  const places = placesWithRooms(s);
   for (const q of s.people) {
     if (q.id === p.id || !here(s, q)) continue;
     const qs = s.personState.find(z => z.id === q.id)!;

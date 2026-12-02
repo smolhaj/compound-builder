@@ -3165,7 +3165,7 @@ export class HomesteadWorld {
         const o = new THREE.Vector3(...s.o).applyMatrix4(b.group.matrixWorld);
         const f = new THREE.Vector3(...s.foot).transformDirection(b.group.matrixWorld), sd = new THREE.Vector3(...s.side).transformDirection(b.group.matrixWorld);
         const clear = (k: number) => !hitsColliders(cs, s.o[0] + s.side[0] * k * 0.19, s.o[2] + s.side[2] * k * 0.19, 0.03);
-        out.push({ key: `${b.placed.id}:${n}`, bay: b.placed.kind === 'bunker_medical', x: o.x, y: o.y, z: o.z, fx: f.x, fz: f.z, sx: sd.x, sz: sd.z, floorY: o.y - 0.58 * M, openA: clear(1), openB: clear(-1) });
+        out.push({ key: `${b.placed.id}:${n}`, bay: b.placed.kind === 'bunker_medical' || b.placed.kind === 'clinic', x: o.x, y: o.y, z: o.z, fx: f.x, fz: f.z, sx: sd.x, sz: sd.z, floorY: o.y - 0.58 * M, openA: clear(1), openB: clear(-1) });
       });
     }
     this._beds = out;

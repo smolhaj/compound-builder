@@ -20,8 +20,8 @@ const n = (s: GameState, m: 'clinic_suite' | 'radio_mast' | 'gate_house'): numbe
 /** A fitted clinic room stands in the house. */
 export const hasClinic = (s: GameState): boolean => n(s, 'clinic_suite') >= 1;
 
-/** A medical bay in use: the bunker's, or a clinic suite above ground. */
-export const medicalBay = (s: GameState): boolean => hasClinic(s) || s.structures.some(x => x.kind === 'bunker_medical' && isFinished(x));
+/** A medical bay in use: the bunker's, a clinic suite above ground, or the clinic building (game/buildkit/civicBuildings.ts; sim/civic.ts). */
+export const medicalBay = (s: GameState): boolean => hasClinic(s) || s.structures.some(x => (x.kind === 'bunker_medical' || x.kind === 'clinic') && isFinished(x));
 
 /** The mast is up. */
 export const hasMast = (s: GameState): boolean => n(s, 'radio_mast') >= 1;

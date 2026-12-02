@@ -49,7 +49,7 @@ import { scoutCrew, type Encounter, type Neighbor, type NeighborKind, type Outco
 import type { Character } from './trial';
 import { lifeOf, plural, surname } from './neighborLife';
 import { joinersDay, kitLine, pool, rigLeaves, rollKit, settleStay, type StayKind } from './joinerHome';
-import { pluralize, familyLabel } from './words';
+import { pluralize, familyLabel, countOf } from './words';
 import { noteAdmission, ruleLoyalty } from './rules';
 import { caloriesText } from './units';
 
@@ -317,7 +317,7 @@ const BRING_NAME: Partial<Record<keyof Stock, string>> = { canned: 'cans of food
 /** "2 cans of food, 3 sheep, a dog and a wrench set". */
 export function bringsLine(brings: Partial<Stock> | undefined, ex: Extras | undefined): string {
   const out: string[] = [];
-  for (const [k, n] of Object.entries(brings ?? {}) as Array<[keyof Stock, number]>) if (n > 0) out.push(k === 'tent' ? 'a tent' : `${n} ${BRING_NAME[k] ?? k}`);
+  for (const [k, n] of Object.entries(brings ?? {}) as Array<[keyof Stock, number]>) if (n > 0) out.push(k === 'tent' ? 'a tent' : countOf(n, BRING_NAME[k] ?? String(k)));
   if (ex?.dogs) out.push(ex.dogs === 1 ? 'a dog' : `${ex.dogs} dogs`);
   for (const t of ex?.tools ?? []) out.push(`a ${t.replace(/_/g, ' ')}`);
   if (ex?.vehicle) out.push('an old pickup (not much gas in it)');

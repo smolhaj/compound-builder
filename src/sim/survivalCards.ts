@@ -25,6 +25,8 @@ export * from './survivalFx';
 /** Days a card waits before it closes by itself. */
 export const STRETCH_LINE = 'Rations are stretched: a little less on every plate until the next harvest is in.';
 export const CARD_DAYS = 3;
+/** Days after a famine card before a second one may come in the same year (only when the food runs out inside 30 days). */
+export const FAMINE_AGAIN_DAYS = 120;
 /** Morale a head a day while rations are stretched. */
 export const MORALE_RATION = 0.15;
 /** Same cut as the checklist's Defense row (sim/operational.ts DEFENSE_OK; repeated, to stay out of an import cycle). */
@@ -144,9 +146,11 @@ export function survivalDay(s: GameState): string[] {
     const v = ensureSurvival(s); v.smallYear = year; v.card = { kind: 'small', since: s.clock.t, year, taken: [] };
     return out;
   }
-  if (sv?.famineYear !== year) {
+  // once a year; and again when four months on the shelf is still draining and runs out inside a month (the audit's hunger wipes after the one card was answered)
+  const again = sv?.famineYear === year && sv.famineAt !== undefined && s.clock.t - sv.famineAt >= FAMINE_AGAIN_DAYS;
+  if (sv?.famineYear !== year || again) {
     const f = famineFacts(s);
-    if (f) { const v = ensureSurvival(s); v.famineYear = year; v.card = { kind: 'famine', since: s.clock.t, year, taken: [] }; }
+    if (f && (!again || f.runOutDays <= 30)) { const v = ensureSurvival(s); v.famineYear = year; v.famineAt = s.clock.t; v.card = { kind: 'famine', since: s.clock.t, year, taken: [] }; }
   }
   return out;
 }

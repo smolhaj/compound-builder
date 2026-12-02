@@ -20,7 +20,7 @@ const GLYPH: Record<Tone, string> = { good: '', warn: T.glyph.warn, bad: T.glyph
 const VIEW_ICON = { full: 'walls', cutaway: 'cutaway', xray: 'xray' } as const;
 const CAM_ICON = { diorama: 'diorama', walk: 'walk', fly: 'fly', cinematic: 'tour' } as const;
 
-const base: CSSProperties = { font: 'inherit', cursor: 'pointer', border: 0, borderRadius: tv.radius('control'), color: tv.color('text'), background: 'transparent', boxSizing: 'border-box', position: 'relative', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none', padding: 0 };
+const base: CSSProperties = { fontFamily: 'inherit', fontSize: 'inherit', fontWeight: 'inherit', lineHeight: 'inherit', cursor: 'pointer', border: 0, borderRadius: tv.radius('control'), color: tv.color('text'), background: 'transparent', boxSizing: 'border-box', position: 'relative', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none', padding: 0 };
 /** A click should not leave a focus ring on the button (the keyboard still gets one). */
 const noFocus = (e: { preventDefault: () => void }) => e.preventDefault();
 /** Width the bar's other buttons take on a phone (separators, Views and Camera menus, View settings, hide): what the panel strip leaves free. */

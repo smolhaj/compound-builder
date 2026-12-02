@@ -18,7 +18,7 @@ export async function play(A) {
     await page.evaluate(() => window.__cb.game.getState().advance(30));
     let s = await info();
     if (s.pending || s.card) { cardsSeen.add(s.pending ?? 'card'); if (s.wards.length) issue(`gate card while nobody home: ${s.pending ?? 'card'} day ${s.day}`); }
-    if (s.pending || s.card || (await st()).cutscene || (await st()).aftermath) await handleGate(await st(), { stance: () => [/^Hide/, /^Turn them away/, /^Parley/], shotGate: () => false });
+    if (s.pending || s.card || (await st()).cutscene || (await st()).aftermath) await handleGate(await st(), { stance: () => [/^Hide(?! panels)/, /^Turn them away/, /^Parley/], shotGate: () => false });
     if (i % 6 === 0 || s.wards.length !== prevWards) note('i' + i + ' ' + JSON.stringify(s));
     if (s.wards.length && !shotNobody) { shotNobody = true; await shot('nobody-home'); note('HUD nobody home: ' + (await page.evaluate(() => document.body.innerText)).replace(/\n+/g, ' | ').slice(0, 700)); await scanText('nobody-home'); }
     if (prevWards > 0 && s.wards.length === 0 && !shotHome) { shotHome = true; await frameCamp(); await shot('heir-home'); note('HEIR HOME ' + JSON.stringify(s)); note('HUD heir: ' + (await page.evaluate(() => document.body.innerText)).replace(/\n+/g, ' | ').slice(0, 600)); }

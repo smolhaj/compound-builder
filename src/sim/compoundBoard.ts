@@ -10,6 +10,7 @@
 import { askOf } from './threatChains';
 import { roadPostLine } from './roadPost';
 import { neighborBoardItems } from './neighborBoard';
+import { zoningLine } from './zoning';
 import { lastOne, lastOneText } from './lastOne';
 import type { Pt } from './perimeter';
 import { isFinished, holdReason } from './construction';
@@ -88,7 +89,7 @@ export function calmFood(s: GameState, hungry: boolean, days: number): boolean {
 
 export const BOARD = { gaps: 3, threats: 4, decisions: 4, waterDaysOk: 7, foodWarn: RUNWAY.food.warn, foodBad: RUNWAY.food.bad, moraleWarn: 55, moraleBad: 40 } as const;
 
-const open = (right: Extract<BoardAct, { type: 'open' }>['right'], supplies?: 'stores' | 'farm'): BoardAct => ({ type: 'open', right, ...(supplies ? { supplies } : {}) });
+const open = (right: Extract<BoardAct, { type: 'open' }>['right'], supplies?: 'stores' | 'farm', page?: string): BoardAct => ({ type: 'open', right, ...(supplies ? { supplies } : {}), ...(page ? { page } : {}) });
 const asAct = (a: SuggestionAct): BoardAct | undefined => (a.type === 'open' || a.type === 'select' || a.type === 'stake' || a.type === 'shop' ? a : undefined);
 const fixOf = (o: OpItem | undefined): BoardLine['fix'] => { const a = o?.act && asAct(o.act.act); return a && o?.act ? { label: o.act.label, act: a } : undefined; };
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
@@ -114,14 +115,14 @@ export function compoundBoard(s: GameState, drive?: readonly Pt[]): CompoundBoar
     const on = powerOnPlace(s);
     const value = !on ? o?.line ?? 'No power' : `${ps.batteryKwh > 0 ? `battery ${ps.batteryPct}%, ` : ''}made ${fmtKw(ps.madeKwh)}, used ${fmtKw(ps.usedKwh)} kWh`;
     const tone: BoardTone = r.shortKwh > 0.5 ? 'bad' : !on || ps.problems.length ? 'warn' : 'good';
-    vitals.push({ id: 'power', label: 'Power', value, tone, open: open('utilities'), fix: fixOf(o) }); }
+    vitals.push({ id: 'power', label: 'Power', value, tone, open: open('utilities', undefined, 'power'), fix: fixOf(o) }); }
 
   // water
   { const r = s.utilities.report, o = op('water');
     const stored = Math.floor(waterDaysStored(s));
     const value = r.shortL > 0 ? 'ran short yesterday' : o?.done ? (stored >= 1 ? `a source, ${days(stored)} stored` : 'a working source') : o?.line ?? 'No water';
     const tone: BoardTone = r.shortL > 0 ? 'bad' : !o?.done || s.utilities.hauling ? 'warn' : 'good';
-    vitals.push({ id: 'water', label: 'Water', value, tone, open: open('utilities'), fix: fixOf(o) }); }
+    vitals.push({ id: 'water', label: 'Water', value, tone, open: open('utilities', undefined, 'water'), fix: fixOf(o) }); }
 
   // food
   { const d = daysOfFood(s), o = op('food'), hungry = !s.food.fromStores && s.food.ateKcal < s.food.needKcal * 0.95;
@@ -187,6 +188,7 @@ export function compoundBoard(s: GameState, drive?: readonly Pt[]): CompoundBoar
   { const hook = needsHookup(s);
     if (hook.length) decisions.push({ id: 'hookups', text: `${cap(hook[0].name.replace(/_/g, ' '))}: ${hook[0].todo}${hook.length > 1 ? ` (+${hook.length - 1} more)` : ''}`, tone: 'warn', act: { label: 'Utilities', act: open('utilities') } }); }
   for (const it of neighborBoardItems(s)) decisions.push({ ...it, act: { label: 'Outside', act: open('outside') } });
+  { const z = zoningLine(s, drive as ReadonlyArray<readonly [number, number]> | undefined); if (z && z.tone === 'warn') decisions.push({ id: 'zoning', text: z.text, tone: 'warn', act: { label: 'Outside', act: open('outside') } }); }
   for (const x of suggestions(s, 2, OP_COVERED)) {
     if (x.id === 'stalled') continue;   // (it is the first line above)
     if (x.id === 'hookup' && decisions.some(d => d.id === 'hookups')) continue;   // (the same issue, the line above)

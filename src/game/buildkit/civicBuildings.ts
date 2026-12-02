@@ -1,11 +1,12 @@
 /**
- * The peace-year buildings (sim/peaceProjects.ts): a one-room Schoolroom, a Grain mill (hand or water driven) and a roadside Trade post.
+ * The peace-year buildings (sim/peaceProjects.ts): a one-room Schoolroom, a Grain mill (hand or water driven), a roadside Trade post, and the
+ * two community pieces of a growing place (sim/civic.ts): a Meeting hall and a Clinic.
  * Modest procedural pieces on the same shell as the workshop and the coop: merged per layer and material, nothing instanced per frame, so each
  * is a handful of draw calls like its peers. SCALE v2: 1 unit = 20 ft (6 m), a person is 0.28 tall, a door 0.3, a storey 0.4.
  */
 import * as THREE from 'three';
 import type { KitPieceDef } from './kit';
-import { M, type Add } from './interior';
+import { M, sickSlot, type Add } from './interior';
 import { Furniture } from './interior';
 import { Clutter } from './clutter';
 import { box, buildGabled, Parts, type FurnishCtx } from './shell';
@@ -233,4 +234,160 @@ function tradePost(def: KitPieceDef, seed = 1): THREE.Group {
   return group;
 }
 
-export const CIVIC_BUILDERS: Record<string, (def: KitPieceDef, seed?: number) => THREE.Group> = { schoolroom, grain_mill: grainMill, trade_post: tradePost };
+// ─────────────────────────────────────────────────────────────────────────
+// Meeting hall: 30 × 40 ft, a plank hall with a deep porch, rows of benches with a center aisle, a low stage with a lectern and flag, a stove
+// ─────────────────────────────────────────────────────────────────────────
+
+function meetingHall(def: KitPieceDef, seed = 1): THREE.Group {
+  const W = def.cellsX * 0.5, D = def.cellsZ * 0.5;
+  const wallH = 0.44, floor = def.floorY, rise = 0.3, porch = def.porch;
+  const win = (at: number) => ({ kind: 'window' as const, at, w: 0.14, h: 0.22, sill: 0.12 });
+  const { group, chimneyTop } = buildGabled({
+    W, D, floor, wallH, wallT: 0.025, rise, eave: 0.06, gableOver: 0.05, porch,
+    foundation: 'fieldstone', floorMat: 'floorboards', outer: 'timber_lap', inner: 'pine_panel', roof: 'metal_roof', trim: 'trim',
+    front: [{ kind: 'door', at: 0, w: 0.3, h: 0.3 }, { kind: 'window', at: -0.5, w: 0.14, h: 0.22, sill: 0.12 }, { kind: 'window', at: 0.5, w: 0.14, h: 0.22, sill: 0.12 }],
+    left: [-0.65, -0.2, 0.25, 0.7].map(win),
+    right: [-0.65, -0.2, 0.25, 0.7].map(win),
+    gableWindow: { front: true, w: 0.1, h: 0.1, y: 0.05 },
+    chimney: { kind: 'pipe', x: -0.58, z: 0.5 },
+    tieBeams: [-0.7, -0.2, 0.3, 0.8], corners: 'boards',
+  }, (c: FurnishCtx) => {
+    const { I, back, left, right } = c;
+    // the low stage across the back: a plank platform with a step, the lectern, the flag, a table with the ledger and the ballot box
+    c.parts.add('wood_mid', box(1.0, 0.045, 0.34, 0, floor + 0.005, back + 0.17), 'interior');
+    c.parts.add('wood_dark', box(0.98, 0.012, 0.32, 0, floor + 0.05, back + 0.17), 'interior');
+    c.parts.add('wood_dark', box(0.2, 0.02, 0.05, 0.2, floor + 0.005, back + 0.36), 'interior');
+    I({ x: -0.18, z: back + 0.2, y: 0.05 }, a => { a('wood_dark', box(0.1, 0.17, 0.08, 0, 0, 0)); a('wood_mid', box(0.12, 0.012, 0.1, 0, 0.17, 0).rotateX(0.2)); });
+    I({ x: 0.28, z: back + 0.2, y: 0.05 }, a => Furniture.table(a, 1.6, 0.6));
+    c.C({ x: 0.22, z: back + 0.2, y: floor + 0.05 + 0.127 }, a => Clutter.openBook(a), 1);
+    c.C({ x: 0.36, z: back + 0.2, y: floor + 0.05 + 0.127 }, a => { a('wood_dark', box(0.05, 0.04, 0.05, 0, 0, 0)); a('iron', box(0.03, 0.003, 0.003, 0, 0.04, 0)); }, 1);
+    for (const sx of [-1, 1]) I({ x: 0.28 + sx * 0.2, z: back + 0.2, rot: Math.PI, y: 0.05 }, a => Furniture.chair(a), false);
+    // the flag on a pole at the left of the stage: seven red and white stripes and a blue canton
+    c.parts.add('wood_dark', cyl(0.007, 0.34, -0.43, floor + 0.05, back + 0.08, 6), 'decor');
+    c.parts.add('copper', new THREE.SphereGeometry(0.012, 6, 4).translate(-0.43, floor + 0.4, back + 0.08), 'decor');
+    for (let i = 0; i < 6; i++) c.parts.add(i % 2 ? 'linen' : 'paint_red', box(0.002, 0.02, 0.17, -0.43, floor + 0.36 - i * 0.02, back + 0.165), 'decor');
+    c.parts.add('quilt_blue', box(0.003, 0.06, 0.07, -0.43, floor + 0.3, back + 0.13), 'decor');
+    // rows of plank benches in two blocks with a center aisle to the stage
+    for (const z of [-0.45, -0.25, -0.05, 0.15, 0.35, 0.55]) for (const x of [-0.27, 0.27]) I({ x, z }, a => Furniture.bench(a, 1.7));
+    // the stove at the front left corner with its woodbox, a table of coffee and cups along the right wall, the notice board by the door
+    I({ x: left + 0.1, z: 0.62 }, a => Furniture.woodStove(a, 3.0, 0.01));
+    I({ x: left + 0.08, z: 0.35, rot: Math.PI / 2 }, a => Furniture.woodbox(a));
+    I({ x: right - 0.1, z: 0.45, rot: -Math.PI / 2 }, a => Furniture.table(a, 2.2, 0.7));
+    c.C({ x: right - 0.1, z: 0.4, y: floor + 0.127, rot: 0.3 }, a => Clutter.mug(a), 1);
+    c.C({ x: right - 0.1, z: 0.52, y: floor + 0.127 }, a => Clutter.mug(a, 'crockery'), 1);
+    c.C({ x: right - 0.1, z: 0.64, y: floor + 0.127 }, a => Clutter.bread(a), 0.9);
+    c.parts.add('wood_mid', box(0.01, 0.17, 0.26, right - 0.006, floor + 0.17, -0.35), 'decor');
+    c.C({ x: right - 0.002, z: -0.38, y: floor + 0.3, rot: -Math.PI / 2 }, a => Clutter.poster(a, 0.1 * 6, 0.16 * 6, 'poster_map'), 1);
+    c.C({ x: right - 0.002, z: -0.28, y: floor + 0.3, rot: -Math.PI / 2 }, a => Clutter.drawings(a), 1);
+    for (const z of [-0.45, 0.05, 0.55]) c.parts.add('lamp', box(0.04, 0.012, 0.04, 0, c.yE - 0.06, z), 'decor');
+    c.parts.add('iron', box(0.002, 0.07, 0.002, 0, c.yE - 0.03, 0.05), 'decor');
+    I({ x: 0, z: 0.82, rot: Math.PI }, a => Furniture.rug(a, 1.6, 0.9), false);
+  }, new Parts(seed), p => {
+    const hw = W / 2, hd = D / 2, pz = hd + porch;
+    // porch posts at the outer corners hold the run-out roof, a plank bench either side of the double door
+    for (const sx of [-1, 1]) {
+      p.add('trim', box(0.024, wallH + 0.005, 0.024, sx * (hw - 0.03), floor, pz - 0.03), 'decor');
+      p.add('wood_mid', box(0.22, 0.012, 0.045, sx * 0.4, floor + 0.075, hd + 0.05), 'decor');
+      for (const dx of [-0.09, 0.09]) p.add('wood_dark', box(0.012, 0.075, 0.04, sx * 0.4 + dx, floor, hd + 0.05), 'decor');
+    }
+    // the flagpole by the steps: a tall pole, a gold ball, a flag streaming in the wind
+    const fx = hw + 0.14, fz = pz - 0.04;
+    p.add('wood_dark', cyl(0.008, 0.9, fx, 0, fz, 6), 'decor');
+    p.add('copper', new THREE.SphereGeometry(0.014, 6, 4).translate(fx, 0.92, fz), 'decor');
+    for (let i = 0; i < 6; i++) p.add(i % 2 ? 'linen' : 'paint_red', box(0.2, 0.026, 0.003, fx + 0.1, 0.84 - i * 0.026, fz), 'decor');
+    p.add('quilt_blue', box(0.09, 0.078, 0.004, fx + 0.045, 0.84 - 0.026 + 0.0, fz + 0.001), 'decor');
+    p.collide({ x0: fx - 0.02, z0: fz - 0.02, x1: fx + 0.02, z1: fz + 0.02 });
+    // the notice board on two posts out front-left: a roofed board with papers pinned to it
+    const nx = -hw - 0.14, nz = pz - 0.02;
+    for (const dx of [-0.1, 0.1]) p.add('wood_dark', box(0.014, 0.26, 0.014, nx + dx, 0, nz), 'decor');
+    p.add('wood_mid', box(0.26, 0.17, 0.012, nx, 0.1, nz), 'decor');
+    p.add('wood_dark', box(0.3, 0.015, 0.06, nx, 0.275, nz), 'decor');
+    for (let i = 0; i < 4; i++) p.add(i % 2 ? 'linen' : 'straw', box(0.05, 0.06, 0.003, nx - 0.09 + i * 0.06, 0.13 + (i % 2) * 0.03, nz + 0.008).rotateZ(0.05 * (i - 1.5)), 'decor');
+    p.collide({ x0: nx - 0.14, z0: nz - 0.03, x1: nx + 0.14, z1: nz + 0.03 });
+    // a bell hung from a bracket over the door, and a stone step stone
+    p.add('iron', box(0.05, 0.008, 0.008, 0, floor + wallH - 0.02, pz - 0.01), 'decor');
+    p.add('copper', new THREE.CylinderGeometry(0.012, 0.024, 0.032, 10).translate(0, floor + wallH - 0.05, pz - 0.01), 'decor');
+    p.add('fieldstone', box(0.34, 0.012, 0.1, 0, 0, pz + 0.06), 'foundation');
+  });
+  group.userData.chimneyTop = chimneyTop;
+  group.userData.keep = ['frame', 'rafters'];
+  return group;
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// Clinic: 30 × 30 ft, a plain clapboard cottage with a porch ramp and a red cross sign; a waiting room, an exam room and a two-cot ward
+// ─────────────────────────────────────────────────────────────────────────
+
+function clinic(def: KitPieceDef, seed = 1): THREE.Group {
+  const W = def.cellsX * 0.5, D = def.cellsZ * 0.5;
+  const wallH = 0.4, floor = def.floorY, rise = 0.2, porch = def.porch;
+  const { group, chimneyTop } = buildGabled({
+    W, D, floor, wallH, wallT: 0.025, rise, eave: 0.05, gableOver: 0.04, porch,
+    foundation: 'fieldstone', floorMat: 'floorboards', outer: 'lap_white', inner: 'plaster' as KitMaterialId, roof: 'metal_roof', trim: 'trim',
+    front: [{ kind: 'door', at: 0.35, w: 0.18, h: 0.3 }, { kind: 'window', at: -0.35, w: 0.22, h: 0.2, sill: 0.1 }],
+    left: [{ kind: 'window', at: -0.2, w: 0.14, h: 0.18, sill: 0.12 }, { kind: 'window', at: 0.3, w: 0.14, h: 0.18, sill: 0.12 }],
+    right: [{ kind: 'window', at: -0.25, w: 0.12, h: 0.16, sill: 0.14 }, { kind: 'window', at: 0.3, w: 0.14, h: 0.18, sill: 0.12 }],
+    back: [{ kind: 'window', at: -0.25, w: 0.14, h: 0.18, sill: 0.12 }, { kind: 'window', at: 0.45, w: 0.12, h: 0.16, sill: 0.14 }],
+    chimney: { kind: 'pipe', x: 0.5, z: 0.25 },
+    tieBeams: [-0.3, 0.15], corners: 'boards',
+  }, (c: FurnishCtx) => {
+    const { I, left, right, back } = c;
+    const pz = -0.08, px = 0.2;                              // the partition lines: waiting room in front of pz; exam room left of px, ward right of it
+    c.partition(left, pz, right, pz, [{ at: 0.55, w: 0.14, sill: 0, h: 0.3 }], 'plaster' as KitMaterialId);
+    c.partition(px, back, px, pz, [{ at: 0.3, w: 0.14, sill: 0, h: 0.3 }], 'plaster' as KitMaterialId);
+    // waiting room: a bench along each side wall, a reception desk with the ledger and a mug, a scale, a plant, a notice, the stove by the door
+    I({ x: left + 0.06, z: 0.3, rot: Math.PI / 2 }, a => Furniture.bench(a, 1.4), false);
+    I({ x: left + 0.06, z: 0.05, rot: Math.PI / 2 }, a => Furniture.bench(a, 0.9), false);
+    I({ x: 0.15, z: pz + 0.08 }, a => { a('wood_dark', box(0.5, 0.17, 0.08, 0, 0, 0)); a('wood_mid', box(0.53, 0.012, 0.1, 0, 0.17, 0)); });
+    c.C({ x: 0.05, z: pz + 0.08, y: floor + 0.004 + 0.17 }, a => Clutter.openBook(a), 1);
+    c.C({ x: 0.25, z: pz + 0.08, y: floor + 0.004 + 0.17 }, a => Clutter.mug(a), 1);
+    I({ x: 0.15, z: pz + 0.2, rot: Math.PI }, a => Furniture.chair(a), false);
+    I({ x: right - 0.1, z: 0.45 }, a => Furniture.woodStove(a, 2.4, 0.01));
+    c.C({ x: left + 0.03, z: 0.55, rot: Math.PI / 2 }, a => Clutter.plant(a), 1);
+    c.C({ x: right - 0.002, z: 0.05, y: floor + 0.28, rot: -Math.PI / 2 }, a => Clutter.poster(a, 0.1 * 6, 0.14 * 6, 'poster_seeds'), 1);
+    // exam room: the table with a rolled sheet, a sink counter with a basin, a glass-fronted cabinet, a stool and an instrument tray
+    I({ x: -0.28, z: -0.28 }, a => {
+      a('steel', box(0.1, 0.01, 0.32, 0, 0.145, 0)); a('linen', box(0.095, 0.014, 0.3, 0, 0.155, 0)); a('linen', box(0.06, 0.02, 0.05, 0, 0.169, -0.12));
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) a('steel', box(0.01, 0.145, 0.01, sx * 0.04, 0, sz * 0.13));
+    });
+    I({ x: -0.42, z: back + 0.07, rot: 0 }, a => Furniture.counter(a, 1.6, 0.4, true));
+    I({ x: -0.05, z: back + 0.05 }, a => Furniture.shelfUnit(a, 0.9, 1.9, 'jars'));
+    I({ x: -0.13, z: -0.3, rot: Math.PI / 2 }, a => Furniture.stool(a), false);
+    c.C({ x: -0.06, z: -0.2, y: floor + 0.004 }, a => { a('steel', box(0.05, 0.006, 0.04, 0, 0.1, 0)); a('iron', box(0.004, 0.1, 0.004, -0.02, 0, -0.015)); a('iron', box(0.004, 0.1, 0.004, 0.02, 0, 0.015)); a('linen', box(0.04, 0.004, 0.03, 0, 0.106, 0)); }, 1);
+    c.C({ x: -0.42, z: back + 0.06, y: floor + 0.004 + 0.153 }, a => Clutter.sickTray(a), 1);
+    // the ward: two cots head to the back wall with a blanket each; the sick are put to bed in them
+    I({ x: px + 0.1, z: back + 0.18 }, a => { Furniture.single(a, 'quilt_blue'); sickSlot(a); });
+    I({ x: px + 0.31, z: back + 0.18 }, a => { Furniture.single(a, 'quilt_red'); sickSlot(a); });
+    c.C({ x: right - 0.03, z: back + 0.1, rot: -Math.PI / 2 }, a => Furniture.nightstand(a), 1);
+    for (const [x, z] of [[-0.25, 0.3], [0.2, -0.3], [0.0, 0.05]] as const) c.parts.add('lamp', box(0.04, 0.012, 0.04, x, c.yE - 0.05, z), 'decor');
+    // a red cross on the white wall over the reception desk
+    c.parts.add('paint_red', box(0.002, 0.07, 0.022, right - 0.003, floor + 0.3, 0.2), 'decor');
+    c.parts.add('paint_red', box(0.002, 0.022, 0.07, right - 0.003, floor + 0.3, 0.2), 'decor');
+  }, new Parts(seed), p => {
+    const hw = W / 2, hd = D / 2, pz = hd + porch;
+    // the porch ramp: a long slope down to the left of the steps, with a rail on its open side (a ramp for a stretcher or a chair)
+    const rampLen = 0.5, rise2 = floor, ang = Math.atan2(rise2, rampLen);
+    p.add('wood_mid', box(0.14, 0.012, Math.hypot(rampLen, rise2), 0, 0, 0).rotateX(-ang).translate(-hw + 0.08, rise2 / 2, pz - 0.0 + rampLen / 2 - 0.02), 'decor');
+    for (const t of [0.0, 0.5, 1.0]) p.add('wood_dark', box(0.012, 0.075 + rise2 * (1 - t), 0.012, -hw + 0.015, 0, pz + rampLen * t), 'decor');
+    p.add('wood_dark', box(0.01, 0.01, rampLen, -hw + 0.015, 0.075 + rise2 / 2, pz + rampLen / 2).rotateX(-ang * 0.5), 'decor');
+    p.collide({ x0: -hw - 0.01, z0: pz, x1: -hw + 0.17, z1: pz + rampLen });
+    // the roadside sign: a post with a white board and a red cross, a lantern under it that the night nurse lights
+    const sx = hw + 0.16, sz = pz - 0.04;
+    p.add('wood_dark', box(0.016, 0.34, 0.016, sx, 0, sz), 'decor');
+    p.add('wood_dark', box(0.1, 0.012, 0.012, sx - 0.05, 0.3, sz), 'decor');
+    p.add('linen', box(0.012, 0.13, 0.13, sx - 0.1, 0.2, sz), 'decor');
+    p.add('paint_red', box(0.014, 0.09, 0.028, sx - 0.1, 0.22, sz), 'decor');
+    p.add('paint_red', box(0.014, 0.028, 0.09, sx - 0.1, 0.22, sz), 'decor');
+    p.add('lamp', box(0.024, 0.036, 0.024, sx - 0.1, 0.164, sz), 'decor');
+    p.collide({ x0: sx - 0.02, z0: sz - 0.02, x1: sx + 0.02, z1: sz + 0.02 });
+    // a rain barrel at the corner and a bundle of firewood under the eave
+    p.add('wood_dark', new THREE.CylinderGeometry(0.03, 0.026, 0.07, 10).translate(hw + 0.04, 0.035, -hd + 0.2), 'decor');
+    p.add('iron', new THREE.TorusGeometry(0.029, 0.002, 4, 12).rotateX(Math.PI / 2).translate(hw + 0.04, 0.05, -hd + 0.2), 'decor');
+    p.add('fieldstone', box(0.2, 0.012, 0.1, 0.35, 0, pz + 0.06), 'foundation');
+  });
+  group.userData.chimneyTop = chimneyTop;
+  group.userData.keep = ['frame', 'rafters'];
+  return group;
+}
+
+export const CIVIC_BUILDERS: Record<string, (def: KitPieceDef, seed?: number) => THREE.Group> = { schoolroom, grain_mill: grainMill, trade_post: tradePost, meeting_hall: meetingHall, clinic };
