@@ -6,7 +6,7 @@
 import { useState } from 'react';
 import { useGameStore } from '../store/gameStore';
 import { stageNow, styleNow, STAGE_NAME, STYLE_NAME } from '../sim/settlement';
-import { atVoteStage, RULE_IDS, RULES, rulesOf, tally, voteProblem, voters } from '../sim/rules';
+import { atVoteStage, formOf, RULE_IDS, RULES, rulesOf, tally, voteProblem, voters } from '../sim/rules';
 import { Hint, Note, Row, Section } from './hud/common';
 import { DIM } from './hud/style';
 
@@ -23,7 +23,7 @@ export function HouseRulesPanel() {
     <Section title="House rules">
       <div data-testid="house-rules">
         <Row label="The place" value={`${STAGE_NAME[stage]}${style ? `, run as a ${STYLE_NAME[style]}` : ''}`} />
-        <Row label="Who votes" value={`${voters(game).length} grown residents`} title="Everyone grown who lives here, newcomers included. A majority carries it." />
+        <Row label="Who decides" value={formOf(game) === 'vote' ? `${voters(game).length} grown residents vote` : formOf(game) === 'head' ? 'the head, by decree' : 'the council'} title="Under the whole-table form everyone grown votes, newcomers included, and a majority carries it. Change the form in the card below." />
         {RULE_IDS.map(id => {
           const def = RULES[id], cur = def.options.find(o => o.id === R.adopted[id])!;
           return <div key={id} style={{ margin: '5px 0' }}>
@@ -31,7 +31,7 @@ export function HouseRulesPanel() {
             <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
               {def.options.filter(o => o.id !== cur.id).map(o => {
                 const why = voteProblem(game, id, o.id), t = !why ? tally(game, id, o.id) : null;
-                return <button key={o.id} style={{ ...btn(), opacity: why ? 0.5 : 1 }} disabled={!!why} title={why ?? `${o.blurb} Likely: ${t!.yes} for, ${t!.no} against.`} onClick={() => setSaid(g.callRuleVote(id, o.id))}>Vote: {o.name}</button>;
+                return <button key={o.id} style={{ ...btn(), opacity: why ? 0.5 : 1 }} disabled={!!why} title={why ?? `${o.blurb} Likely: ${t!.yes} for, ${t!.no} against${formOf(game) === 'vote' ? '' : ' at the whole table; ' + (formOf(game) === 'head' ? 'the head decides' : 'the council decides')}.`} onClick={() => setSaid(g.callRuleVote(id, o.id))}>{formOf(game) === 'head' ? 'Decree' : 'Vote'}: {o.name}</button>;
               })}
             </div>
           </div>;

@@ -333,7 +333,7 @@ export function stayOptions(s: GameState, e: Pick<Encounter, 'people' | 'extras'
   {
     const f = Math.round(plan.night.lowF);
     out.push({ kind: 'tent', label: 'A tent for now', off: null,
-      line: `Free, today · ${Math.ceil(n / TENT_SEATS)} tent${n > TENT_SEATS ? 's' : ''} in the yard · ${f >= 50 ? 'fine this time of year' : f >= 32 ? 'cold nights' : 'too cold: do not'}`,
+      line: `Free, today · ${Math.ceil(n / TENT_SEATS)} tent${n > TENT_SEATS ? 's' : ''} in the yard · ${f >= 50 ? 'fine this time of year' : f >= 32 ? 'cold nights' : 'too cold for a tent: pick another way'}`,
       tip: `They pitch a tent in the yard (lows around ${f}°F tonight). It is free and does not use a bed; storms and cold nights are hard on it, and a stove-heated wall tent is better than a camping tent.` });
   }
   return out;

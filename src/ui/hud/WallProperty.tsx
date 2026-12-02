@@ -57,7 +57,7 @@ export function WallProperty() {
       <button style={{ ...btn(), padding: '1px 7px' }} onClick={() => setOpen(false)}>{laid ? 'Done' : 'Close'}</button>
     </div>
     {laid ? <>
-      <Note tone="good">Laid out. The family builds it as the materials come in; the Defense tab's "Property line closed" check turns green when it is done.</Note>
+      <Note tone="good">Laid out. The family builds it as the materials come in; the Defense tab's "Property line" check turns green when it is done.</Note>
       {need.length > 0 && <PlansOrderButton lines={need} />}
     </> : <>
       <Note>One wall type for the whole line, or around a compound of the shape you pick. Pick it; the plan below updates.</Note>
