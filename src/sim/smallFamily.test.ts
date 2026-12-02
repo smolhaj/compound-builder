@@ -77,6 +77,35 @@ describe('small family casualty cap', () => {
   });
 });
 
+describe('a couple is not ended by one raid (Standard)', () => {
+  const adultsDead = (g: GameState) => g.people.filter((p, i) => !p.kid && g.personState[i].needs.died != null).length;
+  it('a wipe event leaves one of two adults alive, hurt but nursable', () => {
+    for (let seed = 1; seed <= 6; seed++) {
+      const g = small(seed, 'standard');
+      applyCasualties(g, kill(g));
+      expect(adultsDead(g)).toBe(1);
+      const i = g.people.findIndex((p, k) => !p.kid && g.personState[k].needs.died == null);
+      expect(g.personState[i].needs.health).toBeGreaterThanOrEqual(50);
+    }
+  });
+  it('the one left is spared by the next raid for four months, then not', () => {
+    const g = small(2, 'standard');
+    applyCasualties(g, kill(g));
+    expect(adultsDead(g)).toBe(1);
+    g.clock.t += 60;
+    applyCasualties(g, kill(g));
+    expect(adultsDead(g)).toBe(1);
+    g.clock.t += 200;
+    applyCasualties(g, kill(g));
+    expect(adultsDead(g)).toBe(2);
+  });
+  it('Hardcore has no such mercy', () => {
+    const g = small(2, 'hardcore');
+    applyCasualties(g, kill(g));
+    expect(adultsDead(g)).toBe(2);
+  });
+});
+
 describe('take cover and send for help', () => {
   it('is offered to a small family for a crew, and nobody dies choosing it', () => {
     for (let seed = 1; seed <= 8; seed++) for (const diff of ['cozy', 'standard', 'hardcore'] as const) {
