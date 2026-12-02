@@ -47,7 +47,7 @@ export function useRunAct(showProjects: () => void): { run: (a: SuggestionAct) =
     else if (a.type === 'rent') { const q = rentalQuote(game, a.kind); guard(q.upfront + q.nightly, () => { const why = g.money(d => startRental(d, a.kind)); if (why) setNote(`Could not rent it: ${why}.`); }); }
     else if (a.type === 'rush') { const st = game.structures.find(x => x.id === a.id), q = st ? rushQuote(game, st) : null; guard(q?.fee ?? 0, () => { const why = g.money(d => rushPermit(d, a.id)); if (why) setNote(`Could not rush it: ${why}.`); }); }
     else if (a.type === 'shop') g.openShop(true, a.tab);
-    else if (a.type === 'open') { if (a.right === 'utilities' && game.dome?.lockdown && game.dome.alarm !== 'ok') useDrawerStore.getState().setPage('utilities', 'dome'); g.focusHud({ right: a.right, ...(a.supplies ? { supplies: a.supplies } : {}) }); }
+    else if (a.type === 'open') { if (a.right === 'utilities' && game.dome?.lockdown && game.dome.alarm !== 'ok') useDrawerStore.getState().setPage('utilities', 'dome'); else if (a.page) useDrawerStore.getState().setPage(a.right, a.page); g.focusHud({ right: a.right, ...(a.supplies ? { supplies: a.supplies } : {}) }); }
     else if (a.type === 'restDay') { const why = g.daily(d => takeRestDay(d)); if (why) setNote(why); }
     else if (a.type === 'quarantine') { const why = g.daily(d => setQuarantine(d, a.on)); if (why) setNote(why); }
     else if (a.type === 'fx') { const said = g.fxChoice(a.choice); if (said) setNote(said); }

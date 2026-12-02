@@ -214,7 +214,7 @@ export async function play(A) {
       for (let i = 0; i < 60; i++) {
         const c = await page.evaluate(() => { const gs = window.__cb.game.getState(), g = gs.game; return { p: !!g.gate.pending, cs: gs.cutscene?.phase ?? null, a: !!g.gate.aftermath, c: !!g.gate.card }; });
         if (!c.p && !c.cs && !c.a && !c.c) return;
-        const stance = [/^Give notice and move in/, /^Open the house/, /^Hide/, /^Parley/, /^Trade/, /^Warn off/, /^Take them in/, /^Turn them away/, /^Defend/];
+        const stance = [/^Give notice and move in/, /^Open the house/, /^Hide(?! panels)/, /^Parley/, /^Trade/, /^Warn off/, /^Take them in/, /^Turn them away/, /^Defend/];
         let hit = false;
         if (c.cs === 'playing') { hit = await click(/^Skip( scene| all)?$/) || await click(/^(Continue|Stay the course)/); }
         else if (c.cs === 'aftermath') hit = await click(/Pick up the pieces|See to the drive/);
@@ -263,7 +263,9 @@ export async function play(A) {
     stage('geometry');
     // ---- every tab / window / overlay / camera mode
     const press = async (name, opt = {}) => {
-      const b = page.getByRole('button', { name, exact: opt.exact ?? true }).first();
+      // the bottom bar's buttons are labeled 'Title (K)', so an exact name also matches that form
+      const nm = (opt.exact ?? true) && typeof name === 'string' ? new RegExp('^' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '( \\(.\\))?$') : name;
+      const b = page.getByRole('button', { name: nm, exact: nm === name ? (opt.exact ?? true) : undefined }).first();
       if (!(await b.count())) { bug('ui', `button not found: ${name}`); return false; }
       const t = Date.now();
       await b.click({ timeout: 5000 }).catch(e => bug('ui', `click ${name}: ${e.message.slice(0, 80)}`));

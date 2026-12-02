@@ -26,7 +26,7 @@ export async function play(A) {
   await frameCamp(); await page.evaluate(() => { window.__cb.cam.radius = 90; }); await shot('sprawl');
   const t = await page.evaluate(() => { const G = window.__cb.game; const a = performance.now(); G.getState().advance(30); return performance.now() - a; });
   note('advance 30d with ' + res.structs + ' structures: ' + Math.round(t) + 'ms'); if (t > 20000) issue('perf: 30 days took ' + Math.round(t) + 'ms with huge structure count');
-  const s = await run({ until: x => x.day >= 365 * 4.5, policy: { stance: () => [/^Open the house/, /^Take them in/, /^Defend/, /^Parley/, /^Hide/], shotGate: () => false }, step: 14, label: 'god5y', hook: async (s, it) => { if (it % 10 === 0) note(`day ${s.day} $${s.money} people ${s.people} alive ${s.alive}`); if (s.money < 1000) issue('god money low ' + s.money); } });
+  const s = await run({ until: x => x.day >= 365 * 4.5, policy: { stance: () => [/^Open the house/, /^Take them in/, /^Defend/, /^Parley/, /^Hide(?! panels)/], shotGate: () => false }, step: 14, label: 'god5y', hook: async (s, it) => { if (it % 10 === 0) note(`day ${s.day} $${s.money} people ${s.people} alive ${s.alive}`); if (s.money < 1000) issue('god money low ' + s.money); } });
   note('god end ' + JSON.stringify(s)); await scanText('god end'); await frameCamp(); await shot('five-years');
   const rt = await realTime(20, 3); note('realtime at scale ' + JSON.stringify(rt));
   if (rt.ms / rt.frames > 150) issue('perf: ' + Math.round(rt.ms / rt.frames) + ' ms per tick at huge scale');
