@@ -70,3 +70,21 @@ export function crewNudge(s: GameState): CrewNudge | null {
     why: `Building it yourselves would take ${eta(familyWeeks)}. A crew of four works every weekday and you pay only for the hours they work; the family keeps farming and fixing up the place.${partial ? ' The account covers most of the bill now. If it runs low the crew goes home and the family finishes the rest.' : ''} ${lines.length ? 'One tap orders the materials and hires them; they start when the delivery lands.' : 'The materials are in.'} ${tents > 0 ? 'Or keep building it yourselves and put up tents now so nobody sleeps outside in the meantime.' : 'Or keep building it yourselves: the beds you have will do for now.'}`,
   };
 }
+
+/** The food structures the Food row is waiting on (a garden is the first one a family stakes). */
+const FOOD_KINDS = ['garden', 'field', 'greenhouse', 'polytunnel', 'orchard'];
+
+/**
+ * The same hire-a-crew step for the first unfinished food project (balance 2026-12: a fulltime family sat on a half-built garden for a year with
+ * $40,000 idle and starved after the collapse). Null when the family would finish it within CREW_NUDGE_WEEKS, a crew is on it, or the cash falls short.
+ */
+export function foodCrewNudge(s: GameState): { id: string; usd: number; weeks: number; lines: OrderLine[] } | null {
+  if (s.weekend?.mode === 'split') return null;
+  const st = s.structures.find(x => FOOD_KINDS.includes(x.kind) && !isFinished(x) && !x.unplaced && !x.pre && !(s.crews ?? []).some(c => c.target === x.id));
+  if (!st) return null;
+  const familyWeeks = weeksUntil(s, st.id, paceOf(s));
+  if (familyWeeks !== null && familyWeeks <= CREW_NUDGE_WEEKS) return null;
+  const q = crewQuote(st), lines = structureNeedLines(s, st), mats = orderCost(lines, prices(s));
+  if (crewProblem(s, st) || s.money < mats + q.usd * CREW_NUDGE_SHARE + CREW_NUDGE_SLACK) return null;
+  return { id: st.id, usd: lines.length ? q.usd + mats : q.usd, weeks: q.weeks, lines };
+}

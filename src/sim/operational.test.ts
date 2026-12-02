@@ -39,3 +39,17 @@ describe('the operational checklist', () => {
     }
   });
 });
+
+describe('the Food row with a garden and a thin shelf', () => {
+  it('does not tick on a finished garden alone when under a month is put by, and offers the shelf', () => {
+    const g = fresh();
+    done(g, 'garden').stage = 99;
+    g.stock.fresh = g.stock.frozen = g.stock.canned = g.stock.staples = 0; g.stock.staples = 0.3; g.money = 50_000;
+    const row = operational(g).find(i => i.id === 'food')!;
+    expect(row.done).toBe(false);
+    expect(row.line).toMatch(/^Growing, but only \d+ days? on hand/);
+    expect(row.act?.act).toEqual({ type: 'shop', tab: 'food' });
+    g.stock.staples = 4;   // about a month for four
+    expect(operational(g).find(i => i.id === 'food')!.done).toBe(true);
+  });
+});
