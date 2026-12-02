@@ -21,6 +21,19 @@ export function pluralize(n: number | string, one: string, many?: string): strin
   return `${typeof n === 'string' ? n : fmtCount(n)} ${Number(n) === 1 ? one : many ?? pluralOf(one)}`;
 }
 
+/** The singular of a counted phrase written in the plural ("cans of food" -> "can of food", "med kits" -> "med kit", "sheep" -> "sheep"): the head noun before " of ", else the last word. */
+export function singularPhrase(many: string): string {
+  const at = many.indexOf(' of '), head = at >= 0 ? many.slice(0, at) : many, tail = at >= 0 ? many.slice(at) : '';
+  const i = head.lastIndexOf(' ') + 1, w = head.slice(i);
+  const one = /ies$/i.test(w) ? w.slice(0, -3) + 'y' : /(ss|us)$/i.test(w) || !/s$/i.test(w) ? w : /(ches|shes|xes|zes|sses)$/i.test(w) ? w.slice(0, -2) : w.slice(0, -1);
+  return head.slice(0, i) + one + tail;
+}
+
+/** "1 can of food", "3 cans of food": the count with the phrase in its singular when it is exactly 1 (`many` is the plural phrase). */
+export function countOf(n: number, many: string): string {
+  return `${fmtCount(n)} ${n === 1 ? singularPhrase(many) : many}`;
+}
+
 /** Just the noun that goes with `n` ("day" / "days"), for strings that format the number their own way. */
 export function nounFor(n: number, one: string, many?: string): string {
   return n === 1 ? one : many ?? pluralOf(one);

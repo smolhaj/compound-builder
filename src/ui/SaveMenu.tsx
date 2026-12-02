@@ -8,7 +8,7 @@ import type { GameState } from '../sim/state';
 import { DIM, LINE, TONE, btn, panel } from './hud/style';
 
 /** Top-bar "Save" button: a small menu with Export save / Import save (a one-line message on a bad file, a confirm before replacing). */
-export function SaveMenu() {
+export function SaveMenu({ align = 'left' }: { align?: 'left' | 'right' } = {}) {
   const [open, setOpen] = useState(false);
   const [warn, setWarn] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -43,7 +43,7 @@ export function SaveMenu() {
   return (
     <span style={{ position: 'relative' }}>
       <button style={btn(open)} title="Export or import a save file" onClick={() => open ? close() : setOpen(true)}>Save</button>
-      {open && <div style={{ ...panel, position: 'absolute', top: 'calc(100% + 8px)', left: 0, width: 190, display: 'flex', flexDirection: 'column', gap: 6, whiteSpace: 'normal', background: 'rgba(20,22,18,0.95)', border: `1px solid ${LINE}` }}>
+      {open && <div style={{ ...panel, position: 'absolute', top: 'calc(100% + 8px)', [align]: 0, width: 190, display: 'flex', flexDirection: 'column', gap: 6, whiteSpace: 'normal', background: '#141612', border: `1px solid ${LINE}`, zIndex: 5 }}>
         {incoming ? <>
           <span>Replace this game with the {incoming.lineage.family} save?</span>
           {warn && <span style={{ color: TONE.warn, fontSize: 12 }}>{warn}</span>}

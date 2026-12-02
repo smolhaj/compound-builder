@@ -2,7 +2,7 @@ import { playWith } from './playQa.generic.mjs';
 /** Sweep 7: weekender, then bug-out or move in. */
 export async function play(A) {
   const { page, note, click, shot, issue } = A;
-  const policy = { stance: c => c.pendKind === 'arrival' || c.pendKind === 'refugees' ? [/^Send them on/, /^Turn them away/] : [/^Open the house/, /^Defend/, /^Hide/, /^Parley/, /^Warn off/], shotGate: r => r <= 2 };
+  const policy = { stance: c => c.pendKind === 'arrival' || c.pendKind === 'refugees' ? [/^Send them on/, /^Turn them away/] : [/^Open the house/, /^Defend/, /^Hide(?! panels)/, /^Parley/, /^Warn off/], shotGate: r => r <= 2 };
   const moveIn = async () => {
     await click(/^Family$/); await page.waitForTimeout(300);
     const t = await page.evaluate(() => document.body.innerText); note('FAMILY TAB: ' + t.replace(/\n+/g, ' | ').slice(0, 700));

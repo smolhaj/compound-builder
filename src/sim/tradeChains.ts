@@ -24,7 +24,7 @@
  * At most three routes, a day's run per recipe at most `DAY_CAP`. Pure and seeded; no random draw at all for a run with no
  * routes, so a run that never opens the panel plays exactly as before.
  */
-import { familyLabel } from './words';
+import { familyLabel, countOf } from './words';
 import { barterPrices, move, moneyWorks, SPARE_PER_MEMBER, type StockGood } from './barter';
 import { SPARE, SWAP_DAYS } from './neighborTrade';
 import type { Neighbor, NeighborKind } from './encounters';
@@ -391,7 +391,7 @@ function pay(s: GameState, n: Neighbor, g: Sellable, q: number): { text: string;
   const pg = payGood(s, n), price = barterPrices(s)[pg];
   const units = Math.max(1, Math.round(dollars / Math.max(0.01, price) * 10) / 10);
   move(s, pg, units);
-  return { text: `${units} ${PAY_NAME[pg]}`, dollars };
+  return { text: countOf(units, PAY_NAME[pg]), dollars };
 }
 const PAY_NAME: Record<StockGood, string> = { fresh: 'baskets of fresh food', frozen: 'packs of freezer meat', canned: 'cases of canned food', staples: 'sacks of staples', fuel: 'cans of fuel', firewood: 'face cords of firewood', meds: 'med kits', seed: 'seed lots', hygiene: 'hygiene kits' };
 
@@ -463,7 +463,7 @@ export function buy(s: GameState, nid: string): string {
   move(s, o.good, o.qty);
   chainsOf(s).bought[nid] = dayIndex(s.clock.t);
   n.disposition = Math.min(100, n.disposition + 0.5);
-  return `You bought ${o.qty} ${PAY_NAME[o.good]} from ${word(n)} for $${Math.round(o.cost).toLocaleString('en-US')}.`;
+  return `You bought ${countOf(o.qty, PAY_NAME[o.good])} from ${word(n)} for $${Math.round(o.cost).toLocaleString('en-US')}.`;
 }
 
 // ─────────────────────────────────────────────────────────────────────────

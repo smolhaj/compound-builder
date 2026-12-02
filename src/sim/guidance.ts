@@ -188,7 +188,7 @@ export type SuggestionAct =
   | { type: 'focus'; id: string }
   /** Hire the contractor for the gravel drive (or the power line). */
   | { type: 'hookup'; what: 'drive' | 'power' }
-  | { type: 'open'; right: 'family' | 'supplies' | 'utilities' | 'land' | 'defense' | 'outside' | 'chronicle'; supplies?: 'stores' | 'farm' }
+  | { type: 'open'; right: 'family' | 'supplies' | 'utilities' | 'land' | 'defense' | 'outside' | 'chronicle'; supplies?: 'stores' | 'farm'; /** The drawer page to land on (layout A sub-pages, e.g. Utilities: power, water). */ page?: string }
   | { type: 'moveIn' }
   /** Stake the priced closed wall round the homes (sim/closeRing.ts). */
   | { type: 'ringWall' }
