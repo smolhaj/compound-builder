@@ -153,12 +153,12 @@ describe('people who leave', () => {
 });
 
 describe('save and live run', () => {
-  it('migrates 125 to 126 with nothing added', () => {
+  it('migrates 126 to 127 with nothing added', () => {
     const s = hamlet();
-    const old = { ...structuredClone(s), version: 125 } as unknown as Record<string, unknown>;
+    const old = { ...structuredClone(s), version: 126 } as unknown as Record<string, unknown>;
     delete old.governance;
     const m = migrate(old);
-    expect(m.version).toBeGreaterThanOrEqual(126);
+    expect(m.version).toBeGreaterThanOrEqual(127);
     expect(m.governance).toBeUndefined();
   });
   it('a hamlet runs 120 days under every form without NaN or a stuck state', () => {

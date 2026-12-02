@@ -8,15 +8,16 @@
 > - Flow: extra labor hours, no overlay (`sim/flow.ts`; DECISIONS 2026-11-04; the GDS no longer lists an overlay).
 > - Shade overlay and radiation readout in Blueprint (#263); photo capture with an album and the chronicle (#266).
 > - Governance: house rules, forms of government (head, council, vote), factions and people who leave are built (`sim/rules.ts`, `sim/governance.ts`, DECISIONS 2026-12-02).
+> - Hunger (2026-12-02): the Food row wants a month put by, offers the shelf and a crew for a half-built planting (`sim/operational.ts`, `sim/crewNudge.ts` `foodCrewNudge`), a second famine plan in a year (`sim/survivalCards.ts`); measured in `docs/BALANCE_2026-12.md` section 10 (Standard wipes 31 to 22 of 120, hunger wipes 10 to 7). The walled-bot hide stays open: not added (nothing a person builds cannot be overrun), gap not reproduced on 40 games.
 > - Neighbors and strangers can join (#87); radiation sickness and real thirst (#260).
 > - Growth unlocks civic buildings: the Schoolroom, Grain mill and Trade post exist as kit pieces (`game/buildkit/civicBuildings.ts`, `sim/buildCatalog.ts`; DECISIONS 2026-12-01). There is still no meeting-hall or clinic kit.
 > - Settlement stage and play style now sit under a goal ladder: peace-year projects, Established (12 years) and Founded (20 years, two generations) with a legacy card (`sim/peaceProjects.ts`, `sim/founded.ts`).
 > - Domes and the arcology (GDS section 8 mentions only "environment"): built as a full system, `sim/dome/` and `docs/DOME_COMPOUND.md`; climate disasters runaway heat and ice age.
 > - Neighbor trade, favor ledger and production chains (`sim/neighborLedger.ts`, `sim/tradeChains.ts`) cover the GDS people-and-world trade lines.
 >
+> **Built 2026-12-02 (save v126):** room assignment inside a house (`assignRooms` in `sim/quarters.ts`, Family, Quarters, Bedrooms), district zoning with HOA covenants (`sim/zoning.ts`), a meeting hall and a clinic (`game/buildkit/civicBuildings.ts`, `sim/civic.ts`).
+>
 > **Still open (checked against main)**
-> - Room assignment inside a house: no general assigner (`sim/quarters.ts` roles only).
-> - District zoning: no zoning module (`sim/rings.ts` and `sim/roadPlan.ts` only).
 > - Visibility and threat rising with size by stage: people count feeds `sim/opsec.ts` and raid size, not the stage label.
 > - Absorbing neighbors: deliberately deferred with the land ladder (DECISIONS 2026-12-02 "Governance"); a household whose place fell can already ask to settle.
 > - Run-level medical-dependency draw (insulin, oxygen): not built, not planned (owner decision 2026-11-12).
@@ -64,7 +65,7 @@ Checked `COMPOUND_BUILDER_GDS.md` against the code at origin/main (save v78). Ea
 | Land: listings, slope, water table, soil, sun, trees, road, distance | done | `sim/site.ts`, `sim/lotListing.ts`, `sim/lots.ts` |
 | Tile grid plus freeform walls, trenches, planting beds | done | `game/PlacementTool.ts`, `game/PerimeterTool.ts` |
 | Foundation, walls, roof, interior stages with material choice | done | `sim/blueprints.ts`, `sim/housingStyles.ts` |
-| Rooms inside buildings (kitchen, pantry, infirmary, radio room, safe room) | partial | sick bay and guards' quarters roles (`sim/quarters.ts`), safe room (`sim/houseHardening.ts`), bunker modules; no general room-assignment inside a house |
+| Rooms inside buildings (kitchen, pantry, infirmary, radio room, safe room) | done (bedrooms added 2026-12-02) | bedrooms: `assignRooms` and `setRoom` in `sim/quarters.ts`, `bedrooms()` in `sim/housing.ts`, Family, Quarters, Bedrooms (`ui/QuartersPanel.tsx`), tests `sim/bedrooms.test.ts`; sick bay and guards' quarters roles (`sim/quarters.ts`), safe room (`sim/houseHardening.ts`), bunker modules, clinic cots (`game/buildkit/civicBuildings.ts`) |
 | Underground layer, separate view | done | `sim/bunkerLife.ts`, Underground button (U) |
 | Material stats (cost, time, durability, protection, insulation, fire, beauty...) | done | `sim/housingStyles.ts`, `sim/materials.ts` |
 | Materials age and weather visibly | done | `game/atmosphere/aging.ts` |
@@ -115,9 +116,9 @@ Checked `COMPOUND_BUILDER_GDS.md` against the code at origin/main (save v78). Ea
 |---|---|---|
 | Arrivals of all five kinds | done | `sim/newcomers.ts`, `sim/encounters.ts` |
 | Intake dossier with hidden traits, 5 options | done | `ui/GateCard.tsx`, `sim/trial.ts`, `sim/gateVetting.ts` |
-| Growth unlocks projects, housing, latrines, hall, school, clinic, market | partial | housing and quarters done (`sim/quarters.ts`); no meeting hall, school building or market building kits |
+| Growth unlocks projects, housing, latrines, hall, school, clinic, market | partial | housing and quarters done (`sim/quarters.ts`); meeting hall and clinic built 2026-12-02 (`game/buildkit/civicBuildings.ts`, `sim/civic.ts`, `sim/civic.test.ts`); schoolroom and trade post exist; no market building kit |
 | Settlement stages homestead, compound, hamlet, walled village, small town | **missing -> built here** | `sim/settlement.ts` (derived label), HUD chip |
-| Districts (residential, fields, workshops, defense ring) and roads | partial | roads and rings exist (`sim/rings.ts`, `sim/roadPlan.ts`); no district zoning |
+| Districts (residential, fields, workshops, defense ring) and roads | done (zoning added 2026-12-02) | roads and rings (`sim/rings.ts`, `sim/roadPlan.ts`); district zoning and HOA covenants judge what you build and where, and move neighbor opinion (`sim/zoning.ts`, `sim/zoning.test.ts`, Compound Board line, stake-out note); nothing is forbidden |
 | Visibility and threat rise with size | partial | people count feeds `sim/opsec.ts` and raid size; not tied to stage |
 | Governance: patriarch / council / vote, factions, rules, people who leave | done | house-rule votes (`sim/rules.ts`), forms of government, two faction lines and restless people who leave with supplies (`sim/governance.ts`, `ui/GovernancePanel.tsx`, `sim/governance.test.ts`, card bot `govTurn`); only extra rules like the good cabin stay future |
 | Neighbor reputation, alliance, militia, absorb | partial | pact, alliance, shared watch done; absorbing a standing homestead deliberately deferred with the land ladder (DECISIONS 2026-12-02 "Governance") |

@@ -30,6 +30,8 @@ export const ROLE_HINT: Record<QuartersRole, string> = {
 export interface QuartersState {
   /** Structure id → its role (at most one sick bay and one guards’ quarters). */
   roles: Record<string, QuartersRole>;
+  /** Player's choice of bedroom: person id → the building and the bedroom (0-based) they were put in. Absent = the game assigns (see `assignRooms`). */
+  rooms?: Record<string, { where: string; room: number }>;
 }
 export const newQuarters = (): QuartersState => ({ roles: {} });
 export function quartersOf(s: GameState): QuartersState { s.quarters ??= newQuarters(); return s.quarters; }
@@ -147,7 +149,7 @@ export function sickbayHomes(sickIds: readonly string[], sickbay: Home | null, t
 // ── Morale and sleep ───────────────────────────────────────────────────────
 
 /** Where one person sleeps tonight, as far as quarters are concerned. */
-export interface Place { id: string; where: string | null; kind: string }
+export interface Place { id: string; where: string | null; kind: string; /** Bedroom in that building (0-based), when rooms are worked out (`assignRooms`). */ room?: number }
 const ROOF_SHARED = new Set(['bunk', 'couch', 'floor']);
 
 export interface QuartersFx { morale: number; tired: number; note: string }
@@ -172,7 +174,9 @@ export function crowdingFx(places: readonly Place[], people: readonly Person[], 
       const p = pById.get(pl.id);
       if (!p || p.age <= 7) continue;
       let m = 0, why = '';
-      if (houses.size > 1) { m += ROOF_SHARED.has(pl.kind) ? Q.shareRoom : Q.shareRoof; why = ROOF_SHARED.has(pl.kind) ? 'sharing a room with another household' : 'sharing the house with another household'; }
+      // a bedroom shared with another household is as bad as a bunk or a couch; a house shared but a door of your own is the milder cost
+      const roomShared = pl.room !== undefined && here.some(o => o.id !== pl.id && o.room === pl.room && hOf.get(o.id) !== hOf.get(pl.id));
+      if (houses.size > 1) { const room = ROOF_SHARED.has(pl.kind) || roomShared; m += room ? Q.shareRoom : Q.shareRoof; why = room ? 'sharing a room with another household' : 'sharing the house with another household'; }
       if (over > 0) { m -= Math.min(Q.crowdCap, over * Q.crowd); why = why ? `${why}, crowded` : 'crowded'; }
       m = Math.max(-Q.moraleCap, m);
       if (m < -1e-9) out.set(pl.id, { morale: m, tired: Math.min(Q.tiredCap, -m * Q.tiredPerPoint), note: why });
@@ -181,12 +185,108 @@ export function crowdingFx(places: readonly Place[], people: readonly Person[], 
   return out;
 }
 
+// ── Bedrooms ───────────────────────────────────────────────────────────────
+
+/** Bed space one bedroom holds (a double, or a pair of singles, and a cot for a little one). */
+export const ROOM_SPACE = 2.5;
+/** Bedrooms in a home of this many beds: a couple to a room, never fewer than one. */
+export const bedroomCount = (beds: number): number => Math.max(1, Math.ceil(beds / 2));
+/** "Main bedroom", "Bedroom 2", ... */
+export const roomName = (i: number): string => (i === 0 ? 'Main bedroom' : `Bedroom ${i + 1}`);
+
+export interface Sleeper { person: Person; where: string; /** Down with something that spreads. */ sick?: boolean }
+export interface RoomPlan {
+  /** Person id → the building and bedroom. */
+  of: Map<string, { where: string; room: number }>;
+  /** Building id → people in each bedroom (index = bedroom). */
+  byHome: Map<string, Person[][]>;
+}
+
+/**
+ * Who sleeps in which bedroom of each house. Chosen rooms (`quarters.rooms`, the player's override) are kept when they still point at the
+ * same building and a bedroom it has. The rest are placed household by household, elders and little ones first: a household takes the
+ * emptiest-first bedroom that holds all of it, else it is split by couples and parents with their young children; two households do not share
+ * a bedroom while another is empty. A person with something that spreads gets a spare bedroom to themselves when the house has one.
+ * Deterministic, pure.
+ */
+export function assignRooms(sleepers: readonly Sleeper[], beds: ReadonlyMap<string, number>, chosen: Readonly<Record<string, { where: string; room: number }>> = {}): RoomPlan {
+  const of = new Map<string, { where: string; room: number }>(), byHome = new Map<string, Person[][]>();
+  const homes = new Map<string, Sleeper[]>();
+  for (const x of sleepers) (homes.get(x.where) ?? homes.set(x.where, []).get(x.where)!).push(x);
+  const people = sleepers.map(x => x.person);
+  const hOf = new Map<string, string>();
+  for (const h of householdsOf(people)) for (const m of h.members) hOf.set(m.id, h.id);
+  for (const [where, here] of homes) {
+    const n = bedroomCount(beds.get(where) ?? Math.ceil(here.length / 1));
+    const rooms: Person[][] = Array.from({ length: n }, () => []);
+    const used = (r: number) => rooms[r].reduce((a, p) => a + bedSpace(p), 0);
+    const put = (p: Person, r: number) => { rooms[r].push(p); of.set(p.id, { where, room: r }); };
+    const left: Sleeper[] = [];
+    for (const x of here) { const c = chosen[x.person.id]; if (c && c.where === where && c.room >= 0 && c.room < n) put(x.person, c.room); else left.push(x); }
+    // households by need (elders, then little ones, then larger first), their members adults first so a parent anchors the room
+    const byH = new Map<string, Sleeper[]>();
+    for (const x of left) (byH.get(hOf.get(x.person.id) ?? x.person.id) ?? byH.set(hOf.get(x.person.id) ?? x.person.id, []).get(hOf.get(x.person.id) ?? x.person.id)!).push(x);
+    const order = [...byH.values()].map(g => g.sort((a, b) => Number(a.person.kid) - Number(b.person.kid) || b.person.age - a.person.age))
+      .sort((a, b) => need({ id: '', name: '', members: b.map(x => x.person) }) - need({ id: '', name: '', members: a.map(x => x.person) }) || b.length - a.length);
+    const spare = (r: number) => rooms[r].length === 0;
+    for (const g of order) {
+      const total = g.reduce((a, x) => a + bedSpace(x.person), 0);
+      const whole = rooms.findIndex((_, r) => spare(r) && ROOM_SPACE + 1e-9 >= total);
+      if (whole >= 0) { for (const x of g) put(x.person, whole); continue; }
+      for (const x of g) {
+        // with their own household if it has a bedroom here with space, else an empty bedroom, else the emptiest
+        const mine = rooms.findIndex((r, i) => r.some(q => hOf.get(q.id) === hOf.get(x.person.id)) && used(i) + bedSpace(x.person) <= ROOM_SPACE + 1e-9);
+        const empty = rooms.findIndex((_, r) => spare(r));
+        const emptiest = rooms.reduce((best, _, r) => (used(r) < used(best) ? r : best), 0);
+        put(x.person, mine >= 0 ? mine : empty >= 0 ? empty : emptiest);
+      }
+    }
+    // the sick: a spare bedroom of their own, when there is one
+    for (const x of here) {
+      if (!x.sick || chosen[x.person.id]?.where === where) continue;
+      const cur = of.get(x.person.id)!.room;
+      if (rooms[cur].length === 1) continue;
+      const free = rooms.findIndex((_, r) => spare(r));
+      if (free < 0) continue;
+      rooms[cur] = rooms[cur].filter(q => q.id !== x.person.id); put(x.person, free);
+    }
+    byHome.set(where, rooms);
+  }
+  return { of, byHome };
+}
+
+/** Where someone sleeps: a bedroom of their own choosing (null clears it back to the game's pick). */
+export function setRoom(s: GameState, personId: string, where: string, room: number | null): void {
+  const q = quartersOf(s);
+  q.rooms ??= {};
+  if (room === null) delete q.rooms[personId]; else q.rooms[personId] = { where, room };
+}
+
+/** One line per bedroom for a building: "Main bedroom: Ann, Bo". Empty rooms are named only when someone else is crowded. */
+export function roomLines(plan: RoomPlan, structureId: string): string[] {
+  const rooms = plan.byHome.get(structureId) ?? [];
+  return rooms.map((r, i) => (r.length ? `${roomName(i)}: ${r.map(p => p.first).join(', ')}` : '')).filter(Boolean);
+}
+
+/** The bedroom assignment for the people the housing plan puts in beds, bunks, couches or floors under a roof. */
+export function roomsFor(s: GameState, places: readonly Place[], beds: ReadonlyMap<string, number>): RoomPlan {
+  const byId = new Map(s.people.map(p => [p.id, p] as const));
+  const sleepers: Sleeper[] = [];
+  for (const pl of places) {
+    const p = byId.get(pl.id);
+    if (p && pl.where && (pl.kind === 'bed' || pl.kind === 'bunk') && beds.has(pl.where)) sleepers.push({ person: p, where: pl.where, sick: contagious(s, p.id) });
+  }
+  return assignRooms(sleepers, beds, s.quarters?.rooms);
+}
+
 // ── Illness ────────────────────────────────────────────────────────────────
 
 /** Chance multiplier for an illness passing from a sick person `a` to `b` (1 = as before quarters existed). */
 export function contactFactor(a: Place | undefined, b: Place | undefined): number {
   if (!a || !b || !a.where || !b.where) return 1;
   if (a.where !== b.where) return Q.contactOtherBuilding;
+  // one house: the same bedroom spreads it (a sick person alone in a spare room does not); another room in the house is as before
+  if (a.room !== undefined && b.room !== undefined) return a.room === b.room ? Q.contactSharedRoom : 1;
   return ROOF_SHARED.has(a.kind) || ROOF_SHARED.has(b.kind) ? Q.contactSharedRoom : 1;
 }
 
