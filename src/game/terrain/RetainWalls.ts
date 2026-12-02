@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Quality } from '../../engine/world/WorldScene';
 import { mulberry32 } from '../../sim/rng';
+import { compactGeometry } from '../../engine/world/geometry/compactGeometry';
 import { RW, blocksWalk, inStair, wallStretches, type PadPlan, type WallRun, type WallStair } from '../../sim/retainPlan';
 
 type Ground = (x: number, z: number) => number;
@@ -395,7 +396,7 @@ export class RetainWallLayer {
         const mk = (detail: 'near' | 'far'): THREE.Mesh | null => {
           const g = wallGeometry(w.plan, w.k, ground, w.seed, detail);
           if (!g) return null;
-          const m = new THREE.Mesh(g, this._mat);
+          const m = new THREE.Mesh(compactGeometry(g), this._mat);
           m.name = `retaining_${id}_${detail}`;
           m.castShadow = false; m.receiveShadow = true;   // (a wall hugs the ground: no shadow pass cost)
           m.visible = false;
