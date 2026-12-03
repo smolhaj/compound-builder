@@ -34,3 +34,15 @@ export function impactFrame(kind: DisasterKind | null | undefined, structures: R
 export function impactBegins(prev: string | null | undefined, now: string | null | undefined): boolean {
   return now === 'impact' && prev !== undefined && prev !== null && prev !== 'impact' && prev !== 'survival';
 }
+
+/**
+ * Where the camera goes when a raid's aftermath report opens. It used to glide back to wherever the player had been looking, which was often empty
+ * snow or a pond while the damage sat behind the card. If that view does not hold the buildings (its center is far from them for its radius),
+ * frame the place instead; otherwise keep the player's own view. Pure, tested.
+ */
+export function aftermathFrame(before: { x: number; z: number; radius: number; pitch: number }, structures: ReadonlyArray<{ x: number; z: number; unplaced?: boolean }>, camp: Pt): Frame {
+  const base = startFrame(structures, camp);
+  const off = Math.hypot(before.x - base.x, before.z - base.z);
+  if (off <= before.radius * 0.6) return { x: before.x, z: before.z, radius: before.radius, pitch: before.pitch };
+  return { x: base.x, z: base.z, radius: Math.max(IMPACT_MIN_R, Math.min(IMPACT_MAX_R, Math.min(base.radius, before.radius))), pitch: Math.max(0.5, Math.min(0.9, before.pitch)) };
+}

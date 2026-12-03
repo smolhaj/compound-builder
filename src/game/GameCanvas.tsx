@@ -44,7 +44,7 @@ import { moonPhase, skyDarkness } from '../engine/world/sky/skyState';
 import { BUILDING_VIEWS, useWorldStore } from '../store/worldStore';
 import { DioramaCamera } from './DioramaCamera';
 import { startFrame } from './cameraFraming';
-import { impactBegins, impactFrame } from './impactFrame';
+import { aftermathFrame, impactBegins, impactFrame } from './impactFrame';
 import { HomesteadWorld } from './HomesteadWorld';
 import { seasonState, type VisualSeason } from '../engine/world/season/seasonState';
 import { WeatherRenderer } from '../engine/world/weather/WeatherRenderer';
@@ -565,7 +565,7 @@ export function GameCanvas() {
       const cs = useGameStore.getState().cutscene;
       // the raid takes the camera (the prompt settles it low in the yard, the scenes fly it): remember where it was, and put it back afterwards
       if (cs && !camBefore) { camBefore = { x: cam.target.x, y: cam.target.y, z: cam.target.z, radius: cam.radius, pitch: cam.pitch, yaw: cam.yaw }; camBack = false; }
-      else if ((!cs || cs.phase === 'aftermath') && camBefore && !camBack) { cam.glideTo(camBefore.x, camBefore.z, camBefore.radius, camBefore.pitch, 1.4); camBack = true; }
+      else if ((!cs || cs.phase === 'aftermath') && camBefore && !camBack) { const af = aftermathFrame(camBefore, game.structures, world.camp); cam.glideTo(af.x, af.z, af.radius, af.pitch, 1.4); camBack = true; }
       if (camBack && camBefore) {
         let dy = camBefore.yaw - cam.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
         cam.yaw += dy * Math.min(1, dt * 3);

@@ -34,7 +34,7 @@ import { reviewDays as domeReview } from './dome/siting';
 import { domeCost } from './dome/cost';
 import { pluralize } from './words';
 
-export const CLOSING_COSTS = 0.03;
+export { CLOSING_COSTS } from './landCash';
 
 /** Property tax rate (of assessed value, a year) and how strict the county is about permits, by region. */
 export { COUNTY };

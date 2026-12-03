@@ -21,7 +21,8 @@ import { REGIONS } from './regions';
 import type { Crew } from './crews';
 import { newGuards, type Guards } from './guards';
 import { improvementStructures, type Fix, type SiteJobs } from './improvements';
-import { CLOSING_COSTS, newPaper, type Paper } from './paperwork';
+import { newPaper, type Paper } from './paperwork';
+import { startCash } from './landCash';
 import { newUpkeep, type Upkeep } from './upkeep';
 import { newShelf, type Shelf } from './shelf';
 import { pantryFromAggregates, type FoodItemId, type Pantry } from './pantry';
@@ -438,7 +439,7 @@ export function newGame(seed: number, startDoy = 105, startYear = 2027, setup: R
     version: SAVE_VERSION,
     seed,
     clock: { t: 0, ticks: 0, startDoy, startYear, speed: 1 },
-    money: Math.round((funds ? funds.budget - Math.round(setup.site!.price * (1 + CLOSING_COSTS)) : STARTING_MONEY) * DIFFICULTY[setup.difficulty ?? 'standard'].money),
+    money: funds ? startCash(funds.budget, setup.site!.price, DIFFICULTY[setup.difficulty ?? 'standard'].money) : Math.round(STARTING_MONEY * DIFFICULTY[setup.difficulty ?? 'standard'].money),
     lifestyle: setup.lifestyle ?? 'fulltime',
     startFunds: funds,
     crews: [],

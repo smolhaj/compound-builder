@@ -488,14 +488,25 @@ export function trustLine(n: Neighbor): string {
 export const trustMult = (n: Neighbor): number => Math.max(0.4, Math.min(1.7, 0.8 + n.disposition / 80));
 
 /** The people of a household, as they would stand at the gate (stable per household and stay). */
+const HOUSEHOLD_F = ['Ruth', 'Marlene', 'Jo', 'Kate', 'Ada', 'Lorna', 'Bea', 'Edna', 'Hazel', 'Opal', 'Viola', 'Nell'];
+const HOUSEHOLD_M = ['Walt', 'Gene', 'Earl', 'Dale', 'Luis', 'Tom', 'Marty', 'Hank', 'Lyle', 'Abe', 'Cal', 'Ned'];
+/** A first name no one in the party (nor, where there is a choice, the family) already has. Seeded; falls back to a repeat only when every name is taken. */
+export function freshFirst(r: () => number, body: 'f' | 'm', taken: ReadonlySet<string>, avoid: ReadonlySet<string> = new Set()): string {
+  const all = body === 'f' ? HOUSEHOLD_F : HOUSEHOLD_M;
+  const free = all.filter(x => !taken.has(x));
+  const best = free.filter(x => !avoid.has(x));
+  return pick(r, best.length ? best : free.length ? free : all);
+}
 export function householdPeople(s: GameState, n: Neighbor, count: number, r: () => number, idFor: (i: number) => string): Person[] {
   const l = lifeOf(s, n);
+  const taken = new Set<string>(), mine = new Set(s.people.map(x => x.first));
   return Array.from({ length: count }, (_, i) => {
     const kid = n.kind === 'young_family' && i >= 2;
     const skills = Object.fromEntries(SKILL_IDS.map(k => [k, Math.floor(r() * (kid ? 2 : 3))])) as Record<SkillId, number>;
     if (!kid) skills[n.skill] = 5 + Math.floor(r() * 3);
     const body: 'f' | 'm' = n.kind === 'widow' ? 'f' : i === 0 ? 'm' : 'f';
-    const p: Person = { id: idFor(i), first: pick(r, body === 'f' ? ['Ruth', 'Marlene', 'Jo', 'Kate', 'Ada', 'Lorna', 'Bea'] : ['Walt', 'Gene', 'Earl', 'Dale', 'Luis', 'Tom', 'Marty']), last: surname(n), age: i === 0 ? l.head : kid ? 6 + Math.floor(r() * 9) : Math.max(18, l.head - Math.floor(r() * 6)), kid, body, skills, shirt: Math.floor(r() * 0xffffff) & 0x7f7f7f };
+    const p: Person = { id: idFor(i), first: freshFirst(r, body, taken, mine), last: surname(n), age: i === 0 ? l.head : kid ? 6 + Math.floor(r() * 9) : Math.max(18, l.head - Math.floor(r() * 6)), kid, body, skills, shirt: Math.floor(r() * 0xffffff) & 0x7f7f7f };
+    taken.add(p.first);
     if (!kid && p.age < 66) p.job = dayJob(p, s.seed);
     if (p.age >= 66) p.elder = true;
     return p;

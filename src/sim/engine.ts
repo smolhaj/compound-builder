@@ -18,7 +18,7 @@ import { autoOrderParts, stallsDay, wantedNow } from './stalls';
 import { addFixWork, nextFix, siteJobsDay } from './improvements';
 import { addDamageWork, nextDamage } from './raidDamage';
 import { paperworkDay } from './paperwork';
-import { pruneSnoozes } from './nagSnooze';
+import { foodNagDay, pruneSnoozes } from './nagSnooze';
 import { rentalDay } from './shelterBridge';
 import { estateDay } from './estate';
 import { sinksDay } from './moneySinks';
@@ -255,6 +255,7 @@ function subStep(s: GameState): void {
     for (const line of paperworkDay(s)) log(s, line);
     rentalDay(s);
     pruneSnoozes(s);
+    foodNagDay(s);
     estateDay(s);
     for (const line of wealthDay(s)) log(s, line);   // idle-cash carrying cost, guard overhead, freight arriving (sim/lastResort.ts)
     sinksDay(s);   // the season's repair bill and the fall toll (writes its own log lines)
