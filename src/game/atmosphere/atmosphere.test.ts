@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { containerWear, fenceLean, leanAt, NO_WEAR, overgrowth, packWear, structureAge, unpackWear, wearFor, wetnessOf } from './aging';
 import { awakeAtHome, awakeByHome, firePitLit, flashlightCarriers, generatorRunning, windowLight, type NightPerson } from './nightLife';
-import { driftDepth, frostAt, mudSeason, sideFor, troughIce } from './seasonCover';
+import { driftDepth, frostAt, springFrostK, mudSeason, sideFor, troughIce } from './seasonCover';
 
 describe('aging', () => {
   it('new is un-aged, and every channel only grows with years', () => {
@@ -134,6 +134,19 @@ describe('season cover', () => {
     expect(frostAt(6.5, 0.74, 0, 0, 350, [84, 322], 0.3)).toBeGreaterThan(0.4);   // a mild region frosts lightly, in its own winter
     expect(frostAt(6.5, 0.6, 0, 0, 200, [140, 263])).toBe(0);
     expect(frostAt(6.5, 0.6, 0, 0, 280, [140, 263])).toBeGreaterThan(0.8);
+  });
+  it('the April 12 06:00 start does not draw a snowfield of frost (every region, no lying snow; the grey-green field of a 0.42 rime at New England read as snow)', () => {
+    // [region last spring frost day, mildness] from sim/regions.ts: desert 110/0.6, Ozarks 105/0.6, Appalachia 110/0.6, New England 140/1, Mountain West 152/1.3
+    const regions: [string, number, number][] = [['desert', 110, 0.6], ['ozarks', 105, 0.6], ['appalachia', 110, 0.6], ['new england', 140, 1], ['mountain west', 152, 1]];
+    for (const [name, last, mild] of regions) {
+      const apr12 = frostAt(6, 0.93, 0, 0, 102, [last, 280], mild), jan = frostAt(6, 1, 0, 0, 20, [last, 280], mild);
+      expect(apr12, name).toBeLessThan(0.3);   // (the late-frost regions keep a trace of rime)
+      expect(apr12, name).toBeLessThan(jan * 0.7);
+    }
+    expect(frostAt(6, 0.93, 0, 0, 102, [110, 280], 0.6)).toBeLessThan(0.15);   // the low-country starts: a trace at most
+    expect(springFrostK(20, 110)).toBe(1);                                      // midwinter is untouched
+    expect(springFrostK(102, 110)).toBeLessThan(0.3);
+    expect(springFrostK(300, 110)).toBe(1);                                     // fall is gated by the first-frost date instead
   });
   it('drifts build deepest in the lee of a wall', () => {
     expect(driftDepth(0, 'lee').h).toBe(0);
