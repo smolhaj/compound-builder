@@ -32,7 +32,7 @@ export function guidanceStuckWhy(): boolean {
 
 describe('1. thin pantry in peacetime is calm yellow, red only in the warning window or hunger', () => {
   it('peace, nobody hungry, nothing put by: yellow "Nothing put by"', () => {
-    const g = empty(peace());
+    const g = empty(peace()); g.clock.t = 10.5; // past the first week: the calm start (sim/vitals.calmStart) keeps day-one chips neutral on purpose
     const f = compoundBoard(g).vitals.find(v => v.id === 'food')!;
     expect(f.tone).toBe('warn'); expect(f.calm).toBe(true);
     const chip = topChips(g, compoundBoard(g)).find(c => c.id === 'food')!;
