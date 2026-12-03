@@ -270,7 +270,7 @@ function look(s: GameState, id: GoalId, ops: Map<OpId, OpItem>, nudge: ReturnTyp
   const base = { met: (op.done && !pantryLow) || fenced, evidence: id === 'fence' ? fenced : ownDone, line: id === 'fence' ? (fenced ? 'A fence stands' : placed ? 'Fence going up' : 'No fence yet') : pantryLow ? `${Math.max(0, Math.floor(left))} ${Math.floor(left) === 1 ? 'day' : 'days'} of food on hand${op.done ? '' : ', nothing growing'}` : op.line, placed };
   if (id === 'food' && pantryLow) {
     const f = foodNudge(s);
-    if (f) return { ...base, act: { label: `Stock food: a month of staples is about ${usd(f.cost)}`, act: { type: 'shop', tab: 'food' } } };
+    if (f) return { ...base, act: s.money >= 20_000 ? { label: `Stock a month of staples (${usd(f.cost)})`, act: { type: 'order', lines: f.lines } } : { label: `Stock food: a month of staples is about ${usd(f.cost)}`, act: { type: 'shop', tab: 'food' } } };
   }
   if (base.met) return base;
   if (op.done) return base;

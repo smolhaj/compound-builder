@@ -7,7 +7,8 @@ import { placeOrder } from './economy';
 import { hireCrew } from './crews';
 import { structureNeedLines } from './structureNeed';
 import { homeEta } from './homeEta';
-import { isSnoozed, nagHidden, nagOf, pruneSnoozes, snoozable, snoozeNag, SNOOZE_DAYS } from './nagSnooze';
+import { FOOD_FOLD_DAYS } from './foodNagKey';
+import { foodNagDay, foodNagFolded, isSnoozed, motelWorthOffering, nagHidden, nagOf, pruneSnoozes, snoozable, snoozeNag, SNOOZE_DAYS } from './nagSnooze';
 import { suggestions } from './guidance';
 import { whatToDo } from './whatToDo';
 import { operational, operationalCount } from './operational';
@@ -87,6 +88,7 @@ describe('nag snooze', () => {
     h.permit = 'ok'; h.permitAt = 0;
     expect(nagHidden(g, 'outside')).toBe(false);
     orderPlans(g, h.id);
+    g.money = 4_000;   // (with plenty of cash and a long wait the motel is offered again: see the next test)
     expect(nagHidden(g, 'outside')).toBe(true);
     const f = fresh(); f.stock.fresh = 0; f.stock.frozen = 0; f.stock.canned = 0; f.stock.staples = 0;
     expect(nagHidden(f, 'food')).toBe(false);
@@ -200,5 +202,42 @@ describe('save v129', () => {
     expect(checkState(g, { fast: true }).some(v => v.code === 'snooze_runaway')).toBe(true);
     // survives a JSON round trip (the autosave)
     expect(JSON.parse(JSON.stringify({ ...newGame(2), nagSnooze: { food: 8 } })).nagSnooze).toEqual({ food: 8 });
+  });
+});
+
+describe('the pantry nag resolves itself, and the motel comes back when the wait is long', () => {
+  it('a thin shelf with plenty of cash gets a one-tap, costed order instead of "Open food shelf"', () => {
+    const g = fresh(250_000); g.stock.staples = 0; g.stock.fresh = 0; g.stock.frozen = 0; g.stock.canned = 0;
+    g.clock.t += 5;
+    const row = whatToDo(g, { goalsClosed: 'dismissed' }).rows.find(r => r.id === 'alarm:food');
+    expect(row).toBeDefined();
+    expect(row!.act?.act.type).toBe('order');
+    expect(row!.act?.label).toMatch(/^Stock a month of staples \(\$[\d,k]+\)$/);
+    expect(g.money).toBe(250_000);   // nothing was bought: pressing the button is the consent
+  });
+  it('after the fold days the calm line stops, says so once in the log, and a red food card never folds', () => {
+    const g = fresh(250_000); g.stock.staples = 0; g.stock.fresh = 0; g.stock.frozen = 0; g.stock.canned = 0;
+    g.clock.t += 5;
+    const shows = () => whatToDo(g, { goalsClosed: 'dismissed' }).rows.some(r => r.id === 'alarm:food');
+    for (let d = 0; d < FOOD_FOLD_DAYS + 3; d++) { foodNagDay(g); if (d < FOOD_FOLD_DAYS - 1) expect(shows(), `day ${d}`).toBe(true); g.clock.t += 1; }
+    foodNagDay(g);
+    expect(foodNagFolded(g)).toBe(true);
+    expect(shows()).toBe(false);
+    expect(g.log.filter(l => /still thin/.test(l.text))).toHaveLength(1);
+    // the shelf fills: the memory is dropped, and a later shortage starts a fresh count
+    g.stock.staples = 400; g.clock.t += 3; foodNagDay(g); g.clock.t += 3; foodNagDay(g);
+    expect(g.stalls?.['nag:food']).toBeUndefined();
+  });
+  it('people outside with a house in flight: the motel card returns when the wait is long and the cash is plentiful (consent by button), not when poor or near done', () => {
+    const g = fresh(400_000); const h = withHome(g); h.permit = 'ok'; h.permitAt = 0; orderPlans(g, h.id);
+    const e = homeEta(g)!;
+    expect(e.days).toBeGreaterThanOrEqual(10);
+    expect(motelWorthOffering(g)).toBe(true);
+    expect(nagHidden(g, 'outside')).toBe(false);
+    const card = suggestions(g, 12).find(x => x.id === 'rent_shelter');
+    expect(card?.acts?.[0].act.type).toBe('rent');
+    expect(g.rental).toBeFalsy();   // nothing rented until the player presses it
+    g.money = 3_000; expect(motelWorthOffering(g)).toBe(false);
+    g.money = 400_000; g.rental = { kind: 'motel' } as never; expect(motelWorthOffering(g)).toBe(false);
   });
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newGame } from './state';
+import { triggerDisaster } from './disaster';
 import { compoundBoard } from './compoundBoard';
 import { actKey, TODO_ROWS, whatToDo } from './whatToDo';
 
@@ -65,5 +66,23 @@ describe('whatToDo', () => {
     const w = whatToDo(g, { board: b });
     const keys = w.rows.map(r => actKey(r.act?.act)).filter(Boolean);
     expect(new Set(keys).size).toBe(keys.length);
+  });
+  it('a wildfire warning: the firebreak leads, a stuck order and the food-shelf note wait behind it', () => {
+    const g = newGame(5);
+    g.clock.t = 40;
+    g.disaster.mode = 'sandbox';
+    triggerDisaster(g.disaster, 0, 'wildfire', g.seed, 14);
+    g.disaster.hitAt = 41; g.disaster.warnAt = 27; g.disaster.phase = 'warning';
+    const b = compoundBoard(g);
+    b.decisions.unshift({ id: 'stalled', text: 'Order 1 metal roofing: the house has been stuck over 60 days', tone: 'bad', act: { label: 'Order', act: { type: 'order', lines: [] } } });
+    const w = whatToDo(g, { board: b });
+    expect(w.rows[0].kind).toBe('goal');
+    const ids = w.rows.map(r => r.id);
+    if (ids.includes('alarm:stalled')) expect(ids.indexOf('alarm:stalled')).toBeGreaterThan(0);
+    // outside a disaster window the stuck order still leads
+    const p = newGame(5); p.clock.t = 40;
+    const bp = compoundBoard(p);
+    bp.decisions.unshift({ id: 'stalled', text: 'Order 1 metal roofing: the house has been stuck over 60 days', tone: 'bad', act: { label: 'Order', act: { type: 'order', lines: [] } } });
+    expect(whatToDo(p, { board: bp }).rows.slice(0, 2).map(r => r.id)).toContain('alarm:stalled');
   });
 });
