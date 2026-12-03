@@ -43,6 +43,7 @@ import { moonPhase, skyDarkness } from '../engine/world/sky/skyState';
 import { BUILDING_VIEWS, useWorldStore } from '../store/worldStore';
 import { DioramaCamera } from './DioramaCamera';
 import { startFrame } from './cameraFraming';
+import { impactBegins, impactFrame } from './impactFrame';
 import { HomesteadWorld } from './HomesteadWorld';
 import { seasonState, type VisualSeason } from '../engine/world/season/seasonState';
 import { WeatherRenderer } from '../engine/world/weather/WeatherRenderer';
@@ -520,6 +521,7 @@ export function GameCanvas() {
     let cineSaved: { fov: number; near: number } | null = null;
     /** Where the player's own camera stood before the raid prompt, and the glide back to it once the cutscene is over (yaw eased by hand: the glide has none). */
     let camBefore: { x: number; y: number; z: number; radius: number; pitch: number; yaw: number } | null = null, camBack = false;
+    let prevPhase: string | null = null;
     let promptAt = -1, skipScene = useCutsceneView.getState().skipScene, skipAll = useCutsceneView.getState().skipAll;
     let battleView: { x: number; z: number; radius: number; pitch: number } | null = null;
     const oasis = new OasisState();
@@ -551,6 +553,12 @@ export function GameCanvas() {
       // the clock stands still while the new-game screen is up
       if (!useGameStore.getState().setupOpen) useGameStore.getState().tick(dt);
       const game = useGameStore.getState().game;
+      // the hit: one glide to a closer, readable frame on the house (per kind); the player's drag or wheel cancels it, nothing re-frames afterwards
+      if (impactBegins(prevPhase, game.disaster.phase) && cam.enabled && !useGameStore.getState().cutscene) {
+        const f = impactFrame(game.disaster.kind, game.structures, world.camp);
+        cam.glideTo(f.x, f.z, Math.min(f.radius, cam.radius), f.pitch, lowRender.on ? 0 : 1.6);   // (never farther out than the player already is)
+      }
+      prevPhase = game.disaster.phase;
       // the raid cutscene: start / stop the player, and read the clock off its timeline while it plays
       const cs = useGameStore.getState().cutscene;
       // the raid takes the camera (the prompt settles it low in the yard, the scenes fly it): remember where it was, and put it back afterwards
