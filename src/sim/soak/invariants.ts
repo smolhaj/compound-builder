@@ -84,6 +84,9 @@ export function checkState(s: GameState, opt: CheckOptions = {}): Violation[] {
   if (s.money < -25_000 && !(s.fin.debt && s.fin.debt.owed > 0)) add('money_negative', `${money(s.money)} with no debt on file`);
   if (s.money > 5e9) add('money_runaway', money(s.money));
 
+  // snoozed nags: a wake day within a week or so of now, never a runaway
+  for (const [k, day] of Object.entries(s.nagSnooze ?? {})) if (!Number.isFinite(day) || day > s.clock.t + 30) add('snooze_runaway', `${k} wakes on day ${day} (now ${s.clock.t})`);
+
   // stock
   for (const m of MATERIAL_IDS) {
     const n = s.stock[m];

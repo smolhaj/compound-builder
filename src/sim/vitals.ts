@@ -13,6 +13,7 @@ import { powerSummary, fmtKw } from './powerReport';
 import { powerOnPlace } from './hookups';
 import { netWorth } from './finance';
 import { runOver } from './wipe';
+import { dayIndex } from './state';
 import type { ChipId } from './topBarPlan';
 
 export type ChipTone = BoardTone;
@@ -103,7 +104,17 @@ export function topChips(s: GameState, b: CompoundBoard): ChipModel[] {
     out.push({ id: 'morale', label: 'Morale', full: `Mood ${v?.n ?? 0}`, compact: '', tone: v?.tone ?? 'good', lines: [v?.value ?? ''], fix: v?.fix, open: v?.open ?? { type: 'open', right: 'family' } }); }
   { const r = row('fuel');
     out.push({ id: 'fuel', label: 'Fuel', full: r?.days != null ? daysWord(r.days) : 'None', compact: r?.days != null ? `${dayText(r.days)} d` : '—', tone: r?.tone ?? 'good', quiet: r?.days == null, lines: r ? [`${r.value}. ${r.detail}`] : [], fix: r && r.tone !== 'good' ? r.fix : undefined, open: r?.fix.act ?? { type: 'shop', tab: 'fuel' } }); }
-  return out;
+  return calmStart(s) ? out.map(c => (c.id === 'cash' || c.id === 'debt' || c.tone === 'good' ? c : { ...c, tone: 'good' as ChipTone, quiet: true })) : out;
+}
+
+/**
+ * The first days of a new place, before anything is built: every need is open (no roof, no water, no shelf), and that is the
+ * starting position, not an emergency. The bar's warning colors are for real trouble, so its chips stay neutral (the numbers
+ * and the hover cards still say it all) until the first building stands, a week passes, or a disaster is actually coming.
+ * Money and debt keep their own tones.
+ */
+export function calmStart(s: GameState): boolean {
+  return s.disaster.phase === 'peace' && dayIndex(s.clock.t) < 7 && !s.gate.waves?.n && !s.structures.some(st => st.finishedAt !== null);
 }
 
 /**

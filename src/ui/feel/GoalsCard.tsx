@@ -33,11 +33,12 @@ function Strip({ fh }: { fh: FirstHour }) {
 }
 const SHORT: Record<string, string> = { roof: 'Roof', water: 'Water', food: 'Food', power: 'Power', drive: 'Drive', fence: 'Fence' };
 
-export function GoalsCard({ fh, run, ticks, children, felt }: { fh: FirstHour; /** A disaster's signature chain: its own heading, and "Hide" folds back to the first-hour goals (the felt layer, sim/felt/goals.ts). */ felt?: { onClose: () => void }; run: (a: Exclude<GoalAct, { type: 'starter' }>) => void; /** The plain five-line checklist, shown when the card is folded and "Details" is open. */ ticks: ReactNode; children?: ReactNode }) {
+export function GoalsCard({ fh, run, ticks, children, felt, count }: { fh: FirstHour; /** The checklist's own done / total (sim/operational.ts `operationalCount`): the "N of M" under the default heading is this, the same count as the five ticks. */ count?: { done: number; total: number }; /** A disaster's signature chain: its own heading, and "Hide" folds back to the first-hour goals (the felt layer, sim/felt/goals.ts). */ felt?: { onClose: () => void }; run: (a: Exclude<GoalAct, { type: 'starter' }>) => void; /** The plain five-line checklist, shown when the card is folded and "Details" is open. */ ticks: ReactNode; children?: ReactNode }) {
   const storeClosed = useFeelStore(s => s.goalsClosed), askStarter = useFeelStore(s => s.askStarter);
   const [why, setWhy] = useState<string | null>(null), [details, setDetails] = useState(false);
   const game = useGameStore(s => s.game);
   const closed = felt ? null : storeClosed, head = fh.heading ?? 'Get operational';
+  const shown = !fh.heading && count ? count : { done: fh.done, total: fh.total };
   const press = (g: FirstHourGoal) => { if (!g.act) return; if (g.act.act.type === 'starter') askStarter(); else run(g.act.act); };
 
   if (fh.complete && closed === null) {
@@ -58,7 +59,7 @@ export function GoalsCard({ fh, run, ticks, children, felt }: { fh: FirstHour; /
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 6 }}>
         <span style={H}>Get operational</span>
         <span style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}>
-          <span style={{ color: fh.complete ? TONE.good : DIM, fontWeight: 600 }}>{fh.complete ? 'Operational' : `${fh.done} of ${fh.total}`}</span>
+          <span style={{ color: fh.complete ? TONE.good : DIM, fontWeight: 600 }}>{fh.complete ? 'Operational' : `${shown.done} of ${shown.total}`}</span>
           {closed === 'dismissed' && !fh.complete && <button style={link} onClick={() => setClosed(null)}>Show goals</button>}
           <button style={link} aria-expanded={details} onClick={() => setDetails(!details)}>{details ? 'Hide list' : 'List'}</button>
         </span>
@@ -71,7 +72,7 @@ export function GoalsCard({ fh, run, ticks, children, felt }: { fh: FirstHour; /
   return <div data-testid="goals-card" data-goal={g.id}>
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }} title="Your first goals, one at a time. A suggestion list: nothing is locked.">
       <span style={{ ...H, whiteSpace: 'normal' }}>{head}</span>
-      <span style={{ color: DIM, fontWeight: 600 }} data-testid="goal-progress">{fh.done} of {fh.total}</span>
+      <span style={{ color: DIM, fontWeight: 600 }} data-testid="goal-progress">{shown.done} of {shown.total}</span>
     </div>
     <Strip fh={fh} />
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 6 }}>

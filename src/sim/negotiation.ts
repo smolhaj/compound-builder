@@ -118,8 +118,22 @@ const NAME: Record<TalkStance, [string, string]> = {
 };
 export const TALK_TEXT: Record<TalkStance, [string, string]> = NAME;
 
+/** A stock good in plain words, counted ("1 case of canned food", "18 cases of canned food"). */
+const GOOD: Record<string, [string, string]> = {
+  fresh: ['basket of fresh food', 'baskets of fresh food'], frozen: ['pack of freezer meat', 'packs of freezer meat'], canned: ['case of canned food', 'cases of canned food'],
+  staples: ['sack of staples', 'sacks of staples'], fuel: ['can of fuel', 'cans of fuel'], firewood: ['face cord of firewood', 'face cords of firewood'],
+  meds: ['med kit', 'med kits'], seed: ['seed lot', 'seed lots'], hygiene: ['hygiene kit', 'hygiene kits'],
+};
+export const goodCount = (k: string, n: number): string => `${n} ${GOOD[k] ? GOOD[k][n === 1 ? 0 : 1] : k}`;
+/** What a term is short of, for the greyed button: "needs 18 cases of canned food (you have 6)". Null when the stores cover it. */
+export function shortWords(st: Partial<Stock>, have: Partial<Stock>): string | null {
+  const miss = Object.entries(st).filter(([k, n]) => (have[k as keyof Stock] ?? 0) < (n as number));
+  if (!miss.length) return null;
+  return `needs ${miss.map(([k, n]) => `${goodCount(k, n as number)} (you have ${Math.floor(have[k as keyof Stock] ?? 0)})`).join(', ')}`;
+}
+
 function costWords(st: Partial<Stock>, hum: number, nb: boolean): string {
-  const parts = Object.entries(st).map(([k, n]) => `${n} ${k}`);
+  const parts = Object.entries(st).map(([k, n]) => goodCount(k, n as number));
   if (hum) parts.push(`humanity ${hum > 0 ? '+' : ''}${hum}`);
   if (nb) parts.push('the neighbors\' good will');
   return parts.length ? parts.join(', ') : 'nothing';
@@ -136,7 +150,7 @@ export function talkOffer(s: GameState, e: Encounter, p: TalkPlace): TalkOffer {
     const hum = t === 'neg_aid' ? 4 : t === 'neg_redirect' ? -8 : 0;
     const homes = s.neighbors.filter(n => n.status === 'home');
     const missing = Object.entries(stock).filter(([k, n]) => (s.stock[k as keyof Stock] ?? 0) < (n as number));
-    const blocked = missing.length ? `They want goods, not cash (money is no use at the gate now). You are short ${missing.map(([k, n]) => `${Math.max(1, Math.ceil((n as number) - (s.stock[k as keyof Stock] ?? 0)))} ${k}`).join(', ')}.` : t === 'neg_redirect' && !homes.length ? 'There is no one left up the road to send them to.' : null;
+    const blocked = missing.length ? `N${shortWords(stock, s.stock)!.slice(1)}. They want goods, not cash.` : t === 'neg_redirect' && !homes.length ? 'There is no one left up the road to send them to.' : null;
     const pS = settleChance(s, e, t, p), pA = ambushChance(s, e, t, pS);
     terms.push({ stance: t, name: NAME[t][0], blurb: NAME[t][1], cost: costWords(stock, hum, t === 'neg_redirect'), stock, humanity: hum, pSettle: pS, pAmbush: pA, odds: oddsWord(pS), risk: riskWord(pA), blocked });
   }

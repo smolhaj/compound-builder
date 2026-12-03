@@ -48,7 +48,7 @@ import type { Evenings } from './evenings';
 import type { Courses } from './courses';
 import { starterKit, type ToolKit } from './tools';
 import { richFunds } from './richStart';
-export const SAVE_VERSION = 128;
+export const SAVE_VERSION = 129;
 import type { BlackMarket } from './blackMarket';
 import { newRescue, type RescueState } from './rescue';
 import { newBreakins, type Breakins } from './breakins';
@@ -362,6 +362,8 @@ export interface GameState {
   newcomers?: NewcomerState;
   /** House rules the grown residents voted on, from the hamlet stage (sim/rules.ts; save v90; `rulesOf` makes it lazily). */
   rules?: import('./rules').RulesState;
+  /** Nag lines the player put off: nag id -> the game day it wakes again (sim/nagSnooze.ts; save v129; absent means none). */
+  nagSnooze?: Record<string, number>;
   /** Factions along two lines, restless people and those who left (sim/governance.ts; save v127; `govOf` makes it lazily). */
   governance?: import('./governance').GovState;
   /** Joiners' own homes: rigs, modular homes and cabins being built for them, rigs waiting for a pad (sim/joinerHome.ts). Save v77; `joinersOf` makes it lazily. */

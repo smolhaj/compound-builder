@@ -22,7 +22,8 @@ import { countyWorks, needsPermit, permitFee, reviewDays } from './paperwork';
 import { onOrder, orderCost, orderProblem, prices } from './economy';
 import { firewoodOutlook } from './heating';
 import { FIT, UTILITY } from './utilities';
-import { theLabel, roadWait, stuckProject, stuckAction, linesText, logWait, roadNote, ESCALATE_DAYS, STALL_DAYS } from './stalls';
+import { nagHidden, snoozable } from './nagSnooze';
+import { theLabel, roadWait, stuckDaysText, stuckProject, stuckAction, linesText, logWait, roadNote, ESCALATE_DAYS, STALL_DAYS } from './stalls';
 import { activeNeeds, needDays } from './needsStuck';
 import { rxStatus } from './body';
 import { driveQuote, fixBill, hookupProblem, pendingFixes } from './improvements';
@@ -277,6 +278,9 @@ export function terraceSuggestion(s: GameState): Suggestion | null {
     acts: [{ label: `Stake ${tp.tiers.length} terraced beds (~${usd(tp.usd)} of fieldstone for the walls)`, act: { type: 'terraces', tiers: tp.tiers.map(t => [t.x, t.z] as Pt) } }, { label: 'Show me on the map', act: { type: 'terrain', mode: 'high' } }] };
 }
 
+/** A calm nag the player snoozed, or that something in flight covers (sim/nagSnooze.ts); a card that is already an alarm (hunger that hurts) is never hidden. */
+const nagIsHidden = (s: GameState, id: string, tone?: string): boolean => { const n = snoozable(id, tone); return !!n && nagHidden(s, n); };
+
 export function suggestions(s: GameState, limit = 3, skip?: ReadonlySet<string>): Suggestion[] {
   if (nobodyHome(s)) return [];   // children fostered, nobody on the place: nothing to suggest (the HUD says so: orphans.fosterNote)
   const people = s.people.length;
@@ -310,8 +314,8 @@ export function suggestions(s: GameState, limit = 3, skip?: ReadonlySet<string>)
     } }
   // a project that has waited days for materials we could pay for: the loudest card on the list (sim/stalls.ts)
   const stuck = stuckProject(s);
-  if (stuck) out.push({ id: 'stalled', kind: '', title: stuck.escalated ? `Stuck for ${pluralize(stuck.days, 'day')}: waiting on ${linesText(stuck.lines)}` : `Stuck: waiting on ${linesText(stuck.lines)}`, urgency: stuck.escalated ? 100 : 99, ...(stuck.escalated ? { tone: 'alarm' as const } : {}),
-    why: `${theLabel(stuck.label, true)} has waited ${pluralize(stuck.days, 'day')} for materials, and you have the money (${usd(s.money)}). Work cannot continue until they are ordered${stuck.others > 0 ? `; ${stuck.others} more project${stuck.others > 1 ? 's wait' : ' waits'} too` : ''}.${roadNote(s) ? ` ${roadNote(s)}` : ''}`,
+  if (stuck) out.push({ id: 'stalled', kind: '', title: stuck.escalated ? `Stuck for ${stuckDaysText(stuck.days)}: waiting on ${linesText(stuck.lines)}` : `Stuck: waiting on ${linesText(stuck.lines)}`, urgency: stuck.escalated ? 100 : 99, ...(stuck.escalated ? { tone: 'alarm' as const } : {}),
+    why: `${theLabel(stuck.label, true)} has waited ${stuckDaysText(stuck.days)} for materials, and you have the money (${usd(s.money)}). Work cannot continue until they are ordered${stuck.others > 0 ? `; ${stuck.others} more project${stuck.others > 1 ? 's wait' : ' waits'} too` : ''}.${roadNote(s) ? ` ${roadNote(s)}` : ''}`,
     acts: [{ label: stuckAction(stuck), act: { type: 'order', lines: stuck.lines } }, { label: 'Show me', act: stuck.at ? { type: 'select', id: stuck.at } : { type: 'open', right: 'defense' } }] });
   // a project waits on logs: they cannot be bought, only felled from the family's own trees, so the card says so and marks them (sim/stalls.ts logWait)
   { const lw = logWait(s);
@@ -520,7 +524,7 @@ export function suggestions(s: GameState, limit = 3, skip?: ReadonlySet<string>)
   { const c = courseSuggestion(s); if (c) out.push(c); }
   { const d = drillsSuggestion(s); if (d) out.push(d); }
   escalateNeeds(s, out);
-  return out.filter(x => !skip?.has(x.id)).sort((x, y) => y.urgency - x.urgency).slice(0, limit);
+  return out.filter(x => !skip?.has(x.id) && !nagIsHidden(s, x.id, x.tone)).sort((x, y) => y.urgency - x.urgency).slice(0, limit);
 }
 
 /** A course worth taking (sim/courses.ts): a skill the place lacks that an evening class would give, with a one-click start when a way is open. Never required. */

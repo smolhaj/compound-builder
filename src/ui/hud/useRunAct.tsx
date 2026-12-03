@@ -21,6 +21,9 @@ import type { SuggestionAct } from '../../sim/guidance';
 import { spendItPlan } from '../../sim/spendIt';
 import { rentalQuote, rushQuote, rushPermit, startRental } from '../../sim/shelterBridge';
 
+/** The calm line for a crew that is already there: not an error, nothing to do (the card shows it plain, not in the warning color). */
+export const CREW_ON_IT = 'A crew is already on it.';
+
 export function useRunAct(showProjects: () => void): { run: (a: SuggestionAct) => void; arm: (tool: string) => void; note: string | null; setNote: (n: string | null) => void; guardNode: ReactNode } {
   const g = useGameStore();
   const markTrees = useWorldStore(w => w.markNearestTrees);
@@ -40,7 +43,7 @@ export function useRunAct(showProjects: () => void): { run: (a: SuggestionAct) =
     else if (a.type === 'caretaker') { const why = g.money(d => hireCaretaker(d, a.kind)); if (why) setNote(`Could not arrange that: ${why}.`); }
     else if (a.type === 'fire') g.fireAllHands(a.on);
     else if (a.type === 'belt') { const why = g.daily(d => setBelt(d, a.on)); if (why) setNote(why[0].toUpperCase() + why.slice(1) + '.'); }
-    else if (a.type === 'crew') { const id = a.id, st = game.structures.find(x => x.id === id) ?? game.perimeter.find(x => x.id === id); const lines = a.lines, count = a.count ?? 1; guard((st ? crewQuote(st).usd : 0) + (lines ? orderCost(lines, prices(game)) : 0), () => { if (lines && !g.order(lines)) { setNote('Could not place that order.'); return; } const why = g.hire(id, count); if (why) setNote(`Could not hire them: ${why}.`); }); }
+    else if (a.type === 'crew') { const id = a.id, st = game.structures.find(x => x.id === id) ?? game.perimeter.find(x => x.id === id); const lines = a.lines, count = a.count ?? 1; guard((st ? crewQuote(st).usd : 0) + (lines ? orderCost(lines, prices(game)) : 0), () => { if (lines && !g.order(lines)) { setNote('Could not place that order.'); return; } const why = g.hire(id, count); if (why) setNote(/already on it/.test(why) ? CREW_ON_IT : `Could not hire them: ${why}.`); }); }
     else if (a.type === 'focus') { const why = g.setFocus(a.id); setNote(why ? `Could not do that: ${why}.` : 'The wall comes first now. Clear it in the Projects tab.'); }
     else if (a.type === 'ringWall') guard(closeRingCost(game, useWorldStore.getState().siteGeo ?? {}), () => { const n = g.closeRing(useWorldStore.getState().siteGeo ?? {}); setNote(n ? 'Staked a closed wall round the homes: the family builds it as the goods come in (Projects).' : 'A ring is already staked or the land is walled.'); });
     else if (a.type === 'hookup') { const q = a.what === 'drive' ? driveQuote(game.site.improvements, game.site, game.seed).usd : powerQuote(game.site.improvements, game.site).usd; guard(q, () => { const why = g.hookup(a.what); if (why) setNote(`Could not arrange that: ${why}.`); }); }

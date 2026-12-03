@@ -11,7 +11,6 @@ import { compoundBoard, type BoardItem, type CompoundBoard } from './compoundBoa
 import { firstHour, type FirstHour, type GoalAct, type GoalMemory } from './firstHour';
 import { feltChain } from './felt/goalLib';
 import { suggestions, type Suggestion } from './guidance';
-import { OP_COVERED } from './operational';
 import { issueOf } from './issueIds';
 import { orderProblem, orderShortfall } from './economy';
 import { usdShort } from './spendGuard';
@@ -23,6 +22,9 @@ import { midGoals, midOpen } from './midGoals';
 import { foundedClose, foundedRow } from './founded';
 import { peaceGoals, peaceOpen } from './peaceProjects';
 import { pantryLow, spendItPlan, spendItText } from './spendIt';
+import { homeEta } from './homeEta';
+import { nagHidden, snoozable, type NagId } from './nagSnooze';
+import { OP_COVERED, operational, operationalCount } from './operational';
 
 export type TodoTone = 'bad' | 'warn' | 'info';
 export type TodoKind = 'alarm' | 'goal' | 'next';
@@ -36,6 +38,8 @@ export interface TodoRow {
   sub?: string;
   /** The one click. `off` is why it cannot be pressed now. */
   act?: { label: string; act: GoalAct; off?: string; note?: string };
+  /** A calm, persistent nag the player can put off for a week (sim/nagSnooze.ts): the card draws a "Snooze 7 days" link for it. */
+  snooze?: NagId;
 }
 export interface WhatToDo {
   /** The top row first, then at most two follow-ups. */
@@ -131,6 +135,9 @@ export function openingHour(s: GameState): boolean {
   return dayIndex(s.clock.t) < 1 && s.disaster.phase !== 'impact' && s.disaster.phase !== 'survival';
 }
 
+/** A nag row that must not show: snoozed, or covered by something in flight (never for a food alarm that is already red: hunger that hurts). */
+const isHiddenNag = (s: GameState, n: NagId, r: TodoRow): boolean => (n === 'food' && r.tone === 'bad' ? false : nagHidden(s, n));
+
 /** The card's rows for this state. */
 export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
   const board = ctx.board ?? compoundBoard(s, ctx.drive);
@@ -158,7 +165,8 @@ export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
 
   // next steps: what the board says waits on the player, then the suggestions; while a goal is up only the urgent ones
   const nextRows: Array<{ row: TodoRow; urgency: number }> = [];
-  for (const x of board.decisions) { if (x.id === 'held' || x.id === 'hookups') { const r = waiting(x, s); if (r) nextRows.push({ row: r, urgency: x.id === 'held' ? 62 : 55 }); } }
+  const etaUp = homeEta(s) !== null;   // (a project held for the county permit is not a problem to act on once the card says when the house is ready)
+  for (const x of board.decisions) { if (x.id === 'held' && etaUp && /county permit/.test(x.text)) continue; if (x.id === 'held' || x.id === 'hookups') { const r = waiting(x, s); if (r) nextRows.push({ row: r, urgency: x.id === 'held' ? 62 : 55 }); } }
   const skip = goalUp ? new Set([...OP_COVERED, 'house_crew', 'road_pile']) : OP_COVERED;
   for (const x of suggestions(s, 6, skip)) {
     if (x.id === 'stalled') continue;   // (an alarm above)
@@ -177,7 +185,14 @@ export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
   // day 0, before the clock has first run: the first-hour goal leads and a food alarm follows it, unless food is at 0 or a collapse is already running
   const early = goal !== null && openingHour(s), soft = (a: TodoRow) => early && a.id === 'alarm:food' && (board.vitals.find(v => v.id === 'food')?.n ?? 0) >= 1;
   const lead = alarms.filter(a => !soft(a)), later = alarms.filter(soft);
-  const all: TodoRow[] = [...lead.slice(0, 2), ...(goal ? [goal] : []), ...later, ...lead.slice(2), ...nextRows.map(n => n.row)];
+  // calm nags: snoozed or already dealt with by an order, a crew or a permit in flight, they are left out; the rest carry a Snooze link
+  const calm = (r: TodoRow): TodoRow | null => {
+    const n = snoozable(r.id, r.tone === 'bad' ? 'alarm' : undefined);
+    if (!n) return r;
+    if (isHiddenNag(s, n, r)) return null;
+    return { ...r, snooze: n };
+  };
+  const all: TodoRow[] = [...lead.slice(0, 2), ...(goal ? [goal] : []), ...later, ...lead.slice(2), ...nextRows.map(n => n.row)].flatMap(r => { const c = r.kind === 'goal' ? r : calm(r); return c ? [c] : []; });
   const seenIssue = new Set<string>(), seenAct = new Set<string>(), seenTitle = new Set<string>(), rows: TodoRow[] = [];
   let dropped = 0;
   for (const r of all) {
@@ -188,7 +203,8 @@ export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
   }
   const shown = rows.slice(0, TODO_ROWS);
   const out: WhatToDo = { rows: shown, more: Math.max(0, rows.length - shown.length) };
-  if (shown.some(r => r.kind === 'goal')) out.progress = { heading: fh.heading ?? 'Get operational', done: fh.done, total: fh.total };
+  // "Get operational: N of M" counts the same five things as the chips under it (sim/operational.ts); the other tiers have their own heading
+  if (shown.some(r => r.kind === 'goal')) out.progress = fh.heading ? { heading: fh.heading, done: fh.done, total: fh.total } : { heading: 'Get operational', ...operationalCount(operational(s, ctx.drive)) };
   void dropped;
   return out;
 }
@@ -196,5 +212,5 @@ export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
 /** A cheap key: the card is worked out again only when one of these changes (the day, a build, a card, a person, the cash in 50 steps). */
 export function todoKey(s: GameState, ctxKey = ''): string {
   const fin = s.structures.reduce((a, st) => a + (st.finishedAt !== null ? 1 : 0), 0);
-  return `${dayIndex(s.clock.t)}|${s.structures.length}|${fin}|${s.people.length}|${s.gate.pending ? 1 : 0}|${s.perimeter.length}|${s.disaster.phase}|${Math.floor(s.money / 50)}|${Math.floor(s.clock.t * 4)}|${ctxKey}`;
+  return `${dayIndex(s.clock.t)}|${s.structures.length}|${fin}|${s.crews?.length ?? 0}|${s.orders.length}|${s.rental ? 1 : 0}|${Object.keys(s.nagSnooze ?? {}).join(',')}|${s.people.length}|${s.gate.pending ? 1 : 0}|${s.perimeter.length}|${s.disaster.phase}|${Math.floor(s.money / 50)}|${Math.floor(s.clock.t * 4)}|${ctxKey}`;
 }

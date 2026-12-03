@@ -121,7 +121,8 @@ function ScrollCue({ on, children }: { on: boolean; children: ReactNode }) {
   if (!on) return <>{children}</>;
   return <div style={{ position: 'relative', flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column' }}>
     <div ref={ref} data-testid="raid-card-scroll" style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', paddingRight: 6 }}>{children}</div>
-    {more && <div data-testid="scroll-cue" aria-hidden onClick={() => ref.current?.scrollBy({ top: 120, behavior: 'smooth' })} style={{ position: 'absolute', left: 0, right: 6, bottom: 0, height: 34, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', paddingBottom: 2, fontSize: 11, letterSpacing: 0.5, color: '#d8c9a0', cursor: 'pointer', background: 'linear-gradient(to bottom, rgba(24,22,18,0), rgba(24,22,18,0.96) 80%)' }}>More below &#9662;</div>}
+    {/* the cue sits under the scrolling text, never over it: a fade on top of the last lines hid the parley buttons at 1280 x 800 */}
+    {more && <div data-testid="scroll-cue" aria-hidden onClick={() => ref.current?.scrollBy({ top: 120, behavior: 'smooth' })} style={{ flex: '0 0 auto', marginRight: 6, height: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, letterSpacing: 0.5, color: '#d8c9a0', cursor: 'pointer', borderTop: '1px solid rgba(216,201,160,0.25)' }}>More below &#9662;</div>}
   </div>;
 }
 
@@ -219,7 +220,7 @@ export function GateCard() {
             <div style={{ fontSize: 12, letterSpacing: 1, opacity: 0.6, textTransform: 'uppercase' }}>They may talk</div>
             <div style={{ fontStyle: 'italic', opacity: 0.85, margin: '2px 0 6px', fontSize: 12.5 }}>{offer.lead}</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-              {offer.terms.map(t => <button key={t.stance} disabled={!!t.blocked} data-testid={`talk-${t.stance}`} title={t.blurb} style={{ ...button(t.stance === picked), outline: t.stance === picked ? '2px solid #d8c9a0' : undefined, background: t.stance === picked ? '#4a4a3c' : '#2e302a', color: '#eee', opacity: t.blocked ? 0.5 : 1 }} onClick={() => g.chooseStance(t.stance)}>
+              {offer.terms.map(t => <button key={t.stance} disabled={!!t.blocked} data-testid={`talk-${t.stance}`} title={t.blurb} style={{ ...button(t.stance === picked), outline: t.stance === picked ? '2px solid #d8c9a0' : undefined, background: t.stance === picked ? '#4a4a3c' : '#2e302a', color: '#eee', opacity: t.blocked ? 0.68 : 1 }} onClick={() => g.chooseStance(t.stance)}>
                 <div style={{ fontWeight: 600 }}>{t.name}</div>
                 <div style={{ fontSize: 12, opacity: 0.8 }}>Costs: {t.cost}</div>
                 <div style={{ fontSize: 12, opacity: 0.8 }}>{t.blocked ?? `Works: ${t.odds} · ${t.risk}`}</div>

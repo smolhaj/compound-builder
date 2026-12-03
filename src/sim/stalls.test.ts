@@ -290,7 +290,8 @@ describe('the Projects tab lists what is stuck', () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ at: st.id, days: 32 });
     expect(rows[0].label).toMatch(/roof repair/);
-    expect(rows[0].lines).toEqual(stuckProject(g)!.lines);   // the same order the Next-steps card offers
+    expect(rows[0].lines).not.toBeNull();   // the Projects tab offers the order
+    expect(stuckProject(g)).toBeNull();   // but a repair on a building that came with the land is not a nag (first-month pass: the player never made that project)
     expect(rows[0].cost).toBeGreaterThan(0);
   });
   it('keeps a wait the cash cannot fix (no order offered)', () => {
