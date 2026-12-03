@@ -40,7 +40,7 @@ export interface GameRecord {
   ending: string; endDay: number; causes: string; hitAt: number; alive: number; total: number; size0: number; left: number; hungry: number; grade: string;
   cash: Record<string, number>; minMoney: number; homeDay: number | null; homeCrew: boolean; homeCrewQuote: number | null; crewCardDay: number | null;
   foodAt: Record<string, number>; foodMin: number; waterShortDays: number; sickPeopleShare: number; sickDays: number; deadFirstYear: number;
-  waves: Array<{ n: number; day: number; size: number; def: number; result: string; homeDead: number; people: number; win?: number; lose?: number; fighters?: number }>;
+  waves: Array<{ n: number; day: number; size: number; def: number; wall?: string; result: string; homeDead: number; people: number; win?: number; lose?: number; fighters?: number }>;
   firstRaid: { day: number; result: string; homeDead: number } | null; cards?: string; cardBugs?: string[]; nothingToDo: number; quiet: number; ms: number;
 }
 
@@ -52,7 +52,9 @@ function runGame(i: number): GameRecord {
   const site = siteFor(seed, region);
   const cash: Record<string, number> = {}, foodAt: Record<string, number> = {}, sick = new Set<string>();
   const waves: GameRecord['waves'] = [], rec = { homeDay: null as number | null, homeCrew: false, homeCrewQuote: null as number | null, crewCardDay: null as number | null, foodMin: 1e9, water: 0, sickDays: 0, nothing: 0, nothingRun: 0, quiet: 0, quietRun: 0, lastLog: -1, lastDay: 0, deadFirstYear: 0, size0: 0, firstRaid: null as GameRecord['firstRaid'] };
-  let personDays = 0, pendingWave: { n: number; size: number; def: number; win?: number; lose?: number; fighters?: number } | null = null, lastB: unknown, stanceNow = '';
+  let personDays = 0, pendingWave: { n: number; size: number; def: number; wall?: string; win?: number; lose?: number; fighters?: number } | null = null, lastB: unknown, stanceNow = '';
+  /** The wall tiers standing now (finished runs; pipes and cables left out): where the family stood when the wave came. */
+  const wallNow = (s: GameState) => { const k = [...new Set(s.perimeter.filter(x => (x.finishedAt !== null || x.done >= x.hours) && !['water_pipe', 'power_cable'].includes(x.kind)).map(x => x.kind))].sort(); return k.length ? k.join('+') : 'none'; };
   const living = (s: GameState) => s.personState.filter(p => p.needs.died == null).length;
   let era0 = -1;
   HOOKS.halt = s => s.lineage.era !== era0;   // the world has moved on to the next era (after an ending): the year is over
@@ -69,7 +71,7 @@ function runGame(i: number): GameRecord {
       if ((s.crews ?? []).some(c => c.target === open.id)) rec.homeCrew = true;
       if (rec.homeCrewQuote === null && !isFinished(open)) rec.homeCrewQuote = Math.round(crewQuote(open).usd);
     }
-    if (process.env.BALANCE_TRACE && (sinceHit >= 0 || process.env.BALANCE_TRACE_PRE) && day % 10 === 0) appendFileSync(process.env.BALANCE_TRACE, `g${i} d${Math.floor(sinceHit)} ppl ${s.personState.filter(p => p.needs.died == null).length} $${Math.round(s.money)} daysFood ${Math.round(daysOfFood(s))} fresh ${s.stock.fresh.toFixed(1)} frozen ${s.stock.frozen.toFixed(1)} canned ${s.stock.canned.toFixed(1)} staples ${s.stock.staples.toFixed(1)} grownYr ${Math.round(s.stats.grownYear)}/${Math.round(s.stats.needYear)} grown ${Math.round(s.food.producedKcal)} need ${Math.round(s.food.needKcal)} structs ${s.structures.map(x => x.kind + ':' + x.stage + (x.supplied ? 's' : '')).join(',')} hunger ${Math.round(Math.max(0, ...s.personState.filter(p => p.needs.died == null).map(p => p.needs.hunger)))} stores ${s.disaster.tracks.stores.toFixed(2)} fields ${s.structures.filter(x => x.kind === 'field' && isFinished(x)).length}\n` + s.log.filter(l => l.t > s.clock.t - 10).slice(-8).map(l => `    ${l.text}\n`).join(''));
+    if (process.env.BALANCE_TRACE && (sinceHit >= 0 || process.env.BALANCE_TRACE_PRE) && day % 10 === 0) appendFileSync(process.env.BALANCE_TRACE, `g${i} d${Math.floor(sinceHit)} ppl ${s.personState.filter(p => p.needs.died == null).length} $${Math.round(s.money)} daysFood ${Math.round(daysOfFood(s))} fresh ${s.stock.fresh.toFixed(1)} frozen ${s.stock.frozen.toFixed(1)} canned ${s.stock.canned.toFixed(1)} staples ${s.stock.staples.toFixed(1)} grownYr ${Math.round(s.stats.grownYear)}/${Math.round(s.stats.needYear)} grown ${Math.round(s.food.producedKcal)} need ${Math.round(s.food.needKcal)} structs ${s.structures.map(x => x.kind + ':' + x.stage + (x.supplied ? 's' : '')).join(',')} hunger ${Math.round(Math.max(0, ...s.personState.filter(p => p.needs.died == null).map(p => p.needs.hunger)))} stores ${s.disaster.tracks.stores.toFixed(2)} fields ${s.structures.filter(x => x.kind === 'field' && isFinished(x)).length} perim ${s.perimeter.filter(x => !['water_pipe', 'power_cable'].includes(x.kind)).map(x => `${x.kind}:${Math.round(x.done)}/${Math.round(x.hours)}${x.supplied ? 's' : ''}${x.finishedAt !== null ? 'F' : ''}`).join(',')}\n` + s.log.filter(l => l.t > s.clock.t - 10).slice(-8).map(l => `    ${l.text}\n`).join(''));
     if (sinceHit >= 0) {
       for (const d of [0, 90, 180, 365]) if (Math.floor(sinceHit) === d) cash['h' + d] = Math.round(s.money);
       const live = s.personState.filter(p => p.needs.died == null);
@@ -83,7 +85,7 @@ function runGame(i: number): GameRecord {
     const busy = s.structures.some(x => !isFinished(x)) || s.orders.some(o => o.status === 'ordered') || !!s.gate.pending;
     if (!busy && s.money > 0) rec.nothing = Math.max(rec.nothing, ++rec.nothingRun); else rec.nothingRun = 0;
   };
-  HOOKS.gate = (s, e, stance, def) => { pendingWave = e.wave ? { n: e.wave, size: e.size, def } : null;
+  HOOKS.gate = (s, e, stance, def) => { pendingWave = e.wave ? { n: e.wave, size: e.size, def, wall: wallNow(s) } : null;
     if (pendingWave && process.env.BALANCE_ODDS && e.stances.includes('defend')) { const o = fightOdds(s, e); pendingWave.win = +o.win.toFixed(2); pendingWave.lose = +o.loseSomeone.toFixed(2); pendingWave.fighters = postureOf(s).fighters; } stanceNow = stance; lastB = s.gate.battle; };
   HOOKS.after = (s, e) => {
     const b = (s.gate.battle !== lastB ? s.gate.battle : undefined) as PlannedBattle | undefined, dead = b ? b.events.filter(x => x.kind === 'death' && x.unit.startsWith('h_')).length : 0;
