@@ -11,6 +11,7 @@ import { difficultySummary } from '../sim/difficulty';
 import { BLURB } from '../sim/disasterBlurbs';
 import { DISASTERS, type Difficulty, type DisasterKind, type Mode, type PeaceLength } from '../sim/disaster';
 import { saveGame, AUTOSAVE } from '../sim/save/saveSystem';
+import { SetupBackdrop } from './setupBackdrop';
 import { RICH_START, RICH_STARTS, richFunds, type RichStart } from '../sim/richStart';
 import { compactUsd, richPriceLines } from '../sim/richStartCard';
 import { affordable, ANY_WISH, builtFacts, LIFESTYLE, landPriceRange, listings, siteFacts, type Acres, type LandWish, type Lifestyle, type Site } from '../sim/site';
@@ -148,8 +149,9 @@ export function SetupScreen() {
   const setW = (w: Partial<LandWish>) => { setWish({ ...wish, ...w }); setLotId(null); };
   const R = REGIONS[region];
   return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(10,12,9,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 12, padding: 16 }}>
-      <div style={{ background: C.bg, color: '#eee', borderRadius: 14, width: 860, maxWidth: '100%', maxHeight: '100%', display: 'flex', flexDirection: 'column', fontSize: 13.5, boxShadow: '0 20px 60px rgba(0,0,0,0.5)' }}>
+    <div style={{ position: 'fixed', inset: 0, background: 'rgba(10,12,9,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 12, padding: 16 }}>
+      <SetupBackdrop region={region} />
+      <div style={{ position: 'relative', background: C.bg, color: '#eee', borderRadius: 14, width: 860, maxWidth: '100%', maxHeight: '100%', display: 'flex', flexDirection: 'column', fontSize: 13.5, boxShadow: '0 20px 60px rgba(0,0,0,0.5)' }}>
         {/* header: title and the steps */}
         <div style={{ padding: '18px 24px 12px', borderBottom: `1px solid ${C.line}` }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 8 }}>

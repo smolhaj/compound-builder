@@ -240,7 +240,7 @@ export class Atmosphere {
     let sitting = 0;
     for (const id of this._h.family.shown) { const p = this._h.family.poseOf(id); if (p && Math.hypot(p.x - this.fire.x, p.z - this.fire.z) < 0.5) sitting++; }
     const collapsed = !!game.disaster.kind && game.clock.t >= game.disaster.hitAt;
-    const lit = this.qa.fire ?? firePitLit({ hour: f.hour, sittingOut: sitting, rain: f.rain, cold: sp.cold, hasHome, blackout: lightsOut, collapsed: collapsed || lightsOut, night: f.night });
+    const lit = this.qa.fire ?? firePitLit({ hour: f.hour, sittingOut: sitting, rain: f.rain, cold: sp.cold, hasHome, blackout: lightsOut, collapsed: collapsed || lightsOut, night: f.night, early: dayIndex(game.clock.t) < 3 });
     const wx = 0.08 + f.wind * 0.45, wz = 0.03 + f.wind * 0.12;
     this.firePit.update(f.time, lit, wx, wz, f.daylight, f.viewportH);
     // ── fire: flames, embers and smoke on what burns, smoke over a fresh ruin; soot stays on what burned ──

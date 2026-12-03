@@ -184,7 +184,8 @@ export function TopBar({ barRef, onBoard, onSide }: { barRef: RefObject<HTMLDivE
           <MenuButton label="Field Guide" hint="The player manual, searchable (I)" onClick={() => { setMenuOpen(false); useDrawerStore.getState().show('guide'); }} />
           <MenuButton label="Shop & money" hint="Town, the catalog, accounts, gold and silver" onClick={() => { setMenuOpen(false); g.openShop(true); }} />
           <MenuButton label="New game" disabled={over} hint={over ? 'Use the report card to start a new game' : undefined} onClick={() => { setMenuOpen(false); g.openSetup(true, true); }} />
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span style={{ flex: 1 }}>Save, export, import</span><SaveMenu align="right" /></div>
+          <div style={{ color: tv.color('dim'), fontSize: tv.font('fine'), textTransform: 'uppercase', letterSpacing: 0.6 }}>Save</div>
+          <SaveMenu inline />
           {lostSpeeds.length > 0 && <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ flex: 1 }}>Faster</span>{lostSpeeds.map(speedBtn)}</div>}
           <div style={{ height: 1, background: T.color.line }} />
           <div style={{ color: tv.color('dim'), fontSize: tv.font('fine'), textTransform: 'uppercase', letterSpacing: 0.6 }}>Settings</div>

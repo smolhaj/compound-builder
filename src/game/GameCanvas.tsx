@@ -185,6 +185,7 @@ export function GameCanvas() {
       portal: world.tourPortal,
       describeBuildings: () => world.describeBuildings(),
       siteBounds: () => ({ w: PARCEL_SIZE, h: PARCEL_SIZE }),
+      focus: () => world.camp,
       onCaption: c => useWorldStore.getState().setTourCaption(c),
     });
     const tool = new PlacementTool(ws.scene, ws.camera, canvas, world);
