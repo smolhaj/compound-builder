@@ -1,0 +1,134 @@
+/**
+ * The "expert" harness bot's judgment (QA only; nothing here is player-facing and no game rule changes): what a good human does that the older
+ * scripted bots (careless, homestead, prepper, fortress, passive) do not. The scripts/playtest.test.ts harness owns the build plan, the order of
+ * purchases and the day loop; this module holds the decisions that are worth testing on their own:
+ *
+ *  - `raidStance`    stand and fight when the gate card's own odds (`fightOdds`) say the place holds; parley, then hide, only when it does not.
+ *                    The older bots hid in 66 to 94 % of raid waves, so the wall ladder was never tested in live play.
+ *  - `defenseTurn`   layered defense by raid-wave pressure: a close ring, then the wall ladder, guard shifts, dogs and tower upgrades, each
+ *                    gated by cash left over for a year of food and wages (a bot that spends to zero starves, as the careful bots did).
+ *  - `welcomeStance` kin and joiners are taken in while the table can be fed; what the table cannot feed is put on a trial or turned away.
+ *  - `fastForward`   (dev/QA helper) fast-forwards a competent game to the Established test without the 12 game years of playing.
+ *
+ * Every function calls the same pure sim functions the UI buttons call, so it cannot bypass a rule.
+ */
+import type { GameState } from '../state';
+import { dayIndex } from '../state';
+import { fightOdds, hideFoundChance, type Encounter, type Stance } from '../encounters';
+import { MAX_GUARDS, GUARD_MONTH, guardCount, guardProblem, hireGuard } from '../guards';
+import { PERIMETER, UPGRADE_NEXT, runBill, runFinished, upgradeRun, wallLength, type PerimeterKind } from '../perimeter';
+import { TOWER_NEXT, upgradeTower } from '../towers';
+import { layCloseRing, ringUnderway } from '../closeRing';
+import { isFinished } from '../construction';
+import { isHome } from '../blueprints';
+import { orderCost, orderProblem, placeOrder, payWith } from '../economy';
+import { ESTABLISHED, FOUNDED } from '../founded';
+import { stageNow } from '../stage';
+import type { MaterialId } from '../materials';
+
+/** Wall tier the ring should have reached by this many raid waves (the matrix in docs/review/SIM_FINDINGS.md: a chain-link run alone loses most Standard waves, a barbed iron run holds). */
+export const WALL_BY_WAVE: ReadonlyArray<[number, PerimeterKind]> = [[0, 'chain_link'], [2, 'wrought_iron'], [3, 'iron_barbed'], [6, 'steel_wall']];
+export const wallTarget = (waves: number): PerimeterKind => [...WALL_BY_WAVE].reverse().find(([n]) => waves >= n)![1];
+const TIERS: PerimeterKind[] = ['woven_wire', 'chain_link', 'wrought_iron', 'iron_barbed', 'steel_wall', 'electric_steel', 'concrete_wall'];
+const tierIx = (k: PerimeterKind) => TIERS.indexOf(k);
+
+/** Guards the place keeps at this wave pressure (0 before the first wave is in sight). */
+export const guardTarget = (waves: number): number => waves <= 0 ? 0 : Math.min(MAX_GUARDS, 1 + Math.ceil(waves / 2));
+
+/**
+ * Stand, parley, hide: from the gate card's own numbers. Defend when the odds hold (win 60 % and no more than four in ten to lose someone, or a
+ * place that would be found anyway), talk to a crew that talks, hide only when the crew would likely not find the place, and otherwise fight
+ * (a found hider loses its stores as well). `odds` is injectable so the rule can be tested without running the battle.
+ */
+export function raidStance(s: GameState, e: Pick<Encounter, 'stances' | 'kind' | 'temper'> & Partial<Encounter>, odds?: { win: number; loseSomeone: number }, found?: number): Stance {
+  const k = e.stances;
+  if (!k.includes('defend')) return k.includes('parley') ? 'parley' : k.includes('hide') ? 'hide' : k[0];
+  const o = odds ?? fightOdds(s, e as Encounter);
+  const f = found ?? (k.includes('hide') ? hideFoundChance(s, e as Encounter) : 1);
+  if (o.win >= 0.6 && o.loseSomeone <= 0.4) return 'defend';
+  if (o.win >= 0.8) return 'defend';
+  if (k.includes('parley') && e.temper !== 'savage') return 'parley';
+  if (k.includes('hide') && f < 0.5) return 'hide';
+  if (o.win >= 0.35 || f >= 0.5) return 'defend';
+  return k.includes('hide') ? 'hide' : 'defend';
+}
+
+/** The gate card for an arrival, kin or a shelter request: take in when the table can be fed (the harness's `fed` is its foodCovers), else trial or turn away. */
+export function welcomeStance(e: Pick<Encounter, 'stances' | 'kind'>, fed: boolean): Stance {
+  const k = e.stances;
+  if (fed && k.includes('take_in')) return 'take_in';
+  if (e.kind === 'kin' && k.includes('take_in') && fed) return 'take_in';
+  if (k.includes('trial') && fed) return 'trial';
+  return k.includes('turn_away') ? 'turn_away' : k.includes('trade') ? 'trade' : k[0];
+}
+
+const living = (s: GameState) => s.personState.filter(p => p.needs.died == null && !p.needs.left).length;
+
+/** Cash the place keeps back before it spends on defense: a year of the guards' wages already hired, and 30 k. */
+export const reserveFor = (s: GameState, extraGuards = 0): number => 15_000 + (guardCount(s) + extraGuards) * GUARD_MONTH * 6;
+
+export interface DefenseLog { rings: number; wallUpgrades: number; towerUpgrades: number; guards: number; dogs: number }
+export const newDefenseLog = (): DefenseLog => ({ rings: 0, wallUpgrades: 0, towerUpgrades: 0, guards: 0, dogs: 0 });
+
+/**
+ * One visit to the defenses (call about every 3 days). Spends only cash above the reserve and never while another upgrade of the same kind is
+ * under way. Wave pressure is `s.gate.waves.n` (raid waves that have come); before the hit it builds the ring, after it the ladder follows the waves.
+ */
+export function defenseTurn(s: GameState, day: number, L: DefenseLog, opts: { dogs?: number } = {}): void {
+  if (!payWith(s) && s.clock.t >= s.disaster.hitAt) return;
+  const waves = s.gate.waves?.n ?? 0, cash = s.money;
+  if (!s.structures.some(x => isHome(x.kind) && isFinished(x))) return;
+  // 1. a close ring round the compound, once there is cash and the hours (the starter yard's fence stands first where there is one)
+  if (!s.perimeter.some(r => PERIMETER[r.kind].blocks.people >= 0.5) && cash > reserveFor(s) + 22_000 && !ringUnderway(s)) { if (layCloseRing(s) > 0) L.rings++; }
+  // 2. the wall ladder, one rung at a time, by wave pressure (a rung ahead of the waves before the hit, or when rich), paid from cash above the reserve
+  const preHit = s.clock.t < s.disaster.hitAt;
+  const surplus = cash - reserveFor(s), wealth = surplus > 600_000 ? 3 : surplus > 350_000 ? 2 : surplus > 150_000 ? 1 : 0;   // rich families climb the ladder ahead of the waves
+  const want = Math.min(TIERS.length - 3, tierIx(wallTarget(waves)) + (preHit ? 1 : 0) + wealth);
+  if (!s.perimeter.some(r => r.replaces && !runFinished(r))) {
+    const ring = s.perimeter.filter(r => runFinished(r) && UPGRADE_NEXT[r.kind] && tierIx(r.kind) >= 0 && tierIx(r.kind) < want).sort((a, b) => tierIx(a.kind) - tierIx(b.kind))[0];
+    if (ring) {
+      const bill = runBill(UPGRADE_NEXT[ring.kind]!, wallLength(ring)), usd = orderCost(Object.entries(bill).map(([material, qty]) => ({ material: material as MaterialId, qty: Math.ceil(qty as number) })));
+      if (cash > reserveFor(s) + usd && upgradeRun(s, ring.id) === null) L.wallUpgrades++;
+    }
+  }
+  // 3. guards by pressure, only once the wall is at its tier for these waves (a guard is $62k a year: the wall comes first) and the cash carries the shifts
+  const wallOk = s.perimeter.some(r => runFinished(r) && tierIx(r.kind) >= tierIx(wallTarget(waves)));
+  const guardsWanted = Math.max(guardTarget(waves), Math.min(MAX_GUARDS, Math.floor(surplus / 150_000)));
+  if (wallOk && guardCount(s) < guardsWanted && cash > reserveFor(s, 1) + GUARD_MONTH && !guardProblem(s)) { if (hireGuard(s) === null) L.guards++; }
+  // 4. dogs (a pair), once the family is armed
+  const dogs = opts.dogs ?? 2;
+  if (day % 30 === 0 && (s.stock.dog ?? 0) < dogs && cash > reserveFor(s) + 3000) {
+    const lines = [{ material: 'dog' as MaterialId, qty: 1 }];
+    if (!orderProblem(s, lines)) { placeOrder(s, lines); L.dogs++; }
+  }
+  // 5. tower upgrades once waves have come
+  if (waves >= 2 && cash > reserveFor(s) + 60_000 && !s.structures.some(x => x.replaces && !isFinished(x))) {
+    const tower = s.structures.find(x => isFinished(x) && TOWER_NEXT[x.kind] && x.kind !== 'watchtower_concrete');
+    if (tower && upgradeTower(s, tower.id) === null) L.towerUpgrades++;
+  }
+}
+
+/**
+ * DEV / QA helper (not player-facing, never called by the game): fast-forward a competent game to the state in which the Established (or Founded)
+ * test is met, for exercising the late-game surfaces (the Established points and chronicle line, the Founded card, Generations, governance at
+ * table size) without playing 12 or 20 years. It moves only what the test reads: the calendar (`clock.t`), the fed streak, and for Founded a
+ * second generation of kin. It does NOT replay the years, so stores, raids, aging and the era clock are as they were: use it to test late-game
+ * code paths, never to judge balance. Returns the days skipped (0 when already eligible). Idempotent.
+ */
+export function fastForwardTo(s: GameState, goal: 'established' | 'founded' = 'established'): number {
+  const years = goal === 'founded' ? FOUNDED.YEARS : ESTABLISHED.YEARS, selfFed = goal === 'founded' ? FOUNDED.SELF_FED_DAYS : ESTABLISHED.SELF_FED_DAYS;
+  const from = dayIndex(s.clock.t), skip = Math.max(0, years * 365 + 1 - from);
+  s.clock.t += skip;
+  s.lineage.selfFedDays = Math.max(s.lineage.selfFedDays, selfFed + 1);
+  if (goal === 'founded') {
+    const home = s.people.filter(p => { const ps = s.personState.find(x => x.id === p.id); return ps && ps.needs.died == null && !ps.needs.left; });
+    const kin = home.filter(p => p.kin);
+    if (new Set(kin.map(p => p.gen ?? 1)).size < 2 && kin.length >= 2) { kin[0].gen = 1; kin[kin.length - 1].gen = 2; }
+  }
+  return skip;
+}
+export const fastForwardToEstablished = (s: GameState): number => fastForwardTo(s, 'established');
+
+/** The set of facts the report prints for a game that reached a stage (QA). */
+export const stageRank = (st: ReturnType<typeof stageNow>): number => ['homestead', 'compound', 'hamlet', 'walled_village', 'small_town'].indexOf(st);
+export const heads = living;

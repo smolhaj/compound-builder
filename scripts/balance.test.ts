@@ -26,7 +26,9 @@ import { mulberry32 } from '../src/sim/rng';
 import type { GameState } from '../src/sim/state';
 import type { PlannedBattle } from '../src/sim/battle';
 
-export const STYLES: Record<string, Strategy> = { passive: 'passive', careless: 'careless', average: 'homestead', careful: 'prepper', walled: 'fortress' };
+export const STYLES: Record<string, Strategy> = { passive: 'passive', careless: 'careless', average: 'homestead', careful: 'prepper', walled: 'fortress', expert: 'expert' };
+/** The styles a game index cycles through: the five older bots by default (so old seeds keep their cells); BALANCE_STYLE_LIST=expert,careful,walled to choose (docs/review/EXPERT_BOT.md). */
+export const STYLE_LIST = (process.env.BALANCE_STYLE_LIST ?? 'passive,careless,average,careful,walled').split(',');
 const DIFFS = ['cozy', 'standard', 'hardcore'] as const, LIVES = ['fulltime', 'independent', 'weekend'] as const;
 const REGIONS = REGION_IDS.filter(r => PLAYABLE.has(r)) as RegionId[];
 const N = Number(process.env.BALANCE ?? 0), FROM = Number(process.env.BALANCE_FROM ?? 0);
@@ -44,7 +46,7 @@ export interface GameRecord {
 
 function runGame(i: number): GameRecord {
   const r = mulberry32(i * 7919 + 13), seed = 5000 + i;
-  const diff = DIFFS[i % 3], styleName = Object.keys(STYLES)[Math.floor(i / 3) % 5], strat = STYLES[styleName];
+  const diff = DIFFS[i % 3], styleName = STYLE_LIST[Math.floor(i / 3) % STYLE_LIST.length], strat = STYLES[styleName];
   const region = pick(r, REGIONS), life = pick(r, LIVES), kind = pick(r, SURPRISE_POOL) as DisasterKind, peace = pick(r, ['short', 'medium'] as const);
   process.env.DIFF = diff; process.env.LIFESTYLE = life;
   const site = siteFor(seed, region);
@@ -109,7 +111,7 @@ describe.skipIf(!N)('balance harness', () => {
     for (let i = FROM; i < FROM + N; i++) {
       if (i % SHN !== SH) continue;
       if (diffs && !diffs.includes(DIFFS[i % 3])) continue;
-      if (styles && !styles.includes(Object.keys(STYLES)[Math.floor(i / 3) % 5])) continue;
+      if (styles && !styles.includes(STYLE_LIST[Math.floor(i / 3) % STYLE_LIST.length])) continue;
       const g = runGame(i); n++;
       appendFileSync(out, JSON.stringify(g) + '\n');
     }
