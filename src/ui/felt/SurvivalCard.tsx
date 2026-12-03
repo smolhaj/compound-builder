@@ -52,7 +52,7 @@ export function SurvivalCard() {
         ))}
         <button style={{ ...row(true), fontWeight: 600 }} onClick={close}>Done</button>
       </div>
-      <div style={{ fontSize: 12, opacity: 0.55, marginTop: 8 }}>The clock waits for you. This card comes once a year.</div>
+      <div style={{ fontSize: 12, opacity: 0.55, marginTop: 8 }}>The clock waits for you. This card comes once a year; a second comes only if the food is about to run out.</div>
     </div>
   );
 }
