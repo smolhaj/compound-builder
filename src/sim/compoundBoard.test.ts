@@ -12,6 +12,7 @@ const midGame = (): GameState => {
   const g = fresh();
   done(g, 'timber_cabin', 0, 0); done(g, 'well_hand', 6, 0); done(g, 'solar_array', 0, 6); done(g, 'garden', 6, 6);
   g.money = 60000;
+  g.stock.canned = 400;   // a month put by as well as a garden: the Food row ticks on both (2026-12-02 hunger row, FOOD_OK_DAYS)
   for (let i = 0; i < 2; i++) hireGuard(g);
   const r = planRun(g, 'barbed_wire', [[-10, -10], [10, -10], [10, 10]]); r.done = r.hours; r.supplied = true; r.finishedAt = 0;
   return g;

@@ -28,7 +28,8 @@ const unhappy = (g: GameState) => newcomersOf(g).departed.filter(d => /short of 
 describe('a stretch of the collapse with newcomers (engine)', () => {
   it('taking everyone in drives people out and wears the table down; the careful readout keeps more of the family fed', { timeout: LONG_TEST_MS }, () => {
     let leftEveryone = 0, leftCareful = 0, humEveryone = 0, humCareful = 0, canEveryone = 0, canCareful = 0;
-    for (const seed of [1, 3, 5]) {
+    // eight seeds: the stores total is chaotic (a different crew size at the gate re-rolls it), so one seed's few cans are not the claim, the sum is
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
       const a = season(seed, 'everyone'), b = season(seed, 'careful');
       leftEveryone += unhappy(a); leftCareful += unhappy(b);
       humEveryone += a.gate.humanity; humCareful += b.gate.humanity;
