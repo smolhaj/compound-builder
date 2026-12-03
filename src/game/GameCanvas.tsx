@@ -24,6 +24,7 @@ import { getHitLive } from './felt/hitLive';
 import { useEffect, useRef } from 'react';
 import type { GameState, FellJob } from '../sim/state';
 import { MushroomCloud } from './fx/MushroomCloud';
+import { FireFront, fireFrontLevel } from './fx/FireFront';
 import { collapseLook, withWeather } from '../sim/collapseLook';
 import { applyRuinSky, ruinOf, ruinOverlay, ruinUniforms, type RuinKind } from './fx/ruinedWorld';
 import { shellBleachOf, shellFrostOf, shimmerOf, waterLockOf } from '../sim/climateLook';
@@ -417,6 +418,7 @@ export function GameCanvas() {
     let lastVisual = '';
     let lastParticles = '-';
     let mushroom: MushroomCloud | null = null;
+    const fireFront = new FireFront(); ws.scene.add(fireFront.group);
     let lastWetKey = -1;
     let last = performance.now();
     let raf = 0;
@@ -697,6 +699,8 @@ export function GameCanvas() {
           mushroom = new MushroomCloud(PARCEL_SIZE * 0.3, -2250, gs.disaster.variant === 'nearby' ? 220 : 70); ws.scene.add(mushroom.group); }
         mushroom.update((gs.clock.t - gs.disaster.hitAt) * 24);
       } else if (mushroom) { ws.scene.remove(mushroom.group); mushroom.dispose(); mushroom = null; }
+      // a wildfire: the front on the hills toward the sky's fire glow, day and night (view layer, fx/FireFront.ts)
+      fireFront.update(gs.seed, look.az.fire, world.camp.x, world.camp.z, gs.disaster.kind === 'wildfire' ? fireFrontLevel(gs.clock.t - gs.disaster.hitAt, Math.max(1, gs.disaster.hitAt - gs.disaster.warnAt)) : 0, now / 1000, world.groundAt);
       // the collapse's look (sim/collapseLook.ts): ash and smoke thicken the sky, the sun dims, the grade takes a cast
       if (weatherMode !== 'off') {
         wx.cloud = Math.max(wx.cloud, look.cloud);
@@ -932,7 +936,7 @@ export function GameCanvas() {
       window.removeEventListener('keyup', onShift);
       player.stop();
       unCamReq();
-      nameLayer.dispose(); battle.dispose(); unsubDamage(); damageView.dispose(); unsubPortals(); portals.dispose(); unsubScars(); scars.dispose();
+      nameLayer.dispose(); ws.scene.remove(fireFront.group); fireFront.dispose(); battle.dispose(); unsubDamage(); damageView.dispose(); unsubPortals(); portals.dispose(); unsubScars(); scars.dispose();
       tour.dispose();
       tool.dispose();
       marker.dispose();
