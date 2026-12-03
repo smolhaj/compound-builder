@@ -129,6 +129,7 @@ export const compactCard = (c: Pick<Celebration, 'kicker'>, running: boolean): b
  * Add cards to the queue. A first-hour goal card (id `goal_*`) that would wait behind the one on screen is folded into the one
  * already waiting, so five goals met in a stretch of fast-forward read as one card instead of a 12-second queue each.
  */
+export const MAX_CARDS = 6;
 export function queueCards(queue: readonly Celebration[], incoming: readonly Celebration[]): Celebration[] {
   const out = [...queue];
   for (const c of incoming) {
@@ -136,6 +137,8 @@ export function queueCards(queue: readonly Celebration[], incoming: readonly Cel
     if (c.id.startsWith('goal_') && i >= 1) out[i] = { ...c, title: `${out[i].title} and ${c.title.charAt(0).toLowerCase()}${c.title.slice(1)}`, line: `${out[i].line} ${c.line}`.trim(), bornDay: out[i].bornDay ?? c.bornDay };
     else out.push(c);
   }
+  // cards wait while a drawer is open: a long wait keeps the newest few (every one is already in the Years tab and the Log)
+  while (out.length > MAX_CARDS) out.splice(1, 1);
   return out;
 }
 

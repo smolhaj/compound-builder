@@ -131,6 +131,7 @@ import { BuildMenu } from './hud/BuildMenu';
 import { BuildDrawer } from './hud/BuildDrawer';
 import { ProjectsTab } from './hud/ProjectsTab';
 import { DefenseTab } from './hud/DefenseTab';
+import { calmStart } from '../sim/vitals';
 import { defenseTabAlert } from './hud/defenseAlert';
 import { CursorHint, LineToolBar, ToastLine, WelcomeCard } from './hud/Feedback';
 import { getViolence, setViolence, type Violence } from '../game/battle/bloodFx';
@@ -330,7 +331,9 @@ export function Hud() {
   const tickerOn = !A && game.disaster.news.length > 0;
   const drawerShown = A && !!dOpen && !w.hudHidden && !parked;
   const frame = (host: 'left' | 'right' | 'board' | 'guide') => drawerFrame(winW, winH, w.uiScale, tickerOn, drawerShown && !!dOpen && hostOf(dOpen) === host);
-  const barAlerts: Partial<Record<DrawerId, Tone>> = { family: familyAlert, supplies: worstTone(foodAlert, farmAlert(game)), utilities: utilAlert, defense: defenseAlert, outside: outsideAlert, projects: projectsAlert };
+  const rawAlerts: Partial<Record<DrawerId, Tone>> = { family: familyAlert, supplies: worstTone(foodAlert, farmAlert(game)), utilities: utilAlert, defense: defenseAlert, outside: outsideAlert, projects: projectsAlert };
+  // before anything is built every need is open: that is the start, not an emergency (sim/vitals.ts calmStart)
+  const barAlerts: Partial<Record<DrawerId, Tone>> = calmStart(game) ? {} : rawAlerts;
   const dimTabs = new Set<DrawerId>(RIGHT_TABS.filter(t => !shownTabs.has(t)));
   const freshTabs = new Set<DrawerId>(feel.fresh);
   const aboveBar = barBottom(tickerOn) + BAR_H * w.uiScale + 8;

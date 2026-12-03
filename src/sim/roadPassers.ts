@@ -417,7 +417,7 @@ export function makeOffer(s: GameState, party: RoadParty, r: () => number): { of
   return { offer, want: [{ good: wg, qty: wq }] };
 }
 
-const lotText = (l: Lot): string => `${l.qty} ${l.good.startsWith('ammo:') ? `rounds of ${l.good.slice(5)}` : l.good.replace(/_/g, ' ')}`;
+const lotText = (l: Lot): string => `${l.qty} ${l.good.startsWith('ammo:') ? `${l.qty === 1 ? 'round' : 'rounds'} of ${l.good.slice(5)}` : l.good.replace(/_/g, ' ')}`;
 export const lotsText = (ls: readonly Lot[]): string => ls.map(lotText).join(' and ');
 
 function openHail(s: GameState, pass: Pass, by: Hail['by'], r: () => number): boolean {
