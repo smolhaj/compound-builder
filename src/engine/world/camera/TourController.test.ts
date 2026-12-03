@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   slideMove, followGround, boxBlocker, anyBlocked, findFreeSpot, pushOutOfBoxes, walkBlocker, pickTourStops,
-  buildCinematicPath, tourInfoFor, captionStopAt, occlusionScore, TOUR_EYE_HEIGHT, TOUR_BODY_RADIUS,
+  buildCinematicPath, tourInfoFor, pickWalkSpawn, seesPoint, TOUR_WALK_SPEED, TOUR_SPAWN_DIST, captionStopAt, occlusionScore, TOUR_EYE_HEIGHT, TOUR_BODY_RADIUS,
   type TourBuildingInfo, type TourBox,
   type SiteBlockedFn,
 } from './TourController';
@@ -174,5 +174,30 @@ describe('TourController — cinematic tour', () => {
     const mid = path.pos.points[1];
     expect(occlusionScore(mid, { x: 22, y: 1.6, z: 22 }, [wall, target], target)).toBe(0);
     expect(mid.x).toBeGreaterThan(18); // not behind the wall
+  });
+});
+
+describe('TourController — Walk spawn', () => {
+  const none = () => false;
+  it('stands about a hundred feet from the target when the ground is flat', () => {
+    const p = pickWalkSpawn(20, 20, 0, () => 0, none)!;
+    expect(Math.hypot(p.x - 20, p.z - 20)).toBeCloseTo(TOUR_SPAWN_DIST, 5);
+    expect(p.z).toBeGreaterThan(20);   // on the side the orbit camera was
+  });
+  it('does not stand where a rise hides the target', () => {
+    // a ridge across z = 24 (1 unit high) hides a target at z = 20 from a spot at z = 25
+    const h = (_x: number, z: number) => (Math.abs(z - 24) < 0.6 ? 1 : 0);
+    expect(seesPoint(20, 25, 20, 20, h)).toBe(false);
+    const p = pickWalkSpawn(20, 20, 0, h, none)!;
+    expect(seesPoint(p.x, p.z, 20, 20, h)).toBe(true);
+  });
+  it('skips blocked spots and gives up when nowhere sees the target', () => {
+    const p = pickWalkSpawn(20, 20, 0, () => 0, (x, z) => Math.hypot(x - 20, z - 20) < 4.5)!;
+    expect(Math.hypot(p.x - 20, p.z - 20)).toBeGreaterThanOrEqual(4.5);
+    expect(pickWalkSpawn(20, 20, 0, () => 0, () => true)).toBeNull();
+  });
+  it('walks at a walk: under 2 m/s of world (1 unit = 20 ft), a body height or so a second', () => {
+    expect(TOUR_WALK_SPEED * 6.096).toBeLessThan(2.2);
+    expect(TOUR_WALK_SPEED / 0.28).toBeLessThan(1.3);
   });
 });

@@ -6,17 +6,17 @@
  */
 import type { LogEntry } from './state';
 
-interface FoldKind { key: string; test: RegExp; /** newest-first window of entries to look back, and days apart at most */ back: number; days: number }
+interface FoldKind { key: string; test: RegExp; /** newest-first window of entries to look back, and days apart at most */ back: number; days: number; /** a run older than this many days (first to latest) closes and the next one starts a fresh line, so a year of mornings is a few dated lines, not one 'x72' */ span: number }
 
 const KINDS: readonly FoldKind[] = [
-  { key: 'pipes', test: /^The pipes froze and burst in the /, back: 40, days: 400 },
-  { key: 'plumbed', test: /^The [a-z ]+ is plumbed: water on tap\.$/, back: 40, days: 400 },
-  { key: 'wired', test: /^The [a-z ]+ is wired: lights on\.$/, back: 40, days: 400 },
-  { key: 'fog', test: /^(Fog this morning|Valley fog this morning)/, back: 40, days: 30 },
-  { key: 'forecast', test: /^Forecast: (valley fog|a winter inversion|low cloud|a gray, overcast)/, back: 40, days: 30 },
-  { key: 'snowshut', test: /^Snow has shut the road up to the place/, back: 40, days: 30 },
-  { key: 'roadblockhold', test: /^The delivery truck was held up at the roadblock/, back: 40, days: 60 },
-  { key: 'heatfan', test: /^[A-Z][a-z]+ is suffering in the heat with no fan\.$/, back: 40, days: 20 },
+  { key: 'pipes', test: /^The pipes froze and burst in the /, back: 40, days: 400, span: 100000 },
+  { key: 'plumbed', test: /^The [a-z ]+ is plumbed: water on tap\.$/, back: 40, days: 400, span: 100000 },
+  { key: 'wired', test: /^The [a-z ]+ is wired: lights on\.$/, back: 40, days: 400, span: 100000 },
+  { key: 'fog', test: /^(Fog this morning|Valley fog this morning)/, back: 40, days: 30, span: 14 },
+  { key: 'forecast', test: /^Forecast: (valley fog|a winter inversion|low cloud|a gray, overcast)/, back: 40, days: 30, span: 14 },
+  { key: 'snowshut', test: /^Snow has shut the road up to the place/, back: 40, days: 30, span: 14 },
+  { key: 'roadblockhold', test: /^The delivery truck was held up at the roadblock/, back: 40, days: 60, span: 30 },
+  { key: 'heatfan', test: /^[A-Z][a-z]+ is suffering in the heat with no fan\.$/, back: 40, days: 20, span: 14 },
 ];
 
 /** The fold kind of a line, or null when it always stands alone. */
@@ -26,8 +26,9 @@ export function foldKey(text: string): string | null {
 }
 
 /** The text of a folded entry: the latest wording, a count, and where the run began. */
-export function digestText(base: string, n: number, first: number): string {
-  return `${base} (x${n}, since day ${Math.floor(first) + 1})`;
+export function digestText(base: string, n: number, first: number, last = first): string {
+  const a = Math.floor(first) + 1, b = Math.floor(last) + 1;
+  return `${base} (x${n}, ${b > a ? `days ${a} to ${b}` : `day ${a}`})`;
 }
 
 /**
@@ -42,11 +43,12 @@ export function pushLog(log: LogEntry[], t: number, text: string, cap = 60): voi
       const e = log[i];
       if (e.fold?.key !== key && !(e.fold === undefined && foldKey(e.text) === key)) continue;
       if (t - e.t > kind.days || t < e.t) break;
+      if (e.fold && t - e.fold.first > kind.span) break;   // the run is old: start a new, dated line
       const f = e.fold ?? (e.fold = { key, n: 1, first: e.t, base: e.text });
       f.n++;
       f.base = text;
       e.t = t;
-      e.text = digestText(text, f.n, f.first);
+      e.text = digestText(text, f.n, f.first, t);
       // keep the digest at the bottom (newest) so it reads as the latest news
       if (i !== log.length - 1) { log.splice(i, 1); log.push(e); }
       return;

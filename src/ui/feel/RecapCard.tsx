@@ -2,9 +2,12 @@
 import { useEffect } from 'react';
 import { useGameStore } from '../../store/gameStore';
 import { useFeelStore } from '../../store/feelStore';
+import { savedStamp } from '../../sim/save/saveCadence';
+import { useSaveStatus } from '../../store/saveStatus';
 import { DIM, LINE, TONE, btn, usd } from '../hud/style';
 
 export function RecapCard() {
+  const loadedAt = useSaveStatus(s => s.loadedAt);
   const r = useFeelStore(s => s.recap), speed = useFeelStore(s => s.recapSpeed);
   const close = () => useFeelStore.getState().setRecap(null);
   useEffect(() => {
@@ -23,6 +26,7 @@ export function RecapCard() {
         <button style={{ ...btn(), padding: '1px 8px' }} title="Close this and keep the clock paused" aria-label="Close and stay paused" onClick={close}>×</button>
       </div>
       <div style={{ color: DIM, fontSize: 12, margin: '2px 0 6px' }}>The clock is paused until you decide.</div>
+      {loadedAt !== null && row('Last saved', <span data-testid="recap-saved">{savedStamp(loadedAt)}</span>)}
       {row('Date', <span>{r.date} <span style={{ color: DIM }}>(day {r.dayNumber})</span></span>)}
       {row('Cash', <b style={{ color: '#cfe0a8' }}>{usd(r.money)}</b>)}
       {row('Family', <span style={{ color: TONE[r.familyTone] }}>{r.family}</span>)}

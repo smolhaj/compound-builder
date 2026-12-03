@@ -13,7 +13,7 @@ import { feltChain } from './felt/goalLib';
 import { suggestions, type Suggestion } from './guidance';
 import { issueOf } from './issueIds';
 import { orderProblem, orderShortfall } from './economy';
-import { usdShort } from './spendGuard';
+import { foodNudge, usdShort } from './spendGuard';
 import { KIT } from '../game/buildkit/kit';
 import { dayIndex, type GameState } from './state';
 import { pluralize } from './words';
@@ -95,10 +95,12 @@ function boardAlarms(s: GameState, b: CompoundBoard): TodoRow[] {
   const food = v('food');
   if (food?.tone === 'bad' || food?.first || food?.calm) {
     const n = food.n ?? 0, hungry = !s.food.fromStores && s.food.ateKcal < s.food.needKcal * 0.95;
+    const nudge = food.calm && s.money >= 20_000 ? foodNudge(s) : null;   // plenty in the bank: the order is one tap (the cost is on the button; pressing it is the consent)
     if (food.first) out.push({ id: 'alarm:food', kind: 'alarm', tone: 'warn', title: n < 1 ? 'The shelf is bare: stock it first' : `Food for ${pluralize(n, 'day')} on the shelf`,
       sub: `${s.people.length} to feed. Stock the shelf first: the trucks are running and nobody is hungry yet.`, act: { label: 'Open food shelf', act: { type: 'shop', tab: 'food' } } });
     else if (food.calm) out.push({ id: 'alarm:food', kind: 'alarm', tone: 'warn', title: n < 1 ? 'Nothing put by' : `Only ${pluralize(n, 'day')} of food put by`,
-      sub: `${s.people.length} to feed. Nobody is hungry and no trouble is on the way, but a full shelf is the cheapest insurance.`, act: { label: 'Open food shelf', act: { type: 'shop', tab: 'food' } } });
+      sub: `${s.people.length} to feed. Nobody is hungry and no trouble is on the way, but a full shelf is the cheapest insurance.${nudge ? ` One tap orders a month of staples (${usdShort(nudge.cost)}); you have ${usdShort(s.money)}.` : ''}`,
+      act: nudge ? fix({ type: 'order', lines: nudge.lines }, s, `Stock a month of staples (${usdShort(nudge.cost)})`) : { label: 'Open food shelf', act: { type: 'shop', tab: 'food' } } });
     else out.push({ id: 'alarm:food', kind: 'alarm', tone: 'bad', title: hungry && n < 1 ? 'Out of food: the family is going hungry' : n < 1 ? 'Out of food today' : `Out of food in ${pluralize(n, 'day')}`,
       sub: `${s.people.length} to feed. Stock the shelf now, while the trucks run.`, act: { label: 'Open food shelf', act: { type: 'shop', tab: 'food' } } });
   }
@@ -183,8 +185,14 @@ export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
 
   // assemble: alarms (at most two, so the goal still shows), the goal, the rest; no two rows share a click or a title
   // day 0, before the clock has first run: the first-hour goal leads and a food alarm follows it, unless food is at 0 or a collapse is already running
-  const early = goal !== null && openingHour(s), soft = (a: TodoRow) => early && a.id === 'alarm:food' && (board.vitals.find(v => v.id === 'food')?.n ?? 0) >= 1;
-  const lead = alarms.filter(a => !soft(a)), later = alarms.filter(soft);
+  const early = goal !== null && openingHour(s), soft0 = (a: TodoRow) => early && a.id === 'alarm:food' && (board.vitals.find(v => v.id === 'food')?.n ?? 0) >= 1;
+  // a warning or an impact with the disaster's own chain up: its action ("dig a firebreak", "get inside a hardened room") leads; a stuck order, the pantry and the food-shelf note wait behind it
+  const disasterLead = goal !== null && chainUp && (s.disaster.phase === 'warning' || s.disaster.phase === 'impact');
+  const routine = (a: TodoRow) => disasterLead && (a.id === 'alarm:stalled' || a.id === 'alarm:pantry' || (a.id === 'alarm:food' && !a.title.includes('hungry')));
+  const soft = (a: TodoRow) => soft0(a) || routine(a);
+  // the first-hour Food goal already carries the one-tap order: a calm thin-shelf alarm beside it would be the same line twice (a red hunger alarm always stays)
+  const dupFood = (a: TodoRow) => goal?.id === 'goal:food' && a.id === 'alarm:food' && a.tone === 'warn';
+  const lead = alarms.filter(a => !soft(a) && !dupFood(a)), later = alarms.filter(a => soft(a) && !dupFood(a));
   // calm nags: snoozed or already dealt with by an order, a crew or a permit in flight, they are left out; the rest carry a Snooze link
   const calm = (r: TodoRow): TodoRow | null => {
     const n = snoozable(r.id, r.tone === 'bad' ? 'alarm' : undefined);

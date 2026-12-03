@@ -77,3 +77,18 @@ describe('the roof goal card fires when the extra home finishes an under-sized h
     expect(useFeelStore.getState().cards.map(c => c.id)).toContain('goal_roof');
   });
 });
+
+describe('the first evening', () => {
+  it('shows one card at the first dusk with no roof, once, as the clock ticks', () => {
+    const g = fresh();
+    g.structures = g.structures.filter(x => !x.pre);   // no roof (a pre-built house would end the tip)
+    g.clock.t = 0.2;   // about 11:00 on day 0
+    useGameStore.setState({ game: g });
+    stop = startFeedback();
+    useFeelStore.setState({ cards: [], goalsClosed: null });
+    let t = g.clock.t;
+    for (let i = 0; i < 200; i++) { t += 0.002; const next = structuredClone(useGameStore.getState().game); next.clock.t = t; useGameStore.setState({ game: next }); }
+    const ids = useFeelStore.getState().cards.map(c => c.id);
+    expect(ids.filter(id => id === 'first_evening')).toHaveLength(1);
+  });
+});

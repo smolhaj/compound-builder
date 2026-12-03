@@ -146,3 +146,14 @@ Smaller: the wildfire impact day has no visible fire, embers or glow (26, 27); t
 28 nuclear-noon-1280: nuclear day, grey fallout wash, road and house readable.
 29 nuclear-night-1280: same at 23:00, darker but readable.
 30 dome-card-1920: Geodesic dome build card, cost split, air hours, county review.
+
+## Status after the text-and-nags fixes (branch claude/text-and-nags; DECISIONS 2026-12-03 "Text and nag fixes")
+
+- K1 two counts: with a later tier leading, the Operational chips drop their fraction (`ui/hud/OpStrip.tsx`, test `opStrip.test.tsx`).
+- K4 food nag: one-tap costed order with plenty of cash, folds after 10 days with one Log line, never while red (`sim/nagSnooze.ts` `foodNagDay`, `sim/whatToDo.ts`); the motel card returns on a long wait with the cash for it (`motelWorthOffering`).
+- K6 stuck / Projects chip: the chip no longer goes amber for a plain permit wait or goods on the truck (`sim/projectsAlert.ts`). The "stuck over 60 days" text cap and the repair-on-bought-building exemption were already in and are tested.
+- N1 duplicate first names: `freshFirst` in `sim/newcomers.ts` (150 seeds x 5 kinds in Vitest).
+- N2: breach clause no longer repeated (`sim/raidBreakdown.ts`); aftermath camera frames the place when the left view was empty (`game/impactFrame.ts` `aftermathFrame`).
+- N5 wizard cash: `startCash` (`sim/landCash.ts`) is shared by the wizard and `newGame`; the listing and footer say "after $X closing costs".
+- Log repeats: runs close after 14 days and carry a day range (`sim/logDigest.ts`).
+

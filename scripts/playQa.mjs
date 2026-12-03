@@ -21,7 +21,7 @@ await new Promise((ok, fail) => { vite.stdout.on('data', d => { if (/localhost:\
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', ...(process.env.PW_DEBUG_PORT ? [`--remote-debugging-port=${process.env.PW_DEBUG_PORT}`] : [])] });   // (PW_DEBUG_PORT: attach over CDP to see where a hung page is stuck)
 let n = 0;
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-page.setDefaultTimeout(30000);
+page.setDefaultTimeout(Number(process.env.PW_TIMEOUT) || 30000);
 page.on('pageerror', e => issue('PAGEERROR: ' + e.message.slice(0, 300)));
 page.on('console', m => { if (m.type() === 'error') issue('console error: ' + m.text().slice(0, 300)); });
 
@@ -76,7 +76,7 @@ async function wizard({ region, difficulty, lotPick = 'first', mode = 'Surprise'
     pickIdx = bi; note('steep pick card ' + bi + ' score ' + best);
   }
   if (lotPick === 'farmhouse') { for (let i = 0; i < nc; i++) if (/farmhouse/i.test(await cards.nth(i).innerText())) { pickIdx = i; break; } }
-  if (lotPick === 'bare') { for (let i = 0; i < nc; i++) { const tx = await cards.nth(i).innerText(); if (!/farmhouse|house|cabin|barn|trailer/i.test(tx.replace(/Leaves[^\n]*/g, ''))) { pickIdx = i; break; } } note('bare pick card ' + pickIdx); }
+  if (lotPick === 'bare') { for (let i = 0; i < nc; i++) { const tx = await cards.nth(i).innerText(); if (!/farmhouse|house|cabin|barn|trailer|mobile|rv/i.test(tx.replace(/Leaves[^\n]*/g, ''))) { pickIdx = i; break; } } note('bare pick card ' + pickIdx); }
   if (lotPick === 'poorest') { let bl = 1e18; for (let i = 0; i < nc; i++) { const t = await cards.nth(i).innerText(); const m = t.match(/Leaves \$([\d,]+)/); const v = m ? Number(m[1].replace(/,/g, '')) : 1e18; if (v < bl) { bl = v; pickIdx = i; } } note('poorest pick leaves $' + bl); }
   if (lotPick === 'priciest') { let bp = -1; for (let i = 0; i < nc; i++) { const pr = await priceOf(i); if (pr < 1e9 && pr > bp) { bp = pr; pickIdx = i; } } note('priciest pick ' + bp); }
   if (nc) { await cards.nth(pickIdx).click(); note('lot: ' + (await cards.nth(pickIdx).innerText()).replace(/\n+/g, ' | ').slice(0, 300)); }

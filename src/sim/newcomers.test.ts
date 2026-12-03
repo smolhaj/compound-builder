@@ -12,7 +12,7 @@ import { trialCamps, trialDay } from './trial';
 import {
   admitNewcomers, askQuestion, carryLines, carryOf, carryStrain, givePlace, loyaltyDelta, MAX_QUESTIONS, moveOut, neighborBrings, newcomerMorale, newcomersDay,
   newcomersOf, placeOptions, requestShelter, sendAway, strangerArrival,
-  homeGoodwill,
+  homeGoodwill, householdPeople,
 } from './newcomers';
 
 function afterHit(seed = 1): GameState {
@@ -507,5 +507,19 @@ describe('save v59 migration', () => {
     const s = migrate(old);
     expect(s.version).toBe(SAVE_VERSION);
     expect(s.newcomers?.bonds).toEqual({});
+  });
+});
+
+describe('household first names', () => {
+  it('never repeat inside one arriving party, for every kind, across many seeds', () => {
+    const g = newGame(7, 105, 2027, { mode: 'scenario', peace: 'short', kind: 'grid_down' });
+    const kinds = ['young_family', 'widow', 'farm', 'ranch', 'loner'] as const;
+    for (let seed = 1; seed <= 150; seed++) for (const kind of kinds) {
+      const n = { id: `n${seed}`, name: 'the Reeds', kind, disposition: 10, members: 8, dir: 'north', km: 2, radio: false, skill: 'farming', status: 'home' } as unknown as Parameters<typeof householdPeople>[1];
+      const run = () => householdPeople(g, n, 1 + (seed % 8), mulberry32(seed), i => `x${i}`).map(p => p.first);
+      const firsts = run();
+      expect(new Set(firsts).size, `${kind}/${seed}: ${firsts.join(',')}`).toBe(firsts.length);
+      expect(run()).toEqual(firsts);
+    }
   });
 });

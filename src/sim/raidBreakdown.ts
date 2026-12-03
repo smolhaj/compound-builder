@@ -104,8 +104,10 @@ export function raidBreakdown(g: GameState, b: Battle, lost: ReadonlyArray<reado
   if (!wk) lines.push({ layer: 'wall', held: false, text: 'There was no wall to stop them: the crew walked straight up to the yard.' });
   else if (f.linePassed && f.breach) {
     const how = f.breach.method === 'ram' ? 'a truck' : f.breach.method === 'charge' ? 'a charge' : 'ladders';
-    const where = f.breach.where ? (f.breach.where.gate ? 'at the gate' : `through the ${wallName(f.breach.where.kind)}`) : 'at the line';
-    lines.push({ layer: 'wall', held: false, text: `The ${wallName(wk)} was breached ${where} by ${how}${f.beatenBack ? ', but the crew was driven back out of the yard' : ''}.` });
+    // name the segment only when it is not the wall the sentence already names ("The game fence was breached through the game fence")
+    const hitKind = f.breach.where && !f.breach.where.gate ? wallName(f.breach.where.kind) : '';
+    const where = f.breach.where ? (f.breach.where.gate ? ' at the gate' : hitKind === wallName(wk) ? '' : ` through the ${hitKind}`) : ' at the line';
+    lines.push({ layer: 'wall', held: false, text: `The ${wallName(wk)} was breached${where} by ${how}${f.beatenBack ? ', but the crew was driven back out of the yard' : ''}.` });
   } else lines.push({ layer: 'wall', held: true, text: `The ${wallName(wk)} held${climbHurt ? `: ${pluralize(climbHurt, 'man')} hurt getting at it` : ''}${fled ? `, and ${pluralize(fled, 'raider')} ran at the sight of it` : ''}.` });
 
   // towers (and turrets)

@@ -29,7 +29,8 @@ import { useFeelStore } from './store/feelStore';
 import { useGameStore } from './store/gameStore';
 import { useWorldStore } from './store/worldStore';
 import { useLayoutRoot } from './ui/useLayout';
-import { loadGame, AUTOSAVE } from './sim/save/saveSystem';
+import { loadSave, AUTOSAVE } from './sim/save/saveSystem';
+import { startAutosave, useSaveStatus } from './store/saveStatus';
 import { newGame } from './sim/state';
 import { makeLotSite } from './sim/lotListing';
 import type { LotKind } from './sim/lots';
@@ -47,7 +48,10 @@ export default function App() {
     let stop: (() => void) | undefined;
     const q = new URLSearchParams(location.search);
     const fresh = q.has('seed') || q.has('new');
-    (fresh ? Promise.resolve(null) : loadGame(AUTOSAVE)).then(saved => {
+    const stopSave = startAutosave();
+    (fresh ? Promise.resolve(null) : loadSave(AUTOSAVE)).then(rec => {
+      const saved = rec?.state ?? null;
+      if (rec) useSaveStatus.getState().setLoadedAt(rec.savedAt);
       // QA: ?lot=gorge&relief=9&acres=40&region=mountain_west&seed=3 starts a place on that lot archetype
       const lotKind = q.get('lot') as LotKind | null;
       const lotSite = lotKind ? makeLotSite({ kind: lotKind, relief: Number(q.get('relief') ?? 8), acres: Number(q.get('acres') ?? 40) as Acres, region: (q.get('region') ?? 'mountain_west') as RegionId, seed: Number(q.get('lotseed') ?? 3), outlier: q.has('outlier'), creek: q.has('lotcreek'), cutbank: q.has('lotcut'), flip: q.get('flip') === '-1' ? -1 : 1, elevM: Number(q.get('elev') ?? 2000) }) : null;
@@ -69,7 +73,7 @@ export default function App() {
       stop = startFeedback();
       setReady(true);
     });
-    return () => { stop?.(); };
+    return () => { stop?.(); stopSave(); };
   }, []);
   const setup = useGameStore(s => s.setupOpen);
   const shop = useGameStore(s => s.shopOpen);
@@ -78,6 +82,8 @@ export default function App() {
   const title = useFeelStore(s => s.title);
   const plan = useOverlayPlan();
   const A = useWorldStore(w => w.layout) === 'a';
+  const phase = useGameStore(s => s.game.disaster.phase);
+  const darkDay = phase === 'warning' || phase === 'impact' || phase === 'survival';   // (the sky is already smoke-dimmed: the card's backdrop dims less)
   const dim = A && !raid && (plan.feltCard || plan.hitMoment || plan.gate);
   // a new place (another seed or listing) is a new world
   const worldKey = useGameStore(s => `${s.game.seed}:${s.game.site.id}:${s.game.site.creek}:${s.game.site.lot?.kind ?? ''}${s.game.site.lot?.seed ?? ''}`);
@@ -96,7 +102,7 @@ export default function App() {
         <BreakingBanner blocked={topTier(plan) !== null} />
         <ToastStack blocked={topTier(plan) !== null} />
         {plan.welcome && <WelcomeCard queued />}
-        <CrisisDim on={dim} />
+        <CrisisDim on={dim} light={darkDay} />
       </>}
       {!clean && !raid && <BattleOverlay />}
       {!clean && <CutsceneOverlay />}

@@ -20,7 +20,7 @@ try {
   page.on('pageerror', e => console.error('pageerror:', e.message));
   page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') console.error('console:', m.text().slice(0, 300)); });
   await page.goto(`http://localhost:${port}/?seed=7&clean&lowrender=${PR}&looktier=${QUAL}&${process.env.LOT ?? "region=mountain_west&lot=ridge&acres=40&relief=1&lotseed=3"}`);
-  await page.waitForFunction(() => window.__cb?.qa?.lowrender, null, { timeout: 300000 });
+  await page.waitForFunction(() => window.__cb?.qa?.lowrender, null, { timeout: 900000 });
   const frames = async (n = 1) => { for (let i = 0; i < n; i++) await page.evaluate(() => window.__cb.qa.renderNow()); };
   const set = js => page.evaluate(js => new Function('cb', js)(window.__cb), js);
   const info = await page.evaluate(async ([cells, NODOME, TIER]) => {

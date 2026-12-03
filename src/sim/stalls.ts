@@ -9,6 +9,7 @@
  */
 import { shortfall, MATERIALS, MATERIAL_IDS, shortText, type MaterialId, type Stock } from './materials';
 import { onOrder, orderCost, orderProblem, placeOrder, prices } from './economy';
+import { FOOD_NAG_KEY } from './foodNagKey';
 import { blueprintOf, isFinished, roadWaiting } from './construction';
 import { runFinished, runBill, wallLength } from './perimeter';
 import { fixBill, pendingFixes } from './improvements';
@@ -96,6 +97,8 @@ export function noteStalls(s: GameState): Array<{ w: Waiter; days: number }> {
   for (const [k, m] of Object.entries(old)) if (!next[k] && !(NEED_KEYS as readonly string[]).includes(k) && now - (m.seen ?? m.since) < 2 && m.seen !== undefined) next[k] = m;
   // food, beds and medicine are tracked in the same table once they are short (sim/needsStuck.ts)
   for (const k of activeNeeds(s)) next[k] = old[k] ?? { since: now };
+  // the calm "only N days of food put by" line keeps its own entry (written daily by sim/nagSnooze.ts foodNagDay)
+  if (old[FOOD_NAG_KEY]) next[FOOD_NAG_KEY] = old[FOOD_NAG_KEY];
   s.stalls = next;
   return fresh;
 }

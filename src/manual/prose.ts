@@ -68,7 +68,7 @@ The game starts **paused** on day 0. A small card gives three short tips (the we
 
 ### Read the goal card
 
-The top of the screen shows one goal at a time. Under it the **Get operational** line ("2 of 5 done") counts the same five things as the small chips beside it (Shelter, Water, Power, Food, Defense), so the two never disagree. The goal list itself, read from the game on a bare lot:
+The top of the screen shows one goal at a time. Under it the **Get operational** line ("2 of 5 done") counts the same five things as the small chips beside it (Shelter, Water, Power, Food, Defense), so the two never disagree. Once a later tier (Settle in) leads, the chips carry no count of their own, so the card never shows two. The goal list itself, read from the game on a bare lot:
 
 {{gen:first-hour-goals}}
 
@@ -76,7 +76,7 @@ The top of the screen shows one goal at a time. Under it the **Get operational**
 
 Once the house is ordered or going up, the What-to-do card says when it should be done ("Your house is ready about May 14 (31 days)"): the county review days left, any delivery still on the road, then the labor hours over the hired crew of four, or over the family's own pace. It is an estimate, and it moves when you hire a crew or the family's hours change.
 
-Some lines are nags: people sleeping outside with a motel offered, only a few days of food put by, a stuck order, the permit runner. Each has a **Snooze 7 days** link that hides it for a week. They also hide on their own while something you already set going covers them: a home with a permit in review, supplies on order or a crew on it covers the people-outside line, and food on order covers the thin-shelf line. Hunger that is already hurting is never hidden. A repair on a building that came with the land is not listed as a stuck order, and a stuck count over 60 days reads "over 60 days".
+Some lines are nags: people sleeping outside with a motel offered, only a few days of food put by, a stuck order, the permit runner. Each has a **Snooze 7 days** link that hides it for a week. They also hide on their own while something you already set going covers them: a home with a permit in review, supplies on order or a crew on it covers the people-outside line, and food on order covers the thin-shelf line. With plenty in the bank the thin-shelf line offers a one-tap order of a month of staples (the price is on the button; nothing is bought until you press it), and if you leave it alone it folds itself after ten days with one line in the Log: the Board and Supplies keep the count. With a house under way the people-outside line stays quiet unless the wait is ten days or more and the cash covers the motel for the whole wait twice over; then the rent card comes back, and again nothing is rented until you press a button. Hunger that is already hurting is never hidden. A repair on a building that came with the land is not listed as a stuck order, and a stuck count over 60 days reads "over 60 days".
 
 **Fix the basics** (under the card and at the top of the Build drawer) is one button for the chores that only cost money: a month of staples for the shelf when under two weeks are put by (what is already on order counts), the cheapest motel when people have no roof, and the crew for the house once its supplies are ordered. It shows each step and the total before it does anything; it skips a step the cash does not cover. If a crew is already on the house the game says "A crew is already on it." and does nothing more.
 
@@ -176,12 +176,12 @@ Letters open panels only in the Diorama camera and not while a tool is armed or 
 
 ### Settings and saving
 
-- **Menu (the button at the right end of the top bar):** Compound board, Field Guide, Shop and money, New game, Save, and the settings **Layout** (the new layout or Classic; Alt+L switches) and **UI size** (a slider that scales the bars and the drawer). Settings are remembered on this device.
+- **Menu (the button at the right end of the top bar):** Compound board, Field Guide, Shop and money, New game, a Save block (Save now, when the game last saved, Export and Import), and the settings **Layout** (the new layout or Classic; Alt+L switches) and **UI size** (a slider that scales the bars and the drawer). Settings are remembered on this device.
 - **View box:** weather look, graphics quality, the **Diorama look** (a tilt-shift blur at the top and bottom of the picture; High graphics only), the frame-rate cap (60, 30 or none), an **FPS** readout with frame time and draw calls, and the **Hit cinematic** switch (plays or skips the short film when a disaster hits; any key or click also skips it).
 - **Colors (View box):** **Colors: color-blind safe** swaps the red, amber and green status colors for light blue, yellow and orange, which stay apart under red-green and blue-yellow color blindness. It changes the status chips and warnings, the Lanes and Fire overlays (their legends change wording to match) and the raid status dots, where wounded and down also get their own shapes. The standard colors are the default; the choice is remembered on this device.
 - **Raid scenes:** **Raid blood** can be set to left out (Restrained): the fall and the grief stay. **Raid names** puts each defender's first name over their head, and **status dots** add a small mark beside it (green fine, amber wounded, red down, cross dead, gray held).
 - **Show every tab:** early on the panels appear as they become useful; the small "show all tabs" button in Classic layout reveals them all at once.
-- **Saving:** the game saves itself to this browser after most actions and picks up where you left off when you reopen it. **Save** in the menu exports the run to a file and imports one, for a backup or another device. Importing replaces the run you are in, after asking.
+- **Saving:** the game saves itself to this browser after most actions, about every minute while the clock runs, and when you hide or close the tab, and picks up where you left off when you reopen it. **Continue** shows the date and time of the last save. **Save now** in the menu saves at once and the line under it says how long ago the last save was; **Export** and **Import** write and read a file, for a backup or another device. Importing replaces the run you are in, after asking.
 
 ### Views and cameras
 

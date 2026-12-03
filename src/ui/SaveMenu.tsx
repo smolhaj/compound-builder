@@ -1,15 +1,22 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useGameStore } from '../store/gameStore';
 import { exportVault, importVault } from '../sim/save/photoVault';
 import { exportJson } from '../sim/save/migrations';
 import { readSaveFile, saveFileName } from '../sim/save/saveFile';
 import { saveGame, AUTOSAVE } from '../sim/save/saveSystem';
+import { savedAgo } from '../sim/save/saveCadence';
+import { saveNow, useSaveStatus } from '../store/saveStatus';
 import type { GameState } from '../sim/state';
 import { DIM, LINE, TONE, btn, panel } from './hud/style';
 
 /** Top-bar "Save" button: a small menu with Export save / Import save (a one-line message on a bad file, a confirm before replacing). */
-export function SaveMenu({ align = 'left' }: { align?: 'left' | 'right' } = {}) {
+export function SaveMenu({ align = 'left', inline = false }: { align?: 'left' | 'right'; inline?: boolean } = {}) {
   const [open, setOpen] = useState(false);
+  const savedAt = useSaveStatus(s => s.savedAt);
+  const [now, setNow] = useState(() => Date.now());
+  const [saving, setSaving] = useState(false);
+  useEffect(() => { if (!open && !inline) return; const t = window.setInterval(() => setNow(Date.now()), 15000); return () => window.clearInterval(t); }, [open, inline, savedAt]);
+  const doSave = async () => { setSaving(true); await saveNow(); setSaving(false); setNow(Date.now()); };
   const [warn, setWarn] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [incoming, setIncoming] = useState<GameState | null>(null);
@@ -40,22 +47,28 @@ export function SaveMenu({ align = 'left' }: { align?: 'left' | 'right' } = {}) 
     close();
   };
 
+  const body = <>
+    {incoming ? <>
+      <span>Replace this game with the {incoming.lineage.family} save?</span>
+      {warn && <span style={{ color: TONE.warn, fontSize: 12 }}>{warn}</span>}
+      <span style={{ display: 'flex', gap: 6 }}><button style={btn(true)} onClick={replace}>Replace</button><button style={btn()} onClick={close}>Cancel</button></span>
+    </> : <>
+      <button style={btn(true)} data-testid="save-now" disabled={saving} onClick={() => void doSave()}>{saving ? 'Saving...' : 'Save now'}</button>
+      <span data-testid="saved-ago" role="status" style={{ color: DIM, fontSize: 12 }}>{savedAgo(savedAt, now)}. The game also saves about every minute while it runs.</span>
+      <span style={{ display: 'flex', gap: 6 }}>
+        <button style={{ ...btn(), flex: 1 }} title="Download a save file" onClick={doExport}>Export</button>
+        <button style={{ ...btn(), flex: 1 }} title="Load a save file (.json)" onClick={() => file.current?.click()}>Import</button>
+      </span>
+      {msg && <span style={{ color: TONE.bad, fontSize: 12 }}>{msg}</span>}
+    </>}
+    <input ref={file} type="file" accept=".json,application/json" style={{ display: 'none' }} onChange={e => { void onFile(e.target.files?.[0]); e.target.value = ''; }} />
+  </>;
+  /** In a menu: the controls sit in the flow (no second popover to collide with the rows around it). */
+  if (inline) return <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>{body}</div>;
   return (
     <span style={{ position: 'relative' }}>
-      <button style={btn(open)} title="Export or import a save file" onClick={() => open ? close() : setOpen(true)}>Save</button>
-      {open && <div style={{ ...panel, position: 'absolute', top: 'calc(100% + 8px)', [align]: 0, width: 190, display: 'flex', flexDirection: 'column', gap: 6, whiteSpace: 'normal', background: '#141612', border: `1px solid ${LINE}`, zIndex: 5 }}>
-        {incoming ? <>
-          <span>Replace this game with the {incoming.lineage.family} save?</span>
-          {warn && <span style={{ color: TONE.warn, fontSize: 12 }}>{warn}</span>}
-          <span style={{ display: 'flex', gap: 6 }}><button style={btn(true)} onClick={replace}>Replace</button><button style={btn()} onClick={close}>Cancel</button></span>
-        </> : <>
-          <button style={btn()} onClick={doExport}>Export save</button>
-          <button style={btn()} onClick={() => file.current?.click()}>Import save</button>
-          {msg && <span style={{ color: TONE.bad, fontSize: 12 }}>{msg}</span>}
-          {!msg && <span style={{ color: DIM, fontSize: 12 }}>.json file</span>}
-        </>}
-        <input ref={file} type="file" accept=".json,application/json" style={{ display: 'none' }} onChange={e => { void onFile(e.target.files?.[0]); e.target.value = ''; }} />
-      </div>}
+      <button style={btn(open)} title="Save now, export or import a save file" onClick={() => open ? close() : setOpen(true)}>Save</button>
+      {open && <div style={{ ...panel, position: 'absolute', top: 'calc(100% + 8px)', [align]: 0, width: 220, display: 'flex', flexDirection: 'column', gap: 6, whiteSpace: 'normal', background: '#141612', border: `1px solid ${LINE}`, zIndex: 5 }}>{body}</div>}
     </span>
   );
 }

@@ -11,6 +11,7 @@ import { difficultySummary } from '../sim/difficulty';
 import { BLURB } from '../sim/disasterBlurbs';
 import { DISASTERS, type Difficulty, type DisasterKind, type Mode, type PeaceLength } from '../sim/disaster';
 import { saveGame, AUTOSAVE } from '../sim/save/saveSystem';
+import { SetupBackdrop } from './setupBackdrop';
 import { RICH_START, RICH_STARTS, richFunds, type RichStart } from '../sim/richStart';
 import { compactUsd, richPriceLines } from '../sim/richStartCard';
 import { affordable, ANY_WISH, builtFacts, LIFESTYLE, landPriceRange, listings, siteFacts, type Acres, type LandWish, type Lifestyle, type Site } from '../sim/site';
@@ -19,7 +20,8 @@ import { PLAYABLE, REGION_IDS, REGIONS, type RegionDef, type RegionId, type Stor
 import { pluralize } from '../sim/words';
 import { DIFFS, DIFF_MORE, MODES, PEACE } from '../sim/startModes';
 import { Group } from './hud/common';
-import { landCashTone, landCashWarning } from '../sim/landCash';
+import { closingCost, landCashTone, landCashWarning, startCash } from '../sim/landCash';
+import { DIFFICULTY } from '../sim/difficulty';
 
 
 const C = { bg: 'rgba(22,24,20,0.98)', card: 'rgba(255,255,255,0.045)', line: 'rgba(255,255,255,0.09)', gold: '#d8c9a0', dim: 'rgba(238,238,238,0.62)', good: '#a8d080', bad: '#f0a080' };
@@ -68,7 +70,7 @@ function ListingCard({ l, on, pick, budget }: { l: Site; on: boolean; pick: () =
         ])}
       </div>
       <div style={{ fontSize: 12, color: !ok ? C.bad : TONE_C[landCashTone(budget - l.price)], borderTop: `1px solid ${C.line}`, paddingTop: 6 }}>
-        {ok ? `Leaves ${usd(budget - l.price)} to build with${landCashTone(budget - l.price) === 'ok' ? '' : ' (thin)'}` : 'Over budget'}
+        {ok ? `Leaves ${usd(startCash(budget, l.price))} to build with${landCashTone(startCash(budget, l.price)) === 'ok' ? '' : ' (thin)'} after ${usd(closingCost(l.price))} closing costs` : 'Over budget'}
       </div>
     </button>
   );
@@ -131,7 +133,7 @@ export function SetupScreen() {
   const [diffMore, setDiffMore] = useState(false);
   const [moneyOpen, setMoneyOpen] = useState(false);
   const [kinMore, setKinMore] = useState(false);
-  const cashLeft = lot ? budget - lot.price : budget, cashTone = landCashTone(cashLeft), cashWarn = lot ? landCashWarning(cashLeft) : null;
+  const cashLeft = lot ? startCash(budget, lot.price, DIFFICULTY[diff].money) : budget, cashTone = landCashTone(cashLeft), cashWarn = lot ? landCashWarning(cashLeft) : null;
   const workers = baseFamily.filter(p => !p.kid && !p.elder);
   let unlocked = false;
   try { unlocked = localStorage.getItem('cb.unlocked') === '1'; } catch { /* storage blocked */ }
@@ -147,8 +149,9 @@ export function SetupScreen() {
   const setW = (w: Partial<LandWish>) => { setWish({ ...wish, ...w }); setLotId(null); };
   const R = REGIONS[region];
   return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(10,12,9,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 12, padding: 16 }}>
-      <div style={{ background: C.bg, color: '#eee', borderRadius: 14, width: 860, maxWidth: '100%', maxHeight: '100%', display: 'flex', flexDirection: 'column', fontSize: 13.5, boxShadow: '0 20px 60px rgba(0,0,0,0.5)' }}>
+    <div style={{ position: 'fixed', inset: 0, background: 'rgba(10,12,9,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 12, padding: 16 }}>
+      <SetupBackdrop region={region} />
+      <div style={{ position: 'relative', background: C.bg, color: '#eee', borderRadius: 14, width: 860, maxWidth: '100%', maxHeight: '100%', display: 'flex', flexDirection: 'column', fontSize: 13.5, boxShadow: '0 20px 60px rgba(0,0,0,0.5)' }}>
         {/* header: title and the steps */}
         <div style={{ padding: '18px 24px 12px', borderBottom: `1px solid ${C.line}` }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 8 }}>
@@ -358,7 +361,7 @@ export function SetupScreen() {
         {/* footer: the choice so far and the way on */}
         <div style={{ padding: '12px 24px', borderTop: `1px solid ${C.line}`, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <div style={{ flex: 1, color: C.dim, fontSize: 12.5, minWidth: 200 }}>
-            {R.name} · {LIFESTYLE[life].name}{lot ? ` · ${pluralize(lot.acres, 'acre')} for ${usd(lot.price)} · ` : ''}{lot && <span data-testid="setup-cash-left" data-tone={cashTone} style={{ color: TONE_C[cashTone], fontWeight: cashTone === 'ok' ? 400 : 700 }}>{cashTone === 'ok' ? '' : '\u25B2 '}{usd(cashLeft)} left</span>}
+            {R.name} · {LIFESTYLE[life].name}{lot ? ` · ${pluralize(lot.acres, 'acre')} for ${usd(lot.price)} · ` : ''}{lot && <span data-testid="setup-cash-left" data-tone={cashTone} style={{ color: TONE_C[cashTone], fontWeight: cashTone === 'ok' ? 400 : 700 }}>{cashTone === 'ok' ? '' : '\u25B2 '}{usd(cashLeft)} left{lot ? ` after ${usd(closingCost(lot.price))} closing costs` : ''}</span>}
           </div>
           {g.setupCanClose && <button style={chip(false)} onClick={() => g.openSetup(false)}>Back to my game</button>}
           {step > 0 && <button style={chip(false)} onClick={() => setStep(step - 1)}>Back</button>}
