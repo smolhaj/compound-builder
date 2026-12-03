@@ -57,7 +57,7 @@ describe('groups at the gate (GDS 5.1: a church group, a work crew, a band of tr
     g.gate.pending = e;
     resolve(g, 'take_in');
     expect(alive(g) - before).toBe(e.size);
-    for (let i = 0; i < 40; i++) { g.clock.t += 1; liveDay(g); }
+    for (let i = 0; i < 40; i++) { g.clock.t += 1; liveDay(g, 0.5); }
     expect(g.personState.every(p => Number.isFinite(p.needs.hunger ?? 0))).toBe(true);
   });
 });
