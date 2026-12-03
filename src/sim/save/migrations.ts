@@ -107,6 +107,8 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   126: s => ({ ...s, version: 127 }),
   // 127 to 128: optional RaidDamage.mat / face / w and the new damage kinds (collapse, rubble, scorch, pocks; sim/raidWear.ts): absent means none; nothing to back-fill
   127: s => ({ ...s, version: 128 }),
+  // 128 to 129: optional GameState.nagSnooze (the Snooze 7 days affordance on the persistent nag lines, sim/nagSnooze.ts): absent means nothing is snoozed; nothing to back-fill
+  128: s => ({ ...s, version: 129 }),
   97: s => ({ ...s, version: 98 }),
   // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
   95: s => ({ ...s, version: 96 }),

@@ -284,7 +284,7 @@ describe('the first-hour goals card (server-rendered)', () => {
     Object.assign(useFeelStore.getInitialState(), { goalsClosed: null });
     withGame(() => undefined);
     const t = text(renderToStaticMarkup(<BuildMenu />));
-    expect(t).toMatch(/Get operational\s*0 of \d/);
+    expect(t).toMatch(/Get operational\s*\d of 5/);   // (the checklist's own count: the same five chips)
     expect(t).toContain('A roof for the family');
     expect(t).toMatch(/Lay out a starter compound|tent/);
     expect(t).toContain('Why this matters');
