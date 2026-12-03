@@ -402,7 +402,8 @@ export function Hud() {
       {A && <>
         {(!w.hudHidden || goalChipOnly(w.cameraMode, w.hudHidden)) && !g.tool && !g.spendAsk && !boardOpen && !(lay.narrow && dOpen) && <WhatToDoCard chip={goalChipOnly(w.cameraMode, w.hudHidden)} />}
         <ActionBar alerts={barAlerts} dim={dimTabs} fresh={freshTabs} tickerOn={tickerOn} />
-        {(!!g.spendAsk || !!g.tool || !!g.stakedNote) && <div data-testid="tool-card" style={{ position: 'fixed', left: 16, top: 10 + 44 * w.uiScale + 8, zIndex: 4, width: 280, boxSizing: 'border-box', transform: `scale(${w.uiScale})`, transformOrigin: 'top left', background: 'rgba(20,22,18,0.90)', border: '1px solid rgba(255,255,255,0.16)', borderRadius: 8, padding: '4px 10px 8px', fontSize: 12.5, color: '#f2efe4', boxShadow: '0 6px 18px rgba(0,0,0,.5)' }}>{leftFooter}</div>}
+        {(!!g.spendAsk || !!g.tool || !!g.stakedNote) && <div data-testid="tool-card" style={{ position: 'fixed', left: g.tool || g.spendAsk || w.hudHidden || boardOpen || (lay.narrow && dOpen) ? 16 : 16 + 336 * w.uiScale,   // (after a stake the What to do now card is back: stand beside it, not on top of its title)
+          top: 10 + 44 * w.uiScale + 8, zIndex: 4, width: 280, boxSizing: 'border-box', transform: `scale(${w.uiScale})`, transformOrigin: 'top left', background: 'rgba(20,22,18,0.90)', border: '1px solid rgba(255,255,255,0.16)', borderRadius: 8, padding: '4px 10px 8px', fontSize: 12.5, color: '#f2efe4', boxShadow: '0 6px 18px rgba(0,0,0,.5)' }}>{leftFooter}</div>}
       </>}
       {!A && lay.narrow && !w.hudHidden && <div style={{ position: 'fixed', left: EDGE, top: lay.switchTop, display: 'flex', gap: 4, zIndex: 2 }}>
         <button style={btn(side === 'left')} onClick={() => setSide('left')}>Build</button>

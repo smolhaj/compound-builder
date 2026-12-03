@@ -243,7 +243,9 @@ const lantern: Build = (p, o) => {
 const yardlight: Build = (p) => {
   p.box('matte', C.woodDark, 0.12, 4.2, 0.12, 0, 0, 0);
   p.box('matte', C.woodDark, 0.8, 0.07, 0.07, 0.3, 3.9, 0, 0, 0, 0.12);
-  p.cyl('metal', 0x4a5a48, 0.0, 0.32, 0.16, 0.62, 3.78, 0, 8);
+  // (a galvanized dome, wide at the bottom over the bulb: it was an upside-down dull green cone, which from above read as a flat green disc)
+  p.cyl('metal', 0xa4aaa4, 0.3, 0.05, 0.16, 0.62, 3.78, 0, 8);
+  p.cyl('metal', 0x3a3f3a, 0.06, 0.06, 0.04, 0.62, 3.93, 0, 8);
   p.sph('lamp', 0xfff0c0, 0.09, 0.62, 3.76, 0);
 };
 
