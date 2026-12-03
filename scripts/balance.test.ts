@@ -3,7 +3,7 @@
  * and writes one JSON line per game. Slow, so off by default:
  *
  *   BALANCE=200 BALANCE_OUT=/tmp/balance.jsonl npx vitest run scripts/balance.test.ts
- *   (BALANCE_SHARD=0/2 and BALANCE_SHARD=1/2 in two shells to use two cores; BALANCE_FROM=0 to start at another index;
+ *   (BALANCE_IDS=file replays exactly the listed game indices; BALANCE_SHARD=0/2 and BALANCE_SHARD=1/2 in two shells to use two cores; BALANCE_FROM=0 to start at another index;
  *    BALANCE_STYLES=passive,average BALANCE_DIFFS=hardcore to narrow a cell; BALANCE_DAYS=365 to cap a game's days after the hit.)
  *   (BALANCE_ODDS=1 also records the gate card's win / lose-someone odds for every wave: slower, about twice the time.)
  *   node scripts/balanceReport.mjs /tmp/balance.jsonl > REPORT.md
@@ -13,7 +13,7 @@
  * difficulty = i % 3, style = (i / 3) % 5 (balanced), the rest from the seed. Results and the numbers changed: docs/DECISIONS.md "Balance pass".
  */
 import { describe, expect, it } from 'vitest';
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import { play, siteFor, HOOKS, type Strategy } from './playtest.test';
 import { REGION_IDS, PLAYABLE, type RegionId } from '../src/sim/regions';
 import { SURPRISE_POOL, type DisasterKind } from '../src/sim/disaster';
@@ -31,7 +31,7 @@ export const STYLES: Record<string, Strategy> = { passive: 'passive', careless: 
 export const STYLE_LIST = (process.env.BALANCE_STYLE_LIST ?? 'passive,careless,average,careful,walled').split(',');
 const DIFFS = ['cozy', 'standard', 'hardcore'] as const, LIVES = ['fulltime', 'independent', 'weekend'] as const;
 const REGIONS = REGION_IDS.filter(r => PLAYABLE.has(r)) as RegionId[];
-const N = Number(process.env.BALANCE ?? 0), FROM = Number(process.env.BALANCE_FROM ?? 0);
+const N = Number(process.env.BALANCE ?? 0) || (process.env.BALANCE_IDS ? 1 : 0), FROM = Number(process.env.BALANCE_FROM ?? 0);
 const [SH, SHN] = (process.env.BALANCE_SHARD ?? '0/1').split('/').map(Number);
 const pick = <T,>(r: () => number, a: readonly T[]): T => a[Math.floor(r() * a.length)];
 
@@ -108,8 +108,11 @@ describe.skipIf(!N)('balance harness', () => {
   it('plays the games', () => {
     const out = process.env.BALANCE_OUT ?? '/tmp/balance.jsonl', diffs = process.env.BALANCE_DIFFS?.split(','), styles = process.env.BALANCE_STYLES?.split(',');
     let n = 0;
-    for (let i = FROM; i < FROM + N; i++) {
-      if (i % SHN !== SH) continue;
+    // (BALANCE_IDS=<file of comma or newline separated game indices>: play exactly those games, e.g. the indices of an earlier run, to re-measure on the same seeds; N is ignored)
+    const ids = process.env.BALANCE_IDS ? readFileSync(process.env.BALANCE_IDS, 'utf8').split(/[\s,]+/).filter(Boolean).map(Number) : null;
+    for (let k = 0; k < (ids ? ids.length : N); k++) {
+      const i = ids ? ids[k] : FROM + k;
+      if ((ids ? k : i) % SHN !== SH) continue;
       if (diffs && !diffs.includes(DIFFS[i % 3])) continue;
       if (styles && !styles.includes(STYLE_LIST[Math.floor(i / 3) % STYLE_LIST.length])) continue;
       const g = runGame(i); n++;

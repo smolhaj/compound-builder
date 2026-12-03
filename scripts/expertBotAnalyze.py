@@ -33,10 +33,15 @@ def med(xs):
     return f'{st.median(xs):.1f}' if xs else '-'
 
 def alive_at(r, y):
-    """Alive y years after the first hit. Needs the game to have reached that day (or ended in a wipe before it)."""
+    """Alive y years after the first hit. A wipe before day 365*y is dead. A game that never wiped and ran to its horizon (daysPlayed within 60 days of
+    365*years: the loop stops one day short of the horizon and the hit is a fractional day, so a full 10-year game ends at 3611 to 3650, not 3650)
+    is alive at every year up to its horizon. Only a non-wipe game that stopped well short of the horizon is unknown (None).
+    (Before the 2026-12-03 re-evaluation this tested daysPlayed >= 365*y - 2, which dropped 10 to 15 of 40 survivors per cell from the y10 denominator
+    and made Standard y10 survival read 13 to 14 percent instead of 33 to 38: docs/review/SIM_REEVAL.md.)"""
     w = r.get('wipeDay')
     if w is not None and w < 365 * y: return False
-    if r['daysPlayed'] < 365 * y - 2 and w is None: return None   # ended early without a wipe (not expected)
+    if w is None and y <= r.get('years', y) and r['daysPlayed'] >= 365 * r.get('years', y) - 60: return True
+    if r['daysPlayed'] < 365 * y - 60 and w is None: return None   # ended early without a wipe (not expected)
     return True
 
 groups = defaultdict(list)
