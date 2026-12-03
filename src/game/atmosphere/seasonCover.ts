@@ -21,6 +21,17 @@ export function mudSeason(doy: number, lastFrost: number, cold: number, snow = 0
 }
 
 /**
+ * How hard a spring dawn frosts, 1 = a deep-winter hoar, down to 0.1 a month before the region's median last frost. The season's `cold` is one calendar for
+ * every region and is still ≈ 0.9 on April 12, so without this every region's 06:00 start (the first frame of a new game) drew a hard white rime
+ * over green, leafed-out country, which read as a snowfield (and the desert and the Ozarks, whose last frost is about day 105-110, worst of all).
+ * From mid-February (day 45) the rime thins toward the last-frost date; a late-frost region (Mountain West, New England) keeps a light, patchy one.
+ */
+export function springFrostK(doy: number, lastFrost: number): number {
+  if (doy > 182) return 1;
+  return 1 - 0.9 * sstep(45, Math.max(46, lastFrost - 30), doy);
+}
+
+/**
  * Morning frost: white rime on grass and roofs on cold, clear nights in the
  * shoulder seasons, gone by mid-morning. `cold` = the season's cold (0 summer
  * … 1 deep winter), `snow` lying snow (frost doesn't show under it), `cloud`
@@ -33,7 +44,7 @@ export function frostAt(hour: number, cold: number, snow: number, cloud = 0, doy
   let inFrostSeason = 1;
   if (doy !== undefined && frostDates) {
     const [last, first] = frostDates;
-    inFrostSeason = doy > 182 ? sstep(first, first + 10, doy) : 1 - sstep(last, last + 10, doy);
+    inFrostSeason = doy > 182 ? sstep(first, first + 10, doy) : (1 - sstep(last, last + 10, doy)) * springFrostK(doy, last);
   }
   inFrostSeason *= 0.4 + 0.6 * Math.min(1, Math.max(0, mildness));
   const k = sstep(0.12, 0.5, cold) * (1 - sstep(0.15, 0.5, snow)) * (1 - 0.8 * cloud) * inFrostSeason;
