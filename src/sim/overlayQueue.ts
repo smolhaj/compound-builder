@@ -3,6 +3,7 @@
  * Pure: the UI reads the flags and renders only the cards that are up. Highest first:
  *   title screen > ending > raid cutscene > decision (a gate prompt, an event) > hit moment > "the day it happened" > felt decision card > recap > milestone card.
  * A card that has to wait is not lost; it comes up when everything above it has been answered.
+ * Cards come one at a time: the welcome tip first, then milestones, and neither while a drawer is open.
  */
 export interface OverlayInputs {
   /** The title screen is up. */
@@ -33,6 +34,8 @@ export interface OverlayInputs {
   board?: boolean;
   /** Layout A: the new-game welcome card is waiting (it is a queue entry, not a layer over everything). Classic leaves this unset. */
   welcome?: boolean;
+  /** Layout A: a drawer is open on the right or left. A milestone card and the welcome tip would sit over its title row and tabs, so they wait (a milestone is already in the Years tab and the Log). */
+  drawer?: boolean;
 }
 
 /** Tiers (docs/UX_AUDIT.md 11.5): a higher tier is on top, a lower one waits. 'blocking' needs an answer and holds the clock; 'card' is a one-time notice; 'toast' is a corner line. */
@@ -67,8 +70,8 @@ export function overlayPlan(i: OverlayInputs): OverlayPlan {
   // a felt card, like the recap, waits for the new-game screen and for a placing tool (it would cover the ghosts)
   const feltCard = !gate && !hitMoment && !dayCard && !i.setup && !i.planning && !!i.feltCard;
   const recap = !gate && !hitMoment && !dayCard && !feltCard && !i.setup && i.recap;
-  const milestone = !gate && !hitMoment && !dayCard && !feltCard && !recap && !i.setup && !i.planning && !i.board && i.milestones > 0;
-  const welcome = !!i.welcome && !gate && !hitMoment && !dayCard && !feltCard && !recap && !i.setup && !i.planning;
+  const welcome = !!i.welcome && !gate && !hitMoment && !dayCard && !feltCard && !recap && !i.setup && !i.planning && !i.drawer;
+  const milestone = !gate && !hitMoment && !dayCard && !feltCard && !recap && !i.setup && !i.planning && !i.board && !i.drawer && !welcome && i.milestones > 0;
   return { gate, ending: false, hitMoment, dayCard, feltCard, recap, milestone, decisionWaiting: gate, welcome };
 }
 

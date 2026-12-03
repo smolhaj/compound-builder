@@ -4,6 +4,7 @@
  */
 import type { BreachWhere, RaidFacts } from './battleTypes';
 import type { LootItem } from './raidOutcomes';
+import { singularPhrase } from './words';
 
 const LEADERS = ['Dale', 'Rusty', 'Cole', 'Mack', 'Boone', 'Hank', 'Dutch', 'Reyes', 'Tate', 'Walker', 'Vance', 'Kincaid', 'Deke', 'Ortega', 'Pruitt', 'Slade'];
 const TITLES: Record<string, string> = { gang: 'the gang\'s boss', militia: 'the militia captain', patrol: 'the patrol sergeant', requisition: 'the requisition officer', looters: 'the loudest of them', refugees: 'the man who spoke for them' };
@@ -17,7 +18,7 @@ export function leaderNameOf(seed: number, kind: string | undefined): string {
 const lootWord = (it: LootItem): string => {
   const n = it.n;
   switch (it.what) {
-    case 'ammo': return `${n} rounds of ammunition`;
+    case 'ammo': return n === 1 ? '1 round of ammunition' : `${n} rounds of ammunition`;
     case 'guns': return n === 1 ? '1 gun' : `${n} guns`;
     case 'animals': return n === 1 ? '1 animal' : `${n} animals`;
     case 'canned': return n === 1 ? '1 case of canned food' : `${n} cases of canned food`;
@@ -27,7 +28,7 @@ const lootWord = (it: LootItem): string => {
     case 'fuel': return n === 1 ? '1 can of fuel' : `${n} cans of fuel`;
     case 'meds': return n === 1 ? '1 medical kit' : `${n} medical kits`;
     case 'ifak': return n === 1 ? '1 first aid kit' : `${n} first aid kits`;
-    default: return `${n} ${it.what}`;
+    default: return `${n} ${n === 1 ? singularPhrase(String(it.what)) : it.what}`;
   }
 };
 export const lootLines = (items: readonly LootItem[]): string[] => items.map(lootWord);

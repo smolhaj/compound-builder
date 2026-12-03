@@ -19,9 +19,11 @@ import { PLAYABLE, REGION_IDS, REGIONS, type RegionDef, type RegionId, type Stor
 import { pluralize } from '../sim/words';
 import { DIFFS, DIFF_MORE, MODES, PEACE } from '../sim/startModes';
 import { Group } from './hud/common';
+import { landCashTone, landCashWarning } from '../sim/landCash';
 
 
 const C = { bg: 'rgba(22,24,20,0.98)', card: 'rgba(255,255,255,0.045)', line: 'rgba(255,255,255,0.09)', gold: '#d8c9a0', dim: 'rgba(238,238,238,0.62)', good: '#a8d080', bad: '#f0a080' };
+const TONE_C = { ok: C.dim, warn: '#e0b050', bad: C.bad } as const;
 const usd = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 const usdK = (n: number) => (n >= 1_000_000 ? `$${(n / 1_000_000).toFixed(2).replace(/0$/, '')}M` : `$${Math.round(n / 1000)}k`);
 const month = (doy: number) => new Date(2027, 0, doy).toLocaleString('en-US', { month: 'short' });
@@ -65,8 +67,8 @@ function ListingCard({ l, on, pick, budget }: { l: Site; on: boolean; pick: () =
           <span key={k + 'v'} style={{ color: f.tone === 'good' ? C.good : f.tone === 'bad' ? C.bad : '#eee', fontSize: f.label ? 12.5 : 12 }}>{f.value}</span>,
         ])}
       </div>
-      <div style={{ fontSize: 12, color: ok ? C.dim : C.bad, borderTop: `1px solid ${C.line}`, paddingTop: 6 }}>
-        {ok ? `Leaves ${usd(budget - l.price)} to build with` : 'Over budget'}
+      <div style={{ fontSize: 12, color: !ok ? C.bad : TONE_C[landCashTone(budget - l.price)], borderTop: `1px solid ${C.line}`, paddingTop: 6 }}>
+        {ok ? `Leaves ${usd(budget - l.price)} to build with${landCashTone(budget - l.price) === 'ok' ? '' : ' (thin)'}` : 'Over budget'}
       </div>
     </button>
   );
@@ -129,6 +131,7 @@ export function SetupScreen() {
   const [diffMore, setDiffMore] = useState(false);
   const [moneyOpen, setMoneyOpen] = useState(false);
   const [kinMore, setKinMore] = useState(false);
+  const cashLeft = lot ? budget - lot.price : budget, cashTone = landCashTone(cashLeft), cashWarn = lot ? landCashWarning(cashLeft) : null;
   const workers = baseFamily.filter(p => !p.kid && !p.elder);
   let unlocked = false;
   try { unlocked = localStorage.getItem('cb.unlocked') === '1'; } catch { /* storage blocked */ }
@@ -176,8 +179,8 @@ export function SetupScreen() {
                       <span style={{ fontWeight: 700, fontSize: 15 }}>{r.name}</span>
                       {!ok && <span style={{ fontSize: 12, color: C.dim }}>coming</span>}
                     </div>
-                    <div style={{ fontSize: 12, color: C.dim, margin: '2px 0 4px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.where}</div>
-                    <div style={{ fontSize: 12.5, lineHeight: 1.35, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{r.blurb}</div>
+                    <div style={{ fontSize: 12, color: C.dim, margin: '2px 0 4px' }}>{r.where}</div>
+                    <div style={{ fontSize: 12.5, lineHeight: 1.35 }}>{r.blurb}</div>
                     <div style={{ fontSize: 12, color: C.gold, marginTop: 5 }}>{usd(lo)} to {usd(hi)}/acre · {winter.toLowerCase()} winters</div>
                     {on && <div data-testid="region-stats" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', columnGap: 10, rowGap: 2, fontSize: 12, marginTop: 6, borderTop: `1px solid ${C.line}`, paddingTop: 6 }}>
                       <span style={{ color: C.dim }}>Where</span><span>{r.where}</span>
@@ -249,6 +252,13 @@ export function SetupScreen() {
 
           {step === 2 && <>
             <div data-testid="setup-hint-3" style={{ fontSize: 12.5, color: C.dim, marginTop: 6 }}>Step 3 of 3. Look over the family (a job sets each adult's skills and pay), pick how the game plays and how hard it is, then start. The clock begins paused.</div>
+            <div data-testid="setup-difficulty" style={{ marginTop: 10 }}>
+              <H>How hard</H>
+              <Chips label="Difficulty" value={diff} set={setDiff} opts={DIFFS.map(([d, l]) => [d, l] as [Difficulty, string])} />
+              <div style={{ marginLeft: 68, marginBottom: 6, fontSize: 12, color: C.dim }}>{DIFFS.find(x => x[0] === diff)![2]}.{diff === 'standard' ? '' : <> <button style={moreBtn} onClick={() => setDiffMore(!diffMore)}>{diffMore ? 'less' : 'what changes'}</button></>}
+                {diffMore && diff !== 'standard' && <div style={{ marginTop: 2 }}>Against Standard: {difficultySummary(diff).join(', ')}.{DIFF_MORE[diff] ? ` ${DIFF_MORE[diff]}` : ''}</div>}</div>
+            </div>
+            {cashWarn && <div data-testid="setup-cash-warning" role="note" style={{ marginTop: 8, padding: '7px 12px', borderRadius: 8, border: `1px solid ${TONE_C[cashTone]}`, color: TONE_C[cashTone], fontSize: 12.5 }}>{cashTone === 'bad' ? '\u26A0 ' : '\u25B2 '}{cashWarn}</div>}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '14px 0 8px', gap: 8, flexWrap: 'wrap' }}>
               <span style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.8, color: C.dim }}>The family · {HOUSEHOLD_NAME[household]}</span>
               <span style={{ display: 'flex', gap: 6 }}>
@@ -341,9 +351,6 @@ export function SetupScreen() {
                 </div>}
                 <Chips label="Peace" value={peace} set={setPeace} opts={PEACE} />
               </>}
-              <Chips label="Difficulty" value={diff} set={setDiff} opts={DIFFS.map(([d, l]) => [d, l] as [Difficulty, string])} />
-              <div style={{ marginLeft: 68, marginBottom: 6, fontSize: 12, color: C.dim }}>{DIFFS.find(x => x[0] === diff)![2]}.{diff === 'standard' ? '' : <> <button style={moreBtn} onClick={() => setDiffMore(!diffMore)}>{diffMore ? 'less' : 'what changes'}</button></>}
-                {diffMore && diff !== 'standard' && <div style={{ marginTop: 2 }}>Against Standard: {difficultySummary(diff).join(', ')}.{DIFF_MORE[diff] ? ` ${DIFF_MORE[diff]}` : ''}</div>}</div>
             </div>
           </>}
         </div>
@@ -351,7 +358,7 @@ export function SetupScreen() {
         {/* footer: the choice so far and the way on */}
         <div style={{ padding: '12px 24px', borderTop: `1px solid ${C.line}`, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <div style={{ flex: 1, color: C.dim, fontSize: 12.5, minWidth: 200 }}>
-            {R.name} · {LIFESTYLE[life].name}{lot ? ` · ${pluralize(lot.acres, 'acre')} for ${usd(lot.price)} · ${usd(budget - lot.price)} left` : ''}
+            {R.name} · {LIFESTYLE[life].name}{lot ? ` · ${pluralize(lot.acres, 'acre')} for ${usd(lot.price)} · ` : ''}{lot && <span data-testid="setup-cash-left" data-tone={cashTone} style={{ color: TONE_C[cashTone], fontWeight: cashTone === 'ok' ? 400 : 700 }}>{cashTone === 'ok' ? '' : '\u25B2 '}{usd(cashLeft)} left</span>}
           </div>
           {g.setupCanClose && <button style={chip(false)} onClick={() => g.openSetup(false)}>Back to my game</button>}
           {step > 0 && <button style={chip(false)} onClick={() => setStep(step - 1)}>Back</button>}
