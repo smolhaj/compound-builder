@@ -78,6 +78,8 @@ export default function App() {
   const title = useFeelStore(s => s.title);
   const plan = useOverlayPlan();
   const A = useWorldStore(w => w.layout) === 'a';
+  const phase = useGameStore(s => s.game.disaster.phase);
+  const darkDay = phase === 'warning' || phase === 'impact' || phase === 'survival';   // (the sky is already smoke-dimmed: the card's backdrop dims less)
   const dim = A && !raid && (plan.feltCard || plan.hitMoment || plan.gate);
   // a new place (another seed or listing) is a new world
   const worldKey = useGameStore(s => `${s.game.seed}:${s.game.site.id}:${s.game.site.creek}:${s.game.site.lot?.kind ?? ''}${s.game.site.lot?.seed ?? ''}`);
@@ -96,7 +98,7 @@ export default function App() {
         <BreakingBanner blocked={topTier(plan) !== null} />
         <ToastStack blocked={topTier(plan) !== null} />
         {plan.welcome && <WelcomeCard queued />}
-        <CrisisDim on={dim} />
+        <CrisisDim on={dim} light={darkDay} />
       </>}
       {!clean && !raid && <BattleOverlay />}
       {!clean && <CutsceneOverlay />}

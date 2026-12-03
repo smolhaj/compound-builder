@@ -36,11 +36,12 @@ await new Promise((ok, fail) => {
 });
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 try {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 810 } });
+  const [vw, vh] = opt('--size', '1440x810').split('x').map(Number);
+  const page = await browser.newPage({ viewport: { width: vw, height: vh } });
   page.setDefaultTimeout(900000);
   page.on('pageerror', e => console.error('pageerror:', e.message));
   await page.goto(`http://localhost:${port}/?seed=7&lowrender${region ? `&region=${region}` : ''}`);
-  await page.waitForFunction(() => window.__cb?.qa?.lowrender, null, { timeout: 300000 });
+  await page.waitForFunction(() => window.__cb?.qa?.lowrender, null, { timeout: 900000 });
   // (software GL: the live loop draws Low; each shot lifts one frame to full quality, with the weather layer on)
   await page.evaluate(() => { window.__cb.qa.weather = true; });
   const frames = async (k) => { const f0 = await page.evaluate(() => window.__cb.qa.frames); await page.waitForFunction(x => window.__cb.qa.frames >= x, f0 + k, { polling: 200 }); };

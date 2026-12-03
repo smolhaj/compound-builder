@@ -183,7 +183,11 @@ export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
 
   // assemble: alarms (at most two, so the goal still shows), the goal, the rest; no two rows share a click or a title
   // day 0, before the clock has first run: the first-hour goal leads and a food alarm follows it, unless food is at 0 or a collapse is already running
-  const early = goal !== null && openingHour(s), soft = (a: TodoRow) => early && a.id === 'alarm:food' && (board.vitals.find(v => v.id === 'food')?.n ?? 0) >= 1;
+  const early = goal !== null && openingHour(s), soft0 = (a: TodoRow) => early && a.id === 'alarm:food' && (board.vitals.find(v => v.id === 'food')?.n ?? 0) >= 1;
+  // a warning or an impact with the disaster's own chain up: its action ("dig a firebreak", "get inside a hardened room") leads; a stuck order, the pantry and the food-shelf note wait behind it
+  const disasterLead = goal !== null && chainUp && (s.disaster.phase === 'warning' || s.disaster.phase === 'impact');
+  const routine = (a: TodoRow) => disasterLead && (a.id === 'alarm:stalled' || a.id === 'alarm:pantry' || (a.id === 'alarm:food' && !a.title.includes('hungry')));
+  const soft = (a: TodoRow) => soft0(a) || routine(a);
   const lead = alarms.filter(a => !soft(a)), later = alarms.filter(soft);
   // calm nags: snoozed or already dealt with by an order, a crew or a permit in flight, they are left out; the rest carry a Snooze link
   const calm = (r: TodoRow): TodoRow | null => {
