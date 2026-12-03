@@ -44,7 +44,7 @@ The game starts **paused** on day 0. A small card gives three short tips (the we
 
 ### Read the goal card
 
-The top of the screen shows one goal at a time with a count ("2 of 6"). These are the **Get operational** goals, read from the game on a bare lot:
+The top of the screen shows one goal at a time. Under it the **Get operational** line ("2 of 5 done") counts the same five things as the small chips beside it (Shelter, Water, Power, Food, Defense), so the two never disagree. The goal list itself, read from the game on a bare lot:
 
 <!-- gen:first-hour-goals -->
 | Goal | Why it matters (the card's own words) |
@@ -56,6 +56,14 @@ The top of the screen shows one goal at a time with a count ("2 of 6"). These ar
 
 This is the sample lot, where 4 goals apply. The full list is roof, water, food, power, drive, fence; a goal the land already meets (a well that came with it, a house, a drive that is in) is not listed and not counted. The card shows one at a time ("1 of 4") with a button, an honest time estimate and what to do when cash is short.
 <!-- /gen:first-hour-goals -->
+
+### The first month
+
+Once the house is ordered or going up, the What-to-do card says when it should be done ("Your house is ready about May 14 (31 days)"): the county review days left, any delivery still on the road, then the labor hours over the hired crew of four, or over the family's own pace. It is an estimate, and it moves when you hire a crew or the family's hours change.
+
+Some lines are nags: people sleeping outside with a motel offered, only a few days of food put by, a stuck order, the permit runner. Each has a **Snooze 7 days** link that hides it for a week. They also hide on their own while something you already set going covers them: a home with a permit in review, supplies on order or a crew on it covers the people-outside line, and food on order covers the thin-shelf line. Hunger that is already hurting is never hidden. A repair on a building that came with the land is not listed as a stuck order, and a stuck count over 60 days reads "over 60 days".
+
+**Fix the basics** (under the card and at the top of the Build drawer) is one button for the chores that only cost money: a month of food for the shelf when under two weeks are put by, the cheapest motel when people have no roof, and the crew for the house once its supplies are ordered. It shows each step and the total before it does anything; it skips a step the cash does not cover. If a crew is already on the house the game says "A crew is already on it." and does nothing more.
 
 ### After that: Settle in
 
