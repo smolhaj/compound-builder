@@ -100,6 +100,10 @@ describe('night life', () => {
     expect(firePitLit({ ...camp, hour: 21 })).toBe(1);
     expect(firePitLit({ ...camp, hour: 23.5 })).toBe(1);
     expect(firePitLit({ ...camp, hour: 3 })).toBe(0);
+    // the first days at a place with a house already standing: the family still sits out by the fire of an evening
+    expect(firePitLit({ ...f, sittingOut: 0, early: true })).toBe(1);
+    expect(firePitLit({ ...f, sittingOut: 0, early: true, hour: 12 })).toBe(0);
+    expect(firePitLit({ ...f, sittingOut: 0 })).toBe(0);
   });
   it('flashlights: whoever is on watch; else the adults outdoors when something is out there', () => {
     const ppl = [P('a', 'watch'), P('b', 'leisure'), P('k', 'leisure', true)];

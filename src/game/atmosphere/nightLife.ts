@@ -86,14 +86,14 @@ export function windowLight(c: WindowCtx): { kind: LampKind; room: number } {
  * house stands (meals and cold days). With blackout curtains drawn after the
  * collapse there's no fire after dark: it shows for miles.
  */
-export function firePitLit(c: { hour: number; sittingOut: number; rain: number; cold: number; hasHome: boolean; blackout: boolean; collapsed: boolean; night: number }): number {
+export function firePitLit(c: { hour: number; sittingOut: number; rain: number; cold: number; hasHome: boolean; blackout: boolean; collapsed: boolean; night: number; /** The first days at a new place: the family sits out by the fire of an evening even if a house stands. */ early?: boolean }): number {
   const meals = (c.hour > 5.5 && c.hour < 8.5) || (c.hour > 11.8 && c.hour < 13) || (c.hour > 17 && c.hour < 22.5);
   if (c.blackout && c.collapsed && isDark(c.night)) return 0;
   if (c.rain > 0.45) return 0;
   // (no roof yet: the camp's fire is the only light, so it burns all evening until the family turns in, not just at mealtimes)
   if (!c.hasHome) return meals || c.cold > 0.4 || c.hour >= 17 || c.hour < 0.5 ? 1 : 0;
   const evening = c.hour >= 18 || c.hour < 1;
-  return c.sittingOut > 0 && evening && c.cold < 0.85 ? 1 : 0;
+  return (c.sittingOut > 0 || c.early) && evening && c.cold < 0.85 ? 1 : 0;
 }
 
 /** Something out there: a warning on the radio, someone at the gate, a fight. */

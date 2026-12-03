@@ -35,7 +35,7 @@ export function MilestoneCard() {
     <button style={{ padding: '2px 10px', border: 0, borderRadius: 5, background: '#1d1b16', color: '#ece4d0', cursor: 'pointer' }} onClick={dismiss}>OK</button>
   </div>;
   return <div key={c.id} className="cb-rise" role="dialog" aria-modal="false" aria-label={`${c.kicker ?? 'A milestone'}: ${c.title}`} aria-live="polite" data-testid="milestone-card" style={{ position: 'fixed', left: '50%', transform: 'translateX(-50%)', top: 124, zIndex: 26, width: 320, background: '#ece4d0', color: '#1d1b16', borderRadius: 4, padding: '10px 14px 10px', boxShadow: '0 8px 30px rgba(0,0,0,0.55)', border: '1px solid #8a7a52', fontFamily: 'Georgia, "Times New Roman", serif' }}>
-    <div style={{ fontSize: 12, letterSpacing: 2, textTransform: 'uppercase', opacity: 0.65, fontFamily: 'system-ui, sans-serif' }}>{c.kicker ?? 'A milestone'}</div>
+    <div style={{ fontSize: 12, letterSpacing: 2, textTransform: 'uppercase', opacity: 0.65, fontFamily: 'system-ui, sans-serif' }}>{c.kicker ?? c.heading ?? 'A milestone'}</div>
     <div style={{ fontSize: 20, fontWeight: 700, lineHeight: 1.15, margin: '3px 0 4px' }}>{c.title}</div>
     <div style={{ fontSize: 13.5, lineHeight: 1.35 }}>{c.line}</div>
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, fontFamily: 'system-ui, sans-serif', fontSize: 12 }}>

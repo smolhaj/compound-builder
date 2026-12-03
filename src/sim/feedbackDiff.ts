@@ -168,7 +168,7 @@ export function toastText(t: ToastModel): string {
 
 // ---- celebrations ------------------------------------------------------------------------------------------------------
 
-export interface Celebration { id: string; title: string; line: string; points: number; flash: string[]; /** Small heading in place of "A milestone" (a first-hour goal: "Goal 2 of 6"). */ kicker?: string; /** Foot line in place of the points ("Next: water"). */ footer?: string; /** The game day it was earned (a card that waited behind others says so). */ bornDay?: number }
+export interface Celebration { id: string; title: string; line: string; points: number; flash: string[]; /** Small heading in place of "A milestone" (a first-hour goal: "Goal 2 of 6"); a card with a kicker is the one-line form. */ kicker?: string; /** The same heading for the full-size card (a tip such as "Tonight"), which keeps its body line and its longer hold. */ heading?: string; /** Foot line in place of the points ("Next: water"). */ footer?: string; /** The game day it was earned (a card that waited behind others says so). */ bornDay?: number }
 
 /** One line of why each lineage milestone matters (plain words); others fall back to the points. */
 const MILESTONE_LINE: Record<string, string> = {

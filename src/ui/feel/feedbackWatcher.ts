@@ -84,7 +84,7 @@ export function startFeedback(): () => void {
     // the first dusk in camp: one short card, once per world
     if (!shown.has('first_evening') && !acted && f.goalsClosed !== 'dismissed') {
       const tip = firstEveningTip(next);
-      if (tip) { shown.add(tip.id); saveShown(world, shown); f.pushCards([{ id: tip.id, title: tip.title, line: tip.line, points: 0, flash: [], kicker: tip.kicker, footer: tip.footer, bornDay: dayIndex(next.clock.t) }]); }
+      if (tip) { shown.add(tip.id); saveShown(world, shown); f.pushCards([{ id: tip.id, title: tip.title, line: tip.line, points: 0, flash: [], heading: tip.kicker, footer: tip.footer, bornDay: dayIndex(next.clock.t) }]); }
     }
     if (acted) {
       const evs = diffAction(prev, next);

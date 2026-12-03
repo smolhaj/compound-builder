@@ -23,6 +23,6 @@ export function firstEveningTip(g: GameState): EveningTip | null {
     title: 'The first evening',
     kicker: 'Tonight',
     line: 'The family has the cookfire going and will turn in at the tent. Nothing is on the clock tonight, so eat, rest and let the day end.',
-    footer: 'Next: a roof. "Lay out a starter compound" on the left shows the plan and its cost before anything is placed.',
+    footer: 'Next: a roof. Try "Lay out a starter compound".',
   };
 }
