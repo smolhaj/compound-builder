@@ -80,6 +80,40 @@ export function firewoodDays(s: GameState, horizon = 365): { days: number; endle
   return { days: horizon, endless: true };
 }
 
+/** Face cords a winter's worth of cold needs from far off (the stove, a leaky roof, a hard snap): the plain curve with a quarter over. */
+export const WINTER_MARGIN = 1.25;
+/** Before the hit: a winter and a half (an ash winter or an ice age may be what is coming, and the shop will not sell more). */
+export const WARNING_MARGIN = 1.6;
+/** Green wood burns half again as much for the same heat (sim/upkeep.ts), so a green rick counts for two thirds of a seasoned one. */
+export const GREEN_VALUE = 2 / 3;
+/** Days ahead the long look reaches: a spring felling is seasoned by the next winter (sim/upkeep.ts SEASON_DAYS is 270). */
+export const LEAD_DAYS = 270;
+
+/**
+ * The long look at the woodpile, for the warning signs and the collapse (GDS 10.5; playtest "late wipes": a household with food for years and
+ * cash in the bank froze in the first ash winter of its second era, because the shop closed in summer, green wood takes nine months to season,
+ * and the two-month look of `firewoodOutlook` only ever saw the cold when it was a week away). Wood in hand (green counted at two thirds)
+ * against the cold of the next LEAD_DAYS. Pure.
+ */
+export function firewoodLead(s: GameState, horizon = LEAD_DAYS): { have: number; need: number; short: number } {
+  const doy = calendarOf(s.clock).doy, cold = regionFor(s.site).cold;
+  let need = 0;
+  for (let k = 0; k < horizon; k++) need += burnOnDay(doy, k, cold);
+  // after the hit the cold the collapse brought is known (an ash winter or an ice age adds to every day of the year, sim/effects.ts climate): count it over the look;
+  // before it nobody knows how hard the winter will be, so the warning keeps a second winter's worth in hand
+  const hit = s.clock.t >= s.disaster.hitAt;
+  if (hit) need += climate(s).cold * BURN_PER_DAY * horizon;
+  need *= hit ? WINTER_MARGIN : WARNING_MARGIN;
+  const have = Math.max(0, s.stock.firewood) + GREEN_VALUE * s.upkeep.green.reduce((a, g) => a + g.ricks, 0);
+  return { have, need, short: Math.max(0, need - have) };
+}
+
+/** Is the long look in order: the warning signs are up, or the collapse has come and the first years are on (the shop closes at the hit). */
+export function leadWatch(s: GameState): boolean {
+  const d = s.disaster;
+  return !!d.kind && d.phase !== 'peace' && s.clock.t >= d.warnAt && s.clock.t < d.hitAt + 4 * 365;
+}
+
 /**
  * Where the woodpile stands against the next two months of cold: ricks in
  * hand (seasoned only: green wood is not ready for months), ricks the stove

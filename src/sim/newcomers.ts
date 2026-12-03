@@ -35,7 +35,7 @@ import { mulberry32, pick } from './rng';
 import { log } from './economy';
 import { dayIndex, type GameState } from './state';
 import { dayJob, SKILL_IDS, type Person, type SkillId } from './family';
-import { FOODS, freshNeeds, KCAL, needOf } from './needs';
+import { FOODS, daysOfFood, freshNeeds, KCAL, needOf } from './needs';
 import { cachedPlan } from './housing';
 import { HOME_BEDS } from './blueprints';
 import { addWork, blockedReason, isFinished } from './construction';
@@ -219,6 +219,9 @@ interface Spec {
   adults: Array<{ body?: 'f' | 'm'; age: [number, number]; lead?: SkillId[]; job?: 'soldier' }>;
   kids?: [number, number];
   kidAge?: [number, number];
+  /** A party (GDS 5.1 "Groups"): it only comes to a place with beds and food to spare (`groupReady`). `more` is how many further adults beyond `adults`. */
+  group?: boolean;
+  more?: [number, number];
   /** A teenager on their own (a kid, but not small). */
   teen?: boolean;
   hurt?: { what: string; sev: number };
@@ -243,6 +246,10 @@ const SPECS: Spec[] = [
   { id: 'brothers', w: 3, title: 'Two brothers from the ranches', story: ['From a ranch to the south. Good shots; they want work and a roof.'], adults: [{ body: 'm', age: [22, 40], lead: ['hunter'] }, { body: 'm', age: [22, 40], lead: ['hunter', 'builder'] }], odds: [['solid', 0.55], ['gem', 0.15], ['lazy', 0.1], ['thief', 0.1], ['scout', 0.1]], from: ['a ranch to the south'] },
   { id: 'lineman', w: 3, title: 'A lineman with his own tools', story: ['Says he was a lineman for the co-op. Carries his own tools.'], adults: [{ body: 'm', age: [28, 56], lead: ['mechanic', 'radio'] }], tool: 'pliers', odds: [['solid', 0.6], ['gem', 0.2], ['lazy', 0.1], ['thief', 0.1]], from: ['the co-op yard'] },
   { id: 'friend', w: 2, title: 'A friend of a friend', story: ['Drove up from the city on back roads; the car died at the county line.'], adults: [{ age: [26, 54] }], kids: [0, 2], odds: [['solid', 0.6], ['gem', 0.1], ['lazy', 0.15], ['thief', 0.1], ['sick', 0.05]], from: ['the city'] },
+  // groups (GDS 5.1): a church group, a work crew, a band of travelers: four to eight people at once, only to a place that can bed and feed them
+  { id: 'church_group', group: true, w: 6, title: 'A church group', story: ['Their pastor walked them out of a town that ran out of everything. They sing at night, and they have not let go of each other\u2019s hands since the road.', 'A congregation of the faithful from the next county: the building is empty now, and so is the pantry.'], adults: [{ age: [40, 62], lead: ['teacher'] }, { age: [30, 50], lead: ['gardener'] }], more: [1, 3], kids: [1, 3], brings: { canned: 6 }, odds: [['solid', 0.7], ['gem', 0.15], ['sick', 0.1], ['lazy', 0.05]], from: ['the church on the county road', 'a town forty miles east'] },
+  { id: 'work_crew', group: true, w: 5, title: 'A work crew', story: ['A road crew with their own truck and tools, stranded when the fuel stopped. The foreman asks for a roof and says his people can build one.', 'Linemen and carpenters from a co-op job that ended with the grid. They would rather be useful than be fed.'], adults: [{ body: 'm', age: [30, 56], lead: ['builder', 'mechanic'] }, { body: 'm', age: [24, 48], lead: ['builder'] }], more: [2, 4], brings: { canned: 4, fuel: 2 }, tool: 'pliers', vehicle: true, odds: [['solid', 0.6], ['gem', 0.2], ['lazy', 0.12], ['thief', 0.08]], from: ['a county road crew', 'the electric co-op'] },
+  { id: 'travelers', group: true, w: 4, title: 'A band of travelers', story: ['Eight days on foot with whatever fit in a cart. They keep to themselves, they watch the road, and they have not said where they are going.', 'Cousins and neighbors who left together when the town turned. They ask for water first and a place second.'], adults: [{ age: [24, 52] }, { age: [24, 52] }], more: [1, 3], kids: [0, 2], brings: { canned: 3 }, odds: [['solid', 0.45], ['lazy', 0.2], ['thief', 0.15], ['scout', 0.1], ['gem', 0.1]], from: ['the city', 'the river towns'] },
 ];
 
 const FN_F = ['Dolores', 'Marisol', 'Joan', 'Tamika', 'Renee', 'Lucinda', 'Odessa', 'Priya', 'Colleen', 'Yesenia', 'Margo', 'Hattie', 'Noor', 'Carla', 'Bridget', 'Inez', 'Leona', 'Sunny', 'Wilma', 'Tess'];
@@ -258,11 +265,21 @@ function rollCharacter(r: () => number, odds: Array<[Character, number]>): Chara
 const rint = (r: () => number, [a, b]: [number, number]) => a + Math.floor(r() * (b - a + 1));
 const topSkill = (p: Person): SkillId => SKILL_IDS.reduce((a, b) => (p.skills[b] > p.skills[a] ? b : a));
 
+
+/** What a party needs from the place before it will come (GDS 5.1 Groups: four to eight at once; the place decides by its beds and its larder). */
+export const GROUP_READY = { MIN_HEADS: 3, MAX_HEADS: 40, BEDS: 3, FOOD_DAYS: 45 } as const;
+export function groupReady(s: GameState): boolean {
+  const heads = s.personState.filter(p => p.needs.died == null && !p.needs.left).length;
+  if (heads < GROUP_READY.MIN_HEADS || heads >= GROUP_READY.MAX_HEADS) return false;
+  return cachedPlan(s).bedsFree >= GROUP_READY.BEDS && daysOfFood(s) >= GROUP_READY.FOOD_DAYS;
+}
+
 /** Someone at the gate: a seeded kind of stranger with a hidden character (the encounter carries it). */
 export function strangerArrival(s: GameState, r: () => number, id: string, day: number): Encounter {
-  const tot = SPECS.reduce((a, x) => a + x.w, 0);
+  const open = groupReady(s), wOf = (x: Spec) => x.group && !open ? 0 : x.w;
+  const tot = SPECS.reduce((a, x) => a + wOf(x), 0);
   let u = r() * tot, spec = SPECS[0];
-  for (const x of SPECS) { u -= x.w; if (u <= 0) { spec = x; break; } }
+  for (const x of SPECS) { u -= wOf(x); if (u <= 0) { spec = x; break; } }
   const last = pick(r, LAST);
   const used = new Set(s.people.map(p => p.first));
   const name = (body: 'f' | 'm') => { let n: string, g = 0; do n = pick(r, body === 'f' ? FN_F : FN_M); while (used.has(n) && g++ < 40); used.add(n); return n; };
@@ -280,6 +297,7 @@ export function strangerArrival(s: GameState, r: () => number, id: string, day: 
     const p = add(a.body ?? (spec.adults.length === 2 && !spec.adults[0].body ? bodies[i] : r() < 0.5 ? 'f' : 'm'), rint(r, a.age), false, a.lead ?? []);
     p.job = a.job === 'soldier' ? { title: 'National Guard soldier', wage: 200, id: 'soldier' } : dayJob(p, s.seed);
   });
+  if (spec.more) { const n = rint(r, spec.more); for (let k = 0; k < n; k++) { const p = add(r() < 0.5 ? 'f' : 'm', rint(r, [22, 58]), false); p.job = dayJob(p, s.seed); } }
   if (spec.teen) { const p = add(r() < 0.5 ? 'f' : 'm', rint(r, [14, 17]), true); p.skills[pick(r, ['gardener', 'hunter', 'mechanic'] as SkillId[])] = 4 + Math.floor(r() * 2); }
   if (spec.kids) { const n = rint(r, spec.kids); for (let k = 0; k < n; k++) add(r() < 0.5 ? 'f' : 'm', rint(r, spec.kidAge ?? [3, 13]), true); }
   const secret = rollCharacter(r, spec.odds);

@@ -18,6 +18,7 @@ import { householdsOf } from './quarters';
 import { addChoreWork, dailyOf, type Duty } from './daily';
 import { orderCost, orderProblem, payWith, placeOrder, prices } from './economy';
 import { daysOfFood, KCAL, needOf } from './needs';
+import { firewoodLead } from './heating';
 import { livingReserve, committedCrewWages } from './spendGuard';
 import { repairPump, replaceFried, SPARE_FOR } from './utilities';
 import { SWEEP_USD, sweepChimney, chimneyState } from './upkeep';
@@ -72,6 +73,8 @@ export const HAND_FROM = 40;
 /** Cold-weather firewood: below this many cords on the pile the routine orders a few more. */
 export const WOOD_MIN = 3;
 export const WOOD_BUY = 5;
+/** Once the warning signs are up the routine lays in the winter ahead before the shop closes (sim/heating.ts `firewoodLead`), up to this many cords at a visit. */
+export const WOOD_WARN_CAP = 24;
 /** The routine keeps this many hardware kits and (with a drilled well) one spare pump. */
 export const KITS = 2;
 
@@ -172,6 +175,8 @@ export function shoppingList(s: GameState, cov: Cover = coverOf(s)): OrderLine[]
   // firewood in the cold half of the year
   const doy = calendarOf(s.clock).doy;
   if ((doy > 270 || doy < 100) && have('firewood') + s.upkeep.green.reduce((a, g) => a + g.ricks, 0) < WOOD_MIN) add('firewood', WOOD_BUY);
+  // the warning signs: the shop will close at the hit and green wood takes nine months, so the winter's wood is bought now, in any season
+  if (s.disaster.kind && s.disaster.phase === 'warning' && s.clock.t >= s.disaster.warnAt) { const l = firewoodLead(s); add('firewood', Math.min(WOOD_WARN_CAP, l.short - (pend.firewood ?? 0))); }
   if (cov.steward > 0) {
     // seed ahead of the sowing window: a unit for each field and a few to spare, from three weeks before it opens until it closes
     const [w0, w1] = sowWindow(s), fields = s.structures.filter(x => x.kind === 'field' || x.kind === 'garden').length;

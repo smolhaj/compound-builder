@@ -223,7 +223,7 @@ People come to the gate before and after the disaster:
 - **Neighbors:** people you know from peacetime, with history and reputation either way.
 - **Other families:** strangers with kids, fleeing something.
 - **Lone survivors:** a nurse, an ex-soldier, a teenager, a con artist.
-- **Groups:** a church group, a work crew, a band of travelers.
+- **Groups:** a church group, a work crew, a band of travelers. *Built (2026-12-03):* parties of four to nine (`church_group`, `work_crew`, `travelers` in `sim/newcomers.ts`) come to the gate only when the place has at least three free beds and about six weeks of food (`groupReady`), so growing past a household is a build-then-answer decision, not a roll.
 
 ### 5.2 The intake decision (a core screen)
 Each arrival shows a **dossier**, and what you can see depends on your negotiator skill and how long you've known them:

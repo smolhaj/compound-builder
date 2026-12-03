@@ -115,7 +115,7 @@ Checked `COMPOUND_BUILDER_GDS.md` against the code at origin/main (save v78). Ea
 ## §5 Scale
 | Requirement | Status | Where |
 |---|---|---|
-| Arrivals of all five kinds | done | `sim/newcomers.ts`, `sim/encounters.ts` |
+| Arrivals of all five kinds (groups: church group, work crew, travelers, 2026-12-03) | done | `sim/newcomers.ts` (`groupReady`), `sim/encounters.ts` |
 | Intake dossier with hidden traits, 5 options | done | `ui/GateCard.tsx`, `sim/trial.ts`, `sim/gateVetting.ts` |
 | Growth unlocks projects, housing, latrines, hall, school, clinic, market | partial | housing and quarters done (`sim/quarters.ts`); meeting hall and clinic built 2026-12-02 (`game/buildkit/civicBuildings.ts`, `sim/civic.ts`, `sim/civic.test.ts`); schoolroom and trade post exist; no market building kit |
 | Settlement stages homestead, compound, hamlet, walled village, small town | **missing -> built here** | `sim/settlement.ts` (derived label), HUD chip |

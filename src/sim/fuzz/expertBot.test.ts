@@ -3,7 +3,7 @@ import { newGame } from '../state';
 import { establishedDay, establishedMet, foundedProgress } from '../founded';
 import { MAX_GUARDS } from '../guards';
 import { UPGRADE_NEXT } from '../perimeter';
-import { fastForwardTo, guardTarget, raidStance, wallTarget, welcomeStance } from './expertBot';
+import { fastForwardTo, guardTarget, housingWanted, raidStance, wallTarget, welcomeStance } from './expertBot';
 
 const g = () => newGame(11);
 const enc = (stances: string[], temper?: string) => ({ stances, kind: 'gang', temper }) as never;
@@ -56,5 +56,28 @@ describe('fastForwardTo (QA helper)', () => {
     fastForwardTo(s, 'founded');
     expect(foundedProgress(s).tests.filter(x => !x.ok).map(x => x.label)).not.toContain('Years on the place');
     expect(foundedProgress(s).selfFedDays).toBeGreaterThanOrEqual(365);
+  });
+});
+
+describe('expert bot: housing for the next party', () => {
+  const home = () => {
+    const s = newGame(11);
+    s.structures.push({ id: 'h1', kind: 'timber_cabin', x: 0, z: 0, rot: 0, stage: 99, done: 0, supplied: true, finishedAt: 0 } as never);
+    s.stock.canned = 400; s.stock.staples = 120; s.money = 400_000;
+    return s;
+  };
+  it('stakes a cabin when the beds are full, the place is fed and the cash is there', () => {
+    expect(housingWanted(home())).toBe('timber_cabin');
+  });
+  it('waits when beds are free, food is short, cash is short, a home is already going up, or the place is big', () => {
+    const roomy = home(); roomy.structures.push({ id: 'h2', kind: 'log_house', x: 5, z: 5, rot: 0, stage: 99, done: 0, supplied: true, finishedAt: 0 } as never);
+    expect(housingWanted(roomy)).toBeNull();
+    const hungry = home(); hungry.stock.canned = 0; hungry.stock.staples = 0;
+    expect(housingWanted(hungry)).toBeNull();
+    const poor = home(); poor.money = 5_000;
+    expect(housingWanted(poor)).toBeNull();
+    const building = home(); building.structures.push({ id: 'h3', kind: 'timber_cabin', x: 9, z: 9, rot: 0, stage: 1, done: 0, supplied: false, finishedAt: null } as never);
+    expect(housingWanted(building)).toBeNull();
+    expect(housingWanted(home(), { maxHeads: 2 })).toBeNull();
   });
 });

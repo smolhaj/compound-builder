@@ -310,6 +310,8 @@ After a real disaster the land outside the domes goes dead. The sky, the ground 
 
 {{gen:dome-climate}}
 
+**Wood for the winter ahead.** Green wood takes about nine months to season, and the Shop stops selling wood when the collapse comes. From the first warning signs and for the first four years after the hit, the What-to-do card compares a winter's wood (a quarter over the plain curve) with the seasoned wood on the pile plus the green wood drying (counted at two thirds) and asks you to order wood while the Shop is open and to mark trees now, months before the cold. A pile that holds one ordinary winter is not enough for a second era that opens with an ash winter or an ice age. Once the seasoned pile is gone the stove burns green wood (half again as much), and the house counts as heated while there is green wood to burn.
+
 ### The bunker
 
 {{gen:bunker-rooms}}`,
@@ -396,7 +398,7 @@ A camp outside the wall shows two things you can watch: hours worked per grown p
 
 For a family that builds and then cannot be at the desk, the Family drawer's Daily life block has **Standing orders**: Off (the default), Caretaker or Steward, for the whole place or for each household. They make neglect cost a slice of the output instead of all of it, and they are deliberately worse than playing.
 
-- **Caretaker:** once a week, orders food, soap and paper, and in cold weather firewood from the Shop, to about two weeks of food (about six weeks once the warning signs are up).
+- **Caretaker:** once a week, orders food, soap and paper, and in cold weather firewood from the Shop, to about two weeks of food (about six weeks once the warning signs are up, when it also lays in a winter's wood in any season, up to 24 face cords a visit).
 - **Steward:** all of that, to about a month of food (about three months once the warning is up), plus seed ahead of the sowing window, spare hardware kits and a spare pump, the pump and any fried part put right when the kit is on the shelf, the chimney swept in the fall, and a hired hand (four hours a day at 60 percent of a family member's pace, $18 an hour) on whichever crop or repair chore has fallen behind.
 - A rich household is stocked deeper: from $100,000 in the account the shelf target rises (a month and a half to two months of food), and in the warning a caretaker keeps up to about six months and a steward up to nine. The steward also answers the weekly ask with a safe choice (keep the books, fix the repair, can the surplus, stock up in town).
 - Every standing order carries a 12 percent service fee, the routine spends at most 8 percent (caretaker) or 14 percent (steward) of the cash beyond your living reserve in 30 days, and it never takes the account under that reserve.
@@ -489,6 +491,8 @@ The buttons on the card, by situation:
 ### Newcomers and food
 
 {{gen:take-in-warning}}
+
+**Parties.** Now and then more than a household comes at once: a church group, a work crew or a band of travelers, four to nine people. They only come to a place with at least three free beds and about six weeks of food, so the way to grow is to build the beds and the fields first, then answer the card (Take them in, Trial, Trade, Turn away). A party brings food, tools and sometimes a truck; one of them may not be what they say, and the three questions at the gate work as they do for anyone. The hamlet stage (15 people) is where the votes and the factions start.
 
 ### Scouts
 

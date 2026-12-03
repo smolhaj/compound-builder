@@ -24,7 +24,8 @@ import { mulberry32 } from '../src/sim/rng';
 import type { GameState } from '../src/sim/state';
 
 const DIFFS = ['cozy', 'standard', 'hardcore'] as const, LIVES = ['fulltime', 'independent', 'weekend', 'fulltime'] as const;
-const STRATS: Strategy[] = ['homestead', 'prepper', 'fortress', 'careless', 'passive', 'idle'];
+/** SOAK_STRATS=expert (or a list) picks the bots a run cycles through; the default list is unchanged, so old seeds keep their cells. The expert bot takes parties in and builds beds and fields (sim/fuzz/expertBot.ts), the late-game surfaces the others never reach. */
+const STRATS: Strategy[] = process.env.SOAK_STRATS ? process.env.SOAK_STRATS.split(',') as Strategy[] : ['homestead', 'prepper', 'fortress', 'careless', 'passive', 'idle'];
 const YEARS = [5, 6, 7, 8, 10, 12, 15];
 const REGIONS = REGION_IDS.filter(r => PLAYABLE.has(r)) as RegionId[];
 export const KINDS = Object.keys(DISASTERS) as DisasterKind[];
