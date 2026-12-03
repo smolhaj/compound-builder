@@ -50,9 +50,11 @@ import { orderHardenAll } from '../src/sim/hardening';
 import { defenseOf, fightOdds, hideFoundChance, postureOf, resolve, type Stance } from '../src/sim/encounters';
 import { resolveAftermath, type AftermathChoice } from '../src/sim/aftermath';
 import type { PlannedBattle } from '../src/sim/battle';
-const AFTER: Record<string, AftermathChoice> = { passive: 'leave', careless: 'leave', idle: 'leave', homestead: 'treat_release', prepper: 'hold', fortress: 'leave' };
+const AFTER: Record<string, AftermathChoice> = { passive: 'leave', careless: 'leave', idle: 'leave', homestead: 'treat_release', prepper: 'hold', fortress: 'leave', expert: 'treat_release' };
 import { setAutopilot, type AutoPolicy } from '../src/sim/autopilot';
 import { botTurn } from '../src/sim/fuzz/passiveBot';
+import { defenseTurn, newDefenseLog, type DefenseLog } from '../src/sim/fuzz/expertBot';
+import { raidStance, welcomeStance } from '../src/sim/fuzz/expertBot';
 import { stressDebt, stressHamlet, cardInvariants, cardSummary, cardTurn, cardWatch, newCardLog, seasonalStance, styleOf, type CardLog } from '../src/sim/fuzz/cardBot';
 import { reportCard } from '../src/sim/report';
 import { setBelt } from '../src/sim/weekender';
@@ -81,7 +83,7 @@ interface JoinerTally { admitted: number; fellBack: number; quarters: number }
 /** (GATES=<file>) append a debug line to a file (vitest swallows console output). */
 const dbg = (m: string) => appendFileSync(process.env.GATES!, m + '\n');
 
-export type Strategy = 'idle' | 'homestead' | 'prepper' | 'fortress' | 'careless' | 'passive';
+export type Strategy = 'idle' | 'homestead' | 'prepper' | 'fortress' | 'careless' | 'passive' | 'expert';
 /** The two bots that build nothing themselves (passive presses only what the on-screen cards offer, src/sim/fuzz/passiveBot.ts). */
 /** (LAPSE=<day>) the bot plays its strategy until that day, then stops acting: the "builds, then acts rarely" player. AUTOPILOT=caretaker|steward puts every household on that standing policy (sim/autopilot.ts) from day 0. */
 let LAPSED = false;
@@ -99,7 +101,12 @@ const PLANS: Record<Strategy, Array<[string, number, number]>> = {
   // (balance pass) a real fortress: a house, water and a food base first (a siege is a hunger problem as much as a gunfight), then the watch and the shop;
   // the wall round the compound (FORTRESS_RING) is laid out on day 20, a tower on each corner, and both are upgraded in place as the money and the hours allow
   fortress: [['timber_cabin', 30, 30], ['well_hand', 26, 34], ['outhouse', 36, 26], ['garden', 22, 28], ['field', 10, 12], ['field', 17, 12], ['chicken_coop', 24, 22], ['watchtower_wood', 19, 21], ['watchtower_wood', 43, 39], ['root_cellar', 34, 36], ['cistern', 28, 38], ['workshop', 38, 28]],
+  // (expert, sim/fuzz/expertBot.ts) shelter, water, food base and a food reserve first, then the lookouts, a cellar and cistern, more fields, a barn's worth of
+  // beds for kin and joiners (none: they bring rigs and tents, a cottage is $44k), a workshop is $46k so no; the wall ladder, guards and dogs come from expertBot.defenseTurn by raid-wave pressure
+  expert: [['timber_cabin', 30, 30], ['outhouse', 36, 26], ['well_hand', 26, 34], ['garden', 22, 28], ['field', 10, 12], ['field', 17, 12], ['chicken_coop', 24, 22], ['watchtower_wood', 19, 21], ['field', 24, 12], ['cistern', 28, 38], ['root_cellar', 34, 36], ['watchtower_wood', 43, 39], ['field', 10, 19], ['field', 17, 19]],
 };
+/** (expert) the first nine plan items are the core (house, water, food base, one lookout, a cistern); the rest wait for cash above what the wall ladder needs (the expert's ladder is bought first). */
+const EXPERT_CORE = 9, EXPERT_SAVE = 100_000;
 /** The fortress's wall: a closed ring round the compound (plan coordinates), about 100 world units. */
 const FORTRESS_RING: Array<[number, number]> = [[17, 19], [45, 19], [45, 41], [17, 41], [17, 19]];
 /** The wall's tiers, up the chain, as far as the fortress takes it (steel and electrified need more than a family builds in three years). */
@@ -141,12 +148,16 @@ const foodCovers = (s: GameState, size: number, margin: number) => {
   return stored >= day * toHarvest(s) * margin && yearGrown(s) >= year * margin;
 };
 /** (round 4) The end of a month's trial: take them in if the food covers them, as for an arrival (the idle family and the fortress send them on). */
-const MARGIN: Record<Strategy, number> = { idle: 0, passive: 0, careless: 0, homestead: 1.1, prepper: 1.25, fortress: 1.25 };
+const MARGIN: Record<Strategy, number> = { idle: 0, passive: 0, careless: 0, homestead: 1.1, prepper: 1.25, fortress: 1.25, expert: 1.05 };
 const trialEnd = (strat: Strategy, s: GameState, n: number): Stance => MARGIN[strat] && foodCovers(s, n, MARGIN[strat]) ? 'take_in' : 'turn_away';
 const STANCE: Record<Strategy, (kinds: Stance[], kind: string, s: GameState, size: number) => Stance> = {
   idle: k => k.includes('turn_away') ? 'turn_away' : k.includes('hide') ? 'hide' : k[0],
   passive: k => k.includes('turn_away') ? 'turn_away' : k.includes('hide') ? 'hide' : k[0],
   careless: k => k[0],
+  // (expert) welcome kin and joiners while the table can be fed; stand at the wall when the gate card's odds hold, parley or hide when not
+  expert: (k, kind, s, n) => ['arrival', 'kin', 'refugees'].includes(kind) && k.includes('take_in') ? welcomeStance({ stances: k, kind } as never, foodCovers(s, n, 1.05) && roomFor(s, n) > 90)
+    : kind === 'arrival' ? (k.includes('trade') ? 'trade' : k.includes('turn_away') ? 'turn_away' : k[0])
+    : kind === 'refugees' && k.includes('parley') ? 'parley' : raidStance(s, s.gate.pending ?? ({ stances: k, kind } as never)),
   // a sensible family: talk first, and if they're clearly outgunned, hide rather than fight
   // (v2: only take people in when the stores and the year's harvest cover them too; before, anyone was taken in while the shops were open)
   homestead: (k, kind, s, n) => kind === 'arrival' ? (foodCovers(s, n, 1.1) && roomFor(s, n) > 120 ? 'take_in' : 'trade') : outgunned(s) && k.includes('hide') ? 'hide' : k.includes('parley') ? 'parley' : k[0],
@@ -175,11 +186,11 @@ function orderNeeds(s: GameState, strat: Strategy): void {
   for (const o of s.orders) if (o.status === 'ordered') for (const l of o.lines) pending[l.material] = (pending[l.material] ?? 0) + l.qty;
   const lines = MATERIAL_IDS.map(m => ({ material: m, qty: Math.max(0, Math.ceil((need[m] ?? 0) - s.stock[m] - (pending[m] ?? 0))) })).filter(l => l.qty > 0 && MATERIALS[l.material].price !== null);
   // food: a prepper keeps a year put by, the fortress a siege year too (v2: it had none), a homesteader three months
-  const months = strat === 'prepper' ? 12 : strat === 'fortress' ? 12 : strat === 'homestead' ? 3 : 0;
+  const months = strat === 'prepper' ? 12 : strat === 'fortress' ? 12 : strat === 'expert' ? 9 : strat === 'homestead' ? 3 : 0;
   const kcalYear = s.people.reduce((a, p, i) => a + (s.personState[i].needs.died == null ? (p.kid ? 1700 : 2400) : 0), 0) * 30 * months;
   const haveKcal = s.stock.staples * 80000 + s.stock.canned * 6000 + (pending.staples ?? 0) * 80000;
   if (haveKcal < kcalYear) lines.push({ material: 'staples', qty: Math.ceil((kcalYear - haveKcal) / 80000) });
-  const jars = strat === 'prepper' ? 400 : strat === 'homestead' || strat === 'fortress' ? 200 : 0;
+  const jars = strat === 'prepper' ? 400 : strat === 'homestead' || strat === 'fortress' || strat === 'expert' ? 200 : 0;
   if (s.stock.lids + (pending.lids ?? 0) < jars / 2) lines.push({ material: 'lids', qty: jars });
   // (farm & kitchen) a pressure canner for the jars, crocks for ferments
   if (jars > 0 && s.stock.canner + (pending.canner ?? 0) < 1) lines.push({ material: 'canner', qty: 1 });
@@ -187,7 +198,7 @@ function orderNeeds(s: GameState, strat: Strategy): void {
   // a winter's firewood (about 4 cords) in by fall
   if (!LAZY(strat) && s.stock.firewood + (pending.firewood ?? 0) < 12) lines.push({ material: 'firewood', qty: 12 });
   // soap and paper for when the stores close: a year (prepper) or three months (homestead) a head
-  const heads = s.people.length, hyg = strat === 'prepper' ? 12 * heads : strat === 'homestead' ? 3 * heads : 0;
+  const heads = s.people.length, hyg = strat === 'prepper' ? 12 * heads : strat === 'expert' ? 6 * heads : strat === 'homestead' ? 3 * heads : 0;
   if (s.stock.hygiene + (pending.hygiene ?? 0) < hyg / 2) lines.push({ material: 'hygiene', qty: hyg });
   // traps in the stores, stabilizer in the gas
   if (!LAZY(strat) && s.stock.traps + (pending.traps ?? 0) < 1) lines.push({ material: 'traps', qty: 3 });
@@ -196,9 +207,9 @@ function orderNeeds(s: GameState, strat: Strategy): void {
   if (strat === 'prepper' && s.stock.fuel + (pending.fuel ?? 0) < 20) lines.push({ material: 'fuel', qty: 10 });
   if (strat === 'prepper' && s.stock.inverter + (pending.inverter ?? 0) < 1) lines.push({ material: 'inverter', qty: 1 });
   // (v2) a spare well pump on the shelf, and hardware kits to fix pumps and fit spares with, once nobody comes out to do it
-  if ((strat === 'prepper' || strat === 'homestead') && s.structures.some(x => x.kind === 'well_drilled') && s.stock.pump + (pending.pump ?? 0) < 1) lines.push({ material: 'pump', qty: 1 });
+  if ((strat === 'prepper' || strat === 'homestead' || strat === 'expert') && s.structures.some(x => x.kind === 'well_drilled') && s.stock.pump + (pending.pump ?? 0) < 1) lines.push({ material: 'pump', qty: 1 });
   // (survival realism) a hand pump down the drilled well for when the power's out; iodide and a radiation meter for the prepper
-  if ((strat === 'prepper' || strat === 'homestead') && s.structures.some(x => x.kind === 'well_drilled') && s.site.gwDepth <= HAND_PUMP_MAX_M && s.stock.hand_pump + (pending.hand_pump ?? 0) < 1) lines.push({ material: 'hand_pump', qty: 1 });
+  if ((strat === 'prepper' || strat === 'homestead' || strat === 'expert') && s.structures.some(x => x.kind === 'well_drilled') && s.site.gwDepth <= HAND_PUMP_MAX_M && s.stock.hand_pump + (pending.hand_pump ?? 0) < 1) lines.push({ material: 'hand_pump', qty: 1 });
   if (strat === 'prepper' && s.stock.potassium_iodide + (pending.potassium_iodide ?? 0) < heads) lines.push({ material: 'potassium_iodide', qty: heads });
   if (strat === 'prepper' && s.stock.geiger_counter + (pending.geiger_counter ?? 0) < 1) lines.push({ material: 'geiger_counter', qty: 1 });
   // seed and fence for the fields still to come, after the shops close (v2): enough for a field per head and a few to spare
@@ -250,7 +261,7 @@ function orderStages(s: GameState, reserve: number): void {
 }
 
 /** Fields put by for after the collapse, beyond what today's mouths need (arrivals, lost crops). */
-const FIELD_SPARE: Record<Strategy, number> = { idle: 0, passive: 0, careless: 0, homestead: 3, prepper: 6, fortress: 3 };
+const FIELD_SPARE: Record<Strategy, number> = { idle: 0, passive: 0, careless: 0, homestead: 3, prepper: 6, fortress: 3, expert: 5 };
 /** Fields to keep for the mouths here: a year of eating over an ordinary year's field (less the garden and the hens), at least one per 1.5 mouths, 16 at most. */
 function fieldsWanted(s: GameState): number {
   const fin = s.structures.filter(isFinished);
@@ -323,6 +334,8 @@ export const DOME_LOG: { tier: string | null; kind: string | null; staked: boole
 const passiveLog = { placed: 0, orders: 0, crews: 0 };
 /** The card / ask policy's counters for the run in progress (src/sim/fuzz/cardBot.ts). CARDBOT=0 turns the policy off (the old harness: nothing answers a card). */
 export let CARDS: CardLog = newCardLog();
+/** The expert bot's defense actions this game (rings laid, wall upgrades, guards hired, ...). */
+export let DEF: DefenseLog = newDefenseLog();
 const cardsOn = (): boolean => process.env.CARDBOT !== '0';
 
 /** Best Settle-in count a run reached (and what was still missing), and the day the peace-year projects first opened (-1: never). */
@@ -362,7 +375,7 @@ export function play(strat: Strategy, kind: DisasterKind, seed: number, peace: '
   const pre = s.structures.find(x => x.pre && isHome(x.kind));
   if (pre) C = [pre.x, pre.z];
   const has = (k: string) => s.structures.some(x => x.kind === k || (k === 'timber_cabin' && isHome(x.kind)) || (k === 'well_hand' && x.kind === 'well_drilled'));
-  if (strat === 'prepper' || strat === 'homestead') s.shelf.rotate = true;
+  if (strat === 'prepper' || strat === 'homestead' || strat === 'expert') s.shelf.rotate = true;
   // raw land: the line and the drive first thing
   for (const what of ['drive', 'power'] as const) orderHookup(s, what);
   const fights: string[] = [];
@@ -392,6 +405,7 @@ export function play(strat: Strategy, kind: DisasterKind, seed: number, peace: '
   let domeId: string | null = null, wasUp = false;
   if (process.env.AUTOPILOT) setAutopilot(s, process.env.AUTOPILOT as AutoPolicy);
   CARDS = newCardLog();
+  DEF = newDefenseLog();
   const cardStyle = cardsOn() ? styleOf(strat) : null;
   const lapseDay = Number(process.env.LAPSE ?? 0);
   for (let day = 0; day < maxDays; day++) {
@@ -437,7 +451,7 @@ export function play(strat: Strategy, kind: DisasterKind, seed: number, peace: '
     // build: one new plan when there's money for it (keep a reserve)
     const plans = PLANS[strat];
     while (planned < plans.length && ['timber_cabin', 'well_hand', 'well_drilled', 'septic'].includes(plans[planned][0]) && has(plans[planned][0])) planned++;
-    if (!LAPSED && planned < plans.length && s.money > 25000 && s.structures.filter(x => !isFinished(x)).length < 2) {
+    if (!LAPSED && planned < plans.length && s.money > (strat === 'expert' && planned >= EXPERT_CORE ? EXPERT_SAVE : 25000) && s.structures.filter(x => !isFinished(x)).length < 2) {
       const [k0, x0, z0] = plans[planned++];
       // too deep to dig by hand: drill it
       const k = planProblem(s, k0) && k0 === 'well_hand' ? 'well_drilled' : k0;
@@ -445,7 +459,7 @@ export function play(strat: Strategy, kind: DisasterKind, seed: number, peace: '
       const st = planStructure(s, k, x, z, 0);
       applyForPermit(s, st);
       // money to spare: hire it out
-      if ((strat === 'prepper' || strat === 'fortress') && s.money > (s.weekend?.mode === 'split' ? 60_000 : 150_000) && hoursLeft(st) > 300) hireCrew(s, st.id);
+      if ((strat === 'prepper' || strat === 'fortress' || (strat === 'expert' && process.env.EXPERT_CREW)) && s.money > (s.weekend?.mode === 'split' ? 60_000 : 150_000) && hoursLeft(st) > 300) hireCrew(s, st.id);
       if (k === 'solar_array' || k === 'battery_shed' || k === 'generator_shed') { const r = planRun(s, 'power_cable', [[x, z], C]); void r; }
       if (k === 'well_drilled' || k === 'cistern') planRun(s, 'water_pipe', [[x, z], C]);
     }
@@ -498,6 +512,7 @@ export function play(strat: Strategy, kind: DisasterKind, seed: number, peace: '
       // the wall: a closed compound ring (not the whole property line), as the fortress strategy lays it
       if (strat !== 'fortress' && !s.perimeter.length && s.money > 30_000) { if (process.env.SETTLE === 'old') planRun(s, 'woven_wire', FORTRESS_RING.map(([x, z]) => M(x, z))); else layCloseRing(s); }
     }
+    if (strat === 'expert' && !LAPSED && day % 3 === 1 && day > 15) defenseTurn(s, day, DEF);
     if (strat === 'prepper' && day === 600) for (const id of ['fallout', 'faraday', 'nbc'] as const) orderHardenAll(s, id, 1);
     // the Get-operational Food row, pressed as a person would (FOODROW=0 turns it off): under a month on the shelf and cash to fix it, press "Stock some food"
     // (sim/operational.ts, the same order the shelf button places), and stake a garden when nothing is growing or planned
@@ -545,13 +560,14 @@ export function play(strat: Strategy, kind: DisasterKind, seed: number, peace: '
     const armoryDue = s.weekend?.mode === 'split' ? !armed && (s.disaster.phase === 'warning' || (s.structures.some(x => isHome(x.kind) && isFinished(x)) && s.money > 60_000)) : day === 10;
     if (armoryDue && !LAZY(strat) && strat !== 'careless') {
       armed = true;
-      const kit: Record<string, string[]> = { homestead: ['marlin_336', 'ruger_1022'], prepper: ['rem_700', 'sw_mp15', 'sw_mp15', 'mossberg_500', 'glock_19', 'ruger_1022'], fortress: ['sw_mp15', 'sw_mp15', 'ruger_mini14', 'mossberg_500', 'rem_700'] };
+      const kit: Record<string, string[]> = { homestead: ['marlin_336', 'ruger_1022'], expert: ['marlin_336', 'ruger_1022', 'mossberg_500', 'sw_mp15', 'glock_19'], prepper: ['rem_700', 'sw_mp15', 'sw_mp15', 'mossberg_500', 'glock_19', 'ruger_1022'], fortress: ['sw_mp15', 'sw_mp15', 'ruger_mini14', 'mossberg_500', 'rem_700'] };
       for (const m of kit[strat] ?? []) buyGun(s, m);
-      const ammo: Partial<Record<Caliber, number>> = strat === 'homestead' ? { '3030': 6, '22lr': 2 } : strat === 'prepper' ? { '308': 15, '556': 50, '12ga': 12, '9mm': 20, '22lr': 4 } : { '556': 75, '12ga': 12, '308': 10 };
+      const ammo: Partial<Record<Caliber, number>> = strat === 'homestead' ? { '3030': 6, '22lr': 2 } : strat === 'expert' ? { '3030': 8, '22lr': 4, '12ga': 10, '556': 40, '9mm': 15 } : strat === 'prepper' ? { '308': 15, '556': 50, '12ga': 12, '9mm': 20, '22lr': 4 } : { '556': 75, '12ga': 12, '308': 10 };
       for (const [c, n] of Object.entries(ammo) as Array<[Caliber, number]>) buyAmmo(s, c, n);
       if (strat !== 'homestead') for (const p of s.people.filter(x => !x.kid)) takeClass(s, p.id);
       placeOrder(s, [{ material: 'gun_safe', qty: 1 }, { material: 'gun_cleaning', qty: 2 }]);
       const gear: Partial<Record<MaterialId, number>> = strat === 'prepper' ? { driveway_alarm: 1, cameras: 1, dog: 1, ifak: 6, radios: 2, plate_carrier: 2, nvg: 1, water_filter: 2, water_jugs: 30, ibc_tote: 4, fishing_gear: 1, snares: 2, smoker: 1 }
+        : strat === 'expert' ? { driveway_alarm: 1, dog: 1, plate_carrier: 3, ifak: 6, radios: 2, floodlights: 2, tripwire: 4, water_filter: 2, water_jugs: 20, fishing_gear: 1, snares: 2, steel_door: 1, window_bars: 1 }
         : strat === 'fortress' ? { water_filter: 1, water_jugs: 20, sandbags: 3, steel_door: 2, window_bars: 1, driveway_alarm: 1, dog: 2, plate_carrier: 4, ifak: 6, radios: 2 } : { driveway_alarm: 1, ifak: 2, water_filter: 1, water_jugs: 10, fishing_gear: 1, snares: 1 };
       placeOrder(s, (Object.entries(gear) as Array<[MaterialId, number]>).map(([material, qty]) => ({ material, qty })));
     }
@@ -626,8 +642,8 @@ export function play(strat: Strategy, kind: DisasterKind, seed: number, peace: '
       const welcome = process.env.WELCOME && e.stances.includes('take_in') && ['arrival', 'kin', 'shelter', 'trial_end'].includes(e.kind) ? 'take_in' : null;
       // (STAY / ADMIT) admit a fraction of arrivals and kin and pick where they sleep: the StayPicker's setStay, then the same take_in
       let admit: string | null = null;
-      const mode = process.env.STAY ? STAY_MODES[process.env.STAY] : undefined;
-      if (mode && e.people?.length && e.stances.includes('take_in') && ['arrival', 'kin', 'shelter'].includes(e.kind) && roll(seed, day, jt.admitted + guard) < Number(process.env.ADMIT ?? 0.5)) {
+      const mode = process.env.STAY ? STAY_MODES[process.env.STAY] : strat === 'expert' ? STAY_MODES.mixed : undefined;
+      if (mode && e.people?.length && e.stances.includes('take_in') && ['arrival', 'kin', 'shelter'].includes(e.kind) && (strat === 'expert' ? foodCovers(s, e.size, 1.05) && roomFor(s, e.size) > 90 : roll(seed, day, jt.admitted + guard) < Number(process.env.ADMIT ?? 0.5))) {
         const want = mode[jt.admitted % mode.length], opts = stayOptions(s, e), o = opts.find(x => x.kind === want && !x.off);
         e.stay = o ? want : 'bed'; e.placeRig = false;
         if (!o) jt.fellBack++;
