@@ -90,7 +90,8 @@ export function firePitLit(c: { hour: number; sittingOut: number; rain: number; 
   const meals = (c.hour > 5.5 && c.hour < 8.5) || (c.hour > 11.8 && c.hour < 13) || (c.hour > 17 && c.hour < 22.5);
   if (c.blackout && c.collapsed && isDark(c.night)) return 0;
   if (c.rain > 0.45) return 0;
-  if (!c.hasHome) return meals || c.cold > 0.4 ? 1 : 0;
+  // (no roof yet: the camp's fire is the only light, so it burns all evening until the family turns in, not just at mealtimes)
+  if (!c.hasHome) return meals || c.cold > 0.4 || c.hour >= 17 || c.hour < 0.5 ? 1 : 0;
   const evening = c.hour >= 18 || c.hour < 1;
   return c.sittingOut > 0 && evening && c.cold < 0.85 ? 1 : 0;
 }

@@ -31,7 +31,11 @@ export const TOUR_BODY_RADIUS = 0.1;
 /** Steepest ground grade (rise / run) a walker can climb. */
 export const TOUR_MAX_GRADE = 1.6;
 /** Walking speed (world units / s) and sprint multiplier. */
-export const TOUR_WALK_SPEED = 0.45;   // ≈ 2.7 m/s brisk walk
+export const TOUR_WALK_SPEED = 0.3;    // ≈ 1.8 m/s (6 ft/s) brisk walk, about one body height a second at SCALE v2; Shift sprints
+/** Where a walker stands when entering Walk: this far from the thing it faces (about 100 ft, so a house fills the view). */
+export const TOUR_SPAWN_DIST = 5;
+/** If the orbit camera looks farther than this from the compound, Walk starts at the compound instead. */
+export const TOUR_SPAWN_NEAR = 22;
 export const TOUR_SPRINT_MULT = 2.8;
 
 const FLY_ACCEL = 5;          // 1/s — how quickly the drone reaches target velocity
@@ -120,6 +124,31 @@ export function followGround(y: number, groundY: number, dt: number, eye = TOUR_
   const next = y + (target - y) * (1 - Math.exp(-rate * Math.max(0, dt)));
   // Never let the eye drop below half its height above the ground
   return Math.max(next, groundY + eye * 0.5);
+}
+
+/** Does an eye at (x, z) see a point `top` above the ground at (tx, tz)? The ground between must stay under the line of sight. */
+export function seesPoint(x: number, z: number, tx: number, tz: number, heightAt: HeightFn, top = 0.3, eye = TOUR_EYE_HEIGHT): boolean {
+  const y0 = heightAt(x, z) + eye, y1 = heightAt(tx, tz) + top, n = 14;
+  for (let i = 1; i < n; i++) {
+    const k = i / n;
+    if (heightAt(x + (tx - x) * k, z + (tz - z) * k) > y0 + (y1 - y0) * k - 0.02) return false;
+  }
+  return true;
+}
+
+/**
+ * Where Walk starts: a free spot a few steps from the target, from which the target is in view (not hidden behind a
+ * rise), preferring the side the orbit camera was on (`theta`). Falls back to the plain spot behind the target.
+ */
+export function pickWalkSpawn(x: number, z: number, theta: number, heightAt: HeightFn, blocked: BlockedFn, dists: readonly number[] = [TOUR_SPAWN_DIST, 4, 3.2, 6.5, 8]): { x: number; z: number } | null {
+  for (const d of dists) {
+    for (let k = 0; k < 16; k++) {
+      const a = theta + (k === 0 ? 0 : Math.ceil(k / 2) * (Math.PI / 8) * (k % 2 ? 1 : -1));
+      const px = x + Math.sin(a) * d, pz = z + Math.cos(a) * d;
+      if (!blocked(px, pz) && seesPoint(px, pz, x, z, heightAt)) return { x: px, z: pz };
+    }
+  }
+  return null;
 }
 
 /** Nearest free spot to (x, z), searched in rings; null if none within maxR. */
@@ -363,6 +392,8 @@ export interface TourContext {
   describeBuildings: () => Array<Omit<TourBuildingInfo, 'box'>>;
   /** Fly bounds: the site rectangle (the drone may roam 70 units beyond it). */
   siteBounds: () => { w: number; h: number };
+  /** The compound (camp or yard) Walk should face on entry; optional. */
+  focus?: () => { x: number; z: number } | null;
   onCaption: (c: TourCaption | null) => void;
 }
 
@@ -524,11 +555,15 @@ export class TourController {
 
     if (mode === 'walk') {
       // Drop to the ground where the camera was looking (entry) or right below the drone
-      const sx = orbit ? orbit.x : cam.position.x;
-      const sz = orbit ? orbit.z : cam.position.z;
+      let sx = orbit ? orbit.x : cam.position.x;
+      let sz = orbit ? orbit.z : cam.position.z;
+      const fc = orbit ? this._ctx.focus?.() ?? null : null;
+      // looking at the wilds, or nothing near the target: start at the compound, facing it
+      if (orbit && fc && Math.hypot(sx - fc.x, sz - fc.z) > TOUR_SPAWN_NEAR) { sx = fc.x; sz = fc.z; }
       const p = this._walkStart(sx, sz, orbit ? orbit.theta : this._yaw);
       this._pos.set(p.x, this._ctx.heightAt(p.x, p.z) + TOUR_EYE_HEIGHT, p.z);
-      this._pitch = 0.02;
+      if (orbit && Math.hypot(sx - p.x, sz - p.z) > 0.5) this._yaw = Math.atan2(-(sx - p.x), -(sz - p.z));   // face the target
+      this._pitch = 0.0;
     } else if (mode === 'fly') {
       this._pos.copy(cam.position);
       if (prev === 'walk') this._pos.y += 3; // lift off
@@ -545,7 +580,9 @@ export class TourController {
     if (!site) return { x, z };
     const blocked = anyBlocked(walkBlocker(site, TOUR_BODY_RADIUS * 2), boxBlocker(this._boxes, 0.6));
     // Back off toward where the orbit camera was, so buildings are ahead of us
-    const bx = x + Math.sin(theta) * 6, bz = z + Math.cos(theta) * 6;
+    const seen = pickWalkSpawn(x, z, theta, this._ctx.heightAt, blocked);
+    if (seen) return seen;
+    const bx = x + Math.sin(theta) * TOUR_SPAWN_DIST, bz = z + Math.cos(theta) * TOUR_SPAWN_DIST;
     return findFreeSpot(bx, bz, blocked) ?? findFreeSpot(x, z, blocked) ?? { x, z };
   }
 

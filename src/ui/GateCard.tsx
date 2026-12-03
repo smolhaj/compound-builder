@@ -77,7 +77,7 @@ const usd = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
  * The dossier: the story in full, then the rest held to two lines each (the whole line is the tooltip, a click opens it).
  * A relative asking to join gets its key facts on one line (money in, savings, mouths) and who they are folded under it.
  */
-function Dossier({ e }: { e: NonNullable<ReturnType<typeof useGameStore.getState>['game']['gate']['pending']> }) {
+function Dossier({ e, compact = false }: { e: NonNullable<ReturnType<typeof useGameStore.getState>['game']['gate']['pending']>; /** The raid card: story lines held to one line (a click opens one), so the choices fit at 1280 x 800. */ compact?: boolean }) {
   const game = useGameStore(s => s.game);
   const lines = e.dossier.filter(Boolean);
   if (e.kind === 'kin' && e.people?.length) {
@@ -97,7 +97,7 @@ function Dossier({ e }: { e: NonNullable<ReturnType<typeof useGameStore.getState
   }
   return <>{lines.map((l, i) => i === 0 ? <div key={i} style={{ marginBottom: 4, opacity: 0.9 }}>{l}</div>
     : l.startsWith('Brings: ') && e.people?.length ? <div key={i} data-testid="brings"><Hint more={kitDetail(e.brings, e.extras, e.people).map((d, j) => <div key={j}>{d}</div>)}>{`Brings: ${kitLine(e.brings, e.extras, e.people)}.`}</Hint></div>
-    : <div key={i} style={{ marginBottom: 3 }}><Clamp text={l}>{l}</Clamp></div>)}</>;
+    : <div key={i} style={{ marginBottom: 3 }}><Clamp text={l} lines={compact ? 1 : 2}>{l}</Clamp></div>)}</>;
 }
 
 /**
@@ -126,6 +126,16 @@ function ScrollCue({ on, children }: { on: boolean; children: ReactNode }) {
   </div>;
 }
 
+/** On the raid card the odds breakdown folds behind one toggle (the one-line summary stays); off it, everything shows. */
+function Fold({ on, label, children }: { on: boolean; label: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  if (!on) return <>{children}</>;
+  return <div>
+    <button type="button" data-testid="odds-fold" aria-expanded={open} onClick={() => setOpen(!open)} style={{ background: 'transparent', border: 0, padding: '2px 0', color: '#d8c9a0', cursor: 'pointer', fontSize: 12 }}>{open ? '\u25BE' : '\u25B8'} {label}</button>
+    {open && <div>{children}</div>}
+  </div>;
+}
+
 /** Someone at the gate: the dossier and the stances (the game is paused); then what happened. */
 export function GateCard() {
   const g = useGameStore();
@@ -147,7 +157,7 @@ export function GateCard() {
         <ScrollCue on={!!cut}>
         <div style={{ fontSize: 12, letterSpacing: 1, opacity: 0.6, textTransform: 'uppercase' }}>{extraKicker(e.kind) ?? (e.seasonal ? e.seasonal.kicker : e.kind === 'break_in' ? 'In the night' : e.kind === 'ransom' ? 'Word about your child' : e.kind === 'trial_end' ? 'The camp outside the wall' : e.kind === 'guard_stay' ? 'The guard asks to stay' : e.kind === 'insider' ? 'Someone on the inside' : e.kind === 'kin' ? 'Family' : e.kind === 'shelter' ? 'Neighbors at the door' : e.kind === 'move_in' ? (e.title.startsWith('Time') ? 'The warning signs' : 'A decision') : e.kind === 'stranded' ? 'Caught in town' : e.neighbor ? 'A neighbor at the gate' : 'At the gate')}</div>
         <div style={{ fontSize: 19, fontWeight: 700, margin: '2px 0 8px' }}>{e.title}</div>
-        <Dossier e={e} />
+        <Dossier e={e} compact={!!cut} />
         {e.kind === 'arrival' && (() => { const v = vetting(g.game).line; return v ? <div style={{ marginBottom: 4, opacity: 0.8, fontStyle: 'italic' }}>{v}</div> : null; })()}
         {e.kind === 'arrival' && canChoose(g.game) && (() => {
           const cur = g.game.gate.vet ?? 'none';
@@ -203,7 +213,8 @@ export function GateCard() {
           <input type="checkbox" checked={!(g.game.weekend?.keepJobs ?? true)} onChange={ev => g.daily(d => setKeepJobs(d, !ev.target.checked))} /> Quit the jobs that could be kept, too (everyone builds all week)
         </label>}
         {e.strength > 0 && e.kind !== 'break_in' && <div style={{ margin: '8px 0', fontSize: 12, opacity: 0.75 }}>
-          <div>{e.size} {e.armed ? 'armed' : 'unarmed'} · walls {Math.round(p.barrier)}% · {Math.round(p.detection)}% chance we see them coming{p.bunker ? ' · bunker to hide in' : p.safeRoom ? ' · safe room' : ''}</div>
+          <div>{e.size} {e.armed ? 'armed' : 'unarmed'} · walls {Math.round(p.barrier)}% · {Math.round(p.detection)}% chance we see them coming{p.bunker ? ' · bunker to hide in' : p.safeRoom ? ' · safe room' : ''}{cut && odds ? ` · you hold ${inTen(odds.win)}` : ''}</div>
+          <Fold on={!!cut} label="The odds, choice by choice">
           {odds && <div>If you fight: you hold {inTen(odds.win)} · someone of yours killed or taken {inTen(odds.loseSomeone)}</div>}
           {odds && (() => { const d = doorHoldLine(g.game); return d ? <div style={{ opacity: 0.85 }}>{d}</div> : null; })()}
           {odds && (() => { const dl = deterLine(deterrence(g.game, p), odds.turnBack ?? 0); return dl ? <div data-testid="deter-line" style={{ opacity: 0.85 }}>{dl}</div> : null; })()}
@@ -212,15 +223,16 @@ export function GateCard() {
             <div style={{ fontSize: 12, letterSpacing: 1, opacity: 0.65, textTransform: 'uppercase' }}>If you hide in the bunker</div>
             <div>{hp.costLine}.</div><div style={hp.viable ? undefined : { color: '#e0a090' }}>{hp.daysLine}.</div><div>{hp.riskLine}.</div><div>{hp.foundLine}.</div>
           </div>; })()}
+          </Fold>
         </div>}
         {cut && e.strength > 0 && e.kind !== 'break_in' && (() => {
           const offer = talkOffer(g.game, e, p);
           if (!offer.open) return null;
           return <div data-testid="talk-card" style={{ margin: '10px 0 2px', padding: '8px 10px', border: '1px solid rgba(216,201,160,0.35)', borderRadius: 8 }}>
             <div style={{ fontSize: 12, letterSpacing: 1, opacity: 0.6, textTransform: 'uppercase' }}>They may talk</div>
-            <div style={{ fontStyle: 'italic', opacity: 0.85, margin: '2px 0 6px', fontSize: 12.5 }}>{offer.lead}</div>
+            <div style={{ fontStyle: 'italic', opacity: 0.85, margin: '2px 0 5px', fontSize: 12 }}>{offer.lead}</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-              {offer.terms.map(t => <button key={t.stance} disabled={!!t.blocked} data-testid={`talk-${t.stance}`} title={t.blurb} style={{ ...button(t.stance === picked), outline: t.stance === picked ? '2px solid #d8c9a0' : undefined, background: t.stance === picked ? '#4a4a3c' : '#2e302a', color: '#eee', opacity: t.blocked ? 0.68 : 1 }} onClick={() => g.chooseStance(t.stance)}>
+              {offer.terms.map(t => <button key={t.stance} disabled={!!t.blocked} data-testid={`talk-${t.stance}`} title={t.blurb} style={{ ...button(t.stance === picked), padding: '5px 10px', outline: t.stance === picked ? '2px solid #d8c9a0' : undefined, background: t.stance === picked ? '#4a4a3c' : '#2e302a', color: '#eee', opacity: t.blocked ? 0.68 : 1 }} onClick={() => g.chooseStance(t.stance)}>
                 <div style={{ fontWeight: 600 }}>{t.name}</div>
                 <div style={{ fontSize: 12, opacity: 0.8 }}>Costs: {t.cost}</div>
                 <div style={{ fontSize: 12, opacity: 0.8 }}>{t.blocked ?? `Works: ${t.odds} · ${t.risk}`}</div>

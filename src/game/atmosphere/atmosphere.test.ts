@@ -95,6 +95,11 @@ describe('night life', () => {
     expect(firePitLit({ ...f, rain: 0.8 })).toBe(0);
     expect(firePitLit({ ...f, blackout: true, collapsed: true })).toBe(0);
     expect(firePitLit({ ...f, hasHome: false, sittingOut: 0, hour: 7 })).toBe(1);
+    // the first night in camp: the cookfire is the only light, so it burns until the family turns in, and is out in the small hours
+    const camp = { ...f, hasHome: false, sittingOut: 0, cold: 0.1 };
+    expect(firePitLit({ ...camp, hour: 21 })).toBe(1);
+    expect(firePitLit({ ...camp, hour: 23.5 })).toBe(1);
+    expect(firePitLit({ ...camp, hour: 3 })).toBe(0);
   });
   it('flashlights: whoever is on watch; else the adults outdoors when something is out there', () => {
     const ppl = [P('a', 'watch'), P('b', 'leisure'), P('k', 'leisure', true)];

@@ -10,6 +10,7 @@ import { dayIndex, type GameState } from '../../sim/state';
 import { firstHour, EMPTY_MEMORY } from '../../sim/firstHour';
 import { useWorldStore } from '../../store/worldStore';
 import { holdFactor, takeMute } from './quiet';
+import { firstEveningTip } from '../../sim/firstEvening';
 
 const TOAST_MS = 6000;
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
@@ -80,6 +81,11 @@ export function startFeedback(): () => void {
     const dayRolled = dayIndex(next.clock.t) !== dayIndex(prev.clock.t);
     const built = next.structures.filter(x => x.finishedAt !== null).length !== prev.structures.filter(x => x.finishedAt !== null).length;   // (a goal done mid-day shows then, not at the next sunrise)
     if (acted || dayRolled || built) { reveal(next); goals(next); }
+    // the first dusk in camp: one short card, once per world
+    if (!shown.has('first_evening') && !acted && f.goalsClosed !== 'dismissed') {
+      const tip = firstEveningTip(next);
+      if (tip) { shown.add(tip.id); saveShown(world, shown); f.pushCards([{ id: tip.id, title: tip.title, line: tip.line, points: 0, flash: [], kicker: tip.kicker, footer: tip.footer, bornDay: dayIndex(next.clock.t) }]); }
+    }
     if (acted) {
       const evs = diffAction(prev, next);
       if (evs.length) {
