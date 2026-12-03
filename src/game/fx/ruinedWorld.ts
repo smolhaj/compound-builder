@@ -32,12 +32,12 @@ export const RUINS: Record<RuinKind, RuinSpec> = {
   fallout: {
     tree: [0.075, 0.059, 0.045], ground: [0.13, 0.125, 0.115], snowKill: 1, overlay: { scorch: 0.2, snow: 0, freeze: 0, dead: 1 },
     sky: { cloud: 1, fog: 0.38, haze: 0.8, ash: 0.55, ashColor: [0.5, 0.49, 0.47], ashCover: 0.7, dim: 0.5, skyTint: [0.42, 0.40, 0.36], skyAmt: 0.92, cast: [1.03, 1.0, 0.96], sat: 0.6, contrast: -0.04,
-      fireGlow: 0.95, smoke: 0.55, townGlow: 0, nightGlow: [0.07, 0.032, 0.012], nightLift: 0.25, sunLower: 0.25 },
+      fireGlow: 0.95, smoke: 0.55, townGlow: 0, nightGlow: [0.07, 0.032, 0.012], nightLift: 0.7, sunLower: 0.25 },
   },
   scorched: {
-    tree: [0.014, 0.012, 0.011], ground: [0.022, 0.019, 0.017], snowKill: 1, overlay: { scorch: 1, snow: 0, freeze: 0, dead: 1 },
+    tree: [0.032, 0.026, 0.022], ground: [0.058, 0.047, 0.040], snowKill: 1, overlay: { scorch: 1, snow: 0, freeze: 0, dead: 1 },
     sky: { cloud: 0.55, fog: 0.22, haze: 0.75, ash: 0.35, ashColor: [0.30, 0.22, 0.18], ashCover: 0.5, dim: 0.5, skyTint: [0.78, 0.20, 0.07], skyAmt: 0.9, cast: [1.04, 0.96, 0.9], sat: 0.95, contrast: 0.02,
-      fireGlow: 1, smoke: 1, townGlow: 0, nightGlow: [0.09, 0.025, 0.006], nightLift: 0.2, sunScale: 1.15 },
+      fireGlow: 1, smoke: 1, townGlow: 0, nightGlow: [0.09, 0.025, 0.006], nightLift: 1, sunScale: 1.15 },
   },
   iceage: {
     tree: [0.62, 0.68, 0.74], ground: [0.74, 0.79, 0.86], snowKill: 0, overlay: { scorch: 0, snow: 1, freeze: 1, dead: 1 },
@@ -47,7 +47,7 @@ export const RUINS: Record<RuinKind, RuinSpec> = {
   dust: {
     tree: [0.20, 0.12, 0.07], ground: [0.42, 0.22, 0.10], snowKill: 1, overlay: { scorch: 1, snow: 0, freeze: 0, dead: 1 },
     sky: { cloud: 0.25, fog: 0.4, haze: 0.9, ash: 0.6, ashColor: [0.66, 0.40, 0.22], ashCover: 0.3, dim: 0.8, skyTint: [0.82, 0.48, 0.24], skyAmt: 0.85, cast: [1.06, 0.98, 0.88], sat: 0.85, contrast: 0.05,
-      fireGlow: 0.1, smoke: 0, townGlow: 0, nightGlow: [0.05, 0.02, 0.01], nightLift: 0.2, sunScale: 0.7, scorch: 1 },
+      fireGlow: 0.1, smoke: 0, townGlow: 0, nightGlow: [0.05, 0.02, 0.01], nightLift: 0.6, sunScale: 0.7, scorch: 1 },
   },
 };
 

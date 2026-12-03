@@ -977,7 +977,9 @@ export class WorldScene {
     this._sunLight.intensity = b.sun * g.sun;
     this.scene.environmentIntensity = b.env + g.env;
     const fl = this._colorGradingPass?.uniforms['uSkyFloor']?.value as { r: number; g: number; b: number } | undefined;
-    if (fl) { fl.r = g.floor[0]; fl.g = g.floor[1]; fl.b = g.floor[2]; }
+    // (a burning world is lit by its fires, not the moon: the lifted floor takes the fires' warm colour as the look's fire glow rises)
+    const fw = Math.min(1, this._collapse.fireGlow) * (lift > 0 ? 1 : 0);
+    if (fl) { fl.r = g.floor[0] + (g.floor[2] * 1.15 - g.floor[0]) * fw; fl.g = g.floor[1] + (g.floor[1] * 0.55 - g.floor[1]) * fw; fl.b = g.floor[2] + (g.floor[0] * 0.45 - g.floor[2]) * fw; }
     for (const m of this.roofLiftMaterials) {
       m.emissive.setRGB(g.roof[0], g.roof[1], g.roof[2]);
     }
