@@ -375,10 +375,14 @@ function clinic(def: KitPieceDef, seed = 1): THREE.Group {
     const sx = hw + 0.16, sz = pz - 0.04;
     p.add('wood_dark', box(0.016, 0.34, 0.016, sx, 0, sz), 'decor');
     p.add('wood_dark', box(0.1, 0.012, 0.012, sx - 0.05, 0.3, sz), 'decor');
-    p.add('linen', box(0.012, 0.13, 0.13, sx - 0.1, 0.2, sz), 'decor');
-    p.add('paint_red', box(0.014, 0.09, 0.028, sx - 0.1, 0.22, sz), 'decor');
-    p.add('paint_red', box(0.014, 0.028, 0.09, sx - 0.1, 0.22, sz), 'decor');
-    p.add('lamp', box(0.024, 0.036, 0.024, sx - 0.1, 0.164, sz), 'decor');
+    // (box y is the base) the board faces the road (front, +z), not the side: a plank on its edge was invisible from the drive. A dark frame, a white face,
+    // and a red cross centered on it (its arms cross at the middle, through both faces); the lantern hangs from the board's lower edge on a short chain.
+    p.add('wood_dark', box(0.146, 0.146, 0.01, sx - 0.1, 0.162, sz), 'decor');
+    p.add('linen', box(0.13, 0.13, 0.016, sx - 0.1, 0.17, sz), 'decor');
+    p.add('paint_red', box(0.028, 0.092, 0.019, sx - 0.1, 0.189, sz), 'decor');
+    p.add('paint_red', box(0.092, 0.028, 0.019, sx - 0.1, 0.221, sz), 'decor');
+    p.add('iron', box(0.003, 0.03, 0.003, sx - 0.1, 0.132, sz), 'decor');
+    p.add('lamp', box(0.024, 0.036, 0.024, sx - 0.1, 0.098, sz), 'decor');
     p.collide({ x0: sx - 0.02, z0: sz - 0.02, x1: sx + 0.02, z1: sz + 0.02 });
     // a rain barrel at the corner and a bundle of firewood under the eave
     p.add('wood_dark', new THREE.CylinderGeometry(0.03, 0.026, 0.07, 10).translate(hw + 0.04, 0.035, -hd + 0.2), 'decor');

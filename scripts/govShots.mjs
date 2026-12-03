@@ -33,7 +33,7 @@ try {
     await page.waitForFunction(() => window.__cb?.qa?.lowrender);
     await page.evaluate(() => { window.__cb.store.getState().setQuality('low'); window.__cb.game.getState().setSpeed(0); });
     const frames = async (n) => { const f0 = await page.evaluate(() => window.__cb.qa.frames); await page.waitForFunction(k => window.__cb.qa.frames >= k, f0 + n, { polling: 200 }); };
-    const shot = async (name) => { await frames(2); await page.screenshot({ path: `${outDir}/${tag}-${name}.png` }); console.log(tag, name); };
+    const shot = async (name) => { await frames(2); await page.mouse.move(vp.width - 5, vp.height - 5); await frames(1); await page.screenshot({ path: `${outDir}/${tag}-${name}.png` }); console.log(tag, name); };
     // a hamlet: 14 more grown people (6 newcomers), two fighters, two farmers; the kin-newcomer line split, fighters-farmers uneasy, one newcomer restless
     await page.evaluate(() => { const cb = window.__cb, g = cb.game.getState().game;
       const base = g.people.find(p => !p.kid), bps = g.personState[g.people.indexOf(base)];
