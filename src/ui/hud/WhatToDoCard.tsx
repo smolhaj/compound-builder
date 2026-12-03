@@ -13,7 +13,9 @@ import { operational } from '../../sim/operational';
 import { OpStrip } from './OpStrip';
 import { boardCache } from '../../sim/compoundBoard';
 import { todoKey, whatToDo, type TodoRow, type WhatToDo } from '../../sim/whatToDo';
-import { useRunAct } from './useRunAct';
+import { CREW_ON_IT, useRunAct } from './useRunAct';
+import { FirstMonthBar, HomeEtaLine } from './FirstMonthBar';
+import { snoozeNag } from '../../sim/nagSnooze';
 import { T, tv } from './tokens';
 import { TOP_BAR } from './drawerRegistry';
 import { useOverlayPlan } from '../feel/useOverlayPlan';
@@ -102,12 +104,16 @@ export function WhatToDoCard({ chip = false }: { chip?: boolean } = {}) {
   );
   const press = (r: TodoRow) => { const a = r.act; if (!a || a.off) return; if (a.act.type === 'starter') { useFeelStore.getState().askStarter(); useDrawerStore.getState().show('build'); }   // (the proposal lives in the Build drawer)
     else run(a.act); };
+  const snoozeLink = (r: TodoRow) => r.snooze && <button type="button" data-testid="todo-snooze" onMouseDown={e => e.preventDefault()} onClick={() => { const n = r.snooze!; g.daily(d => snoozeNag(d, n)); }}
+    title="Hide this line for 7 days. It also hides itself while an order, a crew or a permit you already set going covers it."
+    style={{ all: 'unset', cursor: 'pointer', color: tv.color('dim'), fontSize: tv.font('fine'), textDecoration: 'underline', marginTop: 3, display: 'inline-block' }}>Snooze 7 days</button>;
   const act = (r: TodoRow, primary: boolean) => r.act && <><button type="button" data-testid={primary ? 'todo-primary' : 'todo-act'} disabled={!!r.act.off} title={r.act.off ?? r.act.label} onMouseDown={e => e.preventDefault()} onClick={() => press(r)} style={btnStyle(primary, !!r.act.off)}>{r.act.label}</button>
-    {(r.act.note ?? r.act.off) && <div data-testid="todo-act-note" style={{ color: tv.color('dim'), fontSize: tv.font('fine'), marginTop: 3 }}>{r.act.note ?? r.act.off}</div>}</>;
+    {(r.act.note ?? r.act.off) && <div data-testid="todo-act-note" style={{ color: tv.color('dim'), fontSize: tv.font('fine'), marginTop: 3 }}>{r.act.note ?? r.act.off}</div>}{snoozeLink(r)}</>;
   return (
     <div data-testid="todo-card" data-collapsed={collapsed ? '1' : '0'} style={box}>
       {head}
       {!collapsed && <div style={{ padding: '0 12px 10px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <HomeEtaLine />
         <div data-testid="todo-main" data-kind={main.kind} style={{ borderLeft: `3px solid ${rowTone(main)}`, paddingLeft: 10, display: 'flex', flexDirection: 'column', gap: 4 }}>
           <div style={{ fontSize: tv.font('title'), fontWeight: T.weight.semi, lineHeight: T.lineHeight.tight }}>{GLYPH[main.tone] && <span style={{ color: rowTone(main) }}>{GLYPH[main.tone]} </span>}{main.title}</div>
           {main.sub && <div style={{ color: tv.color('dim'), display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }} title={main.sub}>{main.sub}</div>}
@@ -117,10 +123,11 @@ export function WhatToDoCard({ chip = false }: { chip?: boolean } = {}) {
           <span style={{ lineHeight: T.lineHeight.tight, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }} title={r.sub ? `${r.title}. ${r.sub}` : r.title}><span style={{ color: rowTone(r) }}>{GLYPH[r.tone] && `${GLYPH[r.tone]} `}</span>{r.title}</span>
           {act(r, false)}
         </div>)}
+        <FirstMonthBar eta={false} />
         <div style={{ borderTop: `1px solid ${T.color.line}`, paddingTop: 8 }}><OpStrip ops={operational(game, drive)} pick={c => { useBuildFocus.getState().ask(c); useDrawerStore.getState().show('build'); }} /></div>
         {todo.progress && <div data-testid="todo-progress" style={{ color: tv.color('dim'), fontSize: tv.font('fine') }}>{todo.progress.heading}: {todo.progress.done} of {todo.progress.total} done</div>}
         {todo.more > 0 && <div style={{ color: tv.color('dim'), fontSize: tv.font('fine') }}>+{todo.more} more in the Build and Board panels</div>}
-        {note && <div style={{ color: tv.color('warn') }}>{note}</div>}
+        {note && <div data-testid={note === CREW_ON_IT ? 'todo-calm-note' : 'todo-note'} style={{ color: note === CREW_ON_IT ? tv.color('dim') : tv.color('warn') }}>{note}</div>}
         {guardNode}
       </div>}
       {feedText && top && <button type="button" data-testid="feed-line" title={`What's different today: ${feedText}`} onMouseDown={e => e.preventDefault()} onClick={() => useDrawerStore.getState().showPage('board', 'feed')}

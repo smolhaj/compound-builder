@@ -8,7 +8,7 @@
  * own `...Problem` first, so it cannot bypass a rule. No randomness: every choice is a function of the state and the style.
  *
  * Styles (the bot strategies map onto them in `styleOf`):
- *   careful    (prepper, fortress)  answers everything, to a budget; repays and parleys; runs the chains; standing orders on Steward.
+ *   careful    (prepper, fortress, expert)  answers everything, to a budget; repays and parleys; runs the chains; standing orders on Steward.
  *   competent  (homestead)          answers most things, a smaller budget; caretaker standing orders.
  *   careless   (careless)           takes each ask's default or lets it lapse; stretches nothing; never repays; sells what it has.
  *   passive    (passive)            presses the first button each card offers if it can pay; nothing else.
@@ -39,7 +39,7 @@ import { admitNewcomers } from '../newcomers';
 export type CardStyle = 'careful' | 'competent' | 'careless' | 'passive';
 /** The harness strategies by name; `idle` has no policy. */
 export const styleOf = (strat: string): CardStyle | null =>
-  strat === 'prepper' || strat === 'fortress' ? 'careful' : strat === 'homestead' ? 'competent' : strat === 'careless' ? 'careless' : strat === 'passive' ? 'passive' : null;
+  strat === 'prepper' || strat === 'fortress' || strat === 'expert' ? 'careful' : strat === 'homestead' ? 'competent' : strat === 'careless' ? 'careless' : strat === 'passive' ? 'passive' : null;
 
 /** What the bot did and what it saw (the harness prints these; every field is a plain count). */
 export interface CardLog {

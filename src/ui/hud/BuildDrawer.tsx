@@ -18,6 +18,7 @@ import { starterWanted } from '../../sim/starterCompound';
 import { fosterNote } from '../../sim/orphans';
 import { BuildMenu } from './BuildMenu';
 import { StarterCompound } from './StarterCompound';
+import { FirstMonthBar } from './FirstMonthBar';
 import { useRunAct } from './useRunAct';
 import { CatIcon } from './catalogIcons';
 import { T, tv } from './tokens';
@@ -187,6 +188,7 @@ export function BuildDrawer() {
   const rowOf = (e: CatalogEntry) => <Row key={e.key} e={e} st={states.get(e.key)!} idx={idxOf.get(e.key) ?? 0} armed={g.tool === e.tool} onHover={(x, el, touch) => setHover(x && el ? { e: x, el, touch } : null)} onArm={onArm} />;
   return <div data-testid="build-drawer" style={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
     <StarterCompound wanted={starterWanted(game)} first={!game.structures.some(s => !s.unplaced)} />
+    <FirstMonthBar />
     {note && <div style={{ color: tv.color('dim'), margin: '4px 0' }}>{note}</div>}
     {guardNode}
     <div style={{ display: 'flex', alignItems: 'center', gap: 6, margin: `${T.space[2]}px 0` }}>

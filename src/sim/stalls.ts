@@ -100,6 +100,13 @@ export function noteStalls(s: GameState): Array<{ w: Waiter; days: number }> {
   return fresh;
 }
 
+/** The longest wait the nag lines state ("Stuck for 60 days"): older than that is a stale count, not news. */
+export const STUCK_DAYS_SHOWN = 60;
+/** A repair (`f:` key) on a building that came with the land: the player never created that project. */
+/** "5 days", or "over 60 days" once the count is capped. */
+export const stuckDaysText = (days: number): string => (days >= STUCK_DAYS_SHOWN ? `over ${STUCK_DAYS_SHOWN} days` : pluralize(days, 'day'));
+const cameWithLand = (s: GameState, w: Waiter): boolean => w.key.startsWith('f:') && !!w.at && !!s.structures.find(x => x.id === w.at)?.pre;
+
 export interface Stuck { /** Waited ESCALATE_DAYS or more with the cash to fix it. */ escalated: boolean; key: string; at: string | null; label: string; days: number; lines: OrderLine[]; cost: number; others: number }
 
 /** The one stalled project to nag about: a home first, then the longest wait. Null when none is past the limit, nothing is buyable, or the cash is not there. */
@@ -111,9 +118,10 @@ export function stuckProject(s: GameState): Stuck | null {
     .sort((a, b) => Number(b.w.home) - Number(a.w.home) || b.days - a.days);
   const pending = onOrder(s);
   for (const c of cands) {
+    if (cameWithLand(s, c.w)) continue;   // a repair on a building that came with the land is not a project the player made: no nag (the Projects tab still lists it)
     const lines = missLines(s, c.w.miss, pending);
     if (!lines.length || orderProblem(s, lines)) continue;
-    return { escalated: c.days >= ESCALATE_DAYS, key: c.w.key, at: c.w.at, label: c.w.label, days: Math.floor(c.days), lines, cost: orderCost(lines, prices(s)), others: cands.length - 1 };
+    return { escalated: c.days >= ESCALATE_DAYS, key: c.w.key, at: c.w.at, label: c.w.label, days: Math.min(Math.floor(c.days), STUCK_DAYS_SHOWN), lines, cost: orderCost(lines, prices(s)), others: cands.length - 1 };
   }
   return null;
 }

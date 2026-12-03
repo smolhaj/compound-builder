@@ -4,6 +4,7 @@
  */
 import { useEffect, useState } from 'react';
 import { useGameStore } from '../../store/gameStore';
+import { useDrawerStore } from '../../store/drawerStore';
 import { KIT } from '../../game/buildkit/kit';
 import { useWorldStore } from '../../store/worldStore';
 import { useBattleStore } from '../../store/battleStore';
@@ -65,9 +66,15 @@ export function WelcomeCard({ queued = false }: { queued?: boolean }) {
 }
 
 /** The welcome card for layout A: three short steps (welcome, the top bar, the bottom bar), skippable at any point. Ringing the bar buttons is a style rule while step 3 is up. */
+/** How long the welcome tips stay up on their own (ms of being on screen). */
+export const WELCOME_MS = 60_000;
 function GuideCard({ scale }: { scale: number }) {
   const setSpeed = useGameStore(g => g.setSpeed), setWelcome = useGameStore(g => g.setWelcome);
   const [i, setI] = useState(0);
+  // the tips are shown once and never linger: any panel the player opens, a tool they pick up, or a minute on screen ends them
+  const drawerOpen = useDrawerStore(d => d.open !== null), tool = useGameStore(g => g.tool);
+  useEffect(() => { if (drawerOpen || tool) setWelcome(false); }, [drawerOpen, tool, setWelcome]);
+  useEffect(() => { const id = setTimeout(() => setWelcome(false), WELCOME_MS); return () => clearTimeout(id); }, [setWelcome]);
   const step = GUIDE_STEPS[i], last = i === GUIDE_STEPS.length - 1;
   const btn = { cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit', fontWeight: 'inherit', lineHeight: 'inherit', padding: '5px 12px', borderRadius: tv.radius('control'), border: `1px solid ${T.color.lineStrong}`, background: tv.color('control'), color: tv.color('text') } as const;
   const main = { ...btn, fontWeight: T.weight.semi, border: 0, background: tv.color('accent'), color: tv.color('onAccent') } as const;

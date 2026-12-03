@@ -42,6 +42,7 @@ import { backgroundOf, SKILL_IDS, type Person, type SkillId } from './family';
 import { GUN, skillOf } from './armory';
 import { log } from './economy';
 import { dayIndex, type GameState } from './state';
+import { pluralize } from './words';
 
 export type ExtraSkill = 'cooking' | 'husbandry' | 'electrical' | 'leadership';
 export const EXTRA_SKILLS: readonly ExtraSkill[] = ['cooking', 'husbandry', 'electrical', 'leadership'];
@@ -333,5 +334,5 @@ export function rangeWork(s: GameState, pid: string, hours: number, perHour = RA
 export function rangeTime(s: GameState, pid: string, hours: number): string {
   const p = person(s, pid), r = rangeWork(s, pid, hours);
   if (!r.ok) return r.why!;
-  return r.fired > 0 ? `${p!.first} put ${r.fired} rounds through the ${r.gun} at the range.` : `${p!.first} ran dry-fire drills: no ammunition to spare.`;
+  return r.fired > 0 ? `${p!.first} put ${pluralize(r.fired, 'round')} through the ${r.gun} at the range.` : `${p!.first} ran dry-fire drills: no ammunition to spare.`;
 }

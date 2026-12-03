@@ -27,7 +27,8 @@ import { bunkerChecklist, buildAdvice, longTerm, suggestions, perimeterNote, per
 import { inFirstHour } from '../../sim/tabReveal';
 import { Clamp, Group, Hint, Item, Note, Tick } from './common';
 import { btn, card, DIM, FS, miniBtn, TONE, usd } from './style';
-import { OP_COVERED, operational } from '../../sim/operational';
+import { snoozable, snoozeNag } from '../../sim/nagSnooze';
+import { OP_COVERED, operational, operationalCount } from '../../sim/operational';
 import { firstHour } from '../../sim/firstHour';
 import { GoalsCard } from '../feel/GoalsCard';
 import { feltChain } from '../../sim/felt/goalLib';
@@ -118,7 +119,7 @@ export function BuildMenu({ showProjects = () => undefined, toolsOnly = false }:
       <Note tone="warn">{foster.text}</Note>
     </div>}
     {!toolsOnly && !g.tool && !foster && <div style={card(!fh.complete && (feltUp ? true : closed === null))}>
-      <GoalsCard fh={fh} run={run} {...(feltUp ? { felt: { onClose: () => setFeltOff(game.disaster.kind) } } : {})} ticks={ops.map(o => <Tick key={o.id} done={o.done} label={o.label} line={o.line}
+      <GoalsCard fh={fh} count={operationalCount(ops)} run={run} {...(feltUp ? { felt: { onClose: () => setFeltOff(game.disaster.kind) } } : {})} ticks={ops.map(o => <Tick key={o.id} done={o.done} label={o.label} line={o.line}
         act={o.act ? { label: o.act.label, run: () => run(o.act!.act), off: o.act.act.type === 'order' ? (orderProblem(g.game, o.act.act.lines) ? 'Cannot order that now' : null) : null } : undefined} />)}>
         {note && <Note>{note}</Note>}
         {guardNode}
@@ -133,6 +134,7 @@ export function BuildMenu({ showProjects = () => undefined, toolsOnly = false }:
           {!x.acts && <button style={{ ...btn(true), ...miniBtn }} onClick={() => run({ type: 'stake', kind: x.kind })}>Stake it</button>}
         </div>
         <Clamp text={x.why} full={x.tone === 'alarm' || x.id === 'stalled' || x.id === 'logs'}>{x.why}</Clamp>
+        {snoozable(x.id, x.tone) && <button type="button" style={{ ...miniBtn, background: 'transparent', border: 0, color: DIM, textDecoration: 'underline', cursor: 'pointer', padding: 0, marginTop: 2 }} title="Hide this line for 7 days" onClick={() => { const n = snoozable(x.id, x.tone)!; g.daily(d => snoozeNag(d, n)); }}>Snooze 7 days</button>}
         {x.acts && <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 3 }}>
           {x.acts.slice(0, 2).map(a => { const why = a.act.type === 'order' ? orderProblem(g.game, a.act.lines) : null; return <button key={a.label} style={{ ...btn(true), ...miniBtn, whiteSpace: 'normal', textAlign: 'left', maxWidth: '100%', lineHeight: 1.2 }} disabled={!!why} title={why ? 'Cannot order that now (money, or nobody delivering)' : a.label} onClick={() => run(a.act)}>{a.label}</button>; })}
         </div>}
