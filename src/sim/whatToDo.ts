@@ -186,7 +186,9 @@ export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
   // assemble: alarms (at most two, so the goal still shows), the goal, the rest; no two rows share a click or a title
   // day 0, before the clock has first run: the first-hour goal leads and a food alarm follows it, unless food is at 0 or a collapse is already running
   const early = goal !== null && openingHour(s), soft = (a: TodoRow) => early && a.id === 'alarm:food' && (board.vitals.find(v => v.id === 'food')?.n ?? 0) >= 1;
-  const lead = alarms.filter(a => !soft(a)), later = alarms.filter(soft);
+  // the first-hour Food goal already carries the one-tap order: a calm thin-shelf alarm beside it would be the same line twice (a red hunger alarm always stays)
+  const dupFood = (a: TodoRow) => goal?.id === 'goal:food' && a.id === 'alarm:food' && a.tone === 'warn';
+  const lead = alarms.filter(a => !soft(a) && !dupFood(a)), later = alarms.filter(a => soft(a) && !dupFood(a));
   // calm nags: snoozed or already dealt with by an order, a crew or a permit in flight, they are left out; the rest carry a Snooze link
   const calm = (r: TodoRow): TodoRow | null => {
     const n = snoozable(r.id, r.tone === 'bad' ? 'alarm' : undefined);

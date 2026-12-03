@@ -780,7 +780,7 @@ Prices are at the start of a game on Standard.
 | Clinic suite | an exam room fitted in the house: exam table, autoclave, oxygen concentrator, suction, an AED, IV and suture stock, locked cabinets, a sink (works as a medical bay) | $42,000 | One is enough. |
 | Hygiene supplies | a person-month: soap, toilet paper, toothpaste, shampoo, pads | $25 | Quick-buy keeps a recommended stock. |
 | Traps & bait stations | snap traps, bait stations and bait: about two months | $35 | Quick-buy keeps a recommended stock. |
-| Dome tent | 4-person dome tent with a rain fly and a footprint: sleeps 3 (fine in mild weather, miserable in a storm or a freeze) | $180 | One per person. |
+| Dome tent | 4-person dome tent with a rain fly and a footprint: sleeps 3 (fine in mild weather, miserable in a storm or a freeze) | $180 | One per 3 people. |
 | Sleeping bag | 20°F bag and a foam pad: for the floor, a couch or a tent | $70 | One per person. |
 | Dog food | 40 lb bag of kibble (≈ 63,000 Calories: two months for one dog) | $45 | Buy as much as the plans need. |
 | Dog bed | a cheap bed or a folded blanket for a dog kept outside or with no home yet (inside a furnished home dogs use the beds, sofa and rugs) | $20 | Buy as much as the plans need. |

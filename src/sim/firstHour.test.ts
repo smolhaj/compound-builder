@@ -68,8 +68,9 @@ describe('first-hour goals', () => {
     const a = firstHour(g);
     for (const k of ['timber_cabin', 'well_hand', 'garden', 'solar_array']) finish(g, k);
     const b = firstHour(g, undefined, a.memory);
-    // a garden is not food on the shelf: with an empty pantry the food goal stays open and its button opens the food shelf
-    expect(b.goals.find(x => x.id === 'food')).toMatchObject({ status: 'todo', act: { act: { type: 'shop', tab: 'food' } } });
+    // a garden is not food on the shelf: with an empty pantry the food goal stays open; with cash its button is the costed one-tap order, without it it opens the food shelf
+    const rich = g.money >= 20_000;
+    expect(b.goals.find(x => x.id === 'food')).toMatchObject({ status: 'todo', act: { act: { type: rich ? 'order' : 'shop' } } });
     g.stock.staples = 400;
     const c = firstHour(g, undefined, b.memory);
     const open = c.goals.filter(x => x.status !== 'done').map(x => x.id);
