@@ -52,6 +52,8 @@ export function hydroPieces(h: HydroPlan, ground: (x: number, z: number) => numb
   const led = (len: number, u: number, y0: number, v: number): Geo => {
     const g = new THREE.BoxGeometry(len, 0.011, 0.024); g.translate(u, y0 + 0.0055, v);
     if (lit) {
+      // only the face the tray sees (the underside): the four 0.011-tall side faces, seen from the low aisle, drew a hard black ~5 px bar across the strip, and are never seen otherwise
+      const idx = g.index!.array as Uint16Array; g.setIndex(Array.from(idx.subarray(18, 24)));
       const [u0, v0, u1, v1] = cellRect('light'), uv = g.getAttribute('uv') as THREE.BufferAttribute, dec = new Uint8Array(uv.count).fill(2);
       for (let i = 0; i < uv.count; i++) uv.setXY(i, (u0 + u1) / 2, (v0 + v1) / 2);
       g.setAttribute('aDec', new THREE.BufferAttribute(dec, 1));
