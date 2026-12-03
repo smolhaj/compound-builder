@@ -2,9 +2,11 @@
 
 Measured on `origin/main` at 7f8f73db (2026-12-03). A new bot style `expert` (`src/sim/fuzz/expertBot.ts`, strategy `expert` in `scripts/playtest.test.ts`) played the same 80 worlds as the old `careful` (prepper) and `walled` (fortress) bots: game index j in 0..119 with the Cozy third dropped, so 40 Standard and 40 Hardcore games per bot, 10 years after the first hit. With one style per run the same j gives the same region, lifestyle, disaster, peace length and seed for every bot, so the rows are paired on identical worlds. Raw per-game records: `docs/review/expert_bot_data/raw_{expert,careful,walled}.jsonl.gz`. Tags: **(bot)** a property of the scripted player, **(game)** a property of the rules, **(harness)** a measurement issue.
 
+> **Correction (2026-12-03, `docs/review/SIM_REEVAL.md` section 5).** The y10 survival column (and the y5-to-y10 drop it showed, 55 to 14 percent at Standard) was an **analyzer** bug, not a game effect: `scripts/expertBotAnalyze.py` dropped every survivor whose run ended a few days short of day 3648 from the y10 denominator (the 10-year loop stops 3 to 39 days short of 3650), so only 4 of 29 or 31 survivors-plus-late-wipes were counted. Corrected y10 (same raw data, fixed analyzer): Standard careful 38, expert 32, walled 32 percent; Hardcore 5, 8, 10. y1, y3 and y5 were not affected. The numbers below are corrected; the attrition between y5 and y10 that remains (about 20 points at Standard) is real wipes (section 4 of SIM_REEVAL).
+
 ## 1. Read this first
 
-- **The expert bot is not better than the old competent bots.** Standard survival y1/y3/y5/y10 (percent): expert 78/52/52/13, careful 82/57/55/14, walled 80/52/52/13, all within one standard error. Hardcore: expert 18/10/8/3 against careful 45/18/15/5 and walled 38/20/20/3. (bot, with a game reading in section 4)
+- **The expert bot is not better than the old competent bots.** Standard survival y1/y3/y5/y10 (percent): expert 78/52/52/32, careful 82/57/55/38, walled 80/52/52/32, all within one standard error. Hardcore: expert 18/10/8/8 against careful 45/18/15/5 and walled 38/20/20/10. (bot, with a game reading in section 4)
 - **Standard is lethal in years 1 to 3 even for a bot that stockpiles, fights by the odds and buys layered defense**: 43 to 48 percent of households are gone by year 3 for all three bots. No game reached Hamlet at Standard or Walled village anywhere, Founded was 0 of 240, and governance never ran. (game)
 - **For a thinly defended household, hiding is at least as good as fighting at Standard and clearly better at Hardcore.** (game, section 4)
 - **The old long-game survival figures in `SIM_FINDINGS.md` came from a harness with a clock bug** (section 6). (harness)
@@ -13,14 +15,14 @@ Measured on `origin/main` at 7f8f73db (2026-12-03). A new bot style `expert` (`s
 
 | difficulty | bot | n | y1 | y3 | y5 | y10 | Established | Founded | Hamlet | Walled village | median peak people |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| standard | careful | 40 | 82 ± 6 | 57 ± 8 | 55 ± 8 | 14 ± 6 | 12 ± 5 | 0 ± 0 | 0 ± 0 (-) | 0 ± 0 | 5.0 |
-| standard | expert | 40 | 78 ± 7 | 52 ± 8 | 52 ± 8 | 13 ± 6 | 10 ± 5 | 0 ± 0 | 0 ± 0 (-) | 0 ± 0 | 6.0 |
-| standard | walled | 40 | 80 ± 6 | 52 ± 8 | 52 ± 8 | 13 ± 6 | 18 ± 6 | 0 ± 0 | 0 ± 0 (-) | 0 ± 0 | 5.0 |
+| standard | careful | 40 | 82 ± 6 | 57 ± 8 | 55 ± 8 | 38 ± 8 | 12 ± 5 | 0 ± 0 | 0 ± 0 (-) | 0 ± 0 | 5.0 |
+| standard | expert | 40 | 78 ± 7 | 52 ± 8 | 52 ± 8 | 32 ± 7 | 10 ± 5 | 0 ± 0 | 0 ± 0 (-) | 0 ± 0 | 6.0 |
+| standard | walled | 40 | 80 ± 6 | 52 ± 8 | 52 ± 8 | 32 ± 7 | 18 ± 6 | 0 ± 0 | 0 ± 0 (-) | 0 ± 0 | 5.0 |
 | hardcore | careful | 40 | 45 ± 8 | 18 ± 6 | 15 ± 6 | 5 ± 3 | 2 ± 2 | 0 ± 0 | 0 ± 0 (-) | 0 ± 0 | 4.0 |
-| hardcore | expert | 40 | 18 ± 6 | 10 ± 5 | 8 ± 4 | 3 ± 3 | 2 ± 2 | 0 ± 0 | 0 ± 0 (-) | 0 ± 0 | 4.0 |
-| hardcore | walled | 40 | 38 ± 8 | 20 ± 6 | 20 ± 6 | 3 ± 3 | 5 ± 3 | 0 ± 0 | 2 ± 2 (10.8) | 0 ± 0 | 4.0 |
+| hardcore | expert | 40 | 18 ± 6 | 10 ± 5 | 8 ± 4 | 8 ± 4 | 2 ± 2 | 0 ± 0 | 0 ± 0 (-) | 0 ± 0 | 4.0 |
+| hardcore | walled | 40 | 38 ± 8 | 20 ± 6 | 20 ± 6 | 10 ± 5 | 5 ± 3 | 0 ± 0 | 2 ± 2 (10.8) | 0 ± 0 | 4.0 |
 
-Survival at year N is the share of games with an adult alive N years after the first hit. Established, Founded, Hamlet and Walled village are shares of all 40 games (Hamlet is 15 heads, Walled village 30 heads and a closed ring, `sim/stage.ts`). Across all 240 bot games the only one to leave the Homestead and Compound stages was one Hardcore `walled` game, which reached Hamlet at year 10.8 from game start.
+Survival at year N is the share of games with an adult alive N years after the first hit (y10 corrected 2026-12-03: a survivor whose 10-year run ended within 60 days of the horizon counts as alive at y10). Established, Founded, Hamlet and Walled village are shares of all 40 games (Hamlet is 15 heads, Walled village 30 heads and a closed ring, `sim/stage.ts`). Across all 240 bot games the only one to leave the Homestead and Compound stages was one Hardcore `walled` game, which reached Hamlet at year 10.8 from game start.
 
 ## 3. How the games ended, and the raids that were played
 
@@ -77,6 +79,8 @@ Reading: with the current numbers, hiding is a rational answer for a small, cash
 ## 6. Harness clock bug (harness)
 
 `scripts/reviewSim.test.ts` took "days since the hit" from `s.disaster.hitAt`. When the first era closes (about 400 days after the hit; the log shows "Era II begins") the game replaces `disaster`, so `since` goes negative: yearly checkpoints stop, `daysPlayed` freezes near 400, and `wipeDay` for a wipe in any later era is recorded as that early day. The long-game survival table in `SIM_FINDINGS.md` (Standard 63 / 20 / 20 / 20) came from that harness and is probably biased toward early wipes, so its y3, y5 and y10 values should not be compared with the ones here (the one-year balance harness halts at the era change and is not affected). Fixed with a `hit0` clock zero, so the paired runs above use the first hit as zero. The old Cozy cells were not re-run.
+
+A second, separate measurement bug was found on 2026-12-03 in the analyzer (`scripts/expertBotAnalyze.py`, `alive_at`): it needed `daysPlayed >= 365 * y - 2` for a survivor to count at year y, but the harness loop stops at the first hit's day plus 3650 loop days and measures `daysPlayed` from the clock, so every 10-year survivor ended between 3611 and 3650 and most ended below 3648. Those survivors fell out of the y10 denominator (Standard careful 4 of 29 instead of 15 of 40). Fixed (a survivor that ran to within 60 days of its horizon is alive at every year up to it); corrected values are in section 2. See `docs/review/SIM_REEVAL.md` section 5.
 
 ## 7. The bot
 
