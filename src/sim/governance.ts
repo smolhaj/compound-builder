@@ -269,6 +269,8 @@ const sentence = (names: string[]) => names.length <= 1 ? names[0] ?? '' : `${na
 /** Once a day (after the rules and bonds): tension, warnings, who is restless, and who goes. Returns log lines. */
 export function governanceDay(s: GameState): string[] {
   const out: string[] = [];
+  // the dead and the gone drop off the restless list on any day, not only at a hamlet: a place that falls back below the vote stage kept their names (soak: "restless entry for gs0_0 who is not at home")
+  if (s.governance) for (const id of Object.keys(s.governance.restless)) { const i = idxOf(s, id); if (i < 0 || !alive(s, i)) delete s.governance.restless[id]; }
   if (!atVoteStage(stageNow(s))) return out;
   const G = govOf(s), day = dayIndex(s.clock.t);
   if (G.day === day) return out;
