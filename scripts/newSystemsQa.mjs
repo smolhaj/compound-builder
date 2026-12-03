@@ -66,12 +66,14 @@ try {
     // hall far from the road
     await page.evaluate(() => { const cb = window.__cb, c = cb.world.camp, sp = cb.tool.findSpot('meeting_hall', c.x - 8, c.z - 8, 0, 40); cb.tool.setKind('meeting_hall'); if (sp) { cb.tool.hoverAt(sp[0], sp[1], 0); cb.tool._place(false, true); } });
     await shot('z3-hall-staked-note');
+    // (the hover snap put the forge off the drive in the run above: move it to the entrance, as a player who clicked there would)
+    await page.evaluate(async () => { const RP = await import('/src/sim/roadPlan.ts'), RS = await import('/src/sim/roadState.ts'), G = window.__cb.game.getState(); const p0 = RP.driveLine(RS.roadPlanOf(G.game))[0]; G.money(d => { const f = d.structures.find(x => x.kind === 'forge'); f.x = p0[0] - 3; f.z = p0[1] + 3; return null; }); });
     // finish both, permits cleared, then the board
     await page.evaluate(() => { const G = window.__cb.game.getState(); G.money(d => { for (const st of d.structures) { st.stage = 99; st.finishedAt = 0; st.supplied = true; st.permit = 'ok'; } return null; }); G.advance(1); });
     await frames(2);
     await page.getByRole('button', { name: /^Board/ }).first().click();
     await shot('z4-board');
-    console.error('zoning eval:', JSON.stringify(await page.evaluate(async () => { const Z = await import('/src/sim/zoning.ts'), B = await import('/src/sim/compoundBoard.ts'); const g = window.__cb.game.getState().game; return { line: Z.zoningLine(g), read: Z.zoningOf(g).findings, decisions: B.compoundBoard(g).decisions.map(d => d.id + ':' + d.text.slice(0, 50)) }; })));
+    console.error('zoning eval:', JSON.stringify(await page.evaluate(async () => { const Z = await import('/src/sim/zoning.ts'), B = await import('/src/sim/compoundBoard.ts'); const g = window.__cb.game.getState().game; const RP = await import('/src/sim/roadPlan.ts'), RS = await import('/src/sim/roadState.ts'), C = await import('/src/sim/construction.ts'); return { st: g.structures.map(x => [x.kind, x.stage, C.isFinished(x), x.unplaced, Math.round(x.x), Math.round(x.z)]), d0: RP.driveLine(RS.roadPlanOf(g))[0], line: Z.zoningLine(g), read: Z.zoningOf(g).findings, decisions: B.compoundBoard(g).decisions.map(d => d.id + ':' + d.text.slice(0, 50)) }; })));
     console.error('board text:', (await page.evaluate(() => document.body.innerText)).match(/Zoning[^\n]*/g));
   } catch (e) { console.error('STAGE FAIL', e.message.split('\n')[0]); await page.screenshot({ path: `${outDir}/${W}-FAIL.png` }).catch(() => {}); }
   if (only.includes('food')) try {
