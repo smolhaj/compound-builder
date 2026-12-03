@@ -33,6 +33,12 @@ describe('raid breakdown matches the sim', () => {
       if (b.result === 'breached') expect(bd.headline, tag).toMatch(/yard/);
       if (b.result === 'repelled' || b.result === 'fled') expect(bd.headline, tag).toMatch(/held|drove|back/);
       expect(bd.lines.length, tag).toBeGreaterThan(2);
+      // no clause repeats inside a line ("breached through the game fence (woven wire) by a truck" twice), and no two lines are alike
+      for (const l of bd.lines) {
+        const names = l.text.match(/\b(?:the )?[a-z ]+ \([a-z ]+\)/g) ?? [];
+        expect(new Set(names.map(n => n.trim())).size, `${tag}: ${l.text}`).toBe(names.length);
+      }
+      expect(new Set(bd.lines.map(l => l.text)).size, tag).toBe(bd.lines.length);
       saw++; if (tier === 'fortress') fortressLines += bd.lines.filter(l => l.layer === 'guards' || l.layer === 'cameras').length;
     }
     expect(saw).toBe(TIER_NAMES.length * Object.keys(TIER_CREWS).length * 6);
@@ -74,4 +80,15 @@ describe('the card title names the real wall', () => {
     }
     expect(seen).toBe(true);
   });
+});
+
+describe('breach line wording', () => {
+  it('names a wall once when the breach was in that same wall', () => {
+    const g = tierGame(1, 'standard', 'fence');
+    for (let i = 0; i < 40; i++) {
+      const b = planBattle(g, TIER_CREWS.gang8.n, 700 + i, TIER_CREWS.gang8.o);
+      const w = raidBreakdown(g, b)?.lines.find(l => l.layer === 'wall');
+      if (w && /was breached/.test(w.text)) expect(w.text).not.toMatch(/breached through the game fence \(woven wire\)/);
+    }
+  }, 60_000);
 });

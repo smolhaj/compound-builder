@@ -60,7 +60,8 @@ import { calendarOf, dayIndex, hourOf, type Speed } from '../sim/state';
 import { BACKGROUND_NAME, backgroundOf, fullName } from '../sim/family';
 import { MATERIALS, MATERIAL_IDS, qtyText, type MaterialId } from '../sim/materials';
 import { onOrder, orderCost, orderProblem, prices } from '../sim/economy';
-import { holdReason, isFinished } from '../sim/construction';
+import { isFinished } from '../sim/construction';
+import { projectNeedsYou } from '../sim/projectsAlert';
 import { climbable, weakSpots } from '../sim/wallTops';
 import { REGIONS } from '../sim/regions';
 import { keeping, KEPT } from '../sim/shelf';
@@ -325,7 +326,7 @@ export function Hud() {
   // fight wounds heal only with meds, a medic (skill 3+) or the bunker's medical bay
   const treating = game.stock.meds >= 0.1 || game.people.some((q, j) => !q.kid && game.personState[j]?.needs.died == null && q.skills.medic >= 3) || game.structures.some(st => st.kind === 'bunker_medical' && isFinished(st));
   const familyAlert: Tone | undefined = game.personState.some(ps => ps.needs.died == null && (ps.needs.health < 40 || ps.needs.hurt.length > 0)) ? 'bad' : game.personState.some(ps => ps.needs.died == null && ps.needs.hunger > 5000) ? 'warn' : undefined;
-  const projectsAlert: Tone | undefined = game.structures.some(st => !isFinished(st) && holdReason(game, st)) || needsHookup(game).length > 0 ? 'warn' : undefined;
+  const projectsAlert: Tone | undefined = game.structures.some(st => projectNeedsYou(game, st)) || needsHookup(game).length > 0 ? 'warn' : undefined;
 
   // layout A pieces: the drawer's frame, the action bar's alerts, and the footer that must stay visible when the drawer steps aside
   const tickerOn = !A && game.disaster.news.length > 0;

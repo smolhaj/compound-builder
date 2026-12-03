@@ -10,6 +10,11 @@ import { isFinished } from './construction';
 import { onOrder } from './economy';
 import { foodDaysAhead } from './foodAhead';
 import { FOOD_NUDGE_DAYS } from './spendGuard';
+import { FOOD_FOLD_DAYS, FOOD_NAG_KEY } from './foodNagKey';
+import { log } from './economy';
+import { dailyNeed } from './shopQuickBuy';
+import { homeEta } from './homeEta';
+import { rentalQuote } from './shelterBridge';
 import type { GameState } from './state';
 
 export type NagId = 'outside' | 'food' | 'stuck' | 'permit';
@@ -52,11 +57,45 @@ export function homeInFlight(s: GameState): boolean {
     && (st.permit === 'review' || st.supplied || st.stage > 0 || st.done > 0 || ordering || (s.crews ?? []).some(c => c.target === st.id)));
 }
 
+/** Days the thin shelf has been showing (0 until it is noticed). */
+export const foodNagDays = (s: GameState): number => { const m = s.stalls?.[FOOD_NAG_KEY]; return m ? Math.max(0, Math.floor(s.clock.t - m.since)) : 0; };
+/** The calm pantry line has run its course and folds away: after FOOD_FOLD_DAYS, and only while no warning is up (a red food card is never folded). */
+export const foodNagFolded = (s: GameState): boolean => foodNagDays(s) >= FOOD_FOLD_DAYS && s.disaster.phase === 'peace';
+
+/**
+ * Once a day (engine): remember when the thin shelf was first noticed, drop the memory when it is full again, and say once in the Log when the
+ * line folds. Kept in the existing `stalls` table under `nag:food` (`noteStalls` carries it), so no new saved field.
+ */
+export function foodNagDay(s: GameState): void {
+  const now = s.clock.t, thin = s.people.length > 0 && dailyNeed(s) > 0 && foodDaysAhead(s) < FOOD_NUDGE_DAYS;
+  if (!thin) { if (s.stalls?.[FOOD_NAG_KEY]) delete s.stalls[FOOD_NAG_KEY]; return; }
+  const was = s.stalls?.[FOOD_NAG_KEY];
+  const m = { since: was?.since ?? now, seen: now };
+  (s.stalls ??= {})[FOOD_NAG_KEY] = m;   // (not `said`: the store toasts a disaster line whenever a `said` flag appears)
+  if (was && (was.seen ?? was.since) - m.since < FOOD_FOLD_DAYS && now - m.since >= FOOD_FOLD_DAYS && s.disaster.phase === 'peace') {
+    log(s, `The shelf is still thin (${Math.max(0, Math.floor(foodDaysAhead(s)))} days of food put by). The card stops asking; the Board and Supplies keep the count, and the shop has a month of staples whenever you want it.`);
+  }
+}
+
+/** Days of waiting for the house after which sleeping outside is worth a motel, with the cash to pay for it twice over. */
+export const MOTEL_WAIT_DAYS = 10;
+/**
+ * People sleep outside while the house is under way, it is a long wait, and the cash covers the motel for the whole wait with room to spare:
+ * the rent card comes back even though a house is in flight (mood slides for a month outside). Pressing its button is the consent. Pure.
+ */
+export function motelWorthOffering(s: GameState): boolean {
+  if (s.rental) return false;
+  const eta = homeEta(s);
+  if (!eta || eta.days < MOTEL_WAIT_DAYS) return false;
+  const q = rentalQuote(s, 'motel');
+  return s.money >= q.upfront + q.nightly * Math.min(eta.days, 90) * 2;
+}
+
 /** Something already in flight deals with this nag, so it is not shown (not a snooze: it comes back if the thing falls through). */
 export function resolvedInFlight(s: GameState, nag: NagId): boolean {
   switch (nag) {
-    case 'outside': return !!s.rental || homeInFlight(s);
-    case 'food': return foodDaysAhead(s) >= FOOD_NUDGE_DAYS;
+    case 'outside': return !!s.rental || (homeInFlight(s) && !motelWorthOffering(s));
+    case 'food': return foodDaysAhead(s) >= FOOD_NUDGE_DAYS || foodNagFolded(s);
     default: return false;
   }
 }
