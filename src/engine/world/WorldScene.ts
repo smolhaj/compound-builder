@@ -185,6 +185,7 @@ export class WorldScene {
     this._pmremGenerator = new THREE.PMREMGenerator(this.renderer);
     this._sky = new ProceduralSky();
     this.scene.add(this._sky.mesh);
+    this.scene.add(this._sky.lowMesh);
 
     this.camera = new THREE.PerspectiveCamera(45, 1, 0.05, CAMERA_FAR);
     this._frameSite();
@@ -832,7 +833,7 @@ export class WorldScene {
         if (this._colorGradingPass) this._colorGradingPass.enabled = true;
         this.scene.fog = new THREE.FogExp2(this._fogConfig.color, this._fogConfig.density);
         this._lastEnvUpdateHour = -999;
-        if (this._sky) this._sky.mesh.visible = true;
+        if (this._sky) { this._sky.mesh.visible = true; this._sky.lowMesh.visible = false; }
         this.scene.background = null;
         break;
       case 'low':
@@ -844,7 +845,7 @@ export class WorldScene {
         if (this._colorGradingPass) this._colorGradingPass.enabled = false;
         this.scene.fog = null;
         this.scene.environment = null;
-        if (this._sky) this._sky.mesh.visible = false;
+        if (this._sky) { this._sky.mesh.visible = false; this._sky.lowMesh.visible = true; }   // (a gradient dome, not a flat color: the dawn is not one coral wall)
         this.scene.background = new THREE.Color(this._daySkyColor);
         if (this._particleSystem) this._particleSystem.visible = false;
         break;
@@ -1068,6 +1069,7 @@ export class WorldScene {
     this._pmremGenerator?.dispose();
     if (this._sky) {
       this.scene.remove(this._sky.mesh);
+      this.scene.remove(this._sky.lowMesh);
       this._sky.dispose();
       this._sky = null;
     }

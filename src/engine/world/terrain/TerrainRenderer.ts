@@ -457,7 +457,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
         if ( uSeaDomeI.x > 0.5 ) ruinOut = 1.0 - seaDomeK( vRPos );
         snow *= 1.0 - uSeaX.y * ruinOut;
         col = mix(col, uSnow * (0.9 + 0.1 * nb), snow);
-        col = mix(col, uRuinG.xyz * (0.88 + 0.24 * nb), uRuinG.w * ruinOut * (1.0 - snow * 0.7) * 0.92);
+        col = mix(col, uRuinG.xyz * (0.88 + 0.24 * nb), clamp(uRuinG.w * 1.1, 0.0, 1.0) * ruinOut * (1.0 - snow * 0.7));   // (all of it: the 8% of the live colour left under the old 0.92 showed the crop-field cells as blocks from the air on a dark ground)
         // Damp shore and wet mud just above the water line
         float shore = 1.0 - smoothstep(0.0, 0.25, alt - uWaterY);
         col = mix(col, vec3(0.20, 0.19, 0.14), shore * 0.6);
@@ -514,7 +514,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           ${RUIN_FOG_POST}
         #endif`);
   };
-  mat.customProgramCacheKey = () => 'regional_terrain_v6_' + look.evergreen + (look.floor ? 'f' : '') + (look.kudzu ? 'k' : '');
+  mat.customProgramCacheKey = () => 'regional_terrain_v7_' + look.evergreen + (look.floor ? 'f' : '') + (look.kudzu ? 'k' : '');
   applyGroundSkyFill(mat); // r15 dusk
   return { mat, u };
 }

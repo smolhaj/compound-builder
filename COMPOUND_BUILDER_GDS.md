@@ -91,7 +91,7 @@ Each material has stats: **cost, build time, skill required, durability, protect
 - **Comfort and beauty:** gardens, views, porches, a fire pit, a kids' play area and good light all raise morale. A beautiful compound has happier people. This is the aesthetic payoff, and it's mechanical too.
 
 ### 2.5 Systems you build
-Water (well, cistern, rain catchment, creek pump, filtration), food (garden beds, orchard, greenhouse, chickens, goats, fishpond, smokehouse, root cellar), power (solar, micro-hydro, wind, wood gasifier, generator plus fuel), heat (wood stove, passive solar, thermal mass), waste (composting, septic), comms (ham radio, antenna mast), medical (infirmary), security (walls, gates, towers, lights, dogs, alarms), workshop (repairs, crafting, the sawmill).
+Water (well, cistern, rain catchment, creek pump, filtration), food (garden beds, orchard, greenhouse, chickens, goats, fishpond, smokehouse, root cellar), power (solar, micro-hydro, wind, wood gasifier, generator plus fuel), heat (wood stove, passive solar, thermal mass), **domes and the arcology** (built beyond this list: a sealed, powered dome over the home shelters everyone under it from every outside threat; `docs/DOME_COMPOUND.md`), waste (composting, septic), comms (ham radio, antenna mast), medical (infirmary), security (walls, gates, towers, lights, dogs, alarms), workshop (repairs, crafting) and the sawmill (a built kit piece: logs to lumber in 6 logs and 3 hours a bundle instead of 8 and 8; `sim/tradeChains.ts`).
 
 ## 3. People
 - A family of 4–6 to start (procedurally generated, named). Others can join after the disaster: neighbors, refugees, skilled strangers.
@@ -238,7 +238,7 @@ Options: **take them in**, **trial period** (a camp outside the wall), **trade a
 - More people unlock bigger projects: a mason crew can build the stone wall, a mechanic can run the gasifier, a teacher lets kids learn skills.
 - They also need housing (bunkhouse → cabins → a street of houses), a bigger kitchen, latrines, water capacity, a meeting hall and eventually a school, clinic and market. *Built (2026-12-02):* the meeting hall (quicker, kinder house-rule votes, a little morale) and the clinic (a medical bay for the whole place) are kit pieces (`game/buildkit/civicBuildings.ts`, `sim/civic.ts`); the schoolroom and trade post already were; the market has no kit piece yet.
 - The layout scales from **homestead → compound → hamlet → walled village → small town**, with **districts** (residential, fields, workshops, defense ring) and roads.
-- Each stage also raises visibility and threat attention: a town is a target, but also a power.
+- Each stage also raises visibility and threat attention: a town is a target, but also a power. **Built:** the derived stage adds exposure points (`stage` source in `sim/opsec.ts`), multiplies `raidPressure` and the size of a crew at the gate (`sim/stageAttention.ts`, `encounters.ts`); difficulty scales only the part above a homestead (Cozy 0.5, Standard 1, Hardcore 1.5, so Cozy <= Standard < Hardcore); the Compound board shows a "Size of the place" line.
 
 ### 5.4 Governance (light, from the hamlet stage)
 Built scope (decided with the user, option (a): rules votes only). From the hamlet stage (15 or more people) the grown residents, not kids or guests, vote on three standing rules when the player calls a vote:
@@ -281,7 +281,7 @@ Neighbors remember peacetime: who you helped, who you snubbed, whether you share
 - Modes: Surprise is a stub (always grid-down for the MVP); God Mode exists from day one, since it is cheap and great for testing.
 
 ## 8. Tech
-Separate repo. Same stack as University Empire: Vite, TypeScript, React, Zustand, Three.js and Vitest. The simulation is a pure, seeded `step(state)` over a plain `GameState` object (no entity-component system), which keeps it deterministic and easy to test. Procedural art only, with no external assets.
+Separate repo. Same stack as University Empire: Vite, TypeScript, React, Zustand, Three.js and Vitest. The simulation is a pure, seeded `step(state)` over a plain `GameState` object in quarter-hour sub-steps (no entity-component system; `src/sim/engine.ts`), which keeps it deterministic and easy to test. The line-by-line check of this spec against the code is `docs/GDS_COVERAGE.md`. Procedural art only, with no external assets.
 
 ### 8.1 Graphics port from University Empire (the quality bar)
 **Target: Compound Builder looks at least as good as University Empire does today.** The plan is to lift UE's rendering stack into a game-agnostic package first, then build on it.
@@ -308,7 +308,7 @@ Separate repo. Same stack as University Empire: Vite, TypeScript, React, Zustand
 - **Modular wall, roof and foundation pieces**, with materials (timber, log, stone, rammed earth, earthbag, CMU, container) as procedural PBR materials built on `normalMapGen`.
 - **Weathering:** moss, rust, bleaching and stains driven by age, the same approach as UE's historic patina.
 - **Construction stages:** scaffold → frame → clad.
-- **Damage states:** scorch, breach, rubble.
+- **Damage states:** scorch, breach, rubble. **Built:** breach, gate, burned wreck, collapsed wall length (stone, concrete, stacked containers), rubble heaps, soot on walls (the weathering char channel), bullet-pocked walls and shattered windows. All are `GameState.raidDamage` rows or the house's glass repair, persist until the family mends them (`sim/raidDamage.ts`, `sim/raidWear.ts`) and draw as one merged mesh (`game/props/RaidDamageRenderer.ts`) plus a material swap on the glass (`game/props/brokenGlass.ts`).
 
 **Step 3: overlays.** Defense (sightline coverage), visibility, sun and shade, and fire risk, as ground-projected shader layers. Flow is not an overlay; it is extra labor hours (§2.4).
 

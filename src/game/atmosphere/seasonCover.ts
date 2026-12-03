@@ -26,8 +26,17 @@ export function mudSeason(doy: number, lastFrost: number, cold: number, snow = 0
  * … 1 deep winter), `snow` lying snow (frost doesn't show under it), `cloud`
  * 0–1 (clouds keep the night warm), `hour` 0–24.
  */
-export function frostAt(hour: number, cold: number, snow: number, cloud = 0): number {
-  const k = sstep(0.12, 0.5, cold) * (1 - sstep(0.15, 0.5, snow)) * (1 - 0.8 * cloud);
+export function frostAt(hour: number, cold: number, snow: number, cloud = 0, doy?: number, frostDates?: readonly [number, number], mildness = 1): number {
+  // the region's own freeze dates (climate.ts frost: [last spring, first fall]): no rime on the grass before the median first fall frost or after the last spring one,
+  // and a mild-winter region (`mildness` = its climate `cold`, 0.3 for Hill Country) frosts lightly. The season's `cold` is one calendar for every region, and the
+  // forced-fall look (a mid-November day) put 0.64 of a hoar frost on a Hill Country bench six days before its first freeze, which washed the ground pale
+  let inFrostSeason = 1;
+  if (doy !== undefined && frostDates) {
+    const [last, first] = frostDates;
+    inFrostSeason = doy > 182 ? sstep(first, first + 10, doy) : 1 - sstep(last, last + 10, doy);
+  }
+  inFrostSeason *= 0.4 + 0.6 * Math.min(1, Math.max(0, mildness));
+  const k = sstep(0.12, 0.5, cold) * (1 - sstep(0.15, 0.5, snow)) * (1 - 0.8 * cloud) * inFrostSeason;
   // forms after midnight, heaviest at dawn, burns off by ≈ 10
   const t = hour < 2 ? 0.4 + hour * 0.2 : hour < 7.5 ? 1 : hour < 10 ? 1 - sstep(7.5, 10, hour) : hour > 22 ? 0.3 * sstep(22, 24, hour) : 0;
   return Math.max(0, Math.min(1, k * t));

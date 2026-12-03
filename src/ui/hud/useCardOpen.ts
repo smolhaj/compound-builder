@@ -23,7 +23,9 @@ export function useCardOpen(delay: number, hostRef: React.RefObject<HTMLElement 
     onFocus: (e: React.FocusEvent) => { if (!touched.current && (e.target as HTMLElement).matches?.(':focus-visible')) show(); },
     onBlur: (e: React.FocusEvent) => { if (!hostRef.current?.contains(e.relatedTarget as Node)) hide(true); },
     onPointerDown: (e: RPointerEvent) => {
-      if (e.pointerType !== 'touch' || !touch) return;
+      // a mouse press is "I know what this is": the card goes now and does not hang on over what the click opened (it comes back on the next hover)
+      if (e.pointerType !== 'touch') { hide(true); return; }
+      if (!touch) return;
       down.current = { x: e.clientX, y: e.clientY }; clearTimeout(press.current);
       press.current = setTimeout(() => { clear(); touched.current = true; swallow.current = true; setOpen(true); }, LONG_PRESS_MS);
     },

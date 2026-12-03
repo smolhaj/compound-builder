@@ -10,6 +10,7 @@
 import { burnStructure, isFinished } from './construction';
 import { FIREPROOF } from './raidOutcomes';
 import { addBurnScar } from './raidDamage';
+import { addScorch } from './raidWear';
 import { dayIndex, type GameState } from './state';
 import { mulberry32 } from './rng';
 import { isHome } from './blueprints';
@@ -80,7 +81,7 @@ export function tickRaidFires(s: GameState): string[] {
     const st = s.structures.find(x => x.id === f.structure);
     if (!st || !isFinished(st)) continue;   // already gone
     f.intensity += growthOf(st.kind) * (0.8 + 0.4 * r()) - firePower(s, !!f.allHands);
-    if (f.intensity <= 0) { out.push(`The fire in the ${st.kind.replace(/_/g, ' ')} is out. The wall is scorched, but it stands.`); continue; }
+    if (f.intensity <= 0) { out.push(`The fire in the ${st.kind.replace(/_/g, ' ')} is out. The wall is scorched, but it stands.`); addScorch(s, st, st.x, st.z + 5); continue; }
     if (f.intensity >= 1 || (day - f.day) * 24 > MAX_FIRE_HOURS) {
       if (burnStructure(s, st)) { addBurnScar(s, st.x, st.z, st.kind.replace(/_/g, ' ')); out.push(`The ${st.kind.replace(/_/g, ' ')} burned to the ground.`); }
       else out.push(`The fire died in the ${st.kind.replace(/_/g, ' ')}; it stands.`);

@@ -348,6 +348,8 @@ Letters open panels only in the Diorama camera and not while a tool is armed or 
 - The line at the top ("Operational 4 of 5") is the Get operational checklist. When nothing is red or amber and nothing waits, the board says all clear.
 <!-- /gen:board -->
 
+**Size of the place.** Once the household is a compound or bigger the Board shows a line for it: the stage (compound, hamlet, walled village, small town), how many points it adds to what the county can see from the road, how much oftener raids come and how much bigger the crews are. A bigger place is easier to find and a better prize, and it is also stronger. Cozy feels half of it, Standard all of it, Hardcore half again as much.
+
 **The last one standing.** When one person is all that is left on the place and the rest of the family is gone, the log and the Years page say so once, plainly, and the Compound board keeps a red line at the top of Threats until it is no longer true. It names what is likeliest to kill them next (wounds, hunger, thirst, the cold, or being alone) and what can still be done: take in whoever comes to the gate, or go to the neighbors. If the last one goes, the run is over.
 
 ### Settings and saving
@@ -962,6 +964,7 @@ Prices below are at the start of a game on Standard. Fences, walls and lines are
 | --- | --- | --- | --- | --- |
 | Workshop & garage | $47,295 | $107,295 | 125 work days | 30 × 40 ft steel-sided shop on a slab: a vehicle bay, workbench, tool wall, forge corner. |
 | Forge | $8,105 | $12,605 | 9 work days | An open-sided smithy: a stone hearth, bellows, an anvil on a stump and a quench trough. |
+| Sawmill | $13,405 | $21,305 | 16 work days | An open-sided shed with a log carriage on rails, a band-saw head, a log deck and a stack of boards. |
 | Schoolroom | $14,315 | $23,715 | 20 work days | A one-room schoolhouse, 20 × 30 ft: tall windows, a stove, a blackboard, rows of desks and a bell cupola. The children learn at a table; |
 | Grain mill | $13,565 | $23,365 | 20 work days | A small plank mill house with a millstone and hopper, turned by hand or by a wheel in a race, with a grain bin and a sack hoist. |
 | Trade post | $10,075 | $15,875 | 12 work days | A roadside plank store with a deep porch and a counter, a hanging sign, barrels and crates. Neighbors stop to swap; it counts toward the peace-year friends project. |
@@ -1771,6 +1774,10 @@ When a wave is **held** (the line stood), the crews pull back: raids and threat 
 
 A place that is hard to get at, fed, on good terms with its neighbors and has a bed to spare is talked about on the county road. Now and then a family walks up and a normal arrival card appears with a line saying they heard of the place. They go through the same questions, trial stay and vetting as any stranger, so an insider can still be among them. It happens more when you have lost people and still have room, never when you are out of beds, short of food or just raided, and is capped at a few families a year. Cozy is kinder; Hardcore gets a shorter window and fewer, slower arrivals.
 
+### What a raid leaves behind
+
+A fight that reached the yard leaves marks that stay until the family mends them: a gap in a fence, or a length of a stone, concrete or stacked-container wall fallen in a heap of blocks; the gate off its hinges; rubble where a blast went off; soot on the wall of a building a blast or a fire reached; a house wall chewed up by bullets; and shattered windows (the glass repair). Only the fallen wall, the gap and the gate weaken the line. The rest cost a few hours of work each (a patch needs hardware), show on the Next steps card ("Mend what the raid broke"), and are cleared oldest first when nobody is building. Burned wrecks still need the ground cleared.
+
 ### At the gate
 
 When someone arrives, a card asks what to do. The choices you see depend on who they are. Some can be talked to; a crew under a white flag has its own choices; a crew that is spotted early may be scouts.
@@ -2091,7 +2098,7 @@ The place can make things worth selling. Open **Outside**, **Neighbors**, **Trad
 | --- | --- | --- | --- | --- |
 | Mill flour | Bread | 1 bucket of wheat | 1.25 sacks of flour | 1.5 |
 | Bake | Bread | 1 sack of flour, a little firewood | 24 loaves | 3 |
-| Saw lumber | Lumber | 8 logs | 1 bundle of lumber, a face cord of offcuts | 8 |
+| Saw lumber | Lumber | 8 logs (6 with a sawmill) | 1 bundle of lumber, a face cord of offcuts | 8 |
 | Shear | Wool | the sheep, once in spring | 4 lb of wool a head | 0.5 |
 | Spin yarn | Wool | 4 lb of wool | 3 lb of yarn | 3 |
 | Weave a blanket | Wool | 4 lb of yarn | 1 blanket | 6 |
