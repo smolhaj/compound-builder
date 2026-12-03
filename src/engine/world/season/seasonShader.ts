@@ -354,7 +354,7 @@ if ( uSeaB.x + uSeaB.y + uSeaB.z + uSeaB.w + uSeaA.z + uSeaC.x + uSeaD.y + uSeaD
     vec3 seLawn = mix( seT1.rgb, seT2.rgb, 0.42 );
     seLawn = mix( seLawn, seLawn * ( seT3.rgb / max( vec3( 0.04 ), vec3( 0.09, 0.16, 0.045 ) ) ) * 0.7 + seLawn * 0.3, 0.55 * seFine );
     // right at the camera the sheet's texels would show as blocks: a finer, unaligned grain breaks the grid up (fades out by 6 units), and the green is pulled toward the arcology's olive
-    seLawn *= 1.0 + 0.16 * seFine * ( 1.0 - smoothstep( 2.0, 6.0, length( vViewPosition ) ) ) * ( seaNoise( seP.xz * 173.0 + 5.3 ) - 0.5 ) + 0.06 * seFine * ( seaNoise( seP.xz * 61.0 + 1.7 ) - 0.5 );
+    seLawn *= 1.0 + 0.16 * seFine * ( 1.0 - smoothstep( 2.0, 6.0, length( vViewPosition ) ) ) * ( seaNoise( seP.xz * 173.0 + 5.3 ) - 0.5 ) * ( 1.0 - smoothstep( 0.12, 0.4, seFw * 173.0 ) ) + 0.06 * seFine * ( seaNoise( seP.xz * 61.0 + 1.7 ) - 0.5 ) * ( 1.0 - smoothstep( 0.2, 0.6, seFw * 61.0 ) );   // (each octave fades once its cell is under ~3 pixels, so it never aliases into texel noise)
     seLawn = mix( seLawn, vec3( dot( seLawn, vec3( 0.3, 0.55, 0.15 ) ) ) * vec3( 1.06, 1.0, 0.8 ), 0.26 + 0.2 * uRuinG.w ) * 0.94;   // (under a ruined sky the sunlit green reads lime beside the grey: a little more olive and less lift then)
     float seMow = smoothstep( 0.4, 0.62, seaNoise( seP.xz * 0.23 + 3.1 ) );
     seLawn *= mix( vec3( 0.84, 0.92, 0.8 ), vec3( 1.08, 1.06, 0.96 ), seMow );
@@ -364,6 +364,8 @@ if ( uSeaB.x + uSeaB.y + uSeaB.z + uSeaB.w + uSeaA.z + uSeaC.x + uSeaD.y + uSeaD
     seLawn = mix( seLawn, vec3( 0.19, 0.17, 0.09 ) * ( 0.9 + 0.2 * seN1 ), seLB.y * 0.55 );   // dormant band: straw
     float seHL = mix( mix( seT1.a, seT2.a, 0.42 ), seT3.a, 0.45 * seFine );
     float seBumpK = 1.0 - smoothstep( 3.0, 20.0, length( vViewPosition ) );
+    seBumpK *= 0.0;   // (off: the bump from a bilinear texture's screen derivatives is constant per texel, so it read as speckle at every distance and left a hard edge where it faded; the albedo and roughness carry the blades)
+    //   // (screen derivatives of a magnified bilinear texture are constant per texel: the bump read as blocky texel noise within about 4 units, so it only applies once a pixel covers a texel or more)
     if ( seBumpK > 0.01 && seUp * seaDomeM > 0.5 ) normal = seaLawnBump( - vViewPosition, normal, seHL, 0.9 * seBumpK );
     roughnessFactor = mix( roughnessFactor, 0.97 - 0.2 * seHL + 0.08 * seDryP, seUp * seaDomeM );
     diffuseColor.rgb = mix( diffuseColor.rgb, seLawn * ( 1.14 - 0.14 * uRuinG.w + 0.24 * seN1 ), seUp * seaDomeM * 0.97 );
@@ -531,7 +533,7 @@ export function applySeasonToFarTrees(shader: { uniforms: Record<string, THREE.I
           { float ruA = uRuinT.w; vec3 ruC = vColor.rgb; float ruL = clamp( dot( ruC, vec3( 0.2126, 0.7152, 0.0722 ) ) / 0.11, 0.5, 1.3 );
             vColor.rgb = mix( ruC, uRuinT.xyz * ruL * ( 0.8 + 0.4 * seaTreeHash( instanceMatrix[3].xz ).y ), ruA );
             // (the ruined world: a dead far conifer is mostly gone, ragged patches of its crown dropping out; the hash is per vertex, so whole facets go)
-            vRuinK = fract( sin( dot( position.xyz * 37.0 + vec3( instanceMatrix[3].x, 0.0, instanceMatrix[3].z ) * 0.13, vec3( 12.9898, 78.233, 37.719 ) ) ) * 43758.5453 ) - 0.72 * ruA; }
+            vRuinK = fract( sin( dot( position.xyz * 37.0 + vec3( instanceMatrix[3].x, 0.0, instanceMatrix[3].z ) * 0.13, vec3( 12.9898, 78.233, 37.719 ) ) ) * 43758.5453 ) - 0.9 * ruA; }
         #endif`);
     shader.fragmentShader = 'varying float vRuinK;\n' + shader.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n        if ( vRuinK < 0.0 ) discard;');
     return;

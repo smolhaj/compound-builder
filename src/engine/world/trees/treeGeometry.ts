@@ -1563,6 +1563,10 @@ const VEG_DISCARD = `#include <clipping_planes_fragment>
           if (vegFrondMask(vCard.xy, cfw) < 0.0) discard;
         }
       }
+#ifndef SEA_DECID
+      // (a dead conifer: foliage with no card (the solid cone tufts) goes too, so a fallout pine is a skeleton of trunk and limbs, not a ragged green-grey cone)
+      if (vLeaf > 0.5 && vSeaBare > 0.05 && abs(vCard.z) <= 0.25 && vegNoise(vLeafP * 2.7 + 5.0) < vSeaBare * 0.97) discard;
+#endif
       // r10: a bare crown keeps a denser twig haze (gray-brown mass, not a sieve)
       float vegFill = uLeafFill * (1.0 - 0.3 * vSeaBare);
       if (vegFill < 0.999 && vLeaf > 0.5) {

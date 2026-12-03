@@ -138,6 +138,14 @@ if ( uWx.x + uWx.y > 0.002 ) {
     float wxHiK = 1.0 - smoothstep( 0.08, 0.45, wxFwS * 1.9 );
     float wxNzS = wxNoise( wxP.xz * 0.32 ) * 0.62 + mix( 0.5, wxNoise( wxP.xz * 1.9 + 17.3 ), wxHiK ) * 0.38;
     float wxWd = 0.07 + 0.2 * ( 1.0 - smoothstep( 0.55, 1.0, wxS ) );
+    // ash is not a snow blanket: a fall of ash thins and thickens in broad soft drifts. The snow's lattice noise (3-unit cells, a hard threshold) read from the air as a
+    // brick-red mosaic of square patches on burnt earth, so ash takes three differently rotated octaves (no shared grid axes), a wide edge and no fine detail
+    if ( uAsh > 0.01 ) {
+      mat2 wxR1 = mat2( 0.8, - 0.6, 0.6, 0.8 ), wxR2 = mat2( 0.35, 0.94, - 0.94, 0.35 ), wxR3 = mat2( - 0.67, 0.74, - 0.74, - 0.67 );
+      float wxNzA = wxNoise( wxR1 * wxP.xz * 0.045 + 2.0 ) * 0.5 + wxNoise( wxR2 * wxP.xz * 0.13 + 9.0 ) * 0.3 + mix( 0.5, wxNoise( wxR3 * wxP.xz * 0.4 + 4.0 ), wxHiK ) * 0.2;
+      wxNzS = mix( wxNzS, wxNzA, uAsh );
+      wxWd = mix( wxWd, 0.42, uAsh );
+    }
     float wxM = smoothstep( wxT - wxWd, wxT + wxWd, wxNzS * 0.8 + wxUp * 0.2 );
 #ifdef SEA_VEG
     // Foliage: crown-sized clumps with a soft edge (not whole tiers of flat
