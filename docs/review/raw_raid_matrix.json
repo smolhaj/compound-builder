@@ -1,0 +1,1586 @@
+{
+ "cozy | bare | looters6": {
+  "repelled": 0,
+  "fled": 0,
+  "breached": 0,
+  "overrun": 40,
+  "homeDead": 9,
+  "homeWounded": 130
+ },
+ "cozy | bare | gang8-hard": {
+  "repelled": 0,
+  "fled": 0,
+  "breached": 0,
+  "overrun": 40,
+  "homeDead": 76,
+  "homeWounded": 185
+ },
+ "cozy | bare | militia8": {
+  "repelled": 0,
+  "fled": 0,
+  "breached": 0,
+  "overrun": 40,
+  "homeDead": 48,
+  "homeWounded": 186
+ },
+ "cozy | bare | savage10": {
+  "repelled": 0,
+  "fled": 0,
+  "breached": 0,
+  "overrun": 40,
+  "homeDead": 97,
+  "homeWounded": 181
+ },
+ "cozy | bare | late-militia14": {
+  "repelled": 0,
+  "fled": 0,
+  "breached": 0,
+  "overrun": 40,
+  "homeDead": 69,
+  "homeWounded": 214
+ },
+ "cozy | bare | late-savage18": {
+  "repelled": 0,
+  "fled": 0,
+  "breached": 0,
+  "overrun": 40,
+  "homeDead": 107,
+  "homeWounded": 230
+ },
+ "cozy | armed | looters6": {
+  "repelled": 0,
+  "fled": 35,
+  "breached": 1,
+  "overrun": 4,
+  "homeDead": 1,
+  "homeWounded": 33
+ },
+ "cozy | armed | gang8-hard": {
+  "repelled": 0,
+  "fled": 21,
+  "breached": 4,
+  "overrun": 15,
+  "homeDead": 38,
+  "homeWounded": 94
+ },
+ "cozy | armed | militia8": {
+  "repelled": 0,
+  "fled": 15,
+  "breached": 3,
+  "overrun": 22,
+  "homeDead": 28,
+  "homeWounded": 115
+ },
+ "cozy | armed | savage10": {
+  "repelled": 0,
+  "fled": 6,
+  "breached": 7,
+  "overrun": 27,
+  "homeDead": 86,
+  "homeWounded": 165
+ },
+ "cozy | armed | late-militia14": {
+  "repelled": 0,
+  "fled": 0,
+  "breached": 1,
+  "overrun": 39,
+  "homeDead": 64,
+  "homeWounded": 215
+ },
+ "cozy | armed | late-savage18": {
+  "repelled": 0,
+  "fled": 0,
+  "breached": 1,
+  "overrun": 39,
+  "homeDead": 104,
+  "homeWounded": 224
+ },
+ "cozy | armed+chainlink | looters6": {
+  "repelled": 6,
+  "fled": 34,
+  "breached": 0,
+  "overrun": 0,
+  "homeDead": 1,
+  "homeWounded": 26
+ },
+ "cozy | armed+chainlink | gang8-hard": {
+  "repelled": 9,
+  "fled": 17,
+  "breached": 7,
+  "overrun": 7,
+  "homeDead": 20,
+  "homeWounded": 72
+ },
+ "cozy | armed+chainlink | militia8": {
+  "repelled": 12,
+  "fled": 8,
+  "breached": 8,
+  "overrun": 12,
+  "homeDead": 25,
+  "homeWounded": 91
+ },
+ "cozy | armed+chainlink | savage10": {
+  "repelled": 5,
+  "fled": 8,
+  "breached": 16,
+  "overrun": 11,
+  "homeDead": 31,
+  "homeWounded": 99
+ },
+ "cozy | armed+chainlink | late-militia14": {
+  "repelled": 1,
+  "fled": 0,
+  "breached": 8,
+  "overrun": 31,
+  "homeDead": 57,
+  "homeWounded": 139
+ },
+ "cozy | armed+chainlink | late-savage18": {
+  "repelled": 0,
+  "fled": 0,
+  "breached": 4,
+  "overrun": 36,
+  "homeDead": 67,
+  "homeWounded": 148
+ },
+ "cozy | armed+container | looters6": {
+  "repelled": 7,
+  "fled": 33,
+  "breached": 0,
+  "overrun": 0,
+  "homeDead": 1,
+  "homeWounded": 20
+ },
+ "cozy | armed+container | gang8-hard": {
+  "repelled": 12,
+  "fled": 17,
+  "breached": 6,
+  "overrun": 5,
+  "homeDead": 15,
+  "homeWounded": 70
+ },
+ "cozy | armed+container | militia8": {
+  "repelled": 16,
+  "fled": 10,
+  "breached": 5,
+  "overrun": 9,
+  "homeDead": 16,
+  "homeWounded": 89
+ },
+ "cozy | armed+container | savage10": {
+  "repelled": 13,
+  "fled": 8,
+  "breached": 9,
+  "overrun": 10,
+  "homeDead": 23,
+  "homeWounded": 95
+ },
+ "cozy | armed+container | late-militia14": {
+  "repelled": 4,
+  "fled": 0,
+  "breached": 9,
+  "overrun": 27,
+  "homeDead": 56,
+  "homeWounded": 133
+ },
+ "cozy | armed+container | late-savage18": {
+  "repelled": 4,
+  "fled": 0,
+  "breached": 4,
+  "overrun": 32,
+  "homeDead": 67,
+  "homeWounded": 151
+ },
+ "cozy | armed+container+tower | looters6": {
+  "repelled": 0,
+  "fled": 40,
+  "breached": 0,
+  "overrun": 0,
+  "homeDead": 1,
+  "homeWounded": 15
+ },
+ "cozy | armed+container+tower | gang8-hard": {
+  "repelled": 10,
+  "fled": 23,
+  "breached": 3,
+  "overrun": 4,
+  "homeDead": 12,
+  "homeWounded": 55
+ },
+ "cozy | armed+container+tower | militia8": {
+  "repelled": 12,
+  "fled": 19,
+  "breached": 1,
+  "overrun": 8,
+  "homeDead": 22,
+  "homeWounded": 81
+ },
+ "cozy | armed+container+tower | savage10": {
+  "repelled": 17,
+  "fled": 8,
+  "breached": 4,
+  "overrun": 11,
+  "homeDead": 26,
+  "homeWounded": 96
+ },
+ "cozy | armed+container+tower | late-militia14": {
+  "repelled": 11,
+  "fled": 6,
+  "breached": 1,
+  "overrun": 22,
+  "homeDead": 47,
+  "homeWounded": 127
+ },
+ "cozy | armed+container+tower | late-savage18": {
+  "repelled": 5,
+  "fled": 0,
+  "breached": 2,
+  "overrun": 33,
+  "homeDead": 60,
+  "homeWounded": 140
+ },
+ "cozy | base+tower2 | looters6": {
+  "repelled": 3,
+  "fled": 36,
+  "breached": 0,
+  "overrun": 1,
+  "homeDead": 1,
+  "homeWounded": 19
+ },
+ "cozy | base+tower2 | gang8-hard": {
+  "repelled": 9,
+  "fled": 30,
+  "breached": 1,
+  "overrun": 0,
+  "homeDead": 3,
+  "homeWounded": 39
+ },
+ "cozy | base+tower2 | militia8": {
+  "repelled": 16,
+  "fled": 20,
+  "breached": 0,
+  "overrun": 4,
+  "homeDead": 8,
+  "homeWounded": 57
+ },
+ "cozy | base+tower2 | savage10": {
+  "repelled": 9,
+  "fled": 19,
+  "breached": 7,
+  "overrun": 5,
+  "homeDead": 14,
+  "homeWounded": 60
+ },
+ "cozy | base+tower2 | late-militia14": {
+  "repelled": 12,
+  "fled": 12,
+  "breached": 3,
+  "overrun": 13,
+  "homeDead": 27,
+  "homeWounded": 93
+ },
+ "cozy | base+tower2 | late-savage18": {
+  "repelled": 6,
+  "fled": 0,
+  "breached": 3,
+  "overrun": 31,
+  "homeDead": 44,
+  "homeWounded": 145
+ },
+ "cozy | base+dogs | looters6": {
+  "repelled": 1,
+  "fled": 39,
+  "breached": 0,
+  "overrun": 0,
+  "homeDead": 3,
+  "homeWounded": 20
+ },
+ "cozy | base+dogs | gang8-hard": {
+  "repelled": 4,
+  "fled": 31,
+  "breached": 2,
+  "overrun": 3,
+  "homeDead": 12,
+  "homeWounded": 53
+ },
+ "cozy | base+dogs | militia8": {
+  "repelled": 15,
+  "fled": 23,
+  "breached": 0,
+  "overrun": 2,
+  "homeDead": 15,
+  "homeWounded": 78
+ },
+ "cozy | base+dogs | savage10": {
+  "repelled": 9,
+  "fled": 26,
+  "breached": 2,
+  "overrun": 3,
+  "homeDead": 17,
+  "homeWounded": 78
+ },
+ "cozy | base+dogs | late-militia14": {
+  "repelled": 18,
+  "fled": 8,
+  "breached": 2,
+  "overrun": 12,
+  "homeDead": 39,
+  "homeWounded": 119
+ },
+ "cozy | base+dogs | late-savage18": {
+  "repelled": 8,
+  "fled": 5,
+  "breached": 2,
+  "overrun": 25,
+  "homeDead": 54,
+  "homeWounded": 144
+ },
+ "cozy | base+guards3 | looters6": {
+  "repelled": 1,
+  "fled": 39,
+  "breached": 0,
+  "overrun": 0,
+  "homeDead": 0,
+  "homeWounded": 18
+ },
+ "cozy | base+guards3 | gang8-hard": {
+  "repelled": 3,
+  "fled": 36,
+  "breached": 1,
+  "overrun": 0,
+  "homeDead": 7,
+  "homeWounded": 53
+ },
+ "cozy | base+guards3 | militia8": {
+  "repelled": 5,
+  "fled": 33,
+  "breached": 2,
+  "overrun": 0,
+  "homeDead": 16,
+  "homeWounded": 85
+ },
+ "cozy | base+guards3 | savage10": {
+  "repelled": 3,
+  "fled": 35,
+  "breached": 2,
+  "overrun": 0,
+  "homeDead": 15,
+  "homeWounded": 94
+ },
+ "cozy | base+guards3 | late-militia14": {
+  "repelled": 4,
+  "fled": 8,
+  "breached": 19,
+  "overrun": 9,
+  "homeDead": 75,
+  "homeWounded": 261
+ },
+ "cozy | base+guards3 | late-savage18": {
+  "repelled": 4,
+  "fled": 0,
+  "breached": 25,
+  "overrun": 11,
+  "homeDead": 107,
+  "homeWounded": 303
+ },
+ "cozy | base+ring2 | looters6": {
+  "repelled": 0,
+  "fled": 40,
+  "breached": 0,
+  "overrun": 0,
+  "homeDead": 1,
+  "homeWounded": 15
+ },
+ "cozy | base+ring2 | gang8-hard": {
+  "repelled": 15,
+  "fled": 24,
+  "breached": 0,
+  "overrun": 1,
+  "homeDead": 9,
+  "homeWounded": 56
+ },
+ "cozy | base+ring2 | militia8": {
+  "repelled": 18,
+  "fled": 19,
+  "breached": 0,
+  "overrun": 3,
+  "homeDead": 18,
+  "homeWounded": 81
+ },
+ "cozy | base+ring2 | savage10": {
+  "repelled": 21,
+  "fled": 9,
+  "breached": 0,
+  "overrun": 10,
+  "homeDead": 17,
+  "homeWounded": 94
+ },
+ "cozy | base+ring2 | late-militia14": {
+  "repelled": 26,
+  "fled": 6,
+  "breached": 0,
+  "overrun": 8,
+  "homeDead": 35,
+  "homeWounded": 128
+ },
+ "cozy | base+ring2 | late-savage18": {
+  "repelled": 12,
+  "fled": 0,
+  "breached": 0,
+  "overrun": 28,
+  "homeDead": 33,
+  "homeWounded": 140
+ },
+ "cozy | base+ring2chain | looters6": {
+  "repelled": 0,
+  "fled": 40,
+  "breached": 0,
+  "overrun": 0,
+  "homeDead": 1,
+  "homeWounded": 15
+ },
+ "cozy | base+ring2chain | gang8-hard": {
+  "repelled": 11,
+  "fled": 25,
+  "breached": 0,
+  "overrun": 4,
+  "homeDead": 9,
+  "homeWounded": 56
+ },
+ "cozy | base+ring2chain | militia8": {
+  "repelled": 19,
+  "fled": 19,
+  "breached": 0,
+  "overrun": 2,
+  "homeDead": 18,
+  "homeWounded": 80
+ },
+ "cozy | base+ring2chain | savage10": {
+  "repelled": 24,
+  "fled": 9,
+  "breached": 0,
+  "overrun": 7,
+  "homeDead": 19,
+  "homeWounded": 96
+ },
+ "cozy | base+ring2chain | late-militia14": {
+  "repelled": 19,
+  "fled": 6,
+  "breached": 0,
+  "overrun": 15,
+  "homeDead": 35,
+  "homeWounded": 128
+ },
+ "cozy | base+ring2chain | late-savage18": {
+  "repelled": 11,
+  "fled": 0,
+  "breached": 0,
+  "overrun": 29,
+  "homeDead": 32,
+  "homeWounded": 142
+ },
+ "cozy | layered(all) | looters6": {
+  "repelled": 0,
+  "fled": 40,
+  "breached": 0,
+  "overrun": 0,
+  "homeDead": 0,
+  "homeWounded": 10
+ },
+ "cozy | layered(all) | gang8-hard": {
+  "repelled": 0,
+  "fled": 40,
+  "breached": 0,
+  "overrun": 0,
+  "homeDead": 2,
+  "homeWounded": 42
+ },
+ "cozy | layered(all) | militia8": {
+  "repelled": 1,
+  "fled": 39,
+  "breached": 0,
+  "overrun": 0,
+  "homeDead": 4,
+  "homeWounded": 60
+ },
+ "cozy | layered(all) | savage10": {
+  "repelled": 0,
+  "fled": 40,
+  "breached": 0,
+  "overrun": 0,
+  "homeDead": 3,
+  "homeWounded": 59
+ },
+ "cozy | layered(all) | late-militia14": {
+  "repelled": 17,
+  "fled": 19,
+  "breached": 2,
+  "overrun": 2,
+  "homeDead": 21,
+  "homeWounded": 208
+ },
+ "cozy | layered(all) | late-savage18": {
+  "repelled": 5,
+  "fled": 29,
+  "breached": 0,
+  "overrun": 6,
+  "homeDead": 18,
+  "homeWounded": 275
+ },
+ "standard | bare | looters6": {
+  "repelled": 0,
+  "fled": 0,
+  "breached": 0,
+  "overrun": 40,
+  "homeDead": 46,
+  "homeWounded": 101
+ },
+ "standard | bare | gang8-hard": {
+  "repelled": 0,
+  "fled": 0,
+  "breached": 0,
+  "overrun": 40,
+  "homeDead": 84,
+  "homeWounded": 125
+ },
+ "standard | bare | militia8": {
+  "repelled": 0,
+  "fled": 0,
+  "breached": 0,
+  "overrun": 40,
+  "homeDead": 65,
+  "homeWounded": 104
+ },
+ "standard | bare | savage10": {
+  "repelled": 0,
+  "fled": 0,
+  "breached": 0,
+  "overrun": 40,
+  "homeDead": 112,
+  "homeWounded": 118
+ },
+ "standard | bare | late-militia14": {
+  "repelled": 0,
+  "fled": 0,
+  "breached": 0,
+  "overrun": 40,
+  "homeDead": 71,
+  "homeWounded": 139
+ },
+ "standard | bare | late-savage18": {
+  "repelled": 0,
+  "fled": 0,
+  "breached": 0,
+  "overrun": 40,
+  "homeDead": 99,
+  "homeWounded": 131
+ },
+ "standard | armed | looters6": {
+  "repelled": 0,
+  "fled": 18,
+  "breached": 2,
+  "overrun": 20,
+  "homeDead": 39,
+  "homeWounded": 76
+ },
+ "standard | armed | gang8-hard": {
+  "repelled": 0,
+  "fled": 16,
+  "breached": 2,
+  "overrun": 22,
+  "homeDead": 54,
+  "homeWounded": 72
+ },
+ "standard | armed | militia8": {
+  "repelled": 0,
+  "fled": 10,
+  "breached": 0,
+  "overrun": 30,
+  "homeDead": 53,
+  "homeWounded": 94
+ },
+ "standard | armed | savage10": {
+  "repelled": 0,
+  "fled": 0,
+  "breached": 3,
+  "overrun": 37,
+  "homeDead": 106,
+  "homeWounded": 98
+ },
+ "standard | armed | late-militia14": {
+  "repelled": 0,
+  "fled": 0,
+  "breached": 0,
+  "overrun": 40,
+  "homeDead": 75,
+  "homeWounded": 139
+ },
+ "standard | armed | late-savage18": {
+  "repelled": 0,
+  "fled": 0,
+  "breached": 0,
+  "overrun": 40,
+  "homeDead": 102,
+  "homeWounded": 131
+ },
+ "standard | armed+chainlink | looters6": {
+  "repelled": 10,
+  "fled": 13,
+  "breached": 5,
+  "overrun": 12,
+  "homeDead": 27,
+  "homeWounded": 62
+ },
+ "standard | armed+chainlink | gang8-hard": {
+  "repelled": 4,
+  "fled": 8,
+  "breached": 10,
+  "overrun": 18,
+  "homeDead": 47,
+  "homeWounded": 73
+ },
+ "standard | armed+chainlink | militia8": {
+  "repelled": 6,
+  "fled": 5,
+  "breached": 9,
+  "overrun": 20,
+  "homeDead": 50,
+  "homeWounded": 73
+ },
+ "standard | armed+chainlink | savage10": {
+  "repelled": 2,
+  "fled": 0,
+  "breached": 10,
+  "overrun": 28,
+  "homeDead": 69,
+  "homeWounded": 83
+ },
+ "standard | armed+chainlink | late-militia14": {
+  "repelled": 0,
+  "fled": 0,
+  "breached": 1,
+  "overrun": 39,
+  "homeDead": 79,
+  "homeWounded": 83
+ },
+ "standard | armed+chainlink | late-savage18": {
+  "repelled": 0,
+  "fled": 0,
+  "breached": 0,
+  "overrun": 40,
+  "homeDead": 79,
+  "homeWounded": 83
+ },
+ "standard | armed+container | looters6": {
+  "repelled": 15,
+  "fled": 15,
+  "breached": 2,
+  "overrun": 8,
+  "homeDead": 21,
+  "homeWounded": 53
+ },
+ "standard | armed+container | gang8-hard": {
+  "repelled": 9,
+  "fled": 12,
+  "breached": 7,
+  "overrun": 12,
+  "homeDead": 42,
+  "homeWounded": 57
+ },
+ "standard | armed+container | militia8": {
+  "repelled": 15,
+  "fled": 2,
+  "breached": 3,
+  "overrun": 20,
+  "homeDead": 53,
+  "homeWounded": 69
+ },
+ "standard | armed+container | savage10": {
+  "repelled": 5,
+  "fled": 1,
+  "breached": 9,
+  "overrun": 25,
+  "homeDead": 61,
+  "homeWounded": 78
+ },
+ "standard | armed+container | late-militia14": {
+  "repelled": 3,
+  "fled": 0,
+  "breached": 1,
+  "overrun": 36,
+  "homeDead": 67,
+  "homeWounded": 82
+ },
+ "standard | armed+container | late-savage18": {
+  "repelled": 0,
+  "fled": 0,
+  "breached": 1,
+  "overrun": 39,
+  "homeDead": 78,
+  "homeWounded": 88
+ },
+ "standard | armed+container+tower | looters6": {
+  "repelled": 13,
+  "fled": 22,
+  "breached": 1,
+  "overrun": 4,
+  "homeDead": 27,
+  "homeWounded": 38
+ },
+ "standard | armed+container+tower | gang8-hard": {
+  "repelled": 16,
+  "fled": 17,
+  "breached": 2,
+  "overrun": 5,
+  "homeDead": 27,
+  "homeWounded": 46
+ },
+ "standard | armed+container+tower | militia8": {
+  "repelled": 11,
+  "fled": 14,
+  "breached": 2,
+  "overrun": 13,
+  "homeDead": 36,
+  "homeWounded": 52
+ },
+ "standard | armed+container+tower | savage10": {
+  "repelled": 11,
+  "fled": 4,
+  "breached": 3,
+  "overrun": 22,
+  "homeDead": 55,
+  "homeWounded": 74
+ },
+ "standard | armed+container+tower | late-militia14": {
+  "repelled": 5,
+  "fled": 1,
+  "breached": 0,
+  "overrun": 34,
+  "homeDead": 72,
+  "homeWounded": 86
+ },
+ "standard | armed+container+tower | late-savage18": {
+  "repelled": 4,
+  "fled": 0,
+  "breached": 1,
+  "overrun": 35,
+  "homeDead": 75,
+  "homeWounded": 91
+ },
+ "standard | base+tower2 | looters6": {
+  "repelled": 5,
+  "fled": 29,
+  "breached": 2,
+  "overrun": 4,
+  "homeDead": 16,
+  "homeWounded": 30
+ },
+ "standard | base+tower2 | gang8-hard": {
+  "repelled": 10,
+  "fled": 25,
+  "breached": 3,
+  "overrun": 2,
+  "homeDead": 20,
+  "homeWounded": 36
+ },
+ "standard | base+tower2 | militia8": {
+  "repelled": 15,
+  "fled": 16,
+  "breached": 2,
+  "overrun": 7,
+  "homeDead": 34,
+  "homeWounded": 39
+ },
+ "standard | base+tower2 | savage10": {
+  "repelled": 17,
+  "fled": 4,
+  "breached": 8,
+  "overrun": 11,
+  "homeDead": 45,
+  "homeWounded": 67
+ },
+ "standard | base+tower2 | late-militia14": {
+  "repelled": 10,
+  "fled": 2,
+  "breached": 0,
+  "overrun": 28,
+  "homeDead": 57,
+  "homeWounded": 83
+ },
+ "standard | base+tower2 | late-savage18": {
+  "repelled": 6,
+  "fled": 0,
+  "breached": 0,
+  "overrun": 34,
+  "homeDead": 57,
+  "homeWounded": 95
+ },
+ "standard | base+dogs | looters6": {
+  "repelled": 5,
+  "fled": 32,
+  "breached": 1,
+  "overrun": 2,
+  "homeDead": 22,
+  "homeWounded": 40
+ },
+ "standard | base+dogs | gang8-hard": {
+  "repelled": 9,
+  "fled": 25,
+  "breached": 1,
+  "overrun": 5,
+  "homeDead": 30,
+  "homeWounded": 34
+ },
+ "standard | base+dogs | militia8": {
+  "repelled": 17,
+  "fled": 15,
+  "breached": 0,
+  "overrun": 8,
+  "homeDead": 39,
+  "homeWounded": 58
+ },
+ "standard | base+dogs | savage10": {
+  "repelled": 12,
+  "fled": 9,
+  "breached": 3,
+  "overrun": 16,
+  "homeDead": 43,
+  "homeWounded": 57
+ },
+ "standard | base+dogs | late-militia14": {
+  "repelled": 14,
+  "fled": 3,
+  "breached": 0,
+  "overrun": 23,
+  "homeDead": 66,
+  "homeWounded": 76
+ },
+ "standard | base+dogs | late-savage18": {
+  "repelled": 3,
+  "fled": 3,
+  "breached": 0,
+  "overrun": 34,
+  "homeDead": 75,
+  "homeWounded": 79
+ },
+ "standard | base+guards3 | looters6": {
+  "repelled": 2,
+  "fled": 37,
+  "breached": 0,
+  "overrun": 1,
+  "homeDead": 21,
+  "homeWounded": 40
+ },
+ "standard | base+guards3 | gang8-hard": {
+  "repelled": 2,
+  "fled": 34,
+  "breached": 4,
+  "overrun": 0,
+  "homeDead": 24,
+  "homeWounded": 55
+ },
+ "standard | base+guards3 | militia8": {
+  "repelled": 8,
+  "fled": 24,
+  "breached": 3,
+  "overrun": 5,
+  "homeDead": 51,
+  "homeWounded": 90
+ },
+ "standard | base+guards3 | savage10": {
+  "repelled": 7,
+  "fled": 21,
+  "breached": 6,
+  "overrun": 6,
+  "homeDead": 70,
+  "homeWounded": 100
+ },
+ "standard | base+guards3 | late-militia14": {
+  "repelled": 7,
+  "fled": 4,
+  "breached": 10,
+  "overrun": 19,
+  "homeDead": 136,
+  "homeWounded": 191
+ },
+ "standard | base+guards3 | late-savage18": {
+  "repelled": 1,
+  "fled": 0,
+  "breached": 7,
+  "overrun": 32,
+  "homeDead": 165,
+  "homeWounded": 245
+ },
+ "standard | base+ring2 | looters6": {
+  "repelled": 14,
+  "fled": 22,
+  "breached": 0,
+  "overrun": 4,
+  "homeDead": 26,
+  "homeWounded": 39
+ },
+ "standard | base+ring2 | gang8-hard": {
+  "repelled": 19,
+  "fled": 18,
+  "breached": 0,
+  "overrun": 3,
+  "homeDead": 26,
+  "homeWounded": 46
+ },
+ "standard | base+ring2 | militia8": {
+  "repelled": 19,
+  "fled": 15,
+  "breached": 0,
+  "overrun": 6,
+  "homeDead": 30,
+  "homeWounded": 51
+ },
+ "standard | base+ring2 | savage10": {
+  "repelled": 17,
+  "fled": 4,
+  "breached": 0,
+  "overrun": 19,
+  "homeDead": 48,
+  "homeWounded": 74
+ },
+ "standard | base+ring2 | late-militia14": {
+  "repelled": 21,
+  "fled": 1,
+  "breached": 0,
+  "overrun": 18,
+  "homeDead": 62,
+  "homeWounded": 87
+ },
+ "standard | base+ring2 | late-savage18": {
+  "repelled": 6,
+  "fled": 0,
+  "breached": 0,
+  "overrun": 34,
+  "homeDead": 66,
+  "homeWounded": 91
+ },
+ "standard | base+ring2chain | looters6": {
+  "repelled": 16,
+  "fled": 23,
+  "breached": 0,
+  "overrun": 1,
+  "homeDead": 26,
+  "homeWounded": 38
+ },
+ "standard | base+ring2chain | gang8-hard": {
+  "repelled": 18,
+  "fled": 17,
+  "breached": 0,
+  "overrun": 5,
+  "homeDead": 27,
+  "homeWounded": 50
+ },
+ "standard | base+ring2chain | militia8": {
+  "repelled": 15,
+  "fled": 15,
+  "breached": 0,
+  "overrun": 10,
+  "homeDead": 29,
+  "homeWounded": 50
+ },
+ "standard | base+ring2chain | savage10": {
+  "repelled": 14,
+  "fled": 4,
+  "breached": 0,
+  "overrun": 22,
+  "homeDead": 48,
+  "homeWounded": 74
+ },
+ "standard | base+ring2chain | late-militia14": {
+  "repelled": 17,
+  "fled": 1,
+  "breached": 0,
+  "overrun": 22,
+  "homeDead": 63,
+  "homeWounded": 86
+ },
+ "standard | base+ring2chain | late-savage18": {
+  "repelled": 7,
+  "fled": 0,
+  "breached": 0,
+  "overrun": 33,
+  "homeDead": 66,
+  "homeWounded": 91
+ },
+ "standard | layered(all) | looters6": {
+  "repelled": 0,
+  "fled": 40,
+  "breached": 0,
+  "overrun": 0,
+  "homeDead": 7,
+  "homeWounded": 34
+ },
+ "standard | layered(all) | gang8-hard": {
+  "repelled": 0,
+  "fled": 39,
+  "breached": 0,
+  "overrun": 1,
+  "homeDead": 28,
+  "homeWounded": 50
+ },
+ "standard | layered(all) | militia8": {
+  "repelled": 7,
+  "fled": 33,
+  "breached": 0,
+  "overrun": 0,
+  "homeDead": 32,
+  "homeWounded": 88
+ },
+ "standard | layered(all) | savage10": {
+  "repelled": 3,
+  "fled": 37,
+  "breached": 0,
+  "overrun": 0,
+  "homeDead": 35,
+  "homeWounded": 81
+ },
+ "standard | layered(all) | late-militia14": {
+  "repelled": 21,
+  "fled": 12,
+  "breached": 0,
+  "overrun": 7,
+  "homeDead": 89,
+  "homeWounded": 214
+ },
+ "standard | layered(all) | late-savage18": {
+  "repelled": 5,
+  "fled": 14,
+  "breached": 0,
+  "overrun": 21,
+  "homeDead": 102,
+  "homeWounded": 222
+ },
+ "hardcore | bare | looters6": {
+  "repelled": 0,
+  "fled": 0,
+  "breached": 0,
+  "overrun": 40,
+  "homeDead": 62,
+  "homeWounded": 53
+ },
+ "hardcore | bare | gang8-hard": {
+  "repelled": 0,
+  "fled": 0,
+  "breached": 0,
+  "overrun": 40,
+  "homeDead": 95,
+  "homeWounded": 59
+ },
+ "hardcore | bare | militia8": {
+  "repelled": 0,
+  "fled": 0,
+  "breached": 0,
+  "overrun": 40,
+  "homeDead": 65,
+  "homeWounded": 55
+ },
+ "hardcore | bare | savage10": {
+  "repelled": 0,
+  "fled": 0,
+  "breached": 0,
+  "overrun": 40,
+  "homeDead": 95,
+  "homeWounded": 52
+ },
+ "hardcore | bare | late-militia14": {
+  "repelled": 0,
+  "fled": 0,
+  "breached": 0,
+  "overrun": 40,
+  "homeDead": 71,
+  "homeWounded": 96
+ },
+ "hardcore | bare | late-savage18": {
+  "repelled": 0,
+  "fled": 0,
+  "breached": 0,
+  "overrun": 40,
+  "homeDead": 103,
+  "homeWounded": 88
+ },
+ "hardcore | armed | looters6": {
+  "repelled": 0,
+  "fled": 13,
+  "breached": 1,
+  "overrun": 26,
+  "homeDead": 48,
+  "homeWounded": 41
+ },
+ "hardcore | armed | gang8-hard": {
+  "repelled": 0,
+  "fled": 9,
+  "breached": 0,
+  "overrun": 31,
+  "homeDead": 76,
+  "homeWounded": 42
+ },
+ "hardcore | armed | militia8": {
+  "repelled": 0,
+  "fled": 6,
+  "breached": 0,
+  "overrun": 34,
+  "homeDead": 65,
+  "homeWounded": 42
+ },
+ "hardcore | armed | savage10": {
+  "repelled": 0,
+  "fled": 0,
+  "breached": 0,
+  "overrun": 40,
+  "homeDead": 106,
+  "homeWounded": 46
+ },
+ "hardcore | armed | late-militia14": {
+  "repelled": 0,
+  "fled": 0,
+  "breached": 0,
+  "overrun": 40,
+  "homeDead": 77,
+  "homeWounded": 94
+ },
+ "hardcore | armed | late-savage18": {
+  "repelled": 0,
+  "fled": 0,
+  "breached": 0,
+  "overrun": 40,
+  "homeDead": 100,
+  "homeWounded": 85
+ },
+ "hardcore | armed+chainlink | looters6": {
+  "repelled": 10,
+  "fled": 3,
+  "breached": 6,
+  "overrun": 21,
+  "homeDead": 49,
+  "homeWounded": 36
+ },
+ "hardcore | armed+chainlink | gang8-hard": {
+  "repelled": 2,
+  "fled": 2,
+  "breached": 4,
+  "overrun": 32,
+  "homeDead": 63,
+  "homeWounded": 38
+ },
+ "hardcore | armed+chainlink | militia8": {
+  "repelled": 3,
+  "fled": 2,
+  "breached": 5,
+  "overrun": 30,
+  "homeDead": 67,
+  "homeWounded": 34
+ },
+ "hardcore | armed+chainlink | savage10": {
+  "repelled": 0,
+  "fled": 0,
+  "breached": 7,
+  "overrun": 33,
+  "homeDead": 75,
+  "homeWounded": 33
+ },
+ "hardcore | armed+chainlink | late-militia14": {
+  "repelled": 0,
+  "fled": 0,
+  "breached": 0,
+  "overrun": 40,
+  "homeDead": 79,
+  "homeWounded": 31
+ },
+ "hardcore | armed+chainlink | late-savage18": {
+  "repelled": 0,
+  "fled": 0,
+  "breached": 1,
+  "overrun": 39,
+  "homeDead": 80,
+  "homeWounded": 26
+ },
+ "hardcore | armed+container | looters6": {
+  "repelled": 8,
+  "fled": 10,
+  "breached": 6,
+  "overrun": 16,
+  "homeDead": 45,
+  "homeWounded": 26
+ },
+ "hardcore | armed+container | gang8-hard": {
+  "repelled": 6,
+  "fled": 7,
+  "breached": 6,
+  "overrun": 21,
+  "homeDead": 53,
+  "homeWounded": 28
+ },
+ "hardcore | armed+container | militia8": {
+  "repelled": 12,
+  "fled": 0,
+  "breached": 3,
+  "overrun": 25,
+  "homeDead": 65,
+  "homeWounded": 32
+ },
+ "hardcore | armed+container | savage10": {
+  "repelled": 7,
+  "fled": 0,
+  "breached": 3,
+  "overrun": 30,
+  "homeDead": 68,
+  "homeWounded": 34
+ },
+ "hardcore | armed+container | late-militia14": {
+  "repelled": 4,
+  "fled": 0,
+  "breached": 0,
+  "overrun": 36,
+  "homeDead": 76,
+  "homeWounded": 30
+ },
+ "hardcore | armed+container | late-savage18": {
+  "repelled": 3,
+  "fled": 0,
+  "breached": 0,
+  "overrun": 37,
+  "homeDead": 79,
+  "homeWounded": 28
+ },
+ "hardcore | armed+container+tower | looters6": {
+  "repelled": 15,
+  "fled": 16,
+  "breached": 2,
+  "overrun": 7,
+  "homeDead": 37,
+  "homeWounded": 21
+ },
+ "hardcore | armed+container+tower | gang8-hard": {
+  "repelled": 9,
+  "fled": 12,
+  "breached": 1,
+  "overrun": 18,
+  "homeDead": 53,
+  "homeWounded": 26
+ },
+ "hardcore | armed+container+tower | militia8": {
+  "repelled": 14,
+  "fled": 4,
+  "breached": 0,
+  "overrun": 22,
+  "homeDead": 60,
+  "homeWounded": 29
+ },
+ "hardcore | armed+container+tower | savage10": {
+  "repelled": 4,
+  "fled": 1,
+  "breached": 1,
+  "overrun": 34,
+  "homeDead": 71,
+  "homeWounded": 29
+ },
+ "hardcore | armed+container+tower | late-militia14": {
+  "repelled": 7,
+  "fled": 1,
+  "breached": 0,
+  "overrun": 32,
+  "homeDead": 76,
+  "homeWounded": 37
+ },
+ "hardcore | armed+container+tower | late-savage18": {
+  "repelled": 2,
+  "fled": 0,
+  "breached": 0,
+  "overrun": 38,
+  "homeDead": 80,
+  "homeWounded": 28
+ },
+ "hardcore | base+tower2 | looters6": {
+  "repelled": 10,
+  "fled": 20,
+  "breached": 3,
+  "overrun": 7,
+  "homeDead": 28,
+  "homeWounded": 20
+ },
+ "hardcore | base+tower2 | gang8-hard": {
+  "repelled": 10,
+  "fled": 16,
+  "breached": 2,
+  "overrun": 12,
+  "homeDead": 36,
+  "homeWounded": 25
+ },
+ "hardcore | base+tower2 | militia8": {
+  "repelled": 9,
+  "fled": 9,
+  "breached": 3,
+  "overrun": 19,
+  "homeDead": 53,
+  "homeWounded": 28
+ },
+ "hardcore | base+tower2 | savage10": {
+  "repelled": 12,
+  "fled": 2,
+  "breached": 3,
+  "overrun": 23,
+  "homeDead": 63,
+  "homeWounded": 29
+ },
+ "hardcore | base+tower2 | late-militia14": {
+  "repelled": 8,
+  "fled": 0,
+  "breached": 0,
+  "overrun": 32,
+  "homeDead": 68,
+  "homeWounded": 35
+ },
+ "hardcore | base+tower2 | late-savage18": {
+  "repelled": 3,
+  "fled": 0,
+  "breached": 0,
+  "overrun": 37,
+  "homeDead": 75,
+  "homeWounded": 27
+ },
+ "hardcore | base+dogs | looters6": {
+  "repelled": 14,
+  "fled": 20,
+  "breached": 0,
+  "overrun": 6,
+  "homeDead": 37,
+  "homeWounded": 21
+ },
+ "hardcore | base+dogs | gang8-hard": {
+  "repelled": 10,
+  "fled": 15,
+  "breached": 1,
+  "overrun": 14,
+  "homeDead": 47,
+  "homeWounded": 23
+ },
+ "hardcore | base+dogs | militia8": {
+  "repelled": 13,
+  "fled": 11,
+  "breached": 0,
+  "overrun": 16,
+  "homeDead": 50,
+  "homeWounded": 31
+ },
+ "hardcore | base+dogs | savage10": {
+  "repelled": 4,
+  "fled": 5,
+  "breached": 2,
+  "overrun": 29,
+  "homeDead": 66,
+  "homeWounded": 33
+ },
+ "hardcore | base+dogs | late-militia14": {
+  "repelled": 9,
+  "fled": 0,
+  "breached": 0,
+  "overrun": 31,
+  "homeDead": 79,
+  "homeWounded": 37
+ },
+ "hardcore | base+dogs | late-savage18": {
+  "repelled": 0,
+  "fled": 0,
+  "breached": 0,
+  "overrun": 40,
+  "homeDead": 80,
+  "homeWounded": 28
+ },
+ "hardcore | base+guards3 | looters6": {
+  "repelled": 2,
+  "fled": 32,
+  "breached": 2,
+  "overrun": 4,
+  "homeDead": 48,
+  "homeWounded": 38
+ },
+ "hardcore | base+guards3 | gang8-hard": {
+  "repelled": 7,
+  "fled": 24,
+  "breached": 3,
+  "overrun": 6,
+  "homeDead": 68,
+  "homeWounded": 48
+ },
+ "hardcore | base+guards3 | militia8": {
+  "repelled": 13,
+  "fled": 8,
+  "breached": 4,
+  "overrun": 15,
+  "homeDead": 122,
+  "homeWounded": 66
+ },
+ "hardcore | base+guards3 | savage10": {
+  "repelled": 8,
+  "fled": 4,
+  "breached": 8,
+  "overrun": 20,
+  "homeDead": 149,
+  "homeWounded": 69
+ },
+ "hardcore | base+guards3 | late-militia14": {
+  "repelled": 3,
+  "fled": 1,
+  "breached": 2,
+  "overrun": 34,
+  "homeDead": 173,
+  "homeWounded": 99
+ },
+ "hardcore | base+guards3 | late-savage18": {
+  "repelled": 0,
+  "fled": 0,
+  "breached": 7,
+  "overrun": 33,
+  "homeDead": 187,
+  "homeWounded": 81
+ },
+ "hardcore | base+ring2 | looters6": {
+  "repelled": 22,
+  "fled": 17,
+  "breached": 0,
+  "overrun": 1,
+  "homeDead": 38,
+  "homeWounded": 20
+ },
+ "hardcore | base+ring2 | gang8-hard": {
+  "repelled": 21,
+  "fled": 13,
+  "breached": 0,
+  "overrun": 6,
+  "homeDead": 45,
+  "homeWounded": 24
+ },
+ "hardcore | base+ring2 | militia8": {
+  "repelled": 29,
+  "fled": 4,
+  "breached": 0,
+  "overrun": 7,
+  "homeDead": 59,
+  "homeWounded": 28
+ },
+ "hardcore | base+ring2 | savage10": {
+  "repelled": 13,
+  "fled": 1,
+  "breached": 0,
+  "overrun": 26,
+  "homeDead": 61,
+  "homeWounded": 31
+ },
+ "hardcore | base+ring2 | late-militia14": {
+  "repelled": 21,
+  "fled": 1,
+  "breached": 0,
+  "overrun": 18,
+  "homeDead": 68,
+  "homeWounded": 37
+ },
+ "hardcore | base+ring2 | late-savage18": {
+  "repelled": 15,
+  "fled": 0,
+  "breached": 0,
+  "overrun": 25,
+  "homeDead": 73,
+  "homeWounded": 28
+ },
+ "hardcore | base+ring2chain | looters6": {
+  "repelled": 22,
+  "fled": 17,
+  "breached": 0,
+  "overrun": 1,
+  "homeDead": 37,
+  "homeWounded": 21
+ },
+ "hardcore | base+ring2chain | gang8-hard": {
+  "repelled": 17,
+  "fled": 12,
+  "breached": 0,
+  "overrun": 11,
+  "homeDead": 47,
+  "homeWounded": 24
+ },
+ "hardcore | base+ring2chain | militia8": {
+  "repelled": 24,
+  "fled": 4,
+  "breached": 0,
+  "overrun": 12,
+  "homeDead": 58,
+  "homeWounded": 29
+ },
+ "hardcore | base+ring2chain | savage10": {
+  "repelled": 12,
+  "fled": 1,
+  "breached": 1,
+  "overrun": 26,
+  "homeDead": 64,
+  "homeWounded": 29
+ },
+ "hardcore | base+ring2chain | late-militia14": {
+  "repelled": 17,
+  "fled": 1,
+  "breached": 0,
+  "overrun": 22,
+  "homeDead": 69,
+  "homeWounded": 36
+ },
+ "hardcore | base+ring2chain | late-savage18": {
+  "repelled": 13,
+  "fled": 0,
+  "breached": 0,
+  "overrun": 27,
+  "homeDead": 73,
+  "homeWounded": 28
+ },
+ "hardcore | layered(all) | looters6": {
+  "repelled": 4,
+  "fled": 36,
+  "breached": 0,
+  "overrun": 0,
+  "homeDead": 50,
+  "homeWounded": 24
+ },
+ "hardcore | layered(all) | gang8-hard": {
+  "repelled": 3,
+  "fled": 37,
+  "breached": 0,
+  "overrun": 0,
+  "homeDead": 43,
+  "homeWounded": 28
+ },
+ "hardcore | layered(all) | militia8": {
+  "repelled": 12,
+  "fled": 25,
+  "breached": 1,
+  "overrun": 2,
+  "homeDead": 73,
+  "homeWounded": 46
+ },
+ "hardcore | layered(all) | savage10": {
+  "repelled": 9,
+  "fled": 26,
+  "breached": 1,
+  "overrun": 4,
+  "homeDead": 103,
+  "homeWounded": 62
+ },
+ "hardcore | layered(all) | late-militia14": {
+  "repelled": 18,
+  "fled": 4,
+  "breached": 0,
+  "overrun": 18,
+  "homeDead": 157,
+  "homeWounded": 90
+ },
+ "hardcore | layered(all) | late-savage18": {
+  "repelled": 5,
+  "fled": 2,
+  "breached": 0,
+  "overrun": 33,
+  "homeDead": 150,
+  "homeWounded": 110
+ }
+}

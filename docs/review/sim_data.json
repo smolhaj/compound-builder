@@ -1,0 +1,3572 @@
+{
+ "n_balance_all": 684,
+ "n_balance_hit": 538,
+ "n_long": 180,
+ "balance_cells": [
+  {
+   "diff": "cozy",
+   "style": "average",
+   "n": 37,
+   "wipe_pct": 0.0,
+   "wipe_se": 0.0,
+   "people_lost_pct": 0.6,
+   "wipe_day_med": null,
+   "causes": {
+    "taken": 1
+   },
+   "raided_pct": 62.2,
+   "first_raid_day_med": 94,
+   "cash_h365_med": 46668.0,
+   "cash_h0_med": 263156,
+   "food_at_hit_med": 658,
+   "food_min_med": 122,
+   "hungry_days_mean": 19.8,
+   "ms_med": 12211,
+   "card_bugs": 0,
+   "nothing_to_do_med": 68,
+   "quiet_med": 7
+  },
+  {
+   "diff": "cozy",
+   "style": "careful",
+   "n": 32,
+   "wipe_pct": 0.0,
+   "wipe_se": 0.0,
+   "people_lost_pct": 0.7,
+   "wipe_day_med": null,
+   "causes": {
+    "taken": 1
+   },
+   "raided_pct": 81.2,
+   "first_raid_day_med": 28.0,
+   "cash_h365_med": 44445,
+   "cash_h0_med": 70236.0,
+   "food_at_hit_med": 1344.5,
+   "food_min_med": 548.0,
+   "hungry_days_mean": 2.4,
+   "ms_med": 13809.0,
+   "card_bugs": 0,
+   "nothing_to_do_med": 25.0,
+   "quiet_med": 6.0
+  },
+  {
+   "diff": "cozy",
+   "style": "careless",
+   "n": 34,
+   "wipe_pct": 14.7,
+   "wipe_se": 6.1,
+   "people_lost_pct": 16.3,
+   "wipe_day_med": 297,
+   "causes": {
+    "hunger": 27
+   },
+   "raided_pct": 5.9,
+   "first_raid_day_med": 163.0,
+   "cash_h365_med": 750655,
+   "cash_h0_med": 533776.0,
+   "food_at_hit_med": 56.0,
+   "food_min_med": 0.0,
+   "hungry_days_mean": 198.1,
+   "ms_med": 8454.0,
+   "card_bugs": 0,
+   "nothing_to_do_med": 176.0,
+   "quiet_med": 8.5
+  },
+  {
+   "diff": "cozy",
+   "style": "passive",
+   "n": 29,
+   "wipe_pct": 0.0,
+   "wipe_se": 0.0,
+   "people_lost_pct": 0.0,
+   "wipe_day_med": null,
+   "causes": {},
+   "raided_pct": 24.1,
+   "first_raid_day_med": 270,
+   "cash_h365_med": 1202465,
+   "cash_h0_med": 399085,
+   "food_at_hit_med": 51.0,
+   "food_min_med": 0,
+   "hungry_days_mean": 216.9,
+   "ms_med": 20683,
+   "card_bugs": 0,
+   "nothing_to_do_med": 150,
+   "quiet_med": 6
+  },
+  {
+   "diff": "cozy",
+   "style": "walled",
+   "n": 33,
+   "wipe_pct": 0.0,
+   "wipe_se": 0.0,
+   "people_lost_pct": 2.0,
+   "wipe_day_med": null,
+   "causes": {
+    "old age": 1,
+    "taken": 2
+   },
+   "raided_pct": 93.9,
+   "first_raid_day_med": 33,
+   "cash_h365_med": 19256,
+   "cash_h0_med": 232201,
+   "food_at_hit_med": 1149,
+   "food_min_med": 744,
+   "hungry_days_mean": 0,
+   "ms_med": 24169,
+   "card_bugs": 0,
+   "nothing_to_do_med": 104,
+   "quiet_med": 7
+  },
+  {
+   "diff": "hardcore",
+   "style": "average",
+   "n": 39,
+   "wipe_pct": 74.4,
+   "wipe_se": 7.0,
+   "people_lost_pct": 68.2,
+   "wipe_day_med": 143,
+   "causes": {
+    "killed in a fight": 41,
+    "taken": 9,
+    "other": 19,
+    "wounds": 4,
+    "hunger": 16,
+    "cold": 1
+   },
+   "raided_pct": 46.2,
+   "first_raid_day_med": 109.0,
+   "cash_h365_med": 50079.5,
+   "cash_h0_med": 207558,
+   "food_at_hit_med": 463,
+   "food_min_med": 65,
+   "hungry_days_mean": 7.8,
+   "ms_med": 10227,
+   "card_bugs": 0,
+   "nothing_to_do_med": 113,
+   "quiet_med": 7
+  },
+  {
+   "diff": "hardcore",
+   "style": "careful",
+   "n": 36,
+   "wipe_pct": 52.8,
+   "wipe_se": 8.3,
+   "people_lost_pct": 55.9,
+   "wipe_day_med": 197,
+   "causes": {
+    "killed in a fight": 44,
+    "other": 25,
+    "taken": 4,
+    "hunger": 3,
+    "wounds": 3,
+    "cold": 1
+   },
+   "raided_pct": 52.8,
+   "first_raid_day_med": 149,
+   "cash_h365_med": -1,
+   "cash_h0_med": 59121.0,
+   "food_at_hit_med": 1210,
+   "food_min_med": 218.0,
+   "hungry_days_mean": 2.3,
+   "ms_med": 11170.0,
+   "card_bugs": 0,
+   "nothing_to_do_med": 23.5,
+   "quiet_med": 7.0
+  },
+  {
+   "diff": "hardcore",
+   "style": "careless",
+   "n": 39,
+   "wipe_pct": 79.5,
+   "wipe_se": 6.5,
+   "people_lost_pct": 59.9,
+   "wipe_day_med": 131,
+   "causes": {
+    "hunger": 62,
+    "killed in a fight": 29,
+    "taken": 3,
+    "wounds": 2,
+    "other": 28
+   },
+   "raided_pct": 23.1,
+   "first_raid_day_med": 191,
+   "cash_h365_med": 499909,
+   "cash_h0_med": 319051,
+   "food_at_hit_med": 45,
+   "food_min_med": 0,
+   "hungry_days_mean": 38.6,
+   "ms_med": 7827,
+   "card_bugs": 0,
+   "nothing_to_do_med": 178,
+   "quiet_med": 9
+  },
+  {
+   "diff": "hardcore",
+   "style": "passive",
+   "n": 39,
+   "wipe_pct": 92.3,
+   "wipe_se": 4.3,
+   "people_lost_pct": 91.2,
+   "wipe_day_med": 117.5,
+   "causes": {
+    "hunger": 65,
+    "killed in a fight": 19,
+    "other": 15,
+    "taken": 2,
+    "wounds": 2
+   },
+   "raided_pct": 20.5,
+   "first_raid_day_med": 50.0,
+   "cash_h365_med": -2,
+   "cash_h0_med": 84773,
+   "food_at_hit_med": 54.5,
+   "food_min_med": 0,
+   "hungry_days_mean": 44.1,
+   "ms_med": 13200,
+   "card_bugs": 0,
+   "nothing_to_do_med": 199,
+   "quiet_med": 6
+  },
+  {
+   "diff": "hardcore",
+   "style": "walled",
+   "n": 43,
+   "wipe_pct": 67.4,
+   "wipe_se": 7.1,
+   "people_lost_pct": 61.7,
+   "wipe_day_med": 214,
+   "causes": {
+    "killed in a fight": 59,
+    "other": 20,
+    "sickness": 1,
+    "taken": 2,
+    "wounds": 6,
+    "cold": 3,
+    "hunger": 4
+   },
+   "raided_pct": 90.7,
+   "first_raid_day_med": 133,
+   "cash_h365_med": 0,
+   "cash_h0_med": 50605,
+   "food_at_hit_med": 1062.5,
+   "food_min_med": 177,
+   "hungry_days_mean": 2.2,
+   "ms_med": 23137,
+   "card_bugs": 0,
+   "nothing_to_do_med": 75,
+   "quiet_med": 7
+  },
+  {
+   "diff": "standard",
+   "style": "average",
+   "n": 37,
+   "wipe_pct": 29.7,
+   "wipe_se": 7.5,
+   "people_lost_pct": 40.3,
+   "wipe_day_med": 267,
+   "causes": {
+    "wounds": 14,
+    "other": 5,
+    "killed in a fight": 27,
+    "hunger": 13,
+    "taken": 1
+   },
+   "raided_pct": 64.9,
+   "first_raid_day_med": 116.0,
+   "cash_h365_med": 14346,
+   "cash_h0_med": 223604,
+   "food_at_hit_med": 792,
+   "food_min_med": 31,
+   "hungry_days_mean": 12.3,
+   "ms_med": 12423,
+   "card_bugs": 0,
+   "nothing_to_do_med": 62,
+   "quiet_med": 8
+  },
+  {
+   "diff": "standard",
+   "style": "careful",
+   "n": 31,
+   "wipe_pct": 22.6,
+   "wipe_se": 7.5,
+   "people_lost_pct": 21.9,
+   "wipe_day_med": 255,
+   "causes": {
+    "killed in a fight": 15,
+    "other": 5,
+    "wounds": 4,
+    "cold": 4
+   },
+   "raided_pct": 80.6,
+   "first_raid_day_med": 80,
+   "cash_h365_med": 90556.0,
+   "cash_h0_med": 55438,
+   "food_at_hit_med": 1323.5,
+   "food_min_med": 151,
+   "hungry_days_mean": 2.9,
+   "ms_med": 12452,
+   "card_bugs": 0,
+   "nothing_to_do_med": 0,
+   "quiet_med": 7
+  },
+  {
+   "diff": "standard",
+   "style": "careless",
+   "n": 36,
+   "wipe_pct": 66.7,
+   "wipe_se": 7.9,
+   "people_lost_pct": 47.4,
+   "wipe_day_med": 137.0,
+   "causes": {
+    "hunger": 68,
+    "killed in a fight": 13,
+    "taken": 1,
+    "wounds": 1
+   },
+   "raided_pct": 11.1,
+   "first_raid_day_med": 178.5,
+   "cash_h365_med": 336330,
+   "cash_h0_med": 408408.0,
+   "food_at_hit_med": 44.5,
+   "food_min_med": 0.0,
+   "hungry_days_mean": 44.6,
+   "ms_med": 8757.0,
+   "card_bugs": 0,
+   "nothing_to_do_med": 170.0,
+   "quiet_med": 9.0
+  },
+  {
+   "diff": "standard",
+   "style": "passive",
+   "n": 38,
+   "wipe_pct": 94.7,
+   "wipe_se": 3.6,
+   "people_lost_pct": 92.2,
+   "wipe_day_med": 133.0,
+   "causes": {
+    "hunger": 77,
+    "killed in a fight": 6,
+    "cold": 3,
+    "other": 2,
+    "wounds": 2,
+    "thirst": 4
+   },
+   "raided_pct": 7.9,
+   "first_raid_day_med": 131,
+   "cash_h365_med": 472877,
+   "cash_h0_med": 159516.0,
+   "food_at_hit_med": 51,
+   "food_min_med": 0.0,
+   "hungry_days_mean": 53.9,
+   "ms_med": 16355.5,
+   "card_bugs": 0,
+   "nothing_to_do_med": 196.5,
+   "quiet_med": 6.0
+  },
+  {
+   "diff": "standard",
+   "style": "walled",
+   "n": 35,
+   "wipe_pct": 25.7,
+   "wipe_se": 7.4,
+   "people_lost_pct": 29.4,
+   "wipe_day_med": 227,
+   "causes": {
+    "killed in a fight": 19,
+    "wounds": 6,
+    "thirst": 4,
+    "other": 4,
+    "cold": 4,
+    "hunger": 5
+   },
+   "raided_pct": 88.6,
+   "first_raid_day_med": 67,
+   "cash_h365_med": 963594,
+   "cash_h0_med": 215660,
+   "food_at_hit_med": 986,
+   "food_min_med": 170,
+   "hungry_days_mean": 4.2,
+   "ms_med": 20078,
+   "card_bugs": 0,
+   "nothing_to_do_med": 95,
+   "quiet_med": 7
+  }
+ ],
+ "by_diff_competent": {
+  "cozy": {
+   "n": 102,
+   "wipe_pct": 0.0,
+   "se": 0.0,
+   "lost_pct": 1.1
+  },
+  "standard": {
+   "n": 103,
+   "wipe_pct": 26.2,
+   "se": 4.3,
+   "lost_pct": 31.0
+  },
+  "hardcore": {
+   "n": 118,
+   "wipe_pct": 65.3,
+   "se": 4.4,
+   "lost_pct": 61.8
+  }
+ },
+ "by_region": {
+  "appalachia": {
+   "standard": {
+    "n": 7,
+    "wipe_pct": 28.6,
+    "se": 17.1,
+    "lost_pct": 23.1
+   },
+   "hardcore": {
+    "n": 11,
+    "wipe_pct": 63.6,
+    "se": 14.5,
+    "lost_pct": 63.9
+   }
+  },
+  "desert": {
+   "standard": {
+    "n": 8,
+    "wipe_pct": 12.5,
+    "se": 11.7,
+    "lost_pct": 18.2
+   },
+   "hardcore": {
+    "n": 7,
+    "wipe_pct": 57.1,
+    "se": 18.7,
+    "lost_pct": 48.0
+   }
+  },
+  "hill_country": {
+   "standard": {
+    "n": 10,
+    "wipe_pct": 20.0,
+    "se": 12.6,
+    "lost_pct": 28.6
+   },
+   "hardcore": {
+    "n": 10,
+    "wipe_pct": 70.0,
+    "se": 14.5,
+    "lost_pct": 62.5
+   }
+  },
+  "mountain_west": {
+   "standard": {
+    "n": 9,
+    "wipe_pct": 33.3,
+    "se": 15.7,
+    "lost_pct": 26.2
+   },
+   "hardcore": {
+    "n": 10,
+    "wipe_pct": 70.0,
+    "se": 14.5,
+    "lost_pct": 70.6
+   }
+  },
+  "new_england": {
+   "standard": {
+    "n": 11,
+    "wipe_pct": 27.3,
+    "se": 13.4,
+    "lost_pct": 44.9
+   },
+   "hardcore": {
+    "n": 10,
+    "wipe_pct": 70.0,
+    "se": 14.5,
+    "lost_pct": 74.3
+   }
+  },
+  "north_woods": {
+   "standard": {
+    "n": 9,
+    "wipe_pct": 33.3,
+    "se": 15.7,
+    "lost_pct": 43.2
+   },
+   "hardcore": {
+    "n": 18,
+    "wipe_pct": 88.9,
+    "se": 7.4,
+    "lost_pct": 85.2
+   }
+  },
+  "ozarks": {
+   "standard": {
+    "n": 8,
+    "wipe_pct": 37.5,
+    "se": 17.1,
+    "lost_pct": 33.3
+   },
+   "hardcore": {
+    "n": 21,
+    "wipe_pct": 52.4,
+    "se": 10.9,
+    "lost_pct": 52.6
+   }
+  },
+  "plains": {
+   "standard": {
+    "n": 9,
+    "wipe_pct": 33.3,
+    "se": 15.7,
+    "lost_pct": 34.4
+   },
+   "hardcore": {
+    "n": 12,
+    "wipe_pct": 75.0,
+    "se": 12.5,
+    "lost_pct": 70.5
+   }
+  },
+  "pnw": {
+   "standard": {
+    "n": 12,
+    "wipe_pct": 8.3,
+    "se": 8.0,
+    "lost_pct": 16.0
+   },
+   "hardcore": {
+    "n": 9,
+    "wipe_pct": 55.6,
+    "se": 16.6,
+    "lost_pct": 52.5
+   }
+  },
+  "rust_belt": {
+   "standard": {
+    "n": 10,
+    "wipe_pct": 30.0,
+    "se": 14.5,
+    "lost_pct": 34.1
+   },
+   "hardcore": {
+    "n": 7,
+    "wipe_pct": 42.9,
+    "se": 18.7,
+    "lost_pct": 37.0
+   }
+  },
+  "upper_midwest": {
+   "standard": {
+    "n": 10,
+    "wipe_pct": 30.0,
+    "se": 14.5,
+    "lost_pct": 36.8
+   },
+   "hardcore": {
+    "n": 3,
+    "wipe_pct": 33.3,
+    "se": 27.2,
+    "lost_pct": 29.4
+   }
+  }
+ },
+ "by_disaster": {
+  "ash_winter": {
+   "n": 12,
+   "wipe_pct": 58.3,
+   "se": 14.2,
+   "lost_pct": 54.5
+  },
+  "asteroid": {
+   "n": 6,
+   "wipe_pct": 66.7,
+   "se": 19.2,
+   "lost_pct": 61.1
+  },
+  "bioweapon": {
+   "n": 16,
+   "wipe_pct": 50.0,
+   "se": 12.5,
+   "lost_pct": 53.8
+  },
+  "civil_war": {
+   "n": 6,
+   "wipe_pct": 66.7,
+   "se": 19.2,
+   "lost_pct": 64.7
+  },
+  "crop_blight": {
+   "n": 5,
+   "wipe_pct": 40.0,
+   "se": 21.9,
+   "lost_pct": 27.8
+  },
+  "cult_takeover": {
+   "n": 10,
+   "wipe_pct": 60.0,
+   "se": 15.5,
+   "lost_pct": 53.5
+  },
+  "cyberattack": {
+   "n": 0,
+   "wipe_pct": null,
+   "se": 0,
+   "lost_pct": null
+  },
+  "dam_flood": {
+   "n": 2,
+   "wipe_pct": 100.0,
+   "se": 0.0,
+   "lost_pct": 100.0
+  },
+  "drought": {
+   "n": 9,
+   "wipe_pct": 33.3,
+   "se": 15.7,
+   "lost_pct": 38.9
+  },
+  "emp": {
+   "n": 9,
+   "wipe_pct": 66.7,
+   "se": 15.7,
+   "lost_pct": 75.9
+  },
+  "financial": {
+   "n": 6,
+   "wipe_pct": 50.0,
+   "se": 20.4,
+   "lost_pct": 59.1
+  },
+  "global_famine": {
+   "n": 9,
+   "wipe_pct": 22.2,
+   "se": 13.9,
+   "lost_pct": 22.5
+  },
+  "grid_down": {
+   "n": 6,
+   "wipe_pct": 66.7,
+   "se": 19.2,
+   "lost_pct": 63.2
+  },
+  "ice_age": {
+   "n": 9,
+   "wipe_pct": 22.2,
+   "se": 13.9,
+   "lost_pct": 34.1
+  },
+  "invasion": {
+   "n": 3,
+   "wipe_pct": 100.0,
+   "se": 0.0,
+   "lost_pct": 100.0
+  },
+  "lawless": {
+   "n": 10,
+   "wipe_pct": 40.0,
+   "se": 15.5,
+   "lost_pct": 32.4
+  },
+  "livestock_plague": {
+   "n": 6,
+   "wipe_pct": 0.0,
+   "se": 0.0,
+   "lost_pct": 12.0
+  },
+  "mass_exodus": {
+   "n": 5,
+   "wipe_pct": 60.0,
+   "se": 21.9,
+   "lost_pct": 55.6
+  },
+  "mega_quake": {
+   "n": 0,
+   "wipe_pct": null,
+   "se": 0,
+   "lost_pct": null
+  },
+  "nuclear": {
+   "n": 7,
+   "wipe_pct": 57.1,
+   "se": 18.7,
+   "lost_pct": 65.4
+  },
+  "oil_shock": {
+   "n": 7,
+   "wipe_pct": 57.1,
+   "se": 18.7,
+   "lost_pct": 53.8
+  },
+  "pandemic": {
+   "n": 6,
+   "wipe_pct": 0.0,
+   "se": 0.0,
+   "lost_pct": 10.7
+  },
+  "reactor_meltdown": {
+   "n": 3,
+   "wipe_pct": 0.0,
+   "se": 0.0,
+   "lost_pct": 5.0
+  },
+  "runaway_heat": {
+   "n": 8,
+   "wipe_pct": 37.5,
+   "se": 17.1,
+   "lost_pct": 43.8
+  },
+  "satellite_loss": {
+   "n": 9,
+   "wipe_pct": 44.4,
+   "se": 16.6,
+   "lost_pct": 54.8
+  },
+  "solar_flare": {
+   "n": 5,
+   "wipe_pct": 60.0,
+   "se": 21.9,
+   "lost_pct": 50.0
+  },
+  "supervolcano": {
+   "n": 6,
+   "wipe_pct": 33.3,
+   "se": 19.2,
+   "lost_pct": 41.7
+  },
+  "unknown": {
+   "n": 16,
+   "wipe_pct": 75.0,
+   "se": 10.8,
+   "lost_pct": 74.6
+  },
+  "water_war": {
+   "n": 11,
+   "wipe_pct": 45.5,
+   "se": 15.0,
+   "lost_pct": 45.2
+  },
+  "wildfire": {
+   "n": 0,
+   "wipe_pct": null,
+   "se": 0,
+   "lost_pct": null
+  },
+  "zombies": {
+   "n": 14,
+   "wipe_pct": 28.6,
+   "se": 12.1,
+   "lost_pct": 25.0
+  }
+ },
+ "by_lifestyle": {
+  "fulltime": {
+   "n": 80,
+   "wipe_pct": 45.0,
+   "se": 5.6,
+   "lost_pct": 45.9
+  },
+  "independent": {
+   "n": 76,
+   "wipe_pct": 38.2,
+   "se": 5.6,
+   "lost_pct": 39.1
+  },
+  "weekend": {
+   "n": 65,
+   "wipe_pct": 60.0,
+   "se": 6.1,
+   "lost_pct": 58.3
+  }
+ },
+ "raid_results_by_diff": {
+  "cozy": {
+   "hide": 444,
+   "fled": 111,
+   "defend": 32,
+   "parley": 32,
+   "breached": 6,
+   "repelled": 35,
+   "overrun": 13
+  },
+  "standard": {
+   "hide": 630,
+   "fled": 90,
+   "repelled": 14,
+   "overrun": 22,
+   "parley": 9,
+   "breached": 10,
+   "defend": 15
+  },
+  "hardcore": {
+   "hide": 823,
+   "overrun": 24,
+   "fled": 10,
+   "repelled": 8,
+   "breached": 2,
+   "parley": 4,
+   "defend": 1
+  }
+ },
+ "hide_share_of_waves_pct": {
+  "cozy": 66.0,
+  "standard": 79.7,
+  "hardcore": 94.4
+ },
+ "deaths_per_raid_by_diff": {
+  "cozy": 0.05,
+  "standard": 0.09,
+  "hardcore": 0.08
+ },
+ "raid_results_by_wave": {
+  "1": {
+   "hide": 376,
+   "fled": 77,
+   "parley": 20,
+   "breached": 3,
+   "repelled": 13,
+   "defend": 7,
+   "overrun": 8
+  },
+  "2": {
+   "hide": 384,
+   "defend": 12,
+   "fled": 56,
+   "parley": 7,
+   "breached": 6,
+   "overrun": 9,
+   "repelled": 7
+  },
+  "3": {
+   "hide": 340,
+   "defend": 11,
+   "repelled": 13,
+   "fled": 37,
+   "overrun": 8,
+   "parley": 11,
+   "breached": 3
+  },
+  "4": {
+   "hide": 282,
+   "defend": 10,
+   "repelled": 13,
+   "fled": 25,
+   "parley": 3,
+   "overrun": 10,
+   "breached": 4
+  },
+  "5": {
+   "fled": 13,
+   "hide": 191,
+   "parley": 3,
+   "defend": 6,
+   "repelled": 7,
+   "overrun": 8,
+   "breached": 1
+  },
+  "6": {
+   "hide": 133,
+   "overrun": 4,
+   "defend": 1,
+   "repelled": 1,
+   "breached": 1,
+   "fled": 2
+  },
+  "7": {
+   "hide": 100,
+   "overrun": 8,
+   "repelled": 2,
+   "defend": 1
+  },
+  "8": {
+   "overrun": 4,
+   "hide": 91,
+   "repelled": 1,
+   "parley": 1,
+   "fled": 1
+  }
+ },
+ "wipe_by_end_alive_standard_hardcore": {
+  "0": [
+   232,
+   231
+  ],
+  "1": [
+   7,
+   0
+  ],
+  "2": [
+   8,
+   0
+  ],
+  "3": [
+   25,
+   0
+  ],
+  "4": [
+   53,
+   0
+  ],
+  "5": [
+   24,
+   0
+  ],
+  "6": [
+   9,
+   0
+  ],
+  "7": [
+   2,
+   0
+  ],
+  "8": [
+   3,
+   0
+  ],
+  "9": [
+   2,
+   0
+  ],
+  "10": [
+   2,
+   0
+  ],
+  "11": [
+   1,
+   0
+  ],
+  "12": [
+   1,
+   0
+  ],
+  "14": [
+   1,
+   0
+  ],
+  "15": [
+   1,
+   0
+  ],
+  "17": [
+   1,
+   0
+  ],
+  "18": [
+   1,
+   0
+  ]
+ },
+ "wipe_by_start_size_standard_hardcore": {
+  "4": [
+   373,
+   231
+  ]
+ },
+ "cash_trajectory_median_alive": {
+  "cozy": {
+   "d0": 460027.0,
+   "d30": 314414.5,
+   "d90": 257704.0,
+   "d180": 233894.5,
+   "d365": 146073.0,
+   "h0": 268621.5,
+   "h90": 253993.0,
+   "h180": 246488.5,
+   "h365": 68892.5
+  },
+  "standard": {
+   "d0": 376874.0,
+   "d30": 183323.5,
+   "d90": 168446.5,
+   "d180": 164906.5,
+   "d365": 87147.5,
+   "h0": 207252.5,
+   "h90": 170656.0,
+   "h180": 145610,
+   "h365": 240051.0
+  },
+  "hardcore": {
+   "d0": 224482.5,
+   "d30": 108799.5,
+   "d90": 57379.5,
+   "d180": 48027.5,
+   "d365": 24975.0,
+   "h0": 92309.5,
+   "h90": 66329.0,
+   "h180": 46694.5,
+   "h365": -0.5
+  }
+ },
+ "idle_cash": {
+  "cozy": {
+   "h365_over_250k_pct": 1.2
+  },
+  "standard": {
+   "h365_over_250k_pct": 4.4
+  },
+  "hardcore": {
+   "h365_over_250k_pct": 3.8
+  }
+ },
+ "stuck_or_bug": {
+  "games_with_card_bug": 0,
+  "examples": []
+ },
+ "ms_per_game_year": {
+  "median": 12458.5,
+  "p90": 32190
+ },
+ "ended_before_hit_pct": 21.3,
+ "long_cells": [
+  {
+   "diff": "cozy",
+   "style": "average",
+   "n": 15,
+   "surv_y1": {
+    "n": 15,
+    "pct": 100.0,
+    "se": 0.0
+   },
+   "surv_y3": {
+    "n": 15,
+    "pct": 100.0,
+    "se": 0.0
+   },
+   "surv_y5": {
+    "n": 15,
+    "pct": 86.7,
+    "se": 8.8
+   },
+   "surv_y10": {
+    "n": 15,
+    "pct": 80.0,
+    "se": 10.3
+   },
+   "surv_y20": {
+    "n": 4,
+    "pct": 75.0,
+    "se": 21.7
+   },
+   "wipe_year_med": 5.0,
+   "founded_pct": 0.0,
+   "established_pct": 20.0,
+   "max_stage": {
+    "homestead": 10,
+    "compound": 5
+   },
+   "gates_per_year_med": 31.7,
+   "cash_end_med": 1365,
+   "sold_per_year_med": 6281.9,
+   "ms_per_year_med": 29146.2
+  },
+  {
+   "diff": "cozy",
+   "style": "careful",
+   "n": 15,
+   "surv_y1": {
+    "n": 15,
+    "pct": 100.0,
+    "se": 0.0
+   },
+   "surv_y3": {
+    "n": 15,
+    "pct": 93.3,
+    "se": 6.4
+   },
+   "surv_y5": {
+    "n": 15,
+    "pct": 93.3,
+    "se": 6.4
+   },
+   "surv_y10": {
+    "n": 15,
+    "pct": 66.7,
+    "se": 12.2
+   },
+   "surv_y20": {
+    "n": 4,
+    "pct": 50.0,
+    "se": 25.0
+   },
+   "wipe_year_med": 7.7,
+   "founded_pct": 0.0,
+   "established_pct": 53.3,
+   "max_stage": {
+    "homestead": 11,
+    "compound": 4
+   },
+   "gates_per_year_med": 33.4,
+   "cash_end_med": 1851,
+   "sold_per_year_med": 6094.4,
+   "ms_per_year_med": 13763.2
+  },
+  {
+   "diff": "cozy",
+   "style": "careless",
+   "n": 15,
+   "surv_y1": {
+    "n": 15,
+    "pct": 93.3,
+    "se": 6.4
+   },
+   "surv_y3": {
+    "n": 15,
+    "pct": 53.3,
+    "se": 12.9
+   },
+   "surv_y5": {
+    "n": 15,
+    "pct": 40.0,
+    "se": 12.6
+   },
+   "surv_y10": {
+    "n": 15,
+    "pct": 40.0,
+    "se": 12.6
+   },
+   "surv_y20": {
+    "n": 4,
+    "pct": 75.0,
+    "se": 21.7
+   },
+   "wipe_year_med": 1.6,
+   "founded_pct": 0.0,
+   "established_pct": 0.0,
+   "max_stage": {
+    "homestead": 6,
+    "compound": 7,
+    "hamlet": 2
+   },
+   "gates_per_year_med": 25.9,
+   "cash_end_med": 476705,
+   "sold_per_year_med": 563.5,
+   "ms_per_year_med": 7836.3
+  },
+  {
+   "diff": "cozy",
+   "style": "walled",
+   "n": 15,
+   "surv_y1": {
+    "n": 15,
+    "pct": 100.0,
+    "se": 0.0
+   },
+   "surv_y3": {
+    "n": 15,
+    "pct": 66.7,
+    "se": 12.2
+   },
+   "surv_y5": {
+    "n": 15,
+    "pct": 66.7,
+    "se": 12.2
+   },
+   "surv_y10": {
+    "n": 15,
+    "pct": 66.7,
+    "se": 12.2
+   },
+   "surv_y20": {
+    "n": 4,
+    "pct": 25.0,
+    "se": 21.7
+   },
+   "wipe_year_med": 2.6,
+   "founded_pct": 0.0,
+   "established_pct": 20.0,
+   "max_stage": {
+    "compound": 2,
+    "homestead": 13
+   },
+   "gates_per_year_med": 45.5,
+   "cash_end_med": 114419,
+   "sold_per_year_med": 9755.6,
+   "ms_per_year_med": 69575.4
+  },
+  {
+   "diff": "hardcore",
+   "style": "average",
+   "n": 15,
+   "surv_y1": {
+    "n": 15,
+    "pct": 40.0,
+    "se": 12.6
+   },
+   "surv_y3": {
+    "n": 15,
+    "pct": 13.3,
+    "se": 8.8
+   },
+   "surv_y5": {
+    "n": 15,
+    "pct": 13.3,
+    "se": 8.8
+   },
+   "surv_y10": {
+    "n": 15,
+    "pct": 13.3,
+    "se": 8.8
+   },
+   "surv_y20": {
+    "n": 4,
+    "pct": 0.0,
+    "se": 0.0
+   },
+   "wipe_year_med": 0.7,
+   "founded_pct": 0.0,
+   "established_pct": 13.3,
+   "max_stage": {
+    "homestead": 12,
+    "compound": 3
+   },
+   "gates_per_year_med": 54.0,
+   "cash_end_med": 153814,
+   "sold_per_year_med": 12826.1,
+   "ms_per_year_med": 15543.4
+  },
+  {
+   "diff": "hardcore",
+   "style": "careful",
+   "n": 15,
+   "surv_y1": {
+    "n": 15,
+    "pct": 60.0,
+    "se": 12.6
+   },
+   "surv_y3": {
+    "n": 15,
+    "pct": 0.0,
+    "se": 0.0
+   },
+   "surv_y5": {
+    "n": 15,
+    "pct": 0.0,
+    "se": 0.0
+   },
+   "surv_y10": {
+    "n": 15,
+    "pct": 0.0,
+    "se": 0.0
+   },
+   "surv_y20": {
+    "n": 4,
+    "pct": 0.0,
+    "se": 0.0
+   },
+   "wipe_year_med": 1.0,
+   "founded_pct": 0.0,
+   "established_pct": 6.7,
+   "max_stage": {
+    "homestead": 14,
+    "compound": 1
+   },
+   "gates_per_year_med": 51.2,
+   "cash_end_med": 24059,
+   "sold_per_year_med": 12656.6,
+   "ms_per_year_med": 12752.0
+  },
+  {
+   "diff": "hardcore",
+   "style": "careless",
+   "n": 15,
+   "surv_y1": {
+    "n": 15,
+    "pct": 13.3,
+    "se": 8.8
+   },
+   "surv_y3": {
+    "n": 15,
+    "pct": 0.0,
+    "se": 0.0
+   },
+   "surv_y5": {
+    "n": 15,
+    "pct": 0.0,
+    "se": 0.0
+   },
+   "surv_y10": {
+    "n": 15,
+    "pct": 0.0,
+    "se": 0.0
+   },
+   "surv_y20": {
+    "n": 4,
+    "pct": 0.0,
+    "se": 0.0
+   },
+   "wipe_year_med": 0.4,
+   "founded_pct": 0.0,
+   "established_pct": 0.0,
+   "max_stage": {
+    "compound": 8,
+    "homestead": 7
+   },
+   "gates_per_year_med": 38.0,
+   "cash_end_med": 132397,
+   "sold_per_year_med": 2506.0,
+   "ms_per_year_med": 13210.0
+  },
+  {
+   "diff": "hardcore",
+   "style": "walled",
+   "n": 15,
+   "surv_y1": {
+    "n": 15,
+    "pct": 33.3,
+    "se": 12.2
+   },
+   "surv_y3": {
+    "n": 15,
+    "pct": 13.3,
+    "se": 8.8
+   },
+   "surv_y5": {
+    "n": 15,
+    "pct": 6.7,
+    "se": 6.4
+   },
+   "surv_y10": {
+    "n": 15,
+    "pct": 6.7,
+    "se": 6.4
+   },
+   "surv_y20": {
+    "n": 4,
+    "pct": 0.0,
+    "se": 0.0
+   },
+   "wipe_year_med": 0.7,
+   "founded_pct": 0.0,
+   "established_pct": 6.7,
+   "max_stage": {
+    "homestead": 15
+   },
+   "gates_per_year_med": 45.7,
+   "cash_end_med": 34676,
+   "sold_per_year_med": 9678.4,
+   "ms_per_year_med": 32961.0
+  },
+  {
+   "diff": "standard",
+   "style": "average",
+   "n": 15,
+   "surv_y1": {
+    "n": 15,
+    "pct": 60.0,
+    "se": 12.6
+   },
+   "surv_y3": {
+    "n": 15,
+    "pct": 13.3,
+    "se": 8.8
+   },
+   "surv_y5": {
+    "n": 15,
+    "pct": 13.3,
+    "se": 8.8
+   },
+   "surv_y10": {
+    "n": 15,
+    "pct": 13.3,
+    "se": 8.8
+   },
+   "surv_y20": {
+    "n": 4,
+    "pct": 0.0,
+    "se": 0.0
+   },
+   "wipe_year_med": 1.2,
+   "founded_pct": 0.0,
+   "established_pct": 20.0,
+   "max_stage": {
+    "homestead": 13,
+    "compound": 2
+   },
+   "gates_per_year_med": 37.2,
+   "cash_end_med": 271503,
+   "sold_per_year_med": 12348.3,
+   "ms_per_year_med": 16693.2
+  },
+  {
+   "diff": "standard",
+   "style": "careful",
+   "n": 15,
+   "surv_y1": {
+    "n": 15,
+    "pct": 86.7,
+    "se": 8.8
+   },
+   "surv_y3": {
+    "n": 15,
+    "pct": 26.7,
+    "se": 11.4
+   },
+   "surv_y5": {
+    "n": 15,
+    "pct": 26.7,
+    "se": 11.4
+   },
+   "surv_y10": {
+    "n": 15,
+    "pct": 26.7,
+    "se": 11.4
+   },
+   "surv_y20": {
+    "n": 4,
+    "pct": 0.0,
+    "se": 0.0
+   },
+   "wipe_year_med": 1.2,
+   "founded_pct": 0.0,
+   "established_pct": 13.3,
+   "max_stage": {
+    "homestead": 12,
+    "compound": 3
+   },
+   "gates_per_year_med": 38.6,
+   "cash_end_med": 6490,
+   "sold_per_year_med": 10590.9,
+   "ms_per_year_med": 23429.5
+  },
+  {
+   "diff": "standard",
+   "style": "careless",
+   "n": 15,
+   "surv_y1": {
+    "n": 15,
+    "pct": 26.7,
+    "se": 11.4
+   },
+   "surv_y3": {
+    "n": 15,
+    "pct": 6.7,
+    "se": 6.4
+   },
+   "surv_y5": {
+    "n": 15,
+    "pct": 6.7,
+    "se": 6.4
+   },
+   "surv_y10": {
+    "n": 15,
+    "pct": 6.7,
+    "se": 6.4
+   },
+   "surv_y20": {
+    "n": 4,
+    "pct": 0.0,
+    "se": 0.0
+   },
+   "wipe_year_med": 0.4,
+   "founded_pct": 0.0,
+   "established_pct": 0.0,
+   "max_stage": {
+    "homestead": 7,
+    "compound": 8
+   },
+   "gates_per_year_med": 27.3,
+   "cash_end_med": 321257,
+   "sold_per_year_med": 2123.4,
+   "ms_per_year_med": 11868.0
+  },
+  {
+   "diff": "standard",
+   "style": "walled",
+   "n": 15,
+   "surv_y1": {
+    "n": 15,
+    "pct": 80.0,
+    "se": 10.3
+   },
+   "surv_y3": {
+    "n": 15,
+    "pct": 33.3,
+    "se": 12.2
+   },
+   "surv_y5": {
+    "n": 15,
+    "pct": 33.3,
+    "se": 12.2
+   },
+   "surv_y10": {
+    "n": 15,
+    "pct": 33.3,
+    "se": 12.2
+   },
+   "surv_y20": {
+    "n": 4,
+    "pct": 25.0,
+    "se": 21.7
+   },
+   "wipe_year_med": 1.1,
+   "founded_pct": 0.0,
+   "established_pct": 26.7,
+   "max_stage": {
+    "compound": 2,
+    "homestead": 13
+   },
+   "gates_per_year_med": 38.4,
+   "cash_end_med": 22584,
+   "sold_per_year_med": 10986.9,
+   "ms_per_year_med": 42384.5
+  }
+ ],
+ "long_causes": {
+  "hunger": 266,
+  "killed in a fight": 139,
+  "other": 69,
+  "taken": 12,
+  "cold": 23,
+  "wounds": 32,
+  "old age": 3,
+  "thirst": 16,
+  "sickness": 1
+ },
+ "long_wipe_years": [
+  0.05,
+  0.14,
+  0.17,
+  0.25,
+  0.25,
+  0.27,
+  0.27,
+  0.27,
+  0.28,
+  0.29,
+  0.3,
+  0.3,
+  0.3,
+  0.31,
+  0.32,
+  0.33,
+  0.33,
+  0.35,
+  0.35,
+  0.36,
+  0.36,
+  0.36,
+  0.36,
+  0.39,
+  0.4,
+  0.41,
+  0.41,
+  0.5,
+  0.5,
+  0.5,
+  0.5,
+  0.51,
+  0.54,
+  0.56,
+  0.56,
+  0.57,
+  0.58,
+  0.59,
+  0.62,
+  0.63,
+  0.68,
+  0.69,
+  0.7,
+  0.71,
+  0.72,
+  0.72,
+  0.72,
+  0.73,
+  0.74,
+  0.76,
+  0.78,
+  0.82,
+  0.85,
+  0.86,
+  0.86,
+  0.88,
+  0.89,
+  0.91,
+  0.93,
+  0.96,
+  0.96,
+  1.01,
+  1.01,
+  1.02,
+  1.03,
+  1.03,
+  1.07,
+  1.07,
+  1.09,
+  1.09,
+  1.09,
+  1.09,
+  1.09,
+  1.09,
+  1.1,
+  1.1,
+  1.1,
+  1.1,
+  1.1,
+  1.11,
+  1.14,
+  1.16,
+  1.16,
+  1.19,
+  1.2,
+  1.21,
+  1.22,
+  1.23,
+  1.24,
+  1.28,
+  1.31,
+  1.32,
+  1.34,
+  1.37,
+  1.4,
+  1.43,
+  1.44,
+  1.56,
+  1.57,
+  1.59,
+  1.6,
+  1.73,
+  1.83,
+  1.84,
+  1.96,
+  2.09,
+  2.1,
+  2.19,
+  2.28,
+  2.38,
+  2.53,
+  2.54,
+  2.59,
+  2.67,
+  2.79,
+  2.93,
+  3.0,
+  3.15,
+  3.45,
+  4.04,
+  4.59,
+  4.97,
+  5.27,
+  6.72,
+  7.68,
+  7.84,
+  9.64
+ ],
+ "raids_by_stage": {
+  "homestead": {
+   "n": 488,
+   "dead_per_raid": 0.66,
+   "results": {
+    "overrun": 115,
+    "fled": 247,
+    "repelled": 90,
+    "breached": 36
+   },
+   "crew_size_med": 5.0
+  },
+  "compound": {
+   "n": 28,
+   "dead_per_raid": 3.89,
+   "results": {
+    "fled": 9,
+    "breached": 6,
+    "overrun": 11,
+    "repelled": 2
+   },
+   "crew_size_med": 5.0
+  }
+ },
+ "raids_by_wall_long": {
+  "none": {
+   "n": 22,
+   "dead_per_raid": 1.68,
+   "results": {
+    "fled": 11,
+    "breached": 5,
+    "overrun": 6
+   },
+   "food_days_at_hit_med": 38.0
+  },
+  "water_pipe+woven_wire": {
+   "n": 9,
+   "dead_per_raid": 0.67,
+   "results": {
+    "fled": 2,
+    "breached": 1,
+    "overrun": 3,
+    "repelled": 3
+   },
+   "food_days_at_hit_med": 349
+  },
+  "power_cable+water_pipe": {
+   "n": 74,
+   "dead_per_raid": 1.32,
+   "results": {
+    "overrun": 38,
+    "fled": 19,
+    "repelled": 11,
+    "breached": 6
+   },
+   "food_days_at_hit_med": 24.5
+  },
+  "chain_link+power_cable+water_pipe": {
+   "n": 3,
+   "dead_per_raid": 0.0,
+   "results": {
+    "fled": 3
+   },
+   "food_days_at_hit_med": 786
+  },
+  "power_cable+water_pipe+wrought_iron": {
+   "n": 18,
+   "dead_per_raid": 0.0,
+   "results": {
+    "repelled": 14,
+    "fled": 4
+   },
+   "food_days_at_hit_med": 1150.5
+  },
+  "water_pipe": {
+   "n": 17,
+   "dead_per_raid": 4.82,
+   "results": {
+    "overrun": 11,
+    "breached": 6
+   },
+   "food_days_at_hit_med": 0
+  },
+  "iron_barbed+power_cable+water_pipe": {
+   "n": 33,
+   "dead_per_raid": 0.0,
+   "results": {
+    "fled": 31,
+    "repelled": 2
+   },
+   "food_days_at_hit_med": 768
+  },
+  "power_cable+water_pipe+woven_wire": {
+   "n": 2,
+   "dead_per_raid": 0.0,
+   "results": {
+    "fled": 1,
+    "repelled": 1
+   },
+   "food_days_at_hit_med": 880.0
+  },
+  "water_pipe+wrought_iron": {
+   "n": 4,
+   "dead_per_raid": 0.25,
+   "results": {
+    "fled": 2,
+    "breached": 1,
+    "repelled": 1
+   },
+   "food_days_at_hit_med": 1027.0
+  },
+  "iron_barbed+water_pipe": {
+   "n": 3,
+   "dead_per_raid": 0.0,
+   "results": {
+    "fled": 3
+   },
+   "food_days_at_hit_med": 3559
+  }
+ },
+ "stage_years": {
+  "homestead": 357.6,
+  "compound": 70.0,
+  "hamlet": 3.7
+ },
+ "cards_per_year": {
+  "gate_cards_med": 38.9,
+  "weekly_asks_med": 243.5,
+  "famine_med": 1.8,
+  "small_med": 1.2,
+  "seasonal_med": 10.8,
+  "chain_med": 0.0
+ },
+ "governance": {
+  "games": 180,
+  "with_meeting": 0,
+  "with_forms": 2,
+  "tension_max_med": 0.0,
+  "tension_max_p90": 0,
+  "restless_max_med": 0.0,
+  "split_days_total": 0,
+  "departed_total": 0
+ },
+ "economy": {
+  "sold_total": 2356554,
+  "sold_per_year_med": 8312.5,
+  "routes_dropped_total": 730,
+  "games_with_sales_pct": 92.2
+ },
+ "long_errors": [],
+ "long_card_bugs": [
+  "money jumped $127,205 on day 7143",
+  "money jumped $135,508 on day 1128"
+ ],
+ "long_idle_cash": {
+  "over_250k_end_pct": 22.6
+ },
+ "long_yearly_means": {
+  "cozy": {
+   "1": {
+    "n": 57,
+    "cash_med": 71146,
+    "alive_mean": 4.68,
+    "food_med": 207,
+    "pop_mean": 5.8
+   },
+   "2": {
+    "n": 29,
+    "cash_med": 45040,
+    "alive_mean": 5.34,
+    "food_med": 68,
+    "pop_mean": 7.3
+   },
+   "3": {
+    "n": 19,
+    "cash_med": 10980,
+    "alive_mean": 5.05,
+    "food_med": 30,
+    "pop_mean": 7.9
+   },
+   "4": {
+    "n": 17,
+    "cash_med": 5752,
+    "alive_mean": 5,
+    "food_med": 0,
+    "pop_mean": 9.3
+   },
+   "5": {
+    "n": 13,
+    "cash_med": 942,
+    "alive_mean": 4.38,
+    "food_med": 2,
+    "pop_mean": 7.9
+   },
+   "6": {
+    "n": 12,
+    "cash_med": 742.5,
+    "alive_mean": 4.25,
+    "food_med": 6.0,
+    "pop_mean": 8.6
+   },
+   "7": {
+    "n": 9,
+    "cash_med": 470,
+    "alive_mean": 4.56,
+    "food_med": 0,
+    "pop_mean": 10.1
+   },
+   "8": {
+    "n": 7,
+    "cash_med": 4828,
+    "alive_mean": 5.14,
+    "food_med": 8,
+    "pop_mean": 12.3
+   },
+   "9": {
+    "n": 7,
+    "cash_med": 16642,
+    "alive_mean": 5.43,
+    "food_med": 30,
+    "pop_mean": 12.9
+   },
+   "10": {
+    "n": 5,
+    "cash_med": -1,
+    "alive_mean": 8,
+    "food_med": 28,
+    "pop_mean": 17.6
+   },
+   "11": {
+    "n": 4,
+    "cash_med": 44810.0,
+    "alive_mean": 8,
+    "food_med": 33.5,
+    "pop_mean": 21.5
+   },
+   "12": {
+    "n": 4,
+    "cash_med": 53583.5,
+    "alive_mean": 7.5,
+    "food_med": 31.5,
+    "pop_mean": 22.5
+   },
+   "13": {
+    "n": 4,
+    "cash_med": 59395.5,
+    "alive_mean": 7.75,
+    "food_med": 31.5,
+    "pop_mean": 24
+   },
+   "14": {
+    "n": 4,
+    "cash_med": 89880.0,
+    "alive_mean": 8.25,
+    "food_med": 36.5,
+    "pop_mean": 25.8
+   },
+   "15": {
+    "n": 4,
+    "cash_med": 89662.0,
+    "alive_mean": 8.5,
+    "food_med": 37.0,
+    "pop_mean": 27
+   },
+   "16": {
+    "n": 4,
+    "cash_med": 89123.0,
+    "alive_mean": 8.75,
+    "food_med": 35.0,
+    "pop_mean": 28
+   },
+   "17": {
+    "n": 4,
+    "cash_med": 85409.5,
+    "alive_mean": 9.25,
+    "food_med": 35.0,
+    "pop_mean": 29.5
+   },
+   "18": {
+    "n": 4,
+    "cash_med": 83384.5,
+    "alive_mean": 9.75,
+    "food_med": 34.5,
+    "pop_mean": 32.2
+   },
+   "19": {
+    "n": 4,
+    "cash_med": 78467.5,
+    "alive_mean": 10.25,
+    "food_med": 31.5,
+    "pop_mean": 33.2
+   }
+  },
+  "standard": {
+   "1": {
+    "n": 35,
+    "cash_med": 86716,
+    "alive_mean": 4.49,
+    "food_med": 167,
+    "pop_mean": 5.9
+   },
+   "2": {
+    "n": 8,
+    "cash_med": 226149.5,
+    "alive_mean": 4.5,
+    "food_med": 216.5,
+    "pop_mean": 9.1
+   }
+  },
+  "hardcore": {
+   "1": {
+    "n": 19,
+    "cash_med": 52909,
+    "alive_mean": 4.47,
+    "food_med": 86,
+    "pop_mean": 6.5
+   },
+   "2": {
+    "n": 2,
+    "cash_med": 9974.0,
+    "alive_mean": 4.5,
+    "food_med": 125.0,
+    "pop_mean": 8.5
+   },
+   "3": {
+    "n": 1,
+    "cash_med": -1,
+    "alive_mean": 4,
+    "food_med": 141,
+    "pop_mean": 4
+   }
+  }
+ },
+ "goals": {
+  "games_20y": 48,
+  "alive_at_12": 10,
+  "established_among_alive12": 5,
+  "alive_at_20": 10,
+  "founded_among_alive20": 0,
+  "established_all_10y_games_pct": 12.1,
+  "established_year_med": -1.5,
+  "founded_year_med": null
+ },
+ "long_by_region_noncozy_competent": {
+  "appalachia": {
+   "n": 6,
+   "surv_y3_pct": 16.7,
+   "surv_y10_pct": 16.7
+  },
+  "desert": {
+   "n": 6,
+   "surv_y3_pct": 16.7,
+   "surv_y10_pct": 16.7
+  },
+  "hill_country": {
+   "n": 12,
+   "surv_y3_pct": 8.3,
+   "surv_y10_pct": 8.3
+  },
+  "mountain_west": {
+   "n": 6,
+   "surv_y3_pct": 16.7,
+   "surv_y10_pct": 16.7
+  },
+  "new_england": {
+   "n": 12,
+   "surv_y3_pct": 16.7,
+   "surv_y10_pct": 16.7
+  },
+  "north_woods": {
+   "n": 6,
+   "surv_y3_pct": 0.0,
+   "surv_y10_pct": 0.0
+  },
+  "ozarks": {
+   "n": 12,
+   "surv_y3_pct": 16.7,
+   "surv_y10_pct": 16.7
+  },
+  "plains": {
+   "n": 6,
+   "surv_y3_pct": 33.3,
+   "surv_y10_pct": 33.3
+  },
+  "pnw": {
+   "n": 6,
+   "surv_y3_pct": 16.7,
+   "surv_y10_pct": 16.7
+  },
+  "rust_belt": {
+   "n": 6,
+   "surv_y3_pct": 0.0,
+   "surv_y10_pct": 0.0
+  },
+  "upper_midwest": {
+   "n": 12,
+   "surv_y3_pct": 33.3,
+   "surv_y10_pct": 25.0
+  }
+ },
+ "long_by_diff": {
+  "cozy": {
+   "1": 98.3,
+   "3": 78.3,
+   "5": 71.7,
+   "10": 63.3
+  },
+  "standard": {
+   "1": 63.3,
+   "3": 20.0,
+   "5": 20.0,
+   "10": 20.0
+  },
+  "hardcore": {
+   "1": 36.7,
+   "3": 6.7,
+   "5": 5.0,
+   "10": 5.0
+  }
+ },
+ "sim_cost": {
+  "ms_per_game_year_median": 19365.5,
+  "ms_per_game_year_p90": 75098.3,
+  "total_game_years": 359,
+  "total_s": 7565
+ },
+ "hunger": {
+  "hungry_days_per_year_med": 0.0,
+  "hunger_deaths": 266,
+  "famine_cards_per_game_med": 2.0,
+  "levers_taken_total": 571,
+  "famine_seen_total": 746
+ },
+ "hunger_by_style": {
+  "careless": {
+   "hungry_days_per_year_med": 94.0,
+   "hunger_death_share": null
+  },
+  "average": {
+   "hungry_days_per_year_med": 0.0,
+   "hunger_death_share": null
+  },
+  "careful": {
+   "hungry_days_per_year_med": 0.0,
+   "hunger_death_share": null
+  },
+  "walled": {
+   "hungry_days_per_year_med": 0.0,
+   "hunger_death_share": null
+  }
+ },
+ "raid_matrix_synthetic": {
+  "cozy": {
+   "bare": {
+    "looters6": {
+     "held_pct": 0.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 100.0,
+     "home_dead_per_raid": 0.23,
+     "n": 40
+    },
+    "gang8-hard": {
+     "held_pct": 0.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 100.0,
+     "home_dead_per_raid": 1.9,
+     "n": 40
+    },
+    "militia8": {
+     "held_pct": 0.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 100.0,
+     "home_dead_per_raid": 1.2,
+     "n": 40
+    },
+    "savage10": {
+     "held_pct": 0.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 100.0,
+     "home_dead_per_raid": 2.42,
+     "n": 40
+    },
+    "late-militia14": {
+     "held_pct": 0.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 100.0,
+     "home_dead_per_raid": 1.73,
+     "n": 40
+    },
+    "late-savage18": {
+     "held_pct": 0.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 100.0,
+     "home_dead_per_raid": 2.67,
+     "n": 40
+    }
+   },
+   "armed": {
+    "looters6": {
+     "held_pct": 87.5,
+     "breached_pct": 2.5,
+     "overrun_pct": 10.0,
+     "home_dead_per_raid": 0.03,
+     "n": 40
+    },
+    "gang8-hard": {
+     "held_pct": 52.5,
+     "breached_pct": 10.0,
+     "overrun_pct": 37.5,
+     "home_dead_per_raid": 0.95,
+     "n": 40
+    },
+    "militia8": {
+     "held_pct": 37.5,
+     "breached_pct": 7.5,
+     "overrun_pct": 55.0,
+     "home_dead_per_raid": 0.7,
+     "n": 40
+    },
+    "savage10": {
+     "held_pct": 15.0,
+     "breached_pct": 17.5,
+     "overrun_pct": 67.5,
+     "home_dead_per_raid": 2.15,
+     "n": 40
+    },
+    "late-militia14": {
+     "held_pct": 0.0,
+     "breached_pct": 2.5,
+     "overrun_pct": 97.5,
+     "home_dead_per_raid": 1.6,
+     "n": 40
+    },
+    "late-savage18": {
+     "held_pct": 0.0,
+     "breached_pct": 2.5,
+     "overrun_pct": 97.5,
+     "home_dead_per_raid": 2.6,
+     "n": 40
+    }
+   },
+   "armed+chainlink": {
+    "looters6": {
+     "held_pct": 100.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 0.0,
+     "home_dead_per_raid": 0.03,
+     "n": 40
+    },
+    "gang8-hard": {
+     "held_pct": 65.0,
+     "breached_pct": 17.5,
+     "overrun_pct": 17.5,
+     "home_dead_per_raid": 0.5,
+     "n": 40
+    },
+    "militia8": {
+     "held_pct": 50.0,
+     "breached_pct": 20.0,
+     "overrun_pct": 30.0,
+     "home_dead_per_raid": 0.62,
+     "n": 40
+    },
+    "savage10": {
+     "held_pct": 32.5,
+     "breached_pct": 40.0,
+     "overrun_pct": 27.5,
+     "home_dead_per_raid": 0.78,
+     "n": 40
+    },
+    "late-militia14": {
+     "held_pct": 2.5,
+     "breached_pct": 20.0,
+     "overrun_pct": 77.5,
+     "home_dead_per_raid": 1.43,
+     "n": 40
+    },
+    "late-savage18": {
+     "held_pct": 0.0,
+     "breached_pct": 10.0,
+     "overrun_pct": 90.0,
+     "home_dead_per_raid": 1.68,
+     "n": 40
+    }
+   },
+   "armed+container": {
+    "looters6": {
+     "held_pct": 100.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 0.0,
+     "home_dead_per_raid": 0.03,
+     "n": 40
+    },
+    "gang8-hard": {
+     "held_pct": 72.5,
+     "breached_pct": 15.0,
+     "overrun_pct": 12.5,
+     "home_dead_per_raid": 0.38,
+     "n": 40
+    },
+    "militia8": {
+     "held_pct": 65.0,
+     "breached_pct": 12.5,
+     "overrun_pct": 22.5,
+     "home_dead_per_raid": 0.4,
+     "n": 40
+    },
+    "savage10": {
+     "held_pct": 52.5,
+     "breached_pct": 22.5,
+     "overrun_pct": 25.0,
+     "home_dead_per_raid": 0.57,
+     "n": 40
+    },
+    "late-militia14": {
+     "held_pct": 10.0,
+     "breached_pct": 22.5,
+     "overrun_pct": 67.5,
+     "home_dead_per_raid": 1.4,
+     "n": 40
+    },
+    "late-savage18": {
+     "held_pct": 10.0,
+     "breached_pct": 10.0,
+     "overrun_pct": 80.0,
+     "home_dead_per_raid": 1.68,
+     "n": 40
+    }
+   },
+   "armed+container+tower": {
+    "looters6": {
+     "held_pct": 100.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 0.0,
+     "home_dead_per_raid": 0.03,
+     "n": 40
+    },
+    "gang8-hard": {
+     "held_pct": 82.5,
+     "breached_pct": 7.5,
+     "overrun_pct": 10.0,
+     "home_dead_per_raid": 0.3,
+     "n": 40
+    },
+    "militia8": {
+     "held_pct": 77.5,
+     "breached_pct": 2.5,
+     "overrun_pct": 20.0,
+     "home_dead_per_raid": 0.55,
+     "n": 40
+    },
+    "savage10": {
+     "held_pct": 62.5,
+     "breached_pct": 10.0,
+     "overrun_pct": 27.5,
+     "home_dead_per_raid": 0.65,
+     "n": 40
+    },
+    "late-militia14": {
+     "held_pct": 42.5,
+     "breached_pct": 2.5,
+     "overrun_pct": 55.0,
+     "home_dead_per_raid": 1.18,
+     "n": 40
+    },
+    "late-savage18": {
+     "held_pct": 12.5,
+     "breached_pct": 5.0,
+     "overrun_pct": 82.5,
+     "home_dead_per_raid": 1.5,
+     "n": 40
+    }
+   },
+   "base+tower2": {
+    "looters6": {
+     "held_pct": 97.5,
+     "breached_pct": 0.0,
+     "overrun_pct": 2.5,
+     "home_dead_per_raid": 0.03,
+     "n": 40
+    },
+    "gang8-hard": {
+     "held_pct": 97.5,
+     "breached_pct": 2.5,
+     "overrun_pct": 0.0,
+     "home_dead_per_raid": 0.07,
+     "n": 40
+    },
+    "militia8": {
+     "held_pct": 90.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 10.0,
+     "home_dead_per_raid": 0.2,
+     "n": 40
+    },
+    "savage10": {
+     "held_pct": 70.0,
+     "breached_pct": 17.5,
+     "overrun_pct": 12.5,
+     "home_dead_per_raid": 0.35,
+     "n": 40
+    },
+    "late-militia14": {
+     "held_pct": 60.0,
+     "breached_pct": 7.5,
+     "overrun_pct": 32.5,
+     "home_dead_per_raid": 0.68,
+     "n": 40
+    },
+    "late-savage18": {
+     "held_pct": 15.0,
+     "breached_pct": 7.5,
+     "overrun_pct": 77.5,
+     "home_dead_per_raid": 1.1,
+     "n": 40
+    }
+   },
+   "base+dogs": {
+    "looters6": {
+     "held_pct": 100.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 0.0,
+     "home_dead_per_raid": 0.07,
+     "n": 40
+    },
+    "gang8-hard": {
+     "held_pct": 87.5,
+     "breached_pct": 5.0,
+     "overrun_pct": 7.5,
+     "home_dead_per_raid": 0.3,
+     "n": 40
+    },
+    "militia8": {
+     "held_pct": 95.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 5.0,
+     "home_dead_per_raid": 0.38,
+     "n": 40
+    },
+    "savage10": {
+     "held_pct": 87.5,
+     "breached_pct": 5.0,
+     "overrun_pct": 7.5,
+     "home_dead_per_raid": 0.42,
+     "n": 40
+    },
+    "late-militia14": {
+     "held_pct": 65.0,
+     "breached_pct": 5.0,
+     "overrun_pct": 30.0,
+     "home_dead_per_raid": 0.97,
+     "n": 40
+    },
+    "late-savage18": {
+     "held_pct": 32.5,
+     "breached_pct": 5.0,
+     "overrun_pct": 62.5,
+     "home_dead_per_raid": 1.35,
+     "n": 40
+    }
+   },
+   "base+guards3": {
+    "looters6": {
+     "held_pct": 100.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 0.0,
+     "home_dead_per_raid": 0.0,
+     "n": 40
+    },
+    "gang8-hard": {
+     "held_pct": 97.5,
+     "breached_pct": 2.5,
+     "overrun_pct": 0.0,
+     "home_dead_per_raid": 0.17,
+     "n": 40
+    },
+    "militia8": {
+     "held_pct": 95.0,
+     "breached_pct": 5.0,
+     "overrun_pct": 0.0,
+     "home_dead_per_raid": 0.4,
+     "n": 40
+    },
+    "savage10": {
+     "held_pct": 95.0,
+     "breached_pct": 5.0,
+     "overrun_pct": 0.0,
+     "home_dead_per_raid": 0.38,
+     "n": 40
+    },
+    "late-militia14": {
+     "held_pct": 30.0,
+     "breached_pct": 47.5,
+     "overrun_pct": 22.5,
+     "home_dead_per_raid": 1.88,
+     "n": 40
+    },
+    "late-savage18": {
+     "held_pct": 10.0,
+     "breached_pct": 62.5,
+     "overrun_pct": 27.5,
+     "home_dead_per_raid": 2.67,
+     "n": 40
+    }
+   },
+   "base+ring2": {
+    "looters6": {
+     "held_pct": 100.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 0.0,
+     "home_dead_per_raid": 0.03,
+     "n": 40
+    },
+    "gang8-hard": {
+     "held_pct": 97.5,
+     "breached_pct": 0.0,
+     "overrun_pct": 2.5,
+     "home_dead_per_raid": 0.23,
+     "n": 40
+    },
+    "militia8": {
+     "held_pct": 92.5,
+     "breached_pct": 0.0,
+     "overrun_pct": 7.5,
+     "home_dead_per_raid": 0.45,
+     "n": 40
+    },
+    "savage10": {
+     "held_pct": 75.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 25.0,
+     "home_dead_per_raid": 0.42,
+     "n": 40
+    },
+    "late-militia14": {
+     "held_pct": 80.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 20.0,
+     "home_dead_per_raid": 0.88,
+     "n": 40
+    },
+    "late-savage18": {
+     "held_pct": 30.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 70.0,
+     "home_dead_per_raid": 0.82,
+     "n": 40
+    }
+   },
+   "base+ring2chain": {
+    "looters6": {
+     "held_pct": 100.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 0.0,
+     "home_dead_per_raid": 0.03,
+     "n": 40
+    },
+    "gang8-hard": {
+     "held_pct": 90.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 10.0,
+     "home_dead_per_raid": 0.23,
+     "n": 40
+    },
+    "militia8": {
+     "held_pct": 95.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 5.0,
+     "home_dead_per_raid": 0.45,
+     "n": 40
+    },
+    "savage10": {
+     "held_pct": 82.5,
+     "breached_pct": 0.0,
+     "overrun_pct": 17.5,
+     "home_dead_per_raid": 0.47,
+     "n": 40
+    },
+    "late-militia14": {
+     "held_pct": 62.5,
+     "breached_pct": 0.0,
+     "overrun_pct": 37.5,
+     "home_dead_per_raid": 0.88,
+     "n": 40
+    },
+    "late-savage18": {
+     "held_pct": 27.5,
+     "breached_pct": 0.0,
+     "overrun_pct": 72.5,
+     "home_dead_per_raid": 0.8,
+     "n": 40
+    }
+   },
+   "layered(all)": {
+    "looters6": {
+     "held_pct": 100.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 0.0,
+     "home_dead_per_raid": 0.0,
+     "n": 40
+    },
+    "gang8-hard": {
+     "held_pct": 100.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 0.0,
+     "home_dead_per_raid": 0.05,
+     "n": 40
+    },
+    "militia8": {
+     "held_pct": 100.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 0.0,
+     "home_dead_per_raid": 0.1,
+     "n": 40
+    },
+    "savage10": {
+     "held_pct": 100.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 0.0,
+     "home_dead_per_raid": 0.07,
+     "n": 40
+    },
+    "late-militia14": {
+     "held_pct": 90.0,
+     "breached_pct": 5.0,
+     "overrun_pct": 5.0,
+     "home_dead_per_raid": 0.53,
+     "n": 40
+    },
+    "late-savage18": {
+     "held_pct": 85.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 15.0,
+     "home_dead_per_raid": 0.45,
+     "n": 40
+    }
+   }
+  },
+  "standard": {
+   "bare": {
+    "looters6": {
+     "held_pct": 0.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 100.0,
+     "home_dead_per_raid": 1.15,
+     "n": 40
+    },
+    "gang8-hard": {
+     "held_pct": 0.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 100.0,
+     "home_dead_per_raid": 2.1,
+     "n": 40
+    },
+    "militia8": {
+     "held_pct": 0.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 100.0,
+     "home_dead_per_raid": 1.62,
+     "n": 40
+    },
+    "savage10": {
+     "held_pct": 0.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 100.0,
+     "home_dead_per_raid": 2.8,
+     "n": 40
+    },
+    "late-militia14": {
+     "held_pct": 0.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 100.0,
+     "home_dead_per_raid": 1.77,
+     "n": 40
+    },
+    "late-savage18": {
+     "held_pct": 0.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 100.0,
+     "home_dead_per_raid": 2.48,
+     "n": 40
+    }
+   },
+   "armed": {
+    "looters6": {
+     "held_pct": 45.0,
+     "breached_pct": 5.0,
+     "overrun_pct": 50.0,
+     "home_dead_per_raid": 0.97,
+     "n": 40
+    },
+    "gang8-hard": {
+     "held_pct": 40.0,
+     "breached_pct": 5.0,
+     "overrun_pct": 55.0,
+     "home_dead_per_raid": 1.35,
+     "n": 40
+    },
+    "militia8": {
+     "held_pct": 25.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 75.0,
+     "home_dead_per_raid": 1.32,
+     "n": 40
+    },
+    "savage10": {
+     "held_pct": 0.0,
+     "breached_pct": 7.5,
+     "overrun_pct": 92.5,
+     "home_dead_per_raid": 2.65,
+     "n": 40
+    },
+    "late-militia14": {
+     "held_pct": 0.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 100.0,
+     "home_dead_per_raid": 1.88,
+     "n": 40
+    },
+    "late-savage18": {
+     "held_pct": 0.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 100.0,
+     "home_dead_per_raid": 2.55,
+     "n": 40
+    }
+   },
+   "armed+chainlink": {
+    "looters6": {
+     "held_pct": 57.5,
+     "breached_pct": 12.5,
+     "overrun_pct": 30.0,
+     "home_dead_per_raid": 0.68,
+     "n": 40
+    },
+    "gang8-hard": {
+     "held_pct": 30.0,
+     "breached_pct": 25.0,
+     "overrun_pct": 45.0,
+     "home_dead_per_raid": 1.18,
+     "n": 40
+    },
+    "militia8": {
+     "held_pct": 27.5,
+     "breached_pct": 22.5,
+     "overrun_pct": 50.0,
+     "home_dead_per_raid": 1.25,
+     "n": 40
+    },
+    "savage10": {
+     "held_pct": 5.0,
+     "breached_pct": 25.0,
+     "overrun_pct": 70.0,
+     "home_dead_per_raid": 1.73,
+     "n": 40
+    },
+    "late-militia14": {
+     "held_pct": 0.0,
+     "breached_pct": 2.5,
+     "overrun_pct": 97.5,
+     "home_dead_per_raid": 1.98,
+     "n": 40
+    },
+    "late-savage18": {
+     "held_pct": 0.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 100.0,
+     "home_dead_per_raid": 1.98,
+     "n": 40
+    }
+   },
+   "armed+container": {
+    "looters6": {
+     "held_pct": 75.0,
+     "breached_pct": 5.0,
+     "overrun_pct": 20.0,
+     "home_dead_per_raid": 0.53,
+     "n": 40
+    },
+    "gang8-hard": {
+     "held_pct": 52.5,
+     "breached_pct": 17.5,
+     "overrun_pct": 30.0,
+     "home_dead_per_raid": 1.05,
+     "n": 40
+    },
+    "militia8": {
+     "held_pct": 42.5,
+     "breached_pct": 7.5,
+     "overrun_pct": 50.0,
+     "home_dead_per_raid": 1.32,
+     "n": 40
+    },
+    "savage10": {
+     "held_pct": 15.0,
+     "breached_pct": 22.5,
+     "overrun_pct": 62.5,
+     "home_dead_per_raid": 1.52,
+     "n": 40
+    },
+    "late-militia14": {
+     "held_pct": 7.5,
+     "breached_pct": 2.5,
+     "overrun_pct": 90.0,
+     "home_dead_per_raid": 1.68,
+     "n": 40
+    },
+    "late-savage18": {
+     "held_pct": 0.0,
+     "breached_pct": 2.5,
+     "overrun_pct": 97.5,
+     "home_dead_per_raid": 1.95,
+     "n": 40
+    }
+   },
+   "armed+container+tower": {
+    "looters6": {
+     "held_pct": 87.5,
+     "breached_pct": 2.5,
+     "overrun_pct": 10.0,
+     "home_dead_per_raid": 0.68,
+     "n": 40
+    },
+    "gang8-hard": {
+     "held_pct": 82.5,
+     "breached_pct": 5.0,
+     "overrun_pct": 12.5,
+     "home_dead_per_raid": 0.68,
+     "n": 40
+    },
+    "militia8": {
+     "held_pct": 62.5,
+     "breached_pct": 5.0,
+     "overrun_pct": 32.5,
+     "home_dead_per_raid": 0.9,
+     "n": 40
+    },
+    "savage10": {
+     "held_pct": 37.5,
+     "breached_pct": 7.5,
+     "overrun_pct": 55.0,
+     "home_dead_per_raid": 1.38,
+     "n": 40
+    },
+    "late-militia14": {
+     "held_pct": 15.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 85.0,
+     "home_dead_per_raid": 1.8,
+     "n": 40
+    },
+    "late-savage18": {
+     "held_pct": 10.0,
+     "breached_pct": 2.5,
+     "overrun_pct": 87.5,
+     "home_dead_per_raid": 1.88,
+     "n": 40
+    }
+   },
+   "base+tower2": {
+    "looters6": {
+     "held_pct": 85.0,
+     "breached_pct": 5.0,
+     "overrun_pct": 10.0,
+     "home_dead_per_raid": 0.4,
+     "n": 40
+    },
+    "gang8-hard": {
+     "held_pct": 87.5,
+     "breached_pct": 7.5,
+     "overrun_pct": 5.0,
+     "home_dead_per_raid": 0.5,
+     "n": 40
+    },
+    "militia8": {
+     "held_pct": 77.5,
+     "breached_pct": 5.0,
+     "overrun_pct": 17.5,
+     "home_dead_per_raid": 0.85,
+     "n": 40
+    },
+    "savage10": {
+     "held_pct": 52.5,
+     "breached_pct": 20.0,
+     "overrun_pct": 27.5,
+     "home_dead_per_raid": 1.12,
+     "n": 40
+    },
+    "late-militia14": {
+     "held_pct": 30.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 70.0,
+     "home_dead_per_raid": 1.43,
+     "n": 40
+    },
+    "late-savage18": {
+     "held_pct": 15.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 85.0,
+     "home_dead_per_raid": 1.43,
+     "n": 40
+    }
+   },
+   "base+dogs": {
+    "looters6": {
+     "held_pct": 92.5,
+     "breached_pct": 2.5,
+     "overrun_pct": 5.0,
+     "home_dead_per_raid": 0.55,
+     "n": 40
+    },
+    "gang8-hard": {
+     "held_pct": 85.0,
+     "breached_pct": 2.5,
+     "overrun_pct": 12.5,
+     "home_dead_per_raid": 0.75,
+     "n": 40
+    },
+    "militia8": {
+     "held_pct": 80.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 20.0,
+     "home_dead_per_raid": 0.97,
+     "n": 40
+    },
+    "savage10": {
+     "held_pct": 52.5,
+     "breached_pct": 7.5,
+     "overrun_pct": 40.0,
+     "home_dead_per_raid": 1.07,
+     "n": 40
+    },
+    "late-militia14": {
+     "held_pct": 42.5,
+     "breached_pct": 0.0,
+     "overrun_pct": 57.5,
+     "home_dead_per_raid": 1.65,
+     "n": 40
+    },
+    "late-savage18": {
+     "held_pct": 15.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 85.0,
+     "home_dead_per_raid": 1.88,
+     "n": 40
+    }
+   },
+   "base+guards3": {
+    "looters6": {
+     "held_pct": 97.5,
+     "breached_pct": 0.0,
+     "overrun_pct": 2.5,
+     "home_dead_per_raid": 0.53,
+     "n": 40
+    },
+    "gang8-hard": {
+     "held_pct": 90.0,
+     "breached_pct": 10.0,
+     "overrun_pct": 0.0,
+     "home_dead_per_raid": 0.6,
+     "n": 40
+    },
+    "militia8": {
+     "held_pct": 80.0,
+     "breached_pct": 7.5,
+     "overrun_pct": 12.5,
+     "home_dead_per_raid": 1.27,
+     "n": 40
+    },
+    "savage10": {
+     "held_pct": 70.0,
+     "breached_pct": 15.0,
+     "overrun_pct": 15.0,
+     "home_dead_per_raid": 1.75,
+     "n": 40
+    },
+    "late-militia14": {
+     "held_pct": 27.5,
+     "breached_pct": 25.0,
+     "overrun_pct": 47.5,
+     "home_dead_per_raid": 3.4,
+     "n": 40
+    },
+    "late-savage18": {
+     "held_pct": 2.5,
+     "breached_pct": 17.5,
+     "overrun_pct": 80.0,
+     "home_dead_per_raid": 4.12,
+     "n": 40
+    }
+   },
+   "base+ring2": {
+    "looters6": {
+     "held_pct": 90.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 10.0,
+     "home_dead_per_raid": 0.65,
+     "n": 40
+    },
+    "gang8-hard": {
+     "held_pct": 92.5,
+     "breached_pct": 0.0,
+     "overrun_pct": 7.5,
+     "home_dead_per_raid": 0.65,
+     "n": 40
+    },
+    "militia8": {
+     "held_pct": 85.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 15.0,
+     "home_dead_per_raid": 0.75,
+     "n": 40
+    },
+    "savage10": {
+     "held_pct": 52.5,
+     "breached_pct": 0.0,
+     "overrun_pct": 47.5,
+     "home_dead_per_raid": 1.2,
+     "n": 40
+    },
+    "late-militia14": {
+     "held_pct": 55.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 45.0,
+     "home_dead_per_raid": 1.55,
+     "n": 40
+    },
+    "late-savage18": {
+     "held_pct": 15.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 85.0,
+     "home_dead_per_raid": 1.65,
+     "n": 40
+    }
+   },
+   "base+ring2chain": {
+    "looters6": {
+     "held_pct": 97.5,
+     "breached_pct": 0.0,
+     "overrun_pct": 2.5,
+     "home_dead_per_raid": 0.65,
+     "n": 40
+    },
+    "gang8-hard": {
+     "held_pct": 87.5,
+     "breached_pct": 0.0,
+     "overrun_pct": 12.5,
+     "home_dead_per_raid": 0.68,
+     "n": 40
+    },
+    "militia8": {
+     "held_pct": 75.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 25.0,
+     "home_dead_per_raid": 0.72,
+     "n": 40
+    },
+    "savage10": {
+     "held_pct": 45.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 55.0,
+     "home_dead_per_raid": 1.2,
+     "n": 40
+    },
+    "late-militia14": {
+     "held_pct": 45.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 55.0,
+     "home_dead_per_raid": 1.57,
+     "n": 40
+    },
+    "late-savage18": {
+     "held_pct": 17.5,
+     "breached_pct": 0.0,
+     "overrun_pct": 82.5,
+     "home_dead_per_raid": 1.65,
+     "n": 40
+    }
+   },
+   "layered(all)": {
+    "looters6": {
+     "held_pct": 100.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 0.0,
+     "home_dead_per_raid": 0.17,
+     "n": 40
+    },
+    "gang8-hard": {
+     "held_pct": 97.5,
+     "breached_pct": 0.0,
+     "overrun_pct": 2.5,
+     "home_dead_per_raid": 0.7,
+     "n": 40
+    },
+    "militia8": {
+     "held_pct": 100.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 0.0,
+     "home_dead_per_raid": 0.8,
+     "n": 40
+    },
+    "savage10": {
+     "held_pct": 100.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 0.0,
+     "home_dead_per_raid": 0.88,
+     "n": 40
+    },
+    "late-militia14": {
+     "held_pct": 82.5,
+     "breached_pct": 0.0,
+     "overrun_pct": 17.5,
+     "home_dead_per_raid": 2.23,
+     "n": 40
+    },
+    "late-savage18": {
+     "held_pct": 47.5,
+     "breached_pct": 0.0,
+     "overrun_pct": 52.5,
+     "home_dead_per_raid": 2.55,
+     "n": 40
+    }
+   }
+  },
+  "hardcore": {
+   "bare": {
+    "looters6": {
+     "held_pct": 0.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 100.0,
+     "home_dead_per_raid": 1.55,
+     "n": 40
+    },
+    "gang8-hard": {
+     "held_pct": 0.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 100.0,
+     "home_dead_per_raid": 2.38,
+     "n": 40
+    },
+    "militia8": {
+     "held_pct": 0.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 100.0,
+     "home_dead_per_raid": 1.62,
+     "n": 40
+    },
+    "savage10": {
+     "held_pct": 0.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 100.0,
+     "home_dead_per_raid": 2.38,
+     "n": 40
+    },
+    "late-militia14": {
+     "held_pct": 0.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 100.0,
+     "home_dead_per_raid": 1.77,
+     "n": 40
+    },
+    "late-savage18": {
+     "held_pct": 0.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 100.0,
+     "home_dead_per_raid": 2.58,
+     "n": 40
+    }
+   },
+   "armed": {
+    "looters6": {
+     "held_pct": 32.5,
+     "breached_pct": 2.5,
+     "overrun_pct": 65.0,
+     "home_dead_per_raid": 1.2,
+     "n": 40
+    },
+    "gang8-hard": {
+     "held_pct": 22.5,
+     "breached_pct": 0.0,
+     "overrun_pct": 77.5,
+     "home_dead_per_raid": 1.9,
+     "n": 40
+    },
+    "militia8": {
+     "held_pct": 15.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 85.0,
+     "home_dead_per_raid": 1.62,
+     "n": 40
+    },
+    "savage10": {
+     "held_pct": 0.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 100.0,
+     "home_dead_per_raid": 2.65,
+     "n": 40
+    },
+    "late-militia14": {
+     "held_pct": 0.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 100.0,
+     "home_dead_per_raid": 1.93,
+     "n": 40
+    },
+    "late-savage18": {
+     "held_pct": 0.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 100.0,
+     "home_dead_per_raid": 2.5,
+     "n": 40
+    }
+   },
+   "armed+chainlink": {
+    "looters6": {
+     "held_pct": 32.5,
+     "breached_pct": 15.0,
+     "overrun_pct": 52.5,
+     "home_dead_per_raid": 1.23,
+     "n": 40
+    },
+    "gang8-hard": {
+     "held_pct": 10.0,
+     "breached_pct": 10.0,
+     "overrun_pct": 80.0,
+     "home_dead_per_raid": 1.57,
+     "n": 40
+    },
+    "militia8": {
+     "held_pct": 12.5,
+     "breached_pct": 12.5,
+     "overrun_pct": 75.0,
+     "home_dead_per_raid": 1.68,
+     "n": 40
+    },
+    "savage10": {
+     "held_pct": 0.0,
+     "breached_pct": 17.5,
+     "overrun_pct": 82.5,
+     "home_dead_per_raid": 1.88,
+     "n": 40
+    },
+    "late-militia14": {
+     "held_pct": 0.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 100.0,
+     "home_dead_per_raid": 1.98,
+     "n": 40
+    },
+    "late-savage18": {
+     "held_pct": 0.0,
+     "breached_pct": 2.5,
+     "overrun_pct": 97.5,
+     "home_dead_per_raid": 2.0,
+     "n": 40
+    }
+   },
+   "armed+container": {
+    "looters6": {
+     "held_pct": 45.0,
+     "breached_pct": 15.0,
+     "overrun_pct": 40.0,
+     "home_dead_per_raid": 1.12,
+     "n": 40
+    },
+    "gang8-hard": {
+     "held_pct": 32.5,
+     "breached_pct": 15.0,
+     "overrun_pct": 52.5,
+     "home_dead_per_raid": 1.32,
+     "n": 40
+    },
+    "militia8": {
+     "held_pct": 30.0,
+     "breached_pct": 7.5,
+     "overrun_pct": 62.5,
+     "home_dead_per_raid": 1.62,
+     "n": 40
+    },
+    "savage10": {
+     "held_pct": 17.5,
+     "breached_pct": 7.5,
+     "overrun_pct": 75.0,
+     "home_dead_per_raid": 1.7,
+     "n": 40
+    },
+    "late-militia14": {
+     "held_pct": 10.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 90.0,
+     "home_dead_per_raid": 1.9,
+     "n": 40
+    },
+    "late-savage18": {
+     "held_pct": 7.5,
+     "breached_pct": 0.0,
+     "overrun_pct": 92.5,
+     "home_dead_per_raid": 1.98,
+     "n": 40
+    }
+   },
+   "armed+container+tower": {
+    "looters6": {
+     "held_pct": 77.5,
+     "breached_pct": 5.0,
+     "overrun_pct": 17.5,
+     "home_dead_per_raid": 0.93,
+     "n": 40
+    },
+    "gang8-hard": {
+     "held_pct": 52.5,
+     "breached_pct": 2.5,
+     "overrun_pct": 45.0,
+     "home_dead_per_raid": 1.32,
+     "n": 40
+    },
+    "militia8": {
+     "held_pct": 45.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 55.0,
+     "home_dead_per_raid": 1.5,
+     "n": 40
+    },
+    "savage10": {
+     "held_pct": 12.5,
+     "breached_pct": 2.5,
+     "overrun_pct": 85.0,
+     "home_dead_per_raid": 1.77,
+     "n": 40
+    },
+    "late-militia14": {
+     "held_pct": 20.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 80.0,
+     "home_dead_per_raid": 1.9,
+     "n": 40
+    },
+    "late-savage18": {
+     "held_pct": 5.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 95.0,
+     "home_dead_per_raid": 2.0,
+     "n": 40
+    }
+   },
+   "base+tower2": {
+    "looters6": {
+     "held_pct": 75.0,
+     "breached_pct": 7.5,
+     "overrun_pct": 17.5,
+     "home_dead_per_raid": 0.7,
+     "n": 40
+    },
+    "gang8-hard": {
+     "held_pct": 65.0,
+     "breached_pct": 5.0,
+     "overrun_pct": 30.0,
+     "home_dead_per_raid": 0.9,
+     "n": 40
+    },
+    "militia8": {
+     "held_pct": 45.0,
+     "breached_pct": 7.5,
+     "overrun_pct": 47.5,
+     "home_dead_per_raid": 1.32,
+     "n": 40
+    },
+    "savage10": {
+     "held_pct": 35.0,
+     "breached_pct": 7.5,
+     "overrun_pct": 57.5,
+     "home_dead_per_raid": 1.57,
+     "n": 40
+    },
+    "late-militia14": {
+     "held_pct": 20.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 80.0,
+     "home_dead_per_raid": 1.7,
+     "n": 40
+    },
+    "late-savage18": {
+     "held_pct": 7.5,
+     "breached_pct": 0.0,
+     "overrun_pct": 92.5,
+     "home_dead_per_raid": 1.88,
+     "n": 40
+    }
+   },
+   "base+dogs": {
+    "looters6": {
+     "held_pct": 85.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 15.0,
+     "home_dead_per_raid": 0.93,
+     "n": 40
+    },
+    "gang8-hard": {
+     "held_pct": 62.5,
+     "breached_pct": 2.5,
+     "overrun_pct": 35.0,
+     "home_dead_per_raid": 1.18,
+     "n": 40
+    },
+    "militia8": {
+     "held_pct": 60.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 40.0,
+     "home_dead_per_raid": 1.25,
+     "n": 40
+    },
+    "savage10": {
+     "held_pct": 22.5,
+     "breached_pct": 5.0,
+     "overrun_pct": 72.5,
+     "home_dead_per_raid": 1.65,
+     "n": 40
+    },
+    "late-militia14": {
+     "held_pct": 22.5,
+     "breached_pct": 0.0,
+     "overrun_pct": 77.5,
+     "home_dead_per_raid": 1.98,
+     "n": 40
+    },
+    "late-savage18": {
+     "held_pct": 0.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 100.0,
+     "home_dead_per_raid": 2.0,
+     "n": 40
+    }
+   },
+   "base+guards3": {
+    "looters6": {
+     "held_pct": 85.0,
+     "breached_pct": 5.0,
+     "overrun_pct": 10.0,
+     "home_dead_per_raid": 1.2,
+     "n": 40
+    },
+    "gang8-hard": {
+     "held_pct": 77.5,
+     "breached_pct": 7.5,
+     "overrun_pct": 15.0,
+     "home_dead_per_raid": 1.7,
+     "n": 40
+    },
+    "militia8": {
+     "held_pct": 52.5,
+     "breached_pct": 10.0,
+     "overrun_pct": 37.5,
+     "home_dead_per_raid": 3.05,
+     "n": 40
+    },
+    "savage10": {
+     "held_pct": 30.0,
+     "breached_pct": 20.0,
+     "overrun_pct": 50.0,
+     "home_dead_per_raid": 3.73,
+     "n": 40
+    },
+    "late-militia14": {
+     "held_pct": 10.0,
+     "breached_pct": 5.0,
+     "overrun_pct": 85.0,
+     "home_dead_per_raid": 4.33,
+     "n": 40
+    },
+    "late-savage18": {
+     "held_pct": 0.0,
+     "breached_pct": 17.5,
+     "overrun_pct": 82.5,
+     "home_dead_per_raid": 4.67,
+     "n": 40
+    }
+   },
+   "base+ring2": {
+    "looters6": {
+     "held_pct": 97.5,
+     "breached_pct": 0.0,
+     "overrun_pct": 2.5,
+     "home_dead_per_raid": 0.95,
+     "n": 40
+    },
+    "gang8-hard": {
+     "held_pct": 85.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 15.0,
+     "home_dead_per_raid": 1.12,
+     "n": 40
+    },
+    "militia8": {
+     "held_pct": 82.5,
+     "breached_pct": 0.0,
+     "overrun_pct": 17.5,
+     "home_dead_per_raid": 1.48,
+     "n": 40
+    },
+    "savage10": {
+     "held_pct": 35.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 65.0,
+     "home_dead_per_raid": 1.52,
+     "n": 40
+    },
+    "late-militia14": {
+     "held_pct": 55.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 45.0,
+     "home_dead_per_raid": 1.7,
+     "n": 40
+    },
+    "late-savage18": {
+     "held_pct": 37.5,
+     "breached_pct": 0.0,
+     "overrun_pct": 62.5,
+     "home_dead_per_raid": 1.82,
+     "n": 40
+    }
+   },
+   "base+ring2chain": {
+    "looters6": {
+     "held_pct": 97.5,
+     "breached_pct": 0.0,
+     "overrun_pct": 2.5,
+     "home_dead_per_raid": 0.93,
+     "n": 40
+    },
+    "gang8-hard": {
+     "held_pct": 72.5,
+     "breached_pct": 0.0,
+     "overrun_pct": 27.5,
+     "home_dead_per_raid": 1.18,
+     "n": 40
+    },
+    "militia8": {
+     "held_pct": 70.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 30.0,
+     "home_dead_per_raid": 1.45,
+     "n": 40
+    },
+    "savage10": {
+     "held_pct": 32.5,
+     "breached_pct": 2.5,
+     "overrun_pct": 65.0,
+     "home_dead_per_raid": 1.6,
+     "n": 40
+    },
+    "late-militia14": {
+     "held_pct": 45.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 55.0,
+     "home_dead_per_raid": 1.73,
+     "n": 40
+    },
+    "late-savage18": {
+     "held_pct": 32.5,
+     "breached_pct": 0.0,
+     "overrun_pct": 67.5,
+     "home_dead_per_raid": 1.82,
+     "n": 40
+    }
+   },
+   "layered(all)": {
+    "looters6": {
+     "held_pct": 100.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 0.0,
+     "home_dead_per_raid": 1.25,
+     "n": 40
+    },
+    "gang8-hard": {
+     "held_pct": 100.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 0.0,
+     "home_dead_per_raid": 1.07,
+     "n": 40
+    },
+    "militia8": {
+     "held_pct": 92.5,
+     "breached_pct": 2.5,
+     "overrun_pct": 5.0,
+     "home_dead_per_raid": 1.82,
+     "n": 40
+    },
+    "savage10": {
+     "held_pct": 87.5,
+     "breached_pct": 2.5,
+     "overrun_pct": 10.0,
+     "home_dead_per_raid": 2.58,
+     "n": 40
+    },
+    "late-militia14": {
+     "held_pct": 55.0,
+     "breached_pct": 0.0,
+     "overrun_pct": 45.0,
+     "home_dead_per_raid": 3.92,
+     "n": 40
+    },
+    "late-savage18": {
+     "held_pct": 17.5,
+     "breached_pct": 0.0,
+     "overrun_pct": 82.5,
+     "home_dead_per_raid": 3.75,
+     "n": 40
+    }
+   }
+  }
+ },
+ "soak": {
+  "games": 62,
+  "kinds": 31,
+  "invariant_checks": 95716,
+  "errors": 0,
+  "failures": {},
+  "wipes": 21,
+  "ms_median": 17662.0,
+  "years": 5
+ }
+}
