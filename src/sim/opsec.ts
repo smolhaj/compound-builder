@@ -22,16 +22,17 @@ import { chimneyPoints, giveAways, nightNoise, partyNoise, type GiveAway } from 
 import { lightLines, type AutoLightsOut, type LightLine } from './blackout';
 import { alwaysLit, animalGlow, lightList } from './lights';
 import { floodTowerIds } from './towers';
+import { stageAttention } from './stageAttention';
 
 /** `blackout` is the manual lights-out switch; `auto` the family's routine (sim/blackout.ts). */
 export interface Opsec { quietDeliveries: boolean; blackout: boolean; auto?: AutoLightsOut }
 
 export const opsecOf = (s: GameState): Opsec => (s.opsec ??= { quietDeliveries: false, blackout: false, auto: 'off' });
 
-export type ExposureSource = 'deliveries' | 'structures' | 'guns' | 'metals' | 'lights' | 'smoke' | 'chimney' | 'noise' | 'talk' | 'news' | 'market' | 'gatherings';
+export type ExposureSource = 'deliveries' | 'structures' | 'guns' | 'metals' | 'lights' | 'smoke' | 'chimney' | 'noise' | 'talk' | 'news' | 'market' | 'gatherings' | 'stage';
 export const EXPOSURE_NAME: Record<ExposureSource, string> = {
   deliveries: 'Deliveries seen', structures: 'Visible structures', guns: 'Gun sales on record', metals: 'Metal & cash on the books',
-  lights: 'Lights after the grid', smoke: 'Smoke & cooking', chimney: 'Chimney smoke at night', noise: 'Stock and dogs at night', talk: 'Talk in town', news: 'On the local news', market: 'Followed from the market', gatherings: 'Parties & cookouts',
+  lights: 'Lights after the grid', smoke: 'Smoke & cooking', chimney: 'Chimney smoke at night', noise: 'Stock and dogs at night', talk: 'Talk in town', news: 'On the local news', market: 'Followed from the market', gatherings: 'Parties & cookouts', stage: 'Size of the place',
 };
 
 const STRUCTURE_WEIGHT: Record<string, number> = { bunker_hatch: 10, bunker_stairs: 8, bunker_floorhatch: 3, water_tower: 8, solar_array: 7, garage_solar: 5, lodge: 6, lodge_plinth: 6, lodge_solar: 8, gate_garage: 4, solar_farm: 10, micro_hydro: 2,orchard_terraced: 1,cabin_village: 8, helipad: 7, stilted_house: 5, tower_pod: 4,boat_dock: 3, marina: 6, polytunnel: 1, high_tunnel: 3, aquaponics: 2, wind_turbine: 9, battery_bank: 3, greenhouse_heated: 4, pond: 2, equipment_yard: 2 };
@@ -70,7 +71,9 @@ export function exposureParts(s: GameState): Record<ExposureSource, number> {
   const nn = nightNoise(s), noise = nn.animals + nn.dogs;
   // followed home from the crossroads market (sim/market.ts), fading over weeks
   const market = s.market?.heat ?? 0;
-  return { deliveries, structures, guns, metals, lights, smoke, chimney, noise, talk, news, market, gatherings };
+  // the settlement stage (sim/stageAttention.ts): a hamlet shows from the road, a town from the next county
+  const stage = stageAttention(s).visibility;
+  return { deliveries, structures, guns, metals, lights, smoke, chimney, noise, talk, news, market, gatherings, stage };
 }
 
 /** 0–100: how much the county knows. */
@@ -87,7 +90,7 @@ export function topExposure(s: GameState, n = 3): Array<[ExposureSource, number]
 
 /** Multiplier on how often people come and how many of them come for what you have: 0.7 (nobody knows) … 1.6 (everyone does). */
 export function raidPressure(s: GameState): number {
-  return (0.7 + 0.9 * exposure(s) / 100) * eraPressure(s) * (1 + 0.5 * threatOn(s, 'warlord'));   // a warlord scare (sim/threats.ts): up to half again
+  return (0.7 + 0.9 * exposure(s) / 100) * eraPressure(s) * stageAttention(s).attention * (1 + 0.5 * threatOn(s, 'warlord'));   // a warlord scare (sim/threats.ts): up to half again
 }
 
 /** The give-aways as one inspectable list (light, smoke, noise, heat), each as a number (sim/stealth.ts). */

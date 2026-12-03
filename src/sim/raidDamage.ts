@@ -23,9 +23,18 @@ import { log } from './economy';
 import { dayIndex, type GameState } from './state';
 import { domesOf } from './dome/standing';
 import { strikePlant, plantFires } from './dome/plantStrike';
+import { layRaidMarks } from './raidWear';
 import { isShellKind, panelJob, panelsHit, domeIdOfRun, tierOfShell, panelSpot, awayFromAirlocks } from './dome/siege';
 
-export type DamageKind = 'breach' | 'gate' | 'burn' | 'panel' | 'plant';
+export type DamageKind = 'breach' | 'gate' | 'burn' | 'panel' | 'plant' | 'collapse' | 'rubble' | 'scorch' | 'pocks';
+
+/**
+ * Marks a fight leaves on the place that do not open the line: a burned wreck, a heap of rubble, soot on a wall, a wall shot full of holes.
+ * They are drawn (game/props/RaidDamageRenderer.ts) and cleaned up by the family like any repair, but are not breaches: they do not count as
+ * a hole for the watch, the rituals or the safety read, and they have their own cap (MAX_MARKS) beside MAX_OPEN. (sim/raidWear.ts lays them.)
+ */
+export const MARK_KINDS: ReadonlySet<DamageKind> = new Set<DamageKind>(['burn', 'rubble', 'scorch', 'pocks']);
+export const isMark = (k: DamageKind): boolean => MARK_KINDS.has(k);
 
 export interface RaidDamage {
   id: string;
@@ -52,11 +61,26 @@ export interface RaidDamage {
   cond?: 'damaged' | 'down';
   cause?: 'raid' | 'fire' | 'storm' | 'heat' | 'load' | 'cold';
   at?: number;
+  /** A wall that fell (kind 'collapse'): what it was made of, for the pile of blocks. */
+  mat?: 'stone' | 'concrete' | 'container';
+  /** A mark on a building's wall (kind 'scorch', 'pocks'): the structure, the yaw of the wall's outward normal (atan2(nx, nz)) and the length of that face. x, z is the point on the wall. Optional (save v128). */
+  face?: number;
+  w?: number;
 }
 
 /** How much a breach and a broken gate take off the walls' barrier score until mended (and the most damage can take off). */
-export const PENALTY = { breach: 7, gate: 11, burn: 0, panel: 9, plant: 0, cap: 28 } as const;
+export const PENALTY = { breach: 7, gate: 11, burn: 0, panel: 9, plant: 0, collapse: 10, rubble: 0, scorch: 0, pocks: 0, cap: 28 } as const;
 const MAX_OPEN = 6;
+export const MAX_MARKS = 6;
+
+/** Lay one damage on the place (the structural cap and the marks' cap are separate). Returns it, or null when full. */
+export function pushDamage(s: GameState, d: Omit<RaidDamage, 'id' | 'day' | 'done' | 'supplied'>): RaidDamage | null {
+  const open = openDamage(s), mark = isMark(d.kind);
+  if (open.filter(o => isMark(o.kind) === mark).length >= (mark ? MAX_MARKS : MAX_OPEN)) return null;
+  const full: RaidDamage = { ...d, id: `d${s.nextId++}`, day: dayIndex(s.clock.t), done: 0, supplied: Object.keys(d.bill).length === 0 };
+  (s.raidDamage ??= []).push(full);
+  return full;
+}
 
 export const openDamage = (s: GameState): RaidDamage[] => (s.raidDamage ?? []).filter(d => d.done < d.hours);
 
@@ -105,7 +129,8 @@ function atGate(run: PerimeterRun, x: number, z: number): boolean {
   return marks.some(m => Math.hypot(m.x - x, m.z - z) < 2.2);
 }
 
-const damageId = (s: GameState) => `d${s.nextId++}`;
+/** Wall kinds that fall in a heap of blocks instead of leaving a gap in a fence. */
+const COLLAPSES: Partial<Record<string, NonNullable<RaidDamage['mat']>>> = { stone_wall: 'stone', concrete_wall: 'concrete', container_stack: 'container' };
 
 /**
  * Lay damage on the place after a raid that got in (or nearly): `battle` is the fight (its `breach` events say where the line broke), `overrun`
@@ -114,10 +139,7 @@ const damageId = (s: GameState) => `d${s.nextId++}`;
 export function applyRaidDamage(s: GameState, battle: Battle | null, overrun: boolean, r: () => number): string[] {
   const lines: string[] = [];
   const day = dayIndex(s.clock.t);
-  const add = (d: Omit<RaidDamage, 'id' | 'day' | 'done' | 'supplied'>): void => {
-    if (openDamage(s).length >= MAX_OPEN) return;
-    (s.raidDamage ??= []).push({ ...d, id: damageId(s), day, done: 0, supplied: Object.keys(d.bill).length === 0 });
-  };
+  const add = (d: Omit<RaidDamage, 'id' | 'day' | 'done' | 'supplied'>): void => { pushDamage(s, d); };
   const breaches = battle ? battle.events.filter(e => e.kind === 'breach') : [];
   let made = 0;
   // a dome over the home: a breach on its shell (or an airlock door forced) is panels and doors for the glazier, not a fence gap (sim/dome/siege.ts)
@@ -156,6 +178,7 @@ export function applyRaidDamage(s: GameState, battle: Battle | null, overrun: bo
     if (openDamage(s).some(d => d.runId === w.run.id && Math.hypot(d.x - w.x, d.z - w.z) < 3)) continue;
     const gate = atGate(w.run, w.x, w.z);
     if (gate) { add({ kind: 'gate', x: w.x, z: w.z, runId: w.run.id, hours: 20, bill: { lumber: 3, hardware: 3 }, what: 'the gate' }); lines.push('The gate was wrenched off its hinges.'); }
+    else if (COLLAPSES[w.run.kind]) { add({ kind: 'collapse', x: w.x, z: w.z, runId: w.run.id, hours: 22 + Math.round(r() * 8), bill: runBill(w.run.kind, 4), what: 'the wall', mat: COLLAPSES[w.run.kind] }); lines.push('A length of the wall came down.'); }
     else { add({ kind: 'breach', x: w.x, z: w.z, runId: w.run.id, hours: 12 + Math.round(r() * 6), bill: runBill(w.run.kind, 3), what: 'the fence' }); lines.push('They knocked a gap through the fence.'); }
     made++;
   }
@@ -168,13 +191,14 @@ export function applyRaidDamage(s: GameState, battle: Battle | null, overrun: bo
   // the dome's plant (sim/dome/plantStrike.ts): a crew that got in may go for the machinery to starve the dome out, and a fire in the yard scorches a unit
   lines.push(...strikePlant(s, battle, overrun, r, { opened: !!domeBreach && !domeBreach.where?.gate, airlock: !!domeBreach && !!domeBreach.where?.gate }));
   lines.push(...plantFires(s, battle?.raid?.fires ?? [], r));
+  // scorch, rubble and bullet pocks on the buildings and the ground (sim/raidWear.ts)
+  lines.push(...layRaidMarks(s, battle, overrun, r, add));
   return lines;
 }
 
 /** A wreck to clear where something was set on fire. */
 export function addBurnScar(s: GameState, x: number, z: number, what: string): void {
-  if (openDamage(s).length >= MAX_OPEN) return;
-  (s.raidDamage ??= []).push({ id: damageId(s), kind: 'burn', x, z, day: dayIndex(s.clock.t), hours: 8, done: 0, supplied: true, bill: {}, what });
+  pushDamage(s, { kind: 'burn', x, z, hours: 8, bill: {}, what });
 }
 
 const blocked = (s: GameState, d: RaidDamage): boolean => (d.readyDay !== undefined && dayIndex(s.clock.t) < d.readyDay) || (!d.supplied && !hasAll(s.stock, d.bill));
@@ -185,8 +209,8 @@ export function nextDamage(s: GameState): RaidDamage | null {
   return null;
 }
 
-export const damageNoun = (d: RaidDamage): string => d.kind === 'gate' ? 'gate repair' : d.kind === 'breach' ? 'fence repair' : d.kind === 'panel' ? 'panel replacement' : d.kind === 'plant' ? 'plant repair' : 'cleanup of the burned wreck';
-export const damageName = (d: RaidDamage): string => d.kind === 'gate' ? 'Hang the gate again' : d.kind === 'breach' ? 'Mend the gap in the fence' : d.kind === 'panel' ? `Replace ${d.panels ?? 1} dome panel${(d.panels ?? 1) === 1 ? '' : 's'}` : d.kind === 'plant' ? `Repair ${d.what ?? 'the dome plant'}` : `Clear the burned ${d.what ?? 'ground'}`;
+export const damageNoun = (d: RaidDamage): string => d.kind === 'gate' ? 'gate repair' : d.kind === 'breach' ? 'fence repair' : d.kind === 'collapse' ? 'wall rebuilding' : d.kind === 'rubble' ? 'rubble clearing' : d.kind === 'scorch' ? 'scrubbing off the soot' : d.kind === 'pocks' ? 'patching the bullet holes' : d.kind === 'panel' ? 'panel replacement' : d.kind === 'plant' ? 'plant repair' : 'cleanup of the burned wreck';
+export const damageName = (d: RaidDamage): string => d.kind === 'gate' ? 'Hang the gate again' : d.kind === 'breach' ? 'Mend the gap in the fence' : d.kind === 'collapse' ? 'Rebuild the fallen wall' : d.kind === 'rubble' ? 'Clear the rubble' : d.kind === 'scorch' ? `Scrub the soot off ${d.what ?? 'the wall'}` : d.kind === 'pocks' ? `Patch the bullet holes in ${d.what ?? 'the wall'}` : d.kind === 'panel' ? `Replace ${d.panels ?? 1} dome panel${(d.panels ?? 1) === 1 ? '' : 's'}` : d.kind === 'plant' ? `Repair ${d.what ?? 'the dome plant'}` : `Clear the burned ${d.what ?? 'ground'}`;
 
 /** Work on a damage job; returns hours used. Finishing it takes the damage off the list. */
 export function addDamageWork(s: GameState, d: RaidDamage, hours: number): number {
@@ -216,6 +240,10 @@ export function damageSummary(s: GameState): string[] {
   const n = (k: DamageKind) => o.filter(d => d.kind === k).length;
   if (n('breach')) out.push(n('breach') === 1 ? 'a gap in the fence' : `${n('breach')} gaps in the fence`);
   if (n('gate')) out.push('the gate off its hinges');
+  if (n('collapse')) out.push(n('collapse') === 1 ? 'a fallen length of wall' : `${n('collapse')} fallen lengths of wall`);
+  if (n('rubble')) out.push('rubble in the yard');
+  if (n('scorch')) out.push('scorched walls');
+  if (n('pocks')) out.push('bullet-pocked walls');
   if (n('panel')) out.push(`${o.filter(d => d.kind === 'panel').reduce((a, d) => a + (d.panels ?? 1), 0)} dome panels down`);
   if (n('plant')) out.push(n('plant') === 1 ? 'a dome plant unit out' : `${n('plant')} dome plant units out`);
   if (n('burn')) out.push(n('burn') === 1 ? 'a burned wreck' : `${n('burn')} burned wrecks`);
@@ -230,7 +258,7 @@ export const damageHoursLeft = (s: GameState): number => openDamage(s).reduce((a
 export function newDamage(before: GameState, after: GameState): string[] {
   const had = new Set((before.raidDamage ?? []).map(d => d.id));
   const out: string[] = [];
-  for (const d of after.raidDamage ?? []) if (!had.has(d.id)) out.push(d.kind === 'gate' ? 'the gate off its hinges' : d.kind === 'breach' ? 'a gap in the fence' : d.kind === 'panel' ? `${d.panels ?? 1} dome panel${(d.panels ?? 1) === 1 ? '' : 's'} down` : d.kind === 'plant' ? `${d.what ?? 'a dome plant unit'} ${d.cond === 'down' ? 'wrecked' : 'damaged'}` : `the ${d.what ?? 'building'} burned`);
+  for (const d of after.raidDamage ?? []) if (!had.has(d.id)) out.push(d.kind === 'gate' ? 'the gate off its hinges' : d.kind === 'breach' ? 'a gap in the fence' : d.kind === 'collapse' ? 'a length of wall down' : d.kind === 'rubble' ? 'rubble in the yard' : d.kind === 'scorch' ? `${d.what ?? 'a wall'} scorched` : d.kind === 'pocks' ? `${d.what ?? 'a wall'} shot full of holes` : d.kind === 'panel' ? `${d.panels ?? 1} dome panel${(d.panels ?? 1) === 1 ? '' : 's'} down` : d.kind === 'plant' ? `${d.what ?? 'a dome plant unit'} ${d.cond === 'down' ? 'wrecked' : 'damaged'}` : `the ${d.what ?? 'building'} burned`);
   const glass = (g: GameState) => g.structures.some(st => isHome(st.kind) && pendingFixes(st).some(f => f.part === 'glass'));
   if (glass(after) && !glass(before)) out.push('broken windows');
   return out;

@@ -55,6 +55,7 @@ import { isHome } from './blueprints';
 import { log } from './economy';
 import { burnStructure, isFinished } from './construction';
 import { raidPressure } from './opsec';
+import { stageAttention } from './stageAttention';
 import { PERIMETER, holdScale, peopleBlock, runFinished, runGrowth, wallLength } from './perimeter';
 import { weakPenalty } from './wallTops';
 import { gatePosture } from './gateSecurity';
@@ -630,7 +631,7 @@ export function gateDay(s: GameState): Encounter | null {
   }
   // the difficulty's crew size (the battle counts heads: `strength` is only the dossier's figure for them)
   if (e.strength) {
-    const k = diffOf(s.disaster).raid, was = e.size, size = Math.max(1, Math.round(was * k));
+    const k = diffOf(s.disaster).raid * stageAttention(s).crew, was = e.size, size = Math.max(1, Math.round(was * k));
     e.strength = Math.round(e.strength * size / Math.max(1, was));
     if (size !== was) { e.size = size; e.dossier = e.dossier.map((l, i) => i === 0 ? l.replace(String(was), String(size)) : l); }
   }

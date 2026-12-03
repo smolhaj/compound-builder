@@ -348,6 +348,8 @@ Letters open panels only in the Diorama camera and not while a tool is armed or 
 - The line at the top ("Operational 4 of 5") is the Get operational checklist. When nothing is red or amber and nothing waits, the board says all clear.
 <!-- /gen:board -->
 
+**Size of the place.** Once the household is a compound or bigger the Board shows a line for it: the stage (compound, hamlet, walled village, small town), how many points it adds to what the county can see from the road, how much oftener raids come and how much bigger the crews are. A bigger place is easier to find and a better prize, and it is also stronger. Cozy feels half of it, Standard all of it, Hardcore half again as much.
+
 **The last one standing.** When one person is all that is left on the place and the rest of the family is gone, the log and the Years page say so once, plainly, and the Compound board keeps a red line at the top of Threats until it is no longer true. It names what is likeliest to kill them next (wounds, hunger, thirst, the cold, or being alone) and what can still be done: take in whoever comes to the gate, or go to the neighbors. If the last one goes, the run is over.
 
 ### Settings and saving
@@ -1771,6 +1773,10 @@ Each wave grows with the collapse. A well-defended place draws a somewhat larger
 When a wave is **held** (the line stood), the crews pull back: raids and threat rolls at the gate pause for a rebuilding window of a few weeks, longer after a bigger wave, and the next wave is pushed to the end of it if it was due sooner. A wave that broke the line starts no window. The Board's wave card shows the days left.
 
 A place that is hard to get at, fed, on good terms with its neighbors and has a bed to spare is talked about on the county road. Now and then a family walks up and a normal arrival card appears with a line saying they heard of the place. They go through the same questions, trial stay and vetting as any stranger, so an insider can still be among them. It happens more when you have lost people and still have room, never when you are out of beds, short of food or just raided, and is capped at a few families a year. Cozy is kinder; Hardcore gets a shorter window and fewer, slower arrivals.
+
+### What a raid leaves behind
+
+A fight that reached the yard leaves marks that stay until the family mends them: a gap in a fence, or a length of a stone, concrete or stacked-container wall fallen in a heap of blocks; the gate off its hinges; rubble where a blast went off; soot on the wall of a building a blast or a fire reached; a house wall chewed up by bullets; and shattered windows (the glass repair). Only the fallen wall, the gap and the gate weaken the line. The rest cost a few hours of work each (a patch needs hardware), show on the Next steps card ("Mend what the raid broke"), and are cleared oldest first when nobody is building. Burned wrecks still need the ground cleared.
 
 ### At the gate
 
