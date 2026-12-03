@@ -110,7 +110,7 @@ Status words: **built** (code and a test or a shot exist), **partial** (the core
 ## 5. Scale
 | Requirement | Status | Evidence |
 |---|---|---|
-| 5.1 Arrivals of all five kinds | built | `sim/newcomers.ts`, `sim/encounters.ts` |
+| 5.1 Arrivals of all five kinds (the Groups kind added 2026-12-03: `church_group`, `work_crew`, `travelers`) | built | `sim/newcomers.ts` (`groupReady`), `sim/encounters.ts`, `sim/newcomersGroups.test.ts` |
 | 5.2 Dossier with hidden traits; negotiator skill and acquaintance decide what shows | built | `ui/GateCard.tsx`, `sim/gateVetting.ts` |
 | 5.2 Options: take in, trial, trade and send on, turn away, point to a neighbor | built | `sim/trial.ts`, `sim/neighborLife.ts` (stances `take_in`, `trial`, `turn_away`, neighbor referral) |
 | 5.3 Growth unlocks projects, housing, latrines, school | built | `sim/quarters.ts`, `game/buildkit/civicBuildings.ts` (Schoolroom, Grain mill, Trade post) |

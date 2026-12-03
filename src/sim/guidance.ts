@@ -20,7 +20,7 @@ import { hardenCost } from './hardening';
 import { blueprintOf, isFinished, planProblem } from './construction';
 import { countyWorks, needsPermit, permitFee, reviewDays } from './paperwork';
 import { onOrder, orderCost, orderProblem, prices } from './economy';
-import { firewoodOutlook } from './heating';
+import { firewoodLead, firewoodOutlook, leadWatch } from './heating';
 import { FIT, UTILITY } from './utilities';
 import { nagHidden, snoozable } from './nagSnooze';
 import { theLabel, roadWait, stuckDaysText, stuckProject, stuckAction, linesText, logWait, roadNote, ESCALATE_DAYS, STALL_DAYS } from './stalls';
@@ -437,9 +437,20 @@ export function suggestions(s: GameState, limit = 3, skip?: ReadonlySet<string>)
 
   { const c = sparePartsCard(s); if (c) out.push(c); }   // the machines are a year older every year and the kits do not come back (sim/parts.ts)
 
+  // the woodpile, the long look (warning signs up or the collapse on): green wood takes nine months and the shop closes at the hit, so the winter has to be
+  // in hand or marked long before the cold is a week away (the two-month look below only sees it then)
+  const lead = leadWatch(s) ? firewoodLead(s) : null;
+  if (lead && lead.short >= 3) {
+    const n = Math.min(40, Math.max(3, Math.ceil(lead.short)));
+    const open = s.disaster.phase === 'warning', trees = Math.min(40, Math.max(5, Math.ceil(lead.short / 2)));
+    const lines: OrderLine[] = [{ material: 'firewood', qty: n }];
+    out.push({ id: 'firewood', kind: '', title: 'Wood for the winter ahead', urgency: firewoodOutlook(s).coldNow && s.stock.firewood < 1 ? 85 : open ? 72 : 66,
+      why: `${open ? 'The shop will stop selling wood when it comes.' : 'The shop is closed.'} About ${Math.ceil(lead.need)} face cords for the cold ahead, ${Math.floor(lead.have)} on hand: green wood takes about nine months to season (it burns, half again as much), so mark trees now.`,
+      acts: [...(open ? [{ label: `Order ${n} face cords ($${Math.round(orderCost(lines, prices(s))).toLocaleString('en-US')})`, act: { type: 'order' as const, lines } }] : []), { label: `Mark ${trees} trees`, act: { type: 'markTrees' as const, n: trees } }] });
+  }
   // the woodpile: out in the cold, or too thin for the next two months
   { const w = firewoodOutlook(s);
-    if (w.short >= 1 && (w.coldNow || w.have < 2 || w.short >= 4)) {
+    if (!(lead && lead.short >= 3) && w.short >= 1 && (w.coldNow || w.have < 2 || w.short >= 4)) {
       const n = Math.max(2, Math.min(10, Math.ceil(w.short)));
       const cost = orderCost([{ material: 'firewood', qty: n }], prices(s));
       const lines: OrderLine[] = [{ material: 'firewood', qty: n }];

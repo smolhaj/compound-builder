@@ -39,6 +39,7 @@ import { regionFor } from './climate';
 import { crowdingFx, quarterHomes, quartersKey, roomsFor, type Place, type RoomPlan } from './quarters';
 import { pluralize } from './words';
 import { townHeat } from './cold';
+import { burnsGreen } from './upkeep';
 import { rentalSeats, rentalQuality } from './shelterBridge';
 
 export type SpotKind = 'bed' | 'bunk' | 'couch' | 'floor' | 'tent' | 'outbuilding' | 'nowhere';
@@ -129,8 +130,8 @@ export function nightOf(s: GameState, day = dayIndex(s.clock.t), calm = false): 
   };
 }
 
-/** Is the stove going? (There is firewood in the shed.) */
-export const heatOn = (s: GameState): boolean => s.stock.firewood >= 0.5 || townHeat(s) !== null;
+/** Is the stove going? (There is seasoned firewood in the shed, or green wood the stove can burn: `burnRick` takes green wood half again as much when the seasoned is gone; the house is not cold because the wood is still drying. Late wipes: ten people froze with 45 ricks of green wood stacked.) */
+export const heatOn = (s: GameState): boolean => s.stock.firewood >= 0.5 || burnsGreen(s) || townHeat(s) !== null;
 
 // ── Capacity ───────────────────────────────────────────────────────────────
 

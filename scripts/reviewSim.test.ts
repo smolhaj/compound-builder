@@ -63,6 +63,18 @@ function runLong(j: number) {
     }
   };
   HOOKS.gate = (s, e, stance) => { stanceCount[(e.wave ? 'wave:' : 'other:') + stance] = (stanceCount[(e.wave ? 'wave:' : 'other:') + stance] ?? 0) + 1; gates++; yearGates++; pend = { wall: wallTier(s), food: Math.round(daysOfFood(s)), stage: stageNow(s), size: e.size }; lastB = s.gate.battle; };
+  // who asked to join and who was let in (late-game review: why do so few games reach the hamlet?)
+  const join: Record<string, number> = { offered: 0, offeredHeads: 0, taken: 0, takenHeads: 0, trial: 0, away: 0, parties: 0, partiesTaken: 0, partyHeads: 0 };
+  const g0 = HOOKS.gate;
+  HOOKS.gate = (s, e, stance, d) => {
+    g0?.(s, e, stance, d);
+    if (e.stances?.includes('take_in') && ['arrival', 'kin', 'shelter', 'refugees'].includes(e.kind)) {
+      join.offered++; join.offeredHeads += e.size;
+      const party = ['church_group', 'work_crew', 'travelers'].includes(e.arche ?? '');
+      if (party) { join.parties++; if (stance === 'take_in') { join.partiesTaken++; join.partyHeads += e.size; } }
+      if (stance === 'take_in') { join.taken++; join.takenHeads += e.size; } else if (stance === 'trial') join.trial++; else join.away++;
+    }
+  };
   HOOKS.after = (s, e) => {
     const b = s.gate.battle !== lastB ? s.gate.battle as { result: string; events: Array<{ kind: string; unit: string }> } | undefined : undefined;
     if (b) { raids++; const dead = b.events.filter(x => x.kind === 'death' && x.unit.startsWith('h_')).length; gateDeaths += dead; const day = Math.floor(s.clock.t - (hit0 ?? s.disaster.hitAt)); if (firstRaidDay === null) firstRaidDay = day; if (pend) wallAtRaid.push({ day, ...pend, result: b.result, dead }); }
@@ -74,7 +86,7 @@ function runLong(j: number) {
   return {
     j, seed, diff, style: styleName, region, life, kind, peace, years: YEARS, err, ending: res?.ending, wipeDay: s?.ending?.kind === 'wipe' ? days : null, daysPlayed: days,
     alive: s ? alive(s) : null, size0: s?.personState.length ?? null, causes: res?.causes, hungry: res?.hungry, grade: res?.grade, minMoney: res?.minMoney, peakMoney: res?.peakMoney, endMoney: res?.endMoney,
-    yearly, gates, raids, gateDeaths, firstRaidDay, wallAtRaid, maxStage, stageDays, founded, established, startYearAtHit, peakPop, firstStageDay, firstStageYear, stanceCount, def: DEF, richDays, msYear, ms: Date.now() - t0,
+    yearly, join, gates, raids, gateDeaths, firstRaidDay, wallAtRaid, maxStage, stageDays, founded, established, startYearAtHit, peakPop, firstStageDay, firstStageYear, stanceCount, def: DEF, richDays, msYear, ms: Date.now() - t0,
     cards: res?.cards, bugs: res?.bugs, cardBugs: res?.bugs?.filter(b => b.startsWith('cards:')), cardLog: { week: CARDS.weekAnswered, lapsed: CARDS.weekLapsedByBot, chainSeen: CARDS.chainSeen, chainAns: CARDS.chainAnswered, famine: CARDS.famineSeen, levers: CARDS.famineLevers, small: CARDS.smallSeen, seasonal: CARDS.seasonalPicked, govAired: CARDS.govAired, govTalks: CARDS.govTalks, govForms: CARDS.govForms, govSplit: CARDS.govSplitDays, govTensionMax: CARDS.govTensionMax, govRestlessMax: CARDS.govRestlessMax, govSplitDays: CARDS.govSplitDays, stuck: CARDS.stuck, grudgeMax: CARDS.grudgeMax, hostileDays: CARDS.hostileDays, swaps: CARDS.swaps, recipes: CARDS.recipes, routes: CARDS.routes },
     sold: Math.round(s?.chains?.sold ?? 0), dropped: s?.chains?.dropped ?? 0,
   };
@@ -84,7 +96,8 @@ describe.skipIf(!N)('review long runs', () => {
   it('plays them', () => {
     const out = process.env.LONGREV_OUT ?? '/tmp/long.jsonl'; let n = 0;
     const diffs = process.env.LONGREV_DIFFS?.split(',');
-    for (let j = FROM; j < FROM + N; j++) { if (j % SHN !== SH) continue; if (diffs && !diffs.includes(DIFFS[j % 3])) continue; appendFileSync(out, JSON.stringify(runLong(j)) + '\n'); n++; }
+    let k = -1;   // (the shard counts only the games that pass the difficulty filter, so a one-difficulty run still spreads over every shard)
+    for (let j = FROM; j < FROM + N; j++) { if (diffs && !diffs.includes(DIFFS[j % 3])) continue; if (++k % SHN !== SH) continue; appendFileSync(out, JSON.stringify(runLong(j)) + '\n'); n++; }
     expect(n).toBeGreaterThan(0);
   }, 24 * 3_600_000);
 });

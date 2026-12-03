@@ -8,6 +8,11 @@
  *  - `defenseTurn`   layered defense by raid-wave pressure: a close ring, then the wall ladder, guard shifts, dogs and tower upgrades, each
  *                    gated by cash left over for a year of food and wages (a bot that spends to zero starves, as the careful bots did).
  *  - `welcomeStance` kin and joiners are taken in while the table can be fed; what the table cannot feed is put on a trial or turned away.
+ *  - `housingWanted` a bed block for the next party: when the place is fed and has fewer free beds than a party needs, build a cabin
+ *                    (a human who wants the place to grow builds the beds first; parties only come to a place with beds and food to spare).
+ *  - `feltTurn`     the disaster's own decision cards a careful household answers the day they come (shovel the roofs before the ash or the snow brings them
+ *                    down, muck out the flood, chlorinate the well, bolt the house and strap the tanks before the quake): the older bots never answered one,
+ *                    which is why every ash winter in the long runs ended with the roofs down and the family in tents (docs/review/SIM_REEVAL.md, late wipes).
  *  - `fastForward`   (dev/QA helper) fast-forwards a competent game to the Established test without the 12 game years of playing.
  *
  * Every function calls the same pure sim functions the UI buttons call, so it cannot bypass a rule.
@@ -25,6 +30,11 @@ import { orderCost, orderProblem, placeOrder, payWith } from '../economy';
 import { ESTABLISHED, FOUNDED } from '../founded';
 import { stageNow } from '../stage';
 import type { MaterialId } from '../materials';
+import { cachedPlan } from '../housing';
+import { ownBuildQuote } from '../joinerHome';
+import { daysOfFood } from '../needs';
+import { GROUP_READY } from '../newcomers';
+import { cardsFor, resolveCard } from '../physicalFelt';
 
 /** Wall tier the ring should have reached by this many raid waves (the matrix in docs/review/SIM_FINDINGS.md: a chain-link run alone loses most Standard waves, a barbed iron run holds). */
 export const WALL_BY_WAVE: ReadonlyArray<[number, PerimeterKind]> = [[0, 'chain_link'], [2, 'wrought_iron'], [3, 'iron_barbed'], [6, 'steel_wall']];
@@ -128,6 +138,45 @@ export function fastForwardTo(s: GameState, goal: 'established' | 'founded' = 'e
   return skip;
 }
 export const fastForwardToEstablished = (s: GameState): number => fastForwardTo(s, 'established');
+
+
+/** Free beds the bot keeps ready: a party's worth (sim/newcomers.ts `GROUP_READY.BEDS`) and a cabin's worth more, so the next household can be roofed the day it comes. */
+export const BEDS_KEPT = GROUP_READY.BEDS + 3;
+/**
+ * The home to stake next, or null: the place is fed (60 days), has fewer free beds than `BEDS_KEPT`, is below `maxHeads`, has no home already going
+ * up, and the cash above the reserve pays the cabin (`ownBuildQuote`) with 20 k to spare. Pure of dice; the harness picks the spot.
+ */
+export function housingWanted(s: GameState, opts: { maxHeads?: number } = {}): string | null {
+  if (living(s) >= (opts.maxHeads ?? 28)) return null;
+  if (s.structures.some(x => isHome(x.kind) && !isFinished(x))) return null;
+  if (!s.structures.some(x => isHome(x.kind) && isFinished(x))) return null;
+  if (cachedPlan(s).bedsFree >= BEDS_KEPT || daysOfFood(s) < 60) return null;
+  for (const kind of ['timber_cabin', 'cottage']) {
+    const q = ownBuildQuote(s, kind, 3);
+    if (s.money > reserveFor(s) + q.cost + q.permit + 20_000) return kind;
+  }
+  return null;
+}
+
+
+/** The felt-disaster cards (sim/physicalFelt.ts) a competent household answers at once, and how: id prefix to choice. Everything else is left to the player (a move or a gift is a choice). */
+export const FELT_ANSWERS: Readonly<Record<string, string>> = { a_roofs: 'family', f_muck: 'family', f_well: 'chlorinate', f_prep: 'move', q_prep: 'both', q_jump: 'jump' };
+/**
+ * One visit to the open decision cards of the disaster (call daily). The roofs are shoveled by a crew when there is cash for it (it costs, doubled in the
+ * first week, and nobody falls off a ladder), else by the family. Returns how many cards were answered. Same call the card's buttons make.
+ */
+export function feltTurn(s: GameState): number {
+  let n = 0;
+  for (const c of cardsFor(s)) {
+    const key = c.id.replace(/_\d.*$/, '');
+    let choice = FELT_ANSWERS[key];
+    if (!choice) continue;
+    if ((key === 'a_roofs' || key === 'f_muck') && s.money > 12_000 && c.choices.some(x => x.id === 'crew')) choice = 'crew';
+    if (!c.choices.some(x => x.id === choice)) continue;
+    resolveCard(s, c.id, choice); n++;
+  }
+  return n;
+}
 
 /** The set of facts the report prints for a game that reached a stage (QA). */
 export const stageRank = (st: ReturnType<typeof stageNow>): number => ['homestead', 'compound', 'hamlet', 'walled_village', 'small_town'].indexOf(st);

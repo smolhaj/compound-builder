@@ -51,11 +51,16 @@ export function stackGreen(s: GameState, ricks: number): void {
   if (ricks > 0) s.upkeep.green.push({ ricks, at: s.clock.t });
 }
 
+/** Green wood a rick's heat takes: half again as much (`burnRick`). */
+export const GREEN_PER_RICK = 1.5;
+/** The stove has green wood to burn once the seasoned is gone (the same test `burnRick` makes). */
+export const burnsGreen = (s: GameState): boolean => greenRicks(s) >= GREEN_PER_RICK;
+
 /** Burn one rick for the stove: seasoned if there is any, else green (more of it, dirtier). Returns false if there's none. */
 export function burnRick(s: GameState): boolean {
   if (s.stock.firewood >= 1) { s.stock.firewood--; s.upkeep.creosote += CREOSOTE.seasoned; return true; }
   // green wood: half again as much for the same heat
-  const need = 1.5;
+  const need = GREEN_PER_RICK;
   if (greenRicks(s) < need) return false;
   let left = need;
   for (const g of s.upkeep.green) { const take = Math.min(g.ricks, left); g.ricks -= take; left -= take; if (left <= 0) break; }
