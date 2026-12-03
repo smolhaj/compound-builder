@@ -191,7 +191,7 @@ export function mutualAidDay(s: GameState): string[] {
       if (s.food.daysLeft < 7) {
         recordFavor(s, n.id, -0.5 * n.members * pr.canned);   // unasked help is half a debt
         s.stock.canned += n.members;
-        out.push(`${name} brought over ${n.members} cases of canned food.`);
+        out.push(`${name} brought over ${n.members === 1 ? '1 case' : `${n.members} cases`} of canned food.`);
         b.aidReceived++;
       } else {
         const st = s.structures.find(x => !isFinished(x) && blockedReason(s, x) === null);

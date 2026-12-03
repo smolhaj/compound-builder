@@ -335,7 +335,7 @@ function unload(s: GameState, haul: Partial<Record<LootKey, number>>, r: () => n
   }
 }
 
-const label = (k: LootKey, n: number) => k.startsWith('ammo:') ? `${n} rounds of ${CALIBER[k.slice(5) as Caliber].name}` : k.startsWith('bag:') ? `${n} ${BAG_BASE[k.slice(4) as BagGood].unit}` : k === 'books' ? `${n} book${n > 1 ? 's' : ''}` : k === 'tool' ? `${n} used tool${n > 1 ? 's' : ''}` : `${n} ${MATERIALS[k as keyof typeof MATERIALS].name.toLowerCase()}`;
+const label = (k: LootKey, n: number) => k.startsWith('ammo:') ? `${n} ${n === 1 ? 'round' : 'rounds'} of ${CALIBER[k.slice(5) as Caliber].name}` : k.startsWith('bag:') ? `${n} ${BAG_BASE[k.slice(4) as BagGood].unit}` : k === 'books' ? `${n} book${n > 1 ? 's' : ''}` : k === 'tool' ? `${n} used tool${n > 1 ? 's' : ''}` : `${n} ${MATERIALS[k as keyof typeof MATERIALS].name.toLowerCase()}`;
 export const haulText = (h: Partial<Record<LootKey, number>>) => (Object.entries(h) as Array<[LootKey, number]>).filter(([, n]) => n > 0).map(([k, n]) => label(k, n)).join(', ');
 
 /** Run the trip: who they meet, what happens, what they bring back. Mutates the state; returns the card. */

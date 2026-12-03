@@ -65,6 +65,14 @@ describe('overlay queue', () => {
     expect(overlayPlan({ ...none, milestones: 1, board: true }).milestone).toBe(false);
     expect(overlayPlan({ ...none, milestones: 1 }).milestone).toBe(true);
   });
+  it('cards never pile: the welcome tip and a milestone come one at a time, and neither covers an open drawer', () => {
+    const both = overlayPlan({ ...none, welcome: true, milestones: 2 });
+    expect([both.welcome, both.milestone]).toEqual([true, false]);
+    expect(overlayPlan({ ...none, milestones: 1, drawer: true }).milestone).toBe(false);
+    expect(overlayPlan({ ...none, welcome: true, drawer: true }).welcome).toBe(false);
+    const after = overlayPlan({ ...none, welcome: false, milestones: 2 });
+    expect([after.welcome, after.milestone]).toEqual([false, true]);
+  });
   it('layout A: the welcome card is a queue entry that waits for every decision, the recap and the new-game screen', () => {
     expect(overlayPlan({ ...none, welcome: true }).welcome).toBe(true);
     expect(overlayPlan({ ...none }).welcome).toBe(false);   // Classic never sets it

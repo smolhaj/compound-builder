@@ -79,7 +79,7 @@ export function interrogate(s: GameState, id: string, q: Question, approach: App
     if (truthful) {
       const canned = 6 + Math.floor(r() * 9), rounds = 20 + Math.floor(r() * 40);
       s.stock.canned += canned; s.armory.ammo['556'] = (s.armory.ammo['556'] ?? 0) + rounds;
-      lines.push(`${p.name} told you where his crew cached what it took. You brought back ${canned} cases of canned food and ${rounds} rounds of 5.56.`);
+      lines.push(`${p.name} told you where his crew cached what it took. You brought back ${canned === 1 ? '1 case' : `${canned} cases`} of canned food and ${rounds === 1 ? '1 round' : `${rounds} rounds`} of 5.56.`);
     } else { s.stock.fuel = Math.max(0, s.stock.fuel - 1); lines.push(`${p.name} sent you to a culvert off the county road. It was empty. A can of fuel and an afternoon gone.`); }
   }
   for (const l of lines) log(s, l);
