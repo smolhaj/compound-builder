@@ -2,6 +2,8 @@
 
 Measured on `origin/main` at 1e9c1c32 (2026-12-03), save v127-era code, with the existing bots (`scripts/playtest.test.ts` strategies plus the card bot `src/sim/fuzz/cardBot.ts`). Nothing in the game was changed. Charts-ready data: `docs/review/sim_data.json`; raw per-game records: `raw_balance.jsonl.gz`, `raw_long.jsonl.gz`, `raw_raid_matrix.json`. Reproduce with the commands in section 8.
 
+> **Correction (2026-12-03, after publishing).** Section 3 (long games) and findings 1, 2 and the Established/Founded numbers are NOT reliable. `scripts/reviewSim.test.ts` measured days since the hit from `s.disaster.hitAt`, which is replaced when the first era closes about 400 days after the hit. After that the value went negative and froze: yearly checkpoints stopped and later wipes were recorded around year 1. The "63 / 20 / 20 / 20" survival curve and "119 of 127 wipes before year 4" are therefore likely artifacts. Still valid: section 2 (one year after the hit, the balance harness halts at the era change), the raid matrix (section 4), and the soak invariants. A fixed harness and re-measurement are in progress.
+
 **Read this first.** Every number is "a scripted bot played the game", not "a person did". The bots are blunt: they hide in 66% (Cozy) to 94% (Hardcore) of raid waves, almost never stay beyond a homestead, and answer cards by a fixed policy. Where a result is more likely the bot than the game I say so ("bot" vs "game" tags below). Standard errors are binomial, `sqrt(p(1-p)/n)`.
 
 ## 1. Headline numbers
