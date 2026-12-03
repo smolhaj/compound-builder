@@ -78,7 +78,7 @@ Once the house is ordered or going up, the What-to-do card says when it should b
 
 Some lines are nags: people sleeping outside with a motel offered, only a few days of food put by, a stuck order, the permit runner. Each has a **Snooze 7 days** link that hides it for a week. They also hide on their own while something you already set going covers them: a home with a permit in review, supplies on order or a crew on it covers the people-outside line, and food on order covers the thin-shelf line. Hunger that is already hurting is never hidden. A repair on a building that came with the land is not listed as a stuck order, and a stuck count over 60 days reads "over 60 days".
 
-**Fix the basics** (under the card and at the top of the Build drawer) is one button for the chores that only cost money: a month of food for the shelf when under two weeks are put by, the cheapest motel when people have no roof, and the crew for the house once its supplies are ordered. It shows each step and the total before it does anything; it skips a step the cash does not cover. If a crew is already on the house the game says "A crew is already on it." and does nothing more.
+**Fix the basics** (under the card and at the top of the Build drawer) is one button for the chores that only cost money: a month of staples for the shelf when under two weeks are put by (what is already on order counts), the cheapest motel when people have no roof, and the crew for the house once its supplies are ordered. It shows each step and the total before it does anything; it skips a step the cash does not cover. If a crew is already on the house the game says "A crew is already on it." and does nothing more.
 
 ### After that: Settle in
 

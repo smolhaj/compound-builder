@@ -8,7 +8,7 @@
 import { isHome } from './blueprints';
 import { isFinished } from './construction';
 import { onOrder } from './economy';
-import { foodDaysCovered } from './shopQuickBuy';
+import { foodDaysAhead } from './foodAhead';
 import { FOOD_NUDGE_DAYS } from './spendGuard';
 import type { GameState } from './state';
 
@@ -56,7 +56,7 @@ export function homeInFlight(s: GameState): boolean {
 export function resolvedInFlight(s: GameState, nag: NagId): boolean {
   switch (nag) {
     case 'outside': return !!s.rental || homeInFlight(s);
-    case 'food': return foodDaysCovered(s, {}) >= FOOD_NUDGE_DAYS;
+    case 'food': return foodDaysAhead(s) >= FOOD_NUDGE_DAYS;
     default: return false;
   }
 }

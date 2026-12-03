@@ -7,13 +7,14 @@
 import { isHome } from './blueprints';
 import { isFinished } from './construction';
 import { crewProblem, crewQuote, crewsOn, hireCrew } from './crews';
-import type { FoodItemId } from './pantry';
-import { foodLine, orderCost, orderProblem, placeOrder, prices } from './economy';
+import { orderCost, orderProblem, placeOrder, prices } from './economy';
 import { housingShortfall } from './housing';
-import { PRESETS, foodDaysCovered, planPreset } from './shopQuickBuy';
+import { dailyNeed } from './shopQuickBuy';
+import { foodDaysAhead } from './foodAhead';
+import { KCAL } from './needs';
 import { rentalQuote, startRental } from './shelterBridge';
 import { structureNeedLines } from './structureNeed';
-import { FOOD_NUDGE_DAYS } from './spendGuard';
+import { FOOD_NUDGE_DAYS, FOOD_NUDGE_TARGET_DAYS } from './spendGuard';
 import type { GameState, OrderLine } from './state';
 
 export type FixStepId = 'food' | 'motel' | 'crew';
@@ -33,13 +34,14 @@ export function fixBasicsPlan(s: GameState): FixBasics {
   let cash = s.money;
   const take = (usd: number) => { if (usd > cash) return false; cash -= usd; return true; };
 
-  // food: under two weeks put by (counting what is on order): the 30-day pantry's missing part
-  if (s.people.length && foodDaysCovered(s, {}) < FOOD_NUDGE_DAYS) {
-    const plan = planPreset(s, PRESETS.find(p => p.id === 'pantry30')!, {}, {}, true);
-    const lines = Object.entries(plan.food).map(([id, n]) => foodLine(id as FoodItemId, n as number)).filter(l => (l.n ?? 0) > 0);
-    if (lines.length && !orderProblem(s, lines)) {
+  // food: under two weeks put by (counting what is on order): a month of staples, the same order and price the card's "Stock food" line quotes
+  // (sim/spendGuard.ts foodNudge); the shop's quick-buy supplies the household's need and what is already covered
+  if (s.people.length && dailyNeed(s) > 0 && foodDaysAhead(s) < FOOD_NUDGE_DAYS) {
+    const qty = Math.max(1, Math.ceil((FOOD_NUDGE_TARGET_DAYS - foodDaysAhead(s)) * dailyNeed(s) / KCAL.staples));
+    const lines: OrderLine[] = [{ material: 'staples', qty }];
+    if (!orderProblem(s, lines)) {
       const usd = orderCost(lines, prices(s));
-      if (take(usd)) { steps.push({ id: 'food', label: 'A month of food for the shelf', usd }); out.food = lines; }
+      if (take(usd)) { steps.push({ id: 'food', label: 'A month of staples for the shelf', usd }); out.food = lines; }
     }
   }
 
@@ -47,12 +49,13 @@ export function fixBasicsPlan(s: GameState): FixBasics {
   // motel: people without a roof while a house is going up
   if (home && !s.rental && housingShortfall(s).outside > 0) {
     const q = rentalQuote(s, 'motel');
-    if (take(q.upfront + q.nightly)) steps.push({ id: 'motel', label: `${q.name}: ${q.units === 1 ? 'a room' : `${q.units} rooms`} at $${q.nightly.toLocaleString('en-US')} a night`, usd: q.upfront + q.nightly });
+    // (the rental asks for the first night on hand as well, but only the up-front part leaves the account today; the nights after that bill as they pass)
+    if (cash >= q.upfront + q.nightly && take(q.upfront)) steps.push({ id: 'motel', label: `${q.name}: ${q.units === 1 ? 'a room' : `${q.units} rooms`} at $${q.nightly.toLocaleString('en-US')} a night, the first night now`, usd: q.upfront });
   }
   // crew: the supplies are ordered or in hand, nobody is on the house, and the market lets one be hired
   if (home && !crewsOn(s, home.id) && !structureNeedLines(s, home).length && !crewProblem(s, home)) {
     const usd = crewQuote(home).usd;
-    if (take(usd)) { steps.push({ id: 'crew', label: `A crew of four to finish the house`, usd }); out.crewId = home.id; }
+    if (take(usd)) { steps.push({ id: 'crew', label: 'A crew of four to finish the house (billed as they work)', usd }); out.crewId = home.id; }
   }
   out.total = steps.reduce((a, x) => a + x.usd, 0);
   return out;

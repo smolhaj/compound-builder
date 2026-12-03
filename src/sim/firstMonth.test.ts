@@ -140,7 +140,9 @@ describe('Fix the basics', () => {
     expect(r.done).toEqual(['food', 'motel', 'crew']);
     expect(g.rental?.kind).toBe('motel');
     expect(g.crews.some(c => c.target === h.id)).toBe(true);
-    expect(before - g.money).toBeGreaterThan(0);
+    // the food and the motel leave the account today, to the dollar of the confirm; the crew bills by the hour as it works
+    expect(Math.round(before - g.money)).toBe(p.steps.filter(x => x.id !== 'crew').reduce((a, x) => a + x.usd, 0));
+    expect(nagHidden(g, 'food')).toBe(true);   // the staples on the truck cover the thin-shelf line
     // done once: nothing left to fix, and pressing again changes nothing
     expect(fixBasicsPlan(g).steps).toEqual([]);
     const money = g.money;
