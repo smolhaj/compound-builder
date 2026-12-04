@@ -8,6 +8,10 @@ A browser-based builder and survival management game. In peacetime you design an
 - Stack: Vite, TypeScript (strict), React, Zustand, Three.js and Vitest. The simulation is a pure, seeded step function over one plain `GameState` (`src/sim/engine.ts`); saves go to IndexedDB with JSON export and import. Everything is procedural; there are no external art assets.
 - Play the published build on GitHub Pages (`.github/workflows/pages.yml`; deploys are manual: run the workflow from the Actions tab).
 
+## Play it
+
+Open the published build (the GitHub Pages deploy above) in a current desktop Chrome, Edge, Firefox or Safari with hardware acceleration on. The game starts at a title screen; **New game** walks you through choosing a place, a family and a difficulty, **Continue** picks up your last autosave. Saves live in your browser (IndexedDB), a backup copy of the previous autosave is kept, and **Save > Export** writes a file you can keep or move to another machine. Press **I** for the Field Guide (every key and system), **Space** to pause and play, **Esc** to close the top thing. The build uses relative asset URLs, so it works from any sub-path (`vite build` then serve `dist/`).
+
 ## Running it
 
 ```sh

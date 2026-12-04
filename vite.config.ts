@@ -22,6 +22,14 @@ function latin1Output(): Plugin {
 export default defineConfig({
   base: './',
   plugins: [react(), latin1Output()],
+  build: {
+    // three.js and react are stable vendor chunks (cached across deploys); the world, the sim data and the HUD split by import
+    rolldownOptions: { output: { codeSplitting: { groups: [
+      { name: 'three', test: /node_modules[\\/]three[\\/]/, priority: 20 },
+      { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler|zustand)[\\/]/, priority: 10 },
+    ] } } },
+    chunkSizeWarningLimit: 2300,
+  },
   test: {
     // the sim tests loop over many seeded raids/years: several sit near the 5 s default and time out on a loaded CI runner
     // (they passed locally and on re-run). A generous default is not a skip: a hung test still fails, just later.
