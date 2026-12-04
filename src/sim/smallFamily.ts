@@ -78,7 +78,7 @@ export function casualtyJudge(s: GameState, b?: Pick<Battle, 'units' | 'events'>
   if (cap === Infinity) return Object.assign((): boolean => false, { lastAdult });
   const bunker = hasBunker(s), hard = s.disaster.difficulty === 'hardcore';
   let lost = 0, adultsLost = 0;
-  const adults = ableAdults(s), recent = recentRaidLoss(s, SMALL.RECOVER_DAYS);
+  const adults = ableAdults(s), recent = recentRaidLoss(s, s.disaster.difficulty === 'standard' && process.env.SL_RECOVER ? Number(process.env.SL_RECOVER) : SMALL.RECOVER_DAYS);
   return Object.assign((i: number): boolean => {
     const kid = s.people[i]?.kid === true;
     if (kid && ((!hard && adults - adultsLost > 0) || bunker)) return true;

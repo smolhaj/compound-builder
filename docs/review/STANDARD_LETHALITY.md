@@ -15,3 +15,11 @@ Deaths in the 24 wiped games: adults 17 starvation, 9 illness, 3 wound, 2 thirst
 Wipes land late: 22 of 24 end after day 188.
 
 ## Arms
+
+### r1: neighbor pull-through, adults, once each (`SL_RESCUE=1`)
+
+When an adult's health would reach 0 (hunger, thirst, cold, an untreated wound or illness; not a fight death, which is decided in `applyCasualties`), a neighbor
+brings water, a meal and medicine once per person: health to 30, hunger to 9,000, thirst and chill eased, wound severity capped at 40, the starving-days count reset.
+Standard only (`difficulty === 'standard'`; Cozy and Hardcore read other rows and never reach it). Wipe 24 of 103 = 23.3 percent to 19 of 103 = 18.4 percent;
+paired on the same indices, 6 games saved and 1 lost. Adult starvation deaths in wiped games fell 17 to 6 and illness 9 to 3, but kids' starvation rose 2 to 6
+(the pantry was still empty after the rescue) and adult fight deaths did not move (21 to 21).
