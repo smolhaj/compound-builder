@@ -386,6 +386,8 @@ export function step(state: GameState, days: number): GameState {
     s.clock.ticks++;
     s.clock.t = s.clock.ticks * SUBSTEP;
     subStep(s);
+    // a structure lost this tick (blast, fire, collapse) takes its wiring and plumbing with it, so no fitting points at nothing
+    if (s.utilities.fittings.length && s.clock.ticks % 4 === 0) { const ids = new Set(s.structures.map(x => x.id)); if (s.utilities.fittings.some(f => !ids.has(f.building))) s.utilities.fittings = s.utilities.fittings.filter(f => ids.has(f.building)); }
     // the last person on the place died in this sub-step: end it now, on this tick, and stop the clock here
     declareWipe(s);
     if (wipeEnded(s)) return s;
