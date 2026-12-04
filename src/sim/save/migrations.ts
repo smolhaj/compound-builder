@@ -109,6 +109,8 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   127: s => ({ ...s, version: 128 }),
   // 128 to 129: optional GameState.nagSnooze (the Snooze 7 days affordance on the persistent nag lines, sim/nagSnooze.ts): absent means nothing is snoozed; nothing to back-fill
   128: s => ({ ...s, version: 129 }),
+  // 129 to 130: optional Needs.rescued (the day a neighbor pulled a person back from the edge on Standard, sim/standardAid.ts): absent means never; nothing to back-fill
+  129: s => ({ ...s, version: 130 }),
   97: s => ({ ...s, version: 98 }),
   // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
   95: s => ({ ...s, version: 96 }),

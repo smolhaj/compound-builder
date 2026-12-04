@@ -500,6 +500,7 @@ The intended game.
 
 - after the first year crews are a little bigger against a well-defended place
 - raiders come in waves that grow over the collapse, with quiet weeks between
+- once each, a neighbor pulls a person back from hunger, thirst, cold or a wound that would have killed them, and leaves a sack of staples
 
 ### Hardcore
 
@@ -2069,6 +2070,10 @@ Some dangers come from outside and some from inside the wire. This section cover
 | Thirst | Drinking comes first: when water runs short the garden and washing go without before anyone's cup. With nothing to drink a resting adult loses about 3% of body weight a day (more in a heat wave, faster for children and the old). Thirst by 2%, weak and dizzy by 5%, confused by 10%, dead at about 15%: three to five days. | Water in storage, a hand pump (it works without power), a pond for the garden. Drinking again recovers a person in a day or two. |
 | Cold | While the town works nobody freezes. After the hit, a bare woodpile on a hard freezing night means a house as cold as the night: frostbite, then hypothermia night after night, the little and the old first. A tent or unfinished house is worse than a roofed one. Cozy never hurts, Standard is half, Hardcore the full risk. | Firewood (see Heat), insulated walls, a roof and a warm bed. The dusk-only stove trades warmth for stealth. |
 <!-- /gen:survival -->
+
+### A neighbor at the door (Standard)
+
+On Standard, the first time someone's health would reach zero from hunger, thirst, cold or an untreated wound or illness, a neighbor or a rider on the road comes by with water, a hot meal and what medicine they can spare, leaves a sack of staples (about three weeks of a household's food) and sits the night. That person is pulled back to a weak but standing state once, and never twice: the cause is still there, so use the time to fix it. A small family has one more mercy: after a raid kills or carries off one of its adults, the next raid spares the one left for a full year on Standard (four months on Cozy). Cozy never lets anyone die for good, and Hardcore has none of this.
 
 ## Neighbors and trade
 
