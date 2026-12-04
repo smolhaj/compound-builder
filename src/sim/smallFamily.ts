@@ -26,7 +26,7 @@ export const SMALL = {
   /** Share of the household one raid may kill or carry off. */
   SHARE: { cozy: 0.5, standard: 0.5, hardcore: 0.75 } as Record<string, number>,
   /** Cozy and Standard: a raid never kills or carries off the last able adult of a small family, and for this many days after a raid took an adult the one who is left is spared too (a couple needs two raids and a breather to end). Hardcore has neither. */
-  LAST_ADULT_SPARED: true, RECOVER_DAYS: 120, LAST_WOUND_SEV: 15, LAST_WOUND_HP: 50, LAST_WOUND_CAP: 15,
+  LAST_ADULT_SPARED: true, RECOVER_DAYS: 120, /** Standard: the breather is a year (docs/DECISIONS.md 2026-12-04 "Standard lethality"). */ RECOVER_DAYS_STANDARD: 365,LAST_WOUND_SEV: 15, LAST_WOUND_HP: 50, LAST_WOUND_CAP: 15,
   /** Crews that make `cover` available. */
   KINDS: ['looters', 'gang', 'militia', 'requisition', 'patrol'] as EncounterKind[],
   /** Cover: share of the crew's wants it takes (before the wall holds it out), and the chance help arrives (halves the take). */
@@ -78,7 +78,7 @@ export function casualtyJudge(s: GameState, b?: Pick<Battle, 'units' | 'events'>
   if (cap === Infinity) return Object.assign((): boolean => false, { lastAdult });
   const bunker = hasBunker(s), hard = s.disaster.difficulty === 'hardcore';
   let lost = 0, adultsLost = 0;
-  const adults = ableAdults(s), recent = recentRaidLoss(s, SMALL.RECOVER_DAYS);
+  const adults = ableAdults(s), recent = recentRaidLoss(s, s.disaster.difficulty === 'standard' ? SMALL.RECOVER_DAYS_STANDARD : SMALL.RECOVER_DAYS);
   return Object.assign((i: number): boolean => {
     const kid = s.people[i]?.kid === true;
     if (kid && ((!hard && adults - adultsLost > 0) || bunker)) return true;

@@ -61,10 +61,10 @@ describe('engine: an idle family that never stocks food', () => {
     expect(late.dead).toBeGreaterThan(0);
     expect(late.first).toBeGreaterThanOrEqual(STARVE_GRACE);
   }, 60000);
-  it('Standard: starvation kills within weeks (unchanged)', () => {
-    const r = idleFamily('standard', 120);
+  it('Standard: starvation still kills: a neighbor pulls each person back once (sim/standardAid.ts), then the empty pantry takes them', () => {
+    const r = idleFamily('standard', 300);
     expect(r.dead).toBeGreaterThan(0);
-    expect(r.first).toBeLessThan(120);
+    expect(r.first).toBeLessThan(300);
   }, 60000);
 });
 

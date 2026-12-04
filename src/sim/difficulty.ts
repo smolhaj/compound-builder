@@ -88,6 +88,7 @@ export function difficultySummary(d: Difficulty): string[] {
   add('everyday accidents, illness and predators', pct(k.events));
   out.push(d === 'cozy' ? 'raiders come in a few small waves, weeks apart' : d === 'hardcore' ? 'raiders come in waves that climb fast, with short quiet between' : 'raiders come in waves that grow over the collapse, with quiet weeks between');
   if (k.winter) out.push(`the first winter after the hit brings a deep freeze that burns ${k.winter > 1 ? 'twice the usual' : 'the'} woodpile and fuel, then a thaw that spoils ${k.winter > 1 ? 'twice the' : ''} fresh and frozen food`.replace('  ', ' '));
+  if (d === 'standard') out.push('once each, a neighbor pulls a person back from hunger, thirst, cold or a wound that would have killed them, and leaves a sack of staples');
   if (d === 'cozy') out.push('nobody dies for good');
   if (d === 'hardcore') out.push('permadeath');
   return out.length ? out : ['the intended game'];
