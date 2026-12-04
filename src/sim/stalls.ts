@@ -110,7 +110,16 @@ export const STUCK_DAYS_SHOWN = 60;
 export const stuckDaysText = (days: number): string => (days >= STUCK_DAYS_SHOWN ? `over ${STUCK_DAYS_SHOWN} days` : pluralize(days, 'day'));
 const cameWithLand = (s: GameState, w: Waiter): boolean => w.key.startsWith('f:') && !!w.at && !!s.structures.find(x => x.id === w.at)?.pre;
 
-export interface Stuck { /** Waited ESCALATE_DAYS or more with the cash to fix it. */ escalated: boolean; key: string; at: string | null; label: string; days: number; lines: OrderLine[]; cost: number; others: number }
+/**
+ * The first weeks are calm: a project that has waited less than this many days with NOTHING on order for it is "waiting on you to order",
+ * a gentle amber row with one button, not a red "stuck" alarm. An order placed (and still short) or a wait this long makes it a real stall.
+ */
+export const GENTLE_DAYS = 45;
+/** Staked, never ordered for, and still inside the calm window. */
+const isGentle = (w: Waiter, days: number, pending: Miss): boolean => days < GENTLE_DAYS && (Object.keys(w.miss) as MaterialId[]).every(k => (pending[k] ?? 0) <= 0);
+const mergeLines = (all: OrderLine[][]): OrderLine[] => { const m = new Map<MaterialId, number>(); for (const ls of all) for (const l of ls) m.set(l.material, (m.get(l.material) ?? 0) + l.qty); return [...m].map(([material, qty]) => ({ material, qty })); };
+
+export interface Stuck { /** Staked but not ordered, inside the calm window: `gentleCount` projects wait on `lines` (all of them merged); never escalated. */ gentle?: boolean; gentleCount?: number; /** Waited ESCALATE_DAYS or more with the cash to fix it. */ escalated: boolean; key: string; at: string | null; label: string; days: number; lines: OrderLine[]; cost: number; others: number }
 
 /** The one stalled project to nag about: a home first, then the longest wait. Null when none is past the limit, nothing is buyable, or the cash is not there. */
 export function stuckProject(s: GameState): Stuck | null {
@@ -120,14 +129,23 @@ export function stuckProject(s: GameState): Stuck | null {
     .filter(x => x.days >= STALL_DAYS)
     .sort((a, b) => Number(b.w.home) - Number(a.w.home) || b.days - a.days);
   const pending = onOrder(s);
+  const calm: Array<{ c: typeof cands[number]; lines: OrderLine[] }> = [];
   for (const c of cands) {
     if (cameWithLand(s, c.w)) continue;   // a repair on a building that came with the land is not a project the player made: no nag (the Projects tab still lists it)
     const lines = missLines(s, c.w.miss, pending);
     if (!lines.length || orderProblem(s, lines)) continue;
+    if (isGentle(c.w, c.days, pending)) { calm.push({ c, lines }); continue; }
     return { escalated: c.days >= ESCALATE_DAYS, key: c.w.key, at: c.w.at, label: c.w.label, days: Math.min(Math.floor(c.days), STUCK_DAYS_SHOWN), lines, cost: orderCost(lines, prices(s)), others: cands.length - 1 };
   }
-  return null;
+  if (!calm.length) return null;
+  const merged = mergeLines(calm.map(x => x.lines));
+  if (orderProblem(s, merged)) return null;   // (the one button must work: the cash does not cover all of them at once)
+  const f = calm[0].c;
+  return { gentle: true, gentleCount: calm.length, escalated: false, key: f.w.key, at: f.w.at, label: f.w.label, days: Math.floor(f.days), lines: merged, cost: orderCost(merged, prices(s)), others: calm.length - 1 };
 }
+
+/** "3 projects are waiting on you to order materials". */
+export const gentleText = (n: number): string => `${pluralize(n, 'project')} ${n === 1 ? 'is' : 'are'} waiting on you to order materials`;
 
 export interface StuckRow { key: string; at: string | null; label: string; days: number; /** What is missing right now (the stockpile only). */ what: string; /** The order that fixes it, and its cost (null: nothing buyable, or the order cannot be placed now). */ lines: OrderLine[] | null; cost: number }
 
@@ -237,6 +255,7 @@ export function stallsDay(s: GameState): string[] {
   for (const { w, days } of fresh) {
     const lines = missLines(s, w.miss, pending);
     if (!lines.length || orderProblem(s, lines)) continue;
+    if (isGentle(w, days, pending)) continue;   // the calm window: one gentle row on the card, no loud log line (said stays unset, so the line comes if it turns real)
     s.stalls![w.key].said = true;
     out.push(`${theLabel(w.label, true)} has been stuck for ${pluralize(Math.floor(days), 'day')} waiting on ${linesText(lines)}. Order it (${usd(orderCost(lines, prices(s)))}) so work can continue.`);
   }
@@ -265,7 +284,7 @@ export function stallsDay(s: GameState): string[] {
     const days = Math.floor(s.clock.t - (s.stalls?.[w.key]?.since ?? s.clock.t));
     if (days !== ESCALATE_DAYS) continue;
     const lines = missLines(s, w.miss, pending);
-    if (!lines.length || orderProblem(s, lines)) continue;
+    if (!lines.length || orderProblem(s, lines) || isGentle(w, days, pending)) continue;
     out.push(`STILL STUCK: ${theLabel(w.label)} has waited ${pluralize(days, 'day')} and you have ${usd(s.money)}. Order ${linesText(lines)} (${usd(orderCost(lines, prices(s)))}) or the work cannot go on.`);
   }
   return out;

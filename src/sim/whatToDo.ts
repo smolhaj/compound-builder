@@ -112,7 +112,7 @@ function boardAlarms(s: GameState, b: CompoundBoard): TodoRow[] {
   if (hurt) out.push({ id: 'alarm:hurt', kind: 'alarm', tone: 'bad', title: `${hurt.text[0].toUpperCase()}${hurt.text.slice(1)}`, sub: 'Dressings, rest and medicine help most.', act: { label: 'Open People', act: { type: 'open', right: 'family' } } });
   const air = b.threats.find(t => t.id === 'dome_air');
   if (air) out.push({ id: 'alarm:dome', kind: 'alarm', tone: air.tone === 'bad' ? 'bad' : 'warn', title: air.text, sub: 'Open the vents, restore power, or buy filtering.', act: { label: 'Open the Dome page', act: { type: 'open', right: 'utilities' } } });
-  const stuck = b.decisions.find(d => d.id === 'stalled');
+  const stuck = b.decisions.find(d => d.id === 'stalled' && d.tone === 'bad');   // (the calm "waiting on you to order" line is a next-step row below)
   if (stuck?.act) out.push({ id: 'alarm:stalled', kind: 'alarm', tone: 'bad', title: stuck.text.replace(/^STUCK: /, ''), ...(roadNote(s) ? { sub: roadNote(s)! } : {}), act: fix(stuck.act.act, s, stuck.act.label) });
   return out;
 }
@@ -168,7 +168,7 @@ export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
   // next steps: what the board says waits on the player, then the suggestions; while a goal is up only the urgent ones
   const nextRows: Array<{ row: TodoRow; urgency: number }> = [];
   const etaUp = homeEta(s) !== null;   // (a project held for the county permit is not a problem to act on once the card says when the house is ready)
-  for (const x of board.decisions) { if (x.id === 'held' && etaUp && /county permit/.test(x.text)) continue; if (x.id === 'held' || x.id === 'hookups') { const r = waiting(x, s); if (r) nextRows.push({ row: r, urgency: x.id === 'held' ? 62 : 55 }); } }
+  for (const x of board.decisions) { if (x.id === 'held' && etaUp && /county permit/.test(x.text)) continue; if (x.id === 'held' || x.id === 'hookups' || (x.id === 'stalled' && x.tone === 'warn')) { const r = waiting(x, s); if (r) nextRows.push({ row: r, urgency: x.id === 'hookups' ? 55 : 62 }); } }
   const skip = goalUp ? new Set([...OP_COVERED, 'house_crew', 'road_pile']) : OP_COVERED;
   for (const x of suggestions(s, 6, skip)) {
     if (x.id === 'stalled') continue;   // (an alarm above)
@@ -209,8 +209,13 @@ export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
     if ((k && seenAct.has(k)) || seenTitle.has(t) || (iss && seenIssue.has(iss))) { dropped++; continue; }
     if (k) seenAct.add(k); seenTitle.add(t); if (iss) seenIssue.add(iss); rows.push(r);
   }
-  const shown = rows.slice(0, TODO_ROWS);
-  const out: WhatToDo = { rows: shown, more: Math.max(0, rows.length - shown.length) };
+  // at first sight: the lead row stays; the follow-ups prefer a one-tap action over a bare note; only the first snoozable row carries a Snooze link (the rest follow once it is put off)
+  const tap = (r: TodoRow): boolean => !!r.act && !r.act.off;
+  const tail = rows.slice(1), ordered = rows.length > 1 ? [rows[0], ...tail.filter(r => r.kind !== 'next'), ...tail.filter(r => r.kind === 'next' && tap(r)), ...tail.filter(r => r.kind === 'next' && !tap(r))] : rows;
+  let snoozeShown = false;
+  const capped = ordered.map(r => { if (!r.snooze) return r; if (snoozeShown) { const { snooze: _s, ...rest } = r; void _s; return rest as TodoRow; } snoozeShown = true; return r; });
+  const shown = capped.slice(0, TODO_ROWS);
+  const out: WhatToDo = { rows: shown, more: Math.max(0, capped.length - shown.length) };
   // "Get operational: N of M" counts the same five things as the chips under it (sim/operational.ts); the other tiers have their own heading
   if (shown.some(r => r.kind === 'goal')) out.progress = fh.heading ? { heading: fh.heading, done: fh.done, total: fh.total } : { heading: 'Get operational', ...operationalCount(operational(s, ctx.drive)) };
   void dropped;

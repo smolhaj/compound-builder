@@ -23,7 +23,7 @@ import { onOrder, orderCost, orderProblem, prices } from './economy';
 import { firewoodLead, firewoodOutlook, leadWatch } from './heating';
 import { FIT, UTILITY } from './utilities';
 import { nagHidden, snoozable } from './nagSnooze';
-import { theLabel, roadWait, stuckDaysText, stuckProject, stuckAction, linesText, logWait, roadNote, ESCALATE_DAYS, STALL_DAYS } from './stalls';
+import { gentleText, theLabel, roadWait, stuckDaysText, stuckProject, stuckAction, linesText, logWait, roadNote, ESCALATE_DAYS, STALL_DAYS } from './stalls';
 import { activeNeeds, needDays } from './needsStuck';
 import { rxStatus } from './body';
 import { driveQuote, fixBill, hookupProblem, pendingFixes } from './improvements';
@@ -314,7 +314,10 @@ export function suggestions(s: GameState, limit = 3, skip?: ReadonlySet<string>)
     } }
   // a project that has waited days for materials we could pay for: the loudest card on the list (sim/stalls.ts)
   const stuck = stuckProject(s);
-  if (stuck) out.push({ id: 'stalled', kind: '', title: stuck.escalated ? `Stuck for ${stuckDaysText(stuck.days)}: waiting on ${linesText(stuck.lines)}` : `Stuck: waiting on ${linesText(stuck.lines)}`, urgency: stuck.escalated ? 100 : 99, ...(stuck.escalated ? { tone: 'alarm' as const } : {}),
+  if (stuck?.gentle) out.push({ id: 'stalled', kind: '', title: gentleText(stuck.gentleCount ?? 1), urgency: 62,
+    why: `Staked out but nothing ordered yet. One tap orders the materials (${usd(stuck.cost)}); you have ${usd(s.money)}.${roadNote(s) ? ` ${roadNote(s)}` : ''}`,
+    acts: [{ label: `Order materials, ${usd(stuck.cost)}`, act: { type: 'order', lines: stuck.lines } }] });
+  else if (stuck) out.push({ id: 'stalled', kind: '', title: stuck.escalated ? `Stuck for ${stuckDaysText(stuck.days)}: waiting on ${linesText(stuck.lines)}` : `Stuck: waiting on ${linesText(stuck.lines)}`, urgency: stuck.escalated ? 100 : 99, ...(stuck.escalated ? { tone: 'alarm' as const } : {}),
     why: `${theLabel(stuck.label, true)} has waited ${stuckDaysText(stuck.days)} for materials, and you have the money (${usd(s.money)}). Work cannot continue until they are ordered${stuck.others > 0 ? `; ${stuck.others} more project${stuck.others > 1 ? 's wait' : ' waits'} too` : ''}.${roadNote(s) ? ` ${roadNote(s)}` : ''}`,
     acts: [{ label: stuckAction(stuck), act: { type: 'order', lines: stuck.lines } }, { label: 'Show me', act: stuck.at ? { type: 'select', id: stuck.at } : { type: 'open', right: 'defense' } }] });
   // a project waits on logs: they cannot be bought, only felled from the family's own trees, so the card says so and marks them (sim/stalls.ts logWait)
