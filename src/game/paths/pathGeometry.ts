@@ -140,7 +140,7 @@ export function boardGeometry(line: readonly Pt[], ground: Ground, seed: number)
   const pts = along(line, plank + gap, 0.02);
   pts.forEach((p, i) => {
     const y = ground(p.x, p.z), ang = Math.atan2(p.tx, p.tz);
-    wood.setHSL(0.085 + 0.02 * h2(i, seed), 0.32, 0.30 + 0.12 * h2(i, seed, 3));
+    wood.setHSL(0.085 + 0.02 * h2(i, seed), 0.3, 0.37 + 0.2 * h2(i, seed, 3) + (i % 5 === 0 ? 0.08 : 0));   // (lighter and more varied: the old 0.30 to 0.42 read as one flat dark strip from eye level, every fifth board a pale one)
     const g = box(W, T, plank).rotateY(ang).translate(p.x, y + 0.013 + (h2(i, seed, 9) - 0.5) * 0.001, p.z);
     out.push(paint(g, wood));
   });

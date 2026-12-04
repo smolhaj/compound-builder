@@ -243,7 +243,9 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
             float grainK = (1.0 - smoothstep(0.045, 0.14, fwG)) * (1.0 - smoothstep(6.0, 28.0, camG));
             if (grainK > 0.0) {
               float g3 = rTriN(vRPos, tw, 7.0), g4 = rTriN(vRPos, tw, 23.0) * (1.0 - smoothstep(0.014, 0.043, fwG));
-              col *= 1.0 + grainK * ((g3 - 0.5) * 0.34 + (g4 - 0.5) * 0.3);
+              col *= 1.0 + grainK * ((g3 - 0.5) * 0.6 + (g4 - 0.5) * 0.5);
+              // pebbles and bare grit: sparse dark specks (a threshold on the fine octave), a little lighter where the stones are
+              col = mix(col, col * vec3(0.55, 0.5, 0.45), grainK * smoothstep(0.7, 0.8, g4) * 0.55);
             }
             col = mix(col, vec3(0.36, 0.29, 0.19) * (0.85 + 0.3 * g1), smoothstep(0.68, 0.8, g2) * 0.45 * nearG * flatG * (0.2 + 0.8 * uDry));
           }

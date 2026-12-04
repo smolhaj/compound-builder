@@ -165,7 +165,8 @@ if ( uWx.x + uWx.y > 0.002 ) {
     // crust and wind-pack grain at a walker's scale (3 ft and 10 in cells), each octave faded out before it is under ~3 pixels, and out of reach of the air
     { float wxFg = length( fwidth( wxP.xz ) ), wxGk = 1.0 - smoothstep( 6.0, 26.0, length( vViewPosition ) );
       float wxG1 = wxNoise( wxP.xz * 6.0 + 3.7 ) * ( 1.0 - smoothstep( 0.045, 0.14, wxFg ) ), wxG2 = wxNoise( wxP.xz * 22.0 + 1.1 ) * ( 1.0 - smoothstep( 0.014, 0.045, wxFg ) );
-      wxSnow *= 1.0 + wxGk * ( ( wxG1 - 0.5 ) * 0.2 + ( wxG2 - 0.5 ) * 0.14 ) * ( 1.0 - uAsh ); }
+      wxSnow *= 1.0 + wxGk * ( ( wxG1 - 0.5 ) * 0.4 + ( wxG2 - 0.5 ) * 0.3 ) * ( 1.0 - uAsh );
+      wxSnow = mix( wxSnow, wxSnow * vec3( 0.5, 0.47, 0.45 ), wxGk * smoothstep( 0.72, 0.82, wxG2 ) * 0.6 * ( 1.0 - uAsh ) ); }   // (grit and pebbles showing through the crust)
     // ash, not snow: a grey-brown, matte blanket (an eruption, a fire)
     wxSnow = mix( wxSnow, vec3( 0.2, 0.185, 0.17 ) * ( 0.8 + 0.4 * wxSa ), uAsh );
     // Drift relief: tilt the normal along the drift field so low sun shades it
