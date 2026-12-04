@@ -10,7 +10,7 @@ import { recentErrors } from './globalErrors';
 
 const wrap: React.CSSProperties = { position: 'fixed', inset: 0, zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(14,14,16,0.96)', color: '#eee', font: '15px/1.5 system-ui, sans-serif' };
 const card: React.CSSProperties = { maxWidth: 520, padding: '28px 32px', background: '#1d1d21', border: '1px solid #3a3a42', borderRadius: 10 };
-const btn: React.CSSProperties = { font: 'inherit', padding: '8px 16px', borderRadius: 6, border: '1px solid #6b6b78', background: '#2c2c33', color: '#eee', cursor: 'pointer', marginRight: 10 };
+const btn: React.CSSProperties = { fontFamily: 'inherit', fontSize: 'inherit', padding: '8px 16px', borderRadius: 6, border: '1px solid #6b6b78', background: '#2c2c33', color: '#eee', cursor: 'pointer', marginRight: 10 };
 const primary: React.CSSProperties = { ...btn, background: '#e8d48a', color: '#1a1a1a', borderColor: '#e8d48a', fontWeight: 600 };
 
 function Recover({ title, body, error, children }: { title: string; body: string; error?: string; children?: ReactNode }) {
