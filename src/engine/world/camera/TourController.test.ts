@@ -179,7 +179,7 @@ describe('TourController — cinematic tour', () => {
 
 describe('TourController — Walk spawn', () => {
   const none = () => false;
-  it('stands about a hundred feet from the target when the ground is flat', () => {
+  it('stands about sixty-five feet from the target when the ground is flat', () => {
     const p = pickWalkSpawn(20, 20, 0, () => 0, none)!;
     expect(Math.hypot(p.x - 20, p.z - 20)).toBeCloseTo(TOUR_SPAWN_DIST, 5);
     expect(p.z).toBeGreaterThan(20);   // on the side the orbit camera was

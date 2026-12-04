@@ -31,7 +31,9 @@ async function newPage(q) {
   await page.waitForTimeout(2500);
   return page;
 }
+const say = m => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`);
 async function start(page) {
+  say('wizard');
   await page.getByRole('button', { name: /New game/ }).first().click();
   await page.getByText('1. Region').waitFor(); await page.waitForTimeout(500);
   await page.getByRole('button', { name: 'Next', exact: true }).click(); await page.waitForTimeout(500);
@@ -46,6 +48,7 @@ async function start(page) {
 }
 // clock.t is in days; the hour of day reads from the fraction. Probe the mapping once, then aim.
 async function setHour(page, h) {
+  say('hour ' + h);
   for (let k = 0; k < 3; k++) {
     const cur = await page.evaluate(() => window.__cb.store.getState().timeOfDay);
     let d = h - cur; if (d > 12) d -= 24; if (d < -12) d += 24;
@@ -55,12 +58,12 @@ async function setHour(page, h) {
       gs.setState({ game: { ...g, clock: { ...g.clock, t: g.clock.t + d / 24 } } });
     }, d);
     const f0 = await page.evaluate(() => window.__cb.qa.frames);
-    await page.waitForFunction(n => window.__cb.qa.frames >= n, f0 + 3, null, { polling: 200 });
+    await page.waitForFunction(n => window.__cb.qa.frames >= n, f0 + 3, { polling: 200 });
   }
 }
 async function frame(page, name, full) {
   if (full) await page.evaluate(() => window.__cb.qa.renderFull('high'));
-  else { const f0 = await page.evaluate(() => window.__cb.qa.frames); await page.waitForFunction(n => window.__cb.qa.frames >= n, f0 + 4, null, { polling: 200 }); }
+  else { const f0 = await page.evaluate(() => window.__cb.qa.frames); await page.waitForFunction(n => window.__cb.qa.frames >= n, f0 + 4, { polling: 200 }); }
   const f = `${out}/${String(++n).padStart(2, '0')}-${name}.png`;
   await page.screenshot({ path: f, timeout: 180000 });
   const info = await page.evaluate(() => ({ hour: +window.__cb.store.getState().timeOfDay.toFixed(2), q: window.__cb.store.getState().quality }));
@@ -86,6 +89,7 @@ async function run(page, tag, full) {
   }
 }
 try {
+  say('open');
   const p1 = await newPage('');
   await start(p1);
   await run(p1, 'real', false);
