@@ -148,7 +148,7 @@ import { buildLineFences, buildPowerline, planLineFences } from './region/lineFe
 import type { RegionWorld } from './region/regionWorld';
 import { buildGate } from './props/gateGeometry';
 import { buildGateHouse } from './props/gateHouseGeometry';
-import { buildVehicle } from './props/vehicleGeometry';
+import { buildVehicle, setVehicleNight } from './props/vehicleGeometry';
 import { parkedCars } from '../sim/guards';
 import { buildStockpile } from './props/stockpileGeometry';
 import { DeliveryTruck } from './DeliveryTruck';
@@ -2948,6 +2948,7 @@ export class HomesteadWorld {
       park: this.qaPark,
       stranded: n => this.strandedSpot(game, n),
     };
+    setVehicleNight(Math.max(0, Math.min(1, (1 - this.air.daylight) / 0.85)));
     this.fleet.update(dt, game, ctx, speedK);
     // the cars in the open yard are in the way of walks and yard props (re-found only when the fleet changes)
     const key = (game.vehicles ?? []).map(v => `${v.id}${v.kind}${v.away ? 'a' : ''}`).join() + `|${[...this._built.keys()].length}`;

@@ -27,6 +27,28 @@ export function fireFrontPlan(seed: number, az: number, cx: number, cz: number, 
   return out;
 }
 
+export interface SmokePuff { x: number; z: number; rise: number; size: number; shade: number }
+
+/**
+ * The smoke column over the front (what reads from the air, where the flame points are a few pixels): a dozen plumes along the arc, each a stack of
+ * soft puffs that climb, widen and lean downwind (away from the camp, along the bearing). Deterministic from the seed.
+ */
+export function smokePlan(seed: number, az: number, cx: number, cz: number, radius = 44, plumes = 14, puffs = 7): SmokePuff[] {
+  const r = (i: number) => { const v = Math.sin((seed + 11) * 61.3 + i * 78.233) * 43758.5453; return v - Math.floor(v); };
+  const out: SmokePuff[] = [];
+  const [bx, bz] = bearingDir(az);
+  for (let i = 0; i < plumes; i++) {
+    const f = plumes === 1 ? 0.5 : i / (plumes - 1), a = az + (f - 0.5) * 1.0 + (r(i) - 0.5) * 0.06, rad = radius * (0.95 + 0.14 * r(i + 20));
+    const [dx, dz] = bearingDir(a), body = 0.55 + 0.45 * Math.sin(Math.PI * f), lean = 0.9 + r(i + 40) * 0.9;
+    for (let k = 0; k < puffs; k++) {
+      const t = k / (puffs - 1);
+      out.push({ x: cx + dx * rad + bx * lean * k * 1.1 + (r(i * 9 + k) - 0.5) * 2.4, z: cz + dz * rad + bz * lean * k * 1.1 + (r(i * 7 + k) - 0.5) * 2.4,
+        rise: 1.5 + k * 2.6 * body + r(i * 5 + k) * 1.2, size: (6 + t * 14) * (0.7 + 0.5 * body) * (0.85 + 0.3 * r(i * 3 + k)), shade: t });
+    }
+  }
+  return out;
+}
+
 /**
  * How strong the front is: smoke and a far glow through the warning, the full line on the hit and the days after, then a fading burn scar with
  * a few smoldering lines. `days` = clock days since the hit (negative before it); `warnDays` = how many days before the hit the warning began.
@@ -51,7 +73,9 @@ export class FireFront {
   private readonly tex = spriteTex();
   private readonly glow: THREE.Points;
   private readonly flame: THREE.Points;
+  private readonly smoke: THREE.Points;
   private pts: FirePoint[] = [];
+  private puffs: SmokePuff[] = [];
   private key = '';
 
   constructor() {
@@ -60,18 +84,22 @@ export class FireFront {
       const m = new THREE.PointsMaterial({ map: this.tex, size, sizeAttenuation: true, vertexColors: true, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
       const p = new THREE.Points(g, m); p.frustumCulled = false; p.renderOrder = 8; this.group.add(p); return p;
     };
+    // the smoke is drawn first and normally blended (it darkens the sky behind the fire); the flame points are additive on top of it
+    this.smoke = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ map: this.tex, size: 12, sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false, fog: false }));
+    this.smoke.frustumCulled = false; this.smoke.renderOrder = 7; this.group.add(this.smoke);
     this.glow = mk(13, 0.6);
     this.flame = mk(5, 1);
     this.group.visible = false;
   }
 
   /** Lay the front out (only when the seed, bearing or camp change) and light it for this frame. `level` 0..1, `time` seconds, `ground` the terrain height. */
-  update(seed: number, az: number, cx: number, cz: number, level: number, time: number, ground: (x: number, z: number) => number): void {
+  update(seed: number, az: number, cx: number, cz: number, level: number, time: number, ground: (x: number, z: number) => number, night = 0): void {
     this.group.visible = level > 0.02;
     if (!this.group.visible) return;
     const key = `${seed}|${az.toFixed(3)}|${Math.round(cx)}|${Math.round(cz)}`;
     if (key !== this.key) {
-      this.key = key; this.pts = fireFrontPlan(seed, az, cx, cz);
+      this.key = key; this.pts = fireFrontPlan(seed, az, cx, cz); this.puffs = smokePlan(seed, az, cx, cz);
+      this.smoke.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.puffs.length * 3), 3)); this.smoke.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(this.puffs.length * 3), 3));
       for (const p of [this.glow, this.flame]) { p.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.pts.length * 3), 3)); p.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(this.pts.length * 3), 3)); }
     }
     const n = this.pts.length;
@@ -87,10 +115,20 @@ export class FireFront {
     }
     for (const a of [gp, gc, fp, fc]) a.needsUpdate = true;
     this.glow.geometry.setDrawRange(0, n); this.flame.geometry.setDrawRange(0, n);
+    // the column: brown-black at its foot, grey higher up; by night it is a dark shape with an orange underlight at the base
+    const sp = this.smoke.geometry.getAttribute('position') as THREE.BufferAttribute, sc = this.smoke.geometry.getAttribute('color') as THREE.BufferAttribute;
+    const m = this.puffs.length, dayK = 1 - night * 0.8;
+    for (let i = 0; i < m; i++) {
+      const q = this.puffs[i], sway = Math.sin(time * 0.35 + i * 1.7) * 0.5 * q.shade;
+      sp.setXYZ(i, q.x + sway, ground(q.x, q.z) + q.rise, q.z);
+      const base = (0.11 + 0.3 * q.shade) * dayK * (0.55 + 0.45 * level), under = (1 - q.shade) * (1 - q.shade) * night * 0.35 * level;
+      sc.setXYZ(i, base * 1.04 + under, base * 0.97 + under * 0.4, base * 0.9);
+    }
+    sp.needsUpdate = true; sc.needsUpdate = true; this.smoke.geometry.setDrawRange(0, m);
   }
 
   dispose(): void {
-    this.glow.geometry.dispose(); this.flame.geometry.dispose();
+    this.glow.geometry.dispose(); this.flame.geometry.dispose(); this.smoke.geometry.dispose(); (this.smoke.material as THREE.Material).dispose();
     (this.glow.material as THREE.Material).dispose(); (this.flame.material as THREE.Material).dispose(); this.tex.dispose();
   }
 }
