@@ -22,6 +22,8 @@ const addPerson = (g: GameState, p: Partial<Person> & { id: string }): Person =>
 const days = (g: GameState, n: number) => { const out: string[] = []; for (let i = 0; i < n; i++) { g.clock.t += 1; out.push(...medicalDay(g)); } return out; };
 const hurt = (g: GameState, i = 0) => g.personState[i].needs;
 const noMedics = (g: GameState) => { for (const p of g.people) p.skills.medic = 0; };
+/** The one neighbor visit a Standard person gets (sim/standardAid.ts) already used: these tests are about the course of the illness. */
+const aidUsed = (g: GameState) => { for (const ps of g.personState) ps.needs.rescued = 0; };
 
 describe('wounds, infection and antibiotics', () => {
   it('a fight wound is adopted into the chain and heals when dressed and kept clean', () => {
@@ -59,7 +61,7 @@ describe('wounds, infection and antibiotics', () => {
   it('untreated blood poisoning kills across seeds; on Cozy it does not', () => {
     let dead = 0, deadCozy = 0;
     for (let seed = 1; seed <= 25; seed++) {
-      const g = game(seed); noMedics(g); startCase(g, g.people[0].id, 'infection', 80, {}, 'infected wound'); days(g, 30);
+      const g = game(seed); noMedics(g); aidUsed(g); startCase(g, g.people[0].id, 'infection', 80, {}, 'infected wound'); days(g, 30);
       if (g.personState[0].needs.died != null) dead++;
       const c = game(seed); c.disaster.difficulty = 'cozy'; noMedics(c); startCase(c, c.people[0].id, 'infection', 80, {}, 'infected wound'); days(c, 30);
       if (c.personState[0].needs.died != null) deadCozy++;
@@ -137,10 +139,10 @@ describe('water, flu and quarantine', () => {
   it('dysentery in the old and the little kills without fluids, rarely with salts', () => {
     let dry = 0, wet = 0;
     for (let seed = 1; seed <= 25; seed++) {
-      const g = game(seed); noMedics(g); const e = addPerson(g, { id: 'el', age: 78, elder: true });
+      const g = game(seed); noMedics(g); const e = addPerson(g, { id: 'el', age: 78, elder: true }); aidUsed(g);
       g.disaster.tracks.stores = 1; startCase(g, e.id, 'dysentery', 70, {}, 'dysentery'); days(g, 14);
       if (g.personState[g.people.indexOf(e)].needs.died != null) dry++;
-      const h = game(seed); noMedics(h); h.stock.ors = 3; const e2 = addPerson(h, { id: 'el', age: 78, elder: true });
+      const h = game(seed); noMedics(h); h.stock.ors = 3; const e2 = addPerson(h, { id: 'el', age: 78, elder: true }); aidUsed(h);
       h.disaster.tracks.stores = 1; startCase(h, e2.id, 'dysentery', 70, {}, 'dysentery'); days(h, 14);
       if (h.personState[h.people.indexOf(e2)].needs.died != null) wet++;
     }

@@ -143,7 +143,7 @@ describe('the wipe ending: nobody alive on the property', () => {
     const g = game();
     g.personState.slice(1).forEach(ps => { ps.needs.died = 2; });
     const last = g.personState[0].needs;
-    last.hunger = 30000; last.health = 0.2;
+    last.hunger = 30000; last.health = 0.2; last.rescued = 0;   // (a Standard neighbor's one visit, sim/standardAid.ts, already used)
     for (const f of ['staples', 'canned', 'frozen', 'fresh'] as const) g.stock[f] = 0;
     const a = step(g, 3);
     expect(a.ending?.kind).toBe('wipe');

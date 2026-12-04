@@ -29,3 +29,35 @@ paired on the same indices, 6 games saved and 1 lost. Adult starvation deaths in
 r1, but children are pulled through too, and the neighbor leaves two units of staples (about 20 days of the household's food at 7,600 kcal a day; 80,000 kcal a unit).
 Wipe 24 of 103 = 23.3 percent to 17 of 103 = 16.5 percent (SE 3.7); paired 9 saved, 2 lost. Starvation is gone from the wiped games' death list (adults 17 to 0, kids 2 to 0);
 what is left is the fight (adult raid deaths 21 to 26: the people kept alive meet the next raid), illness 4, wound 4, thirst 2 adults and 2 kids, cold 1.
+
+### r3: r2 plus a year's mercy for the last adult (`SL_RESCUE=2 SL_FOOD=2 SL_RECOVER=365`)
+
+`SMALL.RECOVER_DAYS` (sim/smallFamily.ts: after a raid kills or carries off an adult of a small family, the one left is spared the next raid) 120 to 365 on Standard.
+Wipe 15 of 103 = 14.6 percent (SE 3.5); paired 9 saved, **0 lost**. Adult fight deaths 26 to 19 in the wiped games.
+
+### fin: the shipped code (no env switches), same 103 games
+
+15 of 103 = 14.6 percent, the same games as r3. Deaths are still common: 111 people buried in the 103 games (131 at baseline), 60 games lose someone (65), mean share alive at the end 0.715 (0.634).
+
+## Table
+
+| Arm | Lever | Wipe | Paired vs baseline (saved / lost) | Deaths in 103 games | Games with a death |
+|---|---|---|---|---|---|
+| base | none (main ec36534d) | 24 / 103 = 23.3% (SE 4.2) | | 131 | 65 |
+| r1 | adults pulled back once, no food | 19 / 103 = 18.4% | 6 / 1 | 131 | 63 |
+| r2 | everyone pulled back once, two units of staples | 17 / 103 = 16.5% | 9 / 2 | 112 | 60 |
+| r3 | r2 + last-adult mercy 365 days | 15 / 103 = 14.6% | 9 / 0 | 111 | 60 |
+| fin | shipped code | 15 / 103 = 14.6% | 9 / 0 | 111 | 60 |
+
+## Cozy and Hardcore replay
+
+40 games (indices 0 to 59 that are not Standard: 20 Cozy, 20 Hardcore) played on the new code and on an untouched `git archive` of origin/main:
+every record identical (ending, day, alive, causes, cash, waves) in 40 of 40. The rule reads `difficulty === 'standard'` and the 365-day change is behind the same test.
+
+## Not done
+
+- (a) disaster lethality knobs (`events`, `wound`, `hunger` on Standard): not run as separate arms. The death list says the loss is the second step (nothing to eat after a raid stripped the pantry, an infection nobody can treat), which the aid answers directly.
+- (b) shipped, as above.
+- (c) free starter yard line: needs a `battle.ts` change to honor a run that costs no labor; a wall stood at wave 1 in only 20 of 103 games. Not tried.
+- (d) bot build order: walled bots wipe 11 of 35, average 9 of 37, careful 4 of 31, and a wall at wave 1 (20 games) wiped 3 against 20 of 77 with none; a bot cell measures the bot's order as much as the rule. Left as a harness note.
+- Thirst: 2 adults and 2 children still die of thirst in the wiped games (a drought with no water source; the visit gives a drink, not a well).
