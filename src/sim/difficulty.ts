@@ -59,6 +59,9 @@ export const DIFFICULTY: Record<Difficulty, DifficultyDef> = {
   hardcore: { hunt: 25, warn: 0.15, raid: 1.7, cadence: 0.55, wound: 2.2, storms: 1.5, price: 1, recovery: 2.5, permits: 1, money: 0.6, adapt: 1, hunger: 1.8, winter: 2, wave: 2.2, lull: 0.75, talk: 0.85, climateStretch: 0.8, climateAmp: 1.2, events: 1.6 },
 };
 
+// EXPERIMENT (STANDARD_LETHALITY review log): env overrides for Standard's knobs; removed before the PR is ready.
+for (const k of ['wound', 'events', 'hunger'] as const) { const v = Number(process.env['SL_' + k.toUpperCase()] ?? NaN); if (!Number.isNaN(v)) DIFFICULTY.standard[k] = v; }
+
 /** The multiplier on the daily odds of an everyday misfortune (1 at Standard, so the same dice give the same game). */
 export const eventK = (d: { difficulty?: Difficulty } | undefined): number => diffOf(d).events;
 
