@@ -15,6 +15,14 @@ import * as THREE from 'three';
  * Static decals (wall bands) are written once with `setStatic`; the moving ones are rewritten every frame between `begin` and `end`.
  */
 
+/**
+ * Open-ground plots: their footprint is a marked patch of land (rows of trees, beds, water, a gravel yard), with no standing wall at its edge.
+ * A wall-foot band along that edge has no wall to sit under, so it read as a hard dark line across the grass (the 36-cell arcology interior seam).
+ */
+export const OPEN_GROUND_KINDS: ReadonlySet<string> = new Set(['garden', 'field', 'orchard', 'orchard_grove', 'orchard_terraced', 'pond', 'reservoir', 'septic', 'equipment_yard', 'vehicle_yard', 'motor_court']);
+/** Does a building of this kind have walls whose foot wants a contact band? */
+export const wantsWallBand = (kind: string): boolean => !OPEN_GROUND_KINDS.has(kind);
+
 export type ContactQuality = 'low' | 'medium' | 'high';
 
 const CAP = 1024;
