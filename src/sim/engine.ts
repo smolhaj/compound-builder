@@ -370,11 +370,19 @@ function subStep(s: GameState): void {
 }
 
 /** Advance `days` of game time. Returns a new state (the input is not mutated). */
+/** A fitting whose building is gone (blast, fire, collapse, an upgrade's old tier) goes with it. */
+function dropOrphanFittings(s: GameState): void {
+  const f = s.utilities.fittings;
+  if (!f.length) return;
+  const ids = new Set(s.structures.map(x => x.id));
+  if (f.some(x => !ids.has(x.building))) s.utilities.fittings = f.filter(x => ids.has(x.building));
+}
+
 export function step(state: GameState, days: number): GameState {
   if (days <= 0) return state;
   // nobody alive on the property: the run is over and the clock does not move (sim/wipe.ts). A state that had its last person die outside a step (a load, a test) is ended here.
   if (wipeEnded(state)) return state;
-  if (isWiped(state)) { const w = structuredClone(state); declareWipe(w); return w; }
+  if (isWiped(state)) { const w = structuredClone(state); declareWipe(w); dropOrphanFittings(w); return w; }
   // whole sub-steps on an integer counter, so chopping time up differently gives the same result
   const end = state.clock.t + days;
   const target = Math.floor(end / SUBSTEP + 1e-6);
@@ -386,11 +394,13 @@ export function step(state: GameState, days: number): GameState {
     s.clock.ticks++;
     s.clock.t = s.clock.ticks * SUBSTEP;
     subStep(s);
+    // a structure lost this tick (blast, fire, collapse) takes its wiring and plumbing with it, so no fitting points at nothing
+    if (s.clock.ticks % 4 === 0) dropOrphanFittings(s);
     // the last person on the place died in this sub-step: end it now, on this tick, and stop the clock here
     declareWipe(s);
-    if (wipeEnded(s)) return s;
+    if (wipeEnded(s)) { dropOrphanFittings(s); return s; }
     // a raid has reached the gate: stop on the very quarter-hour (the cutscene reads the hour off the clock)
-    if (hasCutscene(s.gate.pending) && !hasCutscene(state.gate.pending)) return s;
+    if (hasCutscene(s.gate.pending) && !hasCutscene(state.gate.pending)) { dropOrphanFittings(s); return s; }
   }
   s.clock.t = end;
   return s;
