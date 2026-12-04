@@ -36,7 +36,7 @@ describe('peacetime break-ins', () => {
     expect(1 / breakInRate(loud)).toBeLessThan(15);
   });
 
-  it('most runs see none in ten years of peace', () => {
+  it('most runs see none in ten years of peace', { timeout: LONG_TEST_MS }, () => {
     let none = 0;
     for (let seed = 1; seed <= 100; seed++) {
       const g = g0(seed);

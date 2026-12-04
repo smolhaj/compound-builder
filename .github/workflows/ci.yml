@@ -34,3 +34,5 @@ jobs:
       - run: npm install --no-save playwright@1.63.0
       - run: npx playwright install --with-deps chromium
       - run: npm run perf:budget
+        env:
+          PERF_WATCHDOG_MIN: '30'
