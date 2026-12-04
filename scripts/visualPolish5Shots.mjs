@@ -97,24 +97,55 @@ async function setFire(page, d, hour) {
   }, [d, hour]);
 }
 const mode = opt('--mode', 'fire');
+// the instanced tree nearest the camp that is at least `min` units away (the trees' own LOD sets name their meshes; any InstancedMesh whose name has tree/forest/conifer counts)
+async function nearTrees(page, n = 3) {
+  return page.evaluate(n => {
+    const cb = window.__cb, c = cb.world.camp, out = [], m4 = new (cb.ws.camera.matrix.constructor)();
+    cb.ws.scene.traverse(o => {
+      if (!o.isInstancedMesh || !/tree|forest|conifer|stand|broad/i.test(o.name || '') || !o.visible) return;
+      for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m4); const e = m4.elements, d = Math.hypot(e[12] - c.x, e[14] - c.z); if (d > 6 && d < 60) out.push({ x: e[12], y: e[13], z: e[14], d, s: Math.hypot(e[4], e[5], e[6]), mesh: o.name }); }
+    });
+    out.sort((a, b) => a.d - b.d); return out.slice(0, n);
+  }, n);
+}
+async function poseAt(page, t, dist, h, yawOff = 0) {
+  await page.evaluate(([t, dist, h, yawOff]) => {
+    const cb = window.__cb, c = cb.world.camp, gr = cb.world.groundAt;
+    const dx = t.x - c.x, dz = t.z - c.z, L = Math.hypot(dx, dz) || 1, a = Math.atan2(dz, dx) + yawOff;
+    const x = t.x - Math.cos(a) * dist, z = t.z - Math.sin(a) * dist;
+    cb.store.setState({ hudHidden: true });
+    cb.qa.pose = { x, y: gr(x, z) + h, z, lx: t.x, ly: gr(t.x, t.z) + 0.5, lz: t.z, fov: 62 };
+  }, [t, dist, h, yawOff]);
+}
+async function setPeace(page) {
+  await page.evaluate(() => { const G = window.__cb.game; G.setState(st => { const g = structuredClone(st.game); g.disaster.kind = null; g.disaster.phase = 'peace'; return { game: g, resumeTo: null, dayCard: null }; }); window.__cb.feltSync?.(true); });
+}
+async function setCam(page, v) {
+  await page.evaluate(() => { window.__cb.qa.pose = null; });
+  if (v === 'walk') { await page.evaluate(() => { const cb = window.__cb; if (!cb.tour.active) document.querySelector('[data-testid=bar-cam-walk]')?.click(); }); return; }
+  await camView(page, v);
+  if (v === 'far') await page.evaluate(() => { const cb = window.__cb; cb.cam.radius = 60; cb.cam.pitch = 0.55; });
+  if (v === 'mid') await page.evaluate(() => { const cb = window.__cb; cb.cam.radius = 38; cb.cam.pitch = 0.5; });
+}
+// --plan "peace,hour:13,view:walk,shot:day-walk,tree:conifer:3,shot:conifer,fire:13,view:far,shot:fire-far"
 try {
   say('open');
   const p = await newPage('');
   await start(p);
-  await p.evaluate(() => window.__cb.store.setState({ hudHidden: true }));
-  if (mode === 'fire') {
-    await setFire(p, 1, 13); await p.waitForTimeout(1500);
-    for (const v of views) {
-      if (v === 'walk') { await p.evaluate(() => { const cb = window.__cb; if (!cb.tour.active) document.querySelector('[data-testid=bar-cam-walk]')?.click(); }); }
-      else await camView(p, v);
-      await p.waitForTimeout(800); await frame(p, 'fire-' + v, false);
-    }
-  } else {
-    for (const h of hours) { await setHour(p, h);
-      for (const v of views) {
-        if (v === 'walk') { await p.evaluate(() => { const cb = window.__cb; if (!cb.tour.active) document.querySelector('[data-testid=bar-cam-walk]')?.click(); }); }
-        else await camView(p, v);
-        await p.waitForTimeout(800); await frame(p, `${mode}-${String(h).replace('.', '_')}-${v}`, false);
-      } }
+  await p.evaluate(() => window.__cb.store.setState({ hudHidden: !!window.__hide }));
+  for (const step of opt('--plan', '').split(',').filter(Boolean)) {
+    const [c, a, b] = step.split(':'); say('step ' + step);
+    if (c === 'peace') await setPeace(p);
+    else if (c === 'fire') { await setFire(p, 1, 0); await setHour(p, Number(a ?? 13)); }
+    else if (c === 'hour') await setHour(p, Number(a));
+    else if (c === 'view') { await setCam(p, a); await p.waitForTimeout(800); }
+    else if (c === 'hud') await p.evaluate(h => window.__cb.store.setState({ hudHidden: h === '0' }), a);
+    else if (c === 'tree') { const ts = (await nearTrees(p, 40)).filter(t => t.mesh.includes(a)); if (!ts.length) { say('no tree ' + a); continue; } await poseAt(p, ts[Math.min(ts.length - 1, Number(b ?? 0) > 0 ? 0 : 0)], Number(b ?? 3), 0.3); await p.waitForTimeout(600); }
+    else if (c === 'drive') { await p.evaluate(([i, h]) => { const cb = window.__cb, d = cb.world.access.drive, gr = cb.world.groundAt; const a = d[Math.min(d.length - 2, i)], b = d[Math.min(d.length - 1, i + 3)]; const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1;
+        const x = a[0] - dx / L * 1.2, z = a[1] - dz / L * 1.2; cb.store.setState({ hudHidden: true }); cb.qa.pose = { x, y: gr(x, z) + h, z, lx: b[0], ly: gr(b[0], b[1]) + 0.2, lz: b[1], fov: 64 }; }, [Number(a ?? 2), Number(b ?? 0.3)]); await p.waitForTimeout(700); }
+    else if (c === 'day') { await p.evaluate(async d => { const G = window.__cb.game; G.setState(s => { const g = structuredClone(s.game); g.clock.t = d + 0.5; g.clock.speed = 0; return { game: g }; }); }, Number(a ?? 31)); await p.evaluate(() => { window.__cb.qa.pose = null; window.__cb.store.setState({ hudHidden: false }); }); await p.waitForTimeout(1500); }
+    else if (c === 'wait') await p.waitForTimeout(Number(a ?? 2000));
+    else if (c === 'settle') { await p.evaluate(() => window.__cb.game.getState().setSpeed(1)); await p.waitForTimeout(Number(a ?? 4000)); await p.evaluate(() => window.__cb.game.getState().setSpeed(0)); }
+    else if (c === 'shot') await frame(p, a, false);
   }
 } finally { await browser.close(); vite.kill(); setTimeout(() => process.exit(0), 200); }

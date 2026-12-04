@@ -43,7 +43,7 @@ export function smokePlan(seed: number, az: number, cx: number, cz: number, radi
     for (let k = 0; k < puffs; k++) {
       const t = k / (puffs - 1);
       out.push({ x: cx + dx * rad + bx * lean * k * 1.1 + (r(i * 9 + k) - 0.5) * 2.4, z: cz + dz * rad + bz * lean * k * 1.1 + (r(i * 7 + k) - 0.5) * 2.4,
-        rise: 1.5 + k * 2.6 * body + r(i * 5 + k) * 1.2, size: (6 + t * 14) * (0.7 + 0.5 * body) * (0.85 + 0.3 * r(i * 3 + k)), shade: t });
+        rise: 1.5 + k * 3.6 * body + r(i * 5 + k) * 1.4, size: (6 + t * 14) * (0.7 + 0.5 * body) * (0.85 + 0.3 * r(i * 3 + k)), shade: t });
     }
   }
   return out;
@@ -85,7 +85,7 @@ export class FireFront {
       const p = new THREE.Points(g, m); p.frustumCulled = false; p.renderOrder = 8; this.group.add(p); return p;
     };
     // the smoke is drawn first and normally blended (it darkens the sky behind the fire); the flame points are additive on top of it
-    this.smoke = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ map: this.tex, size: 12, sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false, fog: false }));
+    this.smoke = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ map: this.tex, size: 16, sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 0.75, depthWrite: false, fog: false }));
     this.smoke.frustumCulled = false; this.smoke.renderOrder = 7; this.group.add(this.smoke);
     this.glow = mk(13, 0.6);
     this.flame = mk(5, 1);
@@ -115,13 +115,13 @@ export class FireFront {
     }
     for (const a of [gp, gc, fp, fc]) a.needsUpdate = true;
     this.glow.geometry.setDrawRange(0, n); this.flame.geometry.setDrawRange(0, n);
-    // the column: brown-black at its foot, grey higher up; by night it is a dark shape with an orange underlight at the base
+    // the column: dark and orange-lit at its foot (the fire under it), a lighter ash grey higher up so it reads against the red-brown smoke sky; by night a dark shape, orange at the base
     const sp = this.smoke.geometry.getAttribute('position') as THREE.BufferAttribute, sc = this.smoke.geometry.getAttribute('color') as THREE.BufferAttribute;
     const m = this.puffs.length, dayK = 1 - night * 0.8;
     for (let i = 0; i < m; i++) {
       const q = this.puffs[i], sway = Math.sin(time * 0.35 + i * 1.7) * 0.5 * q.shade;
       sp.setXYZ(i, q.x + sway, ground(q.x, q.z) + q.rise, q.z);
-      const base = (0.11 + 0.3 * q.shade) * dayK * (0.55 + 0.45 * level), under = (1 - q.shade) * (1 - q.shade) * night * 0.35 * level;
+      const base = (0.2 + 0.38 * q.shade) * dayK * (0.55 + 0.45 * level), under = (1 - q.shade) * (1 - q.shade) * (0.12 + night * 0.3) * level;
       sc.setXYZ(i, base * 1.04 + under, base * 0.97 + under * 0.4, base * 0.9);
     }
     sp.needsUpdate = true; sc.needsUpdate = true; this.smoke.geometry.setDrawRange(0, m);

@@ -149,8 +149,8 @@ function trailer(p: Parts): void {
 }
 
 const matCache = new Map<number, THREE.MeshStandardMaterial>();
-const paint = (c: number) => { let m = matCache.get(c); if (!m) { m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.5, metalness: 0.06, emissive: new THREE.Color(c).multiplyScalar(0.14), emissiveIntensity: _vehNight.k }); matCache.set(c, m); } return m; };
-const _vehNight = { k: 1 };
+const paint = (c: number) => { let m = matCache.get(c); if (!m) { m = new THREE.MeshStandardMaterial({ color: new THREE.Color(c).multiplyScalar(1 - 0.5 * _vehNight.n), roughness: 0.5, metalness: 0.06, emissive: new THREE.Color(c).multiplyScalar(0.14), emissiveIntensity: _vehNight.k }); matCache.set(c, m); } return m; };
+const _vehNight = { k: 1, n: 0 };
 /**
  * The paint's self-glow (a daytime lift so shaded flanks keep their color) fades with the dark: left constant, a pale truck read bright gray-white all night.
  * `night` 0 (day) to 1 (full dark). The pale paints also go a touch bluer and darker under moonlight (the same factor tints the material color).
@@ -158,8 +158,9 @@ const _vehNight = { k: 1 };
 export function setVehicleNight(night: number): void {
   const n = Math.max(0, Math.min(1, night)), k = 1 - 0.92 * n;
   if (Math.abs(k - _vehNight.k) < 0.01) return;
-  _vehNight.k = k;
-  for (const m of matCache.values()) m.emissiveIntensity = k;
+  _vehNight.k = k; _vehNight.n = n;
+  // a pale paint under the moon's cool light still read as the brightest thing in the yard: the albedo itself eases down to about half by full dark
+  for (const [hex, m] of matCache) { m.emissiveIntensity = k; m.color.setHex(hex).multiplyScalar(1 - 0.5 * n); }
   for (const m of [_trim, _chrome]) if (m) m.color.setHex(m === _trim ? 0x34363a : 0xb8bcc0).multiplyScalar(1 - 0.35 * n);
 }
 let _trim: THREE.MeshStandardMaterial | null = null, _chrome: THREE.MeshStandardMaterial | null = null, _light: THREE.MeshStandardMaterial | null = null;

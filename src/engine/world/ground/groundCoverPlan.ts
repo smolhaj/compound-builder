@@ -177,14 +177,14 @@ export interface QualityDensity { cards: number; litter: number; stones: number;
 export const DENSITY: Record<Quality, QualityDensity> = {
   high: { cards: 24, litter: 16, stones: 0.5, scuffs: 7 },
   medium: { cards: 14, litter: 9, stones: 0.28, scuffs: 4 },
-  low: { cards: 6, litter: 3, stones: 0.08, scuffs: 1.5 },
+  low: { cards: 6, litter: 3, stones: 0.2, scuffs: 1.5 },   // (stones 0.08 -> 0.2: on a Low walk the slope at the feet was bare snow or dirt; a stone is 20 triangles)
 };
 
 /** Radius (world units) the cover reaches from the focus: it fades to nothing at `fadeEnd`. */
 export const REACH: Record<Quality, { fadeStart: number; fadeEnd: number }> = {
   high: { fadeStart: 6.5, fadeEnd: 10.5 },
   medium: { fadeStart: 5, fadeEnd: 8 },
-  low: { fadeStart: 3.5, fadeEnd: 5.5 },
+  low: { fadeStart: 4, fadeEnd: 6.5 },
 };
 
 export const CHUNK = 4;

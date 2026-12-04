@@ -1054,12 +1054,15 @@ export function buildConiferTree(detail: VegDetail, seed: number, lod: TreeLod =
   parts.push(foliage);
 
   const barkShade = (p: THREE.Vector3): number => Math.min(1, 0.55 + p.y * 0.35);
+  // The trunk is a slim spire that runs to the leader (a 130 ft fir is about 4 ft through at the foot, not 10): under the needles it never shows, but a
+  // burned or dead conifer (the ruined world strips the foliage) is its bare trunk, and a thick pole cut off at 1.6 read as a chimney.
+  const TOP = 2.92;
   if (lod > 0) {
-    parts.push(makeLimb(new THREE.Vector3(0, -0.05, 0), new THREE.Vector3(0, 1.6, 0), 0.12, 0.04, lod === 2 ? 4 : 5, barkShade));
+    parts.push(makeLimb(new THREE.Vector3(0, -0.05, 0), new THREE.Vector3(0, TOP, 0), 0.072, 0.01, lod === 2 ? 4 : 5, barkShade));
   } else {
     // root flare: the trunk widens into the ground under the lowest skirt
-    parts.push(makeLimb(new THREE.Vector3(0, -0.05, 0), new THREE.Vector3(0, 0.14, 0), 0.19, 0.1, detail === 'low' ? 6 : 7, (p) => 0.5 + p.y * 0.4));
-    parts.push(makeLimb(new THREE.Vector3(0, 0.14, 0), new THREE.Vector3(0, 1.6, 0), 0.1, 0.04, detail === 'low' ? 5 : 6, barkShade));
+    parts.push(makeLimb(new THREE.Vector3(0, -0.05, 0), new THREE.Vector3(0, 0.14, 0), 0.115, 0.066, detail === 'low' ? 6 : 7, (p) => 0.5 + p.y * 0.4));
+    parts.push(makeLimb(new THREE.Vector3(0, 0.14, 0), new THREE.Vector3(0, TOP, 0), 0.066, 0.01, detail === 'low' ? 5 : 6, barkShade));
   }
 
   return mergeVeg(parts, 'conifer');

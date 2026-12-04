@@ -237,6 +237,14 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           if (nearG > 0.0) {
             float g1 = rTri(vRPos, tw, 1.4), g2 = rTri(vRPos, tw, 0.37);
             col *= mix(1.0, 0.8 + 0.34 * g1, nearG);
+            // eye-level grain (a walker's foot sees ground at 3 ft and 10 in scale, which the clumps above are too coarse to give): two cheap noise octaves, each faded out
+            // once its cell shrinks under about 3 pixels so they never shimmer from the air
+            float fwG = length(fwidth(vRPos.xz));
+            float grainK = (1.0 - smoothstep(0.045, 0.14, fwG)) * (1.0 - smoothstep(6.0, 28.0, camG));
+            if (grainK > 0.0) {
+              float g3 = rTriN(vRPos, tw, 7.0), g4 = rTriN(vRPos, tw, 23.0) * (1.0 - smoothstep(0.014, 0.043, fwG));
+              col *= 1.0 + grainK * ((g3 - 0.5) * 0.34 + (g4 - 0.5) * 0.3);
+            }
             col = mix(col, vec3(0.36, 0.29, 0.19) * (0.85 + 0.3 * g1), smoothstep(0.68, 0.8, g2) * 0.45 * nearG * flatG * (0.2 + 0.8 * uDry));
           }
           float sd = smoothstep(0.64, 0.72, rTri(vRPos, tw, 0.28) * 0.75 + rTri(vRPos, tw, 0.9) * 0.25);
