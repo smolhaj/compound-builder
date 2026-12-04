@@ -28,19 +28,51 @@ const listeners = new Set<SavedListener>();
 /** Tell the UI when a save lands (the "Saved 2 min ago" line). Returns an unsubscribe. */
 export function onSaved(fn: SavedListener): () => void { listeners.add(fn); return () => { listeners.delete(fn); }; }
 
+/** Where the autosave's previous copy waits: written before every overwrite, so one bad write or bad state never costs the whole game. */
+export const BACKUP = 'autosave.bak';
+/** A record that would not load is kept here untouched (never deleted), so it can be exported and looked at later. */
+export const CORRUPT = 'autosave.corrupt';
+
+type FailListener = (slot: string, reason: string) => void;
+const failListeners = new Set<FailListener>();
+/** Tell the UI when a save cannot be written (storage full, blocked or missing), so it can offer an export. Returns an unsubscribe. */
+export function onSaveFailed(fn: FailListener): () => void { failListeners.add(fn); return () => { failListeners.delete(fn); }; }
+
+/** "full" (quota), "blocked" (no IndexedDB, private mode) or "error". */
+export function failReason(e: unknown): string {
+  const n = (e as { name?: string } | null)?.name;
+  return n === 'QuotaExceededError' ? 'full' : n === 'SecurityError' || n === 'InvalidStateError' ? 'blocked' : 'error';
+}
+
+function getRec(store: IDBObjectStore, slot: string): Promise<{ state?: unknown; savedAt?: number } | undefined> {
+  return new Promise((res, rej) => {
+    const r = store.get(slot);
+    r.onsuccess = () => res(r.result as { state?: unknown; savedAt?: number } | undefined);
+    r.onerror = () => rej(r.error);
+  });
+}
+
 export async function saveGame(slot: string, s: GameState): Promise<boolean> {
-  if (typeof indexedDB === 'undefined') return false;
+  if (typeof indexedDB === 'undefined') { failListeners.forEach(fn => fn(slot, 'blocked')); return false; }
   try {
     const db = await openDB();
-    const tx = db.transaction(STORE, 'readwrite');
-    const at = Date.now();
-    tx.objectStore(STORE).put({ savedAt: at, state: s }, slot);
-    await done(tx);
-    db.close();
-    listeners.forEach(fn => fn(slot, at));
-    return true;
+    try {
+      const tx = db.transaction(STORE, 'readwrite');
+      const store = tx.objectStore(STORE);
+      const at = Date.now();
+      if (slot === AUTOSAVE) {
+        // the previous autosave becomes the backup in the same transaction (all or nothing)
+        const prev = await getRec(store, slot);
+        if (prev?.state) store.put(prev, BACKUP);
+      }
+      store.put({ savedAt: at, state: s }, slot);
+      await done(tx);
+      listeners.forEach(fn => fn(slot, at));
+      return true;
+    } finally { db.close(); }
   } catch (e) {
     console.error('Save failed', e);
+    failListeners.forEach(fn => fn(slot, failReason(e)));
     return false;
   }
 }
@@ -50,20 +82,42 @@ export async function loadGame(slot: string): Promise<GameState | null> {
 }
 
 /** A save with the wall-clock time it was written (for the Continue card). */
-export async function loadSave(slot: string): Promise<{ state: GameState; savedAt: number | null } | null> {
-  if (typeof indexedDB === 'undefined') return null;
+export interface LoadedSave { state: GameState; savedAt: number | null; /** Set when the main copy was unreadable and this is the backup. */ recovered?: boolean }
+
+async function readRaw(slot: string): Promise<{ state?: unknown; savedAt?: number } | undefined> {
+  const db = await openDB();
+  try { return await getRec(db.transaction(STORE, 'readonly').objectStore(STORE), slot); } finally { db.close(); }
+}
+
+/** Keep an unreadable record (copy, never delete) under CORRUPT. Best effort. */
+async function quarantine(rec: unknown): Promise<void> {
   try {
     const db = await openDB();
-    const tx = db.transaction(STORE, 'readonly');
-    const rec = await new Promise<{ state?: unknown; savedAt?: number } | undefined>((res, rej) => {
-      const r = tx.objectStore(STORE).get(slot);
-      r.onsuccess = () => res(r.result as { state?: unknown } | undefined);
-      r.onerror = () => rej(r.error);
-    });
-    db.close();
-    return rec?.state ? { state: migrate(rec.state), savedAt: typeof rec.savedAt === 'number' ? rec.savedAt : null } : null;
+    try { const tx = db.transaction(STORE, 'readwrite'); tx.objectStore(STORE).put(rec, CORRUPT); await done(tx); } finally { db.close(); }
+  } catch { /* nothing more to do */ }
+}
+
+function fromRec(rec: { state?: unknown; savedAt?: number } | undefined): LoadedSave | null {
+  return rec?.state ? { state: migrate(rec.state), savedAt: typeof rec.savedAt === 'number' ? rec.savedAt : null } : null;
+}
+
+/** Load a slot. An unreadable autosave is set aside (kept) and the backup copy is tried before giving up. */
+export async function loadSave(slot: string): Promise<LoadedSave | null> {
+  if (typeof indexedDB === 'undefined') return null;
+  let rec: { state?: unknown; savedAt?: number } | undefined;
+  try {
+    rec = await readRaw(slot);
+    return fromRec(rec);
   } catch (e) {
     console.error('Load failed', e);
+    if (rec) await quarantine(rec);
+  }
+  if (slot !== AUTOSAVE) return null;
+  try {
+    const b = fromRec(await readRaw(BACKUP));
+    return b ? { ...b, recovered: true } : null;
+  } catch (e) {
+    console.error('Backup load failed', e);
     return null;
   }
 }

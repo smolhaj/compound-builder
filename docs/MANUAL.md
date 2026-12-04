@@ -40,7 +40,7 @@ This manual is generated from the game itself: every price, building, disaster, 
 
 The new-game screen has three steps, each with a one-line note at the top. **1. Region** sets the weather, the storms and what land costs. **2. Land** is how the family lives (it sets your savings) and, further down the same page, the parcels for sale: acreage, water, soil and whether a house stands on it. **3. Family & play** is the family (a job sets each adult's skills and pay), a mode and a difficulty (see *Starting out* below). In Surprise mode you get several years of peace. In Scenario mode you pick the disaster and the time to prepare.
 
-The game starts **paused** on day 0. A small card gives three short tips (the welcome, the top bar, the bottom bar); press **Start** or **Space** when you are ready, or the **x** to skip the tips. Nothing happens while the clock is paused, so look around and read the goal card first.
+The game starts **paused** on day 0. A small card gives three short tips (the welcome, the top bar, the bottom bar); press **Start** or **Space** when you are ready, or the **x** to skip the tips. Nothing happens while the clock is paused, so look around and read the goal card first. Switching to another browser tab pauses the clock too; press **Space** when you are back.
 
 ### Read the goal card
 

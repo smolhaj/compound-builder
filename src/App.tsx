@@ -1,5 +1,9 @@
-import { useEffect, useState } from 'react';
-import { GameCanvas } from './game/GameCanvas';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { webglAvailable } from './engine/perf/webgl';
+import { ContextLost, NoWebGL, SaveFailBanner } from './ui/safety/safety';
+import { useContextLost } from './ui/safety/safetyUtil';
+// the three.js world is its own chunk: the page, the title screen and the loading screen draw while it downloads
+const GameCanvas = lazy(() => import('./game/GameCanvas').then(m => ({ default: m.GameCanvas })));
 import { Hud } from './ui/Hud';
 import { LoadingScreen } from './ui/LoadingScreen';
 import { PerfNotice } from './ui/PerfNotice';
@@ -51,6 +55,7 @@ export default function App() {
     const stopSave = startAutosave();
     (fresh ? Promise.resolve(null) : loadSave(AUTOSAVE)).then(rec => {
       const saved = rec?.state ?? null;
+      if (rec?.recovered) console.warn('[cb] the autosave was unreadable; resumed from the backup copy');
       if (rec) useSaveStatus.getState().setLoadedAt(rec.savedAt);
       // QA: ?lot=gorge&relief=9&acres=40&region=mountain_west&seed=3 starts a place on that lot archetype
       const lotKind = q.get('lot') as LotKind | null;
@@ -73,8 +78,17 @@ export default function App() {
       stop = startFeedback();
       setReady(true);
     });
-    return () => { stop?.(); stopSave(); };
+    // a hidden tab pauses the clock (the sim must not run where nobody can see it); coming back leaves it paused
+    const hide = () => {
+      if (document.visibilityState !== 'hidden') return;
+      const st = useGameStore.getState();
+      if (st.game.clock.speed > 0) st.setSpeed(0);
+    };
+    document.addEventListener('visibilitychange', hide);
+    return () => { stop?.(); stopSave(); document.removeEventListener('visibilitychange', hide); };
   }, []);
+  const gl = useMemo(() => webglAvailable(), []);
+  const lost = useContextLost();
   const setup = useGameStore(s => s.setupOpen);
   const shop = useGameStore(s => s.shopOpen);
   const schedule = useGameStore(s => s.scheduleOpen);
@@ -88,10 +102,13 @@ export default function App() {
   // a new place (another seed or listing) is a new world
   const worldKey = useGameStore(s => `${s.game.seed}:${s.game.site.id}:${s.game.site.creek}:${s.game.site.lot?.kind ?? ''}${s.game.site.lot?.seed ?? ''}`);
   const clean = new URLSearchParams(location.search).has('clean');
+  if (!gl) return <NoWebGL />;
   if (!ready) return null;
   return (
     <>
-      <GameCanvas key={worldKey} />
+      <Suspense fallback={null}><GameCanvas key={worldKey} /></Suspense>
+      <SaveFailBanner />
+      {lost && <ContextLost />}
       <LoadingScreen />
       {!A && <PerfNotice />}
       {!raid && !title && !(setup && !clean) && <Hud />}   {/* (the new-game screen sits on the empty world: no goal card or chips from a game that has not started) */}
