@@ -23,3 +23,9 @@ brings water, a meal and medicine once per person: health to 30, hunger to 9,000
 Standard only (`difficulty === 'standard'`; Cozy and Hardcore read other rows and never reach it). Wipe 24 of 103 = 23.3 percent to 19 of 103 = 18.4 percent;
 paired on the same indices, 6 games saved and 1 lost. Adult starvation deaths in wiped games fell 17 to 6 and illness 9 to 3, but kids' starvation rose 2 to 6
 (the pantry was still empty after the rescue) and adult fight deaths did not move (21 to 21).
+
+### r2: pull-through for everyone plus a food parcel (`SL_RESCUE=2 SL_FOOD=2`)
+
+r1, but children are pulled through too, and the neighbor leaves two units of staples (about 20 days of the household's food at 7,600 kcal a day; 80,000 kcal a unit).
+Wipe 24 of 103 = 23.3 percent to 17 of 103 = 16.5 percent (SE 3.7); paired 9 saved, 2 lost. Starvation is gone from the wiped games' death list (adults 17 to 0, kids 2 to 0);
+what is left is the fight (adult raid deaths 21 to 26: the people kept alive meet the next raid), illness 4, wound 4, thirst 2 adults and 2 kids, cold 1.
