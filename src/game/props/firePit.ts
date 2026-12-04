@@ -24,6 +24,22 @@ let _coals: THREE.MeshBasicMaterial | null = null;
 let _ash: THREE.MeshStandardMaterial | null = null;
 const flameMat = () => _flame ??= new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.0, 0.3), transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending });
 const coalMat = () => _coals ??= new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 0.35, 0.06) });
+let _glowTex: THREE.CanvasTexture | null = null;
+/** A soft orange radial falloff, drawn once (procedural; no image files). */
+function glowTexture(): THREE.CanvasTexture {
+  if (_glowTex) return _glowTex;
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const x = c.getContext('2d');
+  if (x) {
+    const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(255,200,110,1)'); g.addColorStop(0.25, 'rgba(255,140,50,0.55)'); g.addColorStop(1, 'rgba(255,90,20,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  }
+  _glowTex = new THREE.CanvasTexture(c);
+  return _glowTex;
+}
+/** Beyond this camera distance (world units) the glow takes over from the 0.12-tall flame so a lit fire reads from the air. */
+const GLOW_FROM = 0.9, GLOW_FULL = 2.6;
 const ashMat = () => _ash ??= new THREE.MeshStandardMaterial({ color: 0x3a3532, roughness: 1 });
 
 function merged(list: THREE.BufferGeometry[]): THREE.BufferGeometry | null {
@@ -40,7 +56,10 @@ export class FirePit {
   private readonly _flames: THREE.Mesh;
   private readonly _light: THREE.PointLight;
   private readonly _smoke: SmokePlume;
+  private readonly _glow: THREE.Sprite;
+  private readonly _glowPos = new THREE.Vector3();
   private _lit = 0;
+  private _glowGain = 1;
   private _q: Quality = 'high';
 
   /** `withSeats`: round-log seats (the camp has its own table and benches). */
@@ -91,6 +110,17 @@ export class FirePit {
     this._light.position.set(0, 0.1, 0);
     this._light.castShadow = false;
     this.group.add(this._light);
+    // a screen-readable glow: grows with the camera distance (≈ 2.2 % of it), fades out up close where the flame itself shows
+    this._glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, opacity: 0 }));
+    this._glow.position.set(0, 0.08, 0); this._glow.name = 'firepit_glow'; this._glow.userData.noSSAO = true; this._glow.visible = false;
+    this._glow.onBeforeRender = (_r, _s, cam) => {
+      this._glow.getWorldPosition(this._glowPos);
+      const d = cam.position.distanceTo(this._glowPos), sc = Math.max(0.2, d * 0.022);
+      const near = THREE.MathUtils.smoothstep(d, GLOW_FROM, GLOW_FULL);
+      (this._glow.material as THREE.SpriteMaterial).opacity = this._lit * this._glowGain * (0.1 + 0.55 * near);
+      this._glow.scale.set(sc, sc, 1); this._glow.updateMatrixWorld(true);
+    };
+    this.group.add(this._glow);
     this._smoke = new SmokePlume(new THREE.Vector3(0, 0.12, 0), { rise: 1.2, size: 0.32 });
     this.group.add(this._smoke.points);
     this._smoke.points.position.set(0, 0.12, 0);
@@ -110,6 +140,8 @@ export class FirePit {
     m.color.setRGB(2.2 * f, 1.0 * f, 0.3 * f);
     m.opacity = 0.9 * k;
     this._flames.visible = k > 0.05;
+    this._glow.visible = k > 0.05;
+    this._glowGain = f * (0.6 + 0.4 * (1 - daylight));   // (dimmer by day, when the glare would wash out)
     this._flames.scale.set(1, 0.85 + 0.3 * f * k, 1);
     coalMat().color.setRGB(1.4 * (0.25 + 0.75 * k) * (0.9 + 0.1 * f), 0.35 * k, 0.06 * k);
     const night = 1 - daylight;
@@ -121,6 +153,7 @@ export class FirePit {
 
   dispose(): void {
     this._smoke.dispose();
+    (this._glow.material as THREE.SpriteMaterial).dispose();
     this.group.traverse(o => { const g = (o as THREE.Mesh).geometry; if (g) g.dispose(); });
   }
 }
