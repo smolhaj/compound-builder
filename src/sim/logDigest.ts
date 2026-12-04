@@ -6,17 +6,22 @@
  */
 import type { LogEntry } from './state';
 
-interface FoldKind { key: string; test: RegExp; /** newest-first window of entries to look back, and days apart at most */ back: number; days: number; /** a run older than this many days (first to latest) closes and the next one starts a fresh line, so a year of mornings is a few dated lines, not one 'x72' */ span: number }
+interface FoldKind { key: string; test: RegExp; /** newest-first window of entries to look back, and days apart at most */ back: number; days: number; /** a run older than this many days (first to latest) closes and the next one starts a fresh line, so a year of mornings is a few dated lines, not one 'x72'; `SEASON` closes it at the season's edge instead: one group per line per season */ span: number }
+
+/** Days in a season bucket (game time from day 0; a fog line is one group per bucket, never two overlapping day ranges). */
+export const SEASON_DAYS = 91;
+const SEASON = -1;
+const seasonOf = (t: number): number => Math.floor(t / SEASON_DAYS);
 
 const KINDS: readonly FoldKind[] = [
   { key: 'pipes', test: /^The pipes froze and burst in the /, back: 40, days: 400, span: 100000 },
   { key: 'plumbed', test: /^The [a-z ]+ is plumbed: water on tap\.$/, back: 40, days: 400, span: 100000 },
   { key: 'wired', test: /^The [a-z ]+ is wired: lights on\.$/, back: 40, days: 400, span: 100000 },
-  { key: 'fog', test: /^(Fog this morning|Valley fog this morning)/, back: 40, days: 30, span: 14 },
-  { key: 'forecast', test: /^Forecast: (valley fog|a winter inversion|low cloud|a gray, overcast)/, back: 40, days: 30, span: 14 },
-  { key: 'snowshut', test: /^Snow has shut the road up to the place/, back: 40, days: 30, span: 14 },
-  { key: 'roadblockhold', test: /^The delivery truck was held up at the roadblock/, back: 40, days: 60, span: 30 },
-  { key: 'heatfan', test: /^[A-Z][a-z]+ is suffering in the heat with no fan\.$/, back: 40, days: 20, span: 14 },
+  { key: 'fog', test: /^(Fog this morning|Valley fog this morning)/, back: 60, days: SEASON_DAYS, span: SEASON },
+  { key: 'forecast', test: /^Forecast: (valley fog|a winter inversion|low cloud|a gray, overcast)/, back: 60, days: SEASON_DAYS, span: SEASON },
+  { key: 'snowshut', test: /^Snow has shut the road up to the place/, back: 60, days: SEASON_DAYS, span: SEASON },
+  { key: 'roadblockhold', test: /^The delivery truck was held up at the roadblock/, back: 60, days: SEASON_DAYS, span: SEASON },
+  { key: 'heatfan', test: /^[A-Z][a-z]+ is suffering in the heat with no fan\.$/, back: 60, days: SEASON_DAYS, span: SEASON },
 ];
 
 /** The fold kind of a line, or null when it always stands alone. */
@@ -43,7 +48,7 @@ export function pushLog(log: LogEntry[], t: number, text: string, cap = 60): voi
       const e = log[i];
       if (e.fold?.key !== key && !(e.fold === undefined && foldKey(e.text) === key)) continue;
       if (t - e.t > kind.days || t < e.t) break;
-      if (e.fold && t - e.fold.first > kind.span) break;   // the run is old: start a new, dated line
+      if (e.fold && (kind.span === SEASON ? seasonOf(t) !== seasonOf(e.fold.first) : t - e.fold.first > kind.span)) break;   // the run is old (or the season turned): start a new, dated line
       const f = e.fold ?? (e.fold = { key, n: 1, first: e.t, base: e.text });
       f.n++;
       f.base = text;
