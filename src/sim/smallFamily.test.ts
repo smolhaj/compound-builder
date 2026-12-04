@@ -88,7 +88,7 @@ describe('a couple is not ended by one raid (Standard)', () => {
       expect(g.personState[i].needs.health).toBeGreaterThanOrEqual(50);
     }
   });
-  it('the one left is spared by the next raid for four months, then not', () => {
+  it('the one left is spared by the next raid for a year on Standard (four months on Cozy), then not', () => {
     const g = small(2, 'standard');
     applyCasualties(g, kill(g));
     expect(adultsDead(g)).toBe(1);
@@ -96,6 +96,9 @@ describe('a couple is not ended by one raid (Standard)', () => {
     applyCasualties(g, kill(g));
     expect(adultsDead(g)).toBe(1);
     g.clock.t += 200;
+    applyCasualties(g, kill(g));
+    expect(adultsDead(g)).toBe(1);   // (Standard: still inside the year)
+    g.clock.t += 150;
     applyCasualties(g, kill(g));
     expect(adultsDead(g)).toBe(2);
   });
