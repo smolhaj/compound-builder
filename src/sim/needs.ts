@@ -50,6 +50,7 @@ import { comfortTierMorale } from './estate';
 import { mindMorale } from './mind';
 import { bestLevel } from './skills';
 import { regionFor } from './climate';
+import { standardPullThrough } from './standardAid';
 import { healthFloor, HUNGER_MAX, nextStarved, starveWarning, STARVE_WARN, STARVE_GRACE } from './starvation';
 import { harvestShare } from './sharedHarvest';
 import { caloriesText } from './units';
@@ -104,6 +105,8 @@ export interface Needs {
   coping?: number;
   /** Work rate from lasting injuries (a bad leg, a stiff arm): set each night by sim/medical.ts. */
   lasting?: number;
+  /** The day a neighbor pulled this person back from the edge on Standard (sim/standardAid.ts); once a person. */
+  rescued?: number;
 }
 
 export const freshNeeds = (): Needs => ({ health: 100, morale: 70, hunger: 0, dose: 0, rad: { seen: 0, rep: 0, risk: 0 }, dry: 0, chill: 0, hurt: [], died: null });
@@ -381,7 +384,9 @@ export function liveDay(s: GameState, rnd: number): FoodReport {
     if ((s.personState[i]?.task as string) === 'watch' && stumble < mishapChance(s) && n.hurt.length < 3) { n.hurt.push({ what: 'a sprain from a fall in the dark', sev: 10 }); log(s, `${p.first} took a fall in the dark house: lights out without curtains is costing the family.`); }
     if (n.tired) n.tired = Math.max(0, n.tired - 3);
     if (sl?.tired) n.tired = Math.min(Math.max(n.tired ?? 0, 5), (n.tired ?? 0) + sl.tired);
-    if (n.health <= 0) {
+    if (n.health <= 0 && standardPullThrough(s, p, n, 'hunger, cold or thirst')) {
+      // (held off once, Standard only)
+    } else if (n.health <= 0) {
       n.died = Math.floor(s.clock.t);
       n.cause = inferCause(n, s.utilities.report.shortL > s.utilities.report.useL * 0.5);
       log(s, `${p.first} ${p.last} has died.`);

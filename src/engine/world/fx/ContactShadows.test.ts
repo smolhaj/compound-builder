@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { ContactShadows, groundNormal } from './ContactShadows';
+import { ContactShadows, groundNormal, wantsWallBand, OPEN_GROUND_KINDS } from './ContactShadows';
 
 const sun = (elevDeg: number, az = 0.7): THREE.Vector3 => { const e = elevDeg * Math.PI / 180; return new THREE.Vector3(Math.cos(e) * Math.cos(az), Math.sin(e), Math.cos(e) * Math.sin(az)); };
 
@@ -51,5 +51,10 @@ describe('ContactShadows', () => {
     c.setLight(sun(40), 1);
     expect((c.mesh.material as THREE.ShaderMaterial).uniforms.uNight.value).toBeCloseTo(0.45, 5);
     c.dispose();
+  });
+  it('gives wall-foot bands to walled buildings only, not to plots of open ground (the arcology interior seam)', () => {
+    for (const k of ['orchard', 'orchard_grove', 'orchard_terraced', 'garden', 'field', 'pond']) expect(wantsWallBand(k)).toBe(false);
+    for (const k of ['barn', 'log_house', 'workshop', 'greenhouse', 'metal_garage']) expect(wantsWallBand(k)).toBe(true);
+    expect(OPEN_GROUND_KINDS.has('orchard')).toBe(true);
   });
 });

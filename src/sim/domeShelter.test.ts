@@ -143,7 +143,7 @@ describe.each(DIFFS)('%s: every outside threat is turned back under a standing a
     // control: the same house with no dome goes hungry
     let c = place(6, diff, 'bare'); Object.assign(c.stock, { canned: 0, staples: 0, frozen: 0, fresh: 0 });
     for (let d = 0; d < 40; d++) c = step(c, 1);
-    expect(c.personState.some(ps => ps.needs.hunger > 5000 || ps.needs.died != null)).toBe(true);
+    expect(c.personState.some(ps => ps.needs.hunger > 5000 || ps.needs.died != null || ps.needs.rescued != null)).toBe(true);
   });
   it('the largest arcology (134 cells, the whole 40 acres) feeds and waters everyone under it for a month too', { timeout: LONG_TEST_MS }, () => {
     let g = under(6, diff, kindOfCells('arcology', TIER.arcology.maxCells)); g.structures = g.structures.filter(s => s.id !== 'sol'); g.utilities.fittings = [];

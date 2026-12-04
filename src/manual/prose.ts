@@ -559,7 +559,11 @@ With two rings of defense you can check people at one gate, the other, or both. 
 
 ### Radiation, thirst and cold
 
-{{gen:survival}}`,
+{{gen:survival}}
+
+### A neighbor at the door (Standard)
+
+On Standard, the first time someone's health would reach zero from hunger, thirst, cold or an untreated wound or illness, a neighbor or a rider on the road comes by with water, a hot meal and what medicine they can spare, leaves a sack of staples (about three weeks of a household's food) and sits the night. That person is pulled back to a weak but standing state once, and never twice: the cause is still there, so use the time to fix it. A small family has one more mercy: after a raid kills or carries off one of its adults, the next raid spares the one left for a full year on Standard (four months on Cozy). Cozy never lets anyone die for good, and Hardcore has none of this.`,
   },
   {
     id: 'neighbors-trade', title: 'Neighbors and trade', about: 'Swap days, favors and debts, seasonal prices, relief and word of mouth',

@@ -119,7 +119,7 @@ import { seasons } from '../sim/regions';
 import { blueprintOf } from '../sim/construction';
 import { BLUEPRINTS } from '../sim/blueprints';
 import { SmokePlume } from '../engine/world/fx/SmokePlume';
-import { ContactShadows, groundNormal } from '../engine/world/fx/ContactShadows';
+import { ContactShadows, groundNormal, wantsWallBand } from '../engine/world/fx/ContactShadows';
 import type { Pad, Pit } from './parcel/parcelTerrain';
 import { pitReach } from './parcel/parcelTerrain';
 import { SeasonController, climateFor, type ClimateOverlay, type SeasonMode } from '../engine/world/season/seasonState';
@@ -3076,7 +3076,7 @@ export class HomesteadWorld {
       if (c.wantsBands) {
         const W = 0.2;
         for (const b of this._built.values()) {
-          if (b.under || b.cover || !b.finished) continue;
+          if (b.under || b.cover || !b.finished || !wantsWallBand(b.placed.kind)) continue;   // (a plot of open ground has no wall to shade)
           const f = b.fpBody;
           if (f.x1 - f.x0 < 0.3 || f.z1 - f.z0 < 0.3) continue;
           // each side in short pieces, every one on the ground (or the pad, where that stands higher) and tilted to it, so a band follows a slope instead of floating or sinking
