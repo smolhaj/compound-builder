@@ -36,6 +36,8 @@ export interface OverlayInputs {
   welcome?: boolean;
   /** Layout A: a drawer is open on the right or left. A milestone card and the welcome tip would sit over its title row and tabs, so they wait (a milestone is already in the Years tab and the Log). */
   drawer?: boolean;
+  /** A top-bar popover (the menu or the overflow chips) is open: a milestone card or the welcome tip would sit on top of its rows, so they wait. */
+  popover?: boolean;
 }
 
 /** Tiers (docs/UX_AUDIT.md 11.5): a higher tier is on top, a lower one waits. 'blocking' needs an answer and holds the clock; 'card' is a one-time notice; 'toast' is a corner line. */
@@ -70,8 +72,8 @@ export function overlayPlan(i: OverlayInputs): OverlayPlan {
   // a felt card, like the recap, waits for the new-game screen and for a placing tool (it would cover the ghosts)
   const feltCard = !gate && !hitMoment && !dayCard && !i.setup && !i.planning && !!i.feltCard;
   const recap = !gate && !hitMoment && !dayCard && !feltCard && !i.setup && i.recap;
-  const welcome = !!i.welcome && !gate && !hitMoment && !dayCard && !feltCard && !recap && !i.setup && !i.planning && !i.drawer;
-  const milestone = !gate && !hitMoment && !dayCard && !feltCard && !recap && !i.setup && !i.planning && !i.board && !i.drawer && !welcome && i.milestones > 0;
+  const welcome = !!i.welcome && !gate && !hitMoment && !dayCard && !feltCard && !recap && !i.setup && !i.planning && !i.drawer && !i.popover;
+  const milestone = !gate && !hitMoment && !dayCard && !feltCard && !recap && !i.setup && !i.planning && !i.board && !i.drawer && !i.popover && !welcome && i.milestones > 0;
   return { gate, ending: false, hitMoment, dayCard, feltCard, recap, milestone, decisionWaiting: gate, welcome };
 }
 

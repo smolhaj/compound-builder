@@ -25,8 +25,9 @@ export function useOverlayPlan(): OverlayPlan {
   const welcome = useGameStore(s => s.welcome && useWorldStore.getState().layout === 'a');
   const drawerOpen = useDrawerStore(d => d.open !== null), layoutA = useWorldStore(w => w.layout) === 'a';
   const drawer = drawerOpen && layoutA;
+  const popover = useDrawerStore(d => d.popover);
   // the welcome tip is shown once: a panel the player opens ends it for good (it would otherwise come back when the panel closes)
   const setWelcome = useGameStore(s => s.setWelcome);
   useEffect(() => { if (drawer && welcome) setWelcome(false); }, [drawer, welcome, setWelcome]);
-  return overlayPlan({ title, setup, ending, cutscene: cutscene ? (cutscene.phase === 'prompt' ? 'prompt' : 'playing') : 'none', aftermath: cutscene?.phase === 'aftermath', decision, dayCard, recap, milestones, planning, hitMoment, feltCard, board, welcome, drawer });
+  return overlayPlan({ title, setup, ending, cutscene: cutscene ? (cutscene.phase === 'prompt' ? 'prompt' : 'playing') : 'none', aftermath: cutscene?.phase === 'aftermath', decision, dayCard, recap, milestones, planning, hitMoment, feltCard, board, welcome, drawer, popover });
 }

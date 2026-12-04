@@ -124,6 +124,8 @@ export function TopBar({ barRef, onBoard, onSide }: { barRef: RefObject<HTMLDivE
     window.addEventListener('pointerdown', down); window.addEventListener('keydown', key);
     return () => { window.removeEventListener('pointerdown', down); window.removeEventListener('keydown', key); };
   }, [menuOpen, overflowOpen]);
+  // a milestone card waits while a popover is open (sim/overlayQueue); the flag is cleared when the bar goes away
+  useEffect(() => { useDrawerStore.getState().setPopover(menuOpen || overflowOpen); return () => useDrawerStore.getState().setPopover(false); }, [menuOpen, overflowOpen]);
 
   const cal = calendarOf(game.clock), hour = hourOf(game.clock.t);
   const speedButtons = SPEEDS.slice(0, plan.speedButtons);
