@@ -494,7 +494,7 @@ function orchard(def: KitPieceDef, seed = 1): THREE.Group {
   // finish: drip irrigation (the orchard's water): a valve box at the front corner, a mainline up the
   // side, a lateral down each row, and a ring of emitter line round each tree on its mulch
   p.layer = 'openings';
-  // (the long mainline and laterals are dark green poly tube half sunk in the grass, not stark black strings across the lawn; only the short emitter rings round each tree stay black)
+  // (the long mainline and laterals are dark green poly tube half sunk in the grass, not stark black strings across the lawn; the short emitter rings round each tree stay black rubber but now sit half sunk)
   const trees = orchardTrees(def), rows = [...new Set(trees.map(t => t.z))], mx = x0 + 0.03, lr = 0.06, dr = 0.016 * M;
   const vz = z1 - 0.16;
   p.add('paint_green', box(0.5 * M, 0.25 * M, 0.35 * M, mx, -0.01, vz));
@@ -507,7 +507,7 @@ function orchard(def: KitPieceDef, seed = 1): THREE.Group {
     p.add('paint_green', new THREE.SphereGeometry(dr * 2.5, 5, 3).translate(mx, 0.003, lz));
   }
   for (const t of trees) {
-    p.add('rubber', new THREE.TorusGeometry(lr, dr, 3, 18).rotateX(Math.PI / 2).translate(t.x, 0.005, t.z));
+    p.add('rubber', new THREE.TorusGeometry(lr, dr, 3, 18).rotateX(Math.PI / 2).translate(t.x, 0.0008, t.z));   // (the emitter ring lies half sunk in the mulch: it was a loose black loop on top of the lawn)
     for (let k = 0; k < 4; k++) p.add('paint_green', new THREE.CylinderGeometry(0.02 * M, 0.02 * M, 0.025 * M, 5).translate(t.x + Math.cos(k * Math.PI / 2 + 0.8) * lr, 0.012, t.z + Math.sin(k * Math.PI / 2 + 0.8) * lr));
   }
   // a picking ladder and bushel crates at the front

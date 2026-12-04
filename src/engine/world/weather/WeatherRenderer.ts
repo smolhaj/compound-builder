@@ -161,7 +161,12 @@ if ( uWx.x + uWx.y > 0.002 ) {
     float wxSa = wxNoise( vec2( wxP.x * 0.35 + wxP.z * 0.12, wxP.z * 2.6 - wxP.x * 0.9 ) );
     float wxDr = wxLo * 0.55 + wxSa * 0.25 + wxNoise( wxP.xz * 4.0 ) * 0.2;
     float wxCool = clamp( ( 1.0 - smoothstep( 0.35, 0.8, wxDr ) ) * 0.7 + ( 1.0 - smoothstep( 0.9, 0.995, wxN.y ) ) * 0.6, 0.0, 1.0 );
-    vec3 wxSnow = mix( vec3( 0.80, 0.82, 0.84 ), vec3( 0.62, 0.69, 0.80 ), wxCool ) * ( 0.94 + 0.08 * wxSa ) * seaSnowTint;
+    vec3 wxSnow = mix( vec3( 0.80, 0.82, 0.84 ), vec3( 0.62, 0.69, 0.80 ), wxCool ) * ( 0.94 + 0.08 * wxSa ) * ( 0.88 + 0.24 * wxDr ) * seaSnowTint;   // (the drift field also mottles the lying snow, so an aerial at night is not one flat blue sheet)
+    // crust and wind-pack grain at a walker's scale (3 ft and 10 in cells), each octave faded out before it is under ~3 pixels, and out of reach of the air
+    { float wxFg = length( fwidth( wxP.xz ) ), wxGk = 1.0 - smoothstep( 6.0, 26.0, length( vViewPosition ) );
+      float wxG1 = wxNoise( wxP.xz * 6.0 + 3.7 ) * ( 1.0 - smoothstep( 0.045, 0.14, wxFg ) ), wxG2 = wxNoise( wxP.xz * 22.0 + 1.1 ) * ( 1.0 - smoothstep( 0.014, 0.045, wxFg ) );
+      wxSnow *= 1.0 + wxGk * ( ( wxG1 - 0.5 ) * 0.4 + ( wxG2 - 0.5 ) * 0.3 ) * ( 1.0 - uAsh );
+      wxSnow = mix( wxSnow, wxSnow * vec3( 0.5, 0.47, 0.45 ), wxGk * smoothstep( 0.72, 0.82, wxG2 ) * 0.6 * ( 1.0 - uAsh ) ); }   // (grit and pebbles showing through the crust)
     // ash, not snow: a grey-brown, matte blanket (an eruption, a fire)
     wxSnow = mix( wxSnow, vec3( 0.2, 0.185, 0.17 ) * ( 0.8 + 0.4 * wxSa ), uAsh );
     // Drift relief: tilt the normal along the drift field so low sun shades it

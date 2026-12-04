@@ -202,11 +202,15 @@ export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
   };
   const all: TodoRow[] = [...lead.slice(0, 2), ...(goal ? [goal] : []), ...later, ...lead.slice(2), ...nextRows.map(n => n.row)].flatMap(r => { const c = r.kind === 'goal' ? r : calm(r); return c ? [c] : []; });
   const seenIssue = new Set<string>(), seenAct = new Set<string>(), seenTitle = new Set<string>(), rows: TodoRow[] = [];
-  let dropped = 0;
+  let dropped = 0, orderRow = false;
   for (const r of all) {
     if (ctx.hide?.has(issueOf(r.id))) continue;
     const k = actKey(r.act?.act), t = r.title.toLowerCase(), iss = r.kind === 'next' ? issueOf(r.id) : '';
+    // one order row on the card: a second "order this" row (a different basket of the same shop run) is the same errand twice; a red alarm still shows
+    const isOrder = r.act?.act.type === 'order';
+    if (isOrder && orderRow && r.tone !== 'bad') { dropped++; continue; }
     if ((k && seenAct.has(k)) || seenTitle.has(t) || (iss && seenIssue.has(iss))) { dropped++; continue; }
+    if (isOrder) orderRow = true;
     if (k) seenAct.add(k); seenTitle.add(t); if (iss) seenIssue.add(iss); rows.push(r);
   }
   // at first sight: the lead row stays; the follow-ups prefer a one-tap action over a bare note; only the first snoozable row carries a Snooze link (the rest follow once it is put off)

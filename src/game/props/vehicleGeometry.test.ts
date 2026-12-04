@@ -3,7 +3,7 @@ import * as THREE from 'three';
 
 vi.mock('../buildkit/materials', () => ({ kitMaterial: () => new THREE.MeshStandardMaterial(), setWindowGlow: () => {} }));
 
-import { buildVehicle, paintFor, VEHICLE_SIZE } from './vehicleGeometry';
+import { buildVehicle, paintFor, setVehicleNight, VEHICLE_SIZE } from './vehicleGeometry';
 import { VEHICLE_KINDS } from '../../sim/vehicles';
 import { FleetRenderer } from './FleetRenderer';
 import { newGame } from '../../sim/state';
@@ -94,5 +94,16 @@ describe('the fleet renderer', () => {
     fleetOf(g)[0].away = false;
     f.update(0.016, g, c, 1);
     expect(grp.visible).toBe(true);                         // coming home
+  });
+});
+
+describe('vehicles at night', () => {
+  it('the paint stops glowing and darkens in the dark, and comes back by day', () => {
+    const paints = (): THREE.MeshStandardMaterial[] => { const out = new Set<THREE.MeshStandardMaterial>(); buildVehicle('pickup').traverse(o => { const m = (o as THREE.Mesh).material; if (m instanceof THREE.MeshStandardMaterial && m.emissive.getHex() !== 0 && m.emissiveIntensity !== undefined) out.add(m); }); return [...out]; };
+    setVehicleNight(0); const day = paints(); expect(day.length).toBeGreaterThan(0);
+    const body = day.find(m => m.emissive.r > 0.02)!, lum = (m: THREE.MeshStandardMaterial) => m.color.r + m.color.g + m.color.b;
+    const dayLum = lum(body); expect(body.emissiveIntensity).toBe(1);
+    setVehicleNight(1); expect(body.emissiveIntensity).toBeLessThan(0.15); expect(lum(body)).toBeLessThan(dayLum * 0.55);
+    setVehicleNight(0); expect(body.emissiveIntensity).toBe(1); expect(lum(body)).toBeCloseTo(dayLum, 5);
   });
 });

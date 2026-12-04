@@ -701,7 +701,7 @@ export function GameCanvas() {
         mushroom.update((gs.clock.t - gs.disaster.hitAt) * 24);
       } else if (mushroom) { ws.scene.remove(mushroom.group); mushroom.dispose(); mushroom = null; }
       // a wildfire: the front on the hills toward the sky's fire glow, day and night (view layer, fx/FireFront.ts)
-      fireFront.update(gs.seed, look.az.fire, world.camp.x, world.camp.z, gs.disaster.kind === 'wildfire' ? fireFrontLevel(gs.clock.t - gs.disaster.hitAt, Math.max(1, gs.disaster.hitAt - gs.disaster.warnAt)) : 0, now / 1000, world.groundAt);
+      fireFront.update(gs.seed, look.az.fire, world.camp.x, world.camp.z, gs.disaster.kind === 'wildfire' ? fireFrontLevel(gs.clock.t - gs.disaster.hitAt, Math.max(1, gs.disaster.hitAt - gs.disaster.warnAt)) : 0, now / 1000, world.groundAt, ws.nightFactor);
       // the collapse's look (sim/collapseLook.ts): ash and smoke thicken the sky, the sun dims, the grade takes a cast
       if (weatherMode !== 'off') {
         wx.cloud = Math.max(wx.cloud, look.cloud);

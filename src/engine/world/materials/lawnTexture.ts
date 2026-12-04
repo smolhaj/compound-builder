@@ -6,14 +6,13 @@
  *   - blade streaks: short strokes of varied tone and direction, brighter at the tip, each lifting the height channel (the shader bumps the normal from it)
  *   - specks: clover (pale green clusters), dandelion (yellow) and daisy (white) dots, sparse
  *
- * The mean color sits at the terrain's own olive grass (0x557a3a), not the neon green the flat lawn colour had. Sized 512 on High and 256 on Medium and Low (heap: one
- * texture, the CPU copy is dropped after the GPU upload). Everything is seeded; nothing here reads the clock or Math.random.
+ * The mean color sits at the terrain's own olive grass (0x557a3a), not the neon green the flat lawn colour had. Sized 1024 on High and 512 on Medium and Low (one texture, 1.4 MB on Medium with mips; the CPU copy is dropped after the GPU upload). Everything is seeded; nothing here reads the clock or Math.random.
  */
 import * as THREE from 'three';
 
 export type LawnTier = 'low' | 'medium' | 'high';
-/** Texture edge in texels for a tier: 512 on High, 256 below. */
-export const lawnSize = (tier: LawnTier): number => (tier === 'high' ? 512 : 256);
+/** Texture edge in texels for a tier: 1024 on High, 512 below (the 256 sheet read as a blur from eye level inside an arcology). */
+export const lawnSize = (tier: LawnTier): number => (tier === 'high' ? 1024 : 512);
 
 const lcg = (seed: number) => { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; };
 

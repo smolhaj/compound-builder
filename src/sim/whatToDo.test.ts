@@ -85,4 +85,12 @@ describe('whatToDo', () => {
     bp.decisions.unshift({ id: 'stalled', text: 'Order 1 metal roofing: the house has been stuck over 60 days', tone: 'bad', act: { label: 'Order', act: { type: 'order', lines: [] } } });
     expect(whatToDo(p, { board: bp }).rows.slice(0, 2).map(r => r.id)).toContain('alarm:stalled');
   });
+  it('shows at most one calm order row (day 31: the pantry top-up and a stock-up basket are one errand)', () => {
+    for (const seed of [3, 5, 7, 11]) for (const food of [0, 2, 6]) {
+      const g = newGame(seed);
+      g.clock.t = 31.4; g.money = 60_000; g.stock = { ...g.stock, food } as typeof g.stock;
+      const w = whatToDo(g, { goalsClosed: 'dismissed' });
+      expect(w.rows.filter(r => r.act?.act.type === 'order' && r.tone !== 'bad').length).toBeLessThanOrEqual(1);
+    }
+  });
 });
