@@ -22,8 +22,8 @@ describe('log digest', () => {
     pushLog(log, 21, 'A storm is coming.');
     pushLog(log, 22, 'A storm is coming.');
     expect(log.filter(e => e.text.startsWith('A storm'))).toHaveLength(2);
-    expect(log.filter(e => e.fold?.n === 15)).toHaveLength(2);   // runs close after 14 days; the rest start a new dated line
-    expect(log.filter(e => e.text.startsWith('Forecast')).map(e => e.fold!.n)).toEqual([15, 5]);
+    expect(log.filter(e => e.fold?.n === 20)).toHaveLength(2);   // one group per line per season, not two overlapping day ranges
+    expect(log.filter(e => e.text.startsWith('Forecast')).map(e => e.fold!.n)).toEqual([20]);
     expect(foldKey('Ash forecast: about 2 in')).toBeNull();
   });
   it('does not fold across a long gap and keeps the cap', () => {
@@ -47,12 +47,21 @@ describe('log digest: more repeating weather', () => {
 });
 
 describe('log digest: a long run is a few dated lines', () => {
-  it('180 forecast mornings make a dozen lines with day ranges, not one x72', () => {
+  it('180 forecast mornings make one dated line per season (two), never overlapping day ranges', () => {
     const log: LogEntry[] = [];
     for (let d = 0; d < 180; d += 2) pushLog(log, d, 'Forecast: low cloud tomorrow; solar will be poor.');
-    expect(log.length).toBeGreaterThan(5);
-    expect(log.length).toBeLessThan(20);
-    expect(Math.max(...log.map(e => e.fold!.n))).toBeLessThanOrEqual(8);
-    expect(log[0].text).toMatch(/\(x\d+, days 1 to \d+\)$/);
+    expect(log).toHaveLength(2);
+    expect(log[0].text).toMatch(/\(x46, days 1 to 91\)$/);
+    expect(log[1].text).toMatch(/\(x44, days 93 to 179\)$/);
+  });
+  it('the first month: fog and forecast lines interleaved with other news stay one group each', () => {
+    const log: LogEntry[] = [];
+    for (let d = 3; d < 30; d += 1) {
+      if (d % 3 === 0) pushLog(log, d, 'Fog this morning: the camp is in it, sight 100 ft. The watch cannot see the drive until it lifts.');
+      if (d % 4 === 0) pushLog(log, d, `Somebody did a chore (${d}).`);
+    }
+    const fog = log.filter(e => e.text.startsWith('Fog'));
+    expect(fog).toHaveLength(1);
+    expect(fog[0].fold!.n).toBe(9);
   });
 });

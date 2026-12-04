@@ -8,7 +8,8 @@ import { plansNeedLines } from './guidance';
 import { suggestions } from './guidance';
 import { compoundBoard } from './compoundBoard';
 import { operational } from './operational';
-import { missLines, noteStalls, stuckRows, stallsDay, stuckProject, stuckShort, theLabel, waiters, STALL_DAYS, ESCALATE_DAYS } from './stalls';
+import { whatToDo } from './whatToDo';
+import { GENTLE_DAYS, missLines, noteStalls, stuckRows, stallsDay, stuckProject, stuckShort, theLabel, waiters, STALL_DAYS, ESCALATE_DAYS } from './stalls';
 import { migrate } from './save/migrations';
 import type { Fix } from './improvements';
 
@@ -67,6 +68,9 @@ describe('the order button covers every wait', () => {
   });
 });
 
+/** Something is on order for it and still short: the wait is a real stall, not the calm "waiting on you to order" window. */
+const partlyOrdered = (g: GameState): void => { const w = waiters(g)[0]; const k = Object.keys(w.miss)[0] as keyof typeof w.miss; g.orders.push({ id: 'o_part', lines: [{ material: k as never, qty: 0.5 }], cost: 0, placedAt: 0, dueAt: 90, status: 'ordered' }); };
+
 describe('a stuck project is loud', () => {
   const roofless = () => {
     const g = fresh(), st = planStructure(g, 'trailer', 0, 0, 0);
@@ -77,6 +81,7 @@ describe('a stuck project is loud', () => {
   it('says nothing before the limit, then raises the card, the board line and a log line with one order that unblocks it', () => {
     const { g, st } = roofless();
     expect(blockedReason(g, st)).toMatch(/^Waiting for/);
+    partlyOrdered(g);
     noteStalls(g);
     expect(stuckProject(g)).toBeNull();
     g.clock.t += STALL_DAYS + 0.5;
@@ -158,6 +163,7 @@ describe('stalls: roadside piles, pre-built repairs, escalation', () => {
   it('a stall older than two weeks with cash escalates: alarm card first, STUCK board line, a second log line', () => {
     const g = fresh(), st = planStructure(g, 'trailer', 0, 0, 0);
     st.stage = BLUEPRINTS.trailer.stages.findIndex(x => x.id === 'roof'); st.roofLost = true; g.money = 300000;
+    partlyOrdered(g);
     noteStalls(g); g.clock.t += STALL_DAYS + 0.5;
     expect(stuckProject(g)!.escalated).toBe(false);
     expect(suggestions(g, 3)[0].tone).toBeUndefined();
@@ -172,6 +178,7 @@ describe('stalls: roadside piles, pre-built repairs, escalation', () => {
   it('the day it crosses two weeks the log says so once', () => {
     const g = fresh(), st = planStructure(g, 'trailer', 0, 0, 0);
     st.stage = BLUEPRINTS.trailer.stages.findIndex(x => x.id === 'roof'); st.roofLost = true; g.money = 300000;
+    partlyOrdered(g);
     noteStalls(g);
     g.clock.t = ESCALATE_DAYS + 0.2;
     expect(stallsDay(g).some(l => l.startsWith('STILL STUCK'))).toBe(true);
@@ -310,5 +317,45 @@ describe('stall wording', () => {
     expect(theLabel('the wall', true)).toBe('The wall');
     expect(theLabel('Timber cabin')).toBe('the Timber cabin');
     expect(theLabel('Timber cabin', true)).toBe('The Timber cabin');
+  });
+});
+
+describe('the calm window for staked-but-unordered projects', () => {
+  const staked = (n: number): GameState => {
+    const g = fresh(5); g.money = 300_000; g.clock.t = 10;
+    for (let i = 0; i < n; i++) { const st = planStructure(g, 'trailer', i * 8, 0, 0); st.stage = BLUEPRINTS.trailer.stages.findIndex(x => x.id === 'roof'); st.roofLost = true; }
+    noteStalls(g); g.clock.t = 14; noteStalls(g);
+    return g;
+  };
+  it('three staked, unordered projects are one gentle row with one order button, not a red stuck alarm', () => {
+    const g = staked(3);
+    const st = stuckProject(g)!;
+    expect(st.gentle).toBe(true);
+    expect(st.escalated).toBe(false);
+    const d = compoundBoard(g).decisions.find(x => x.id === 'stalled')!;
+    expect(d.tone).toBe('warn');
+    expect(d.text).toMatch(/^\d+ projects? (is|are) waiting on you to order materials$/);
+    expect(d.text).not.toMatch(/stuck/i);
+    const w = whatToDo(g);
+    expect(w.rows.some(r => r.id === 'alarm:stalled')).toBe(false);
+    for (const r of w.rows) expect(r.tone === 'bad' && /stuck/i.test(r.title)).toBe(false);
+    expect(stallsDay(g).some(l => /stuck/i.test(l))).toBe(false);
+  });
+  it('turns into the real red card after 45 days, or once something is on order and still short', () => {
+    const g = staked(2);
+    g.clock.t = 10 + GENTLE_DAYS + 1;
+    noteStalls(g);
+    const st = stuckProject(g)!;
+    expect(st.gentle).toBeUndefined();
+    expect(st.escalated).toBe(true);
+    expect(compoundBoard(g).decisions.find(x => x.id === 'stalled')!.tone).toBe('bad');
+    const h = staked(2);
+    partlyOrdered(h);
+    expect(stuckProject(h)?.gentle).toBeUndefined();
+  });
+  it('the card never has more than four rows and snoozes only one nag at first sight', () => {
+    const w = whatToDo(staked(3));
+    expect(w.rows.length).toBeLessThanOrEqual(4);
+    expect(w.rows.filter(r => r.snooze).length).toBeLessThanOrEqual(1);
   });
 });
