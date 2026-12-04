@@ -457,6 +457,8 @@ export class HomesteadWorld {
       blocked: (x, z) => this.onBuilding(x, z, 0.02, false) || this.onAccess(x, z, 0.1) || this.onCamp(x, z, 0.2)
       , noGrow: (x, z) => this._inServiceLock(x, z),
     });
+    // (the cookfire stands on the camp's level pad: groundAt at this moment is the raw terrain, which left the pit buried on any rise)
+    this.atmos.firePit.group.position.y = this._campGroup.position.y;
     this.paths = new PathLayer({
       scene: ws.scene, groundAt: this.groundAt, makeWorld: () => this._pathWorld(), extras: g => this._pathExtras(g),
       look: () => this._pathLook(), publish: sum => useWorldStore.getState().setPathNet(sum),
@@ -2118,6 +2120,7 @@ export class HomesteadWorld {
     let hide = false;
     for (const d of this._domeLite.values()) if (campClashesDome(this.camp, d)) { hide = true; break; }
     this._campGroup.position.y = y; this._yard.group.position.y = y;
+    if (this.atmos) this.atmos.firePit.group.position.y = y;
     // (a camp that would clip a dome's shell, entrance module or lane is not drawn there)
     this._campGroup.visible = !hide; this._yard.group.visible = !hide;
   }
