@@ -821,5 +821,5 @@ First row that names each save version (a row may bump several). Current value: 
 - Standard lethality (save v130) ([row](DECISIONS.md#L612))
 - Camp polish 4 ([row](DECISIONS.md#L613))
 - Calm first 45 days ([row](DECISIONS.md#L614))
-- Visual polish 5 ([row](DECISIONS.md#L616))
-- Production readiness pass 1 ([row](DECISIONS.md#L618))
+- Visual polish 5 ([row](DECISIONS.md#L615))
+- Production readiness pass 1 ([row](DECISIONS.md#L616))
