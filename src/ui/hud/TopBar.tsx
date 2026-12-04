@@ -163,7 +163,7 @@ export function TopBar({ barRef, onBoard, onSide }: { barRef: RefObject<HTMLDivE
       {/* chips */}
       {shown.map(c => <HoverHost key={c.id} scale={scale} align={c.id === 'threat' || c.id === 'cash' ? 'start' : 'center'} card={<ChipCard c={c} run={run} />}><VitalChip c={c} mode={plan.mode} onClick={() => run(c.open)} /></HoverHost>)}
       {hidden.length > 0 && <span style={{ position: 'relative', display: 'inline-flex' }}>
-        <button type="button" data-testid="top-overflow" onMouseDown={noFocus} data-tone={hiddenTone} aria-expanded={overflowOpen} aria-label={`${hidden.length} more status ${hidden.length === 1 ? 'chip' : 'chips'}: ${hidden.map(h => h.label).join(', ')}${hiddenTone === 'good' ? '' : `, ${needs.length} need you`}`} title={needs.length > 0 ? `Needs you: ${needs.map(h => h.label).join(', ')}` : `More: ${hidden.map(h => h.label).join(', ')}`}
+        <button type="button" data-testid="top-overflow" onMouseDown={noFocus} data-tone={hiddenTone} aria-expanded={overflowOpen} aria-label={`${hidden.length} more status ${hidden.length === 1 ? 'chip' : 'chips'}: ${hidden.map(h => h.label).join(', ')}${hiddenTone === 'good' ? '' : `, ${needs.length} need you`}`} title={overflowOpen ? undefined : needs.length > 0 ? `Needs you: ${needs.map(h => h.label).join(', ')}` : `More: ${hidden.map(h => h.label).join(', ')}`}
           onClick={() => { setOverflowOpen(o => !o); setMenuOpen(false); }}
           style={{ ...btnBase, height: T.size.chip, width: BAR.overflow, borderRadius: tv.radius('chip'), padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 4, background: hiddenTone === 'good' ? tv.color('raised') : 'rgba(0,0,0,0.30)', color: hiddenTone === 'good' ? tv.color('text') : tv.color(hiddenTone), border: `1px solid ${hiddenTone === 'good' ? T.color.line : tv.color(hiddenTone)}` }}>
           {needs.length > 0 ? <span>{needs.length} need you</span> : <span>⋯ +{hidden.length}</span>}
@@ -179,7 +179,7 @@ export function TopBar({ barRef, onBoard, onSide }: { barRef: RefObject<HTMLDivE
       </span>}
       {/* main menu */}
       <span style={{ position: 'relative', display: 'inline-flex' }}>
-        <button type="button" data-testid="top-menu" onMouseDown={noFocus} aria-label="Menu" aria-expanded={menuOpen} title="Menu: new game, save, settings" onClick={() => { setMenuOpen(o => !o); setOverflowOpen(false); }}
+        <button type="button" data-testid="top-menu" onMouseDown={noFocus} aria-label="Menu" aria-expanded={menuOpen} title={menuOpen ? undefined : 'Menu: new game, save, settings'} onClick={() => { setMenuOpen(o => !o); setOverflowOpen(false); }}
           style={{ ...btnBase, width: BAR.menu, height: T.size.control.md, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: menuOpen ? tv.color('accent') : tv.color('control'), color: menuOpen ? tv.color('onAccent') : tv.color('text'), border: `1px solid ${T.color.line}` }}><MenuIcon /></button>
         {menuOpen && <div role="menu" data-testid="top-menu-panel" style={{ ...popover, right: 0, width: 264 }}>
           <MenuButton label="Compound board" hint="Power, water, food, defense, threats" onClick={() => { setMenuOpen(false); onBoard(); }} />

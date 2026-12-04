@@ -35,6 +35,9 @@ import { gradeDelta, oasisFactors, FIRE_HAZE, GOLD_HAZE, type GradeDelta } from 
 import { AERIAL_TINT, NO_HEIGHT_FOG, cloudDeckAerialScale, valleyBankAerialScale, installHeightFogPatch, setAerialSky, setHeightFog as applyHeightFog, type HeightFogParams } from './fog/heightFog';
 
 export type Quality = 'high' | 'medium' | 'low';
+/** Low tier at night: how much of the light rig is taken off at full night (no post grade to darken it), and how much of the high-camera night lift it keeps. */
+const LOW_NIGHT_DIM = 0.45;
+const LOW_NIGHT_LIFT = 0.7;
 
 /** Weather the scene responds to (WeatherRenderer outputs; extras optional). */
 export interface SceneWeather {
@@ -623,6 +626,11 @@ export class WorldScene {
     setAerialSky(this._quality === 'low' || !this.scene.fog ? null : skyHorizonUniforms(), AERIAL_TINT);
 
     this.scene.environmentIntensity = 0.15 + (1 - wn) * 0.19;
+    // Low has no grade, fog or sky-lit environment to cool and darken the night, so the same light rig read as a bright, flat, blue-white sheet (snow) from above and at the camp: dim it
+    if (low && wn > 0) {
+      const k = 1 - LOW_NIGHT_DIM * wn;
+      this._sunLight.intensity *= k; this._hemiLight.intensity *= k; this._fillLight.intensity *= k; this._rimLight.intensity *= k;
+    }
     if (this.outdoorLight < 0.999) {
       const k = this.outdoorLight;
       this._sunLight.intensity *= k; this._hemiLight.intensity *= k; this._fillLight.intensity *= k; this._rimLight.intensity *= k;
@@ -965,7 +973,7 @@ export class WorldScene {
   private _applyAerialLift(): void {
     const wn = this._phase.night;
     const h = this.camera.position.y;
-    const aerial = this.aerialLiftOn ? Math.max(heightLift(h), NIGHT_EYE_LIFT) : 0;
+    const aerial = this.aerialLiftOn ? Math.max(heightLift(h), NIGHT_EYE_LIFT) * (this._quality === 'low' ? LOW_NIGHT_LIFT : 1) : 0;
     // (a raid cutscene at night and a blacked-out county lift the eye-level rig too: the moon and the stars are all the light there is)
     const lift = wn > 0.001 ? Math.max(aerial, this.cutsceneLift * 0.85, this._collapse.nightLift) * wn : 0;
     const rimUp = this.cutsceneLift * this._phase.night;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { containerWear, fenceLean, leanAt, NO_WEAR, overgrowth, packWear, structureAge, unpackWear, wearFor, wetnessOf } from './aging';
-import { awakeAtHome, awakeByHome, firePitLit, flashlightCarriers, generatorRunning, windowLight, type NightPerson } from './nightLife';
+import { FIRE_EMBERS, awakeAtHome, awakeByHome, firePitLit, flashlightCarriers, generatorRunning, windowLight, type NightPerson } from './nightLife';
 import { driftDepth, frostAt, springFrostK, mudSeason, sideFor, troughIce } from './seasonCover';
 
 describe('aging', () => {
@@ -99,7 +99,10 @@ describe('night life', () => {
     const camp = { ...f, hasHome: false, sittingOut: 0, cold: 0.1 };
     expect(firePitLit({ ...camp, hour: 21 })).toBe(1);
     expect(firePitLit({ ...camp, hour: 23.5 })).toBe(1);
-    expect(firePitLit({ ...camp, hour: 3 })).toBe(0);
+    // ...with nobody at it the fire has burned down to embers (a low glow, not out and not a blaze); someone up late keeps it going
+    expect(firePitLit({ ...camp, hour: 3 })).toBe(FIRE_EMBERS);
+    expect(firePitLit({ ...camp, hour: 3, cold: 0.8 })).toBe(FIRE_EMBERS);
+    expect(firePitLit({ ...camp, hour: 3, cold: 0.8, sittingOut: 1 })).toBe(1);
     // the first days at a place with a house already standing: the family still sits out by the fire of an evening
     expect(firePitLit({ ...f, sittingOut: 0, early: true })).toBe(1);
     expect(firePitLit({ ...f, sittingOut: 0, early: true, hour: 12 })).toBe(0);

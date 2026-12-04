@@ -39,7 +39,8 @@ export function TitleCards() {
     const blur = () => close();
     const down = (e: PointerEvent) => {
       const T = touch.current;
-      if (e.pointerType !== 'touch') { if (cur.current && !(e.target as Element).closest?.('[data-title]')) close(); return; }
+      // (a mouse press dismisses the card, as a native tooltip does: the press may open a popover under the same spot, e.g. the Menu button's)
+      if (e.pointerType !== 'touch') { clearTimeout(timer.current); if (cur.current) close(); return; }
       if (cur.current && !(e.target as Element).closest?.('[data-tip]')) close();
       const el = titled(e.target); clearTimeout(T.t);
       if (!el) return;

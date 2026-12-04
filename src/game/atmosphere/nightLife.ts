@@ -80,6 +80,8 @@ export function windowLight(c: WindowCtx): { kind: LampKind; room: number } {
   return { kind: c.powered ? 'electric' : 'oil', room };
 }
 
+/** The fire level of a cookfire left to burn down (coals and a faint flame). */
+export const FIRE_EMBERS = 0.18;
 /**
  * The fire pit burns when people sit out round it in the evening (not in the
  * rain, nor on a deep-winter night), and as the camp's cookfire before a
@@ -91,6 +93,8 @@ export function firePitLit(c: { hour: number; sittingOut: number; rain: number; 
   if (c.blackout && c.collapsed && isDark(c.night)) return 0;
   if (c.rain > 0.45) return 0;
   // (no roof yet: the camp's fire is the only light, so it burns all evening until the family turns in, not just at mealtimes)
+  // (the small hours with nobody sitting at it: the cookfire has burned down to embers, a low glow and a thread of smoke, not a blaze)
+  if (!c.hasHome && c.hour >= 0.5 && c.hour < 5 && c.sittingOut <= 0) return FIRE_EMBERS;
   if (!c.hasHome) return meals || c.cold > 0.4 || c.hour >= 17 || c.hour < 0.5 ? 1 : 0;
   const evening = c.hour >= 18 || c.hour < 1;
   return (c.sittingOut > 0 || c.early) && evening && c.cold < 0.85 ? 1 : 0;

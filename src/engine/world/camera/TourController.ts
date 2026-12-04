@@ -32,8 +32,8 @@ export const TOUR_BODY_RADIUS = 0.1;
 export const TOUR_MAX_GRADE = 1.6;
 /** Walking speed (world units / s) and sprint multiplier. */
 export const TOUR_WALK_SPEED = 0.3;    // ≈ 1.8 m/s (6 ft/s) brisk walk, about one body height a second at SCALE v2; Shift sprints
-/** Where a walker stands when entering Walk: this far from the thing it faces (about 100 ft, so a house fills the view). */
-export const TOUR_SPAWN_DIST = 5;
+/** Where a walker stands when entering Walk: this far from the thing it faces (about 65 ft, so the camp or a house fills the view and the foreground is a few steps of ground, not a long empty slope). */
+export const TOUR_SPAWN_DIST = 3.2;
 /** If the orbit camera looks farther than this from the compound, Walk starts at the compound instead. */
 export const TOUR_SPAWN_NEAR = 22;
 export const TOUR_SPRINT_MULT = 2.8;
@@ -140,7 +140,7 @@ export function seesPoint(x: number, z: number, tx: number, tz: number, heightAt
  * Where Walk starts: a free spot a few steps from the target, from which the target is in view (not hidden behind a
  * rise), preferring the side the orbit camera was on (`theta`). Falls back to the plain spot behind the target.
  */
-export function pickWalkSpawn(x: number, z: number, theta: number, heightAt: HeightFn, blocked: BlockedFn, dists: readonly number[] = [TOUR_SPAWN_DIST, 4, 3.2, 6.5, 8]): { x: number; z: number } | null {
+export function pickWalkSpawn(x: number, z: number, theta: number, heightAt: HeightFn, blocked: BlockedFn, dists: readonly number[] = [TOUR_SPAWN_DIST, 2.6, 4, 5, 6.5, 8]): { x: number; z: number } | null {
   for (const d of dists) {
     for (let k = 0; k < 16; k++) {
       const a = theta + (k === 0 ? 0 : Math.ceil(k / 2) * (Math.PI / 8) * (k % 2 ? 1 : -1));
