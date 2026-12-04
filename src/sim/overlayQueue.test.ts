@@ -70,6 +70,10 @@ describe('overlay queue', () => {
     expect([both.welcome, both.milestone]).toEqual([true, false]);
     expect(overlayPlan({ ...none, milestones: 1, drawer: true }).milestone).toBe(false);
     expect(overlayPlan({ ...none, welcome: true, drawer: true }).welcome).toBe(false);
+    // an open top-bar popover (menu / overflow chips) holds them too, and they come up when it closes
+    expect(overlayPlan({ ...none, milestones: 1, popover: true }).milestone).toBe(false);
+    expect(overlayPlan({ ...none, welcome: true, popover: true }).welcome).toBe(false);
+    expect(overlayPlan({ ...none, milestones: 1, popover: false }).milestone).toBe(true);
     const after = overlayPlan({ ...none, welcome: false, milestones: 2 });
     expect([after.welcome, after.milestone]).toEqual([false, true]);
   });

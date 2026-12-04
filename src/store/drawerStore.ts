@@ -27,10 +27,15 @@ interface DrawerState {
   close: () => void;
   /** Open the last one (or close, when one is open). */
   reopen: () => void;
+  /** A top-bar popover (menu or overflow chips) is open; milestone cards wait (sim/overlayQueue). */
+  popover: boolean;
+  setPopover: (v: boolean) => void;
 }
 
 export const useDrawerStore = create<DrawerState>((set, get) => ({
   open: null,
+  popover: false,
+  setPopover: v => set(st => (st.popover === v ? st : { popover: v })),
   last: savedLast(),
   pages: {},
   toggle: id => {
