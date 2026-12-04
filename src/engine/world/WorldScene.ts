@@ -36,8 +36,8 @@ import { AERIAL_TINT, NO_HEIGHT_FOG, cloudDeckAerialScale, valleyBankAerialScale
 
 export type Quality = 'high' | 'medium' | 'low';
 /** Low tier at night: how much of the light rig is taken off at full night (no post grade to darken it), and how much of the high-camera night lift it keeps. */
-const LOW_NIGHT_DIM = 0.55;
-const LOW_NIGHT_LIFT = 0.55;
+const LOW_NIGHT_DIM = 0.45;
+const LOW_NIGHT_LIFT = 0.7;
 
 /** Weather the scene responds to (WeatherRenderer outputs; extras optional). */
 export interface SceneWeather {

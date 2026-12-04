@@ -14,6 +14,7 @@ const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] :
 const out = args.find(a => !a.startsWith('--') && !args[args.indexOf(a) - 1]?.startsWith('--')) ?? '/tmp/claude-0/cp4/out';
 const port = Number(opt('--port', 5983));
 const hours = opt('--hours', '21.5,2').split(',').map(Number), views = opt('--views', 'aerial,zoom,walk').split(','), ref = args.includes('--ref');
+const SEED = Number(opt('--seed', 7));
 const size = opt('--size', '1280x800').split('x').map(Number);
 mkdirSync(out, { recursive: true });
 const vite = spawn('node', ['node_modules/vite/bin/vite.js', '--config', 'scripts/vite.shots.config.ts', '--port', String(port), '--strictPort'], { stdio: ['ignore', 'pipe', 'inherit'] });
@@ -34,11 +35,12 @@ async function newPage(q) {
 const say = m => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}`);
 async function start(page) {
   say('wizard');
-  await page.getByRole('button', { name: /New game/ }).first().click();
-  await page.getByText('1. Region').waitFor(); await page.waitForTimeout(500);
+  const ng = page.getByRole('button', { name: /New game/ });
+  if (await ng.count()) await ng.first().click();   // (with ?seed= the title is skipped and the wizard is already up)
+  await page.getByText('1. Region').waitFor(); await page.evaluate(s => window.__cb.store.setState({ seed: s }), SEED); await page.waitForTimeout(500);   // (pin the lot: the seed is random per run)
   await page.getByRole('button', { name: 'Next', exact: true }).click(); await page.waitForTimeout(500);
   const cards = page.locator('button', { hasText: /acres/ }).filter({ hasText: /Leaves \$/ });
-  if (await cards.count()) await cards.first().click();
+  if (await cards.count()) { const texts = await cards.allInnerTexts(); say('lots: ' + texts.map(t => t.replace(/\s+/g, ' ').slice(0, 90)).join(' || ')); const pick = args.includes('--lotn') ? cards.nth(Number(opt('--lotn', 0))) : args.includes('--last') ? cards.last() : args.includes('--nohouse') ? (cards.filter({ hasNotText: /house|cabin|home|trailer|mobile/i }).first()) : cards.first(); await pick.click(); }
   await page.getByRole('button', { name: 'Next', exact: true }).click(); await page.waitForTimeout(500);
   await page.getByRole('button', { name: 'Buy it and start' }).click();
   await page.waitForFunction(() => !window.__cb.game.getState().setupOpen);
@@ -66,7 +68,7 @@ async function frame(page, name, full) {
   else { const f0 = await page.evaluate(() => window.__cb.qa.frames); await page.waitForFunction(n => window.__cb.qa.frames >= n, f0 + 4, { polling: 200 }); }
   const f = `${out}/${String(++n).padStart(2, '0')}-${name}.png`;
   await page.screenshot({ path: f, timeout: 180000 });
-  const info = await page.evaluate(() => ({ hour: +window.__cb.store.getState().timeOfDay.toFixed(2), q: window.__cb.store.getState().quality }));
+  const info = await page.evaluate(() => { const cb = window.__cb, p = cb.ws.camera.position, c = cb.world.camp; return { hour: +cb.store.getState().timeOfDay.toFixed(2), q: cb.store.getState().quality, campDist: +Math.hypot(p.x - c.x, p.z - c.z).toFixed(2), camY: +p.y.toFixed(2), fire: +(cb.world.atmos?.firePit?.lit ?? -1).toFixed(2) }; });
   console.log(f, JSON.stringify(info));
 }
 async function camView(page, v) {
@@ -77,9 +79,24 @@ async function camView(page, v) {
     else if (v === 'zoom') { cb.cam.target.set(c.x, 0, c.z); cb.cam.radius = 4; cb.cam.pitch = 0.6; }
   }, v);
 }
+async function menuShots(page) {
+  // the Menu button: hover (the card), press (the popover opens, the card goes), then both frames
+  const b = page.locator('[data-testid=top-menu]');
+  await b.hover(); await page.waitForTimeout(1800);
+  await frame(page, 'menu-1-hover-card', false);
+  await b.click(); await page.waitForTimeout(2500);
+  await frame(page, 'menu-2-popover-open', false);
+  const tip = await page.locator('[data-hover-card]').count();
+  console.log('hover cards present while popover open:', tip);
+  await b.click(); await page.mouse.move(600, 500);
+}
 async function run(page, tag, full) {
+  if (args.includes('--fire')) await page.evaluate(f => { window.__cb.world.atmos.qa.fire = f; }, Number(opt('--fire', 0.18)));
   for (const h of hours) {
-    await setHour(page, h); await page.waitForTimeout(1200);
+    await setHour(page, h);
+    // let the family settle where the hour puts them (the clock jump leaves them where 17:00 did): run the sim a few seconds, then hold
+    await page.evaluate(() => window.__cb.game.getState().setSpeed(1)); await page.waitForTimeout(Number(opt('--settle', 5000)));
+    await page.evaluate(() => window.__cb.game.getState().setSpeed(0)); await setHour(page, h); await page.waitForTimeout(600);
     for (const v of views) {
       if (v === 'walk') { await page.evaluate(() => { const cb = window.__cb; if (!cb.tour.active) document.querySelector('[data-testid=bar-cam-walk]')?.click(); }); }
       else await camView(page, v);
@@ -93,6 +110,7 @@ try {
   const p1 = await newPage('');
   await start(p1);
   await run(p1, 'real', false);
+  if (args.includes('--menu')) { await camView(p1, 'aerial'); await menuShots(p1); }
   await p1.close();
   if (ref) {
     const p2 = await newPage('?lowrender&looktier=high');
