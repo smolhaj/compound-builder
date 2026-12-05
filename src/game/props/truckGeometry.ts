@@ -10,16 +10,16 @@ import { kitMaterial } from '../buildkit/materials';
 const box = (w: number, h: number, d: number, x: number, y: number, z: number) => new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z);
 
 const _cabs = new Set<{ m: THREE.MeshStandardMaterial; hex: number }>();
-let _night = 0;
+let _night = 0, _ash = 0;
 /** The delivery truck's pale cab eases to about half its daytime albedo by full dark (it read as the brightest thing in the yard under the moon); 0 day .. 1 night. */
-export function setTruckNight(night: number): void {
-  const n = Math.max(0, Math.min(1, night));
-  if (Math.abs(n - _night) < 0.01) return;
-  _night = n;
-  for (const c of _cabs) c.m.color.setHex(c.hex).multiplyScalar(1 - 0.5 * n);
+export function setTruckNight(night: number, ash = 0): void {
+  const n = Math.max(0, Math.min(1, night)), a = Math.max(0, Math.min(1, ash));
+  if (Math.abs(n - _night) < 0.01 && Math.abs(a - _ash) < 0.02) return;
+  _night = n; _ash = a;
+  for (const c of _cabs) c.m.color.setHex(c.hex).multiplyScalar((1 - 0.5 * n) * (1 - 0.4 * a));
 }
 
-export function buildTruck(cabColor = 0xc8c2b4): THREE.Group {
+export function buildTruck(cabColor = 0xb9b3a2): THREE.Group {
   const cab: THREE.BufferGeometry[] = [], black: THREE.BufferGeometry[] = [], glass: THREE.BufferGeometry[] = [], bed: THREE.BufferGeometry[] = [], chrome: THREE.BufferGeometry[] = [];
   const W = 0.39, wheelR = 0.08;
   black.push(box(0.3, 0.06, 1.12, 0, wheelR * 0.9, -0.02));                 // chassis rails
@@ -42,7 +42,7 @@ export function buildTruck(cabColor = 0xc8c2b4): THREE.Group {
     m.castShadow = true; m.receiveShadow = true;
     g.add(m);
   };
-  const cabMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(cabColor).multiplyScalar(1 - 0.5 * _night), roughness: 0.45, metalness: 0.3 });
+  const cabMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(cabColor).multiplyScalar((1 - 0.5 * _night) * (1 - 0.4 * _ash)), roughness: 0.45, metalness: 0.3 });
   _cabs.add({ m: cabMat, hex: cabColor });
   add(cab, cabMat);
   add(black, new THREE.MeshStandardMaterial({ color: 0x1e1f21, roughness: 0.8 }));

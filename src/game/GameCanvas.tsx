@@ -639,7 +639,7 @@ export function GameCanvas() {
       { const ru = ruinUniforms(ruin); writeRuinUniforms(ru.tree, ru.ground, ru.snowKill); }   // (once a frame: the night sky, the ground's climate bend and the weather-adjusted look below all read it)
       ws.setNightSky(moonPhase(dayOfYear + t / 24), (d0 => d0 + (1 - d0) * lookRaw.blackout)(skyDarkness(world.climate, false)));
       writeDomeDaylight(1 - ws.nightFactor);   // (the dome's warm self-light and lawn glow are daylight only)
-      Object.assign(world.air, { hour: t, wind: weather.outputs.wind, daylight: 1 - ws.nightFactor * 0.85, viewportH: canvas.clientHeight || 800 });
+      Object.assign(world.air, { hour: t, wind: weather.outputs.wind, daylight: 1 - ws.nightFactor * 0.85, ash: Math.max(0, Math.min(1, Math.max(lookRaw.ash, lookRaw.scorch, (1 - lookRaw.dim) * 1.5, lookRaw.smoke * 0.5, lookRaw.fireGlow * 0.7))), viewportH: canvas.clientHeight || 800 });
       // the slow climate kinds bend the ground (scorched lawns, a lying snow pack, frozen still water) and the dome glass (frost, bleach)
       climOverlay.scorch = lookRaw.scorch; climOverlay.snow = lookRaw.snowCover; climOverlay.freeze = lookRaw.freeze; climOverlay.dead = ruinOverlay(ruin).dead;
       world.tick(dt, dayOfYear, totalDays, seasonMode, climOverlay, waterLockOf(lookRaw.freeze));
