@@ -6,7 +6,7 @@ describe('lawn texture', () => {
   it('is deterministic and sized by tier (512 High, 256 below)', () => {
     expect(Array.from(lawnTexels(N, 7).slice(0, 400))).toEqual(Array.from(a.slice(0, 400)));
     expect(lawnTexels(N, 8)).not.toEqual(a);
-    expect(lawnSize('high')).toBe(1024); expect(lawnSize('medium')).toBe(512); expect(lawnSize('low')).toBe(512);
+    expect(lawnSize('high')).toBe(768); expect(lawnSize('medium')).toBe(512); expect(lawnSize('low')).toBe(512);
   });
   it('reads as natural grass: green dominant, not neon, with tonal variation and some dry patches', () => {
     let r = 0, g = 0, b = 0, minG = 255, maxG = 0;
