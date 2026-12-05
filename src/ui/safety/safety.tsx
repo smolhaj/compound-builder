@@ -80,10 +80,12 @@ export function SaveFailBanner() {
     return () => { a(); b(); };
   }, []);
   if (!why) return null;
-  const text = why === 'full' ? 'Your browser has no room left to save.' : why === 'blocked' ? 'Your browser is blocking saves (private window?).' : 'The autosave could not be written.';
+  const text = why === 'full' ? 'Your browser has no room left to save the game.' : why === 'blocked' ? 'Your browser is blocking saves (a private window?).' : 'The autosave could not be written.';
+  // a pill under the top bar (never over its clock and speed buttons), centered between the left card and the right edge
   return (
-    <div role="alert" style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 900, padding: '6px 16px', background: '#7a2e2e', color: '#fff', font: '14px system-ui, sans-serif', textAlign: 'center' }}>
-      {text} Progress will be lost on reload. <button style={{ ...btn, padding: '2px 10px', marginLeft: 8, marginRight: 0 }} onClick={() => exportCurrentGame()}>Export my game</button>
+    <div role="alert" style={{ position: 'fixed', top: 64, left: '50%', transform: 'translateX(-50%)', zIndex: 900, maxWidth: 'calc(100vw - 32px)', boxSizing: 'border-box', padding: '6px 8px 6px 16px', borderRadius: 8, background: '#7a2e2e', color: '#fff', font: '14px system-ui, sans-serif', display: 'flex', alignItems: 'center', gap: 10, boxShadow: '0 4px 16px rgba(0,0,0,0.4)' }}>
+      <span>{text} Export a copy so nothing is lost.</span>
+      <button style={{ ...btn, padding: '3px 12px', marginRight: 0, whiteSpace: 'nowrap' }} onClick={() => exportCurrentGame()}>Export my game</button>
     </div>
   );
 }
