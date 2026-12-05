@@ -16,7 +16,7 @@ export interface GuideStep {
 const k = (id: Parameters<typeof drawerDef>[0]) => drawerDef(id).key;
 
 export const GUIDE_STEPS: readonly GuideStep[] = [
-  { id: 'welcome', text: 'Welcome. The clock is paused: look around, then follow **What to do now** on the left, one step at a time. Press play when you are ready.' },
+  { id: 'welcome', text: 'Welcome. The clock is paused: look around (**drag** to turn the view, **wheel** to zoom, **right-drag** to pan), then follow **What to do now** on the left, one step at a time. Press play when you are ready.' },
   { id: 'topbar', text: 'The **top bar** is the clock and speed, then the vitals: threat, cash, food days, water days, power, things that need you, mood and fuel. Hover a chip to read it, click it to open it. **Space** pauses and plays.' },
-  { id: 'bottombar', text: `The **bottom bar** opens the panels. **Build** (${k('build')}) stakes a house, well or wall. **Supplies** (${k('supplies')}) is the food shelf and your orders. **Land** (${k('land')}) is parcels, fences and boundaries. **${drawerDef('guide').label}** (${k('guide')}) explains everything.`, ring: ['bar-build', 'bar-supplies', 'bar-land'] },
+  { id: 'bottombar', text: `The **bottom bar** opens the panels. **Build** (${k('build')}) stakes a house, well or wall. **Supplies** (${k('supplies')}) is the food shelf and your orders. **Land** (${k('land')}) is parcels, fences and boundaries. **${drawerDef('guide').label}** (${k('guide')}) explains everything (press **?** from anywhere).`, ring: ['bar-build', 'bar-supplies', 'bar-land'] },
 ];
