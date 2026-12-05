@@ -5,7 +5,7 @@
 export interface KeyRow { keys: string; does: string; file: string; token: string }
 
 export const OTHER_KEYS: readonly KeyRow[] = [
-  { keys: 'Esc', does: 'Close the top thing that is up: a tool, a card, a window, the camera mode, the View box, then the open drawer. One press closes one thing.', file: 'src/ui/hud/escStack.ts', token: 'ESC_ORDER' },
+  { keys: 'Esc', does: 'Close the top thing that is up: a tool, a card, a window or menu (the Save menu and a photo too), the Walk, Fly or Tour camera, the View box, then the open drawer. One press closes one thing.', file: 'src/ui/hud/escStack.ts', token: 'ESC_ORDER' },
   { keys: 'Tab', does: 'Bring back the last drawer (or close the open one).', file: 'src/ui/hud/drawerHooks.ts', token: "e.code === 'Tab'" },
   { keys: 'Space', does: 'Pause or play the clock (Diorama camera, when no button has focus).', file: 'src/ui/hud/drawerHooks.ts', token: "e.code === 'Space'" },
   { keys: 'M', does: 'Open or close the Shop and money.', file: 'src/ui/hud/drawerHooks.ts', token: "e.code === 'KeyM'" },

@@ -23,6 +23,7 @@ export function SaveMenu({ align = 'left', inline = false }: { align?: 'left' | 
   const pics = useRef<Record<string, string>>({});
   const file = useRef<HTMLInputElement>(null);
   const close = () => { setOpen(false); setMsg(null); setWarn(null); setIncoming(null); };
+  useEffect(() => { if (!open) return; const k = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); });   // (Esc puts the menu away; the Esc stack counts it as a window)
 
   const doExport = () => {
     const game = useGameStore.getState().game;
@@ -68,7 +69,7 @@ export function SaveMenu({ align = 'left', inline = false }: { align?: 'left' | 
   return (
     <span style={{ position: 'relative' }}>
       <button style={btn(open)} title="Save now, export or import a save file" onClick={() => open ? close() : setOpen(true)}>Save</button>
-      {open && <div style={{ ...panel, position: 'absolute', top: 'calc(100% + 8px)', [align]: 0, width: 220, display: 'flex', flexDirection: 'column', gap: 6, whiteSpace: 'normal', background: '#141612', border: `1px solid ${LINE}`, zIndex: 5 }}>{body}</div>}
+      {open && <div data-testid="save-menu-panel" style={{ ...panel, position: 'absolute', top: 'calc(100% + 8px)', [align]: 0, width: 220, display: 'flex', flexDirection: 'column', gap: 6, whiteSpace: 'normal', background: '#141612', border: `1px solid ${LINE}`, zIndex: 5 }}>{body}</div>}
     </span>
   );
 }

@@ -1,5 +1,5 @@
 /** The camera and the album (sim/photos.ts): a shutter button with a caption in the View panel, the album in the Years tab, thumbnails on chronicle lines. */
-import { useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useGameStore } from '../store/gameStore';
 import { capturePhoto } from '../game/photoCapture';
 import { photoData, vaultSubscribe, vaultVersion } from '../sim/save/photoVault';
@@ -41,6 +41,7 @@ export function Album() {
   const g = useGameStore(), toss = g.tossPhoto, list = photosOf(g.game);
   const [open, setOpen] = useState<string | null>(null);
   useVault();
+  useEffect(() => { if (!open) return; const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(null); }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [open]);
   return <Section title={`Photos ${list.length}/${MAX_PHOTOS}`}>
     {list.length === 0 && <Note>Open View, then Photo, set the hour and the day, and take a picture of the place. It is kept here and in the chronicle.</Note>}
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -50,8 +51,8 @@ export function Album() {
         <div style={{ fontSize: 12, color: DIM }}>Year {p.year} · <a href="#" style={{ color: DIM }} onClick={e => { e.preventDefault(); toss(p.id); }}>throw away</a></div>
       </div>)}
     </div>
-    {open && <div onClick={() => setOpen(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', zIndex: 60, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'zoom-out' }}>
-      <div style={{ maxWidth: '86vw' }}><Thumb id={open} width={Math.min(960, window.innerWidth * 0.84)} /><div style={{ color: '#eee', marginTop: 6, textAlign: 'center' }}>{list.find(p => p.id === open)?.caption}</div></div>
+    {open && <div data-testid="photo-viewer" role="dialog" aria-label="Photo" onClick={() => setOpen(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', zIndex: 60, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'zoom-out' }}>
+      <div style={{ maxWidth: '86vw' }}><Thumb id={open} width={Math.min(960, window.innerWidth * 0.84)} /><div style={{ color: '#eee', marginTop: 6, textAlign: 'center' }}>{list.find(p => p.id === open)?.caption}</div><div style={{ color: '#bbb', marginTop: 4, textAlign: 'center', fontSize: 12 }}>Click anywhere or press Esc to close.</div></div>
     </div>}
   </Section>;
 }
