@@ -2,7 +2,7 @@
  * Impact-day readability: for each disaster the world is put at the hit (phase peace -> impact, so the game's own impact camera framing runs) and shot
  * at dawn, noon, dusk and night from the camera the player is left with, plus the old wide view, with the mean / 5th-percentile brightness of each frame
  * printed (a frame that is "almost black" shows in the numbers).
- *   flock /tmp/cb.lock node scripts/impactDayShots.mjs --kinds wildfire,nuclear,ash_winter,pandemic,mega_quake --out shots/impact [--days 0.1] [--hours dawn,noon,dusk,night] [--wide] [--port 5971]
+ *   flock /tmp/cb.lock node scripts/impactDayShots.mjs --kinds wildfire,nuclear,ash_winter,pandemic,mega_quake --out shots/impact [--days 0.1] [--hours dawn,noon,dusk,night] [--wide] [--extra eye,sky,truck] [--port 5971]
  */
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -65,6 +65,12 @@ try {
     else if (mode === 'sky') { const x = sp[0] + 2, z = sp[1] + 7; cb.qa.pose = { x, y: gr(x, z) + 1.5, z, lx: sp[0] - 1, ly: gr(x, z) + 2.1, lz: sp[1] - 8, fov: 80 }; }
     // the twilight sky: toward the sun (west at dusk, east at dawn) and away from it, a wide frame, the eye a little higher so the sky has room
     else if (mode === 'sun' || mode === 'anti') { const s0 = (mode === 'sun') === (hour >= 12) ? -1 : 1; const x = sp[0] + 15, z = sp[1] + 15; cb.qa.pose = { x, y: gr(x, z) + 0.7, z, lx: x + s0 * 12, ly: gr(x, z) + 2.4, lz: z - 3, fov: 80 }; }
+    // 'truck': the delivery truck held at the yard, seen from eye height a few strides off (qaHold keeps it drawn between deliveries)
+    else if (mode === 'truck') {
+      cb.world.truck.qaHold([{ material: 'lumber', qty: 8 }, { material: 'roofing', qty: 4 }], -1);
+      const t = cb.world.truck.at, x = t[0] + 0.5, z = t[1] + 2.1;
+      cb.qa.pose = { x, y: gr(x, z) + 0.42, z, lx: t[0], ly: gr(t[0], t[1]) + 0.15, lz: t[1], fov: 62 };
+    }
     else if (mode === 'keep') { cb.qa.pose = null; }
     else { cb.qa.pose = null; cb.cam.target.set(sp[0], gr(sp[0], sp[1]), sp[1]); cb.cam.radius = 26; cb.cam.pitch = 0.62; cb.cam.yaw = 0.7; }
   }, [mode, quick, hour]);
@@ -97,6 +103,7 @@ try {
       await setDay(kind, d, hh, undefined);
       await frames(3);
       await view('keep', hh); await shot(`${kind}-day${d}-${hn}-impact`, 10);
+      for (const v of opt('--extra', '').split(',').filter(Boolean)) { await view(v, hh); await shot(`${kind}-day${d}-${hn}-${v}`, 10); }
       if (wide) { await view('aerial', hh); await shot(`${kind}-day${d}-${hn}-wide`, 10); }
     }
   }

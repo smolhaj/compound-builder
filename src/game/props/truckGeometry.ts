@@ -16,10 +16,10 @@ export function setTruckNight(night: number, ash = 0): void {
   const n = Math.max(0, Math.min(1, night)), a = Math.max(0, Math.min(1, ash));
   if (Math.abs(n - _night) < 0.01 && Math.abs(a - _ash) < 0.02) return;
   _night = n; _ash = a;
-  for (const c of _cabs) c.m.color.setHex(c.hex).multiplyScalar((1 - 0.5 * n) * (1 - 0.4 * a));
+  for (const c of _cabs) c.m.color.setHex(c.hex).multiplyScalar((1 - 0.5 * n) * (1 - 0.58 * a));
 }
 
-export function buildTruck(cabColor = 0xb9b3a2): THREE.Group {
+export function buildTruck(cabColor = 0xada797): THREE.Group {
   const cab: THREE.BufferGeometry[] = [], black: THREE.BufferGeometry[] = [], glass: THREE.BufferGeometry[] = [], bed: THREE.BufferGeometry[] = [], chrome: THREE.BufferGeometry[] = [];
   const W = 0.39, wheelR = 0.08;
   black.push(box(0.3, 0.06, 1.12, 0, wheelR * 0.9, -0.02));                 // chassis rails
@@ -42,12 +42,15 @@ export function buildTruck(cabColor = 0xb9b3a2): THREE.Group {
     m.castShadow = true; m.receiveShadow = true;
     g.add(m);
   };
-  const cabMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(cabColor).multiplyScalar((1 - 0.5 * _night) * (1 - 0.4 * _ash)), roughness: 0.45, metalness: 0.3 });
+  const cabMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(cabColor).multiplyScalar((1 - 0.5 * _night) * (1 - 0.58 * _ash)), roughness: 0.45, metalness: 0.3 });
   _cabs.add({ m: cabMat, hex: cabColor });
   add(cab, cabMat);
   add(black, new THREE.MeshStandardMaterial({ color: 0x1e1f21, roughness: 0.8 }));
   add(glass, kitMaterial('glass'));
-  add(bed, kitMaterial('deck'));
+  // (the flatbed has its own weathered grey-brown plank, tracked with the cab: the shared pale deck kit colour was the brightest patch of the truck under smoke)
+  const bedMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(0x7a6f5c).multiplyScalar((1 - 0.5 * _night) * (1 - 0.58 * _ash)), roughness: 0.85, metalness: 0 });
+  _cabs.add({ m: bedMat, hex: 0x7a6f5c });
+  add(bed, bedMat);
   add(chrome, new THREE.MeshStandardMaterial({ color: 0xb8bcc0, roughness: 0.25, metalness: 0.9 }));
   g.userData = { type: 'truck' };
   return g;
