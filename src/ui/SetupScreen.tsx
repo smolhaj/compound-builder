@@ -286,7 +286,7 @@ export function SetupScreen() {
                           onClick={() => { setShuffles(shuffles + 1); setPicks(workers.map((_, i) => (i === slot ? randomJobId(seed, famRoll, i, shuffles + 1, i ? workers[0].job?.id : undefined) : picks[i]))); }}>{'\u21BB'}</button>
                       </div>
                       <div style={{ fontSize: 12, color: C.dim }}>{LIFESTYLE[life].jobs ? `Paid $${p.job.wage}/day` : 'Former career'}</div>
-                      {def && <div title={`${def.title}: ${def.good}`} style={{ fontSize: 12, color: C.dim, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{def.good}</div>}
+                      {def && <div title={`${def.title}: ${def.good}`} style={{ fontSize: 12, color: C.dim, lineHeight: 1.3 }}>{def.good}</div>}
                     </> : <div style={{ fontSize: 12, color: C.dim }}>{p.elder ? 'Grandparent, retired' : p.kid ? (p.age < 6 ? 'little one' : p.age < 13 ? 'kid' : 'teen') : 'at home'}</div>}
                     <div style={{ fontSize: 12, color: C.dim, marginTop: 2 }}>{(Object.entries(p.skills) as Array<[string, number]>).filter(([, v]) => v >= 4).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${k} ${v}`).join(' \u00B7 ') || 'learning'}</div>
                   </div>
