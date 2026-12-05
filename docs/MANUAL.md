@@ -327,7 +327,7 @@ Letters open panels only in the Diorama camera and not while a tool is armed or 
 | N | Open or close Board: The clipboard: vitals, the wave clock, what is different today, the radio, the log. |
 | G | Open or close Log: The latest events on the place (the Board, Log page). |
 | I | Open or close Field Guide: The player manual: searchable, generated from the game's own data. |
-| Esc | Close the top thing that is up: a tool, a card, a window or menu (the Save menu and a photo too), the Walk, Fly or Tour camera, the View box, then the open drawer. One press closes one thing. |
+| Esc | Close the top thing that is up: a tool, a card, a window or menu (the Save menu, the Save / Load window and a photo too), the Walk, Fly or Tour camera, the View box, then the open drawer. One press closes one thing. |
 | Tab | Bring back the last drawer (or close the open one). |
 | Space | Pause or play the clock (Diorama camera, when no button has focus). |
 | M | Open or close the Shop and money. |
@@ -362,12 +362,13 @@ Letters open panels only in the Diorama camera and not while a tool is armed or 
 
 ### Settings and saving
 
-- **Menu (the button at the right end of the top bar):** Compound board, Field Guide, Shop and money, New game, a Save block (Save now, when the game last saved, Export and Import), and the settings **Layout** (the new layout or Classic; Alt+L switches) and **UI size** (a slider that scales the bars and the drawer). Settings are remembered on this device.
+- **Menu (the button at the right end of the top bar):** Compound board, Field Guide, Shop and money, New game, a Save block (Save now, when the game last saved, **Save / Load slots**, Export and Import), and the settings **Layout** (the new layout or Classic; Alt+L switches) and **UI size** (a slider that scales the bars and the drawer). Settings are remembered on this device.
 - **View box:** weather look, graphics quality, the **Diorama look** (a tilt-shift blur at the top and bottom of the picture; High graphics only), the frame-rate cap (60, 30 or none), an **FPS** readout with frame time and draw calls, and the **Hit cinematic** switch (plays or skips the short film when a disaster hits; any key or click also skips it).
 - **Colors (View box):** **Colors: color-blind safe** swaps the red, amber and green status colors for light blue, yellow and orange, which stay apart under red-green and blue-yellow color blindness. It changes the status chips and warnings, the Lanes and Fire overlays (their legends change wording to match) and the raid status dots, where wounded and down also get their own shapes. The standard colors are the default; the choice is remembered on this device.
 - **Raid scenes:** **Raid blood** can be set to left out (Restrained): the fall and the grief stay. **Raid names** puts each defender's first name over their head, and **status dots** add a small mark beside it (green fine, amber wounded, red down, cross dead, gray held).
 - **Show every tab:** early on the panels appear as they become useful; the small "show all tabs" button in Classic layout reveals them all at once.
 - **Saving:** the game saves itself to this browser after most actions, about every minute while the clock runs, and when you hide or close the tab, and picks up where you left off when you reopen it. **Continue** shows the date and time of the last save. **Save now** in the menu saves at once and the line under it says how long ago the last save was; **Export** and **Import** write and read a file, for a backup or another device. Importing replaces the run you are in, after asking.
+- **Save slots:** Menu, then **Save / Load slots** (also **Load game** on the title screen and **Load a save** on the game-over card) opens five named slots kept in this browser beside the autosave. Each slot shows its name, the in-game date, the day, how many people are alive, the difficulty and the region, and when you saved it. **Save here** and **Overwrite** ask for a name first (overwrite asks you to confirm), **Rename** changes only the name, **Delete** asks before it empties the slot, and **Export** writes that slot to a file. **Import from file** reads a file you exported. Loading checks the save first: if a slot cannot be read it says so, shows it as Damaged, keeps it as it is (you can still export it) and leaves your other saves and your current game alone. Loading from the menu asks first, then picks the game up paused with the Where we left off card; the game you left becomes the autosave's backup copy. Esc closes one thing at a time: a rename, then a confirm, then the window.
 
 ### Views and cameras
 
