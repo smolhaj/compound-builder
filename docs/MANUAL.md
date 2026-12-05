@@ -1562,6 +1562,14 @@ When the warning signs are up and you hold $15,000 or more, the What-to-do card 
 | Leadership | 360 days without practice | 0.15 |
 <!-- /gen:skills -->
 
+### Hands for the job
+
+Some pieces want a trained hand: a log house or palisade wants a log builder (Carpentry 4), a stone house or wall a mason (Carpentry 5), an adobe house and a poured wall Carpentry 4, and a steel wall or container house a welder (Mechanics 4). If the best hand on the place is short, the family works that piece at 20 percent less pace for every level short (never under 40 percent) and learns as it goes, so the pace comes back with practice. Nothing is ever blocked. A hired crew brings its own hands and is never slowed. The Projects tab says who is missing and what the pace is.
+
+### The wood-gas unit
+
+A finished generator shed can be fitted with a wood-gas unit ($1,400, 6 hardware, 4 pipe) by someone with Mechanics 4. While a Mechanics 4 hand is on the place the generator burns firewood first (a face cord gives about 120 kWh) and only then touches the fuel cans, so power is not tied to the fuel track. It draws the same woodpile as the stove: on a cold night the wood is for heat first, and the generator shed's panel in Projects says when the unit is idle for want of a mechanic.
+
 ### Courses
 
 <!-- gen:courses -->

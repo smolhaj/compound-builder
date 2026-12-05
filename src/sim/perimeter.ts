@@ -14,6 +14,7 @@ import { hasAll, shortfall, waitingFor, type MaterialId, type Stock } from './ma
 import { log } from './economy';
 import { chronicleUpkeep } from './lineage';
 import { payUpkeep, wearTools, workSpeed } from './tools';
+import { handFactor } from './hands';
 import type { GameState } from './state';
 import { openDoorways } from './compounds';
 import { COUNTY, PERMIT_FEE, countyWorks } from './paperwork';
@@ -472,7 +473,7 @@ export function addRunWork(s: GameState, r: PerimeterRun, hours: number, crew = 
   }
   // the family's shovel, pliers and so on (sim/tools.ts)
   if (!crew) hours = payUpkeep(s, hours);
-  const task = { kind: 'fence', run: r.kind } as const, m = crew ? 1 : workSpeed(s, task);
+  const task = { kind: 'fence', run: r.kind } as const, m = crew ? 1 : workSpeed(s, task) * handFactor(s, r.kind);
   if (m <= 0) return 0;
   const before = r.done;
   r.done = Math.min(r.hours, r.done + hours * m);
