@@ -827,4 +827,8 @@ First row that names each save version (a row may bump several). Current value: 
 
 ### 2026-12-05
 
+<<<<<<< HEAD
 - Safety pass 2 ([row](DECISIONS.md#L618))
+=======
+- Lawn texture 768 on High ([row](DECISIONS.md#L618))
+>>>>>>> origin/main
