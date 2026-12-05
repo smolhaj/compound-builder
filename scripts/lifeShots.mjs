@@ -44,7 +44,7 @@ try {
   await page.waitForTimeout(1500);
   console.log('people', JSON.stringify(await personPos(0)));
   // 1. people: each household member close, at several hours (work, meal, evening)
-  for (const [h, tag] of [[10, 'work'], [12.5, 'meal'], [20, 'evening']]) {
+  if (want('people') || want('yard')) for (const [h, tag] of [[10, 'work'], [12.5, 'meal'], [20, 'evening']]) {
     await env(h); await run(250, h);
     for (let i = 0; i < 4; i++) {
       const p = await personPos(i); if (!p) break;
@@ -71,6 +71,9 @@ try {
   { const p = await personPos(0); await page.evaluate(([x, z]) => { const { world, game } = window.__cb, g = game.getState().game; for (const a of world.family._agents.values()) { a.x = x; a.z = z; a.via = []; a.wait = 99; break; } world.updatePeople(0.01, g, 14, 1); }, p); await eyeAt(p[0], p[1], 1.3, 0.17, 0.9); await shot('rain-eye'); await eyeAt(p[0], p[1], 4, 0.4, 0.9); await shot('rain-mid'); }
   await env(14, 'snow', 20); await wx('snow', 20, 14); await run(60, 14);
   { const p = await personPos(0); await eyeAt(p[0], p[1], 1.5, 0.17, 0.9); await shot('snow-eye'); }
+  // cold breath: a winter dawn, a person close, two moments of the breathing cycle
+  await env(7, 'clear', 20); await run(30, 7);
+  for (const k of [0, 1]) { const p = await personPos(0); await eyeAt(p[0], p[1], 0.7, 0.2, 0.9 + k * 2.2); await shot(`breath-winter-${k}`); await run(8, 7); }
   // 6. fire on a building
   await env(21, 'clear', 226);
   await page.evaluate(async () => { const G = window.__cb.game; const { startFires } = await import('/src/sim/raidFire.ts'); G.setState(st => { const g = structuredClone(st.game); startFires(g, g.structures.filter(x => /barn/.test(x.kind)).map(x => ({ structure: x.id, x: x.x, z: x.z }))); for (const f of g.raidFires ?? []) f.intensity = 0.8; return { game: g }; }); });

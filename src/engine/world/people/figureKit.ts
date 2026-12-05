@@ -593,7 +593,7 @@ ${GEAR_DECODE}
         }
         // a face, painted on the front of the head when close enough to see: eyes, brows, a mouth, a touch of nose shade
         if (vAgFace.z > 0.5 && vAgFace.y > 0.012) {
-          float fd = smoothstep(1.9, 0.7, length(vViewPosition));
+          float fd = smoothstep(3.4, 1.3, length(vViewPosition));
           if (fd > 0.01) {
             float fx = abs(vAgFace.x), fy = vAgY - ${f(SHOULDER_Y + 0.072)};
             float eye = 1.0 - smoothstep(0.0032, 0.0048, length(vec2(fx - 0.0135, fy - 0.0035)));

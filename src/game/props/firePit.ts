@@ -41,9 +41,9 @@ const flameMat = () => _flame ??= (() => {
       uniform float uHeat; varying float vH;`)
       .replace('#include <map_fragment>', `#include <map_fragment>
       float fa = sampledDiffuseColor.a;
-      vec3 hot = mix(vec3(1.0, 0.32, 0.05), vec3(1.0, 0.82, 0.38), smoothstep(0.0, 0.7, fa) * (1.0 - vH * 0.6));
-      diffuseColor.rgb = mix(hot, vec3(1.0, 0.95, 0.75), smoothstep(0.7, 1.0, fa) * (1.0 - vH)) * (1.5 * uHeat);
-      diffuseColor.a = fa * 0.85;`);
+      vec3 hot = mix(vec3(1.0, 0.24, 0.03), vec3(1.0, 0.66, 0.2), smoothstep(0.0, 0.7, fa) * (1.0 - vH * 0.6));
+      diffuseColor.rgb = mix(hot, vec3(1.0, 0.95, 0.75), smoothstep(0.7, 1.0, fa) * (1.0 - vH)) * (2.1 * uHeat);
+      diffuseColor.a = fa * 1.0;`);
   };
   m.customProgramCacheKey = () => 'fire-pit-flame-v2';
   return m;
@@ -83,6 +83,7 @@ export class FirePit {
   private readonly _smoke: SmokePlume;
   private readonly _glow: THREE.Sprite;
   private readonly _glowPos = new THREE.Vector3();
+  private _pool!: THREE.Mesh;
   private _lit = 0;
   private _glowGain = 1;
   private _q: Quality = 'high';
@@ -113,7 +114,7 @@ export class FirePit {
     }
     this.seats = seats;
     // flame cards: a tall middle tongue and two smaller, each a crossed pair (so it reads from every side)
-    for (const [fx, fz, w, h, a0, sd] of [[0, 0, 0.075, 0.15, 0.2, 0.1], [0.026, 0.012, 0.05, 0.1, 1.1, 0.4], [-0.024, -0.014, 0.046, 0.09, 2.2, 0.7], [0.004, -0.03, 0.04, 0.075, 0.7, 0.9]] as const) {
+    for (const [fx, fz, w, h, a0, sd] of [[0, 0, 0.1, 0.16, 0.2, 0.1], [0.026, 0.012, 0.068, 0.11, 1.1, 0.4], [-0.024, -0.014, 0.064, 0.1, 2.2, 0.7], [0.004, -0.03, 0.055, 0.085, 0.7, 0.9], [-0.03, 0.02, 0.05, 0.07, 1.6, 0.55]] as const) {
       for (let k = 0; k < 2; k++) {
         const q = new THREE.PlaneGeometry(w, h).translate(0, h / 2 + 0.012, 0).rotateY(a0 + k * Math.PI / 2).translate(fx, 0, fz);
         q.setAttribute('aSeed', new THREE.BufferAttribute(new Float32Array(q.attributes.position.count).fill(sd + k * 0.13), 1));
@@ -131,10 +132,15 @@ export class FirePit {
     add(merged(wood), kitMaterial('log_end'), true, 'firepit_wood');
     add(new THREE.CircleGeometry(FIRE_PIT_R - 0.012, 14).rotateX(-Math.PI / 2).translate(0, 0.004, 0), ashMat(), false, 'firepit_ash');
     add(new THREE.CircleGeometry(0.035, 10).rotateX(-Math.PI / 2).translate(0, 0.007, 0), coalMat(), false, 'firepit_coals');
+    { // a warm pool of firelight on the ground round the ring (additive, only by night, scaled with the fire)
+      const pool = new THREE.Mesh(new THREE.CircleGeometry(0.34, 20).rotateX(-Math.PI / 2).translate(0, 0.009, 0), new THREE.MeshBasicMaterial({ map: glowTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, fog: false }));
+      pool.name = 'firepit_pool'; pool.userData.noSSAO = true; pool.renderOrder = 2; pool.visible = false;
+      this.group.add(pool); this._pool = pool;
+    }
     this._flames = add(merged(flame, true), flameMat(), false, 'firepit_flame')!;
     this._flames.userData.noSSAO = true;
     // a warm, low light: reaches ≈ 8 m, falls off fast; never casts shadows
-    this._light = new THREE.PointLight(0xff9a4a, 0, 1.6, 2);
+    this._light = new THREE.PointLight(0xff8a3a, 0, 2.0, 2);
     this._light.position.set(0, 0.1, 0);
     this._light.castShadow = false;
     this.group.add(this._light);
@@ -167,12 +173,13 @@ export class FirePit {
     flameMat();
     flameTime.value = time; flameHeat.value = f * k;
     this._flames.visible = k > 0.05;
+    { const pm = this._pool.material as THREE.MeshBasicMaterial; pm.opacity = k * (0.05 + 0.5 * (1 - daylight)) * (0.8 + 0.3 * f); this._pool.visible = pm.opacity > 0.01; }
     this._glow.visible = k > 0.05;
     this._glowGain = f * (0.6 + 0.4 * (1 - daylight));   // (dimmer by day, when the glare would wash out)
     this._flames.scale.set(1, 0.85 + 0.3 * f * k, 1);
     coalMat().color.setRGB(1.4 * (0.25 + 0.75 * k) * (0.9 + 0.1 * f), 0.35 * k, 0.06 * k);
     const night = 1 - daylight;
-    this._light.intensity = this._q === 'low' ? 0 : k * (0.25 + 0.9 * night) * (0.8 + 0.35 * f);
+    this._light.intensity = this._q === 'low' ? 0 : k * (0.3 + 2.0 * night) * (0.8 + 0.35 * f);
     this._smoke.update(time, k * 0.7, windX, windZ, daylight, viewportH);
   }
 
@@ -181,6 +188,7 @@ export class FirePit {
   dispose(): void {
     this._smoke.dispose();
     (this._glow.material as THREE.SpriteMaterial).dispose();
+    (this._pool.material as THREE.Material).dispose();
     this.group.traverse(o => { const g = (o as THREE.Mesh).geometry; if (g) g.dispose(); });
   }
 }
