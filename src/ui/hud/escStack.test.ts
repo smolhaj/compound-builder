@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ESC_ORDER, ESC_WINDOW_SELECTOR, NO_ESC, escOwns, escTop, escTopOf, rememberEscTop } from './escStack';
+import { ESC_ORDER, ESC_WINDOW_SELECTOR, NO_ESC, escOnPointerRelease, escOwns, escTop, escTopOf, rememberEscTop } from './escStack';
 
 describe('esc stack', () => {
   it('is empty when nothing is up', () => expect(escTop(NO_ESC)).toBeNull());
@@ -28,5 +28,12 @@ describe('esc stack', () => {
   });
   it('counts the self-closing menus and the photo viewer as windows', () => {
     for (const id of ['top-menu-panel', 'top-overflow-menu', 'bar-popover', 'save-menu-panel', 'photo-viewer']) expect(ESC_WINDOW_SELECTOR).toContain(`"${id}"`);
+  });
+  it('a mouse release in Walk (the first Esc) leaves the camera only when nothing sits above it', () => {
+    expect(escOnPointerRelease({ ...NO_ESC, camera: true })).toBe('leave-camera');
+    expect(escOnPointerRelease({ ...NO_ESC, camera: true, drawer: true })).toBe('leave-camera');
+    expect(escOnPointerRelease({ ...NO_ESC, camera: true, window: true })).toBe('none');
+    expect(escOnPointerRelease({ ...NO_ESC, camera: true, tool: true })).toBe('none');
+    expect(escOnPointerRelease(NO_ESC)).toBe('none');
   });
 });

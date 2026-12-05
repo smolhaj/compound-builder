@@ -30,3 +30,11 @@ const decided = new WeakMap<object, EscLayer | null>();
 export function rememberEscTop(e: object, top: EscLayer | null): void { decided.set(e, top); }
 /** The layer this press was decided for; `undefined` when no stack listener saw it (the Classic layout). */
 export function escTopOf(e: object): EscLayer | null | undefined { return decided.get(e); }
+
+/**
+ * The browser eats the Esc press that releases the mouse in Walk / Fly (no keydown reaches the page), so the release itself stands for that press:
+ * it leaves the camera mode only when the camera is the top layer (a tool, a card or a window would have taken the press first). One Esc, one thing.
+ */
+export function escOnPointerRelease(s: EscSnapshot): 'leave-camera' | 'none' {
+  return escTop(s) === 'camera' ? 'leave-camera' : 'none';
+}
