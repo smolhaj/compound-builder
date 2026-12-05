@@ -8,7 +8,7 @@ import { useGameStore } from '../../store/gameStore';
 import { useDrawerStore } from '../../store/drawerStore';
 import { useFeelStore } from '../../store/feelStore';
 import { feltCardPending } from '../../sim/felt/state';
-import { escTop, type EscSnapshot } from './escStack';
+import { ESC_WINDOW_SELECTOR, escTop, rememberEscTop, type EscSnapshot } from './escStack';
 import { drawerBox, drawerForCode, barBottom, hintBottom } from './drawerRegistry';
 import { T, tv } from './tokens';
 
@@ -43,7 +43,7 @@ export function escSnapshot(): EscSnapshot {
   return {
     tool: !!g.tool || g.planOpen,
     overlay: blocking || welcome,
-    window: w.boardOpen || g.shopOpen || g.setupOpen || g.scheduleOpen || !!document.querySelector('[data-testid="top-menu-panel"],[data-testid="top-overflow-menu"],[data-testid="bar-popover"]'),
+    window: w.boardOpen || g.shopOpen || g.setupOpen || g.scheduleOpen || !!document.querySelector(ESC_WINDOW_SELECTOR),
     camera: w.cameraMode !== 'diorama',
     view: w.viewOpen,
     drawer: ds.open !== null,
@@ -64,6 +64,7 @@ export function useDrawerKeys(active: boolean): void {
       const w = useWorldStore.getState(), ds = useDrawerStore.getState();
       if (e.code === 'Escape') {
         const top = escTop(escSnapshot());
+        rememberEscTop(e, top);
         if (top === 'drawer') { ds.close(); (document.activeElement as HTMLElement | null)?.blur?.(); }   // (and drop the focus ring left on the bar button that opened it)
         else if (top === 'view') w.setViewOpen(false);
         else if (top === 'overlay' && useGameStore.getState().welcome) useGameStore.getState().setWelcome(false);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ESC_ORDER, NO_ESC, escOwns, escTop } from './escStack';
+import { ESC_ORDER, ESC_WINDOW_SELECTOR, NO_ESC, escOwns, escTop, escTopOf, rememberEscTop } from './escStack';
 
 describe('esc stack', () => {
   it('is empty when nothing is up', () => expect(escTop(NO_ESC)).toBeNull());
@@ -17,5 +17,16 @@ describe('esc stack', () => {
   });
   it('the stack owns the drawer and the View box only', () => {
     expect(ESC_ORDER.filter(escOwns)).toEqual(['view', 'drawer']);
+  });
+  it('remembers the layer decided for one press, so a later listener does not act on what just closed', () => {
+    const press = {}, other = {};
+    expect(escTopOf(press)).toBeUndefined();   // Classic layout: no stack listener saw it
+    rememberEscTop(press, 'window');
+    rememberEscTop(other, 'camera');
+    expect(escTopOf(press)).toBe('window');
+    expect(escTopOf(other)).toBe('camera');
+  });
+  it('counts the self-closing menus and the photo viewer as windows', () => {
+    for (const id of ['top-menu-panel', 'top-overflow-menu', 'bar-popover', 'save-menu-panel', 'photo-viewer']) expect(ESC_WINDOW_SELECTOR).toContain(`"${id}"`);
   });
 });

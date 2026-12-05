@@ -327,7 +327,7 @@ Letters open panels only in the Diorama camera and not while a tool is armed or 
 | N | Open or close Board: The clipboard: vitals, the wave clock, what is different today, the radio, the log. |
 | G | Open or close Log: The latest events on the place (the Board, Log page). |
 | I | Open or close Field Guide: The player manual: searchable, generated from the game's own data. |
-| Esc | Close the top thing that is up: a tool, a card, a window, the camera mode, the View box, then the open drawer. One press closes one thing. |
+| Esc | Close the top thing that is up: a tool, a card, a window or menu (the Save menu and a photo too), the Walk, Fly or Tour camera, the View box, then the open drawer. One press closes one thing. |
 | Tab | Bring back the last drawer (or close the open one). |
 | Space | Pause or play the clock (Diorama camera, when no button has focus). |
 | M | Open or close the Shop and money. |

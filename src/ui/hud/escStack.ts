@@ -15,3 +15,18 @@ export function escTop(s: EscSnapshot): EscLayer | null {
 }
 /** Whether the stack closes the layer itself (true) or leaves it to the layer's own Esc handler (false). */
 export const escOwns = (l: EscLayer): boolean => l === 'view' || l === 'drawer';
+
+/**
+ * Markers of the windows that close themselves on Esc and are not store state (menus, popovers, the photo viewer). The stack treats any
+ * of them being up as the `window` layer, so one press closes it and nothing underneath.
+ */
+export const ESC_WINDOW_SELECTOR = '[data-testid="top-menu-panel"],[data-testid="top-overflow-menu"],[data-testid="bar-popover"],[data-testid="save-menu-panel"],[data-testid="photo-viewer"]';
+
+/**
+ * The layer each Esc press belongs to, decided once per keydown (first listener) and read by the others: a handler further down
+ * (the camera) must not act on a layer that closed a moment earlier in the same press.
+ */
+const decided = new WeakMap<object, EscLayer | null>();
+export function rememberEscTop(e: object, top: EscLayer | null): void { decided.set(e, top); }
+/** The layer this press was decided for; `undefined` when no stack listener saw it (the Classic layout). */
+export function escTopOf(e: object): EscLayer | null | undefined { return decided.get(e); }
