@@ -7,10 +7,10 @@ import type { GameState } from '../state';
 import { migrate } from './migrations';
 
 const DB_NAME = 'compound_builder_saves';
-const STORE = 'saves';
+export const STORE = 'saves';
 export const AUTOSAVE = 'autosave';
 
-function openDB(): Promise<IDBDatabase> {
+export function openDB(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, 1);
     req.onupgradeneeded = () => { req.result.createObjectStore(STORE); };
@@ -19,7 +19,7 @@ function openDB(): Promise<IDBDatabase> {
   });
 }
 
-function done(tx: IDBTransaction): Promise<void> {
+export function done(tx: IDBTransaction): Promise<void> {
   return new Promise((res, rej) => { tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); });
 }
 
@@ -44,7 +44,7 @@ export function failReason(e: unknown): string {
   return n === 'QuotaExceededError' ? 'full' : n === 'SecurityError' || n === 'InvalidStateError' ? 'blocked' : 'error';
 }
 
-function getRec(store: IDBObjectStore, slot: string): Promise<{ state?: unknown; savedAt?: number } | undefined> {
+export function getRec(store: IDBObjectStore, slot: string): Promise<{ state?: unknown; savedAt?: number } | undefined> {
   return new Promise((res, rej) => {
     const r = store.get(slot);
     r.onsuccess = () => res(r.result as { state?: unknown; savedAt?: number } | undefined);

@@ -7,10 +7,11 @@ import { saveGame, AUTOSAVE } from '../sim/save/saveSystem';
 import { savedAgo } from '../sim/save/saveCadence';
 import { saveNow, useSaveStatus } from '../store/saveStatus';
 import type { GameState } from '../sim/state';
+import { useSaveDialog } from '../store/saveDialogStore';
 import { DIM, LINE, TONE, btn, panel } from './hud/style';
 
 /** Top-bar "Save" button: a small menu with Export save / Import save (a one-line message on a bad file, a confirm before replacing). */
-export function SaveMenu({ align = 'left', inline = false }: { align?: 'left' | 'right'; inline?: boolean } = {}) {
+export function SaveMenu({ align = 'left', inline = false, onSlots }: { align?: 'left' | 'right'; inline?: boolean; /** Called when the Save / Load window is opened (the host menu puts itself away). */ onSlots?: () => void } = {}) {
   const [open, setOpen] = useState(false);
   const savedAt = useSaveStatus(s => s.savedAt);
   const [now, setNow] = useState(() => Date.now());
@@ -56,6 +57,7 @@ export function SaveMenu({ align = 'left', inline = false }: { align?: 'left' | 
     </> : <>
       <button style={btn(true)} data-testid="save-now" disabled={saving} onClick={() => void doSave()}>{saving ? 'Saving...' : 'Save now'}</button>
       <span data-testid="saved-ago" role="status" style={{ color: DIM, fontSize: 12 }}>{savedAgo(savedAt, now)}. The game also saves about every minute while it runs.</span>
+      <button style={btn()} data-testid="save-slots-open" title="Five named save slots: save, load, rename, delete" onClick={() => { close(); onSlots?.(); useSaveDialog.getState().show('game'); }}>Save / Load slots...</button>
       <span style={{ display: 'flex', gap: 6 }}>
         <button style={{ ...btn(), flex: 1 }} title="Download a save file" onClick={doExport}>Export</button>
         <button style={{ ...btn(), flex: 1 }} title="Load a save file (.json)" onClick={() => file.current?.click()}>Import</button>
