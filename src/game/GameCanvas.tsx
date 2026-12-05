@@ -1,3 +1,4 @@
+import { escTopOf } from '../ui/hud/escStack';
 import { moatStates } from '../sim/waterWorks';
 import { domesOf } from '../sim/dome/standing';
 import { shelterUnderDome } from '../sim/dome/shelter';
@@ -284,7 +285,8 @@ export function GameCanvas() {
     // the underground view comes on by itself while a bunker room or tunnel is being staked; it goes off again when that tool is put down
     let autoUnder = false;
     const onKey = (e: KeyboardEvent) => {
-      if (e.code === 'Escape' && useWorldStore.getState().cameraMode !== 'diorama') useWorldStore.getState().setCameraMode('diorama');
+      // Esc leaves Walk / Fly / Tour, but only when nothing above the camera was up on this press (a tool, a card, a window closes first; one press, one thing)
+      if (e.code === 'Escape' && useWorldStore.getState().cameraMode !== 'diorama' && (escTopOf(e) ?? 'camera') === 'camera') useWorldStore.getState().setCameraMode('diorama');
       // V cycles the building view: full → cutaway → x-ray
       if (e.code === 'KeyV' && !(e.target instanceof HTMLInputElement)) {
         const w = useWorldStore.getState();

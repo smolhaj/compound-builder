@@ -4,7 +4,7 @@
  * so it still draws when the rest of the UI is what broke.
  */
 import { Component, useEffect, useState, type ReactNode } from 'react';
-import { exportCurrentGame } from './safetyUtil';
+import { exportCurrentGame, exportStoredGame } from './safetyUtil';
 import { onSaveFailed, onSaved } from '../../sim/save/saveSystem';
 import { recentErrors } from './globalErrors';
 
@@ -13,7 +13,7 @@ const card: React.CSSProperties = { maxWidth: 520, padding: '28px 32px', backgro
 const btn: React.CSSProperties = { fontFamily: 'inherit', fontSize: 'inherit', padding: '8px 16px', borderRadius: 6, border: '1px solid #6b6b78', background: '#2c2c33', color: '#eee', cursor: 'pointer', marginRight: 10 };
 const primary: React.CSSProperties = { ...btn, background: '#e8d48a', color: '#1a1a1a', borderColor: '#e8d48a', fontWeight: 600 };
 
-function Recover({ title, body, error, children }: { title: string; body: string; error?: string; children?: ReactNode }) {
+function Recover({ title, body, error, stored, children }: { title: string; body: string; error?: string; /** Export the saved autosave, not the live game (the live one may be a fresh default). */ stored?: boolean; children?: ReactNode }) {
   const [exp, setExp] = useState<boolean | null>(null);
   return (
     <div role="alertdialog" aria-modal="true" aria-labelledby="cb-rec-t" style={wrap}>
@@ -22,16 +22,19 @@ function Recover({ title, body, error, children }: { title: string; body: string
         <p style={{ margin: '0 0 16px', color: '#cfcfd6' }}>{body}</p>
         <div>
           <button autoFocus style={primary} onClick={() => location.reload()}>Reload the game</button>
-          <button style={btn} onClick={() => setExp(exportCurrentGame())}>Export my game</button>
+          <button style={btn} onClick={() => { if (stored) void exportStoredGame().then(setExp); else setExp(exportCurrentGame()); }}>Export my game</button>
           {children}
         </div>
         {exp === true && <p style={{ margin: '12px 0 0', color: '#9fd49f' }}>Saved a copy to your downloads.</p>}
-        {exp === false && <p style={{ margin: '12px 0 0', color: '#e8a0a0' }}>Could not export the game this way. Reloading keeps your last autosave.</p>}
+        {exp === false && <p style={{ margin: '12px 0 0', color: '#e8a0a0' }}>{stored ? 'No saved game was found in this browser yet.' : 'Could not export the game this way. Reloading keeps your last autosave.'}</p>}
         {error && <details style={{ marginTop: 14, color: '#a8a8b2', fontSize: 13 }}><summary>Details</summary><pre style={{ whiteSpace: 'pre-wrap', margin: '6px 0 0' }}>{error}</pre></details>}
       </div>
     </div>
   );
 }
+
+/** Dev only (`?qa=crash`): throws on render so the recover screen can be framed. Never in a production build. */
+function QaBoom(): ReactNode { throw new Error('QA: a test crash to show the recover screen'); }
 
 interface BState { error: Error | null }
 export class ErrorBoundary extends Component<{ children: ReactNode }, BState> {
@@ -39,7 +42,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, BState> {
   static getDerivedStateFromError(error: Error): BState { return { error }; }
   componentDidCatch(error: Error, info: { componentStack?: string | null }) { console.error('[cb] render error:', error, info.componentStack); }
   render() {
-    if (!this.state.error) return this.props.children;
+    if (!this.state.error) return <>{this.props.children}{import.meta.env.DEV && /[?&]qa=crash\b/.test(location.search) && <QaBoom />}</>;
     const last = recentErrors().slice(-3).map(e => e.message).join('\n');
     return (
       <Recover title="Something went wrong" body="The game hit an unexpected error. Your last autosave is safe. You can reload to pick up where it left off, or export the game as a file first."
@@ -52,12 +55,20 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, BState> {
 
 /** Shown instead of the world when the browser has no WebGL. */
 export function NoWebGL() {
-  return <Recover title="This game needs WebGL" body="Your browser could not start 3D graphics. Turn on hardware acceleration in the browser settings, update your graphics driver or try a current Chrome, Edge, Firefox or Safari. Your saved game is untouched." />;
+  return <Recover title="This game needs WebGL" body="Your browser could not start 3D graphics. Turn on hardware acceleration in the browser settings, update your graphics driver or try a current Chrome, Edge, Firefox or Safari. Your saved game is untouched." stored />;
 }
 
 /** The graphics context was lost (a driver reset or too many busy tabs): say so, offer a reload. */
-export function ContextLost() {
-  return <Recover title="The graphics were interrupted" body="The browser took the 3D graphics away (a driver reset or too many busy tabs). It may come back by itself; if the view stays blank, reload. Your game is saved." />;
+export function ContextLost({ onWait }: { onWait?: () => void } = {}) {
+  useEffect(() => {
+    if (!onWait) return;
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onWait(); };
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [onWait]);
+  return <Recover title="The graphics were interrupted" body="The browser took the 3D graphics away (a driver reset or too many busy tabs). It may come back by itself; if the view stays blank, reload. Your game is saved.">
+    {onWait && <button style={btn} onClick={onWait}>Wait a bit (Esc)</button>}
+  </Recover>;
 }
 
 /** A thin bar when autosave cannot write: storage full, blocked or missing. Clears at the next good save. */

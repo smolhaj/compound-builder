@@ -88,7 +88,9 @@ export default function App() {
     return () => { stop?.(); stopSave(); document.removeEventListener('visibilitychange', hide); };
   }, []);
   const gl = useMemo(() => webglAvailable(), []);
-  const lost = useContextLost();
+  const { lost, count: lossCount } = useContextLost();
+  const [waitedFor, setWaitedFor] = useState(0);   // "Wait a bit": the notice is put away for this loss; the next loss (a new count) shows it again
+  const waiting = waitedFor === lossCount;
   const setup = useGameStore(s => s.setupOpen);
   const shop = useGameStore(s => s.shopOpen);
   const schedule = useGameStore(s => s.scheduleOpen);
@@ -108,7 +110,7 @@ export default function App() {
     <>
       <Suspense fallback={null}><GameCanvas key={worldKey} /></Suspense>
       <SaveFailBanner />
-      {lost && <ContextLost />}
+      {lost && !waiting && <ContextLost onWait={() => setWaitedFor(lossCount)} />}
       <LoadingScreen />
       {!A && <PerfNotice />}
       {!raid && !title && !(setup && !clean) && <Hud />}   {/* (the new-game screen sits on the empty world: no goal card or chips from a game that has not started) */}
