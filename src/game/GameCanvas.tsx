@@ -1,4 +1,5 @@
-import { escTopOf } from '../ui/hud/escStack';
+import { escOnPointerRelease, escTopOf } from '../ui/hud/escStack';
+import { escSnapshot } from '../ui/hud/drawerHooks';
 import { moatStates } from '../sim/waterWorks';
 import { domesOf } from '../sim/dome/standing';
 import { shelterUnderDome } from '../sim/dome/shelter';
@@ -298,6 +299,16 @@ export function GameCanvas() {
       if (e.code === 'KeyH' && !e.ctrlKey && !e.metaKey && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLSelectElement) && !(e.target instanceof HTMLTextAreaElement)) useWorldStore.getState().setHudHidden(!useWorldStore.getState().hudHidden);
     };
     window.addEventListener('keydown', onKey);
+    // Walk / Fly: the browser takes the Esc that frees the mouse, so the release counts as that press (one Esc leaves, not two)
+    let wasLocked = false;
+    const onLockChange = () => {
+      if (document.pointerLockElement === canvas) { wasLocked = true; return; }
+      if (!wasLocked) return;
+      wasLocked = false;
+      const m = useWorldStore.getState().cameraMode;
+      if ((m === 'walk' || m === 'fly') && document.hasFocus() && document.visibilityState === 'visible' && escOnPointerRelease(escSnapshot()) === 'leave-camera') useWorldStore.getState().setCameraMode('diorama');
+    };
+    document.addEventListener('pointerlockchange', onLockChange);
     let shiftDown = false;
     const onShift = (e: KeyboardEvent) => { shiftDown = e.shiftKey; };
     window.addEventListener('keydown', onShift);
@@ -935,6 +946,7 @@ export function GameCanvas() {
       window.removeEventListener('resize', resize);
       unsub.forEach(u => u());
       window.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerlockchange', onLockChange);
       window.removeEventListener('keydown', onShift);
       window.removeEventListener('keyup', onShift);
       player.stop();
