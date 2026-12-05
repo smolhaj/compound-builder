@@ -10,6 +10,7 @@
  * Quality keeps a share of the particles (High all, Medium 60 %, Low 35 %). Scale v2: 1 unit ≈ 6 m.
  */
 import * as THREE from 'three';
+import { flameSprite, puffSprite } from './fxSprites';
 
 export const MAX_FIRES = 8;
 const N_FLAME = 26, N_EMBER = 12, N_GLOW = 1, N_SMOKE = 24;
@@ -53,14 +54,14 @@ const COMMON = /* glsl */`
 const FIRE_VERT = /* glsl */`
   ${COMMON}
   attribute float aKind;
-  varying float vA; varying vec3 vC; varying float vKind;
+  varying float vA; varying vec3 vC; varying float vKind; varying float vRot;
   void main() {
     int fi = int( aFire + 0.5 );
     vec4 s = uSrc[fi]; vec4 q = uPar[fi];
     float I = q.y, S = q.z;
     vec3 p = s.xyz;
     float size = 0.0; float a = 0.0; vec3 col = vec3( 1.0 );
-    vKind = aKind;
+    vKind = aKind; vRot = 0.0;
     bool keep = aIdx < uKeep;
     if ( aKind < 0.5 ) {
       // flame tongue: rises from the seat, narrows, leans downwind
@@ -72,8 +73,8 @@ const FIRE_VERT = /* glsl */`
       p.y += life * hgt;
       p.x += sin( uTime * 7.0 + aSeed * 40.0 ) * 0.025 * life * s.w * 4.0 + uWind.x * life * life * hgt * 3.0;
       p.z += cos( uTime * 6.0 + aSeed * 31.0 ) * 0.025 * life * s.w * 4.0 + uWind.y * life * life * hgt * 3.0;
-      size = s.w * ( 1.15 - 0.75 * life ) * ( 0.7 + 0.7 * I ) * 1.7;
-      a = smoothstep( 0.0, 0.08, life ) * ( 1.0 - smoothstep( 0.5, 1.0, life ) ) * smoothstep( 0.03, 0.3, I ) * 0.6;
+      size = s.w * ( 1.15 - 0.75 * life ) * ( 0.7 + 0.7 * I ) * 1.35;
+      a = smoothstep( 0.0, 0.08, life ) * ( 1.0 - smoothstep( 0.5, 1.0, life ) ) * smoothstep( 0.03, 0.3, I ) * 0.5;
       col = mix( vec3( 1.0, 0.88, 0.45 ), vec3( 1.0, 0.3, 0.05 ), pow( life, 0.7 ) ) * 1.15;
     } else if ( aKind < 1.5 ) {
       // ember: a bright speck that flies up and downwind, flickering
@@ -105,20 +106,28 @@ const FIRE_VERT = /* glsl */`
 `;
 
 const FIRE_FRAG = /* glsl */`
-  uniform sampler2D uMap;
-  varying float vA; varying vec3 vC; varying float vKind;
+  uniform sampler2D uMap; uniform sampler2D uFlame;
+  varying float vA; varying vec3 vC; varying float vKind; varying float vRot;
   void main() {
-    float t = texture2D( uMap, gl_PointCoord ).a;
-    if ( vKind > 0.5 && vKind < 1.5 ) t = t * t;
+    vec3 col = vC;
+    float t;
+    if ( vKind < 0.5 ) {
+      // a flame tongue: the sprite's own alpha is hottest in the middle, so the core runs white-yellow and the rim stays orange
+      t = texture2D( uFlame, gl_PointCoord ).a;
+      col = mix( col, vec3( 1.0, 0.93, 0.7 ) * 1.1, smoothstep( 0.45, 1.0, t ) * 0.6 );
+    } else {
+      t = texture2D( uMap, gl_PointCoord ).a;
+      if ( vKind < 1.5 ) t = t * t;
+    }
     float a = t * vA;
     if ( a < 0.004 ) discard;
-    gl_FragColor = vec4( vC * a, a );
+    gl_FragColor = vec4( col * a, a );
   }
 `;
 
 const SMOKE_VERT = /* glsl */`
   ${COMMON}
-  varying float vA; varying vec3 vC;
+  varying float vA; varying vec3 vC; varying float vRot;
   void main() {
     int fi = int( aFire + 0.5 );
     vec4 s = uSrc[fi]; vec4 q = uPar[fi];
@@ -136,6 +145,7 @@ const SMOKE_VERT = /* glsl */`
     gl_Position = projectionMatrix * mv;
     gl_PointSize = min( uScale * size / -mv.z, 230.0 );
     float live = aIdx < uKeep ? 1.0 : 0.0;
+    vRot = aSeed * 37.0 + life * ( h1( aSeed * 3.1 ) - 0.5 ) * 2.4;
     vA = cap * live * smoothstep( 0.0, 0.07, life ) * ( 1.0 - smoothstep( 0.35, 1.0, life ) ) * mix( 0.6, 1.0, I ) * step( 0.02, cap ) * 1.3;
     // soot-dark where it burns, a light grey for a smolder; lit by the day, warm underneath by the flames at night
     vec3 base = mix( vec3( 0.44, 0.43, 0.42 ), vec3( 0.12, 0.11, 0.105 ), smoothstep( 0.1, 0.7, I ) );
@@ -146,12 +156,17 @@ const SMOKE_VERT = /* glsl */`
 `;
 
 const SMOKE_FRAG = /* glsl */`
-  uniform sampler2D uMap;
-  varying float vA; varying vec3 vC;
+  uniform sampler2D uPuff;
+  varying float vA; varying vec3 vC; varying float vRot;
   void main() {
-    float a = texture2D( uMap, gl_PointCoord ).a * vA;
+    // each puff turns as it rises, so the lumps never line up into a column
+    vec2 q = gl_PointCoord - 0.5; float cr = cos( vRot ), sr = sin( vRot );
+    q = vec2( q.x * cr - q.y * sr, q.x * sr + q.y * cr ) + 0.5;
+    float tex = texture2D( uPuff, q ).a;
+    float a = tex * vA;
     if ( a < 0.004 ) discard;
-    gl_FragColor = vec4( vC, a );
+    // the thick middle of a puff is darker, the thin rim lighter (self-shadowing)
+    gl_FragColor = vec4( vC * mix( 1.12, 0.82, smoothstep( 0.2, 0.9, tex ) ), a );
   }
 `;
 
@@ -167,7 +182,7 @@ export class FireFx {
     this._u = {
       uSrc: { value: this._src }, uPar: { value: this._par },
       uTime: { value: 0 }, uScale: { value: 800 }, uWind: { value: new THREE.Vector2() }, uKeep: { value: 1 }, uDay: { value: 1 },
-      uMap: { value: sprite() },
+      uMap: { value: sprite() }, uFlame: { value: flameSprite() }, uPuff: { value: puffSprite() },
     };
     const nF = MAX_FIRES * PER_FIRE;
     const fa = new Float32Array(nF), sd = new Float32Array(nF), ix = new Float32Array(nF), kd = new Float32Array(nF);

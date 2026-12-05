@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { kitMaterial } from '../buildkit/materials';
 import { SmokePlume } from '../../engine/world/fx/SmokePlume';
+import { flameSprite } from '../../engine/world/fx/fxSprites';
 import type { Quality } from '../../engine/world/WorldScene';
 
 /** Ring radius (to the stones' centers). */
@@ -22,7 +23,31 @@ export const FIRE_PIT_R = 0.09;
 let _flame: THREE.MeshBasicMaterial | null = null;
 let _coals: THREE.MeshBasicMaterial | null = null;
 let _ash: THREE.MeshStandardMaterial | null = null;
-const flameMat = () => _flame ??= new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.0, 0.3), transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending });
+/** The flame: crossed tongue-shaped cards (the flame sprite), each licking and leaning on its own clock in the vertex shader; the shader's `uHeat` is the fire's lit / flicker. */
+const flameTime = { value: 0 }, flameHeat = { value: 1 };
+const flameMat = () => _flame ??= (() => {
+  const m = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, map: flameSprite() });
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uFlameT = flameTime; sh.uniforms.uHeat = flameHeat;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+      uniform float uFlameT; attribute float aSeed; varying float vH;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+      float tip = uv.y * uv.y;
+      transformed.x += (sin(uFlameT * 9.0 + aSeed * 40.0) * 0.5 + sin(uFlameT * 5.3 + aSeed * 17.0) * 0.5) * 0.012 * tip;
+      transformed.z += cos(uFlameT * 7.1 + aSeed * 23.0) * 0.008 * tip;
+      transformed.y *= 0.88 + 0.22 * sin(uFlameT * 11.0 + aSeed * 31.0);
+      vH = uv.y;`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      uniform float uHeat; varying float vH;`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+      float fa = sampledDiffuseColor.a;
+      vec3 hot = mix(vec3(1.0, 0.32, 0.05), vec3(1.0, 0.82, 0.38), smoothstep(0.0, 0.7, fa) * (1.0 - vH * 0.6));
+      diffuseColor.rgb = mix(hot, vec3(1.0, 0.95, 0.75), smoothstep(0.7, 1.0, fa) * (1.0 - vH)) * (1.5 * uHeat);
+      diffuseColor.a = fa * 0.85;`);
+  };
+  m.customProgramCacheKey = () => 'fire-pit-flame-v2';
+  return m;
+})();
 const coalMat = () => _coals ??= new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 0.35, 0.06) });
 let _glowTex: THREE.CanvasTexture | null = null;
 /** A soft orange radial falloff, drawn once (procedural; no image files). */
@@ -42,10 +67,10 @@ function glowTexture(): THREE.CanvasTexture {
 const GLOW_FROM = 0.9, GLOW_FULL = 2.6;
 const ashMat = () => _ash ??= new THREE.MeshStandardMaterial({ color: 0x3a3532, roughness: 1 });
 
-function merged(list: THREE.BufferGeometry[]): THREE.BufferGeometry | null {
-  const g = mergeGeometries(list.map(x => (x.index ? x.toNonIndexed() : x)).map(x => { x.deleteAttribute('uv'); return x; }));
+function merged(list: THREE.BufferGeometry[], keepUv = false): THREE.BufferGeometry | null {
+  const g = mergeGeometries(list.map(x => (x.index ? x.toNonIndexed() : x)).map(x => { if (!keepUv) x.deleteAttribute('uv'); return x; }));
   list.forEach(x => x.dispose());
-  g?.computeVertexNormals();
+  if (!keepUv) g?.computeVertexNormals();
   return g;
 }
 
@@ -87,11 +112,14 @@ export class FirePit {
       }
     }
     this.seats = seats;
-    flame.push(
-      new THREE.ConeGeometry(0.034, 0.12, 6).translate(0, 0.075, 0),
-      new THREE.ConeGeometry(0.02, 0.08, 5).translate(0.02, 0.055, 0.01),
-      new THREE.ConeGeometry(0.018, 0.07, 5).translate(-0.018, 0.05, -0.012),
-    );
+    // flame cards: a tall middle tongue and two smaller, each a crossed pair (so it reads from every side)
+    for (const [fx, fz, w, h, a0, sd] of [[0, 0, 0.075, 0.15, 0.2, 0.1], [0.026, 0.012, 0.05, 0.1, 1.1, 0.4], [-0.024, -0.014, 0.046, 0.09, 2.2, 0.7], [0.004, -0.03, 0.04, 0.075, 0.7, 0.9]] as const) {
+      for (let k = 0; k < 2; k++) {
+        const q = new THREE.PlaneGeometry(w, h).translate(0, h / 2 + 0.012, 0).rotateY(a0 + k * Math.PI / 2).translate(fx, 0, fz);
+        q.setAttribute('aSeed', new THREE.BufferAttribute(new Float32Array(q.attributes.position.count).fill(sd + k * 0.13), 1));
+        flame.push(q);
+      }
+    }
     const add = (g: THREE.BufferGeometry | null, m: THREE.Material, shadow: boolean, name: string) => {
       if (!g) return null;
       const mesh = new THREE.Mesh(g, m);
@@ -103,7 +131,7 @@ export class FirePit {
     add(merged(wood), kitMaterial('log_end'), true, 'firepit_wood');
     add(new THREE.CircleGeometry(FIRE_PIT_R - 0.012, 14).rotateX(-Math.PI / 2).translate(0, 0.004, 0), ashMat(), false, 'firepit_ash');
     add(new THREE.CircleGeometry(0.035, 10).rotateX(-Math.PI / 2).translate(0, 0.007, 0), coalMat(), false, 'firepit_coals');
-    this._flames = add(merged(flame), flameMat(), false, 'firepit_flame')!;
+    this._flames = add(merged(flame, true), flameMat(), false, 'firepit_flame')!;
     this._flames.userData.noSSAO = true;
     // a warm, low light: reaches ≈ 8 m, falls off fast; never casts shadows
     this._light = new THREE.PointLight(0xff9a4a, 0, 1.6, 2);
@@ -136,9 +164,8 @@ export class FirePit {
     this._lit += (lit - this._lit) * 0.05;
     const k = this._lit;
     const f = 0.75 + 0.25 * Math.sin(time * 13) * Math.sin(time * 7.3 + 1);
-    const m = flameMat();
-    m.color.setRGB(2.2 * f, 1.0 * f, 0.3 * f);
-    m.opacity = 0.9 * k;
+    flameMat();
+    flameTime.value = time; flameHeat.value = f * k;
     this._flames.visible = k > 0.05;
     this._glow.visible = k > 0.05;
     this._glowGain = f * (0.6 + 0.4 * (1 - daylight));   // (dimmer by day, when the glare would wash out)

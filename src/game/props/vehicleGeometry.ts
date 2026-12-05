@@ -149,7 +149,32 @@ function trailer(p: Parts): void {
 }
 
 const matCache = new Map<number, THREE.MeshStandardMaterial>();
-const paint = (c: number) => { let m = matCache.get(c); if (!m) { m = new THREE.MeshStandardMaterial({ color: new THREE.Color(c).multiplyScalar((1 - 0.5 * _vehNight.n) * (1 - 0.42 * _vehNight.a)), roughness: 0.5, metalness: 0.06, emissive: new THREE.Color(c).multiplyScalar(0.14 * (1 - 0.45 * new THREE.Color(c).getHSL({ h: 0, s: 0, l: 0 }).l)), emissiveIntensity: _vehNight.k * (1 - 0.7 * _vehNight.a) }); matCache.set(c, m); } return m; };
+/**
+ * Weathering on the paint (one shader patch shared by every paint color): road grime and mud splash up the lower body, rain streaks and a sun-faded
+ * roof, and a speckle of chips and rust at the sills, all from the vehicle's own model-space position (so it is stable and costs no texture).
+ */
+function weatherPaint(m: THREE.MeshStandardMaterial): void {
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vVehP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvVehP = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vVehP;
+      float vhash(vec3 p) { return fract(sin(dot(floor(p), vec3(127.1, 311.7, 74.7))) * 43758.5453); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      {
+        float lo = smoothstep(0.17, 0.0, vVehP.y);                                  // mud and road film up the lower body
+        float cake = lo * (0.55 + 0.45 * vhash(vVehP * 70.0));
+        float streak = smoothstep(0.55, 1.0, vhash(vec3(floor(vVehP.x * 90.0), 0.0, floor(vVehP.z * 40.0)))) * smoothstep(0.1, 0.3, vVehP.y) * 0.18;   // rain streaks down the sides
+        float fade = smoothstep(0.24, 0.34, vVehP.y) * 0.12;                         // a sun-bleached roof and hood
+        float chip = step(0.985, vhash(vVehP * 160.0)) * smoothstep(0.14, 0.04, vVehP.y);   // chips and rust at the sills
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.15, 0.1), cake * 0.5);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.8 + 0.05, streak);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.85), fade * 0.35);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.35, 0.16, 0.07), chip * 0.8);
+      }`);
+  };
+  m.customProgramCacheKey = () => 'vehicle-paint-wear-v1';
+}
+const paint = (c: number) => { let m = matCache.get(c); if (!m) { m = new THREE.MeshStandardMaterial({ color: new THREE.Color(c).multiplyScalar((1 - 0.5 * _vehNight.n) * (1 - 0.42 * _vehNight.a)), roughness: 0.5, metalness: 0.06, emissive: new THREE.Color(c).multiplyScalar(0.14 * (1 - 0.45 * new THREE.Color(c).getHSL({ h: 0, s: 0, l: 0 }).l)), emissiveIntensity: _vehNight.k * (1 - 0.7 * _vehNight.a) }); weatherPaint(m); matCache.set(c, m); } return m; };
 const _vehNight = { k: 1, n: 0, a: 0 };
 /**
  * The paint's self-glow (a daytime lift so shaded flanks keep their color) fades with the dark: left constant, a pale truck read bright gray-white all night.
