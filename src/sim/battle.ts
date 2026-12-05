@@ -1790,7 +1790,7 @@ export function applyCasualties(s: GameState, b: Battle): string[] {
       const i = idx(e.unit); if (i < 0) continue;
       const nd = s.personState[i].needs;
       if (nd.died != null) continue;
-      if (spare(i)) { const last = spare.lastAdult.has(i); nd.hurt.push({ what: 'badly wounded in the fight', sev: last ? SMALL.LAST_WOUND_SEV : 40, trauma: true }); nd.health = last ? Math.min(Math.max(nd.health, SMALL.LAST_WOUND_HP), 60) : Math.min(nd.health, 30); out.push(`${s.people[i].first} was dragged to cover and lived.`); continue; }
+      if (spare(i, true)) { const last = spare.lastAdult.has(i); nd.hurt.push({ what: 'badly wounded in the fight', sev: last ? SMALL.LAST_WOUND_SEV : 40, trauma: true }); nd.health = last ? Math.min(Math.max(nd.health, SMALL.LAST_WOUND_HP), 60) : Math.min(nd.health, 30); out.push(`${s.people[i].first} was dragged to cover and lived.`); continue; }
       nd.died = day; nd.taken = true; nd.cause = 'raid';
       out.push(`${s.people[i].first} was taken.`);
     } else if (e.kind === 'death' && byUnit.has(e.unit)) {
@@ -1798,7 +1798,7 @@ export function applyCasualties(s: GameState, b: Battle): string[] {
       const nd = s.personState[i].needs;
       if (s.disaster.difficulty === 'cozy') { nd.hurt.push({ what: 'badly wounded in the fight', sev: 80, trauma: true }); nd.health = 5; out.push(`${s.people[i].first} was badly wounded.`); continue; }
       if (nd.died != null) continue;
-      if (spare(i)) {
+      if (spare(i, !!(e as { executed?: boolean }).executed)) {
         // the last able adult of a small family (sim/smallFamily.ts) is hurt, not finished: a wound the family can nurse them through
         const last = spare.lastAdult.has(i);
         nd.hurt.push({ what: 'badly wounded in the fight', sev: last ? SMALL.LAST_WOUND_SEV : 45, trauma: true }); nd.health = last ? Math.min(Math.max(nd.health, SMALL.LAST_WOUND_HP), 60) : Math.min(Math.max(nd.health, 12), 30); out.push(`${s.people[i].first} was badly wounded, and dragged to cover.`); continue; }

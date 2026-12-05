@@ -107,6 +107,8 @@ export interface Needs {
   lasting?: number;
   /** The day a neighbor pulled this person back from the edge on Standard (sim/standardAid.ts); once a person. */
   rescued?: number;
+  /** The day the others dragged this person out of a fight that would have killed them, on Standard (sim/smallFamily.ts `DRAG`); once a person. */
+  dragged?: number;
 }
 
 export const freshNeeds = (): Needs => ({ health: 100, morale: 70, hunger: 0, dose: 0, rad: { seen: 0, rep: 0, risk: 0 }, dry: 0, chill: 0, hurt: [], died: null });

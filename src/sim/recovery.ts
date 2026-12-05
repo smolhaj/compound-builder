@@ -32,12 +32,14 @@ export interface Recover {
   waveSize: number; waveDay: number;
   /** The first day raids resume after a calm (0 or past: none). */
   calmUntil: number;
+  /** `gate.raidsLost` as last seen (absent on an older save: read once, no calm for what came before). */
+  lostSeen?: number;
   /** The most people the place has had alive at once. */
   peak: number;
   /** Days families came because word got out (only the last year is kept). */
   words: number[];
 }
-export const newRecover = (): Recover => ({ heldSeen: 0, waveSize: 0, waveDay: -1, calmUntil: 0, peak: 0, words: [] });
+export const newRecover = (): Recover => ({ heldSeen: 0, waveSize: 0, waveDay: -1, calmUntil: 0, lostSeen: 0, peak: 0, words: [] });
 export const recoverOf = (s: GameState): Recover => (s.gate.recover ??= newRecover());
 
 /** Every number here is tunable (named so they can be tuned together). */
@@ -52,6 +54,8 @@ export const RECOVERY = {
   FED_FULL: 20, FED_MIN: 8,
   /** The place stops drawing people at this many alive (the drain counts toward the peak): the cap on people, not on arrivals. */
   FULL: 12,
+  /** Standard: a hamlet is 15 people, so the road keeps sending families to a place of up to this many (a place that has grown past 12 is still a place with beds to fill). */
+  FULL_STANDARD: 18,
   /** The drain bonus: up to this share more at a place that has lost most of its peak. */
   DRAIN: 0.8,
 } as const;
@@ -79,23 +83,40 @@ export function noteWave(s: GameState, size: number, day: number): void {
   r.waveSize = size; r.waveDay = day; r.heldSeen = s.gate.raidsHeld;
 }
 
-/** Once a day: track the peak, and open the calm when the wave just fought was held. Returns a log line when it opens. */
+/**
+ * Once a day: track the peak, and open the calm when the wave just fought was held. On Standard a wave that broke the line opens one too (LOST_SHARE of the
+ * length), and every wave's calm is longer by MOURN days for each person it killed or carried off: a place that has just buried people needs the time most,
+ * and before this the one that lost got no breather, so one lost wave led into the next. Returns a log line when it opens.
+ */
 export function recoverDay(s: GameState, day: number): string | null {
-  const g = s.gate, r = recoverOf(s);
+  const g = s.gate, r = recoverOf(s), diff = s.disaster.difficulty ?? 'standard';
   r.peak = Math.max(r.peak, living(s));
   r.words = r.words.filter(d => day - d < 365);
-  if (g.raidsHeld > r.heldSeen) {
+  const lostNow = g.raidsLost ?? 0, lost = r.lostSeen !== undefined && lostNow > r.lostSeen;
+  r.lostSeen = lostNow;
+  const held = g.raidsHeld > r.heldSeen;
+  if (held || (lost && LOST_SHARE[diff] > 0)) {
     r.heldSeen = g.raidsHeld;
     if (r.waveSize > 0 && day - r.waveDay <= RECOVERY.READ_DAYS) {
-      const n = calmDays(r.waveSize, s.disaster.difficulty);
+      const n = Math.round(calmDays(r.waveSize, diff) * (held ? 1 : LOST_SHARE[diff])) + mourning(s, r.waveDay, diff);
       r.waveSize = 0;
       if (n > 0) {
         r.calmUntil = Math.max(r.calmUntil, day + n);
         return `The crews have pulled back. The county is quiet for a while (about ${n} days): bury, mend and restock before the next one.`;
       }
     }
-  } else if (r.waveSize > 0 && day - r.waveDay > RECOVERY.READ_DAYS) r.waveSize = 0;   // a wave that broke the line starts no calm
+  } else if (r.waveSize > 0 && day - r.waveDay > RECOVERY.READ_DAYS) r.waveSize = 0;
   return null;
+}
+
+/** Share of a held wave's calm that a wave that broke the line still earns (Standard only: Cozy and Hardcore keep "no calm"). */
+export const LOST_SHARE: Record<Difficulty, number> = { cozy: 0, standard: 0.75, hardcore: 0 };
+/** Days of quiet added for each person the wave killed or carried off, at most CAP (Standard only). */
+export const MOURN = { PER_DEATH: 8, CAP: 40, WEIGHT: { cozy: 0, standard: 1, hardcore: 0 } as Record<Difficulty, number> };
+/** Added days of calm for the people the wave that came on `waveDay` killed or took, read from the roster (no new state). */
+export function mourning(s: GameState, waveDay: number, diff: Difficulty): number {
+  const dead = s.personState.filter(p => p.needs.cause === 'raid' && p.needs.died != null && (p.needs.died as number) >= waveDay).length;
+  return Math.round(Math.min(MOURN.CAP, MOURN.PER_DEATH * dead) * MOURN.WEIGHT[diff]);
 }
 
 export interface WordRead {
@@ -113,7 +134,7 @@ export function wordRead(s: GameState, day: number, look: Look): WordRead {
   if (!d.kind || s.clock.t < d.hitAt + RECOVERY.START) return no('too soon after the hit');
   const alive = living(s);
   if (alive <= 0) return no('nobody left');
-  if (alive >= RECOVERY.FULL) return no('the place is full');
+  if (alive >= ((d.difficulty ?? 'standard') === 'standard' ? RECOVERY.FULL_STANDARD : RECOVERY.FULL)) return no('the place is full');
   if (r.words.length >= w.year) return no('enough families this year');
   if (r.words.length && day - r.words[r.words.length - 1] < RECOVERY.GAP) return no('one family just came');
   const lastRaid = s.gate.waves?.last ?? -1e9;

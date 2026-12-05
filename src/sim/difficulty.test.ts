@@ -9,7 +9,7 @@ const LEVELS: Difficulty[] = ['cozy', 'standard', 'hardcore'];
 
 describe('difficulty table', () => {
   it('Standard is 1 everywhere, so a Standard run is exactly the intended game', () => {
-    for (const [k, v] of Object.entries(DIFFICULTY.standard)) expect(v).toBe(k === 'hunt' || k === 'winter' ? 0 : k === 'adapt' ? 0.3 : 1);
+    for (const [k, v] of Object.entries(DIFFICULTY.standard)) expect(v).toBe(k === 'hunt' || k === 'winter' ? 0 : k === 'adapt' ? 0.3 : k === 'lull' ? 1.3 : 1);
   });
 
   it('each knob is ordered Cozy < Standard < Hardcore (hardness) or the reverse (warning, money)', () => {

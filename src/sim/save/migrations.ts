@@ -111,6 +111,8 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   128: s => ({ ...s, version: 129 }),
   // 129 to 130: optional Needs.rescued (the day a neighbor pulled a person back from the edge on Standard, sim/standardAid.ts): absent means never; nothing to back-fill
   129: s => ({ ...s, version: 130 }),
+  // 130 to 131: optional Needs.dragged (the day the others dragged a person out of a fight that would have killed them, Standard, sim/smallFamily.ts) and optional Recover.lostSeen (sim/recovery.ts): absent means never / read once; nothing to back-fill
+  130: s => ({ ...s, version: 131 }),
   97: s => ({ ...s, version: 98 }),
   // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
   95: s => ({ ...s, version: 96 }),

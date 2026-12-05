@@ -1781,9 +1781,9 @@ Each wave grows with the collapse. A well-defended place draws a somewhat larger
 
 ### After a wave, and word getting out
 
-When a wave is **held** (the line stood), the crews pull back: raids and threat rolls at the gate pause for a rebuilding window of a few weeks, longer after a bigger wave, and the next wave is pushed to the end of it if it was due sooner. A wave that broke the line starts no window. The Board's wave card shows the days left.
+When a wave is **held** (the line stood), the crews pull back: raids and threat rolls at the gate pause for a rebuilding window of a few weeks, longer after a bigger wave, and the next wave is pushed to the end of it if it was due sooner. On Standard a wave that broke the line also earns a shorter window (about three quarters as long), and every window is longer by about a week for each person the wave killed or carried off, so one lost wave does not run straight into the next. Cozy and Hardcore give no window after a lost wave. The Board's wave card shows the days left. On Standard the waves also thin out with time: the quiet between them is longer to begin with, stretches again in the second and third year after the hit (the crews that are left have died, moved on or settled, as the random visits already did), and a second collapse opens at half the waves counted so far, not at the first one's peak. Cozy and Hardcore keep the old clock.
 
-A place that is hard to get at, fed, on good terms with its neighbors and has a bed to spare is talked about on the county road. Now and then a family walks up and a normal arrival card appears with a line saying they heard of the place. They go through the same questions, trial stay and vetting as any stranger, so an insider can still be among them. It happens more when you have lost people and still have room, never when you are out of beds, short of food or just raided, and is capped at a few families a year. Cozy is kinder; Hardcore gets a shorter window and fewer, slower arrivals.
+A place that is hard to get at, fed, on good terms with its neighbors and has a bed to spare is talked about on the county road. Now and then a family walks up and a normal arrival card appears with a line saying they heard of the place. They go through the same questions, trial stay and vetting as any stranger, so an insider can still be among them. It happens more when you have lost people and still have room, never when you are out of beds, short of food or just raided, and is capped at a few families a year. On Standard the road keeps sending families until the place is 18 strong (12 on Cozy and Hardcore), so a place that has grown to a hamlet can still fill its beds. Cozy is kinder; Hardcore gets a shorter window and fewer, slower arrivals.
 
 ### What a raid leaves behind
 
@@ -2073,7 +2073,7 @@ Some dangers come from outside and some from inside the wire. This section cover
 
 ### A neighbor at the door (Standard)
 
-On Standard, the first time someone's health would reach zero from hunger, thirst, cold or an untreated wound or illness, a neighbor or a rider on the road comes by with water, a hot meal and what medicine they can spare, leaves a sack of staples (about three weeks of a household's food) and sits the night. That person is pulled back to a weak but standing state once, and never twice: the cause is still there, so use the time to fix it. A small family has one more mercy: after a raid kills or carries off one of its adults, the next raid spares the one left for a full year on Standard (four months on Cozy). Cozy never lets anyone die for good, and Hardcore has none of this.
+On Standard, the first time someone's health would reach zero from hunger, thirst, cold or an untreated wound or illness, a neighbor or a rider on the road comes by with water, a hot meal and what medicine they can spare, leaves a sack of staples (about three weeks of a household's food) and sits the night. That person is pulled back to a weak but standing state once, and never twice: the cause is still there, so use the time to fix it. A small family has one more mercy: after a raid kills or carries off one of its adults, the next raid spares the one left for a full year on Standard (four months on Cozy). A second mercy is for the fight itself: once per person, a defender who would be killed in a raid is dragged to cover by the others and lives, gravely wounded (weeks out of the line, and an untreated wound still kills). It is not for a captive, a man executed, or anyone a second time. Cozy never lets anyone die for good, and Hardcore has none of this.
 
 ## Neighbors and trade
 
@@ -2224,7 +2224,7 @@ At the hamlet stage the household can hold votes on house rules (a meeting hall 
 | Pulpy | A disaster that is not grounded in real life (zombies, invasion, asteroid). Marked as such in the lists. |
 | Quarters | Where each household sleeps. Crowding causes illness and trouble. |
 | Quick-buy | The Shop's helper that fills the order with what the household is missing, without buying a one-time item twice. |
-| Rebuilding window | The few quiet weeks after a held wave, when no raids or gate threats roll. See Raids. |
+| Rebuilding window | The quiet weeks after a wave, when no raids or gate threats roll: longer after a bigger wave and for each person lost; on Standard a lost wave earns a shorter one. See Raids. |
 | Ring | A line of defense: the outer wall, an inner yard, the house. A raid falls back ring by ring. |
 | Sally gate | A gate with two doors so a crew cannot rush through at once. |
 | Sandbox | A run that is not graded: Free build and God Mode, and the rich starts. |

@@ -68,6 +68,7 @@ function runLong(j: number) {
   const g0 = HOOKS.gate;
   HOOKS.gate = (s, e, stance, d) => {
     g0?.(s, e, stance, d);
+    if (process.env.LONGREV_GATELOG) appendFileSync(process.env.LONGREV_GATELOG, JSON.stringify({ j, day: Math.floor(s.clock.t - (hit0 ?? s.disaster.hitAt)), kind: e.kind, wave: e.wave ?? null, back: e.back ?? null, size: e.size, armed: e.armed, temper: e.temper, title: e.title, stance, grudge: e.grudge ?? null, ppl: alive(s), law: Math.round(s.disaster.tracks.law * 100) / 100 }) + '\n');
     if (e.stances?.includes('take_in') && ['arrival', 'kin', 'shelter', 'refugees'].includes(e.kind)) {
       join.offered++; join.offeredHeads += e.size;
       const party = ['church_group', 'work_crew', 'travelers'].includes(e.arche ?? '');

@@ -67,7 +67,7 @@ describe('the battle at the compound', () => {
       if (b.events.some(e => e.kind === 'breach') && b.events.some(e => e.kind === 'death' && e.unit.startsWith('h_'))) {
         const lost = g.gate.raidsLost;
         applyBattle(g, b);
-        killed = g.personState.some(p => p.needs.died != null);
+        killed = g.personState.some(p => p.needs.died != null || p.needs.dragged != null);   // (Standard: the first man down is dragged to cover and lives, sim/smallFamily.ts)
         if (b.result === 'breached' || b.result === 'overrun') expect(g.gate.raidsLost).toBe(lost + 1);
       }
     }

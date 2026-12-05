@@ -78,11 +78,11 @@ describe('first-hour goals', () => {
     expect(c.complete).toBe(false);
     expect(c.current!.id).toBe('fence');
   });
-  it('the collapse note never leaks a hidden date, and the first raid is about two weeks at Standard', () => {
+  it('the collapse note never leaks a hidden date, and the first raid is about eighteen days at Standard (two weeks times its 1.3 lull)', () => {
     const g = fresh();
     g.disaster.kind = 'grid_down'; g.disaster.warnAt = 900; g.disaster.hitAt = 920;
-    expect(firstRaidDays(g)).toBe(14);
-    expect(clockNote(g)).toMatch(/about 14 days later/);
+    expect(firstRaidDays(g)).toBe(18);
+    expect(clockNote(g)).toMatch(/about 18 days later/);
     expect(clockNote(g)).not.toMatch(/impact in/i);
     g.clock.t = g.disaster.warnAt + 2;
     expect(clockNote(g)).toMatch(/impact in/);

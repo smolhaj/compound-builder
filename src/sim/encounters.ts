@@ -30,7 +30,7 @@ import { ringPoints } from './rings';
 import { terrainPoints } from './terrainFx';
 import { mulberry32, pick } from './rng';
 import { diffOf, type Difficulty } from './difficulty';
-import { HOSTILE, WAVE, crewFactor, lullOf, kitLevel, nextWaveDay, waveEndDay, phaseOf, waveDossier, warningSign, type WaveState } from './waves';
+import { HOSTILE, WAVE, crewFactor, lullOf, thinOf, kitLevel, nextWaveDay, waveEndDay, phaseOf, waveDossier, warningSign, type WaveState } from './waves';
 import { adaptation, adaptedHeads, defensiveStrength, adaptLevel, ADAPT, belowExtra, cadenceFactor, findBonus, followDays, probeHeads, probes, sinceHit, torchBonus, whyBigger } from './adaptive';
 import { logGate } from './nag';
 import { daysOfFood } from './needs';
@@ -572,7 +572,7 @@ export function gateDay(s: GameState): Encounter | null {
   // the siege-wave clock (sim/waves.ts): signs on the road before a wave, and the wave itself on its day
   const wv = g.waves, lawOff = d.tracks.law < WAVE.LAW_END;
   const calmEnd = g.recover?.calmUntil ?? 0;
-  const due0 = wv && lawOff ? Math.max(nextWaveDay(s.seed, Math.floor(d.hitAt), wv, lullOf(d)), calmEnd) : Infinity;
+  const due0 = wv && lawOff ? Math.max(nextWaveDay(s.seed, Math.floor(d.hitAt), wv, lullOf(d), thinOf(d)), calmEnd) : Infinity;
   const due = due0 >= waveEndDay(d) ? Infinity : due0; // a Standard civil war's front has stalemated: no more waves
   const left = due - day;
   if (wv && left >= 1 && left <= WAVE.WARN) { const sign = warningSign(left, s.neighbors.some(n => n.radio && n.status === 'home') || (s.stock.sw_radio ?? 0) > 0); if (sign) log(s, sign); }

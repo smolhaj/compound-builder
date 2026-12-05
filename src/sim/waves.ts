@@ -53,6 +53,13 @@ export const WAVE = {
   CIVIL_WAR_LULL: 2.4,
   /** Civil war on Standard: the front stalemates this many days after the hit and no wave is sent after that (balance pass 4). Hardcore and Cozy keep their waves. */
   CIVIL_WAR_STALEMATE: 40,
+  /**
+   * Standard only: from the second year after the hit the quiet between waves stretches, to THIN times longer again by the third year. The same rule the random
+   * visits already follow (`encounters.cadence`: "after the first year the desperate have died, moved on or settled somewhere"), which the wave clock had skipped.
+   */
+  THIN: 1,
+  /** Standard only: a new era keeps this share of the waves already counted (rounded up), so the second disaster does not open at the first one's peak. */
+  ERA_CARRY: 0.5,
   /** The Hardcore weight caps the heads multiplier here, so a wave never more than doubles a crew. */
   HEADS_CAP: 2.1,
 } as const;
@@ -72,18 +79,18 @@ export const intensity = (n: number): number => clamp01((n - 1) / (WAVE.PEAK - 1
  * The day (game day index) wave `n` is due, from the seed alone: the first after FIRST days, then a lull that shortens as the
  * waves climb, each with its own jitter. `lull` is the difficulty's quiet-time weight. Waves are indexed from 1.
  */
-export function waveDue(seed: number, hitDay: number, n: number, lull: number): number {
+export function waveDue(seed: number, hitDay: number, n: number, lull: number, thin = 0): number {
   let day = hitDay + Math.round(WAVE.FIRST * lull * (1 + WAVE.FIRST_JIT * (2 * mulberry32(seed * 977 + 41)() - 1)));
   for (let i = 1; i < n; i++) {
     const j = 1 + WAVE.LULL_JIT * (2 * mulberry32(seed * 977 + 41 + i * 131)() - 1);
-    day += Math.max(WAVE.LULL_MIN, Math.round(WAVE.LULL * lull * (1 - WAVE.LULL_SHRINK * intensity(i)) * j));
+    day += Math.max(WAVE.LULL_MIN, Math.round(WAVE.LULL * lull * (1 - WAVE.LULL_SHRINK * intensity(i)) * j * (1 + thin * clamp01((day - hitDay - 365) / 730))));
   }
   return day;
 }
 
 /** The day the next wave is due: the schedule, but never sooner than LULL_MIN after the last one arrived (a wave held up by a card does not stack). */
-export function nextWaveDay(seed: number, hitDay: number, w: WaveState, lull: number): number {
-  const due = waveDue(seed, hitDay, w.n + 1, lull);
+export function nextWaveDay(seed: number, hitDay: number, w: WaveState, lull: number, thin = 0): number {
+  const due = waveDue(seed, hitDay, w.n + 1, lull, thin);
   return w.last === undefined ? due : Math.max(due, w.last + WAVE.LULL_MIN);
 }
 
@@ -94,7 +101,13 @@ export function openerFactor(n: number, weight: number): number {
 }
 
 /** The lull weight for a run: the difficulty's, longer in a civil war (WAVE.CIVIL_WAR_LULL). */
-export const lullOf = (d: { difficulty?: Difficulty; kind?: string | null }): number => diffOf(d).lull * (d.kind === 'civil_war' ? WAVE.CIVIL_WAR_LULL : 1);
+export const lullOf = (d: { difficulty?: Difficulty; kind?: string | null }): number => d.kind === 'civil_war' ? (d.difficulty ?? 'standard') === 'standard' ? WAVE.CIVIL_WAR_LULL : diffOf(d).lull * WAVE.CIVIL_WAR_LULL : diffOf(d).lull;   // (a Standard civil war keeps its own 2.4: the stalemate at day 40 depends on it)
+
+/** How much the quiet between waves stretches in years two and three (WAVE.THIN on Standard; Cozy and Hardcore keep the old schedule). */
+export const thinOf = (d: { difficulty?: Difficulty }): number => (d.difficulty ?? 'standard') === 'standard' ? WAVE.THIN : 0;
+
+/** The waves a new era starts from: the count so far on Cozy and Hardcore, `ERA_CARRY` of it on Standard. */
+export const carriedWaves = (n: number, d: { difficulty?: Difficulty }): number => (d.difficulty ?? 'standard') === 'standard' ? Math.ceil(n * WAVE.ERA_CARRY) : n;
 
 /**
  * The first day with no waves: in a Standard civil war the front stalemates (WAVE.CIVIL_WAR_STALEMATE days after the hit) and the crews stop coming.
