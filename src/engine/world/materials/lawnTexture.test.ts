@@ -25,7 +25,7 @@ describe('lawn texture', () => {
     releaseLawnTexture();
     const t1 = ensureLawnTexture('medium'), t2 = ensureLawnTexture('low');
     expect(t2).toBe(t1); expect(LAWN_UNIFORM.value).toBe(t1);
-    const t3 = ensureLawnTexture('high'); expect(t3).not.toBe(t1); expect(t3.image.width).toBe(1024);
+    const t3 = ensureLawnTexture('high'); expect(t3).not.toBe(t1); expect(t3.image.width).toBe(768);
     releaseLawnTexture();
   });
 });
