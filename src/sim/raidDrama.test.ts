@@ -17,6 +17,7 @@ function base(seed: number, difficulty: 'cozy' | 'standard' = 'standard'): GameS
   r.done = r.hours; r.supplied = true; r.finishedAt = 0;
   for (const [i, p] of g.people.entries()) if (!p.kid || p.age >= 15) { g.armory.guns.push({ id: `g${i}`, model: 'sw_mp15', condition: 1, fired: 0, where: 'house', carrier: p.id }); g.armory.skill[p.id] = 6; }
   g.armory.ammo['556'] = 2000;
+  g.personState.forEach(p => { p.needs.dragged = 0; });   // (Standard drags a man out of his first fatal fight, sim/smallFamily.ts; these tests are about a death that stands)
   g.gate.pending = { id: 'e1', kind: 'gang', day: seed, title: 'x', dossier: [], size: 10, armed: true, strength: 110, wants: {}, stances: ['defend'], temper: 'hard' } as Encounter;
   return g;
 }

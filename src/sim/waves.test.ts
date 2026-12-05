@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { newGame, dayIndex, type GameState, type Structure } from './state';
 import { setGroundOverride } from './terrainState';
 import { DIFFICULTY, type Difficulty } from './difficulty';
-import { WAVE, crewFactor, intensity, kitLevel, nextWaveDay, phaseOf, waveDue, warningSign, lullOf, waveEndDay } from './waves';
+import { WAVE, crewFactor, intensity, kitLevel, nextWaveDay, phaseOf, waveDue, warningSign, lullOf, waveEndDay, thinOf, carriedWaves } from './waves';
 import { gateDay, postureOf, strengthOf } from './encounters';
 import { waveStatus } from './waveStatus';
 import { planBattle } from './battle';
@@ -127,14 +127,14 @@ describe('the clock in the sim', () => {
     const { out } = gateRun(g, 330);
     const waves = out.filter(x => x.wave);
     expect(waves.length).toBeGreaterThanOrEqual(4);
-    waves.forEach((w, i) => { expect(w.wave).toBe(i + 1); expect(w.day).toBeGreaterThanOrEqual(waveDue(9, hit, i + 1, 1)); });
+    waves.forEach((w, i) => { expect(w.wave).toBe(i + 1); expect(w.day).toBeGreaterThanOrEqual(waveDue(9, hit, i + 1, lullOf(g.disaster), thinOf(g.disaster))); });
     const hostile = out.filter(x => !x.wave && ['looters', 'gang', 'militia', 'patrol', 'requisition', 'horde'].includes(x.kind));
     expect(hostile).toHaveLength(0);
     for (let i = 1; i < waves.length; i++) expect(waves[i].day - waves[i - 1].day).toBeGreaterThanOrEqual(WAVE.LULL_MIN);
   });
   it('warning signs are logged on the three days before a wave, and the road empties of travelers', () => {
     const g = runGame(9);
-    const hit = Math.floor(g.disaster.hitAt), due = waveDue(9, hit, 1, 1);
+    const hit = Math.floor(g.disaster.hitAt), due = waveDue(9, hit, 1, lullOf(g.disaster), thinOf(g.disaster));
     const { logs, out } = gateRun(g, due - hit + 2);
     const signDays = logs.filter(l => /smoke|chatter|restless|empty/.test(l)).map(l => Number(l.split(' ')[0]));
     for (const d of [due - 3, due - 2, due - 1]) expect(signDays).toContain(d);
@@ -219,10 +219,11 @@ describe('defense is monotone against waves: more of it is never worse, crew gro
 describe('the civil-war lull (balance pass 3)', () => {
   it('the quiet between waves is longer in a civil war, at every difficulty, and nowhere else', () => {
     for (const d of ['cozy', 'standard', 'hardcore'] as const) {
-      expect(lullOf({ difficulty: d, kind: 'civil_war' })).toBeCloseTo(DIFFICULTY[d].lull * WAVE.CIVIL_WAR_LULL, 9);
+      // (a Standard civil war keeps the 2.4 it always had: the stalemate at day 40 is tuned to it, and Standard's own lull is 1.3 since the hamlet-hazard pass)
+      expect(lullOf({ difficulty: d, kind: 'civil_war' })).toBeCloseTo((d === 'standard' ? 1 : DIFFICULTY[d].lull) * WAVE.CIVIL_WAR_LULL, 9);
       expect(lullOf({ difficulty: d, kind: 'lawless' })).toBe(DIFFICULTY[d].lull);
     }
-    expect(lullOf({})).toBe(1);
+    expect(lullOf({})).toBe(DIFFICULTY.standard.lull);
   });
 });
 
@@ -238,5 +239,37 @@ describe('the civil-war stalemate (balance pass 4)', () => {
     const lull = lullOf({ difficulty: 'standard', kind: 'civil_war' });
     expect(waveDue(7, 0, 1, lull)).toBeLessThan(WAVE.CIVIL_WAR_STALEMATE);
     expect(waveDue(7, 0, 40, lull)).toBeGreaterThan(WAVE.CIVIL_WAR_STALEMATE);
+  });
+});
+
+describe('the hamlet-hazard pass (docs/review/HAMLET_HAZARD.md)', () => {
+  it('Standard waves are further apart than the old schedule, and still arrive', () => {
+    expect(DIFFICULTY.standard.lull).toBe(1.3);
+    expect(DIFFICULTY.standard.lull).toBeLessThan(DIFFICULTY.cozy.lull);
+    expect(DIFFICULTY.hardcore.lull).toBeLessThan(DIFFICULTY.standard.lull);
+    expect(waveDue(7, 0, 10, 1.3)).toBeGreaterThan(waveDue(7, 0, 10, 1));
+    expect(waveDue(7, 0, 10, 1.3)).toBeLessThan(900);   // (the peak wave is still inside the third year)
+  });
+  it('the quiet stretches from the second year to the third, only when asked, and never shortens', () => {
+    expect(waveDue(5, 0, 12, 1.3, 0)).toBe(waveDue(5, 0, 12, 1.3));
+    for (let n = 2; n <= 40; n++) {
+      expect(waveDue(5, 0, n, 1.3, 1)).toBeGreaterThanOrEqual(waveDue(5, 0, n, 1.3, 0));
+      expect(waveDue(5, 0, n, 1.3, 1) - waveDue(5, 0, n - 1, 1.3, 1)).toBeGreaterThanOrEqual(WAVE.LULL_MIN);
+    }
+    // the first year is untouched and by year three the gap is twice as long
+    expect(waveDue(5, 0, 6, 1.3, 1)).toBe(waveDue(5, 0, 6, 1.3, 0));
+    const late = (thin: number) => waveDue(5, 0, 41, 1.3, thin) - waveDue(5, 0, 40, 1.3, thin);
+    expect(late(1) / late(0)).toBeGreaterThan(1.8);
+    expect(late(1) / late(0)).toBeLessThan(2.2);
+  });
+  it('only Standard thins its waves or carries half of them into a new era; Cozy and Hardcore keep the old clock', () => {
+    expect(thinOf({ difficulty: 'standard' })).toBe(WAVE.THIN);
+    expect(thinOf({ difficulty: 'cozy' })).toBe(0);
+    expect(thinOf({ difficulty: 'hardcore' })).toBe(0);
+    expect(carriedWaves(8, { difficulty: 'standard' })).toBe(4);
+    expect(carriedWaves(7, { difficulty: 'standard' })).toBe(4);
+    expect(carriedWaves(0, { difficulty: 'standard' })).toBe(0);
+    expect(carriedWaves(8, { difficulty: 'cozy' })).toBe(8);
+    expect(carriedWaves(8, { difficulty: 'hardcore' })).toBe(8);
   });
 });

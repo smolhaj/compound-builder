@@ -8,7 +8,9 @@ import { mulberry32 } from './rng';
 import type { GameState } from './state';
 import { smallFamilyWarning } from './smallFamilyWarn';
 
-const kill = (g: GameState): Battle => {
+/** A fight that kills everyone. The cap tests below are about the cap, so everyone has already been dragged out once (the drag has its own tests). */
+const kill = (g: GameState, fresh = false): Battle => {
+  if (!fresh) g.personState.forEach(p => { p.needs.dragged = 0; });
   const units = g.people.map((p, i) => ({ id: `h_${i}`, side: 'home', personId: p.id }));
   const events = units.map((u, i) => ({ kind: 'death', unit: u.id, t: i + 1 }));
   return { units, events } as unknown as Battle;
@@ -136,5 +138,40 @@ describe('early warning', () => {
     expect(smallFamilyWarning(g)).toMatch(/no defense/);
     g.clock.t = g.disaster.hitAt + 1200;
     expect(smallFamilyWarning(g)).toBeNull();
+  });
+});
+
+describe('dragged to cover once (Standard, docs/review/HAMLET_HAZARD.md)', () => {
+  const big = (diff: 'cozy' | 'standard' | 'hardcore') => {
+    const g = place(3, diff, 'bare');
+    while (g.people.filter(p => !p.kid).length < 8) { g.people.push({ ...g.people[0], id: `x${g.people.length}`, kid: false }); g.personState.push(JSON.parse(JSON.stringify(g.personState[0]))); }
+    g.personState.forEach(p => { p.needs.died = null; p.needs.hurt = []; });
+    return g;
+  };
+  const one = (g: GameState, i: number, executed = false): Battle => ({ units: [{ id: 'h_0', side: 'home', personId: g.people[i].id }], events: [{ kind: 'death', unit: 'h_0', t: 1, ...(executed ? { executed: true } : {}) }] } as unknown as Battle);
+  it('a defender who would be killed on Standard lives, gravely wounded, once; the second time stands', () => {
+    const g = big('standard');
+    applyCasualties(g, one(g, 3));
+    expect(g.personState[3].needs.died).toBeNull();
+    expect(g.personState[3].needs.dragged).toBeDefined();
+    expect(g.personState[3].needs.hurt.some(h => /badly wounded/.test(h.what))).toBe(true);
+    expect(g.personState[3].needs.health).toBeLessThanOrEqual(30);
+    applyCasualties(g, one(g, 3));
+    expect(g.personState[3].needs.died).not.toBeNull();
+  });
+  it('is not for a man who was executed, and not on Hardcore', () => {
+    const g = big('standard');
+    applyCasualties(g, one(g, 4, true));
+    expect(g.personState[4].needs.died).not.toBeNull();
+    const h = big('hardcore');
+    applyCasualties(h, one(h, 4));
+    expect(h.personState[4].needs.died).not.toBeNull();
+    expect(h.personState[4].needs.dragged).toBeUndefined();
+  });
+  it('a captive is not a death: the drag is not spent on being taken', () => {
+    const g = big('standard');
+    const b = { units: [{ id: 'h_0', side: 'home', personId: g.people[5].id }], events: [{ kind: 'taken', unit: 'h_0', t: 1 }] } as unknown as Battle;
+    applyCasualties(g, b);
+    expect(g.personState[5].needs.dragged).toBeUndefined();
   });
 });

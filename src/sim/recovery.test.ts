@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { dayIndex, type GameState } from './state';
 import type { Difficulty } from './difficulty';
 import { gateDay, postureOf } from './encounters';
-import { calmDays, inCalm, recoverDay, noteWave, wordRead, wordDay, RECOVERY, RECOVERY_WEIGHT, recoverOf } from './recovery';
+import { calmDays, mourning, MOURN, LOST_SHARE, inCalm, recoverDay, noteWave, wordRead, wordDay, RECOVERY, RECOVERY_WEIGHT, recoverOf } from './recovery';
 import { place } from './raidTestKit';
 import { migrate } from './save/migrations';
 import { SAVE_VERSION } from './state';
@@ -23,11 +23,19 @@ describe('the rebuilding window', () => {
     expect(calmDays(12, 'hardcore')).toBeLessThan(calmDays(12, 'standard'));
     expect(calmDays(12, 'standard')).toBeLessThan(calmDays(12, 'cozy'));
   });
-  it('opens only when the wave was held, and pauses a due wave', () => {
+  it('opens for a held wave, a shorter one for a lost wave on Standard only, and pauses a due wave', () => {
     const g = run(11); const day = dayIndex(g.clock.t);
+    recoverDay(g, day);   // (the first daily read sets the mark of lost fights)
     noteWave(g, 10, day); g.gate.raidsLost++;   // broke the line: no raidsHeld change
-    expect(recoverDay(g, day + 1)).toBeNull();
-    expect(inCalm(g, day + 1)).toBe(false);
+    expect(recoverDay(g, day + 1)).toMatch(/pulled back/);
+    expect(recoverOf(g).calmUntil).toBe(day + 1 + Math.round(calmDays(10, 'standard') * LOST_SHARE.standard));
+    for (const d of ['cozy', 'hardcore'] as const) {
+      const h = run(11, d); const hd = dayIndex(h.clock.t);
+      recoverDay(h, hd); noteWave(h, 10, hd); h.gate.raidsLost++;
+      expect(recoverDay(h, hd + 1)).toBeNull();
+      expect(inCalm(h, hd + 1)).toBe(false);
+    }
+    recoverOf(g).calmUntil = 0;
     noteWave(g, 10, day); g.gate.raidsHeld++;
     expect(recoverDay(g, day + 1)).toMatch(/pulled back/);
     expect(inCalm(g, day + 2)).toBe(true);
@@ -90,5 +98,35 @@ describe('save', () => {
     const m = migrate(old as never) as unknown as { version: number; gate: { recover?: unknown } };
     expect(m.version).toBe(SAVE_VERSION);
     expect(m.gate.recover).toBeUndefined();
+  });
+});
+
+describe('mourning (hamlet-hazard pass)', () => {
+  it('each person the wave killed adds days to the calm, up to a cap, on Standard only', () => {
+    const g = run(31); const day = dayIndex(g.clock.t);
+    expect(mourning(g, day, 'standard')).toBe(0);
+    g.personState.slice(0, 3).forEach(p => { p.needs.died = day + 1; p.needs.cause = 'raid'; });
+    expect(mourning(g, day, 'standard')).toBe(3 * MOURN.PER_DEATH);
+    expect(mourning(g, day, 'cozy')).toBe(0);
+    expect(mourning(g, day, 'hardcore')).toBe(0);
+    expect(mourning(g, day + 5, 'standard')).toBe(0);   // (a death before the wave is not this wave's)
+    while (g.personState.length < 8) g.personState.push(JSON.parse(JSON.stringify(g.personState[0])));
+    g.personState.forEach(p => { p.needs.died = day + 1; p.needs.cause = 'raid'; });
+    expect(mourning(g, day, 'standard')).toBe(MOURN.CAP);
+  });
+  it('a held wave that cost people is followed by a longer calm', () => {
+    const g = run(32); const day = dayIndex(g.clock.t);
+    recoverDay(g, day); noteWave(g, 10, day); g.gate.raidsHeld++;
+    g.personState[0].needs.died = day; g.personState[0].needs.cause = 'raid';
+    recoverDay(g, day + 1);
+    expect(recoverOf(g).calmUntil).toBe(day + 1 + calmDays(10, 'standard') + MOURN.PER_DEATH);
+  });
+  it('word gets out of a place up to 18 on Standard (12 elsewhere)', () => {
+    const g = run(33); const day = dayIndex(g.clock.t); const look = postureOf(g);
+    while (g.personState.filter(p => p.needs.died == null).length < 14) g.personState.push(JSON.parse(JSON.stringify(g.personState[0])));
+    expect(wordRead(g, day, look).why ?? '').not.toMatch(/full/);
+    const c = run(33, 'cozy');
+    while (c.personState.filter(p => p.needs.died == null).length < 14) c.personState.push(JSON.parse(JSON.stringify(c.personState[0])));
+    expect(wordRead(c, day, look).why).toMatch(/full/);
   });
 });
