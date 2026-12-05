@@ -307,7 +307,7 @@ export class HomesteadWorld {
   /** Current building view (cutaway / x-ray toggle). */
   private _view: BuildingView = 'full';
   /** Atmosphere for the frame (set by the canvas before tick). */
-  readonly air = { hour: 12, wind: 0.2, daylight: 1, viewportH: 800 };
+  readonly air = { hour: 12, wind: 0.2, daylight: 1, ash: 0, viewportH: 800 };
   /** Neighboring farmsteads (seeded). */
   readonly farms: Farmstead[];
   /** The family's camp (until a home stands; it stays as the work yard). */
@@ -2949,7 +2949,7 @@ export class HomesteadWorld {
       park: this.qaPark,
       stranded: n => this.strandedSpot(game, n),
     };
-    { const dark = Math.max(0, Math.min(1, (1 - this.air.daylight) / 0.85)); setVehicleNight(dark); setTruckNight(dark); }
+    { const dark = Math.max(0, Math.min(1, (1 - this.air.daylight) / 0.85)); setVehicleNight(dark, this.air.ash); setTruckNight(dark, this.air.ash); }
     this.fleet.update(dt, game, ctx, speedK);
     // the cars in the open yard are in the way of walks and yard props (re-found only when the fleet changes)
     const key = (game.vehicles ?? []).map(v => `${v.id}${v.kind}${v.away ? 'a' : ''}`).join() + `|${[...this._built.keys()].length}`;

@@ -122,7 +122,7 @@ else if (gcIs(10.0)) gcT = mix(gcG * 0.85, vec3(0.34, 0.12, 0.05), gcFall * 0.7 
 else if (gcIs(11.0)) gcT = mix(gcG * vec3(0.75, 0.9, 0.7), vec3(0.28, 0.1, 0.05), gcFall * 0.55);
 // morning frost / winter rime on the blades, snow lying on the tips
 gcT = mix(gcT, vec3(0.6, 0.64, 0.7), clamp(uSeaD.y * 0.55 + uSeaD.w * 0.4, 0.0, 0.7) * smoothstep(0.1, 0.9, position.y));
-gcT = mix(gcT, uRuinG.xyz * (0.7 + 0.6 * aRand), uRuinG.w * ( 1.0 - seDk ) * 0.9);
+gcT = mix(gcT, uRuinG.xyz * (aRand < 0.22 ? 0.45 : aRand > 0.9 ? 1.7 : 0.7 + 0.6 * aRand), uRuinG.w * ( 1.0 - seDk ) * 0.9);   // (charred stalks darker, the odd ash-pale one)
 vGcTint = gcT;
 vGcSnow = gcStiff ? 0.0 : clamp(gcSnowB * 1.15, 0.0, 1.0) * smoothstep(0.0, 0.6, position.y + 0.15);
 `;
@@ -147,11 +147,14 @@ else if (gcIs(5.0)) { gcT = aCol * mix(1.0, 0.5, uSeaD.z); }
 else if (gcIs(6.0)) gcT = vec3(0.2, 0.12, 0.06);
 else if (gcIs(7.0)) { gcVis = clamp(0.35 + gcDry * 0.8 - aRand * 0.5, 0.0, 1.0); gcT = vec3(0.36, 0.28, 0.14) * (0.8 + 0.4 * aRand); }
 vGcSnow = clamp(uSeaB.x * 1.2, 0.0, 0.95);
+// a burned yard keeps its ash flakes, scorched twigs and scuffs on show whatever the season would have dropped
+if (gcIs(0.0) || gcIs(1.0) || gcIs(3.0) || gcIs(5.0)) gcVis = max(gcVis, uRuinG.w * ( aRand < 0.55 ? 0.9 : 0.0 ));
 gcVis *= gcThin(gcD, aRand);
 vec3 transformed = vec3(position) * gcFade * gcVis;
 vGcUv = (vec2(mod(aTile, uGcGrid), floor(aTile / uGcGrid)) + 0.02 + vec2(uv.x, 1.0 - uv.y) * 0.96) / uGcGrid;
 vGcUv.y = 1.0 - vGcUv.y;
-gcT = mix(gcT, uRuinG.xyz * (0.7 + 0.6 * aRand), uRuinG.w * ( 1.0 - seDk ) * 0.8);
+// the dead world's litter: char flakes, grey ash and pale burnt wood, not one dead colour
+{ float gcRk = uRuinG.w * ( 1.0 - seDk ); float gcRv = aRand < 0.3 ? 0.4 : aRand > 0.84 ? 2.1 : 0.7 + 0.6 * aRand; gcT = mix(gcT, uRuinG.xyz * gcRv, gcRk * 0.85); }
 vGcTint = gcT; vGcFlag = 0.0; vGcFlower = vec3(0.0);
 `;
 

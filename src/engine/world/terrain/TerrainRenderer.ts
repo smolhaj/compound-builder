@@ -468,6 +468,48 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
         snow *= 1.0 - uSeaX.y * ruinOut;
         col = mix(col, uSnow * (0.9 + 0.1 * nb), snow);
         col = mix(col, uRuinG.xyz * (0.88 + 0.24 * nb), clamp(uRuinG.w * 1.1, 0.0, 1.0) * ruinOut * (1.0 - snow * 0.7));   // (all of it: the 8% of the live colour left under the old 0.92 showed the crop-field cells as blocks from the air on a dark ground)
+        {
+          // the dead ground is not one smooth tint: drifts of pale ash and char-black patches at the scale of a yard, then (within a walker's reach) grain, ash flecks, cinders and
+          // cracked-earth lines, each octave faded out once its cell is under about 3 pixels so nothing shimmers from the air
+          float rrK = clamp(uRuinG.w * 1.1, 0.0, 1.0) * ruinOut * (1.0 - snow * 0.7);
+          if (rrK > 0.01) {
+            float rcam = length(vRPos - cameraPosition), rfw = length(fwidth(vRPos.xz));
+            float rp = rTri(vRPos, tw, 0.045), rq = rTri(vRPos, tw, 0.31);
+            float rdr = rp * 0.6 + rq * 0.4;
+            col *= 1.0 + rrK * (rdr - 0.5) * 0.9;
+            col = mix(col, col * vec3(0.5, 0.47, 0.45), rrK * smoothstep(0.58, 0.74, rq * 0.7 + rp * 0.3) * 0.65);
+            col = mix(col, col * vec3(1.4, 1.36, 1.3) + 0.008, rrK * smoothstep(0.6, 0.78, rp) * 0.4);
+            float rnear = (1.0 - smoothstep(0.045, 0.16, rfw)) * (1.0 - smoothstep(8.0, 34.0, rcam));
+            if (rnear > 0.0) {
+              float r1 = rTriN(vRPos, tw, 5.0), r2 = rTriN(vRPos, tw, 17.0) * (1.0 - smoothstep(0.016, 0.05, rfw)), r3 = rTriN(vRPos, tw, 61.0) * (1.0 - smoothstep(0.005, 0.016, rfw));
+              col *= 1.0 + rrK * rnear * ((r1 - 0.5) * 0.55 + (r2 - 0.5) * 0.5 + (r3 - 0.5) * 0.35);
+              col = mix(col, col * vec3(1.6, 1.55, 1.48) + 0.012, rrK * rnear * smoothstep(0.74, 0.84, r2) * 0.5);
+              col = mix(col, col * 0.32, rrK * rnear * smoothstep(0.7, 0.8, r3) * 0.7);
+              float crk = smoothstep(0.03, 0.0, abs(rNoise(vRPos.xz * 3.2 + 7.0) - 0.5)) * (1.0 - smoothstep(0.0, 0.3, slope));
+              col *= 1.0 - 0.45 * crk * rrK * rnear;
+            }
+          }
+        }
+        {
+          // snow lying at a walker's feet: wind crust, grit and dirt specks, so a white or blue-white sheet is not one flat tone
+          float sK = snow * (1.0 - smoothstep(4.0, 40.0, length(vRPos - cameraPosition)));
+          if (sK > 0.01) {
+            float sfw = length(fwidth(vRPos.xz));
+            float s1 = rTriN(vRPos, tw, 2.6), s2 = rTriN(vRPos, tw, 13.0) * (1.0 - smoothstep(0.02, 0.06, sfw)), s3 = rTriN(vRPos, tw, 47.0) * (1.0 - smoothstep(0.006, 0.02, sfw));
+            col *= 1.0 + sK * ((s1 - 0.5) * 0.3 + (s2 - 0.5) * 0.26);
+            col = mix(col, col * vec3(0.52, 0.48, 0.44), sK * smoothstep(0.76, 0.86, s3) * 0.6);
+          }
+        }
+        {
+          // moonlit ground (night, every tier; Low has no shadow pass): broad drifts of lighter and darker ground and a few cold glints, so the dark is not one wash
+          float gN = 1.0 - clamp(uSeaDomeI.w, 0.0, 1.0);
+          if (gN > 0.02) {
+            float mvv = rTri(vRPos, tw, 0.05) * 0.55 + rTri(vRPos, tw, 0.4) * 0.45;
+            float ncam = length(vRPos - cameraPosition);
+            col *= 1.0 + gN * (mvv - 0.5) * (1.05 + 0.5 * (1.0 - smoothstep(10.0, 60.0, ncam)));
+            col = mix(col, col * vec3(0.86, 0.95, 1.2) + vec3(0.004, 0.007, 0.012), gN * smoothstep(0.55, 0.72, rTri(vRPos, tw, 0.17)) * 0.5);
+          }
+        }
         // Damp shore and wet mud just above the water line
         float shore = 1.0 - smoothstep(0.0, 0.25, alt - uWaterY);
         col = mix(col, vec3(0.20, 0.19, 0.14), shore * 0.6);
@@ -502,6 +544,16 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           vec3 grad = vec3(RH(vRPos + vec3(e, 0.0, 0.0)) - h0, RH(vRPos + vec3(0.0, e, 0.0)) - h0, RH(vRPos + vec3(0.0, 0.0, e)) - h0) / e;
           vec3 bump = -(grad - N * dot(grad, N)) * bk * 5.0;
           normal = normalize(normal + (viewMatrix * vec4(bump, 0.0)).xyz);
+          // eye-level relief on open ground (clods, ruts, tussock humps about a foot across), within a walker's reach only; the same fade as the albedo grain keeps it off the aerial views
+          float ek = (1.0 - smoothstep(5.0, 24.0, camD)) * (1.0 - smoothstep(0.045, 0.14, length(fwidth(vRPos.xz)))) * (1.0 - 0.8 * snow);
+          if (ek > 0.02) {
+            float e3 = 0.045;
+            #define RE(q) (rTriN(q, tw, 5.5) + 0.5 * rTriN(q, tw, 17.0))
+            float k0 = RE(vRPos);
+            vec3 gk = vec3(RE(vRPos + vec3(e3, 0.0, 0.0)) - k0, RE(vRPos + vec3(0.0, e3, 0.0)) - k0, RE(vRPos + vec3(0.0, 0.0, e3)) - k0) / e3;
+            vec3 b3 = -(gk - N * dot(gk, N)) * ek * 0.035;
+            normal = normalize(normal + (viewMatrix * vec4(b3, 0.0)).xyz);
+          }
           // rock face: strata ledges and chipped grain (finer than the grid above carries), near the camera only
           float rkn = rk * (1.0 - snow) * (1.0 - smoothstep(60.0, 260.0, camD));
           if (rkn > 0.02) {
@@ -524,7 +576,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           ${RUIN_FOG_POST}
         #endif`);
   };
-  mat.customProgramCacheKey = () => 'regional_terrain_v7_' + look.evergreen + (look.floor ? 'f' : '') + (look.kudzu ? 'k' : '');
+  mat.customProgramCacheKey = () => 'regional_terrain_v8_' + look.evergreen + (look.floor ? 'f' : '') + (look.kudzu ? 'k' : '');
   applyGroundSkyFill(mat); // r15 dusk
   return { mat, u };
 }

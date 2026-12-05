@@ -29,7 +29,7 @@ interface Parts { body: G[]; trim: G[]; glass: G[]; chrome: G[]; accent: G[]; li
 const parts = (): Parts => ({ body: [], trim: [], glass: [], chrome: [], accent: [], light: [] });
 
 const PAINT: Record<VehicleKind, number[]> = {
-  pickup: [0xc84a3a, 0x5b8fc4, 0xdedbd0, 0x9a9ea4, 0x86a85c],
+  pickup: [0xc84a3a, 0x5b8fc4, 0xb8b3a1, 0x9a9ea4, 0x86a85c],
   suv: [0x6f9a68, 0x5278b8, 0xe6e3da, 0x9ba0a6, 0xb85a4c],
   old_pickup: [0xdcc58a, 0x8fb39a, 0xc9603e, 0xece6cf],
   motorhome: [0xece8dc, 0xe0d7b6],
@@ -149,18 +149,19 @@ function trailer(p: Parts): void {
 }
 
 const matCache = new Map<number, THREE.MeshStandardMaterial>();
-const paint = (c: number) => { let m = matCache.get(c); if (!m) { m = new THREE.MeshStandardMaterial({ color: new THREE.Color(c).multiplyScalar(1 - 0.5 * _vehNight.n), roughness: 0.5, metalness: 0.06, emissive: new THREE.Color(c).multiplyScalar(0.14), emissiveIntensity: _vehNight.k }); matCache.set(c, m); } return m; };
-const _vehNight = { k: 1, n: 0 };
+const paint = (c: number) => { let m = matCache.get(c); if (!m) { m = new THREE.MeshStandardMaterial({ color: new THREE.Color(c).multiplyScalar((1 - 0.5 * _vehNight.n) * (1 - 0.42 * _vehNight.a)), roughness: 0.5, metalness: 0.06, emissive: new THREE.Color(c).multiplyScalar(0.14 * (1 - 0.45 * new THREE.Color(c).getHSL({ h: 0, s: 0, l: 0 }).l)), emissiveIntensity: _vehNight.k * (1 - 0.7 * _vehNight.a) }); matCache.set(c, m); } return m; };
+const _vehNight = { k: 1, n: 0, a: 0 };
 /**
  * The paint's self-glow (a daytime lift so shaded flanks keep their color) fades with the dark: left constant, a pale truck read bright gray-white all night.
  * `night` 0 (day) to 1 (full dark). The pale paints also go a touch bluer and darker under moonlight (the same factor tints the material color).
  */
-export function setVehicleNight(night: number): void {
-  const n = Math.max(0, Math.min(1, night)), k = 1 - 0.92 * n;
-  if (Math.abs(k - _vehNight.k) < 0.01) return;
-  _vehNight.k = k; _vehNight.n = n;
+export function setVehicleNight(night: number, ash = 0): void {
+  const n = Math.max(0, Math.min(1, night)), k = 1 - 0.92 * n, a = Math.max(0, Math.min(1, ash));
+  if (Math.abs(k - _vehNight.k) < 0.01 && Math.abs(a - _vehNight.a) < 0.02) return;
+  _vehNight.k = k; _vehNight.n = n; _vehNight.a = a;
   // a pale paint under the moon's cool light still read as the brightest thing in the yard: the albedo itself eases down to about half by full dark
-  for (const [hex, m] of matCache) { m.emissiveIntensity = k; m.color.setHex(hex).multiplyScalar(1 - 0.5 * n); }
+  // (ash: smoke and fallout over the place dull the paint and cut its daytime self-glow, so a pale truck is not the one bright thing in a burned yard)
+  for (const [hex, m] of matCache) { m.emissiveIntensity = k * (1 - 0.7 * a); m.color.setHex(hex).multiplyScalar((1 - 0.5 * n) * (1 - 0.42 * a)); }
   for (const m of [_trim, _chrome]) if (m) m.color.setHex(m === _trim ? 0x34363a : 0xb8bcc0).multiplyScalar(1 - 0.35 * n);
 }
 let _trim: THREE.MeshStandardMaterial | null = null, _chrome: THREE.MeshStandardMaterial | null = null, _light: THREE.MeshStandardMaterial | null = null;

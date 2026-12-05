@@ -85,7 +85,7 @@ export class FireFront {
       const p = new THREE.Points(g, m); p.frustumCulled = false; p.renderOrder = 8; this.group.add(p); return p;
     };
     // the smoke is drawn first and normally blended (it darkens the sky behind the fire); the flame points are additive on top of it
-    this.smoke = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ map: this.tex, size: 26, sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 0.5, depthWrite: false, fog: false }));
+    this.smoke = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ map: this.tex, size: 26, sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 0.6, depthWrite: false, fog: false }));
     this.smoke.frustumCulled = false; this.smoke.renderOrder = 7; this.group.add(this.smoke);
     this.glow = mk(13, 0.6);
     this.flame = mk(5, 1);
@@ -121,8 +121,9 @@ export class FireFront {
     for (let i = 0; i < m; i++) {
       const q = this.puffs[i], sway = Math.sin(time * 0.35 + i * 1.7) * 0.5 * q.shade;
       sp.setXYZ(i, q.x + sway, ground(q.x, q.z) + q.rise, q.z);
-      const base = (0.12 + 0.2 * q.shade) * dayK * (0.55 + 0.45 * level), under = (1 - q.shade) * (1 - q.shade) * (0.12 + night * 0.3) * level;
-      sc.setXYZ(i, base * 1.04 + under, base * 0.97 + under * 0.4, base * 0.9);
+      // (contrast: a char-black foot climbing to sun-lit grey-tan crowns, each puff a little lighter or darker than its neighbours, so the column has billows against the sky)
+      const lump = 0.7 + 0.6 * (0.5 + 0.5 * Math.sin(i * 12.9898 + q.x * 0.37)), base = (0.045 + 0.5 * q.shade * q.shade) * lump * dayK * (0.55 + 0.45 * level), under = (1 - q.shade) * (1 - q.shade) * (0.12 + night * 0.3) * level;
+      sc.setXYZ(i, base * 1.1 + under, base * 0.98 + under * 0.4, base * 0.84);
     }
     sp.needsUpdate = true; sc.needsUpdate = true; this.smoke.geometry.setDrawRange(0, m);
   }
