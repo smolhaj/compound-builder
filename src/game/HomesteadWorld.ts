@@ -3766,6 +3766,8 @@ export function scaleFigure(x: number, z: number, y = 0): THREE.Group {
 }
 
 const LIME = new THREE.MeshBasicMaterial({ color: 0xece8d8, transparent: true, opacity: 0.85, depthWrite: false });
+/** The staked footprint: lines (vertex alpha 0.9) and a faint filled pad (alpha 0.26) in ONE mesh, so a staked piece still costs one draw call and reads from the air. */
+const LIME_FILL = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, depthWrite: false });
 /** Lime lines round a footprint (local coordinates), about 25 cm wide, just above the ground. */
 function planMark(def: KitPieceDef, ground?: (lx: number, lz: number) => number): THREE.Group {
   const g = new THREE.Group();
@@ -3786,20 +3788,31 @@ function planMark(def: KitPieceDef, ground?: (lx: number, lz: number) => number)
   // the four sides as ribbons laid on the ground (a vertex every half unit at the ground's height there, in the group's own frame): on a slope a flat
   // strip would hang in the air on one side and sink into the hill on the other
   const hx = def.cellsX * CELL / 2, hz = def.cellsZ * CELL / 2, w = 0.04, lift = 0.012, gr = ground ?? (() => 0);
-  const pos: number[] = [], idx: number[] = [];
+  const pos: number[] = [], idx: number[] = [], col: number[] = [];
+  const LINE = [0.93, 0.91, 0.84, 0.9], FILL = [0.78, 0.9, 0.55, 0.26];
+  // the filled pad first (a coarse grid at the ground's height, half a unit apart), then the lines over it
+  {
+    const nx = Math.max(1, Math.ceil(2 * hx / 0.5)), nz = Math.max(1, Math.ceil(2 * hz / 0.5));
+    for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
+      const x = -hx + 2 * hx * i / nx, z = -hz + 2 * hz * j / nz;
+      pos.push(x, gr(x, z) + lift * 0.6, z); col.push(...FILL);
+      if (i > 0 && j > 0) { const a = j * (nx + 1) + i; idx.push(a - nx - 2, a - 1, a - nx - 1, a - nx - 1, a - 1, a); }
+    }
+  }
   const side = (x0: number, z0: number, x1: number, z1: number): void => {
     const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(len / 0.5)), nx = -(z1 - z0) / len * w / 2, nz = (x1 - x0) / len * w / 2;
     for (let i = 0; i <= n; i++) {
       const x = x0 + (x1 - x0) * i / n, z = z0 + (z1 - z0) * i / n, base = pos.length / 3;
-      pos.push(x - nx, gr(x - nx, z - nz) + lift, z - nz, x + nx, gr(x + nx, z + nz) + lift, z + nz);
+      pos.push(x - nx, gr(x - nx, z - nz) + lift, z - nz, x + nx, gr(x + nx, z + nz) + lift, z + nz); col.push(...LINE, ...LINE);
       if (i > 0) idx.push(base - 2, base - 1, base, base - 1, base + 1, base);
     }
   };
   side(-hx - w / 2, -hz, hx + w / 2, -hz); side(hx + w / 2, hz, -hx - w / 2, hz); side(-hx, hz - w / 2, -hx, -hz + w / 2); side(hx, -hz + w / 2, hx, hz - w / 2);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
   geo.setIndex(idx);
-  const m = new THREE.Mesh(geo, LIME);
+  const m = new THREE.Mesh(geo, LIME_FILL);
   m.renderOrder = 1;
   g.add(m);
   return g;

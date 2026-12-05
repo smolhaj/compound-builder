@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useGameStore } from '../store/gameStore';
 import { useWorldStore } from '../store/worldStore';
 import { newGame, NEW_GAME_START } from '../sim/state';
@@ -88,6 +88,19 @@ function stormList(r: RegionDef): string {
   return (Object.entries(r.storms) as Array<[StormKind, number]>).sort((a, b) => b[1] * (len[b[0]] ?? 90) - a[1] * (len[a[0]] ?? 90)).slice(0, 3).map(([k]) => STORM_NAME[k]).join(', ');
 }
 
+/** The setup body: scrolls, and shows a fade with "Scroll for more" at the foot while something is below the fold (the fourth row of regions sat cut off with no cue). */
+function ScrollBody({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null), [more, setMore] = useState(false);
+  const check = () => { const e = ref.current; if (e) setMore(e.scrollHeight - e.scrollTop - e.clientHeight > 12); };
+  useEffect(() => { check(); const e = ref.current; if (!e) return; const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(check) : null; ro?.observe(e); if (e.firstElementChild) ro?.observe(e.firstElementChild); return () => ro?.disconnect(); });
+  return (
+    <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+      <div ref={ref} data-testid="setup-scroll" onScroll={check} style={{ padding: '4px 24px 16px', overflowY: 'auto', flex: 1 }}>{children}</div>
+      {more && <div data-testid="setup-scroll-cue" aria-hidden style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 44, pointerEvents: 'none', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', paddingBottom: 4, background: `linear-gradient(to bottom, transparent, ${C.bg} 85%)`, color: C.dim, fontSize: 12 }}>Scroll for more &#9662;</div>}
+    </div>
+  );
+}
+
 /** New game, in three steps: the region, the land (what you want, then the listings), the family and how it plays. */
 export function SetupScreen() {
   const g = useGameStore();
@@ -166,7 +179,7 @@ export function SetupScreen() {
         </div>
 
         {/* body */}
-        <div key={step} style={{ padding: '4px 24px 16px', overflowY: 'auto', flex: 1 }}>   {/* (keyed by step: each step opens at its top) */}
+        <ScrollBody key={step}>   {/* (keyed by step: each step opens at its top) */}
           {step === 0 && <>
             <H>Where to look for land</H>
             <div data-testid="setup-hint-1" style={{ fontSize: 12.5, color: C.dim, marginBottom: 8 }}>Step 1 of 3. The region sets the weather, the storms and what land costs. You can buy more land nearby later.</div>
@@ -356,7 +369,7 @@ export function SetupScreen() {
               </>}
             </div>
           </>}
-        </div>
+        </ScrollBody>
 
         {/* footer: the choice so far and the way on */}
         <div style={{ padding: '12px 24px', borderTop: `1px solid ${C.line}`, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>

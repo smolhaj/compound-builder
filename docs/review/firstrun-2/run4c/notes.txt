@@ -1,0 +1,6 @@
+[7s] listings: 6
+[7s] lot: 5 acres | $59,500 | Badger Road parcel · $11,900/acre | Water | Dry (creek on the neighbor's) | Well | 118 ft | Groundwater | Good | Timber | Some | Soil | Fair | Town | 7 mi | back of the place | county road | 467 ft | 102 ft | Ground | Hillside, 5,217 ft | Relief | 138 ft from low to high · slopes
+[26s] shot docs/review/firstrun-2/run4c/01-view-popover.png
+[29s] shot docs/review/firstrun-2/run4c/02-exposed-hover.png
+[31s] shot docs/review/firstrun-2/run4c/03-exposed-card.png
+[33s] shot docs/review/firstrun-2/run4c/04-recap.png

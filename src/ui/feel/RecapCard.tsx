@@ -31,7 +31,7 @@ export function RecapCard() {
       {row('Cash', <b style={{ color: '#cfe0a8' }}>{usd(r.money)}</b>)}
       {row('Family', <span style={{ color: TONE[r.familyTone] }}>{r.family}</span>)}
       {row('In progress', r.inProgress.length ? <div>{r.inProgress.map(x => <div key={x}>{x}</div>)}</div> : <span style={{ color: DIM }}>Nothing under way</span>)}
-      {row('Next steps', r.nextSteps.length ? <ol style={{ margin: 0, paddingLeft: 18 }}>{r.nextSteps.map(x => <li key={x.title}><b>{x.title}</b>{x.why ? <span style={{ color: DIM }}>: {x.why}</span> : null}</li>)}</ol> : <span style={{ color: DIM }}>Nothing pressing</span>)}
+      {row('Next steps', r.nextSteps.length ? <ol style={{ margin: 0, paddingLeft: 18 }}>{r.nextSteps.map(x => <li key={x.title} style={{ marginBottom: 3 }}><b>{x.title}</b>{x.why ? <span style={{ color: DIM }}>: {x.why}</span> : null}</li>)}</ol> : <span style={{ color: DIM }}>Nothing pressing</span>)}
       {row('Coming up', r.threat ? <span style={{ color: TONE[r.threat.tone] }}>{r.threat.text}</span> : <span style={{ color: DIM }}>No threat on the clock</span>)}
       <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 12 }}>
         <button style={btn()} onClick={close}>Stay paused</button>
