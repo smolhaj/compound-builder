@@ -1,0 +1,134 @@
+[1s] load frame 0: COMPOUND BUILDER
+[2s] load frame 1: COMPOUND BUILDER
+[3s] load frame 2: COMPOUND BUILDER | Surveying the land… | Compound Builder | Build a home, feed your family and get ready for the day everything changes. | New game
+[35s] load frame 3: Compound Builder | Build a home, feed your family and get ready for the day everything changes. | New game
+[76s] title(real) Compound Builder | Build a home, feed your family and get ready for the day everything changes. | New game
+[79s] TITLE buttons: New game
+[104s] shot docs/review/firstrun-2/run1/01-title.png
+[107s] shot docs/review/firstrun-2/run1/02-wiz1-region.png
+[107s] WIZ1: Compound Builder | 1. Region | 2. Land | 3. Family & play | Build the place you'd want when everything falls apart. Then find out if you were right. | WHERE TO LOOK FOR LAND | Step 1 of 3. The region sets the weather, the storms and what land costs. You can buy more land nearby later. | Mountain West | Idaho, Montana, Wyoming, Utah | Dry benches under the range, ponderosa and fir in the draws, long cold winters and a short season. | $2,500 to $14,000/acre · cold winters | Where | Idaho, Montana, Wyoming, Utah | Frost-free | May to Sep | Zone | 4b–5b · 123 days | Winter | Cold · lows 12°F · 55 in of snow | Summer | highs 86°F · 16 in of rain a year | Storms | blizzards, wildfire, hail | Appalachia | Tennessee, Kentucky, West Virginia, western North Carolina | Steep wooded hollows, a creek in every bottom, springs in the hillsides. Mild winters, wet, and a long season. | $3,500 to $12,500/acre · mild winters | Desert Southwest | Arizona, New Mexico | Cheap land, big sky, mesas and dry washes. Water is everything: deep wells, rare springs, flash floods. | $900 to $4,600/acre · mild wint
+[107s] ISSUE: 1280x800 wiz1: OFF Limestone hills, live oak and cedar, spring-fed rivers lined with cypr [249,778,234x68]
+[107s] ISSUE: 1280x800 wiz1: OFF $5,100 to $25,200/acre · short, mild winters [249,850,234x14]
+[107s] ISSUE: 1280x800 wiz1: OFF Rolling woodlots and old dairy farms on the edge of a mill town: close [523,778,234x68]
+[107s] ISSUE: 1280x800 wiz1: OFF $5,300 to $27,300/acre · mild winters [523,850,234x14]
+[107s] WIZ1 buttons: 1. Region / 2. Land / 3. Family & play / Mountain West Idaho, Montana, Wyoming, Utah Dry benches under the range, ponderosa and fir in the draws, long cold winters and a short season. $2,500 to $14,000/acre · cold winters Where Idaho, Montana, Wyoming, Utah Frost-free May to Sep Zone 4b–5b · 123 days Winter Cold · lows 12°F · 55 in of snow Summer highs 86°F · 16 in of rain a year Storms blizzards, wildfire, hail / Appalachia Tennessee, Kentucky, West Virginia, western North Carolina Steep wooded hollows, a creek in every bottom, springs in the hillsides. Mild winters, wet, and a long season. $3,500 to $12,500/acre · mild winters / Desert Southwest Arizona, New Mexico Cheap land, big sky, mesas and dry washes. Water is everything: deep wells, rare springs, flash floods. $900 to $4,600/acre · mild winters / North Woods northern Minnesota, the Upper Peninsula Thick spruce and fir, birch, lakes and bogs, moose. Cheap land and bitter winters; a short season and a lot of firewood. $2,200 to $11,800/acre · bitter winters / Great Plains Kansas, Nebraska, the Dakotas Open grass to the horizon, a creek lined with cottonwoods, deep soil. Hard winters, hail and tornado country. $2,500 to $11,200/acre · cold winters / Pacific Northwest western Oregon and Washington Big firs and cedars, ferns, rain all winter. Expensive land, mild winters, salmon in the rivers, and the Cascadia fault. $7,600 to $42,000/acre · mild winters / Upper Midwest Wisconsin, Michigan Rolling farm country, hardwood woodlots, kettle lakes. Good soil and water, cold snowy winters. $4,700 to $24,300/acre · cold winters / New England Vermont, New Hampshire, western Maine Stony hill farms gone back to woods, stone walls through the maple woods, brooks and old capes. Snowy winters, mud season, and expensive land. $5,000 to $24,300/acre · cold winters / Ozarks southern Missouri, northern Arkansas Oak-and-pine ridges, clear spring-fed rivers, chert in the fields and caves under them. Cheap land, few codes, ice storms and tornadoes. $2,700 to $13,200/acre · mild winters / Texas Hill Country the Edwards Plateau west of Austin Limestone hills, live oak and cedar, spring-fed rivers lined with cypress. Long hot summers, a short mild winter, drought and flash floods. $5,100 to $25,200/acre · short, mild winters / Rust Belt edge eastern Ohio, western Pennsylvania Rolling woodlots and old dairy farms on the edge of a mill town: close to stores and jobs, cheap old houses, and a lot of neighbors. $5,300 to $27,300/acre · mild winters / Next
+[111s] shot docs/review/firstrun-2/run1/03-wiz2-land.png
+[111s] WIZ2: Compound Builder | 1. Region | 2. Land | 3. Family & play | Build the place you'd want when everything falls apart. Then find out if you were right. | HOW THE FAMILY WILL LIVE | Step 2 of 3. Pick how the family lives (it sets your savings), then scroll down to choose a parcel from the listings. The land and the house on it come out of those savings. | Full-time, with jobs | They sold the town house and live on the place. Both still work in town on weekdays. | $450k to $1.1M to spend · two wages | This family: $602,000 | Financially independent | No nine-to-five: they live on the place full time on savings and investment income. | $1.0M to $2.0M to spend · investment income | Weekend getaway | They keep the town house and both jobs and drive up Friday night to Sunday afternoon, on holidays and on vacations. The place stands empty the rest of the week. When the warning signs grow, they decide whether to move in for good. | $400k to $750k to spend · two wages | OR START RICH (OPTIONAL, SANDBOX-LIKE) | Founder | RICH START | about $25M to spend | The family sold a company. Sandbox-like: 
+[111s] ISSUE: 1280x800 wiz2: OFF Water [249,808,72x14]
+[111s] ISSUE: 1280x800 wiz2: OFF Creek runs through [331,808,152x14]
+[111s] ISSUE: 1280x800 wiz2: OFF Well [249,825,72x14]
+[111s] ISSUE: 1280x800 wiz2: OFF 154 ft [331,825,152x14]
+[111s] ISSUE: 1280x800 wiz2: OFF Groundwater [249,842,72x14]
+[111s] ISSUE: 1280x800 wiz2: OFF Arsenic: treat it [331,842,152x14]
+[111s] ISSUE: 1280x800 wiz2: OFF Timber [249,859,72x14]
+[111s] ISSUE: 1280x800 wiz2: OFF Some [331,859,152x14]
+[111s] ISSUE: 1280x800 wiz2: OFF Soil [249,876,72x14]
+[111s] ISSUE: 1280x800 wiz2: OFF Deep [331,876,152x14]
+[111s] ISSUE: 1280x800 wiz2: OFF Town [249,893,72x14]
+[111s] ISSUE: 1280x800 wiz2: OFF 11 mi [331,893,152x14]
+[114s] shot docs/review/firstrun-2/run1/04-wiz3-family.png
+[114s] WIZ3: Compound Builder | 1. Region | 2. Land | 3. Family & play | Build the place you'd want when everything falls apart. Then find out if you were right. | Step 3 of 3. Look over the family (a job sets each adult's skills and pay), pick how the game plays and how hard it is, then start. The clock begins paused. | HOW HARD | Difficulty | Cozy | Standard | Hardcore | The intended game. | THE FAMILY · TWO PARENTS, ONE KID | Shuffle jobs | Reroll family | Ruth Carver, 30 | Carpenter | Electrician | Plumber | Farmer / rancher | EMT / paramedic | Nurse | Police officer | Large-animal vet | Diesel mechanic | Welder / fabricator | Schoolteacher | Guard soldier | Remote developer | Truck driver | HVAC technician | Butcher / meat cutter | Forester / logger | Pharmacist | Accountant | Nursery hand | Game warden | Insurance agent | Dispatcher | Utility lineman | Equipment operator | ↻ | Paid $245/day | Sickness, medicines and long-term care; good pay. | medic 6 · teacher 4 | Tessa Carver, 30 | Carpenter | Electrician | Plumber | Farmer / rancher | EMT / paramedic | Nurse | Police officer | Large-anim
+[114s] WIZ3 buttons: 1. Region / 2. Land / 3. Family & play / Cozy / Standard / Hardcore / Shuffle jobs / Reroll family / ↻ / ↻ / ▸ EXTENDED FAMILY (OPTIONAL) 3 in town / ▸ 4 sources: Town house sold (after the mortgage), Savings… / Surprise 3 to 6 years of peace; you don't know what is coming. Watch the news, the prices, the neighbors. / Scenario You pick the disaster and the time to prepare. / Free build Nothing happens until you say so. Trigger any disaster from the side panel. / God Mode Free build with unlimited money. Marked as a sandbox run: the report card is not graded. / Back / Buy it and start
+[137s] shot docs/review/firstrun-2/run1/05-day0.png
+[137s] DAY0: Apr 12 | 06:00 | ❚❚ | 1× | 2× | 3× | 4× | All quiet | $552,045 | 2 days | 0 days | None | 6 | Mood 70 | WHAT TO DO NOW | ▴ | A roof for the family | No roof yet | Lay out a starter compound | It shows a plan for the roof, water and power with the cost first. Nothing is placed until you press Place all, and you can change the plan first. | ▲ Food for 2 days on the shelf | Open food shelf | Snooze 7 days | Fix the basics ($330) | Operational 0/5 | ○ Shelter | to do | ○ Water | to do | ○ Power | to do | ○ Food | to do | ○ Defense | to do | Run the place | Build | Projects | Supplies | Utilities | Land | People & world | Family | Outside | Protect | Defense | Records | Years | Board | Log | Welcome. The clock is paused: look around (drag to turn the view, wheel to zoom, right-drag to pan), then follow What to do now on the left, one step at a time. Press play when you are ready. | Tip 1 of 3 | Show me around | Start | ×
+[137s] ISSUE: 1280x800 day0: CLIP to do [183,349,1x1]
+[137s] ISSUE: 1280x800 day0: CLIP to do [245,349,1x1]
+[137s] ISSUE: 1280x800 day0: CLIP to do [310,349,1x1]
+[137s] ISSUE: 1280x800 day0: CLIP to do [78,371,1x1]
+[137s] ISSUE: 1280x800 day0: CLIP to do [154,371,1x1]
+[137s] DAY0 buttons: ❚❚ / 1× / 2× / 3× / 4× / All quiet / $552,045 / 2 days / 0 days / None / 6 / Mood 70 / Menu / Threat: All quiet / Threat: All quiet / Checking balance: $552,045 / Checking balance: $552,045 / Food: 2 days / Food: 2 days / Water: 0 days / Water: 0 days / Power: None / Power: None / Needs you: 6 / Needs you: 6 / Mood and fuel: Mood 70 / Mood and fuel: Mood 70 / WHAT TO DO NOW ▴ / Lay out a starter compound / Open food shelf / Snooze 7 days / Fix the basics ($330) / ○ Shelter to do / ○ Water to do / ○ Power to do / ○ Food to do / ○ Defense to do / Build / Projects / Supplies / Utilities / Land / Family / Outside / Defense / Years / Board / Log / Walls / Cutaway / X-ray / Underground / Diorama / Walk / Fly / Tour / View settings / Hide panels (H) / Show me around / Start / ×
+[137s] speed at start 0
+[140s] shot docs/review/firstrun-2/run1/06-tip2.png
+[140s] TIP2: Apr 12 | 06:00 | ❚❚ | 1× | 2× | 3× | 4× | All quiet | $552,045 | 2 days | 0 days | None | 6 | Mood 70 | WHAT TO DO NOW | ▴ | A roof for the family | No roof yet | Lay out a starter compound | It shows a plan for the roof, water and power with the cost first. Nothing is placed until you press Place all, and you can change the plan first. | ▲ Food for 2 days on the shelf | Open food shelf | Snooze 7 days | Fix the basics ($330) | Operational 0/5 | ○ Shelter | to do | ○ Water | to do | ○ Power | to do | ○ Food | to do | ○ Defense | to do | Run the place | Build | Projects | Supplies | Utilities | Land | People & world | Family | Outside | Protect | Defense | Records | Years | Board | Log | The top bar is the clock and speed, then the vitals: threat, cash, food days, water days, power, things that need you, mood and fuel. Hover a chip to read it, click it to open it. Space pauses and plays. | Tip 2 of 3 | Back | Next | Start | ×
+[143s] shot docs/review/firstrun-2/run1/07-tip3.png
+[143s] TIP3: Apr 12 | 06:00 | ❚❚ | 1× | 2× | 3× | 4× | All quiet | $552,045 | 2 days | 0 days | None | 6 | Mood 70 | WHAT TO DO NOW | ▴ | A roof for the family | No roof yet | Lay out a starter compound | It shows a plan for the roof, water and power with the cost first. Nothing is placed until you press Place all, and you can change the plan first. | ▲ Food for 2 days on the shelf | Open food shelf | Snooze 7 days | Fix the basics ($330) | Operational 0/5 | ○ Shelter | to do | ○ Water | to do | ○ Power | to do | ○ Food | to do | ○ Defense | to do | Run the place | Build | Projects | Supplies | Utilities | Land | People & world | Family | Outside | Protect | Defense | Records | Years | Board | Log | The bottom bar opens the panels. Build (B) stakes a house, well or wall. Supplies (S) is the food shelf and your orders. Land (L) is parcels, fences and boundaries. Field Guide (I) explains everything (press ? from anywhere). | Tip 3 of 3 | Back | Start | ×
+[143s] primary count 1
+[148s] shot docs/review/firstrun-2/run1/08-starter-proposal.png
+[148s] STARTER: Apr 12 | 06:00 | ❚❚ | 1× | 2× | 3× | 4× | All quiet | $552,045 | 2 days | 0 days | None | 6 | Mood 70 | WHAT TO DO NOW | ▴ | A roof for the family | No roof yet | Lay out a starter compound | It shows a plan for the roof, water and power with the cost first. Nothing is placed until you press Place all, and you can change the plan first. | ▲ Food for 2 days on the shelf | Open food shelf | Snooze 7 days | Fix the basics ($330) | Operational 0/5 | ○ Shelter | to do | ○ Water | to do | ○ Power | to do | ○ Food | to do | ○ Defense | to do | Run the place | Build | Projects | Supplies | Utilities | Land | People & world | Family | Outside | Protect | Defense | Records | Years | Board | Log | Build | B | ✕ | Starter compound | ghosts on the map | 7 pieces · ~$117,385 · 2,040 h · permits $3,250 · 1 later | Cottage | ~$48,235 | × | Drilled well & pump house | ~$18,575 | × | Outhouse | ~$7,525 | × | Solar array | ~$9,055 | × | Battery & inverter shed | ~$13,645 | × | Kitchen garden | ~$4,455 | × | Root cellar | ~$15,895 | × | Game fence around the yard · later | ~$8,765 | × | Place all | One 
+[148s] ISSUE: 1280x800 starter: CLIP to do [183,349,1x1]
+[148s] ISSUE: 1280x800 starter: CLIP to do [245,349,1x1]
+[148s] ISSUE: 1280x800 starter: CLIP to do [310,349,1x1]
+[148s] ISSUE: 1280x800 starter: CLIP to do [78,371,1x1]
+[148s] ISSUE: 1280x800 starter: CLIP to do [154,371,1x1]
+[148s] ISSUE: 1280x800 starter: CLIP no roof over the family yet: a modular home (~$64,585, 3 beds; a crew  [952,542,202x31]
+[148s] ISSUE: 1280x800 starter: OFF Log house [952,800,199x16]
+[148s] ISSUE: 1280x800 starter: OFF 3200 h · 21-day review [952,817,199x16]
+[148s] ISSUE: 1280x800 starter: OFF $78,275 [1168,799,72x18]
+[148s] ISSUE: 1280x800 starter: OFF Permit $4,000 [1159,819,81x15]
+[148s] ISSUE: 1280x800 starter: OFF Cottage [952,855,199x16]
+[148s] ISSUE: 1280x800 starter: OFF 900 h · 21-day review [952,872,199x16]
+[154s] shot docs/review/firstrun-2/run1/09-placed.png
+[154s] PLACED: Apr 12 | 06:00 | ❚❚ | 1× | 2× | 3× | 4× | All quiet | $548,795 | 2 days | 0 days | None | 7 | Mood 70 | WHAT TO DO NOW | ▴ | A bed for everyone | Home going up | Order what the plans need (~$113,685) | ▲ Food for 2 days on the shelf | Open food shelf | Snooze 7 days | The cottage permit has 21 days left: pay to rush it | Rush the cottage permit ($4,000, 11 days) | Fix the basics ($479) | Operational 0/5 | ○ Shelter | to do | ○ Water | to do | ○ Power | to do | ○ Food | to do | ○ Defense | to do | +1 more in the Build and Board panels | Run the place | Build | Projects | Supplies | Utilities | Land | People & world | Family | Outside | Protect | Defense | Records | Years | Board | Log | Build | B | ✕ | Staked 7 pieces. Work starts when materials arrive (Projects tab). | Order what the plans need (~$114k, leaves $435k) | Fix the basics ($479) | ⌕ | Tools | Suggested 0 | Shelter | Work | Food | Water | Power | Defense | Bunker | Enclosure | Walls | Lines | SHELTER | Timber cabin | 1400 h · 21-day review | $47,075 | Permit $2,500 | Log house | 3200 h · 21-day review | $78,275 | Permit $4
+[154s] ISSUE: 1280x800 placed: CLIP to do [183,362,1x1]
+[154s] ISSUE: 1280x800 placed: CLIP to do [245,362,1x1]
+[154s] ISSUE: 1280x800 placed: CLIP to do [310,362,1x1]
+[154s] ISSUE: 1280x800 placed: CLIP to do [78,384,1x1]
+[154s] ISSUE: 1280x800 placed: CLIP to do [154,384,1x1]
+[154s] ISSUE: 1280x800 placed: OFF WORK [899,814,348x15]
+[154s] ISSUE: 1280x800 placed: OFF Workshop & garage [952,843,208x16]
+[154s] ISSUE: 1280x800 placed: OFF 1000 h · 7-day review [952,860,208x16]
+[154s] ISSUE: 1280x800 placed: OFF $46,395 [1168,842,72x18]
+[154s] ISSUE: 1280x800 placed: OFF Permit $900 [1170,862,70x15]
+[154s] ISSUE: 1280x800 placed: OFF Forge [952,898,209x16]
+[154s] ISSUE: 1280x800 placed: OFF 75 h · 7-day review [952,915,209x16]
+[155s] Space -> speed 1
+[157s] shot docs/review/firstrun-2/run1/10-space1.png
+[158s] Space again -> speed 0
+[162s] shot docs/review/firstrun-2/run1/11-running.png
+[162s] RUNNING: Apr 12 | 07:19 | ❚❚ | 1× | 2× | 3× | 4× | All quiet | $548,817 | 2 days | 0 days | None | 7 | Mood 70 | WHAT TO DO NOW | ▴ | A bed for everyone | Home going up | Order what the plans need (~$113,685) | ▲ Food for 2 days on the shelf | Open food shelf | Snooze 7 days | The cottage permit has 21 days left: pay to rush it | Rush the cottage permit ($4,000, 11 days) | Fix the basics ($479) | Operational 0/5 | ○ Shelter | to do | ○ Water | to do | ○ Power | to do | ○ Food | to do | ○ Defense | to do | +1 more in the Build and Board panels | Run the place | Build | Projects | Supplies | Utilities | Land | People & world | Family | Outside | Protect | Defense | Records | Years | Board | Log | Build | B | ✕ | Staked 7 pieces. Work starts when materials arrive (Projects tab). | Order what the plans need (~$114k, leaves $435k) | Fix the basics ($479) | ⌕ | Tools | Suggested 0 | Shelter | Work | Food | Water | Power | Defense | Bunker | Enclosure | Walls | Lines | SHELTER | Timber cabin | 1400 h · 21-day review | $47,075 | Permit $2,500 | Log house | 3200 h · 21-day review | $78,275 | Permit $4
+[162s] ISSUE: 1280x800 running: CLIP to do [183,362,1x1]
+[162s] ISSUE: 1280x800 running: CLIP to do [245,362,1x1]
+[162s] ISSUE: 1280x800 running: CLIP to do [310,362,1x1]
+[162s] ISSUE: 1280x800 running: CLIP to do [78,384,1x1]
+[162s] ISSUE: 1280x800 running: CLIP to do [154,384,1x1]
+[162s] ISSUE: 1280x800 running: OFF WORK [899,814,348x15]
+[162s] ISSUE: 1280x800 running: OFF Workshop & garage [952,843,208x16]
+[162s] ISSUE: 1280x800 running: OFF 1000 h · 7-day review [952,860,208x16]
+[162s] ISSUE: 1280x800 running: OFF $46,395 [1168,842,72x18]
+[162s] ISSUE: 1280x800 running: OFF Permit $900 [1170,862,70x15]
+[162s] ISSUE: 1280x800 running: OFF Forge [952,898,209x16]
+[162s] ISSUE: 1280x800 running: OFF 75 h · 7-day review [952,915,209x16]
+[162s] key Escape: Apr 12 | 07:33 | ❚❚ | 1× | 2× | 3× | 4× | All quiet | $548,830 | 2 days | 0 days | None | 7 | Mood 70 | WHAT TO DO NOW | ▴ | A bed for everyone | Home going up | Order what the plans need (~$113,685) | ▲ Food for 2 days on the shelf | Open food shelf
+[164s] shot docs/review/firstrun-2/run1/12-key-Escape.png
+[165s] key h: Apr 12 | 08:04 | ❚❚ | 1× | 2× | 3× | 4× | All quiet | $548,856 | 2 days | 0 days | None | 7 | Mood 70 | Panels
+[167s] shot docs/review/firstrun-2/run1/13-key-h.png
+[168s] key ?: Apr 12 | 08:35 | ❚❚ | 1× | 2× | 3× | 4× | All quiet | $548,882 | 2 days | 0 days | None | 7 | Mood 70 | Panels
+[170s] shot docs/review/firstrun-2/run1/14-key-qmark.png
+[175s] key F1: Apr 12 | 09:08 | ❚❚ | 1× | 2× | 3× | 4× | All quiet | $548,908 | 2 days | 0 days | None | 7 | Mood 70 | Panels
+[177s] shot docs/review/firstrun-2/run1/15-key-F1.png
+[178s] key i: Apr 12 | 09:39 | ❚❚ | 1× | 2× | 3× | 4× | All quiet | $548,934 | 2 days | 0 days | None | 7 | Mood 70 | Panels
+[180s] shot docs/review/firstrun-2/run1/16-key-i.png
+[180s] ALL BUTTONS: ❚❚ / 1× / 2× / 3× / 4× / All quiet / $548,947 / 2 days / 0 days / None / 7 / Mood 70 / Menu / Threat: All quiet / Threat: All quiet / Checking balance: $548,947 / Checking balance: $548,947 / Food: 2 days / Food: 2 days / Water: 0 days / Water: 0 days / Power: None / Power: None / Needs you: 7 / Needs you: 7 / Mood and fuel: Mood 70 / Mood and fuel: Mood 70 / Walls / Cutaway / X-ray / Underground / Diorama / Walk / Fly / Tour / View settings / Panels
+[183s] shot docs/review/firstrun-2/run1/17-menu.png
+[183s] MENU: Apr 12 | 10:35 | ❚❚ | 1× | 2× | 3× | 4× | All quiet | $548,986 | 2 days | 0 days | None | 7 | Mood 70 | Compound board | Field Guide | Shop & money | New game | SAVE | Save now | Saved 31 sec ago. The game also saves about every minute while it runs. | Export | Import | SETTINGS | Layout | New (layout A) | Classic | UI size | 100% | Alt+L switches layout. UI size scales the bars and the drawer. | Panels
+[183s] MENU buttons: ❚❚ / 1× / 2× / 3× / 4× / All quiet / $548,986 / 2 days / 0 days / None / 7 / Mood 70 / Menu / Compound board / Field Guide / Shop & money / New game / Save now / Export / Import / Threat: All quiet / Threat: All quiet / Checking balance: $548,986 / Checking balance: $548,986 / Food: 2 days / Food: 2 days / Water: 0 days / Water: 0 days / Power: None / Power: None / Needs you: 7 / Needs you: 7 / Mood and fuel: Mood 70 / Mood and fuel: Mood 70 / Walls / Cutaway / X-ray / Underground / Diorama / Walk / Fly / Tour / View settings / Panels
+[184s] day 0 $548986 alive 3/3 peace
+[185s] day 60 $560356 alive 3/3 peace
+[185s] day 120 $570260 alive 3/3 peace
+[190s] shot docs/review/firstrun-2/run1/18-gate-card.png
+[190s] GATE: Sep 9 | 11:21 | ❚❚ | 1× | 2× | 3× | 4× | ✕ | Exposed 18 | $575,933 | ▲ | 2 days | ▲ | 0 days | ▲ | None | ✕ | 7 | ▲ | Mood 58 · fuel 10 d | Mood and fuel | ▲ Mood 58 · fuel 10 d | 58 of 100 | Fuel: 10 days. 18 gal in cans and tanks at a day's driving (1.7 gal a day). | Fuel shelf | Panels | NEIGHBORS AT THE DOOR | The Running Horses ask for shelter | Their house burned in the night. They are standing in your drive with what they could carry. | 4 of them: Marty, 60; Jo, 58; Lorna, 58; Viola, 59. They know their gear. | Neighbors, nothing more. They hardly know you. | They carry: 6 cans of food, 1 med, 2 cans of fuel. | They would stay about 45 days. Their farm stays theirs. | 4 more to feed: about 9,600 Calories a day. | They would sleep: 1 in a tent, 3 with nowhere to sleep. more | Food on hand for 3: 2 days; with the 4 of them, 1 day. more | Food if they join: 2 days for 7 people. Taking them in now means going hungry. | Open the house | They come in out of it and stay until it has passed. Their own place stays theirs, and they will not forget it. | Send them on | The gate stays shu
+[190s] GATE buttons: ❚❚ / 1× / 2× / 3× / 4× / ✕ Exposed 18 / $575,933 / ▲ 2 days / ▲ 0 days / ▲ None / ✕ 7 / ▲ Mood 58 · fuel 10 d / Fuel shelf / Menu / Threat: Exposed 18, critical / Threat: Exposed 18, critical / Checking balance: $575,933 / Checking balance: $575,933 / Food: 2 days, needs attention / Food: 2 days, needs attention / Water: 0 days, needs attention / Water: 0 days, needs attention / Power: None, needs attention / Power: None, needs attention / Needs you: 7, critical / Needs you: 7, critical / Mood and fuel: Mood 58 · fuel 10 d, needs attention / Mood and fuel: Mood 58 · fuel 10 d, needs attention / Walls / Cutaway / X-ray / Underground / Diorama / Walk / Fly / Tour / View settings / Panels / more / more / Open the house They come in out of it and stay until it has passed. Their own place stays theirs, and they will not forget it. / Send them on The gate stays shut. They will remember, and so will every household that hears of it.
+[190s] GATE 1 day 150 kind=shelter peace: {"alive":3,"money":575933}
+[191s] gate 1 resolved: day 150 alive 7/7 money 575945 speed 1
+[193s] shot docs/review/firstrun-2/run1/19-after-gate.png
+[193s] AFTERGATE: Sep 9 | 12:01 | ❚❚ | 1× | 2× | 3× | 4× | ✕ | Vulnerable 27 | $575,956 | ▲ | 3 days | ▲ | 0 days | ▲ | None | ✕ | 6 | Mood 65 · fuel 16 d | Panels
+[193s] day 180 $579365 alive 7/7 peace
+[194s] GATE 2 day 200 kind=shelter peace: {"alive":7,"money":581989}
+[195s] gate 2 resolved: day 200 alive 7/7 money 581985 speed 1
+[197s] shot docs/review/firstrun-2/run1/20-after-gate.png
+[197s] AFTERGATE: Oct 29 | 12:52 | ❚❚ | 1× | 2× | 3× | 4× | ✕ | Vulnerable 27 | $581,983 | ▲ | 3 days | ▲ | 0 days | ▲ | None | ✕ | 6 | ▲ | Mood 50 · fuel 17 d | Panels
+[198s] day 240 $584297 alive 7/7 peace
+[198s] GATE 3 day 280 kind=shelter peace: {"alive":4,"money":589009}
+[199s] gate 3 resolved: day 280 alive 5/8 money 589007 speed 1
+[201s] shot docs/review/firstrun-2/run1/21-after-gate.png
+[201s] AFTERGATE: Jan 17 | 13:53 | ❚❚ | 1× | 2× | 3× | 4× | ✕ | 1 warning | $589,005 | 37 days | ▲ | 0 days | ▲ | None | ✕ | 6 | Mood 58 · fuel 21 d | Panels
+[202s] day 300 $592393 alive 4/8 peace
+[202s] GATE 4 day 320 kind=kin peace: {"alive":4,"money":595951}
+[203s] gate 4 resolved: day 320 alive 6/10 money 777947 speed 1
+[205s] shot docs/review/firstrun-2/run1/22-after-gate.png
+[205s] AFTERGATE: Feb 26 | 14:45 | ❚❚ | 1× | 2× | 3× | 4× | ✕ | Exposed 23 | $777,945 | 31 days | ▲ | 0 days | ▲ | None | ✕ | 6 | Mood 61 · fuel 16 d | Panels | Money came in: $182,000 in. Cash left: $777,951. | ×
+[206s] day 360 $779698 alive 6/10 peace
+[207s] day 420 $794853 alive 6/10 peace
+[208s] day 480 $801510 alive 6/10 peace
+[209s] day 540 $816389 alive 6/10 peace
+[210s] state {"day":600,"speed":1,"money":818600,"built":0,"planned":7,"runs":0,"hit":2137,"warn":2097,"kind":"pandemic","dphase":"peace","ending":null,"continued":false,"pending":false,"pendKind":null,"aftermath":false,"card":false,"cutscene":null,"setup":false,"alive":6,"total":10,"dead":0,"left":4,"taken":0,"morale":60,"health":97,"humanity":85,"hunger":0,"era":1,"people":10,"raidsHeld":0,"raidsLost":0,"tookIn":5,"year":1.644999926940639}

@@ -99,7 +99,7 @@ export function topChips(s: GameState, b: CompoundBoard): ChipModel[] {
     out.push({ id: 'needs', label: 'Needs you', full: String(n), compact: String(n), tone, quiet: n === 0, lines: n ? [] : ['Nothing needs you today.'], items, open: { type: 'board' }, fix: n ? { label: 'Open the board', act: { type: 'board' } } : undefined }); }
 
   { const v = vital('defense'), r = row('defense');
-    out.push({ id: 'defense', label: 'Defense', full: v ? `${v.value.split(',')[0]} ${v.n}` : '', compact: String(v?.n ?? ''), tone: v?.tone ?? 'good', lines: [v?.value ?? '', r ? `Ammunition: ${r.value}. ${r.detail}` : ''].filter(Boolean), items: b.gaps, fix: v?.fix, open: v?.open ?? { type: 'open', right: 'defense' } }); }
+    out.push({ id: 'defense', label: 'Defense', full: v ? `${v.value.split(',')[0]} ${v.n}` : '', compact: String(v?.n ?? ''), tone: v?.tone ?? 'good', lines: [v?.value ?? '', 'a score out of 100 for walls, gates, lookouts, guards and ammunition. A new place starts low because little is built yet; it climbs as you add them.', r ? `Ammunition: ${r.value}. ${r.detail}` : ''].filter(Boolean), items: b.gaps, fix: v?.fix, open: v?.open ?? { type: 'open', right: 'defense' } }); }
   { const v = vital('morale');
     out.push({ id: 'morale', label: 'Morale', full: `Mood ${v?.n ?? 0}`, compact: '', tone: v?.tone ?? 'good', lines: [v?.value ?? ''], fix: v?.fix, open: v?.open ?? { type: 'open', right: 'family' } }); }
   { const r = row('fuel');

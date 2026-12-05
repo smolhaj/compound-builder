@@ -1,0 +1,6 @@
+[7s] listings: 6
+[7s] lot: 5 acres | $278,000 | Sawtooth Road lot · $55,600/acre | Water | Creek runs through | Well | 43 ft | Groundwater | Hard | Timber | Some | Soil | Deep | Town | 11 mi | south | north | 467 ft | 106 ft | Ground | Valley bench, 5,184 ft | Relief | 128 ft from low to high · slopes avg 23%, steepest 73% | 
+[32s] shot docs/review/firstrun-2/run4b/01-view-popover.png
+[35s] shot docs/review/firstrun-2/run4b/02-exposed-hover.png
+[37s] shot docs/review/firstrun-2/run4b/03-exposed-card.png
+[40s] shot docs/review/firstrun-2/run4b/04-recap.png

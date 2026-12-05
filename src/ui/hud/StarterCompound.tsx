@@ -51,7 +51,7 @@ export function StarterCompound({ first, wanted, guided = false }: { first: bool
   const toggle = (k: string) => setSkip(s => (s.includes(k) ? s.filter(x => x !== k) : [...s, k]));
   const afterLay = (n: number, kinds: string[]) => {
     if (kinds.some(ownLogs) && markTrees) { const logs = kinds.reduce((a, k) => a + logsFor(k), 0); markTrees(10, logs > 0 ? Math.max(1, logs - game.stock.logs) : undefined); }
-    setDone(`Staked ${n} ${n === 1 ? 'piece' : 'pieces'}. The family starts when the materials are in (Projects tab).`);
+    setDone(`Staked ${n} ${n === 1 ? 'piece' : 'pieces'}. Work starts when materials arrive (Projects tab).`);
   };
   const placeAll = () => {
     if (!plan) return;

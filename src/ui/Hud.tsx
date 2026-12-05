@@ -162,7 +162,7 @@ function NamesSelect() {
     <select value={n ? 'on' : 'off'} onChange={e => { const on = e.target.value === 'on'; setNames(on); setN(on); }} title="Raid scenes: show each defender's first name over their head" aria-label="Names in raid scenes" data-testid="names-select">
       <option value="on">Raid names: on</option><option value="off">Raid names: off</option>
     </select>
-    <select value={p ? 'on' : 'off'} onChange={e => { const on = e.target.value === 'on'; setPips(on); setP(on); }} title="Raid scenes: a small dot beside each name (green fine, amber wounded, red down, cross dead, gray held)" aria-label="Status pips in raid scenes" data-testid="pips-select">
+    <select value={p ? 'on' : 'off'} onChange={e => { const on = e.target.value === 'on'; setPips(on); setP(on); }} title="Raid status dots: a small dot beside each defender's name in raid scenes (green fine, amber wounded, red down, cross dead, gray held)" aria-label="Status pips in raid scenes" data-testid="pips-select">
       <option value="on">Raid status dots: on</option><option value="off">Raid status dots: off</option>
     </select>
   </>);
@@ -853,7 +853,7 @@ export function Hud() {
         <select value={w.quality} onChange={e => { w.setQuality(e.target.value as Quality, true); w.setPerfNotice(null); }} title={QUALITY_TITLE} aria-label="Graphics quality">
           {QUALITIES.map(x => <option key={x} value={x}>{`Graphics: ${x}`}</option>)}
         </select>
-        <button data-testid="tilt-shift-toggle" style={{ ...btn(w.tiltShift && w.quality === 'high'), opacity: w.quality === 'high' ? 1 : 0.5 }} disabled={w.quality !== 'high'} title={w.quality === 'high' ? 'Diorama look: the middle of the picture stays sharp and the top and bottom blur, like a model on a table. It fades out near eye level.' : 'Diorama look needs High graphics'} onClick={() => w.setTiltShift(!w.tiltShift)}>Diorama</button>
+        <button data-testid="tilt-shift-toggle" style={{ ...btn(w.tiltShift && w.quality === 'high'), opacity: w.quality === 'high' ? 1 : 0.5 }} disabled={w.quality !== 'high'} title={w.quality === 'high' ? 'Diorama look: the middle of the picture stays sharp and the top and bottom blur, like a model on a table. It fades out near eye level.' : 'Diorama look needs High graphics'} onClick={() => w.setTiltShift(!w.tiltShift)}>{w.quality === 'high' ? 'Diorama' : 'Diorama (High only)'}</button>
         <ViolenceSelect />
         <NamesSelect />
         <select data-testid="view-palette" value={w.palette} onChange={e => w.setPalette(e.target.value as PaletteId)} title={PALETTE_TIP} aria-label="Color palette">
@@ -863,6 +863,7 @@ export function Hud() {
           <option value={60}>Frame cap: 60 fps</option><option value={30}>Frame cap: 30 fps</option><option value={0}>Frame cap: none</option>
         </select>
         <button data-testid="skip-hit-toggle" style={btn(skipHit)} title={skipHit ? 'The short film when a disaster hits is skipped. Click to play it again.' : 'The short film when a disaster hits plays once per hit (any key or click also skips it). Click to always skip it.'} onClick={() => setSkipHit(!skipHit)}>{skipHit ? 'Hit cinematic: skipped' : 'Hit cinematic: plays'}</button>
+        <div data-testid="view-jargon-note" style={{ color: tv.color('dim'), fontSize: tv.font('fine'), flexBasis: '100%', lineHeight: 1.3 }}>Hit cinematic: the short film when a disaster strikes. Raid status dots: a colored dot by each defender's name in raid scenes.{w.quality !== 'high' ? ' Diorama look (blurred top and bottom, like a model) needs High graphics.' : ''}</div>
         <button style={btn(w.showPerf)} title="Show frames per second, frame time and draw calls" onClick={() => w.setShowPerf(!w.showPerf)}>FPS</button>
         {w.showPerf && w.quality !== 'high' && <button style={btn(false)} title="Switch to High graphics (remembered). If it runs slowly the game steps back down by itself." onClick={() => { w.setQuality('high', true); w.setPerfNotice(null); }}>Try High</button>}
         {w.showPerf && w.perfStats && (

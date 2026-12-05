@@ -91,7 +91,7 @@ export const short = (t: string, words = 12): string => {
 
 export function resumeRecap(s: GameState): Recap {
   const f = familyLine(s);
-  let steps: RecapStep[] = suggestions(s, 3).map(x => ({ title: x.title ?? KIT[x.kind]?.name ?? x.kind, why: short(x.why) }));
+  let steps: RecapStep[] = suggestions(s, 3).map(x => ({ title: x.title ?? KIT[x.kind]?.name ?? x.kind, why: short(x.why, 30) }));
   if (steps.length < 3) {
     for (const o of operational(s)) {
       if (steps.length >= 3) break;

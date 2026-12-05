@@ -1,0 +1,6 @@
+[7s] listings: 6
+[7s] lot: 5 acres | $174,000 | Lone Tree Road lot · $34,800/acre | Water | Creek runs through | Well | 43 ft | Groundwater | Good | Timber | Some | Soil | Thin, rocky | Town | 8 mi | south | north | 467 ft | 143 ft | Ground | Gorge & creek bed, 4,856 ft | Relief | 145 ft from low to high · slopes avg 44%, ste
+[35s] shot docs/review/firstrun-2/run4/01-view-popover.png
+[38s] shot docs/review/firstrun-2/run4/02-exposed-hover.png
+[41s] shot docs/review/firstrun-2/run4/03-exposed-card.png
+[43s] shot docs/review/firstrun-2/run4/04-recap.png
