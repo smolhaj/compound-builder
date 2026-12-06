@@ -232,6 +232,14 @@ Late in the game, idle money can buy the forty next door (Land tab). It is optio
 
 {{gen:lifestyles}}
 
+### Their outlook (optional)
+
+On the last setup step you can give the family a lean: Neither (the default, nothing changes), Prepper or Dreamer. It is applied once, when the game starts, and it is written in the chronicle. The trade is small and about even: the cash moves by a tenth of the budget, and the rest evens it out.
+
+{{gen:archetypes}}
+
+A rich start has no outlook to pick.
+
 ### Rich starts
 
 {{gen:rich-starts}}`,
