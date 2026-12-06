@@ -50,12 +50,12 @@ export class FamilyRenderer {
   private _time = 0;
   private _lastClock = -1;
 
-  private readonly _breath = new BreathFx();
+  private readonly _breath: BreathFx;
   private readonly _mouths: Mouth[] = [];
 
   constructor(scene: THREE.Scene) {
     this._layer = new FigureLayer(scene, 28, 'family');
-    scene.add(this._breath.points);
+    this._breath = new BreathFx(scene);
   }
 
   /** Ids of the people drawn outdoors this frame (not hidden indoors / asleep). */

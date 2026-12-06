@@ -63,8 +63,8 @@ function fromAlpha(a: Uint8ClampedArray, size: number): THREE.Texture {
 }
 
 let _puff: THREE.Texture | null = null, _flame: THREE.Texture | null = null, _spark: THREE.Texture | null = null;
-export const puffSprite = (): THREE.Texture => (_puff ??= fromAlpha(lumpyPuff(96), 96));
-export const flameSprite = (): THREE.Texture => (_flame ??= fromAlpha(flameShape(64), 64));
+export const puffSprite = (): THREE.Texture => (_puff ??= fromAlpha(lumpyPuff(64), 64));
+export const flameSprite = (): THREE.Texture => (_flame ??= fromAlpha(flameShape(48), 48));
 export function sparkSprite(): THREE.Texture {
   if (_spark) return _spark;
   const s = 32, a = new Uint8ClampedArray(s * s);

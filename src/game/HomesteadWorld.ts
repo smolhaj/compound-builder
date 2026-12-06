@@ -329,7 +329,7 @@ export class HomesteadWorld {
   /** The fleet (sim/vehicles.ts): parked in the garages and the yard, driving out on runs. */
   readonly fleet: FleetRenderer;
   /** Dust kicked up behind the vehicles that are driving (engine/world/fx/DustTrailFx). */
-  readonly dust = new DustTrailFx();
+  readonly dust: DustTrailFx;
   /** Native wildlife (sim/wildlife.ts): deer, turkeys, bears and the rest, drawn as instanced animals. */
   readonly wildlife: WildlifeRenderer;
   /** The farm animals (goats, sheep, cows, pigs, rabbits, hens) between the paddock and their shelter, on the same route network. */
@@ -432,7 +432,7 @@ export class HomesteadWorld {
     this.dogs = new DogRenderer(ws.scene);
     this.guardPosts = new GuardPostProp(ws.scene);
     this.fleet = new FleetRenderer(ws.scene);
-    ws.scene.add(this.dust.points);
+    this.dust = new DustTrailFx(ws.scene);
     this.wildlife = new WildlifeRenderer(ws.scene);
     this.contact = new ContactShadows(ws.scene);
     this.livestock = new LivestockRenderer(ws.scene, this.contact);

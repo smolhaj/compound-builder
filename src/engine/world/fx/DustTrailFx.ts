@@ -24,20 +24,27 @@ const CAP = 96, LIFE = 1.9;
 interface Track { x: number; z: number; acc: number }
 
 export class DustTrailFx {
-  readonly points: THREE.Points;
-  private readonly _p = new Float32Array(CAP * 3);
-  private readonly _a = new Float32Array(CAP);
-  private readonly _s = new Float32Array(CAP);
-  private readonly _r = new Float32Array(CAP);
-  private readonly _age = new Float32Array(CAP).fill(LIFE + 1);
-  private readonly _vel = new Float32Array(CAP * 3);
-  private readonly _size0 = new Float32Array(CAP);
+  /** Built when the first vehicle drives (a place with nothing moving never allocates it). */
+  points: THREE.Points | null = null;
+  private _parent: THREE.Object3D | null = null;
+  private _p!: Float32Array;
+  private _a!: Float32Array;
+  private _s!: Float32Array;
+  private _r!: Float32Array;
+  private _age!: Float32Array;
+  private _vel!: Float32Array;
+  private _size0!: Float32Array;
   private _next = 0;
   private _tracks: Track[] = [];
   private _seed = 1;
-  private readonly _u = { uMap: { value: puffSprite() }, uScale: { value: 800 }, uTone: { value: new THREE.Color(0.66, 0.58, 0.44) } };
+  private _u!: { uMap: { value: THREE.Texture }; uScale: { value: number }; uTone: { value: THREE.Color } };
 
-  constructor() {
+  constructor(parent?: THREE.Object3D) { this._parent = parent ?? null; }
+
+  private _build(): THREE.Points {
+    this._p = new Float32Array(CAP * 3); this._a = new Float32Array(CAP); this._s = new Float32Array(CAP); this._r = new Float32Array(CAP);
+    this._age = new Float32Array(CAP).fill(LIFE + 1); this._vel = new Float32Array(CAP * 3); this._size0 = new Float32Array(CAP);
+    this._u = { uMap: { value: puffSprite() }, uScale: { value: 800 }, uTone: { value: new THREE.Color(0.66, 0.58, 0.44) } };
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(this._p, 3).setUsage(THREE.DynamicDrawUsage));
     g.setAttribute('aAlpha', new THREE.BufferAttribute(this._a, 1).setUsage(THREE.DynamicDrawUsage));
@@ -57,15 +64,19 @@ export class DustTrailFx {
           gl_FragColor = vec4(uTone * mix(1.08, 0.86, smoothstep(0.2, 0.9, t)), a);
         }`,
     });
-    this.points = new THREE.Points(g, m);
-    this.points.frustumCulled = false; this.points.renderOrder = 5; this.points.visible = false;
-    this.points.userData = { type: 'dust_trail', noSSAO: true };
+    const pts = new THREE.Points(g, m);
+    pts.frustumCulled = false; pts.renderOrder = 5; pts.visible = false;
+    pts.userData = { type: 'dust_trail', noSSAO: true };
+    this._parent?.add(pts);
+    return pts;
   }
 
   private _rnd(): number { this._seed = (Math.imul(this._seed, 1664525) + 1013904223) >>> 0; return this._seed / 4294967296; }
 
   /** `movers`: where each moving vehicle is now; `wet` 0-1; `light` 0-1 daylight; wind in world units per second; `viewportH` px. */
   update(dt: number, movers: readonly DustMover[], wet: number, light: number, windX: number, windZ: number, viewportH: number): void {
+    if (!this.points) { if (!movers.length) return; this.points = this._build(); }
+    const pts = this.points;
     const prev = this._tracks, next: Track[] = [];
     for (const m of movers) {
       let best = -1, bd = 0.6 * 0.6;
@@ -91,13 +102,13 @@ export class DustTrailFx {
       this._s[i] = this._size0[i] + 0.3 * Math.sqrt(u);
       this._a[i] = dustAlpha(u) * 0.8; if (this._a[i] > 0.01) live++;
     }
-    this.points.geometry.getAttribute('position').needsUpdate = true;
-    this.points.geometry.getAttribute('aAlpha').needsUpdate = true;
-    this.points.geometry.getAttribute('aSize').needsUpdate = true;
+    pts.geometry.getAttribute('position').needsUpdate = true;
+    pts.geometry.getAttribute('aAlpha').needsUpdate = true;
+    pts.geometry.getAttribute('aSize').needsUpdate = true;
     this._u.uScale.value = viewportH * 1.2;
     this._u.uTone.value.setRGB(0.18 + 0.62 * light, 0.16 + 0.54 * light, 0.12 + 0.4 * light);
-    this.points.visible = live > 0;
+    pts.visible = live > 0;
   }
 
-  dispose(): void { this.points.parent?.remove(this.points); this.points.geometry.dispose(); (this.points.material as THREE.Material).dispose(); }
+  dispose(): void { const p = this.points; if (!p) return; p.parent?.remove(p); p.geometry.dispose(); (p.material as THREE.Material).dispose(); }
 }

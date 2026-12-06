@@ -28,13 +28,19 @@ export interface Mouth { x: number; y: number; z: number; rot: number; seed: num
 const CAP = 32;
 
 export class BreathFx {
-  readonly points: THREE.Points;
-  private readonly _pos = new Float32Array(CAP * 3);
-  private readonly _a = new Float32Array(CAP);
-  private readonly _s = new Float32Array(CAP);
-  private readonly _u = { uMap: { value: puffSprite() }, uScale: { value: 800 }, uTone: { value: new THREE.Color(0.9, 0.93, 1) } };
+  /** Built on the first visible breath (a warm place never allocates it). */
+  points: THREE.Points | null = null;
+  private _parent: THREE.Object3D | null = null;
+  private _pos!: Float32Array;
+  private _a!: Float32Array;
+  private _s!: Float32Array;
+  private _u!: { uMap: { value: THREE.Texture }; uScale: { value: number }; uTone: { value: THREE.Color } };
 
-  constructor() {
+  constructor(parent?: THREE.Object3D) { this._parent = parent ?? null; }
+
+  private _build(): THREE.Points {
+    this._pos = new Float32Array(CAP * 3); this._a = new Float32Array(CAP); this._s = new Float32Array(CAP);
+    this._u = { uMap: { value: puffSprite() }, uScale: { value: 800 }, uTone: { value: new THREE.Color(0.9, 0.93, 1) } };
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(this._pos, 3).setUsage(THREE.DynamicDrawUsage));
     g.setAttribute('aAlpha', new THREE.BufferAttribute(this._a, 1).setUsage(THREE.DynamicDrawUsage));
@@ -49,13 +55,17 @@ export class BreathFx {
         uniform sampler2D uMap; uniform vec3 uTone; varying float vA;
         void main() { float a = texture2D(uMap, gl_PointCoord).a * vA; if (a < 0.01) discard; gl_FragColor = vec4(uTone, a); }`,
     });
-    this.points = new THREE.Points(g, m);
-    this.points.frustumCulled = false; this.points.renderOrder = 6; this.points.visible = false;
-    this.points.userData = { type: 'breath', noSSAO: true };
+    const pts = new THREE.Points(g, m);
+    pts.frustumCulled = false; pts.renderOrder = 6; pts.visible = false;
+    pts.userData = { type: 'breath', noSSAO: true };
+    this._parent?.add(pts);
+    return pts;
   }
 
   /** `amount` from `breathAmount`; `light` 0-1 daylight (the puff goes gray-blue in the dark); `viewportH` px. */
   update(time: number, mouths: readonly Mouth[], amount: number, light: number, viewportH: number): void {
+    if (!this.points) { if (amount <= 0.02 || !mouths.length) return; this.points = this._build(); }
+    const pts = this.points;
     let n = 0;
     if (amount > 0.02) for (const m of mouths) {
       if (n >= CAP) break;
@@ -68,13 +78,13 @@ export class BreathFx {
       n++;
     }
     for (let i = n; i < CAP; i++) this._a[i] = 0;
-    this.points.geometry.getAttribute('position').needsUpdate = true;
-    this.points.geometry.getAttribute('aAlpha').needsUpdate = true;
-    this.points.geometry.getAttribute('aSize').needsUpdate = true;
+    pts.geometry.getAttribute('position').needsUpdate = true;
+    pts.geometry.getAttribute('aAlpha').needsUpdate = true;
+    pts.geometry.getAttribute('aSize').needsUpdate = true;
     this._u.uScale.value = viewportH * 1.2;
     this._u.uTone.value.setRGB(0.5 + 0.45 * light, 0.55 + 0.42 * light, 0.65 + 0.35 * light);
-    this.points.visible = n > 0;
+    pts.visible = n > 0;
   }
 
-  dispose(): void { this.points.parent?.remove(this.points); this.points.geometry.dispose(); (this.points.material as THREE.Material).dispose(); }
+  dispose(): void { const p = this.points; if (!p) return; p.parent?.remove(p); p.geometry.dispose(); (p.material as THREE.Material).dispose(); }
 }
