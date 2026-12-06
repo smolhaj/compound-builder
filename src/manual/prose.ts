@@ -12,6 +12,7 @@ export const GLOSSARY: ReadonlyArray<readonly [string, string]> = [
   ['Chip', 'One of the seven status badges in the top bar: threat, cash, food, water, power, needs you, and mood with fuel. Defense rides on the threat chip.'],
   ['Chronicle', 'The family\'s written history: births, deaths, weddings, eras. Find it in the Years drawer.'],
   ['Clinic', 'A clinic building works as a medical bay for the whole place: wounds heal faster, infections are rarer, the sick can be kept apart, and an epidemic spreads a quarter as fast. It also finishes the peace-year clinic project without a trained medic.'],
+  ['Comfort pieces', 'Three small buildings in the Build tab\'s Comfort group: a fire pit, a play area and a porch. Each lifts the mood of the household while it stands within about 160 ft of a finished house (a porch must stand against one): a point or so of strain relief a piece, the second of a kind only a quarter as much and a third nothing, and all of them together stop at two and a half points. The play area is for the children most. A lit fire pit shows from the road after the collapse, a small give-away that lights out puts out.'],
   ['Cozy, Standard, Hardcore', 'The three difficulty levels. The Difficulty section lists exactly what each one changes.'],
   ['Dome', 'A large enclosure over part of the place: earthen, geodesic, glass or arcology. It shields from weather and fallout and holds its own climate.'],
   ['Drawer', 'A panel that slides in from the right (or left) with its own hotkey. Only one is open at a time.'],

@@ -26,7 +26,7 @@ const flameMat = () => _flame ??= new THREE.MeshBasicMaterial({ color: new THREE
 const coalMat = () => _coals ??= new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 0.35, 0.06) });
 let _glowTex: THREE.CanvasTexture | null = null;
 /** A soft orange radial falloff, drawn once (procedural; no image files). */
-function glowTexture(): THREE.CanvasTexture {
+export function glowTexture(): THREE.CanvasTexture {
   if (_glowTex) return _glowTex;
   const c = document.createElement('canvas'); c.width = c.height = 64;
   const x = c.getContext('2d');

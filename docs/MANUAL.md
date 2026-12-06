@@ -1012,6 +1012,14 @@ Prices below are at the start of a game on Standard. Fences, walls and lines are
 | Sugar shack & bush | $13,455 | $22,155 | 18 work days | An evaporator house at the edge of the maples, a sap tank and a woodshed. Late-winter syrup where the woods have sugar maples. |
 | Barnyard | $21,765 | $31,165 | 20 work days | A loafing shed, a fenced yard, troughs and a hay rack: a roof and a place for a cow, goats and pigs. Fewer sick animals, and manure for the fields. |
 
+### Comfort
+
+| Piece | Cash, family builds | Cash, with a crew | Work | What it gives |
+| --- | --- | --- | --- | --- |
+| Fire pit | $2,035 | $3,035 | 2 work days | Evenings round a fire lift everyone near the house: a stone ring and log benches, 20 × 20 ft. A lit fire shows from the road after the collapse; lights out puts it out. |
+| Play area | $6,925 | $10,325 | 7 work days | Somewhere for the children, and a little ease for the grown-ups watching: a fenced yard with swings, a slide and a sandbox, 30 × 30 ft. A second adds little. |
+| Porch | $8,775 | $12,375 | 8 work days | A roofed deck on the front of a house, 30 × 20 ft, with a rail, steps, a bench and a rocking chair: mornings and evenings out of the weather lift everyone. |
+
 ### Water
 
 | Piece | Cash, family builds | Cash, with a crew | Work | What it gives |
@@ -2219,6 +2227,7 @@ At the hamlet stage the household can hold votes on house rules (a meeting hall 
 | Chip | One of the seven status badges in the top bar: threat, cash, food, water, power, needs you, and mood with fuel. Defense rides on the threat chip. |
 | Chronicle | The family's written history: births, deaths, weddings, eras. Find it in the Years drawer. |
 | Clinic | A clinic building works as a medical bay for the whole place: wounds heal faster, infections are rarer, the sick can be kept apart, and an epidemic spreads a quarter as fast. It also finishes the peace-year clinic project without a trained medic. |
+| Comfort pieces | Three small buildings in the Build tab's Comfort group: a fire pit, a play area and a porch. Each lifts the mood of the household while it stands within about 160 ft of a finished house (a porch must stand against one): a point or so of strain relief a piece, the second of a kind only a quarter as much and a third nothing, and all of them together stop at two and a half points. The play area is for the children most. A lit fire pit shows from the road after the collapse, a small give-away that lights out puts out. |
 | Cozy, Standard, Hardcore | The three difficulty levels. The Difficulty section lists exactly what each one changes. |
 | Dome | A large enclosure over part of the place: earthen, geodesic, glass or arcology. It shields from weather and fallout and holds its own climate. |
 | Drawer | A panel that slides in from the right (or left) with its own hotkey. Only one is open at a time. |
