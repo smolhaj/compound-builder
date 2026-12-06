@@ -40,12 +40,6 @@ try {
     await snap(`0${4 + i * 2}-${name.toLowerCase()}-money`);
     await page.getByRole('button', { name: /sources/ }).click().catch(() => {});
   }
-  // start a game as a prepper and read the state
-  await page.getByTestId('setup-outlook').getByRole('button', { name: 'Prepper', exact: true }).click();
-  await page.getByRole('button', { name: /Buy it and start/ }).click();
-  await page.waitForTimeout(1500);
-  const a = await page.evaluate(() => { const s = window.__cb?.state?.() ?? null; return s ? s.archetype : 'no state hook'; });
-  console.log('archetype on state:', JSON.stringify(a));
 } catch (e) { console.error('ERR', e.message); }
 await browser.close(); vite.kill();
 process.exit(0);

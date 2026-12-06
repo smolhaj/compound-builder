@@ -29,11 +29,11 @@ describe('family outlook at setup', () => {
     }
   });
 
-  it('moves the opening cash by about a tenth, both ways', () => {
+  it('moves the opening cash by seven to ten percent', () => {
     for (const seed of [1, 2, 3, 4]) {
       const base = make(seed), p = make(seed, 'prepper'), d = make(seed, 'dreamer');
       const b = base.startFunds!.budget;
-      expect(p.startFunds!.budget - b).toBeCloseTo(-0.1 * b, -4);
+      expect(p.startFunds!.budget - b).toBeCloseTo(-0.07 * b, -4);
       expect(d.startFunds!.budget - b).toBeCloseTo(0.1 * b, -4);
       expect(p.money).toBeLessThan(base.money);
       expect(d.money).toBeGreaterThan(base.money);
@@ -53,7 +53,7 @@ describe('family outlook at setup', () => {
     const base = make(3), p = make(3, 'prepper'), d = make(3, 'dreamer');
     const sum = (g: typeof base) => g.people.reduce((a, x) => a + Object.values(x.skills).reduce((m, v) => m + v, 0), 0);
     expect(sum(p)).toBeLessThanOrEqual(sum(base));
-    expect(sum(p)).toBeGreaterThanOrEqual(sum(base) - 2);
+    expect(sum(p)).toBeGreaterThanOrEqual(sum(base) - 1);
     expect(sum(d)).toBeGreaterThan(sum(base) - 1);
     expect(sum(d)).toBeLessThanOrEqual(sum(base) + 2);
     for (const g of [p, d]) for (const x of g.people) for (const v of Object.values(x.skills)) { expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThanOrEqual(10); }

@@ -4,7 +4,7 @@
  * about the same either way, applied at game creation and never again (nothing here runs per tick).
  *
  *  Prepper  less cash; stored food, water, medicine and fuel already in the pantry; a second set of good hand tools;
- *           the lead adult's garden and building skills one point lower (the family has read more than it has done).
+ *           the best gardener a point lower at the garden (the family has read more than it has done).
  *  Dreamer  more cash; one adult a point better at gardening and one at building (they have been practicing for years);
  *           a bare pantry and only the basic toolbox.
  *
@@ -35,16 +35,16 @@ export interface ArchetypeRecord {
 
 export interface ArchetypeInfo { name: string; blurb: string; gives: string; costs: string }
 export const ARCHETYPE_INFO: Record<Archetype, ArchetypeInfo> = {
-  prepper: { name: 'Prepper', blurb: 'They have been getting ready for years.', gives: 'a stocked pantry, water, medicine and fuel, and a second set of good hand tools', costs: 'less cash and a point less garden and building skill' },
+  prepper: { name: 'Prepper', blurb: 'They have been getting ready for years.', gives: 'a stocked pantry, water, medicine and fuel, and a second set of good hand tools', costs: 'less cash and a point less garden skill' },
   dreamer: { name: 'Dreamer', blurb: 'They have wanted this life for years.', gives: 'more cash and a point more garden and building skill', costs: 'a bare pantry and only the basic toolbox' },
 };
 export const archetypeLine = (a: Archetype): string => `${ARCHETYPE_INFO[a].blurb} You get ${ARCHETYPE_INFO[a].gives}; you give up ${ARCHETYPE_INFO[a].costs}.`;
 
-/** The cash move as a share of the family's budget (about a tenth, rounded to $1,000). Tuned with the expert bot (docs/DECISIONS.md). */
-export const CASH_SHARE: Record<Archetype, number> = { prepper: -0.1, dreamer: 0.1 };
+/** The cash move as a share of the family's budget (about a tenth (seven percent for the prepper), rounded to $1,000). Tuned with the expert bot (docs/DECISIONS.md). */
+export const CASH_SHARE: Record<Archetype, number> = { prepper: -0.07, dreamer: 0.1 };
 
 /** Prepper's stores per head and per household. */
-export const PREPPER_PER_PERSON: Array<[MaterialId, number]> = [['staples', 10], ['canned', 8], ['water_jugs', 8]];
+export const PREPPER_PER_PERSON: Array<[MaterialId, number]> = [['staples', 12], ['canned', 8], ['water_jugs', 8]];
 export const PREPPER_PER_HOUSEHOLD: Array<[MaterialId, number]> = [['meds', 3], ['fuel', 8], ['water_filter', 1], ['traps', 2], ['hygiene', 2]];
 export const PREPPER_TOOLS: ToolKind[] = ['pick_mattock', 'garden_fork', 'wrench_set', 'bolt_cutters', 'file', 'whetstone'];
 
@@ -76,10 +76,9 @@ export function archetypePlan(a: Archetype, people: readonly Person[]): { goods:
   const n = people.length;
   if (a === 'prepper') {
     const goods: Array<[MaterialId, number]> = [...PREPPER_PER_PERSON.map(([id, q]) => [id, q * n] as [MaterialId, number]), ...PREPPER_PER_HOUSEHOLD];
-    const g = leadAt(people, 'gardener'), b = leadAt(people, 'builder', g?.id);
+    const g = leadAt(people, 'gardener');
     const skills: Array<[string, SkillId, number]> = [];
     if (g && g.skills.gardener > 1) skills.push([g.id, 'gardener', -1]);
-    if (b && b.skills.builder > 1) skills.push([b.id, 'builder', -1]);
     return { goods, skills };
   }
   // dreamer: the best gardener gets a point of garden, the best builder (another adult when there is one) a point of building

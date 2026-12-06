@@ -234,7 +234,7 @@ Late in the game, idle money can buy the forty next door (Land tab). It is optio
 
 ### Their outlook (optional)
 
-On the last setup step you can give the family a lean: Neither (the default, nothing changes), Prepper or Dreamer. It is applied once, when the game starts, and it is written in the chronicle. The trade is small and about even: the cash moves by a tenth of the budget, and the rest evens it out.
+On the last setup step you can give the family a lean: Neither (the default, nothing changes), Prepper or Dreamer. It is applied once, when the game starts, and it is written in the chronicle. The trade is small and about even: the cash moves by about a tenth of the budget (less for the prepper, whose stores make up the rest).
 
 {{gen:archetypes}}
 

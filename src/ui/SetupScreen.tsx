@@ -290,7 +290,7 @@ export function SetupScreen() {
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 8 }}>
               {shown.map(p => {
-                const slot = workers.indexOf(p);
+                const slot = workers.findIndex(w => w.id === p.id);
                 const def = jobDef(p.job?.id);
                 return (
                   <div key={p.id} style={{ ...tile(false), cursor: 'default', padding: '8px 12px' }}>
