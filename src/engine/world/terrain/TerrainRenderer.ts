@@ -572,14 +572,15 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           vec3 grad = vec3(RH(vRPos + vec3(e, 0.0, 0.0)) - h0, RH(vRPos + vec3(0.0, e, 0.0)) - h0, RH(vRPos + vec3(0.0, 0.0, e)) - h0) / e;
           vec3 bump = -(grad - N * dot(grad, N)) * bk * 5.0;
           normal = normalize(normal + (viewMatrix * vec4(bump, 0.0)).xyz);
-          // eye-level relief on open ground (clods, ruts, tussock humps about a foot across), within a walker's reach only; the same fade as the albedo grain keeps it off the aerial views
-          float ek = (1.0 - smoothstep(5.0, 24.0, camD)) * (1.0 - smoothstep(0.045, 0.14, length(fwidth(vRPos.xz)))) * (1.0 - 0.8 * snow);
+          // eye-level relief on open ground (clods and tussock crumbs a few inches across, within a walker's reach only); each octave's cell is about a foot (0.05 unit) or less, and the
+          // fade keeps it off the aerial views. (The first cut used cells of 0.18 unit, about 3.5 ft, so every low bump read as a dark-rimmed puddle or footprint stamped on the ground.)
+          float ek = (1.0 - smoothstep(3.0, 14.0, camD)) * (1.0 - smoothstep(0.006, 0.02, length(fwidth(vRPos.xz)))) * (1.0 - 0.9 * snow);
           if (ek > 0.02) {
-            float e3 = 0.045;
-            #define RE(q) (rTriN(q, tw, 5.5) + 0.5 * rTriN(q, tw, 17.0))
+            float e3 = 0.012;
+            #define RE(q) (0.65 * rTriN(q, tw, 19.0) + 0.35 * rTriN(q, tw, 51.0))
             float k0 = RE(vRPos);
             vec3 gk = vec3(RE(vRPos + vec3(e3, 0.0, 0.0)) - k0, RE(vRPos + vec3(0.0, e3, 0.0)) - k0, RE(vRPos + vec3(0.0, 0.0, e3)) - k0) / e3;
-            vec3 b3 = -(gk - N * dot(gk, N)) * ek * 0.035;
+            vec3 b3 = -(gk - N * dot(gk, N)) * ek * 0.011;
             normal = normalize(normal + (viewMatrix * vec4(b3, 0.0)).xyz);
           }
           // rock face: strata ledges and chipped grain (finer than the grid above carries), near the camera only

@@ -16,8 +16,9 @@ const region = opt('--region', 'mountain_west');
 const seasons = opt('--seasons', 'spring,summer,fall,winter').split(',');
 const views = opt('--views', 'aerial,eye').split(',');
 const quality = opt('--quality', 'medium');
+const warm = Number(opt('--warm', '60'));
 const hour = Number(opt('--hour', '11'));
-const port = Number(opt('--port', 5977));
+const port = Number(opt('--port', Number(process.env.LPORT ?? 5977)));
 const pre = opt('--pre', '');   // JS run in the page (with `cb`) after the pose is set, e.g. to hide a layer for a bisect
 const tag = opt('--tag', '');
 const outDir = resolve(opt('--out', 'docs/ux/land-look'));
@@ -25,15 +26,15 @@ const DOY = { spring: 110, summer: 200, fall: 290, winter: 20 };
 mkdirSync(outDir, { recursive: true });
 const vite = spawn('node', ['node_modules/vite/bin/vite.js', '--config', 'scripts/vite.shots.config.ts', '--port', String(port), '--strictPort'], { stdio: ['ignore', 'pipe', 'inherit'] });
 await new Promise((ok, fail) => { vite.stdout.on('data', d => { if (/localhost:\d+/.test(String(d).replace(/\x1b\[[0-9;]*m/g, ''))) ok(); }); vite.on('exit', c => fail(new Error('vite ' + c))); });
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ args: ['--disable-dev-shm-usage', '--in-process-gpu', '--num-raster-threads=1', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const t0 = Date.now(); const lap = m => console.error(`[${Math.round((Date.now() - t0) / 1000)}s] ${m}`);
 try {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const page = await browser.newPage({ viewport: { width: Number(opt('--w', 1280)), height: Number(opt('--h', 800)) } });
   page.setDefaultTimeout(900000);
   page.on('pageerror', e => console.error('pageerror:', e.message));
   page.on('console', m => { if (m.type() === 'error') console.error('console:', m.text().slice(0, 300)); });
   await page.goto(`http://localhost:${port}/?seed=7&clean&lowrender=1&looktier=${quality}&region=${region}&acres=40&lotseed=8`);
-  await page.waitForFunction(() => window.__cb?.qa?.lowrender, null, { timeout: 300000 });
+  await page.waitForFunction(() => window.__cb?.qa?.lowrender, null, { timeout: 1200000 });
   const frames = async k => { const f0 = await page.evaluate(() => window.__cb.qa.frames); await page.waitForFunction(x => window.__cb.qa.frames >= x, f0 + k, { polling: 200 }); };
   const sp = await page.evaluate(() => {
     const cb = window.__cb, c = cb.world.camp;
@@ -55,7 +56,7 @@ try {
         else { cb.qa.pose = null; cb.cam.target.set(sp.x, 0, sp.z); cb.cam.radius = 80; cb.cam.pitch = 0.55; cb.cam.yaw = 0.8; }
       }, [view, sp]);
       if (pre) await page.evaluate(js => new Function('cb', js)(window.__cb), pre);
-      await frames(warmed ? 2 : 10); warmed = true;
+      await frames(warmed ? 8 : warm); warmed = true;
       await page.evaluate(q => window.__cb.qa.renderFull(q), quality);
       const f = `${outDir}/${region}-${season}-${view}${tag}.png`; await page.screenshot({ path: f }); lap(f);
     }
