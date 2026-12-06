@@ -20,7 +20,7 @@ const card = (g: GameState, id: SeasonalId, doy = 280): Encounter => {
   st.chains.push({ id, due: dayIndex(g.clock.t), mood: 'good', nid: g.neighbors[0].id, who: 'The foreman', deal: { brings: { hardware: 3 }, wants: { canned: 3 } } });
   const e = seasonalDay(g, dayIndex(g.clock.t))!; void doy; return e;
 };
-const IDS: SeasonalId[] = ['harvest_hands', 'winter_walkers', 'washout', 'peddler', 'fall_hunters', 'hands_return', 'walkers_again', 'neighbor_calls', 'peddler_returns', 'hunters_return', 'seed_swap', 'wandering_smith', 'barn_raising', 'ice_cutters', 'bee_swarm', 'smith_returns'];
+const IDS: SeasonalId[] = ['harvest_hands', 'winter_walkers', 'washout', 'peddler', 'fall_hunters', 'hands_return', 'walkers_again', 'neighbor_calls', 'peddler_returns', 'hunters_return', 'seed_swap', 'wandering_smith', 'barn_raising', 'ice_cutters', 'bee_swarm', 'smith_returns', 'stray_heifer', 'canning_bee', 'woodcutters', 'first_frost', 'road_fiddlers', 'stuck_truck'];
 
 /** Play `years` of gate days (gateDay only, stocks topped up), answering from a seeded stream; returns the kinds seen. */
 export function playGate(seed: number, years: number, on: boolean, diff: 'cozy' | 'standard' | 'hardcore' = 'cozy'): { kinds: string[]; ids: string[]; labels: string[] } {
@@ -76,7 +76,7 @@ describe('seasonal encounters', () => {
     expect(names(280)).toContain('fall_hunters');
     expect(names(10)).toContain('winter_walkers'); expect(names(10)).not.toContain('harvest_hands');
     expect(names(100)).toContain('washout');
-    expect(names(220)).toEqual(['peddler']);
+    expect(names(220)).toContain('peddler'); expect(names(220)).not.toContain('harvest_hands');
     expect(names(160)).not.toContain('winter_walkers');
     const wt = (region: RegionId) => { const h = world(); h.site = { ...h.site, region }; return Object.fromEntries(seasonalWeights(h, 280)) as Record<string, number>; };
     expect(wt('plains').harvest_hands).toBeGreaterThan(wt('desert').harvest_hands);
