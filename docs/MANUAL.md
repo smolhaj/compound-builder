@@ -362,7 +362,7 @@ Letters open panels only in the Diorama camera and not while a tool is armed or 
 
 ### Settings and saving
 
-- **Menu (the button at the right end of the top bar):** Compound board, Field Guide, Shop and money, New game, a Save block (Save now, when the game last saved, **Save / Load slots**, Export and Import), and the settings **Layout** (the new layout or Classic; Alt+L switches), **UI size** (a slider that scales the bars and the drawer) and **Sound** (a mute box and sliders for volume, ambience and effects; Shift+M mutes). The sound is all made in the browser: wind, rain, birds by day, crickets at night, a fire's crackle, soft button clicks, a low warning tone when a wave is near, a siren when raiders reach the gate, and far-off gunfire in the raid scene. It starts after your first click and goes quiet when the tab is hidden. Settings are remembered on this device.
+- **Menu (the button at the right end of the top bar):** Compound board, Field Guide, Shop and money, New game, a Save block (Save now, when the game last saved, **Save / Load slots**, Export and Import), and the settings **Layout** (the new layout or Classic; Alt+L switches), **UI size** (a slider that scales the bars and the drawer). Settings are remembered on this device.
 - **View box:** weather look, graphics quality, the **Diorama look** (a tilt-shift blur at the top and bottom of the picture; High graphics only), the frame-rate cap (60, 30 or none), an **FPS** readout with frame time and draw calls, and the **Hit cinematic** switch (plays or skips the short film when a disaster hits; any key or click also skips it).
 - **Colors (View box):** **Colors: color-blind safe** swaps the red, amber and green status colors for light blue, yellow and orange, which stay apart under red-green and blue-yellow color blindness. It changes the status chips and warnings, the Lanes and Fire overlays (their legends change wording to match) and the raid status dots, where wounded and down also get their own shapes. The standard colors are the default; the choice is remembered on this device.
 - **Raid scenes:** **Raid blood** can be set to left out (Restrained): the fall and the grief stay. **Raid names** puts each defender's first name over their head, and **status dots** add a small mark beside it (green fine, amber wounded, red down, cross dead, gray held).
@@ -562,6 +562,8 @@ The lot you are offered has a shape: <!-- gen:lots -->
 
 Late in the game, idle money can buy the forty next door (Land tab). It is optional and works in every difficulty. Each parcel you buy costs more than the last (about 15, 35, 60 and 90 percent over the asking price on the next four), and you can only buy a parcel that shares an edge with land you already own. Signing pays the price plus a survey and recording fee, then the county takes two to eight weeks (longer in a strict county, and longer for each parcel) to record the deed: until then the land is the seller's. If the county and the banks fail first, the deal falls through and the money comes back. What it costs afterward: more property tax (the price goes on the assessment, and Cozy's reassessment applies), a yearly upkeep for the longer property line, and a longer line to wall or patrol. What it brings: pasture for stock, timber to fell, creek bottom and game, hay ground, and room for fields and joiners' homes.
 
+A neighbor in a bad way may offer to sell. When a household next door has a burned barn, a raid, sickness, a poor harvest, an old person alone, or a deep debt to or from you, and one of its parcels shares an edge with your land, one card can come up with the offer (the clock waits for your answer). **Buy the place** signs through the same ladder: the asking price is the going rate for your rung, cut a few points for each trouble they are in (never below 55 percent) and a little higher the more cash you hold, with any favors or debts between you settled in the price and cleared. The survey fee, the closing wait, the tax and the line upkeep are the same. When the deed records, a few cases of food, sometimes a goat or two, and one grown person from the household (who asks at the gate like any arrival, and can be taken in, tried or turned away) come with it. **Decline** cools them a point and they will not offer again for a year. **Not yet** costs nothing, and they may ask again in about six weeks, twice at most. A card nobody answers counts as Not yet.
+
 ### How the family lives
 
 <!-- gen:lifestyles -->
@@ -571,6 +573,19 @@ Late in the game, idle money can buy the forty next door (Land tab). It is optio
 | Full-time, with jobs | $800,000 | They sold the town house and live on the place. Both still work in town on weekdays. |
 | Financially independent | $1,400,000, plus $45,000 a year | No nine-to-five: they live on the place full time on savings and investment income. |
 <!-- /gen:lifestyles -->
+
+### Their outlook (optional)
+
+On the last setup step you can give the family a lean: Neither (the default, nothing changes), Prepper or Dreamer. It is applied once, when the game starts, and it is written in the chronicle. The trade is small and about even: the cash moves by about a tenth of the budget (less for the prepper, whose stores make up the rest).
+
+<!-- gen:archetypes -->
+| Outlook | Cash | You get | You give up |
+| --- | --- | --- | --- |
+| Prepper | −7 percent of the budget | a stocked pantry, water, medicine and fuel, and a second set of good hand tools | less cash and a point less garden skill |
+| Dreamer | +10 percent of the budget | more cash and a point more garden and building skill | a bare pantry and only the basic toolbox |
+<!-- /gen:archetypes -->
+
+A rich start has no outlook to pick.
 
 ### Rich starts
 
@@ -1347,11 +1362,14 @@ A vet call costs about $250. Pasture feeds a limited number of animal units a ye
 
 ### This week and the chore calendar
 <!-- gen:weekly -->
-- **This week** (Farm, Season page): about once a week one small ask comes up, never the same kind twice running. It never stops the clock, and if you leave it alone the week passes and nothing changes.
+- **This week** (Farm, Season page): about once a week one small ask comes up, never one of the last three kinds again. It never stops the clock, and if you leave it alone the week passes and nothing changes.
 - **The pantry:** eat lean (stretches the stores a few percent, a little mood lost), a good Sunday dinner ($35, mood up), or keep as is.
 - **Something working loose:** fix it properly ($140, and clears what you owe), patch it ($40) or let it keep (free). Every repair put off raises the next fix by half; 3 owed at once breaks something for $300. On Cozy a repair put off is never worse than one owed.
 - **A big picking** (garden season): a canning day ($25, about 15 person-days of food), drying it (free, about 6 person-days), or eat it fresh and share a basket (mood up).
 - **A trip to town** (while the stores are open): errands ($45, mood up), a cash-and-carry run ($60, staples) or stay home.
+- **The woodpile is thin** (October to March, when the stack is under about six pieces a head): a day with the saw (free, a little mood lost), a load from the woodlot ($45), or make do.
+- **Supper at the neighbors':** go with a dish (free, mood up, goodwill up), have them to yours ($30, more goodwill), or send regrets (a little goodwill lost, and a lapsed invitation loses some too).
+- **The children are behind on their lessons** (when there are children): a box of primers and slates ($40, mood up), evenings by the lamp (free) or let them work the woodpile (free, firewood, mood down).
 - **Chore calendar:** four deadlines in the year show under This week as they near, with a reminder three weeks, one week and two days out: bring in the late crop before the first hard frost (a paid picking day, $40 a field or garden, mood down a little, gets a basket into the cellar), the roof and stovepipe before the cold ($120), the woodpile (two months of wood by December 1) and the larder (30 days of food by December 1). Wood and food count as done by being there.
 - **Missing one** costs: the harvest costs the soil some fertility and a little mood, the roof a sweep called out at winter rates ($250), wood and food a scramble at winter prices (about 40% over, and what arrives is half-seasoned). Cozy takes 40% of the money and none of the mood; Hardcore 125%. When the stores are shut there is nothing to buy, so the cost is the cold itself. A standing, powered arcology turns back the frost and the cold, so the harvest and roof costs do not apply under it.
 - **Stakes grow with the place:** every price on an ask is multiplied by how much you hold, cash plus a quarter of what the buildings cost new (1x at the starting purse, up to 3x for a rich place; Cozy rises only a third as fast). A $140 repair at the start is over $1,000 for a rich compound.
@@ -1940,6 +1958,12 @@ Harvest hands, a family in the cold, a washed-out road, a peddler, hunters. Each
 | A barn raising | Summer, if a neighbor is home; most often on plains and in the Midwest. | Send two people and a dish (2 canned), send lumber too (2 lumber, 2 canned, a plate of food back), wish them well, or stay home. A neighbor remembers it later. |
 | Neighbors cutting ice | Deep winter, in the north. | Spend the day cutting (1 canned, a small chance of a strain, about 10 fresh kept cold), buy a few blocks, or watch from the road. |
 | A swarm in the orchard | Late spring. | Box it for a free nucleus colony of bees, call a beekeeper neighbor, or let it go. |
+| A strange heifer in the pasture | Spring, most often on plains and farm country, if a neighbor is home. | Walk her home, pen her and send word, keep her (about 18 fresh, and the word that goes round), or let her wander. A neighbor remembers it later. |
+| A canning bee on the porch | Late summer, most often in the hills and the South. | Give the day and the stove (1 hardware, about 12 canned), lend the jars and the canner (1 hardware, about 5 canned), buy a bushel of tomatoes, or wish them luck. |
+| Woodcutters with a splitter | Fall, most often in timber country. | Buy a cord, work the splitter for a share, trade 2 hardware for two cords, or wave them on. |
+| Frost tonight | Fall, before the first hard freeze. | Everybody out with sheets and buckets (about 12 fresh saved), cover only the beds (1 lumber, about 6 fresh), pick what is ripe, or let it come. |
+| A fiddle and a banjo on the road | Deep winter, most often in the hills. | A supper and a night in the barn (3 canned, 2 firewood), invite the neighbors and make a night of it (5 canned, 2 firewood), a hot drink at the door, or send them on. |
+| A truck buried to the axles | Late winter, in the north and the mountains, in mud season. | Pull him out with the truck (1 fuel), lay planks and gravel (1 lumber), coffee and a call to his dispatcher, or leave him to it. |
 | Cards that come back | A season or a year later. | The hands, the family, the neighbor, the peddler, the hunters and the smith each return once, shaped by what you did. Every answer states its cost on the card. On Cozy nothing is stolen and nobody is hurt, and a powered dome keeps outside strangers from taking or harming anything under the shell. |
 
 | Choice | What it does |

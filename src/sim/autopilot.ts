@@ -79,7 +79,7 @@ export const WOOD_WARN_CAP = 24;
 export const KITS = 2;
 
 /** The steward's answer to each weekly ask: keep the house in repair and put food by. */
-export const STEWARD_ANSWER: Record<AskKind, string> = { ration: 'keep', repair: 'fix', preserve: 'can', town_trip: 'stock_up', crew: 'day', boundary: 'survey', dispute: 'settle', major_repair: 'replace' };
+export const STEWARD_ANSWER: Record<AskKind, string> = { ration: 'keep', repair: 'fix', preserve: 'can', town_trip: 'stock_up', crew: 'day', boundary: 'survey', dispute: 'settle', major_repair: 'replace', woodpile: 'buy', supper: 'go', lessons: 'lamp' };
 
 export interface AutopilotState {
   /** The default policy for any household without its own. */

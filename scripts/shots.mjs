@@ -43,7 +43,7 @@ const browser = await chromium.launch({
 });
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  page.setDefaultTimeout(180000);
+  page.setDefaultTimeout(Number(process.env.SHOT_TIMEOUT ?? 180000));
   page.on('pageerror', e => console.error('pageerror:', e.message));
   page.on('console', m => { if (m.type() === 'error') console.error('console:', m.text()); });
   await page.goto(`http://localhost:${port}/?${opt('--query', `clean&seed=${opt('--seed', '7')}`)}`);   // (--query: a whole query string, e.g. a steep lot)
@@ -75,7 +75,7 @@ try {
     }, s);
     // let the scene settle: a few rendered frames after the change (PMREM bake, shadows, season ease)
     const f0 = await page.evaluate(() => window.__cb.qa.frames);
-    await page.waitForFunction(n => window.__cb.qa.frames >= n, f0 + (s.frames ?? 6), { timeout: 180000, polling: 200 });
+    await page.waitForFunction(n => window.__cb.qa.frames >= n, f0 + (s.frames ?? 6), { timeout: Number(process.env.SHOT_TIMEOUT ?? 180000), polling: 200 });
     if (s.settle) await page.waitForTimeout(s.settle);
     const file = `${outDir}/${String(SETS[setName].indexOf(s) + 1).padStart(2, '0')}-${s.name}.png`;
     // read the canvas directly (preserveDrawingBuffer): no compositor wait on slow swiftshader

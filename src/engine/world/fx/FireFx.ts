@@ -10,6 +10,7 @@
  * Quality keeps a share of the particles (High all, Medium 60 %, Low 35 %). Scale v2: 1 unit ≈ 6 m.
  */
 import * as THREE from 'three';
+import { flameSprite, puffSprite } from './fxSprites';
 
 export const MAX_FIRES = 8;
 const N_FLAME = 26, N_EMBER = 12, N_GLOW = 1, N_SMOKE = 24;
@@ -24,6 +25,12 @@ export interface FireSource {
   height: number;
   intensity: number;
   smolder: number;
+}
+
+/** Intensity of the fire's flicker light (pure): a burning building's strength 0-1 and how dark it is 0-1. */
+export function fireLightIntensity(strength: number, dark: number): number {
+  const s = Math.max(0, Math.min(1, strength)), d = Math.max(0, Math.min(1, dark));
+  return 30 * s * Math.pow(d, 1.2);
 }
 
 let _sprite: THREE.Texture | null = null;
@@ -53,14 +60,14 @@ const COMMON = /* glsl */`
 const FIRE_VERT = /* glsl */`
   ${COMMON}
   attribute float aKind;
-  varying float vA; varying vec3 vC; varying float vKind;
+  varying float vA; varying vec3 vC; varying float vKind; varying float vRot;
   void main() {
     int fi = int( aFire + 0.5 );
     vec4 s = uSrc[fi]; vec4 q = uPar[fi];
     float I = q.y, S = q.z;
     vec3 p = s.xyz;
     float size = 0.0; float a = 0.0; vec3 col = vec3( 1.0 );
-    vKind = aKind;
+    vKind = aKind; vRot = 0.0;
     bool keep = aIdx < uKeep;
     if ( aKind < 0.5 ) {
       // flame tongue: rises from the seat, narrows, leans downwind
@@ -72,8 +79,8 @@ const FIRE_VERT = /* glsl */`
       p.y += life * hgt;
       p.x += sin( uTime * 7.0 + aSeed * 40.0 ) * 0.025 * life * s.w * 4.0 + uWind.x * life * life * hgt * 3.0;
       p.z += cos( uTime * 6.0 + aSeed * 31.0 ) * 0.025 * life * s.w * 4.0 + uWind.y * life * life * hgt * 3.0;
-      size = s.w * ( 1.15 - 0.75 * life ) * ( 0.7 + 0.7 * I ) * 1.7;
-      a = smoothstep( 0.0, 0.08, life ) * ( 1.0 - smoothstep( 0.5, 1.0, life ) ) * smoothstep( 0.03, 0.3, I ) * 0.6;
+      size = s.w * ( 1.15 - 0.75 * life ) * ( 0.7 + 0.7 * I ) * 1.35;
+      a = smoothstep( 0.0, 0.08, life ) * ( 1.0 - smoothstep( 0.5, 1.0, life ) ) * smoothstep( 0.03, 0.3, I ) * 0.5;
       col = mix( vec3( 1.0, 0.88, 0.45 ), vec3( 1.0, 0.3, 0.05 ), pow( life, 0.7 ) ) * 1.15;
     } else if ( aKind < 1.5 ) {
       // ember: a bright speck that flies up and downwind, flickering
@@ -105,20 +112,28 @@ const FIRE_VERT = /* glsl */`
 `;
 
 const FIRE_FRAG = /* glsl */`
-  uniform sampler2D uMap;
-  varying float vA; varying vec3 vC; varying float vKind;
+  uniform sampler2D uMap; uniform sampler2D uFlame;
+  varying float vA; varying vec3 vC; varying float vKind; varying float vRot;
   void main() {
-    float t = texture2D( uMap, gl_PointCoord ).a;
-    if ( vKind > 0.5 && vKind < 1.5 ) t = t * t;
+    vec3 col = vC;
+    float t;
+    if ( vKind < 0.5 ) {
+      // a flame tongue: the sprite's own alpha is hottest in the middle, so the core runs white-yellow and the rim stays orange
+      t = texture2D( uFlame, gl_PointCoord ).a;
+      col = mix( col, vec3( 1.0, 0.8, 0.45 ), smoothstep( 0.7, 1.0, t ) * 0.3 );
+    } else {
+      t = texture2D( uMap, gl_PointCoord ).a;
+      if ( vKind < 1.5 ) t = t * t;
+    }
     float a = t * vA;
     if ( a < 0.004 ) discard;
-    gl_FragColor = vec4( vC * a, a );
+    gl_FragColor = vec4( col * a, a );
   }
 `;
 
 const SMOKE_VERT = /* glsl */`
   ${COMMON}
-  varying float vA; varying vec3 vC;
+  varying float vA; varying vec3 vC; varying float vRot;
   void main() {
     int fi = int( aFire + 0.5 );
     vec4 s = uSrc[fi]; vec4 q = uPar[fi];
@@ -136,6 +151,7 @@ const SMOKE_VERT = /* glsl */`
     gl_Position = projectionMatrix * mv;
     gl_PointSize = min( uScale * size / -mv.z, 230.0 );
     float live = aIdx < uKeep ? 1.0 : 0.0;
+    vRot = aSeed * 37.0 + life * ( h1( aSeed * 3.1 ) - 0.5 ) * 2.4;
     vA = cap * live * smoothstep( 0.0, 0.07, life ) * ( 1.0 - smoothstep( 0.35, 1.0, life ) ) * mix( 0.6, 1.0, I ) * step( 0.02, cap ) * 1.3;
     // soot-dark where it burns, a light grey for a smolder; lit by the day, warm underneath by the flames at night
     vec3 base = mix( vec3( 0.44, 0.43, 0.42 ), vec3( 0.12, 0.11, 0.105 ), smoothstep( 0.1, 0.7, I ) );
@@ -146,12 +162,17 @@ const SMOKE_VERT = /* glsl */`
 `;
 
 const SMOKE_FRAG = /* glsl */`
-  uniform sampler2D uMap;
-  varying float vA; varying vec3 vC;
+  uniform sampler2D uPuff;
+  varying float vA; varying vec3 vC; varying float vRot;
   void main() {
-    float a = texture2D( uMap, gl_PointCoord ).a * vA;
+    // each puff turns as it rises, so the lumps never line up into a column
+    vec2 q = gl_PointCoord - 0.5; float cr = cos( vRot ), sr = sin( vRot );
+    q = vec2( q.x * cr - q.y * sr, q.x * sr + q.y * cr ) + 0.5;
+    float tex = texture2D( uPuff, q ).a;
+    float a = tex * vA;
     if ( a < 0.004 ) discard;
-    gl_FragColor = vec4( vC, a );
+    // the thick middle of a puff is darker, the thin rim lighter (self-shadowing)
+    gl_FragColor = vec4( vC * mix( 1.12, 0.82, smoothstep( 0.2, 0.9, tex ) ), a );
   }
 `;
 
@@ -162,12 +183,18 @@ export class FireFx {
   private readonly _src = Array.from({ length: MAX_FIRES }, () => new THREE.Vector4());
   private readonly _par = Array.from({ length: MAX_FIRES }, () => new THREE.Vector4());
   private _keep = 1;
+  private _q: 'high' | 'medium' | 'low' = 'medium';
+  /** One warm flicker light on the hardest-burning building, so a fire at dusk or night lights the yard, the walls and the people round it
+   * (not only a sprite). It is in the scene only while something burns in dim light (a changing light count recompiles lit materials once)
+   * and never at Low. Never casts shadows. */
+  readonly light = new THREE.PointLight(0xff8a3c, 0, 7, 2);
 
   constructor() {
+    this.light.castShadow = false; this.light.visible = false; this.light.name = 'fire_light';
     this._u = {
       uSrc: { value: this._src }, uPar: { value: this._par },
       uTime: { value: 0 }, uScale: { value: 800 }, uWind: { value: new THREE.Vector2() }, uKeep: { value: 1 }, uDay: { value: 1 },
-      uMap: { value: sprite() },
+      uMap: { value: sprite() }, uFlame: { value: flameSprite() }, uPuff: { value: puffSprite() },
     };
     const nF = MAX_FIRES * PER_FIRE;
     const fa = new Float32Array(nF), sd = new Float32Array(nF), ix = new Float32Array(nF), kd = new Float32Array(nF);
@@ -206,10 +233,10 @@ export class FireFx {
     this.fire = mk(gf, FIRE_VERT, FIRE_FRAG, true, 5, 'fire_flames');
   }
 
-  setQuality(q: 'high' | 'medium' | 'low'): void { this._keep = q === 'high' ? 1 : q === 'medium' ? 0.6 : 0.35; }
+  setQuality(q: 'high' | 'medium' | 'low'): void { this._q = q; this._keep = q === 'high' ? 1 : q === 'medium' ? 0.6 : 0.35; }
 
   /** Add both draws to a scene / group. */
-  addTo(parent: THREE.Object3D): void { parent.add(this.smoke, this.fire); }
+  addTo(parent: THREE.Object3D): void { parent.add(this.smoke, this.fire, this.light); }
 
   /** `wind`: world units/s on x, z (the smoke plume's). `daylight` 0 (night) – 1. */
   update(time: number, sources: readonly FireSource[], windX: number, windZ: number, daylight: number, viewportH: number): void {
@@ -226,9 +253,25 @@ export class FireFx {
     u.uDay.value = Math.max(0, Math.min(1, daylight));
     u.uScale.value = viewportH * 1.2;
     this.fire.visible = this.smoke.visible = n > 0;
+    this._updateLight(time, sources, n, u.uDay.value as number);
+  }
+
+  private _updateLight(time: number, sources: readonly FireSource[], n: number, day: number): void {
+    const L = this.light;
+    let best: FireSource | null = null, bw = 0.12;
+    for (let i = 0; i < n; i++) { const s = sources[i]; const w = s.intensity * (1 - s.smolder); if (w > bw) { bw = w; best = s; } }
+    const on = !!best && this._q !== 'low' && day < 0.92;
+    if (L.visible !== on) L.visible = on;
+    if (!on || !best) { L.intensity = 0; return; }
+    const f = 0.8 + 0.2 * Math.sin(time * 11.3) * Math.sin(time * 5.7 + 1.3) + 0.08 * Math.sin(time * 27);
+    L.position.set(best.x, best.y + best.height * 0.35, best.z);
+    L.distance = 10 + 4 * Math.min(1, best.radius / 3);
+    // strongest in the dark, a thin touch at the edge of daylight
+    L.intensity = fireLightIntensity(bw, 1 - day) * f;
   }
 
   dispose(): void {
+    this.light.parent?.remove(this.light);
     for (const p of [this.fire, this.smoke]) { p.parent?.remove(p); p.geometry.dispose(); (p.material as THREE.Material).dispose(); }
   }
 }

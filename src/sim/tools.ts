@@ -304,6 +304,9 @@ function add(kit: ToolKit, kind: ToolKind, cond = 1, sharp = 1, grade: Grade = '
   return t;
 }
 
+/** Hand a new tool to a kit (for starts that bring extra gear: sim/archetype.ts). */
+export const giveTool = (kit: ToolKit, kind: ToolKind, cond = 1, sharp = 1, grade: Grade = 'cheap'): Tool => add(kit, kind, cond, sharp, grade);
+
 /**
  * What the family brings: a basic set everyone owns, and more by trade (a carpenter has power tools and a
  * second hammer, a mechanic wrenches and a file, a gardener a fork, a hunter or a woodsman a chainsaw, a

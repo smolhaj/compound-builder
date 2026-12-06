@@ -115,10 +115,14 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   130: s => ({ ...s, version: 131 }),
   // 131 to 132: optional utilities.woodgas / woodKwh (sim/woodgas.ts, the wood-gas unit on the generator); absent means none; nothing to back-fill
   131: s => ({ ...s, version: 132 }),
-  // 132 to 135: v133 and v134 belong to other branches (renumber on merge, keep the chain gap-free); v135 adds optional GameState.errand and Order.fetch (sim/deliveryTrips.ts): absent means none; nothing to back-fill
+  // 132 to 133: optional SeasonalState.last (the day each seasonal card kind last came, sim/seasonalEncounters.ts): absent means none yet; nothing to back-fill
   132: s => ({ ...s, version: 133 }),
+  // 133 to 134: optional GameState.archetype (sim/archetype.ts, the family's outlook chosen at setup); absent means none chosen; nothing to back-fill
   133: s => ({ ...s, version: 134 }),
+  // 134 to 135: optional neighborSale (a struggling neighbor's offer to sell, sim/neighborSale.ts); absent means no offer yet; nothing to back-fill
   134: s => ({ ...s, version: 135 }),
+  // 135 to 136: optional GameState.errand and Order.fetch (sim/deliveryTrips.ts): absent means none; nothing to back-fill
+  135: s => ({ ...s, version: 136 }),
   97: s => ({ ...s, version: 98 }),
   // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
   95: s => ({ ...s, version: 96 }),

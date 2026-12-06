@@ -49,7 +49,8 @@ import type { Evenings } from './evenings';
 import type { Courses } from './courses';
 import { starterKit, type ToolKit } from './tools';
 import { richFunds } from './richStart';
-export const SAVE_VERSION = 135;
+import { applyArchetype, archetypeCash, archetypeFunds } from './archetype';
+export const SAVE_VERSION = 136;
 import type { BlackMarket } from './blackMarket';
 import { newRescue, type RescueState } from './rescue';
 import { newBreakins, type Breakins } from './breakins';
@@ -242,7 +243,7 @@ export interface GameState {
   money: number;
   stock: Stock;
   orders: Order[];
-  /** Runs to town for fetched orders: hours still owed and the tallies (sim/deliveryTrips.ts, save v135). Absent until the first run. */
+  /** Runs to town for fetched orders: hours still owed and the tallies (sim/deliveryTrips.ts, save v136). Absent until the first run. */
   errand?: import('./deliveryTrips').ErrandState;
   /** Projects waiting on materials: key (sim/stalls.ts) -> the day first seen waiting, and whether the stuck line was already said. Absent on a save from before v83. */
   stalls?: Record<string, { since: number; said?: boolean; /** Last day it was seen waiting (a wait that breaks for a day because a unit arrived and was used is the same wait). Optional: no migration. */ seen?: number }>;
@@ -288,6 +289,8 @@ export interface GameState {
   /** The dome: lockdown, air filtering, closed ecology and the gauges (sim/dome/live.ts; absent until the player touches it; save v99). */
   /** A rich start (sim/richStart.ts, save v105): sandbox-like, not graded, outside the dynasty score and milestones. Absent: an ordinary start. */
   richStart?: import('./richStart').RichStart;
+  /** The family's outlook chosen at setup (sim/archetype.ts, save v134): what it moved at creation, for the chronicle and the recap. Absent: none chosen. */
+  archetype?: import('./archetype').ArchetypeRecord;
   dome?: import('./dome/live').DomeState;
   /** Every finished dome's own state by structure id (each runs its own air, climate and water loop; save v100). `dome` mirrors the biggest one's. */
   domes?: Record<string, import('./dome/live').DomeState>;
@@ -341,6 +344,8 @@ export interface GameState {
   locals?: LocalsState;
   /** Who owes whom among the neighbors, relief and word of mouth (sim/neighborLedger.ts). Save v108; made lazily. */
   ledger?: import('./neighborLedger').NeighborLedger;
+  /** A struggling neighbor offering to sell their place (sim/neighborSale.ts; save v135). Absent: no offer yet. */
+  neighborSale?: import('./neighborSale').NeighborSale;
   /** Production chains and standing trade routes (sim/tradeChains.ts). Save v118; made on first use. */
   chains?: import('./tradeChains').ChainsState;
   /** The season's repair parts, hired work and standing tolls (sim/moneySinks.ts; save v113). Absent: nothing billed yet. */
@@ -423,7 +428,7 @@ export interface GameState {
 }
 
 /** New-game choices (the setup screen). Defaults (tests, the dev scene): Free build, no day jobs. */
-export interface RunSetup { /** A rich start (Founder or Magnate): replaces the family's savings with a fixed sum and marks the run unscored. */ rich?: import('./richStart').RichStart; site?: Site; lifestyle?: Lifestyle; /** The weekender's town home: keep the house (default) or sell it before day one and rent. */ townPlan?: TownPlan; difficulty?: Difficulty; mode?: Mode; peace?: PeaceLength; kind?: DisasterKind | null; variant?: string; dayJobs?: boolean; grid?: boolean; family?: Person[]; funds?: StartFunds; /** Relatives left in town at setup (they may ask to come), and whether they may. */ kinAway?: Person[]; kinOpen?: boolean }
+export interface RunSetup { /** A rich start (Founder or Magnate): replaces the family's savings with a fixed sum and marks the run unscored. */ rich?: import('./richStart').RichStart; site?: Site; lifestyle?: Lifestyle; /** The weekender's town home: keep the house (default) or sell it before day one and rent. */ townPlan?: TownPlan; difficulty?: Difficulty; mode?: Mode; peace?: PeaceLength; kind?: DisasterKind | null; variant?: string; dayJobs?: boolean; grid?: boolean; family?: Person[]; funds?: StartFunds; /** Relatives left in town at setup (they may ask to come), and whether they may. */ kinAway?: Person[]; kinOpen?: boolean; /** The family's outlook (sim/archetype.ts): applied once, here. The funds passed in already carry its cash line; when newGame works the funds out itself it adds it. */ archetype?: import('./archetype').Archetype }
 
 /**
  * Where a game started from the setup screen begins: Monday 12 April 2027. The weekender's week (sim/weekender.ts) and the market,
@@ -438,7 +443,7 @@ export function newGame(seed: number, startDoy = 105, startYear = 2027, setup: R
   linkKin(people);
   foundLineage(people, seed);
   const site = setup.site ?? CLASSIC;
-  const funds: StartFunds | null = setup.site ? setup.funds ?? (setup.rich ? richFunds(setup.rich) : startFunds(people, setup.lifestyle ?? 'fulltime', seed, 0, setup.townPlan)) : null;
+  const funds: StartFunds | null = setup.site ? setup.funds ?? (setup.rich ? richFunds(setup.rich) : archetypeFunds(startFunds(people, setup.lifestyle ?? 'fulltime', seed, 0, setup.townPlan), setup.archetype)) : null;
   const g: GameState = {
     version: SAVE_VERSION,
     seed,
@@ -499,6 +504,7 @@ export function newGame(seed: number, startDoy = 105, startYear = 2027, setup: R
     log: [{ t: 0, text: `The ${people[0].last} family arrives on the land.` }],
     nextId: 1,
   };
+  if (setup.archetype && !setup.rich) applyArchetype(g, setup.archetype, archetypeCash(funds));
   g.structures.push(...improvementStructures(g));
   g.lineage.startedOnGrid = g.utilities.grid;
   return g;
