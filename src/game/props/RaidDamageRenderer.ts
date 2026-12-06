@@ -99,6 +99,32 @@ function pocksPieces(d: Pick<RaidDamage, 'id' | 'w'>): THREE.BufferGeometry[] {
   return out;
 }
 
+/**
+ * A burned wreck (a shed, a coop, a house that burned down): the ground scorched in an irregular, soft-edged patch (overlapping brown-black blots under a faint
+ * halo, not one hard disc), drifts of gray ash, the fallen frame (beams piled across each other and leaning on a stub, split ends), a few standing black posts,
+ * the stones of the footing left in a corner and a few dull embers. Vertex colors only; 1.5x like `part`.
+ */
+export function burnPieces(id: string, r: () => number): THREE.BufferGeometry[] {
+  void id;
+  const out: THREE.BufferGeometry[] = [];
+  const q = (geo: THREE.BufferGeometry, c: number, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => out.push(raw(geo, c, x * 1.5, y * 1.5, z * 1.5, rx, ry, rz, sx * 1.5, sy * 1.5, sz * 1.5));
+  const disc = (rad: number) => new THREE.CylinderGeometry(rad, rad, 0.004, 14);
+  const soot = [0x1d1915, 0x2a241e, 0x15120f, 0x332c24, 0x241d17], ashC = [0x57534d, 0x6b665e, 0x48443e, 0x7a756b], stone = [0x7b7466, 0x666054, 0x8a8272], beamC = [0x1a1713, 0x241f1a, 0x15120f, 0x2c241c];
+  q(disc(0.62), 0x39322a, 0, 0.004, 0, 0, 0, 0, 1, 1, 0.9);                                                         // the faint halo where the heat browned the grass
+  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + r() * 0.5, d = 0.14 + r() * 0.26; q(disc(0.16 + r() * 0.16), soot[i % soot.length], Math.cos(a) * d, 0.006 + i * 0.0007, Math.sin(a) * d, 0, r() * 3, 0, 1 + r() * 0.6, 1, 0.7 + r() * 0.5); }
+  for (let i = 0; i < 5; i++) q(disc(0.06 + r() * 0.1), ashC[i % ashC.length], (r() - 0.5) * 0.55, 0.0155 + i * 0.0006, (r() - 0.5) * 0.45, 0, r() * 3, 0, 1 + r() * 0.8, 1, 0.6 + r() * 0.5);   // drifts of ash
+  // the fallen frame: beams lying every way, three leaning on a stump, split and charred (a lighter, cracked top face on a few)
+  for (let i = 0; i < 8; i++) {
+    const len = 0.32 + r() * 0.34, th = 0.026 + r() * 0.016, lean = i < 3, tilt = lean ? 0.35 + r() * 0.35 : (r() - 0.5) * 0.18;
+    q(new THREE.BoxGeometry(len, th, th * (0.9 + r() * 0.4)), beamC[i % beamC.length], (r() - 0.5) * 0.46, th + Math.abs(Math.sin(tilt)) * len / 2 + (lean ? 0 : (i % 3) * 0.024), (r() - 0.5) * 0.4, lean ? 0 : (r() - 0.5) * 0.08, r() * Math.PI, tilt);
+    if (i % 3 === 1) q(new THREE.BoxGeometry(len * 0.6, th * 0.3, th * 0.5), 0x4a3b2e, (r() - 0.5) * 0.4, 0.04 + (i % 3) * 0.02, (r() - 0.5) * 0.35, 0, r() * Math.PI, 0);
+  }
+  for (let i = 0; i < 3; i++) { const h = 0.16 + r() * 0.18, px = (r() - 0.5) * 0.7, pz = (r() - 0.5) * 0.55; q(new THREE.BoxGeometry(0.036, h, 0.036), beamC[i], px, h / 2 + 0.012, pz, 0.05, r(), 0.1 * (r() - 0.5)); q(new THREE.BoxGeometry(0.03, 0.03, 0.04), 0x0e0c0a, px, h + 0.01, pz, 0.3, 0.6, 0.4); }   // standing posts, snapped and blackened
+  for (let i = 0; i < 5; i++) q(new THREE.BoxGeometry(0.07 + r() * 0.04, 0.036 + r() * 0.025, 0.06 + r() * 0.03), stone[i % 3], -0.3 + i * 0.06, 0.035, 0.28 + (i % 2) * 0.04, 0, r() * 0.5, 0);   // footing stones, still in line
+  for (let i = 0; i < 6; i++) q(new THREE.BoxGeometry(0.012, 0.008, 0.012), i % 2 ? 0x6a2410 : 0x4c1a0c, (r() - 0.5) * 0.4, 0.028 + r() * 0.03, (r() - 0.5) * 0.35, r(), r(), r());   // embers, dull red
+  return out;
+}
+
 /** The pieces of one damage, in its own frame (origin on the ground, +x along the wall). */
 export function damagePieces(d: Pick<RaidDamage, 'kind' | 'id'> & Partial<Pick<RaidDamage, 'mat' | 'w'>>): THREE.BufferGeometry[] {
   let h = 0; for (const ch of d.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
@@ -141,10 +167,7 @@ export function damagePieces(d: Pick<RaidDamage, 'kind' | 'id'> & Partial<Pick<R
     out.push(part(new THREE.CylinderGeometry(0.22, 0.26, 0.008, 9), char[0], 0, 0.005, 0));
     for (let i = 0; i < 3; i++) out.push(part(box(0.22 + r() * 0.1, 0.03, 0.03), char[i % 3], (r() - 0.5) * 0.25, 0.02 + i * 0.02, (r() - 0.5) * 0.25, (r() - 0.5) * 0.3, r() * Math.PI, 0));
   } else {
-    out.push(part(new THREE.CylinderGeometry(0.5, 0.56, 0.01, 11), char[0], 0, 0.006, 0));                          // scorched ground
-    out.push(part(new THREE.CylinderGeometry(0.28, 0.32, 0.016, 9), 0x3b3835, 0.04, 0.012, -0.04));                // ash
-    for (let i = 0; i < 6; i++) out.push(part(box(0.5 + r() * 0.2, 0.035, 0.035), char[i % 3], (r() - 0.5) * 0.4, 0.03 + (i % 3) * 0.03, (r() - 0.5) * 0.4, (r() - 0.5) * 0.3, r() * Math.PI, (r() - 0.5) * 0.2));   // fallen beams
-    out.push(part(box(0.04, 0.3, 0.04), char[1], 0.3, 0.14, 0.1, 0.1, 0, 0.12));                                   // a standing post, black
+    return burnPieces(d.id, r);
   }
   return out;
 }
