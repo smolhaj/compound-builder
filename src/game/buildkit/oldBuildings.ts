@@ -133,8 +133,8 @@ function trailer(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Group 
 }
 
 /**
- * The barn's big doors at both ends: a track rail over the bay and one Z-braced board leaf rolled half open across the wall beside it
- * (the other half of the bay is open, so the animals and the tractor can be seen through). Trim-only, on Medium and High.
+ * The barn's big doors at both ends: a track rail over the bay and one Z-braced board leaf rolled open across the wall beside it
+ * (the bay itself stays open, so the stalls and the alley can be seen through). Trim-only, on Medium and High.
  */
 function barnDoors(parts: Parts, hd: number, y0: number): void {
   if (!detailGeometryOn()) return;
@@ -142,14 +142,14 @@ function barnDoors(parts: Parts, hd: number, y0: number): void {
   parts.layer = 'openings';
   for (const [sz, flip] of [[1, 1], [-1, -1]] as const) {
     const z = sz * (hd + 0.012 + t / 2), zt = sz * (hd + 0.012 + t + 0.004), side = flip;   // front leaf slides to +x, the back one to -x (as seen from outside)
-    const x0 = side * (bayW / 2 - 0.02 - leafW / 2 + 0.1);
+    const x0 = side * (bayW / 2 + 0.03 + leafW / 2);   // rolled fully clear of the opening (the geometry audit casts rays through it)
     parts.add('board_batten', new THREE.BoxGeometry(leafW, bayH + 0.012, t).translate(x0, y0 + (bayH + 0.012) / 2, z), 'walls');
     const bar = (len: number, rot: number, dx: number, dy: number) => parts.add('trim', new THREE.BoxGeometry(len, 0.016, 0.006).rotateZ(rot).translate(x0 + dx, y0 + bayH / 2 + dy, zt));
     bar(leafW, 0, 0, bayH / 2 - 0.012); bar(leafW, 0, 0, -bayH / 2 + 0.02); bar(leafW, 0, 0, 0);                                    // top, bottom and middle rails
     bar(Math.hypot(leafW, bayH - 0.05), Math.atan2(bayH - 0.05, leafW) * -side, 0, 0);                                                 // the diagonal brace
     for (const dx of [-leafW / 2 + 0.008, leafW / 2 - 0.008]) parts.add('trim', new THREE.BoxGeometry(0.016, bayH + 0.012, 0.006).translate(x0 + dx, y0 + (bayH + 0.012) / 2, zt));
-    parts.add('iron', new THREE.BoxGeometry(bayW + 0.34, 0.014, 0.016).translate(side * 0.09, y0 + bayH + 0.034, sz * (hd + 0.03)));   // the track
-    for (const dx of [-0.1, 0.1]) parts.add('iron', new THREE.BoxGeometry(0.014, 0.034, 0.012).translate(x0 + dx, y0 + bayH + 0.012, sz * (hd + 0.028)));   // two hangers
+    parts.add('iron', new THREE.BoxGeometry(bayW + 0.5, 0.014, 0.016).translate(side * 0.16, y0 + bayH + 0.034, sz * (hd + 0.03)));   // the track
+    for (const dx of [-0.09, 0.09]) parts.add('iron', new THREE.BoxGeometry(0.014, 0.034, 0.012).translate(x0 + dx, y0 + bayH + 0.012, sz * (hd + 0.028)));   // two hangers
   }
 }
 
@@ -159,7 +159,7 @@ function barn(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Group {
   const loftY = 0.45;
   const { group } = buildGabled({
     W, D, floor: 0.03, wallH: 0.75, wallT: 0.025, rise: 0.75, eave: 0.08, gableOver: 0.08, porch: 0,
-    foundation: 'fieldstone', floorMat: 'earth', outer: 'board_batten', inner: null, roof: 'metal_roof', trim: 'trim',
+    foundation: 'fieldstone', floorMat: 'packed_earth', outer: 'board_batten', inner: null, roof: 'metal_roof', trim: 'trim',
     front: [{ kind: 'bay', at: 0, w: 0.62, h: 0.58 }],
     back: [{ kind: 'bay', at: 0, w: 0.62, h: 0.58 }],
     left: [{ kind: 'window', at: -1.0, w: 0.12, h: 0.12, sill: 0.25 }, { kind: 'window', at: 0, w: 0.12, h: 0.12, sill: 0.25 }, { kind: 'window', at: 1.0, w: 0.12, h: 0.12, sill: 0.25 }, { kind: 'arch', at: 0.5, w: 0.18 }],

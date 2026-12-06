@@ -84,8 +84,8 @@ const FRAG = /* glsl */`
 #ifdef WEAR_WOOD
     float wG = clamp( wGray * ( 0.72 + 0.5 * wearHash( wBoard + 3.1 ) ), 0.0, 1.0 ) * ( 1.0 - wFresh );
 #ifdef WEAR_VBOARD
-    vec3 wSilver = vec3( 0.25, 0.245, 0.23 ) * ( 0.78 + 0.44 * wearNoise( vec2( wAlong * 150.0, wLy * 9.0 ) ) );   // grain runs up the board
-    wG *= 0.55 + 0.45 * smoothstep( 0.0, 1.0, wearNoise( vec2( wAlong * 16.0, wLy * 1.4 ) ) + wLy * 0.2 );          // weather bites each board unevenly
+    vec3 wSilver = vec3( 0.30, 0.265, 0.23 ) * ( 0.78 + 0.44 * wearNoise( vec2( wAlong * 150.0, wLy * 9.0 ) ) );   // grain runs up the board
+    wG *= 0.7 * ( 0.55 + 0.45 * smoothstep( 0.0, 1.0, wearNoise( vec2( wAlong * 16.0, wLy * 1.4 ) ) + wLy * 0.2 ) );   // weather bites each board unevenly; a red barn fades toward silver, it does not turn slate
 #else
     vec3 wSilver = vec3( 0.25, 0.245, 0.23 ) * ( 0.78 + 0.44 * wearNoise( vec2( wAlong * 30.0, wLy * 120.0 ) ) );
 #endif

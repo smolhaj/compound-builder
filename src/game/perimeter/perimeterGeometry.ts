@@ -636,7 +636,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
           add(m, new THREE.BoxGeometry(len - 0.02 * M, H, W).translate(0, H / 2, 0).rotateY(-Math.atan2(b.z - a.z, b.x - a.x)).translate((a.x + b.x) / 2, y0, (a.z + b.z) / 2));
           // top and bottom side rails (the frame of the box shows past the corrugation)
           const yawC = -Math.atan2(b.z - a.z, b.x - a.x), mxC = (a.x + b.x) / 2, mzC = (a.z + b.z) / 2;
-          for (const [yy, hh2] of [[0, 0.16 * M], [H - 0.14 * M, 0.14 * M]] as const) add('iron', new THREE.BoxGeometry(len - 0.02 * M, hh2, W + 0.012 * M).translate(0, yy + hh2 / 2, 0).rotateY(yawC).translate(mxC, y0, mzC));
+          for (const [yy, hh2] of [[0, 0.09 * M], [H - 0.08 * M, 0.08 * M]] as const) add('iron', new THREE.BoxGeometry(len - 0.02 * M, hh2, W + 0.008 * M).translate(0, yy + hh2 / 2, 0).rotateY(yawC).translate(mxC, y0, mzC));
           // corner castings and the door end
           for (const c of [a, b]) add('iron', new THREE.BoxGeometry(0.2 * M, H + 0.02 * M, W + 0.02 * M).rotateY(-Math.atan2(c.dz, c.dx)).translate(c.x, y0 + H / 2, c.z));
         }
