@@ -4,7 +4,7 @@ import { table } from './md';
 import { buildKit, domeTiers } from './gen/build';
 import { chips, drawerPages, drawers, hotkeys, operationalRows, quality } from './gen/hud';
 import { shopFood, shopGoods, shopOther, shopPresets } from './gen/shop';
-import { difficulty, lifestyles, lots, modes, peace, regions, richStarts } from './gen/world';
+import { archetypes, difficulty, lifestyles, lots, modes, peace, regions, richStarts } from './gen/world';
 import { disasters, regionOdds, storms, tracks, yearlyThreats } from './gen/threats';
 import { animals, crops, dishes, kitchenMethods, seedAndSoil } from './gen/farm';
 import { weekly } from './gen/weekly';
@@ -25,7 +25,7 @@ import type { Generator, Manual, ManualSection } from './types';
 export const GENERATORS: Record<string, Generator> = {
   operational: operationalRows, 'utility-facts': utilityFacts, 'utility-buildings': utilityBuildings,
   chips, drawers, 'drawer-pages': drawerPages, hotkeys, quality,
-  modes, peace, difficulty, regions, lots, lifestyles, 'rich-starts': richStarts,
+  modes, peace, difficulty, regions, lots, lifestyles, archetypes, 'rich-starts': richStarts,
   'shop-presets': shopPresets, 'shop-food': shopFood, 'shop-goods': shopGoods, 'shop-other': shopOther,
   'build-kit': buildKit, 'dome-tiers': domeTiers,
   tracks, disasters, storms, 'yearly-threats': yearlyThreats,
