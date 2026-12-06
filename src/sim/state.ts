@@ -49,7 +49,7 @@ import type { Evenings } from './evenings';
 import type { Courses } from './courses';
 import { starterKit, type ToolKit } from './tools';
 import { richFunds } from './richStart';
-export const SAVE_VERSION = 132;
+export const SAVE_VERSION = 134;
 import type { BlackMarket } from './blackMarket';
 import { newRescue, type RescueState } from './rescue';
 import { newBreakins, type Breakins } from './breakins';
@@ -337,6 +337,8 @@ export interface GameState {
   locals?: LocalsState;
   /** Who owes whom among the neighbors, relief and word of mouth (sim/neighborLedger.ts). Save v108; made lazily. */
   ledger?: import('./neighborLedger').NeighborLedger;
+  /** A struggling neighbor offering to sell their place (sim/neighborSale.ts; save v134). Absent: no offer yet. */
+  neighborSale?: import('./neighborSale').NeighborSale;
   /** Production chains and standing trade routes (sim/tradeChains.ts). Save v118; made on first use. */
   chains?: import('./tradeChains').ChainsState;
   /** The season's repair parts, hired work and standing tolls (sim/moneySinks.ts; save v113). Absent: nothing billed yet. */

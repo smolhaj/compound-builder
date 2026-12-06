@@ -175,7 +175,7 @@ export function buyProblem(s: GameState, p: Parcel): string | null {
   return null;
 }
 
-function shareEdge(a: Rect, b: Rect): boolean {
+export function shareEdge(a: Rect, b: Rect): boolean {
   const xOverlap = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), zOverlap = Math.min(a.z1, b.z1) - Math.max(a.z0, b.z0);
   return (xOverlap > 0 && (a.z1 === b.z0 || b.z1 === a.z0)) || (zOverlap > 0 && (a.x1 === b.x0 || b.x1 === a.x0));
 }
