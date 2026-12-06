@@ -5,6 +5,8 @@ import { BLUEPRINTS } from '../../sim/blueprints';
 import { billText, type MaterialId } from '../../sim/materials';
 import { orderCost, orderProblem, prices } from '../../sim/economy';
 import { ToolNeedsNote } from '../ToolsPanel';
+import { handNote } from '../../sim/hands';
+import { WOODGAS_KWH_PER_CORD, WOODGAS_USD, hasWoodgas, woodgasProblem, woodgasTended } from '../../sim/woodgas';
 import { blockedReason, ROAD_SUFFIX, holdReason, isFinished, progress } from '../../sim/construction';
 import { CREW_RATE, CREW_SIZE, crewProblem, crewQuote, crewRate, CREW_WEEK, crewsFor, crewsOn } from '../../sim/crews';
 import { fixBill, fixBlocked, fixDef, pendingFixes } from '../../sim/improvements';
@@ -141,6 +143,7 @@ export function ProjectsTab() {
           </div>
           {!isFinished(sel) && <Note tone={holdReason(game, sel) ? 'warn' : undefined}>{holdReason(game, sel) ?? `${Math.round(progress(sel) * 100)}% done`}</Note>}
           <ToolNeedsNote game={game} st={sel} />
+          {!isFinished(sel) && handNote(game, sel.kind) && <Note tone="warn"><span data-testid="hand-note">{handNote(game, sel.kind)}</span></Note>}
           {(!isFinished(sel) || pendingFixes(sel).length > 0) && (() => {
             const crew = game.crews.find(c => c.target === sel.id), q = crewQuote(sel), why = crewProblem(game, sel);
             return crew
@@ -193,6 +196,7 @@ export function ProjectsTab() {
               </div>)}
               {sel.kind === 'battery_shed' && <Row label="Charge" value={`${Math.round(game.utilities.report.batteryPct * 100)}%`} title="Yesterday's battery state of charge" />}
               {sel.kind === 'generator_shed' && <Row label="Fuel on hand" value={litersText(game.stock.fuel * FUEL_UNIT_L)} />}
+              {sel.kind === 'generator_shed' && <WoodgasLine />}
               {sel.kind.startsWith('bunker_') && <Note>{game.structures.some(x => x.kind === 'bunker_plant' && isFinished(x)) ? 'The plant room supplies air, power and water to the bunker: no cable or pipe to run.' : 'The bunker\'s air, power and water come from the plant room: build it (Build, Underground).'}</Note>}
               {(sv.wired || UTILITY[sel.kind]?.water?.needsPower) && <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 3 }}>
                 <span style={{ color: DIM }}>Breaker: {game.utilities.off.includes(sel.id) ? 'off' : game.utilities.lit.includes(sel.id) ? 'on' : 'on, no power'}</span>
@@ -256,4 +260,18 @@ export function DigLine({ st }: { st: Structure }) {
   const shell = bunkerShellPct(game, st.id);
   return <div data-testid="dome-dig-line"><Note>{digLabel(tier, d, d.phase === 'excavation' ? digVolumes(tier, cells, d.depthFt) : undefined)}</Note>
     {shell !== null && <Note tone={st.stage === 2 && shell < 100 ? 'warn' : undefined}><span data-testid="dome-bunker-shell">Bunker shell: {shell} percent{shell < 100 ? ' (the crater is not backfilled until its walls and roof stand)' : ''}</span></Note>}</div>;
+}
+
+/** The generator's wood-gas unit (sim/woodgas.ts): a Mechanics 4 hand fits it; it burns the woodpile for power. */
+export function WoodgasLine() {
+  const game = useGameStore(g => g.game), fit = useGameStore(g => g.fitWoodgas);
+  const why = woodgasProblem(game);
+  if (hasWoodgas(game)) {
+    return <div data-testid="woodgas-line"><Row label="Wood-gas unit" value={woodgasTended(game) ? 'running on firewood first' : 'idle: no Mechanics 4 hand here'} />
+      <Note>{`A face cord of seasoned wood makes about ${WOODGAS_KWH_PER_CORD} kWh. It draws the same woodpile as the stove.`}</Note></div>;
+  }
+  return <div data-testid="woodgas-line">
+    <button style={{ ...btn(!why), width: '100%', marginTop: 3 }} disabled={!!why} title={why ?? 'Runs the generator on firewood while a mechanic tends it'} onClick={() => fit()}>Fit a wood-gas unit: {usd(WOODGAS_USD)}</button>
+    {why && <Note>{why}</Note>}
+  </div>;
 }

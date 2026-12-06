@@ -176,12 +176,13 @@ Letters open panels only in the Diorama camera and not while a tool is armed or 
 
 ### Settings and saving
 
-- **Menu (the button at the right end of the top bar):** Compound board, Field Guide, Shop and money, New game, a Save block (Save now, when the game last saved, Export and Import), and the settings **Layout** (the new layout or Classic; Alt+L switches), **UI size** (a slider that scales the bars and the drawer) and **Sound** (a mute box and sliders for volume, ambience and effects; Shift+M mutes). The sound is all made in the browser: wind, rain, birds by day, crickets at night, a fire's crackle, soft button clicks, a low warning tone when a wave is near, a siren when raiders reach the gate, and far-off gunfire in the raid scene. It starts after your first click and goes quiet when the tab is hidden. Settings are remembered on this device.
+- **Menu (the button at the right end of the top bar):** Compound board, Field Guide, Shop and money, New game, a Save block (Save now, when the game last saved, **Save / Load slots**, Export and Import), and the settings **Layout** (the new layout or Classic; Alt+L switches), **UI size** (a slider that scales the bars and the drawer) and **Sound** (a mute box and sliders for volume, ambience and effects; Shift+M mutes). The sound is all made in the browser: wind, rain, birds by day, crickets at night, a fire's crackle, soft button clicks, a low warning tone when a wave is near, a siren when raiders reach the gate, and far-off gunfire in the raid scene. It starts after your first click and goes quiet when the tab is hidden. Settings are remembered on this device.
 - **View box:** weather look, graphics quality, the **Diorama look** (a tilt-shift blur at the top and bottom of the picture; High graphics only), the frame-rate cap (60, 30 or none), an **FPS** readout with frame time and draw calls, and the **Hit cinematic** switch (plays or skips the short film when a disaster hits; any key or click also skips it).
 - **Colors (View box):** **Colors: color-blind safe** swaps the red, amber and green status colors for light blue, yellow and orange, which stay apart under red-green and blue-yellow color blindness. It changes the status chips and warnings, the Lanes and Fire overlays (their legends change wording to match) and the raid status dots, where wounded and down also get their own shapes. The standard colors are the default; the choice is remembered on this device.
 - **Raid scenes:** **Raid blood** can be set to left out (Restrained): the fall and the grief stay. **Raid names** puts each defender's first name over their head, and **status dots** add a small mark beside it (green fine, amber wounded, red down, cross dead, gray held).
 - **Show every tab:** early on the panels appear as they become useful; the small "show all tabs" button in Classic layout reveals them all at once.
 - **Saving:** the game saves itself to this browser after most actions, about every minute while the clock runs, and when you hide or close the tab, and picks up where you left off when you reopen it. **Continue** shows the date and time of the last save. **Save now** in the menu saves at once and the line under it says how long ago the last save was; **Export** and **Import** write and read a file, for a backup or another device. Importing replaces the run you are in, after asking.
+- **Save slots:** Menu, then **Save / Load slots** (also **Load game** on the title screen and **Load a save** on the game-over card) opens five named slots kept in this browser beside the autosave. Each slot shows its name, the in-game date, the day, how many people are alive, the difficulty and the region, and when you saved it. **Save here** and **Overwrite** ask for a name first (overwrite asks you to confirm), **Rename** changes only the name, **Delete** asks before it empties the slot, and **Export** writes that slot to a file. **Import from file** reads a file you exported. Loading checks the save first: if a slot cannot be read it says so, shows it as Damaged, keeps it as it is (you can still export it) and leaves your other saves and your current game alone. Loading from the menu asks first, then picks the game up paused with the Where we left off card; the game you left becomes the autosave's backup copy. Esc closes one thing at a time: a rename, then a confirm, then the window.
 
 ### Views and cameras
 
@@ -415,6 +416,14 @@ When the warning signs are up and you hold $15,000 or more, the What-to-do card 
 ### Skills
 
 {{gen:skills}}
+
+### Hands for the job
+
+Some pieces want a trained hand: a log house or palisade wants a log builder (Carpentry 4), a stone house or wall a mason (Carpentry 5), an adobe house and a poured wall Carpentry 4, and a steel wall or container house a welder (Mechanics 4). If the best hand on the place is short, the family works that piece at 20 percent less pace for every level short (never under 40 percent) and learns as it goes, so the pace comes back with practice. Nothing is ever blocked. A hired crew brings its own hands and is never slowed. The Projects tab says who is missing and what the pace is.
+
+### The wood-gas unit
+
+A finished generator shed can be fitted with a wood-gas unit ($1,400, 6 hardware, 4 pipe) by someone with Mechanics 4. While a Mechanics 4 hand is on the place the generator burns firewood first (a face cord gives about 120 kWh) and only then touches the fuel cans, so power is not tied to the fuel track. It draws the same woodpile as the stove: on a cold night the wood is for heat first, and the generator shed's panel in Projects says when the unit is idle for want of a mechanic.
 
 ### Courses
 

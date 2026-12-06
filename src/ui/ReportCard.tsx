@@ -1,9 +1,6 @@
-import { useRef, useState } from 'react';
 import { useGameStore } from '../store/gameStore';
 import { wipeSummary } from '../sim/wipe';
-import { importVault } from '../sim/save/photoVault';
-import { readSaveFile } from '../sim/save/saveFile';
-import { saveGame, AUTOSAVE } from '../sim/save/saveSystem';
+import { useSaveDialog } from '../store/saveDialogStore';
 import { reportCard } from '../sim/report';
 import { roman } from '../sim/eras';
 import { useWorldStore } from '../store/worldStore';
@@ -17,21 +14,9 @@ export function ReportCard() {
   const g = useGameStore();
   const hidden = useWorldStore(w => w.hudHidden);   // "Hide panels" (H) clears the card too, to look at the map
   const e = g.game.ending;
-  const file = useRef<HTMLInputElement>(null);
-  const [loadMsg, setLoadMsg] = useState<string | null>(null);
   if (!e || e.continued) return null;
   const r = reportCard(g.game);
   const wipe = e.kind === 'wipe' ? wipeSummary(g.game) : null;
-  /** Load a save file (the same reader as the Save menu's Import). */
-  const onFile = async (f: File | undefined) => {
-    if (!f) return;
-    setLoadMsg(`Loading ${f.name}…`);
-    const res = readSaveFile(await f.text(), f.size);
-    if (!res.ok) { setLoadMsg(res.message); return; }
-    await importVault(res.photoData);
-    g.load(res.state); g.openSetup(false); void saveGame(AUTOSAVE, res.state);
-    setLoadMsg(null);
-  };
   // finishing a run unlocks the pulpy scenarios (GDS: zombies, invasion … as unlockables)
   try { localStorage.setItem('cb.unlocked', '1'); } catch { /* storage blocked: stays locked */ }
   const gradeColor = r.grade === 'R' || r.grade === 'S' ? '#4a4a44' : r.grade === 'A' ? '#2f6b2a' : r.grade === 'B' ? '#4f6b2a' : r.grade === 'C' ? '#7a6a20' : '#8a2f22';
@@ -74,13 +59,9 @@ export function ReportCard() {
             : 'The family goes on. The world will turn again.'}</span>
           {e.kind === 'founded' && <button style={{ padding: '7px 14px', borderRadius: 6, border: '1px solid #1d1b16', background: 'transparent', cursor: 'pointer' }} title="Put this card away and keep playing exactly as before" onClick={() => g.playOn()}>Retire and continue</button>}
           {e.kind !== 'wipe' && e.kind !== 'bug_out' && e.kind !== 'founded' && <button style={{ padding: '7px 14px', borderRadius: 6, border: '1px solid #1d1b16', background: 'transparent', cursor: 'pointer' }} onClick={() => g.playOn()}>Keep playing: the next era</button>}
-          {e.kind === 'wipe' && <>
-            <button style={{ padding: '7px 14px', borderRadius: 6, border: '1px solid #1d1b16', background: 'transparent', color: '#1d1b16', cursor: 'pointer' }} title="Open a save file you exported earlier (Save menu, then Export save)" onClick={() => { setLoadMsg('Choose a save file (.json) in the window that opens. If you have none, start a new game.'); file.current?.click(); }}>Load a save</button>
-            <input ref={file} type="file" accept=".json,application/json" style={{ display: 'none' }} onChange={ev => { void onFile(ev.target.files?.[0]); ev.target.value = ''; }} />
-          </>}
+          {e.kind === 'wipe' && <button data-testid="report-load" style={{ padding: '7px 14px', borderRadius: 6, border: '1px solid #1d1b16', background: 'transparent', color: '#1d1b16', cursor: 'pointer' }} title="Load one of your save slots, the autosave, or a save file you exported" onClick={() => useSaveDialog.getState().show('gameover')}>Load a save</button>}
           <button style={{ padding: '7px 16px', borderRadius: 6, border: 0, background: '#1d1b16', color: '#f2ecdc', cursor: 'pointer', fontWeight: 600 }} onClick={() => g.openSetup(true)}>New game</button>
         </div>
-        {loadMsg && <div role="alert" data-testid="load-msg" style={{ marginTop: 6, textAlign: 'right', fontFamily: 'system-ui, sans-serif', fontSize: 12, color: /^(Choose|Loading)/.test(loadMsg) ? '#4a4635' : '#8a2f22' }}>{loadMsg}</div>}
       </div>
     </div>
   );
