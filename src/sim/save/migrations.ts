@@ -115,6 +115,10 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   130: s => ({ ...s, version: 131 }),
   // 131 to 132: optional utilities.woodgas / woodKwh (sim/woodgas.ts, the wood-gas unit on the generator); absent means none; nothing to back-fill
   131: s => ({ ...s, version: 132 }),
+  // 132 to 135: v133 and v134 belong to other branches (renumber on merge, keep the chain gap-free); v135 adds optional GameState.errand and Order.fetch (sim/deliveryTrips.ts): absent means none; nothing to back-fill
+  132: s => ({ ...s, version: 133 }),
+  133: s => ({ ...s, version: 134 }),
+  134: s => ({ ...s, version: 135 }),
   97: s => ({ ...s, version: 98 }),
   // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
   95: s => ({ ...s, version: 96 }),

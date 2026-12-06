@@ -49,7 +49,7 @@ import type { Evenings } from './evenings';
 import type { Courses } from './courses';
 import { starterKit, type ToolKit } from './tools';
 import { richFunds } from './richStart';
-export const SAVE_VERSION = 132;
+export const SAVE_VERSION = 135;
 import type { BlackMarket } from './blackMarket';
 import { newRescue, type RescueState } from './rescue';
 import { newBreakins, type Breakins } from './breakins';
@@ -114,6 +114,8 @@ export interface Order {
   status: 'ordered' | 'delivered';
   /** The truck was already held at a roadblock once (sim/roadPost.ts `truckHold`; save v94). */
   held?: boolean;
+  /** The family fetches this one from town (sim/deliveryTrips.ts): no delivery fee, a run to town at `dueAt`. Optional; absent: a truck delivery. */
+  fetch?: boolean;
 }
 
 export interface Structure {
@@ -240,6 +242,8 @@ export interface GameState {
   money: number;
   stock: Stock;
   orders: Order[];
+  /** Runs to town for fetched orders: hours still owed and the tallies (sim/deliveryTrips.ts, save v135). Absent until the first run. */
+  errand?: import('./deliveryTrips').ErrandState;
   /** Projects waiting on materials: key (sim/stalls.ts) -> the day first seen waiting, and whether the stuck line was already said. Absent on a save from before v83. */
   stalls?: Record<string, { since: number; said?: boolean; /** Last day it was seen waiting (a wait that breaks for a day because a unit arrived and was used is the same wait). Optional: no migration. */ seen?: number }>;
   people: Person[];

@@ -90,7 +90,11 @@ export const hasKitchen = (s: GameState): boolean => !!homeOf(s);
 export const kitchenPowered = (s: GameState): boolean => { const h = homeOf(s); return !!h && s.utilities.lit.includes(h.id); };
 export const hasCanner = (s: GameState): boolean => stock(s, 'canner') >= 1;
 export const hasOven = (s: GameState): boolean => fin(s, 'wood_oven').length > 0;
-export const hasMill = (s: GameState): boolean => stock(s, 'grain_mill') >= 1;
+/** A hand mill (the shop's grain mill) on the shelf. */
+export const hasHandMill = (s: GameState): boolean => stock(s, 'grain_mill') >= 1;
+/** A grain mill house standing (sim/runGates.ts: it grinds well only with a miller). */
+export const hasMillHouse = (s: GameState): boolean => fin(s, 'grain_mill').length > 0;
+export const hasMill = (s: GameState): boolean => hasHandMill(s) || hasMillHouse(s);
 export const freezerOn = (s: GameState): boolean => [...fin(s, 'root_cellar'), ...cellarHouses(s)].some(st => s.utilities.lit.includes(st.id));
 export const isOff = (s: GameState, m: Method): boolean => kitchenOf(s).off.includes(m);
 export function toggleMethod(s: GameState, m: Method): void {

@@ -26,6 +26,7 @@ import { mulberry32, pick } from './rng';
 import { jobTools, type Person, type SkillId } from './family';
 import type { StageId } from './blueprints';
 import type { GameState } from './state';
+import { gateMix } from './runGates';
 import { FORGE_IMPROVISE_COND, FORGE_REPAIR_TOLL, hasForge, hasWorkshop, WORKSHOP_HONING, WORKSHOP_REPAIR_BONUS, WORKSHOP_REPAIR_TOLL, WORKSHOP_WEAR } from './farm';
 import { burnTractor, tractorRuns } from './vehicles';
 
@@ -483,7 +484,7 @@ export function sharpenAll(s: GameState, below = 0.75): number {
 export const REPAIR_HARDWARE = 0.15;
 /** What each repair costs the tool's best condition (half that on the workshop's bench, with its vise and grinder). */
 export const REPAIR_TOLL = 0.12;
-const tollOf = (s: GameState): number => REPAIR_TOLL * (hasWorkshop(s) ? WORKSHOP_REPAIR_TOLL : 1) * (hasForge(s) ? FORGE_REPAIR_TOLL : 1);
+const tollOf = (s: GameState): number => REPAIR_TOLL * (hasWorkshop(s) ? WORKSHOP_REPAIR_TOLL : 1) * (hasForge(s) ? gateMix(s, 'forge', FORGE_REPAIR_TOLL, 1) : 1);
 
 /** What a repair would use and give: parts from a broken tool, or hardware. */
 export function repairPlan(s: GameState, id: string): { ok: boolean; why: string | null; uses: string; to: number } {
@@ -526,7 +527,7 @@ export const IMPROVISE_HOURS = 4;
 export function improvise(s: GameState, role: ToolRole): Tool {
   const kit = kitOf(s), kind = CRUDE_FOR[role];
   let cond = 0.65;
-  if (CRUDE_STEEL.includes(kind) && hasForge(s)) cond = FORGE_IMPROVISE_COND;   // drawn out and tempered from scrap bar
+  if (CRUDE_STEEL.includes(kind) && hasForge(s)) cond = gateMix(s, 'forge', FORGE_IMPROVISE_COND, 0.65);   // drawn out and tempered from scrap bar
   else if (CRUDE_STEEL.includes(kind) && s.stock.hardware >= 0.05) { s.stock.hardware -= 0.05; cond = 0.9; }
   const t = add(kit, kind, cond, 0.8);
   kit.made++;
