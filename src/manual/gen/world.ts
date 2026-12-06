@@ -5,6 +5,7 @@ import { REGIONS } from '../../sim/regions';
 import { LIFESTYLE } from '../../sim/site';
 import { RICH_START, RICH_STARTS } from '../../sim/richStart';
 import { LOT_KINDS, LOT_NAME } from '../../sim/lots';
+import { ARCHETYPES, ARCHETYPE_INFO, CASH_SHARE } from '../../sim/archetype';
 import { bullets, table } from '../md';
 import { usd } from './common';
 
@@ -31,4 +32,7 @@ export function richStarts(): string {
 }
 export function lots(): string {
   return bullets(LOT_KINDS.map(k => LOT_NAME[k]));
+}
+export function archetypes(): string {
+  return table(['Outlook', 'Cash', 'You get', 'You give up'], ARCHETYPES.map(a => [ARCHETYPE_INFO[a].name, `${CASH_SHARE[a] > 0 ? '+' : '\u2212'}${Math.round(Math.abs(CASH_SHARE[a]) * 100)} percent of the budget`, ARCHETYPE_INFO[a].gives, ARCHETYPE_INFO[a].costs]));
 }
