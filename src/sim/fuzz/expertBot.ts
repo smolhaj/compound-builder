@@ -17,6 +17,7 @@
  *
  * Every function calls the same pure sim functions the UI buttons call, so it cannot bypass a rule.
  */
+import { claimYardLine, yardLineFree } from '../yardLine';
 import type { GameState } from '../state';
 import { dayIndex } from '../state';
 import { fightOdds, hideFoundChance, type Encounter, type Stance } from '../encounters';
@@ -88,6 +89,8 @@ export function defenseTurn(s: GameState, day: number, L: DefenseLog, opts: { do
   if (!payWith(s) && s.clock.t >= s.disaster.hitAt) return;
   const waves = s.gate.waves?.n ?? 0, cash = s.money;
   if (!s.structures.some(x => isHome(x.kind) && isFinished(x))) return;
+  // 0. the free yard line (Standard: the seller's posts and wire, sim/yardLine.ts), taken once the house stands
+  if (yardLineFree(s)) claimYardLine(s);
   // 1. a close ring round the compound, once there is cash and the hours (the starter yard's fence stands first where there is one)
   if (!s.perimeter.some(r => PERIMETER[r.kind].blocks.people >= 0.5) && cash > reserveFor(s) + 22_000 && !ringUnderway(s)) { if (layCloseRing(s) > 0) L.rings++; }
   // 2. the wall ladder, one rung at a time, by wave pressure (a rung ahead of the waves before the hit, or when rich), paid from cash above the reserve

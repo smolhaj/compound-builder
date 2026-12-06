@@ -18,6 +18,10 @@ import { pluralize } from './words';
 import { domeWellHousehold } from './dome/live';
 import { crewNudge, foodCrewNudge } from './crewNudge';
 import { homeAdvice } from './homeAdvice';
+import { yardLineFree } from './yardLine';
+
+/** A home is staked (the free yard fence goes round it). */
+const homeStaked = (s: GameState): boolean => s.structures.some(st => isHome(st.kind) && !st.unplaced);
 
 export type OpId = 'shelter' | 'water' | 'power' | 'food' | 'defense';
 export interface OpItem {
@@ -91,7 +95,7 @@ export function operational(s: GameState, drive?: readonly Pt[], report?: Defens
   const d = report ?? defenseReport(s, drive);
   const defDone = d.score >= DEFENSE_OK;
   out.push({ id: 'defense', label: 'Defense', done: defDone, line: `${d.label}, ${d.score} of 100`,
-    ...(defDone ? {} : d.barrier < 40 && !buildOff(s, 'chain_link') ? { act: { label: 'Fence the compound (chain link)', act: { type: 'tool' as const, tool: 'chain_link' } } } : { act: { label: 'Defense', act: { type: 'open' as const, right: 'defense' as const } } }) });
+    ...(defDone ? {} : yardLineFree(s) && homeStaked(s) ? { act: { label: 'Take the free yard fence', act: { type: 'yardLine' as const } } } : d.barrier < 40 && !buildOff(s, 'chain_link') ? { act: { label: 'Fence the compound (chain link)', act: { type: 'tool' as const, tool: 'chain_link' } } } : { act: { label: 'Defense', act: { type: 'open' as const, right: 'defense' as const } } }) });
 
   return out;
 }

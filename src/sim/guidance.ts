@@ -193,6 +193,8 @@ export type SuggestionAct =
   | { type: 'moveIn' }
   /** Stake the priced closed wall round the homes (sim/closeRing.ts). */
   | { type: 'ringWall' }
+  /** Standard: take the free first yard fence (sim/yardLine.ts). */
+  | { type: 'yardLine' }
   /** Rent a place to sleep while the house goes up (sim/shelterBridge.ts). */
   | { type: 'rent'; kind: import('./shelterBridge').RentalKind }
   /** Pay to rush a permit under review. */

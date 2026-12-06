@@ -112,7 +112,7 @@ When "Settle in" is finished, a year or more in and in peacetime, the card moves
 - **Water.** A hand-dug well is cheap and slow. A drilled well gives far more water but needs power for the pump. A cistern stores rain.
 - **Food.** Check **Supplies** (S). Quick-buy in the Shop (M) will top the pantry up to 30 or 90 days. The Food chip is amber under 30 days and red under 7 (see *The top bar*).
 - **Power.** Solar, a generator, a battery shed. Buildings join the networks on their own when they are close enough.
-- **The way in and a fence.** A drive that works in snow, and a wall or fence with a gate.
+- **The way in and a fence.** A drive that works in snow, and a wall or fence with a gate. On Standard the first fence round the house yard is free: the seller left the posts and the wire, so *Lay out a starter compound* includes it at no cost, and the Defense step on the Get operational list offers it by itself (*Take the free yard fence*). It is a woven-wire game fence with a gate on the drive. It turns walkers and slows a small crew a little; it will not hold a crew that means it. Upgrade it in the Defense tab to chain link and better. Cozy and Hardcore price the fence as usual.
 
 ### Learn the screen
 
