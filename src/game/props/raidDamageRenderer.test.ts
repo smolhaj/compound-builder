@@ -31,3 +31,27 @@ describe('damage marks draw as one merged mesh', () => {
     expect(bb.max.y).toBeLessThan(0.6);          // below a one-storey eave (a person is 0.28 tall)
   });
 });
+
+describe('burned wreck', () => {
+  it('is a bounded, finite heap of vertex-colored pieces lying on the ground', async () => {
+    const { burnPieces } = await import('./RaidDamageRenderer');
+    const { mulberry32 } = await import('../../sim/rng');
+    for (const seed of [1, 7, 99]) {
+      const parts = burnPieces('d' + seed, mulberry32(seed));
+      expect(parts.length).toBeGreaterThan(20);
+      expect(parts.length).toBeLessThan(60);
+      let tris = 0;
+      for (const g of parts) {
+        const p = g.getAttribute('position');
+        tris += (g.index ? g.index.count : p.count) / 3;
+        g.computeBoundingBox();
+        const b = g.boundingBox!;
+        for (const v of [b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z]) expect(Number.isFinite(v)).toBe(true);
+        expect(b.min.y).toBeGreaterThanOrEqual(-0.01);     // nothing sunk into the ground
+        expect(b.max.y).toBeLessThan(0.7);                 // nothing taller than a charred post or a leaning beam
+        expect(Math.hypot(b.max.x, b.max.z)).toBeLessThan(1.3);
+      }
+      expect(tris).toBeLessThan(1500);
+    }
+  });
+});

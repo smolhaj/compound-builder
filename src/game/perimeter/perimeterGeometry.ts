@@ -593,9 +593,11 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
       const d = 0.28 * M;
       for (const [s0, s1] of spans) for (let s = s0 + d / 2; s < s1; s += d) {
         const p = along(run.pts, s), y = ground(p.x, p.z) - 0.04;
-        const hh = def.height + 0.04 + Math.sin(s * 97.1) * 0.01;
-        add('log_end', new THREE.CylinderGeometry(d / 2, d / 2, hh, 7).translate(p.x, y + hh / 2, p.z));
-        add('log_end', new THREE.ConeGeometry(d / 2, 0.35 * M, 7).translate(p.x, y + hh + 0.175 * M, p.z));
+        // no two logs alike: a hand's width of height either way, a little lean, a thicker butt here and there, and each turned so the bark does not repeat
+        const j1 = Math.sin(s * 97.1), j2 = Math.sin(s * 53.7 + 1.3), j3 = Math.sin(s * 31.9 + 4.1);
+        const hh = def.height + 0.04 + j1 * 0.035, rr = d / 2 * (0.93 + 0.1 * j3), lx = j2 * 0.03, lz = j3 * 0.03;
+        add('log_end', new THREE.CylinderGeometry(rr, rr * 1.04, hh, 7).translate(0, hh / 2, 0).rotateX(lx).rotateZ(lz).rotateY(j1 * 3).translate(p.x, y, p.z));
+        add('log_end', new THREE.ConeGeometry(rr, 0.35 * M, 7).translate(0, hh + 0.175 * M, 0).rotateX(lx).rotateZ(lz).rotateY(j1 * 3).translate(p.x, y, p.z));
       }
       // walkway rail on the inside (left of the run direction)
       bays(2.5 * M, (a, b) => {
@@ -632,6 +634,9 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
           const m: KitMaterialId = single[look] ?? mixed[k++ % mixed.length];
           const y0 = y + layer * H;
           add(m, new THREE.BoxGeometry(len - 0.02 * M, H, W).translate(0, H / 2, 0).rotateY(-Math.atan2(b.z - a.z, b.x - a.x)).translate((a.x + b.x) / 2, y0, (a.z + b.z) / 2));
+          // top and bottom side rails (the frame of the box shows past the corrugation)
+          const yawC = -Math.atan2(b.z - a.z, b.x - a.x), mxC = (a.x + b.x) / 2, mzC = (a.z + b.z) / 2;
+          for (const [yy, hh2] of [[0, 0.09 * M], [H - 0.08 * M, 0.08 * M]] as const) add('iron', new THREE.BoxGeometry(len - 0.02 * M, hh2, W + 0.008 * M).translate(0, yy + hh2 / 2, 0).rotateY(yawC).translate(mxC, y0, mzC));
           // corner castings and the door end
           for (const c of [a, b]) add('iron', new THREE.BoxGeometry(0.2 * M, H + 0.02 * M, W + 0.02 * M).rotateY(-Math.atan2(c.dz, c.dx)).translate(c.x, y0 + H / 2, c.z));
         }
