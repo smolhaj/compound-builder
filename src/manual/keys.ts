@@ -9,7 +9,6 @@ export const OTHER_KEYS: readonly KeyRow[] = [
   { keys: 'Tab', does: 'Bring back the last drawer (or close the open one).', file: 'src/ui/hud/drawerHooks.ts', token: "e.code === 'Tab'" },
   { keys: 'Space', does: 'Pause or play the clock (Diorama camera, when no button has focus).', file: 'src/ui/hud/drawerHooks.ts', token: "e.code === 'Space'" },
   { keys: 'M', does: 'Open or close the Shop and money.', file: 'src/ui/hud/drawerHooks.ts', token: "e.code === 'KeyM'" },
-  { keys: 'Shift+M', does: 'Mute or unmute all sound (the Menu has the volume, ambience and effects sliders). Sound starts after your first click.', file: 'src/game/audio/audioEngine.ts', token: "e.code !== 'KeyM'" },
   { keys: 'V', does: 'Cycle the building view: Walls, Cutaway, X-ray.', file: 'src/game/GameCanvas.tsx', token: "e.code === 'KeyV'" },
   { keys: 'U', does: 'Underground view: see-through ground, bunker rooms cut open.', file: 'src/game/GameCanvas.tsx', token: "e.code === 'KeyU'" },
   { keys: 'H', does: 'Hide or show the panels to see the whole map. The Walk, Fly and Tour cameras fold the panels away when you enter (the goal card shrinks to a chip); H brings them back, and leaving the camera puts back whatever was open.', file: 'src/game/GameCanvas.tsx', token: "e.code === 'KeyH'" },
