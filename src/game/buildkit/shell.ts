@@ -200,8 +200,9 @@ export class Parts {
       list.forEach(x => x.dispose());
       if (!g) continue;
       g.computeBoundingSphere();
-      compactGeometry(g);
-      const mesh = new THREE.Mesh(g, kitMaterial(m));
+      const mat = kitMaterial(m);
+      compactGeometry(g, mat);
+      const mesh = new THREE.Mesh(g, mat);
       mesh.castShadow = m !== 'glass' && m !== 'polycarb' && m !== 'arcology' && m !== 'dome_glass' && m !== 'dome_polycarb' && m !== 'snow' && m !== 'glow' && !m.endsWith('_glow') && m !== 'string' && m !== 'wire_mesh' && m !== 'oil_stain' && !(layer === 'foundation' && m === 'earth');
       mesh.receiveShadow = true;
       mesh.name = `bldg_${layer}_${m}`;
