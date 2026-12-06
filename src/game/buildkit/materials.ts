@@ -21,7 +21,7 @@ export type KitMaterialId = 'snow' | 'timber_lap' | 'trim' | 'fieldstone' | 'met
   // interior finishes and furnishings
   | 'pine_panel' | 'wood_dark' | 'wood_mid' | 'iron' | 'enamel' | 'quilt_red' | 'quilt_blue' | 'linen' | 'rug' | 'books' | 'lamp' | 'cutcap' | 'crockery'
   // more buildings
-  | 'concrete' | 'metal_siding' | 'log_wall' | 'log_end' | 'board_batten' | 'wire_mesh' | 'straw' | 'soil' | 'crop' | 'grain' | 'earth' | 'pegboard' | 'steel' | 'paint_red' | 'paint_green' | 'paint_yellow' | 'paint_bunker' | 'paint_dado' | 'bulkhead' | 'glow' | 'glow_oil' | 'glow_electric' | 'glow_curtain' | 'glow_off' | 'whitewash' | 'wet_concrete' | 'bulb' | 'copper' | 'lead' | 'rubber' | 'gauge'
+  | 'concrete' | 'metal_siding' | 'log_wall' | 'log_end' | 'board_batten' | 'wire_mesh' | 'straw' | 'soil' | 'crop' | 'grain' | 'earth' | 'packed_earth' | 'pegboard' | 'steel' | 'paint_red' | 'paint_green' | 'paint_yellow' | 'paint_bunker' | 'paint_dado' | 'bulkhead' | 'glow' | 'glow_oil' | 'glow_electric' | 'glow_curtain' | 'glow_off' | 'whitewash' | 'wet_concrete' | 'bulb' | 'copper' | 'lead' | 'rubber' | 'gauge'
   // perimeter
   | 'hedge' | 'hedge2' | 'hedge_berry' | 'container_red' | 'container_blue' | 'container_green' | 'container_tan' | 'container_black' | 'container_rust'
   // homey decor (procedural art)
@@ -70,7 +70,7 @@ const TEX_WORLD: Partial<Record<KitMaterialId, number>> = {
   curtain: 0.15, curtain_red: 0.15, hedge: 0.25, hedge2: 0.25,
   pine_panel: 0.5, quilt_red: 0.12, quilt_blue: 0.12, rug: 0.3, books: 0.1,
   lap_white: 0.5, vinyl: 0.5, shingle: 0.5,
-  panel_steel: 0.36, panel_dark: 0.36, panel_light: 0.36, concrete: 0.6, whitewash: 0.5, wet_concrete: 0.6, metal_siding: 0.5, container_red: 0.4, container_blue: 0.4, container_green: 0.4, container_tan: 0.4, container_black: 0.4, container_rust: 0.4, shell_blue: 0.4, shell_rust: 0.4, shell_tan: 0.4, shell_green: 0.4, log_wall: 0.5, board_batten: 0.5, wire_mesh: 0.15, straw: 0.3, soil: 0.4, earth: 0.8, pegboard: 0.2,
+  panel_steel: 0.36, panel_dark: 0.36, panel_light: 0.36, concrete: 0.6, whitewash: 0.5, wet_concrete: 0.6, metal_siding: 0.5, container_red: 0.4, container_blue: 0.4, container_green: 0.4, container_tan: 0.4, container_black: 0.4, container_rust: 0.4, shell_blue: 0.4, shell_rust: 0.4, shell_tan: 0.4, shell_green: 0.4, log_wall: 0.5, board_batten: 0.5, packed_earth: 0.6, wire_mesh: 0.15, straw: 0.3, soil: 0.4, earth: 0.8, pegboard: 0.2,
   // 1 repeat: a 1.5 × 1.5 m patch of pea gravel; 2 × 2 pavers of 45 cm; 1.8 m of 13 cm floorboards
   gravel: 0.25, pavers: 0.15, floorboards: 0.3,
 };
@@ -250,12 +250,20 @@ function paintDeck(): HTMLCanvasElement {
   const [c, g] = canvas(N);
   const r = lcg(41);
   for (let i = 0; i < n; i++) {
-    const t = 0.85 + r() * 0.25;
-    g.fillStyle = rgb(118 * t, 98 * t, 76 * t);
-    g.fillRect(0, i * pw, N, pw);
-    g.fillStyle = 'rgba(30,22,14,0.8)';
-    g.fillRect(0, i * pw, N, 1.5);
-    for (let k = 0; k < 10; k++) { g.fillStyle = `rgba(60,45,30,${0.1 + r() * 0.15})`; g.fillRect(r() * N, i * pw + r() * pw, 30 + r() * 80, 1); }
+    // each board is two or three lengths butted end to end at a staggered joint, every length its own tone and cup
+    const cuts = [0, ...(r() < 0.8 ? [r() * N * 0.7 + N * 0.15] : []), N].sort((x, y) => x - y);
+    for (let k = 1; k < cuts.length; k++) {
+      const x0 = cuts[k - 1], x1 = cuts[k], t = 0.82 + r() * 0.3, w = x1 - x0;
+      const gr = g.createLinearGradient(0, i * pw, 0, (i + 1) * pw);                      // a slightly cupped board: darker toward the edges
+      gr.addColorStop(0, rgb(104 * t, 85 * t, 64 * t)); gr.addColorStop(0.35, rgb(126 * t, 104 * t, 80 * t)); gr.addColorStop(0.7, rgb(120 * t, 99 * t, 76 * t)); gr.addColorStop(1, rgb(96 * t, 78 * t, 58 * t));
+      g.fillStyle = gr; g.fillRect(x0, i * pw, w, pw);
+      for (let q = 0; q < 12; q++) { g.fillStyle = `rgba(${r() < 0.6 ? '58,42,28' : '170,146,114'},${0.1 + r() * 0.16})`; g.fillRect(x0 + r() * w, i * pw + 1 + r() * (pw - 2), 20 + r() * 90, 1); }   // long grain
+      if (r() < 0.22) { const kx = x0 + w * (0.2 + r() * 0.6), ky = i * pw + pw * (0.3 + r() * 0.4); g.fillStyle = 'rgba(40,28,18,0.55)'; g.beginPath(); g.ellipse(kx, ky, 2.2 + r() * 1.5, 1.4, 0, 0, Math.PI * 2); g.fill(); }   // a knot
+      g.fillStyle = 'rgba(24,16,10,0.85)'; g.fillRect(x0, i * pw, 1.2, pw);               // the butt joint
+      for (const jx of [x0 + 4, x1 - 5]) for (const jy of [i * pw + pw * 0.28, i * pw + pw * 0.72]) { g.fillStyle = 'rgba(30,26,24,0.8)'; g.fillRect(jx, jy, 1.4, 1.4); }   // nail heads at the joists
+    }
+    g.fillStyle = 'rgba(22,15,9,0.9)'; g.fillRect(0, i * pw, N, 1.6);                      // the gap between boards
+    g.fillStyle = 'rgba(210,186,150,0.16)'; g.fillRect(0, i * pw + 1.6, N, 1);            // the sun-caught edge
   }
   return c;
 }
@@ -358,13 +366,20 @@ function paintConcrete(): HTMLCanvasElement {
   const r = lcg(91);
   g.fillStyle = rgb(150, 148, 142);
   g.fillRect(0, 0, N, N);
+  for (let k = 0; k < 40; k++) { const t = r(); g.fillStyle = `rgba(${t < 0.5 ? '120,118,112' : '176,174,168'},${0.07 + r() * 0.09})`; g.beginPath(); g.ellipse(r() * N, r() * N, 14 + r() * 40, 10 + r() * 28, r() * 3, 0, Math.PI * 2); g.fill(); }   // trowel and pour clouds
   for (let k = 0; k < 900; k++) {
     const t = r();
     g.fillStyle = `rgba(${t < 0.5 ? '110,108,104' : '185,182,176'},${0.05 + r() * 0.12})`;
     g.fillRect(r() * N, r() * N, 2 + r() * 10, 2 + r() * 10);
   }
+  for (let k = 0; k < 500; k++) { g.fillStyle = r() < 0.5 ? 'rgba(70,68,64,0.4)' : 'rgba(205,200,190,0.35)'; g.fillRect(r() * N, r() * N, 1, 1); }   // aggregate flecks
+  for (let k = 0; k < 26; k++) { g.fillStyle = 'rgba(52,50,48,0.55)'; g.beginPath(); g.arc(r() * N, r() * N, 0.7 + r() * 1.3, 0, Math.PI * 2); g.fill(); }   // air bubbles and pits
   g.strokeStyle = 'rgba(80,78,74,0.5)';
   for (let k = 0; k < 3; k++) { g.beginPath(); let x = r() * N, y = r() * N; g.moveTo(x, y); for (let i = 0; i < 6; i++) { x += (r() - 0.5) * 40; y += (r() - 0.3) * 30; g.lineTo(x, y); } g.stroke(); }
+  // a saw-cut control joint down one edge of the repeat, the lip of a pour along the other, and a rust-brown weep from the joint
+  g.fillStyle = 'rgba(40,38,36,0.7)'; g.fillRect(0, 0, N, 1.6); g.fillRect(0, 0, 1.6, N);
+  g.fillStyle = 'rgba(210,206,198,0.35)'; g.fillRect(0, 1.6, N, 1); g.fillRect(1.6, 0, 1, N);
+  for (let k = 0; k < 3; k++) { const x = r() * N; const gr = g.createLinearGradient(0, 2, 0, 40 + r() * 40); gr.addColorStop(0, 'rgba(110,84,60,0.28)'); gr.addColorStop(1, 'rgba(110,84,60,0)'); g.fillStyle = gr; g.fillRect(x, 2, 3 + r() * 5, 90); }
   return c;
 }
 
@@ -617,6 +632,18 @@ function paintEarth(): HTMLCanvasElement {
   g.fillStyle = rgb(92, 104, 60);
   g.fillRect(0, 0, N, N);
   for (let k = 0; k < 600; k++) { const t = r(); g.fillStyle = `rgba(${t < 0.3 ? '96,74,48' : t < 0.7 ? '120,132,72' : '70,84,46'},${0.3 + r() * 0.4})`; g.fillRect(r() * N, r() * N, 1 + r() * 3, 2 + r() * 4); }
+  return c;
+}
+
+/** Packed barn-floor earth: dry trodden clay with scuffed hoof tracks, pale chaff and a few dark damp patches (a floor, not a lawn). */
+function paintPackedEarth(): HTMLCanvasElement {
+  const N = 256;
+  const [c, g] = canvas(N);
+  const r = lcg(131);
+  g.fillStyle = rgb(112, 88, 62); g.fillRect(0, 0, N, N);
+  for (let k = 0; k < 40; k++) { g.fillStyle = `rgba(${r() < 0.5 ? '78,58,40' : '140,112,80'},${0.08 + r() * 0.12})`; g.beginPath(); g.ellipse(r() * N, r() * N, 10 + r() * 34, 6 + r() * 18, r() * 3, 0, Math.PI * 2); g.fill(); }
+  for (let k = 0; k < 900; k++) { const t = r(); g.fillStyle = t < 0.35 ? `rgba(70,52,36,${0.25 + r() * 0.3})` : t < 0.8 ? `rgba(150,122,88,${0.25 + r() * 0.3})` : `rgba(206,184,120,${0.35 + r() * 0.3})`; g.fillRect(r() * N, r() * N, 1 + r() * 3, 1 + r() * (t > 0.8 ? 7 : 3)); }
+  for (let k = 0; k < 14; k++) { g.strokeStyle = 'rgba(56,40,28,0.28)'; g.lineWidth = 1.4; g.beginPath(); const x = r() * N, y = r() * N; g.moveTo(x, y); g.quadraticCurveTo(x + 8, y + 4, x + 14 + r() * 10, y + (r() - 0.5) * 8); g.stroke(); }
   return c;
 }
 
@@ -905,6 +932,7 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
     case 'straw': m = texMat(id, paintStraw, 1, 0.95); break;
     case 'soil': m = texMat(id, paintSoil, 2, 0.98); break;
     case 'earth': m = texMat(id, paintEarth, 1.5, 0.97); break;
+    case 'packed_earth': m = texMat(id, paintPackedEarth, 1.8, 0.98); break;
     case 'pegboard': m = texMat(id, paintPegboard, 1, 0.8); break;
     case 'crop': m = new THREE.MeshStandardMaterial({ color: 0x4f8a34, roughness: 0.85 }); break;
     case 'grain': m = new THREE.MeshStandardMaterial({ color: 0xb8913f, roughness: 0.9 }); break;

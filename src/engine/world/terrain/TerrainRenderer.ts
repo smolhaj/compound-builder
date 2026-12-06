@@ -119,6 +119,17 @@ float rFbm(vec2 p) { return rNoise(p) * 0.55 + rNoise(p * 2.13 + 7.1) * 0.3 + rN
 // Triplanar sampling: no stretched streaks down steep faces
 float rTri(vec3 p, vec3 w, float s) { return rFbm(p.zy * s) * w.x + rFbm(p.xz * s) * w.y + rFbm(p.xy * s) * w.z; }
 float rTriN(vec3 p, vec3 w, float s) { return rNoise(p.zy * s) * w.x + rNoise(p.xz * s) * w.y + rNoise(p.xy * s) * w.z; }
+// Pebbles: one small round stone per jittered cell (its own size, squash and tone), so grit reads as separate stones, never as the soft dark blobs a thresholded noise gives.
+// Returns (coverage, tone 0..1, shade -1..1: lit side up-left, dark side down-right).
+vec3 rStone(vec2 p, float dens) {
+  vec2 i = floor(p), f = fract(p);
+  if (rHash(i + 41.0) > dens) return vec3(0.0);
+  vec2 c = 0.28 + 0.44 * vec2(rHash(i + 3.1), rHash(i + 7.7));
+  vec2 q = (f - c) * vec2(1.0, 0.7 + 0.8 * rHash(i + 5.3));
+  float r = 0.12 + 0.17 * rHash(i + 11.3);
+  float d = length(q);
+  return vec3(1.0 - smoothstep(r * 0.72, r, d), rHash(i + 19.0), clamp(dot(q, vec2(-0.7, 0.7)) / max(r, 0.01), -1.0, 1.0));
+}
 // The region's crop mix on today's date (cropCalendar.ts): slot colors + cumulative shares
 uniform vec3 uCropC[6];
 uniform float uCropT[6];
@@ -218,6 +229,14 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
         vec3 col = uGrass * (0.78 + 0.4 * na) * (0.92 + 0.16 * nb);
         float dry = uDry * smoothstep(0.25, 0.75, na * 0.8 + slope * 1.4 + 0.15 * nb);
         col = mix(col, uDryGrass * (0.85 + 0.25 * nb), dry);
+        // Macro patchwork the finer noise above cannot give (it repeats every few dozen yards, so a wide meadow read as one even sheet from the air): lush swales and wet hollows,
+        // sun-cured knolls and the pale streaks of old drainage, at the size of a parcel and a pasture
+        {
+          float ma = rNoise(xz * 0.0042 + 91.0) * 0.6 + rNoise(xz * 0.0091 + 23.0) * 0.4, mb = rNoise(xz * 0.0185 + 13.0), mc = rNoise(vec2(xz.x * 0.05 + xz.y * 0.012, xz.y * 0.0075 - xz.x * 0.004) + 5.0);
+          col = mix(col, col * vec3(0.8, 1.04, 0.74), smoothstep(0.52, 0.78, mb * 0.55 + ma * 0.45) * 0.55);
+          col = mix(col, mix(col, uDryGrass * (0.88 + 0.22 * nb), 0.7) * vec3(1.06, 1.0, 0.9), smoothstep(0.6, 0.82, ma + 0.18 * (na - 0.5)) * (0.25 + 0.5 * uDry));
+          col *= 1.0 - 0.1 * smoothstep(0.72, 0.9, mc);
+        }
         // Wooded regions: the open ground is not a clean lawn either. Dull the green
         // toward the olive of old grass, and let leaf litter, duff and moss patch it.
         if (uFloorK.z > 0.0) {
@@ -243,14 +262,21 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
             float grainK = (1.0 - smoothstep(0.045, 0.14, fwG)) * (1.0 - smoothstep(6.0, 28.0, camG));
             if (grainK > 0.0) {
               float g3 = rTriN(vRPos, tw, 7.0), g4 = rTriN(vRPos, tw, 23.0) * (1.0 - smoothstep(0.014, 0.043, fwG));
-              col *= 1.0 + grainK * ((g3 - 0.5) * 0.6 + (g4 - 0.5) * 0.5);
-              // pebbles and bare grit: sparse dark specks (a threshold on the fine octave), a little lighter where the stones are
-              col = mix(col, col * vec3(0.55, 0.5, 0.45), grainK * smoothstep(0.7, 0.8, g4) * 0.55);
+              col *= 1.0 + grainK * ((g3 - 0.5) * 0.34 + (g4 - 0.5) * 0.42);
+              // pebbles and bare grit: separate small stones (two sizes) of their own gray-tan tones with a lit and a shaded side, more of them on dry ground and the bare patches; not under the timber, where litter lies
+              float stoneD = (0.16 + 0.2 * uDry) * (1.0 - 0.7 * smoothstep(0.2, 0.6, vForest)) * flatG;
+              vec3 st1 = rStone(xz * 26.0, stoneD * 1.2) * (1.0 - smoothstep(0.012, 0.03, fwG));
+              vec3 st2 = rStone(xz * 71.0 + 9.0, stoneD * 1.5) * (1.0 - smoothstep(0.004, 0.011, fwG));
+              vec3 stn = mix(vec3(0.09, 0.085, 0.07), vec3(0.24, 0.215, 0.18), st1.y) * (0.8 + 0.35 * st1.z);
+              col = mix(col, stn, grainK * st1.x * 0.85);
+              vec3 stm = mix(vec3(0.07, 0.065, 0.055), vec3(0.2, 0.18, 0.15), st2.y) * (0.8 + 0.35 * st2.z);
+              col = mix(col, stm, grainK * st2.x * 0.7);
             }
-            col = mix(col, vec3(0.36, 0.29, 0.19) * (0.85 + 0.3 * g1), smoothstep(0.68, 0.8, g2) * 0.45 * nearG * flatG * (0.2 + 0.8 * uDry));
+            col = mix(col, vec3(0.36, 0.29, 0.19) * (0.85 + 0.3 * g1), smoothstep(0.66, 0.82, g2) * 0.4 * nearG * flatG * (0.2 + 0.8 * uDry) * (1.0 - uSnowCover));
           }
-          float sd = smoothstep(0.64, 0.72, rTri(vRPos, tw, 0.28) * 0.75 + rTri(vRPos, tw, 0.9) * 0.25);
-          col = mix(col, uForest * (0.7 + 0.35 * nb), sd * uDry * 0.75 * flatG * (1.0 - smoothstep(250.0, 700.0, camG)));
+          // (soft-edged and weaker: a hard threshold made dark teal puddles across the meadow from the air, and under 90% snow they showed through as gray footprints)
+          float sd = smoothstep(0.6, 0.8, rTri(vRPos, tw, 0.28) * 0.75 + rTri(vRPos, tw, 0.9) * 0.25) * (1.0 - uSnowCover);
+          col = mix(col, uForest * (0.7 + 0.35 * nb), sd * uDry * 0.5 * flatG * (1.0 - smoothstep(250.0, 700.0, camG)));
         }
         // Farmland. The layout follows the region's real survey / field pattern:
         //   0 PLSS: N–S / E–W square-mile sections on the town grid, quarter
@@ -497,7 +523,10 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
             float sfw = length(fwidth(vRPos.xz));
             float s1 = rTriN(vRPos, tw, 2.6), s2 = rTriN(vRPos, tw, 13.0) * (1.0 - smoothstep(0.02, 0.06, sfw)), s3 = rTriN(vRPos, tw, 47.0) * (1.0 - smoothstep(0.006, 0.02, sfw));
             col *= 1.0 + sK * ((s1 - 0.5) * 0.3 + (s2 - 0.5) * 0.26);
-            col = mix(col, col * vec3(0.52, 0.48, 0.44), sK * smoothstep(0.76, 0.86, s3) * 0.6);
+            // grit and dirt: a few separate dark specks (stones and leaf bits through the crust), not blobs
+            vec3 sg = rStone(xz * 23.0 + 4.0, 0.12) * (1.0 - smoothstep(0.012, 0.035, sfw));
+            col = mix(col, vec3(0.2, 0.19, 0.18) * (0.8 + 0.5 * sg.y), sK * sg.x * 0.7);
+            col = mix(col, col * vec3(0.9, 0.94, 1.0), sK * smoothstep(0.7, 0.8, s3) * 0.25);
           }
         }
         {
@@ -544,14 +573,15 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           vec3 grad = vec3(RH(vRPos + vec3(e, 0.0, 0.0)) - h0, RH(vRPos + vec3(0.0, e, 0.0)) - h0, RH(vRPos + vec3(0.0, 0.0, e)) - h0) / e;
           vec3 bump = -(grad - N * dot(grad, N)) * bk * 5.0;
           normal = normalize(normal + (viewMatrix * vec4(bump, 0.0)).xyz);
-          // eye-level relief on open ground (clods, ruts, tussock humps about a foot across), within a walker's reach only; the same fade as the albedo grain keeps it off the aerial views
-          float ek = (1.0 - smoothstep(5.0, 24.0, camD)) * (1.0 - smoothstep(0.045, 0.14, length(fwidth(vRPos.xz)))) * (1.0 - 0.8 * snow);
+          // eye-level relief on open ground (clods and tussock crumbs a few inches across, within a walker's reach only); each octave's cell is about a foot (0.05 unit) or less, and the
+          // fade keeps it off the aerial views. (The first cut used cells of 0.18 unit, about 3.5 ft, so every low bump read as a dark-rimmed puddle or footprint stamped on the ground.)
+          float ek = (1.0 - smoothstep(3.0, 14.0, camD)) * (1.0 - smoothstep(0.006, 0.02, length(fwidth(vRPos.xz)))) * (1.0 - 0.9 * snow);
           if (ek > 0.02) {
-            float e3 = 0.045;
-            #define RE(q) (rTriN(q, tw, 5.5) + 0.5 * rTriN(q, tw, 17.0))
+            float e3 = 0.012;
+            #define RE(q) (0.65 * rTriN(q, tw, 19.0) + 0.35 * rTriN(q, tw, 51.0))
             float k0 = RE(vRPos);
             vec3 gk = vec3(RE(vRPos + vec3(e3, 0.0, 0.0)) - k0, RE(vRPos + vec3(0.0, e3, 0.0)) - k0, RE(vRPos + vec3(0.0, 0.0, e3)) - k0) / e3;
-            vec3 b3 = -(gk - N * dot(gk, N)) * ek * 0.035;
+            vec3 b3 = -(gk - N * dot(gk, N)) * ek * 0.011;
             normal = normalize(normal + (viewMatrix * vec4(b3, 0.0)).xyz);
           }
           // rock face: strata ledges and chipped grain (finer than the grid above carries), near the camera only
@@ -576,7 +606,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           ${RUIN_FOG_POST}
         #endif`);
   };
-  mat.customProgramCacheKey = () => 'regional_terrain_v8_' + look.evergreen + (look.floor ? 'f' : '') + (look.kudzu ? 'k' : '');
+  mat.customProgramCacheKey = () => 'regional_terrain_v10_' + look.evergreen + (look.floor ? 'f' : '') + (look.kudzu ? 'k' : '');
   applyGroundSkyFill(mat); // r15 dusk
   return { mat, u };
 }

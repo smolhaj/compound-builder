@@ -50,7 +50,7 @@ import type { Courses } from './courses';
 import { starterKit, type ToolKit } from './tools';
 import { richFunds } from './richStart';
 import { applyArchetype, archetypeCash, archetypeFunds } from './archetype';
-export const SAVE_VERSION = 133;
+export const SAVE_VERSION = 134;
 import type { BlackMarket } from './blackMarket';
 import { newRescue, type RescueState } from './rescue';
 import { newBreakins, type Breakins } from './breakins';
@@ -285,7 +285,7 @@ export interface GameState {
   /** The dome: lockdown, air filtering, closed ecology and the gauges (sim/dome/live.ts; absent until the player touches it; save v99). */
   /** A rich start (sim/richStart.ts, save v105): sandbox-like, not graded, outside the dynasty score and milestones. Absent: an ordinary start. */
   richStart?: import('./richStart').RichStart;
-  /** The family's outlook chosen at setup (sim/archetype.ts, save v133): what it moved at creation, for the chronicle and the recap. Absent: none chosen. */
+  /** The family's outlook chosen at setup (sim/archetype.ts, save v134): what it moved at creation, for the chronicle and the recap. Absent: none chosen. */
   archetype?: import('./archetype').ArchetypeRecord;
   dome?: import('./dome/live').DomeState;
   /** Every finished dome's own state by structure id (each runs its own air, climate and water loop; save v100). `dome` mirrors the biggest one's. */
