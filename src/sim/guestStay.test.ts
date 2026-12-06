@@ -32,11 +32,13 @@ describe('shelter guests (real engine)', () => {
     const s = sheltered('sick', 'standing');
     let g = s.g;
     expect(s.until - s.from).toBe(14);
-    const before = bond(g, s.nid);
+    // the goodwill of leaving is measured across the day they go: the slow weekly drift of an unpaid favor over the 14 days is not part of it
+    let before = bond(g, s.nid);
     let left = -1;
     for (let i = 0; i < 40 && left < 0; i++) {
       pinned(g, s.nid, 'standing');
       if (dayIndex(g.clock.t) < s.until - 1) expect(newcomersOf(g).guests[s.nid]).toBeTruthy();
+      before = bond(g, s.nid);
       g = step(g, 1);
       if (!newcomersOf(g).guests[s.nid]) left = dayIndex(g.clock.t);
     }

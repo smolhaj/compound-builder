@@ -11,7 +11,7 @@
  *  Decline   they sell to someone else or hold on: that household cools a point and will not offer again for a long while.
  *  Not yet   no effect; the same household may ask again in 45 days (twice at most, then they sell elsewhere).
  *
- * A card nobody answers closes by itself after `CARD_DAYS` and counts as Not yet. Pure and seeded; state is `GameState.neighborSale` (save v134).
+ * A card nobody answers closes by itself after `CARD_DAYS` and counts as Not yet. Pure and seeded; state is `GameState.neighborSale` (save v135).
  * No money moves except through `answerSale('buy')`, and only when the whole price and the fees are in hand.
  */
 import { mulberry32 } from './rng';

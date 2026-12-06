@@ -167,7 +167,8 @@ vec3 seaLeaf(vec3 base, vec4 h) {
   // Senescence: the last leaves brown, then only the twig haze is left
   float b = seaBareFor(h);
   c = mix(c, vec3(0.15, 0.08, 0.03) * k, smoothstep(0.1, 0.6, b) * 0.55);
-  c = mix(c, vec3(0.12, 0.10, 0.085) * (0.8 + 0.4 * h.y), smoothstep(0.5, 0.95, b));
+  // (a bare crown is gray-brown twigs against the snow and sky, lit through its gaps: the old near-black read as a charred stand)
+  c = mix(c, vec3(0.185, 0.145, 0.112) * (0.8 + 0.4 * h.y), smoothstep(0.5, 0.95, b));
   return seaRuinLeaf(c, h);
 }
 `;
@@ -254,7 +255,7 @@ vec3 seaFarCanopy(vec3 col, float decid, vec2 xz) {
   fc = mix(vec3(dot(fc, vec3(0.3, 0.59, 0.11))), fc, 0.8) * (0.55 + 0.45 * h2);
   float t = smoothstep(h2 * 0.5, h2 * 0.5 + 0.5, uSeaA.x) * uSeaC.y * (0.7 + 0.3 * h3);
   vec3 c = mix(col, fc * clamp(lum / 0.06, 0.4, 1.3), t * decid);
-  c = mix(c, vec3(0.085, 0.07, 0.06) * (0.8 + 0.4 * h2), smoothstep(0.3, 0.95, uSeaA.y) * decid);
+  c = mix(c, vec3(0.125, 0.10, 0.083) * (0.8 + 0.4 * h2), smoothstep(0.3, 0.95, uSeaA.y) * decid);
   c = mix(c, c * vec3(0.95, 1.12, 0.7), uSeaA.z * decid * 0.5);
   return c;
 }
@@ -273,7 +274,7 @@ vec3 seaSnowTint = vec3( 1.0 );
   seaSnowTint = vec3( 0.78, 0.76, 0.72 ); // grit + spray along the curb
 #endif
 #ifdef SEA_DECID
-  seaSnowK = 0.3;
+  seaSnowK = 0.42;
 #endif
 #ifdef SEA_PLOWED
   seaSnowK = 0.12;

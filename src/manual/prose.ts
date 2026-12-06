@@ -234,6 +234,14 @@ A neighbor in a bad way may offer to sell. When a household next door has a burn
 
 {{gen:lifestyles}}
 
+### Their outlook (optional)
+
+On the last setup step you can give the family a lean: Neither (the default, nothing changes), Prepper or Dreamer. It is applied once, when the game starts, and it is written in the chronicle. The trade is small and about even: the cash moves by about a tenth of the budget (less for the prepper, whose stores make up the rest).
+
+{{gen:archetypes}}
+
+A rich start has no outlook to pick.
+
 ### Rich starts
 
 {{gen:rich-starts}}`,

@@ -49,10 +49,10 @@ const C = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
 /** Palette anchors in linear RGB. Blended by time-of-day weights in WorldScene. */
 export const SKY_PALETTES: Record<'day' | 'golden' | 'dawn' | 'night', SkyPalette> = {
   day: {
-    zenith:      C(0.040, 0.120, 0.380),
-    horizonSun:  C(0.380, 0.480, 0.640),
-    horizonAnti: C(0.300, 0.405, 0.590),
-    fog:         C(0.300, 0.390, 0.530),
+    zenith:      C(0.014, 0.095, 0.480),
+    horizonSun:  C(0.320, 0.530, 0.880),
+    horizonAnti: C(0.200, 0.440, 0.840),
+    fog:         C(0.290, 0.430, 0.670),
     sunColor:    C(1.000, 0.950, 0.860),
     sunDisc:     14,
     sunGlow:     0.45,
@@ -62,10 +62,10 @@ export const SKY_PALETTES: Record<'day' | 'golden' | 'dawn' | 'night', SkyPalett
     glow:        C(0, 0, 0),
   },
   golden: {
-    zenith:      C(0.055, 0.080, 0.220),
-    horizonSun:  C(1.050, 0.480, 0.150),
-    horizonAnti: C(0.300, 0.230, 0.340),
-    fog:         C(0.460, 0.330, 0.270),
+    zenith:      C(0.040, 0.090, 0.330),
+    horizonSun:  C(1.100, 0.500, 0.140),
+    horizonAnti: C(0.420, 0.260, 0.300),
+    fog:         C(0.500, 0.345, 0.250),
     sunColor:    C(1.000, 0.560, 0.220),
     sunDisc:     10,
     sunGlow:     1.30,
