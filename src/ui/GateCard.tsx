@@ -66,10 +66,10 @@ const RANSOM: Partial<Record<Stance, [string, string]>> = {
   refuse: ['Refuse', 'Pay once and they come back every month. They may not ask again.'],
 };
 
-const box: CSSProperties = { position: 'fixed', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', width: 460, maxWidth: 'calc(100vw - 32px)', background: 'rgba(24,22,18,0.97)', color: '#eee', borderRadius: 12, padding: '18px 20px', zIndex: 12, boxShadow: '0 10px 40px rgba(0,0,0,0.5)', fontSize: 13.5, maxHeight: 'calc(100vh - 32px)', overflowY: 'auto' };
+const box: CSSProperties = { position: 'fixed', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', width: 460, maxWidth: 'calc(100vw - 32px)', background: 'rgba(24,22,18,0.97)', color: '#eee', border: '1px solid rgba(255,255,255,0.16)', borderRadius: 12, padding: '18px 20px', zIndex: 12, boxShadow: '0 10px 40px rgba(0,0,0,0.55)', fontSize: 13.5, maxHeight: 'calc(100vh - 32px)', overflowY: 'auto' };
 /** The raid prompt: to the right, so the view down the drive stays open between the bars. */
 const raidBox: CSSProperties = { ...box, left: 'auto', right: 'clamp(12px, 3vw, 40px)', top: 'calc(clamp(54px, 12vh, 120px) + 12px)', transform: 'none', width: 'min(400px, calc(100vw - 24px))', maxHeight: 'calc(100vh - 2 * clamp(54px, 12vh, 120px) - 24px)', overflowY: 'hidden', display: 'flex', flexDirection: 'column', zIndex: 40, padding: '14px 16px' };
-const button = (primary: boolean): CSSProperties => ({ padding: '7px 12px', borderRadius: 7, border: 0, cursor: 'pointer', background: primary ? '#d8c9a0' : '#3a3d34', color: primary ? '#1c1d18' : '#eee', fontSize: 13, textAlign: 'left' });
+const button = (primary: boolean): CSSProperties => ({ padding: '7px 12px', borderRadius: 7, border: primary ? '1px solid #d8c9a0' : '1px solid rgba(255,255,255,0.12)', cursor: 'pointer', background: primary ? '#d8c9a0' : '#3a3d34', color: primary ? '#1c1d18' : '#eee', fontSize: 13.5, textAlign: 'left' });
 
 const usd = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 
