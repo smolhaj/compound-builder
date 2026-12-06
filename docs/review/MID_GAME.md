@@ -1,60 +1,54 @@
 # Mid-game (years 2 to 10): where it went flat, and what changed (2026-12-06)
 
-Question: for a living place in years 2 to 10, is there always something meaningful to decide, or do long stretches go flat (nothing to do, repeated cards, idle cash, the same encounter again)? Measured with the expert bot and the passive ("lazy") bot on the same seeded worlds before and after, through the new harness `scripts/midFlat.test.ts` (reads `play()` from `scripts/playtest.test.ts`; tables by `scripts/midFlatAnalyze.py`). Raw rows (gzipped JSON lines, one per game): `docs/review/mid_game_data/`.
+Question: for a living place in years 2 to 10, is there always something meaningful to decide, or do long stretches go flat (nothing to do, repeated cards, idle cash, the same encounter again)? Measured with the expert bot and the passive ("lazy") bot on the same seeded worlds before and after, through the new harness `scripts/midFlat.test.ts` (reads `play()` from `scripts/playtest.test.ts`; tables by `scripts/midFlatAnalyze.py`). Raw rows (gzipped JSON lines, one per game): `docs/review/mid_game_data/` (union_*: the matched worlds used in the tables; the analyzer reads them after gunzip).
 
 ## 1. Read this first
 
-- **It does go flat, and the cause is a single rule, not a lack of cards.** Once the first era closes, the next hit is 0.5 to 4 years away and `gateDay` returned nothing until it (the 2026-12-01 rule "seasonal cards wait for the hit"). A settled place then saw no gate card at all for up to four years, only the weekly ask (and none of that when a steward answers it inside the day step): **33 percent of expert game-years 2 to 4 showed the harness no card of any kind** (before), about 6 distinct card kinds a year, and 90 percent of the cards were a repeat of the same kind inside 12 months (the weekly ask: ration, repair, town trip).
-- **"What to do now" does not go empty.** Days where the list has no row with a button: 1.9 percent (expert, before) and 3.0 percent (passive, before), almost all in the first days after an era turns over. Rows are there; the trouble is the same row for months (a red "hurt or ill" alarm that a bot never answers sits on top for 46 to 51 percent of expert sampled days; goal rows such as "A second water source" or "A year of food" stay for months because the bot does not do them). That is a bot property, not a game bug, but it means the card is not a source of variety on its own.
-- **Idle cash is not a mid-game problem for a started family.** Idle-cash months (spare cash over the idle floor with nothing spent): 0.0 percent expert (cash $33k to $60k a year), 22 percent for the lazy bot (it holds $400k and does nothing). The idle-cash offers (sim/idleCash.ts) are for rich starts; nothing to fix for these.
-- **After the change** (same worlds, 4 years after the hit): game-years with no visible card **33 -> 0 percent**, distinct non-threat card kinds per game-year **5.8 -> 16.0** (expert) and **12.7 -> 20.6** (lazy), non-threat repeats inside 12 months **90 -> 75 percent** (expert), **93 -> 88 percent** (lazy), cards a year in years 2 to 4 **29 -> 38** (expert). Survival is not shifted (expert alive at the horizon 9 of 14 before, 10 of 14 after; lazy 13 of 19 both).
-- **Honest limit:** the weekly ask is a chore by design (52 a year); with 11 plain kinds it still repeats a kind about five times a year. What changed is that the wording differs (two more per kind) and that no kind comes back inside three asks. Repeat share inside 12 months therefore stays high for the weekly row by construction (it is 75 to 88 percent of the remaining repeats).
+- **It does go flat, and the cause is a single rule, not a lack of cards.** Once the first era closes, the next hit is 0.5 to 4 years away and `gateDay` returned nothing until it (the 2026-12-01 rule "seasonal cards wait for the hit"). A settled place then saw no gate card at all for up to four years, only the weekly ask (and none of that when a steward answers it inside the day step): **26 percent of expert game-years 2 to 3 showed the harness no card of any kind**, about 8 distinct card kinds a year, and 87 percent of the cards were a repeat of the same kind inside 12 months (almost all the weekly ask: ration, repair, town trip).
+- **"What to do now" does not go empty.** Sampled days with an empty list: 0 of 1,826 (expert) and 0 of 1,238 (lazy). Days with no row that has a live button: 2.6 percent (expert) and 4.8 percent (lazy), nearly all in the days after an era turns over. The trouble is the same row for months: a red "hurt or ill" alarm that a bot never answers is the top row on 41 percent of expert sampled days; goal rows such as "A second water source" stay for months because the bot does not do them. That is a bot property, not a game bug.
+- **Idle cash is not a mid-game problem for a started family.** Idle-cash months: 0.0 percent expert (cash $29k to $56k), 19 percent lazy (it holds $350k to $400k and does nothing). The idle-cash offers (sim/idleCash.ts) are for rich starts.
+- **After the change** (same worlds, years 2 to 3 after the hit): game-years with no visible card **26 -> 0 percent**, distinct non-threat card kinds per game-year **7.8 -> 17.2** (expert) and **12.6 -> 20.7** (lazy), non-threat repeats inside 12 months **87 -> 74 percent** (expert), **93 -> 87 percent** (lazy), cards a year **30.8 -> 39.7** (expert). Survival is not shifted: expert alive at the horizon 16 of 20 before, 17 of 20 after; lazy equal (13 of 19 earlier campaign).
+- **Honest limit:** the weekly ask is a chore by design (52 a year); with 11 plain kinds it still repeats a kind about five times a year, so the 12-month repeat share stays high by construction. What changed is that the wording differs (two more per kind) and no kind comes back inside three asks.
 
 ## 2. Method
 
-`MIDFLAT=<n> MIDFLAT_STYLE=expert|passive MIDFLAT_YEARS=4 MIDFLAT_DIFFS=standard,cozy MIDFLAT_OUT=... npx vitest run scripts/midFlat.test.ts`. Game j has one world (region, lifestyle, disaster, seed, difficulty) for every style and arm. Counted per year after the first hit: gate cards (by kind and seasonal id), weekly asks (by kind), chain asks; a repeat is the same key inside 365 days (wave raids are not counted as repeats); every 7th day `whatToDo()` is read (rows, rows with a live button, the top row unchanged for 60 or more days); every 30 days idle cash (`idleCash()` non-null at both ends and cash not spent); Settle-in and peace-project counts at each year end.
+`MIDFLAT=<n> MIDFLAT_STYLE=expert|passive MIDFLAT_YEARS=3 MIDFLAT_DIFFS=standard,cozy MIDFLAT_OUT=... npx vitest run scripts/midFlat.test.ts`. Game j has one world (region, lifestyle, disaster, seed, difficulty) for every style and arm. Counted per year after the first hit: gate cards (by kind and seasonal id), weekly asks (by kind), chain asks; a repeat is the same key inside 365 days (wave raids are not counted as repeats); every 7th day `whatToDo()` is read (rows, rows with a live button, the top row unchanged for 60 or more days); every 30 days idle cash (`idleCash()` non-null at both ends and cash not spent); Settle-in and peace-project counts at each year end.
 
-| arm | expert | lazy (passive bot) |
-|---|---|---|
-| before | 14 matched worlds (25 played), years 1 to 4 | 19 matched worlds (21 played), years 1 to 3 |
-| after | 14 matched worlds, same worlds | 19 matched worlds, same worlds |
+**n = 20 matched expert worlds and 22 matched lazy worlds**, standard and cozy, 3 to 4 years after the hit (not 10: years 5 to 10 were not run). "Before" = origin/main at e7c8838b (`git archive` snapshot, or the parent commit in the first campaign); "after" = this branch. The worlds were pooled from two campaigns (the first before the merge with main, the second on the final code); 14 of the 20 expert "after" games ran on the final code, 6 on the commit before the neighbor-call cap (4.4). Standard error on a 20-game share is 10 percentage points; per-game-year means are good to a few percent. Alive at the horizon is read from the end state.
 
-Matched worlds are the games both arms finished (`ONLY=` in the analyzer). Alive at the horizon is read from the end state. Standard error on a 14-game share is 12 to 13 points; on the per-game-year means it is a few percent. n is 14 and 19, not the 20 asked: the machine was at load 25 to 70 and out of memory for hours (a 4-year expert game took 6 to 15 minutes; two runs were killed by the OOM killer), so the last 6 expert worlds of the after-run never finished.
+## 3. Before and after (matched worlds; years 2 and 3 after the hit)
 
-## 3. Before and after (matched worlds; years 2 and later)
-
-Expert bot (14 worlds, 25 and 27 game-years with an adult alive all year):
+Expert bot (20 worlds, 27 and 28 game-years with an adult alive all year):
 
 | measure | before | after |
 |---|---|---|
-| cards a year, years 2 to 4 | 29.0 | 37.6 |
-| non-threat cards a year | 27.5 | 36.4 |
-| distinct non-threat card kinds per game-year | 5.8 | 16.0 |
-| game-years with no card of any kind visible | 33 percent | 0 percent |
-| repeats inside 12 months, share of non-threat cards | 90 percent | 75 percent |
-| sampled days with no row that has a button | 1.9 percent | 4.1 percent (noise: 3 to 5 days at era turns, n = 25 game-years) |
-| top row unchanged 60 or more days | 85.8 percent | 73.8 percent |
-| idle-cash months | 0.0 percent | 1.3 percent |
-| Settle-in goals done at year 2 / 3 | 3.0 / 3.1 of 6 | 3.3 / 3.4 of 6 |
-| alive at the horizon | 9 of 14 | 10 of 14 |
+| cards a year | 30.8 | 39.7 |
+| non-threat cards a year | 29.4 | 38.2 |
+| distinct non-threat card kinds per game-year | 7.8 | 17.2 |
+| game-years with no visible card | 26 percent | 0 percent |
+| repeats inside 12 months, share of non-threat cards | 87 percent | 74 percent |
+| sampled days with an empty "What to do now" list | 0.0 percent (0 of 1,826) | 0.0 percent (0 of 1,460) |
+| sampled days with no row that has a button | 2.6 percent | 3.6 percent (a few days at era turns; n = 28 game-years) |
+| top row unchanged 60 or more days | 51 percent | 64 percent (more game-years survive to year 3 with the same unanswered "hurt" alarm on top; not improved) |
+| idle-cash months | 0.0 percent | 1.2 percent |
+| Settle-in goals done at year 2 / 3 (of 6) | 3.4 / 3.6 | 3.5 / 3.6 |
+| alive at the horizon | 16 of 20 | 17 of 20 |
 
-By year (expert): cards 32.9 / 25.3 / 28.6 (years 2, 3, 4) before, 43.1 / 38.2 / (3 games) after; weekly 24.1 / 20.8 / 22.3 before (the steward answers some inside the day step, so a fraction of the weekly asks never shows to the harness), 26.6 / 23.6 after.
-
-Lazy bot (19 worlds, 3 years):
+Lazy bot (22 worlds, 20 and 21 game-years):
 
 | measure | before | after |
 |---|---|---|
-| cards a year, years 2 to 3 | 64.7 | 68.9 |
-| distinct non-threat card kinds per game-year | 12.7 | 20.6 |
-| repeats inside 12 months | 93 percent | 88 percent |
-| sampled days with no button | 3.0 percent | 4.2 percent |
-| idle-cash months | 22.1 percent | 23.5 percent |
-| alive at the horizon | 13 of 19 | 13 of 19 |
+| cards a year | 64.4 | 68.6 |
+| distinct non-threat card kinds per game-year | 12.6 | 20.7 |
+| repeats inside 12 months | 93 percent | 87 percent |
+| sampled days with an empty list | 0.0 percent | 0.0 percent |
+| sampled days with no button | 4.8 percent | 3.5 percent |
+| idle-cash months | 19.0 percent | 20.0 percent |
 
 Raw findings that did not need a table:
 
-- Passive and expert years 2 to 4: 85 to 100 percent of the weekly asks were the same three kinds (ration, repair, town trip or, in a quiet place with a neighbor, dispute and boundary).
-- A neighbor's call (the chain return of a washout, a barn raising or the new heifer) came 41 times in 14 games in the after run (8 before) because more cards in peace means more chains. This was capped after the measurement (see 4.4); the cap is covered by unit tests and was **not** re-measured in the harness (the re-run could not finish).
+- 85 to 100 percent of the weekly asks in years 2 to 3 were the same three kinds before (ration, repair, town trip, or in a place with a neighbor, dispute and boundary).
+- A neighbor's call (the chain return of a washout, a barn raising or the new heifer) came 41 times in 14 games in the first after-run (8 before) because more cards in peace means more chains. This was capped (4.4); the final-code rows are included in the table.
 
 ## 4. What changed (all inside existing systems, all data-driven, save v133)
 
@@ -77,8 +71,8 @@ Danger is not shifted: no raid, wave, hunger, cold, or damage rule was touched. 
 
 ## 6. Honest limits
 
-- n is 14 expert and 19 lazy worlds, 4 and 3 years, not 20 and 10: the machine was out of memory and at load 25 to 70, so a 10-year horizon was not reached (years 5 to 10 were not measured after the change; the "flat" finding and the fix both rest on years 1 to 4). A 6-year first attempt was stopped for the same reason.
-- The after-run was measured on the code before items 4 (neighbor's call cap) and the final weekly wording tweak; those are unit-tested but not in the table. A final re-run of the expert arm was started and killed (memory); no rows were produced.
+- n is 20 expert and 22 lazy worlds, but only 3 to 4 years after the hit, not 10: the shared machine was at load 25 to 70 and out of memory for hours (a 6-year first attempt, two OOM kills, and my own killed runs left orphan workers), so years 5 to 10 were not measured; the "flat" finding and the fix both rest on years 1 to 3. Lazy-bot extra worlds (28, 30, 31) are 4 per arm.
+- 6 of 20 expert after-games and the lazy after-games ran on the commit before the neighbor-call cap (4.4); the 14 final-code expert games are in the table.
 - The harness cannot see a card the steward or autopilot answers inside the same day step, nor a weekly ask's wording (the key is the kind), so the weekly repeat share is a per-kind figure; wording variety is checked by unit test (two or more titles per kind in six asks, same options).
 - "No row with a button" and "top row unchanged" are sampled every 7th day. The top row is often an alarm, with a goal under it; the table counts only the first row.
 - One bot policy each. The expert bot never plays the seasonal card choices deliberately (it picks by `seasonalStance`); a person reads the cards.
@@ -92,3 +86,7 @@ MIDFLAT=30 MIDFLAT_STYLE=passive MIDFLAT_YEARS=3 MIDFLAT_DIFFS=standard,cozy MID
 ONLY=0,1,3,4,6,7,15,16,18,19,21,22,24,25 MAXY=4 python3 scripts/midFlatAnalyze.py /tmp/after_expert_*.jsonl
 ```
 Run "before" from a checkout of the parent commit. Unit tests: `npx vitest run src/sim/midGameVariety.test.ts src/sim/seasonalEncounters.test.ts src/sim/weekAskStakes.test.ts`.
+
+## 8. Checks run
+
+tsc clean, `eslint src scripts` clean, `npm run build` ok, smoke passes (the round-trip test needs `--testTimeout=180000` on the loaded box), targeted vitest (midGameVariety, seasonalEncounters, weekAskStakes, save, manual, units, decisions index, soak unit tests) pass. Soak with the expert bot, 3 seeds x grid_down, pandemic, wildfire, 4 years (`scripts/soak.test.ts`, daily invariants, save round trips): 9 games, 0 invariant failures, 0 errors, determinism hash-identical on the 3 games where the double run applied (the harness double-runs one in three). Limit: in those 4-year games the next era had not begun (the hit lay beyond the horizon in most), so the soak did not exercise the quiet-between-eras path; that path is covered by `midGameVariety.test.ts` and by the sweeps above.
