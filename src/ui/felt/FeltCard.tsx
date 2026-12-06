@@ -8,6 +8,7 @@ import { useGameStore } from '../../store/gameStore';
 import { useFeltStore } from '../../store/feltStore';
 import { costChips, inTen, optionProblem, pendingCard } from '../../sim/felt/cards';
 import { SurvivalCard } from './SurvivalCard';
+import { NeighborSaleCard } from './NeighborSaleCard';
 import { survivalCardPending } from '../../sim/survivalCards';
 import { MATERIALS, type MaterialId } from '../../sim/materials';
 
@@ -24,6 +25,7 @@ export function FeltCard() {
   const answer = useFeltStore(s => s.answer);
   const card = pendingCard(game);
   if (survivalCardPending(game)) return <SurvivalCard />;
+  if (game.neighborSale?.card) return <NeighborSaleCard />;
   if (!card) return null;
   const name = (id: string) => MATERIALS[id as MaterialId]?.name.toLowerCase() ?? id;
   return (
