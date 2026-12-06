@@ -24,7 +24,7 @@ page.setDefaultTimeout(600000);
 page.on('pageerror', e => console.error('PAGEERROR', e.message.slice(0, 300)));
 let n = 0;
 const shot = async name => { if (!want(name)) return; await page.evaluate(() => { const fp = window.__cb.world.atmos?.firePit; if (fp && window.__fireOn) fp._lit = 0.9; }); await page.evaluate(q => window.__cb.qa.renderFull(q), Q); await page.waitForTimeout(150); const f = `${out}/${String(++n).padStart(2, '0')}-${name}.png`; await page.screenshot({ path: f }); console.log(f); };
-const env = (h, weather = 'clear', doy = 200) => page.evaluate(([h, weather, doy]) => { const s = window.__cb.store.getState(); s.setWeatherMode(weather); s.setSeasonMode(doy > 330 || doy < 80 ? 'winter' : 'summer'); s.setDayOfYear(doy); s.setTimeOfDay(h); }, [h, weather, doy]);
+const env = (h, weather = 'clear', doy = 200) => page.evaluate(([h, weather, doy]) => { const cb = window.__cb, s = cb.store.getState(); s.setWeatherMode(weather); const season = doy > 330 || doy < 80 ? 'winter' : 'summer'; s.setSeasonMode(season); s.setDayOfYear(doy); s.setTimeOfDay(h); cb.qa.weather = true; for (let i = 0; i < 16; i++) cb.weather.sim.update(5, season, h, weather); cb.valley?.snap?.(); }, [h, weather, doy]);
 const wx = (mode, doy, h) => page.evaluate(([mode, doy, h]) => { const cb = window.__cb; cb.qa.weather = true; const season = doy > 330 || doy < 80 ? 'winter' : 'summer'; for (let i = 0; i < 16; i++) cb.weather.sim.update(5, season, h, mode); cb.valley?.snap?.(); }, [mode, doy, h]);
 const run = (k, h) => page.evaluate(([k, h]) => { const { world, game } = window.__cb, g = game.getState().game; for (let i = 0; i < k; i++) { world.updatePeople(0.1, g, h, 1); world.updateLivestock?.(0.1, g, h, 1); } }, [k, h]);
 const eyeAt = (tx, tz, dist, h, bearing, ty = 0.14) => page.evaluate(([tx, tz, dist, h, b, ty]) => { const { cam, world } = window.__cb; const ex = tx + Math.cos(b) * dist, ez = tz + Math.sin(b) * dist; window.__cb.qa.pose = null; cam.placeEye(ex, ez, tx, tz, h); }, [tx, tz, dist, h, bearing, ty]);
@@ -79,15 +79,15 @@ try {
       const cb = window.__cb, V = await import('/src/game/props/vehicleGeometry.ts'), c = cb.world.camp;
       const [bx, bz] = cb.world.openSpotNear(c.x - 8, c.z + 9, 3);
       const kinds = ['pickup', 'suv', 'old_pickup', 'tractor', 'motorhome'], out = [];
-      kinds.forEach((k, i) => { const g = V.buildVehicle(k, V.paintFor(k, 'qa' + i)); const x = bx + i * 0.5, z = bz; g.position.set(x, cb.world.groundAt(x, z), z); g.rotation.y = 0.5 + (i % 2) * 0.3; cb.ws.scene.add(g); out.push(g.uuid); });
+      kinds.forEach((k, i) => { const g = V.buildVehicle(k, V.paintFor(k, 'qa' + i)); const x = bx + i * 1.25, z = bz + (i % 2) * 0.25; g.position.set(x, cb.world.groundAt(x, z), z); g.rotation.y = 0.5 + (i % 2) * 0.3; cb.ws.scene.add(g); out.push(g.uuid); });
       window.__vehRow = { bx, bz, out };
       return [bx, bz];
     });
-    await page.evaluate(([bx, bz]) => { const { cam } = window.__cb; cam.placeEye(bx + 1.0, bz + 1.8, bx + 1.0, bz, 0.2); }, row);
+    await page.evaluate(([bx, bz]) => { const { cam } = window.__cb; cam.placeEye(bx + 2.2, bz + 3.4, bx + 2.2, bz, 0.25); }, row);
     await shot('vehicles-day-front');
-    await page.evaluate(([bx, bz]) => { const { cam } = window.__cb; cam.placeEye(bx - 1.6, bz + 0.7, bx + 0.6, bz, 0.22); }, row);
+    await page.evaluate(([bx, bz]) => { const { cam } = window.__cb; cam.placeEye(bx + 0.2, bz + 1.6, bx + 0.4, bz, 0.2); }, row);
     await shot('vehicles-day-side');
-    await env(22); await page.evaluate(([bx, bz]) => { const { cam } = window.__cb; cam.placeEye(bx + 1.0, bz + 1.8, bx + 1.0, bz, 0.2); }, row);
+    await env(22); await page.evaluate(([bx, bz]) => { const { cam } = window.__cb; cam.placeEye(bx + 2.2, bz + 3.0, bx + 2.2, bz, 0.25); }, row);
     await shot('vehicles-night');
     // the dust: a pickup driving past, the trail left behind it
     await env(11);
