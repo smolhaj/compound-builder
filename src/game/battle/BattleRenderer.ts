@@ -8,6 +8,7 @@
  * canvas applies.
  */
 import * as THREE from 'three';
+import { puffSprite } from '../../engine/world/fx/fxSprites';
 import { FigureLayer, FIG_POSE, FIG_SCALE, FIG_TOOL, GEAR, HEADWEAR, stridePhase } from '../../engine/world/people/figureKit';
 import type { Wear } from '../../engine/world/people/crowdWear';
 import { wearForRole, roleOfPerson, seedOf, type Role } from '../../engine/world/people/roleWear';
@@ -780,7 +781,7 @@ export class BattleRenderer {
 
   private _puff(p: THREE.Vector3, r0: number, r1: number, life: number, rise: number, color: number, o0: number, glow = false): void {
     if (this._puffs.length >= MAX_PUFFS) { const old = this._puffs.shift()!; this._group.remove(old.mesh); old.mat.dispose(); }
-    const mat = new THREE.SpriteMaterial({ map: BattleRenderer.softTex(), color, transparent: true, opacity: o0, depthWrite: false, toneMapped: !glow, blending: glow ? THREE.AdditiveBlending : THREE.NormalBlending, rotation: Math.random() * Math.PI * 2 });
+    const mat = new THREE.SpriteMaterial({ map: glow ? BattleRenderer.softTex() : puffSprite(), color, transparent: true, opacity: o0, depthWrite: false, toneMapped: !glow, blending: glow ? THREE.AdditiveBlending : THREE.NormalBlending, rotation: Math.random() * Math.PI * 2 });
     const mesh = new THREE.Sprite(mat);
     mesh.position.copy(p); mesh.scale.setScalar(r0 * 2.4);
     mesh.userData = { noSSAO: true };

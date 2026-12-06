@@ -32,6 +32,7 @@ import { parseDomeKind } from '../../sim/dome/tiers';
 import { DOCK_BUILDERS } from './dockBuildings';
 import { OUTPOST_BUILDERS } from './outpostBuildings';
 import { HERD_BUILDERS } from './herdBuildings';
+import { COMFORT_BUILDERS } from './comfortBuildings';
 import { HOUSING_BUILDERS, HOUSING_SEATS } from './housingStyleBuildings';
 import { TERRACE_BUILDERS } from './terraceProps';
 
@@ -535,6 +536,7 @@ const BUILDERS: Record<string, (def: KitPieceDef, seed?: number, opts?: BuildOpt
   ...CIVIC_BUILDERS,
   ...WORK_BUILDERS,
   ...HERD_BUILDERS,
+  ...COMFORT_BUILDERS,
   ...FARM_BUILDERS,
   ...RENEWABLE_BUILDERS,
   ...TUNNEL_BUILDERS,

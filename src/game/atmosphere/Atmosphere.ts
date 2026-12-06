@@ -25,6 +25,7 @@ import { KIT, footprint } from '../buildkit/kit';
 import { kitMaterial, type KitMaterialId } from '../buildkit/materials';
 import { CAMP } from '../props/campGeometry';
 import { FirePit } from '../props/firePit';
+import { makeBuiltFire, releaseBuiltFire, updateBuiltFire } from '../props/builtFire';
 import { StockTank } from '../props/stockTank';
 import { Flashlights, type Carrier } from '../fx/Flashlights';
 import type { FamilyRenderer } from '../people/FamilyRenderer';
@@ -135,6 +136,9 @@ export class Atmosphere {
   private readonly _roofDone = new Map<string, boolean>();
   private readonly _gens = new Map<string, { smoke: SmokePlume; lamp: THREE.Mesh; group: THREE.Group }>();
   private _genLamp: THREE.MeshBasicMaterial | null = null;
+  /** The fire pits the player built: the flame and the glow on the ground, lit by the evening. */
+  private readonly _pits = new Map<string, { fx: THREE.Group; group: THREE.Group }>();
+  private _pitLit = 0;
   private _wearTimer = 0;
   private _mud = 0;
   private _frost = 0;
@@ -243,6 +247,7 @@ export class Atmosphere {
     const lit = this.qa.fire ?? firePitLit({ hour: f.hour, sittingOut: sitting, rain: f.rain, cold: sp.cold, hasHome, blackout: lightsOut, collapsed: collapsed || lightsOut, night: f.night, early: dayIndex(game.clock.t) < 3 });
     const wx = 0.08 + f.wind * 0.45, wz = 0.03 + f.wind * 0.12;
     this.firePit.update(f.time, lit, wx, wz, f.daylight, f.viewportH);
+    this._syncBuiltFires(built, f, firePitLit({ hour: f.hour, sittingOut: 1, rain: f.rain, cold: sp.cold, hasHome, blackout: lightsOut, collapsed: collapsed || lightsOut, night: f.night }));
     // ── fire: flames, embers and smoke on what burns, smoke over a fresh ruin; soot stays on what burned ──
     const burning = (game.raidFires?.length ?? 0) > 0 || (game.raidDamage ?? []).some(d => d.kind !== 'rubble' && d.kind !== 'scorch' && d.kind !== 'pocks') || feltFireCount() > 0;
     if (burning) {
@@ -305,6 +310,21 @@ export class Atmosphere {
       if (m.material === base) m.material = want;
       ud.baseMat = want;
     }
+  }
+
+  /** The built fire pits (kit `fire_pit`): a flame and a pool of light by the evening, the household assumed out round it; nothing is made until one is finished. */
+  private _syncBuiltFires(built: readonly AtmosBuilding[], f: AtmosFrame, lit: number): void {
+    const pits = built.filter(b => b.kind === 'fire_pit' && b.finished && !b.under);
+    for (const [id, p] of this._pits) if (!pits.some(b => b.id === id && b.group === p.group)) { releaseBuiltFire(p.fx); this._pits.delete(id); }
+    for (const b of pits) {
+      let p = this._pits.get(b.id);
+      if (!p) { p = { fx: makeBuiltFire(), group: b.group }; this._h.scene.add(p.fx); this._pits.set(b.id, p); }
+      p.fx.position.copy(b.group.position);
+    }
+    this._pitLit += (lit - this._pitLit) * 0.05;
+    const on = this._pitLit > 0.02 && this._pits.size > 0;
+    for (const p of this._pits.values()) p.fx.visible = on;
+    if (this._pits.size) updateBuiltFire(f.time, this._pitLit, f.daylight);
   }
 
   private _syncGenerators(built: readonly AtmosBuilding[], game: GameState, f: AtmosFrame, wx: number, wz: number): void {
@@ -478,6 +498,8 @@ export class Atmosphere {
     this.lanterns.dispose();
     this._fireFx.dispose();
     if (this._tank) { this._h.scene.remove(this._tank.group); this._tank.dispose(); }
+    for (const p of this._pits.values()) releaseBuiltFire(p.fx);
+    this._pits.clear();
     for (const g of this._gens.values()) { g.smoke.points.parent?.remove(g.smoke.points); g.smoke.dispose(); g.lamp.parent?.remove(g.lamp); }
     writeSeasonExtras(0, 0);
   }
