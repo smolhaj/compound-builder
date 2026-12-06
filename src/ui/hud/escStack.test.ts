@@ -27,7 +27,7 @@ describe('esc stack', () => {
     expect(escTopOf(other)).toBe('camera');
   });
   it('counts the self-closing menus and the photo viewer as windows', () => {
-    for (const id of ['top-menu-panel', 'top-overflow-menu', 'bar-popover', 'save-menu-panel', 'photo-viewer']) expect(ESC_WINDOW_SELECTOR).toContain(`"${id}"`);
+    for (const id of ['top-menu-panel', 'top-overflow-menu', 'bar-popover', 'save-menu-panel', 'save-slots-dialog', 'photo-viewer']) expect(ESC_WINDOW_SELECTOR).toContain(`"${id}"`);
   });
   it('a mouse release in Walk (the first Esc) leaves the camera only when nothing sits above it', () => {
     expect(escOnPointerRelease({ ...NO_ESC, camera: true })).toBe('leave-camera');

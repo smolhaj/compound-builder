@@ -1,4 +1,5 @@
 import { takePhoto as takePhotoRecord, dropPhoto } from '../sim/photos';
+import { fitWoodgas as fitWoodgasSim } from '../sim/woodgas';
 import { putPhoto, removePhotos, syncVault } from '../sim/save/photoVault';
 import { wipeEnded } from '../sim/wipe';
 import { planProblem } from '../sim/construction';
@@ -291,6 +292,8 @@ export interface GameStore {
   setAllLightsAi: (ids: string[], on: boolean) => number;
   /** Plumb or wire a building (a fitting job for the family). */
   fit: (buildingId: string, kind: 'plumb' | 'wire') => string | null;
+  /** Fit a wood-gas unit to the generator (sim/woodgas.ts). */
+  fitWoodgas: () => string | null;
   /** Order the next tier of a hardening upgrade for one bunker room, or (all) for every room of the bunker up to that tier. */
   harden: (buildingId: string, upgrade: HardenId, all?: boolean) => string | null;
   repairPump: (id: string) => boolean;
@@ -785,6 +788,13 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     orderFit(g, id, kind);
     set({ game: g });
     return null;
+  },
+  fitWoodgas: () => {
+    if (locked()) return LOCKED_WHY;
+    const g = structuredClone(get().game);
+    const why = fitWoodgasSim(g);
+    if (!why) { set({ game: g }); void saveGame(AUTOSAVE, g); }
+    return why;
   },
   harden: (id, upgrade, all = false) => {
     if (locked()) return LOCKED_WHY;

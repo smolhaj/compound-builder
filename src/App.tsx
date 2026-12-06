@@ -23,6 +23,7 @@ import { CutsceneOverlay } from './ui/CutsceneOverlay';
 import { ReportCard } from './ui/ReportCard';
 import { DayCard } from './ui/DayCard';
 import { TitleScreen } from './ui/feel/TitleScreen';
+import { SaveLoadDialog } from './ui/SaveLoadDialog';
 import { RecapCard } from './ui/feel/RecapCard';
 import { PurchaseToast, MilestoneCard } from './ui/feel/PurchaseToast';
 import { HitMoment } from './ui/felt/HitMoment';
@@ -136,6 +137,7 @@ export default function App() {
       {setup && !clean && <SetupScreen />}
       {!clean && plan.recap && <RecapCard />}
       {!clean && <TitleScreen />}
+      {!clean && <SaveLoadDialog />}
     </>
   );
 }
