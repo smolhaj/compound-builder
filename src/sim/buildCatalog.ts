@@ -17,14 +17,15 @@ import { pluralize } from './words';
 import type { GameState } from './state';
 import { cellsOfKind, tierOfKind } from './dome/tiers';
 import { domeFacts } from './dome/facts';
-import { BUNKER_ORDER, DOME_ORDER, GATEHOUSE_ORDER, KIT, POD_ORDER, TERRACE_ORDER, TOWER_ORDER, UTILITY_ORDER } from '../game/buildkit/kit';
+import { BUNKER_ORDER, COMFORT_ORDER, DOME_ORDER, GATEHOUSE_ORDER, KIT, POD_ORDER, TERRACE_ORDER, TOWER_ORDER, UTILITY_ORDER } from '../game/buildkit/kit';
 
-export type CatId = 'shelter' | 'work' | 'food' | 'water' | 'power' | 'defense' | 'underground' | 'enclosure' | 'walls' | 'lines';
+export type CatId = 'shelter' | 'work' | 'food' | 'comfort' | 'water' | 'power' | 'defense' | 'underground' | 'enclosure' | 'walls' | 'lines';
 export interface CatDef { id: CatId; label: string; /** Extra search words. */ words: string }
 export const CATS: readonly CatDef[] = [
   { id: 'shelter', label: 'Shelter', words: 'home house cabin sleep bed room live dwelling' },
   { id: 'work', label: 'Work', words: 'shop barn garage yard tools store workshop' },
   { id: 'food', label: 'Food', words: 'grow farm garden crop animal eat harvest livestock' },
+  { id: 'comfort', label: 'Comfort', words: 'morale mood fire pit evening gather play kids children swing porch deck rest' },
   { id: 'water', label: 'Water', words: 'well drink pump tank toilet septic sanitation' },
   { id: 'power', label: 'Power', words: 'electric energy solar battery generator light' },
   { id: 'defense', label: 'Defense', words: 'guard watch tower gate security raid' },
@@ -33,7 +34,7 @@ export const CATS: readonly CatDef[] = [
   { id: 'walls', label: 'Walls', words: 'fence wall hedge perimeter line gate' },
   { id: 'lines', label: 'Lines', words: 'pipe cable wire drain utility' },
 ];
-const CAT_OF_KIT: Record<string, CatId> = { home: 'shelter', work: 'work', food: 'food', sanitation: 'water', water: 'water', power: 'power', bunker: 'underground', defense: 'defense', enclosure: 'enclosure' };
+const CAT_OF_KIT: Record<string, CatId> = { home: 'shelter', work: 'work', food: 'food', comfort: 'comfort', sanitation: 'water', water: 'water', power: 'power', bunker: 'underground', defense: 'defense', enclosure: 'enclosure' };
 
 export interface CatalogEntry {
   /** Stable key (the tool id). */
@@ -50,6 +51,7 @@ export interface CatalogEntry {
 export const KIT_LISTS: ReadonlyArray<readonly [string, string, readonly string[]]> = [
   ['home', 'Home & work', ['timber_cabin', 'log_house', 'cottage', 'guest_house', 'moms_house', 'modular_home', 'stilted_house', 'cabin_village', 'outhouse', 'workshop', 'forge', 'sawmill', 'schoolroom', 'grain_mill', 'trade_post', 'meeting_hall', 'clinic', 'metal_garage', 'barn', 'equipment_yard', 'helipad', 'boat_dock', 'marina', ...TERRACE_ORDER]],
   ['food', 'Food', ['garden', 'greenhouse', 'polytunnel', 'high_tunnel', 'greenhouse_heated', 'aquaponics', 'orchard', 'orchard_grove', 'orchard_terraced', 'field', 'chicken_coop', 'sheep_barn', 'pond', 'root_cellar', 'wood_oven', 'apiary', 'sugar_shack', 'barnyard']],
+  ['comfort', 'Comfort', COMFORT_ORDER],
   ['water', 'Water & power', UTILITY_ORDER],
   ['defense', 'Watch towers & gatehouse', [...TOWER_ORDER, ...POD_ORDER, ...GATEHOUSE_ORDER]],
 ];

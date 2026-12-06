@@ -24,6 +24,9 @@ function art(cat: CatId, kind: string): ReactNode {
     if (kind === 'pond' || kind === 'reservoir') return <><ellipse cx="16" cy="19" rx="12" ry="7" fill={WATER} /><path d="M10 18 q3 -2 6 0 t6 0" stroke="#d6ecf8" strokeWidth="1.5" fill="none" /></>;
     return <><path d="M9 26 V15 a7 7 0 0 1 14 0 V26 Z" fill={STONE} /><rect x="12" y="15" width="8" height="11" fill={WATER} /><rect x="14" y="5" width="4" height="8" fill={WOOD} /></>;
   }
+  if (kind === 'fire_pit') return <><ellipse cx="16" cy="24" rx="11" ry="4" fill={STONE} /><ellipse cx="16" cy="24" rx="7" ry="2.5" fill={DARK} /><path d="M16 22 C11 18 14 14 16 8 C18 14 21 18 16 22 Z" fill="#e8873a" /><path d="M16 22 C14 20 15 18 16 15 C17 18 18 20 16 22 Z" fill={SUN} /></>;
+  if (kind === 'play_area') return <><path d="M6 26 L10 6 L14 26 M22 26 L26 6 M10 7 H26" stroke={WOOD} strokeWidth="2" fill="none" strokeLinecap="round" /><path d="M14 8 V20 M20 8 V20" stroke={STEEL} strokeWidth="1" /><rect x="12" y="20" width="4" height="2" fill={DARK} /><rect x="18" y="20" width="4" height="2" fill={DARK} /></>;
+  if (kind === 'porch') return <><path d="M3 12 L16 6 L29 12 Z" fill={ROOF} /><path d="M6 12 V25 M26 12 V25" stroke="#e8e6df" strokeWidth="2" /><rect x="4" y="24" width="24" height="3" fill={WOOD} /><path d="M8 22 H24 M10 22 V25 M14 22 V25 M18 22 V25 M22 22 V25" stroke="#e8e6df" strokeWidth="1" /></>;
   if (/solar/.test(kind)) return <><path d="M5 24 L9 11 H27 L23 24 Z" fill="#3b5f8f" stroke="#a8c4e8" strokeWidth="1" /><path d="M10 17 H26 M15 11 L12 24 M21 11 L18 24" stroke="#a8c4e8" strokeWidth="1" /></>;
   if (/battery/.test(kind)) return <><rect x="6" y="10" width="20" height="14" rx="2" fill={DARK} stroke={STEEL} strokeWidth="1.5" /><path d="M17 12 L12 18 H16 L15 22 L20 16 H16 Z" fill={SUN} /></>;
   if (/generator/.test(kind)) return <><rect x="6" y="11" width="20" height="13" rx="2" fill="#c0563a" /><rect x="9" y="14" width="8" height="7" fill={DARK} /><circle cx="22" cy="17" r="2.5" fill={SUN} /></>;
@@ -35,6 +38,7 @@ function art(cat: CatId, kind: string): ReactNode {
     case 'shelter': return house(WOOD, ROOF);
     case 'work': return <><rect x="5" y="14" width="22" height="12" fill={STEEL} /><path d="M3 15 L16 8 L29 15 Z" fill="#6c7378" /><rect x="11" y="18" width="10" height="8" fill={DARK} /></>;
     case 'food': return <><path d="M4 26 H28" stroke={SOIL} strokeWidth="3" /><path d="M10 24 V14 M16 24 V10 M22 24 V14" stroke={LEAF} strokeWidth="2" /><circle cx="10" cy="12" r="3" fill={LEAF} /><circle cx="16" cy="8" r="3.5" fill={LEAF} /><circle cx="22" cy="12" r="3" fill={LEAF} /></>;
+    case 'comfort': return <><ellipse cx="16" cy="24" rx="11" ry="4" fill={STONE} /><path d="M16 22 C11 18 14 14 16 8 C18 14 21 18 16 22 Z" fill="#e8873a" /></>;
     case 'water': return <><path d="M16 5 C22 13 24 17 24 20 a8 8 0 0 1 -16 0 C8 17 10 13 16 5 Z" fill={WATER} /></>;
     case 'power': return <path d="M18 4 L8 18 H15 L13 28 L24 13 H17 Z" fill={SUN} />;
     case 'defense': return <><path d="M16 4 L26 8 V16 C26 22 21 26 16 28 C11 26 6 22 6 16 V8 Z" fill="#6c7a8a" stroke="#c9d2da" strokeWidth="1.5" /><path d="M16 9 V23 M10 14 H22" stroke="#dfe6ec" strokeWidth="1.5" /></>;

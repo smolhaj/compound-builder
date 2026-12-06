@@ -4,14 +4,17 @@
  * lived-in, green place lifts everyone a little each day, as one of the
  * "helps" in sim/mind.ts. What counts today: grown things (garden, orchard,
  * greenhouse), a pond, and somewhere for the kids with a home to play at. The
- * porch, fire pit and view are drawn but not yet counted (docs/GDS_AUDIT.md,
- * Q7). Capped at COMFORT_MAX strain points. Pure (tested).
+ * porch, fire pit and play area the player builds count too (sim/comfortPieces.ts;
+ * docs/GDS_AUDIT.md, Q7). The derived part is capped at COMFORT_MAX strain points, all of it at COMFORT_TOTAL_MAX. Pure (tested).
  */
 import { isFinished } from './construction';
 import { isHome } from './blueprints';
+import { piecePoints } from './comfortPieces';
 import type { GameState } from './state';
 
 export const COMFORT_MAX = 4;
+/** The derived comfort and the built pieces (sim/comfortPieces.ts) together stop here. */
+export const COMFORT_TOTAL_MAX = 6;
 const GREEN = ['garden', 'orchard', 'greenhouse'];
 
 export interface ComfortFacts { green: number; pond: boolean; home: boolean; kid: boolean }
@@ -27,4 +30,4 @@ export function comfortFacts(s: GameState, kid: boolean): ComfortFacts {
   const fin = s.structures.filter(isFinished);
   return { green: new Set(fin.filter(x => GREEN.includes(x.kind)).map(x => x.kind)).size, pond: fin.some(x => x.kind === 'pond'), home: fin.some(x => isHome(x.kind)), kid };
 }
-export const comfortPoints = (s: GameState, kid: boolean): number => comfortOf(comfortFacts(s, kid));
+export const comfortPoints = (s: GameState, kid: boolean): number => Math.min(COMFORT_TOTAL_MAX, comfortOf(comfortFacts(s, kid)) + piecePoints(s, kid));
