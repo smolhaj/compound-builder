@@ -1,5 +1,4 @@
 // @vitest-environment node
-import { writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { newGame, dayIndex } from '../../sim/state';
@@ -16,7 +15,6 @@ describe('the neighbor-sells-up card', () => {
     for (let i = 0; i < 4000 && !g.neighborSale?.card; i++) { g.clock.t += 1; neighborSaleDay(g); }
     useGameStore.setState({ game: g }); Object.assign(useGameStore.getInitialState(), { game: g });   // (server rendering reads the initial state)
     const html = renderToStaticMarkup(<NeighborSaleCard />);
-    if (process.env.NS_HTML) writeFileSync(process.env.NS_HTML, `<!doctype html><body style="margin:0;background:#4a5a40;font-family:system-ui,sans-serif">${html}</body>`);
     expect(html).toContain('A neighbor is selling up');
     expect(html).toContain('Buy the place');
     expect(html).toContain('Decline');

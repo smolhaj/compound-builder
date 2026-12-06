@@ -59,7 +59,7 @@ describe('a struggling neighbor sells up', () => {
     expect(p.owner).toBe('you');
     expect(g.stock.canned).toBe(canned0 + o.bundle.canned);
     expect(g.stock.goat ?? 0).toBe(goats0 + o.bundle.goats);
-    if (o.bundle.joiner) expect(g.gate.pending?.kind).toBe('arrival');
+    if (o.bundle.joiner) expect((g.gate.pending as { kind: string } | null)?.kind).toBe('arrival');
   });
   it('the price is cut by trouble, never below the floor, and never takes cash the family lacks', () => {
     const { g, p, n } = setup();
