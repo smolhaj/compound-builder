@@ -156,7 +156,9 @@ export function buildFigureGeometry(): THREE.BufferGeometry {
     add(box(0.028, 0.15, 0.034, side * 0.071, SHOULDER_Y - 0.075, 0), P_SHIRT, side * 2);
     add(box(0.024, 0.036, 0.028, side * 0.071, SHOULDER_Y - 0.168, 0), P_SKIN, side * 2);
   }
-  // Head (elongated low-poly sphere; its lower pole doubles as the neck)
+  // Neck: a short skin column closing the gap between the shoulders and the chin
+  add(box(0.03, 0.034, 0.03, 0, SHOULDER_Y + 0.008, 0.002), P_SKIN);
+  // Head (elongated low-poly sphere)
   const head = new THREE.SphereGeometry(0.036, 6, 4);
   head.scale(0.92, 1.22, 1.0);
   head.translate(0, SHOULDER_Y + 0.066, 0.002);
@@ -168,7 +170,11 @@ export function buildFigureGeometry(): THREE.BufferGeometry {
   hair.translate(0, SHOULDER_Y + 0.072, -0.004);
   add(hair, P_HAIR);
   // Long hair (collapsed per-instance when unused)
-  add(box(0.066, 0.075, 0.018, 0, SHOULDER_Y + 0.03, -0.034), P_LONGHAIR);
+  { // (a fall of hair: full at the crown, narrowing to the ends and swinging a little back, not a flat slab)
+    const lh = box(0.068, 0.082, 0.02, 0, SHOULDER_Y + 0.026, -0.034), lp = lh.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < lp.count; i++) { const k = Math.max(0, (SHOULDER_Y + 0.026 + 0.041 - lp.getY(i)) / 0.082); lp.setX(i, lp.getX(i) * (1 - 0.34 * k)); lp.setZ(i, lp.getZ(i) - 0.012 * k * k); }
+    add(lh, P_LONGHAIR);
+  }
   // Backpack (collapsed per-instance when unused)
   add(box(0.086, 0.12, 0.044, 0, SHOULDER_Y - 0.075, -0.054), P_PACK);
   // Look parts (people pass; each a single box or two, collapsed unless worn). Head: a cap visor / wide brim, a bun / ponytail knot, a beard.
@@ -268,6 +274,8 @@ export function injectFigureShader(mat: THREE.MeshStandardMaterial): void {
         uniform float uLod;
         attribute vec4 aGear;
         varying float vAgBelt;
+        varying vec3 vAgFace;
+        varying vec3 vAgPart;
         attribute float aPL;
         attribute vec3 aShirt;
         attribute vec3 aPants;
@@ -414,6 +422,9 @@ ${GEAR_DECODE}
         objectNormal = agYaw(agRot(objectNormal, agAng), agYawA);`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vAgY = position.y;
+        // the face is painted in the fragment shader on the head part (x, z in the model's own frame: it turns with the head); z = 1 on head + neck
+        vAgPart = vec3(aPart, aLimb, position.z);
+        vAgFace = vec3(position.x, position.z, (aPart < 0.5 && position.y > ${f(SHOULDER_Y + 0.02)}) ? 1.0 : 0.0);
         vAgHash = fract(aWear.w * 5.31 + dot(aShirt, vec3(3.1, 1.7, 2.3)));
         vAgBelt = agGBelt * step(abs(aPart - 2.0), 0.5) * step(abs(aLimb), 0.5);
         // Rest-pose shape of the look parts (before any posing)
@@ -552,6 +563,8 @@ ${GEAR_DECODE}
         varying float vAgY;
         varying float vAgHash;
         varying float vAgBelt;
+        varying vec3 vAgFace;
+        varying vec3 vAgPart;
         uniform vec3 uRim;`)
       .replace('#include <opaque_fragment>', `
         {
@@ -562,9 +575,41 @@ ${GEAR_DECODE}
       .replace('#include <color_fragment>', `#include <color_fragment>
         diffuseColor.rgb *= (vAgY > vAgCut.x || (vAgY < vAgCut.y && vAgY > 0.024)) ? vAgAlt : vAgCol;
         // a belt: a dark leather band at the waist
-        if (vAgBelt > 0.5 && vAgY < 0.31) diffuseColor.rgb = vec3(0.06, 0.045, 0.035);`);
+        if (vAgBelt > 0.5 && vAgY < 0.31) diffuseColor.rgb = vec3(0.06, 0.045, 0.035);
+        // contact shade: legs and shoes darken toward the ground, so a figure sits on it rather than floating (a cheap stand-in for ambient occlusion)
+        diffuseColor.rgb *= mix(0.68, 1.0, smoothstep(0.0, 0.13, vAgY));
+        // cloth: the shirt's hem and collar band, sleeve cuffs, trouser cuffs and a knee crease read as seams; a fine weave grain breaks up flat color
+        {
+          float fnear = smoothstep(2.6, 0.9, length(vViewPosition));
+          float torso = step(abs(vAgPart.x - 2.0), 0.5) * step(abs(vAgPart.y), 0.5);
+          float sleeve = step(abs(vAgPart.x - 2.0), 0.5) * step(1.5, abs(vAgPart.y));
+          float pants = step(abs(vAgPart.x - 3.0), 0.5);
+          float seam = torso * (smoothstep(${f(HIP_Y + 0.045)}, ${f(HIP_Y + 0.02)}, vAgY) * 0.2 + smoothstep(${f(SHOULDER_Y - 0.004)}, ${f(SHOULDER_Y + 0.006)}, vAgY) * 0.22)
+                     + sleeve * smoothstep(${f(SHOULDER_Y - 0.128)}, ${f(SHOULDER_Y - 0.142)}, vAgY) * 0.2
+                     + pants * (smoothstep(0.05, 0.02, vAgY) * 0.22 + (1.0 - smoothstep(0.0, 0.006, abs(vAgY - 0.135))) * 0.1);
+          float grain = fract(sin(dot(floor(vec3(vAgFace.x, vAgY, vAgPart.z) * 900.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453) - 0.5;
+          diffuseColor.rgb *= 1.0 - seam * fnear;
+          diffuseColor.rgb *= 1.0 + grain * 0.07 * fnear * (torso + sleeve + pants);
+        }
+        // a face, painted on the front of the head when close enough to see: eyes, brows, a mouth, a touch of nose shade
+        if (vAgFace.z > 0.5 && vAgFace.y > 0.012) {
+          float fd = smoothstep(3.4, 1.3, length(vViewPosition));
+          if (fd > 0.01) {
+            float fx = abs(vAgFace.x), fy = vAgY - ${f(SHOULDER_Y + 0.072)};
+            float eye = 1.0 - smoothstep(0.0032, 0.0048, length(vec2(fx - 0.0135, fy - 0.0035)));
+            float brow = (1.0 - smoothstep(0.0012, 0.0024, abs(fy - 0.0125))) * step(0.0075, fx) * (1.0 - step(0.0215, fx));
+            float mouth = (1.0 - smoothstep(0.0012, 0.0022, abs(fy + 0.0245))) * (1.0 - step(0.0075, fx));
+            float nose = (1.0 - smoothstep(0.003, 0.0055, length(vec2(fx, fy + 0.0075)))) * 0.28;
+            vec3 base = diffuseColor.rgb;
+            base = mix(base, base * vec3(0.78, 0.62, 0.58), nose * fd);
+            base = mix(base, base * 0.55, brow * fd * 0.7);
+            base = mix(base, base * vec3(0.62, 0.38, 0.36), mouth * fd * 0.8);
+            base = mix(base, vec3(0.045, 0.035, 0.035), eye * fd);
+            diffuseColor.rgb = base;
+          }
+        }`);
   };
-  mat.customProgramCacheKey = () => 'agent-figure-v8';
+  mat.customProgramCacheKey = () => 'agent-figure-v9';
 }
 
 export function makeFigureMaterial(): THREE.MeshStandardMaterial {

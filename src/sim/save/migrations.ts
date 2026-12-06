@@ -117,6 +117,8 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   131: s => ({ ...s, version: 132 }),
   // 132 to 133: optional SeasonalState.last (the day each seasonal card kind last came, sim/seasonalEncounters.ts): absent means none yet; nothing to back-fill
   132: s => ({ ...s, version: 133 }),
+  // 133 to 134: optional GameState.archetype (sim/archetype.ts, the family's outlook chosen at setup); absent means none chosen; nothing to back-fill
+  133: s => ({ ...s, version: 134 }),
   97: s => ({ ...s, version: 98 }),
   // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
   95: s => ({ ...s, version: 96 }),

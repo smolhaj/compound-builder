@@ -20,6 +20,7 @@ import { PLAYABLE, REGION_IDS, REGIONS, type RegionDef, type RegionId, type Stor
 import { pluralize } from '../sim/words';
 import { DIFFS, DIFF_MORE, MODES, PEACE } from '../sim/startModes';
 import { Group } from './hud/common';
+import { ARCHETYPES, ARCHETYPE_INFO, archetypeFunds, archetypeLine, archetypePlan, type Archetype } from '../sim/archetype';
 import { closingCost, landCashTone, landCashWarning, startCash } from '../sim/landCash';
 import { DIFFICULTY } from '../sim/difficulty';
 
@@ -130,7 +131,12 @@ export function SetupScreen() {
   const brought = pool.filter(p => kinWith.includes(p.id));
   const family = [...baseFamily, ...brought];
   const plan: TownPlan = life === 'weekend' && !rich ? townPlan : 'own';
-  const funds = rich ? richFunds(rich) : startFunds(family, life, seed, famRoll, plan);
+  const [arch, setArch] = useState<Archetype | null>(null);   // the family's outlook (sim/archetype.ts): none by default; not offered on a rich start
+  const archNow = rich ? undefined : arch ?? undefined;
+  const funds = rich ? richFunds(rich) : archetypeFunds(startFunds(family, life, seed, famRoll, plan), archNow);
+  // the skills they would start with (the tiles show them; newGame applies the same plan)
+  const shown = archNow ? baseFamily.map(p => ({ ...p, skills: { ...p.skills } })) : baseFamily;
+  if (archNow) for (const [id, sk, d] of archetypePlan(archNow, family).skills) { const p = shown.find(x => x.id === id); if (p) p.skills[sk] = Math.max(0, Math.min(10, p.skills[sk] + d)); }
   const town = townHouseFor(family, seed);
   const budget = funds.budget;
   const lots = listings(seed + batch * 1013, region, wish, 6, budget);
@@ -152,7 +158,7 @@ export function SetupScreen() {
   try { unlocked = localStorage.getItem('cb.unlocked') === '1'; } catch { /* storage blocked */ }
   const start = () => {
     if (!lot) return;
-    const game = newGame(seed, NEW_GAME_START.doy, NEW_GAME_START.year, { site: lot, lifestyle: rich ? 'independent' : life, rich: rich ?? undefined, townPlan: plan, mode, peace: mode === 'scenario' ? peace : 'random', kind: mode === 'scenario' ? kind : null, variant: mode === 'scenario' && kind === 'invasion' && invader ? invader : undefined, dayJobs: LIFESTYLE[life].jobs, difficulty: diff, grid: true, family, funds, kinAway: pool.filter(p => !kinWith.includes(p.id)), kinOpen });
+    const game = newGame(seed, NEW_GAME_START.doy, NEW_GAME_START.year, { site: lot, lifestyle: rich ? 'independent' : life, rich: rich ?? undefined, townPlan: plan, mode, peace: mode === 'scenario' ? peace : 'random', kind: mode === 'scenario' ? kind : null, variant: mode === 'scenario' && kind === 'invasion' && invader ? invader : undefined, dayJobs: LIFESTYLE[life].jobs, difficulty: diff, grid: true, family, funds, archetype: archNow, kinAway: pool.filter(p => !kinWith.includes(p.id)), kinOpen });
     game.clock.speed = 0;   // a new game waits for the player: nothing happens until they press play
     g.load(game);
     g.setWelcome(true);
@@ -283,8 +289,8 @@ export function SetupScreen() {
               </span>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 8 }}>
-              {baseFamily.map(p => {
-                const slot = workers.indexOf(p);
+              {shown.map(p => {
+                const slot = workers.findIndex(w => w.id === p.id);
                 const def = jobDef(p.job?.id);
                 return (
                   <div key={p.id} style={{ ...tile(false), cursor: 'default', padding: '8px 12px' }}>
@@ -306,6 +312,14 @@ export function SetupScreen() {
                 );
               })}
             </div>
+            {!rich && <div data-testid="setup-outlook" style={{ marginTop: 10 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                <span style={{ width: 62, color: C.dim, fontSize: 12.5 }}>Outlook</span>
+                <button style={chip(!arch)} onClick={() => setArch(null)} title="No lean either way: nothing changes">Neither</button>
+                {ARCHETYPES.map(a => <button key={a} style={chip(arch === a)} onClick={() => setArch(a)} title={archetypeLine(a)}>{ARCHETYPE_INFO[a].name}</button>)}
+              </div>
+              <div data-testid="setup-outlook-line" style={{ marginLeft: 68, marginTop: 4, fontSize: 12, color: C.dim, lineHeight: 1.4 }}>{arch ? archetypeLine(arch) : 'Optional. A prepper starts with stores and less cash; a dreamer with more cash and a bare pantry.'}</div>
+            </div>}
             {pool.length > 0 && <div data-testid="setup-kin" style={{ marginTop: 10 }}><Group id="setup.kin" title="Extended family (optional)" defaultOpen={false} extra={brought.length ? `${brought.length} of ${pool.length} coming` : `${pool.length} in town`}>
               <div style={{ fontSize: 12, color: C.dim, marginBottom: 6 }}>Click a relative to bring them along: savings in, a bed to find, medicine to refill. <button style={moreBtn} onClick={() => setKinMore(!kinMore)}>{kinMore ? 'less' : 'more'}</button>
                 {kinMore && <div style={{ marginTop: 2 }}>The old bring Social Security and a pension while the banks work, and do best in a guest house or a cottage of their own.</div>}</div>
