@@ -20,6 +20,7 @@ import { isFinished } from './construction';
 import { dayIndex, hourOf, type GameState } from './state';
 import { emptyNow } from './weekender';
 import { fullStealth, quietHours } from './stealthState';
+import { firePitGlow } from './comfortPieces';
 
 export type AutoLightsOut = 'off' | 'warned' | 'dusk';
 export const AUTO_MODES: readonly AutoLightsOut[] = ['off', 'warned', 'dusk'];
@@ -99,7 +100,7 @@ export function lightLines(s: GameState, floodPoints: number): LightLine[] {
   const out = lightsOutNow(s);
   const lit = s.utilities.lit.length;
   const windows = gridDown && lit > 0 ? Math.min(20, 8 + lit * 2) * glowFactor(s) : 0;
-  const fire = gridDown && s.clock.t >= s.disaster.hitAt && !out ? 2 : 0;
+  const fire = gridDown && s.clock.t >= s.disaster.hitAt && !out ? 2 + firePitGlow(s) : 0;
   const gen = gridDown ? genPoints(s) : 0;
   const floods = floodPoints;
   // a heated production greenhouse with its heater and grow lamps on glows through the glazing; the thermal curtain, drawn at lights out, cuts most of it
@@ -108,7 +109,7 @@ export function lightLines(s: GameState, floodPoints: number): LightLine[] {
   return [
     { id: 'windows', label: 'Windows', points: windows, note: out ? (curtainCover(s) >= 1 ? 'curtained: only a glimmer at the edges' : 'dark rooms') : 'lamps in the windows' },
     { id: 'floods', label: 'Floodlights left on', points: floods, note: floods > 0 ? 'always on, or tripped by animals' : 'none burning' },
-    { id: 'fire', label: 'Fire pit & yard lamps', points: fire, note: out ? 'out' : 'burn in the evening' },
+    { id: 'fire', label: 'Fire pit & yard lamps', points: fire, note: out ? 'out' : firePitGlow(s) > 0 ? 'burn in the evening; a built fire pit shows from the road' : 'burn in the evening' },
     { id: 'greenhouse', label: 'Greenhouse glow', points: glass, note: glasshouses === 0 ? 'none lit' : out ? 'thermal curtain drawn: a faint glow' : 'a lit glasshouse shows for miles' },
     { id: 'generator', label: 'Generator', points: gen, note: !genRunning(s) ? 'not running' : genTier(s) === 2 ? 'silenced by the vault' : genTier(s) === 1 ? 'muffled by baffles' : 'loud and bright; lights out does not hide it' },
   ];

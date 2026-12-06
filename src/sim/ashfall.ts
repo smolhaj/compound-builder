@@ -36,7 +36,7 @@ export const CLASS_SEVERITY: Record<AshClass, number> = { near: 1, heavy: 0.85, 
 export const ROOF_CAP: Record<string, number> = {
   timber_cabin: 50, log_house: 50, lodge: 60, lodge_plinth: 60, lodge_solar: 60, stone_house: 50, timber_frame: 60, container_house: 60, adobe_house: 40, cottage: 45, guest_house: 45, moms_house: 45,
   farmhouse: 45, trailer: 25, modular_home: 40, barn: 25, sheep_barn: 25, workshop: 25, metal_garage: 30, garage_solar: 30, chicken_coop: 15, greenhouse: 10, greenhouse_heated: 10, polytunnel: 5, high_tunnel: 5,
-  forge: 20, sawmill: 20, schoolroom: 35, grain_mill: 30, trade_post: 30, meeting_hall: 40, clinic: 35, wood_oven: 30, outhouse: 15, filtration_shed: 25, battery_shed: 30, generator_shed: 30, apiary: 10, sugar_shack: 20, stilted_house: 45, cabin_village: 45, gate_garage: 35, equipment_yard: 15,
+  porch: 20, forge: 20, sawmill: 20, schoolroom: 35, grain_mill: 30, trade_post: 30, meeting_hall: 40, clinic: 35, wood_oven: 30, outhouse: 15, filtration_shed: 25, battery_shed: 30, generator_shed: 30, apiary: 10, sugar_shack: 20, stilted_house: 45, cabin_village: 45, gate_garage: 35, equipment_yard: 15,
 };
 /** Rough roof area (sq ft) for the shoveling hours. */
 export const ROOF_SQFT: Record<string, number> = { lodge: 3000, lodge_plinth: 3000, lodge_solar: 3000, barn: 3200, sheep_barn: 2400, workshop: 1600, metal_garage: 900, chicken_coop: 200, greenhouse: 600, greenhouse_heated: 600, polytunnel: 1400, high_tunnel: 1400 };

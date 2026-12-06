@@ -562,6 +562,8 @@ The lot you are offered has a shape: <!-- gen:lots -->
 
 Late in the game, idle money can buy the forty next door (Land tab). It is optional and works in every difficulty. Each parcel you buy costs more than the last (about 15, 35, 60 and 90 percent over the asking price on the next four), and you can only buy a parcel that shares an edge with land you already own. Signing pays the price plus a survey and recording fee, then the county takes two to eight weeks (longer in a strict county, and longer for each parcel) to record the deed: until then the land is the seller's. If the county and the banks fail first, the deal falls through and the money comes back. What it costs afterward: more property tax (the price goes on the assessment, and Cozy's reassessment applies), a yearly upkeep for the longer property line, and a longer line to wall or patrol. What it brings: pasture for stock, timber to fell, creek bottom and game, hay ground, and room for fields and joiners' homes.
 
+A neighbor in a bad way may offer to sell. When a household next door has a burned barn, a raid, sickness, a poor harvest, an old person alone, or a deep debt to or from you, and one of its parcels shares an edge with your land, one card can come up with the offer (the clock waits for your answer). **Buy the place** signs through the same ladder: the asking price is the going rate for your rung, cut a few points for each trouble they are in (never below 55 percent) and a little higher the more cash you hold, with any favors or debts between you settled in the price and cleared. The survey fee, the closing wait, the tax and the line upkeep are the same. When the deed records, a few cases of food, sometimes a goat or two, and one grown person from the household (who asks at the gate like any arrival, and can be taken in, tried or turned away) come with it. **Decline** cools them a point and they will not offer again for a year. **Not yet** costs nothing, and they may ask again in about six weeks, twice at most. A card nobody answers counts as Not yet.
+
 ### How the family lives
 
 <!-- gen:lifestyles -->
@@ -571,6 +573,19 @@ Late in the game, idle money can buy the forty next door (Land tab). It is optio
 | Full-time, with jobs | $800,000 | They sold the town house and live on the place. Both still work in town on weekdays. |
 | Financially independent | $1,400,000, plus $45,000 a year | No nine-to-five: they live on the place full time on savings and investment income. |
 <!-- /gen:lifestyles -->
+
+### Their outlook (optional)
+
+On the last setup step you can give the family a lean: Neither (the default, nothing changes), Prepper or Dreamer. It is applied once, when the game starts, and it is written in the chronicle. The trade is small and about even: the cash moves by about a tenth of the budget (less for the prepper, whose stores make up the rest).
+
+<!-- gen:archetypes -->
+| Outlook | Cash | You get | You give up |
+| --- | --- | --- | --- |
+| Prepper | −7 percent of the budget | a stocked pantry, water, medicine and fuel, and a second set of good hand tools | less cash and a point less garden skill |
+| Dreamer | +10 percent of the budget | more cash and a point more garden and building skill | a bare pantry and only the basic toolbox |
+<!-- /gen:archetypes -->
+
+A rich start has no outlook to pick.
 
 ### Rich starts
 
@@ -1011,6 +1026,14 @@ Prices below are at the start of a game on Standard. Fences, walls and lines are
 | Apiary | $2,930 | $5,230 | 5 work days | Four hives behind an electric bear fence: honey, wax, and a better garden and orchard. Bees come in spring from the Shop. |
 | Sugar shack & bush | $13,455 | $22,155 | 18 work days | An evaporator house at the edge of the maples, a sap tank and a woodshed. Late-winter syrup where the woods have sugar maples. |
 | Barnyard | $21,765 | $31,165 | 20 work days | A loafing shed, a fenced yard, troughs and a hay rack: a roof and a place for a cow, goats and pigs. Fewer sick animals, and manure for the fields. |
+
+### Comfort
+
+| Piece | Cash, family builds | Cash, with a crew | Work | What it gives |
+| --- | --- | --- | --- | --- |
+| Fire pit | $2,035 | $3,035 | 2 work days | Evenings round a fire lift everyone near the house: a stone ring and log benches, 20 × 20 ft. A lit fire shows from the road after the collapse; lights out puts it out. |
+| Play area | $6,925 | $10,325 | 7 work days | Somewhere for the children, and a little ease for the grown-ups watching: a fenced yard with swings, a slide and a sandbox, 30 × 30 ft. A second adds little. |
+| Porch | $8,775 | $12,375 | 8 work days | A roofed deck on the front of a house, 30 × 20 ft, with a rail, steps, a bench and a rocking chair: mornings and evenings out of the weather lift everyone. |
 
 ### Water
 
@@ -2219,6 +2242,7 @@ At the hamlet stage the household can hold votes on house rules (a meeting hall 
 | Chip | One of the seven status badges in the top bar: threat, cash, food, water, power, needs you, and mood with fuel. Defense rides on the threat chip. |
 | Chronicle | The family's written history: births, deaths, weddings, eras. Find it in the Years drawer. |
 | Clinic | A clinic building works as a medical bay for the whole place: wounds heal faster, infections are rarer, the sick can be kept apart, and an epidemic spreads a quarter as fast. It also finishes the peace-year clinic project without a trained medic. |
+| Comfort pieces | Three small buildings in the Build tab's Comfort group: a fire pit, a play area and a porch. Each lifts the mood of the household while it stands within about 160 ft of a finished house (a porch must stand against one): a point or so of strain relief a piece, the second of a kind only a quarter as much and a third nothing, and all of them together stop at two and a half points. The play area is for the children most. A lit fire pit shows from the road after the collapse, a small give-away that lights out puts out. |
 | Cozy, Standard, Hardcore | The three difficulty levels. The Difficulty section lists exactly what each one changes. |
 | Dome | A large enclosure over part of the place: earthen, geodesic, glass or arcology. It shields from weather and fallout and holds its own climate. |
 | Drawer | A panel that slides in from the right (or left) with its own hotkey. Only one is open at a time. |

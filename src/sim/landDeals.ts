@@ -3,6 +3,7 @@ import { log } from './economy';
 import { countyWorks, yearlyTax } from './paperwork';
 import { acresOf, LAND_NAME, type Parcel } from './land';
 import { lineUpkeepYear } from './landLadder';
+import { onDeed, onFallThrough } from './neighborSale';
 import { dayIndex, type GameState } from './state';
 
 /** What buying this parcel at this price adds a year in property tax and in fence upkeep (shown before the player signs). */
@@ -22,13 +23,14 @@ export function landClosingDay(s: GameState): void {
     if (p.closes == null) continue;
     if (s.disaster.tracks.banks < 0.5 || s.disaster.tracks.law < 0.5) {
       const back = (p.paid ?? 0) + (p.fee ?? 0);
-      s.money += back; p.paid = undefined; p.closes = p.fee = undefined;
+      s.money += back; p.paid = undefined; p.closes = p.fee = undefined; onFallThrough(s, p);
       log(s, `The deal on ${p.name} fell through: nobody is left at the county to record the deed. The $${back.toLocaleString('en-US')} came back.`);
       continue;
     }
     if (!countyWorks(s) || day < p.closes) continue;
     p.owner = 'you'; p.forSale = false; p.closes = p.fee = undefined;
     log(s, `The deed on ${p.name} is recorded: ${acresOf(p.rect)} acres of ${LAND_NAME[p.kind]} are yours.`);
+    onDeed(s, p);   // a bought-out neighbor place brings its bundle (sim/neighborSale.ts)
   }
 }
 
