@@ -45,6 +45,13 @@ export function flameShape(size: number): Uint8ClampedArray {
 }
 
 function fromAlpha(a: Uint8ClampedArray, size: number): THREE.Texture {
+  if (typeof document === 'undefined') {   // (a test or a worker with no DOM: the same pixels as a plain data texture)
+    const px = new Uint8Array(size * size * 4).fill(255);
+    for (let i = 0; i < size * size; i++) px[i * 4 + 3] = a[i];
+    const d = new THREE.DataTexture(px, size, size);
+    d.needsUpdate = true;
+    return d;
+  }
   const c = document.createElement('canvas');
   c.width = c.height = size;
   const g = c.getContext('2d')!, img = g.createImageData(size, size);
