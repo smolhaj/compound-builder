@@ -111,8 +111,8 @@ First row that names each save version (a row may bump several). Current value: 
 - v129: 2026-12-03, A calmer first month ([row](DECISIONS.md#L599))
 - v130: 2026-12-04, Standard lethality ([row](DECISIONS.md#L612))
 - v131: 2026-12-05, Hamlet hazard ([row](DECISIONS.md#L621))
-- v132: 2026-12-05, Wood-gas unit on the generator ([row](DECISIONS.md#L629))
-- v134: 2026-12-05, A struggling neighbor sells up ([row](DECISIONS.md#L630))
+- v132: 2026-12-05, Wood-gas unit on the generator ([row](DECISIONS.md#L628))
+- v134: 2026-12-05, A struggling neighbor sells up ([row](DECISIONS.md#L629))
 
 ## By date
 
@@ -838,7 +838,7 @@ First row that names each save version (a row may bump several). Current value: 
 - First-run polish 2 ([row](DECISIONS.md#L624))
 - Named save slots and an in-game Load ([row](DECISIONS.md#L625))
 - Calm day-one chips ([row](DECISIONS.md#L626))
-- Procedural sound layer ([row](DECISIONS.md#L627))
-- Hands for the job ([row](DECISIONS.md#L628))
-- Wood-gas unit on the generator (save v132) ([row](DECISIONS.md#L629))
-- A struggling neighbor sells up (save v134) ([row](DECISIONS.md#L630))
+- Hands for the job ([row](DECISIONS.md#L627))
+- Wood-gas unit on the generator (save v132) ([row](DECISIONS.md#L628))
+- A struggling neighbor sells up (save v134) ([row](DECISIONS.md#L629))
+- Sound removed for now ([row](DECISIONS.md#L630))

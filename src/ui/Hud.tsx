@@ -1,5 +1,4 @@
 import { interrogationScene, raiderFace, type Exchange, type Face } from '../sim/aftermathScenes';
-import { useAudio } from '../game/audio/useAudio';
 import { MAX_QUESTIONS, QUESTIONS, QUESTION_NAME, type Question } from '../sim/interrogation';
 import { flowLine } from '../sim/flow';
 import { PlansOrderButton } from './hud/SpendConfirm';
@@ -241,7 +240,6 @@ const worstTone = (a?: Tone, b?: Tone): Tone | undefined => (a === 'bad' || b ==
 
 /** Game HUD. Hidden with ?clean (QA shots). */
 export function Hud() {
-  useAudio();
   const w = useWorldStore();
   const skipHit = useFeltStore(f => f.skipHit), setSkipHit = useFeltStore(f => f.setSkipHit);
   const g = useGameStore();
