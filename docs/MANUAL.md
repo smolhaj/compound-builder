@@ -1348,11 +1348,14 @@ A vet call costs about $250. Pasture feeds a limited number of animal units a ye
 
 ### This week and the chore calendar
 <!-- gen:weekly -->
-- **This week** (Farm, Season page): about once a week one small ask comes up, never the same kind twice running. It never stops the clock, and if you leave it alone the week passes and nothing changes.
+- **This week** (Farm, Season page): about once a week one small ask comes up, never one of the last three kinds again. It never stops the clock, and if you leave it alone the week passes and nothing changes.
 - **The pantry:** eat lean (stretches the stores a few percent, a little mood lost), a good Sunday dinner ($35, mood up), or keep as is.
 - **Something working loose:** fix it properly ($140, and clears what you owe), patch it ($40) or let it keep (free). Every repair put off raises the next fix by half; 3 owed at once breaks something for $300. On Cozy a repair put off is never worse than one owed.
 - **A big picking** (garden season): a canning day ($25, about 15 person-days of food), drying it (free, about 6 person-days), or eat it fresh and share a basket (mood up).
 - **A trip to town** (while the stores are open): errands ($45, mood up), a cash-and-carry run ($60, staples) or stay home.
+- **The woodpile is thin** (October to March, when the stack is under about six pieces a head): a day with the saw (free, a little mood lost), a load from the woodlot ($45), or make do.
+- **Supper at the neighbors':** go with a dish (free, mood up, goodwill up), have them to yours ($30, more goodwill), or send regrets (a little goodwill lost, and a lapsed invitation loses some too).
+- **The children are behind on their lessons** (when there are children): a box of primers and slates ($40, mood up), evenings by the lamp (free) or let them work the woodpile (free, firewood, mood down).
 - **Chore calendar:** four deadlines in the year show under This week as they near, with a reminder three weeks, one week and two days out: bring in the late crop before the first hard frost (a paid picking day, $40 a field or garden, mood down a little, gets a basket into the cellar), the roof and stovepipe before the cold ($120), the woodpile (two months of wood by December 1) and the larder (30 days of food by December 1). Wood and food count as done by being there.
 - **Missing one** costs: the harvest costs the soil some fertility and a little mood, the roof a sweep called out at winter rates ($250), wood and food a scramble at winter prices (about 40% over, and what arrives is half-seasoned). Cozy takes 40% of the money and none of the mood; Hardcore 125%. When the stores are shut there is nothing to buy, so the cost is the cold itself. A standing, powered arcology turns back the frost and the cold, so the harvest and roof costs do not apply under it.
 - **Stakes grow with the place:** every price on an ask is multiplied by how much you hold, cash plus a quarter of what the buildings cost new (1x at the starting purse, up to 3x for a rich place; Cozy rises only a third as fast). A $140 repair at the start is over $1,000 for a rich compound.
@@ -1925,6 +1928,12 @@ Harvest hands, a family in the cold, a washed-out road, a peddler, hunters. Each
 | A barn raising | Summer, if a neighbor is home; most often on plains and in the Midwest. | Send two people and a dish (2 canned), send lumber too (2 lumber, 2 canned, a plate of food back), wish them well, or stay home. A neighbor remembers it later. |
 | Neighbors cutting ice | Deep winter, in the north. | Spend the day cutting (1 canned, a small chance of a strain, about 10 fresh kept cold), buy a few blocks, or watch from the road. |
 | A swarm in the orchard | Late spring. | Box it for a free nucleus colony of bees, call a beekeeper neighbor, or let it go. |
+| A strange heifer in the pasture | Spring, most often on plains and farm country, if a neighbor is home. | Walk her home, pen her and send word, keep her (about 18 fresh, and the word that goes round), or let her wander. A neighbor remembers it later. |
+| A canning bee on the porch | Late summer, most often in the hills and the South. | Give the day and the stove (1 hardware, about 12 canned), lend the jars and the canner (1 hardware, about 5 canned), buy a bushel of tomatoes, or wish them luck. |
+| Woodcutters with a splitter | Fall, most often in timber country. | Buy a cord, work the splitter for a share, trade 2 hardware for two cords, or wave them on. |
+| Frost tonight | Fall, before the first hard freeze. | Everybody out with sheets and buckets (about 12 fresh saved), cover only the beds (1 lumber, about 6 fresh), pick what is ripe, or let it come. |
+| A fiddle and a banjo on the road | Deep winter, most often in the hills. | A supper and a night in the barn (3 canned, 2 firewood), invite the neighbors and make a night of it (5 canned, 2 firewood), a hot drink at the door, or send them on. |
+| A truck buried to the axles | Late winter, in the north and the mountains, in mud season. | Pull him out with the truck (1 fuel), lay planks and gravel (1 lumber), coffee and a call to his dispatcher, or leave him to it. |
 | Cards that come back | A season or a year later. | The hands, the family, the neighbor, the peddler, the hunters and the smith each return once, shaped by what you did. Every answer states its cost on the card. On Cozy nothing is stolen and nobody is hurt, and a powered dome keeps outside strangers from taking or harming anything under the shell. |
 
 | Choice | What it does |
