@@ -38,6 +38,8 @@ export interface ChipModel {
   fix?: ChipFix;
   /** What a click does. */
   open: ChipAct;
+  /** Calm start only: the tone was neutralized but the number is real; the Threat chip shows it once day one is over. */
+  realReadout?: boolean;
 }
 
 const usd = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
@@ -64,7 +66,13 @@ function threatChip(s: GameState, b: CompoundBoard): ChipModel {
     const tone = b.threats.reduce<ChipTone>((a, t) => worst(a, t.tone), 'good'), n = b.threats.length;
     return { ...base, full: n === 1 ? '1 warning' : `${n} warnings`, compact: String(n), tone, lines: b.threats.map(t => t.text), items: b.threats, fix: { label: 'Open the board', act: { type: 'board' } } };
   }
+  if (settingUp(s)) return { ...base, full: 'Getting set up', compact: 'Set up', tone: 'good', quiet: true, lines: ['Nothing of yours is built yet, so there is little to defend and nothing is coming. This chip switches to a real readout once the first day has played or you stake your first piece.', 'No warning signs, no raid clock, nobody hurt.'] };
   return { ...base, full: 'All quiet', compact: 'Quiet', tone: 'good', quiet: true, lines: ['No warning signs, no raid clock, nobody hurt.'] };
+}
+
+/** Day one of a new place: before the first in-game day has played and before anything is staked or fenced. Presentation only. */
+export function settingUp(s: GameState): boolean {
+  return calmStart(s) && dayIndex(s.clock.t) < 1 && !s.structures.some(st => !st.pre) && s.perimeter.length === 0;
 }
 
 /** The chips for this state, in priority order. `board` is the cached board (the HUD keeps one). */
@@ -89,7 +97,9 @@ export function topChips(s: GameState, b: CompoundBoard): ChipModel[] {
   { const v = vital('water'), r = row('water'), d = r?.days ?? 0;
     // a working well with empty tanks is fine (the pump fills them as the family draws): "0 days" next to a good tone read as an emergency
     const live = d < 1 && v?.tone === 'good' && !!v.value.startsWith('a working source');
-    out.push({ id: 'water', label: 'Water', full: live ? 'Source OK' : daysWord(d), compact: live ? 'OK' : `${dayText(d)} d`, tone: v?.tone ?? 'good', lines: [v?.value ?? '', r ? `${r.value} stored. ${r.detail}` : ''].filter(Boolean), fix: fixOf(v, r), open: v?.open ?? { type: 'open', right: 'utilities' } }); }
+    // day one with nothing built: "0 days" reads as an emergency; say plainly that there is no water source yet (the numbers are unchanged)
+    const none = !live && d < 1 && calmStart(s);
+    out.push({ id: 'water', label: 'Water', full: live ? 'Source OK' : none ? 'No water yet' : daysWord(d), compact: live ? 'OK' : none ? 'None' : `${dayText(d)} d`, tone: v?.tone ?? 'good', lines: [v?.value ?? '', r ? `${r.value} stored. ${r.detail}` : ''].filter(Boolean), fix: fixOf(v, r), open: v?.open ?? { type: 'open', right: 'utilities' } }); }
   { const v = vital('power'), r = row('power'), on = powerOnPlace(s), ps = powerSummary(s), kw = fmtKw(ps.solarKw + ps.genKw);
     out.push({ id: 'power', label: 'Power', full: on ? `${kw} kW` : 'None', compact: on ? kw : '0', tone: v?.tone ?? 'good', lines: [v?.value ?? '', r ? `${r.value} with no sun and no grid. ${r.detail}` : ''].filter(Boolean), fix: fixOf(v, r), open: v?.open ?? { type: 'open', right: 'utilities' } }); }
 
@@ -99,22 +109,22 @@ export function topChips(s: GameState, b: CompoundBoard): ChipModel[] {
     out.push({ id: 'needs', label: 'Needs you', full: String(n), compact: String(n), tone, quiet: n === 0, lines: n ? [] : ['Nothing needs you today.'], items, open: { type: 'board' }, fix: n ? { label: 'Open the board', act: { type: 'board' } } : undefined }); }
 
   { const v = vital('defense'), r = row('defense');
-    out.push({ id: 'defense', label: 'Defense', full: v ? `${v.value.split(',')[0]} ${v.n}` : '', compact: String(v?.n ?? ''), tone: v?.tone ?? 'good', lines: [v?.value ?? '', 'a score out of 100 for walls, gates, lookouts, guards and ammunition. A new place starts low because little is built yet; it climbs as you add them.', r ? `Ammunition: ${r.value}. ${r.detail}` : ''].filter(Boolean), items: b.gaps, fix: v?.fix, open: v?.open ?? { type: 'open', right: 'defense' } }); }
+    out.push({ id: 'defense', label: 'Defense', full: v ? `${v.value.split(',')[0]} ${v.n}` : '', compact: String(v?.n ?? ''), tone: v?.tone ?? 'good', lines: [v?.value ?? '', calmStart(s) ? 'The defense score is out of 100 for walls, gates, lookouts, guards and ammunition. It starts low because nothing of yours is built yet, which is normal on day one. It climbs as you add them.' : 'a score out of 100 for walls, gates, lookouts, guards and ammunition. A new place starts low because little is built yet; it climbs as you add them.', r ? `Ammunition: ${r.value}. ${r.detail}` : ''].filter(Boolean), items: b.gaps, fix: v?.fix, open: v?.open ?? { type: 'open', right: 'defense' } }); }
   { const v = vital('morale');
     out.push({ id: 'morale', label: 'Morale', full: `Mood ${v?.n ?? 0}`, compact: '', tone: v?.tone ?? 'good', lines: [v?.value ?? ''], fix: v?.fix, open: v?.open ?? { type: 'open', right: 'family' } }); }
   { const r = row('fuel');
     out.push({ id: 'fuel', label: 'Fuel', full: r?.days != null ? daysWord(r.days) : 'None', compact: r?.days != null ? `${dayText(r.days)} d` : '—', tone: r?.tone ?? 'good', quiet: r?.days == null, lines: r ? [`${r.value}. ${r.detail}`] : [], fix: r && r.tone !== 'good' ? r.fix : undefined, open: r?.fix.act ?? { type: 'shop', tab: 'fuel' } }); }
-  return calmStart(s) ? out.map(c => (c.id === 'cash' || c.id === 'debt' || c.tone === 'good' ? c : { ...c, tone: 'good' as ChipTone, quiet: true })) : out;
+  return calmStart(s) ? out.map(c => (c.id === 'cash' || c.id === 'debt' || c.tone === 'good' ? c : { ...c, tone: 'good' as ChipTone, quiet: true, ...(c.id === 'defense' ? { realReadout: true } : {}) })) : out;
 }
 
 /**
  * The first days of a new place, before anything is built: every need is open (no roof, no water, no shelf), and that is the
  * starting position, not an emergency. The bar's warning colors are for real trouble, so its chips stay neutral (the numbers
- * and the hover cards still say it all) until the first building stands, a week passes, or a disaster is actually coming.
+ * and the hover cards still say it all) until the first building the player made stands (what came with the land, a well or shed, does not count), a week passes, or a disaster is actually coming.
  * Money and debt keep their own tones.
  */
 export function calmStart(s: GameState): boolean {
-  return s.disaster.phase === 'peace' && dayIndex(s.clock.t) < 7 && !s.gate.waves?.n && !s.structures.some(st => st.finishedAt !== null);
+  return s.disaster.phase === 'peace' && dayIndex(s.clock.t) < 7 && !s.gate.waves?.n && !s.structures.some(st => st.finishedAt !== null && !st.pre);
 }
 
 /**
@@ -129,7 +139,7 @@ export function barChips(all: readonly ChipModel[]): ChipModel[] {
   for (const c of all) {
     if (c.id === 'defense' || c.id === 'fuel') continue;
     if (c.id === 'threat' && def) {
-      const tone = worst(c.tone, def.tone), takeDef = c.quiet && def.tone !== 'good';
+      const tone = worst(c.tone, def.tone), takeDef = c.quiet && (def.tone !== 'good' || (!!def.realReadout && c.full === 'All quiet'));
       out.push({ ...c, tone, quiet: c.quiet && def.tone === 'good', full: takeDef ? def.full : c.full, compact: takeDef ? def.compact : c.compact,
         lines: [...c.lines, ...def.lines.map(l => `Defense: ${l}`)], items: c.items, fix: c.fix ?? def.fix });
     } else if (c.id === 'morale') {

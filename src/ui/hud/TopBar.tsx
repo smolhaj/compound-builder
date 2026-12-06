@@ -4,7 +4,6 @@
  * chip widths which chips show, whether they are full or compact, and which fall into the overflow popover.
  * The numbers come from sim/vitals.ts (compound board, runway, collapse and wave clocks); nothing is worked out here.
  */
-import { useAudioSettings } from '../../game/audio/audioEngine';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { useDrawerStore } from '../../store/drawerStore';
 import { useGameStore } from '../../store/gameStore';
@@ -188,7 +187,7 @@ export function TopBar({ barRef, onBoard, onSide }: { barRef: RefObject<HTMLDivE
           <MenuButton label="Shop & money" hint="Town, the catalog, accounts, gold and silver" onClick={() => { setMenuOpen(false); g.openShop(true); }} />
           <MenuButton label="New game" disabled={over} hint={over ? 'Use the report card to start a new game' : undefined} onClick={() => { setMenuOpen(false); g.openSetup(true, true); }} />
           <div style={{ color: tv.color('dim'), fontSize: tv.font('fine'), textTransform: 'uppercase', letterSpacing: 0.6 }}>Save</div>
-          <SaveMenu inline />
+          <SaveMenu inline onSlots={() => setMenuOpen(false)} />
           {lostSpeeds.length > 0 && <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ flex: 1 }}>Faster</span>{lostSpeeds.map(speedBtn)}</div>}
           <div style={{ height: 1, background: T.color.line }} />
           <div style={{ color: tv.color('dim'), fontSize: tv.font('fine'), textTransform: 'uppercase', letterSpacing: 0.6 }}>Settings</div>
@@ -200,7 +199,6 @@ export function TopBar({ barRef, onBoard, onSide }: { barRef: RefObject<HTMLDivE
             <input data-testid="ui-scale" type="range" aria-label="UI size" min={UI_SCALE.min * 100} max={UI_SCALE.max * 100} step={UI_SCALE.step * 100} value={Math.round(scale * 100)} onChange={e => w.setUiScale(Number(e.target.value) / 100)} style={{ width: 96 }} />
             <span style={{ width: 40, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{Math.round(scale * 100)}%</span></label>
           <div style={{ color: tv.color('dim'), fontSize: tv.font('fine') }}>Alt+L switches layout. UI size scales the bars and the drawer.</div>
-          <SoundSettings />
         </div>}
       </span>
       {/* measurer: every chip in both modes, invisible, so widths come from the real DOM */}
@@ -209,22 +207,6 @@ export function TopBar({ barRef, onBoard, onSide }: { barRef: RefObject<HTMLDivE
       </div>
     </div>
   );
-}
-
-function SoundSettings() {
-  const a = useAudioSettings();
-  const row = (label: string, key: 'master' | 'ambience' | 'effects', id: string) => <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span style={{ flex: 1 }}>{label}</span>
-    <input data-testid={id} type="range" aria-label={label + ' volume'} min={0} max={100} step={5} value={Math.round(a[key] * 100)} onChange={e => a.set({ [key]: Number(e.target.value) / 100 })} style={{ width: 96 }} />
-    <span style={{ width: 40, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{Math.round(a[key] * 100)}%</span></label>;
-  return <>
-    <div style={{ color: tv.color('dim'), fontSize: tv.font('fine'), textTransform: 'uppercase', letterSpacing: 0.6 }}>Sound</div>
-    <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span style={{ flex: 1 }}>Mute</span>
-      <input data-testid="sound-mute" type="checkbox" aria-label="Mute sound" checked={a.muted} onChange={() => a.toggleMute()} /></label>
-    {row('Volume', 'master', 'sound-master')}
-    {row('Ambience', 'ambience', 'sound-ambience')}
-    {row('Effects', 'effects', 'sound-effects')}
-    <div style={{ color: tv.color('dim'), fontSize: tv.font('fine') }}>Shift+M mutes. Sound starts after your first click.</div>
-  </>;
 }
 
 function MenuButton({ label, hint, onClick, disabled }: { label: string; hint?: string; onClick: () => void; disabled?: boolean }) {
