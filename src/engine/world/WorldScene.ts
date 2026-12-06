@@ -23,6 +23,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ColorGradingShader, COLOR_GRADING_PRESETS } from './post/ColorGradingShader';
 import { GodRayShader } from './post/GodRayShader';
 import { TiltShiftH, TiltShiftV, tiltStrength } from './post/tiltShift';
+import { hazeTarget } from './sky/skyHaze';
 import {
   ProceduralSky, SKY_PALETTES, blendSkyPalettes, createSkyPalette, skyHorizonUniforms, type SkyPalette, type SkyWeather,
 } from './sky/ProceduralSky';
@@ -71,9 +72,9 @@ export class WorldScene {
 
   /** Light rig intensities (three.js physically-based units). */
   static readonly LIGHT = {
-    DAY_SUN: 2.9,
-    DAY_SKY: 1.15,
-    DAY_FILL: 0.55,
+    DAY_SUN: 3.2,
+    DAY_SKY: 1.0,
+    DAY_FILL: 0.45,
     NIGHT_SKY: 0.40,
     NIGHT_FILL: 0.12,
   };
@@ -468,7 +469,7 @@ export class WorldScene {
       fillColor: new THREE.Color(0xb8d4ff), rimColor: new THREE.Color(0xfff0e0),
     },
     golden: {
-      sun: 3.4, hemi: 0.80, fill: 0.40, rim: 0.60,
+      sun: 4.0, hemi: 0.62, fill: 0.34, rim: 0.60,
       hemiSky: new THREE.Color(0.92, 0.70, 0.58), hemiGround: new THREE.Color(0.44, 0.31, 0.18),
       fillColor: new THREE.Color(0.60, 0.46, 0.88), rimColor: new THREE.Color(1.0, 0.62, 0.36),
     },
@@ -580,14 +581,15 @@ export class WorldScene {
     }
 
     if (overcast > 0.001 || wx.flash > 0.001) {
-      const dim = (1 - overcast * 0.8) * (1 - wx.storm * 0.5);
+      // by day cloud takes the sun; at night the moon's light only softens through it (a storm night keeps a readable, blue-gray ground, not crushed black)
+      const dim = (1 - overcast * 0.8) * (1 - wx.storm * 0.5) * (1 - wn) + (1 - overcast * 0.45) * (1 - wx.storm * 0.2) * wn;
       this._sunLight.intensity *= dim;
       this._sunLight.shadow.intensity *= 1 - overcast * 0.72;
       this._rimLight.intensity *= dim;
       this._fillLight.intensity *= 1 - overcast * 0.35;
       const lum = (this._hemiLight.color.r + this._hemiLight.color.g + this._hemiLight.color.b) / 3;
       this._hemiLight.color.lerp(tmp.setRGB(lum, lum, lum * 1.04), overcast * 0.7);
-      this._hemiLight.intensity *= (1 - overcast * 0.12) * (1 - wx.storm * 0.35);
+      this._hemiLight.intensity *= (1 - overcast * 0.12) * (1 - wx.storm * 0.35 * (1 - 0.7 * wn));
       if (wx.flash > 0.001) {
         this._hemiLight.intensity += wx.flash * 2.6;
         this._hemiLight.color.lerp(tmp.setRGB(0.85, 0.9, 1.0), wx.flash * 0.8);
@@ -765,8 +767,9 @@ export class WorldScene {
     sky.sunDisc *= 1 - overcast;
     sky.sunGlow *= 1 - overcast * 0.85;
     if (fogAmt > 0.001) {
-      const l = Math.max(sky.fog.r, sky.fog.g, sky.fog.b);
-      tmp.setRGB(l * 1.15, l * 1.17, l * 1.2);
+      // (a thin haze keeps the sky's hue; only a heavy fog goes neutral: skyHaze.ts)
+      const ht = hazeTarget([sky.fog.r, sky.fog.g, sky.fog.b], fogAmt);
+      tmp.setRGB(ht[0], ht[1], ht[2]);
       sky.fog.lerp(tmp, fogAmt * 0.6);
       sky.zenith.lerp(sky.fog, fogAmt * 0.45);
       sky.horizonSun.lerp(sky.fog, fogAmt * 0.8);
