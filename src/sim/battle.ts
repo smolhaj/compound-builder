@@ -67,6 +67,7 @@ import { breachFates, takeCap, type Fate } from './breachFates';
 import { crewKindOf, crewSurrenders, downedSurrenderOdds, type CrewKind } from './surrender';
 import { FUSE_S, blastOdds, chooseHow, countersOf, crewMeans, ramOdds, truckSeconds, wallTarget, whyRamFailed, type BreachHow, type CrewMeans } from './breachMeans';
 import { nervesAim, woundFx } from './lingering';
+import { dragEvents } from './dragOff';
 import { nerveK } from './deterrence';
 import { freezeSecs, heroOdds, lastWords, panicOdds, traitsOf, type DefenderTraits } from './defenderTraits';
 import { WALL_RESIST } from './breachMeans';
@@ -1770,6 +1771,7 @@ export function applyCasualties(s: GameState, b: Battle): string[] {
   const byUnit = new Map(b.units.filter(u => u.personId).map(u => [u.id, u.personId!]));
   const idx = (unit: string) => s.people.findIndex(p => p.id === byUnit.get(unit));
   const carried = new Set(b.events.filter(e => e.kind === 'carry').map(e => (e as { unit: string }).unit));
+  const mercies: Array<Extract<BattleEvent, { kind: 'death' }>> = [];   // deaths the game spares: the film is told (sim/dragOff.ts), after the loop
   const spare = casualtyJudge(s, b);   // a small family (sim/smallFamily.ts): a loss over the cap, or a child's, becomes a grave wound   // carried in to the sickbay: pressure held on it, cleaned and dressed sooner
   for (const e of b.events) {
     // a standing, powered arcology turns every outside threat back for whoever is under the shell (sim/domeShelter.ts)
@@ -1796,16 +1798,18 @@ export function applyCasualties(s: GameState, b: Battle): string[] {
     } else if (e.kind === 'death' && byUnit.has(e.unit)) {
       const i = idx(e.unit); if (i < 0) continue;
       const nd = s.personState[i].needs;
-      if (s.disaster.difficulty === 'cozy') { nd.hurt.push({ what: 'badly wounded in the fight', sev: 80, trauma: true }); nd.health = 5; out.push(`${s.people[i].first} was badly wounded.`); continue; }
+      if (s.disaster.difficulty === 'cozy') { nd.hurt.push({ what: 'badly wounded in the fight', sev: 80, trauma: true }); nd.health = 5; out.push(`${s.people[i].first} was badly wounded.`); if (!(e as { executed?: boolean }).executed) mercies.push(e); continue; }
       if (nd.died != null) continue;
       if (spare(i, !!(e as { executed?: boolean }).executed)) {
         // the last able adult of a small family (sim/smallFamily.ts) is hurt, not finished: a wound the family can nurse them through
         const last = spare.lastAdult.has(i);
-        nd.hurt.push({ what: 'badly wounded in the fight', sev: last ? SMALL.LAST_WOUND_SEV : 45, trauma: true }); nd.health = last ? Math.min(Math.max(nd.health, SMALL.LAST_WOUND_HP), 60) : Math.min(Math.max(nd.health, 12), 30); out.push(`${s.people[i].first} was badly wounded, and dragged to cover.`); continue; }
+        nd.hurt.push({ what: 'badly wounded in the fight', sev: last ? SMALL.LAST_WOUND_SEV : 45, trauma: true }); nd.health = last ? Math.min(Math.max(nd.health, SMALL.LAST_WOUND_HP), 60) : Math.min(Math.max(nd.health, 12), 30); out.push(`${s.people[i].first} was badly wounded, and dragged to cover.`); if (!(e as { executed?: boolean }).executed) mercies.push(e); continue; }
       nd.health = 0; nd.died = day; nd.cause = 'raid';
       out.push(`${s.people[i].first} was killed.`);
     }
   }
+  // the film shows what the game did: a `dragged` event next to each spared `death` (presentation only; the death stays for every count)
+  if (mercies.length) for (const { after, ev } of dragEvents(b, mercies)) { const at = b.events.indexOf(after); b.events.splice(at < 0 ? b.events.length : at + 1, 0, ev); }
   // the last able adult of a small family, spared above, is not left to bleed out on the bunk: no wound of this fight is worse than they can be nursed through
   for (const i of spare.lastAdult) { const nd = s.personState[i]?.needs; if (!nd || nd.died != null) continue; nd.health = Math.max(nd.health, SMALL.LAST_WOUND_HP); for (const h of nd.hurt) if (h.trauma && !h.med) { h.sev = Math.min(h.sev, SMALL.LAST_WOUND_CAP); h.trauma = false; } }   // (a hurt that is not a gunshot case: it heals in about two weeks, it does not turn septic)
   if (sheltered) out.push(shelterLine('raid'));
