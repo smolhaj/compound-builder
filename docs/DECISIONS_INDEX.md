@@ -111,7 +111,7 @@ First row that names each save version (a row may bump several). Current value: 
 - v129: 2026-12-03, A calmer first month ([row](DECISIONS.md#L599))
 - v130: 2026-12-04, Standard lethality ([row](DECISIONS.md#L612))
 - v131: 2026-12-05, Hamlet hazard ([row](DECISIONS.md#L621))
-- v132: 2026-12-05, Wood-gas unit on the generator ([row](DECISIONS.md#L633))
+- v132: 2026-12-05, Wood-gas unit on the generator ([row](DECISIONS.md#L630))
 
 ## By date
 
@@ -837,8 +837,8 @@ First row that names each save version (a row may bump several). Current value: 
 - First-run polish 2 ([row](DECISIONS.md#L624))
 - Named save slots and an in-game Load ([row](DECISIONS.md#L625))
 - Calm day-one chips ([row](DECISIONS.md#L626))
-- Procedural sound layer ([row](DECISIONS.md#L628))
-- Buildings, materials and props graphics pass 1 ([row](DECISIONS.md#L629))
-- Hands for the job ([row](DECISIONS.md#L632))
-- Wood-gas unit on the generator (save v132) ([row](DECISIONS.md#L633))
-- Sound removed for now ([row](DECISIONS.md#L634))
+- Procedural sound layer ([row](DECISIONS.md#L627))
+- Buildings, materials and props graphics pass 1 ([row](DECISIONS.md#L628))
+- Hands for the job ([row](DECISIONS.md#L629))
+- Wood-gas unit on the generator (save v132) ([row](DECISIONS.md#L630))
+- Sound removed for now ([row](DECISIONS.md#L631))
