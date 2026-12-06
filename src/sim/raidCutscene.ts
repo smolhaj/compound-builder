@@ -26,6 +26,7 @@ import { LineDirector, voiceCutscene, rotateRaidMemory } from './raidDialogue';
 import { dramatize, type DramaInfo } from './raidDrama';
 import { endPoses } from './raidEnding';
 import { dragTheWounded } from './fightPoses';
+import { carryOffMercy } from './dragOff';
 import { isHome } from './blueprints';
 import { isFinished } from './construction';
 import { breakInScene, commitDays, finishPlan, gateScene, planSiege, probeBattle, siegeStrain, type Scene, type SiegePlan } from './siege';
@@ -182,6 +183,11 @@ export function stageRaid(game0: GameState, stance: Stance, keep?: Keep, orders?
     const crewWon = ep.ending === 'breached' || ep.ending === 'overrun';
     const d = sealed ? { battles, info: null } as ReturnType<typeof dramatize> : dramatize({ before: game, after: g, battles, house: { x: home.x, z: home.z }, raidersWounded: g.gate.aftermath?.wounded ?? 0, temper, style: fresh.style ?? undefined, dir, seed, skipWake: crewWon });
     battles = d.battles; drama = d.info;
+    // a defender the game spared (the drag to cover, the small-family cap, Cozy) falls and is carried off, alive, not buried (sim/dragOff.ts)
+    if (!sealed) {
+      const nameOf = (id: string) => { const pid = battles.flatMap(x => x.units).find(u => u.id === id)?.personId; return game.people.find(p => p.id === pid)?.first; };
+      battles = battles.map(b => carryOffMercy(b, { x: home.x, z: home.z }, { nameOf, say: (by, name) => dir.pick('defender', 'heroic_drag', { speaker: by, vars: { n: name } }) }));
+    }
     scenes = scenes.map((sc, i) => (i === last && ep.ending ? { ...sc, ending: ep.ending, ...(ep.wake > 0 ? { wake: ep.wake } : {}) } : sc));
     if (drama) scenes = scenes.map((sc, i) => (i === drama!.scene ? { ...sc, wake: drama!.wake } : sc));
   }

@@ -62,6 +62,12 @@ export type BattleEvent =
   | { t: number; kind: 'wound'; unit: string; sev: number; part?: 'head' | 'torso' | 'arm' | 'leg'; stopped?: boolean }
   /** `executed`: killed on the ground after the fight was lost (a ruthless crew). */
   | { t: number; kind: 'death'; unit: string; executed?: boolean }
+  /**
+   * The sim spared this defender's `death` (sim/battle.ts `applyCasualties`: the drag-to-cover mercy, the small-family cap, Cozy): in the game he lives, gravely
+   * wounded. Written next to the `death` event it belongs to (same `t`), which stays for every count that read it; the cutscene shows him down and carried to
+   * cover by `by`, the nearest defender on his feet (absent when nobody was near: he crawls). Presentation reads it (sim/dragOff.ts); no outcome does.
+   */
+  | { t: number; kind: 'dragged'; unit: string; by?: string }
   /** Carried off by the raiders (a ruthless crew takes the children). */
   | { t: number; kind: 'taken'; unit: string; by: string }
   /**
