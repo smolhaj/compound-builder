@@ -272,10 +272,11 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
               vec3 stm = mix(vec3(0.07, 0.065, 0.055), vec3(0.2, 0.18, 0.15), st2.y) * (0.8 + 0.35 * st2.z);
               col = mix(col, stm, grainK * st2.x * 0.7);
             }
-            col = mix(col, vec3(0.36, 0.29, 0.19) * (0.85 + 0.3 * g1), smoothstep(0.68, 0.8, g2) * 0.45 * nearG * flatG * (0.2 + 0.8 * uDry));
+            col = mix(col, vec3(0.36, 0.29, 0.19) * (0.85 + 0.3 * g1), smoothstep(0.66, 0.82, g2) * 0.4 * nearG * flatG * (0.2 + 0.8 * uDry) * (1.0 - uSnowCover));
           }
-          float sd = smoothstep(0.64, 0.72, rTri(vRPos, tw, 0.28) * 0.75 + rTri(vRPos, tw, 0.9) * 0.25);
-          col = mix(col, uForest * (0.7 + 0.35 * nb), sd * uDry * 0.75 * flatG * (1.0 - smoothstep(250.0, 700.0, camG)));
+          // (soft-edged and weaker: a hard threshold made dark teal puddles across the meadow from the air, and under 90% snow they showed through as gray footprints)
+          float sd = smoothstep(0.6, 0.8, rTri(vRPos, tw, 0.28) * 0.75 + rTri(vRPos, tw, 0.9) * 0.25) * (1.0 - uSnowCover);
+          col = mix(col, uForest * (0.7 + 0.35 * nb), sd * uDry * 0.5 * flatG * (1.0 - smoothstep(250.0, 700.0, camG)));
         }
         // Farmland. The layout follows the region's real survey / field pattern:
         //   0 PLSS: N–S / E–W square-mile sections on the town grid, quarter
@@ -605,7 +606,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           ${RUIN_FOG_POST}
         #endif`);
   };
-  mat.customProgramCacheKey = () => 'regional_terrain_v9_' + look.evergreen + (look.floor ? 'f' : '') + (look.kudzu ? 'k' : '');
+  mat.customProgramCacheKey = () => 'regional_terrain_v10_' + look.evergreen + (look.floor ? 'f' : '') + (look.kudzu ? 'k' : '');
   applyGroundSkyFill(mat); // r15 dusk
   return { mat, u };
 }
