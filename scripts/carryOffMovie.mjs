@@ -100,7 +100,8 @@ try {
     await page.evaluate(() => new Promise(r => setTimeout(r, 30)));
     if (!globalThis.__cdp) globalThis.__cdp = await page.context().newCDPSession(page);
     const bt = await page.evaluate(async () => { const { useBattleStore } = await import('/src/store/battleStore.ts'); return useBattleStore.getState().t; });
-    if (!(meta.scene === info.dragScene && bt >= info.dragT - 1.5 && bt <= info.dragT + 22)) { n++; if (st.phase === 'aftermath') { tAfter++; if (tAfter >= afterSecs * FPS) break; } continue; }
+    if (n % 40 === 0) console.log(`frame ${n} scene=${meta.scene} t=${bt} phase=${st.phase}`);
+    if (!(bt >= info.dragT - 2 && bt <= info.dragT + 24)) { n++; if (st.phase === 'aftermath') { tAfter++; if (tAfter >= afterSecs * FPS) break; } continue; }
     const shot = await globalThis.__cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 85 });
     writeFileSync(`${outDir}/f${String(n).padStart(5, '0')}_t${bt.toFixed(1)}.jpg`, Buffer.from(shot.data, 'base64'));
         log.push({ n, t: +(n / FPS).toFixed(2), phase: st.phase, offer: st.offer, ...meta });
