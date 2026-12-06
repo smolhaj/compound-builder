@@ -1326,9 +1326,9 @@ export function buildWillowClump(seed: number, cards = true): THREE.BufferGeomet
     lobes.push({ c: new THREE.Vector3(Math.cos(a) * d, h, Math.sin(a) * d), r: 0.13 + rng() * 0.08, tint: (rng() - 0.5) * 0.14 });
   }
   const crown = new THREE.Vector3(0, 0.3, 0);
-  const parts = [makeCrownShell(lobes, crown, cards ? 9 : 6, cards ? 6 : 4, seed, 0.3, true, cards ? { shrink: 0.86, squashY: 1.1 } : {})];
+  const parts = [makeCrownShell(lobes, crown, cards ? 9 : 6, cards ? 6 : 4, seed, 0.3, true, cards ? { shrink: 0.78, squashY: 1.1 } : {})];
   if (cards) {
-    const lc = makeLeafCards(lobes, crown, 0.5, 60, 0.07, rng, { under: 0.15 });
+    const lc = makeLeafCards(lobes, crown, 0.5, 104, 0.068, rng, { under: 0.15 });
     const p = lc.getAttribute('position') as THREE.BufferAttribute;
     for (let k = 0; k < p.count; k++) if (p.getY(k) < 0.01) p.setY(k, 0.01);
     parts.push(lc);

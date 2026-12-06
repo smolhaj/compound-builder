@@ -290,7 +290,13 @@ function outGLSL(): string {
     sky += uSunCol * 0.05 * lowSun * pow(max(dot(normalize(vec3(Rw.x, 0.0, Rw.z) + 1e-4), sunH), 0.0), 6.0) * (1.0 - smoothstep(0.0, 0.5, ry));
     // near the bank low reflected rays meet trees and grass, not sky
     float bank = (1.0 - smoothstep(0.0, 0.45, wDepth)) * (1.0 - smoothstep(0.05, 0.35, ry));
-    sky = mix(sky, bankRefl, bank * 0.75);
+    // a creek is a few yards across: every low reflected ray ends in the willows, grass and trees on its banks (dark, green, broken into crowns and gaps), not in the pale horizon sky
+    // that made it a milky white strip; the bank colour has its own mottle so the mirror is not one flat tone
+    float bankCrown = wNoise(vec2(atan(Rw.x, Rw.z) * 7.0 + wp.x * 0.35, ry * 9.0 + wp.y * 0.35));
+    float streamBank = wRiver * (1.0 - smoothstep(0.08, 0.6, ry));
+    bank = max(bank, streamBank * (0.55 + 0.45 * smoothstep(0.25, 0.65, bankCrown)));
+    vec3 bankC = bankRefl * (0.65 + 0.8 * bankCrown) * vec3(1.0, 1.06, 0.92);
+    sky = mix(sky, bankC, bank * 0.8);
 #ifdef WATER_MIRROR
     {
       vec4 rc = uReflMat * vec4(vWPos + vec3(wNw.x, 0.0, wNw.z) * 0.9, 1.0);
@@ -396,7 +402,7 @@ export function patchWaterMaterial(mat: THREE.MeshStandardMaterial, o: WaterPatc
         + seasonIceGlsl('vWPos', 'smoothstep(0.12, 0.4, wSpeed) * smoothstep(0.3, 0.75, wDepth) * wRiver', `min(1.0, (${o.iceExpr ?? 'uSeaC.x'}) * (1.0 + 2.2 * (1.0 - smoothstep(0.0, 0.5, wDepth))))`)
         + '\n#include <opaque_fragment>');
   };
-  mat.customProgramCacheKey = () => 'water-v3-' + o.key + (o.flow ? '-f' : '') + (o.reflection ? '-m' : '') + (o.lite ? '-l' : '');
+  mat.customProgramCacheKey = () => 'water-v4-' + o.key + (o.flow ? '-f' : '') + (o.reflection ? '-m' : '') + (o.lite ? '-l' : '');
 }
 
 // ── Per-frame globals ────────────────────────────────────────────────────────
