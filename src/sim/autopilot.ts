@@ -227,7 +227,7 @@ export function autopilotDay(s: GameState): string[] {
     while (lines.length && orderCost(lines, prices(s)) * (1 + SERVICE_FEE) > budgetLeft(s, level)) lines = lines.slice(0, -1);
     if (lines.length && !orderProblem(s, lines)) {
       const cost = orderCost(lines, prices(s));
-      if (placeOrder(s, lines)) {
+      if (placeOrder(s, lines, { by: 'hired' })) {
         const f = fee(cost);
         chargeFee(s, f);
         a.windowSpent += cost + f; a.spent += cost + f; a.orders++;
