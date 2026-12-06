@@ -855,8 +855,8 @@ First row that names each save version (a row may bump several). Current value: 
 
 ### 2026-12-06
 
-- Graphics pass ([row](DECISIONS.md#L636))
+- Graphics pass ([row](DECISIONS.md#L635))
 
 ### 2026-12-05
 
-- Sound removed for now ([row](DECISIONS.md#L638))
+- Sound removed for now ([row](DECISIONS.md#L636))
