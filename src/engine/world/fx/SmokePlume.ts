@@ -5,24 +5,9 @@
  * frame beyond a few uniforms. Procedural sprite (no assets).
  */
 import * as THREE from 'three';
+import { puffSprite } from './fxSprites';
 
 const N = 48;
-
-let _sprite: THREE.Texture | null = null;
-function sprite(): THREE.Texture {
-  if (_sprite) return _sprite;
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const g = c.getContext('2d')!;
-  const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  grd.addColorStop(0, 'rgba(255,255,255,0.9)');
-  grd.addColorStop(0.45, 'rgba(255,255,255,0.45)');
-  grd.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = grd;
-  g.fillRect(0, 0, 64, 64);
-  _sprite = new THREE.CanvasTexture(c);
-  return _sprite;
-}
 
 export class SmokePlume {
   readonly points: THREE.Points;
@@ -31,7 +16,7 @@ export class SmokePlume {
     uWind: { value: new THREE.Vector2(0.25, 0.1) },
     uAmount: { value: 1 },
     uColor: { value: new THREE.Color(0.78, 0.78, 0.8) },
-    uMap: { value: sprite() },
+    uMap: { value: puffSprite() },
     uScale: { value: 400 },
     uRise: { value: 2.2 },
     uSize: { value: 0.55 },
@@ -58,28 +43,31 @@ export class SmokePlume {
       vertexShader: /* glsl */`
         uniform float uTime; uniform vec2 uWind; uniform float uAmount; uniform float uScale; uniform float uRise; uniform float uSize;
         attribute float aPhase; attribute float aSeed;
-        varying float vA;
+        varying float vA; varying float vRot;
         void main() {
           float life = fract(aPhase + uTime * 0.07);           // ~14 s from the stack to gone
           float rise = life * uRise * (0.8 + 0.4 * aSeed);
           vec3 p = position + vec3(uWind.x, 0.0, uWind.y) * life * 6.0 * (uRise / 2.2);
           p.y += rise;
-          p.x += sin(life * 9.0 + aSeed * 6.0) * 0.08 * life;
-          p.z += cos(life * 7.0 + aSeed * 4.0) * 0.08 * life;
+          p.x += (sin(life * 9.0 + aSeed * 6.0) * 0.08 + sin(life * 3.0 + aSeed * 11.0) * 0.1) * life;
+          p.z += (cos(life * 7.0 + aSeed * 4.0) * 0.08 + cos(life * 2.6 + aSeed * 9.0) * 0.1) * life;
+          vRot = aSeed * 31.0 + life * (fract(aSeed * 7.7) - 0.5) * 2.0;
           vec4 mv = modelViewMatrix * vec4(p, 1.0);
           gl_Position = projectionMatrix * mv;
-          float size = 0.05 * uSize / 0.55 + life * uSize;
+          float size = 0.06 * uSize / 0.55 + life * uSize * 1.25;
           gl_PointSize = min(uScale * size / -mv.z, 220.0);
           vA = uAmount * smoothstep(0.0, 0.06, life) * (1.0 - smoothstep(0.35, 1.0, life)) * 0.55;
         }`,
       fragmentShader: /* glsl */`
         uniform sampler2D uMap; uniform vec3 uColor;
-        varying float vA;
+        varying float vA; varying float vRot;
         void main() {
-          vec4 t = texture2D(uMap, gl_PointCoord);
-          float a = t.a * vA;
+          vec2 q = gl_PointCoord - 0.5; float cr = cos(vRot), sr = sin(vRot);
+          q = vec2(q.x * cr - q.y * sr, q.x * sr + q.y * cr) + 0.5;
+          float t = texture2D(uMap, q).a;
+          float a = t * vA * 1.35;
           if (a < 0.01) discard;
-          gl_FragColor = vec4(uColor, a);
+          gl_FragColor = vec4(uColor * mix(1.1, 0.8, smoothstep(0.2, 0.9, t)), a);
         }`,
     });
     this.points = new THREE.Points(geo, mat);

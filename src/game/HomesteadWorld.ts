@@ -154,6 +154,7 @@ import { parkedCars } from '../sim/guards';
 import { buildStockpile } from './props/stockpileGeometry';
 import { DeliveryTruck } from './DeliveryTruck';
 import { RoadTraffic } from './RoadTraffic';
+import { DustTrailFx } from '../engine/world/fx/DustTrailFx';
 import { MATERIAL_IDS, emptyStock } from '../sim/materials';
 import { pantryRows } from '../sim/pantry';
 import { needOf } from '../sim/needs';
@@ -327,6 +328,8 @@ export class HomesteadWorld {
   readonly guardPosts: GuardPostProp;
   /** The fleet (sim/vehicles.ts): parked in the garages and the yard, driving out on runs. */
   readonly fleet: FleetRenderer;
+  /** Dust kicked up behind the vehicles that are driving (engine/world/fx/DustTrailFx). */
+  readonly dust: DustTrailFx;
   /** Native wildlife (sim/wildlife.ts): deer, turkeys, bears and the rest, drawn as instanced animals. */
   readonly wildlife: WildlifeRenderer;
   /** The farm animals (goats, sheep, cows, pigs, rabbits, hens) between the paddock and their shelter, on the same route network. */
@@ -429,6 +432,7 @@ export class HomesteadWorld {
     this.dogs = new DogRenderer(ws.scene);
     this.guardPosts = new GuardPostProp(ws.scene);
     this.fleet = new FleetRenderer(ws.scene);
+    this.dust = new DustTrailFx(ws.scene);
     this.wildlife = new WildlifeRenderer(ws.scene);
     this.contact = new ContactShadows(ws.scene);
     this.livestock = new LivestockRenderer(ws.scene, this.contact);
@@ -2951,6 +2955,7 @@ export class HomesteadWorld {
     };
     { const dark = Math.max(0, Math.min(1, (1 - this.air.daylight) / 0.85)); setVehicleNight(dark, this.air.ash); setTruckNight(dark, this.air.ash); }
     this.fleet.update(dt, game, ctx, speedK);
+    this.dust.update(dt * speedK, this.keyedVehicles().map(([x, z]) => ({ x, z, y: this.groundAt(x, z) })), Math.max(this._underfoot.mud, this._underfoot.snow, this._underfoot.rain), this.air.daylight, 0.04 + this.air.wind * 0.1, 0.02, this.air.viewportH);
     // the cars in the open yard are in the way of walks and yard props (re-found only when the fleet changes)
     const key = (game.vehicles ?? []).map(v => `${v.id}${v.kind}${v.away ? 'a' : ''}`).join() + `|${[...this._built.keys()].length}`;
     if (key !== this._carKey) { this._carKey = key; this._cars = this.fleet.openBoxes(game, ctx); this.paths.invalidate(); }
@@ -3727,6 +3732,7 @@ export class HomesteadWorld {
     this.bunkerFolk.dispose();
     this.dogs.dispose();
     this.fleet.dispose();
+    this.dust.dispose();
     this.wildlife.dispose();
     this.livestock.dispose();
     this.guardPosts.dispose();

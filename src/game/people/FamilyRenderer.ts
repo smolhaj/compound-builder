@@ -5,6 +5,7 @@
  * goes indoors. At fast-forward they walk faster (the sim moves on).
  */
 import type * as THREE from 'three';
+import { BreathFx, breathAmount, type Mouth } from '../../engine/world/fx/BreathFx';
 import { FigureLayer, FIG_POSE, stridePhase, type FigurePose } from '../../engine/world/people/figureKit';
 import type { Wear, WearSeason } from '../../engine/world/people/crowdWear';
 import { wearForRole, dressForTask, roleOfPerson, seedOf, climateOfCold } from '../../engine/world/people/roleWear';
@@ -49,8 +50,12 @@ export class FamilyRenderer {
   private _time = 0;
   private _lastClock = -1;
 
+  private readonly _breath: BreathFx;
+  private readonly _mouths: Mouth[] = [];
+
   constructor(scene: THREE.Scene) {
     this._layer = new FigureLayer(scene, 28, 'family');
+    this._breath = new BreathFx(scene);
   }
 
   /** Ids of the people drawn outdoors this frame (not hidden indoors / asleep). */
@@ -82,6 +87,7 @@ export class FamilyRenderer {
     this._season = season;
     let n = 0;
     this.shown.clear();
+    this._mouths.length = 0;
     people.forEach((p, i) => {
       const st = states.find(s => s.id === p.id);
       if (!st) return;
@@ -178,11 +184,15 @@ export class FamilyRenderer {
       };
       a.px = a.x; a.pz = a.z;
       this._layer.setPose(n, fp);
+      // standing or sitting people breathe visibly in the cold (the mouth: a head's height up, a little ahead)
+      if (pose === FIG_POSE.STAND || pose === FIG_POSE.BENCH) this._mouths.push({ x: a.x, y: fp.y + (0.5 * (0.4855 - (pose === FIG_POSE.BENCH ? 0.095 : 0))) * fp.scale, z: a.z, rot: a.rot, seed: (seedOf(p.id) % 997) / 997 });
       n++;
     });
     if (this._extras) for (const e of this._extras(this._time)) { if (n >= this._layer.capacity) break; this._layer.setWear(n, e.wear); this._layer.setPose(n, e.pose); n++; }
     this._layer.commit(n, true);
+    const night = hour < 6 || hour > 19.5 ? 1 : 0;
+    this._breath.update(this._time, this._mouths, breathAmount(cold, night), 1 - night * 0.7, typeof window === 'undefined' ? 800 : window.innerHeight);
   }
 
-  dispose(): void { this._layer.dispose(); }
+  dispose(): void { this._layer.dispose(); this._breath.dispose(); }
 }
