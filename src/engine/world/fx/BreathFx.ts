@@ -63,8 +63,8 @@ export class BreathFx {
       if (!on) continue;
       const d = 0.012 + 0.05 * age, sx = Math.sin(m.rot), cz = Math.cos(m.rot);
       this._pos[n * 3] = m.x + sx * d; this._pos[n * 3 + 1] = m.y + 0.004 * age; this._pos[n * 3 + 2] = m.z + cz * d;
-      this._s[n] = 0.008 + 0.022 * Math.sqrt(age);
-      this._a[n] = amount * Math.sin(Math.min(1, age) * Math.PI) * 0.5;
+      this._s[n] = 0.012 + 0.03 * Math.sqrt(age);
+      this._a[n] = amount * Math.sin(Math.min(1, age) * Math.PI) * 0.8;
       n++;
     }
     for (let i = n; i < CAP; i++) this._a[i] = 0;

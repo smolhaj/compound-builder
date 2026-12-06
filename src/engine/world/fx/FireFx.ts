@@ -120,7 +120,7 @@ const FIRE_FRAG = /* glsl */`
     if ( vKind < 0.5 ) {
       // a flame tongue: the sprite's own alpha is hottest in the middle, so the core runs white-yellow and the rim stays orange
       t = texture2D( uFlame, gl_PointCoord ).a;
-      col = mix( col, vec3( 1.0, 0.93, 0.7 ) * 1.1, smoothstep( 0.45, 1.0, t ) * 0.6 );
+      col = mix( col, vec3( 1.0, 0.8, 0.45 ), smoothstep( 0.7, 1.0, t ) * 0.3 );
     } else {
       t = texture2D( uMap, gl_PointCoord ).a;
       if ( vKind < 1.5 ) t = t * t;

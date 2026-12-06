@@ -161,12 +161,12 @@ function weatherPaint(m: THREE.MeshStandardMaterial): void {
       float vhash(vec3 p) { return fract(sin(dot(floor(p), vec3(127.1, 311.7, 74.7))) * 43758.5453); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
       {
-        float lo = smoothstep(0.17, 0.0, vVehP.y);                                  // mud and road film up the lower body
+        float lo = smoothstep(0.22, 0.0, vVehP.y);                                  // mud and road film up the lower body
         float cake = lo * (0.55 + 0.45 * vhash(vVehP * 70.0));
         float streak = smoothstep(0.55, 1.0, vhash(vec3(floor(vVehP.x * 90.0), 0.0, floor(vVehP.z * 40.0)))) * smoothstep(0.1, 0.3, vVehP.y) * 0.18;   // rain streaks down the sides
         float fade = smoothstep(0.24, 0.34, vVehP.y) * 0.12;                         // a sun-bleached roof and hood
         float chip = step(0.985, vhash(vVehP * 160.0)) * smoothstep(0.14, 0.04, vVehP.y);   // chips and rust at the sills
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.15, 0.1), cake * 0.5);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.15, 0.1), cake * 0.75);
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.8 + 0.05, streak);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.85), fade * 0.35);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.35, 0.16, 0.07), chip * 0.8);

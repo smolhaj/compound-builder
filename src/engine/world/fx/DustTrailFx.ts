@@ -78,7 +78,7 @@ export class DustTrailFx {
         const i = this._next++ % CAP, ux = dx / dist, uz = dz / dist;
         this._p[i * 3] = m.x - ux * 0.17 + (this._rnd() - 0.5) * 0.08; this._p[i * 3 + 1] = m.y + 0.02; this._p[i * 3 + 2] = m.z - uz * 0.17 + (this._rnd() - 0.5) * 0.08;
         this._vel[i * 3] = -ux * 0.05 + (this._rnd() - 0.5) * 0.06; this._vel[i * 3 + 1] = 0.04 + this._rnd() * 0.05; this._vel[i * 3 + 2] = -uz * 0.05 + (this._rnd() - 0.5) * 0.06;
-        this._age[i] = 0; this._size0[i] = 0.05 + this._rnd() * 0.03; this._r[i] = this._rnd() * 6.283;
+        this._age[i] = 0; this._size0[i] = 0.08 + this._rnd() * 0.04; this._r[i] = this._rnd() * 6.283;
       }
       t.x = m.x; t.z = m.z; next.push(t);
     }
@@ -88,14 +88,14 @@ export class DustTrailFx {
       if (this._age[i] > LIFE) { this._a[i] = 0; continue; }
       this._age[i] += dt; const u = this._age[i] / LIFE;
       this._p[i * 3] += (this._vel[i * 3] + windX * 0.6) * dt; this._p[i * 3 + 1] += this._vel[i * 3 + 1] * dt * (1 - u); this._p[i * 3 + 2] += (this._vel[i * 3 + 2] + windZ * 0.6) * dt;
-      this._s[i] = this._size0[i] + 0.2 * Math.sqrt(u);
-      this._a[i] = dustAlpha(u) * 0.38; if (this._a[i] > 0.01) live++;
+      this._s[i] = this._size0[i] + 0.3 * Math.sqrt(u);
+      this._a[i] = dustAlpha(u) * 0.8; if (this._a[i] > 0.01) live++;
     }
     this.points.geometry.getAttribute('position').needsUpdate = true;
     this.points.geometry.getAttribute('aAlpha').needsUpdate = true;
     this.points.geometry.getAttribute('aSize').needsUpdate = true;
     this._u.uScale.value = viewportH * 1.2;
-    this._u.uTone.value.setRGB(0.15 + 0.55 * light, 0.13 + 0.48 * light, 0.1 + 0.36 * light);
+    this._u.uTone.value.setRGB(0.18 + 0.62 * light, 0.16 + 0.54 * light, 0.12 + 0.4 * light);
     this.points.visible = live > 0;
   }
 
