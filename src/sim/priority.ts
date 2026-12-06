@@ -9,6 +9,7 @@
 import { blockedReason, canGoOn, isFinished, progress } from './construction';
 import { hoursLeft } from './crews';
 import { runBlocked, runFinished, runGrowth, runProgress, PERIMETER, type PerimeterRun } from './perimeter';
+import { handShort } from './hands';
 import type { GameState, Structure } from './state';
 
 export interface Focused { st: Structure | null; run: PerimeterRun | null }
@@ -73,7 +74,7 @@ export function lineRows(s: GameState): LineRow[] {
   return [...groups.entries()].map(([kind, runs]) => {
     const open = runs.filter(r => !runFinished(r));
     const label = PERIMETER[kind as keyof typeof PERIMETER].name + (runs.length > 1 ? ` (${runs.length} runs)` : '');
-    const why = open.map(r => runBlocked(s, r)).find((b): b is string => !!b);
+    const why = open.map(r => runBlocked(s, r)).find((b): b is string => !!b) ?? (open.length ? handShort(s, kind) : null);
     const value = !open.length ? `growing ${Math.round(Math.min(...runs.map(r => runGrowth(r, s.clock.t))) * 100)}%`
       : `${Math.round(open.reduce((a, r) => a + runProgress(r), 0) / open.length * 100)}%${why ? `: ${why[0].toLowerCase()}${why.slice(1)}` : ''}`;
     return { key: kind, label, value };

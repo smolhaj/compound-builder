@@ -12,6 +12,7 @@
  * plumbed), rain into the cisterns. Batteries fade, pumps fail and need
  * repair. Shortages are logged. Pure (tested).
  */
+import { woodgasOn, burnWood } from './woodgas';
 import { solarDerate } from './physicalSolar';
 import { lakeIntakeL } from './waterfront';
 import { pumpDrawFactor, sunFactor } from './terrainFx';
@@ -129,6 +130,9 @@ export interface Utilities {
   pondL?: number;
   /** Fuel burned toward the next can. */
   fuelL: number;
+  /** A wood-gas unit is fitted to the generator (sim/woodgas.ts); the kWh left in the cord now burning. */
+  woodgas?: boolean;
+  woodKwh?: number;
   /** Broken pumps (well ids) awaiting repair. */
   broken: string[];
   /** On the county grid (the account is open; whether it has power is the disaster clock's grid track). */
@@ -456,14 +460,18 @@ export function balanceDay(s: GameState, p: Plant, rnd: number, roofM2: (kind: s
     if (have < d && gridUp) { gridKwh += d - have; have = d; }
     // the generator for the rest, while there's fuel
     if (have < d - 0.05 && genKw > 0) {
-      const need = Math.min(d - have, genKw * 8);
-      const fuel = s.stock.fuel * FUEL_UNIT_L - u.fuelL;
-      const run = Math.min(need * FUEL_L_PER_KWH * genTune(s), Math.max(0, fuel));
-      u.fuelL += run;
-      while (u.fuelL >= FUEL_UNIT_L) { u.fuelL -= FUEL_UNIT_L; s.stock.fuel--; }
-      const made = run / (FUEL_L_PER_KWH * genTune(s));
-      gen += made; have += made;
-      if (fuel <= 0.01) log(s, 'The generator is out of fuel.');
+      let need = Math.min(d - have, genKw * 8);
+      // a wood-gas unit first, while a mechanic tends it (sim/woodgas.ts)
+      if (woodgasOn(s)) { const w = burnWood(s, need); gen += w; have += w; need -= w; }
+      if (need > 0.05) {
+        const fuel = s.stock.fuel * FUEL_UNIT_L - u.fuelL;
+        const run = Math.min(need * FUEL_L_PER_KWH * genTune(s), Math.max(0, fuel));
+        u.fuelL += run;
+        while (u.fuelL >= FUEL_UNIT_L) { u.fuelL -= FUEL_UNIT_L; s.stock.fuel--; }
+        const made = run / (FUEL_L_PER_KWH * genTune(s));
+        gen += made; have += made;
+        if (fuel <= 0.01) log(s, 'The generator is out of fuel.');
+      }
     }
     // serve the loads in order of priority; the rest go without
     for (const o of loads) {

@@ -20,6 +20,7 @@ import { tierOfKind } from './dome/tiers';
 import { stampPort } from './dome/portSite';
 import { lengthText } from './units';
 import { reportPowerLoss } from './powerLoss';
+import { handFactor } from './hands';
 
 export function blueprintOf(st: Structure) {
   let bp = BLUEPRINTS[st.kind];
@@ -133,7 +134,7 @@ export function addWork(s: GameState, st: Structure, personHours: number, own = 
     const need = stage.hours - st.done;
     const task = { kind: 'build', stage: stage.id } as const;
     // spring-thaw mud on a floodplain slows the work (sim/terrainFx.ts)
-    const m = (own ? workSpeed(s, task) : 1) * mudFactor(s, st);
+    const m = (own ? workSpeed(s, task) * handFactor(s, st.kind) : 1) * mudFactor(s, st);
     if (m <= 0) break;   // no tool for it (holdReason says which): the family makes do in a day or two
     const use = Math.min(need / m, left);
     st.done += use * m;
