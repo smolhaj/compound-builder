@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { newGame, dayIndex, type GameState } from './state';
+import { step } from './engine';
+import { checkState, hashState } from './soak/invariants';
+import { LONG_TEST_MS } from '../testTime';
 import { closeAllNow } from './landLadder';
 import { landClosingDay } from './landDeals';
 import { shareEdge } from './land';
@@ -118,5 +121,30 @@ describe('a struggling neighbor sells up', () => {
       for (const p of g.land.parcels.filter(q => q.owner === 'you')) expect(mine.some(r => r !== p.rect && shareEdge(r, p.rect))).toBe(true);
     }
     expect(bought).toBeGreaterThan(10);
+  });
+});
+
+describe('a bought-out neighbor place through a full year', () => {
+  const year = () => {
+    let g = setup(9).g;
+    g.disaster.mode = 'god';
+    offer(g);
+    expect(g.neighborSale?.card).toBeTruthy();
+    const pid = g.neighborSale!.card!.parcelId;
+    expect(answerSale(g, 'buy')).toBeNull();
+    const checks: string[] = [];
+    for (let k = 0; k < 13; k++) {
+      g = step(g, 28);
+      if (g.gate.pending?.kind === 'arrival' && g.gate.pending.neighbor) g.gate.pending = null;   // (turned away, only to keep the year moving)
+      if (g.neighborSale?.card) answerSale(g, 'later');
+      checks.push(hashState(g));
+    }
+    return { g, pid, hash: checks.join('|'), v: checkState(g) };
+  };
+  it('the deed records, the bundle lands, nothing breaks, and a second run hashes the same', { timeout: LONG_TEST_MS }, () => {
+    const a = year(), b = year();
+    expect(a.g.land.parcels.find(p => p.id === a.pid)!.owner).toBe('you');
+    expect(a.v).toEqual([]);
+    expect(a.hash).toBe(b.hash);
   });
 });

@@ -66,10 +66,20 @@ try {
     });
   });
   await shot('04-deed-recorded-gate-card');
-  await page.keyboard.press('Escape');
-  await page.keyboard.press('l');
-  await shot('05-land-tab');
-  await page.evaluate(() => { window.__cb.qa?.renderNow?.(); });
-  await shot('06-world');
+  // the gate card answered (turned away here, only to clear the view; the joiner flow itself is the ordinary arrival card)
+  await page.getByText('Turn them away').click();
+  await page.waitForTimeout(800);
+  await page.getByText('Continue', { exact: true }).click();
+  await page.waitForTimeout(500);
+  if (!(await page.getByText('Next door', { exact: true }).isVisible())) await page.keyboard.press('l');
+  await page.getByText('Next door', { exact: true }).click();
+  await shot('05-land-tab-next-door');
+  await page.evaluate(async () => { (await import('/src/store/drawerStore.ts')).useDrawerStore.getState().close(); window.__cb.game.setState(s => { const g = structuredClone(s.game); g.clock.speed = 0; return { game: g }; }); });
+  await page.evaluate(() => { const cb = window.__cb; cb.qa.pose = { x: 40, y: 60, z: 100, lx: -30, ly: 0, lz: 33, fov: 50 }; });
+  await page.waitForTimeout(1500); await page.evaluate(() => window.__cb.qa?.renderNow?.());
+  await shot('06-world-above');
+  await page.evaluate(() => { const cb = window.__cb; cb.qa.pose = { x: 8, y: 14, z: 10, lx: -50, ly: 4, lz: 36, fov: 60 }; });
+  await page.waitForTimeout(1500); await page.evaluate(() => window.__cb.qa?.renderNow?.());
+  await shot('07-world-eye-level');
 } finally { await browser.close(); vite.kill(); }
 process.exit(bad ? 1 : 0);
