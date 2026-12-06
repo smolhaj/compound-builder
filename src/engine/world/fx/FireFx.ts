@@ -26,6 +26,12 @@ export interface FireSource {
   smolder: number;
 }
 
+/** Intensity of the fire's flicker light (pure): a burning building's strength 0-1 and how dark it is 0-1. */
+export function fireLightIntensity(strength: number, dark: number): number {
+  const s = Math.max(0, Math.min(1, strength)), d = Math.max(0, Math.min(1, dark));
+  return 45 * s * Math.pow(d, 1.2);
+}
+
 let _sprite: THREE.Texture | null = null;
 function sprite(): THREE.Texture {
   if (_sprite) return _sprite;
@@ -162,8 +168,14 @@ export class FireFx {
   private readonly _src = Array.from({ length: MAX_FIRES }, () => new THREE.Vector4());
   private readonly _par = Array.from({ length: MAX_FIRES }, () => new THREE.Vector4());
   private _keep = 1;
+  private _q: 'high' | 'medium' | 'low' = 'medium';
+  /** One warm flicker light on the hardest-burning building, so a fire at dusk or night lights the yard, the walls and the people round it
+   * (not only a sprite). It is in the scene only while something burns in dim light (a changing light count recompiles lit materials once)
+   * and never at Low. Never casts shadows. */
+  readonly light = new THREE.PointLight(0xff8a3c, 0, 7, 2);
 
   constructor() {
+    this.light.castShadow = false; this.light.visible = false; this.light.name = 'fire_light';
     this._u = {
       uSrc: { value: this._src }, uPar: { value: this._par },
       uTime: { value: 0 }, uScale: { value: 800 }, uWind: { value: new THREE.Vector2() }, uKeep: { value: 1 }, uDay: { value: 1 },
@@ -206,10 +218,10 @@ export class FireFx {
     this.fire = mk(gf, FIRE_VERT, FIRE_FRAG, true, 5, 'fire_flames');
   }
 
-  setQuality(q: 'high' | 'medium' | 'low'): void { this._keep = q === 'high' ? 1 : q === 'medium' ? 0.6 : 0.35; }
+  setQuality(q: 'high' | 'medium' | 'low'): void { this._q = q; this._keep = q === 'high' ? 1 : q === 'medium' ? 0.6 : 0.35; }
 
   /** Add both draws to a scene / group. */
-  addTo(parent: THREE.Object3D): void { parent.add(this.smoke, this.fire); }
+  addTo(parent: THREE.Object3D): void { parent.add(this.smoke, this.fire, this.light); }
 
   /** `wind`: world units/s on x, z (the smoke plume's). `daylight` 0 (night) – 1. */
   update(time: number, sources: readonly FireSource[], windX: number, windZ: number, daylight: number, viewportH: number): void {
@@ -226,9 +238,25 @@ export class FireFx {
     u.uDay.value = Math.max(0, Math.min(1, daylight));
     u.uScale.value = viewportH * 1.2;
     this.fire.visible = this.smoke.visible = n > 0;
+    this._updateLight(time, sources, n, u.uDay.value as number);
+  }
+
+  private _updateLight(time: number, sources: readonly FireSource[], n: number, day: number): void {
+    const L = this.light;
+    let best: FireSource | null = null, bw = 0.12;
+    for (let i = 0; i < n; i++) { const s = sources[i]; const w = s.intensity * (1 - s.smolder); if (w > bw) { bw = w; best = s; } }
+    const on = !!best && this._q !== 'low' && day < 0.92;
+    if (L.visible !== on) L.visible = on;
+    if (!on || !best) { L.intensity = 0; return; }
+    const f = 0.8 + 0.2 * Math.sin(time * 11.3) * Math.sin(time * 5.7 + 1.3) + 0.08 * Math.sin(time * 27);
+    L.position.set(best.x, best.y + best.height * 0.35, best.z);
+    L.distance = 10 + 4 * Math.min(1, best.radius / 3);
+    // strongest in the dark, a thin touch at the edge of daylight
+    L.intensity = fireLightIntensity(bw, 1 - day) * f;
   }
 
   dispose(): void {
+    this.light.parent?.remove(this.light);
     for (const p of [this.fire, this.smoke]) { p.parent?.remove(p); p.geometry.dispose(); (p.material as THREE.Material).dispose(); }
   }
 }
