@@ -71,6 +71,37 @@ try {
   { const p = await personPos(0); await page.evaluate(([x, z]) => { const { world, game } = window.__cb, g = game.getState().game; for (const a of world.family._agents.values()) { a.x = x; a.z = z; a.via = []; a.wait = 99; break; } world.updatePeople(0.01, g, 14, 1); }, p); await eyeAt(p[0], p[1], 1.3, 0.17, 0.9); await shot('rain-eye'); await eyeAt(p[0], p[1], 4, 0.4, 0.9); await shot('rain-mid'); }
   await env(14, 'snow', 20); await wx('snow', 20, 14); await run(60, 14);
   { const p = await personPos(0); await eyeAt(p[0], p[1], 1.5, 0.17, 0.9); await shot('snow-eye'); }
+  // vehicles: a row of the fleet's kinds on open ground (paint, glass, wear), then a pickup with its dust trail
+  if (want('vehicles') || want('dust')) {
+    await env(11);
+    const row = await page.evaluate(async () => {
+      const cb = window.__cb, V = await import('/src/game/props/vehicleGeometry.ts'), c = cb.world.camp;
+      const [bx, bz] = cb.world.openSpotNear(c.x - 8, c.z + 9, 3);
+      const kinds = ['pickup', 'suv', 'old_pickup', 'tractor', 'motorhome'], out = [];
+      kinds.forEach((k, i) => { const g = V.buildVehicle(k, V.paintFor(k, 'qa' + i)); const x = bx + i * 0.5, z = bz; g.position.set(x, cb.world.groundAt(x, z), z); g.rotation.y = 0.5 + (i % 2) * 0.3; cb.ws.scene.add(g); out.push(g.uuid); });
+      window.__vehRow = { bx, bz, out };
+      return [bx, bz];
+    });
+    await page.evaluate(([bx, bz]) => { const { cam } = window.__cb; cam.placeEye(bx + 1.0, bz + 1.8, bx + 1.0, bz, 0.2); }, row);
+    await shot('vehicles-day-front');
+    await page.evaluate(([bx, bz]) => { const { cam } = window.__cb; cam.placeEye(bx - 1.6, bz + 0.7, bx + 0.6, bz, 0.22); }, row);
+    await shot('vehicles-day-side');
+    await env(22); await page.evaluate(([bx, bz]) => { const { cam } = window.__cb; cam.placeEye(bx + 1.0, bz + 1.8, bx + 1.0, bz, 0.2); }, row);
+    await shot('vehicles-night');
+    // the dust: a pickup driving past, the trail left behind it
+    await env(11);
+    await page.evaluate(async ([bx, bz]) => {
+      const cb = window.__cb, V = await import('/src/game/props/vehicleGeometry.ts'), w = cb.world;
+      const z = bz + 3.2, g = V.buildVehicle('pickup', 0x5b8fc4); g.rotation.y = Math.PI / 2; cb.ws.scene.add(g);
+      let x = bx - 2.5;
+      for (let k = 0; k < 40; k++) { x += 0.07; w.dust.update(0.1, [{ x, y: w.groundAt(x, z), z }], 0, 1, 0.05, 0.02, 800); }
+      g.position.set(x, w.groundAt(x, z), z);
+      cb.cam.placeEye(x - 0.9, z + 1.5, x - 0.7, z, 0.18);
+    }, row);
+    await shot('dust-trail-side');
+    await page.evaluate(([bx, bz]) => { const { cam, world } = window.__cb; cam.placeEye(bx - 3.6, bz + 3.2, bx - 1.0, bz + 3.2, 0.25); }, row);
+    await shot('dust-trail-rear');
+  }
   // cold breath: a winter dawn, a person close, two moments of the breathing cycle
   await env(7, 'clear', 20); await run(30, 7);
   for (const k of [0, 1]) { const p = await personPos(0); await eyeAt(p[0], p[1], 0.7, 0.2, 0.9 + k * 2.2); await shot(`breath-winter-${k}`); await run(8, 7); }
