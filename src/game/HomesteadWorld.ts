@@ -418,11 +418,11 @@ export class HomesteadWorld {
     this.terrain = new TerrainRenderer(ws.scene);
     this.ridges = new DistantRidges(ws.scene);
     this.forest = new ForestRenderer(ws.scene);
-    this.sage = new ShrubField(ws.scene, this.regionWorld.scrub === 'desert' ? 'desert_scrub' : 'sagebrush', this.regionWorld.sagePalette ?? SAGE, 1);
+    this.sage = new ShrubField(ws.scene, this.regionWorld.scrub === 'desert' ? 'desert_scrub' : 'sagebrush', this.regionWorld.sagePalette ?? SAGE, 1, !!this.regionWorld.understoryDecid);
     this.rocks = new RockField(ws.scene);
     this.cover = new GroundCover(ws.scene);
     if (typeof location !== 'undefined' && /[?&]nocover\b/.test(location.search)) this.cover.setAmount(0);
-    this.willow = new ShrubField(ws.scene, 'willow', WILLOW, 1);
+    this.willow = new ShrubField(ws.scene, 'willow', WILLOW, 1, true);
     this.farTrees = new FarTreeRenderer(ws.scene);
     this.stream = new StreamRenderer(ws.scene);
     this.lakes = new RegionalWaterRenderer(ws.scene);

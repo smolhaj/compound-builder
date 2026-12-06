@@ -32,8 +32,11 @@ export class ShrubField {
   /** Height vs width of the clump (sage is low and wide, willow tall). */
   private readonly _tall: number;
 
-  constructor(scene: THREE.Scene, name: string, palette: readonly number[], tall: number) {
-    this._scene = scene; this._name = name; this._palette = palette; this._tall = tall;
+  /** Leafs out, turns and drops its leaves with the season (willow, blueberry thickets); sage, laurel and fern stay as they are. */
+  private readonly _decid: boolean;
+
+  constructor(scene: THREE.Scene, name: string, palette: readonly number[], tall: number, decid = false) {
+    this._scene = scene; this._name = name; this._palette = palette; this._tall = tall; this._decid = decid;
   }
 
   set visible(v: boolean) { this._shown = v; if (this._set) this._set.visible = v; }
@@ -45,7 +48,7 @@ export class ShrubField {
       this._geos = this._name === 'desert_scrub' ? [buildDesertScrub(907, true), buildDesertScrub(907, false)]
         : (this._name === 'willow' ? [buildWillowClump(907, true), buildWillowClump(907, false)] : [buildSagePatch(907, true), buildSagePatch(907, false)]);
     }
-    this._mat = createVegetationMaterial({ detail: quality, leafFill: { value: 1 }, barkColor: this._bark, evergreen: true });
+    this._mat = createVegetationMaterial({ detail: quality, leafFill: { value: 1 }, barkColor: this._bark, evergreen: !this._decid });
     const d = new THREE.Object3D();
     const mats = list.map(p => {
       d.position.set(p.x, p.y, p.z);

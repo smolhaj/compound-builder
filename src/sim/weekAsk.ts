@@ -30,9 +30,9 @@ import { domeImmune } from './domeShelter';
 import { logGate } from './nag';
 import { familyLabel } from './words';
 
-export type AskKind = 'ration' | 'repair' | 'preserve' | 'town_trip' | 'crew' | 'boundary' | 'dispute' | 'major_repair';
+export type AskKind = 'ration' | 'repair' | 'preserve' | 'town_trip' | 'crew' | 'boundary' | 'dispute' | 'major_repair' | 'woodpile' | 'supper' | 'lessons';
 /** The first tier: asks any place gets. */
-export const ASK_KINDS: readonly AskKind[] = ['ration', 'repair', 'preserve', 'town_trip'];
+export const ASK_KINDS: readonly AskKind[] = ['ration', 'repair', 'preserve', 'town_trip', 'woodpile', 'supper', 'lessons'];
 /** The second tier: asks only a wealthy, established place gets (see `establishedPlace`). */
 export const TIER2_KINDS: readonly AskKind[] = ['crew', 'boundary', 'dispute', 'major_repair'];
 
@@ -82,13 +82,13 @@ const gainScale = (s: GameState): number => Math.sqrt(stakeScale(s));
 /** Established: wealthy and built up enough for the second tier of asks. */
 export const ESTABLISHED_WEALTH = 90000, ESTABLISHED_BUILT = 12000;
 export const establishedPlace = (s: GameState): boolean => askWealth(s) >= ESTABLISHED_WEALTH && builtValue(s) >= ESTABLISHED_BUILT;
-export const CREW_USD = 400, BOUNDARY_USD = 300, DISPUTE_USD = 250, MAJOR_USD = 900, MAJOR_PATCH_USD = 200;
+export const WOOD_USD = 45, SUPPER_USD = 30, BOOKS_USD = 40, WOOD_CUT = 6, WOOD_BUY = 10, WOOD_LOW_PER_HEAD = 6, CREW_USD = 400, BOUNDARY_USD = 300, DISPUTE_USD = 250, MAJOR_USD = 900, MAJOR_PATCH_USD = 200;
 /** Goodwill (neighbor ledger dollars) won or lost by a neighbor ask, before scale. */
 export const GOODWILL = 40;
 const cozyMode = (s: GameState): boolean => s.disaster?.difficulty === 'cozy';
 
 /** Mood nudges (points on the 0 to 100 scale; mood drifts back to its own baseline within a couple of weeks). */
-export const MOOD = { lean: -3, treat: 4, can: -1, eat: 2, errands: 2, stockup: 1, harvestDo: -2, harvestMiss: -3, woodMiss: -2, roofMiss: -2 };
+export const MOOD = { lean: -3, supper: 3, books: 3, lamp: 1, kidsWork: -2, treat: 4, can: -1, eat: 2, errands: 2, stockup: 1, harvestDo: -2, harvestMiss: -3, woodMiss: -2, roofMiss: -2 };
 
 export interface ChoreDef {
   id: ChoreId;
@@ -205,7 +205,8 @@ export function lapseAsk(s: GameState, a: WeekAsk): string | null {
       return lost > 1 ? 'The extra picking sat too long and rotted; some of the shelf went with it.' : null;
     }
     case 'boundary': case 'dispute': goodwill(s, a.who, -GOODWILL * (cozy ? 0.25 : 0.5)); return `${nameOf(s, a.who)} noticed nothing was done about the ${a.kind === 'boundary' ? 'fence line' : 'trouble'}.`;
-    case 'town_trip': case 'crew': return null;
+    case 'supper': goodwill(s, a.who, -GOODWILL * (cozy ? 0.15 : 0.3)); return `${nameOf(s, a.who)} kept a place at the table and nobody came.`;
+    case 'town_trip': case 'crew': case 'woodpile': case 'lessons': return null;
   }
 }
 
@@ -218,6 +219,7 @@ export function lapseNote(s: GameState, kind: AskKind): string {
     case 'major_repair': return cozy ? 'Left alone, it counts as one repair put off.' : 'Left alone, it counts as two repairs put off.';
     case 'preserve': return cozy ? 'Left alone, the week passes and nothing changes.' : 'Left alone, the picking rots and takes some of the shelf with it.';
     case 'boundary': case 'dispute': return 'Left alone, the neighbor remembers it and some goodwill is lost.';
+    case 'supper': return 'Left alone, they remember the empty chair and a little goodwill is lost.';
     default: return 'Left alone, the week passes and nothing changes.';
   }
 }
@@ -229,12 +231,16 @@ export function safeAnswer(s: GameState, budget: number): string | null {
   const pref: Record<AskKind, string[]> = {
     ration: ['keep'], repair: ['fix', 'patch', 'wait'], preserve: ['dry'], town_trip: ['stay'],
     crew: ['day', 'family'], boundary: ['survey', 'press'], dispute: ['settle', 'talk'], major_repair: ['replace', 'patch', 'defer'],
+    woodpile: ['buy', 'cut'], supper: ['go', 'host'], lessons: ['lamp'],
   };
   for (const id of pref[a.kind]) { const usd = optionUsd(s, a.kind, id); if (usd <= budget && usd <= s.money && !answerProblem(s, id)) return id; }
   return null;
 }
 
 // ── the weekly ask ──
+
+/** The cold half of the year (October to March): when a thin woodpile is a week's worry. */
+const cold = (doy: number): boolean => doy >= 274 || doy <= 90;
 
 function eligible(s: GameState, kind: AskKind): boolean {
   const doy = calendarOf(s.clock).doy;
@@ -249,6 +255,9 @@ function eligible(s: GameState, kind: AskKind): boolean {
     case 'crew': return establishedPlace(s) && townOpen(s);
     case 'boundary': case 'dispute': return establishedPlace(s) && neighborFor(s) !== null;
     case 'major_repair': return establishedPlace(s) && s.structures.some(st => st.finishedAt !== null);
+    case 'woodpile': return cold(doy) && s.stock.firewood < WOOD_LOW_PER_HEAD * livingIdx(s).length && livingIdx(s).length > 0;
+    case 'supper': return neighborFor(s) !== null;
+    case 'lessons': return livingIdx(s).some(i => s.people[i].kid);
   }
 }
 
@@ -260,7 +269,7 @@ function neighborFor(s: GameState): string | null {
 const nameOf = (s: GameState, id: string | undefined): string => { const n = s.neighbors.find(x => x.id === id); return n ? familyLabel(n.name).replace(/^the/, 'The') : 'A neighbor'; };
 
 /** Build the ask for a kind (pure: prices read the state). */
-export function buildAsk(s: GameState, kind: AskKind, week: number): WeekAsk {
+function buildAskBase(s: GameState, kind: AskKind, week: number): WeekAsk {
   const w = weeklyOf(s);
   switch (kind) {
     case 'ration':
@@ -328,6 +337,36 @@ export function buildAsk(s: GameState, kind: AskKind, week: number): WeekAsk {
           { id: 'stand', label: 'Stand your ground', detail: `Free; ${nameOf(s, who)} resent it. ` },
         ] };
     }
+    case 'woodpile': {
+      const buy = scaled(s, WOOD_USD);
+      return { week, kind, title: 'The woodpile is thin',
+        text: 'There is a stack along the wall, and it will not see the family through a hard week. A day with the saw now saves a cold night later.',
+        options: [
+          { id: 'cut', label: 'A day with the saw', detail: `Free; about ${Math.round(WOOD_CUT * gainScale(s))} firewood; mood ${MOOD.kidsWork}.` },
+          { id: 'buy', label: 'Buy a load from the woodlot', detail: `$${buy}; about ${Math.round(WOOD_BUY * gainScale(s))} firewood, split and dry.` },
+          { id: 'later', label: 'Make do with what is there', detail: 'Free; no change.' },
+        ] };
+    }
+    case 'supper': {
+      const who = neighborFor(s) ?? undefined, host = scaled(s, SUPPER_USD);
+      return { week, kind, title: 'Supper at the neighbors\'', who,
+        text: `${nameOf(s, who)} have asked the family to supper on Sunday: a ham, a pie, and an evening of talk about the road. It is the kind of thing that does not get asked twice.`,
+        options: [
+          { id: 'go', label: 'Go, with a dish', detail: `Free; mood +${MOOD.supper}; ${nameOf(s, who)} think the better of you.` },
+          { id: 'host', label: 'Have them to yours instead', detail: `$${host}; mood +${MOOD.supper - 1}; they think a good deal better of you.` },
+          { id: 'regrets', label: 'Send your regrets', detail: `Free; ${nameOf(s, who)} will notice.` },
+        ] };
+    }
+    case 'lessons': {
+      const books = scaled(s, BOOKS_USD);
+      return { week, kind, title: 'The children are behind on their lessons',
+        text: 'There has been too much to do and not enough lamp oil, and the primers are worn through. A week of lessons now is a year of reading later.',
+        options: [
+          { id: 'books', label: 'A box of primers and slates', detail: `$${books}; real lessons all week; mood +${MOOD.books}.` },
+          { id: 'lamp', label: 'Evenings by the lamp', detail: `Free; the old books and a patient adult; mood +${MOOD.lamp}.` },
+          { id: 'work', label: 'Let them work instead', detail: `Free; about ${Math.round(4 * gainScale(s))} firewood stacked; mood ${MOOD.kidsWork}.` },
+        ] };
+    }
     case 'major_repair': {
       const big = scaled(s, MAJOR_USD), patch = scaled(s, MAJOR_PATCH_USD);
       return { week, kind, title: 'A major repair is due',
@@ -341,12 +380,75 @@ export function buildAsk(s: GameState, kind: AskKind, week: number): WeekAsk {
   }
 }
 
+/**
+ * Other ways to say the same ask (mid-game variety, docs/review/MID_GAME.md): each kind has two more titles and openings, same options and prices.
+ * Which one shows follows how many asks the place has seen (answered or lapsed), so one kind never reads the same twice running. Pure; `who` is a
+ * neighbor's name where the ask is about one.
+ */
+export const ASK_VARIANTS: Partial<Record<AskKind, ReadonlyArray<(who: string, owed: number) => [string, string]>>> = {
+  ration: [
+    () => ['What goes in the pot', 'The shelves are fine. How hungry the week is going to be is the family\'s to say.'],
+    () => ['The larder, this Sunday', 'A hard week behind and a hard week ahead. Somebody has to decide how the table looks.'],
+  ],
+  repair: [
+    (_w, owed) => ['A gate that will not latch', owed > 0 ? `The latch again, and the fence behind it. You have put work off before (${owed} owing), and each time it costs more.` : 'The gate drags in the mud and the latch will not catch. Small today, and not small in a hard winter.'],
+    (_w, owed) => ['The stovepipe is rattling', owed > 0 ? `A bracket gone and a seam opening (${owed} owing already). It is cheaper the first time.` : 'A bracket has gone on the stovepipe and a seam is starting to open. It would be a bad thing to find out in January.'],
+  ],
+  preserve: [
+    () => ['The rows are coming in all at once', 'Beans, squash and tomatoes ripe the same week. A day of work now, or a lot of waste.'],
+    () => ['Too much from the orchard', 'The branches are bending. One day puts it by or it goes to the hogs.'],
+  ],
+  town_trip: [
+    () => ['The truck and a list', 'The tank is full and the list is long. A day in town is a day not spent here.'],
+    () => ['Market day', 'Somebody is going down to the county road with a truck. There is room for one more, if you want it.'],
+  ],
+  crew: [
+    () => ['A crew with an open week', 'A contractor\'s crew finished early and is looking for a week of work: fences, gates, the long list.'],
+    () => ['Somebody to do the heavy work', 'A crew with a truck and a trailer is making the rounds. The long list is a lot shorter with them.'],
+  ],
+  boundary: [
+    (w) => ['A survey stake turned up', `The county man pulled a pin from the ditch, and ${w} say the line is not where it has always been. A survey would settle it for good.`],
+    (w) => ['The fence line is in question', `${w} want to know whose rail it is. They would rather ask than argue, and they are asking.`],
+  ],
+  dispute: [
+    (w) => ['A ditch and a grievance', `${w} say your water is running onto their side. It was running there before either of you, but they would like it dealt with.`],
+    (w) => ['Stock on the wrong side of the fence', `${w} are sore about a cow, a goat and a hole in somebody's wire, and want it made right.`],
+  ],
+  major_repair: [
+    () => ['The beam is sagging', 'Something has moved in the frame overnight. It cannot be a hinge and a prayer.'],
+    () => ['A cracked flue', 'The smoke is not all going up. It is a thing to find now, not in the first deep freeze.'],
+  ],
+  woodpile: [
+    () => ['The stack is shrinking', 'The woodshed is half empty and the nights are getting colder. A saw, a load, or a prayer for a mild week.'],
+    () => ['Wood for the week', 'The kindling is gone and the splits are going fast. It is a small thing to fix now.'],
+  ],
+  supper: [
+    (w) => ['A table with a chair for you', `${w} are putting out their good dishes on Sunday and asked you to come. They do not ask idly.`],
+    (w) => ['An invitation down the road', `${w} are cooking for a crowd and said there is room for the family. It is a long walk home in the dark.`],
+  ],
+  lessons: [
+    () => ['The children and the books', 'Nobody has opened a book in a week. The children can read, and they should be reading.'],
+    () => ['A slate and a lamp', 'The children are fidgeting at the table. A week of lessons now is worth more than it looks.'],
+  ],
+};
+
+/** Build the ask for a kind (pure: prices read the state): the base card, in one of its wordings. */
+export function buildAsk(s: GameState, kind: AskKind, week: number): WeekAsk {
+  const a = buildAskBase(s, kind, week), w = weeklyOf(s), vs = ASK_VARIANTS[kind];
+  if (!vs) return a;
+  let h = 7; for (let i = 0; i < kind.length; i++) h = (Math.imul(h, 31) + kind.charCodeAt(i)) | 0;
+  const i = ((w.answered + w.lapsed + Math.abs(h)) % (vs.length + 1)) - 1;   // -1: the original wording
+  if (i < 0) return a;
+  const [title, text] = vs[i](a.who ? nameOf(s, a.who) : 'The neighbors', w.owed);
+  return { ...a, title, text };
+}
+
 /** Pick the week's kind: seeded, never the last two kinds when another is eligible. */
 export function pickKind(s: GameState, week: number): AskKind | null {
   const w = weeklyOf(s), rnd = mulberry32(s.seed * 7919 + week * 31);
   const ok = [...ASK_KINDS, ...TIER2_KINDS].filter(k => eligible(s, k));
   if (!ok.length) return null;
-  const fresh = ok.filter(k => !w.recent.slice(-2).includes(k));
+  const fresh = ok.filter(k => !w.recent.slice(-3).includes(k));   // (never one of the last three kinds when another is eligible: with five kinds in season the same two came every other week)
   const pool = fresh.length ? fresh : ok;
   return pool[Math.floor(rnd() * pool.length)];
 }
@@ -368,6 +470,9 @@ export function optionUsd(s: GameState, kind: AskKind, id: string): number {
   if (kind === 'crew') return id === 'hire' ? scaled(s, CREW_USD) : id === 'day' ? scaled(s, CREW_USD / 3) : 0;
   if (kind === 'boundary' && id === 'survey') return scaled(s, BOUNDARY_USD);
   if (kind === 'dispute' && id === 'settle') return scaled(s, DISPUTE_USD);
+  if (kind === 'woodpile' && id === 'buy') return scaled(s, WOOD_USD);
+  if (kind === 'supper' && id === 'host') return scaled(s, SUPPER_USD);
+  if (kind === 'lessons' && id === 'books') return scaled(s, BOOKS_USD);
   if (kind === 'major_repair') return id === 'replace' ? scaled(s, MAJOR_USD) : id === 'patch' ? scaled(s, MAJOR_PATCH_USD) : 0;
   return 0;
 }
@@ -404,6 +509,15 @@ export function answerAsk(s: GameState, optionId: string): string | null {
     case 'town_trip:errands': moodAll(s, MOOD.errands); line = 'A day in town: errands done, a coffee with someone not in the family.'; break;
     case 'town_trip:stock_up': addFoodKcal(s, 'rice_bag', STOCKUP_KCAL * gainScale(s)); moodAll(s, MOOD.stockup); line = 'Back from the cash-and-carry with the truck low on its springs.'; break;
     case 'town_trip:stay': line = ''; break;
+    case 'woodpile:cut': s.stock.firewood += WOOD_CUT * gainScale(s); moodAll(s, MOOD.kidsWork); line = 'A day with the saw and the splitter: the pile along the wall is a good deal taller.'; break;
+    case 'woodpile:buy': s.stock.firewood += WOOD_BUY * gainScale(s); line = `A load of split, dry wood from the woodlot ($${usd}).`; break;
+    case 'woodpile:later': line = ''; break;
+    case 'supper:go': goodwill(s, a.who, GOODWILL * 0.5); moodAll(s, MOOD.supper); line = `Supper at ${nameOf(s, a.who)}'s: a ham, a pie, a long evening, and the whole road's news.`; break;
+    case 'supper:host': goodwill(s, a.who, GOODWILL); moodAll(s, MOOD.supper - 1); line = `${nameOf(s, a.who)} came to supper ($${usd}) and stayed late.`; break;
+    case 'supper:regrets': goodwill(s, a.who, -GOODWILL * 0.25); line = `You sent regrets. ${nameOf(s, a.who)} said they understood.`; break;
+    case 'lessons:books': moodAll(s, MOOD.books); line = `A box of primers and slates ($${usd}): lessons at the kitchen table all week.`; break;
+    case 'lessons:lamp': moodAll(s, MOOD.lamp); line = 'Evenings by the lamp with the old books, one page at a time.'; break;
+    case 'lessons:work': s.stock.firewood += 4 * gainScale(s); moodAll(s, MOOD.kidsWork); line = 'The children worked the woodpile instead of the books. It showed in the pile, and in their faces.'; break;
   }
   w.ask = null; w.answered++;
   return line || null;
