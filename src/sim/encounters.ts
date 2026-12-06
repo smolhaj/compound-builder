@@ -15,7 +15,7 @@
  */
 import { withKnownWalls } from './perimeter';
 import { BUNKER_ENTRANCES } from './bunkerEntrances';
-import { SMALL, coverOffered } from './smallFamily';
+import { SMALL, coverOffered, earlyWaveCap } from './smallFamily';
 import { survivalDay } from './survivalCards';
 import { bunkerFindChance, claustrophobia, drainStores, entranceOf, hideSupplies, resolveFound, stayDays, type BunkerResult } from './bunkerHide';
 import { leaveAftermath } from './aftermath';
@@ -639,7 +639,7 @@ export function gateDay(s: GameState): Encounter | null {
   if (waveKind && wv) {
     // a wave: bigger and better kitted with each one, a little more against a defended place (sim/waves.ts); it replaces the Hardcore adaptation of the same crew
     const n = wv.n + 1, w = diffOf(d).wave, ds = strengthOf(s, p);
-    const was = e.size, size = Math.max(1, Math.round(was * crewFactor(n, ds, w)));
+    const was = e.size, size = Math.max(1, Math.min(earlyWaveCap(s), Math.round(was * crewFactor(n, ds, w))));
     e.strength = Math.round(e.strength * size / Math.max(1, was));
     e.size = size; e.armed = true; e.wave = n;
     e.dossier = [e.dossier[0]?.replace(String(was), String(size)) ?? '', waveDossier(n), ...e.dossier.slice(1)].filter(Boolean);

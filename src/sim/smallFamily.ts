@@ -131,3 +131,20 @@ export function largePlaceCap(s: GameState, b?: Pick<Battle, 'units' | 'events'>
   if (defenders < LARGE.DEFENDERS || (end?.result === 'overrun' && defenders < LARGE.OVERRUN_DEFENDERS)) return Infinity;
   return Math.max(1, Math.round(hh * (LARGE.SHARE[s.disaster.difficulty ?? 'standard'] ?? 1 / 3)));
 }
+
+/**
+ * Standard only (docs/DECISIONS.md 2026-12-05 "Small family wave cap"): in the first 18 months after the hit a siege wave is never more than `TIMES` times the
+ * people of the household who can fight (adults and teens 15 and up, alive, at home or not), and never under `FLOOR` heads. A household of two to four meets
+ * waves 3 to 8 with crews of 8 to 20 otherwise, which no wall-less place can hold. Past the window, or on Cozy and Hardcore, nothing changes.
+ */
+export const EARLY = { ON: true, DAYS: 548, TIMES: 2, FLOOR: 3 } as const;
+
+/** People who can fight: alive, an adult or a teen of 15 or more. */
+export const fighterCount = (s: GameState): number => s.people.reduce((a, p, i) => a + (alive(s, i) && (!p.kid || p.age >= 15) ? 1 : 0), 0);
+
+/** The most heads a wave may bring now, or Infinity when the cap is off. */
+export function earlyWaveCap(s: GameState): number {
+  if (!EARLY.ON || (s.disaster.difficulty ?? 'standard') !== 'standard' || !s.disaster.kind) return Infinity;
+  if (s.clock.t - s.disaster.hitAt > EARLY.DAYS) return Infinity;
+  return Math.max(EARLY.FLOOR, Math.ceil(EARLY.TIMES * fighterCount(s)));
+}

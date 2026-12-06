@@ -2,7 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { applyCasualties } from './battle';
 import type { Battle } from './battleTypes';
 import { place } from './raidTestKit';
-import { lossCap, smallFamilyOn, ableAdults, householdSize, coverOffered } from './smallFamily';
+import { lossCap, smallFamilyOn, ableAdults, householdSize, coverOffered, earlyWaveCap, fighterCount, EARLY } from './smallFamily';
+import { newGame, dayIndex } from './state';
+import { gateDay } from './encounters';
 import { makeThreat, resolve, type Encounter } from './encounters';
 import { mulberry32 } from './rng';
 import type { GameState } from './state';
@@ -173,5 +175,41 @@ describe('dragged to cover once (Standard, docs/review/HAMLET_HAZARD.md)', () =>
     const b = { units: [{ id: 'h_0', side: 'home', personId: g.people[5].id }], events: [{ kind: 'taken', unit: 'h_0', t: 1 }] } as unknown as Battle;
     applyCasualties(g, b);
     expect(g.personState[5].needs.dragged).toBeUndefined();
+  });
+});
+
+describe('the early wave cap (Standard)', () => {
+  it('is TIMES the people who can fight, never under FLOOR, and only for 18 months after the hit', () => {
+    const g = small(3, 'standard');
+    g.clock.t = g.disaster.hitAt + 10;
+    const f = fighterCount(g);
+    expect(f).toBeGreaterThan(0);
+    expect(earlyWaveCap(g)).toBe(Math.max(EARLY.FLOOR, Math.ceil(EARLY.TIMES * f)));
+    g.clock.t = g.disaster.hitAt + EARLY.DAYS + 1;
+    expect(earlyWaveCap(g)).toBe(Infinity);
+  });
+  it('a dead adult lowers it; Cozy and Hardcore have none', () => {
+    const g = small(3, 'standard');
+    g.clock.t = g.disaster.hitAt + 10;
+    const a = earlyWaveCap(g);
+    const i = g.people.findIndex(p => !p.kid);
+    g.personState[i].needs.died = g.clock.t;
+    expect(earlyWaveCap(g)).toBeLessThanOrEqual(a);
+    for (const d of ['cozy', 'hardcore'] as const) { const h = small(3, d); h.clock.t = h.disaster.hitAt + 10; expect(earlyWaveCap(h)).toBe(Infinity); }
+  });
+  it('waves in the window are held to it', () => {
+    const g = newGame(11, 105, 2027, { mode: 'scenario', peace: 'short', kind: 'grid_down', difficulty: 'standard' });
+    g.disaster.tracks = { ...g.disaster.tracks, law: 0, stores: 0, deliveries: 0, banks: 0 };
+    g.gate.waves = { n: 5 };
+    g.clock.t = Math.floor(g.disaster.hitAt) + 1.1;
+    const seen: number[] = [];
+    for (let i = 0; i < 540; i++) {
+      g.clock.t = Math.floor(g.clock.t) + 1.1;
+      const e = gateDay(g);
+      if (e) { if (e.wave) seen.push(e.size); g.gate.pending = null; }
+      expect(dayIndex(g.clock.t)).toBeGreaterThan(0);
+    }
+    expect(seen.length).toBeGreaterThan(0);
+    for (const n of seen) expect(n).toBeLessThanOrEqual(earlyWaveCap(g));
   });
 });
