@@ -6,8 +6,8 @@ import { planProblem, planStructure } from '../construction';
 import { applyForPermit } from '../paperwork';
 import { permitAffordable } from '../spendGuard';
 import { stampHighGround } from '../towers';
-import { layPropertyWall } from '../propertyWall';
 import { planStarter, starterWanted } from '../starterCompound';
+import { layYard } from '../yardLine';
 import { plansNeedLines, suggestions } from '../guidance';
 import { placeOrder, orderProblem } from '../economy';
 import { stuckProject } from '../stalls';
@@ -42,7 +42,7 @@ export function placeAll(g: GameState): number {
     applyForPermit(g, st);
     n++;
   }
-  if (plan.yard && !plan.yard.later && layPropertyWall(g, plan.yard.plan, geoOf(g)) > 0) n++;
+  if (plan.yard && !plan.yard.later && layYard(g, plan.yard.plan, geoOf(g)) > 0) n++;
   return n;
 }
 

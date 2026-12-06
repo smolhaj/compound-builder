@@ -57,6 +57,7 @@ import { AUTO_NAME, type AutoLightsOut } from '../sim/blackout';
 import { stampHighGround, upgradeTower } from '../sim/towers';
 import { cutRoadGates } from '../sim/roadGate';
 import { addSkirt, planRun, upgradeRun, type ContainerLook, type Gate, type PerimeterKind, type Pt } from '../sim/perimeter';
+import { claimYardLine, layYard } from '../sim/yardLine';
 import { ROAD_GATE_W, layPropertyWall, planPropertyWall, type PropertyGeometry, type WallPlan } from '../sim/propertyWall';
 import { addWalkway } from '../sim/walkway';
 import { addRazor } from '../sim/razor';
@@ -277,6 +278,8 @@ export interface GameStore {
   fortifyRing: (geo: PropertyGeometry, opts: Partial<FortressOptions>) => { runs: number; structures: number };
   /** The Settle-in "Close the ring" order (sim/closeRing.ts): returns the runs staked. */
   closeRing: (geo: PropertyGeometry) => number;
+  /** Standard: take the free first yard fence (sim/yardLine.ts). Null on success, else why not. */
+  claimYardLine: (geo: PropertyGeometry) => string | null;
   /** Cut a gate through every wall that crosses the driveway without one (the one-click fix). Returns how many. */
   cutRoadGates: (drive: Pt[] | undefined) => number;
   /** Bolt or unbolt the blast hatches of an underground passage. */
@@ -596,7 +599,7 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
       applyForPermit(g, st);
       n++;
     }
-    if (yard && layPropertyWall(g, yard, geo) > 0) n++;
+    if (yard && layYard(g, yard, geo) > 0) n++;
     if (n) { set({ game: g, welcome: false }); void saveGame(AUTOSAVE, g); }   // (the welcome line has done its job once the player lays the compound)
     return n;
   },
@@ -745,6 +748,13 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     cutRoadGates(g, geo.drive);
     if (n.runs + n.structures) { set({ game: g }); void saveGame(AUTOSAVE, g); }
     return n;
+  },
+  claimYardLine: (geo) => {
+    if (locked()) return 'locked';
+    const g = structuredClone(get().game);
+    const why = claimYardLine(g, geo);
+    if (!why) { set({ game: g }); void saveGame(AUTOSAVE, g); }
+    return why;
   },
   closeRing: (geo) => {
     if (locked()) return 0;

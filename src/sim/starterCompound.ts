@@ -27,6 +27,7 @@ import type { GameState, Structure } from './state';
 import { pluralize } from './words';
 import { logSupply } from './forestry';
 import { lengthText } from './units';
+import { YARD, yardLineFree } from './yardLine';
 
 export type StarterRole = 'shelter' | 'water' | 'power' | 'sanitation' | 'food' | 'defense';
 
@@ -53,6 +54,8 @@ export interface StarterYard {
   plan: WallPlan;
   usd: number; hours: number;
   later: boolean; laterWhy: string | null;
+  /** Standard: the first fence is a gift (sim/yardLine.ts), laid finished and unbilled: usd and hours read 0. */
+  free?: boolean;
 }
 
 export interface StarterPlan {
@@ -322,9 +325,9 @@ function finish(s: GameState, pieces: StarterPiece[], yard: StarterYard | null, 
     room -= cost;
   }
   if (yard) {
-    const tiers: PerimeterKind[] = ['woven_wire', 'barbed_wire', 'split_rail'];
+    const tiers: PerimeterKind[] = ['woven_wire', 'barbed_wire', 'split_rail'], gift = yardLineFree(s) && pieces.some(p => !p.later);   // (the gift is a fence round a place that is going up: with nothing to lay it waits)
     let chosen: { kind: PerimeterKind; plan: WallPlan; cost: number } | null = null;
-    for (const kind of tiers) {
+    for (const kind of gift ? [YARD.KIND] : tiers) {
       const plan = planPropertyWall(s, kind, geo, { rects: [yard.rect] });
       if (!plan.runs.length) continue;
       const cost = plan.cost;
@@ -334,7 +337,8 @@ function finish(s: GameState, pieces: StarterPiece[], yard: StarterYard | null, 
     if (!chosen) yard = null;
     else {
       yard.kind = chosen.kind; yard.plan = chosen.plan; yard.usd = chosen.cost; yard.hours = chosen.plan.hours;
-      if (chosen.cost > room) { yard.later = true; yard.laterWhy = `${usd(chosen.cost)} is more than the ${usd(Math.max(0, room))} to spare`; }
+      if (gift) { yard.kind = YARD.KIND; yard.free = true; yard.usd = 0; yard.hours = 0; }
+      else if (chosen.cost > room) { yard.later = true; yard.laterWhy = `${usd(chosen.cost)} is more than the ${usd(Math.max(0, room))} to spare`; }
       else room -= chosen.cost;
     }
   }
