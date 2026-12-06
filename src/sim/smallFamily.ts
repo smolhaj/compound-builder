@@ -16,6 +16,8 @@ import type { GameState } from './state';
 import type { Battle } from './battleTypes';
 import type { Encounter, EncounterKind } from './encounters';
 import { isFinished } from './construction';
+import { medicalBay } from './richSinks';
+import { levelFor } from './skills';
 import { BUNKER_ENTRANCES } from './bunkerEntrances';
 
 export const SMALL = {
@@ -78,7 +80,9 @@ export function casualtyJudge(s: GameState, b?: Pick<Battle, 'units' | 'events'>
   return Object.assign((i: number, noDrag?: boolean): boolean => {
     if (base(i)) return true;
     const nd = s.personState[i]?.needs;
-    if (noDrag || !nd || nd.dragged != null || nd.died != null) return false;
+    if (noDrag || !nd || nd.died != null) return false;
+    // a man already dragged once is dragged again only where a clinic and a skilled medic can work on him, and not twice in a year
+    if (nd.dragged != null && !(clinicMedic(s, i) && s.clock.t - nd.dragged >= CLINIC_DRAG.GAP_DAYS)) return false;
     nd.dragged = Math.floor(s.clock.t);
     return true;
   }, { lastAdult: base.lastAdult });
@@ -91,6 +95,13 @@ export function casualtyJudge(s: GameState, b?: Pick<Battle, 'units' | 'events'>
  * man, never Cozy (nobody dies there) or Hardcore (permadeath). The wound is the same grave wound the cap makes: weeks out, and an untreated one still kills.
  */
 export const DRAG = { ON: true } as const;
+/** A built clinic (or fitted clinic suite) with an able adult at Medicine level `MEDIC` or better gives the drag a second chance, once per person per `GAP_DAYS`. Standard only. */
+export const CLINIC_DRAG = { ON: true, MEDIC: 3, GAP_DAYS: 365 } as const;
+function clinicMedic(s: GameState, victim: number): boolean {
+  if (!CLINIC_DRAG.ON || !medicalBay(s)) return false;
+  const vid = s.people[victim]?.id;
+  return s.people.some(p => p.id !== vid && !p.kid && levelFor(s, p, 'medic') >= CLINIC_DRAG.MEDIC && (() => { const n = s.personState.find(x => x.id === p.id)?.needs; return !!n && n.died == null && n.health >= 30; })());
+}
 export const dragOn = (s: Pick<GameState, 'disaster'>): boolean => DRAG.ON && (s.disaster.difficulty ?? 'standard') === 'standard';
 
 function capJudge(s: GameState, b?: Pick<Battle, 'units' | 'events'>): Judge {

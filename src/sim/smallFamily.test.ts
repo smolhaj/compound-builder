@@ -168,6 +168,31 @@ describe('dragged to cover once (Standard, docs/review/HAMLET_HAZARD.md)', () =>
     expect(h.personState[4].needs.died).not.toBeNull();
     expect(h.personState[4].needs.dragged).toBeUndefined();
   });
+  describe('a clinic and a medic: the second chance', () => {
+    const clinic = (g: GameState, medic = true) => {
+      g.structures.push({ id: 'sc', kind: 'clinic', x: 0, z: 0, rot: 0, stage: 99, done: 0, supplied: true, finishedAt: 0 } as never);
+      g.people.forEach(p => { p.skills = { ...p.skills, medic: 0 }; });
+      g.people[0].skills.medic = medic ? 4 : 0;
+    };
+    it('a man dragged a year ago is dragged again with a clinic and a medic, not twice in a year', () => {
+      const g = big('standard'); clinic(g);
+      g.clock.t = 400; g.personState[3].needs.dragged = 10;
+      applyCasualties(g, one(g, 3));
+      expect(g.personState[3].needs.died).toBeNull();
+      expect(g.personState[3].needs.dragged).toBe(400);
+      g.clock.t = 500;
+      applyCasualties(g, one(g, 3));
+      expect(g.personState[3].needs.died).not.toBeNull();
+    });
+    it('without the medic, without the clinic, or on Hardcore the second time stands', () => {
+      const a = big('standard'); clinic(a, false); a.clock.t = 400; a.personState[3].needs.dragged = 10;
+      applyCasualties(a, one(a, 3)); expect(a.personState[3].needs.died).not.toBeNull();
+      const b = big('standard'); b.people.forEach(p => { p.skills = { ...p.skills, medic: 4 }; }); b.clock.t = 400; b.personState[3].needs.dragged = 10;
+      applyCasualties(b, one(b, 3)); expect(b.personState[3].needs.died).not.toBeNull();
+      const h = big('hardcore'); clinic(h); h.clock.t = 400;
+      applyCasualties(h, one(h, 3)); expect(h.personState[3].needs.died).not.toBeNull();
+    });
+  });
   it('a captive is not a death: the drag is not spent on being taken', () => {
     const g = big('standard');
     const b = { units: [{ id: 'h_0', side: 'home', personId: g.people[5].id }], events: [{ kind: 'taken', unit: 'h_0', t: 1 }] } as unknown as Battle;
