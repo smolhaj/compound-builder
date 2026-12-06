@@ -144,10 +144,10 @@ describe('the weekly ask', () => {
 });
 
 describe('save', () => {
-  it('v131 saves load: the seasonal "last" map is optional', () => {
+  it('v132 saves load: the seasonal "last" map is optional', () => {
     const g = world(); delete seasonalOf(g).last;
-    const m = migrate({ ...JSON.parse(JSON.stringify(g)), version: 131 } as never) as { version: number };
-    expect(m.version).toBe(SAVE_VERSION); expect(SAVE_VERSION).toBeGreaterThanOrEqual(132);
+    const m = migrate({ ...JSON.parse(JSON.stringify(g)), version: 132 } as never) as { version: number };
+    expect(m.version).toBe(SAVE_VERSION); expect(SAVE_VERSION).toBeGreaterThanOrEqual(133);
   });
 });
 

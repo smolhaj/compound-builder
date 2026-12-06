@@ -331,7 +331,6 @@ Letters open panels only in the Diorama camera and not while a tool is armed or 
 | Tab | Bring back the last drawer (or close the open one). |
 | Space | Pause or play the clock (Diorama camera, when no button has focus). |
 | M | Open or close the Shop and money. |
-| Shift+M | Mute or unmute all sound (the Menu has the volume, ambience and effects sliders). Sound starts after your first click. |
 | V | Cycle the building view: Walls, Cutaway, X-ray. |
 | U | Underground view: see-through ground, bunker rooms cut open. |
 | H | Hide or show the panels to see the whole map. The Walk, Fly and Tour cameras fold the panels away when you enter (the goal card shrinks to a chip); H brings them back, and leaving the camera puts back whatever was open. |
@@ -363,7 +362,7 @@ Letters open panels only in the Diorama camera and not while a tool is armed or 
 
 ### Settings and saving
 
-- **Menu (the button at the right end of the top bar):** Compound board, Field Guide, Shop and money, New game, a Save block (Save now, when the game last saved, **Save / Load slots**, Export and Import), and the settings **Layout** (the new layout or Classic; Alt+L switches), **UI size** (a slider that scales the bars and the drawer) and **Sound** (a mute box and sliders for volume, ambience and effects; Shift+M mutes). The sound is all made in the browser: wind, rain, birds by day, crickets at night, a fire's crackle, soft button clicks, a low warning tone when a wave is near, a siren when raiders reach the gate, and far-off gunfire in the raid scene. It starts after your first click and goes quiet when the tab is hidden. Settings are remembered on this device.
+- **Menu (the button at the right end of the top bar):** Compound board, Field Guide, Shop and money, New game, a Save block (Save now, when the game last saved, **Save / Load slots**, Export and Import), and the settings **Layout** (the new layout or Classic; Alt+L switches), **UI size** (a slider that scales the bars and the drawer). Settings are remembered on this device.
 - **View box:** weather look, graphics quality, the **Diorama look** (a tilt-shift blur at the top and bottom of the picture; High graphics only), the frame-rate cap (60, 30 or none), an **FPS** readout with frame time and draw calls, and the **Hit cinematic** switch (plays or skips the short film when a disaster hits; any key or click also skips it).
 - **Colors (View box):** **Colors: color-blind safe** swaps the red, amber and green status colors for light blue, yellow and orange, which stay apart under red-green and blue-yellow color blindness. It changes the status chips and warnings, the Lanes and Fire overlays (their legends change wording to match) and the raid status dots, where wounded and down also get their own shapes. The standard colors are the default; the choice is remembered on this device.
 - **Raid scenes:** **Raid blood** can be set to left out (Restrained): the fall and the grief stay. **Raid names** puts each defender's first name over their head, and **status dots** add a small mark beside it (green fine, amber wounded, red down, cross dead, gray held).
@@ -1564,6 +1563,14 @@ When the warning signs are up and you hold $15,000 or more, the What-to-do card 
 | Electrical and solar | 240 days without practice | 0.35 |
 | Leadership | 360 days without practice | 0.15 |
 <!-- /gen:skills -->
+
+### Hands for the job
+
+Some pieces want a trained hand: a log house or palisade wants a log builder (Carpentry 4), a stone house or wall a mason (Carpentry 5), an adobe house and a poured wall Carpentry 4, and a steel wall or container house a welder (Mechanics 4). If the best hand on the place is short, the family works that piece at 20 percent less pace for every level short (never under 40 percent) and learns as it goes, so the pace comes back with practice. Nothing is ever blocked. A hired crew brings its own hands and is never slowed. The Projects tab says who is missing and what the pace is.
+
+### The wood-gas unit
+
+A finished generator shed can be fitted with a wood-gas unit ($1,400, 6 hardware, 4 pipe) by someone with Mechanics 4. While a Mechanics 4 hand is on the place the generator burns firewood first (a face cord gives about 120 kWh) and only then touches the fuel cans, so power is not tied to the fuel track. It draws the same woodpile as the stove: on a cold night the wood is for heat first, and the generator shed's panel in Projects says when the unit is idle for want of a mechanic.
 
 ### Courses
 

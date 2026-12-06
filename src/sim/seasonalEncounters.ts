@@ -59,7 +59,7 @@ export interface SeasonalState {
   chains: ChainEntry[];
   /** How many of each kind have come (the variety harness and the chronicle read it). */
   seen: Partial<Record<SeasonalId, number>>;
-  /** The day each kind last came (rolled cards only): a kind that came lately is rolled far less often, so a year of peace shows variety. Save v132; absent: none yet. */
+  /** The day each kind last came (rolled cards only): a kind that came lately is rolled far less often, so a year of peace shows variety. Save v133; absent: none yet. */
   last?: Partial<Record<SeasonalId, number>>;
 }
 

@@ -113,8 +113,10 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   129: s => ({ ...s, version: 130 }),
   // 130 to 131: optional Needs.dragged (the day the others dragged a person out of a fight that would have killed them, Standard, sim/smallFamily.ts) and optional Recover.lostSeen (sim/recovery.ts): absent means never / read once; nothing to back-fill
   130: s => ({ ...s, version: 131 }),
-  // 131 to 132: optional SeasonalState.last (the day each seasonal card kind last came, sim/seasonalEncounters.ts): absent means none yet; nothing to back-fill
+  // 131 to 132: optional utilities.woodgas / woodKwh (sim/woodgas.ts, the wood-gas unit on the generator); absent means none; nothing to back-fill
   131: s => ({ ...s, version: 132 }),
+  // 132 to 133: optional SeasonalState.last (the day each seasonal card kind last came, sim/seasonalEncounters.ts): absent means none yet; nothing to back-fill
+  132: s => ({ ...s, version: 133 }),
   97: s => ({ ...s, version: 98 }),
   // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
   95: s => ({ ...s, version: 96 }),
