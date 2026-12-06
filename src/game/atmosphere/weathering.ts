@@ -74,11 +74,21 @@ const FRAG = /* glsl */`
     vec3 wC = diffuseColor.rgb;
     float wLum = dot( wC, vec3( 0.2126, 0.7152, 0.0722 ) );
     // boards (lap ≈ 0.03 tall, ≈ 0.5 long): the unit of graying and of repairs
+#ifdef WEAR_VBOARD
+    // vertical boards (board-and-batten, 1/16 u wide, running the full wall height): graying is per column, with a stagger on repairs
+    vec2 wBoard = vec2( floor( wAlong * 16.0 ), floor( wLy / 0.6 ) * 0.5 );
+#else
     vec2 wBoard = vec2( floor( wAlong * 2.0 + floor( wLy / 0.03 ) * 0.37 ), floor( wLy / 0.03 ) );
+#endif
     float wFresh = step( wearHash( wBoard + 0.7 ), wPatch );
 #ifdef WEAR_WOOD
     float wG = clamp( wGray * ( 0.72 + 0.5 * wearHash( wBoard + 3.1 ) ), 0.0, 1.0 ) * ( 1.0 - wFresh );
+#ifdef WEAR_VBOARD
+    vec3 wSilver = vec3( 0.30, 0.265, 0.23 ) * ( 0.78 + 0.44 * wearNoise( vec2( wAlong * 150.0, wLy * 9.0 ) ) );   // grain runs up the board
+    wG *= 0.7 * ( 0.55 + 0.45 * smoothstep( 0.0, 1.0, wearNoise( vec2( wAlong * 16.0, wLy * 1.4 ) ) + wLy * 0.2 ) );   // weather bites each board unevenly; a red barn fades toward silver, it does not turn slate
+#else
     vec3 wSilver = vec3( 0.25, 0.245, 0.23 ) * ( 0.78 + 0.44 * wearNoise( vec2( wAlong * 30.0, wLy * 120.0 ) ) );
+#endif
     wC = mix( wC, mix( vec3( wLum ), wSilver, 0.75 ), wG * 0.88 );
     wC = mix( wC, wC * vec3( 1.18, 1.06, 0.86 ), wFresh * 0.7 );
     roughnessFactor = mix( roughnessFactor, 0.96, wG * 0.6 );
@@ -109,6 +119,19 @@ const FRAG = /* glsl */`
       float wBlot = smoothstep( 0.66 - wRust * 0.22, 0.8 - wRust * 0.22, wBl );
       float wR = clamp( ( wStreak * 0.95 + wBlot ) * smoothstep( 0.02, 0.4, wRust ), 0.0, 1.0 ) * ( 0.35 + 0.65 * wRust );
       vec3 wRustC = mix( vec3( 0.13, 0.04, 0.012 ), vec3( 0.36, 0.12, 0.03 ), wearNoise( wP.xz * 37.0 + wP.y * 19.0 ) );
+#ifdef WEAR_PANELS
+      {
+        // standing-seam sheets run down the slope, three ribs wide: each is its own batch of paint and its own age (a replaced sheet is brighter)
+        float wPan = floor( wAlong / 0.21 );
+        float wPh = wearHash( vec2( wPan, 3.7 ) );
+        wC *= 0.82 + 0.32 * wPh;
+        wC *= 0.9 + 0.2 * wearNoise( wP.xz * 2.3 + wP.y * 0.7 );                                   // sun-bleached and dirty areas run across the sheets
+        wC = mix( wC, wC * vec3( 1.06, 0.98, 0.9 ), step( 0.86, wPh ) * 0.8 );
+        float wSheetLap = floor( ( wP.y + wP.x * 0.0 ) / 0.31 );
+        wC *= 0.96 + 0.07 * wearHash( vec2( wPan, wSheetLap + 11.0 ) );
+        roughnessFactor = mix( roughnessFactor, 0.35, step( 0.9, wPh ) * 0.5 );
+      }
+#endif
 #ifdef WEAR_METAL
       wC = mix( wC, vec3( wLum ) * 0.82, smoothstep( 0.0, 0.5, wRust ) * 0.55 );     // the zinc goes dull gray
 #endif
@@ -199,7 +222,8 @@ const _patched = new WeakSet<THREE.Material>();
 export function patchWear(m: THREE.MeshStandardMaterial, cls: WearClass): void {
   if (_patched.has(m)) return;
   _patched.add(m);
-  m.defines = { ...(m.defines ?? {}), WEAR: '', [`WEAR_${cls.toUpperCase()}`]: '' };
+  const vb = m.name === 'kit_board_batten', pn = m.name.startsWith('kit_metal_roof');
+  m.defines = { ...(m.defines ?? {}), WEAR: '', [`WEAR_${cls.toUpperCase()}`]: '', ...(vb ? { WEAR_VBOARD: '' } : {}), ...(pn ? { WEAR_PANELS: '' } : {}) };
   const prev = m.onBeforeCompile;
   m.onBeforeCompile = (sh, r) => {
     prev?.call(m, sh, r);
@@ -211,7 +235,7 @@ export function patchWear(m: THREE.MeshStandardMaterial, cls: WearClass): void {
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + FRAG + FRAG_DETAIL);
     sh.uniforms.uBd = BLDG.uBd;
   };
-  m.customProgramCacheKey = () => `wear:${cls}`;
+  m.customProgramCacheKey = () => `wear:${cls}${vb ? ':v' : ''}${pn ? ':p' : ''}`;
 }
 
 /** The winter roof's snow slabs: their top face drops toward the roof as the snow thins (`aLift`: the slab's up times its depth, w = 1 on the top face; `uIce.x` the snow). */

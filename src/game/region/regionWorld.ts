@@ -93,6 +93,8 @@ export interface RegionWorld {
   scrub?: 'desert';
   /** Understory shrubs and ferns in the timber (density 0–1) — they share the sage field's draw call; `sagePalette` gives their colors. */
   understory?: number;
+  /** The understory is leafy thickets that turn and drop in the fall (blueberry, alder), not evergreen (laurel, salal). */
+  understoryDecid?: boolean;
   willow: number;
   /** Loose rocks and ledges on the parcel: how many (a 40 gets ~ count × 40) and their color. */
   rocks: { count: number; color: number; size: [number, number]; flat: number };
@@ -176,7 +178,7 @@ export const REGION_WORLD: Record<RegionId, RegionWorld> = {
       palettes: { conifer: SPRUCE, oval: BIRCH },
     },
     sage: 0, willow: 1,
-    understory: 0.5, sagePalette: [0x3a5a30, 0x2f4a2a, 0x4a6638, 0x42603a, 0x56703e],      // blueberry, Labrador tea, bracken
+    understory: 0.5, understoryDecid: true, sagePalette: [0x3a5a30, 0x2f4a2a, 0x4a6638, 0x42603a, 0x56703e],      // blueberry, Labrador tea, bracken
     rocks: { count: 16, color: 0x7c7a74, size: [0.12, 0.5], flat: 0.85 },           // granite erratics
     road: 'gravel', fence: 'wire',
   },

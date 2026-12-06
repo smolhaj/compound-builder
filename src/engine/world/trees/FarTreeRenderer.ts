@@ -66,7 +66,7 @@ export function speciesMix(kind: RegionKind): Array<[TreeSpecies, number]> {
 }
 
 /** [near, far] geometry per species, vertex-colored (leaves white: the instance color tints them). */
-function speciesGeos(): Record<TreeSpecies, [THREE.BufferGeometry, THREE.BufferGeometry]> {
+export function speciesGeos(): Record<TreeSpecies, [THREE.BufferGeometry, THREE.BufferGeometry]> {
   const paint = (g: THREE.BufferGeometry, c: THREE.Color): THREE.BufferGeometry => {
     const n = g.getAttribute('position').count;
     const a = new Float32Array(n * 3);
@@ -95,10 +95,12 @@ function speciesGeos(): Record<TreeSpecies, [THREE.BufferGeometry, THREE.BufferG
     // western red cedar: broad drooping skirt, conical
     cedar: [m([trunk(0.05, 0.16, 4), cone(0.34, 0.6, 0.1, 7), cone(0.22, 0.5, 0.5, 6)]), m([cone(0.32, 0.95, 0.06, 5)])],
     // loblolly / ponderosa: tall clear trunk, a rounded open crown in the top third
-    pine: [m([trunk(0.04, 0.78, 5), blob(1, 0.27, 0.17, 0.27, 0.86), blob(0, 0.17, 0.11, 0.17, 0.72, 0.12, -0.05)]),
-      m([trunk(0.04, 0.72, 3), blob(0, 0.28, 0.17, 0.28, 0.85)])],
+    // (a rounded, deep crown over a bare lower bole: the old flat disc on a long stalk read as an umbrella or a floating pancake on a far slope)
+    pine: [m([trunk(0.04, 0.55, 5), blob(1, 0.21, 0.3, 0.21, 0.78), blob(0, 0.2, 0.17, 0.2, 0.55, 0.06, -0.03), blob(0, 0.13, 0.12, 0.13, 1.0, -0.02, 0.02)]),
+      m([trunk(0.04, 0.5, 3), blob(0, 0.23, 0.34, 0.23, 0.74)])],
     // oak / maple / sycamore / cottonwood: short bole, round crown
-    broad: [m([trunk(0.05, 0.36, 4), blob(1)]), m([blob(0)])],
+    // (the far shell keeps a short bole too: a crown alone hung a yard or two above a far slope like a floating pancake, and rounder than it is wide-flat)
+    broad: [m([trunk(0.05, 0.36, 4), blob(1, 0.4, 0.38, 0.4, 0.66)]), m([trunk(0.05, 0.38, 3), blob(0, 0.4, 0.38, 0.4, 0.66)])],
     // live oak: low, very wide, flat-topped spreading crown on a short thick trunk
     // (a stout bole to ~⅓ of the height, then a broad domed crown of several
     // lobes — Lyceum Circle / Oak Alley — never a flat mat on the grass)
@@ -114,7 +116,7 @@ function speciesGeos(): Record<TreeSpecies, [THREE.BufferGeometry, THREE.BufferG
     // chaparral shrub (manzanita / chamise / scrub oak): a low dome
     shrub: [m([blob(0, 0.45, 0.3, 0.45, 0.28)]), m([blob(0, 0.45, 0.3, 0.45, 0.28)])],
     // Lombardy poplar (farm windbreak rows in the intermountain West): a tall narrow column
-    poplar: [m([trunk(0.03, 0.2, 4), blob(1, 0.12, 0.42, 0.12, 0.56)]), m([blob(0, 0.12, 0.44, 0.12, 0.54)])],
+    poplar: [m([trunk(0.03, 0.2, 4), blob(1, 0.12, 0.42, 0.12, 0.56)]), m([trunk(0.03, 0.2, 3), blob(0, 0.12, 0.44, 0.12, 0.54)])],
     // black spruce / balsam fir: a narrow spire, short branches to the ground
     spruce: [m([trunk(0.03, 0.12, 4), cone(0.15, 0.62, 0.06, 6), cone(0.11, 0.46, 0.42, 6)]), m([cone(0.15, 0.95, 0.05, 4)])],
     // one-seed juniper / pinyon: a low, ragged, rounded crown on a short twisted trunk
@@ -126,7 +128,7 @@ function speciesGeos(): Record<TreeSpecies, [THREE.BufferGeometry, THREE.BufferG
 const SPECIES_SHAPE: Record<TreeSpecies, { h: number; w: number; col: number }> = {
   fir: { h: 1.2, w: 0.9, col: 0x2c4a30 },
   cedar: { h: 1.1, w: 1.05, col: 0x2f4c34 },
-  pine: { h: 1.45, w: 1.0, col: 0x3c5832 },
+  pine: { h: 1.4, w: 0.95, col: 0x40603a },
   broad: { h: 1.0, w: 1.05, col: 0x3f6430 },
   liveoak: { h: 0.85, w: 1.25, col: 0x3c4a2c },
   cypress: { h: 1.25, w: 0.85, col: 0x4a5e38 },
