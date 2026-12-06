@@ -29,7 +29,7 @@ export interface FireSource {
 /** Intensity of the fire's flicker light (pure): a burning building's strength 0-1 and how dark it is 0-1. */
 export function fireLightIntensity(strength: number, dark: number): number {
   const s = Math.max(0, Math.min(1, strength)), d = Math.max(0, Math.min(1, dark));
-  return 45 * s * Math.pow(d, 1.2);
+  return 30 * s * Math.pow(d, 1.2);
 }
 
 let _sprite: THREE.Texture | null = null;
