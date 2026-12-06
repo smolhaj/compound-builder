@@ -105,6 +105,7 @@ import { peaceDay } from './peaceProjects';
 import { erasDay } from './eras';
 import { landMarketDay } from './land';
 import { landClosingDay } from './landDeals';
+import { neighborSaleDay } from './neighborSale';
 import { effectsDay } from './effects';
 import { mulberry32 } from './rng';
 import { weeklyDay } from './weekAsk';
@@ -251,6 +252,7 @@ function subStep(s: GameState): void {
     }
     landMarketDay(s, dayIndex(s.clock.t));
     landClosingDay(s);
+    for (const line of neighborSaleDay(s)) log(s, line);   // a struggling neighbor offers to sell their place: one card (sim/neighborSale.ts)
     siteJobsDay(s);
     for (const line of paperworkDay(s)) log(s, line);
     rentalDay(s);
