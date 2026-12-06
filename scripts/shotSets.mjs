@@ -899,3 +899,59 @@ SETS.roadbed = [
   { name: 'county-road-aerial', time: 11, season: 'summer', cam: aerial, setup: "const z = cb.world.access.gate.z, x = cb.world.county.x(z); cb.cam.target.set(x - 4, 0, z); cb.cam.yaw = 1.2; cb.cam.pitch = 0.5; cb.cam.radius = 24;" },
   { name: 'camp-eye', time: 10, season: 'summer', cam: street, setup: "const c = cb.world.camp; cb.cam.target.set(c.x, 0, c.z); cb.cam.yaw = 0.7; cb.cam.pitch = 0.14; cb.cam.radius = 3.6;" },
 ];
+
+/**
+ * Graphics pass for buildings, materials and props (gfx-build): a mixed farmstead round the camp, finished and aged ~12 years,
+ * then each type from eye level with a figure for scale, from above, at night, and in a burnt / scorched / wall-breached state.
+ *   node scripts/shots.mjs gfxbuild --out /tmp/x --quality high [--only barn]
+ */
+const farm = `{ if (!window.__gb) { window.__gb = {};
+  const G = cb.game, W = cb.world, c = W.camp;
+  const plan = [['log_house', -9, -6, 0], ['timber_cabin', 1, -8, 0], ['barn', 11, -3, 1], ['workshop', 6, 7, 3], ['cottage', -9, 5, 0], ['stone_house', -1, 10, 2], ['metal_garage', 15, 8, 0], ['chicken_coop', 1.5, 3.5, 0], ['garden', -3, 3, 0]];
+  for (const [kind, dx, dz, rot] of plan) {
+    const sp = cb.tool.findSpot(kind, c.x + dx, c.z + dz, rot, 12);
+    if (!sp) continue;
+    G.getState().plan(kind, sp[0], sp[1], rot);
+    window.__gb[kind] = G.getState().game.structures.at(-1);
+  }
+  G.setState(s => { const g = structuredClone(s.game); g.clock.t = 12 * 365 + 150.45; g.clock.ticks = Math.round(g.clock.t / (0.25 / 24)); for (const st of g.structures) { st.stage = 5; st.done = 0; st.finishedAt = 0; } return { game: g }; });
+} }`;
+const at2 = (kind, r, pitch, yaw) => `{ const b = window.__gb['${kind}']; if (b) { cb.cam.target.set(b.x, 0, b.z); cb.cam.radius = ${r}; cb.cam.pitch = ${pitch}; cb.cam.yaw = b.rot * Math.PI / 2 + ${yaw}; } }`;
+const at3 = (kind, d, y, r, pitch, yaw) => `{ const b = window.__gb['${kind}']; if (b) { const th = b.rot * Math.PI / 2; cb.cam.target.set(b.x + Math.sin(th) * ${d}, ${y}, b.z + Math.cos(th) * ${d}); cb.cam.radius = ${r}; cb.cam.pitch = ${pitch}; cb.cam.yaw = th + ${yaw}; } }`;
+const gbAerial = `{ const c = cb.world.camp; cb.cam.target.set(c.x + 2, 0, c.z + 2); cb.cam.radius = 30; cb.cam.pitch = 0.6; cb.cam.yaw = 0.5; }`;
+// stand a figure beside a building and put the eye 2.6 units back, looking at it
+const gbEye = (kind, back = 3.4, side = 1.0, fx = 0.8, fz = 0.4) => `{ const b = window.__gb['${kind}']; if (b) { const w = cb.world;
+  const th = b.rot * Math.PI / 2, sx = Math.sin(th), cz = Math.cos(th);
+  const front = (d, s) => [b.x + sx * d + cz * s, b.z + cz * d - sx * s];
+  const [px, pz] = w.openSpotNear(...front(${fz} + 2.6, ${fx}), 0.4); w.qaFigure(px, pz);
+  const [ex, ez] = w.openSpotNear(...front(${back} + 2.6, -${side}), 0.4); cb.cam.placeEye(ex, ez, b.x, b.z, 0.3); } }`;
+const gbFire = `{ const G = cb.game; if (!window.__gbfire) { window.__gbfire = 1; const b = window.__gb['log_house'], q = window.__gb['cottage'], m = window.__gb['workshop'];
+  G.setState(s => { const g = structuredClone(s.game); g.raidFires = [{ id: 'f1', structure: b.id, x: b.x, z: b.z, intensity: 0.75, day: 0 }];
+    g.raidDamage = [{ id: 'd1', kind: 'scorch', x: q.x, z: q.z + 1.6, face: 0, w: 1.4, structure: q.id, day: 0, hours: 6, done: 0, supplied: true, bill: {}, what: 'cottage' },
+      { id: 'd2', kind: 'pocks', x: q.x - 1.2, z: q.z + 1.6, face: 0, w: 1.0, structure: q.id, day: 0, hours: 6, done: 0, supplied: true, bill: {}, what: 'cottage' },
+      { id: 'd3', kind: 'burn', x: m.x + 2.6, z: m.z - 2.2, day: 0, hours: 6, done: 0, supplied: true, bill: {}, what: 'shed' },
+      { id: 'd4', kind: 'rubble', x: m.x + 4.2, z: m.z + 0.5, day: 0, hours: 6, done: 0, supplied: true, bill: {}, what: 'wall' }]; return { game: g }; }); } }`;
+SETS.gfxbuild = [
+  { name: 'farmstead-aerial-day', time: 11, season: 'summer', setup: farm + gbAerial, cam: D, frames: 20 },
+  { name: 'barn-eye-day', time: 15, season: 'summer', setup: farm + gbEye('barn'), cam: D, frames: 14 },
+  { name: 'barn-3q-aerial', time: 10, season: 'summer', setup: farm + at2('barn', 8, 0.5, 0.7), cam: D, frames: 14 },
+  { name: 'workshop-eye-day', time: 12, season: 'summer', setup: farm + gbEye('workshop', 3.0), cam: D, frames: 14 },
+  { name: 'log-house-eye-day', time: 15, season: 'summer', setup: farm + gbEye('log_house', 3.2), cam: D, frames: 14 },
+  { name: 'cottage-eye-day', time: 14, season: 'summer', setup: farm + gbEye('cottage', 3.0), cam: D, frames: 14 },
+  { name: 'stone-house-eye-day', time: 16, season: 'summer', setup: farm + gbEye('stone_house', 3.4), cam: D, frames: 14 },
+  { name: 'metal-garage-eye', time: 13, season: 'summer', setup: farm + gbEye('metal_garage', 3.4), cam: D, frames: 14 },
+  { name: 'porch-deck-close', time: 15, season: 'summer', setup: farm + at3('log_house', 1.9, 0.3, 1.5, 0.3, 0.45), cam: D, frames: 14 },
+  { name: 'barn-door-close', time: 14, season: 'summer', setup: farm + at3('barn', 1.5, 0.3, 1.7, 0.12, 0.35), cam: D, frames: 14 },
+  { name: 'farmstead-night', time: 21.5, season: 'summer', setup: farm + gbAerial, cam: D, frames: 20 },
+  { name: 'log-house-eye-night', time: 21.5, season: 'summer', setup: farm + gbEye('log_house', 3.2), cam: D, frames: 14 },
+  { name: 'cottage-eye-night', time: 21.3, season: 'summer', setup: farm + gbEye('cottage', 3.0), cam: D, frames: 14 },
+  { name: 'burning-log-house-day', time: 14, season: 'summer', setup: farm + gbFire + at2('log_house', 6, 0.35, 0.5), cam: D, frames: 16 },
+  { name: 'burning-log-house-night', time: 22, season: 'summer', setup: farm + gbFire + at2('log_house', 6, 0.35, 0.5), cam: D, frames: 16 },
+  { name: 'scorched-cottage-wall', time: 14, season: 'summer', setup: farm + gbFire + at2('cottage', 3.2, 0.25, 0.0), cam: D, frames: 14 },
+  { name: 'burn-scar-and-rubble', time: 14, season: 'summer', setup: farm + gbFire + at2('workshop', 8, 0.55, 2.2), cam: D, frames: 14 },
+];
+SETS.gfxwalls = [
+  { name: 'wall-gate-eye', time: 10, season: 'summer', setup: SETS.perimeter[1].setup, cam: D, frames: 14 },
+  { name: 'walled-compound-aerial', time: 11, season: 'summer', setup: SETS.perimeter[0].setup, cam: D, frames: 20 },
+  { name: 'palisade-inside', time: 15, season: 'fall', setup: SETS.perimeter[4].setup, cam: D, frames: 14 },
+];

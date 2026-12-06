@@ -456,7 +456,7 @@ function sheepBarn(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Grou
   const W = def.cellsX * CELL, D = def.cellsZ * CELL;
   const { group } = buildGabled({
     W, D, floor: 0.03, wallH: 0.5, wallT: 0.022, rise: 0.4, eave: 0.07, gableOver: 0.06, porch: 0,
-    foundation: 'fieldstone', floorMat: 'earth', outer: 'board_batten', inner: null, roof: 'metal_roof', trim: 'trim',
+    foundation: 'fieldstone', floorMat: 'packed_earth', outer: 'board_batten', inner: null, roof: 'metal_roof', trim: 'trim',
     front: [{ kind: 'bay', at: 0, w: 0.5, h: 0.4 }],
     left: [{ kind: 'window', at: -0.5, w: 0.1, h: 0.1, sill: 0.25 }, { kind: 'window', at: 0.5, w: 0.1, h: 0.1, sill: 0.25 }],
     right: [{ kind: 'window', at: -0.5, w: 0.1, h: 0.1, sill: 0.25 }, { kind: 'arch', at: 0.4, w: 0.3 }],
