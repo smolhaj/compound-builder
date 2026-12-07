@@ -352,6 +352,7 @@ export function Hud() {
     {!g.tool && g.stakedNote && <div style={{ borderTop: `1px solid ${LINE}`, marginTop: 6, paddingTop: 6 }}><Note tone="good">{g.stakedNote}</Note></div>}
     {g.tool && <div style={{ borderTop: `1px solid ${LINE}`, marginTop: 6, paddingTop: 6 }}>
       <Note tone={g.toolProblem ? 'warn' : undefined}>{toolText}</Note>
+      {!g.toolProblem && g.toolGround && <Note tone={g.toolGround.kind === 'good' ? 'good' : undefined}>{g.toolGround.text}</Note>}
     </div>}
   </>;
 

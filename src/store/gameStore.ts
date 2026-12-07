@@ -155,6 +155,8 @@ export interface GameStore {
   setPlanOpen: (on: boolean) => void;
   /** Placement feedback for the HUD (null = valid or no tool). */
   toolProblem: string | null;
+  /** How the ground under the placing ghost reads (good, exposed, shaded), shown beside the placement note when nothing refuses the spot. Not saved. */
+  toolGround: { kind: 'good' | 'exposed' | 'shaded'; text: string } | null;
   /** The dome diameter the player picked, per tier (footprint cells across; absent = the tier's default). The wheel, +/- keys and the placing card's slider set it. Not saved. */
   domeCells: Partial<Record<DomeTier, number>>;
   setDomeCells: (tier: DomeTier, cells: number) => void;
@@ -312,6 +314,7 @@ export interface GameStore {
   toggleMark: (t: TreeRef, haulDist: number) => void;
   setTool: (kind: string | null) => void;
   setToolProblem: (t: string | null) => void;
+  setToolGround: (t: { kind: 'good' | 'exposed' | 'shaded'; text: string } | null) => void;
   flashStaked: (text: string) => void;
   select: (id: string | null) => void;
   /** Ask the HUD to open a right-hand tab (and, for Supplies, its Stores / Farm sub-tab). */
@@ -415,6 +418,7 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
   planOpen: false,
   setPlanOpen: (planOpen) => set({ planOpen }),
   toolProblem: null,
+  toolGround: null,
   domeCells: {},
   setDomeCells: (tier, cells) => set(st => ({ domeCells: { ...st.domeCells, [tier]: clampCells(tier, cells) } })),
   domeSite: null,
@@ -455,7 +459,7 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     if (c?.phase !== 'prompt' || !g.gate.pending) return;
     const stance = c.stance ?? defaultStance(g.gate.pending.stances, postureOf(g));
     const st = stageRaid(g, stance, undefined, c.orders, c.scoutPlan);
-    set({ tool: null, toolProblem: null, shopOpen: false, selected: null, cutscene: { ...c, phase: 'playing', stance, ...fromRaid(st), offer: null, changed: false } });
+    set({ tool: null, toolProblem: null, toolGround: null, shopOpen: false, selected: null, cutscene: { ...c, phase: 'playing', stance, ...fromRaid(st), offer: null, changed: false } });
   },
   setRaidOrder: (order) => {
     const c = get().cutscene, g = get().game;
@@ -821,8 +825,9 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     const changed = isMarked(g, t.id) ? unmarkTree(g, t.id) : markTree(g, t, haulDist) !== null;
     if (changed) set({ game: g });
   },
-  setTool: (tool) => { if (!locked()) set({ tool, toolProblem: null, domeSite: null, bunkerSite: null, spendAsk: null, ...(tool ? { stakedNote: null } : {}) }); },
+  setTool: (tool) => { if (!locked()) set({ tool, toolProblem: null, toolGround: null, domeSite: null, bunkerSite: null, spendAsk: null, ...(tool ? { stakedNote: null } : {}) }); },
   setToolProblem: (toolProblem) => set({ toolProblem }),
+  setToolGround: (toolGround) => set({ toolGround }),
   flashStaked: (text) => {
     set({ stakedNote: text });
     setTimeout(() => { if (useGameStore.getState().stakedNote === text) useGameStore.setState({ stakedNote: null }); }, 9000);
