@@ -436,6 +436,14 @@ Some pieces want a trained hand: a log house or palisade wants a log builder (Ca
 
 A finished generator shed can be fitted with a wood-gas unit ($1,400, 6 hardware, 4 pipe) by someone with Mechanics 4. While a Mechanics 4 hand is on the place the generator burns firewood first (a face cord gives about 120 kWh) and only then touches the fuel cans, so power is not tied to the fuel track. It draws the same woodpile as the stove: on a cold night the wood is for heat first, and the generator shed's panel in Projects says when the unit is idle for want of a mechanic.
 
+### Hands to run a building
+
+Four finished buildings give their full effect only with a trained hand on the place: the medical bay (the clinic, a bunker's medical room or a fitted clinic suite) wants a medic (Medicine 3), the forge a smith (Mechanics 3), the sawmill a sawyer (Mechanics 3) and the grain mill house a miller (Mechanics 2). Nobody has to be named a smith or a miller: it is the best Mechanics or Medicine among the grown people at home. For every level the best hand is short, the building gives 20 percent less of what it does, never below 40 percent, and nothing is switched off: an untended sawmill still saws, a little slower, and an untended forge still mends. Every hour at the forge, the saw or the stones is practice, so the effect comes back as the family learns. A joiner, a neighbor who moves in or a grown child with the skill counts. The building's panel in Projects says plainly who is missing and what share it gives. The grain mill house grinds a bucket of wheat into 1.25 sacks with a miller and 0.75 without; the hand mill from the shop needs no miller.
+
+### Trips to town
+
+A county truck brings a big order to the road for the $75 delivery fee. When the truck will not come, somebody goes: if the delivery service has thinned in the collapse, if the order is under $100 of goods and a truck with fuel is at hand, or if you tick "I will fetch it myself" in the Shop. A fetched order has no delivery fee. It costs the family's time (the drive, the counter, loading; a round trip on foot is about three miles an hour), fuel from the tank or the cans, a little wear on the truck, and the usual road risk: a breakdown or a deer can cost a day. The Shop shows what the trip will cost before you order. Orders placed before the run leaves ride the same run and add only a few minutes of handling. The hours come out of the work the family would otherwise do. Orders placed by a caretaker or steward under standing orders are not family trips: their service fee covers the errand.
+
 ### Courses
 
 {{gen:courses}}`,

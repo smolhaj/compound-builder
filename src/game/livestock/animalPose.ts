@@ -12,6 +12,13 @@ function rot(v: V3, a: number, ax: number): V3 {
   return [v[0] * c + v[2] * s, v[1], -v[0] * s + v[2] * c];
 }
 
+/** The lying amount a bone (or the body's sink) follows: the window of the whole 0..1 it moves in, smoothly. */
+export function lieAmt(win: readonly [number, number] | undefined, lie: number): number {
+  if (!win || win[1] <= win[0]) return lie;
+  const t = Math.max(0, Math.min(1, (lie - win[0]) / (win[1] - win[0])));
+  return t * t * (3 - 2 * t);
+}
+
 export function boneAngle(spec: AnimalMaterialSpec, b: number, st: AnimState): number {
   const bo = spec.bones[b];
   if (!bo) return 0;
@@ -24,7 +31,7 @@ export function boneAngle(spec: AnimalMaterialSpec, b: number, st: AnimState): n
   if (bo.pulse) s = Math.sign(s) * Math.pow(Math.abs(s), 9);
   a += (bo.idle ?? 0) * s * (1 - 0.8 * st.gait);
   a += st.graze * (bo.bob ?? 0) * Math.sin(st.time * spec.grazeFreq + st.seed * 7 + (bo.idlePh ?? 0) * 3);
-  if (spec.extra) a += (st.lie ?? 0) * (bo.lie ?? 0) + (st.alert ?? 0) * (bo.alert ?? 0) + (st.wag ?? 0) * (bo.wag?.[0] ?? 0) * Math.sin(st.time * (bo.wag?.[1] ?? 0) + st.seed * 9);
+  if (spec.extra) a += lieAmt(bo.lieWin, st.lie ?? 0) * (bo.lie ?? 0) + (st.alert ?? 0) * (bo.alert ?? 0) + (st.wag ?? 0) * (bo.wag?.[0] ?? 0) * Math.sin(st.time * (bo.wag?.[1] ?? 0) + st.seed * 9);
   return a;
 }
 
@@ -41,7 +48,7 @@ export function posePoint(spec: AnimalMaterialSpec, p: V3, b: number, st: AnimSt
   const r = spec.root, bob = r.hop ? Math.max(0, Math.sin(st.phase)) : Math.abs(Math.sin(st.phase));
   const rpo = spec.rootPose;
   const rp = r.pitch * st.gait * Math.cos(st.phase * (r.hop ? 1 : 2)) + st.graze * (r.grazePitch ?? 0) + (spec.extra ? (st.alert ?? 0) * (rpo?.alertPitch ?? 0) : 0);
-  const drop = st.graze * (rpo?.sitDrop ?? 0) + (spec.extra ? (st.lie ?? 0) * (rpo?.lieDrop ?? 0) : 0);
+  const drop = st.graze * (rpo?.sitDrop ?? 0) + (spec.extra ? lieAmt(rpo?.dropWin, st.lie ?? 0) * (rpo?.lieDrop ?? 0) : 0);
   const d = rot([q[0], q[1] - r.cy, q[2] - r.cz], rp, 0);
   return [d[0], d[1] + r.cy + r.bob * st.gait * bob - drop, d[2] + r.cz];
 }

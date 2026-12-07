@@ -14,6 +14,7 @@ import { guardDay } from './guards';
 import { insiderDay } from './insider';
 import { addWork, canGoOn, isFinished } from './construction';
 import { addCarryWork, atTheRoad, deliverOrders } from './economy';
+import { takeErrand } from './deliveryTrips';
 import { autoOrderParts, stallsDay, wantedNow } from './stalls';
 import { addFixWork, nextFix, siteJobsDay } from './improvements';
 import { addDamageWork, nextDamage } from './raidDamage';
@@ -199,7 +200,9 @@ function subStep(s: GameState): void {
     }
     if (hourly) tire(ps, duty, h, 1);
     if (duty === 'build' || (duty === 'wood' && job !== null && (rates.woodpile <= 0 || i % 2 === 0))) {
-      const rate = buildRate(p) * workFactor(ps.needs) * restFactor(ps) * nightWork(s, h) * heatWorkRate(s, duty);
+      // hours the family owes a run to town (sim/deliveryTrips.ts) come off the work as it is done
+      const away = hrs > 0 ? takeErrand(s, hrs) / hrs : 0;
+      const rate = buildRate(p) * workFactor(ps.needs) * restFactor(ps) * nightWork(s, h) * heatWorkRate(s, duty) * (1 - away);
       const task = duty === 'wood' ? 'forestry' : taskFor('work', canBuild, job !== null, i % 2 === 1);
       ps.task = task;
       ps.target = task === 'build' && !carry ? (target?.id ?? run?.id ?? fit?.building ?? harden?.building ?? fix?.st.id ?? null) : task === 'forestry' && job ? job.id : null;
@@ -224,7 +227,7 @@ function subStep(s: GameState): void {
     }
     ps.task = DUTY_TASK[duty];
     ps.target = null;
-    if (hourly) dutyWork(s, p, ps, duty, choreRate(p) * workFactor(ps.needs) * restFactor(ps) * nightWork(s, h) * heatWorkRate(s, duty), h);
+    if (hourly) dutyWork(s, p, ps, duty, choreRate(p) * workFactor(ps.needs) * restFactor(ps) * nightWork(s, h) * heatWorkRate(s, duty) * (1 - (DUTY[duty].work && duty !== 'watch' ? takeErrand(s, 1) : 0)), h);
   });
   if (hourly) choresStep(s, 1 / 24, split ? awayRates(s, rates) : rates);
   if (split && hourly && h === 10) caretakerWork(s, rates);

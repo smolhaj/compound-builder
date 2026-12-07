@@ -13,8 +13,12 @@ import * as THREE from 'three';
 import { flameSprite, puffSprite } from './fxSprites';
 
 export const MAX_FIRES = 8;
-const N_FLAME = 26, N_EMBER = 12, N_GLOW = 1, N_SMOKE = 24;
-const PER_FIRE = N_FLAME + N_EMBER + N_GLOW;
+const N_FLAME = 26, N_EMBER = 18, N_GLOW = 1, N_WIN = 14, N_CORE = 3, N_SMOKE = 40;
+const PER_FIRE = N_FLAME + N_EMBER + N_GLOW + N_WIN + N_CORE;
+/** Particle kinds: 0 roof flame, 1 ember, 2 ground glow, 3 window lick (flame out of the wall), 4 hot core (soft white-yellow bloom on the roof). */
+export const FIRE_KINDS = { flame: 0, ember: 1, glow: 2, window: 3, core: 4 } as const;
+/** The building's height recovered from a source's `height` (sim/atmosphere/fireSources.ts sets height = h * 0.85 + 0.25). */
+export const buildingHeightOf = (flameHeight: number): number => Math.max(0.1, (flameHeight - 0.25) / 0.85);
 
 export interface FireSource {
   /** World position of the seat of the fire (the roofline of a burning building, the ground of a ruin). */
@@ -68,28 +72,30 @@ const COMMON = /* glsl */`
 const FIRE_VERT = /* glsl */`
   ${COMMON}
   attribute float aKind;
-  varying float vA; varying vec3 vC; varying float vKind; varying float vRot;
+  varying float vA; varying vec3 vC; varying float vKind; varying float vRot; varying float vSeed; varying float vLife;
   void main() {
     int fi = int( aFire + 0.5 );
     vec4 s = uSrc[fi]; vec4 q = uPar[fi];
     float I = q.y, S = q.z;
     vec3 p = s.xyz;
     float size = 0.0; float a = 0.0; vec3 col = vec3( 1.0 );
-    vKind = aKind; vRot = 0.0;
+    vKind = aKind; vRot = 0.0; vSeed = aSeed; vLife = 0.0;
     bool keep = aIdx < uKeep;
+    float bh = max( 0.1, ( q.x - 0.25 ) / 0.85 );   // the building's height (fireSources: height = h * 0.85 + 0.25)
     if ( aKind < 0.5 ) {
-      // flame tongue: rises from the seat, narrows, leans downwind
-      float life = fract( aSeed * 7.31 + uTime * ( 1.1 + 0.7 * h1( aSeed * 3.0 ) ) );
+      // flame tongue, anchored to the roof: it spawns on the roof surface and eaves (a spread over the whole footprint), its base sits ON
+      // the roofline (the sprite is centered, so it is lifted half its own size) and it only grows a flame's length above it, never a floating cone
+      float life = fract( aSeed * 7.31 + uTime * ( 0.9 + 0.9 * h1( aSeed * 3.0 ) ) );
       float ang = aSeed * 6.2831 * 13.0;
-      float rr = sqrt( fract( aSeed * 17.7 ) ) * s.w * ( 1.0 - 0.55 * life );
+      float rr = sqrt( fract( aSeed * 17.7 ) ) * s.w * 1.15;
       p.x += cos( ang ) * rr; p.z += sin( ang ) * rr;
-      float hgt = q.x * ( 0.4 + 1.0 * I );
-      p.y += life * hgt;
-      p.x += sin( uTime * 7.0 + aSeed * 40.0 ) * 0.025 * life * s.w * 4.0 + uWind.x * life * life * hgt * 3.0;
-      p.z += cos( uTime * 6.0 + aSeed * 31.0 ) * 0.025 * life * s.w * 4.0 + uWind.y * life * life * hgt * 3.0;
-      size = s.w * ( 1.15 - 0.75 * life ) * ( 0.7 + 0.7 * I ) * 1.35;
-      a = smoothstep( 0.0, 0.08, life ) * ( 1.0 - smoothstep( 0.5, 1.0, life ) ) * smoothstep( 0.03, 0.3, I ) * 0.5;
-      col = mix( vec3( 1.0, 0.88, 0.45 ), vec3( 1.0, 0.3, 0.05 ), pow( life, 0.7 ) ) * 1.15;
+      float sz = ( s.w * 0.9 + bh * 0.3 ) * ( 0.55 + 0.8 * h1( aSeed * 7.7 ) ) * ( 0.5 + 0.8 * I ) * ( 0.65 + 0.55 * sin( life * 3.1416 ) );
+      p.y += bh * 0.2 * step( 0.05, I ) + sz * 0.42 + life * sz * 0.16;
+      p.xz += uWind * life * sz * 2.5 + vec2( sin( uTime * 6.0 + aSeed * 40.0 ), cos( uTime * 5.3 + aSeed * 31.0 ) ) * 0.02 * s.w * 4.0 * life;
+      size = sz * 1.45;
+      a = smoothstep( 0.0, 0.12, life ) * ( 1.0 - smoothstep( 0.55, 1.0, life ) ) * smoothstep( 0.03, 0.3, I ) * 0.5;
+      col = vec3( 1.0 );
+      vSeed = aSeed; vLife = life;
     } else if ( aKind < 1.5 ) {
       // ember: a bright speck that flies up and downwind, flickering
       float life = fract( aSeed * 5.17 + uTime * ( 0.22 + 0.16 * h1( aSeed * 9.0 ) ) );
@@ -100,9 +106,29 @@ const FIRE_VERT = /* glsl */`
       float rise = ( 0.25 + life * ( q.x * 1.8 + 0.7 ) ) * mix( 0.35, 1.0, smoothstep( 0.1, 0.6, I ) );
       p.y += rise;
       p.xz += uWind * life * life * 14.0 * ( 0.5 + I ) + vec2( sin( uTime * 2.0 + aSeed * 50.0 ), cos( uTime * 1.7 + aSeed * 37.0 ) ) * 0.08 * life;
-      size = 0.022;
+      size = 0.034;
       a = act * ( 1.0 - life ) * smoothstep( 0.0, 0.05, life ) * ( 0.55 + 0.45 * sin( uTime * 18.0 + aSeed * 90.0 ) );
       col = mix( vec3( 1.0, 0.75, 0.3 ), vec3( 1.0, 0.25, 0.04 ), life ) * 1.6;
+    } else if ( aKind > 3.5 ) {
+      // hot core: a soft white-yellow bloom in the middle of the roof (the heart of the fire, lights the smoke's foot)
+      p.y += bh * 0.5 + 0.05 * sin( uTime * 5.0 + aSeed * 20.0 );
+      p.xz += vec2( sin( aSeed * 40.0 ), cos( aSeed * 33.0 ) ) * s.w * 0.5;
+      size = s.w * ( 2.4 + 0.6 * sin( uTime * 8.0 + aSeed * 50.0 ) ) * ( 0.7 + 0.5 * I );
+      a = smoothstep( 0.2, 0.7, I ) * 0.2 * ( 0.8 + 0.2 * sin( uTime * 13.0 + aSeed * 9.0 ) );
+      col = vec3( 1.0, 0.62, 0.2 );
+    } else if ( aKind > 2.5 ) {
+      // window lick: a tongue of flame out of the wall below the eaves, curling up the face of the building
+      float life = fract( aSeed * 3.77 + uTime * ( 0.8 + 0.5 * h1( aSeed * 5.0 ) ) );
+      float ang = aSeed * 6.2831 * 9.0;
+      float wr = s.w * 1.5;
+      p.x += cos( ang ) * ( wr + life * s.w * 0.35 ); p.z += sin( ang ) * ( wr + life * s.w * 0.35 );
+      float wsz = s.w * ( 0.55 + 0.4 * ( 1.0 - life ) ) * ( 0.6 + 0.8 * h1( aSeed * 6.1 ) ) * ( 0.7 + 0.5 * I );
+      p.y += bh * ( -0.22 + 0.55 * fract( aSeed * 11.3 ) ) + wsz * 0.5 + life * wsz * 0.25;
+      vSeed = aSeed; vLife = life;
+      float on = smoothstep( 0.35, 0.8, I ) * step( 0.5, h1( aSeed * 21.0 + floor( uTime * 0.7 + aSeed * 5.0 ) ) );
+      size = wsz * 1.4;
+      a = smoothstep( 0.0, 0.1, life ) * ( 1.0 - smoothstep( 0.5, 1.0, life ) ) * 0.5 * on;
+      col = vec3( 1.0 );
     } else {
       // ground glow: one big soft orange pool of light on the ground round the fire
       p.y = s.y - q.x * 0.45;
@@ -120,18 +146,32 @@ const FIRE_VERT = /* glsl */`
 `;
 
 const FIRE_FRAG = /* glsl */`
-  uniform sampler2D uMap; uniform sampler2D uFlame;
-  varying float vA; varying vec3 vC; varying float vKind; varying float vRot;
+  uniform sampler2D uMap; uniform sampler2D uFlame; uniform float uTime;
+  varying float vA; varying vec3 vC; varying float vKind; varying float vRot; varying float vSeed; varying float vLife;
+  float fh( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
+  float fn( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( fh( i ), fh( i + vec2( 1.0, 0.0 ) ), f.x ), mix( fh( i + vec2( 0.0, 1.0 ) ), fh( i + vec2( 1.0, 1.0 ) ), f.x ), f.y ); }
   void main() {
     vec3 col = vC;
     float t;
-    if ( vKind < 0.5 ) {
-      // a flame tongue: the sprite's own alpha is hottest in the middle, so the core runs white-yellow and the rim stays orange
-      t = texture2D( uFlame, gl_PointCoord ).a;
-      col = mix( col, vec3( 1.0, 0.8, 0.45 ), smoothstep( 0.7, 1.0, t ) * 0.3 );
+    if ( vKind < 0.5 || ( vKind > 2.5 && vKind < 3.5 ) ) {
+      // a flame: the sprite (tip up; point coords run down, so flip) with its outline torn by scrolling noise, so no two tongues match:
+      // the sides sway more toward the tip, the tip licks and flickers on its own clock, each tongue has its own width
+      vec2 uv = vec2( gl_PointCoord.x, 1.0 - gl_PointCoord.y );
+      float v = uv.y, sd = vSeed * 91.0;
+      float n1 = fn( vec2( v * 3.2 - uTime * ( 2.2 + 1.5 * fh( vec2( sd, 1.0 ) ) ), sd ) );
+      float n2 = fn( vec2( v * 8.0 - uTime * 4.1, sd * 1.7 + 5.0 ) );
+      uv.x = 0.5 + ( uv.x - 0.5 ) * ( 0.75 + 0.55 * fh( vec2( sd, 2.0 ) ) ) + ( ( n1 - 0.5 ) * 0.5 + ( n2 - 0.5 ) * 0.2 ) * ( 0.25 + v );
+      uv.y *= 1.0 + ( fn( vec2( uv.x * 5.0 + sd, uTime * 3.0 + sd ) ) - 0.5 ) * 0.35 * v;
+      t = texture2D( uFlame, uv ).a;
+      // heat: hottest low in the middle; white-yellow base -> orange -> dark red at the tip and rim
+      float heat = clamp( t * ( 1.15 - v * 0.9 ) + ( n1 - 0.5 ) * 0.2, 0.0, 1.0 );
+      col = mix( vec3( 0.62, 0.06, 0.01 ), vec3( 1.0, 0.42, 0.05 ), smoothstep( 0.1, 0.55, heat ) );
+      col = mix( col, vec3( 1.0, 0.92, 0.55 ), smoothstep( 0.62, 0.95, heat ) );
+      t = pow( t, 0.8 );
     } else {
       t = texture2D( uMap, gl_PointCoord ).a;
       if ( vKind < 1.5 ) t = t * t;
+      if ( vKind > 3.5 ) t = t * t;
     }
     float a = t * vA;
     if ( a < 0.004 ) discard;
@@ -146,25 +186,31 @@ const SMOKE_VERT = /* glsl */`
     int fi = int( aFire + 0.5 );
     vec4 s = uSrc[fi]; vec4 q = uPar[fi];
     float I = q.y, S = q.z;
-    float life = fract( aSeed + uTime * ( 0.075 + 0.03 * I ) );
+    float bh = max( 0.1, ( q.x - 0.25 ) / 0.85 );
+    float life = fract( aSeed + uTime * ( 0.07 + 0.03 * I ) );
     float cap = max( I, S * 0.5 );
-    float rise = life * ( q.x * 3.2 + 1.8 + 3.0 * I ) * ( 0.85 + 0.3 * h1( aSeed * 5.0 ) );
+    float rise = life * ( q.x * 3.6 + 2.2 + 3.4 * I ) * ( 0.85 + 0.3 * h1( aSeed * 5.0 ) );
     vec3 p = s.xyz;
     float ang = aSeed * 6.2831 * 11.0;
-    p.x += cos( ang ) * s.w * 0.6 * ( 1.0 - life * 0.5 ); p.z += sin( ang ) * s.w * 0.6 * ( 1.0 - life * 0.5 );
-    p.y += rise;
-    p.xz += uWind * life * life * ( 22.0 + 20.0 * I ) + vec2( sin( life * 8.0 + aSeed * 30.0 ), cos( life * 6.0 + aSeed * 20.0 ) ) * 0.1 * life;
-    float size = ( s.w * 1.6 + life * ( s.w * 3.6 + 0.6 + 0.8 * I ) );
+    p.x += cos( ang ) * s.w * 0.7 * ( 1.0 - life * 0.5 ); p.z += sin( ang ) * s.w * 0.7 * ( 1.0 - life * 0.5 );
+    p.y += bh * 0.45 * step( 0.05, I ) + rise;
+    // a column that bends over downwind as it climbs, billowing wider with height
+    p.xz += uWind * life * life * ( 24.0 + 22.0 * I ) + vec2( sin( life * 8.0 + aSeed * 30.0 ), cos( life * 6.0 + aSeed * 20.0 ) ) * 0.14 * life;
+    float size = ( s.w * 1.7 + life * ( s.w * 4.2 + 0.7 + 1.0 * I ) );
     vec4 mv = modelViewMatrix * vec4( p, 1.0 );
     gl_Position = projectionMatrix * mv;
-    gl_PointSize = min( uScale * size / -mv.z, 230.0 );
+    gl_PointSize = min( uScale * size / -mv.z, 200.0 );
+    float near = smoothstep( 1.2, 5.0, -mv.z );   // (a puff close to the lens thins out instead of filling the frame with a smudge)
     float live = aIdx < uKeep ? 1.0 : 0.0;
     vRot = aSeed * 37.0 + life * ( h1( aSeed * 3.1 ) - 0.5 ) * 2.4;
-    vA = cap * live * smoothstep( 0.0, 0.07, life ) * ( 1.0 - smoothstep( 0.35, 1.0, life ) ) * mix( 0.6, 1.0, I ) * step( 0.02, cap ) * 1.3;
-    // soot-dark where it burns, a light grey for a smolder; lit by the day, warm underneath by the flames at night
-    vec3 base = mix( vec3( 0.44, 0.43, 0.42 ), vec3( 0.12, 0.11, 0.105 ), smoothstep( 0.1, 0.7, I ) );
-    float lit = 0.22 + 0.78 * uDay;
-    vC = base * lit + vec3( 0.55, 0.2, 0.05 ) * I * ( 1.0 - life ) * ( 1.0 - life ) * ( 0.25 + 0.75 * ( 1.0 - uDay ) );
+    vA = near * cap * live * smoothstep( 0.0, 0.06, life ) * ( 1.0 - smoothstep( 0.3, 1.0, life ) ) * mix( 0.45, 0.8, I ) * step( 0.02, cap );
+    // soot-dark where it burns, a light grey for a smolder; by day lit by the sky, at night a slate body (so the column reads against the stars)
+    // with the fire's orange under its foot and a cool rim light high up
+    float night = 1.0 - uDay;
+    vec3 base = mix( vec3( 0.44, 0.43, 0.42 ), vec3( 0.16, 0.15, 0.145 ), smoothstep( 0.1, 0.7, I ) );
+    vec3 lit = base * ( 0.2 + 0.8 * uDay ) + vec3( 0.075, 0.085, 0.115 ) * night * ( 0.5 + life );
+    float under = pow( 1.0 - life, 1.8 ) * I;
+    vC = lit + vec3( 0.95, 0.38, 0.08 ) * under * ( 0.3 + 0.9 * night );
     if ( vA < 0.002 ) gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 );
   }
 `;
@@ -177,7 +223,7 @@ const SMOKE_FRAG = /* glsl */`
     vec2 q = gl_PointCoord - 0.5; float cr = cos( vRot ), sr = sin( vRot );
     q = vec2( q.x * cr - q.y * sr, q.x * sr + q.y * cr ) + 0.5;
     float tex = texture2D( uPuff, q ).a;
-    float a = tex * vA;
+    float a = pow( tex, 1.7 ) * vA;   // (a soft falloff: a plain disc read as a row of purple coins from above)
     if ( a < 0.004 ) discard;
     // the thick middle of a puff is darker, the thin rim lighter (self-shadowing)
     gl_FragColor = vec4( vC * mix( 1.12, 0.82, smoothstep( 0.2, 0.9, tex ) ), a );
@@ -208,9 +254,9 @@ export class FireFx {
     const fa = new Float32Array(nF), sd = new Float32Array(nF), ix = new Float32Array(nF), kd = new Float32Array(nF);
     for (let f = 0; f < MAX_FIRES; f++) for (let i = 0; i < PER_FIRE; i++) {
       const k = f * PER_FIRE + i;
-      fa[k] = f; sd[k] = (i * 0.61803 + f * 0.37) % 1 + 0.0001; kd[k] = i < N_FLAME ? 0 : i < N_FLAME + N_EMBER ? 1 : 2;
+      fa[k] = f; sd[k] = (i * 0.61803 + f * 0.37) % 1 + 0.0001; kd[k] = i < N_FLAME ? 0 : i < N_FLAME + N_EMBER ? 1 : i < N_FLAME + N_EMBER + N_GLOW ? 2 : i < N_FLAME + N_EMBER + N_GLOW + N_WIN ? 3 : 4;
       // (the share kept at a lower tier: spread evenly through each kind)
-      ix[k] = kd[k] === 0 ? (i + 0.5) / N_FLAME : kd[k] === 1 ? (i - N_FLAME + 0.5) / N_EMBER : 0;
+      ix[k] = kd[k] === 0 ? (i + 0.5) / N_FLAME : kd[k] === 1 ? (i - N_FLAME + 0.5) / N_EMBER : kd[k] === 3 ? (i - N_FLAME - N_EMBER - N_GLOW + 0.5) / N_WIN : 0;
     }
     const gf = new THREE.BufferGeometry();
     gf.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nF * 3), 3));
