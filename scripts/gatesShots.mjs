@@ -44,9 +44,10 @@ try {
   await page.evaluate(() => window.__cb.game.getState().openShop(true));
   await frames(3); await shot('3-shop-open');
   const plus = page.getByRole('button', { name: '+', exact: true });
-  await plus.first().click(); await frames(2); await shot('4-shop-small-order-is-a-run');
-  await page.evaluate(() => { const g = window.__cb.game.getState().game; g.disaster.tracks.deliveries = 0.4; for (const v of g.vehicles ?? []) v.fuel = 0; g.stock.fuel = 0; window.__cb.game.setState({ game: { ...g } }); });
-  await frames(2); await shot('5-shop-trucks-stopped-on-foot');
+  await plus.nth(6).click(); await frames(2); await shot('4-shop-small-order-is-a-run');   // hedge whips, $75
+  await plus.first().click(); await frames(2); await shot('5-shop-big-order-is-a-truck');   // plus a lumber bundle
+  await page.evaluate(() => { const g = window.__cb.game.getState().game; g.disaster.tracks.deliveries = 0.4; g.vehicles = []; window.__cb.game.setState({ game: { ...g } }); });
+  await frames(2); await shot('5b-shop-trucks-stopped-on-foot');
   const box = page.getByLabel(/fetch it myself/);
   if (await box.count()) { await box.first().check(); await frames(2); await shot('6-shop-fetch-ticked'); }
 } finally { await browser.close(); vite.kill(); setTimeout(() => process.exit(0), 200); }

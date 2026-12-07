@@ -330,7 +330,7 @@ export function ShopWindow() {
               <b>On the way</b>
               {onWay.map(o => <div key={o.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 6, color: C.dim }}><span>{o.lines.length} item{o.lines.length > 1 ? 's' : ''} · {usd(o.cost)}</span><span>{o.dueAt - game.clock.t < 1 ? 'today' : `in ${Math.ceil(o.dueAt - game.clock.t)} d`}</span></div>)}
             </div>}
-            <div style={{ fontSize: 12, color: C.dim }}>{pay === 'cash' ? 'The banks are shut: paying cash from the safe.' : pay === 'bank' ? `From checking. The truck comes in about ${pluralize(2 + Math.floor(game.site.miles / 15), 'day')}.` : 'Nobody is delivering now.'}</div>
+            <div style={{ fontSize: 12, color: C.dim }}>{pay === 'cash' ? 'The banks are shut: paying cash from the safe.' : pay === 'bank' ? `From checking.${quote?.mode === 'fetch' ? '' : ` The truck comes in about ${pluralize(2 + Math.floor(game.site.miles / 15), 'day')}.`}` : 'Nobody is delivering now.'}</div>
             <button style={{ ...btn(true, !!why), padding: '7px 10px', fontWeight: 600 }} disabled={!!why} onClick={() => guard(total, () => { if (g.order(lines, { fetch: fetchIt })) { setCart({}); setFoodCart({}); setNote(null); } })}>
               {why === 'cannot_afford' ? 'Not enough money' : why === 'no_deliveries' ? 'No deliveries' : 'Place the order'}
             </button>

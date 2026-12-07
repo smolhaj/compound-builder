@@ -59,7 +59,7 @@ export function gateNote(s: GameState, kind: GateKind): string | null {
   const g = RUN_GATES[kind], f = gateFactor(s, kind);
   if (f >= 1) return null;
   const name = g.skill === 'medic' ? 'Medicine' : 'Mechanics';
-  return `Nobody here is a ${g.trade} yet (${name} ${g.level}; the best hand has ${Math.floor(bestSkill(s, g.skill))}): it gives ${Math.round(f * 100)} percent of what it ${g.does}. It still works, and every hour spent at it is practice.`;
+  return `Nobody here is a ${g.trade} yet (${name} ${g.level}; the best hand has ${Math.floor(bestSkill(s, g.skill))}): it runs at ${Math.round(f * 100)} percent of its full effect (tended, it ${g.does}). It still works, and every hour spent at it is practice.`;
 }
 
 /** The short form for a list row: "no smith yet, 60 percent". */
