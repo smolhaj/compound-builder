@@ -72,7 +72,7 @@ export interface ShowcaseOptions {
 
 
 /** Stake `kind` at the nearest valid spot to `want` whose whole footprint is inside the ring `poly` (with `pad` to spare), searching the ring's bounding box on a two-unit grid, nearest the wanted point first. */
-function stakeInside(io: ShowcaseIO, steps: ShowcaseStep[], label: string, kind: string, poly: readonly Pt[], want: Pt, rots: number[] = [0], gap = 1.0): boolean {
+function stakeInside(io: ShowcaseIO, steps: ShowcaseStep[], label: string, kind: string, poly: readonly Pt[], want: Pt, rots: number[] = [0], gap = 1.2): boolean {
   const def = KIT[kind];
   const xs = poly.map(p => p[0]), zs = poly.map(p => p[1]);
   const cand: Pt[] = [];

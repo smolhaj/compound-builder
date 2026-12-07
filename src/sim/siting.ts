@@ -216,8 +216,11 @@ function underCliff(def: KitPieceDef, x: number, z: number, rot: number, q: Site
   return false;
 }
 
-/** Pieces that need the sun's ground (solar), and the garden, which also needs a slope that does not face north. */
-const SUN_KINDS = new Set(['solar_array', 'solar_farm', 'garage_solar', 'lodge_solar']);
+/**
+ * Pieces that need the sun's ground in winter (a household's solar), and the garden, which also needs a slope that does not face north. The utility
+ * `solar_farm` is not here: it is open ground sited for the year's yield, and on a mountain lot no spot escapes the solstice-noon shadow (docs/review/SITING.md).
+ */
+const SUN_KINDS = new Set(['solar_array', 'garage_solar', 'lodge_solar']);
 
 /**
  * The physical rules, as the kit asks them of a hand placement (`siteProblem`): a dwelling does not stand on a flood plain, under a cliff or on

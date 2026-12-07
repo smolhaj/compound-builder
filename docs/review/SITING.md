@@ -15,7 +15,7 @@ for a hand placement), tests `src/sim/siting.test.ts`, `src/sim/starterDeadEnds.
 | `drop_edge` | within 60 ft of the lip of a 30 ft drop | dwellings |
 | `no_spur` | no drivable way from the yard: water or a cliff across it, or over 15 percent | starter home |
 | `in_basin` | a closed bowl where water and cold air pool (85 percent of the compass rises 10 ft within 240 ft, no water near) | starter home |
-| `hill_shade` | solar and gardens in a hill's winter-noon shadow | starter and hand |
+| `hill_shade` | solar arrays and gardens in a hill's winter-noon shadow (not the utility solar farm: see below) | starter and hand |
 | `north_facing` | a garden on a north-facing slope | starter and hand |
 | privy | not uphill of the well | starter |
 | yard fence | the yard rectangle is pulled in off water, cliffs and gullies deeper than 10 ft; pads keep off the road bank, drive and camp (the graded pad is tested, with 14 ft of margin) | starter |
@@ -26,6 +26,20 @@ anchors within 14 u (280 ft) of the camp, lays the three best (5 u apart) and ke
 The decision is cached per place and household. `legacy: true` reproduces the old rule (camp-side, flat, near the drive).
 When nothing sound is within reach the proposal says so ("no clear, level ground ... that is also sound") and lays nothing; with a house already on
 the land it says "no clear, level ground left by the house". Nothing is placed illegally.
+
+## CI follow-up: the mountain showcase (`src/sim/showcase.test.ts`)
+
+The first push failed three showcase tests. What fired, and the fix:
+- The north-star layout could not stake its **solar farm** anywhere inside the wall: `hill_shade` refused every spot (the whole yard lies in the
+  mountain's December-noon shadow). The rule is meant for a household array or a garden, where the winter months are the ones that matter. A
+  utility-size solar farm is open ground sited for the year's yield, and on a mountain lot nothing inside the wall escapes the solstice shadow, so
+  `solar_farm` is now exempt from `hill_shade`. It was already exempt from the under-cliff rule as open ground. Household arrays (`solar_array`,
+  `garage_solar`, `lodge_solar`) and gardens keep the rule.
+- The two "nothing clashes" failures (1 ring, stone and concrete) were the orchard's and the solar farm's graded pads overlapping at different
+  levels. The new under-cliff rule refuses the heated greenhouse at the foot of the rock face (105 refused tries; correct, it would stand in the
+  rock-fall zone), so it lands elsewhere and the later pieces shift. The showcase's own spacing between staked pieces (1.0 u) was below the pad
+  skirt it documents ("up to 1.2 u"), and it had passed by luck. `stakeInside` now keeps 1.2 u, as its comment says. No rule was loosened for this;
+  the greenhouse refusal stands.
 
 ## Measured (software, headless; `SITING=1 npx vitest run scripts/sitingProbe.test.ts`)
 
