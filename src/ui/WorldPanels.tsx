@@ -25,7 +25,7 @@ import { clarity, openRumors, roadRisk, scoutProblem, sendScout } from '../sim/r
 import { pluralize } from '../sim/words';
 import { gallonsText, kmText, remText } from '../sim/units';
 
-const DIM = 'rgba(238,238,238,0.6)', LINE = 'rgba(255,255,255,0.08)';
+const DIM = 'rgba(238,238,238,0.72)', LINE = 'rgba(255,255,255,0.14)';
 const TONE = { good: '#a8d080', warn: '#f0c070', bad: '#f08060' } as const;
 type Tone = keyof typeof TONE;
 const h3: CSSProperties = { margin: '0 0 4px', fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.6, opacity: 0.65, fontWeight: 600 };

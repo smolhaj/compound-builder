@@ -36,6 +36,11 @@ export interface NightAerialGains {
   floor: [number, number, number];
   /** Cool moonlit emissive (linear RGB) added to roof materials; 0 at eye level (see `roofMoonlift`). */
   roof: [number, number, number];
+  /**
+   * 0-1: how far the grade pushes the dark tones from gray-teal to deep moonlit blue (the Purkinje shift leans harder on blue and gives up the
+   * green that, on olive ground, read as a milky gray-teal sheet from above). Three times the lift, capped at 1: a middling camera height (lift about a quarter) already gets most of it.
+   */
+  deep: number;
 }
 
 /**
@@ -49,8 +54,9 @@ export function nightAerialGains(lift: number, dark: number, gain = 1): NightAer
     k,
     hemi: 1 + 3.6 * k, fill: 1 + 7 * k, sun: 1 + 1.5 * k, env: 0.4 * k,
     // a moonlit blue floor: the ground reads as silhouettes against cool shadow, never as pure black
-    floor: [0.0034 * k, 0.0064 * k, 0.0130 * k],
+    floor: [0.0018 * k, 0.0046 * k, 0.0130 * k],
     // roofs face the sky: a faint cool moonlit sheen (flat emissive; their lit texture still shows through) so the buildings read from above (windows and lamps still do the eye-level work)
     roof: [0.05 * k, 0.075 * k, 0.13 * k],
+    deep: Math.min(1, 3 * k),
   };
 }

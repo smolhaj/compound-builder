@@ -18,7 +18,7 @@ export function StayPicker({ e }: { e: Encounter }) {
   const chosen = defaultStay(game, e);
   const rig = e.extras?.rig;
   return <div data-testid="stay" style={{ margin: '8px 0' }}>
-    <div style={{ fontSize: 12, letterSpacing: 0.6, textTransform: 'uppercase', opacity: 0.6, marginBottom: 2 }}>Where will they stay</div>
+    <div style={{ fontSize: 12, letterSpacing: 0.6, textTransform: 'uppercase', opacity: 0.8, marginBottom: 2 }}>Where will they stay</div>
     {opts.map(o => <button key={o.kind} data-testid={`stay-${o.kind}`} aria-pressed={o.kind === chosen} disabled={!!o.off} title={o.off ?? o.tip} style={row(o.kind === chosen, !!o.off)} onClick={() => setStay(o.kind, o.kind === 'rig' && !!e.placeRig)}>
       <span style={{ fontWeight: 600 }}>{o.kind === chosen ? '● ' : '○ '}{o.label}</span>
       <span style={{ opacity: 0.75 }}>{' — '}{o.off ?? o.line}</span>
