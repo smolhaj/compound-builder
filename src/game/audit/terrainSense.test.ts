@@ -12,17 +12,11 @@ import { terrainSense } from './terrainSense';
 
 const env = (k: string): string | undefined => (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env[k];
 /** Findings caught and left for the siting agent: "<scene label> | <check> | <piece kind>" prefixes. */
+/** Left open: they are not siting choices of the starter (a farmhouse that came with the land, the drive's own profile). Six of the ten first findings were fixed by the siting work (docs/review/SITING.md). */
 const KNOWN_SITING: readonly string[] = [
-  'appalachia#2.0 hillside 5ac | stands under a cliff | solar_array',
-  'appalachia#2.0 hillside 5ac | wall or fence spans a gully | woven_wire',
-  'appalachia#2.0 hillside 5ac | wall or fence runs up a cliff face | woven_wire',
-  'hill_country#2.1 classic 20ac | stands under a cliff | sheep_barn',
-  'north_woods#2.1 bluff 20ac | wall or fence spans a gully | woven_wire',
   'upper_midwest#2.0 classic 5ac | pad edge is buried',
   'steep appalachia hillside | drive steeper than the access grade',
   'steep mountain_west hillside | drive steeper than the access grade',
-  'steep north_woods bluff | stands under a cliff',
-  'steep pnw hillside | wall or fence spans a gully | woven_wire',
 ];
 const seenKnown = new Set<string>();
 

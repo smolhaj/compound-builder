@@ -94,14 +94,9 @@ over a gully deeper than 12 ft); the drive within 30 % and every building within
 at over 80 %); nothing below the flood line next to the creek; solar not in the hill's winter-noon shade. It does not check "well near the lowland"
 (left to the existing well rules).
 
-### Siting defects found (for the siting agent; not fixed here, `KNOWN_SITING` in `terrainSense.test.ts` fails when one stops reproducing)
+### Siting defects found (seven of ten fixed by the siting work, docs/review/SITING.md)
 
-- Starter yard fence (`woven_wire` run) spans gullies 14 to 25 ft deep and climbs a cliff step: appalachia hillside seed 2 listing 0 (segments 1, 3, 4), north_woods bluff seed 2 listing 1, pnw steep hillside (segments 3, 4). The line is drawn straight across the dip with no post-to-ground step.
-- A solar array or battery shed stands under a cliff (ground rising 33 to 92 ft within 60 ft): appalachia hillside seed 2 solar, north_woods steep bluff solar and battery shed. A hand-built sheep barn the same on hill_country listing 1.
-- A farmhouse pad edge buried 3.3 ft by ground rising behind it with no retaining wall: upper_midwest classic 5 ac seed 2.
-- The drive's ground profile reads 37 % (appalachia steep hillside) and 85 % (mountain_west steep hillside) near its join: possibly a bridge or culvert deck sampled as ground, so treat as "check by eye" before fixing.
-- Starter cabin pad on the county road's cut or fill: mountain_west seed 5 mesa, appalachia seed 5 saddle (`visualPlacement.test.ts`).
-- Not hit anywhere in the sweep: below the flood line, a post in water, no road within reach.
+The yard fence over gullies and up a cliff step, solar / battery shed / sheep barn under a cliff no longer reproduce: the starter's candidate sites are scored with named physical rules (`sim/siting.ts`), the yard fence is pulled in off a gully, pads keep off the road bank, and hand placement asks the same rules. Still open (in `KNOWN_SITING`): the farmhouse that came with the 5-acre upper_midwest classic lot has its pad edge buried 3.3 ft, and the drive profile reads 37 % and 85 % on two steep hillsides (the access plan's own ground, perhaps a bridge deck sampled as ground: check by eye). The cabin on the road's cut at mountain_west seed 5 mesa and appalachia seed 5 saddle also remain (`KNOWN_OPEN` in `visualPlacement.test.ts`).
 
 ## Honest limits
 

@@ -9,6 +9,7 @@
 import type { KitMaterialId } from './materials';
 import { TIER, DOME_TIERS, parseDomeKind, withSizedDomes } from '../../sim/dome/tiers';
 import { rectVsCircle } from '../../sim/dome/siting';
+import { physicalProblem, SITING_TEXT, type SitingProblem } from '../../sim/siting';
 import { BUNKER_PROBLEM_TEXT } from '../../sim/dome/bunker';
 import { CONTROL_PROBLEM_TEXT } from '../../sim/dome/controlBlock';
 
@@ -741,9 +742,11 @@ export interface SiteQuery {
   blocked?(x: number, z: number): boolean;
   /** Pieces that need a particular kind of ground (a creek bank with fall, a shore): why this one cannot go at (x, z), or null. */
   rule?(kind: string, x: number, z: number): PlaceProblem | null;
+  /** Latitude of the place, degrees (the winter sun's height for the shade rule); 40 when absent. */
+  lat?: number;
 }
 
-export type PlaceProblem = 'cross_slope' | 'needs_house' | 'needs_slope' | 'no_climb' | 'no_creek' | 'no_head' | 'no_water' | 'not_connected' | 'not_on_bank' | 'not_shore' | 'off_parcel' | 'overlaps' | 'pad_clash' | 'pad_over_road' | 'straddles_dome' | 'straddles_skirt' | 'airlock_lane' | 'utility_lane' | 'skirt_too_shallow' | 'earthen_hut' | 'thin_cover' | 'too_deep' | 'too_much_climb' | 'too_steep' | 'water' | 'water_near_dome' | 'control_block' | 'control_path';
+export type PlaceProblem = 'cross_slope' | 'needs_house' | 'needs_slope' | 'no_climb' | 'no_creek' | 'no_head' | 'no_water' | 'not_connected' | 'not_on_bank' | 'not_shore' | 'off_parcel' | 'overlaps' | 'pad_clash' | 'pad_over_road' | 'straddles_dome' | 'straddles_skirt' | 'airlock_lane' | 'utility_lane' | 'skirt_too_shallow' | 'earthen_hut' | 'thin_cover' | 'too_deep' | 'too_much_climb' | 'too_steep' | 'water' | 'water_near_dome' | 'control_block' | 'control_path' | SitingProblem;
 
 const levelOf = (d: KitPieceDef) => d.level ?? 'surface';
 /** Do pieces at these levels compete for the same ground? (Bunker rooms go under the yard and houses.) */
@@ -852,7 +855,7 @@ export function placementProblem(def: KitPieceDef, x: number, z: number, rot: nu
     const o = footprint(od, p.x, p.z, p.rot, levelOf(od) !== 'underground');
     if (r.x0 < o.x1 && r.x1 > o.x0 && r.z0 < o.z1 && r.z1 > o.z0) return 'overlaps';
   }
-  return site.rule?.(def.id, x, z) ?? null;
+  return site.rule?.(def.id, x, z) ?? physicalProblem(def, x, z, site, rot);
 }
 
 export const PROBLEM_TEXT: Record<PlaceProblem, string> = {
@@ -868,6 +871,7 @@ export const PROBLEM_TEXT: Record<PlaceProblem, string> = {
   no_climb: 'Nothing to climb here: a stair or ramp goes where the ground steps up between two terraces (turn it with R to run along the slope)',
   too_much_climb: 'The ground climbs too much along it: a stair takes up to 12 ft, a ramp 4 ft. Terrace the slope or switch back',
   cross_slope: 'The ground falls away sideways across it: turn it (R) to run up the hill, not across',
+  ...SITING_TEXT,
   pad_clash: 'Its graded pad would cut into a neighbor\'s pad at another level',
   ...BUNKER_PROBLEM_TEXT,
   ...CONTROL_PROBLEM_TEXT,
