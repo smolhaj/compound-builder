@@ -82,9 +82,10 @@ try {
       }
     }, [name, kind, mode, doy, hour]);
     await page.waitForTimeout(1200);
+    // The tier is set once for the page (so the per-frame logic, the fire's light included, runs at that tier too: renderFull alone lifts only the
+    // draw, and the fire light is decided in the frame update, which would stay at the lowrender tier and leave the yard dark).
     const shot = async n => {
-      await page.evaluate(q => window.__cb.qa.renderFull(q), qual); await page.waitForTimeout(150);
-      await page.evaluate(q => window.__cb.qa.renderFull(q), qual);
+      await page.evaluate(async q => { const cb = window.__cb; if (cb.ws.quality !== q) { cb.ws.setGraphicsQuality(q); cb.world.setQuality(q); cb.weather.setQuality(q); } for (let i = 0; i < 4; i++) await cb.qa.renderNow(); }, qual);
       const f = `${outDir}/${name}-${n}.png`; await page.screenshot({ path: f }); console.log(f);
     };
     const setPose = js => page.evaluate(new Function('return (async () => {' + js + '})()'));

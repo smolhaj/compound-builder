@@ -79,10 +79,10 @@ const FIRE_VERT = /* glsl */`
       // the roofline (the sprite is centered, so it is lifted half its own size) and it only grows a flame's length above it, never a floating cone
       float life = fract( aSeed * 7.31 + uTime * ( 0.9 + 0.9 * h1( aSeed * 3.0 ) ) );
       float ang = aSeed * 6.2831 * 13.0;
-      float rr = sqrt( fract( aSeed * 17.7 ) ) * s.w * 1.3;
+      float rr = sqrt( fract( aSeed * 17.7 ) ) * s.w * 1.15;
       p.x += cos( ang ) * rr; p.z += sin( ang ) * rr;
       float sz = ( s.w * 0.9 + bh * 0.3 ) * ( 0.55 + 0.8 * h1( aSeed * 7.7 ) ) * ( 0.5 + 0.8 * I ) * ( 0.65 + 0.55 * sin( life * 3.1416 ) );
-      p.y += bh * 0.3 * step( 0.05, I ) + sz * 0.46 + life * sz * 0.18;
+      p.y += bh * 0.2 * step( 0.05, I ) + sz * 0.42 + life * sz * 0.16;
       p.xz += uWind * life * sz * 2.5 + vec2( sin( uTime * 6.0 + aSeed * 40.0 ), cos( uTime * 5.3 + aSeed * 31.0 ) ) * 0.02 * s.w * 4.0 * life;
       size = sz * 1.45;
       a = smoothstep( 0.0, 0.12, life ) * ( 1.0 - smoothstep( 0.55, 1.0, life ) ) * smoothstep( 0.03, 0.3, I ) * 0.5;
@@ -191,10 +191,11 @@ const SMOKE_VERT = /* glsl */`
     float size = ( s.w * 1.7 + life * ( s.w * 4.2 + 0.7 + 1.0 * I ) );
     vec4 mv = modelViewMatrix * vec4( p, 1.0 );
     gl_Position = projectionMatrix * mv;
-    gl_PointSize = min( uScale * size / -mv.z, 260.0 );
+    gl_PointSize = min( uScale * size / -mv.z, 200.0 );
+    float near = smoothstep( 1.2, 5.0, -mv.z );   // (a puff close to the lens thins out instead of filling the frame with a smudge)
     float live = aIdx < uKeep ? 1.0 : 0.0;
     vRot = aSeed * 37.0 + life * ( h1( aSeed * 3.1 ) - 0.5 ) * 2.4;
-    vA = cap * live * smoothstep( 0.0, 0.06, life ) * ( 1.0 - smoothstep( 0.3, 1.0, life ) ) * mix( 0.45, 0.8, I ) * step( 0.02, cap );
+    vA = near * cap * live * smoothstep( 0.0, 0.06, life ) * ( 1.0 - smoothstep( 0.3, 1.0, life ) ) * mix( 0.45, 0.8, I ) * step( 0.02, cap );
     // soot-dark where it burns, a light grey for a smolder; by day lit by the sky, at night a slate body (so the column reads against the stars)
     // with the fire's orange under its foot and a cool rim light high up
     float night = 1.0 - uDay;
