@@ -102,6 +102,7 @@ import { FrameBudget, capGapMs, lowerTier } from '../engine/perf/qualityAuto';
 import { sceneCensus } from './perfCensus';
 import { yieldToBrowser, warmShaders } from './bootStages';
 import { StarterPreview } from './StarterPreview';
+import { integrityLog } from './integrity/integrity';
 import { parseLowRender, RenderRequests, type QaQuality } from './qaRender';
 import { entrancePick, nearestSpot, onEntrancePreview, setEntrancePreview } from './roadPreview';
 
@@ -543,6 +544,7 @@ export function GameCanvas() {
     const oasis = new OasisState();
     const qa: { /** QA: force the dust-storm strength 0-1. */ dust?: number; noCover?: boolean; /** QA: run the frame (sim, camera, effects) without drawing it, to skip ahead cheaply. */ skipDraw?: boolean; frames: number; frameMs: number; lowrender?: boolean; weather?: boolean; /** QA: force a ruined outside world at full strength (fallout | scorched | iceage | dust); the domes stay green. */ ruin?: RuinKind | null; renderNow?: () => Promise<void>; renderFull?: (q?: QaQuality) => Promise<void>; pose: null | { x: number; y: number; z: number; lx: number; ly: number; lz: number; fov?: number } } = { frames: 0, frameMs: 0, pose: null };
     // window.__cb.qa.renderNow(): draw one frame (a promise); renderFull('high'|'medium'): one slow full-quality, full-resolution shot
+    Object.assign(qa, { integrity: integrityLog });   // window.__cb.qa.integrity: the bounded visual-integrity log (docs/VISUAL_QA.md)
     if (lowRender.on) Object.assign(qa, { lowrender: true, renderNow: () => renderReq.request(), renderFull: (q: QaQuality = 'high') => renderReq.request(q) });
     const budget = new FrameBudget(), loopStart = performance.now();
     let statFrames = 0, statSince = performance.now(), statCalls = 0, statTris = 0;
