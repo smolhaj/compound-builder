@@ -882,5 +882,5 @@ First row that names each save version (a row may bump several). Current value: 
 - Livestock rest and young ([row](DECISIONS.md#L647))
 - Visual integrity gate ([row](DECISIONS.md#L648))
 - UI defects from a screenshot tour ([row](DECISIONS.md#L649))
-- Siting: the starter compound and hand placement stand on ground that is physically possible and makes sense... ([row](DECISIONS.md#L651))
-- CI perf-budget watchdog 30 to 48 minutes, job timeout 35 to 55 ([row](DECISIONS.md#L653))
+- Siting: the starter compound and hand placement stand on ground that is physically possible and makes sense... ([row](DECISIONS.md#L650))
+- CI perf-budget watchdog 30 to 48 minutes, job timeout 35 to 55 ([row](DECISIONS.md#L651))
