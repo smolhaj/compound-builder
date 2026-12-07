@@ -2,10 +2,11 @@
 import type { CSSProperties } from 'react';
 
 export const usd = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
-export const panel: CSSProperties = { background: 'rgba(20,22,18,0.78)', borderRadius: 8, padding: '8px 10px', fontSize: 12.5, color: '#eee' };
+/** The floating panel surface: same backing as the drawers (tokens `panel`), so small text stays readable over snow and sky. */
+export const panel: CSSProperties = { background: 'rgba(20,22,18,0.9)', border: '1px solid rgba(255,255,255,0.16)', boxShadow: '0 6px 18px rgba(0,0,0,.5)', borderRadius: 8, padding: '8px 10px', fontSize: 12.5, color: '#eee' };
 export const btn = (on = false): CSSProperties => ({ padding: '4px 9px', borderRadius: 6, border: 0, cursor: 'pointer', background: on ? '#d8c9a0' : '#3a3d34', color: on ? '#1c1d18' : '#eee', fontSize: 12.5 });
-export const h3: CSSProperties = { margin: '0 0 4px', fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.6, opacity: 0.65, fontWeight: 600 };
-export const DIM = 'rgba(238,238,238,0.6)', LINE = 'rgba(255,255,255,0.08)';
+export const h3: CSSProperties = { margin: '0 0 4px', fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.6, opacity: 0.82, fontWeight: 600 };
+export const DIM = 'rgba(238,238,238,0.72)', LINE = 'rgba(255,255,255,0.14)';   // DIM matches tokens `dim` (0.72); 0.6 was under 4.5:1 over snow
 export const TONE: Record<'good' | 'warn' | 'bad', string> = { good: '#a8d080', warn: '#f0c070', bad: '#f08060' };   // (palette.ts swaps these for the color-blind set)
 export type Tone = keyof typeof TONE;
 
