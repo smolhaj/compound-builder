@@ -19,6 +19,9 @@ import { daysOfFood } from '../src/sim/needs';
 import { stageNow } from '../src/sim/stage';
 import { govOf } from '../src/sim/governance';
 import type { GameState } from '../src/sim/state';
+import { planStructure, blueprintOf } from '../src/sim/construction';
+import { medicalBay } from '../src/sim/richSinks';
+import { levelFor } from '../src/sim/skills';
 
 const N = Number(process.env.LONGREV ?? 0), FROM = Number(process.env.LONGREV_FROM ?? 0), YEARS = Number(process.env.LONGREV_YEARS ?? 10);
 const [SH, SHN] = (process.env.LONGREV_SHARD ?? '0/1').split('/').map(Number);
@@ -42,7 +45,17 @@ function runLong(j: number) {
   const wallAtRaid: Array<{ day: number; wall: string; result: string; dead: number; food: number; stage: string; size: number }> = [];
   let pend: { wall: string; food: number; stage: string; size: number } | null = null, lastB: unknown;
   const wallTier = (s: GameState) => { const k = [...new Set(s.perimeter.filter(x => x.finishedAt !== null || x.done >= x.hours).map(x => x.kind))].sort(); return k.length ? k.join('+') : 'none'; };
+  // clinic measurement: days a medical bay and an able medic (Medicine 3+) stood together, and drags seen (a changed `dragged` day is a second chance)
+  let clinicDone = false, bayMedicDays = 0, bayDays = 0, drags = 0, secondDrags = 0; const seenDrag: Record<string, number> = {};
   HOOKS.day = (s, day) => {
+    // LONGREV_CLINIC=1: a finished clinic building and one adult trained to Medicine 4 on the first day after the hit (the same for old and new code, so the rule is the only difference)
+    if (process.env.LONGREV_CLINIC === '1' && !clinicDone && hit0 !== null && s.clock.t >= hit0) {
+      clinicDone = true;
+      const o = s.structures[0], st = planStructure(s, 'clinic', o ? o.x + 6 : 0, o ? o.z + 6 : 0, 0); st.stage = blueprintOf(st).stages.length; st.finishedAt = s.clock.t;
+      const m = s.people.filter(p => !p.kid).sort((a, b) => b.skills.medic - a.skills.medic)[0]; if (m) m.skills.medic = Math.max(m.skills.medic, 4);
+    }
+    if (medicalBay(s)) { bayDays++; if (s.people.some(p => !p.kid && levelFor(s, p, 'medic') >= 3)) bayMedicDays++; }
+    for (const ps of s.personState) { const d = ps.needs.dragged; if (d == null || seenDrag[ps.id] === d) continue; drags++; if (seenDrag[ps.id] != null) secondDrags++; seenDrag[ps.id] = d; }
     // (the first era's hit is the clock zero: a later era replaces `disaster`, and a `since` taken from it would go negative after the first era closes)
     if (hit0 === null && s.clock.t >= s.disaster.hitAt) hit0 = s.disaster.hitAt;
     const since = hit0 === null ? s.clock.t - s.disaster.hitAt : s.clock.t - hit0; days = Math.max(days, Math.floor(since));
@@ -87,7 +100,7 @@ function runLong(j: number) {
   return {
     j, seed, diff, style: styleName, region, life, kind, peace, years: YEARS, err, ending: res?.ending, wipeDay: s?.ending?.kind === 'wipe' ? days : null, daysPlayed: days,
     alive: s ? alive(s) : null, size0: s?.personState.length ?? null, causes: res?.causes, hungry: res?.hungry, grade: res?.grade, minMoney: res?.minMoney, peakMoney: res?.peakMoney, endMoney: res?.endMoney,
-    yearly, join, gates, raids, gateDeaths, firstRaidDay, wallAtRaid, maxStage, stageDays, founded, established, startYearAtHit, peakPop, firstStageDay, firstStageYear, stanceCount, def: DEF, richDays, msYear, ms: Date.now() - t0,
+    bayDays, bayMedicDays, drags, secondDrags, yearly, join, gates, raids, gateDeaths, firstRaidDay, wallAtRaid, maxStage, stageDays, founded, established, startYearAtHit, peakPop, firstStageDay, firstStageYear, stanceCount, def: DEF, richDays, msYear, ms: Date.now() - t0,
     cards: res?.cards, bugs: res?.bugs, cardBugs: res?.bugs?.filter(b => b.startsWith('cards:')), cardLog: { week: CARDS.weekAnswered, lapsed: CARDS.weekLapsedByBot, chainSeen: CARDS.chainSeen, chainAns: CARDS.chainAnswered, famine: CARDS.famineSeen, levers: CARDS.famineLevers, small: CARDS.smallSeen, seasonal: CARDS.seasonalPicked, govAired: CARDS.govAired, govTalks: CARDS.govTalks, govForms: CARDS.govForms, govSplit: CARDS.govSplitDays, govTensionMax: CARDS.govTensionMax, govRestlessMax: CARDS.govRestlessMax, govSplitDays: CARDS.govSplitDays, stuck: CARDS.stuck, grudgeMax: CARDS.grudgeMax, hostileDays: CARDS.hostileDays, swaps: CARDS.swaps, recipes: CARDS.recipes, routes: CARDS.routes },
     deaths: s?.personState.filter(ps => ps.needs.died != null).map(ps => ({ cause: ps.needs.cause ?? null, hurt: ps.needs.hurt.map(h => h.what).join('|'), day: Math.floor((ps.needs.died as number) - (hit0 ?? s.disaster.hitAt)) })),
     sold: Math.round(s?.chains?.sold ?? 0), dropped: s?.chains?.dropped ?? 0,

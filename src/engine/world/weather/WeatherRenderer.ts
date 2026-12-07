@@ -652,6 +652,9 @@ export class WeatherRenderer {
     return r;
   }
 
+  /** QA: fire a near strike now (full scene flash, sky flash and a visible bolt), so a screenshot can catch it. */
+  qaStrike(az = this.sim.stormAz): void { this._flash = 1; this._skyFlash = 1; this._strike(az); }
+
   /** Start a visible lightning bolt at an azimuth (radians). */
   private _strike(az: number): void {
     this._boltT = 0.35;

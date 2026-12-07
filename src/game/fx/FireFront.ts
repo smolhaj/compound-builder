@@ -27,23 +27,44 @@ export function fireFrontPlan(seed: number, az: number, cx: number, cz: number, 
   return out;
 }
 
+export interface EmberPoint { x: number; z: number; phase: number; speed: number; reach: number; sway: number }
+
+/** Embers lofted off the front: `n` specks along the arc, each rising and drifting toward the camp on a loop (deterministic from the seed). */
+export function emberPlan(seed: number, az: number, cx: number, cz: number, radius = 44, n = 160): EmberPoint[] {
+  const r = (i: number) => { const v = Math.sin((seed + 5) * 33.1 + i * 47.77) * 43758.5453; return v - Math.floor(v); };
+  const out: EmberPoint[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = az + (r(i) - 0.5) * 1.1, rad = radius * (0.8 + 0.35 * r(i + 30));
+    const [dx, dz] = bearingDir(a);
+    out.push({ x: cx + dx * rad, z: cz + dz * rad, phase: r(i + 60), speed: 0.08 + 0.16 * r(i + 90), reach: 4 + 14 * r(i + 120), sway: r(i + 150) * 6.28 });
+  }
+  return out;
+}
+
+/** Where an ember is at time `t` (seconds) and how bright: it climbs, slows and blows toward the camp (the unit vector `toward`), fading as it cools. */
+export function emberAt(e: EmberPoint, t: number, toward: [number, number]): { x: number; y: number; z: number; glow: number } {
+  const life = (e.phase + t * e.speed) % 1;
+  const drift = life * life * e.reach, rise = 0.6 + life * (7 + 0.3 * e.reach);
+  return { x: e.x + toward[0] * drift + Math.sin(t * 1.3 + e.sway) * 0.35 * life, y: rise, z: e.z + toward[1] * drift + Math.cos(t * 1.1 + e.sway) * 0.35 * life, glow: Math.min(1, life * 12) * (1 - life) * (0.7 + 0.3 * Math.sin(t * 17 + e.sway * 5)) };
+}
+
 export interface SmokePuff { x: number; z: number; rise: number; size: number; shade: number }
 
 /**
  * The smoke column over the front (what reads from the air, where the flame points are a few pixels): sixteen plumes along the arc, each a stack of
  * soft puffs that climb, widen and lean downwind (away from the camp, along the bearing). Deterministic from the seed.
  */
-export function smokePlan(seed: number, az: number, cx: number, cz: number, radius = 44, plumes = 16, puffs = 10): SmokePuff[] {
+export function smokePlan(seed: number, az: number, cx: number, cz: number, radius = 44, plumes = 24, puffs = 12): SmokePuff[] {
   const r = (i: number) => { const v = Math.sin((seed + 11) * 61.3 + i * 78.233) * 43758.5453; return v - Math.floor(v); };
   const out: SmokePuff[] = [];
   const [bx, bz] = bearingDir(az);
   for (let i = 0; i < plumes; i++) {
     const f = plumes === 1 ? 0.5 : i / (plumes - 1), a = az + (f - 0.5) * 1.0 + (r(i) - 0.5) * 0.06, rad = radius * (0.95 + 0.14 * r(i + 20));
-    const [dx, dz] = bearingDir(a), body = 0.55 + 0.45 * Math.sin(Math.PI * f), lean = 0.9 + r(i + 40) * 0.9;
+    const [dx, dz] = bearingDir(a), body = (0.55 + 0.45 * Math.sin(Math.PI * f)) * (0.55 + 0.9 * r(i + 60)), lean = 0.9 + r(i + 40) * 0.9;   // (each column its own height, so the smoke is a row of towers and not one dome)
     for (let k = 0; k < puffs; k++) {
       const t = k / (puffs - 1);
       out.push({ x: cx + dx * rad + bx * lean * k * 1.1 + (r(i * 9 + k) - 0.5) * 2.4, z: cz + dz * rad + bz * lean * k * 1.1 + (r(i * 7 + k) - 0.5) * 2.4,
-        rise: 1.5 + k * 2.5 * body + r(i * 5 + k) * 1.2, size: (6 + t * 14) * (0.7 + 0.5 * body) * (0.85 + 0.3 * r(i * 3 + k)), shade: t });
+        rise: 1.5 + k * 2.5 * body + r(i * 5 + k) * 1.2, size: (4 + t * 10) * (0.7 + 0.5 * body) * (0.85 + 0.3 * r(i * 3 + k)), shade: t });
     }
   }
   return out;
@@ -74,6 +95,8 @@ export class FireFront {
   private readonly glow: THREE.Points;
   private readonly flame: THREE.Points;
   private readonly smoke: THREE.Points;
+  private readonly embers: THREE.Points;
+  private emb: EmberPoint[] = [];
   private pts: FirePoint[] = [];
   private puffs: SmokePuff[] = [];
   private key = '';
@@ -87,8 +110,9 @@ export class FireFront {
     // the smoke is drawn first and normally blended (it darkens the sky behind the fire); the flame points are additive on top of it
     this.smoke = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ map: this.tex, size: 26, sizeAttenuation: true, vertexColors: true, transparent: true, opacity: 0.68, depthWrite: false, fog: false }));
     this.smoke.frustumCulled = false; this.smoke.renderOrder = 7; this.group.add(this.smoke);
-    this.glow = mk(13, 0.6);
+    this.glow = mk(10, 0.7);
     this.flame = mk(5, 1);
+    this.embers = mk(0.22, 1);
     this.group.visible = false;
   }
 
@@ -98,7 +122,12 @@ export class FireFront {
     if (!this.group.visible) return;
     const key = `${seed}|${az.toFixed(3)}|${Math.round(cx)}|${Math.round(cz)}`;
     if (key !== this.key) {
-      this.key = key; this.pts = fireFrontPlan(seed, az, cx, cz); this.puffs = smokePlan(seed, az, cx, cz);
+      this.key = key;
+      // three depths: the main line, a far ridge of bigger, hazier fires, and a few near tongues on the close slope
+      const far = fireFrontPlan(seed + 31, az, cx, cz, 74, 38).map(p => ({ ...p, size: p.size * 1.5, h: p.h * 1.4, heat: p.heat * 0.8 }));
+      const near = fireFrontPlan(seed + 17, az, cx, cz, 30, 18).map(p => ({ ...p, size: p.size * 0.7, h: p.h * 0.7 }));
+      this.pts = [...fireFrontPlan(seed, az, cx, cz), ...far, ...near]; this.puffs = smokePlan(seed, az, cx, cz); this.emb = emberPlan(seed, az, cx, cz);
+      this.embers.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.emb.length * 3), 3)); this.embers.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(this.emb.length * 3), 3));
       this.smoke.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.puffs.length * 3), 3)); this.smoke.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(this.puffs.length * 3), 3));
       for (const p of [this.glow, this.flame]) { p.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.pts.length * 3), 3)); p.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(this.pts.length * 3), 3)); }
     }
@@ -109,11 +138,19 @@ export class FireFront {
       const p = this.pts[i], fl = 0.75 + 0.25 * Math.sin(time * 7.3 + p.phase) * Math.sin(time * 3.1 + p.phase * 2.1);
       const y = ground(p.x, p.z) + 0.6 + p.h * (0.9 + 0.15 * Math.sin(time * 5 + p.phase));
       gp.setXYZ(i, p.x, y + 1.2, p.z); fp.setXYZ(i, p.x, y, p.z);
-      const g = level * 0.55 * fl, f = level * p.heat * fl;
+      const g = level * 0.3 * fl, f = level * p.heat * fl;
       gc.setXYZ(i, 1.0 * g, 0.34 * g, 0.06 * g);
       fc.setXYZ(i, 1.0 * f, (0.45 + 0.4 * p.heat) * f, (0.08 + 0.25 * p.heat * p.heat) * f);
     }
     for (const a of [gp, gc, fp, fc]) a.needsUpdate = true;
+    // embers: bright specks that climb off the line and blow toward the camp, the nearest the biggest points of light in the frame at night
+    const ep = this.embers.geometry.getAttribute('position') as THREE.BufferAttribute, ec = this.embers.geometry.getAttribute('color') as THREE.BufferAttribute;
+    const [tx, tz] = bearingDir(az + Math.PI);
+    for (let i = 0; i < this.emb.length; i++) {
+      const e = emberAt(this.emb[i], time, [tx, tz]), g = e.glow * level * (1.1 + night * 0.9);
+      ep.setXYZ(i, e.x, ground(e.x, e.z) + e.y, e.z); ec.setXYZ(i, 1.0 * g, (0.62 - 0.25 * (1 - e.glow)) * g, 0.14 * g);
+    }
+    ep.needsUpdate = ec.needsUpdate = true; this.embers.geometry.setDrawRange(0, this.emb.length);
     this.glow.geometry.setDrawRange(0, n); this.flame.geometry.setDrawRange(0, n);
     // the column: dark and orange-lit at its foot (the fire under it), a lighter ash grey higher up so it reads against the red-brown smoke sky; by night a dark shape, orange at the base
     const sp = this.smoke.geometry.getAttribute('position') as THREE.BufferAttribute, sc = this.smoke.geometry.getAttribute('color') as THREE.BufferAttribute;
@@ -129,7 +166,7 @@ export class FireFront {
   }
 
   dispose(): void {
-    this.glow.geometry.dispose(); this.flame.geometry.dispose(); this.smoke.geometry.dispose(); (this.smoke.material as THREE.Material).dispose();
+    this.glow.geometry.dispose(); this.flame.geometry.dispose(); this.smoke.geometry.dispose(); (this.smoke.material as THREE.Material).dispose(); this.embers.geometry.dispose(); (this.embers.material as THREE.Material).dispose();
     (this.glow.material as THREE.Material).dispose(); (this.flame.material as THREE.Material).dispose(); this.tex.dispose();
   }
 }

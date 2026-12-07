@@ -121,8 +121,10 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   133: s => ({ ...s, version: 134 }),
   // 134 to 135: optional neighborSale (a struggling neighbor's offer to sell, sim/neighborSale.ts); absent means no offer yet; nothing to back-fill
   134: s => ({ ...s, version: 135 }),
-  // 135 to 136: optional gate.waves.owed (heads the first-two-years crew ceiling held back from a wave, sim/crewCeiling.ts): absent means none; nothing to back-fill
+  // 135 to 136: optional GameState.errand and Order.fetch (sim/deliveryTrips.ts): absent means none; nothing to back-fill
   135: s => ({ ...s, version: 136 }),
+  // 136 to 137: optional gate.waves.owed (heads the first-two-years crew ceiling held back from a wave, sim/crewCeiling.ts): absent means none; nothing to back-fill
+  136: s => ({ ...s, version: 137 }),
   97: s => ({ ...s, version: 98 }),
   // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
   95: s => ({ ...s, version: 96 }),

@@ -16,6 +16,7 @@ import { generateNormalMap } from '../../engine/world/materials/normalMapGen';
 import { patchWear, patchSnowSlab, WEAR_CLASS } from '../atmosphere/weathering';
 import { glowAtlas } from './buildingDetail';
 import { screenTexture, siteMapTexture } from './screenFeeds';
+import { noteIntegrity } from '../integrity/integrity';
 
 export type KitMaterialId = 'snow' | 'timber_lap' | 'trim' | 'fieldstone' | 'metal_roof' | 'deck' | 'door' | 'glass' | 'chimney_cap' | 'frame' | 'scaffold' | 'string'
   // interior finishes and furnishings
@@ -1031,6 +1032,7 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
       m = mm; break;
     }
   }
+  if (!m) { noteIntegrity('unknown-material', String(id), 'fell back to the neutral kit material'); m = new THREE.MeshStandardMaterial({ color: 0x9a948a, roughness: 0.9 }); }   // (a missing id is a plain gray-brown, never a crash)
   m.name = `kit_${id}`;
   const wc = WEAR_CLASS[id];
   if (wc) patchWear(m, wc);

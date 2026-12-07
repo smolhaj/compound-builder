@@ -10,6 +10,7 @@ import { footingGeometry, footingKey } from './footing';
 import { kitMaterial } from './materials';
 import { foodSlot, Furniture, M, wallRun, sickSlot } from './interior';
 import { buildCabinLayers } from './cabinGeometry';
+import { repairGroup } from '../integrity/integrity';
 import { box, buildGabled, CUT_H, Parts, showStage, type BuildOpts, type FurnishCtx } from './shell';
 import { dressCozy } from './cozyDress';
 import { Clutter } from './clutter';
@@ -556,6 +557,7 @@ export function buildLayers(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): T
   if (SEAT_ROLES[def.id]) g.userData.seatRoles ??= SEAT_ROLES[def.id];
   g.userData.chimneyTop ??= null;
   if (opts.footing) addFooting(g, def, opts.footing);
+  repairGroup(g, def.id);   // (visual integrity: a NaN vertex is pulled in, not drawn as a spike)
   return g;
 }
 
