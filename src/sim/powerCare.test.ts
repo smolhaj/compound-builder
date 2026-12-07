@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { newGame, type GameState } from './state';
 import { careNote, careOf, generatorDay, GEN, repairGenerator, seizeChance, serviceGenerator } from './powerCare';
 import { energyLedger } from './energyLedger';
-import { repair, repairPlan, skillToll, REPAIR_TOLL, wearTools, kitOf, addTool } from './tools';
+import { repair, repairPlan, wearTools, kitOf, addTool } from './tools';
 import { repairPump } from './utilities';
 
 function game(diff: 'cozy' | 'standard' | 'hardcore' = 'standard', hand = 0): GameState {
@@ -88,12 +88,6 @@ describe('energy ledger', () => {
 });
 
 describe('tool repair by skill', () => {
-  it('a better mechanic leaves a stronger tool; Cozy is as before', () => {
-    const lo = game('standard', 3), hi = game('standard', 9), cz = game('cozy', 9);
-    expect(skillToll(lo)).toBe(REPAIR_TOLL);
-    expect(skillToll(hi)).toBeLessThan(REPAIR_TOLL);
-    expect(skillToll(cz)).toBe(REPAIR_TOLL);
-  });
   it('a loose-handle warning comes before the tool breaks', () => {
     const g = game('standard', 3); kitOf(g).items.length = 0;
     const t = addTool(g, 'hammer', 0.2501, 1);

@@ -495,9 +495,7 @@ export const REPAIR_HARDWARE = 0.15;
 /** What each repair costs the tool's best condition (half that on the workshop's bench, with its vise and grinder). */
 export const REPAIR_TOLL = 0.12;
 const skillOfHand = (s: GameState): number => Math.max(0, ...s.people.filter(p => !p.kid).map(p => p.skills.mechanic));
-/** A better mechanic leaves a repaired tool stronger: 0.01 less toll a level above 3, never under half the base (Standard only). */
-export const skillToll = (s: GameState): number => (s.disaster.difficulty ?? 'standard') === 'standard' ? Math.max(0.06, REPAIR_TOLL - 0.01 * Math.max(0, skillOfHand(s) - 3)) : REPAIR_TOLL;
-const tollOf = (s: GameState): number => skillToll(s) * (hasWorkshop(s) ? WORKSHOP_REPAIR_TOLL : 1) * (hasForge(s) ? gateMix(s, 'forge', FORGE_REPAIR_TOLL, 1) : 1);
+const tollOf = (s: GameState): number => REPAIR_TOLL * (hasWorkshop(s) ? WORKSHOP_REPAIR_TOLL : 1) * (hasForge(s) ? gateMix(s, 'forge', FORGE_REPAIR_TOLL, 1) : 1);
 
 /** What a repair would use and give: parts from a broken tool, or hardware. */
 export function repairPlan(s: GameState, id: string): { ok: boolean; why: string | null; uses: string; to: number } {
