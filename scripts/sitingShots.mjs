@@ -1,0 +1,68 @@
+/**
+ * Siting gallery: boot a lot, lay the real starter proposal ("Place all", finished look) with the old rule or the scored rule, and shoot an aerial and an eye-level frame.
+ *   flock /tmp/cb.lock node scripts/sitingShots.mjs --scenes scenes.json --out /tmp/siting [--port 5733]
+ * scenes.json: [{ "name": "mw-gorge-1", "query": "seed=7&region=mountain_west&lot=gorge&lotseed=6&relief=8&acres=40&elev=1800", "modes": ["legacy","scored"] }]
+ * Software GL: frames are drawn at Medium through qa.renderFull (the game itself steps down to Low on software GL).
+ */
+import { spawn } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+let chromium; try { ({ chromium } = require('playwright')); } catch { ({ chromium } = await import('/opt/node22/lib/node_modules/playwright/index.mjs')); }
+const args = process.argv.slice(2);
+const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
+const port = Number(opt('--port', 5741)), outDir = resolve(opt('--out', '/tmp/siting'));
+const scenes = JSON.parse(readFileSync(opt('--scenes', 'scenes.json'), 'utf8'));
+mkdirSync(outDir, { recursive: true });
+const vite = spawn('node', ['node_modules/vite/bin/vite.js', '--config', 'scripts/vite.shots.config.ts', '--port', String(port), '--strictPort'], { stdio: ['ignore', 'pipe', 'inherit'] });
+await new Promise((ok, fail) => { vite.stdout.on('data', d => { if (/localhost:\d+/.test(String(d).replace(/\x1b\[[0-9;]*m/g, ''))) ok(); }); vite.on('exit', c => fail(new Error('vite ' + c))); });
+const browser = await chromium.launch({ args: ['--disable-dev-shm-usage', '--in-process-gpu', '--num-raster-threads=1', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const t0 = Date.now(); const lap = m => console.error(`[${Math.round((Date.now() - t0) / 1000)}s] ${m}`);
+const info = [];
+try {
+  for (const sc of scenes) for (const mode of sc.modes ?? ['scored']) {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    page.setDefaultTimeout(900000);
+    page.on('pageerror', e => console.error('pageerror:', e.message.slice(0, 300)));
+    await page.goto(`http://localhost:${port}/?lowrender=0.9&looktier=medium&clean&firsthour&${sc.query}`);
+    await page.waitForFunction(() => window.__cb?.qa?.lowrender, null, { timeout: 1200000 });
+    const res = await page.evaluate(async (legacy) => {
+      const cb = window.__cb, G = cb.game;
+      G.getState().setSpeed(0);
+      const { useWorldStore } = await import('/src/store/worldStore.ts');
+      const { planStarter } = await import('/src/sim/starterCompound.ts');
+      G.setState(s => ({ game: { ...s.game, money: Math.max(s.game.money, 600000) } }));
+      const w = useWorldStore.getState();
+      const plan = planStarter(G.getState().game, { query: w.siteQuery, geo: w.siteGeo, legacy });
+      const now = plan.pieces.filter(p => !p.later);
+      const n = G.getState().layStarter(now, plan.yard && !plan.yard.later ? plan.yard.plan : null, w.siteGeo);
+      G.setState(s => { const g = structuredClone(s.game); for (const st of g.structures) { st.stage = 99; st.done = 0; st.finishedAt = 0; st.supplied = true; st.permit = 'ok'; } for (const r of g.perimeter) { r.done = r.hours; r.supplied = true; r.finishedAt = 0; } g.utilities.lit = ['x']; return { game: g }; });
+      const home = plan.pieces.find(p => p.key === 'home' && !p.later);
+      cb.store.getState().setWeatherMode('clear'); cb.store.getState().setTimeOfDay(11); cb.store.getState().setSeasonMode('summer'); cb.store.getState().setDayOfYear?.(200);
+      return { n, home: home ? [home.x, home.z, home.rot] : null, later: plan.pieces.filter(p => p.later).map(p => p.key), siting: plan.siting ?? null, pieces: now.map(p => [p.key, p.x, p.z]), camp: [cb.world.camp.x, cb.world.camp.z] };
+    }, mode === 'legacy');
+    info.push({ name: sc.name, mode, ...res });
+    lap(`${sc.name} ${mode} laid ${res.n}, home ${res.home}`);
+    if (!res.home) { await page.close(); continue; }
+    const [hx, hz] = res.home;
+    const frames = async k => { const f0 = await page.evaluate(() => window.__cb.qa.frames); await page.waitForFunction(x => window.__cb.qa.frames >= x, f0 + k, { polling: 200 }); };
+    const shot = async name => { await page.evaluate(() => { window.__cb.qa.weather = true; }); await frames(10); await page.evaluate(() => window.__cb.qa.renderFull('medium')); const f = `${outDir}/${sc.name}-${mode}-${name}.jpg`; await page.screenshot({ path: f, type: 'jpeg', quality: 72 }); lap(f); };
+    await page.evaluate(() => { window.__cb.store.getState().setHudHidden?.(true); });
+    // aerial: orbit round the home, looking north-west so the ground behind is in view
+    await page.evaluate(([x, z]) => { const cb = window.__cb; cb.qa.pose = null; cb.cam.target.set(x + 2, cb.world.groundAt(x, z), z); cb.cam.radius = 46; cb.cam.pitch = 0.6; cb.cam.yaw = 0.5; }, [hx, hz]);
+    await shot('aerial');
+    // eye level: from the south-east at 0.34 u, a person beside the house for scale
+    await page.evaluate(([x, z]) => {
+      const cb = window.__cb, gr = cb.world.groundAt;
+      const [fx, fz] = cb.world.openSpotNear(x + 4, z + 5, 0.4); cb.world.qaFigure?.(fx, fz);
+      const [ex, ez] = cb.world.openSpotNear(x + 9, z + 11, 0.6);
+      cb.qa.pose = { x: ex, y: gr(ex, ez) + 0.34, z: ez, lx: x, ly: gr(x, z) + 0.3, lz: z, fov: 66 };
+    }, [hx, hz]);
+    await shot('eye');
+    await page.close();
+  }
+} catch (e) { console.error('ERR', e.message); }
+import('node:fs').then(fs => fs.writeFileSync(`${outDir}/info.json`, JSON.stringify(info)));
+await browser.close(); vite.kill(); process.exit(0);

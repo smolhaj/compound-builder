@@ -32,7 +32,7 @@ const PINES = 80;
 
 /** "Place all": the same loop as the store's `layStarter`. */
 export function placeAll(g: GameState): number {
-  const plan = planStarter(g, { query: queryOf(g), geo: geoOf(g) });
+  const plan = planStarter(g, { query: queryOf(g), geo: geoOf(g), legacy: process.env.SITING_LEGACY === '1' });
   if (plan.problem) return 0;
   let n = 0;
   for (const p of plan.pieces.filter(x => !x.later)) {
