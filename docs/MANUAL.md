@@ -1603,6 +1603,17 @@ Four finished buildings give their full effect only with a trained hand on the p
 
 A county truck brings a big order to the road for the $75 delivery fee. When the truck will not come, somebody goes: if the delivery service has thinned in the collapse, if the order is under $100 of goods and a truck with fuel is at hand, or if you tick "I will fetch it myself" in the Shop. A fetched order has no delivery fee. It costs the family's time (the drive, the counter, loading; a round trip on foot is about three miles an hour), fuel from the tank or the cans, a little wear on the truck, and the usual road risk: a breakdown or a deer can cost a day. The Shop shows what the trip will cost before you order. Orders placed before the run leaves ride the same run and add only a few minutes of handling. The hours come out of the work the family would otherwise do. Orders placed by a caretaker or steward under standing orders are not family trips: their service fee covers the errand.
 
+### Wounds, infection and medicine
+
+The Family tab's Medical section shows who tends the sick, what the sick need and every case with its stage. On Standard the rules below apply; Cozy and Hardcore keep the older, simpler ones.
+
+- **First-aid kit.** A household of four or fewer starts with a wound kit (five dressings) and one course of antibiotics, so the first bad wound is not a death sentence. Larger households buy their own in the Shop.
+- **A wound goes red first.** Before a wound or burn turns septic it is red, warm and tender for a day. That is your warning: a dressing from the kit (or boiled cloth in a practiced hand, Medicine 3) turns it back, and a medic's skill raises the odds. With no dressings left, or nobody to dress it, it sets in the next day and needs antibiotics.
+- **Finish the course.** A course is seven days. The patient feels better by about day 3. With a hand of Medicine 2 or a medical book on the place they are kept on it to the end and are cured. Without, they stop early and the infection comes back about half the time, which costs a second course.
+- **Resistance.** A course stopped early, or spent on a mild case under the "everything" setting, makes the household's courses work 12 percent less well for each point (down to half), and a point fades every four months. The Medical section says so. Keep "serious cases" on unless you have plenty.
+- **The medic's day.** One medic fully tends three cases a day, one more for every two levels of Medicine, two more with a medical bay, and one for each other adult on their feet (up to three). The worst-off are seen first. The rest are marked "waiting its turn", heal slowly and may go red. After a raid a second trained hand, or a clinic, matters.
+- **A toothache is a clock.** On the third day the log says it will turn to an abscess. A dental kit in the hands of anyone with a little Medicine, or Medicine 3 with pliers, pulls it early (about two times in three); a failed pull makes it worse. Left alone it is an abscess on day 7.
+
 ### Courses
 
 <!-- gen:courses -->

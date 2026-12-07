@@ -125,6 +125,8 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   135: s => ({ ...s, version: 136 }),
   // 136 to 137: optional gate.waves.owed (heads the first-two-years crew ceiling held back from a wave, sim/crewCeiling.ts): absent means none; nothing to back-fill
   136: s => ({ ...s, version: 137 }),
+  // 137 to 138: optional medical.resist / resistDay and MedCase.warn / early / tried (Standard medicine depth, sim/medicalDepth.ts): absent means none; nothing to back-fill
+  137: s => ({ ...s, version: 138 }),
   97: s => ({ ...s, version: 98 }),
   // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
   95: s => ({ ...s, version: 96 }),

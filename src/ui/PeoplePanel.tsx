@@ -185,6 +185,8 @@ export function MedicalSection() {
       <button style={btn(r.policy === 'all')} onClick={() => g.daily(d => { setPolicy(d, 'all'); return null; })} title="Every infection">everything</button>
     </div>
     {sick.map(p => casesOf(game, p.id).map((h, i) => <Row key={p.id + i} label={p.first} value={<span style={{ fontSize: 12 }}>{h.what}: {h.med!.care}</span>} tone={h.sev >= 60 ? 'bad' : 'warn'} />))}
+    {r.waiting > 0 && <Note tone="warn">{r.waiting === 1 ? 'One case is' : `${r.waiting} cases are`} waiting for the medic, who is with someone worse. A second hand or a medical bay lets more be seen each day.</Note>}
+    {r.resist >= 1 && <Note tone="warn">Antibiotics have been used freely or stopped early: courses work {Math.round(Math.min(50, 12 * r.resist))} percent less well for now. Finish every course; keep the "serious cases" setting.</Note>}
     {r.needs.map((x, i) => <Note key={`${i}-${x}`} tone="warn">{x}</Note>)}
     {r.epidemic && <div style={{ marginTop: 3 }}>
       <Note tone="warn">{r.epidemic.kind === 'flu' ? 'The flu is going around' : 'Dysentery is going around'} ({epidemicCountText(r.sickNow, r.epidemic.cases)}).{r.epidemic.quarantine ? ' The sick are being kept apart.' : ''}</Note>
