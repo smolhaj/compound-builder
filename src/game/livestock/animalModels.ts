@@ -4,6 +4,7 @@ import { COW_BEEF, COW_DAIRY } from './modelCattle';
 import { GOAT_MODEL, PIG_MODEL, SHEEP_MODEL } from './modelFarm';
 import { HEN_MODEL, RABBIT_MODEL, ROOSTER_MODEL } from './modelSmall';
 import type { AnimalModel } from './animalParts';
+import { REST_CATTLE, withRest } from './restPose';
 
 export type ModelId = 'cow' | 'steer' | 'goat' | 'sheep' | 'pig' | 'rabbit' | 'hen' | 'rooster';
 export const MODEL_IDS: readonly ModelId[] = ['cow', 'steer', 'goat', 'sheep', 'pig', 'rabbit', 'hen', 'rooster'];
@@ -15,7 +16,7 @@ export function modelFor(kind: StockKind, who: string): ModelId {
 }
 
 const FACTORY: Record<ModelId, () => AnimalModel> = {
-  cow: COW_DAIRY, steer: COW_BEEF, goat: GOAT_MODEL, sheep: SHEEP_MODEL, pig: PIG_MODEL, rabbit: RABBIT_MODEL, hen: HEN_MODEL, rooster: ROOSTER_MODEL,
+  cow: () => withRest(COW_DAIRY(), REST_CATTLE), steer: () => withRest(COW_BEEF(), REST_CATTLE), goat: () => withRest(GOAT_MODEL()), sheep: () => withRest(SHEEP_MODEL()), pig: () => withRest(PIG_MODEL()), rabbit: RABBIT_MODEL, hen: HEN_MODEL, rooster: ROOSTER_MODEL,
 };
 const cache = new Map<ModelId, AnimalModel>();
 export function modelOf(id: ModelId): AnimalModel {

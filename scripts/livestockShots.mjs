@@ -144,6 +144,32 @@ try {
       await shot(`07c-barn-open-${name}`);
     }
   }
+  // 3b. the warm hours: part of the herd lies down chewing the cud; the young stay at their mothers' heels
+  await page.evaluate(() => window.__cb.store.getState().setTimeOfDay(13));
+  await run(500, 13);
+  await eye(['cow', 'steer'], 2.0, 0.4, 0.2);
+  await shot('10-rest-herd-eye');
+  await eye(['sheep'], 1.4, 1.0, 0.12);
+  await shot('10b-rest-sheep-eye');
+  await eye(['pig'], 1.4, 0.5, 0.12);
+  await shot('10c-rest-pig-eye');
+  await beside('cow', 0.34, 1.6, 0.17, '10d-rest-person-beside-cow-eye');
+  await aerial(['cow', 'steer', 'sheep', 'goat', 'pig'], 9, 1.0, 0.5);
+  await shot('11-rest-pasture-aerial');
+  // 3c. the ones that are lying down, close, with a person beside the first
+  for (const [kind, name, off, dist, h] of [['cow', '12-lying-cow-person', 0.34, 1.6, 0.17], ['sheep', '12b-lying-sheep-person', 0.26, 1.2, 0.13], ['pig', '12c-lying-pig-person', 0.3, 1.3, 0.13], ['goat', '12d-lying-goat-person', 0.26, 1.2, 0.13]]) {
+    const A = await page.evaluate(kind => { const b = window.__cb.world.livestock.animals().filter(a => a.kind === kind && !a.inside && a.lie > 0.6).sort((p, q) => q.lie - p.lie)[0]; return b ? [b.x, b.z] : null; }, kind);
+    console.error(name, 'lying at', A);
+    if (!A) continue;
+    const E = await look(A[0], A[1], dist, h, 1.3);
+    const dx = A[0] - E[0], dz = A[1] - E[1], l = Math.hypot(dx, dz) || 1, P = [A[0] - dz / l * off, A[1] + dx / l * off];
+    await page.evaluate(([P, E, A, h]) => {
+      const { cam, world, game } = window.__cb, g = game.getState().game, id = g.people.find(p => !p.kid).id, a = world.family._agents.get(id);
+      a.x = P[0]; a.z = P[1]; a.via = []; a.wait = 99; world.updatePeople(0.01, g, 13, 1);
+      cam.placeEye(E[0], E[1], (P[0] + A[0]) / 2, (P[1] + A[1]) / 2, h);
+    }, [P, E, A, h]);
+    await shot(name);
+  }
   // 4. the chicken coop run
   await page.evaluate(() => window.__cb.store.getState().setTimeOfDay(10));
   await run(300, 10);

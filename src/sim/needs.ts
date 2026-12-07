@@ -107,7 +107,7 @@ export interface Needs {
   lasting?: number;
   /** The day a neighbor pulled this person back from the edge on Standard (sim/standardAid.ts); once a person. */
   rescued?: number;
-  /** The day the others dragged this person out of a fight that would have killed them, on Standard (sim/smallFamily.ts `DRAG`); once a person. */
+  /** The day the others dragged this person out of a fight that would have killed them, on Standard (sim/smallFamily.ts `DRAG`); once a person, or once a year where a clinic and a medic work (`CLINIC_DRAG`). */
   dragged?: number;
 }
 
