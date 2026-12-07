@@ -125,6 +125,20 @@ A family drinks and washes with far more water than it expects. See the numbers 
 
 {{gen:utility-facts}}
 
+#### Treating the drinking water
+
+Hauled creek water, a well too near the privy or the barn, and rain off a roof can all carry what gives a family dysentery. On **Standard** the family boils its drinking water by default whenever there is fuel: about 2.4 lb of firewood a person a day (free on a house with power), and a clean drilled well costs nothing because there is nothing to treat. Cozy and Hardcore keep the older rule, where a filter, a filtration shed or firewood on hand counts as treated, until you pick a method on the **Water page** of Utilities (Supplies, then Utilities, then Water).
+
+| Method | Takes out | What it costs and when it fails |
+|---|---|---|
+| Boil it | 97 % | Firewood. With no wood the family falls back to the next method, and the log says so. |
+| Filter it | 90 % | Gravity-filter cartridges wear out (about a year for a family). A reverse-osmosis set counts too. |
+| Bleach it | 85 % (70 % in cloudy creek water) | Plain unscented bleach, eight drops a gallon. A gallon bottle is $5 and treats about 9,000 gal. Scented or splashless bleach is not the same. |
+| Sun it | 75 % | Clear bottles in full sun for six hours: free, but only on a clear day in the warm half of the year. |
+| Do not treat | 0 % | Your choice. The chance of dysentery is whatever the source gives. |
+
+A finished filtration shed treats all of it. When nothing can be done today the log warns that the family is drinking it as it is, and the Water page shows the chance of dysentery a day. Keep two methods stocked: a family with only firewood is one cold, wet week from untreated water.
+
 The buildings that make and store water and power:
 
 {{gen:utility-buildings}}
@@ -373,6 +387,8 @@ After a real disaster the land outside the domes goes dead. The sky, the ground 
 ### Keeping food
 
 The kitchen puts the day's glut by in jars, on screens, in crocks, in salt or in the freezer. Its capacity depends on the cook's day, lids, fuel, and the gear you own.
+
+**Jars can fail, and the game tells you.** On Standard each jar is checked the morning after canning, and a jar whose lid did not pull down (a wet rim, too little headspace, a chipped lip, a hurried canner) is thrown out: about 8 % of jars for a beginning cook, 5 % at skill 3, 2 % at skill 6, never none. Practice in the kitchen is what lowers it. The jars that pass are safe for the shelf only if the canning method was right: a pressure canner for vegetables and meat, because a water bath can't make a low-acid jar safe from botulism, and the game does not offer it. **Heat spoils what is kept in the house.** On Standard, a heat wave or a desert summer ages oil, flour and the other cool-kept foods faster than the calendar unless you have a root cellar, a basement or a bunker storeroom. The log tells you the first time it happens.
 
 {{gen:kitchen-methods}}
 

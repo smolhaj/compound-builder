@@ -43,6 +43,7 @@ import { eventK } from './difficulty';
 import { domeImmune } from './domeShelter';
 import { frostChance } from './cold';
 import { seepageChance } from './sanitation';
+import { creekDaily } from './waterTreat';
 import { airliftBill, airliftCase, airliftReady } from './outposts';
 import { dayIndex, calendarOf, type GameState } from './state';
 import { medicalBay } from './richSinks';
@@ -433,9 +434,9 @@ export function medicalDay(s: GameState): string[] {
     if (p.kid && p.age < 1 && r() < 0.0035 * ev && !n.hurt.some(h => h.med?.kind === 'infant')) { n.hurt.push({ what: 'a baby\'s fever', sev: 40, med: { kind: 'infant', day, care: 'not treated yet' } }); out.push(`${p.first}, the baby, has a fever and won't feed.`); M.seen++; }
   }
   // dysentery from bad water: no filter and no boiling, or a house with no soap
-  { const noSoap = !hygieneOk(s), dirty = s.utilities.hauling && !s.structures.some(x => x.kind === 'filtration_shed' && x.stage >= 5) && s.stock.water_filter < 0.01 && s.stock.firewood < 0.05;
+  { const noSoap = !hygieneOk(s), dirtyP = creekDaily(s), dirty = dirtyP > 0;
     const seep = seepageChance(s);
-    if ((noSoap || dirty || seep > 0) && r() < Math.max(dirty ? 0.006 : noSoap ? 0.0008 : 0, seep) * (harsh(s) ? 1.6 : 1) && living.length && !M.epidemic) {
+    if ((noSoap || dirty || seep > 0) && r() < Math.max(dirty ? dirtyP : noSoap ? 0.0008 : 0, seep) * (harsh(s) ? 1.6 : 1) && living.length && !M.epidemic) {
       const p = living[Math.floor(r() * living.length)];
       if (startCase(s, p.id, 'dysentery', 38, { src: 'water' }, 'dysentery')) { out.push(`${p.first} has dysentery: cramps, a fever and the flux. ${dirty ? 'The water' : noSoap ? 'No soap in the house' : 'The well, too close to the privy,'} is the likely cause.`); M.epidemic = { kind: 'dysentery', since: day, quarantine: false, asked: false, cases: 1 }; }
     } }

@@ -34,6 +34,9 @@ import { addFood, addFoodKcal, foodUnits, FOOD, takeSalt, type FoodItemId } from
 import { farmOf } from './farm';
 import { burnRick, greenRicks } from './upkeep';
 import { regionFor } from './climate';
+import { bestLevel } from './skills';
+import { logGate } from './nag';
+import { log } from './economy';
 
 export type Method = 'canning' | 'waterbath' | 'drying' | 'fermenting' | 'curing' | 'smoking' | 'freezing';
 export const METHODS: readonly Method[] = ['canning', 'waterbath', 'drying', 'fermenting', 'curing', 'smoking', 'freezing'];
@@ -61,6 +64,8 @@ export interface Kitchen {
   rotted: number;
   /** Reusable-lid wear: a sleeve's rings are spent every 16 cases (sums up to 1). */
   lidWear?: number;
+  /** Jars closed this year and jars that failed their check (the Food plan). */
+  jars?: { year: number; made: number; lost: number };
 }
 export const newKitchen = (): Kitchen => ({ off: [], day: -1, today: {}, year: 0, yearKcal: {}, hours: 0, hoursYesterday: 0, heat: 0, quality: 0.4, dishes: [], rotted: 0 });
 export const kitchenOf = (s: GameState): Kitchen => (farmOf(s).kitchen ??= newKitchen());
@@ -124,6 +129,28 @@ export function spendLids(s: GameState, cases: number): number {
   }
   return cases > 0 ? (single * SEAL_SINGLE + reuse * SEAL_REUSE) / cases : 1;
 }
+/**
+ * The jar check (Standard): a case of jars is closed, cooled and checked the next morning. A jar whose lid did not pull down (a wet rim, too
+ * little headspace, a chipped lip, a rushed canner) is not safe to shelve and is thrown out; the cook's practice cuts the losses (8 % of the
+ * jars at level 0, 5 % at 3, 2 % at 6; never below 1.5 %). Returns the share of the food that passed. Cozy and Hardcore skip it.
+ */
+export const JAR_FAIL = { base: 0.08, perLevel: 0.01, min: 0.015 } as const;
+export const jarFailRate = (level: number): number => Math.max(JAR_FAIL.min, JAR_FAIL.base - JAR_FAIL.perLevel * Math.max(0, level));
+export function jarCheck(s: GameState, cases: number): number {
+  if (s.disaster.difficulty !== 'standard' || !(cases > 0)) return 1;
+  const k = kitchenOf(s), { year } = calendarOf(s.clock);
+  const j = (k.jars = k.jars && k.jars.year === year ? k.jars : { year, made: 0, lost: 0 });
+  const r = mulberry32(s.seed * 6131 + Math.floor(s.clock.t + 0.25) * 13 + Math.round(cases * 7) + 1);
+  const rate = jarFailRate(bestLevel(s, 'cooking'));
+  // a case is a dozen quarts: each jar is checked on its own
+  const jars = Math.max(1, Math.round(cases * 12));
+  let bad = 0;
+  for (let i = 0; i < jars; i++) if (r() < rate) bad++;
+  j.made += jars; j.lost += bad;
+  if (bad > 0 && logGate(s, 'jar-check', 10)) log(s, `${bad} of ${jars} jars did not seal when they were checked (a wet rim, too little headspace) and were thrown out. Wipe the rim, leave the headspace and check every lid; a cook who has put up more loses fewer.`);
+  return 1 - bad / jars;
+}
+
 /** Is there fuel for the cookstove (or power)? */
 export const canHeat = (s: GameState): boolean => kitchenPowered(s) || stock(s, 'firewood') >= 1 || greenRicks(s) >= 1.5;
 
@@ -188,7 +215,7 @@ export function putByDay(s: GameState, need: number, ratio: number): void {
     const base = pressure ? surplus : surplus * HIGH_ACID;
     const cases = Math.min(Math.floor(base / CASE), cook(pressure ? PRESSURE_CASES : WATERBATH_CASES), lidCases(s));
     if (cases > 0) {
-      const seal = spendLids(s, cases);
+      const seal = spendLids(s, cases) * jarCheck(s, cases);
       take(cases * CASE);
       addFood(s, 'home_canned', cases * KEEP.canned * seal);
       heatFor(s, cases * STOVE_RICK);
@@ -250,7 +277,7 @@ export function putUpMeat(s: GameState, kcal: number, o: { pork?: boolean; freez
   }
   const units = kcal * KEEP.canMeat / CASE;
   if (hasCanner(s) && kcal > 8000 && !isOff(s, 'canning') && stock(s, 'lids') + stock(s, 'lids_reuse') >= units && canHeat(s)) {
-    const seal = spendLids(s, units);
+    const seal = spendLids(s, units) * jarCheck(s, units);
     addFood(s, 'home_canned', units * seal);
     heatFor(s, units * STOVE_RICK);
     tally(k, 'canning', kcal, units * HOURS.case);

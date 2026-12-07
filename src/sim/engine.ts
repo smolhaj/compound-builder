@@ -62,6 +62,7 @@ import { newcomersDay } from './newcomers';
 import { radioDay } from './radio';
 import { scoutDay } from './rumors';
 import { waterDay } from './water';
+import { purifyDay } from './purify';
 import { addRunWork, nextRun } from './perimeter';
 import { pickWork } from './priority';
 import { autopilotDay } from './autopilot';
@@ -356,6 +357,7 @@ function subStep(s: GameState): void {
     for (const line of autoFit(s, plant(s))) log(s, line);
     balanceDay(s, plant(s), x - Math.floor(x));
     const y = Math.sin(day * 12.9898 + s.seed * 3.1) * 43758.5453;
+    for (const line of purifyDay(s)) log(s, line);
     for (const line of waterDay(s)) log(s, line);
     s.food = liveDay(s, y - Math.floor(y));
     for (const line of bodyDay(s)) log(s, line);
