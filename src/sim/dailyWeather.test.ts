@@ -126,7 +126,8 @@ describe('dry spells, mud and work', () => {
   });
   it('heat bites in the afternoon not the dawn; indoor work is untouched; floor holds', () => {
     const g = mk('desert', 2);
-    let d = 0; for (; d < 365; d++) if (weatherOn(g, d).highF >= 102) break;
+    let d = 0; for (let k = 0; k < 365; k++) if (weatherOn(g, k).highF > weatherOn(g, d).highF) d = k;
+    expect(weatherOn(g, d).highF).toBeGreaterThan(95);
     at(g, d);
     const w = weatherOn(g, d);
     expect(airAt(w, 15)).toBeGreaterThan(airAt(w, 5));
