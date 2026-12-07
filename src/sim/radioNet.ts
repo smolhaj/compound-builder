@@ -5,6 +5,7 @@
  */
 import type { GameState } from './state';
 import { hourOf } from './state';
+import { mulberry32 } from './rng';
 
 export type NetMode = 'listen' | 'brief' | 'net';
 export const NET: Record<NetMode, { label: string; hear: number; truth: number; points: number; hint: string }> = {
@@ -31,9 +32,11 @@ export function setNetMode(s: GameState, m: NetMode, ham: boolean): string | nul
   return null;
 }
 
-/** Once a week while talking on the air with the law gone: a voice asks who is on the frequency (the lesson that the set can be heard). */
+/** A low daily chance, seeded, while talking on the air with the law gone: a voice asks who is on the frequency (the lesson that the set can be heard). */
 export function netDay(s: GameState, ham: boolean): string[] {
+  const p = netPoints(s, ham);
+  if (p < 0.8) return [];
   const day = Math.floor(s.clock.t);
-  if (netPoints(s, ham) < 0.8 || day % 7 !== 0) return [];
-  return ['A voice on the net asked who was transmitting from this valley. Somebody out there is listening for the same thing you are.'];
+  const r = mulberry32(s.seed * 3137 + day * 11 + 7)();
+  return r < Math.min(0.25, p / 14) ? ['A voice on the net asked who was transmitting from this valley. Somebody out there is listening for the same thing you are.'] : [];
 }

@@ -48,8 +48,9 @@ describe('net discipline', () => {
     expect(netPoints(g, true)).toBeGreaterThan(brief);
     const peace = newGame(3); ham(peace); setNetMode(peace, 'net', true);
     expect(netPoints(peace, true)).toBe(0);
-    g.clock.t = Math.floor(g.clock.t / 7 + 1) * 7;
-    expect(netDay(g, true)).toHaveLength(1);
+    let n = 0;
+    for (let i = 0; i < 60; i++) { g.clock.t += 1; n += netDay(g, true).length; }
+    expect(n).toBeGreaterThan(2); expect(n).toBeLessThan(40);
     expect(netDay(g, false)).toHaveLength(0);
   });
 });
@@ -136,13 +137,13 @@ describe('road sweep', () => {
     const h = hit(8); sendSweep(h, adult(h).id);
     expect(sweepProblem(h, adult(h).id)).toMatch(/already/);
   });
-  it('finds fresh sign when someone is due within three days, and raises the watch; a quiet road is just quiet', () => {
+  it('finds fresh sign when a hostile crew is on the road, and a trader is not counted, and raises the watch; a quiet road is just quiet', () => {
     let up = 0, quietN = 0;
     for (let seed = 10; seed < 30; seed++) {
-      const g = hit(seed); g.gate.next = dayIndex(g.clock.t) + 3;
+      const g = hit(seed); g.gate.waves = { n: 0 }; g.gate.incoming = { e: { kind: 'gang' } as never, at: g.clock.t + 1 };
       const lines = run(g);
       if (lines.some(l => /fresh sign/.test(l))) { up++; expect(g.radio!.bonus).toBeGreaterThanOrEqual(6); expect(g.radio!.warnedUntil).toBeGreaterThan(dayIndex(g.clock.t)); }
-      const q = hit(seed); q.gate.next = dayIndex(q.clock.t) + 40;
+      const q = hit(seed); q.gate.next = dayIndex(q.clock.t) + 1; q.gate.incoming = { e: { kind: 'trader' } as never, at: q.clock.t + 1 };
       if (run(q).some(l => /quiet/.test(l))) { quietN++; expect(q.radio?.bonus ?? 0).toBe(0); }
     }
     expect(up).toBeGreaterThan(10); expect(quietN).toBeGreaterThan(10);
