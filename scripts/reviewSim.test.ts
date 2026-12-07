@@ -68,7 +68,7 @@ function runLong(j: number) {
   const g0 = HOOKS.gate;
   HOOKS.gate = (s, e, stance, d) => {
     g0?.(s, e, stance, d);
-    if (process.env.LONGREV_GATELOG) appendFileSync(process.env.LONGREV_GATELOG, JSON.stringify({ j, day: Math.floor(s.clock.t - (hit0 ?? s.disaster.hitAt)), kind: e.kind, wave: e.wave ?? null, back: e.back ?? null, size: e.size, armed: e.armed, temper: e.temper, title: e.title, stance, grudge: e.grudge ?? null, ppl: alive(s), law: Math.round(s.disaster.tracks.law * 100) / 100 }) + '\n');
+    if (process.env.LONGREV_GATELOG) appendFileSync(process.env.LONGREV_GATELOG, JSON.stringify({ j, day: Math.floor(s.clock.t - (hit0 ?? s.disaster.hitAt)), kind: e.kind, wave: e.wave ?? null, back: e.back ?? null, size: e.size, armed: e.armed, temper: e.temper, title: e.title, stance, grudge: e.grudge ?? null, ppl: alive(s), fighters: s.people.reduce((a, q, i) => a + (s.personState[i]?.needs.died == null && s.personState[i].task !== 'gone' && (!q.kid || q.age >= 15) ? 1 : 0), 0), opener: e.opener?.kind ?? null, scouted: e.scouted ?? null, dig: !!e.dig,  law: Math.round(s.disaster.tracks.law * 100) / 100 }) + '\n');
     if (e.stances?.includes('take_in') && ['arrival', 'kin', 'shelter', 'refugees'].includes(e.kind)) {
       join.offered++; join.offeredHeads += e.size;
       const party = ['church_group', 'work_crew', 'travelers'].includes(e.arche ?? '');
@@ -89,6 +89,7 @@ function runLong(j: number) {
     alive: s ? alive(s) : null, size0: s?.personState.length ?? null, causes: res?.causes, hungry: res?.hungry, grade: res?.grade, minMoney: res?.minMoney, peakMoney: res?.peakMoney, endMoney: res?.endMoney,
     yearly, join, gates, raids, gateDeaths, firstRaidDay, wallAtRaid, maxStage, stageDays, founded, established, startYearAtHit, peakPop, firstStageDay, firstStageYear, stanceCount, def: DEF, richDays, msYear, ms: Date.now() - t0,
     cards: res?.cards, bugs: res?.bugs, cardBugs: res?.bugs?.filter(b => b.startsWith('cards:')), cardLog: { week: CARDS.weekAnswered, lapsed: CARDS.weekLapsedByBot, chainSeen: CARDS.chainSeen, chainAns: CARDS.chainAnswered, famine: CARDS.famineSeen, levers: CARDS.famineLevers, small: CARDS.smallSeen, seasonal: CARDS.seasonalPicked, govAired: CARDS.govAired, govTalks: CARDS.govTalks, govForms: CARDS.govForms, govSplit: CARDS.govSplitDays, govTensionMax: CARDS.govTensionMax, govRestlessMax: CARDS.govRestlessMax, govSplitDays: CARDS.govSplitDays, stuck: CARDS.stuck, grudgeMax: CARDS.grudgeMax, hostileDays: CARDS.hostileDays, swaps: CARDS.swaps, recipes: CARDS.recipes, routes: CARDS.routes },
+    deaths: s?.personState.filter(ps => ps.needs.died != null).map(ps => ({ cause: ps.needs.cause ?? null, hurt: ps.needs.hurt.map(h => h.what).join('|'), day: Math.floor((ps.needs.died as number) - (hit0 ?? s.disaster.hitAt)) })),
     sold: Math.round(s?.chains?.sold ?? 0), dropped: s?.chains?.dropped ?? 0,
   };
 }

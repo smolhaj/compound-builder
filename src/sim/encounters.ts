@@ -17,6 +17,7 @@ import { withKnownWalls } from './perimeter';
 import { BUNKER_ENTRANCES } from './bunkerEntrances';
 import { SMALL, coverOffered } from './smallFamily';
 import { survivalDay } from './survivalCards';
+import { crewCeiling, waveHeads } from './crewCeiling';
 import { bunkerFindChance, claustrophobia, drainStores, entranceOf, hideSupplies, resolveFound, stayDays, type BunkerResult } from './bunkerHide';
 import { leaveAftermath } from './aftermath';
 import { planOpener, scoutSpotted } from './raidOpeners';
@@ -641,7 +642,8 @@ export function gateDay(s: GameState): Encounter | null {
   if (waveKind && wv) {
     // a wave: bigger and better kitted with each one, a little more against a defended place (sim/waves.ts); it replaces the Hardcore adaptation of the same crew
     const n = wv.n + 1, w = diffOf(d).wave, ds = strengthOf(s, p);
-    const was = e.size, size = Math.max(1, Math.round(was * crewFactor(n, ds, w)));
+    const was = e.size, rolled = Math.max(1, Math.round(was * crewFactor(n, ds, w))), held = waveHeads(s, rolled, wv.owed ?? 0), size = Math.max(1, held.size);
+    if (held.owed > 0 || wv.owed) wv.owed = held.owed || undefined;
     e.strength = Math.round(e.strength * size / Math.max(1, was));
     e.size = size; e.armed = true; e.wave = n;
     e.dossier = [e.dossier[0]?.replace(String(was), String(size)) ?? '', waveDossier(n), ...e.dossier.slice(1)].filter(Boolean);
@@ -679,6 +681,11 @@ export function gateDay(s: GameState): Encounter | null {
   if (['looters', 'gang', 'militia'].includes(e.kind) && !waveKind && !e.back && !e.dig && !e.insiderHelp) {
     const gh = grudgeCrewHands(s, day);
     if (gh) { const was = e.size; e.size += gh.hands; e.strength = Math.round(e.strength * e.size / Math.max(1, was)); e.dossier = [...e.dossier, gh.line]; e.grudge = gh.id; }
+  }
+  // the first two years, Standard: no hostile crew is bigger than the household could ever face (sim/crewCeiling.ts); a wave's overflow is owed, not lost
+  if (e.strength && (HOSTILE.has(e.kind) || isExtraRaid(e.kind))) {
+    const cap = crewCeiling(s);
+    if (e.size > cap) { const was = e.size; e.strength = Math.round(e.strength * cap / Math.max(1, was)); e.size = cap; e.dossier = e.dossier.map((l, i) => i === 0 ? l.replace(String(was), String(cap)) : l); }
   }
   // an alarm: the passage hatches bolt themselves
   if (!['arrival', 'trader', 'neighbor_help'].includes(e.kind)) boltPassages(s);

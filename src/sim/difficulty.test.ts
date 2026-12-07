@@ -103,7 +103,7 @@ describe('raiding crew size', () => {
       let total = 0, n = 0;
       for (let seed = 1; seed <= 40; seed++) {
         const g = newGame(seed, 105, 2027, { mode: 'scenario', peace: 'short', kind: 'financial', difficulty: l });
-        g.clock.t = g.disaster.hitAt + 60; g.disaster.tracks.law = 0.1; g.gate.day = -5; g.gate.next = 0;
+        g.clock.t = g.disaster.hitAt + 800; g.disaster.tracks.law = 0.1; g.gate.day = -5; g.gate.next = 0;   // (past the first two years: the Standard crew ceiling of sim/crewCeiling.ts has its own tests)
         const e = gateDay(g);
         if (e && e.strength) { total += e.size; n++; if (e.kind === 'looters' || e.kind === 'gang') expect(e.dossier[0]).toContain(String(e.size)); }
       }
