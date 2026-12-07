@@ -37,9 +37,9 @@ const FRAMES = [
   ['compound', 'spring', 8, 'partly', 'eye'], ['compound', 'summer', 12, 'clear', 'eye'], ['compound', 'summer', 12, 'clear', 'aerial'],
   ['compound', 'summer', 18.4, 'clear', 'eye'], ['compound', 'fall', 15, 'overcast', 'eye'], ['compound', 'winter', 11, 'snow', 'eye'],
   ['compound', 'summer', 23, 'clear', 'eye'], ['compound', 'fall', 17, 'rain', 'eye'],
-  ['damaged', 'summer', 12, 'clear', 'eye'],
+  ['damaged', 'summer', 12, 'clear', 'close'],
 ].map(([scene, season, hour, weather, view]) => ({ scene, season, hour, weather, view, name: `${scene}-${season}-h${String(hour).replace('.', '_')}-${weather}-${view}` }));
-const QUICK = new Set(['bare-summer-h12-clear-eye', 'compound-summer-h12-clear-eye', 'compound-summer-h12-clear-aerial', 'compound-summer-h23-clear-eye', 'damaged-summer-h12-clear-eye']);
+const QUICK = new Set(['bare-summer-h12-clear-eye', 'compound-summer-h12-clear-eye', 'compound-summer-h12-clear-aerial', 'compound-summer-h23-clear-eye', 'damaged-summer-h12-clear-close']);
 const matrix = FRAMES.filter(f => (!quick || QUICK.has(f.name)) && (!only || f.name.includes(only)));
 
 const results = [];
@@ -101,11 +101,13 @@ try {
         }, f);
         await frames(8);
         // the pose: eye level a few strides from the house looking across the yard (the top tenth of the frame is sky), or from above
-        await page.evaluate(([v, sp, camp]) => {
+        await page.evaluate(([v, sp, camp, b]) => {
           const cb = window.__cb, gr = cb.world.groundAt, c = sp ?? [camp.x, camp.z];
-          if (v === 'eye') { const x = c[0] + 2, z = c[1] + 7; cb.qa.pose = { x, y: gr(x, z) + 0.34, z, lx: c[0] - 1, ly: gr(x, z) + 0.6, lz: c[1] - 8, fov: 66 }; }
+          // (close: the raid's side of the house, at eye level, as stageDamageShots frames it; the sky is not in the top band)
+          if (v === 'close' && b) { const x = b.x1 + 2.3, z = b.z1 + 2.3; cb.qa.pose = { x, y: gr(x, z) + 0.3, z, lx: b.x1 - 0.2, ly: gr(b.x1, b.z1) + 0.2, lz: b.z1 - 0.6, fov: 72 }; }
+          else if (v === 'eye') { const x = c[0] + 2, z = c[1] + 7; cb.qa.pose = { x, y: gr(x, z) + 0.34, z, lx: c[0] - 1, ly: gr(x, z) + 0.6, lz: c[1] - 8, fov: 66 }; }
           else { cb.qa.pose = null; cb.cam.target.set(c[0], gr(c[0], c[1]), c[1]); cb.cam.radius = 30; cb.cam.pitch = 0.6; cb.cam.yaw = 0.7; }
-        }, [f.view, spot, await page.evaluate(() => ({ x: window.__cb.world.camp.x, z: window.__cb.world.camp.z }))]);
+        }, [f.view, spot, await page.evaluate(() => ({ x: window.__cb.world.camp.x, z: window.__cb.world.camp.z })), box]);
         await frames(30);   // (weather and season ease in over a few seconds)
         await page.evaluate(q => window.__cb.qa.renderFull(q), quality);
         const file = `${outDir}/${region}-${f.name}.png`;
