@@ -22,7 +22,7 @@ function pickCampOn(p: ParcelTerrain, h: { x0: number; z0: number; x1: number; z
   if (p.lot) {
     // a lot archetype: the camp goes on its best flat (the knoll's crown, the bench, the island), not the middle of the rect
     const st = lotStatsOf(p.lot);
-    [cx, cz] = st.pad;
+    [cx, cz] = p.lot.campAt ?? st.pad;
     x0 = Math.max(h.x0, 0) + 2; x1 = h.x1 - 2; z0 = h.z0 + 2; z1 = h.z1 - 2;
   }
   let best: CampSpot | null = null, bestScore = Infinity;

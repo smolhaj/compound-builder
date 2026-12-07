@@ -77,6 +77,8 @@ export interface LotField {
   causeway: { pts: Array<[number, number]>; halfW: number; top: number } | null;
   /** Where the camp likes to be when it is not the biggest flat (the island, the knoll's crown): null = the biggest pad. */
   homeSpot: [number, number] | null;
+  /** Where the camp likes to be when the biggest flat is not the place (the plateau's valley floor at the foot of its wall: the flat is 25 u wide, the shelter is at the wall). Null: the biggest pad. */
+  campAt: [number, number] | null;
   /** A spring on the ground (the saddle). */
   spring: [number, number] | null;
   /** 0-1: how much of this ground is bare rock (cliffs, outcrops, scree) before slope is considered. */
@@ -123,7 +125,7 @@ export function lotField(spec: LotSpec, rect: Rect): LotField {
   const n = (x: number, z: number, s: number, o = 0) => noise(x * s + o, z * s - o);
   const w = rect.x1 - rect.x0, hz = rect.z1 - rect.z0, cx = (rect.x0 + rect.x1) / 2, cz = (rect.z0 + rect.z1) / 2;
   const L = Math.min(w, hz), R = spec.relief, flip = spec.flip;
-  const out: LotField = { spec, rect, h: () => 0, creek: null, lake: null, causeway: null, homeSpot: null, spring: null, rock: () => 0, fall: 0 };
+  const out: LotField = { spec, rect, h: () => 0, creek: null, lake: null, causeway: null, homeSpot: null, campAt: null, spring: null, rock: () => 0, fall: 0 };
   let raw: (x: number, z: number) => number = () => 0;
   let rock: (x: number, z: number) => number = () => 0;
   /** A north scarp on a ridge or a bench: `aOf` runs along the face, `pOf` across it (growing to the south, downhill), `pt` is the inverse, `pc` the face line. */
@@ -343,9 +345,13 @@ export function lotField(spec: LotSpec, rect: Rect): LotField {
       const wing = r4 < 0.5 && w >= 40, xw0 = rect.x0 + (0.1 + 0.08 * r3) * w;
       const cw = 0.22 * T + 0.5, sw = 0.8 * T + 2, cliffTo = 0.4;
       out.fall = 0;
+      const wallAt = (x: number, z: number) => zw0 - bayD * Math.exp(-(((x - bayX) / 6) ** 2)) + 1.8 * n(x, 0, 0.05, 3) + 0.7 * n(x, z, 0.2, 5);
+      // the camp stands just past the foot of the talus, east of the lot's middle (nearer the road)
+      const campX = wing ? Math.max(cx + 0.1 * w, xw0 + 14) : cx + 0.1 * w;
+      out.campAt = [campX, wallAt(campX, zw0) + cw + sw + 3];
       const floor = (x: number, z: number) => 0.3 + 0.012 * (PARCEL - x) + 0.02 * R * n(x, z, 0.08, 3);
       raw = (x, z) => {
-        const wall = zw0 - bayD * Math.exp(-(((x - bayX) / 6) ** 2)) + 1.8 * n(x, 0, 0.05, 3) + 0.7 * n(x, z, 0.2, 5);
+        const wall = wallAt(x, z);
         let sd = z - wall;   // > 0 on the valley side
         if (wing) sd = Math.min(sd, x - (xw0 + 1.6 * n(z, 0, 0.06, 4) + 0.6 * n(x, z, 0.2, 6)));
         const top = T + 0.03 * T * n(x, z, 0.12, 2) + 0.002 * Math.max(0, -sd);
@@ -355,8 +361,7 @@ export function lotField(spec: LotSpec, rect: Rect): LotField {
         return floor(x, z) + top * f;
       };
       rock = (x, z) => {
-        const wall = zw0 - bayD * Math.exp(-(((x - bayX) / 6) ** 2)) + 1.8 * n(x, 0, 0.05, 3) + 0.7 * n(x, z, 0.2, 5);
-        let sd = z - wall;
+        let sd = z - wallAt(x, z);
         if (wing) sd = Math.min(sd, x - (xw0 + 1.6 * n(z, 0, 0.06, 4) + 0.6 * n(x, z, 0.2, 6)));
         return sd > -0.5 && sd < cw + sw * 0.4 ? 0.85 : sd > -4 ? 0.2 : 0;
       };
