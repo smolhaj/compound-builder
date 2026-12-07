@@ -23,7 +23,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ColorGradingShader, COLOR_GRADING_PRESETS } from './post/ColorGradingShader';
 import { GodRayShader } from './post/GodRayShader';
 import { TiltShiftH, TiltShiftV, tiltStrength } from './post/tiltShift';
-import { hazeTarget } from './sky/skyHaze';
+import { hazeTarget, zenithShare, overcastGrayAmount, fogZenithPull } from './sky/skyHaze';
 import {
   ProceduralSky, SKY_PALETTES, blendSkyPalettes, createSkyPalette, skyHorizonUniforms, type SkyPalette, type SkyWeather,
 } from './sky/ProceduralSky';
@@ -731,7 +731,8 @@ export class WorldScene {
     const lum = (c: THREE.Color) => c.r * 0.3 + c.g * 0.55 + c.b * 0.15;
     // the colour keeps each part's own brightness (a zenith stays darker than the horizon)
     const pull = (c: THREE.Color, k: number) => { const l = Math.max(0.02, lum(c)); tmp.copy(t).multiplyScalar(l / Math.max(0.02, lum(t))); c.lerp(tmp, Math.min(1, amt * k)); };
-    pull(sky.zenith, 0.95); pull(sky.horizonSun, 1); pull(sky.horizonAnti, 1); pull(sky.fog, 1);
+    // (a thin dust, smoke or haze veils the horizon first; the zenith keeps its blue until the tint is strong: pulling it at once turned a blue noon into a lavender gray)
+    pull(sky.zenith, 0.95 * zenithShare(amt)); pull(sky.horizonSun, 1); pull(sky.horizonAnti, 1); pull(sky.fog, 1);
     pull(sky.cloudLit, 0.9); pull(sky.cloudShade, 0.9);
     const wash = this._collapse.wash;
     if (wash > 0.001 && !this._collapse.night) {
@@ -755,7 +756,8 @@ export class WorldScene {
       const l = (c.r * 0.3 + c.g * 0.55 + c.b * 0.15) * k;
       c.lerp(tmp.setRGB(l, l * 1.01, l * 1.06), amt);
     };
-    const a = overcast * 0.85;
+    // (a few percent of cloud cover is the drawn cumulus and cirrus, not a gray sky: the gradient only goes gray once the deck is real)
+    const a = overcastGrayAmount(overcast);
     gray(sky.zenith, 1.9, a);
     gray(sky.horizonSun, 0.95, a);
     gray(sky.horizonAnti, 1.0, a);
@@ -771,7 +773,7 @@ export class WorldScene {
       const ht = hazeTarget([sky.fog.r, sky.fog.g, sky.fog.b], fogAmt);
       tmp.setRGB(ht[0], ht[1], ht[2]);
       sky.fog.lerp(tmp, fogAmt * 0.6);
-      sky.zenith.lerp(sky.fog, fogAmt * 0.45);
+      sky.zenith.lerp(sky.fog, fogZenithPull(fogAmt));
       sky.horizonSun.lerp(sky.fog, fogAmt * 0.8);
       sky.horizonAnti.lerp(sky.fog, fogAmt * 0.8);
     }
@@ -990,6 +992,7 @@ export class WorldScene {
     const fl = this._colorGradingPass?.uniforms['uSkyFloor']?.value as { r: number; g: number; b: number } | undefined;
     // (a burning world is lit by its fires, not the moon: the lifted floor takes the fires' warm colour as the look's fire glow rises)
     const fw = Math.min(1, this._collapse.fireGlow) * (lift > 0 ? 1 : 0);
+    if (this._colorGradingPass) this._colorGradingPass.uniforms['uDeep'].value = g.deep * (1 - Math.min(1, this._collapse.fireGlow));
     if (fl) { fl.r = g.floor[0] + (g.floor[2] * 1.15 - g.floor[0]) * fw; fl.g = g.floor[1] + (g.floor[1] * 0.55 - g.floor[1]) * fw; fl.b = g.floor[2] + (g.floor[0] * 0.45 - g.floor[2]) * fw; }
     for (const m of this.roofLiftMaterials) {
       m.emissive.setRGB(g.roof[0], g.roof[1], g.roof[2]);

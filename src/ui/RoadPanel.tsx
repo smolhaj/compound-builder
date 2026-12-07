@@ -51,7 +51,7 @@ export function RoadAlert() {
     const prep = road?.prep;
     const greeter = greeterCandidate(game);
     return <div data-testid="road-alert" style={boxOf()}>
-      <div style={{ fontSize: 12, letterSpacing: 1, opacity: 0.6, textTransform: 'uppercase' }}>On the county road</div>
+      <div style={{ fontSize: 12, letterSpacing: 1, opacity: 0.8, textTransform: 'uppercase' }}>On the county road</div>
       <div style={{ margin: '2px 0 4px' }}>{describeParty(game, inc.e)}, about {mins >= 60 ? `${Math.round(mins / 6) / 10} hours` : `${mins} minutes`} out.</div>
       {prep ? <Note>{prep.kind === 'greeter' ? 'A greeter is at the drive.' : 'The gate is shut and manned.'}</Note> : <>
         <button style={b(false, !greeter)} disabled={!greeter} title="An adult walks down to the drive and reads them before the card (better detection)" onClick={() => run(() => g.prepareForVisitors('greeter'))}>Send a greeter{greeter ? ` (${greeter.first})` : ''}</button>
@@ -65,7 +65,7 @@ export function RoadAlert() {
   if (h) {
     const short = h.want.some(l => have(game, l.good) < l.qty);
     return <div data-testid="road-hail" style={boxOf()}>
-      <div style={{ fontSize: 12, letterSpacing: 1, opacity: 0.6, textTransform: 'uppercase' }}>At the line</div>
+      <div style={{ fontSize: 12, letterSpacing: 1, opacity: 0.8, textTransform: 'uppercase' }}>At the line</div>
       <div style={{ margin: '2px 0 4px' }}>{h.text}</div>
       {short && <Note tone="warn">You are short of {lotsText(h.want)}.</Note>}
       <button style={b(true, short)} disabled={short} onClick={() => run(() => g.answerRoadHail('accept'))}>Swap</button>
@@ -79,7 +79,7 @@ export function RoadAlert() {
   if (hs.length) {
     const p = hs[0];
     return <div data-testid="road-wave" style={boxOf()}>
-      <div style={{ fontSize: 12, letterSpacing: 1, opacity: 0.6, textTransform: 'uppercase' }}>On the county road</div>
+      <div style={{ fontSize: 12, letterSpacing: 1, opacity: 0.8, textTransform: 'uppercase' }}>On the county road</div>
       <div style={{ margin: '2px 0 4px' }}>{describePass(p.party)} just went by.</div>
       <button style={b()} title="Wave them down to swap across the fence; the gate stays shut" onClick={() => run(() => g.hailPasser(p.id))}>Wave them down</button>
       {msg && <Note tone="warn">{msg}</Note>}

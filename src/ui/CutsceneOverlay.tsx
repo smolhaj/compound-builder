@@ -18,7 +18,7 @@ const BAR = 'clamp(54px, 12vh, 120px)';
 const FONT = '"Iowan Old Style", "Palatino Linotype", Georgia, serif';
 
 const bar: CSSProperties = { position: 'fixed', left: 0, right: 0, background: '#050504', zIndex: 38, pointerEvents: 'none' };
-const label: CSSProperties = { fontSize: 12, letterSpacing: 2.2, textTransform: 'uppercase', opacity: 0.6, fontFamily: 'system-ui, sans-serif' };
+const label: CSSProperties = { fontSize: 12, letterSpacing: 2.2, textTransform: 'uppercase', opacity: 0.8, fontFamily: 'system-ui, sans-serif' };
 const btn: CSSProperties = { background: 'rgba(30,26,22,0.9)', color: '#efe6d4', border: '1px solid rgba(239,230,212,0.35)', borderRadius: 4, padding: '5px 12px', cursor: 'pointer', font: '12.5px system-ui, sans-serif', pointerEvents: 'auto' };
 
 /** The speaker of a line in the fight. */
