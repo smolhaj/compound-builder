@@ -9,7 +9,7 @@ import { shellPointAt } from '../sim/dome/siege';
 import { fireMarks, fireOverlayNote } from '../sim/fireRisk';
 import { litTowerIds } from '../sim/towers';
 import { encodePhoto, setPhotoCapturer } from './photoCapture';
-import { shadeGrid } from '../sim/shade';
+import { shadeGrid, REGION_LAT } from '../sim/shade';
 import { shadeReadout, shadeSceneOf } from './terrain/shadeScene';
 import { TerrainOverlay } from './terrain/TerrainOverlay';
 import { BlueprintOverlay } from './blueprint/BlueprintOverlay';
@@ -326,6 +326,7 @@ export function GameCanvas() {
       owned: (x, z) => ownsAt(useGameStore.getState().game, x, z),
       water: (x, z) => world.parcel.isCreek(x, z) || world.stream.depthAt(x, z) > 0,
       blocked: (x, z) => world.onCamp(x, z) || world.onAccess(x, z, 0.1) || world.onRoadBed(x, z),
+      lat: REGION_LAT[useGameStore.getState().game.site.region],
     });
     const starter = new StarterPreview(ws.scene, world);
     world.setBurnedFarms(burnedFarms(useGameStore.getState().game));

@@ -10,6 +10,7 @@
 import { CELL, KIT, footprint, snapCenter, type SiteQuery } from '../game/buildkit/kit';
 import { siteProblem } from '../game/buildkit/underground';
 import { padClash } from '../game/buildkit/padRules';
+import { planPad } from './retainPlan';
 import { BLUEPRINTS, HOME_BEDS, isHome, totalBill } from './blueprints';
 import { blueprintOf } from './construction';
 import { stampGrade } from './slope';
@@ -27,6 +28,9 @@ import type { GameState, Structure } from './state';
 import { pluralize } from './words';
 import { logSupply } from './forestry';
 import { lengthText } from './units';
+import { Ground, homeProblem, readout, siteScore, spurOf, sunProblem, type SitingProblem } from './siting';
+import { REGION_LAT } from './shade';
+import { parseDomeKind } from './dome/tiers';
 
 export type StarterRole = 'shelter' | 'water' | 'power' | 'sanitation' | 'food' | 'defense';
 
@@ -67,6 +71,8 @@ export interface StarterPlan {
   line: string;
   /** Why nothing can be laid (null = something can). */
   problem: string | null;
+  /** The site the home stands on (absent when there is no home). */
+  siting?: StarterSiting;
 }
 
 export interface StarterOpts {
@@ -76,7 +82,12 @@ export interface StarterOpts {
   skip?: readonly string[];
   /** The standing trees on the land that could be felled (kind and size). A log house is proposed only when these, the yard and the marked trees add up to its logs; omitted: none are known. */
   trees?: ReadonlyArray<{ kind: 'conifer' | 'oval' | 'broad' | 'juniper' | 'mesquite' | 'paloverde'; scale: number }>;
+  /** QA and tests: the old rule (the home goes beside the camp; no physical siting rules) for before/after comparison. */
+  legacy?: boolean;
 }
+
+/** Where the compound stands and how it reads (set on every plan with a home). */
+export interface StarterSiting { x: number; z: number; score: number; fromCampU: number; movedFromCamp: boolean; problem: SitingProblem | null }
 
 /** The reason a piece has no spot (it is not a cash matter). */
 export const NO_ROOM = 'no clear, level enough ground near the house';
@@ -126,11 +137,26 @@ const badPost = (q: SiteQuery, x: number, z: number): boolean => {
  * Pull the edges of a fence rect in (never past `core`) while posts along them would stand in water or on a cliff; mutates `rect`.
  * Returns how many bad posts remain on the outline (0: a dry line).
  */
+/** Does any sample of a graded pad stand on ground the site keeps clear (the road bed and its banks, the drive, the camp)? */
+function padOnBlocked(r0: Rect, blocked: (x: number, z: number) => boolean): boolean {
+  const m = 0.7, r = { x0: r0.x0 - m, z0: r0.z0 - m, x1: r0.x1 + m, z1: r0.z1 + m };   // (the pad a graded neighbor widens can reach this far past its own plan)
+  const nx = Math.min(24, Math.ceil((r.x1 - r.x0) / 0.25)), nz = Math.min(24, Math.ceil((r.z1 - r.z0) / 0.25));
+  for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) if (blocked(r.x0 + (r.x1 - r.x0) * i / nx, r.z0 + (r.z1 - r.z0) * j / nz)) return true;
+  return false;
+}
+
 export function fenceLineProblems(rect: Rect, core: Rect, q: SiteQuery): number {
   const badCount = (r: Rect): number => {
     let n = 0;
     for (let x = r.x0; x <= r.x1 + 1e-6; x += 0.25) { if (badPost(q, x, r.z0)) n++; if (badPost(q, x, r.z1)) n++; }
     for (let z = r.z0; z <= r.z1 + 1e-6; z += 0.25) { if (badPost(q, r.x1, z)) n++; if (badPost(q, r.x0, z)) n++; }
+    // a straight run does not span a gully: ground that dips more than 12 ft under the line between an edge's two ends is as bad as water (terrain sense, SPAN_DIP)
+    const dip = (ax: number, az: number, bx: number, bz: number): number => {
+      const L = Math.hypot(bx - ax, bz - az), k = Math.max(1, Math.ceil(L / 0.5)), ha = q.height(ax, az), hb = q.height(bx, bz);
+      let d = 0; for (let i = 1; i < k; i++) { const t = i / k; d = Math.max(d, ha + (hb - ha) * t - q.height(ax + (bx - ax) * t, az + (bz - az) * t)); }
+      return d;
+    };
+    for (const [ax, az, bx, bz] of [[r.x0, r.z0, r.x1, r.z0], [r.x0, r.z1, r.x1, r.z1], [r.x0, r.z0, r.x0, r.z1], [r.x1, r.z0, r.x1, r.z1]]) if (dip(ax, az, bx, bz) > 0.5) n += 4;
     return n;
   };
   let best = badCount(rect);
@@ -194,7 +220,82 @@ export function starterWanted(s: GameState): boolean {
   return beds < s.people.length || !has(WATER) || !has(['outhouse', 'septic']) || !has(POWER) || !has(FOOD);
 }
 
-export function planStarter(s: GameState, o: StarterOpts): StarterPlan {
+/** How far from the camp (u, 6 m) a better site is looked for: 84 m, a short walk from the yard. */
+export const SITE_SEARCH_U = 14;
+
+function yardOf(o: StarterOpts, camp: readonly [number, number]): { x: number; z: number } {
+  const d = o.geo.drive; const e = d && d.length ? d[d.length - 1] : camp;
+  return { x: e[0], z: e[1] };
+}
+
+/** Score the home a plan stands on (null: no home). */
+function sitingOf(s: GameState, o: StarterOpts, G: Ground, plan: StarterPlan, campPt: readonly [number, number]): StarterSiting | null {
+  const hp = plan.pieces.find(p => p.key === 'home' && !p.later) ?? plan.pieces.find(p => isHome(p.kind) && !p.later);
+  if (!hp) return null;
+  const y = yardOf(o, campPt), sp = spurOf(G, y, hp.x, hp.z), r = readout(G, s.site.home, hp.x, hp.z);
+  const problem = homeProblem(G, s.site.home, hp.x, hp.z, y);
+  return { x: hp.x, z: hp.z, score: siteScore(r, sp.lenU, sp.maxGrade), fromCampU: Math.hypot(hp.x - campPt[0], hp.z - campPt[1]), movedFromCamp: false, problem };
+}
+
+/** The ground questions remembered by point: the placement rules ask the same spots over and over (a plan is several searches, each over a grid). */
+function memoQuery(q: SiteQuery): SiteQuery {
+  const key = (x: number, z: number) => Math.round(x * 1000) * 1e7 + Math.round(z * 1000);
+  const hm = new Map<number, number>(), wm = new Map<number, boolean>(), om = new Map<number, boolean>(), bm = new Map<number, boolean>();
+  const memo = <T,>(m: Map<number, T>, f: (x: number, z: number) => T) => (x: number, z: number): T => { const k = key(x, z); let v = m.get(k); if (v === undefined) { v = f(x, z); m.set(k, v); } return v; };
+  return { ...q, height: memo(hm, q.height), water: memo(wm, q.water), owned: memo(om, q.owned), ...(q.blocked ? { blocked: memo(bm, q.blocked) } : {}) };
+}
+
+export function planStarter(s: GameState, o0: StarterOpts): StarterPlan {
+  const o: StarterOpts = { ...o0, query: memoQuery(o0.query) };
+  const camp = o.geo.center ?? [(s.site.home.x0 + s.site.home.x1) / 2, (s.site.home.z0 + s.site.home.z1) / 2] as const;
+  if (o.legacy) return planAt(s, o, null, null);
+  const G = new Ground(o.query), lat = REGION_LAT[s.site.region] ?? 40, h = s.site.home;
+  const existingHome = s.structures.some(st => !st.unplaced && KIT[st.kind] && isHome(st.kind));
+  // the site is decided once per place and household (the ground and the pieces already standing), then reused while the player drops pieces or the cash moves
+  const key = `${s.seed}|${s.site.id}|${h.x0},${h.z0},${h.x1},${h.z1}|${s.people.length}|${s.structures.filter(st => !st.unplaced).map(st => `${st.kind}@${st.x},${st.z}`).join(';')}`;
+  const finish2 = (r: { plan: StarterPlan; site: StarterSiting | null }, moved: boolean) => { if (r.site) r.site.movedFromCamp = moved; return r.site ? { ...r.plan, siting: r.site } : r.plan; };
+  const hit = existingHome ? undefined : ANCHORS.get(key);
+  if (hit !== undefined) { const plan = planAt(s, o, hit, G, lat); return finish2({ plan, site: sitingOf(s, o, G, plan, camp) }, hit !== null); }
+  const base = planAt(s, o, null, G, lat);
+  const baseSite = sitingOf(s, o, G, base, camp);
+  if (existingHome) return finish2({ plan: base, site: baseSite }, false);
+  // candidate anchors: sound ground within a short walk of the camp, best-scoring first, spread apart
+  const y = yardOf(o, camp), standing = s.structures.filter(st => !st.unplaced && KIT[st.kind] && KIT[st.kind].level !== 'underground');
+  const cands: Array<{ x: number; z: number; sc: number }> = [];
+  const cx = Math.round(camp[0]), cz = Math.round(camp[1]);
+  // (only a site that beats the camp's own by a margin is worth a whole layout run)
+  const floor = baseSite && !baseSite.problem ? baseSite.score + 1 : -Infinity;
+  for (let dx = -SITE_SEARCH_U; dx <= SITE_SEARCH_U; dx += 2) for (let dz = -SITE_SEARCH_U; dz <= SITE_SEARCH_U; dz += 2) {
+    const x = cx + dx, z = cz + dz;
+    if (Math.hypot(dx, dz) > SITE_SEARCH_U || x < h.x0 + 4 || z < h.z0 + 4 || x > h.x1 - 4 || z > h.z1 - 4) continue;
+    if (!o.query.owned(x, z) || G.wet(x, z) || o.query.blocked?.(x, z)) continue;
+    if (standing.some(st => Math.hypot(st.x - x, st.z - z) > STARTER_REACH - 1)) continue;
+    if (G.slope(x, z) > 0.1) continue;
+    const rd = readout(G, h, x, z);
+    if (homeProblem(G, h, x, z, y, rd)) continue;
+    const sp = spurOf(G, y, x, z), sc = siteScore(rd, sp.lenU, sp.maxGrade);
+    if (sc > floor) cands.push({ x, z, sc });
+  }
+  cands.sort((a, b) => b.sc - a.sc || a.x - b.x || a.z - b.z);
+  const picks: typeof cands = [];
+  for (const c of cands) { if (picks.length >= 3) break; if (picks.every(p => Math.hypot(p.x - c.x, p.z - c.z) >= 5)) picks.push(c); }
+  type Res = { plan: StarterPlan; site: StarterSiting | null };
+  const rank = (r: Res) => (r.plan.problem ? -1e6 : 0) + r.plan.pieces.filter(p => !p.later).length * 1000 + (r.site && !r.site.problem ? r.site.score : -500);
+  let best: Res = { plan: base, site: baseSite }, bestAnchor: { x: number; z: number } | null = null;
+  for (const c of picks) {
+    const plan = planAt(s, o, { x: c.x, z: c.z }, G, lat);
+    const r: Res = { plan, site: sitingOf(s, o, G, plan, camp) };
+    if (rank(r) > rank(best) + 0.01) { best = r; bestAnchor = { x: c.x, z: c.z }; }
+  }
+  if (ANCHORS.size > 64) ANCHORS.clear();
+  ANCHORS.set(key, bestAnchor);
+  return finish2(best, bestAnchor !== null);
+}
+
+/** The anchor the scoring chose for a place and household (null: beside the camp), so the card does not search again. */
+const ANCHORS = new Map<string, { x: number; z: number } | null>();
+
+function planAt(s: GameState, o: StarterOpts, anchor: { x: number; z: number } | null, G: Ground | null, lat = 40): StarterPlan {
   const { query: site, geo } = o, skip = new Set(o.skip ?? []);
   const rnd = mulberry32(s.seed * 7919 + 17);
   const phase = rnd() * Math.PI * 2, rotBias = Math.floor(rnd() * 2);
@@ -225,8 +326,11 @@ export function planStarter(s: GameState, o: StarterOpts): StarterPlan {
         if (fp.x0 < h.x0 + edge || fp.z0 < h.z0 + edge || fp.x1 > h.x1 - edge || fp.z1 > h.z1 - edge) continue;
         // clear air round every other footprint (the new piece's whole footprint, front included)
         if (placed.some(p => KIT[p.kind] && KIT[p.kind].level !== 'underground' && rectOverlap(footprint(def, x, z, rot), footprint(KIT[p.kind], p.x, p.z, p.rot), gap))) continue;
+        if (def.level !== 'underground' && def.maxSlope !== undefined && Math.max(Math.abs(site.height(fp.x1, fp.z0) - site.height(fp.x0, fp.z0)), Math.abs(site.height(fp.x1, fp.z1) - site.height(fp.x0, fp.z1))) / Math.max(1e-6, fp.x1 - fp.x0) > def.maxSlope + 1e-9 && !parseDomeKind(kind) && kind !== 'bunker_floorhatch') continue;   // (cheap: too steep on an edge; the kit's full test follows)
         if (siteProblem(def, x, z, rot, site, placed as never) !== null) continue;
         if (padClash(def, x, z, rot, site.height, placed as never)) continue;
+        // the graded pad reaches past the footprint: it must not be cut into the road's bank or the drive either
+        if (site.blocked) { if (def.level !== 'underground' && padOnBlocked(planPad(footprint(def, x, z, rot), site.height).rect, site.blocked)) continue; }
         const ex = extra ? extra(x, z) : 0;
         if (ex === null) continue;
         const sc = Math.abs(Math.hypot(x - c.x, z - c.z) - ideal) + gradeOver(site.height, fp) * slopeW + ex + Math.sin((x * 12.9898 + z * 78.233) + phase) * 0.15;
@@ -254,15 +358,18 @@ export function planStarter(s: GameState, o: StarterOpts): StarterPlan {
   const homes = homeKinds(people - beds, logsOk);
   homes.forEach((kind, i) => {
     const key = i === 0 ? 'home' : `home${i + 1}`;
-    const c = i === 0 ? (spots.get('home') ?? { x: camp[0], z: camp[1] }) : spots.get('home')!;
-    // a first home goes beside the camp; it is flat ground first, then near the drive
-    const spot = find(kind, c, i === 0 && !existingHome ? [0, 8] : [2, 8], i === 0 && !existingHome ? 2 : 4, 18, undefined, Infinity);
+    const c = i === 0 ? (spots.get('home') ?? anchor ?? { x: camp[0], z: camp[1] }) : spots.get('home')!;
+    // a first home goes beside the anchor (the camp, or the better site the scoring found); it is flat ground first, then near the drive
+    const first = i === 0 && !existingHome;
+    const yard = { x: (geo.drive?.at(-1)?.[0]) ?? camp[0], z: (geo.drive?.at(-1)?.[1]) ?? camp[1] };
+    const homeOk = G && first ? (x: number, z: number) => (homeProblem(G, h, x, z, yard) ? null : 0) : undefined;
+    const spot = find(kind, c, first ? (anchor ? [0, 3] : [0, 8]) : [2, 8], first ? 2 : 4, 18, homeOk, Infinity);
     add(key, kind, 'shelter', `${pluralize(HOME_BEDS[kind], 'bed')} for the family of ${people}`, spot);
     if (i === 0 && spot && !existingHome) spots.set('home', spot);
   });
   const home = spots.get('home');
   if (!home) {
-    return finish(s, pieces, null, [], 'There is no clear ground by the camp to start from. Place the first building by hand.');
+    return finish(s, pieces, null, [], G ? 'There is no clear, level ground by the camp to start from that is also sound (not a flood plain, not under a cliff, with a way in from the yard). Place the first building by hand.' : 'There is no clear ground by the camp to start from. Place the first building by hand.');
   }
 
   const near = (key: string) => spots.get(key) ?? home;
@@ -272,6 +379,7 @@ export function planStarter(s: GameState, o: StarterOpts): StarterPlan {
     add(spec.key, kind, spec.role, spec.why, find(kind, c, spec.r, spec.ideal, spec.slopeW, extra, STARTER_REACH, home));
   };
 
+  const sunOk = G ? (x: number, z: number) => (sunProblem(G, lat, x, z) ? null : 0) : undefined;
   // 2. water: a drilled well where the water is deep, a hand-dug one where it is near
   const deep = s.site.gwDepth > 9;
   put({ ...SPECS.well, kind: deep ? 'well_drilled' : 'well_hand', why: deep ? `water is ${lengthText(s.site.gwDepth)} down: drilled and cased` : 'water is near: dug by hand, with a pump' }, deep ? 'well_drilled' : 'well_hand', !has(WATER),
@@ -279,15 +387,15 @@ export function planStarter(s: GameState, o: StarterOpts): StarterPlan {
   // 3. the privy, uphill-of-nothing: downhill of the well and 30 m from it
   const wells = () => [...standing.filter(st => st.kind.startsWith('well_')).map(st => ({ x: st.x, z: st.z })), ...(['well'].map(k => spots.get(k)).filter(Boolean) as Array<{ x: number; z: number }>)];
   put({ ...SPECS.privy, kind: 'outhouse', why: 'a privy, well away from the well' }, 'outhouse', !has(['outhouse', 'septic']),
-    (x, z) => (wells().some(w => Math.hypot(w.x - x, w.z - z) < SAFE_M / 6 + 0.3) ? null : Math.max(0, site.height(x, z) - Math.min(...wells().map(w => site.height(w.x, w.z)), 9e9)) * 2));
+    (x, z) => (wells().some(w => Math.hypot(w.x - x, w.z - z) < SAFE_M / 6 + 0.3 || (G && site.height(x, z) > site.height(w.x, w.z) + 0.4)) ? null : Math.max(0, site.height(x, z) - Math.min(...wells().map(w => site.height(w.x, w.z)), 9e9)) * 2));
   // 4. power: solar with a battery beside it
   if (!has(POWER)) {
     const grid = !!s.site.improvements?.power;
-    put({ ...SPECS.solar, kind: 'solar_array', why: grid ? 'your own power for when the grid goes down' : 'power for the pump, lights and the freezer' }, 'solar_array', true);
+    put({ ...SPECS.solar, kind: 'solar_array', why: grid ? 'your own power for when the grid goes down' : 'power for the pump, lights and the freezer' }, 'solar_array', true, sunOk);
     if (spots.has('solar')) put({ ...SPECS.battery, kind: 'battery_shed', why: 'keeps it running through the night' }, 'battery_shed', true);
   }
   // 5. food: a garden, and a root cellar to keep what it grows
-  if (!has(FOOD)) put({ ...SPECS.garden, kind: 'garden', why: 'the first food, on the flattest ground by the house' }, 'garden', true);
+  if (!has(FOOD)) put({ ...SPECS.garden, kind: 'garden', why: 'the first food, on the flattest ground by the house' }, 'garden', true, sunOk);
   if (!has(['root_cellar']) && (spots.has('garden') || has(FOOD))) put({ ...SPECS.cellar, kind: 'root_cellar', why: 'somewhere cool to keep it' }, 'root_cellar', true);
 
   // 6. the first defense step: a fence round the yard, with a gate where the drive comes in
