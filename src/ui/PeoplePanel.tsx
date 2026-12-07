@@ -6,6 +6,7 @@
  */
 import { bestForMap } from '../sim/peopleDepth';
 import { FamilyPlanCard, MoodLine, SkillGapCard } from './PeopleDepthCards';
+import { LearningCard } from './LearningCard';
 import { useState, type ReactNode } from 'react';
 import { useGameStore } from '../store/gameStore';
 import { hasGuns, worstNeed } from './peopleText';
@@ -164,6 +165,7 @@ export function PeopleSection() {
         <Note>An elder or skilled adult can show a youth the trade they know best (the Mentor duty, mid-afternoon on Auto).</Note>
       </div>}
     </div>
+    {!nobodyHome && <LearningCard />}
     {sum.breaking > 0 && !rest && <Note tone="bad">Someone is not coping. A rest day and company help more than pushing on.</Note>}
   </Section>;
 }

@@ -43,6 +43,7 @@ import { GUN, skillOf } from './armory';
 import { log } from './economy';
 import { dayIndex, type GameState } from './state';
 import { pluralize } from './words';
+import { isJourneyman, schoolingRate, tradesDay, type Trade } from './schooling';
 
 export type ExtraSkill = 'cooking' | 'husbandry' | 'electrical' | 'leadership';
 export const EXTRA_SKILLS: readonly ExtraSkill[] = ['cooking', 'husbandry', 'electrical', 'leadership'];
@@ -70,6 +71,10 @@ export interface Learning {
   extra: Record<string, Partial<Record<ExtraSkill, number>>>;
   /** Hours of mentoring given and taken, for the readout. */
   mentored: Record<string, number>;
+  /** Lesson hours kept per child (sim/schooling.ts; Standard only; save v139). */
+  school?: Record<string, number>;
+  /** Apprenticeships and journeyman marks (sim/schooling.ts; save v139). */
+  trades?: Trade[];
   day: number;
 }
 export const newLearning = (): Learning => ({ xp: {}, used: {}, peak: {}, extra: {}, mentored: {}, day: -1 });
@@ -204,7 +209,7 @@ export function practice(s: GameState, pid: string, skill: Practiced, hours: num
   if (!p || hours <= 0 || !here(s, pid)) return p ? levelOf(s, pid, skill) : 0;
   const L = learningOf(s), day = dayIndex(s.clock.t);
   (L.used[pid] ??= {})[skill] = day;
-  const gain = hours * quality * learnRate(s, p, skill);
+  const gain = hours * quality * learnRate(s, p, skill) * schoolingRate(s, p, skill);
   const peak = (L.peak[pid] ??= {});
   if (skill === 'shooting') {
     const before = skillOf(s, pid);
@@ -234,12 +239,12 @@ export function practice(s: GameState, pid: string, skill: Practiced, hours: num
  * practice and keeps the skill fresh by explaining it. Nothing if the teacher
  * does not know more.
  */
-export function teach(s: GameState, teacherId: string, learnerId: string, skill: Practiced, hours: number): number {
+export function teach(s: GameState, teacherId: string, learnerId: string, skill: Practiced, hours: number, boost = 1): number {
   const t = person(s, teacherId), l = person(s, learnerId);
   if (!t || !l || t === l || !here(s, teacherId) || !here(s, learnerId)) return 0;
   const tl = levelOf(s, teacherId, skill), ll = levelOf(s, learnerId, skill);
   if (tl <= ll) return 0;
-  const q = 0.7 + 0.07 * tl + 0.04 * t.skills.teacher;
+  const q = (0.7 + 0.07 * tl + 0.04 * t.skills.teacher) * boost;
   practice(s, learnerId, skill, hours, q);
   practice(s, teacherId, 'teacher', hours * 0.4);
   const L = learningOf(s);
@@ -292,7 +297,7 @@ export function skillsDay(s: GameState): string[] {
     if (lv < 1 || idleDays(s, p.id, k) <= RUST_GRACE[k]) continue;
     const peak = Math.max(L.peak[p.id]?.[k] ?? 0, Math.floor(lv));
     (L.peak[p.id] ??= {})[k] = peak;
-    const floor = Math.max(0, peak - 2), loss = RUST_PER_YEAR[k] / 365;
+    const floor = Math.max(0, peak - 2, isJourneyman(s, p.id, k) ? Math.min(peak, 4) : 0), loss = RUST_PER_YEAR[k] / 365;
     if (k === 'shooting') { s.armory.skill[p.id] = Math.max(Math.min(lv, floor), lv - loss); continue; }
     const xp = (L.xp[p.id] ??= {});
     let x = (xp[k] ?? 0) - loss * hoursFor(lv), l = Math.floor(lv);
@@ -303,6 +308,7 @@ export function skillsDay(s: GameState): string[] {
     if (isExtra(k)) (L.extra[p.id] ??= {})[k] = l; else p.skills[k] = l;
     xp[k] = x;
   }
+  out.push(...tradesDay(s));
   return out;
 }
 
