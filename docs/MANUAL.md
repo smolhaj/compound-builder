@@ -1822,6 +1822,10 @@ Hostile crews arrive in **waves** on a schedule you can read: quiet, then warnin
 
 Each wave grows with the collapse. A well-defended place draws a somewhat larger and better-equipped crew, but defense is never worse than none: every defensive element adds to the odds.
 
+### A small household and the crews
+
+On Standard, for the first two years after the hit, no hostile crew is bigger than a household could ever have had to face: at most two and a half heads for each person who can fight (adults, and teens of 15 and up), and never fewer than three. A family of four meets a crew of ten at the most, not twenty. What a wave loses to that ceiling is not forgotten: the first wave after the two years brings up to half its own size again on top. A place that grows gets bigger crews as it grows, and Cozy and Hardcore have no ceiling.
+
 ### After a wave, and word getting out
 
 When a wave is **held** (the line stood), the crews pull back: raids and threat rolls at the gate pause for a rebuilding window of a few weeks, longer after a bigger wave, and the next wave is pushed to the end of it if it was due sooner. On Standard a wave that broke the line also earns a shorter window (about three quarters as long), and every window is longer by about a week for each person the wave killed or carried off, so one lost wave does not run straight into the next. Cozy and Hardcore give no window after a lost wave. The Board's wave card shows the days left. On Standard the waves also thin out with time: the quiet between them is longer to begin with, stretches again in the second and third year after the hit (the crews that are left have died, moved on or settled, as the random visits already did), and a second collapse opens at half the waves counted so far, not at the first one's peak. Cozy and Hardcore keep the old clock.
