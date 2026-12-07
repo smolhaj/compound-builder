@@ -138,6 +138,7 @@ export function waterReadout(s: GameState): WaterReadout {
   else if (src.risk <= 0) line = 'Your water is from a clean well: nothing to treat.';
   else if (auto) { line = `Drinking ${SRC_NAME[src.kind]}. The old rule: any filter, firewood on hand or a filtration shed counts as treated.`; tone = 'warn'; }
   else if (used === 'none') { line = pref === 'none' ? `Drinking ${SRC_NAME[src.kind]} untreated (your choice).` : `Drinking ${SRC_NAME[src.kind]} untreated: nothing to treat it with today.`; tone = 'bad'; }
+  else if (used === 'clean' || used === 'shed') { line = `Drinking ${SRC_NAME[src.kind]}. Nothing has been treated yet today: the family will ${pref === 'boil' ? 'boil it' : pref === 'filter' ? 'filter it' : pref === 'bleach' ? 'bleach it' : pref === 'sun' ? 'set it in the sun' : 'leave it'} when the day runs.`; tone = 'warn'; }
   else { line = `Treating ${SRC_NAME[src.kind]}: ${used === 'boil' ? 'boiled' : used === 'filter' ? 'filtered' : used === 'bleach' ? 'bleached' : 'set in the sun'} (${Math.round(cut * 100)} % of the danger taken out).`; if (used !== pref) tone = 'warn'; }
   return { source: src.kind, risk: src.risk, pref, auto, shed, used, cut, storedDays, methodDays, sickPct: Math.round(sick * 10000) / 100, line, tone };
 }
@@ -149,7 +150,7 @@ export function waterPlanLines(s: GameState): string[] {
   if (!r.shed && r.risk > 0 && !r.auto && r.pref !== 'none') {
     const d = r.methodDays;
     if (Number.isFinite(d)) {
-      out.push(`${METHOD_LABEL[r.pref]}: supplies for ${d >= 1 ? `${Math.floor(d)} days` : 'less than a day'}${r.pref === 'boil' && !kitchenPowered(s) ? ` (about ${(WOOD_PP * n * 800).toFixed(1)} lb of wood a day)` : ''}.`);
+      out.push(`${METHOD_LABEL[r.pref]}: supplies for ${d >= 365 ? 'more than a year' : d >= 1 ? `${Math.floor(d)} days` : 'less than a day'}${r.pref === 'boil' && !kitchenPowered(s) ? ` (about ${(WOOD_PP * n * 800).toFixed(1)} lb of wood a day)` : ''}.`);
       if (d < 14) out.push(`Fewer than two weeks of ${r.pref === 'boil' ? 'firewood' : r.pref === 'filter' ? 'filter cartridges' : 'bleach'}: a spare method matters.`);
     }
   }
