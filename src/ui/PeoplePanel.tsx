@@ -115,8 +115,8 @@ function CloseRows() {
   const game = useGameStore(s => s.game);
   const rows = closeRows(game);
   if (!rows.length) return null;
-  return <div style={{ marginTop: 4 }}>
-    <div style={{ fontSize: 12, color: DIM, marginBottom: 1 }}>Close to each other</div>
+  return <div data-testid="close-rows" style={{ marginTop: 6 }}>
+    <div style={{ display: 'flex', alignItems: 'center', minHeight: 26, fontSize: 12, color: DIM, marginBottom: 1 }}>Close to each other</div>
     {rows.slice(0, 6).map(r => <Row key={`${r.a.id}|${r.b.id}`} label={`${r.a.first} and ${r.b.first}`} value={<span style={{ color: r.tag === 'rival' ? TONE.warn : DIM }}>{r.tag === 'mentor' && r.guide ? `${r.guide.first} teaches` : CLOSE_WORD[r.tag]}</span>} />)}
     {rows.length > 6 && <div style={{ fontSize: 12, color: DIM }}>and {rows.length - 6} more</div>}
   </div>;
