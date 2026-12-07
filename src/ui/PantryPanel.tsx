@@ -9,7 +9,7 @@ import { dietEffects, eatingLine, FOOD, pantryRows, type FoodItemId, type Pantry
 import { needOf } from '../sim/needs';
 import { Hint } from './hud/common';
 
-const DIM = 'rgba(238,238,238,0.6)';
+const DIM = 'rgba(238,238,238,0.72)';
 const TONE = { good: '#a8d080', warn: '#f0c070', bad: '#f08060' } as const;
 const h3 = { margin: '0 0 4px', fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.6, opacity: 0.65, fontWeight: 600 } as const;
 

@@ -307,10 +307,12 @@ export class GroundCover {
     const stGeo = stoneGeometry();
     const stMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.93, metalness: 0, flatShading: true });
     stMat.onBeforeCompile = (sh) => {
-      Object.assign(sh.uniforms, this._u);
+      Object.assign(sh.uniforms, this._u, SEASON_UNIFORMS);
+      // lying snow buries the loose stones: they sink to small white-capped knuckles (bare gray stones on white ground were a dotted ring of speckle round the camp from the air)
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nuniform vec2 uGcCenter;\nuniform vec2 uGcFade;')
-        .replace('#include <begin_vertex>', 'vec3 transformed = vec3(position);\n{ vec4 gb = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0); transformed *= 1.0 - smoothstep(uGcFade.x, uGcFade.y, length(gb.xz - uGcCenter)); }');
+        .replace('#include <common>', '#include <common>\nuniform vec2 uGcCenter;\nuniform vec2 uGcFade;\nuniform vec4 uSeaB;')
+        .replace('#include <begin_vertex>', 'vec3 transformed = vec3(position);\n{ vec4 gb = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0); transformed *= (1.0 - smoothstep(uGcFade.x, uGcFade.y, length(gb.xz - uGcCenter))) * (1.0 - 0.7 * clamp(uSeaB.x * 1.2, 0.0, 0.95)); }')
+        .replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb = mix(vColor.rgb, vec3(0.86, 0.9, 0.95), clamp(uSeaB.x * 1.2, 0.0, 0.95));\n#endif');
     };
     stMat.customProgramCacheKey = () => 'ground_cover_stones';
     this._stones = this._instanced(stGeo, stMat, capS, 'ground_cover_stones', false);

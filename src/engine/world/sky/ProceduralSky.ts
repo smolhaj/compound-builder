@@ -293,14 +293,17 @@ const FRAG = /* glsl */`
       // Aerial perspective: distant clouds melt into the horizon haze.
       float fade = smoothstep(0.0, 0.11, hp);
       vec2 wind = uWind;   // drift offset, accumulated on the CPU (ProceduralSky.tick)
+      // Away from a low sun the cloud is not lit orange: a thin orange veil over the deep blue there made the whole anti-sun dome purple. It keeps the sky's cool light and a little blush.
+      float antiTw = (1.0 - az) * uSkyB.y;
 
       // ── Cirrus: high, thin, wind-streaked; glows pink after sunset ────────
       if (uCirrus > 0.01) {
         vec2 cu = d.xz / (hp + 0.03) * 0.2 + wind * 0.25;
         cu = vec2(cu.x * 0.35 + cu.y * 0.25, cu.y * 1.9 - cu.x * 0.4);
         float cn = fbm(cu);
-        float ci = smoothstep(0.52, 0.86, cn) * uCirrus * 0.6 * fade;
+        float ci = smoothstep(0.52, 0.86, cn) * uCirrus * 0.6 * fade * (1.0 - 0.5 * antiTw);
         vec3 cc = mix(uCloudLit, uSunColor, 0.25 * min(1.0, uSunGlow)) * (0.85 + 0.5 * pow(mu, 4.0));
+        cc = mix(cc, vec3(dot(cc, vec3(0.3, 0.55, 0.15))) * vec3(0.92, 0.97, 1.1), 0.75 * antiTw);
         sky = mix(sky, cc, ci);
         cloudOcc = max(cloudOcc, ci * 0.5);
       }
@@ -322,6 +325,7 @@ const FRAG = /* glsl */`
           float shade = clamp((n - n2) * 7.0 + 0.55, 0.0, 1.0);
           float lit = mix(0.3, 1.0, shade) * (1.0 - 0.5 * thick);
           vec3 cc = mix(uCloudShade, uCloudLit, lit);
+          cc = mix(cc, vec3(dot(cc, vec3(0.3, 0.55, 0.15))) * vec3(0.92, 0.97, 1.1), 0.7 * antiTw);
           // Seen from beneath, big cumulus have dark, flat bases.
           cc *= 1.0 - 0.3 * thick * smoothstep(0.2, 0.75, hp);
           // Silver lining / sunset rim on the thin edges toward the sun.

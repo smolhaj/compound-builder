@@ -80,6 +80,9 @@ export const ColorGradingShader: {
 
     /** Cool moonlit floor under the dark tones, from a high night camera (sky/nightAerial.ts; 0,0,0 = none). */
     uSkyFloor: { value: { r: 0, g: 0, b: 0 } },
+
+    /** 0-1: a high night camera's deeper blue (sky/nightAerial.ts `deep`): the scotopic shift leans harder on blue and lets the green go. */
+    uDeep: { value: 0 },
   },
 
   vertexShader: /* glsl */`
@@ -104,6 +107,7 @@ export const ColorGradingShader: {
     uniform vec3 uCast;
     uniform vec3 uLift;
     uniform vec3 uSkyFloor;
+    uniform float uDeep;
 
     varying vec2 vUv;
 
@@ -177,8 +181,9 @@ export const ColorGradingShader: {
       if (uNight > 0.001) {
         float lum = luma(color);
         float scot = uNight * (1.0 - smoothstep(0.03, 0.40, lum));
-        vec3 blueShift = vec3(lum) * vec3(0.62, 0.84, 1.45);
-        color = mix(color, blueShift, scot * 0.55);
+        // (the deep shift keeps the old shift's brightness: a bluer tone that also got darker only made the frame murkier)
+        vec3 blueShift = vec3(lum) * mix(vec3(0.62, 0.84, 1.45), vec3(0.40, 0.80, 2.55), uDeep);
+        color = mix(color, blueShift, scot * (0.55 + 0.4 * uDeep));
       }
 
       // 5b. warm lift in the darks (the oasis)
