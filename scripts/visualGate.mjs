@@ -60,6 +60,7 @@ try {
     await page.waitForFunction(() => window.__cb?.qa?.lowrender, null, { timeout: 300000 });
     await page.evaluate(() => { window.__cb.qa.weather = true; window.__cb.game.getState().setSpeed(0); window.__cb.store.setState({ hudHidden: true }); });
     const frames = async k => { const f0 = await page.evaluate(() => window.__cb.qa.frames); await page.waitForFunction(x => window.__cb.qa.frames >= x, f0 + k, { polling: 200 }); };
+    let lastSeason = null;
     let staged = false, damaged = false, spot = null, box = null;
     const stage = async () => {
       spot = await page.evaluate(() => {
@@ -100,6 +101,8 @@ try {
           cb.game.setState(s => { const g = structuredClone(s.game); g.clock.t = 30 + 0.25 + (f.hour - 12) / 24; g.clock.speed = 0; return { game: g }; });
         }, f);
         await frames(8);
+        // (the ground's snow, frost and leaf color ease over a few real seconds too)
+        if (f.season !== lastSeason) { await page.waitForTimeout(12000); lastSeason = f.season; }
         // weather and season ease in over real seconds: wait until the smoothed outputs reach the kind's target, or the frame shows the last scene's weather
         await page.waitForFunction(w => {
           const T = { clear: [0, 0, 0], partly: [0.1, 0, 0], overcast: [0.82, 0, 0], rain: [0.88, 0.6, 0], storm: [0.95, 0.8, 0], snow: [0.8, 0, 0.5], fog: [0.4, 0, 0] }[w];
