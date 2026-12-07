@@ -49,6 +49,7 @@ export async function play(A) {
     out.offscreen = out.offscreen.slice(0, 6); out.clipped = [...new Set(out.clipped)].slice(0, 10);
     const mid = document.elementFromPoint(vw / 2, vh / 2);
     if (mid && mid.tagName !== 'CANVAS' && !mid.closest('canvas')) { let p = mid; while (p.parentElement && p.parentElement !== document.body && p.getBoundingClientRect().width < vw * 0.3) p = p.parentElement; out.cover = label(p) + ` <${p.tagName.toLowerCase()}> ${Math.round(p.getBoundingClientRect().width)}x${Math.round(p.getBoundingClientRect().height)}`; }
+    out.guideOpen = !!document.querySelector('[data-testid=field-guide]') && vis(document.querySelector('[data-testid=field-guide]'));
     const bad = document.body.innerText.match(/.{0,40}(\bNaN\b|\bundefined\b|\[object|Infinity|\{\{|\bnull\b).{0,40}/); if (bad) out.bad = bad[0].replace(/\n/g, ' ');
     return out;
   });
@@ -70,6 +71,7 @@ export async function play(A) {
     if (a.overlap?.length && !opts.quiet) find('S3', `Overlapping text at "${tag}"`, tag, f, a.overlap.join(' || '));
     if (a.offscreen?.length) find('S3', `Text off the window at "${tag}"`, tag, f, a.offscreen.join(' || '));
     if (a.cover && !opts.allowCover) find('S2', `Something covers the middle of the view at "${tag}"`, tag, f, a.cover);
+    if (a.guideOpen && !tag.includes('field-guide') && !tag.includes('guide-')) find('S1', `The Field Guide is still open at "${tag}" (it covers the right side of the view)`, tag, f, 'closeGuide() did not close it');
     if (a.bad) find('S2', `Bad text (NaN/undefined/null) at "${tag}"`, tag, f, a.bad);
     return rec;
   }
@@ -80,6 +82,9 @@ export async function play(A) {
   const eyeCam = () => page.evaluate(() => { const c = window.__cb.world.camp, cam = window.__cb.cam; cam.target.set(c.x, 0.15, c.z); cam.radius = 4.5; cam.pitch = 0.12; cam.yaw = 0.8; });
   const topCam = () => page.evaluate(() => { const c = window.__cb.world.camp, cam = window.__cb.cam; cam.target.set(c.x, 0, c.z); cam.radius = 30; cam.pitch = 1.1; cam.yaw = 0.3; });
   const personCam = () => page.evaluate(() => { const gs = window.__cb.game.getState().game, c = window.__cb.world.camp, cam = window.__cb.cam; cam.target.set(c.x, 0.15, c.z); cam.radius = 7; cam.pitch = 0.2; cam.yaw = 0.5; return gs.people?.length; });
+
+  /** Esc until the Field Guide is gone (a search box eats the first presses: clear, blur, close); returns the presses used, or -1 if it never closed. */
+  const closeGuide = async () => { let n = 0; while (n < 6 && await page.locator('[data-testid=field-guide]:visible').count()) { await page.keyboard.press('Escape'); n++; await page.waitForTimeout(400); } if (await page.locator('[data-testid=field-guide]:visible').count()) { await page.locator('[data-testid=drawer-close]:visible').first().click({ timeout: 2000 }).catch(() => {}); await page.waitForTimeout(400); return await page.locator('[data-testid=field-guide]:visible').count() ? -1 : 99; } return n; };
 
   // ---- 1. title and charter, by clicks -------------------------------------------------------------------------------------------------
   // (the first load after Vite starts can re-optimize its dependencies and abort the navigation: retry until the page holds still)
@@ -213,10 +218,16 @@ export async function play(A) {
   const gs = page.locator('[data-testid=guide-search]');
   if (await gs.count()) { await gs.first().fill('well'); await page.waitForTimeout(600); const r = await step('19-guide-search-well', { allowCover: true, quiet: true }); if (/no (results|matches)/i.test(r.text)) find('S3', 'Field Guide search "well" finds nothing', 'I > search "well"', r.frame); await gs.first().fill('zzzz'); await page.waitForTimeout(500); const r2 = await step('19-guide-search-none', { allowCover: true, quiet: true }); if (!/no |nothing|found/i.test(r2.text.slice(0, 1400))) find('S3', 'Field Guide search with no match says nothing', 'I > search "zzzz"', r2.frame); }
   else find('S3', 'Field Guide has no search box', 'press I', fg.frame);
-  let escs = 0; while (escs < 5 && await page.locator('[data-testid=guide-search]').count()) { await page.keyboard.press('Escape'); escs++; await page.waitForTimeout(400); }
+  const escs = await closeGuide();
   note('Esc presses to close the Field Guide after a search: ' + escs);
-  if (await page.locator('[data-testid=guide-search]').count()) find('S2', 'Field Guide will not close on Esc (5 presses)', 'I, search, Esc x5', null);
+  if (escs === -1) find('S1', 'Field Guide will not close on Esc or its X button', 'I, search, Esc x6, X', null);
+  else if (escs === 99) find('S2', 'Field Guide ignores Esc after a search (only its X closed it)', 'I, type in search, Esc x6', null);
   else if (escs > 2) find('S4', `Field Guide takes ${escs} Esc presses to close after a search (clear, blur, close)`, 'I, type in search, Esc', null);
+  await page.keyboard.press('i'); await page.waitForTimeout(500);
+  const typed = await page.locator('[data-testid=guide-search]').inputValue().catch(() => null);
+  if (typed) find('S2', `Opening the Field Guide with I typed "${typed}" into the search box`, 'press I', null);
+  await closeGuide();
+  if (await page.locator('[data-testid=field-guide]:visible').count()) find('S1', 'Field Guide still open after closeGuide()', 'I, Esc', null);
   await step('20-guide-closed');
 
   if (process.env.BOT_LAST === 'drawers') return finish();
