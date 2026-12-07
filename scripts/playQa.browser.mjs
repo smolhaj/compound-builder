@@ -36,13 +36,16 @@ export async function play(A) {
       if (hidden && !clamp && cs.textOverflow !== 'ellipsis' && (el.scrollWidth > el.clientWidth + 3 || el.scrollHeight > el.clientHeight + 3) && el.clientWidth > 8) out.clipped.push(`${label(el)} (${el.scrollWidth}x${el.scrollHeight} in ${el.clientWidth}x${el.clientHeight})`);
       else if (cs.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 3 && !el.getAttribute('title') && !el.closest('[title]')) out.clipped.push(`ELLIPSIS no tooltip: ${label(el)}`);
     }
-    const leaves = all.filter(e => !e.children.length && (e.textContent || '').trim().length > 1).map(e => ({ e, r: e.getBoundingClientRect() }));
+    const scrollable = el => { for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) { const c = getComputedStyle(p); if (/auto|scroll|hidden|clip/.test(c.overflowY + c.overflowX) && p.scrollHeight > p.clientHeight + 2) return true; } return false; };
+    const noPtr = el => { for (let p = el; p && p !== document.body; p = p.parentElement) if (getComputedStyle(p).pointerEvents === 'none') return true; return false; };
+    const onTop = (e, r) => { const x = Math.min(Math.max(r.left + r.width / 2, 1), vw - 2), y = Math.min(Math.max(r.top + r.height / 2, 1), vh - 2); const t = document.elementFromPoint(x, y); return !!t && (e.contains(t) || t.contains(e)); };
+    const leaves = all.filter(e => !e.children.length && (e.textContent || '').trim().length > 1).map(e => ({ e, r: e.getBoundingClientRect() })).filter(({ e, r }) => !noPtr(e) && r.top >= 0 && r.bottom <= vh && r.left >= 0 && r.right <= vw && onTop(e, r));
     for (let i = 0; i < leaves.length && out.overlap.length < 8; i++) for (let j = i + 1; j < leaves.length; j++) {
-      const a = leaves[i], b = leaves[j]; if (a.e.contains(b.e) || b.e.contains(a.e)) continue;
+      const a = leaves[i], b = leaves[j]; if (a.e.contains(b.e) || b.e.contains(a.e)) continue; if (a.e.parentElement === b.e.parentElement || (getComputedStyle(a.e).display === 'inline' && getComputedStyle(b.e).display === 'inline')) continue;   // (text that wraps over lines inside one paragraph is not an overlap)
       const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
       if (w > 4 && h > 5 && w * h > 0.3 * Math.min(a.r.width * a.r.height, b.r.width * b.r.height)) { out.overlap.push(`"${a.e.textContent.trim().slice(0, 40)}" over "${b.e.textContent.trim().slice(0, 40)}"`); if (out.overlap.length >= 8) break; }
     }
-    for (const { e, r } of leaves) if (r.right > vw + 2 || r.bottom > vh + 2 || r.left < -2 || r.top < -2) { if (!e.closest('[aria-hidden="true"]')) out.offscreen.push(label(e)); }
+    for (const e of all) { if (e.children.length || !(e.textContent || '').trim()) continue; const r = e.getBoundingClientRect(); if ((r.right > vw + 2 || r.bottom > vh + 2 || r.left < -2 || r.top < -2) && !scrollable(e) && !e.closest('[aria-hidden="true"]')) out.offscreen.push(label(e)); }
     out.offscreen = out.offscreen.slice(0, 6); out.clipped = [...new Set(out.clipped)].slice(0, 10);
     const mid = document.elementFromPoint(vw / 2, vh / 2);
     if (mid && mid.tagName !== 'CANVAS' && !mid.closest('canvas')) { let p = mid; while (p.parentElement && p.parentElement !== document.body && p.getBoundingClientRect().width < vw * 0.3) p = p.parentElement; out.cover = label(p) + ` <${p.tagName.toLowerCase()}> ${Math.round(p.getBoundingClientRect().width)}x${Math.round(p.getBoundingClientRect().height)}`; }
@@ -54,7 +57,7 @@ export async function play(A) {
   /** Capture one step: frame, errors since last step, integrity, audit, text. Findings come from the audit rules here. */
   async function step(tag, opts = {}) {
     stepNo++;
-    await page.mouse.move(opts.mouse?.[0] ?? 640, opts.mouse?.[1] ?? 20);
+    await page.mouse.move(opts.mouse?.[0] ?? 640, opts.mouse?.[1] ?? 420);
     const f = await shot(tag);
     const a = await audit().catch(e => ({ error: String(e).slice(0, 100), clipped: [], overlap: [], offscreen: [] }));
     const e = errs.splice(0), g = await integrity(), s = await st(), t = await txt(), b = await buttons();
@@ -71,15 +74,20 @@ export async function play(A) {
     return rec;
   }
   const btn = (re, o = {}) => page.getByRole('button', { name: re, ...o });
+  const barBtn = label => page.locator('[data-testid=action-bar]').getByRole('button', { name: new RegExp('^' + label) }).first();
+  const closeDrawers = async () => { for (let i = 0; i < 3 && await page.locator('[data-testid=drawer-close]:visible').count(); i++) { await page.locator('[data-testid=drawer-close]:visible').first().click({ timeout: 2000 }).catch(() => {}); await page.waitForTimeout(300); } };
   const press = async re => { const b = btn(re).first(); if (await b.count() && await b.isEnabled()) { await b.click({ timeout: 5000 }).catch(() => {}); return true; } return false; };
   const eyeCam = () => page.evaluate(() => { const c = window.__cb.world.camp, cam = window.__cb.cam; cam.target.set(c.x, 0.15, c.z); cam.radius = 4.5; cam.pitch = 0.12; cam.yaw = 0.8; });
   const topCam = () => page.evaluate(() => { const c = window.__cb.world.camp, cam = window.__cb.cam; cam.target.set(c.x, 0, c.z); cam.radius = 30; cam.pitch = 1.1; cam.yaw = 0.3; });
   const personCam = () => page.evaluate(() => { const gs = window.__cb.game.getState().game, c = window.__cb.world.camp, cam = window.__cb.cam; cam.target.set(c.x, 0.15, c.z); cam.radius = 7; cam.pitch = 0.2; cam.yaw = 0.5; return gs.people?.length; });
 
   // ---- 1. title and charter, by clicks -------------------------------------------------------------------------------------------------
-  await page.goto(`http://localhost:${A.port}/?lowrender&looktier=high`);
+  // (the first load after Vite starts can re-optimize its dependencies and abort the navigation: retry until the page holds still)
+  const url = `http://localhost:${A.port}/?lowrender&looktier=high`;
+  for (let k = 0; k < 4; k++) { try { await page.goto(url); await page.waitForTimeout(3000); break; } catch (e) { note('goto retry ' + k + ': ' + String(e).slice(0, 80)); await page.waitForTimeout(4000); } }
   await page.evaluate(() => { try { localStorage.clear(); } catch {} });
-  await page.goto(`http://localhost:${A.port}/?lowrender&looktier=high`);
+  for (let k = 0; k < 4; k++) { try { await page.goto(url); break; } catch (e) { note('goto2 retry ' + k); await page.waitForTimeout(4000); } }
+  errs.length = 0;
   await page.waitForTimeout(2500);
   await step('01-title', { allowCover: true });
   const newBtn = btn(/New game/).first();
@@ -126,7 +134,7 @@ export async function play(A) {
   // ---- 3. placing by pointer through the Build drawer -----------------------------------------------------------------------------------
   const placeByUi = async (query, why) => {
     const before = (await st()).planned;
-    await press(/^Build$/); await page.waitForTimeout(500);
+    if (!(await page.locator('[data-testid=build-search]').count())) { await closeDrawers(); await barBtn('Build').click().catch(() => {}); await page.waitForTimeout(500); }
     const search = page.locator('[data-testid=build-search]');
     if (await search.count()) { await search.first().fill(query); await page.waitForTimeout(300); }
     const cardsB = page.locator('[data-testid=build-card]');
@@ -181,33 +189,37 @@ export async function play(A) {
   } else find('S2', 'No Shop item in the menu', 'Menu', null, (await buttons()).join(' / ').slice(0, 300));
   await step('17-after-shop');
   for (const [label, key] of [['Family', 'F'], ['Supplies', 'S'], ['Utilities', 'T'], ['Land', 'L'], ['Defense', 'D'], ['Outside', 'O'], ['Projects', 'P'], ['Years', 'Y'], ['Log', 'G'], ['Board', 'N']]) {
-    const b = btn(new RegExp('^' + label)).first();
+    await closeDrawers();
+    const b = barBtn(label);
     if (!(await b.count())) { find('S3', `Bottom bar has no "${label}" button`, 'look at the bottom bar', null, (await buttons()).slice(-30).join(' / ')); continue; }
     await b.click().catch(() => {}); await page.waitForTimeout(700);
     const rec = await step(`18-drawer-${label}`, { allowCover: true });
     if (rec.buttons.filter(x => !x.startsWith('[x]')).length < 4) find('S3', `${label} drawer looks empty (fewer than 4 live buttons)`, `Bottom bar > ${label}`, rec.frame, rec.text.slice(0, 200));
     // a click on a drawer's tab / chip must do something: click each page chip once and watch the text change
-    const chips = page.locator('[data-testid=page-chips] button');
+    const chips = page.locator('[data-testid=page-chips]:visible button');
     const nChips = await chips.count();
     for (let i = 1; i < Math.min(nChips, 4); i++) { const before = await txt(); await chips.nth(i).click().catch(() => {}); await page.waitForTimeout(400); const after = await txt(); if (before === after) find('S3', `A tab chip in ${label} does nothing`, `${label} > chip ${i + 1}`, null, await chips.nth(i).innerText().catch(() => '')); }
     if (nChips > 1) await step(`18-drawer-${label}-tab`, { allowCover: true, quiet: true });
     // closing: the same button again, then Esc
     await b.click().catch(() => {}); await page.waitForTimeout(500);
-    const closed = await page.locator('[data-testid=drawer-close]').count() === 0;
-    if (!closed) { await page.keyboard.press('Escape'); await page.waitForTimeout(400); if (await page.locator('[data-testid=drawer-close]').count()) find('S2', `${label} drawer would not close with its button or Esc`, `${label} twice, Esc`, null); else note(`${label}: bar button did not toggle it shut, Esc did`); }
+    const closed = await page.locator('[data-testid=drawer-close]:visible').count() === 0;
+    if (!closed) { await page.mouse.move(640, 420); await page.keyboard.press('Escape'); await page.waitForTimeout(400); if (await page.locator('[data-testid=drawer-close]:visible').count()) find('S2', `${label} drawer would not close with its button or Esc`, `${label} twice, Esc`, null); else note(`${label}: bar button did not toggle it shut, Esc did`); }
   }
   // Field Guide on I
-  await page.mouse.click(640, 400).catch(() => {});
+  await closeDrawers();
   await page.keyboard.press('i'); await page.waitForTimeout(900);
   const fg = await step('19-field-guide', { allowCover: true });
   if (!/Field Guide|Manual|Guide/i.test(fg.text)) find('S2', 'Key I did not open the Field Guide', 'press I', fg.frame, fg.text.slice(0, 200));
   const gs = page.locator('[data-testid=guide-search]');
   if (await gs.count()) { await gs.first().fill('well'); await page.waitForTimeout(600); const r = await step('19-guide-search-well', { allowCover: true, quiet: true }); if (/no (results|matches)/i.test(r.text)) find('S3', 'Field Guide search "well" finds nothing', 'I > search "well"', r.frame); await gs.first().fill('zzzz'); await page.waitForTimeout(500); const r2 = await step('19-guide-search-none', { allowCover: true, quiet: true }); if (!/no |nothing|found/i.test(r2.text.slice(0, 1400))) find('S3', 'Field Guide search with no match says nothing', 'I > search "zzzz"', r2.frame); }
   else find('S3', 'Field Guide has no search box', 'press I', fg.frame);
-  await page.keyboard.press('Escape'); await page.waitForTimeout(500);
-  if (await page.locator('[data-testid=guide-search]').count()) { await page.keyboard.press('i'); await page.waitForTimeout(500); if (await page.locator('[data-testid=guide-search]').count()) find('S3', 'Field Guide closes on neither Esc nor I', 'I, Esc, I', null); }
+  let escs = 0; while (escs < 5 && await page.locator('[data-testid=guide-search]').count()) { await page.keyboard.press('Escape'); escs++; await page.waitForTimeout(400); }
+  note('Esc presses to close the Field Guide after a search: ' + escs);
+  if (await page.locator('[data-testid=guide-search]').count()) find('S2', 'Field Guide will not close on Esc (5 presses)', 'I, search, Esc x5', null);
+  else if (escs > 2) find('S4', `Field Guide takes ${escs} Esc presses to close after a search (clear, blur, close)`, 'I, type in search, Esc', null);
   await step('20-guide-closed');
 
+  if (process.env.BOT_LAST === 'drawers') return finish();
   // ---- 6. speed buttons, Space, real-time clock -----------------------------------------------------------------------------------------
   const spd = page.getByRole('group', { name: 'Game speed' }).getByRole('button');
   note('speed buttons: ' + await spd.count());
@@ -222,6 +234,7 @@ export async function play(A) {
   note(`real-time clock: t ${t1.toFixed(3)} -> ${t2.toFixed(3)} in 8 s at 1x (lowrender, software GL)`);
   if (t2 <= t1) find('S1', 'The clock does not advance at 1x in real time', 'top bar > 1x, wait 8 s', null, `t ${t1} -> ${t2}; lowrender draws on request so this may be a harness limit: check the dev build by hand`);
   await step('21-running-1x');
+  await page.evaluate(() => document.activeElement?.blur?.()); await page.mouse.move(640, 420);
   await page.keyboard.press('Space'); await page.waitForTimeout(400);
   const pausedSpeed = (await st()).speed; if (pausedSpeed !== 0) find('S3', 'Space does not pause', 'press Space while running', null, 'speed=' + pausedSpeed);
   await page.keyboard.press('Space'); await page.waitForTimeout(400);
