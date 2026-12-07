@@ -4,7 +4,6 @@
  */
 import { useEffect, useState } from 'react';
 import { useGameStore } from '../../store/gameStore';
-import { useDrawerStore } from '../../store/drawerStore';
 import { KIT } from '../../game/buildkit/kit';
 import { useWorldStore } from '../../store/worldStore';
 import { useBattleStore } from '../../store/battleStore';
@@ -13,6 +12,7 @@ import { panel } from './style';
 import { T, tv } from './tokens';
 import { TOP_BAR } from './drawerRegistry';
 import { GUIDE_STEPS, openingStep } from './firstDayGuide';
+import { useGuideStore, wireGuideContext } from '../../store/guideStore';
 import { isHome } from '../../sim/blueprints';
 import { daysOfFood } from '../../sim/needs';
 
@@ -70,13 +70,12 @@ export function WelcomeCard({ queued = false }: { queued?: boolean }) {
 /** The welcome card for layout A: three short steps (welcome, the top bar, the bottom bar), skippable at any point. Ringing the bar buttons is a style rule while step 3 is up. */
 /** How long the welcome tips stay up on their own (ms of being on screen). */
 export const WELCOME_MS = 180_000;
+wireGuideContext();
 function GuideCard({ scale }: { scale: number }) {
   const setSpeed = useGameStore(g => g.setSpeed), setWelcome = useGameStore(g => g.setWelcome);
   const hasHome = useGameStore(g => g.game.structures.some(x => isHome(x.kind))), foodDays = useGameStore(g => daysOfFood(g.game)), running = useGameStore(g => g.game.clock.speed > 0);
   // the steps are done by doing them: a home staked, the supplies panel opened (or plenty of food), the clock started
-  const open = useDrawerStore(d => d.open);
-  const [openedSupplies, setOpened] = useState(false);
-  useEffect(() => { if (open === 'supplies') setOpened(true); }, [open]);
+  const openedSupplies = useGuideStore(g => g.openedSupplies);
   const i = openingStep({ hasHome, openedSupplies, foodDays: Number.isFinite(foodDays) ? foodDays : 999, running }) ?? GUIDE_STEPS.length - 1;
   useEffect(() => { if (running) setWelcome(false); }, [running, setWelcome]);
   useEffect(() => { const id = setTimeout(() => setWelcome(false), WELCOME_MS); return () => clearTimeout(id); }, [setWelcome]);
