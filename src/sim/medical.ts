@@ -46,6 +46,7 @@ import { seepageChance } from './sanitation';
 import { airliftBill, airliftCase, airliftReady } from './outposts';
 import { dayIndex, calendarOf, type GameState } from './state';
 import { medicalBay } from './richSinks';
+import { gateFactor, gateMix } from './runGates';
 import { isFinished } from './construction';
 import { log } from './economy';
 import { mulberry32 } from './rng';
@@ -124,13 +125,15 @@ export interface Care {
   bay: boolean;
   hospital: boolean;
   books: boolean;
+  /** What share of the bay's effect the medic on the place gives (sim/runGates.ts): 1 with a Medicine 3 hand, 0.4 with none. */
+  bayF: number;
 }
 /** Who tends a patient and with what: the best medic present (not the patient, not themselves in bed), a book above the skill, the bay, the hospital. */
 export function careFor(s: GameState, patientId: string): Care {
   const able = s.people.filter(p => p.id !== patientId && here(s, p) && (!p.kid || p.age >= 14) && (s.personState.find(x => x.id === p.id)?.needs.health ?? 0) >= 30);
   const medic = [...able].sort((a, b) => b.skills.medic - a.skills.medic)[0] ?? null;
   const books = (s.stock.medical_books ?? 0) >= 1;
-  return { medic, books, skill: medic ? Math.min(10, medic.skills.medic + (books ? 1 : 0)) : 0, bay: medicalBay(s), hospital: hospitalOpen(s) };
+  return { medic, books, skill: medic ? Math.min(10, medic.skills.medic + (books ? 1 : 0)) : 0, bay: medicalBay(s), bayF: gateFactor(s, 'clinic'), hospital: hospitalOpen(s) };
 }
 /** Antibiotic courses on hand (loose courses plus the kit's). */
 export const courses = (s: GameState): number => Math.floor((s.stock.antibiotics ?? 0) + 1e-6) + Math.floor(s.stock.meds / KIT_PER_COURSE + 1e-6);
@@ -191,7 +194,7 @@ interface Ctx { s: GameState; p: Person; n: NonNullable<GameState['personState']
 function course(x: Ctx): boolean {
   const { s, p, n, h, c, care, r, out } = x;
   const day = dayIndex(s.clock.t), age = day - c.day;
-  const skill = care.skill + (care.bay ? 2 : 0);
+  const skill = care.skill + (care.bay ? 2 * care.bayF : 0);
   const nameOf = p.first;
   const die = (why: string) => {
     if (cozy(s)) { n.health = Math.max(n.health, 5); h.sev = Math.min(h.sev, 60); return false; }
@@ -223,14 +226,14 @@ function course(x: Ctx): boolean {
       c.clean = clean;
       c.care = dressed ? (care.bay ? 'dressed daily in the medical bay' : 'dressed daily') : improv ? 'dressed with boiled cloth' : (care.medic ? 'no dressings left' : 'nobody to dress it');
       if (clean) practiceIt(0.5);
-      const infect = 0.035 * (dressed ? 0.22 : improv ? 0.4 : 1) * (hygieneOk(s) ? 1 : 1.5) * (care.bay ? 0.5 : 1) / (1 + skill * 0.08) * (c.kind === 'burn' ? 0.8 : 1) * (age < 1 ? 0.3 : 1);
+      const infect = 0.035 * (dressed ? 0.22 : improv ? 0.4 : 1) * (hygieneOk(s) ? 1 : 1.5) * (care.bay ? 1 - 0.5 * care.bayF : 1) / (1 + skill * 0.08) * (c.kind === 'burn' ? 0.8 : 1) * (age < 1 ? 0.3 : 1);
       if (r() < infect && h.sev >= 8) {
         c.kind = 'infection'; c.day = day; c.care = 'infected: needs antibiotics'; h.what = `${h.what.replace(/ \(infected\)/, '')} (infected)`; h.sev = clamp(h.sev + 14);
         out.push(`${nameOf}'s ${c.kind === 'infection' ? 'wound' : MED_NAME[c.kind]} has gone bad: hot, red and swollen. It needs antibiotics.`);
         break;
       }
       // (anyone can put on a dressing from the kit; a practiced hand does it better)
-      const heal = dressed ? 2.5 + 0.5 * care.skill + (care.bay ? 2.5 : 0) : improv ? 1 + 0.5 * care.skill + (care.bay ? 2.5 : 0) : 0.3;
+      const heal = dressed ? 2.5 + 0.5 * care.skill + (care.bay ? 2.5 * care.bayF : 0) : improv ? 1 + 0.5 * care.skill + (care.bay ? 2.5 * care.bayF : 0) : 0.3;
       h.sev = Math.max(0, h.sev - heal * (c.kind === 'burn' ? 0.7 : 1));
       break;
     }
@@ -238,7 +241,7 @@ function course(x: Ctx): boolean {
       const given = c.abx !== undefined && day - c.abx < 7;
       if (!given && worthCourse(s, p, h.sev) && courses(s) >= 1 && takeCourse(s)) { c.abx = day; out.push(`${nameOf} started a course of antibiotics.`); practiceIt(0.5); }
       const on = c.abx !== undefined && day - c.abx < 7;
-      if (on) { c.care = `on antibiotics since day ${c.abx}`; h.sev = Math.max(0, h.sev - (10 + care.skill * 0.5 + (care.bay ? 2 : 0))); if (h.sev <= 10) { h.sev = 0; out.push(`${nameOf}'s infection has cleared.`); } }
+      if (on) { c.care = `on antibiotics since day ${c.abx}`; h.sev = Math.max(0, h.sev - (10 + care.skill * 0.5 + (care.bay ? 2 * care.bayF : 0))); if (h.sev <= 10) { h.sev = 0; out.push(`${nameOf}'s infection has cleared.`); } }
       else {
         c.care = courses(s) < 1 ? 'no antibiotics left' : 'waiting: saved for worse cases';
         // untreated it creeps up; the body can turn the corner (a healthy adult more often), and about half do not
@@ -257,7 +260,7 @@ function course(x: Ctx): boolean {
         if (care.hospital && s.money >= 1200 && bone !== 'ribs') { s.money -= 1200; c.set = 'good'; c.care = 'set at the clinic'; out.push(`${nameOf}'s ${bone} was set at the clinic ($1,200).`); }
         else if ((care.skill >= 1 || care.bay) && splint) {
           if (splint === 'kit') s.stock.splints -= 1; else s.stock.lumber -= 0.05;
-          c.set = (care.skill + (splint === 'kit' ? 2 : 0) + (care.bay ? 2 : 0) >= 4 || r() < 0.4 + 0.1 * care.skill) ? 'good' : 'bad';
+          c.set = (care.skill + (splint === 'kit' ? 2 : 0) + (care.bay ? 2 * care.bayF : 0) >= 4 || r() < 0.4 + 0.1 * care.skill) ? 'good' : 'bad';
           c.care = `${bone} set and splinted${c.set === 'bad' ? ' (roughly)' : ''}`; out.push(`${care.medic?.first ?? 'Someone'} set ${nameOf}'s ${bone} and splinted it.`); practiceIt(2);
         } else if (age >= 3) { c.set = 'bad'; c.care = 'strapped up with what there was'; out.push(`${nameOf}'s ${bone} was strapped up with a board and torn cloth: it will have to do.`); }
         else { c.care = splint ? 'nobody who knows how to set it' : 'no splint and nobody to set it'; h.sev = Math.max(h.sev, 40); n.morale -= 0.3; }
@@ -314,7 +317,7 @@ function course(x: Ctx): boolean {
     case 'flu': {
       const weak = p.elder || p.age >= 65 || p.kid && p.age < 5 || n.health < 50;
       const rest = (s.personState.find(q => q.id === p.id)?.task === 'sleep' || h.sev < 40);
-      h.sev = Math.max(0, h.sev - (4 + care.skill * 0.15 + (care.bay ? 1 : 0)) * (rest ? 1 : 0.6));
+      h.sev = Math.max(0, h.sev - (4 + care.skill * 0.15 + (care.bay ? care.bayF : 0)) * (rest ? 1 : 0.6));
       c.care = care.skill >= 2 ? 'nursed: fluids and rest' : 'rest';
       if (weak && age >= 4 && age <= 9 && r() < 0.028 + (s.disaster.kind === 'bioweapon' ? 0.05 : 0) - 0.003 * skill) { c.kind = 'infection'; c.day = day; h.what = 'pneumonia'; h.sev = clamp(h.sev + 25, 50, 85); out.push(`${nameOf}'s flu has turned to pneumonia. It needs antibiotics.`); break; }
       spread(x, 0.05);
@@ -345,7 +348,7 @@ function spread(x: Ctx, rate: number): void {
   const E = medicalOf(s).epidemic;
   // quarters (sim/quarters.ts): a sick bay building holds the sick as well as the medical bay; a shared room spreads it, another building slows it
   const bay = roleHome(s, 'sickbay');
-  const iso = E?.quarantine ? (bayOn(s) ? 0.15 : bay ? QUARTERS.sickbayIso : 0.3) : 1;
+  const iso = E?.quarantine ? (bayOn(s) ? gateMix(s, 'clinic', 0.15, 0.3) : bay ? QUARTERS.sickbayIso : 0.3) : 1;
   const places = placesWithRooms(s);
   for (const q of s.people) {
     if (q.id === p.id || !here(s, q)) continue;

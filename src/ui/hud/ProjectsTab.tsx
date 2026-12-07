@@ -6,6 +6,7 @@ import { billText, type MaterialId } from '../../sim/materials';
 import { orderCost, orderProblem, prices } from '../../sim/economy';
 import { ToolNeedsNote } from '../ToolsPanel';
 import { handNote } from '../../sim/hands';
+import { GATE_OF_KIND, gateNote } from '../../sim/runGates';
 import { WOODGAS_KWH_PER_CORD, WOODGAS_USD, hasWoodgas, woodgasProblem, woodgasTended } from '../../sim/woodgas';
 import { blockedReason, ROAD_SUFFIX, holdReason, isFinished, progress } from '../../sim/construction';
 import { CREW_RATE, CREW_SIZE, crewProblem, crewQuote, crewRate, CREW_WEEK, crewsFor, crewsOn } from '../../sim/crews';
@@ -197,6 +198,7 @@ export function ProjectsTab() {
               {sel.kind === 'battery_shed' && <Row label="Charge" value={`${Math.round(game.utilities.report.batteryPct * 100)}%`} title="Yesterday's battery state of charge" />}
               {sel.kind === 'generator_shed' && <Row label="Fuel on hand" value={litersText(game.stock.fuel * FUEL_UNIT_L)} />}
               {sel.kind === 'generator_shed' && <WoodgasLine />}
+              {GATE_OF_KIND[sel.kind] && gateNote(game, GATE_OF_KIND[sel.kind]!) && <Note tone="warn"><span data-testid="gate-note">{gateNote(game, GATE_OF_KIND[sel.kind]!)}</span></Note>}
               {sel.kind.startsWith('bunker_') && <Note>{game.structures.some(x => x.kind === 'bunker_plant' && isFinished(x)) ? 'The plant room supplies air, power and water to the bunker: no cable or pipe to run.' : 'The bunker\'s air, power and water come from the plant room: build it (Build, Underground).'}</Note>}
               {(sv.wired || UTILITY[sel.kind]?.water?.needsPower) && <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 3 }}>
                 <span style={{ color: DIM }}>Breaker: {game.utilities.off.includes(sel.id) ? 'off' : game.utilities.lit.includes(sel.id) ? 'on' : 'on, no power'}</span>

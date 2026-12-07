@@ -35,7 +35,8 @@ import { seasonOf } from './newsPool';
 import { regionFor } from './climate';
 import { seasons } from './regions';
 import { foodUnits, takeFood, addFood } from './pantry';
-import { addKitchenHours, hasMill, hasOven } from './kitchen';
+import { addKitchenHours, hasHandMill, hasMill, hasOven } from './kitchen';
+import { gateFactor, gateMix, practiceGate } from './runGates';
 import { CLEAR_HOURS, dailyOf, hash01, type ChoreId } from './daily';
 import { hasForge, hasSawmill, hasWorkshop } from './farm';
 import { kitOf, TOOLS, readKit } from './tools';
@@ -94,8 +95,12 @@ export const DAY_CAP = 4;
 export const LOGS_PER_BUNDLE = 8, OFFCUTS = 1;
 /** With a sawmill (a thin band blade wastes less wood, the carriage does the lifting): fewer logs a bundle and fewer hours. */
 export const SAWMILL_LOGS_PER_BUNDLE = 6, SAWMILL_SAW_HOURS = 3;
-export const logsPerBundle = (s: GameState): number => (hasSawmill(s) ? SAWMILL_LOGS_PER_BUNDLE : LOGS_PER_BUNDLE);
-export const sawHours = (s: GameState): number => (hasSawmill(s) ? SAWMILL_SAW_HOURS : RECIPES.saw.hours);
+/** Logs and hours a bundle takes: with the sawmill, as far as the sawyer's hand gives (nobody who knows it: a little better than the pit saw). */
+export const logsPerBundle = (s: GameState): number => (hasSawmill(s) ? Math.round(gateMix(s, 'sawmill', SAWMILL_LOGS_PER_BUNDLE, LOGS_PER_BUNDLE)) : LOGS_PER_BUNDLE);
+export const sawHours = (s: GameState): number => (hasSawmill(s) ? Math.round(gateMix(s, 'sawmill', SAWMILL_SAW_HOURS, RECIPES.saw.hours) * 10) / 10 : RECIPES.saw.hours);
+/** Sacks of flour from a bucket of wheat: the hand mill's own; a mill house gives it as far as the miller's hand does. */
+export const FLOUR_PER_BUCKET = 1.25;
+export const flourYield = (s: GameState): number => (hasHandMill(s) ? FLOUR_PER_BUCKET : Math.round(FLOUR_PER_BUCKET * gateFactor(s, 'grain_mill') * 100) / 100);
 export const SHEEP_LB = 4;
 /** The chore backlog is full beyond this: the work waits a day. */
 const BACKLOG_FULL = 85;
@@ -267,8 +272,10 @@ export function run(s: GameState, id: RecipeId): string | null {
   switch (id) {
     case 'mill': {
       const g = grain(s)!;
-      takeFood(s, g, 1); addFood(s, 'flour', 1.25); addKitchenHours(s, RECIPES.mill.hours);
-      log(s, 'Ground a bucket of wheat into 1.25 sacks of flour.');
+      const y = flourYield(s);
+      takeFood(s, g, 1); addFood(s, 'flour', y); addKitchenHours(s, RECIPES.mill.hours);
+      if (!hasHandMill(s)) practiceGate(s, 'grain_mill', RECIPES.mill.hours);
+      log(s, `Ground a bucket of wheat into ${y} sacks of flour.`);
       break;
     }
     case 'bake':
@@ -278,6 +285,7 @@ export function run(s: GameState, id: RecipeId): string | null {
     case 'saw': {
       const n = logsPerBundle(s), mill = hasSawmill(s);
       s.stock.logs -= n; s.stock.lumber += 1; s.stock.firewood += OFFCUTS * 0.3; backlog(s, 'woodpile', sawHours(s));
+      if (mill) practiceGate(s, 'sawmill', sawHours(s));
       log(s, `${mill ? `Ran ${n} logs through the sawmill` : `Sawed ${n} logs`} into a bundle of lumber (about $650 at the yard) and the offcuts for the stove.`);
       break;
     }
@@ -298,16 +306,17 @@ export function run(s: GameState, id: RecipeId): string | null {
       break;
     case 'mend': {
       const t = wornTool(s)!;
-      t.cond = Math.min(t.max, Math.max(t.cond, MEND_TO)); t.max = Math.max(0.35, t.max - 0.03); t.cond = Math.min(t.cond, t.max); t.repairs += 1;
-      s.stock.hardware -= 0.05; s.stock.firewood -= 0.1; backlog(s, 'gear', RECIPES.mend.hours);
+      t.cond = Math.min(t.max, Math.max(t.cond, MEND_TO)); t.max = Math.max(0.35, t.max - gateMix(s, 'forge', 0.03, 0.06)); t.cond = Math.min(t.cond, t.max); t.repairs += 1;
+      s.stock.hardware -= 0.05; s.stock.firewood -= 0.1; backlog(s, 'gear', RECIPES.mend.hours); practiceGate(s, 'forge', RECIPES.mend.hours);
       log(s, 'The smith\'s fire: a worn tool brought back to use (a repair always costs it a little).');
       break;
     }
     case 'forge': {
       const t = brokenTool(s)!, kit = kitOf(s);
       kit.items.splice(kit.items.indexOf(t), 1);
-      s.stock.firewood -= 0.15; s.stock.hardware += 0.3; backlog(s, 'gear', RECIPES.forge.hours);
-      log(s, 'Melted a broken tool down at the forge: 0.3 kit of hardware.');
+      const kitH = Math.round(0.3 * gateFactor(s, 'forge') * 100) / 100;
+      s.stock.firewood -= 0.15; s.stock.hardware += kitH; backlog(s, 'gear', RECIPES.forge.hours); practiceGate(s, 'forge', RECIPES.forge.hours);
+      log(s, `Melted a broken tool down at the forge: ${kitH} kit of hardware.`);
       break;
     }
   }
