@@ -591,7 +591,7 @@ export class WorldScene {
       this._hemiLight.color.lerp(tmp.setRGB(lum, lum, lum * 1.04), overcast * 0.7);
       this._hemiLight.intensity *= (1 - overcast * 0.12) * (1 - wx.storm * 0.35 * (1 - 0.7 * wn));
       if (wx.flash > 0.001) {
-        this._hemiLight.intensity += wx.flash * 2.6;
+        this._hemiLight.intensity += wx.flash * 1.7;
         this._hemiLight.color.lerp(tmp.setRGB(0.85, 0.9, 1.0), wx.flash * 0.8);
       }
     }
@@ -779,7 +779,7 @@ export class WorldScene {
       sky.horizonAnti.lerp(sky.fog, fogAmt * 0.8);
     }
     if (flash > 0.001) {
-      tmp.setRGB(0.6, 0.65, 0.8).multiplyScalar(flash);
+      tmp.setRGB(0.6, 0.65, 0.8).multiplyScalar(flash * 0.7);
       sky.zenith.add(tmp);
       sky.horizonSun.add(tmp);
       sky.horizonAnti.add(tmp);

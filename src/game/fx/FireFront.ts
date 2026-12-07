@@ -55,7 +55,7 @@ export interface SmokePuff { x: number; z: number; rise: number; size: number; s
  * The smoke column over the front (what reads from the air, where the flame points are a few pixels): eleven separate columns along the arc (gaps of clear sky between the towers), each a stack of
  * soft puffs that climb, widen and lean downwind (away from the camp, along the bearing). Deterministic from the seed.
  */
-export function smokePlan(seed: number, az: number, cx: number, cz: number, radius = 44, plumes = 11, puffs = 15): SmokePuff[] {
+export function smokePlan(seed: number, az: number, cx: number, cz: number, radius = 44, plumes = 11, puffs = 24): SmokePuff[] {
   const r = (i: number) => { const v = Math.sin((seed + 11) * 61.3 + i * 78.233) * 43758.5453; return v - Math.floor(v); };
   const out: SmokePuff[] = [];
   const [bx, bz] = bearingDir(az);
@@ -64,8 +64,8 @@ export function smokePlan(seed: number, az: number, cx: number, cz: number, radi
     const [dx, dz] = bearingDir(a), body = (0.55 + 0.45 * Math.sin(Math.PI * f)) * (0.55 + 0.9 * r(i + 60)), lean = 0.9 + r(i + 40) * 0.9;   // (each column its own height, so the smoke is a row of towers and not one dome)
     for (let k = 0; k < puffs; k++) {
       const t = k / (puffs - 1);
-      out.push({ x: cx + dx * rad + bx * lean * k * 0.75 + (r(i * 9 + k) - 0.5) * 2.4, z: cz + dz * rad + bz * lean * k * 0.75 + (r(i * 7 + k) - 0.5) * 2.4,
-        rise: 1.5 + k * 1.9 * body + r(i * 5 + k) * 1.0, size: (3.2 + t * t * 11) * (0.75 + 0.5 * body) * (0.8 + 0.4 * r(i * 3 + k)), shade: t });
+      out.push({ x: cx + dx * rad + bx * lean * k * 0.75 + (r(i * 9 + k) - 0.5) * 3.0, z: cz + dz * rad + bz * lean * k * 0.75 + (r(i * 7 + k) - 0.5) * 3.0,
+        rise: 1.2 + k * 1.2 * body + r(i * 5 + k) * 0.8, size: (3.6 + t * 12) * (0.75 + 0.5 * body) * (0.85 + 0.3 * r(i * 3 + k)), shade: t });
     }
   }
   return out;
@@ -91,13 +91,12 @@ const spriteTex = (): THREE.Texture => {
 };
 
 const SMOKE_VERT = /* glsl */`
-  attribute float aSz; attribute float aRot; attribute vec3 color;
+  attribute float aSz; attribute float aRot; attribute float aFade; attribute vec3 color;
   uniform float uScale; varying vec3 vC; varying float vRot; varying float vK;
   void main() {
-    vC = color; vRot = aRot;
+    vC = color; vRot = aRot; vK = aFade;
     vec4 mv = modelViewMatrix * vec4( position, 1.0 );
     gl_PointSize = min( 700.0, aSz * uScale * 1.15 / max( 0.5, -mv.z ) );
-    vK = 1.0;
     gl_Position = projectionMatrix * mv;
   }
 `;
@@ -107,10 +106,10 @@ const SMOKE_FRAG = /* glsl */`
     vec2 q = gl_PointCoord - 0.5; float c = cos( vRot ), s = sin( vRot );
     vec2 r = vec2( c * q.x - s * q.y, s * q.x + c * q.y ) + 0.5;
     float t = texture2D( uPuff, r ).a;
-    float a = smoothstep( 0.03, 0.5, t ) * uOp;   // (a defined billow edge, not a feathered disc)
+    float a = smoothstep( 0.0, 0.85, t ) * uOp * vK;   // (soft edges and heavy overlap: the billows merge into one rising column that thins with height)
     if ( a < 0.01 ) discard;
     // lit from above: the top of each billow is lighter, its underside and thick middle darker
-    float lit = mix( 1.25, 0.72, gl_PointCoord.y ) * mix( 1.1, 0.8, smoothstep( 0.35, 1.0, t ) );
+    float lit = mix( 1.2, 0.8, gl_PointCoord.y ) * mix( 1.05, 0.88, smoothstep( 0.35, 1.0, t ) );
     gl_FragColor = vec4( vC * lit, a );
   }
 `;
@@ -136,7 +135,7 @@ export class FireFront {
     };
     // the smoke is drawn first and normally blended (it darkens the sky behind the fire); the flame points are additive on top of it
     // (own shader: each puff has its own world size and a turn, so the column is a stack of lumpy billows with a defined edge, lit from above, not one soft blob)
-    this.smokeU = { uPuff: { value: puffSprite() }, uScale: { value: 400 }, uOp: { value: 0.7 } };
+    this.smokeU = { uPuff: { value: puffSprite() }, uScale: { value: 400 }, uOp: { value: 0.5 } };
     this.smoke = new THREE.Points(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ uniforms: this.smokeU, vertexShader: SMOKE_VERT, fragmentShader: SMOKE_FRAG, transparent: true, depthWrite: false, fog: false }));
     const sz = new THREE.Vector2();
     this.smoke.onBeforeRender = r => { const t = r.getRenderTarget(); if (t) sz.set(t.height, t.height); else r.getDrawingBufferSize(sz); this.smokeU.uScale.value = sz.y * 0.5; };
@@ -160,7 +159,7 @@ export class FireFront {
       this.pts = [...fireFrontPlan(seed, az, cx, cz), ...far, ...near]; this.puffs = smokePlan(seed, az, cx, cz); this.emb = emberPlan(seed, az, cx, cz);
       this.embers.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.emb.length * 3), 3)); this.embers.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(this.emb.length * 3), 3));
       this.smoke.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.puffs.length * 3), 3)); this.smoke.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(this.puffs.length * 3), 3));
-      this.smoke.geometry.setAttribute('aSz', new THREE.BufferAttribute(Float32Array.from(this.puffs, q => q.size), 1)); this.smoke.geometry.setAttribute('aRot', new THREE.BufferAttribute(Float32Array.from(this.puffs, (_, i) => (i * 2.399) % 6.2832), 1));
+      this.smoke.geometry.setAttribute('aSz', new THREE.BufferAttribute(Float32Array.from(this.puffs, q => q.size), 1)); this.smoke.geometry.setAttribute('aFade', new THREE.BufferAttribute(Float32Array.from(this.puffs, q => 1 - 0.7 * Math.pow(q.shade, 1.3)), 1)); this.smoke.geometry.setAttribute('aRot', new THREE.BufferAttribute(Float32Array.from(this.puffs, (_, i) => (i * 2.399) % 6.2832), 1));
       for (const p of [this.glow, this.flame]) { p.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.pts.length * 3), 3)); p.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(this.pts.length * 3), 3)); }
     }
     const n = this.pts.length;
