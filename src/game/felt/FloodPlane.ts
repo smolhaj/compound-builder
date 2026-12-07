@@ -71,7 +71,7 @@ export class FloodPlane {
             float fr = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0);
             // (under a gray rain sky the water only mirrored the cloud and read as flat gray: the sheen takes a muddy tint, and the silt's own brown glows through at any depth, deeper water a dark chocolate)
             totalEmissiveRadiance += uSky * vec3(0.85, 0.78, 0.66) * fr * 0.35 * uSoft;
-            totalEmissiveRadiance += mix(vec3(0.17, 0.115, 0.065), vec3(0.06, 0.042, 0.026), smoothstep(0.0, 0.35, fDepth)) * uSoft;
+            totalEmissiveRadiance += mix(vec3(0.095, 0.064, 0.036), vec3(0.04, 0.028, 0.017), smoothstep(0.0, 0.35, fDepth)) * uSoft;
           }`);
     };
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, 1), mat);
