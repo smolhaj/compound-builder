@@ -96,7 +96,7 @@ function ScrollBody({ children }: { children: ReactNode }) {
   useEffect(() => { check(); const e = ref.current; if (!e) return; const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(check) : null; ro?.observe(e); if (e.firstElementChild) ro?.observe(e.firstElementChild); return () => ro?.disconnect(); });
   return (
     <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
-      <div ref={ref} data-testid="setup-scroll" onScroll={check} style={{ padding: '4px 24px 16px', overflowY: 'auto', flex: 1 }}>{children}</div>
+      <div ref={ref} data-testid="setup-scroll" onScroll={check} style={{ padding: '4px 24px 48px', overflowY: 'auto', flex: 1 }}>{children}</div>
       {more && <div data-testid="setup-scroll-cue" aria-hidden style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 44, pointerEvents: 'none', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', paddingBottom: 4, background: `linear-gradient(to bottom, transparent, ${C.bg} 85%)`, color: C.dim, fontSize: 12 }}>Scroll for more &#9662;</div>}
     </div>
   );
