@@ -23,6 +23,7 @@
  * refreshed by updateWaterGlobals() from the scene's light rig.
  */
 import * as THREE from 'three';
+import { lazyDataTexture } from '../materials/lazyTexels';
 import { seasonIceGlsl } from '../season/seasonShader';
 
 export const MAX_WATER_LAMPS = 12;
@@ -483,6 +484,18 @@ let _rippleTex: THREE.DataTexture | null = null;
 export function getRippleNormalMap(): THREE.DataTexture {
   if (_rippleTex) return _rippleTex;
   const N = 256;
+  const tex = lazyDataTexture(N, N, rippleTexels);   // heap: built at the first upload (a scene that never draws water never holds it)
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.generateMipmaps = true;
+  tex.needsUpdate = true;
+  _rippleTex = tex;
+  return tex;
+}
+
+function rippleTexels(): Uint8Array {
+  const N = 256;
   const TAU = Math.PI * 2;
   let seed = 4242;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
@@ -513,14 +526,7 @@ export function getRippleNormalMap(): THREE.DataTexture {
       data[i + 3] = 255;
     }
   }
-  const tex = new THREE.DataTexture(data, N, N, THREE.RGBAFormat);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.magFilter = THREE.LinearFilter;
-  tex.minFilter = THREE.LinearMipmapLinearFilter;
-  tex.generateMipmaps = true;
-  tex.needsUpdate = true;
-  _rippleTex = tex;
-  return tex;
+  return data;
 }
 
 // ── Planar mirror (High tier) ────────────────────────────────────────────────

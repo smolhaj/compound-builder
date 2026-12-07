@@ -12,6 +12,7 @@ import { M, pipe } from './interior';
 import { box, Parts, type BuildOpts } from './shell';
 import { kitMaterial } from './materials';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { trimUv } from '../../engine/world/geometry/compactGeometry';
 
 const cylY = (r: number, h: number, x: number, y: number, z: number, seg = 8) => new THREE.CylinderGeometry(r, r, h, seg).translate(x, y + h / 2, z);
 const DECK = 0.5 * M;
@@ -44,7 +45,7 @@ export function boatGroup(kind: 'jon_boat' | 'skiff'): THREE.Group {
     const merged = mergeGeometries(list.map(x => (x.index ? x.toNonIndexed() : x)));
     list.forEach(x => x.dispose());
     if (!merged) continue;
-    const mesh = new THREE.Mesh(merged, kitMaterial(m as Parameters<typeof kitMaterial>[0]));
+    const mesh = new THREE.Mesh(trimUv(merged, kitMaterial(m as Parameters<typeof kitMaterial>[0])), kitMaterial(m as Parameters<typeof kitMaterial>[0]));
     mesh.castShadow = true; mesh.receiveShadow = true;
     g.add(mesh);
   }
