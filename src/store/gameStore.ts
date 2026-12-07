@@ -70,6 +70,7 @@ import { layCloseRing } from '../sim/closeRing';
 import { compoundRegion, layFortress, planFortress, type FortressOptions } from '../sim/fortress';
 import type { RingShape } from '../sim/ringShape';
 import { fitProblem, orderFit, plant, repairPump, replaceFried } from '../sim/utilities';
+import { serviceGenerator } from '../sim/powerCare';
 
 /** Reconnection fee to get back on the grid after leaving it. */
 const GRID_RECONNECT = 250;
@@ -297,6 +298,8 @@ export interface GameStore {
   /** Order the next tier of a hardening upgrade for one bunker room, or (all) for every room of the bunker up to that tier. */
   harden: (buildingId: string, upgrade: HardenId, all?: boolean) => string | null;
   repairPump: (id: string) => boolean;
+  /** Service the generator (oil, filter, plug); null = done, else why not. */
+  serviceGenerator: () => string | null;
   /** Hire a crew for a building, or send one home. */
   /** Hire a crew on a building or a perimeter run; `count` crews side by side on a run. */
   hire: (buildingId: string, count?: number) => string | null;
@@ -814,6 +817,13 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     const ok = repairPump(g, id);
     if (ok) set({ game: g });
     return ok;
+  },
+  serviceGenerator: () => {
+    if (locked()) return 'Not now.';
+    const g = structuredClone(get().game);
+    const why = serviceGenerator(g);
+    if (!why) set({ game: g });
+    return why;
   },
   toggleMark: (t, haulDist) => {
     if (locked()) return;

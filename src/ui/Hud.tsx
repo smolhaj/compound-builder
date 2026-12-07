@@ -122,6 +122,8 @@ import { PantryPanel } from './PantryPanel';
 import { FarmTab } from './FarmTab';
 import { farmAlert } from '../sim/farmPlan';
 import { fmtKw, powerSummary } from '../sim/powerReport';
+import { energyLedger } from '../sim/energyLedger';
+import { careNote } from '../sim/powerCare';
 import { ToolsPanel } from './ToolsPanel';
 import { pluralize } from '../sim/words';
 import { Clamp, Group, Hint, Note, Row, Section, Tabs } from './hud/common';
@@ -600,6 +602,8 @@ export function Hud() {
                   {pw.exportKwh >= 0.5 && <Row label="Sold to the grid" value={`${fmtKw(pw.exportKwh)} kWh · $${pw.creditUsd.toFixed(2)}`} title="Surplus solar sent back to the co-op while the grid is up (net metering, 5 cents a kWh)" />}
                   {pw.wastedKwh >= 1 && <Row label="Made, not stored" value={`${fmtKw(pw.wastedKwh)} kWh`} tone="warn" title="Power the sun made yesterday that nobody used and no battery took" />}
                   {pw.headline && <Note tone="warn">{pw.headline}</Note>}
+                  {(() => { const el = energyLedger(game); return el.verdict ? <Note tone={el.winterGapKwh > 0.05 ? 'warn' : undefined}>{el.verdict}</Note> : null; })()}
+                  {(() => { const cn = careNote(game); return cn ? <Note tone={/seized|overdue/.test(cn) ? 'warn' : undefined}>{cn}{!/seized/.test(cn) && <> <button style={btn()} onClick={() => g.serviceGenerator()}>Service it</button></>}</Note> : null; })()}
                 </>; })()}
                 <Row label="Generator fuel" value={litersText(game.stock.fuel * FUEL_UNIT_L)} />
                 {r.genKwh > 0.1 && <Note>The generator ran {Math.round(r.genKwh / 7 * 10) / 10} h: it carries about half a mile on a still night.</Note>}

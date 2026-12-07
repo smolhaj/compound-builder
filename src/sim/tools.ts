@@ -23,6 +23,7 @@
  */
 import { log, prices } from './economy';
 import { mulberry32, pick } from './rng';
+import { bestHand, practice } from './skills';
 import { jobTools, type Person, type SkillId } from './family';
 import type { StageId } from './blueprints';
 import type { GameState } from './state';
@@ -443,10 +444,12 @@ export function wearTools(s: GameState, task: ToolTask, hours: number): string[]
     const t = p.tool;
     if (!t) continue;
     const d = TOOLS[t.kind], h = hours * p.need.share;
+    const cond0 = t.cond;
     t.cond = Math.max(0, t.cond - d.wear * GRADES[gradeOf(t)].wear * h * (1 + 0.5 * (1 - t.sharp)) * (hasWorkshop(s) ? WORKSHOP_WEAR : 1));
     if (d.dull > 0) t.sharp = Math.max(0, t.sharp - d.dull * h);
     if (d.power === 'fuel') s.stock.fuel = Math.max(0, s.stock.fuel - FUEL_PER_HOUR * h);
     if (d.power === 'tractor') burnTractor(s, h);
+    if (cond0 >= LOOSE_AT && t.cond < LOOSE_AT && t.cond > 0 && (s.disaster.difficulty ?? 'standard') === 'standard') log(s, `The ${d.name.toLowerCase()} is getting loose and worn: mend it before it gives out.`);
     if (t.cond <= 0) { kit.broke++; broke.push(d.name); log(s, `The ${d.name.toLowerCase()} gives out${d.crude ? '' : ' (the handle splits, the teeth are gone)'}. It might be mended.`); }
   }
   return broke;
@@ -483,11 +486,18 @@ export function sharpenAll(s: GameState, below = 0.75): number {
   return c;
 }
 
+/** A repair is an hour of a mechanic's practice; under this skill a try can fail (the parts are spent). */
+export const REPAIR_HOURS = 1, REPAIR_BOTCH_BELOW = 2, REPAIR_BOTCH_P = 0.3;
+/** Condition under which a tool first gets a loose-handle warning. */
+export const LOOSE_AT = 0.25;
 /** Hardware (a kit's fraction) a repair uses. */
 export const REPAIR_HARDWARE = 0.15;
 /** What each repair costs the tool's best condition (half that on the workshop's bench, with its vise and grinder). */
 export const REPAIR_TOLL = 0.12;
-const tollOf = (s: GameState): number => REPAIR_TOLL * (hasWorkshop(s) ? WORKSHOP_REPAIR_TOLL : 1) * (hasForge(s) ? gateMix(s, 'forge', FORGE_REPAIR_TOLL, 1) : 1);
+const skillOfHand = (s: GameState): number => Math.max(0, ...s.people.filter(p => !p.kid).map(p => p.skills.mechanic));
+/** A better mechanic leaves a repaired tool stronger: 0.01 less toll a level above 3, never under half the base (Standard only). */
+export const skillToll = (s: GameState): number => (s.disaster.difficulty ?? 'standard') === 'standard' ? Math.max(0.06, REPAIR_TOLL - 0.01 * Math.max(0, skillOfHand(s) - 3)) : REPAIR_TOLL;
+const tollOf = (s: GameState): number => skillToll(s) * (hasWorkshop(s) ? WORKSHOP_REPAIR_TOLL : 1) * (hasForge(s) ? gateMix(s, 'forge', FORGE_REPAIR_TOLL, 1) : 1);
 
 /** What a repair would use and give: parts from a broken tool, or hardware. */
 export function repairPlan(s: GameState, id: string): { ok: boolean; why: string | null; uses: string; to: number } {
@@ -507,6 +517,18 @@ export function repair(s: GameState, id: string): string | null {
   const plan = repairPlan(s, id);
   if (!plan.ok) return plan.why;
   const kit = kitOf(s), t = toolById(kit, id)!;
+  const std = (s.disaster.difficulty ?? 'standard') === 'standard';
+  const hand = std ? bestHand(s, 'mechanic') : null;
+  if (std && skillOfHand(s) < REPAIR_BOTCH_BELOW) {
+    const roll = ((Math.sin(Math.floor(s.clock.t) * 12.9898 + s.seed * 78.233 + t.repairs * 3.7 + kit.hours) * 43758.5453) % 1 + 1) % 1;
+    if (roll < REPAIR_BOTCH_P) {
+      if (s.stock.hardware >= REPAIR_HARDWARE) s.stock.hardware -= REPAIR_HARDWARE;
+      if (hand) practice(s, hand.id, 'mechanic', REPAIR_HOURS);
+      log(s, `The mend on the ${TOOLS[t.kind].name.toLowerCase()} did not hold (rivets set crooked). The parts are spent; try again, or let someone with Mechanics ${REPAIR_BOTCH_BELOW} do it.`);
+      return 'The mend did not hold: try again.';
+    }
+  }
+  if (hand) practice(s, hand.id, 'mechanic', REPAIR_HOURS);
   if (hasForge(s)) { /* forged from the scrap pile: nothing to buy */ }
   else if (s.stock.hardware >= REPAIR_HARDWARE) s.stock.hardware -= REPAIR_HARDWARE;
   else {

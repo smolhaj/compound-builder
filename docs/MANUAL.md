@@ -180,6 +180,11 @@ The buildings that make and store water and power:
 ### Power
 
 Power runs the pump, the freezer, the lights and the dome's climate. You build sources (solar, a generator, wind or falling water) and storage (batteries), and the game wires buildings to the network when they are within reach. Solar follows the season and the sky; a generator needs fuel, and gasoline goes stale in about six months unless you add a stabilizer. When the grid dies, the **power chip** shows what you can make yourself. Priorities decide which loads are cut first when there is a shortfall.
+**Generator care** (Standard difficulty). A generator wears with the hours it runs, and gas past its shelf life wears it faster. Past about 80 run hours since the last service it runs rough and the oil goes dark: the Power section says so, with a **Service it** button (a tenth of a hardware kit and a couple of hours of a mechanic's practice). Someone with Electrical or Mechanics 4 or better does it on their own when it falls due, if a kit is on the shelf. Ignore it past about 140 hours and a running day can seize the engine; a seized generator makes nothing until it is repaired (half a hardware kit, in Projects). A hand with Mechanics 2 gets the repair right the first time; below that it can fail and spend the parts. A skilled hand also lowers the odds of a seizure. Cozy and Hardcore do not use this.
+
+**The energy ledger.** The Power section sizes a winter day for you: the panels' output at the December sun with a gray-day haircut, against what the place used yesterday, then how many days the batteries and the fuel on hand would cover the gap. Read it in summer, before the first December, and add panels, batteries or fuel while it is cheap.
+
+**Mending tools.** A tool that wears below a quarter of its condition gets a loose-handle warning before it gives out; mend it then. A better mechanic leaves a mended tool stronger (a smaller loss of its best condition above Mechanics 3), every mend is an hour of mechanic practice, and under Mechanics 2 a mend can fail and spend the parts (Standard difficulty).
 
 ### Defense
 
