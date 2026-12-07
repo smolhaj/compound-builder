@@ -30,7 +30,7 @@ const SPEEDS: Array<[Speed, string, string]> = [[0, '❚❚', 'Pause'], [1, '1×
 /** A mouse click must not leave focus on a top-bar button: Space (pause / play) is ignored while a button has focus, so click 1x then Space would do nothing. Tab still focuses. */
 const noFocus = (e: { preventDefault: () => void }) => e.preventDefault();
 const btnBase: CSSProperties = { fontFamily: 'inherit', fontSize: tv.font('sm'), fontWeight: T.weight.semi, cursor: 'pointer', border: 0, borderRadius: tv.radius('control'), height: T.size.control.sm, boxSizing: 'border-box', lineHeight: 1 };
-const popover: CSSProperties = { position: 'absolute', top: 'calc(100% + 8px)', background: 'rgba(20,22,18,0.97)', border: `1px solid ${T.color.lineStrong}`, borderRadius: tv.radius('panel'), boxShadow: tv.shadow(2), padding: T.space[3], color: tv.color('text'), fontSize: tv.font('sm'), display: 'flex', flexDirection: 'column', gap: T.space[2], zIndex: 6, whiteSpace: 'normal', fontWeight: T.weight.regular };
+const popover: CSSProperties = { position: 'absolute', top: 'calc(100% + 8px)', background: tv.color('panelSolid'), border: `1px solid ${T.color.lineStrong}`, borderRadius: tv.radius('panel'), boxShadow: tv.shadow(2), padding: T.space[3], color: tv.color('text'), fontSize: tv.font('sm'), display: 'flex', flexDirection: 'column', gap: T.space[2], zIndex: 6, whiteSpace: 'normal', fontWeight: T.weight.regular };
 
 function useViewportWidth(): number {
   const [w, setW] = useState(() => (typeof window === 'undefined' ? 1512 : window.innerWidth));
@@ -132,7 +132,7 @@ export function TopBar({ barRef, onBoard, onSide }: { barRef: RefObject<HTMLDivE
   const lostSpeeds = SPEEDS.slice(plan.speedButtons);
   const over = !!game.ending && !game.ending.continued;
   const barStyle: CSSProperties = {
-    position: 'fixed', top: 10, left: '50%', transform: `translateX(-50%) scale(${scale})`, transformOrigin: 'top center', zIndex: 4,
+    position: 'fixed', top: 10, left: '50%', transform: `translateX(-50%) scale(${scale})`, transformOrigin: 'top center', zIndex: 5,
     height: T.size.bar, boxSizing: 'border-box', display: 'flex', flexWrap: 'nowrap', alignItems: 'center', gap: BAR.gap, padding: `0 ${BAR.pad / 2}px`,
     background: tv.color('panel'), border: `1px solid ${T.color.line}`, borderRadius: tv.radius('panel'), boxShadow: tv.shadow(2),
     color: tv.color('text'), fontFamily: tv.font('family'), fontSize: tv.font('body'), width: 'max-content',

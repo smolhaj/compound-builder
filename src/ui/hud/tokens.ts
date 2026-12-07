@@ -15,7 +15,7 @@ export const T = {
   radius: { control: 6, panel: 8, chip: 14, paper: 3 },
   shadow: { 1: '0 1px 2px rgba(0,0,0,.40)', 2: '0 6px 18px rgba(0,0,0,.50)', 3: '0 10px 30px rgba(0,0,0,.55)' },
   color: {
-    panel: 'rgba(20,22,18,0.90)', raised: '#2b2e26', control: '#34372e',
+    panel: 'rgba(20,22,18,0.90)', panelSolid: 'rgba(20,22,18,0.97)', raised: '#2b2e26', control: '#34372e',
     line: 'rgba(255,255,255,0.16)', lineStrong: 'rgba(255,255,255,0.35)',
     text: '#f2efe4', dim: 'rgba(242,239,228,0.72)',
     accent: '#d8c9a0', onAccent: '#1c1d18',
