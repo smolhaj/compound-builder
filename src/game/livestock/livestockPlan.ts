@@ -25,13 +25,27 @@ export function housesFor(kind: StockKind): readonly string[] {
   }
 }
 
-/** The animals to draw, by kind: head counts capped for the screen (hens: a dozen a coop, eight drawn). */
-export function drawnHerd(stock: Readonly<Record<string, number>>, coops: number): Array<{ id: string; kind: StockKind }> {
+/** Kinds whose young are drawn at heel (a calf, a lamb, a kid, a piglet) in spring and early summer. Cosmetic: the sim keeps head counts only. */
+export const YOUNG_KINDS: readonly StockKind[] = ['cow', 'sheep', 'goat', 'pig'];
+/** The young of a herd: one when three or more adults are drawn, two from six. Pure. */
+export function youngOf(kind: StockKind, adults: number): number {
+  if (!YOUNG_KINDS.includes(kind) || adults < 3) return 0;
+  return kind === 'cow' ? 1 : adults >= 6 ? 2 : 1;
+}
+/** Is this drawn animal a young one (`cowy0`), and its mother's id (the adult it follows). */
+export const isYoung = (id: string): boolean => /^[a-z]+y\d+$/.test(id);
+export const motherOf = (id: string, nAdults: number): string => { const m = /^([a-z]+)y(\d+)$/.exec(id); return m ? `${m[1]}${(Number(m[2]) * 3 + 1) % Math.max(1, nAdults)}` : id; };
+/** Spring and early summer (day of year), when the young are out. */
+export const youngSeason = (doy: number): boolean => doy >= 85 && doy <= 215;
+
+/** The animals to draw, by kind: head counts capped for the screen (hens: a dozen a coop, eight drawn); young at heel when `young`. */
+export function drawnHerd(stock: Readonly<Record<string, number>>, coops: number, young = false): Array<{ id: string; kind: StockKind }> {
   const out: Array<{ id: string; kind: StockKind }> = [];
   for (const kind of STOCK_KINDS) {
     const head = kind === 'hen' ? coops * 12 : Math.floor(stock[kind] ?? 0) + (kind === 'pig' ? Math.floor(stock.sow ?? 0) + Math.floor(stock.boar ?? 0) : 0);
     const n = Math.min(DRAW_CAP, Math.max(0, head));
     for (let i = 0; i < n; i++) out.push({ id: `${kind}${i}`, kind });
+    if (young) for (let i = 0; i < youngOf(kind, n); i++) out.push({ id: `${kind}y${i}`, kind });
   }
   return out;
 }
@@ -135,9 +149,18 @@ export function restSlots(herd: ReadonlyArray<{ id: string; kind: StockKind }>, 
 }
 
 /** In the cold rain, or at night, or on the alarm, they are shut in. */
-export interface HerdCtx { hour: number; raided: boolean; storm: boolean; house: Pt; clock: number }
+export interface HerdCtx { hour: number; raided: boolean; storm: boolean; house: Pt; clock: number; /** Spring or early summer: the young are out (cosmetic). */ young?: boolean }
 
-export function animalGoal(a: { id: string; kind: StockKind }, homes: readonly Home[], c: HerdCtx, noWay: ReadonlySet<string> = new Set(), free?: (x: number, z: number) => boolean): AnimalGoal {
+/** Kinds that graze as a herd: one shared spot per spell, each animal a little off it (the rest scatter, hens and rabbits each by themselves). */
+export const HERD_KINDS: ReadonlySet<StockKind> = new Set<StockKind>(['cow', 'steer', 'sheep', 'goat', 'pig']);
+
+export function animalGoal(a: { id: string; kind: StockKind }, homes: readonly Home[], c: HerdCtx, noWay: ReadonlySet<string> = new Set(), free?: (x: number, z: number) => boolean, adults = 8): AnimalGoal {
+  if (isYoung(a.id)) {
+    // a young one stays at its mother's heel: her spot, a hand's breadth off
+    const m = animalGoal({ id: motherOf(a.id, adults), kind: a.kind }, homes, c, noWay, free, adults), t = hash(a.id, 21) * 6.283;
+    const r = m.inside ? 0.05 : 0.13 + hash(a.id, 22) * 0.07;
+    return { ...m, x: m.x + Math.cos(t) * r, z: m.z + Math.sin(t) * r, across: m.across };
+  }
   // dusk and dawn are staggered by animal (some go in at 19.5, the last about 20.8; out between 6.2 and 7), so they file through the door, not all at once
   const night = c.hour >= 19.5 + hash(a.id, 13) * 1.3 || c.hour < 6.2 + hash(a.id, 14) * 0.8;
   const home = shelterOf(a.kind, a.id, homes, c.raided, c.house, noWay);
@@ -151,13 +174,15 @@ export function animalGoal(a: { id: string; kind: StockKind }, homes: readonly H
     const across = (hash(a.id, 12) - 0.5) * 0.5, px = -door.uz, pz = door.ux;
     return { x: door.x + px * across, z: door.z + pz * across, inside: true, home: home.id, panic: c.raided, across };
   }
-  // turned out: a spot in the paddock in front of the door, moving on every few game hours
-  const k0 = Math.floor(c.clock / 0.12 + hash(a.id, 4) * 40);
+  // turned out: a spot in the paddock in front of the door, moving on every few game hours; a herd shares one spot per spell (grazing in a loose cluster)
+  const herd = HERD_KINDS.has(a.kind), k0 = herd ? Math.floor(c.clock / 0.2 + hash(a.kind, 4) * 40) : Math.floor(c.clock / 0.12 + hash(a.id, 4) * 40);
   // (a paddock wide enough for the herd to graze apart: about 5 m deep for the big animals, a coop yard for the hens)
   const small = a.kind === 'hen' || a.kind === 'rabbit', px = -door.uz, pz = door.ux;      // across the front
   // (a spot in another building, the creek or the road is passed over for the next: the herd never has a goal it cannot stand on)
   for (let t = 0; t < PADDOCK_TRIES; t++) {
-    const k = k0 + t * 17, along = (hash(a.id + k, 5) - 0.5) * (home.w + (small ? 1.6 : 4.5)), out = 0.35 + hash(a.id + k, 6) * (small ? 0.6 : 3.2);
+    const k = k0 + t * 17, key = herd ? a.kind : a.id;
+    let along = (hash(key + k, 5) - 0.5) * (home.w + (small ? 1.6 : 4.5)), out = 0.35 + hash(key + k, 6) * (small ? 0.6 : 3.2);
+    if (herd) { along = along * 0.8 + (hash(a.id + k, 5) - 0.5) * 0.9; out = Math.max(0.35, out + (hash(a.id + k, 6) - 0.5) * 0.8); }
     const x = door.x + door.ux * out + px * along, z = door.z + door.uz * out + pz * along;
     if (!free || free(x, z)) return { x, z, inside: false, home: home.id, panic: false };
   }
@@ -171,4 +196,18 @@ export const PADDOCK_TRIES = 8;
 /** Is the crew at the gate one that means harm (the animals are driven in), as against a trader, a neighbour or refugees? */
 export function hostileAtGate(enc: { kind: string; armed: boolean } | null | undefined): boolean {
   return !!enc && enc.armed && ['looters', 'gang', 'horde', 'break_in', 'tunnelers', 'militia', 'ransom'].includes(enc.kind);
+}
+
+/** Kinds that lie down to rest in the warm part of the day (and at night, when left out). */
+const LIES: Partial<Record<StockKind, number>> = { cow: 0.5, steer: 0.5, sheep: 0.45, goat: 0.35, pig: 0.55 };
+/**
+ * Does this animal lie down now? The warm hours (about 11 to 15, a little staggered by animal) a share of the herd (decided per animal per day)
+ * chews its cud lying down; a young one lies when its mother does. Never on the alarm. Pure.
+ */
+export function restWant(a: { id: string; kind: StockKind }, hour: number, clock: number, raided: boolean, adults = 8): boolean {
+  if (raided) return false;
+  const id = isYoung(a.id) ? motherOf(a.id, adults) : a.id, share = LIES[a.kind];
+  if (!share) return false;
+  const from = 11 + hash(id, 31) * 1.6, len = 2.2 + hash(id, 32) * 1.8;
+  return hour >= from && hour < from + len && hash(id + Math.floor(clock), 33) < share;
 }

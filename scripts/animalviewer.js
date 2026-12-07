@@ -90,7 +90,7 @@ breeds.forEach((b, r) => {
       const P = { walk: { gait: 1 }, run: { gait: 1.25 }, graze: { graze: 1 }, alert: { alert: 1 }, sit: { graze: 1 }, lie: { lie: 1 } }[pose] || {};
       wb.put({ id: kind, breed: b, x: 0, y: 0, z: 0, rot: 0, phase: phs ? phs[c] : ph, gait: P.gait ?? 0, graze: P.graze ?? 0, seed: 0.31 + b * 0.17, tone: 0.5, size: 1, adorn, lie: P.lie ?? 0, alert: P.alert ?? 0, wag: pose === 'stand' ? 0 : 0, li: lod });
       wb.flush(0.4);
-    } else stock.preview([{ kind, breed: b, rooster, x: 0, z: 0, rot: 0, gait: rate, phase: phs ? phs[c] : ph, graze: gr, seed: 0.31 + b * 0.17 }], lod);
+    } else stock.preview([{ kind, breed: b, rooster, x: 0, z: 0, rot: 0, gait: rate, phase: phs ? phs[c] : ph, graze: gr, lie: pose === 'lie' ? 1 : 0, seed: 0.31 + b * 0.17 }], lod);
     const v = VIEWS[vn] || VIEWS.side;
     cam.fov = v.fov; cam.aspect = CW / CH; cam.position.set(...v.eye); cam.up.set(...v.up); cam.lookAt(...v.at); cam.updateProjectionMatrix();
     const x = c * CW, y = (breeds.length - 1 - r) * CH;
