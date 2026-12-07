@@ -97,6 +97,7 @@ try {
       await settle(10); await shot('eye');
       await setPose(`const cb = window.__cb, h = window.__home.cabin, gr = cb.world.groundAt; const x = h[0] + 1.5, z = h[1] + 5.2; cb.world.qaFigure?.(h[0] + 3, h[1] + 4.2); cb.qa.pose = { x, y: gr(x, z) + 0.3, z, lx: h[0] + 4, ly: gr(h[0], h[1]) + 0.8, lz: h[1], fov: 66 };`);
       await settle(10); await shot('close');
+      console.log('FIRELIGHT', JSON.stringify(await page.evaluate(() => { const l = window.__cb.ws?.scene?.getObjectByName('fire_light'); return l ? { vis: l.visible, I: l.intensity, d: l.distance, pos: l.position.toArray().map(v => +v.toFixed(1)) } : null; })));
       await setPose(`const cb = window.__cb; cb.qa.pose = null; const { world, cam } = cb, h = window.__home.cabin; cam.target.set(h[0] + 3, world.groundAt(h[0], h[1]) + 3, h[1]); cam.radius = 70; cam.pitch = 0.2; cam.yaw = 0.5;`);
       await settle(10); await shot('far');
     } else if (kind === 'flood') {

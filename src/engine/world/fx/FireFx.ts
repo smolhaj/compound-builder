@@ -34,7 +34,7 @@ export interface FireSource {
 /** Intensity of the fire's flicker light (pure): a burning building's strength 0-1 and how dark it is 0-1. */
 export function fireLightIntensity(strength: number, dark: number): number {
   const s = Math.max(0, Math.min(1, strength)), d = Math.max(0, Math.min(1, dark));
-  return 30 * s * Math.pow(d, 1.2);
+  return 110 * s * Math.pow(d, 1.2);
 }
 
 let _sprite: THREE.Texture | null = null;
@@ -64,30 +64,30 @@ const COMMON = /* glsl */`
 const FIRE_VERT = /* glsl */`
   ${COMMON}
   attribute float aKind;
-  varying float vA; varying vec3 vC; varying float vKind; varying float vRot;
+  varying float vA; varying vec3 vC; varying float vKind; varying float vRot; varying float vSeed; varying float vLife;
   void main() {
     int fi = int( aFire + 0.5 );
     vec4 s = uSrc[fi]; vec4 q = uPar[fi];
     float I = q.y, S = q.z;
     vec3 p = s.xyz;
     float size = 0.0; float a = 0.0; vec3 col = vec3( 1.0 );
-    vKind = aKind; vRot = 0.0;
+    vKind = aKind; vRot = 0.0; vSeed = aSeed; vLife = 0.0;
     bool keep = aIdx < uKeep;
     float bh = max( 0.1, ( q.x - 0.25 ) / 0.85 );   // the building's height (fireSources: height = h * 0.85 + 0.25)
     if ( aKind < 0.5 ) {
-      // flame tongue: rises from the roofline over the whole roof, narrows, leans downwind
-      float life = fract( aSeed * 7.31 + uTime * ( 1.1 + 0.7 * h1( aSeed * 3.0 ) ) );
+      // flame tongue, anchored to the roof: it spawns on the roof surface and eaves (a spread over the whole footprint), its base sits ON
+      // the roofline (the sprite is centered, so it is lifted half its own size) and it only grows a flame's length above it, never a floating cone
+      float life = fract( aSeed * 7.31 + uTime * ( 0.9 + 0.9 * h1( aSeed * 3.0 ) ) );
       float ang = aSeed * 6.2831 * 13.0;
-      float rr = sqrt( fract( aSeed * 17.7 ) ) * s.w * 1.3 * ( 1.0 - 0.45 * life );
+      float rr = sqrt( fract( aSeed * 17.7 ) ) * s.w * 1.3;
       p.x += cos( ang ) * rr; p.z += sin( ang ) * rr;
-      float hgt = q.x * ( 0.3 + 0.8 * I );
-      p.y += bh * 0.42 * step( 0.05, I ) + life * hgt;
-      p.x += sin( uTime * 7.0 + aSeed * 40.0 ) * 0.025 * life * s.w * 4.0 + uWind.x * life * life * hgt * 3.0;
-      p.z += cos( uTime * 6.0 + aSeed * 31.0 ) * 0.025 * life * s.w * 4.0 + uWind.y * life * life * hgt * 3.0;
-      size = s.w * ( 1.1 - 0.7 * life ) * ( 0.7 + 0.7 * I ) * 1.25;
-      a = smoothstep( 0.0, 0.08, life ) * ( 1.0 - smoothstep( 0.45, 1.0, life ) ) * smoothstep( 0.03, 0.3, I ) * 0.42;
-      // white-yellow at the root, orange, then a deep red tip (stacked tongues stay orange instead of washing to cream)
-      col = mix( mix( vec3( 1.0, 0.85, 0.4 ), vec3( 1.0, 0.38, 0.05 ), smoothstep( 0.0, 0.35, life ) ), vec3( 0.75, 0.1, 0.01 ), smoothstep( 0.4, 0.95, life ) );
+      float sz = ( s.w * 0.9 + bh * 0.3 ) * ( 0.55 + 0.8 * h1( aSeed * 7.7 ) ) * ( 0.5 + 0.8 * I ) * ( 0.65 + 0.55 * sin( life * 3.1416 ) );
+      p.y += bh * 0.3 * step( 0.05, I ) + sz * 0.46 + life * sz * 0.18;
+      p.xz += uWind * life * sz * 2.5 + vec2( sin( uTime * 6.0 + aSeed * 40.0 ), cos( uTime * 5.3 + aSeed * 31.0 ) ) * 0.02 * s.w * 4.0 * life;
+      size = sz * 1.45;
+      a = smoothstep( 0.0, 0.12, life ) * ( 1.0 - smoothstep( 0.55, 1.0, life ) ) * smoothstep( 0.03, 0.3, I ) * 0.5;
+      col = vec3( 1.0 );
+      vSeed = aSeed; vLife = life;
     } else if ( aKind < 1.5 ) {
       // ember: a bright speck that flies up and downwind, flickering
       float life = fract( aSeed * 5.17 + uTime * ( 0.22 + 0.16 * h1( aSeed * 9.0 ) ) );
@@ -114,11 +114,13 @@ const FIRE_VERT = /* glsl */`
       float ang = aSeed * 6.2831 * 9.0;
       float wr = s.w * 1.5;
       p.x += cos( ang ) * ( wr + life * s.w * 0.35 ); p.z += sin( ang ) * ( wr + life * s.w * 0.35 );
-      p.y += bh * ( -0.22 + 0.55 * fract( aSeed * 11.3 ) ) + life * bh * 0.5 * ( 0.5 + I );
+      float wsz = s.w * ( 0.55 + 0.4 * ( 1.0 - life ) ) * ( 0.6 + 0.8 * h1( aSeed * 6.1 ) ) * ( 0.7 + 0.5 * I );
+      p.y += bh * ( -0.22 + 0.55 * fract( aSeed * 11.3 ) ) + wsz * 0.5 + life * wsz * 0.25;
+      vSeed = aSeed; vLife = life;
       float on = smoothstep( 0.35, 0.8, I ) * step( 0.5, h1( aSeed * 21.0 + floor( uTime * 0.7 + aSeed * 5.0 ) ) );
-      size = s.w * ( 0.55 + 0.4 * ( 1.0 - life ) ) * ( 0.7 + 0.5 * I );
+      size = wsz * 1.4;
       a = smoothstep( 0.0, 0.1, life ) * ( 1.0 - smoothstep( 0.5, 1.0, life ) ) * 0.5 * on;
-      col = mix( vec3( 1.0, 0.7, 0.25 ), vec3( 0.95, 0.2, 0.02 ), life );
+      col = vec3( 1.0 );
     } else {
       // ground glow: one big soft orange pool of light on the ground round the fire
       p.y = s.y - q.x * 0.45;
@@ -136,15 +138,28 @@ const FIRE_VERT = /* glsl */`
 `;
 
 const FIRE_FRAG = /* glsl */`
-  uniform sampler2D uMap; uniform sampler2D uFlame;
-  varying float vA; varying vec3 vC; varying float vKind; varying float vRot;
+  uniform sampler2D uMap; uniform sampler2D uFlame; uniform float uTime;
+  varying float vA; varying vec3 vC; varying float vKind; varying float vRot; varying float vSeed; varying float vLife;
+  float fh( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
+  float fn( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( fh( i ), fh( i + vec2( 1.0, 0.0 ) ), f.x ), mix( fh( i + vec2( 0.0, 1.0 ) ), fh( i + vec2( 1.0, 1.0 ) ), f.x ), f.y ); }
   void main() {
     vec3 col = vC;
     float t;
     if ( vKind < 0.5 || ( vKind > 2.5 && vKind < 3.5 ) ) {
-      // a flame tongue: the sprite's own alpha is hottest in the middle, so the core runs white-yellow and the rim stays orange
-      t = texture2D( uFlame, gl_PointCoord ).a;
-      col = mix( col, vec3( 1.0, 0.8, 0.45 ), smoothstep( 0.7, 1.0, t ) * 0.3 );
+      // a flame: the sprite (tip up; point coords run down, so flip) with its outline torn by scrolling noise, so no two tongues match:
+      // the sides sway more toward the tip, the tip licks and flickers on its own clock, each tongue has its own width
+      vec2 uv = vec2( gl_PointCoord.x, 1.0 - gl_PointCoord.y );
+      float v = uv.y, sd = vSeed * 91.0;
+      float n1 = fn( vec2( v * 3.2 - uTime * ( 2.2 + 1.5 * fh( vec2( sd, 1.0 ) ) ), sd ) );
+      float n2 = fn( vec2( v * 8.0 - uTime * 4.1, sd * 1.7 + 5.0 ) );
+      uv.x = 0.5 + ( uv.x - 0.5 ) * ( 0.75 + 0.55 * fh( vec2( sd, 2.0 ) ) ) + ( ( n1 - 0.5 ) * 0.5 + ( n2 - 0.5 ) * 0.2 ) * ( 0.25 + v );
+      uv.y *= 1.0 + ( fn( vec2( uv.x * 5.0 + sd, uTime * 3.0 + sd ) ) - 0.5 ) * 0.35 * v;
+      t = texture2D( uFlame, uv ).a;
+      // heat: hottest low in the middle; white-yellow base -> orange -> dark red at the tip and rim
+      float heat = clamp( t * ( 1.15 - v * 0.9 ) + ( n1 - 0.5 ) * 0.2, 0.0, 1.0 );
+      col = mix( vec3( 0.62, 0.06, 0.01 ), vec3( 1.0, 0.42, 0.05 ), smoothstep( 0.1, 0.55, heat ) );
+      col = mix( col, vec3( 1.0, 0.92, 0.55 ), smoothstep( 0.62, 0.95, heat ) );
+      t = pow( t, 0.8 );
     } else {
       t = texture2D( uMap, gl_PointCoord ).a;
       if ( vKind < 1.5 ) t = t * t;
@@ -294,8 +309,8 @@ export class FireFx {
     if (L.visible !== on) L.visible = on;
     if (!on || !best) { L.intensity = 0; return; }
     const f = 0.8 + 0.2 * Math.sin(time * 11.3) * Math.sin(time * 5.7 + 1.3) + 0.08 * Math.sin(time * 27);
-    L.position.set(best.x, best.y + best.height * 0.35, best.z);
-    L.distance = 10 + 4 * Math.min(1, best.radius / 3);
+    L.position.set(best.x, best.y + best.height * 0.45, best.z);
+    L.distance = 22 + 6 * Math.min(1, best.radius / 3);
     // strongest in the dark, a thin touch at the edge of daylight
     L.intensity = fireLightIntensity(bw, 1 - day) * f;
   }
