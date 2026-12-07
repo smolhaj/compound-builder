@@ -1,13 +1,14 @@
 import { LESSONS } from '../../sim/lessons';
 import { buildGuideIndex } from '../entries';
 import { table } from '../md';
+import { PROSE } from '../prose';
 import type { ManualSection } from '../types';
 
 /** Every lesson card the game can show once, with what to do: so nothing is learned only by failing. */
 export function lessonsText(): string {
   return table(['Lesson', 'What happened', 'What to do', 'Read more'], LESSONS.map(l => {
     const [sec, head] = l.entry.split('/');
-    return [l.title, l.line, l.fix, `${head} (${sec})`];
+    return [l.title, l.line, l.fix, `${PROSE.find(p => p.id === sec)?.title ?? sec}: ${head}`];
   }));
 }
 

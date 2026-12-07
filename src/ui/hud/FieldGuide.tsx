@@ -80,9 +80,12 @@ export function FieldGuide() {
         <div style={{ color: tv.color('dim'), fontSize: tv.font('fine'), marginBottom: 4 }}>In the game now</div>
         {now.map((e, i) => link(e, i))}
       </div>}
-      <div role="group" aria-label="Manual sections" data-testid="guide-sections" style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginBottom: 8 }}>
+      <details data-testid="guide-sections-fold" style={{ marginBottom: 8 }}>
+        <summary style={{ cursor: 'pointer', fontSize: tv.font('fine'), color: tv.color('dim'), marginBottom: 6 }}>All {manual.sections.length} sections (now: {section.title})</summary>
+      <div role="group" aria-label="Manual sections" data-testid="guide-sections" style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginBottom: 4 }}>
         {manual.sections.map(s => <button key={s.id} type="button" title={s.about} data-testid={`guide-chip-${s.id}`} aria-pressed={s.id === section.id} onClick={() => go(s.id)} style={chipStyleFor(s.id === section.id)}>{s.title}</button>)}
       </div>
+      </details>
       <div ref={top} style={{ fontSize: tv.font('display'), fontWeight: T.weight.semi }}>{section.title}</div>
       <div style={{ color: tv.color('dim'), marginBottom: 4 }}>{section.about}</div>
       {entries.map(e => <div key={e.id} data-entry={e.id}>

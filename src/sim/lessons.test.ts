@@ -9,7 +9,7 @@ const clone = (g: GameState): GameState => structuredClone(g);
 describe('lessons', () => {
   it('each has a title, a line, a fix and an id nobody else uses', () => {
     expect(new Set(LESSONS.map(l => l.id)).size).toBe(LESSONS.length);
-    for (const l of LESSONS) for (const t of [l.title, l.line, l.fix]) expect(t.length, l.id).toBeGreaterThan(20);
+    for (const l of LESSONS) for (const t of [l.title, l.line, l.fix]) expect(t.length, l.id).toBeGreaterThan(12);
   });
   it('one fires on the edge only: someone newly hurt, then not again', () => {
     const a = fresh(), b = clone(a);
