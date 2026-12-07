@@ -108,7 +108,9 @@ describe('food and needs', () => {
   });
 
   it('surplus fresh food is canned in the home kitchen: a pressure canner takes two cases a day, a water bath one, and both need lids', () => {
+  // (these test the canner's throughput and the lid accounting; the Standard jar check, sim/purify.test.ts, is pinned to Cozy here so the exact calories hold)
     const g = newGame(1, 250);
+    g.disaster.difficulty = 'cozy';
     noStores(g);
     built(g, 'h', 'timber_cabin');
     g.stock.fresh = 200; g.stock.lids = 0; g.stock.canner = 1;

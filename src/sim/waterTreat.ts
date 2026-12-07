@@ -7,7 +7,7 @@
  * there is fuel, at a firewood cost, and the family falls back to a filter, bleach or the sun when there is
  * not. The player can pick any method, or none, on the Water page.
  */
-import type { GameState } from './state';
+import { dayIndex, type GameState } from './state';
 
 export type WaterMethod = 'auto' | 'boil' | 'filter' | 'bleach' | 'sun' | 'none';
 export const WATER_METHODS: readonly WaterMethod[] = ['boil', 'filter', 'bleach', 'sun', 'none'];
@@ -35,7 +35,17 @@ export const waterCareOf = (s: GameState): WaterCare => (s.waterCare ??= newWate
 export const waterMethod = (s: GameState): WaterMethod => s.waterCare?.method ?? (s.disaster.difficulty === 'standard' ? 'boil' : 'auto');
 export const isAuto = (s: GameState): boolean => waterMethod(s) === 'auto';
 /** Share of today's water risk still there after treatment (1: untreated). Only for the new rule. */
-export const riskLeft = (s: GameState): number => 1 - (s.waterCare?.cut ?? 0);
+export function riskLeft(s: GameState): number {
+  const c = s.waterCare;
+  if (c && c.day === dayIndex(s.clock.t)) return 1 - c.cut;
+  // today's treatment has not run yet (the daily step runs first in the engine): what the stock would do
+  if (s.structures.some(x => x.kind === 'filtration_shed' && x.stage >= 5)) return 0.01;
+  const m = waterMethod(s);
+  if (m === 'none' || m === 'sun' || m === 'auto') return 1;
+  const ok = (m === 'boil' && s.stock.firewood >= 0.05) || (m === 'filter' && s.stock.water_filter >= 0.01) || (m === 'bleach' && (s.stock.water_bleach ?? 0) >= 0.01)
+    || s.stock.water_filter >= 0.01 || s.stock.firewood >= 0.05;
+  return ok ? 0.1 : 1;
+}
 
 /** The creek water the family hauls, daily chance of dysentery with no treatment (before the difficulty scaling in medical.ts). */
 export const CREEK_DAILY = 0.006;

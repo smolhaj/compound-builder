@@ -23,7 +23,7 @@ import { hasBasement } from './housingStyles';
 import type { GameState } from './state';
 import { logGate } from './nag';
 import { pluralize } from './words';
-import { heatFactor } from './thirst';
+import { calendarOf, dayIndex } from './state';
 
 export type FoodCat = 'staples' | 'canned' | 'frozen';
 export const FOOD_CATS: readonly FoodCat[] = ['staples', 'canned', 'frozen'];
@@ -498,7 +498,10 @@ const TOSS_WHY: Record<Decay, string> = {
 export const WARM_AGING = 0.6;
 function warmDay(s: GameState): number {
   if (s.disaster.difficulty !== 'standard' || hasCoolStore(s)) return 0;
-  return Math.max(0, Math.min(0.6, (heatFactor(s) - 1) * WARM_AGING));
+  // (the same hot spells sim/thirst.ts heatFactor reads; not imported, to keep this file free of the water modules)
+  const a = s.weather?.active, day = dayIndex(s.clock.t), doy = calendarOf(s.clock).doy;
+  const heat = a && a.kind === 'heat_wave' && day >= a.at && day <= a.until ? 1.7 : s.site.region === 'desert' && doy >= 150 && doy <= 250 ? 1.3 : 1;
+  return Math.max(0, Math.min(0.6, (heat - 1) * WARM_AGING));
 }
 const warmExtra = (_s: GameState, it: FoodItem, fx: number): number => (it.store === 'cool' ? fx : 0);
 
