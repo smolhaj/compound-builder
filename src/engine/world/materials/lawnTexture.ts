@@ -9,6 +9,7 @@
  * The mean color sits at the terrain's own olive grass (0x557a3a), not the neon green the flat lawn colour had. Sized 768 on High and 512 on Medium and Low (one texture, 1.4 MB on Medium with mips; the CPU copy is dropped after the GPU upload). Everything is seeded; nothing here reads the clock or Math.random.
  */
 import * as THREE from 'three';
+import { lazyDataTexture } from './lazyTexels';
 
 export type LawnTier = 'low' | 'medium' | 'high';
 /** Texture edge in texels for a tier: 768 on High, 512 below (the 256 sheet read as a blur from eye level inside an arcology). */
@@ -108,7 +109,7 @@ export function ensureLawnTexture(tier: LawnTier): THREE.DataTexture {
   const n = lawnSize(tier);
   if (LAWN_UNIFORM.value && _size === n) return LAWN_UNIFORM.value;
   const old = LAWN_UNIFORM.value;
-  const tex = new THREE.DataTexture(lawnTexels(n), n, n, THREE.RGBAFormat);
+  const tex = lazyDataTexture(n, n, () => lawnTexels(n));
   tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.anisotropy = 4;
   tex.onUpdate = () => { (tex.image as { data: unknown }).data = null; tex.onUpdate = null; };

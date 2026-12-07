@@ -24,6 +24,7 @@ import { DIG_DEPTH_FT, SKIRT_MARGIN_FT } from '../../sim/dome/siting';
 import { DIG_DEEPER } from '../../sim/dome/crossing';
 import { STRATA, digVolumes, pitProfile, pitShape, skirtParams, strataAt, strataBreaks, utilityRuns, type DigState, type PitShape, type UtilKind, type UtilRun } from '../../sim/dome/dig';
 import { TIER, type DomeTier } from '../../sim/dome/tiers';
+import { trimUv } from '../../engine/world/geometry/compactGeometry';
 
 const TAU = Math.PI * 2;
 type Pt3 = [number, number, number];
@@ -45,7 +46,7 @@ class Bits {
       const g = mergeGeometries(list);
       list.forEach(x => x.dispose());
       if (!g) continue;
-      const mesh = new THREE.Mesh(g, kitMaterial(m));
+      const mesh = new THREE.Mesh(trimUv(g, kitMaterial(m)), kitMaterial(m));
       mesh.castShadow = cast && m !== 'glass'; mesh.receiveShadow = true;
       mesh.userData = { layer, mat: m, vertexCount: g.getAttribute('position').count, own: true };
       mesh.name = `dig_${layer || 'prop'}_${m}`;

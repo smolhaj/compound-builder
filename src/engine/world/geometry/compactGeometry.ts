@@ -1,5 +1,16 @@
 import * as THREE from 'three';
 
+const UV_MAPS = ['map', 'normalMap', 'bumpMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'alphaMap', 'emissiveMap', 'lightMap', 'displacementMap', 'specularMap', 'clearcoatMap', 'transmissionMap', 'thicknessMap'] as const;
+/** True when nothing about this material reads the `uv` attribute: a standard / basic material with no maps and no shader patch. */
+export function materialIgnoresUv(mat: THREE.Material | THREE.Material[]): boolean {
+  if (Array.isArray(mat)) return mat.every(materialIgnoresUv);
+  const t = mat.type;
+  if (t !== 'MeshStandardMaterial' && t !== 'MeshBasicMaterial' && t !== 'MeshLambertMaterial') return false;
+  if (mat.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) return false;
+  const m = mat as unknown as Record<string, unknown>;
+  return UV_MAPS.every(k => !m[k]);
+}
+
 /**
  * Heap trims for finished (static) geometry. A merged building, wall or terrain mesh keeps its attribute arrays in the JS heap for
  * its whole life, so the width of each one is real memory (scripts/perfBudget.json heapMB, docs/DECISIONS.md 2026-12-02):
@@ -9,8 +20,18 @@ import * as THREE from 'three';
  *  - a 32-bit index as 16-bit when the mesh has under 65,536 vertices (half the bytes, the same triangles).
  * Call this only on a geometry that will not be merged, re-lit (`computeVertexNormals` is fine, it writes through the accessor) or read as a
  * Float32Array again: `mergeGeometries` wants every input to share array types.
+ *  - pass the mesh's material and the UV set is dropped when that material samples no texture and patches no shader (a plain colored kit material never reads
+ *    `uv`, so a merged building kept 8 bytes a vertex for nothing; 2026-12-06). A material swapped in later must not need UVs (the glow and spill materials
+ *    sample an emissive map, so they keep theirs).
  */
-export function compactGeometry(g: THREE.BufferGeometry): THREE.BufferGeometry {
+/** Drop the UV set of a finished mesh geometry whose material never reads it (see `materialIgnoresUv`). Returns the geometry. */
+export function trimUv(g: THREE.BufferGeometry, material: THREE.Material | THREE.Material[]): THREE.BufferGeometry {
+  if (g.getAttribute('uv') && materialIgnoresUv(material)) g.deleteAttribute('uv');
+  return g;
+}
+
+export function compactGeometry(g: THREE.BufferGeometry, material?: THREE.Material | THREE.Material[]): THREE.BufferGeometry {
+  if (material) trimUv(g, material);
   const n = g.getAttribute('normal') as THREE.BufferAttribute | undefined;
   if (n && n.array instanceof Float32Array && n.itemSize === 3) {
     const src = n.array, out = new Int8Array(src.length);
