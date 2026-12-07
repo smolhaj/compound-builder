@@ -12,7 +12,9 @@ import { useCutsceneView } from '../../store/cutsceneStore';
 import { panel } from './style';
 import { T, tv } from './tokens';
 import { TOP_BAR } from './drawerRegistry';
-import { GUIDE_STEPS } from './firstDayGuide';
+import { GUIDE_STEPS, openingStep } from './firstDayGuide';
+import { isHome } from '../../sim/blueprints';
+import { daysOfFood } from '../../sim/needs';
 
 /** The refusal reason beside the pointer while a build tool is armed and the spot under it is not allowed. */
 export function CursorHint() {
@@ -67,15 +69,18 @@ export function WelcomeCard({ queued = false }: { queued?: boolean }) {
 
 /** The welcome card for layout A: three short steps (welcome, the top bar, the bottom bar), skippable at any point. Ringing the bar buttons is a style rule while step 3 is up. */
 /** How long the welcome tips stay up on their own (ms of being on screen). */
-export const WELCOME_MS = 60_000;
+export const WELCOME_MS = 180_000;
 function GuideCard({ scale }: { scale: number }) {
   const setSpeed = useGameStore(g => g.setSpeed), setWelcome = useGameStore(g => g.setWelcome);
-  const [i, setI] = useState(0);
-  // the tips are shown once and never linger: any panel the player opens, a tool they pick up, or a minute on screen ends them
-  const drawerOpen = useDrawerStore(d => d.open !== null), tool = useGameStore(g => g.tool);
-  useEffect(() => { if (drawerOpen || tool) setWelcome(false); }, [drawerOpen, tool, setWelcome]);
+  const hasHome = useGameStore(g => g.game.structures.some(x => isHome(x.kind))), foodDays = useGameStore(g => daysOfFood(g.game)), running = useGameStore(g => g.game.clock.speed > 0);
+  // the steps are done by doing them: a home staked, the supplies panel opened (or plenty of food), the clock started
+  const open = useDrawerStore(d => d.open);
+  const [openedSupplies, setOpened] = useState(false);
+  useEffect(() => { if (open === 'supplies') setOpened(true); }, [open]);
+  const i = openingStep({ hasHome, openedSupplies, foodDays: Number.isFinite(foodDays) ? foodDays : 999, running }) ?? GUIDE_STEPS.length - 1;
+  useEffect(() => { if (running) setWelcome(false); }, [running, setWelcome]);
   useEffect(() => { const id = setTimeout(() => setWelcome(false), WELCOME_MS); return () => clearTimeout(id); }, [setWelcome]);
-  const step = GUIDE_STEPS[i], last = i === GUIDE_STEPS.length - 1;
+  const step = GUIDE_STEPS[i];
   const btn = { cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit', fontWeight: 'inherit', lineHeight: 'inherit', padding: '5px 12px', borderRadius: tv.radius('control'), border: `1px solid ${T.color.lineStrong}`, background: tv.color('control'), color: tv.color('text') } as const;
   const main = { ...btn, fontWeight: T.weight.semi, border: 0, background: tv.color('accent'), color: tv.color('onAccent') } as const;
   const parts = step.text.split(/\*\*(.+?)\*\*/g);
@@ -84,9 +89,7 @@ function GuideCard({ scale }: { scale: number }) {
     {step.ring && <style>{step.ring.map(t => `[data-testid="${t}"]`).join(',') + ' { outline: 2px solid ' + tv.color('accent') + '; outline-offset: 2px; border-radius: 8px; }'}</style>}
     <span>{parts.map((p, n) => (n % 2 ? <b key={n}>{p}</b> : p))}</span>
     <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-      <span style={{ color: tv.color('dim'), fontSize: tv.font('fine'), marginRight: 'auto' }}>Tip {i + 1} of {GUIDE_STEPS.length}</span>
-      {i > 0 && <button type="button" data-testid="welcome-back" onMouseDown={e => e.preventDefault()} style={btn} onClick={() => setI(i - 1)}>Back</button>}
-      {!last && <button type="button" data-testid="welcome-next" onMouseDown={e => e.preventDefault()} style={btn} onClick={() => setI(i + 1)}>{i === 0 ? 'Show me around' : 'Next'}</button>}
+      <span style={{ color: tv.color('dim'), fontSize: tv.font('fine'), marginRight: 'auto' }}>Step {i + 1} of {GUIDE_STEPS.length}</span>
       <button type="button" data-testid="welcome-start" onMouseDown={e => e.preventDefault()} style={main} onClick={() => setSpeed(1)}>Start</button>
       <button type="button" aria-label="Skip the tips" title="Skip the tips and keep the clock paused (Esc)" onMouseDown={e => e.preventDefault()} style={{ ...btn, padding: '5px 9px' }} onClick={() => setWelcome(false)}>{'\u00D7'}</button>
     </span>
