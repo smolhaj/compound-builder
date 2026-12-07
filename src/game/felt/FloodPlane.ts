@@ -21,7 +21,7 @@ export function debrisAt(i: number, n: number, t: number, speed = 0.018): { alon
 
 const N_LOGS = 16;
 
-export interface FloodHost { size: number; groundAt(x: number, z: number): number; creekWaterY(x: number): number }
+export interface FloodHost { size: number; groundAt(x: number, z: number): number; creekWaterY(x: number): number; creekZ(x: number): number }
 
 export class FloodPlane {
   readonly mesh: THREE.Mesh;
