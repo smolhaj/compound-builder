@@ -21,9 +21,25 @@ describe('FireFront', () => {
   });
   it('the smoke column rises from the front, leans downwind and is deterministic', () => {
     const a = smokePlan(7, Math.PI, 10, 20), b = smokePlan(7, Math.PI, 10, 20);
-    expect(a).toEqual(b); expect(a.length).toBe(16 * 10);
+    expect(a).toEqual(b); expect(a.length).toBe(24 * 12);
     const top = a.filter(p => p.shade === 1), foot = a.filter(p => p.shade === 0);
     expect(top.reduce((s, p) => s + p.rise, 0) / top.length).toBeGreaterThan(foot.reduce((s, p) => s + p.rise, 0) / foot.length + 5);
     expect(top.reduce((s, p) => s + p.z, 0) / top.length).toBeLessThan(foot.reduce((s, p) => s + p.z, 0) / foot.length);   // north front: downwind is further north (-z)
+  });
+});
+
+import { emberAt, emberPlan } from './FireFront';
+describe('wildfire embers', () => {
+  it('are deterministic and lie along the front bearing', () => {
+    const a = emberPlan(7, Math.PI, 0, 0), b = emberPlan(7, Math.PI, 0, 0);
+    expect(a).toEqual(b);
+    expect(a.length).toBeGreaterThan(100);
+    expect(a.every(e => e.z < 0)).toBe(true);   // north = -z
+  });
+  it('climb, blow toward the camp and burn out at both ends of their life', () => {
+    const [e] = emberPlan(3, 0, 0, 0, 44, 1);
+    const early = emberAt(e, 0, [0, -1]);
+    expect(early.y).toBeGreaterThan(0.5);
+    for (let t = 0; t < 60; t += 0.7) { const p = emberAt(e, t, [0, -1]); expect(p.glow).toBeGreaterThanOrEqual(-1e-9); expect(p.glow).toBeLessThanOrEqual(1); }
   });
 });

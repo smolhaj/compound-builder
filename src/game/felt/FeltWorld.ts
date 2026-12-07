@@ -60,7 +60,9 @@ export class FeltWorld {
   /** Called when the neighbor farmsteads should be rebuilt in another look (rare). */
   onFarms: ((looks: FarmLook[]) => void) | null = null;
 
+  private readonly _scene: THREE.Scene;
   constructor(scene: THREE.Scene) {
+    this._scene = scene;
     this.flood = new FloodPlane(scene); this.decals = new CrackDecals(scene); this.props = new RoadsideProps(scene);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * 12), 3)); g.setDrawRange(0, 0);
     this._glow = new THREE.Points(g, new THREE.PointsMaterial({ map: glowSprite(), size: 1.1, sizeAttenuation: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, color: 0xffc36a }));
@@ -138,6 +140,7 @@ export class FeltWorld {
 
   /** Per frame: uniforms only. `night` is 0 (day) to 1 (dark). */
   frame(dt: number, night: number): void {
+    const fog = this._scene.fog; if (fog && this.flood.mesh.visible) this.flood.setSky(fog.color);
     this.flood.frame(dt); this.decals.frame(dt);
     const pm = this._plume.material as THREE.MeshBasicMaterial;
     pm.opacity += (0.62 * this._plumeSev - pm.opacity) * Math.min(1, dt * 2);
@@ -150,7 +153,7 @@ export class FeltWorld {
     this._glow.visible = n > 0 && op > 0.01;
   }
 
-  drawCalls(): number { return [this.flood.mesh, this.decals.mesh, this.props.mesh, this._glow, this._plume].filter(m => m.visible).length; }
+  drawCalls(): number { return [this.flood.mesh, this.decals.mesh, this.props.mesh, this._glow, this._plume].filter(m => m.visible).length + (this.flood.logsVisible ? 1 : 0); }
   triangles(): number { return (this.flood.mesh.visible ? (this.flood.mesh.geometry.index?.count ?? 0) / 3 : 0) + this.decals.count * 2 + this.props.triangles; }
   /** The placement last made (QA and the audit). */
   get placed(): Placed | null { return this._last; }
