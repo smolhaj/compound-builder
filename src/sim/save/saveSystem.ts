@@ -63,7 +63,12 @@ export async function saveGame(slot: string, s: GameState): Promise<boolean> {
       if (slot === AUTOSAVE) {
         // the previous autosave becomes the backup in the same transaction (all or nothing)
         const prev = await getRec(store, slot);
-        if (prev?.state) store.put(prev, BACKUP);
+        // only a copy that still loads becomes the backup; one that does not is kept aside, so a bad write never costs the good backup
+        if (prev?.state) {
+          let loads = true;
+          try { migrate(prev.state); } catch { loads = false; }
+          store.put(prev, loads ? BACKUP : CORRUPT);
+        }
       }
       store.put({ savedAt: at, state: s }, slot);
       await done(tx);
