@@ -159,6 +159,7 @@ if ( uWx.x + uWx.y > 0.002 ) {
     // seaSnowTint (season patch) grays plow banks and curbs.
     float wxLo = wxNoise( wxP.xz * 0.06 + 1.3 ) * 0.55 + wxNoise( wxP.xz * 0.21 + 7.9 ) * 0.45;
     float wxSa = wxNoise( vec2( wxP.x * 0.35 + wxP.z * 0.12, wxP.z * 2.6 - wxP.x * 0.9 ) );
+    wxSa = mix( wxSa, wxNoise( wxP.xz * 0.8 + 5.1 ), uAsh );   // (ash has no wind sastrugi: the stretched streaks read from the air as motion smear on the ground)
     float wxDr = wxLo * 0.55 + wxSa * 0.25 + wxNoise( wxP.xz * 4.0 ) * 0.2;
     float wxCool = clamp( ( 1.0 - smoothstep( 0.35, 0.8, wxDr ) ) * 0.7 + ( 1.0 - smoothstep( 0.9, 0.995, wxN.y ) ) * 0.6, 0.0, 1.0 );
     vec3 wxSnow = mix( vec3( 0.80, 0.82, 0.84 ), vec3( 0.62, 0.69, 0.80 ), wxCool ) * ( 0.94 + 0.08 * wxSa ) * ( 0.88 + 0.24 * wxDr ) * seaSnowTint;   // (the drift field also mottles the lying snow, so an aerial at night is not one flat blue sheet)
@@ -560,6 +561,7 @@ export class WeatherRenderer {
     this._boltT -= f.dt;
     // the bolt flickers (return strokes) for ~0.35 s
     this._bolt = this._boltT > 0 ? (Math.sin(this._boltT * 60) > -0.3 ? 1 : 0.25) * Math.min(1, this._boltT / 0.1) : 0;
+    if (this.qaHoldFlash > 0) { this._flash = this._skyFlash = this.qaHoldFlash; this._boltT = Math.max(this._boltT, 0.12); this._bolt = 1; }   // (QA: a held strike, so a screenshot can catch it)
     if (!low && o.storm > 0.6 && o.rain > 0.6) {
       this._nextFlash -= f.dt;
       if (this._nextFlash <= 0) {
@@ -653,7 +655,9 @@ export class WeatherRenderer {
   }
 
   /** QA: fire a near strike now (full scene flash, sky flash and a visible bolt), so a screenshot can catch it. */
-  qaStrike(az = this.sim.stormAz): void { this._flash = 1; this._skyFlash = 1; this._strike(az); }
+  qaStrike(az = this.sim.stormAz, hold = 0): void { this._flash = 1; this._skyFlash = 1; this.qaHoldFlash = hold; this._strike(az); }
+  /** QA: 0-1, a flash held at this level every frame until set back to 0 (qaStrike(az, level) sets it). */
+  qaHoldFlash = 0;
 
   /** Start a visible lightning bolt at an azimuth (radians). */
   private _strike(az: number): void {

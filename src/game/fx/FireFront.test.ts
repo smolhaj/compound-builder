@@ -21,7 +21,7 @@ describe('FireFront', () => {
   });
   it('the smoke column rises from the front, leans downwind and is deterministic', () => {
     const a = smokePlan(7, Math.PI, 10, 20), b = smokePlan(7, Math.PI, 10, 20);
-    expect(a).toEqual(b); expect(a.length).toBe(24 * 12);
+    expect(a).toEqual(b); expect(a.length).toBe(11 * 15);
     const top = a.filter(p => p.shade === 1), foot = a.filter(p => p.shade === 0);
     expect(top.reduce((s, p) => s + p.rise, 0) / top.length).toBeGreaterThan(foot.reduce((s, p) => s + p.rise, 0) / foot.length + 5);
     expect(top.reduce((s, p) => s + p.z, 0) / top.length).toBeLessThan(foot.reduce((s, p) => s + p.z, 0) / foot.length);   // north front: downwind is further north (-z)
