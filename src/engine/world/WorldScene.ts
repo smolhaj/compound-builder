@@ -986,7 +986,7 @@ export class WorldScene {
     const h = this.camera.position.y;
     const aerial = this.aerialLiftOn ? Math.max(heightLift(h), NIGHT_EYE_LIFT) * (this._quality === 'low' ? LOW_NIGHT_LIFT : 1) : 0;
     // (a raid cutscene at night and a blacked-out county lift the eye-level rig too: the moon and the stars are all the light there is)
-    const lift = wn > 0.001 ? Math.max(aerial, this.cutsceneLift * 0.85, this._collapse.nightLift) * wn : 0;
+    const lift = wn > 0.001 ? Math.max(aerial, this.cutsceneLift * 0.85, Math.min(0.5, this._collapse.nightLift)) * wn : 0;
     const rimUp = this.cutsceneLift * this._phase.night;
     if (Math.abs(lift - this._aerialLift) < 0.004 && Math.abs(rimUp - this._rimSeen) < 0.004 && this.aerialLiftGain === this._gainSeen && !(lift === 0 && this._aerialLift !== 0)) return;
     this._aerialLift = lift; this._gainSeen = this.aerialLiftGain; this._rimSeen = rimUp;
@@ -997,7 +997,7 @@ export class WorldScene {
     this.scene.environmentIntensity = b.env + g.env;
     const fl = this._colorGradingPass?.uniforms['uSkyFloor']?.value as { r: number; g: number; b: number } | undefined;
     // (a burning world is lit by its fires, not the moon: the lifted floor takes the fires' warm colour as the look's fire glow rises)
-    const fw = Math.min(1, this._collapse.fireGlow) * (lift > 0 ? 1 : 0);
+    const fw = Math.min(1, this._collapse.fireGlow) * (lift > 0 ? 0.35 : 0);   // (a gentle warm tilt: the whole dark frame, sky included, went salmon at 1)
     if (this._colorGradingPass) this._colorGradingPass.uniforms['uDeep'].value = g.deep * (1 - Math.min(1, this._collapse.fireGlow));
     if (fl) { fl.r = g.floor[0] + (g.floor[2] * 1.15 - g.floor[0]) * fw; fl.g = g.floor[1] + (g.floor[1] * 0.55 - g.floor[1]) * fw; fl.b = g.floor[2] + (g.floor[0] * 0.45 - g.floor[2]) * fw; }
     for (const m of this.roofLiftMaterials) {
