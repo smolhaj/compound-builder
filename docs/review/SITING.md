@@ -112,3 +112,21 @@ siting fault. Software GL steps the game down to Low, so frames were forced to M
 5. Wall and fence runs over gullies by hand: refuse, or bridge them with posts and a sag?
 6. Should the player see a siting score (a small "good ground / exposed / shaded" readout while placing), not only a refusal?
 7. Is 14 u (280 ft) the right distance to move the compound from the camp, or should the camp itself move with it?
+
+## Siting 2 (hand placement for every kind of piece)
+
+Owner decision after the first PR: barns, wells, sheds and pens are refused on bad ground too. Rules by kind (`physicalProblem`):
+
+| Kind | Refused |
+|---|---|
+| dwellings | flood plain, rock-fall zone, lip of a drop, under a cliff |
+| barn, shed, garage, workshop, coop, sheep barn, greenhouse, other standing buildings | flood plain, lip, under a cliff |
+| barnyard pen | flood plain, lip |
+| well, septic field, privy | the flood zone only (`flood_foul`); low ground near water above the flood line is allowed |
+| solar, garden | winter hill shade; garden also north-facing slope |
+| fields, orchards, yards, cellars, bunkers, towers, ponds, docks, fire pit, porch | no flood-plain or lip rule (they may lie low or at a cliff's foot) |
+| wall and fence runs | a note (not a refusal) when a straight segment spans a gully deeper than 12 ft |
+
+The placing tooltip shows "Good ground", "Exposed" (on a rise or in a hollow) or "Shaded" (winter hill shade or a north-facing slope) under the placement note
+when nothing refuses the spot. Limits: the gully check is a note only (the starter yard fence still avoids gullies by construction); the readout is a
+heuristic, not a survey; the placing query previously had no latitude, which this change fixes for hand placement.
