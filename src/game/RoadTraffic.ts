@@ -7,6 +7,7 @@
  * (real seconds x the speed factor, capped at 4, like the delivery truck); nothing is saved: the parties are a function of the seed.
  */
 import * as THREE from 'three';
+import { compactGeometry } from '../engine/world/geometry/compactGeometry';
 import { buildTrafficGeometries, CLOTHES, PAINT, RAIDER_PAINT, TINTED } from './props/trafficGeometry';
 import {
   APPROACH, LEAD, LENGTH, MAX_SHOWN, RAID_LIKE, SLOT, WINDOW, partyForEncounter, spawnFor, stalledCars, trafficLevel,
@@ -108,7 +109,7 @@ export class RoadTraffic {
     this._batch.name = 'road_life'; this._batch.userData = { type: 'roadLife', noSSAO: true };
     tmpM.makeScale(0, 0, 0);
     for (const k of kinds) {
-      const gid = this._batch.addGeometry(geos[k]);
+      const gid = this._batch.addGeometry(compactGeometry(geos[k]));
       const list: number[] = [];
       for (let i = 0; i < POOL[k]; i++) { const id = this._batch.addInstance(gid); this._batch.setMatrixAt(id, tmpM); this._batch.setColorAt(id, tmpC.set(0xffffff)); this._batch.setVisibleAt(id, false); list.push(id); }
       this._ids.set(k, list);

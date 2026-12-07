@@ -33,3 +33,11 @@ Ported since: a figure kit for instanced people (`engine/world/people/figureKit.
 Not ported: UE's living clock / window spill (`life/`), regional rail, `mergeCompat`, house rendering from `houseStyles` specs for a town, `streetTextures`. Compound Builder adds its own night windows (`game/atmosphere/nightLife.ts`).
 
 Distance pass (own modules, not UE ports): `terrain/terrainLod.ts` (adaptive terrain tiling), `terrain/DistantRidges.ts` (ridge rings beyond the square), aerial-perspective tint in `fog/heightFog.ts`.
+
+## Checking the JS heap (perf budget)
+
+`scripts/perfBudget.json` `heapMB` is `performance.memory.usedJSHeapSize` after a forced major GC (lowest of 4 samples), per scene and tier. To see where it goes:
+
+1. `npm run build`, then `flock /tmp/cb.lock node scripts/heapProbe.mjs --scene dome_arcology --tier low [--dist <copy of dist>] [--strings]`. It prints geometry bytes by top-level group and by attribute (position, normal, uv, color, index), the biggest geometries, texture sizes, and the V8 snapshot totals by type and constructor. The numbers that move are `JSArrayBufferData` (typed arrays: geometry, texels) and `string`.
+2. Copy `dist` before and after a change and run the probe on both (`--dist`, a different `--port` each) so a comparison does not need a second checkout. One run reads within about 1 MB of the next on a quiet box; on a loaded box use CI (`perf-budget` job, `workflow_dispatch`), which reports the same number.
+3. Typical cuts, in order of size: a UV set on a mesh whose material samples no texture (`compactGeometry(g, material)`, a patch that never reads `uv` sets `material.userData.uvFree`), Float32 normals and colors on finished static meshes (Int8 / Uint8 normalized), 32-bit indices on meshes under 65,536 vertices, byte-identical geometry held by several meshes (`sameGeometry` in the kit's `finish`), CPU texel arrays that are only needed for the upload (`lazyDataTexture`).

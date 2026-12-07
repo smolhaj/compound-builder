@@ -19,7 +19,7 @@ import { roomCell, SNOW_MESH, WINTER } from './buildingDetail';
 import { kitMaterial, type KitMaterialId } from './materials';
 import { piece, wallRun, type Collider, type Opening, type Place, type Sink } from './interior';
 import { rng } from './clutter';
-import { compactGeometry } from '../../engine/world/geometry/compactGeometry';
+import { compactGeometry, sameGeometry } from '../../engine/world/geometry/compactGeometry';
 
 /** Build-order layers: each is drawn (and grown) separately as construction proceeds. */
 export type BuildLayer = 'stakes' | 'foundation' | 'deck' | 'frame' | 'rafters' | 'roof' | 'walls' | 'openings' | 'chimney' | 'scaffold'
@@ -194,6 +194,7 @@ export class Parts {
   /** One mesh per layer × material, tagged userData.layer; colliders on the group. */
   finish(): THREE.Group {
     const group = new THREE.Group();
+    const seen = new Map<number, THREE.BufferGeometry[]>();
     for (const [k, list] of this.map) {
       const [layer, m] = k.split('|') as [BuildLayer, KitMaterialId];
       const g = mergeGeometries(list);
@@ -202,7 +203,7 @@ export class Parts {
       g.computeBoundingSphere();
       const mat = kitMaterial(m);
       compactGeometry(g, mat);
-      const mesh = new THREE.Mesh(g, mat);
+      const mesh = new THREE.Mesh(shareable(mat) ? sameGeometry(g, seen) : g, mat);
       mesh.castShadow = m !== 'glass' && m !== 'polycarb' && m !== 'arcology' && m !== 'dome_glass' && m !== 'dome_polycarb' && m !== 'snow' && m !== 'glow' && !m.endsWith('_glow') && m !== 'string' && m !== 'wire_mesh' && m !== 'oil_stain' && !(layer === 'foundation' && m === 'earth');
       mesh.receiveShadow = true;
       mesh.name = `bldg_${layer}_${m}`;
@@ -214,6 +215,11 @@ export class Parts {
     group.userData.sickSlots = this.sickSlots;
     return group;
   }
+}
+
+/** Meshes whose geometry is written per mesh later (the weathering `aWear` vec4, the fish and crayfish draw range) never share it. */
+function shareable(mat: THREE.Material): boolean {
+  return !(mat as THREE.MeshStandardMaterial).defines?.WEAR && mat.name !== 'kit_fish' && mat.name !== 'kit_crayfish';
 }
 
 /** A rectangle (x0..x1, z0..z1) minus rectangular holes, as a list of rectangles (a floor with a stair hatch cut in it). */
