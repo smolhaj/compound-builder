@@ -46,6 +46,10 @@ describe('visual gate pixel checks', () => {
     const blob: Fn = (x, y, w, h) => (y > h * 0.4 ? [0.08, 0.1, 0.09] : scene(x, y, w, h));
     expect(analyze(img(W, H, blob), W, H, eyeNoon).failures.join()).toMatch(/single flat color|crushed/);
   });
+  it('a dark mass filling a third of a daytime frame fails (camera inside a crown)', () => {
+    const crown: Fn = (x, y, w, h) => (x > w * 0.55 ? [0.04 + noise(x, y) * 0.04, 0.07, 0.04] : scene(x, y, w, h));
+    expect(analyze(img(W, H, crown), W, H, eyeNoon).failures.join()).toMatch(/near-black/);
+  });
   it('no horizon fails', () => {
     const noHorizon: Fn = (x, y) => { const n = noise(x, y) * 0.1; return [0.4 + n, 0.55 + n, 0.7 + n]; };
     expect(analyze(img(W, H, noHorizon), W, H, eyeNoon).failures.join()).toMatch(/no horizon/);

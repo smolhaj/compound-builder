@@ -82,6 +82,27 @@ plus the runtime integrity log and console errors. The report (`report.md`, `rep
 **not** part of `npm test` and **not** a CI job (the perf-budget job is untouched): run it before a visual change merges, or add it to the
 manual Actions workflow if the owner wants.
 
+## Terrain sense (placement must be physically possible and make sense)
+
+`src/game/audit/terrainSense.ts` is a read-only audit (pure, no GPU) over a `Scene` from `sim/sceneAudit.ts`; `terrainSense.test.ts` runs it across
+region x lot kind x seed for the starter compound plus a hand-built hamlet, and on the 14 steep lots (about 1 min of test time). The siting agent
+(claude/siting-1) can import the same `terrainSense` and `SENSE` tolerances. Together with `sceneProblems` (water, off-lot, road cut and fill, buried or
+hovering pad, door onto a cliff, fence through the creek) it covers: nothing on water or in the creek bed; slope under the footprint within the
+piece's tolerance; the pad edge meets the drawn ground (buried by more than 3 ft, or hovering more than 10 ft beyond what the stem-wall footing
+carries, without a retaining wall, is a violation); wall and fence runs follow the ground (no post in water, no step steeper than 110 %, no span
+over a gully deeper than 12 ft); the drive within 30 % and every building within 440 ft of it; nothing under a cliff (ground rising 30 ft within 60 ft
+at over 80 %); nothing below the flood line next to the creek; solar not in the hill's winter-noon shade. It does not check "well near the lowland"
+(left to the existing well rules).
+
+### Siting defects found (for the siting agent; not fixed here, `KNOWN_SITING` in `terrainSense.test.ts` fails when one stops reproducing)
+
+- Starter yard fence (`woven_wire` run) spans gullies 14 to 25 ft deep and climbs a cliff step: appalachia hillside seed 2 listing 0 (segments 1, 3, 4), north_woods bluff seed 2 listing 1, pnw steep hillside (segments 3, 4). The line is drawn straight across the dip with no post-to-ground step.
+- A solar array or battery shed stands under a cliff (ground rising 33 to 92 ft within 60 ft): appalachia hillside seed 2 solar, north_woods steep bluff solar and battery shed. A hand-built sheep barn the same on hill_country listing 1.
+- A farmhouse pad edge buried 3.3 ft by ground rising behind it with no retaining wall: upper_midwest classic 5 ac seed 2.
+- The drive's ground profile reads 37 % (appalachia steep hillside) and 85 % (mountain_west steep hillside) near its join: possibly a bridge or culvert deck sampled as ground, so treat as "check by eye" before fixing.
+- Starter cabin pad on the county road's cut or fill: mountain_west seed 5 mesa, appalachia seed 5 saddle (`visualPlacement.test.ts`).
+- Not hit anywhere in the sweep: below the flood line, a post in water, no road within reach.
+
 ## Honest limits
 
 - The pixel checks are coarse smoke detectors. They catch black, blown, flat, magenta, lavender and no-horizon frames; they do not judge beauty,

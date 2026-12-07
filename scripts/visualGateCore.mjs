@@ -72,6 +72,10 @@ export function analyze(data, w, h, meta) {
   if (mean > hi) fail.push(`frame is blown out (mean luminance ${mean.toFixed(3)} > ${hi})`);
   if (!night && crushedF > 0.5) fail.push(`${(crushedF * 100).toFixed(0)}% of the frame is crushed black`);
   if (night && crushedF > 0.985) fail.push(`night frame is ${(crushedF * 100).toFixed(1)}% pure black (no moonlit shape at all)`);
+  // (the eye inside a tree crown or against a wall: a large dark mass in daylight)
+  let dark = 0;
+  for (let i = 0; i < N; i++) if (lumOf(px, i) < 0.1) dark++;
+  if (!night && dark / N > 0.3) fail.push(`${(dark / N * 100).toFixed(0)}% of a daytime frame is near-black (the camera inside geometry?)`);
   if (blownF > (snowy ? 0.55 : 0.3)) fail.push(`${(blownF * 100).toFixed(0)}% of the frame is blown to white`);
 
   // sky band and horizon (eye-level frames only)

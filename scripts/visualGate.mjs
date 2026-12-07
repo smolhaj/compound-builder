@@ -100,12 +100,19 @@ try {
           cb.game.setState(s => { const g = structuredClone(s.game); g.clock.t = 30 + 0.25 + (f.hour - 12) / 24; g.clock.speed = 0; return { game: g }; });
         }, f);
         await frames(8);
+        // weather and season ease in over real seconds: wait until the smoothed outputs reach the kind's target, or the frame shows the last scene's weather
+        await page.waitForFunction(w => {
+          const T = { clear: [0, 0, 0], partly: [0.1, 0, 0], overcast: [0.82, 0, 0], rain: [0.88, 0.6, 0], storm: [0.95, 0.8, 0], snow: [0.8, 0, 0.5], fog: [0.4, 0, 0] }[w];
+          const o = window.__cb.weather.outputs; return !T || (Math.abs(o.cloud - T[0]) < 0.12 && Math.abs(o.rain - T[1]) < 0.1 && Math.abs(o.snow - T[2]) < 0.12);
+        }, f.weather, { timeout: 120000, polling: 500 }).catch(() => {});
         // the pose: eye level a few strides from the house looking across the yard (the top tenth of the frame is sky), or from above
         await page.evaluate(([v, sp, camp, b]) => {
           const cb = window.__cb, gr = cb.world.groundAt, c = sp ?? [camp.x, camp.z];
           // (close: the raid's side of the house, at eye level, as stageDamageShots frames it; the sky is not in the top band)
+          // (an open spot, so the eye is never inside a tree crown or a bush)
+          const open = (x, z) => { const [ox, oz] = cb.world.openSpotNear(x, z, 0.6); return [ox, oz]; };
           if (v === 'close' && b) { const x = b.x1 + 2.3, z = b.z1 + 2.3; cb.qa.pose = { x, y: gr(x, z) + 0.3, z, lx: b.x1 - 0.2, ly: gr(b.x1, b.z1) + 0.2, lz: b.z1 - 0.6, fov: 72 }; }
-          else if (v === 'eye') { const x = c[0] + 2, z = c[1] + 7; cb.qa.pose = { x, y: gr(x, z) + 0.34, z, lx: c[0] - 1, ly: gr(x, z) + 0.6, lz: c[1] - 8, fov: 66 }; }
+          else if (v === 'eye') { const [x, z] = open(c[0] + 2, c[1] + 7); cb.qa.pose = { x, y: gr(x, z) + 0.34, z, lx: c[0] - 1, ly: gr(x, z) + 0.6, lz: c[1] - 8, fov: 66 }; }
           else { cb.qa.pose = null; cb.cam.target.set(c[0], gr(c[0], c[1]), c[1]); cb.cam.radius = 30; cb.cam.pitch = 0.6; cb.cam.yaw = 0.7; }
         }, [f.view, spot, await page.evaluate(() => ({ x: window.__cb.world.camp.x, z: window.__cb.world.camp.z })), box]);
         await frames(30);   // (weather and season ease in over a few seconds)
