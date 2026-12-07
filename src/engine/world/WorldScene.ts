@@ -591,10 +591,10 @@ export class WorldScene {
       this._hemiLight.color.lerp(tmp.setRGB(lum, lum, lum * 1.04), overcast * 0.7);
       this._hemiLight.intensity *= (1 - overcast * 0.12) * (1 - wx.storm * 0.35 * (1 - 0.7 * wn));
       if (wx.flash > 0.001) {
-        this._hemiLight.intensity += wx.flash * 1.7;
-        this._hemiLight.color.lerp(tmp.setRGB(0.85, 0.9, 1.0), wx.flash * 0.8);
+        this._hemiLight.intensity += wx.flash * 0.95;   // (1.7 clipped the warm grass's red and green channels first: the ground went yellow at full strength)
+        this._hemiLight.color.lerp(tmp.setRGB(0.7, 0.82, 1.0), wx.flash * 0.9);
         // (the ground half of the hemisphere is warm: a flash through it lit the grass yellow-green. It takes the same cold blue-white, so the yard is lit cool)
-        this._hemiLight.groundColor.lerp(tmp.setRGB(0.5, 0.58, 0.76), Math.min(1, wx.flash * 1.1));
+        this._hemiLight.groundColor.lerp(tmp.setRGB(0.36, 0.46, 0.8), Math.min(1, wx.flash * 1.2));
         this._sunLight.color.lerp(tmp.setRGB(0.8, 0.86, 1.0), wx.flash * 0.7);
         this._fillLight.color.lerp(tmp.setRGB(0.75, 0.82, 1.0), wx.flash * 0.7);
       }
