@@ -4,35 +4,72 @@
  * creek's water height; the vertex shader lifts the surface to creek + level and the fragment shader discards every texel the ground stands
  * above the level at (so the water stops at the bank and shows the lowland under it, no mesh rebuild). `uLevel` animates toward the sim's level.
  * On Low the plane is a flat translucent color (no shore softening).
+ *
+ * Look (gfx-disaster-1): turbid brown water with moving ripples in the normal, a sky-colored fresnel sheen so it reads at a grazing eye-level angle,
+ * a foam line with a few streaks along the bank, and a few drifting logs (`FloodDebris`, one instanced draw) carried downstream on the current.
  */
 import * as THREE from 'three';
 
 const RES = 128;
 
+/** Pure: where drifting log `i` of `n` is at time `t` (seconds): a fraction along the creek (0..1, wraps), a lateral offset in -1..1 of the flooded band, a yaw and a bob. */
+export function debrisAt(i: number, n: number, t: number, speed = 0.018): { along: number; lateral: number; yaw: number; bob: number } {
+  const h = (k: number): number => { const v = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
+  const along = ((i + 0.5) / n + h(1) * 0.3 + t * speed * (0.7 + 0.6 * h(2))) % 1;
+  return { along, lateral: (h(3) - 0.5) * 2, yaw: (h(4) - 0.5) * 1.3 + 0.2 * Math.sin(t * 0.4 + i), bob: 0.012 * Math.sin(t * 1.7 + i * 2.1) };
+}
+
+const N_LOGS = 16;
+
 export interface FloodHost { size: number; groundAt(x: number, z: number): number; creekWaterY(x: number): number }
 
 export class FloodPlane {
   readonly mesh: THREE.Mesh;
-  private readonly _u = { uRise: { value: null as THREE.DataTexture | null }, uLevel: { value: 0 }, uSize: { value: 67 }, uTime: { value: 0 }, uSoft: { value: 1 } };
+  private readonly _u = { uRise: { value: null as THREE.DataTexture | null }, uLevel: { value: 0 }, uSize: { value: 67 }, uTime: { value: 0 }, uSoft: { value: 1 }, uSky: { value: new THREE.Color(0.6, 0.65, 0.75) } };
   private _built = '';
   private _target = 0;
+  private _host: FloodHost | null = null;
+  private readonly _scene: THREE.Scene;
+  private _logs: THREE.InstancedMesh | null = null;
   constructor(scene: THREE.Scene) {
-    const mat = new THREE.MeshStandardMaterial({ color: 0x6b5a3c, transparent: true, opacity: 0.88, roughness: 0.6, metalness: 0, depthWrite: false });
+    this._scene = scene;
+    const mat = new THREE.MeshStandardMaterial({ color: 0x6b5a3c, transparent: true, opacity: 0.9, roughness: 0.32, metalness: 0, depthWrite: false });
     const u = this._u;
     mat.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, u);
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform sampler2D uRise; uniform float uLevel; uniform float uSize; uniform float uTime; varying vec2 vFl;')
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform sampler2D uRise; uniform float uLevel; uniform float uSize; uniform float uTime; varying vec2 vFl; varying vec2 vWxz;')
         .replace('#include <begin_vertex>', `#include <begin_vertex>
-          vFl = position.xz / uSize;
+          vFl = position.xz / uSize; vWxz = position.xz;
           float cy = texture2D(uRise, vFl).g;
           transformed.y = cy + uLevel + 0.004 * sin(uTime * 1.3 + position.x * 0.9 + position.z * 0.7);`);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uRise; uniform float uLevel; uniform float uTime; uniform float uSoft; varying vec2 vFl;')
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uRise; uniform float uLevel; uniform float uTime; uniform float uSoft; uniform vec3 uSky; varying vec2 vFl; varying vec2 vWxz; float fHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat fNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(fHash(i), fHash(i + vec2(1.0, 0.0)), f.x), mix(fHash(i + vec2(0.0, 1.0)), fHash(i + vec2(1.0, 1.0)), f.x), f.y); }\nfloat fRise = 0.0; float fDepth = 0.0;')
         .replace('#include <color_fragment>', `#include <color_fragment>
           float rise = texture2D(uRise, vFl).r;
           if (rise > uLevel || uLevel < 0.004) discard;
-          float depth = uLevel - rise;
+          float depth = uLevel - rise; fDepth = depth;
           diffuseColor.rgb = mix(vec3(0.46, 0.38, 0.24), diffuseColor.rgb, clamp(depth * 6.0, 0.0, 1.0)) * (0.92 + 0.08 * sin(uTime * 0.7 + vFl.x * 61.0 + vFl.y * 47.0));
-          diffuseColor.a *= mix(1.0, smoothstep(0.0, 0.05, depth), uSoft);`);
+          // foam: a bright, broken line where the water meets the bank, and streaks that ride the current a little way out
+          float fn = fNoise(vWxz * 9.0 + vec2(uTime * 0.5, 0.0)) * 0.6 + fNoise(vWxz * 23.0 - vec2(uTime * 0.8, uTime * 0.2)) * 0.4;
+          float foam = smoothstep(0.075, 0.0, depth) * smoothstep(0.25, 0.7, fn + 0.25) + smoothstep(0.7, 0.9, fNoise(vWxz * vec2(4.0, 14.0) + vec2(uTime * 0.7, 0.0))) * 0.35 * smoothstep(0.0, 0.2, depth);
+          foam = clamp(foam, 0.0, 1.0) * uSoft;
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.83, 0.74), foam * 0.85);
+          diffuseColor.a = mix(diffuseColor.a, 1.0, foam);
+          diffuseColor.a *= mix(1.0, smoothstep(0.0, 0.05, depth), uSoft) ;`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+          {
+            // ripples: two crossing scales of noise tilt the normal in view space, so the sheen breaks up into moving glints
+            vec2 rp = vWxz * 7.0; float e = 0.35;
+            vec2 g = vec2(fNoise(rp + vec2(e, 0.0) + uTime * vec2(0.6, 0.2)) - fNoise(rp - vec2(e, 0.0) + uTime * vec2(0.6, 0.2)), fNoise(rp + vec2(0.0, e) + uTime * vec2(0.6, 0.2)) - fNoise(rp - vec2(0.0, e) + uTime * vec2(0.6, 0.2)));
+            vec2 rp2 = vWxz * 19.0; g += 0.5 * vec2(fNoise(rp2 + vec2(e, 0.0) - uTime * vec2(0.9, 0.3)) - fNoise(rp2 - vec2(e, 0.0) - uTime * vec2(0.9, 0.3)), fNoise(rp2 + vec2(0.0, e) - uTime * vec2(0.9, 0.3)) - fNoise(rp2 - vec2(0.0, e) - uTime * vec2(0.9, 0.3)));
+            vec3 upv = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), tx = normalize((viewMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xyz), tz = normalize((viewMatrix * vec4(0.0, 0.0, 1.0, 0.0)).xyz);
+            normal = normalize(upv + (tx * g.x + tz * g.y) * 0.55 * uSoft);
+          }`)
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+          {
+            // fresnel: at a grazing eye-level angle the flood mirrors the sky (and is bright where it is shallow and stirred up)
+            float fr = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0);
+            totalEmissiveRadiance += uSky * fr * 0.55 * uSoft;
+          }`);
     };
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, 1), mat);
     this.mesh.name = 'felt_flood'; this.mesh.visible = false; this.mesh.frustumCulled = false; this.mesh.castShadow = false; this.mesh.receiveShadow = false;
@@ -40,6 +77,7 @@ export class FloodPlane {
     scene.add(this.mesh);
   }
   get level(): number { return this._u.uLevel.value; }
+  get logsVisible(): boolean { return !!this._logs?.visible; }
   private _build(h: FloodHost, key: string): void {
     this._built = key;
     const data = new Uint16Array(RES * RES * 2), toH = THREE.DataUtils.toHalfFloat;
@@ -56,7 +94,7 @@ export class FloodPlane {
   }
   /** Set the water's height over the creek in feet-as-units (0 = none). `now` jumps there instead of rising (a loaded save, a QA jump). */
   set(units: number, host: FloodHost, o: { flat?: boolean; now?: boolean } = {}): void {
-    this._target = Math.max(0, units);
+    this._target = Math.max(0, units); this._host = host;
     this._u.uSoft.value = o.flat ? 0 : 1;
     if (this._target > 0.004 && this._built !== `${host.size}`) this._build(host, `${host.size}`);
     if (o.now) this._u.uLevel.value = this._target;
@@ -67,6 +105,31 @@ export class FloodPlane {
     // the wave rises about a unit (20 ft) in 12 s of view time, and drains more slowly
     u.uLevel.value += Math.sign(d) * Math.min(Math.abs(d), dt * (d > 0 ? 0.09 : 0.03));
     this.mesh.visible = u.uLevel.value > 0.004 && !!u.uRise.value;
+    this._frameLogs();
   }
-  dispose(): void { this.mesh.geometry.dispose(); this._u.uRise.value?.dispose(); (this.mesh.material as THREE.Material).dispose(); this.mesh.removeFromParent(); }
+  /** Drifting logs: sixteen of them on the current, hidden where the ground stands above the water. One instanced draw, built on the first flood. */
+  private _frameLogs(): void {
+    const h = this._host, lvl = this._u.uLevel.value;
+    if (!h || lvl < 0.05 || !this.mesh.visible) { if (this._logs) this._logs.visible = false; return; }
+    if (!this._logs) {
+      const g = new THREE.CylinderGeometry(0.035, 0.04, 1, 6).rotateZ(Math.PI / 2);
+      const m = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: 0x4d3b27, roughness: 0.9 }), N_LOGS);
+      m.name = 'felt_flood_logs'; m.frustumCulled = false; m.castShadow = false; m.receiveShadow = false; m.userData = { type: 'feltFloodLogs', noSSAO: true };
+      this._scene.add(m); this._logs = m;
+    }
+    const L = this._logs, t = this._u.uTime.value, M = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3(), e = new THREE.Euler();
+    for (let i = 0; i < N_LOGS; i++) {
+      const d = debrisAt(i, N_LOGS, t), x = d.along * h.size, cy = h.creekWaterY(x);
+      // the band the flood fills across the creek: wider as the water climbs (a unit of level reaches several units out on a flat bank)
+      const z = h.creekZ(x) + d.lateral * Math.min(7, 0.8 + lvl * 9);
+      const rise = h.groundAt(x, z) - cy, wet = rise < lvl - 0.03;
+      const len = 0.5 + 0.7 * ((i * 37) % 11) / 11;
+      p.set(x, cy + lvl + d.bob, z); e.set(0.08 * Math.sin(t * 0.9 + i), d.yaw, 0.1 * Math.sin(t * 1.3 + i * 1.7)); q.setFromEuler(e); sc.set(wet ? len : 0.0001, 1, 1);
+      L.setMatrixAt(i, M.compose(p, q, sc));
+    }
+    L.instanceMatrix.needsUpdate = true; L.visible = true;
+  }
+  /** Sky color the surface mirrors (the scene fog color, set by the frame loop). */
+  setSky(c: THREE.Color): void { this._u.uSky.value.copy(c); }
+  dispose(): void { if (this._logs) { this._logs.geometry.dispose(); (this._logs.material as THREE.Material).dispose(); this._logs.removeFromParent(); } this.mesh.geometry.dispose(); this._u.uRise.value?.dispose(); (this.mesh.material as THREE.Material).dispose(); this.mesh.removeFromParent(); }
 }

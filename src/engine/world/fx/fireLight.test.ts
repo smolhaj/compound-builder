@@ -13,3 +13,11 @@ describe('fire flicker light', () => {
     expect(fireLightIntensity(-1, 1)).toBe(0);
   });
 });
+
+describe('fire geometry helpers', () => {
+  it('recovers a building height from the flame height fireSources sets (h * 0.85 + 0.25)', async () => {
+    const { buildingHeightOf } = await import('./FireFx');
+    expect(buildingHeightOf(0.6 * 0.85 + 0.25)).toBeCloseTo(0.6);
+    expect(buildingHeightOf(0)).toBeGreaterThan(0);
+  });
+});
