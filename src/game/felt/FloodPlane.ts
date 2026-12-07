@@ -51,9 +51,9 @@ export class FloodPlane {
           diffuseColor.rgb = mix(vec3(0.46, 0.38, 0.24), diffuseColor.rgb, clamp(depth * 6.0, 0.0, 1.0)) * (0.92 + 0.08 * sin(uTime * 0.7 + vFl.x * 61.0 + vFl.y * 47.0));
           // foam: a bright, broken line where the water meets the bank, and streaks that ride the current a little way out
           float fn = fNoise(vWxz * 9.0 + vec2(uTime * 0.5, 0.0)) * 0.6 + fNoise(vWxz * 23.0 - vec2(uTime * 0.8, uTime * 0.2)) * 0.4;
-          float foam = smoothstep(0.075, 0.0, depth) * smoothstep(0.25, 0.7, fn + 0.25) + smoothstep(0.7, 0.9, fNoise(vWxz * vec2(4.0, 14.0) + vec2(uTime * 0.7, 0.0))) * 0.35 * smoothstep(0.0, 0.2, depth);
+          float foam = smoothstep(0.14, 0.0, depth) * smoothstep(0.2, 0.62, fn + 0.25) + smoothstep(0.62, 0.86, fNoise(vWxz * vec2(4.0, 14.0) + vec2(uTime * 0.7, 0.0))) * 0.6 * smoothstep(0.0, 0.2, depth);
           foam = clamp(foam, 0.0, 1.0) * uSoft;
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.83, 0.74), foam * 0.85);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.87, 0.78), foam * 0.9);
           diffuseColor.a = mix(diffuseColor.a, 1.0, foam);
           diffuseColor.a *= mix(1.0, smoothstep(0.0, 0.05, depth), uSoft) ;`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -69,7 +69,9 @@ export class FloodPlane {
           {
             // fresnel: at a grazing eye-level angle the flood mirrors the sky (and is bright where it is shallow and stirred up)
             float fr = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0);
-            totalEmissiveRadiance += uSky * fr * 0.55 * uSoft;
+            // (under a gray rain sky the water only mirrored the cloud and read as flat gray: the sheen takes a muddy tint, and the silt's own brown glows through at any depth, deeper water a dark chocolate)
+            totalEmissiveRadiance += uSky * vec3(0.85, 0.78, 0.66) * fr * 0.35 * uSoft;
+            totalEmissiveRadiance += mix(vec3(0.17, 0.115, 0.065), vec3(0.06, 0.042, 0.026), smoothstep(0.0, 0.35, fDepth)) * uSoft;
           }`);
     };
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, 1), mat);
@@ -115,8 +117,8 @@ export class FloodPlane {
     if (!this._logs) {
       // a piece of wreckage: a log with a board and a snag of branches lashed across it (merged into one geometry, so thirty of them are still one instanced draw);
       // each instance gets its own scale, turn and a bark / board / wet-wood color
-      const log = new THREE.CylinderGeometry(0.032, 0.042, 1, 6).rotateZ(Math.PI / 2);
-      const board = new THREE.BoxGeometry(0.62, 0.012, 0.085).rotateY(0.3).translate(0.1, 0.012, 0.075);
+      const log = new THREE.CylinderGeometry(0.05, 0.065, 1, 6).rotateZ(Math.PI / 2);
+      const board = new THREE.BoxGeometry(0.62, 0.02, 0.12).rotateY(0.3).translate(0.1, 0.012, 0.075);
       const snag = [0.5, -0.4, 1.2].map((a, k) => new THREE.CylinderGeometry(0.006, 0.012, 0.42, 4).rotateZ(Math.PI / 2 - 0.5 + k * 0.5).rotateY(a).translate(-0.25 + k * 0.22, 0.03 + k * 0.012, -0.05));
       const g = mergeGeometries([log, board, ...snag].map(x => x.index ? x.toNonIndexed() : x), false)!;
       for (const x of [log, board, ...snag]) x.dispose();
