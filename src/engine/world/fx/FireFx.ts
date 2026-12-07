@@ -34,8 +34,16 @@ export interface FireSource {
 /** Intensity of the fire's flicker light (pure): a burning building's strength 0-1 and how dark it is 0-1. */
 export function fireLightIntensity(strength: number, dark: number): number {
   const s = Math.max(0, Math.min(1, strength)), d = Math.max(0, Math.min(1, dark));
-  return 110 * s * Math.pow(d, 1.2);
+  return 230 * s * Math.pow(d, 1.2);
 }
+
+/**
+ * The fire light's falloff exponent and reach (world units) for a burning place of half-width `radius`. The first light (30 candela, inverse-square, 10-14 units) was
+ * only a faint warm tint on the near fence: the yard and the nearer walls stayed moon-dark while the flames blazed. About eight times the intensity with a softer falloff
+ * (1.5, not 2) and twice the reach lights a pool of yard about 15 units (300 ft) wide, and the closer ground stays below the flames' own brightness.
+ */
+export const FIRE_LIGHT_DECAY = 1.5;
+export function fireLightReach(radius: number): number { return 2 * (10 + 4 * Math.min(1, Math.max(0, radius) / 3)); }
 
 let _sprite: THREE.Texture | null = null;
 function sprite(): THREE.Texture {
@@ -233,7 +241,7 @@ export class FireFx {
   /** One warm flicker light on the hardest-burning building, so a fire at dusk or night lights the yard, the walls and the people round it
    * (not only a sprite). It is in the scene only while something burns in dim light (a changing light count recompiles lit materials once)
    * and never at Low. Never casts shadows. */
-  readonly light = new THREE.PointLight(0xff8a3c, 0, 7, 2);
+  readonly light = new THREE.PointLight(0xff8a3c, 0, 20, FIRE_LIGHT_DECAY);
 
   constructor() {
     this.light.castShadow = false; this.light.visible = false; this.light.name = 'fire_light';
@@ -310,8 +318,8 @@ export class FireFx {
     if (L.visible !== on) L.visible = on;
     if (!on || !best) { L.intensity = 0; return; }
     const f = 0.8 + 0.2 * Math.sin(time * 11.3) * Math.sin(time * 5.7 + 1.3) + 0.08 * Math.sin(time * 27);
-    L.position.set(best.x, best.y + best.height * 0.45, best.z);
-    L.distance = 22 + 6 * Math.min(1, best.radius / 3);
+    L.position.set(best.x, best.y + best.height * 0.35, best.z);
+    L.distance = fireLightReach(best.radius);
     // strongest in the dark, a thin touch at the edge of daylight
     L.intensity = fireLightIntensity(bw, 1 - day) * f;
   }

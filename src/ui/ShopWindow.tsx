@@ -258,7 +258,7 @@ export function ShopWindow() {
             <div style={{ fontSize: 19, fontWeight: 700 }}>Town & the mail-order catalog</div>
             <div style={{ color: C.dim, fontSize: 12 }}>Checking {usd(game.money)} · cash in the safe {usd(game.fin.cash)}{k > 1.02 ? ` · prices up ${Math.round((k - 1) * 100)}%` : ''}</div>
           </div>
-          <button style={btn()} onClick={close}>Close</button>
+          <button type="button" data-testid="shop-close" aria-label="Close the shop (Esc)" title="Close (Esc)" onClick={close} style={{ width: 28, height: 28, border: 0, borderRadius: 6, background: '#3a3d34', color: '#eee', cursor: 'pointer', fontSize: 14, lineHeight: 1, fontFamily: 'inherit' }}>✕</button>
         </div>
         <div style={{ display: 'flex', gap: 4, padding: '8px 16px', borderBottom: `1px solid ${C.line}`, flexWrap: 'wrap' }}>
           {TABS.map(([t, name]) => <button key={t} style={btn(tab === t)} onClick={() => { setTab(t); setMsg(null); }}>{name}{(needTabs as Record<string, number>)[t] ? <span style={{ marginLeft: 5, fontSize: 12, color: '#1c1d18', background: C.gold, borderRadius: 8, padding: '0 5px' }} title="Things the plans still lack are on this shelf">{(needTabs as Record<string, number>)[t]} needed</span> : null}</button>)}

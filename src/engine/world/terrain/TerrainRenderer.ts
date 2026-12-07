@@ -226,16 +226,19 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
         float nb = rTri(vRPos, tw, 0.11);
         float nc = rTriN(vRPos, tw, 0.6);
         // Meadow: mottled location green, golden dry grass on SoCal-style slopes
-        vec3 col = uGrass * (0.78 + 0.4 * na) * (0.92 + 0.16 * nb);
-        float dry = uDry * smoothstep(0.25, 0.75, na * 0.8 + slope * 1.4 + 0.15 * nb);
-        col = mix(col, uDryGrass * (0.85 + 0.25 * nb), dry);
+        // (the green patches among the cured grass were 15% darker and grayer than it, with a short edge: from the air they read as dark puddles across the meadow, so the green keeps more of
+        // the field's brightness and the cured share never falls fully away inside it)
+        vec3 col = uGrass * (0.88 + 0.26 * na) * (0.94 + 0.12 * nb);
+        float dry = uDry * smoothstep(0.15, 0.9, na * 0.8 + slope * 1.4 + 0.15 * nb);
+        col = mix(col, uDryGrass * (0.88 + 0.22 * nb), mix(dry, 1.0, 0.22 * uDry));
         // Macro patchwork the finer noise above cannot give (it repeats every few dozen yards, so a wide meadow read as one even sheet from the air): lush swales and wet hollows,
         // sun-cured knolls and the pale streaks of old drainage, at the size of a parcel and a pasture
         {
           float ma = rNoise(xz * 0.0042 + 91.0) * 0.6 + rNoise(xz * 0.0091 + 23.0) * 0.4, mb = rNoise(xz * 0.0185 + 13.0), mc = rNoise(vec2(xz.x * 0.05 + xz.y * 0.012, xz.y * 0.0075 - xz.x * 0.004) + 5.0);
-          col = mix(col, col * vec3(0.8, 1.04, 0.74), smoothstep(0.52, 0.78, mb * 0.55 + ma * 0.45) * 0.55);
+          // (lush swales stay as bright as the meadow round them, only a touch greener, and the edge is a long ramp: a darker, crisper green read as puddles from the air)
+          col = mix(col, col * vec3(0.93, 1.05, 0.85), smoothstep(0.46, 0.86, mb * 0.55 + ma * 0.45) * 0.5);
           col = mix(col, mix(col, uDryGrass * (0.88 + 0.22 * nb), 0.7) * vec3(1.06, 1.0, 0.9), smoothstep(0.6, 0.82, ma + 0.18 * (na - 0.5)) * (0.25 + 0.5 * uDry));
-          col *= 1.0 - 0.1 * smoothstep(0.72, 0.9, mc);
+          col *= 1.0 - 0.06 * smoothstep(0.66, 0.92, mc);
         }
         // Wooded regions: the open ground is not a clean lawn either. Dull the green
         // toward the olive of old grass, and let leaf litter, duff and moss patch it.
@@ -272,11 +275,13 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
               vec3 stm = mix(vec3(0.07, 0.065, 0.055), vec3(0.2, 0.18, 0.15), st2.y) * (0.8 + 0.35 * st2.z);
               col = mix(col, stm, grainK * st2.x * 0.7);
             }
-            col = mix(col, vec3(0.36, 0.29, 0.19) * (0.85 + 0.3 * g1), smoothstep(0.66, 0.82, g2) * 0.4 * nearG * flatG * (0.2 + 0.8 * uDry) * (1.0 - uSnowCover));
+            // bare-soil patches: the ground's own colour a little darker and warmer, softly edged and gone by about 140 units (the brown flat-edged version, drawn out to 260, was the far dark 'puddle' blobs across a dry meadow)
+            col = mix(col, col * vec3(0.9, 0.84, 0.74) * (0.9 + 0.2 * g1), smoothstep(0.6, 0.9, g2) * 0.45 * nearG * flatG * (0.2 + 0.8 * uDry) * (1.0 - smoothstep(30.0, 140.0, camG)) * (1.0 - smoothstep(0.1, 0.5, uSnowCover)));
           }
           // (soft-edged and weaker: a hard threshold made dark teal puddles across the meadow from the air, and under 90% snow they showed through as gray footprints)
-          float sd = smoothstep(0.6, 0.8, rTri(vRPos, tw, 0.28) * 0.75 + rTri(vRPos, tw, 0.9) * 0.25) * (1.0 - uSnowCover);
-          col = mix(col, uForest * (0.7 + 0.35 * nb), sd * uDry * 0.5 * flatG * (1.0 - smoothstep(250.0, 700.0, camG)));
+          // (the patch is the ground's own colour a little deeper, not the forest's dark green, and it is gone for good once snow lies: 90% cover let a tenth of it through as gray-blue footprints)
+          float sd = smoothstep(0.55, 0.9, rTri(vRPos, tw, 0.28) * 0.75 + rTri(vRPos, tw, 0.9) * 0.25) * (1.0 - smoothstep(0.1, 0.5, uSnowCover));
+          col = mix(col, col * vec3(0.86, 0.92, 0.8), sd * uDry * 0.35 * flatG * (1.0 - smoothstep(250.0, 700.0, camG)));
         }
         // Farmland. The layout follows the region's real survey / field pattern:
         //   0 PLSS: N–S / E–W square-mile sections on the town grid, quarter
@@ -493,6 +498,10 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
         if ( uSeaDomeI.x > 0.5 ) ruinOut = 1.0 - seaDomeK( vRPos );
         snow *= 1.0 - uSeaX.y * ruinOut;
         col = mix(col, uSnow * (0.9 + 0.1 * nb), snow);
+        // The weather's lying-snow patch (weather/WeatherRenderer.ts) runs on this ground too, and it carries its own mottle: cool gray-blue hollows (-20% bright) and wind-stretched
+        // sastrugi streaks. Laid over the ground's own white they were the gray-blue 'footprint' blobs at eye level and the parallel streaks from the air. Where this shader has already
+        // laid snow the patch keeps a sixth of its weight (it still thickens snow on bare ground in a fall, and ash is another matter: snow is 0 there).
+        seaSnowMul *= 1.0 - 0.85 * snow;
         col = mix(col, uRuinG.xyz * (0.88 + 0.24 * nb), clamp(uRuinG.w * 1.1, 0.0, 1.0) * ruinOut * (1.0 - snow * 0.7));   // (all of it: the 8% of the live colour left under the old 0.92 showed the crop-field cells as blocks from the air on a dark ground)
         {
           // the dead ground is not one smooth tint: drifts of pale ash and char-black patches at the scale of a yard, then (within a walker's reach) grain, ash flecks, cinders and
@@ -535,7 +544,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           if (gN > 0.02) {
             float mvv = rTri(vRPos, tw, 0.05) * 0.55 + rTri(vRPos, tw, 0.4) * 0.45;
             float ncam = length(vRPos - cameraPosition);
-            col *= 1.0 + gN * (mvv - 0.5) * (1.05 + 0.5 * (1.0 - smoothstep(10.0, 60.0, ncam)));
+            col *= 1.0 + gN * (mvv - 0.5) * (1.05 + 0.5 * (1.0 - smoothstep(10.0, 60.0, ncam))) * (1.0 - 0.45 * smoothstep(30.0, 130.0, ncam));
             col = mix(col, col * vec3(0.86, 0.95, 1.2) + vec3(0.004, 0.007, 0.012), gN * smoothstep(0.55, 0.72, rTri(vRPos, tw, 0.17)) * 0.5);
           }
         }

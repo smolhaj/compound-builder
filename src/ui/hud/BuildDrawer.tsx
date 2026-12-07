@@ -74,7 +74,7 @@ function BillCard({ bill, anchor, scale }: { bill: Bill; anchor: HTMLElement; sc
   const row = (l: string, v: string, strong = false) => <div key={`${l}|${v}`} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontWeight: strong ? T.weight.semi : T.weight.regular }}><span style={{ color: strong ? tv.color('text') : tv.color('dim') }}>{l}</span><span style={{ fontVariantNumeric: 'tabular-nums' }}>{v}</span></div>;
   return createPortal(
     <div ref={ref} role="tooltip" data-testid="build-bill" style={{ position: 'fixed', left, top, width: W, zIndex: 5, boxSizing: 'border-box', transform: `scale(${scale})`, transformOrigin: 'top left', pointerEvents: 'none',
-      padding: T.space[3], background: 'rgba(20,22,18,0.97)', color: tv.color('text'), border: `1px solid ${T.color.lineStrong}`, borderRadius: tv.radius('panel'), boxShadow: tv.shadow(2), fontFamily: tv.font('family'), fontSize: tv.font('sm'), lineHeight: T.lineHeight.body, display: 'flex', flexDirection: 'column', gap: T.space[2] }}>
+      padding: T.space[3], background: tv.color('panelSolid'), color: tv.color('text'), border: `1px solid ${T.color.lineStrong}`, borderRadius: tv.radius('panel'), boxShadow: tv.shadow(2), fontFamily: tv.font('family'), fontSize: tv.font('sm'), lineHeight: T.lineHeight.body, display: 'flex', flexDirection: 'column', gap: T.space[2] }}>
       <div style={{ fontSize: tv.font('title'), fontWeight: T.weight.semi }}>{bill.title}</div>
       <div style={{ color: tv.color('dim') }}>{bill.gives}</div>
       {bill.facts.length > 0 && <div style={{ color: tv.color('text') }}>{bill.facts.join(' · ')}</div>}
