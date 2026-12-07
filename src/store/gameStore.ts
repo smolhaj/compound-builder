@@ -214,7 +214,7 @@ export interface GameStore {
   setSpeed: (s: Speed) => void;
   /** Jump ahead by game days (debug / QA). */
   advance: (days: number) => void;
-  order: (lines: OrderLine[]) => boolean;
+  order: (lines: OrderLine[], opts?: { fetch?: boolean }) => boolean;
   plan: (kind: string, x: number, z: number, rot: number, site?: SiteWork) => void;
   /** The gate card: where the joiners will sleep, and whether the player picks a rig's pad (sim/joinerHome.ts). */
   setStay: (stay: StayKind, placeRig?: boolean) => void;
@@ -527,10 +527,10 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
   },
   advance: (days) => set(s => { const game = step(s.game, days); return { game, cutscene: s.cutscene ?? promptFor(game) }; }),
   setSpeed: (speed) => locked() || (speed > 0 && wipeEnded(get().game)) ? undefined : set(s => ({ resumeTo: null, ...(speed > 0 ? { welcome: false } : {}), game: { ...s.game, clock: { ...s.game.clock, speed } } })),
-  order: (lines) => {
+  order: (lines, opts) => {
     if (locked()) return false;
     const g = structuredClone(get().game);
-    const ok = placeOrder(g, lines) !== null;
+    const ok = placeOrder(g, lines, opts) !== null;
     if (ok) { set({ game: g }); void saveGame(AUTOSAVE, g); }
     return ok;
   },

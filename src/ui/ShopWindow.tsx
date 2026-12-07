@@ -26,6 +26,7 @@ import { plansNeed, plansNeedLines } from '../sim/guidance';
 import { shopIconArt } from './shopIcons';
 import { ammoLimit, buyAmmo, buyGun, CALIBER, CALIBERS, CLASS_USD, GUN, GUN_GROUP, GUNS, groupOf, ammoPrices, gunPrices, issue, NFA_STAMP, practice, shopOpen, skillOf, stateBan, takeClass, type Caliber, type GunGroup, type GunModel } from '../sim/armory';
 import { pluralize } from '../sim/words';
+import { DELIVERY_FEE, tripLine, tripQuote } from '../sim/deliveryTrips';
 import { caloriesShort } from '../sim/units';
 
 type Tab = ShelfTab | 'tools' | 'guns' | 'metals' | 'money';
@@ -232,7 +233,9 @@ export function ShopWindow() {
     ...(Object.entries(foodCart) as Array<[FoodItemId, number]>).filter(([, n]) => n > 0).map(([id, n]) => foodLine(id, n)),
   ];
   const addFood = (id: FoodItemId, d: number) => setFoodCart(c => ({ ...c, [id]: Math.max(0, (c[id] ?? 0) + d) }));
-  const total = lines.length ? orderCost(lines, k) : 0;
+  const [fetchIt, setFetchIt] = useState(false);
+  const quote = lines.length ? tripQuote(game, lines, { fetch: fetchIt }) : null;
+  const total = lines.length ? orderCost(lines, k) - (quote?.mode === 'fetch' ? DELIVERY_FEE : 0) : 0;
   const why = lines.length ? orderProblem(game, lines) : 'empty';
   const pay = payWith(game);
   const onWay = game.orders.filter(o => o.status === 'ordered');
@@ -318,15 +321,17 @@ export function ShopWindow() {
               {lines.map(l => <div key={l.food ?? l.material} style={{ display: 'flex', justifyContent: 'space-between', gap: 6, padding: '2px 0' }}><span>{l.food ? `${l.n} × ${FOOD[l.food].name}` : `${l.qty} × ${MATERIALS[l.material].name}`}</span><span style={{ color: C.dim }}>{usd((l.food ? (FOOD[l.food].price ?? 0) * (l.n ?? 0) : (MATERIALS[l.material].price ?? 0) * l.qty) * k)}</span></div>)}
             </div>
             {lines.length > 0 && <div style={{ borderTop: `1px solid ${C.line}`, paddingTop: 6 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Total, delivered</span><b>{usd(total)}</b></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>{quote?.mode === 'fetch' ? 'Total, you fetch it' : 'Total, delivered'}</span><b>{usd(total)}</b></div>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: funds - total < 0 ? C.bad : C.dim }}><span>Left after the order</span><span>{usd(funds - total)}</span></div>
+              {quote && <div data-testid="trip-line" style={{ fontSize: 12, color: C.dim, marginTop: 4 }}>{tripLine(quote)}</div>}
+              {quote && payWith(game) && <label style={{ display: 'flex', gap: 4, alignItems: 'center', fontSize: 12, color: C.dim, marginTop: 3 }} title="Skip the delivery fee and the truck: you drive to town (or walk) and bring it home. It costs the family's time and some fuel."><input type="checkbox" checked={fetchIt} onChange={e => setFetchIt(e.target.checked)} />I will fetch it myself</label>}
             </div>}
             {onWay.length > 0 && <div style={{ borderTop: `1px solid ${C.line}`, paddingTop: 6, fontSize: 12 }} title="Orders already paid for; they arrive on their own">
               <b>On the way</b>
               {onWay.map(o => <div key={o.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 6, color: C.dim }}><span>{o.lines.length} item{o.lines.length > 1 ? 's' : ''} · {usd(o.cost)}</span><span>{o.dueAt - game.clock.t < 1 ? 'today' : `in ${Math.ceil(o.dueAt - game.clock.t)} d`}</span></div>)}
             </div>}
-            <div style={{ fontSize: 12, color: C.dim }}>{pay === 'cash' ? 'The banks are shut: paying cash from the safe.' : pay === 'bank' ? `From checking. The truck comes in about ${pluralize(2 + Math.floor(game.site.miles / 15), 'day')}.` : 'Nobody is delivering now.'}</div>
-            <button style={{ ...btn(true, !!why), padding: '7px 10px', fontWeight: 600 }} disabled={!!why} onClick={() => guard(total, () => { if (g.order(lines)) { setCart({}); setFoodCart({}); setNote(null); } })}>
+            <div style={{ fontSize: 12, color: C.dim }}>{pay === 'cash' ? 'The banks are shut: paying cash from the safe.' : pay === 'bank' ? `From checking.${quote?.mode === 'fetch' ? '' : ` The truck comes in about ${pluralize(2 + Math.floor(game.site.miles / 15), 'day')}.`}` : 'Nobody is delivering now.'}</div>
+            <button style={{ ...btn(true, !!why), padding: '7px 10px', fontWeight: 600 }} disabled={!!why} onClick={() => guard(total, () => { if (g.order(lines, { fetch: fetchIt })) { setCart({}); setFoodCart({}); setNote(null); } })}>
               {why === 'cannot_afford' ? 'Not enough money' : why === 'no_deliveries' ? 'No deliveries' : 'Place the order'}
             </button>
             {lines.length > 0 && <button style={btn()} onClick={() => { setCart({}); setFoodCart({}); setNote(null); }}>Clear order</button>}
