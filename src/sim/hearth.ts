@@ -24,7 +24,7 @@ import { chronicle } from './lineage';
 import type { Person } from './family';
 import { lossesOf } from './grief';
 import { closeness, mindOf, psyOf } from './mind';
-import { bondTag, bondsMend, bondsOf, pairKey } from './bonds';
+import { bondTag, bondsMend, pairKey } from './bonds';
 import { levelFor, practice, SKILL_NAME, type Practiced } from './skills';
 import { habitFor } from './habits';
 
