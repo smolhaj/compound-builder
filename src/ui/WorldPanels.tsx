@@ -324,6 +324,7 @@ export function SecurityInfoSection() {
     <div style={{ marginTop: 4 }}>
       {sweeping ? <Note tone="warn">{game.people.find(p => p.id === sweeping.pid)?.first ?? 'Someone'} is out walking the road, back tomorrow.</Note> : <>
         <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'center' }}>
+          <span style={{ fontSize: 12, color: DIM }}>Send to look at the road:</span>
           {can.map(p => <button key={p.id} style={btn(pid === p.id)} onClick={() => setWho(p.id)}>{p.first}</button>)}
           <button style={{ ...btn(true), opacity: sw ? 0.4 : 1 }} disabled={!!sw} title={sw ?? 'Walk the road for a day and read what is on it. Tires them; a quiet road says only that today is quiet.'}
             onClick={() => { const w = g.money(x => sendSweep(x, pid)); if (w) alert(w); }}>Walk the road</button>
