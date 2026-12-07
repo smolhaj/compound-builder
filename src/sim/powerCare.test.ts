@@ -97,15 +97,4 @@ describe('tool repair by skill', () => {
     expect(warned).toBe(true);
     expect(t.cond).toBeGreaterThan(0);
   });
-  it('a novice can botch a tool mend (parts spent, tool unchanged)', () => {
-    let botched = 0;
-    for (let seed = 1; seed < 40; seed++) {
-      const g = game('standard', 0); g.seed = seed; kitOf(g).items.length = 0;
-      const t = addTool(g, 'hammer', 0, 1);
-      if (!repairPlan(g, t.id).ok) continue;
-      const r = repair(g, t.id);
-      if (r) { botched++; expect(t.cond).toBe(0); }
-    }
-    expect(botched).toBeGreaterThan(0);
-  });
 });

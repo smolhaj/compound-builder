@@ -486,15 +486,14 @@ export function sharpenAll(s: GameState, below = 0.75): number {
   return c;
 }
 
-/** A repair is an hour of a mechanic's practice; under this skill a try can fail (the parts are spent). */
-export const REPAIR_HOURS = 1, REPAIR_BOTCH_BELOW = 2, REPAIR_BOTCH_P = 0.3;
+/** A repair is an hour of a mechanic's practice. */
+export const REPAIR_HOURS = 1;
 /** Condition under which a tool first gets a loose-handle warning. */
 export const LOOSE_AT = 0.25;
 /** Hardware (a kit's fraction) a repair uses. */
 export const REPAIR_HARDWARE = 0.15;
 /** What each repair costs the tool's best condition (half that on the workshop's bench, with its vise and grinder). */
 export const REPAIR_TOLL = 0.12;
-const skillOfHand = (s: GameState): number => Math.max(0, ...s.people.filter(p => !p.kid).map(p => p.skills.mechanic));
 const tollOf = (s: GameState): number => REPAIR_TOLL * (hasWorkshop(s) ? WORKSHOP_REPAIR_TOLL : 1) * (hasForge(s) ? gateMix(s, 'forge', FORGE_REPAIR_TOLL, 1) : 1);
 
 /** What a repair would use and give: parts from a broken tool, or hardware. */
@@ -517,15 +516,6 @@ export function repair(s: GameState, id: string): string | null {
   const kit = kitOf(s), t = toolById(kit, id)!;
   const std = (s.disaster.difficulty ?? 'standard') === 'standard';
   const hand = std ? bestHand(s, 'mechanic') : null;
-  if (std && skillOfHand(s) < REPAIR_BOTCH_BELOW) {
-    const roll = ((Math.sin(Math.floor(s.clock.t) * 12.9898 + s.seed * 78.233 + t.repairs * 3.7 + kit.hours) * 43758.5453) % 1 + 1) % 1;
-    if (roll < REPAIR_BOTCH_P) {
-      if (s.stock.hardware >= REPAIR_HARDWARE) s.stock.hardware -= REPAIR_HARDWARE;
-      if (hand) practice(s, hand.id, 'mechanic', REPAIR_HOURS);
-      log(s, `The mend on the ${TOOLS[t.kind].name.toLowerCase()} did not hold (rivets set crooked). The parts are spent; try again, or let someone with Mechanics ${REPAIR_BOTCH_BELOW} do it.`);
-      return 'The mend did not hold: try again.';
-    }
-  }
   if (hand) practice(s, hand.id, 'mechanic', REPAIR_HOURS);
   if (hasForge(s)) { /* forged from the scrap pile: nothing to buy */ }
   else if (s.stock.hardware >= REPAIR_HARDWARE) s.stock.hardware -= REPAIR_HARDWARE;
