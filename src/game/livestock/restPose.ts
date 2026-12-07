@@ -1,0 +1,53 @@
+/**
+ * restPose — lets the hoofed farm animals (cow, steer, sheep, goat, pig) lie down: a `lie` bias on every leg bone (folded under the barrel,
+ * the way a cow, a ewe or a hog lies on its brisket) and the root drop that seats the belly on the ground. It rides on the `iExtra` channel the
+ * wildlife and the dogs already use (animalMaterial `extra`), so a resting animal costs nothing more than a standing one.
+ */
+import { BONE, LODS, type V3 } from './animalKit';
+import type { BoneAnim } from './animalMaterial';
+import { posePoint, type AnimState } from './animalPose';
+import type { AnimalModel } from './animalParts';
+
+export interface RestCfg {
+  /** Lie bias of the four bones of a fore and a hind leg (rad, shoulder / hip to pastern). */
+  fore: [number, number, number, number];
+  hind: [number, number, number, number];
+  /** Neck / head pitch when lying (rad; the head is carried up, chewing the cud). */
+  neck?: number; head?: number;
+  /** Extra sink (m) past the lowest point: the udder or belly hair pressed into the grass, so the barrel rests on the ground. */
+  sink?: number;
+  /** The order it goes down in (parts of the 0..1 lying amount): the fore knees fold first, the hindquarters settle, the body sinks; reversed on the way up (hind rises first). */
+  win?: { fore: readonly [number, number]; /** The knee and below fold a beat after the shoulder swings back, so the foot goes back and under (kneeling), not out in front. */ foreLow: readonly [number, number]; hind: readonly [number, number]; neck: readonly [number, number]; drop: readonly [number, number] };
+}
+/** (Fitted so the lowest point of the body stays within about 3 cm of the ground the whole way down, for the cow and the sheep: no hovering, no sinking.) */
+export const REST_ORDER = { fore: [0, 0.3], foreLow: [0.12, 0.5], hind: [0.25, 0.75], neck: [0.5, 1], drop: [0.2, 0.62] } as const;
+
+/** Cattle, sheep, goats and pigs lie sternal: the knees and hocks fold, the feet tuck in under the body. */
+export const REST_HOOFED: RestCfg = { fore: [-0.95, 2.05, -0.55, 0.2], hind: [1.05, -2.05, 1.35, 0.15], neck: 0.18, head: 0.05 };
+
+/** Cattle fold the forearm forward along the ground (knees down) so the hooves do not hang below the brisket. */
+export const REST_CATTLE: RestCfg = { fore: [-0.9, 2.5, 0.15, 0.2], hind: [1.05, -2.05, 1.35, 0.15], neck: 0.18, head: 0.05, sink: 0.12 };
+
+/** The lowest point of the model in a pose (rest-pose geometry, metres): the posed body's contact with the ground. */
+export function lowestPoint(m: AnimalModel, st: Partial<AnimState>): number {
+  const g = m.build(LODS[3]), pos = g.attributes.position, sk = g.attributes.aSkin;
+  let lo = Infinity;
+  for (let i = 0; i < pos.count; i++) lo = Math.min(lo, posePoint(m.spec, [pos.getX(i), pos.getY(i), pos.getZ(i)] as V3, sk.getX(i), { phase: 0, gait: 0, graze: 0, seed: 0.3, time: 0.01, ...st })[1]);
+  g.dispose();
+  return lo;
+}
+
+/** Give the model its lying pose (in place) and seat it: `lieDrop` puts the lowest point of the lying body at y = 0. */
+export function withRest(m: AnimalModel, cfg: RestCfg = REST_HOOFED): AnimalModel {
+  const w = cfg.win ?? REST_ORDER, bones = m.spec.bones as Array<BoneAnim | undefined>;
+  for (const [base, a] of [[BONE.FL, cfg.fore], [BONE.FR, cfg.fore], [BONE.HL, cfg.hind], [BONE.HR, cfg.hind]] as const) {
+    for (let k = 0; k < 4; k++) { const b = bones[base + k]; if (b) { b.lie = a[k]; const fl = base === BONE.FL || base === BONE.FR; b.lieWin = [...(fl ? (k === 0 ? w.fore : w.foreLow) : w.hind)] as [number, number]; } }
+  }
+  if (bones[BONE.NECK]) { bones[BONE.NECK]!.lie = cfg.neck ?? 0; bones[BONE.NECK]!.lieWin = [...w.neck]; }
+  if (bones[BONE.HEAD]) { bones[BONE.HEAD]!.lie = cfg.head ?? 0; bones[BONE.HEAD]!.lieWin = [...w.neck]; }
+  m.spec.extra = true;
+  const rp = (m.spec.rootPose ??= {});
+  rp.lieDrop = 0; rp.dropWin = [...w.drop];
+  rp.lieDrop = lowestPoint(m, { lie: 1 }) + (cfg.sink ?? 0);
+  return m;
+}

@@ -17,7 +17,7 @@ try {
   page.on('pageerror', e => console.error('pageerror:', e.message));
   page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') console.error('console:', m.text().slice(0, 600)); });
   for (const extra of queries) for (const k of kinds) {
-    const ex = new URLSearchParams(extra), cw = Number(ex.get('cw') || 360), nviews = (ex.get('view') || 'side,front,rear,top').split(',').length;
+    const ex = new URLSearchParams(extra), cw = Number(ex.get('cw') || 360), nviews = ex.get('lies') ? ex.get('lies').split(',').length : (ex.get('view') || 'side,front,rear,top').split(',').length;
     await page.setViewportSize({ width: nviews * cw, height: 4 * Math.round(cw * 0.72) });
     const rooster = k === 'rooster', kind = rooster ? 'hen' : k;
     await page.goto(`http://localhost:${port}/scripts/animalviewer.html?kind=${kind}${rooster ? '&rooster=1' : ''}&${extra}`);
