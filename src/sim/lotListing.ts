@@ -103,7 +103,7 @@ export function rollLot(r: () => number, region: RegionId, acres: Acres, water: 
   const want = (w: Water) => water === 'any' || (water === 'creek' ? w === 'creek' || w === 'lake' : w === water);
   // kinds that can have the water asked for
   const opts = (Object.entries(R.kinds) as Array<[LotKind, number]>)
-    .filter(([k]) => !(k === 'mesa' && acres === 5))
+    .filter(([k]) => !((k === 'mesa' || k === 'plateau') && acres === 5))   // (no room for a wall on a 5-acre lot)
     .map(([k, wt]) => [k, wt * KIND_WATER[k].filter(([w]) => want(w)).reduce((a, [, p]) => a + p, 0)] as [LotKind, number])
     .filter(([, wt]) => wt > 0);
   if (!opts.length) return null;
@@ -129,7 +129,7 @@ export function rollLot(r: () => number, region: RegionId, acres: Acres, water: 
   // one in eight dry hillsides is a special listing cut into the slope (a rock face over a level shelf); a hash of the seed, so the rolls above never move
   if (kind === 'hillside' && w !== 'creek' && (spec.seed * 0.6180339887) % 1 < 0.125) spec.cutbank = true;
   // and about one ridge in six and one bench in six has a scarp to the north with a shelf at its foot (a bench then lies north of its river)
-  if ((kind === 'ridge' || kind === 'bench') && (spec.seed * 0.7548776662) % 1 < 0.17) { spec.cutbank = true; if (kind === 'bench') spec.flip = -1; }
+  if ((kind === 'ridge' || kind === 'bench') && acres > 5 && (spec.seed * 0.7548776662) % 1 < 0.17) { spec.cutbank = true; if (kind === 'bench') spec.flip = -1; }
   // (a hillside with a creek always falls toward the road: the creek would run uphill from it otherwise)
   return { spec, creek: w === 'creek' || w === 'lake', spring: w === 'spring', lake: w === 'lake' };
 }
