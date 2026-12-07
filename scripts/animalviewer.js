@@ -14,7 +14,9 @@ const q = new URLSearchParams(location.search);
 const kind = q.get('kind') || 'cow', rooster = q.get('rooster') === '1', pose = q.get('pose') || 'stand', lod = Number(q.get('lod') || 0), quality = q.get('q') || 'high';
 const CW = Number(q.get('cw') || 360), CH = Math.round(CW * 0.72), ph = Number(q.get('ph') || 0.6);
 const phs = q.get('phs') ? q.get('phs').split(',').map(Number) : null;
-const views = phs ? phs.map(() => q.get('view') || 'side') : (q.get('view') || 'side,front,rear,top').split(',');
+const lies = q.get('lies') ? q.get('lies').split(',').map(Number) : null;   // &lies=0,0.2,..: one column per lying amount (a down / up time series); &rowviews=side,front: the view of each row (breeds=0,0)
+const rowviews = q.get('rowviews') ? q.get('rowviews').split(',') : null;
+const views = lies ? lies.map(() => 'side') : phs ? phs.map(() => q.get('view') || 'side') : (q.get('view') || 'side,front,rear,top').split(',');
 const wild = isWildModel(kind);
 const model = wild ? wildModelOf(kind) : modelOf(modelFor(kind, rooster ? 'rooster' : 'x'));
 const nb = model.spec.breeds.length;
@@ -84,13 +86,14 @@ if (q.get('multi')) {
 breeds.forEach((b, r) => {
   const rate = pose === 'walk' ? 1 : 0, gr = pose === 'graze' ? 1 : 0;
   if (fig) fig.setPose(0, { x: 0.42, y: 0, z: 0.05, rot: -Math.PI / 2, scale: 1, pose: FIG_POSE.STAND, phase: 0, amp: 0 }), fig.commit(1, true);
-  views.forEach((vn, c) => {
+  views.forEach((vn0, c) => {
+    const vn = rowviews ? rowviews[r] || vn0 : vn0;
     if (wb) {
       wb.begin();
       const P = { walk: { gait: 1 }, run: { gait: 1.25 }, graze: { graze: 1 }, alert: { alert: 1 }, sit: { graze: 1 }, lie: { lie: 1 } }[pose] || {};
       wb.put({ id: kind, breed: b, x: 0, y: 0, z: 0, rot: 0, phase: phs ? phs[c] : ph, gait: P.gait ?? 0, graze: P.graze ?? 0, seed: 0.31 + b * 0.17, tone: 0.5, size: 1, adorn, lie: P.lie ?? 0, alert: P.alert ?? 0, wag: pose === 'stand' ? 0 : 0, li: lod });
       wb.flush(0.4);
-    } else stock.preview([{ kind, breed: b, rooster, x: 0, z: 0, rot: 0, gait: rate, phase: phs ? phs[c] : ph, graze: gr, lie: pose === 'lie' ? 1 : 0, seed: 0.31 + b * 0.17 }], lod);
+    } else stock.preview([{ kind, breed: b, rooster, x: 0, z: 0, rot: 0, gait: rate, phase: phs ? phs[c] : ph, graze: gr, lie: lies ? lies[c] : pose === 'lie' ? 1 : 0, seed: 0.31 + b * 0.17 }], lod);
     const v = VIEWS[vn] || VIEWS.side;
     cam.fov = v.fov; cam.aspect = CW / CH; cam.position.set(...v.eye); cam.up.set(...v.up); cam.lookAt(...v.at); cam.updateProjectionMatrix();
     const x = c * CW, y = (breeds.length - 1 - r) * CH;

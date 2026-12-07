@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { HERD_KINDS, animalGoal, drawnHerd, isYoung, motherOf, restWant, youngOf, youngSeason, type Home, type HerdCtx } from './livestockPlan';
 import { modelOf } from './animalModels';
 import { lowestPoint } from './restPose';
+import { BONE } from './animalKit';
+import { boneAngle, lieAmt } from './animalPose';
 
 const barn: Home = { id: 'b', kind: 'barn', x: 0, z: 0, rot: 0, w: 2, d: 3, depth: 0 };
 const ctx = (over: Partial<HerdCtx> = {}): HerdCtx => ({ hour: 12, raided: false, storm: false, house: [5, 5], clock: 40.5, ...over });
@@ -85,4 +87,28 @@ describe('the lying pose seats the body on the ground', () => {
       expect(m.spec.rootPose?.lieDrop ?? 0).toBeGreaterThan(0.15);
     });
   }
+});
+
+describe('getting down and up is a sequence', () => {
+  it('never hovers or sinks on the way, for every hoofed kind', () => {
+    for (const id of ['cow', 'steer', 'sheep', 'goat', 'pig'] as const) {
+      const m = modelOf(id);
+      for (let l = 0; l <= 1.001; l += 0.05) {
+        const y = lowestPoint(m, { lie: l });
+        expect(y, `${id} at ${l.toFixed(2)}`).toBeLessThan(0.06);
+        expect(y, `${id} at ${l.toFixed(2)}`).toBeGreaterThan(-0.14);
+      }
+    }
+  });
+  it('the fore knees fold first and the hindquarters after; the body sinks in between; reversed getting up', () => {
+    const m = modelOf('cow'), fore = m.spec.bones[BONE.FL + 1]!, hind = m.spec.bones[BONE.HL + 1]!, drop = m.spec.rootPose!.dropWin!;
+    expect(lieAmt(fore.lieWin, 0.3)).toBeGreaterThan(lieAmt(hind.lieWin, 0.3));
+    expect(lieAmt(hind.lieWin, 0.4)).toBeGreaterThan(0);
+    expect(lieAmt(hind.lieWin, 0.9)).toBe(1);
+    expect(lieAmt(drop, 0.1)).toBe(0); expect(lieAmt(drop, 1)).toBe(1);
+    const st = { phase: 0, gait: 0, graze: 0, seed: 0.3, time: 0 };
+    // (the fore leg is fully folded before the hind one is)
+    expect(boneAngle(m.spec, BONE.FL + 1, { ...st, lie: 0.5 })).toBeCloseTo(fore.lie!, 3);
+    expect(Math.abs(boneAngle(m.spec, BONE.HL + 1, { ...st, lie: 0.5 }))).toBeLessThan(Math.abs(hind.lie!));
+  });
 });

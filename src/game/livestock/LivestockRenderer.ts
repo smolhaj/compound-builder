@@ -16,6 +16,8 @@ import { modelFor, modelOf, type ModelId } from './animalModels';
 import type { AnimalModel } from './animalParts';
 
 const CAP = 64;
+/** Lying amount per second going down and getting up. */
+const LIE_DOWN = 0.5, LIE_UP = 0.65;
 /** SCALE v2: the models are built in metres; 1 world unit is 6 m. */
 export const UNIT = 1 / 6;
 
@@ -291,7 +293,7 @@ export class LivestockRenderer {
     if (away > 40) { a.x = goal0.x; a.z = goal0.z; a.via = []; a.viaFor = key; a.inside = goal0.inside; a.shelter = goal0.inside ? goal0.home : null; a.leg = 99; a.out = false; return; }       // far (a load, a long skip): simply there
     if (a.wait > 0) { a.wait -= dt; return; }
     // (lying: it gets up first, then walks)
-    if (a.lie > 0.04 && (away > 0.05 || a.via.length)) { a.lie = Math.max(0, a.lie - dt * 1.6); return; }
+    if (a.lie > 0.04 && (away > 0.05 || a.via.length)) { a.lie = Math.max(0, a.lie - dt * LIE_UP); return; }
     if (a.viaFor !== key) {
       if (away > 0.05 && this._budget > 0) {
         this._budget--;
@@ -364,7 +366,8 @@ export class LivestockRenderer {
       // grazing: now and then the head goes down (or the beak pecks); eased in and out
       const want = a.v < 0.01 && hash(a.id, 6) < 0.7 && Math.sin(this._time * 0.1 + hash(a.id, 5) * 9 + a.phase * 0.0 + (hash(a.id, 4) * 40)) > 0.1 ? 1 : 0;
       const c = this._c, wantLie = c && a.v < 0.01 && !a.shelter && !a.inside && !a.goingIn && restWant({ id: a.id, kind: a.kind }, c.hour, c.clock, c.raided, 8) ? 1 : 0;
-      a.lie += (wantLie - a.lie) * Math.min(1, this._dt * 1.1);
+      // (a steady rate, not an ease: the legs fold in order, so the sequence reads; about 2 s down, 1.5 s up)
+      a.lie = wantLie ? Math.min(1, a.lie + this._dt * LIE_DOWN) : Math.max(0, a.lie - this._dt * LIE_UP);
       a.graze += ((a.lie > 0.05 ? 0 : want) - a.graze) * 0.06;
       const d = cam ? Math.hypot(a.x - cam.x, gy - (cam.y ?? gy + 8), a.z - cam.z) : 0, li = d < at[0] ? 0 : d < at[1] ? 1 : 2;
       this._put(a.kind, a.kind === 'hen' && h.id === 'hen0', Math.floor(hash(a.id, 1) * 4), a.x, gy, a.z, a.rot, a.phase, a.gait, a.graze, hash(a.id, 8), a.size, a.tone, li,
