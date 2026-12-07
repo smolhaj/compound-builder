@@ -84,7 +84,7 @@ export function gradeDelta(f: OasisFactors, night: number, golden: number): Grad
     fogDensityMul: 1 + 0.45 * presence * (0.4 + 0.6 * ruin),
     lift: [0.016 * warm * (0.3 + 0.7 * night), 0.0078 * warm * (0.3 + 0.7 * night), 0.0016 * warm * (0.3 + 0.7 * night)],
     nightKeep: 1 - 0.55 * warm,
-    horizonFire: presence * clamp01(dusk * 1.1) * (1 - 0.65 * night),   // (a band at dusk; in full dark it is a glow on the horizon, not a sky as bright as a sunset)
+    horizonFire: presence * clamp01(dusk * 1.1),
   };
 }
 
