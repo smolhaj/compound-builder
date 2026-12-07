@@ -13,7 +13,7 @@ import { Hint } from './hud/common';
 import { bridgeOffers, endRental, startRental, RENTALS, type RentalKind } from '../sim/shelterBridge';
 import { rentalLabel } from '../sim/bridgeText';
 
-const DIM = 'rgba(238,238,238,0.6)';
+const DIM = 'rgba(238,238,238,0.72)';
 const TONE = { good: '#a8d080', warn: '#f0c070', bad: '#f08060' } as const;
 const h3: CSSProperties = { margin: '0 0 4px', fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.6, opacity: 0.65, fontWeight: 600 };
 const small: CSSProperties = { fontSize: 12, lineHeight: 1.35, margin: '3px 0' };
