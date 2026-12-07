@@ -25,6 +25,7 @@ import { dayIndex } from './state';
 import { fogRadioLine } from './fogFx';
 import { fogHash } from './fog';
 import { passerRumor } from './roadPassers';
+import { netBoost } from './radioNet';
 import { fxCtxFor, fxRadio } from './disasterFx';
 import { feltRadioLine } from './felt/feltRadio';
 import type { Claim } from './felt/claims';
@@ -40,6 +41,12 @@ export interface RadioState {
   heard?: Heard[];
   /** Someone out checking a rumor, back on `back` (a day index). */
   scout?: { pid: string; rumor: string; back: number };
+  /** Net discipline (sim/radioNet.ts): absent means listen only. */
+  net?: 'listen' | 'brief' | 'net';
+  /** What each source got right when a scout checked it (sim/threatJournal.ts), keyed by set. */
+  ledger?: Record<string, { ok: number; bad: number }>;
+  /** Someone out walking the road on their own, back on `back` (sim/recon.ts). */
+  sweep?: { pid: string; back: number };
 }
 
 export type RumorKind = 'raiders' | 'service' | 'relief' | 'city' | 'checkpoint' | 'poison' | 'travelers';
@@ -69,7 +76,7 @@ export function radioSet(s: GameState): RadioSet {
 export function reception(s: GameState): { hear: number; truth: number } {
   const set = radioSet(s), k = radioSkill(s);
   const m = hasMast(s);   // a mast and a repeater (sim/richSinks.ts) lift a real set; they do nothing for no radio
-  if (set === 'ham') return { hear: 0.6 + (m ? MAST.hear : 0), truth: Math.min(MAST.truthCap, 0.65 + 0.04 * k + (m ? MAST.truthHam : 0)) };
+  if (set === 'ham') { const nb = netBoost(s.radio?.net); return { hear: Math.min(0.95, 0.6 + (m ? MAST.hear : 0) + nb.hear), truth: Math.min(MAST.truthCap, 0.65 + 0.04 * k + (m ? MAST.truthHam : 0) + nb.truth) }; }
   if (set === 'shortwave') return { hear: 0.35 + (m ? MAST.hear : 0), truth: Math.min(0.8 + (m ? 0.1 : 0), 0.5 + 0.03 * k + (m ? MAST.truthSw : 0)) };
   return { hear: s.neighbors.some(n => n.status === 'home') ? 0.15 : 0.04, truth: 0.3 };
 }
@@ -99,7 +106,7 @@ export function forewarned(s: GameState): number {
 
 const pick = <T>(r: () => number, xs: T[]): T => xs[Math.floor(r() * xs.length)];
 
-const SOURCE: Record<RadioSet, string[]> = {
+export const SOURCE: Record<RadioSet, string[]> = {
   ham: ['On the 40-meter net:', 'The county emergency net:', 'A ham in the next state over:'],
   shortwave: ['On the shortwave:', 'A station out of the city, faint:', 'The emergency broadcast loop:'],
   none: ['Over the fence:', 'Word from down the road:', 'Someone at the crossroads says'],

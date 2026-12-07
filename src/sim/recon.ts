@@ -1,0 +1,54 @@
+/**
+ * The road sweep (docs/depth/security.md): one adult walks the road for a day with no rumor to check, and reads what is there. If someone is due at
+ * the gate within three days they find fresh sign and the watch goes up; a quiet road says only that today is quiet. Costs their day, some
+ * fatigue and the usual road risk. Pure, seeded.
+ */
+import { canGo } from './rescue';
+import { log } from './economy';
+import { mulberry32 } from './rng';
+import { dayIndex, type GameState } from './state';
+import { clarity, roadRisk } from './rumors';
+import { forewarned } from './radio';
+
+export const SWEEP = { WINDOW: 3, BASE: 6, CAP: 14, DAYS_UP: 3, FATIGUE: 18 } as const;
+
+export function sweepProblem(s: GameState, pid: string): string | null {
+  if (!s.disaster.kind || s.clock.t < s.disaster.hitAt) return 'nothing out there to look for yet';
+  if (s.radio?.sweep || s.radio?.scout) return 'someone is already out';
+  const p = s.people.find(x => x.id === pid);
+  if (!p || p.age < 16 || !canGo(s, p)) return 'they can\'t go';
+  return null;
+}
+
+export function sendSweep(s: GameState, pid: string): string | null {
+  const why = sweepProblem(s, pid);
+  if (why) return why;
+  const st = (s.radio ??= { warnedUntil: -1, bonus: 0, truths: 0, rumors: 0 });
+  st.sweep = { pid, back: dayIndex(s.clock.t) + 1 };
+  const ps = s.personState.find(x => x.id === pid);
+  if (ps) { ps.task = 'away'; ps.target = null; }
+  log(s, `${s.people.find(x => x.id === pid)!.first} set out to walk the road and see what is on it.`);
+  return null;
+}
+
+export function sweepDay(s: GameState): string[] {
+  const st = s.radio, sw = st?.sweep, day = dayIndex(s.clock.t);
+  if (!st || !sw || day < sw.back) return [];
+  st.sweep = undefined;
+  const p = s.people.find(x => x.id === sw.pid), ps = s.personState.find(x => x.id === sw.pid);
+  if (ps?.task === 'away') ps.task = 'idle';
+  if (!p || !ps || ps.needs.died != null) return [];
+  const r = mulberry32(s.seed * 5519 + day * 17 + 3), hunter = p.skills.hunter ?? 0, out: string[] = [];
+  ps.fatigue = Math.min(100, (ps.fatigue ?? 0) + SWEEP.FATIGUE);
+  if (r() < roadRisk(s, hunter)) { ps.needs.hurt.push({ what: 'a fall on the road', sev: 14 + Math.floor(r() * 18) }); out.push(`${p.first} came back limping: a fall on the road.`); }
+  const due = s.gate.next >= 0 && s.gate.next - day <= SWEEP.WINDOW && s.gate.next - day >= 0 || !!s.gate.incoming;
+  if (r() >= clarity(hunter)) { out.push(`${p.first} walked the whole road and could not read it: wind, old tracks. Maybe something, maybe not.`); return out; }
+  if (due) {
+    st.warnedUntil = Math.max(st.warnedUntil, day + SWEEP.DAYS_UP); st.bonus = Math.max(st.bonus, Math.min(SWEEP.CAP, SWEEP.BASE + hunter));
+    out.push(`${p.first} found fresh sign on the road: boots and tire tracks heading this way, not a day old. The watch is up.`);
+  } else out.push(`${p.first} found the road quiet: nothing fresh. That says only that it is quiet today.`);
+  return out;
+}
+
+/** The warning a sweep is worth right now, for the readout. */
+export const sweepWarning = (s: GameState): number => forewarned(s);

@@ -59,11 +59,11 @@ export type AmbushFate = 'ran' | 'hurt' | 'taken' | 'killed';
  * The crew takes the people at work outside first. Each one is warned (a dog, the watch, a clear view: `detection`) or not; the ones who are
  * not are hurt, and a hostile crew keeps one (a worker) or finishes one. At most three people are ever caught.
  */
-export function workerAmbush(workers: ReadonlyArray<{ id: string; kid: boolean; age: number }>, c: { detection: number; hostile: boolean; night: boolean }, r: () => number): Array<{ id: string; fate: AmbushFate }> {
+export function workerAmbush(workers: ReadonlyArray<{ id: string; kid: boolean; age: number }>, c: { detection: number; hostile: boolean; night: boolean; /** Extra warning from the household's signal (sim/signals.ts). */ signal?: number }, r: () => number): Array<{ id: string; fate: AmbushFate }> {
   const out: Array<{ id: string; fate: AmbushFate }> = [];
   let taken = 0;
   for (const w of workers.slice(0, 3)) {
-    if (r() < Math.min(0.85, 0.1 + c.detection / 100 * 0.8 - (c.night ? 0.1 : 0))) { out.push({ id: w.id, fate: 'ran' }); continue; }
+    if (r() < Math.min(0.9, 0.1 + c.detection / 100 * 0.8 - (c.night ? 0.1 : 0) + (c.signal ?? 0))) { out.push({ id: w.id, fate: 'ran' }); continue; }
     const u = r(), adult = !w.kid && w.age >= 16 && w.age <= 55;
     if (c.hostile && adult && taken < 1 && u < 0.3) { taken++; out.push({ id: w.id, fate: 'taken' }); }
     else if (c.hostile && u < 0.5) out.push({ id: w.id, fate: 'killed' });

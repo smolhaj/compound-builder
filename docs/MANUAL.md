@@ -17,12 +17,13 @@
 11. Family, skills and courses: Jobs, skills, courses
 12. The armory: Guns, calibers and the law
 13. Disasters and threats: Every disaster, the storms, and the yearly threats
-14. Raids: Gate cards, parleys, orders and the wave clock
-15. Guards, hiding and survival: Hired guards, insiders, stealth, the road post, lockdown, radiation, thirst and cold
-16. Neighbors and trade: Swap days, favors and debts, seasonal prices, relief and word of mouth
-17. The long game: Eras, family, and a world that stays broken
-18. Strategy tips: What experienced players do
-19. Glossary: Terms used in the game
+14. News, scouting and signals: Who to believe, talking on the radio, walking the road, the alarm
+15. Raids: Gate cards, parleys, orders and the wave clock
+16. Guards, hiding and survival: Hired guards, insiders, stealth, the road post, lockdown, radiation, thirst and cold
+17. Neighbors and trade: Swap days, favors and debts, seasonal prices, relief and word of mouth
+18. The long game: Eras, family, and a world that stays broken
+19. Strategy tips: What experienced players do
+20. Glossary: Terms used in the game
 
 ## Welcome
 
@@ -1815,6 +1816,18 @@ A year after the hit, once each autumn (from about day 250 of the year), a world
 - **The thaw and the next winter.** After the thaw: fix the roof valleys right, patch them, or ignore the leak. The next autumn: winterize, or make do (an ignored leak costs a roofer in the thaw).
 - **A trade partner who turned.** In any year with no threat, or in Cozy, about 30% of years: a neighbor you trade with asks for credit. Lend, swap straight, or decline. If you lent, he may not pay; collect, write it off or cut him off. Cozy has this chain only: money and goodwill, nothing lethal.
 <!-- /gen:yearly-threats -->
+
+## News, scouting and signals
+
+After the hit, what you know comes from the radio and from the neighbors, and some of it is wrong. The Board's radio page keeps **What we know**.
+
+**Who to believe.** Send someone to check a rumor and the answer is tallied against where you heard it: the ham nets, the shortwave, or word over the fence. After three checks a source reads reliable, mixed or unreliable. Nobody tells you in advance; the record is what checking buys you.
+
+**Talking on the radio.** A ham set can *listen only* (it hears what comes and nobody knows it is there), *check in* (a short call each evening: a little more news) or work an *open net* (ask around: the most and truest news). Talking shows. It adds an "On the air" line to your give-aways, small when the law still works and large when it has gone, a little more at night. Now and then a voice on the net asks who is transmitting from your valley: that is the warning.
+
+**Walking the road.** Send one adult out for a day with no rumor to check. If someone is due at your gate within about three days they find fresh sign and the watch goes up for three days (more with a good hunter's eye). A quiet road says only that it is quiet today. It tires the walker and has the usual road risk.
+
+**The alarm for people outside.** Pick a code: a yard bell ($45, works in the dark), whistles ($4 a person, thin at night) or a flag code ($25, silent, useless at night and in fog). When a crew comes for the people at work outside the wall, each one is more likely to run in. A code is worth only what you have practiced it: with no drills about a third of its effect, all of it with the household drilled (Family tab, Classes and drills).
 
 ## Raids
 
