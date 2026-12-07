@@ -13,6 +13,8 @@ import * as THREE from 'three';
 import { flameSprite, puffSprite } from './fxSprites';
 
 export const MAX_FIRES = 8;
+/** People the flames keep clear of (nearest first): a flame sprite drawn over a figure standing behind it is faded, so nobody ghosts through the fire. */
+export const MAX_FIGS = 10;
 const N_FLAME = 26, N_EMBER = 18, N_GLOW = 1, N_WIN = 14, N_CORE = 3, N_SMOKE = 40;
 const PER_FIRE = N_FLAME + N_EMBER + N_GLOW + N_WIN + N_CORE;
 /** Particle kinds: 0 roof flame, 1 ember, 2 ground glow, 3 window lick (flame out of the wall), 4 hot core (soft white-yellow bloom on the roof). */
@@ -64,7 +66,7 @@ function sprite(): THREE.Texture {
 const COMMON = /* glsl */`
   uniform vec4 uSrc[${MAX_FIRES}];
   uniform vec4 uPar[${MAX_FIRES}];
-  uniform float uTime; uniform float uScale; uniform vec2 uWind; uniform float uKeep; uniform float uDay;
+  uniform float uTime; uniform float uScale; uniform vec2 uWind; uniform float uKeep; uniform float uDay; uniform vec3 uFig[${MAX_FIGS}]; uniform float uNFig;
   attribute float aFire; attribute float aSeed; attribute float aIdx;
   float h1( float n ) { return fract( sin( n * 12.9898 ) * 43758.5453 ); }
 `;
@@ -138,6 +140,22 @@ const FIRE_VERT = /* glsl */`
     }
     if ( ! keep ) a = 0.0;
     vec4 mv = modelViewMatrix * vec4( p, 1.0 );
+    // a person standing behind the flames (farther than the sprite, inside its outline) is not drawn through them: the sprite thins over the figure, so the
+    // flames are the fire's and the person reads solid and lit by it, not a ghost in a sheet of orange (a person in front of the fire hides it by depth already)
+    if ( aKind < 1.0 || aKind > 1.5 ) {
+      float ov = 0.0;
+      for ( int k = 0; k < ${MAX_FIGS}; k ++ ) {
+        if ( float( k ) >= uNFig ) break;
+        vec4 fv = viewMatrix * vec4( uFig[k], 1.0 );
+        float fz = -fv.z, sz0 = -mv.z;
+        if ( fz > sz0 + 0.03 && fz < sz0 + 40.0 ) {
+          vec2 dd = fv.xy / fz - mv.xy / sz0;
+          float reach = 0.5 * size / sz0 * 0.85 + 0.2 / fz;
+          ov = max( ov, 1.0 - smoothstep( reach * 0.55, reach, length( dd * vec2( 1.0, 0.8 ) ) ) );
+        }
+      }
+      a *= 1.0 - 0.8 * ov;
+    }
     gl_Position = projectionMatrix * mv;
     gl_PointSize = min( max( uScale * size / -mv.z, aKind > 0.5 && aKind < 1.5 ? 2.0 : 0.0 ), 230.0 );
     vA = a; vC = col;
@@ -247,7 +265,7 @@ export class FireFx {
     this.light.castShadow = false; this.light.visible = false; this.light.name = 'fire_light';
     this._u = {
       uSrc: { value: this._src }, uPar: { value: this._par },
-      uTime: { value: 0 }, uScale: { value: 800 }, uWind: { value: new THREE.Vector2() }, uKeep: { value: 1 }, uDay: { value: 1 },
+      uTime: { value: 0 }, uScale: { value: 800 }, uWind: { value: new THREE.Vector2() }, uKeep: { value: 1 }, uDay: { value: 1 }, uFig: { value: Array.from({ length: MAX_FIGS }, () => new THREE.Vector3()) }, uNFig: { value: 0 },
       uMap: { value: sprite() }, uFlame: { value: flameSprite() }, uPuff: { value: puffSprite() },
     };
     const nF = MAX_FIRES * PER_FIRE;
@@ -285,6 +303,13 @@ export class FireFx {
     };
     this.smoke = mk(gs, SMOKE_VERT, SMOKE_FRAG, false, 4, 'fire_smoke');
     this.fire = mk(gf, FIRE_VERT, FIRE_FRAG, true, 5, 'fire_flames');
+  }
+
+  /** The people near the fires (world chest positions): flame sprites fade over any that stand behind them. Pass [] when nobody is near. */
+  setFigures(list: ReadonlyArray<{ x: number; y: number; z: number }>): void {
+    const n = Math.min(MAX_FIGS, list.length), a = this._u.uFig.value as THREE.Vector3[];
+    for (let i = 0; i < n; i++) a[i].set(list[i].x, list[i].y, list[i].z);
+    this._u.uNFig.value = n;
   }
 
   setQuality(q: 'high' | 'medium' | 'low'): void { this._q = q; this._keep = q === 'high' ? 1 : q === 'medium' ? 0.6 : 0.35; }

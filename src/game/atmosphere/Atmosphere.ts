@@ -264,6 +264,14 @@ export class Atmosphere {
         return bx;
       }, this._h.groundAt);
       for (const fr of game.raidFires ?? []) { const c = Math.min(1, fr.intensity * 1.3); if (c > (this._char.get(fr.structure) ?? 0)) { this._char.set(fr.structure, c); this._wearKey.delete(fr.structure); } }
+      // the people within sight of a fire (nearest first): the flames fade over any that stand behind them
+      const figs: Array<{ x: number; y: number; z: number; d: number }> = [];
+      for (const id of this._h.family.shown) {
+        const p = this._h.family.poseOf(id); if (!p) continue;
+        let d = 1e9; for (const sr of src) d = Math.min(d, Math.hypot(p.x - sr.x, p.z - sr.z));
+        if (d < 14) figs.push({ x: p.x, y: this._h.groundAt(p.x, p.z) + 0.15, z: p.z, d });
+      }
+      this._fireFx.setFigures(figs.sort((a, b) => a.d - b.d));
       this._fireFx.update(f.time, src, 0.08 + f.wind * 0.45, 0.03 + f.wind * 0.12, f.daylight, f.viewportH);
     } else this._fireFx.update(f.time, [], 0, 0, f.daylight, f.viewportH);
     // ── flashlights ──

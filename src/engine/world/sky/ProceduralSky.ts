@@ -356,7 +356,8 @@ const FRAG = /* glsl */`
         sc *= 1.0 - 0.26 * smoothstep(0.12, 0.8, hp);
         sc *= 1.0 - 0.22 * smoothstep(0.48, 0.74, scud) * (0.35 + uStorm);
         sc = mix(sc, sc * vec3(0.36, 0.40, 0.45), uStorm * 0.9);
-        sc += vec3(0.6, 0.65, 0.85) * uFlash * (0.5 + 0.5 * sn) * 0.9;
+        // (the flash is lit from inside the deck: bright in the thick lobes, the gaps and the rolls stay slate, so the sky keeps its cloud structure)
+        sc += vec3(0.55, 0.62, 0.9) * uFlash * (0.08 + 1.5 * smoothstep(0.38, 0.78, sn)) * (0.7 + 0.5 * roll) * 0.8;
         // a low deck over a town glows with its lights at night
         sc += uGlow * 2.2;
         float a = smoothstep(0.0, 1.0, uStratus) * smoothstep(-0.02, 0.04, h);

@@ -593,6 +593,10 @@ export class WorldScene {
       if (wx.flash > 0.001) {
         this._hemiLight.intensity += wx.flash * 1.7;
         this._hemiLight.color.lerp(tmp.setRGB(0.85, 0.9, 1.0), wx.flash * 0.8);
+        // (the ground half of the hemisphere is warm: a flash through it lit the grass yellow-green. It takes the same cold blue-white, so the yard is lit cool)
+        this._hemiLight.groundColor.lerp(tmp.setRGB(0.5, 0.58, 0.76), Math.min(1, wx.flash * 1.1));
+        this._sunLight.color.lerp(tmp.setRGB(0.8, 0.86, 1.0), wx.flash * 0.7);
+        this._fillLight.color.lerp(tmp.setRGB(0.75, 0.82, 1.0), wx.flash * 0.7);
       }
     }
 
@@ -779,11 +783,12 @@ export class WorldScene {
       sky.horizonAnti.lerp(sky.fog, fogAmt * 0.8);
     }
     if (flash > 0.001) {
-      tmp.setRGB(0.6, 0.65, 0.8).multiplyScalar(flash * 0.7);
+      // (a small, cold lift on the gradient and the cloud shade: the flash is the cloud's own, drawn by the sky shader with its structure, so the sky is not one flat white-grey)
+      tmp.setRGB(0.6, 0.65, 0.8).multiplyScalar(flash * 0.28);
       sky.zenith.add(tmp);
       sky.horizonSun.add(tmp);
       sky.horizonAnti.add(tmp);
-      sky.cloudShade.add(tmp);
+      sky.cloudShade.add(tmp.multiplyScalar(0.5));
     }
   }
 

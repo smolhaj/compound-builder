@@ -121,6 +121,14 @@ export function burnPieces(id: string, r: () => number): THREE.BufferGeometry[] 
   }
   for (let i = 0; i < 3; i++) { const h = 0.16 + r() * 0.18, px = (r() - 0.5) * 0.7, pz = (r() - 0.5) * 0.55; q(new THREE.BoxGeometry(0.036, h, 0.036), beamC[i], px, h / 2 + 0.012, pz, 0.05, r(), 0.1 * (r() - 0.5)); q(new THREE.BoxGeometry(0.03, 0.03, 0.04), 0x0e0c0a, px, h + 0.01, pz, 0.3, 0.6, 0.4); }   // standing posts, snapped and blackened
   for (let i = 0; i < 5; i++) q(new THREE.BoxGeometry(0.07 + r() * 0.04, 0.036 + r() * 0.025, 0.06 + r() * 0.03), stone[i % 3], -0.3 + i * 0.06, 0.035, 0.28 + (i % 2) * 0.04, 0, r() * 0.5, 0);   // footing stones, still in line
+  // what stands of the house: ragged blackened wall stubs (some of the footprint's walls, broken at different heights), the chimney, the roof come down on one side
+  const wallC = [0x1a1612, 0x241e19, 0x14100d, 0x2c251f];
+  for (const [wx, wz, len, ry, hs] of [[-0.02, 0.3, 0.7, 0, [0.12, 0.2, 0.3, 0.16, 0.1]], [-0.02, -0.3, 0.7, 0, [0.28, 0.14, 0.08, 0.22, 0.18]], [-0.38, 0.0, 0.5, Math.PI / 2, [0.34, 0.26, 0.18, 0.3, 0.12]]] as Array<[number, number, number, number, number[]]>)
+    hs.forEach((h, k) => { const seg = len / hs.length; const o = -len / 2 + seg * (k + 0.5); q(new THREE.BoxGeometry(seg * 0.96, h, 0.045), wallC[(k + (wz > 0 ? 1 : 0)) % 4], wx + Math.cos(ry) * o, h / 2 + 0.01, wz - Math.sin(ry) * o, 0, ry, (r() - 0.5) * 0.05); });
+  q(new THREE.BoxGeometry(0.11, 0.62, 0.11), 0x2a2622, 0.34, 0.31, -0.22, 0, 0.2, 0.02);                              // the chimney, still up
+  q(new THREE.BoxGeometry(0.13, 0.04, 0.13), 0x3a352f, 0.34, 0.63, -0.22, 0, 0.2, 0.02);
+  q(new THREE.BoxGeometry(0.78, 0.022, 0.4), 0x1d1814, 0.12, 0.17, 0.12, 0.05, 0.1, 0.2);                             // the roof, fallen in and lying against the front wall
+  for (let i = 0; i < 4; i++) q(new THREE.BoxGeometry(0.76, 0.03, 0.03), beamC[i % 4], 0.12, 0.15 + (i % 2) * 0.01, -0.02 + i * 0.1, 0.05, 0.1, 0.2);   // its rafters, charred ribs
   for (let i = 0; i < 6; i++) q(new THREE.BoxGeometry(0.012, 0.008, 0.012), i % 2 ? 0x6a2410 : 0x4c1a0c, (r() - 0.5) * 0.4, 0.028 + r() * 0.03, (r() - 0.5) * 0.35, r(), r(), r());   // embers, dull red
   return out;
 }
