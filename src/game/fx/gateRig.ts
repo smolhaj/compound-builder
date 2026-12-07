@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { kitMaterial, type KitMaterialId } from '../buildkit/materials';
+import { trimUv } from '../../engine/world/geometry/compactGeometry';
 
 export type LeafKind = 'swing' | 'slide' | 'arm';
 
@@ -62,7 +63,7 @@ export function buildLeaves(sink: LeafSink): THREE.Group | null {
     for (const [m, list] of by) {
       const geo = mergeGeometries(list); list.forEach(g => g.dispose());
       if (!geo) continue;
-      const mesh = new THREE.Mesh(geo, kitMaterial(m));
+      const mesh = new THREE.Mesh(trimUv(geo, kitMaterial(m)), kitMaterial(m));
       mesh.castShadow = l.shadow !== false && m !== 'glass'; mesh.receiveShadow = true;
       mesh.userData = { layer: 'openings', mat: m };
       frame.add(mesh);

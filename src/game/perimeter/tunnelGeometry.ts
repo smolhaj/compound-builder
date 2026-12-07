@@ -219,7 +219,8 @@ export function buildTunnel(samples: readonly PathSample[], ground: (x: number, 
     const geo = mergeGeometries(list);
     list.forEach(g => g.dispose());
     if (!geo) continue;
-    const mesh = new THREE.Mesh(compactGeometry(geo), m === 'whitewash' || m === 'concrete' ? twoSided(m) : kitMaterial(m));
+    const tmat = m === 'whitewash' || m === 'concrete' ? twoSided(m) : kitMaterial(m);
+    const mesh = new THREE.Mesh(compactGeometry(geo, tmat), tmat);
     mesh.castShadow = part === 'surface';
     mesh.receiveShadow = true;
     mesh.userData.part = part;
