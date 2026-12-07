@@ -54,7 +54,8 @@ export const HILL_SHADE_MAX = 0.35;
 export class Ground {
   private hm = new Map<number, number>();
   private wm = new Map<number, boolean>();
-  constructor(readonly q: SiteQuery) {}
+  readonly q: SiteQuery;
+  constructor(q: SiteQuery) { this.q = q; }
   private k(x: number, z: number): number { return Math.round(x) * 100003 + Math.round(z); }
   h(x: number, z: number): number { const k = this.k(x, z); let v = this.hm.get(k); if (v === undefined) { v = this.q.height(Math.round(x), Math.round(z)); this.hm.set(k, v); } return v; }
   wet(x: number, z: number): boolean { const k = this.k(x, z); let v = this.wm.get(k); if (v === undefined) { v = this.q.water(Math.round(x), Math.round(z)); this.wm.set(k, v); } return v; }
@@ -153,11 +154,11 @@ export function spurOf(G: Ground, from: { x: number; z: number }, x: number, z: 
 }
 
 /** Why a HOME may not stand here (null: sound). `yard` is where the drive ends (the camp's yard). */
-export function homeProblem(G: Ground, home: Rect, x: number, z: number, yard: { x: number; z: number } | null): SitingProblem | null {
-  const r = readout(G, home, x, z);
+export function homeProblem(G: Ground, home: Rect, x: number, z: number, yard: { x: number; z: number } | null, read?: Readout): SitingProblem | null {
+  const r = read ?? readout(G, home, x, z);
   if (r.waterU < 5 && r.aboveWaterU < FLOOD_RISE) return 'flood_plain';
   if (r.footU < Infinity && r.footU < Math.max(ROCKFALL_MIN, r.faceU * ROCKFALL_PER_U)) return 'rockfall_zone';
-  for (const [ca, sa] of rays) for (let d = 2; d <= 6; d += 2) if (G.h(x, z) - G.h(x + ca * d, z + sa * d) > 1.5 && G.slope(x + ca * d, z + sa * d) > CLIFF) return 'drop_edge';
+  for (const [ca, sa] of rays) for (let d = 1; d <= 3; d++) if (G.h(x, z) - G.h(x + ca * d, z + sa * d) > 1.5 && G.slope(x + ca * d, z + sa * d) > CLIFF) return 'drop_edge';
   if (r.basin >= 0.85 && r.waterU < 25) return 'in_basin';
   if (yard) { const s = spurOf(G, yard, x, z); if (s.blocked || s.maxGrade > SPUR_GRADE) return 'no_spur'; }
   return null;
@@ -194,6 +195,27 @@ const grounds = new WeakMap<SiteQuery, Ground>();
 /** The remembered ground of a query (heights and water do not change under a place). */
 export const groundOf = (q: SiteQuery): Ground => { let g = grounds.get(q); if (!g) { g = new Ground(q); grounds.set(q, g); } return g; };
 
+const OPEN_GROUND = /^(garden|field|orchard|terrace_|helipad|barnyard|solar_farm|equipment_yard|vehicle_yard|motor_court|dome_|bunker|root_cellar|well_|cistern|septic)/;
+const CELL_U = 0.5;
+const CLIFF_RISE = 1.2, CLIFF_REACH = 3, CLIFF_SLOPE = 0.7;   // (a little under the gate's 1.5 / 0.8: the search keeps clear of the margin)
+/** Does ground climb steeply just uphill of the footprint (rise over 1.5 u within 3 u, at over 0.8)? Measured from the floor the footprint is graded to (its mean height). */
+function underCliff(def: KitPieceDef, x: number, z: number, rot: number, q: SiteQuery): boolean {
+  // (the footprint without the front, turned by quarter turns; CELL is 1/3 u as in the kit: a type-only import keeps the modules from a cycle)
+  const odd = Math.abs(Math.round(rot)) % 2 === 1, hx = (odd ? def.cellsZ : def.cellsX) * CELL_U / 2, hz = (odd ? def.cellsX : def.cellsZ) * CELL_U / 2;
+  const r = { x0: x - hx, x1: x + hx, z0: z - hz, z1: z + hz };
+  let sum = 0, n = 0;
+  for (const [px, pz] of [[r.x0, r.z0], [r.x1, r.z0], [r.x0, r.z1], [r.x1, r.z1], [x, z]]) { sum += q.height(px, pz); n++; }
+  const floor = sum / n;
+  for (const m of [1, 2, CLIFF_REACH]) {
+    const x0 = r.x0 - m, x1 = r.x1 + m, z0 = r.z0 - m, z1 = r.z1 + m;
+    for (let i = 0; i <= 5; i++) {
+      const t = i / 5, ax = x0 + (x1 - x0) * t, az = z0 + (z1 - z0) * t;
+      for (const [px, pz] of [[ax, z0], [ax, z1], [x0, az], [x1, az]]) { const rise = q.height(px, pz) - floor; if (rise > CLIFF_RISE && rise / m > CLIFF_SLOPE) return true; }
+    }
+  }
+  return false;
+}
+
 /** Pieces that need the sun's ground (solar), and the garden, which also needs a slope that does not face north. */
 const SUN_KINDS = new Set(['solar_array', 'solar_farm', 'garage_solar', 'lodge_solar']);
 
@@ -203,8 +225,11 @@ const SUN_KINDS = new Set(['solar_array', 'solar_farm', 'garage_solar', 'lodge_s
  * kit's own rules (water, slope, graded pads). Cheap: the ground is remembered per query. The drive's spur is not asked here (a hand placement
  * has no yard to measure from); the starter proposal asks it.
  */
-export function physicalProblem(def: KitPieceDef, x: number, z: number, q: SiteQuery): SitingProblem | null {
-  if (def.level === 'underground' || def.level === 'cover' || def.waterside) return null;
+export function physicalProblem(def: KitPieceDef, x: number, z: number, q: SiteQuery, rot = 0): SitingProblem | null {
+  if (def.level === 'underground' || def.level === 'cover' || def.level === 'both' || def.waterside) return null;
+  // nothing stands under a cliff (the terrain-sense gate's rule, src/game/audit/terrainSense.ts): ground that climbs more than 30 ft within 60 ft of the
+  // footprint at over 80 percent. Open ground (a garden, a field, a yard, a well) is not a building and may lie at a cliff's foot.
+  if (!OPEN_GROUND.test(def.id) && underCliff(def, x, z, rot, q)) return 'rockfall_zone';
   const dwelling = (def.sleeps ?? 0) > 0, sun = SUN_KINDS.has(def.id) || def.id === 'garden';
   if (!dwelling && !sun) return null;
   const G = groundOf(q);
@@ -212,7 +237,7 @@ export function physicalProblem(def: KitPieceDef, x: number, z: number, q: SiteQ
     const r = readout(G, { x0: -1e9, z0: -1e9, x1: 1e9, z1: 1e9 }, x, z);
     if (r.waterU < 5 && r.aboveWaterU < FLOOD_RISE) return 'flood_plain';
     if (r.footU < Infinity && r.footU < Math.max(ROCKFALL_MIN, r.faceU * ROCKFALL_PER_U)) return 'rockfall_zone';
-    for (const [ca, sa] of rays) for (let d = 2; d <= 6; d += 2) if (G.h(x, z) - G.h(x + ca * d, z + sa * d) > 1.5 && G.slope(x + ca * d, z + sa * d) > CLIFF) return 'drop_edge';
+    for (const [ca, sa] of rays) for (let d = 1; d <= 3; d++) if (G.h(x, z) - G.h(x + ca * d, z + sa * d) > 1.5 && G.slope(x + ca * d, z + sa * d) > CLIFF) return 'drop_edge';
   }
   if (sun) {
     const p = sunProblem(G, q.lat ?? 40, x, z);

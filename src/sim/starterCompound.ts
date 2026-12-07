@@ -10,6 +10,7 @@
 import { CELL, KIT, footprint, snapCenter, type SiteQuery } from '../game/buildkit/kit';
 import { siteProblem } from '../game/buildkit/underground';
 import { padClash } from '../game/buildkit/padRules';
+import { planPad } from './retainPlan';
 import { BLUEPRINTS, HOME_BEDS, isHome, totalBill } from './blueprints';
 import { blueprintOf } from './construction';
 import { stampGrade } from './slope';
@@ -136,11 +137,26 @@ const badPost = (q: SiteQuery, x: number, z: number): boolean => {
  * Pull the edges of a fence rect in (never past `core`) while posts along them would stand in water or on a cliff; mutates `rect`.
  * Returns how many bad posts remain on the outline (0: a dry line).
  */
+/** Does any sample of a graded pad stand on ground the site keeps clear (the road bed and its banks, the drive, the camp)? */
+function padOnBlocked(r0: Rect, blocked: (x: number, z: number) => boolean): boolean {
+  const m = 0.7, r = { x0: r0.x0 - m, z0: r0.z0 - m, x1: r0.x1 + m, z1: r0.z1 + m };   // (the pad a graded neighbor widens can reach this far past its own plan)
+  const nx = Math.min(24, Math.ceil((r.x1 - r.x0) / 0.25)), nz = Math.min(24, Math.ceil((r.z1 - r.z0) / 0.25));
+  for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) if (blocked(r.x0 + (r.x1 - r.x0) * i / nx, r.z0 + (r.z1 - r.z0) * j / nz)) return true;
+  return false;
+}
+
 export function fenceLineProblems(rect: Rect, core: Rect, q: SiteQuery): number {
   const badCount = (r: Rect): number => {
     let n = 0;
     for (let x = r.x0; x <= r.x1 + 1e-6; x += 0.25) { if (badPost(q, x, r.z0)) n++; if (badPost(q, x, r.z1)) n++; }
     for (let z = r.z0; z <= r.z1 + 1e-6; z += 0.25) { if (badPost(q, r.x1, z)) n++; if (badPost(q, r.x0, z)) n++; }
+    // a straight run does not span a gully: ground that dips more than 12 ft under the line between an edge's two ends is as bad as water (terrain sense, SPAN_DIP)
+    const dip = (ax: number, az: number, bx: number, bz: number): number => {
+      const L = Math.hypot(bx - ax, bz - az), k = Math.max(1, Math.ceil(L / 0.5)), ha = q.height(ax, az), hb = q.height(bx, bz);
+      let d = 0; for (let i = 1; i < k; i++) { const t = i / k; d = Math.max(d, ha + (hb - ha) * t - q.height(ax + (bx - ax) * t, az + (bz - az) * t)); }
+      return d;
+    };
+    for (const [ax, az, bx, bz] of [[r.x0, r.z0, r.x1, r.z0], [r.x0, r.z1, r.x1, r.z1], [r.x0, r.z0, r.x0, r.z1], [r.x1, r.z0, r.x1, r.z1]]) if (dip(ax, az, bx, bz) > 0.5) n += 4;
     return n;
   };
   let best = badCount(rect);
@@ -254,8 +270,10 @@ export function planStarter(s: GameState, o0: StarterOpts): StarterPlan {
     if (Math.hypot(dx, dz) > SITE_SEARCH_U || x < h.x0 + 4 || z < h.z0 + 4 || x > h.x1 - 4 || z > h.z1 - 4) continue;
     if (!o.query.owned(x, z) || G.wet(x, z) || o.query.blocked?.(x, z)) continue;
     if (standing.some(st => Math.hypot(st.x - x, st.z - z) > STARTER_REACH - 1)) continue;
-    if (G.slope(x, z) > 0.1 || homeProblem(G, h, x, z, y)) continue;
-    const sp = spurOf(G, y, x, z), sc = siteScore(readout(G, h, x, z), sp.lenU, sp.maxGrade);
+    if (G.slope(x, z) > 0.1) continue;
+    const rd = readout(G, h, x, z);
+    if (homeProblem(G, h, x, z, y, rd)) continue;
+    const sp = spurOf(G, y, x, z), sc = siteScore(rd, sp.lenU, sp.maxGrade);
     if (sc > floor) cands.push({ x, z, sc });
   }
   cands.sort((a, b) => b.sc - a.sc || a.x - b.x || a.z - b.z);
@@ -311,6 +329,8 @@ function planAt(s: GameState, o: StarterOpts, anchor: { x: number; z: number } |
         if (def.level !== 'underground' && def.maxSlope !== undefined && Math.max(Math.abs(site.height(fp.x1, fp.z0) - site.height(fp.x0, fp.z0)), Math.abs(site.height(fp.x1, fp.z1) - site.height(fp.x0, fp.z1))) / Math.max(1e-6, fp.x1 - fp.x0) > def.maxSlope + 1e-9 && !parseDomeKind(kind) && kind !== 'bunker_floorhatch') continue;   // (cheap: too steep on an edge; the kit's full test follows)
         if (siteProblem(def, x, z, rot, site, placed as never) !== null) continue;
         if (padClash(def, x, z, rot, site.height, placed as never)) continue;
+        // the graded pad reaches past the footprint: it must not be cut into the road's bank or the drive either
+        if (site.blocked) { if (def.level !== 'underground' && padOnBlocked(planPad(footprint(def, x, z, rot), site.height).rect, site.blocked)) continue; }
         const ex = extra ? extra(x, z) : 0;
         if (ex === null) continue;
         const sc = Math.abs(Math.hypot(x - c.x, z - c.z) - ideal) + gradeOver(site.height, fp) * slopeW + ex + Math.sin((x * 12.9898 + z * 78.233) + phase) * 0.15;

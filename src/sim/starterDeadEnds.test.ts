@@ -42,7 +42,8 @@ describe('starter compound dead ends', () => {
       const tag = `${seed}/${region}/${k}/${pools}`;
       plans++;
       // (a flat plain with eight ponds in the yard has no sound ground within reach: the proposal says so and lays nothing, it never builds on a flood plain or across water)
-      if (p.problem && pools > 0) { expect(p.problem, tag).toMatch(/also sound/); expect(p.pieces.every(x => x.later), tag).toBe(true); continue; }
+      // (with a house already on the land the same answer reads "no clear, level ground left by the house": the pieces the sound ground cannot take wait, none is laid illegally)
+      if (p.problem && pools > 0) { expect(p.problem, tag).toMatch(/also sound|clear, level ground left/); expect(p.pieces.every(x => x.later), tag).toBe(true); continue; }
       expect(p.problem, tag).toBeNull();
       expect(p.pieces.some(x => x.later && x.laterWhy && x.laterWhy !== NO_ROOM && !/to spare|left out/.test(x.laterWhy)), tag).toBe(false);
       // a pump (existing or planned) never ends up with no power source: when the room runs out the solar array is not the piece that is dropped

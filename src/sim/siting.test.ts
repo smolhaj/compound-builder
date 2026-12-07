@@ -48,17 +48,17 @@ describe('named siting rules', () => {
     expect(homeProblem(steep, HOME, 28, 30, { x: 20, z: 30 })).toBe('no_spur');
   });
   it('winter shade: a ridge close to the south shades solar; the north side of a ridge does not', () => {
-    const G = new Ground(flatQ((x, z) => (z > 38 && z < 44 ? 5 : 0)));
+    const G = new Ground(flatQ((_x, z) => (z > 38 && z < 44 ? 5 : 0)));
     expect(sunProblem(G, 42, 30, 35)).toBe('hill_shade');
     expect(sunProblem(G, 42, 30, 10)).toBeNull();
   });
   it('a north-facing slope is refused for sun pieces', () => {
-    const G = new Ground(flatQ((x, z) => z * 0.2));
+    const G = new Ground(flatQ((_x, z) => z * 0.2));
     expect(sunProblem(G, 42, 30, 30)).toBe('north_facing');
   });
   it('score: shelter from a rock face behind (north) and a flat pad beat open ground', () => {
     const open = new Ground(flatQ(() => 0));
-    const backed = new Ground(flatQ((x, z) => (z < 20 ? 4 : 0)));
+    const backed = new Ground(flatQ((_x, z) => (z < 20 ? 4 : 0)));
     const a = siteScore(readout(open, HOME, 30, 30), 5, 0), b = siteScore(readout(backed, HOME, 30, 28), 5, 0);
     expect(b).toBeGreaterThan(a);
   });
@@ -108,11 +108,11 @@ describe('hand placement asks the same physical rules', () => {
     expect(PROBLEM_TEXT.rockfall_zone).toMatch(/cliff/);
   });
   it('solar and a garden refuse a hill\'s winter shadow; a garden refuses a north-facing slope, solar does not mind it', () => {
-    const ridge = flatQ((x, z) => (z > 38 && z < 44 ? 5 : 0));
+    const ridge = flatQ((_x, z) => (z > 43 && z < 50 ? 5 : 0));   // (8 u south of the piece: far enough not to be a cliff over it, near enough to shade it)
     expect(siteProblem(solar, 30, 35, 0, ridge, [])).toBe('hill_shade');
     expect(siteProblem(garden, 30, 35, 0, ridge, [])).toBe('hill_shade');
     expect(siteProblem(solar, 30, 10, 0, ridge, [])).toBeNull();
-    const north = flatQ((x, z) => z * 0.1);
+    const north = flatQ((_x, z) => z * 0.1);
     expect(siteProblem(garden, 30, 30, 0, north, [])).toBe('north_facing');
     expect(siteProblem(solar, 30, 30, 0, north, [])).toBeNull();
   });

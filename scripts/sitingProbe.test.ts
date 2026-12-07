@@ -25,9 +25,9 @@ describe.runIf(on)('siting probe', () => {
         const G = new Ground(sc.query), yard = { x: sc.access.yard.x, z: sc.access.yard.z };
         const rec: Record<string, unknown> = { label: sc.label, camp: [sc.camp.x, sc.camp.z] };
         for (const mode of ['legacy', 'scored'] as const) {
-          const t0 = Date.now();
+          const t0 = process.cpuUsage().user / 1000;
           const p = planStarter(sc.g, { query: sc.query, geo, legacy: mode === 'legacy' });
-          const ms = Date.now() - t0;
+          const ms = Math.round(process.cpuUsage().user / 1000 - t0);   // CPU ms, not wall: the machine is shared
           const hp = p.pieces.find(x => x.key === 'home' && !x.later);
           if (!hp) { rec[mode] = { problem: p.problem ?? 'no home', ms, placed: p.pieces.filter(x => !x.later).length }; continue; }
           const r = readout(G, site.home, hp.x, hp.z), sp = spurOf(G, yard, hp.x, hp.z);
