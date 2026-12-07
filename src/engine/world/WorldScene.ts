@@ -591,7 +591,7 @@ export class WorldScene {
       this._hemiLight.color.lerp(tmp.setRGB(lum, lum, lum * 1.04), overcast * 0.7);
       this._hemiLight.intensity *= (1 - overcast * 0.12) * (1 - wx.storm * 0.35 * (1 - 0.7 * wn));
       if (wx.flash > 0.001) {
-        this._hemiLight.intensity += wx.flash * 2.6;
+        this._hemiLight.intensity += wx.flash * 1.7;
         this._hemiLight.color.lerp(tmp.setRGB(0.85, 0.9, 1.0), wx.flash * 0.8);
       }
     }
@@ -734,7 +734,8 @@ export class WorldScene {
     // (a thin dust, smoke or haze veils the horizon first; the zenith keeps its blue until the tint is strong: pulling it at once turned a blue noon into a lavender gray)
     pull(sky.zenith, 0.95 * zenithShare(amt)); pull(sky.horizonSun, 1); pull(sky.horizonAnti, 1); pull(sky.fog, 1);
     pull(sky.cloudLit, 0.9); pull(sky.cloudShade, 0.9);
-    const wash = this._collapse.wash;
+    // (a hot pale sky is a daytime look: by night it left a scorched world's midnight sky as bright as a dusk)
+    const wash = this._collapse.wash * (1 - this._phase.night);
     if (wash > 0.001 && !this._collapse.night) {
       // runaway heat: the sky is washed to a pale, hot white-yellow (the tint alone keeps each part's brightness, which reads as a dull olive grey)
       sky.zenith.lerp(tmp.setRGB(0.90, 0.84, 0.58), 0.7 * wash);
@@ -778,7 +779,7 @@ export class WorldScene {
       sky.horizonAnti.lerp(sky.fog, fogAmt * 0.8);
     }
     if (flash > 0.001) {
-      tmp.setRGB(0.6, 0.65, 0.8).multiplyScalar(flash);
+      tmp.setRGB(0.6, 0.65, 0.8).multiplyScalar(flash * 0.7);
       sky.zenith.add(tmp);
       sky.horizonSun.add(tmp);
       sky.horizonAnti.add(tmp);

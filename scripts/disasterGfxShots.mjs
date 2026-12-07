@@ -16,6 +16,8 @@ const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] :
 const port = Number(opt('--port', 5481)), outDir = resolve(opt('--out', '/tmp/claude-0/gfx/dis/after')), qual = opt('--q', 'high');
 const W = Number(opt('--w', 1280)), H = Number(opt('--h', 800));
 const scenes = opt('--scenes', 'bfire-night').split(',');
+// --variants "name=js;name=js": after a wildfire's first eye frame, run each js in the page (it gets `o`, the collapse-look object about to be set, to bend) and take an extra eye frame (for bisecting a look)
+const variants = opt('--variants', '').split('@@').filter(Boolean).map(v => { const i = v.indexOf('='); return [v.slice(0, i), v.slice(i + 1)]; });
 mkdirSync(outDir, { recursive: true });
 const vite = spawn('node', ['node_modules/vite/bin/vite.js', '--config', 'scripts/vite.shots.config.ts', '--port', String(port), '--strictPort'], { stdio: ['ignore', 'pipe', 'inherit'] });
 await new Promise((ok, fail) => { vite.stdout.on('data', d => { if (/localhost:\d+/.test(String(d).replace(/\x1b\[[0-9;]*m/g, ''))) ok(); }); vite.on('exit', c => fail(new Error('vite ' + c))); });
@@ -27,6 +29,7 @@ page.on('pageerror', e => console.error('PAGEERROR', e.message));
 const SC = {
   'bfire-day': ['bfire', 'clear', 226, 14], 'bfire-dusk': ['bfire', 'clear', 226, 19.6], 'bfire-night': ['bfire', 'clear', 226, 22],
   'ruin-night': ['ruin', 'clear', 226, 22],
+  'plain-dusk': ['plain', 'clear', 226, 19.6], 'plain-night': ['plain', 'clear', 226, 22], 'plain-night-storm': ['plain', 'storm', 160, 22],
   'flood-day': ['flood', 'rain', 100, 13], 'flood-dusk': ['flood', 'rain', 100, 19.4],
   'wildfire-day': ['wildfire', 'clear', 226, 15], 'wildfire-dusk': ['wildfire', 'clear', 226, 19.6], 'wildfire-night': ['wildfire', 'clear', 226, 22.5],
   'storm-night': ['storm', 'storm', 160, 22],
@@ -91,10 +94,10 @@ try {
     const setPose = js => page.evaluate(new Function('return (async () => {' + js + '})()'));
     const settle = async (n = 20) => { await page.waitForTimeout(n * 100); };
     await page.evaluate(() => { window.__cb.store.setState({ hudHidden: true }); });
-    if (kind === 'bfire' || kind === 'ruin') {
+    if (kind === 'bfire' || kind === 'ruin' || kind === 'plain') {
       await setPose(`const { world, cam } = window.__cb, h = window.__home.cabin; cam.target.set(h[0] + 3, world.groundAt(h[0], h[1]), h[1]); cam.radius = 26; cam.pitch = 0.7; cam.yaw = 0.5;`);
       await settle(25); await shot('aerial');
-      await setPose(`const cb = window.__cb, h = window.__home.cabin, gr = cb.world.groundAt; const x = h[0] + 3, z = h[1] + 11; cb.qa.pose = { x, y: gr(x, z) + 0.34, z, lx: h[0] + 3.5, ly: gr(h[0], h[1]) + 1.0, lz: h[1], fov: 62 };`);
+      await setPose(`const cb = window.__cb, h = window.__home.cabin, gr = cb.world.groundAt; const x = h[0] + 3, z = h[1] + 8; cb.qa.pose = { x, y: gr(x, z) + 0.34, z, lx: h[0] + 3.5, ly: gr(h[0], h[1]) + 1.0, lz: h[1], fov: 62 };`);
       await settle(10); await shot('eye');
       await setPose(`const cb = window.__cb, h = window.__home.cabin, gr = cb.world.groundAt; const x = h[0] + 1.5, z = h[1] + 5.2; cb.world.qaFigure?.(h[0] + 3, h[1] + 4.2); cb.qa.pose = { x, y: gr(x, z) + 0.3, z, lx: h[0] + 4, ly: gr(h[0], h[1]) + 0.8, lz: h[1], fov: 66 };`);
       await settle(10); await shot('close');
@@ -105,7 +108,7 @@ try {
       // the water's edge nearest the camp: a dry sample beside a wet one, the camera on the dry side facing across the water
       await setPose(`const cb = window.__cb, gr = cb.world.groundAt, Hh = cb.world.feltHost(), lvl = cb.feltWorld.flood.level, h = window.__home.cabin; let best = null;
         const wet = (x, z) => gr(x, z) - Hh.creekWaterY(x) < lvl - 0.05;
-        for (let x = 2; x < Hh.size - 2; x += 1.5) for (let z = 2; z < Hh.size - 2; z += 1.5) { if (wet(x, z) || !wet(x, z - 4)) continue; const d = Math.hypot(x - h[0], z - h[1]); if (!best || d < best.d) best = { x, z, d }; }
+        for (let x = 2; x < Hh.size - 2; x += 1.5) for (let z = 2; z < Hh.size - 2; z += 1.5) { if (wet(x, z) || !wet(x, z - 4)) continue; const d = Math.hypot(x - h[0], z - h[1]); if (d < 17) continue; if (!best || d < best.d) best = { x, z, d }; }
         window.__edge = best; window.__lvl = lvl; if (best) { const x = best.x, z = best.z + 1.2; cb.qa.pose = { x, y: gr(x, z) + 0.4, z, lx: x + 5, ly: Hh.creekWaterY(x) + lvl, lz: z - 14, fov: 66 }; }`);
       await settle(30); await shot('edge-eye');
       await setPose(`const cb = window.__cb, gr = cb.world.groundAt, Hh = cb.world.feltHost(), e = window.__edge; if (e) { const x = e.x - 6, z = e.z + 2; cb.world.qaFigure?.(x + 3, z - 0.5); cb.qa.pose = { x, y: gr(x, z) + 0.34, z, lx: x + 10, ly: Hh.creekWaterY(x) + window.__lvl - 0.1, lz: z - 9, fov: 62 }; }`);
@@ -117,18 +120,26 @@ try {
     } else if (kind === 'wildfire') {
       await setPose(`const cb = window.__cb, { collapseLook } = await import('/src/sim/collapseLook.ts'); const az = collapseLook(cb.game.getState().game).az.fire, gr = cb.world.groundAt, h = window.__home.cabin; const x = h[0] + 3, z = h[1] + 8; const dx = Math.sin(az), dz = Math.cos(az); cb.qa.pose = { x, y: gr(x, z) + 0.34, z, lx: x + dx * 30, ly: gr(x, z) + 1.6, lz: z + dz * 30, fov: 70 }; window.__az = az;`);
       await settle(30); await shot('eye');
+      for (const [vn, js] of variants) { await page.evaluate(([js]) => { const ws = window.__cb.ws; if (!ws.__orig) ws.__orig = ws.setCollapseLook.bind(ws); ws.setCollapseLook = l => { const o = { ...l }; new Function('o', js)(o); return ws.__orig(o); }; }, [js]); await settle(5); await shot('eye-' + vn); }
+      console.log('SKY', JSON.stringify(await page.evaluate(() => { const w = window.__cb.ws, c = w._collapse; return { night: w._phase?.night, tod: window.__cb.store.getState().timeOfDay, amt: c.amt, dim: c.dim, isNight: c.night, fire: c.fireGlow, nightLift: c.nightLift, cast: c.cast.toArray(), lift: w._aerialLift }; })));
       await setPose(`const cb = window.__cb, az = window.__az, gr = cb.world.groundAt, h = window.__home.cabin; const x = h[0] + 3 - Math.sin(az) * 8, z = h[1] + 4 - Math.cos(az) * 8; cb.qa.pose = { x, y: gr(x, z) + 0.34, z, lx: h[0] + 3 + Math.sin(az) * 30, ly: gr(x, z) + 1.2, lz: h[1] + 4 + Math.cos(az) * 30, fov: 64 };`);
       await settle(10); await shot('eye-home');
       await setPose(`const cb = window.__cb, az = window.__az; cb.qa.pose = null; const { world, cam } = cb, h = window.__home.cabin; cam.target.set(h[0] + Math.sin(az) * 10, world.groundAt(h[0], h[1]) + 1, h[1] + Math.cos(az) * 10); cam.radius = 45; cam.pitch = 0.4; cam.yaw = az + Math.PI;`);
       await settle(10); await shot('aerial');
     } else if (kind === 'storm') {
-      await setPose(`const cb = window.__cb, gr = cb.world.groundAt, h = window.__home.cabin; const x = h[0] + 3, z = h[1] + 11; cb.qa.pose = { x, y: gr(x, z) + 0.34, z, lx: h[0] + 3.5, ly: gr(h[0], h[1]) + 1.6, lz: h[1] - 4, fov: 70 };`);
+      await setPose(`const cb = window.__cb, gr = cb.world.groundAt, h = window.__home.cabin; const x = h[0] + 3, z = h[1] + 8; cb.qa.pose = { x, y: gr(x, z) + 0.34, z, lx: h[0] + 3.5, ly: gr(h[0], h[1]) + 1.6, lz: h[1] - 4, fov: 70 };`);
       await settle(15); await shot('calm');
-      await page.evaluate(() => { window.__cb.weather.qaStrike?.(); });
+      // the strike is held (qaHoldFlash) so the frame catches it, and the camera is turned toward the storm's azimuth, where the bolt falls
+      await setPose(`const cb = window.__cb, gr = cb.world.groundAt, h = window.__home.cabin, az = cb.weather.sim.stormAz; const x = h[0] + 3, z = h[1] + 8, dx = Math.cos(az), dz = Math.sin(az); cb.qa.pose = { x, y: gr(x, z) + 0.34, z, lx: x + dx * 30, ly: gr(x, z) + 3.5, lz: z + dz * 30, fov: 74 }; cb.weather.qaStrike(az, 0.9);`);   // (the sky's azimuth is (cos, sin), not the bearing's (sin, cos))
       await shot('flash');
-      await page.evaluate(() => { window.__cb.weather.qaStrike?.(); });
+      await page.evaluate(() => { window.__cb.weather.qaHoldFlash = 0.45; });
+      await shot('flash-half');
+      await page.evaluate(() => { window.__cb.weather.qaHoldFlash = 0; });
+      await settle(8); await shot('after');
+      await page.evaluate(() => { window.__cb.weather.qaStrike?.(undefined, 0.9); });
       await setPose(`const cb = window.__cb; cb.qa.pose = null; const { world, cam } = cb, h = window.__home.cabin; cam.target.set(h[0] + 3, world.groundAt(h[0], h[1]), h[1]); cam.radius = 26; cam.pitch = 0.6; cam.yaw = 0.5;`);
       await shot('flash-aerial');
+      await page.evaluate(() => { window.__cb.weather.qaHoldFlash = 0; });
     }
   }
 } catch (e) { console.error('ERR', e.message); }
