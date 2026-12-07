@@ -799,6 +799,30 @@ for (const [k, fx, fz, ex, ez, lx, lz] of [['schoolroom', 0.2, 1.4, 1.2, 2.6, 0,
 }
 
 
+/** The comfort pieces (docs/DECISIONS.md 2026-12-06): a fire pit, a play area and a porch against the cabin, finished; eye level with a person and from above, day and night (the fire is lit by the evening). */
+const comfortSet = compound + `{ if (!window.__comfort) { window.__comfort = true;
+  const G = cb.game, c = cb.world.camp, B = window.__b;
+  const cab = B.timber_cabin, lh = B.log_house;
+  const put = (key, kind, x, z, rot = 0, rad = 3) => { const sp = cb.tool.findSpot(kind, x, z, rot, rad); if (!sp) { console.error('no spot', key); return null; } G.getState().plan(kind, sp[0], sp[1], rot); const st = G.getState().game.structures.at(-1); B[key] = st; return st; };
+  for (const [rot, dx, dz] of [[2, 0, -1.3], [1, 1.05, 0], [3, -1.05, 0], [0, 0, 1.4]]) if (put('porch', 'porch', cab.x + dx, cab.z + dz, rot, 1.5)) break;   // against a wall of the cabin
+  put('fire_pit', 'fire_pit', lh.x - 3.2, lh.z + 5.5, 0, 4);
+  put('play_area', 'play_area', lh.x + 10, lh.z + 12, 0, 5);
+  G.setState(s => { const g = structuredClone(s.game);
+    for (const st of g.structures) { st.stage = 5; st.done = 0; st.supplied = true; st.finishedAt = g.clock.t - 3000; }
+    return { game: g }; });
+} }`;
+const porchEye = `{ const b = window.__b.porch, W = cb.world; if (b) { const e = W.localToWorld(b.id, 1.2, 0, 3.0), l = W.localToWorld(b.id, 0, 0.1, 0.1), p = W.localToWorld(b.id, 0.5, 0, 1.6), f = W._root.children.find(o => o.userData.type === 'scale_figure'); cb.cam.placeEye(e.x, e.z, l.x, l.z, 0.26); if (f) f.position.set(p.x, W.parcel.height(p.x, p.z), p.z); } }`;
+SETS.comfort = [
+  { name: 'comfort-aerial-day', time: 14, season: 'summer', setup: comfortSet + "{ const b = window.__b.fire_pit; cb.cam.target.set(b.x + 2.5, 0, b.z - 3); cb.cam.radius = 22; cb.cam.pitch = 0.95; cb.cam.yaw = 0.3; }", cam: D, frames: 8 },
+  { name: 'comfort-aerial-night', time: 21.5, season: 'summer', setup: comfortSet + "{ const b = window.__b.fire_pit; cb.cam.target.set(b.x + 2.5, 0, b.z - 3); cb.cam.radius = 22; cb.cam.pitch = 0.95; cb.cam.yaw = 0.3; }", cam: D, frames: 12 },
+];
+for (const [k, fx, fz, ex, ez, lx, lz, r] of [['fire_pit', 0.55, 0.45, 1.3, 2.3, 0, 0, 3.2], ['play_area', 0.5, 1.2, 0.9, 2.3, 0, 0, 6], ['porch', 0.6, -1.0, 1.4, -3.4, 0, 0, 6]]) {
+  for (const [tag, time] of [['day', 14], ['night', 21.5]]) {
+    SETS.comfort.push({ name: `${k}-eye-level-person-${tag}`, time, season: 'summer', setup: comfortSet + (k === 'porch' ? porchEye : figureAt(k, fx, fz) + eyeNear(k, ex, ez, lx, lz, 0.26)), cam: D, frames: tag === 'night' ? 12 : 8 });
+    SETS.comfort.push({ name: `${k}-from-above-${tag}`, time, season: 'summer', setup: comfortSet + farmAt(k, r, 0.9, 0.5), cam: D, frames: tag === 'night' ? 12 : 8 });
+  }
+}
+
 /** Farm & kitchen part 2: the apiary, the sugar shack with its bush, and the barnyard with a cow, goats and pigs. */
 const herdSet = compound + `{ if (!window.__herd) { window.__herd = true;
   const G = cb.game, c = cb.world.camp, B = window.__b;

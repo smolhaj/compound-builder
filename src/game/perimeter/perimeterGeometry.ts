@@ -1173,7 +1173,8 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
     const geo = mergeGeometries(list);
     list.forEach(x => x.dispose());
     if (!geo) continue;
-    const mesh = new THREE.Mesh(compactGeometry(geo), kitMaterial(m));
+    const kmat = kitMaterial(m);
+    const mesh = new THREE.Mesh(compactGeometry(geo, kmat), kmat);
     mesh.castShadow = m !== 'wire_mesh';
     mesh.receiveShadow = true;
     group.add(mesh);
