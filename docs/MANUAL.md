@@ -378,7 +378,7 @@ Letters open panels only in the Diorama camera and not while a tool is armed or 
 ### Settings and saving
 
 - **Menu (the button at the right end of the top bar):** Compound board, Field Guide, Shop and money, New game, a Save block (Save now, when the game last saved, **Save / Load slots**, Export and Import), and the settings **Layout** (the new layout or Classic; Alt+L switches), **UI size** (a slider that scales the bars and the drawer). Settings are remembered on this device.
-- **View box:** weather look, graphics quality, the **Diorama look** (a tilt-shift blur at the top and bottom of the picture; High graphics only), the frame-rate cap (60, 30 or none), an **FPS** readout with frame time and draw calls, and the **Hit cinematic** switch (plays or skips the short film when a disaster hits; any key or click also skips it).
+- **View box:** weather look, graphics quality, the **Diorama look** (a tilt-shift blur at the top and bottom of the picture; High graphics only), the frame-rate cap (60, 30 or none), the render resolution (Auto, 1x, 1.5x or native; Auto keeps a Retina screen cool and native is the sharpest), an **FPS** readout with frame time and draw calls, and the **Hit cinematic** switch (plays or skips the short film when a disaster hits; any key or click also skips it).
 - **Colors (View box):** **Colors: color-blind safe** swaps the red, amber and green status colors for light blue, yellow and orange, which stay apart under red-green and blue-yellow color blindness. It changes the status chips and warnings, the Lanes and Fire overlays (their legends change wording to match) and the raid status dots, where wounded and down also get their own shapes. The standard colors are the default; the choice is remembered on this device.
 - **Raid scenes:** **Raid blood** can be set to left out (Restrained): the fall and the grief stay. **Raid names** puts each defender's first name over their head, and **status dots** add a small mark beside it (green fine, amber wounded, red down, cross dead, gray held).
 - **Show every tab:** early on the panels appear as they become useful; the small "show all tabs" button in Classic layout reveals them all at once.
@@ -413,9 +413,9 @@ The bottom bar also has building views (Walls, Cutaway, X-ray), Underground, and
 <!-- gen:quality -->
 | Quality | What it does |
 | --- | --- |
-| Low | No shadows or post-processing. The cheapest look, for weak or software-rendered graphics. |
-| Medium | Soft shadows. The game starts here on most devices. |
-| High | Adds ambient occlusion and a sharper pixel ratio. You turn it on yourself; the game never starts on it alone. |
+| Low | No shadows or post-processing. The cheapest look. The game starts here on laptops with integrated graphics and on software-rendered graphics. |
+| Medium | Soft shadows. The game starts here on strong devices. |
+| High | Adds ambient occlusion and a sharper pixel ratio. You turn it on yourself; the game never starts on it alone, and it keeps whatever you choose. |
 <!-- /gen:quality -->
 
 If the frame rate stays low, the game steps down one tier by itself. It never steps back up; you do that.
