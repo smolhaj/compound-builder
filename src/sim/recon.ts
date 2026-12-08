@@ -11,11 +11,13 @@ import { clarity, roadRisk } from './rumors';
 import { forewarned } from './radio';
 import { HOSTILE, WAVE, lullOf, nextWaveDay, thinOf } from './waves';
 
-export const SWEEP = { WINDOW: 3, BASE: 6, CAP: 14, DAYS_UP: 3, FATIGUE: 18 } as const;
+export const SWEEP = { WINDOW: 3, BASE: 6, CAP: 14, DAYS_UP: 3, FATIGUE: 18, /** Days between sweeps: the road needs a few days to change. */ COOLDOWN: 3 } as const;
 
 export function sweepProblem(s: GameState, pid: string): string | null {
   if (!s.disaster.kind || s.clock.t < s.disaster.hitAt) return 'nothing out there to look for yet';
   if (s.radio?.sweep || s.radio?.scout) return 'someone is already out';
+  const wait = (s.radio?.lastSweep ?? -99) + SWEEP.COOLDOWN - dayIndex(s.clock.t);
+  if (wait > 0) return `the road has not changed since the last walk: wait ${wait} more day${wait === 1 ? '' : 's'}`;
   const p = s.people.find(x => x.id === pid);
   if (!p || p.age < 16 || !canGo(s, p)) return 'they can\'t go';
   return null;
@@ -25,7 +27,7 @@ export function sendSweep(s: GameState, pid: string): string | null {
   const why = sweepProblem(s, pid);
   if (why) return why;
   const st = (s.radio ??= { warnedUntil: -1, bonus: 0, truths: 0, rumors: 0 });
-  st.sweep = { pid, back: dayIndex(s.clock.t) + 1 };
+  st.sweep = { pid, back: dayIndex(s.clock.t) + 1 }; st.lastSweep = dayIndex(s.clock.t);
   const ps = s.personState.find(x => x.id === pid);
   if (ps) { ps.task = 'away'; ps.target = null; }
   log(s, `${s.people.find(x => x.id === pid)!.first} set out to walk the road and see what is on it.`);

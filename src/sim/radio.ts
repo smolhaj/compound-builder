@@ -47,6 +47,8 @@ export interface RadioState {
   ledger?: Record<string, { ok: number; bad: number }>;
   /** Someone out walking the road on their own, back on `back` (sim/recon.ts). */
   sweep?: { pid: string; back: number };
+  /** The day the last sweep set out (a few days must pass before the next). */
+  lastSweep?: number;
 }
 
 export type RumorKind = 'raiders' | 'service' | 'relief' | 'city' | 'checkpoint' | 'poison' | 'travelers';

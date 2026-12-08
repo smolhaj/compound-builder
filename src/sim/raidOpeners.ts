@@ -63,7 +63,9 @@ export function workerAmbush(workers: ReadonlyArray<{ id: string; kid: boolean; 
   const out: Array<{ id: string; fate: AmbushFate }> = [];
   let taken = 0;
   for (const w of workers.slice(0, 3)) {
-    if (r() < Math.min(0.9, 0.1 + c.detection / 100 * 0.8 - (c.night ? 0.1 : 0) + (c.signal ?? 0))) { out.push({ id: w.id, fate: 'ran' }); continue; }
+    // the signal (sim/signals.ts) is added after the clamp and only when one is set, so with none the odds are exactly what they were
+    const base = Math.min(0.85, 0.1 + c.detection / 100 * 0.8 - (c.night ? 0.1 : 0));
+    if (r() < (c.signal ? Math.min(0.95, base + c.signal) : base)) { out.push({ id: w.id, fate: 'ran' }); continue; }
     const u = r(), adult = !w.kid && w.age >= 16 && w.age <= 55;
     if (c.hostile && adult && taken < 1 && u < 0.3) { taken++; out.push({ id: w.id, fate: 'taken' }); }
     else if (c.hostile && u < 0.5) out.push({ id: w.id, fate: 'killed' });

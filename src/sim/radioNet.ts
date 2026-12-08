@@ -8,10 +8,10 @@ import { hourOf } from './state';
 import { mulberry32 } from './rng';
 
 export type NetMode = 'listen' | 'brief' | 'net';
-export const NET: Record<NetMode, { label: string; hear: number; truth: number; points: number; hint: string }> = {
-  listen: { label: 'Listen only', hear: 0, truth: 0, points: 0, hint: 'Nobody can tell the set is there. Hears what comes.' },
-  brief: { label: 'Check in', hear: 0.08, truth: 0.05, points: 0.8, hint: 'A short call each evening. A little more news; a little risk of being found.' },
-  net: { label: 'Open net', hear: 0.18, truth: 0.1, points: 3, hint: 'Ask around. The most and truest news, and a signal a crew can follow.' },
+export const NET: Record<NetMode, { label: string; hear: number; truth: number; points: number; /** Chance in a day, with the law gone, that a voice on the net asks who is transmitting (about every 2 weeks checking in, every 5 days on the open net). */ voice: number; hint: string }> = {
+  listen: { label: 'Listen only', hear: 0, truth: 0, points: 0, voice: 0, hint: 'Nobody can tell the set is there. Hears what comes.' },
+  brief: { label: 'Check in', hear: 0.08, truth: 0.05, points: 0.8, voice: 1 / 14, hint: 'A short call each evening. A little more news; a little risk of being found.' },
+  net: { label: 'Open net', hear: 0.18, truth: 0.1, points: 3, voice: 0.2, hint: 'Ask around. The most and truest news, and a signal a crew can follow.' },
 };
 
 /** Added to a ham set's day-to-day reception. */
@@ -32,11 +32,11 @@ export function setNetMode(s: GameState, m: NetMode, ham: boolean): string | nul
   return null;
 }
 
-/** A low daily chance, seeded, while talking on the air with the law gone: a voice asks who is on the frequency (the lesson that the set can be heard). */
+/** A voice on the net asks who is transmitting (the lesson that the set can be heard): a seeded chance each day, about weekly on the open net and every couple of weeks checking in, rarer while the law still works. Run once a day, so it ignores the hour. */
 export function netDay(s: GameState, ham: boolean): string[] {
-  const p = netPoints(s, ham);
-  if (p < 0.8) return [];
-  const day = Math.floor(s.clock.t);
-  const r = mulberry32(s.seed * 3137 + day * 11 + 7)();
-  return r < Math.min(0.25, p / 14) ? ['A voice on the net asked who was transmitting from this valley. Somebody out there is listening for the same thing you are.'] : [];
+  const m = s.radio?.net ?? 'listen';
+  if (!ham || m === 'listen' || !s.disaster.kind || s.clock.t < s.disaster.hitAt) return [];
+  const lawless = 1 - (s.disaster.tracks.law ?? 1);
+  const r = mulberry32(s.seed * 3137 + Math.floor(s.clock.t) * 11 + 7)();
+  return r < NET[m].voice * (0.3 + 0.7 * lawless) ? ['A voice on the net asked who was transmitting from this valley. Somebody out there is listening for the same thing you are.'] : [];
 }

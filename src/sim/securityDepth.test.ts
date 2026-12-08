@@ -8,6 +8,7 @@ import { sendSweep, sweepDay, sweepProblem } from './recon';
 import { workerAmbush } from './raidOpeners';
 import { exposureParts } from './opsec';
 import { newCourses } from './courses';
+import { step } from './engine';
 import { sendScout, scoutDay } from './rumors';
 
 function hit(seed: number): GameState {
@@ -48,9 +49,12 @@ describe('net discipline', () => {
     expect(netPoints(g, true)).toBeGreaterThan(brief);
     const peace = newGame(3); ham(peace); setNetMode(peace, 'net', true);
     expect(netPoints(peace, true)).toBe(0);
-    let n = 0;
-    for (let i = 0; i < 60; i++) { g.clock.t += 1; n += netDay(g, true).length; }
-    expect(n).toBeGreaterThan(2); expect(n).toBeLessThan(40);
+    const count = (m: 'brief' | 'net', law: number) => { const x = hit(3); ham(x); x.disaster.tracks.law = law; setNetMode(x, m, true); let n = 0; for (let i = 0; i < 400; i++) { x.clock.t += 1; n += netDay(x, true).length; } return n; };
+    const open = count('net', 0.1), check = count('brief', 0.1), calm = count('net', 1);
+    expect(open).toBeGreaterThan(40); expect(open).toBeLessThan(120);   // about weekly: 400 days / 5 x 0.9
+    expect(check).toBeGreaterThan(8); expect(check).toBeLessThan(45);   // every couple of weeks
+    expect(calm).toBeLessThan(open);
+    g.clock.t = Math.floor(g.clock.t) + 0.5;   // the hour of the day does not change the odds
     expect(netDay(g, false)).toHaveLength(0);
   });
 });
@@ -152,5 +156,37 @@ describe('road sweep', () => {
     const g = hit(9); const p = adult(g); const ps = g.personState.find(x => x.id === p.id)!; ps.fatigue = 0;
     run(g);
     expect(ps.fatigue).toBeGreaterThanOrEqual(18);
+  });
+});
+
+describe('with nothing chosen, nothing changes', () => {
+  // the formula as it was before signals existed
+  const old = (d: number, night: boolean) => Math.min(0.85, 0.1 + d / 100 * 0.8 - (night ? 0.1 : 0));
+  it('workerAmbush with no signal is exactly the old odds, at every detection', () => {
+    const w = [{ id: 'a', kid: false, age: 30 }, { id: 'b', kid: true, age: 14 }, { id: 'c', kid: false, age: 40 }];
+    for (const d of [0, 30, 70, 100]) for (const night of [false, true]) for (let seed = 1; seed < 60; seed++) {
+      const mk = () => { let x = seed * 7919 + d; return () => { x = (x * 1103515245 + 12345) & 0x7fffffff; return x / 0x7fffffff; }; };
+      const r1 = mk(), r2 = mk();
+      const got = workerAmbush(w, { detection: d, hostile: true, night }, mk());
+      // replay the old rule with the same random stream
+      const want: Array<string> = [];
+      for (const x of w) { if (r1() < old(d, night)) { want.push('ran'); continue; } const u = r1(); const adult = !x.kid && x.age >= 16 && x.age <= 55; want.push(adult && want.filter(f => f === 'taken').length < 1 && u < 0.3 ? 'taken' : u < 0.5 ? 'killed' : 'hurt'); void r2; }
+      expect(got.map(f => f.fate === 'ran' ? 'ran' : 'x')).toEqual(want.map(f => f === 'ran' ? 'ran' : 'x'));
+    }
+  });
+  it('a default game never grows the new fields or the new exposure over a month of days, in every difficulty', () => {
+    for (const diff of ['cozy', 'standard', 'hardcore'] as const) {
+      const g = newGame(11, 105, 2027, { difficulty: diff, kind: 'lawless' });
+      step(g, 30);
+      expect(g.radio?.net).toBeUndefined(); expect(g.radio?.ledger).toBeUndefined(); expect(g.radio?.sweep).toBeUndefined(); expect(g.security?.signal).toBeUndefined();
+      expect(exposureParts(g).transmit).toBe(0);
+    }
+  });
+  it('the road can only be walked every few days', () => {
+    const g = hit(12); const p = g.people.find(x => x.age >= 16)!; p.skills.hunter = 10;
+    expect(sendSweep(g, p.id)).toBeNull(); g.clock.t += 1.5; sweepDay(g);
+    expect(sweepProblem(g, p.id)).toMatch(/wait/);
+    g.clock.t += 3;
+    expect(sweepProblem(g, p.id)).toBeNull();
   });
 });
