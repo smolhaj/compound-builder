@@ -27,8 +27,8 @@ export const REST_ORDER = { fore: [0, 0.3], foreLow: [0.12, 0.5], hind: [0.25, 0
 /** Cattle, sheep, goats and pigs lie sternal: the knees and hocks fold, the feet tuck in under the body. */
 export const REST_HOOFED: RestCfg = { fore: [-0.95, 2.05, -0.55, 0.2], hind: [1.05, -2.05, 1.35, 0.15], neck: 0.18, head: 0.05 };
 
-/** The goat's cannon bones are long and its joints sit differently from the sheep's: the sheep's angles left the forelegs reaching ahead and the hind legs trailing, so the body hovered at standing height. Found by a grid search that seats the hoof tips at belly height under the barrel (fore hoof z 0.22, hind z -0.29, in goat metres). */
-export const REST_GOAT: RestCfg = { fore: [0.2, 1.8, -3, 0.2], hind: [0.7, -1.8, 1.2, 0.2], neck: 0.18, head: 0.05 };
+/** The goat's cannon bones are long and its joints sit differently from the sheep's: the sheep's angles left the forelegs reaching ahead and the hind legs trailing, so the body hovered at standing height. Found by a grid search (no leg part below the belly line, hoof tips under the barrel: fore hoof z 0.20, hind z -0.25, in goat metres); `seatBelly` drops the body to the barrel, not to the lowest knee. */
+export const REST_GOAT: RestCfg = { fore: [0, 2, -3, 0.3], hind: [0.9, -1.8, 1, 0.6], neck: 0.18, head: 0.05, seatBelly: true };
 
 /** Cattle fold the forearm forward along the ground (knees down) so the hooves do not hang below the brisket. */
 export const REST_CATTLE: RestCfg = { fore: [-0.9, 2.5, 0.15, 0.2], hind: [1.05, -2.05, 1.35, 0.15], neck: 0.18, head: 0.05, sink: 0.12 };
