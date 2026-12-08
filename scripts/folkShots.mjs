@@ -29,7 +29,7 @@ try {
       const g = structuredClone(G.getState().game);
       g.stock.canned = 30; g.stock.firewood = 20;
       g.clock.t = Math.floor(g.disaster.hitAt) + 100.5;
-      g.gate.pending = null; g.gate.seasonal = { next: 1e9, chains: [{ id, due: Math.floor(g.clock.t), mood, nid: g.neighbors[0].id, who: 'Dale' }], seen: {} };
+      g.gate.pending = null; g.gate.seasonal = { next: 1e9, chains: [{ id, due: Math.floor(g.clock.t), mood, nid: g.neighbors[0].id }], seen: {} };
       const e = m.seasonalDay(g, Math.floor(g.clock.t) + 1); g.gate.pending = e;
       G.setState({ game: g });
       G.getState().setSpeed?.(0);

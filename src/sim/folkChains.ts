@@ -79,10 +79,13 @@ interface FolkDef {
   /** A rolled kind: the calendar window, the weight, the regions that see more or less of it, and whether a neighbor must be home. */
   roll?: { days: [number, number]; w: number; regions?: Partial<Record<RegionId, number>>; neighbor?: boolean };
   make: (c: Ctx) => FolkCardDef;
+  /** Where a stranger's name comes from at the first beat (default: a man's first name). */
+  names?: 'women' | 'surnames';
 }
 
 // ── small helpers ───────────────────────────────────────────────────────
 
+const poss = (n: string) => (/s$/.test(n) ? `${n}'` : `${n}'s`);
 const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
 const pick = <T,>(r: () => number, a: readonly T[]): T => a[Math.floor(r() * a.length)];
 const goods = (what: Partial<Stock>): string => (Object.entries(what) as Array<[string, number]>).filter(([, n]) => n > 0).map(([k, n]) => `${n} ${k.replace(/_/g, ' ')}`).join(', ');
@@ -106,7 +109,8 @@ export function costText(o: FolkOpt): string {
   if (f.give) gets.push(goods(f.give));
   if ((f.money ?? 0) > 0) gets.push(`$${f.money}`);
   if (f.work) gets.push(`about ${f.work} hours of work`);
-  const t = `Costs ${costs.filter(Boolean).join(', ') || 'nothing'}.${gets.filter(Boolean).length ? ` Gets ${gets.filter(Boolean).join(', ')}.` : ''}`;
+  const lost = f.lost ? ` Lost either way: ${goods(f.lost)}.` : '';
+  const t = `Costs ${costs.filter(Boolean).join(', ') || 'nothing'}.${gets.filter(Boolean).length ? ` Gets ${gets.filter(Boolean).join(', ')}.` : ''}${lost}`;
   return o.note ? `${t} ${o.note}` : t;
 }
 
@@ -170,12 +174,13 @@ const DEFS: Record<FolkId, FolkDef> = {
 
   // 2. a family camped at the lane ---------------------------------------
   camp_ask: {
+    names: 'surnames',
     roll: { days: [90, 320], w: 0.8, regions: { desert: 0.6, rust_belt: 1.2 } },
-    make: ({ who, r }) => {
-      const name = `the ${pick(r, SURNAMES)}s`;
+    make: ({ who }) => {
+      const name = `the ${who}s`;
       return {
         title: 'A car at the end of the lane', kicker: 'Looking for a place to park', size: 6,
-        dossier: [`A sedan with a roof rack and six people in and around it. ${cap(who === 'The family' ? name : who)} say they are waiting on word from relatives two counties over and have nowhere to wait. The mother asks if they can park on the back corner for a few days.`, 'They have a camp stove and a cooler. Nobody is asking for money.'],
+        dossier: [`A sedan with a roof rack and six people in and around it. ${cap(name)} say they are waiting on word from relatives two counties over and have nowhere to wait. The mother asks if they can park on the back corner for a few days.`, 'They have a camp stove and a cooler. Nobody is asking for money.'],
         opts: [
           opt('Let them park by the pond', { take: { canned: 3 }, work: 12, hum: 2, chain: { id: 'camp_after', min: 20, max: 35, mood: 'good' } }, 'A corner of the back forty', `They haul water from the pond and stack the downed limbs by the road. Two evenings the mother sits on your fence and talks to whoever comes out.`, 'good'),
           opt('A night, a hot meal and directions', { take: { canned: 3, firewood: 1 }, hum: 1, rumor: ['The father', 0.6] }, 'A night and a map', `You draw the county roads on a paper bag and mark the bridge that is out. They leave before it is light.`, 'mixed'),
@@ -207,6 +212,7 @@ const DEFS: Record<FolkId, FolkDef> = {
 
   // 3. a sick traveler ----------------------------------------------------
   sick_ask: {
+    names: 'women',
     roll: { days: [270, 424], w: 1 },
     make: ({ who, r }) => {
       const place = pick(r, ['Dunmore', 'Fallon', 'the next county', 'her sister in town']);
@@ -234,7 +240,7 @@ const DEFS: Record<FolkId, FolkDef> = {
       ],
     } : {
       title: 'A death down the road', kicker: 'Word from the mail carrier', nid, size: 1,
-      dossier: [`The mail carrier says a woman died in ${nb}'s barn three nights after she left your place. They found her in the hay. She had not eaten.`, `${cap(nb)} are burying her on their land, and they are short a few boards for the box.`],
+      dossier: [`The mail carrier says a woman died in ${poss(nb)} barn three nights after she left your place. They found her in the hay. She had not eaten.`, `${cap(nb)} are burying her on their land, and they are short a few boards for the box.`],
       opts: [
         opt('Take boards and help bury her', { take: { lumber: 2, hardware: 1 }, nd: 5, fav: 40, hum: 3 }, 'A grave on the hill', `Four of you carry her up. Nobody knows her last name. ${cap(nb)} say the words and you stand with your hats off.`, 'mixed'),
         opt('Send the boards and stay home', { take: { lumber: 2 }, nd: 2, hum: 1 }, 'Boards only', `You drop them at the end of their lane. A hand lifts from the porch, and that is all.`, 'mixed'),
@@ -311,8 +317,8 @@ const DEFS: Record<FolkId, FolkDef> = {
   barnfire_seen: {
     roll: { days: [170, 330], w: 0.8, neighbor: true, regions: { plains: 1.3, upper_midwest: 1.3, new_england: 1.2, desert: 0.4 } },
     make: ({ nb, nid }) => ({
-      title: `Smoke over ${nb}'s hill`, kicker: 'A barn on fire', nid, size: 4,
-      dossier: [`Black smoke from the foot of the ridge, where ${nb}' barn stands. A truck is coming down their drive with the horn going. The hay is in.`, 'From the porch you can see men with buckets. The wind is toward their house.'],
+      title: `Smoke over ${poss(nb)} hill`, kicker: 'A barn on fire', nid, size: 4,
+      dossier: [`Black smoke from the foot of the ridge, where ${poss(nb)} barn stands. A truck is coming down their drive with the horn going. The hay is in.`, 'From the porch you can see men with buckets. The wind is toward their house.'],
       opts: [
         opt('Run over with every bucket and the truck', { take: { fuel: 1 }, nd: 10, fav: 120, hum: 3, hurt: 0.1, chain: { id: 'barnfire_after', min: 14, max: 30, mood: 'good' }, note: 'A small chance someone gets burned.' }, 'The line of buckets', `Eleven people in a line from the stock tank to the door. The barn goes, but the house and the machine shed do not.`, 'good'),
         opt('Send two with the water tank and stay home', { take: { fuel: 1 }, nd: 5, fav: 50, chain: { id: 'barnfire_after', min: 14, max: 30, mood: 'good' } }, 'Water by truck', `The tank holds three hundred gallons. They put it on the shed roof and hold the fire off the house.`, 'good'),
@@ -446,6 +452,7 @@ const DEFS: Record<FolkId, FolkDef> = {
 
   // 10. a lay preacher ------------------------------------------------------------------
   preacher_ask: {
+    names: 'surnames',
     roll: { days: [90, 330], w: 0.8, regions: { appalachia: 1.4, ozarks: 1.4, hill_country: 1.3, new_england: 0.6, pnw: 0.5 } },
     make: ({ who }) => ({
       title: 'A preacher with a tent roll', kicker: 'A Sunday meeting', foot: true, size: 1,
@@ -459,9 +466,9 @@ const DEFS: Record<FolkId, FolkDef> = {
     }),
   },
   preacher_back: {
-    make: ({ who }) => ({
+    make: () => ({
       title: 'The preacher, with a request', kicker: 'A wedding', size: 4,
-      dossier: [`The preacher is back with a young couple, shy and holding hands. Their church burned in the spring, and they wonder if the wedding could be here, with the same neighbors who came before.`, `They have a cake from the Dollar General, and not much else. ${who === 'The family' ? 'He' : who} says it is what he asked the Lord for.`],
+      dossier: [`The preacher is back with a young couple, shy and holding hands. Their church burned in the spring, and they wonder if the wedding could be here, with the same neighbors who came before.`, `They have a cake from the Dollar General, and not much else. The preacher says it is what he asked the Lord for.`],
       opts: [
         opt('Host the wedding with a dish for fifty', { take: { canned: 8, fresh: 6 }, morale: 8, all: 4, hum: 3 }, 'A wedding in the yard', 'The bride wears her mother\'s dress. Somebody brings a fiddle. The neighbors dance on the grass until the stars are out.', 'good'),
         opt('A small ceremony, family only', { take: { canned: 3 }, morale: 4, all: 2, hum: 1 }, 'A small wedding', 'Six people in the front room. The couple leave by lantern, and the cake is eaten the next day.', 'good'),
@@ -473,6 +480,7 @@ const DEFS: Record<FolkId, FolkDef> = {
 
   // 11. an itinerant doctor -------------------------------------------------------------------
   doctor_ask: {
+    names: 'surnames',
     roll: { days: [60, 330], w: 0.8, regions: { desert: 0.6 } },
     make: ({ who }) => ({
       title: 'A station wagon with a hand-lettered sign', kicker: 'Home visits, barter', size: 1,
@@ -541,7 +549,7 @@ export function buildFolk(s: GameState, id: FolkId, day: number, enc: Pick<Chain
   const def = DEFS[id];
   if (!nid && def.roll?.neighbor) { const hn = homeNb(s); if (hn.length) nid = hn[Math.floor(r() * hn.length)].id; }
   // a stranger's name is drawn once, at the first beat, and carried by the chain
-  if (!who && !nid) who = pick(r, MEN);
+  if (!who && !nid) who = pick(r, def.names === 'women' ? WOMEN : def.names === 'surnames' ? SURNAMES : MEN);
   if (id === 'child_lost' && !nid && !who) who = 'The family';
   const ctx = ctxOf(s, { nid, who, mood: enc.mood }, r);
   const card = def.make(ctx);
