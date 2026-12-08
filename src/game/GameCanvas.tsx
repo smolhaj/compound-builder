@@ -565,7 +565,7 @@ export function GameCanvas() {
       raf = requestAnimationFrame(frame);
       // frame-rate cap (60 by default): a 120 Hz display would otherwise do the whole frame twice as often
       // laptop-safe throttles: a visible but unfocused window draws at BLURRED_FPS; a paused clock (no camera input) at most PAUSED_FPS
-      let capFps = useWorldStore.getState().frameCap;
+      let capFps: number = useWorldStore.getState().frameCap;
       if (!lowRender.on) {
         if (typeof document.hasFocus === 'function' && !document.hasFocus()) capFps = capFps > 0 ? Math.min(capFps, BLURRED_FPS) : BLURRED_FPS;
         else if (useGameStore.getState().game.clock.speed === 0 && !player.active && now - lastInput > 1500) capFps = capFps > 0 ? Math.min(capFps, PAUSED_FPS) : PAUSED_FPS;
