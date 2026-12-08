@@ -77,10 +77,12 @@ function GuideCard({ scale }: { scale: number }) {
   const hasHome = useGameStore(g => g.game.structures.reduce((n, x) => n + (isHome(x.kind) ? HOME_BEDS[x.kind] ?? 0 : 0), 0) >= g.game.people.length), foodDays = useGameStore(g => daysOfFood(g.game)), running = useGameStore(g => g.game.clock.speed > 0);
   // the steps are done by doing them: a home staked, the supplies panel opened (or plenty of food), the clock started
   const openedSupplies = useGuideStore(g => g.openedSupplies);
-  const i = openingStep({ hasHome, openedSupplies, foodDays: Number.isFinite(foodDays) ? foodDays : 999, running }) ?? GUIDE_STEPS.length - 1;
+  const skipped = useGuideStore(g => g.skipped), skip = useGuideStore(g => g.skip), tool = useGameStore(g => g.tool);
+  const i = Math.max(openingStep({ hasHome, openedSupplies, foodDays: Number.isFinite(foodDays) ? foodDays : 999, running }) ?? GUIDE_STEPS.length - 1, skipped);
   useEffect(() => { if (running) setWelcome(false); }, [running, setWelcome]);
   useEffect(() => { const id = setTimeout(() => setWelcome(false), WELCOME_MS); return () => clearTimeout(id); }, [setWelcome]);
   const step = GUIDE_STEPS[i];
+  if (tool) return null;   // a build tool is armed: the card would sit over the placement
   const btn = { cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit', fontWeight: 'inherit', lineHeight: 'inherit', padding: '5px 12px', borderRadius: tv.radius('control'), border: `1px solid ${T.color.lineStrong}`, background: tv.color('control'), color: tv.color('text') } as const;
   const main = { ...btn, fontWeight: T.weight.semi, border: 0, background: tv.color('accent'), color: tv.color('onAccent') } as const;
   const parts = step.text.split(/\*\*(.+?)\*\*/g);
@@ -90,6 +92,7 @@ function GuideCard({ scale }: { scale: number }) {
     <span>{parts.map((p, n) => (n % 2 ? <b key={n}>{p}</b> : p))}</span>
     <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
       <span style={{ color: tv.color('dim'), fontSize: tv.font('fine'), marginRight: 'auto' }}>Step {i + 1} of {GUIDE_STEPS.length}</span>
+      {i < GUIDE_STEPS.length - 1 && <button type="button" data-testid="welcome-skip" onMouseDown={e => e.preventDefault()} style={{ ...btn, border: 0, background: 'transparent', color: tv.color('dim'), textDecoration: 'underline', padding: '5px 6px' }} onClick={skip}>Skip this step</button>}
       <button type="button" data-testid="welcome-start" onMouseDown={e => e.preventDefault()} style={main} onClick={() => setSpeed(1)}>Start</button>
       <button type="button" aria-label="Skip the tips" title="Skip the tips and keep the clock paused (Esc)" onMouseDown={e => e.preventDefault()} style={{ ...btn, padding: '5px 9px' }} onClick={() => setWelcome(false)}>{'\u00D7'}</button>
     </span>

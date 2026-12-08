@@ -8,8 +8,8 @@ import { useDrawerStore } from './drawerStore';
 import { useGameStore } from './gameStore';
 import type { GuideContext } from '../manual/entries';
 
-interface GuideState { ctx: GuideContext; target: string | null; /** The Supplies panel was opened this session (the opening's second step; the card is hidden while a panel is up, so it cannot watch for this itself). */ openedSupplies: boolean; setCtx: (c: GuideContext) => void; setTarget: (t: string | null) => void }
-export const useGuideStore = create<GuideState>(set => ({ ctx: {}, target: null, openedSupplies: false, setCtx: ctx => set({ ctx }), setTarget: target => set({ target }) }));
+interface GuideState { ctx: GuideContext; target: string | null; /** The Supplies panel was opened this session (the opening's second step; the card is hidden while a panel is up, so it cannot watch for this itself). */ openedSupplies: boolean; /** Opening steps the player chose to skip (0 to 2). */ skipped: number; skip: () => void; setCtx: (c: GuideContext) => void; setTarget: (t: string | null) => void }
+export const useGuideStore = create<GuideState>(set => ({ ctx: {}, target: null, openedSupplies: false, skipped: 0, skip: () => set(g => ({ skipped: Math.min(2, g.skipped + 1) })), setCtx: ctx => set({ ctx }), setTarget: target => set({ target }) }));
 
 /** The context the game is showing right now (a drawer other than the guide, its page, the selected building). */
 export function currentContext(): GuideContext {
@@ -25,6 +25,9 @@ export function wireGuideContext(): void {
   if (wired) return;
   wired = true;
   useDrawerStore.subscribe(d => { if (d.open === 'supplies' && !useGuideStore.getState().openedSupplies) useGuideStore.setState({ openedSupplies: true }); });
+  // a new game or a loaded one starts the opening afresh
+  const worldKey = (g: { seed: number; lineage: { family: string }; site: { id: string } }) => `${g.seed}:${g.site.id}:${g.lineage.family}`;
+  useGameStore.subscribe(s => worldKey(s.game), () => useGuideStore.setState({ openedSupplies: false, skipped: 0 }));
   const sync = () => { const c = currentContext(); if (c.drawer || c.building) useGuideStore.getState().setCtx(c); };
   useDrawerStore.subscribe(sync);
   useGameStore.subscribe(s => s.selected, sync);
