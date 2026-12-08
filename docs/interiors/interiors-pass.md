@@ -7,3 +7,9 @@ Method (no new mechanics, no state fields, no save bump):
 2. Open every frame; list what is wrong (camera inside geometry, floating or clipped furniture, person scale at doors, interiors that disagree with the sim: beds, stove, stored food).
 3. Fix small defects in the kit; add procedural detail only as merged geometry inside the perf budget (`npm run perf:budget` numbers are not raised).
 4. Record what was and was not verified in the PR.
+
+## Baseline findings (farmhouse, 5 frames opened, day only)
+- Cutaway (high and low): ground floor is furnished and reads well (stove, pantry shelf, table, sofa, rug, bookcase, bed, stairs). The stone chimney stack runs off the top of the frame as a bare column once the roof is cut away; minor.
+- X-ray: upstairs beds and bunks show, ground-floor furniture is washed out by the ghosted walls; readable.
+- Eye level: no camera inside geometry. The default camp pickup sits against the porch steps and fills the foreground in the front and cutaway-low frames (test layout, not a kit defect). No person is in any of these frames, so person scale at doors is NOT yet checked.
+- Night frames and the person-at-door frames were not captured (the shared GL lock queue never reached this job; the first run's browser died before the night shot).

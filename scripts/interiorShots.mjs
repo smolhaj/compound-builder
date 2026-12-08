@@ -43,6 +43,22 @@ try {
     await settle(); await settle();
     await page.screenshot({ path: `${outDir}/${KIND}-${name}.png` }); console.error('shot', name);
   };
+  // a walker at the door: put the first family member at the front door and frame them with the house behind
+  const person = async (name, hour, view) => {
+    if (only && !only.some(k => name.includes(k))) return;
+    const ok = await page.evaluate(([hour, view]) => {
+      const { world, cam, store } = window.__cb, s = store.getState(), h = window.__h;
+      const ag = [...world.family._agents.values()][0]; if (!ag) return false;
+      ag.x = h.x + 0.35; ag.z = h.z + 0.95; if (ag.rot !== undefined) ag.rot = 0.4;
+      s.setTimeOfDay(hour); s.setBuildingView(view); s.setWeatherMode('clear');
+      cam.target.set(ag.x, world.groundAt(ag.x, ag.z) + 0.15, ag.z); cam.radius = 1.8; cam.pitch = 0.1; cam.yaw = 0.7; return true;
+    }, [hour, view]);
+    if (!ok) { console.error('no walker for', name); return; }
+    await settle(); await settle();
+    await page.screenshot({ path: `${outDir}/${KIND}-${name}.png` }); console.error('shot', name);
+  };
+  await person('day-person-door', 12, 'full');
+  await person('night-person-door', 21.5, 'full');
   await shot('day-eye-front', { hour: 12, view: 'full', r: 5, pitch: 0.12, yaw: 0 });
   await shot('day-eye-side', { hour: 12, view: 'full', r: 5, pitch: 0.12, yaw: 1.2 });
   await shot('day-cutaway-high', { hour: 12, view: 'cutaway', r: 4.5, pitch: 0.95, yaw: 0.3 });
