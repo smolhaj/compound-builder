@@ -183,13 +183,13 @@ describe('the guide index: found by need, related, and in the game now', () => {
   });
   it('a plain sentence finds its entry', () => {
     expect(findNeeds(ix, 'my water is bad')[0]?.entry.id).toBe('pillars/Water');
-    expect(findNeeds(ix, 'someone has a fever')[0]?.entry.id).toBe('shop/Medical & household');
+    expect(findNeeds(ix, 'someone has a fever')[0]?.entry.id).toBe('family/Sickness, wounds and medicine');
     expect(findNeeds(ix, 'we are running out of food')[0]?.entry.id).toBe('pillars/Food');
     expect(findNeeds(ix, 'zzzz qqqq')).toEqual([]);
   });
   it('the strip offers the entry for the page or the building in view', () => {
     expect(contextEntries(ix, { drawer: 'utilities', page: 'water' }).map(e => e.id)).toContain('pillars/Water');
-    expect(contextEntries(ix, { building: 'clinic', buildingName: 'Clinic' }).map(e => e.id)).toContain('shop/Medical & household');
+    expect(contextEntries(ix, { building: 'clinic', buildingName: 'Clinic' }).map(e => e.id)).toContain('family/Sickness, wounds and medicine');
     expect(contextEntries(ix, {})).toEqual([]);
   });
   it('the need page and the lesson list are in the manual, and every lesson points at a real entry', () => {
