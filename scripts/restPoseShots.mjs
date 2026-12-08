@@ -78,7 +78,7 @@ try {
   }, [kinds, radius, pitch, yaw]);
 
   // force the lying pose on every free animal of a kind (the sim re-decides on the next update, so no update runs between this and the shot)
-  const lieAll = (kind, v) => page.evaluate(([kind, v]) => { const L = window.__cb.world.livestock; for (const a of L._agents.values()) if (a.kind === kind && !a.inside) { a.lie = v; a.wait = 999; a.graze = 0; a.v = 0; a.via = []; a.goingIn = false; } }, [kind, v]);
+  const lieAll = (kind, v) => page.evaluate(([kind, v]) => { const L = window.__cb.world.livestock; L.forceLie = v; for (const a of L._agents.values()) { a.wait = 999; a.v = 0; a.via = []; } for (const a of L._agents.values()) if (a.kind === kind && !a.inside) { a.lie = v; a.wait = 999; a.graze = 0; a.v = 0; a.via = []; a.goingIn = false; } }, [kind, v]);
   for (const [kind, off, dist, h] of [['goat', 0.26, 1.0, 0.12], ['sheep', 0.26, 1.2, 0.13], ['pig', 0.3, 1.3, 0.13], ['cow', 0.34, 1.6, 0.17], ['steer', 0.34, 1.6, 0.17]]) {
     await lieAll(kind, 1);
     for (const [tag, bearing] of [['a', 1.3], ['b', 3.0], ['c', 5.0]]) {
@@ -86,7 +86,7 @@ try {
       if (!A) break;
       let E = await look(A[0], A[1], dist, h, bearing);
       // keep the lens clear: no other animal within 1.0 of the eye (try other bearings)
-      for (let t = 1; t < 8 && await page.evaluate(([E, A]) => window.__cb.world.livestock.animals().some(o => Math.hypot(o.x - E[0], o.z - E[1]) < 1.0 && Math.hypot(o.x - A[0], o.z - A[1]) > 0.05), [E, A]); t++) E = await look(A[0], A[1], dist, h, bearing + t * 0.8);
+      for (let t = 1; t < 8 && await page.evaluate(([E, A]) => window.__cb.world.livestock.animals().some(o => Math.hypot(o.x - E[0], o.z - E[1]) < 0.6 && Math.hypot(o.x - A[0], o.z - A[1]) > 0.05), [E, A]); t++) E = await look(A[0], A[1], dist, h, bearing + t * 0.8);
       const dx = A[0] - E[0], dz = A[1] - E[1], l = Math.hypot(dx, dz) || 1, P = [A[0] - dz / l * off, A[1] + dx / l * off];
       await page.evaluate(([P, E, A, h]) => {
         const { cam, world, game } = window.__cb, g = game.getState().game, id = g.people.find(p => !p.kid).id, a = world.family._agents.get(id);
