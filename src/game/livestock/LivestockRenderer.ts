@@ -18,8 +18,8 @@ import type { AnimalModel } from './animalParts';
 const CAP = 64;
 /** Lying amount per second going down and getting up. */
 const LIE_DOWN = 0.5, LIE_UP = 0.65;
-/** The most a lying body leans to the slope (rad, about 14 degrees). */
-const LIE_TILT = 0.25;
+/** The most a lying body leans to the slope (rad, about 26 degrees: a body held level on a steep hill reads as lying sideways). */
+const LIE_TILT = 0.45;
 /** SCALE v2: the models are built in metres; 1 world unit is 6 m. */
 export const UNIT = 1 / 6;
 
@@ -351,6 +351,8 @@ export class LivestockRenderer {
     const hl = model.length * sc * 0.62, hw = hl * (kind === 'hen' || kind === 'rabbit' ? 0.7 : 0.5);
     // (a lying body is wider and sits right on the ground, so its blob is grown past the body outline and made darker: otherwise the whole ellipse hides under the belly and no shadow shows)
     const rest = Math.min(1, lie);
+    // (a second, tighter pass doubles the darkness at the body's rim: a lying animal reads as resting on the ground even from eye level)
+    if (rest > 0.5) this._contact.blob(x, y, z, tmpN.set(nx, 1, nz).normalize(), hw * 1.5, hl * 1.15, rot, 0, 1);
     this._contact.blob(x, y, z, tmpN.set(nx, 1, nz).normalize(), hw * (1 + 1.5 * rest), hl * (1 + 0.5 * rest), rot, hl * 0.55 * (1 - 0.6 * rest), 0.9 + 0.1 * rest);
   }
 
