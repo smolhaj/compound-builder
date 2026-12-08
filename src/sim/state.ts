@@ -50,7 +50,7 @@ import type { Courses } from './courses';
 import { starterKit, type ToolKit } from './tools';
 import { richFunds } from './richStart';
 import { applyArchetype, archetypeCash, archetypeFunds } from './archetype';
-export const SAVE_VERSION = 138;
+export const SAVE_VERSION = 142;
 import type { BlackMarket } from './blackMarket';
 import { newRescue, type RescueState } from './rescue';
 import { newBreakins, type Breakins } from './breakins';
@@ -395,6 +395,8 @@ export interface GameState {
   autopilot?: import('./autopilot').AutopilotState;
   /** Friends, rivals and mentors, from time shared and dangers lived through (sim/bonds.ts). Optional, made lazily: an old save has none and plays as before (no save bump). */
   bonds?: import('./bonds').Bonds;
+  /** Household stories: sitting up with the shaken, anniversaries, table talks, who-knows-what warnings (sim/hearth.ts). Optional, made lazily. Save v138. */
+  hearth?: import('./hearth').Hearth;
   /** Medical depth: lasting effects, pregnancies, the epidemic, the antibiotics policy (sim/medical.ts). Save v64; `medicalOf` makes it lazily. */
   medical?: Medical;
   /** Assigned quarters: the sick bay and guards' quarters roles (sim/quarters.ts). Save v76; `quartersOf` makes it lazily. */

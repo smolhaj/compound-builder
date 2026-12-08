@@ -24,6 +24,7 @@ import { prices } from '../sim/economy';
 import { Note, Row, Section } from './hud/common';
 import { closeRows } from '../sim/bonds';
 import { traitsFor, temperTip, pinnedDuty } from '../sim/temperament';
+import { depthOn, habitFor } from '../sim/habits';
 import { DUTY, setFocus, type Duty } from '../sim/daily';
 import { pluralize } from '../sim/words';
 import { runOver } from '../sim/wipe';
@@ -53,6 +54,7 @@ export function PersonInsight({ p, detail = false }: { p: Person; detail?: boole
     </div>
     <div style={{ color: DIM, marginTop: 1 }} title={temperTip(p)}>
       {traitsFor(p).map(t => <span key={t.id} title={t.tip} style={{ marginRight: 6, borderBottom: `1px dotted ${LINE}` }}>{t.name}</span>)}
+      {depthOn(game) && habitFor(p) && <span title={habitFor(p)!.tip} style={{ marginRight: 6, borderBottom: `1px dotted ${LINE}`, fontStyle: 'italic' }}>{habitFor(p)!.name}</span>}
       {pinnedDuty(game, p.id) && <button style={{ ...btn(true), padding: '0 6px', fontSize: 12 }} title="Pinned: the roster always puts them on this first. Click to hand them back to the planner." onClick={() => g.daily(d => setFocus(d, p.id, null))}>pinned: {DUTY[pinnedDuty(game, p.id) as Duty]?.name.toLowerCase()} (unpin)</button>}
     </div>
     {bestFor.length > 0 && <div data-testid="best-for" style={{ color: TONE.good, marginTop: 1 }} title="The household's best hand at these (level 3 or better)">best for: {bestFor.join(', ')}</div>}
