@@ -19,7 +19,7 @@ export interface LandGives { on: boolean; game: LandRow[]; forage: LandRow[]; wa
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const CUM = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365];
-const monthOf = (doy: number): string => MONTHS[Math.max(0, Math.min(11, CUM.findIndex((c, i) => doy < CUM[i + 1])))];
+const monthOf = (doy: number): string => MONTHS[Math.max(0, Math.min(11, CUM.findIndex((_c, i) => doy < CUM[i + 1])))];
 const span = (a: number, b: number): string => `${monthOf(a)} to ${monthOf(b)}`;
 const gal = (n: number): string => `${Math.round(n).toLocaleString('en-US')} gal`;
 const daysFor = (cal: number): string => { const d = cal / 2000; return d < 1 ? `${Math.max(0.1, Math.round(d * 10) / 10)} person-day` : `${Math.round(d * 10) / 10} person-days`; };
@@ -70,9 +70,9 @@ export function landGives(s: GameState): LandGives {
   // priced choices
   const trap = Math.floor(s.stock.trap_line ?? 0), box = Math.floor(s.stock.spring_box ?? 0);
   choices.push({ label: 'Trap line', usd: TRAP_LINE_USD, note: 'about three times what loose snares bring in fall and winter; takes from the small-game bar', have: trap >= 1 });
-  choices.push({ label: 'Smoker', usd: MATERIALS.smoker.price, note: 'keeps most of a kill without a freezer', have: (s.stock.smoker ?? 0) >= 1 });
+  choices.push({ label: 'Smoker', usd: MATERIALS.smoker.price ?? 0, note: 'keeps most of a kill without a freezer', have: (s.stock.smoker ?? 0) >= 1 });
   if (s.site.spring) choices.push({ label: 'Spring box', usd: SPRING_BOX_USD, note: 'clean water and about a fourth more flow', have: box >= 1 });
-  choices.push({ label: 'Gravity filter', usd: MATERIALS.water_filter.price, note: 'makes creek, spring and rain water safe', have: (s.stock.water_filter ?? 0) >= 1 });
+  choices.push({ label: 'Gravity filter', usd: MATERIALS.water_filter.price ?? 0, note: 'makes creek, spring and rain water safe', have: (s.stock.water_filter ?? 0) >= 1 });
   choices.push({ label: 'A deeper well', usd: Math.round(drillExtra(s.site)), note: `a drilled well deeper than 200 ft barely feels a dry year; yours is ${lengthText(dm)} to water`, have: s.structures.some(x => x.kind === 'well_drilled' && x.stage >= 5) });
   return { on, game, forage, water, choices };
 }

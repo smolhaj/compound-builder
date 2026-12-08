@@ -26,7 +26,7 @@ import { huntingRifle, smallGameGun } from './armory';
 import { mulberry32 } from './rng';
 import { MEAT_WHERE, putUpMeat } from './kitchen';
 import { gameCount, killShare, recoveryPerDay } from './wildlife';
-import { abundanceCap, addPressure, aquiferDay, forageDay, pressureDay, recoveryK, trapSeason, waterfowlHere, waterfowlSeason } from './landGives';
+import { landDepthOn, abundanceCap, addPressure, aquiferDay, forageDay, pressureDay, recoveryK, trapSeason, waterfowlHere, waterfowlSeason } from './landGives';
 import { addFoodKcal } from './pantry';
 
 export type GameClass = 'big' | 'small' | 'fish';

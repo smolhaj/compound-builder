@@ -59,8 +59,17 @@ export function forageDay(s: GameState, hunt: number): ForageResult {
   if (!kinds.length) return NONE;
   const r = mulberry32(s.seed * 7919 + day * 31 + 17);
   const out: ForageResult = { fresh: 0, dry: 0 };
+  // pickers go where it pays: the best patch first, a second one when the first is picked over; mushrooms always get a quarter of the hours (the prize everyone hunts)
+  const eff = (k: ForageId) => calPerHour(s, k, skill) * (0.25 + 0.75 * (bar[k] ?? 1));
+  const plain = kinds.filter(k => k !== 'mushrooms').sort((x, y) => eff(y) - eff(x)), shrooms = kinds.includes('mushrooms');
+  const share: Partial<Record<ForageId, number>> = {};
+  const rest = shrooms ? 0.75 : 1;
+  if (shrooms) share.mushrooms = 0.25;
+  if (plain.length) { const first = plain[0], poor = (bar[first] ?? 1) < 0.3 && plain.length > 1; share[first] = rest * (poor ? 0.5 : 1); if (poor) share[plain[1]] = rest * 0.5; }
   for (const k of kinds) {
-    const left = bar[k] ?? 1, cal = (hours / kinds.length) * calPerHour(s, k, skill) * (0.25 + 0.75 * left);
+    const h = hours * (share[k] ?? 0);
+    if (h <= 0) continue;
+    const left = bar[k] ?? 1, cal = h * calPerHour(s, k, skill) * (0.25 + 0.75 * left);
     bar[k] = Math.max(0.02, left - cal / seasonCapacity(s, k));
     if (k === 'nuts') out.dry += cal; else out.fresh += cal;
     if (k === 'mushrooms' && r() < 0.03 * Math.max(0.1, 1 - skill / 4.5)) {
