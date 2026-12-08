@@ -5,24 +5,26 @@
 ## Contents
 
 1. Welcome: What the game is and how to use this manual
-2. Your first hour: A walkthrough from an empty lot to an operational compound
-3. The four pillars: Food, water, power and defense
-4. Reading the screen: The top bar, the bottom bar, the drawers and every key
-5. Where things are: An index of what lives in which panel
-6. Starting out: Modes, difficulty, regions and the money you begin with
-7. The Shop: Every good for sale, its unit, price and buying advice
-8. The build kit: Every building, wall and line with its cost
-9. Domes: The four enclosure tiers, air, plant, climate and bunker rooms
-10. Farm and kitchen: Crops, seed and soil, livestock, preserving and the table
-11. Family, skills and courses: Jobs, skills, courses
-12. The armory: Guns, calibers and the law
-13. Disasters and threats: Every disaster, the storms, and the yearly threats
-14. Raids: Gate cards, parleys, orders and the wave clock
-15. Guards, hiding and survival: Hired guards, insiders, stealth, the road post, lockdown, radiation, thirst and cold
-16. Neighbors and trade: Swap days, favors and debts, seasonal prices, relief and word of mouth
-17. The long game: Eras, family, and a world that stays broken
-18. Strategy tips: What experienced players do
-19. Glossary: Terms used in the game
+2. How this game teaches you: Warnings, lesson cards, books and neighbors, and how to find an answer fast
+3. Find it by need: Say what is wrong in plain words and see what to read
+4. Your first hour: A walkthrough from an empty lot to an operational compound
+5. The four pillars: Food, water, power and defense
+6. Reading the screen: The top bar, the bottom bar, the drawers and every key
+7. Where things are: An index of what lives in which panel
+8. Starting out: Modes, difficulty, regions and the money you begin with
+9. The Shop: Every good for sale, its unit, price and buying advice
+10. The build kit: Every building, wall and line with its cost
+11. Domes: The four enclosure tiers, air, plant, climate and bunker rooms
+12. Farm and kitchen: Crops, seed and soil, livestock, preserving and the table
+13. Family, skills and courses: Jobs, skills, courses
+14. The armory: Guns, calibers and the law
+15. Disasters and threats: Every disaster, the storms, and the yearly threats
+16. Raids: Gate cards, parleys, orders and the wave clock
+17. Guards, hiding and survival: Hired guards, insiders, stealth, the road post, lockdown, radiation, thirst and cold
+18. Neighbors and trade: Swap days, favors and debts, seasonal prices, relief and word of mouth
+19. The long game: Eras, family, and a world that stays broken
+20. Strategy tips: What experienced players do
+21. Glossary: Terms used in the game
 
 ## Welcome
 
@@ -34,9 +36,148 @@ Fights are not twitch combat. A raid plays out from your walls, your sightlines,
 
 This manual is generated from the game itself: every price, building, disaster, key and choice below is read from the same data the game runs on, so it stays current. The same text is in the game as the **Field Guide** (press I). The game is built for desktop browsers (a window of about 1280 by 800 or larger); phones and tablets are not supported.
 
+## How this game teaches you
+
+The game does not explain everything before you start. It would be a manual before it was a game. It teaches in four ways, and each of them is written down here, so a lesson you missed is never lost.
+
+### Warnings come first
+
+Every store the family lives on has a number in days: food, water, power, firewood, medicine, ammunition and fuel. The top-bar chips and the Board show them. A chip turns amber well before the shelf is empty and red when it is close. Almost nothing here hurts you without an amber and a red before it. If something did, read the Lesson cards below.
+
+### Lesson cards
+
+The first time something goes wrong (the pantry runs thin, the water runs low, someone falls sick or hurt, the cold gets into a person) a small card says what happened, why, and what to do. It comes once per game, one a day at most, and it never stops the clock. Every lesson the game can give is listed here, so you can read one before it happens:
+
+<!-- gen:lessons -->
+| Lesson | What happened | What to do | Read more |
+| --- | --- | --- | --- |
+| The pantry is getting thin | The food on the shelf will not last the week at the family's appetite. Nobody is hungry yet; that is the time to act, not after. | Open the Shop (M) and use Quick-buy, or check Supplies (S) for what is on order. | The four pillars: Food |
+| Water is running low | The tanks hold only a few days. People drink a gallon or more a day each, and thirst comes on faster than hunger. | Dig or drill a well, add a cistern or buy water at the Shop. The Water page in Utilities shows what ran short. | The four pillars: Water |
+| The power will not last | Batteries and fuel cover only a day or so at what the place draws. When it runs out the pumps, lights and freezer stop together. | Add a source or a battery, or burn less. The Power page in Utilities shows the draw. | The four pillars: Power |
+| The firewood will not see the winter out | Cold kills slowly and then quickly. Green wood burns poorly, so wood cut now is wood for next year. | Buy a face cord or two at the Shop (Fuel & hire) and cut more while it is warm. | The four pillars: Heat and firewood |
+| Someone is dry | A person who cannot get enough to drink loses strength by the hour, and hard work in the heat makes it worse. | Get water to them first, then fix the supply. Rest in shade until they recover. | Guards, hiding and survival: Radiation, thirst and cold |
+| Someone is chilled through | Cold strain builds when a person sleeps or works out of the warmth. It is slow, and then it is not. | Get them indoors by a fire and add firewood or a stove. A roof and walls matter more than a heater. | Guards, hiding and survival: Radiation, thirst and cold |
+| Someone has gone hungry for days | Eating under half of what the body needs for days on end wears a person down. The warning came first; this is the second. | Feed them from the pantry now. The Food plan page shows what is left and what will keep. | The four pillars: Food |
+| Someone is hurt or sick | A wound or an illness is a case that needs treating. Left alone it can turn worse, and it can spread to the others in a crowded house. | Open Family, Medical. Rest, medicine from the Shop (Medical & household) and a clinic all help. | Family, skills and courses: Sickness, wounds and medicine |
+<!-- /gen:lessons -->
+
+### Books, courses and neighbors
+
+Skills grow with practice, and a course or a set of books (Shop, Courses & evenings) shortens it. A neighbor who knows a thing will often trade the knowledge, or the hands, for a favor. A skilled person changes the outcome of a job: see *Skills* in Family, skills and courses.
+
+### Finding an answer fast
+
+Press **I** for the Field Guide. Type a plain word in the search box (*well*, *tornado*, *gate*), or describe the trouble ("someone has a fever", "my water is bad"): the guide offers the entries that answer it. The page *Find it by need* lists every one of those phrases. When you open the guide from a panel, an **In the game now** strip at the top offers the entries for what you were just looking at (the Water page, a selected clinic). Each entry may end with a **See also** line that links to related entries.
+
+<!-- need: how do I find something in the manual | where is the explanation for this -->
+<!-- see: first-hour/Read the goal card | where/Where things are -->
+
+## Find it by need
+
+Each line is something a player in trouble might say, and the entry that answers it. The same phrases are matched in the Field Guide's search box, so you can type a sentence instead of a keyword. An entry in any section can add phrases of its own, so this list grows with the game.
+
+<!-- gen:needs -->
+| If this is happening | Read |
+| --- | --- |
+| A bone is broken | Family, skills and courses: Sickness, wounds and medicine |
+| A chip turned red or amber | Reading the screen: The top bar |
+| A crew is at the door | Raids: At the gate |
+| A neighbor is angry with us | Neighbors and trade: Favors and debts |
+| A neighbor wants a favor | Neighbors and trade: Swap days |
+| A storm is coming | Disasters and threats: Weather |
+| A wound will not heal | Family, skills and courses: Sickness, wounds and medicine |
+| An animal died | Farm and kitchen: Livestock |
+| An order is stuck | Your first hour: The first month |
+| Do I need a license for this gun | The armory: The armory |
+| Everyone is hungry | The four pillars: Food |
+| How do I earn money | The Shop: Money (the Money tab) |
+| How do I find something in the manual | How this game teaches you: Finding an answer fast |
+| How do I get power | The four pillars: Power |
+| How do I get water | The four pillars: Water |
+| How do I learn a skill | Family, skills and courses: Skills |
+| How do I load an earlier game | Reading the screen: Settings and saving |
+| How do I move the camera | Reading the screen: Views and cameras |
+| How do I save | Reading the screen: Settings and saving |
+| How do I win a raid | Raids: Orders in the fight |
+| How long until the house is ready | Your first hour: The first month |
+| How much food do I need | The four pillars: Food |
+| How safe are we | The four pillars: Defense |
+| I cannot see inside the house | Reading the screen: Views and cameras |
+| I do not trust a new hire | Guards, hiding and survival: Insiders and background checks |
+| I just started and do not know what to do | Your first hour: Do these in order |
+| I need guards | Guards, hiding and survival: Hired guards |
+| I want animals | Farm and kitchen: Livestock |
+| I want more land | Starting out: Buying more land |
+| I want to back up my game | Reading the screen: Settings and saving |
+| I want to trade | Neighbors and trade: Swap days |
+| Is there a shortcut | Reading the screen: Keys |
+| My guards keep quitting | Guards, hiding and survival: Hired guards |
+| My house is not getting built | Your first hour: The first month |
+| My save is damaged | Reading the screen: Settings and saving |
+| My water is bad | The four pillars: Water |
+| Nobody here knows how | Family, skills and courses: Skills |
+| People are restless and unhappy | The long game: The long game |
+| Radiation sickness | Guards, hiding and survival: Radiation, thirst and cold |
+| Someone asks to come in | Raids: At the gate |
+| Someone has a fever | Family, skills and courses: Sickness, wounds and medicine |
+| Someone has a toothache | Family, skills and courses: Sickness, wounds and medicine |
+| Someone is freezing | Guards, hiding and survival: Radiation, thirst and cold |
+| Someone is hurt | Family, skills and courses: Sickness, wounds and medicine |
+| Someone is leaking our layout | Guards, hiding and survival: Insiders and background checks |
+| Someone is sick | Family, skills and courses: Sickness, wounds and medicine |
+| Someone is thirsty | Guards, hiding and survival: Radiation, thirst and cold |
+| Someone wants to leave | The long game: The long game |
+| Strangers are at the gate | Raids: At the gate |
+| The batteries ran out at night | The four pillars: Power |
+| The clock will not start | Your first hour: Start the game |
+| The dome air is bad | Domes: Air and water |
+| The family is splitting into sides | The long game: The long game |
+| The firewood is low | The four pillars: Heat and firewood |
+| The flu is going round | Family, skills and courses: Sickness, wounds and medicine |
+| The food is going bad | The four pillars: Food |
+| The game is paused and nothing moves | Your first hour: Start the game |
+| The game runs slowly | Reading the screen: Settings and saving |
+| The gate is off its hinges | Raids: What a raid leaves behind |
+| The harvest failed | Farm and kitchen: Field crops |
+| The house is cold at night | The four pillars: Heat and firewood |
+| The power is out | The four pillars: Power |
+| The raid broke our wall | Raids: What a raid leaves behind |
+| The stove went out | The four pillars: Heat and firewood |
+| The weather turned bad | Disasters and threats: Weather |
+| The well ran dry | The four pillars: Water |
+| There was a nuclear strike | Guards, hiding and survival: Radiation, thirst and cold |
+| We are being attacked | Raids: Orders in the fight |
+| We are cold | Guards, hiding and survival: Radiation, thirst and cold |
+| We are out of antibiotics | Family, skills and courses: Sickness, wounds and medicine |
+| We are out of money | The Shop: Money (the Money tab) |
+| We are running out of food | The four pillars: Food |
+| We are running out of water | The four pillars: Water |
+| We are running out of wood | The four pillars: Heat and firewood |
+| We need medicine | Family, skills and courses: Sickness, wounds and medicine |
+| We owe a neighbor | Neighbors and trade: Favors and debts |
+| We ran out of ammunition | The armory: The armory |
+| What can I sell | Neighbors and trade: Swap days |
+| What do I do first | Your first hour: Do these in order |
+| What do I plant | Farm and kitchen: Field crops |
+| What do I repair after a raid | Raids: What a raid leaves behind |
+| What do the orders do | Raids: Orders in the fight |
+| What does 2 of 5 done mean | Your first hour: Read the goal card |
+| What does the defense score mean | The four pillars: Defense |
+| What does this chip mean | Reading the screen: The top bar |
+| What gun should I buy | The armory: The armory |
+| What is the goal card | Your first hour: Read the goal card |
+| What is the key for this | Reading the screen: Keys |
+| What is the top bar for | Reading the screen: The top bar |
+| What medicine should I buy | The Shop: Medical & household |
+| Where is the explanation for this | How this game teaches you: Finding an answer fast |
+| Who should do what | Family, skills and courses: Skills |
+<!-- /gen:needs -->
+
 ## Your first hour
 
 ### Start the game
+
+<!-- need: the clock will not start | the game is paused and nothing moves -->
 
 The new-game screen has three steps, each with a one-line note at the top. **1. Region** sets the weather, the storms and what land costs. **2. Land** is how the family lives (it sets your savings) and, further down the same page, the parcels for sale: acreage, water, soil and whether a house stands on it. **3. Family & play** is the family (a job sets each adult's skills and pay), a mode and a difficulty (see *Starting out* below). In Surprise mode you get several years of peace. In Scenario mode you pick the disaster and the time to prepare.
 
@@ -44,7 +185,9 @@ The game starts **paused** on day 0. A small card gives three short tips (the we
 
 ### Read the goal card
 
-The top of the screen shows one goal at a time. Under it the **Get operational** line ("2 of 5 done") counts the same five things as the small chips beside it (Shelter, Water, Power, Food, Defense), so the two never disagree. Once a later tier (Settle in) leads, the chips carry no count of their own, so the card never shows two. The goal list itself, read from the game on a bare lot:
+<!-- need: what is the goal card | what does 2 of 5 done mean -->
+
+The top of the screen shows one goal at a time. Under it the **Get operational** line ("2 of 5 done") counts the same five things as the small chips beside it (Shelter, Water, Power, Food, Defense), so the two never disagree. Once the card has moved on to Settle in, the chips show no count of their own, so you never see two. The goal list itself, read from the game on a bare lot:
 
 <!-- gen:first-hour-goals -->
 | Goal | Why it matters (the card's own words) |
@@ -58,6 +201,8 @@ This is the sample lot, where 4 goals apply. The full list is roof, water, food,
 <!-- /gen:first-hour-goals -->
 
 ### The first month
+
+<!-- need: my house is not getting built | an order is stuck | how long until the house is ready -->
 
 Once the house is ordered or going up, the What-to-do card says when it should be done ("Your house is ready about May 14 (31 days)"): the county review days left, any delivery still on the road, then the labor hours over the hired crew of four, or over the family's own pace. It is an estimate, and it moves when you hire a crew or the family's hours change.
 
@@ -140,7 +285,13 @@ Every compound stands on four things. If one fails, the others carry it for a wh
 
 ### Food
 
-Food is kept item by item in the pantry, and each item has a shelf life: sealed rice and beans last decades, flour a year, cans two to five years, frozen food about a year if the freezer has power. Mice get into sacks unless you trap or build a vault. Grow what you can: gardens, fields, orchards, a greenhouse, chickens, goats, bees and a fishpond. Goats and cows you breed on the place build a **line**: after 6, 16 and 30 kept births (does, heifers) the herd is a settled, a good and a named line, giving 5, 10 and 15 percent more milk and 8, 16 and 24 percent fewer sick days. A line goes with its last animal. Crops follow the season and soil, and you can preserve with canning, drying and smoking, or store in a root cellar. The **food chip** counts days of pantry at the family's pace. The **Food** row of the Get operational list ticks when something is growing **and** at least 30 days are put by (or 90 days with nothing growing); a garden alone does not tick it, and the row offers the food shelf or, when the family's own hours leave the planting half built, a hired crew. If the pantry still runs out inside 90 days after the collapse, the plan card (stretch rations, hunt and fish quota, buy ahead, ask the neighbors) comes again in the same year once four months have passed, but only when the food is out inside a month.
+Food is kept item by item in the pantry, and every item has a shelf life: sealed rice and beans last decades, flour about a year, cans two to five years, and frozen food about a year if the freezer has power. Mice get into sacks unless you set traps or build a vault.
+
+Grow what you can: gardens, fields, orchards, a greenhouse, chickens, goats, bees and a fishpond. Crops follow the season and the soil. Put the surplus up by canning, drying or smoking, or keep it in a root cellar. Goats and cows bred on the place build a **line**: after 6, 16 and 30 kept births the herd counts as a settled, a good and a named line, giving 5, 10 and 15 percent more milk and 8, 16 and 24 percent fewer sick days. A line goes with its last animal.
+
+The **food chip** counts days of pantry at the family's pace. On the Get operational list, the **Food** row ticks when something is growing **and** at least 30 days are put by, or when 90 days are put by with nothing growing. A garden alone does not tick it. If the planting is half built because the family's hours ran short, the row offers a hired crew.
+
+If the pantry will run out within 90 days after the collapse, a plan card comes up (stretch rations, a hunt and fish quota, buy ahead, ask the neighbors). It comes again in the same year after four months, but only when the food is out within a month.
 
 Stock for a sensible number of days with Quick-buy, then work toward growing your own.
 
@@ -179,7 +330,24 @@ The buildings that make and store water and power:
 
 ### Power
 
-Power runs the pump, the freezer, the lights and the dome's climate. You build sources (solar, a generator, wind or falling water) and storage (batteries), and the game wires buildings to the network when they are within reach. Solar follows the season and the sky; a generator needs fuel, and gasoline goes stale in about six months unless you add a stabilizer. When the grid dies, the **power chip** shows what you can make yourself. Priorities decide which loads are cut first when there is a shortfall.
+Power runs the pump, the freezer, the lights and the dome's climate. You build sources (solar, a generator, wind or falling water) and storage (batteries), and the game wires buildings to the network when they are within reach. Solar follows the season and the sky. A generator needs fuel, and gasoline goes stale in about six months unless you add a stabilizer. When the grid dies, the **power chip** shows what you can make yourself. When there is not enough, the Power page's priorities decide which loads are cut first.
+
+Two units come up. **kW** is how fast power is made or used at one moment (a 5 kW turbine, a 1 kW pump). **kWh** is an amount, like gallons in a tank: a 20 kWh battery runs a 1 kW load for twenty hours. The power chip shows kW; batteries and daily totals are in kWh.
+
+**Generator care** (Standard difficulty). A generator wears with the hours it runs, and gas past its shelf life wears it faster. Past about 80 run hours since the last service it runs rough and the oil goes dark: the Power section says so, with a **Service it** button (a tenth of a hardware kit and a couple of hours of a mechanic's practice). Someone with Electrical or Mechanics 4 or better does it on their own when it falls due, if a kit is on the shelf. Ignore it past about 140 hours and a running day can seize the engine; a seized generator makes nothing until it is repaired (half a hardware kit, in Projects). A hand with Electrical or Mechanics 2 gets the repair right; below that it can fail and spend the parts (a retry rolls fresh). A hand above level 3 in either also lowers the odds of a seizure. Cozy and Hardcore do not use this.
+
+**The energy ledger.** The Power section sizes a winter day for you: the panels' output at the December sun with a gray-day haircut, against what the place used yesterday, then how many days the batteries and the fuel on hand would cover the gap. Read it in summer, before the first December, and add panels, batteries or fuel while it is cheap.
+
+**Mending tools.** A tool that wears below a quarter of its condition gets a loose-handle warning before it gives out; mend it then. Every mend is an hour of mechanic practice (a better mechanic already mends a tool to a higher condition).
+
+### Heat and firewood
+
+<!-- need: the firewood is low | we are running out of wood | the stove went out | the house is cold at night -->
+<!-- see: staff-hiding/Radiation, thirst and cold | family/The wood-gas unit -->
+<!-- when: utilities/heat -->
+Wood heats the house, and the Heat page in Utilities (T) shows the pile. The Shop sells it by the **face cord** (a third of a cord, about 500 lb). Wood has to season before it burns well: green wood takes about nine months, so wood cut now is wood for next winter. After the collapse the Shop stops selling wood.
+
+From the first warning signs, and for four years after the hit, the What-to-do card works out how much wood a winter needs (with a quarter extra) and compares it with what you have: seasoned wood on the pile plus green wood still drying, which counts as two thirds. It asks you to order wood while the Shop is open and to mark trees to fell months before the cold. A pile that holds one ordinary winter is not enough for a second era that opens with an ash winter or an ice age. Once the seasoned wood is gone the stove burns green wood, half again as much for the same heat, and the house counts as heated while any is left. For what the cold does to people, see *Radiation, thirst and cold*.
 
 ### Defense
 
@@ -189,7 +357,10 @@ Defense is layers: a property line, walls and fences, gates, towers, lights, dog
 
 ### The top bar
 
-The date and time of day and the speed buttons (pause, then 1x to 4x) sit on the left, then **seven chips**: threat, cash, food, water, power, needs you, and mood with fuel. A chip carries a symbol as well as a color, so you never rely on color alone. Hover for the reasons and a button that opens the right place. Some chips fold two things into one so the bar stays short: the **Threat** chip also carries the defense words when the clock is quiet and your defense is weak, and the **Mood and fuel** chip shows whichever of the two is worse. A folded chip takes the worst color of its parts and its hover card lists every part, so a critical one is never hidden. The **Owed** chip joins after cash only while you owe money on the card.
+<!-- need: what does this chip mean | a chip turned red or amber | what is the top bar for -->
+The date and time of day and the speed buttons (pause, then 1x to 4x) sit on the left, then **seven chips**: threat, cash, food, water, power, needs you, and mood with fuel. A chip carries a symbol as well as a color, so you never rely on color alone. Hover for the reasons and a button that opens the right place. Click a chip to open the page behind it.
+
+Two chips hold two things so the bar stays short, which is why the table below lists ten rows for seven chips. The **Threat** chip also shows the defense score when the clock is quiet and your defense is weak. The **Mood and fuel** chip shows whichever of the two is worse. A shared chip takes the worst color of its parts, and its hover card lists every part, so a critical one is never hidden. An **Owed** chip joins after cash only while you owe money on the card.
 
 <!-- gen:chips -->
 | Chip | Name | What it tells you |
@@ -335,9 +506,9 @@ Letters open panels only in the Diorama camera and not while a tool is armed or 
 | U | Underground view: see-through ground, bunker rooms cut open. |
 | H | Hide or show the panels to see the whole map. The Walk, Fly and Tour cameras fold the panels away when you enter (the goal card shrinks to a chip); H brings them back, and leaving the camera puts back whatever was open. |
 | Arrow keys | Pan the Diorama camera. |
-| R | While placing a building: rotate it (flip a yard). |
-| S | While placing: drop the piece at the snap point under the pointer. |
-| + and - (or [ and ]) | While placing a dome: make it one step bigger or smaller. |
+| R (while placing) | Rotate the building you are placing (or flip a yard). |
+| S (while placing) | Drop the piece at the snap point under the pointer. While you are placing, S does this and does not open Supplies. |
+| + and - (or [ and ]) | Make the dome you are placing one step bigger or smaller. |
 | Enter, Backspace, Shift-click | While drawing a wall, fence or line: Enter (or a double-click) lays it out for the family to build, Backspace takes back the last point, and Shift-click on the line leaves a gate there. Esc or a right-click cancels. |
 | / | With the Build drawer open: jump to its search box. |
 | Alt+L | Switch between the new layout and Classic. |
@@ -362,8 +533,10 @@ Letters open panels only in the Diorama camera and not while a tool is armed or 
 
 ### Settings and saving
 
+<!-- need: my save is damaged | how do I load an earlier game | I want to back up my game -->
+
 - **Menu (the button at the right end of the top bar):** Compound board, Field Guide, Shop and money, New game, a Save block (Save now, when the game last saved, **Save / Load slots**, Export and Import), and the settings **Layout** (the new layout or Classic; Alt+L switches), **UI size** (a slider that scales the bars and the drawer). Settings are remembered on this device.
-- **View box:** weather look, graphics quality, the **Diorama look** (a tilt-shift blur at the top and bottom of the picture; High graphics only), the frame-rate cap (60, 30 or none), an **FPS** readout with frame time and draw calls, and the **Hit cinematic** switch (plays or skips the short film when a disaster hits; any key or click also skips it).
+- **View box:** weather look, graphics quality, the **Diorama look** (a tilt-shift blur at the top and bottom of the picture; High graphics only), the frame-rate cap (60, 30 or none), the render resolution (Auto, 1x, 1.5x or native; Auto keeps a Retina screen cool and native is the sharpest), an **FPS** readout with frame time and draw calls, and the **Hit cinematic** switch (plays or skips the short film when a disaster hits; any key or click also skips it).
 - **Colors (View box):** **Colors: color-blind safe** swaps the red, amber and green status colors for light blue, yellow and orange, which stay apart under red-green and blue-yellow color blindness. It changes the status chips and warnings, the Lanes and Fire overlays (their legends change wording to match) and the raid status dots, where wounded and down also get their own shapes. The standard colors are the default; the choice is remembered on this device.
 - **Raid scenes:** **Raid blood** can be set to left out (Restrained): the fall and the grief stay. **Raid names** puts each defender's first name over their head, and **status dots** add a small mark beside it (green fine, amber wounded, red down, cross dead, gray held).
 - **Show every tab:** early on the panels appear as they become useful; the small "show all tabs" button in Classic layout reveals them all at once.
@@ -398,9 +571,9 @@ The bottom bar also has building views (Walls, Cutaway, X-ray), Underground, and
 <!-- gen:quality -->
 | Quality | What it does |
 | --- | --- |
-| Low | No shadows or post-processing. The cheapest look, for weak or software-rendered graphics. |
-| Medium | Soft shadows. The game starts here on most devices. |
-| High | Adds ambient occlusion and a sharper pixel ratio. You turn it on yourself; the game never starts on it alone. |
+| Low | No shadows or post-processing. The cheapest look. The game starts here on laptops with integrated graphics and on software-rendered graphics. |
+| Medium | Soft shadows. The game starts here on strong devices. |
+| High | Adds ambient occlusion and a sharper pixel ratio. You turn it on yourself; the game never starts on it alone, and it keeps whatever you choose. |
 <!-- /gen:quality -->
 
 If the frame rate stays low, the game steps down one tier by itself. It never steps back up; you do that.
@@ -522,12 +695,12 @@ Almost no warning, much bigger raids, a poorer start, hunger and wounds bite har
 - the first winter after the hit brings a deep freeze that burns twice the usual woodpile and fuel, then a thaw that spoils twice the fresh and frozen food
 - permadeath
 
-The waves climb 0.35, 1 and 2.2 on the three levels.
+Raid waves grow 0.35, 1 and 2.2 times as fast on Cozy, Standard and Hardcore.
 <!-- /gen:difficulty -->
 
 ### Regions
 
-Each region has its own weather, land price, soil, water, wildlife, house styles and disaster odds.
+Each region has its own weather, land price, soil, water, wildlife, house styles and disaster odds. The hardiness zone is the standard gardening rating of how cold the winters get (lower numbers are colder); it tells you how long the growing season runs and which crops and fruit trees survive.
 
 <!-- gen:regions -->
 | Region | Where | Hardiness zone | July high | January low | Land per acre | Look |
@@ -548,14 +721,19 @@ Each region has its own weather, land price, soil, water, wildlife, house styles
 ### The land
 
 The lot you are offered has a shape: <!-- gen:lots -->
-- Ridge-top knoll
-- Hillside
-- Valley bench
-- Gorge & creek bed
-- Mesa
-- Saddle & pass
-- Lakeshore bluff
-- Island
+| Lot | What it is | Offered in |
+| --- | --- | --- |
+| Ridge-top knoll | A rounded crest with a small flat top and rock outcrops: windy and far-seeing, with the water far below. | Mountain West, Appalachia, Pacific Northwest |
+| Hillside | A slope that climbs away from the road in benches and shallow gullies; some have a creek down the fall line, and one in eight a rock face over a level shelf. | Mountain West, Appalachia, Pacific Northwest |
+| Valley bench | Benchland above a river: the cut bank, one broad flat bench, then the hill behind. The creek is close and floods its floor. | Mountain West, Appalachia, Pacific Northwest |
+| Gorge & creek bed | A creek in a canyon with rims on both sides: little flat ground, steep walls, and water that never fails. | Mountain West, Appalachia, Pacific Northwest |
+| Mesa | A flat-topped tongue with cliffs on three sides that slopes down to the road; the extreme ones are a butte with no ramp. | Mountain West |
+| Saddle & pass | A pass between two peaks with a spring: a natural choke, and a wind that never stops. | Mountain West, Appalachia, Pacific Northwest |
+| Lakeshore bluff | A flat upland ending in a steep bluff over a lake: water and a view, and a drop to keep children from. | Mountain West, Appalachia, Pacific Northwest, North Woods |
+| Island | An island or peninsula in a lake, reached by a causeway: one way on, one way out. | Mountain West, Pacific Northwest, North Woods |
+| Plateau & valley | A sheer plateau wall to the north and a flat, open valley floor in front of it: the sheltered place to build, backed by rock and out of the north wind. | Mountain West, Appalachia, Pacific Northwest |
+
+One ridge or valley bench in six, and one dry hillside in eight, has a rock scarp to the north over a level shelf: the compound sits at its foot.
 <!-- /gen:lots -->.
 
 ### Buying more land
@@ -612,44 +790,46 @@ The Shop (M) sells everything raw. Prices are 2025 rural retail prices, rounded,
 
 ### Food
 
+Calories here means the food Calories on a nutrition label, for the whole unit sold. A working adult needs about 2,400 a day (a child about 1,700), so a 54,000-Calorie bucket feeds one adult for about three weeks. "Keeps" is how long the food stays good. "Not sold" means you can only grow, hunt or put it up yourself.
+
 <!-- gen:shop-food -->
-| Food | Sold as | Price | Calories | Keeps (years) |
+| Food | Sold as | Price | Calories in one unit | Keeps |
 | --- | --- | --- | --- | --- |
-| White rice, sealed bucket | 5-gal bucket, Mylar + O₂ absorbers (≈ 33 lb) | $55 | 54,000 | 30 |
-| White rice, 50 lb bag | 50 lb bag (≈ 82,000 Calories) | $38 | 82,500 | 4 |
-| Pinto beans, sealed bucket | 5-gal bucket, Mylar + O₂ absorbers (≈ 32 lb) | $70 | 50,400 | 30 |
-| Black beans, 25 lb bag | 25 lb bag | $42 | 38,500 | 3 |
-| Hard red wheat, sealed bucket | 5-gal bucket of wheat berries (≈ 37 lb; grind or boil) | $60 | 55,500 | 30 |
-| All-purpose flour, 25 lb | 25 lb paper sack (about a year: it goes rancid) | $17 | 41,250 | 1 |
-| Rolled oats, 25 lb | 25 lb sack | $30 | 43,000 | 2 |
-| Cornmeal, 25 lb | 25 lb sack (about a year) | $22 | 41,250 | 1 |
-| Pasta, case of 20 lb | case of 20 × 1 lb boxes | $30 | 32,000 | 3 |
-| White sugar, 25 lb | 25 lb bag (keeps forever if dry) | $22 | 43,750 | Infinity |
-| Honey, 1 gallon | 1 gal jug (12 lb; keeps forever) | $60 | 16,560 | Infinity |
-| Salt, 25 lb | 25 lb bag (cooking, curing; keeps forever) | $10 | 0 | Infinity |
-| Vegetable oil, 1 gallon | 1 gal jug (one to two years) | $12 | 30,000 | 1.5 |
-| Powdered milk, #10 can | #10 can of nonfat dry milk (≈ 3.4 lb) | $38 | 5,500 | 20 |
-| Peanut butter, case of 6 | case of 6 × 40 oz jars (about two years) | $42 | 39,700 | 2 |
-| Freeze-dried meals, #10 can | #10 can, about ten servings (25–30 years) | $48 | 2,800 | 30 |
-| Ground coffee, 3 lb can | 3 lb can, about 140 cups | $26 | 0 | 2 |
-| Home-grown beans & wheat | woven sack, about 50 lb, threshed off the field | not sold | 77,500 | 3 |
-| Smoked meat & jerky | 10 lb, smoked and dried | not sold | 15,000 | 1 |
-| Canned vegetables, case of 24 | case of 24 × 15 oz (corn, green beans, peas, tomatoes) | $26 | 3,600 | 4 |
-| Canned fruit, case of 12 | case of 12 × 15 oz (peaches, pears, pineapple) | $30 | 3,400 | 2 |
-| Canned meat & tuna, case of 12 | case of 12 (chicken, tuna, Spam, corned beef) | $48 | 7,200 | 4 |
-| Canned soup & chili, case of 12 | case of 12 × 19 oz | $30 | 5,400 | 3 |
-| Home-canned jars | case of 12 quarts canned at home (best within two years) | not sold | 6,000 | 2 |
-| Snacks, case | case of granola bars, crackers, trail mix | $38 | 9,000 | 1 |
-| Freezer meat, 11 lb | box of beef, chicken and pork (a year frozen) | $70 | 10,000 | 1 |
-| Potatoes, apples & roots in the cellar | wooden bin, about 115 lb (potatoes, apples, squash, cabbage, carrots); keeps through the winter in a cold cellar | not sold | 40,000 | 0.6 |
-| Dried fruit & vegetables | case of 12 quart jars of dried apples, tomatoes, beans, greens and herbs | not sold | 12,000 | 1.5 |
-| Sauerkraut, pickles & kimchi | case of 12 quarts of fermented cabbage, cucumbers and roots, kept cool | not sold | 2,400 | 0.8 |
-| Cured ham, bacon & salt pork | 10 lb of salt-cured pork, hung or packed in salt | not sold | 18,000 | 1 |
-| Rendered lard | 1 gal pail of lard rendered from the fat (about 8 lb) | not sold | 32,000 | 1.5 |
-| Butter | 5 lb of butter, churned and salted, kept cool | not sold | 16,250 | 0.6 |
-| Hard cheese | a 5 lb wheel of cheese, waxed and kept cool | not sold | 9,000 | 1 |
-| Maple syrup | 1 gal jug of syrup boiled down from the sugar bush (keeps for years sealed) | not sold | 13,000 | Infinity |
-| Game & home-raised meat | about 11 lb, wrapped and frozen | not sold | 10,000 | 1 |
+| White rice, sealed bucket | 5-gal bucket, Mylar + O₂ absorbers (≈ 33 lb) | $55 | 54,000 | 30 years |
+| White rice, 50 lb bag | 50 lb bag (≈ 82,000 Calories) | $38 | 82,500 | 4 years |
+| Pinto beans, sealed bucket | 5-gal bucket, Mylar + O₂ absorbers (≈ 32 lb) | $70 | 50,400 | 30 years |
+| Black beans, 25 lb bag | 25 lb bag | $42 | 38,500 | 3 years |
+| Hard red wheat, sealed bucket | 5-gal bucket of wheat berries (≈ 37 lb; grind or boil) | $60 | 55,500 | 30 years |
+| All-purpose flour, 25 lb | 25 lb paper sack (about a year: it goes rancid) | $17 | 41,250 | 1 year |
+| Rolled oats, 25 lb | 25 lb sack | $30 | 43,000 | 2 years |
+| Cornmeal, 25 lb | 25 lb sack (about a year) | $22 | 41,250 | 1 year |
+| Pasta, case of 20 lb | case of 20 × 1 lb boxes | $30 | 32,000 | 3 years |
+| White sugar, 25 lb | 25 lb bag (keeps forever if dry) | $22 | 43,750 | forever |
+| Honey, 1 gallon | 1 gal jug (12 lb; keeps forever) | $60 | 16,560 | forever |
+| Salt, 25 lb | 25 lb bag (cooking, curing; keeps forever) | $10 | 0 | forever |
+| Vegetable oil, 1 gallon | 1 gal jug (one to two years) | $12 | 30,000 | 1.5 years |
+| Powdered milk, #10 can | #10 can of nonfat dry milk (≈ 3.4 lb) | $38 | 5,500 | 20 years |
+| Peanut butter, case of 6 | case of 6 × 40 oz jars (about two years) | $42 | 39,700 | 2 years |
+| Freeze-dried meals, #10 can | #10 can, about ten servings (25–30 years) | $48 | 2,800 | 30 years |
+| Ground coffee, 3 lb can | 3 lb can, about 140 cups | $26 | 0 | 2 years |
+| Home-grown beans & wheat | woven sack, about 50 lb, threshed off the field | not sold | 77,500 | 3 years |
+| Smoked meat & jerky | 10 lb, smoked and dried | not sold | 15,000 | 1 year |
+| Canned vegetables, case of 24 | case of 24 × 15 oz (corn, green beans, peas, tomatoes) | $26 | 3,600 | 4 years |
+| Canned fruit, case of 12 | case of 12 × 15 oz (peaches, pears, pineapple) | $30 | 3,400 | 2 years |
+| Canned meat & tuna, case of 12 | case of 12 (chicken, tuna, Spam, corned beef) | $48 | 7,200 | 4 years |
+| Canned soup & chili, case of 12 | case of 12 × 19 oz | $30 | 5,400 | 3 years |
+| Home-canned jars | case of 12 quarts canned at home (best within two years) | not sold | 6,000 | 2 years |
+| Snacks, case | case of granola bars, crackers, trail mix | $38 | 9,000 | 1 year |
+| Freezer meat, 11 lb | box of beef, chicken and pork (a year frozen) | $70 | 10,000 | 1 year |
+| Potatoes, apples & roots in the cellar | wooden bin, about 115 lb (potatoes, apples, squash, cabbage, carrots); keeps through the winter in a cold cellar | not sold | 40,000 | 7 months |
+| Dried fruit & vegetables | case of 12 quart jars of dried apples, tomatoes, beans, greens and herbs | not sold | 12,000 | 1.5 years |
+| Sauerkraut, pickles & kimchi | case of 12 quarts of fermented cabbage, cucumbers and roots, kept cool | not sold | 2,400 | 10 months |
+| Cured ham, bacon & salt pork | 10 lb of salt-cured pork, hung or packed in salt | not sold | 18,000 | 1 year |
+| Rendered lard | 1 gal pail of lard rendered from the fat (about 8 lb) | not sold | 32,000 | 1.5 years |
+| Butter | 5 lb of butter, churned and salted, kept cool | not sold | 16,250 | 7 months |
+| Hard cheese | a 5 lb wheel of cheese, waxed and kept cool | not sold | 9,000 | 1 year |
+| Maple syrup | 1 gal jug of syrup boiled down from the sugar bush (keeps for years sealed) | not sold | 13,000 | forever |
+| Game & home-raised meat | about 11 lb, wrapped and frozen | not sold | 10,000 | 1 year |
 <!-- /gen:shop-food -->
 
 ### Shelves
@@ -1303,8 +1483,6 @@ Heat rejection and extras for the glass and arcology plants (prices at the defau
 | Thermal curtains on the roof screens | $123,500 | $712,500 |
 <!-- /gen:dome-climate -->
 
-**Wood for the winter ahead.** Green wood takes about nine months to season, and the Shop stops selling wood when the collapse comes. From the first warning signs and for the first four years after the hit, the What-to-do card compares a winter's wood (a quarter over the plain curve) with the seasoned wood on the pile plus the green wood drying (counted at two thirds) and asks you to order wood while the Shop is open and to mark trees now, months before the cold. A pile that holds one ordinary winter is not enough for a second era that opens with an ash winter or an ice age. Once the seasoned pile is gone the stove burns green wood (half again as much), and the house counts as heated while there is green wood to burn.
-
 ### The bunker
 
 <!-- gen:bunker-rooms -->
@@ -1408,7 +1586,7 @@ A vet call costs about $250. Pasture feeds a limited number of animal units a ye
 <!-- gen:orchard-fruits -->
 | Fruit | First fruit | Full crop | A full tree bears | Blossom opens | Ripe | Keeps in the cellar |
 | --- | --- | --- | --- | --- | --- | --- |
-| Apple | year 4 | year 8 | 150 lb | 1 days after the median last frost | 140 days after blossom, picked over 60 days | 85% |
+| Apple | year 4 | year 8 | 150 lb | 1 day after the median last frost | 140 days after blossom, picked over 60 days | 85% |
 | Pear | year 5 | year 10 | 140 lb | 3 days before the median last frost | 128 days after blossom, picked over 30 days | 60% |
 | Cherry | year 4 | year 8 | 60 lb | 8 days before the median last frost | 62 days after blossom, picked over 21 days | 0% |
 | Plum | year 3 | year 7 | 100 lb | 6 days before the median last frost | 118 days after blossom, picked over 35 days | 5% |
@@ -1471,6 +1649,17 @@ The kitchen puts the day's glut by in jars, on screens, in crocks, in salt or in
 | Freezer | A freezer on a powered cellar or house. Everything in it thaws if the power fails. |
 <!-- /gen:kitchen-methods -->
 
+### Weather and the work (Standard difficulty)
+
+Every day has weather: a high, a low, rain in spells, and frost nights in spring and fall. The Season page of the Farm tab (Supplies drawer) shows today and a three-day outlook. You read the outlook from the folk signs, free and right about six times in ten for tomorrow, or from an emergency radio or a ham rig, right about nine in ten. A forecast says its own odds ("about 7 in 10") and is wrong exactly that often. The Season page also keeps the family's tally of how often the signs held: it improves the signs, up to about eight in ten over roughly 150 days. After a satellite loss the radio is no better than the signs.
+
+- **Frost.** The real last frost varies year to year, so a late one can come after the median date. The family sows only when no frost is in tonight's or tomorrow's outlook. A frost on young seedlings costs 12 percent of the field crop (up to 30). A frost on an uncovered garden costs 30 percent (up to 40); the first hard frost of fall takes 10 percent of what is still standing. The Cover the beds button (Season page) spends a bale of hay a bed for tonight and saves the garden.
+- **Dry spells.** After 14 days with no real rain in the growing season the garden is watered by hand from the tank, 40 gallons a bed a day, never below a drinking reserve of about nine gallons a head. A graywater system waters it free. Unwatered days cost the garden 1.2 percent each (up to 15) and the fields 0.6 percent (up to 12).
+- **Work in the weather.** Outdoor work slows above 90 F (by the hour, so the afternoon, not the dawn, up to 30 percent), below 15 F, in rain or snow (10 to 15 percent) and in mud for hauling, wood and building (10 percent). It never falls below 60 percent. Indoor duties are unaffected.
+- **Mud.** Heavy rain in the last three days, or the spring thaw in cold country, makes the drive mud. Without a gravel drive a delivery truck is a day late. A gravel drive ends it.
+
+Cozy and Hardcore do not use any of this.
+
 ### The table
 
 <!-- gen:dishes -->
@@ -1506,9 +1695,42 @@ To keep someone on a job, pin them: the Schedule tab's duty menu, or the "pinned
 
 Birthdays get a line of their own at 1, 6, 12, 18, 40 and 65 (the 18th is the coming-of-age line); every other birthday is folded into one "This year's birthdays" line late in December. Parties still lift morale.
 
+### Habits and household stories
+
+Each person also has one small **habit** (about one in five have none), shown in italics under their traits: a **tinkerer** learns mechanics and electrical work about 25 percent faster, a **bookworm** learns about 20 percent faster while the shelf has a manual or a medical book, a **storyteller** lifts everyone else's mood a little, and someone who **likes quiet** needs an afternoon to themselves and finds a house of eight or more wearing.
+
+Some things happen on their own, and each costs hours or rest rather than punishing:
+
+- **Only one hand.** When a single person is the household's only hand (level 3 or better) at doctoring, mechanics, the garden, hunting, the kitchen, wiring, the animals or building, and that person is laid up or past sixty, the log says so. The Mentor duty leans toward passing that skill on, so put a youth beside them before it matters.
+- **Sitting up.** After a fight or a shock, a rested person who is close to the shaken one (a partner or parent first, then a friend) sits up with them. Their trauma and strain ease a little faster and the pair grow closer; the sitter loses about two hours of sleep and never sits more than three nights running, or while strained, tired or breaking.
+- **The first anniversary.** A year after a death the people who were close have a quiet day. A family that never held a gathering for them feels it more.
+- **A talk at the table.** When two people are at odds, anyone at home who is good at the hard talks (leadership plus bargaining of 4 or more) sits them down. It takes about three hours of everyone's evening and clears most of it. If nobody can, the log says so, and training leadership or bargaining changes that.
+
 ### Who is good at what, and the first weeks
 
 Under each name the drawer says what that person is **best for**: the jobs where they are the household's best hand at level 3 or better (the pump and repairs, the garden, the sick). In the first six weeks, and after that while a gap stays open, a card lists what **nobody here can do well yet** (medicine 3, mechanics for the pump and the panels, gardening, carpentry) with the quickest fix: put the closest hand on that work, study it in a class, or take in someone who knows it. Under the bars one line reads the house's mood. Between 35 and 55 morale people are not yet slowed on their chores, but the watch is a little less sharp (up to 10 percent at 35); below 35 work slows as before.
+
+### Sickness, wounds and medicine
+
+<!-- need: someone has a fever | someone is hurt | someone is sick | we need medicine | a wound will not heal | a bone is broken | the flu is going round | we are out of antibiotics | someone has a toothache -->
+<!-- see: shop/Medical & household | staff-hiding/Radiation, thirst and cold | Courtship and children -->
+<!-- when: family/medical | building:clinic -->
+Open Family (F), then the **Medical** page. It names who tends the sick, how many courses of antibiotics, splints and rehydration salts are on the shelf, and what is being done for each case. The one who tends is the best adult medic on the place who is not the patient. A medical book adds a level to that skill, and a clinic or a bunker medical room helps more. With nobody who knows how, the odds are worse. Stock the supplies in the Shop under Medical & household.
+
+What happens, and what it needs:
+
+- **Wounds and burns** are dressed every day from a medical kit. Kept clean they heal. Left alone they turn into an infection.
+- **Infection** needs a course of antibiotics. Without one it spreads, and blood poisoning (sepsis) kills most people it reaches.
+- **A broken bone** needs a splint and someone who knows how to set it. Set well it heals in 5 to 12 weeks, with heavy work off the list. Set badly it heals crooked for good. A broken hip in an old person means months in bed.
+- **Frostbite** needs warming up fast, or fingertips are lost.
+- **A toothache** left past a week becomes an abscess. Antibiotics settle it for a while; pulling the tooth ends it (a dental kit, or pliers if you must).
+- **Dysentery** comes from bad water and a house without soap: days of cramps and fever, deadly to the little and the old if they dry out. Rehydration salts help, and it spreads.
+- **Flu** goes round a house in winter, and the weak get pneumonia.
+- **Childbirth** is safer with a medic and a birthing kit, and safest at a hospital. Plan for weeks of recovery afterward.
+
+Antibiotics are the scarce item once the pharmacy shuts. The **Spend antibiotics on** switch decides whether they go to every infection or only to serious cases (the very young, the old, deep infections), which is the default and saves them for when it counts. When flu or dysentery starts to go round, press **Keep the sick apart** to separate them from the rest of the house; a clinic bay does this best. While the county hospital and the banks still work, a very bad case (a deep infection, a broken hip, severe dysentery) goes there for $3,500 if you have the cash.
+
+Lasting harm is listed on the same page: a crooked arm, a stiff hip, a limp, lost fingertips. On Hardcore, untreated sepsis and thirst kill adults too; on Cozy and Standard a healthy adult usually pulls through, but a child or an old person may not.
 
 ### Courtship and children
 
@@ -1603,6 +1825,17 @@ Four finished buildings give their full effect only with a trained hand on the p
 
 A county truck brings a big order to the road for the $75 delivery fee. When the truck will not come, somebody goes: if the delivery service has thinned in the collapse, if the order is under $100 of goods and a truck with fuel is at hand, or if you tick "I will fetch it myself" in the Shop. A fetched order has no delivery fee. It costs the family's time (the drive, the counter, loading; a round trip on foot is about three miles an hour), fuel from the tank or the cans, a little wear on the truck, and the usual road risk: a breakdown or a deer can cost a day. The Shop shows what the trip will cost before you order. Orders placed before the run leaves ride the same run and add only a few minutes of handling. The hours come out of the work the family would otherwise do. Orders placed by a caretaker or steward under standing orders are not family trips: their service fee covers the errand.
 
+### Wounds, infection and medicine
+
+The Family tab's Medical section shows who tends the sick, what the sick need and every case with its stage. On Standard the rules below apply; Cozy and Hardcore keep the older, simpler ones.
+
+- **First-aid kit.** A household of four or fewer starts with a wound kit (five dressings) and one course of antibiotics, so the first bad wound is not a death sentence. Larger households buy their own in the Shop.
+- **A wound goes red first.** Before a wound or burn turns septic it is red, warm and tender for a day. That is your warning: a dressing from the kit (or boiled cloth in a practiced hand, Medicine 3) turns it back, and a medic's skill raises the odds. With no dressings left, or nobody to dress it, it sets in the next day and needs antibiotics.
+- **Finish the course.** A course is seven days. The patient feels better by about day 3. With a hand of Medicine 2 or a medical book on the place they are kept on it to the end and are cured. Without, they stop early and the infection comes back about half the time, which costs a second course.
+- **Resistance.** A course stopped early, or spent on a mild case under the "everything" setting, makes the household's courses work 12 percent less well for each point (down to half), and a point fades every four months. The Medical section says so. Keep "serious cases" on unless you have plenty.
+- **The medic's day.** One medic fully tends three cases a day, one more for every two levels of Medicine, two more with a medical bay, and one for each other adult on their feet (up to three). The worst-off are seen first. The rest are marked "waiting its turn", heal slowly and may go red. After a raid a second trained hand, or a clinic, matters.
+- **A toothache is a clock.** On the third day the log says it will turn to an abscess. A dental kit in the hands of anyone with a little Medicine, or Medicine 3 with pliers, pulls it early (about two times in three); a failed pull makes it worse. Left alone it is an abscess on day 7.
+
 ### Courses
 
 <!-- gen:courses -->
@@ -1624,7 +1857,8 @@ Each course can be taken with a teacher at home, from the book set or online. A 
 
 ## The armory
 
-Guns and ammunition are sold on the **Kit & security** shelf of the Shop (M) while the gun shop is open. Fights spend rounds, so ammunition is counted in fights. A range class and drills raise skill and readiness.
+<!-- need: we ran out of ammunition | what gun should I buy | do I need a license for this gun -->
+Guns and ammunition are sold on the **Kit & security** shelf of the Shop (M) while the gun shop is open. Fights use up rounds, so the Defense drawer's Checks page counts your ammunition in fights: how many you could fight with what is on the shelf. A range class and drills raise skill and readiness.
 
 ### Calibers
 
@@ -1805,7 +2039,7 @@ If the world has not recovered, a small new threat can arrive each autumn from a
 | A hard winter | The old-timers say it will be a hard winter. Wood and fuel in before the freeze. | The winter has let go. | the freeze and the thaw after it | 25% of years |
 | A warlord scare | A man with trucks and a few dozen guns is taking the county road by road. His scouts have been seen. | The warlord has moved on, or been put down. The county road is quiet again. | about 45 days | 25% of years; 35% when there is no law |
 
-A year after the hit, once each autumn (from about day 250 of the year), a world that has not recovered rolls for a threat. The chance is 70% if nothing has come back, 50% if things have partly come back and 30% if they are back but not yet whole, times the strength of the difficulty: Cozy 0%, Standard 50%, Hardcore 100%.
+A year after the hit, once each autumn (from about day 250 of the year), a world that has not recovered may bring a threat. The chance is 70% if nothing has come back, 50% if things have partly come back and 30% if they are back but not yet whole, times the strength of the difficulty: Cozy 0%, Standard 50%, Hardcore 100%.
 
 **Threat chains.** A threat does not end with its window. A few days after it ends, the family is asked what it does about it (the card is in the Paperwork panel and on the board under Waiting on you). The answer is remembered, and about 320 days later the threat returns changed by it, with a second ask. Silence is an answer: after 12 days the default is taken. A world that has come back ends a chain on its own, and a standing arcology ends a warlord's.
 
@@ -1833,6 +2067,8 @@ When a wave is **held** (the line stood), the crews pull back: raids and threat 
 A place that is hard to get at, fed, on good terms with its neighbors and has a bed to spare is talked about on the county road. Now and then a family walks up and a normal arrival card appears with a line saying they heard of the place. They go through the same questions, trial stay and vetting as any stranger, so an insider can still be among them. It happens more when you have lost people and still have room, never when you are out of beds, short of food or just raided, and is capped at a few families a year. On Standard the road keeps sending families until the place is 18 strong (12 on Cozy and Hardcore), so a place that has grown to a hamlet can still fill its beds. Cozy is kinder; Hardcore gets a shorter window and fewer, slower arrivals.
 
 ### What a raid leaves behind
+
+<!-- need: the raid broke our wall | the gate is off its hinges | what do I repair after a raid -->
 
 A fight that reached the yard leaves marks that stay until the family mends them: a gap in a fence, or a length of a stone, concrete or stacked-container wall fallen in a heap of blocks; the gate off its hinges; rubble where a blast went off; soot on the wall of a building a blast or a fire reached; a house wall chewed up by bullets; and shattered windows (the glass repair). Only the fallen wall, the gap and the gate weaken the line. The rest cost a few hours of work each (a patch needs hardware), show on the Next steps card ("Mend what the raid broke"), and are cleared oldest first when nobody is building. Burned wrecks still need the ground cleared.
 
@@ -2030,7 +2266,7 @@ Each order button on the gate card shows its odds (good, fair, poor or grim). Th
 
 ### Chain link, the first wave and hiding
 
-A chain-link fence is slow work for a crew. They stop at the wire to cut it, and the watch hears the cutters, so it buys the family seconds under fire before a ram or a ladder is needed. The very first wave on Standard, while the place has no defense at all, opens with a demand (pay, pass, talk, bluff or shoot) and not an unannounced full crew; once you have defense, waves come as rolled. On Cozy only, an undefended place gets that demand on every raid, not just the first wave, and a savage crew softens to hard: a bill to pay, not a wipe. When a wall falls and the crew is far stronger than the rifles at the line, people who can reach a hiding place (a bunker, an escape tunnel, a safe room or an inner ring) go there instead of dying at the posts, and the better the place, the more of them.
+A chain-link fence is slow work for a crew. They stop at the wire to cut it, and the watch hears the cutters, so it buys the family seconds under fire before a ram or a ladder is needed. The very first wave on Standard, while the place has no defense at all, opens with a demand (pay, pass, talk, bluff or shoot) and not an unannounced full crew; once you have defense, waves come at full strength. On Cozy only, an undefended place gets that demand on every raid, not just the first wave, and a savage crew softens to hard: a bill to pay, not a wipe. When a wall falls and the crew is far stronger than the rifles at the line, people who can reach a hiding place (a bunker, an escape tunnel, a safe room or an inner ring) go there instead of dying at the posts, and the better the place, the more of them.
 
 ### Watching a raid
 
@@ -2119,9 +2355,9 @@ Some dangers come from outside and some from inside the wire. This section cover
 <!-- gen:survival -->
 | Danger | How it works | What helps |
 | --- | --- | --- |
-| Radiation sickness | Dose is counted as what is left unrepaired: about 90% of damage mends with a half-life of about 30 days, so a dose over weeks does far less than the same dose in a day. Under 100 rem is a queasy day at most; 200 to 600 rem means vomiting, a quiet week or two, then a month of fever and infection (about half die by 400 rem untreated; with care that moves to about 650); beyond 800 nobody lives. Lifetime cancer risk rises about 5% for every 100 rem, double for children. | A shelter with a high protection factor (PF divides the dose; every building shows its own), the radiation meter, staying in until the outside falls, someone who knows medicine, clean water and food. Potassium iodide at the strike blocks about 90% of the thyroid risk to children, and nothing else. |
-| Thirst | Drinking comes first: when water runs short the garden and washing go without before anyone's cup. With nothing to drink a resting adult loses about 3% of body weight a day (more in a heat wave, faster for children and the old). Thirst by 2%, weak and dizzy by 5%, confused by 10%, dead at about 15%: three to five days. | Water in storage, a hand pump (it works without power), a pond for the garden. Drinking again recovers a person in a day or two. |
-| Cold | While the town works nobody freezes. After the hit, a bare woodpile on a hard freezing night means a house as cold as the night: frostbite, then hypothermia night after night, the little and the old first. A tent or unfinished house is worse than a roofed one. Cozy never hurts, Standard is half, Hardcore the full risk. | Firewood (see Heat), insulated walls, a roof and a warm bed. The dusk-only stove trades warmth for stealth. |
+| Radiation sickness | Radiation dose is measured in rem. The body repairs most of the damage (about 90% mends, with a half-life of about 30 days), so a dose spread over weeks does far less harm than the same dose in a day. Under 100 rem is a queasy day at most. At 200 to 600 rem a person vomits, feels better for a week or two, then has a month of fever and infection; about half of those at 400 rem die untreated, and with care that point moves to about 650. Beyond 800 rem nobody lives. Cancer risk over a lifetime rises about 5% for every 100 rem, double for children. | A shelter with a high protection factor (the number the outside dose is divided by; every building shows its own), the radiation meter, staying in until the outside falls, someone who knows medicine, clean water and food. Potassium iodide taken at the strike blocks about 90% of the thyroid risk to children, and nothing else. |
+| Thirst | Drinking comes first: when water runs short the garden and washing go without before anyone's cup. With nothing to drink a resting adult loses about 3% of body weight a day (more in a heat wave, faster for children and the old). Thirsty at 2%, weak and dizzy at 5%, confused at 10%, dead at about 15%: three to five days. | Water in storage, a hand pump (it works without power), a pond for the garden. Drinking again recovers a person in a day or two. |
+| Cold | While the town works nobody freezes. After the hit, a bare woodpile on a hard freezing night means a house as cold as the night: frostbite, then hypothermia night after night, the little and the old first. A tent or unfinished house is worse than a roofed one. Cozy never hurts, Standard is half, Hardcore the full risk. | Firewood (see *Heat and firewood*), insulated walls, a roof and a warm bed. The dusk-only stove trades warmth for stealth. |
 <!-- /gen:survival -->
 
 ### A neighbor at the door (Standard)
@@ -2222,7 +2458,8 @@ A household that owes you a great deal speaks well of you to the others, once a 
 
 ## The long game
 
-When the first disaster has run its course, you can keep playing. The era closes with a grade in the chronicle, and once the world settles, the next era is rolled from where this one left it. Only a wipe ends the line. The **Years** drawer (Y) holds the family's chronicle, eras and milestones, and an album.
+<!-- need: someone wants to leave | people are restless and unhappy | the family is splitting into sides -->
+When the first disaster has run its course, you can keep playing. The era closes with a grade in the chronicle, and once the world settles, the next disaster is chosen from where this one left the world. Only a wipe-out of the family ends the line. The **Years** drawer (Y) holds the family's chronicle, eras and milestones, and an album.
 
 A world that does not recover brings new threats each year (see *Disasters and threats*). Children grow up, kin arrive, joiners come and go, and neighbors remember how you treated them. Orphans may be taken in by a neighbor. On Cozy, later years bring property tax, insurance and a comfort level.
 
@@ -2251,6 +2488,8 @@ At the hamlet stage the household can hold votes on house rules (a meeting hall 
 - **Put towers where the road can be seen,** and read the Sightlines overlay before choosing a spot.
 - **Choose people carefully.** Check arrivals at the gate; an unvetted guard can be bought.
 - **Let the crew build when time is short, and build yourself when cash is short.**
+- **Read the lesson cards.** The first time something goes wrong, a small card says why and what to do. They never stop the clock.
+- **Save to a slot before a big call,** such as a crew at the gate or a stranger asking to stay (Menu, Save / Load slots).
 - **Check the Board each morning.** It lists what is different today and what waits on you.
 
 ## Glossary
@@ -2266,25 +2505,31 @@ At the hamlet stage the household can hold votes on house rules (a meeting hall 
 | Clinic | A clinic building works as a medical bay for the whole place: wounds heal faster, infections are rarer, the sick can be kept apart, and an epidemic spreads a quarter as fast. It also finishes the peace-year clinic project without a trained medic. |
 | Comfort pieces | Three small buildings in the Build tab's Comfort group: a fire pit, a play area and a porch. Each lifts the mood of the household while it stands within about 160 ft of a finished house (a porch must stand against one): a point or so of strain relief a piece, the second of a kind only a quarter as much and a third nothing, and all of them together stop at two and a half points. The play area is for the children most. A lit fire pit shows from the road after the collapse, a small give-away that lights out puts out. |
 | Cozy, Standard, Hardcore | The three difficulty levels. The Difficulty section lists exactly what each one changes. |
+| Defense score | A number from 0 to 100 for how hard the place is to take. The Defense drawer (D) shows what builds it and what is missing. It is also called the fortress score. |
 | Dome | A large enclosure over part of the place: earthen, geodesic, glass or arcology. It shields from weather and fallout and holds its own climate. |
 | Drawer | A panel that slides in from the right (or left) with its own hotkey. Only one is open at a time. |
+| Dynasty score | A running score for building a place that lasts. It grows with peace-year projects, long years and good eras, and pays a one-time boon at 250, 500 and 1,000 points. A rich start has none. |
 | Era | One disaster and what follows it. A family can live through several; the next era is rolled once the world settles. |
 | Established, Founded | Two long-run marks for a place that lasts. Established comes at year 12 (a small payoff); Founded comes after 20 years, two generations alive and a year of feeding yourselves. See The long game. |
 | Face cord | A third of a cord of firewood: the unit the Shop sells it in. |
 | Fortress reputation | What the county road says about the place: a score from the look of the walls, word of raids beaten, guards and warning signs. It keeps looters and burglars away, not organized crews. |
 | Fortress score | How hard the place is to take, and how hard the county road says it is. Opportunists keep away from a hard place. See Fortress reputation. |
 | Gate card | The decision that appears when someone arrives at the gate: take in, turn away, parley, warn off, defend and more. |
+| Hardiness zone | The standard gardening rating of how cold the winters get. A lower number is colder. The Regions table lists each region's zone. |
 | Hookup | The wiring or plumbing that joins a building to the power and water networks. The game does it for you within reach. |
 | Insider | A guard or newcomer who works for someone else and leaks the layout or opens the gate. A background check clears a person for good. |
 | Joiner | A newcomer who asks to stay. They bring cash, tools, food, sometimes a vehicle or a dog. |
 | Kin | Relatives who arrive and ask to stay. |
+| kW and kWh | kW is how fast power is made or used at one moment. kWh is an amount, like gallons in a tank: a 20 kWh battery runs a 1 kW load for twenty hours. |
 | Lean year | A year the harvest is forecast poor (drought, runaway heat, a famine year) while the shelf will not cover it. A pantry plan card comes up once: stretch rations, set a hunt, fish and forage quota, buy food ahead, or ask the neighbors for a share. |
+| Lesson card | A small card that appears the first time something goes wrong (a thin pantry, low water, someone hurt). It says what happened and what to do, comes once per game and never stops the clock. |
 | Meeting hall | A plank hall for the table. Votes on house rules can come every 20 days instead of 30, the overruled side feels it less, and everyone is a little less alone. |
 | Net worth | Checking, savings, the brokerage account, cash in the safe and gold and silver at spot, less what is owed on the card. |
 | Operational | The five-line checklist: shelter, water, power, food, defense. A compound is operational when all five are in place. |
 | Overlay | A colored wash or mark drawn over the map: Sightlines, Terrain, Blueprint, Weak spots, Boundary. Open the View box to switch them on. |
 | Pantry | The stored food, item by item, each with its own shelf life. |
 | Parley | Talking with a crew at the gate. A good negotiator can send them away for little. |
+| Protection factor (PF) | How much a shelter cuts the radiation dose from outside: the outside dose is divided by this number. Every building shows its own. |
 | Pulpy | A disaster that is not grounded in real life (zombies, invasion, asteroid). Marked as such in the lists. |
 | Quarters | Where each household sleeps. Crowding causes illness and trouble. |
 | Quick-buy | The Shop's helper that fills the order with what the household is missing, without buying a one-time item twice. |
@@ -2297,5 +2542,6 @@ At the hamlet stage the household can hold votes on house rules (a meeting hall 
 | Track | One of the outside systems that fail in a disaster: grid, fuel, stores, deliveries, hospitals, police, phones, banks. |
 | Vetting | Checking arrivals at the gates before they come in, to catch a sick person, a thief or a scout. |
 | Wave | A scheduled raid. The wave clock shows how long until the next one and how big it will be. |
+| Word from town | After the collapse the county road panel can tell you how the nearby town stands: bare shelves, dry pumps, no patrols or a roadblock at the bridge, a shut clinic, a dark town, a bank line, burned shops. You only know what has reached the place. On Standard and Hardcore that means a passer-by your family saw or a trade at the line within the last three days; with nobody watching, the panel says nothing has come from town. Cozy always shows it. It changes no odds or prices; it is for deciding when to stock up, send a run or stay home. |
 | Zoning | The county code, or the covenants of a 5-acre subdivision lot, judge what you build and where. Noisy works (forge, mill, workshop, machine yard, barnyard, garage) in view of the road within 160 ft of the drive, and more dwellings than the lot allows, draw complaints that slowly cool neighbors who are not yet friends; a clinic, meeting hall, schoolroom or trade post within 280 ft of the road earns goodwill. Nothing is forbidden. The Compound Board and the stake-out note tell you. More land allows more dwellings; a wall round the yard screens half the complaint. |
 <!-- /gen:glossary -->

@@ -125,8 +125,18 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   135: s => ({ ...s, version: 136 }),
   // 136 to 137: optional gate.waves.owed (heads the first-two-years crew ceiling held back from a wave, sim/crewCeiling.ts): absent means none; nothing to back-fill
   136: s => ({ ...s, version: 137 }),
-  // 137 to 138: optional GameState.tradeDepth (price shocks, rumors and their records, specialist services; sim/tradeShocks.ts, tradeDepth.ts): absent means none yet; nothing to back-fill
+  // 137 to 138: Site.lot.kind may be 'plateau' (and LotSpec.cutbank may sit on a ridge or bench lot): sim/lots.ts; an old save holds none of them, nothing to back-fill
   137: s => ({ ...s, version: 138 }),
+  // 138 to 139: optional utilities.gen (generator run hours since the last service, sim/powerCare.ts): absent means a freshly serviced generator; nothing to back-fill
+  138: s => ({ ...s, version: 139 }),
+  // 139 to 140: optional weather.lore / frost / dry (sim/weatherDepth.ts, ordinary weather depth): absent means none yet; nothing to back-fill
+  139: s => ({ ...s, version: 140 }),
+  // 140 to 141: optional GameState.hearth (household stories, sim/hearth.ts): absent means none; nothing to back-fill
+  140: s => ({ ...s, version: 141 }),
+  // 141 to 142: optional medical.resist / resistDay and MedCase.warn / early / tried (Standard medicine depth, sim/medicalDepth.ts): absent means none; nothing to back-fill
+  141: s => ({ ...s, version: 142 }),
+  // 142 to 143: optional GameState.tradeDepth (price shocks, rumors and their records, specialist services; sim/tradeShocks.ts, tradeDepth.ts): absent means none yet; nothing to back-fill
+  142: s => ({ ...s, version: 143 }),
   97: s => ({ ...s, version: 98 }),
   // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
   95: s => ({ ...s, version: 96 }),

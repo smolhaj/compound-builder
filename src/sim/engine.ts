@@ -117,6 +117,8 @@ import { buildRate } from './family';
 import { taskFor } from './schedule';
 import { nightWork } from './blackout';
 import { heatWorkRate } from './heatWork';
+import { weatherWorkRate } from './dailyWeather';
+import { weatherDepthDay } from './weatherDepth';
 import { choresDay, choresStep, dailyTick, DUTY, DUTY_TASK, restFactor, tire, dutyWork, choreRate } from './daily';
 import { gatheringStep, gatheringsDay } from './gatherings';
 import { awayRates, caretakerWork, heatShare, presenceStep, weekenderDay, workDay, livingShare } from './weekender';
@@ -203,7 +205,7 @@ function subStep(s: GameState): void {
     if (duty === 'build' || (duty === 'wood' && job !== null && (rates.woodpile <= 0 || i % 2 === 0))) {
       // hours the family owes a run to town (sim/deliveryTrips.ts) come off the work as it is done
       const away = hrs > 0 ? takeErrand(s, hrs) / hrs : 0;
-      const rate = buildRate(p) * workFactor(ps.needs) * restFactor(ps) * nightWork(s, h) * heatWorkRate(s, duty) * (1 - away);
+      const rate = buildRate(p) * workFactor(ps.needs) * restFactor(ps) * nightWork(s, h) * heatWorkRate(s, duty) * weatherWorkRate(s, duty, h) * (1 - away);
       const task = duty === 'wood' ? 'forestry' : taskFor('work', canBuild, job !== null, i % 2 === 1);
       ps.task = task;
       ps.target = task === 'build' && !carry ? (target?.id ?? run?.id ?? fit?.building ?? harden?.building ?? fix?.st.id ?? null) : task === 'forestry' && job ? job.id : null;
@@ -228,7 +230,7 @@ function subStep(s: GameState): void {
     }
     ps.task = DUTY_TASK[duty];
     ps.target = null;
-    if (hourly) dutyWork(s, p, ps, duty, choreRate(p) * workFactor(ps.needs) * restFactor(ps) * nightWork(s, h) * heatWorkRate(s, duty) * (1 - (DUTY[duty].work && duty !== 'watch' ? takeErrand(s, 1) : 0)), h);
+    if (hourly) dutyWork(s, p, ps, duty, choreRate(p) * workFactor(ps.needs) * restFactor(ps) * nightWork(s, h) * heatWorkRate(s, duty) * weatherWorkRate(s, duty, h) * (1 - (DUTY[duty].work && duty !== 'watch' ? takeErrand(s, 1) : 0)), h);
   });
   if (hourly) choresStep(s, 1 / 24, split ? awayRates(s, rates) : rates);
   if (split && hourly && h === 10) caretakerWork(s, rates);
@@ -302,6 +304,7 @@ function subStep(s: GameState): void {
     prisonersDay(s);   // (it logs its own lines)
     storyDay(s);   // the raider with a story comes back (sim/raiderStory.ts; it logs its own lines)
     for (const line of weatherDay(s)) log(s, line);
+    for (const line of weatherDepthDay(s)) log(s, line);   // ordinary weather: the outlook, frost nights, dry spells, mud (sim/weatherDepth.ts; Standard only)
     for (const line of roofEmergencyDay(s)) log(s, line);   // a roofless home with nobody under a roof: the family hires the re-roof itself (sim/roofSafety.ts)
     for (const line of fogLog(s)) log(s, line);   // valley fog and cloud: this morning, and the forecast for the next (sim/fog.ts)
     for (const line of slumpDay(s, rainStormOn(s))) log(s, line);   // a tall retaining wall with no drainage behind it can let go (sim/retaining.ts)

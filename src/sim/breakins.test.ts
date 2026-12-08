@@ -8,7 +8,8 @@ import { planBattle } from './battle';
 import { mulberry32 } from './rng';
 import { REGION_IDS } from './regions';
 
-const g0 = (seed = 1): GameState => newGame(seed);
+/** (Without the Standard first-aid kit: a few dressings in the closet are not what these rates are about.) */
+const g0 = (seed = 1): GameState => { const g = newGame(seed); g.stock.meds = 0; g.stock.antibiotics = 0; return g; };
 const withGun = (g: GameState, model = 'glock_19') => {
   g.armory.guns.push({ id: `g${g.nextId++}`, model, condition: 1, fired: 0, where: 'house', carrier: g.people[0].id });
   g.armory.ammo['9mm'] = 200;
