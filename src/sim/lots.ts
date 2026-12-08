@@ -24,13 +24,13 @@ import { createNoise2D } from 'simplex-noise';
 import { mulberry32 } from './rng';
 import type { Rect } from './land';
 
-export type LotKind = 'ridge' | 'hillside' | 'bench' | 'gorge' | 'mesa' | 'saddle' | 'bluff' | 'island' | 'plateau';
-export const LOT_KINDS: readonly LotKind[] = ['ridge', 'hillside', 'bench', 'gorge', 'mesa', 'saddle', 'bluff', 'island', 'plateau'];
+export type LotKind = 'ridge' | 'hillside' | 'bench' | 'gorge' | 'mesa' | 'saddle' | 'bluff' | 'island' | 'plateau' | 'canyon_mouth' | 'alpine_bowl' | 'river_bend' | 'lake_cove';
+export const LOT_KINDS: readonly LotKind[] = ['ridge', 'hillside', 'bench', 'gorge', 'mesa', 'saddle', 'bluff', 'island', 'plateau', 'canyon_mouth', 'alpine_bowl', 'river_bend', 'lake_cove'];
 
 export const LOT_NAME: Record<LotKind, string> = {
   ridge: 'Ridge-top knoll', hillside: 'Hillside', bench: 'Valley bench', gorge: 'Gorge & creek bed',
   mesa: 'Mesa', saddle: 'Saddle & pass', bluff: 'Lakeshore bluff', island: 'Island',
-  plateau: 'Plateau & valley',
+  plateau: 'Plateau & valley', canyon_mouth: 'Canyon mouth', alpine_bowl: 'Alpine bowl', river_bend: 'River bend meadow', lake_cove: 'Lake cove',
 };
 
 /** One line for the listing card and the Field Guide: what the ground is like and where a compound goes on it. */
@@ -43,6 +43,10 @@ export const LOT_BLURB: Record<LotKind, string> = {
   saddle: 'A pass between two peaks with a spring: a natural choke, and a wind that never stops.',
   bluff: 'A flat upland ending in a steep bluff over a lake: water and a view, and a drop to keep children from.',
   island: 'An island or peninsula in a lake, reached by a causeway: one way on, one way out.',
+  canyon_mouth: 'Where a creek leaves its canyon: rock walls on three sides, a flat bench above the creek at the mouth, and open land running out to the road.',
+  alpine_bowl: 'A high horseshoe bowl under a rock headwall with a small tarn on its floor, open on the road side: cold, snowy, sheltered from the north and west.',
+  river_bend: 'A broad meadow on a terrace inside a bend of a river, a steep bluff behind it on the north and the flood plain below: rich bottom land, and the water close.',
+  lake_cove: 'A sheltered cove of a lake: a gently shelving beach and meadow between two rocky headlands, the water to the west and the road to the east.',
   plateau: 'A sheer plateau wall to the north and a flat, open valley floor in front of it: the sheltered place to build, backed by rock and out of the north wind.',
 };
 
@@ -366,6 +370,82 @@ export function lotField(spec: LotSpec, rect: Rect): LotField {
         if (wing) sd = Math.min(sd, x - (xw0 + 1.6 * n(z, 0, 0.06, 4) + 0.6 * n(x, z, 0.2, 6)));
         return sd > -0.5 && sd < cw + sw * 0.4 ? 0.85 : sd > -4 ? 0.2 : 0;
       };
+      break;
+    }
+    case 'canyon_mouth': {
+      // a creek leaves its canyon: rock walls rise westward on the north and (lower, so the floor keeps its winter sun) the south, the floor between them
+      // narrows up the canyon, and at the mouth it opens onto a flat apron that runs out to the road. The creek is cut into the floor; the bench above it is flood-free.
+      const Hc = clamp(R * 1.1, 4, 11), xm = cx + 4 + 6 * r2, zax = cz + (r1 - 0.5) * 0.2 * hz, A1 = 1.2 + 1.2 * r3, p1 = r4 * 6.28, g = 0.02 + 0.01 * r3;
+      const zc = (x: number) => zax + A1 * Math.sin(x / 19 + p1) + 0.8 * n(x, 0, 0.05, 6);
+      const bed = monotoneBed(x => Math.max(0.2, 0.7 - g * (x - 75)));
+      out.creek = { zAt: zc, bedY: bed, halfWidth: 0.7 };
+      out.fall = 0;
+      const fwAt = (x: number) => 8 + 5 * sst(xm - 30, xm + 8, x), wallH = (x: number) => Hc * sst(xm + 6, xm - 14, x);
+      out.campAt = [xm + 3, zc(xm + 3) - 0.52 * fwAt(xm + 3)];
+      raw = (x, z) => {
+        const dz = z - zc(x), ad = Math.abs(dz), Hs = (dz > 0 ? 0.35 : 1) * wallH(x), fw = fwAt(x), ww = 2.5 + 0.4 * Hs;
+        const adj = ad + 1.2 * n(x, z, 0.12, 2);
+        const bench = bed(x) + 0.35 + 0.6 * sst(1.2, 4.5, ad);
+        return bench + Hs * sst(fw, fw + ww, adj) + 0.16 * Math.min(20, Math.max(0, adj - fw - ww)) * sst(xm + 8, xm - 6, x) + 0.03 * R * n(x, z, 0.1, 5) * sst(fw, fw + 4, ad);
+      };
+      rock = (x, z) => {
+        const dz = z - zc(x), ad = Math.abs(dz), Hs = (dz > 0 ? 0.35 : 1) * wallH(x), fw = fwAt(x), ww = 2.5 + 0.4 * Hs;
+        return Hs > 1 && ad > fw - 0.5 && ad < fw + ww * 1.3 ? 0.85 : ad < fw ? 0 : 0.2;
+      };
+      break;
+    }
+    case 'alpine_bowl': {
+      // a cirque: a flat bowl floor with a small tarn, a horseshoe of rock headwall to the north, west and south, and the east (the road side) open
+      const bcx = cx - 6 + 4 * r1, bcz = cz + (r2 - 0.5) * 0.2 * hz, Rf = 15 + 4 * r3, Hw = clamp(R * 1.2, 4, 10), ww = 4 + 0.35 * Hw;
+      const tx = bcx - 2, tz = bcz + 3, tr = 3 + 1.5 * r4;
+      out.fall = 0;
+      out.lake = { y: LAKE_Y };
+      const rOf = (x: number, z: number) => Math.hypot(x - bcx, (z - bcz) * 0.85) + 1.2 * n(x, z, 0.1, 2);
+      const openOf = (x: number, z: number) => sst(0.45, 0.85, (x - bcx) / Math.max(1, Math.hypot(x - bcx, z - bcz)));
+      const rr = Rf - 6.5;
+      out.campAt = [bcx - 0.589 * rr, bcz - 0.808 * rr / 0.85];
+      raw = (x, z) => {
+        const r = rOf(x, z), op = openOf(x, z), d = Math.hypot(x - tx, z - tz);
+        const floor = 0.45 + 0.01 * (PARCEL - x) + 0.03 * R * n(x, z, 0.1, 3) - 1.4 * (1 - sst(0, tr, d));
+        return floor + Hw * (1 - op) * sst(Rf, Rf + ww, r) + 0.14 * Math.max(0, r - Rf - ww) * (1 - op);
+      };
+      rock = (x, z) => { const r = rOf(x, z), op = openOf(x, z); return op < 0.6 && r > Rf - 0.5 && r < Rf + ww * 1.3 ? 0.85 : r > Rf ? 0.25 : 0; };
+      break;
+    }
+    case 'river_bend': {
+      // a river that meanders across a broad valley: a flood plain by the water, a flood-free terrace meadow above it, a steep bluff on the north and a gentle slope on the south
+      const A = 7 + 3 * r1, lam = 34 + 10 * r2, p1 = r3 * 6.28, g = 0.016 + 0.01 * r4, zax = cz + 2;
+      const zc = (x: number) => zax + A * Math.sin(x * 6.283 / lam + p1) + 0.8 * n(x, 0, 0.05, 6);
+      const bed = monotoneBed(x => Math.max(0.2, 1.6 - g * (x - 75)));
+      out.creek = { zAt: zc, bedY: bed, halfWidth: 0.9 };
+      out.fall = 0;
+      const vN = 22, vS = 26, HN = clamp(R * 1.0 + 1, 3.5, 9), HS = 0.5 * R, wwN = 3 + 0.3 * HN, wwS = 10;
+      const campX = cx + 8;
+      out.campAt = [campX, zax - vN + 8.5];
+      raw = (x, z) => {
+        const rd = Math.abs(z - zc(x)), dn = zax - z, ds = z - zax, jag = 1.0 * n(x, z, 0.1, 2);
+        const bench = bed(x) + 0.35 + 0.6 * sst(1.5, 4.5, rd);
+        return bench + HN * sst(vN, vN + wwN, dn + jag) + HS * sst(vS, vS + wwS, ds) + 0.12 * Math.min(20, Math.max(0, dn - vN - wwN)) + 0.1 * Math.min(20, Math.max(0, ds - vS - wwS)) + 0.03 * R * n(x, z, 0.1, 5) * sst(1.5, 5, rd);
+      };
+      rock = (x, z) => { const dn = zax - z; return dn > vN - 0.5 && dn < vN + wwN * 1.3 ? 0.8 : 0.1; };
+      break;
+    }
+    case 'lake_cove': {
+      // a sheltered cove: the shore bends east into a bay, a shelving beach and a meadow behind it, a rocky headland to the north and south, the lake to the west
+      const Hh = clamp(R * 0.8, 3, 7), xs0 = cx - 12 + 4 * r1, bay = 12 + 4 * r2, bw = 11 + 3 * r3;
+      out.fall = Math.PI;
+      out.lake = { y: LAKE_Y };
+      const xs = (z: number) => xs0 + bay * Math.exp(-(((z - cz) / bw) ** 2)) + 1.5 * n(z, 0, 0.08, 4);
+      const m = (x: number) => 0.3 + 0.012 * (PARCEL - x);
+      const cy = cz - 12;
+      out.campAt = [xs(cy) + 9, cy];
+      raw = (x, z) => {
+        const e = xs(z) - x, dzc = Math.abs(z - cz), hillK = sst(18, 23, dzc) * (1 - sst(38, 62, x)), sh = LAKE_Y + 0.15;
+        const land = lerp(sh, m(x), sst(0, 6, -e)) + Hh * hillK + 0.03 * R * n(x, z, 0.1, 2) * sst(2, 8, -e);
+        const lakeSide = sh - 2.6 * sst(0, 14, e) + Hh * hillK * (1 - sst(0, 4, e));
+        return lerp(land, lakeSide, sst(-1, 2, e) * (1 - sst(30, 38, dzc)));
+      };
+      rock = (x, z) => { const e = xs(z) - x, dzc = Math.abs(z - cz); return dzc > 17 && e > -10 ? 0.7 : e > -1 && e < 5 ? 0.15 : 0; };
       break;
     }
   }
