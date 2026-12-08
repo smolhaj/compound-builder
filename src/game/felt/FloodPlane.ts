@@ -34,7 +34,7 @@ export class FloodPlane {
   private _logs: THREE.InstancedMesh | null = null;
   constructor(scene: THREE.Scene) {
     this._scene = scene;
-    const mat = new THREE.MeshStandardMaterial({ color: 0x6b5a3c, transparent: true, opacity: 0.9, roughness: 0.32, metalness: 0, depthWrite: false });
+    const mat = new THREE.MeshStandardMaterial({ color: 0x6b5a3c, transparent: true, opacity: 0.9, roughness: 0.4, metalness: 0, depthWrite: false, envMapIntensity: 0.3 });   // (the overcast environment mirrored at a grazing eye-level angle was the pale beige: the silt's own color has to carry)
     const u = this._u;
     mat.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, u);
@@ -70,7 +70,7 @@ export class FloodPlane {
             // fresnel: at a grazing eye-level angle the flood mirrors the sky (and is bright where it is shallow and stirred up)
             float fr = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0);
             // (under a gray rain sky the water only mirrored the cloud and read as flat gray: the sheen takes a muddy tint, and the silt's own brown glows through at any depth, deeper water a dark chocolate)
-            totalEmissiveRadiance += uSky * vec3(0.85, 0.78, 0.66) * fr * 0.35 * uSoft;
+            totalEmissiveRadiance += uSky * vec3(0.85, 0.78, 0.66) * fr * 0.18 * uSoft;
             totalEmissiveRadiance += mix(vec3(0.095, 0.064, 0.036), vec3(0.04, 0.028, 0.017), smoothstep(0.0, 0.35, fDepth)) * uSoft;
           }`);
     };
