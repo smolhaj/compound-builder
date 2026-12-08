@@ -1,0 +1,30 @@
+[
+ {
+  "name": "mw-gorge",
+  "query": "seed=9&region=mountain_west&lot=gorge&lotseed=11&relief=8&acres=40&elev=1800",
+  "kinds": [
+   "barn",
+   "well_hand",
+   "solar_array",
+   "chicken_coop"
+  ]
+ },
+ {
+  "name": "mw-bluff",
+  "query": "seed=9&region=mountain_west&lot=bluff&lotseed=11&relief=8&acres=40&elev=1800",
+  "kinds": [
+   "barn",
+   "well_drilled",
+   "workshop"
+  ]
+ },
+ {
+  "name": "appa-hill",
+  "query": "seed=9&region=appalachia&lot=hillside&lotseed=11&relief=8&acres=40&elev=1800",
+  "kinds": [
+   "sheep_barn",
+   "solar_array",
+   "garden"
+  ]
+ }
+]
