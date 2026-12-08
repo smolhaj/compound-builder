@@ -42,7 +42,8 @@ import type { RaidOrderKind } from '../sim/battleTypes';
 import { setAllHands } from '../sim/raidFire';
 import type { SiegePlan } from '../sim/siege';
 import type { Battle } from '../sim/battleTypes';
-import { create } from 'zustand';
+import { create, useStore } from 'zustand';
+import { throttledSubscribe } from './throttledSubscribe';
 import { subscribeWithSelector } from 'zustand/middleware';
 import { chronicle, gridChanged } from '../sim/lineage';
 import { newGame, SECONDS_PER_DAY, dayIndex, hourOf, type GameState, type OrderLine, type Speed } from '../sim/state';
@@ -409,7 +410,7 @@ export interface GameStore {
 /** Longest real-time step taken in one frame (a background tab does not jump a week). */
 const MAX_DT = 0.25;
 
-export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get) => ({
+const gameStoreBase = create<GameStore>()(subscribeWithSelector((set, get) => ({
   game: newGame(1),
   tool: null,
   planOpen: false,
@@ -1169,3 +1170,18 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
   setupCanClose: false,
   openSetup: (setupOpen, setupCanClose = false) => set({ setupOpen, setupCanClose }),
 })));
+
+/**
+ * The store as React sees it: while the clock runs the game object changes every frame, so React hears of it at most every
+ * 100 ms (a paused game, a click, passes through at once). `getState` / `setState` / `subscribe` are the raw store's, unthrottled.
+ */
+const reactView = throttledSubscribe(
+  notify => gameStoreBase.subscribe(notify),
+  () => gameStoreBase.getState().game.clock.speed > 0,
+);
+const throttledApi = { getState: gameStoreBase.getState, getInitialState: gameStoreBase.getInitialState, subscribe: reactView.subscribe };
+type GameHook = { (): GameStore; <T>(selector: (s: GameStore) => T): T };
+export const useGameStore: GameHook & typeof gameStoreBase = Object.assign(
+  (<T,>(selector?: (s: GameStore) => T) => useStore(throttledApi as never, (selector ?? ((s: GameStore) => s)) as never)) as GameHook,
+  gameStoreBase,
+);
