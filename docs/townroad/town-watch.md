@@ -6,9 +6,8 @@ plain sightings: shelves, pumps, patrol and checkpoints, clinic, lights, bank li
 
 Hard but learnable (Standard only; Cozy shows it always, Hardcore needs a fresh sighting):
 - The family only learns of the town from what reaches the place. A sighting is fresh for three days after a passer-by was seen, a
-  trade at the line, or a watcher on duty. With no one watching the road, the panel says so and shows nothing. Learnable: put a watch up.
-- Once a day, if the town's picture changed band since yesterday and a sighting is fresh, one log line is written ("Word from town").
-  The check is pure (compares the picture at day t and t-1), so there is no new saved state and no save bump.
+  trade at the line, or a trade at the line. With no one watching the road, the panel says so and shows nothing. Learnable: put a watch up so you see who passes.
+- A standing tower or camera does not count by itself. There is no log line: the picture is a panel read only, so the shared log and its golden hashes are untouched.
 
 Read only: it changes no odds, prices or encounters. The depth-trade PR (#599, `tradeDepth.ts`, `tradeShocks.ts`, `TradeLedger.tsx`)
 owns prices, rumors and specialists; this module touches none of its files (only `engine.ts` one line next to roadDay, `RoadPanel.tsx`).

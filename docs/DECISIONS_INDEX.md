@@ -888,7 +888,7 @@ First row that names each save version (a row may bump several). Current value: 
 - CI perf-budget watchdog 30 to 48 minutes, job timeout 35 to 55 ([row](DECISIONS.md#L652))
 - Disaster visuals follow-up ([row](DECISIONS.md#L653))
 - Wildfire smoke softened, storm flash toned down ([row](DECISIONS.md#L654))
-- Town watch (read-only; no save change; sim/townWatch.ts, RoadPanel.tsx, one townDay call in engine.ts) ([row](DECISIONS.md#L655))
+- Town watch (read-only; no save change; sim/townWatch.ts, RoadPanel.tsx) ([row](DECISIONS.md#L655))
 
 ### 2026-12-08
 

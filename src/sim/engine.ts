@@ -82,7 +82,6 @@ import { grudgeDay, successionDay } from './neighborGrudge';
 import { arrivalCheck, hasCutscene, scheduleArrival } from './siege';
 import { scheduleLead } from './roadLead';
 import { passStep, postDay, roadDay } from './roadPassers';
-import { townDay } from './townWatch';
 import { prepLine, roadWarnStep } from './roadWarn';
 import { scavengeDay } from './scavenge';
 import { marketDay } from './market';
@@ -323,7 +322,6 @@ function subStep(s: GameState): void {
     for (const line of cellarDay(s)) log(s, line);
     for (const line of crowdDay(s)) log(s, line);
     roadDay(s);
-    townDay(s);
     postDay(s);
     const e = gateDay(s);
     for (const line of kinDay(s)) log(s, line);

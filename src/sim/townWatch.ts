@@ -1,13 +1,11 @@
 /**
  * Town watch (docs/townroad/town-watch.md): what the nearby town looks like as the services fail, as far as the family can know.
  * Pure, no saved state. The picture is a function of the outside-world tracks; whether the family knows it is a function of what
- * reached the place lately (a passer-by seen, a trade at the line, a watcher on duty).
+ * reached the place lately (a passer-by seen, a trade at the line).
  */
 import { dayIndex, type GameState } from './state';
-import { log } from './economy';
 import { tracksAt, type Track } from './disaster';
 import { afterHit } from './roadPassers';
-import { sightUnits } from './roadWarn';
 
 export type Band = 0 | 1 | 2 | 3;   // 0 bare/dark/none ... 3 normal
 const band = (v: number): Band => (v >= 0.75 ? 3 : v >= 0.4 ? 2 : v >= 0.12 ? 1 : 0);
@@ -30,14 +28,14 @@ export function townPicture(s: GameState, t = s.clock.t): TownPicture {
 
 export const townSignature = (p: TownPicture): string => `${p.shelves}${p.pumps}${p.law}${p.clinic}${p.lights}${p.banks}${p.burned}`;
 
-/** Days since anything from town reached the place (Infinity: nothing has). */
+/** Days since anything from town reached the place (Infinity: nothing has). Only a pass seen or a trade at the line counts; a standing tower or camera does not keep the town "known" by itself. */
 export function townNewsAge(s: GameState): number {
   const r = s.road;
-  if (!r) return sightUnits(s) >= 16 ? 0 : Infinity;
+  if (!r) return Infinity;
   const day = dayIndex(s.clock.t);
-  let best = sightUnits(s) >= 16 ? 0 : Infinity;   // a watcher on the road, a tower or cameras: about 100 ft or more
+  let best = Infinity;
   for (const x of r.recent) if (x.seen) best = Math.min(best, day - x.day);
-  for (const p of r.passes) if (p.done && p.fate === 'traded') best = Math.min(best, day - Math.floor(p.at));
+  for (const p of r.passes) if (p.done && p.fate === 'traded') best = Math.min(best, day - dayIndex(p.at));
   return best;
 }
 export const FRESH_DAYS = 3;
@@ -74,13 +72,4 @@ export function townKnowledgeNote(s: GameState): string {
   if (!afterHit(s)) return '';
   if (townKnown(s)) return '';
   return 'Nothing has come from town lately. A watch on the road, or a trade at the line, would tell you.';
-}
-
-/** Once a day: if the picture of the town changed since yesterday and the family can know it, one line in the log. */
-export function townDay(s: GameState): void {
-  if (!afterHit(s) || !townKnown(s)) return;
-  const now = townSignature(townPicture(s)), before = townSignature(townPicture(s, s.clock.t - 1));
-  if (now === before) return;
-  const l = townLines(s);
-  if (l.length) log(s, `Word from town: ${l[0]}`);
 }

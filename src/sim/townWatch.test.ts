@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newGame, type GameState } from './state';
-import { townPicture, townLines, townKnown, townDay, townNewsAge, townSignature } from './townWatch';
+import { townPicture, townLines, townKnown, townNewsAge, townSignature } from './townWatch';
 import { roadOf } from './roadPassers';
 
 const world = (kind: 'grid_down' | 'lawless' = 'lawless', diff: 'cozy' | 'standard' | 'hardcore' = 'standard'): GameState => {
@@ -34,11 +34,10 @@ describe('town watch', () => {
     const calm = world('grid_down');
     expect(townPicture(calm).burned).toBeLessThanOrEqual(1);
   });
-  it('logs once when the picture changed and is known, and never throws without road state', () => {
-    const g = world('lawless', 'cozy');
-    let hit = false;
-    for (let d = 0; d < 40 && !hit; d++) { g.clock.t = g.disaster.hitAt + 1 + d; const n = g.log.length; townDay(g); if (g.log.length > n) hit = true; }
-    expect(hit).toBe(true);
+  it('the picture changes with the days after the hit, and a tower alone does not make it known', () => {
+    const g = world('lawless', 'standard');
     expect(townSignature(townPicture(g))).toMatch(/^\d{7}$/);
+    expect(townSignature(townPicture(g, g.disaster.hitAt + 1))).not.toBe(townSignature(townPicture(g, g.disaster.hitAt + 40)));
+    expect(townNewsAge(g)).toBe(Infinity);
   });
 });
