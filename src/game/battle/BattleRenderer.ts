@@ -393,7 +393,7 @@ export class BattleRenderer {
     this.invasion.begin(b); this.shellFx.begin();
     this.props.end();
     this._floodsOutAt = -1; this._floodBase = []; this._lightsSparked = false;
-    this._alarm = new THREE.PointLight(0xff2020, 0, 14, 1.6);
+    this._alarm = new THREE.PointLight(0xff2020, 0, 9, 1.6);
     this._alarm.position.set(this._center.x, this._ground(this._center.x, this._center.z) + 0.8, this._center.z);
     this._group.add(this._alarm);
   }
@@ -458,7 +458,7 @@ export class BattleRenderer {
     this.heavy.update(dt);
     this.props.update(dt, id => { const u = this._units.get(id); return u ? { x: u.x, y: u.y, z: u.z, rot: u.rot, dead: u.dead, gone: u.gone } : null; });
     this._tickFx(dt);
-    if (this._alarm) this._alarm.intensity = this._alarmOn ? (0.5 + 0.5 * Math.sin(this.time * 9)) * 3.2 : 0;
+    if (this._alarm) this._alarm.intensity = this._alarmOn ? (0.5 + 0.5 * Math.sin(this.time * 9)) * 2 : 0;
     this.shake = Math.max(0, this.shake - dt * 1.5);
   }
 

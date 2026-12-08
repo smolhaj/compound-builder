@@ -124,7 +124,7 @@ export class InvasionFx {
       if (beam) {
         beam.position.copy(p);
         beam.rotation.set(0, r.yaw, 0);
-        (beam.material as THREE.MeshBasicMaterial).opacity = intensity > 0 ? (this._dark ? 0.045 : 0.015) : 0;
+        (beam.material as THREE.MeshBasicMaterial).opacity = intensity > 0 ? (this._dark ? 0.022 : 0.01) : 0;
       }
     });
   }
