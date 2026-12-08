@@ -50,6 +50,14 @@ export const GLOSSARY: ReadonlyArray<readonly [string, string]> = [
 
 export const PROSE: readonly ProseSection[] = [
   {
+    id: 'generations', title: 'Children, elders and the old dog', about: 'What the little ones and the oldest hands need (Standard)',
+    md: `On Standard, the youngest and the oldest on the place have a daily life of their own. None of it kills anyone outright; it spends an adult's evening or a few points of rest, and the log tells you what helps.
+
+**Children (5 to 15)** have a chore that fits their age and, from 8, it slowly builds gardening or animal skill. Their games echo what they saw lately: a fight, a death, the season. A child under 13 who was badly shaken (a raid, a death seen, a storm) picks up a named **fear**. It shows as an italic line in their Family row. A grown-up or an elder sitting with them in the evening (about an hour of the sitter's rest) ends it in about two weeks, a grandparent fastest. Alone it takes about two months and adds a little strain every day. Someone who is already strained or worn out will not be sent.
+
+**Elders (68 and up)**: the eyes begin to go somewhere between 68 and 77. Falls become possible and get likelier with age. Someone near them (a partner, a child or a grandchild of 14 or more, rested and steady) cuts the risk to a quarter and costs about an hour of their day. With nobody near, the log warns once a month. A fall is an ordinary small wound, a bad one when the elder is very frail, so the medical rules apply. Elders also pass on what they know best: a grandchild who follows them around gains that skill. When an elder dies the log says whether anyone was near and, if nobody else here had the skill, what went with them. Children who were close take it hard. An old dog's death is marked too, by the child who was closest to it.`
+  },
+  {
     id: 'welcome', title: 'Welcome', about: 'What the game is and how to use this manual',
     md: `Compound Builder asks you to build the family compound you would want when everything falls apart, then find out whether you were right. Building is the game: where you put the well, how thick the wall is, how far the house sits from the road. The disaster tests the build. It does not replace it.
 

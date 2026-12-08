@@ -102,6 +102,7 @@ import { establishedDay, foundedDay } from './founded';
 import { legacyDay } from './legacyDepth';
 import { declareWipe, isWiped, wipeEnded } from './wipe';
 import { lineageDay } from './lineage';
+import { generationsDay } from './generations';
 import { peaceDay } from './peaceProjects';
 import { erasDay } from './eras';
 import { landMarketDay } from './land';
@@ -366,6 +367,7 @@ function subStep(s: GameState): void {
     const end = tallyDay(s);
     if (end && end.kind !== 'wipe') log(s, end.kind === 'recovered' ? 'The outside world is coming back.' : end.kind === 'new_normal' ? 'The outside world has come back as far as it will.' : 'A full year the place has fed itself.');
     for (const line of lineageDay(s)) log(s, line);
+    for (const line of generationsDay(s)) log(s, line);
     for (const line of peaceDay(s)) log(s, line);
     for (const line of erasDay(s)) log(s, line);
     { const est = establishedDay(s); if (est) log(s, est); }
