@@ -98,8 +98,8 @@ import { isMarked, yieldOf } from '../sim/forestry';
 import { KIT, footprint } from './buildkit/kit';
 import { isUnderground } from './buildkit/underground';
 import type { SiteQuery } from './buildkit/kit';
-import { onBatteryNow } from '../engine/perf/device';
-import { FrameBudget, capGapMs, lowerTier, BLURRED_FPS, PAUSED_FPS } from '../engine/perf/qualityAuto';
+import { watchBattery, autoStartFpsCap } from '../engine/perf/device';
+import { FrameBudget, capGapMs, lowerTier, effectiveCap, slowMsForCap } from '../engine/perf/qualityAuto';
 import { sceneCensus } from './perfCensus';
 import { yieldToBrowser, warmShaders } from './bootStages';
 import { StarterPreview } from './StarterPreview';
@@ -556,8 +556,9 @@ export function GameCanvas() {
     let lastInput = performance.now();
     const bumpInput = () => { lastInput = performance.now(); };
     for (const ev of ['pointermove', 'pointerdown', 'wheel', 'keydown']) window.addEventListener(ev, bumpInput, { passive: true });
-    // on battery (where the browser says so) and no cap chosen by the player: 30 fps
-    void onBatteryNow().then(b => { if (b && !frameCapIsManual() && useWorldStore.getState().frameCap === 60) useWorldStore.setState({ frameCap: 30 }); });
+    // battery: unplugging drops the default cap to 30, plugging in restores the device default (never over a cap the player chose; no getBattery = mains)
+    let batteryCleanup = () => {};
+    void watchBattery(on => { if (frameCapIsManual()) return; const target = autoStartFpsCap(on); if (useWorldStore.getState().frameCap !== target) useWorldStore.setState({ frameCap: target }); }).then(c => { batteryCleanup = c; });
     const budget = new FrameBudget(), loopStart = performance.now();
     let statFrames = 0, statSince = performance.now(), statCalls = 0, statTris = 0;
     ws.renderer.info.autoReset = false;
@@ -565,18 +566,19 @@ export function GameCanvas() {
       raf = requestAnimationFrame(frame);
       // frame-rate cap (60 by default): a 120 Hz display would otherwise do the whole frame twice as often
       // laptop-safe throttles: a visible but unfocused window draws at BLURRED_FPS; a paused clock (no camera input) at most PAUSED_FPS
-      let capFps: number = useWorldStore.getState().frameCap;
-      if (!lowRender.on) {
-        if (typeof document.hasFocus === 'function' && !document.hasFocus()) capFps = capFps > 0 ? Math.min(capFps, BLURRED_FPS) : BLURRED_FPS;
-        else if (useGameStore.getState().game.clock.speed === 0 && !player.active && now - lastInput > 1500) capFps = capFps > 0 ? Math.min(capFps, PAUSED_FPS) : PAUSED_FPS;
-      }
+      const wsNow = useWorldStore.getState(), gsNow = useGameStore.getState();
+      const eff = lowRender.on ? { fps: wsNow.frameCap as number, throttled: false } : effectiveCap({
+        cap: wsNow.frameCap, focused: typeof document.hasFocus !== 'function' || document.hasFocus(), clockPaused: gsNow.game.clock.speed === 0,
+        idleMs: now - lastInput, automated: !!navigator.webdriver,
+        cinematic: player.active || !!gsNow.cutscene || wsNow.cameraMode !== 'diorama' || gsNow.game.disaster.phase !== 'peace' });
+      const capFps = eff.fps;
       const gap = capGapMs(capFps);
       if (!lowRender.on && gap > 0 && now - last < gap) return;
       const t0 = performance.now();
       const dt = Math.min(0.1, (now - last) / 1000);
       // a slow machine steps down by itself (never up) after 3 s over 40 ms a frame, with a notice the player can dismiss
       if (now - loopStart < 6000) budget.reset();   // (the first seconds carry the first-draw hitches)
-      else if (!lowRender.on && !document.hidden && budget.push(dt * 1000)) {
+      else if (!lowRender.on && !document.hidden && (eff.throttled ? (budget.reset(), false) : budget.push(dt * 1000, slowMsForCap(capFps)))) {
         const q = useWorldStore.getState().quality, lower = lowerTier(q);
         if (lower && useWorldStore.getState().qualityManual) {
           // the player chose this tier: never change it behind their back, only suggest
@@ -967,6 +969,7 @@ export function GameCanvas() {
 
     stop = () => {
       cancelAnimationFrame(raf);
+      batteryCleanup();
       for (const ev of ['pointermove', 'pointerdown', 'wheel', 'keydown']) window.removeEventListener(ev, bumpInput);
       window.removeEventListener('resize', resize);
       unsub.forEach(u => u());

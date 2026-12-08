@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pickStartFpsCap, pixelRatioCap, capGapMs, FrameBudget, isStrongGpu, lowerTier, pickStartTier } from './qualityAuto';
+import { effectiveCap, slowMsForCap, pickStartFpsCap, pixelRatioCap, capGapMs, FrameBudget, isStrongGpu, lowerTier, pickStartTier } from './qualityAuto';
 
 describe('pickStartTier', () => {
   it('software GL starts on Low', () => { expect(pickStartTier({ gpu: 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device), SwiftShader driver)', cores: 16, memoryGB: 8 })).toBe('low'); });
@@ -61,4 +61,25 @@ describe('Apple Silicon in Chrome is strong', () => {
     }
   });
   it('an unknown or masked string stays conservative', () => { expect(pickStartFpsCap({ gpu: '', cores: 10, memoryGB: 8 }, false)).toBe(30); });
+});
+
+describe('idle throttles', () => {
+  const base = { cap: 60, focused: true, clockPaused: false, idleMs: 0, cinematic: false, automated: false };
+  it('unfocused draws at 10 fps and is flagged throttled', () => { expect(effectiveCap({ ...base, focused: false })).toEqual({ fps: 10, throttled: true }); });
+  it('a paused idle clock caps at 30; cinematic and automation are exempt', () => {
+    expect(effectiveCap({ ...base, clockPaused: true, idleMs: 3000 }).fps).toBe(30);
+    expect(effectiveCap({ ...base, clockPaused: true, idleMs: 3000, cinematic: true }).fps).toBe(60);
+    expect(effectiveCap({ ...base, focused: false, automated: true }).fps).toBe(60);
+  });
+  it('the slow-frame watcher is not tripped by 100 ms frames when the caller passes a throttled cap threshold', () => {
+    const b = new FrameBudget();
+    let tripped = false;
+    for (let i = 0; i < 200; i++) if (b.push(100, slowMsForCap(10))) tripped = true;
+    expect(tripped).toBe(false);
+    const c = new FrameBudget();
+    let trip2 = false;
+    for (let i = 0; i < 200; i++) if (c.push(100)) trip2 = true;
+    expect(trip2).toBe(true);
+  });
+  it('a 30 fps cap does not make 33 ms frames count as slow', () => { const b = new FrameBudget(); for (let i = 0; i < 400; i++) expect(b.push(50, slowMsForCap(30))).toBe(false); });
 });

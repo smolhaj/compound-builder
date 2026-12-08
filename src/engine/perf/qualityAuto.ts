@@ -54,6 +54,20 @@ export function pickStartFpsCap(d: DeviceInfo, onBattery: boolean): 30 | 60 { re
 export function pixelRatioCap(d: DeviceInfo): number { return isWeakDevice(d) ? 1 : 1.5; }
 
 /** Frame cap while the window is unfocused (still visible) or the clock is paused with nothing moving: a gentle 15 / 30 fps. */
+/** The slow-frame threshold for a cap: a frame is only slow when it is well over the cap's own gap (1.6x), never less than the 40 ms default. */
+export function slowMsForCap(capFps: number): number { return capFps > 0 ? 1600 / capFps : 0; }
+
+/**
+ * Effective frame cap this frame (pure). The idle throttles never apply to cinematic work (tour, cutscene, a disaster in progress),
+ * to automation (webdriver), or while the player is moving the view. `throttled` tells the caller to keep the slow-frame watcher out of it.
+ */
+export function effectiveCap(o: { cap: number; focused: boolean; clockPaused: boolean; idleMs: number; cinematic: boolean; automated: boolean }): { fps: number; throttled: boolean } {
+  if (o.automated || o.cinematic) return { fps: o.cap, throttled: false };
+  if (!o.focused) return { fps: o.cap > 0 ? Math.min(o.cap, BLURRED_FPS) : BLURRED_FPS, throttled: true };
+  if (o.clockPaused && o.idleMs > 1500) return { fps: o.cap > 0 ? Math.min(o.cap, PAUSED_FPS) : PAUSED_FPS, throttled: o.cap === 0 || o.cap > PAUSED_FPS };
+  return { fps: o.cap, throttled: false };
+}
+
 export const BLURRED_FPS = 10;
 export const PAUSED_FPS = 30;
 
@@ -79,10 +93,12 @@ export class FrameBudget {
   /** Smoothed frame time (ms) for the readout. */
   avgMs = 0;
   constructor(o: BudgetOptions = {}) { this.slowMs = o.slowMs ?? 40; this.hold = (o.holdSeconds ?? 3) * 1000; this.ignore = o.ignoreMs ?? 1000; }
-  push(dtMs: number): boolean {
+  /** `slowOverride`: the slow threshold for this frame (ms); pass a larger one when a frame-rate cap makes long frames normal. */
+  push(dtMs: number, slowOverride?: number): boolean {
     if (dtMs > this.ignore) return false;
+    const slow = Math.max(this.slowMs, slowOverride ?? 0);
     this.avgMs = this.avgMs === 0 ? dtMs : this.avgMs + (dtMs - this.avgMs) * 0.05;
-    this.over = dtMs > this.slowMs ? this.over + dtMs : Math.max(0, this.over - dtMs * 2);
+    this.over = dtMs > slow ? this.over + dtMs : Math.max(0, this.over - dtMs * 2);
     if (this.over >= this.hold) { this.over = 0; return true; }
     return false;
   }

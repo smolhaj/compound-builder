@@ -37,3 +37,16 @@ export async function onBatteryNow(): Promise<boolean | null> {
 }
 /** The frame cap to start with when the player has not chosen one (battery is checked later and can lower it, see `watchBattery`). */
 export function autoStartFpsCap(onBattery = false): 30 | 60 { return navigator.webdriver ? 60 : pickStartFpsCap(deviceOnce(), onBattery); }
+
+interface BatteryLike extends EventTarget { charging: boolean }
+/** Calls `cb(onBattery)` now and on every plug or unplug. No getBattery (Safari, Firefox) = never called, which means mains. Returns the cleanup. */
+export async function watchBattery(cb: (onBattery: boolean) => void): Promise<() => void> {
+  try {
+    const b = await (navigator as Navigator & { getBattery?: () => Promise<BatteryLike> }).getBattery?.();
+    if (!b) return () => {};
+    const fire = () => cb(!b.charging);
+    b.addEventListener('chargingchange', fire); b.addEventListener('levelchange', fire);
+    fire();
+    return () => { b.removeEventListener('chargingchange', fire); b.removeEventListener('levelchange', fire); };
+  } catch { return () => {}; }
+}
