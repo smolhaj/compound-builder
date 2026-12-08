@@ -26,7 +26,7 @@ try {
     await page.evaluate(c => {
       const cb = window.__cb, G = cb.game; G.getState().setSpeed(0);
       G.setState(s => { const g = structuredClone(s.game); g.site.region = c.region; g.site.spring = c.spring; g.site.creek = c.creek; g.site.timber = 1.1;
-        const cur = ((g.clock.t % 365) + 365) % 365; g.clock.t += (c.doy - cur + 365) % 365;
+        const cur = ((g.clock.startDoy - 1 + Math.floor(g.clock.t)) % 365) + 1; g.clock.t += (c.doy - cur + 365) % 365;
         g.wild.aquifer = c.aquifer; g.wild.pressure = c.pressure; g.wild.forage = { nuts: 0.6 }; g.stock.snares = 1; return { game: g }; });
       cb.store.getState().setHudHidden(false); G.getState().dismissCard?.();
     }, c);

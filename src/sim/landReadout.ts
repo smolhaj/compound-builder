@@ -22,8 +22,10 @@ const CUM = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365];
 const monthOf = (doy: number): string => MONTHS[Math.max(0, Math.min(11, CUM.findIndex((_c, i) => doy < CUM[i + 1])))];
 const span = (a: number, b: number): string => `${monthOf(a)} to ${monthOf(b)}`;
 const gal = (n: number): string => `${Math.round(n).toLocaleString('en-US')} gal`;
-const daysFor = (cal: number): string => { const d = cal / 2000; return d < 1 ? `${Math.max(0.1, Math.round(d * 10) / 10)} person-day` : `${Math.round(d * 10) / 10} person-days`; };
+const daysFor = (cal: number): string => { const d = cal / 2000; return d < 1 ? `${Math.max(0.1, Math.round(d * 10) / 10)} person\u2011day` : `${Math.round(d * 10) / 10} person\u2011days`; };
 const pct = (x: number): string => `${Math.round(x * 100)}%`;
+const SHORT: Partial<Record<SpeciesId, string>> = { deer: 'Deer', antelope: 'Pronghorn', rabbit: 'Cottontails', turkey: 'Turkeys', squirrel: 'Squirrels', grouse: 'Grouse', elk: 'Elk', moose: 'Moose', javelina: 'Javelina' };
+const shortName = (sp: SpeciesId): string => SHORT[sp] ?? SPECIES[sp].name;
 const best = (s: GameState): number => Math.max(0, ...s.people.filter(p => !p.kid).map(p => p.skills.hunter));
 
 export function landGives(s: GameState): LandGives {
@@ -33,9 +35,9 @@ export function landGives(s: GameState): LandGives {
 
   // game: what lives here, what is in season, how picked over
   const bigs = WILD_BY_REGION[s.site.region].filter(sp => classOf(sp) === 'big'), smalls = WILD_BY_REGION[s.site.region].filter(sp => classOf(sp) === 'small' && sp !== 'waterfowl');
-  const line = (sp: SpeciesId) => `${SPECIES[sp].name.split(' & ')[0]} ${count(s, sp)}`;
+  const line = (sp: SpeciesId) => `${shortName(sp)} ${count(s, sp)}`;
   if (bigs.length) game.push({ label: 'Big game', value: `${bigs.map(line).join(', ')} on ${acres} acres`, tone: gameCount(s, 'big') < 2 ? 'warn' : undefined });
-  if (bigs.length) game.push({ label: 'A kill feeds', value: bigs.map(sp => `${SPECIES[sp].name.split(' & ')[0].toLowerCase()} ${daysFor(SPECIES[sp].meat * 2000)}`).join(', ') });
+  if (bigs.length) game.push({ label: 'A kill feeds', value: bigs.map(sp => `${shortName(sp).toLowerCase()} ${daysFor(SPECIES[sp].meat * 2000)}`).join(', ') });
   const deerOn = inSeason(s, 'deer') || (bigs.includes('elk') && inSeason(s, 'elk'));
   if (bigs.length) game.push({ label: 'Season now', value: deerOn ? 'open (deer and elk: Sep to Nov, with a tag)' : 'closed (deer Oct to Nov, elk Sep to Oct)' });
   if (smalls.length) game.push({ label: 'Small game', value: `${smalls.map(line).join(', ')}${inSeason(s, 'small') ? ', in season' : ', out of season'}` });
@@ -54,7 +56,7 @@ export function landGives(s: GameState): LandGives {
     forage.push({ label: f.name, value: rich < 0.25 ? 'little here' : `${win}${forageInSeason(doy, k) ? ' (now)' : ''}: a 4-hour day brings ${daysFor(rate4)}${k === 'mushrooms' && hunter < 2 ? '; skip without Hunter 2' : ''}`, tone: rich < 0.25 ? undefined : left < 0.5 && forageInSeason(doy, k) ? 'warn' : undefined });
   }
   const cap = FORAGE_IDS.reduce((a, k) => a + seasonCapacity(s, k), 0);
-  forage.push({ label: 'The year gives', value: `about ${Math.round(cap / 2000).toLocaleString('en-US')} person-days of food if it were all picked` });
+  forage.push({ label: 'The year gives', value: `about ${Math.round(cap / 2000).toLocaleString('en-US')} person\u2011days of food if it were all picked` });
 
   // water by terrain
   const cn = creekNow(s);
