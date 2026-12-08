@@ -2214,7 +2214,7 @@ A household that owes you a great deal speaks well of you to the others, once a 
 
 **Events move prices.** A raid makes shells and bandages dear for about a month, a hard storm makes firewood and fuel dear, a flood makes hygiene kits and staples dear, a lost crop makes food dear, an epidemic makes meds dear. The rise begins four to eight days after the event, then fades over the month or so. Hover a price in **Sell and buy** to see what is moving it.
 
-**Rumors.** About every nine days a neighbor passes on word that something will go dear. A true rumor gives you the days before the price moves: buy first. But not every neighbor has it right (a radio operator or the retired nurse usually does; a loner often does not), and a rumor in a quiet spell is more likely to be idle talk. Each rumor is checked about ten days later and the **Trade ledger** keeps each neighbor's record, "rumors right 3 of 4". Learn whose word to believe.
+**Rumors.** About every nine days a neighbor passes on word that something will go dear. A true rumor gives you the days before the price moves: buy first. But not every neighbor has it right (a radio operator or the retired nurse usually does; a loner often does not), and a rumor in a quiet spell is more likely to be idle talk. Each rumor is checked a week or two later and the **Trade ledger** keeps each neighbor's record, "rumors right 3 of 4". Learn whose word to believe.
 
 **Standing.** The Trade ledger shows how the neighbors see you: Strangers, Known (30), Trusted (60) or Kin (80), from their goodwill, the favors owed either way and any household with a grudge.
 
