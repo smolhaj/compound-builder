@@ -1,12 +1,12 @@
 /**
- * The first-day guide: the new-game welcome card as three short, skippable steps (docs/DECISIONS.md 2026-12-01, "First hour pass").
+ * The first-day opening: the new-game welcome card as three short, skippable steps you do (not read) (docs/DECISIONS.md 2026-12-01, "First hour pass").
  * Text only, from the drawer registry so a rebound key cannot leave it wrong. Nothing is saved: it is there on a new game and gone
  * once the clock runs or the player closes it. Pure (tested).
  */
 import { drawerDef } from './drawerRegistry';
 
 export interface GuideStep {
-  id: 'welcome' | 'topbar' | 'bottombar';
+  id: 'roof' | 'food' | 'start';
   /** The card text, with `**bold**` marks the card turns into emphasis. */
   text: string;
   /** Bottom-bar buttons to ring while this step is up (their data-testid). */
@@ -15,8 +15,18 @@ export interface GuideStep {
 
 const k = (id: Parameters<typeof drawerDef>[0]) => drawerDef(id).key;
 
+/** Three things to do, in order, with no jargon: a roof, a look at the food, then the clock. Each step is done by doing it. */
 export const GUIDE_STEPS: readonly GuideStep[] = [
-  { id: 'welcome', text: 'Welcome. The clock is paused: look around (**drag** to turn the view, **wheel** to zoom, **right-drag** to pan), then follow **What to do now** on the left, one step at a time. Press play when you are ready.' },
-  { id: 'topbar', text: 'The **top bar** is the clock and speed, then the vitals: threat, cash, food days, water days, power, things that need you, mood and fuel. Hover a chip to read it, click it to open it. **Space** pauses and plays.' },
-  { id: 'bottombar', text: `The **bottom bar** opens the panels. **Build** (${k('build')}) stakes a house, well or wall. **Supplies** (${k('supplies')}) is the food shelf and your orders. **Land** (${k('land')}) is parcels, fences and boundaries. **${drawerDef('guide').label}** (${k('guide')}) explains everything (press **?** from anywhere).`, ring: ['bar-build', 'bar-supplies', 'bar-land'] },
+  { id: 'roof', text: `Welcome. The clock is paused, so take your time: **drag** to turn the view, **wheel** to zoom. Step 1: the family needs a roof. Press **Build** (${k('build')}) and stake a house, or press the button on the goal card, "Lay out a starter compound".`, ring: ['bar-build'] },
+  { id: 'food', text: `Step 2: look at the food. Press **Supplies** (${k('supplies')}) to see the shelf. If it is thin, the Shop (**M**) has a Quick-buy button that fills what the family is missing.`, ring: ['bar-supplies'] },
+  { id: 'start', text: 'Step 3: press **Start** (or **Space**) and the clock runs. Watch the chips in the top bar: amber means act soon, red means act now. **Space** pauses again whenever you want to think. The **Field Guide** (I) answers anything.' },
 ];
+
+export interface OpeningFacts { hasHome: boolean; openedSupplies: boolean; foodDays: number; running: boolean }
+/** Which step the player is on (0 to 2), or null when all three are done. A step counts as done when its thing is done, so a player who skips ahead is not held back. */
+export function openingStep(f: OpeningFacts): number | null {
+  if (f.running) return null;
+  if (!f.hasHome) return 0;
+  if (!f.openedSupplies && f.foodDays < 14) return 1;
+  return 2;
+}

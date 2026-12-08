@@ -19,6 +19,7 @@ import { bunkerRooms, domeAir, domeClimate, domePlant } from './gen/domeSys';
 import { firstHourGoals, foodChip, settleInGoals, peaceProjects, takeInWarning, whereThingsAre } from './gen/guide';
 import { encounterKinds, gateChoices, orders, scouts, stages } from './gen/raids';
 import { utilityBuildings, utilityFacts } from './gen/utilities';
+import { lessonsText, needsText } from './gen/teaching';
 import type { Generator, Manual, ManualSection } from './types';
 
 /** Every generated block, by name. A `{{gen:name}}` in the prose expands to the generator's output between markers. */
@@ -36,8 +37,12 @@ export const GENERATORS: Record<string, Generator> = {
   crops, 'seed-soil': seedAndSoil, animals, 'kitchen-methods': kitchenMethods, dishes, jobs, skills, courses, calibers, guns,
   'dome-air': domeAir, 'dome-plant': domePlant, 'dome-climate': domeClimate, 'bunker-rooms': bunkerRooms,
   'first-hour-goals': firstHourGoals, 'settle-in': settleInGoals, 'peace-projects': peaceProjects, 'food-chip': foodChip, where: whereThingsAre,
+  lessons: lessonsText,
   glossary: () => table(['Term', 'Meaning'], GLOSSARY.map(([t, m]) => [t, m])),
 };
+
+/** Generators that read the finished sections (the index by need): expanded in a second pass. */
+export const LATE: Record<string, (sections: readonly ManualSection[]) => string> = { needs: needsText };
 
 const TOKEN = /\{\{gen:([a-z-]+)\}\}/g;
 export const markerOpen = (n: string) => `<!-- gen:${n} -->`;
@@ -49,7 +54,8 @@ export function usedGenerators(): string[] {
 }
 
 function expand(md: string): string {
-  return md.replace(TOKEN, (_, name: string) => {
+  return md.replace(TOKEN, (all, name: string) => {
+    if (LATE[name]) return all;
     const g = GENERATORS[name];
     if (!g) throw new Error(`manual: the prose uses {{gen:${name}}} but no generator has that name`);
     return `${markerOpen(name)}\n${g().trim()}\n${markerClose(name)}`;
@@ -63,7 +69,8 @@ const HEADER = `# Compound Builder: Player Manual
 
 /** The whole manual, in memory. Pure and deterministic. */
 export function buildManual(): Manual {
-  const sections: ManualSection[] = PROSE.map(s => ({ id: s.id, title: s.title, about: s.about, md: expand(s.md) }));
+  const first: ManualSection[] = PROSE.map(s => ({ id: s.id, title: s.title, about: s.about, md: expand(s.md) }));
+  const sections = first.map(s => ({ ...s, md: s.md.replace(TOKEN, (_, name: string) => `${markerOpen(name)}\n${LATE[name](first).trim()}\n${markerClose(name)}`) }));
   const toc = sections.map((s, i) => `${i + 1}. ${s.title}: ${s.about}`).join('\n');
   const markdown = [HEADER, '## Contents', '', toc, '', ...sections.map(s => `## ${s.title}\n\n${s.md}\n`)].join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n';
   return { sections, markdown };
