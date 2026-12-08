@@ -3,8 +3,8 @@ import { newGame, type GameState } from './state';
 import { CLASSIC } from './site';
 import { freshNeeds } from './needs';
 import type { Person } from './family';
-import { learningOf, levelOf, practice, progressOf, skillsDay, teach } from './skills';
-import { GRADE_HOURS, apprenticesOf, endApprenticeship, expectedGrade, gradeOf, isJourneyman, learningRows, lessonQuality, schoolDay, schoolHours, selfTaught, takeApprentice, tradeHours, tradeProblem, tradesDay, yearsBehind } from './schooling';
+import { learningOf, levelOf, practice, progressOf, selfTaught, skillsDay, teach } from './skills';
+import { GRADE_HOURS, apprenticesOf, endApprenticeship, expectedGrade, gradeOf, isJourneyman, learningRows, lessonQuality, schoolDay, schoolHours, takeApprentice, tradeHours, tradeProblem, tradesDay, yearsBehind } from './schooling';
 import { migrate } from './save/migrations';
 import { SAVE_VERSION } from './state';
 
