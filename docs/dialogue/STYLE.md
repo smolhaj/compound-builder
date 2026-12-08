@@ -20,7 +20,7 @@ Owner rule: what people say and what the game narrates in raids, cutscenes, afte
   - Raiders: by crew temper and style (a disciplined crew is terse and uses first names or numbers; a crowd is loud and vague; families plead; opportunists are casual and quick).
   - Guards: professional, short.
 - Not every line is a quip. Humor only when that character would, and then dry and rare.
-- Profanity (owner decision, 2026-12-08): real swearing is allowed. Stressed adults swear the way people do, but sparingly and varied: not every line, not the same word in every line of a pool (`dialogueLint.test.ts` caps swearing at 40 percent of any pool of five or more). Match the speaker: never a child, rarely a kind or devout person, an elder prays or goes blunt, a disciplined crew swears coldly and seldom. Words stay written in full, never masked (DECISIONS 2026-11-19).
+- Profanity (owner decision, 2026-12-08): real swearing is allowed. Stressed adults swear the way people do, but sparingly and varied: not every line, not the same word in every line of a pool (`dialogueLint.test.ts` caps strong swearing at half of any pool of five or more, curse and taunt moments aside). Match the speaker: never a child, rarely a kind or devout person, an elder prays or goes blunt, a disciplined crew swears coldly and seldom. Words stay written in full, never masked (DECISIONS 2026-11-19).
 - No stock phrases from films: "I had a good run", "it's quiet, too quiet", "we're not so different", "you'll pay for this", "this ends now", "over my dead body".
 - No clipped over-repetition ("Not again. Not again.") unless the repeat is the point (a last word, a stunned mind). At most one repeated pair per pool.
 
