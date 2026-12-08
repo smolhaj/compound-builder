@@ -21,10 +21,16 @@ Tone: hard but learnable. Real consequences (a fouled water supply, a jar that d
 | 2 | **Bleach** (`water_bleach`, $5, Water shelf). | Stock; 0.0002 a person-day. | Shop card and manual; cloudy creek water eats the dose. | A cheap back-up when the wood runs out. | A gallon bottle: about 9,000 person-days. |
 | 3 | **Safe-water readout and plan lines**. | Reads stock and fuel. | One Note, method buttons, supply days, chance of dysentery. | Warns under two weeks of supply. | -- |
 | 4 | **Jar check** (`kitchen.jarCheck`). Standard only. | The cook's skill. | The log names the cause (wet rim, headspace) and says practice lowers it. | Only the failed jars are lost; nobody is poisoned. | 8 % of jars at level 0, 5 % at 3, 2 % at 6, floor 1.5 %. |
-| 5 | **Warm-house spoilage** (`pantry.warmDay`). Standard only. | A root cellar, basement or bunker storeroom. | One log line the first time, a manual note. | Oil, flour and the like age up to 60 % faster in a heat wave, 18 % in a desert summer; nothing else. | `(heatFactor - 1) * 0.6`. |
+| 5 | **Warm-house spoilage** (`pantry.warmDay`). Standard only. | A root cellar, basement or bunker storeroom. | A log line while the heat lasts (at most one every 30 days), a manual note. | Oil, flour and the like age up to 60 % faster in a heat wave, 18 % in a desert summer; nothing else. | `(heatFactor - 1) * 0.6`. |
 
 ## Cozy and Hardcore
-Unchanged: `auto` is the old rule exactly (same chance, same tests), the jar check and warm aging do not run. A player can still choose a method on those difficulties and then the new rule applies.
+A save with no difficulty is Standard (`difficulty ?? 'standard'`, as everywhere else). Unchanged: `auto` is the old rule exactly (same chance, same tests), the jar check and warm aging do not run. A player can still choose a method on those difficulties and then the new rule applies.
+
+## Interaction risks
+- **Firewood is one pool.** Boiling (about 2.4 lb a person-day), canning and heating all draw on it and nothing is reserved for heat. A family that boils for a large household can burn through the winter's wood; the Water page shows days of supply and the fall-back (filter, bleach, sun) runs when the wood is gone, but heat has no such reserve.
+- **A dark kitchen turns free boiling into a cost.** A powered kitchen boils on the electric range at no wood. If a raid seizes the generator or the grid fails, the kitchen goes dark and boiling is paid in firewood from that day.
+- **No soap is a second cause.** The no-soap dysentery floor (0.0008 a day) stays even when the creek water is boiled: treating the water does not fix hygiene.
+- The estimate before the daily step (`riskLeft`) uses the same pick as the step (`purify.pickMethod`): powered kitchen, reverse osmosis, the sun and the fall-back chain all count.
 
 ## Not done
 Rain-catchment first-flush and cistern cleaning, solar-disinfection bottle logistics, a smoker or canner mistake that reaches the table as botulism, seed-saving and rotation (already deep), a separate cooking-skill course for water.

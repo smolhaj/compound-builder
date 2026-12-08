@@ -137,7 +137,7 @@ export function spendLids(s: GameState, cases: number): number {
 export const JAR_FAIL = { base: 0.08, perLevel: 0.01, min: 0.015 } as const;
 export const jarFailRate = (level: number): number => Math.max(JAR_FAIL.min, JAR_FAIL.base - JAR_FAIL.perLevel * Math.max(0, level));
 export function jarCheck(s: GameState, cases: number): number {
-  if (s.disaster.difficulty !== 'standard' || !(cases > 0)) return 1;
+  if ((s.disaster.difficulty ?? 'standard') !== 'standard' || !(cases > 0)) return 1;
   const k = kitchenOf(s), { year } = calendarOf(s.clock);
   const j = (k.jars = k.jars && k.jars.year === year ? k.jars : { year, made: 0, lost: 0 });
   const r = mulberry32(s.seed * 6131 + Math.floor(s.clock.t + 0.25) * 13 + Math.round(cases * 7) + 1);

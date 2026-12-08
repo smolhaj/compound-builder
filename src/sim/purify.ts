@@ -78,6 +78,20 @@ export function tryMethod(s: GameState, m: WaterMethod, n: number, creek: boolea
 /** The order to try: the preferred method first, then the rest from the surest down. */
 export const chain = (pref: WaterMethod): WaterMethod[] => (pref === 'none' || pref === 'auto' ? [] : [pref, ...(['boil', 'filter', 'bleach', 'sun'] as const).filter(m => m !== pref)]);
 
+/** The first method in the chain that can be done today (nothing is spent until `spend()`). */
+export function pickMethod(s: GameState, pref: WaterMethod, n: number, creek: boolean): { m: WaterMethod; t: NonNullable<ReturnType<typeof tryMethod>> } | null {
+  for (const m of chain(pref)) { const t = tryMethod(s, m, n, creek); if (t) return { m, t }; }
+  return null;
+}
+/** Share of the water's danger left if the daily step ran now: the same pick as purifyDay (a powered kitchen, RO, the sun and the fallback chain all count). */
+export function estimateRiskLeft(s: GameState): number {
+  if (hasShed(s)) return 1 - EFFECT.shed;
+  const pref = waterMethod(s);
+  if (pref === 'auto') return 1;
+  const p = pickMethod(s, pref, Math.max(1, people(s)), sourceOf(s).kind === 'creek');
+  return p ? 1 - p.t.eff : 1;
+}
+
 /** Once a day, from waterDay (after the jugs): treat the water by the method in force. Returns log lines. */
 export function purifyDay(s: GameState): string[] {
   if (isAuto(s)) return [];
@@ -87,9 +101,9 @@ export function purifyDay(s: GameState): string[] {
   if (hasShed(s)) { c.used = 'shed'; c.cut = EFFECT.shed; return out; }
   if (src.risk <= 0) { c.used = 'clean'; c.cut = 0; return out; }
   if (pref === 'none') { c.used = 'none'; c.cut = 0; return out; }
-  for (const m of chain(pref)) {
-    const t = tryMethod(s, m, n, src.kind === 'creek');
-    if (!t) continue;
+  const pick = pickMethod(s, pref, n, src.kind === 'creek');
+  if (pick) {
+    const { m, t } = pick;
     t.spend(); c.used = m; c.cut = t.eff;
     if (m !== pref && logGate(s, 'water-fallback', 5)) out.push(`Can't ${METHOD_LABEL[pref].toLowerCase()} today (${why(pref)}); the family is ${VERB[m]} instead.`);
     return out;

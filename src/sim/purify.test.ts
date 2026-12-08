@@ -8,6 +8,9 @@ import { addFood } from './pantry';
 import { migrate } from './save/migrations';
 import { SAVE_VERSION } from './state';
 import { waterDay } from './water';
+import { dysenteryBase } from './medical';
+import { putByDay } from './kitchen';
+import { foodUnits } from './pantry';
 
 const creek = (g: GameState) => { g.utilities.hauling = true; };
 const day = (g: GameState, d: number) => { g.clock.t = d; };
@@ -172,5 +175,68 @@ describe('save', () => {
     const m = migrate(old);
     expect(m.version).toBe(SAVE_VERSION);
     expect(waterMethod(m)).toBe('boil');
+  });
+});
+
+describe('an old save with no difficulty is Standard (the rule everywhere else)', () => {
+  it('boils by default, checks the jars and ages the pantry in a heat wave', () => {
+    const g = newGame(5); delete (g.disaster as { difficulty?: string }).difficulty;
+    expect(waterMethod(g)).toBe('boil');
+    expect(jarCheck(g, 2)).toBeLessThanOrEqual(1);
+    let lost = 0; for (let d = 0; d < 40; d++) { g.clock.t = d; if (jarCheck(g, 2) < 1) lost++; }
+    expect(lost).toBeGreaterThan(0);
+    g.weather = { active: { kind: 'heat_wave', at: 0, until: 100 } } as never;
+    addFood(g, 'oil', 2); g.clock.t = 3;
+    pantryDay(g, { rotate: false, mice: false });
+    expect(g.pantry!.items.oil!.age).toBeGreaterThan(1.2);
+  });
+});
+
+describe('Hardcore and Cozy skip the jar check; Standard canning keeps most of the batch', () => {
+  it('Hardcore loses no jars', () => {
+    const h = newGame(5); h.disaster.difficulty = 'hardcore';
+    for (let d = 0; d < 40; d++) { h.clock.t = d; expect(jarCheck(h, 2)).toBe(1); }
+    expect(kitchenOf(h).jars).toBeUndefined();
+  });
+  it('a pressure-canner day on Standard puts up most, not more, of what Cozy does', () => {
+    const run = (difficulty: 'cozy' | 'standard') => {
+      const g = newGame(1, 250); g.disaster.difficulty = difficulty; g.stock.canner = 1;
+      g.structures.push({ id: 'h', kind: 'timber_cabin', x: 10, z: 10, rot: 0, stage: 5, done: 0, supplied: true, finishedAt: -100 });
+      g.disaster.tracks = { ...g.disaster.tracks, stores: 0 }; g.stock.fresh = 200; g.stock.lids = 24;
+      putByDay(g, 8000, 1);
+      return foodUnits(g, 'home_canned');
+    };
+    const cozy = run('cozy'), std = run('standard');
+    expect(cozy).toBeCloseTo(1.7);
+    expect(std).toBeLessThanOrEqual(cozy + 1e-9);
+    expect(std).toBeGreaterThan(cozy * 0.7);
+  });
+});
+
+describe('the estimate before the day runs is the same pick as the day', () => {
+  const check = (g: GameState) => { const before = riskLeft(g); purifyDay(g); expect(before).toBeCloseTo(1 - g.waterCare!.cut, 6); return before; };
+  it('a little firewood (under the old flat 0.05) still boils for a small family', () => {
+    const g = newGame(1); creek(g); g.stock.firewood = WOOD_PP * g.personState.length + 0.001; g.stock.water_filter = 0;
+    expect(riskLeft(g)).toBeCloseTo(0.03, 2);
+    check(g);
+  });
+  it('reverse osmosis, a powered kitchen and the fall-back all agree', () => {
+    const ro = newGame(1); creek(ro); ro.stock.firewood = 0; ro.stock.water_filter = 0; ro.stock.ro_system = 1;
+    expect(check(ro)).toBeCloseTo(0.05, 2);
+    const none = newGame(1); creek(none); none.stock.firewood = 0; none.stock.water_filter = 0; none.stock.ro_system = 0; none.stock.water_bleach = 0;
+    check(none);
+    const bl = newGame(1); creek(bl); bl.stock.firewood = 0; bl.stock.water_filter = 0; bl.stock.water_bleach = 5;
+    expect(check(bl)).toBeCloseTo(0.3, 2);
+  });
+});
+
+describe('dysentery chance', () => {
+  it('keeps the no-soap floor when the creek water is boiled', () => {
+    const g = newGame(1); creek(g); g.stock.firewood = 2; g.stock.hygiene = 0; g.disaster.tracks = { ...g.disaster.tracks, stores: 0 };
+    purifyDay(g);
+    expect(creekDaily(g)).toBeLessThan(0.0008);
+    expect(dysenteryBase(g)).toBe(0.0008);
+    g.stock.hygiene = 2;
+    expect(dysenteryBase(g)).toBeCloseTo(creekDaily(g), 8);
   });
 });

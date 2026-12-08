@@ -497,7 +497,7 @@ const TOSS_WHY: Record<Decay, string> = {
  */
 export const WARM_AGING = 0.6;
 function warmDay(s: GameState): number {
-  if (s.disaster.difficulty !== 'standard' || hasCoolStore(s)) return 0;
+  if ((s.disaster.difficulty ?? 'standard') !== 'standard' || hasCoolStore(s)) return 0;
   // (the same hot spells sim/thirst.ts heatFactor reads; not imported, to keep this file free of the water modules)
   const a = s.weather?.active, day = dayIndex(s.clock.t), doy = calendarOf(s.clock).doy;
   const heat = a && a.kind === 'heat_wave' && day >= a.at && day <= a.until ? 1.7 : s.site.region === 'desert' && doy >= 150 && doy <= 250 ? 1.3 : 1;
