@@ -13,7 +13,7 @@ import { T, tv } from './tokens';
 import { TOP_BAR } from './drawerRegistry';
 import { GUIDE_STEPS, openingStep } from './firstDayGuide';
 import { useGuideStore, wireGuideContext } from '../../store/guideStore';
-import { isHome } from '../../sim/blueprints';
+import { HOME_BEDS, isHome } from '../../sim/blueprints';
 import { daysOfFood } from '../../sim/needs';
 
 /** The refusal reason beside the pointer while a build tool is armed and the spot under it is not allowed. */
@@ -73,7 +73,8 @@ export const WELCOME_MS = 180_000;
 wireGuideContext();
 function GuideCard({ scale }: { scale: number }) {
   const setSpeed = useGameStore(g => g.setSpeed), setWelcome = useGameStore(g => g.setWelcome);
-  const hasHome = useGameStore(g => g.game.structures.some(x => isHome(x.kind))), foodDays = useGameStore(g => daysOfFood(g.game)), running = useGameStore(g => g.game.clock.speed > 0);
+  // a roof for everyone: staked homes count (a start with a trailer that sleeps four is still a family of five without a bed)
+  const hasHome = useGameStore(g => g.game.structures.reduce((n, x) => n + (isHome(x.kind) ? HOME_BEDS[x.kind] ?? 0 : 0), 0) >= g.game.people.length), foodDays = useGameStore(g => daysOfFood(g.game)), running = useGameStore(g => g.game.clock.speed > 0);
   // the steps are done by doing them: a home staked, the supplies panel opened (or plenty of food), the clock started
   const openedSupplies = useGuideStore(g => g.openedSupplies);
   const i = openingStep({ hasHome, openedSupplies, foodDays: Number.isFinite(foodDays) ? foodDays : 999, running }) ?? GUIDE_STEPS.length - 1;
