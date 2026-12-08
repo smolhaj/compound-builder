@@ -18,6 +18,8 @@ import type { AnimalModel } from './animalParts';
 const CAP = 64;
 /** Lying amount per second going down and getting up. */
 const LIE_DOWN = 0.5, LIE_UP = 0.65;
+/** The most a lying body leans to the slope (rad, about 14 degrees). */
+const LIE_TILT = 0.25;
 /** SCALE v2: the models are built in metres; 1 world unit is 6 m. */
 export const UNIT = 1 / 6;
 
@@ -64,6 +66,7 @@ interface Agent {
 }
 
 const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpE = new THREE.Euler(), tmpV = new THREE.Vector3(), tmpS = new THREE.Vector3(), tmpN = new THREE.Vector3();
+const tmpN2 = new THREE.Vector3(), tmpQ2 = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
 const hash = (s: string, k: number): number => { let h = 2166136261 ^ k; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return ((h >>> 0) % 10000) / 10000; };
 
 /**
@@ -330,7 +333,15 @@ export class LivestockRenderer {
     const id = modelFor(kind, rooster ? 'rooster' : 'x'), b = this._batch(id, li), { model } = this._model(id);
     if (b.n >= CAP) return;
     const nb = model.spec.breeds.length, bi = ((breed % nb) + nb) % nb, sc = UNIT * size * (model.spec.breeds[bi].size ?? 1);
-    tmpM.compose(tmpV.set(x, y, z), tmpQ.setFromEuler(tmpE.set(0, rot, 0)), tmpS.set(sc, sc, sc));
+    tmpQ.setFromEuler(tmpE.set(0, rot, 0));
+    // a lying body follows the ground, but only a little: the slope normal is leaned toward level (at most LIE_TILT rad) and blended in with the lying amount,
+    // so a pig or a cow on a hillside is not shown standing on a steep tilt or on its back
+    if (lie > 0.01 && (nx !== 0 || nz !== 0)) {
+      const h = Math.hypot(nx, nz), lim = Math.tan(LIE_TILT), k = (h > lim ? lim / h : 1) * Math.min(1, lie);
+      tmpN2.set(nx * k, 1, nz * k).normalize();
+      tmpQ.premultiply(tmpQ2.setFromUnitVectors(UP, tmpN2));
+    }
+    tmpM.compose(tmpV.set(x, y, z), tmpQ, tmpS.set(sc, sc, sc));
     b.mesh.setMatrixAt(b.n, tmpM);
     b.anim.set([phase, gait, graze, seed], b.n * 4);
     b.coat.set([bi, seed, tone, 0], b.n * 4);

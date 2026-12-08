@@ -96,4 +96,34 @@ try {
       await shot(`lie-${kind}-${tag}`);
     }
   }
+
+  // flat-ground check: the flattest open spot near camp (central-difference slope under a 0.8-unit patch), the animals of a kind put in a row there
+  const flat = await page.evaluate(() => {
+    const w = window.__cb.world, c = w.camp; let best = null;
+    for (let dx = -40; dx <= 40; dx += 2) for (let dz = -40; dz <= 40; dz += 2) {
+      const x = c.x + dx, z = c.z + dz; let lo = 1e9, hi = -1e9;
+      for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) { const g = w.groundAt(x + i * 0.4, z + j * 0.4); lo = Math.min(lo, g); hi = Math.max(hi, g); }
+      const [ox, oz] = w.openSpotNear(x, z, 0.5);
+      if (Math.hypot(ox - x, oz - z) > 0.3) continue;
+      if (!best || hi - lo < best.r) best = { x, z, r: hi - lo };
+    }
+    return best;
+  });
+  console.error('flat spot', flat);
+  for (const [kind, off, dist, h] of [['goat', 0.26, 1.0, 0.12], ['sheep', 0.26, 1.2, 0.13], ['pig', 0.3, 1.3, 0.13], ['cow', 0.34, 1.6, 0.17]]) {
+    await lieAll(kind, 1);
+    await page.evaluate(([kind, f]) => { const L = window.__cb.world.livestock; let i = 0; for (const a of L._agents.values()) if (a.kind === kind && !a.inside) { a.x = f.x + (i % 3) * 0.9; a.z = f.z + Math.floor(i / 3) * 0.9; a.y = null; a.rot = 0.4 * i; a.via = []; a.wait = 999; i++; } }, [kind, flat]);
+    for (const [tag, bearing] of [['a', 0.0], ['b', 1.57]]) {
+      const A = await page.evaluate(kind => { const b = window.__cb.world.livestock.animals().find(a => a.kind === kind && !a.inside); return b ? [b.x, b.z] : null; }, kind);
+      if (!A) break;
+      const E = await look(A[0], A[1], dist, h, bearing);
+      const dx = A[0] - E[0], dz = A[1] - E[1], l = Math.hypot(dx, dz) || 1, P = [A[0] - dz / l * off, A[1] + dx / l * off];
+      await page.evaluate(([P, E, A, h]) => {
+        const { cam, world, game } = window.__cb, g = game.getState().game, id = g.people.find(p => !p.kid).id, a = world.family._agents.get(id);
+        a.x = P[0]; a.z = P[1]; a.via = []; a.wait = 99; world.updatePeople(0.01, g, 11, 1);
+        cam.placeEye(E[0], E[1], (P[0] + A[0]) / 2, (P[1] + A[1]) / 2, h);
+      }, [P, E, A, h]);
+      await shot(`flat-${kind}-${tag}`);
+    }
+  }
 } finally { await browser.close(); vite.kill(); setTimeout(() => process.exit(0), 200); }
