@@ -10,6 +10,9 @@ import { step } from '../engine';
 import { hashState, nonFinitePaths } from '../soak/invariants';
 import { mulberry32 } from '../rng';
 import { AUTOSAVE, BACKUP, CORRUPT, loadSave, saveGame } from './saveSystem';
+import { sanitizeState } from './saveFile';
+import { LONG_TEST_MS } from '../../testTime';
+import { CORRUPT_OLDER } from './saveSystem';
 import { installFakeIdb, type Rec } from './fakeIdb';
 
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
@@ -40,7 +43,7 @@ describe('determinism across a reload', () => {
       for (let i = 0; i < 8; i++) { a = step(a, 0.3); b = importJson(exportJson(b)); b = step(b, 0.3); }
       expect(hashState(b)).toBe(hashState(a));
     }
-  }, 120_000);
+  }, LONG_TEST_MS);
 });
 
 describe('damaged files', () => {
@@ -97,6 +100,40 @@ describe('autosave records', () => {
   });
 });
 
+describe('more repairs and costs', () => {
+  it('NaN and Infinity anywhere in a loaded save are zeroed, with one warning line, and a clean save is untouched', () => {
+    const g = step(newGame(5), 5);
+    expect(sanitizeState(clone(g))).toEqual([]);
+    g.personState[0].needs.hunger = NaN; g.fin.debt.owed = Infinity;
+    const fixed = sanitizeState(g);
+    expect(fixed.join()).toMatch(/broken/);
+    expect(nonFinitePaths(g)).toEqual([]);
+    expect(g.personState[0].needs.hunger).toBe(0);
+  });
+  it('two bad autosave records in a row are both kept (a ring of two)', async () => {
+    const data = new Map<string, Rec>(); installFakeIdb(data, {}); vi.spyOn(console, 'error').mockImplementation(() => {});
+    const bad1 = { savedAt: 1, state: { version: SAVE_VERSION, a: 1 } }, bad2 = { savedAt: 2, state: { version: SAVE_VERSION, b: 2 } };
+    data.set(AUTOSAVE, bad1);
+    await saveGame(AUTOSAVE, newGame(3));
+    data.set(AUTOSAVE, bad2);
+    await saveGame(AUTOSAVE, newGame(4));
+    expect(data.get(CORRUPT)).toBe(bad2);
+    expect(data.get(CORRUPT_OLDER)).toBe(bad1);
+    vi.unstubAllGlobals(); vi.restoreAllMocks();
+  });
+  it('the migrate pass every autosave makes is cheap on a big late-game save', { timeout: LONG_TEST_MS }, () => {
+    const g = step(newGame(8), 200);
+    for (let i = 0; i < 4000; i++) g.log.push({ t: i, text: 'entry ' + i });
+    const rec = clone(g);
+    migrate(rec);
+    const t0 = performance.now();
+    for (let i = 0; i < 20; i++) migrate(rec);
+    const ms = (performance.now() - t0) / 20;
+    console.log(`migrate on a ${Math.round(JSON.stringify(g).length / 1024)} KB state: ${ms.toFixed(2)} ms`);
+    expect(ms).toBeLessThan(50);
+  });
+});
+
 describe('missing and wiped', () => {
   it('a save missing any one optional top-level field loads and plays two days', () => {
     const base = step(newGame(5), 20) as unknown as Record<string, unknown>;
@@ -108,7 +145,7 @@ describe('missing and wiped', () => {
       try { const out = step(g, 2); if (nonFinitePaths(out).length) bad.push(`${k}: NaN after play ${nonFinitePaths(out)[0]}`); } catch (e) { bad.push(`${k}: ${(e as Error).message.slice(0, 100)}`); }
     }
     expect(bad).toEqual([]);
-  }, 180_000);
+  }, LONG_TEST_MS);
   it('everyone gone (died, left, taken): a month passes without a throw or a NaN', () => {
     for (const how of ['died', 'left', 'taken'] as const) {
       const g = newGame(4);
@@ -117,5 +154,5 @@ describe('missing and wiped', () => {
       expect(nonFinitePaths(out), how).toEqual([]);
       expect(() => importJson(exportJson(out))).not.toThrow();
     }
-  }, 120_000);
+  }, LONG_TEST_MS);
 });
