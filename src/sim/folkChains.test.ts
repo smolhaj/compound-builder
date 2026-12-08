@@ -38,7 +38,7 @@ describe('folk chains', () => {
         for (const k of Object.keys(o.fx.take ?? {})) expect(text).toContain(k.replace(/_/g, ' '));
       });
       const last = opts[opts.length - 1].fx;
-      expect(last.take).toBeUndefined();
+      expect(last.take, `${id} last`).toBeUndefined();
       expect(last.money ?? 0).toBeGreaterThanOrEqual(0);
       g.gate.pending = null;
     }
@@ -127,6 +127,6 @@ describe('folk chains', () => {
 
   it('the Field Guide rows are complete and old saves migrate', () => {
     for (const [n, w, a] of FOLK_GUIDE) { expect(n.length).toBeGreaterThan(5); expect(w).toMatch(/Standard/); expect(a.length).toBeGreaterThan(40); }
-    expect(migrate({ version: 138 } as never).version).toBe(SAVE_VERSION);
+    expect(migrate({ ...JSON.parse(JSON.stringify(world())), version: 138 } as never).version).toBe(SAVE_VERSION);
   });
 });

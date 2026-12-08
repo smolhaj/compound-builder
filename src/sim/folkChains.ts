@@ -62,6 +62,8 @@ export interface Fx {
   /** Treatment of wounds and illness already on the place. */
   treat?: { by: number; who: 'all' | 'worst' };
   chain?: ChainSpec;
+  /** Words for what the numbers do not say (a chance, a risk); shown on the button only. */
+  note?: string;
 }
 interface Branch { fx: Fx; title: string; text: string; tone: Outcome['tone']; lines?: string[] }
 export interface FolkOpt extends Branch {
@@ -108,7 +110,10 @@ export function costText(o: FolkOpt): string {
   return o.note ? `${t} ${o.note}` : t;
 }
 
-const opt = (name: string, fx: Fx, title: string, text: string, tone: Outcome['tone'], more: Partial<Pick<FolkOpt, 'note' | 'better' | 'lines'>> = {}): FolkOpt => ({ name, fx, title, text, tone, ...more });
+const opt = (name: string, fx: Fx, title: string, text: string, tone: Outcome['tone'], more: Partial<Pick<FolkOpt, 'note' | 'better' | 'lines'>> = {}): FolkOpt => {
+  const { note, ...rest } = fx;
+  return { name, fx: rest, title, text, tone, ...(note ? { note } : {}), ...more };
+};
 const best = (p: number, talk: number, fx: Fx, title: string, text: string, tone: Outcome['tone'], lines?: string[]): FolkOpt['better'] => ({ p, talk, fx, title, text, tone, ...(lines ? { lines } : {}) });
 
 // ── the cards ───────────────────────────────────────────────────────────
@@ -223,8 +228,9 @@ const DEFS: Record<FolkId, FolkDef> = {
       dossier: [`${who} is thin and walking under her own power, with her pack on both shoulders. She says she owes you more than she has, and that she can work three days.`, 'She still has her sister to find. She says she will not be long.'],
       opts: [
         opt('Three days of work, then a ride to the bridge', { take: { fuel: 1 }, work: 20, hum: 2, rumor: [who, 0.65] }, 'Three days, then the bridge', `She weeds, sorts jars and mends seed sacks. At the bridge she gets out and walks the last stretch with her hand up, the way you do for someone you will not see again.`, 'good'),
-        opt('A bag of food and let her go', { take: { canned: 2 }, hum: 1 }, 'A bag for the road', `She says she will write. She does not, but you did not expect it.`, 'mixed'),
         opt('Ask her to stay until the thaw', { take: { canned: 4 }, work: 40, morale: 2, hum: 3 }, 'She stays on', `She takes the cot in the pantry and does the kitchen. By the third week she is giving orders.`, 'good'),
+        opt('A bag of food and let her go', { take: { canned: 2 }, hum: 1 }, 'A bag for the road', `She says she will write. She does not, but you did not expect it.`, 'mixed'),
+        opt('Wish her well', {}, 'Wished well', 'She nods once and shoulders the pack. You do not see which way she turns at the road.', 'mixed'),
       ],
     } : {
       title: 'A death down the road', kicker: 'Word from the mail carrier', nid, size: 1,
@@ -377,7 +383,8 @@ const DEFS: Record<FolkId, FolkDef> = {
         opt('Settle: fix the culvert and pay the fee', { money: -150, work: 14, nd: 10 }, 'Settled', 'The inspector signs off. The neighbor takes down his sign.', 'good'),
         opt('Fight it', { money: -200, nd: -8, note: 'About an even chance the inspector sides with you.' }, 'The inspector sides against you', 'He measures the ditch twice. You pay a fine and a lawyer, and you still fix the culvert.', 'bad',
           { better: best(0.45, 0.04, { nd: -4 }, 'The inspector finds for you', 'He finds the ditch is within the old easement. The neighbor leaves without a word, and that is the last you hear about it.', 'mixed') }),
-        opt('Take the neighbor a sack of seed and talk water', { take: { canned: 2 }, nd: 3 }, 'A sack and a talk', 'He lets you in. It is not a fix, but the complaint stays open.', 'mixed'),
+        opt('Take the neighbor a sack of food and talk water', { take: { canned: 2 }, nd: 3 }, 'A sack and a talk', 'He lets you in. It is not a fix, but the complaint stays open.', 'mixed'),
+        opt('Ignore the letter', { nd: -4 }, 'Ignored', 'The inspector comes anyway, measures, and writes it up as it stands.', 'bad'),
       ],
     },
   },
@@ -385,7 +392,7 @@ const DEFS: Record<FolkId, FolkDef> = {
   // 8. a lost child -------------------------------------------------------------
   child_lost: {
     roll: { days: [100, 330], w: 1 },
-    make: ({ who, nb, nid, r }) => {
+    make: ({ nb, nid, r }) => {
       const boy = pick(r, BOYS), mine = !!nid;
       return {
         title: 'A boy at the end of the lane', kicker: 'Lost', nid, size: 1, foot: true,
