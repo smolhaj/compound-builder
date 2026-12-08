@@ -2842,7 +2842,8 @@ export class HomesteadWorld {
       ud.baseMat ??= m.material as THREE.Material;
       // x-ray: the shell goes see-through, the furniture stays solid
       // a walkout lodge has a basement under its main floor: in the cutaway and x-ray views the floorboards go see-through so the cellar and the family room below show
-      const floorSee = (v === 'cutaway' || v === 'xray') && b.finished && SEE_THROUGH_FLOOR.has(b.placed.kind) && m.name === 'bldg_deck_floorboards';
+      // (in the x-ray view every finished house's floorboards go see-through too: an upper floor would hide the rooms below it)
+      const floorSee = b.finished && m.name === 'bldg_deck_floorboards' && (v === 'xray' || (v === 'cutaway' && SEE_THROUGH_FLOOR.has(b.placed.kind)));
       const see = v === 'ghost' || (v === 'xray' && XRAY_LAYERS.includes(layer)) || floorSee;
       m.material = see ? xrayOf(ud.baseMat) : ud.baseMat;
       if (this._section?.id === b.placed.id) m.material = this._clipped(m.material, this._section.plane);
