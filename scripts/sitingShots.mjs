@@ -79,9 +79,17 @@ try {
     await eyeAt(hx, hz, 'eye');
     if (sc.lookCrossing && res.cross) {
       lap(`crossing ${res.cross}`);
-      await page.evaluate(([x, z]) => { const cb = window.__cb; cb.cam.target.set(x, cb.world.groundAt(x, z), z); cb.cam.radius = 16; cb.cam.pitch = 0.55; cb.cam.yaw = 0.9; cb.qa.pose = null; }, res.cross);
+      // from straight above, close in (the crowns of the trees on the banks hide a deck from the usual angle), then from the road a few steps short of it with a person on it
+      await page.evaluate(([x, z]) => { const cb = window.__cb; cb.cam.target.set(x, cb.world.groundAt(x, z), z); cb.cam.radius = 9; cb.cam.pitch = 1.3; cb.cam.yaw = 0.3; cb.qa.pose = null; }, res.cross);
       await shot('crossing-aerial');
-      await eyeAt(res.cross[0], res.cross[1], 'crossing-eye');
+      await page.evaluate(async ([x, z]) => {
+        const cb = window.__cb, { roadPlanOf } = await import('/src/sim/roadState.ts'), plan = roadPlanOf(cb.game.getState().game), st = plan.structures.find(q => Math.hypot(q.x - x, q.z - z) < 0.5);
+        const at = d => plan.pts.reduce((b, p) => (Math.abs(p.s - (st.s0 + d)) < Math.abs(b.s - (st.s0 + d)) ? p : b));
+        const c = at(-10), f = at(-4), t = at((st.s1 - st.s0) / 2);
+        cb.world.qaFigure?.(f.x, f.z);
+        cb.qa.pose = { x: c.x, y: c.y + 0.34, z: c.z, lx: t.x, ly: t.y + 0.3, lz: t.z, fov: 66 };
+      }, res.cross);
+      await shot('crossing-eye');
     }
     await page.close();
   }
