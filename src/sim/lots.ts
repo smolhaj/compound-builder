@@ -397,7 +397,7 @@ export function lotField(spec: LotSpec, rect: Rect): LotField {
     case 'alpine_bowl': {
       // a cirque: a flat bowl floor with a small tarn, a horseshoe of rock headwall to the north, west and south, and the east (the road side) open
       const bcx = cx - 6 + 4 * r1, bcz = cz + (r2 - 0.5) * 0.2 * hz, Rf = 15 + 4 * r3, Hw = clamp(R * 1.2, 4, 10), ww = 4 + 0.35 * Hw;
-      const tx = bcx - 2, tz = bcz + 3, tr = 3 + 1.5 * r4;
+      const tx = bcx - 2, tz = bcz + 3, tr = 6 + 2 * r4;
       out.fall = 0;
       out.lake = { y: LAKE_Y };
       const rOf = (x: number, z: number) => Math.hypot(x - bcx, (z - bcz) * 0.85) + 1.2 * n(x, z, 0.1, 2);
@@ -406,7 +406,7 @@ export function lotField(spec: LotSpec, rect: Rect): LotField {
       out.campAt = [bcx - 0.589 * rr, bcz - 0.808 * rr / 0.85];
       raw = (x, z) => {
         const r = rOf(x, z), op = openOf(x, z), d = Math.hypot(x - tx, z - tz);
-        const floor = 0.45 + 0.01 * (PARCEL - x) + 0.03 * R * n(x, z, 0.1, 3) - 1.4 * (1 - sst(0, tr, d));
+        const floor = 0.45 + 0.01 * (PARCEL - x) + 0.03 * R * n(x, z, 0.1, 3) - 2.6 * (1 - sst(0, tr, d));
         return floor + Hw * (1 - op) * sst(Rf, Rf + ww, r) + 0.14 * Math.max(0, r - Rf - ww) * (1 - op);
       };
       rock = (x, z) => { const r = rOf(x, z), op = openOf(x, z); return op < 0.6 && r > Rf - 0.5 && r < Rf + ww * 1.3 ? 0.85 : r > Rf ? 0.25 : 0; };
@@ -557,9 +557,9 @@ export function lotStats(f: LotField, step = 2): LotStats {
   const cellM2 = dx * dz * 36;
   const big = pads.filter(p => p.n * cellM2 >= 450).sort((a, b) => b.n - a.n);
   let best = big[0] ?? pads.sort((a, b) => b.n - a.n)[0] ?? { n: 0, sx: (nx - 1) / 2, sz: (nz - 1) / 2 };
-  if (f.homeSpot) {
-    // the camp goes where the lot says (the island), on the nearest pad of any size
-    const [hx, hz] = f.homeSpot;
+  if (f.homeSpot || f.campAt) {
+    // the camp goes where the lot says (the island; a canyon's bench by the mouth, so the road comes in on its side of the creek), on the nearest pad of any size
+    const [hx, hz] = (f.homeSpot ?? f.campAt)!;
     let nd = Infinity;
     for (const p of pads) {
       const d = Math.hypot(rect.x0 + (p.sx / p.n) * dx - hx, rect.z0 + (p.sz / p.n) * dz - hz);
