@@ -159,7 +159,7 @@ export function DefenseTab() {
         return <>
           <Row label="Guns clean" value={a.fouled ? `${a.fouled} of ${a.guns} fouled` : 'all clean'} tone={a.worstLoss >= 0.25 ? 'bad' : a.fouled ? 'warn' : 'good'} title="A gun fired 100 rounds without a cleaning starts to jam, some designs sooner than others (an AR the most, a revolver or a bolt-action the least). A household adult with a cleaning kit cleans them each day; a better shot gets more of the fouling out. Standard only." />
           {a.damp.map(d => <Row key={d.cal} label={`${CALIBER[d.cal].name} ammo`} value={`${Math.round(d.share * 100)}% corroded`} tone={d.share >= 0.25 ? 'bad' : 'warn'} title="Ammunition kept out of a gun safe goes bad in the damp; bad rounds jam the guns that fire them. Cull it to throw out the bad share." />)}
-          {a.damp.map(d => <button key={'c' + d.cal} style={{ ...btn(), marginTop: 2 }} onClick={() => money(g => cullAmmo(g, d.cal))}>Cull the {CALIBER[d.cal].name}</button>)}
+          {a.damp.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, margin: '4px 0' }}>{a.damp.map(d => <button key={'c' + d.cal} style={btn()} title="Throw out the corroded rounds; the rest are wiped and stored dry." onClick={() => money(g => cullAmmo(g, d.cal))}>Cull {CALIBER[d.cal].name}</button>)}</div>}
         </>;
       })()}
       <button style={{ ...btn(w.showBoundary), marginTop: 4 }} onClick={() => w.setShowBoundary(!w.showBoundary)} title="Draw the property line on the ground">{w.showBoundary ? 'Hide' : 'Show'} property line</button>
