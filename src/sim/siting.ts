@@ -232,22 +232,25 @@ const SUN_KINDS = new Set(['solar_array', 'garage_solar', 'lodge_solar']);
  * with ground over the floor: a wall buried more than 3 ft (the terrain-sense gate's `EDGE_BURY`). Refused here so the piece moves to gentler ground.
  */
 function buriedPad(q: SiteQuery, fp: Rect): boolean {
+  // (cheap first: the ground round the footprint against its mean level; the pad plan, a costly sample, only when something rises)
+  let sum = 0, n = 0;
+  for (let a = 0; a <= 2; a++) for (let b = 0; b <= 2; b++) { sum += q.height(fp.x0 + (fp.x1 - fp.x0) * a / 2, fp.z0 + (fp.z1 - fp.z0) * b / 2); n++; }
+  const y = sum / n, m = 0.06, k = 6, lim = 0.1;   // (a little under the gate's 0.15: the search keeps clear of the margin)
+  let rises = false;
+  for (let i = 0; i <= k && !rises; i++) {
+    const t = i / k, ax = fp.x0 - m + (fp.x1 - fp.x0 + 2 * m) * t, az = fp.z0 - m + (fp.z1 - fp.z0 + 2 * m) * t;
+    for (const [px, pz] of [[ax, fp.z0 - m], [ax, fp.z1 + m], [fp.x0 - m, az], [fp.x1 + m, az]]) if (q.height(px, pz) - y > lim) { rises = true; break; }
+  }
+  if (!rises) return false;
   const plan = planPad(fp, q.height);
   if (plan.runs.length) return false;   // (a retaining wall stands there)
-  const m = 0.06, n = 6;
-  for (let i = 0; i <= n; i++) {
-    const t = i / n, ax = fp.x0 - m + (fp.x1 - fp.x0 + 2 * m) * t, az = fp.z0 - m + (fp.z1 - fp.z0 + 2 * m) * t;
-    for (const [px, pz] of [[ax, fp.z0 - m], [ax, fp.z1 + m], [fp.x0 - m, az], [fp.x1 + m, az]]) if (q.height(px, pz) - plan.y > 0.15) return true;
+  for (let i = 0; i <= k; i++) {
+    const t = i / k, ax = fp.x0 - m + (fp.x1 - fp.x0 + 2 * m) * t, az = fp.z0 - m + (fp.z1 - fp.z0 + 2 * m) * t;
+    for (const [px, pz] of [[ax, fp.z0 - m], [ax, fp.z1 + m], [fp.x0 - m, az], [fp.x1 + m, az]]) if (q.height(px, pz) - plan.y > lim) return true;
   }
   return false;
 }
 
-/**
- * The physical rules, as the kit asks them of a hand placement (`siteProblem`): a dwelling does not stand on a flood plain, under a cliff or on
- * the lip of a drop; solar and a garden are not in a hill's winter shadow, and a garden is not on a north-facing slope. Everything else is the
- * kit's own rules (water, slope, graded pads). Cheap: the ground is remembered per query. The drive's spur is not asked here (a hand placement
- * has no yard to measure from); the starter proposal asks it.
- */
 /** A well, a septic field and a privy: a flood must not reach them (it fouls the water). They may sit low and near water, above the flood line. */
 const WELLISH = /^(well_hand|well_drilled|septic|outhouse)$/;
 /** Pieces that stand in or on the water's reach, are towers or are not a standing building of their own: no flood-plain or lip rule. */
@@ -296,7 +299,7 @@ export function physicalProblem(def: KitPieceDef, x: number, z: number, q: SiteQ
       const odd = Math.abs(Math.round(rot)) % 2 === 1, hx = (odd ? def.cellsZ : def.cellsX) * CELL_U / 2, hz = (odd ? def.cellsX : def.cellsZ) * CELL_U / 2;
       const sc = { ground: q.height, boxes: [], elevation: winterNoonElevation(q.lat ?? 40) };
       let sum = 0, n = 0;
-      for (let a = 0; a < 5; a++) for (let b = 0; b < 5; b++) { sum += shadeAt(sc, x - hx + 2 * hx * (a + 0.5) / 5, z - hz + 2 * hz * (b + 0.5) / 5); n++; }
+      for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) { sum += shadeAt(sc, x - hx + 2 * hx * (a + 0.5) / 3, z - hz + 2 * hz * (b + 0.5) / 3); n++; }
       if (sum / n > 0.05) return 'hill_shade';
     }
   }
