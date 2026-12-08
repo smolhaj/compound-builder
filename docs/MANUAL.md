@@ -633,7 +633,7 @@ If the frame rate stays low, the game steps down one tier by itself. It never st
 | --- | --- |
 | Surprise | 3 to 6 years of peace; you don't know what is coming. Watch the news, the prices, the neighbors. |
 | Scenario | You pick the disaster and the time to prepare. |
-| Free build | Nothing happens until you say so. Trigger any disaster from the side panel. |
+| Free build | Nothing happens until you say so. Trigger any disaster from Outside, under Sandbox tools. |
 | God Mode | Free build with unlimited money. Marked as a sandbox run: the report card is not graded. |
 <!-- /gen:modes -->
 
