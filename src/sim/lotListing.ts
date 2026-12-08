@@ -4,7 +4,7 @@
  * the sim (cached: the stats walk the whole rect), and a builder for a place
  * on a given lot. Pure.
  */
-import { ALT_RANGE, LOT_NAME, lotField, lotStats, profileLine, type LotField, type LotKind, type LotSpec, type LotStats } from './lots';
+import { ALT_RANGE, LOT_BLURB, LOT_NAME, lotField, lotStats, profileLine, type LotField, type LotKind, type LotSpec, type LotStats } from './lots';
 import { HOME_RECT, sitePrice, RAW, type Acres, type Fact, type Site } from './site';
 import type { RegionId } from './regions';
 import { listingRoad } from './roadState';
@@ -40,7 +40,7 @@ export function makeLotSite(o: { region?: RegionId; kind: LotKind; acres?: Acres
   const kind = o.kind;
   const lake = kind === 'bluff' || kind === 'island';
   const creek = kind === 'bench' || kind === 'gorge' ? true : kind === 'hillside' ? !!o.creek : false;
-  const spec: LotSpec = { kind, seed: o.seed ?? 1, relief: o.relief ?? 8, outlier: !!o.outlier, elevM: o.elevM ?? 2000, flip: o.flip ?? 1, creek: kind === 'hillside' ? creek : undefined, ...(kind === 'hillside' && o.cutbank && !creek ? { cutbank: true } : {}) };
+  const spec: LotSpec = { kind, seed: o.seed ?? 1, relief: o.relief ?? 8, outlier: !!o.outlier, elevM: o.elevM ?? 2000, flip: kind === 'bench' && o.cutbank ? -1 : o.flip ?? 1, creek: kind === 'hillside' ? creek : undefined, ...((kind === 'hillside' && !creek || kind === 'ridge' || kind === 'bench') && o.cutbank ? { cutbank: true } : {}) };
   const base = { region, acres, home: HOME_RECT[acres], creek: creek || lake, spring: kind === 'saddle', gwDepth: 40, gwQuality: 'good' as const, timber: 1, soil: 'thin' as const, miles: 8, improvements: { ...RAW, poleFt: 600, driveFt: 600 }, lot: spec };
   return { id: `${region}-lot-${kind}-${spec.seed}`, name: `Test ${kind} lot`, ...base, price: sitePrice(base) };
 }
@@ -58,6 +58,7 @@ const KIND_WATER: Record<LotKind, Array<[Water, number]>> = {
   saddle: [['spring', 0.85], ['dry', 0.15]],
   bluff: [['lake', 1]],
   island: [['lake', 1]],
+  plateau: [['spring', 0.45], ['dry', 0.55]],
 };
 
 interface RegionLots {
@@ -76,9 +77,9 @@ interface RegionLots {
  * gentle relief; every other region's hills stay gentle, as they were.
  */
 export const REGION_LOTS: Partial<Record<RegionId, RegionLots>> = {
-  mountain_west: { share: 0.9, kinds: { ridge: 1, hillside: 2.2, bench: 1.6, gorge: 1, mesa: 0.8, saddle: 0.8, bluff: 0.7, island: 0.4 }, relief: 1, outlier: 0.1 },
-  appalachia: { share: 0.8, kinds: { ridge: 1.5, hillside: 2.5, bench: 1.5, gorge: 1, saddle: 0.7, bluff: 0.3 }, relief: 0.8, outlier: 0.04 },
-  pnw: { share: 0.55, kinds: { ridge: 1.2, hillside: 2.4, bench: 1.2, gorge: 0.8, saddle: 0.5, bluff: 0.6, island: 0.4 }, relief: 0.85, outlier: 0.04 },
+  mountain_west: { share: 0.9, kinds: { ridge: 1, hillside: 2.2, bench: 1.6, gorge: 1, mesa: 0.8, saddle: 0.8, bluff: 0.7, island: 0.4, plateau: 1.3 }, relief: 1, outlier: 0.1 },
+  appalachia: { share: 0.8, kinds: { ridge: 1.5, hillside: 2.5, bench: 1.5, gorge: 1, saddle: 0.7, bluff: 0.3, plateau: 0.8 }, relief: 0.8, outlier: 0.04 },
+  pnw: { share: 0.55, kinds: { ridge: 1.2, hillside: 2.4, bench: 1.2, gorge: 0.8, saddle: 0.5, bluff: 0.6, island: 0.4, plateau: 0.7 }, relief: 0.85, outlier: 0.04 },
   north_woods: { share: 0.3, kinds: { bluff: 1, island: 1 }, relief: 0.4, outlier: 0 },
 };
 
@@ -102,7 +103,7 @@ export function rollLot(r: () => number, region: RegionId, acres: Acres, water: 
   const want = (w: Water) => water === 'any' || (water === 'creek' ? w === 'creek' || w === 'lake' : w === water);
   // kinds that can have the water asked for
   const opts = (Object.entries(R.kinds) as Array<[LotKind, number]>)
-    .filter(([k]) => !(k === 'mesa' && acres === 5))
+    .filter(([k]) => !((k === 'mesa' || k === 'plateau') && acres === 5))   // (no room for a wall on a 5-acre lot)
     .map(([k, wt]) => [k, wt * KIND_WATER[k].filter(([w]) => want(w)).reduce((a, [, p]) => a + p, 0)] as [LotKind, number])
     .filter(([, wt]) => wt > 0);
   if (!opts.length) return null;
@@ -127,6 +128,8 @@ export function rollLot(r: () => number, region: RegionId, acres: Acres, water: 
   };
   // one in eight dry hillsides is a special listing cut into the slope (a rock face over a level shelf); a hash of the seed, so the rolls above never move
   if (kind === 'hillside' && w !== 'creek' && (spec.seed * 0.6180339887) % 1 < 0.125) spec.cutbank = true;
+  // and about one ridge in six and one bench in six has a scarp to the north with a shelf at its foot (a bench then lies north of its river)
+  if ((kind === 'ridge' || kind === 'bench') && acres > 5 && (spec.seed * 0.7548776662) % 1 < 0.17) { spec.cutbank = true; if (kind === 'bench') spec.flip = -1; }
   // (a hillside with a creek always falls toward the road: the creek would run uphill from it otherwise)
   return { spec, creek: w === 'creek' || w === 'lake', spring: w === 'spring', lake: w === 'lake' };
 }
@@ -139,7 +142,7 @@ export function lotDriveFt(site: Pick<Site, 'lot' | 'home'>): number | null {
   return lot ? Math.max(150, Math.round(lot.stats.accessM * 3.281 / 10) * 10) : null;
 }
 
-export const GW_FACTOR: Record<LotKind, number> = { ridge: 2.0, hillside: 1.3, bench: 0.6, gorge: 0.5, mesa: 2.2, saddle: 1.4, bluff: 0.9, island: 0.3 };
+export const GW_FACTOR: Record<LotKind, number> = { ridge: 2.0, hillside: 1.3, bench: 0.6, gorge: 0.5, mesa: 2.2, saddle: 1.4, bluff: 0.9, island: 0.3, plateau: 1.5 };
 
 /**
  * What the ground does to the price: flat pads and an easy road raise it, a lake raises it, extreme relief lowers it.
@@ -152,7 +155,7 @@ export function lotPriceFactor(site: Pick<Site, 'lot' | 'home'> & Partial<Pick<S
   let k = 0.55 + 0.55 * Math.min(1, st.padFrac / 0.4);
   const g = st.accessMaxPct;
   k *= g <= 6 ? 1.06 : g <= 10 ? 1 : g <= 16 ? 0.9 : g <= 25 ? 0.78 : 0.6;
-  k *= { ridge: 1.05, hillside: 0.95, bench: 1.1, gorge: 0.85, mesa: 1, saddle: 0.9, bluff: 1.1, island: 1.3 }[spec.kind];
+  k *= { ridge: 1.05, hillside: 0.95, bench: 1.1, gorge: 0.85, mesa: 1, saddle: 0.9, bluff: 1.1, island: 1.3, plateau: 1.1 }[spec.kind];
   if (spec.outlier) k *= spec.kind === 'mesa' ? 0.5 : 0.7;   // (a butte has no ramp: priced as all but unbuildable)
   // dry heights (no creek, no spring on a ridge, mesa or saddle): the water is a deep well away, and the card says so
   if ((spec.kind === 'ridge' || spec.kind === 'mesa' || spec.kind === 'saddle') && site.creek === false && site.spring === false) k *= 0.9;
@@ -181,8 +184,9 @@ export function terrainFacts(site: Pick<Site, 'lot' | 'home'> & Partial<Pick<Sit
   const { stats: s } = lot, spec = site.lot!;
   const out: Fact[] = [];
   out.push({ label: 'Ground', value: `${LOT_NAME[spec.kind]}${spec.outlier ? ', extreme relief' : ''}, ${feetText(spec.elevM)}` });
+  out.push({ label: 'Lay of the land', value: LOT_BLURB[spec.kind] });
   out.push({ label: 'Relief', value: `${feetText(s.dropM)} from low to high · slopes avg ${Math.round(s.meanSlopePct)}%, steepest ${n0(s.maxSlopePct)}%`, tone: s.dropM > 140 ? 'bad' : undefined });
-  if (spec.cutbank) out.push({ label: 'Rock face', value: 'Rock face above the pad: a cutbank over a level shelf: a compound can be notched into it, and a crew on foot needs ladders to cross it', tone: 'good' });
+  if (spec.cutbank) out.push({ label: 'Rock face', value: spec.kind === 'hillside' ? 'Rock face above the pad: a cutbank over a level shelf: a compound can be notched into it, and a crew on foot needs ladders to cross it' : 'A rock scarp stands to the north over a level shelf: a compound sits at its foot, out of the north wind, and a crew on foot needs ladders to cross it', tone: 'good' });
   const flat = Math.round(s.padFrac * 100);
   out.push({ label: 'Flat ground', value: `${flat}% buildable${s.padM2 > 0 ? ` · best pad ${acresOfM2(s.padM2)} acre${acresOfM2(s.padM2) === 1 ? '' : 's'}` : ''}`, tone: flat >= 30 ? 'good' : flat < 12 ? 'bad' : undefined });
   // the road in is the planned one (sim/roadPlan.ts): where it winds, switchbacks, bridges and bores
@@ -209,7 +213,7 @@ export function profileChart(site: Pick<Site, 'lot' | 'home'>, n = 60): ProfileC
   const { field: f, stats: s } = lot, r = site.home, kind = site.lot!.kind;
   const we = profileLine(f, [r.x0, s.pad[1]], [r.x1, s.pad[1]], n), sn = profileLine(f, [s.pad[0], r.z0], [s.pad[0], r.z1], n);
   const range = (p: typeof we) => Math.max(...p.map(q => q.yM)) - Math.min(...p.map(q => q.yM));
-  const across = kind === 'bench' || kind === 'gorge' ? true : kind === 'hillside' || kind === 'mesa' || kind === 'bluff' || kind === 'island' ? false : range(sn) > range(we);
+  const across = kind === 'bench' || kind === 'gorge' || kind === 'plateau' ? true : kind === 'hillside' || kind === 'mesa' || kind === 'bluff' || kind === 'island' ? false : range(sn) > range(we);
   const pts = across ? sn : we, lo = Math.min(...pts.map(q => q.yM)), hi = Math.max(...pts.map(q => q.yM));
   const L = pts[pts.length - 1].d;
   const padAt = across ? (s.pad[1] - r.z0) * 6 : (s.pad[0] - r.x0) * 6;

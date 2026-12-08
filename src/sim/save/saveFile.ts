@@ -17,6 +17,24 @@ export type SaveFileResult = { ok: true; state: GameState; warnings: string[]; /
 /** Sane bounds for an imported save: far wider than any real game reaches, tight enough that nothing downstream overflows. */
 export const MONEY_MIN = -100_000_000, MONEY_MAX = 1_000_000_000, STOCK_MAX = 10_000_000, PEOPLE_MAX = 200, STRUCTURES_MAX = 5_000, LOG_MAX = 500;
 
+/** Replace every NaN / Infinity inside plain objects and arrays with 0 (mutates). True when any was found. */
+function zeroNonFinite(root: unknown): boolean {
+  let found = false;
+  const seen = new Set<object>();
+  const walk = (v: object): void => {
+    if (seen.has(v)) return;
+    seen.add(v);
+    const rec = v as Record<string, unknown>;
+    for (const k of Object.keys(rec)) {
+      const x = rec[k];
+      if (typeof x === 'number') { if (!Number.isFinite(x)) { rec[k] = 0; found = true; } }
+      else if (x && typeof x === 'object') walk(x as object);
+    }
+  };
+  if (root && typeof root === 'object') walk(root);
+  return found;
+}
+
 /** Clamp absurd values in a loaded save (mutates `s`), returning one friendly line per kind of repair. Legit saves pass untouched. */
 export function sanitizeState(s: GameState): string[] {
   const out: string[] = [];
@@ -37,6 +55,8 @@ export function sanitizeState(s: GameState): string[] {
   }
   if (Array.isArray(s.structures) && s.structures.length > STRUCTURES_MAX) { s.structures.length = STRUCTURES_MAX; fix(`there were far too many buildings: kept the first ${STRUCTURES_MAX.toLocaleString('en-US')}`); }
   if (Array.isArray(s.log) && s.log.length > LOG_MAX) { s.log = s.log.slice(-LOG_MAX); fix('the log was trimmed'); }
+  // any other number that is NaN or infinite (IndexedDB keeps them; JSON turns them into null): zero, so no system divides by it
+  if (zeroNonFinite(s)) fix('some numbers were broken: set to zero');
   return out;
 }
 

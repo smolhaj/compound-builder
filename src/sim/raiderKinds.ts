@@ -129,39 +129,41 @@ export function decorateRaiders(b: Battle, style: CrewStyle, tactic: Tactic, nig
 // Words
 // ─────────────────────────────────────────────────────────────────────────
 
-const pickOf = <T,>(r: () => number, xs: readonly T[]): T => xs[Math.floor(r() * xs.length) % xs.length];
 
 /** One caption line for a crew's part of a scene, or null to fall back to the plain line. */
-export function styleCaption(style: CrewStyle, tactic: Tactic, part: 'lead' | 'fight' | 'tail', night: boolean, seed: number): string | null {
+/** `rot` is the scene's place in the siege: it shifts the pick so two scenes of one raid do not use the same line. */
+export function styleCaption(style: CrewStyle, tactic: Tactic, part: 'lead' | 'fight' | 'tail', night: boolean, seed: number, rot = 0, baseSeed = seed): string | null {
   const r = mulberry32(seed * 4663 + (part === 'lead' ? 1 : part === 'fight' ? 2 : 3) + style.length);
   const L: Record<CrewStyle, { lead: string[]; fight: string[]; tail: string[] }> = {
     scouts: {
-      lead: night ? ['Two lean shapes at the edge of the field. No lights. They are counting windows and dogs.', 'Nothing moves but the grass, and then two men are lying in the ditch, very still.'] : ['Two men on foot, close to the ground, working along the ditch and not talking.', 'A pair of scouts at the tree line, looking at the house through binoculars.'],
-      fight: night ? ['The scouts test the wire in the dark, listening for who answers.', 'A quiet pair along the fence. They are not here to fight; they are here to learn.'] : ['The scouts test the fence and watch who comes to the window.', 'Two men crawl the ditch, noting where the watch is thin.'],
-      tail: ['The scouts slide back into the dark with a count of heads and guns.', 'They are gone as quietly as they came. They know more about the place than they did.'],
+      lead: night ? ['Two men in the ditch at the edge of the field. No lights. One has binoculars.', 'Two men lie in the ditch along the far fence, close enough to count the windows.', 'A man lies flat at the edge of the field with a pair of binoculars.'] : ['Two men on foot work along the ditch. Neither talks.', 'A pair of scouts at the tree line, looking at the house through binoculars.', 'One man crouches at the corner of the field and writes something down.'],
+      fight: night ? ['The scouts touch the wire and wait to see who comes out.', 'Two men along the fence. Neither has fired.', 'One of them holds the wire up while the other looks under it.'] : ['The scouts test the fence and watch who comes to the window.', 'Two men crawl the ditch, looking for the thin spot in the watch.', 'One scout stands up for a second to look at the tower, then drops.'],
+      tail: ['The scouts leave along the ditch. They saw the gate, the tower and the barn.', 'The ditch is empty. They have seen where the watch stands.', 'Two men walk away across the field, not hurrying.'],
     },
     crowd: {
-      lead: night ? ['A mob with torches and flashlights, shouting, banging on the truck. They want everyone to hear them.', 'Torches bob down the county road. The shouting reaches the house before the light does.'] : ['A crowd spills out of three trucks, shouting, jostling, waving whatever they have.', 'Loud voices on the drive. Nobody is in charge, and everybody is angry.'],
-      fight: ['The crowd surges at the fence all at once, shouting, with no plan but numbers.', 'They come in a rush, torches high, and the noise is worse than the shooting.'],
-      tail: ['The crowd breaks up in the dark, men shouting at each other about who ran first.', 'The shouting moves down the road. A torch lies burning in the ditch.'],
+      lead: night ? ['A crowd with torches and flashlights, shouting and banging on a truck door.', 'Torches on the county road. The shouting gets to the house first.', 'Men lean on the horn of a truck and shout for someone to come out.'] : ['A crowd climbs out of the trucks, shouting and waving what they carry.', 'Loud voices on the drive. Nobody seems to be giving orders.', 'A crowd of men in work coats stands in the road, arguing over who goes first.'],
+      fight: ['The crowd rushes the fence together, shouting.', 'They come in a rush with torches up. Most of the noise is shouting.', 'Half of them run at the fence and the rest follow late.'],
+      tail: ['The crowd breaks up on the road. Men shout at each other about who ran first.', 'The shouting moves down the road. A torch lies burning in the ditch.', 'Men walk back to the trucks in ones and twos, still shouting.'],
     },
     crew: {
-      lead: ['No lights, no shouting. They spread along the fence in twos, the same coats, the same hand signals.', 'They have done this before. Each man stops at a place he has already been shown.'],
-      fight: ['The crew works the line from two sides at once, covering each other, not wasting a round.', 'A squad moves along the fence in a long arc, trying to get round behind the house.'],
-      tail: ['They withdraw by pairs, covering each other, and the road goes quiet. They will be back with a plan.', 'The crew pulls back in good order. Nobody ran.'],
+      lead: ['They come along the fence in pairs, in matching coats. Nobody speaks.', 'Each man stops at a set spot along the fence.', 'A man at each corner of the field, rifles low, none of them moving.'],
+      fight: ['The crew fires from two sides, one pair moving while the other shoots.', 'A squad swings wide along the fence toward the back of the house.', 'Two men fire from the ditch while two more cross the road.'],
+      tail: ['They pull back to the road in pairs, one covering the other.', 'The crew falls back along the fence line at a walk.', 'The last two men leave the fence together. Neither turns around.'],
     },
     families: {
-      lead: night ? ['A few lanterns on the road, and the sound of children. They are walking slowly, with their hands out.', 'A woman stands at the gate with a child on her hip and says nothing.'] : ['Men and women with packs, children trailing behind. Nobody is carrying a rifle where you can see it.', 'A family on foot at the end of the drive, thin and filthy, standing in the road.'],
-      fight: ['They hold up their hands and call for water, for anything. The children stay behind the cart.', 'Somebody is begging at the gate. The kids are crying.'],
-      tail: ['They turn and go back down the road, a long line of backs.', 'The lanterns shrink down the county road. Nobody at the house says anything for a while.'],
+      lead: night ? ['Lanterns on the road and children\'s voices. The adults walk slowly, hands out.', 'A woman stands at the gate with a child on her hip and says nothing.', 'A man and a woman at the end of the drive, hands open, a boy between them.'] : ['Men and women with packs, children behind them. No rifles in sight.', 'A family on foot at the end of the drive. They look underfed.', 'Two adults and three children stand in the road with a handcart.'],
+      fight: ['They hold up their hands and ask for water. The children stay behind the cart.', 'A man at the gate asks for food. A child is crying.', 'A woman holds up an empty water jug.'],
+      tail: ['They turn and walk back down the road.', 'The family walks back down the county road. Nobody at the house moves for a few minutes.', 'The adults pick up the children and the handcart and leave.'],
     },
     opportunists: {
-      lead: ['A pickup with its lights off rolls up the drive, a couple of men in the bed.', 'A truck idles at the mailbox. Two men get out with a flashlight and a duffel bag.'],
-      fight: ['They work the fence line near the truck, grabbing for anything they can carry.', 'Two men go for the nearest shed. The truck is running.'],
-      tail: ['Doors slam, the truck lurches off down the road. The engine noise carries a long way.', 'The pickup bounces off the drive and is gone.'],
+      lead: ['A pickup rolls up the drive, a couple of men in the bed.', 'A truck idles at the mailbox. Two men get out with a flashlight and a duffel bag.', 'A truck stops short of the mailbox and two men walk the rest of the way.'],
+      fight: ['They work the fence line near the truck, grabbing for anything they can carry.', 'Two men go for the nearest shed. The truck is running.', 'A man drags a gas can toward the truck while another watches the house.'],
+      tail: ['Doors slam and the truck pulls out onto the road.', 'The pickup bounces off the drive and is gone.', 'One man jumps into the bed as the truck pulls away.'],
     },
   };
   void tactic;
   if (r() < 0.35) return null;
-  return pickOf(r, L[style][part]);
+  const pool = L[style][part];
+  const base = mulberry32(baseSeed * 4663 + (part === 'lead' ? 1 : part === 'fight' ? 2 : 3) + style.length)();
+  return pool[(Math.floor(base * pool.length) + rot) % pool.length];
 }
