@@ -32,6 +32,15 @@ export function onSaved(fn: SavedListener): () => void { listeners.add(fn); retu
 export const BACKUP = 'autosave.bak';
 /** A record that would not load is kept here untouched (never deleted), so it can be exported and looked at later. */
 export const CORRUPT = 'autosave.corrupt';
+/** The record that was under CORRUPT before the newest one, so a second bad record does not erase the first (a ring of two). */
+export const CORRUPT_OLDER = 'autosave.corrupt.1';
+
+/** Set a record aside under CORRUPT, moving the one already there to CORRUPT_OLDER. Must run inside a readwrite transaction. */
+async function shelve(store: IDBObjectStore, rec: unknown): Promise<void> {
+  const older = await getRec(store, CORRUPT);
+  if (older && older !== rec) store.put(older, CORRUPT_OLDER);
+  store.put(rec, CORRUPT);
+}
 
 type FailListener = (slot: string, reason: string) => void;
 const failListeners = new Set<FailListener>();
@@ -63,7 +72,12 @@ export async function saveGame(slot: string, s: GameState): Promise<boolean> {
       if (slot === AUTOSAVE) {
         // the previous autosave becomes the backup in the same transaction (all or nothing)
         const prev = await getRec(store, slot);
-        if (prev?.state) store.put(prev, BACKUP);
+        // only a copy that still loads becomes the backup; one that does not is kept aside, so a bad write never costs the good backup
+        if (prev?.state) {
+          let loads = true;
+          try { migrate(prev.state); } catch { loads = false; }
+          if (loads) store.put(prev, BACKUP); else await shelve(store, prev);
+        }
       }
       store.put({ savedAt: at, state: s }, slot);
       await done(tx);
@@ -93,7 +107,7 @@ async function readRaw(slot: string): Promise<{ state?: unknown; savedAt?: numbe
 async function quarantine(rec: unknown): Promise<void> {
   try {
     const db = await openDB();
-    try { const tx = db.transaction(STORE, 'readwrite'); tx.objectStore(STORE).put(rec, CORRUPT); await done(tx); } finally { db.close(); }
+    try { const tx = db.transaction(STORE, 'readwrite'); await shelve(tx.objectStore(STORE), rec); await done(tx); } finally { db.close(); }
   } catch { /* nothing more to do */ }
 }
 
