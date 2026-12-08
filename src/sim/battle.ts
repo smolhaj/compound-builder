@@ -294,7 +294,7 @@ export function minesDay(s: GameState): string[] {
   if (r() >= 0.003 * Math.sqrt(m)) return [];
   s.stock.mines = m - 1;
   const u = r();
-  if (u < 0.6) return ['A mine went off in the night: a deer, by the look of it. Venison, at least.'];
+  if (u < 0.6) return ['A mine went off in the night. It was a deer.'];
   if (u < 0.85) {
     s.gate.humanity = Math.max(0, s.gate.humanity - 6);
     return [r() < 0.5 ? 'A mine went off on the drive. A stranger, walking up for help. They didn\'t make it.' : 'A mine went off on the drive. A stranger, badly hurt, dragged themselves back to the road.'];
