@@ -13,8 +13,9 @@
 import type { KitPieceDef, SiteQuery } from '../game/buildkit/kit';
 import { shadeAt, winterNoonElevation } from './shade';
 import type { Rect } from './land';
+import { planPad } from './retainPlan';
 
-export type SitingProblem = 'flood_plain' | 'rockfall_zone' | 'drop_edge' | 'no_spur' | 'hill_shade' | 'north_facing' | 'downhill_of_privy' | 'flood_foul' | 'in_basin';
+export type SitingProblem = 'flood_plain' | 'rockfall_zone' | 'drop_edge' | 'no_spur' | 'hill_shade' | 'north_facing' | 'downhill_of_privy' | 'flood_foul' | 'buried_pad' | 'in_basin';
 
 export const SITING_TEXT: Record<SitingProblem, string> = {
   flood_plain: 'Too near the creek or lake: the flood would reach it. Move up the bank, or back from the water',
@@ -24,6 +25,7 @@ export const SITING_TEXT: Record<SitingProblem, string> = {
   hill_shade: 'A hill to the south shades it all winter: solar and a garden need the sun. Move it north of the ridge, or onto open ground',
   north_facing: 'This ground faces north and stays cold and shaded: a garden wants a level or south-facing bed',
   downhill_of_privy: 'It would stand downhill of the privy',
+  buried_pad: 'The ground rises just behind it: its wall would be buried in the hill with no retaining wall to hold it. Move it onto level ground, or out from the slope',
   flood_foul: 'A flood would reach it and foul the water: a well, a septic field or a privy goes above the flood line (10 ft over the creek or lake) or well back from it',
   in_basin: 'A closed basin where water and cold air pool: move to a rise or the open side',
 };
@@ -35,6 +37,7 @@ export const SITING_WORDS: Record<SitingProblem, string> = {
   hill_shade: 'in the winter shadow of a hill to the south',
   north_facing: 'on a north-facing slope',
   downhill_of_privy: 'downhill of the privy',
+  buried_pad: 'dug into the hill with no retaining wall',
   flood_foul: 'in the flood zone, where a flood would foul it',
   in_basin: 'in a closed basin where water and cold air pool',
 };
@@ -225,6 +228,21 @@ function underCliff(def: KitPieceDef, x: number, z: number, rot: number, q: Site
 const SUN_KINDS = new Set(['solar_array', 'garage_solar', 'lodge_solar']);
 
 /**
+ * A pad that is graded flat with no retaining wall (the rise round it stays under the wall threshold at the sides' middles) can still leave a corner
+ * with ground over the floor: a wall buried more than 3 ft (the terrain-sense gate's `EDGE_BURY`). Refused here so the piece moves to gentler ground.
+ */
+function buriedPad(q: SiteQuery, fp: Rect): boolean {
+  const plan = planPad(fp, q.height);
+  if (plan.runs.length) return false;   // (a retaining wall stands there)
+  const m = 0.06, n = 6;
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, ax = fp.x0 - m + (fp.x1 - fp.x0 + 2 * m) * t, az = fp.z0 - m + (fp.z1 - fp.z0 + 2 * m) * t;
+    for (const [px, pz] of [[ax, fp.z0 - m], [ax, fp.z1 + m], [fp.x0 - m, az], [fp.x1 + m, az]]) if (q.height(px, pz) - plan.y > 0.15) return true;
+  }
+  return false;
+}
+
+/**
  * The physical rules, as the kit asks them of a hand placement (`siteProblem`): a dwelling does not stand on a flood plain, under a cliff or on
  * the lip of a drop; solar and a garden are not in a hill's winter shadow, and a garden is not on a north-facing slope. Everything else is the
  * kit's own rules (water, slope, graded pads). Cheap: the ground is remembered per query. The drive's spur is not asked here (a hand placement
@@ -250,7 +268,7 @@ const lipAt = (G: Ground, x: number, z: number, reach = 3): boolean => { for (co
  * Open ground (fields, orchards, yards, the barnyard's own cliff rule, cellars, bunkers) may lie where it likes. Cheap: the ground is remembered per
  * query. The drive's spur is not asked here (a hand placement has no yard to measure from); the starter proposal asks it.
  */
-export function physicalProblem(def: KitPieceDef, x: number, z: number, q: SiteQuery, rot = 0): SitingProblem | null {
+export function physicalProblem(def: KitPieceDef, x: number, z: number, q: SiteQuery, rot = 0, fpFront?: Rect): SitingProblem | null {
   if (WELLISH.test(def.id)) return floodedAt(groundOf(q), x, z) ? 'flood_foul' : null;
   if (def.level === 'underground' || def.level === 'cover' || def.level === 'both' || def.waterside) return null;
   // nothing stands under a cliff (the terrain-sense gate's rule, src/game/audit/terrainSense.ts): ground that climbs more than 30 ft within 60 ft of the
@@ -268,10 +286,19 @@ export function physicalProblem(def: KitPieceDef, x: number, z: number, q: SiteQ
       if (r.footU < Infinity && r.footU < Math.max(ROCKFALL_MIN, r.faceU * ROCKFALL_PER_U)) return 'rockfall_zone';
     }
     if (lipAt(G, x, z, dwelling ? 3 : 2)) return 'drop_edge';
+    if (fpFront && buriedPad(q, fpFront)) return 'buried_pad';
   }
   if (sun) {
     const p = sunProblem(G, q.lat ?? 40, x, z);
     if (p === 'hill_shade' || (p === 'north_facing' && def.id === 'garden')) return p;
+    // an array is long: a hill that shades the far end of it by more than a twentieth of the winter noon light spoils it (the gate reads the whole rectangle)
+    if (def.id !== 'garden') {
+      const odd = Math.abs(Math.round(rot)) % 2 === 1, hx = (odd ? def.cellsZ : def.cellsX) * CELL_U / 2, hz = (odd ? def.cellsX : def.cellsZ) * CELL_U / 2;
+      const sc = { ground: q.height, boxes: [], elevation: winterNoonElevation(q.lat ?? 40) };
+      let sum = 0, n = 0;
+      for (let a = 0; a < 5; a++) for (let b = 0; b < 5; b++) { sum += shadeAt(sc, x - hx + 2 * hx * (a + 0.5) / 5, z - hz + 2 * hz * (b + 0.5) / 5); n++; }
+      if (sum / n > 0.05) return 'hill_shade';
+    }
   }
   return null;
 }

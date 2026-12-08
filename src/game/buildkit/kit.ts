@@ -855,7 +855,7 @@ export function placementProblem(def: KitPieceDef, x: number, z: number, rot: nu
     const o = footprint(od, p.x, p.z, p.rot, levelOf(od) !== 'underground');
     if (r.x0 < o.x1 && r.x1 > o.x0 && r.z0 < o.z1 && r.z1 > o.z0) return 'overlaps';
   }
-  return site.rule?.(def.id, x, z) ?? physicalProblem(def, x, z, site, rot);
+  return site.rule?.(def.id, x, z) ?? physicalProblem(def, x, z, site, rot, footprint(def, x, z, rot, true));
 }
 
 export const PROBLEM_TEXT: Record<PlaceProblem, string> = {
