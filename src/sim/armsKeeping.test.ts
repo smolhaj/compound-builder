@@ -62,7 +62,7 @@ describe('fouling, cleaning and damp ammunition (Standard only)', () => {
     for (const g of [shelf, safe]) { arm(g); buyAmmo(g, '556', 10); }
     safe.stock.gun_safe = 1;
     const day = (g: ReturnType<typeof fresh>) => { g.clock.t = 30 * 12 + DAMP.DAY_OF_MONTH + 0.3; return armsDay(g); };
-    for (let m = 0; m < 12; m++) { for (const g of [shelf, safe]) { g.clock.t = 30 * m + DAMP.DAY_OF_MONTH + 0.3; armsDay(g); } }
+    for (let m = 0; m < 18; m++) { for (const g of [shelf, safe]) { g.clock.t = 30 * m + DAMP.DAY_OF_MONTH + 0.3; armsDay(g); } }
     void day;
     expect(shelf.armory.damp!['556']!).toBeGreaterThan(0.2);
     expect(safe.armory.damp!['556']!).toBeLessThan(0.05);
