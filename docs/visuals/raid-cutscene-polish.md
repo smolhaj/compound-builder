@@ -21,3 +21,13 @@ Follow-ups (not fixed):
 - A large red blood disc sits at the base of the house wall during the house fight.
 - The final scene frames show an empty fence for several seconds.
 - Aftermath scenes (burial, cleanup, questioning, hostages) were not rendered in this pass.
+
+## Round 2
+Fixed:
+- The figure-in-lens test in `director.ts` now tests a cone that widens with the field of view, not only the view axis (a raider's head filled a picture corner).
+- The night wide shot used the whole-fight view from the house, so a far crew was a few red specks. The crew-centred wide shot (daylight only before) now also runs at night. Re-rendered: the crew reads as a line of figures with rings.
+- The "red disc at the house wall" was not blood: it was a raider's distance marker (pip) scaled up and seen by the cutaway camera. The code said markers start at 14 units but used 6; now 14.
+
+Not done:
+- Burial, cleanup, wake, questioning, hostage, white-flag and parley scenes were not rendered. `scripts/dramaShots.mjs` no longer stages a family death (it searches 500 days of one seed and finds none, `best` stays null); a seed sweep like `sim/raidDrama.test.ts` does would be needed.
+- No daytime raid frames: the default raid movie finds no fire scene at hour 14 and the drama harness cannot stage one.
