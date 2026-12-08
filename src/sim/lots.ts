@@ -421,7 +421,7 @@ export function lotField(spec: LotSpec, rect: Rect): LotField {
       const bed = monotoneBed(x => Math.max(0.2, 1.6 - g * (x - 75)));
       out.creek = { zAt: zc, bedY: bed, halfWidth: 0.9 };
       out.fall = 0;
-      const vN = 22, vS = 26, HN = clamp(R * 1.0 + 1, 3.5, 9), HS = 0.35 * R, wwN = 2 + 0.2 * HN, wwS = 16;
+      const vN = 22, vS = 26, HN = clamp(R * 1.0 + 1, 3.5, 9), HS = 0.35 * R, wwN = 2.6 + 0.25 * HN, wwS = 16;
       const campX = cx + 8;
       out.campAt = [campX, zax - vN + 8.5];
       raw = (x, z) => {

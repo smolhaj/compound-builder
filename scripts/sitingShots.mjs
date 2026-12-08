@@ -41,6 +41,7 @@ try {
       const n = G.getState().layStarter(now, plan.yard && !plan.yard.later ? plan.yard.plan : null, w.siteGeo);
       G.setState(s => { const g = structuredClone(s.game); for (const st of g.structures) { st.stage = 99; st.done = 0; st.finishedAt = 0; st.supplied = true; st.permit = 'ok'; } for (const r of g.perimeter) { r.done = r.hours; r.supplied = true; r.finishedAt = 0; } g.utilities.lit = ['x']; g.clock.startDoy = 200; return { game: g }; });
       const home = plan.pieces.find(p => p.key === 'home' && !p.later);
+      { const L = cb.world.lakes; if (L) { L.setIce(0, 99); L.setIce = () => {}; } }   // (summer frames: the sim's own date can leave a cold region's lake iced over)
       cb.store.getState().setWeatherMode('clear'); cb.store.getState().setTimeOfDay(11); cb.store.getState().setSeasonMode('summer'); cb.store.getState().setDayOfYear?.(200);
       return { n, home: home ? [home.x, home.z, home.rot] : null, later: plan.pieces.filter(p => p.later).map(p => p.key), siting: plan.siting ?? null, pieces: now.map(p => [p.key, p.x, p.z]), camp: [cb.world.camp.x, cb.world.camp.z], cross: (() => { const st = roadPlanOf(G.getState().game).structures.find(q => ['ford', 'low_water', 'bridge1', 'bridge', 'culvert', 'arch_culvert'].includes(q.kind) && q.x < 66); return st ? [st.x, st.z, st.kind] : null; })() };
     }, mode === 'legacy');
