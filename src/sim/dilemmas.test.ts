@@ -7,7 +7,7 @@ import { courses } from './medical';
 
 /** A game after the hit, with a raid on record, stock on the shelf and every household home. */
 function world(seed = 5, diff: 'cozy' | 'standard' | 'hardcore' = 'standard'): GameState {
-  const g = newGame(seed, { difficulty: diff });
+  const g = newGame(seed, 105, 2027, { difficulty: diff });
   g.disaster.kind = 'grid_down'; g.disaster.hitAt = 10; g.clock.t = 200; g.disaster.phase = 'month' as never;
   g.stock.canned = 40; g.stock.staples = 4; g.stock.firewood = 6; g.stock.antibiotics = 1; g.money = 5000;
   g.gate.raidsHeld = 1; g.mind = undefined;
@@ -75,7 +75,7 @@ describe('hard moral dilemmas', () => {
       expect(dilemmaOf(g)?.card).toBeUndefined();
     }
     const g = world(); g.mind = { psyche: {}, day: 0, rift: null, lastFight: 0 } as never;
-    for (let i = 0; i < 400; i++) { g.clock.t = 200 + i; g.mind!.lastFight = dayIndex(g.clock.t); dilemmaDay(g); }
+    for (let i = 0; i < 400; i++) { g.clock.t = 200 + i; (g.mind as { lastFight: number }).lastFight = dayIndex(g.clock.t); dilemmaDay(g); }
     expect(dilemmaOf(g)?.card).toBeUndefined();
   });
 
@@ -138,5 +138,18 @@ describe('hard moral dilemmas', () => {
       void before;
     }
     expect(devout).toBeGreaterThan(5); expect(eased).toBeGreaterThan(0);
+  });
+
+  it('the odds a card shows are the odds it rolls', () => {
+    let died = 0, n = 0;
+    for (let seed = 1; seed <= 300; seed++) {
+      const g = world(seed); g.clock.t = 365 * 2 + 355; if (!force(g, 'winter_gate')) continue;
+      const shown = dilemmaView(g)!.options.find(o => o.id === 'sack')!.odds!;
+      expect(shown).toContain('about 7 in ten');
+      answerDilemma(g, 'sack'); n++;
+      if (dilemmaOf(g)!.later.some(l => l.kind === 'found_dead')) died++;
+    }
+    expect(n).toBeGreaterThan(100);
+    expect(died / n).toBeGreaterThan(0.2); expect(died / n).toBeLessThan(0.4);
   });
 });

@@ -17,7 +17,7 @@ import { lifeOf } from './neighborLife';
 import { chronicle } from './lineage';
 import { fosterHome, nobodyHome } from './orphans';
 import { admitNewcomers, freshFirst } from './newcomers';
-import { guardsOf, guardCount, dismissGuard } from './guards';
+import { guardsOf, dismissGuard } from './guards';
 import { SKILL_IDS, type Person, type SkillId } from './family';
 import { feltCardPending } from './felt/state';
 import { react, grownHome, type Lean } from './dilemmaReact';
@@ -162,7 +162,7 @@ const DEFS: Def[] = [
         hint: () => 'The barn, a stove, two meals a day. Strangers sleeping on your place for a week.',
         chips: () => ['6 cases canned food', '1 sack of staples', '1 rick of firewood'],
         problem: s => have(s, 'canned', 6) ?? have(s, 'staples', 1) ?? have(s, 'firewood', 1),
-        odds: () => ({ p: 0.12, good: 'one of them is not what he says: a crew hears how the place lies.', bad: 'they are who they say they are.' }),
+        odds: () => ({ p: 0.88, good: 'they are who they say they are.', bad: 'one of them is not what he says, and a crew hears how the place lies.' }),
         apply: (s, c, r) => {
           take(s, 'canned', 6); take(s, 'staples', 1); take(s, 'firewood', 1); humanity(s, 5);
           chronicle(s, 'bond', `Kept a family of four from the road in the barn for a week of hard cold.`);
@@ -175,8 +175,8 @@ const DEFS: Def[] = [
         id: 'sack', label: 'Give them a sack and send them on', lean: 'hard', costly: false,
         hint: () => 'Bread and canned food for the road, a pair of old boots. The next house is eleven miles.',
         chips: () => ['2 cases canned food'], problem: s => have(s, 'canned', 2),
-        odds: () => ({ p: 0.3, good: 'they make the next place.', bad: 'a neighbor finds them in a culvert.' }),
-        apply: (s, c, r, out) => {
+        odds: () => ({ p: 0.7, good: 'they make the next place.', bad: 'a neighbor finds them in a culvert.' }),
+        apply: (s, _c, r, out) => {
           take(s, 'canned', 2); humanity(s, 1);
           if (r() >= 0.3) { out.death = true; later(s, { day: dayIndex(s.clock.t) + 3, kind: 'found_dead' }); }
           return ['They went back down the drive in the dark.'];
@@ -185,8 +185,8 @@ const DEFS: Def[] = [
       {
         id: 'turn', label: 'Turn them away', lean: 'hard', idle: true,
         hint: () => 'Nothing leaves your pantry. They stand at the wire a while, then walk.',
-        odds: () => ({ p: 0.4, good: 'nobody ever hears what happened to them.', bad: 'somebody finds them frozen before the week is out.' }),
-        apply: (s, c, r, out) => {
+        odds: () => ({ p: 0.6, good: 'nobody ever hears what happened to them.', bad: 'somebody finds them frozen before the week is out.' }),
+        apply: (s, _c, r, out) => {
           humanity(s, -8);
           if (r() < 0.4) { out.death = true; later(s, { day: dayIndex(s.clock.t) + 3, kind: 'found_dead' }); }
           return ['You told them no through the wire. The woman carried the little one on her hip.'];
@@ -197,14 +197,14 @@ const DEFS: Def[] = [
   {
     id: 'raider_trade',
     title: () => 'The crew that hit the county',
-    text: (s, c) => `A man you have seen before walks up the drive alone with his hands out. His crew has taken places like yours. He says they have antibiotics and canned food from somewhere else, and he will sell for ${usd(Number(c.price))}. He says there will be no trouble from them if you deal.`,
-    ripe: (s, r) => (raided(s) && quietNow(s) && s.money >= 500 ? { price: 400 } : null),
+    text: (_s, c) => `A man you have seen before walks up the drive alone with his hands out. His crew has taken places like yours. He says they have antibiotics and canned food from somewhere else, and he will sell for ${usd(Number(c.price))}. He says there will be no trouble from them if you deal.`,
+    ripe: (s, _r) => (raided(s) && quietNow(s) && s.money >= 500 ? { price: 400 } : null),
     options: [
       {
         id: 'trade', label: 'Trade with them', lean: 'crooked', costly: true,
         hint: () => 'Two courses of antibiotics and ten cases of canned food, and a quiet three weeks. The county will hear that you dealt.',
-        chips: (s, c) => [usd(Number(c.price))], problem: (s, c) => (s.money < Number(c.price) ? 'not enough money' : null),
-        odds: () => ({ p: 0.25, good: 'it stays a single deal.', bad: 'they come back to sell you something else, and next time they ask more.' }),
+        chips: (_s, c) => [usd(Number(c.price))], problem: (s, c) => (s.money < Number(c.price) ? 'not enough money' : null),
+        odds: () => ({ p: 0.75, good: 'it stays a single deal.', bad: 'they come back, and next time they ask more.' }),
         apply: (s, c, r) => {
           s.money -= Number(c.price); s.stock.antibiotics += 2; s.stock.canned += 10; humanity(s, -3);
           s.gate.respect = Math.max(0, (s.gate.respect ?? 0) - 0.1);
@@ -218,27 +218,27 @@ const DEFS: Def[] = [
       {
         id: 'refuse', label: 'Tell him no', lean: 'hard', idle: true,
         hint: () => 'He walks back down the drive. Nothing changes unless he decides it does.',
-        odds: () => ({ p: 0.2, good: 'that is the end of it.', bad: 'they take it personally.' }),
-        apply: (s, c, r) => { if (r() < 0.2) later(s, { day: dayIndex(s.clock.t) + 15, kind: 'raider_grudge' }); return ['He shrugged and said you knew where to find him.']; },
+        odds: () => ({ p: 0.8, good: 'that is the end of it.', bad: 'they take it personally.' }),
+        apply: (s, _c, r) => { if (r() < 0.2) later(s, { day: dayIndex(s.clock.t) + 15, kind: 'raider_grudge' }); return ['He shrugged and said you knew where to find him.']; },
       },
       {
         id: 'run', label: 'Run him off with rifles', lean: 'hard',
         hint: () => 'Word that this place shoots back goes up. They will not forget the face.',
-        odds: () => ({ p: 0.35, good: 'nothing more comes of it.', bad: 'the crew comes back to settle it.' }),
-        apply: (s, c, r) => { s.gate.respect = Math.min(1, (s.gate.respect ?? 0) + 0.12); if (r() < 0.35) later(s, { day: dayIndex(s.clock.t) + 12, kind: 'raider_grudge' }); return ['Two shots into the drive in front of his boots. He did not run until the third.']; },
+        odds: () => ({ p: 0.65, good: 'nothing more comes of it.', bad: 'the crew comes back to settle it.' }),
+        apply: (s, _c, r) => { s.gate.respect = Math.min(1, (s.gate.respect ?? 0) + 0.12); if (r() < 0.35) later(s, { day: dayIndex(s.clock.t) + 12, kind: 'raider_grudge' }); return ['Two shots into the drive in front of his boots. He did not run until the third.']; },
       },
     ],
   },
   {
     id: 'census',
     title: () => 'A man from the county',
-    text: (s, c) => `A man in a county truck with a clipboard says he is counting stores and people. He wants to see the cellar. He says it is ${s.gate.government === 'help' ? 'so the county can plan relief, and he will write you a chit for what he takes' : 'a requisition, and what he takes is not paid for'}. You have ${pluralize(Math.floor(s.stock.canned), 'case')} of canned food and ${pluralize(Math.floor(s.stock.staples), 'sack')} of staples.`,
+    text: (s, _c) => `A man in a county truck with a clipboard says he is counting stores and people. He wants to see the cellar. He says it is ${s.gate.government === 'help' ? 'so the county can plan relief, and he will write you a chit for what he takes' : 'a requisition, and what he takes is not paid for'}. You have ${pluralize(Math.floor(s.stock.canned), 'case')} of canned food and ${pluralize(Math.floor(s.stock.staples), 'sack')} of staples.`,
     ripe: s => (s.stock.canned >= 8 && quietNow(s) ? { share: 0.25 } : null),
     options: [
       {
         id: 'declare', label: 'Show him everything', lean: 'mercy', costly: true, idle: true,
         hint: s => (s.gate.government === 'help' ? 'A quarter of the food goes on his truck. He writes a chit for it that the county honors in a month.' : 'A quarter of the food goes on his truck. You get nothing for it.'),
-        chips: s => [`${Math.max(2, Math.ceil(s.stock.canned * 0.25))} cases canned food`, `${Math.ceil(s.stock.staples * 0.25)} sacks staples`],
+        chips: s => [`${Math.max(2, Math.ceil(s.stock.canned * 0.25))} cases canned food`, pluralize(Math.ceil(s.stock.staples * 0.25), 'sack') + ' of staples'],
         apply: (s) => {
           const c1 = take(s, 'canned', Math.max(2, Math.ceil(s.stock.canned * 0.25))), c2 = take(s, 'staples', Math.ceil(s.stock.staples * 0.25));
           if (s.gate.government === 'help') later(s, { day: dayIndex(s.clock.t) + 30, kind: 'chit', n: 200 });
@@ -249,7 +249,7 @@ const DEFS: Def[] = [
         id: 'hide', label: 'Show him the pantry, not the cellar', lean: 'crooked',
         hint: () => 'It works if he does not look hard. If he finds the cellar it costs you more than telling would have.',
         odds: s => ({ p: Math.max(0.2, 0.55 + talker(s) * 0.03), good: 'he leaves with a pantry count and no more.', bad: 'he finds the cellar, takes 40 percent of the food and fines you $300.' }),
-        apply: (s, c, r) => {
+        apply: (s, _c, r) => {
           if (r() < Math.max(0.2, 0.55 + talker(s) * 0.03)) return ['He looked at the pantry shelves and wrote a number. He did not go down the steps.'];
           take(s, 'canned', Math.ceil(s.stock.canned * 0.4)); take(s, 'staples', Math.ceil(s.stock.staples * 0.4)); s.money = Math.max(0, s.money - 300); humanity(s, -2);
           return ['He went down the cellar steps like he knew them. He took what he wanted and charged you $300 for lying.'];
@@ -259,7 +259,7 @@ const DEFS: Def[] = [
         id: 'warn', label: 'Hide it, and send word to the neighbors', lean: 'crooked',
         hint: () => 'The neighbors get an hour to move their stores. More people to talk, so more chance he finds yours.',
         odds: s => ({ p: Math.max(0.15, 0.47 + talker(s) * 0.03), good: 'he leaves with a pantry count and no more.', bad: 'he finds the cellar, takes 40 percent of the food and fines you $300.' }),
-        apply: (s, c, r) => {
+        apply: (s, _c, r) => {
           for (const n of homes(s)) { n.disposition = Math.min(100, n.disposition + 4); recordFavor(s, n.id, 40); }
           if (r() < Math.max(0.15, 0.47 + talker(s) * 0.03)) return ['By the time he reached the next place the cellar doors were shut and the dogs were out.'];
           take(s, 'canned', Math.ceil(s.stock.canned * 0.4)); take(s, 'staples', Math.ceil(s.stock.staples * 0.4)); s.money = Math.max(0, s.money - 300); humanity(s, -2);
@@ -271,14 +271,14 @@ const DEFS: Def[] = [
   {
     id: 'orphan',
     title: () => 'A child on the drive',
-    text: (s, c) => `${c.kid}, about ${c.age}, is sitting at the end of the drive with a pillowcase. She will not say where she came from. The pantry is under a month at the current ration, and a new mouth is a new mouth.`,
+    text: (_s, c) => `${c.kid}, about ${c.age}, is sitting at the end of the drive with a pillowcase. She will not say where she came from. The pantry is under a month at the current ration, and a new mouth is a new mouth.`,
     ripe: (s, r) => (daysOfFood(s) < 35 && !nobodyHome(s) ? { kid: pick(r, KID.filter(k => !s.people.some(p => p.first === k))), age: 5 + Math.floor(r() * 5) } : null),
     options: [
       {
         id: 'keep', label: 'Take her in', lean: 'mercy', costly: true,
         hint: () => 'She joins the family: one more to feed every day, and a child to look after.',
         chips: () => ['1 more to feed'],
-        apply: (s, c, r) => {
+        apply: (s, c, _r) => {
           const r2 = mulberry32(hash(String(c.kid)) + s.seed);
           const skills = Object.fromEntries(SKILL_IDS.map(k => [k, 0])) as Record<SkillId, number>;
           const p: Person = { id: `orph_${dayIndex(s.clock.t)}`, first: freshFirst(r2, 'f', new Set(), new Set(s.people.map(x => x.first))), last: 'Doe', age: Number(c.age), kid: true, body: 'f', skills, shirt: 0x8a6a4a };
@@ -291,7 +291,7 @@ const DEFS: Def[] = [
         id: 'neighbor', label: 'Carry her to a neighbor who can take her', lean: 'mercy', costly: true,
         hint: s => { const h = fosterHome(s); return h ? `${cap(fam(s, h.id))} have room. They want her keep covered for the winter.` : 'Nobody nearby has the room.'; },
         chips: () => ['3 cases canned food'], problem: s => (!fosterHome(s) ? 'nobody near has room' : have(s, 'canned', 3)),
-        apply: (s, c) => {
+        apply: (s, _c) => {
           const h = fosterHome(s)!; take(s, 'canned', 3); recordFavor(s, h.id, 60); warm(s, h.id, 3); humanity(s, 2);
           hist(s, h.id, `Took in a child from the road on the family's word.`);
           return [`You walked her over to ${fam(s, h.id)} yourself. She did not let go of your sleeve until the door closed.`];
@@ -313,15 +313,15 @@ const DEFS: Def[] = [
   {
     id: 'wounded_raider',
     title: () => 'A man in the culvert',
-    text: (s, c) => `Your dog found him: a man in the ditch under the county road, one leg split open below the knee. He has a crew's mark on his jacket. You do not know if he is from the crew that hit you. He asks for water and nothing else.`,
+    text: (_s, _c) => `Your dog found him: a man in the ditch under the county road, one leg split open below the knee. He has a crew's mark on his jacket. You do not know if he is from the crew that hit you. He asks for water and nothing else.`,
     ripe: s => (raided(s) && quietNow(s) ? {} : null),
     options: [
       {
         id: 'treat', label: 'Treat him and let him go', lean: 'mercy', costly: true,
         hint: () => 'A course of antibiotics and a morning of your medic. He walks off on a crutch.',
         chips: () => ['1 course of antibiotics'], problem: s => (courses(s) < 1 ? 'no course left' : null),
-        odds: () => ({ p: 0.25, good: 'he brings word one day, or just goes.', bad: 'he is back with his crew, not always friendly.' }),
-        apply: (s, c, r) => {
+        odds: () => ({ p: 0.75, good: 'he brings word one day, or just goes.', bad: 'he is back with his crew, not always friendly.' }),
+        apply: (s, _c, r) => {
           takeCourse(s); humanity(s, 4); s.gate.mercy = (s.gate.mercy ?? 0) + 1;
           const u = r();
           if (u < 0.35) later(s, { day: dayIndex(s.clock.t) + 30 + Math.floor(r() * 60), kind: 'raider_warn' });
@@ -334,20 +334,20 @@ const DEFS: Def[] = [
         hint: () => 'You leave him a jug, a loaf and a rag for the leg. No medicine.',
         chips: () => ['1 case canned food'],
         odds: () => ({ p: 0.5, good: 'he walks out.', bad: 'the leg takes him in the ditch.' }),
-        apply: (s, c, r, out) => { take(s, 'canned', 1); humanity(s, 1); if (r() < 0.5) { out.death = true; return ['You went back at noon. He was gone, the jug was still there.']; } if (r() < 0.15) later(s, { day: dayIndex(s.clock.t) + 40, kind: 'raider_grudge' }); return ['The jug was empty by evening and he was gone.']; },
+        apply: (s, _c, r, out) => { take(s, 'canned', 1); humanity(s, 1); if (r() < 0.5) { out.death = true; return ['You went back at noon. He was gone, the jug was still there.']; } if (r() < 0.15) later(s, { day: dayIndex(s.clock.t) + 40, kind: 'raider_grudge' }); return ['The jug was empty by evening and he was gone.']; },
       },
       {
         id: 'leave', label: 'Leave him there', lean: 'hard', idle: true,
         hint: () => 'It is not your fight, and he is not your problem. Nothing leaves the shelf.',
-        odds: () => ({ p: 0.2, good: 'nobody asks after him.', bad: 'his crew finds out whose ditch it was.' }),
-        apply: (s, c, r, out) => { humanity(s, -3); out.death = true; if (r() < 0.2) later(s, { day: dayIndex(s.clock.t) + 20, kind: 'raider_grudge' }); return ['The dog would not leave the ditch until you called her twice.']; },
+        odds: () => ({ p: 0.8, good: 'nobody asks after him.', bad: 'his crew finds out whose ditch it was.' }),
+        apply: (s, _c, r, out) => { humanity(s, -3); out.death = true; if (r() < 0.2) later(s, { day: dayIndex(s.clock.t) + 20, kind: 'raider_grudge' }); return ['The dog would not leave the ditch until you called her twice.']; },
       },
     ],
   },
   {
     id: 'guard_thief',
     title: () => 'Caught with a case under his coat',
-    text: (s, c) => `${c.name}, who is on your payroll${c.kind === 'guard' ? ' at the gate' : ''}, was caught by the cellar door with a case of canned food and a pack. He says his sister's family is eating bark. He has stood watch on your wall for ${c.days} days, and the wall is thin without him.`,
+    text: (_s, c) => `${c.name}, who is on your payroll${c.kind === 'guard' ? ' at the gate' : ''}, was caught by the cellar door with a case of canned food and a pack. He says his sister's family is eating bark. He has stood watch on your wall for ${c.days} days, and the wall is thin without him.`,
     ripe: s => {
       const g = guardsOf(s).staff.find(x => x.person);
       if (g) return { kind: 'guard', id: g.id, name: g.person.first, days: Math.max(1, Math.floor(s.clock.t - g.hiredAt)) };
@@ -368,7 +368,7 @@ const DEFS: Def[] = [
       {
         id: 'off', label: 'Send him off', lean: 'hard',
         hint: () => 'He goes with what he is wearing. You lose a body at the wall.',
-        odds: () => ({ p: 0.2, good: 'he is just gone.', bad: 'he sells what he knows about the place to a crew.' }),
+        odds: () => ({ p: 0.8, good: 'he is just gone.', bad: 'he sells what he knows about the place to a crew.' }),
         apply: (s, c, r) => {
           if (c.kind === 'guard') dismissGuard(s, String(c.id)); else { const n = s.personState.find(x => x.id === c.id)?.needs; if (n) { n.died = Math.floor(s.clock.t); n.left = true; } }
           humanity(s, -2); if (r() < 0.2) later(s, { day: dayIndex(s.clock.t) + 20, kind: 'truck_crew' });
@@ -390,20 +390,20 @@ const DEFS: Def[] = [
   {
     id: 'stranger_offer',
     title: () => 'A truck in the barn',
-    text: (s, c) => `A man in a clean jacket pulls up with a tarped box truck. He offers ${usd(Number(c.pay))} cash and six cases of canned food to leave it in your barn for three days, no questions. He says he is a driver. His hands are not a driver's hands.`,
+    text: (_s, c) => `A man in a clean jacket pulls up with a tarped box truck. He offers ${usd(Number(c.pay))} cash and six cases of canned food to leave it in your barn for three days, no questions. He says he is a driver. His hands are not a driver's hands.`,
     ripe: s => (s.money >= 0 && quietNow(s) ? { pay: 600 } : null),
     options: [
       {
         id: 'take', label: 'Take the money', lean: 'crooked',
         hint: () => `${usd(600)} and six cases in your hand today.`,
-        odds: () => ({ p: 0.4, good: 'the truck leaves on day three.', bad: 'somebody comes for it, and your barn is where they look.' }),
+        odds: () => ({ p: 0.6, good: 'the truck leaves on day three.', bad: 'somebody comes for it, and your barn is where they look.' }),
         apply: (s, c, r) => { s.money += Number(c.pay); s.stock.canned += 6; humanity(s, -2); if (r() < 0.4) later(s, { day: dayIndex(s.clock.t) + 2, kind: 'truck_crew' }); return ['He shook on it and walked out to the road. A second truck picked him up.']; },
       },
       {
         id: 'look', label: 'Ask to see the load first', lean: 'crooked',
         hint: () => 'You do not touch it. He either opens the tarp or does not.',
-        odds: s => ({ p: 0.45, good: `he opens it: medicine and fuel, and you take ${usd(400)} and four cases.`, bad: 'he says no, and does not like being asked.' }),
-        apply: (s, c, r) => {
+        odds: _s => ({ p: 0.45, good: `he opens it: medicine and fuel, and you take ${usd(400)} and four cases.`, bad: 'he says no, and does not like being asked.' }),
+        apply: (s, _c, r) => {
           if (r() < 0.45) { s.money += 400; s.stock.canned += 4; s.stock.antibiotics += 1; return ['He lifted a corner: boxes of pills, jerry cans. You took the deal and a course of antibiotics.']; }
           humanity(s, 0); later(s, { day: dayIndex(s.clock.t) + 14, kind: 'raider_grudge' }); return ['He got back in the cab without a word. The truck did not slow at the end of the drive.'];
         },
@@ -447,9 +447,9 @@ const DEFS: Def[] = [
     options: [
       {
         id: 'barn', label: 'Put them in the barn, apart', lean: 'mercy', costly: true,
-        hint: s => `Your medic carries meals to the fence door. It can still reach the house.`,
+        hint: _s => `Your medic carries meals to the fence door. It can still reach the house.`,
         chips: () => ['4 cases canned food', '1 kit of dressings'], problem: s => have(s, 'canned', 4),
-        odds: s => ({ p: Math.max(0.08, 0.28 - medic(s) * 0.02), good: '', bad: 'someone in the house comes down with it.' }),
+        odds: s => ({ p: 1 - Math.max(0.08, 0.28 - medic(s) * 0.02), good: 'nobody in the house catches it.', bad: 'someone in the house comes down with it.' }),
         apply: (s, c, r) => {
           take(s, 'canned', 4); take(s, 'meds', 0.3); recordFavor(s, c.nid as string, 120); warm(s, c.nid, 12); humanity(s, 4);
           const out = [`${cap(fam(s, c.nid))} went home on the ninth day. Nobody was buried.`];
@@ -461,13 +461,13 @@ const DEFS: Def[] = [
         id: 'fence', label: 'Leave food and wood at the fence', lean: 'mercy', costly: false,
         hint: () => 'They shelter in their own place. You stay clear.',
         chips: () => ['3 cases canned food'], problem: s => have(s, 'canned', 3),
-        odds: () => ({ p: 0.25, good: '', bad: 'one of them does not make it.' }),
+        odds: () => ({ p: 0.75, good: 'they all pull through.', bad: 'one of them does not make it.' }),
         apply: (s, c, r, out) => { take(s, 'canned', 3); warm(s, c.nid, 3); humanity(s, 1); if (r() < 0.25) { out.death = true; hist(s, c.nid, 'Lost one of the household to a winter fever.'); } return ['You left it at the gate post and called from the road.']; },
       },
       {
         id: 'no', label: 'Tell them no', lean: 'hard', idle: true,
         hint: () => 'Your house stays well. They go back to a cold house.',
-        odds: () => ({ p: 0.35, good: '', bad: 'one of them dies, and the road remembers who said no.' }),
+        odds: () => ({ p: 0.65, good: 'they all pull through.', bad: 'one of them dies, and the road remembers who said no.' }),
         apply: (s, c, r, out) => { humanity(s, -5); warm(s, c.nid, -12); if (r() < 0.35) { out.death = true; hist(s, c.nid, `Lost one to a fever after the family would not let them shelter.`); chronicle(s, 'death', `A person of ${fam(s, c.nid)} died of a fever after we turned them from the barn.`); } return ['You shut the gate while the man was still talking.']; },
       },
     ],
@@ -486,7 +486,7 @@ export function dilemmaView(s: GameState): DilemmaView | null {
     id: D.id, title: def.title(s, D.ctx), text: def.text(s, D.ctx),
     options: def.options.map(o => {
       const od = o.odds?.(s, D.ctx);
-      return { id: o.id, label: o.label, hint: o.hint(s, D.ctx), chips: o.chips?.(s, D.ctx) ?? [], why: o.problem?.(s, D.ctx) ?? null, odds: od ? `${inTen(od.p)}: ${od.good ? od.good : 'the better way.'}${od.bad ? ` Otherwise: ${od.bad}` : ''}` : null };
+      return { id: o.id, label: o.label, hint: o.hint(s, D.ctx), chips: o.chips?.(s, D.ctx) ?? [], why: o.problem?.(s, D.ctx) ?? null, odds: od ? `${inTen(od.p)}: ${od.good} Otherwise: ${od.bad}` : null };
     }),
   };
 }
@@ -568,4 +568,14 @@ export function dilemmaDay(s: GameState): string[] {
   M.last = day; M.seen[c.def.id] = day; M.years[year] = (M.years[year] ?? 0) + 1;
   M.card = { id: c.def.id, ctx: c.ctx, since: s.clock.t };
   return [];
+}
+
+/** Put a card up now if its stakes are real (QA frames and tests); returns whether it came up. */
+export function raiseDilemma(s: GameState, id: DilemmaId): boolean {
+  const def = defOf(id);
+  const ctx = def?.ripe(s, mulberry32(s.seed * 5237 + dayIndex(s.clock.t) * 11 + hash(id)));
+  if (!def || !ctx) return false;
+  const M = ensure(s);
+  M.card = { id, ctx, since: s.clock.t };
+  return true;
 }
