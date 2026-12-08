@@ -97,9 +97,9 @@ describe('apprenticeships', () => {
     expect(tradeProblem(g, small.id, master.id, 'builder')).toMatch(/ages/);
     expect(takeApprentice(g, pupil.id, master.id, 'builder')).toBeNull();
     expect(takeApprentice(g, pupil.id, master.id, 'builder')).toMatch(/already/);
-    const p2 = add(g, { id: 'p2', age: 20 }), p3 = add(g, { id: 'p3', age: 21 });
-    expect(takeApprentice(g, p2.id, master.id, 'builder')).toBeNull();
-    expect(takeApprentice(g, p3.id, master.id, 'builder')).toMatch(/two apprentices/);
+    const ap2 = add(g, { id: 'ap2', age: 20 }), ap3 = add(g, { id: 'ap3', age: 21 });
+    expect(takeApprentice(g, ap2.id, master.id, 'builder')).toBeNull();
+    expect(takeApprentice(g, ap3.id, master.id, 'builder')).toMatch(/two apprentices/);
     expect(apprenticesOf(g, master.id)).toHaveLength(2);
   });
   it('mentoring at the trade rate beats the ordinary rate', () => {
