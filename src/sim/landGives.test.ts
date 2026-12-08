@@ -10,7 +10,7 @@ import type { RegionId } from './regions';
 const mk = (region: RegionId = 'appalachia', doy = 285, diff: 'cozy' | 'standard' | 'hardcore' = 'standard', hunter = 4): GameState => {
   const site: Site = { ...CLASSIC, region, timber: 1.2 };
   const g = newGame(11, doy, 2027, { site, difficulty: diff });
-  g.people[0].skills.hunter = hunter;
+  for (const p of g.people) p.skills.hunter = hunter;
   g.daily!.tally = { today: {}, yesterday: { hunt: 12 }, dusk: [] };
   return g;
 };
