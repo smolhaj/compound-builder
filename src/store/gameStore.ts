@@ -1,3 +1,4 @@
+import { maintain, mendGenerator, chooseHeir } from '../sim/aging';
 import { takePhoto as takePhotoRecord, dropPhoto } from '../sim/photos';
 import { fitWoodgas as fitWoodgasSim } from '../sim/woodgas';
 import { putPhoto, removePhotos, syncVault } from '../sim/save/photoVault';
@@ -215,6 +216,12 @@ export interface GameStore {
   /** Jump ahead by game days (debug / QA). */
   advance: (days: number) => void;
   order: (lines: OrderLine[], opts?: { fetch?: boolean }) => boolean;
+  /** Patch or replace a worn thing; returns why not, or null (sim/aging.ts). */
+  maintainItem: (id: string, job: 'patch' | 'replace') => string | null;
+  /** Mend a generator that will not start (sim/aging.ts). */
+  mendItem: (id: string) => string | null;
+  /** Pick who apprentices to the old hands (sim/aging.ts); undefined clears it. */
+  setHeir: (id: string | undefined) => void;
   plan: (kind: string, x: number, z: number, rot: number, site?: SiteWork) => void;
   /** The gate card: where the joiners will sleep, and whether the player picks a rig's pad (sim/joinerHome.ts). */
   setStay: (stay: StayKind, placeRig?: boolean) => void;
@@ -527,6 +534,21 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
   },
   advance: (days) => set(s => { const game = step(s.game, days); return { game, cutscene: s.cutscene ?? promptFor(game) }; }),
   setSpeed: (speed) => locked() || (speed > 0 && wipeEnded(get().game)) ? undefined : set(s => ({ resumeTo: null, ...(speed > 0 ? { welcome: false } : {}), game: { ...s.game, clock: { ...s.game.clock, speed } } })),
+  maintainItem: (id, job) => {
+    if (locked()) return 'locked';
+    const g = structuredClone(get().game);
+    const why = maintain(g, id, job);
+    if (!why) { set({ game: g }); void saveGame(AUTOSAVE, g); }
+    return why;
+  },
+  mendItem: id => {
+    if (locked()) return 'locked';
+    const g = structuredClone(get().game);
+    const why = mendGenerator(g, id);
+    if (!why) { set({ game: g }); void saveGame(AUTOSAVE, g); }
+    return why;
+  },
+  setHeir: id => { if (locked()) return; const g = structuredClone(get().game); chooseHeir(g, id); set({ game: g }); },
   order: (lines, opts) => {
     if (locked()) return false;
     const g = structuredClone(get().game);

@@ -67,6 +67,14 @@ Fights are not twitch combat. A raid plays out from your walls, your sightlines,
 This manual is generated from the game itself: every price, building, disaster, key and choice below is read from the same data the game runs on, so it stays current. The same text is in the game as the **Field Guide** (press I). The game is built for desktop browsers (a window of about 1280 by 800 or larger); phones and tablets are not supported.`,
   },
   {
+    id: 'wear-and-heirs', title: 'Things wear out, and the people get old', about: 'Roofs, pumps, the generator, fences and trucks wear on Standard; the yearly patch or replace choice; who carries the place in ten years',
+    md: `On **Standard**, the things you built get old. A roof lasts 20 to 30 years, a well pump 10 to 15, a generator 12 to 18, a wood or wire fence 15 to 25, a truck 8 to 12. Each has a wear bar on the Board under **What is wearing out**. A warning line comes at about 70 percent of its life and another when it is tired; nothing fails before that.
+
+Each spring the family walks the place and lists what is wearing out. For each you can **Patch** (cheaper, takes about a quarter of a life off, less each time), **Replace** (as new), or wait. Waiting costs nothing now, but the Board prints the chance it fails this year, and every spring you put it off raises that chance by half again. A failure is always a specific thing: a leaking roof (a repair job), a pump that quits, a generator that will not start, a rotted gap in the fence, a truck that breaks down. After the shops close, patching and replacing use hardware, roofing, lumber and vehicle parts from the stockpile.
+
+The Board also asks **Who carries this place in 10 years**: who is still working then, which trades only an older hand knows, and who the heir is. The heir learns from the best older hand a little every day, so a founder's trade is passed on before it is lost. Cozy and Hardcore do not wear out.`,
+  },
+  {
     id: 'how-it-teaches', title: 'How this game teaches you', about: 'Warnings, lesson cards, books and neighbors, and how to find an answer fast',
     md: `The game does not explain everything before you start. It would be a manual before it was a game. It teaches in four ways, and each of them is written down here, so a lesson you missed is never lost.
 
