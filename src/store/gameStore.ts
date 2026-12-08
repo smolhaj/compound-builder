@@ -409,6 +409,9 @@ export interface GameStore {
 
 /** Longest real-time step taken in one frame (a background tab does not jump a week). */
 const MAX_DT = 0.25;
+/** Fewest real milliseconds between day-boundary autosaves. */
+const DAY_SAVE_MIN_MS = 15_000;
+let lastDaySaveMs = 0;
 
 const gameStoreBase = create<GameStore>()(subscribeWithSelector((set, get) => ({
   game: newGame(1),
@@ -519,7 +522,10 @@ const gameStoreBase = create<GameStore>()(subscribeWithSelector((set, get) => ({
     if (paused || hitNow) next.clock = { ...next.clock, speed: 0 };
     set({ game: next, ...(hitNow ? { dayCard: next.disaster.hitAt } : {}), ...(paused || hitNow ? { resumeTo: g.clock.speed } : {}), ...(next.gate.pending && !g.gate.pending ? { cutscene: promptFor(next), tool: null } : {}) });
     // (also when the clock stops for a decision: a reload with a card open used to fall back to the start of the day, before the card)
-    if (dayIndex(next.clock.t) !== dayIndex(g.clock.t) || paused) {
+    // (a day boundary saves at most every 15 s of real time: at the fastest speed a day is 1.5 s, and each save clones the whole state on the main thread; a stop for a decision always saves, and the timed autosave still runs)
+    const dayTurned = dayIndex(next.clock.t) !== dayIndex(g.clock.t), nowMs = Date.now();
+    if (paused || (dayTurned && nowMs - lastDaySaveMs >= DAY_SAVE_MIN_MS)) {
+      lastDaySaveMs = nowMs;
       void saveGame(AUTOSAVE, next);
       // a project or a need has just become "stuck": its card is on the Build tab, and a one-line toast says so
       const saidNow = Object.values(next.stalls ?? {}).filter(x => x.said).length;
