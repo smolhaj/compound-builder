@@ -35,6 +35,8 @@ import { installSeasonShaderPatch } from '../season/seasonShader';
 const WX_VALUE = { x: 0, y: 0, z: 0, w: 0 };
 /** Shared: how much of the lying cover is ash, not snow (0-1; sim/collapseLook.ts). A plain object, like the above. */
 const WX_ASH = { value: 0 };
+/** QA: the live surface-patch values (wetness, snow/ash cover, rain, time) and the ash share of the cover. */
+export const wxDebug = (): { v: { x: number; y: number; z: number; w: number }; ash: number } => ({ v: { ...WX_VALUE }, ash: WX_ASH.value });
 let _patched = false;
 
 const PARS = /* glsl */`

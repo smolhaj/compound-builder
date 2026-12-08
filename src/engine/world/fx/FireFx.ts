@@ -116,7 +116,7 @@ const FIRE_VERT = /* glsl */`
       p.y += bh * 0.5 + 0.05 * sin( uTime * 5.0 + aSeed * 20.0 );
       p.xz += vec2( sin( aSeed * 40.0 ), cos( aSeed * 33.0 ) ) * s.w * 0.5;
       size = s.w * ( 2.4 + 0.6 * sin( uTime * 8.0 + aSeed * 50.0 ) ) * ( 0.7 + 0.5 * I );
-      a = smoothstep( 0.2, 0.7, I ) * 0.12 * ( 0.8 + 0.2 * sin( uTime * 13.0 + aSeed * 9.0 ) );
+      a = smoothstep( 0.2, 0.7, I ) * 0.07 * ( 0.8 + 0.2 * sin( uTime * 13.0 + aSeed * 9.0 ) );
       col = vec3( 1.0, 0.62, 0.2 );
     } else if ( aKind > 2.5 ) {
       // window lick: a tongue of flame out of the wall below the eaves, curling up the face of the building
@@ -135,7 +135,7 @@ const FIRE_VERT = /* glsl */`
       // ground glow: one big soft orange pool of light on the ground round the fire
       p.y = s.y - q.x * 0.45;
       size = s.w * 7.0 * ( 0.6 + 0.4 * I );
-      a = smoothstep( 0.05, 0.4, I ) * 0.2 * ( 0.8 + 0.2 * sin( uTime * 9.0 + aFire * 3.0 ) + 0.1 * sin( uTime * 23.0 ) ) * ( 0.5 + 1.1 * ( 1.0 - uDay ) );
+      a = smoothstep( 0.05, 0.4, I ) * 0.13 * ( 0.8 + 0.2 * sin( uTime * 9.0 + aFire * 3.0 ) + 0.1 * sin( uTime * 23.0 ) ) * ( 0.5 + 1.1 * ( 1.0 - uDay ) );
       col = vec3( 1.0, 0.42, 0.1 );
     }
     if ( ! keep ) a = 0.0;
@@ -193,6 +193,7 @@ const FIRE_FRAG = /* glsl */`
     }
     float a = t * vA;
     if ( a < 0.004 ) discard;
+    col *= vKind < 0.5 ? 0.82 : 1.0;   // (stacked additive tongues over a hot core summed to white: a little under unity keeps the tongues orange)
     gl_FragColor = vec4( col * a, a );
   }
 `;
