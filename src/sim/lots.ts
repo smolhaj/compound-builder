@@ -354,7 +354,8 @@ export function lotField(spec: LotSpec, rect: Rect): LotField {
         const wall = wallAt(x, z);
         let sd = z - wall;   // > 0 on the valley side
         if (wing) sd = Math.min(sd, x - (xw0 + 1.6 * n(z, 0, 0.06, 4) + 0.6 * n(x, z, 0.2, 6)));
-        const top = T + 0.03 * T * n(x, z, 0.12, 2) + 0.002 * Math.max(0, -sd);
+        // (the wall eases down toward the county road, so the road does not run through the cliff)
+        const top = T * (1 - 0.8 * sst(PARCEL - 16, PARCEL + 2, x)) + 0.03 * T * n(x, z, 0.12, 2) + 0.002 * Math.max(0, -sd);
         if (sd <= 0) return floor(x, z) + top;
         const t1 = clamp(sd / cw, 0, 1), t2 = clamp((sd - cw) / sw, 0, 1);
         const f = sd < cw ? 1 - (1 - cliffTo) * sst(0, 1, t1) : cliffTo * (1 - sst(0, 1, t2) ** 0.8);
