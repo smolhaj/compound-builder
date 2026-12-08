@@ -43,7 +43,7 @@ try {
       const home = plan.pieces.find(p => p.key === 'home' && !p.later);
       { const L = cb.world.lakes; if (L) { L.setIce(0, 99); L.setIce = () => {}; } }   // (summer frames: the sim's own date can leave a cold region's lake iced over)
       cb.store.getState().setWeatherMode('clear'); cb.store.getState().setTimeOfDay(11); cb.store.getState().setSeasonMode('summer'); cb.store.getState().setDayOfYear?.(200);
-      return { n, home: home ? [home.x, home.z, home.rot] : null, later: plan.pieces.filter(p => p.later).map(p => p.key), siting: plan.siting ?? null, pieces: now.map(p => [p.key, p.x, p.z]), camp: [cb.world.camp.x, cb.world.camp.z], cross: (() => { const st = roadPlanOf(G.getState().game).structures.find(q => ['ford', 'low_water', 'bridge1', 'bridge', 'culvert', 'arch_culvert'].includes(q.kind) && q.x < 66); return st ? [st.x, st.z, st.kind] : null; })() };
+      return { n, home: home ? [home.x, home.z, home.rot] : null, later: plan.pieces.filter(p => p.later).map(p => p.key), siting: plan.siting ?? null, pieces: now.map(p => [p.key, p.x, p.z]), camp: [cb.world.camp.x, cb.world.camp.z], cross: (() => { const all = roadPlanOf(G.getState().game).structures.filter(q => q.x < 66), st = all.find(q => ['ford', 'low_water', 'bridge1', 'bridge'].includes(q.kind)) ?? all.find(q => ['culvert', 'arch_culvert'].includes(q.kind)); return st ? [st.x, st.z, st.kind] : null; })() };
     }, mode === 'legacy');
     info.push({ name: sc.name, mode, ...res });
     lap(`${sc.name} ${mode} laid ${res.n}, home ${res.home}`);
