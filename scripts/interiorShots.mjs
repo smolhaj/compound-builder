@@ -10,7 +10,7 @@ const require = createRequire(import.meta.url);
 let chromium; try { ({ chromium } = require('playwright')); } catch { ({ chromium } = await import('/opt/node22/lib/node_modules/playwright/index.mjs')); }
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
-const port = Number(opt('--port', 5991)), q = opt('--q', 'medium'), outDir = resolve(opt('--out', 'shots/interiors'));
+const port = Number(opt('--port', 5991)), q = opt('--q', 'medium'), outDir = resolve(opt('--out', '/tmp/claude-0/interiors'));
 const only = opt('--only', '') ? opt('--only', '').split(',') : null;
 const KIND = opt('--kind', 'farmhouse');
 mkdirSync(outDir, { recursive: true });
