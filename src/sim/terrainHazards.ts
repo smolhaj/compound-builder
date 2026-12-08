@@ -58,7 +58,7 @@ export const LOT_K: Partial<Record<HazardKind, Record<string, number>>> = {
 };
 
 /** Conditional chance one building is hit when the event comes, at full exposure. */
-const COND: Record<HazardKind, number> = { slump: 0.16, rockfall: 0.12, avalanche: 0.2, ice_jam: 0.2, canyon_flood: 0.25, quake: 0.6, sinkhole: 0.5 };
+const COND: Record<HazardKind, number> = { slump: 0.11, rockfall: 0.08, avalanche: 0.13, ice_jam: 0.14, canyon_flood: 0.17, quake: 0.6, sinkhole: 0.35 };
 
 /** What each priced work does, and what it costs for a home (outbuildings pay half). */
 export interface WorkDef { kind: HazardKind; name: string; usd: number; cut: number; blurb: string }
@@ -606,3 +606,14 @@ export function placementRiskLine(s: Pick<GameState, 'site'>, x: number, z: numb
   const r = rs[0];
   return `${HAZARD_NAME[r.kind]} risk here: ${r.band}, ${oddsText(r.pBare)}${rs.length > 1 ? ` (and ${rs.length - 1} more)` : ''}. ${r.fix ? r.fix[0].toUpperCase() + r.fix.slice(1) + '.' : ''}`;
 }
+
+/** For the Field Guide: when each hazard comes, the warning you get, and what it does (one row each). */
+export const HAZARD_GUIDE: Record<HazardKind, { when: string; does: string }> = {
+  slump: { when: 'The spring thaw, and any rain storm', does: 'The slope slides onto or under a building on a steep wet pad, under a cut or on a lip, and it is rebuilt from the frame' },
+  rockfall: { when: 'Freeze-thaw weeks, spring and fall', does: 'Stones from a cliff or scarp face go through the roof of a building set too near its foot' },
+  avalanche: { when: 'Deep snow, December to March, likeliest just after a blizzard', does: 'A slide from a steep open slope above a flat runout fills the building and it is rebuilt from the frame' },
+  ice_jam: { when: 'The breakup in spring', does: 'Ice piles at a bend, backs the creek up and cuts the bank under what stands close to it' },
+  canyon_flood: { when: 'Summer storms', does: 'A wall of water down a narrow channel takes what stands in the creek bed' },
+  quake: { when: 'Any day; rare, and a foreshock warns about a third of the time', does: 'Cracks and racks buildings (masonry and stilts worst, timber frames and underground rooms best) and can bring down a tall retaining wall' },
+  sinkhole: { when: 'Rain after the thaw', does: 'The ground drops under a building over limestone; a drained pond or a dimple warns days before' },
+};

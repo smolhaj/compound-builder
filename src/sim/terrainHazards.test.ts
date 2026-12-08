@@ -100,13 +100,15 @@ describe('terrain hazards: in a game', () => {
     let seen = false;
     for (let seed = 1; seed < 40 && !seen; seed++) {
       const g = newGame(seed, 60, 2027, { difficulty: 'standard', site: siteOf('hillside', 'pnw', 2) });
-      const gr = groundFor(g.site); let spot: [number, number] | null = null;
-      for (let x = 5; x < 60 && !spot; x += 3) for (let z = 5; z < 60 && !spot; z += 3) if (risksAt(gr, x, z, 'cottage').some(r => r.kind === 'slump' && r.pBare >= 0.07)) spot = [x, z];
+      let spot: Structure | null = null;
+      for (let x = 5; x < 60 && !spot; x += 3) for (let z = 5; z < 60 && !spot; z += 3) {
+        const probe = add(g, 'cottage', x, z);
+        if (structureRisks(g, probe).some(r => r.kind === 'slump' && r.pYear >= 0.05)) spot = probe; else g.structures.pop();
+      }
       if (!spot) continue;
-      add(g, 'cottage', spot[0], spot[1]);
       const lines: string[] = [];
-      for (let d = 0; d < 700; d++) { g.clock.t += 1; lines.push(...hazardDay(g)); }
-      const w = lines.findIndex(l => /slope is moving/.test(l)), h = lines.findIndex(l => /hillside slid/.test(l));
+      for (let d = 0; d < 1500; d++) { g.clock.t += 1; lines.push(...hazardDay(g)); }
+      const w = lines.findIndex(l => /slope is moving/.test(l)), h = lines.findIndex(l => /slid and took/.test(l));
       if (h >= 0) { expect(w).toBeGreaterThanOrEqual(0); expect(w).toBeLessThan(h); seen = true; }
     }
     expect(seen).toBe(true);
