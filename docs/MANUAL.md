@@ -33,6 +33,12 @@ On Standard, the youngest and the oldest on the place have a daily life of their
 
 **Elders (68 and up)**: the eyes begin to go somewhere between 68 and 77. Falls become possible and get likelier with age. Someone near them (a partner, a child or a grandchild of 14 or more, rested and steady) cuts the risk to a quarter and costs about an hour of their day. With nobody near, the log warns once a month. A fall is an ordinary small wound, a bad one when the elder is very frail, so the medical rules apply. Elders also pass on what they know best: a grandchild who follows them around gains that skill. When an elder dies the log says whether anyone was near and, if nobody else here had the skill, what went with them. Children who were close take it hard. An old dog's death is marked too, by the child who was closest to it.
 
+**Glasses and canes** are cheap goods on the Household shelf ($15 and $30). An elder with failing eyes who has a pair of reading glasses does not carry the extra fall risk of poor sight; a cane cuts the fall risk by 40 percent for an elder who walks slowly (about 74 and up, sooner when hurt or on a daily medicine). Stock counts, one per elder, given to whoever needs it most; nothing wears out. The Family row says what each elder is missing.
+
+**Barn cats** ($40 on the Household shelf, three at most) need no care at all. One adult cat cuts the loss of grain, rice and flour to mice by 60 percent, two by 75 percent. They live a dozen years or more; a cat's death is felt by the smallest children.
+
+**Letting an old dog go**: when a dog is old and failing (unwell, sick or hurt) the Dogs tab offers *Let (name) go...*. It opens a short card: a vet's last visit costs $90 while the clinic is open, or a dose from the medicine shelf when it is not. The family says goodbye first and the grief is shorter than after a neglected death. You can always choose *Not yet*; nothing forces it.
+
 ## Welcome
 
 Compound Builder asks you to build the family compound you would want when everything falls apart, then find out whether you were right. Building is the game: where you put the well, how thick the wall is, how far the house sits from the road. The disaster tests the build. It does not replace it.
@@ -811,6 +817,9 @@ Prices are at the start of a game on Standard.
 | Dog food | 40 lb bag of kibble (≈ 63,000 Calories: two months for one dog) | $45 | Buy as much as the plans need. |
 | Dog bed | a cheap bed or a folded blanket for a dog kept outside or with no home yet (inside a furnished home dogs use the beds, sofa and rugs) | $20 | Buy as much as the plans need. |
 | Doghouse | an insulated doghouse for a dog kept outside in the cold | $140 | Buy as much as the plans need. |
+| Reading glasses | a drugstore pair for an elder whose eyes are failing (Standard rules: one pair per elder, set aside for the one who needs it most) | $15 | Buy as much as the plans need. |
+| Walking cane | a sturdy cane for an elder who walks slowly (Standard rules: one per elder; cuts the risk of a fall) | $30 | Buy as much as the plans need. |
+| Barn cat | a grown barn cat from a neighbor: needs no care, keeps the mice out of the sacks (Standard rules: one cuts mouse losses by 60 percent, two by 75; three at most) | $40 | Buy as much as the plans need. |
 
 ### Courses & evenings
 

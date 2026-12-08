@@ -76,3 +76,45 @@ describe('generations', () => {
     expect(GEN.ON).toBe(true);
   });
 });
+
+import { adoptCat, miceFactor } from './barnCat';
+import { receive } from './economy';
+import { letGo, canLetGo, adoptDog, PUT_DOWN_FEE } from './pets';
+import { aidsOf } from './generations';
+import { MATERIALS } from './materials';
+
+describe('part 2: cats, aids, letting go', () => {
+  it('a barn cat cuts mice losses, two cut more, and only on Standard', () => {
+    const g = game();
+    expect(miceFactor(g)).toBe(1);
+    adoptCat(g); expect(miceFactor(g)).toBe(0.4);
+    adoptCat(g); expect(miceFactor(g)).toBe(0.25);
+    g.disaster.difficulty = 'hardcore'; expect(miceFactor(g)).toBe(1);
+  });
+  it('a delivered cat arrives, and the fourth is refunded', () => {
+    const g = game(); const m0 = g.money;
+    for (let i = 0; i < 4; i++) receive(g, { material: 'barn_cat', qty: 1 } as never);
+    expect(g.cats!.length).toBe(3); expect(g.money).toBe(m0 + MATERIALS.barn_cat.price!);
+  });
+  it('glasses and a cane go to the elders who need them and cut the fall odds', () => {
+    const g = game();
+    const el = add(g, 'old', { age: 82, elder: true });
+    isolate(g, [el]);
+    expect(aidsOf(g)[el.id]).toEqual({ glasses: false, cane: false });
+    g.stock.reading_glasses = 1; g.stock.cane = 1;
+    expect(aidsOf(g)[el.id]).toEqual({ glasses: true, cane: true });
+    expect(generationNote(g, el)).not.toBeNull();
+    g.generations = generationsOf(g);
+    expect(generationNote(g, el)).toContain('reads with glasses');
+  });
+  it('an old, failing dog can be let go for a fee, gently; a healthy one cannot', () => {
+    const g = game(); g.disaster.tracks.stores = 1;
+    const d = adoptDog(g, { ageYears: 15 }); d.health = 30;
+    expect(canLetGo(g, d)).toBe(true);
+    const m0 = g.money;
+    expect(letGo(g, d.id)).toBeNull();
+    expect(g.money).toBe(m0 - PUT_DOWN_FEE); expect(d.died).not.toBeNull(); expect(d.cause).toContain('put to sleep');
+    const e = adoptDog(g, { ageYears: 3 });
+    expect(letGo(g, e.id)).toContain('not failing');
+  });
+});

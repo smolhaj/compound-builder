@@ -19,13 +19,16 @@ import type { Person } from './family';
 import { closeness, mindOf, psyOf } from './mind';
 import { levelFor, practice, SKILL_NAME, type Practiced } from './skills';
 import { mulberry32, pick } from './rng';
-import { ageYears, allDogs, stageOf, type Dog } from './pets';
+import { ageYears, allDogs, canLetGo, stageOf, type Dog } from './pets';
+import { catAge, CAT } from './barnCat';
 
 export const GEN = {
   ON: true,
   chorePractice: 0.25, choreFrom: 8, choreSay: 40,
   fearBelow: 13, fearLeft: 40, fearCalm: 2.5, fearElder: 3.2, fearAlone: 0.7, fearAloneStress: 1, fearFatigue: 1.5, fearStrainMax: 60, fearTiredMax: 65, fearCooldown: 60,
   eyesFrom: 68, eyesSpan: 10, frailFrom: 66, frailPerYear: 5, frailSick: 15, fallPerDay: 0.004, carerCut: 0.25, carerFatigue: 1.5, carerAge: 14, carerStressMax: 60, carerTiredMax: 65, aloneSay: 30,
+  caneAt: 40, caneCut: 0.6, sayAids: 3650,
+  catSay: 70, catOldDie: 0.15, dogLetGoSay: 60,
   teachHours: 0.4, teachSay: 90, teachLevel: 5,
   elderGrief: 8, unattended: 3, dogGrief: 6, dogBond: 40,
   chronicleYear: 3,
@@ -82,6 +85,21 @@ export const eyesAge = (p: Pick<Person, 'id' | 'first'>): number => GEN.eyesFrom
 export const eyesFailing = (p: Person): boolean => !!p.elder && p.age >= eyesAge(p);
 const isElder = (p: Person) => !!p.elder && p.age >= 68;
 
+/** Who has glasses and a cane: the shop's pairs go to the elders who need them most (stock counts, never used up). */
+export function aidsOf(s: GameState): Record<string, { glasses: boolean; cane: boolean }> {
+  const els = s.people.filter(p => isElder(p) && here(s, p.id));
+  const out: Record<string, { glasses: boolean; cane: boolean }> = {};
+  const byNeed = [...els].sort((a, b) => frailty(s, b) - frailty(s, a) || (a.id < b.id ? -1 : 1));
+  let gl = Math.floor(s.stock.reading_glasses ?? 0), ca = Math.floor(s.stock.cane ?? 0);
+  for (const e of byNeed) {
+    const a = { glasses: false, cane: false };
+    if (eyesFailing(e) && gl > 0) { a.glasses = true; gl--; }
+    if (frailty(s, e) >= GEN.caneAt && ca > 0) { a.cane = true; ca--; }
+    out[e.id] = a;
+  }
+  return out;
+}
+
 /** Someone near an elder today: a partner, a child or grandchild of 14 or more, rested and steady; the closest first. */
 function carerFor(s: GameState, elder: Person, taken: Set<string>): Person | null {
   const cand = s.people.filter(q => q.id !== elder.id && !q.elder && (!q.kid || q.age >= GEN.carerAge) && here(s, q.id) && !taken.has(q.id)
@@ -101,12 +119,15 @@ const soleHand = (s: GameState, e: Person, k: Practiced): boolean => !s.people.s
 
 function eldersDay(s: GameState, G: Generations, day: number, r: () => number, out: string[]): void {
   const taken = new Set<string>();
+  const aids = aidsOf(s);
   for (const e of s.people) {
     if (!isElder(e) || !here(s, e.id)) continue;
     const name = e.first;
-    if (eyesFailing(e) && quiet(G, `eyes:${e.id}`, day, 3650)) {
-      say(s, G, out, `${name} has started holding things at arm's length and missing the bottom step. Somebody should be near on the stairs and at the stove.`, 'home');
+    const aid = aids[e.id] ?? { glasses: false, cane: false };
+    if (eyesFailing(e) && quiet(G, `eyes:${e.id}`, day, GEN.sayAids)) {
+      say(s, G, out, aid.glasses ? `${name} has started holding things at arm's length. The reading glasses help.` : `${name} has started holding things at arm's length and missing the bottom step. A pair of drugstore reading glasses would help, and someone should be near on the stairs.`, 'home');
     }
+    if (frailty(s, e) >= GEN.caneAt && !aid.cane && quiet(G, `cane:${e.id}`, day, GEN.sayAids)) say(s, G, out, `${name} walks slowly now and puts a hand on every doorframe. A cane would steady that.`, null);
     const carer = carerFor(s, e, taken);
     if (carer) {
       taken.add(carer.id);
@@ -118,7 +139,7 @@ function eldersDay(s: GameState, G: Generations, day: number, r: () => number, o
     }
     // a fall
     const near = (G.cared[e.id]?.day ?? -9) === day;
-    const odds = GEN.fallPerDay * (frailty(s, e) / 100) * (eyesFailing(e) ? 1.5 : 1) * (near ? GEN.carerCut : 1);
+    const odds = GEN.fallPerDay * (frailty(s, e) / 100) * (eyesFailing(e) && !aid.glasses ? 1.5 : 1) * (aid.cane ? GEN.caneCut : 1) * (near ? GEN.carerCut : 1);
     if (r() < odds) {
       const hard = frailty(s, e) >= 60 && r() < 0.3;
       stateOf(s, e.id)!.needs.hurt.push({ what: hard ? 'a fall (hip)' : 'a fall', sev: hard ? 45 : 18 });
@@ -237,7 +258,7 @@ function endingsDay(s: GameState, G: Generations, day: number, out: string[]): v
   for (const d of allDogs(s)) {
     if (d.died == null || G.told.includes(d.id) || day - d.died > 3) continue;
     G.told.push(d.id);
-    if (!/old age|died|froze|starved/.test(d.cause ?? '')) continue;
+    if (!/old age|died|froze|starved|put to sleep/.test(d.cause ?? '')) continue;
     const kid = s.people.filter(q => q.kid && here(s, q.id) && (d.bonds[q.id] ?? 0) >= GEN.dogBond).sort((a, b) => (d.bonds[b.id] ?? 0) - (d.bonds[a.id] ?? 0))[0];
     if (!kid) continue;
     for (const q of s.people) if (q.kid && here(s, q.id) && (d.bonds[q.id] ?? 0) >= GEN.dogBond) { const ps = psyOf(s, q.id); ps.stress = clamp(ps.stress + GEN.dogGrief); }
@@ -250,8 +271,30 @@ function oldDogsDay(s: GameState, G: Generations, day: number, out: string[]): v
   for (const d of allDogs(s)) {
     if (d.died != null || stageOf(d, day) !== 'old') continue;
     const kid = s.people.find(q => q.kid && here(s, q.id) && (d.bonds[q.id] ?? 0) >= GEN.dogBond);
+    if (canLetGo(s, d) && d.health < 35 && quiet(G, `letgo:${d.id}`, day, GEN.dogLetGoSay)) { say(s, G, out, `${d.name} is hurting more days than not. When the family is ready, the vet can make the end easy (Dogs tab). There is no hurry and no wrong answer.`, null); continue; }
     if (!quiet(G, `dog:${d.id}`, day, 120)) continue;
     say(s, G, out, kid ? `${d.name} is slow on the stairs now, and ${kid.first} has taken to sleeping on the floor beside the old dog.` : `${d.name}, ${ageYears(d, day).toFixed(0)} and stiff, would rather be by the stove than on the post.`, null);
+  }
+}
+
+/** Barn cats: a long life, a quiet end, a few small stories. */
+function catsDay(s: GameState, G: Generations, day: number, r: () => number, out: string[]): void {
+  for (const c of s.cats ?? []) {
+    if (c.died != null) continue;
+    const age = catAge(s, c);
+    if (age >= CAT.oldAt && r() < GEN.catOldDie * ((age - CAT.oldAt + 1) / 365)) {
+      c.died = day;
+      const kid = s.people.find(q => q.kid && here(s, q.id) && q.age < 13);
+      say(s, G, out, `${c.name} didn't come in off the porch rail this morning. ${kid ? `${kid.first} made a bed of feed sacks and left it by the barn door anyway.` : 'The mice will be bolder now.'}`, 'bond');
+      for (const q of s.people) if (q.kid && q.age < 13 && here(s, q.id)) { const ps = psyOf(s, q.id); ps.stress = clamp(ps.stress + 2); }
+      continue;
+    }
+    if (quiet(G, `cat:${c.id}`, day, GEN.catSay)) {
+      const kids = s.people.filter(q => q.kid && q.age >= 4 && here(s, q.id)); const kid = kids[Math.floor(r() * kids.length)];
+      const lines = [`${c.name} left a mouse on the back step, lined up square with the others.`, `${c.name} has claimed the warm spot on the feed bins and won't be moved.`];
+      if (kid) lines.push(`${kid.first} came in with ${c.name} asleep inside their jacket and said nothing about it.`);
+      out.push(lines[Math.floor(r() * lines.length)]);
+    }
   }
 }
 
@@ -268,18 +311,21 @@ export function generationsDay(s: GameState): string[] {
   kidsDay(s, G, day, r, out);
   endingsDay(s, G, day, out);
   oldDogsDay(s, G, day, out);
+  catsDay(s, G, day, r, out);
   return out;
 }
 
 /** One italic line for the Family drawer, or null. */
 export function generationNote(s: GameState, p: Person): string | null {
   const G = s.generations;
-  if (!G || !standard(s)) return null;
-  const f = G.fears[p.id];
+  if (!standard(s)) return null;
+  const f = G?.fears[p.id];
   if (f) return `afraid of ${f.what}`;
   if (isElder(p) && here(s, p.id)) {
-    const near = (G.cared[p.id]?.day ?? -9) >= dayIndex(s.clock.t) - 1;
-    return `${eyesFailing(p) ? 'eyes failing, ' : ''}${near ? 'someone is near' : 'nobody near'}`;
+    const near = (G?.cared[p.id]?.day ?? -9) >= dayIndex(s.clock.t) - 1;
+    const a = aidsOf(s)[p.id];
+    const needs = [eyesFailing(p) ? (a?.glasses ? 'reads with glasses' : 'eyes failing, no glasses') : '', frailty(s, p) >= GEN.caneAt ? (a?.cane ? 'uses a cane' : 'no cane') : ''].filter(Boolean);
+    return `${needs.length ? needs.join(', ') + ' · ' : ''}${near ? 'someone is near' : 'nobody near'}`;
   }
   return null;
 }
