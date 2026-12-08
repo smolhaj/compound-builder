@@ -376,7 +376,7 @@ export function lotField(spec: LotSpec, rect: Rect): LotField {
       // a creek leaves its canyon: sheer rock walls rise westward on the north and (lower, so the floor keeps its winter sun) the south, the floor between them
       // narrows up the canyon, and at the mouth it opens onto a flat apron that runs out to the road. The creek is cut into the floor; the bench above it is flood-free.
       // The creek is wide enough that the drive crosses it on a bridge or a ford, never a buried culvert.
-      const Hc = clamp(R * 1.6, 6, 15), xm = cx + 4 + 6 * r2, zax = cz + (r1 - 0.5) * 0.2 * hz, A1 = 1.2 + 1.2 * r3, p1 = r4 * 6.28, g = 0.02 + 0.01 * r3;
+      const Hc = clamp(R * 1.5, 6, 13), xm = cx + 4 + 6 * r2, zax = cz + (r1 - 0.5) * 0.2 * hz, A1 = 1.2 + 1.2 * r3, p1 = r4 * 6.28, g = 0.02 + 0.01 * r3;
       const zc = (x: number) => zax + A1 * Math.sin(x / 19 + p1) + 0.8 * n(x, 0, 0.05, 6);
       const bed = monotoneBed(x => Math.max(0.2, 0.7 - g * (x - 75)));
       out.creek = { zAt: zc, bedY: bed, halfWidth: 1.1 };
@@ -384,14 +384,14 @@ export function lotField(spec: LotSpec, rect: Rect): LotField {
       const fwAt = (x: number) => 4.5 + 4 * sst(xm - 26, xm + 6, x), wallH = (x: number) => Hc * sst(xm + 4, xm - 8, x);
       out.campAt = [xm + 3, zc(xm + 3) - 0.62 * fwAt(xm + 3)];
       raw = (x, z) => {
-        const dz = z - zc(x), ad = Math.abs(dz), Hs = (dz > 0 ? 0.5 : 1) * wallH(x), fw = fwAt(x), ww = 2 + 0.22 * Hs;
+        const dz = z - zc(x), ad = Math.abs(dz), Hs = (dz > 0 ? 0.5 : 1) * wallH(x), fw = fwAt(x), ww = 3 + 0.3 * Hs;
         const adj = ad + 0.8 * n(x, z, 0.12, 2) * sst(0, 3, Hs);
         const bench = bed(x) + 0.35 + 0.6 * sst(1.2, 4.5, ad);
         const top = 0.03 * Math.min(20, Math.max(0, adj - fw - ww)) * sst(xm + 8, xm - 6, x);
         return bench + Hs * sst(fw, fw + ww, adj) + top + 0.03 * R * n(x, z, 0.1, 5) * sst(fw, fw + 4, ad);
       };
       rock = (x, z) => {
-        const dz = z - zc(x), ad = Math.abs(dz), Hs = (dz > 0 ? 0.5 : 1) * wallH(x), fw = fwAt(x), ww = 2 + 0.22 * Hs;
+        const dz = z - zc(x), ad = Math.abs(dz), Hs = (dz > 0 ? 0.5 : 1) * wallH(x), fw = fwAt(x), ww = 3 + 0.3 * Hs;
         return Hs > 1 && ad > fw - 0.5 && ad < fw + ww * 1.6 ? 0.85 : ad < fw ? 0 : 0.1;
       };
       break;
@@ -421,13 +421,13 @@ export function lotField(spec: LotSpec, rect: Rect): LotField {
       const bed = monotoneBed(x => Math.max(0.2, 1.6 - g * (x - 75)));
       out.creek = { zAt: zc, bedY: bed, halfWidth: 0.9 };
       out.fall = 0;
-      const vN = 22, vS = 26, HN = clamp(R * 1.0 + 1, 3.5, 9), HS = 0.5 * R, wwN = 3 + 0.3 * HN, wwS = 10;
+      const vN = 22, vS = 26, HN = clamp(R * 1.0 + 1, 3.5, 9), HS = 0.35 * R, wwN = 2 + 0.2 * HN, wwS = 16;
       const campX = cx + 8;
       out.campAt = [campX, zax - vN + 8.5];
       raw = (x, z) => {
         const rd = Math.abs(z - zc(x)), dn = zax - z, ds = z - zax, jag = 1.0 * n(x, z, 0.1, 2);
         const bench = bed(x) + 0.35 + 0.6 * sst(1.5, 4.5, rd);
-        return bench + HN * sst(vN, vN + wwN, dn + jag) + HS * sst(vS, vS + wwS, ds) + 0.12 * Math.min(20, Math.max(0, dn - vN - wwN)) + 0.1 * Math.min(20, Math.max(0, ds - vS - wwS)) + 0.03 * R * n(x, z, 0.1, 5) * sst(1.5, 5, rd);
+        return bench + HN * sst(vN, vN + wwN, dn + jag) + HS * sst(vS, vS + wwS, ds) + 0.05 * Math.min(20, Math.max(0, dn - vN - wwN)) + 0.05 * Math.min(20, Math.max(0, ds - vS - wwS)) + 0.03 * R * n(x, z, 0.1, 5) * sst(1.5, 5, rd);
       };
       rock = (_x, z) => { const dn = zax - z; return dn > vN - 0.5 && dn < vN + wwN * 1.3 ? 0.8 : 0.1; };
       break;

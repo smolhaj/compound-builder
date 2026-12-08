@@ -33,15 +33,16 @@ try {
       G.getState().setSpeed(0);
       const { useWorldStore } = await import('/src/store/worldStore.ts');
       const { planStarter } = await import('/src/sim/starterCompound.ts');
+      const { roadPlanOf } = await import('/src/sim/roadState.ts');
       G.setState(s => ({ game: { ...s.game, money: Math.max(s.game.money, 600000) } }));
       const w = useWorldStore.getState();
       const plan = planStarter(G.getState().game, { query: w.siteQuery, geo: w.siteGeo, legacy });
       const now = plan.pieces.filter(p => !p.later);
       const n = G.getState().layStarter(now, plan.yard && !plan.yard.later ? plan.yard.plan : null, w.siteGeo);
-      G.setState(s => { const g = structuredClone(s.game); for (const st of g.structures) { st.stage = 99; st.done = 0; st.finishedAt = 0; st.supplied = true; st.permit = 'ok'; } for (const r of g.perimeter) { r.done = r.hours; r.supplied = true; r.finishedAt = 0; } g.utilities.lit = ['x']; return { game: g }; });
+      G.setState(s => { const g = structuredClone(s.game); for (const st of g.structures) { st.stage = 99; st.done = 0; st.finishedAt = 0; st.supplied = true; st.permit = 'ok'; } for (const r of g.perimeter) { r.done = r.hours; r.supplied = true; r.finishedAt = 0; } g.utilities.lit = ['x']; g.clock.startDoy = 200; return { game: g }; });
       const home = plan.pieces.find(p => p.key === 'home' && !p.later);
       cb.store.getState().setWeatherMode('clear'); cb.store.getState().setTimeOfDay(11); cb.store.getState().setSeasonMode('summer'); cb.store.getState().setDayOfYear?.(200);
-      return { n, home: home ? [home.x, home.z, home.rot] : null, later: plan.pieces.filter(p => p.later).map(p => p.key), siting: plan.siting ?? null, pieces: now.map(p => [p.key, p.x, p.z]), camp: [cb.world.camp.x, cb.world.camp.z] };
+      return { n, home: home ? [home.x, home.z, home.rot] : null, later: plan.pieces.filter(p => p.later).map(p => p.key), siting: plan.siting ?? null, pieces: now.map(p => [p.key, p.x, p.z]), camp: [cb.world.camp.x, cb.world.camp.z], cross: (() => { const st = roadPlanOf(G.getState().game).structures.find(q => ['ford', 'low_water', 'bridge1', 'bridge', 'culvert', 'arch_culvert'].includes(q.kind) && q.x < 66); return st ? [st.x, st.z, st.kind] : null; })() };
     }, mode === 'legacy');
     info.push({ name: sc.name, mode, ...res });
     lap(`${sc.name} ${mode} laid ${res.n}, home ${res.home}`);
@@ -53,6 +54,7 @@ try {
     // aerial: orbit round the home, looking north-west so the ground behind is in view
     await page.evaluate(([x, z]) => { const cb = window.__cb; cb.qa.pose = null; cb.cam.target.set(x + 2, cb.world.groundAt(x, z), z); cb.cam.radius = 46; cb.cam.pitch = 0.6; cb.cam.yaw = 0.5; }, [hx, hz]);
     await shot('aerial');
+    const eyeAt = async (tx, tz, nm) => {
     // eye level: a spot 8-13 u from the house with a clear line to it (no crown across the lens, nothing in the first 3 u), a person 4 u in front of the camera
     await page.evaluate(([x0, z0, creek]) => {
       const cb = window.__cb, gr = cb.world.groundAt, tc = (px, pz) => cb.world.treeClearance(px, pz);
@@ -70,8 +72,16 @@ try {
       const [fx, fz] = cb.world.openSpotNear(ex + dx / l * 4, ez + dz / l * 4, 0.8);
       cb.world.qaFigure?.(fx, fz);
       cb.qa.pose = { x: ex, y: gr(ex, ez) + 0.34, z: ez, lx: x, ly: gr(x, z) + 0.3, lz: z, fov: 66 };
-    }, sc.lookCreek ? [hx + 1, 0, true] : [hx, hz]);
-    await shot('eye');
+    }, [tx, tz, false]);
+    await shot(nm);
+    };
+    await eyeAt(hx, hz, 'eye');
+    if (sc.lookCrossing && res.cross) {
+      lap(`crossing ${res.cross}`);
+      await page.evaluate(([x, z]) => { const cb = window.__cb; cb.cam.target.set(x, cb.world.groundAt(x, z), z); cb.cam.radius = 16; cb.cam.pitch = 0.55; cb.cam.yaw = 0.9; cb.qa.pose = null; }, res.cross);
+      await shot('crossing-aerial');
+      await eyeAt(res.cross[0], res.cross[1], 'crossing-eye');
+    }
     await page.close();
   }
 } catch (e) { console.error('ERR', e.message); }
