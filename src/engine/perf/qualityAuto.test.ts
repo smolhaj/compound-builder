@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { capGapMs, FrameBudget, isStrongGpu, lowerTier, pickStartTier } from './qualityAuto';
+import { pickStartFpsCap, pixelRatioCap, capGapMs, FrameBudget, isStrongGpu, lowerTier, pickStartTier } from './qualityAuto';
 
 describe('pickStartTier', () => {
   it('software GL starts on Low', () => { expect(pickStartTier({ gpu: 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device), SwiftShader driver)', cores: 16, memoryGB: 8 })).toBe('low'); });
   it('a 2-core or 2 GB device starts on Low', () => { expect(pickStartTier({ cores: 2, gpu: 'x' })).toBe('low'); expect(pickStartTier({ memoryGB: 2, gpu: 'x' })).toBe('low'); });
-  it('integrated Intel and phones start on Medium', () => {
-    expect(pickStartTier({ gpu: 'ANGLE (Intel, Intel(R) UHD Graphics 630)', cores: 12, memoryGB: 8 })).toBe('medium');
-    expect(pickStartTier({ gpu: 'Adreno (TM) 650', cores: 8, memoryGB: 8 })).toBe('medium');
+  it('integrated Intel and phones start on Low (no shadows or post)', () => {
+    expect(pickStartTier({ gpu: 'ANGLE (Intel, Intel(R) UHD Graphics 630)', cores: 12, memoryGB: 8 })).toBe('low');
+    expect(pickStartTier({ gpu: 'Adreno (TM) 650', cores: 8, memoryGB: 8 })).toBe('low');
   });
   it('recognises Apple M1 / M2 / M3 Pro / Max / Ultra (ANGLE Metal and Safari strings) and discrete GPUs as strong', () => {
     for (const g of ['ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified Version)', 'ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Max, Unspecified Version)', 'ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Ultra, Unspecified Version)', 'ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Pro, Unspecified Version)', 'Apple GPU', 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060)']) expect(isStrongGpu(g)).toBe(true);
@@ -35,3 +35,15 @@ describe('FrameBudget', () => {
 });
 
 describe('capGapMs', () => { it('60 fps leaves a 120 Hz display every second frame, a 60 Hz one every frame', () => { expect(capGapMs(60)).toBeCloseTo(15.17, 1); expect(capGapMs(0)).toBe(0); }); });
+
+describe('laptop-safe defaults', () => {
+  const intel = { gpu: 'ANGLE (Intel, Intel(R) Iris(R) Xe Graphics)', cores: 8, memoryGB: 8 };
+  const m1 = { gpu: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified Version)', cores: 10, memoryGB: 8 };
+  it('weak devices and battery get 30 fps; only a strong plugged-in GPU gets 60', () => {
+    expect(pickStartFpsCap(intel, false)).toBe(30);
+    expect(pickStartFpsCap({}, false)).toBe(30);
+    expect(pickStartFpsCap(m1, true)).toBe(30);
+    expect(pickStartFpsCap(m1, false)).toBe(60);
+  });
+  it('weak devices render at pixel ratio 1', () => { expect(pixelRatioCap(intel)).toBe(1); expect(pixelRatioCap(m1)).toBe(1.5); });
+});

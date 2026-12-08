@@ -43,7 +43,7 @@ import { applyDust, dustStorm } from '../engine/world/weather/dustStorm';
 import * as THREE from 'three';
 import { WorldScene } from '../engine/world/WorldScene';
 import { moonPhase, skyDarkness } from '../engine/world/sky/skyState';
-import { BUILDING_VIEWS, useWorldStore } from '../store/worldStore';
+import { BUILDING_VIEWS, useWorldStore, frameCapIsManual } from '../store/worldStore';
 import { DioramaCamera } from './DioramaCamera';
 import { startFrame } from './cameraFraming';
 import { aftermathFrame, impactBegins, impactFrame } from './impactFrame';
@@ -98,7 +98,8 @@ import { isMarked, yieldOf } from '../sim/forestry';
 import { KIT, footprint } from './buildkit/kit';
 import { isUnderground } from './buildkit/underground';
 import type { SiteQuery } from './buildkit/kit';
-import { FrameBudget, capGapMs, lowerTier } from '../engine/perf/qualityAuto';
+import { onBatteryNow } from '../engine/perf/device';
+import { FrameBudget, capGapMs, lowerTier, BLURRED_FPS, PAUSED_FPS } from '../engine/perf/qualityAuto';
 import { sceneCensus } from './perfCensus';
 import { yieldToBrowser, warmShaders } from './bootStages';
 import { StarterPreview } from './StarterPreview';
@@ -142,6 +143,8 @@ export function GameCanvas() {
       weather.setQuality(q);
       world.setQuality(q);
     };
+    const pixelOf = () => { const c = useWorldStore.getState().pixelCap; return c === 'auto' ? null : c; };
+    ws.userPixelCap = pixelOf();
     const applyLook = () => setLook(lowRender.on ? lowRender.tier : useWorldStore.getState().quality);
     boot('Raising the ground and the woods', 0.3); await yieldToBrowser();
     if (cancelled) { window.removeEventListener('resize', resize); world.dispose(); weather.dispose(); ws.dispose(); return; }
@@ -385,6 +388,7 @@ export function GameCanvas() {
       useWorldStore.subscribe(s => s.starterPreview, p => starter.set(p)),
       useGameStore.subscribe(s => s.tool, showBoundary),
       useWorldStore.subscribe(s => s.quality, applyLook),
+      useWorldStore.subscribe(s => s.pixelCap, () => { ws.userPixelCap = pixelOf(); applyLook(); resize(); }),
       useWorldStore.subscribe(s => s.cameraMode, applyCameraMode),
       useGameStore.subscribe(s => s.game.structures, list => { world.syncStructures(placedOnly(list)); occluders.invalidate(); }),
       // a joiner's rig, modular home or cabin was put near the house by the sim: the world checks the spot against the terrain, once (sim/joinerHome.ts)
@@ -547,13 +551,26 @@ export function GameCanvas() {
     // window.__cb.qa.renderNow(): draw one frame (a promise); renderFull('high'|'medium'): one slow full-quality, full-resolution shot
     Object.assign(qa, { integrity: integrityLog });   // window.__cb.qa.integrity: the bounded visual-integrity log (docs/VISUAL_QA.md)
     if (lowRender.on) Object.assign(qa, { lowrender: true, renderNow: () => renderReq.request(), renderFull: (q: QaQuality = 'high') => renderReq.request(q) });
+    // input recency, for the paused-clock throttle (any pointer, wheel or key counts)
+    let manualHinted = false;
+    let lastInput = performance.now();
+    const bumpInput = () => { lastInput = performance.now(); };
+    for (const ev of ['pointermove', 'pointerdown', 'wheel', 'keydown']) window.addEventListener(ev, bumpInput, { passive: true });
+    // on battery (where the browser says so) and no cap chosen by the player: 30 fps
+    void onBatteryNow().then(b => { if (b && !frameCapIsManual() && useWorldStore.getState().frameCap === 60) useWorldStore.setState({ frameCap: 30 }); });
     const budget = new FrameBudget(), loopStart = performance.now();
     let statFrames = 0, statSince = performance.now(), statCalls = 0, statTris = 0;
     ws.renderer.info.autoReset = false;
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       // frame-rate cap (60 by default): a 120 Hz display would otherwise do the whole frame twice as often
-      const gap = capGapMs(useWorldStore.getState().frameCap);
+      // laptop-safe throttles: a visible but unfocused window draws at BLURRED_FPS; a paused clock (no camera input) at most PAUSED_FPS
+      let capFps = useWorldStore.getState().frameCap;
+      if (!lowRender.on) {
+        if (typeof document.hasFocus === 'function' && !document.hasFocus()) capFps = capFps > 0 ? Math.min(capFps, BLURRED_FPS) : BLURRED_FPS;
+        else if (useGameStore.getState().game.clock.speed === 0 && !player.active && now - lastInput > 1500) capFps = capFps > 0 ? Math.min(capFps, PAUSED_FPS) : PAUSED_FPS;
+      }
+      const gap = capGapMs(capFps);
       if (!lowRender.on && gap > 0 && now - last < gap) return;
       const t0 = performance.now();
       const dt = Math.min(0.1, (now - last) / 1000);
@@ -561,7 +578,11 @@ export function GameCanvas() {
       if (now - loopStart < 6000) budget.reset();   // (the first seconds carry the first-draw hitches)
       else if (!lowRender.on && !document.hidden && budget.push(dt * 1000)) {
         const q = useWorldStore.getState().quality, lower = lowerTier(q);
-        if (lower) {
+        if (lower && useWorldStore.getState().qualityManual) {
+          // the player chose this tier: never change it behind their back, only suggest
+          if (!manualHinted) { manualHinted = true; useWorldStore.getState().setPerfNotice(`This is running slowly on ${q.toUpperCase()}. If it stutters, try ${lower.toUpperCase()} in the Graphics control (View, bottom left). It stays as you set it.`); }
+          budget.reset();
+        } else if (lower) {
           useWorldStore.getState().setQuality(lower);
           useWorldStore.getState().setPerfNotice(`Graphics switched to ${lower.toUpperCase()}: the game was running slowly on ${q.toUpperCase()}. Change it in the Graphics control (View, bottom left); it will not switch back up by itself.`);
           budget.reset();
@@ -946,6 +967,7 @@ export function GameCanvas() {
 
     stop = () => {
       cancelAnimationFrame(raf);
+      for (const ev of ['pointermove', 'pointerdown', 'wheel', 'keydown']) window.removeEventListener(ev, bumpInput);
       window.removeEventListener('resize', resize);
       unsub.forEach(u => u());
       window.removeEventListener('keydown', onKey);
