@@ -430,7 +430,7 @@ When the warning signs are up and you hold $15,000 or more, the What-to-do card 
 
 ### School, apprentices and learning
 
-Standard difficulty keeps a school record for each child (Family drawer, **School and learning**). Lessons on the Teach duty add hours; 540 hours make a grade, and a child on pace for their age is at grade age minus five. A teacher below level 2 gives thin lessons (70 percent), a schoolroom 130 percent, books 115 percent; a child who is behind catches up 25 percent faster in class. Schooling adds up to 10 percent to how fast anyone learns.
+Standard difficulty keeps a school record for each child (Family drawer, **School and learning**). Lessons on the Teach duty add hours; 540 hours make a grade, and a child on pace for their age is at grade age minus five. A teacher below level 2 gives thin lessons (70 percent), a schoolroom 130 percent, books 115 percent; a child who is behind catches up 25 percent faster in class. Someone with little schooling learns up to 10 percent slower.
 
 A hand at level 4 or better who leads a youth (12 to 30) by two levels can take them on as an **apprentice** (the button in the same card; two apprentices to a master). The Mentor duty then teaches that trade first, 15 percent faster, and the card counts the hours. After 600 hours with the pupil at level 4 they are a **journeyman**, and that skill never rusts below 4. Ending an apprenticeship costs nothing but the hours already spent.
 

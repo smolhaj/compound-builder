@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { useGameStore } from '../store/gameStore';
 import { SKILL_NAME, mentorSkill, PRACTICED } from '../sim/skills';
 import { MAX_GRADE, SCHOOL_AGE, expectedGrade, gradeOf, learningRows, lessonQuality, tradeOf, tradeProblem, takeApprentice, endApprenticeship, isJourneyman, TRADE_TUNE, yearsBehind } from '../sim/schooling';
-import { hasSchoolroom } from '../sim/peaceProjects';
+import { isFinished } from '../sim/construction';
 import { Note, Row } from './hud/common';
 import { DIM, TONE } from './hud/style';
 import { pluralize } from '../sim/words';
@@ -25,7 +25,7 @@ export function LearningCard() {
     <button style={{ ...btn, background: open ? '#d8c9a0' : btn.background, color: open ? '#1c1d18' : '#eee' }} onClick={() => setOpen(!open)}>{open ? 'Hide school and learning' : 'School and learning'}</button>
     {open && <div style={{ marginTop: 4 }}>
       {kids.length > 0 && <div style={{ marginBottom: 4 }}>
-        <div style={{ fontSize: 12, color: DIM }}>School: lessons are {q < 0.95 ? 'thin (nobody here teaches well)' : q > 1.2 ? 'good' : 'steady'}{hasSchoolroom(game) ? ', in the schoolroom' : ''}</div>
+        <div style={{ fontSize: 12, color: DIM }}>School: lessons are {q < 0.95 ? 'thin (nobody here teaches well)' : q > 1.2 ? 'good' : 'steady'}{game.structures.some(st => st.kind === 'schoolroom' && isFinished(st)) ? ', in the schoolroom' : ''}</div>
         {kids.map(p => { const gr = gradeOf(game, p), behind = yearsBehind(game, p), want = expectedGrade(p); return <Row key={p.id} label={p.first} tone={behind >= 2 ? 'warn' : undefined}
           title="540 lesson hours make a grade. A child behind catches up faster in class; a poor teacher or no lessons let the gap grow." value={`grade ${gr} of ${MAX_GRADE}${behind > 0 ? `, ${pluralize(behind, 'year')} behind` : want > 0 ? ', on pace' : ''}`} />; })}
       </div>}

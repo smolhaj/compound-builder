@@ -54,11 +54,11 @@ describe('schooling', () => {
       expect(learningOf(g).school).toBeUndefined();
     }
   });
-  it('a schooled adult learns a little faster than one who is not', () => {
+  it('a schooled adult learns a little faster than one with little schooling', () => {
     const g = game();
     const a = add(g, { id: 'a', age: 30, skills: { gardener: 0 } as Person['skills'] });
     const b = add(g, { id: 'b', age: 30, skills: { gardener: 0 } as Person['skills'] });
-    learningOf(g).school = { b: 2 * GRADE_HOURS };
+    learningOf(g).school = { b: 1 * GRADE_HOURS };
     practice(g, a.id, 'gardener', 50); practice(g, b.id, 'gardener', 50);
     expect(progressOf(g, a.id, 'gardener')).toBeGreaterThan(progressOf(g, b.id, 'gardener'));
   });

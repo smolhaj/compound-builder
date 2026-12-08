@@ -6,7 +6,7 @@
  *              teacher at level 2) they count 0.7, in a schoolroom 1.3, with
  *              books 1.15. A child who started the game is assumed on pace.
  *              A child behind is a note and a lower literacy bonus; catch-up
- *              lessons count 1.25. Grade 12 gives up to +10 % on learning.
+ *              lessons count 1.25. Little schooling is up to 10 % slower learning.
  *  Apprentice  a named pairing of a master (level 4+, two levels ahead) and a
  *              pupil of 12 to 30. The Mentor duty teaches that trade first,
  *              at x1.15. 600 mentored hours and level 4 make a journeyman,
@@ -15,7 +15,7 @@
  *              hand on the place and no course learns at x0.7.
  */
 import { dayIndex, type GameState } from './state';
-import { hasSchoolroom } from './peaceProjects';
+import { isFinished } from './construction';
 import { bestLevel, hasBooks, hoursFor, learningOf, levelOf, mentorSkill, PRACTICED, progressOf, SKILL_NAME, learnRate, type Practiced } from './skills';
 import { enrollmentOf } from './courses';
 import { log } from './economy';
@@ -28,7 +28,8 @@ export const SCHOOL_TUNE = { poor: 0.7, room: 1.3, books: 1.15, catchUp: 1.25, l
 export const TRADE_TUNE = { minMaster: 4, lead: 2, minAge: 12, maxAge: 30, perMaster: 2, boost: 1.15, hours: 600, journeyLevel: 4, journeyFloor: 4 } as const;
 export const CEILING = { level: 5, rate: 0.7 } as const;
 
-export interface Trade { pid: string; master: string; skill: Practiced; hours: number; start: number; journeyman?: number }
+export interface Trade { pid: string; master: string; skill: Practiced; hours: number; start: number; journeyman?: true; at?: number }
+const hasSchoolroom = (s: GameState): boolean => s.structures.some(st => st.kind === 'schoolroom' && isFinished(st));
 const std = (s: GameState) => (s.disaster.difficulty ?? 'standard') === 'standard';
 const alive = (s: GameState, id: string) => { const n = s.personState.find(x => x.id === id)?.needs; return !!n && n.died == null && !n.taken && !n.left; };
 const person = (s: GameState, id: string) => s.people.find(p => p.id === id);
@@ -68,10 +69,10 @@ export function schoolDay(s: GameState, taught: number): number {
 /** A school day's practice multiplier for the chosen skill (poor teaching teaches less; Standard only). */
 export const lessonPractice = (s: GameState): number => std(s) ? Math.min(1.3, lessonQuality(s)) : 1;
 
-/** Literacy: up to +10 % learning at grade 12 (Standard only; adults count as schooled). */
+/** Literacy: a child (or adult) with little schooling learns up to 10 % slower; full schooling is the plain rate (Standard only; adults count as schooled). */
 export function literacy(s: GameState, p: Person): number {
   if (!std(s)) return 1;
-  return 1 + SCHOOL_TUNE.literacy * Math.min(1, schoolHours(s, p) / (MAX_GRADE * GRADE_HOURS));
+  return 1 - SCHOOL_TUNE.literacy * (1 - Math.min(1, schoolHours(s, p) / (MAX_GRADE * GRADE_HOURS)));
 }
 
 /** True when a hand at level 5+ has nobody to learn from (Standard only): no book, no better hand here, no course. */
@@ -129,7 +130,7 @@ export function tradeHours(s: GameState, pid: string, hours: number): void {
   if (!t) return;
   t.hours += hours;
   if (t.hours >= TRADE_TUNE.hours && levelOf(s, pid, t.skill) >= TRADE_TUNE.journeyLevel) {
-    t.journeyman = dayIndex(s.clock.t);
+    t.journeyman = true; t.at = dayIndex(s.clock.t);
     const p = person(s, pid), m = person(s, t.master);
     log(s, `${p?.first} is a journeyman in ${SKILL_NAME[t.skill].toLowerCase()} now. ${m ? `${m.first} says so.` : ''}`);
   }
@@ -151,7 +152,7 @@ export function tradesDay(s: GameState): string[] {
 export interface LearnRow { skill: Practiced; level: number; progress: number; hoursToNext: number; rate: number; note?: string }
 export function learningRows(s: GameState, p: Person, n = 4): LearnRow[] {
   const L = learningOf(s), day = dayIndex(s.clock.t), used = L.used[p.id] ?? {};
-  return PRACTICED.filter(k => levelOf(s, p.id, k) < 10 && day - (used[k] ?? -999) <= 14 && (used[k] ?? 0) > 0 && levelOf(s, p.id, k) >= 0)
+  return PRACTICED.filter(k => levelOf(s, p.id, k) < 10 && used[k] !== undefined && day - used[k]! <= 14)
     .map(k => {
       const lv = levelOf(s, p.id, k), rate = learnRate(s, p, k) * schoolingRate(s, p, k);
       const note = selfTaught(s, p, k) ? 'nobody to learn from: a book, a course or a better hand would speed it' : tradeOf(s, p.id)?.skill === k ? 'apprenticed' : undefined;
