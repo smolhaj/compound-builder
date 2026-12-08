@@ -119,8 +119,6 @@ Once the place is **Established** (year 12) the card moves on to **Elder years**
 | $25,000 sold on the road | Flour, wool, soap and iron made here and sold along the road turn spare cash and spare hours into a name. Open routes in the trade panel. | +30 points; The standing routes pay a year-end bonus: $2,500. |
 | 3 rings of wall | An old place is a known place. A third line behind the second makes every crew pay twice more for the same yard. | +40 points; Three rings of wall: the crews that built the third leave fifteen bundles of hardware. |
 | 5 households that stand with you | In the long years the neighbors are the second wall. Fair swaps, kept favors and barn raisings earn it. | +30 points; Five households stand with you; one of them settles an old account: $2,000. |
-
-**A known place.** On Standard, from year 10 on, the pressure on raids and visits grows 3 points a year, up to 20 percent more at the ceiling. Cozy and Hardcore are unchanged.
 <!-- /gen:elder-years -->
 
 ### Do these in order
