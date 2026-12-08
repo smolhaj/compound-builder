@@ -241,7 +241,7 @@ const SMOKE_FRAG = /* glsl */`
     vec2 q = gl_PointCoord - 0.5; float cr = cos( vRot ), sr = sin( vRot );
     q = vec2( q.x * cr - q.y * sr, q.x * sr + q.y * cr ) + 0.5;
     float tex = texture2D( uPuff, q ).a;
-    float a = smoothstep( 0.06, 0.55, tex ) * vA;   // (a firmer edge: the pow(1.7) falloff blurred each billow into its neighbors)   // (a soft falloff: a plain disc read as a row of purple coins from above)
+    float a = pow( tex, 1.3 ) * vA;   // (between the old pow 1.7, which blurred the billows together, and a hard smoothstep, which showed each one as a bead)   // (a soft falloff: a plain disc read as a row of purple coins from above)
     if ( a < 0.004 ) discard;
     // the thick middle of a puff is darker, the thin rim lighter (self-shadowing)
     gl_FragColor = vec4( vC * mix( 1.12, 0.82, smoothstep( 0.2, 0.9, tex ) ), a );
