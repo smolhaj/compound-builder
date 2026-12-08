@@ -95,10 +95,10 @@ function GuardsSection() {
     })}
     {last && n === 0 && <Note tone="warn">{last.name} was the last to quit (day {last.day}). The guards are gone for good.</Note>}
     {last && n > 0 && <Note tone="warn">{last.name} quit on day {last.day}; {n} left.</Note>}
-    <div style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12 }} title="Pay against the agency rate. Below it, loyalty falls and an unvetted guard can be bought; above it, loyalty rises. Cleared guards are loyal either way.">
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', fontSize: 12 }} title="Pay against the agency rate. Below it, loyalty falls and an unvetted guard can be bought; above it, loyalty rises. Cleared guards are loyal either way.">
       <span style={{ color: DIM }}>Wage</span>
-      {(Object.keys(WAGE) as WageTier[]).map(w => <button key={w} style={{ ...btn(wage === w), padding: '1px 6px', fontSize: 12 }} onClick={() => setG(G => { G.wage = w; })}>{WAGE[w].name}</button>)}
-      <label style={{ marginLeft: 'auto' }} title={`Order a background check on every new hire (+$${INSIDER.VET_COST}, ${pluralize(INSIDER.VET_DAYS, 'day')})`}><input type="checkbox" checked={vetNew} onChange={e => setG(G => { G.vetNew = e.target.checked; })} /> Vet new hires</label>
+      {(Object.keys(WAGE) as WageTier[]).map(w => <button key={w} style={{ ...btn(wage === w), padding: '1px 6px', fontSize: 12, whiteSpace: 'nowrap' }} onClick={() => setG(G => { G.wage = w; })}>{WAGE[w].name}</button>)}
+      <label style={{ marginLeft: 'auto', whiteSpace: 'nowrap' }} title={`Order a background check on every new hire (+$${INSIDER.VET_COST}, ${pluralize(INSIDER.VET_DAYS, 'day')})`}><input type="checkbox" checked={vetNew} onChange={e => setG(G => { G.vetNew = e.target.checked; })} /> Vet new hires</label>
     </div>
     <div style={{ display: 'flex', gap: 6 }}>
       <button style={{ ...btn(!why), flex: 1 }} disabled={!!why} title={why ?? 'Hire one: $' + month + ' a month' + (vetNew ? ' plus the background check' : '')} onClick={() => setMsg(useGameStore.getState().hireGuard())}>Hire a guard · ${month}/mo{vetNew ? ` + $${INSIDER.VET_COST} check` : ''}</button>

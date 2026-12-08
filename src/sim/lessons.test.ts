@@ -22,4 +22,13 @@ describe('lessons', () => {
     const a = fresh(); a.personState[0].needs.hurt.push({ what: 'a cut', sev: 10 });
     expect(lessonsFor(a, clone(a), new Set())).toEqual([]);
   });
+  it('a departure shifts the array but not who is compared: no lesson fires, and a real one still does', () => {
+    const a = fresh();
+    a.personState[1].needs.hurt.push({ what: 'a cut', sev: 10 });
+    const b = clone(a);
+    b.personState.splice(0, 1);   // the first person leaves: everyone moves up one place
+    expect(lessonsFor(a, b, new Set()).map(l => l.id)).not.toContain('hurt');
+    const c = clone(b); c.personState[0].needs.dry = 5;
+    expect(lessonsFor(b, c, new Set()).map(l => l.id)).toContain('thirst');
+  });
 });
