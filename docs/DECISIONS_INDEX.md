@@ -118,7 +118,8 @@ First row that names each save version (a row may bump several). Current value: 
 - v136: 2026-12-05, Delivery trips ([row](DECISIONS.md#L636))
 - v137: 2026-12-07, Crew-size ceiling against the household, first two years, Standard only ([row](DECISIONS.md#L646))
 - v138: 2026-12-07, Plateau and valley lot kind and the north scarp on ridge and bench lots ([row](DECISIONS.md#L656))
-- v139: 2026-12-08, Kids, pets and elders part 2 ([row](DECISIONS.md#L667))
+- v139: 2026-12-08, Children, elders and the old dog ([row](DECISIONS.md#L666))
+- v140: 2026-12-08, Kids, pets and elders part 2 ([row](DECISIONS.md#L667))
 
 ## By date
 
@@ -922,8 +923,8 @@ First row that names each save version (a row may bump several). Current value: 
 ### 2026-12-08
 
 - Repo size: old QA frames under docs/ux ([row](DECISIONS.md#L665))
-- Children, elders and the old dog (save v138) ([row](DECISIONS.md#L666))
-- Kids, pets and elders part 2 (save v139) ([row](DECISIONS.md#L667))
+- Children, elders and the old dog (save v139) ([row](DECISIONS.md#L666))
+- Kids, pets and elders part 2 (save v140) ([row](DECISIONS.md#L667))
 - Disaster visuals 3 follow-up ([row](DECISIONS.md#L668))
 - Disaster visuals 4 ([row](DECISIONS.md#L669))
 - Recursive improvement rule ([row](DECISIONS.md#L670))
