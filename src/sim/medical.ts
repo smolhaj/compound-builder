@@ -256,9 +256,9 @@ function course(x: Ctx): boolean {
       if (c.warn !== undefined) {
         // the sign before the infection: a dressing today can turn it back; a second day with none and it sets in
         if (clean && r() < Math.min(MD.WARN_CAP, MD.WARN_CLEAR + MD.WARN_SKILL * skill)) { c.warn = undefined; h.what = h.what.replace(/ \(red and warm\)/, ''); c.care = 'the redness is going down'; out.push(`${nameOf}'s ${MED_NAME[c.kind]} is cooler and less red: caught in time.`); }
-        else if (day - c.warn >= (clean ? 2 : 1)) goBad();
+        else if (day - c.warn >= (clean ? 2 : 1)) { goBad(); break; }
         else c.care = clean ? 'red and warm: cleaned and dressed, watching it' : 'red and warm: needs cleaning and a dressing today';
-        if (c.warn !== undefined || c.kind === 'infection') break;
+        if (c.warn !== undefined) break;
       }
       const infect = 0.035 * (dressed ? 0.22 : improv ? 0.4 : 1) * (hygieneOk(s) ? 1 : 1.5) * (care.bay ? 1 - 0.5 * care.bayF : 1) / (1 + skill * 0.08) * (c.kind === 'burn' ? 0.8 : 1) * (age < 1 ? 0.3 : 1);
       if (r() < infect && h.sev >= 8) {
