@@ -10,7 +10,7 @@ import { frameOn, frameRect, type Frame, type Pt as CamPt } from '../game/camera
 import type { StarterPlan } from '../sim/starterCompound';
 import type { BpReadout } from '../game/blueprint/blueprintPlan';
 import type { PathSummary } from '../game/paths/pathNet';
-import { autoStartTier } from '../engine/perf/device';
+import { autoStartTier, autoStartFpsCap } from '../engine/perf/device';
 import { clampScale } from '../ui/hud/tokens';
 import { applyPalette, parsePalette, type PaletteId } from '../ui/palette';
 
@@ -61,6 +61,11 @@ export interface WorldState {
   boot: { label: string; pct: number; hold?: boolean } | null;
   /** Frame-rate cap (0 = uncapped). 60 by default: a 120 Hz display otherwise does twice the work for no visible gain. */
   frameCap: FrameCap;
+  /** Render resolution: 'auto' (the device default: 1 on weak devices, up to 1.5 otherwise) or a pixel ratio the player picked, up to 2 (native on a Retina screen). */
+  pixelCap: PixelCap;
+  setPixelCap: (p: PixelCap) => void;
+  /** True once the player picked the graphics tier themselves: the automatic step-down then only suggests, never changes it. */
+  qualityManual: boolean;
   setFrameCap: (f: FrameCap) => void;
   /** The FPS / budget readout (Settings -> Graphics). */
   showPerf: boolean;
@@ -160,6 +165,10 @@ export interface WorldState {
   setQuality: (q: Quality, manual?: boolean) => void;
 }
 
+export type PixelCap = 'auto' | 1 | 1.5 | 2;
+function savedPixelCap(): PixelCap { try { const v = localStorage.getItem('cb.pixelcap'); if (v === '1' || v === '1.5' || v === '2') return Number(v) as PixelCap; } catch { /* no storage */ } return 'auto'; }
+function savedQualityManual(): boolean { try { return ['high', 'medium', 'low'].includes(localStorage.getItem('cb.quality') ?? ''); } catch { return false; } }
+
 const wrapDoy = (d: number) => ((Math.floor(d) - 1) % 365 + 365) % 365 + 1;
 
 /** The player's saved choice, else a guess from the device (engine/perf/qualityAuto.ts: only a known-strong GPU starts on High). */
@@ -177,8 +186,10 @@ function savedUiScale(): number {
 }
 function savedFrameCap(): FrameCap {
   try { const v = Number(localStorage.getItem('cb.fpscap')); if (v === 0 || v === 30 || v === 60) return v; } catch { /* no storage */ }
-  return 60;
+  try { return autoStartFpsCap(); } catch { return 60; }
 }
+/** True once the player has picked a frame cap themselves (then the battery check leaves it alone). */
+export function frameCapIsManual(): boolean { try { return localStorage.getItem('cb.fpscap') !== null; } catch { return true; } }
 /** Off unless the player turned it on (View menu): a first-time player does not need frame-time numbers. */
 function savedShowPerf(): boolean { try { return localStorage.getItem('cb.showperf') === '1'; } catch { return false; } }
 
@@ -201,6 +212,9 @@ export const useWorldStore = create<WorldState>()(subscribeWithSelector((set) =>
   tiltShift: false,
   boot: { label: 'Starting', pct: 0.02 },
   frameCap: savedFrameCap(),
+  pixelCap: savedPixelCap(),
+  setPixelCap: (pixelCap) => { try { localStorage.setItem('cb.pixelcap', String(pixelCap)); } catch { /* private mode */ } set({ pixelCap }); },
+  qualityManual: savedQualityManual(),
   setFrameCap: (frameCap) => { try { localStorage.setItem('cb.fpscap', String(frameCap)); } catch { /* private mode */ } set({ frameCap }); },
   showPerf: savedShowPerf(),
   viewOpen: false,
@@ -274,7 +288,7 @@ export const useWorldStore = create<WorldState>()(subscribeWithSelector((set) =>
   setPalette: (palette) => { try { localStorage.setItem('cb.palette', palette); } catch { /* private mode */ } applyPalette(palette); set({ palette }); },
   setQuality: (quality, manual = false) => {
     if (manual) { try { localStorage.setItem('cb.quality', quality); } catch { /* private mode */ } }
-    set({ quality });
+    set(manual ? { quality, qualityManual: true } : { quality });
   },
 })));
 

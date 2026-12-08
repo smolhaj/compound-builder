@@ -40,7 +40,7 @@ export function PhysicalPanel({ game }: { game: GameState }) {
         <button style={btn()} disabled={!!P.straps} onClick={() => act(g => { buyStraps(g); })}>{P.straps ? 'Done' : usd(STRAPS_USD)}</button>
       </div>
       {homes.slice(0, 3).map(h => (['sill', 'rafters', 'anchor'] as RetrofitId[]).map(r => <div key={h.id + r} style={{ display: 'flex', justifyContent: 'space-between', gap: 6, marginTop: 3 }}>
-        <span title={RETROFIT[r].does}>{h.kind.replace(/_/g, ' ')}: {RETROFIT[r].name.split(' and ')[0].toLowerCase()}</span>
+        <span title={RETROFIT[r].does}>{h.kind.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase())}: {RETROFIT[r].name.split(' and ')[0].toLowerCase()}</span>
         <button style={btn()} disabled={retrofitsOf(game, h.id).includes(r)} onClick={() => act(g => { const st = g.structures.find(x => x.id === h.id); if (st) buyRetrofit(g, st, r); })}>{retrofitsOf(game, h.id).includes(r) ? 'Done' : usd(RETROFIT[r].usd(h.kind))}</button>
       </div>))}
     </Section>}
