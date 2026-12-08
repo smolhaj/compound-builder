@@ -127,6 +127,8 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   136: s => ({ ...s, version: 137 }),
   // 137 to 138: Site.lot.kind may be 'plateau' (and LotSpec.cutbank may sit on a ridge or bench lot): sim/lots.ts; an old save holds none of them, nothing to back-fill
   137: s => ({ ...s, version: 138 }),
+  // 138 to 139: optional utilities.gen (generator run hours since the last service, sim/powerCare.ts): absent means a freshly serviced generator; nothing to back-fill
+  138: s => ({ ...s, version: 139 }),
   97: s => ({ ...s, version: 98 }),
   // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
   95: s => ({ ...s, version: 96 }),
