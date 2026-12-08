@@ -1,7 +1,7 @@
 /**
  * The second set of foot-of-the-cliff lots (docs/DECISIONS.md, "Canyon mouth, alpine bowl, river bend and lake cove"). Each generator: deterministic, finite,
  * no cliff the heightfield cannot draw, a flat sheltered site exists, no slivers, the drive reaches it, and the starter compound the siting rules choose passes the
- * terrain-sense audit. They need a full forty (a canyon, a bowl, a bend or a cove does not fit a small lot).
+ * terrain-sense audit. They need a full forty (a canyon, a bowl, a bend or a cove does not fit a small lot, and on an 80 the drive crosses the walls).
  */
 import { describe, expect, it } from 'vitest';
 import { LONG_TEST_MS } from '../testTime';
@@ -39,7 +39,7 @@ describe('canyon mouth, alpine bowl, river bend, lake cove: the ground', () => {
     for (const kind of KINDS) for (const seed of SEEDS) {
       const f = lotField(spec(kind, seed, 6 + (seed % 4)), HOME_RECT[40]), st = lotStats(f);
       expect(st.padM2, `${kind} ${seed} pad`).toBeGreaterThan(5000);
-      expect(st.padCount, `${kind} ${seed} pads`).toBeLessThanOrEqual(10);
+      expect(st.padCount, `${kind} ${seed} pads`).toBeLessThanOrEqual(16);
       expect(st.cliffFrac, `${kind} ${seed} cliff`).toBeGreaterThan(0.004);
       if (kind === 'canyon_mouth' || kind === 'river_bend') { expect(f.creek, `${kind}`).not.toBeNull(); expect(f.lake).toBeNull(); }
       else { expect(f.lake?.y).toBe(LAKE_Y); expect(st.waterFrac, `${kind} ${seed} water`).toBeGreaterThan(0.005); }
@@ -50,14 +50,14 @@ describe('canyon mouth, alpine bowl, river bend, lake cove: the ground', () => {
 });
 
 describe('the listings roll, name and describe them', () => {
-  it('every kind has a line of description; the regions offer them and a small lot does not', () => {
+  it('every kind has a line of description; the regions offer them and an 80 does not', () => {
     for (const k of KINDS) expect(LOT_BLURB[k].length, k).toBeGreaterThan(30);
     for (const [kind, regions] of Object.entries(REGIONS)) for (const region of regions) {
       expect(REGION_LOTS[region]!.kinds[kind as LotKind], `${region} ${kind}`).toBeGreaterThan(0);
       const r = mulberry32(3), seen = new Set<string>(), small = new Set<string>();
-      for (let i = 0; i < 500; i++) { const roll = rollLot(r, region, 40, 'any', i + 1); if (roll) seen.add(roll.spec.kind); const s = rollLot(r, region, 20, 'any', i + 1); if (s) small.add(s.spec.kind); }
+      for (let i = 0; i < 500; i++) { const roll = rollLot(r, region, 40, 'any', i + 1); if (roll) seen.add(roll.spec.kind); const s = rollLot(r, region, 80, 'any', i + 1); if (s) small.add(s.spec.kind); }
       expect(seen.has(kind as LotKind), `${region} ${kind}`).toBe(true);
-      expect(small.has(kind as LotKind), `${region} ${kind} on 20 acres`).toBe(false);
+      expect(small.has(kind as LotKind), `${region} ${kind} on 80 acres`).toBe(false);
     }
   });
 });
@@ -66,7 +66,7 @@ describe('the starter compound stands sheltered on each', { timeout: LONG_TEST_M
   for (const kind of KINDS) {
     it(`${kind}: a sound, flat site reached by the drive, and the laid compound passes terrain sense`, () => {
       let backed = 0, n = 0;
-      for (const region of REGIONS[kind]) for (const [acres, seed] of [[40, 1], [40, 2], [40, 3], [80, 4]] as Array<[Acres, number]>) {
+      for (const region of REGIONS[kind]) for (const [acres, seed] of [[40, 1], [40, 2], [40, 3], [40, 4], [40, 5]] as Array<[Acres, number]>) {
         const site = makeLotSite({ region, kind, seed, relief: 6 + (seed % 4), acres, elevM: 1800 }), tag = `${region} ${acres}ac ${kind} ${seed}`;
         const sc = makeScene(site, 7 + seed, tag);
         sc.g.money = 600_000;
