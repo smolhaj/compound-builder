@@ -53,13 +53,24 @@ try {
     // aerial: orbit round the home, looking north-west so the ground behind is in view
     await page.evaluate(([x, z]) => { const cb = window.__cb; cb.qa.pose = null; cb.cam.target.set(x + 2, cb.world.groundAt(x, z), z); cb.cam.radius = 46; cb.cam.pitch = 0.6; cb.cam.yaw = 0.5; }, [hx, hz]);
     await shot('aerial');
-    // eye level: from the south-east at 0.34 u, a person beside the house for scale
-    await page.evaluate(([x, z]) => {
-      const cb = window.__cb, gr = cb.world.groundAt;
-      const [fx, fz] = cb.world.openSpotNear(x + 4, z + 5, 0.4); cb.world.qaFigure?.(fx, fz);
-      const [ex, ez] = cb.world.openSpotNear(x + 9, z + 11, 0.6);
+    // eye level: a spot 8-13 u from the house with a clear line to it (no crown across the lens, nothing in the first 3 u), a person 4 u in front of the camera
+    await page.evaluate(([x0, z0, creek]) => {
+      const cb = window.__cb, gr = cb.world.groundAt, tc = (px, pz) => cb.world.treeClearance(px, pz);
+      const x = x0, z = creek ? cb.world.parcel.creek.zAt(x0) : z0;   // (a creek frame looks at the creek where the drive meets it)
+      let best = null, bestScore = -Infinity;
+      for (let a = 0; a < Math.PI * 2; a += Math.PI / 12) for (const d of [9, 11, 13]) {
+        const [ex, ez] = cb.world.openSpotNear(x + Math.cos(a) * d, z + Math.sin(a) * d, 3.5);
+        if (Math.hypot(ex - x, ez - z) < 6) continue;
+        let line = Infinity; for (let t = 0.1; t < 0.9; t += 0.1) line = Math.min(line, tc(ex + (x - ex) * t, ez + (z - ez) * t));
+        const southy = (ez - z) * 0.02 + (ex - x) * 0.01;   // a mild preference for the sunny south-east side
+        const sc = Math.min(line, 3) + tc(ex, ez) * 0.3 + southy;
+        if (sc > bestScore) { bestScore = sc; best = [ex, ez]; }
+      }
+      const [ex, ez] = best, dx = x - ex, dz = z - ez, l = Math.hypot(dx, dz);
+      const [fx, fz] = cb.world.openSpotNear(ex + dx / l * 4, ez + dz / l * 4, 0.8);
+      cb.world.qaFigure?.(fx, fz);
       cb.qa.pose = { x: ex, y: gr(ex, ez) + 0.34, z: ez, lx: x, ly: gr(x, z) + 0.3, lz: z, fov: 66 };
-    }, [hx, hz]);
+    }, sc.lookCreek ? [hx + 1, 0, true] : [hx, hz]);
     await shot('eye');
     await page.close();
   }

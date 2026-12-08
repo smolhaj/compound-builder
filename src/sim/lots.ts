@@ -373,24 +373,26 @@ export function lotField(spec: LotSpec, rect: Rect): LotField {
       break;
     }
     case 'canyon_mouth': {
-      // a creek leaves its canyon: rock walls rise westward on the north and (lower, so the floor keeps its winter sun) the south, the floor between them
+      // a creek leaves its canyon: sheer rock walls rise westward on the north and (lower, so the floor keeps its winter sun) the south, the floor between them
       // narrows up the canyon, and at the mouth it opens onto a flat apron that runs out to the road. The creek is cut into the floor; the bench above it is flood-free.
-      const Hc = clamp(R * 1.1, 4, 11), xm = cx + 4 + 6 * r2, zax = cz + (r1 - 0.5) * 0.2 * hz, A1 = 1.2 + 1.2 * r3, p1 = r4 * 6.28, g = 0.02 + 0.01 * r3;
+      // The creek is wide enough that the drive crosses it on a bridge or a ford, never a buried culvert.
+      const Hc = clamp(R * 1.6, 6, 15), xm = cx + 4 + 6 * r2, zax = cz + (r1 - 0.5) * 0.2 * hz, A1 = 1.2 + 1.2 * r3, p1 = r4 * 6.28, g = 0.02 + 0.01 * r3;
       const zc = (x: number) => zax + A1 * Math.sin(x / 19 + p1) + 0.8 * n(x, 0, 0.05, 6);
       const bed = monotoneBed(x => Math.max(0.2, 0.7 - g * (x - 75)));
-      out.creek = { zAt: zc, bedY: bed, halfWidth: 0.7 };
+      out.creek = { zAt: zc, bedY: bed, halfWidth: 1.1 };
       out.fall = 0;
-      const fwAt = (x: number) => 8 + 5 * sst(xm - 30, xm + 8, x), wallH = (x: number) => Hc * sst(xm + 6, xm - 14, x);
-      out.campAt = [xm + 3, zc(xm + 3) - 0.52 * fwAt(xm + 3)];
+      const fwAt = (x: number) => 4.5 + 4 * sst(xm - 26, xm + 6, x), wallH = (x: number) => Hc * sst(xm + 4, xm - 8, x);
+      out.campAt = [xm + 3, zc(xm + 3) - 0.62 * fwAt(xm + 3)];
       raw = (x, z) => {
-        const dz = z - zc(x), ad = Math.abs(dz), Hs = (dz > 0 ? 0.35 : 1) * wallH(x), fw = fwAt(x), ww = 2.5 + 0.4 * Hs;
-        const adj = ad + 1.2 * n(x, z, 0.12, 2);
+        const dz = z - zc(x), ad = Math.abs(dz), Hs = (dz > 0 ? 0.5 : 1) * wallH(x), fw = fwAt(x), ww = 2 + 0.22 * Hs;
+        const adj = ad + 0.8 * n(x, z, 0.12, 2) * sst(0, 3, Hs);
         const bench = bed(x) + 0.35 + 0.6 * sst(1.2, 4.5, ad);
-        return bench + Hs * sst(fw, fw + ww, adj) + 0.16 * Math.min(20, Math.max(0, adj - fw - ww)) * sst(xm + 8, xm - 6, x) + 0.03 * R * n(x, z, 0.1, 5) * sst(fw, fw + 4, ad);
+        const top = 0.03 * Math.min(20, Math.max(0, adj - fw - ww)) * sst(xm + 8, xm - 6, x);
+        return bench + Hs * sst(fw, fw + ww, adj) + top + 0.03 * R * n(x, z, 0.1, 5) * sst(fw, fw + 4, ad);
       };
       rock = (x, z) => {
-        const dz = z - zc(x), ad = Math.abs(dz), Hs = (dz > 0 ? 0.35 : 1) * wallH(x), fw = fwAt(x), ww = 2.5 + 0.4 * Hs;
-        return Hs > 1 && ad > fw - 0.5 && ad < fw + ww * 1.3 ? 0.85 : ad < fw ? 0 : 0.2;
+        const dz = z - zc(x), ad = Math.abs(dz), Hs = (dz > 0 ? 0.5 : 1) * wallH(x), fw = fwAt(x), ww = 2 + 0.22 * Hs;
+        return Hs > 1 && ad > fw - 0.5 && ad < fw + ww * 1.6 ? 0.85 : ad < fw ? 0 : 0.1;
       };
       break;
     }
@@ -472,6 +474,16 @@ export function lotField(spec: LotSpec, rect: Rect): LotField {
   }
 
   out.h = raw;
+  if (spec.kind === 'canyon_mouth' || spec.kind === 'alpine_bowl' || spec.kind === 'river_bend' || spec.kind === 'lake_cove') {
+    // bare rock only where the ground is steep: a pale patch on a gentle grass slope reads as a blob
+    const r0 = rock;
+    rock = (x, z) => {
+      const r = r0(x, z);
+      if (r <= 0.05) return r;
+      const gx = (raw(x + 1, z) - raw(x - 1, z)) / 2, gz = (raw(x, z + 1) - raw(x, z - 1)) / 2;
+      return r * sst(0.25, 0.7, Math.hypot(gx, gz));
+    };
+  }
   out.rock = rock;
   return out;
 }
