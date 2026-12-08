@@ -28,6 +28,7 @@ import { wallHoldSeconds } from './retaining';
 import type { Battle, BattleEvent, BattleUnit } from './battleTypes';
 import { GUN, skillOf, type Caliber } from './armory';
 import { armsWear, foul } from './armsKeeping';
+import { fightAmmo, nightPenalty } from './watchcraft';
 import { gearPosture } from './gear';
 import { dogCount, dogsInBattle } from './pets';
 import { watchDetection } from './daily';
@@ -529,7 +530,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
   const units: BattleUnit[] = [];
   const ev: BattleEvent[] = [];
   const F: Fighter[] = [];
-  const ammo: Partial<Record<Caliber, number>> = { ...s.armory.ammo };
+  const ammo: Partial<Record<Caliber, number>> = fightAmmo(s);   // Standard: what the guns carry, not the whole safe (sim/watchcraft.ts)
   const spent: Partial<Record<Caliber, number>> = {};
   const free = s.armory.guns.filter(x => (ammo[GUN[x.model].cal] ?? 0) >= 1).sort((a, b) => (ARMS[GUN[b.model].type].acc * ARMS[GUN[b.model].type].range) - (ARMS[GUN[a.model].type].acc * ARMS[GUN[a.model].type].range));
   const medicId = fightersP.filter(({ p }) => p.skills.medic >= 3).sort((a, b) => b.p.skills.medic - a.p.skills.medic)[0]?.p.id;
@@ -547,7 +548,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
     // a wound that has not healed (a sling, a limp) and the weeks of shaken nerves carry into this fight (sim/lingering.ts)
     const lw = woundFx(s.personState.find(q => q.id === p.id)?.needs.hurt), shaken0 = nervesAim(s.mind?.psyche[p.id]);
     if (lw.acc < 1) arm = { ...arm, acc: arm.acc * lw.acc };
-    const f: Fighter = { id: `h_${p.id}`, side: 'home', pid: p.id, x, z, y: 0, hp: hp0, out: false, dead: false, arm, skill: Math.max(1, skillOf(s, p.id) - shaken0), ...(lw.limp > 1 ? { limp: lw.limp } : {}), readyAt: Infinity, post: null, cover: 0.8, moving: false, nextMove: 0, shelter: !fights, grenades: n('grenades') && fights ? 1 : 0, rockets: 0, medic: p.id === medicId, kid: p.kid, armor: { plate: false, soft: false, helmet: false }, vet, inGun: arm.mag, spare: arm.feed === 'tube' ? 4 : 2, bleed: 0, supp: 0, nvg: false, wear };
+    const f: Fighter = { id: `h_${p.id}`, side: 'home', pid: p.id, x, z, y: 0, hp: hp0, out: false, dead: false, arm, skill: Math.max(1, skillOf(s, p.id) - shaken0 - nightPenalty(s, p, night && !lightsOn)), ...(lw.limp > 1 ? { limp: lw.limp } : {}), readyAt: Infinity, post: null, cover: 0.8, moving: false, nextMove: 0, shelter: !fights, grenades: n('grenades') && fights ? 1 : 0, rockets: 0, medic: p.id === medicId, kid: p.kid, armor: { plate: false, soft: false, helmet: false }, vet, inGun: arm.mag, spare: arm.feed === 'tube' ? 4 : 2, bleed: 0, supp: 0, nvg: false, wear };
     f.traits = traitsOf(s, p, pid => (alive.some(a => a.p.id === pid) ? `h_${pid}` : undefined));
     F.push(f); units.push({ id: f.id, side: 'home', personId: p.id, x: r2(x), z: r2(z), post: 'open', traits: { trauma: f.traits.trauma, stress: f.traits.stress, grief: f.traits.grief, experience: f.traits.experience, veteran: f.traits.veteran, firstFight: f.traits.firstFight, courage: f.traits.courage, kin: f.traits.kin.map(k => ({ ...k })), history: [...f.traits.history] } });
   }

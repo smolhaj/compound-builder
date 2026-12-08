@@ -129,6 +129,8 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   137: s => ({ ...s, version: 138 }),
   138: s => ({ ...s, version: 139 }),
   139: s => ({ ...s, version: 140 }),
+  // 140 to 141: optional Armory.trust and Armory.wear (Standard only, sim/watchcraft.ts): absent means trust 80 and a new wall; nothing to back-fill
+  140: s => ({ ...s, version: 141 }),
   97: s => ({ ...s, version: 98 }),
   // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
   95: s => ({ ...s, version: 96 }),

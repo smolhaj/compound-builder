@@ -58,6 +58,7 @@ import { drilledOf } from './courses';
 import { comfortPoints } from './comfort';
 import { ritualHelp } from './rituals';
 import { bondHelp, bondsRift } from './bonds';
+import { trustFreeze } from './watchcraft';
 import { backingFreeze, hasTrait, rivalFriction, temperFit, temperGrief, temperReading, TEMPER } from './temperament';
 
 export type TraumaKind = 'raid' | 'wounded' | 'killed' | 'execution' | 'captivity' | 'witness' | 'disaster';
@@ -293,7 +294,7 @@ export function fightNerves(s: GameState, p: Person): { freeze: number; shelter:
   if (!ps) return { freeze: 0, shelter: false };
   const vet = backgroundOf(p) !== null;
   // a household that drills (sim/courses.ts) freezes less at the alarm: everyone knows where to go and what to do
-  const freeze = ((ps.trauma / 100) * (vet ? 1.5 : 4) + Math.max(0, ps.stress - 40) / 60 * (vet ? 0.4 : 1.2)) * (1 - 0.45 * drilledOf(s, p.id)) * backingFreeze(s, p.id) * (hasTrait(p, 'steady_hands') ? TEMPER.steadyFreeze : 1);
+  const freeze = ((ps.trauma / 100) * (vet ? 1.5 : 4) + Math.max(0, ps.stress - 40) / 60 * (vet ? 0.4 : 1.2)) * (1 - 0.45 * drilledOf(s, p.id)) * backingFreeze(s, p.id) * trustFreeze(s) * (hasTrait(p, 'steady_hands') ? TEMPER.steadyFreeze : 1);
   return { freeze, shelter: breaking(s, ps)?.kind === 'panic' };
 }
 /** The roster's view of a person: 1 = fine, 0 = should not be given this duty now. */

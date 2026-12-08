@@ -125,6 +125,9 @@ export interface Armory {
   pending: Array<{ model: string; readyAt: number; form4?: boolean }>;
   /** Share of each caliber's stock gone bad from damp storage (Standard only, sim/armsKeeping.ts). Absent: none. */
   damp?: Partial<Record<Caliber, number>>;
+  /** Trust in the alarm, 0 to 100 (absent: 80) and wall and gate wear, 0 to 1 (absent: 0): Standard only, sim/watchcraft.ts. */
+  trust?: number;
+  wear?: number;
 }
 export const newArmory = (): Armory => ({ guns: [], ammo: {}, skill: {}, onBooks: 0, pending: [] });
 
