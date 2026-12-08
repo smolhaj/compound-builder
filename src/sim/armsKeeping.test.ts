@@ -23,7 +23,7 @@ describe('fouling, cleaning and damp ammunition (Standard only)', () => {
     const g = fresh(); const gun = arm(g);
     expect(fouling(gun)).toBe(0);
     foul(g, gun, 100); expect(fouling(gun)).toBe(0);
-    foul(g, gun, 400); expect(fouling(gun)).toBeCloseTo(0.5 * 1.3 > 0.5 ? 0.5 : 0.5 * 1.3, 5);
+    foul(g, gun, 400); expect(fouling(gun)).toBe(0.5);   // 0.5 x 1.3 of the span, held at the cap
     foul(g, gun, 10_000); expect(fouling(gun)).toBe(0.5);
     expect(armsWear(g, gun)).toBeCloseTo(gun.condition * 0.5, 5);
   });
@@ -61,9 +61,7 @@ describe('fouling, cleaning and damp ammunition (Standard only)', () => {
     const shelf = fresh(), safe = fresh();
     for (const g of [shelf, safe]) { arm(g); buyAmmo(g, '556', 10); }
     safe.stock.gun_safe = 1;
-    const day = (g: ReturnType<typeof fresh>) => { g.clock.t = 30 * 12 + DAMP.DAY_OF_MONTH + 0.3; return armsDay(g); };
     for (let m = 0; m < 18; m++) { for (const g of [shelf, safe]) { g.clock.t = 30 * m + DAMP.DAY_OF_MONTH + 0.3; armsDay(g); } }
-    void day;
     expect(shelf.armory.damp!['556']!).toBeGreaterThan(0.2);
     expect(safe.armory.damp!['556']!).toBeLessThan(0.05);
     const gun = shelf.armory.guns[0], before = armsWear(shelf, gun);
