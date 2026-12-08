@@ -11,6 +11,7 @@ import { firstHour, EMPTY_MEMORY } from '../../sim/firstHour';
 import { useWorldStore } from '../../store/worldStore';
 import { holdFactor, takeMute } from './quiet';
 import { firstEveningTip } from '../../sim/firstEvening';
+import { lessonsFor } from '../../sim/lessons';
 
 const TOAST_MS = 6000;
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
@@ -85,6 +86,15 @@ export function startFeedback(): () => void {
     if (!shown.has('first_evening') && !acted && f.goalsClosed !== 'dismissed') {
       const tip = firstEveningTip(next);
       if (tip) { shown.add(tip.id); saveShown(world, shown); f.pushCards([{ id: tip.id, title: tip.title, line: tip.line, points: 0, flash: [], heading: tip.kicker, footer: tip.footer, bornDay: dayIndex(next.clock.t) }]); }
+    }
+    // the first time something goes wrong: one small lesson card, once per world; the same text is in the Field Guide
+    if (dayRolled && !acted) {
+      const ls = lessonsFor(prev, next, shown).slice(0, 1);   // (one a day; the rest wait for their own edge)
+      if (ls.length) {
+        for (const l of ls) shown.add(`lesson_${l.id}`);
+        saveShown(world, shown);
+        f.pushCards(ls.map(l => ({ id: `lesson_${l.id}`, title: l.title, line: `${l.line} ${l.fix}`, points: 0, flash: [], heading: 'A lesson', footer: 'More in the Field Guide (I): How the game teaches you', bornDay: dayIndex(next.clock.t) })));
+      }
     }
     if (acted) {
       const evs = diffAction(prev, next);
