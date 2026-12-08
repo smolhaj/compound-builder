@@ -31,7 +31,7 @@ export function trimUv(g: THREE.BufferGeometry, material: THREE.Material | THREE
   return g;
 }
 
-export function compactGeometry(g: THREE.BufferGeometry, material?: THREE.Material | THREE.Material[]): THREE.BufferGeometry {
+export function compactGeometry(g: THREE.BufferGeometry, material?: THREE.Material | THREE.Material[], opts: { keepColor?: boolean } = {}): THREE.BufferGeometry {
   if (material) trimUv(g, material);
   const n = g.getAttribute('normal') as THREE.BufferAttribute | undefined;
   if (n && n.array instanceof Float32Array && n.itemSize === 3) {
@@ -43,7 +43,7 @@ export function compactGeometry(g: THREE.BufferGeometry, material?: THREE.Materi
     g.setAttribute('normal', new THREE.BufferAttribute(out, 3, true));
   }
   const c = g.getAttribute('color') as THREE.BufferAttribute | undefined;
-  if (c && c.array instanceof Float32Array && c.itemSize <= 4) {
+  if (c && !opts.keepColor && c.array instanceof Float32Array && c.itemSize <= 4) {
     const src = c.array, out = new Uint8Array(src.length);
     for (let i = 0; i < src.length; i++) out[i] = Math.round(Math.min(1, Math.max(0, src[i])) * 255);
     g.setAttribute('color', new THREE.BufferAttribute(out, c.itemSize, true));
@@ -78,7 +78,9 @@ function equalGeometry(a: THREE.BufferGeometry, b: THREE.BufferGeometry): boolea
 
 /**
  * Share one geometry between meshes that would hold byte-identical copies (a decor piece drawn in four material colors, a repeated part): returns an
- * earlier equal geometry from `seen` (and disposes `g`), else records `g` and returns it. Only for finished geometry nobody writes to per mesh.
+ * earlier equal geometry from `seen` (and disposes `g`), else records `g` and returns it. Only for finished geometry nobody writes to per mesh, and
+ * only within one group that is torn down together (the kit's `finish()`): the sharers must also agree on anything set per geometry, so the caller keeps one
+ * `seen` map per build layer (`showStage` sets a draw range per layer).
  */
 export function sameGeometry(g: THREE.BufferGeometry, seen: Map<number, THREE.BufferGeometry[]>): THREE.BufferGeometry {
   const pos = g.getAttribute('position');

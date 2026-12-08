@@ -109,7 +109,7 @@ export class RoadTraffic {
     this._batch.name = 'road_life'; this._batch.userData = { type: 'roadLife', noSSAO: true };
     tmpM.makeScale(0, 0, 0);
     for (const k of kinds) {
-      const gid = this._batch.addGeometry(compactGeometry(geos[k]));
+      const gid = this._batch.addGeometry(compactGeometry(geos[k], undefined, { keepColor: true }));
       const list: number[] = [];
       for (let i = 0; i < POOL[k]; i++) { const id = this._batch.addInstance(gid); this._batch.setMatrixAt(id, tmpM); this._batch.setColorAt(id, tmpC.set(0xffffff)); this._batch.setVisibleAt(id, false); list.push(id); }
       this._ids.set(k, list);

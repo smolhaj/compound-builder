@@ -41,3 +41,18 @@ describe('build kit', () => {
     expect(placementProblem(TIMBER_CABIN, 14, 10, 0, flat, placed)).toBeNull();
   });
 });
+
+describe('Parts.finish shares identical geometry only within one layer', () => {
+  it('same layer shares, different layers keep their own draw range', async () => {
+    const THREE = await import('three');
+    const { Parts } = await import('./shell');
+    const p = new Parts(1);
+    const box = () => new THREE.BoxGeometry(1, 1, 1);
+    p.add('glass', box(), 'decor'); p.add('polycarb', box(), 'decor');
+    p.add('glass', box(), 'foundation');
+    const meshes = p.finish().children as THREE.Mesh[];
+    const by = (n: string) => meshes.find(m => m.name === n)!;
+    expect(by('bldg_decor_glass').geometry).toBe(by('bldg_decor_polycarb').geometry);
+    expect(by('bldg_foundation_glass').geometry).not.toBe(by('bldg_decor_glass').geometry);
+  });
+});

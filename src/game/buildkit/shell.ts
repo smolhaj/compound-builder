@@ -194,7 +194,7 @@ export class Parts {
   /** One mesh per layer × material, tagged userData.layer; colliders on the group. */
   finish(): THREE.Group {
     const group = new THREE.Group();
-    const seen = new Map<number, THREE.BufferGeometry[]>();
+    const seenByLayer = new Map<string, Map<number, THREE.BufferGeometry[]>>();
     for (const [k, list] of this.map) {
       const [layer, m] = k.split('|') as [BuildLayer, KitMaterialId];
       const g = mergeGeometries(list);
@@ -203,7 +203,7 @@ export class Parts {
       g.computeBoundingSphere();
       const mat = kitMaterial(m);
       compactGeometry(g, mat);
-      const mesh = new THREE.Mesh(shareable(mat) ? sameGeometry(g, seen) : g, mat);
+      const mesh = new THREE.Mesh(shareable(mat) ? sameGeometry(g, seenFor(seenByLayer, layer)) : g, mat);
       mesh.castShadow = m !== 'glass' && m !== 'polycarb' && m !== 'arcology' && m !== 'dome_glass' && m !== 'dome_polycarb' && m !== 'snow' && m !== 'glow' && !m.endsWith('_glow') && m !== 'string' && m !== 'wire_mesh' && m !== 'oil_stain' && !(layer === 'foundation' && m === 'earth');
       mesh.receiveShadow = true;
       mesh.name = `bldg_${layer}_${m}`;
@@ -215,6 +215,12 @@ export class Parts {
     group.userData.sickSlots = this.sickSlots;
     return group;
   }
+}
+
+function seenFor(by: Map<string, Map<number, THREE.BufferGeometry[]>>, layer: string): Map<number, THREE.BufferGeometry[]> {
+  let s = by.get(layer);
+  if (!s) by.set(layer, s = new Map());
+  return s;
 }
 
 /** Meshes whose geometry is written per mesh later (the weathering `aWear` vec4, the fish and crayfish draw range) never share it. */
