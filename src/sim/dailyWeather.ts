@@ -204,7 +204,8 @@ export function weatherYieldK(s: GameState, kind: 'garden' | 'field'): number {
 
 /** The sowing waits while frost is in tonight's or tomorrow's outlook (the family sows by the forecast it has; a wrong one is how seedlings get nipped). */
 export function sowHold(s: GameState, w0: number): boolean {
-  if (!weatherDepthOn(s)) return false;
+  // the weather day step makes `lore` on its first day: a state it has never run on (a bare fixture calling the farm step) has no outlook to wait on
+  if (!weatherDepthOn(s) || !s.weather?.lore) return false;
   const { doy } = calendarOf(s.clock), day = dayIndex(s.clock.t);
   return doy < w0 + 20 && (castFor(s, day, 0).frost || castFor(s, day, 1).frost);
 }

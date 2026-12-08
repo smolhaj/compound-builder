@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { newGame, dayIndex, calendarOf, type GameState } from './state';
 import { CLASSIC } from './site';
 import { REGION_IDS, REGIONS } from './regions';
-import { calOf, castAccuracy, castFor, frostDates, muddyDay, weatherOn, weatherWork, weatherYieldK, sowHold, airAt, oddsWords } from './dailyWeather';
+import { castAccuracy, castFor, frostDates, muddyDay, weatherOn, weatherWork, weatherYieldK, sowHold, airAt, oddsWords } from './dailyWeather';
 import { coverBeds, coverProblem, weatherDepthDay } from './weatherDepth';
 import { weatherOf } from './weatherThreats';
 import { plotsOf } from './crops';
@@ -101,6 +101,8 @@ describe('frost damage and the cover', () => {
   });
   it('the sowing waits for a clear outlook', () => {
     const g = mk('plains', 2);
+    expect(sowHold(g, 60)).toBe(false);   // no weather day has run yet: nothing to wait on
+    g.weather = { active: null, last: -999, lore: { n: 0, right: 0, lastDay: -1 } };
     let held = 0, open = 0;
     for (let d = 0; d < 365; d++) { at(g, d); if (sowHold(g, 60)) held++; else open++; }
     expect(held).toBeGreaterThan(5); expect(open).toBeGreaterThan(200);
