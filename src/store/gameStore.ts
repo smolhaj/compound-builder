@@ -10,6 +10,7 @@ import { clampCells, tierOfKind, type DomeTier } from '../sim/dome/tiers';
 import { gradingCost, isGradedTier } from '../sim/dome/grading';
 import { stampUnderDome, type BunkerSite } from '../sim/dome/bunkerLive';
 import { clearCollapse, strandAway } from '../sim/corridors';
+import { buyWork, toggleRider } from '../sim/terrainHazards';
 import { dropRoadBridge, rebuildRoadBridge } from '../sim/roadFx';
 import { interrogate, type Approach, type Question } from '../sim/interrogation';
 import { AFTERMATH_TEXT, joinPrisoner, releasePrisoner, resolveAftermath, type AftermathChoice } from '../sim/aftermath';
@@ -239,6 +240,9 @@ export interface GameStore {
   dropBridge: (id: string) => string | null;
   /** Hire a contractor to clear a tunnel choked by a fall (sim/corridors). */
   clearCollapse: (id: string) => string | null;
+  /** Pay for a ground-hazard work on a building, or add / drop the ground rider (sim/terrainHazards.ts; null on success, else why not). */
+  buyHazardWork: (structureId: string, kind: import('../sim/terrainHazards').HazardKind) => string | null;
+  toggleGroundRider: () => string;
   /** Bring the bridge on the way in down on purpose, or order its rebuilding (null on success, else why not). */
   dropRoadBridge: () => string | null;
   rebuildRoadBridge: () => string | null;
@@ -643,6 +647,21 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     const why = dropBridge(g, id);
     if (!why) { strandAway(g); set({ game: g }); void saveGame(AUTOSAVE, g); }
     return why;
+  },
+  buyHazardWork: (structureId, kind) => {
+    if (locked()) return LOCKED_WHY;
+    const g = structuredClone(get().game);
+    const r = buyWork(g, structureId, kind);
+    if (r.startsWith('Cannot')) return r;
+    log(g, r); set({ game: g }); void saveGame(AUTOSAVE, g);
+    return null;
+  },
+  toggleGroundRider: () => {
+    if (locked()) return LOCKED_WHY;
+    const g = structuredClone(get().game);
+    const r = toggleRider(g);
+    if (!r.startsWith('Cannot')) { log(g, r); set({ game: g }); void saveGame(AUTOSAVE, g); }
+    return r;
   },
   clearCollapse: (id) => {
     if (locked()) return LOCKED_WHY;

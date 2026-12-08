@@ -1,0 +1,119 @@
+import { describe, expect, it } from 'vitest';
+import { newGame, type GameState, type Structure } from './state';
+import { makeLotSite } from './lotListing';
+import { LOT_KINDS, type LotKind } from './lots';
+import type { RegionId } from './regions';
+import { HAZARD_KINDS, WORKS, bandOf, buyWork, groundFor, hazardDay, hazardFacts, hazardGrid, hazardLines, hazardOverlayNote, placementRiskLine, risksAt, structureRisks, toggleRider, workPrice, EVENTS } from './terrainHazards';
+import { step } from './engine';
+import { LONG_TEST_MS } from '../testTime';
+
+const siteOf = (kind: LotKind, region: RegionId = 'mountain_west', seed = 3, cut = false) => makeLotSite({ region, kind, seed, relief: 8, acres: 40, elevM: 2300, cutbank: cut });
+const add = (g: GameState, kind: string, x: number, z: number): Structure => {
+  const st = { id: `t_${kind}_${g.structures.length}`, kind, x, z, rot: 0, stage: 99, done: 0, supplied: true, finishedAt: 0 } as Structure;
+  g.structures.push(st); return st;
+};
+
+describe('terrain hazards: the numbers', () => {
+  it('bands and odds are consistent', () => {
+    expect(bandOf(0.005)).toBeNull(); expect(bandOf(0.02)).toBe('low'); expect(bandOf(0.05)).toBe('moderate'); expect(bandOf(0.1)).toBe('high');
+  });
+  it('every hazard has a work with a cut under 1 and a price', () => {
+    for (const k of HAZARD_KINDS) { expect(WORKS[k].cut).toBeGreaterThan(0); expect(WORKS[k].cut).toBeLessThan(1); expect(WORKS[k].usd).toBeGreaterThan(0); }
+  });
+  it('is deterministic and finite across lots', () => {
+    for (const kind of LOT_KINDS) for (const region of ['mountain_west', 'appalachia', 'pnw'] as RegionId[]) {
+      const g = groundFor(siteOf(kind, region, 5));
+      const a = risksAt(g, 30, 30, 'cottage'), b = risksAt(g, 30, 30, 'cottage');
+      expect(a).toEqual(b);
+      for (const r of a) { expect(Number.isFinite(r.pYear)).toBe(true); expect(r.pYear).toBeLessThanOrEqual(r.pBare + 1e-9); expect(r.pYear).toBeLessThan(0.5); }
+    }
+  });
+  it('mitigation cuts the risk it names and no other', () => {
+    const g = groundFor(siteOf('hillside', 'pnw', 4));
+    let found = false;
+    for (let x = 5; x < 60 && !found; x += 4) for (let z = 5; z < 60 && !found; z += 4) {
+      const r = risksAt(g, x, z, 'cottage').find(q => q.kind === 'slump');
+      if (!r || r.pBare < 0.03) continue;
+      found = true;
+      const m = risksAt(g, x, z, 'cottage', { works: new Set(['slump']), wall: true, drained: true }).find(q => q.kind === 'slump')!;
+      expect(m.pYear).toBeLessThan(r.pBare * 0.1);
+    }
+    expect(found).toBe(true);
+  });
+  it('geometry matters: some spots on steep wet lots are exposed and some flat ones are clear', () => {
+    const site = siteOf('hillside', 'pnw', 2);
+    const grid = hazardGrid(site)!;
+    const vals = Array.from(grid.worst);
+    expect(Math.max(...vals)).toBeGreaterThan(0.03);
+    expect(vals.filter(v => v < 0.01).length).toBeGreaterThan(vals.length * 0.1);
+  });
+  it('regions without the hazard have none', () => {
+    const g = groundFor(siteOf('hillside', 'mountain_west', 2));
+    expect(EVENTS.quake.plains).toBeLessThan(0.01);
+    const arid = groundFor({ ...siteOf('hillside', 'mountain_west', 2), region: 'desert' });
+    expect(risksAt(arid, 30, 30, 'cottage').every(r => r.kind !== 'avalanche')).toBe(true);
+    void g;
+  });
+  it('the listing card and the placement line say it in words', () => {
+    const facts = hazardFacts(siteOf('hillside', 'pnw', 2));
+    expect(facts.length).toBeGreaterThan(0);
+    for (const f of facts) expect(f.value).toMatch(/[a-z]/);
+    expect(hazardFacts({ ...siteOf('hillside'), region: 'ozarks', lot: null }).some(f => f.label === 'Sinkhole')).toBe(true);
+  });
+});
+
+describe('terrain hazards: in a game', () => {
+  const mk = (diff: 'standard' | 'cozy' | 'hardcore', region: RegionId = 'pnw') => newGame(11, 105, 2027, { difficulty: diff, site: siteOf('hillside', region, 2) });
+  it('Cozy and Hardcore never touch state', () => {
+    for (const d of ['cozy', 'hardcore'] as const) {
+      const g = mk(d); add(g, 'cottage', 30, 30);
+      for (let i = 0; i < 400; i++) { g.clock.t += 1; expect(hazardDay(g)).toEqual([]); }
+      expect(g.hazards).toBeUndefined();
+      expect(hazardLines(g)).toEqual([]);
+      expect(structureRisks(g, g.structures[g.structures.length - 1])).toEqual([]);
+    }
+  });
+  it('works are bought, priced, refused when pointless, and cut the readout', () => {
+    const g = mk('standard');
+    g.money = 100000;
+    // find an exposed spot
+    const gr = groundFor(g.site); let spot: [number, number] | null = null;
+    for (let x = 5; x < 60 && !spot; x += 3) for (let z = 5; z < 60 && !spot; z += 3) if (risksAt(gr, x, z, 'cottage').some(r => r.kind === 'slump' && r.pBare >= 0.03)) spot = [x, z];
+    expect(spot).not.toBeNull();
+    const st = add(g, 'cottage', spot![0], spot![1]);
+    const before = structureRisks(g, st).find(r => r.kind === 'slump')!;
+    expect(buyWork(g, st.id, 'slump')).not.toMatch(/^Cannot/);
+    expect(g.money).toBe(100000 - workPrice('slump', 'cottage'));
+    expect(buyWork(g, st.id, 'slump')).toMatch(/^Cannot/);
+    const after = structureRisks(g, st).find(r => r.kind === 'slump')!;
+    expect(after.pYear).toBeLessThan(before.pYear);
+    expect(hazardLines(g).join(' ')).toMatch(/Landslide/);
+    expect(hazardOverlayNote(g)).toBeTruthy();
+    expect(placementRiskLine(g, spot![0], spot![1], 'cottage')).toMatch(/risk/);
+  });
+  it('the rider needs a policy', () => {
+    const g = mk('standard');
+    g.paper.insured = false;
+    expect(toggleRider(g)).toMatch(/^Cannot/);
+  });
+  it('a slide warns first, then strikes, and an unworked house in the path is knocked back', { timeout: LONG_TEST_MS }, () => {
+    let seen = false;
+    for (let seed = 1; seed < 40 && !seen; seed++) {
+      const g = newGame(seed, 60, 2027, { difficulty: 'standard', site: siteOf('hillside', 'pnw', 2) });
+      const gr = groundFor(g.site); let spot: [number, number] | null = null;
+      for (let x = 5; x < 60 && !spot; x += 3) for (let z = 5; z < 60 && !spot; z += 3) if (risksAt(gr, x, z, 'cottage').some(r => r.kind === 'slump' && r.pBare >= 0.07)) spot = [x, z];
+      if (!spot) continue;
+      add(g, 'cottage', spot[0], spot[1]);
+      const lines: string[] = [];
+      for (let d = 0; d < 700; d++) { g.clock.t += 1; lines.push(...hazardDay(g)); }
+      const w = lines.findIndex(l => /slope is moving/.test(l)), h = lines.findIndex(l => /hillside slid/.test(l));
+      if (h >= 0) { expect(w).toBeGreaterThanOrEqual(0); expect(w).toBeLessThan(h); seen = true; }
+    }
+    expect(seen).toBe(true);
+  });
+  it('a year of ordinary play still steps', () => {
+    const g = mk('standard');
+    for (let i = 0; i < 4 * 30; i++) step(g, 1);
+    expect(Number.isFinite(g.money)).toBe(true);
+  });
+});

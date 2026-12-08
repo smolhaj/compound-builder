@@ -7,6 +7,7 @@ import { DomeScars } from './props/DomeScars';
 import { DomePortals } from './props/DomePortals';
 import { shellPointAt } from '../sim/dome/siege';
 import { fireMarks, fireOverlayNote } from '../sim/fireRisk';
+import { allRisks, hazardGrid, hazardOverlayNote, worstBand } from '../sim/terrainHazards';
 import { litTowerIds } from '../sim/towers';
 import { encodePhoto, setPhotoCapturer } from './photoCapture';
 import { shadeGrid, REGION_LAT } from '../sim/shade';
@@ -360,7 +361,9 @@ export function GameCanvas() {
       const lanes = lanesOf(g);
       const fire = m === 'fire' ? fireMarks(g, world.fuelNear(g.structures)) : [];
       useWorldStore.getState().setFireNote(m === 'fire' ? fireOverlayNote(fire, g.structures.filter(isFinished).length) : null);
-      terrainOv.set(m, t, lanes, siteCandidates(t, { lot: g.site.home, camp: campOf(g) }, lanes), fire, sg);
+      const hz = m === 'hazard' ? { grid: hazardGrid(g.site), rings: allRisks(g).map(({ st, risks }) => ({ x: st.x, z: st.z, band: worstBand(risks)! })) } : null;
+      useWorldStore.getState().setFireNote(m === 'hazard' ? hazardOverlayNote(g) : m === 'fire' ? fireOverlayNote(fire, g.structures.filter(isFinished).length) : null);
+      terrainOv.set(m, t, lanes, siteCandidates(t, { lot: g.site.home, camp: campOf(g) }, lanes), fire, sg, hz);
     };
     // the blueprint view: names, rings, gates, towers and tunnels (game/blueprint)
     const host = canvas.parentElement ?? document.body;
@@ -430,7 +433,7 @@ export function GameCanvas() {
       // the terrain overlay (sim/terrain.ts): high ground, lanes, water, sun
       useWorldStore.subscribe(s => s.terrainMode, showTerrain),
       useWorldStore.subscribe(s => s.palette, () => { if (useWorldStore.getState().terrainMode !== 'off') showTerrain(); }),
-      useGameStore.subscribe(s => s.game.structures.length + '|' + s.game.perimeter.length, () => { if (['lanes', 'fire', 'shade'].includes(useWorldStore.getState().terrainMode)) showTerrain(); }),
+      useGameStore.subscribe(s => s.game.structures.length + '|' + s.game.perimeter.length, () => { if (['lanes', 'fire', 'shade', 'hazard'].includes(useWorldStore.getState().terrainMode)) showTerrain(); }),
       // the compound changed: recompute the overlay
       useGameStore.subscribe(s => `${s.game.structures.map(x => x.id + x.stage).join()}|${s.game.perimeter.map(r => r.id + (r.finishedAt === null ? Math.round(r.done) : 'f')).join()}`, () => sight.refresh()),
     ];
