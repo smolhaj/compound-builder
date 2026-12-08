@@ -59,8 +59,10 @@ import { vehiclesDay } from './vehicles';
 import { plowDay } from './slope';
 import { kinDay } from './kin';
 import { newcomersDay } from './newcomers';
-import { radioDay } from './radio';
+import { radioDay, radioSet } from './radio';
+import { netDay } from './radioNet';
 import { scoutDay } from './rumors';
+import { sweepDay } from './recon';
 import { waterDay } from './water';
 import { addRunWork, nextRun } from './perimeter';
 import { pickWork } from './priority';
@@ -276,9 +278,11 @@ function subStep(s: GameState): void {
     for (const line of vehiclesDay(s)) log(s, line);
     for (const line of plowDay(s)) log(s, line);   // the blade goes out after a heavy snow: fuel and wear from the truck that carries it (sim/plowing.ts)
     for (const line of radioDay(s)) log(s, line);
+    for (const line of netDay(s, radioSet(s) === 'ham')) log(s, line);
     for (const line of guardDay(s)) log(s, line);
     for (const line of insiderDay(s)) log(s, line);
     for (const line of scoutDay(s)) log(s, line);
+    for (const line of sweepDay(s)) log(s, line);
     // (the stove is going unless the woodpile is bare: burnFirewood leaves `burned` at 1 then)
     for (const line of upkeepDay(s, demandNow(s), s.heat.burned < 1)) log(s, line);
     for (const line of wallTopsDay(s)) log(s, line);

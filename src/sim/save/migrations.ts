@@ -137,6 +137,8 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   141: s => ({ ...s, version: 142 }),
   // 142 to 143: optional GameState.tradeDepth (price shocks, rumors and their records, specialist services; sim/tradeShocks.ts, tradeDepth.ts): absent means none yet; nothing to back-fill
   142: s => ({ ...s, version: 143 }),
+  // 143 to 144: optional RadioState.net / ledger / sweep (sim/radioNet.ts, threatJournal.ts, recon.ts) and Security.signal (sim/signals.ts): absent means listen only, no record, none; nothing to back-fill
+  143: s => ({ ...s, version: 144 }),
   97: s => ({ ...s, version: 98 }),
   // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
   95: s => ({ ...s, version: 96 }),
