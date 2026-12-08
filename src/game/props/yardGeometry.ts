@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { kitMaterial } from '../buildkit/materials';
+import { compactGeometry } from '../../engine/world/geometry/compactGeometry';
 import { CAMP } from './campGeometry';
 
 /** Where things are (camp-local, world units). */
@@ -182,6 +183,7 @@ export function buildYard(): Yard {
     list.forEach(x => x.dispose());
     if (!geo) return null;
     geo.computeVertexNormals();
+    compactGeometry(geo, mat);
     const m = new THREE.Mesh(geo, mat);
     m.castShadow = shadow; m.receiveShadow = true; m.name = name;
     g.add(m);

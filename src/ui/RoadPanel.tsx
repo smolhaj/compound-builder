@@ -7,6 +7,7 @@ import { useGameStore } from '../store/gameStore';
 import { useHintBottom } from './hud/drawerHooks';
 import { dayIndex } from '../sim/state';
 import { sightParts, sightUnits, warnMinutes, greeterCandidate, describeParty } from '../sim/roadWarn';
+import { townLines, townKnowledgeNote } from '../sim/townWatch';
 import { blockProblem, hailable, describePass, lotsText, roadSummary, PASS } from '../sim/roadPassers';
 import { have } from '../sim/barter';
 import { Note, Row, Section } from './hud/common';
@@ -103,6 +104,8 @@ export function RoadSection() {
     <Row label="You can see" value={`${ft(units)} ft of road${units * 6 < 100 ? ' (put a watch up)' : ''}`} title={parts.map(p => `${p.label}: ${ft(p.units)} ft`).join('\n')} />
     <Row label="Warning of a visitor" value={warnMinutes(game) ? `${warnMinutes(game)} min` : 'none'} />
     {sum.lines.map((l, i) => <Note key={i}>{l}</Note>)}
+    {townLines(game).map((l, i) => <Note key={`t${i}`}>Town: {l}</Note>)}
+    {townKnowledgeNote(game) && <Note>{townKnowledgeNote(game)}</Note>}
     {!blk && <div>
       <button style={b(false, !!blockProblem(game, 'barrier'))} title={blockProblem(game, 'barrier') ?? `Sawhorses and a chain across the road at the drive (${PASS.BARRIER_LUMBER} lumber). Turns strangers back; costs word on the road.`} onClick={() => run(() => g.buildRoadBlock('barrier'))}>Roadblock</button>
       <button style={b(false, !!blockProblem(game, 'checkpoint'))} title={blockProblem(game, 'checkpoint') ?? `A manned checkpoint (${PASS.CHECKPOINT_LUMBER} lumber, ${PASS.CHECKPOINT_HARDWARE} hardware, two adults): filters traffic, sends travelers to a trading stop. Risk from armed crews.`} onClick={() => run(() => g.buildRoadBlock('checkpoint'))}>Checkpoint</button>

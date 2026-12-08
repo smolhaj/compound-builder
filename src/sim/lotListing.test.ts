@@ -100,7 +100,7 @@ describe('the listing card', () => {
       expect(c.maxM).toBeGreaterThan(5);
       expect(c.padAt).toBeGreaterThanOrEqual(0);
       expect(c.padAt).toBeLessThanOrEqual(c.lengthM);
-      expect(c.axis).toBe(kind === 'bench' || kind === 'gorge' ? 'S-N' : kind === 'ridge' || kind === 'saddle' ? c.axis : 'W-E');
+      expect(c.axis).toBe(kind === 'bench' || kind === 'gorge' || kind === 'plateau' ? 'S-N' : kind === 'ridge' || kind === 'saddle' ? c.axis : 'W-E');
     }
     expect(profileChart(makeLotSite({ kind: "bluff" }))!.waterM).not.toBeNull();
     expect(profileChart(makeLotSite({ kind: 'ridge' }))!.waterM).toBeNull();
