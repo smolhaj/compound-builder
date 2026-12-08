@@ -715,14 +715,19 @@ Each region has its own weather, land price, soil, water, wildlife, house styles
 ### The land
 
 The lot you are offered has a shape: <!-- gen:lots -->
-- Ridge-top knoll
-- Hillside
-- Valley bench
-- Gorge & creek bed
-- Mesa
-- Saddle & pass
-- Lakeshore bluff
-- Island
+| Lot | What it is | Offered in |
+| --- | --- | --- |
+| Ridge-top knoll | A rounded crest with a small flat top and rock outcrops: windy and far-seeing, with the water far below. | Mountain West, Appalachia, Pacific Northwest |
+| Hillside | A slope that climbs away from the road in benches and shallow gullies; some have a creek down the fall line, and one in eight a rock face over a level shelf. | Mountain West, Appalachia, Pacific Northwest |
+| Valley bench | Benchland above a river: the cut bank, one broad flat bench, then the hill behind. The creek is close and floods its floor. | Mountain West, Appalachia, Pacific Northwest |
+| Gorge & creek bed | A creek in a canyon with rims on both sides: little flat ground, steep walls, and water that never fails. | Mountain West, Appalachia, Pacific Northwest |
+| Mesa | A flat-topped tongue with cliffs on three sides that slopes down to the road; the extreme ones are a butte with no ramp. | Mountain West |
+| Saddle & pass | A pass between two peaks with a spring: a natural choke, and a wind that never stops. | Mountain West, Appalachia, Pacific Northwest |
+| Lakeshore bluff | A flat upland ending in a steep bluff over a lake: water and a view, and a drop to keep children from. | Mountain West, Appalachia, Pacific Northwest, North Woods |
+| Island | An island or peninsula in a lake, reached by a causeway: one way on, one way out. | Mountain West, Pacific Northwest, North Woods |
+| Plateau & valley | A sheer plateau wall to the north and a flat, open valley floor in front of it: the sheltered place to build, backed by rock and out of the north wind. | Mountain West, Appalachia, Pacific Northwest |
+
+One ridge or valley bench in six, and one dry hillside in eight, has a rock scarp to the north over a level shelf: the compound sits at its foot.
 <!-- /gen:lots -->.
 
 ### Buying more land
