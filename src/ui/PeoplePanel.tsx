@@ -27,6 +27,7 @@ import { traitsFor, temperTip, pinnedDuty } from '../sim/temperament';
 import { DUTY, setFocus, type Duty } from '../sim/daily';
 import { pluralize } from '../sim/words';
 import { runOver } from '../sim/wipe';
+import { generationNote } from '../sim/generations';
 import { ritualCaption, ritualPhotoPrompt } from '../sim/rituals';
 import { capturePhoto } from '../game/photoCapture';
 
@@ -56,6 +57,7 @@ export function PersonInsight({ p, detail = false }: { p: Person; detail?: boole
       {pinnedDuty(game, p.id) && <button style={{ ...btn(true), padding: '0 6px', fontSize: 12 }} title="Pinned: the roster always puts them on this first. Click to hand them back to the planner." onClick={() => g.daily(d => setFocus(d, p.id, null))}>pinned: {DUTY[pinnedDuty(game, p.id) as Duty]?.name.toLowerCase()} (unpin)</button>}
     </div>
     {bestFor.length > 0 && <div data-testid="best-for" style={{ color: TONE.good, marginTop: 1 }} title="The household's best hand at these (level 3 or better)">best for: {bestFor.join(', ')}</div>}
+    {generationNote(game, p) && <div data-testid="generation-note" style={{ color: DIM, fontStyle: 'italic', marginTop: 1 }} title="Children's fears and an elder's care (Standard)">{generationNote(game, p)}</div>}
     {(mood || skills.length > 0) && <div style={{ color: b ? TONE.bad : mood ? TONE.warn : DIM, marginTop: 1 }}>
       {mood || ''}{mood && skills.length > 0 ? ' · ' : ''}<span style={{ color: DIM }}>{skills.map(x => `${SKILL_NAME[x.skill].split(' ')[0].toLowerCase()} ${Math.floor(x.level)}${x.rusty ? '↓' : ''}`).join(', ')}</span>
     </div>}

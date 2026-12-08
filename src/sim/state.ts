@@ -50,7 +50,7 @@ import type { Courses } from './courses';
 import { starterKit, type ToolKit } from './tools';
 import { richFunds } from './richStart';
 import { applyArchetype, archetypeCash, archetypeFunds } from './archetype';
-export const SAVE_VERSION = 137;
+export const SAVE_VERSION = 138;
 import type { BlackMarket } from './blackMarket';
 import { newRescue, type RescueState } from './rescue';
 import { newBreakins, type Breakins } from './breakins';
@@ -388,6 +388,8 @@ export interface GameState {
   learning?: Learning;
   /** Mental health: strain, trauma, low mood, breakdowns, the fight a household remembers (sim/mind.ts). Save v63; `mindOf` makes it lazily. */
   mind?: MindState;
+  /** Children, elders and the old dog (sim/generations.ts; save v138): fears, who is near an elder, told endings. Absent until first used. */
+  generations?: import("./generations").Generations;
   /** Family rituals: the household's calm, today's dinners and firesides, the faded scores, the stories told (sim/rituals.ts). Save v97; `ritualsOf` makes it lazily. */
   rituals?: import('./rituals').RitualState;
   /** Standing orders (sim/autopilot.ts): the partial-autopilot policy per household. Absent: off. */
