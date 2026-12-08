@@ -50,7 +50,7 @@ import type { Courses } from './courses';
 import { starterKit, type ToolKit } from './tools';
 import { richFunds } from './richStart';
 import { applyArchetype, archetypeCash, archetypeFunds } from './archetype';
-export const SAVE_VERSION = 142;
+export const SAVE_VERSION = 143;
 import type { BlackMarket } from './blackMarket';
 import { newRescue, type RescueState } from './rescue';
 import { newBreakins, type Breakins } from './breakins';
@@ -349,6 +349,8 @@ export interface GameState {
   neighborSale?: import('./neighborSale').NeighborSale;
   /** Production chains and standing trade routes (sim/tradeChains.ts). Save v118; made on first use. */
   chains?: import('./tradeChains').ChainsState;
+  /** Price shocks from events, rumors with each source's record, specialist services (sim/tradeShocks.ts, tradeDepth.ts; Standard only; save v138). Absent: none yet. */
+  tradeDepth?: import('./tradeShocks').TradeDepth;
   /** The season's repair parts, hired work and standing tolls (sim/moneySinks.ts; save v113). Absent: nothing billed yet. */
   sinks?: import('./moneySinks').SinksState;
   /** The weight of wealth and the last resorts (sim/lastResort.ts; save v116). Absent: nothing taken or bought. */

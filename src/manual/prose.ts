@@ -759,7 +759,17 @@ The place can make things worth selling. Open **Outside**, **Neighbors**, **Trad
 
 ### Word of mouth
 
-A household that owes you a great deal speaks well of you to the others, once a month. One you have left in debt a long time does the opposite. Refusing a neighbor in need still costs you with every household.`,
+A household that owes you a great deal speaks well of you to the others, once a month. One you have left in debt a long time does the opposite. Refusing a neighbor in need still costs you with every household.
+
+### Events move prices, rumors warn you, neighbors can be hired (Standard)
+
+**Events move prices.** A raid makes shells and bandages dear for about a month, a hard storm makes firewood and fuel dear, a flood makes hygiene kits and staples dear, a lost crop makes food dear, an epidemic makes meds dear. The rise begins four to eight days after the event, then fades over the month or so. Hover a price in **Sell and buy** to see what is moving it.
+
+**Rumors.** About every nine days a neighbor passes on word that something will go dear. A true rumor gives you the days before the price moves: buy first. But not every neighbor has it right (a radio operator or the retired nurse usually does; a loner often does not), and a rumor in a quiet spell is more likely to be idle talk. Each rumor is checked a week or two later and the **Trade ledger** keeps each neighbor's record, "rumors right 3 of 4". Learn whose word to believe.
+
+**Standing.** The Trade ledger shows how the neighbors see you: Strangers, Known (30), Trusted (60) or Kin (80), from their goodwill, the favors owed either way and any household with a grudge.
+
+**Hiring a neighbor's trade.** At Known or better, and with a household that likes you (20 or more), you can hire what they are good at, once every two weeks each. A **lesson** from the retired nurse (medicine), the old farmer (gardening), the rancher (hunting), the radio operator (radio) or the mechanic (mechanics) puts four hours of teaching into whoever in the house knows least of it (a day's work off the chores, and nothing if they already know as much as the teacher). It costs about $90 in goods, cash while money works, or favors they owe you. The mechanic will also **mend and sharpen** ($60): the most worn tool comes back to good order (a broken one comes back at 70% and loses a little of its best condition for good) and every dull blade gets an edge. Cozy and Hardcore do not have these.`,
   },
   {
     id: 'long-game', title: 'The long game', about: 'Eras, family, and a world that stays broken',

@@ -135,6 +135,8 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   140: s => ({ ...s, version: 141 }),
   // 141 to 142: optional medical.resist / resistDay and MedCase.warn / early / tried (Standard medicine depth, sim/medicalDepth.ts): absent means none; nothing to back-fill
   141: s => ({ ...s, version: 142 }),
+  // 142 to 143: optional GameState.tradeDepth (price shocks, rumors and their records, specialist services; sim/tradeShocks.ts, tradeDepth.ts): absent means none yet; nothing to back-fill
+  142: s => ({ ...s, version: 143 }),
   97: s => ({ ...s, version: 98 }),
   // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
   95: s => ({ ...s, version: 96 }),
