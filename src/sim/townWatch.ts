@@ -6,7 +6,7 @@
 import { dayIndex, type GameState } from './state';
 import { log } from './economy';
 import { tracksAt, type Track } from './disaster';
-import { roadOf, afterHit } from './roadPassers';
+import { afterHit } from './roadPassers';
 import { sightUnits } from './roadWarn';
 
 export type Band = 0 | 1 | 2 | 3;   // 0 bare/dark/none ... 3 normal
