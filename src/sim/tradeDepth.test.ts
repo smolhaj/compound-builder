@@ -7,6 +7,7 @@ import { kitOf, addTool } from './tools';
 import { depthOf, shockMult, shockNow, shocksDay, FADE_TO } from './tradeShocks';
 import { accuracyOf, cardOf, hire, pupilFor, serviceProblem, standingOf, tradeDay, TRADE_OF, trendOf, recordOf, ACCURACY } from './tradeDepth';
 import { levelOf } from './skills';
+import { step } from './engine';
 
 function afterHit(seed = 1, diff?: 'cozy' | 'hardcore'): GameState {
   const g = newGame(seed, 105, 2027, { mode: 'scenario', peace: 'short', kind: 'grid_down' });
@@ -75,6 +76,17 @@ describe('price shocks', () => {
   });
 });
 
+describe('off Standard', () => {
+  it('step() leaves tradeDepth absent in Cozy and Hardcore', { timeout: 120000 }, () => {
+    for (const diff of ['cozy', 'hardcore'] as const) {
+      const g = afterHit(2, diff);
+      g.gate.raidsHeld++;
+      step(g, 3);
+      expect(g.tradeDepth).toBeUndefined();
+    }
+  });
+});
+
 describe('standing', () => {
   it('rises with goodwill and favors and falls with a hostile house', () => {
     const g = afterHit();
@@ -116,6 +128,18 @@ describe('rumors', () => {
     const n = g.neighbors[0];
     for (const k of Object.keys(ACCURACY) as Array<keyof typeof ACCURACY>) { n.kind = k; n.disposition = 100; const a = accuracyOf(g, n); expect(a).toBeGreaterThanOrEqual(0.35); expect(a).toBeLessThanOrEqual(0.95); }
     n.kind = 'prepper'; const hi = accuracyOf(g, n); n.kind = 'loner'; expect(accuracyOf(g, n)).toBeLessThan(hi);
+  });
+  it('a made-up rumor never scores right by the season, and every other good can be picked for one', () => {
+    const g = afterHit(4);
+    for (const n of g.neighbors) { n.kind = 'loner'; n.disposition = 10; }
+    const seen = new Set<string>();
+    for (let i = 0; i < 400; i++) {
+      g.clock.t += 1;
+      for (const l of tradeDay(g)) if (/will go/.test(l)) seen.add(l.replace(/^.* says /, '').replace(/ will go.*$/, ''));
+    }
+    const d = depthOf(g);
+    expect(d.rumors.filter(r => r.done === 'right').length).toBe(0);   // nothing was moving, so no idle rumor can have been right
+    expect(seen.has('ammunition')).toBe(true);   // the last good of the gossip list is reachable
   });
   it('trend reads events and flat otherwise', () => {
     const g = afterHit();

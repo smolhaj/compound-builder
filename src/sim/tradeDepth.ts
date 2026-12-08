@@ -11,14 +11,11 @@ import { barterPrices, have, move, moneyWorks, type Good, type StockGood } from 
 import type { Neighbor, NeighborKind } from './encounters';
 import { houseOf, owedToUs, recordFavor, weOwe } from './neighborLedger';
 import { isHostile } from './neighborGrudge';
-import { seasonFactor } from './barterSeason';
-import { regionFor } from './climate';
-import { seasons } from './regions';
 import { levelOf, practice, SKILL_NAME } from './skills';
 import { errandOf } from './deliveryTrips';
 import { kitOf, TOOLS } from './tools';
 import { log } from './economy';
-import { calendarOf, dayIndex, type GameState } from './state';
+import { dayIndex, type GameState } from './state';
 import type { SkillId } from './family';
 import { depthOf, depthOn, shockMult, shocksDay, type Rumor, type ShockGood } from './tradeShocks';
 
@@ -57,12 +54,9 @@ export function accuracyOf(s: GameState, n: Neighbor): number {
   return clamp(ACCURACY[n.kind] + (standingOf(s).score - 50) / 400 + 0.08 * clamp(n.disposition / 100, 0, 1), 0.35, 0.95);
 }
 
-/** Where a good's price is heading now: events times the calendar. */
+/** Where an event has a good's price now. Rumors are about events, so the calendar's swings are left out: a made-up rumor cannot come true by the season. */
 export function trendOf(s: GameState, good: ShockGood): 'dear' | 'cheap' | 'flat' {
-  const w = seasons(regionFor(s.site)), doy = calendarOf(s.clock).doy;
-  const seas = good === 'ammo' || good === 'lumber' ? 1 : seasonFactor(good as StockGood, doy, w);
-  const m = shockMult(s, good) * seas;
-  return m > 1.08 ? 'dear' : m < 0.93 ? 'cheap' : 'flat';
+  return shockMult(s, good) > 1.08 ? 'dear' : 'flat';
 }
 
 export const recordOf = (s: GameState, nid: string): { right: number; wrong: number } => s.tradeDepth?.track[nid] ?? { right: 0, wrong: 0 };
@@ -76,7 +70,7 @@ function rumorsDay(s: GameState): string[] {
     const tr = (d.track[r.nid] ??= { right: 0, wrong: 0 });
     if (ok) tr.right++; else tr.wrong++;
     const n = s.neighbors.find(x => x.id === r.nid);
-    out.push(`${n ? word(n) : 'Someone'} said ${GOOD_WORD[r.good]} would go ${r.claim}; ${ok ? 'it has' : trend === 'flat' ? 'nothing has changed' : `it went ${trend} instead`}.`);
+    out.push(`${n ? word(n) : 'Someone'} said ${GOOD_WORD[r.good]} would go ${r.claim}; ${ok ? 'it has' : 'nothing has changed'}.`);
   }
   if (d.rumors.length > KEEP_RUMORS) { const gone = d.rumors.filter(r => r.done).slice(0, d.rumors.length - KEEP_RUMORS); d.rumors = d.rumors.filter(r => !gone.includes(r)); }
   if (d.nextRumor < 0) d.nextRumor = day + 5;
@@ -91,10 +85,12 @@ function rumorsDay(s: GameState): string[] {
   if (up && truthful) r = { id: up.id, nid: n.id, good: up.good, claim: 'dear', said: day, check: up.from + RUMOR_CHECK_LAG };
   else if (up) {
     const flip = hash01(`rum:${day}:flip`, s.seed) < 0.5;
-    const g = flip ? up.good : GOSSIP.filter(x => x !== up.good)[Math.floor(hash01(`rum:${day}:g`, s.seed) * (GOSSIP.length - 1))];
+    const others = GOSSIP.filter(x => x !== up.good);
+    const g = flip ? up.good : others[Math.floor(hash01(`rum:${day}:g`, s.seed) * others.length)];
     r = { id: `f${day}`, nid: n.id, good: g, claim: flip ? 'cheap' : 'dear', said: day, check: up.from + RUMOR_CHECK_LAG };
   } else if (!truthful) {
-    r = { id: `f${day}`, nid: n.id, good: GOSSIP[Math.floor(hash01(`rum:${day}:g`, s.seed) * GOSSIP.length)], claim: 'dear', said: day, check: t + 12 };
+    const quiet = GOSSIP.filter(x => !d.shocks.some(y => y.good === x && y.until > t));   // idle talk is about a good nothing is moving
+    r = { id: `f${day}`, nid: n.id, good: quiet[Math.floor(hash01(`rum:${day}:g`, s.seed) * quiet.length)], claim: 'dear', said: day, check: t + 12 };
   } else d.nextRumor = day + 4;   // a source with nothing true to say stays quiet
   if (r) { d.rumors.push(r); out.push(`${word(n)} says ${GOOD_WORD[r.good]} will go ${r.claim} soon.`); }
   return out;
@@ -135,7 +131,7 @@ export function pupilFor(s: GameState, skill: SkillId): { id: string; first: str
 }
 
 /** Why this household cannot do this service now (null: it can). */
-export function serviceProblem(s: GameState, nid: string, id: ServiceId): string | null {
+export function serviceProblem(s: GameState, nid: string, id: ServiceId, goods: () => number = () => goodsValue(s)): string | null {
   if (!depthOn(s)) return 'Nobody offers that here.';
   const n = s.neighbors.find(x => x.id === nid);
   if (!n || n.status !== 'home' || n.members <= 0) return 'Nobody is home there.';
@@ -145,7 +141,7 @@ export function serviceProblem(s: GameState, nid: string, id: ServiceId): string
   const left = SERVICE_DAYS - (dayIndex(s.clock.t) - (s.tradeDepth?.svc[nid] ?? -999));
   if (left > 0) return `${word(n)} have helped you lately; try again in ${left} ${left === 1 ? 'day' : 'days'}.`;
   const price = priceOf(id), credit = s.ledger?.houses[nid]?.credit ?? 0;
-  if (credit < price && !(moneyWorks(s) ? s.money >= price : goodsValue(s) >= price)) return `It costs about $${price} in goods or favors; you do not have that to spare.`;
+  if (credit < price && !(moneyWorks(s) ? s.money >= price : goods() >= price)) return `It costs about $${price} in goods or favors; you do not have that to spare.`;
   if (id === 'lesson') {
     const sk = TRADE_OF[n.kind].skill!, pu = pupilFor(s, sk);
     if (!pu) return 'There is nobody here to teach.';
@@ -234,6 +230,8 @@ export const SERVICE_LABEL: Record<ServiceId, (n: Neighbor) => string> = {
 /** Everything the card shows; null off Standard or with nobody to deal with. */
 export function cardOf(s: GameState): TradeCard | null {
   if (!depthOn(s) || !s.neighbors.some(n => n.status === 'home' && n.members > 0)) return null;
+  let gv: number | null = null;
+  const goods = () => (gv ??= goodsValue(s));   // one barterPrices pass for the whole card
   const d = s.tradeDepth, t = s.clock.t, homes = s.neighbors.filter(n => n.status === 'home' && n.members > 0);
   const name = (id: string) => { const n = s.neighbors.find(x => x.id === id); return n ? word(n) : 'Someone'; };
   return {
@@ -242,7 +240,7 @@ export function cardOf(s: GameState): TradeCard | null {
     rumors: (d?.rumors ?? []).slice(-5).reverse().map(r => ({ text: `${GOOD_WORD[r.good]} will go ${r.claim}`, source: name(r.nid), state: r.done ?? 'unchecked' })),
     households: homes.map(n => {
       const rec = recordOf(s, n.id), tot = rec.right + rec.wrong;
-      return { nid: n.id, who: word(n), role: TRADE_OF[n.kind].role, record: tot ? `right ${rec.right} of ${tot}` : null, can: servicesOf(n).map(id => ({ id, label: SERVICE_LABEL[id](n), why: serviceProblem(s, n.id, id) })) };
+      return { nid: n.id, who: word(n), role: TRADE_OF[n.kind].role, record: tot ? `right ${rec.right} of ${tot}` : null, can: servicesOf(n).map(id => ({ id, label: SERVICE_LABEL[id](n), why: serviceProblem(s, n.id, id, goods) })) };
     }),
     tally: { lessons: d?.tally.lessons ?? 0, mends: d?.tally.mends ?? 0 },
   };
