@@ -385,7 +385,7 @@ export function lotField(spec: LotSpec, rect: Rect): LotField {
     raw = (x, z) => {
       const a = sc.aOf(x, z), q = sc.pOf(x, z) - sc.pc, rag = 0.15 * n(a, 7, 0.4, 11);
       const h = prior(x, z) + sc.Hc * (1 - sst(-FW + rag, rag, q));
-      const lw = sst(-FW * 0.55, 0.1, q) * (1 - sst(SW, SW + 1.8, q)) * (1 - sst(38, 52, Math.abs(a)));
+      const lw = sst(-FW * 0.55, 0.1, q) * (1 - sst(SW, SW + 6, q)) * (1 - sst(38, 52, Math.abs(a)));
       return lw > 0 ? lerp(h, shelfY(a), lw) : h;
     };
     rock = (x, z) => { const q = sc.pOf(x, z) - sc.pc; return Math.max(priorRock(x, z), q < 0.1 && q > -3.2 ? 0.95 : 0); };
