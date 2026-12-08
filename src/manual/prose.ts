@@ -89,6 +89,10 @@ Some lines are nags: people sleeping outside with a motel offered, only a few da
 
 {{gen:peace-projects}}
 
+### Elder years
+
+{{gen:elder-years}}
+
 ### Do these in order
 
 - **A roof.** Open **Build** (B) and stake a house. The Build menu shows what each piece costs if the family builds it and with a hired crew. A county permit can add a wait before work starts.
