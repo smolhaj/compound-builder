@@ -8,6 +8,7 @@ import { useGameStore } from '../store/gameStore';
 import { SKILL_NAME, mentorSkill, PRACTICED } from '../sim/skills';
 import { MAX_GRADE, SCHOOL_AGE, expectedGrade, gradeOf, learningRows, lessonQuality, tradeOf, tradeProblem, takeApprentice, endApprenticeship, isJourneyman, TRADE_TUNE, yearsBehind } from '../sim/schooling';
 import { isFinished } from '../sim/construction';
+import { isStandard } from '../sim/schoolCore';
 import { Note, Row } from './hud/common';
 import { DIM, TONE } from './hud/style';
 import { pluralize } from '../sim/words';
@@ -19,7 +20,8 @@ export function LearningCard() {
   const game = useGameStore(s => s.game), g = useGameStore();
   const [open, setOpen] = useState(false);
   const here = game.people.filter(p => game.personState.find(x => x.id === p.id)?.needs.died == null && !game.personState.find(x => x.id === p.id)?.needs.left);
-  const kids = here.filter(p => p.kid && p.age >= SCHOOL_AGE && p.age <= 17);
+  const std = isStandard(game);
+  const kids = !std ? [] : here.filter(p => p.kid && p.age >= SCHOOL_AGE && p.age <= 17);
   const q = lessonQuality(game);
   return <div data-testid="learning-card" style={{ marginTop: 5 }}>
     <button style={{ ...btn, background: open ? '#d8c9a0' : btn.background, color: open ? '#1c1d18' : '#eee' }} onClick={() => setOpen(!open)}>{open ? 'Hide school and learning' : 'School and learning'}</button>
@@ -30,9 +32,9 @@ export function LearningCard() {
           title="540 lesson hours make a grade. A child behind catches up faster in class; a poor teacher or no lessons let the gap grow." value={`grade ${gr} of ${MAX_GRADE}${behind > 0 ? `, ${pluralize(behind, 'year')} behind` : want > 0 ? ', on pace' : ''}`} />; })}
       </div>}
       {here.map(p => {
-        const rows = learningRows(game, p, 3), t = tradeOf(game, p.id);
+        const rows = learningRows(game, p, 3), t = std ? tradeOf(game, p.id) : undefined;
         const master = t && game.people.find(x => x.id === t.master);
-        const pick = !t && p.age >= TRADE_TUNE.minAge && p.age <= TRADE_TUNE.maxAge ? here.filter(m => m.id !== p.id).map(m => ({ m, k: mentorSkill(game, m.id, p.id) })).find(x => x.k && !tradeProblem(game, p.id, x.m.id, x.k)) : undefined;
+        const pick = std && !t && p.age >= TRADE_TUNE.minAge && p.age <= TRADE_TUNE.maxAge ? here.filter(m => m.id !== p.id).map(m => ({ m, k: mentorSkill(game, m.id, p.id) })).find(x => x.k && !tradeProblem(game, p.id, x.m.id, x.k)) : undefined;
         const journey = PRACTICED.filter(k => isJourneyman(game, p.id, k));
         if (!rows.length && !t && !pick && !journey.length) return null;
         return <div key={p.id} style={{ fontSize: 12, marginBottom: 4 }}>

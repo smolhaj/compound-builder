@@ -15,31 +15,21 @@
  *              hand on the place and no course learns at x0.7.
  */
 import { dayIndex, type GameState } from './state';
+import { CEILING, GRADE_HOURS, MAX_GRADE, SCHOOL_AGE, SCHOOL_TUNE, TRADE_TUNE, expectedGrade, isJourneyman, isStandard, literacy, schoolHours, type Trade as CoreTrade } from './schoolCore';
 import { isFinished } from './construction';
-import { bestLevel, hasBooks, hoursFor, learningOf, levelOf, mentorSkill, PRACTICED, progressOf, SKILL_NAME, learnRate, type Practiced } from './skills';
-import { enrollmentOf } from './courses';
+import { bestLevel, hasBooks, hoursFor, learningOf, levelOf, mentorSkill, PRACTICED, progressOf, SKILL_NAME, learnRate, schoolingRate, selfTaught, type Practiced } from './skills';
 import { log } from './economy';
 import type { Person } from './family';
 
-export const GRADE_HOURS = 540;
-export const MAX_GRADE = 12;
-export const SCHOOL_AGE = 5;
-export const SCHOOL_TUNE = { poor: 0.7, room: 1.3, books: 1.15, catchUp: 1.25, literacy: 0.1 } as const;
-export const TRADE_TUNE = { minMaster: 4, lead: 2, minAge: 12, maxAge: 30, perMaster: 2, boost: 1.15, hours: 600, journeyLevel: 4, journeyFloor: 4 } as const;
-export const CEILING = { level: 5, rate: 0.7 } as const;
+export { CEILING, GRADE_HOURS, MAX_GRADE, SCHOOL_AGE, SCHOOL_TUNE, TRADE_TUNE, expectedGrade, isJourneyman, literacy, schoolHours };
 
-export interface Trade { pid: string; master: string; skill: Practiced; hours: number; start: number; journeyman?: true; at?: number }
+export type Trade = CoreTrade;
 const hasSchoolroom = (s: GameState): boolean => s.structures.some(st => st.kind === 'schoolroom' && isFinished(st));
-const std = (s: GameState) => (s.disaster.difficulty ?? 'standard') === 'standard';
+const std = isStandard;
 const alive = (s: GameState, id: string) => { const n = s.personState.find(x => x.id === id)?.needs; return !!n && n.died == null && !n.taken && !n.left; };
+const hashId = (t: string) => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
 const person = (s: GameState, id: string) => s.people.find(p => p.id === id);
 
-export const expectedGrade = (p: Pick<Person, 'age'>): number => Math.max(0, Math.min(MAX_GRADE, Math.floor(p.age) - SCHOOL_AGE));
-/** Lesson hours kept for a child; a child with no record is on pace for their age. */
-export function schoolHours(s: GameState, p: Person): number {
-  const rec = learningOf(s).school?.[p.id];
-  return rec ?? (p.kid ? expectedGrade(p) * GRADE_HOURS : MAX_GRADE * GRADE_HOURS);
-}
 export const gradeOf = (s: GameState, p: Person): number => Math.min(MAX_GRADE, Math.floor(schoolHours(s, p) / GRADE_HOURS));
 /** Years behind for a school-age child (0 when on pace or ahead). */
 export const yearsBehind = (s: GameState, p: Person): number => (p.kid && p.age >= SCHOOL_AGE + 1 ? Math.max(0, expectedGrade(p) - gradeOf(s, p)) : 0);
@@ -56,9 +46,16 @@ export function schoolDay(s: GameState, taught: number): number {
   if (taught <= 0) return 0;
   const q = lessonQuality(s), L = learningOf(s);
   if (!std(s)) return 1;
+  // the first school day seeds everyone then on the place at pace; a child with no record after that came from outside
+  // (a joiner or an orphan taken in): their schooling is guessed from who they are, 0 to 3 years behind for their age
+  const seeded = !!L.school;
   L.school ??= {};
   for (const p of s.people) {
     if (!p.kid || p.age < SCHOOL_AGE || p.age > 17 || !alive(s, p.id)) continue;
+    if (L.school[p.id] === undefined) {
+      const lag = seeded && p.age >= SCHOOL_AGE + 2 && !p.parents?.length ? hashId(p.id) % 4 : 0;
+      L.school[p.id] = Math.max(0, expectedGrade(p) - lag) * GRADE_HOURS;
+    }
     const behind = yearsBehind(s, p) > 0 ? SCHOOL_TUNE.catchUp : 1;
     const before = gradeOf(s, p);
     L.school[p.id] = Math.min(MAX_GRADE * GRADE_HOURS, schoolHours(s, p) + taught * q * behind);
@@ -69,28 +66,12 @@ export function schoolDay(s: GameState, taught: number): number {
 /** A school day's practice multiplier for the chosen skill (poor teaching teaches less; Standard only). */
 export const lessonPractice = (s: GameState): number => std(s) ? Math.min(1.3, lessonQuality(s)) : 1;
 
-/** Literacy: a child (or adult) with little schooling learns up to 10 % slower; full schooling is the plain rate (Standard only; adults count as schooled). */
-export function literacy(s: GameState, p: Person): number {
-  if (!std(s)) return 1;
-  return 1 - SCHOOL_TUNE.literacy * (1 - Math.min(1, schoolHours(s, p) / (MAX_GRADE * GRADE_HOURS)));
-}
-
-/** True when a hand at level 5+ has nobody to learn from (Standard only): no book, no better hand here, no course. */
-export function selfTaught(s: GameState, p: Person, k: Practiced): boolean {
-  if (!std(s) || k === 'shooting' || levelOf(s, p.id, k) < CEILING.level) return false;
-  if (hasBooks(s, k) || enrollmentOf(s, p.id)) return false;
-  return !s.people.some(q => q.id !== p.id && alive(s, q.id) && !(q.kid && q.age < 14) && levelOf(s, q.id, k) > levelOf(s, p.id, k));
-}
-
-/** Schooling and the self-taught ceiling as one multiplier on practice gains (kept apart from skills.ts learnRate). */
-export const schoolingRate = (s: GameState, p: Person, k: Practiced): number => literacy(s, p) * (selfTaught(s, p, k) ? CEILING.rate : 1);
-
 // ── apprenticeships ──
 export const tradesOf = (s: GameState): Trade[] => (learningOf(s).trades ??= []);
 export const tradeOf = (s: GameState, pid: string): Trade | undefined => learningOf(s).trades?.find(t => t.pid === pid && !t.journeyman);
-export const isJourneyman = (s: GameState, pid: string, k: Practiced): boolean => !!learningOf(s).trades?.some(t => t.pid === pid && t.skill === k && t.journeyman);
 /** Why an apprenticeship cannot start, or null. */
 export function tradeProblem(s: GameState, pid: string, master: string, k: Practiced): string | null {
+  if (!isStandard(s)) return 'apprenticeships are not part of this difficulty';
   const p = person(s, pid), m = person(s, master);
   if (!p || !m || p === m) return 'no such pair';
   if (!alive(s, pid) || !alive(s, master)) return 'one of them is not here';
@@ -118,7 +99,7 @@ export function endApprenticeship(s: GameState, pid: string): void {
 export const apprenticesOf = (s: GameState, master: string): Trade[] => (learningOf(s).trades ?? []).filter(t => t.master === master && !t.journeyman);
 /** The skill a master should teach a pupil: their trade if they have one with this master, else the usual choice. */
 export function mentorPick(s: GameState, master: string, pupil: string, prefer: readonly Practiced[]): { skill: Practiced; boost: number } | null {
-  const t = tradeOf(s, pupil);
+  const t = isStandard(s) ? tradeOf(s, pupil) : undefined;
   if (t && t.master === master && levelOf(s, master, t.skill) > levelOf(s, pupil, t.skill)) return { skill: t.skill, boost: TRADE_TUNE.boost };
   if (t && t.master !== master) return null;
   const k = mentorSkill(s, master, pupil, prefer);

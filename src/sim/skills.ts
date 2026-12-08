@@ -43,7 +43,8 @@ import { GUN, skillOf } from './armory';
 import { log } from './economy';
 import { dayIndex, type GameState } from './state';
 import { pluralize } from './words';
-import { isJourneyman, schoolingRate, tradesDay, type Trade } from './schooling';
+import { habitLearn } from './habits';
+import { CEILING, isJourneyman, isStandard, literacy, type Trade } from './schoolCore';
 
 export type ExtraSkill = 'cooking' | 'husbandry' | 'electrical' | 'leadership';
 export const EXTRA_SKILLS: readonly ExtraSkill[] = ['cooking', 'husbandry', 'electrical', 'leadership'];
@@ -190,7 +191,8 @@ export function learnRate(s: GameState, p: Person, k: Practiced): number {
   const age = p.age < 8 ? 0.4 : p.age < 12 ? 0.7 : p.age <= 25 ? 1.25 : p.age <= 50 ? 1 : p.age <= 65 ? 0.85 : 0.7;
   const L = learningOf(s);
   const relearn = levelOf(s, p.id, k) < (L.peak[p.id]?.[k] ?? 0) ? 2 : 1;
-  return age * relearn * (hasBooks(s, k) ? 1.4 : 1) * mindLearning(s, p.id);
+  const books = hasBooks(s, k);
+  return age * relearn * (books ? 1.4 : 1) * habitLearn(p, k, books) * mindLearning(s, p.id);
 }
 /** Learning rate from the state of mind (0.5–1): the stressed, grieving and low take less in. Read straight off the psyche so this file need not import mind.ts. */
 function mindLearning(s: GameState, pid: string): number {
@@ -198,6 +200,30 @@ function mindLearning(s: GameState, pid: string): number {
   if (!ps) return 1;
   return Math.max(0.5, 1 - ps.stress / 300 - ps.low / 250 - ps.trauma / 400);
 }
+
+/** Per day and skill: the best level on the place and who has it, so `selfTaught` is a lookup and not a scan of everyone on every practice call. */
+const topCache = new WeakMap<GameState, { day: number; n: number; top: Partial<Record<Practiced, { lv: number; id: string }>> }>();
+function topHands(s: GameState) {
+  const day = dayIndex(s.clock.t), c = topCache.get(s);
+  if (c && c.day === day && c.n === s.people.length) return c.top;
+  const top: Partial<Record<Practiced, { lv: number; id: string }>> = {};
+  for (const p of s.people) {
+    if ((p.kid && p.age < 14) || !here(s, p.id)) continue;
+    for (const k of PRACTICED) { const v = levelFor(s, p, k); if (v > (top[k]?.lv ?? -1)) top[k] = { lv: v, id: p.id }; }
+  }
+  topCache.set(s, { day, n: s.people.length, top });
+  return top;
+}
+/** True when a hand at level 5+ has nobody to learn from (Standard only): no book, no better hand here, no course. */
+export function selfTaught(s: GameState, p: Person, k: Practiced): boolean {
+  if (k === 'shooting' || !isStandard(s)) return false;
+  const lv = levelOf(s, p.id, k);
+  if (lv < CEILING.level || hasBooks(s, k) || s.courses?.enrolled.some(e => e.pid === p.id)) return false;
+  const best = topHands(s)[k];
+  return !best || best.id === p.id || best.lv <= lv;
+}
+/** Schooling and the self-taught ceiling as one multiplier on practice gains (kept apart from learnRate so other passes compose). */
+export const schoolingRate = (s: GameState, p: Person, k: Practiced): number => literacy(s, p) * (selfTaught(s, p, k) ? CEILING.rate : 1);
 
 /**
  * The practice hook: `hours` doing `skill`. Returns the level after. Logs a
@@ -308,7 +334,6 @@ export function skillsDay(s: GameState): string[] {
     if (isExtra(k)) (L.extra[p.id] ??= {})[k] = l; else p.skills[k] = l;
     xp[k] = x;
   }
-  out.push(...tradesDay(s));
   return out;
 }
 

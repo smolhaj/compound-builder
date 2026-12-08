@@ -19,3 +19,6 @@ School had no record: a child could miss years of lessons and nothing showed. Th
 
 ## Not built
 Pay for apprentices, neighbor children at the schoolroom (a peace-project perk covers it), exams or grades beyond a number, a scholarship.
+
+## Review follow-ups
+Apprenticeship start, the trade boost and the journeyman floor are Standard only. The self-taught check reads a per-day cache of the best hand per skill (no scan per practice call). `schoolCore.ts` holds shared constants and reads so `skills.ts` and `schooling.ts` do not import each other. A child with no parents on the sheet who appears after the first school day starts 0 to 3 years behind (seeded by id); family kids start on pace. The migration is one pass-through step.

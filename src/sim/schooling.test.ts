@@ -139,10 +139,37 @@ describe('apprenticeships', () => {
   });
 });
 
+describe('gating and arrivals', () => {
+  it('Cozy and Hardcore cannot take an apprentice and get no trade boost', () => {
+    for (const d of ['cozy', 'hardcore'] as const) {
+      const g = game(); g.disaster.difficulty = d; g.people.forEach(p => { p.skills.builder = 0; });
+      const m = add(g, { id: 'master', age: 55, skills: { builder: 6 } as Person['skills'] });
+      const pu = add(g, { id: 'pupil', age: 16, kid: true });
+      expect(takeApprentice(g, pu.id, m.id, 'builder')).toMatch(/not part of this difficulty/);
+      expect(learningOf(g).trades ?? []).toHaveLength(0);
+    }
+  });
+  it('a child who arrives after the first school day gets a record guessed from who they are', () => {
+    const g = game(); g.people[0].skills.teacher = 3;
+    schoolDay(g, 3);                                  // seeds the family
+    const o = add(g, { id: 'orph', age: 13, kid: true }); delete o.parents; o.parents = [];
+    schoolDay(g, 3);
+    expect(learningOf(g).school!.orph).toBeGreaterThan(0);
+    expect(yearsBehind(g, o)).toBeLessThanOrEqual(3);
+  });
+  it('the self-taught check is cached per day, not a scan per call', () => {
+    const g = game(); g.stock.manuals = 0;
+    const m = add(g, { id: 'm', skills: { mechanic: 6 } as Person['skills'] });
+    const t0 = performance.now();
+    for (let i = 0; i < 20000; i++) selfTaught(g, m, 'mechanic');
+    expect(performance.now() - t0).toBeLessThan(500);
+  });
+});
+
 describe('save', () => {
   it('an old save migrates to the current version', () => {
     const g = game();
-    const m = migrate({ ...JSON.parse(JSON.stringify(g)), version: 137 }) as { version: number };
+    const m = migrate({ ...JSON.parse(JSON.stringify(g)), version: SAVE_VERSION - 1 }) as { version: number };
     expect(m.version).toBe(SAVE_VERSION);
   });
 });
