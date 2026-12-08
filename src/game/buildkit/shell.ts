@@ -28,7 +28,8 @@ export const BUILD_LAYERS: readonly BuildLayer[] = ['stakes', 'foundation', 'dec
 
 /** Layers hidden in the cutaway view (upper floor, roof, full-height walls). */
 /** (`decor` is what hangs on the walls above the cut: pictures, lamps, curtains, signs.) */
-export const CUTAWAY_HIDE: readonly BuildLayer[] = ['roof', 'walls', 'openings', 'loft', 'rafters', 'decor'];
+/** (the chimney stack goes with the roof: left standing it is a bare column over the cut walls) */
+export const CUTAWAY_HIDE: readonly BuildLayer[] = ['roof', 'walls', 'openings', 'loft', 'rafters', 'decor', 'chimney'];
 /** Layers drawn see-through in the x-ray view. */
 export const XRAY_LAYERS: readonly BuildLayer[] = ['roof', 'walls', 'openings', 'chimney', 'rafters'];
 /** Waist-high cut for the cutaway view (above the floor). */
