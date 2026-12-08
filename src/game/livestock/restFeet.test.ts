@@ -33,10 +33,10 @@ describe('lying hoofed animals lie on their bellies with the feet tucked under',
       const frontLow = Math.min(...body.filter(q => q.p[2] > zLo + 0.65 * span).map(q => q.p[1]));
       const rearLow = Math.min(...body.filter(q => q.p[2] < zLo + 0.35 * span).map(q => q.p[1]));
       expect(Math.abs(frontLow - rearLow)).toBeLessThanOrEqual(0.06 * span);
-      // the legs stay inside the barrel's length (the folded forearm of a sheep or cow may reach up to 14 percent of the body length ahead of the chest) and no part of a leg is below the ground by more than a hoof's width
+      // the legs stay inside the barrel's length (the folded forearm of a cow may reach up to 14 percent of the body length ahead of the chest; the fitted goat, sheep and pig stay within 2 percent) and no part of a leg is below the ground by more than a hoof's width
       const legs = pts.filter(q => isLeg(q.b));
       expect(Math.min(...legs.map(q => q.p[2]))).toBeGreaterThanOrEqual(zLo - 0.02 * span);
-      expect(Math.max(...legs.map(q => q.p[2]))).toBeLessThanOrEqual(zHi + 0.14 * span);
+      expect(Math.max(...legs.map(q => q.p[2]))).toBeLessThanOrEqual(zHi + (id === 'cow' || id === 'steer' ? 0.14 : 0.02) * span);
       expect(Math.min(...legs.map(q => q.p[1]))).toBeGreaterThanOrEqual(-0.03 * span);
     });
   }

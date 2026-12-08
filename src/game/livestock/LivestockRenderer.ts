@@ -349,7 +349,9 @@ export class LivestockRenderer {
     b.n++;
     // contact shadow: an ellipse the length of the body, lying on the ground (tilted to the slope), leaning away from the sun
     const hl = model.length * sc * 0.62, hw = hl * (kind === 'hen' || kind === 'rabbit' ? 0.7 : 0.5);
-    this._contact.blob(x, y, z, tmpN.set(nx, 1, nz).normalize(), hw, hl, rot, hl * 0.55, 0.9);
+    // (a lying body is wider and sits right on the ground, so its blob is grown past the body outline and made darker: otherwise the whole ellipse hides under the belly and no shadow shows)
+    const rest = Math.min(1, lie);
+    this._contact.blob(x, y, z, tmpN.set(nx, 1, nz).normalize(), hw * (1 + 1.5 * rest), hl * (1 + 0.5 * rest), rot, hl * 0.55 * (1 - 0.6 * rest), 0.9 + 0.1 * rest);
   }
 
   private _flush(): void {

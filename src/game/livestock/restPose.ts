@@ -30,6 +30,10 @@ export const REST_HOOFED: RestCfg = { fore: [-0.95, 2.05, -0.55, 0.2], hind: [1.
 /** The goat's cannon bones are long and its joints sit differently from the sheep's: the sheep's angles left the forelegs reaching ahead and the hind legs trailing, so the body hovered at standing height. Found by a grid search (no leg part below the belly line, hoof tips under the barrel: fore hoof z 0.20, hind z -0.25, in goat metres); `seatBelly` drops the body to the barrel, not to the lowest knee. */
 export const REST_GOAT: RestCfg = { fore: [0, 2, -3, 0.3], hind: [0.9, -1.8, 1, 0.6], neck: 0.18, head: 0.05, seatBelly: true };
 
+/** The pig and the sheep, fitted the same way as the goat (no leg part below the belly line; fore hooves at 70 percent and hind hooves at 30 percent of the body length): the sheep's old angles left the pig's legs out in front and behind like a swimmer. */
+export const REST_PIG: RestCfg = { fore: [-0.8, 1.4, -2, 0], hind: [1.1, -1.4, 0.8, 0.6], neck: 0.18, head: 0.05, seatBelly: true, sink: 0.015 };
+export const REST_SHEEP: RestCfg = { fore: [-0.4, 1.4, -2.2, 0.3], hind: [0.3, -1.2, 1.4, 0.3], neck: 0.18, head: 0.05, seatBelly: true, sink: 0.015 };
+
 /** Cattle fold the forearm forward along the ground (knees down) so the hooves do not hang below the brisket. */
 export const REST_CATTLE: RestCfg = { fore: [-0.9, 2.5, 0.15, 0.2], hind: [1.05, -2.05, 1.35, 0.15], neck: 0.18, head: 0.05, sink: 0.12 };
 

@@ -112,7 +112,7 @@ try {
   console.error('flat spot', flat);
   for (const [kind, off, dist, h] of [['goat', 0.26, 1.0, 0.12], ['sheep', 0.26, 1.2, 0.13], ['pig', 0.3, 1.3, 0.13], ['cow', 0.34, 1.6, 0.17]]) {
     await lieAll(kind, 1);
-    await page.evaluate(([kind, f]) => { const L = window.__cb.world.livestock; let i = 0; for (const a of L._agents.values()) if (a.kind === kind && !a.inside) { a.x = f.x + (i % 3) * 0.9; a.z = f.z + Math.floor(i / 3) * 0.9; a.y = null; a.rot = 0.4 * i; a.via = []; a.wait = 999; i++; } }, [kind, flat]);
+    await page.evaluate(([kind, f]) => { const L = window.__cb.world.livestock; let i = 0; for (const a of L._agents.values()) if (a.kind === kind && !a.inside) { const sp = { goat: 0.8, sheep: 0.9, pig: 1.1, cow: 1.9 }[kind]; a.x = f.x + { goat: 0, sheep: 3.5, pig: 7, cow: 11 }[kind] + (i % 3) * sp; a.z = f.z + Math.floor(i / 3) * sp * 1.4; a.y = null; a.rot = 0.4 * i; a.via = []; a.wait = 999; i++; } }, [kind, flat]);
     for (const [tag, bearing] of [['a', 0.0], ['b', 1.57]]) {
       const A = await page.evaluate(kind => { const b = window.__cb.world.livestock.animals().find(a => a.kind === kind && !a.inside); return b ? [b.x, b.z] : null; }, kind);
       if (!A) break;
