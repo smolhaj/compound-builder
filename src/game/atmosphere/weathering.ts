@@ -222,6 +222,8 @@ const _patched = new WeakSet<THREE.Material>();
 export function patchWear(m: THREE.MeshStandardMaterial, cls: WearClass): void {
   if (_patched.has(m)) return;
   _patched.add(m);
+  // the wear shader reads position, normal and `aWear` only, never `uv`: a plain-colored wear material lets a merged mesh drop its UV set (engine/world/geometry/compactGeometry)
+  if (m.onBeforeCompile === THREE.Material.prototype.onBeforeCompile) m.userData.uvFree = true;
   const vb = m.name === 'kit_board_batten', pn = m.name.startsWith('kit_metal_roof');
   m.defines = { ...(m.defines ?? {}), WEAR: '', [`WEAR_${cls.toUpperCase()}`]: '', ...(vb ? { WEAR_VBOARD: '' } : {}), ...(pn ? { WEAR_PANELS: '' } : {}) };
   const prev = m.onBeforeCompile;
