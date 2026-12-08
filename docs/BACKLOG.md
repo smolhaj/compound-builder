@@ -29,6 +29,8 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [M] Combined balance pass (reviewSim and soak on main) after the depth PRs merge: report numbers, no target
 - [S] Armory, kids/pets and animals part 2 gaps are tracked in their draft PRs
 
+- [M] Aging (docs/depth/aging.md): tool wear, solar panel and battery fade, and the heir taking over specific chores are not tied in; moneySinks' flat parts bill could shrink where aging now charges real jobs (needs a balance sweep)
+
 ## Performance
 - [M] step() structure-clones the whole state on every quarter-hour sub-step; measure with simBench and cut it (speed 3 and 4)
 - [S] Heap: remaining typed-array cost is Float32 positions (about 10.8 MB), UV sets, shader strings

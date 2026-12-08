@@ -27,6 +27,7 @@ import { wealthDay } from './lastResort';
 import { addFellWork, nextFellJob } from './forestry';
 import { burnFirewood, demandNow } from './heating';
 import { upkeepDay } from './upkeep';
+import { agingDay } from './aging';
 import { wallTopsDay } from './wallTops';
 import { armedResponseDay } from './armedResponse';
 import { watchDay } from './watch';
@@ -263,6 +264,7 @@ function subStep(s: GameState): void {
     foodNagDay(s);
     estateDay(s);
     for (const line of wealthDay(s)) log(s, line);   // idle-cash carrying cost, guard overhead, freight arriving (sim/lastResort.ts)
+    agingDay(s);   // wear, warnings, failures, the spring walk-around, the heir's lessons (sim/aging.ts; Standard only)
     sinksDay(s);   // the season's repair bill and the fall toll (writes its own log lines)
     for (const line of shelfDay(s)) log(s, line);
     for (const line of [...stallsDay(s), ...autoOrderParts(s)]) { log(s, line); s.disaster.news.push({ t: s.clock.t, text: line, tone: 2 }); }   // a project stuck for want of materials we could buy (sim/stalls.ts)

@@ -50,7 +50,7 @@ import type { Courses } from './courses';
 import { starterKit, type ToolKit } from './tools';
 import { richFunds } from './richStart';
 import { applyArchetype, archetypeCash, archetypeFunds } from './archetype';
-export const SAVE_VERSION = 138;
+export const SAVE_VERSION = 139;
 import type { BlackMarket } from './blackMarket';
 import { newRescue, type RescueState } from './rescue';
 import { newBreakins, type Breakins } from './breakins';
@@ -350,6 +350,8 @@ export interface GameState {
   chains?: import('./tradeChains').ChainsState;
   /** The season's repair parts, hired work and standing tolls (sim/moneySinks.ts; save v113). Absent: nothing billed yet. */
   sinks?: import('./moneySinks').SinksState;
+  /** Wear on roofs, pumps, the generator, fences and trucks, and the heir (sim/aging.ts; save v139). Absent: nothing tracked yet; Standard only. */
+  aging?: import('./aging').Aging;
   /** The weight of wealth and the last resorts (sim/lastResort.ts; save v116). Absent: nothing taken or bought. */
   wealth?: import('./lastResort').WealthState;
   /** An armed-response subscription and a neighborhood watch (sim/armedResponse.ts, sim/watch.ts). Absent: neither. */

@@ -417,7 +417,7 @@ export function balanceDay(s: GameState, p: Plant, rnd: number, roofM2: (kind: s
   const isSource = (o: Node) => !!(UTILITY[o.kind]?.solarKw || UTILITY[o.kind]?.genKw || UTILITY[o.kind]?.batteryKwh || UTILITY[o.kind]?.renew);
   // a gale strips an exposed ground array (sim/microclimate.ts): it makes nothing until a hardware kit and two panels put the panels back
   for (const st of fin) if (arrayStripped(s, st) && !u.broken.includes(st.id)) { u.broken.push(st.id); log(s, `The gale tore panels off the ${st.kind.replace(/_/g, ' ')}. A hardware kit and two solar panels will put them back.`); }
-  const live = (o: Node) => !u.fried.includes(o.id) && !(GROUND_ARRAYS.includes(o.kind) && u.broken.includes(o.id));
+  const live = (o: Node) => !u.fried.includes(o.id) && !(UTILITY[o.kind]?.genKw && s.aging?.down[`gen:${o.id}`]) && !(GROUND_ARRAYS.includes(o.kind) && u.broken.includes(o.id));
   const groups = new Map<number | string, Node[]>();
   for (const o of p.nodes) {
     const n = p.power.get(o.id);
