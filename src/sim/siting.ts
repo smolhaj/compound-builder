@@ -238,7 +238,8 @@ const WATER_OR_TOWER = /^(watchtower_|tower_pod|rise_lookout|water_tower|wind_tu
 const PENS = /^(barnyard|chicken_coop|sheep_barn|barn)$/;
 
 const floodedAt = (G: Ground, x: number, z: number): boolean => { const r = readout(G, { x0: -1e9, z0: -1e9, x1: 1e9, z1: 1e9 }, x, z); return r.waterU < 5 && r.aboveWaterU < FLOOD_RISE; };
-const lipAt = (G: Ground, x: number, z: number): boolean => { for (const [ca, sa] of rays) for (let d = 1; d <= 3; d++) if (G.h(x, z) - G.h(x + ca * d, z + sa * d) > 1.5 && G.slope(x + ca * d, z + sa * d) > CLIFF) return true; return false; };
+/** The lip of a drop within `reach` u (20 ft each) of the point: a dwelling keeps 60 ft back, a shed or a pen 40 ft. */
+const lipAt = (G: Ground, x: number, z: number, reach = 3): boolean => { for (const [ca, sa] of rays) for (let d = 1; d <= reach; d++) if (G.h(x, z) - G.h(x + ca * d, z + sa * d) > 1.5 && G.slope(x + ca * d, z + sa * d) > CLIFF) return true; return false; };
 
 /**
  * The physical rules, as the kit asks them of a hand placement (`placementProblem`), by kind of piece:
@@ -256,7 +257,8 @@ export function physicalProblem(def: KitPieceDef, x: number, z: number, q: SiteQ
   // footprint at over 80 percent. Open ground (a garden, a field, a yard) is not a building and may lie at a cliff's foot.
   if (!OPEN_GROUND.test(def.id) && underCliff(def, x, z, rot, q)) return 'rockfall_zone';
   const dwelling = (def.sleeps ?? 0) > 0, sun = SUN_KINDS.has(def.id) || def.id === 'garden';
-  const building = dwelling || (!OPEN_GROUND.test(def.id) && !WATER_OR_TOWER.test(def.id)) || PENS.test(def.id);
+  // (a solar array stands on posts and is cheap: it keeps only the shade rule and the cliff rule, not the flood-plain and lip rules)
+  const building = dwelling || (!OPEN_GROUND.test(def.id) && !WATER_OR_TOWER.test(def.id) && !SUN_KINDS.has(def.id)) || PENS.test(def.id);
   if (!building && !sun) return null;
   const G = groundOf(q);
   if (building) {
@@ -265,7 +267,7 @@ export function physicalProblem(def: KitPieceDef, x: number, z: number, q: SiteQ
       const r = readout(G, { x0: -1e9, z0: -1e9, x1: 1e9, z1: 1e9 }, x, z);
       if (r.footU < Infinity && r.footU < Math.max(ROCKFALL_MIN, r.faceU * ROCKFALL_PER_U)) return 'rockfall_zone';
     }
-    if (lipAt(G, x, z)) return 'drop_edge';
+    if (lipAt(G, x, z, dwelling ? 3 : 2)) return 'drop_edge';
   }
   if (sun) {
     const p = sunProblem(G, q.lat ?? 40, x, z);
