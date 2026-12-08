@@ -26,3 +26,11 @@ No new way to die. The worst single day costs 30 percent of the garden, and a ra
 
 ## Not built
 Storm preparation steps beyond the existing warnings, snow load on roofs, a barometer good, heat illness (no health effects were added on purpose), per-field watering.
+
+## Hook for other systems
+`skyToday(s)` in `sim/dailyWeather.ts` is the one reading of the day's sky (sunny, rainy, snowy, hot, warm, frost, high and low) and already folds in a storm that is on (a flood, a heat wave, a blizzard). Systems that ask "is it sunny or warm today" (drying, solar, the food PR's `sunnyToday` and `warmDay`) should call it instead of rolling their own; `weatherOn(s, day)` gives any day. The per-day cache is keyed on every input the day reads (seed, day, region climate numbers, the seasonal high with the slow-climate delta), so a clone, a reload or a climate change cannot see a stale day.
+
+## Ordering notes
+- Heat is counted once: in a runaway-heat disaster the existing wet-bulb rate (`sim/heatWork.ts`) applies and the new heat term stands down; cold, rain and mud still apply.
+- Dry-spell watering takes tank water in the weather step, never below the drinking reserve, so whatever the utilities step does later still finds the reserve there.
+- A frost cover takes a hay bale a bed, the same bales the herd eats; the button refuses when there is not a bale a bed, and the player decides.

@@ -12,7 +12,7 @@
 import { calendarOf, dayIndex, type GameState } from './state';
 import { mulberry32 } from './rng';
 import { regionFor } from './climate';
-import { dayPeakF, summerness } from './slowClimate';
+import { dayPeakF, slowActive, summerness } from './slowClimate';
 import { forecastLeadScale } from './forecastLoss';
 import type { Duty } from './daily';
 import { OUTDOOR_DUTIES } from './heatWork';
@@ -62,18 +62,19 @@ export function calOf(s: Pick<GameState, 'clock'>, day: number): { doy: number; 
   return { doy: (((days % 365) + 365) % 365) + 1, year: s.clock.startYear + Math.floor(days / 365) };
 }
 
-const dayCache = new WeakMap<object, Map<number, DayWeather>>();
+/** One cache for every state: keyed by all the inputs a day's weather reads (the seed, the day, the place's climate numbers and the day's seasonal high, which carries the slow-climate disasters), so a clone, a reload or a climate change can never see a stale day. */
+const dayCache = new Map<string, DayWeather & { mud?: boolean }>();
 
 /** The weather of a day (day index, as `dayIndex(clock.t)`). */
 export function weatherOn(s: GameState, day: number): DayWeather {
-  let m = dayCache.get(s);
-  if (!m) dayCache.set(s, m = new Map());
-  const hit = m.get(day);
-  if (hit) return hit;
   const { doy, year } = calOf(s, day);
   const R = regionFor(s.site);
+  const peak = dayPeakF(s, doy);
+  const key = `${s.seed}|${day}|${year}|${s.site.region}|${R.frost[0]},${R.frost[1]},${R.rainMm},${R.janLowF}|${peak.toFixed(2)}`;
+  const hit = dayCache.get(key);
+  if (hit) return hit;
   const wint = 1 - summerness(doy);
-  const highF = Math.round(dayPeakF(s, doy) + (7 + 6 * wint) * smooth(s.seed, day, 5, 21));
+  const highF = Math.round(peak + (7 + 6 * wint) * smooth(s.seed, day, 5, 21));
   const dry = clamp(1.15 - R.rainMm / 900, 0.1, 0.95);
   const lowBase = highF - (15 + 13 * dry);
   // frost: the nights of the cold half of the year; the real last and first are guaranteed frosts, the stretch before them mostly so
@@ -93,8 +94,8 @@ export function weatherOn(s: GameState, day: number): DayWeather {
   const wet = roll(s.seed, day, 6, 16) < pRain * (0.4 + 1.2 * wave);
   const rain = wet ? Math.round((0.3 + 1.2 * roll(s.seed, day, 7, 17) ** 1.6) * 10) / 10 : 0;
   const out: DayWeather = { highF, lowF: Math.min(lowF, highF - 4), rain, snow: rain > 0 && highF <= 34, frost };
-  if (m.size > 90) m.clear();
-  m.set(day, out);
+  if (dayCache.size > 400) dayCache.clear();
+  dayCache.set(key, out);
   return out;
 }
 
@@ -160,6 +161,11 @@ export function groundWet(s: GameState, day = dayIndex(s.clock.t)): number {
 /** Today the ground is mud: heavy rain just fell, or the thaw in cold country (three weeks before the last frost to a week after). */
 export function muddyDay(s: GameState, day = dayIndex(s.clock.t)): boolean {
   if (!weatherDepthOn(s)) return false;
+  const w = weatherOn(s, day) as DayWeather & { mud?: boolean };
+  if (w.mud !== undefined) return w.mud;
+  return (w.mud = muddyCompute(s, day));
+}
+function muddyCompute(s: GameState, day: number): boolean {
   const R = regionFor(s.site), { doy } = calOf(s, day);
   const thaw = R.cold >= 0.9 && doy >= R.frost[0] - 20 && doy <= R.frost[0] + 7 && !weatherOn(s, day).frost;
   return groundWet(s, day) >= 1.0 || (thaw && groundWet(s, day) >= 0.3);
@@ -181,8 +187,9 @@ export function weatherWork(s: GameState, duty: Duty, hour: number): WorkNow {
   const day = dayIndex(s.clock.t), w = weatherOn(s, day), t = airAt(w, hour);
   let rate = 1, why: string | null = null, worst = 0;
   const take = (cost: number, reason: string) => { rate *= 1 - cost; if (cost > worst) { worst = cost; why = reason; } };
-  if (t > 90) take(clamp((t - 90) * 0.02, 0, 0.3), 'the heat');
-  if (t < 15) take(clamp((15 - t) * 0.01, 0.15 * 0, 0.3), 'the cold');
+  // a runaway-heat disaster already slows outdoor work by wet-bulb (sim/heatWork.ts) and its delta is in today's high: count the heat once
+  if (t > 90 && !slowActive(s, 'runaway_heat')) take(clamp((t - 90) * 0.02, 0, 0.3), 'the heat');
+  if (t < 15) take(clamp((15 - t) * 0.01, 0, 0.3), 'the cold');
   if (w.rain > 0 && hour >= 6 && hour < 20) take(w.snow ? 0.1 : 0.15, w.snow ? 'the snow' : 'the rain');
   if (MUD_DUTIES.has(duty) && muddyDay(s, day)) take(0.1, 'the mud');
   return { rate: Math.max(WORK_FLOOR, rate), why };
@@ -208,4 +215,12 @@ export function sowHold(s: GameState, w0: number): boolean {
   if (!weatherDepthOn(s) || !s.weather?.lore) return false;
   const { doy } = calendarOf(s.clock), day = dayIndex(s.clock.t);
   return doy < w0 + 20 && (castFor(s, day, 0).frost || castFor(s, day, 1).frost);
+}
+
+/** The one reading of today's sky for other systems (docs/depth/weather.md "Hook"): food, solar, drying and the rest should read this and not roll their own. */
+export function skyToday(s: GameState, day = dayIndex(s.clock.t)): { sunny: boolean; rainy: boolean; snowy: boolean; hot: boolean; warm: boolean; frost: boolean; highF: number; lowF: number } {
+  const w = weatherOn(s, day), storm = s.weather?.active;
+  const stormy = !!storm && day >= storm.at && day <= storm.until && ['flood', 'flash_flood', 'hurricane_remnants', 'hail', 'derecho', 'tornado', 'windstorm', 'blizzard', 'ice_storm'].includes(storm.kind);
+  const heatWave = !!storm && storm.kind === 'heat_wave' && day >= storm.at && day <= storm.until;
+  return { sunny: w.rain === 0 && !stormy, rainy: w.rain > 0 || stormy, snowy: w.snow || (!!storm && (storm.kind === 'blizzard' || storm.kind === 'ice_storm') && stormy), hot: w.highF >= 90 || heatWave, warm: w.highF >= 70, frost: w.frost, highF: w.highF, lowF: w.lowF };
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { newGame, dayIndex, calendarOf, type GameState } from './state';
 import { CLASSIC } from './site';
 import { REGION_IDS, REGIONS } from './regions';
-import { castAccuracy, castFor, frostDates, muddyDay, weatherOn, weatherWork, weatherYieldK, sowHold, airAt, oddsWords } from './dailyWeather';
+import { skyToday, castAccuracy, castFor, frostDates, muddyDay, weatherOn, weatherWork, weatherYieldK, sowHold, airAt, oddsWords } from './dailyWeather';
 import { coverBeds, coverProblem, weatherDepthDay } from './weatherDepth';
 import { weatherOf } from './weatherThreats';
 import { plotsOf } from './crops';
@@ -152,5 +152,28 @@ describe('dry spells, mud and work', () => {
     expect(d).toBeLessThan(365);
     at(g, d); expect(muddyDay(g, d)).toBe(true);
     expect(dayIndex(g.clock.t)).toBe(d);
+  });
+});
+
+describe('the cache and the shared sky', () => {
+  it('a cloned state gives the same days, and a climate change gives fresh ones (no stale cache)', () => {
+    const a = mk('plains', 4), b = structuredClone(a);
+    for (let d = 0; d < 400; d += 11) expect(weatherOn(b, d)).toEqual(weatherOn(a, d));
+    const before = weatherOn(a, 190).highF;
+    a.disaster.kind = 'runaway_heat'; a.disaster.hitAt = 0; a.disaster.warnAt = 0;
+    const after = weatherOn(a, 190).highF;
+    const fresh = weatherOn(structuredClone(a), 190).highF;
+    expect(after).toBe(fresh);
+    expect(after).toBeGreaterThanOrEqual(before);
+  });
+  it('heat counts once in a runaway-heat disaster, and skyToday follows a storm', () => {
+    const g = mk('desert', 2);
+    g.disaster.kind = 'runaway_heat'; g.disaster.hitAt = 0; g.disaster.warnAt = 0;
+    let d = 0; for (let k = 0; k < 365; k++) if (weatherOn(g, k).highF > weatherOn(g, d).highF) d = k;
+    at(g, d);
+    expect(weatherWork(g, 'garden', 15).why).not.toBe('the heat');
+    g.weather = { active: { kind: 'flood', at: d, until: d + 1 }, last: -999 };
+    expect(skyToday(g).rainy).toBe(true);
+    expect(skyToday(g).sunny).toBe(false);
   });
 });
