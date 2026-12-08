@@ -822,7 +822,8 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     if (locked()) return 'Not now.';
     const g = structuredClone(get().game);
     const why = serviceGenerator(g);
-    if (!why) set({ game: g });
+    if (why) log(g, `Could not service the generator: ${why}`);
+    set({ game: g });
     return why;
   },
   toggleMark: (t, haulDist) => {
@@ -850,7 +851,8 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     if (locked()) return LOCKED_WHY;
     const g = structuredClone(get().game);
     const why = setFocus(g, id);
-    if (!why) set({ game: g });
+    if (why) log(g, `Could not service the generator: ${why}`);
+    set({ game: g });
     return why;
   },
   markTrees: (trees) => {
@@ -975,7 +977,8 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     if (locked()) return LOCKED_WHY;
     const g = structuredClone(get().game);
     const why = hireSeasonHelp(g);
-    if (!why) set({ game: g });
+    if (why) log(g, `Could not service the generator: ${why}`);
+    set({ game: g });
     return why;
   },
   buyFreight: () => { if (locked()) return LOCKED_WHY; const g = structuredClone(get().game); const why = buyFreight(g); if (!why) set({ game: g }); return why; },
@@ -1053,7 +1056,8 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     if (locked()) return LOCKED_WHY;
     const g = structuredClone(get().game);
     const why = replaceFried(g, id);
-    if (!why) set({ game: g });
+    if (why) log(g, `Could not service the generator: ${why}`);
+    set({ game: g });
     return why;
   },
   dismissCard: () => {
@@ -1101,7 +1105,8 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     if (locked()) return LOCKED_WHY;
     const g = structuredClone(get().game);
     const why = askRansom(g, pid);
-    if (!why) set({ game: g });
+    if (why) log(g, `Could not service the generator: ${why}`);
+    set({ game: g });
     return why;
   },
   giveUp: (pid) => {
@@ -1160,7 +1165,8 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
   daily: (op) => {
     const g = structuredClone(get().game);
     const why = op(g);
-    if (!why) set({ game: g });
+    if (why) log(g, `Could not service the generator: ${why}`);
+    set({ game: g });
     return why;
   },
   fxChoice: (choice) => {

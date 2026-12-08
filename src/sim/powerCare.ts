@@ -14,12 +14,12 @@ import { bestHand, bestLevel, practice } from './skills';
 import { lifeOf } from './shelf';
 import type { GameState } from './state';
 
-export interface GenCare { hours: number; /** The service warning was given for this stretch. */ warned?: boolean; /** Services done, repairs done (tallies). */ serviced?: number; repaired?: number }
+export interface GenCare { hours: number; /** Botched repair tries since the last good one (each retry rolls differently). */ tries?: number; /** The service warning was given for this stretch. */ warned?: boolean; /** Services done, repairs done (tallies). */ serviced?: number; repaired?: number }
 
 export const GEN = { SERVICE_AT: 80, FAIL_AT: 140, STALE_K: 1.4, SERVICE_KIT: 0.1, REPAIR_KIT: 0.5, MAX_P: 0.3, SERVICE_HOURS: 2, REPAIR_HOURS: 5, AUTO_LEVEL: 4, BOTCH_BELOW: 2, BOTCH_P: 0.3 } as const;
 
-/** The best hand with engines and wiring on the place (Electrical, or 70 percent of Mechanics). */
-export const handAt = (s: GameState): number => Math.max(bestLevel(s, 'electrical'), bestLevel(s, 'mechanic') * 0.7);
+/** The best hand with engines and wiring on the place: the higher of Electrical and Mechanics (the manual's thresholds read this). */
+export const handAt = (s: GameState): number => Math.max(bestLevel(s, 'electrical'), bestLevel(s, 'mechanic'));
 /** Seizure odds fall 7 percent a level above 3, never below 60 percent of the base. */
 export const faultK = (s: GameState): number => Math.max(0.6, 1 - 0.07 * Math.max(0, handAt(s) - 3));
 
@@ -40,7 +40,7 @@ export function seizeChance(s: GameState): number {
 export function careNote(s: GameState): string | null {
   const c = readCare(s);
   if (!s.structures.some(x => x.kind === 'generator_shed')) return null;
-  if (s.utilities.broken.some(id => s.structures.find(x => x.id === id)?.kind === 'generator_shed')) return 'The generator is seized: it needs a repair (half a hardware kit).';
+  if (s.utilities.broken.some(id => s.structures.find(x => x.id === id)?.kind === 'generator_shed')) return 'The generator is seized: select it in Projects and press Repair (half a hardware kit).';
   if (c.hours >= GEN.SERVICE_AT) return `The generator is overdue for a service (${Math.round(c.hours)} run hours): oil, filter and plug, a tenth of a hardware kit.${staleGas(s) ? ' Stale gas is making it worse.' : ''}`;
   return c.hours >= 20 ? `The generator has run ${Math.round(c.hours)} hours since its last service (due at ${GEN.SERVICE_AT}).` : null;
 }
@@ -67,10 +67,10 @@ export function repairGenerator(s: GameState, id: string): boolean {
   const p = bestHand(s, 'mechanic');
   if (p) practice(s, p.id, 'mechanic', GEN.REPAIR_HOURS);
   const day = Math.floor(s.clock.t), c = careOf(s);
-  const botch = handAt(s) < GEN.BOTCH_BELOW && ((Math.sin(day * 12.9898 + s.seed * 78.233 + (c.repaired ?? 0)) * 43758.5453) % 1 + 1) % 1 < GEN.BOTCH_P;
-  if (botch) { log(s, 'The first repair did not take (the crank pin was put in wrong). The parts are spent; try again, or let someone with Mechanics 2 do it.'); return false; }
+  const botch = handAt(s) < GEN.BOTCH_BELOW && ((Math.sin(day * 12.9898 + s.seed * 78.233 + (c.repaired ?? 0) + (c.tries ?? 0) * 17.31) * 43758.5453) % 1 + 1) % 1 < GEN.BOTCH_P;
+  if (botch) { log(s, 'The first repair did not take (the crank pin was put in wrong). The parts are spent; try again, or let someone with Mechanics 2 do it.'); c.tries = (c.tries ?? 0) + 1; return false; }
   u.broken = u.broken.filter(x => x !== id);
-  c.hours = 0; c.warned = false; c.repaired = (c.repaired ?? 0) + 1;
+  c.tries = 0; c.hours = 0; c.warned = false; c.repaired = (c.repaired ?? 0) + 1;
   log(s, 'The generator is repaired and runs again.');
   return true;
 }

@@ -73,6 +73,41 @@ describe('generator care', () => {
   });
 });
 
+describe('skill boundaries and retries', () => {
+  const withHand = (lv: number, skill: 'mechanic' | 'electrical' = 'mechanic') => { const g = game('standard', 0); g.people.forEach(p => { p.skills[skill as 'mechanic'] = 0; }); g.people[0].skills[skill as 'mechanic'] = lv; return g; };
+  it('Mechanics 2 or better never botches; under 2 can', () => {
+    for (const lv of [2, 3, 4, 5, 6]) for (let seed = 1; seed < 60; seed++) {
+      const g = withHand(lv); g.seed = seed; g.utilities.broken.push('gen');
+      expect(repairGenerator(g, 'gen')).toBe(true);
+    }
+    let bad = 0;
+    for (let seed = 1; seed < 60; seed++) { const g = withHand(1); g.seed = seed; g.utilities.broken.push('gen'); if (!repairGenerator(g, 'gen')) bad++; }
+    expect(bad).toBeGreaterThan(0);
+  });
+  it('auto-service needs level 4 in Mechanics or Electrical; 3 does not', () => {
+    for (const [lv, auto] of [[2, false], [3, false], [4, true], [5, true], [6, true]] as const) {
+      for (const sk of ['mechanic', 'electrical'] as const) {
+        const g = withHand(lv, sk); generatorDay(g, GEN.SERVICE_AT + 5, 0.5);
+        expect(careOf(g).hours === 0, `${sk} ${lv}`).toBe(auto);
+      }
+    }
+  });
+  it('seizure odds fall with skill above 3', () => {
+    const odds = [3, 4, 5, 6].map(lv => { const g = withHand(lv); careOf(g).hours = GEN.FAIL_AT + 90; return seizeChance(g); });
+    expect(odds[0]).toBeGreaterThan(odds[3]);
+  });
+  it('a novice retrying the same day rolls differently: not every retry botches', () => {
+    let recovered = 0;
+    for (let seed = 1; seed < 60; seed++) {
+      const g = withHand(0); g.seed = seed; g.utilities.broken.push('gen'); g.stock.hardware = 20;
+      let ok = false;
+      for (let i = 0; i < 12 && !ok; i++) ok = repairGenerator(g, 'gen');
+      if (ok) recovered++;
+    }
+    expect(recovered).toBe(59);
+  });
+});
+
 describe('energy ledger', () => {
   it('reports a winter gap when panels are small and the load large', () => {
     const g = game();
