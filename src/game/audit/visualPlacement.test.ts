@@ -24,7 +24,6 @@ const LOT_KINDS = ['ridge', 'hillside', 'bench', 'gorge', 'mesa', 'saddle', 'blu
  * fails as "no longer happens" and is deleted, so this list can only shrink.
  */
 const KNOWN_OPEN: readonly string[] = [
-  "mountain_west#5.1 mesa 20ac | structure stands on the road's cut or fill | timber_cabin s1",
   "appalachia#5.0 saddle 5ac | structure stands on the road's cut or fill | timber_cabin s1",
 ];
 const seenOpen = new Set<string>(), regionsRun = new Set<string>();
