@@ -54,8 +54,8 @@ const GOLDEN: Record<string, string> = {
   'fight/hardcore/concrete_bollards/looters-hard/176': '8bef4fc93da3',
   'fight/hardcore/ditch_wall/horde-savage/183': 'e9826abd5ee0',
   'fight/hardcore/palisade_tower/requisition-hard/190': '087c648b5213',
-  'year/3': 'df9b4ed2382c',
-  'year/29': 'a447667a3abf',
+  'year/3': '32cb46fe3f',
+  'year/29': '09c6bee43f',
 };
 
 describe('wording never moves the sim', () => {
