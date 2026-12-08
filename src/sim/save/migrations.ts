@@ -133,6 +133,8 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   139: s => ({ ...s, version: 140 }),
   // 140 to 141: optional GameState.hearth (household stories, sim/hearth.ts): absent means none; nothing to back-fill
   140: s => ({ ...s, version: 141 }),
+  // 141 to 142: optional medical.resist / resistDay and MedCase.warn / early / tried (Standard medicine depth, sim/medicalDepth.ts): absent means none; nothing to back-fill
+  141: s => ({ ...s, version: 142 }),
   97: s => ({ ...s, version: 98 }),
   // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
   95: s => ({ ...s, version: 96 }),
