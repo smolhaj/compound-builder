@@ -129,6 +129,8 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   137: s => ({ ...s, version: 138 }),
   // 138 to 139: optional utilities.gen (generator run hours since the last service, sim/powerCare.ts): absent means a freshly serviced generator; nothing to back-fill
   138: s => ({ ...s, version: 139 }),
+  // 139 to 140: optional weather.lore / frost / dry (sim/weatherDepth.ts, ordinary weather depth): absent means none yet; nothing to back-fill
+  139: s => ({ ...s, version: 140 }),
   97: s => ({ ...s, version: 98 }),
   // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
   95: s => ({ ...s, version: 96 }),

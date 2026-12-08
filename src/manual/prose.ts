@@ -448,6 +448,17 @@ The kitchen puts the day's glut by in jars, on screens, in crocks, in salt or in
 
 {{gen:kitchen-methods}}
 
+### Weather and the work (Standard difficulty)
+
+Every day has weather: a high, a low, rain in spells, and frost nights in spring and fall. The Season page of the Farm tab (Supplies drawer) shows today and a three-day outlook. You read the outlook from the folk signs, free and right about six times in ten for tomorrow, or from an emergency radio or a ham rig, right about nine in ten. A forecast says its own odds ("about 7 in 10") and is wrong exactly that often. The Season page also keeps the family's tally of how often the signs held: it improves the signs, up to about eight in ten over roughly 150 days. After a satellite loss the radio is no better than the signs.
+
+- **Frost.** The real last frost varies year to year, so a late one can come after the median date. The family sows only when no frost is in tonight's or tomorrow's outlook. A frost on young seedlings costs 12 percent of the field crop (up to 30). A frost on an uncovered garden costs 30 percent (up to 40); the first hard frost of fall takes 10 percent of what is still standing. The Cover the beds button (Season page) spends a bale of hay a bed for tonight and saves the garden.
+- **Dry spells.** After 14 days with no real rain in the growing season the garden is watered by hand from the tank, 40 gallons a bed a day, never below a drinking reserve of about nine gallons a head. A graywater system waters it free. Unwatered days cost the garden 1.2 percent each (up to 15) and the fields 0.6 percent (up to 12).
+- **Work in the weather.** Outdoor work slows above 90 F (by the hour, so the afternoon, not the dawn, up to 30 percent), below 15 F, in rain or snow (10 to 15 percent) and in mud for hauling, wood and building (10 percent). It never falls below 60 percent. Indoor duties are unaffected.
+- **Mud.** Heavy rain in the last three days, or the spring thaw in cold country, makes the drive mud. Without a gravel drive a delivery truck is a day late. A gravel drive ends it.
+
+Cozy and Hardcore do not use any of this.
+
 ### The table
 
 {{gen:dishes}}`,
