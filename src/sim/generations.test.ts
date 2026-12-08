@@ -50,7 +50,7 @@ describe('generations', () => {
         const el = add(g, 'old', { age: 82, elder: true, last: 'Q' });
         const kid = add(g, 'son', { age: 50, last: 'Q' }); kid.parents = [el.id];
         isolate(g, carer ? [el, kid] : [el]);
-        for (let d = 0; d < 400; d++) { g.clock.t += 1; generationsDay(g); }
+        for (let d = 0; d < 400; d++) { g.clock.t += 1; for (const x of g.personState) x.fatigue = 0; generationsDay(g); }
         falls += g.personState.find(x => x.id === 'old')!.needs.hurt.filter(h => h.what.startsWith('a fall')).length;
       }
       return falls;

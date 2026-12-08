@@ -4,25 +4,34 @@
 
 ## Contents
 
-1. Welcome: What the game is and how to use this manual
-2. Your first hour: A walkthrough from an empty lot to an operational compound
-3. The four pillars: Food, water, power and defense
-4. Reading the screen: The top bar, the bottom bar, the drawers and every key
-5. Where things are: An index of what lives in which panel
-6. Starting out: Modes, difficulty, regions and the money you begin with
-7. The Shop: Every good for sale, its unit, price and buying advice
-8. The build kit: Every building, wall and line with its cost
-9. Domes: The four enclosure tiers, air, plant, climate and bunker rooms
-10. Farm and kitchen: Crops, seed and soil, livestock, preserving and the table
-11. Family, skills and courses: Jobs, skills, courses
-12. The armory: Guns, calibers and the law
-13. Disasters and threats: Every disaster, the storms, and the yearly threats
-14. Raids: Gate cards, parleys, orders and the wave clock
-15. Guards, hiding and survival: Hired guards, insiders, stealth, the road post, lockdown, radiation, thirst and cold
-16. Neighbors and trade: Swap days, favors and debts, seasonal prices, relief and word of mouth
-17. The long game: Eras, family, and a world that stays broken
-18. Strategy tips: What experienced players do
-19. Glossary: Terms used in the game
+1. Children, elders and the old dog: What the little ones and the oldest hands need (Standard)
+2. Welcome: What the game is and how to use this manual
+3. Your first hour: A walkthrough from an empty lot to an operational compound
+4. The four pillars: Food, water, power and defense
+5. Reading the screen: The top bar, the bottom bar, the drawers and every key
+6. Where things are: An index of what lives in which panel
+7. Starting out: Modes, difficulty, regions and the money you begin with
+8. The Shop: Every good for sale, its unit, price and buying advice
+9. The build kit: Every building, wall and line with its cost
+10. Domes: The four enclosure tiers, air, plant, climate and bunker rooms
+11. Farm and kitchen: Crops, seed and soil, livestock, preserving and the table
+12. Family, skills and courses: Jobs, skills, courses
+13. The armory: Guns, calibers and the law
+14. Disasters and threats: Every disaster, the storms, and the yearly threats
+15. Raids: Gate cards, parleys, orders and the wave clock
+16. Guards, hiding and survival: Hired guards, insiders, stealth, the road post, lockdown, radiation, thirst and cold
+17. Neighbors and trade: Swap days, favors and debts, seasonal prices, relief and word of mouth
+18. The long game: Eras, family, and a world that stays broken
+19. Strategy tips: What experienced players do
+20. Glossary: Terms used in the game
+
+## Children, elders and the old dog
+
+On Standard, the youngest and the oldest on the place have a daily life of their own. None of it kills anyone outright; it spends an adult's evening or a few points of rest, and the log tells you what helps.
+
+**Children (5 to 15)** have a chore that fits their age and, from 8, it slowly builds gardening or animal skill. Their games echo what they saw lately: a fight, a death, the season. A child under 13 who was badly shaken (a raid, a death seen, a storm) picks up a named **fear**. It shows as an italic line in their Family row. A grown-up or an elder sitting with them in the evening (about an hour of the sitter's rest) ends it in about two weeks, a grandparent fastest. Alone it takes about two months and adds a little strain every day. Someone who is already strained or worn out will not be sent.
+
+**Elders (68 and up)**: the eyes begin to go somewhere between 68 and 77. Falls become possible and get likelier with age. Someone near them (a partner, a child or a grandchild of 14 or more, rested and steady) cuts the risk to a quarter and costs about an hour of their day. With nobody near, the log warns once a month. A fall is an ordinary small wound, a bad one when the elder is very frail, so the medical rules apply. Elders also pass on what they know best: a grandchild who follows them around gains that skill. When an elder dies the log says whether anyone was near and, if nobody else here had the skill, what went with them. Children who were close take it hard. An old dog's death is marked too, by the child who was closest to it.
 
 ## Welcome
 
