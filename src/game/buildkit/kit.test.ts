@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
 import { CELL, footprint, placementProblem, rotQ, snapCenter, TIMBER_CABIN, type SiteQuery } from './kit';
 
 const flat: SiteQuery = { height: () => 0, owned: (x, z) => x >= 0 && z >= 0 && x <= 67 && z <= 67, water: () => false };
@@ -44,7 +45,6 @@ describe('build kit', () => {
 
 describe('Parts.finish shares identical geometry only within one layer', () => {
   it('same layer shares, different layers keep their own draw range', async () => {
-    const THREE = await import('three');
     const { Parts } = await import('./shell');
     const p = new Parts(1);
     const box = () => new THREE.BoxGeometry(1, 1, 1);
