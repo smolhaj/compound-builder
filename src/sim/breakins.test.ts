@@ -13,6 +13,15 @@ const withGun = (g: GameState, model = 'glock_19') => {
   g.armory.guns.push({ id: `g${g.nextId++}`, model, condition: 1, fired: 0, where: 'house', carrier: g.people[0].id });
   g.armory.ammo['9mm'] = 200;
 };
+/** Roll `days` days of peace. The rate is read once and again only after a break-in (the only thing that can change it), not 1.1 million times. */
+function sweep(g: GameState, days: number): void {
+  let rate = breakInRate(g);
+  for (let d = 0; d < days; d++) {
+    const before = g.breakins!.count;
+    breakInDay(g, d, rate);
+    if (g.breakins!.count !== before) rate = breakInRate(g);
+  }
+}
 const night = (g: GameState) => { g.clock.t = Math.floor(g.clock.t) + 0.85; };   // 02:24
 
 describe('peacetime break-ins', () => {
@@ -23,7 +32,7 @@ describe('peacetime break-ins', () => {
     expect(1 / perYear).toBeGreaterThan(40);
     expect(1 / perYear).toBeLessThan(60);
     // the daily roll agrees over a long run
-    for (let d = 0; d < 365 * 3000; d++) breakInDay(g, d);
+    sweep(g, 365 * 3000);
     expect(g.breakins!.count / 3000).toBeGreaterThan(perYear * 0.75);
     expect(g.breakins!.count / 3000).toBeLessThan(perYear * 1.3);
     // everything showing, everyone knowing, close to town, no dog
@@ -41,7 +50,7 @@ describe('peacetime break-ins', () => {
     for (let seed = 1; seed <= 100; seed++) {
       const g = g0(seed);
       for (let i = 0; i < 12; i++) g.orders.push({ id: `o${i}`, lines: [], cost: 500, placedAt: 0, dueAt: 0, status: 'delivered' });
-      for (let d = 0; d < 3650; d++) breakInDay(g, d);
+      sweep(g, 3650);
       if (!g.breakins!.count) none++;
     }
     expect(none).toBeGreaterThan(70);
