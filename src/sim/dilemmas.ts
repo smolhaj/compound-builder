@@ -178,7 +178,7 @@ const DEFS: Def[] = [
         odds: () => ({ p: 0.7, good: 'they make the next place.', bad: 'a neighbor finds them in a culvert.' }),
         apply: (s, _c, r, out) => {
           take(s, 'canned', 2); humanity(s, 1);
-          if (r() >= 0.3) { out.death = true; later(s, { day: dayIndex(s.clock.t) + 3, kind: 'found_dead' }); }
+          if (r() < 0.3) { out.death = true; later(s, { day: dayIndex(s.clock.t) + 3, kind: 'found_dead' }); }
           return ['They went back down the drive in the dark.'];
         },
       },
