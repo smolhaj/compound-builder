@@ -3,6 +3,8 @@
  * and the rest (numbers, flags, ids, event kinds and their order, the count of lines) is hashed. The hashes below were recorded on the code BEFORE the
  * dialogue pass; they must stay equal. Wording is free to change; draws from the sim's random streams are not.
  *
+ * What each hash covers. `fight/...`: the whole planned fight (`planBattle`: units, every event kind, time, number and flag, the raid facts) and, after `applyBattle`, the stock numbers, the head count and the count of log lines it returned, all with strings blanked. `year/...`: only the clock, the head count, each person's age and whether each is alive after 21 days; no stock, no log length, so an unrelated change that adds a daily log line or tunes an economy number does not trip it (a change that moves who lives or dies does, and then the cause should be looked at).
+ *
  * To re-record (only when a rule change, not wording, moves them): `RECORD_DIALOGUE=1 npx vitest run src/sim/dialogueDeterminism.test.ts`.
  */
 import { describe, expect, it } from 'vitest';
@@ -76,7 +78,7 @@ describe('wording never moves the sim', () => {
     for (const seed of [3, 29]) {
       const g = newGame(seed, 105, 2027, { mode: 'scenario', peace: 'short', kind: 'grid_down', difficulty: seed % 2 ? 'standard' : 'hardcore' });
       for (let d = 0; d < 21; d++) step(g, 1);
-      got[`year/${seed}`] = hash(g);
+      got[`year/${seed}`] = hash({ t: g.clock.t, n: g.people.length, ages: g.people.map(p => p.age), alive: g.personState.map(ps => ps.needs.died == null) });
     }
     if (RECORD) {
       throw new Error('GOLDEN=' + JSON.stringify(got));

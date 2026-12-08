@@ -639,7 +639,7 @@ export function breakInScene(s: GameState, e: Pick<Encounter, 'size'>, stance: S
     say(3, 'Lights on! I\'m on the phone with the sheriff!');
     say(4.6, 'What? Who said that?', 'r0');
     say(5.4, 'Upstairs. He said sheriff.', n > 1 ? 'r1' : 'r0');
-    say(6.4, 'Go, go. Out!', 'r0');
+    say(6.4, 'Shit. Go, go. Out!', 'r0');
   } else {
     say(5, 'Quiet. Kitchen first. Look for guns.', 'r0');
     say(18, 'Laptop. Tools in the shop. Come on.', 'r0');

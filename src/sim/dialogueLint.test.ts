@@ -1,11 +1,12 @@
 /**
  * Dialogue lint (docs/dialogue/STYLE.md): the lines the game speaks or narrates in raids, cutscenes, aftermath, parleys, scouts and the felt layer
- * hold no cliche, no strong profanity and no announcement of what the picture shows; no pool lists a line twice.
+ * hold no cliche and no announcement of what the picture shows; no pool lists a line twice.
  * Add a phrase to BANNED when a new cliche turns up in a frame.
  */
 import { describe, expect, it } from 'vitest';
 import ts from 'typescript';
 import { planSiege, sceneCaption } from './siege';
+import { LINES } from './raidDialogue';
 
 const RAW = import.meta.glob<string>('/src/sim/*.ts', { query: '?raw', import: 'default', eager: true });
 const source = (f: string): string => RAW[`/src/sim/${f}`] ?? '';
@@ -28,8 +29,6 @@ export const BANNED: ReadonlyArray<[RegExp, string]> = [
   [/\bin good order\b/i, 'stock narration'],
   [/\bgood run\b/i, 'stock last words'],
   [/\bslide(?:s)? back into\b/i, 'cliche'],
-  [/\bfuck|\bshit\b|\bson of a bitch\b|\bjesus\b|\bchrist\b|\bholy\b/i, 'profanity beyond mild'],
-  [/\bgoddamn/i, 'profanity beyond mild'],
   [/Something(?:'|’)s on fire/i, 'announces what the picture shows'],
   [/\bDamn dogs\b/i, 'stock quip'],
   [/\bthey are not here to fight\b/i, 'explains the scene'],
@@ -54,6 +53,16 @@ describe('dialogue lint', () => {
   it('no banned phrase in any spoken or narrated line', () => {
     const bad: string[] = [];
     for (const f of FILES) for (const s of strings(f)) for (const [re, why] of BANNED) if (re.test(s.text)) bad.push(`${f}:${s.line} (${why}) ${s.text}`);
+    expect(bad).toEqual([]);
+  });
+
+  it('swearing is allowed but sparing: no pool of five or more lines is mostly swearing', () => {
+    const swear = /\b(?:fuck\w*|shit\w*|goddamn\w*|damn\w*|hell|son of a bitch|jesus)\b/i, bad: string[] = [];
+    for (const role of ['raider', 'defender'] as const) for (const [ctx, pool] of Object.entries(LINES[role])) for (const [key, lines] of Object.entries(pool ?? {})) {
+      if (!lines || lines.length < 5) continue;
+      const n = lines.filter(l => swear.test(l)).length;
+      if (n / lines.length > 0.4) bad.push(`${role}/${ctx}/${key}: ${n} of ${lines.length}`);
+    }
     expect(bad).toEqual([]);
   });
 

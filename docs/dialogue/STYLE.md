@@ -20,7 +20,7 @@ Owner rule: what people say and what the game narrates in raids, cutscenes, afte
   - Raiders: by crew temper and style (a disciplined crew is terse and uses first names or numbers; a crowd is loud and vague; families plead; opportunists are casual and quick).
   - Guards: professional, short.
 - Not every line is a quip. Humor only when that character would, and then dry and rare.
-- Profanity: mild only ("damn", "hell"). No f-word, no "son of a bitch", no "Jesus Christ".
+- Profanity (owner decision, 2026-12-08): real swearing is allowed. Stressed adults swear the way people do, but sparingly and varied: not every line, not the same word in every line of a pool (`dialogueLint.test.ts` caps swearing at 40 percent of any pool of five or more). Match the speaker: never a child, rarely a kind or devout person, an elder prays or goes blunt, a disciplined crew swears coldly and seldom. Words stay written in full, never masked (DECISIONS 2026-11-19).
 - No stock phrases from films: "I had a good run", "it's quiet, too quiet", "we're not so different", "you'll pay for this", "this ends now", "over my dead body".
 - No clipped over-repetition ("Not again. Not again.") unless the repeat is the point (a last word, a stunned mind). At most one repeated pair per pool.
 
@@ -37,8 +37,8 @@ Owner rule: what people say and what the game narrates in raids, cutscenes, afte
 - US spelling and U.S. units. Contractions in speech (`contract()` handles the common ones).
 
 ## Selection must not touch the sim
-- Wording is chosen with a seeded generator that belongs to the text (`LineDirector`, `mulberry32(seed * k)` inside the caption functions), never the sim's random stream. In `battle.ts` the `pick(...)` pools draw the same number of random values whatever their length, and the pass keeps every pool's length, so what happens is identical. `src/sim/dialogueDeterminism.test.ts` proves it: fights and three months of play for several seeds are hashed with every string blanked, against hashes recorded before this pass.
+- Wording is chosen with a seeded generator that belongs to the text (`LineDirector`, `mulberry32(seed * k)` inside the caption functions), never the sim's random stream. In `battle.ts` the `pick(...)` pools draw the same number of random values whatever their length, and the pass keeps the length of every `battle.ts` pool. Caption pools in `siege.ts` and `raiderKinds.ts` did grow (to at least three lines); they are chosen by text-only generators that never touch the sim, so growing them cannot move an outcome. `src/sim/dialogueDeterminism.test.ts` proves it: ten planned fights are hashed whole with every string blanked, and two stepped games are hashed on a few numeric fields (see the test header), against values recorded on the code before this pass.
 
 ## Checks
-- `src/sim/dialogueLint.test.ts` holds the banned-phrase list (cliches, over-strong profanity, announcements) and fails when a pool line, caption, story line or last word contains one, when a pool repeats a line, or when a staged scene repeats a spoken line.
+- `src/sim/dialogueLint.test.ts` holds the banned-phrase list (cliches, purple adjectives, announcements), a cap on swearing per pool and fails when a pool line, caption, story line or last word contains one, when a pool repeats a line, or when a staged scene repeats a spoken line.
 - `docs/dialogue/AUDIT.md` lists each line changed (id, before, problem, after).

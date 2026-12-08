@@ -122,7 +122,7 @@ export const DOME_LINES: Record<'raider' | 'defender', Partial<Record<DomeCtx, V
     dome_heavy_tank: {
       any: ['That should have gone through.', 'That was a tank round.', 'Not a crack. Not one.', 'Say again? Where is the hole?', 'Load another. Load another one.', 'Gun is fine. We hit it. We hit it.'],
       leader: ['Again.', 'Same point. Fire.'],
-      hard: ['What is that thing made of?'],
+      hard: ['What the fuck is that thing made of?'],
       young: ['It did not even shake.'],
     },
     dome_heavy_mg: {
@@ -133,7 +133,7 @@ export const DOME_LINES: Record<'raider' | 'defender', Partial<Record<DomeCtx, V
     dome_heavy_mortar: {
       any: ['That landed right on it.', 'Was that short? That was not short.', 'Dust. That is all we got.', 'Again. Walk it up.', 'Right on the base. Nothing.'],
       leader: ['Adjust. One more.'],
-      hard: ['That was dead on.'],
+      hard: ['Shit. That was dead on.'],
     },
     dome_heavy_thermite: {
       any: ['It has been burning a full minute.', 'Look at the metal. It is cold.', 'Nothing under it. Nothing.', 'Hot on top and cold underneath.', 'Burned the whole canister. Not a mark.'],
@@ -142,7 +142,7 @@ export const DOME_LINES: Record<'raider' | 'defender', Partial<Record<DomeCtx, V
     dome_heavy_charge: {
       any: ['Charge went. The gate did not move.', 'That was the whole breaching charge.', 'Not even scratched.', 'Gate is still shut. Still shut.', 'Dust off the gate. That is all.'],
       leader: ['That was our best charge.'],
-      hard: ['Damn gate.'],
+      hard: ['Goddamn gate.'],
     },
     dome_heavy_vbied: {
       any: ['Where is the damage?', 'There is not a mark on it.', 'That was a ton of explosive.', 'Look at it. Not one mark.', 'It is all still there. All of it.'],
@@ -171,8 +171,8 @@ export const DOME_LINES: Record<'raider' | 'defender', Partial<Record<DomeCtx, V
       young: ['Can we go home?'],
     },
     dome_curse: {
-      any: ['Forget this thing.', 'Damn thing.', 'Damn thing. Open up.', 'It is not even scratched.', 'What is this thing?'],
-      hard: ['Forget it. Forget this.'],
+      any: ['Fuck this thing.', 'Damn thing.', 'Goddamn thing. Open up.', 'Shit. It is not even scratched.', 'What the fuck is this thing?'],
+      hard: ['Fuck. Fuck this.'],
     },
   },
   defender: {
@@ -222,8 +222,8 @@ export const DOME_LINES: Record<'raider' | 'defender', Partial<Record<DomeCtx, V
     dome_taunt: {
       any: ['Go home. You are not getting in.', 'Leave now.', 'It is not opening. Give it up.', 'Go on. Walk away.'],
       kid: ['Go away!', 'You cannot come in!', 'Leave us alone!'],
-      civ: ['Go home! You are not getting in. Leave now.', 'There is nothing for you here. Go on.', 'Give it up, damn it. Go home.', 'Get the hell off our land.', 'Go home. You are not getting in.', 'Go home. It is not opening.', 'We told you. Leave.'],
-      vet: ['Back off. It is not opening.', 'You are wasting your time. Go home.', 'Go home. We are not coming out.', 'Last warning. Walk away.'],
+      civ: ['Go home! You are not getting in. Leave now.', 'There is nothing for you here. Go to hell.', 'Give it up, damn it. Go home.', 'Get the hell off our land.', 'Fuck off. You are not getting in.', 'Fuck off. It is not opening, so fuck off.', 'We told you. Leave.'],
+      vet: ['Back off. It is not opening.', 'You are wasting your time. Go home.', 'Fuck off. We are not coming out.', 'Last warning. Walk away.'],
       elder: ['Go home, friends. It will not open.', 'Please. Go home.'],
     },
   },
