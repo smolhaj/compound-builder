@@ -185,6 +185,12 @@ Power runs the pump, the freezer, the lights and the dome's climate. You build s
 
 Two units come up. **kW** is how fast power is made or used at one moment (a 5 kW turbine, a 1 kW pump). **kWh** is an amount, like gallons in a tank: a 20 kWh battery runs a 1 kW load for twenty hours. The power chip shows kW; batteries and daily totals are in kWh.
 
+**Generator care** (Standard difficulty). A generator wears with the hours it runs, and gas past its shelf life wears it faster. Past about 80 run hours since the last service it runs rough and the oil goes dark: the Power section says so, with a **Service it** button (a tenth of a hardware kit and a couple of hours of a mechanic's practice). Someone with Electrical or Mechanics 4 or better does it on their own when it falls due, if a kit is on the shelf. Ignore it past about 140 hours and a running day can seize the engine; a seized generator makes nothing until it is repaired (half a hardware kit, in Projects). A hand with Electrical or Mechanics 2 gets the repair right; below that it can fail and spend the parts (a retry rolls fresh). A hand above level 3 in either also lowers the odds of a seizure. Cozy and Hardcore do not use this.
+
+**The energy ledger.** The Power section sizes a winter day for you: the panels' output at the December sun with a gray-day haircut, against what the place used yesterday, then how many days the batteries and the fuel on hand would cover the gap. Read it in summer, before the first December, and add panels, batteries or fuel while it is cheap.
+
+**Mending tools.** A tool that wears below a quarter of its condition gets a loose-handle warning before it gives out; mend it then. Every mend is an hour of mechanic practice (a better mechanic already mends a tool to a higher condition).
+
 ### Heat and firewood
 
 <!-- need: the firewood is low | we are running out of wood | the stove went out | the house is cold at night -->
@@ -442,6 +448,17 @@ The kitchen puts the day's glut by in jars, on screens, in crocks, in salt or in
 
 {{gen:kitchen-methods}}
 
+### Weather and the work (Standard difficulty)
+
+Every day has weather: a high, a low, rain in spells, and frost nights in spring and fall. The Season page of the Farm tab (Supplies drawer) shows today and a three-day outlook. You read the outlook from the folk signs, free and right about six times in ten for tomorrow, or from an emergency radio or a ham rig, right about nine in ten. A forecast says its own odds ("about 7 in 10") and is wrong exactly that often. The Season page also keeps the family's tally of how often the signs held: it improves the signs, up to about eight in ten over roughly 150 days. After a satellite loss the radio is no better than the signs.
+
+- **Frost.** The real last frost varies year to year, so a late one can come after the median date. The family sows only when no frost is in tonight's or tomorrow's outlook. A frost on young seedlings costs 12 percent of the field crop (up to 30). A frost on an uncovered garden costs 30 percent (up to 40); the first hard frost of fall takes 10 percent of what is still standing. The Cover the beds button (Season page) spends a bale of hay a bed for tonight and saves the garden.
+- **Dry spells.** After 14 days with no real rain in the growing season the garden is watered by hand from the tank, 40 gallons a bed a day, never below a drinking reserve of about nine gallons a head. A graywater system waters it free. Unwatered days cost the garden 1.2 percent each (up to 15) and the fields 0.6 percent (up to 12).
+- **Work in the weather.** Outdoor work slows above 90 F (by the hour, so the afternoon, not the dawn, up to 30 percent), below 15 F, in rain or snow (10 to 15 percent) and in mud for hauling, wood and building (10 percent). It never falls below 60 percent. Indoor duties are unaffected.
+- **Mud.** Heavy rain in the last three days, or the spring thaw in cold country, makes the drive mud. Without a gravel drive a delivery truck is a day late. A gravel drive ends it.
+
+Cozy and Hardcore do not use any of this.
+
 ### The table
 
 {{gen:dishes}}`,
@@ -459,6 +476,17 @@ People who share work hours become friends, rivals or, at the teaching duty, men
 To keep someone on a job, pin them: the Schedule tab's duty menu, or the "pinned" button under their name in the Family drawer, which hands them back to the planner. The planner honors a pin first whenever there is work of that duty.
 
 Birthdays get a line of their own at 1, 6, 12, 18, 40 and 65 (the 18th is the coming-of-age line); every other birthday is folded into one "This year's birthdays" line late in December. Parties still lift morale.
+
+### Habits and household stories
+
+Each person also has one small **habit** (about one in five have none), shown in italics under their traits: a **tinkerer** learns mechanics and electrical work about 25 percent faster, a **bookworm** learns about 20 percent faster while the shelf has a manual or a medical book, a **storyteller** lifts everyone else's mood a little, and someone who **likes quiet** needs an afternoon to themselves and finds a house of eight or more wearing.
+
+Some things happen on their own, and each costs hours or rest rather than punishing:
+
+- **Only one hand.** When a single person is the household's only hand (level 3 or better) at doctoring, mechanics, the garden, hunting, the kitchen, wiring, the animals or building, and that person is laid up or past sixty, the log says so. The Mentor duty leans toward passing that skill on, so put a youth beside them before it matters.
+- **Sitting up.** After a fight or a shock, a rested person who is close to the shaken one (a partner or parent first, then a friend) sits up with them. Their trauma and strain ease a little faster and the pair grow closer; the sitter loses about two hours of sleep and never sits more than three nights running, or while strained, tired or breaking.
+- **The first anniversary.** A year after a death the people who were close have a quiet day. A family that never held a gathering for them feels it more.
+- **A talk at the table.** When two people are at odds, anyone at home who is good at the hard talks (leadership plus bargaining of 4 or more) sits them down. It takes about three hours of everyone's evening and clears most of it. If nobody can, the log says so, and training leadership or bargaining changes that.
 
 ### Who is good at what, and the first weeks
 
@@ -531,6 +559,17 @@ Four finished buildings give their full effect only with a trained hand on the p
 ### Trips to town
 
 A county truck brings a big order to the road for the $75 delivery fee. When the truck will not come, somebody goes: if the delivery service has thinned in the collapse, if the order is under $100 of goods and a truck with fuel is at hand, or if you tick "I will fetch it myself" in the Shop. A fetched order has no delivery fee. It costs the family's time (the drive, the counter, loading; a round trip on foot is about three miles an hour), fuel from the tank or the cans, a little wear on the truck, and the usual road risk: a breakdown or a deer can cost a day. The Shop shows what the trip will cost before you order. Orders placed before the run leaves ride the same run and add only a few minutes of handling. The hours come out of the work the family would otherwise do. Orders placed by a caretaker or steward under standing orders are not family trips: their service fee covers the errand.
+
+### Wounds, infection and medicine
+
+The Family tab's Medical section shows who tends the sick, what the sick need and every case with its stage. On Standard the rules below apply; Cozy and Hardcore keep the older, simpler ones.
+
+- **First-aid kit.** A household of four or fewer starts with a wound kit (five dressings) and one course of antibiotics, so the first bad wound is not a death sentence. Larger households buy their own in the Shop.
+- **A wound goes red first.** Before a wound or burn turns septic it is red, warm and tender for a day. That is your warning: a dressing from the kit (or boiled cloth in a practiced hand, Medicine 3) turns it back, and a medic's skill raises the odds. With no dressings left, or nobody to dress it, it sets in the next day and needs antibiotics.
+- **Finish the course.** A course is seven days. The patient feels better by about day 3. With a hand of Medicine 2 or a medical book on the place they are kept on it to the end and are cured. Without, they stop early and the infection comes back about half the time, which costs a second course.
+- **Resistance.** A course stopped early, or spent on a mild case under the "everything" setting, makes the household's courses work 12 percent less well for each point (down to half), and a point fades every four months. The Medical section says so. Keep "serious cases" on unless you have plenty.
+- **The medic's day.** One medic fully tends three cases a day, one more for every two levels of Medicine, two more with a medical bay, and one for each other adult on their feet (up to three). The worst-off are seen first. The rest are marked "waiting its turn", heal slowly and may go red. After a raid a second trained hand, or a clinic, matters.
+- **A toothache is a clock.** On the third day the log says it will turn to an abscess. A dental kit in the hands of anyone with a little Medicine, or Medicine 3 with pliers, pulls it early (about two times in three); a failed pull makes it worse. Left alone it is an abscess on day 7.
 
 ### Courses
 
