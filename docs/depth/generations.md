@@ -1,6 +1,6 @@
 # Depth: children, elders and the old dog
 
-Hard but learnable, Standard only (Cozy and Hardcore never run it). Nothing here kills: it spends hours and rest, and the log says what to do about it. One pure module, `sim/generations.ts`, one optional state field `GameState.generations` (made lazily, save v138, pass-through migration), run once a day after the lineage pass.
+Hard but learnable, Standard only (Cozy and Hardcore never run it). Nothing here kills: it spends hours and rest, and the log says what to do about it. One pure module, `sim/generations.ts`, one optional state field `GameState.generations` (made lazily, save v139, pass-through migration), run once a day after the lineage pass.
 
 ## What exists
 Per-person strain, trauma and grief (`mind.ts`, `grief.ts`), bonds, mentoring, schooling (PR #615), habits and household stories (PR #602, `hearth.ts`: sitting up, anniversaries, table talk, who knows what). Dogs are full pets with care duties, bonds, aging and grief (`pets.ts`). Elders exist as a flag (`elder`, from 67) with a retirement, an old-age death chance (`lineage.ts`) and a funeral. There are no cats.

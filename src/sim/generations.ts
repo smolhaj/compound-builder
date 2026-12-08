@@ -1,6 +1,6 @@
 /**
  * Generations (depth: children, elders and the old dog; docs/depth/generations.md). Once a day, Standard only, after the
- * lineage pass. Pure; optional state `GameState.generations` (made lazily, save v138). Four small things that spend an
+ * lineage pass. Pure; optional state `GameState.generations` (made lazily, save v139). Four small things that spend an
  * adult's evening or a few points of rest and never take a life:
  *
  *  Little hands   kids 5 to 15 have a chore fitted to their age and a game that echoes what they saw (a fight, a death,
