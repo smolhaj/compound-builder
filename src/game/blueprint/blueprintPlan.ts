@@ -4,7 +4,9 @@
  * Pure: it reads the game and builds data; game/blueprint/BlueprintOverlay.ts draws it. Nothing here is saved.
  */
 import { KIT, footprint } from '../buildkit/kit';
-import { PERIMETER, runFinished, wallLength, type Pt } from '../../sim/perimeter';
+import { PERIMETER, needsMeans, runFinished, wallLength, type Pt } from '../../sim/perimeter';
+import { hasGateMotor, hasIntercom, hasSallyGate } from '../../sim/gateSecurity';
+import { hasGateHouse } from '../../sim/richSinks';
 import { TOWERS, isTower } from '../../sim/towers';
 import { yardRings } from '../../sim/compounds';
 import { isFinished } from '../../sim/construction';
@@ -97,6 +99,25 @@ function topWords(s: GameState, r: { id: string; razor?: boolean; electric?: boo
   return bits.length ? ` · ${bits.join(' and ')} on top` : '';
 }
 
+/** What stands on the drive's gate, in words for its label (sim/gateSecurity.ts, sim/richSinks.ts): the kit the drawing shows there. */
+export function gateKitWords(s: GameState): string[] {
+  const bits: string[] = [];
+  if (hasSallyGate(s)) bits.push('double gate');
+  if (hasIntercom(s)) bits.push('intercom and camera');
+  if (hasGateMotor(s)) bits.push('caged motor');
+  if (hasGateHouse(s)) bits.push('gate house');
+  return bits;
+}
+
+/** What a tower is, in a line: its type, how much farther it sees, and what it carries. */
+export function towerWords(st: { kind: string; high?: number }): string {
+  const t = TOWERS[st.kind as keyof typeof TOWERS];
+  const bits = [t.name.toLowerCase(), `sees ${lengthText(Math.round(t.viewR * 6))} farther`];
+  if (t.turret) bits.push('automated turret'); else if (t.mount) bits.push('mounted gun'); else if (t.flood) bits.push('floodlights');
+  if ((st.high ?? 0) > 0.1) bits.push('high ground');
+  return bits.join(' · ');
+}
+
 export function blueprintPlan(s: GameState): BlueprintPlan {
   const marks: BpMark[] = [], outlines: BpOutline[] = [];
   let towerNo = 0;
@@ -110,7 +131,7 @@ export function blueprintPlan(s: GameState): BlueprintPlan {
     if (isTower(st.kind)) {
       const t = TOWERS[st.kind];
       towerNo++;
-      marks.push({ id: st.id, cat: 'tower', x: st.x, z: st.z, label: `Tower ${towerNo}`, sub: isFinished(st) ? `${t.name.toLowerCase()}${(st.high ?? 0) > 0.1 ? ' · high ground' : ''}` : 'being built', prio: PRIO.tower, lift: 2.2 });
+      marks.push({ id: st.id, cat: 'tower', x: st.x, z: st.z, label: `Tower ${towerNo}`, sub: isFinished(st) ? towerWords(st) : 'being built', prio: PRIO.tower, lift: 2.2 });
       continue;
     }
     const cat = CAT_OF[def.category] ?? 'work';
@@ -124,7 +145,8 @@ export function blueprintPlan(s: GameState): BlueprintPlan {
   // rings, gates, tunnels, bridges, long walls
   const rings = yardRings(s).sort((a, b) => area(b.pts) - area(a.pts));
   const ringIds = new Map(rings.map((r, i) => [r.id, i + 1]));
-  let gates = 0;
+  let gates = 0, kitShown = false;
+  const kit = gateKitWords(s);
   // which ring's gate checks visitors (sim/gateVetting.ts: the outer gate, the inner one, both or neither)
   const vetting = gatesUsed(s, s.gate.vet ?? 'none');
   for (const r of s.perimeter) {
@@ -154,13 +176,16 @@ export function blueprintPlan(s: GameState): BlueprintPlan {
     } else if (d.blocks.people >= 0.3) {
       outlines.push({ id: r.id, cat: 'wall', pts: r.pts, closed: false });
       const mid = along(r.pts, wallLength(r) / 2);
-      marks.push({ id: r.id, cat: 'wall', x: mid[0], z: mid[1], label: d.name, sub: fin ? undefined : 'being built', prio: PRIO.wall, lift: 0.9 });
+      marks.push({ id: r.id, cat: 'wall', x: mid[0], z: mid[1], label: d.name, sub: fin ? `stops ${Math.round(d.blocks.people * 100)}% of a crew${needsMeans(r.kind) ? ' · a ladder or charge to get over' : ''}${topWords(s, r)}` : 'being built', prio: PRIO.wall, lift: 0.9 });
     }
     if (fin) for (const [i, g] of r.gates.entries()) {
       const p = along(r.pts, g.at);
       gates++;
       const checks = !g.sally && ringNo !== undefined && ((ringNo === 1 && vetting.includes('outer')) || (ringNo === rings.length && rings.length >= 2 && vetting.includes('inner')));
-      marks.push({ id: `${r.id}:g${i}`, cat: 'gate', x: p[0], z: p[1], label: g.sally ? 'Sally port' : g.garage ? 'Gate garage' : 'Gate', sub: g.sally ? `defenders counterattack from here · ${lengthText(Math.round(SALLY.W * 6 * 10) / 10)}` : `${lengthText(g.w * 6)} wide${checks ? ' · visitors checked here' : ''}`, prio: PRIO.gate, lift: 1.1 });
+      // the drive's kit (double gate, intercom, motor, gate house) is drawn on the first way in: say so on that gate
+      const kitHere = !g.sally && !g.garage && !kitShown && kit.length > 0;
+      if (kitHere) kitShown = true;
+      marks.push({ id: `${r.id}:g${i}`, cat: 'gate', x: p[0], z: p[1], label: g.sally ? 'Sally port' : g.garage ? 'Gate garage' : 'Gate', sub: g.sally ? `defenders counterattack from here · ${lengthText(Math.round(SALLY.W * 6 * 10) / 10)}` : `${lengthText(g.w * 6)} wide${checks ? ' · visitors checked here' : ''}${kitHere ? ` · ${kit.join(', ')}` : ''}`, prio: PRIO.gate, lift: 1.1 });
     }
   }
 

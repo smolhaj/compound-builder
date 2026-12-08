@@ -1,0 +1,87 @@
+import { describe, expect, it, vi } from 'vitest';
+import * as THREE from 'three';
+
+// materials paint canvases (no DOM in tests): named plain materials stand in
+vi.mock('./materials', () => ({ kitMaterial: (m: string) => { const x = new THREE.MeshStandardMaterial(); x.name = `kit_${m}`; return x; }, setWindowGlow: () => {} }));
+
+import { buildLayers } from './buildings';
+import { KIT } from './kit';
+import { AUDIT } from './shell';
+import { doorZones } from './furnishDress';
+import { FINISHABLE, WALL_ORDER, ROOF_ORDER } from '../../sim/finishes';
+import { FURNISH_SETS, takesSets } from '../../sim/furnishSets';
+import type { Collider } from './interior';
+
+const mats = (g: THREE.Group, layer: string) => (g.children as THREE.Mesh[]).filter(m => m.userData.layer === layer).map(m => (m.material as THREE.Material).name.replace('kit_', ''));
+const hit = (a: Collider, b: Collider) => a.x0 < b.x1 - 1e-6 && a.x1 > b.x0 + 1e-6 && a.z0 < b.z1 - 1e-6 && a.z1 > b.z0 + 1e-6;
+
+describe('finishes: a look swaps the kit materials and adds no meshes', () => {
+  it('stucco walls and a sod roof replace the cladding and the roof of a cottage', () => {
+    const plain = buildLayers(KIT.cottage), fin = buildLayers(KIT.cottage, 1, { finish: { wall: 'stucco', roof: 'sod' } });
+    expect(mats(plain, 'walls')).toContain('timber_lap');
+    expect(mats(fin, 'walls')).toContain('stucco');
+    expect(mats(fin, 'walls')).not.toContain('timber_lap');
+    expect(mats(fin, 'roof')).toContain('sod');
+    expect(mats(fin, 'roof')).not.toContain('metal_roof');
+    expect(fin.children.length).toBeLessThanOrEqual(plain.children.length);
+  });
+
+  it('every finishable piece takes every wall and roof it offers, with no more meshes than the plain building', () => {
+    for (const [kind, d] of Object.entries(FINISHABLE)) {
+      const plain = buildLayers(KIT[kind]).children.length;
+      for (const w of d.walls) for (const r of d.roofs) {
+        const g = buildLayers(KIT[kind], 1, { finish: { wall: w, roof: r } });
+        expect(g.children.length, `${kind} ${w} ${r}`).toBeLessThanOrEqual(plain + 1);   // (+1: log ends on a log wall)
+      }
+    }
+    expect(WALL_ORDER.length).toBe(7); expect(ROOF_ORDER.length).toBe(4);
+  });
+
+  it('a piece that cannot take a finish ignores one', () => {
+    const a = buildLayers(KIT.stone_house), b = buildLayers(KIT.stone_house, 1, { finish: { wall: 'stucco', roof: 'sod' } });
+    expect(mats(b, 'walls')).toEqual(mats(a, 'walls'));
+    expect(mats(b, 'roof')).toEqual(mats(a, 'roof'));
+  });
+
+  it('log walls get log ends at the corners; stone and stucco get no corner boards', () => {
+    expect(mats(buildLayers(KIT.cottage, 1, { finish: { wall: 'log' } }), 'walls')).toContain('log_wall');
+    const logEnds = (g: THREE.Group) => (g.children as THREE.Mesh[]).some(m => (m.material as THREE.Material).name === 'kit_log_end');
+    expect(logEnds(buildLayers(KIT.cottage, 1, { finish: { wall: 'log' } }))).toBe(true);
+    expect(logEnds(buildLayers(KIT.cottage, 1, { finish: { wall: 'stucco' } }))).toBe(false);
+  });
+});
+
+describe('furnishing sets: packed on free floor, clear of doors and of the house\'s own furniture', () => {
+  it('every home takes all four sets without overlapping furniture, a door zone or the walls', () => {
+    const homes = Object.keys(KIT).filter(takesSets);
+    expect(homes.length).toBeGreaterThan(3);
+    for (const kind of homes) {
+      AUDIT.on = true; AUDIT.shells.length = 0; AUDIT.furniture.length = 0;
+      let base: Collider[], withSets: Collider[], spec;
+      try {
+        buildLayers(KIT[kind]);
+        base = AUDIT.furniture.filter(f => f.kind === 'I').map(f => f.c);
+        spec = AUDIT.shells[0]?.spec;
+        AUDIT.shells.length = 0; AUDIT.furniture.length = 0;
+        buildLayers(KIT[kind], 1, { furnish: [...FURNISH_SETS] });
+        withSets = AUDIT.furniture.filter(f => f.kind === 'I').map(f => f.c);
+      } finally { AUDIT.on = false; AUDIT.shells.length = 0; AUDIT.furniture.length = 0; }
+      if (!spec) continue;   // (a piece that does not use the gabled shell)
+      const added = withSets.slice(base.length);
+      const T = spec.wallT, ctx = { spec, left: -spec.W / 2 + T, right: spec.W / 2 - T, front: spec.D / 2 - T, back: -spec.D / 2 + T };
+      const zones = doorZones(ctx);
+      for (const [i, c] of added.entries()) {
+        expect(c.x0, `${kind} #${i} inside`).toBeGreaterThanOrEqual(ctx.left - 0.01); expect(c.x1).toBeLessThanOrEqual(ctx.right + 0.01);
+        expect(c.z0).toBeGreaterThanOrEqual(ctx.back - 0.01); expect(c.z1).toBeLessThanOrEqual(ctx.front + 0.01);
+        for (const z of zones) expect(hit(c, z), `${kind} #${i} blocks a door`).toBe(false);
+        for (const b of base) expect(hit(c, b), `${kind} #${i} overlaps the house's own furniture`).toBe(false);
+      }
+    }
+  });
+
+  it('a small home takes fewer sets than a big one, and the layout is the same every time', () => {
+    const n = (k: string) => { AUDIT.on = true; AUDIT.furniture.length = 0; try { buildLayers(KIT[k]); const b = AUDIT.furniture.length; AUDIT.furniture.length = 0; buildLayers(KIT[k], 1, { furnish: [...FURNISH_SETS] }); return AUDIT.furniture.length - b; } finally { AUDIT.on = false; AUDIT.furniture.length = 0; } };
+    expect(n('farmhouse')).toBeGreaterThanOrEqual(n('timber_cabin'));
+    expect(n('farmhouse')).toBe(n('farmhouse'));
+  });
+});
