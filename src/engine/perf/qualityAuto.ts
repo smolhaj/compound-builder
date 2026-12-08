@@ -34,7 +34,7 @@ export function pickStartTier(d: DeviceInfo, autoHigh: boolean = AUTO_HIGH): Tie
   if (SOFTWARE.test(gpu)) return 'low';
   if ((d.memoryGB ?? 8) <= 2 || (d.cores ?? 8) <= 2) return 'low';
   // a normal non-gaming laptop (integrated Intel / Mali / Adreno graphics, or 4 GB / 4 cores) starts with no shadows or post-processing
-  if (WEAK.test(gpu) || (d.memoryGB ?? 8) <= 4 || (d.cores ?? 8) <= 4) return 'low';
+  if (WEAK.test(gpu) || (!STRONG.test(gpu) && ((d.memoryGB ?? 8) <= 4 || (d.cores ?? 8) <= 4))) return 'low';
   if (autoHigh && STRONG.test(gpu) && (d.cores ?? 0) >= 8) return 'high';
   return 'medium';
 }
