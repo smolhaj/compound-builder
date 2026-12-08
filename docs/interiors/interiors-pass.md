@@ -13,3 +13,12 @@ Method (no new mechanics, no state fields, no save bump):
 - X-ray: upstairs beds and bunks show, ground-floor furniture is washed out by the ghosted walls; readable.
 - Eye level: no camera inside geometry. The default camp pickup sits against the porch steps and fills the foreground in the front and cutaway-low frames (test layout, not a kit defect). No person is in any of these frames, so person scale at doors is NOT yet checked.
 - Night frames and the person-at-door frames were not captured (the shared GL lock queue never reached this job; the first run's browser died before the night shot).
+
+## Changes
+- Cutaway view now hides the chimney layer with the roof (verified: the bare column is gone in farmhouse cutaway-high).
+- Farmhouse: pantry shelf (drawn from stored food), dishes, cutting board and bread on the counter, slept-in bed, slippers and laundry basket upstairs (pantry and counter verified in cutaway-high; upstairs items not confirmed in an opened frame).
+- Blue prop at the upper right of cutaway-high: a family member seen from above (blue top, skin-colored head), not a stray prop.
+- Pickup against the porch steps: the camp fleet's truck parks at the camp; the test house sits 3 units from camp, so this is test layout, not a clipping bug.
+- X-ray ground floor is still washed out: the upper floor is a 'loft'-layer mesh that is not ghosted; a tried fix on `bldg_deck_floorboards` did nothing, was reverted. Open.
+- Windows are dark at night in the full view because nobody is in the room in the test (room lamp follows nightLife); the cutaway night frame shows the lamps lit.
+- The farmhouse night-eye / night-cutaway frames crashed the software-GL browser twice; not captured.
