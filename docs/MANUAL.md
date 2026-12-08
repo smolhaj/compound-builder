@@ -5,24 +5,26 @@
 ## Contents
 
 1. Welcome: What the game is and how to use this manual
-2. Your first hour: A walkthrough from an empty lot to an operational compound
-3. The four pillars: Food, water, power and defense
-4. Reading the screen: The top bar, the bottom bar, the drawers and every key
-5. Where things are: An index of what lives in which panel
-6. Starting out: Modes, difficulty, regions and the money you begin with
-7. The Shop: Every good for sale, its unit, price and buying advice
-8. The build kit: Every building, wall and line with its cost
-9. Domes: The four enclosure tiers, air, plant, climate and bunker rooms
-10. Farm and kitchen: Crops, seed and soil, livestock, preserving and the table
-11. Family, skills and courses: Jobs, skills, courses
-12. The armory: Guns, calibers and the law
-13. Disasters and threats: Every disaster, the storms, and the yearly threats
-14. Raids: Gate cards, parleys, orders and the wave clock
-15. Guards, hiding and survival: Hired guards, insiders, stealth, the road post, lockdown, radiation, thirst and cold
-16. Neighbors and trade: Swap days, favors and debts, seasonal prices, relief and word of mouth
-17. The long game: Eras, family, and a world that stays broken
-18. Strategy tips: What experienced players do
-19. Glossary: Terms used in the game
+2. How this game teaches you: Warnings, lesson cards, books and neighbors, and how to find an answer fast
+3. Find it by need: Say what is wrong in plain words and see what to read
+4. Your first hour: A walkthrough from an empty lot to an operational compound
+5. The four pillars: Food, water, power and defense
+6. Reading the screen: The top bar, the bottom bar, the drawers and every key
+7. Where things are: An index of what lives in which panel
+8. Starting out: Modes, difficulty, regions and the money you begin with
+9. The Shop: Every good for sale, its unit, price and buying advice
+10. The build kit: Every building, wall and line with its cost
+11. Domes: The four enclosure tiers, air, plant, climate and bunker rooms
+12. Farm and kitchen: Crops, seed and soil, livestock, preserving and the table
+13. Family, skills and courses: Jobs, skills, courses
+14. The armory: Guns, calibers and the law
+15. Disasters and threats: Every disaster, the storms, and the yearly threats
+16. Raids: Gate cards, parleys, orders and the wave clock
+17. Guards, hiding and survival: Hired guards, insiders, stealth, the road post, lockdown, radiation, thirst and cold
+18. Neighbors and trade: Swap days, favors and debts, seasonal prices, relief and word of mouth
+19. The long game: Eras, family, and a world that stays broken
+20. Strategy tips: What experienced players do
+21. Glossary: Terms used in the game
 
 ## Welcome
 
@@ -33,6 +35,112 @@ A run has phases. **Peacetime** is a few years of cozy building under money, job
 Fights are not twitch combat. A raid plays out from your walls, your sightlines, your people and your orders. The design is your skill.
 
 This manual is generated from the game itself: every price, building, disaster, key and choice below is read from the same data the game runs on, so it stays current. The same text is in the game as the **Field Guide** (press I). The game is built for desktop browsers (a window of about 1280 by 800 or larger); phones and tablets are not supported.
+
+## How this game teaches you
+
+The game does not explain everything before you start. It would be a manual before it was a game. It teaches in four ways, and each of them is written down here, so a lesson you missed is never lost.
+
+### Warnings come first
+
+Every store the family lives on has a number in days: food, water, power, firewood, medicine, ammunition and fuel. The top-bar chips and the Board show them. A chip turns amber well before the shelf is empty and red when it is close. Almost nothing here hurts you without an amber and a red before it. If something did, read the Lesson cards below.
+
+### Lesson cards
+
+The first time something goes wrong (the pantry runs thin, the water runs low, someone falls sick or hurt, the cold gets into a person) a small card says what happened, why, and what to do. It comes once per game, one a day at most, and it never stops the clock. Every lesson the game can give is listed here, so you can read one before it happens:
+
+<!-- gen:lessons -->
+| Lesson | What happened | What to do | Read more |
+| --- | --- | --- | --- |
+| The pantry is getting thin | The food on the shelf will not last the week at the family's appetite. Nobody is hungry yet; that is the time to act, not after. | Open the Shop (M) and use Quick-buy, or check Supplies (S) for what is on order. | The four pillars: Food |
+| Water is running low | The tanks hold only a few days. People drink a gallon or more a day each, and thirst comes on faster than hunger. | Dig or drill a well, add a cistern or buy water at the Shop. The Water page in Utilities shows what ran short. | The four pillars: Water |
+| The power will not last | Batteries and fuel cover only a day or so at what the place draws. When it runs out the pumps, lights and freezer stop together. | Add a source or a battery, or burn less. The Power page in Utilities shows the draw. | The four pillars: Power |
+| The firewood will not see the winter out | Cold kills slowly and then quickly. Green wood burns poorly, so wood cut now is wood for next year. | Buy a face cord or two at the Shop (Fuel & hire) and cut more while it is warm. | Guards, hiding and survival: Radiation, thirst and cold |
+| Someone is dry | A person who cannot get enough to drink loses strength by the hour, and hard work in the heat makes it worse. | Get water to them first, then fix the supply. Rest in shade until they recover. | Guards, hiding and survival: Radiation, thirst and cold |
+| Someone is chilled through | Cold strain builds when a person sleeps or works out of the warmth. It is slow, and then it is not. | Get them indoors by a fire and add firewood or a stove. A roof and walls matter more than a heater. | Guards, hiding and survival: Radiation, thirst and cold |
+| Someone has gone hungry for days | Eating under half of what the body needs for days on end wears a person down. The warning came first; this is the second. | Feed them from the pantry now. The Food plan page shows what is left and what will keep. | The four pillars: Food |
+| Someone is hurt or sick | A wound or an illness is a case that needs treating. Left alone it can turn worse, and it can spread to the others in a crowded house. | Open Family, Medical. Rest, medicine from the Shop (Medical & household) and a clinic all help. | The Shop: Medical & household |
+<!-- /gen:lessons -->
+
+### Books, courses and neighbors
+
+Skills grow with practice, and a course or a set of books (Shop, Courses & evenings) shortens it. A neighbor who knows a thing will often trade the knowledge, or the hands, for a favor. A skilled person changes the outcome of a job: see *Skills* in Family, skills and courses.
+
+### Finding an answer fast
+
+Press **I** for the Field Guide. Type a plain word in the search box (*well*, *tornado*, *gate*), or describe the trouble ("someone has a fever", "my water is bad"): the guide offers the entries that answer it. The page *Find it by need* lists every one of those phrases. When you open the guide from a panel, an **In the game now** strip at the top offers the entries for what you were just looking at (the Water page, a selected clinic). Each entry may end with a **See also** line that links to related entries.
+
+<!-- need: how do I find something in the manual | where is the explanation for this -->
+<!-- see: first-hour/Read the goal card | where/Where things are -->
+
+## Find it by need
+
+Each line is something a player in trouble might say, and the entry that answers it. The same phrases are matched in the Field Guide's search box, so you can type a sentence instead of a keyword. An entry in any section can add phrases of its own, so this list grows with the game.
+
+<!-- gen:needs -->
+| If this is happening | Read |
+| --- | --- |
+| A crew is at the door | Raids: At the gate |
+| A neighbor is angry with us | Neighbors and trade: Favors and debts |
+| A neighbor wants a favor | Neighbors and trade: Swap days |
+| A storm is coming | Disasters and threats: Weather |
+| A wound will not heal | The Shop: Medical & household |
+| An animal died | Farm and kitchen: Livestock |
+| Everyone is hungry | The four pillars: Food |
+| How do I earn money | The Shop: Money (the Money tab) |
+| How do I find something in the manual | How this game teaches you: Finding an answer fast |
+| How do I get power | The four pillars: Power |
+| How do I get water | The four pillars: Water |
+| How do I learn a skill | Family, skills and courses: Skills |
+| How do I move the camera | Reading the screen: Views and cameras |
+| How do I save | Reading the screen: Settings and saving |
+| How do I win a raid | Raids: Orders in the fight |
+| How much food do I need | The four pillars: Food |
+| How safe are we | The four pillars: Defense |
+| I cannot see inside the house | Reading the screen: Views and cameras |
+| I do not trust a new hire | Guards, hiding and survival: Insiders and background checks |
+| I just started and do not know what to do | Your first hour: Do these in order |
+| I need guards | Guards, hiding and survival: Hired guards |
+| I want animals | Farm and kitchen: Livestock |
+| I want more land | Starting out: Buying more land |
+| I want to trade | Neighbors and trade: Swap days |
+| Is there a shortcut | Reading the screen: Keys |
+| My guards keep quitting | Guards, hiding and survival: Hired guards |
+| My water is bad | The four pillars: Water |
+| Nobody here knows how | Family, skills and courses: Skills |
+| Radiation sickness | Guards, hiding and survival: Radiation, thirst and cold |
+| Someone asks to come in | Raids: At the gate |
+| Someone has a fever | The Shop: Medical & household |
+| Someone is freezing | Guards, hiding and survival: Radiation, thirst and cold |
+| Someone is hurt | The Shop: Medical & household |
+| Someone is leaking our layout | Guards, hiding and survival: Insiders and background checks |
+| Someone is sick | The Shop: Medical & household |
+| Someone is thirsty | Guards, hiding and survival: Radiation, thirst and cold |
+| Strangers are at the gate | Raids: At the gate |
+| The batteries ran out at night | The four pillars: Power |
+| The dome air is bad | Domes: Air and water |
+| The firewood is low | Guards, hiding and survival: Radiation, thirst and cold |
+| The food is going bad | The four pillars: Food |
+| The game runs slowly | Reading the screen: Settings and saving |
+| The harvest failed | Farm and kitchen: Field crops |
+| The power is out | The four pillars: Power |
+| The weather turned bad | Disasters and threats: Weather |
+| The well ran dry | The four pillars: Water |
+| We are being attacked | Raids: Orders in the fight |
+| We are cold | Guards, hiding and survival: Radiation, thirst and cold |
+| We are out of money | The Shop: Money (the Money tab) |
+| We are running out of food | The four pillars: Food |
+| We are running out of water | The four pillars: Water |
+| We need medicine | The Shop: Medical & household |
+| We owe a neighbor | Neighbors and trade: Favors and debts |
+| What can I sell | Neighbors and trade: Swap days |
+| What do I do first | Your first hour: Do these in order |
+| What do I plant | Farm and kitchen: Field crops |
+| What do the orders do | Raids: Orders in the fight |
+| What does the defense score mean | The four pillars: Defense |
+| What is the key for this | Reading the screen: Keys |
+| Where is the explanation for this | How this game teaches you: Finding an answer fast |
+| Who should do what | Family, skills and courses: Skills |
+<!-- /gen:needs -->
 
 ## Your first hour
 

@@ -61,6 +61,37 @@ Fights are not twitch combat. A raid plays out from your walls, your sightlines,
 This manual is generated from the game itself: every price, building, disaster, key and choice below is read from the same data the game runs on, so it stays current. The same text is in the game as the **Field Guide** (press I). The game is built for desktop browsers (a window of about 1280 by 800 or larger); phones and tablets are not supported.`,
   },
   {
+    id: 'how-it-teaches', title: 'How this game teaches you', about: 'Warnings, lesson cards, books and neighbors, and how to find an answer fast',
+    md: `The game does not explain everything before you start. It would be a manual before it was a game. It teaches in four ways, and each of them is written down here, so a lesson you missed is never lost.
+
+### Warnings come first
+
+Every store the family lives on has a number in days: food, water, power, firewood, medicine, ammunition and fuel. The top-bar chips and the Board show them. A chip turns amber well before the shelf is empty and red when it is close. Almost nothing here hurts you without an amber and a red before it. If something did, read the Lesson cards below.
+
+### Lesson cards
+
+The first time something goes wrong (the pantry runs thin, the water runs low, someone falls sick or hurt, the cold gets into a person) a small card says what happened, why, and what to do. It comes once per game, one a day at most, and it never stops the clock. Every lesson the game can give is listed here, so you can read one before it happens:
+
+{{gen:lessons}}
+
+### Books, courses and neighbors
+
+Skills grow with practice, and a course or a set of books (Shop, Courses & evenings) shortens it. A neighbor who knows a thing will often trade the knowledge, or the hands, for a favor. A skilled person changes the outcome of a job: see *Skills* in Family, skills and courses.
+
+### Finding an answer fast
+
+Press **I** for the Field Guide. Type a plain word in the search box (*well*, *tornado*, *gate*), or describe the trouble ("someone has a fever", "my water is bad"): the guide offers the entries that answer it. The page *Find it by need* lists every one of those phrases. When you open the guide from a panel, an **In the game now** strip at the top offers the entries for what you were just looking at (the Water page, a selected clinic). Each entry may end with a **See also** line that links to related entries.
+
+<!-- need: how do I find something in the manual | where is the explanation for this -->
+<!-- see: first-hour/Read the goal card | where/Where things are -->`,
+  },
+  {
+    id: 'by-need', title: 'Find it by need', about: 'Say what is wrong in plain words and see what to read',
+    md: `Each line is something a player in trouble might say, and the entry that answers it. The same phrases are matched in the Field Guide's search box, so you can type a sentence instead of a keyword. An entry in any section can add phrases of its own, so this list grows with the game.
+
+{{gen:needs}}`,
+  },
+  {
     id: 'first-hour', title: 'Your first hour', about: 'A walkthrough from an empty lot to an operational compound',
     md: `### Start the game
 

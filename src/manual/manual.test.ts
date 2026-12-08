@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GENERATORS, buildManual, markerClose, markerOpen, searchManual, usedGenerators } from './build';
+import { GENERATORS, LATE, buildManual, markerClose, markerOpen, searchManual, usedGenerators } from './build';
 import { GLOSSARY, PROSE } from './prose';
 import { MATERIALS } from '../sim/materials';
 import { SHELVES } from '../sim/shelves';
@@ -41,8 +41,8 @@ describe('docs/MANUAL.md', () => {
   });
   it('registers every generator it uses, and uses every generator it registers', () => {
     const used = new Set(usedGenerators());
-    for (const n of used) expect(Object.keys(GENERATORS), n).toContain(n);
-    for (const n of Object.keys(GENERATORS)) expect(used.has(n), `generator "${n}" is not used by any section`).toBe(true);
+    for (const n of used) expect([...Object.keys(GENERATORS), ...Object.keys(LATE)], n).toContain(n);
+    for (const n of [...Object.keys(GENERATORS), ...Object.keys(LATE)]) expect(used.has(n), `generator "${n}" is not used by any section`).toBe(true);
   });
   it('has no empty generated block, no "undefined" or NaN, and no metric unit in the text', () => {
     for (const s of manual.sections) {
@@ -164,5 +164,45 @@ describe('coverage: the second manual pass', () => {
   it('the farm-year and survival topics each have an entry (pigs, haying, garden, orchard, greenhouse, bees, sugar bush, guards, vetting, stealth, road post, lockdown, radiation, thirst, cold)', () => {
     for (const h of ['### Pigs, breeding stock', '### Haying', '### The kitchen garden', '### Orchards', '### Greenhouses and tunnels', '### Bees', '### The sugar bush', '### Hired guards', '### Insiders and background checks', '### Keeping quiet', '### The road post', '### The gate in a raid', '### Radiation, thirst and cold']) expect(manual.markdown, h).toContain(h);
     for (const w of ['Apple', 'Cherry', 'Polytunnel', 'Heated greenhouse', 'Radiation sickness', 'Thirst', 'Cold', 'Vet new hires']) expect(manual.markdown, w).toContain(w);
+  });
+});
+
+import { buildGuideIndex, contextEntries, findNeeds, splitEntries } from './entries';
+import { LESSONS } from '../sim/lessons';
+
+describe('the guide index: found by need, related, and in the game now', () => {
+  const ix = buildGuideIndex(manual.sections);
+  it('every hint points at a real entry (a renamed heading cannot silently drop out)', () => {
+    expect(ix.problems).toEqual([]);
+  });
+  it('every ### block of the manual is an entry with a unique id, so a new system is found with no wiring', () => {
+    expect(new Set(ix.entries.map(e => e.id)).size).toBe(ix.entries.length);
+    const h3 = manual.sections.reduce((n, s) => n + s.md.split('\n').filter(l => l.startsWith('### ')).length, 0);
+    expect(splitEntries(manual.sections).filter(e => e.title !== e.sectionTitle || e.md.trim()).length).toBeGreaterThanOrEqual(h3);
+    for (const e of ix.entries) expect(searchManual(manual.sections, e.title.split(/\s+/)[0]).length, e.id).toBeGreaterThan(0);
+  });
+  it('a plain sentence finds its entry', () => {
+    expect(findNeeds(ix, 'my water is bad')[0]?.entry.id).toBe('pillars/Water');
+    expect(findNeeds(ix, 'someone has a fever')[0]?.entry.id).toBe('shop/Medical & household');
+    expect(findNeeds(ix, 'we are running out of food')[0]?.entry.id).toBe('pillars/Food');
+    expect(findNeeds(ix, 'zzzz qqqq')).toEqual([]);
+  });
+  it('the strip offers the entry for the page or the building in view', () => {
+    expect(contextEntries(ix, { drawer: 'utilities', page: 'water' }).map(e => e.id)).toContain('pillars/Water');
+    expect(contextEntries(ix, { building: 'clinic', buildingName: 'Clinic' }).map(e => e.id)).toContain('shop/Medical & household');
+    expect(contextEntries(ix, {})).toEqual([]);
+  });
+  it('the need page and the lesson list are in the manual, and every lesson points at a real entry', () => {
+    expect(manual.markdown).toContain('| If this is happening | Read |');
+    for (const l of LESSONS) { expect(ix.resolve(l.entry), l.id).toBeTruthy(); expect(manual.markdown, l.id).toContain(`| ${l.title} |`); expect(l.fix.length, l.id).toBeGreaterThan(20); }
+  });
+  it('hints written inside an entry are read (need, see, when)', () => {
+    const t = buildGuideIndex([{ id: 'x', title: 'X', about: 'a', md: '### One\n\ntext\n<!-- need: a thing is wrong | another thing -->\n<!-- see: Two -->\n<!-- when: family/medical -->\n\n### Two\n\nmore' }], []);
+    const one = t.entries.find(e => e.title === 'One')!;
+    expect(one.need).toEqual(['a thing is wrong', 'another thing']);
+    expect(one.see).toEqual(['Two']);
+    expect(one.when).toEqual(['family/medical']);
+    expect(t.problems).toEqual([]);
+    expect(buildGuideIndex([{ id: 'x', title: 'X', about: 'a', md: '### One\n<!-- see: Nowhere -->' }], []).problems.length).toBe(1);
   });
 });
