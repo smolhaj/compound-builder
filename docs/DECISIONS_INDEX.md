@@ -891,5 +891,5 @@ First row that names each save version (a row may bump several). Current value: 
 
 ### 2026-12-08
 
-- Saves sweep: a previous autosave that no longer loads is set aside under autosave.corrupt instead of replac... ([row](DECISIONS.md#L656))
-- Repo size: old QA frames under docs/ux ([row](DECISIONS.md#L658))
+- Saves sweep: a previous autosave that no longer loads is set aside under autosave.corrupt instead of replac... ([row](DECISIONS.md#L655))
+- Repo size: old QA frames under docs/ux ([row](DECISIONS.md#L656))
