@@ -46,7 +46,12 @@ try {
         }
         const out = { kind: k, counts: Object.fromEntries(Object.entries(bad).map(([a, v]) => [a, v.length])), bad: {}, good: {} };
         for (const [p, v] of Object.entries(bad)) { v.sort((a, b) => a[2] - b[2]); out.bad[p] = v[0]; }
-        for (const kd of ['good', 'exposed', 'shaded']) { const v = good.filter(g => g[2] === kd).sort((a, b) => a[3] - b[3]); if (v[0]) out.good[kd] = v[0]; }
+        // (the tool also refuses a graded pad that clashes with a neighbor's, a yard with no level site, ...: keep the nearest spots the tool itself shows green)
+        for (const kd of ['good', 'exposed', 'shaded']) {
+          const v = good.filter(g => g[2] === kd).sort((a, b) => a[3] - b[3]);
+          cb.tool.setKind(k);
+          for (const c of v.slice(0, 40)) { cb.tool.hoverAt(c[0], c[1], 0); if (cb.tool._ok) { out.good[kd] = c; break; } }
+        }
         return out;
       }, kind);
       info.push({ name: sc.name, ...r });
@@ -55,7 +60,7 @@ try {
         await page.evaluate(([k, x, z]) => { const cb = window.__cb; cb.tool.setKind(k); cb.tool.hoverAt(x, z, 0); cb.camTarget?.(x, z); cb.cam.target.set(x, cb.world.groundAt(x, z), z); cb.cam.radius = 18; cb.cam.pitch = 0.7; cb.cam.yaw = 0.6; }, [kind, v[0], v[1]]);
         const f0 = await page.evaluate(() => window.__cb.qa.frames); await page.waitForFunction(x => window.__cb.qa.frames >= x, f0 + 10, { polling: 200 });
         await page.evaluate(() => window.__cb.qa.renderFull('medium'));
-        const f = `${outDir}/${sc.name}-${kind}-${tag}.jpg`; await page.screenshot({ path: f, type: 'jpeg', quality: 72 }); lap(f);
+        const st = await page.evaluate(() => ({ ok: window.__cb.tool._ok, problem: window.__cb.game.getState().toolProblem, ground: window.__cb.game.getState().toolGround })); info.push({ name: sc.name, kind, tag, ...st }); const f = `${outDir}/${sc.name}-${kind}-${tag}.jpg`; await page.screenshot({ path: f, type: 'jpeg', quality: 72 }); lap(f);
       }
     }
     await page.close();
