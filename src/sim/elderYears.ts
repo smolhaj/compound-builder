@@ -1,12 +1,9 @@
 /**
- * The fourth tier of goals ("Elder years") and the late pressure ramp. Measured in docs/depth/latelife.md: after the peace-year projects and the
+ * The fourth tier of goals ("Elder years"). Measured in docs/depth/latelife.md: after the peace-year projects and the
  * Established mark the goal card has nothing left to say for the 8 years to the Founded mark (cash piles up, 1 raid in 19 years in one long run,
  * the same 11 to 17 gate cards a year from year 1 to year 19). Six more long jobs, built only from systems that already exist, each with dynasty
  * points and a one-time perk, opening once the place is Established. Standard only; nothing is required; no new state (done ids go in
  * `lineage.projects` beside the peace-year ones, prefixed `el_`). A rich start scores nothing. Pure.
- *
- * Late pressure: a Standard place that has stood past year 10 is noticed again (`latePressure`), a small step up to a ceiling, folded into
- * `eraPressure` so every reader of raid pressure sees it. Cozy and Hardcore are unchanged.
  */
 import type { FirstHour } from './firstHour';
 import { fin, stake, tierOf, type Spec } from './midGoals';
@@ -16,7 +13,6 @@ import { levelFor } from './skills';
 import { SKILL_IDS } from './family';
 import type { GameState } from './state';
 import { pluralize } from './words';
-export { latePressure, LATE } from './eraPressure';
 
 export const ELDER_HEADING = 'Elder years';
 export const ELDER = { TABLE: 8, MASTER: 7, MARKET_USD: 25_000, RINGS: 3, FRIENDS: 5, FRIENDS_AT: 60 } as const;

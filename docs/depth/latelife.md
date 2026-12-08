@@ -33,7 +33,7 @@ Findings:
 ## What was added (small, opt-in, Standard only)
 
 1. **Elder years** (`sim/elderYears.ts`, no save change): a fourth goal tier after Established, six projects built from existing systems (an heir born here and grown, a table of 8, a master at level 7, $25,000 sold on the routes, three rings of wall, five households that stand with you), each with dynasty points and a one-time perk. They show on the What-to-do card when at most two peace-year projects remain. Done ids are kept in `lineage.projects` (the peace-year array), so there is no new state.
-2. **Late pressure** (`sim/eraPressure.ts`, no save change): on Standard, raid pressure grows 3 points a year from year 10, to a ceiling of 1.2. It multiplies the existing `raidPressure` used by the random visits; the wave clock keeps its schedule. Cozy and Hardcore are unchanged.
+The late raid-pressure step proposed alongside it was dropped by the owner decision of 2026-12-08.
 
 ## Not done
 
