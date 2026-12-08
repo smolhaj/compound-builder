@@ -57,7 +57,7 @@ export function cleanupCaptions(raker: string, fallen: string, hammerer: string)
 }
 
 export interface Shaken { id: string; name: string; trauma: number }
-const FLINCH = ['{c} stands frozen.', '{c} can\'t move.', '{c} stopped where they stood and can\'t start again.', '{c} stares at nothing.'];
+const FLINCH = ['{c} stands frozen.', '{c} can\'t move.', '{c} stopped where they stood and can\'t start again.', '{c} has not moved from the spot.'];
 /** The people who are still shaking: trauma at 25 or above, the worst first, at most three. */
 export function traumaBeats(people: readonly Shaken[], seed: number): Array<SceneLine & { kind: 'caption' }> {
   const r = mulberry32(seed * 13 + 5), used = new Set<string>();
@@ -89,7 +89,7 @@ const ASK_HARSH: Record<Question, string[]> = {
 };
 const SILENT_KIND = ['He looks at the floor. "I don\'t know. I\'m sorry."', 'He shakes his head and won\'t meet your eye.'];
 const SILENT_HARSH = ['He spits on the boards and says nothing.', 'His jaw is tight. He stares at the wall. "No."'];
-const LINE = ['He thinks about it a long moment.', 'He wets his lips.'];
+const LINE = ['He takes his time.', 'He wets his lips.'];
 
 /** The questioning as lines on a screen: your question, then his answer (the sim's own words) or his silence. */
 export function interrogationScene(name: string, q: Question, approach: Approach, result: { ok: boolean; lines: readonly string[] }, seed: number): Exchange[] {
