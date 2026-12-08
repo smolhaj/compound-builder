@@ -641,20 +641,12 @@ function paintSodRoof(): HTMLCanvasElement {
   return c;
 }
 
-/** Old corrugated tin: faded grey-red sheets with rust blooming from the seams and nail heads. */
+/** Old corrugated tin: the kit's standing-seam sheet in faded grey-brown, with rust blooming from the seams and nail heads (ribs run the same way as the plain roof). */
 function paintTinRust(): HTMLCanvasElement {
-  const N = 256, ribs = 9, pw = N / ribs;
-  const [c, g] = canvas(N);
-  const r = lcg(337);
-  for (let i = 0; i < ribs; i++) {
-    const t = 0.85 + r() * 0.25, rusty = r();
-    g.fillStyle = rgb((128 + rusty * 40) * t, (92 + rusty * 6) * t, (78 - rusty * 14) * t); g.fillRect(i * pw, 0, pw, N);
-    g.fillStyle = 'rgba(210,190,180,0.35)'; g.fillRect(i * pw + pw * 0.15, 0, 2, N);
-    g.fillStyle = 'rgba(30,14,8,0.5)'; g.fillRect(i * pw + pw * 0.6, 0, 3, N);
-  }
-  for (let k = 0; k < 110; k++) { g.fillStyle = `rgba(${150 + r() * 40},${70 + r() * 20},${28 + r() * 14},${0.12 + r() * 0.22})`; g.beginPath(); g.ellipse(r() * N, r() * N, 3 + r() * 14, 2 + r() * 9, r() * 3, 0, Math.PI * 2); g.fill(); }
-  for (let y = 20; y < N; y += 64) for (let i = 0; i < ribs; i++) { g.fillStyle = 'rgba(40,20,12,0.7)'; g.beginPath(); g.arc(i * pw + pw * 0.15, y, 1.8, 0, Math.PI * 2); g.fill(); }
-  g.fillStyle = 'rgba(20,10,6,0.45)'; g.fillRect(0, 128, N, 1.5);
+  const c = paintMetalRoof([112, 98, 90]);
+  const g = c.getContext('2d')!, N = c.width, r = lcg(337);
+  for (let k = 0; k < 90; k++) { g.fillStyle = `rgba(${130 + r() * 40},${66 + r() * 20},${30 + r() * 12},${0.1 + r() * 0.2})`; g.beginPath(); g.ellipse(r() * N, r() * N, 3 + r() * 12, 4 + r() * 20, 0, 0, Math.PI * 2); g.fill(); }
+  for (let k = 0; k < 40; k++) { g.fillStyle = `rgba(160,160,150,${0.05 + r() * 0.1})`; g.fillRect(r() * N, r() * N, 2 + r() * 10, 6 + r() * 30); }   // chalky, faded patches
   return c;
 }
 
