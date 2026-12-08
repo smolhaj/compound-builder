@@ -466,7 +466,10 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           vec3 warmT = vec3(1.18, 1.02, 0.80), coolT = vec3(0.86, 0.92, 1.0);
           vec3 tint = mix(coolT, warmT, bandT);
           float grain = rTriN(vRPos, tw, 1.7) * 0.6 + rTriN(vRPos, tw, 5.3) * 0.4;
-          vec3 detail = tint * (0.9 + 0.2 * strata) * (0.86 + 0.28 * grain);
+          // a sheer face (slope past ~1) loses its horizontal bedding (that reads as terraces) and gets vertical striations: fluted columns and darker cracks
+          float sheer = smoothstep(0.5, 0.78, slope);
+          float col1 = rNoise(vec2((vRPos.x + vRPos.z) * 3.4, vRPos.y * 0.05 + 3.0)), col2 = rNoise(vec2((vRPos.x + vRPos.z) * 11.0, vRPos.y * 0.08));
+          vec3 detail = tint * (0.9 + 0.2 * mix(strata, 0.5, sheer * 0.85)) * (0.86 + 0.28 * grain) * (1.0 + sheer * (0.32 * (col1 - 0.5) - 0.3 * smoothstep(0.62, 0.8, col2)));
           rockC *= mix(vec3(1.0), detail, fineK * 0.85);
           // vertical streaks where water runs
           float streak = rNoise(vec2((vRPos.x + vRPos.z) * 2.6, alt * 0.18 + rNoise(vRPos.xz * 0.7) * 0.5));
@@ -597,7 +600,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           float rkn = rk * (1.0 - snow) * (1.0 - smoothstep(60.0, 260.0, camD));
           if (rkn > 0.02) {
             float e2 = 0.1;
-            #define RF(q) (0.3 * sin(((q).y * 2.1 + rNoise((q).xz * 0.35 + (q).y * 0.2) * 3.2) * 6.2832) + 0.7 * rTriN((q), tw, 3.1) + 0.4 * rTriN((q), tw, 9.0))
+            #define RF(q) (0.3 * (1.0 - smoothstep(0.5, 0.78, slope)) * sin(((q).y * 2.1 + rNoise((q).xz * 0.35 + (q).y * 0.2) * 3.2) * 6.2832) + 0.45 * smoothstep(0.5, 0.78, slope) * sin(((q).x + (q).z) * 5.0 + rNoise(vec2((q).x + (q).z, (q).y * 0.15)) * 4.0) + 0.7 * rTriN((q), tw, 3.1) + 0.4 * rTriN((q), tw, 9.0))
             float f0 = RF(vRPos);
             vec3 g2 = vec3(RF(vRPos + vec3(e2, 0.0, 0.0)) - f0, RF(vRPos + vec3(0.0, e2, 0.0)) - f0, RF(vRPos + vec3(0.0, 0.0, e2)) - f0) / e2;
             vec3 b2 = -(g2 - N * dot(g2, N)) * rkn * 0.03;

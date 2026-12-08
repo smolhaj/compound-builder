@@ -129,6 +129,8 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   137: s => ({ ...s, version: 138 }),
   // 138 to 139: Site.lot.kind may be 'canyon_mouth', 'alpine_bowl', 'river_bend' or 'lake_cove' (sim/lots.ts); an old save holds none of them, nothing to back-fill
   138: s => ({ ...s, version: 139 }),
+  // 139 to 140: Site.lot.kind may be 'forest_clearing' (sim/lots.ts) and LotField gains a derived `open`; an old save holds none of them, nothing to back-fill
+  139: s => ({ ...s, version: 140 }),
   97: s => ({ ...s, version: 98 }),
   // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
   95: s => ({ ...s, version: 96 }),
