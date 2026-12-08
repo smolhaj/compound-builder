@@ -152,6 +152,23 @@ export function barChips(all: readonly ChipModel[]): ChipModel[] {
   return out;
 }
 
+/**
+ * One plain line per chip for its hover card: what the number means and what to do when it is amber or red. Presentation only
+ * (the tests keep it short, in US words and free of metric units).
+ */
+export const CHIP_HINT: Record<ChipId, string> = {
+  threat: 'Warning signs, the raid clock and your defense score. Amber means trouble is near: check the walls, the watch and the ammunition. Click for the Board.',
+  cash: 'Cash in the bank. Under $250 is amber. Wages, orders and bills come out of it; the Shop and money window shows the accounts.',
+  debt: 'What you owe, with interest. It grows every day it is unpaid; pay it down from the accounts.',
+  food: 'Days of food on the shelf at today\'s appetite. Under 14 is amber, under 3 is red. Open the food shelf and use Quick-buy.',
+  water: 'Days of drinking water with nothing coming in. A working well keeps it full; if it runs short check the pump, the power and the tanks.',
+  power: 'What the sun and generators make right now. Red means more is used than made: cut the load or add supply in Utilities.',
+  needs: 'How many things wait on you: held orders, loose wiring, decisions. Click for the list; each one has a button.',
+  defense: 'A score out of 100 for walls, gates, lookouts, guards and ammunition. Click for the Defense panel.',
+  morale: 'How the household feels (mood) and how much fuel is left. Low mood: rest, a good meal, safety. Low fuel: order more before the trucks stop.',
+  fuel: 'Days of fuel for the generator, stove and trucks at today\'s use.',
+};
+
 /** Plain words for a tone, for screen readers (the glyph is the visual signal). */
 export const TONE_WORD: Record<ChipTone, string> = { good: 'fine', warn: 'needs attention', bad: 'critical' };
 export const chipAria = (c: ChipModel): string => `${c.label}: ${c.full}${c.tone === 'good' ? '' : `, ${TONE_WORD[c.tone]}`}`;
