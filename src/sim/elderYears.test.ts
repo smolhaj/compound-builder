@@ -22,7 +22,7 @@ describe('elder years', () => {
   });
   it('pays once, to the dynasty score and the perk', () => {
     const g = place(); g.lineage.established = { day: 4400, year: 12 };
-    const f = g.people.find(p => !p.kid)!; f.skills.farmer = 9 as never; for (const k of Object.keys(f.skills)) (f.skills as Record<string, number>)[k] = 9;
+    const f = g.people.find(p => !p.kid)!; for (const k of Object.keys(f.skills)) (f.skills as Record<string, number>)[k] = 9;
     const money = g.money, pts = g.lineage.points;
     const first = elderDay(g); expect(first.length).toBe(1); expect(g.lineage.projects).toContain('el_master');
     expect(g.lineage.points).toBe(pts + 30); expect(g.stock.meds).toBeGreaterThanOrEqual(2); expect(g.money).toBe(money);

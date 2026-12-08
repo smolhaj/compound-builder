@@ -14,7 +14,7 @@ import { award, chronicle } from './lineage';
 import { ringsHolding } from './rings';
 import { levelFor } from './skills';
 import { SKILL_IDS } from './family';
-import { dayIndex, type GameState } from './state';
+import type { GameState } from './state';
 import { pluralize } from './words';
 export { latePressure, LATE } from './eraPressure';
 

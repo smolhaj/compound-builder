@@ -106,6 +106,23 @@ When "Settle in" is finished, a year or more in and in peacetime, the card moves
 | A dynasty | 1,000 | A cache set aside for the next generation: $10,000, a year of staples and a stack of hardware. |
 <!-- /gen:peace-projects -->
 
+### Elder years
+
+<!-- gen:elder-years -->
+Once the place is **Established** (year 12) the card moves on to **Elder years**, six more long jobs for the years before the Founded mark. They are on Standard only, nothing is required, and each pays dynasty points and a one-time perk. The card shows them when at most two peace-year projects are left.
+
+| Project | Why it matters | Reward |
+| --- | --- | --- |
+| A child of the place grown | The first child to come of age on the land is the proof a place is a home and not a camp. Children, a couple and years do it. | +40 points; A child of the place is a grown hand now: two more seasons of heirloom seed come out of the family chest. |
+| A table of 8 | More hands carry more fields, more watches and more winters. Take in the people who ask and are vetted, and let the children grow. | +35 points; A table of 8: neighbors bring work and goods to a place that big, worth $3,000. |
+| Someone at level 7 in a craft | Skill grows slowly and only by doing and by teaching. A master at the bench lifts every child who learns beside them. | +30 points; A master of the craft teaches at the bench; the county sends two medical kits for the lessons. |
+| $25,000 sold on the road | Flour, wool, soap and iron made here and sold along the road turn spare cash and spare hours into a name. Open routes in the trade panel. | +30 points; The standing routes pay a year-end bonus: $2,500. |
+| 3 rings of wall | An old place is a known place. A third line behind the second makes every crew pay twice more for the same yard. | +40 points; Three rings of wall: the crews that built the third leave fifteen bundles of hardware. |
+| 5 households that stand with you | In the long years the neighbors are the second wall. Fair swaps, kept favors and barn raisings earn it. | +30 points; Five households stand with you; one of them settles an old account: $2,000. |
+
+**A known place.** On Standard, from year 10 on, the pressure on raids and visits grows 3 points a year, up to 20 percent more at the ceiling. Cozy and Hardcore are unchanged.
+<!-- /gen:elder-years -->
+
 ### Do these in order
 
 - **A roof.** Open **Build** (B) and stake a house. The Build menu shows what each piece costs if the family builds it and with a hired crew. A county permit can add a wait before work starts.
