@@ -131,6 +131,8 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   138: s => ({ ...s, version: 139 }),
   // 139 to 140: optional weather.lore / frost / dry (sim/weatherDepth.ts, ordinary weather depth): absent means none yet; nothing to back-fill
   139: s => ({ ...s, version: 140 }),
+  // 140 to 141: optional GameState.hearth (household stories, sim/hearth.ts): absent means none; nothing to back-fill
+  140: s => ({ ...s, version: 141 }),
   97: s => ({ ...s, version: 98 }),
   // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
   95: s => ({ ...s, version: 96 }),

@@ -1695,6 +1695,17 @@ To keep someone on a job, pin them: the Schedule tab's duty menu, or the "pinned
 
 Birthdays get a line of their own at 1, 6, 12, 18, 40 and 65 (the 18th is the coming-of-age line); every other birthday is folded into one "This year's birthdays" line late in December. Parties still lift morale.
 
+### Habits and household stories
+
+Each person also has one small **habit** (about one in five have none), shown in italics under their traits: a **tinkerer** learns mechanics and electrical work about 25 percent faster, a **bookworm** learns about 20 percent faster while the shelf has a manual or a medical book, a **storyteller** lifts everyone else's mood a little, and someone who **likes quiet** needs an afternoon to themselves and finds a house of eight or more wearing.
+
+Some things happen on their own, and each costs hours or rest rather than punishing:
+
+- **Only one hand.** When a single person is the household's only hand (level 3 or better) at doctoring, mechanics, the garden, hunting, the kitchen, wiring, the animals or building, and that person is laid up or past sixty, the log says so. The Mentor duty leans toward passing that skill on, so put a youth beside them before it matters.
+- **Sitting up.** After a fight or a shock, a rested person who is close to the shaken one (a partner or parent first, then a friend) sits up with them. Their trauma and strain ease a little faster and the pair grow closer; the sitter loses about two hours of sleep and never sits more than three nights running, or while strained, tired or breaking.
+- **The first anniversary.** A year after a death the people who were close have a quiet day. A family that never held a gathering for them feels it more.
+- **A talk at the table.** When two people are at odds, anyone at home who is good at the hard talks (leadership plus bargaining of 4 or more) sits them down. It takes about three hours of everyone's evening and clears most of it. If nobody can, the log says so, and training leadership or bargaining changes that.
+
 ### Who is good at what, and the first weeks
 
 Under each name the drawer says what that person is **best for**: the jobs where they are the household's best hand at level 3 or better (the pump and repairs, the garden, the sick). In the first six weeks, and after that while a gap stays open, a card lists what **nobody here can do well yet** (medicine 3, mechanics for the pump and the panels, gardening, carpentry) with the quickest fix: put the closest hand on that work, study it in a class, or take in someone who knows it. Under the bars one line reads the house's mood. Between 35 and 55 morale people are not yet slowed on their chores, but the watch is a little less sharp (up to 10 percent at 35); below 35 work slows as before.
