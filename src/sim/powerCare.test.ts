@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newGame, type GameState } from './state';
 import { careNote, careOf, generatorDay, GEN, repairGenerator, seizeChance, serviceGenerator } from './powerCare';
+import { learningOf } from './skills';
 import { energyLedger } from './energyLedger';
 import { wearTools, kitOf, addTool } from './tools';
 import { repairPump } from './utilities';
@@ -74,7 +75,12 @@ describe('generator care', () => {
 });
 
 describe('skill boundaries and retries', () => {
-  const withHand = (lv: number, skill: 'mechanic' | 'electrical' = 'mechanic') => { const g = game('standard', 0); g.people.forEach(p => { p.skills[skill as 'mechanic'] = 0; }); g.people[0].skills[skill as 'mechanic'] = lv; return g; };
+  const withHand = (lv: number, skill: 'mechanic' | 'electrical' = 'mechanic') => {
+    const g = game('standard', 0);
+    g.people.forEach(p => { p.skills.mechanic = 0; (learningOf(g).extra[p.id] ??= {}).electrical = 0; });
+    if (skill === 'mechanic') g.people[0].skills.mechanic = lv; else (learningOf(g).extra[g.people[0].id] ??= {}).electrical = lv;
+    return g;
+  };
   it('Mechanics 2 or better never botches; under 2 can', () => {
     for (const lv of [2, 3, 4, 5, 6]) for (let seed = 1; seed < 60; seed++) {
       const g = withHand(lv); g.seed = seed; g.utilities.broken.push('gen');
