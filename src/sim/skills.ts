@@ -43,7 +43,7 @@ import { GUN, skillOf } from './armory';
 import { log } from './economy';
 import { dayIndex, type GameState } from './state';
 import { pluralize } from './words';
-import { habitLearn } from './habits';
+import { depthOn, habitLearn } from './habits';
 
 export type ExtraSkill = 'cooking' | 'husbandry' | 'electrical' | 'leadership';
 export const EXTRA_SKILLS: readonly ExtraSkill[] = ['cooking', 'husbandry', 'electrical', 'leadership'];
@@ -187,7 +187,7 @@ export function learnRate(s: GameState, p: Person, k: Practiced): number {
   const L = learningOf(s);
   const relearn = levelOf(s, p.id, k) < (L.peak[p.id]?.[k] ?? 0) ? 2 : 1;
   const books = hasBooks(s, k);
-  return age * relearn * (books ? 1.4 : 1) * habitLearn(p, k, books) * mindLearning(s, p.id);
+  return age * relearn * (books ? 1.4 : 1) * (depthOn(s) ? habitLearn(p, k, books) : 1) * mindLearning(s, p.id);
 }
 /** Learning rate from the state of mind (0.5–1): the stressed, grieving and low take less in. Read straight off the psyche so this file need not import mind.ts. */
 function mindLearning(s: GameState, pid: string): number {

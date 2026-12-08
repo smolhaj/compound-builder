@@ -9,6 +9,10 @@
  *   loner        recovers with an afternoon of quiet (3+ hours of leisure) but weighs on them in a crowd (8+ at home)
  */
 import type { Person } from './family';
+import type { GameState } from './state';
+
+/** Habits and household stories apply on Standard only (an undefined difficulty is Standard); Cozy and Hardcore play exactly as before. */
+export const depthOn = (s: Pick<GameState, 'disaster'>): boolean => (s.disaster.difficulty ?? 'standard') === 'standard';
 
 export type HabitId = 'tinkerer' | 'bookworm' | 'storyteller' | 'loner';
 export interface Habit { id: HabitId; name: string; tip: string }

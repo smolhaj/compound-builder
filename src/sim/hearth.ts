@@ -26,7 +26,7 @@ import { lossesOf } from './grief';
 import { closeness, mindOf, psyOf } from './mind';
 import { bondTag, bondsMend, pairKey } from './bonds';
 import { levelFor, practice, SKILL_NAME, type Practiced } from './skills';
-import { habitFor } from './habits';
+import { depthOn, habitFor } from './habits';
 
 export const HEARTH = {
   /** Skill level that counts as a hand. */
@@ -83,14 +83,23 @@ export function knowledgeRows(s: GameState): KnowRow[] {
 }
 /** Skills this person is the household's only hand at (the Mentor duty leans toward passing these on). */
 export function soleHandSkills(s: GameState, pid: string): Practiced[] {
-  const out: Practiced[] = [];
-  for (const k of HEARTH.key) {
-    let n = 0, mine = false;
-    for (const p of s.people) { if (!adult(p) || !here(s, p.id) || levelFor(s, p, k) < HEARTH.hand) continue; n++; if (p.id === pid) mine = true; }
-    if (n === 1 && mine) out.push(k);
+  if (!depthOn(s)) return [];
+  // one pass per day (the Mentor duty asks every hour): who is the only hand at what
+  const day = dayIndex(s.clock.t);
+  let c = soleCache.get(s);
+  if (!c || c.day !== day || c.n !== s.people.length) {
+    const map: Record<string, Practiced[]> = {};
+    const alive = new Set(s.personState.filter(x => x.needs.died == null && !x.needs.taken && !x.needs.left).map(x => x.id));
+    for (const k of HEARTH.key) {
+      const hands = s.people.filter(p => adult(p) && alive.has(p.id) && levelFor(s, p, k) >= HEARTH.hand);
+      if (hands.length === 1) (map[hands[0].id] ??= []).push(k);
+    }
+    c = { day, n: s.people.length, map };
+    soleCache.set(s, c);
   }
-  return out;
+  return c.map[pid] ?? [];
 }
+const soleCache = new WeakMap<GameState, { day: number; n: number; map: Record<string, Practiced[]> }>();
 
 function say(s: GameState, kind: Parameters<typeof chronicle>[1], text: string): void {
   const H = hearthOf(s), year = calendarOf(s.clock).year;
@@ -138,7 +147,7 @@ function sitUp(s: GameState, day: number, out: string[]): void {
     ps.trauma = Math.max(0, ps.trauma - HEARTH.sitTraumaOff);
     ps.stress = Math.max(0, ps.stress - HEARTH.sitStressOff);
     const st = stateOf(s, best.id);
-    if (st) st.fatigue = (st.fatigue ?? 0) + HEARTH.sitFatigue;
+    if (st) st.fatigue = Math.min(100, (st.fatigue ?? 0) + HEARTH.sitFatigue);
     bondsMend(s, best.id, pt.id, 0, HEARTH.sitWarm);
     if (day - (H.said[pt.id] ?? -999) >= HEARTH.sitSayEvery) {
       H.said[pt.id] = day;
@@ -156,7 +165,9 @@ function anniversaries(s: GameState, day: number, out: string[]): void {
   const H = hearthOf(s);
   for (const l of lossesOf(s)) {
     const years = Math.floor((day - dayIndex(l.at)) / 365);
-    if (years < 1 || (H.marked[l.id] ?? 0) >= years) continue;
+    // first sight of a loss (an old save, or a death today) starts the count here, so nothing fires retroactively
+    if (!(l.id in H.marked)) { H.marked[l.id] = years; continue; }
+    if (years < 1 || H.marked[l.id] >= years) continue;
     H.marked[l.id] = years;
     const lost = person(s, l.id);
     if (!lost) continue;
@@ -196,7 +207,7 @@ function tableTalk(s: GameState, day: number, out: string[]): void {
     H.talked[key] = day;
     bondsMend(s, aId, bId, HEARTH.talkEase, HEARTH.talkWarm);
     if (M.rift && pairKey(M.rift.a, M.rift.b) === key) M.rift.until = day;
-    for (const id of [aId, bId, talker.id]) { const st = stateOf(s, id); if (st) st.fatigue = (st.fatigue ?? 0) + HEARTH.talkFatigue; }
+    for (const id of [aId, bId, talker.id]) { const st = stateOf(s, id); if (st) st.fatigue = Math.min(100, (st.fatigue ?? 0) + HEARTH.talkFatigue); }
     practice(s, talker.id, 'negotiator', 1.5);
     practice(s, talker.id, 'leadership', 0.5);
     out.push(`${talker.first} sat ${a.first} and ${b.first} down after supper and let each say it. It ran late, but the air is clearer.`);
@@ -206,11 +217,11 @@ function tableTalk(s: GameState, day: number, out: string[]): void {
 
 /** Once a day (people.ts, after the mind and bonds passes). Returns log lines. */
 export function hearthDay(s: GameState): string[] {
+  if (!depthOn(s) || !s.mind) return [];
   const H = hearthOf(s), day = dayIndex(s.clock.t);
   if (H.day === day) return [];
   H.day = day;
   const out: string[] = [];
-  if (!s.mind) return out;
   warnKnowledge(s, day, out);
   sitUp(s, day, out);
   anniversaries(s, day, out);

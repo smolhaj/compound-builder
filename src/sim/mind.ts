@@ -58,7 +58,7 @@ import { drilledOf } from './courses';
 import { comfortPoints } from './comfort';
 import { ritualHelp } from './rituals';
 import { bondHelp, bondsRift } from './bonds';
-import { habitReading, tellersHelp, hasHabit } from './habits';
+import { depthOn, habitReading, tellersHelp, hasHabit } from './habits';
 import { backingFreeze, hasTrait, rivalFriction, temperFit, temperGrief, temperReading, TEMPER } from './temperament';
 
 export type TraumaKind = 'raid' | 'wounded' | 'killed' | 'execution' | 'captivity' | 'witness' | 'disaster';
@@ -441,10 +441,12 @@ export function reading(s: GameState, p: Person, sleeping: ReturnType<typeof sle
   const tr = temperReading(p, threat >= 1 || sinceFight < 14);
   for (const [l2, v] of tr.helps) h(l2, v);
   for (const [l2, v] of tr.weighs) w(l2, v);
-  const hb = habitReading(p, leisure, living.length);
-  for (const [l2, v] of hb.helps) h(l2, v);
-  for (const [l2, v] of hb.weighs) w(l2, v);
-  h('stories at supper', tellersHelp(living.filter(q => q !== p && hasHabit(q, 'storyteller') && !s.mind?.psyche[q.id]?.broke).length));
+  if (depthOn(s)) {
+    const hb = habitReading(p, leisure, living.length);
+    for (const [l2, v] of hb.helps) h(l2, v);
+    for (const [l2, v] of hb.weighs) w(l2, v);
+    h('stories at supper', tellersHelp(living.filter(q => q !== p && hasHabit(q, 'storyteller') && !s.mind?.psyche[q.id]?.broke).length));
+  }
   const res = resilienceOf(s, p);
   const wsum = weighs.reduce((a, x) => a + x[1], 0), hsum = helps.reduce((a, x) => a + x[1], 0);
   void ps;
