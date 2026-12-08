@@ -24,19 +24,19 @@ export function throttledSubscribe(
   setT: (f: () => void, ms: number) => unknown = (f, d) => setTimeout(f, d),
 ): Throttled {
   const ls = new Set<Listener>();
-  let off: (() => void) | null = null, last = -Infinity, timer: unknown = null, pending = false;
-  const fire = () => { last = now(); pending = false; timer = null; for (const l of [...ls]) l(); };
+  let off: (() => void) | null = null, last = -Infinity, pending = false;
+  const fire = () => { last = now(); pending = false; for (const l of [...ls]) l(); };
   const onChange = () => {
     if (!live() || now() - last >= ms) { fire(); return; }
     if (pending) return;
     pending = true;
-    timer = setT(fire, Math.max(0, ms - (now() - last)));
+    setT(fire, Math.max(0, ms - (now() - last)));
   };
   return {
     subscribe(l) {
       ls.add(l);
       if (!off) off = source(onChange);
-      return () => { ls.delete(l); if (!ls.size && off) { off(); off = null; pending = false; timer = null; } };
+      return () => { ls.delete(l); if (!ls.size && off) { off(); off = null; pending = false; } };
     },
     flush() { if (pending) fire(); },
   };
