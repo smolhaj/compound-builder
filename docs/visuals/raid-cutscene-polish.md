@@ -31,3 +31,11 @@ Fixed:
 Not done:
 - Burial, cleanup, wake, questioning, hostage, white-flag and parley scenes were not rendered. `scripts/dramaShots.mjs` no longer stages a family death (it searches 500 days of one seed and finds none, `best` stays null); a seed sweep like `sim/raidDrama.test.ts` does would be needed.
 - No daytime raid frames: the default raid movie finds no fire scene at hour 14 and the drama harness cannot stage one.
+
+## Round 3 (daytime raid with a family death, seed 3 of the sweep, noon, 1280x800)
+Seen and fine: daylight lighting and sky read well; the wake ("Ray doesn't get up") shows the body and a small blood pool at the wall; the aftermath card agrees with the replay here (Killed: Ray).
+Defects (not fixed):
+- Burial shots: while the captions say "Gabe and Wren dig the grave / They carry Ray to the grave / They lay Ray in the ground", the camera (kind `vigil`, no fallback logged) shows the house exterior for about 10 s with nobody in frame. The diggers are elsewhere; the vigil shot's subject is out of view or the shot picks the wrong place. Needs a look at the burial beats in `sim/raidDrama.ts` (diggers[0] vigil) and the vigil search in `director.ts`.
+- Earlier night run: the report card said "2 killed" while the Killed row said "no one" (Standard drag-to-cover keeps the person alive; the card text and breakdown count replay deaths, `battle.ts` `deadHome` and `raidBreakdown.ts`). A sim/report decision, not changed.
+- Possible sky/clock mismatch: a strong orange dusk band at 11 PM in one run.
+Not rendered: cleanup (blood and repair), questioning, hostages, white-flag, parley.
