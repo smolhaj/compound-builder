@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { newGame, type GameState } from './state';
 import { careNote, careOf, generatorDay, GEN, repairGenerator, seizeChance, serviceGenerator } from './powerCare';
 import { energyLedger } from './energyLedger';
-import { repair, repairPlan, wearTools, kitOf, addTool } from './tools';
+import { wearTools, kitOf, addTool } from './tools';
 import { repairPump } from './utilities';
 
 function game(diff: 'cozy' | 'standard' | 'hardcore' = 'standard', hand = 0): GameState {
