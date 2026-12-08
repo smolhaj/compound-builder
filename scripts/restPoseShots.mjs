@@ -149,4 +149,25 @@ try {
       await shot(`flat-${kind}-${tag}`);
     }
   }
+
+  // steep slope: one cow at four headings (the steepest open patch within 60 units of camp), shot from the same side
+  {
+    const st = await page.evaluate(() => {
+      const w = window.__cb.world, c = w.camp; let best = null;
+      for (let dx = -60; dx <= 60; dx += 2) for (let dz = -60; dz <= 60; dz += 2) {
+        const x = c.x + dx, z = c.z + dz, gx = (w.groundAt(x + 0.4, z) - w.groundAt(x - 0.4, z)) / 0.8, gz = (w.groundAt(x, z + 0.4) - w.groundAt(x, z - 0.4)) / 0.8, sl = Math.hypot(gx, gz);
+        const [ox, oz] = w.openSpotNear(x, z, 0.6);
+        if (Math.hypot(ox - x, oz - z) > 0.3 || sl > 0.9) continue;
+        if (!best || sl > best.sl) best = { x, z, sl, gx, gz };
+      }
+      return best;
+    });
+    console.error('steep spot', JSON.stringify(st));
+    await lieAll('cow', 1);
+    for (let hI = 0; hI < 4; hI++) {
+      await page.evaluate(([st, hI]) => { const L = window.__cb.world.livestock; let i = 0; for (const a of L._agents.values()) { if (a.kind === 'cow' && !a.inside && i === 0) { a.x = st.x; a.z = st.z; a.y = null; a.rot = hI * Math.PI / 2; a.via = []; a.wait = 999; i++; } else if (!a.inside) { a.x += 90 * (a._away ? 0 : 1); a._away = true; a.wait = 999; } } }, [st, hI]);
+      const E = await look(st.x, st.z, 2.2, 0.35, Math.atan2(st.gz, st.gx) + Math.PI / 2, 0.2);
+      await shot(`steep-cow-h${hI}`);
+    }
+  }
 } finally { await browser.close(); vite.kill(); setTimeout(() => process.exit(0), 200); }
