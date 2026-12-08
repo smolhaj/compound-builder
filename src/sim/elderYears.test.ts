@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newGame } from './state';
 import { ELDER_PROJECTS, elderDay, elderGoals, elderOpen } from './elderYears';
+import { foundedProgress } from './founded';
 import { whatToDo } from './whatToDo';
 
 const place = () => { const g = newGame(7); g.disaster.difficulty = 'standard'; g.clock.t = 400; return g; };
@@ -29,3 +30,16 @@ describe('elder years', () => {
   it('the card never throws on an established place', () => { const g = place(); g.lineage.established = { day: 4400, year: 12 }; expect(() => whatToDo(g)).not.toThrow(); });
 });
 
+
+describe('elder points and the long goals', () => {
+  it('total is 205 points, under the first tier gap, and only after Established', () => {
+    expect(ELDER_PROJECTS.reduce((a, p) => a + p.points, 0)).toBe(205);
+    const g = place(); expect(elderOpen(g)).toBe(false);
+  });
+  it('Founded needs no points: elder points cannot make it earlier', () => {
+    const a = place(), b = place(); a.lineage.established = b.lineage.established = { day: 4400, year: 12 };
+    b.lineage.points += 205;
+    expect(foundedProgress(b).tests.map(t => t.ok)).toEqual(foundedProgress(a).tests.map(t => t.ok));
+    expect(foundedProgress(b).met).toBe(foundedProgress(a).met);
+  });
+});
