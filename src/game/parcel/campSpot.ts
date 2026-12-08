@@ -32,8 +32,10 @@ function pickCampOn(p: ParcelTerrain, h: { x0: number; z0: number; x1: number; z
   const whole = Number.isInteger(x0) && Number.isInteger(z0);
   // a lot archetype keeps the camp on its best flat: open ground within a short walk of it first, then (the dense woods are cleared round the camp) any ground
   // there, and only then open ground farther off. (A plateau's valley floor is under the wall: the open ground on the plateau top 25 u away is not the camp.)
+  // (a lot that names its camp spot, the plateau, keeps to 6 u of it: the open ground beyond the wall's talus is on the wrong side of the rock)
+  const NEAR = p.lot?.campAt ? 6 : 16;
   const PASSES: Array<{ forest: number; slope: number; near: number }> = p.lot
-    ? [{ forest: 0.05, slope: 0.08, near: 16 }, { forest: 0.95, slope: 0.1, near: 16 }, { forest: 0.05, slope: 0.08, near: Infinity }, { forest: 0.3, slope: 0.16, near: Infinity }]
+    ? [{ forest: 0.05, slope: 0.08, near: NEAR }, { forest: 0.95, slope: 0.1, near: NEAR }, { forest: 0.05, slope: 0.08, near: Infinity }, { forest: 0.3, slope: 0.16, near: Infinity }]
     : [{ forest: 0.05, slope: 0.08, near: Infinity }, { forest: 0.3, slope: 0.16, near: Infinity }];
   for (let pass = 0; pass < PASSES.length && !best; pass++) {
     const P = PASSES[pass];
