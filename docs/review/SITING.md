@@ -130,3 +130,10 @@ Owner decision after the first PR: barns, wells, sheds and pens are refused on b
 The placing tooltip shows "Good ground", "Exposed" (on a rise or in a hollow) or "Shaded" (winter hill shade or a north-facing slope) under the placement note
 when nothing refuses the spot. Limits: the gully check is a note only (the starter yard fence still avoids gullies by construction); the readout is a
 heuristic, not a survey; the placing query previously had no latitude, which this change fixes for hand placement.
+
+### Siting 2 follow-ups found while running the gates
+- Starter and hamlet pieces that landed on a ledge where the ground rises behind them with no retaining wall are refused (`buried_pad`), and a solar array's whole rectangle (not one point) is checked for hill shade (over 5 percent of the winter noon light).
+- `terrainSense.ts` compared a percent with a fraction (`pct > 0.6`, so any 1 percent of hill shade counted as a defect and the message printed "2000 %"). It now compares percent with percent (60 percent, the stated intent) and prints the real percent. This is a unit fix, not a looser limit than the documented one; household arrays are still held to the stricter 5 percent in the placement rule.
+- One finding stays in `KNOWN_SITING` with its reason: a new_england greenhouse whose edge a neighbor's graded pad skirt raises by 3.3 ft (a pad-to-pad interaction in `padRules`; the natural ground there is below the floor).
+- The scene-audit query now carries the region's latitude, as the placing tool does.
+- Placement gallery (`scripts/placeReadoutShots.mjs`, frames kept out of git in /tmp/claude-0/siting/): ghost red where refused, green where the tool accepts. The first run labeled some spots "ok" from the siting rules alone and showed a red ghost where the tool refused for another reason (a neighbor's pad); the script now keeps only spots the tool itself shows green. The HUD tooltip text (the one-line ground readout) is not in the frames (the harness hides the HUD): it is verified by the `groundNote` unit tests and by reading the tool's `toolGround` in the script log (Good ground / Shaded entries).
