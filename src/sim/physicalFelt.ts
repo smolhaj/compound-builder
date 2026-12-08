@@ -20,6 +20,8 @@ import { ROOF_CAP, roofRatio, forecast } from './ashfall';
 import { arcOf, asteroidOf, daysLeft } from './disasters/asteroid';
 import { arrivalMin } from './floodMath';
 import { omoriP } from './quake';
+import { FLOOD_PREP, floodDepthOn, levelAt, moveOf, sandbagOf, familyOf } from './floodResponse';
+import { floodDepthFt } from './disasters/dam_flood';
 import { fireDepthOn, fireMult, FIRE_BREAK_HAND_HOURS, FIRE_PREP_USD, stanceOf } from './fireResponse';
 import { WELL_RIG_EARLY_USD, droughtWellFix, wellWorkOf } from './droughtWell';
 import { adultsOf, charge, costProblem } from './felt/cardFx';
@@ -57,7 +59,10 @@ export function cardsFor(s: GameState): Card[] {
     if (hitDone(s) && s.clock.t - s.disaster.hitAt < 14 && open('q_share')) out.push({ id: 'q_share', kind: k, title: 'The kind weeks', body: 'The neighbors are camped in their yards with no water. The aid trucks are on the interstate. Share while the roads are cut, or hold your stores for the hard weeks.', choices: [{ id: 'share', label: 'Share water and food with the neighbors', usd: 250 }, { id: 'hold', label: 'Hold your stores' }] });
   } else if (k === 'dam_flood') {
     const F = floodOf(s);
-    if (warning(s) && open('f_prep')) out.push({ id: 'f_prep', kind: k, title: 'The siren and the wave', body: `If the siren sounds the water is here in about ${arrivalMin(F.miles, s.site.region === 'hill_country')} minutes. Move the stock, the vehicles, the papers and the pantry to the bench now.`, choices: [{ id: 'move', label: 'Move everything to high ground', usd: 150 }, { id: 'stay', label: 'Trust the dam' }] });
+    const deep = floodDepthOn(s), animals = ['goat', 'cow', 'pig', 'steer', 'rabbit', 'sheep'].some(a => ((s.stock as unknown as Record<string, number>)[a] ?? 0) >= 1);
+    if (warning(s) && open('f_prep')) out.push({ id: 'f_prep', kind: k, title: 'The siren and the wave', body: `If the siren sounds the water is here in about ${arrivalMin(F.miles, s.site.region === 'hill_country')} minutes. Move the stock, the vehicles, the papers and the pantry to the bench now.${deep && animals ? ` Animals left in the low pens and pasture drown: about ${F.variant === 'levee_flood' ? '1 in 10' : '3 in 10'} of the herd.` : ''}`, choices: deep && animals ? [{ id: 'herd', label: `Move the stock and drive the animals up to the bench (${FLOOD_PREP.herdHours} hours)`, usd: FLOOD_PREP.herd }, { id: 'move', label: 'Move the stock, vehicles and papers; leave the animals', usd: FLOOD_PREP.move }, { id: 'stay', label: 'Trust the dam' }] : [{ id: 'move', label: 'Move everything to high ground', usd: FLOOD_PREP.move }, { id: 'stay', label: 'Trust the dam' }] });
+    if (deep && warning(s) && open('f_line')) { const o = floodOdds(s); out.push({ id: 'f_line', kind: k, title: 'A line of sandbags', body: o.text, choices: [{ id: 'ring', label: `Bag a line round the house, shop and barn (${FLOOD_PREP.ringHours} hours of hard work)`, usd: FLOOD_PREP.ringBags }, { id: 'house', label: `Bag the house doors and sills only (${FLOOD_PREP.houseHours} hours)`, usd: FLOOD_PREP.houseBags }, { id: 'skip', label: 'Skip it' }] }); }
+    if (deep && warning(s) && open('f_family')) out.push({ id: 'f_family', kind: k, title: 'Where the family sleeps', body: 'A house that floods with people in it is how families are lost: if the house is ruined, about 3 in 10 families lose someone to the water (1 in 12 if it takes major damage). A night on the bench with tarps takes that to about 3 in 100; sleeping dressed with a bag by the door and a radio on, to about 12 in 100.', choices: [{ id: 'bench', label: 'Camp the family on the bench with tarps', usd: FLOOD_PREP.bench }, { id: 'siren', label: 'Sleep dressed, a bag by the door, a radio on' }, { id: 'stay', label: 'Carry on as normal' }] });
     if (hitDone(s) && Object.values(P.damage).some(r => r.hazard === 'flood' && !r.dried) && open(`f_muck_${week}`)) out.push({ id: `f_muck_${week}`, kind: k, title: 'Mud-out: 48 hours', body: 'Wet drywall molds in two days and a ruined room is lost in ten. Tear it out now.', choices: [{ id: 'family', label: 'All hands: tear it out ourselves (cuts and infections are the price)', usd: 60 }, { id: 'crew', label: 'Hire a crew (dear; booked after a flood)', usd: 1200 }, { id: 'wait', label: 'Wait for help' }] });
     if (hitDone(s) && F.fouledAt >= 0 && F.chlorinated === null && open('f_well')) out.push({ id: 'f_well', kind: k, title: 'The well went under', body: 'Floodwater is sewage, fuel and pesticide. The well is not safe until it is shock-chlorinated and tested.', choices: [{ id: 'chlorinate', label: 'Shock-chlorinate it with bleach', usd: 40 }, { id: 'skip', label: 'Boil the water instead' }] });
     if (hitDone(s) && s.clock.t - s.disaster.hitAt < 10 && open('f_host')) out.push({ id: 'f_host', kind: k, title: 'The neighbors from the bottoms', body: 'They lost the house and the truck. They are asking to camp on the bench.', choices: [{ id: 'host', label: 'Take them in' }, { id: 'turn', label: 'Turn them away' }] });
@@ -92,7 +97,23 @@ export function resolveCard(s: GameState, cardId: string, choice: string): strin
       if (choice === 'share') { if (s.money >= 250) { s.money -= 250; s.gate.humanity = Math.min(100, s.gate.humanity + 6); for (const n of s.neighbors) if (n.status === 'home') n.disposition = Math.min(100, n.disposition + 8); help(); say('You shared water and canned food with the neighbors. They will remember.'); } else say('There is not enough to share.'); }
       else say('You held your stores back.');
       break;
-    case 'f_prep': if (choice === 'move' && s.money >= 150) { s.money -= 150; floodOf(s).prepared = true; say('Stock, vehicles and papers are on the bench.'); } else say('You trusted the dam.'); break;
+    case 'f_prep': {
+      const usd = choice === 'herd' ? FLOOD_PREP.herd : FLOOD_PREP.move;
+      if (choice !== 'stay' && s.money < usd) { P.cards[cardId] = { t: s.clock.t, done: 'stay' }; return 'You cannot afford the haulers; you trusted the dam.'; }
+      if (choice === 'herd') { const why = costProblem(s, { hours: FLOOD_PREP.herdHours }); if (why) { P.cards[cardId] = { t: s.clock.t, done: 'stay' }; return why; } charge(s, { hours: FLOOD_PREP.herdHours }, () => 0.5); }
+      if (choice !== 'stay') { s.money -= usd; floodOf(s).prepared = true; say(choice === 'herd' ? 'Stock, vehicles, papers and the animals are on the bench.' : 'Stock, vehicles and papers are on the bench.'); } else say('You trusted the dam.');
+      break;
+    }
+    case 'f_line': {
+      const usd = choice === 'ring' ? FLOOD_PREP.ringBags : choice === 'house' ? FLOOD_PREP.houseBags : 0, hours = choice === 'ring' ? FLOOD_PREP.ringHours : choice === 'house' ? FLOOD_PREP.houseHours : 0;
+      if (choice !== 'skip') { const why = s.money < usd ? `Sand and bags cost $${usd}.` : costProblem(s, { hours }); if (why) { P.cards[cardId] = { t: s.clock.t, done: 'skip' }; return why; } charge(s, { money: usd, hours }, () => 0.5); }
+      say(choice === 'skip' ? 'No sandbags were laid.' : choice === 'ring' ? 'A sandbag wall circles the house and the yard buildings.' : 'Sandbags are stacked at the house doors.'); break;
+    }
+    case 'f_family': {
+      if (choice === 'bench' && s.money < FLOOD_PREP.bench) { P.cards[cardId] = { t: s.clock.t, done: 'stay' }; return 'There is not enough for tarps and stakes.'; }
+      if (choice === 'bench') s.money -= FLOOD_PREP.bench;
+      say(choice === 'bench' ? 'The family is camped on the bench.' : choice === 'siren' ? 'Everyone sleeps dressed with a bag by the door.' : 'Life goes on as normal.'); break;
+    }
     case 'f_muck': say(choice === 'wait' ? 'Waiting for help; the clock on the mold is running.' : muckOut(s, choice as 'family' | 'crew')); break;
     case 'f_well': say(choice === 'chlorinate' ? chlorinateWell(s) : 'Boiling the water until the well is tested.'); break;
     case 'f_host': if (choice === 'host') { s.gate.humanity = Math.min(100, s.gate.humanity + 6); for (const n of s.neighbors) if (n.status === 'home') n.disposition = Math.min(100, n.disposition + 6); help(); say('The neighbors from the bottoms are sleeping in the barn. They will help with the mud.'); } else { s.gate.humanity = Math.max(0, s.gate.humanity - 8); say('You turned them away.'); } break;
@@ -164,6 +185,7 @@ export function gauges(s: GameState): string[] {
   if (!k) return out;
   const hit = hitDone(s), m = repairMarket(s);
   if (k === 'mega_quake' && hit) { const Q = quakeOf(s); out.push(`Aftershocks: ${Q.strong} strong${Q.lastMag ? `, last M${Q.lastMag.toFixed(1)}` : ''}; tonight ${Math.round(100 * omoriP(s.clock.t - s.disaster.hitAt + 1, Q.band))}%`); }
+  if (k === 'dam_flood' && floodDepthOn(s) && !hit) out.push(floodOdds(s).gauge);
   if (k === 'dam_flood') { const F = floodOf(s); out.push(hit ? `River: ${Math.round(F.stage)} ft over normal at the first reach` : `Wave in about ${arrivalMin(F.miles, s.site.region === 'hill_country')} min after the siren`); }
   if (k === 'wildfire' && fireDepthOn(s) && !s.disaster.done?.includes('fire_front')) {
     const st = stanceOf(s), o = fireOdds(s);
@@ -183,4 +205,18 @@ export function fireOdds(s: GameState): { home: number; byStance: Record<'go' | 
   const base = burnChance(near, h ? emberFactor(h.kind) : 1, emberK(s)), adults = adultsOf(s).length;
   const at = (st: 'go' | 'stay' | 'crew') => Math.round(Math.min(1, base * fireMult(s, true, st, adults)) * 10);
   return { home: at('go'), byStance: { go: at('go'), stay: at('stay'), crew: at('crew') } };
+}
+
+const LEVELS = ['dry', 'wet floors', 'major damage', 'ruined'] as const;
+/** What the water will do to the house (feet over the floor, damage with and without the sandbag line made so far), in words, and a one-line gauge. */
+export function floodOdds(s: GameState): { depth: number; none: number; bagged: number; text: string; gauge: string } {
+  const h = mainHome(s), F = floodOf(s);
+  if (!h) return { depth: -1, none: 0, bagged: 0, text: 'Sandbags hold water off a floor for a while.', gauge: '' };
+  const d = floodDepthFt(s, h, F.stage), lv = (mode: 'none' | 'house') => levelAt(s, F.variant, d, { home: true, mode });
+  const none = lv('none'), bagged = lv('house');
+  const flow = F.variant === 'dam_breach' && d >= 9 ? 'a torrent' : F.variant === 'levee_flood' ? 'slow water' : 'moving water';
+  const where = d <= 0 ? 'Your house sits above the water.' : `The water is forecast about ${d.toFixed(1)} feet over the house floor (${flow}): ${LEVELS[none]}.`;
+  const bag = d <= 0 ? '' : bagged < none ? ` Sandbags would cut that to ${LEVELS[bagged]}.` : ' Sandbags would not change that much against this water.';
+  const made = sandbagOf(s) !== 'none';
+  return { depth: d, none, bagged, text: `${where}${bag} A bag line takes about 2 feet off slow water, 1.4 in moving water and little in a torrent.`, gauge: d <= 0 ? 'Flood: your house sits above the water' : `Flood: about ${d.toFixed(1)} ft over your floor, ${LEVELS[none]}${made ? ` (${LEVELS[levelAt(s, F.variant, d, { home: true })]} with your sandbags)` : ''}${moveOf(s) === 'herd' ? '; herd on the bench' : ''}${familyOf(s) !== 'stay' ? '; family safe' : ''}` };
 }
