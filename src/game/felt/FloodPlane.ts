@@ -34,7 +34,7 @@ export class FloodPlane {
   private _logs: THREE.InstancedMesh | null = null;
   constructor(scene: THREE.Scene) {
     this._scene = scene;
-    const mat = new THREE.MeshStandardMaterial({ color: 0x6b5a3c, transparent: true, opacity: 0.9, roughness: 0.4, metalness: 0, depthWrite: false, envMapIntensity: 0.3 });   // (the overcast environment mirrored at a grazing eye-level angle was the pale beige: the silt's own color has to carry)
+    const mat = new THREE.MeshStandardMaterial({ color: 0x6b5a3c, transparent: true, opacity: 0.9, roughness: 0.16, metalness: 0, depthWrite: false, envMapIntensity: 0.6 });   // (roughness under 0.18 is how the global weather patch (WeatherRenderer wxPorous) knows water: above it the flood took the wet-ground sheen and puddle boost, and read pale beige)
     const u = this._u;
     mat.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, u);
