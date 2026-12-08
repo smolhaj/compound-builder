@@ -144,6 +144,7 @@ import { RockField, type RockSpec } from '../engine/world/terrain/RockField';
 import { GroundCover } from '../engine/world/ground/GroundCover';
 import type { CoverSample, CoverSampler } from '../engine/world/ground/groundCoverPlan';
 import { regionFor } from '../sim/climate';
+import { harvestGlow } from '../sim/seasonCues';
 import { buildLineFences, buildPowerline, planLineFences } from './region/lineFences';
 import type { RegionWorld } from './region/regionWorld';
 import { buildGate } from './props/gateGeometry';
@@ -358,6 +359,7 @@ export class HomesteadWorld {
   /** What people leave lying about (game/lived): mats, pots, bales, swings, a mailbox at the road. */
   readonly lived: LivedLayer;
   /** Mud, lying snow and rain right now (the footing under the walkers). */
+  private _regionId: import('../sim/regions').RegionId;
   private _underfoot = { mud: 0, snow: 0, rain: 0 };
   /** County road, driveway, gate and stockpile yard. */
   /** The county road past the place, the region's way (game/region/countyRoad.ts). */
@@ -402,6 +404,7 @@ export class HomesteadWorld {
     this._seed = seed;   // a lot's ground is the lot's own: what the listing showed is what is built
     ws.setSite({ x0: 0, z0: 0, x1: PARCEL_SIZE, z1: PARCEL_SIZE });
     this.home = { ...site.home };
+    this._regionId = site.region;
     this.parcel = new ParcelTerrain(seed, { creek: site.creek, timber: site.timber, region: site.region, lot: site.lot ?? null, home: site.home });
     attachCountyBed(this.parcel);   // the county road is graded into the ground (sim/countyBed.ts) before anything reads the ground
     setGroundProbe((x, z) => this.parcel.natural(x, z).h);
@@ -494,6 +497,7 @@ export class HomesteadWorld {
   /** Night life, weathering, mud, frost, drifts (after tick, once the season is eased). */
   updateAtmosphere(f: AtmosFrame, game: GameState, doy: number): void {
     this.atmos.update(f, game, doy);
+    this._ws.seasonGlow = harvestGlow(regionFor(game.site), doy);   // (harvest light: a touch more gold and colour in the grade)
     this._underfoot = { mud: this.atmos.mud, snow: f.snow, rain: f.rain };
     this._blackout = lightsOutNow(game);
     this.lived.update(game, performance.now(), { night: f.night, lightsOut: this._blackout });
@@ -1999,7 +2003,7 @@ export class HomesteadWorld {
     if (pad) { const rest = this.parcel.pads.filter(q => q !== this._campPad), cp = this._campPad ? [this._campPad] : []; this.parcel.setPads(gradedDome ? [pad, ...rest, ...cp] : [...rest, pad, ...cp]); }
     if (def.level === 'cover') { const d = domeFrom(p as unknown as Structure); if (d) { this._domeLite.set(p.id, { x: d.x, z: d.z, r: d.r, airlocks: d.airlocks }); this._snapCamp(); } }
     if (pad && gradedDome) { this._domeLevels.set(p.id, { x0: pad.x0, z0: pad.z0, x1: pad.x1, z1: pad.z1, y: pad.y }); this._snapCamp(); }
-    const opts: BuildOpts = {};
+    const opts: BuildOpts = { region: this._regionId };   // (plain roofs and sidings take the region's own look: buildkit/regionStyle.ts)
     if (climb) opts.rise = climb.rise;
     // a dome meets the hill: its stem wall and berm are draped on the natural ground (no pad), sampled from the group's own frame
     if (def.level === 'cover') { const gx = p.x, gz = p.z, base = gradedDome ? this.parcel.height : this._naturalH; opts.ground = (lx, lz) => base(gx + lx, gz + lz) - y; }

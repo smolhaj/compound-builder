@@ -55,6 +55,8 @@ export type KitMaterialId = 'snow' | 'timber_lap' | 'trim' | 'fieldstone' | 'met
   | 'rust'
   // housing styles (sim/housingStyles.ts): painted standing-seam roofs, rammed earth, lime plaster
   | 'metal_roof_green' | 'metal_roof_grey' | 'adobe' | 'plaster'
+  // regional dress (buildkit/regionStyle.ts): slate, cedar shakes, a sod roof, weathered tin, limestone
+  | 'slate' | 'cedar_shake' | 'sod_roof' | 'tin_rust' | 'limestone'
   // a house's shipping container, painted (less metal sheen than the perimeter's)
   | 'shell_blue' | 'shell_rust' | 'shell_tan' | 'shell_green'
   // warm interiors (game/atmosphere/hearth.ts): per-room colour temperatures of the lit window, the light a lamp or a window
@@ -70,7 +72,7 @@ const TEX_WORLD: Partial<Record<KitMaterialId, number>> = {
   timber_lap: 0.5, fieldstone: 0.14, metal_roof: 0.5, metal_roof_green: 0.5, metal_roof_grey: 0.5, adobe: 0.9, plaster: 0.5, deck: 0.5, door: 0.2,
   curtain: 0.15, curtain_red: 0.15, hedge: 0.25, hedge2: 0.25,
   pine_panel: 0.5, quilt_red: 0.12, quilt_blue: 0.12, rug: 0.3, books: 0.1,
-  lap_white: 0.5, vinyl: 0.5, shingle: 0.5,
+  lap_white: 0.5, vinyl: 0.5, shingle: 0.5, slate: 0.5, cedar_shake: 0.5, sod_roof: 0.7, tin_rust: 0.5, limestone: 0.25,
   panel_steel: 0.36, panel_dark: 0.36, panel_light: 0.36, concrete: 0.6, whitewash: 0.5, wet_concrete: 0.6, metal_siding: 0.5, container_red: 0.4, container_blue: 0.4, container_green: 0.4, container_tan: 0.4, container_black: 0.4, container_rust: 0.4, shell_blue: 0.4, shell_rust: 0.4, shell_tan: 0.4, shell_green: 0.4, log_wall: 0.5, board_batten: 0.5, packed_earth: 0.6, wire_mesh: 0.15, straw: 0.3, soil: 0.4, earth: 0.8, pegboard: 0.2,
   // 1 repeat: a 1.5 × 1.5 m patch of pea gravel; 2 × 2 pavers of 45 cm; 1.8 m of 13 cm floorboards
   gravel: 0.25, pavers: 0.15, floorboards: 0.3,
@@ -589,6 +591,98 @@ function paintShingle(): HTMLCanvasElement {
   return c;
 }
 
+/** Slate: thin grey-blue-green tiles in even courses, each a little different, with a bright cut edge and the odd moss patch. */
+function paintSlate(): HTMLCanvasElement {
+  const N = 256, rows = 14, rh = N / rows, tw = N / 7;
+  const [c, g] = canvas(N);
+  const r = lcg(311);
+  for (let j = 0; j < rows; j++) {
+    for (let i = -1; i < 8; i++) {
+      const t = 0.78 + r() * 0.34, x = i * tw + (j % 2) * tw / 2, tint = r();
+      g.fillStyle = rgb((74 + tint * 18) * t, (84 + tint * 10) * t, (92 - tint * 8) * t);
+      g.fillRect(x, j * rh, tw - 1.5, rh);
+      g.fillStyle = 'rgba(200,215,225,0.16)'; g.fillRect(x, j * rh + rh - 3, tw - 1.5, 1.2);
+    }
+    g.fillStyle = 'rgba(10,14,18,0.6)'; g.fillRect(0, j * rh + rh - 1.6, N, 1.6);
+    if (r() < 0.35) { g.fillStyle = 'rgba(86,110,70,0.25)'; g.fillRect(r() * N, j * rh, 8 + r() * 18, rh); }
+  }
+  for (let k = 0; k < 1800; k++) { const v = 30 + r() * 80; g.fillStyle = `rgba(${v},${v + 4},${v + 8},0.25)`; g.fillRect(r() * N, r() * N, 1, 1); }
+  return c;
+}
+
+/** Cedar shakes: tall, uneven split boards in staggered courses, silver-brown where the weather has been at them. */
+function paintCedarShake(): HTMLCanvasElement {
+  const N = 256, rows = 8, rh = N / rows;
+  const [c, g] = canvas(N);
+  const r = lcg(317);
+  for (let j = 0; j < rows; j++) {
+    let x = -(r() * 20);
+    while (x < N) {
+      const w = 12 + r() * 16, t = 0.7 + r() * 0.5, silver = r();
+      g.fillStyle = rgb((118 - silver * 30) * t, (84 - silver * 12) * t, (58 + silver * 4) * t);
+      g.fillRect(x, j * rh, w - 1.2, rh + 2);
+      for (let k = 0; k < 4; k++) { g.fillStyle = `rgba(30,18,10,${0.1 + r() * 0.12})`; g.fillRect(x + r() * w, j * rh, 0.8, rh); }   // the grain
+      x += w;
+    }
+    g.fillStyle = 'rgba(20,12,6,0.55)'; g.fillRect(0, j * rh + rh - 3, N, 3);   // the shadow under each course
+  }
+  return c;
+}
+
+/** A sod roof: turf grown over birch bark and earth, in clumps of grass and a few wildflowers and dry patches. */
+function paintSodRoof(): HTMLCanvasElement {
+  const N = 256;
+  const [c, g] = canvas(N);
+  const r = lcg(331);
+  g.fillStyle = rgb(88, 100, 52); g.fillRect(0, 0, N, N);
+  for (let k = 0; k < 90; k++) { g.fillStyle = `rgba(${r() < 0.3 ? '128,116,62' : '70,96,44'},${0.2 + r() * 0.25})`; g.beginPath(); g.ellipse(r() * N, r() * N, 6 + r() * 22, 4 + r() * 12, r() * 3, 0, Math.PI * 2); g.fill(); }
+  for (let k = 0; k < 1400; k++) { g.strokeStyle = `rgba(${r() < 0.5 ? '120,146,70' : '58,82,36'},0.5)`; g.lineWidth = 1; const x = r() * N, y = r() * N; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 4, y - 3 - r() * 5); g.stroke(); }
+  for (let k = 0; k < 26; k++) { g.fillStyle = r() < 0.5 ? 'rgba(236,214,90,0.85)' : 'rgba(210,200,230,0.8)'; g.fillRect(r() * N, r() * N, 2, 2); }
+  return c;
+}
+
+/** Old corrugated tin: faded grey-red sheets with rust blooming from the seams and nail heads. */
+function paintTinRust(): HTMLCanvasElement {
+  const N = 256, ribs = 9, pw = N / ribs;
+  const [c, g] = canvas(N);
+  const r = lcg(337);
+  for (let i = 0; i < ribs; i++) {
+    const t = 0.85 + r() * 0.25, rusty = r();
+    g.fillStyle = rgb((128 + rusty * 40) * t, (92 + rusty * 6) * t, (78 - rusty * 14) * t); g.fillRect(i * pw, 0, pw, N);
+    g.fillStyle = 'rgba(210,190,180,0.35)'; g.fillRect(i * pw + pw * 0.15, 0, 2, N);
+    g.fillStyle = 'rgba(30,14,8,0.5)'; g.fillRect(i * pw + pw * 0.6, 0, 3, N);
+  }
+  for (let k = 0; k < 110; k++) { g.fillStyle = `rgba(${150 + r() * 40},${70 + r() * 20},${28 + r() * 14},${0.12 + r() * 0.22})`; g.beginPath(); g.ellipse(r() * N, r() * N, 3 + r() * 14, 2 + r() * 9, r() * 3, 0, Math.PI * 2); g.fill(); }
+  for (let y = 20; y < N; y += 64) for (let i = 0; i < ribs; i++) { g.fillStyle = 'rgba(40,20,12,0.7)'; g.beginPath(); g.arc(i * pw + pw * 0.15, y, 1.8, 0, Math.PI * 2); g.fill(); }
+  g.fillStyle = 'rgba(20,10,6,0.45)'; g.fillRect(0, 128, N, 1.5);
+  return c;
+}
+
+/** Hill-country limestone: pale buff blocks in rough courses, lighter at the edges, with a little lichen. */
+function paintLimestone(): HTMLCanvasElement {
+  const N = 512;
+  const [c, g] = canvas(N);
+  const r = lcg(347);
+  g.fillStyle = rgb(120, 112, 98); g.fillRect(0, 0, N, N);   // the mortar
+  let y = 0;
+  while (y < N) {
+    const h = 34 + r() * 26;
+    let x = -r() * 40;
+    while (x < N) {
+      const w = 60 + r() * 70, t = 0.9 + r() * 0.2, warm = r();
+      g.fillStyle = rgb((212 + warm * 10) * t, (198 + warm * 4) * t, (168 - warm * 8) * t);
+      g.fillRect(x + 2, y + 2, w - 4, h - 4);
+      g.fillStyle = 'rgba(255,248,230,0.22)'; g.fillRect(x + 2, y + 2, w - 4, 3);
+      g.fillStyle = 'rgba(90,76,56,0.2)'; g.fillRect(x + 2, y + h - 6, w - 4, 4);
+      if (r() < 0.2) { g.fillStyle = 'rgba(150,160,110,0.28)'; g.beginPath(); g.ellipse(x + w * r(), y + h * r(), 8 + r() * 10, 4 + r() * 5, 0, 0, Math.PI * 2); g.fill(); }
+      x += w;
+    }
+    y += h;
+  }
+  for (let k = 0; k < 2400; k++) { const v = 90 + r() * 120; g.fillStyle = `rgba(${v},${v - 6},${v - 20},0.18)`; g.fillRect(r() * N, r() * N, 1, 1); }
+  return c;
+}
+
 /** Welded wire / chicken wire mesh (alpha). */
 function paintMesh(): HTMLCanvasElement {
   const N = 128;
@@ -924,6 +1018,11 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
     case 'board_batten': m = texMat(id, paintBoardBatten, 2, 0.85); break;
     case 'lap_white': m = texMat(id, paintLapWhite, 2.0, 0.85, 0, 0.7); break;
     case 'vinyl': m = texMat(id, paintVinyl, 1.2, 0.55, 0, 0.5); break;
+    case 'slate': m = texMat(id, paintSlate, 2.6, 0.78, 0.05, 1.0); break;
+    case 'cedar_shake': m = texMat(id, paintCedarShake, 3.0, 0.92, 0, 1.1); break;
+    case 'sod_roof': m = texMat(id, paintSodRoof, 2.4, 0.97, 0, 1.0); break;
+    case 'tin_rust': m = texMat(id, paintTinRust, 2.2, 0.62, 0.3, 0.9); break;
+    case 'limestone': m = texMat(id, paintLimestone, 3.0, 0.9, 0, 1.1); break;
     case 'shingle': m = texMat(id, paintShingle, 2.2, 0.9, 0, 0.9); break;
     case 'wire_mesh': {
       const mm = texMat(id, paintMesh, 0.5, 0.5, 0.6);

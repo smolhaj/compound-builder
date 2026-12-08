@@ -16,6 +16,8 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] Raid wide shots: raiders are tiny; one night render showed a strong orange band at 11 PM (possible sky/hour mismatch)
 - [S] Lots: wall decals and soft 'embankment' look on plateau and canyon walls; person too small in harness eye frames
 - [S] Siting gallery: a few 'ok' ghost frames still read red (mislabeled spots)
+- [M] Gulf coast region does not exist (stilt houses, hurricanes, humid heat); the build kit already has `stilted_house` to dress when it is added (sim/regions.ts)
+- [S] Placement ghost is built without the region, so it shows the plain roof until placed (PlacementTool buildGhost has no opts; seen by reading the code, not in a frame)
 
 ## UI and UX
 - [S] Family tab strip wraps to three lines at 1280 with '? Guide' alone on the last

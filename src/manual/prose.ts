@@ -287,6 +287,10 @@ Each region has its own weather, land price, soil, water, wildlife, house styles
 
 {{gen:regions}}
 
+Each region also builds in its own way. The same pieces from the Build tab are drawn with the roof and siding of the place, so a New England farm gets slate and white clapboard and a desert one adobe, with no change to cost, size or strength.
+
+{{gen:region-style}}
+
 ### The land
 
 The lot you are offered has a shape: {{gen:lots}}.
@@ -401,6 +405,12 @@ After a real disaster the land outside the domes goes dead. The sky, the ground 
 ### Field crops
 
 {{gen:crops}}
+
+### Planting guide
+
+The Farm page's Season view opens with a planting guide for your region: the median last spring frost and first fall frost (half of years are later or earlier), the days between them, and a bar for each crop showing when to put it in. Fields are sown by the family inside their own window; the bars say which crop does best early (potatoes, wheat) and which waits for warm ground (dry beans, tomatoes). Under it, *What fails here* lists what the land does to a garden. The top bar's date card also names the stretch of the year you are in (mud season, last-frost watch, planting weather, harvest light, first-frost watch) and a line in the log marks each change.
+
+{{gen:planting-guide}}
 
 ### Seed, soil and rotation
 

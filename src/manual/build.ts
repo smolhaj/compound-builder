@@ -8,7 +8,7 @@ import { archetypes, difficulty, lifestyles, lots, modes, peace, regions, richSt
 import { disasters, regionOdds, storms, tracks, yearlyThreats } from './gen/threats';
 import { animals, crops, dishes, kitchenMethods, seedAndSoil } from './gen/farm';
 import { weekly } from './gen/weekly';
-import { bees, garden, greenhouseTiers, haying, orchardCare, orchardFruits, sugarBush, swine } from './gen/farmYear';
+import { bees, garden, greenhouseTiers, haying, orchardCare, orchardFruits, plantingGuideTable, regionStyleTable, sugarBush, swine } from './gen/farmYear';
 import { boardText, reputationText, guardsText, insiderText, lockdownText, roadPostText, stealthText, survivalText } from './gen/survival';
 import { blackMarketText, metalsText, moneyText, sinksText } from './gen/money';
 import { tradeChainsText } from './gen/tradeChains';
@@ -32,7 +32,7 @@ export const GENERATORS: Record<string, Generator> = {
   tracks, disasters, storms, 'yearly-threats': yearlyThreats,
   'gate-choices': gateChoices, scouts, orders, stages,
   'region-odds': regionOdds, 'encounter-kinds': encounterKinds, 'take-in-warning': takeInWarning,
-  weekly, swine, haying, garden, 'orchard-fruits': orchardFruits, 'orchard-care': orchardCare, 'greenhouse-tiers': greenhouseTiers, bees, 'sugar-bush': sugarBush,
+  weekly, swine, haying, garden, 'orchard-fruits': orchardFruits, 'orchard-care': orchardCare, 'greenhouse-tiers': greenhouseTiers, bees, 'sugar-bush': sugarBush, 'planting-guide': plantingGuideTable, 'region-style': regionStyleTable,
   'trade-chains': tradeChainsText, overlays: overlaysText, 'money-accounts': moneyText, 'money-sinks': sinksText, metals: metalsText, 'black-market': blackMarketText, board: boardText, reputation: reputationText, guards: guardsText, insider: insiderText, stealth: stealthText, 'road-post': roadPostText, survival: survivalText, lockdown: lockdownText,
   crops, 'seed-soil': seedAndSoil, animals, 'kitchen-methods': kitchenMethods, dishes, jobs, skills, courses, calibers, guns,
   'dome-air': domeAir, 'dome-plant': domePlant, 'dome-climate': domeClimate, 'bunker-rooms': bunkerRooms,

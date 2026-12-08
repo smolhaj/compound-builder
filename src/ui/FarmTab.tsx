@@ -22,6 +22,7 @@ import { cuttingBales, cuttingWindows, hasHerd, hayingOf, meadowAcres } from '..
 import { butcher, butcherProblem, feedBudget, herdOf, sheltered } from '../sim/herd';
 import { MATERIALS } from '../sim/materials';
 import { FarmPanel } from './FarmPanel';
+import { PlantingGuide } from './PlantingGuide';
 import { WeekCard } from './WeekCard';
 import { Note, Row, Section, Tabs } from './hud/common';
 import { btn, DIM, TONE, type Tone } from './hud/style';
@@ -75,6 +76,7 @@ function SeasonView({ game }: { game: GameState }) {
         <span><b style={{ fontWeight: 600 }}>{d.item.label}</b> <span style={{ color: d.state === 'now' ? TONE.good : DIM }}>{d.state === 'now' ? 'on now' : `starts in ${pluralize(d.days, 'day')}`}</span><br /><span style={{ color: DIM, fontSize: 12 }}>{d.item.note}</span></span>
       </div>)}
     </Section>
+    <PlantingGuide game={game} />
     <Section title="The year">
       <div style={{ display: 'grid', gridTemplateColumns: 'auto repeat(12, 1fr)', gap: '1px 1px', fontSize: 12, alignItems: 'center' }}>
         <span />

@@ -19,6 +19,7 @@ import { roomCell, SNOW_MESH, WINTER } from './buildingDetail';
 import { kitMaterial, type KitMaterialId } from './materials';
 import { piece, wallRun, type Collider, type Opening, type Place, type Sink } from './interior';
 import { rng } from './clutter';
+import { dressed } from './regionStyle';
 import { compactGeometry, sameGeometry } from '../../engine/world/geometry/compactGeometry';
 
 /** Build-order layers: each is drawn (and grown) separately as construction proceeds. */
@@ -82,6 +83,8 @@ export function worldUV(g: THREE.BufferGeometry): THREE.BufferGeometry {
 
 /** Services fitted to a building. */
 export interface BuildOpts {
+  /** The region the place is in: plain roofs and sidings are drawn in its own materials (buildkit/regionStyle.ts). */
+  region?: import('../../sim/regions').RegionId;
   /** Stairs and ramps (terraceProps.ts): the height of the +z end over the -z end (u, signed): the ground they stand on climbs this much along their length. */
   rise?: number;
   /** A house set up on piles (stilted_house): yard dressing that stands on the ground (woodpile, a potted plant) is left out instead of hanging in the air with the house. */
@@ -178,6 +181,7 @@ export class Parts {
   add(m: KitMaterialId, g: THREE.BufferGeometry, layer: BuildLayer = this.layer): void {
     if (m === 'food_slot') { this.foodSlots.push(readFoodSlot(g, this.ox, this.oz)); g.dispose(); return; }
     if (m === 'sick_slot') { this.sickSlots.push(readSickSlot(g, this.ox, this.oz)); g.dispose(); return; }
+    if (this.opts.region) m = dressed(this.opts.region, layer, m, !!this.opts.home);
     if (this.remap) [layer, m] = this.remap(layer, m);
     const k = `${layer}|${m}`;
     let l = this.map.get(k);

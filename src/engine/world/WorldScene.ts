@@ -296,6 +296,9 @@ export class WorldScene {
     o.collapse = collapse; o.safety = safety; o.inside = inside;
   }
 
+  /** Harvest light (0-1, sim/seasonCues.ts harvestGlow): a touch more gold and colour in the grade through the harvest weeks. */
+  seasonGlow = 0;
+
   /** The raid cutscene is playing: at night the eye-level rig gets a moonlit lift (0-1) so terrain and silhouettes read. */
   cutsceneLift = 0;
   private _flickerT = 0;
@@ -1077,7 +1080,8 @@ export class WorldScene {
     const oa = this._oasis, rl = oa.relief;
     u['uSaturation'].value = (u['uSaturation'].value + (1 - col.sat) * g.saturation * rl) * oa.satMul + oa.satAdd;
     u['uContrast'].value += oa.contrastAdd - col.contrast * rl;
-    u['uWarmStrength'].value += oa.warmAdd;
+    u['uWarmStrength'].value += oa.warmAdd + this.seasonGlow * 0.07 * (1 - wn);
+    u['uSaturation'].value += this.seasonGlow * 0.04 * (1 - wn);
     u['uWarmThreshold'].value += oa.warmThresholdAdd;
     u['uShadowTintStrength'].value *= oa.shadowTint;
     u['uNight'].value *= oa.nightKeep;

@@ -24,6 +24,7 @@ import { cardShift } from './cardLayout';
 import { useSpendGuard } from './useSpendGuard';
 import { SaveMenu } from '../SaveMenu';
 import { clock, dateLabel, seasonOfDoy } from './dateText';
+import { seasonCue } from '../../sim/seasonCues';
 
 const SPEEDS: Array<[Speed, string, string]> = [[0, '❚❚', 'Pause'], [1, '1×', 'Normal speed'], [2, '2×', 'Twice as fast'], [3, '3×', 'Three times as fast'], [4, '4×', 'Four times as fast']];
 
@@ -150,6 +151,7 @@ export function TopBar({ barRef, onBoard, onSide }: { barRef: RefObject<HTMLDivE
       <HoverHost scale={scale} align="start" card={<>
         <div style={{ fontSize: tv.font('title'), fontWeight: T.weight.semi }}>{dateLabel(cal.doy)}, {cal.year}</div>
         <div style={{ color: tv.color('dim') }}>Day {day + 1} · {seasonOfDoy(cal.doy)}{game.lineage.era > 1 ? ` · Era ${roman(game.lineage.era)}, the ${game.lineage.family} family` : ''}</div>
+        <div style={{ color: tv.color(seasonCue(game).cue.tone === 'warn' ? 'warn' : 'dim') }} data-testid="season-cue">{seasonCue(game).cue.label}: {seasonCue(game).cue.text}</div>
         {game.clock.speed > 0 && planningHold(g.tool, g.planOpen) && <div style={{ color: tv.color('warn') }}>▲ The clock holds while you place or draw something.</div>}
       </>}>
         <span tabIndex={0} data-testid="top-clock" data-mode={plan.dateMode} style={{ width: plan.dateMode === 'full' ? BAR.date : BAR.dateCompact, display: 'inline-flex', flexDirection: 'column', justifyContent: 'center', lineHeight: 1.15, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', paddingLeft: plan.dateMode === 'full' ? 4 : 0, flex: 'none' }}>

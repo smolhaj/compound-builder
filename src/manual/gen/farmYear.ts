@@ -7,6 +7,10 @@ import { HIVES, WINTER_LB } from '../../sim/bees';
 import { BOIL, BOIL_HOURS, MAPLE_SHARE, RUN_ODDS, SAP_TO_SYRUP, TAPS_PER_ACRE, TAPS_PER_SET } from '../../sim/maple';
 import { REGIONS, type RegionId } from '../../sim/regions';
 import { caloriesText } from '../../sim/units';
+import { REGION_DRESS } from '../../game/buildkit/regionStyle';
+import { REGION_FAILS } from '../../sim/regionCalendar';
+import { cuesOf } from '../../sim/seasonCues';
+import { dateText } from '../../sim/farmPlan';
 import { bullets, table } from '../md';
 import { cap } from './common';
 
@@ -99,4 +103,19 @@ export function sugarBush(): string {
     `**The boil:** a Sugar shack evaporator boils ${BOIL.evaporator.gph} gallons of sap an hour and handles ${BOIL.evaporator.taps} taps. Without a shack, a steam pan on blocks does ${BOIL.pan.gph} an hour on twice the firewood and handles ${BOIL.pan.taps}. A boil takes about ${BOIL_HOURS} hours.`,
     `**Sour sap:** sap spoils if it waits; the sugaring chore (a job in the day plan) is the gathering and boiling, so fall behind and less is made. A gallon of syrup is about ${caloriesText(13_000)} and keeps for years sealed.`,
   ]);
+}
+
+/** Region by region: frost dates, the season's turns and what fails. */
+export function plantingGuideTable(): string {
+  const ids = Object.keys(REGIONS) as RegionId[];
+  return table(['Region', 'Last frost', 'First frost', 'Mud or thaw', 'What fails here'], ids.map(id => {
+    const r = REGIONS[id], cues = cuesOf(r);
+    return [r.name, dateText(r.frost[0]), dateText(r.frost[1]), r.snowCm >= 40 ? `${dateText(cues[0].from)} to ${dateText(cues[0].to)}` : 'little', REGION_FAILS[id][0]];
+  }));
+}
+
+/** What each region builds with. */
+export function regionStyleTable(): string {
+  const ids = Object.keys(REGIONS) as RegionId[];
+  return table(['Region', 'Looks like'], ids.map(id => [REGIONS[id].name, REGION_DRESS[id].line]));
 }
