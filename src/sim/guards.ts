@@ -122,7 +122,7 @@ export const parkedCars = (s: GameState): number => (bunk(s) === 'cars' ? guardC
 /** Why a hired gun cannot be taken on (null: one can): the same room and the home, but not the agency's market, which is the point of paying the premium. */
 export function mercProblem(s: GameState): string | null {
   if (guardCount(s) >= MAX_GUARDS) return `${pluralize(MAX_GUARDS, 'guard')} is the most the contract covers`;
-  if (!s.structures.some(st => isHome(st.kind) && isFinished(st))) return 'there is nothing to guard yet: build a home first';
+  if (!s.structures.some(st => isHome(st.kind) && isFinished(st))) return 'Nothing to guard yet: build a home first.';
   return null;
 }
 
@@ -130,7 +130,7 @@ export function mercProblem(s: GameState): string | null {
 export function guardProblem(s: GameState): string | null {
   if (guardCount(s) >= MAX_GUARDS) return `${pluralize(MAX_GUARDS, 'guard')} is the most the contract covers`;
   if (permanentCollapse(s) || failed(s)) return 'no agency is sending guards now';
-  if (!s.structures.some(st => isHome(st.kind) && isFinished(st))) return 'there is nothing to guard yet: build a home first';
+  if (!s.structures.some(st => isHome(st.kind) && isFinished(st))) return 'Nothing to guard yet: build a home first.';
   if (s.money < GUARD_MONTH + (s.guards?.vetNew ? INSIDER.VET_COST : 0)) return 'not enough money for the first month' + (s.guards?.vetNew ? ' and the background check' : '');
   return null;
 }
