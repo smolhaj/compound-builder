@@ -28,10 +28,10 @@ export interface BurialInput { name: string; age: number; kid: boolean; elder: b
 
 // What people say at a grave: broken, plain, spoken (contractions, fragments, a name; grief and anger can swear in an adult; a child says a few words and never
 // curses; an old, devout person prays).
-const WORDS_KIN = ['"God. You were just here this morning."', '"{n}. I\'ll keep the place. I told you I would."', '"I should have been out there."', '"I keep... he was just here this morning. He was just..."', '"Say something. Somebody say something."', '"I told him stay down. I told him."', '"Fuck. Fuck, {n}. Why you?"', '"I\'m sorry. I\'m sorry, {n}."', '"Goddamn it, {n}. Goddamn it."'];
+const WORDS_KIN = ['"God. You were just here this morning."', '"{n}. I\'ll keep the place. I told you I would."', '"I should have been out there."', '"I keep... he was just here this morning. He was just..."', '"Say something. Somebody say something."', '"I told him stay down. I told him."', '"{n}. Why you?"', '"I\'m sorry. I\'m sorry, {n}."', '"Damn it, {n}. Damn it."'];
 const WORDS_KID = ['"Is {n} cold down there?"', '"Can I put this on top? It was {n}\'s."', '"I\'ll be quiet now. Come back."', '"I want {n} back."'];
-const WORDS_ANY = ['"{n} stayed on the wall. That\'s... that\'s all I\'ve got."', '"Anybody else? No? Okay. Okay."', '"I didn\'t know {n} well. But he stayed."', '"{n} didn\'t run. Remember that."', '"Shit. Shit, {n}."', '"Jesus. I still can\'t believe it."', '"{n} would have done it for any of us."'];
-const WORDS_ELDER = ['"Lord, take {n} home."', '"Dear God, keep {n}. It\'s all we can give."', '"Eternal rest grant unto {n}, O Lord..."', '"Goddamn it, {n}. Lord, take {n} home."'];
+const WORDS_ANY = ['"{n} stayed on the wall. That\'s... that\'s all I\'ve got."', '"Anybody else? No? Okay. Okay."', '"I didn\'t know {n} well. But he stayed."', '"{n} didn\'t run. Remember that."', '"No. No, {n}."', '"God. I still can\'t believe it."', '"{n} would have done it for any of us."'];
+const WORDS_ELDER = ['"Lord, take {n} home."', '"Dear God, keep {n}. It\'s all we can give."', '"Eternal rest grant unto {n}, O Lord..."', '"Damn it, {n}. Lord, take {n} home."'];
 
 export function burialWords(inp: BurialInput): SceneLine[] {
   const r = mulberry32(inp.seed * 31 + 7), used = new Set<string>(), v = { n: inp.name };
@@ -57,7 +57,7 @@ export function cleanupCaptions(raker: string, fallen: string, hammerer: string)
 }
 
 export interface Shaken { id: string; name: string; trauma: number }
-const FLINCH = ['{c} stands frozen.', '{c} can\'t move.', '{c} stopped where they stood and can\'t start again.', '{c} stares at nothing.'];
+const FLINCH = ['{c} stands frozen.', '{c} can\'t move.', '{c} stopped where they stood and can\'t start again.', '{c} has not moved from the spot.'];
 /** The people who are still shaking: trauma at 25 or above, the worst first, at most three. */
 export function traumaBeats(people: readonly Shaken[], seed: number): Array<SceneLine & { kind: 'caption' }> {
   const r = mulberry32(seed * 13 + 5), used = new Set<string>();
@@ -83,13 +83,13 @@ const ASK_KIND: Record<Question, string[]> = {
   stash: ['"You took things from other places. Where do you keep it?"', '"Where did the food go? I\'d like to know."'],
 };
 const ASK_HARSH: Record<Question, string[]> = {
-  next_crew: ['"Who\'s after you? How many?"', '"Who else is out there? Say it, or you sit in the cold."', '"Who\'s coming? Say it, goddamn it."'],
-  who_sent: ['"Name. Who gave the order?"', '"I\'m asking once. Who sent you?"', '"Who sent you, you son of a bitch?"'],
-  stash: ['"Where\'s the stuff you took? Where?"', '"Where did you hide it?"', '"Where\'s the fucking stash?"'],
+  next_crew: ['"Who\'s after you? How many?"', '"Who else is out there? Say it, or you sit in the cold."', '"Who\'s coming? Say it, damn it."'],
+  who_sent: ['"Name. Who gave the order?"', '"I\'m asking once. Who sent you?"', '"Who sent you? Say it."'],
+  stash: ['"Where\'s the stuff you took? Where?"', '"Where did you hide it?"', '"Where\'s the stash? Where?"'],
 };
 const SILENT_KIND = ['He looks at the floor. "I don\'t know. I\'m sorry."', 'He shakes his head and won\'t meet your eye.'];
 const SILENT_HARSH = ['He spits on the boards and says nothing.', 'His jaw is tight. He stares at the wall. "No."'];
-const LINE = ['He thinks about it a long moment.', 'He wets his lips.'];
+const LINE = ['He takes his time.', 'He wets his lips.'];
 
 /** The questioning as lines on a screen: your question, then his answer (the sim's own words) or his silence. */
 export function interrogationScene(name: string, q: Question, approach: Approach, result: { ok: boolean; lines: readonly string[] }, seed: number): Exchange[] {

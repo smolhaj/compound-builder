@@ -199,7 +199,7 @@ const sceneGame = (sc: Pick<Scene, 'lead' | 'fight' | 'tail'>) => sc.lead + sc.f
 export const sceneGameSeconds = sceneGame;
 
 const SCENE_LABEL: Record<SceneKind, string> = {
-  gate: 'At the gate', probe: 'Probing the line', harass: 'Harassing fire', fires: 'Fires in the dark', assault: 'The assault',
+  gate: 'At the gate', probe: 'Probing the line', harass: 'Harassing fire', fires: 'Night fires', assault: 'The assault',
 };
 
 /** Chance an organized crew settles in for a night siege instead of one rush. */
@@ -369,78 +369,81 @@ export function promptNarration(s: GameState, e: Pick<Encounter, 'kind' | 'size'
   const dog = (s.stock.dog ?? 0) >= 1;
   const few = e.size <= 3, many = e.size >= 8;
   if (e.kind === 'horde') return night
-    ? pickOf(r, ['A low moaning from the road, and the dog will not stop. Something is dragging itself up the drive.', 'Shapes on the county road in the dark, too many, too slow. The sound carries.'])
-    : pickOf(r, ['A shuffling crowd on the county road, drawn up the drive by the noise.', 'Dozens of them, in the heat shimmer, coming up the road.']);
+    ? pickOf(r, ['A low moan from the road, and the dog will not stop. Something is dragging itself up the drive.', 'Figures on the county road, a lot of them, walking slowly. You can hear them from the porch.'])
+    : pickOf(r, ['A crowd shuffles along the county road toward the noise of the house.', 'Dozens of them, coming up the road in the heat.']);
   if (e.kind === 'break_in') return pickOf(r, [
-    dog ? 'The dog is going crazy downstairs, and then a crash of glass.' : 'A floorboard, downstairs. Somebody is in the kitchen, trying not to be heard.',
-    'Footsteps in the hall, a drawer pulled out. The lights are off and the bedroom door is shut.',
+    dog ? 'The dog barks downstairs, and then glass breaks.' : 'A floorboard creaks downstairs. Someone is in the kitchen.',
+    'Footsteps in the hall, then a drawer pulled out. The bedroom door is shut.',
   ]);
   if (night) {
     const lines = [
-      dog ? 'The dog is at the window, hackles up. Headlights, off the county road and slowing at the mailbox.' : 'Headlights sweep the ceiling. An engine idling at the end of the drive.',
-      few ? 'A single truck, lights off, rolling up the gravel with the window down.' : many ? 'A line of headlights at the end of the road, and engines. More than one truck.' : 'Two vehicles at the end of the drive. Doors, low voices.',
-      dog ? 'Barking at the dark end of the drive, then a shout from the road: "Hey! Anybody home?"' : 'A shout from the road in the dark: "Hey! We know somebody\'s in there!"',
+      dog ? 'The dog is at the window, hackles up. Headlights turn off the county road and slow at the mailbox.' : 'Headlights cross the ceiling. An engine idles at the end of the drive.',
+      few ? 'One truck, lights off, rolls up the gravel with the window down.' : many ? 'Headlights at the end of the road. More than one truck.' : 'Two vehicles at the end of the drive. Doors shut, men talking low.',
+      dog ? 'The dog barks at the end of the drive, then a man shouts from the road: "Hey! Anybody home?"' : 'A man shouts from the road: "Hey! We know somebody\'s in there!"',
     ];
     return pickOf(r, lines);
   }
   const lines = [
-    few ? 'A pickup turns in at the mailbox and rolls up the drive, slowly, men watching the house.' : 'Trucks at the mailbox. Men getting out, spreading along the fence line.',
-    dog ? 'The dog is barking at something by the gate. Dust on the county road, and a truck coming up the drive.' : 'Dust on the county road, and a vehicle turning into the drive.',
-    'Somebody at the gate shouting for whoever lives here to come out where he can see them.',
+    few ? 'A pickup turns in at the mailbox and rolls up the drive. The men in it are watching the house.' : 'Trucks at the mailbox. Men get out and spread along the fence.',
+    dog ? 'The dog is barking at the gate. A truck is coming up the drive, trailing dust.' : 'A vehicle turns into the drive, trailing dust.',
+    'A man at the gate shouts for whoever lives here to come out where he can see them.',
   ];
   return pickOf(r, lines);
 }
 
 /** Captions for the time-lapsed lead-in and tail of a scene. */
 export function sceneCaption(plan: SiegePlan, scene: Scene, part: 'lead' | 'tail' | 'gap' | 'fight', seed: number): string {
+  const partCode = part === 'lead' ? 1 : part === 'tail' ? 2 : part === 'fight' ? 4 : 3;
+  const base = mulberry32(seed * 53 + partCode * 101)();   // (the same for every scene of the raid; the scene index walks it along the pool)
+  const pickOf = <T,>(_rr: () => number, xs: readonly T[]): T => xs[(Math.floor(base * xs.length) + scene.index) % xs.length];   // (shifted by the scene so two scenes of one raid do not read alike)
   const r = mulberry32(seed * 53 + scene.index * 7 + (part === 'lead' ? 1 : part === 'tail' ? 2 : part === 'fight' ? 4 : 3));
   if (part === 'gap') return gapLabel(scene.gap);
   // (dark or light by the hour the part is on screen at, not the hour the raid began: a siege that starts at 3 AM ends in daylight)
   const seg = segments(plan).find(sg => sg.scene === scene.index && sg.kind === part);
   const night = isNight(hourAfter(plan, seg ? seg.game0 + seg.gameLen / 2 : 0));
   if (plan.crew !== 'break_in' && scene.style) {
-    const sl = styleCaption(scene.style, scene.tactic ?? 'rushing', part, night, seed * 53 + scene.index);
+    const sl = styleCaption(scene.style, scene.tactic ?? 'rushing', part, night, seed * 53 + scene.index, scene.index, seed * 53);
     if (sl) return sl;
   }
   if (part === 'fight') {
     // (the one line under the picture while nobody in the fight is speaking)
-    if (plan.crew === 'break_in') return pickOf(r, ['Boots in the hall. A flashlight beam swings across the ceiling.', 'Somebody is shouting downstairs, and nobody is answering.']);
+    if (plan.crew === 'break_in') return pickOf(r, ['Boots in the hall. A flashlight beam crosses the ceiling.', 'A man is shouting downstairs. Nobody answers him.']);
     switch (scene.kind) {
-      case 'gate': return pickOf(r, ['They call up to the house, rifles low, waiting to see who answers.', 'Words at the gate, carried on the wind. Nobody lowers a weapon.']);
+      case 'gate': return pickOf(r, ['They call to the house with their rifles low and wait for an answer.', 'Voices at the gate. Nobody lowers a weapon.', 'A man at the gate calls for the owner by name.']);
       case 'probe': return pickOf(r, night
-        ? ['Two shapes against the fence, testing the line. A flashlight crosses the wire and goes out.', 'Something moves at the edge of the light, and the watch holds still.']
-        : ['Two men work along the fence, looking for the weak spot and watching who answers.', 'A pair of scouts at the ditch, close enough to count the people on the place.']);
+        ? ['Two men at the fence, testing the line. A flashlight crosses the wire and goes out.', 'Something moves at the edge of the light. The watch stops talking.']
+        : ['Two men work along the fence, looking for the weak spot.', 'Two scouts in the ditch, close enough to count the people on the place.', 'One man points at the tower and the other writes it down.']);
       case 'harass': return pickOf(r, night
-        ? ['Shots out of the dark, none of them aimed. The family stays low and keeps count.', 'A voice from the treeline, and a muzzle flash that is gone before anyone can answer.']
-        : ['Single shots from the treeline, meant to keep everyone pinned down.', 'Fire from the ditch, then silence. They are waiting for someone to show himself.']);
-      case 'fires': return pickOf(r, ['Fire in the ditch, and smoke across the drive. The watch cannot tell where they went.', 'Flames behind the barn. Somebody wants every eye on the wrong side of the place.']);
+        ? ['Shots from the treeline, none of them aimed. The family stays low.', 'A shout from the treeline, then one muzzle flash. Nobody gets a shot off.']
+        : ['Single shots from the treeline, one every few seconds.', 'Fire from the ditch, then nothing for a minute.']);
+      case 'fires': return pickOf(r, ['A fire in the ditch, smoke across the drive. The watch cannot see the road.', 'Flames behind the barn, on the side away from the road.', 'Smoke from the ditch drifts over the fence.']);
       default: return pickOf(r, night
-        ? ['The crew comes out of the dark at the fence, all at once.', 'Muzzle flashes along the treeline. The whole line opens up.']
-        : ['The crew rushes the fence, shooting as they come.', 'Men break from the treeline and run for the wall, with rifles up.']);
+        ? ['The crew reaches the fence all at once.', 'Muzzle flashes along the whole treeline.']
+        : ['The crew rushes the fence, firing as they come.', 'Men break from the treeline and run for the wall.']);
     }
   }
-  if (plan.crew === 'break_in') return part === 'lead' ? pickOf(r, ['A step on the stairs. A beam of light under the door.', 'Glass crunches in the kitchen. Then silence. Then a drawer.']) : pickOf(r, ['The back door bangs. A car starts on the county road.', 'Quiet. Then the first thing you hear is your own heart.']);
+  if (plan.crew === 'break_in') return part === 'lead' ? pickOf(r, ['A step on the stairs. A line of light under the door.', 'Glass crunches in the kitchen. Then a drawer opens.']) : pickOf(r, ['The back door bangs. A car starts on the county road.', 'The house is quiet. Somebody checks the doors.']);
   // the tail agrees with how the fight ended (sim/raidEnding.ts): a crew that broke the line is inside, a beaten one is running or down
   if (part === 'tail' && scene.ending && scene.kind === 'assault') {
-    if (scene.ending === 'breached' || scene.ending === 'overrun') return pickOf(r, ['They are inside the wire. The crew takes what it came for, and the family can only watch.', 'The line is gone. Men go through the house and the sheds with their rifles up.']);
-    if (scene.ending === 'fled') return pickOf(r, ['The crew is running for the road. Nobody on the wall relaxes.', 'Boots on gravel, going away. Somebody counts what is left.']);
+    if (scene.ending === 'breached' || scene.ending === 'overrun') return pickOf(r, ['The crew is inside the wire and taking what it can carry. The family watches from the house.', 'The line is gone. Men go through the house and the sheds.']);
+    if (scene.ending === 'fled') return pickOf(r, ['The crew is running for the road. The wall stays manned.', 'Boots on gravel, going away. Somebody counts who is hurt.']);
   }
   if (part === 'lead') {
     switch (scene.kind) {
-      case 'gate': return pickOf(r, ['They stand at the gate and look at the house.', 'Boots on the gravel. Someone walks the fence line and tries the latch.']);
+      case 'gate': return pickOf(r, ['They stand at the gate, looking at the house.', 'Someone walks the fence line and tries the latch.', 'Two men stand at the gate and read the sign.']);
       case 'probe': return pickOf(r, night
-        ? ['Two shapes at the edge of the field, low, testing the line.', 'Something moves along the far fence and goes still.']
-        : ['A man walks the road ditch with binoculars, slowly.', 'They send a pair to look at the fence and see who answers.']);
-      case 'harass': return pickOf(r, ['Single shots out of the dark, none of them aimed. Nobody sleeps.', 'A voice from the treeline, calling out names, daring someone to come out.']);
-      case 'fires': return pickOf(r, ['Orange light behind the barn. They are burning something to make the watch look the wrong way.', 'A fire in the ditch, then another. Smoke lies across the drive.']);
+        ? ['Two men at the edge of the field, crouched, looking at the line.', 'Something moves along the far fence and stops.']
+        : ['A man walks the road ditch with binoculars.', 'Two of them go to look at the fence.', 'A man stops at the corner post and shakes it.']);
+      case 'harass': return pickOf(r, ['Single shots from the treeline, none of them aimed.', 'A voice from the treeline calls names and tells someone to come out.', 'A shot into the air from the road, then another.']);
+      case 'fires': return pickOf(r, ['Orange light behind the barn. Something is burning on the side away from the road.', 'A fire in the ditch, then a second one. Smoke drifts across the drive.', 'Something burns at the far end of the field.']);
       default: return pickOf(r, night
-        ? ['They stop talking. Engines cut, one by one. The dark gets very quiet.', 'The dogs of the whole valley have gone silent. Then movement along the treeline.']
-        : ['They have stopped talking. Men fan out along the fence, rifles up.', 'A whistle from the road, and the crew moves all at once.']);
+        ? ['Engines cut off, one after another. The men stop talking.', 'Every dog down the valley has stopped barking. Then something moves along the treeline.']
+        : ['The men stop talking and fan out along the fence.', 'One whistle from the road, and the crew moves.', 'The men check their rifles and spread out along the ditch.']);
     }
   }
   return pickOf(r, scene.kind === 'assault'
-    ? ['The shooting stops. Ringing ears, powder smoke, someone counting heads.', 'Quiet, and then somebody starts to cry. Nobody moves from their post yet.']
-    : ['They draw back out of sight. Nobody on the wall relaxes.', 'The shooting stops. The watch changes. Someone counts what is left of the ammunition.']);
+    ? ['The shooting stops. Somebody counts heads.', 'Somebody starts to cry. Nobody leaves their post yet.', 'Somebody pulls a hurt man behind the wall and calls for the kit.']
+    : ['They draw back out of sight. The wall stays manned.', 'The shooting stops. Someone counts what is left of the ammunition.', 'The watch changes. Nobody sits down.']);
 }
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -636,7 +639,7 @@ export function breakInScene(s: GameState, e: Pick<Encounter, 'size'>, stance: S
     say(3, 'Lights on! I\'m on the phone with the sheriff!');
     say(4.6, 'What? Who said that?', 'r0');
     say(5.4, 'Upstairs. He said sheriff.', n > 1 ? 'r1' : 'r0');
-    say(6.4, 'Shit. Go, go. Out!', 'r0');
+    say(6.4, 'Go, go. Out!', 'r0');
   } else {
     say(5, 'Quiet. Kitchen first. Look for guns.', 'r0');
     say(18, 'Laptop. Tools in the shop. Come on.', 'r0');

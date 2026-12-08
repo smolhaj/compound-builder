@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
+import { planSiege, sceneCaption } from './siege';
 
 const FILES = [
   'raidDialogue', 'raidLinesDome', 'raidLinesInterior', 'raidLinesMoments', 'raidLinesPeople', 'raiderKinds', 'momentVoices', 'raiderStory', 'aftermathScenes',
@@ -61,13 +62,28 @@ describe('dialogue lint', () => {
       const path = join(__dirname, f);
       const sf = ts.createSourceFile(path, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true);
       const visit = (n: ts.Node) => {
-        if (ts.isArrayLiteralExpression(n) && n.elements.length > 2 && n.elements.every(e => ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e))) {
+        if (ts.isArrayLiteralExpression(n) && n.elements.length > 2 && n.elements.every(e => (ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e)) && /\s/.test(e.text))) {
           const seen = new Set<string>();
           for (const e of n.elements as ts.NodeArray<ts.StringLiteral>) { if (seen.has(e.text)) bad.push(`${f}:${sf.getLineAndCharacterOfPosition(e.getStart()).line + 1} ${e.text}`); seen.add(e.text); }
         }
         ts.forEachChild(n, visit);
       };
       visit(sf);
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it('no caption repeats within one raid (every scene, every part), for several crews, hours and seeds', () => {
+    const bad: string[] = [];
+    for (const kind of ['gang', 'looters', 'militia'] as const) for (const hour of [2.25, 13]) for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const plan = planSiege({ kind, size: 10, temper: 'hard', hour, seed, fought: true, fightSeconds: 90, armed: true });
+      const seen = new Map<string, string>();
+      for (const sc of plan.scenes) for (const part of ['lead', 'fight', 'tail'] as const) {
+        const c = sceneCaption(plan, sc, part, seed);
+        const at = `${kind}/${hour}/#${seed} scene ${sc.index} ${part}`;
+        if (seen.has(c)) bad.push(`${at} repeats ${seen.get(c)}: ${c}`);
+        seen.set(c, at);
+      }
     }
     expect(bad).toEqual([]);
   });
