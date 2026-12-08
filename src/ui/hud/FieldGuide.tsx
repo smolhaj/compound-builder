@@ -36,7 +36,8 @@ export function FieldGuide() {
   const ix = useMemo(() => buildGuideIndex(manual.sections), [manual]);
   const [sectionId, setSection] = useState(manual.sections[0].id);
   const [q, setQ] = useState('');
-  const [pending, setPending] = useState<string | null>(null);
+  const [scrollTo, setScrollTo] = useState<{ id: string } | null>(null);
+  const [seenTarget, setSeenTarget] = useState<string | null>(null);
   const top = useRef<HTMLDivElement>(null);
   const ctx = useGuideStore(g => g.ctx), target = useGuideStore(g => g.target), setTarget = useGuideStore(g => g.setTarget);
   const section = manual.sections.find(s => s.id === sectionId) ?? manual.sections[0];
@@ -45,15 +46,20 @@ export function FieldGuide() {
   const needHits = useMemo(() => (q.trim().length >= 3 ? findNeeds(ix, q, 3) : []), [ix, q]);
   const now = useMemo(() => contextEntries(ix, { ...ctx, buildingName: ctx.building ? KIT[ctx.building]?.name ?? null : null }), [ix, ctx]);
   const go = (id: string) => { setSection(id); setQ(''); top.current?.scrollIntoView?.({ block: 'start' }); };
-  const jump = (e: Entry) => { setSection(e.section); setQ(''); setPending(e.id); };
-  // opened for an entry (the Guide link in a drawer)
-  useEffect(() => { const e = target ? ix.resolve(target) : null; if (e) { jump(e); setTarget(null); } }, [target, ix, setTarget]);
+  const jump = (e: Entry) => { setSection(e.section); setQ(''); setScrollTo({ id: e.id }); };
+  // opened for an entry (the Guide link in a drawer): adjust state while rendering, then clear the request in the store
+  if (target && target !== seenTarget) {
+    setSeenTarget(target);
+    const e = ix.resolve(target);
+    if (e) { setSection(e.section); setQ(''); setScrollTo({ id: e.id }); }
+  }
+  useEffect(() => { if (target) setTarget(null); }, [target, setTarget]);
   useEffect(() => {
-    if (!pending) return;
-    const el = [...(top.current?.parentElement?.querySelectorAll('[data-entry]') ?? [])].find(x => x.getAttribute('data-entry') === pending);
+    if (!scrollTo) return;
+    const id = scrollTo.id;
+    const el = [...(top.current?.parentElement?.querySelectorAll('[data-entry]') ?? [])].find(x => x.getAttribute('data-entry') === id);
     (el as HTMLElement | undefined)?.scrollIntoView?.({ block: 'start' });
-    setPending(null);
-  }, [pending, sectionId]);
+  }, [scrollTo, sectionId]);
 
   const link = (e: Entry, key: string | number, extra?: ReactNode) => <button key={key} type="button" data-testid="guide-link" onClick={() => jump(e)} style={rowBtn}>
     <div style={{ color: tv.color('accent'), fontWeight: T.weight.semi }}>{e.title}</div>
