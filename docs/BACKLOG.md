@@ -25,6 +25,8 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] Defense headline score does not move with gun fouling; decide whether it should
 
 ## Sim and balance (owner decisions needed)
+
+- Kids, pets and elders (#618, #633): indoor cats and a cat vet do not exist, the reviewSim balance comparison for these Standard-only rules was not run in time, and a dog that is not old but suffering has no let-go choice.
 - [M] Raid report text and breakdown count deaths the Standard small-family rule then cancels (card text says 'N killed', rows say 'Killed: no one'; sim/battle.ts deadHome, raidCutscene.ts raidReport, raidBreakdown.ts)
 - [M] Combined balance pass (reviewSim and soak on main) after the depth PRs merge: report numbers, no target
 - [S] Armory, kids/pets and animals part 2 gaps are tracked in their draft PRs

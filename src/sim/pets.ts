@@ -491,6 +491,24 @@ export function neuterDog(s: GameState, id: string): string | null {
   d.fixed = true; return null;
 }
 
+/** The price of a vet's last visit while the town is open. */
+export const PUT_DOWN_FEE = 90;
+/** Why a dog may be let go, or null when it is not (old, and failing: unwell, sick or hurt). */
+export function canLetGo(s: GameState, d: Dog): boolean { return d.died == null && stageOf(d, today(s)) === 'old' && (d.health < 50 || !!d.sick || !!d.injury); }
+/**
+ * Let an old, failing dog go quietly (the choice card in the Dogs tab; the owner may always skip it). A vet's bill while the clinic is open, otherwise a
+ * dose from the family's medicines. Grief is real but short of the guilt a neglected death carries.
+ */
+export function letGo(s: GameState, id: string): string | null {
+  const d = dogById(s, id); if (!d || d.died != null) return 'No such dog.';
+  if (!canLetGo(s, d)) return `${d.name} is not failing yet.`;
+  if (clinicOpen(s)) { if (s.money < PUT_DOWN_FEE) return `The vet asks $${PUT_DOWN_FEE}.`; s.money -= PUT_DOWN_FEE; }
+  else if ((s.stock.meds ?? 0) >= 1) s.stock.meds -= 1;
+  else return 'With the clinic closed, the family needs a dose from the medicine shelf to do this without pain.';
+  killDog(s, d, 'was put to sleep, with the family beside', 0.5);
+  return null;
+}
+
 /** Give a dog away or turn it loose: real grief, with guilt on top. */
 export function rehomeDog(s: GameState, id: string): string | null {
   const d = dogById(s, id); if (!d || d.died != null) return 'No such dog.';
@@ -560,7 +578,8 @@ export function killDog(s: GameState, d: Dog, cause: string, guilt = 1): void {
   grieve(s, d, 1, guilt);
   const L = life(s); L.lost.unshift({ name: d.name, day: d.died, cause }); L.lost.length = Math.min(L.lost.length, 10);
   const kids = s.people.some((p, i) => p.kid && present(s, i));
-  log(s, `${d.name} ${cause}.${kids ? ' The children are heartbroken.' : ' The family is grieving.'}`);
+  const gentle = cause.startsWith('was put to sleep');
+  log(s, `${d.name} ${cause}.${gentle ? (kids ? ' The children said goodbye first.' : ' The family said goodbye first.') : kids ? ' The children are heartbroken.' : ' The family is grieving.'}`);
 }
 
 /**

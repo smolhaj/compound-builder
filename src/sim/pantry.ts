@@ -19,6 +19,7 @@
  * outside the kcal sums, and are used up by the day (a few grams of salt a
  * head, two cups of coffee an adult).
  */
+import { miceFactor } from './barnCat';
 import { hasBasement } from './housingStyles';
 import type { GameState } from './state';
 import { logGate } from './nag';
@@ -464,7 +465,7 @@ export function pantryDay(s: GameState, opts: { rotate: boolean; mice: boolean; 
       continue;
     }
     let rate = over > 0 ? d.toss(over) : 0;
-    if (opts.mice && it.mice) rate += MICE_A_DAY;
+    if (opts.mice && it.mice) rate += MICE_A_DAY * miceFactor(s);
     if (rate > 0) {
       const dq = e.q * Math.min(1, rate);
       e.q -= dq; lose(it, dq);

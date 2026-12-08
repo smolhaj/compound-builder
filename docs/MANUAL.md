@@ -4,27 +4,42 @@
 
 ## Contents
 
-1. Welcome: What the game is and how to use this manual
-2. How this game teaches you: Warnings, lesson cards, books and neighbors, and how to find an answer fast
-3. Find it by need: Say what is wrong in plain words and see what to read
-4. Your first hour: A walkthrough from an empty lot to an operational compound
-5. The four pillars: Food, water, power and defense
-6. Reading the screen: The top bar, the bottom bar, the drawers and every key
-7. Where things are: An index of what lives in which panel
-8. Starting out: Modes, difficulty, regions and the money you begin with
-9. The Shop: Every good for sale, its unit, price and buying advice
-10. The build kit: Every building, wall and line with its cost
-11. Domes: The four enclosure tiers, air, plant, climate and bunker rooms
-12. Farm and kitchen: Crops, seed and soil, livestock, preserving and the table
-13. Family, skills and courses: Jobs, skills, courses
-14. The armory: Guns, calibers and the law
-15. Disasters and threats: Every disaster, the storms, and the yearly threats
-16. Raids: Gate cards, parleys, orders and the wave clock
-17. Guards, hiding and survival: Hired guards, insiders, stealth, the road post, lockdown, radiation, thirst and cold
-18. Neighbors and trade: Swap days, favors and debts, seasonal prices, relief and word of mouth
-19. The long game: Eras, family, and a world that stays broken
-20. Strategy tips: What experienced players do
-21. Glossary: Terms used in the game
+1. Children, elders and the old dog: What the little ones and the oldest hands need (Standard)
+2. Welcome: What the game is and how to use this manual
+3. How this game teaches you: Warnings, lesson cards, books and neighbors, and how to find an answer fast
+4. Find it by need: Say what is wrong in plain words and see what to read
+5. Your first hour: A walkthrough from an empty lot to an operational compound
+6. The four pillars: Food, water, power and defense
+7. Reading the screen: The top bar, the bottom bar, the drawers and every key
+8. Where things are: An index of what lives in which panel
+9. Starting out: Modes, difficulty, regions and the money you begin with
+10. The Shop: Every good for sale, its unit, price and buying advice
+11. The build kit: Every building, wall and line with its cost
+12. Domes: The four enclosure tiers, air, plant, climate and bunker rooms
+13. Farm and kitchen: Crops, seed and soil, livestock, preserving and the table
+14. Family, skills and courses: Jobs, skills, courses
+15. The armory: Guns, calibers and the law
+16. Disasters and threats: Every disaster, the storms, and the yearly threats
+17. Raids: Gate cards, parleys, orders and the wave clock
+18. Guards, hiding and survival: Hired guards, insiders, stealth, the road post, lockdown, radiation, thirst and cold
+19. Neighbors and trade: Swap days, favors and debts, seasonal prices, relief and word of mouth
+20. The long game: Eras, family, and a world that stays broken
+21. Strategy tips: What experienced players do
+22. Glossary: Terms used in the game
+
+## Children, elders and the old dog
+
+On Standard, the youngest and the oldest on the place have a daily life of their own. None of it kills anyone outright; it spends an adult's evening or a few points of rest, and the log tells you what helps.
+
+**Children (5 to 15)** have a chore that fits their age and, from 8, it slowly builds gardening or animal skill. Their games echo what they saw lately: a fight, a death, the season. A child under 13 who was badly shaken (a raid, a death seen, a storm) picks up a named **fear**. It shows as an italic line in their Family row. A grown-up or an elder sitting with them in the evening (about an hour of the sitter's rest) ends it in about two weeks, a grandparent fastest. Alone it takes about two months and adds a little strain every day. Someone who is already strained or worn out will not be sent.
+
+**Elders (68 and up)**: the eyes begin to go somewhere between 68 and 77. Falls become possible and get likelier with age. Someone near them (a partner, a child or a grandchild of 14 or more, rested and steady) cuts the risk to a quarter and costs about an hour of their day. With nobody near, the log warns once a month. A fall is an ordinary small wound, a bad one when the elder is very frail, so the medical rules apply. Elders also pass on what they know best: a grandchild who follows them around gains that skill. When an elder dies the log says whether anyone was near and, if nobody else here had the skill, what went with them. Children who were close take it hard. An old dog's death is marked too, by the child who was closest to it.
+
+**Glasses and canes** are cheap goods on the Household shelf ($15 and $30). An elder with failing eyes who has a pair of reading glasses does not carry the extra fall risk of poor sight; a cane cuts the fall risk by 40 percent for an elder who walks slowly (about 74 and up, sooner when hurt or on a daily medicine). Stock counts, one per elder, given to whoever needs it most; nothing wears out. The Family row says what each elder is missing.
+
+**Barn cats** ($40 on the Household shelf, three at most) need no care at all. One adult cat cuts the loss of grain, rice and flour to mice by 60 percent, two by 75 percent. They live a dozen years or more; a cat's death is felt by the smallest children.
+
+**Letting an old dog go**: when a dog is old and failing (unwell, sick or hurt) the Dogs tab offers *Let (name) go...*. It opens a short card: a vet's last visit costs $90 while the clinic is open, or a dose from the medicine shelf when it is not. The family says goodbye first and the grief is shorter than after a neglected death. You can always choose *Not yet*; nothing forces it.
 
 ## Welcome
 
@@ -976,6 +991,9 @@ Prices are at the start of a game on Standard.
 | Dog food | 40 lb bag of kibble (≈ 63,000 Calories: two months for one dog) | $45 | Buy as much as the plans need. |
 | Dog bed | a cheap bed or a folded blanket for a dog kept outside or with no home yet (inside a furnished home dogs use the beds, sofa and rugs) | $20 | Buy as much as the plans need. |
 | Doghouse | an insulated doghouse for a dog kept outside in the cold | $140 | Buy as much as the plans need. |
+| Reading glasses | a drugstore pair for an elder whose eyes are failing (Standard rules: one pair per elder, set aside for the one who needs it most) | $15 | Buy as much as the plans need. |
+| Walking cane | a sturdy cane for an elder who walks slowly (Standard rules: one per elder; cuts the risk of a fall) | $30 | Buy as much as the plans need. |
+| Barn cat | a grown barn cat from a neighbor: needs no care, keeps the mice out of the sacks (Standard rules: one cuts mouse losses by 60 percent, two by 75; three at most) | $40 | Buy as much as the plans need. |
 
 ### Courses & evenings
 

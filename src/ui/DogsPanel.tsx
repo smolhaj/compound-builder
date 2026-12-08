@@ -4,14 +4,17 @@
  * person), the care buttons (each does the chore right now, as its person)
  * and whether it guards a post or stays inside.
  */
-import type { CSSProperties, ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { useGameStore } from '../store/gameStore';
 import { dayIndex, type GameState } from '../sim/state';
 import {
-  ageText, ageYears, allDogs, bondOf, careHours, careNow, careWarning, setAllowPups, COATS, coatName, dogWatch, findHomes, giveTreat, livingDogs, neuterDog, rehomeDog, setAutoCare, setCaretaker, setGuard, stageOf, temperOf,
+  canLetGo, letGo, PUT_DOWN_FEE, ageText, ageYears, allDogs, bondOf, careHours, careNow, careWarning, setAllowPups, COATS, coatName, dogWatch, findHomes, giveTreat, livingDogs, neuterDog, rehomeDog, setAutoCare, setCaretaker, setGuard, stageOf, temperOf,
   TRAIT_TEXT, vetNeed, type Dog, type PetDuty, type Temper,
 } from '../sim/pets';
 import { pluralize } from '../sim/words';
+import { catAge, livingCats } from '../sim/barnCat';
+
+const Cats = ({ game }: { game: GameState }) => { const cs = livingCats(game); return cs.length ? <div data-testid="cats-line" style={{ fontSize: 12, color: DIM, marginTop: 4 }} title="Barn cats need no care: they keep the mice out of the sacks (Standard).">Barn cats: {cs.map(c => `${c.name} (${Math.floor(catAge(game, c))})`).join(', ')}</div> : null; };
 
 const DIM = 'rgba(238,238,238,0.72)', LINE = 'rgba(255,255,255,0.14)';
 const TONE = { good: '#a8d080', warn: '#f0c070', bad: '#f08060' } as const;
@@ -27,6 +30,7 @@ function Bar({ label, v, color, title }: { label: string; v: number; color: stri
 }
 
 function DogCard({ game, d }: { game: GameState; d: Dog }) {
+  const [asking, setAsking] = useState(false);
   const money = useGameStore(s => s.money);
   const day = dayIndex(game.clock.t);
   const b = bondOf(d), who = b.id ? game.people.find(p => p.id === b.id) : null;
@@ -64,6 +68,14 @@ function DogCard({ game, d }: { game: GameState; d: Dog }) {
       <button style={btn()} title="Training makes a better guard and a happier dog" onClick={() => doit('train')}>Train</button>
       <button style={btn(!!need)} title={need ? `Vaccines, worming, treatment: ${need}` : 'Nothing needed now'} onClick={() => doit('vet')}>Vet</button>
     </div>
+    {canLetGo(game, d) && !asking && <div style={{ marginTop: 4 }}><button style={{ ...btn(), opacity: 0.85 }} title="An old dog that is failing can be let go quietly. Only if and when you decide." onClick={() => setAsking(true)}>Let {d.name} go...</button></div>}
+    {asking && <div data-testid="let-go-card" style={{ marginTop: 5, padding: '6px 8px', border: `1px solid ${LINE}`, borderRadius: 6, background: '#22241f', fontSize: 12, lineHeight: 1.45 }}>
+      <div>{d.name} is old and failing. A vet can make the end quiet and painless ({game.disaster.tracks.stores >= 0.5 ? `$${PUT_DOWN_FEE}` : 'a dose from the medicine shelf'}), with the family beside. Nobody will think less of you either way.</div>
+      <div style={{ display: 'flex', gap: 6, marginTop: 5 }}>
+        <button style={btn(true)} onClick={() => { money(g => letGo(g, d.id)); setAsking(false); }}>Let {d.name} go</button>
+        <button style={btn()} onClick={() => setAsking(false)}>Not yet</button>
+      </div>
+    </div>}
     <div style={{ display: 'flex', gap: 4, marginTop: 4, alignItems: 'center' }}>
       <button style={btn(d.guard)} title={d.guard ? 'Guards a post at the line: warns, deters, and can be hurt in a fight. Click to keep it inside.' : 'Kept inside with the family: warns but is safe. Click to put it on guard.'} onClick={() => money(g => setGuard(g, d.id, !d.guard))}>{d.guard ? 'On guard' : 'Stays inside'}</button>
       {!d.fixed && <button style={btn()} title="Spay / neuter at the vet ($220): no puppies, ever. Unfixed dogs only breed while 'Allow puppies' is on." onClick={() => money(g => neuterDog(g, d.id))}>Fix ($220)</button>}
@@ -87,6 +99,7 @@ export function DogsPanel({ game }: { game: GameState }): ReactNode {
     <div style={h3}>Dogs</div>
     <div style={{ color: DIM, fontSize: 12, lineHeight: 1.5 }} title="A dog is family: it needs feeding, walking, vet care and love, and it warns you of trouble at the gate.">No dogs yet. They warn you of trouble at the gate.</div>
     <button style={{ ...btn(), marginTop: 4 }} onClick={() => openShop(true, 'defense')}>Find a dog in the shop (Kit & security)</button>
+    <Cats game={game} />
   </div>;
   return <div style={{ marginBottom: 10 }}>
     <div style={h3}>Dogs ({dogs.length})</div>
@@ -103,6 +116,7 @@ export function DogsPanel({ game }: { game: GameState }): ReactNode {
     {L?.report && L.report.tasks.some(t => !t.who) && <div style={{ fontSize: 12, color: TONE.warn }}>Left undone yesterday: {[...new Set(L.report.tasks.filter(t => !t.who).map(t => `${game.dogs.find(d => d.id === t.dog)?.name ?? '?'} (${t.duty})`))].slice(0, 4).join(', ')}. Not enough hours in the day.</div>}
     {dogs.map(d => <DogCard key={d.id} game={game} d={d} />)}
     {grieving.length > 0 && <div style={{ fontSize: 12, color: TONE.warn, marginTop: 4 }}>Grieving for {L!.lost[0]?.name ?? 'a lost dog'}: {grieving.map(([id]) => game.people.find(p => p.id === id)?.first).filter(Boolean).join(', ')}.</div>}
+    <Cats game={game} />
     {(L?.lost.length ?? 0) > 0 && <div style={{ fontSize: 12, color: DIM, marginTop: 3 }}>Remembered: {L!.lost.slice(0, 4).map(l => `${l.name} (${l.cause})`).join(' · ')}</div>}
   </div>;
 }
