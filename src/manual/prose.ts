@@ -665,6 +665,10 @@ At the hamlet stage the household can hold votes on house rules (a meeting hall 
 - **Check the Board each morning.** It lists what is different today and what waits on you.`,
   },
   {
+    id: 'fire_and_drought', title: 'Wildfire and drought: what to do in the warning days', about: 'Preparation and the stand you take (Standard)',
+    md: `On Standard the warning days are worth using. **Wildfire:** the Place page offers a wet-down ($120), a trailer pump and hose ($650, it pays off only if you stay) and a firebreak (a dozer for $900, or 14 hours by hand). A line there reads the odds of your house burning in tenths for each stand. When the fire comes, **go** keeps the old odds, **stay** cuts them about in half with two grown-ups (more with a pump, less with one), and a **paid crew** cuts them to under a third. Staying and still losing the house burns someone. The front is settled when you answer the card, or on the sixth day as a "go". **Drought:** the warning is months long. A rig deepening the well early costs about $3,000 and holds the well near full; after the creek stops the same job costs about half again as much. Lowering the pump by hand buys about a month. Cozy and Hardcore keep the older rules.`,
+  },
+  {
     id: 'glossary', title: 'Glossary', about: 'Terms used in the game',
     md: `{{gen:glossary}}`,
   },
