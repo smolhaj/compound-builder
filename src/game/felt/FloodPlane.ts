@@ -48,7 +48,7 @@ export class FloodPlane {
           float rise = texture2D(uRise, vFl).r;
           if (rise > uLevel || uLevel < 0.004) discard;
           float depth = uLevel - rise; fDepth = depth;
-          diffuseColor.rgb = mix(vec3(0.46, 0.38, 0.24), diffuseColor.rgb, clamp(depth * 6.0, 0.0, 1.0)) * (0.92 + 0.08 * sin(uTime * 0.7 + vFl.x * 61.0 + vFl.y * 47.0));
+          diffuseColor.rgb = mix(vec3(0.46, 0.38, 0.24), diffuseColor.rgb, clamp(depth * 6.0, 0.0, 1.0)) * (0.92 + 0.08 * sin(uTime * 0.7 + vFl.x * 61.0 + vFl.y * 47.0)) * 0.78;
           // foam: a bright, broken line where the water meets the bank, and streaks that ride the current a little way out
           float fn = fNoise(vWxz * 9.0 + vec2(uTime * 0.5, 0.0)) * 0.6 + fNoise(vWxz * 23.0 - vec2(uTime * 0.8, uTime * 0.2)) * 0.4;
           float foam = smoothstep(0.14, 0.0, depth) * smoothstep(0.2, 0.62, fn + 0.25) + smoothstep(0.62, 0.86, fNoise(vWxz * vec2(4.0, 14.0) + vec2(uTime * 0.7, 0.0))) * 0.6 * smoothstep(0.0, 0.2, depth);

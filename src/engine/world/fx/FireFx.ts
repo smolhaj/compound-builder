@@ -95,7 +95,7 @@ const FIRE_VERT = /* glsl */`
       p.y += bh * 0.2 * step( 0.05, I ) + sz * 0.42 + life * sz * 0.16;
       p.xz += uWind * life * sz * 2.5 + vec2( sin( uTime * 6.0 + aSeed * 40.0 ), cos( uTime * 5.3 + aSeed * 31.0 ) ) * 0.02 * s.w * 4.0 * life;
       size = sz * 1.45;
-      a = smoothstep( 0.0, 0.12, life ) * ( 1.0 - smoothstep( 0.55, 1.0, life ) ) * smoothstep( 0.03, 0.3, I ) * 0.5;
+      a = smoothstep( 0.0, 0.12, life ) * ( 1.0 - smoothstep( 0.55, 1.0, life ) ) * smoothstep( 0.03, 0.3, I ) * 0.36;   // (stacked additive tongues clipped to white-yellow: fewer, redder)
       col = vec3( 1.0 );
       vSeed = aSeed; vLife = life;
     } else if ( aKind < 1.5 ) {
@@ -116,7 +116,7 @@ const FIRE_VERT = /* glsl */`
       p.y += bh * 0.5 + 0.05 * sin( uTime * 5.0 + aSeed * 20.0 );
       p.xz += vec2( sin( aSeed * 40.0 ), cos( aSeed * 33.0 ) ) * s.w * 0.5;
       size = s.w * ( 2.4 + 0.6 * sin( uTime * 8.0 + aSeed * 50.0 ) ) * ( 0.7 + 0.5 * I );
-      a = smoothstep( 0.2, 0.7, I ) * 0.2 * ( 0.8 + 0.2 * sin( uTime * 13.0 + aSeed * 9.0 ) );
+      a = smoothstep( 0.2, 0.7, I ) * 0.12 * ( 0.8 + 0.2 * sin( uTime * 13.0 + aSeed * 9.0 ) );
       col = vec3( 1.0, 0.62, 0.2 );
     } else if ( aKind > 2.5 ) {
       // window lick: a tongue of flame out of the wall below the eaves, curling up the face of the building
@@ -129,7 +129,7 @@ const FIRE_VERT = /* glsl */`
       vSeed = aSeed; vLife = life;
       float on = smoothstep( 0.35, 0.8, I ) * step( 0.5, h1( aSeed * 21.0 + floor( uTime * 0.7 + aSeed * 5.0 ) ) );
       size = wsz * 1.4;
-      a = smoothstep( 0.0, 0.1, life ) * ( 1.0 - smoothstep( 0.5, 1.0, life ) ) * 0.5 * on;
+      a = smoothstep( 0.0, 0.1, life ) * ( 1.0 - smoothstep( 0.5, 1.0, life ) ) * 0.36 * on;
       col = vec3( 1.0 );
     } else {
       // ground glow: one big soft orange pool of light on the ground round the fire
@@ -184,7 +184,7 @@ const FIRE_FRAG = /* glsl */`
       // heat: hottest low in the middle; white-yellow base -> orange -> dark red at the tip and rim
       float heat = clamp( t * ( 1.15 - v * 0.9 ) + ( n1 - 0.5 ) * 0.2, 0.0, 1.0 );
       col = mix( vec3( 0.62, 0.06, 0.01 ), vec3( 1.0, 0.42, 0.05 ), smoothstep( 0.1, 0.55, heat ) );
-      col = mix( col, vec3( 1.0, 0.92, 0.55 ), smoothstep( 0.62, 0.95, heat ) );
+      col = mix( col, vec3( 1.0, 0.8, 0.38 ), smoothstep( 0.8, 1.0, heat ) );
       t = pow( t, 0.8 );
     } else {
       t = texture2D( uMap, gl_PointCoord ).a;
@@ -241,7 +241,7 @@ const SMOKE_FRAG = /* glsl */`
     vec2 q = gl_PointCoord - 0.5; float cr = cos( vRot ), sr = sin( vRot );
     q = vec2( q.x * cr - q.y * sr, q.x * sr + q.y * cr ) + 0.5;
     float tex = texture2D( uPuff, q ).a;
-    float a = pow( tex, 1.7 ) * vA;   // (a soft falloff: a plain disc read as a row of purple coins from above)
+    float a = smoothstep( 0.06, 0.55, tex ) * vA;   // (a firmer edge: the pow(1.7) falloff blurred each billow into its neighbors)   // (a soft falloff: a plain disc read as a row of purple coins from above)
     if ( a < 0.004 ) discard;
     // the thick middle of a puff is darker, the thin rim lighter (self-shadowing)
     gl_FragColor = vec4( vC * mix( 1.12, 0.82, smoothstep( 0.2, 0.9, tex ) ), a );
