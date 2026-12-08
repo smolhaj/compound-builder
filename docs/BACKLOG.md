@@ -23,6 +23,8 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] Folded Family line gets dense in a deep crisis; consider ranking clauses
 - [M] Placement tooltip 'Good ground / Exposed / Shaded' was never seen in a frame (harness hides tooltips)
 - [S] Defense headline score does not move with gun fouling; decide whether it should
+- [M] Per-person quick task menu (haul, build here, rest, guard) does not exist; People rows only open the full panel (quick-UI pass)
+- [S] Remember last choices (shop tab, order quantities, Quick-buy kit) per device; only the last drawer is remembered today
 
 ## Sim and balance (owner decisions needed)
 - [M] Raid report text and breakdown count deaths the Standard small-family rule then cancels (card text says 'N killed', rows say 'Killed: no one'; sim/battle.ts deadHome, raidCutscene.ts raidReport, raidBreakdown.ts)
