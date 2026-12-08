@@ -4,11 +4,11 @@
  * Add a phrase to BANNED when a new cliche turns up in a frame.
  */
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import ts from 'typescript';
 import { planSiege, sceneCaption } from './siege';
 
+const RAW = import.meta.glob<string>('/src/sim/*.ts', { query: '?raw', import: 'default', eager: true });
+const source = (f: string): string => RAW[`/src/sim/${f}`] ?? '';
 const FILES = [
   'raidDialogue', 'raidLinesDome', 'raidLinesInterior', 'raidLinesMoments', 'raidLinesPeople', 'raiderKinds', 'momentVoices', 'raiderStory', 'aftermathScenes',
   'parleyChoices', 'scoutPlans', 'interrogation', 'defenderTraits', 'siege', 'battle', 'rescue', 'raidDrama', 'raidEnding',
@@ -37,8 +37,7 @@ export const BANNED: ReadonlyArray<[RegExp, string]> = [
 ];
 
 function strings(file: string): Array<{ text: string; line: number }> {
-  const path = join(__dirname, file);
-  const sf = ts.createSourceFile(path, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true);
+  const sf = ts.createSourceFile(file, source(file), ts.ScriptTarget.Latest, true);
   const out: Array<{ text: string; line: number }> = [];
   const visit = (n: ts.Node) => {
     if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) out.push({ text: n.text, line: sf.getLineAndCharacterOfPosition(n.getStart()).line + 1 });
@@ -50,6 +49,8 @@ function strings(file: string): Array<{ text: string; line: number }> {
 }
 
 describe('dialogue lint', () => {
+  it('sees the files it lints', () => { for (const f of FILES) expect(source(f).length, f).toBeGreaterThan(100); });
+
   it('no banned phrase in any spoken or narrated line', () => {
     const bad: string[] = [];
     for (const f of FILES) for (const s of strings(f)) for (const [re, why] of BANNED) if (re.test(s.text)) bad.push(`${f}:${s.line} (${why}) ${s.text}`);
@@ -59,8 +60,7 @@ describe('dialogue lint', () => {
   it('no pool lists the same line twice', () => {
     const bad: string[] = [];
     for (const f of FILES) {
-      const path = join(__dirname, f);
-      const sf = ts.createSourceFile(path, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true);
+      const sf = ts.createSourceFile(f, source(f), ts.ScriptTarget.Latest, true);
       const visit = (n: ts.Node) => {
         if (ts.isArrayLiteralExpression(n) && n.elements.length > 2 && n.elements.every(e => (ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e)) && /\s/.test(e.text))) {
           const seen = new Set<string>();

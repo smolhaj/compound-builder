@@ -129,7 +129,6 @@ export function decorateRaiders(b: Battle, style: CrewStyle, tactic: Tactic, nig
 // Words
 // ─────────────────────────────────────────────────────────────────────────
 
-const pickOf = <T,>(r: () => number, xs: readonly T[]): T => xs[Math.floor(r() * xs.length) % xs.length];
 
 /** One caption line for a crew's part of a scene, or null to fall back to the plain line. */
 /** `rot` is the scene's place in the siege: it shifts the pick so two scenes of one raid do not use the same line. */

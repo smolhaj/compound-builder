@@ -3,11 +3,9 @@
  * and the rest (numbers, flags, ids, event kinds and their order, the count of lines) is hashed. The hashes below were recorded on the code BEFORE the
  * dialogue pass; they must stay equal. Wording is free to change; draws from the sim's random streams are not.
  *
- * To re-record (only when a rule change, not wording, moves them): `RECORD_DIALOGUE=/tmp/golden.json npx vitest run src/sim/dialogueDeterminism.test.ts`.
+ * To re-record (only when a rule change, not wording, moves them): `RECORD_DIALOGUE=1 npx vitest run src/sim/dialogueDeterminism.test.ts`.
  */
 import { describe, expect, it } from 'vitest';
-import { createHash } from 'node:crypto';
-import { writeFileSync } from 'node:fs';
 import { planBattle, applyBattle } from './battle';
 import { step } from './engine';
 import { newGame } from './state';
@@ -21,8 +19,10 @@ function bare(v: unknown): unknown {
   if (v && typeof v === 'object') { const o: Record<string, unknown> = {}; for (const k of Object.keys(v).sort()) o[k] = bare((v as Record<string, unknown>)[k]); return o; }
   return v;
 }
-const hash = (v: unknown) => createHash('sha1').update(JSON.stringify(bare(v))).digest('hex').slice(0, 12);
+/** FNV-1a over the blanked JSON. */
+const hash = (v: unknown): string => { const t = JSON.stringify(bare(v)); let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(16).padStart(8, '0') + t.length.toString(16); };
 
+const RECORD = !!(globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.RECORD_DIALOGUE;
 const GOLDEN: Record<string, string> = {
   'fight/cozy/bare/looters-desperate/1': 'f3dcdb2de54e',
   'fight/cozy/bare/looters-hard/8': '374cac4355bd',
@@ -69,7 +69,7 @@ describe('wording never moves the sim', () => {
       got[`fight/${diff}/${layout}/${crew.kind}-${crew.temper}/${i}`] = hash({ b, state: { stock: gg.stock, people: gg.people.length, n: lines.length } });
     }
     expect(Object.keys(got).length).toBeGreaterThan(8);
-    if (process.env.RECORD_DIALOGUE) return;
+    if (RECORD) return;
     for (const [k, h] of Object.entries(got)) expect(h, k).toBe(GOLDEN[k]);
   });
   it('years: several seeds stepped through three weeks keep the same numbers', { timeout: 120000 }, () => {
@@ -78,9 +78,8 @@ describe('wording never moves the sim', () => {
       for (let d = 0; d < 21; d++) step(g, 1);
       got[`year/${seed}`] = hash(g);
     }
-    if (process.env.RECORD_DIALOGUE) {
-      writeFileSync(process.env.RECORD_DIALOGUE, JSON.stringify(got, null, 1));
-      return;
+    if (RECORD) {
+      throw new Error('GOLDEN=' + JSON.stringify(got));
     }
     for (const seed of [3, 29]) expect(got[`year/${seed}`], `year/${seed}`).toBe(GOLDEN[`year/${seed}`]);
   });
