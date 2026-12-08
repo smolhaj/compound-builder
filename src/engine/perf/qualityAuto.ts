@@ -20,7 +20,7 @@ export interface DeviceInfo {
 }
 
 const SOFTWARE = /swiftshader|llvmpipe|softpipe|software|basic render|microsoft basic|mesa offscreen/i;
-const STRONG = /apple (m\d|gpu)|nvidia|geforce|rtx|radeon (rx|pro)|\bamd radeon rx|arc a\d/i;
+const STRONG = /apple (m\d|gpu)|apple,.*metal renderer|nvidia|geforce|rtx|radeon (rx|pro)|\bamd radeon rx|arc a\d/i;
 const WEAK = /intel.*(hd|uhd|iris(?! xe max))|mali|adreno|powervr|videocore|vivante|apple a\d/i;
 
 /** A known-strong GPU (Apple M-series incl. Pro / Max / Ultra and the generic "Apple GPU" string Safari gives, discrete NVIDIA / Radeon RX, Arc). */

@@ -47,3 +47,18 @@ describe('laptop-safe defaults', () => {
   });
   it('weak devices render at pixel ratio 1', () => { expect(pixelRatioCap(intel)).toBe(1); expect(pixelRatioCap(m1)).toBe(1.5); });
 });
+
+describe('Apple Silicon in Chrome is strong', () => {
+  const strings = ['ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified Version)', 'ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)', 'ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)', 'ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)', 'Apple GPU', 'Apple M1 Pro'];
+  it('60 fps on mains, 30 on battery, Medium start, ratio cap 1.5', () => {
+    for (const gpu of strings) {
+      const d = { gpu, cores: 10, memoryGB: 8, dpr: 2 };
+      expect(isStrongGpu(gpu)).toBe(true);
+      expect(pickStartTier(d)).toBe('medium');
+      expect(pickStartFpsCap(d, false)).toBe(60);
+      expect(pickStartFpsCap(d, true)).toBe(30);
+      expect(pixelRatioCap(d)).toBe(1.5);
+    }
+  });
+  it('an unknown or masked string stays conservative', () => { expect(pickStartFpsCap({ gpu: '', cores: 10, memoryGB: 8 }, false)).toBe(30); });
+});
