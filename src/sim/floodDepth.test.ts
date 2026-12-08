@@ -30,7 +30,7 @@ describe('flood: the warning days (Standard)', () => {
     g.stock.goat = 5; g.stock.pig = 1; expect(loseHead(g, 0.3)).toBe(1); expect(g.stock.goat).toBe(4);
   });
   it('cards are priced, show the odds, and the gauge reads', () => {
-    const g = warn(run()); g.money = 5000; g.stock.goat = 3; cabin(g); floodOf(g).stage = 14;
+    const g = warn(run()); g.money = 5000; g.stock.goat = 3; cabin(g); g.structures.push({ id: 'gd', kind: 'garden', x: 12, z: 12, rot: 0, stage: 5, done: 0, supplied: true, finishedAt: 0 }); floodOf(g).stage = 14;
     const ids = cardsFor(g).map(c => c.id);
     expect(ids).toEqual(expect.arrayContaining(['f_prep', 'f_line', 'f_family']));
     expect(cardsFor(g).find(c => c.id === 'f_prep')!.choices.map(c => c.id)).toContain('herd');
@@ -40,6 +40,10 @@ describe('flood: the warning days (Standard)', () => {
     const m2 = g.money; resolveCard(g, 'f_family', 'bench'); expect(g.money).toBe(m2 - FLOOD_PREP.bench);
     const m3 = g.money; resolveCard(g, 'f_prep', 'herd'); expect(g.money).toBe(m3 - FLOOD_PREP.herd);
     g.money = 10; resolveCard(g, 'f_line', 'ring'); expect(g.money).toBe(10);
+  });
+  it('a place the water will not reach is not asked to sandbag', () => {
+    const g = warn(run()); cabin(g);
+    expect(cardsFor(g).map(c => c.id)).toEqual(['f_prep']);
   });
   it('Cozy and Hardcore keep the old single card and the old numbers', () => {
     for (const d of ['cozy', 'hardcore'] as const) {
