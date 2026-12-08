@@ -28,6 +28,7 @@ import { isFinished } from './construction';
 import { runFinished, type PerimeterRun } from './perimeter';
 import { hasAll, type MaterialId, type Stock } from './materials';
 import { wellYield } from './effects';
+import { springK } from './landGives';
 import { stormOutage } from './weatherThreats';
 import { greenhouseKwh } from './greenhouse';
 import { AQUA, aquaKwh, aquas } from './aquaponics';
@@ -510,7 +511,7 @@ export function balanceDay(s: GameState, p: Plant, rnd: number, roofM2: (kind: s
   }
   store += toteStorage(s);
   // a spring on the place runs year round (less in a drought), carried in buckets unless pumped
-  if (s.site.spring) supply += SPRING_LPD * (s.disaster.kind === 'drought' && s.clock.t >= s.disaster.hitAt ? 0.4 : 1);
+  if (s.site.spring) supply += SPRING_LPD * springK(s) * (s.disaster.kind === 'drought' && s.clock.t >= s.disaster.hitAt ? 0.4 : 1);
   // roofs on the water network with a cistern catch rain (gutters)
   let roof = 0;
   for (const st of fin) if (p.water.has(st.id) && p.nodes.some(o => p.water.get(o.id) === p.water.get(st.id) && UTILITY[o.kind]?.store)) roof += roofM2(kinds.get(st.id)!);

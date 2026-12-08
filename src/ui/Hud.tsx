@@ -119,6 +119,7 @@ import { runFinished } from '../sim/perimeter';
 import { plansNeed, plansNeedLines } from '../sim/guidance';
 import { populations, predatorLine } from '../sim/wildlife';
 import { PantryPanel } from './PantryPanel';
+import { LandGivesPanel } from './LandGivesPanel';
 import { FarmTab } from './FarmTab';
 import { farmAlert } from '../sim/farmPlan';
 import { fmtKw, powerSummary } from '../sim/powerReport';
@@ -628,6 +629,7 @@ export function Hud() {
           })()}
 
           {rightTab === 'land' && <>
+            <Page id="gives"><LandGivesPanel game={game} /></Page>
             <Page id="place"><Section title="The place">
               <Row label="Home place" value={`${pluralize(game.site.acres, 'acre')}`} />
               <Row label="Region" value={REGIONS[game.site.region].name} />

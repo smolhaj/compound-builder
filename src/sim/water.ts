@@ -35,6 +35,7 @@ import { eventK } from './difficulty';
 import { pumpSeizeK } from './richSinks';
 import type { GameState } from './state';
 import { mulberry32 } from './rng';
+import { creekNow, hasSpringBox, landDepthOn } from './landGives';
 import { gallonsText } from './units';
 
 export const JUG_L = 19;
@@ -105,7 +106,11 @@ export function waterDay(s: GameState): string[] {
     if (treated(s)) { /* the filtration shed's sediment, carbon and UV take care of it */ }
     else if (s.stock.water_filter >= 0.01) s.stock.water_filter = Math.max(0, s.stock.water_filter - 0.0008 * living.length);
     else if (s.stock.firewood >= 0.05) s.stock.firewood -= 0.05;
-    else for (const ps of living) if (r() < 0.006 * eventK(s.disaster)) { ps.needs.hurt.push({ what: 'giardia (bad water)', sev: 25 }); out.push('Someone is sick from the creek water. Filter it or boil it.'); break; }
+    else for (const ps of living) if (r() < 0.006 * eventK(s.disaster) * (landDepthOn(s) && creekNow(s).turbid ? 2.2 : 1)) { ps.needs.hurt.push({ what: 'giardia (bad water)', sev: 25 }); out.push('Someone is sick from the creek water. Filter it or boil it.'); break; }
+  }
+  // a spring with no box over it, no well and nothing treating the water: now and then a sick belly (Standard; a spring box ends it)
+  if (landDepthOn(s) && s.site.spring && !hasSpringBox(s) && !u.hauling && !treated(s) && s.stock.water_filter < 0.01 && !s.structures.some(x => (x.kind === 'well_drilled' || x.kind === 'well_hand') && x.stage >= 5)) {
+    for (const ps of living) if (r() < 0.002 * eventK(s.disaster)) { ps.needs.hurt.push({ what: 'giardia (bad water)', sev: 25 }); out.push('Someone is sick from the open spring. A spring box keeps the water clean.'); break; }
   }
   // arsenic in the well water: years of it wear on you without reverse osmosis
   const well = s.structures.some(x => (x.kind === 'well_drilled' || x.kind === 'well_hand') && x.stage >= 5);

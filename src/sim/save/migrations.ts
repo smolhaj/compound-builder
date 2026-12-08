@@ -127,6 +127,8 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   136: s => ({ ...s, version: 137 }),
   // 137 to 138: Site.lot.kind may be 'plateau' (and LotSpec.cutbank may sit on a ridge or bench lot): sim/lots.ts; an old save holds none of them, nothing to back-fill
   137: s => ({ ...s, version: 138 }),
+  // 138 to 139: optional wild.pressure / forage / aquifer / poisoned (sim/landGives.ts) and the goods trap_line and spring_box: all lazy, absent means none; nothing to back-fill
+  138: s => ({ ...s, version: 139 }),
   97: s => ({ ...s, version: 98 }),
   // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
   95: s => ({ ...s, version: 96 }),
