@@ -1052,7 +1052,10 @@ export class BattleRenderer {
       if (len < 1e-3) continue;
       this._m.lookAt(a, b, THREE.Object3D.DEFAULT_UP);
       this._q.setFromRotationMatrix(this._m);
-      this._m.compose(a.add(b).multiplyScalar(0.5), this._q, new THREE.Vector3(0.035, 0.035, len));
+      const mid = a.add(b).multiplyScalar(0.5);
+      // a rod that passes close to the lens would fill the frame: keep its apparent thickness roughly constant inside 8 units
+      const th = this.viewer ? 0.035 * Math.min(1, Math.max(0.15, mid.distanceTo(this.viewer) / 8)) : 0.035;
+      this._m.compose(mid, this._q, new THREE.Vector3(th, th, len));
       this._rods.setMatrixAt(r++, this._m);
     }
     this._rods.count = r;
