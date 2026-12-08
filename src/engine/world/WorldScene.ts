@@ -12,6 +12,7 @@
  * the camera and particles care about), the time of day, weather, season and
  * night-sky inputs through the small setters below.
  */
+import { devicePixelCap } from '../perf/device';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -178,7 +179,7 @@ export class WorldScene {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: automated || (opts.antialias ?? true), preserveDrawingBuffer: automated });
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2, devicePixelCap()));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.0;
 
@@ -846,7 +847,7 @@ export class WorldScene {
         this._sunLight.shadow.mapSize.setScalar(tier === 'high' ? 1024 : 512);
         this._sunLight.shadow.radius = tier === 'high' ? 3 : 2;
         disposeShadowMap();
-        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, tier === 'high' ? 2 : 1.5));
+        this.renderer.setPixelRatio(this.pixelRatioFor(tier === 'high' ? Math.min(2, window.devicePixelRatio) : Math.min(window.devicePixelRatio, 1.5, devicePixelCap())));
         this._postProcessingEnabled = true;
         if (this._ssaoPass) this._ssaoPass.enabled = tier === 'high';
         if (this._colorGradingPass) this._colorGradingPass.enabled = true;
@@ -859,7 +860,7 @@ export class WorldScene {
         this.updateDayNight(11);
         this.renderer.shadowMap.enabled = false;
         this.renderer.shadowMap.needsUpdate = true;
-        this.renderer.setPixelRatio(1);
+        this.renderer.setPixelRatio(this.pixelRatioFor(1));
         this._postProcessingEnabled = false;
         if (this._colorGradingPass) this._colorGradingPass.enabled = false;
         this.scene.fog = null;
@@ -963,6 +964,9 @@ export class WorldScene {
 
   /** QA only (`?lowrender`): a fixed pixel ratio that overrides the tier's, or null for the tier's own. */
   qaPixelRatio: number | null = null;
+  /** The player's own resolution choice (a ratio up to native); null = the device default per tier. Never a limit: 2 is native on a Retina screen. */
+  userPixelCap: number | null = null;
+  private pixelRatioFor(def: number): number { return this.userPixelCap != null ? Math.min(window.devicePixelRatio, this.userPixelCap) : def; }
 
   /** Night readability from above (see _applyAerialLift). QA turns it off for the "before" shots. */
   aerialLiftOn = true;
