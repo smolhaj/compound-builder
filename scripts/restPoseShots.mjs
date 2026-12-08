@@ -79,6 +79,22 @@ try {
 
   // force the lying pose on every free animal of a kind (the sim re-decides on the next update, so no update runs between this and the shot)
   const lieAll = (kind, v) => page.evaluate(([kind, v]) => { const L = window.__cb.world.livestock; L.forceLie = v; for (const a of L._agents.values()) { a.wait = 999; a.v = 0; a.via = []; } for (const a of L._agents.values()) if (a.kind === kind && !a.inside) { a.lie = v; a.wait = 999; a.graze = 0; a.v = 0; a.via = []; a.goingIn = false; } }, [kind, v]);
+
+  // diagnostics: is the shared contact layer carrying the animals' blobs at all?
+  await lieAll('goat', 1); await frames();
+  console.error('DIAG', JSON.stringify(await page.evaluate(() => { const c = window.__cb.world.contact, L = window.__cb.world.livestock; const ids = L.animals().length; return { count: c.mesh.count, visible: c.mesh.visible, enabled: c.enabled, quality: c.quality, nStatic: c._nStatic, n: c._n, animals: ids, own: L._ownContact, same: L._contact === c, ro: c.mesh.renderOrder, opacity: c._mat.uniforms.uOpacity.value, night: c._mat.uniforms.uNight.value }; })));
+
+  // blob-only frame: hide the animal meshes and shoot where a goat lies, to see whether the contact blob is on the ground
+  {
+    const A = await page.evaluate(() => { const L = window.__cb.world.livestock, b = L.animals().find(a => a.kind === 'goat' && !a.inside); const w = window.__cb.world; return b ? { x: b.x, z: b.z, y: b.y, ground: w.groundAt(b.x, b.z), walk: w.walkHeight(b.x, b.z) } : null; });
+    console.error('DIAG2', JSON.stringify(A));
+    if (A) {
+      await look(A.x, A.z, 0.9, 0.3, 1.3, 0.05);
+      await page.evaluate(() => { for (const b of window.__cb.world.livestock._batches.values()) b.mesh.visible = false; });
+      await shot('diag-blobonly');
+      await page.evaluate(() => { for (const b of window.__cb.world.livestock._batches.values()) b.mesh.visible = true; });
+    }
+  }
   for (const [kind, off, dist, h] of [['goat', 0.26, 1.0, 0.12], ['sheep', 0.26, 1.2, 0.13], ['pig', 0.3, 1.3, 0.13], ['cow', 0.34, 1.6, 0.17], ['steer', 0.34, 1.6, 0.17]]) {
     await lieAll(kind, 1);
     for (const [tag, bearing] of [['a', 1.3], ['b', 3.0], ['c', 5.0]]) {
@@ -113,10 +129,15 @@ try {
   for (const [kind, off, dist, h] of [['goat', 0.26, 1.0, 0.12], ['sheep', 0.26, 1.2, 0.13], ['pig', 0.3, 1.3, 0.13], ['cow', 0.34, 1.6, 0.17]]) {
     await lieAll(kind, 1);
     await page.evaluate(([kind, f]) => { const L = window.__cb.world.livestock; let i = 0; for (const a of L._agents.values()) if (a.kind === kind && !a.inside) { const sp = { goat: 0.8, sheep: 0.9, pig: 1.1, cow: 1.9 }[kind]; a.x = f.x + { goat: 0, sheep: 3.5, pig: 7, cow: 11 }[kind] + (i % 3) * sp; a.z = f.z + Math.floor(i / 3) * sp * 1.4; a.y = null; a.rot = 0.4 * i; a.via = []; a.wait = 999; i++; } }, [kind, flat]);
-    for (const [tag, bearing] of [['a', 0.0], ['b', 1.57]]) {
+    let done = 0;
+    for (const [tag0, bearing] of [['a', 0.0], ['b', 1.57], ['c', 3.14], ['d', 4.71]]) {
+      if (done >= 2) break;
+      const tag = String.fromCharCode(97 + done);
       const A = await page.evaluate(kind => { const b = window.__cb.world.livestock.animals().find(a => a.kind === kind && !a.inside); return b ? [b.x, b.z] : null; }, kind);
       if (!A) break;
       const E = await look(A[0], A[1], dist, h, bearing);
+      if (Math.hypot(E[0] - A[0], E[1] - A[1]) > dist * 1.6) { console.error('skip bearing', kind, bearing); continue; }
+      done++;
       const dx = A[0] - E[0], dz = A[1] - E[1], l = Math.hypot(dx, dz) || 1, P = [A[0] - dz / l * off, A[1] + dx / l * off];
       await page.evaluate(([P, E, A, h]) => {
         const { cam, world, game } = window.__cb, g = game.getState().game, id = g.people.find(p => !p.kid).id, a = world.family._agents.get(id);
