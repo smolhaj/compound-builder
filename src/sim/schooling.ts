@@ -152,7 +152,7 @@ export function tradesDay(s: GameState): string[] {
 export interface LearnRow { skill: Practiced; level: number; progress: number; hoursToNext: number; rate: number; note?: string }
 export function learningRows(s: GameState, p: Person, n = 4): LearnRow[] {
   const L = learningOf(s), day = dayIndex(s.clock.t), used = L.used[p.id] ?? {};
-  return PRACTICED.filter(k => levelOf(s, p.id, k) < 10 && used[k] !== undefined && day - used[k]! <= 14)
+  return PRACTICED.filter(k => levelOf(s, p.id, k) < 10 && used[k] !== undefined && day - used[k]! <= 14 && levelOf(s, p.id, k) >= 1)
     .map(k => {
       const lv = levelOf(s, p.id, k), rate = learnRate(s, p, k) * schoolingRate(s, p, k);
       const note = selfTaught(s, p, k) ? 'nobody to learn from: a book, a course or a better hand would speed it' : tradeOf(s, p.id)?.skill === k ? 'apprenticed' : undefined;
