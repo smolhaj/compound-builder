@@ -213,7 +213,7 @@ export function profileChart(site: Pick<Site, 'lot' | 'home'>, n = 60): ProfileC
   const { field: f, stats: s } = lot, r = site.home, kind = site.lot!.kind;
   const we = profileLine(f, [r.x0, s.pad[1]], [r.x1, s.pad[1]], n), sn = profileLine(f, [s.pad[0], r.z0], [s.pad[0], r.z1], n);
   const range = (p: typeof we) => Math.max(...p.map(q => q.yM)) - Math.min(...p.map(q => q.yM));
-  const across = kind === 'bench' || kind === 'gorge' ? true : kind === 'hillside' || kind === 'mesa' || kind === 'bluff' || kind === 'island' ? false : range(sn) > range(we);
+  const across = kind === 'bench' || kind === 'gorge' || kind === 'plateau' ? true : kind === 'hillside' || kind === 'mesa' || kind === 'bluff' || kind === 'island' ? false : range(sn) > range(we);
   const pts = across ? sn : we, lo = Math.min(...pts.map(q => q.yM)), hi = Math.max(...pts.map(q => q.yM));
   const L = pts[pts.length - 1].d;
   const padAt = across ? (s.pad[1] - r.z0) * 6 : (s.pad[0] - r.x0) * 6;
