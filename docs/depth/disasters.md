@@ -15,3 +15,13 @@ Thirty collapse kinds with a service-curve clock (`sim/disaster.ts`), per-kind t
 
 ## Numbers and not done
 See the PR. Not done: flood, quake, ice and grid-down warning honesty and aftermath pass; neighbor and insurance aftermath for fire; the felt-card answers are only taken by the expert bot for these two kinds.
+
+## Measurement (expert bot, Standard, 12 seeds per kind, 500 days, same seeds and regions; `scripts/disasterMeasure.test.ts`)
+| Kind | Arm | Deaths / people | Wipes | Unfinished structures (burned or not yet built) | Mean end cash |
+|---|---|---|---|---|---|
+| wildfire | main | 22 / 81 | 0 | 26 | $35,310 |
+| wildfire | branch | 23 / 87 | 0 | 12 | $27,464 |
+| drought | main | 35 / 85 | 3 | 33 | $4,318 |
+| drought | branch | 34 / 90 | 2 | 47 | $2,716 |
+
+Reading it honestly: wildfire is in the intended direction (the bot answers crew or stay and prepares; unfinished structures fall from 26 to 12, for about $8,000 less cash per game across the preparation, crews and rigs; deaths are unchanged because a fire front mostly costs buildings, not lives). Drought is noise: deaths and wipes are within one or two games, and the "structures" column is not a fire count there. The household sizes differ between arms (81 vs 87), so the worlds are not identical in people: with 12 seeds nothing here is significant. Not measured: adults burned, well yield, stock lost (the harness does not record them); the unit tests cover the direction (go is the old odds, stay lower, prepared stay lower still, rig holds the well). Cozy and Hardcore: code paths are guarded by `fireDepthOn` and `frontDue` (unit-tested to keep the day-0 roll); no replay run.
