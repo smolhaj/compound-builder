@@ -169,7 +169,9 @@ if ( uWx.x + uWx.y > 0.002 ) {
       wxSnow *= 1.0 + wxGk * ( ( wxG1 - 0.5 ) * 0.4 + ( wxG2 - 0.5 ) * 0.3 ) * ( 1.0 - uAsh );
       wxSnow = mix( wxSnow, wxSnow * vec3( 0.5, 0.47, 0.45 ), wxGk * smoothstep( 0.72, 0.82, wxG2 ) * 0.6 * ( 1.0 - uAsh ) ); }   // (grit and pebbles showing through the crust)
     // ash, not snow: a grey-brown, matte blanket (an eruption, a fire)
-    wxSnow = mix( wxSnow, vec3( 0.2, 0.185, 0.17 ) * ( 0.8 + 0.4 * wxSa ), uAsh );
+    // (scorched earth, not snow: near-black charcoal with warm brown burnt patches, albedo well under 0.15; the earlier 0.2 grey, lit by the moon or a fire, read as pale snow)
+    vec3 wxAshC = mix( vec3( 0.062, 0.058, 0.054 ), vec3( 0.13, 0.10, 0.075 ), smoothstep( 0.3, 0.8, wxLo ) ) * ( 0.75 + 0.5 * wxSa );
+    wxSnow = mix( wxSnow, wxAshC, uAsh );
     // Drift relief: tilt the normal along the drift field so low sun shades it
     if ( wxM > 0.5 ) {
       float wxE = 0.6;

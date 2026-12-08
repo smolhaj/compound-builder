@@ -33,10 +33,12 @@ const SC = {
   'flood-day': ['flood', 'rain', 100, 13], 'flood-dusk': ['flood', 'rain', 100, 19.4],
   'wildfire-day': ['wildfire', 'clear', 226, 15], 'wildfire-dusk': ['wildfire', 'clear', 226, 19.6], 'wildfire-night': ['wildfire', 'clear', 226, 22.5],
   'storm-night': ['storm', 'storm', 160, 22],
+  // other collapse nights (the shared night grade, sky glow and lift also act here): a flood at night, an ash winter, a grid-down night
+  'flood-night': ['flood', 'rain', 100, 23], 'ashwinter-night': ['dis', 'clear', 226, 23, 'ash_winter'], 'griddown-night': ['dis', 'clear', 226, 23, 'grid_down'],
 };
 try {
   for (const name of scenes) {
-    const [kind, mode, doy, hour] = SC[name];
+    const [kind, mode, doy, hour, dis] = SC[name];
     await page.goto(`http://localhost:${port}/?lowrender&clean&seed=7&region=plains`);
     await page.waitForFunction(() => window.__cb?.qa?.renderNow, null, { timeout: 300000 });
     await page.evaluate(async ([q]) => {
@@ -57,7 +59,7 @@ try {
       window.__home = { cabin: sp, barn: sp2 };
     }, [qual]);
     await page.waitForTimeout(1500);
-    await page.evaluate(async ([name, kind, mode, doy, hour]) => {
+    await page.evaluate(async ([name, kind, mode, doy, hour, dis]) => {
       const cb = window.__cb, G = cb.game, s = cb.store.getState();
       cb.qa.weather = true;
       s.setWeatherMode(mode); s.setSeasonMode(doy > 330 || doy < 80 ? 'winter' : doy < 270 ? 'summer' : 'fall'); s.setDayOfYear(doy); s.setTimeOfDay(hour);
@@ -67,23 +69,27 @@ try {
         G.setState(st => {
           const g = structuredClone(st.game);
           if (kind === 'bfire') { startFires(g, g.structures.filter(x => /barn|cabin/.test(x.kind)).map(x => ({ structure: x.id, x: x.x, z: x.z }))); for (const f of g.raidFires ?? []) f.intensity = f.structure === g.structures[0].id ? 0.9 : 0.6; }
-          else { g.raidDamage = [{ kind: 'burn', x: window.__home.cabin[0], z: window.__home.cabin[1], day: Math.floor(g.clock.t), done: 0, hours: 10 }, { kind: 'burn', x: window.__home.barn[0], z: window.__home.barn[1], day: Math.floor(g.clock.t), done: 0, hours: 10 }]; }
+          else { // (whole RaidDamage records: the goals watcher reads `bill` and `supplied`; a bare {kind, x, z} threw in sim/materials shortfall)
+            // the cabin and the barn are gone (the sim removes a structure that burned down) and a burn scar marks each; the wreck is drawn, the smoke rises
+            const day = Math.floor(g.clock.t), scar = (id, c, what) => ({ id, kind: 'burn', x: c[0], z: c[1], day, done: 0, hours: 10, supplied: true, bill: {}, what });
+            g.raidDamage = [scar('qa-burn-1', window.__home.cabin, 'the cabin'), scar('qa-burn-2', window.__home.barn, 'the barn')];
+            g.structures = g.structures.filter(x => !/barn|cabin/.test(x.kind)); }
           return { game: g };
         });
-      } else if (kind === 'flood' || kind === 'wildfire') {
+      } else if (kind === 'flood' || kind === 'wildfire' || kind === 'dis') {
         const { triggerDisaster, tracksAt } = await import('/src/sim/disaster.ts');
-        const dk = kind === 'flood' ? 'dam_flood' : 'wildfire';
+        const dk = dis ?? (kind === 'flood' ? 'dam_flood' : 'wildfire');
         G.setState(st => {
           const g = structuredClone(st.game);
           g.gate.pending = null; g.gate.incoming = null; g.clock.speed = 0;
           g.disaster.mode = 'sandbox'; g.disaster.phase = 'peace'; triggerDisaster(g.disaster, 0, dk, g.seed, 14); g.disaster.hitAt = 20; g.disaster.warnAt = 6; g.disaster.fate = 'full';
-          g.clock.t = 20 + 1 + 0.25 + (hour - 12) / 24;
+          g.clock.t = 20 + (kind === 'wildfire' ? 5 : 1) + 0.25 + (hour - 12) / 24;   // (a wildfire five days after the hit: the ash has settled on the ground, as it does in play)
           g.disaster.phase = 'impact'; g.disaster.tracks = tracksAt(g.disaster, g.clock.t);
           return { game: g, resumeTo: null, dayCard: null };
         });
         cb.feltSync?.(true);
       }
-    }, [name, kind, mode, doy, hour]);
+    }, [name, kind, mode, doy, hour, dis]);
     await page.waitForTimeout(1200);
     // The tier is set once for the page (so the per-frame logic, the fire's light included, runs at that tier too: renderFull alone lifts only the
     // draw, and the fire light is decided in the frame update, which would stay at the lowrender tier and leave the yard dark).
@@ -125,6 +131,11 @@ try {
       await setPose(`const cb = window.__cb, az = window.__az, gr = cb.world.groundAt, h = window.__home.cabin; const x = h[0] + 3 - Math.sin(az) * 8, z = h[1] + 4 - Math.cos(az) * 8; cb.qa.pose = { x, y: gr(x, z) + 0.34, z, lx: h[0] + 3 + Math.sin(az) * 30, ly: gr(x, z) + 1.2, lz: h[1] + 4 + Math.cos(az) * 30, fov: 64 };`);
       await settle(10); await shot('eye-home');
       await setPose(`const cb = window.__cb, az = window.__az; cb.qa.pose = null; const { world, cam } = cb, h = window.__home.cabin; cam.target.set(h[0] + Math.sin(az) * 10, world.groundAt(h[0], h[1]) + 1, h[1] + Math.cos(az) * 10); cam.radius = 45; cam.pitch = 0.4; cam.yaw = az + Math.PI;`);
+      await settle(10); await shot('aerial');
+    } else if (kind === 'dis') {
+      await setPose(`const cb = window.__cb, gr = cb.world.groundAt, h = window.__home.cabin; const x = h[0] + 3, z = h[1] + 8; cb.qa.pose = { x, y: gr(x, z) + 0.34, z, lx: h[0] + 3.5, ly: gr(h[0], h[1]) + 1.6, lz: h[1] - 6, fov: 70 };`);
+      await settle(15); await shot('eye');
+      await setPose(`const cb = window.__cb; cb.qa.pose = null; const { world, cam } = cb, h = window.__home.cabin; cam.target.set(h[0] + 3, world.groundAt(h[0], h[1]), h[1]); cam.radius = 26; cam.pitch = 0.6; cam.yaw = 0.5;`);
       await settle(10); await shot('aerial');
     } else if (kind === 'storm') {
       await setPose(`const cb = window.__cb, gr = cb.world.groundAt, h = window.__home.cabin; const x = h[0] + 3, z = h[1] + 8; cb.qa.pose = { x, y: gr(x, z) + 0.34, z, lx: h[0] + 3.5, ly: gr(h[0], h[1]) + 1.6, lz: h[1] - 4, fov: 70 };`);
