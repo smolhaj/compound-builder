@@ -138,6 +138,18 @@ describe('triage', () => {
     wounded(crew, 7); medicalDay(crew);
     expect(medReport(crew).waiting).toBeLessThan(medReport(lone).waiting);
   });
+  it('a course in stock but no hands to give it counts as waiting, and the infection does not creep that day', () => {
+    const g = game(); noMedics(g); g.people.length = 1; g.personState.length = 1; g.people[0].skills.medic = 0; g.stock.antibiotics = 9; setPolicy(g, 'all');
+    const ids: string[] = [];
+    for (let i = 0; i < 9; i++) { const q = addPerson(g, 'i' + i); ids.push(q.id); g.personState.find(x => x.id === q.id)!.needs.hurt.push({ what: 'infected cut', sev: 50 + i, trauma: true, med: { kind: 'infection', day: dayIndex(g.clock.t), care: 'x' } }); }
+    medicalDay(g);
+    const sevs = ids.map(id => casesOf(g, id)[0]?.sev);
+    const waiting = ids.filter(id => casesOf(g, id)[0]?.med!.care.startsWith('waiting its turn'));
+    expect(waiting.length).toBeGreaterThan(0);
+    expect(medReport(g).waiting).toBe(waiting.length);
+    for (const id of waiting) expect(casesOf(g, id)[0].sev).toBe(50 + Number(id.slice(1)));
+    expect(sevs.length).toBe(9);
+  });
   it('Cozy and Hardcore have no waiting line', () => {
     for (const d of ['cozy', 'hardcore'] as const) { const g = game(3, d); noMedics(g); g.people.length = 1; g.personState.length = 1; g.people[0].skills.medic = 2; g.stock.meds = 9; wounded(g, 9); medicalDay(g); expect(medReport(g).waiting).toBe(0); }
   });

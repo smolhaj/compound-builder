@@ -286,9 +286,14 @@ function course(x: Ctx): boolean {
         break;
       }
       const given = c.abx !== undefined && day - c.abx < MD.COURSE;
-      if (!given && worthCourse(s, p, h.sev) && courses(s) >= 1 && (!D || attend(x)) && takeCourse(s)) {
-        c.abx = day; out.push(`${nameOf} started a course of antibiotics.`); practiceIt(0.5);
-        if (D && medicalOf(s).policy === 'all' && mildCase(h.sev, p)) { addResist(s, day); out.push('A course went on a mild case. Antibiotics used freely work less well the next time.'); }
+      // Standard: a course is in stock and worth it but the medic's hands are full today: the case waits its turn (counted on the card), and it does not creep up for lack of a course it was about to get
+      let denied = false;
+      if (!given && worthCourse(s, p, h.sev) && courses(s) >= 1) {
+        if (D && !attend(x)) denied = true;
+        else if (takeCourse(s)) {
+          c.abx = day; out.push(`${nameOf} started a course of antibiotics.`); practiceIt(0.5);
+          if (D && medicalOf(s).policy === 'all' && mildCase(h.sev, p)) { addResist(s, day); out.push('A course went on a mild case. Antibiotics used freely work less well the next time.'); }
+        }
       }
       const on = c.abx !== undefined && day - c.abx < MD.COURSE;
       if (on) {
@@ -302,6 +307,7 @@ function course(x: Ctx): boolean {
           } else { h.sev = 0; out.push(`${nameOf}'s infection has cleared.`); }
         }
       }
+      else if (denied) c.care = WAITING;
       else {
         c.care = courses(s) < 1 ? 'no antibiotics left' : 'waiting: saved for worse cases';
         // untreated it creeps up; the body can turn the corner (a healthy adult more often), and about half do not
