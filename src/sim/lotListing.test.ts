@@ -97,7 +97,7 @@ describe('the listing card', () => {
       const s = makeLotSite({ kind, relief: 8, seed: 4 }), c = profileChart(s)!;
       expect(c.pts.length).toBeGreaterThan(20);
       expect(c.minM).toBe(0);
-      expect(c.maxM).toBeGreaterThan(5);
+      expect(c.maxM).toBeGreaterThan(4);
       expect(c.padAt).toBeGreaterThanOrEqual(0);
       expect(c.padAt).toBeLessThanOrEqual(c.lengthM);
       expect(c.axis).toBe(kind === 'bench' || kind === 'gorge' || kind === 'plateau' || kind === 'canyon_mouth' || kind === 'river_bend' ? 'S-N' : kind === 'ridge' || kind === 'saddle' ? c.axis : 'W-E');

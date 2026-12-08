@@ -427,7 +427,7 @@ export function lotField(spec: LotSpec, rect: Rect): LotField {
         const bench = bed(x) + 0.35 + 0.6 * sst(1.5, 4.5, rd);
         return bench + HN * sst(vN, vN + wwN, dn + jag) + HS * sst(vS, vS + wwS, ds) + 0.12 * Math.min(20, Math.max(0, dn - vN - wwN)) + 0.1 * Math.min(20, Math.max(0, ds - vS - wwS)) + 0.03 * R * n(x, z, 0.1, 5) * sst(1.5, 5, rd);
       };
-      rock = (x, z) => { const dn = zax - z; return dn > vN - 0.5 && dn < vN + wwN * 1.3 ? 0.8 : 0.1; };
+      rock = (_x, z) => { const dn = zax - z; return dn > vN - 0.5 && dn < vN + wwN * 1.3 ? 0.8 : 0.1; };
       break;
     }
     case 'lake_cove': {
