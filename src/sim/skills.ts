@@ -40,6 +40,7 @@
  */
 import { backgroundOf, SKILL_IDS, type Person, type SkillId } from './family';
 import { GUN, skillOf } from './armory';
+import { foul } from './armsKeeping';
 import { log } from './economy';
 import { dayIndex, type GameState } from './state';
 import { pluralize } from './words';
@@ -324,7 +325,7 @@ export function rangeWork(s: GameState, pid: string, hours: number, perHour = RA
   const cal = GUN[gun.model].cal;
   const want = live ? Math.round(perHour * hours) : 0, have = Math.floor(s.armory.ammo[cal] ?? 0), fired = Math.min(want, have);
   s.armory.ammo[cal] = have - fired;
-  gun.fired += fired; gun.condition = Math.max(0, gun.condition - 0.0002 * fired);
+  gun.fired += fired; gun.condition = Math.max(0, gun.condition - 0.0002 * fired); foul(s, gun, fired);
   const liveShare = want > 0 ? fired / want : 0;
   practice(s, pid, 'shooting', hours * (liveShare + (1 - liveShare) / 3));
   return { ok: true, fired, gun: GUN[gun.model].name };

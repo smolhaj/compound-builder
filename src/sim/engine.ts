@@ -42,6 +42,7 @@ import { medicalDay } from './medical';
 import { levelFor, practice } from './skills';
 import { financeDay } from './finance';
 import { armoryDay } from './armory';
+import { armsDay } from './armsKeeping';
 import { petsDay } from './pets';
 import { toolsDay } from './tools';
 import { greenhouseDay, orchardDay } from './greenhouse';
@@ -268,6 +269,7 @@ function subStep(s: GameState): void {
     for (const line of [...stallsDay(s), ...autoOrderParts(s)]) { log(s, line); s.disaster.news.push({ t: s.clock.t, text: line, tone: 2 }); }   // a project stuck for want of materials we could buy (sim/stalls.ts)
     for (const line of financeDay(s)) log(s, line);
     for (const line of armoryDay(s)) log(s, line);
+    for (const line of armsDay(s)) log(s, line);
     for (const line of petsDay(s)) log(s, line);
     for (const line of toolsDay(s)) log(s, line);
     for (const line of vehiclesDay(s)) log(s, line);

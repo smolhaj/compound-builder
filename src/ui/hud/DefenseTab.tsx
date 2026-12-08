@@ -29,6 +29,8 @@ import { adaptOf, postureOf } from '../../sim/encounters';
 import { reputation } from '../../sim/reputation';
 import { dayIndex } from '../../sim/state';
 import { Group, Hint, Note, Row, Section } from './common';
+import { armsReadout, cullAmmo } from '../../sim/armsKeeping';
+import { CALIBER } from '../../sim/armory';
 import { readiness } from '../../sim/courses';
 import { GUARD_MONTH, MAX_GUARDS, WAGE, dismissGuard, guardCount, guardPosture, guardProblem, wageDay, type WageTier } from '../../sim/guards';
 import { INSIDER, isVetted, loyaltyOf, loyaltyWord, startVet, vetProblem } from '../../sim/insider';
@@ -133,6 +135,7 @@ function ReputationSection() {
 
 export function DefenseTab() {
   const game = useGameStore(s => s.game);
+  const money = useGameStore(s => s.money);
   const w = useWorldStore();
   const d = defenseReport(game, w.siteGeo?.drive);
   const missingGate = ungatedCrossings(game, w.siteGeo?.drive).length;
@@ -150,6 +153,15 @@ export function DefenseTab() {
       <Row label="Keeps people out" value={`${Math.round(d.barrier)}%`} tone={d.barrier >= 65 ? 'good' : d.barrier >= 35 ? 'warn' : 'bad'} title="How hard the walls, gates and bars stop a crew, as the gate card and the battle read it" />
       <Row label="Early warning" title="How early you would notice a crew coming: watch posts, towers, cameras, dogs and a clear view of the road" value={`${Math.round(d.detection)}%`} tone={d.detection >= 60 ? 'good' : d.detection >= 35 ? 'warn' : 'bad'} />
       {game.armory.guns.length > 0 && <Row label="Drilled for the alarm" value={`${Math.round(100 * readiness(game))}%${game.courses?.drills.perWeek ? ` · ${DRILL_NAME[game.courses.drills.perWeek]}` : ' · no drills'}`} tone={readiness(game) >= 0.5 ? 'good' : readiness(game) >= 0.2 ? 'warn' : undefined} title="How practiced the household is at the alarm: fewer seconds frozen when it sounds. Set the drill schedule on the Family tab (Classes and drills)." />}
+      {(() => {
+        const a = armsReadout(game);
+        if (!a) return null;
+        return <>
+          <Row label="Guns clean" value={a.fouled ? `${a.fouled} of ${a.guns} fouled` : 'all clean'} tone={a.worstLoss >= 0.25 ? 'bad' : a.fouled ? 'warn' : 'good'} title="A gun fired 100 rounds without a cleaning starts to jam, some designs sooner than others (an AR the most, a revolver or a bolt-action the least). A household adult with a cleaning kit cleans them each day; a better shot gets more of the fouling out. Standard only." />
+          {a.damp.map(d => <Row key={d.cal} label={`${CALIBER[d.cal].name} ammo`} value={`${Math.round(d.share * 100)}% corroded`} tone={d.share >= 0.25 ? 'bad' : 'warn'} title="Ammunition kept out of a gun safe goes bad in the damp; bad rounds jam the guns that fire them. Cull it to throw out the bad share." />)}
+          {a.damp.map(d => <button key={'c' + d.cal} style={{ ...btn(), marginTop: 2 }} onClick={() => money(g => cullAmmo(g, d.cal))}>Cull the {CALIBER[d.cal].name}</button>)}
+        </>;
+      })()}
       <button style={{ ...btn(w.showBoundary), marginTop: 4 }} onClick={() => w.setShowBoundary(!w.showBoundary)} title="Draw the property line on the ground">{w.showBoundary ? 'Hide' : 'Show'} property line</button>
       {hardcore && <HardcoreNotes />}
     </Section></Page>
