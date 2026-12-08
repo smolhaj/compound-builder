@@ -42,7 +42,8 @@ import type { RaidOrderKind } from '../sim/battleTypes';
 import { setAllHands } from '../sim/raidFire';
 import type { SiegePlan } from '../sim/siege';
 import type { Battle } from '../sim/battleTypes';
-import { create } from 'zustand';
+import { create, useStore } from 'zustand';
+import { throttledSubscribe } from './throttledSubscribe';
 import { subscribeWithSelector } from 'zustand/middleware';
 import { chronicle, gridChanged } from '../sim/lineage';
 import { newGame, SECONDS_PER_DAY, dayIndex, hourOf, type GameState, type OrderLine, type Speed } from '../sim/state';
@@ -408,8 +409,11 @@ export interface GameStore {
 
 /** Longest real-time step taken in one frame (a background tab does not jump a week). */
 const MAX_DT = 0.25;
+/** Fewest real milliseconds between day-boundary autosaves. */
+const DAY_SAVE_MIN_MS = 15_000;
+let lastDaySaveMs = 0;
 
-export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get) => ({
+const gameStoreBase = create<GameStore>()(subscribeWithSelector((set, get) => ({
   game: newGame(1),
   tool: null,
   planOpen: false,
@@ -518,7 +522,10 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     if (paused || hitNow) next.clock = { ...next.clock, speed: 0 };
     set({ game: next, ...(hitNow ? { dayCard: next.disaster.hitAt } : {}), ...(paused || hitNow ? { resumeTo: g.clock.speed } : {}), ...(next.gate.pending && !g.gate.pending ? { cutscene: promptFor(next), tool: null } : {}) });
     // (also when the clock stops for a decision: a reload with a card open used to fall back to the start of the day, before the card)
-    if (dayIndex(next.clock.t) !== dayIndex(g.clock.t) || paused) {
+    // (a day boundary saves at most every 15 s of real time: at the fastest speed a day is 1.5 s, and each save clones the whole state on the main thread; a stop for a decision always saves, and the timed autosave still runs)
+    const dayTurned = dayIndex(next.clock.t) !== dayIndex(g.clock.t), nowMs = Date.now();
+    if (paused || (dayTurned && nowMs - lastDaySaveMs >= DAY_SAVE_MIN_MS)) {
+      lastDaySaveMs = nowMs;
       void saveGame(AUTOSAVE, next);
       // a project or a need has just become "stuck": its card is on the Build tab, and a one-line toast says so
       const saidNow = Object.values(next.stalls ?? {}).filter(x => x.said).length;
@@ -1169,3 +1176,18 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
   setupCanClose: false,
   openSetup: (setupOpen, setupCanClose = false) => set({ setupOpen, setupCanClose }),
 })));
+
+/**
+ * The store as React sees it: while the clock runs the game object changes every frame, so React hears of it at most every
+ * 100 ms (a paused game, a click, passes through at once). `getState` / `setState` / `subscribe` are the raw store's, unthrottled.
+ */
+const reactView = throttledSubscribe(
+  notify => gameStoreBase.subscribe(notify),
+  () => gameStoreBase.getState().game.clock.speed > 0,
+);
+const throttledApi = { getState: gameStoreBase.getState, getInitialState: gameStoreBase.getInitialState, subscribe: reactView.subscribe };
+type GameHook = { (): GameStore; <T>(selector: (s: GameStore) => T): T };
+export const useGameStore: GameHook & typeof gameStoreBase = Object.assign(
+  (<T,>(selector?: (s: GameStore) => T) => useStore(throttledApi as never, (selector ?? ((s: GameStore) => s)) as never)) as GameHook,
+  gameStoreBase,
+);
