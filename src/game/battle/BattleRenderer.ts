@@ -931,7 +931,7 @@ export class BattleRenderer {
       this._rings.setMatrixAt(ri, this._m);
       this._rings.setColorAt(ri, this._c.setHex(hex));
       // (a marker only past 30 units, small (raiders from 14, so the crew reads against the field): the figures themselves are scaled up by then)
-      this._m.compose(this._v.set(u.x, gy + 0.36 * u.scale * Math.max(1, d / 16) + 0.1, u.z), this._q.identity(), this._s.setScalar(d > (u.def.side === 'raider' ? 6 : 30) ? Math.min(3.2, Math.max(u.def.side === 'raider' ? 1.1 : 0, d / (u.def.side === 'raider' ? 8 : 30))) : 0));
+      this._m.compose(this._v.set(u.x, gy + 0.36 * u.scale * Math.max(1, d / 16) + 0.1, u.z), this._q.identity(), this._s.setScalar(d > (u.def.side === 'raider' ? 14 : 30) ? Math.min(3.2, Math.max(u.def.side === 'raider' ? 1.1 : 0, d / (u.def.side === 'raider' ? 8 : 30))) : 0));
       this._pips.setMatrixAt(ri, this._m);
       this._pips.setColorAt(ri, this._c.setHex(hex));
       ri++;
