@@ -379,6 +379,12 @@ Prices are at the start of a game on Standard.
 
 Prices below are at the start of a game on Standard. Fences, walls and lines are priced per 100 feet.
 
+**Walls and roof looks.** Houses (cabin, log house, cottage, guest house, mom's house, farmhouse, modular home) and wooden outbuildings (outhouse, coop, sheep barn, barn, schoolroom, grain mill, trade post, meeting hall, clinic) let you pick how they look when you place them. A card with swatches appears while the piece is armed: walls in board and batten, lap siding, painted lap siding, log, fieldstone, stucco or cedar shingles (outbuildings skip stucco), and a roof in standing-seam metal, asphalt shingles, cedar shakes or sod. It is a look only: price, hours, fire, cover and heat do not change, and a stone house, adobe house, lodge or container house keeps its own walls. Select the building later (Projects tab, Look and furnishing) to change it for nothing.
+
+**Furnishing sets.** A finished home takes four sets from the same section: Dining and pantry, Bedroom, Sitting room and Workroom. Beds and the stove already come with the house and are what the game counts; a set adds the table, chairs, shelves, dresser, armchairs or workbench against a free wall (it never blocks a door). Each costs one bundle of lumber, the main home (the biggest finished one) gets a tenth of a point of mood relief per set (four sets, 0.4 together), and a small house has room for only some of them. Take them out any time; the lumber is not returned. They show in the cutaway (**V**) view. *Furnish what fits* puts in as many as the floor and the lumber allow.
+
+**Reading a base in Blueprint.** The Blueprint overlay (View box) labels each wall with how much of a crew it stops and whether a crew needs a ladder or a charge to get over it, each tower with its type, how far it sees and any floodlights, gun or turret, and the drive's gate with its kit: double gate, intercom and camera, caged motor, gate house.
+
 {{gen:build-kit}}`,
   },
   {

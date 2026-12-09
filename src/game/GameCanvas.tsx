@@ -1,6 +1,7 @@
 import { escOnPointerRelease, escTopOf } from '../ui/hud/escStack';
 import { escSnapshot } from '../ui/hud/drawerHooks';
 import { moatStates } from '../sim/waterWorks';
+import { looksKey } from '../sim/finishes';
 import { domesOf } from '../sim/dome/standing';
 import { shelterUnderDome } from '../sim/dome/shelter';
 import { DomeScars } from './props/DomeScars';
@@ -239,6 +240,7 @@ export function GameCanvas() {
     let vsDown: { x: number; y: number } | null = null;
     const onVsDown = (e: PointerEvent) => { vsDown = { x: e.clientX, y: e.clientY }; };
     let servicesKey = '';
+    let looksSeen = '';
     // the entrance card's map pick: the point of the ground under the pointer, when it is on the county road
     const roadPoint = (cx: number, cy: number): number | null => {
       const r = canvas.getBoundingClientRect();
@@ -662,6 +664,8 @@ export function GameCanvas() {
       world.syncPerimeter(withDamageGaps(liveBreach.apply(game.perimeter), game.raidDamage), game.clock.t, { lit: fenceLive(game) && !blackoutNow(game), sensors: (game.stock.ground_sensor ?? 0) > 0, gateKit: { sally: hasSallyGate(game), intercom: hasIntercom(game), motor: hasGateMotor(game), signs: responseActive(game) }, moats: Object.fromEntries(moatStates(game).map(m => [m.run.id, { level: m.level, frozen: m.frozen }])) });
       const svKey = `${game.structures.filter(x => x.stage >= 5).length}|${game.perimeter.filter(r => r.finishedAt !== null).length}|${game.utilities.fittings.filter(f => f.finishedAt !== null).length}|${goodsKey(houseGoods(game))}`;
       if (svKey !== servicesKey) { servicesKey = svKey; world.syncServices(game); }
+      const lkKey = game.structures.map(x => x.finish || x.furnish ? x.id + looksKey(x) + (x.stage >= 5 ? '!' : '') : '').join('|');
+      if (lkKey !== looksSeen) { looksSeen = lkKey; world.syncLooks(game); }
       sight.update(6);
       const speedK = game.clock.speed === 0 ? 0 : 60 / SECONDS_PER_DAY[game.clock.speed];
       world.updatePeople(dt, game, hourOf(game.clock.t), speedK);
