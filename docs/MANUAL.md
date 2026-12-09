@@ -25,7 +25,9 @@
 19. Neighbors and trade: Swap days, favors and debts, seasonal prices, relief and word of mouth
 20. The long game: Eras, family, and a world that stays broken
 21. Strategy tips: What experienced players do
-22. Glossary: Terms used in the game
+22. Wildfire and drought: what to do in the warning days: Preparation and the stand you take (Standard)
+23. Flood: what to do before the water: Sandbags, the herd and where the family sleeps (Standard)
+24. Glossary: Terms used in the game
 
 ## Welcome
 
@@ -412,7 +414,7 @@ The bar at the bottom sorts the panels into four captioned groups: **Run the pla
 | Projects | P | Run the place | What is being built, who works on it, what it waits for | none |
 | Supplies | S | Run the place | Food, stores, orders, the farm | Stores, Keeping & wild, Season, Fields, Kitchen, Animals, Food plan |
 | Utilities | T | Run the place | Water, power, fuel and heat | Heat, Power, Water, Vehicles, Dome |
-| Land | L | Run the place | Parcels to buy, boundaries, the lay of the land | The place, Paperwork, Next door |
+| Land | L | Run the place | Parcels to buy, boundaries, the lay of the land | The place, What it gives, Paperwork, Next door |
 | Family | F | People & world | Everyone on the place: health, work, kin, dogs, housing | People, Medical, Work and money, Daily, Home, Kin & guests, Dogs, Classes |
 | Outside | O | People & world | The county, neighbors, the road, the news | The world, Neighbors, Security, Camps |
 | Defense | D | Protect | Walls, gates, watch, rules for visitors | Score, Staff & reputation, Walls & towers, Ground, Houses, Road, Checks |
@@ -459,6 +461,7 @@ A long panel shows one page at a time, chosen with the row of chips under its ti
 **Land**
 
 - The place: Acreage, region, the way in, services
+- What it gives: Game, forage and water by season; what to buy
 - Paperwork: Taxes, permits, fines
 - Next door: Parcels you can buy
 
@@ -918,6 +921,7 @@ Prices are at the start of a game on Standard.
 | Water softener | for hard water: saves the pump and the pipes | $900 | One is enough. Never added by "everything": only for hard water. |
 | Graywater system | diverter, surge tank and mulch basins: sink and shower water to the garden | $900 | One is enough. |
 | Deep-well hand pump | a Simple Pump-style hand pump fitted down the drilled well's casing beside the electric pump: water with no power, by hand, from as deep as 330 ft | $2,200 | Buy as much as the plans need. |
+| Spring box | a concrete spring box with a screened overflow and lid: keeps the spring clean and catches about a fourth more of its flow | $450 | One is enough. |
 | PEX pipe & fittings | 100 ft coil + fittings | $150 | Buy as much as the plans need. |
 | Plumbing fixtures | sink, shower, water heater, toilet set | $2,500 | Buy as much as the plans need. |
 | Well pump & pressure tank | submersible pump kit | $2,000 | Buy as much as the plans need. |
@@ -955,6 +959,7 @@ Prices are at the start of a game on Standard.
 | Grain mill | a burr mill with a hand crank: wheat berries to flour, corn to meal | $120 | One is enough. |
 | Fishing gear | rods, reels, tackle box, waders | $120 | One is enough. |
 | Snares | a dozen wire snares for rabbits and grouse | $40 | One is enough. |
+| Trap line | a line of two dozen sets (body-grip and foothold traps, stakes, lure) for fall and winter small game and fur: checked on the Hunt hours | $140 | One is enough. |
 | Smoker | a smokehouse kit and curing salt: jerky that keeps without a freezer | $300 | One is enough. |
 | Dairy goat | a bred doe in milk: about 2 quarts a day (hay and a little grain) | $350 | Buy as much as the plans need. |
 | Dairy cow | a bred Jersey cow, fresh: about 3 gallons of milk a day for ten months, a calf each spring (hay, grain, a stall in winter) | $1,800 | Buy as much as the plans need. |
@@ -1700,6 +1705,17 @@ Cozy and Hardcore do not use any of this.
 The family eats the best dish the pantry allows each day, and the table quality lifts or lowers morale.
 <!-- /gen:dishes -->
 
+### What the land gives
+
+Geography decides what the woods and the water give a family. Open the Land drawer and its "What it gives" page. It lists, for this region and this season, the game on your acres, the foraging open now, the water sources and the choices worth buying.
+
+- **Foraging.** Wild greens come in spring, berries in summer, nuts in fall, and mushrooms in spring and fall. The Appalachians, the Ozarks and the Pacific Northwest are rich; the desert and plains are poor. Foragers work from the same Hunt hours as the hunters, a picked-over patch gives less, and it refills over the year. Mushrooms can poison: someone without Hunter 2 skips them unless the family is hungry.
+- **Overhunting.** A kill leaves a mark that lasts years. On a small place a few kills thin the woods, and the woods then refill slowly. Rest the land and it recovers over about eight years.
+- **Trap line and waterfowl.** A trap line ($140) pays in fall and winter, about three times what loose snares bring. Ducks and geese come down the flyway in fall where the place has a creek or pond.
+- **Water by terrain.** Snowmelt makes a creek run high and muddy in spring: filter or boil it. A spring runs strong at the melt and thin in late summer; an open spring can make people sick, and a spring box ($450) keeps it clean and catches about a fourth more. After dry years the water table falls: a hand-dug or shallow well can run short or dry, a deep drilled well barely notices. The readout also gives the gallons a 1,000 sq ft roof catches in a year where you live.
+
+Standard only: Cozy and Hardcore keep the older hunting and water rules.
+
 ## Family, skills and courses
 
 The Family drawer (F) shows everyone on the place. A job drives a person's starting skills and a day's pay; skills rise with use and slip when left alone; courses give a certificate and a floor level.
@@ -1827,6 +1843,14 @@ When the warning signs are up and you hold $15,000 or more, the What-to-do card 
 | Electrical and solar | 240 days without practice | 0.35 |
 | Leadership | 360 days without practice | 0.15 |
 <!-- /gen:skills -->
+
+### School, apprentices and learning
+
+Standard difficulty keeps a school record for each child (Family drawer, **School and learning**). Lessons on the Teach duty add hours; 540 hours make a grade, and a child on pace for their age is at grade age minus five. A teacher below level 2 gives thin lessons (70 percent), a schoolroom 130 percent, books 115 percent; a child who is behind catches up 25 percent faster in class. Someone with little schooling learns up to 10 percent slower.
+
+A hand at level 4 or better who leads a youth (12 to 30) by two levels can take them on as an **apprentice** (the button in the same card; two apprentices to a master). The Mentor duty then teaches that trade first, 15 percent faster, and the card counts the hours. After 600 hours with the pupil at level 4 they are a **journeyman**, and that skill never rusts below 4. Ending an apprenticeship costs nothing but the hours already spent.
+
+Past level 5 a hand with no book, no better hand on the place and no course learns 30 percent slower: a master needs a book, a course or a rival to keep rising. The same card lists what each person has practiced lately and how many hours are left to the next level. Cozy and Hardcore keep none of these rules.
 
 ### Hands for the job
 
@@ -2540,6 +2564,14 @@ At the hamlet stage the household can hold votes on house rules (a meeting hall 
 - **Read the lesson cards.** The first time something goes wrong, a small card says why and what to do. They never stop the clock.
 - **Save to a slot before a big call,** such as a crew at the gate or a stranger asking to stay (Menu, Save / Load slots).
 - **Check the Board each morning.** It lists what is different today and what waits on you.
+
+## Wildfire and drought: what to do in the warning days
+
+On Standard the warning days are worth using. **Wildfire:** the Place page offers a wet-down ($120), a trailer pump and hose ($650, it pays off only if you stay) and a firebreak (a dozer for $900, or 14 hours by hand). A line there reads the odds of your house burning in tenths for each stand. When the fire comes, **go** keeps the old odds, **stay** cuts them about in half with two grown-ups (more with a pump, less with one), and a **paid crew** cuts them to under a third. Staying and still losing the house burns someone. The front is settled when you answer the card, or on the sixth day as a "go". **Drought:** the warning is months long. A rig deepening the well early costs about $3,000 and holds the well near full; after the creek stops the same job costs about half again as much. Lowering the pump by hand buys about a month. Cozy and Hardcore keep the older rules.
+
+## Flood: what to do before the water
+
+On Standard the siren is not the only warning: the days before a dam or levee flood offer three priced choices on the Place page, with a line that reads how deep the water will be over your house floor and what that does. **Sandbags** ($250 and 20 hours for a ring round the house and yard buildings, $90 and 8 hours for the house only) take about 2 feet off slow water, 1.4 in moving water and little in a torrent, which can drop the damage a level (ruined to major, major to wet floors). **Stock and herd:** $150 moves the stock, vehicles and papers to the bench (the cellar keeps its food); $300 and 5 hours also drives the animals up. Animals left in the low pens drown: about 3 in 10 in a breach, 1 in 10 in a slow levee flood. **The family:** a night on the bench with tarps ($60) cuts the chance someone is swept from a ruined house from 3 in 10 to 3 in 100; sleeping dressed with a bag by the door and a radio on, to about 12 in 100. Cozy and Hardcore keep the older single card.
 
 ## Glossary
 

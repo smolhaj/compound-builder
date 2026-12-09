@@ -122,6 +122,7 @@ import { runFinished } from '../sim/perimeter';
 import { plansNeed, plansNeedLines } from '../sim/guidance';
 import { populations, predatorLine } from '../sim/wildlife';
 import { PantryPanel } from './PantryPanel';
+import { LandGivesPanel } from './LandGivesPanel';
 import { FarmTab } from './FarmTab';
 import { farmAlert } from '../sim/farmPlan';
 import { fmtKw, powerSummary } from '../sim/powerReport';
@@ -355,8 +356,8 @@ export function Hud() {
         <button style={btn()} onClick={() => g.answerSpend(false)}>{g.spendAsk.cannot ? 'OK' : 'Keep a reserve'}</button>
       </div>
     </div>}
-    {!g.tool && g.stakedNote && <div style={{ borderTop: `1px solid ${LINE}`, marginTop: 6, paddingTop: 6 }}><Note tone="good">{g.stakedNote}</Note></div>}
-    {g.tool && <div style={{ borderTop: `1px solid ${LINE}`, marginTop: 6, paddingTop: 6 }}>
+    {!g.tool && g.stakedNote && <div style={A ? { paddingTop: 4 } : { borderTop: `1px solid ${LINE}`, marginTop: 6, paddingTop: 6 }}><Note tone="good">{g.stakedNote}</Note></div>}
+    {g.tool && <div style={A ? { paddingTop: 4 } : { borderTop: `1px solid ${LINE}`, marginTop: 6, paddingTop: 6 }}>
       <Note tone={g.toolProblem ? 'warn' : undefined}>{toolText}</Note>
     </div>}
   </>;
@@ -646,6 +647,7 @@ export function Hud() {
           })()}
 
           {rightTab === 'land' && <>
+            <Page id="gives"><LandGivesPanel game={game} /></Page>
             <Page id="place"><Section title="The place">
               <Row label="Home place" value={`${pluralize(game.site.acres, 'acre')}`} />
               <Row label="Region" value={REGIONS[game.site.region].name} />

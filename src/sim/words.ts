@@ -98,6 +98,8 @@ export const MATERIAL_WORDS: Partial<Record<MaterialId, readonly [string, string
   traps: ['trap or bait station', 'traps and bait stations'],
   manuals: ['how-to manual', 'how-to manuals'],
   maple_taps: ['maple tap', 'maple taps'],
+  trap_line: ['trap line', 'trap lines'],
+  spring_box: ['spring box', 'spring boxes'],
   sow: ['sow', 'sows'],
   boar: ['boar', 'boars'],
   lids_reuse: ['sleeve of reusable lids', 'sleeves of reusable lids'],

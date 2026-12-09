@@ -68,7 +68,7 @@ export const RULES: Partial<Record<MaterialId, Rule>> = {
   dome_dig: single(3, { alt: ALT_DOME }), dome_rock: single(3, { alt: ALT_DOME }), dome_shoring: single(3, { alt: ALT_DOME }), dome_dewater: single(3, { alt: ALT_DOME }), dome_skirtwork: single(3, { alt: ALT_DOME }), bunker_works: single(3, { alt: 'the bunker bill sizes it; build a bunker on purpose' }),
   tunnel_kit_small: single(3, { alt: ALT_SITE, installed: ['polytunnel'] }), tunnel_kit_high: single(3, { alt: ALT_SITE, installed: ['high_tunnel'] }),
   // the kitchen and the farm
-  canner: single(3), dehydrator: single(3), grain_mill: single(3), smoker: single(3), crocks: single(3), fishing_gear: single(3), snares: single(3),
+  canner: single(3), dehydrator: single(3), grain_mill: single(3), smoker: single(3), crocks: single(3), fishing_gear: single(3), snares: single(3), trap_line: single(3), spring_box: single(3),
   jon_boat: single(3, { alt: ALT_SITE }), skiff: single(3, { alt: ALT_SITE }),
   // health
   meds: stack(1, { person: 0.5 }), antibiotics: stack(2, { person: 0.5 }), ors: stack(2, { person: 0.25 }), splints: stack(2, { flat: 1, fixed: true }),
