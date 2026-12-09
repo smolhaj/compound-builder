@@ -35,6 +35,7 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [M] Raid report text and breakdown count deaths the Standard small-family rule then cancels (card text says 'N killed', rows say 'Killed: no one'; sim/battle.ts deadHome, raidCutscene.ts raidReport, raidBreakdown.ts)
 - [M] Combined balance pass (reviewSim and soak on main) after the depth PRs merge: report numbers, no target
 - [S] Armory, kids/pets and animals part 2 gaps are tracked in their draft PRs
+- Terrain hazards: the Hazards overlay tint is computed from the lot field but the drawn ground (parcel grading, county bed) differs slightly, so the amber wash can sit on a graded meadow rather than the steep ground beside it; sample ParcelTerrain heights for the tint. Also no slump scar or fallen rock props are drawn after a hazard (the building goes back to a stage and the log says so). (terrain hazards, 2026-12-09)
 
 ## Performance
 - [M] step() structure-clones the whole state on every quarter-hour sub-step; measure with simBench and cut it (speed 3 and 4)

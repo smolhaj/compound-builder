@@ -5,6 +5,7 @@ import { yardLines } from '../../sim/vehicleYard';
 import { terrainDefense } from '../../sim/terrainFx';
 import { drainageLines } from '../../sim/drainage';
 import { retainingLines } from '../../sim/retaining';
+import { HAZARD_NAME, WORKS, allRisks, hazardsOn, oddsText, riderPrice, workPrice, workProblem } from '../../sim/terrainHazards';
 import { spotsText } from '../../sim/format';
 import { LightDiscipline } from '../LightDiscipline';
 import { VISIBILITY_NAME, lightsOutReason, visibilityOf } from '../../sim/blackout';
@@ -184,6 +185,7 @@ export function DefenseTab() {
       {terrain.lines.length > 0 ? terrain.lines.map(l => <Note key={l}>{l}</Note>) : <Note>The ground here gives a crew no particular way in (Terrain overlay: Lanes).</Note>}
       {drainageLines(game).map(l => <Note key={l}>{l}</Note>)}
       {retainingLines(game).map(l => <Note key={l}>{l}</Note>)}
+      <GroundHazards />
       <Row label="The ground's share of the defense" value={`${Math.round(terrain.score * 100)}%`} tone={terrain.score >= 0.5 ? 'good' : terrain.score >= 0.25 ? 'warn' : undefined} title="Hard lanes, a held choke and towers on real high ground: one input to how hard a crew finds the place (never a second scaling)" />
       {corridorLines(game).map(l => <Note key={l}>{l}</Note>)}
       {waterLines(game).map(l => <Note key={l}>{l}</Note>)}
@@ -321,3 +323,29 @@ export function DefenseTab() {
   </>;
 }
 
+
+/** Ground hazards of the buildings that stand, with the priced work for each (sim/terrainHazards.ts). Standard only. */
+function GroundHazards() {
+  const game = useGameStore(s => s.game);
+  if (!hazardsOn(game)) return null;
+  const rows = allRisks(game).slice(0, 5);
+  const rider = !!game.hazards?.rider, rp = riderPrice(game);
+  if (!rows.length && !rider) return null;
+  return <div data-testid="ground-hazards" style={{ margin: '4px 0' }}>
+    <Note>Ground hazards (Terrain overlay: Hazards shows where):</Note>
+    {rows.map(({ st, risks }) => <div key={st.id} style={{ padding: '2px 0' }}>
+      <div>{st.kind.replace(/_/g, ' ')}</div>
+      {risks.map(r => {
+        const why = workProblem(game, st.id, r.kind), done = r.pYear < r.pBare * 0.999;
+        return <div key={r.kind} style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12 }}>
+          <span style={{ flex: 1, color: r.band === 'high' ? TONE.bad : r.band === 'moderate' ? TONE.warn : DIM }} title={r.why}>{HAZARD_NAME[r.kind]}: {r.band}, {oddsText(r.pYear)}</span>
+          {done ? <span style={{ color: DIM }}>{WORKS[r.kind].name}: done</span> : <button style={btn(false)} disabled={!!why} title={why ?? WORKS[r.kind].blurb} onClick={() => { const w = useGameStore.getState().buyHazardWork(st.id, r.kind); if (w) alert(w); }}>{WORKS[r.kind].name} {usd(workPrice(r.kind, st.kind))}</button>}
+        </div>;
+      })}
+    </div>)}
+    {(rp > 0 || rider) && <div style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12 }}>
+      <span style={{ flex: 1 }}>Plain homeowner's insurance excludes earth movement.</span>
+      <button style={btn(rider)} title="Pays 70% of the materials after a slide, rockfall, avalanche, sinkhole or earthquake" onClick={() => { const w = useGameStore.getState().toggleGroundRider(); if (w.startsWith('Cannot')) alert(w); }}>{rider ? 'Ground rider on' : `Add ground rider ${usd(rp)}/yr`}</button>
+    </div>}
+  </div>;
+}
