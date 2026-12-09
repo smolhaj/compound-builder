@@ -34,7 +34,7 @@ export const CAT_TRAIT_TEXT: Record<CatTrait, string> = {
 /** Coat colors (body, trim): the model reads the tone index. */
 export const CAT_COATS: ReadonlyArray<{ body: number; trim: number; name: string }> = [
   { body: 0x8a6a48, trim: 0x3a2a1a, name: 'brown tabby' }, { body: 0x2a2a2e, trim: 0x1a1a1e, name: 'black' }, { body: 0xd88a3a, trim: 0xb86a20, name: 'orange tabby' },
-  { body: 0x8e8e96, trim: 0x6a6a72, name: 'gray' }, { body: 0x242428, trim: 0xece8e0, name: 'black and white' }, { body: 0xe8e2d6, trim: 0xc89a5a, name: 'cream' },
+  { body: 0x242428, trim: 0xece8e0, name: 'black and white' },
 ];
 
 export interface Chronic { what: string; sev: number; /** Day until which the vet's fluids and diet hold it. */ managedUntil: number }

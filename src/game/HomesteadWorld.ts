@@ -58,6 +58,7 @@ import { staffAt, type StaffFigure } from './people/DomeStaff';
 import { BunkerFolk, type WorldSpot } from './people/BunkerFolk';
 import { bunkerOccupants, hatchOpen } from '../sim/bunkerLife';
 import { DogRenderer } from './people/DogRenderer';
+import { CatRenderer } from './people/CatRenderer';
 import { FleetRenderer, inCarBox, type CarBox, type FleetCtx } from './props/FleetRenderer';
 import type { DogCtx } from './people/dogGoals';
 import { WildlifeRenderer } from './wildlife/WildlifeRenderer';
@@ -327,6 +328,8 @@ export class HomesteadWorld {
   /** The people down in the bunker (seats, bunks, the console): game/people/BunkerFolk. */
   readonly bunkerFolk: BunkerFolk;
   readonly dogs: DogRenderer;
+  /** The family's cats (game/people/CatRenderer.ts). */
+  readonly cats: CatRenderer;
   /** The kennels at the guard dogs' posts: the gate and the inner gate. */
   readonly guardPosts: GuardPostProp;
   /** The fleet (sim/vehicles.ts): parked in the garages and the yard, driving out on runs. */
@@ -433,6 +436,7 @@ export class HomesteadWorld {
     this.family.setExtras(t => this._staffFigures(t));
     this.bunkerFolk = new BunkerFolk(ws.scene);
     this.dogs = new DogRenderer(ws.scene);
+    this.cats = new CatRenderer(ws.scene);
     this.guardPosts = new GuardPostProp(ws.scene);
     this.fleet = new FleetRenderer(ws.scene);
     this.dust = new DustTrailFx(ws.scene);
@@ -952,6 +956,7 @@ export class HomesteadWorld {
     this.livestock.setQuality(q);
     this.wildlife.setQuality(q);
     this.dogs.setQuality(q);
+    this.cats.setQuality(q);
     this.contact.setQuality(q);
     this._bandKey = '';
     this.terrain.build({
@@ -3288,6 +3293,11 @@ export class HomesteadWorld {
     } else this.guardPosts.sync([], this.groundAt);
     this.dogs.setCamera(this._ws.camera.position.x, this._ws.camera.position.y, this._ws.camera.position.z);
     this.dogs.update(dt, game, hour, game.clock.t, dctx, this.walkHeight, speedK);
+    if (game.catLife?.cats.length || this.cats.positions().length) {
+      const bh = this._animalHomes(game).find(h => h.kind === 'barn');
+      this.cats.setCamera(this._ws.camera.position.x, this._ws.camera.position.y, this._ws.camera.position.z);
+      this.cats.update(dt, game, hour, game.clock.t, { ...dctx, barn: bh ? { x: bh.x, z: bh.z, rot: bh.rot, w: bh.w, d: bh.d } : null }, this.walkHeight, speedK);
+    }
     this._syncBands();
     this.contact.begin();
     for (const p of this.family.positions()) {
@@ -3298,6 +3308,10 @@ export class HomesteadWorld {
     for (const d of this.dogs.positions()) {
       const y = d.y ?? this.walkHeight(d.x, d.z);
       this.contact.blob(d.x, y, d.z, groundNormal(this.walkHeight, d.x, d.z, this._cN, 0.08), 0.07, 0.13, 0, 0.15, 0.8);
+    }
+    for (const d of this.cats.positions()) {
+      const y = d.y ?? this.walkHeight(d.x, d.z);
+      this.contact.blob(d.x, y, d.z, groundNormal(this.walkHeight, d.x, d.z, this._cN, 0.08), 0.035, 0.06, 0, 0.12, 0.8);
     }
     this.updateDoors(dt, game);
     // crops stand in the ground from planting (mid-May) to the last of the harvest (late October); bare soil the rest of the year
@@ -3754,6 +3768,7 @@ export class HomesteadWorld {
     this.family.dispose();
     this.bunkerFolk.dispose();
     this.dogs.dispose();
+    this.cats.dispose();
     this.fleet.dispose();
     this.dust.dispose();
     this.wildlife.dispose();
