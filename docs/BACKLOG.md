@@ -22,6 +22,10 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] Raid wide shots: raiders are tiny; one night render showed a strong orange band at 11 PM (possible sky/hour mismatch)
 - [S] Lots: wall decals and soft 'embankment' look on plateau and canyon walls; person too small in harness eye frames
 - [S] Siting gallery: a few 'ok' ghost frames still read red (mislabeled spots)
+- Ranch showcase (scripts/showcase/ranch.mjs, seen 2026-12-09): on the Upper Midwest classic lot the camp straddles a creek with woods to the west; a pasture drawn west of the barn lands in dense forest, so the eye-level herd frame is a trunk and shade with no animals in view and the herd is not visible from above either. Pasture placement should pick open ground (small) and the script should cull trees inside a drawn pasture (medium).
+- Ranch showcase: no cats exist in the game (only dogs); a barn cat on the coop/barn would finish the farm picture (medium, needs a design decision).
+- Ranch showcase: trade post, grain mill and garage read as small red sheds at county-road distance and a vehicle (pickup) is not visibly parked at the farmhouse in the frames; check prop scale and vehicle placement (small).
+- Ranch showcase: spring frame trees are bare and brown in the first aerial (day 110) while the summer frames are fully leafed; check the leaf-out curve for the Upper Midwest (small).
 
 ## UI and UX
 - [M] Furnishing sets are packed automatically; there is no click-to-place furniture editor, and no sets for outbuildings (workshop bench, barn stalls) yet (sim/furnishSets.ts, buildkit/furnishDress.ts)
@@ -49,6 +53,7 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 ## Tests and tooling
 - [M] breakins.test.ts and gateLoop.test.ts take 120 to 200 s and falsely time out under load (cost fix in flight)
 - [S] Lock queue: agents' long background jobs can hold /tmp/cb.lock after a timeout; kill the node child by PID
+- Ranch showcase run exceeded the 1500 s timeout on a loaded box (about 100 s per frame under swiftshader); run with `timeout 3000` or use `--only`.
 
 ## Repo
 - [L] Repo is about 1 GB on GitHub because history keeps old QA frames; a history rewrite (git filter-repo) after open PRs merge, run by the owner

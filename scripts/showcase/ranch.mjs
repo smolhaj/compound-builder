@@ -146,11 +146,11 @@ try {
   await scene('autumn', 10); await orbit(2, -3, 22, 0.35, 0.3); await shot('10-autumn-day-yard');
   await scene('winter', 11); await orbit(-2, -3, 40, 0.55, 0.3); await shot('11-winter-day-aerial');
   await stand(false, F[0] - 2.2, F[1] + 3, 1); await eye(F[0] - 2.2, F[1] + 3, 3.4, 0.9, 0.22); await shot('12-winter-eye-farmhouse-person');
-  await scene('winter', 21.5); await orbit(F[0], F[1], 16, 0.3, 0.4); await shot('13-winter-night-farmhouse');
-  await scene('summer', 22); await orbit(0, -3, 38, 0.5, 0.4); await shot('14-summer-night-aerial');
   await scene('spring', 12, 'cutaway', 20); await orbit(F[0], F[1], 4.5, 0.95, 0.3); await shot('15-spring-cutaway-farmhouse');
   await orbit(SC[0], SC[1], 4.5, 0.95, 0.3); await shot('16-spring-cutaway-schoolroom');
   await page.evaluate(() => { window.__cb.store.getState().setBuildingView('full'); });
+  await scene('winter', 21.5); await orbit(F[0], F[1], 16, 0.3, 0.4); await shot('13-winter-night-farmhouse');
+  await scene('summer', 22); await orbit(0, -3, 38, 0.5, 0.4); await shot('14-summer-night-aerial');
   const rep = await page.evaluate(() => { const w = window.__cb.world; return { animals: w.livestock.animals().map(a => `${a.kind}@${a.x.toFixed(1)},${a.z.toFixed(1)}${a.inside ? 'i' : ''}`) }; });
   writeFileSync(`${outDir}/report-${tag}.json`, JSON.stringify({ build: report, frames, ...rep, state }, null, 1));
 } finally { await browser.close(); vite.kill(); setTimeout(() => process.exit(0), 200); }
