@@ -3,10 +3,18 @@ import { newGame, type GameState, type Structure } from './state';
 import { cardsFor, floodOdds, gauges, resolveCard } from './physicalFelt';
 import { FLOOD_PREP, herdLossShare, levelAt, loseHead, sandCut, sweptMult } from './floodResponse';
 import { floodOf } from './disasters/dam_flood';
+import { groundOf } from './terrainState';
+import { riseAboveCreek, floodplainAt } from './terrain';
 
 const run = (seed = 1, difficulty: 'cozy' | 'standard' | 'hardcore' = 'standard') => newGame(seed, 105, 2027, { mode: 'scenario', peace: 'short', kind: 'dam_flood', difficulty });
 const warn = (g: GameState) => { g.clock.t = g.disaster.hitAt - 1; g.disaster.phase = 'warning'; return g; };
 const cabin = (g: GameState): Structure => { const st: Structure = { id: 'c', kind: 'timber_cabin', x: 10, z: 10, rot: 0, stage: 5, done: 0, supplied: true, finishedAt: 0 }; g.structures.push(st); return st; };
+/** A spot on the creek's floodplain (so the water reaches what is built there). */
+const wetSpot = (g: GameState): { x: number; z: number } => {
+  const gr = groundOf(g); let best = { x: 10, z: 10, r: 9 };
+  if (gr) for (let x = -80; x <= 80; x += 4) for (let z = -80; z <= 80; z += 4) { const r = riseAboveCreek(gr, x, z); if (r !== null && r >= 0.02 && r < best.r && floodplainAt(gr, x, z)) best = { x, z, r }; }
+  return best;
+};
 const card = (g: GameState, id: string, done: string) => { const P = ((g.disaster.fx ??= {}).physical ??= { damage: {}, retrofit: {}, riders: {}, cards: {}, flags: {} }) as { cards: Record<string, { t: number; done: string }> }; P.cards[id] = { t: 0, done }; };
 
 describe('flood: the warning days (Standard)', () => {
@@ -30,7 +38,7 @@ describe('flood: the warning days (Standard)', () => {
     g.stock.goat = 5; g.stock.pig = 1; expect(loseHead(g, 0.3)).toBe(1); expect(g.stock.goat).toBe(4);
   });
   it('cards are priced, show the odds, and the gauge reads', () => {
-    const g = warn(run()); g.money = 5000; g.stock.goat = 3; cabin(g); g.structures.push({ id: 'gd', kind: 'garden', x: 12, z: 12, rot: 0, stage: 5, done: 0, supplied: true, finishedAt: 0 }); floodOf(g).stage = 14;
+    const g = warn(run()); g.money = 5000; g.stock.goat = 3; cabin(g); g.structures.push({ id: 'gd', kind: 'garden', ...wetSpot(g), rot: 0, stage: 99, done: 0, supplied: true, finishedAt: 0 }); floodOf(g).stage = 14;
     const ids = cardsFor(g).map(c => c.id);
     expect(ids).toEqual(expect.arrayContaining(['f_prep', 'f_line', 'f_family']));
     expect(cardsFor(g).find(c => c.id === 'f_prep')!.choices.map(c => c.id)).toContain('herd');
