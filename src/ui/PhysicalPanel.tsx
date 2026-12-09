@@ -9,6 +9,7 @@ import { isFinished } from '../sim/construction';
 import { isHome } from '../sim/blueprints';
 import { buyRetrofit, buyRider, buyStraps, hasRider, physicalOf, repairMarket, retrofitsOf, riderQuote, RETROFIT, STRAPS_USD, type RetrofitId } from '../sim/physical';
 import { cardsFor, gauges, goalChain, resolveCard } from '../sim/physicalFelt';
+import { iceWatch } from '../sim/iceStormPrep';
 import { Note, Row, Section } from './hud/common';
 import { btn } from './hud/style';
 
@@ -18,9 +19,9 @@ const act = (fn: (g: GameState) => string | null | void): void => useGameStore.s
 export function PhysicalPanel({ game }: { game: GameState }) {
   const P = physicalOf(game), homes = game.structures.filter(x => isFinished(x) && isHome(x.kind));
   const chain = goalChain(game), chips = gauges(game), cards = cardsFor(game), market = repairMarket(game);
-  const live = !!game.disaster.kind && (game.disaster.phase !== 'peace' || game.clock.t >= game.disaster.hitAt);
+  const ice = iceWatch(game), live = !!ice || (!!game.disaster.kind && (game.disaster.phase !== 'peace' || game.clock.t >= game.disaster.hitAt));
   return <>
-    {(chain || chips.length > 0 || cards.length > 0) && live && <Section title={chain?.title ?? 'The emergency'}>
+    {(chain || chips.length > 0 || cards.length > 0) && live && <Section title={chain?.title ?? (ice ? (ice.source === 'storm' ? 'Ice storm tomorrow' : 'The grid is going down') : 'The emergency')}>
       {chips.map(c => <Note key={c}>{c}</Note>)}
       {chain?.steps.map(g => <Row key={g.id} label={<span title={g.hint}>{g.done ? '✓' : '○'} {g.label}</span>} value="" />)}
       {cards.map(c => <div key={c.id} data-testid={`card-${c.id}`} style={{ margin: '6px 0', padding: 6, border: '1px solid #6a5a38', borderRadius: 4 }}>

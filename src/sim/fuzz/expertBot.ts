@@ -161,7 +161,7 @@ export function housingWanted(s: GameState, opts: { maxHeads?: number } = {}): s
 
 
 /** The felt-disaster cards (sim/physicalFelt.ts) a competent household answers at once, and how: id prefix to choice. Everything else is left to the player (a move or a gift is a choice). */
-export const FELT_ANSWERS: Readonly<Record<string, string>> = { a_roofs: 'family', f_muck: 'family', f_well: 'chlorinate', f_prep: 'move', q_prep: 'both', q_jump: 'jump', w_ready: 'ready', w_break: 'hand', d_well: 'rig', f_line: 'ring', f_family: 'bench' };
+export const FELT_ANSWERS: Readonly<Record<string, string>> = { a_roofs: 'family', f_muck: 'family', f_well: 'chlorinate', f_prep: 'move', q_prep: 'both', q_jump: 'jump', w_ready: 'ready', w_break: 'hand', d_well: 'rig', f_line: 'ring', f_family: 'bench', i_wood: 'cut', i_room: 'room', i_pipes: 'drain', i_gen: 'essentials', i_stock: 'bed', i_check: 'check' };
 /**
  * One visit to the open decision cards of the disaster (call daily). The roofs are shoveled by a crew when there is cash for it (it costs, doubled in the
  * first week, and nobody falls off a ladder), else by the family. Returns how many cards were answered. Same call the card's buttons make.
@@ -181,6 +181,8 @@ export function feltTurn(s: GameState): number {
     if ((key === 'a_roofs' || key === 'f_muck') && s.money > 12_000 && c.choices.some(x => x.id === 'crew')) choice = 'crew';
     if (key === 'f_prep' && s.money > 1_500 && c.choices.some(x => x.id === 'herd')) choice = 'herd';
     if (key === 'f_line' && s.money < 1_500) choice = 'house';
+    if (key === 'i_wood' && s.money > 1_500 && c.choices.some(x => x.id === 'buy')) choice = 'buy';
+    if (key === 'i_gen' && s.money > 4_000 && c.choices.some(x => x.id === 'house')) choice = 'house';
     if (!c.choices.some(x => x.id === choice)) continue;
     resolveCard(s, c.id, choice); n++;
   }

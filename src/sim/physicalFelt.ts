@@ -26,6 +26,7 @@ import { floodDepthFt } from './disasters/dam_flood';
 import { fireDepthOn, fireMult, FIRE_BREAK_HAND_HOURS, FIRE_PREP_USD, stanceOf } from './fireResponse';
 import { WELL_RIG_EARLY_USD, droughtWellFix, wellWorkOf } from './droughtWell';
 import { adultsOf, charge, costProblem } from './felt/cardFx';
+import { iceCards, iceGauges, resolveIce } from './iceStormPrep';
 import { wellYield } from './effects';
 import { burnChance } from './fireRisk';
 import { emberFactor } from './housingStyles';
@@ -51,6 +52,7 @@ export function worstRoof(s: GameState, o: AshOpts): number {
 /** The open decision cards. */
 export function cardsFor(s: GameState): Card[] {
   const k = s.disaster.kind, P = physicalOf(s), out: Card[] = [];
+  out.push(...iceCards(s, k ?? 'grid_down'));
   if (!k) return out;
   const open = (id: string) => !P.cards[id]?.done;
   const week = Math.floor((s.clock.t - s.disaster.hitAt) / 7);
@@ -88,6 +90,7 @@ export function cardsFor(s: GameState): Card[] {
 export function resolveCard(s: GameState, cardId: string, choice: string): string {
   const P = physicalOf(s), c = cardsFor(s).find(x => x.id === cardId);
   if (!c || !c.choices.some(x => x.id === choice)) return 'That decision has passed.';
+  if (cardId.startsWith('i_')) return resolveIce(s, cardId, choice);
   let line = '';
   const say = (t: string) => { line = t; log(s, t); };
   const help = () => { P.flags.helped = ((P.flags.helped as number) ?? 0) + 1; };
@@ -182,7 +185,7 @@ export function goalChain(s: GameState): { title: string; steps: Goal[] } | null
 
 /** Short gauge chips for the HUD. */
 export function gauges(s: GameState): string[] {
-  const k = s.disaster.kind, out: string[] = [];
+  const k = s.disaster.kind, out: string[] = iceGauges(s);
   if (!k) return out;
   const hit = hitDone(s), m = repairMarket(s);
   if (k === 'mega_quake' && hit) { const Q = quakeOf(s); out.push(`Aftershocks: ${Q.strong} strong${Q.lastMag ? `, last M${Q.lastMag.toFixed(1)}` : ''}; tonight ${Math.round(100 * omoriP(s.clock.t - s.disaster.hitAt + 1, Q.band))}%`); }

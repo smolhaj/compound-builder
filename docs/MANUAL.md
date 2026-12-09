@@ -27,7 +27,8 @@
 21. Strategy tips: What experienced players do
 22. Wildfire and drought: what to do in the warning days: Preparation and the stand you take (Standard)
 23. Flood: what to do before the water: Sandbags, the herd and where the family sleeps (Standard)
-24. Glossary: Terms used in the game
+24. Ice storm and long blackout: what to do before: Wood, one warm room, pipes, fuel, animals and the neighbors (Standard)
+25. Glossary: Terms used in the game
 
 ## Welcome
 
@@ -2583,6 +2584,10 @@ On Standard the warning days are worth using. **Wildfire:** the Place page offer
 ## Flood: what to do before the water
 
 On Standard the siren is not the only warning: the days before a dam or levee flood offer three priced choices on the Place page, with a line that reads how deep the water will be over your house floor and what that does. **Sandbags** ($250 and 20 hours for a ring round the house and yard buildings, $90 and 8 hours for the house only) take about 2 feet off slow water, 1.4 in moving water and little in a torrent, which can drop the damage a level (ruined to major, major to wet floors). **Stock and herd:** $150 moves the stock, vehicles and papers to the bench (the cellar keeps its food); $300 and 5 hours also drives the animals up. Animals left in the low pens drown: about 3 in 10 in a breach, 1 in 10 in a slow levee flood. **The family:** a night on the bench with tarps ($60) cuts the chance someone is swept from a ruined house from 3 in 10 to 3 in 100; sleeping dressed with a bag by the door and a radio on, to about 12 in 100. Cozy and Hardcore keep the older single card.
+
+## Ice storm and long blackout: what to do before
+
+On Standard the day before an ice storm, and the warning days of a grid-down, put six priced choices on the Land page. A gauge gives the forecast ice (1/4 to 1 in), the night low in degrees F and the odds in 100. **Wood:** cut deadfall (6 hours, 2 face cords) or have a rush load dropped ($140 a face cord). **One warm room:** everyone in the room with the stove burns about half the wood and halves the cold, but a closed-off house leaves the pipes colder (half again as likely to split). **Pipes:** a split line costs about $2,500 and a day's work. Draining the lines (5 hours, haul water) cuts the chance to a tenth; heat tape ($85) to a quarter, but only with a generator and fuel; a trickle at the taps to about six tenths. **Generator fuel:** the card prices the 5 gallon cans for the essentials (about 6 kWh a day) or the whole place (your usual draw, or 29.6 kWh a day) over the storm. **Animals:** stock left out loses about 4 in 100; dry bedding and a windbreak ($60, 4 hours) cut it to 1 in 100. **The neighbors:** a visit with a face cord, or a call. A heavier coat of ice also makes a tree on a roof more likely. Cozy and Hardcore keep the old, unprepared storm.
 
 ## Glossary
 
