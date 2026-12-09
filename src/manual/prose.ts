@@ -560,6 +560,14 @@ When the warning signs are up and you hold $15,000 or more, the What-to-do card 
 
 {{gen:skills}}
 
+### School, apprentices and learning
+
+Standard difficulty keeps a school record for each child (Family drawer, **School and learning**). Lessons on the Teach duty add hours; 540 hours make a grade, and a child on pace for their age is at grade age minus five. A teacher below level 2 gives thin lessons (70 percent), a schoolroom 130 percent, books 115 percent; a child who is behind catches up 25 percent faster in class. Someone with little schooling learns up to 10 percent slower.
+
+A hand at level 4 or better who leads a youth (12 to 30) by two levels can take them on as an **apprentice** (the button in the same card; two apprentices to a master). The Mentor duty then teaches that trade first, 15 percent faster, and the card counts the hours. After 600 hours with the pupil at level 4 they are a **journeyman**, and that skill never rusts below 4. Ending an apprenticeship costs nothing but the hours already spent.
+
+Past level 5 a hand with no book, no better hand on the place and no course learns 30 percent slower: a master needs a book, a course or a rival to keep rising. The same card lists what each person has practiced lately and how many hours are left to the next level. Cozy and Hardcore keep none of these rules.
+
 ### Hands for the job
 
 Some pieces want a trained hand: a log house or palisade wants a log builder (Carpentry 4), a stone house or wall a mason (Carpentry 5), an adobe house and a poured wall Carpentry 4, and a steel wall or container house a welder (Mechanics 4). If the best hand on the place is short, the family works that piece at 20 percent less pace for every level short (never under 40 percent) and learns as it goes, so the pace comes back with practice. Nothing is ever blocked. A hired crew brings its own hands and is never slowed. The Projects tab says who is missing and what the pace is.

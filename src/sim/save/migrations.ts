@@ -141,6 +141,8 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   143: s => ({ ...s, version: 144 }),
   // 144 to 145: optional GameState.waterCare (water treatment method and today's result, sim/waterTreat.ts), Kitchen.jars (sim/kitchen.ts): absent means the Standard default (boil) and none; nothing to back-fill
   144: s => ({ ...s, version: 145 }),
+  // 145 to 146: optional learning.school and learning.trades (sim/schooling.ts, Standard only); absent means none; nothing to back-fill
+  145: s => ({ ...s, version: 146 }),
   97: s => ({ ...s, version: 98 }),
   // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
   95: s => ({ ...s, version: 96 }),
