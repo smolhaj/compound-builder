@@ -70,6 +70,8 @@ import { CONDITION, pharmacyOpen, rxDaysOf } from '../sim/body';
 import { netWorth } from '../sim/finance';
 import { campNeed, trialCamps } from '../sim/trial';
 import { HAND_PUMP_MAX_M, JUG_L, orderTanker } from '../sim/water';
+import { waterPlanLines, waterReadout } from '../sim/purify';
+import { METHOD_LABEL, WATER_METHODS, waterCareOf } from '../sim/waterTreat';
 import { FleetPanel } from './FleetPanel';
 import { buyLicense, hasLicense, inSeason, lawful, TAG_USD, type License } from '../sim/wildfood';
 import { chimneyState, greenRicks, SEASON_DAYS, SWEEP_USD } from '../sim/upkeep';
@@ -110,6 +112,7 @@ import { drinkShare } from '../sim/thirst';
 import { barterPrices, moneyWorks, type Good } from '../sim/barter';
 import { MarketSection, NeighborsSection, RumorsSection, ScavengeSection } from './WorldPanels';
 import { TradeSection } from './TradePanel';
+import { TradeLedger } from './TradeLedger';
 import { openRumors } from '../sim/rumors';
 import { alliesFor, canGo, FAR_COLD, isAway, latestFarLead, latestLead, LEAD_COLD, LEAD_WARM, leadAge, openCaptives, raidProblem, rescueOdds, tripFuel, tripProblem } from '../sim/rescue';
 import { EXPOSURE_NAME, exposure, raidPressure, topExposure } from '../sim/opsec';
@@ -120,9 +123,12 @@ import { runFinished } from '../sim/perimeter';
 import { plansNeed, plansNeedLines } from '../sim/guidance';
 import { populations, predatorLine } from '../sim/wildlife';
 import { PantryPanel } from './PantryPanel';
+import { LandGivesPanel } from './LandGivesPanel';
 import { FarmTab } from './FarmTab';
 import { farmAlert } from '../sim/farmPlan';
 import { fmtKw, powerSummary } from '../sim/powerReport';
+import { energyLedger } from '../sim/energyLedger';
+import { careNote } from '../sim/powerCare';
 import { ToolsPanel } from './ToolsPanel';
 import { pluralize } from '../sim/words';
 import { Clamp, Group, Hint, Note, Row, Section, Tabs } from './hud/common';
@@ -350,8 +356,8 @@ export function Hud() {
         <button style={btn()} onClick={() => g.answerSpend(false)}>{g.spendAsk.cannot ? 'OK' : 'Keep a reserve'}</button>
       </div>
     </div>}
-    {!g.tool && g.stakedNote && <div style={{ borderTop: `1px solid ${LINE}`, marginTop: 6, paddingTop: 6 }}><Note tone="good">{g.stakedNote}</Note></div>}
-    {g.tool && <div style={{ borderTop: `1px solid ${LINE}`, marginTop: 6, paddingTop: 6 }}>
+    {!g.tool && g.stakedNote && <div style={A ? { paddingTop: 4 } : { borderTop: `1px solid ${LINE}`, marginTop: 6, paddingTop: 6 }}><Note tone="good">{g.stakedNote}</Note></div>}
+    {g.tool && <div style={A ? { paddingTop: 4 } : { borderTop: `1px solid ${LINE}`, marginTop: 6, paddingTop: 6 }}>
       <Note tone={g.toolProblem ? 'warn' : undefined}>{toolText}</Note>
     </div>}
   </>;
@@ -602,6 +608,8 @@ export function Hud() {
                   {pw.exportKwh >= 0.5 && <Row label="Sold to the grid" value={`${fmtKw(pw.exportKwh)} kWh · $${pw.creditUsd.toFixed(2)}`} title="Surplus solar sent back to the co-op while the grid is up (net metering, 5 cents a kWh)" />}
                   {pw.wastedKwh >= 1 && <Row label="Made, not stored" value={`${fmtKw(pw.wastedKwh)} kWh`} tone="warn" title="Power the sun made yesterday that nobody used and no battery took" />}
                   {pw.headline && <Note tone="warn">{pw.headline}</Note>}
+                  {(() => { const el = energyLedger(game); return el.verdict ? <Note tone={el.winterGapKwh > 0.05 ? 'warn' : undefined}>{el.verdict}</Note> : null; })()}
+                  {(() => { const cn = careNote(game); return cn ? <Note tone={/seized|overdue/.test(cn) ? 'warn' : undefined}>{cn}{!/seized/.test(cn) && <> <button style={btn()} onClick={() => g.serviceGenerator()}>Service it</button></>}</Note> : null; })()}
                 </>; })()}
                 <Row label="Generator fuel" value={litersText(game.stock.fuel * FUEL_UNIT_L)} />
                 {r.genKwh > 0.1 && <Note>The generator ran {Math.round(r.genKwh / 7 * 10) / 10} h: it carries about half a mile on a still night.</Note>}
@@ -620,7 +628,17 @@ export function Hud() {
                 {r.shortL > 0 && <Note tone="bad">{drinkShare(game) < 1 ? 'Water ran short: drinking water is rationed. People dehydrate within days.' : 'Water ran short: no washing, the garden goes dry. Drinking water comes first.'}</Note>}
                 {game.structures.some(x => x.kind === 'well_drilled') && game.stock.hand_pump < 1 && game.site.gwDepth <= HAND_PUMP_MAX_M && <Note>A deep-well hand pump in the drilled well would give water with the power out.</Note>}
                 {flowLine(game) && <Note>{flowLine(game)}</Note>}
-                {game.utilities.hauling && game.stock.water_filter < 0.01 && <Note tone="warn">{game.stock.firewood >= 0.05 ? 'Boiling the creek water (firewood): a filter would save the wood.' : 'Drinking the creek water untreated: giardia. Get a filter or boil it.'}</Note>}
+                {(() => {
+                  const w = waterReadout(game), lines = waterPlanLines(game).slice(1);
+                  return <>
+                    <Note tone={w.tone === 'good' ? undefined : w.tone}>{w.line}</Note>
+                    {w.risk > 0 && !w.shed && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 3, margin: '3px 0' }} title="How the family treats the drinking water. Boiling costs firewood, a filter wears out, bleach is cheap but weak against cloudy water, the sun only works on a clear day.">
+                      {WATER_METHODS.map(m => <button key={m} style={btn(w.pref === m)} onClick={() => g.money(d => { waterCareOf(d).method = m; return null; })}>{METHOD_LABEL[m]}</button>)}
+                    </div>}
+                    {lines.map((l, i) => <Note key={i}>{l}</Note>)}
+                    {w.risk > 0 && !w.shed && w.sickPct > 0 && <Row label="Chance of dysentery a day" value={`${w.sickPct} %`} tone={w.sickPct >= 0.3 ? 'warn' : undefined} title="From the water alone, after treatment (soap and the privy count apart)" />}
+                  </>;
+                })()}
                 {game.site.gwQuality === 'arsenic' && game.stock.ro_system < 1 && <Note tone="warn">Arsenic in the well water: get reverse osmosis for drinking water.</Note>}
                 {game.site.gwQuality === 'hard' && game.stock.softener < 1 && <Note>Hard water: scale wears the pump faster without a softener.</Note>}
               </Section></Page>
@@ -630,6 +648,7 @@ export function Hud() {
           })()}
 
           {rightTab === 'land' && <>
+            <Page id="gives"><LandGivesPanel game={game} /></Page>
             <Page id="place"><Section title="The place">
               <Row label="Home place" value={`${pluralize(game.site.acres, 'acre')}`} />
               <Row label="Region" value={REGIONS[game.site.region].name} />
@@ -789,6 +808,7 @@ export function Hud() {
             {game.disaster.kind && game.clock.t >= game.disaster.warnAt && <NeighborsSection />}
             <MarketSection />
             <TradeSection />
+            <TradeLedger />
             {game.clock.t >= game.disaster.hitAt && !moneyWorks(game) && (() => {
               const p = barterPrices(game);
               const rows: Array<[string, Good]> = [['Canned food (case)', 'canned'], ['Staples (55 lb)', 'staples'], ['Fuel (5.3 gal)', 'fuel'], ['Meds (kit)', 'meds'], ['Firewood (face cord)', 'firewood'], ['Seed (season)', 'seed'], ['Hygiene (month)', 'hygiene'], ['Silver coin', 'metal:silver_coin'], ['A day\'s labor', 'labor']];

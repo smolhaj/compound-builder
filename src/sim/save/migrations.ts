@@ -127,6 +127,24 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   136: s => ({ ...s, version: 137 }),
   // 137 to 138: Site.lot.kind may be 'plateau' (and LotSpec.cutbank may sit on a ridge or bench lot): sim/lots.ts; an old save holds none of them, nothing to back-fill
   137: s => ({ ...s, version: 138 }),
+  // 138 to 139: optional utilities.gen (generator run hours since the last service, sim/powerCare.ts): absent means a freshly serviced generator; nothing to back-fill
+  138: s => ({ ...s, version: 139 }),
+  // 139 to 140: optional weather.lore / frost / dry (sim/weatherDepth.ts, ordinary weather depth): absent means none yet; nothing to back-fill
+  139: s => ({ ...s, version: 140 }),
+  // 140 to 141: optional GameState.hearth (household stories, sim/hearth.ts): absent means none; nothing to back-fill
+  140: s => ({ ...s, version: 141 }),
+  // 141 to 142: optional medical.resist / resistDay and MedCase.warn / early / tried (Standard medicine depth, sim/medicalDepth.ts): absent means none; nothing to back-fill
+  141: s => ({ ...s, version: 142 }),
+  // 142 to 143: optional GameState.tradeDepth (price shocks, rumors and their records, specialist services; sim/tradeShocks.ts, tradeDepth.ts): absent means none yet; nothing to back-fill
+  142: s => ({ ...s, version: 143 }),
+  // 143 to 144: optional RadioState.net / ledger / sweep (sim/radioNet.ts, threatJournal.ts, recon.ts) and Security.signal (sim/signals.ts): absent means listen only, no record, none; nothing to back-fill
+  143: s => ({ ...s, version: 144 }),
+  // 144 to 145: optional GameState.waterCare (water treatment method and today's result, sim/waterTreat.ts), Kitchen.jars (sim/kitchen.ts): absent means the Standard default (boil) and none; nothing to back-fill
+  144: s => ({ ...s, version: 145 }),
+  // 145 to 146: optional learning.school and learning.trades (sim/schooling.ts, Standard only); absent means none; nothing to back-fill
+  145: s => ({ ...s, version: 146 }),
+  // 146 to 147: optional wild.pressure / forage / aquifer / poisoned (sim/landGives.ts) and the goods trap_line and spring_box: all lazy, absent means none; nothing to back-fill
+  146: s => ({ ...s, version: 147 }),
   97: s => ({ ...s, version: 98 }),
   // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
   95: s => ({ ...s, version: 96 }),
