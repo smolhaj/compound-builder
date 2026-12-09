@@ -48,6 +48,8 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] Armory, kids/pets and animals part 2 gaps are tracked in their draft PRs
 - Terrain hazards: the Hazards overlay tint is computed from the lot field but the drawn ground (parcel grading, county bed) differs slightly, so the amber wash can sit on a graded meadow rather than the steep ground beside it; sample ParcelTerrain heights for the tint. Also no slump scar or fallen rock props are drawn after a hazard (the building goes back to a stage and the log says so). (terrain hazards, 2026-12-09)
 
+- [M] Fire aftermath: permanent relocation (sell the burned land, buy another lot) is not built; "rent in town" stands in. Needs an owner call on a land-sale mechanic (seen in `docs/depth/fire_aftermath.md`). Also: flood, quake and ice aftermath chains are not done.
+
 ## Performance
 - [M] step() structure-clones the whole state on every quarter-hour sub-step; measure with simBench and cut it (speed 3 and 4)
 - [S] Heap: remaining typed-array cost is Float32 positions (about 10.8 MB), UV sets, shader strings
