@@ -23,6 +23,10 @@ import type { GameState } from './state';
 import { threatOn } from './threatState';
 import { fxDaily, fxMedical, fxStructureDamage, fxSupplyMods } from './disasterFx';
 import { feltDaily } from './felt/daily';
+import { aquiferK } from './landGives';
+import { droughtWellFix } from './droughtWell';
+import { fireDepthOn, fireMult, frontDue, stanceOf } from './fireResponse';
+import { adultsOf } from './felt/cardFx';
 
 /** Growing-season and warmth factor after a full exchange: 1–3 years of nuclear winter. */
 export function winterFactor(s: GameState): { grow: number; cold: number } {
@@ -37,11 +41,17 @@ const hit = (s: GameState, ...k: string[]) => !!s.disaster.kind && k.includes(s.
 
 /** Wells: share of their yield left (drought draws the water table down). */
 export function wellYield(s: GameState, kind: string): number {
+  return wellYieldDisaster(s, kind) * aquiferK(s, kind);   // (the water table through dry and wet years: sim/landGives.ts, Standard only)
+}
+function wellYieldDisaster(s: GameState, kind: string): number {
   if (hit(s, 'water_war')) return waterWarYield(s.disaster.variant, kind, since(s));   // (the compact broke, or the aquifer fell: sim/waterWar.ts)
   if (hit(s, 'runaway_heat')) return heatWellYield(s, kind);   // (the water table falls over years: sim/slowClimate.ts)
   if (!hit(s, 'drought')) return 1;
   const d = since(s);
-  return kind === 'well_hand' ? Math.max(0, 1 - d / 45) : Math.max(0.35, 1 - d / 200);
+  const fix = droughtWellFix(s);   // (Standard: the well work the family paid for or did by hand, sim/droughtWell.ts)
+  if (fix.floor > 0) return Math.max(kind === 'well_hand' ? 0 : 0.35, fix.floor, kind === 'well_hand' ? Math.max(0, 1 - d / 45) : 1 - d / 200);
+  const dd = Math.max(0, d - fix.delay);
+  return kind === 'well_hand' ? Math.max(0, 1 - dd / 45) : Math.max(0.35, 1 - dd / 200);
 }
 
 /** The growing season and the cold: a nuclear winter, an ash winter (1–2 years), an impact winter (2–3), drought. */
@@ -90,20 +100,27 @@ export function effectsDay(s: GameState): string[] {
   const once = (key: string) => { if (d.done?.includes(key)) return false; (d.done ??= []).push(key); return true; };
   // (ash on the roofs is a daily load clock now: sim/disasters/ashShared.ts structureDamage, sim/ashfall.ts)
   // the fire front: buildings burn by the fuel round them (trees close in, measured by the world); bunkers and stone don't
-  if (d.kind === 'wildfire' && day === 0 && once('fire_front')) {
+  if (d.kind === 'wildfire' && frontDue(s, day) && once('fire_front')) {
     const fuel = d.fuel ?? {};
+    const deep = fireDepthOn(s), stance = stanceOf(s) ?? 'go', adults = adultsOf(s).length;   // (Standard: what burns follows the stand taken, sim/fireResponse.ts)
+    let homeBurned = false;
     for (const st of s.structures.filter(isFinished)) {
       if (st.kind.startsWith('bunker_') || st.kind === 'root_cellar') continue;
       const near = fuel[st.id] ?? 6;
-      const p = burnChance(near, emberFactor(st.kind), isHome(st.kind) ? emberK(s) : 1);   // stone, earth and steel shed the embers (sim/housingStyles.ts)
+      const home = isHome(st.kind), p = burnChance(near, emberFactor(st.kind), home ? emberK(s) : 1) * (deep ? fireMult(s, home, stance, adults) : 1);   // stone, earth and steel shed the embers (sim/housingStyles.ts)
       if (r() > p || domeImmune(s, 'fire', { structure: st })) continue;   // the fire stops at the shell of a standing, powered arcology (sim/domeShelter.ts)
       if (!burnStructure(s, st)) continue;
+      if (home) homeBurned = true;
       out.push(st.kind === 'well_drilled' ? 'The pump house over the drilled well burned. The bore and the pump down it came through; the pump house, pressure tank and controls have to be redone.'
         : st.kind === 'well_hand' ? 'The well house burned. The stoned shaft and the hand pump came through; it needs a new roof.' : `The ${st.kind.replace('_', ' ')} burned: embers in the timber${near > 8 ? ' right up against it' : ''}.`);
       const paid = insuranceClaim(s, st, st.kind.startsWith('well_') ? 0.2 : 1);
       if (paid) out.push(paid);
     }
-    if (!out.length) out.push('The fire went round: every building is standing. The cleared ground saved it.');
+    if (deep && stance === 'stay' && homeBurned) {
+      const a = adultsOf(s);
+      if (a.length) { const v = a[Math.floor(r() * a.length)]; v.ps.needs.hurt.push({ what: 'burns fighting the fire', sev: 30 }); out.push(`${v.p.first} was burned fighting for the house, and it burned anyway.`); }
+    }
+    if (!out.length) out.push(deep && stance !== 'go' ? 'The fire went round: every building is standing. Wet roofs and a held line saved it.' : 'The fire went round: every building is standing. The cleared ground saved it.');
   }
   // the unknown: half the neighbors are simply gone
   if (d.kind === 'unknown' && once('vanished')) {

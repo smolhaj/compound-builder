@@ -858,7 +858,7 @@ function hitCamp(s: GameState, raid: RescueRaid): Outcome {
   if (f.child === 'freed' || f.child === 'wounded') {
     raid.freed = true;
     if (f.child === 'wounded') { const ps = stateOf(s, c.pid); if (ps) ps.needs.hurt.push({ what: 'grazed by a round in the camp', sev: 35, trauma: true }); }
-    text = f.result === 'snatched' ? `${names} cut through the back of a stock trailer while the camp slept and carried ${child.first} out into the dark. Nobody woke. They're bringing ${him} home.`
+    text = f.result === 'snatched' ? `${names} cut through the back of a stock trailer while the camp slept and carried ${child.first} out. Nobody woke. They're bringing ${him} home.`
       : `${names} went in for ${child.first} and found ${him} tied in the back of a stock trailer${f.child === 'wounded' ? ', bleeding from a graze' : ''}. They're bringing ${him} home.`;
     lines.push(`${child.first}: "${pick(r, child.kid ? ['I knew you\'d come. I knew it. I knew it.', 'Is it really you? Is it really — ', 'Don\'t let go. Please don\'t let go.'] : ['You came. You actually came.', 'Get the others — there are others in the shed —', 'Go, go, before they wake up.'])}"`);
     lines.push(voice(s, child, r, ['I\'ve got you, baby. Don\'t look. Just hold on to me.', 'You\'re safe. You\'re safe now. We\'re going home.'], ['I\'ve got you, kiddo. Eyes on me. Don\'t look back there.', 'Hold on to my neck. We\'re going home.'], [`Lean on me. Can you walk? We're going home.`, `I'm here. I came. We're going home.`]));
@@ -882,7 +882,7 @@ function hitCamp(s: GameState, raid: RescueRaid): Outcome {
     }
     tone = 'bad';
   } else {
-    text = `They couldn't get to ${child.first}. They pulled back into the dark with what they could carry.`;
+    text = `They couldn't get to ${child.first}. They pulled back with what they could carry.`;
     tone = 'bad';
   }
   return { title, text, tone, lines: lines.filter(Boolean) };

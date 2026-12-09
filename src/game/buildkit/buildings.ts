@@ -11,8 +11,9 @@ import { kitMaterial } from './materials';
 import { foodSlot, Furniture, M, wallRun, sickSlot } from './interior';
 import { buildCabinLayers } from './cabinGeometry';
 import { repairGroup } from '../integrity/integrity';
-import { box, buildGabled, CUT_H, Parts, showStage, type BuildOpts, type FurnishCtx } from './shell';
+import { ACTIVE, box, buildGabled, CUT_H, Parts, showStage, type BuildOpts, type FurnishCtx } from './shell';
 import { dressCozy } from './cozyDress';
+import { cleanFinish } from '../../sim/finishes';
 import { Clutter } from './clutter';
 import { dressEvenings } from './goodsDress';
 import { UTILITY_BUILDERS } from './utilityBuildings';
@@ -551,7 +552,11 @@ const BUILDERS: Record<string, (def: KitPieceDef, seed?: number, opts?: BuildOpt
 /** Every layer of a kit piece (construction shows them stage by stage). */
 export function buildLayers(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Group {
   if (def.sleeps > 0 && !opts.home) opts = { ...opts, home: true };
-  const g = BUILDERS[parseDomeKind(def.id)?.base ?? def.id](def, seed, opts);
+  // the finish and the furnishing sets are read by the shell while the builder runs (shell.ts ACTIVE), so no builder needs them passed in
+  ACTIVE.finish = cleanFinish(def.id, opts.finish) ?? null;
+  ACTIVE.furnish = def.sleeps > 0 && opts.furnish?.length ? opts.furnish : null;
+  let g: THREE.Group;
+  try { g = BUILDERS[parseDomeKind(def.id)?.base ?? def.id](def, seed, opts); } finally { ACTIVE.finish = null; ACTIVE.furnish = null; }
   g.userData.opts = opts;
   g.userData.seats ??= SEATS[def.id] ?? [];
   if (SEAT_ROLES[def.id]) g.userData.seatRoles ??= SEAT_ROLES[def.id];
