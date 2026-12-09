@@ -161,7 +161,13 @@ try {
   const walk = links.find(l => l.kind === 'walkway'), tun = links.find(l => l.kind === 'tunnel');
   if (walk && want('11')) { const m = [(walk.a[0] + walk.b[0]) / 2, (walk.a[1] + walk.b[1]) / 2]; await pose([m[0] + 0.5, 6.5, m[1] + 9], [m[0], 0.4, m[1]], 52); await shot('11-walkway-aerial'); await person(m[0] - 1.2, m[1] + 1.6); await pose([m[0] - 3.2, 0.34, m[1] + 3.2], [m[0], 0.3, m[1]], 62); await shot('12-walkway-eye-person'); }
   if (tun && want('13')) { const m = [(tun.a[0] + tun.b[0]) / 2, (tun.a[1] + tun.b[1]) / 2]; await pose([m[0] + 0.5, 6.5, m[1] + 9], [m[0], 0, m[1]], 52); await shot('13-tunnel-run-aerial'); }
-  if (lnk && want('14')) { const u = dir(lnk.angle); await pose([lnk.inX - u[0] * 1.8, 0.35, lnk.inZ - u[1] * 1.8], [lnk.x + u[0] * 0.8, 0.28, lnk.z + u[1] * 0.8], 64); await shot('14-link-airlock-inside'); }
+  if (want('14')) { // inside a link airlock: the end of a link with the most clear floor in front of it (a camera inside a house wall is a defect, not a shot)
+    const cands = dm.airlocks.filter(a => a.role === 'link');
+    let pick = null;
+    for (const a of cands) { const u = dir(a.angle); for (const back of [2.6, 2.2, 1.8, 1.4]) { const q = [a.inX - u[0] * back, a.inZ - u[1] * back]; const ok = await page.evaluate(([x, z, cx, cz, id]) => window.__cb.game.getState().game.structures.every(s => s.id === id || /dome/.test(s.kind) || Math.hypot(s.x - x, s.z - z) > (/house|cabin|barn|workshop|greenhouse/.test(s.kind) ? 2.2 : 1.3)), [q[0], q[1], D.x, D.z, D.id]); if (ok && (!pick || back > pick.back)) pick = { a, u, back, q }; } }
+    if (pick) { const { a, u, q } = pick; await pose([q[0], 0.35, q[1]], [a.x + u[0] * 0.8, 0.28, a.z + u[1] * 0.8], 64); await shot('14-link-airlock-inside'); }
+    else lap('14 skipped: no clear camera spot in front of a link airlock');
+  }
   // HUD: utilities / air readout
   if (want('15')) {
     await K.hud(true);
@@ -219,6 +225,10 @@ try {
       await K2.pose([x + R2 * 0.7, R2 * 2.4, z + R2 * 2.2], [x, 0.5, z], 55); await K2.shot('20-arcology-aerial');
       await K2.pose([x + R2 * 1.9, 0.5, z + R2 * 1.6], [x, R2 * 0.3, z], 62); await K2.shot('21-arcology-exterior-eye');
       await K2.pose([cl ? cl.x : x + R2 * 0.3, 0.3, cl ? cl.z : z + R2 * 0.55], cl ? [cl.x + Math.sin(cl.d) * 5, 0.45, cl.z + Math.cos(cl.d) * 5] : [x, 1, z], 74); await K2.shot('22-arcology-interior-eye');
+      // the arcology's control block (the world's own plan, drawn in the dome's frame once the interior has been built by the frames above)
+      const cb2 = await K2.page.evaluate(id => { const w = window.__cb.world; const b = [...w._built.values()].find(q => q.placed.id === id); const c = w._interiorCache?.get(id)?.plan?.control; return c ? { angle: c.angle, rho: c.rho, w: c.w, d: c.d, y0: b.group.position.y } : null; }, I2.id);
+      lap('arc control ' + JSON.stringify(cb2));
+      if (cb2) { const L = (lx, h, lz) => [x + (cb2.rho - lz) * Math.sin(cb2.angle - lx / cb2.rho), cb2.y0 + 0.02 + h, z + (cb2.rho - lz) * Math.cos(cb2.angle - lx / cb2.rho)]; await K2.poseRaw(L(0.25, 0.26, cb2.d / 2 + 1.5), L(0, 0.2, 0.4), 58); await K2.shot('23-arcology-control-block'); }
       await K2.census('arcology');
     }
     await K2.page.close();
