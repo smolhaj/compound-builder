@@ -26,8 +26,9 @@
 20. The long game: Eras, family, and a world that stays broken
 21. Strategy tips: What experienced players do
 22. Wildfire and drought: what to do in the warning days: Preparation and the stand you take (Standard)
-23. Flood: what to do before the water: Sandbags, the herd and where the family sleeps (Standard)
-24. Glossary: Terms used in the game
+23. After a fire: the claim, the neighbors and the scar: The weeks after buildings burn (Standard)
+24. Flood: what to do before the water: Sandbags, the herd and where the family sleeps (Standard)
+25. Glossary: Terms used in the game
 
 ## Welcome
 
@@ -2579,6 +2580,10 @@ At the hamlet stage the household can hold votes on house rules (a meeting hall 
 ## Wildfire and drought: what to do in the warning days
 
 On Standard the warning days are worth using. **Wildfire:** the Place page offers a wet-down ($120), a trailer pump and hose ($650, it pays off only if you stay) and a firebreak (a dozer for $900, or 14 hours by hand). A line there reads the odds of your house burning in tenths for each stand. When the fire comes, **go** keeps the old odds, **stay** cuts them about in half with two grown-ups (more with a pump, less with one), and a **paid crew** cuts them to under a third. Staying and still losing the house burns someone. The front is settled when you answer the card, or on the sixth day as a "go". **Drought:** the warning is months long. A rig deepening the well early costs about $3,000 and holds the well near full; after the creek stops the same job costs about half again as much. Lowering the pump by hand buys about a month. Cozy and Hardcore keep the older rules.
+
+## After a fire: the claim, the neighbors and the scar
+
+On Standard the insurer's check no longer arrives the morning after. A chain of cards runs over the weeks. **Smoke:** masks and a filtered fan ($40 plus $12 a person, free with a HEPA set) or wet cloths cut the coughing in the first two weeks to about a fifth or a half. **What burned:** walk the ground and list it (5 hours) or write a rough list (70 percent of the value). **The claim:** file it yourself (45 days, 80 percent if the papers burned) or hire a public adjuster (30 days, 10 percent fee, 95 percent if the papers burned). If the house is gone it also pays $60 a day for 60 days of living costs. File within 60 days or it lapses. Papers survive only in a fire-rated gun safe or an underground room (root cellar or bunker); otherwise they burn with the house. **Neighbors:** friendly ones bring tools and food (accept and owe them a favor, or pay $150 each); hostile ones circle the salvage, so watch at night (12 hours), chain it up ($90) or lose about 12 percent of the lumber, hardware and roofing for each. **Where to live:** the barn and shop (free, morale down, a chill in winter), a framing crew now (12 percent of the house's materials, at least $1,500) or rent in town for two months ($1,500 a month, and the yard is empty at night). **The scar:** after a wildfire, slides on a sloped lot are up to three times as likely, falling back over two years; mulching the slope cuts the extra by about two thirds. Burned buildings leave a charred patch to clear. Cozy and Hardcore keep the old instant check.
 
 ## Flood: what to do before the water
 
