@@ -4,7 +4,7 @@
  *   flock /tmp/cb.lock timeout 1500 node scripts/roomSageShots.mjs --out /tmp/claude-0/roomsage [--port 5994] [--only kits,age] [--w 1280 --h 800]
  */
 import { spawn } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
@@ -19,7 +19,9 @@ const vite = spawn('node', ['node_modules/vite/bin/vite.js', '--config', 'script
 await new Promise((ok, fail) => { vite.stdout.on('data', d => { if (/localhost:\d+/.test(String(d).replace(/\x1b\[[0-9;]*m/g, ''))) ok(); }); vite.on('exit', c => fail(new Error('vite ' + c))); });
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const tag = `${W}x${H}`;
-const settle = async page => { for (let i = 0; i < 3; i++) await page.evaluate(q => window.__cb.qa.renderFull(q), q); await page.waitForTimeout(200); };
+const settle = async page => { for (let i = 0; i < 2; i++) await page.evaluate(q => window.__cb.qa.renderFull(q), q); await page.waitForTimeout(100); };
+// the aging layer runs on frame time (every half second): a few real frames let it catch up after the state changes
+const warm = async page => { for (let i = 0; i < 14; i++) { await page.evaluate(() => window.__cb.qa.renderNow()); await page.waitForTimeout(250); } };
 const KITS = ['kitchen', 'bunks', 'shop', 'clinic', 'armory', 'school'];
 try {
   const page = await browser.newPage({ viewport: { width: W, height: H } });
@@ -47,15 +49,17 @@ try {
   }, [q, KITS]);
   await settle(page);
   const shot = async (name, o) => {
+    if (existsSync(`${outDir}/${name}-${tag}.png`) && !args.includes('--redo')) return;
     await page.evaluate(([o]) => {
       const { world, cam, store } = window.__cb, s = store.getState(), c = window.__c;
       s.setTimeOfDay(o.hour); s.setBuildingView(o.view ?? 'full'); s.setWeatherMode('clear');
       cam.target.set(c.x + o.x, world.groundAt(c.x + o.x, c.z + o.z) + (o.ty ?? 0.35), c.z + o.z); cam.radius = o.r; cam.pitch = o.pitch; cam.yaw = o.yaw;
     }, [o]);
-    await settle(page); await settle(page);
+    await warm(page); await settle(page);
     await page.screenshot({ path: `${outDir}/${name}-${tag}.png` }); console.error('shot', name);
   };
   const person = async (name, hour, px, pz, yaw = 0.35) => {
+    if (existsSync(`${outDir}/${name}-${tag}.png`) && !args.includes('--redo')) return;
     const ok = await page.evaluate(([hour, px, pz, yaw]) => {
       const { world, cam, store } = window.__cb, s = store.getState(), c = window.__c;
       const ag = [...world.family._agents.values()][0]; if (!ag) return false;
@@ -64,24 +68,24 @@ try {
       cam.target.set(ag.x, world.groundAt(ag.x, ag.z) + 0.2, ag.z); cam.radius = 2.4; cam.pitch = 0.12; cam.yaw = yaw; return true;
     }, [hour, px, pz, yaw]);
     if (!ok) { console.error('no walker for', name); return; }
-    await settle(page); await settle(page);
+    await settle(page);
     await page.screenshot({ path: `${outDir}/${name}-${tag}.png` }); console.error('shot', name);
   };
   if (parts.includes('kits')) {
     for (const [i, k] of KITS.entries()) await shot(`kit-${k}-cutaway-high`, { hour: 12, view: 'cutaway', x: (i % 3) * 6 - 6, z: Math.floor(i / 3) * 7 - 14, r: 4.2, pitch: 1.0, yaw: 0.2 });
     await shot('kit-kitchen-cutaway-low', { hour: 12, view: 'cutaway', x: -6, z: -14, r: 2.8, pitch: 0.55, yaw: 0.5 });
-    await shot('kit-clinic-xray', { hour: 12, view: 'xray', x: 6, z: -7, r: 4.2, pitch: 0.9, yaw: 0.3 });
+    await shot('kit-clinic-xray', { hour: 12, view: 'xray', x: -6, z: -7, r: 4.2, pitch: 0.9, yaw: 0.3 });
     await shot('kit-school-night-cutaway', { hour: 21.5, view: 'cutaway', x: 6, z: -7, r: 4.2, pitch: 0.9, yaw: 0.3 });
     await shot('kit-bunks-night-cutaway', { hour: 21.5, view: 'cutaway', x: 0, z: -14, r: 4.2, pitch: 0.9, yaw: 0.3 });
   }
   if (parts.includes('age')) {
-    await shot('age-day-row-eye', { hour: 12, x: 1, z: 4, r: 20, pitch: 0.16, yaw: 0 });
-    await shot('age-day-cottages', { hour: 12, x: -5.5, z: 4, r: 8, pitch: 0.2, yaw: 0.35 });
-    await shot('age-day-farmhouses', { hour: 12, x: 7, z: 4, r: 10, pitch: 0.2, yaw: 0.4 });
-    await shot('age-day-barns', { hour: 12, x: -4.5, z: 11, r: 10, pitch: 0.22, yaw: 0.3 });
+    await shot('age-day-cottages-close', { hour: 12, x: -5.5, z: 4, r: 5.5, pitch: 0.18, yaw: 0.2 });
+    await shot('age-day-cottages-eave', { hour: 12, x: -5.5, z: 4.6, r: 3.2, pitch: 0.3, yaw: 0.7, ty: 0.3 });
+    await shot('age-day-farmhouses-close', { hour: 12, x: 7, z: 4, r: 7.5, pitch: 0.2, yaw: 0.1 });
+    await shot('age-day-barns', { hour: 12, x: -4.5, z: 11, r: 9, pitch: 0.22, yaw: 0.3 });
+    await shot('age-day-roof-close', { hour: 12, x: -3, z: 4, r: 3.4, pitch: 0.75, yaw: 0.3, ty: 0.4 });
     await shot('age-day-above', { hour: 12, x: 1, z: 6, r: 26, pitch: 0.85, yaw: 0.1 });
-    await shot('age-day-roof-close', { hour: 12, x: 10, z: 4, r: 4.5, pitch: 0.6, yaw: 0.6 });
-    await shot('age-night-row', { hour: 21.5, x: 1, z: 4, r: 20, pitch: 0.2, yaw: 0 });
+    await shot('age-night-row', { hour: 21.5, x: 1, z: 4, r: 14, pitch: 0.2, yaw: 0 });
     await person('age-day-person-old-cottage', 12, -3, 5.6);
     await person('age-day-person-new-cottage', 12, -8, 5.6);
   }
