@@ -288,7 +288,7 @@ export interface GameState {
   upkeep: Upkeep;
   /** Severe weather: the storm on or warned of (sim/weatherThreats.ts; lazily set, absent in old saves). */
   weather?: WeatherState;
-  /** Slow ground hazards by region and lot: works bought, warnings pending, the ground rider (sim/terrainHazards.ts; Standard only; absent until needed; save v146). */
+  /** Slow ground hazards by region and lot: works bought, warnings pending, the ground rider (sim/terrainHazards.ts; Standard only; absent until needed; save v148). */
   hazards?: import('./terrainHazards').HazardState;
   /** The dome: lockdown, air filtering, closed ecology and the gauges (sim/dome/live.ts; absent until the player touches it; save v99). */
   /** A rich start (sim/richStart.ts, save v105): sandbox-like, not graded, outside the dynasty score and milestones. Absent: an ordinary start. */
