@@ -154,7 +154,7 @@ export function terrainSense(sc: Scene): Sense[] {
   const solars = surface.filter(st => /^solar_(array|farm)|garage_solar/.test(st.kind));
   if (solars.length) {
     const { sc: shade, own } = shadeSceneOf(g, seen, []);
-    for (const st of solars) { const f = footprint(KIT[st.kind], st.x, st.z, st.rot, false), r = rectShade(shade, f, own.get(st.id)); if (r.pct > SENSE.SOLAR_SHADE && r.by === 'hill') add('solar in the hill\'s winter shade', `${named(st)}: ${(r.pct * 100).toFixed(0)} % shaded at noon on Dec 21 by the hill`); }
+    for (const st of solars) { const f = footprint(KIT[st.kind], st.x, st.z, st.rot, false), r = rectShade(shade, f, own.get(st.id)); if (r.pct > SENSE.SOLAR_SHADE * 100 && r.by === 'hill') add('solar in the hill\'s winter shade', `${named(st)}: ${r.pct.toFixed(0)} % shaded at noon on Dec 21 by the hill`); }
   }
   return out;
 }

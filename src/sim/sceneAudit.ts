@@ -6,6 +6,7 @@
  * the creek with no crossing, props and livestock inside buildings. Pure and Node-only (no rendering). Used by sceneAudit.test.ts (CI) and by
  * scripts/sceneDump.test.ts-style ad hoc runs (SCENE_DUMP=1).
  */
+import { REGION_LAT } from './shade';
 import { newGame, type GameState } from './state';
 import { listings, ANY_WISH, type Site } from './site';
 import { makeLotSite } from './lotListing';
@@ -78,7 +79,7 @@ export function makeScene(site: Site, seed: number, label: string): Scene {
     if (x > b[0] - m && x < b[2] + m && z > b[1] - m && z < b[3] + m && distToLine(access.driveQ, x, z) < m) return true;
     return Math.hypot(x - access.yard.x, z - access.yard.z) < 0.8 + pad;
   };
-  const query: SiteQuery = { height: (x, z) => parcel.natural(x, z).h, owned: (x, z) => ownsAt(g, x, z), water: (x, z) => parcel.isCreek(x, z), blocked: (x, z) => onCamp(x, z) || onAccess(x, z, 0.1) || bedMoves(bed, parcel.natural(x, z).h, x, z) };
+  const query: SiteQuery = { height: (x, z) => parcel.natural(x, z).h, owned: (x, z) => ownsAt(g, x, z), water: (x, z) => parcel.isCreek(x, z), blocked: (x, z) => onCamp(x, z) || onAccess(x, z, 0.1) || bedMoves(bed, parcel.natural(x, z).h, x, z), lat: REGION_LAT[g.site.region] };
   const sc: Scene = { label, g, site, parcel, access, county, camp, query, bed, pads: new Map() };
   return sc;
 }
