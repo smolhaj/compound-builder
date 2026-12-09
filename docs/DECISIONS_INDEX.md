@@ -118,12 +118,12 @@ First row that names each save version (a row may bump several). Current value: 
 - v136: 2026-12-05, Delivery trips ([row](DECISIONS.md#L636))
 - v137: 2026-12-07, Crew-size ceiling against the household, first two years, Standard only ([row](DECISIONS.md#L646))
 - v138: 2026-12-07, Food and water depth ([row](DECISIONS.md#L656))
-- v140: 2026-12-08, Armory depth: fouling, cleaning and damp ammunition, Standard only (save v140, optional Gun.dirty and Armor... ([row](DECISIONS.md#L674))
 - v146: 2026-12-07, Skills depth: school record, apprenticeships, self-taught ceiling (Standard only; save v146, optional learn... ([row](DECISIONS.md#L684))
 - v147: 2026-12-08, Wild food and water by biome ([row](DECISIONS.md#L680))
 - v148: 2026-12-08, Terrain hazards by region ([row](DECISIONS.md#L679))
 - v149: 2026-12-08, Canyon mouth, alpine bowl, river bend and lake cove lot kinds ([row](DECISIONS.md#L685))
 - v150: 2026-12-08, Forest clearing lot kind; sheer plateau wall, narrower scarp face ([row](DECISIONS.md#L686))
+- v151: 2026-12-08, Armory depth: fouling, cleaning and damp ammunition, Standard only (save v151, optional Gun.dirty and Armor... ([row](DECISIONS.md#L674))
 
 ## By date
 
@@ -941,7 +941,7 @@ First row that names each save version (a row may bump several). Current value: 
 ### 2026-12-08
 
 - Repo size: old QA frames under docs/ux ([row](DECISIONS.md#L673))
-- Armory depth: fouling, cleaning and damp ammunition, Standard only (save v140, optional Gun.dirty and Armor... (save v140) ([row](DECISIONS.md#L674))
+- Armory depth: fouling, cleaning and damp ammunition, Standard only (save v151, optional Gun.dirty and Armor... (save v151) ([row](DECISIONS.md#L674))
 - Disaster depth ([row](DECISIONS.md#L675))
 - Disaster depth part 2 ([row](DECISIONS.md#L676))
 - Disaster visuals 3 follow-up ([row](DECISIONS.md#L677))

@@ -151,9 +151,7 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   148: s => ({ ...s, version: 149 }),
   // 149 to 150: Site.lot.kind may be 'forest_clearing' (sim/lots.ts) and LotField gains a derived `open`; an old save holds none of them, nothing to back-fill
   149: s => ({ ...s, version: 150 }),
-  // 137 to 140 (numbers 138 and 139 are other drafts'): optional Gun.dirty and Armory.damp (Standard only, sim/armsKeeping.ts): absent means clean and dry; nothing to back-fill
-  150: s => ({ ...s, version: 151 }),
-  150: s => ({ ...s, version: 151 }),
+  // 150 to 151: optional Gun.dirty and Armory.damp (Standard only, sim/armsKeeping.ts): absent means clean and dry; nothing to back-fill
   150: s => ({ ...s, version: 151 }),
   97: s => ({ ...s, version: 98 }),
   // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
