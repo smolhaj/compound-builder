@@ -20,7 +20,7 @@ export function difficulty(): string {
   return DIFFS.map(([d, name, line]) => {
     const more = DIFF_MORE[d];
     return `### ${name}\n\n${line}.${more ? ` ${more}` : ''}\n\n${bullets(difficultySummary(d).length ? difficultySummary(d) : ['The reference level: every number is 1.'])}`;
-  }).join('\n\n') + `\n\nThe waves climb ${DIFFICULTY.cozy.wave}, ${DIFFICULTY.standard.wave} and ${DIFFICULTY.hardcore.wave} on the three levels.`;
+  }).join('\n\n') + `\n\nRaid waves grow ${DIFFICULTY.cozy.wave}, ${DIFFICULTY.standard.wave} and ${DIFFICULTY.hardcore.wave} times as fast on Cozy, Standard and Hardcore.`;
 }
 export function regions(): string {
   return table(['Region', 'Where', 'Hardiness zone', 'July high', 'January low', 'Land per acre', 'Look'], Object.values(REGIONS).map(r => [r.name, r.where, r.zone, `${r.julyHighF}°F`, `${r.janLowF}°F`, usd(r.perAcre), r.blurb]));

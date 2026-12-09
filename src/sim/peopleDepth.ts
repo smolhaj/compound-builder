@@ -42,10 +42,10 @@ export function bestForMap(s: GameState): Record<string, string[]> {
 export interface Gap { skill: Practiced; need: number; best: number; who: Person | null; text: string; fix: string }
 /** What a household needs somebody to be able to do, and why. */
 const NEEDS: Array<{ skill: Practiced; need: number; text: (best: number) => string }> = [
-  { skill: 'medic', need: 3, text: b => `Nobody has medicine 3 (best ${b}): fevers, wounds and births go worse.` },
-  { skill: 'mechanic', need: 3, text: b => `Nobody can service the pump, the engines and the panels well (mechanics best ${b}): repairs run slow and fail more.` },
-  { skill: 'gardener', need: 3, text: b => `Nobody is a good gardener yet (best ${b}): the harvest comes in light.` },
-  { skill: 'builder', need: 3, text: b => `Nobody builds well yet (carpentry best ${b}): every job on the place goes slow.` },
+  { skill: 'medic', need: 3, text: b => `Nobody knows medicine well yet (your best hand is at ${b} of the 3 it takes): fevers, wounds and births go worse.` },
+  { skill: 'mechanic', need: 3, text: b => `Nobody can service the pump, the engines and the panels well (your best is at ${b} of 3): repairs run slow and fail more.` },
+  { skill: 'gardener', need: 3, text: b => `Nobody is a good gardener yet (your best is at ${b} of 3): the harvest comes in light.` },
+  { skill: 'builder', need: 3, text: b => `Nobody builds well yet (your best carpenter is at ${b} of 3): every job on the place goes slow.` },
 ];
 /** Skills the household lacks (empty when each has someone at the bar). Practice, a book or a class closes it. */
 export function skillGaps(s: GameState): Gap[] {
