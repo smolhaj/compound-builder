@@ -72,9 +72,9 @@ export interface Learning {
   extra: Record<string, Partial<Record<ExtraSkill, number>>>;
   /** Hours of mentoring given and taken, for the readout. */
   mentored: Record<string, number>;
-  /** Lesson hours kept per child (sim/schooling.ts; Standard only; save v145). */
+  /** Lesson hours kept per child (sim/schooling.ts; Standard only; save v146). */
   school?: Record<string, number>;
-  /** Apprenticeships and journeyman marks (sim/schooling.ts; save v145). */
+  /** Apprenticeships and journeyman marks (sim/schooling.ts; save v146). */
   trades?: Trade[];
   day: number;
 }

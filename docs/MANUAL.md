@@ -306,6 +306,20 @@ A family drinks and washes with far more water than it expects. See the numbers 
 - Grid power, while there is a grid, costs about 14 cents a kWh plus about $1 a day to be connected.
 <!-- /gen:utility-facts -->
 
+#### Treating the drinking water
+
+Hauled creek water, a well too near the privy or the barn, and rain off a roof can all carry what gives a family dysentery. On **Standard** the family boils its drinking water by default whenever there is fuel: about 2.4 lb of firewood a person a day (free on a house with power), and a clean drilled well costs nothing because there is nothing to treat. Cozy and Hardcore keep the older rule, where a filter, a filtration shed or firewood on hand counts as treated, until you pick a method on the **Water page** of Utilities (Supplies, then Utilities, then Water).
+
+| Method | Takes out | What it costs and when it fails |
+|---|---|---|
+| Boil it | 97 % | Firewood. With no wood the family falls back to the next method, and the log says so. |
+| Filter it | 90 % | Gravity-filter cartridges wear out (about a year for a family). A reverse-osmosis set counts too. |
+| Bleach it | 85 % (70 % in cloudy creek water) | Plain unscented bleach, eight drops a gallon. A gallon bottle is $5 and treats about 9,000 gal. Scented or splashless bleach is not the same. |
+| Sun it | 75 % | Clear bottles in full sun for six hours: free, but only on a clear day in the warm half of the year. |
+| Do not treat | 0 % | Your choice. The chance of dysentery is whatever the source gives. |
+
+A finished filtration shed treats all of it. When nothing can be done today the log warns that the family is drinking it as it is, and the Water page shows the chance of dysentery a day. Keep two methods stocked: a family with only firewood is one cold, wet week from untreated water.
+
 The buildings that make and store water and power:
 
 <!-- gen:utility-buildings -->
@@ -898,6 +912,7 @@ Prices are at the start of a game on Standard.
 | 264 gal water tote (IBC) | 264 gal food-grade tote on a pallet: more storage | $180 | Buy as much as the plans need. |
 | Water trailer | a 264 gal tank on a utility trailer: haul from the standpipe or the creek | $2,800 | One is enough. |
 | Gravity water filter | ceramic gravity filter, about a year of cartridges for a family | $350 | One is enough. |
+| Unscented bleach | a gallon of plain 6 % bleach: eight drops a gallon treats about 9,000 gal of drinking water (not scented, not "splashless") | $5 | One is enough. Never added by "everything": a back-up way to treat water. |
 | Reverse osmosis | under-sink reverse osmosis for drinking water (takes out arsenic) | $1,200 | One is enough. |
 | Water softener | for hard water: saves the pump and the pipes | $900 | One is enough. Never added by "everything": only for hard water. |
 | Graywater system | diverter, surge tank and mulch basins: sink and shower water to the garden | $900 | One is enough. |
@@ -1637,6 +1652,8 @@ Only the best one counts toward the garden's season and peak; every one grows it
 ### Keeping food
 
 The kitchen puts the day's glut by in jars, on screens, in crocks, in salt or in the freezer. Its capacity depends on the cook's day, lids, fuel, and the gear you own.
+
+**Jars can fail, and the game tells you.** On Standard each jar is checked the morning after canning, and a jar whose lid did not pull down (a wet rim, too little headspace, a chipped lip, a hurried canner) is thrown out: about 8 % of jars for a beginning cook, 5 % at skill 3, 2 % at skill 6, never none. Practice in the kitchen is what lowers it. The jars that pass are safe for the shelf only if the canning method was right: a pressure canner for vegetables and meat, because a water bath can't make a low-acid jar safe from botulism, and the game does not offer it. **Heat spoils what is kept in the house.** On Standard, a heat wave or a desert summer ages oil, flour and the other cool-kept foods faster than the calendar unless you have a root cellar, a basement or a bunker storeroom. The log tells you the first time it happens.
 
 <!-- gen:kitchen-methods -->
 | Way of keeping food | What it needs and how much it does |

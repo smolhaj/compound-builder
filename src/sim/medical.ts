@@ -43,6 +43,7 @@ import { eventK } from './difficulty';
 import { domeImmune } from './domeShelter';
 import { frostChance } from './cold';
 import { seepageChance } from './sanitation';
+import { creekDaily } from './waterTreat';
 import { airliftBill, airliftCase, airliftReady } from './outposts';
 import { dayIndex, calendarOf, type GameState } from './state';
 import { medicalBay } from './richSinks';
@@ -120,6 +121,8 @@ const here = (s: GameState, p: Person) => { const n = s.personState.find(x => x.
 const clamp = (v: number, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, v));
 const cozy = (s: GameState) => s.disaster.difficulty === 'cozy';
 /** Hardcore is realistic: untreated sepsis and dehydration kill adults too. Cozy and Standard are gentle (a healthy adult usually pulls through). */
+/** Daily chance of dysentery before the difficulty scaling: the worst of the creek water (after treatment), a house with no soap (a floor of 0.0008 that boiling the water does not lift: soap is a second, separate cause) and a well too near the privy. */
+export const dysenteryBase = (s: GameState): number => Math.max(creekDaily(s), hygieneOk(s) ? 0 : 0.0008, seepageChance(s));
 export const harsh = (s: GameState) => s.disaster.difficulty === 'hardcore';
 const hospitalOpen = (s: GameState) => s.disaster.tracks.medical >= 0.5 && s.disaster.tracks.banks >= 0.5;
 export const HOSPITAL_USD = 3500;
@@ -513,9 +516,9 @@ export function medicalDay(s: GameState): string[] {
     if (p.kid && p.age < 1 && r() < 0.0035 * ev && !n.hurt.some(h => h.med?.kind === 'infant')) { n.hurt.push({ what: 'a baby\'s fever', sev: 40, med: { kind: 'infant', day, care: 'not treated yet' } }); out.push(`${p.first}, the baby, has a fever and won't feed.`); M.seen++; }
   }
   // dysentery from bad water: no filter and no boiling, or a house with no soap
-  { const noSoap = !hygieneOk(s), dirty = s.utilities.hauling && !s.structures.some(x => x.kind === 'filtration_shed' && x.stage >= 5) && s.stock.water_filter < 0.01 && s.stock.firewood < 0.05;
-    const seep = seepageChance(s);
-    if ((noSoap || dirty || seep > 0) && r() < Math.max(dirty ? 0.006 : noSoap ? 0.0008 : 0, seep) * (harsh(s) ? 1.6 : 1) && living.length && !M.epidemic) {
+  { const noSoap = !hygieneOk(s), dirty = creekDaily(s) > 0;
+    const base = dysenteryBase(s);
+    if (base > 0 && r() < base * (harsh(s) ? 1.6 : 1) && living.length && !M.epidemic) {
       const p = living[Math.floor(r() * living.length)];
       if (startCase(s, p.id, 'dysentery', 38, { src: 'water' }, 'dysentery')) { out.push(`${p.first} has dysentery: cramps, a fever and the flux. ${dirty ? 'The water' : noSoap ? 'No soap in the house' : 'The well, too close to the privy,'} is the likely cause.`); M.epidemic = { kind: 'dysentery', since: day, quarantine: false, asked: false, cases: 1 }; }
     } }
