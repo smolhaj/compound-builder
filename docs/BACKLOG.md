@@ -5,6 +5,8 @@
 Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 
 ## Visuals and graphics
+- [S] Fieldstone wall texture reads as small pebbles on a cottage (TEX_WORLD fieldstone 0.14 in buildkit/materials.ts); try 0.25 and compare (seen in buildkit looks frames)
+- [S] Blueprint labels are longer now (gate kit, tower reach): Gate and Gate garage labels touch in the aerial view (blueprintPlan.ts declutter widths)
 - [S] Wall finishes stop at the shell: chimney, porch posts and trim keep the original materials, and housing styles (stone house, lodge, container house) cannot take a finish (sim/finishes.ts FINISHABLE)
 - [M] Wildfire cabin roofs read snow-white at night (gfx; bloom from the fire line behind the cabin is the best guess, unconfirmed)
 - [M] Ruin stubs still near-black and small from above (RaidDamageRenderer; disaster frames)

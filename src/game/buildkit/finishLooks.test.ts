@@ -81,6 +81,7 @@ describe('furnishing sets: packed on free floor, clear of doors and of the house
 
   it('a small home takes fewer sets than a big one, and the layout is the same every time', () => {
     const n = (k: string) => { AUDIT.on = true; AUDIT.furniture.length = 0; try { buildLayers(KIT[k]); const b = AUDIT.furniture.length; AUDIT.furniture.length = 0; buildLayers(KIT[k], 1, { furnish: [...FURNISH_SETS] }); return AUDIT.furniture.length - b; } finally { AUDIT.on = false; AUDIT.furniture.length = 0; } };
+    expect(n('farmhouse')).toBeGreaterThan(0);
     expect(n('farmhouse')).toBeGreaterThanOrEqual(n('timber_cabin'));
     expect(n('farmhouse')).toBe(n('farmhouse'));
   });
