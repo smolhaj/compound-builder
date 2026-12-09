@@ -23,6 +23,7 @@ import type { GameState } from './state';
 import { threatOn } from './threatState';
 import { fxDaily, fxMedical, fxStructureDamage, fxSupplyMods } from './disasterFx';
 import { feltDaily } from './felt/daily';
+import { aquiferK } from './landGives';
 import { droughtWellFix } from './droughtWell';
 import { fireDepthOn, fireMult, frontDue, stanceOf } from './fireResponse';
 import { adultsOf } from './felt/cardFx';
@@ -40,6 +41,9 @@ const hit = (s: GameState, ...k: string[]) => !!s.disaster.kind && k.includes(s.
 
 /** Wells: share of their yield left (drought draws the water table down). */
 export function wellYield(s: GameState, kind: string): number {
+  return wellYieldDisaster(s, kind) * aquiferK(s, kind);   // (the water table through dry and wet years: sim/landGives.ts, Standard only)
+}
+function wellYieldDisaster(s: GameState, kind: string): number {
   if (hit(s, 'water_war')) return waterWarYield(s.disaster.variant, kind, since(s));   // (the compact broke, or the aquifer fell: sim/waterWar.ts)
   if (hit(s, 'runaway_heat')) return heatWellYield(s, kind);   // (the water table falls over years: sim/slowClimate.ts)
   if (!hit(s, 'drought')) return 1;

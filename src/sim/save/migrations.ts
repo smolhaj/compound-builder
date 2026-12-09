@@ -143,6 +143,8 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   144: s => ({ ...s, version: 145 }),
   // 145 to 146: optional learning.school and learning.trades (sim/schooling.ts, Standard only); absent means none; nothing to back-fill
   145: s => ({ ...s, version: 146 }),
+  // 146 to 147: optional wild.pressure / forage / aquifer / poisoned (sim/landGives.ts) and the goods trap_line and spring_box: all lazy, absent means none; nothing to back-fill
+  146: s => ({ ...s, version: 147 }),
   97: s => ({ ...s, version: 98 }),
   // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
   95: s => ({ ...s, version: 96 }),
