@@ -12,6 +12,7 @@ import { pickPage, visiblePages } from './subPages';
 import { Tip } from './HoverCard';
 import { T, tv, type Tone } from './tokens';
 import { TONE } from './style';
+import { openGuide } from '../../store/guideStore';
 
 interface Ctx { drawer: DrawerId; active: string | null }
 const PageCtx = createContext<Ctx | null>(null);
@@ -53,6 +54,7 @@ export function DrawerPages({ drawer, alerts, always = false, children }: { draw
           </button>
         </Tip>;
       })}
+      <button type="button" data-testid="page-guide" title="Open the Field Guide at what matches this page" onClick={() => openGuide()} style={{ ...chipStyle(false), marginLeft: 'auto', borderStyle: 'dashed', color: tv.color('dim') }}>? Guide</button>
     </div>}
     <div ref={root}>{children}</div>
   </PageCtx.Provider>;

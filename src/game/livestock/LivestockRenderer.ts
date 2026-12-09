@@ -18,6 +18,10 @@ import type { AnimalModel } from './animalParts';
 const CAP = 64;
 /** Lying amount per second going down and getting up. */
 const LIE_DOWN = 0.5, LIE_UP = 0.65;
+/** The most a lying body leans to the slope (rad, about 26 degrees: a body held level on a steep hill reads as lying sideways). */
+const LIE_TILT = 0.45;
+/** The steepest ground (rise over run) an animal lies down on by itself. */
+const LIE_MAX_SLOPE = 0.42;
 /** SCALE v2: the models are built in metres; 1 world unit is 6 m. */
 export const UNIT = 1 / 6;
 
@@ -64,6 +68,7 @@ interface Agent {
 }
 
 const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpE = new THREE.Euler(), tmpV = new THREE.Vector3(), tmpS = new THREE.Vector3(), tmpN = new THREE.Vector3();
+const tmpN2 = new THREE.Vector3(), tmpQ2 = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
 const hash = (s: string, k: number): number => { let h = 2166136261 ^ k; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return ((h >>> 0) % 10000) / 10000; };
 
 /**
@@ -119,6 +124,8 @@ export class LivestockRenderer {
   private readonly _scene: THREE.Scene;
   private _budget = 0;
   private _age = 0;
+  /** QA only: pin every free animal's lying amount (0..1) so a screenshot script can shoot the lying pose on demand; null in the game. */
+  forceLie: number | null = null;
   private _dt = 0.016;
   private _c: HerdCtx | null = null;
   private _time = 0;
@@ -328,7 +335,15 @@ export class LivestockRenderer {
     const id = modelFor(kind, rooster ? 'rooster' : 'x'), b = this._batch(id, li), { model } = this._model(id);
     if (b.n >= CAP) return;
     const nb = model.spec.breeds.length, bi = ((breed % nb) + nb) % nb, sc = UNIT * size * (model.spec.breeds[bi].size ?? 1);
-    tmpM.compose(tmpV.set(x, y, z), tmpQ.setFromEuler(tmpE.set(0, rot, 0)), tmpS.set(sc, sc, sc));
+    tmpQ.setFromEuler(tmpE.set(0, rot, 0));
+    // a lying body follows the ground, but only a little: the slope normal is leaned toward level (at most LIE_TILT rad) and blended in with the lying amount,
+    // so a pig or a cow on a hillside is not shown standing on a steep tilt or on its back
+    if (lie > 0.01 && (nx !== 0 || nz !== 0)) {
+      const h = Math.hypot(nx, nz), lim = Math.tan(LIE_TILT), k = (h > lim ? lim / h : 1) * Math.min(1, lie);
+      tmpN2.set(nx * k, 1, nz * k).normalize();
+      tmpQ.premultiply(tmpQ2.setFromUnitVectors(UP, tmpN2));
+    }
+    tmpM.compose(tmpV.set(x, y, z), tmpQ, tmpS.set(sc, sc, sc));
     b.mesh.setMatrixAt(b.n, tmpM);
     b.anim.set([phase, gait, graze, seed], b.n * 4);
     b.coat.set([bi, seed, tone, 0], b.n * 4);
@@ -336,7 +351,11 @@ export class LivestockRenderer {
     b.n++;
     // contact shadow: an ellipse the length of the body, lying on the ground (tilted to the slope), leaning away from the sun
     const hl = model.length * sc * 0.62, hw = hl * (kind === 'hen' || kind === 'rabbit' ? 0.7 : 0.5);
-    this._contact.blob(x, y, z, tmpN.set(nx, 1, nz).normalize(), hw, hl, rot, hl * 0.55, 0.9);
+    // (a lying body is wider and sits right on the ground, so its blob is grown past the body outline and made darker: otherwise the whole ellipse hides under the belly and no shadow shows)
+    const rest = Math.min(1, lie);
+    // (a second, tighter pass doubles the darkness at the body's rim: a lying animal reads as resting on the ground even from eye level)
+    if (rest > 0.5) this._contact.blob(x, y, z, tmpN.set(nx, 1, nz).normalize(), hw * 1.5, hl * 1.15, rot, 0, 1);
+    this._contact.blob(x, y, z, tmpN.set(nx, 1, nz).normalize(), hw * (1 + 1.5 * rest), hl * (1 + 0.5 * rest), rot, hl * 0.55 * (1 - 0.6 * rest), 0.9 + 0.1 * rest);
   }
 
   private _flush(): void {
@@ -365,13 +384,15 @@ export class LivestockRenderer {
       const gy = a.y;
       // grazing: now and then the head goes down (or the beak pecks); eased in and out
       const want = a.v < 0.01 && hash(a.id, 6) < 0.7 && Math.sin(this._time * 0.1 + hash(a.id, 5) * 9 + a.phase * 0.0 + (hash(a.id, 4) * 40)) > 0.1 ? 1 : 0;
-      const c = this._c, wantLie = c && a.v < 0.01 && !a.shelter && !a.inside && !a.goingIn && restWant({ id: a.id, kind: a.kind }, c.hour, c.clock, c.raided, 8) ? 1 : 0;
+      // (no animal lies down on a steep hillside: past about 23 degrees it stays on its feet, so nothing is shown lying across or down a bank)
+      const sx = a.shelter ? 0 : (ctx.ground(a.x - 0.05, a.z) - ctx.ground(a.x + 0.05, a.z)) / 0.1, sz = a.shelter ? 0 : (ctx.ground(a.x, a.z - 0.05) - ctx.ground(a.x, a.z + 0.05)) / 0.1;
+      const c = this._c, wantLie = c && Math.hypot(sx, sz) < LIE_MAX_SLOPE && a.v < 0.01 && !a.shelter && !a.inside && !a.goingIn && restWant({ id: a.id, kind: a.kind }, c.hour, c.clock, c.raided, 8) ? 1 : 0;
       // (a steady rate, not an ease: the legs fold in order, so the sequence reads; about 2 s down, 1.5 s up)
-      a.lie = wantLie ? Math.min(1, a.lie + this._dt * LIE_DOWN) : Math.max(0, a.lie - this._dt * LIE_UP);
+      a.lie = this.forceLie !== null ? this.forceLie : wantLie ? Math.min(1, a.lie + this._dt * LIE_DOWN) : Math.max(0, a.lie - this._dt * LIE_UP);
       a.graze += ((a.lie > 0.05 ? 0 : want) - a.graze) * 0.06;
       const d = cam ? Math.hypot(a.x - cam.x, gy - (cam.y ?? gy + 8), a.z - cam.z) : 0, li = d < at[0] ? 0 : d < at[1] ? 1 : 2;
       this._put(a.kind, a.kind === 'hen' && h.id === 'hen0', Math.floor(hash(a.id, 1) * 4), a.x, gy, a.z, a.rot, a.phase, a.gait, a.graze, hash(a.id, 8), a.size, a.tone, li,
-        a.shelter ? 0 : (ctx.ground(a.x - 0.05, a.z) - ctx.ground(a.x + 0.05, a.z)) / 0.1, a.shelter ? 0 : (ctx.ground(a.x, a.z - 0.05) - ctx.ground(a.x, a.z + 0.05)) / 0.1, a.lie);
+        sx, sz, a.lie);
     }
     this._flush();
   }

@@ -18,6 +18,7 @@
  *
  * Distances are world units (1 ≈ 6 m).
  */
+import { signalWarn } from './signals';
 import { BUNKER_ENTRANCES } from './bunkerEntrances';
 import { sallyPorts, sortieFactor } from './rings';
 import { ANIMALS } from './livestock';
@@ -1087,7 +1088,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
   const ambushVictims: NonNullable<NonNullable<RaidFacts['opener']>['victims']> = [];
   if (opener?.kind === 'worker_ambush' && R.length >= 2) {
     const outside = alive.filter(({ p, i }) => OUTDOOR_TASKS.has(s.personState[i]?.task ?? '') && (!p.kid || p.age >= 12)).map(({ p }) => ({ id: p.id, kid: p.kid, age: p.age }));
-    workerAmbush(outside, { detection, hostile: disposition === 'hostile', night }, mr).forEach((x, k) => {
+    workerAmbush(outside, { detection, hostile: disposition === 'hostile', night, signal: signalWarn(s) }, mr).forEach((x, k) => {
       const f = H.find(h => h.pid === x.id);
       if (!f) return;
       const by = R[1 + (k % Math.max(1, R.length - 1))], tt = 0.8 + k * 1.1;

@@ -72,6 +72,16 @@ function farmhouse(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Grou
     c.C({ x: -0.45, z: 0.0 }, a => Clutter.dogBed(a, c.rnd() < 0.5), 0.6);
     c.C({ x: -c.hw - 0.12, z: -0.4, y: 0.004, rot: Math.PI / 2 }, a => Clutter.woodpile(a, 5.0, 1.3), 1);   // (turned along the wall: unturned it lay across the wall and into the kitchen)
     c.C({ x: c.hw + 0.12, z: -0.9, y: 0.004 }, a => Clutter.washtub(a), 0.6);
+    // the pantry on the back wall (the shelves are drawn from what the family has stored), supper dishes, bread and a cutting board on the counter
+    I({ x: 0.2, z: back + 0.035 }, a => Furniture.shelfUnit(a, 1.2, 1.9, 'food'));
+    const counterY = y0 + 0.004 + 0.9 * M;
+    c.C({ x: left + 0.05, z: -0.62, y: counterY - 0.006 }, a => Clutter.dishes(a), 0.9);
+    c.C({ x: left + 0.05, z: -0.4, y: counterY, rot: Math.PI / 2 + 0.2 }, a => Clutter.cuttingBoard(a), 0.85);
+    c.C({ x: left + 0.05, z: -0.3, y: counterY, rot: Math.PI / 2 }, a => Clutter.bread(a), 0.8);
+    // upstairs: the beds slept in, slippers and the laundry basket
+    c.C({ x: -0.35, z: back + 0.2, y: yU + 0.004 + 0.55 * M }, a => Clutter.rumple(a, 'quilt_red'), 0.7);
+    c.C({ x: -0.15, z: 0.4, y: yU, rot: -0.4 }, a => Clutter.slippers(a), 0.7);
+    c.C({ x: 0.45, z: 0.45, y: yU }, a => Clutter.laundryBasket(a), 0.8);
     dressCozy(c, {
       seats: [{ x: -0.25, z: 0.3, kind: 'sofa' }],
       hearth: { x: left + 0.06, z: -0.05, rot: Math.PI / 2, fwd: 0.1, w: 0.24, d: 0.3 },

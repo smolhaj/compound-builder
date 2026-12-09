@@ -338,6 +338,11 @@ export class ParcelTerrain {
     let c = dense * (1 - sstep(line - 250, line, elev)) * (1 - 0.9 * sstep(0.3, 0.7, rock)) * (1 - sstep(0.55, 0.95, g));
     // a clearing round the camp's pad (about 150 m across, softly edged) so the camp always has open ground in dense woods
     if (dense > 0.6 && this.campClear) c *= sstep(12, 22, Math.hypot(x - this.campClear[0], z - this.campClear[1]));
+    // a forest clearing: the glade is open, the ring round it is the densest woods there are
+    if (f.open) {
+      c = Math.max(c, 0.9 * (1 - 0.9 * sstep(0.3, 0.7, rock)) * (1 - sstep(0.55, 0.95, g))) * (1 - sstep(0.12, 0.8, f.open(x, z)));
+      return c * (0.85 + 0.3 * sstep(-0.5, 0.5, n(x * 0.22 + 3, z * 0.22 - 8)));
+    }
     // meadow: level ground is more often open, and a few glades everywhere
     const glade = sstep(0.15, 0.55, n(x * 0.035 + 2, z * 0.035 - 6));
     c *= 1 - glade * (dense > 0.6 ? (g < 0.1 ? 0.75 : 0.3) : (g < 0.1 ? 0.8 : 0.45));

@@ -36,11 +36,11 @@ describe('water beyond the well', () => {
     expect(g.utilities.report.shortL).toBe(0);
   });
 
-  it('untreated creek water makes people sick; a filter (or boiling) prevents it', () => {
+  it('untreated creek water makes people sick; a filter (or boiling) prevents it (the old rule, Cozy and Hardcore)', () => {
     const sick = (setup: (g: ReturnType<typeof newGame>) => void) => {
       let n = 0;
       for (let seed = 1; seed <= 30; seed++) {
-        const g = newGame(seed); setup(g);
+        const g = newGame(seed); g.disaster.difficulty = 'hardcore'; setup(g);
         for (let d = 0; d < 60; d++) { g.clock.t = d; g.utilities.hauling = true; waterDay(g); }
         n += g.personState.filter(ps => ps.needs.hurt.some(h => h.what.startsWith('giardia'))).length;
       }
