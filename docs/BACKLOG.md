@@ -22,6 +22,7 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] Raid wide shots: raiders are tiny; one night render showed a strong orange band at 11 PM (possible sky/hour mismatch)
 - [S] Lots: wall decals and soft 'embankment' look on plateau and canyon walls; person too small in harness eye frames
 - [S] Siting gallery: a few 'ok' ghost frames still read red (mislabeled spots)
+- [M] Furnishing sets and room kits only go against free wall runs, so a full home (farmhouse, cabin, cottage, stone house) takes one set or none while the card's area estimate says there is floor; add a second packing pass (corners, a compact variant of each kit, or free-standing in the room's middle) (docs/buildkit/room-kits.md; seen in the kit-by-home table)
 
 ## UI and UX
 - [M] Furnishing sets are packed automatically; there is no click-to-place furniture editor, and no sets for outbuildings (workshop bench, barn stalls) yet (sim/furnishSets.ts, buildkit/furnishDress.ts)
