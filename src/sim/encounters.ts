@@ -95,6 +95,7 @@ import { gallonsText } from './units';
 import { pluralize, familyLabel, pluralSurname } from './words';
 import { prepPosture } from './roadWarn';
 import { markKind, takeMark } from './roadPassers';
+import { lineFactor } from './watchcraft';
 import { quietBetweenEras, resolveSeasonal, seasonalDay } from './seasonalEncounters';
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -201,7 +202,7 @@ export function postureOf(s: GameState): Posture {
   // (balance pass) the ring needs ≈ 40 units of wall to close, and how good it is decides the rest: a ring of woven wire holds 50, a steel one 93,
   // so every tier up the chain raises the number (it used to be held / 40, which any 80 units of woven wire already maxed out)
   const ringQuality = wall > 0 ? held / wall : 0;
-  const barrier = Math.max(0, Math.max(Math.min(1, wall / 40) * ringQuality * 100, line.barrier, domeBarrier(s, homes[0] ?? { x: 1e9, z: 1e9 })) * fenceHold(s) - damagePenalty(s)), fortress = Math.min(100, look / 40 * 100 + (domeLook?.lookPts ?? 0));
+  const barrier = Math.max(0, Math.max(Math.min(1, wall / 40) * ringQuality * 100, line.barrier, domeBarrier(s, homes[0] ?? { x: 1e9, z: 1e9 })) * fenceHold(s) * lineFactor(s) - damagePenalty(s)), fortress = Math.min(100, look / 40 * 100 + (domeLook?.lookPts ?? 0));
   // anyone away (a rescue, a run, the market) isn't on the line
   const here = (i: number) => s.personState[i]?.needs.died == null && !isAway(s, s.people[i].id);
   const adults = s.people.filter((p, i) => !p.kid && here(i));

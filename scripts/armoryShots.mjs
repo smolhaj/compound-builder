@@ -36,7 +36,9 @@ try {
     const shot = async (name) => { await frames(2); await page.screenshot({ path: `${outDir}/${tag}-${name}.png` }); console.log(tag, name); };
     await page.evaluate(() => { const cb = window.__cb, g = cb.game.getState().game; g.money = 5000; g.stock.gun_cleaning = 0; g.stock.gun_safe = 0;
       g.armory.guns.push({ id: 'g90', model: 'colt_6920', condition: 0.9, fired: 800, dirty: 700, where: 'house', carrier: null }, { id: 'g91', model: 'ruger_gp100', condition: 0.95, fired: 200, dirty: 120, where: 'house', carrier: null }, { id: 'g92', model: 'rem_700', condition: 1, fired: 10, dirty: 0, where: 'house', carrier: null });
-      g.armory.ammo = { '556': 300, '357': 60, '308': 40 }; g.armory.damp = { '556': 0.32, '308': 0.12 };
+      g.armory.wear = 0.45; g.armory.trust = 35; g.disaster.hitAt = g.clock.t - 200; g.disaster.kind = g.disaster.kind || 'grid_down';
+      { const cb2 = window.__cb; const sp = cb2.world.camp; void sp; g.perimeter.push({ id: 'qa_run', kind: 'woven_wire', pts: [[0, 0], [20, 0], [20, 20], [0, 20], [0, 0]], gates: [], done: 80, hours: 80, supplied: true, finishedAt: g.clock.t - 100 }); }
+      g.people[0].age = 68; g.armory.ammo = { '556': 300, '357': 60, '308': 40 }; g.armory.damp = { '556': 0.32, '308': 0.12 };
       cb.game.setState({ game: { ...cb.game.getState().game } }); });
     await frames(3);
     await page.keyboard.press('KeyD'); await frames(3); await shot('1-defense-top');
