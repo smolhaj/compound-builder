@@ -26,7 +26,8 @@
 20. The long game: Eras, family, and a world that stays broken
 21. Strategy tips: What experienced players do
 22. Wildfire and drought: what to do in the warning days: Preparation and the stand you take (Standard)
-23. Glossary: Terms used in the game
+23. Flood: what to do before the water: Sandbags, the herd and where the family sleeps (Standard)
+24. Glossary: Terms used in the game
 
 ## Welcome
 
@@ -413,7 +414,7 @@ The bar at the bottom sorts the panels into four captioned groups: **Run the pla
 | Projects | P | Run the place | What is being built, who works on it, what it waits for | none |
 | Supplies | S | Run the place | Food, stores, orders, the farm | Stores, Keeping & wild, Season, Fields, Kitchen, Animals, Food plan |
 | Utilities | T | Run the place | Water, power, fuel and heat | Heat, Power, Water, Vehicles, Dome |
-| Land | L | Run the place | Parcels to buy, boundaries, the lay of the land | The place, Paperwork, Next door |
+| Land | L | Run the place | Parcels to buy, boundaries, the lay of the land | The place, What it gives, Paperwork, Next door |
 | Family | F | People & world | Everyone on the place: health, work, kin, dogs, housing | People, Medical, Work and money, Daily, Home, Kin & guests, Dogs, Classes |
 | Outside | O | People & world | The county, neighbors, the road, the news | The world, Neighbors, Security, Camps |
 | Defense | D | Protect | Walls, gates, watch, rules for visitors | Score, Staff & reputation, Walls & towers, Ground, Houses, Road, Checks |
@@ -460,6 +461,7 @@ A long panel shows one page at a time, chosen with the row of chips under its ti
 **Land**
 
 - The place: Acreage, region, the way in, services
+- What it gives: Game, forage and water by season; what to buy
 - Paperwork: Taxes, permits, fines
 - Next door: Parcels you can buy
 
@@ -579,6 +581,7 @@ The bottom bar also has building views (Walls, Cutaway, X-ray), Underground, and
 | Water | Deep blue: the creek's floodplain (floods take what stands here; spring mud slows building). Light blue: wet flats and gullies. Pale lilac: frost pockets where cold air pools. Green ring: a bench that would feed the camp by gravity. |
 | Fire | A ring around each building: green, cleared or fire-safe walls; amber, trees close in; red, trees hard against it. The ring grows with the chance (the same number the fire front rolls). Cut the trees nearest the red ones. |
 | Shade | Dark blue: shaded at noon on the winter solstice, when shadows are longest (hills, buildings, evergreens; bare oaks only dim). Clear: full sun. Site solar and beds in the clear; the list below says how much of each you have shaded. |
+| Hazards | Amber: ground a slide, rockfall, avalanche, ice jam or flash flood can reach (about 1 chance in 30 a year or worse where the tint is solid). Red: 1 in 14 or worse. A ring on each building shows its worst ground risk; the note below names it and the price of the fix. Moving the pad is free. |
 | Sun | Amber: south-facing ground (up to +25% solar and warmer beds). Slate blue: north-facing ground (down to -25%, frost lingers). |
 <!-- /gen:overlays -->
 
@@ -918,6 +921,7 @@ Prices are at the start of a game on Standard.
 | Water softener | for hard water: saves the pump and the pipes | $900 | One is enough. Never added by "everything": only for hard water. |
 | Graywater system | diverter, surge tank and mulch basins: sink and shower water to the garden | $900 | One is enough. |
 | Deep-well hand pump | a Simple Pump-style hand pump fitted down the drilled well's casing beside the electric pump: water with no power, by hand, from as deep as 330 ft | $2,200 | Buy as much as the plans need. |
+| Spring box | a concrete spring box with a screened overflow and lid: keeps the spring clean and catches about a fourth more of its flow | $450 | One is enough. |
 | PEX pipe & fittings | 100 ft coil + fittings | $150 | Buy as much as the plans need. |
 | Plumbing fixtures | sink, shower, water heater, toilet set | $2,500 | Buy as much as the plans need. |
 | Well pump & pressure tank | submersible pump kit | $2,000 | Buy as much as the plans need. |
@@ -955,6 +959,7 @@ Prices are at the start of a game on Standard.
 | Grain mill | a burr mill with a hand crank: wheat berries to flour, corn to meal | $120 | One is enough. |
 | Fishing gear | rods, reels, tackle box, waders | $120 | One is enough. |
 | Snares | a dozen wire snares for rabbits and grouse | $40 | One is enough. |
+| Trap line | a line of two dozen sets (body-grip and foothold traps, stakes, lure) for fall and winter small game and fur: checked on the Hunt hours | $140 | One is enough. |
 | Smoker | a smokehouse kit and curing salt: jerky that keeps without a freezer | $300 | One is enough. |
 | Dairy goat | a bred doe in milk: about 2 quarts a day (hay and a little grain) | $350 | Buy as much as the plans need. |
 | Dairy cow | a bred Jersey cow, fresh: about 3 gallons of milk a day for ten months, a calf each spring (hay, grain, a stall in winter) | $1,800 | Buy as much as the plans need. |
@@ -1700,6 +1705,17 @@ Cozy and Hardcore do not use any of this.
 The family eats the best dish the pantry allows each day, and the table quality lifts or lowers morale.
 <!-- /gen:dishes -->
 
+### What the land gives
+
+Geography decides what the woods and the water give a family. Open the Land drawer and its "What it gives" page. It lists, for this region and this season, the game on your acres, the foraging open now, the water sources and the choices worth buying.
+
+- **Foraging.** Wild greens come in spring, berries in summer, nuts in fall, and mushrooms in spring and fall. The Appalachians, the Ozarks and the Pacific Northwest are rich; the desert and plains are poor. Foragers work from the same Hunt hours as the hunters, a picked-over patch gives less, and it refills over the year. Mushrooms can poison: someone without Hunter 2 skips them unless the family is hungry.
+- **Overhunting.** A kill leaves a mark that lasts years. On a small place a few kills thin the woods, and the woods then refill slowly. Rest the land and it recovers over about eight years.
+- **Trap line and waterfowl.** A trap line ($140) pays in fall and winter, about three times what loose snares bring. Ducks and geese come down the flyway in fall where the place has a creek or pond.
+- **Water by terrain.** Snowmelt makes a creek run high and muddy in spring: filter or boil it. A spring runs strong at the melt and thin in late summer; an open spring can make people sick, and a spring box ($450) keeps it clean and catches about a fourth more. After dry years the water table falls: a hand-dug or shallow well can run short or dry, a deep drilled well barely notices. The readout also gives the gallons a 1,000 sq ft roof catches in a year where you live.
+
+Standard only: Cozy and Hardcore keep the older hunting and water rules.
+
 ## Family, skills and courses
 
 The Family drawer (F) shows everyone on the place. A job drives a person's starting skills and a day's pay; skills rise with use and slip when left alone; courses give a certificate and a floor level.
@@ -2033,6 +2049,24 @@ Storms come by region and season, quite apart from the big disaster.
 | flash flood | Jul to Sep | none | strikes at once | Flash flood warning: a monsoon storm upstream. The washes are running. | A wash runs bank-full with no warning. A low structure may go and the drive is cut for the day. | Desert Southwest, Texas Hill Country |
 | windstorm | Oct to Feb | 1 day | 1 to 2 days | High wind warning tomorrow: gusts to 70 mph. Big trees will come down. | A big Pacific low. Big firs come down and the power is out a day or two. | Pacific Northwest |
 <!-- /gen:storms -->
+
+### Ground hazards: where you build matters
+
+Siting already refuses the worst ground (a flood plain, the foot of a cliff, the lip of a drop). Between refused and safe, the ground and the region still bite, slowly and one building at a time. These hazards never end a run and never come from nowhere: each one is a yearly chance you can read before you build, a warning when there can be one, and a price to cut it. They are part of the Standard game; Cozy and Hardcore leave the ground as it was.
+
+<!-- gen:ground-hazards -->
+| Hazard | When | Where it matters most | What it does | The work that cuts it | Price (a house; a shed pays half) |
+| --- | --- | --- | --- | --- | --- |
+| Landslide | The spring thaw, and any rain storm | Pacific Northwest, Appalachia, New England, Mountain West, Ozarks, Rust Belt edge, North Woods, Texas Hill Country | The slope slides onto or under a building on a steep wet pad, under a cut or on a lip, and it is rebuilt from the frame | Shore the slope (cuts it to 25%) | $9,000 |
+| Rockfall | Freeze-thaw weeks, spring and fall | Mountain West, Pacific Northwest, Appalachia, New England, Desert Southwest, Ozarks, North Woods, Rust Belt edge, Texas Hill Country | Stones from a cliff or scarp face go through the roof of a building set too near its foot | Catch ditch and rock fence (cuts it to 20%) | $6,500 |
+| Avalanche | Deep snow, December to March, likeliest just after a blizzard | Mountain West, Pacific Northwest | A slide from a steep open slope above a flat runout fills the building and it is rebuilt from the frame | Avalanche splitting wedge (cuts it to 25%) | $12,000 |
+| Ice jam and bank shift | The breakup in spring | North Woods, Upper Midwest, New England, Mountain West, Great Plains, Rust Belt edge, Appalachia | Ice piles at a bend, backs the creek up and cuts the bank under what stands close to it | Bank riprap (cuts it to 25%) | $5,000 |
+| Canyon flash flood | Summer storms | Desert Southwest, Texas Hill Country, Ozarks, Appalachia, Mountain West, Pacific Northwest, Great Plains, Rust Belt edge, New England | A wall of water down a narrow channel takes what stands in the creek bed | Check dam and culvert (cuts it to 30%) | $7,500 |
+| Earthquake | Any day; rare, and a foreshock warns about a third of the time | Pacific Northwest, Mountain West, Ozarks, Desert Southwest | Cracks and racks buildings (masonry and stilts worst, timber frames and underground rooms best) and can bring down a tall retaining wall | Bolt the foundation and brace it (cuts it to 40%) | $4,500 |
+| Sinkhole | Rain after the thaw | Ozarks, Texas Hill Country, Appalachia | The ground drops under a building over limestone; a drained pond or a dimple warns days before | Soil survey and grout (cuts it to 15%) | $8,000 |
+<!-- /gen:ground-hazards -->
+
+How to read it: the listing card has a *Ground hazards* line for each hazard the lot can have, with how much of the flat ground it reaches. The Terrain overlay has a **Hazards** mode: amber and red ground where a slide, rockfall, avalanche, ice jam or flash flood can reach, and a ring on each building by its worst risk, with the odds in the note ("about 1 year in 14"). The Defense tab (*The ground and the tunnels*) lists each building's risks and sells the work. A standing retaining wall cuts a slide to 30% and a drainage channel to 60%. Plain homeowner's insurance excludes earth movement; the **ground rider** (35% of the yearly premium) pays 70% of the materials after one. Moving the pad is free.
 
 ### Which disasters each region favors
 
@@ -2534,6 +2568,10 @@ At the hamlet stage the household can hold votes on house rules (a meeting hall 
 ## Wildfire and drought: what to do in the warning days
 
 On Standard the warning days are worth using. **Wildfire:** the Place page offers a wet-down ($120), a trailer pump and hose ($650, it pays off only if you stay) and a firebreak (a dozer for $900, or 14 hours by hand). A line there reads the odds of your house burning in tenths for each stand. When the fire comes, **go** keeps the old odds, **stay** cuts them about in half with two grown-ups (more with a pump, less with one), and a **paid crew** cuts them to under a third. Staying and still losing the house burns someone. The front is settled when you answer the card, or on the sixth day as a "go". **Drought:** the warning is months long. A rig deepening the well early costs about $3,000 and holds the well near full; after the creek stops the same job costs about half again as much. Lowering the pump by hand buys about a month. Cozy and Hardcore keep the older rules.
+
+## Flood: what to do before the water
+
+On Standard the siren is not the only warning: the days before a dam or levee flood offer three priced choices on the Place page, with a line that reads how deep the water will be over your house floor and what that does. **Sandbags** ($250 and 20 hours for a ring round the house and yard buildings, $90 and 8 hours for the house only) take about 2 feet off slow water, 1.4 in moving water and little in a torrent, which can drop the damage a level (ruined to major, major to wet floors). **Stock and herd:** $150 moves the stock, vehicles and papers to the bench (the cellar keeps its food); $300 and 5 hours also drives the animals up. Animals left in the low pens drown: about 3 in 10 in a breach, 1 in 10 in a slow levee flood. **The family:** a night on the bench with tarps ($60) cuts the chance someone is swept from a ruined house from 3 in 10 to 3 in 100; sleeping dressed with a bag by the door and a radio on, to about 12 in 100. Cozy and Hardcore keep the older single card.
 
 ## Glossary
 

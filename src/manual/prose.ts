@@ -477,7 +477,18 @@ Cozy and Hardcore do not use any of this.
 
 ### The table
 
-{{gen:dishes}}`,
+{{gen:dishes}}
+
+### What the land gives
+
+Geography decides what the woods and the water give a family. Open the Land drawer and its "What it gives" page. It lists, for this region and this season, the game on your acres, the foraging open now, the water sources and the choices worth buying.
+
+- **Foraging.** Wild greens come in spring, berries in summer, nuts in fall, and mushrooms in spring and fall. The Appalachians, the Ozarks and the Pacific Northwest are rich; the desert and plains are poor. Foragers work from the same Hunt hours as the hunters, a picked-over patch gives less, and it refills over the year. Mushrooms can poison: someone without Hunter 2 skips them unless the family is hungry.
+- **Overhunting.** A kill leaves a mark that lasts years. On a small place a few kills thin the woods, and the woods then refill slowly. Rest the land and it recovers over about eight years.
+- **Trap line and waterfowl.** A trap line ($140) pays in fall and winter, about three times what loose snares bring. Ducks and geese come down the flyway in fall where the place has a creek or pond.
+- **Water by terrain.** Snowmelt makes a creek run high and muddy in spring: filter or boil it. A spring runs strong at the melt and thin in late summer; an open spring can make people sick, and a spring box ($450) keeps it clean and catches about a fourth more. After dry years the water table falls: a hand-dug or shallow well can run short or dry, a deep drilled well barely notices. The readout also gives the gallons a 1,000 sq ft roof catches in a year where you live.
+
+Standard only: Cozy and Hardcore keep the older hunting and water rules.`,
   },
   {
     id: 'family', title: 'Family, skills and courses', about: 'Jobs, skills, courses',
@@ -629,6 +640,14 @@ A disaster is a set of curves on eight outside systems, each of which falls and 
 Storms come by region and season, quite apart from the big disaster.
 
 {{gen:storms}}
+
+### Ground hazards: where you build matters
+
+Siting already refuses the worst ground (a flood plain, the foot of a cliff, the lip of a drop). Between refused and safe, the ground and the region still bite, slowly and one building at a time. These hazards never end a run and never come from nowhere: each one is a yearly chance you can read before you build, a warning when there can be one, and a price to cut it. They are part of the Standard game; Cozy and Hardcore leave the ground as it was.
+
+{{gen:ground-hazards}}
+
+How to read it: the listing card has a *Ground hazards* line for each hazard the lot can have, with how much of the flat ground it reaches. The Terrain overlay has a **Hazards** mode: amber and red ground where a slide, rockfall, avalanche, ice jam or flash flood can reach, and a ring on each building by its worst risk, with the odds in the note ("about 1 year in 14"). The Defense tab (*The ground and the tunnels*) lists each building's risks and sells the work. A standing retaining wall cuts a slide to 30% and a drainage channel to 60%. Plain homeowner's insurance excludes earth movement; the **ground rider** (35% of the yearly premium) pays 70% of the materials after one. Moving the pad is free.
 
 ### Which disasters each region favors
 
@@ -846,6 +865,10 @@ At the hamlet stage the household can hold votes on house rules (a meeting hall 
   {
     id: 'fire_and_drought', title: 'Wildfire and drought: what to do in the warning days', about: 'Preparation and the stand you take (Standard)',
     md: `On Standard the warning days are worth using. **Wildfire:** the Place page offers a wet-down ($120), a trailer pump and hose ($650, it pays off only if you stay) and a firebreak (a dozer for $900, or 14 hours by hand). A line there reads the odds of your house burning in tenths for each stand. When the fire comes, **go** keeps the old odds, **stay** cuts them about in half with two grown-ups (more with a pump, less with one), and a **paid crew** cuts them to under a third. Staying and still losing the house burns someone. The front is settled when you answer the card, or on the sixth day as a "go". **Drought:** the warning is months long. A rig deepening the well early costs about $3,000 and holds the well near full; after the creek stops the same job costs about half again as much. Lowering the pump by hand buys about a month. Cozy and Hardcore keep the older rules.`,
+  },
+  {
+    id: 'flood_warning', title: 'Flood: what to do before the water', about: 'Sandbags, the herd and where the family sleeps (Standard)',
+    md: `On Standard the siren is not the only warning: the days before a dam or levee flood offer three priced choices on the Place page, with a line that reads how deep the water will be over your house floor and what that does. **Sandbags** ($250 and 20 hours for a ring round the house and yard buildings, $90 and 8 hours for the house only) take about 2 feet off slow water, 1.4 in moving water and little in a torrent, which can drop the damage a level (ruined to major, major to wet floors). **Stock and herd:** $150 moves the stock, vehicles and papers to the bench (the cellar keeps its food); $300 and 5 hours also drives the animals up. Animals left in the low pens drown: about 3 in 10 in a breach, 1 in 10 in a slow levee flood. **The family:** a night on the bench with tarps ($60) cuts the chance someone is swept from a ruined house from 3 in 10 to 3 in 100; sleeping dressed with a bag by the door and a radio on, to about 12 in 100. Cozy and Hardcore keep the older single card.`,
   },
   {
     id: 'glossary', title: 'Glossary', about: 'Terms used in the game',

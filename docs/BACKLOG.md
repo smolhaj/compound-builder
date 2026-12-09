@@ -5,6 +5,9 @@
 Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 
 ## Visuals and graphics
+- [S] Eye-level frames show a pale flat road slab with a ragged top edge and no verge at the lower right (county road mesh near the camera; seen on every week-1 and day-90 eye frame, 1280x800 Mountain West)
+- [S] Night aerial at about 2 AM (day 90) is a uniform deep blue: the compound reads only as dark shapes, no lit windows or lamps visible from above
+- [S] Console warning on the first frame of every new game: WebGL INVALID_VALUE texSubImage2D no pixels (a texture uploaded before it is drawn; harmless on screen; found in the 2026-12-07 bot run and still present)
 - [M] Wildfire cabin roofs read snow-white at night (gfx; bloom from the fire line behind the cabin is the best guess, unconfirmed)
 - [M] Ruin stubs still near-black and small from above (RaidDamageRenderer; disaster frames)
 - [M] Smoke plumes keep round bokeh-like outlines near the lens (FireFx, Atmosphere)
@@ -24,6 +27,10 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] Siting/lot frames drawn before the weather and season settle (about 120 frames) come out hazy cream; the game itself is fine, but any new harness must wait
 
 ## UI and UX
+- [M] Charter step 3 at 1280x800 and 1512x860: 'How it plays' (Surprise, Scenario, Free build) sits under the fold behind the 'Scroll for more' fade; the money box fills the screen. Collapse the money sources or move the mode choice up
+- [S] Top bar jumps in width as chips change (for example 'No water yet' to 'Source OK', alarms adding an x and a warning icon), so the whole bar re-centers and the speed buttons move under the pointer
+- [S] Projects drawer opens scrolled down to the selected project, so the pace summary and the first rows sit under the header; open at the top unless the player clicked a project
+- [S] Esc in the Field Guide or Build search needs three presses to close after typing a search (clear, blur, close); consider closing on the second
 - [S] Family tab strip wraps to three lines at 1280 with '? Guide' alone on the last
 - [S] 'Free build' disaster trigger and other QA tools must never show for a normal player (check after #629)
 - [S] Folded Family line gets dense in a deep crisis; consider ranking clauses
@@ -34,6 +41,7 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [M] Raid report text and breakdown count deaths the Standard small-family rule then cancels (card text says 'N killed', rows say 'Killed: no one'; sim/battle.ts deadHome, raidCutscene.ts raidReport, raidBreakdown.ts)
 - [M] Combined balance pass (reviewSim and soak on main) after the depth PRs merge: report numbers, no target
 - [S] Armory, kids/pets and animals part 2 gaps are tracked in their draft PRs
+- Terrain hazards: the Hazards overlay tint is computed from the lot field but the drawn ground (parcel grading, county bed) differs slightly, so the amber wash can sit on a graded meadow rather than the steep ground beside it; sample ParcelTerrain heights for the tint. Also no slump scar or fallen rock props are drawn after a hazard (the building goes back to a stage and the log says so). (terrain hazards, 2026-12-09)
 
 ## Performance
 - [M] step() structure-clones the whole state on every quarter-hour sub-step; measure with simBench and cut it (speed 3 and 4)

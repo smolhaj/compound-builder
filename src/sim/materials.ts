@@ -36,6 +36,8 @@ export type MaterialId = 'lumber' | 'logs' | 'firewood' | 'fieldstone' | 'concre
   | 'antibiotics' | 'splints' | 'ors' | 'dental_kit' | 'midwife_kit' | 'medical_books'
   // the herd, the bees and the sugar bush (sim/herd.ts, sim/bees.ts, sim/maple.ts)
   | 'cow' | 'cheese_kit' | 'vet_kit' | 'bee_nuc' | 'hive_supplies' | 'beeswax' | 'maple_taps'
+  // wild food and water (sim/landGives.ts)
+  | 'trap_line' | 'spring_box'
   // breeding swine and reusable canning lids (sim/swine.ts, sim/kitchen.ts)
   | 'sow' | 'boar' | 'lids_reuse'
   // the domed compound (sim/dome/): kits sold by the contractor, installed by their erectors
@@ -213,6 +215,8 @@ export const MATERIALS: Record<MaterialId, MaterialDef> = {
   geiger_counter: { id: 'geiger_counter', name: 'Radiation meter', unit: 'a handheld survey meter (reads up to 1,000 R/h): tells the shelter the real outside dose rate, so the family comes out when it is safe', price: 450 },
   greywater: { id: 'greywater', name: 'Graywater system', unit: 'diverter, surge tank and mulch basins: sink and shower water to the garden', price: 900 },
   fishing_gear: { id: 'fishing_gear', name: 'Fishing gear', unit: 'rods, reels, tackle box, waders', price: 120 },
+  trap_line: { id: 'trap_line', name: 'Trap line', unit: 'a line of two dozen sets (body-grip and foothold traps, stakes, lure) for fall and winter small game and fur: checked on the Hunt hours', price: 140 },
+  spring_box: { id: 'spring_box', name: 'Spring box', unit: 'a concrete spring box with a screened overflow and lid: keeps the spring clean and catches about a fourth more of its flow', price: 450 },
   snares: { id: 'snares', name: 'Snares', unit: 'a dozen wire snares for rabbits and grouse', price: 40 },
   goat: { id: 'goat', name: 'Dairy goat', unit: 'a bred doe in milk: about 2 quarts a day (hay and a little grain)', price: 350 },
   pig: { id: 'pig', name: 'Feeder pig', unit: 'a weaned feeder pig: to the butcher in November (bagged feed)', price: 150 },
