@@ -1006,9 +1006,10 @@ Prices are at the start of a game on Standard.
 | Traps & bait stations | snap traps, bait stations and bait: about two months | $35 | Quick-buy keeps a recommended stock. |
 | Dome tent | 4-person dome tent with a rain fly and a footprint: sleeps 3 (fine in mild weather, miserable in a storm or a freeze) | $180 | One per 3 people. |
 | Sleeping bag | 20°F bag and a foam pad: for the floor, a couch or a tent | $70 | One per person. |
-| Dog food | 40 lb bag of kibble (≈ 63,000 Calories: two months for one dog) | $45 | Buy as much as the plans need. |
+| Dog food | 40 lb bag of kibble (≈ 63,000 Calories: two months for one dog, or most of a year for a cat) | $45 | Buy as much as the plans need. |
 | Dog bed | a cheap bed or a folded blanket for a dog kept outside or with no home yet (inside a furnished home dogs use the beds, sofa and rugs) | $20 | Buy as much as the plans need. |
 | Doghouse | an insulated doghouse for a dog kept outside in the cold | $140 | Buy as much as the plans need. |
+| Cat | an adult cat from the shelter or a neighbor: vaccinated, wormed and fixed. Lives in the house or the barn, keeps mice off the sacks (Standard rules: it needs a bag of kibble a year or the scraps, a yearly vet visit, and it will age and sicken like any pet) | $45 | Up to 4. Never added by "everything": a family member; adopt on purpose. |
 
 ### Courses & evenings
 
@@ -1731,6 +1732,14 @@ Standard only: Cozy and Hardcore keep the older hunting and water rules.
 
 The Family drawer (F) shows everyone on the place. A job drives a person's starting skills and a day's pay; skills rise with use and slip when left alone; courses give a certificate and a floor level.
 
+### Cats, and letting a pet go
+
+A cat ($45 in the Shop, Medical & household) lives in the house or the barn (the Dogs page, under the dogs). A working cat (grown, well, fed) cuts the mouse losses in the sacks, the seed, the fresh food and the feed: one by about a third, two by half, three by 58 percent. A house cat counts for 0.7 of a barn cat. A cat eats about 250 Calories a day: a 40 lb bag of kibble lasts about a year, or it eats the family's scraps. Strays sometimes turn up at the barn (Standard): take one in, put out a dish for a can, or send it on.
+
+On Standard a cat is a pet, not a tool. The yearly vet visit (a clinic bill while the town is open, otherwise a dose of the vet kit or the medicine shelf; vaccines need the clinic or the medicine shelf) keeps the flu and worms away. An unvaccinated stray gets sick far more often. Barn cats get hurt and are lost to owls, coyotes and the road about 7 percent of the time a year (half with a guard dog). From ten years old a cat may get kidney disease: fluids and a diet hold it for about three months at a time, and nothing cures it. On Cozy and Hardcore a cat is a comfort and a mouser only.
+
+When a dog or a cat that is not old has been badly sick or hurt for five days running, one card asks what to do: **let it go** (a vet's bill or a dose from the medicine shelf; it is quick and gentle, and the family says goodbye first), **try one more treatment** (the card states the vet's honest chance and the price; if it fails the card returns in a week), or **wait** (nothing now; the card returns in two weeks, and a pet that has hurt for two weeks and more weighs heavier when it dies). Standard only.
+
 ### Temperament, friends and rivals
 
 Everyone has two visible traits under their name (hover for the details). Each does one concrete thing: **cheerful** lifts their own mood a little every day; **worrier** weighs on them more under threat or just after a fight; **night owl** and **early bird** make the roster prefer them for, or off, the night watch; **steady hands** freeze about 15 percent less at the alarm; **tender-hearted** feel a loss about 20 percent more. The same person always has the same two.
@@ -2291,6 +2300,8 @@ Harvest hands, a family in the cold, a washed-out road, a peddler, hunters. Each
 | Neighbors cutting ice | Deep winter, in the north. | Spend the day cutting (1 canned, a small chance of a strain, about 10 fresh kept cold), buy a few blocks, or watch from the road. |
 | A swarm in the orchard | Late spring. | Box it for a free nucleus colony of bees, call a beekeeper neighbor, or let it go. |
 | A strange heifer in the pasture | Spring, most often on plains and farm country, if a neighbor is home. | Walk her home, pen her and send word, keep her (about 18 fresh, and the word that goes round), or let her wander. A neighbor remembers it later. |
+| A thin cat in the barn | Any season, Standard only, while the place keeps fewer than four cats. | Take it in (a cat that keeps mice off the sacks; it comes unvaccinated, maybe sick, and ages like any pet), put out a dish for 1 canned (about half the time it stays), or shoo it off. |
+| A pet that is suffering | Standard only, after five days of a dog or a cat (not old) badly sick or hurt. | Let it go (a vet's bill, or a dose from the medicine shelf), try one more treatment (the card states the chance and the cost), or wait and keep it comfortable (the card returns in two weeks; a long suffering weighs heavier). |
 | A canning bee on the porch | Late summer, most often in the hills and the South. | Give the day and the stove (1 hardware, about 12 canned), lend the jars and the canner (1 hardware, about 5 canned), buy a bushel of tomatoes, or wish them luck. |
 | Woodcutters with a splitter | Fall, most often in timber country. | Buy a cord, work the splitter for a share, trade 2 hardware for two cords, or wave them on. |
 | Frost tonight | Fall, before the first hard freeze. | Everybody out with sheets and buckets (about 12 fresh saved), cover only the beds (1 lumber, about 6 fresh), pick what is ripe, or let it come. |

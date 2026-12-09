@@ -18,6 +18,7 @@ import { foodLine, onOrder, orderCost, payWith, prices } from './economy';
 import { daysOfFood, needOf } from './needs';
 import { committedCrewWages, spendCheckCommitted } from './spendGuard';
 import { FOOD, KITS, kitUnits, type FoodItemId } from './pantry';
+import { livingCats } from './catCare';
 import { housingFixes, TENT_SEATS } from './housing';
 
 export type GoodKind = 'single' | 'person' | 'stack' | 'capped';
@@ -86,7 +87,7 @@ export const RULES: Partial<Record<MaterialId, Rule>> = {
   radios: person(1, { of: 'fighters', per: 2 }), sw_radio: single(2), ham_rig: single(3), radio_mast: single(3),
   cameras: { kind: 'capped', max: 2, prio: 3 }, thermal_cam: single(3), driveway_alarm: single(2), floodlights: single(2), ai_sensor_module: single(3, { alt: ALT_UPGRADE }),
   blackout_curtains: single(3), wall_insulation: single(3), gen_baffles: single(3), gen_vault: single(3, { alt: ALT_UPGRADE }), tripwire: stack(3, { flat: 2, fixed: true }), ground_sensor: single(3),
-  dog: single(3, { alt: 'a family member; adopt on purpose' }), puppy: single(3, { alt: 'a family member; adopt on purpose' }), cat: single(3, { alt: 'a family member; adopt on purpose' }),
+  dog: single(3, { alt: 'a family member; adopt on purpose' }), puppy: single(3, { alt: 'a family member; adopt on purpose' }), cat: { kind: 'capped', max: 4, prio: 3, alt: 'a family member; adopt on purpose' },
   steel_door: single(2), security_door: single(3, { alt: ALT_UPGRADE }), window_bars: single(2), window_shutters: single(3, { alt: ALT_UPGRADE }), ballistic_panels: single(3, { alt: ALT_UPGRADE }),
   safe_room: single(3), safe_room_hardened: single(3, { alt: ALT_UPGRADE }), gun_mount: single(3, { alt: 'a weapon system; choose it on purpose' }), turret_head: single(3, { alt: 'a weapon system; choose it on purpose' }),
   gate_house: single(3), bugout_bag: person(3), bugout_cache: single(3),
@@ -112,6 +113,7 @@ export function householdOf(s: GameState): Household {
 export function ownedOf(s: GameState, id: MaterialId): number {
   const r = ruleOf(id);
   const built = r.installed ? s.structures.filter(x => r.installed!.includes(x.kind)).length : 0;
+  if (id === 'cat') return livingCats(s).length + Math.floor(onOrder(s).cat ?? 0);   // cats are not stock: each is a named pet
   return Math.floor((s.stock[id] ?? 0) + 1e-6) + Math.floor(onOrder(s)[id] ?? 0) + built;
 }
 

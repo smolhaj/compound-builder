@@ -60,6 +60,8 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 ## Repo
 - [L] Repo is about 1 GB on GitHub because history keeps old QA frames; a history rewrite (git filter-repo) after open PRs merge, run by the owner
 - [S] About 600 stale claude/* branches; owner deletes (list in the owner's hands)
+- [S] Cats: merge `claude/cats-1` with PR #633 (`barn_cat`, `miceFactor`, `letGo` for old dogs): one cat good, one mice factor (cats and notes in docs/depth/cats.md)
+- [S] Cats: house cats do not yet use the kitchen/stove seat plan; they share the dog seats in `catGoals.ts`
 
 ## Done
 - Laptop-safe defaults, town watch, saves robustness, cutscene dialogue pass, onboarding, Field Guide plain language, interiors, UI polish at laptop sizes, memory diet, disaster visuals 3 and 4, plateau and valley lots

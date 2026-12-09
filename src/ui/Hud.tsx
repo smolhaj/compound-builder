@@ -42,6 +42,7 @@ import type { Quality } from '../engine/world/WorldScene';
 import { SEASON_MODES, type SeasonMode } from '../engine/world/season/seasonState';
 import { WEATHER_MODES, type WeatherMode } from '../engine/world/weather/weatherState';
 import { DogsPanel } from './DogsPanel';
+import { CatsPanel } from './CatsPanel';
 import { CompoundBoardPanel } from './CompoundBoard';
 import { WaveChip } from './WaveClock';
 import { CollapseChip } from './CollapseChip';
@@ -467,7 +468,7 @@ export function Hud() {
               </PersonRow>;
             })}</Page>
             <Page id="kin"><WeekenderPanel /></Page>
-            <Page id="dogs"><DogsPanel game={game} /></Page>
+            <Page id="dogs"><DogsPanel game={game} /><CatsPanel game={game} /></Page>
             <Page id="kin"><KinPanel /></Page>
             <Page id="kin"><NewcomersPanel /></Page>
             <Page id="home"><HouseRulesPanel /><GovernancePanel /></Page>

@@ -500,6 +500,14 @@ Standard only: Cozy and Hardcore keep the older hunting and water rules.`,
     id: 'family', title: 'Family, skills and courses', about: 'Jobs, skills, courses',
     md: `The Family drawer (F) shows everyone on the place. A job drives a person's starting skills and a day's pay; skills rise with use and slip when left alone; courses give a certificate and a floor level.
 
+### Cats, and letting a pet go
+
+A cat ($45 in the Shop, Medical & household) lives in the house or the barn (the Dogs page, under the dogs). A working cat (grown, well, fed) cuts the mouse losses in the sacks, the seed, the fresh food and the feed: one by about a third, two by half, three by 58 percent. A house cat counts for 0.7 of a barn cat. A cat eats about 250 Calories a day: a 40 lb bag of kibble lasts about a year, or it eats the family's scraps. Strays sometimes turn up at the barn (Standard): take one in, put out a dish for a can, or send it on.
+
+On Standard a cat is a pet, not a tool. The yearly vet visit (a clinic bill while the town is open, otherwise a dose of the vet kit or the medicine shelf; vaccines need the clinic or the medicine shelf) keeps the flu and worms away. An unvaccinated stray gets sick far more often. Barn cats get hurt and are lost to owls, coyotes and the road about 7 percent of the time a year (half with a guard dog). From ten years old a cat may get kidney disease: fluids and a diet hold it for about three months at a time, and nothing cures it. On Cozy and Hardcore a cat is a comfort and a mouser only.
+
+When a dog or a cat that is not old has been badly sick or hurt for five days running, one card asks what to do: **let it go** (a vet's bill or a dose from the medicine shelf; it is quick and gentle, and the family says goodbye first), **try one more treatment** (the card states the vet's honest chance and the price; if it fails the card returns in a week), or **wait** (nothing now; the card returns in two weeks, and a pet that has hurt for two weeks and more weighs heavier when it dies). Standard only.
+
 ### Temperament, friends and rivals
 
 Everyone has two visible traits under their name (hover for the details). Each does one concrete thing: **cheerful** lifts their own mood a little every day; **worrier** weighs on them more under threat or just after a fight; **night owl** and **early bird** make the roster prefer them for, or off, the night watch; **steady hands** freeze about 15 percent less at the alarm; **tender-hearted** feel a loss about 20 percent more. The same person always has the same two.
