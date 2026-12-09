@@ -102,6 +102,7 @@ describe('anniversaries', () => {
     const mum = add(g, 'mum'), kid = add(g, 'kit', { kid: true, age: 10 }); kid.parents = [mum.id];
     g.personState.find(x => x.id === mum.id)!.needs.died = 5;
     lossesOf(g).push({ id: mum.id, at: 5, mourned: false });
+    g.clock.t = 5.2; next(g);   // first sight of the loss starts the count
     g.clock.t = 5 + 365 + 0.2;
     const before = psyOf(g, kid.id).stress;
     const out = next(g);
@@ -148,5 +149,40 @@ describe('save', () => {
     expect(m.hearth).toBeUndefined();
     expect(hearthDay(m)).toEqual([]);
     expect(hearthOf(m).day).toBeGreaterThanOrEqual(-1);
+  });
+});
+
+describe('difficulty', () => {
+  const scenario = (diff?: 'cozy' | 'standard' | 'hardcore') => {
+    const g = game(); if (diff) g.disaster.difficulty = diff;
+    const kid = add(g, 'kit', { kid: true, age: 9 }), mum = add(g, 'mum'); kid.parents = [mum.id];
+    for (const p of g.people) if (p !== kid && p !== mum) g.personState.find(x => x.id === p.id)!.needs.died = 1;
+    psyOf(g, kid.id).trauma = 50;
+    return g;
+  };
+  it.each(['cozy', 'hardcore'] as const)('%s is untouched: hearthDay writes nothing and no sole-hand lean', d => {
+    const g = scenario(d), base = structuredClone(scenario(d));
+    for (let i = 0; i < 20; i++) expect(next(g)).toEqual([]);
+    expect(g.hearth).toBeUndefined();
+    expect(g.mind).toEqual(base.mind); expect(g.personState).toEqual(base.personState); expect(g.bonds).toEqual(base.bonds);
+    expect(soleHandSkills(g, g.people[0].id)).toEqual([]);
+  });
+  it('standard does act, and an undefined difficulty counts as standard', () => {
+    const g = scenario(); delete (g.disaster as { difficulty?: string }).difficulty;
+    const before = psyOf(g, 'kit').trauma;
+    next(g);
+    expect(psyOf(g, 'kit').trauma).toBeLessThan(before);
+  });
+  it('habits do not change learning outside standard', () => {
+    const c = scenario('cozy'), st = scenario('standard');
+    const ids = Array.from({ length: 400 }, (_, i) => `t${i}`);
+    const tink = ids.find(i => habitFor({ id: i, first: i, age: 30, kid: false })?.id === 'tinkerer')!;
+    for (const g of [c, st]) { const q = add(g, tink); q.first = tink; }
+    const a = learnRate(c, c.people.find(p => p.id === tink)!, 'mechanic'), b = learnRate(st, st.people.find(p => p.id === tink)!, 'mechanic');
+    expect(b / a).toBeCloseTo(HABIT_TUNE.tinker);
+  });
+  it('fatigue never passes 100', () => {
+    const g = scenario(); g.personState.find(x => x.id === 'mum')!.fatigue = 62;
+    next(g); expect(g.personState.find(x => x.id === 'mum')!.fatigue!).toBeLessThanOrEqual(100);
   });
 });

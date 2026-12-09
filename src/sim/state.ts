@@ -50,7 +50,7 @@ import type { Courses } from './courses';
 import { starterKit, type ToolKit } from './tools';
 import { richFunds } from './richStart';
 import { applyArchetype, archetypeCash, archetypeFunds } from './archetype';
-export const SAVE_VERSION = 139;
+export const SAVE_VERSION = 145;
 import type { BlackMarket } from './blackMarket';
 import { newRescue, type RescueState } from './rescue';
 import { newBreakins, type Breakins } from './breakins';
@@ -66,6 +66,7 @@ import { newPaths, type PathsState } from './paths';
 import { newNewcomers, type NewcomerState } from './newcomers';
 import { newJoiners, type JoinerState } from './joinerHome';
 import { newWeekend, type TownPlan, type Weekend } from './weekender';
+import { giveFirstAidKit } from './medicalDepth';
 
 /** What the family packs to sleep in: a bag each and, past the wall tent's four, a dome tent for the rest (sim/housing.ts). */
 export const startingBedding = (n: number): { sleeping_bag: number; tent: number } => ({ sleeping_bag: n, tent: Math.max(0, Math.ceil((n - 4) / 3)) });
@@ -348,6 +349,8 @@ export interface GameState {
   neighborSale?: import('./neighborSale').NeighborSale;
   /** Production chains and standing trade routes (sim/tradeChains.ts). Save v118; made on first use. */
   chains?: import('./tradeChains').ChainsState;
+  /** Price shocks from events, rumors with each source's record, specialist services (sim/tradeShocks.ts, tradeDepth.ts; Standard only; save v138). Absent: none yet. */
+  tradeDepth?: import('./tradeShocks').TradeDepth;
   /** The season's repair parts, hired work and standing tolls (sim/moneySinks.ts; save v113). Absent: nothing billed yet. */
   sinks?: import('./moneySinks').SinksState;
   /** The weight of wealth and the last resorts (sim/lastResort.ts; save v116). Absent: nothing taken or bought. */
@@ -507,6 +510,7 @@ export function newGame(seed: number, startDoy = 105, startYear = 2027, setup: R
     nextId: 1,
   };
   if (setup.archetype && !setup.rich) applyArchetype(g, setup.archetype, archetypeCash(funds));
+  giveFirstAidKit(g);
   g.structures.push(...improvementStructures(g));
   g.lineage.startedOnGrid = g.utilities.grid;
   return g;

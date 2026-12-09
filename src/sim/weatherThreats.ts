@@ -66,6 +66,12 @@ export interface WeatherState {
   shutLogged?: number;
   /** A blizzard has already brought a roof down this run (it happens once). */
   snowCollapsed?: boolean;
+  /** Ordinary weather depth (sim/weatherDepth.ts, save v138; Standard only): the family's tally of how often the folk signs held. */
+  lore?: { n: number; right: number; lastDay: number };
+  /** This year's frost damage to the garden and the sown fields (cut = share lost), the last night the beds were covered, hits taken. */
+  frost?: { year: number; garden: number; field: number; covered: number; told: number };
+  /** Dry spell: days since a real rain, the year's unwatered days, the day the spell was told. */
+  dry?: { run: number; year: number; stress: number; fdays: number; told: number };
 }
 
 /** Days of quiet after a storm before another can come. */
