@@ -18,6 +18,7 @@
  *
  * Distances are world units (1 ≈ 6 m).
  */
+import { signalWarn } from './signals';
 import { BUNKER_ENTRANCES } from './bunkerEntrances';
 import { sallyPorts, sortieFactor } from './rings';
 import { ANIMALS } from './livestock';
@@ -27,6 +28,7 @@ import { OUTSIDE_TAKE, exposure, ringDelay, ringRadii, lossesByRing, type RingLo
 import { wallHoldSeconds } from './retaining';
 import type { Battle, BattleEvent, BattleUnit } from './battleTypes';
 import { GUN, skillOf, type Caliber } from './armory';
+import { armsWear, foul } from './armsKeeping';
 import { gearPosture } from './gear';
 import { dogCount, dogsInBattle } from './pets';
 import { watchDetection } from './daily';
@@ -293,7 +295,7 @@ export function minesDay(s: GameState): string[] {
   if (r() >= 0.003 * Math.sqrt(m)) return [];
   s.stock.mines = m - 1;
   const u = r();
-  if (u < 0.6) return ['A mine went off in the night: a deer, by the look of it. Venison, at least.'];
+  if (u < 0.6) return ['A mine went off in the night. It was a deer.'];
   if (u < 0.85) {
     s.gate.humanity = Math.max(0, s.gate.humanity - 6);
     return [r() < 0.5 ? 'A mine went off on the drive. A stranger, walking up for help. They didn\'t make it.' : 'A mine went off on the drive. A stranger, badly hurt, dragged themselves back to the road.'];
@@ -539,7 +541,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
     let arm = FISTS, wear = 1;
     if (fights) {
       const gun = free.find(x => x.carrier === p.id) ?? free.find(x => !x.carrier);
-      if (gun) { free.splice(free.indexOf(gun), 1); const m = GUN[gun.model]; arm = { ...(ARMS[m.type] ?? ARMS.pistol), cal: m.cal }; if (m.capacity) arm.mag = m.capacity; if (gun.condition < 0.5) arm.acc *= 0.7; wear = gun.condition; }
+      if (gun) { free.splice(free.indexOf(gun), 1); const m = GUN[gun.model]; arm = { ...(ARMS[m.type] ?? ARMS.pistol), cal: m.cal }; if (m.capacity) arm.mag = m.capacity; if (gun.condition < 0.5) arm.acc *= 0.7; wear = armsWear(s, gun); }
     }
     const vet = backgroundOf(p) !== null;
     const hp0 = Math.max(20, s.personState.find(q => q.id === p.id)?.needs.health ?? 100);   // already hurt or sick: weaker from the start
@@ -1085,7 +1087,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
   const ambushVictims: NonNullable<NonNullable<RaidFacts['opener']>['victims']> = [];
   if (opener?.kind === 'worker_ambush' && R.length >= 2) {
     const outside = alive.filter(({ p, i }) => OUTDOOR_TASKS.has(s.personState[i]?.task ?? '') && (!p.kid || p.age >= 12)).map(({ p }) => ({ id: p.id, kid: p.kid, age: p.age }));
-    workerAmbush(outside, { detection, hostile: disposition === 'hostile', night }, mr).forEach((x, k) => {
+    workerAmbush(outside, { detection, hostile: disposition === 'hostile', night, signal: signalWarn(s) }, mr).forEach((x, k) => {
       const f = H.find(h => h.pid === x.id);
       if (!f) return;
       const by = R[1 + (k % Math.max(1, R.length - 1))], tt = 0.8 + k * 1.1;
@@ -1695,7 +1697,7 @@ export function applyBattle(s: GameState, b: Battle): string[] {
   for (const [cal, nn] of Object.entries(pb.spent ?? {}) as Array<[Caliber, number]>) { s.armory.ammo[cal] = Math.max(0, (s.armory.ammo[cal] ?? 0) - nn); rounds += nn; }
   if (rounds) {
     out.push(`${pluralize(rounds, 'round')} fired.`);
-    for (const gun of s.armory.guns) { gun.fired += Math.round(rounds / Math.max(1, s.armory.guns.length)); gun.condition = Math.max(0, gun.condition - 0.01); }
+    for (const gun of s.armory.guns) { gun.fired += Math.round(rounds / Math.max(1, s.armory.guns.length)); gun.condition = Math.max(0, gun.condition - 0.01); foul(s, gun, Math.round(rounds / Math.max(1, s.armory.guns.length))); }
   }
   if (pb.minesUsed) { s.stock.mines = Math.max(0, (s.stock.mines ?? 0) - pb.minesUsed); out.push(`${pb.minesUsed} mine${pb.minesUsed > 1 ? 's' : ''} went off.`); }
   const flared = b.events.filter(e => e.kind === 'flare' && e.by.startsWith('h_')).length;

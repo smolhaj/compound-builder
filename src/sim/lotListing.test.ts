@@ -23,7 +23,7 @@ describe('lots on the market', () => {
   it('the Mountain West offers all eight kinds, with typical relief of 30-80 m and the odd 150-300 m outlier', () => {
     const ls = all('mountain_west', 120).filter(l => l.lot);
     const kinds = new Set(ls.map(l => l.lot!.kind));
-    for (const k of LOT_KINDS) expect(kinds.has(k), k).toBe(true);
+    for (const k of LOT_KINDS.filter(k => k !== 'forest_clearing')) expect(kinds.has(k), k).toBe(true);   // (the clearing is a forest-region kind)
     const typical = ls.filter(l => !l.lot!.outlier), out = ls.filter(l => l.lot!.outlier);
     expect(out.length).toBeGreaterThan(0);
     expect(out.length / ls.length).toBeLessThan(0.15);
@@ -97,10 +97,11 @@ describe('the listing card', () => {
       const s = makeLotSite({ kind, relief: 8, seed: 4 }), c = profileChart(s)!;
       expect(c.pts.length).toBeGreaterThan(20);
       expect(c.minM).toBe(0);
-      expect(c.maxM).toBeGreaterThan(5);
+      // (the canyon mouth's chart crosses the flat apron below the walls, so it shows the bank and the creek cut, about 4 m, not the walls)
+      expect(c.maxM).toBeGreaterThan(kind === 'canyon_mouth' ? 3 : 5);
       expect(c.padAt).toBeGreaterThanOrEqual(0);
       expect(c.padAt).toBeLessThanOrEqual(c.lengthM);
-      expect(c.axis).toBe(kind === 'bench' || kind === 'gorge' ? 'S-N' : kind === 'ridge' || kind === 'saddle' ? c.axis : 'W-E');
+      expect(c.axis).toBe(kind === 'bench' || kind === 'gorge' || kind === 'plateau' || kind === 'canyon_mouth' || kind === 'river_bend' ? 'S-N' : kind === 'ridge' || kind === 'saddle' ? c.axis : 'W-E');
     }
     expect(profileChart(makeLotSite({ kind: "bluff" }))!.waterM).not.toBeNull();
     expect(profileChart(makeLotSite({ kind: 'ridge' }))!.waterM).toBeNull();

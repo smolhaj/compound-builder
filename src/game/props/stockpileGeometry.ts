@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { kitMaterial } from '../buildkit/materials';
+import { compactGeometry } from '../../engine/world/geometry/compactGeometry';
 import type { Stock } from '../../sim/materials';
 
 const box = (w: number, h: number, d: number, x: number, y: number, z: number) => new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z);
@@ -51,6 +52,7 @@ export function buildStockpile(stock: Stock): THREE.Group {
     const geo = mergeGeometries(list.map(x => { const n = x.index ? x.toNonIndexed() : x; n.deleteAttribute('uv'); return n; }));
     if (!geo) return;
     geo.computeVertexNormals();
+    compactGeometry(geo, mat);
     const m = new THREE.Mesh(geo, mat);
     m.castShadow = true; m.receiveShadow = true;
     g.add(m);

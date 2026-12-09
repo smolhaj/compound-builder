@@ -35,6 +35,8 @@ import { installSeasonShaderPatch } from '../season/seasonShader';
 const WX_VALUE = { x: 0, y: 0, z: 0, w: 0 };
 /** Shared: how much of the lying cover is ash, not snow (0-1; sim/collapseLook.ts). A plain object, like the above. */
 const WX_ASH = { value: 0 };
+/** QA: the live surface-patch values (wetness, snow/ash cover, rain, time) and the ash share of the cover. */
+export const wxDebug = (): { v: { x: number; y: number; z: number; w: number }; ash: number } => ({ v: { ...WX_VALUE }, ash: WX_ASH.value });
 let _patched = false;
 
 const PARS = /* glsl */`
@@ -169,13 +171,15 @@ if ( uWx.x + uWx.y > 0.002 ) {
       wxSnow *= 1.0 + wxGk * ( ( wxG1 - 0.5 ) * 0.4 + ( wxG2 - 0.5 ) * 0.3 ) * ( 1.0 - uAsh );
       wxSnow = mix( wxSnow, wxSnow * vec3( 0.5, 0.47, 0.45 ), wxGk * smoothstep( 0.72, 0.82, wxG2 ) * 0.6 * ( 1.0 - uAsh ) ); }   // (grit and pebbles showing through the crust)
     // ash, not snow: a grey-brown, matte blanket (an eruption, a fire)
-    wxSnow = mix( wxSnow, vec3( 0.2, 0.185, 0.17 ) * ( 0.8 + 0.4 * wxSa ), uAsh );
+    // (scorched earth, not snow: near-black charcoal with warm brown burnt patches, albedo well under 0.15; the earlier 0.2 grey, lit by the moon or a fire, read as pale snow)
+    vec3 wxAshC = mix( vec3( 0.05, 0.047, 0.044 ), vec3( 0.105, 0.082, 0.06 ), smoothstep( 0.3, 0.8, wxLo ) ) * ( 0.75 + 0.5 * wxSa );
+    wxSnow = mix( wxSnow, wxAshC, uAsh );
     // Drift relief: tilt the normal along the drift field so low sun shades it
     if ( wxM > 0.5 ) {
       float wxE = 0.6;
       vec2 wxG = vec2( wxNoise( ( wxP.xz + vec2( wxE, 0.0 ) ) * 0.21 + 7.9 ), wxNoise( ( wxP.xz + vec2( 0.0, wxE ) ) * 0.21 + 7.9 ) ) - wxNoise( wxP.xz * 0.21 + 7.9 );
       vec3 wxBn = normalize( vec3( -wxG.x, 0.35, -wxG.y ) );
-      normal = normalize( mix( normal, normalize( ( viewMatrix * vec4( wxBn, 0.0 ) ).xyz ), 0.35 * wxUp * ( wxM - 0.5 ) * 2.0 ) );
+      normal = normalize( mix( normal, normalize( ( viewMatrix * vec4( wxBn, 0.0 ) ).xyz ), 0.35 * wxUp * ( wxM - 0.5 ) * 2.0 * ( 1.0 - 0.85 * uAsh ) ) );   // (ash has no drift relief: the tilt caught the light on a roof as a pale cap)
     }
     diffuseColor.rgb = mix( diffuseColor.rgb, wxSnow, wxM );
     roughnessFactor = mix( roughnessFactor, 0.82, wxM );

@@ -34,7 +34,7 @@ describe('sub-pages', () => {
     const sup = pagesOf('supplies').map(p => p.id);
     for (const v of ['season', 'fields', 'kitchen', 'animals', 'plan']) expect(sup).toContain(v);
     expect(pagesOf('defense').map(p => p.id)).toEqual(expect.arrayContaining(['score', 'staff', 'walls', 'ground', 'houses', 'road', 'checks']));
-    expect(pagesOf('land').map(p => p.id)).toEqual(['place', 'paperwork', 'next']);
+    expect(pagesOf('land').map(p => p.id)).toEqual(['place', 'gives', 'paperwork', 'next']);
     expect(pagesOf('board').map(p => p.id)).toEqual(['status', 'feed', 'radio', 'log']);
   });
 });

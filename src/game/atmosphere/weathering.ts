@@ -24,7 +24,7 @@ export const WEAR_CLASS: Readonly<Record<string, WearClass>> = {
   container_red: 'container', container_blue: 'container', container_green: 'container', container_tan: 'container', container_black: 'container', container_rust: 'container', shell_blue: 'container', shell_rust: 'container', shell_tan: 'container', shell_green: 'container',
   timber_lap: 'wood', board_batten: 'wood', log_wall: 'wood', log_end: 'wood', deck: 'wood', frame: 'wood', wood_mid: 'wood', wood_dark: 'wood',
   lap_white: 'paint', trim: 'paint', door: 'paint', paint_red: 'paint', paint_green: 'paint', vinyl: 'paint',
-  shingle: 'roof',
+  shingle: 'roof', shake: 'wood', stucco: 'paint', sod: 'roof',
   fieldstone: 'stone', concrete: 'stone', adobe: 'stone', plaster: 'paint',
 };
 
@@ -222,6 +222,8 @@ const _patched = new WeakSet<THREE.Material>();
 export function patchWear(m: THREE.MeshStandardMaterial, cls: WearClass): void {
   if (_patched.has(m)) return;
   _patched.add(m);
+  // the wear shader reads position, normal and `aWear` only, never `uv`: a plain-colored wear material lets a merged mesh drop its UV set (engine/world/geometry/compactGeometry)
+  if (m.onBeforeCompile === THREE.Material.prototype.onBeforeCompile) m.userData.uvFree = true;
   const vb = m.name === 'kit_board_batten', pn = m.name.startsWith('kit_metal_roof');
   m.defines = { ...(m.defines ?? {}), WEAR: '', [`WEAR_${cls.toUpperCase()}`]: '', ...(vb ? { WEAR_VBOARD: '' } : {}), ...(pn ? { WEAR_PANELS: '' } : {}) };
   const prev = m.onBeforeCompile;

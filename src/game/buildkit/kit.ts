@@ -7,6 +7,7 @@
  * units. Footprints are in cells; `rot` turns in quarter turns.
  */
 import type { KitMaterialId } from './materials';
+import { FINISHABLE } from '../../sim/finishes';
 import { TIER, DOME_TIERS, parseDomeKind, withSizedDomes } from '../../sim/dome/tiers';
 import { rectVsCircle } from '../../sim/dome/siting';
 import { physicalProblem, SITING_TEXT, type SitingProblem } from '../../sim/siting';
@@ -653,6 +654,8 @@ export const DOME_KIT: KitPieceDef[] = [
 export const DOME_ORDER: readonly string[] = DOME_KIT.map(d => d.id);
 
 const KIT_BASE: Record<string, KitPieceDef> = Object.fromEntries([...DOME_KIT, ORCHARD_TERRACED, CABIN_VILLAGE, HELIPAD, TOWER_POD, STILTED_HOUSE, BOAT_DOCK, MARINA, POLYTUNNEL, HIGH_TUNNEL, AQUAPONICS, LODGE, LODGE_PLINTH, LODGE_SOLAR, STONE_HOUSE, TIMBER_FRAME_HOUSE, CONTAINER_HOUSE, ADOBE_HOUSE, APIARY, FORGE, SAWMILL, SCHOOLROOM, GRAIN_MILL, TRADE_POST, MEETING_HALL, CLINIC, SUGAR_SHACK, BARNYARD, FIRE_PIT, PLAY_AREA, PORCH, WOOD_OVEN, GATE_GARAGE_KIT, MOTOR_COURT_KIT, VEHICLE_YARD_KIT, TIMBER_CABIN, LOG_HOUSE, FARMHOUSE, TRAILER, TRAVEL_TRAILER, RV_CAMPER, MODULAR_HOME, BARN, COTTAGE, GUEST_HOUSE, MOMS_HOUSE, METAL_GARAGE, GARAGE_SOLAR, OUTHOUSE, WORKSHOP, ROOT_CELLAR, CHICKEN_COOP, GARDEN, FIELD, GREENHOUSE, GREENHOUSE_HEATED, ORCHARD, ORCHARD_GROVE, POND, RESERVOIR, SHEEP_BARN, EQUIPMENT_YARD, TERRACE_STAIR, TERRACE_RAMP, ...UTILITY_KIT, ...BUNKER_KIT, ...TOWER_KIT].map(d => [d.id, d]));
+// houses and wooden outbuildings take a look (sim/finishes.ts): say so on their menu cards
+for (const k of Object.keys(FINISHABLE)) if (KIT_BASE[k] && !KIT_BASE[k].blurb.includes('walls and roof')) KIT_BASE[k] = { ...KIT_BASE[k], blurb: `${KIT_BASE[k].blurb} Pick its walls and roof look when you place it.` };
 /** The kit, and the domes the player sized (`dome_geodesic_9`: the same piece 9 cells across; see sim/dome/tiers.ts). */
 export const KIT: Record<string, KitPieceDef> = withSizedDomes(KIT_BASE, (b, p) => ({ ...b, cellsX: p.cells, cellsZ: p.cells, id: `${b.id}_${p.cells}` }));
 /** Build-menu order. */
@@ -672,6 +675,11 @@ export interface Placed {
   z: number;
   /** Quarter turns (0..3); 0 = door side facing +z. */
   rot: number;
+  /** The look of its walls and roof, and the furnishing sets in it (sim/finishes.ts, sim/furnishSets.ts); the structure record carries them. */
+  finish?: import('../../sim/finishes').Finish;
+  furnish?: ReadonlyArray<import('../../sim/furnishSetDefs').FurnishSet>;
+  /** Finished (the sets show only in a finished home). */
+  stage?: number;
 }
 
 /** Footprint rect (world) of a piece at a center, including the front clearance. */
@@ -855,7 +863,7 @@ export function placementProblem(def: KitPieceDef, x: number, z: number, rot: nu
     const o = footprint(od, p.x, p.z, p.rot, levelOf(od) !== 'underground');
     if (r.x0 < o.x1 && r.x1 > o.x0 && r.z0 < o.z1 && r.z1 > o.z0) return 'overlaps';
   }
-  return site.rule?.(def.id, x, z) ?? physicalProblem(def, x, z, site, rot);
+  return site.rule?.(def.id, x, z) ?? physicalProblem(def, x, z, site, rot, footprint(def, x, z, rot, true));
 }
 
 export const PROBLEM_TEXT: Record<PlaceProblem, string> = {
