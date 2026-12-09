@@ -5,7 +5,6 @@ import { LOT_KINDS, type LotKind } from './lots';
 import type { RegionId } from './regions';
 import { HAZARD_KINDS, WORKS, bandOf, buyWork, groundFor, hazardDay, hazardFacts, hazardGrid, hazardLines, hazardOverlayNote, placementRiskLine, risksAt, structureRisks, toggleRider, workPrice, EVENTS } from './terrainHazards';
 import { step } from './engine';
-import { LONG_TEST_MS } from '../testTime';
 
 const siteOf = (kind: LotKind, region: RegionId = 'mountain_west', seed = 3, cut = false) => makeLotSite({ region, kind, seed, relief: 8, acres: 40, elevM: 2300, cutbank: cut });
 const add = (g: GameState, kind: string, x: number, z: number): Structure => {
