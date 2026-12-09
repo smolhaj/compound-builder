@@ -296,9 +296,9 @@ function embers(f: Frame, r: () => number, side: number): G[] {
 }
 
 function wreck(f: Frame, kind: 'burned' | 'rubble', r: () => number): G[] {
-  const sc = Math.max(1, Math.min((f.x1 - f.x0), (f.z1 - f.z0)) * 0.9);
+  const sc = Math.max(0.5, Math.min((f.x1 - f.x0), (f.z1 - f.z0)) / 1.9);
   const parts = kind === 'burned' ? burnPieces(f.id, r).map(g => g.scale(1.8, 1.8, 1.8)) : rubblePieces({ id: f.id });
-  return place(parts.map(g => g.scale(sc * 0.8, sc * 0.8, sc * 0.8)), mat(f.cx, f.floorY, f.cz));
+  return place(parts.map(g => g.scale(sc, sc, sc)), mat(f.cx, f.floorY, f.cz));
 }
 
 export interface Built { main: G | null; embers: G | null; tris: number }
