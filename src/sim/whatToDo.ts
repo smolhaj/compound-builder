@@ -21,6 +21,7 @@ import { roadNote } from './stalls';
 import { midGoals, midOpen } from './midGoals';
 import { foundedClose, foundedRow } from './founded';
 import { peaceGoals, peaceOpen } from './peaceProjects';
+import { elderGoals, elderOpen } from './elderYears';
 import { pantryLow, spendItPlan, spendItText } from './spendIt';
 import { homeEta } from './homeEta';
 import { nagHidden, snoozable, type NagId } from './nagSnooze';
@@ -158,8 +159,9 @@ export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
   // "Get operational" all ticked: the second tier ("Settle in", sim/midGoals.ts) leads, unless the player dismissed the goals
   const mid = !chainUp && first.complete && ctx.goalsClosed !== 'dismissed' && midOpen(s) ? midGoals(s) : null;
   const peace = mid && ctx.goalsClosed !== 'dismissed' && peaceOpen(s) ? peaceGoals(s) : null;
-  const fh: FirstHour = peace && !peace.complete ? peace : mid && !mid.complete ? mid : first;
-  const goalUp = peace ? !peace.complete && !!peace.current : mid ? !mid.complete && !!mid.current : (chainUp ? true : (ctx.goalsClosed ?? null) === null) && !fh.complete && fh.goals.length > 0 && !!fh.current;
+  const elder = mid && ctx.goalsClosed !== 'dismissed' && elderOpen(s) && (!peace || peace.done >= peace.total - 2) ? elderGoals(s) : null;
+  const fh: FirstHour = elder && !elder.complete ? elder : peace && !peace.complete ? peace : mid && !mid.complete ? mid : first;
+  const goalUp = elder && !elder.complete ? !!elder.current : peace ? !peace.complete && !!peace.current : mid ? !mid.complete && !!mid.current : (chainUp ? true : (ctx.goalsClosed ?? null) === null) && !fh.complete && fh.goals.length > 0 && !!fh.current;
   const goal: TodoRow | null = goalUp ? {
     id: `goal:${fh.current!.id}`, kind: 'goal', tone: 'info', title: fh.current!.title, sub: fh.current!.line,
     ...(fh.current!.act ? { act: { label: fh.current!.act.label, act: fh.current!.act.act, ...(fh.current!.act.off ? { off: fh.current!.act.off } : {}), ...(fh.current!.act.note ? { note: fh.current!.act.note } : {}) } } : {}),

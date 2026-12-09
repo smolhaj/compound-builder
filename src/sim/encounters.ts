@@ -17,6 +17,7 @@ import { withKnownWalls } from './perimeter';
 import { BUNKER_ENTRANCES } from './bunkerEntrances';
 import { SMALL, coverOffered } from './smallFamily';
 import { survivalDay } from './survivalCards';
+import { dilemmaDay } from './dilemmas';
 import { crewCeiling, waveHeads } from './crewCeiling';
 import { bunkerFindChance, claustrophobia, drainStores, entranceOf, hideSupplies, resolveFound, stayDays, type BunkerResult } from './bunkerHide';
 import { leaveAftermath } from './aftermath';
@@ -553,6 +554,7 @@ export function gateDay(s: GameState): Encounter | null {
   if (day === g.day) return null;
   g.day = day;
   for (const line of survivalDay(s)) log(s, line);   // the small-family and famine-year cards (sim/survivalCards.ts; the 14-day log line is gone)
+  for (const line of dilemmaDay(s)) log(s, line);   // hard moral dilemmas: rare, Standard only (sim/dilemmas.ts)
   g.respect = (g.respect ?? 0) * 0.995;   // a reputation fades (half in ~4½ months)
   for (const line of trialDay(s)) log(s, line);
   if (g.comeBack && day > g.comeBack.until) g.comeBack = null;

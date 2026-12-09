@@ -153,7 +153,11 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   149: s => ({ ...s, version: 150 }),
   // 150 to 151: optional Gun.dirty and Armory.damp (Standard only, sim/armsKeeping.ts): absent means clean and dry; nothing to back-fill
   150: s => ({ ...s, version: 151 }),
+<<<<<<< HEAD
   // 151 to 152: optional Armory.trust and Armory.wear (Standard only, sim/watchcraft.ts): absent means trust 80 and a new wall; nothing to back-fill
+=======
+  // 151 to 152: neighbor and stranger chains (sim/folkChains.ts) reuse the optional gate.seasonal queue and add no field; pass-through, nothing to back-fill
+>>>>>>> origin/main
   151: s => ({ ...s, version: 152 }),
   97: s => ({ ...s, version: 98 }),
   // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
