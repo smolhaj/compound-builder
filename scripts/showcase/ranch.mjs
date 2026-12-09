@@ -91,7 +91,6 @@ async function runSize() {
   }, [LAYOUT, q]);
   for (const r of report) console.error((r.ok ? 'ok  ' : 'NO  ') + r.label + ' ' + JSON.stringify(r.at ?? '') + (r.note ? ' ' + r.note : ''));
   writeFileSync(`${outDir}/report-${tag}.json`, JSON.stringify(report, null, 1));
-  await page.close();
   // finish the works, add the animals, dogs and vehicles, then let the world's own loops settle the people and herds
   await page.evaluate(() => {
     const cb = window.__cb, G = cb.game, w = cb.world, c = w.camp;
