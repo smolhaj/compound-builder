@@ -564,6 +564,36 @@ SETS.dogs = [
   { name: 'dogs-winter', time: 12, season: 'winter', setup: dogsSetup + toHour(12) + "{ cb.qa.pose = null; const c = cb.world.camp; cb.cam.target.set(c.x, 0, c.z); cb.cam.radius = 6; cb.cam.pitch = 0.45; cb.cam.yaw = 0.4; }", cam: { x: C, z: C, yaw: 0, pitch: 0.4, radius: 6 }, frames: 24 },
 ];
 
+/**
+ * Cats: a log house and a barn, two cats (one barn cat, one house cat) and a person nearby for scale (a person is ~0.28 tall, a cat ~0.04 at the shoulder).
+ */
+const catsSetup = `{ if (!window.__cats) { window.__cats = true; window.__b = {};
+  const G = cb.game, W = cb.world, c = W.camp;
+  const plan = [['log_house', -4, -3, 0], ['barn', 7, 3, 0], ['garden', -2, 4, 0], ['outhouse', 4.5, -7, 0]];
+  for (const [kind, dx, dz, rot] of plan) { const sp = cb.tool.findSpot(kind, c.x + dx, c.z + dz, rot); if (!sp) continue; G.getState().plan(kind, sp[0], sp[1], rot); window.__b[kind] = G.getState().game.structures.at(-1); }
+  G.setState(s => { const g = structuredClone(s.game); for (const st of g.structures) { st.stage = 5; st.done = 0; st.finishedAt = 0; } return { game: g }; });
+  for (let i = 0; i < 2; i++) G.getState().order([{ material: 'cat', qty: 1 }]);
+  G.getState().advance(2.4);
+  G.setState(s => { const g = structuredClone(s.game); const cs = g.catLife.cats; cs[0].home = 'barn'; cs[0].tone = 2; cs[1].home = 'house'; cs[1].tone = 3; cs[0].born = Math.floor(g.clock.t) - 900; cs[1].born = Math.floor(g.clock.t) - 1300; return { game: g }; });
+} }`;
+const catNear = (i, back, dy, ly, fov = 50) => `{ const W = cb.world, g = W.groundAt, cs = W.cats.positions(), ps = W.family.positions();
+  if (!cs.length) return;
+  const d = cs[Math.min(${i}, cs.length - 1)]; let p = ps[0]; for (const q of ps) if (!p || Math.hypot(q.x - d.x, q.z - d.z) < Math.hypot(p.x - d.x, p.z - d.z)) p = q;
+  const ax = p ? Math.atan2(p.x - d.x, p.z - d.z) + Math.PI / 2 : 0.8;
+  const [cx, cz] = W.openSpotNear(d.x + Math.sin(ax) * ${back}, d.z + Math.cos(ax) * ${back}, 0.2);
+  cb.qa.pose = { x: cx, y: g(cx, cz) + ${dy}, z: cz, lx: d.x, ly: g(d.x, d.z) + ${ly}, lz: d.z, fov: ${fov} }; }`;
+const catAerial = (i, r, pitch) => `{ cb.qa.pose = null; const d = cb.world.cats.positions()[${i}]; if (!d) return; cb.cam.target.set(d.x, 0.03, d.z); cb.cam.radius = ${r}; cb.cam.pitch = ${pitch}; cb.cam.yaw = 0.7; }`;
+SETS.cats = [
+  { name: 'cats-barn-morning-eye', time: 7.5, season: 'summer', setup: catsSetup + toHour(7.5) + catNear(0, 0.9, 0.1, 0.03), cam: { x: C, z: C, yaw: 0, pitch: 0.2, radius: 1 }, frames: 24 },
+  { name: 'cats-barn-morning-wide-person', time: 7.5, season: 'summer', setup: catsSetup + toHour(7.5) + catNear(0, 2.2, 0.2, 0.06, 55), cam: { x: C, z: C, yaw: 0, pitch: 0.2, radius: 2 }, frames: 24 },
+  { name: 'cats-house-day-eye', time: 12.5, season: 'summer', setup: catsSetup + toHour(12.5) + catNear(1, 1.0, 0.1, 0.03), cam: { x: C, z: C, yaw: 0, pitch: 0.2, radius: 1 }, frames: 24 },
+  { name: 'cats-aerial-day', time: 16, season: 'summer', setup: catsSetup + toHour(16) + "{ cb.qa.pose = null; const c = cb.world.camp; cb.cam.target.set(c.x + 2, 0, c.z); cb.cam.radius = 9; cb.cam.pitch = 0.6; cb.cam.yaw = 0.7; }", cam: { x: C, z: C, yaw: 0, pitch: 0.5, radius: 9 }, frames: 24 },
+  { name: 'cats-barn-close-aerial', time: 8, season: 'summer', setup: catsSetup + toHour(8) + catAerial(0, 1.4, 0.7), cam: { x: C, z: C, yaw: 0, pitch: 0.5, radius: 1.4 }, frames: 24 },
+  { name: 'cats-barn-night-cutaway', time: 1.5, season: 'summer', setup: catsSetup + toHour(1.5) + "{ cb.store.getState().setBuildingView('cutaway'); " + catAerial(0, 2.5, 0.8).slice(1), cam: { x: C, z: C, yaw: 0, pitch: 0.7, radius: 2.5 }, frames: 28 },
+  { name: 'cats-house-night-cutaway', time: 22.5, season: 'summer', setup: catsSetup + toHour(22.5) + "{ cb.store.getState().setBuildingView('cutaway'); " + catAerial(1, 1.6, 0.8).slice(1), cam: { x: C, z: C, yaw: 0, pitch: 0.7, radius: 1.6 }, frames: 28 },
+  { name: 'cats-winter-day', time: 12, season: 'winter', setup: catsSetup + toHour(12) + catNear(0, 1.3, 0.14, 0.04, 55), cam: { x: C, z: C, yaw: 0, pitch: 0.3, radius: 1.5 }, frames: 24 },
+];
+
 // the watch tower upgrade chain, side by side along z = 54: rise + lookout > wooden > concrete & steel > floodlights > manned mount > turret.
 // A resident stands at the foot of each pair for scale (a person is ~0.28 tall); the upgrade in progress rises beside the old tier.
 const TW = ['rise_lookout', 'watchtower_wood', 'watchtower_concrete', 'watchtower_flood', 'watchtower_mount', 'watchtower_turret'];
