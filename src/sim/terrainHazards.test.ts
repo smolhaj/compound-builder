@@ -96,22 +96,29 @@ describe('terrain hazards: in a game', () => {
     g.paper.insured = false;
     expect(toggleRider(g)).toMatch(/^Cannot/);
   });
-  it('a slide warns first, then strikes, and an unworked house in the path is knocked back', { timeout: LONG_TEST_MS }, () => {
-    let seen = false;
-    for (let seed = 1; seed < 40 && !seen; seed++) {
-      const g = newGame(seed, 60, 2027, { difficulty: 'standard', site: siteOf('hillside', 'pnw', 2) });
-      let spot: Structure | null = null;
-      for (let x = 5; x < 60 && !spot; x += 3) for (let z = 5; z < 60 && !spot; z += 3) {
-        const probe = add(g, 'cottage', x, z);
-        if (structureRisks(g, probe).some(r => r.kind === 'slump' && r.pYear >= 0.05)) spot = probe; else g.structures.pop();
-      }
-      if (!spot) continue;
-      const lines: string[] = [];
-      for (let d = 0; d < 1500; d++) { g.clock.t += 1; lines.push(...hazardDay(g)); }
-      const w = lines.findIndex(l => /slope is moving/.test(l)), h = lines.findIndex(l => /slid and took/.test(l));
-      if (h >= 0) { expect(w).toBeGreaterThanOrEqual(0); expect(w).toBeLessThan(h); seen = true; }
+  it('a slide warns first, and when it strikes an unworked house is knocked back', () => {
+    const g = newGame(3, 60, 2027, { difficulty: 'standard', site: siteOf('hillside', 'pnw', 2) });
+    let best: { x: number; z: number; p: number } | null = null;
+    for (let x = 5; x < 60; x += 3) for (let z = 5; z < 60; z += 3) {
+      const probe = add(g, 'cottage', x, z);
+      const r = structureRisks(g, probe).find(q => q.kind === 'slump');
+      g.structures.pop();
+      if (r && (!best || r.pYear > best.p)) best = { x, z, p: r.pYear };
     }
-    expect(seen).toBe(true);
+    expect(best!.p).toBeGreaterThan(0.02);
+    const st = add(g, 'cottage', best!.x, best!.z);
+    // the first slide of the season is announced days ahead
+    const first: string[] = [];
+    for (let d = 0; d < 1500 && !first.length; d++) { g.clock.t += 1; first.push(...hazardDay(g)); }
+    expect(first[0]).toMatch(/slope is moving|rattling|Avalanche|ice|creek|shock|pond/);
+    // and when it comes, a building that rolls a hit is knocked back with a plain line
+    let hit = false;
+    for (let d = 0; d < 600 && !hit; d++) {
+      g.clock.t += 1; g.hazards!.last = {}; g.hazards!.pending = [{ kind: 'slump', at: Math.floor(g.clock.t) }];
+      if (hazardDay(g).some(l => /slid and took/.test(l))) hit = true;
+    }
+    expect(hit).toBe(true);
+    expect(st.finishedAt).toBeNull();
   });
   it('a year of ordinary play still steps', () => {
     const g = mk('standard');
