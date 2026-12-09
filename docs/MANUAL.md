@@ -255,6 +255,21 @@ When "Settle in" is finished, a year or more in and in peacetime, the card moves
 | A dynasty | 1,000 | A cache set aside for the next generation: $10,000, a year of staples and a stack of hardware. |
 <!-- /gen:peace-projects -->
 
+### Elder years
+
+<!-- gen:elder-years -->
+Once the place is **Established** (year 12) the card moves on to **Elder years**, six more long jobs for the years before the Founded mark. They are on Standard only, nothing is required, and each pays dynasty points and a one-time perk. The card shows them when at most two peace-year projects are left.
+
+| Project | Why it matters | Reward |
+| --- | --- | --- |
+| A child of the place grown | The first child to come of age on the land is the proof a place is a home and not a camp. Children, a couple and years do it. | +40 points; A child of the place is a grown hand now: two more seasons of heirloom seed come out of the family chest. |
+| A table of 8 | More hands carry more fields, more watches and more winters. Take in the people who ask and are vetted, and let the children grow. | +35 points; A table of 8: neighbors bring work and goods to a place that big, worth $3,000. |
+| Someone at level 7 in a craft | Skill grows slowly and only by doing and by teaching. A master at the bench lifts every child who learns beside them. | +30 points; A master of the craft teaches at the bench; the county sends two medical kits for the lessons. |
+| $25,000 sold on the road | Flour, wool, soap and iron made here and sold along the road turn spare cash and spare hours into a name. Open routes in the trade panel. | +30 points; The standing routes pay a year-end bonus: $2,500. |
+| 3 rings of wall | An old place is a known place. A third line behind the second makes every crew pay twice more for the same yard. | +40 points; Three rings of wall: the crews that built the third leave fifteen bundles of hardware. |
+| 5 households that stand with you | In the long years the neighbors are the second wall. Fair swaps, kept favors and barn raisings earn it. | +30 points; Five households stand with you; one of them settles an old account: $2,000. |
+<!-- /gen:elder-years -->
+
 ### Do these in order
 
 - **A roof.** Open **Build** (B) and stake a house. The Build menu shows what each piece costs if the family builds it and with a hired crew. A county permit can add a wait before work starts.
@@ -2304,6 +2319,18 @@ Harvest hands, a family in the cold, a washed-out road, a peddler, hunters. Each
 | A fiddle and a banjo on the road | Deep winter, most often in the hills. | A supper and a night in the barn (3 canned, 2 firewood), invite the neighbors and make a night of it (5 canned, 2 firewood), a hot drink at the door, or send them on. |
 | A truck buried to the axles | Late winter, in the north and the mountains, in mud season. | Pull him out with the truck (1 fuel), lay planks and gravel (1 lumber), coffee and a call to his dispatcher, or leave him to it. |
 | Cards that come back | A season or a year later. | The hands, the family, the neighbor, the peddler, the hunters and the smith each return once, shaped by what you did. Every answer states its cost on the card. On Cozy nothing is stolen and nobody is hurt, and a powered dome keeps outside strangers from taking or harming anything under the shell. |
+| Three people asking for work | Spring to fall, Standard only. | A week on trial, one night in the barn, food at the gate, or send them on. If the week goes well the man asks to stay the season, and then the winter; sent away, they may come back for the tool shed. |
+| A car at the end of the lane | Spring to fall, Standard only. | Let them park by the pond (3 canned, they work), a night and directions, gas and water, or no. They come back to settle up, or a neighbor comes to complain about them. |
+| A sick traveler on the road | Fall and winter, Standard only. | The barn with soup and meds (small risk of the flu in the house), the house itself (real risk), food at the fence, or send her on. She returns on her feet, or word comes that she did not make it. |
+| The county fair | Late summer, Standard only. | A table of goods (cash, morale, a rumor), the jar contest (a chance at a ribbon), the trade lot, or stay home. Later: a standing order, and what got said about your cellar. |
+| The church supper | Winter, Standard only, with a neighbor home. | The whole family with a pot (canned, morale, the neighbors), one adult with a dish, regrets and ten dollars, or stay home. Then the minister asks each house for a cord of firewood for the widows. |
+| A neighbor's barn fire | Summer and fall, Standard only, with a neighbor home. | Every bucket and the truck, the water tank, call the fire department, or stay on the ridge. A neighbor remembers who came, helps you at the raising, and brings a steer in thanks. |
+| A line and water dispute | Summer, Standard only, with a neighbor home. | Walk the line and talk (your best talker decides it), pay a surveyor, move the fence and clear the ditch, or hold the line. A written easement or a county letter follows. |
+| A lost child | Spring to fall, Standard only. | Search the creek for his father, drive him home, keep him warm and call the sheriff, or point him down the road. A neighbor's child earns a real favor. |
+| A custom harvest crew | Late summer, on grain land, Standard only. | A fifth of the crop, cash and meals, half and half, or do it yourselves. The boss is back next year with word from the road. |
+| A preacher with a tent roll | Spring to fall, most often in the hills, Standard only. | A Sunday meeting on the porch (morale, the neighbors), supper and a blessing, a plate at the gate, or send him on. Months later he asks to marry a couple in your yard. |
+| A doctor in a station wagon | Most of the year, Standard only. | Have her see everyone (wounds and illness eased, 4 canned and 1 meds), see only the worst case, trade gas for antibiotics, or wave her on. She may ask for a clinic day in your barn, which brings neighbors and some risk. |
+| An estate auction | Fall, Standard only, with a neighbor home. | Bid on the tools, the pantry lot, or run the price up so the widow gets a fair one. After, the leftover cookstove is yours for a truck and a day. |
 
 | Choice | What it does |
 | --- | --- |
