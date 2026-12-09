@@ -33,7 +33,7 @@ export function fireSources(g: FireGame, boxOf: (structureId: string) => FireBox
   const scars = (g.raidDamage ?? []).filter(d => d.kind === 'burn' && d.done < d.hours).map(d => ({ d, k: 1 - (day - d.day) / SMOLDER_DAYS })).filter(s => s.k > 0).sort((a, b) => b.k - a.k);
   for (const { d, k } of scars) {
     if (out.length >= MAX) break;
-    out.push({ x: d.x, y: ground(d.x, d.z) + 0.04, z: d.z, radius: 0.28, height: 0.35, intensity: 0, smolder: clamp01(k) * 0.9 });
+    out.push({ x: d.x, y: ground(d.x, d.z) + 0.04, z: d.z, radius: 0.55, height: 0.45, intensity: 0, smolder: clamp01(k) * 0.9 });
   }
   for (const f of feltFires) { if (out.length >= MAX) break; out.push(f); }
   return out;

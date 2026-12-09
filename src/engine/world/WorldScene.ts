@@ -12,6 +12,7 @@
  * the camera and particles care about), the time of day, weather, season and
  * night-sky inputs through the small setters below.
  */
+import { devicePixelCap } from '../perf/device';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -178,7 +179,7 @@ export class WorldScene {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: automated || (opts.antialias ?? true), preserveDrawingBuffer: automated });
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2, devicePixelCap()));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.0;
 
@@ -591,8 +592,12 @@ export class WorldScene {
       this._hemiLight.color.lerp(tmp.setRGB(lum, lum, lum * 1.04), overcast * 0.7);
       this._hemiLight.intensity *= (1 - overcast * 0.12) * (1 - wx.storm * 0.35 * (1 - 0.7 * wn));
       if (wx.flash > 0.001) {
-        this._hemiLight.intensity += wx.flash * 1.7;
-        this._hemiLight.color.lerp(tmp.setRGB(0.85, 0.9, 1.0), wx.flash * 0.8);
+        this._hemiLight.intensity += wx.flash * 0.95;   // (1.7 clipped the warm grass's red and green channels first: the ground went yellow at full strength)
+        this._hemiLight.color.lerp(tmp.setRGB(0.7, 0.82, 1.0), wx.flash * 0.9);
+        // (the ground half of the hemisphere is warm: a flash through it lit the grass yellow-green. It takes the same cold blue-white, so the yard is lit cool)
+        this._hemiLight.groundColor.lerp(tmp.setRGB(0.36, 0.46, 0.8), Math.min(1, wx.flash * 1.2));
+        this._sunLight.color.lerp(tmp.setRGB(0.8, 0.86, 1.0), wx.flash * 0.7);
+        this._fillLight.color.lerp(tmp.setRGB(0.75, 0.82, 1.0), wx.flash * 0.7);
       }
     }
 
@@ -779,11 +784,12 @@ export class WorldScene {
       sky.horizonAnti.lerp(sky.fog, fogAmt * 0.8);
     }
     if (flash > 0.001) {
-      tmp.setRGB(0.6, 0.65, 0.8).multiplyScalar(flash * 0.7);
+      // (a small, cold lift on the gradient and the cloud shade: the flash is the cloud's own, drawn by the sky shader with its structure, so the sky is not one flat white-grey)
+      tmp.setRGB(0.6, 0.65, 0.8).multiplyScalar(flash * 0.28);
       sky.zenith.add(tmp);
       sky.horizonSun.add(tmp);
       sky.horizonAnti.add(tmp);
-      sky.cloudShade.add(tmp);
+      sky.cloudShade.add(tmp.multiplyScalar(0.5));
     }
   }
 
@@ -841,7 +847,7 @@ export class WorldScene {
         this._sunLight.shadow.mapSize.setScalar(tier === 'high' ? 1024 : 512);
         this._sunLight.shadow.radius = tier === 'high' ? 3 : 2;
         disposeShadowMap();
-        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, tier === 'high' ? 2 : 1.5));
+        this.renderer.setPixelRatio(this.pixelRatioFor(tier === 'high' ? Math.min(2, window.devicePixelRatio) : Math.min(window.devicePixelRatio, 1.5, devicePixelCap())));
         this._postProcessingEnabled = true;
         if (this._ssaoPass) this._ssaoPass.enabled = tier === 'high';
         if (this._colorGradingPass) this._colorGradingPass.enabled = true;
@@ -854,7 +860,7 @@ export class WorldScene {
         this.updateDayNight(11);
         this.renderer.shadowMap.enabled = false;
         this.renderer.shadowMap.needsUpdate = true;
-        this.renderer.setPixelRatio(1);
+        this.renderer.setPixelRatio(this.pixelRatioFor(1));
         this._postProcessingEnabled = false;
         if (this._colorGradingPass) this._colorGradingPass.enabled = false;
         this.scene.fog = null;
@@ -958,6 +964,9 @@ export class WorldScene {
 
   /** QA only (`?lowrender`): a fixed pixel ratio that overrides the tier's, or null for the tier's own. */
   qaPixelRatio: number | null = null;
+  /** The player's own resolution choice (a ratio up to native); null = the device default per tier. Never a limit: 2 is native on a Retina screen. */
+  userPixelCap: number | null = null;
+  private pixelRatioFor(def: number): number { return this.userPixelCap != null ? Math.min(window.devicePixelRatio, this.userPixelCap) : def; }
 
   /** Night readability from above (see _applyAerialLift). QA turns it off for the "before" shots. */
   aerialLiftOn = true;
@@ -981,7 +990,7 @@ export class WorldScene {
     const h = this.camera.position.y;
     const aerial = this.aerialLiftOn ? Math.max(heightLift(h), NIGHT_EYE_LIFT) * (this._quality === 'low' ? LOW_NIGHT_LIFT : 1) : 0;
     // (a raid cutscene at night and a blacked-out county lift the eye-level rig too: the moon and the stars are all the light there is)
-    const lift = wn > 0.001 ? Math.max(aerial, this.cutsceneLift * 0.85, this._collapse.nightLift) * wn : 0;
+    const lift = wn > 0.001 ? Math.max(aerial, this.cutsceneLift * 0.85, Math.min(0.5, this._collapse.nightLift)) * wn : 0;
     const rimUp = this.cutsceneLift * this._phase.night;
     if (Math.abs(lift - this._aerialLift) < 0.004 && Math.abs(rimUp - this._rimSeen) < 0.004 && this.aerialLiftGain === this._gainSeen && !(lift === 0 && this._aerialLift !== 0)) return;
     this._aerialLift = lift; this._gainSeen = this.aerialLiftGain; this._rimSeen = rimUp;
@@ -992,7 +1001,7 @@ export class WorldScene {
     this.scene.environmentIntensity = b.env + g.env;
     const fl = this._colorGradingPass?.uniforms['uSkyFloor']?.value as { r: number; g: number; b: number } | undefined;
     // (a burning world is lit by its fires, not the moon: the lifted floor takes the fires' warm colour as the look's fire glow rises)
-    const fw = Math.min(1, this._collapse.fireGlow) * (lift > 0 ? 1 : 0);
+    const fw = Math.min(1, this._collapse.fireGlow) * (lift > 0 ? 0.35 : 0);   // (a gentle warm tilt: the whole dark frame, sky included, went salmon at 1)
     if (this._colorGradingPass) this._colorGradingPass.uniforms['uDeep'].value = g.deep * (1 - Math.min(1, this._collapse.fireGlow));
     if (fl) { fl.r = g.floor[0] + (g.floor[2] * 1.15 - g.floor[0]) * fw; fl.g = g.floor[1] + (g.floor[1] * 0.55 - g.floor[1]) * fw; fl.b = g.floor[2] + (g.floor[0] * 0.45 - g.floor[2]) * fw; }
     for (const m of this.roofLiftMaterials) {
