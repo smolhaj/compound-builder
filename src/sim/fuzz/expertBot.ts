@@ -35,6 +35,7 @@ import { ownBuildQuote } from '../joinerHome';
 import { daysOfFood } from '../needs';
 import { GROUP_READY } from '../newcomers';
 import { cardsFor, resolveCard } from '../physicalFelt';
+import { answerCard, optionProblem, pendingCard } from '../felt/cards';
 
 /** Wall tier the ring should have reached by this many raid waves (the matrix in docs/review/SIM_FINDINGS.md: a chain-link run alone loses most Standard waves, a barbed iron run holds). */
 export const WALL_BY_WAVE: ReadonlyArray<[number, PerimeterKind]> = [[0, 'chain_link'], [2, 'wrought_iron'], [3, 'iron_barbed'], [6, 'steel_wall']];
@@ -160,13 +161,19 @@ export function housingWanted(s: GameState, opts: { maxHeads?: number } = {}): s
 
 
 /** The felt-disaster cards (sim/physicalFelt.ts) a competent household answers at once, and how: id prefix to choice. Everything else is left to the player (a move or a gift is a choice). */
-export const FELT_ANSWERS: Readonly<Record<string, string>> = { a_roofs: 'family', f_muck: 'family', f_well: 'chlorinate', f_prep: 'move', q_prep: 'both', q_jump: 'jump' };
+export const FELT_ANSWERS: Readonly<Record<string, string>> = { a_roofs: 'family', f_muck: 'family', f_well: 'chlorinate', f_prep: 'move', q_prep: 'both', q_jump: 'jump', w_ready: 'ready', w_break: 'hand', d_well: 'rig' };
 /**
  * One visit to the open decision cards of the disaster (call daily). The roofs are shoveled by a crew when there is cash for it (it costs, doubled in the
  * first week, and nobody falls off a ladder), else by the family. Returns how many cards were answered. Same call the card's buttons make.
  */
 export function feltTurn(s: GameState): number {
   let n = 0;
+  // the decision cards a prepared household answers by the numbers (sim/felt/cards.ts): a paid crew when cash is plain, else stay with two grown-ups, else go; the well by rig
+  const pend = pendingCard(s);
+  if (pend && (pend.id === 'wildfire:go_or_stay' || pend.id === 'drought:well')) {
+    const ids = pend.options.map(o => o.id), pick = pend.id === 'drought:well' ? (s.money > 12_000 ? 'rig' : 'dig') : s.money > 6_000 ? 'crew' : s.people.filter(p => !p.kid).length >= 2 ? 'stay' : 'go';
+    if (ids.includes(pick) && !optionProblem(s, pend.options.find(o => o.id === pick)!)) { answerCard(s, pend.id, pick); n++; }
+  }
   for (const c of cardsFor(s)) {
     const key = c.id.replace(/_\d.*$/, '');
     let choice = FELT_ANSWERS[key];

@@ -69,6 +69,8 @@ import { CONDITION, pharmacyOpen, rxDaysOf } from '../sim/body';
 import { netWorth } from '../sim/finance';
 import { campNeed, trialCamps } from '../sim/trial';
 import { HAND_PUMP_MAX_M, JUG_L, orderTanker } from '../sim/water';
+import { waterPlanLines, waterReadout } from '../sim/purify';
+import { METHOD_LABEL, WATER_METHODS, waterCareOf } from '../sim/waterTreat';
 import { FleetPanel } from './FleetPanel';
 import { buyLicense, hasLicense, inSeason, lawful, TAG_USD, type License } from '../sim/wildfood';
 import { chimneyState, greenRicks, SEASON_DAYS, SWEEP_USD } from '../sim/upkeep';
@@ -623,7 +625,17 @@ export function Hud() {
                 {r.shortL > 0 && <Note tone="bad">{drinkShare(game) < 1 ? 'Water ran short: drinking water is rationed. People dehydrate within days.' : 'Water ran short: no washing, the garden goes dry. Drinking water comes first.'}</Note>}
                 {game.structures.some(x => x.kind === 'well_drilled') && game.stock.hand_pump < 1 && game.site.gwDepth <= HAND_PUMP_MAX_M && <Note>A deep-well hand pump in the drilled well would give water with the power out.</Note>}
                 {flowLine(game) && <Note>{flowLine(game)}</Note>}
-                {game.utilities.hauling && game.stock.water_filter < 0.01 && <Note tone="warn">{game.stock.firewood >= 0.05 ? 'Boiling the creek water (firewood): a filter would save the wood.' : 'Drinking the creek water untreated: giardia. Get a filter or boil it.'}</Note>}
+                {(() => {
+                  const w = waterReadout(game), lines = waterPlanLines(game).slice(1);
+                  return <>
+                    <Note tone={w.tone === 'good' ? undefined : w.tone}>{w.line}</Note>
+                    {w.risk > 0 && !w.shed && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 3, margin: '3px 0' }} title="How the family treats the drinking water. Boiling costs firewood, a filter wears out, bleach is cheap but weak against cloudy water, the sun only works on a clear day.">
+                      {WATER_METHODS.map(m => <button key={m} style={btn(w.pref === m)} onClick={() => g.money(d => { waterCareOf(d).method = m; return null; })}>{METHOD_LABEL[m]}</button>)}
+                    </div>}
+                    {lines.map((l, i) => <Note key={i}>{l}</Note>)}
+                    {w.risk > 0 && !w.shed && w.sickPct > 0 && <Row label="Chance of dysentery a day" value={`${w.sickPct} %`} tone={w.sickPct >= 0.3 ? 'warn' : undefined} title="From the water alone, after treatment (soap and the privy count apart)" />}
+                  </>;
+                })()}
                 {game.site.gwQuality === 'arsenic' && game.stock.ro_system < 1 && <Note tone="warn">Arsenic in the well water: get reverse osmosis for drinking water.</Note>}
                 {game.site.gwQuality === 'hard' && game.stock.softener < 1 && <Note>Hard water: scale wears the pump faster without a softener.</Note>}
               </Section></Page>
