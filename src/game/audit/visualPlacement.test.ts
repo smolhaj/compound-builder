@@ -16,7 +16,7 @@ import { siteProblem } from '../buildkit/underground';
 import { padClash } from '../buildkit/padRules';
 import type { Pt } from '../../sim/perimeter';
 
-const LOT_KINDS = ['ridge', 'hillside', 'bench', 'gorge', 'mesa', 'saddle', 'bluff', 'island'] as const;
+const LOT_KINDS = ['ridge', 'hillside', 'bench', 'gorge', 'mesa', 'saddle', 'bluff', 'island', 'plateau'] as const;
 /**
  * Findings the gate caught that are LOGGED, not fixed here (docs/VISUAL_QA.md "open findings"): the starter planner tests the house's footprint and
  * the ring of its pad against the road's cut and fill, but the world then grades the pad with the neighbors' levels in play and the apron reaches a
@@ -24,7 +24,6 @@ const LOT_KINDS = ['ridge', 'hillside', 'bench', 'gorge', 'mesa', 'saddle', 'blu
  * fails as "no longer happens" and is deleted, so this list can only shrink.
  */
 const KNOWN_OPEN: readonly string[] = [
-  "mountain_west#5.1 mesa 20ac | structure stands on the road's cut or fill | timber_cabin s1",
   "appalachia#5.0 saddle 5ac | structure stands on the road's cut or fill | timber_cabin s1",
 ];
 const seenOpen = new Set<string>(), regionsRun = new Set<string>();

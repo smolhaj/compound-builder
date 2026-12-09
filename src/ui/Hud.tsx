@@ -111,6 +111,7 @@ import { drinkShare } from '../sim/thirst';
 import { barterPrices, moneyWorks, type Good } from '../sim/barter';
 import { MarketSection, NeighborsSection, RumorsSection, ScavengeSection } from './WorldPanels';
 import { TradeSection } from './TradePanel';
+import { TradeLedger } from './TradeLedger';
 import { openRumors } from '../sim/rumors';
 import { alliesFor, canGo, FAR_COLD, isAway, latestFarLead, latestLead, LEAD_COLD, LEAD_WARM, leadAge, openCaptives, raidProblem, rescueOdds, tripFuel, tripProblem } from '../sim/rescue';
 import { EXPOSURE_NAME, exposure, raidPressure, topExposure } from '../sim/opsec';
@@ -124,6 +125,8 @@ import { PantryPanel } from './PantryPanel';
 import { FarmTab } from './FarmTab';
 import { farmAlert } from '../sim/farmPlan';
 import { fmtKw, powerSummary } from '../sim/powerReport';
+import { energyLedger } from '../sim/energyLedger';
+import { careNote } from '../sim/powerCare';
 import { ToolsPanel } from './ToolsPanel';
 import { pluralize } from '../sim/words';
 import { Clamp, Group, Hint, Note, Row, Section, Tabs } from './hud/common';
@@ -602,6 +605,8 @@ export function Hud() {
                   {pw.exportKwh >= 0.5 && <Row label="Sold to the grid" value={`${fmtKw(pw.exportKwh)} kWh · $${pw.creditUsd.toFixed(2)}`} title="Surplus solar sent back to the co-op while the grid is up (net metering, 5 cents a kWh)" />}
                   {pw.wastedKwh >= 1 && <Row label="Made, not stored" value={`${fmtKw(pw.wastedKwh)} kWh`} tone="warn" title="Power the sun made yesterday that nobody used and no battery took" />}
                   {pw.headline && <Note tone="warn">{pw.headline}</Note>}
+                  {(() => { const el = energyLedger(game); return el.verdict ? <Note tone={el.winterGapKwh > 0.05 ? 'warn' : undefined}>{el.verdict}</Note> : null; })()}
+                  {(() => { const cn = careNote(game); return cn ? <Note tone={/seized|overdue/.test(cn) ? 'warn' : undefined}>{cn}{!/seized/.test(cn) && <> <button style={btn()} onClick={() => g.serviceGenerator()}>Service it</button></>}</Note> : null; })()}
                 </>; })()}
                 <Row label="Generator fuel" value={litersText(game.stock.fuel * FUEL_UNIT_L)} />
                 {r.genKwh > 0.1 && <Note>The generator ran {Math.round(r.genKwh / 7 * 10) / 10} h: it carries about half a mile on a still night.</Note>}
@@ -799,6 +804,7 @@ export function Hud() {
             {game.disaster.kind && game.clock.t >= game.disaster.warnAt && <NeighborsSection />}
             <MarketSection />
             <TradeSection />
+            <TradeLedger />
             {game.clock.t >= game.disaster.hitAt && !moneyWorks(game) && (() => {
               const p = barterPrices(game);
               const rows: Array<[string, Good]> = [['Canned food (case)', 'canned'], ['Staples (55 lb)', 'staples'], ['Fuel (5.3 gal)', 'fuel'], ['Meds (kit)', 'meds'], ['Firewood (face cord)', 'firewood'], ['Seed (season)', 'seed'], ['Hygiene (month)', 'hygiene'], ['Silver coin', 'metal:silver_coin'], ['A day\'s labor', 'labor']];
@@ -851,7 +857,7 @@ export function Hud() {
       )}
 
       {/* Bottom left: view (season / weather / quality / photo mode); opened from the View button below */}
-      {w.viewOpen && <div ref={blRef} data-view-box={A ? '1' : undefined} style={{ ...(A ? VIEW_BOX_A : panel), position: 'fixed', left: EDGE, bottom: A ? aboveBar : lay.viewBottom, ...(A ? { zIndex: 4, maxHeight: `calc(100vh - ${aboveBar + 10 + 44 * w.uiScale + 16}px)`, overflowY: 'auto' as const } : {}), display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', maxWidth: 'min(560px, calc(100vw - 20px))', boxSizing: 'border-box' }}>
+      {w.viewOpen && <div ref={blRef} data-view-box={A ? '1' : undefined} style={{ ...(A ? VIEW_BOX_A : panel), position: 'fixed', left: A && !lay.narrow ? 16 + 336 * w.uiScale : EDGE, bottom: A ? aboveBar : lay.viewBottom, ...(A ? { zIndex: 4, maxHeight: `calc(100vh - ${aboveBar + 10 + 44 * w.uiScale + 16}px)`, overflowY: 'auto' as const } : {}), display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', maxWidth: 'min(560px, calc(100vw - 20px))', boxSizing: 'border-box' }}>
         <div style={{ flexBasis: '100%', fontSize: 12, opacity: 0.8, textTransform: 'uppercase', letterSpacing: 0.6 }}>Look and performance</div>
         <select data-testid="view-layout" value={w.layout} onChange={e => w.setLayout(e.target.value as 'a' | 'classic')} title="HUD layout: Classic (today's panels) or the new layout A (Alt+L switches)" aria-label="HUD layout">
           <option value="classic">Layout: Classic</option><option value="a">Layout: New (A)</option>
@@ -874,6 +880,10 @@ export function Hud() {
         <select value={w.frameCap} onChange={e => w.setFrameCap(Number(e.target.value) as FrameCap)} title="Frame-rate cap: 60 is smooth and halves the work on a 120 Hz display" aria-label="Frame-rate cap">
           <option value={60}>Frame cap: 60 fps</option><option value={30}>Frame cap: 30 fps</option><option value={0}>Frame cap: none</option>
         </select>
+        <select data-testid="view-resolution" value={String(w.pixelCap)} onChange={e => w.setPixelCap(e.target.value === 'auto' ? 'auto' : Number(e.target.value) as 1 | 1.5 | 2)} title="Render resolution: Auto picks a sharpness that keeps the machine cool. Native (2x) is the sharpest on a Retina screen and works the graphics chip hardest." aria-label="Render resolution">
+          <option value="auto">Resolution: Auto</option><option value="1">Resolution: 1x (fast)</option><option value="1.5">Resolution: 1.5x</option><option value="2">Resolution: native (sharpest)</option>
+        </select>
+        <div data-testid="view-slow-hint" style={{ color: tv.color('dim'), fontSize: tv.font('fine'), flexBasis: '100%', lineHeight: 1.3 }}>If it feels slow or the fan spins up: set Graphics to Medium or Low, Frame cap to 30, or Resolution to 1x. Everything up to High, native resolution and no cap stays available.</div>
         <button data-testid="skip-hit-toggle" style={btn(skipHit)} title={skipHit ? 'The short film when a disaster hits is skipped. Click to play it again.' : 'The short film when a disaster hits plays once per hit (any key or click also skips it). Click to always skip it.'} onClick={() => setSkipHit(!skipHit)}>{skipHit ? 'Hit cinematic: skipped' : 'Hit cinematic: plays'}</button>
         <div data-testid="view-jargon-note" style={{ color: tv.color('dim'), fontSize: tv.font('fine'), flexBasis: '100%', lineHeight: 1.3 }}>Hit cinematic: the short film when a disaster strikes. Raid status dots: a colored dot by each defender's name in raid scenes.{w.quality !== 'high' ? ' Diorama look (blurred top and bottom, like a model) needs High graphics.' : ''}</div>
         <button style={btn(w.showPerf)} title="Show frames per second, frame time and draw calls" onClick={() => w.setShowPerf(!w.showPerf)}>FPS</button>

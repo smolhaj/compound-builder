@@ -57,6 +57,7 @@ import type { Person } from './family';
 import { placesWithRooms } from './housing';
 import { contactFactor, Q as QUARTERS, roleHome } from './quarters';
 import { pluralize } from './words';
+import { MD, depthOn, careCapacity, resistFactor, addResist, fadeResist, mildCase, resistOf } from './medicalDepth';
 
 export type MedKind = 'wound' | 'burn' | 'fracture' | 'frostbite' | 'abscess' | 'infection' | 'dysentery' | 'flu' | 'postpartum' | 'infant';
 export type Bone = 'wrist' | 'arm' | 'collarbone' | 'ribs' | 'ankle' | 'leg' | 'hip';
@@ -87,6 +88,12 @@ export interface MedCase {
   hosp?: boolean;
   /** The sepsis warning has been given. */
   noted?: boolean;
+  /** Standard: day a wound or burn went red, warm and tender (the sign before it turns septic). */
+  warn?: number;
+  /** Standard: day the patient stopped the antibiotics early (a relapse may follow). */
+  early?: number;
+  /** Standard: a pull was tried on the toothache. */
+  tried?: boolean;
 }
 
 export interface Epidemic { kind: 'flu' | 'dysentery'; since: number; quarantine: boolean; asked: boolean; cases: number }
@@ -101,6 +108,9 @@ export interface Medical {
   policy: 'serious' | 'all';
   /** Cases seen (the report). */
   seen: number;
+  /** Standard: how badly courses have been used (0 to 4), and the day it last rose or fell (sim/medicalDepth.ts). */
+  resist?: number;
+  resistDay?: number;
   noted: string[];
 }
 export const newMedical = (): Medical => ({ day: -1, lasting: {}, pregnancies: {}, epidemic: null, policy: 'serious', seen: 0, noted: [] });
@@ -191,7 +201,19 @@ function adopt(s: GameState, p: Person, h: { what: string; sev: number; trauma?:
 /** Days a fracture takes to knit (the old take longer). */
 export const knitDays = (bone: Bone, p: Person): number => Math.round(BONE_DAYS[bone] * (p.elder || p.age >= 65 ? 1.4 : p.kid ? 0.7 : 1));
 
-interface Ctx { s: GameState; p: Person; n: NonNullable<GameState['personState'][number]['needs']>; h: { what: string; sev: number; trauma?: boolean; med?: MedCase }; c: MedCase; care: Care; r: () => number; out: string[] }
+interface Ctx { cap: Map<string, number>; s: GameState; p: Person; n: NonNullable<GameState['personState'][number]['needs']>; h: { what: string; sev: number; trauma?: boolean; med?: MedCase }; c: MedCase; care: Care; r: () => number; out: string[] }
+
+/** Standard: the medic's hands for the day. True when this case gets them (always true with no medic: whoever is there does what they can). */
+function attend(x: Ctx): boolean {
+  if (!depthOn(x.s) || !x.care.medic) return true;
+  const id = x.care.medic.id;
+  const helpers = x.s.people.filter(q => q.id !== id && here(x.s, q) && (!q.kid || q.age >= 14) && (x.s.personState.find(z => z.id === q.id)?.needs.health ?? 0) >= 30 && casesOf(x.s, q.id).length === 0).length;
+  const left = x.cap.get(id) ?? careCapacity(x.care.skill, x.care.bay, x.care.bayF, helpers);
+  if (left <= 0) { x.cap.set(id, 0); return false; }
+  x.cap.set(id, left - 1);
+  return true;
+}
+const WAITING = 'waiting its turn: the medic is with someone worse';
 
 /** The daily course: returns true when the case ends (healed, died or sent away). */
 function course(x: Ctx): boolean {
@@ -224,15 +246,31 @@ function course(x: Ctx): boolean {
     case 'wound':
     case 'burn': {
       // dressed and kept clean (someone who knows, or the bay), or not
-      const dressed = takeDressings(s), improv = !dressed && care.skill >= 3;   // a practiced hand makes do with boiled cloth
+      const D = depthOn(s), waiting = D && h.sev >= 8 && !attend(x);
+      const dressed = !waiting && takeDressings(s), improv = !waiting && !dressed && care.skill >= 3;   // a practiced hand makes do with boiled cloth
       const clean = dressed || improv;
       c.clean = clean;
-      c.care = dressed ? (care.bay ? 'dressed daily in the medical bay' : 'dressed daily') : improv ? 'dressed with boiled cloth' : (care.medic ? 'no dressings left' : 'nobody to dress it');
+      c.care = waiting ? WAITING : dressed ? (care.bay ? 'dressed daily in the medical bay' : 'dressed daily') : improv ? 'dressed with boiled cloth' : (care.medic ? 'no dressings left' : 'nobody to dress it');
       if (clean) practiceIt(0.5);
+      const goBad = (): void => {
+        c.kind = 'infection'; c.day = day; c.care = 'infected: needs antibiotics'; c.warn = undefined; h.what = `${h.what.replace(/ \((infected|red and warm)\)/, '')} (infected)`; h.sev = clamp(h.sev + 14);
+        out.push(`${nameOf}'s wound has gone bad: hot, red and swollen. It needs antibiotics.`);
+      };
+      if (c.warn !== undefined) {
+        // the sign before the infection: a dressing today can turn it back; a second day with none and it sets in
+        if (clean && r() < Math.min(MD.WARN_CAP, MD.WARN_CLEAR + MD.WARN_SKILL * skill)) { c.warn = undefined; h.what = h.what.replace(/ \(red and warm\)/, ''); c.care = 'the redness is going down'; out.push(`${nameOf}'s ${MED_NAME[c.kind]} is cooler and less red: caught in time.`); }
+        else if (day - c.warn >= (clean ? 2 : 1)) { goBad(); break; }
+        else c.care = clean ? 'red and warm: cleaned and dressed, watching it' : 'red and warm: needs cleaning and a dressing today';
+        if (c.warn !== undefined) break;
+      }
       const infect = 0.035 * (dressed ? 0.22 : improv ? 0.4 : 1) * (hygieneOk(s) ? 1 : 1.5) * (care.bay ? 1 - 0.5 * care.bayF : 1) / (1 + skill * 0.08) * (c.kind === 'burn' ? 0.8 : 1) * (age < 1 ? 0.3 : 1);
       if (r() < infect && h.sev >= 8) {
-        c.kind = 'infection'; c.day = day; c.care = 'infected: needs antibiotics'; h.what = `${h.what.replace(/ \(infected\)/, '')} (infected)`; h.sev = clamp(h.sev + 14);
-        out.push(`${nameOf}'s ${c.kind === 'infection' ? 'wound' : MED_NAME[c.kind]} has gone bad: hot, red and swollen. It needs antibiotics.`);
+        if (D) {
+          c.warn = day; c.care = 'red and warm: needs cleaning and a dressing today'; h.what = `${h.what.replace(/ \((infected|red and warm)\)/, '')} (red and warm)`;
+          out.push(`${nameOf}'s ${MED_NAME[c.kind]} is red, warm and tender: the first sign of infection. Clean it and dress it today.`);
+          break;
+        }
+        goBad();
         break;
       }
       // (anyone can put on a dressing from the kit; a practiced hand does it better)
@@ -241,10 +279,38 @@ function course(x: Ctx): boolean {
       break;
     }
     case 'infection': {
-      const given = c.abx !== undefined && day - c.abx < 7;
-      if (!given && worthCourse(s, p, h.sev) && courses(s) >= 1 && takeCourse(s)) { c.abx = day; out.push(`${nameOf} started a course of antibiotics.`); practiceIt(0.5); }
-      const on = c.abx !== undefined && day - c.abx < 7;
-      if (on) { c.care = `on antibiotics since day ${c.abx}`; h.sev = Math.max(0, h.sev - (10 + care.skill * 0.5 + (care.bay ? 2 * care.bayF : 0))); if (h.sev <= 10) { h.sev = 0; out.push(`${nameOf}'s infection has cleared.`); } }
+      const D = depthOn(s);
+      if (D && c.early !== undefined) {
+        // stopped the course on day 3 because they felt better: it may come back
+        const t = day - c.early;
+        c.care = 'stopped the antibiotics early: watch for a relapse';
+        if (t >= MD.RELAPSE_FROM && r() < MD.RELAPSE_DAY) { c.early = undefined; c.abx = undefined; c.relapse = true; h.sev = 45; out.push(`${nameOf}'s infection is back: the course was not finished. It needs a fresh one.`); }
+        else if (t >= MD.RELAPSE_TO) { h.sev = 0; out.push(`${nameOf}'s infection did not come back: lucky.`); }
+        break;
+      }
+      const given = c.abx !== undefined && day - c.abx < MD.COURSE;
+      // Standard: a course is in stock and worth it but the medic's hands are full today: the case waits its turn (counted on the card), and it does not creep up for lack of a course it was about to get
+      let denied = false;
+      if (!given && worthCourse(s, p, h.sev) && courses(s) >= 1) {
+        if (D && !attend(x)) denied = true;
+        else if (takeCourse(s)) {
+          c.abx = day; out.push(`${nameOf} started a course of antibiotics.`); practiceIt(0.5);
+          if (D && medicalOf(s).policy === 'all' && mildCase(h.sev, p)) { addResist(s, day); out.push('A course went on a mild case. Antibiotics used freely work less well the next time.'); }
+        }
+      }
+      const on = c.abx !== undefined && day - c.abx < MD.COURSE;
+      if (on) {
+        const k = day - c.abx! + 1;
+        c.care = D ? `on antibiotics: day ${k} of ${MD.COURSE}` : `on antibiotics since day ${c.abx}`;
+        h.sev = Math.max(0, h.sev - (10 + care.skill * 0.5 + (care.bay ? 2 * care.bayF : 0)) * (D ? resistFactor(s) : 1));
+        if (h.sev <= 10) {
+          if (D && k < MD.COURSE - 1) {
+            if (care.skill >= MD.KEEP_SKILL) { h.sev = 8; c.care = `finishing the course: day ${k} of ${MD.COURSE}`; practiceIt(0.2); }
+            else { c.early = day; h.sev = 10; addResist(s, day); out.push(`${nameOf} felt better and stopped the antibiotics early. Without someone to see it through, that is how an infection comes back.`); }
+          } else { h.sev = 0; out.push(`${nameOf}'s infection has cleared.`); }
+        }
+      }
+      else if (denied) c.care = WAITING;
       else {
         c.care = courses(s) < 1 ? 'no antibiotics left' : 'waiting: saved for worse cases';
         // untreated it creeps up; the body can turn the corner (a healthy adult more often), and about half do not
@@ -290,7 +356,21 @@ function course(x: Ctx): boolean {
       break;
     }
     case 'abscess': {
-      if (age < 7) { c.care = 'toothache: painkillers'; h.sev = Math.max(15, h.sev); n.morale -= 0.15; if (r() < 0.03 && age > 2) { h.sev = Math.max(0, h.sev - 10); } break; }
+      if (age < 7) {
+        c.care = 'toothache: painkillers'; h.sev = Math.max(15, h.sev); n.morale -= 0.15; if (r() < 0.03 && age > 2) { h.sev = Math.max(0, h.sev - 10); }
+        if (depthOn(s) && age >= MD.TOOTH_WARN) {
+          // the clock: pulled early it is a bad afternoon, left it is an abscess
+          const dkit = (s.stock.dental_kit ?? 0) >= 1 - 1e-9, hand = dkit && care.skill >= 1 || care.skill >= 3;
+          if (age === MD.TOOTH_WARN) out.push(`${nameOf}'s toothache has gone on three days. A tooth like that turns to an abscess within a week: it is best pulled now.`);
+          c.care = hand ? 'toothache: a pull is best done now' : 'toothache: turning to an abscess; needs the tooth out';
+          if (hand && !c.tried) {
+            c.tried = true; if (dkit) s.stock.dental_kit -= 1; practiceIt(1);
+            if (r() < MD.PULL + MD.PULL_SKILL * care.skill) { h.sev = 0; out.push(`${care.medic?.first ?? 'Someone'} pulled ${nameOf}'s bad tooth before it could turn${dkit ? '' : ' with pliers'}.`); }
+            else { c.day -= 3; h.sev += 8; out.push(`${care.medic?.first ?? 'Someone'} tried to pull ${nameOf}'s tooth and it broke off. It will not wait long now.`); }
+          }
+        }
+        break;
+      }
       // past a week it is an abscess
       h.what = 'tooth abscess';
       const kit = (s.stock.dental_kit ?? 0) >= 1 - 1e-9;
@@ -450,14 +530,19 @@ export function medicalDay(s: GameState): string[] {
       if (startCase(s, p.id, 'flu', 40, { src: 'contact' }, 'flu')) { out.push(`${p.first} is down with the flu. It goes around a house in winter.`); M.epidemic = { kind: 'flu', since: day, quarantine: false, asked: false, cases: 1 }; }
     } }
   // adopt and run every case
-  for (const p of living) {
+  // Standard: triage. The worst-off are seen first, so scarce dressings and courses and the medic's hours go to them (sim/medicalDepth.ts)
+  const cap = new Map<string, number>();
+  if (depthOn(s)) for (const p of living) for (const h of s.personState.find(x => x.id === p.id)!.needs.hurt) adopt(s, p, h, r);
+  const worst = (p: Person): number => Math.max(0, ...casesOf(s, p.id).map(h => h.sev + (p.kid && p.age < 8 ? 10 : 0)));
+  const order = depthOn(s) ? [...living].sort((a, b) => worst(b) - worst(a)) : living;
+  for (const p of order) {
     const ps = s.personState.find(x => x.id === p.id)!, n = ps.needs;
     for (const h of n.hurt) adopt(s, p, h, r);
     const care = careFor(s, p.id);
     let ended = false;
     for (const h of [...n.hurt]) {
       if (!h.med) continue;
-      const done = course({ s, p, n, h, c: h.med, care, r, out });
+      const done = course({ cap, s, p, n, h, c: h.med, care, r, out });
       if (n.died != null) { ended = true; break; }
       if (done || h.sev <= 0) n.hurt = n.hurt.filter(z => z !== h);
     }
@@ -467,6 +552,7 @@ export function medicalDay(s: GameState): string[] {
     // a hurt person's strain (sim/mind.ts reads the pain; the worst of it weighs here too)
     if (n.hurt.some(h => h.med && h.sev >= 60)) psyOf(s, p.id).stress = clamp(psyOf(s, p.id).stress + 1.5);
   }
+  fadeResist(s, day);
   // fevers from elsewhere (the pandemic, a sick stranger) make an epidemic of their own
   if (!M.epidemic && s.personState.some(ps => ps.needs.died == null && ps.needs.hurt.some(h => h.med?.kind === 'flu'))) M.epidemic = { kind: 'flu', since: day, quarantine: false, asked: false, cases: 1 };
   // the epidemic ends when nobody has it
@@ -498,7 +584,7 @@ export function afterBirth(s: GameState, mother: Person, r: () => number): void 
 }
 
 /** The household's medical picture for the Family tab and the next-step card. */
-export interface MedReport { courses: number; kit: number; splints: number; salts: number; medic: Person | null; skill: number; bay: boolean; hospital: boolean; needs: string[]; lasting: Array<[string, string[]]>; pregnant: Array<[string, number]>; epidemic: Epidemic | null; /** People on the place sick with the going-round illness right now (distinct; `epidemic.cases` counts every case since it began, a repeat included). */ sickNow: number; policy: Medical['policy'] }
+export interface MedReport { courses: number; kit: number; splints: number; salts: number; medic: Person | null; skill: number; bay: boolean; hospital: boolean; needs: string[]; lasting: Array<[string, string[]]>; pregnant: Array<[string, number]>; epidemic: Epidemic | null; /** People on the place sick with the going-round illness right now (distinct; `epidemic.cases` counts every case since it began, a repeat included). */ sickNow: number; policy: Medical['policy']; /** Standard: how badly antibiotics have been used (0 to 4), and the cases waiting for the medic's hands today. */ resist: number; waiting: number }
 export function medReport(s: GameState): MedReport {
   const M = medicalOf(s), day = dayIndex(s.clock.t);
   const living = s.people.filter(p => here(s, p));
@@ -509,11 +595,12 @@ export function medReport(s: GameState): MedReport {
     if (c.kind === 'infection' && courses(s) < 1 && h.sev >= 30) needs.push(`${p.first}'s infection needs antibiotics (none left)`);
     else if (c.kind === 'fracture' && !c.set) needs.push(`${p.first}'s ${c.bone} needs a splint and someone to set it`);
     else if (c.kind === 'dysentery' && (s.stock.ors ?? 0) < 0.1) needs.push(`${p.first} needs rehydration salts`);
+    else if (c.warn !== undefined) needs.push(`${p.first}'s ${c.kind} is red and warm: it needs cleaning and a dressing today${(s.stock.meds ?? 0) < 0.1 ? ' (no dressings left)' : ''}`);
     else if ((c.kind === 'wound' || c.kind === 'burn') && !c.clean && h.sev >= 15) needs.push(`${p.first}'s ${c.kind} needs dressings`);
   }
   // a person with two infections (or wounds) is one line, not two identical ones
   const uniq = [...new Set(needs)];
-  return { courses: courses(s), kit: s.stock.meds, splints: s.stock.splints ?? 0, salts: s.stock.ors ?? 0, medic: best && best.skills.medic >= 2 ? best : null, skill: best?.skills.medic ?? 0, bay: bayOn(s), hospital: hospitalOpen(s), needs: uniq, lasting: Object.entries(M.lasting).filter(([id]) => living.some(p => p.id === id)), pregnant: Object.entries(M.pregnancies).map(([id, pr]) => [person(s, id)?.first ?? '?', pr.due - day] as [string, number]), epidemic: M.epidemic, sickNow: M.epidemic ? living.filter(p => casesOf(s, p.id).some(h => h.med!.kind === M.epidemic!.kind)).length : 0, policy: M.policy };
+  return { courses: courses(s), kit: s.stock.meds, splints: s.stock.splints ?? 0, salts: s.stock.ors ?? 0, medic: best && best.skills.medic >= 2 ? best : null, skill: best?.skills.medic ?? 0, bay: bayOn(s), hospital: hospitalOpen(s), needs: uniq, lasting: Object.entries(M.lasting).filter(([id]) => living.some(p => p.id === id)), pregnant: Object.entries(M.pregnancies).map(([id, pr]) => [person(s, id)?.first ?? '?', pr.due - day] as [string, number]), epidemic: M.epidemic, sickNow: M.epidemic ? living.filter(p => casesOf(s, p.id).some(h => h.med!.kind === M.epidemic!.kind)).length : 0, policy: M.policy, resist: resistOf(s), waiting: living.reduce((a, p) => a + casesOf(s, p.id).filter(h => h.med!.care.startsWith('waiting its turn')).length, 0) };
 }
 
 /** "2 sick now (5 cases since it started)": distinct people first, the running tally only when it says more. */

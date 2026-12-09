@@ -163,7 +163,7 @@ export function dramatize(inp: DramaInput): { battles: Battle[]; info: DramaInfo
   const ex = (sc: string) => sc;
   void ex;
   // 1. hush, then everyone comes to the fallen and goes down on a knee
-  caption(T, victim.kid ? `${victim.name}, ${victim.age}, does not get up. Nobody can say a word.` : victim.elder ? `${victim.name} was the eldest on the place. The yard is very quiet.` : victim.guard ? `${victim.name} held the post to the end. The shooting is over, and nobody moves.` : `${victim.name} does not get up. The shooting is over, and the yard is very quiet.`);
+  caption(T, victim.kid ? `${victim.name}, ${victim.age}, does not get up. Nobody speaks.` : victim.elder ? `${victim.name} was the eldest on the place. The yard is quiet.` : victim.guard ? `${victim.name} held the post to the end. The shooting is over, and nobody moves.` : `${victim.name} does not get up. The shooting is over, and the yard is quiet.`);
   events.push({ t: r2(T), kind: 'beat', role: 'vigil', unit: victim.unit, with: mourners.map(m => m.id) });
   const order = [...mourners].sort((a, c) => dist(unitAt(b, a.id, W0), vp) - dist(unitAt(b, c.id, W0), vp));
   let arrive = T;

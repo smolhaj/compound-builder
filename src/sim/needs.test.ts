@@ -74,6 +74,7 @@ describe('food and needs', () => {
   it('wounds heal faster with a medic, medical supplies and a medical bay', () => {
     const slow = newGame(1), fast = newGame(1);
     for (const g of [slow, fast]) g.personState[0].needs.hurt = [{ what: 'a deep cut', sev: 60 }];
+    slow.stock.meds = 0; slow.stock.antibiotics = 0;   // the Standard first-aid kit is the supplies this test is about: the slow game has none
     fast.stock.meds = 3; built(fast, 'm', 'bunker_medical');
     for (let d = 0; d < 5; d++) { liveDay(slow, 0.5); liveDay(fast, 0.5); }
     const sev = (g: GameState) => g.personState[0].needs.hurt[0]?.sev ?? 0;
