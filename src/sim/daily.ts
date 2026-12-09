@@ -54,6 +54,7 @@ import { regionFor } from './climate';
 import { pairNudge } from './bonds';
 import { onPost } from './roadPost';
 import { ritualMorale } from './rituals';
+import { eyesKey } from './watchcraft';
 
 // ─────────────────────────────────────────────────────────────────────────
 // Duties
@@ -620,7 +621,7 @@ export function autoPlan(s: GameState, ctx: { build: boolean; fell: boolean }, r
     const guards = free.filter(({ p, i }) => fitness(s, i, 'watch') > 0 && (!p.kid || p.age >= 15));
     // volunteers (a standing watch assignment) and night owls first, then the least tired; two nights running and you are off
     const klass = (x: { p: Person }) => (x.p.guard ? -1 : focus[x.p.id] === 'watch' ? 0 : chrono[x.p.id] === 'owl' ? 1 : 2);   // a taken-in guard (sim/guards.ts) keeps the night watch
-    guards.sort((a, b) => (nights[a.p.id] ?? 0) >= 2 === ((nights[b.p.id] ?? 0) >= 2) ? klass(a) - klass(b) || (s.personState[a.i].fatigue ?? 0) - (s.personState[b.i].fatigue ?? 0) || b.p.skills.hunter - a.p.skills.hunter : (nights[a.p.id] ?? 0) >= 2 ? 1 : -1);
+    guards.sort((a, b) => (nights[a.p.id] ?? 0) >= 2 === ((nights[b.p.id] ?? 0) >= 2) ? klass(a) - klass(b) || eyesKey(s, b.p) - eyesKey(s, a.p) || (s.personState[a.i].fatigue ?? 0) - (s.personState[b.i].fatigue ?? 0) || b.p.skills.hunter - a.p.skills.hunter : (nights[a.p.id] ?? 0) >= 2 ? 1 : -1);
     // rotate who takes which shift by day among those of the same standing
     const head = guards.length ? guards.filter(x => klass(x) === klass(guards[0]) && ((nights[x.p.id] ?? 0) >= 2) === ((nights[guards[0].p.id] ?? 0) >= 2)) : [];
     const g = head.length ? [...head.slice(day % head.length), ...head.slice(0, day % head.length), ...guards.filter(x => !head.includes(x))] : [];

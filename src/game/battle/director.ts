@@ -291,11 +291,13 @@ export function shotProblems(s: Shot, ctx: ShotCtx): string[] {
       }
     }
     // another figure in the lens: a body a step from the eye fills the picture with a dark slab (the subjects are meant to be there, a step further)
-    { const fl = norm3(sub(look, eye)), L = ACTOR_LENS;
+    // (the lens is a cone, not only its axis: a figure at the edge of the picture a step from the eye is a dark blob in the corner)
+    { const fl = norm3(sub(look, eye)), L = ACTOR_LENS, th = Math.tan(s.fov * Math.PI / 360);
       for (const a of ctx.actors.values()) {
         if (a.dead || a.gone || (s.subjects ?? []).includes(a.id)) continue;
-        const rx = a.x - eye.x, rz = a.z - eye.z, u = Math.max(0, Math.min(L, rx * fl.x + rz * fl.z)), dx = rx - fl.x * u, dz = rz - fl.z * u;
-        if (Math.hypot(dx, dz) < ACTOR_LENS_R) { out.push(`a figure stands in the lens at t=${t.toFixed(1)}`); break; }
+        const rx = a.x - eye.x, rz = a.z - eye.z, dep = rx * fl.x + rz * fl.z, u = Math.max(0, Math.min(L, dep)), dx = rx - fl.x * u, dz = rz - fl.z * u;
+        if (dep > L * 1.15) continue;
+        if (Math.hypot(dx, dz) < Math.max(ACTOR_LENS_R, u * th + 0.06)) { out.push(`a figure stands in the lens at t=${t.toFixed(1)}`); break; }
       } }
     { const cov = surfaceCover(eye, look, s.fov, ctx.boxes, ctx.ground); if (cov > MAX_SURFACE_COVER) out.push(`a surface covers ${Math.round(cov * 100)}% of the picture at t=${t.toFixed(1)}`); }
     if (ctx.brush) { const nb = brushCover(eye, look, s.fov, ctx.brush, ctx.ground); if (nb > NIGHT_BRUSH_COVER) out.push(`a bush covers ${Math.round(nb * 100)}% of the picture at t=${t.toFixed(1)} (night)`); }
@@ -720,7 +722,7 @@ export class Director {
     // the daylight lead-in, and a fight still far from the house: the crew itself is the picture (a field of specks tells nothing),
     // from beyond them looking back at the compound, from the flank, or from the house side coming on; each scene takes the next style
     // and the other side
-    if (kind === 'wide' && !this.night && raiders.length && (this.leadIn || Math.hypot(rc.x - hc.x, rc.z - hc.z) > 9)) {
+    if (kind === 'wide' && raiders.length && (this.leadIn || Math.hypot(rc.x - hc.x, rc.z - hc.z) > 9)) {   // (by night too: the rings and pips carry the crew, and from the house a far crew is a handful of red specks)
       const cc = centroid(raiders);
       const crew = raiders.filter(a => Math.hypot(a.x - cc.x, a.z - cc.z) < 7).slice(0, 8);
       const mkStyle = (style: number, flip: number) => {
@@ -731,7 +733,7 @@ export class Director {
         const look = at(aim.x, aim.z, 0.3);
         return (rot: number, k: number, hb: number): Shot => {
           const o = rotate(off, rot, k);
-          return { ...base, kind: 'wide', subjects: crew.map(a => a.id), need: 0.6, minPx: DAY_PX.wide, eye: at(cc.x + o.x, cc.z + o.z, 0.5 + hb * 0.7), look, fov: (style === 1 ? 40 : 44) + [0, -4, 3][this.variant % 3], drift: { x: px * 0.04 * flip, y: 0, z: pz * 0.04 * flip } };
+          return { ...base, kind: 'wide', subjects: crew.map(a => a.id), need: 0.6, minPx: this.night ? undefined : DAY_PX.wide, eye: at(cc.x + o.x, cc.z + o.z, 0.5 + hb * 0.7), look, fov: (style === 1 ? 40 : 44) + [0, -4, 3][this.variant % 3], drift: { x: px * 0.04 * flip, y: 0, z: pz * 0.04 * flip } };
         };
       };
       // this scene's style and side first; when every angle of it repeats an earlier frame, the next style, then the other side
