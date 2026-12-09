@@ -8,6 +8,7 @@ import { receive } from './economy';
 import { planQuickBuy, headroom } from './shopQuickBuy';
 import { shelfDay } from './shelf';
 import { SAVE_VERSION } from './state';
+import { wantsLead } from './roadLead';
 
 const shut = (seed = 4, difficulty: 'cozy' | 'standard' | 'hardcore' = 'standard'): GameState => { const g = newGame(seed); g.disaster.tracks.stores = 0; g.disaster.difficulty = difficulty; return g; };
 const run = (g: GameState, days: number, fn?: () => void) => { for (let i = 0; i < days; i++) { g.clock.t += 1; catsDay(g); ailDay(g); fn?.(); } };
@@ -154,6 +155,12 @@ describe('letting a pet go', () => {
     const lose = shut(); const b = hurt(lose); lose.stock.meds = 3; lose.petLife = { nextDog: 1, grief: {}, lost: [], auto: true, report: null, ail: { [b.id]: 6 }, asked: {} };
     expect(resolveLetGo(lose, `cat:${b.id}`, 1, () => 0.99).title).toBe('No better');
     expect(catById(lose, b.id)!.died).toBeNull();
+  });
+  it('the let-go card is not somebody walking up the road', () => {
+    const g = shut(); const c = hurt(g);
+    g.petLife = { nextDog: 1, grief: {}, lost: [], auto: true, report: null, ail: { [c.id]: 6 } };
+    const card = letGoCard(g, 100)!;
+    expect(wantsLead(g, card)).toBe(false);
   });
   it('Cozy and Hardcore never raise the card or the stray', () => {
     for (const d of ['cozy', 'hardcore'] as const) {
