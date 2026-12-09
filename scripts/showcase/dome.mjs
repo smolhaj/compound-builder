@@ -177,7 +177,7 @@ try {
     await page.evaluate(() => window.__cb.game.getState().focusHud({ right: 'utilities' })); await page.waitForTimeout(500);
     const b = page.getByTestId('page-chip-dome'); if (await b.count()) await b.click();
     await page.mouse.move(600, 400); await page.waitForTimeout(400);
-    await page.getByTestId(`dome-card-${D.id}`).click().catch(() => {}); await page.mouse.move(640, 760); await page.waitForTimeout(500);
+    await page.getByTestId(`dome-card-${D.id}`).click().catch(() => {}); await page.mouse.move(700, 640); await page.waitForTimeout(500);
     await shot('15-hud-dome-air-readout');
     // lockdown: sealed, the air clock runs
     await page.evaluate(async () => { const L = await import('/src/sim/dome/live.ts'), E = await import('/src/sim/engine.ts'), G = window.__cb.game; let g = structuredClone(G.getState().game); L.setLockdown(g, true); for (let i = 0; i < 12; i++) g = E.step(g, 0.05); G.setState({ game: g }); });
