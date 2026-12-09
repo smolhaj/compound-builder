@@ -89,19 +89,20 @@ export function RowTaskButton({ pid, name }: { pid: string; name: string }) {
   </>;
 }
 
+/** Where the world menu goes: beside the click, kept between the two drawers and inside the window (read at render; the menu is about 330 px tall at most). */
+function placeWorld(x: number, y: number): { left: number; top: number } {
+  const W = 262, H = 330;
+  if (typeof document === 'undefined') return { left: x + 14, top: y + 14 };
+  const lr = document.querySelector('[data-drawer="left"]')?.getBoundingClientRect(), rr = document.querySelector('[data-drawer="right"]')?.getBoundingClientRect();
+  const minX = Math.max(8, lr && lr.width > 0 ? lr.right + 8 : 8), maxX = Math.min(window.innerWidth - 8, rr && rr.width > 0 ? rr.left - 8 : window.innerWidth - 8) - W;
+  return { left: Math.max(minX, Math.min(x + 14, maxX)), top: Math.max(52, Math.min(y + 14, window.innerHeight - H - 80)) };
+}
+
 /** The menu over a person clicked in the world: kept between the two drawers and inside the window. */
 export function WorldQuickTask() {
   const w = useQuickTaskStore(s => s.world), close = useQuickTaskStore(s => s.closeWorld);
   const ref = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
-  useEffect(() => {
-    if (!w) { setPos(null); return; }
-    const W = 262, H = ref.current?.offsetHeight ?? 300;
-    const lr = document.querySelector('[data-drawer="left"]')?.getBoundingClientRect(), rr = document.querySelector('[data-drawer="right"]')?.getBoundingClientRect();
-    const minX = Math.max(8, lr && lr.width > 0 ? lr.right + 8 : 8), maxX = Math.min(window.innerWidth - 8, rr && rr.width > 0 ? rr.left - 8 : window.innerWidth - 8) - W;
-    const top = Math.max(52, Math.min(w.y + 14, window.innerHeight - H - 80));
-    setPos({ left: Math.max(minX, Math.min(w.x + 14, maxX)), top });
-  }, [w]);
+  const pos = w ? placeWorld(w.x, w.y) : null;
   useEffect(() => {
     if (!w) return;
     const down = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) close(); };
@@ -110,7 +111,7 @@ export function WorldQuickTask() {
     return () => window.removeEventListener('pointerdown', down);
   }, [w, close]);
   if (!w) return null;
-  return <div ref={ref} data-testid="quick-task-world" style={{ position: 'fixed', left: pos?.left ?? -999, top: pos?.top ?? -999, zIndex: 40, visibility: pos ? 'visible' : 'hidden' }}>
+  return <div ref={ref} data-testid="quick-task-world" style={{ position: 'fixed', left: pos?.left, top: pos?.top, zIndex: 40 }}>
     <QuickTaskList pid={w.pid} onClose={close} compact />
   </div>;
 }
