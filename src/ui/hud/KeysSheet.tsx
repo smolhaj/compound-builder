@@ -9,7 +9,7 @@ import { DRAWERS } from './drawerRegistry';
 import { T, tv } from './tokens';
 
 /** Keys that are not panels, as short as they can be said (the Field Guide has the full table). */
-export const SHEET_KEYS: ReadonlyArray<readonly [string, string]> = [
+const SHEET_KEYS: ReadonlyArray<readonly [string, string]> = [
   ['Space', 'Pause or play the clock'],
   ['M', 'Shop and money'],
   ['Tab', 'Bring back the last panel'],

@@ -97,7 +97,7 @@ describe('whatToDo', () => {
     const hurtGame = () => {
       const g = newGame(7);
       g.clock.t += 3; g.structures = []; g.stock = { ...g.stock, food: 0 } as typeof g.stock;
-      g.personState[g.people[0].i].needs.health = 20;
+      g.personState[0].needs.health = 20;
       return g;
     };
     it('two live alarms make one ranked list: red first, each with a click, up to four rows', () => {
