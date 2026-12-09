@@ -467,9 +467,10 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           vec3 tint = mix(coolT, warmT, bandT);
           float grain = rTriN(vRPos, tw, 1.7) * 0.6 + rTriN(vRPos, tw, 5.3) * 0.4;
           // a sheer face (slope past ~1) loses its horizontal bedding (that reads as terraces) and gets vertical striations: fluted columns and darker cracks
-          float sheer = smoothstep(0.5, 0.78, slope);
+          float sheer = smoothstep(0.3, 0.55, slope);
           float col1 = rNoise(vec2((vRPos.x + vRPos.z) * 3.4, vRPos.y * 0.05 + 3.0)), col2 = rNoise(vec2((vRPos.x + vRPos.z) * 11.0, vRPos.y * 0.08));
-          vec3 detail = tint * (0.9 + 0.2 * mix(strata, 0.5, sheer * 0.85)) * (0.86 + 0.28 * grain) * (1.0 + sheer * (0.32 * (col1 - 0.5) - 0.3 * smoothstep(0.62, 0.8, col2)));
+          vec3 detail = tint * (0.9 + 0.2 * mix(strata, 0.5, sheer * 0.85)) * (0.86 + 0.28 * grain) * (1.0 + sheer * (0.85 * (col1 - 0.5) - 0.45 * smoothstep(0.58, 0.78, col2)));
+          rockC = mix(rockC, vec3(dot(rockC, vec3(0.33))) * vec3(0.98, 0.97, 1.0), 0.4 * sheer);   // (a sheer face is grey-brown rock, not warm clay)
           rockC *= mix(vec3(1.0), detail, fineK * 0.85);
           // vertical streaks where water runs
           float streak = rNoise(vec2((vRPos.x + vRPos.z) * 2.6, alt * 0.18 + rNoise(vRPos.xz * 0.7) * 0.5));
@@ -477,6 +478,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           // lichen: yellow-green crust on the flatter ledges, patchy
           float lich = smoothstep(0.58, 0.74, rNoise(vRPos.xz * 1.1 + vRPos.y * 1.4) * 0.65 + rNoise(vRPos.xz * 4.0 + vRPos.y * 3.0) * 0.35);
           lich *= (1.0 - smoothstep(0.35, 0.8, slope)) * 0.8 + 0.2 * smoothstep(0.55, 0.7, grain);
+          lich *= 1.0 - 0.8 * smoothstep(0.3, 0.55, slope);   // (no pale crust on a sheer face)
           rockC = mix(rockC, vec3(0.36, 0.40, 0.17) * (0.8 + 0.4 * grain), lich * 0.55 * fineK);
           // a little lift so a shaded face keeps its colour in grey light
           rockC = rockC * 1.3 + vec3(0.02, 0.019, 0.02);
@@ -600,7 +602,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           float rkn = rk * (1.0 - snow) * (1.0 - smoothstep(60.0, 260.0, camD));
           if (rkn > 0.02) {
             float e2 = 0.1;
-            #define RF(q) (0.3 * (1.0 - smoothstep(0.5, 0.78, slope)) * sin(((q).y * 2.1 + rNoise((q).xz * 0.35 + (q).y * 0.2) * 3.2) * 6.2832) + 0.45 * smoothstep(0.5, 0.78, slope) * sin(((q).x + (q).z) * 5.0 + rNoise(vec2((q).x + (q).z, (q).y * 0.15)) * 4.0) + 0.7 * rTriN((q), tw, 3.1) + 0.4 * rTriN((q), tw, 9.0))
+            #define RF(q) (0.3 * (1.0 - smoothstep(0.3, 0.55, slope)) * sin(((q).y * 2.1 + rNoise((q).xz * 0.35 + (q).y * 0.2) * 3.2) * 6.2832) + 1.6 * smoothstep(0.3, 0.55, slope) * sin(((q).x + (q).z) * 5.0 + rNoise(vec2((q).x + (q).z, (q).y * 0.15)) * 4.0) + 0.7 * rTriN((q), tw, 3.1) + 0.4 * rTriN((q), tw, 9.0))
             float f0 = RF(vRPos);
             vec3 g2 = vec3(RF(vRPos + vec3(e2, 0.0, 0.0)) - f0, RF(vRPos + vec3(0.0, e2, 0.0)) - f0, RF(vRPos + vec3(0.0, 0.0, e2)) - f0) / e2;
             vec3 b2 = -(g2 - N * dot(g2, N)) * rkn * 0.03;

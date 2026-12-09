@@ -350,7 +350,7 @@ export function lotField(spec: LotSpec, rect: Rect): LotField {
       // north (the face looks south: sun on the floor, the north wind turned away).
       const T = clamp(R * 0.72, 2.8, 7.5), zw0 = rect.z0 + (0.2 + 0.1 * r1) * hz, bayX = cx + (r2 - 0.5) * 0.5 * w, bayD = 1.5 + 2.5 * r3;
       const wing = r4 < 0.5 && w >= 40, xw0 = rect.x0 + (0.1 + 0.08 * r3) * w;
-      const cw = 0.15 * T + 0.5, sw = 0.8 * T + 2, cliffTo = 0.2;   // (a sheer face, then the scree apron at its foot)
+      const cw = 0.25 * T + 0.6, sw = 0.8 * T + 2, cliffTo = 0.3;   // (a sheer face, then the scree apron at its foot)
       out.fall = 0;
       const wallAt = (x: number, z: number) => zw0 - bayD * Math.exp(-(((x - bayX) / 6) ** 2)) + 1.8 * n(x, 0, 0.05, 3) + 0.7 * n(x, z, 0.2, 5);
       // the camp stands just past the foot of the talus, east of the lot's middle (nearer the road)
@@ -456,19 +456,19 @@ export function lotField(spec: LotSpec, rect: Rect): LotField {
     case 'forest_clearing': {
       // an open glade in dense forest: a flat meadow floor, a small creek across its south side, and a rim of forested hills all round it (lower toward the road, so
       // the drive does not climb a hill). The rim shelters the floor from the wind and shortens every sightline; the glade is the only open ground there is.
-      const gcx = cx + 2 + 3 * r1, gcz = cz + (r2 - 0.5) * 0.12 * hz, Rx = 16 + 4 * r3, Rz = Rx * 0.85, Hr = clamp(R * 0.45, 1.6, 3.2);
+      const gcx = cx + 2 + 3 * r1, gcz = cz + (r2 - 0.5) * 0.12 * hz, Rx = 16 + 4 * r3, Rz = Rx * 0.85, Hr = clamp(R * 0.55, 2.4, 4);
       const A1 = 0.8 + 0.8 * r4, p1 = r1 * 6.28, g = 0.02 + 0.008 * r3;
       const zc = (x: number) => gcz + 0.42 * Rz + A1 * Math.sin(x / 15 + p1) + 0.5 * n(x, 0, 0.05, 6);
       const bed = monotoneBed(x => Math.max(0.2, 0.7 - g * (x - 75)));
-      out.creek = { zAt: zc, bedY: bed, halfWidth: 0.45 };
+      out.creek = { zAt: zc, bedY: bed, halfWidth: 0.4 };
       out.fall = 0;
       const dOf = (x: number, z: number) => Math.hypot((x - gcx) / Rx, (z - gcz) / Rz) + 0.07 * n(x, z, 0.09, 2);
       out.open = (x, z) => 1 - sst(0.88, 1.12, dOf(x, z));
-      out.campAt = [gcx + 3, gcz - 0.35 * Rz];
+      out.campAt = [gcx + 3, gcz - 0.55 * Rz];
       raw = (x, z) => {
         const ad = Math.abs(z - zc(x)), d = dOf(x, z), east = 1 - 0.8 * sst(48, 64, x);
-        const floor = bed(x) + 0.35 + 0.5 * sst(0.9, 3.8, ad) + 0.02 * R * n(x, z, 0.1, 3) * sst(0.5, 1, d);
-        const rim = Hr * sst(0.95, 1.7, d) * east + 0.07 * Math.min(14, Math.max(0, (d - 1.7) * Rx)) * east + 0.1 * R * n(x, z, 0.08, 5) * sst(1, 2, d) * east;
+        const floor = bed(x) + 0.35 + 0.5 * sst(0.6, 2.6, ad) + 0.02 * R * n(x, z, 0.1, 3) * sst(0.5, 1, d);
+        const rim = Hr * sst(0.9, 1.3, d) * east + 0.045 * Math.min(14, Math.max(0, (d - 1.7) * Rx)) * east + 0.06 * R * n(x, z, 0.08, 5) * sst(1, 2, d) * east;
         return floor + rim;
       };
       rock = (x, z) => 0.12 * sst(1.1, 1.8, dOf(x, z)) * (0.5 + 0.5 * n(x, z, 0.3, 1));
@@ -478,7 +478,7 @@ export function lotField(spec: LotSpec, rect: Rect): LotField {
 
   // the north scarp of a ridge or a bench: the ground north of the face line is lifted into a rock face, and the ground below it is cut to a level shelf
   if (scarp) {
-    const sc = scarp, FW = 1.0 + 0.06 * R, SW = 0.16 * L + 2, A0 = -130, NA = 300;
+    const sc = scarp, FW = 1.4 + 0.1 * R, SW = 0.16 * L + 2, A0 = -130, NA = 300;
     const prior = raw, priorRock = rock;
     // the shelf's level along the face: the ground at the shelf's middle, smoothed and never changing faster than 4 percent, so it reads as flat
     const tab: number[] = [];

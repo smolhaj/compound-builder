@@ -13,6 +13,6 @@ Status: built on `claude/lots-3`, stacked on `claude/lots-2` (#628). Owner brief
 - Save: `Site.lot.kind` gains an id; pass-through migration step, no back-fill (v140, renumber at merge).
 
 ## Visual fixes in the same change
-- Plateau wall: a sheer face (cliff drops 80 percent of the height in a narrow band), a scree apron below it, vertical striations and fluting in the terrain shader on faces steeper than about 65 degrees (horizontal bedding fades there, so the wall no longer reads as a terrace).
+- Plateau wall: a sheer face (cliff drops 80 percent of the height in a narrow band), a scree apron below it, vertical striations and fluting in the terrain shader on faces steeper than about 55 degrees (horizontal bedding fades there, so the wall no longer reads as a terrace).
 - North scarp on a ridge or bench: a narrower face (about 1.2 units, was 2.8) so it is a wall and not a broad ramp.
 - Crossing eye frames in `scripts/sitingShots.mjs` choose the road point with the clearest line to the deck.

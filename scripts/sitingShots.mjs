@@ -85,11 +85,11 @@ try {
       await page.evaluate(async ([x, z]) => {
         const cb = window.__cb, { roadPlanOf } = await import('/src/sim/roadState.ts'), plan = roadPlanOf(cb.game.getState().game), st = plan.structures.find(q => Math.hypot(q.x - x, q.z - z) < 0.5);
         const at = d => plan.pts.reduce((b, p) => (Math.abs(p.s - (st.s0 + d)) < Math.abs(b.s - (st.s0 + d)) ? p : b));
-        const f = at(-4), t = at((st.s1 - st.s0) / 2), trunks = (cb.world.treeSpecs ?? []).map(q => [q.x, q.z, 0.1 + 0.07 * (q.scale ?? 1)]);
+        const f = at(-4), t = at((st.s1 - st.s0) / 2), trunks = (cb.world.treeSpecs ?? []).map(q => [q.x, q.z, 0.12 + 0.2 * (q.scale ?? 1)]);
         // the camera stands where no trunk is near its line of sight to the deck (the trunks beside the road fill the lens from the usual spot): the clearest of the road points 5-16 units short of the crossing
-        const clear = (c) => { let m = 9; const dx = t.x - c.x, dz = t.z - c.z, L = Math.hypot(dx, dz); for (const [x, z, r] of trunks) { const al = ((x - c.x) * dx + (z - c.z) * dz) / L; if (al < 0.2 || al > L + 2) continue; m = Math.min(m, (Math.abs((x - c.x) * dz - (z - c.z) * dx) / L - r) / Math.max(al, 0.3)); } return m; };   // (the tangent of the angle off the line of sight: above 0.65, a trunk is outside a 66 degree lens)
+        const clear = (c) => { let m = 9; const dx = t.x - c.x, dz = t.z - c.z, L = Math.hypot(dx, dz); for (const [x, z, r] of trunks) { const al = ((x - c.x) * dx + (z - c.z) * dz) / L; if (al < 0.2 || al > L + 2) continue; m = Math.min(m, (Math.abs((x - c.x) * dz - (z - c.z) * dx) / L - r) / Math.max(al, 0.3)); } return m; };   // (the tangent of the angle off the line of sight: above 1.1, a trunk or a crown is outside the lens: 66 degrees vertical is about 92 across at 1280x800)
         let c = at(-10), best = -9;
-        for (let d = -16; d <= -5; d++) { const q = at(d), sc = Math.min(clear(q), 0.9) - 0.01 * Math.abs(d + 10); if (sc > best) { best = sc; c = q; } }
+        for (let d = -15; d <= -6; d++) { const q = at(d), sc = Math.min(clear(q), 1.3) - 0.03 * Math.abs(d + 9); if (sc > best) { best = sc; c = q; } }
         cb.world.qaFigure?.(f.x, f.z);
         cb.qa.pose = { x: c.x, y: c.y + 0.34, z: c.z, lx: t.x, ly: t.y + 0.3, lz: t.z, fov: 66 };
       }, res.cross);
