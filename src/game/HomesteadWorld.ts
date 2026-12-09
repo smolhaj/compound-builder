@@ -118,6 +118,7 @@ import type { Structure } from '../sim/state';
 import { calendarOf } from '../sim/state';
 import { seasons } from '../sim/regions';
 import { blueprintOf } from '../sim/construction';
+import { buildSiteDress, disposeSiteDress, siteDressPlan } from './buildkit/siteDress';
 import { BLUEPRINTS } from '../sim/blueprints';
 import { SmokePlume } from '../engine/world/fx/SmokePlume';
 import { ContactShadows, groundNormal, wantsWallBand } from '../engine/world/fx/ContactShadows';
@@ -2719,7 +2720,7 @@ export class HomesteadWorld {
   }
 
   /** Show each structure at its construction stage (scaffold → frame → roof → siding). */
-  syncProgress(list: readonly Structure[]): void {
+  syncProgress(list: readonly Structure[], hands: Readonly<Record<string, number>> = {}): void {
     // bunker hardening fitted: rebuild those rooms with their fittings
     let hardened = false;
     for (const st of list) {
@@ -2736,7 +2737,8 @@ export class HomesteadWorld {
       const stages = blueprintOf(st).stages;   // (the slope's and the local material's bill: its hours, not the plain blueprint's)
       const done = st.stage >= stages.length;
       const f = done ? 0 : st.done / stages[st.stage].hours;
-      const key = `${st.stage}:${Math.round(f * 200)}:${st.supplied ? 1 : 0}:${st.slumpedAt === undefined ? 0 : 1}`;
+      const crew = hands[st.id] ?? 0;
+      const key = `${st.stage}:${Math.round(f * 200)}:${st.supplied ? 1 : 0}:${st.slumpedAt === undefined ? 0 : 1}:${crew}`;
       if (key === b.key) continue;
       b.key = key;
       if (b.wall) {
@@ -2745,6 +2747,7 @@ export class HomesteadWorld {
         this.walls.set(st.id, b.wall, st.slumpedAt !== undefined ? 0.375 : done || st.stage > fi ? 1 : st.stage === fi ? f : 0, hashStr(st.id + ':wall'));   // a fallen wall is a heap at the foot (a third of its height)
       }
       showStage(b.group, done ? 5 : st.stage, f, st.supplied);
+      this._dressSite(b, st, stages, done, f, crew);
       const mark = b.group.getObjectByName('planMark');
       const dTier = b.cover ? tierOfKind(st.kind) : null;
       if (mark) mark.visible = st.stage === 0 && (!dTier || digState(dTier, 0, f, st.supplied).phase === 'layout');
@@ -2755,6 +2758,29 @@ export class HomesteadWorld {
     this._lastStructures = list;
     this._syncCovered(list);
     this._syncDomeDigs(list);
+  }
+
+  /** A site under construction: its lumber stack, ladder and the people at work (buildkit/siteDress.ts, look only; two meshes at most). */
+  private _dressSite(b: Built, st: Structure, stages: ReturnType<typeof blueprintOf>['stages'], done: boolean, f: number, hands: number): void {
+    const old = b.group.getObjectByName('siteDress');
+    if (b.cover || b.under) return;
+    let hh = b.group.userData.siteH as number | undefined;
+    if (hh === undefined) {
+      const box = new THREE.Box3().setFromObject(b.group);
+      hh = Math.max(0, box.max.y - b.group.position.y);
+      b.group.userData.siteH = hh;
+    }
+    if (hh < 0.14) return;
+    const def = KIT[st.kind];
+    const total = stages.reduce((a, x) => a + x.hours, 0) || 1;
+    let did = 0;
+    for (let i = 0; i < Math.min(st.stage, stages.length); i++) did += stages[i].hours;
+    if (!done) did += st.supplied ? st.done : 0;
+    const items = siteDressPlan({ hx: def.cellsX * CELL / 2, hz: def.cellsZ * CELL / 2, eave: hh * 0.7, stage: done ? 5 : st.stage, f, supplied: st.supplied, left: 1 - did / total, hands, seed: hashStr(st.id) });
+    if (old) disposeSiteDress(old);
+    const g = buildSiteDress(items);
+    if (g) b.group.add(g);
+    this._ws.invalidateShadows();
   }
 
   /**
