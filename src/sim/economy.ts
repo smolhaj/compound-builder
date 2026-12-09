@@ -12,6 +12,7 @@ import { canOrder, priceFactor } from './disaster';
 import { fxPriceMod } from './disasterFx';
 import { CARRY_H } from './improvements';
 import { adoptDog, coatName } from './pets';
+import { receiveCat } from './catCare';
 import { addFood, CAT_KCAL, FOOD, foodCount, type FoodItemId } from './pantry';
 import { pushLog } from './logDigest';
 import { freightDrift } from './priceDrift';
@@ -33,6 +34,8 @@ export function foodLine(id: FoodItemId, n: number): OrderLine {
 export function receive(s: GameState, l: OrderLine): void {
   // dogs are not goods: each one that arrives is a named pet (sim/pets.ts)
   if (l.material === 'dog' || l.material === 'puppy') { for (let k = 0; k < Math.floor(l.qty); k++) { const d = adoptDog(s, l.material === 'puppy' ? { puppy: true } : { training: 50, ageYears: 2 }); log(s, `${d.name}, a ${coatName(d)} ${d.breed}, has come home. Everyone wants to meet ${d.sex === 'f' ? 'her' : 'him'}.`); } return; }
+  // cats are not goods either: each is a named pet (sim/catCare.ts)
+  if (l.material === 'cat') { for (let k = 0; k < Math.floor(l.qty); k++) log(s, receiveCat(s)); return; }
   if (l.food && (l.n ?? 0) > 0) addFood(s, l.food, l.n ?? 0);
   else s.stock[l.material] += l.qty;
 }

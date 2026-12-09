@@ -94,6 +94,7 @@ import { gallonsText } from './units';
 import { pluralize, familyLabel, pluralSurname } from './words';
 import { prepPosture } from './roadWarn';
 import { markKind, takeMark } from './roadPassers';
+import { letGoCard } from './catCare';
 import { quietBetweenEras, resolveSeasonal, seasonalDay } from './seasonalEncounters';
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -563,6 +564,8 @@ export function gateDay(s: GameState): Encounter | null {
   const d = s.disaster;
   // while the law works (before the collapse, or once it's back): now and then a break-in (sim/breakins.ts)
   if (d.tracks.law >= 0.5) { const b = breakInDay(s, day); if (b) { g.pending = b; return b; } }
+  // a pet that has suffered for days: the let-go card (sim/catCare.ts; Standard only)
+  { const lg = letGoCard(s, day); if (lg) { g.pending = lg; return lg; } }
   // the quiet between eras: only the county road's seasonal visitors (sim/seasonalEncounters.ts quietBetweenEras); no raid, wave or threat
   if (quietBetweenEras(s)) return seasonalCard(s, day, true);
   if (!d.kind || s.clock.t < d.hitAt + 1) return null;   // (seasonal cards wait for the hit: peacetime stays as quiet as the tests and the owner's pacing expect)

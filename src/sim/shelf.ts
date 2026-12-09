@@ -22,6 +22,7 @@
 import type { GameState } from './state';
 import type { MaterialId } from './materials';
 import { mulberry32 } from './rng';
+import { miceFactor } from './catCare';
 import { addFix, pendingFixes, type Fix } from './improvements';
 import { catKeeping, pantryDay, syncPantry, type FoodCat } from './pantry';
 
@@ -52,6 +53,9 @@ export interface Shelf {
 export const newShelf = (): Shelf => ({ age: {}, qty: {}, rotate: false, traps: 0 });
 
 export const lifeOf = (s: GameState, k: Kept) => k === 'fuel' && s.stock.stabilizer >= Math.ceil(s.stock.fuel / 10) && s.stock.fuel > 0 ? STABILIZED_FUEL_DAYS : LIFE[k].days;
+
+/** The share of the feed shed mice take a day when nothing guards it (about 6 percent a year; Standard only). */
+export const FEED_MICE_A_DAY = 0.00017;
 
 /** Once a day: age the stores (new stock comes in fresh), spoil what's past it, the mice and pack rats. Returns log lines. */
 export function shelfDay(s: GameState): string[] {
@@ -89,7 +93,10 @@ export function shelfDay(s: GameState): string[] {
   if (sh.traps > 0) sh.traps--;
   else {
     // mice in the stores (the sacks of staples above; buckets keep them out, and a concrete storeroom underground)
-    s.stock.seed *= 0.999; s.stock.fresh *= 0.995;
+    const mk = miceFactor(s);
+    s.stock.seed *= mk === 1 ? 0.999 : 1 - 0.001 * mk; s.stock.fresh *= mk === 1 ? 0.995 : 1 - 0.005 * mk;
+    // the feed shed (Standard): sacks of pellets and grain are mouse food too; a working cat cuts it like the rest of the loss
+    if ((s.disaster.difficulty ?? 'standard') === 'standard' && s.stock.feed > 0) s.stock.feed *= 1 - FEED_MICE_A_DAY * mk;
     if (before > 1 && r() < 1 / 30) out.push('Mice in the pantry: chewed sacks and droppings in the staples. Set some traps.');
     // pack rats chew the wiring in a wired building, now and then
     if (r() < 1 / 120) {

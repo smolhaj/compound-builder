@@ -130,13 +130,16 @@ export interface PetLife {
   auto: boolean;
   /** Puppies wanted: unfixed dogs breed only while this is on (off by default; a litter of six is a year of work). */
   allowPups?: boolean;
+  /** Days in a row a pet (dog or cat, by id) has been badly hurt or sick, and the day the let-go card last asked about it (sim/catCare.ts; save v151). Absent: none. */
+  ail?: Record<string, number>;
+  asked?: Record<string, number>;
   /** Yesterday's care. */
   report: { day: number; hours: number; hoursBy: Record<string, number>; tasks: PetTaskReport[] } | null;
 }
 export const newPetLife = (): PetLife => ({ nextDog: 1, grief: {}, lost: [], auto: true, allowPups: false, report: null });
 
 export const MAX_DOGS = 12;
-const life = (s: GameState): PetLife => (s.petLife ??= newPetLife());
+export const life = (s: GameState): PetLife => (s.petLife ??= newPetLife());
 const today = (s: GameState) => dayIndex(s.clock.t);
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -187,7 +190,7 @@ export function vetNeed(d: Dog, day: number): string | null {
 
 const personIdx = (s: GameState, id: string): number => s.people.findIndex(p => p.id === id);
 const present = (s: GameState, i: number): boolean => { const n = s.personState[i]?.needs; return !!n && n.died == null && !n.taken; };
-const clinicOpen = (s: GameState): boolean => s.disaster.tracks.stores >= 0.5;
+export const clinicOpen = (s: GameState): boolean => s.disaster.tracks.stores >= 0.5;
 const collapsed = (s: GameState): boolean => !clinicOpen(s);
 /** The cold season (1 = a hard winter), for the dogs kept out. */
 export function chillOf(s: GameState): number {
