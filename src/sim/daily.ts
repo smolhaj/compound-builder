@@ -43,6 +43,7 @@ import { putByHours } from './kitchen';
 import { wearTools, workSpeed } from './tools';
 import { absentIdx, jobDayOf } from './weekender';
 import { moodAlert } from './peopleDepth';
+import { soleHandSkills } from './hearth';
 import { bestLevel, levelFor, mentorSkill, practice, skillFactor, teach, type Practiced } from './skills';
 import { ESSENTIAL, mindFit, mindStaysIn, resting } from './mind';
 import { classSlots, COURSES, courseHour, DRILL_HOUR, drillable, drillDay, drillHour, enrollmentOf, teachHour } from './courses';
@@ -887,6 +888,7 @@ function mentorHour(s: GameState, p: Person, hour: number, personHours: number):
   if (lv.weeds > 40 || lv.harvest > 40) prefer.push('gardener');
   if (lv.animals > 40) prefer.push('husbandry');
   if (lv.kitchen > 40) prefer.push('cooking');
+  prefer.push(...soleHandSkills(s, p.id));
   for (const [j, q] of s.people.entries()) {
     if (!q.kid || q.age < 8 || !ableAt(s, j) || dutyAt(s, q, hour) !== 'mentor') continue;
     const k = mentorSkill(s, p.id, q.id, prefer);
