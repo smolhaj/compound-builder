@@ -23,6 +23,7 @@ import { hasBasement } from './housingStyles';
 import type { GameState } from './state';
 import { logGate } from './nag';
 import { pluralize } from './words';
+import { calendarOf, dayIndex } from './state';
 
 export type FoodCat = 'staples' | 'canned' | 'frozen';
 export const FOOD_CATS: readonly FoodCat[] = ['staples', 'canned', 'frozen'];
@@ -448,11 +449,11 @@ export function pantryDay(s: GameState, opts: { rotate: boolean; mice: boolean; 
   const p = pantry(s), out: string[] = [];
   let lostS = 0, lostC = 0, lostF = 0;
   const lose = (it: FoodItem, dq: number) => { const k = dq * it.kcal; if (it.cat === 'staples') lostS += k; else if (it.cat === 'canned') lostC += k; else lostF += k; };
-  const cool = coolK(s);
+  const cool = coolK(s), warmFx = warmDay(s);
   for (const key in p.items) {
     const id = key as FoodItemId, e = p.items[id], it = FOOD[id];
     if (!e || e.q <= 0) continue;
-    e.age += 1;
+    e.age += 1 + warmExtra(s, it, warmFx);
     if (opts.rotate && it.store !== 'frozen') e.age *= 1 - 1 / 90;
     const life = lifeWith(id, cool), over = e.age - life, d = DECAY[it.decay];
     if (over > 0 && over <= 1) out.push(`The ${name(id)} is past its best-by date: still good to eat, slowly losing flavor and food value.`);
@@ -477,6 +478,7 @@ export function pantryDay(s: GameState, opts: { rotate: boolean; mice: boolean; 
       if (e.q < 1e-9) delete p.items[id];
     }
   }
+  if (warmFx > 0 && logGate(s, 'warm-pantry', 30)) out.push('The heat is shortening the shelf life of what is kept in the house: oil, flour and the rest. A root cellar or a basement keeps them cool.');
   if (lostS > 0) s.stock.staples = Math.max(0, s.stock.staples - lostS / CAT_KCAL.staples);
   if (lostC > 0) s.stock.canned = Math.max(0, s.stock.canned - lostC / CAT_KCAL.canned);
   if (lostF > 0) s.stock.frozen = Math.max(0, s.stock.frozen - lostF / CAT_KCAL.frozen);
@@ -488,6 +490,21 @@ const TOSS_WHY: Record<Decay, string> = {
   never: '', sealed: '', bag: 'a moldy, buggy sack', can: 'bulging cans', homecan: 'jars whose seals had failed',
   rancid: 'stuff gone badly rancid', frozen: 'freezer-burned meat', snack: 'stale snacks', roots: 'soft, sprouted and rotten roots',
 };
+/**
+ * Heat on cool-kept food (Standard): without a cellar, a hot spell ages oil, flour, nuts and the like faster than the calendar: a heat wave by
+ * about 40 % more days a day, a desert summer by 20 %. With the root cellar (or a basement or bunker storeroom) it makes no difference: the
+ * lesson is to build one before the first hot summer. Cozy and Hardcore are as they were.
+ */
+export const WARM_AGING = 0.6;
+function warmDay(s: GameState): number {
+  if ((s.disaster.difficulty ?? 'standard') !== 'standard' || hasCoolStore(s)) return 0;
+  // (the same hot spells sim/thirst.ts heatFactor reads; not imported, to keep this file free of the water modules)
+  const a = s.weather?.active, day = dayIndex(s.clock.t), doy = calendarOf(s.clock).doy;
+  const heat = a && a.kind === 'heat_wave' && day >= a.at && day <= a.until ? 1.7 : s.site.region === 'desert' && doy >= 150 && doy <= 250 ? 1.3 : 1;
+  return Math.max(0, Math.min(0.6, (heat - 1) * WARM_AGING));
+}
+const warmExtra = (_s: GameState, it: FoodItem, fx: number): number => (it.store === 'cool' ? fx : 0);
+
 /** Mice in paper and woven sacks without traps: a share a day (buckets, cans, jars and jugs keep them out). */
 export const MICE_A_DAY = 0.0006;
 

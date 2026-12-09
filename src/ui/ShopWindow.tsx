@@ -112,6 +112,7 @@ export function Icon({ id, tint }: { id: string; tint?: number }) {
     case 'geiger_counter': return g(<><rect x="12" y="8" width="20" height="30" rx="3" fill="#d8b43a" stroke="#6a5a1a" /><rect x="15" y="12" width="14" height="9" fill="#2a3a22" /><path d="M17 18 l3 -3 l3 4 l3 -5" stroke="#9ad06a" fill="none" /><circle cx="22" cy="29" r="4" fill="#4a4a40" /></>);
     case 'water_trailer': return g(<><rect x="8" y="12" width="26" height="16" rx="8" fill="#e8e8e0" /><circle cx="14" cy="32" r="4" fill="#222" /><circle cx="28" cy="32" r="4" fill="#222" /><path d="M34 26 h6" stroke="#888" strokeWidth="2" /></>);
     case 'water_filter': return g(<><rect x="14" y="6" width="16" height="30" rx="3" fill="#c8ccd0" /><path d="M22 36 v4" stroke="#5a9ad0" strokeWidth="2" /></>);
+    case 'water_bleach': return g(<><rect x="13" y="12" width="18" height="26" rx="4" fill="#f0f0e8" stroke="#9a9a90" /><rect x="17" y="6" width="10" height="7" fill="#3a6ac0" /><rect x="15" y="20" width="14" height="9" fill="#3a6ac0" opacity="0.8" /></>);
     case 'ro_system': case 'softener': return g(<>{[12, 22, 32].map(x => <rect key={x} x={x - 4} y="10" width="8" height="24" rx="3" fill={id === 'ro_system' ? '#5a8ab0' : '#c8ccd0'} />)}</>);
     case 'greywater': return g(<><path d="M8 14 h16 v12 h12" fill="none" stroke="#7a8a6a" strokeWidth="4" /><ellipse cx="34" cy="32" rx="7" ry="3" fill="#5a7a3a" /></>);
     case 'plate_carrier': return g(<path d="M12 8 h20 v6 l4 4 v18 h-28 v-18 l4 -4 z" fill="#4a5a3a" stroke="#2a3020" />);
