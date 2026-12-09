@@ -100,7 +100,7 @@ try {
 
   // ── what the preset leaves out, through the same actions ──
   const extra = await page.evaluate(async () => {
-    const cb = window.__cb, G = cb.game, tool = cb.tool, out = [];
+    const cb = window.__cb, G = cb.game, tool = cb.tool, fence = cb.fence, out = [];
     const gs = () => G.getState().game;
     const finish = () => G.setState(s => { const g = structuredClone(s.game); for (const r of g.perimeter) { r.done = r.hours; r.supplied = true; r.finishedAt = 0; } for (const st of g.structures) { st.stage = 99; st.done = 0; st.supplied = true; st.finishedAt = 0; st.permit = 'ok'; } g.utilities.lit = ['x']; g.money += 500000; for (const k of Object.keys(g.stock)) g.stock[k] = Math.max(g.stock[k], 400); return { game: g }; });
     const ok = (step, good, note) => out.push({ step, ok: good, note });
@@ -119,15 +119,16 @@ try {
       const cx = ring.pts.reduce((a, p) => a + p[0], 0) / ring.pts.length, cz = ring.pts.reduce((a, p) => a + p[1], 0) / ring.pts.length;
       let ox = garage.x - cx, oz = garage.z - cz; const ol = Math.hypot(ox, oz); ox /= ol; oz /= ol;
       const px = -oz, pz = ox;
-      const draw = (kind, pts) => { const n = gs().perimeter.length; fence.setKind(kind); for (const p of pts) fence.addPoint(p[0], p[1]); fence.finish(); fence.setKind(null); return gs().perimeter.length > n ? gs().perimeter.at(-1).id : (G.getState().toolProblem ?? 'nothing laid'); };
+      const draw = (kind, pts) => { try { return draw0(kind, pts); } catch (e) { return 'ERR ' + e.stack.split('\n').slice(0, 4).join(' | '); } };
+      const draw0 = (kind, pts) => { const n = gs().perimeter.length; fence.setKind(kind); for (const p of pts) fence.addPoint(p[0], p[1]); fence.finish(); fence.setKind(null); return gs().perimeter.length > n ? gs().perimeter.at(-1).id : (G.getState().toolProblem ?? 'nothing laid'); };
       let done = false;
       for (const d of [8, 9.5, 11, 12.5, 7]) {
         const mc = [garage.x + ox * d, garage.z + oz * d];
         const mid = draw('moat', [[mc[0] + px * 9, mc[1] + pz * 9], [mc[0] - px * 9, mc[1] - pz * 9]]);
-        if (!mid.startsWith('r') && !mid.startsWith('p')) { out.push({ step: `Moat at ${d}`, ok: false, note: String(mid) }); continue; }
+        if (!/^[a-z]+\d+$/.test(mid)) { out.push({ step: `Moat at ${d}`, ok: false, note: String(mid) }); continue; }
         ok(`Moat ${d} units out from the gate`, true);
         const br = draw('covered_bridge', [[mc[0] - ox * 2.2, mc[1] - oz * 2.2], [mc[0] + ox * 2.2, mc[1] + oz * 2.2]]);
-        ok('Covered bridge over the moat', br.startsWith('r') || br.startsWith('p'), String(br));
+        ok('Covered bridge over the moat', /^[a-z]+\d+$/.test(br), String(br));
         done = true; break;
       }
       if (!done) ok('Moat', false, 'every try refused');
