@@ -37,6 +37,7 @@ import type { GameState } from './state';
 import { mulberry32 } from './rng';
 import { creekNow, hasSpringBox, landDepthOn } from './landGives';
 import { gallonsText } from './units';
+import { isAuto, riskLeft } from './waterTreat';
 
 export const JUG_L = 19;
 export const TOTE_L = 1000;
@@ -102,7 +103,10 @@ export function waterDay(s: GameState): string[] {
   // hauling with a trailer is one trip a day, not buckets all day
   if (u.hauling && s.stock.water_trailer >= 1) u.haulFar = false;
   // untreated creek water: a filter, or boil it (firewood), or take the chance
-  if (u.hauling) {
+  if (u.hauling && !isAuto(s)) {
+    // the new rule: sim/purify.ts treated the water this morning; what it did not take out is the chance left
+    for (const ps of living) if (r() < 0.006 * eventK(s.disaster) * riskLeft(s)) { ps.needs.hurt.push({ what: 'giardia (bad water)', sev: 25 }); out.push('Someone is sick from the creek water. Boil it, filter it or bleach it.'); break; }
+  } else if (u.hauling) {
     if (treated(s)) { /* the filtration shed's sediment, carbon and UV take care of it */ }
     else if (s.stock.water_filter >= 0.01) s.stock.water_filter = Math.max(0, s.stock.water_filter - 0.0008 * living.length);
     else if (s.stock.firewood >= 0.05) s.stock.firewood -= 0.05;

@@ -55,7 +55,7 @@ export const RULES: Partial<Record<MaterialId, Rule>> = {
   // the house, water and power
   drilling: single(2, { installed: ['well_drilled', 'well_hand'] }),
   septic_tank: single(3, { installed: ['septic'] }),
-  water_filter: single(1), ro_system: single(3), softener: single(3, { alt: 'only for hard water' }), greywater: single(3), water_trailer: single(3),
+  water_filter: single(1), water_bleach: single(2, { alt: 'a back-up way to treat water' }), ro_system: single(3), softener: single(3, { alt: 'only for hard water' }), greywater: single(3), water_trailer: single(3),
   water_jugs: stack(1, { person: 3, fixed: true }),
   generator: single(2, { installed: ['generator_shed'] }), inverter: single(3),
   hydro_set: single(3, { alt: ALT_SITE, installed: ['micro_hydro'] }), penstock: single(3, { alt: ALT_SITE }),

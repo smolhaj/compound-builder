@@ -13,7 +13,7 @@ export type MaterialId = 'lumber' | 'logs' | 'firewood' | 'fieldstone' | 'concre
   | 'lead_sheet' | 'faraday_mesh' | 'blast_valve' | 'filter_set'
   | 'fresh' | 'frozen' | 'canned' | 'staples' | 'meds' | 'seed' | 'lids' | 'plow' | 'stabilizer' | 'traps' | 'hygiene' | 'gun_safe' | 'gun_cleaning' | 'fishing_gear' | 'snares' | 'smoker' | 'goat' | 'pig' | 'steer' | 'rabbit' | 'hay' | 'feed' | 'water_jugs' | 'ibc_tote' | 'water_trailer' | 'water_filter' | 'ro_system' | 'softener' | 'greywater' | 'hand_pump' | 'potassium_iodide' | 'geiger_counter'
   | 'plate_carrier' | 'ifak' | 'nvg' | 'thermal' | 'radios' | 'cameras' | 'thermal_cam' | 'driveway_alarm' | 'floodlights' | 'blackout_curtains' | 'wall_insulation' | 'gen_baffles' | 'gen_vault' | 'tripwire' | 'dog' | 'puppy' | 'kibble' | 'dogbed' | 'doghouse' | 'steel_door' | 'window_bars' | 'sandbags' | 'safe_room' | 'sw_radio' | 'ham_rig' | 'helmet' | 'soft_armor'
-  | 'modular_unit'
+  | 'modular_unit' | 'water_bleach'
   | 'grenades' | 'rpg_launcher' | 'rpg_rounds' | 'suppressor'
   | 'mines' | 'greenhouse_kit' | 'fruit_trees' | 'ground_sensor' | 'passage_hatch' | 'vehicle_parts'
   | 'bugout_bag' | 'bugout_cache' | 'security_door' | 'window_shutters' | 'ballistic_panels' | 'safe_room_hardened'
@@ -207,6 +207,7 @@ export const MATERIALS: Record<MaterialId, MaterialDef> = {
   ibc_tote: { id: 'ibc_tote', name: '264 gal water tote (IBC)', unit: '264 gal food-grade tote on a pallet: more storage', price: 180 },
   water_trailer: { id: 'water_trailer', name: 'Water trailer', unit: 'a 264 gal tank on a utility trailer: haul from the standpipe or the creek', price: 2800 },
   water_filter: { id: 'water_filter', name: 'Gravity water filter', unit: 'ceramic gravity filter, about a year of cartridges for a family', price: 350 },
+  water_bleach: { id: 'water_bleach', name: 'Unscented bleach', unit: 'a gallon of plain 6 % bleach: eight drops a gallon treats about 9,000 gal of drinking water (not scented, not "splashless")', price: 5 },
   ro_system: { id: 'ro_system', name: 'Reverse osmosis', unit: 'under-sink reverse osmosis for drinking water (takes out arsenic)', price: 1200 },
   softener: { id: 'softener', name: 'Water softener', unit: 'for hard water: saves the pump and the pipes', price: 900 },
   hand_pump: { id: 'hand_pump', name: 'Deep-well hand pump', unit: 'a Simple Pump-style hand pump fitted down the drilled well\'s casing beside the electric pump: water with no power, by hand, from as deep as 330 ft', price: 2200 },

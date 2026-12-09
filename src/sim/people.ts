@@ -12,6 +12,7 @@ import type { Battle } from './battleTypes';
 import { afterFight, mindDay } from './mind';
 import { practice, skillsDay } from './skills';
 import { coursesDay } from './courses';
+import { tradesDay } from './schooling';
 import { bondsAfterFight, bondsDay } from './bonds';
 import { governanceDay } from './governance';
 import { hearthDay } from './hearth';
@@ -22,7 +23,7 @@ export { shock } from './mind';
 
 /** Once a day, at midnight after eating: the mind (strain, grief, breakdowns), then practice and rust. Returns log lines. */
 export function peopleDay(s: GameState): string[] {
-  return [...mindDay(s), ...skillsDay(s), ...coursesDay(s), ...bondsDay(s), ...hearthDay(s), ...governanceDay(s)];
+  return [...mindDay(s), ...skillsDay(s), ...tradesDay(s), ...coursesDay(s), ...bondsDay(s), ...hearthDay(s), ...governanceDay(s)];
 }
 
 /** After a fight (battle.ts, rescue.ts): the mind's toll, and shooting practice for those who fired. */

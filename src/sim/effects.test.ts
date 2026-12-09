@@ -63,6 +63,7 @@ describe('all sixteen disasters', () => {
       const a = at(run('wildfire', undefined, seed), 0.1), b = at(run('wildfire', undefined, seed), 0.1);
       built(a, 'c', 'timber_cabin'); built(b, 'c', 'timber_cabin');
       a.disaster.fuel = { c: 14 }; b.disaster.fuel = { c: 0 };
+      for (const g of [a, b]) g.clock.t = g.disaster.hitAt + 7;   // (Standard resolves the front when the stand is taken or on day 6: sim/fireResponse.ts)
       effectsDay(a); effectsDay(b);
       if (a.structures[0].finishedAt === null) thick++;
       if (b.structures[0].finishedAt === null) clear++;
@@ -101,6 +102,7 @@ describe('round 4: a wildfire doesn\'t take the bore', () => {
       const g = at(run('wildfire', undefined, seed), 0.1);
       const w = built(g, 'w', 'well_drilled');
       g.disaster.fuel = { w: 14 };
+      g.clock.t = g.disaster.hitAt + 7;
       const pumps = g.stock.pump, hw = g.stock.hardware;
       const lines = effectsDay(g);
       if (w.finishedAt !== null) continue;
