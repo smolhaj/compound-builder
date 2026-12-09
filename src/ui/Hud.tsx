@@ -189,11 +189,12 @@ function SightHint() {
 
 /** What the terrain colors mean (the Sun overlay was an unlabeled wash from above): one line, always on screen while a terrain overlay is up. Sun, shade, water and the rest need no click. */
 export function TerrainLegendChip() {
-  const mode = useWorldStore(s => s.terrainMode), viewOpen = useWorldStore(s => s.viewOpen), bottom = useHintBottom(24);
+  const mode = useWorldStore(s => s.terrainMode), viewOpen = useWorldStore(s => s.viewOpen), fireNote = useWorldStore(s => s.fireNote), bottom = useHintBottom(24);
   useWorldStore(s => s.palette);   // (the legend words follow the palette)
   if (mode === 'off' || viewOpen) return null;   // the View box prints the same line under its Terrain buttons, and the chip sat on top of it
   return <div data-testid="terrain-legend" style={{ position: 'fixed', left: '50%', bottom, transform: 'translateX(-50%)', maxWidth: 'min(640px, calc(100vw - 32px))', color: '#f2ecd8', background: 'rgba(20,22,18,0.86)', border: '1px solid rgba(240,230,190,0.3)', borderRadius: 6, padding: '4px 12px', fontSize: 12, textAlign: 'center', pointerEvents: 'none', zIndex: 20 }}>
     <b>{TERRAIN_LEGEND[mode].label}:</b> {terrainLegendText(mode)}
+    {mode === 'hazard' && fireNote && <div data-testid="hazard-note" style={{ marginTop: 4, color: '#ffd9a0' }}>{fireNote}</div>}
   </div>;
 }
 

@@ -55,8 +55,8 @@ await page.evaluate(async () => {
   const th = await import('/src/sim/terrainHazards.ts'), eng = await import('/src/sim/economy.ts');
   const lines = [];
   const t0 = g.clock.t;
-  for (let d = 0; d < 4000 && !lines.some(l => /slid and took/.test(l)); d++) { g.clock.t += 1; for (const l of th.hazardDay(g)) { lines.push(l); eng.log(g, l); } }
-  window.__hz = { lines, days: g.clock.t - t0, stage: st.stage };
+  for (let d = 0; d < 800 && !lines.some(l => /slid and took/.test(l)); d++) { g.clock.t += 1; g.hazards = g.hazards ?? { works: [], pending: [], last: {} }; g.hazards.last = {}; g.hazards.pending = [{ kind: 'slump', at: Math.floor(g.clock.t) }]; for (const l of th.hazardDay(g)) { lines.push(l); eng.log(g, l); } }
+  window.__hz = { lines: lines.slice(-2), days: g.clock.t - t0, stage: st.stage };
   g.clock.t = t0 + 1;   // keep the date near the start; only the damage and the log stay
   cb.game.setState({ game: g });
 });

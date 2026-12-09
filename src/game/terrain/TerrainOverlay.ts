@@ -151,7 +151,7 @@ export class TerrainOverlay {
         if (gi < 0 || gj < 0 || gi >= hg.nx || gj >= hg.nz) return [0, 0, 0, 0];
         const p = hg.worst[gj * hg.nx + gi];
         if (p < 0.03) return [0, 0, 0, 0];
-        return p >= 0.07 ? [0.9, 0.2, 0.12, Math.min(0.55, 0.3 + (p - 0.07) * 2)] : [0.96, 0.66, 0.12, 0.2 + (p - 0.03) * 4];
+        return p >= 0.07 ? [0.92, 0.16, 0.1, Math.min(0.68, 0.5 + (p - 0.07) * 2)] : [1, 0.55, 0.05, 0.36 + (p - 0.03) * 4];
       }
       case 'sun': {
         // a few clear bands, not a gradient of speckle: the aspect is quantized to five steps (cool slate through a neutral gap to warm

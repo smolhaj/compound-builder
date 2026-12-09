@@ -269,7 +269,7 @@ const LABEL = (k: string) => k.replace(/_/g, ' ');
 /** One plain line for a risk. */
 export function riskLine(r: HazardRisk, building?: string): string {
   const who = building ? ` for the ${LABEL(building)}` : '';
-  const cut = r.pYear < r.pBare * 0.999 ? ` With the work done it is ${oddsText(r.pYear)}.` : '';
+  const cut = r.pYear < r.pBare * 0.999 ? ` With the walls, drains and work it has, it is ${oddsText(r.pYear)}.` : '';
   const fix = r.fix && r.pYear >= r.pBare * 0.999 ? ` ${r.fix[0].toUpperCase()}${r.fix.slice(1)} (about $${WORKS[r.kind].usd.toLocaleString('en-US')} for a house; $${Math.round(WORKS[r.kind].usd / 2).toLocaleString('en-US')} for a shed).` : '';
   return `${HAZARD_NAME[r.kind]} risk${who}: ${r.band}, ${oddsText(r.pBare)}. ${r.why[0].toUpperCase()}${r.why.slice(1)}.${cut}${fix}`;
 }
