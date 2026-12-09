@@ -751,6 +751,11 @@ The lot you are offered has a shape: <!-- gen:lots -->
 | Lakeshore bluff | A flat upland ending in a steep bluff over a lake: water and a view, and a drop to keep children from. | Mountain West, Appalachia, Pacific Northwest, North Woods |
 | Island | An island or peninsula in a lake, reached by a causeway: one way on, one way out. | Mountain West, Pacific Northwest, North Woods |
 | Plateau & valley | A sheer plateau wall to the north and a flat, open valley floor in front of it: the sheltered place to build, backed by rock and out of the north wind. | Mountain West, Appalachia, Pacific Northwest |
+| Canyon mouth | Where a creek leaves its canyon: rock walls on three sides, a flat bench above the creek at the mouth, and open land running out to the road. | Mountain West, Appalachia, Pacific Northwest |
+| Alpine bowl | A high horseshoe bowl under a rock headwall with a small tarn on its floor, open on the road side: cold, snowy, sheltered from the north and west. | Mountain West, Pacific Northwest |
+| River bend meadow | A broad meadow on a terrace inside a bend of a river, a steep bluff behind it on the north and the flood plain below: rich bottom land, and the water close. | Mountain West, Appalachia, Pacific Northwest |
+| Lake cove | A sheltered cove of a lake: a gently shelving beach and meadow between two rocky headlands, the water to the west and the road to the east. | Mountain West, Appalachia, Pacific Northwest, North Woods |
+| Forest clearing | An open glade ringed by dense forest, a small creek crossing it: sheltered from the wind, short sightlines, strong lumber, and little ground for a field. | Appalachia, Pacific Northwest, North Woods |
 
 One ridge or valley bench in six, and one dry hillside in eight, has a rock scarp to the north over a level shelf: the compound sits at its foot.
 <!-- /gen:lots -->.
