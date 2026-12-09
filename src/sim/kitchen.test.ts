@@ -20,7 +20,8 @@ describe('kitchen', () => {
   });
 
   it('a pressure canner takes two cases, and the cook\'s day gates it', () => {
-    const g = home(); g.stock.fresh = 200; g.stock.lids = 24; g.stock.canner = 1;
+  // (these test the canner's throughput and the lid accounting; the Standard jar check, sim/purify.test.ts, is pinned to Cozy here so the exact calories hold)
+    const g = home(); g.disaster.difficulty = 'cozy'; g.stock.fresh = 200; g.stock.lids = 24; g.stock.canner = 1;
     putByDay(g, 8000, 0);
     expect(foodUnits(g, 'home_canned')).toBe(0);
     putByDay(g, 8000, 1);
