@@ -31,7 +31,8 @@ import { PALETTE_IDS, PALETTE_LABEL, PALETTE_TIP, type PaletteId } from './palet
 import { TERRAIN_LEGEND, terrainLegendText, type TerrainMode } from '../game/terrain/TerrainOverlay';
 import { stormOutage } from '../sim/weatherThreats';
 import { fogLineFor } from '../sim/fogFx';
-import { PersonInsight, PersonRow, foldedLine, PeopleSection, MedicalSection, ClassesSection } from './PeoplePanel';
+import { PersonInsight, PersonRow, PeopleSection, MedicalSection, ClassesSection } from './PeoplePanel';
+import { foldedLine } from './foldedLine';
 import { DailySection } from './SchedulePanel';
 import { DAILY_TASK_TEXT } from './dailyText';
 import { HomeLine } from './HomeLine';
