@@ -88,7 +88,7 @@ export function lookOf(s: GameState, st: Structure, rawOpen = openDamage(s)): Da
   if (rec && fire) {
     look.soot = rec.level >= 3 ? 1 : rec.level === 2 ? 0.8 : 0.5;
     look.embers = clamp01(1 - Math.max(0, now - rec.t) / EMBER_DAYS) * (roofOpen ? 1 : 0.4);
-    if (roofOpen || rec.level >= 2) look.burnedRoof = !!roofFix ? roofOpen || age < PATCH_DAYS : false;
+    look.burnedRoof = roofOpen;
     if (roofFix && !roofOpen) look.patchRoof = clamp01(1 - age / PATCH_DAYS);
   } else if (roofFix && rec) {
     if (roofOpen) { const p = progress(roofFix); look.tarp = (roofFix.cond === 'poor' ? 1 : 0.62) * (1 - p * 0.85); look.patchRoof = p; }
