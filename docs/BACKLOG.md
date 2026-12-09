@@ -17,8 +17,14 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [M] Raid cutscene: burial and cleanup shots frame an empty house exterior; check in a real game whether diggers really never reach the grave (director.ts, sim/raidDrama.ts)
 - [M] Raid cutscene: cleanup, questioning, hostage, white-flag and parley scenes were never rendered or checked
 - [S] Raid wide shots: raiders are tiny; one night render showed a strong orange band at 11 PM (possible sky/hour mismatch)
-- [S] Lots: wall decals and soft 'embankment' look on plateau and canyon walls; person too small in harness eye frames
+- [S] Lots: wall decals and soft 'embankment' look on plateau and canyon walls
 - [S] Siting gallery: a few 'ok' ghost frames still read red (mislabeled spots)
+
+- [S] Pale flat road slab with a ragged top edge at eye level (week 1, day 90 playtest frames): not reproduced in roadShots (Low); the pale strip beside a graded road in `mw-switchbacks-eye-frac0.5` is steep graded bank drawn as rock with the 1.3x lift in TerrainRenderer (rockC); needs a frame from the playtest save
+- [S] Grey slab seam where a lot creek leaves the lot edge: not reproduced or fixed (needs a lotcreek frame at the lot edge; src/game/HomesteadWorld.ts _water, parcel creek)
+- [S] Night aerial: the starter house is dark at 9 PM and 2 AM in the siting harness (nobody awake or no power), so only lanterns glow from above; check a real night with a family up
+- [S] Eye-level night frames: a person in dark navy clothes is nearly invisible beside the house (scale reference lost at night)
+- [S] Siting/lot frames drawn before the weather and season settle (about 120 frames) come out hazy cream; the game itself is fine, but any new harness must wait
 
 ## UI and UX
 - [M] Charter step 3 at 1280x800 and 1512x860: 'How it plays' (Surprise, Scenario, Free build) sits under the fold behind the 'Scroll for more' fade; the money box fills the screen. Collapse the money sources or move the mode choice up
@@ -51,4 +57,5 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] About 600 stale claude/* branches; owner deletes (list in the owner's hands)
 
 ## Done
+- Visual fixes 1: cured-lawn summer tan no longer bleaches to cream (seasonShader value cap and colour), siting eye frames put a visible person 3 u from the lens and wait for the weather to settle, aerial night glow at lit buildings and lanterns
 - Laptop-safe defaults, town watch, saves robustness, cutscene dialogue pass, onboarding, Field Guide plain language, interiors, UI polish at laptop sizes, memory diet, disaster visuals 3 and 4, plateau and valley lots

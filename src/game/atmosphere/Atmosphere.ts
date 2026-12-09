@@ -46,6 +46,7 @@ import { openDamage } from '../../sim/raidDamage';
 import { SnowDrifts, type DriftWall } from './snowDrifts';
 import { setBuildingWeather, SNOW_MESH, WINTER } from '../buildkit/buildingDetail';
 import { Overgrowth, type WildArea } from './Overgrowth';
+import { AerialGlow, type GlowSpot } from './AerialGlow';
 import { WallLanterns } from './WallLanterns';
 import { homeSafetyNow } from './OasisState';
 import { regionFor } from '../../sim/climate';
@@ -92,6 +93,8 @@ export interface AtmosFrame {
   battle: boolean;
   /** Vertical field of view of the view camera, degrees (sizes the lantern glow). */
   fov?: number;
+  /** Camera height above the world origin (the aerial night glow fades in with it). */
+  camY?: number;
 }
 
 const LAMP_MAT: Record<LampKind, KitMaterialId> = { off: 'glow_off', oil: 'glow_oil', electric: 'glow_electric', curtained: 'glow_curtain' };
@@ -115,6 +118,8 @@ export class Atmosphere {
   private readonly _drifts: SnowDrifts;
   private readonly _wild: Overgrowth;
   readonly lanterns: WallLanterns;
+  /** Warm pools at lit buildings and lanterns, for the high night camera (AerialGlow). */
+  private readonly _aerial: AerialGlow;
   private readonly _fireFx = new FireFx();
   private readonly _fireBoxes = new Map<string, FireBox>();
   /** Char on a building that has burned this session (0-1, only ever up): soot on its walls and roof. */
@@ -161,6 +166,7 @@ export class Atmosphere {
     this._drifts = new SnowDrifts(host.scene);
     this._wild = new Overgrowth(host.scene);
     this.lanterns = new WallLanterns(host.scene, host.groundAt);
+    this._aerial = new AerialGlow(host.scene);
     this._fireFx.addTo(host.scene);
   }
 
@@ -293,6 +299,13 @@ export class Atmosphere {
     this._flash.update(carriers, f.night, f.time);
     // lanterns on the wall ring and over the gates: lit from dusk, dark under a blackout
     this.lanterns.update([...this._h.runs()].map(x => x.run), f.hour, lightsOut, homeSafetyNow().level, f.time, f.fov ?? 55, f.viewportH);
+    // from above at night: a warm pool at every lit building and lantern (nothing at eye level)
+    if (f.camY !== undefined && f.night > 0.3) {
+      const spots: GlowSpot[] = [];
+      for (const b of built) { const rm = this._room.get(b.id) ?? 0; if (b.finished && !b.under && rm > 0.05) spots.push({ x: b.x, y: this._h.groundAt(b.x, b.z) + 0.3, z: b.z, r: 1.5, k: Math.min(1, 0.4 + rm * 0.6) }); }
+      if (!lightsOut) for (const l of this.lanterns.plan) spots.push({ x: l.x, y: this._h.groundAt(l.x, l.z) + 0.1, z: l.z, r: l.gate ? 0.9 : 0.5, k: l.gate ? 0.9 : 0.6 });
+      this._aerial.update(spots, f.camY, f.night, f.fov ?? 55, f.viewportH);
+    } else this._aerial.update([], 0, 0, 55, f.viewportH);
     // ── the generator ──
     this._syncGenerators(built, game, f, wx, wz);
     // ── aging (a few times a second is plenty: it changes over years) ──
@@ -511,6 +524,7 @@ export class Atmosphere {
     this._drifts.dispose();
     this._wild.dispose();
     this.lanterns.dispose();
+    this._aerial.dispose();
     this._fireFx.dispose();
     if (this._tank) { this._h.scene.remove(this._tank.group); this._tank.dispose(); }
     for (const p of this._pits.values()) releaseBuiltFire(p.fx);
