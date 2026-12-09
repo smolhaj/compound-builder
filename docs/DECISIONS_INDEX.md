@@ -118,8 +118,8 @@ First row that names each save version (a row may bump several). Current value: 
 - v136: 2026-12-05, Delivery trips ([row](DECISIONS.md#L636))
 - v137: 2026-12-07, Crew-size ceiling against the household, first two years, Standard only ([row](DECISIONS.md#L646))
 - v138: 2026-12-07, Food and water depth ([row](DECISIONS.md#L655))
-- v145: 2026-12-08, Wild food and water by biome ([row](DECISIONS.md#L676))
 - v146: 2026-12-07, Skills depth: school record, apprenticeships, self-taught ceiling (Standard only; save v146, optional learn... ([row](DECISIONS.md#L679))
+- v147: 2026-12-08, Wild food and water by biome ([row](DECISIONS.md#L676))
 
 ## By date
 
@@ -933,7 +933,7 @@ First row that names each save version (a row may bump several). Current value: 
 - Disaster depth ([row](DECISIONS.md#L673))
 - Disaster depth part 2 ([row](DECISIONS.md#L674))
 - Disaster visuals 3 follow-up ([row](DECISIONS.md#L675))
-- Wild food and water by biome (save v145) ([row](DECISIONS.md#L676))
+- Wild food and water by biome (save v147) ([row](DECISIONS.md#L676))
 - Disaster visuals 4 ([row](DECISIONS.md#L677))
 - Recursive improvement rule ([row](DECISIONS.md#L678))
 
