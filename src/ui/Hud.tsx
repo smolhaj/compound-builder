@@ -32,6 +32,7 @@ import { TERRAIN_LEGEND, terrainLegendText, type TerrainMode } from '../game/ter
 import { stormOutage } from '../sim/weatherThreats';
 import { fogLineFor } from '../sim/fogFx';
 import { PersonInsight, PersonRow, PeopleSection, MedicalSection, ClassesSection } from './PeoplePanel';
+import { foldedLine } from './foldedLine';
 import { DailySection } from './SchedulePanel';
 import { DAILY_TASK_TEXT } from './dailyText';
 import { HomeLine } from './HomeLine';
@@ -226,7 +227,7 @@ function FreeBuild() {
   const [variant, setVariant] = useState('');   // '' = random, as before
   const choices = useMemo(() => triggerChoices(), []);
   const variants = choices.find(c => c.kind === kind)?.variants ?? [];
-  return <Section title="Free build">
+  return <Section title="Start a disaster">
     <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'center' }}>
       <select value={kind} onChange={e => { setKind(e.target.value as DisasterKind); setVariant(''); }}>
         {choices.map(c => <option key={c.kind} value={c.kind}>{c.name}</option>)}
@@ -360,6 +361,7 @@ export function Hud() {
     {!g.tool && g.stakedNote && <div style={A ? { paddingTop: 4 } : { borderTop: `1px solid ${LINE}`, marginTop: 6, paddingTop: 6 }}><Note tone="good">{g.stakedNote}</Note></div>}
     {g.tool && <div style={A ? { paddingTop: 4 } : { borderTop: `1px solid ${LINE}`, marginTop: 6, paddingTop: 6 }}>
       <Note tone={g.toolProblem ? 'warn' : undefined}>{toolText}</Note>
+      {!g.toolProblem && g.toolGround && <Note tone={g.toolGround.kind === 'good' ? 'good' : undefined}>{g.toolGround.text}</Note>}
     </div>}
   </>;
 
@@ -450,7 +452,7 @@ export function Hud() {
               const activity = n?.taken ? 'Taken' : n?.left ? 'Left' : n?.died != null ? 'Died' : isAbsent(game, p.id) ? WHERE_TEXT[whereIs(game, p.id) as 'work'] : TASK_TEXT[st?.task ?? 'idle'];
               const alive = !!n && n.died == null;
               const name = <>{fullName(p)}, {p.age}</>;
-              return <PersonRow key={p.id} p={p} name={name} activity={activity} health={alive ? n!.health : undefined} morale={alive ? n!.morale : undefined} stress={alive ? game.mind?.psyche[p.id]?.stress ?? 0 : undefined} note={notes}>
+              return <PersonRow key={p.id} p={p} name={name} activity={activity} health={alive ? n!.health : undefined} morale={alive ? n!.morale : undefined} stress={alive ? game.mind?.psyche[p.id]?.stress ?? 0 : undefined} note={notes} line={alive ? foldedLine(game, p, notes) : undefined}>
                 <div style={{ color: DIM, fontSize: 12, marginTop: 2 }}>{[p.rel ? kinTitle(p, game.people) : '', p.origin ? originLabel(game, p) : '', backgroundOf(p) ? BACKGROUND_NAME[backgroundOf(p)!] : ''].filter(Boolean).join(' · ')}</div>
                 {n && n.died == null && <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 4, fontSize: 12 }}>
                   <span style={{ color: DIM, width: 34 }}>health</span>{bar(n.health, n.health > 60 ? '#9cc070' : n.health > 30 ? '#e0b050' : '#e06a50', `Health ${Math.round(n.health)}`)}
@@ -691,7 +693,7 @@ export function Hud() {
                 </div>}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginTop: 3 }}>
                   <span style={{ color: DIM }}>Insurance: {game.paper.insured ? (premium(game) ? `${usd(premium(game))}/yr` : 'nothing to insure yet') : <span style={{ color: TONE.warn }}>none</span>}</span>
-                  <button style={btn()} title={game.paper.insured ? 'Save the premium; a fire or a collapsed roof comes out of your pocket' : 'Buildings lost to fire or ash are paid out while the banks work'} onClick={() => g.setPaper('insured', !game.paper.insured)}>{game.paper.insured ? 'Drop' : 'Insure'}</button>
+                  {premium(game) > 0 && <button style={btn()} title={game.paper.insured ? 'Save the premium; a fire or a collapsed roof comes out of your pocket' : 'Buildings lost to fire or ash are paid out while the banks work'} onClick={() => g.setPaper('insured', !game.paper.insured)}>{game.paper.insured ? 'Drop' : 'Insure'}</button>}
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginTop: 3 }}>
                   <span style={{ color: DIM }}>Permits: {game.paper.permits ? 'pulled for new builds' : <span style={{ color: TONE.warn }}>building without</span>}</span>
@@ -749,7 +751,7 @@ export function Hud() {
             <Page id="world"><TakenSection /></Page>
             <Page id="world"><ScavengeSection /></Page>
             {A ? <Page id="world"><RadioLink /></Page> : <RumorsSection />}
-            <Page id="world">{unscripted(game.disaster.mode) && !game.disaster.kind && <FreeBuild />}</Page>
+            <Page id="world">{unscripted(game.disaster.mode) && !game.disaster.kind && <Group id="sandbox-trigger" title="Sandbox tools" extra="trigger a disaster" defaultOpen={false}><FreeBuild /></Group>}</Page>
             <Page id="world">
             {!(game.disaster.phase === 'warning' || (game.disaster.kind && game.clock.t >= game.disaster.warnAt)) && !(unscripted(game.disaster.mode) && !game.disaster.kind) && <Hint more="Watch the news ticker, the prices and the neighbors: the warning signs show there first.">All quiet.</Hint>}
             {(game.disaster.phase === 'warning' || (game.disaster.kind && game.clock.t >= game.disaster.warnAt)) && (

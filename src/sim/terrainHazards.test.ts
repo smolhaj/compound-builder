@@ -5,6 +5,7 @@ import { LOT_KINDS, type LotKind } from './lots';
 import type { RegionId } from './regions';
 import { HAZARD_KINDS, WORKS, bandOf, buyWork, groundFor, hazardDay, hazardFacts, hazardGrid, hazardLines, hazardOverlayNote, placementRiskLine, risksAt, structureRisks, toggleRider, workPrice, EVENTS } from './terrainHazards';
 import { step } from './engine';
+import { LOT_K } from './terrainHazardRisk';
 
 const siteOf = (kind: LotKind, region: RegionId = 'mountain_west', seed = 3, cut = false) => makeLotSite({ region, kind, seed, relief: 8, acres: 40, elevM: 2300, cutbank: cut });
 const add = (g: GameState, kind: string, x: number, z: number): Structure => {
@@ -26,6 +27,24 @@ describe('terrain hazards: the numbers', () => {
       expect(a).toEqual(b);
       for (const r of a) { expect(Number.isFinite(r.pYear)).toBe(true); expect(r.pYear).toBeLessThanOrEqual(r.pBare + 1e-9); expect(r.pYear).toBeLessThan(0.5); }
     }
+  });
+  it('every lot kind named in the hazard tables is a real lot kind, and the newer kinds get hazard rows', () => {
+    const names = new Set<string>(LOT_KINDS);
+    for (const tbl of Object.values(LOT_K)) for (const k of Object.keys(tbl!)) expect(names.has(k), k).toBe(true);
+    for (const k of ['canyon_mouth', 'alpine_bowl', 'river_bend', 'lake_cove'] as LotKind[]) expect(names.has(k)).toBe(true);
+    const flood = (kind: LotKind) => groundFor(siteOf(kind, 'mountain_west', 5));
+    expect(LOT_K.canyon_flood!.canyon_mouth).toBeGreaterThan(LOT_K.canyon_flood!.bench!);
+    expect(LOT_K.ice_jam!.river_bend).toBeGreaterThan(LOT_K.ice_jam!.bench!);
+    for (const k of ['canyon_mouth', 'alpine_bowl', 'river_bend', 'lake_cove'] as LotKind[]) {
+      const g = flood(k);
+      let any = false;
+      for (let x = 4; x < 66 && !any; x += 4) for (let z = 4; z < 66 && !any; z += 4) any = risksAt(g, x, z, 'cottage').length > 0;
+      expect(any, k).toBe(true);
+    }
+    const cg = flood('canyon_mouth');
+    let cf = false;
+    for (let x = 4; x < 66 && !cf; x += 4) for (let z = 4; z < 66 && !cf; z += 4) cf = risksAt(cg, x, z, 'cottage').some(r => r.kind === 'canyon_flood');
+    expect(cf).toBe(true);
   });
   it('mitigation cuts the risk it names and no other', () => {
     const g = groundFor(siteOf('hillside', 'pnw', 4));

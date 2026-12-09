@@ -8,6 +8,7 @@
 import { routeProblem } from '../sim/terrainFx';
 import { domeRouteProblem } from '../sim/dome/crossing';
 import { ownsAt } from '../sim/land';
+import { gullyNote } from '../sim/siting';
 import * as THREE from 'three';
 import type { HomesteadWorld } from './HomesteadWorld';
 import { PARCEL_SIZE } from './parcel/parcelTerrain';
@@ -210,7 +211,10 @@ export class PerimeterTool {
     const e = pts[pts.length - 1] as Pt | undefined;
     const hide = !tunnelWhy && this._kind === 'escape_tunnel' && this._pts.length > 0 && e
       ? (this._world.tunnelExitWoods(e[0], e[1]) >= 0.3 ? ' · exit hidden under leaf litter in the trees' : ' · exit in the open: hidden under turf (the trees hide it better)') : '';
-    useGameStore.getState().setToolProblem(txt + hide);
+    // a wall or fence run (not a span, bore, bridge or channel) that crosses a gully deeper than 12 ft: its posts would hang over it
+    const pd = PERIMETER[this._kind];
+    const gully = !tunnelWhy && pts.length >= 2 && pd.blocks.people >= 0.5 && !pd.span && !pd.bore && !pd.bridge && !pd.walkway ? gullyNote((x, z) => this._world.groundAt(x, z), pts as Pt[]) : null;
+    useGameStore.getState().setToolProblem(txt + hide + (gully ? ` · ${gully}` : ''));
   }
 
   dispose(): void {
