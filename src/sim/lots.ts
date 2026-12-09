@@ -24,13 +24,13 @@ import { createNoise2D } from 'simplex-noise';
 import { mulberry32 } from './rng';
 import type { Rect } from './land';
 
-export type LotKind = 'ridge' | 'hillside' | 'bench' | 'gorge' | 'mesa' | 'saddle' | 'bluff' | 'island' | 'plateau' | 'canyon_mouth' | 'alpine_bowl' | 'river_bend' | 'lake_cove';
-export const LOT_KINDS: readonly LotKind[] = ['ridge', 'hillside', 'bench', 'gorge', 'mesa', 'saddle', 'bluff', 'island', 'plateau', 'canyon_mouth', 'alpine_bowl', 'river_bend', 'lake_cove'];
+export type LotKind = 'ridge' | 'hillside' | 'bench' | 'gorge' | 'mesa' | 'saddle' | 'bluff' | 'island' | 'plateau' | 'canyon_mouth' | 'alpine_bowl' | 'river_bend' | 'lake_cove' | 'forest_clearing';
+export const LOT_KINDS: readonly LotKind[] = ['ridge', 'hillside', 'bench', 'gorge', 'mesa', 'saddle', 'bluff', 'island', 'plateau', 'canyon_mouth', 'alpine_bowl', 'river_bend', 'lake_cove', 'forest_clearing'];
 
 export const LOT_NAME: Record<LotKind, string> = {
   ridge: 'Ridge-top knoll', hillside: 'Hillside', bench: 'Valley bench', gorge: 'Gorge & creek bed',
   mesa: 'Mesa', saddle: 'Saddle & pass', bluff: 'Lakeshore bluff', island: 'Island',
-  plateau: 'Plateau & valley', canyon_mouth: 'Canyon mouth', alpine_bowl: 'Alpine bowl', river_bend: 'River bend meadow', lake_cove: 'Lake cove',
+  plateau: 'Plateau & valley', canyon_mouth: 'Canyon mouth', alpine_bowl: 'Alpine bowl', river_bend: 'River bend meadow', lake_cove: 'Lake cove', forest_clearing: 'Forest clearing',
 };
 
 /** One line for the listing card and the Field Guide: what the ground is like and where a compound goes on it. */
@@ -47,6 +47,7 @@ export const LOT_BLURB: Record<LotKind, string> = {
   alpine_bowl: 'A high horseshoe bowl under a rock headwall with a small tarn on its floor, open on the road side: cold, snowy, sheltered from the north and west.',
   river_bend: 'A broad meadow on a terrace inside a bend of a river, a steep bluff behind it on the north and the flood plain below: rich bottom land, and the water close.',
   lake_cove: 'A sheltered cove of a lake: a gently shelving beach and meadow between two rocky headlands, the water to the west and the road to the east.',
+  forest_clearing: 'An open glade ringed by dense forest, a small creek crossing it: sheltered from the wind, short sightlines, strong lumber, and little ground for a field.',
   plateau: 'A sheer plateau wall to the north and a flat, open valley floor in front of it: the sheltered place to build, backed by rock and out of the north wind.',
 };
 
@@ -85,6 +86,8 @@ export interface LotField {
   campAt: [number, number] | null;
   /** A spring on the ground (the saddle). */
   spring: [number, number] | null;
+  /** 0-1: how open the ground is where the forest ring stops (the forest clearing: 1 in the glade, 0 under the trees); null: the region's own cover. */
+  open: ((x: number, z: number) => number) | null;
   /** 0-1: how much of this ground is bare rock (cliffs, outcrops, scree) before slope is considered. */
   rock(x: number, z: number): number;
   /** Which way the main fall faces, radians (0 = east, π/2 = south). */
@@ -129,7 +132,7 @@ export function lotField(spec: LotSpec, rect: Rect): LotField {
   const n = (x: number, z: number, s: number, o = 0) => noise(x * s + o, z * s - o);
   const w = rect.x1 - rect.x0, hz = rect.z1 - rect.z0, cx = (rect.x0 + rect.x1) / 2, cz = (rect.z0 + rect.z1) / 2;
   const L = Math.min(w, hz), R = spec.relief, flip = spec.flip;
-  const out: LotField = { spec, rect, h: () => 0, creek: null, lake: null, causeway: null, homeSpot: null, campAt: null, spring: null, rock: () => 0, fall: 0 };
+  const out: LotField = { spec, rect, h: () => 0, creek: null, lake: null, causeway: null, homeSpot: null, campAt: null, spring: null, open: null, rock: () => 0, fall: 0 };
   let raw: (x: number, z: number) => number = () => 0;
   let rock: (x: number, z: number) => number = () => 0;
   /** A north scarp on a ridge or a bench: `aOf` runs along the face, `pOf` across it (growing to the south, downhill), `pt` is the inverse, `pc` the face line. */
@@ -347,7 +350,7 @@ export function lotField(spec: LotSpec, rect: Rect): LotField {
       // north (the face looks south: sun on the floor, the north wind turned away).
       const T = clamp(R * 0.72, 2.8, 7.5), zw0 = rect.z0 + (0.2 + 0.1 * r1) * hz, bayX = cx + (r2 - 0.5) * 0.5 * w, bayD = 1.5 + 2.5 * r3;
       const wing = r4 < 0.5 && w >= 40, xw0 = rect.x0 + (0.1 + 0.08 * r3) * w;
-      const cw = 0.22 * T + 0.5, sw = 0.8 * T + 2, cliffTo = 0.4;
+      const cw = 0.25 * T + 0.6, sw = 0.8 * T + 2, cliffTo = 0.3;   // (a sheer face, then the scree apron at its foot)
       out.fall = 0;
       const wallAt = (x: number, z: number) => zw0 - bayD * Math.exp(-(((x - bayX) / 6) ** 2)) + 1.8 * n(x, 0, 0.05, 3) + 0.7 * n(x, z, 0.2, 5);
       // the camp stands just past the foot of the talus, east of the lot's middle (nearer the road)
@@ -368,7 +371,7 @@ export function lotField(spec: LotSpec, rect: Rect): LotField {
       rock = (x, z) => {
         let sd = z - wallAt(x, z);
         if (wing) sd = Math.min(sd, x - (xw0 + 1.6 * n(z, 0, 0.06, 4) + 0.6 * n(x, z, 0.2, 6)));
-        return sd > -0.5 && sd < cw + sw * 0.4 ? 0.85 : sd > -4 ? 0.2 : 0;
+        return sd > -0.5 && sd < cw + 0.2 ? 0.95 : sd >= cw + 0.2 && sd < cw + sw * 0.7 ? 0.8 : sd > -4 ? 0.2 : 0;
       };
       break;
     }
@@ -450,11 +453,32 @@ export function lotField(spec: LotSpec, rect: Rect): LotField {
       rock = (x, z) => { const e = xs(z) - x, dzc = Math.abs(z - cz); return dzc > 17 && e > -10 ? 0.7 : e > -1 && e < 5 ? 0.15 : 0; };
       break;
     }
+    case 'forest_clearing': {
+      // an open glade in dense forest: a flat meadow floor, a small creek across its south side, and a rim of forested hills all round it (lower toward the road, so
+      // the drive does not climb a hill). The rim shelters the floor from the wind and shortens every sightline; the glade is the only open ground there is.
+      const gcx = cx + 2 + 3 * r1, gcz = cz + (r2 - 0.5) * 0.12 * hz, Rx = 16 + 4 * r3, Rz = Rx * 0.85, Hr = clamp(R * 0.55, 2.4, 4);
+      const A1 = 0.8 + 0.8 * r4, p1 = r1 * 6.28, g = 0.02 + 0.008 * r3;
+      const zc = (x: number) => gcz + 0.42 * Rz + A1 * Math.sin(x / 15 + p1) + 0.5 * n(x, 0, 0.05, 6);
+      const bed = monotoneBed(x => Math.max(0.2, 0.7 - g * (x - 75)));
+      out.creek = { zAt: zc, bedY: bed, halfWidth: 0.4 };
+      out.fall = 0;
+      const dOf = (x: number, z: number) => Math.hypot((x - gcx) / Rx, (z - gcz) / Rz) + 0.07 * n(x, z, 0.09, 2);
+      out.open = (x, z) => 1 - sst(0.88, 1.12, dOf(x, z));
+      out.campAt = [gcx + 3, gcz - 0.55 * Rz];
+      raw = (x, z) => {
+        const ad = Math.abs(z - zc(x)), d = dOf(x, z), east = 1 - 0.8 * sst(48, 64, x);
+        const floor = bed(x) + 0.35 + 0.5 * sst(0.6, 2.6, ad) + 0.02 * R * n(x, z, 0.1, 3) * sst(0.5, 1, d);
+        const rim = Hr * sst(0.9, 1.3, d) * east + 0.045 * Math.min(14, Math.max(0, (d - 1.7) * Rx)) * east + 0.06 * R * n(x, z, 0.08, 5) * sst(1, 2, d) * east;
+        return floor + rim;
+      };
+      rock = (x, z) => 0.12 * sst(1.1, 1.8, dOf(x, z)) * (0.5 + 0.5 * n(x, z, 0.3, 1));
+      break;
+    }
   }
 
   // the north scarp of a ridge or a bench: the ground north of the face line is lifted into a rock face, and the ground below it is cut to a level shelf
   if (scarp) {
-    const sc = scarp, FW = 1.8 + 0.15 * R, SW = 0.16 * L + 2, A0 = -130, NA = 300;
+    const sc = scarp, FW = 1.4 + 0.1 * R, SW = 0.16 * L + 2, A0 = -130, NA = 300;
     const prior = raw, priorRock = rock;
     // the shelf's level along the face: the ground at the shelf's middle, smoothed and never changing faster than 4 percent, so it reads as flat
     const tab: number[] = [];

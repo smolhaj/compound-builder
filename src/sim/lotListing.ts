@@ -64,10 +64,11 @@ const KIND_WATER: Record<LotKind, Array<[Water, number]>> = {
   alpine_bowl: [['lake', 1]],
   river_bend: [['creek', 1]],
   lake_cove: [['lake', 1]],
+  forest_clearing: [['creek', 1]],
 };
 
 /** The kinds that need exactly a forty: a canyon, a bowl, a river's bend and a lake's cove do not fit a small lot, and on an 80 the camp is too far down the drive. */
-const NEEDS_ROOM = new Set<LotKind>(['canyon_mouth', 'alpine_bowl', 'river_bend', 'lake_cove']);
+const NEEDS_ROOM = new Set<LotKind>(['canyon_mouth', 'alpine_bowl', 'river_bend', 'lake_cove', 'forest_clearing']);
 
 interface RegionLots {
   /** Chance a listing in this region is on an archetype (the rest keep the region's ordinary ground). */
@@ -86,9 +87,9 @@ interface RegionLots {
  */
 export const REGION_LOTS: Partial<Record<RegionId, RegionLots>> = {
   mountain_west: { share: 0.9, kinds: { ridge: 1, hillside: 2.2, bench: 1.6, gorge: 1, mesa: 0.8, saddle: 0.8, bluff: 0.7, island: 0.4, plateau: 1.3, canyon_mouth: 0.9, alpine_bowl: 0.6, river_bend: 0.9, lake_cove: 0.5 }, relief: 1, outlier: 0.1 },
-  appalachia: { share: 0.8, kinds: { ridge: 1.5, hillside: 2.5, bench: 1.5, gorge: 1, saddle: 0.7, bluff: 0.3, plateau: 0.8, canyon_mouth: 0.4, river_bend: 0.9, lake_cove: 0.3 }, relief: 0.8, outlier: 0.04 },
-  pnw: { share: 0.55, kinds: { ridge: 1.2, hillside: 2.4, bench: 1.2, gorge: 0.8, saddle: 0.5, bluff: 0.6, island: 0.4, plateau: 0.7, canyon_mouth: 0.5, alpine_bowl: 0.4, river_bend: 0.8, lake_cove: 0.6 }, relief: 0.85, outlier: 0.04 },
-  north_woods: { share: 0.3, kinds: { bluff: 1, island: 1, lake_cove: 0.8 }, relief: 0.4, outlier: 0 },
+  appalachia: { share: 0.8, kinds: { ridge: 1.5, hillside: 2.5, bench: 1.5, gorge: 1, saddle: 0.7, bluff: 0.3, plateau: 0.8, canyon_mouth: 0.4, river_bend: 0.9, lake_cove: 0.3, forest_clearing: 1.1 }, relief: 0.8, outlier: 0.04 },
+  pnw: { share: 0.55, kinds: { ridge: 1.2, hillside: 2.4, bench: 1.2, gorge: 0.8, saddle: 0.5, bluff: 0.6, island: 0.4, plateau: 0.7, canyon_mouth: 0.5, alpine_bowl: 0.4, river_bend: 0.8, lake_cove: 0.6, forest_clearing: 1 }, relief: 0.85, outlier: 0.04 },
+  north_woods: { share: 0.3, kinds: { bluff: 1, island: 1, lake_cove: 0.8, forest_clearing: 1.2 }, relief: 0.4, outlier: 0 },
 };
 
 export const hasLots = (region: RegionId): boolean => !!REGION_LOTS[region];
@@ -150,7 +151,7 @@ export function lotDriveFt(site: Pick<Site, 'lot' | 'home'>): number | null {
   return lot ? Math.max(150, Math.round(lot.stats.accessM * 3.281 / 10) * 10) : null;
 }
 
-export const GW_FACTOR: Record<LotKind, number> = { ridge: 2.0, hillside: 1.3, bench: 0.6, gorge: 0.5, mesa: 2.2, saddle: 1.4, bluff: 0.9, island: 0.3, plateau: 1.5, canyon_mouth: 0.6, alpine_bowl: 0.9, river_bend: 0.5, lake_cove: 0.6 };
+export const GW_FACTOR: Record<LotKind, number> = { ridge: 2.0, hillside: 1.3, bench: 0.6, gorge: 0.5, mesa: 2.2, saddle: 1.4, bluff: 0.9, island: 0.3, plateau: 1.5, canyon_mouth: 0.6, alpine_bowl: 0.9, river_bend: 0.5, lake_cove: 0.6, forest_clearing: 0.7 };
 
 /**
  * What the ground does to the price: flat pads and an easy road raise it, a lake raises it, extreme relief lowers it.
@@ -163,7 +164,7 @@ export function lotPriceFactor(site: Pick<Site, 'lot' | 'home'> & Partial<Pick<S
   let k = 0.55 + 0.55 * Math.min(1, st.padFrac / 0.4);
   const g = st.accessMaxPct;
   k *= g <= 6 ? 1.06 : g <= 10 ? 1 : g <= 16 ? 0.9 : g <= 25 ? 0.78 : 0.6;
-  k *= { ridge: 1.05, hillside: 0.95, bench: 1.1, gorge: 0.85, mesa: 1, saddle: 0.9, bluff: 1.1, island: 1.3, plateau: 1.1, canyon_mouth: 1, alpine_bowl: 0.9, river_bend: 1.1, lake_cove: 1.25 }[spec.kind];
+  k *= { ridge: 1.05, hillside: 0.95, bench: 1.1, gorge: 0.85, mesa: 1, saddle: 0.9, bluff: 1.1, island: 1.3, plateau: 1.1, canyon_mouth: 1, alpine_bowl: 0.9, river_bend: 1.1, lake_cove: 1.25, forest_clearing: 1 }[spec.kind];
   if (spec.outlier) k *= spec.kind === 'mesa' ? 0.5 : 0.7;   // (a butte has no ramp: priced as all but unbuildable)
   // dry heights (no creek, no spring on a ridge, mesa or saddle): the water is a deep well away, and the card says so
   if ((spec.kind === 'ridge' || spec.kind === 'mesa' || spec.kind === 'saddle') && site.creek === false && site.spring === false) k *= 0.9;

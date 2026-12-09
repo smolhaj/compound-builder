@@ -15,8 +15,8 @@ import { terrainSense } from '../game/audit/terrainSense';
 import { mulberry32 } from './rng';
 import type { RegionId } from './regions';
 
-const KINDS: LotKind[] = ['canyon_mouth', 'alpine_bowl', 'river_bend', 'lake_cove'];
-const REGIONS: Record<string, RegionId[]> = { canyon_mouth: ['mountain_west', 'appalachia', 'pnw'], alpine_bowl: ['mountain_west', 'pnw'], river_bend: ['mountain_west', 'appalachia', 'pnw'], lake_cove: ['mountain_west', 'pnw', 'north_woods'] };
+const KINDS: LotKind[] = ['canyon_mouth', 'alpine_bowl', 'river_bend', 'lake_cove', 'forest_clearing'];
+const REGIONS: Record<string, RegionId[]> = { canyon_mouth: ['mountain_west', 'appalachia', 'pnw'], alpine_bowl: ['mountain_west', 'pnw'], river_bend: ['mountain_west', 'appalachia', 'pnw'], lake_cove: ['mountain_west', 'pnw', 'north_woods'], forest_clearing: ['appalachia', 'pnw', 'north_woods'] };
 const spec = (kind: LotKind, seed: number, relief = 8, over: Partial<LotSpec> = {}): LotSpec => ({ kind, seed, relief, outlier: false, elevM: 2000, flip: 1, ...over });
 const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8];
 
@@ -40,8 +40,8 @@ describe('canyon mouth, alpine bowl, river bend, lake cove: the ground', () => {
       const f = lotField(spec(kind, seed, 6 + (seed % 4)), HOME_RECT[40]), st = lotStats(f);
       expect(st.padM2, `${kind} ${seed} pad`).toBeGreaterThan(5000);
       expect(st.padCount, `${kind} ${seed} pads`).toBeLessThanOrEqual(16);
-      expect(st.cliffFrac, `${kind} ${seed} cliff`).toBeGreaterThan(0.004);
-      if (kind === 'canyon_mouth' || kind === 'river_bend') { expect(f.creek, `${kind}`).not.toBeNull(); expect(f.lake).toBeNull(); }
+      if (kind !== 'forest_clearing') expect(st.cliffFrac, `${kind} ${seed} cliff`).toBeGreaterThan(0.004);
+      if (kind === 'canyon_mouth' || kind === 'river_bend' || kind === 'forest_clearing') { expect(f.creek, `${kind}`).not.toBeNull(); expect(f.lake).toBeNull(); }
       else { expect(f.lake?.y).toBe(LAKE_Y); expect(st.waterFrac, `${kind} ${seed} water`).toBeGreaterThan(0.005); }
       // the road at the east edge does not flood
       for (let z = 0; z <= 67; z += 6) expect(f.h(70, z), `${kind} ${seed} road`).toBeGreaterThan(LAKE_Y + 0.1);
@@ -58,6 +58,27 @@ describe('the listings roll, name and describe them', () => {
       for (let i = 0; i < 500; i++) { const roll = rollLot(r, region, 40, 'any', i + 1); if (roll) seen.add(roll.spec.kind); const s = rollLot(r, region, 80, 'any', i + 1); if (s) small.add(s.spec.kind); }
       expect(seen.has(kind as LotKind), `${region} ${kind}`).toBe(true);
       expect(small.has(kind as LotKind), `${region} ${kind} on 80 acres`).toBe(false);
+    }
+  });
+});
+
+describe('forest clearing', () => {
+  it('is an open glade in a ring of forest: open inside, timbered outside, heavy timber on the listing, sheltered rim', () => {
+    for (const seed of SEEDS) {
+      const f = lotField(spec('forest_clearing', seed, 6 + (seed % 4)), HOME_RECT[40]);
+      expect(f.open, 'open').not.toBeNull();
+      const [cxp, czp] = f.campAt!;
+      expect(f.open!(cxp, czp), `${seed} camp is in the glade`).toBeGreaterThan(0.9);
+      expect(f.open!(-40, -20), `${seed} the far corner is forest`).toBeLessThan(0.05);
+      // the rim stands above the glade floor on the north and west
+      expect(f.h(cxp, czp - 24) - f.h(cxp, czp), `${seed} north rim`).toBeGreaterThan(1);
+      expect(f.h(cxp - 26, czp) - f.h(cxp, czp), `${seed} west rim`).toBeGreaterThan(1);
+    }
+    for (const region of ['appalachia', 'pnw', 'north_woods'] as RegionId[]) {
+      const r = mulberry32(5);
+      let seen = 0;
+      for (let i = 0; i < 400; i++) { const roll = rollLot(r, region, 40, 'any', i + 1); if (roll?.spec.kind === 'forest_clearing') seen++; }
+      expect(seen, region).toBeGreaterThan(0);
     }
   });
 });
