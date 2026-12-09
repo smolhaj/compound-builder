@@ -5,6 +5,7 @@
  * field changes (CLAUDE.md rule 5).
  */
 import type { PhotoMeta } from './photos';
+import type { WaterCare } from './waterTreat';
 import { foundLineage, newLineage, type Lineage } from './lineage';
 import type { RadioState } from './radio';
 import { emptyStock, type Stock, type MaterialId } from './materials';
@@ -50,7 +51,7 @@ import type { Courses } from './courses';
 import { starterKit, type ToolKit } from './tools';
 import { richFunds } from './richStart';
 import { applyArchetype, archetypeCash, archetypeFunds } from './archetype';
-export const SAVE_VERSION = 142;
+export const SAVE_VERSION = 148;
 import type { BlackMarket } from './blackMarket';
 import { newRescue, type RescueState } from './rescue';
 import { newBreakins, type Breakins } from './breakins';
@@ -156,6 +157,10 @@ export interface Structure {
   permitAt?: number;
   /** The permit was rushed (sim/shelterBridge.ts): paid through the expedite desk, or the runner was caught and the review started over (optional; save v101). */
   rushed?: 'ok' | 'caught';
+  /** The look of its walls and roof (sim/finishes.ts: a finish is only a look; optional, so no save bump). */
+  finish?: import('./finishes').Finish;
+  /** Furnishing sets the family put into this home (sim/furnishSets.ts; optional, so no save bump). */
+  furnish?: Array<import('./furnishSets').FurnishSet>;
   /** A fire, storm or looters took its roof off after it stood: the guidance suggests re-roofing it until it is finished again (optional, so no save bump). */
   roofLost?: boolean;
   /** The game time the roof came off (sim/roofSafety.ts: the family hires a crew on its own a day after, if nobody has; optional, so no save bump). */
@@ -287,6 +292,8 @@ export interface GameState {
   upkeep: Upkeep;
   /** Severe weather: the storm on or warned of (sim/weatherThreats.ts; lazily set, absent in old saves). */
   weather?: WeatherState;
+  /** Slow ground hazards by region and lot: works bought, warnings pending, the ground rider (sim/terrainHazards.ts; Standard only; absent until needed; save v148). */
+  hazards?: import('./terrainHazards').HazardState;
   /** The dome: lockdown, air filtering, closed ecology and the gauges (sim/dome/live.ts; absent until the player touches it; save v99). */
   /** A rich start (sim/richStart.ts, save v105): sandbox-like, not graded, outside the dynasty score and milestones. Absent: an ordinary start. */
   richStart?: import('./richStart').RichStart;
@@ -327,6 +334,8 @@ export interface GameState {
   livestock?: Livestock;
   /** Heated greenhouses, orchards, ponds and equipment yards (sim/farm.ts; lazily made: `farmOf(s)`). */
   farm?: Farm;
+  /** How the drinking water is treated and what was done today (sim/waterTreat.ts, purify.ts; lazily made, save v138). */
+  waterCare?: WaterCare;
   /** The black market contact, deals and heat (lazily created by sim/blackMarket.ts; optional, no save bump). */
   blackMarket?: BlackMarket;
   /** Peacetime break-ins and their legal aftermath (sim/breakins.ts): the evidence locker, a felony record, the news. Save v34; `??=` for safety. */
@@ -349,6 +358,8 @@ export interface GameState {
   neighborSale?: import('./neighborSale').NeighborSale;
   /** Production chains and standing trade routes (sim/tradeChains.ts). Save v118; made on first use. */
   chains?: import('./tradeChains').ChainsState;
+  /** Price shocks from events, rumors with each source's record, specialist services (sim/tradeShocks.ts, tradeDepth.ts; Standard only; save v138). Absent: none yet. */
+  tradeDepth?: import('./tradeShocks').TradeDepth;
   /** The season's repair parts, hired work and standing tolls (sim/moneySinks.ts; save v113). Absent: nothing billed yet. */
   sinks?: import('./moneySinks').SinksState;
   /** The weight of wealth and the last resorts (sim/lastResort.ts; save v116). Absent: nothing taken or bought. */

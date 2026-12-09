@@ -10,6 +10,7 @@
 import { isFinished } from './construction';
 import type { GameState, Structure } from './state';
 import { lengthText } from './units';
+import { isAuto, legacyTreated, riskLeft } from './waterTreat';
 
 /** 1 world unit is about 6 m. */
 export const M_PER_UNIT = 6;
@@ -51,7 +52,7 @@ export function wellRisks(s: GameState): WellRisk[] {
 
 /** Is the water treated before it is drunk (filter, filtration shed, or fuel to boil it)? */
 export function treated(s: GameState): boolean {
-  return s.stock.water_filter >= 0.01 || s.structures.some(x => x.kind === 'filtration_shed' && x.stage >= 5) || s.stock.firewood >= 0.05;
+  return isAuto(s) ? legacyTreated(s) : riskLeft(s) <= 0.3;
 }
 
 /** 0–1: how likely the water the family actually drinks is fouled. The best well wins; no wells, no seepage to speak of. */
@@ -64,7 +65,7 @@ export function wellFouling(s: GameState): number {
 /** Daily chance of a dysentery case from seepage (before the difficulty scaling in medical.ts). */
 export const SEEPAGE_DAILY = 0.005;
 export function seepageChance(s: GameState): number {
-  return SEEPAGE_DAILY * wellFouling(s) * (treated(s) ? 0.12 : 1);
+  return SEEPAGE_DAILY * wellFouling(s) * (isAuto(s) ? (treated(s) ? 0.12 : 1) : riskLeft(s));
 }
 
 /** A well worth warning about (the worst), or null. */
