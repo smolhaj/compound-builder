@@ -123,6 +123,8 @@ function faceMatrix(f: Frame, nx: number, nz: number, along = 0): THREE.Matrix4 
 }
 const faceLen = (f: Frame, nx: number): number => (nx !== 0 ? f.z1 - f.z0 : f.x1 - f.x0);
 const FACES: Array<[number, number]> = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+/** Faces in the order a viewer in the usual camera quarter (+x, +z) sees them first; a seeded shuffle within the two halves. */
+const seenFirst = (r: () => number): Array<[number, number]> => [...[FACES[0], FACES[1]].sort(() => r() - 0.5), ...[FACES[2], FACES[3]].sort(() => r() - 0.5)];
 
 const WOOD = [0x8a6a45, 0x7a5c3a, 0x6b5a45, 0x927250], FRESH = [0xd2b27a, 0xc9a86a, 0xdcc08c];
 
@@ -225,7 +227,7 @@ function roofPatch(f: Frame, frac: number, r: () => number, side: number): G[] {
 }
 
 function wallPatches(f: Frame, frac: number, r: () => number): G[] {
-  const out: G[] = [], faces = FACES.slice().sort(() => r() - 0.5).slice(0, 2);
+  const out: G[] = [], faces = seenFirst(r).slice(0, 2);
   for (const [nx, nz] of faces) {
     const len = faceLen(f, nx), m = faceMatrix(f, nx, nz, (r() - 0.5) * len * 0.4);
     const L: G[] = [];
@@ -241,9 +243,9 @@ function waterline(f: Frame, h: number, r: () => number): G[] {
   const out: G[] = [];
   for (const [nx, nz] of FACES) {
     const len = faceLen(f, nx), m = faceMatrix(f, nx, nz, 0), L: G[] = [];
-    L.push(colored(BOX, 0x7a6650, mat(0, f.floorY + h / 2, 0.004, 0, 0, 0, len * 0.99, h, 0.004)));                        // the mud stain, up to the line
-    L.push(colored(BOX, 0x4a3b2c, mat(0, f.floorY + h, 0.0065, 0, 0, 0, len * 0.99, 0.011, 0.004)));                        // the dark line itself
-    L.push(colored(BOX, 0x5e4d3a, mat(0, f.floorY + h * 0.35, 0.006, 0, 0, 0, len * 0.99, h * 0.3, 0.004)));                // heavier mud low down
+    L.push(colored(BOX, 0xa28a62, mat(0, f.floorY + h / 2, 0.004, 0, 0, 0, len * 0.99, h, 0.004)));                        // the mud stain, up to the line
+    L.push(colored(BOX, 0x4a3a28, mat(0, f.floorY + h, 0.0065, 0, 0, 0, len * 0.99, 0.016, 0.004)));                        // the dark line itself
+    L.push(colored(BOX, 0x7d6745, mat(0, f.floorY + h * 0.35, 0.006, 0, 0, 0, len * 0.99, h * 0.3, 0.004)));                // heavier mud low down
     for (let i = 0; i < 5; i++) L.push(colored(BOX, 0x6a5841, mat((r() - 0.5) * len * 0.9, f.floorY + h + 0.018 + r() * 0.02, 0.0055, 0, 0, 0, 0.02 + r() * 0.04, 0.02 + r() * 0.03, 0.003)));   // drips above it
     out.push(...place(L, m));
   }
@@ -254,7 +256,7 @@ function waterline(f: Frame, h: number, r: () => number): G[] {
 }
 
 function debris(f: Frame, r: () => number): G[] {
-  const out: G[] = [], nz = f.ridgeZ ? 0 : -1, nx = f.ridgeZ ? -1 : 0;   // against a long side wall, the back one
+  const out: G[] = [], nz = f.ridgeZ ? 0 : 1, nx = f.ridgeZ ? 1 : 0;   // against a long side wall
   const m = faceMatrix(f, nx, nz, 0), L: G[] = [], len = faceLen(f, nx), ico = new THREE.IcosahedronGeometry(1, 0);
   const soil = [0x5f4d38, 0x6e5a42, 0x4e3f2e];
   for (let i = 0; i < 9; i++) { const s = 0.05 + r() * 0.07, x = (r() - 0.5) * len * 0.5; L.push(colored(ico, soil[i % 3], mat(x, f.floorY - 0.03 + s * 0.3, 0.05 + r() * 0.1, r() * 3, r() * 3, 0, s * 2.2, s * 0.9, s * 1.6))); }
@@ -267,16 +269,21 @@ function debris(f: Frame, r: () => number): G[] {
 }
 
 function cracks(f: Frame, r: () => number): G[] {
-  const out: G[] = [], [nx, nz] = FACES[Math.floor(r() * 4)], m = faceMatrix(f, nx, nz, (r() - 0.5) * 0.2), L: G[] = [];
-  let x = -0.1, y = f.floorY + 0.35;
-  for (let i = 0; i < 9; i++) { const dx = (r() - 0.35) * 0.06, dy = -0.045 - r() * 0.02; L.push(colored(BOX, 0x1c1814, mat(x + dx / 2, y + dy / 2, 0.005, 0, 0, Math.atan2(dy, dx) + Math.PI / 2, 0.006, Math.hypot(dx, dy) * 1.1, 0.004))); x += dx; y += dy; }
+  const out: G[] = [], [nx, nz] = seenFirst(r)[0], m = faceMatrix(f, nx, nz, (r() - 0.5) * 0.2), L: G[] = [];
+  let x = -0.1, y = f.floorY + 0.5;
+  for (let i = 0; i < 9; i++) {
+    const dx = (r() - 0.35) * 0.09, dy = -0.055 - r() * 0.03, a = Math.atan2(dy, dx) + Math.PI / 2, len = Math.hypot(dx, dy) * 1.1;
+    L.push(colored(BOX, 0xd8cfbf, mat(x + dx / 2, y + dy / 2, 0.005, 0, 0, a, 0.022, len, 0.004)));   // chipped paint round the crack
+    L.push(colored(BOX, 0x15110d, mat(x + dx / 2, y + dy / 2, 0.0065, 0, 0, a, 0.009, len, 0.004)));
+    x += dx; y += dy;
+  }
   L.push(colored(BOX, 0xcbc4b4, mat(x, f.floorY + 0.01, 0.03, 0, 0, 0, 0.14, 0.006, 0.05)));                                 // plaster dust and chips below
   out.push(...place(L, m));
   return out;
 }
 
 function soot(f: Frame, level: number, r: () => number): G[] {
-  const out: G[] = [], n = level >= 0.75 ? 4 : level >= 0.5 ? 3 : 2, faces = FACES.slice().sort(() => r() - 0.5);
+  const out: G[] = [], n = level >= 0.75 ? 4 : level >= 0.5 ? 3 : 2, faces = seenFirst(r);
   for (let i = 0; i < n; i++) {
     const [nx, nz] = faces[i], len = faceLen(f, nx), m = faceMatrix(f, nx, nz, 0);
     const parts = scorchPieces({ id: f.id + i, w: len }).slice(1).map(g => g.applyMatrix4(mat(0, f.floorY - 0.0, 0, 0, 0, 0, 1.15, 1.15 + level * 0.7, 1)));
@@ -291,7 +298,7 @@ function soot(f: Frame, level: number, r: () => number): G[] {
 
 function embers(f: Frame, r: () => number, side: number): G[] {
   const sl = slopeOf(f, side), out: G[] = [];
-  for (let i = 0; i < 7; i++) out.push(onSlope(f, sl, 0xff6a1a, 0.3 + r() * 0.4, (r() - 0.5) * sl.hd * 0.9, 0.034, 0.012 + r() * 0.012, 0.012 + r() * 0.012, 0.006, r() * 3));
+  for (let i = 0; i < 7; i++) out.push(onSlope(f, sl, 0xff6a1a, 0.3 + r() * 0.4, (r() - 0.5) * sl.hd * 0.9, 0.034, 0.025 + r() * 0.02, 0.025 + r() * 0.02, 0.008, r() * 3));
   return out;
 }
 
