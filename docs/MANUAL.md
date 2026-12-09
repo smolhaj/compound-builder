@@ -1143,14 +1143,20 @@ Open **Build** (B), pick a piece and place it. Rotate with **R**. A building sho
 
 Prices below are at the start of a game on Standard. Fences, walls and lines are priced per 100 feet.
 
+**Walls and roof looks.** Houses (cabin, log house, cottage, guest house, mom's house, farmhouse, modular home) and wooden outbuildings (outhouse, coop, sheep barn, barn, schoolroom, grain mill, trade post, meeting hall, clinic) let you pick how they look when you place them. A card with swatches appears while the piece is armed: walls in board and batten, lap siding, painted lap siding, log, fieldstone, stucco or cedar shingles (outbuildings skip stucco), and a roof in standing-seam metal, asphalt shingles, cedar shakes or sod. It is a look only: price, hours, fire, cover and heat do not change, and a stone house, adobe house, lodge or container house keeps its own walls. Select the building later (Projects tab, Look and furnishing) to change it for nothing.
+
+**Furnishing sets.** A finished home takes four sets from the same section: Dining and pantry, Bedroom, Sitting room and Workroom. Beds and the stove already come with the house and are what the game counts; a set adds the table, chairs, shelves, dresser, armchairs or workbench against a free wall (it never blocks a door). Each costs one bundle of lumber, the main home (the biggest finished one) gets a tenth of a point of mood relief per set (four sets, 0.4 together), and a small house has room for only some of them. Take them out any time; the lumber is not returned. They show in the cutaway (**V**) view. *Furnish what fits* puts in as many as the floor and the lumber allow.
+
+**Reading a base in Blueprint.** The Blueprint overlay (View box) labels each wall with how much of a crew it stops and whether a crew needs a ladder or a charge to get over it, each tower with its type, how far it sees and any floodlights, gun or turret, and the drive's gate with its kit: double gate, intercom and camera, caged motor, gate house.
+
 <!-- gen:build-kit -->
 ### Shelter
 
 | Piece | Cash, family builds | Cash, with a crew | Work | What it gives |
 | --- | --- | --- | --- | --- |
-| Timber cabin | $49,575 | $133,575 | 175 work days | 20 × 30 ft one-room cabin with a bedroom and a kids' loft, wood stove, porch. |
-| Log house | $82,275 | $274,275 | 400 work days | 30 × 50 ft house of your own logs: great room with a glass gable and stone fireplace, bath, three bedrooms. |
-| Cottage | $45,835 | $99,835 | 113 work days | A one-story 20 × 25 ft cottage for the grandparents or a family taken in: lap siding, metal roof, a small porch. Sleeps 3. |
+| Timber cabin | $49,575 | $133,575 | 175 work days | 20 × 30 ft one-room cabin with a bedroom and a kids' loft, wood stove, porch. Pick its walls and roof look when you place it. |
+| Log house | $82,275 | $274,275 | 400 work days | 30 × 50 ft house of your own logs: great room with a glass gable and stone fireplace, bath, three bedrooms. Pick its walls and roof look when you place it. |
+| Cottage | $45,835 | $99,835 | 113 work days | A one-story 20 × 25 ft cottage for the grandparents or a family taken in: lap siding, metal roof, a small porch. Sleeps 3. Pick its walls and roof look when you place it. |
 | Guest house | $28,885 | $62,485 | 70 work days | A small one-story 20 × 15 ft guest house with a porch, a bath and a kitchenette. Sleeps 2: a relative with a front door of their own is a happier relative. |
 | Mom’s house | $65,835 | $140,835 | 156 work days | A one-level 30 × 25 ft house for Mom, the in-laws or the grandparents: ramp, covered porch, two bedrooms, a full kitchen. Sleeps 4. |
 | Modular home | $66,385 | $74,085 | 16 work days | A factory-built one-bedroom home with a sofa bed (14 × 32 ft), delivered whole and set on piers by a crane crew: roughly three weeks from a bare pad to a front door. |
@@ -1170,7 +1176,7 @@ Prices below are at the start of a game on Standard. Fences, walls and lines are
 | Meeting hall | $27,005 | $42,505 | 32 work days | A 30 × 40 ft plank hall: a deep porch, benches in two blocks with an aisle, a low stage with a lectern and a flag, a stove and a notice board. |
 | Clinic | $21,555 | $33,155 | 24 work days | A 30 × 30 ft clapboard clinic with a porch ramp and a red cross sign: a waiting room, an exam room with a sink and a cabinet, and a ward of two cots. |
 | Metal garage | $25,215 | $40,215 | 31 work days | 30 × 40 ft steel pole building on a slab: corrugated walls and roof, two roll-up doors for the trucks. |
-| Barn | $48,055 | $102,055 | 113 work days | 40 × 60 ft board-and-batten barn: big doors at both ends, stalls for stock, a hay loft under a steep metal roof. |
+| Barn | $48,055 | $102,055 | 113 work days | 40 × 60 ft board-and-batten barn: big doors at both ends, stalls for stock, a hay loft under a steep metal roof. Pick its walls and roof look when you place it. |
 | Equipment yard | $6,435 | $13,235 | 14 work days | 40 × 40 ft fenced gravel yard with six marked bays, a fuel tank, a hitch rail and a wash pad: the place for the tractor and its implements. |
 | Helipad | $14,005 | $21,805 | 16 work days | A 40 × 40 ft concrete pad with edge lights and a windsock. While the county works, a bad wound, burn, or a broken leg or hip is flown to a trauma center from it... |
 | Boat dock | $9,145 | $15,145 | 13 work days | A 10 × 50 ft timber pier on piles, two slips and a ladder, running from the bank out over a lake or a river. |
@@ -1192,7 +1198,7 @@ Prices below are at the start of a game on Standard. Fences, walls and lines are
 | Orchard grove | $3,205 | $10,005 | 14 work days | Forty-eight trees in eight rows: apple, pear, cherry and plum, four plots of the orchard. Prune it in winter, hens help with the pests, bees set the blossom; |
 | Terraced orchard | $15,285 | $61,585 | 97 work days | Forty-eight trees (apple, pear, cherry, plum) on three dry-stack stone benches stepping up a slope: the walls let the cold air spill off each bench (a hollow's late... |
 | Field plot | $4,015 | $16,215 | 25 work days | A quarter acre in potatoes, dry beans and wheat inside a deer fence: the calories a garden can't grow. |
-| Chicken coop & run | $3,305 | $9,205 | 12 work days | Raised coop with roosts and nest boxes, a covered wire run for a dozen hens. |
+| Chicken coop & run | $3,305 | $9,205 | 12 work days | Raised coop with roosts and nest boxes, a covered wire run for a dozen hens. Pick its walls and roof look when you place it. |
 | Sheep barn | $21,325 | $37,025 | 33 work days | 30 × 40 ft open-front sheep barn with pens, hay racks, a lambing pen and a paddock: shelter for 30 sheep in winter. The family barn shelters 12. |
 | Pond | $9,055 | $19,155 | 21 work days | A dug, lined pond for trout and crayfish, 60 × 60 ft with a spillway, a dock and a fish fence. Holds 79,300 gal for the garden and the fire (not drinking water). |
 | Root cellar | $13,495 | $43,595 | 63 work days | Earth-bermed stone vault: cool, dark and steady for potatoes, roots, crocks and canning jars. |
@@ -1213,7 +1219,7 @@ Prices below are at the start of a game on Standard. Fences, walls and lines are
 
 | Piece | Cash, family builds | Cash, with a crew | Work | What it gives |
 | --- | --- | --- | --- | --- |
-| Outhouse | $2,125 | $5,325 | 7 work days | Pit privy with a crescent-moon door. Keep it downhill and well away from the water. |
+| Outhouse | $2,125 | $5,325 | 7 work days | Pit privy with a crescent-moon door. Keep it downhill and well away from the water. Pick its walls and roof look when you place it. |
 | Hand-dug well | $2,975 | $14,375 | 24 work days | A stone-lined well with a hand pump. ≈ 238 gal a day, carried by bucket: no pressure, no plumbing. |
 | Drilled well & pump house | $16,175 | $18,975 | 6 work days | A 200 ft bore (contractor) with a submersible pump and pressure tank: running water, but the pump needs power. |
 | Rain cistern | $5,215 | $7,215 | 4 work days | 2,640 gal tank fed by the gutters of every roof on its water line. Storage for dry spells. |

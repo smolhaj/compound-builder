@@ -32,7 +32,7 @@ export const setsOf = (st: Pick<Structure, 'furnish'>): FurnishSet[] => FURNISH_
 const areaM2 = (f: FurnishSet): number => SET_DEF[f].wM * SET_DEF[f].dM;
 
 /**
- * How many square meters of floor a home has free for sets: the footprint inside the walls less about 55 percent for the
+ * How many square meters of floor a home has free for sets: the footprint inside the walls less about 70 percent for the
  * furniture it already has, the stairs and the walking room. An estimate for the card; the drawing packs the sets for real
  * and leaves out one that does not fit.
  */
@@ -40,7 +40,7 @@ export function freeFloorM2(kind: string): number {
   const d = KIT[kind];
   if (!d) return 0;
   const w = d.cellsX * CELL * 6 - 0.6, l = d.cellsZ * CELL * 6 - 0.6;
-  return Math.max(0, w * l * 0.45);
+  return Math.max(0, w * l * 0.3);
 }
 
 /** Why a set cannot go in now (null: it can). */

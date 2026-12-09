@@ -5,6 +5,7 @@
 Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 
 ## Visuals and graphics
+- [S] Wall finishes stop at the shell: chimney, porch posts and trim keep the original materials, and housing styles (stone house, lodge, container house) cannot take a finish (sim/finishes.ts FINISHABLE)
 - [M] Wildfire cabin roofs read snow-white at night (gfx; bloom from the fire line behind the cabin is the best guess, unconfirmed)
 - [M] Ruin stubs still near-black and small from above (RaidDamageRenderer; disaster frames)
 - [M] Smoke plumes keep round bokeh-like outlines near the lens (FireFx, Atmosphere)
@@ -18,6 +19,7 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] Siting gallery: a few 'ok' ghost frames still read red (mislabeled spots)
 
 ## UI and UX
+- [M] Furnishing sets are packed automatically; there is no click-to-place furniture editor, and no sets for outbuildings (workshop bench, barn stalls) yet (sim/furnishSets.ts, buildkit/furnishDress.ts)
 - [S] Family tab strip wraps to three lines at 1280 with '? Guide' alone on the last
 - [S] 'Free build' disaster trigger and other QA tools must never show for a normal player (check after #629)
 - [S] Folded Family line gets dense in a deep crisis; consider ranking clauses

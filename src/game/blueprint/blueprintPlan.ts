@@ -129,7 +129,6 @@ export function blueprintPlan(s: GameState): BlueprintPlan {
     const def = KIT[st.kind];
     if (!def) continue;
     if (isTower(st.kind)) {
-      const t = TOWERS[st.kind];
       towerNo++;
       marks.push({ id: st.id, cat: 'tower', x: st.x, z: st.z, label: `Tower ${towerNo}`, sub: isFinished(st) ? towerWords(st) : 'being built', prio: PRIO.tower, lift: 2.2 });
       continue;

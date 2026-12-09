@@ -17,7 +17,7 @@ interface Item { x: number; z: number; rot?: number; solid?: boolean; fn: Parame
 const ITEMS: Record<FurnishSet, Item[]> = {
   dining: [
     { x: -0.55, z: 0.2, fn: a => Furniture.shelfUnit(a, 1.0, 1.7, 'jars') },
-    { x: 0.5, z: 0.12, fn: a => Furniture.barrel(a) },
+    { x: 0.55, z: 0.34, fn: a => Furniture.barrel(a) },
     { x: 0, z: 1.45, fn: a => Furniture.table(a, 1.2, 0.85) },
     { x: -0.82, z: 1.45, rot: Math.PI / 2, fn: a => Furniture.chair(a) },
     { x: 0.82, z: 1.45, rot: -Math.PI / 2, fn: a => Furniture.chair(a) },
@@ -112,7 +112,7 @@ export function dressSets(c: FurnishCtx, sets: readonly FurnishSet[], partLines:
   const out: Placement[] = [];
   let k = 0;
   for (const set of FURNISH_SETS.filter(f => sets.includes(f))) {
-    const def = SET_DEF[set], w = def.wM * M, d = def.dM * M;
+    const def = SET_DEF[set], w = def.wM * M + 0.04, d = def.dM * M + 0.03;   // (a little over the block: a turned armchair or a rug's edge)
     const spot = findSpot(c, w, d, taken, zones, partLines, k++ % 4);
     if (!spot) continue;
     const th = WALL_TURN[spot.wall];
