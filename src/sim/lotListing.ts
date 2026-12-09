@@ -10,7 +10,7 @@ import type { RegionId } from './regions';
 import { listingRoad } from './roadState';
 import { planWords } from './roadPlan';
 import { pluralize } from './words';
-import { hazardFacts } from './terrainHazards';
+import { hazardFacts } from './terrainHazardRisk';
 import { feetText, lengthText } from './units';
 
 const statsCache = new WeakMap<LotField, LotStats>();
