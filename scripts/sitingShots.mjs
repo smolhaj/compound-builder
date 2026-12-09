@@ -33,15 +33,17 @@ try {
       G.getState().setSpeed(0);
       const { useWorldStore } = await import('/src/store/worldStore.ts');
       const { planStarter } = await import('/src/sim/starterCompound.ts');
+      const { roadPlanOf } = await import('/src/sim/roadState.ts');
       G.setState(s => ({ game: { ...s.game, money: Math.max(s.game.money, 600000) } }));
       const w = useWorldStore.getState();
       const plan = planStarter(G.getState().game, { query: w.siteQuery, geo: w.siteGeo, legacy });
       const now = plan.pieces.filter(p => !p.later);
       const n = G.getState().layStarter(now, plan.yard && !plan.yard.later ? plan.yard.plan : null, w.siteGeo);
-      G.setState(s => { const g = structuredClone(s.game); for (const st of g.structures) { st.stage = 99; st.done = 0; st.finishedAt = 0; st.supplied = true; st.permit = 'ok'; } for (const r of g.perimeter) { r.done = r.hours; r.supplied = true; r.finishedAt = 0; } g.utilities.lit = ['x']; return { game: g }; });
+      G.setState(s => { const g = structuredClone(s.game); for (const st of g.structures) { st.stage = 99; st.done = 0; st.finishedAt = 0; st.supplied = true; st.permit = 'ok'; } for (const r of g.perimeter) { r.done = r.hours; r.supplied = true; r.finishedAt = 0; } g.utilities.lit = ['x']; g.clock.startDoy = 200; return { game: g }; });
       const home = plan.pieces.find(p => p.key === 'home' && !p.later);
+      { const L = cb.world.lakes; if (L) { L.setIce(0, 99); L.setIce = () => {}; } }   // (summer frames: the sim's own date can leave a cold region's lake iced over)
       cb.store.getState().setWeatherMode('clear'); cb.store.getState().setTimeOfDay(11); cb.store.getState().setSeasonMode('summer'); cb.store.getState().setDayOfYear?.(200);
-      return { n, home: home ? [home.x, home.z, home.rot] : null, later: plan.pieces.filter(p => p.later).map(p => p.key), siting: plan.siting ?? null, pieces: now.map(p => [p.key, p.x, p.z]), camp: [cb.world.camp.x, cb.world.camp.z] };
+      return { n, home: home ? [home.x, home.z, home.rot] : null, later: plan.pieces.filter(p => p.later).map(p => p.key), siting: plan.siting ?? null, pieces: now.map(p => [p.key, p.x, p.z]), camp: [cb.world.camp.x, cb.world.camp.z], cross: (() => { const all = roadPlanOf(G.getState().game).structures.filter(q => q.x < 66), st = all.find(q => ['ford', 'low_water', 'bridge1', 'bridge'].includes(q.kind)) ?? all.find(q => ['culvert', 'arch_culvert'].includes(q.kind)); return st ? [st.x, st.z, st.kind] : null; })() };
     }, mode === 'legacy');
     info.push({ name: sc.name, mode, ...res });
     lap(`${sc.name} ${mode} laid ${res.n}, home ${res.home}`);
@@ -53,14 +55,46 @@ try {
     // aerial: orbit round the home, looking north-west so the ground behind is in view
     await page.evaluate(([x, z]) => { const cb = window.__cb; cb.qa.pose = null; cb.cam.target.set(x + 2, cb.world.groundAt(x, z), z); cb.cam.radius = 46; cb.cam.pitch = 0.6; cb.cam.yaw = 0.5; }, [hx, hz]);
     await shot('aerial');
-    // eye level: from the south-east at 0.34 u, a person beside the house for scale
-    await page.evaluate(([x, z]) => {
-      const cb = window.__cb, gr = cb.world.groundAt;
-      const [fx, fz] = cb.world.openSpotNear(x + 4, z + 5, 0.4); cb.world.qaFigure?.(fx, fz);
-      const [ex, ez] = cb.world.openSpotNear(x + 9, z + 11, 0.6);
+    const eyeAt = async (tx, tz, nm) => {
+    // eye level: a spot 8-13 u from the house with a clear line to it (no crown across the lens, nothing in the first 3 u), a person 4 u in front of the camera
+    await page.evaluate(([x0, z0, creek]) => {
+      const cb = window.__cb, gr = cb.world.groundAt, tc = (px, pz) => cb.world.treeClearance(px, pz);
+      const x = x0, z = creek ? cb.world.parcel.creek.zAt(x0) : z0;   // (a creek frame looks at the creek where the drive meets it)
+      let best = null, bestScore = -Infinity;
+      for (let a = 0; a < Math.PI * 2; a += Math.PI / 12) for (const d of [9, 11, 13]) {
+        const [ex, ez] = cb.world.openSpotNear(x + Math.cos(a) * d, z + Math.sin(a) * d, 3.5);
+        if (Math.hypot(ex - x, ez - z) < 6) continue;
+        let line = Infinity; for (let t = 0.1; t < 0.9; t += 0.1) line = Math.min(line, tc(ex + (x - ex) * t, ez + (z - ez) * t));
+        const southy = (ez - z) * 0.02 + (ex - x) * 0.01;   // a mild preference for the sunny south-east side
+        const sc = Math.min(line, 3) + tc(ex, ez) * 0.3 + southy;
+        if (sc > bestScore) { bestScore = sc; best = [ex, ez]; }
+      }
+      const [ex, ez] = best, dx = x - ex, dz = z - ez, l = Math.hypot(dx, dz);
+      const [fx, fz] = cb.world.openSpotNear(ex + dx / l * 4, ez + dz / l * 4, 0.8);
+      cb.world.qaFigure?.(fx, fz);
       cb.qa.pose = { x: ex, y: gr(ex, ez) + 0.34, z: ez, lx: x, ly: gr(x, z) + 0.3, lz: z, fov: 66 };
-    }, [hx, hz]);
-    await shot('eye');
+    }, [tx, tz, false]);
+    await shot(nm);
+    };
+    await eyeAt(hx, hz, 'eye');
+    if (sc.lookCrossing && res.cross) {
+      lap(`crossing ${res.cross}`);
+      // from straight above, close in (the crowns of the trees on the banks hide a deck from the usual angle), then from the road a few steps short of it with a person on it
+      await page.evaluate(([x, z]) => { const cb = window.__cb; cb.cam.target.set(x, cb.world.groundAt(x, z), z); cb.cam.radius = 9; cb.cam.pitch = 1.3; cb.cam.yaw = 0.3; cb.qa.pose = null; }, res.cross);
+      await shot('crossing-aerial');
+      await page.evaluate(async ([x, z]) => {
+        const cb = window.__cb, { roadPlanOf } = await import('/src/sim/roadState.ts'), plan = roadPlanOf(cb.game.getState().game), st = plan.structures.find(q => Math.hypot(q.x - x, q.z - z) < 0.5);
+        const at = d => plan.pts.reduce((b, p) => (Math.abs(p.s - (st.s0 + d)) < Math.abs(b.s - (st.s0 + d)) ? p : b));
+        const f = at(-4), t = at((st.s1 - st.s0) / 2), trunks = (cb.world.treeSpecs ?? []).map(q => [q.x, q.z, 0.12 + 0.2 * (q.scale ?? 1)]);
+        // the camera stands where no trunk is near its line of sight to the deck (the trunks beside the road fill the lens from the usual spot): the clearest of the road points 5-16 units short of the crossing
+        const clear = (c) => { let m = 9; const dx = t.x - c.x, dz = t.z - c.z, L = Math.hypot(dx, dz); for (const [x, z, r] of trunks) { const al = ((x - c.x) * dx + (z - c.z) * dz) / L; if (al < 0.2 || al > L + 2) continue; m = Math.min(m, (Math.abs((x - c.x) * dz - (z - c.z) * dx) / L - r) / Math.max(al, 0.3)); } return m; };   // (the tangent of the angle off the line of sight: above 1.1, a trunk or a crown is outside the lens: 66 degrees vertical is about 92 across at 1280x800)
+        let c = at(-10), best = -9;
+        for (let d = -15; d <= -6; d++) { const q = at(d), sc = Math.min(clear(q), 1.3) - 0.03 * Math.abs(d + 9); if (sc > best) { best = sc; c = q; } }
+        cb.world.qaFigure?.(f.x, f.z);
+        cb.qa.pose = { x: c.x, y: c.y + 0.34, z: c.z, lx: t.x, ly: t.y + 0.3, lz: t.z, fov: 66 };
+      }, res.cross);
+      await shot('crossing-eye');
+    }
     await page.close();
   }
 } catch (e) { console.error('ERR', e.message); }

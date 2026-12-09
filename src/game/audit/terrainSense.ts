@@ -132,7 +132,13 @@ export function terrainSense(sc: Scene): Sense[] {
     for (let k = 0; k + 1 < d.length; k++) {
       const [ax, az] = d[k], [bx, bz] = d[k + 1], len = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(len / 0.5));
       let prev = seen(ax, az);
-      for (let i = 1; i <= n; i++) { const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n, h = seen(x, z), gr = Math.abs(h - prev) / (len / n); if (gr > worst) { worst = gr; at = [x, z]; } prev = h; }
+      for (let i = 1; i <= n; i++) {
+        const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n, h = seen(x, z), gr = Math.abs(h - prev) / (len / n);
+        // (where the drive crosses the creek channel it stands on a deck or a ford that the road works build, not on the cut bank the ground reads: sim/roadPlan.ts bridges it)
+        const inChannel = parcel.creek.waterY(x) > -40 && Math.abs(z - parcel.creek.zAt(x)) < parcel.creek.halfWidth + 1.6;
+        if (gr > worst && !inChannel) { worst = gr; at = [x, z]; }
+        prev = h;
+      }
     }
     if (worst > SENSE.DRIVE_GRADE) add('drive steeper than the access grade', `${(worst * 100).toFixed(0)} % near ${at[0].toFixed(1)}, ${at[1].toFixed(1)} (limit ${(SENSE.DRIVE_GRADE * 100).toFixed(0)} %)`);
     const pts: Array<[number, number]> = [...d, [sc.access.yard.x, sc.access.yard.z]];
@@ -148,7 +154,7 @@ export function terrainSense(sc: Scene): Sense[] {
   const solars = surface.filter(st => /^solar_(array|farm)|garage_solar/.test(st.kind));
   if (solars.length) {
     const { sc: shade, own } = shadeSceneOf(g, seen, []);
-    for (const st of solars) { const f = footprint(KIT[st.kind], st.x, st.z, st.rot, false), r = rectShade(shade, f, own.get(st.id)); if (r.pct > SENSE.SOLAR_SHADE && r.by === 'hill') add('solar in the hill\'s winter shade', `${named(st)}: ${(r.pct * 100).toFixed(0)} % shaded at noon on Dec 21 by the hill`); }
+    for (const st of solars) { const f = footprint(KIT[st.kind], st.x, st.z, st.rot, false), r = rectShade(shade, f, own.get(st.id)); if (r.pct > SENSE.SOLAR_SHADE * 100 && r.by === 'hill') add('solar in the hill\'s winter shade', `${named(st)}: ${r.pct.toFixed(0)} % shaded at noon on Dec 21 by the hill`); }
   }
   return out;
 }

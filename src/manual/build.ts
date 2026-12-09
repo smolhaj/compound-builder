@@ -5,7 +5,7 @@ import { buildKit, domeTiers } from './gen/build';
 import { chips, drawerPages, drawers, hotkeys, operationalRows, quality } from './gen/hud';
 import { shopFood, shopGoods, shopOther, shopPresets } from './gen/shop';
 import { archetypes, difficulty, lifestyles, lots, modes, peace, regions, richStarts } from './gen/world';
-import { disasters, regionOdds, storms, tracks, yearlyThreats } from './gen/threats';
+import { disasters, groundHazards, regionOdds, storms, tracks, yearlyThreats } from './gen/threats';
 import { animals, crops, dishes, kitchenMethods, seedAndSoil } from './gen/farm';
 import { weekly } from './gen/weekly';
 import { bees, garden, greenhouseTiers, haying, orchardCare, orchardFruits, sugarBush, swine } from './gen/farmYear';
@@ -29,7 +29,7 @@ export const GENERATORS: Record<string, Generator> = {
   modes, peace, difficulty, regions, lots, lifestyles, archetypes, 'rich-starts': richStarts,
   'shop-presets': shopPresets, 'shop-food': shopFood, 'shop-goods': shopGoods, 'shop-other': shopOther,
   'build-kit': buildKit, 'dome-tiers': domeTiers,
-  tracks, disasters, storms, 'yearly-threats': yearlyThreats,
+  tracks, disasters, storms, 'ground-hazards': groundHazards, 'yearly-threats': yearlyThreats,
   'gate-choices': gateChoices, scouts, orders, stages,
   'region-odds': regionOdds, 'encounter-kinds': encounterKinds, 'take-in-warning': takeInWarning,
   weekly, swine, haying, garden, 'orchard-fruits': orchardFruits, 'orchard-care': orchardCare, 'greenhouse-tiers': greenhouseTiers, bees, 'sugar-bush': sugarBush,

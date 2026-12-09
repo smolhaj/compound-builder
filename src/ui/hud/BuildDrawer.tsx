@@ -202,7 +202,7 @@ export function BuildDrawer() {
     </div>
     <div data-testid="build-chips"
       style={{ display: 'flex', flexWrap: 'wrap', gap: 3, marginBottom: T.space[2], paddingBottom: 1 }}>{/* (the chips wrap onto a second line: a one-line strip that scrolled sideways cut a chip in half at the edge) */}
-      <button type="button" style={chip(rec, 'accent')} aria-pressed={rec} onClick={() => { setRec(r => !r); setCat(null); setTools(false); }}>Suggested {recKeys.size}</button>
+      {(recKeys.size > 0 || rec) && <button type="button" style={chip(rec, 'accent')} aria-pressed={rec} onClick={() => { setRec(r => !r); setCat(null); setTools(false); }}>Suggested {recKeys.size}</button>}
       {CATS.map(c => <button key={c.id} type="button" ref={el => { if (el && cat === c.id) el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); }} style={chip(cat === c.id)} aria-pressed={cat === c.id} onClick={() => pick(c.id)}>{c.label}</button>)}
     </div>
     <div ref={listRef} onKeyDown={onListKey} style={{ display: 'flex', flexDirection: 'column', gap: 3, minHeight: 0 }}>

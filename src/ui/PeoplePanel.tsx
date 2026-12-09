@@ -6,6 +6,7 @@
  */
 import { bestForMap } from '../sim/peopleDepth';
 import { FamilyPlanCard, MoodLine, SkillGapCard } from './PeopleDepthCards';
+import { LearningCard } from './LearningCard';
 import { useState, type ReactNode } from 'react';
 import { useGameStore } from '../store/gameStore';
 import { hasGuns, worstNeed } from './peopleText';
@@ -24,6 +25,7 @@ import { prices } from '../sim/economy';
 import { Note, Row, Section } from './hud/common';
 import { closeRows } from '../sim/bonds';
 import { traitsFor, temperTip, pinnedDuty } from '../sim/temperament';
+import { depthOn, habitFor } from '../sim/habits';
 import { DUTY, setFocus, type Duty } from '../sim/daily';
 import { pluralize } from '../sim/words';
 import { runOver } from '../sim/wipe';
@@ -53,6 +55,7 @@ export function PersonInsight({ p, detail = false }: { p: Person; detail?: boole
     </div>
     <div style={{ color: DIM, marginTop: 1 }} title={temperTip(p)}>
       {traitsFor(p).map(t => <span key={t.id} title={t.tip} style={{ marginRight: 6, borderBottom: `1px dotted ${LINE}` }}>{t.name}</span>)}
+      {depthOn(game) && habitFor(p) && <span title={habitFor(p)!.tip} style={{ marginRight: 6, borderBottom: `1px dotted ${LINE}`, fontStyle: 'italic' }}>{habitFor(p)!.name}</span>}
       {pinnedDuty(game, p.id) && <button style={{ ...btn(true), padding: '0 6px', fontSize: 12 }} title="Pinned: the roster always puts them on this first. Click to hand them back to the planner." onClick={() => g.daily(d => setFocus(d, p.id, null))}>pinned: {DUTY[pinnedDuty(game, p.id) as Duty]?.name.toLowerCase()} (unpin)</button>}
     </div>
     {bestFor.length > 0 && <div data-testid="best-for" style={{ color: TONE.good, marginTop: 1 }} title="The household's best hand at these (level 3 or better)">best for: {bestFor.join(', ')}</div>}
@@ -85,7 +88,7 @@ export function PersonInsight({ p, detail = false }: { p: Person; detail?: boole
  * One person as one line (UI pass 2): dot, name, what they are doing, three small bars (health, morale, stress) and a flag
  * for the worst need. Click (or Enter) opens the full block under it; the head and body are passed in by the Family page.
  */
-export function PersonRow({ p, name, activity, health, morale, stress, note, children }: { p: Person; name: ReactNode; activity: string; health?: number; morale?: number; stress?: number; note?: string; children: ReactNode }) {
+export function PersonRow({ p, name, activity, health, morale, stress, note, line, children }: { p: Person; name: ReactNode; activity: string; health?: number; morale?: number; stress?: number; note?: string; /** One line of state under the folded row: mood, a hurt, hunger, a fear or a need. */ line?: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const alive = health != null && morale != null;
   const w = alive ? worstNeed({ health: health!, morale: morale!, stress: stress ?? 0, note }) : null;
@@ -102,6 +105,7 @@ export function PersonRow({ p, name, activity, health, morale, stress, note, chi
       </span>}
       {w && w.tone !== 'good' && <span title={w.what} style={{ color: TONE[w.tone], fontSize: 12, flex: 'none', minWidth: 14, textAlign: 'center' }}><span aria-hidden>{w.tone === 'bad' ? '✕' : '▲'}</span><span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>{w.what}</span></span>}
     </button>
+    {!open && line && <div data-testid={`person-line-${p.id}`} style={{ paddingLeft: 16, fontSize: 12, lineHeight: 1.35, color: w && w.tone !== 'good' ? TONE[w.tone] : 'rgba(238,238,238,0.88)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={line}>{line}</div>}
     {open && <div style={{ paddingLeft: 16 }}>{children}</div>}
   </div>;
 }
@@ -164,6 +168,7 @@ export function PeopleSection() {
         <Note>An elder or skilled adult can show a youth the trade they know best (the Mentor duty, mid-afternoon on Auto).</Note>
       </div>}
     </div>
+    {!nobodyHome && <LearningCard />}
     {sum.breaking > 0 && !rest && <Note tone="bad">Someone is not coping. A rest day and company help more than pushing on.</Note>}
   </Section>;
 }
@@ -185,6 +190,8 @@ export function MedicalSection() {
       <button style={btn(r.policy === 'all')} onClick={() => g.daily(d => { setPolicy(d, 'all'); return null; })} title="Every infection">everything</button>
     </div>
     {sick.map(p => casesOf(game, p.id).map((h, i) => <Row key={p.id + i} label={p.first} value={<span style={{ fontSize: 12 }}>{h.what}: {h.med!.care}</span>} tone={h.sev >= 60 ? 'bad' : 'warn'} />))}
+    {r.waiting > 0 && <Note tone="warn">{r.waiting === 1 ? 'One case is' : `${r.waiting} cases are`} waiting for the medic, who is with someone worse. A second hand or a medical bay lets more be seen each day.</Note>}
+    {r.resist >= 1 && <Note tone="warn">Antibiotics have been used freely or stopped early: courses work {Math.round(Math.min(50, 12 * r.resist))} percent less well for now. Finish every course; keep the "serious cases" setting.</Note>}
     {r.needs.map((x, i) => <Note key={`${i}-${x}`} tone="warn">{x}</Note>)}
     {r.epidemic && <div style={{ marginTop: 3 }}>
       <Note tone="warn">{r.epidemic.kind === 'flu' ? 'The flu is going around' : 'Dysentery is going around'} ({epidemicCountText(r.sickNow, r.epidemic.cases)}).{r.epidemic.quarantine ? ' The sick are being kept apart.' : ''}</Note>
