@@ -39,8 +39,8 @@ const CLEAR = (cx, cz, R, id) => {
 async function openPage() {
   const page = await browser.newPage({ viewport: { width: W, height: H } });
   page.setDefaultTimeout(900000);
-  page.on('pageerror', e => console.error('pageerror:', e.message));
-  page.on('console', m => { if (m.type() === 'error') console.error('console:', m.text().slice(0, 300)); });
+  let npe = 0; page.on('pageerror', e => { if (npe++ < 20) console.error('pageerror:', e.message); });
+  let nerr = 0; page.on('console', m => { if (m.type() === 'error' && nerr++ < 20) console.error('console:', m.text().slice(0, 300)); });
   await page.goto(URL);
   await page.waitForFunction(() => window.__cb?.qa?.lowrender, null, { timeout: 900000 });
   await page.evaluate(() => window.__cb.store.getState().setQuality?.('high', true));
