@@ -101,7 +101,8 @@ describe('hard moral dilemmas', () => {
   });
 
   it('keeping the course costs standing and humanity', () => {
-    const g = world(); force(g, 'medicine'); const h0 = g.gate.humanity, nid = dilemmaOf(g)!.card!.ctx.nid as string, d0 = g.neighbors.find(n => n.id === nid)!.disposition;
+    // pin the stock: the Standard first-aid kit (medicine depth) now starts with meds, which would add a second course
+    const g = world(); g.stock.meds = 0; g.stock.antibiotics = 1; force(g, 'medicine'); const h0 = g.gate.humanity, nid = dilemmaOf(g)!.card!.ctx.nid as string, d0 = g.neighbors.find(n => n.id === nid)!.disposition;
     answerDilemma(g, 'keep');
     expect(g.gate.humanity).toBeLessThan(h0);
     expect(g.neighbors.find(n => n.id === nid)!.disposition).toBeLessThan(d0);
