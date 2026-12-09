@@ -126,6 +126,7 @@ First row that names each save version (a row may bump several). Current value: 
 - v150: 2026-12-08, Forest clearing lot kind; sheer plateau wall, narrower scarp face ([row](DECISIONS.md#L689))
 - v151: 2026-12-08, Armory depth: fouling, cleaning and damp ammunition, Standard only (save v151, optional Gun.dirty and Armor... ([row](DECISIONS.md#L675))
 - v152: 2026-12-08, Neighbor and stranger event chains ([row](DECISIONS.md#L680))
+- v153: 2026-12-08, Armory part 2 ([row](DECISIONS.md#L692))
 
 ## By date
 
@@ -973,4 +974,4 @@ First row that names each save version (a row may bump several). Current value: 
 ### 2026-12-08
 
 - Armory depth: fouling, cleaning and damp ammunition, Standard only (save v140, optional Gun.dirty and Armor... (save v140) ([row](DECISIONS.md#L691))
-- Armory part 2 (save v152) ([row](DECISIONS.md#L692))
+- Armory part 2 (save v153) ([row](DECISIONS.md#L692))
