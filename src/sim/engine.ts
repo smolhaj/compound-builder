@@ -35,6 +35,7 @@ import { rainStormOn, snowedIn, weatherDay } from './weatherThreats';
 import { fogLog } from './fogFx';
 import { slumpDay } from './retaining';
 import { hazardDay } from './terrainHazards';
+import { aftermathDay } from './fireAftermath';
 import { shelfDay } from './shelf';
 import { bodyDay } from './body';
 import { peopleDay } from './people';
@@ -43,6 +44,7 @@ import { medicalDay } from './medical';
 import { levelFor, practice } from './skills';
 import { financeDay } from './finance';
 import { armoryDay } from './armory';
+import { armsDay } from './armsKeeping';
 import { petsDay } from './pets';
 import { toolsDay } from './tools';
 import { greenhouseDay, orchardDay } from './greenhouse';
@@ -108,6 +110,7 @@ import { legacyDay } from './legacyDepth';
 import { declareWipe, isWiped, wipeEnded } from './wipe';
 import { lineageDay } from './lineage';
 import { peaceDay } from './peaceProjects';
+import { elderDay } from './elderYears';
 import { erasDay } from './eras';
 import { landMarketDay } from './land';
 import { landClosingDay } from './landDeals';
@@ -275,6 +278,7 @@ function subStep(s: GameState): void {
     for (const line of [...stallsDay(s), ...autoOrderParts(s)]) { log(s, line); s.disaster.news.push({ t: s.clock.t, text: line, tone: 2 }); }   // a project stuck for want of materials we could buy (sim/stalls.ts)
     for (const line of financeDay(s)) log(s, line);
     for (const line of armoryDay(s)) log(s, line);
+    for (const line of armsDay(s)) log(s, line);
     for (const line of petsDay(s)) log(s, line);
     for (const line of toolsDay(s)) log(s, line);
     for (const line of vehiclesDay(s)) log(s, line);
@@ -314,6 +318,7 @@ function subStep(s: GameState): void {
     for (const line of roofEmergencyDay(s)) log(s, line);   // a roofless home with nobody under a roof: the family hires the re-roof itself (sim/roofSafety.ts)
     for (const line of fogLog(s)) log(s, line);   // valley fog and cloud: this morning, and the forecast for the next (sim/fog.ts)
     for (const line of slumpDay(s, rainStormOn(s))) log(s, line);   // a tall retaining wall with no drainage behind it can let go (sim/retaining.ts)
+    aftermathDay(s);   // the fire aftermath: the claim pays, the smoke, the rent (Standard only; sim/fireAftermath.ts)
     for (const line of hazardDay(s)) log(s, line);   // slow terrain hazards by region and lot (Standard only; sim/terrainHazards.ts)
     for (const line of winterDay(s, dayIndex(s.clock.t))) log(s, line);   // (Hardcore) the first hard winter
     for (const line of digDay(s)) log(s, line);
@@ -380,6 +385,7 @@ function subStep(s: GameState): void {
     if (end && end.kind !== 'wipe') log(s, end.kind === 'recovered' ? 'The outside world is coming back.' : end.kind === 'new_normal' ? 'The outside world has come back as far as it will.' : 'A full year the place has fed itself.');
     for (const line of lineageDay(s)) log(s, line);
     for (const line of peaceDay(s)) log(s, line);
+    for (const line of elderDay(s)) log(s, line);
     for (const line of erasDay(s)) log(s, line);
     { const est = establishedDay(s); if (est) log(s, est); }
     for (const line of legacyDay(s)) log(s, line);

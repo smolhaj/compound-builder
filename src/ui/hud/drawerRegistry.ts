@@ -66,11 +66,11 @@ export const EDGE = 16;
 /** Top bar height and gap below it (layout A top bar is 44 design px at the top edge offset 10). */
 export const TOP_BAR = { top: 10, h: 44, gap: 8 } as const;
 export const BAR_H = 62;
-export const DRAWER_W = { min: 360, max: 420 } as const;
+export const DRAWER_W = { min: 360, max: 460 } as const;
 
-/** Drawer width in design px: 380 wide, 360 on narrow windows, 420 on very wide ones; never more than 45 percent of the window. */
+/** Drawer width in design px: 380 wide, 360 on narrow windows, 420 from 1500 px (a 14-inch MacBook Pro at its default scale), 460 on very wide ones; never more than 45 percent of the window. */
 export function drawerWidth(availW: number): number {
-  const w = availW >= 1700 ? DRAWER_W.max : availW >= 1280 ? 380 : DRAWER_W.min;
+  const w = availW >= 1700 ? DRAWER_W.max : availW >= 1500 ? 420 : availW >= 1280 ? 380 : DRAWER_W.min;
   return Math.max(280, Math.min(w, Math.floor(availW * 0.45)));
 }
 

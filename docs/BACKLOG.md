@@ -50,6 +50,7 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 
 - [S] Ice and grid-down prep: the storm gives only one game day to answer the cards; a longer forecast lead (2 days) or answering during the first storm day would feel fairer (sim/weatherThreats.ts AHEAD)
 - [M] Ice and grid-down prep: no CO risk from a generator run indoors, and no spoiled-freezer line tied to the fuel answer; both would deepen the choices
+- [M] Fire aftermath: permanent relocation (sell the burned land, buy another lot) is not built; "rent in town" stands in. Needs an owner call on a land-sale mechanic (seen in `docs/depth/fire_aftermath.md`). Also: flood, quake and ice aftermath chains are not done.
 
 ## Performance
 - [M] step() structure-clones the whole state on every quarter-hour sub-step; measure with simBench and cut it (speed 3 and 4)

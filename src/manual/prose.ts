@@ -24,6 +24,7 @@ export const GLOSSARY: ReadonlyArray<readonly [string, string]> = [
   ['Fortress reputation', 'What the county road says about the place: a score from the look of the walls, word of raids beaten, guards and warning signs. It keeps looters and burglars away, not organized crews.'],
   ['Fortress score', 'How hard the place is to take, and how hard the county road says it is. Opportunists keep away from a hard place. See Fortress reputation.'],
   ['Gate card', 'The decision that appears when someone arrives at the gate: take in, turn away, parley, warn off, defend and more.'],
+  ['Hard choice', 'A rare card (twice a year at most, Standard difficulty only, never during a raid) with a real price on every answer: the last course of antibiotics and a neighbor\'s sick child, a family at the gate in a hard winter, a county man counting stores, a crew that offers to trade, a child alone on the drive, a wounded raider in the ditch, a guard caught stealing, a stranger\'s truck, a hungry boy in the pantry, a fever next door. Each answer shows what it costs and, where chance decides, the odds. Neighbors, humanity, the word on the road and the chronicle all remember. A devout adult is eased by mercy and weighed on by a hard answer; a hardened one the other way. A card nobody answers takes the answer of doing nothing.'],
   ['Hardiness zone', 'The standard gardening rating of how cold the winters get. A lower number is colder. The Regions table lists each region\'s zone.'],
   ['Hookup', 'The wiring or plumbing that joins a building to the power and water networks. The game does it for you within reach.'],
   ['Insider', 'A guard or newcomer who works for someone else and leaks the layout or opens the gate. A background check clears a person for good.'],
@@ -132,6 +133,10 @@ Some lines are nags: people sleeping outside with a motel offered, only a few da
 ### Peace-year projects and dynasty tiers
 
 {{gen:peace-projects}}
+
+### Elder years
+
+{{gen:elder-years}}
 
 ### Do these in order
 
@@ -689,6 +694,12 @@ Each wave grows with the collapse. A well-defended place draws a somewhat larger
 
 On Standard, for the first two years after the hit, no hostile crew is bigger than a household could ever have had to face: at most two and a half heads for each person who can fight (adults, and teens of 15 and up), and never fewer than three. A family of four meets a crew of ten at the most, not twenty. What a wave loses to that ceiling is not forgotten: the first wave after the two years brings up to half its own size again on top. A place that grows gets bigger crews as it grows, and Cozy and Hardcore have no ceiling.
 
+### Dirty guns and damp ammunition
+
+On Standard a gun counts the rounds fired since it was last cleaned. Past about a hundred it starts to jam, and it gets worse the longer it goes: a bolt-action or a revolver shrugs off a lot of dirt, an AK-pattern rifle a fair amount, a pistol or a sub-gun less, and an AR-pattern rifle or a .22 the least. Each day a household adult cleans the dirtiest guns (a cleaning kit from the Shop, about a year of cleaning); a better shot gets more of the dirt out, and live drills give a fifth of each hour to it. With no kit nothing gets cleaned and the Defense tab says "Guns clean: fouled".
+
+Ammunition kept out of a gun safe goes bad in the damp, a little each month and faster in the wet months. A line in the log tells you when green corrosion shows; the Defense tab shows how much is bad and a **Cull** button throws out the bad share (those rounds are lost, the rest is kept). Bad rounds make the guns that fire them jam. A gun safe is the best fix; shooting the old stock first is the next. Cozy and Hardcore do not have either rule.
+
 ### After a wave, and word getting out
 
 When a wave is **held** (the line stood), the crews pull back: raids and threat rolls at the gate pause for a rebuilding window of a few weeks, longer after a bigger wave, and the next wave is pushed to the end of it if it was due sooner. On Standard a wave that broke the line also earns a shorter window (about three quarters as long), and every window is longer by about a week for each person the wave killed or carried off, so one lost wave does not run straight into the next. Cozy and Hardcore give no window after a lost wave. The Board's wave card shows the days left. On Standard the waves also thin out with time: the quiet between them is longer to begin with, stretches again in the second and third year after the hit (the crews that are left have died, moved on or settled, as the random visits already did), and a second collapse opens at half the waves counted so far, not at the first one's peak. Cozy and Hardcore keep the old clock.
@@ -871,6 +882,10 @@ At the hamlet stage the household can hold votes on house rules (a meeting hall 
   {
     id: 'fire_and_drought', title: 'Wildfire and drought: what to do in the warning days', about: 'Preparation and the stand you take (Standard)',
     md: `On Standard the warning days are worth using. **Wildfire:** the Place page offers a wet-down ($120), a trailer pump and hose ($650, it pays off only if you stay) and a firebreak (a dozer for $900, or 14 hours by hand). A line there reads the odds of your house burning in tenths for each stand. When the fire comes, **go** keeps the old odds, **stay** cuts them about in half with two grown-ups (more with a pump, less with one), and a **paid crew** cuts them to under a third. Staying and still losing the house burns someone. The front is settled when you answer the card, or on the sixth day as a "go". **Drought:** the warning is months long. A rig deepening the well early costs about $3,000 and holds the well near full; after the creek stops the same job costs about half again as much. Lowering the pump by hand buys about a month. Cozy and Hardcore keep the older rules.`,
+  },
+  {
+    id: 'fire_aftermath', title: 'After a fire: the claim, the neighbors and the scar', about: 'The weeks after buildings burn (Standard)',
+    md: `On Standard the insurer's check no longer arrives the morning after. A chain of cards runs over the weeks. **Smoke:** masks and a filtered fan ($40 plus $12 a person, free with a HEPA set) or wet cloths cut the coughing in the first two weeks to about a fifth or a half. **What burned:** walk the ground and list it (5 hours) or write a rough list (70 percent of the value). **The claim:** file it yourself (45 days, 80 percent if the papers burned) or hire a public adjuster (30 days, 10 percent fee, 95 percent if the papers burned). If the house is gone it also pays $60 a day for 60 days of living costs. File within 60 days or it lapses. Papers survive only in a fire-rated gun safe or an underground room (root cellar or bunker); otherwise they burn with the house. **Neighbors:** friendly ones bring tools and food (accept and owe them a favor, or pay $150 each); hostile ones circle the salvage, so watch at night (12 hours), chain it up ($90) or lose about 12 percent of the lumber, hardware and roofing for each. **Where to live:** the barn and shop (free, morale down, a chill in winter), a framing crew now (12 percent of the house's materials, at least $1,500) or rent in town for two months ($1,500 a month, and the yard is empty at night). **The scar:** after a wildfire, slides on a sloped lot are up to three times as likely, falling back over two years; mulching the slope cuts the extra by about two thirds. Burned buildings leave a charred patch to clear. Cozy and Hardcore keep the old instant check.`,
   },
   {
     id: 'flood_warning', title: 'Flood: what to do before the water', about: 'Sandbags, the herd and where the family sleeps (Standard)',
