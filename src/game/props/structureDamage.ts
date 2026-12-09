@@ -279,7 +279,7 @@ function soot(f: Frame, level: number, r: () => number): G[] {
   const out: G[] = [], n = level >= 0.75 ? 4 : level >= 0.5 ? 3 : 2, faces = FACES.slice().sort(() => r() - 0.5);
   for (let i = 0; i < n; i++) {
     const [nx, nz] = faces[i], len = faceLen(f, nx), m = faceMatrix(f, nx, nz, 0);
-    const parts = scorchPieces({ id: f.id + i, w: len }).map(g => g.applyMatrix4(mat(0, f.floorY - 0.0, 0, 0, 0, 0, 1.15, 1.15 + level * 0.7, 1)));
+    const parts = scorchPieces({ id: f.id + i, w: len }).slice(1).map(g => g.applyMatrix4(mat(0, f.floorY - 0.0, 0, 0, 0, 0, 1.15, 1.15 + level * 0.7, 1)));
     out.push(...place(parts, m));
     // tongues up the wall above the windows
     const L: G[] = [];
@@ -310,9 +310,9 @@ export function buildDamage(items: ReadonlyArray<{ frame: Frame; look: DamageLoo
     const r = mulberry32(hashOf(f.id) + 17), side = hashOf(f.id) % 2 ? 1 : -1;
     if (l.wreck !== 'none') { main.push(...wreck(f, l.wreck, r)); if (l.embers > 0) hot.push(...embers({ ...f, ridgeY: f.floorY + 0.2, eaveY: f.floorY + 0.05 }, r, side)); continue; }
     if (l.soot > 0) main.push(...soot(f, l.soot, r));
-    if (l.burnedRoof) { main.push(...burnedHole(f, side, r)); if (l.embers > 0) hot.push(...embers(f, mulberry32(hashOf(f.id) + 17 + 3), side)); }
-    if (l.tarp > 0) main.push(...tarp(f, l.tarp, r, side));
-    if (l.patchRoof > 0) main.push(...roofPatch(f, l.patchRoof, r, -side));
+    if (l.burnedRoof) { for (const sd of [side, -side]) { main.push(...burnedHole(f, sd, r)); if (l.embers > 0) hot.push(...embers(f, mulberry32(hashOf(f.id) + 17 + 3), sd)); } }
+    if (l.tarp > 0) { main.push(...tarp(f, l.tarp, r, side)); main.push(...tarp(f, l.tarp * 0.6, r, -side)); }
+    if (l.patchRoof > 0) { main.push(...roofPatch(f, l.patchRoof, r, -side)); main.push(...roofPatch(f, l.patchRoof * 0.7, r, side)); }
     if (l.boarded > 0) main.push(...windowBoards(f, l.boarded, r));
     if (l.door !== 'ok') main.push(...doorDamage(f, l.door, r));
     if (l.patchWall > 0) main.push(...wallPatches(f, l.patchWall, r));
