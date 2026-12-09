@@ -106,6 +106,10 @@ const SMOKE_FRAG = /* glsl */`
     vec2 q = gl_PointCoord - 0.5; float c = cos( vRot ), s = sin( vRot );
     vec2 r = vec2( c * q.x - s * q.y, s * q.x + c * q.y ) + 0.5;
     float t = texture2D( uPuff, r ).a;
+    // a torn edge: per-puff value noise eats into the round outline, so the billows are lumpy, not discs
+    vec2 nq = r * 5.0 + vC.rg * 37.0; vec2 ni = floor( nq ), nf = fract( nq ); nf = nf * nf * ( 3.0 - 2.0 * nf );
+    float nz = mix( mix( fract( sin( dot( ni, vec2( 127.1, 311.7 ) ) ) * 43758.5 ), fract( sin( dot( ni + vec2( 1.0, 0.0 ), vec2( 127.1, 311.7 ) ) ) * 43758.5 ), nf.x ), mix( fract( sin( dot( ni + vec2( 0.0, 1.0 ), vec2( 127.1, 311.7 ) ) ) * 43758.5 ), fract( sin( dot( ni + vec2( 1.0, 1.0 ), vec2( 127.1, 311.7 ) ) ) * 43758.5 ), nf.x ), nf.y );
+    t *= 0.55 + 0.9 * nz;
     float a = pow( t, 1.5 ) * uOp * vK;   // (soft edges and heavy overlap: the billows merge into one rising column that thins with height)
     if ( a < 0.01 ) discard;
     // lit from above: the top of each billow is lighter, its underside and thick middle darker

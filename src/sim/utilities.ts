@@ -28,6 +28,7 @@ import { isFinished } from './construction';
 import { runFinished, type PerimeterRun } from './perimeter';
 import { hasAll, type MaterialId, type Stock } from './materials';
 import { wellYield } from './effects';
+import { springK } from './landGives';
 import { stormOutage } from './weatherThreats';
 import { greenhouseKwh } from './greenhouse';
 import { AQUA, aquaKwh, aquas } from './aquaponics';
@@ -35,6 +36,7 @@ import { tunnelWaterL } from './tunnels';
 import { arrayStripped, GROUND_ARRAYS, solarCoolK } from './microclimate';
 import { intakeCare, renewablesDay, type RenewDay } from './renewables';
 import { bestLevel } from './skills';
+import { generatorDay, repairGenerator, type GenCare } from './powerCare';
 import { regionFor } from './climate';
 import { gallonsText } from './units';
 import { domeKwhDay, domeLoadPriority, domeWaterFlows, domeWellHousehold } from './dome/live';
@@ -133,6 +135,8 @@ export interface Utilities {
   /** A wood-gas unit is fitted to the generator (sim/woodgas.ts); the kWh left in the cord now burning. */
   woodgas?: boolean;
   woodKwh?: number;
+  /** Generator wear: run hours since the last service (sim/powerCare.ts). Save v138; made lazily. */
+  gen?: GenCare;
   /** Broken pumps (well ids) awaiting repair. */
   broken: string[];
   /** On the county grid (the account is open; whether it has power is the disaster clock's grid track). */
@@ -401,7 +405,7 @@ export function balanceDay(s: GameState, p: Plant, rnd: number, roofM2: (kind: s
   const gridUp = u.grid && s.disaster.tracks.grid > 0.5 && !stormOutage(s);
   // the day's cloud and morning fog (sim/fog.ts): overcast keeps about a third of the sun
   const fogK = solarFogK(s);
-  let solar = 0, draw = 0, gen = 0, short = 0, capKwh = 0, gridKwh = 0, wasted = 0, exported = 0, newBat = 0;
+  let genHours = 0, solar = 0, draw = 0, gen = 0, short = 0, capKwh = 0, gridKwh = 0, wasted = 0, exported = 0, newBat = 0;
   // surplus the batteries cannot take: sold to the co-op while the grid is up, otherwise wasted
   const spill = (kwh: number) => { if (kwh <= 0) return; if (gridUp) exported += kwh; else wasted += kwh; };
 
@@ -417,7 +421,7 @@ export function balanceDay(s: GameState, p: Plant, rnd: number, roofM2: (kind: s
   const isSource = (o: Node) => !!(UTILITY[o.kind]?.solarKw || UTILITY[o.kind]?.genKw || UTILITY[o.kind]?.batteryKwh || UTILITY[o.kind]?.renew);
   // a gale strips an exposed ground array (sim/microclimate.ts): it makes nothing until a hardware kit and two panels put the panels back
   for (const st of fin) if (arrayStripped(s, st) && !u.broken.includes(st.id)) { u.broken.push(st.id); log(s, `The gale tore panels off the ${st.kind.replace(/_/g, ' ')}. A hardware kit and two solar panels will put them back.`); }
-  const live = (o: Node) => !u.fried.includes(o.id) && !(GROUND_ARRAYS.includes(o.kind) && u.broken.includes(o.id));
+  const live = (o: Node) => !u.fried.includes(o.id) && !((GROUND_ARRAYS.includes(o.kind) || o.kind === 'generator_shed') && u.broken.includes(o.id));
   const groups = new Map<number | string, Node[]>();
   for (const o of p.nodes) {
     const n = p.power.get(o.id);
@@ -462,14 +466,14 @@ export function balanceDay(s: GameState, p: Plant, rnd: number, roofM2: (kind: s
     if (have < d - 0.05 && genKw > 0) {
       let need = Math.min(d - have, genKw * 8);
       // a wood-gas unit first, while a mechanic tends it (sim/woodgas.ts)
-      if (woodgasOn(s)) { const w = burnWood(s, need); gen += w; have += w; need -= w; }
+      if (woodgasOn(s)) { const w = burnWood(s, need); gen += w; have += w; need -= w; genHours += w / genKw; }
       if (need > 0.05) {
         const fuel = s.stock.fuel * FUEL_UNIT_L - u.fuelL;
         const run = Math.min(need * FUEL_L_PER_KWH * genTune(s), Math.max(0, fuel));
         u.fuelL += run;
         while (u.fuelL >= FUEL_UNIT_L) { u.fuelL -= FUEL_UNIT_L; s.stock.fuel--; }
         const made = run / (FUEL_L_PER_KWH * genTune(s));
-        gen += made; have += made;
+        gen += made; have += made; genHours += made / genKw;
         if (fuel <= 0.01) log(s, 'The generator is out of fuel.');
       }
     }
@@ -480,6 +484,7 @@ export function balanceDay(s: GameState, p: Plant, rnd: number, roofM2: (kind: s
     }
     short += loads.filter(o => shed.includes(o.id)).reduce((a, o) => a + loadOf(o), 0);
   }
+  generatorDay(s, genHours, (rnd * 7919) % 1);
   if (short > 0.5) log(s, `Power ran short by ${short.toFixed(1)} kWh: lamps tonight.`);
   u.batteryKwh = Math.min(newBat, capKwh);
   u.lit = [...lit];
@@ -510,7 +515,7 @@ export function balanceDay(s: GameState, p: Plant, rnd: number, roofM2: (kind: s
   }
   store += toteStorage(s);
   // a spring on the place runs year round (less in a drought), carried in buckets unless pumped
-  if (s.site.spring) supply += SPRING_LPD * (s.disaster.kind === 'drought' && s.clock.t >= s.disaster.hitAt ? 0.4 : 1);
+  if (s.site.spring) supply += SPRING_LPD * springK(s) * (s.disaster.kind === 'drought' && s.clock.t >= s.disaster.hitAt ? 0.4 : 1);
   // roofs on the water network with a cistern catch rain (gutters)
   let roof = 0;
   for (const st of fin) if (p.water.has(st.id) && p.nodes.some(o => p.water.get(o.id) === p.water.get(st.id) && UTILITY[o.kind]?.store)) roof += roofM2(kinds.get(st.id)!);
@@ -583,6 +588,7 @@ export function irrigationStore(s: GameState): { have: number; cap: number } {
 /** Repair a broken pump (hardware kit; a mechanic does it in an hour or two). */
 export function repairPump(s: GameState, id: string): boolean {
   const kind = s.structures.find(x => x.id === id)?.kind;
+  if (kind === 'generator_shed') return repairGenerator(s, id);
   const panels = kind && GROUND_ARRAYS.includes(kind) ? 2 : 0;
   if (!s.utilities.broken.includes(id) || s.stock.hardware < 1 || s.stock.solar_panel < panels) return false;
   s.stock.hardware--; s.stock.solar_panel -= panels;

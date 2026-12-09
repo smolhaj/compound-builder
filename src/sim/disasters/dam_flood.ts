@@ -20,6 +20,7 @@ import { treated } from '../sanitation';
 import { log } from '../economy';
 import { applyLevel, hitUnfinished, kindBag, loseFood, physicalOf, reachable, retrofitsOf, setRepairLead } from '../physical';
 import { floodLevel, type DamageLevel } from '../structureDamage';
+import { floodDepthOn, herdLossShare, levelAt, loseHead, sweptMult } from '../floodResponse';
 import { arrivalMin, depthOver, flowOf, holdDays, roadOutDays, stageFt, variantFor, wellClearDay, type FloodVariant } from '../floodMath';
 
 export interface FloodState { variant: FloodVariant; stage: number; miles: number; hold: number; roadOut: number; prepared: boolean; fouledAt: number; chlorinated: number | null; mucked: number | null; flooded: string[] }
@@ -53,6 +54,10 @@ export const fx: KindFx = {
     if (F.variant !== 'levee_flood' && roadBridgeOf(s) && r(3) < 0.75) { if (!dropRoadBridge(s)) out.push(`The bridge on the way in is gone. The county says the road will be out about ${F.roadOut} days.`); }
     const P = physicalOf(s);
     const low = floodCandidates(s, s.structures.filter(isFinished)).length > 0;
+    if (low && floodDepthOn(s)) {
+      const share = herdLossShare(s, F.variant), lost = share > 0 ? loseHead(s, share) : 0;
+      if (lost > 0) out.push(`${lost} animal${lost === 1 ? '' : 's'} drowned in the low pasture and the pens.`);
+    }
     if (low) {
       const cellar = loseFood(s, F.prepared ? 0.1 : 0.3, ['staples', 'frozen']);
       if (cellar > 0.5) out.push('The cellar and the low shelves went under: what was stored there is spoiled. Garden produce touched by the water must be thrown out.');
@@ -69,7 +74,8 @@ export const fx: KindFx = {
         const d = floodDepthFt(s, st, F.stage);
         if (d <= -2) continue;
         const cellar = st.kind === 'root_cellar' || st.kind.startsWith('bunker_') || hasBasement(st.kind);
-        const level = floodLevel(d, flowOf(F.variant, d), { anchored: retrofitsOf(s, st.id).includes('anchor'), cellar }) as DamageLevel;
+        const anchored = retrofitsOf(s, st.id).includes('anchor');
+        const level = (floodDepthOn(s) ? levelAt(s, F.variant, d, { home: isHome(st.kind), anchored, cellar }) : floodLevel(d, flowOf(F.variant, d), { anchored, cellar })) as DamageLevel;
         if (!level) continue;
         F.flooded.push(st.id);
         if (!isFinished(st)) { const l = hitUnfinished(st, level); if (l) out.push(l); continue; }
@@ -81,7 +87,7 @@ export const fx: KindFx = {
       // the family: on the bench nothing; in a ruined house, a chance of being swept
       const home = s.structures.find(x => isHome(x.kind) && (x.finishedAt !== null || P.damage[x.id]));
       const lv = home ? P.damage[home.id]?.level ?? 0 : 0;
-      const p = (lv === 3 ? 0.3 : lv === 2 ? 0.08 : lv === 1 ? 0.02 : 0) * (F.prepared ? 0.4 : 1);
+      const p = (lv === 3 ? 0.3 : lv === 2 ? 0.08 : lv === 1 ? 0.02 : 0) * sweptMult(s, F.prepared);
       for (let i = 0; i < s.people.length; i++) if (s.personState[i]?.needs.died == null && ctx.r() < p) { startCase(s, s.people[i].id, 'wound', 38, {}, 'hurt and chilled by the water'); out.push(`${s.people[i].first} was caught by the water and pulled out cold and hurt.`); }
     }
     // the mold clock

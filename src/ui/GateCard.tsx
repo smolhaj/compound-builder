@@ -175,7 +175,8 @@ export function GateCard() {
         {(e.kind === 'arrival' || e.kind === 'trial_end' || e.kind === 'kin') && !!e.people?.length && <StayPicker e={e} />}
         {(e.kind === 'arrival' || e.kind === 'trial_end' || e.kind === 'kin' || (e.kind === 'shelter' && !e.shelter?.settle)) && !!e.people?.length && <ArrivalHousing people={e.people} />}
         {(e.kind === 'arrival' || e.kind === 'kin' || e.kind === 'trial_end' || e.kind === 'shelter') && !!e.people?.length && !(e.shelter?.settle) && (() => {
-          const c = carryOf(g.game, e.people!), lines = carryLines(c);
+          const c = carryOf(g.game, e.people!), all = carryLines(c);
+          const lines = feed?.risky && c.extra > 0 && all.length > 1 ? all.slice(1) : all;   // (the red cost box below already says the days with them: not twice)
           return <div data-testid="carry"><Hint tone={c.levelWith === 'over' ? 'bad' : c.levelWith === 'tight' ? 'warn' : undefined} more={lines.slice(1).map((l, i) => <div key={i}>{l}</div>)}>{lines[0]}</Hint></div>;
         })()}
         {e.kind === 'arrival' && !!e.secret && (() => {

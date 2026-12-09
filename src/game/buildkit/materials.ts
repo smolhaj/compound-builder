@@ -27,7 +27,7 @@ export type KitMaterialId = 'snow' | 'timber_lap' | 'trim' | 'fieldstone' | 'met
   | 'hedge' | 'hedge2' | 'hedge_berry' | 'container_red' | 'container_blue' | 'container_green' | 'container_tan' | 'container_black' | 'container_rust'
   // homey decor (procedural art)
   | 'solar_cell' | 'poly_tank' | 'blue_tank' |
-  'lap_white' | 'vinyl' | 'shingle' |
+  'lap_white' | 'vinyl' | 'shingle' | 'stucco' | 'sod' | 'shake' |
   'art_mountains' | 'art_sunset' | 'art_lake' | 'photo_family' | 'photo_couple' | 'poster_map' | 'poster_seeds' | 'sampler' | 'curtain' | 'curtain_red' | 'flowers'
   // greenhouse and orchard
   | 'polycarb' | 'aluminum' | 'fruit'
@@ -70,7 +70,7 @@ const TEX_WORLD: Partial<Record<KitMaterialId, number>> = {
   timber_lap: 0.5, fieldstone: 0.14, metal_roof: 0.5, metal_roof_green: 0.5, metal_roof_grey: 0.5, adobe: 0.9, plaster: 0.5, deck: 0.5, door: 0.2,
   curtain: 0.15, curtain_red: 0.15, hedge: 0.25, hedge2: 0.25,
   pine_panel: 0.5, quilt_red: 0.12, quilt_blue: 0.12, rug: 0.3, books: 0.1,
-  lap_white: 0.5, vinyl: 0.5, shingle: 0.5,
+  lap_white: 0.5, vinyl: 0.5, shingle: 0.5, stucco: 0.6, sod: 0.5, shake: 0.45,
   panel_steel: 0.36, panel_dark: 0.36, panel_light: 0.36, concrete: 0.6, whitewash: 0.5, wet_concrete: 0.6, metal_siding: 0.5, container_red: 0.4, container_blue: 0.4, container_green: 0.4, container_tan: 0.4, container_black: 0.4, container_rust: 0.4, shell_blue: 0.4, shell_rust: 0.4, shell_tan: 0.4, shell_green: 0.4, log_wall: 0.5, board_batten: 0.5, packed_earth: 0.6, wire_mesh: 0.15, straw: 0.3, soil: 0.4, earth: 0.8, pegboard: 0.2,
   // 1 repeat: a 1.5 × 1.5 m patch of pea gravel; 2 × 2 pavers of 45 cm; 1.8 m of 13 cm floorboards
   gravel: 0.25, pavers: 0.15, floorboards: 0.3,
@@ -589,6 +589,56 @@ function paintShingle(): HTMLCanvasElement {
   return c;
 }
 
+/** Stucco: sandy cream render, a trowelled mottle, hairline cracks, a damp stain at the foot of each panel, a few chipped patches showing the lath. */
+function paintStucco(): HTMLCanvasElement {
+  const N = 256;
+  const [c, g] = canvas(N);
+  const r = lcg(241);
+  g.fillStyle = rgb(222, 205, 170); g.fillRect(0, 0, N, N);
+  for (let k = 0; k < 420; k++) { g.fillStyle = `rgba(${r() < 0.5 ? '196,176,140' : '240,228,200'},${0.05 + r() * 0.1})`; g.beginPath(); g.ellipse(r() * N, r() * N, 5 + r() * 22, 3 + r() * 12, r() * Math.PI, 0, Math.PI * 2); g.fill(); }
+  for (let k = 0; k < 5200; k++) { const v = r() < 0.5 ? 150 : 250; g.fillStyle = `rgba(${v},${v - 12},${v - 40},0.22)`; g.fillRect(r() * N, r() * N, 1, 1); }   // sand grain
+  g.strokeStyle = 'rgba(96,84,62,0.35)'; g.lineWidth = 0.8;
+  for (let k = 0; k < 5; k++) { g.beginPath(); let x = r() * N, y = r() * N; g.moveTo(x, y); for (let i = 0; i < 6; i++) { x += (r() - 0.5) * 26; y += 6 + r() * 14; g.lineTo(x, y); } g.stroke(); }
+  const gr = g.createLinearGradient(0, N * 0.82, 0, N); gr.addColorStop(0, 'rgba(90,76,52,0)'); gr.addColorStop(1, 'rgba(90,76,52,0.28)'); g.fillStyle = gr; g.fillRect(0, N * 0.82, N, N * 0.18);
+  return c;
+}
+
+/** Turf: a mat of grass with clover and bare earth showing between the tufts. */
+function paintSod(): HTMLCanvasElement {
+  const N = 256;
+  const [c, g] = canvas(N);
+  const r = lcg(251);
+  g.fillStyle = rgb(70, 92, 44); g.fillRect(0, 0, N, N);
+  for (let k = 0; k < 110; k++) { g.fillStyle = `rgba(${r() < 0.3 ? '96,74,48' : '52,72,34'},${0.25 + r() * 0.3})`; g.beginPath(); g.ellipse(r() * N, r() * N, 6 + r() * 20, 4 + r() * 12, r() * Math.PI, 0, Math.PI * 2); g.fill(); }
+  for (let k = 0; k < 2600; k++) {
+    const x = r() * N, y = r() * N, l = 3 + r() * 7, lean = (r() - 0.5) * 4, tone = r();
+    g.strokeStyle = tone < 0.5 ? rgba(88 + r() * 30, 124 + r() * 34, 52 + r() * 20, 0.85) : tone < 0.85 ? rgba(62 + r() * 24, 92 + r() * 24, 40, 0.85) : rgba(150 + r() * 40, 150 + r() * 30, 80, 0.7);
+    g.lineWidth = 0.9; g.beginPath(); g.moveTo(x, y); g.lineTo(x + lean, y - l); g.stroke();
+  }
+  for (let k = 0; k < 40; k++) { g.fillStyle = 'rgba(210,214,200,0.7)'; g.fillRect(r() * N, r() * N, 2, 2); }   // clover and small flowers
+  return c;
+}
+
+/** Cedar shingles in staggered rows: honey brown with silvered, weathered tabs. */
+function paintShake(): HTMLCanvasElement {
+  const N = 256, rows = 12, rh = N / rows, tw = N / 9;
+  const [c, g] = canvas(N);
+  const r = lcg(263);
+  g.fillStyle = 'rgb(40,28,18)'; g.fillRect(0, 0, N, N);
+  for (let j = 0; j < rows; j++) {
+    for (let i = -1; i < 10; i++) {
+      const silver = r() < 0.35, t = 0.78 + r() * 0.34, w = tw * (0.82 + r() * 0.2);
+      const x = i * tw + (j % 2) * tw * 0.5 + (r() - 0.5) * 3, y = j * rh;
+      g.fillStyle = silver ? rgb(128 * t, 116 * t, 100 * t) : rgb(150 * t, 104 * t, 62 * t);
+      g.fillRect(x, y, w - 1.4, rh + 1);
+      g.fillStyle = 'rgba(20,12,6,0.5)'; g.fillRect(x, y + rh - 3, w - 1.4, 3);   // each tab's butt shadow
+      for (let k = 0; k < 4; k++) { g.fillStyle = `rgba(60,38,20,${0.12 + r() * 0.15})`; g.fillRect(x + r() * w, y, 0.8, rh); }   // grain
+    }
+  }
+  return c;
+}
+const rgba = (r: number, g: number, b: number, a: number) => `rgba(${Math.round(r)},${Math.round(g)},${Math.round(b)},${a})`;
+
 /** Welded wire / chicken wire mesh (alpha). */
 function paintMesh(): HTMLCanvasElement {
   const N = 128;
@@ -925,6 +975,9 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
     case 'lap_white': m = texMat(id, paintLapWhite, 2.0, 0.85, 0, 0.7); break;
     case 'vinyl': m = texMat(id, paintVinyl, 1.2, 0.55, 0, 0.5); break;
     case 'shingle': m = texMat(id, paintShingle, 2.2, 0.9, 0, 0.9); break;
+    case 'stucco': m = texMat(id, paintStucco, 1.6, 0.93, 0, 0.8); break;
+    case 'sod': m = texMat(id, paintSod, 2.4, 0.98, 0, 1.0); break;
+    case 'shake': m = texMat(id, paintShake, 3.0, 0.9, 0, 1.1); break;
     case 'wire_mesh': {
       const mm = texMat(id, paintMesh, 0.5, 0.5, 0.6);
       mm.transparent = true; mm.alphaTest = 0.3; mm.side = THREE.DoubleSide; mm.normalMap = null;

@@ -1,6 +1,7 @@
 import type { FeltSpec } from '../types';
 import { hurtOne, kindCards, noNeighbors } from '../cardLibrary';
 import { householdSize as N, r25 } from '../cardFx';
+import { fireDepthOn } from '../../fireResponse';
 
 /** Felt layer for wildfire: go or stay, the firebreak, the burn scar, the long rebuild. */
 export const felt: FeltSpec = {
@@ -12,7 +13,7 @@ export const felt: FeltSpec = {
         { id: 'stay', label: 'Stay: wet the roof, clear the brush, fill every tub', hint: 'Free in cash. Twelve hours of hard work, smoke and a bad place to be careless.', cost: () => ({ hours: 12, stock: { water_jugs: 2 } }), now: [{ k: 'raidDelay', days: 3 }], risk: { p: 0.4, good: 'Embers fell on wet shingles and went out.', bad: 'A spot fire got into the porch and you fought it by hand.', lose: [hurtOne('burned hands', 25), { k: 'stock', id: 'lumber', n: -2 }] }, line: 'You stayed to defend the place.' },
         { id: 'go', label: 'Load the truck and go to the shelter', hint: 'Everyone lives. The house is on its own, and so are the stores you leave.', cost: () => ({ hours: 4 }), now: [{ k: 'morale', n: -4 }], risk: { p: 0.25, good: 'You were out before the road closed.', bad: 'Smoke closed the road and you lost two hours at a roadblock.', lose: [hurtOne('smoke inhalation', 15), { k: 'stock', id: 'canned', n: -2 }] }, line: 'You loaded the truck and drove out.' },
       ] },
-    { id: 'firebreak', phase: 'hit', from: 1, to: 6, title: 'A firebreak, if it is not too late', fallback: 'hand',
+    { id: 'firebreak', phase: 'hit', from: 1, to: 6, if: s => !fireDepthOn(s), title: 'A firebreak, if it is not too late', fallback: 'hand',
       text: 'The fire is two valleys over. A strip of bare dirt between it and the barn might be the difference.',
       options: [
         { id: 'dozer', label: 'Hire a dozer operator for a day', hint: 'A wide, clean line in a morning. He charges what he likes.', cost: s => ({ money: r25(900 + N(s) * 100) }), now: [{ k: 'raidDelay', days: 2 }, { k: 'morale', n: 3 }], risk: { p: 0.08, good: 'The line is deep and straight.', bad: 'He cut it in the wrong place and quit.', lose: [{ k: 'morale', n: -3 }] }, line: 'A dozer cut a line.' },

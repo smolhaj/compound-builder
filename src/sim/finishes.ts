@@ -1,0 +1,72 @@
+/**
+ * Finishes: the look of a house's or outbuilding's walls and roof (docs/buildkit/buildkit-pass.md). Pure data and rules.
+ * A finish is only a look: price, hours, fire, cover, heat and every other number stay the building's own (housing styles
+ * keep their own material and numbers). It is chosen when the piece is placed, and can be changed later on the selected
+ * building for nothing (it is paint, shakes and siding, not a build stage). Stored as the optional `Structure.finish`.
+ * The geometry swaps shared kit materials (game/buildkit/shell.ts `applyFinish`), so a finish adds no draw calls.
+ */
+
+export type WallFinish = 'board_batten' | 'lap' | 'painted_lap' | 'log' | 'stone' | 'stucco' | 'shake';
+export type RoofFinish = 'standing_seam' | 'asphalt' | 'shake' | 'sod';
+export interface Finish { wall?: WallFinish; roof?: RoofFinish }
+
+export interface FinishInfo { id: string; name: string; blurb: string }
+
+export const WALL_FINISHES: Record<WallFinish, FinishInfo> = {
+  board_batten: { id: 'board_batten', name: 'Board and batten', blurb: 'Upright boards with narrow strips over the seams: the barn look.' },
+  lap: { id: 'lap', name: 'Lap siding', blurb: 'Overlapping horizontal boards, left to weather a warm brown.' },
+  painted_lap: { id: 'painted_lap', name: 'Painted lap siding', blurb: 'The same boards under white paint.' },
+  log: { id: 'log', name: 'Log', blurb: 'Round logs with crossed ends at the corners.' },
+  stone: { id: 'stone', name: 'Fieldstone', blurb: 'Laid-up fieldstone, gray and tan.' },
+  stucco: { id: 'stucco', name: 'Stucco', blurb: 'Sandy, slightly rough plaster in a warm cream.' },
+  shake: { id: 'shake', name: 'Cedar shingles', blurb: 'Rows of split cedar shingles that silver with age.' },
+};
+export const ROOF_FINISHES: Record<RoofFinish, FinishInfo> = {
+  standing_seam: { id: 'standing_seam', name: 'Standing-seam metal', blurb: 'Steel panels with raised seams; sheds snow and rain.' },
+  asphalt: { id: 'asphalt', name: 'Asphalt shingles', blurb: 'Gray asphalt shingles in staggered courses.' },
+  shake: { id: 'shake', name: 'Cedar shakes', blurb: 'Split cedar, brown to silver.' },
+  sod: { id: 'sod', name: 'Sod', blurb: 'Turf over a membrane: green in summer, a look from the hills of old country.' },
+};
+export const WALL_ORDER: readonly WallFinish[] = ['board_batten', 'lap', 'painted_lap', 'log', 'stone', 'stucco', 'shake'];
+export const ROOF_ORDER: readonly RoofFinish[] = ['standing_seam', 'asphalt', 'shake', 'sod'];
+
+const HOUSE_WALLS = WALL_ORDER;
+const SHED_WALLS: readonly WallFinish[] = ['board_batten', 'lap', 'painted_lap', 'log', 'stone', 'shake'];
+
+/** The pieces that take a finish: houses take every look, wooden outbuildings the plainer ones. */
+export const FINISHABLE: Readonly<Record<string, { walls: readonly WallFinish[]; roofs: readonly RoofFinish[] }>> = Object.fromEntries([
+  ...['timber_cabin', 'log_house', 'cottage', 'guest_house', 'moms_house', 'farmhouse', 'modular_home'].map(k => [k, { walls: HOUSE_WALLS, roofs: ROOF_ORDER }] as const),
+  ...['outhouse', 'chicken_coop', 'sheep_barn', 'barn', 'schoolroom', 'grain_mill', 'trade_post', 'meeting_hall', 'clinic'].map(k => [k, { walls: SHED_WALLS, roofs: ROOF_ORDER }] as const),
+]);
+
+export const isFinishable = (kind: string): boolean => kind in FINISHABLE;
+export const wallChoices = (kind: string): readonly WallFinish[] => FINISHABLE[kind]?.walls ?? [];
+export const roofChoices = (kind: string): readonly RoofFinish[] => FINISHABLE[kind]?.roofs ?? [];
+
+/** A finish cleaned against what the piece can take (anything else is dropped); undefined when nothing is left. */
+export function cleanFinish(kind: string, f: Finish | undefined | null): Finish | undefined {
+  if (!f || !isFinishable(kind)) return undefined;
+  const out: Finish = {};
+  if (f.wall && wallChoices(kind).includes(f.wall)) out.wall = f.wall;
+  if (f.roof && roofChoices(kind).includes(f.roof)) out.roof = f.roof;
+  return out.wall || out.roof ? out : undefined;
+}
+
+/** The finish in words for a card: "Stucco, sod roof", or null when it is as designed. */
+export function finishWords(f: Finish | undefined): string | null {
+  if (!f || (!f.wall && !f.roof)) return null;
+  const bits: string[] = [];
+  if (f.wall) bits.push(WALL_FINISHES[f.wall].name);
+  if (f.roof) bits.push(`${ROOF_FINISHES[f.roof].name.toLowerCase()} roof`);
+  return bits.join(', ');
+}
+
+/** What the Build menu card says a piece can take, or null. */
+export function finishChoicesLine(kind: string): string | null {
+  const d = FINISHABLE[kind];
+  if (!d) return null;
+  return `Finishes: walls in ${d.walls.map(w => WALL_FINISHES[w].name.toLowerCase()).join(', ')}; roof in ${d.roofs.map(r => ROOF_FINISHES[r].name.toLowerCase()).join(', ')}. A look only: it changes no price or strength.`;
+}
+
+/** A short key for a structure's look and furnishing: the drawing is made again when it changes. */
+export const looksKey = (st: { finish?: Finish; furnish?: readonly string[] }): string => `${st.finish?.wall ?? ''}.${st.finish?.roof ?? ''}.${st.furnish?.join(',') ?? ''}`;
