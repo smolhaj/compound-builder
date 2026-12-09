@@ -93,10 +93,10 @@ try {
       let yaw = yb + o.yaw; for (let k = 1; inTree(yaw) && k < 24; k++) yaw = yb + o.yaw + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.12;
       cam.target.set(x, ty, z); cam.radius = o.r; cam.pitch = o.pitch; cam.yaw = yaw;
     }, [o, cx, cz, built.downhillYaw]);
-    const shot = async (name, o) => { await setView(o); await page.waitForTimeout(900); await settle(); await settle(); await page.screenshot({ path: `${outDir}/${name}-${tag}.png` }); console.error('shot', name); };
+    const shot = async (name, o) => { await setView(o); for (let i = 0; i < 8; i++) { await page.evaluate(() => window.__cb.qa.renderNow()); await page.waitForTimeout(120); } await settle(); await settle(); await page.screenshot({ path: `${outDir}/${name}-${tag}.png` }); console.error('shot', name); };
     // a person for scale beside the cabin door
     const person = await page.evaluate(([cx, cz, dy]) => { const w = window.__cb.world; const [x, z] = w.openSpotNear(cx + 2.2 * Math.sin(dy), cz + 2.2 * Math.cos(dy), 0.5); w.qaFigure(x, z); return [x, z]; }, [cx, cz, built.downhillYaw]);
-    await shot('01-day-aerial', { hour: 11, r: 50, pitch: 0.75, yaw: 0.4, hud: false });
+    await shot('01-day-aerial', { hour: 11, r: 34, pitch: 0.7, yaw: 0.4, hud: false });
     await shot('02-day-three-quarter', { hour: 11, r: 22, pitch: 0.3, yaw: 0.8 });
     await shot('03-day-eye-front', { hour: 11, r: 12, pitch: 0.08, yaw: 0.25, ty: 0.3 });
     await shot('04-day-person-scale', { hour: 11, x: person[0] - cx, z: person[1] - cz, r: 3.4, pitch: 0.1, yaw: 0.3, ty: 0.15 });
@@ -110,7 +110,7 @@ try {
     await shot('12-dusk-eye', { hour: 18.6, r: 12, pitch: 0.12, yaw: 0.35, ty: 0.25 });
     await shot('13-night-eye', { hour: 22, r: 12, pitch: 0.12, yaw: 0.35, ty: 0.25 });
     await shot('14-night-cutaway', { hour: 22, view: 'cutaway', r: 4.8, pitch: 0.7, yaw: 0.4 });
-    await shot('15-night-aerial', { hour: 22, r: 40, pitch: 0.6, yaw: 0.5 });
+    await shot('15-night-aerial', { hour: 21.5, r: 30, pitch: 0.6, yaw: 0.5 });
     await page.close();
   }
 } finally { writeFileSync(`${outDir}/build-log.json`, JSON.stringify(log, null, 1)); await browser.close(); vite.kill(); }
