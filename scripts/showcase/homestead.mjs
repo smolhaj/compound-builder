@@ -87,13 +87,15 @@ try {
       s.setTimeOfDay(o.hour); s.setBuildingView(o.view ?? 'full'); s.setWeatherMode('clear'); s.setSeasonMode('summer');
       s.setBlueprint(!!o.bp); s.setTerrainMode(o.terrain ?? 'off'); s.setHudHidden?.(!o.hud);
       const x = cx + (o.x ?? 0), z = cz + (o.z ?? 0);
-      const ty = world.groundAt(x, z) + (o.ty ?? 0.3), cp = Math.cos(o.pitch);
-      // keep the camera out of tree crowns: nudge the yaw by small steps until no tree encloses the eye
-      const inTree = yaw => { const ex = x + Math.sin(yaw) * cp * o.r, ez = z + Math.cos(yaw) * cp * o.r, ey = ty + Math.sin(o.pitch) * o.r; return world.treeSpecs.some(t => Math.hypot(t.x - ex, t.z - ez) < 0.75 * t.scale * t.sx + 0.25 && ey < 3 * t.scale * t.sy + world.groundAt(t.x, t.z)); };
-      let yaw = yb + o.yaw; for (let k = 1; inTree(yaw) && k < 24; k++) yaw = yb + o.yaw + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.12;
-      cam.target.set(x, ty, z); cam.radius = o.r; cam.pitch = o.pitch; cam.yaw = yaw;
+      const ty = world.groundAt(x, z), cp = Math.cos(o.pitch);
+      // keep the camera out of tree crowns: the game's own solid test (world.crownAt) along the whole line from eye to target;
+      // nudge the yaw by small steps until it is clear (the camera would otherwise step in toward the target, through a trunk)
+      const blocked = yaw => { const ex = x + Math.sin(yaw) * cp * o.r, ez = z + Math.cos(yaw) * cp * o.r, ey = Math.max(ty + Math.sin(o.pitch) * o.r, world.groundAt(ex, ez) + 0.25); for (let k = 0; k <= 12; k++) { const f = k / 12; if (world.crownAt(ex + (x - ex) * f, ey + (ty - ey) * f, ez + (z - ez) * f)) return true; } return false; };
+      let yaw = yb + o.yaw; for (let k = 1; blocked(yaw) && k < 60; k++) yaw = yb + o.yaw + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.1;
+      window.__yawUsed = yaw - yb;
+      cam.target.set(x, ty + (o.ty ?? 0.3), z); cam.radius = o.r; cam.pitch = o.pitch; cam.yaw = yaw;
     }, [o, cx, cz, built.downhillYaw]);
-    const shot = async (name, o) => { await setView(o); for (let i = 0; i < 8; i++) { await page.evaluate(() => window.__cb.qa.renderNow()); await page.waitForTimeout(120); } await settle(); await settle(); await page.screenshot({ path: `${outDir}/${name}-${tag}.png` }); console.error('shot', name); };
+    const shot = async (name, o) => { await setView(o); for (let i = 0; i < 8; i++) { await page.evaluate(() => window.__cb.qa.renderNow()); await page.waitForTimeout(120); } await settle(); await settle(); await page.screenshot({ path: `${outDir}/${name}-${tag}.png` }); console.error('shot', name, 'yaw offset', await page.evaluate(() => (window.__yawUsed ?? 0).toFixed(2))); };
     // a person for scale beside the cabin door
     const person = await page.evaluate(([cx, cz, dy]) => { const w = window.__cb.world; const [x, z] = w.openSpotNear(cx + 2.2 * Math.sin(dy), cz + 2.2 * Math.cos(dy), 0.5); w.qaFigure(x, z); return [x, z]; }, [cx, cz, built.downhillYaw]);
     await shot('01-day-aerial', { hour: 11, r: 34, pitch: 0.7, yaw: 0.4, hud: false });
