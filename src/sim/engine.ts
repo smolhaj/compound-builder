@@ -34,6 +34,8 @@ import { roofEmergencyDay } from './roofSafety';
 import { rainStormOn, snowedIn, weatherDay } from './weatherThreats';
 import { fogLog } from './fogFx';
 import { slumpDay } from './retaining';
+import { hazardDay } from './terrainHazards';
+import { aftermathDay } from './fireAftermath';
 import { shelfDay } from './shelf';
 import { bodyDay } from './body';
 import { peopleDay } from './people';
@@ -60,9 +62,12 @@ import { vehiclesDay } from './vehicles';
 import { plowDay } from './slope';
 import { kinDay } from './kin';
 import { newcomersDay } from './newcomers';
-import { radioDay } from './radio';
+import { radioDay, radioSet } from './radio';
+import { netDay } from './radioNet';
 import { scoutDay } from './rumors';
+import { sweepDay } from './recon';
 import { waterDay } from './water';
+import { purifyDay } from './purify';
 import { addRunWork, nextRun } from './perimeter';
 import { pickWork } from './priority';
 import { autopilotDay } from './autopilot';
@@ -78,6 +83,7 @@ import { winterDay } from './adaptive';
 import { mutualAidDay } from './barter';
 import { chainsDay } from './tradeChains';
 import { ledgerDay } from './neighborLedger';
+import { tradeDay } from './tradeDepth';
 import { reliefDay } from './neighborRelief';
 import { grudgeDay, successionDay } from './neighborGrudge';
 import { arrivalCheck, hasCutscene, scheduleArrival } from './siege';
@@ -117,6 +123,8 @@ import { buildRate } from './family';
 import { taskFor } from './schedule';
 import { nightWork } from './blackout';
 import { heatWorkRate } from './heatWork';
+import { weatherWorkRate } from './dailyWeather';
+import { weatherDepthDay } from './weatherDepth';
 import { choresDay, choresStep, dailyTick, DUTY, DUTY_TASK, restFactor, tire, dutyWork, choreRate } from './daily';
 import { gatheringStep, gatheringsDay } from './gatherings';
 import { awayRates, caretakerWork, heatShare, presenceStep, weekenderDay, workDay, livingShare } from './weekender';
@@ -203,7 +211,7 @@ function subStep(s: GameState): void {
     if (duty === 'build' || (duty === 'wood' && job !== null && (rates.woodpile <= 0 || i % 2 === 0))) {
       // hours the family owes a run to town (sim/deliveryTrips.ts) come off the work as it is done
       const away = hrs > 0 ? takeErrand(s, hrs) / hrs : 0;
-      const rate = buildRate(p) * workFactor(ps.needs) * restFactor(ps) * nightWork(s, h) * heatWorkRate(s, duty) * (1 - away);
+      const rate = buildRate(p) * workFactor(ps.needs) * restFactor(ps) * nightWork(s, h) * heatWorkRate(s, duty) * weatherWorkRate(s, duty, h) * (1 - away);
       const task = duty === 'wood' ? 'forestry' : taskFor('work', canBuild, job !== null, i % 2 === 1);
       ps.task = task;
       ps.target = task === 'build' && !carry ? (target?.id ?? run?.id ?? fit?.building ?? harden?.building ?? fix?.st.id ?? null) : task === 'forestry' && job ? job.id : null;
@@ -228,7 +236,7 @@ function subStep(s: GameState): void {
     }
     ps.task = DUTY_TASK[duty];
     ps.target = null;
-    if (hourly) dutyWork(s, p, ps, duty, choreRate(p) * workFactor(ps.needs) * restFactor(ps) * nightWork(s, h) * heatWorkRate(s, duty) * (1 - (DUTY[duty].work && duty !== 'watch' ? takeErrand(s, 1) : 0)), h);
+    if (hourly) dutyWork(s, p, ps, duty, choreRate(p) * workFactor(ps.needs) * restFactor(ps) * nightWork(s, h) * heatWorkRate(s, duty) * weatherWorkRate(s, duty, h) * (1 - (DUTY[duty].work && duty !== 'watch' ? takeErrand(s, 1) : 0)), h);
   });
   if (hourly) choresStep(s, 1 / 24, split ? awayRates(s, rates) : rates);
   if (split && hourly && h === 10) caretakerWork(s, rates);
@@ -275,9 +283,11 @@ function subStep(s: GameState): void {
     for (const line of vehiclesDay(s)) log(s, line);
     for (const line of plowDay(s)) log(s, line);   // the blade goes out after a heavy snow: fuel and wear from the truck that carries it (sim/plowing.ts)
     for (const line of radioDay(s)) log(s, line);
+    for (const line of netDay(s, radioSet(s) === 'ham')) log(s, line);
     for (const line of guardDay(s)) log(s, line);
     for (const line of insiderDay(s)) log(s, line);
     for (const line of scoutDay(s)) log(s, line);
+    for (const line of sweepDay(s)) log(s, line);
     // (the stove is going unless the woodpile is bare: burnFirewood leaves `burned` at 1 then)
     for (const line of upkeepDay(s, demandNow(s), s.heat.burned < 1)) log(s, line);
     for (const line of wallTopsDay(s)) log(s, line);
@@ -285,6 +295,7 @@ function subStep(s: GameState): void {
     for (const line of watchDay(s)) log(s, line);
     for (const line of mutualAidDay(s)) log(s, line);
     for (const line of chainsDay(s)) log(s, line);   // standing trade routes (sim/tradeChains.ts; nothing with no routes)
+    for (const line of tradeDay(s)) log(s, line);   // price shocks from events and rumors that may be wrong (sim/tradeDepth.ts; Standard only)
     for (const line of reliefDay(s)) log(s, line);   // neighbors answer a bad raid or a burned barn (sim/neighborRelief.ts)
     for (const line of successionDay(s)) log(s, line);   // the head of the family died: favors and debts halve (sim/neighborGrudge.ts)
     for (const line of ledgerDay(s)) log(s, line);   // who owes whom fades, cools and is talked about (sim/neighborLedger.ts)    for (const line of grudgeDay(s, () => postureOf(s).detection)) log(s, line);   // a large old debt turns a household bitter, slowly (sim/neighborGrudge.ts)
@@ -302,9 +313,12 @@ function subStep(s: GameState): void {
     prisonersDay(s);   // (it logs its own lines)
     storyDay(s);   // the raider with a story comes back (sim/raiderStory.ts; it logs its own lines)
     for (const line of weatherDay(s)) log(s, line);
+    for (const line of weatherDepthDay(s)) log(s, line);   // ordinary weather: the outlook, frost nights, dry spells, mud (sim/weatherDepth.ts; Standard only)
     for (const line of roofEmergencyDay(s)) log(s, line);   // a roofless home with nobody under a roof: the family hires the re-roof itself (sim/roofSafety.ts)
     for (const line of fogLog(s)) log(s, line);   // valley fog and cloud: this morning, and the forecast for the next (sim/fog.ts)
     for (const line of slumpDay(s, rainStormOn(s))) log(s, line);   // a tall retaining wall with no drainage behind it can let go (sim/retaining.ts)
+    aftermathDay(s);   // the fire aftermath: the claim pays, the smoke, the rent (Standard only; sim/fireAftermath.ts)
+    for (const line of hazardDay(s)) log(s, line);   // slow terrain hazards by region and lot (Standard only; sim/terrainHazards.ts)
     for (const line of winterDay(s, dayIndex(s.clock.t))) log(s, line);   // (Hardcore) the first hard winter
     for (const line of digDay(s)) log(s, line);
     for (const line of wildlifeDay(s, s.structures.some(st => (st.kind === 'root_cellar' || hasBasement(st.kind)) && isFinished(st) && s.utilities.lit.includes(st.id)))) log(s, line);
@@ -358,6 +372,7 @@ function subStep(s: GameState): void {
     for (const line of autoFit(s, plant(s))) log(s, line);
     balanceDay(s, plant(s), x - Math.floor(x));
     const y = Math.sin(day * 12.9898 + s.seed * 3.1) * 43758.5453;
+    for (const line of purifyDay(s)) log(s, line);
     for (const line of waterDay(s)) log(s, line);
     s.food = liveDay(s, y - Math.floor(y));
     for (const line of bodyDay(s)) log(s, line);

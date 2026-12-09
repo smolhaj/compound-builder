@@ -19,7 +19,11 @@ import { roomCell, SNOW_MESH, WINTER } from './buildingDetail';
 import { kitMaterial, type KitMaterialId } from './materials';
 import { piece, wallRun, type Collider, type Opening, type Place, type Sink } from './interior';
 import { rng } from './clutter';
-import { compactGeometry } from '../../engine/world/geometry/compactGeometry';
+import type { Finish } from '../../sim/finishes';
+import { WALL_MAT, ROOF_MAT } from './finishMaterials';
+import type { FurnishSet } from '../../sim/furnishSetDefs';
+import { dressSets } from './furnishDress';
+import { compactGeometry, sameGeometry } from '../../engine/world/geometry/compactGeometry';
 
 /** Build-order layers: each is drawn (and grown) separately as construction proceeds. */
 export type BuildLayer = 'stakes' | 'foundation' | 'deck' | 'frame' | 'rafters' | 'roof' | 'walls' | 'openings' | 'chimney' | 'scaffold'
@@ -28,7 +32,8 @@ export const BUILD_LAYERS: readonly BuildLayer[] = ['stakes', 'foundation', 'dec
 
 /** Layers hidden in the cutaway view (upper floor, roof, full-height walls). */
 /** (`decor` is what hangs on the walls above the cut: pictures, lamps, curtains, signs.) */
-export const CUTAWAY_HIDE: readonly BuildLayer[] = ['roof', 'walls', 'openings', 'loft', 'rafters', 'decor'];
+/** (the chimney stack goes with the roof: left standing it is a bare column over the cut walls) */
+export const CUTAWAY_HIDE: readonly BuildLayer[] = ['roof', 'walls', 'openings', 'loft', 'rafters', 'decor', 'chimney'];
 /** Layers drawn see-through in the x-ray view. */
 export const XRAY_LAYERS: readonly BuildLayer[] = ['roof', 'walls', 'openings', 'chimney', 'rafters'];
 /** Waist-high cut for the cutaway view (above the floor). */
@@ -115,6 +120,10 @@ export interface BuildOpts {
   morale?: { games: boolean; music: boolean; books: boolean };
   /** A place people sleep (set by buildLayers): its lit windows throw light on the porch and the yard. */
   home?: boolean;
+  /** The look of the walls and roof (sim/finishes.ts): the shell swaps its cladding and roof for the shared kit materials. */
+  finish?: Finish;
+  /** Furnishing sets in this home (sim/furnishSets.ts): packed against free walls after the house's own furniture (buildkit/furnishDress.ts). */
+  furnish?: readonly FurnishSet[];
   /** How lived-in the home is (buildkit/cozy.ts): from how long the family has been there and what they own. Absent = the plain furnishing. */
   cozy?: import('./cozy').Cozy;
   /** The evenings' goods on and by the family's table (sim/evenings.ts `houseGoods`): 1 in good shape, 2 worn thin. Only the main home gets them. */
@@ -170,6 +179,8 @@ export class Parts {
   readonly colliders: Collider[] = [];
   /** The solid ground-floor pieces placed so far (building frame, before the offset): decor that stands on a sill checks them. */
   readonly furniture: Collider[] = [];
+  /** The interior partitions' lines (ax, az, bx, bz), so furnishing sets keep clear of them and their doorways. */
+  readonly partLines: Array<[number, number, number, number]> = [];
   /** Shelf boards and pallets where stored food goes (game/props/FoodShelfRenderer), in the building's frame. */
   readonly foodSlots: FoodSlot[] = [];
   /** Beds the sick are put in (game/people/sickbayPlan), in the building's frame. */
@@ -194,6 +205,7 @@ export class Parts {
   /** One mesh per layer × material, tagged userData.layer; colliders on the group. */
   finish(): THREE.Group {
     const group = new THREE.Group();
+    const seenByLayer = new Map<string, Map<number, THREE.BufferGeometry[]>>();
     for (const [k, list] of this.map) {
       const [layer, m] = k.split('|') as [BuildLayer, KitMaterialId];
       const g = mergeGeometries(list);
@@ -202,7 +214,7 @@ export class Parts {
       g.computeBoundingSphere();
       const mat = kitMaterial(m);
       compactGeometry(g, mat);
-      const mesh = new THREE.Mesh(g, mat);
+      const mesh = new THREE.Mesh(shareable(mat) ? sameGeometry(g, seenFor(seenByLayer, layer)) : g, mat);
       mesh.castShadow = m !== 'glass' && m !== 'polycarb' && m !== 'arcology' && m !== 'dome_glass' && m !== 'dome_polycarb' && m !== 'snow' && m !== 'glow' && !m.endsWith('_glow') && m !== 'string' && m !== 'wire_mesh' && m !== 'oil_stain' && !(layer === 'foundation' && m === 'earth');
       mesh.receiveShadow = true;
       mesh.name = `bldg_${layer}_${m}`;
@@ -214,6 +226,17 @@ export class Parts {
     group.userData.sickSlots = this.sickSlots;
     return group;
   }
+}
+
+function seenFor(by: Map<string, Map<number, THREE.BufferGeometry[]>>, layer: string): Map<number, THREE.BufferGeometry[]> {
+  let s = by.get(layer);
+  if (!s) by.set(layer, s = new Map());
+  return s;
+}
+
+/** Meshes whose geometry is written per mesh later (the weathering `aWear` vec4, the fish and crayfish draw range) never share it. */
+function shareable(mat: THREE.Material): boolean {
+  return !(mat as THREE.MeshStandardMaterial).defines?.WEAR && mat.name !== 'kit_fish' && mat.name !== 'kit_crayfish';
 }
 
 /** A rectangle (x0..x1, z0..z1) minus rectangular holes, as a list of rectangles (a floor with a stair hatch cut in it). */
@@ -529,12 +552,28 @@ export interface GabledResult {
   chimneyTop: THREE.Vector3 | null;
 }
 
+/** The finish and sets of the building being built right now (set by buildLayers around the builder, so a builder needs no plumbing). */
+export const ACTIVE: { finish: Finish | null; furnish: readonly FurnishSet[] | null } = { finish: null, furnish: null };
+
+/** A spec with a finish put on it: the cladding and the roof swapped, the corners to suit (log ends only on logs, none on stone and render). */
+export function applyFinish(s: GabledSpec, f: Finish | null): GabledSpec {
+  if (!f || (!f.wall && !f.roof)) return s;
+  const o: GabledSpec = { ...s };
+  if (f.wall) {
+    o.outer = WALL_MAT[f.wall];
+    o.corners = f.wall === 'log' ? 'logs' : f.wall === 'stone' || f.wall === 'stucco' ? 'none' : s.corners === 'logs' ? 'boards' : s.corners;
+  }
+  if (f.roof) o.roof = ROOF_MAT[f.roof];
+  return o;
+}
+
 /**
  * Build a gabled building from a spec, then furnish it. The group carries
  * userData.colliders (walls between doorways, partitions, furniture) and
  * userData.chimneyTop.
  */
-export function buildGabled(s: GabledSpec, furnish?: (c: FurnishCtx) => void, parts = new Parts(), extras?: (p: Parts) => void): GabledResult {
+export function buildGabled(s0: GabledSpec, furnish?: (c: FurnishCtx) => void, parts = new Parts(), extras?: (p: Parts) => void): GabledResult {
+  const s = applyFinish(s0, ACTIVE.finish);
   for (const p of validateSpec(s)) if (!SPEC_PROBLEMS.includes(p)) SPEC_PROBLEMS.push(p);
   if (AUDIT.on) AUDIT.shells.push({ spec: s, ox: parts.ox, oz: parts.oz });
   const { W, D } = s;
@@ -820,12 +859,14 @@ export function buildGabled(s: GabledSpec, furnish?: (c: FurnishCtx) => void, pa
       I: (p, fn, solid = true) => { const c = piece(parts.sink, 'interior', { ...p, y: p.y ?? y0 + 0.004 }, fn, solid, clear); if (c) { parts.collide(c); parts.furniture.push(c); if (AUDIT.on) AUDIT.furniture.push({ kind: 'I', c, spec: s, ox: parts.ox, oz: parts.oz }); } },
       L: (p, fn, solid = false) => { const c = piece(parts.sink, 'loft', { ...p, y: p.y ?? yE }, fn, solid); if (c) { parts.collide(c); if (AUDIT.on) AUDIT.furniture.push({ kind: 'L', c, spec: s, ox: parts.ox, oz: parts.oz }); } },
       partition: (ax, az, bx, bz, openings = [], mat = s.inner ?? 'pine_panel', h = s.wallH) => {
+        parts.partLines.push([ax, az, bx, bz]);
         if (AUDIT.on) AUDIT.partitions.push({ ax, az, bx, bz, h, spec: s });
         parts.collide(...wallRun(parts.sink, 'walls', mat, { ax, az, bx, bz, y0, h, t: 0.02, openings }));
         wallRun(parts.sink, 'cutwalls', mat, { ax, az, bx, bz, y0, h, t: 0.02, openings, cut: CUT_H });
       },
     };
     furnish(ctx);
+    if (ACTIVE.furnish?.length) dressSets(ctx, ACTIVE.furnish, parts.partLines);
   }
   if (chimneyTop) chimneyTop.add(new THREE.Vector3(parts.ox, 0, parts.oz));
   // anything else on the lot (runs, fences, earth berms), in the footprint frame

@@ -84,3 +84,20 @@ describe('declutter', () => {
     expect(declutter(many, 30).length).toBe(30);
   });
 });
+
+describe('blueprint fortification words', () => {
+  it('a plain wall says how much of a crew it stops, a tower says its type and reach, the drive gate says its kit', () => {
+    const g = newGame(3);
+    g.structures.push(st('t1', 'watchtower_flood', 14, 14), st('t2', 'watchtower_turret', 30, 14));
+    const wall = planRun(g, 'concrete_wall', [[40, 4], [60, 4]]); wall.done = wall.hours; wall.supplied = true; wall.finishedAt = 0; g.perimeter.push(wall);
+    const gated = ring(g, 'stone_wall', [[4, 4], [20, 4], [20, 20], [4, 20], [4, 4]], [{ at: 8, w: 0.6 }]);
+    g.stock.gate_intercom = 1; g.stock.gate_motor = 1; g.stock.sally_gate = 1; g.stock.gate_house = 1;
+    const p = blueprintPlan(g);
+    expect(p.marks.find(m => m.id === wall.id)?.sub).toMatch(/stops \d+% of a crew/);
+    expect(p.marks.find(m => m.id === 't1')?.sub).toMatch(/floodlights/);
+    expect(p.marks.find(m => m.id === 't2')?.sub).toMatch(/automated turret/);
+    expect(p.marks.find(m => m.id === 't1')?.sub).toMatch(/sees .* farther/);
+    const gate = p.marks.find(m => m.id === `${gated.id}:g0`);
+    expect(gate?.sub).toMatch(/double gate, intercom and camera, caged motor, gate house/);
+  });
+});

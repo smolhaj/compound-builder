@@ -87,7 +87,7 @@ export interface WorldState {
   sightPicked: boolean;
   setSightPicked: (b: boolean) => void;
   /** The terrain overlay (high ground, lanes, water, sun): game/terrain/TerrainOverlay.ts. */
-  terrainMode: 'off' | 'high' | 'lanes' | 'water' | 'sun' | 'shade' | 'fire';
+  terrainMode: 'off' | 'high' | 'lanes' | 'water' | 'sun' | 'shade' | 'fire' | 'hazard';
   setTerrainMode: (m: WorldState['terrainMode']) => void;
   /** The blueprint view: names and roles of the buildings, rings, gates, towers and tunnels, with the defense readouts (game/blueprint). */
   blueprint: boolean;
