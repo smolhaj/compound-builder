@@ -140,7 +140,7 @@ try {
   // 06 person airlock from inside and out
   if (pa && want('06')) {
     const u = dir(pa.angle);
-    await pose([pa.inX - u[0] * 1.6, 0.3, pa.inZ - u[1] * 1.6], [pa.x + u[0] * 0.8, 0.28, pa.z + u[1] * 0.8], 66); await shot('06-airlock-from-inside');
+    { const n = [u[1], -u[0]]; await pose([pa.inX - u[0] * 2.3 + n[0] * 0.9, 0.3, pa.inZ - u[1] * 2.3 + n[1] * 0.9], [pa.x + u[0] * 0.8 + n[0] * 0.2, 0.28, pa.z + u[1] * 0.8 + n[1] * 0.2], 66); await shot('06-airlock-from-inside'); }
     await pose([pa.outX + u[0] * 1.3 - u[1] * 0.5, 0.3, pa.outZ + u[1] * 1.3 + u[0] * 0.5], [pa.x, 0.3, pa.z], 60); await shot('07-airlock-from-outside');
   }
   // 08 sally port + plant yard
