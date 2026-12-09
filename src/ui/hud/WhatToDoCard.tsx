@@ -120,7 +120,7 @@ export function WhatToDoCard({ chip = false }: { chip?: boolean } = {}) {
           <div>{act(main, true)}</div>
         </div>
         {rest.map((r, i) => <div key={r.id} data-testid="todo-follow" data-kind={r.kind} style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 5, borderTop: `1px solid ${T.color.line}`, paddingTop: 8 }}>
-          <span style={{ lineHeight: T.lineHeight.tight, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }} title={r.sub ? `${r.title}. ${r.sub}` : r.title}>{todo.crisis ? <span style={{ color: tv.color('dim') }}>{i + 2}. </span> : null}<span style={{ color: rowTone(r) }}>{GLYPH[r.tone] && `${GLYPH[r.tone]} `}</span>{r.title}</span>
+          <span style={{ lineHeight: T.lineHeight.tight, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }} title={r.sub ? `${r.title}. ${r.sub}` : r.title}>{todo.crisis && i + 2 <= todo.crisis ? <span style={{ color: tv.color('dim') }}>{i + 2}. </span> : null}<span style={{ color: rowTone(r) }}>{GLYPH[r.tone] && `${GLYPH[r.tone]} `}</span>{r.title}</span>
           {act(r, !!todo.crisis && r.kind === 'alarm')}
         </div>)}
         <FirstMonthBar eta={false} />

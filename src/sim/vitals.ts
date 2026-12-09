@@ -6,7 +6,7 @@
  */
 import type { GameState } from './state';
 import type { BoardAct, BoardItem, BoardLine, BoardTone, CompoundBoard } from './compoundBoard';
-import type { RunwayRow } from './runway';
+import { RUNWAY, type RunwayRow } from './runway';
 import { collapseChip } from './collapseChip';
 import { waveStatus } from './waveStatus';
 import { powerSummary, fmtKw } from './powerReport';
@@ -160,7 +160,7 @@ export const CHIP_HINT: Record<ChipId, string> = {
   threat: 'Warning signs, the raid clock and your defense score. Amber means trouble is near: check the walls, the watch and the ammunition. Click for the Board.',
   cash: 'Cash in the bank. Under $250 is amber. Wages, orders and bills come out of it; the Shop and money window shows the accounts.',
   debt: 'What you owe, with interest. It grows every day it is unpaid; pay it down from the accounts.',
-  food: 'Days of food on the shelf at today\'s appetite. Under 14 is amber, under 3 is red. Open the food shelf and use Quick-buy.',
+  food: `Days of food on the shelf at today's appetite. Under ${RUNWAY.food.warn} days is amber, under ${RUNWAY.food.bad} is red. Open the food shelf and use Quick-buy.`,
   water: 'Days of drinking water with nothing coming in. A working well keeps it full; if it runs short check the pump, the power and the tanks.',
   power: 'What the sun and generators make right now. Red means more is used than made: cut the load or add supply in Utilities.',
   needs: 'How many things wait on you: held orders, loose wiring, decisions. Click for the list; each one has a button.',
