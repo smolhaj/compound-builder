@@ -33,7 +33,7 @@ try {
     await page.waitForFunction(() => window.__cb?.qa?.lowrender);
     await page.evaluate(() => { try { localStorage.removeItem('cb.quicktask'); } catch {} window.__cb.store.getState().setQuality('low'); window.__cb.game.getState().setSpeed(0); });
     const frames = async (n) => { const f0 = await page.evaluate(() => window.__cb.qa.frames); await page.waitForFunction(k => window.__cb.qa.frames >= k, f0 + n, { polling: 200 }); };
-    const shot = async (name) => { await frames(2); await page.waitForTimeout(250); await page.screenshot({ path: `${outDir}/${tag}-${name}.png` }); console.log(tag, name); };
+    const shot = async (name) => { await page.evaluate(() => window.__cb.qa.renderNow()); await frames(2); await page.evaluate(() => window.__cb.qa.renderNow()); await page.waitForTimeout(250); await page.screenshot({ path: `${outDir}/${tag}-${name}.png` }); console.log(tag, name); };
     // mid-morning, a few jobs waiting
     await page.evaluate(() => { const g = window.__cb.game.getState().game; g.clock.t = Math.floor(g.clock.t) + 0.42; window.__cb.game.setState({ game: { ...g } }); });
     await frames(3);

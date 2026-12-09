@@ -44,7 +44,7 @@ describe('the quick task menu (server-rendered)', () => {
     expect(t).toContain(`Give ${p.first} a task`);
     expect(t).toContain('last choice');
     expect(t).toContain('More tasks (');
-    expect(t).toContain('Off: Wood, which they are pinned to');
+    expect(t).toContain('Off: Wood (pinned)');
     expect(t).toContain('Back to the planner');
     expect(html.indexOf('data-duty="water"')).toBeLessThan(html.indexOf('data-duty="kitchen"'));
     expect((html.match(/role="menuitem"/g) ?? []).length).toBeLessThanOrEqual(8);

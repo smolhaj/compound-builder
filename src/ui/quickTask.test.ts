@@ -31,7 +31,7 @@ describe('quick task options', () => {
     expect(o.find(x => x.duty === 'wood')!.current).toBe(true);
     expect(o.find(x => x.duty === 'wood')!.takesOff).toBeNull();
     const rep = o.find(x => x.duty === 'repairs')!;
-    expect(rep.takesOff).toContain('Wood');
+    expect(rep.takesOff).toBe('Wood (pinned)');
     expect(rep.needs.length).toBeGreaterThan(3);
   });
 
@@ -46,6 +46,18 @@ describe('quick task options', () => {
     const g = newGame(11), a = adult(g);
     g.personState.find(s => s.id === a.id)!.needs.died = 1;
     expect(quickOptions(g, a.id)).toEqual([]);
+  });
+});
+
+describe('what it takes them off', () => {
+  it('names the planner pick in work hours and nothing when they are asleep', () => {
+    const g = newGame(11), a = adult(g);
+    g.clock.t = Math.floor(g.clock.t) + 0.42;
+    const day = quickOptions(g, a.id).filter(x => x.takesOff);
+    expect(day.length).toBeGreaterThan(0);
+    for (const x of day) expect(x.takesOff).toContain("(the planner's pick)");
+    g.clock.t = Math.floor(g.clock.t) + 0.8;   // 01:12 (the clock starts at 06:00)
+    expect(quickOptions(g, a.id).every(x => x.takesOff === null)).toBe(true);
   });
 });
 

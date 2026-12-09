@@ -75,7 +75,8 @@ export function quickOptions(game: GameState, pid: string, prefs: Prefs = NO_PRE
     const needs = DUTY_CHORES[d]
       ? (cs.length ? `Waiting: ${cs.slice(0, 2).map(c => CHORE_NAME[c].toLowerCase()).join(', ')}${cs.length > 2 ? ` and ${cs.length - 2} more` : ''}` : 'Nothing waiting right now')
       : DUTY[d].hint.split(/[.:;]/)[0];
-    const takesOff = pinned === d ? null : pinned ? `${DUTY[pinned].name}, which they are pinned to` : nowDuty !== d ? `${DUTY[nowDuty].name}, what the planner has them on` : null;
+    // (off duty, in bed or at a meal, nothing is taken off: a pin only governs the working hours)
+    const takesOff = pinned === d ? null : pinned ? `${DUTY[pinned].name} (pinned)` : nowDuty !== d && DUTY[nowDuty].work ? `${DUTY[nowDuty].name} (the planner's pick)` : null;
     return { duty: d, name: DUTY[d].name, hint: DUTY[d].hint, needs, work, takesOff, skill: sk ? `${SKILL_NAME[sk].toLowerCase()} ${Math.floor(levelFor(game, p, sk))}` : null, others: holders(d), tag: d === last ? 'last' : top.includes(d) ? 'top' : null, current: pinned === d };
   });
   const rank = (o: QuickOption) => (o.tag === 'last' ? 0 : o.tag === 'top' ? 1 + top.indexOf(o.duty) : 10 + (o.work ? 0 : 50) - Math.min(9, waiting.get(o.duty) ?? 0));
