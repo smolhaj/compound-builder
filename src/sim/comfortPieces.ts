@@ -12,6 +12,7 @@
 import { KIT, footprint, type KitPieceDef } from '../game/buildkit/kit';
 import { isFinished } from './construction';
 import { isHome } from './blueprints';
+import { furnishPoints } from './furnishSets';
 import type { GameState, Structure } from './state';
 
 export const COMFORT_PIECES = ['fire_pit', 'play_area', 'porch'] as const;
@@ -68,6 +69,7 @@ export function piecePoints(s: GameState, kid: boolean): number {
   const n = piecesCounted(s);
   let t = 0;
   for (const k of COMFORT_PIECES) t += kindPoints(n[k], COMFORT_PIECE[k][kid ? 'kid' : 'adult']);
+  t += furnishPoints(s);   // the main home's furnishing sets (sim/furnishSets.ts): a nudge, under the same cap
   return Math.min(PIECES_MAX, t);
 }
 

@@ -8,12 +8,16 @@
  * cost once built.
  */
 import type { FireMark } from '../../sim/fireRisk';
+import type { HazardGrid, RiskBand } from '../../sim/terrainHazards';
+
+/** What the Hazards mode draws: the ground tint and a ring per building. */
+export interface HazardView { grid: HazardGrid | null; rings: Array<{ x: number; z: number; band: RiskBand }> }
 import * as THREE from 'three';
 import type { ShadeGrid } from '../../sim/shade';
 import { activePalette, PALETTES, type PaletteId } from '../../ui/palette';
 import { T, type Lane, type SiteCandidate, type Terrain } from '../../sim/terrain';
 
-export type TerrainMode = 'off' | 'high' | 'lanes' | 'water' | 'sun' | 'shade' | 'fire';
+export type TerrainMode = 'off' | 'high' | 'lanes' | 'water' | 'sun' | 'shade' | 'fire' | 'hazard';
 
 /** What each mode shows, in plain words (the legend). */
 export const TERRAIN_LEGEND: Record<Exclude<TerrainMode, 'off'>, { label: string; tip: string; legend: string }> = {
@@ -22,6 +26,7 @@ export const TERRAIN_LEGEND: Record<Exclude<TerrainMode, 'off'>, { label: string
   water: { label: 'Water', tip: 'Floodplain, mud, frost pockets and reservoir sites', legend: 'Deep blue: the creek\'s floodplain (floods take what stands here; spring mud slows building). Light blue: wet flats and gullies. Pale lilac: frost pockets where cold air pools. Green ring: a bench that would feed the camp by gravity.' },
   fire: { label: 'Fire', tip: 'How likely each building is to burn in a wildfire', legend: 'A ring around each building: green, cleared or fire-safe walls; amber, trees close in; red, trees hard against it. The ring grows with the chance (the same number the fire front rolls). Cut the trees nearest the red ones.' },
   shade: { label: 'Shade', tip: 'What the low winter sun misses: noon on Dec 21', legend: 'Dark blue: shaded at noon on the winter solstice, when shadows are longest (hills, buildings, evergreens; bare oaks only dim). Clear: full sun. Site solar and beds in the clear; the list below says how much of each you have shaded.' },
+  hazard: { label: 'Hazards', tip: 'Landslide, rockfall, avalanche, ice jam, flash flood, quake and sinkhole risk', legend: 'Amber: ground a slide, rockfall, avalanche, ice jam or flash flood can reach (about 1 chance in 30 a year or worse where the tint is solid). Red: 1 in 14 or worse. A ring on each building shows its worst ground risk; the note below names it and the price of the fix. Moving the pad is free.' },
   sun: { label: 'Sun', tip: 'Which slopes catch the sun', legend: 'Amber: south-facing ground (up to +25% solar and warmer beds). Slate blue: north-facing ground (down to -25%, frost lingers).' },
 };
 
@@ -66,14 +71,15 @@ export class TerrainOverlay {
   private _sites: SiteCandidate[] = [];
   private _fire: FireMark[] = [];
   private _shade: ShadeGrid | null = null;
+  private _hz: HazardView | null = null;
 
   constructor(scene: THREE.Scene, ground: (x: number, z: number) => number) { this._scene = scene; this._ground = ground; }
 
   get mode(): TerrainMode { return this._mode; }
 
   /** Show a mode with the analysis it reads. */
-  set(mode: TerrainMode, t: Terrain | null, lanes: Lane[] = [], sites: SiteCandidate[] = [], fire: FireMark[] = [], shade: ShadeGrid | null = null): void {
-    this._shade = shade; this._mode = mode; this._t = t; this._lanes = lanes; this._sites = sites; this._fire = fire;
+  set(mode: TerrainMode, t: Terrain | null, lanes: Lane[] = [], sites: SiteCandidate[] = [], fire: FireMark[] = [], shade: ShadeGrid | null = null, hazard: HazardView | null = null): void {
+    this._hz = hazard; this._shade = shade; this._mode = mode; this._t = t; this._lanes = lanes; this._sites = sites; this._fire = fire;
     this.refresh();
   }
 
@@ -92,7 +98,7 @@ export class TerrainOverlay {
       col.set(c, v * 4);
     }
     // the analysis cells are about 12 ft; smooth the soft modes so the washes read as ground, not as stepped tiles
-    if (this._mode === 'sun' || this._mode === 'water' || this._mode === 'high' || this._mode === 'shade') smoothColors(col, nx, nz, this._mode === 'sun' ? 5 : 2);
+    if (this._mode === 'sun' || this._mode === 'water' || this._mode === 'high' || this._mode === 'shade' || this._mode === 'hazard') smoothColors(col, nx, nz, this._mode === 'sun' ? 5 : 2);
     geo.setAttribute('color', new THREE.BufferAttribute(col, 4));
     geo.computeBoundingSphere();
     const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
@@ -104,6 +110,7 @@ export class TerrainOverlay {
     if (this._mode === 'lanes') this._laneMarks();
     if (this._mode === 'water') this._siteMarks(['reservoir', 'hydro']);
     if (this._mode === 'high') this._siteMarks(['tower_hill', 'keep_ridge']);
+    if (this._mode === 'hazard' && this._hz) for (const r of this._hz.rings) this._marks.add(this._ring(r.x, r.z, r.band === 'high' ? 2.4 : r.band === 'moderate' ? 2 : 1.6, r.band === 'high' ? activePalette().fire.high : r.band === 'moderate' ? activePalette().fire.moderate : activePalette().fire.low));
     if (this._mode === 'fire') for (const f of this._fire) this._marks.add(this._ring(f.x, f.z, 1.0 + 1.6 * f.p, f.band === 'high' ? activePalette().fire.high : f.band === 'moderate' ? activePalette().fire.moderate : activePalette().fire.low));
   }
 
@@ -135,6 +142,16 @@ export class TerrainOverlay {
       case 'shade': {
         const sh = this._shade?.shade[k] ?? 0;
         return sh > 0.04 ? [0.1, 0.15, 0.6, Math.min(0.62, 0.15 + sh * 0.5)] : [1, 0.9, 0.4, 0.07];
+      }
+      case 'hazard': {
+        const hg = this._hz?.grid;
+        if (!hg) return [0, 0, 0, 0];
+        const { nx, x0, z0, step } = t.grid, i = k % nx, j = Math.floor(k / nx);
+        const gi = Math.round((x0 + i * step - hg.x0) / hg.step), gj = Math.round((z0 + j * step - hg.z0) / hg.step);
+        if (gi < 0 || gj < 0 || gi >= hg.nx || gj >= hg.nz) return [0, 0, 0, 0];
+        const p = hg.worst[gj * hg.nx + gi];
+        if (p < 0.03) return [0, 0, 0, 0];
+        return p >= 0.07 ? [0.92, 0.16, 0.1, Math.min(0.68, 0.5 + (p - 0.07) * 2)] : [1, 0.55, 0.05, 0.36 + (p - 0.03) * 4];
       }
       case 'sun': {
         // a few clear bands, not a gradient of speckle: the aspect is quantized to five steps (cool slate through a neutral gap to warm

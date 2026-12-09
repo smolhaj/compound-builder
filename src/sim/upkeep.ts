@@ -25,6 +25,7 @@ import type { MaterialId } from './materials';
 import { addFix, pendingFixes, type Fix } from './improvements';
 import { insuranceClaim } from './paperwork';
 import { mulberry32 } from './rng';
+import { muddyDay } from './dailyWeather';
 import { regionFor } from './climate';
 import { ROAD_CLOSED_TEXT, roadClosedFor } from './slope';
 import { CROSSING_OUT_TEXT, crossingOutFor, structureDelay } from './roadFx';
@@ -140,6 +141,8 @@ export function weatherDelay(s: GameState, materials: readonly MaterialId[]): { 
   // a low-water crossing is under the creek for the days of a flood; a one-lane bridge shuttles the heavy loads (sim/roadFx.ts)
   const out = crossingOutFor(s);
   if (out > 0) return { days: out, why: `${CROSSING_OUT_TEXT}: the truck waits` };
+  // mud after rain (Standard): a drive that is not graveled holds a truck back a day (sim/dailyWeather.ts)
+  if (muddyDay(s) && !s.site.improvements.drive && materials.length > 0) return { days: 1, why: 'mud on the drive after the rain: the truck waits a day for it to firm up (a gravel drive is the cure)' };
   const sd = structureDelay(s, materials);
   if (sd.days > 0) return sd;
   if (winter && R.cold >= 0.9 && s.site.improvements.driveFt > 250 && s.stock.plow < 1)
