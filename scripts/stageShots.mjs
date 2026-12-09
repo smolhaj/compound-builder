@@ -33,7 +33,7 @@ try {
       const c = cb.world.camp, g = structuredClone(G.getState().game);
       const { blueprintOf } = await import('/src/sim/construction.ts');
       g.structures = set.map(o => {
-        const st = { id: o.id, kind: o.kind, x: c.x + o.dx, z: c.z + o.dz, rot: o.rot ?? 0, stage: o.stage, done: 0, supplied: o.supplied !== false, finishedAt: o.stage >= 5 ? 0 : null };
+        const st = { id: o.id, kind: o.kind, x: c.x - 10 + o.dx, z: c.z - 10 + o.dz, rot: o.rot ?? 0, stage: o.stage, done: 0, supplied: o.supplied !== false, finishedAt: o.stage >= 5 ? 0 : null };
         if (o.stage < 5) st.done = (blueprintOf(st).stages[o.stage]?.hours ?? 1) * o.f;
         if (o.stage >= 5) st.stage = blueprintOf(st).stages.length;
         return st;
@@ -43,16 +43,18 @@ try {
       if (runs.length) {
         const per = await import('/src/sim/perimeter.ts');
         for (const r of runs) {
-          const run = per.planRun(g, r.kind, r.pts.map(p => [c.x + p[0], c.z + p[1]]), [], 0, true);
+          const run = per.planRun(g, r.kind, r.pts.map(p => [c.x - 10 + p[0], c.z - 10 + p[1]]), [], 0, true);
           run.supplied = true; run.done = run.hours * r.f; run.finishedAt = r.f >= 1 ? 0 : null; g.perimeter.push(run);
         }
       }
       g.clock.t = Math.floor(g.clock.t / 7) * 7 + (o10 ?? 4) / 24;   // a Monday: 10 a.m. (or `hour6`: hours after 6)
       g.disaster.kind = null; g.disaster.phase = 'peace'; g.clock.speed = 0;
       G.setState({ game: g });
-      window.__c = { x: c.x, z: c.z };
+      window.__c = { x: c.x - 10, z: c.z - 10 };
+      window.__dbg = () => ({ built: [...cb.world._built.keys()], dress: [...cb.world._built.values()].map(b => b.group.getObjectByName('siteDress')?.children.length ?? 0) });
     }, [q, set, runs, o10]);
     await settle(page);
+    console.error('built', JSON.stringify(await page.evaluate(() => window.__dbg())));
   };
   const shot = async (name, o) => {
     await page.evaluate(([o]) => {
