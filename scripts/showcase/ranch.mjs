@@ -14,9 +14,9 @@ let chromium; try { ({ chromium } = require('playwright')); } catch { ({ chromiu
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const port = Number(opt('--port', 5996)), q = opt('--q', 'medium'), outDir = resolve(opt('--out', '/tmp/claude-0/show-ranch'));
-const W = Number(opt('--w', 1280)), H = Number(opt('--h', 800)), region = opt('--region', 'upper_midwest');
+const SIZES = opt('--sizes', '1280x800,1512x860').split(',').map(z => z.split('x').map(Number)), region = opt('--region', 'upper_midwest');
+let W = 1280, H = 800, tag = '1280x800';
 const only = opt('--only', '') ? opt('--only', '').split(',') : null;
-const tag = `${W}x${H}`;
 mkdirSync(outDir, { recursive: true });
 const vite = spawn('node', ['node_modules/vite/bin/vite.js', '--config', 'scripts/vite.shots.config.ts', '--port', String(port), '--strictPort'], { stdio: ['ignore', 'pipe', 'inherit'] });
 await new Promise((ok, fail) => { vite.stdout.on('data', d => { if (/localhost:\d+/.test(String(d).replace(/\x1b\[[0-9;]*m/g, ''))) ok(); }); vite.on('exit', c => fail(new Error('vite ' + c))); });
@@ -45,12 +45,7 @@ const LAYOUT = [
   ['metal_garage', 'Garage', -6, 4, 0],
   ['orchard', 'Orchard', 17, 6, 0],
 ];
-/** Split-rail pasture: a loop west of the barn, a smaller paddock by the sheep barn. Points are offsets from the camp. */
-const PASTURES = [
-  { name: 'Cattle pasture', pts: [[-26, -16], [-6, -16], [-6, -12], [-6, 8], [-26, 8], [-26, -16]] },
-];
-
-try {
+async function runSize() {
   const page = await browser.newPage({ viewport: { width: W, height: H } });
   page.setDefaultTimeout(900000);
   page.on('pageerror', e => console.error('pageerror:', e.message));
@@ -59,7 +54,7 @@ try {
   await page.waitForFunction(() => window.__cb?.qa?.renderFull, null, { timeout: 900000 });
   lap('booted');
   const settle = async () => { for (let i = 0; i < 3; i++) await page.evaluate(q => window.__cb.qa.renderFull(q), q); await page.waitForTimeout(150); };
-  const report = await page.evaluate(([LAYOUT, PASTURES, q]) => {
+  const report = await page.evaluate(([LAYOUT, q]) => {
     const cb = window.__cb, G = cb.game, w = cb.world, c = w.camp, out = [];
     G.getState().setSpeed(0); cb.store.getState().setQuality(q);
     // money and stock so nothing is refused for lack of cash; the pieces still go through the real tool
@@ -72,17 +67,31 @@ try {
       const ok = G.getState().game.structures.length > before;
       out.push({ label, kind, ok, at: [+(sp[0] - c.x).toFixed(1), +(sp[1] - c.z).toFixed(1)], want: [dx, dz], note: ok ? undefined : (G.getState().toolProblem ?? 'refused') });
     }
-    for (const p of PASTURES) {
+    // the pasture: a closed split-rail rectangle on the first stretch of open ground (no trees) round the camp that clears every building
+    const placed = G.getState().game.structures.map(x => [x.x, x.z]);
+    const PW = 14, PD = 10; let best = null;
+    for (let r = 12; r <= 34 && !best; r += 2) for (let k = 0; k < 24 && !best; k++) {
+      const bA = k * Math.PI / 12, cx = c.x + Math.cos(bA) * r, cz = c.z + Math.sin(bA) * r;
+      let ok = true;
+      for (let i = 0; i <= 4 && ok; i++) for (let j = 0; j <= 3 && ok; j++) {
+        const x = cx - PW / 2 + PW * i / 4, z = cz - PD / 2 + PD * j / 3, [ox, oz] = w.openSpotNear(x, z, 0.3);
+        if (Math.hypot(ox - x, oz - z) > 0.6) ok = false;
+      }
+      if (ok && placed.every(([x, z]) => Math.abs(x - cx) > PW / 2 + 4 || Math.abs(z - cz) > PD / 2 + 4)) best = [cx, cz];
+    }
+    if (best) {
+      const [cx, cz] = best, pts = [[-PW / 2, -PD / 2], [PW / 2, -PD / 2], [PW / 2, PD / 2], [-PW / 2, PD / 2], [-PW / 2, -PD / 2]];
       const before = G.getState().game.perimeter.length;
       cb.fence.setKind('split_rail');
-      for (const [dx, dz] of p.pts) cb.fence.addPoint(c.x + dx, c.z + dz);
+      for (const [dx, dz] of pts) cb.fence.addPoint(cx + dx, cz + dz);
       cb.fence.finish(); cb.fence.setKind(null);
-      out.push({ label: p.name, kind: 'split_rail', ok: G.getState().game.perimeter.length > before, note: G.getState().toolProblem ?? undefined });
-    }
+      out.push({ label: 'Cattle pasture', kind: 'split_rail', ok: G.getState().game.perimeter.length > before, at: [+(cx - c.x).toFixed(1), +(cz - c.z).toFixed(1)] });
+    } else out.push({ label: 'Cattle pasture', kind: 'split_rail', ok: false, note: 'no open ground found' });
     return out;
-  }, [LAYOUT, PASTURES, q]);
+  }, [LAYOUT, q]);
   for (const r of report) console.error((r.ok ? 'ok  ' : 'NO  ') + r.label + ' ' + JSON.stringify(r.at ?? '') + (r.note ? ' ' + r.note : ''));
   writeFileSync(`${outDir}/report-${tag}.json`, JSON.stringify(report, null, 1));
+  await page.close();
   // finish the works, add the animals, dogs and vehicles, then let the world's own loops settle the people and herds
   await page.evaluate(() => {
     const cb = window.__cb, G = cb.game, w = cb.world, c = w.camp;
@@ -98,19 +107,16 @@ try {
     G.getState().advance(0.01);
     window.__c = { x: c.x, z: c.z };
   });
-  // dogs (the game's own adoptDog through the store is not exposed: add two named pets the way the dog shots do) and a few vehicles
-  await page.evaluate(() => {
-    const cb = window.__cb, G = cb.game;
-    G.setState(s => {
-      const g = structuredClone(s.game);
-      if (!g.dogs.length) { const mk = (i, breed, guard) => ({ ...(g.dogs[0] ?? {}), id: 'dog' + i, name: ['Biscuit', 'Juno'][i], breed, tone: i, sex: i ? 'f' : 'm', trait: 'loyal', born: Math.floor(g.clock.t) - 800 - i * 300, health: 95, hunger: 10, thirst: 10, mood: 80, bonds: {}, training: 55, guard }); g.dogs.push(mk(0, 'shepherd', true), mk(1, 'collie', false)); }
-      g.dogs.forEach((d, i) => { const ps = g.people; d.bonds = { [ps[i % ps.length].id]: 70 }; });
-      return { game: g };
-    });
+  // dogs and vehicles through the game's own actions (sim/pets.adoptDog, sim/vehicles.buyVehicle), imported into the page from the dev server
+  const bought = await page.evaluate(async () => {
+    const G = window.__cb.game, { adoptDog } = await import('/src/sim/pets.ts'), { buyVehicle } = await import('/src/sim/vehicles.ts');
+    const res = [];
+    G.getState().money(g => { adoptDog(g, { breed: 'shepherd', ageYears: 3, training: 60, guard: true }); adoptDog(g, { breed: 'collie', ageYears: 2, training: 50 }); return null; });
+    for (const k of ['tractor', 'atv', 'suv']) res.push(k + ': ' + (G.getState().money(g => buyVehicle(g, k)) ?? 'bought'));
+    const g = G.getState().game; return { vehicles: res, fleet: (g.vehicles ?? []).map(v => v.kind), dogs: g.dogs.map(d => d.name + ':' + d.breed) };
   });
-  const state = await page.evaluate(() => { const g = window.__cb.game.getState().game; return { dogs: g.dogs.map(d => d.name + ':' + d.breed), people: g.people.map(p => `${p.name}${p.kid ? '(kid)' : ''}`), vehicles: (g.vehicles ?? []).map(v => v.kind) }; });
-  console.error(JSON.stringify(state));
-  await page.evaluate(() => { const cb = window.__cb, G = cb.game; G.getState().money?.((g) => { /* vehicles the family already owns are drawn; buy a tractor and an ATV through the real action */ return null; }); });
+  const state = await page.evaluate(() => { const g = window.__cb.game.getState().game; return { people: g.people.map(p => `${p.name}${p.kid ? '(kid)' : ''}`) }; });
+  state.bought = bought; console.error(JSON.stringify(state));
   const world = (n, h) => page.evaluate(([n, h]) => { const { world, game } = window.__cb, g = game.getState().game; for (let i = 0; i < n; i++) { world.updatePeople(0.1, g, h, 1); world.updateLivestock(0.1, g, h, 1); } }, [n, h]);
   await page.evaluate(() => { const st = window.__cb.store.getState(); st.setHudHidden?.(true); st.setWeatherMode('clear'); });
   const frames = [];
@@ -128,7 +134,7 @@ try {
   const stand = (kid, x, z, idx = 0) => page.evaluate(([kid, x, z, idx]) => { const { world, game } = window.__cb, g = game.getState().game, c = window.__c; const ps = g.people.filter(p => !!p.kid === kid); const a = world.family._agents.get(ps[idx % ps.length].id); if (a) { a.x = c.x + x; a.z = c.z + z; a.via = []; a.wait = 99; } world.updatePeople(0.01, g, 11, 1); return !!a; }, [kid, x, z, idx]);
   const shot = async name => {
     if (only && !only.some(o => name.includes(o))) return;
-    await settle(); await settle();
+    await settle();
     await page.screenshot({ path: `${outDir}/${name}-${tag}.png` }); frames.push(name); lap(name);
   };
   const at = Object.fromEntries(report.filter(r => r.at).map(r => [r.label, r.at]));
@@ -136,21 +142,42 @@ try {
 
   await scene('spring', 11); await orbit(0, -2, 52, 0.62, 0.35); await shot('01-spring-day-aerial');
   await scene('summer', 12); await orbit(-4, -3, 34, 0.5, 0.5); await shot('02-summer-day-aerial-ranch');
-  await stand(false, F[0] + 2.5, F[1] + 2.8, 0); await eye(F[0] + 2.5, F[1] + 2.8, 3.2, 0.5, 0.22); await shot('03-summer-eye-farmhouse-person');
+  // person between the camera and the farmhouse on one line, so the person sits mid-frame with the house behind
+  await stand(false, F[0], F[1] + 3.4, 0); await eye(F[0], F[1], 7.2, Math.PI / 2, 0.22); await shot('03-summer-eye-farmhouse-person');
   await stand(true, PL[0], PL[1] + 1.2, 0); await stand(true, PL[0] + 1, PL[1] + 1.4, 1); await eye(PL[0], PL[1] + 1.2, 4.5, 0.6, 0.22); await shot('04-summer-eye-kids-play');
   await orbit(-12, -2, 16, 0.32, 0.8); await shot('05-summer-day-barnyard-animals');
-  await world(300, 12); await orbit(-16, -4, 30, 0.45, -0.7); await shot('06-summer-day-pasture-herd');
-  await eye(-20, -4, 6, 0.9, 0.2); await shot('07-summer-eye-pasture-herd');
+  // the herd: wait for the animals to be out on the grass, then frame their centroid from open ground with a clear line (as the livestock shots do)
+  await world(500, 12);
+  const herd = await page.evaluate(() => { const an = window.__cb.world.livestock.animals().filter(a => !a.inside && ['cow', 'steer', 'sheep', 'goat'].includes(a.kind)); const c = window.__c; return an.length ? { n: an.length, x: an.reduce((s, a) => s + a.x, 0) / an.length - c.x, z: an.reduce((s, a) => s + a.z, 0) / an.length - c.z } : null; });
+  console.error('herd', JSON.stringify(herd));
+  const PS = at['Cattle pasture'] ?? [-20, -4], HX = herd ? herd.x : PS[0], HZ = herd ? herd.z : PS[1];
+  await orbit(HX, HZ, 18, 0.7, 0.3, 0.1); await shot('06-summer-day-pasture-herd');
+  await stand(false, HX + 2.2, HZ + 1.5, 1);
+  await page.evaluate(([tx, tz]) => {
+    const { cam, world } = window.__cb, c = window.__c, G = (x, z) => world.groundAt(x, z), X = c.x + tx, Z = c.z + tz; let pick = null;
+    for (let k = 0; k < 16 && !pick; k++) { const b = 0.5 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 8; const [ex, ez] = world.openSpotNear(X + Math.cos(b) * 7, Z + Math.sin(b) * 7, 0.3);
+      if (Math.hypot(ex - X, ez - Z) < 4 || Math.hypot(ex - X, ez - Z) > 10) continue; const ey = G(ex, ez) + 0.25, gy = G(X, Z) + 0.12; let ok = true;
+      for (let i = 1; i < 14; i++) { const t = i / 14; if (G(ex + (X - ex) * t, ez + (Z - ez) * t) > ey + (gy - ey) * t - 0.02) { ok = false; break; } } if (ok) pick = [ex, ez]; }
+    pick ??= world.openSpotNear(X + 6, Z + 3, 0.3); window.__cb.qa.pose = null; cam.placeEye(pick[0], pick[1], X, Z, 0.25);
+  }, [HX, HZ]);
+  await shot('07-summer-eye-pasture-herd');
   await orbit(GH[0] + 3, GH[1] - 1, 14, 0.4, 0.4); await shot('08-summer-day-greenhouse-tunnels');
   await orbit(TP[0] + 3, TP[1] - 4, 22, 0.3, 3.0); await shot('09-summer-day-county-road-trade-post');
   await scene('autumn', 10); await orbit(2, -3, 22, 0.35, 0.3); await shot('10-autumn-day-yard');
   await scene('winter', 11); await orbit(-2, -3, 40, 0.55, 0.3); await shot('11-winter-day-aerial');
-  await stand(false, F[0] - 2.2, F[1] + 3, 1); await eye(F[0] - 2.2, F[1] + 3, 3.4, 0.9, 0.22); await shot('12-winter-eye-farmhouse-person');
-  await scene('spring', 12, 'cutaway', 20); await orbit(F[0], F[1], 4.5, 0.95, 0.3); await shot('15-spring-cutaway-farmhouse');
-  await orbit(SC[0], SC[1], 4.5, 0.95, 0.3); await shot('16-spring-cutaway-schoolroom');
+  await stand(false, F[0], F[1] + 3.4, 1); await eye(F[0], F[1], 7.2, Math.PI / 2, 0.22); await shot('12-winter-eye-farmhouse-person');
+  await scene('spring', 12, 'cutaway', 20); await orbit(F[0], F[1], 4.5, 0.95, 0.3); await shot('13-spring-cutaway-farmhouse');
+  await orbit(SC[0], SC[1], 4.5, 0.95, 0.3); await shot('14-spring-cutaway-schoolroom');
   await page.evaluate(() => { window.__cb.store.getState().setBuildingView('full'); });
-  await scene('winter', 21.5); await orbit(F[0], F[1], 16, 0.3, 0.4); await shot('13-winter-night-farmhouse');
-  await scene('summer', 22); await orbit(0, -3, 38, 0.5, 0.4); await shot('14-summer-night-aerial');
+  await scene('spring', 12, 'cutaway', 20); await orbit(F[0], F[1], 4.5, 0.95, 0.3); await shot('13-spring-cutaway-farmhouse');
+  await orbit(SC[0], SC[1], 4.5, 0.95, 0.3); await shot('14-spring-cutaway-schoolroom');
+  await page.evaluate(() => { window.__cb.store.getState().setBuildingView('full'); });
+  await scene('winter', 21.5); await orbit(F[0], F[1], 16, 0.3, 0.4); await shot('15-winter-night-farmhouse');
+  await scene('summer', 22); await orbit(0, -3, 38, 0.5, 0.4); await shot('16-summer-night-aerial');
   const rep = await page.evaluate(() => { const w = window.__cb.world; return { animals: w.livestock.animals().map(a => `${a.kind}@${a.x.toFixed(1)},${a.z.toFixed(1)}${a.inside ? 'i' : ''}`) }; });
   writeFileSync(`${outDir}/report-${tag}.json`, JSON.stringify({ build: report, frames, ...rep, state }, null, 1));
+  await page.close();
+}
+try {
+  for (const [w, h] of SIZES) { W = w; H = h; tag = `${W}x${H}`; lap('size ' + tag); await runSize(); }
 } finally { await browser.close(); vite.kill(); setTimeout(() => process.exit(0), 200); }
