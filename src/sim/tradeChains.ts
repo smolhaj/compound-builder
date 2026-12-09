@@ -41,6 +41,7 @@ import { CLEAR_HOURS, dailyOf, hash01, type ChoreId } from './daily';
 import { hasForge, hasSawmill, hasWorkshop } from './farm';
 import { kitOf, TOOLS, readKit } from './tools';
 import { makeSoap, soapProblem, SOAP } from './soap';
+import { shockMult, shockWhy } from './tradeShocks';
 import { calendarOf, dayIndex, type GameState } from './state';
 import { log } from './economy';
 
@@ -177,6 +178,7 @@ export function quote(s: GameState, g: Sellable): Quote {
   }
   const t = s.disaster.tracks, scarce = 1 - Math.min(t.stores, t.banks);
   if (scarce > 0.05) bump(1 + 0.4 * scarce, 'the stores are shut');
+  bump(shockMult(s, g), shockWhy(s, g) ?? 'events');   // a raid, a storm or an epidemic (sim/tradeShocks.ts)
   f = Math.max(0.8, Math.min(1.5, f));
   return { value: BASE_VALUE[g] * f, why: why.length ? why.join(', ') : null, factor: f };
 }

@@ -16,6 +16,7 @@ import { blockedReason, isFinished, addWork } from './construction';
 import { mulberry32 } from './rng';
 import { barterMult } from './moneyMath';
 import { seasonMult } from './barterSeason';
+import { shockMult } from './tradeShocks';
 import { recordFavor } from './neighborLedger';
 import { dayIndex, type GameState } from './state';
 
@@ -81,7 +82,7 @@ export function barterPrices(s: GameState): Record<Good, number> {
   // a day's work is worth less in goods when everyone has time and nobody has things
   out.labor = LABOR_DAY * (1 - 0.4 * scarce);
   // a financial collapse: cash is dear, so hard goods are worth several times their cash price (sim/moneyMath.ts)
-  for (const g of Object.keys(out) as Good[]) out[g] *= barterMult(s, g);
+  for (const g of Object.keys(out) as Good[]) out[g] *= barterMult(s, g) * shockMult(s, g);   // events move it too (sim/tradeShocks.ts; 1 off Standard)
   return out;
 }
 

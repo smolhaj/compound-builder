@@ -5,6 +5,7 @@ import { yardLines } from '../../sim/vehicleYard';
 import { terrainDefense } from '../../sim/terrainFx';
 import { drainageLines } from '../../sim/drainage';
 import { retainingLines } from '../../sim/retaining';
+import { HAZARD_NAME, WORKS, allRisks, hazardsOn, oddsText, riderPrice, workPrice, workProblem } from '../../sim/terrainHazards';
 import { spotsText } from '../../sim/format';
 import { LightDiscipline } from '../LightDiscipline';
 import { VISIBILITY_NAME, lightsOutReason, visibilityOf } from '../../sim/blackout';
@@ -29,6 +30,8 @@ import { adaptOf, postureOf } from '../../sim/encounters';
 import { reputation } from '../../sim/reputation';
 import { dayIndex } from '../../sim/state';
 import { Group, Hint, Note, Row, Section } from './common';
+import { armsReadout, cullAmmo } from '../../sim/armsKeeping';
+import { CALIBER } from '../../sim/armory';
 import { readiness } from '../../sim/courses';
 import { GUARD_MONTH, MAX_GUARDS, WAGE, dismissGuard, guardCount, guardPosture, guardProblem, wageDay, type WageTier } from '../../sim/guards';
 import { INSIDER, isVetted, loyaltyOf, loyaltyWord, startVet, vetProblem } from '../../sim/insider';
@@ -133,6 +136,7 @@ function ReputationSection() {
 
 export function DefenseTab() {
   const game = useGameStore(s => s.game);
+  const money = useGameStore(s => s.money);
   const w = useWorldStore();
   const d = defenseReport(game, w.siteGeo?.drive);
   const missingGate = ungatedCrossings(game, w.siteGeo?.drive).length;
@@ -150,6 +154,15 @@ export function DefenseTab() {
       <Row label="Keeps people out" value={`${Math.round(d.barrier)}%`} tone={d.barrier >= 65 ? 'good' : d.barrier >= 35 ? 'warn' : 'bad'} title="How hard the walls, gates and bars stop a crew, as the gate card and the battle read it" />
       <Row label="Early warning" title="How early you would notice a crew coming: watch posts, towers, cameras, dogs and a clear view of the road" value={`${Math.round(d.detection)}%`} tone={d.detection >= 60 ? 'good' : d.detection >= 35 ? 'warn' : 'bad'} />
       {game.armory.guns.length > 0 && <Row label="Drilled for the alarm" value={`${Math.round(100 * readiness(game))}%${game.courses?.drills.perWeek ? ` · ${DRILL_NAME[game.courses.drills.perWeek]}` : ' · no drills'}`} tone={readiness(game) >= 0.5 ? 'good' : readiness(game) >= 0.2 ? 'warn' : undefined} title="How practiced the household is at the alarm: fewer seconds frozen when it sounds. Set the drill schedule on the Family tab (Classes and drills)." />}
+      {(() => {
+        const a = armsReadout(game);
+        if (!a) return null;
+        return <>
+          <Row label="Guns clean" value={a.fouled ? `${a.fouled} of ${a.guns} fouled` : 'all clean'} tone={a.worstLoss >= 0.25 ? 'bad' : a.fouled ? 'warn' : 'good'} title="A gun fired 100 rounds without a cleaning starts to jam, some designs sooner than others (an AR the most, a revolver or a bolt-action the least). A household adult with a cleaning kit cleans them each day; a better shot gets more of the fouling out. Standard only." />
+          {a.damp.map(d => <Row key={d.cal} label={`${CALIBER[d.cal].name} ammo`} value={`${Math.round(d.share * 100)}% corroded`} tone={d.share >= 0.25 ? 'bad' : 'warn'} title="Ammunition kept out of a gun safe goes bad in the damp; bad rounds jam the guns that fire them. Cull it to throw out the bad share." />)}
+          {a.damp.length > 0 && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, margin: '4px 0' }}>{a.damp.map(d => <button key={'c' + d.cal} style={btn()} title="Throw out the corroded rounds; the rest are wiped and stored dry." onClick={() => money(g => cullAmmo(g, d.cal))}>Cull {CALIBER[d.cal].name}</button>)}</div>}
+        </>;
+      })()}
       <button style={{ ...btn(w.showBoundary), marginTop: 4 }} onClick={() => w.setShowBoundary(!w.showBoundary)} title="Draw the property line on the ground">{w.showBoundary ? 'Hide' : 'Show'} property line</button>
       {hardcore && <HardcoreNotes />}
     </Section></Page>
@@ -184,6 +197,7 @@ export function DefenseTab() {
       {terrain.lines.length > 0 ? terrain.lines.map(l => <Note key={l}>{l}</Note>) : <Note>The ground here gives a crew no particular way in (Terrain overlay: Lanes).</Note>}
       {drainageLines(game).map(l => <Note key={l}>{l}</Note>)}
       {retainingLines(game).map(l => <Note key={l}>{l}</Note>)}
+      <GroundHazards />
       <Row label="The ground's share of the defense" value={`${Math.round(terrain.score * 100)}%`} tone={terrain.score >= 0.5 ? 'good' : terrain.score >= 0.25 ? 'warn' : undefined} title="Hard lanes, a held choke and towers on real high ground: one input to how hard a crew finds the place (never a second scaling)" />
       {corridorLines(game).map(l => <Note key={l}>{l}</Note>)}
       {waterLines(game).map(l => <Note key={l}>{l}</Note>)}
@@ -321,3 +335,29 @@ export function DefenseTab() {
   </>;
 }
 
+
+/** Ground hazards of the buildings that stand, with the priced work for each (sim/terrainHazards.ts). Standard only. */
+function GroundHazards() {
+  const game = useGameStore(s => s.game);
+  if (!hazardsOn(game)) return null;
+  const rows = allRisks(game).slice(0, 5);
+  const rider = !!game.hazards?.rider, rp = riderPrice(game);
+  if (!rows.length && !rider) return null;
+  return <div data-testid="ground-hazards" style={{ margin: '4px 0' }}>
+    <Note>Ground hazards (Terrain overlay: Hazards shows where):</Note>
+    {rows.map(({ st, risks }) => <div key={st.id} style={{ padding: '2px 0' }}>
+      <div>{st.kind.replace(/_/g, ' ')}</div>
+      {risks.map(r => {
+        const why = workProblem(game, st.id, r.kind), done = r.pYear < r.pBare * 0.999;
+        return <div key={r.kind} style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12 }}>
+          <span style={{ flex: 1, color: r.band === 'high' ? TONE.bad : r.band === 'moderate' ? TONE.warn : DIM }} title={r.why}>{HAZARD_NAME[r.kind]}: {r.band}, {oddsText(r.pYear)}</span>
+          {done ? <span style={{ color: DIM }}>{WORKS[r.kind].name}: done</span> : <button style={btn(false)} disabled={!!why} title={why ?? WORKS[r.kind].blurb} onClick={() => { const w = useGameStore.getState().buyHazardWork(st.id, r.kind); if (w) alert(w); }}>{WORKS[r.kind].name} {usd(workPrice(r.kind, st.kind))}</button>}
+        </div>;
+      })}
+    </div>)}
+    {(rp > 0 || rider) && <div style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12 }}>
+      <span style={{ flex: 1 }}>Plain homeowner's insurance excludes earth movement.</span>
+      <button style={btn(rider)} title="Pays 70% of the materials after a slide, rockfall, avalanche, sinkhole or earthquake" onClick={() => { const w = useGameStore.getState().toggleGroundRider(); if (w.startsWith('Cannot')) alert(w); }}>{rider ? 'Ground rider on' : `Add ground rider ${usd(rp)}/yr`}</button>
+    </div>}
+  </div>;
+}

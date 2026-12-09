@@ -19,12 +19,16 @@
 13. Family, skills and courses: Jobs, skills, courses
 14. The armory: Guns, calibers and the law
 15. Disasters and threats: Every disaster, the storms, and the yearly threats
-16. Raids: Gate cards, parleys, orders and the wave clock
-17. Guards, hiding and survival: Hired guards, insiders, stealth, the road post, lockdown, radiation, thirst and cold
-18. Neighbors and trade: Swap days, favors and debts, seasonal prices, relief and word of mouth
-19. The long game: Eras, family, and a world that stays broken
-20. Strategy tips: What experienced players do
-21. Glossary: Terms used in the game
+16. News, scouting and signals: Who to believe, talking on the radio, walking the road, the alarm
+17. Raids: Gate cards, parleys, orders and the wave clock
+18. Guards, hiding and survival: Hired guards, insiders, stealth, the road post, lockdown, radiation, thirst and cold
+19. Neighbors and trade: Swap days, favors and debts, seasonal prices, relief and word of mouth
+20. The long game: Eras, family, and a world that stays broken
+21. Strategy tips: What experienced players do
+22. Wildfire and drought: what to do in the warning days: Preparation and the stand you take (Standard)
+23. After a fire: the claim, the neighbors and the scar: The weeks after buildings burn (Standard)
+24. Flood: what to do before the water: Sandbags, the herd and where the family sleeps (Standard)
+25. Glossary: Terms used in the game
 
 ## Welcome
 
@@ -305,6 +309,20 @@ A family drinks and washes with far more water than it expects. See the numbers 
 - Grid power, while there is a grid, costs about 14 cents a kWh plus about $1 a day to be connected.
 <!-- /gen:utility-facts -->
 
+#### Treating the drinking water
+
+Hauled creek water, a well too near the privy or the barn, and rain off a roof can all carry what gives a family dysentery. On **Standard** the family boils its drinking water by default whenever there is fuel: about 2.4 lb of firewood a person a day (free on a house with power), and a clean drilled well costs nothing because there is nothing to treat. Cozy and Hardcore keep the older rule, where a filter, a filtration shed or firewood on hand counts as treated, until you pick a method on the **Water page** of Utilities (Supplies, then Utilities, then Water).
+
+| Method | Takes out | What it costs and when it fails |
+|---|---|---|
+| Boil it | 97 % | Firewood. With no wood the family falls back to the next method, and the log says so. |
+| Filter it | 90 % | Gravity-filter cartridges wear out (about a year for a family). A reverse-osmosis set counts too. |
+| Bleach it | 85 % (70 % in cloudy creek water) | Plain unscented bleach, eight drops a gallon. A gallon bottle is $5 and treats about 9,000 gal. Scented or splashless bleach is not the same. |
+| Sun it | 75 % | Clear bottles in full sun for six hours: free, but only on a clear day in the warm half of the year. |
+| Do not treat | 0 % | Your choice. The chance of dysentery is whatever the source gives. |
+
+A finished filtration shed treats all of it. When nothing can be done today the log warns that the family is drinking it as it is, and the Water page shows the chance of dysentery a day. Keep two methods stocked: a family with only firewood is one cold, wet week from untreated water.
+
 The buildings that make and store water and power:
 
 <!-- gen:utility-buildings -->
@@ -333,6 +351,12 @@ The buildings that make and store water and power:
 Power runs the pump, the freezer, the lights and the dome's climate. You build sources (solar, a generator, wind or falling water) and storage (batteries), and the game wires buildings to the network when they are within reach. Solar follows the season and the sky. A generator needs fuel, and gasoline goes stale in about six months unless you add a stabilizer. When the grid dies, the **power chip** shows what you can make yourself. When there is not enough, the Power page's priorities decide which loads are cut first.
 
 Two units come up. **kW** is how fast power is made or used at one moment (a 5 kW turbine, a 1 kW pump). **kWh** is an amount, like gallons in a tank: a 20 kWh battery runs a 1 kW load for twenty hours. The power chip shows kW; batteries and daily totals are in kWh.
+
+**Generator care** (Standard difficulty). A generator wears with the hours it runs, and gas past its shelf life wears it faster. Past about 80 run hours since the last service it runs rough and the oil goes dark: the Power section says so, with a **Service it** button (a tenth of a hardware kit and a couple of hours of a mechanic's practice). Someone with Electrical or Mechanics 4 or better does it on their own when it falls due, if a kit is on the shelf. Ignore it past about 140 hours and a running day can seize the engine; a seized generator makes nothing until it is repaired (half a hardware kit, in Projects). A hand with Electrical or Mechanics 2 gets the repair right; below that it can fail and spend the parts (a retry rolls fresh). A hand above level 3 in either also lowers the odds of a seizure. Cozy and Hardcore do not use this.
+
+**The energy ledger.** The Power section sizes a winter day for you: the panels' output at the December sun with a gray-day haircut, against what the place used yesterday, then how many days the batteries and the fuel on hand would cover the gap. Read it in summer, before the first December, and add panels, batteries or fuel while it is cheap.
+
+**Mending tools.** A tool that wears below a quarter of its condition gets a loose-handle warning before it gives out; mend it then. Every mend is an hour of mechanic practice (a better mechanic already mends a tool to a higher condition).
 
 ### Heat and firewood
 
@@ -391,7 +415,7 @@ The bar at the bottom sorts the panels into four captioned groups: **Run the pla
 | Projects | P | Run the place | What is being built, who works on it, what it waits for | none |
 | Supplies | S | Run the place | Food, stores, orders, the farm | Stores, Keeping & wild, Season, Fields, Kitchen, Animals, Food plan |
 | Utilities | T | Run the place | Water, power, fuel and heat | Heat, Power, Water, Vehicles, Dome |
-| Land | L | Run the place | Parcels to buy, boundaries, the lay of the land | The place, Paperwork, Next door |
+| Land | L | Run the place | Parcels to buy, boundaries, the lay of the land | The place, What it gives, Paperwork, Next door |
 | Family | F | People & world | Everyone on the place: health, work, kin, dogs, housing | People, Medical, Work and money, Daily, Home, Kin & guests, Dogs, Classes |
 | Outside | O | People & world | The county, neighbors, the road, the news | The world, Neighbors, Security, Camps |
 | Defense | D | Protect | Walls, gates, watch, rules for visitors | Score, Staff & reputation, Walls & towers, Ground, Houses, Road, Checks |
@@ -438,6 +462,7 @@ A long panel shows one page at a time, chosen with the row of chips under its ti
 **Land**
 
 - The place: Acreage, region, the way in, services
+- What it gives: Game, forage and water by season; what to buy
 - Paperwork: Taxes, permits, fines
 - Next door: Parcels you can buy
 
@@ -557,6 +582,7 @@ The bottom bar also has building views (Walls, Cutaway, X-ray), Underground, and
 | Water | Deep blue: the creek's floodplain (floods take what stands here; spring mud slows building). Light blue: wet flats and gullies. Pale lilac: frost pockets where cold air pools. Green ring: a bench that would feed the camp by gravity. |
 | Fire | A ring around each building: green, cleared or fire-safe walls; amber, trees close in; red, trees hard against it. The ring grows with the chance (the same number the fire front rolls). Cut the trees nearest the red ones. |
 | Shade | Dark blue: shaded at noon on the winter solstice, when shadows are longest (hills, buildings, evergreens; bare oaks only dim). Clear: full sun. Site solar and beds in the clear; the list below says how much of each you have shaded. |
+| Hazards | Amber: ground a slide, rockfall, avalanche, ice jam or flash flood can reach (about 1 chance in 30 a year or worse where the tint is solid). Red: 1 in 14 or worse. A ring on each building shows its worst ground risk; the note below names it and the price of the fix. Moving the pad is free. |
 | Sun | Amber: south-facing ground (up to +25% solar and warmer beds). Slate blue: north-facing ground (down to -25%, frost lingers). |
 <!-- /gen:overlays -->
 
@@ -633,7 +659,7 @@ If the frame rate stays low, the game steps down one tier by itself. It never st
 | --- | --- |
 | Surprise | 3 to 6 years of peace; you don't know what is coming. Watch the news, the prices, the neighbors. |
 | Scenario | You pick the disaster and the time to prepare. |
-| Free build | Nothing happens until you say so. Trigger any disaster from the side panel. |
+| Free build | Nothing happens until you say so. Trigger any disaster from Outside, under Sandbox tools. |
 | God Mode | Free build with unlimited money. Marked as a sandbox run: the report card is not graded. |
 <!-- /gen:modes -->
 
@@ -726,6 +752,11 @@ The lot you are offered has a shape: <!-- gen:lots -->
 | Lakeshore bluff | A flat upland ending in a steep bluff over a lake: water and a view, and a drop to keep children from. | Mountain West, Appalachia, Pacific Northwest, North Woods |
 | Island | An island or peninsula in a lake, reached by a causeway: one way on, one way out. | Mountain West, Pacific Northwest, North Woods |
 | Plateau & valley | A sheer plateau wall to the north and a flat, open valley floor in front of it: the sheltered place to build, backed by rock and out of the north wind. | Mountain West, Appalachia, Pacific Northwest |
+| Canyon mouth | Where a creek leaves its canyon: rock walls on three sides, a flat bench above the creek at the mouth, and open land running out to the road. | Mountain West, Appalachia, Pacific Northwest |
+| Alpine bowl | A high horseshoe bowl under a rock headwall with a small tarn on its floor, open on the road side: cold, snowy, sheltered from the north and west. | Mountain West, Pacific Northwest |
+| River bend meadow | A broad meadow on a terrace inside a bend of a river, a steep bluff behind it on the north and the flood plain below: rich bottom land, and the water close. | Mountain West, Appalachia, Pacific Northwest |
+| Lake cove | A sheltered cove of a lake: a gently shelving beach and meadow between two rocky headlands, the water to the west and the road to the east. | Mountain West, Appalachia, Pacific Northwest, North Woods |
+| Forest clearing | An open glade ringed by dense forest, a small creek crossing it: sheltered from the wind, short sightlines, strong lumber, and little ground for a field. | Appalachia, Pacific Northwest, North Woods |
 
 One ridge or valley bench in six, and one dry hillside in eight, has a rock scarp to the north over a level shelf: the compound sits at its foot.
 <!-- /gen:lots -->.
@@ -891,10 +922,12 @@ Prices are at the start of a game on Standard.
 | 264 gal water tote (IBC) | 264 gal food-grade tote on a pallet: more storage | $180 | Buy as much as the plans need. |
 | Water trailer | a 264 gal tank on a utility trailer: haul from the standpipe or the creek | $2,800 | One is enough. |
 | Gravity water filter | ceramic gravity filter, about a year of cartridges for a family | $350 | One is enough. |
+| Unscented bleach | a gallon of plain 6 % bleach: eight drops a gallon treats about 9,000 gal of drinking water (not scented, not "splashless") | $5 | One is enough. Never added by "everything": a back-up way to treat water. |
 | Reverse osmosis | under-sink reverse osmosis for drinking water (takes out arsenic) | $1,200 | One is enough. |
 | Water softener | for hard water: saves the pump and the pipes | $900 | One is enough. Never added by "everything": only for hard water. |
 | Graywater system | diverter, surge tank and mulch basins: sink and shower water to the garden | $900 | One is enough. |
 | Deep-well hand pump | a Simple Pump-style hand pump fitted down the drilled well's casing beside the electric pump: water with no power, by hand, from as deep as 330 ft | $2,200 | Buy as much as the plans need. |
+| Spring box | a concrete spring box with a screened overflow and lid: keeps the spring clean and catches about a fourth more of its flow | $450 | One is enough. |
 | PEX pipe & fittings | 100 ft coil + fittings | $150 | Buy as much as the plans need. |
 | Plumbing fixtures | sink, shower, water heater, toilet set | $2,500 | Buy as much as the plans need. |
 | Well pump & pressure tank | submersible pump kit | $2,000 | Buy as much as the plans need. |
@@ -932,6 +965,7 @@ Prices are at the start of a game on Standard.
 | Grain mill | a burr mill with a hand crank: wheat berries to flour, corn to meal | $120 | One is enough. |
 | Fishing gear | rods, reels, tackle box, waders | $120 | One is enough. |
 | Snares | a dozen wire snares for rabbits and grouse | $40 | One is enough. |
+| Trap line | a line of two dozen sets (body-grip and foothold traps, stakes, lure) for fall and winter small game and fur: checked on the Hunt hours | $140 | One is enough. |
 | Smoker | a smokehouse kit and curing salt: jerky that keeps without a freezer | $300 | One is enough. |
 | Dairy goat | a bred doe in milk: about 2 quarts a day (hay and a little grain) | $350 | Buy as much as the plans need. |
 | Dairy cow | a bred Jersey cow, fresh: about 3 gallons of milk a day for ten months, a calf each spring (hay, grain, a stall in winter) | $1,800 | Buy as much as the plans need. |
@@ -1143,14 +1177,20 @@ Open **Build** (B), pick a piece and place it. Rotate with **R**. A building sho
 
 Prices below are at the start of a game on Standard. Fences, walls and lines are priced per 100 feet.
 
+**Walls and roof looks.** Houses (cabin, log house, cottage, guest house, mom's house, farmhouse, modular home) and wooden outbuildings (outhouse, coop, sheep barn, barn, schoolroom, grain mill, trade post, meeting hall, clinic) let you pick how they look when you place them. A card with swatches appears while the piece is armed: walls in board and batten, lap siding, painted lap siding, log, fieldstone, stucco or cedar shingles (outbuildings skip stucco), and a roof in standing-seam metal, asphalt shingles, cedar shakes or sod. It is a look only: price, hours, fire, cover and heat do not change, and a stone house, adobe house, lodge or container house keeps its own walls. Select the building later (Projects tab, Look and furnishing) to change it for nothing.
+
+**Furnishing sets.** A finished home takes four sets from the same section: Dining and pantry, Bedroom, Sitting room and Workroom. Beds and the stove already come with the house and are what the game counts; a set adds the table, chairs, shelves, dresser, armchairs or workbench against a free wall (it never blocks a door). Each costs one bundle of lumber, the main home (the biggest finished one) gets a tenth of a point of mood relief per set (four sets, 0.4 together), and a small house has room for only some of them. Take them out any time; the lumber is not returned. They show in the cutaway (**V**) view. *Furnish what fits* puts in as many as the floor and the lumber allow.
+
+**Reading a base in Blueprint.** The Blueprint overlay (View box) labels each wall with how much of a crew it stops and whether a crew needs a ladder or a charge to get over it, each tower with its type, how far it sees and any floodlights, gun or turret, and the drive's gate with its kit: double gate, intercom and camera, caged motor, gate house.
+
 <!-- gen:build-kit -->
 ### Shelter
 
 | Piece | Cash, family builds | Cash, with a crew | Work | What it gives |
 | --- | --- | --- | --- | --- |
-| Timber cabin | $49,575 | $133,575 | 175 work days | 20 × 30 ft one-room cabin with a bedroom and a kids' loft, wood stove, porch. |
-| Log house | $82,275 | $274,275 | 400 work days | 30 × 50 ft house of your own logs: great room with a glass gable and stone fireplace, bath, three bedrooms. |
-| Cottage | $45,835 | $99,835 | 113 work days | A one-story 20 × 25 ft cottage for the grandparents or a family taken in: lap siding, metal roof, a small porch. Sleeps 3. |
+| Timber cabin | $49,575 | $133,575 | 175 work days | 20 × 30 ft one-room cabin with a bedroom and a kids' loft, wood stove, porch. Pick its walls and roof look when you place it. |
+| Log house | $82,275 | $274,275 | 400 work days | 30 × 50 ft house of your own logs: great room with a glass gable and stone fireplace, bath, three bedrooms. Pick its walls and roof look when you place it. |
+| Cottage | $45,835 | $99,835 | 113 work days | A one-story 20 × 25 ft cottage for the grandparents or a family taken in: lap siding, metal roof, a small porch. Sleeps 3. Pick its walls and roof look when you place it. |
 | Guest house | $28,885 | $62,485 | 70 work days | A small one-story 20 × 15 ft guest house with a porch, a bath and a kitchenette. Sleeps 2: a relative with a front door of their own is a happier relative. |
 | Mom’s house | $65,835 | $140,835 | 156 work days | A one-level 30 × 25 ft house for Mom, the in-laws or the grandparents: ramp, covered porch, two bedrooms, a full kitchen. Sleeps 4. |
 | Modular home | $66,385 | $74,085 | 16 work days | A factory-built one-bedroom home with a sofa bed (14 × 32 ft), delivered whole and set on piers by a crane crew: roughly three weeks from a bare pad to a front door. |
@@ -1170,7 +1210,7 @@ Prices below are at the start of a game on Standard. Fences, walls and lines are
 | Meeting hall | $27,005 | $42,505 | 32 work days | A 30 × 40 ft plank hall: a deep porch, benches in two blocks with an aisle, a low stage with a lectern and a flag, a stove and a notice board. |
 | Clinic | $21,555 | $33,155 | 24 work days | A 30 × 30 ft clapboard clinic with a porch ramp and a red cross sign: a waiting room, an exam room with a sink and a cabinet, and a ward of two cots. |
 | Metal garage | $25,215 | $40,215 | 31 work days | 30 × 40 ft steel pole building on a slab: corrugated walls and roof, two roll-up doors for the trucks. |
-| Barn | $48,055 | $102,055 | 113 work days | 40 × 60 ft board-and-batten barn: big doors at both ends, stalls for stock, a hay loft under a steep metal roof. |
+| Barn | $48,055 | $102,055 | 113 work days | 40 × 60 ft board-and-batten barn: big doors at both ends, stalls for stock, a hay loft under a steep metal roof. Pick its walls and roof look when you place it. |
 | Equipment yard | $6,435 | $13,235 | 14 work days | 40 × 40 ft fenced gravel yard with six marked bays, a fuel tank, a hitch rail and a wash pad: the place for the tractor and its implements. |
 | Helipad | $14,005 | $21,805 | 16 work days | A 40 × 40 ft concrete pad with edge lights and a windsock. While the county works, a bad wound, burn, or a broken leg or hip is flown to a trauma center from it... |
 | Boat dock | $9,145 | $15,145 | 13 work days | A 10 × 50 ft timber pier on piles, two slips and a ladder, running from the bank out over a lake or a river. |
@@ -1192,7 +1232,7 @@ Prices below are at the start of a game on Standard. Fences, walls and lines are
 | Orchard grove | $3,205 | $10,005 | 14 work days | Forty-eight trees in eight rows: apple, pear, cherry and plum, four plots of the orchard. Prune it in winter, hens help with the pests, bees set the blossom; |
 | Terraced orchard | $15,285 | $61,585 | 97 work days | Forty-eight trees (apple, pear, cherry, plum) on three dry-stack stone benches stepping up a slope: the walls let the cold air spill off each bench (a hollow's late... |
 | Field plot | $4,015 | $16,215 | 25 work days | A quarter acre in potatoes, dry beans and wheat inside a deer fence: the calories a garden can't grow. |
-| Chicken coop & run | $3,305 | $9,205 | 12 work days | Raised coop with roosts and nest boxes, a covered wire run for a dozen hens. |
+| Chicken coop & run | $3,305 | $9,205 | 12 work days | Raised coop with roosts and nest boxes, a covered wire run for a dozen hens. Pick its walls and roof look when you place it. |
 | Sheep barn | $21,325 | $37,025 | 33 work days | 30 × 40 ft open-front sheep barn with pens, hay racks, a lambing pen and a paddock: shelter for 30 sheep in winter. The family barn shelters 12. |
 | Pond | $9,055 | $19,155 | 21 work days | A dug, lined pond for trout and crayfish, 60 × 60 ft with a spillway, a dock and a fish fence. Holds 79,300 gal for the garden and the fire (not drinking water). |
 | Root cellar | $13,495 | $43,595 | 63 work days | Earth-bermed stone vault: cool, dark and steady for potatoes, roots, crocks and canning jars. |
@@ -1213,7 +1253,7 @@ Prices below are at the start of a game on Standard. Fences, walls and lines are
 
 | Piece | Cash, family builds | Cash, with a crew | Work | What it gives |
 | --- | --- | --- | --- | --- |
-| Outhouse | $2,125 | $5,325 | 7 work days | Pit privy with a crescent-moon door. Keep it downhill and well away from the water. |
+| Outhouse | $2,125 | $5,325 | 7 work days | Pit privy with a crescent-moon door. Keep it downhill and well away from the water. Pick its walls and roof look when you place it. |
 | Hand-dug well | $2,975 | $14,375 | 24 work days | A stone-lined well with a hand pump. ≈ 238 gal a day, carried by bucket: no pressure, no plumbing. |
 | Drilled well & pump house | $16,175 | $18,975 | 6 work days | A 200 ft bore (contractor) with a submersible pump and pressure tank: running water, but the pump needs power. |
 | Rain cistern | $5,215 | $7,215 | 4 work days | 2,640 gal tank fed by the gutters of every roof on its water line. Storage for dry spells. |
@@ -1631,6 +1671,8 @@ Only the best one counts toward the garden's season and peak; every one grows it
 
 The kitchen puts the day's glut by in jars, on screens, in crocks, in salt or in the freezer. Its capacity depends on the cook's day, lids, fuel, and the gear you own.
 
+**Jars can fail, and the game tells you.** On Standard each jar is checked the morning after canning, and a jar whose lid did not pull down (a wet rim, too little headspace, a chipped lip, a hurried canner) is thrown out: about 8 % of jars for a beginning cook, 5 % at skill 3, 2 % at skill 6, never none. Practice in the kitchen is what lowers it. The jars that pass are safe for the shelf only if the canning method was right: a pressure canner for vegetables and meat, because a water bath can't make a low-acid jar safe from botulism, and the game does not offer it. **Heat spoils what is kept in the house.** On Standard, a heat wave or a desert summer ages oil, flour and the other cool-kept foods faster than the calendar unless you have a root cellar, a basement or a bunker storeroom. The log tells you the first time it happens.
+
 <!-- gen:kitchen-methods -->
 | Way of keeping food | What it needs and how much it does |
 | --- | --- |
@@ -1642,6 +1684,17 @@ The kitchen puts the day's glut by in jars, on screens, in crocks, in salt or in
 | Smoking | A smokehouse or smoker and wood. Smoked meat keeps for months. |
 | Freezer | A freezer on a powered cellar or house. Everything in it thaws if the power fails. |
 <!-- /gen:kitchen-methods -->
+
+### Weather and the work (Standard difficulty)
+
+Every day has weather: a high, a low, rain in spells, and frost nights in spring and fall. The Season page of the Farm tab (Supplies drawer) shows today and a three-day outlook. You read the outlook from the folk signs, free and right about six times in ten for tomorrow, or from an emergency radio or a ham rig, right about nine in ten. A forecast says its own odds ("about 7 in 10") and is wrong exactly that often. The Season page also keeps the family's tally of how often the signs held: it improves the signs, up to about eight in ten over roughly 150 days. After a satellite loss the radio is no better than the signs.
+
+- **Frost.** The real last frost varies year to year, so a late one can come after the median date. The family sows only when no frost is in tonight's or tomorrow's outlook. A frost on young seedlings costs 12 percent of the field crop (up to 30). A frost on an uncovered garden costs 30 percent (up to 40); the first hard frost of fall takes 10 percent of what is still standing. The Cover the beds button (Season page) spends a bale of hay a bed for tonight and saves the garden.
+- **Dry spells.** After 14 days with no real rain in the growing season the garden is watered by hand from the tank, 40 gallons a bed a day, never below a drinking reserve of about nine gallons a head. A graywater system waters it free. Unwatered days cost the garden 1.2 percent each (up to 15) and the fields 0.6 percent (up to 12).
+- **Work in the weather.** Outdoor work slows above 90 F (by the hour, so the afternoon, not the dawn, up to 30 percent), below 15 F, in rain or snow (10 to 15 percent) and in mud for hauling, wood and building (10 percent). It never falls below 60 percent. Indoor duties are unaffected.
+- **Mud.** Heavy rain in the last three days, or the spring thaw in cold country, makes the drive mud. Without a gravel drive a delivery truck is a day late. A gravel drive ends it.
+
+Cozy and Hardcore do not use any of this.
 
 ### The table
 
@@ -1664,6 +1717,17 @@ The kitchen puts the day's glut by in jars, on screens, in crocks, in salt or in
 The family eats the best dish the pantry allows each day, and the table quality lifts or lowers morale.
 <!-- /gen:dishes -->
 
+### What the land gives
+
+Geography decides what the woods and the water give a family. Open the Land drawer and its "What it gives" page. It lists, for this region and this season, the game on your acres, the foraging open now, the water sources and the choices worth buying.
+
+- **Foraging.** Wild greens come in spring, berries in summer, nuts in fall, and mushrooms in spring and fall. The Appalachians, the Ozarks and the Pacific Northwest are rich; the desert and plains are poor. Foragers work from the same Hunt hours as the hunters, a picked-over patch gives less, and it refills over the year. Mushrooms can poison: someone without Hunter 2 skips them unless the family is hungry.
+- **Overhunting.** A kill leaves a mark that lasts years. On a small place a few kills thin the woods, and the woods then refill slowly. Rest the land and it recovers over about eight years.
+- **Trap line and waterfowl.** A trap line ($140) pays in fall and winter, about three times what loose snares bring. Ducks and geese come down the flyway in fall where the place has a creek or pond.
+- **Water by terrain.** Snowmelt makes a creek run high and muddy in spring: filter or boil it. A spring runs strong at the melt and thin in late summer; an open spring can make people sick, and a spring box ($450) keeps it clean and catches about a fourth more. After dry years the water table falls: a hand-dug or shallow well can run short or dry, a deep drilled well barely notices. The readout also gives the gallons a 1,000 sq ft roof catches in a year where you live.
+
+Standard only: Cozy and Hardcore keep the older hunting and water rules.
+
 ## Family, skills and courses
 
 The Family drawer (F) shows everyone on the place. A job drives a person's starting skills and a day's pay; skills rise with use and slip when left alone; courses give a certificate and a floor level.
@@ -1677,6 +1741,17 @@ People who share work hours become friends, rivals or, at the teaching duty, men
 To keep someone on a job, pin them: the Schedule tab's duty menu, or the "pinned" button under their name in the Family drawer, which hands them back to the planner. The planner honors a pin first whenever there is work of that duty.
 
 Birthdays get a line of their own at 1, 6, 12, 18, 40 and 65 (the 18th is the coming-of-age line); every other birthday is folded into one "This year's birthdays" line late in December. Parties still lift morale.
+
+### Habits and household stories
+
+Each person also has one small **habit** (about one in five have none), shown in italics under their traits: a **tinkerer** learns mechanics and electrical work about 25 percent faster, a **bookworm** learns about 20 percent faster while the shelf has a manual or a medical book, a **storyteller** lifts everyone else's mood a little, and someone who **likes quiet** needs an afternoon to themselves and finds a house of eight or more wearing.
+
+Some things happen on their own, and each costs hours or rest rather than punishing:
+
+- **Only one hand.** When a single person is the household's only hand (level 3 or better) at doctoring, mechanics, the garden, hunting, the kitchen, wiring, the animals or building, and that person is laid up or past sixty, the log says so. The Mentor duty leans toward passing that skill on, so put a youth beside them before it matters.
+- **Sitting up.** After a fight or a shock, a rested person who is close to the shaken one (a partner or parent first, then a friend) sits up with them. Their trauma and strain ease a little faster and the pair grow closer; the sitter loses about two hours of sleep and never sits more than three nights running, or while strained, tired or breaking.
+- **The first anniversary.** A year after a death the people who were close have a quiet day. A family that never held a gathering for them feels it more.
+- **A talk at the table.** When two people are at odds, anyone at home who is good at the hard talks (leadership plus bargaining of 4 or more) sits them down. It takes about three hours of everyone's evening and clears most of it. If nobody can, the log says so, and training leadership or bargaining changes that.
 
 ### Who is good at what, and the first weeks
 
@@ -1781,6 +1856,14 @@ When the warning signs are up and you hold $15,000 or more, the What-to-do card 
 | Leadership | 360 days without practice | 0.15 |
 <!-- /gen:skills -->
 
+### School, apprentices and learning
+
+Standard difficulty keeps a school record for each child (Family drawer, **School and learning**). Lessons on the Teach duty add hours; 540 hours make a grade, and a child on pace for their age is at grade age minus five. A teacher below level 2 gives thin lessons (70 percent), a schoolroom 130 percent, books 115 percent; a child who is behind catches up 25 percent faster in class. Someone with little schooling learns up to 10 percent slower.
+
+A hand at level 4 or better who leads a youth (12 to 30) by two levels can take them on as an **apprentice** (the button in the same card; two apprentices to a master). The Mentor duty then teaches that trade first, 15 percent faster, and the card counts the hours. After 600 hours with the pupil at level 4 they are a **journeyman**, and that skill never rusts below 4. Ending an apprenticeship costs nothing but the hours already spent.
+
+Past level 5 a hand with no book, no better hand on the place and no course learns 30 percent slower: a master needs a book, a course or a rival to keep rising. The same card lists what each person has practiced lately and how many hours are left to the next level. Cozy and Hardcore keep none of these rules.
+
 ### Hands for the job
 
 Some pieces want a trained hand: a log house or palisade wants a log builder (Carpentry 4), a stone house or wall a mason (Carpentry 5), an adobe house and a poured wall Carpentry 4, and a steel wall or container house a welder (Mechanics 4). If the best hand on the place is short, the family works that piece at 20 percent less pace for every level short (never under 40 percent) and learns as it goes, so the pace comes back with practice. Nothing is ever blocked. A hired crew brings its own hands and is never slowed. The Projects tab says who is missing and what the pace is.
@@ -1796,6 +1879,17 @@ Four finished buildings give their full effect only with a trained hand on the p
 ### Trips to town
 
 A county truck brings a big order to the road for the $75 delivery fee. When the truck will not come, somebody goes: if the delivery service has thinned in the collapse, if the order is under $100 of goods and a truck with fuel is at hand, or if you tick "I will fetch it myself" in the Shop. A fetched order has no delivery fee. It costs the family's time (the drive, the counter, loading; a round trip on foot is about three miles an hour), fuel from the tank or the cans, a little wear on the truck, and the usual road risk: a breakdown or a deer can cost a day. The Shop shows what the trip will cost before you order. Orders placed before the run leaves ride the same run and add only a few minutes of handling. The hours come out of the work the family would otherwise do. Orders placed by a caretaker or steward under standing orders are not family trips: their service fee covers the errand.
+
+### Wounds, infection and medicine
+
+The Family tab's Medical section shows who tends the sick, what the sick need and every case with its stage. On Standard the rules below apply; Cozy and Hardcore keep the older, simpler ones.
+
+- **First-aid kit.** A household of four or fewer starts with a wound kit (five dressings) and one course of antibiotics, so the first bad wound is not a death sentence. Larger households buy their own in the Shop.
+- **A wound goes red first.** Before a wound or burn turns septic it is red, warm and tender for a day. That is your warning: a dressing from the kit (or boiled cloth in a practiced hand, Medicine 3) turns it back, and a medic's skill raises the odds. With no dressings left, or nobody to dress it, it sets in the next day and needs antibiotics.
+- **Finish the course.** A course is seven days. The patient feels better by about day 3. With a hand of Medicine 2 or a medical book on the place they are kept on it to the end and are cured. Without, they stop early and the infection comes back about half the time, which costs a second course.
+- **Resistance.** A course stopped early, or spent on a mild case under the "everything" setting, makes the household's courses work 12 percent less well for each point (down to half), and a point fades every four months. The Medical section says so. Keep "serious cases" on unless you have plenty.
+- **The medic's day.** One medic fully tends three cases a day, one more for every two levels of Medicine, two more with a medical bay, and one for each other adult on their feet (up to three). The worst-off are seen first. The rest are marked "waiting its turn", heal slowly and may go red. After a raid a second trained hand, or a clinic, matters.
+- **A toothache is a clock.** On the third day the log says it will turn to an abscess. A dental kit in the hands of anyone with a little Medicine, or Medicine 3 with pliers, pulls it early (about two times in three); a failed pull makes it worse. Left alone it is an abscess on day 7.
 
 ### Courses
 
@@ -1968,6 +2062,24 @@ Storms come by region and season, quite apart from the big disaster.
 | windstorm | Oct to Feb | 1 day | 1 to 2 days | High wind warning tomorrow: gusts to 70 mph. Big trees will come down. | A big Pacific low. Big firs come down and the power is out a day or two. | Pacific Northwest |
 <!-- /gen:storms -->
 
+### Ground hazards: where you build matters
+
+Siting already refuses the worst ground (a flood plain, the foot of a cliff, the lip of a drop). Between refused and safe, the ground and the region still bite, slowly and one building at a time. These hazards never end a run and never come from nowhere: each one is a yearly chance you can read before you build, a warning when there can be one, and a price to cut it. They are part of the Standard game; Cozy and Hardcore leave the ground as it was.
+
+<!-- gen:ground-hazards -->
+| Hazard | When | Where it matters most | What it does | The work that cuts it | Price (a house; a shed pays half) |
+| --- | --- | --- | --- | --- | --- |
+| Landslide | The spring thaw, and any rain storm | Pacific Northwest, Appalachia, New England, Mountain West, Ozarks, Rust Belt edge, North Woods, Texas Hill Country | The slope slides onto or under a building on a steep wet pad, under a cut or on a lip, and it is rebuilt from the frame | Shore the slope (cuts it to 25%) | $9,000 |
+| Rockfall | Freeze-thaw weeks, spring and fall | Mountain West, Pacific Northwest, Appalachia, New England, Desert Southwest, Ozarks, North Woods, Rust Belt edge, Texas Hill Country | Stones from a cliff or scarp face go through the roof of a building set too near its foot | Catch ditch and rock fence (cuts it to 20%) | $6,500 |
+| Avalanche | Deep snow, December to March, likeliest just after a blizzard | Mountain West, Pacific Northwest | A slide from a steep open slope above a flat runout fills the building and it is rebuilt from the frame | Avalanche splitting wedge (cuts it to 25%) | $12,000 |
+| Ice jam and bank shift | The breakup in spring | North Woods, Upper Midwest, New England, Mountain West, Great Plains, Rust Belt edge, Appalachia | Ice piles at a bend, backs the creek up and cuts the bank under what stands close to it | Bank riprap (cuts it to 25%) | $5,000 |
+| Canyon flash flood | Summer storms | Desert Southwest, Texas Hill Country, Ozarks, Appalachia, Mountain West, Pacific Northwest, Great Plains, Rust Belt edge, New England | A wall of water down a narrow channel takes what stands in the creek bed | Check dam and culvert (cuts it to 30%) | $7,500 |
+| Earthquake | Any day; rare, and a foreshock warns about a third of the time | Pacific Northwest, Mountain West, Ozarks, Desert Southwest | Cracks and racks buildings (masonry and stilts worst, timber frames and underground rooms best) and can bring down a tall retaining wall | Bolt the foundation and brace it (cuts it to 40%) | $4,500 |
+| Sinkhole | Rain after the thaw | Ozarks, Texas Hill Country, Appalachia | The ground drops under a building over limestone; a drained pond or a dimple warns days before | Soil survey and grout (cuts it to 15%) | $8,000 |
+<!-- /gen:ground-hazards -->
+
+How to read it: the listing card has a *Ground hazards* line for each hazard the lot can have, with how much of the flat ground it reaches. The Terrain overlay has a **Hazards** mode: amber and red ground where a slide, rockfall, avalanche, ice jam or flash flood can reach, and a ring on each building by its worst risk, with the odds in the note ("about 1 year in 14"). The Defense tab (*The ground and the tunnels*) lists each building's risks and sells the work. A standing retaining wall cuts a slide to 30% and a drainage channel to 60%. Plain homeowner's insurance excludes earth movement; the **ground rider** (35% of the yearly premium) pays 70% of the materials after one. Moving the pad is free.
+
 ### Which disasters each region favors
 
 Every disaster has a base chance; a region multiplies it.
@@ -2011,6 +2123,18 @@ A year after the hit, once each autumn (from about day 250 of the year), a world
 - **A trade partner who turned.** In any year with no threat, or in Cozy, about 30% of years: a neighbor you trade with asks for credit. Lend, swap straight, or decline. If you lent, he may not pay; collect, write it off or cut him off. Cozy has this chain only: money and goodwill, nothing lethal.
 <!-- /gen:yearly-threats -->
 
+## News, scouting and signals
+
+After the hit, what you know comes from the radio and from the neighbors, and some of it is wrong. The Board's radio page keeps **What we know**.
+
+**Who to believe.** Send someone to check a rumor and the answer is tallied against where you heard it: the ham nets, the shortwave, or word over the fence. After three checks a source reads reliable, mixed or unreliable. Nobody tells you in advance; the record is what checking buys you.
+
+**Talking on the radio.** A ham set can *listen only* (it hears what comes and nobody knows it is there), *check in* (a short call each evening: a little more news) or work an *open net* (ask around: the most and truest news). Talking shows. It adds an "On the air" line to your give-aways, small when the law still works and large when it has gone, a little more at night. A voice on the net asks who is transmitting from your valley about once a week on an open net and every couple of weeks checking in (less while the law still works): that is the warning.
+
+**Walking the road.** Send one adult out for a day with no rumor to check. If someone is due at your gate within about three days they find fresh sign and the watch goes up for three days (more with a good hunter's eye). A quiet road says only that it is quiet today. It tires the walker and has the usual road risk, and the road needs three days to change, so you cannot walk it every day.
+
+**The alarm for people outside.** Pick a code: a yard bell ($45, works in the dark), whistles ($4 a person, thin at night) or a flag code ($25, silent, useless at night and in fog). When a crew comes for the people at work outside the wall, each one is more likely to run in. A code is worth only what you have practiced it: with no drills about a third of its effect, all of it with the household drilled (Family tab, Classes and drills).
+
 ## Raids
 
 Hostile crews arrive in **waves** on a schedule you can read: quiet, then warning signs (smoke on the horizon, chatter on the radio, an empty road), then the wave, then a lull and a bigger one. The wave clock is in the Board and the top bar's threat chip. A wave is an ordinary raid, with an arrival, a battle, an aftermath, and a cutscene you can watch.
@@ -2020,6 +2144,12 @@ Each wave grows with the collapse. A well-defended place draws a somewhat larger
 ### A small household and the crews
 
 On Standard, for the first two years after the hit, no hostile crew is bigger than a household could ever have had to face: at most two and a half heads for each person who can fight (adults, and teens of 15 and up), and never fewer than three. A family of four meets a crew of ten at the most, not twenty. What a wave loses to that ceiling is not forgotten: the first wave after the two years brings up to half its own size again on top. A place that grows gets bigger crews as it grows, and Cozy and Hardcore have no ceiling.
+
+### Dirty guns and damp ammunition
+
+On Standard a gun counts the rounds fired since it was last cleaned. Past about a hundred it starts to jam, and it gets worse the longer it goes: a bolt-action or a revolver shrugs off a lot of dirt, an AK-pattern rifle a fair amount, a pistol or a sub-gun less, and an AR-pattern rifle or a .22 the least. Each day a household adult cleans the dirtiest guns (a cleaning kit from the Shop, about a year of cleaning); a better shot gets more of the dirt out, and live drills give a fifth of each hour to it. With no kit nothing gets cleaned and the Defense tab says "Guns clean: fouled".
+
+Ammunition kept out of a gun safe goes bad in the damp, a little each month and faster in the wet months. A line in the log tells you when green corrosion shows; the Defense tab shows how much is bad and a **Cull** button throws out the bad share (those rounds are lost, the rest is kept). Bad rounds make the guns that fire them jam. A gun safe is the best fix; shooting the old stock first is the next. Cozy and Hardcore do not have either rule.
 
 ### After a wave, and word getting out
 
@@ -2407,6 +2537,16 @@ What each kind of household will buy:
 
 A household that owes you a great deal speaks well of you to the others, once a month. One you have left in debt a long time does the opposite. Refusing a neighbor in need still costs you with every household.
 
+### Events move prices, rumors warn you, neighbors can be hired (Standard)
+
+**Events move prices.** A raid makes shells and bandages dear for about a month, a hard storm makes firewood and fuel dear, a flood makes hygiene kits and staples dear, a lost crop makes food dear, an epidemic makes meds dear. The rise begins four to eight days after the event, then fades over the month or so. Hover a price in **Sell and buy** to see what is moving it.
+
+**Rumors.** About every nine days a neighbor passes on word that something will go dear. A true rumor gives you the days before the price moves: buy first. But not every neighbor has it right (a radio operator or the retired nurse usually does; a loner often does not), and a rumor in a quiet spell is more likely to be idle talk. Each rumor is checked a week or two later and the **Trade ledger** keeps each neighbor's record, "rumors right 3 of 4". Learn whose word to believe.
+
+**Standing.** The Trade ledger shows how the neighbors see you: Strangers, Known (30), Trusted (60) or Kin (80), from their goodwill, the favors owed either way and any household with a grudge.
+
+**Hiring a neighbor's trade.** At Known or better, and with a household that likes you (20 or more), you can hire what they are good at, once every two weeks each. A **lesson** from the retired nurse (medicine), the old farmer (gardening), the rancher (hunting), the radio operator (radio) or the mechanic (mechanics) puts four hours of teaching into whoever in the house knows least of it (a day's work off the chores, and nothing if they already know as much as the teacher). It costs about $90 in goods, cash while money works, or favors they owe you. The mechanic will also **mend and sharpen** ($60): the most worn tool comes back to good order (a broken one comes back at 70% and loses a little of its best condition for good) and every dull blade gets an edge. Cozy and Hardcore do not have these.
+
 ## The long game
 
 <!-- need: someone wants to leave | people are restless and unhappy | the family is splitting into sides -->
@@ -2442,6 +2582,18 @@ At the hamlet stage the household can hold votes on house rules (a meeting hall 
 - **Read the lesson cards.** The first time something goes wrong, a small card says why and what to do. They never stop the clock.
 - **Save to a slot before a big call,** such as a crew at the gate or a stranger asking to stay (Menu, Save / Load slots).
 - **Check the Board each morning.** It lists what is different today and what waits on you.
+
+## Wildfire and drought: what to do in the warning days
+
+On Standard the warning days are worth using. **Wildfire:** the Place page offers a wet-down ($120), a trailer pump and hose ($650, it pays off only if you stay) and a firebreak (a dozer for $900, or 14 hours by hand). A line there reads the odds of your house burning in tenths for each stand. When the fire comes, **go** keeps the old odds, **stay** cuts them about in half with two grown-ups (more with a pump, less with one), and a **paid crew** cuts them to under a third. Staying and still losing the house burns someone. The front is settled when you answer the card, or on the sixth day as a "go". **Drought:** the warning is months long. A rig deepening the well early costs about $3,000 and holds the well near full; after the creek stops the same job costs about half again as much. Lowering the pump by hand buys about a month. Cozy and Hardcore keep the older rules.
+
+## After a fire: the claim, the neighbors and the scar
+
+On Standard the insurer's check no longer arrives the morning after. A chain of cards runs over the weeks. **Smoke:** masks and a filtered fan ($40 plus $12 a person, free with a HEPA set) or wet cloths cut the coughing in the first two weeks to about a fifth or a half. **What burned:** walk the ground and list it (5 hours) or write a rough list (70 percent of the value). **The claim:** file it yourself (45 days, 80 percent if the papers burned) or hire a public adjuster (30 days, 10 percent fee, 95 percent if the papers burned). If the house is gone it also pays $60 a day for 60 days of living costs. File within 60 days or it lapses. Papers survive only in a fire-rated gun safe or an underground room (root cellar or bunker); otherwise they burn with the house. **Neighbors:** friendly ones bring tools and food (accept and owe them a favor, or pay $150 each); hostile ones circle the salvage, so watch at night (12 hours), chain it up ($90) or lose about 12 percent of the lumber, hardware and roofing for each. **Where to live:** the barn and shop (free, morale down, a chill in winter), a framing crew now (12 percent of the house's materials, at least $1,500) or rent in town for two months ($1,500 a month, and the yard is empty at night). **The scar:** after a wildfire, slides on a sloped lot are up to three times as likely, falling back over two years; mulching the slope cuts the extra by about two thirds. Burned buildings leave a charred patch to clear. Cozy and Hardcore keep the old instant check.
+
+## Flood: what to do before the water
+
+On Standard the siren is not the only warning: the days before a dam or levee flood offer three priced choices on the Place page, with a line that reads how deep the water will be over your house floor and what that does. **Sandbags** ($250 and 20 hours for a ring round the house and yard buildings, $90 and 8 hours for the house only) take about 2 feet off slow water, 1.4 in moving water and little in a torrent, which can drop the damage a level (ruined to major, major to wet floors). **Stock and herd:** $150 moves the stock, vehicles and papers to the bench (the cellar keeps its food); $300 and 5 hours also drives the animals up. Animals left in the low pens drown: about 3 in 10 in a breach, 1 in 10 in a slow levee flood. **The family:** a night on the bench with tarps ($60) cuts the chance someone is swept from a ruined house from 3 in 10 to 3 in 100; sleeping dressed with a bag by the door and a radio on, to about 12 in 100. Cozy and Hardcore keep the older single card.
 
 ## Glossary
 
