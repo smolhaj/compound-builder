@@ -740,7 +740,8 @@ export class TerrainRenderer {
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('aForest', new THREE.BufferAttribute(aF, 1, true));
     geo.setAttribute('aField', new THREE.BufferAttribute(aD, 1, true));
-    geo.setIndex(new THREE.BufferAttribute(am.index, 1));
+    // 16-bit indices when the mesh has under 65,536 vertices (half the bytes, same triangles); the 32-bit copy the adaptive mesh holds is released
+    if (nv < 65535) { geo.setIndex(new THREE.BufferAttribute(new Uint16Array(am.index), 1)); am.index = new Uint32Array(0); } else geo.setIndex(new THREE.BufferAttribute(am.index, 1));
     geo.computeVertexNormals();
     geo.computeBoundingSphere();
     const { mat, u } = makeTerrainMaterial(look, o.waterY ?? null);

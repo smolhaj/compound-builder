@@ -10,6 +10,7 @@ import type { RegionId } from './regions';
 import { listingRoad } from './roadState';
 import { planWords } from './roadPlan';
 import { pluralize } from './words';
+import { hazardFacts } from './terrainHazardRisk';
 import { feetText, lengthText } from './units';
 
 const statsCache = new WeakMap<LotField, LotStats>();
@@ -186,7 +187,7 @@ export function aspectWord(aspect: number): string {
  * The rows of the listing card's terrain block: what the ground is like, in plain words. Numbers come from the lot's
  * own ground (sim/lots.ts lotStats); the sim's costs and climate read the same numbers (sim/slope.ts).
  */
-export function terrainFacts(site: Pick<Site, 'lot' | 'home'> & Partial<Pick<Site, 'region' | 'creek' | 'timber'>>): Fact[] {
+export function terrainFacts(site: Pick<Site, 'lot' | 'home'> & Partial<Pick<Site, 'region' | 'creek' | 'timber' | 'id'>>): Fact[] {
   const lot = siteLot(site);
   if (!lot) return [];
   const { stats: s } = lot, spec = site.lot!;
@@ -208,6 +209,7 @@ export function terrainFacts(site: Pick<Site, 'lot' | 'home'> & Partial<Pick<Sit
   out.push({ label: 'High ground', value: s.standM >= 5 ? `The pad stands ${lengthText(s.standM)} above the land around it: it sees far` : s.standM <= -5 ? `The pad sits ${lengthText(-s.standM)} down in a bowl: easy to be seen into` : 'Neither high nor low', tone: s.standM >= 5 ? 'good' : s.standM <= -5 ? 'bad' : undefined });
   out.push({ label: 'Approaches', value: s.lanesOpen <= 2 ? `Only ${s.lanesOpen} of 8 ways in on foot are open, easiest from the ${COMPASS[s.easiestLane]}: a natural choke` : `${s.lanesOpen} of 8 ways in on foot are open, easiest from the ${COMPASS[s.easiestLane]}`, tone: s.lanesOpen <= 3 ? 'good' : s.lanesOpen >= 7 ? 'bad' : undefined });
   if (s.floodFrac > 0.04) out.push({ label: 'Floods', value: `${Math.round(s.floodFrac * 100)}% of the place is creek floor that floods in storms`, tone: 'bad' });
+  if (site.region) for (const f of hazardFacts({ lot: site.lot, home: site.home, region: site.region, id: site.id ?? 'listing' })) out.push({ label: f.label, value: f.value, tone: f.tone });
   if (spec.kind === 'island') out.push({ label: 'Access', value: 'Reached by a causeway: one way on, one way out', tone: undefined });
   return out;
 }
