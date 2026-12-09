@@ -88,7 +88,7 @@ export function PersonInsight({ p, detail = false }: { p: Person; detail?: boole
  * One person as one line (UI pass 2): dot, name, what they are doing, three small bars (health, morale, stress) and a flag
  * for the worst need. Click (or Enter) opens the full block under it; the head and body are passed in by the Family page.
  */
-export function PersonRow({ p, name, activity, health, morale, stress, note, children }: { p: Person; name: ReactNode; activity: string; health?: number; morale?: number; stress?: number; note?: string; children: ReactNode }) {
+export function PersonRow({ p, name, activity, health, morale, stress, note, line, children }: { p: Person; name: ReactNode; activity: string; health?: number; morale?: number; stress?: number; note?: string; /** One line of state under the folded row: mood, a hurt, hunger, a fear or a need. */ line?: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const alive = health != null && morale != null;
   const w = alive ? worstNeed({ health: health!, morale: morale!, stress: stress ?? 0, note }) : null;
@@ -105,6 +105,7 @@ export function PersonRow({ p, name, activity, health, morale, stress, note, chi
       </span>}
       {w && w.tone !== 'good' && <span title={w.what} style={{ color: TONE[w.tone], fontSize: 12, flex: 'none', minWidth: 14, textAlign: 'center' }}><span aria-hidden>{w.tone === 'bad' ? '✕' : '▲'}</span><span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>{w.what}</span></span>}
     </button>
+    {!open && line && <div data-testid={`person-line-${p.id}`} style={{ paddingLeft: 16, fontSize: 12, lineHeight: 1.35, color: w && w.tone !== 'good' ? TONE[w.tone] : 'rgba(238,238,238,0.88)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={line}>{line}</div>}
     {open && <div style={{ paddingLeft: 16 }}>{children}</div>}
   </div>;
 }

@@ -30,6 +30,7 @@ import { mulberry32 } from './rng';
 import { calendarOf, type GameState } from './state';
 import type { MaterialId } from './materials';
 import { pluralize } from './words';
+import { armsWear, foul } from './armsKeeping';
 
 export type Caliber = '22lr' | '9mm' | '38spl' | '357' | '45acp' | '556' | '762x39' | '308' | '3006' | '3030' | '65cm' | '12ga';
 export const CALIBER: Record<Caliber, { name: string; box: number; price: number; centerfire: boolean }> = {
@@ -112,7 +113,7 @@ export function stateBan(s: GameState, m: GunModel): string | null {
 /** How much a gun adds in a fight at the gate (by type). */
 const FIGHT: Record<GunType, number> = { rimfire: 0.35, bolt: 0.8, lever: 0.8, semi_rifle: 1.2, pcc: 1.0, pump: 0.9, pistol: 0.6, revolver: 0.5, auto_rifle: 1.5, smg: 1.25 };
 
-export interface Gun { id: string; model: string; condition: number; fired: number; where: 'safe' | 'house'; carrier: string | null }
+export interface Gun { id: string; model: string; condition: number; fired: number; /** Rounds fired since it was cleaned (Standard only, sim/armsKeeping.ts). Absent: clean. */ dirty?: number; where: 'safe' | 'house'; carrier: string | null }
 export interface Armory {
   guns: Gun[];
   /** Rounds on hand by caliber. */
@@ -122,6 +123,11 @@ export interface Armory {
   /** Guns on a shop's records (OPSEC), and pending sales (background check delay). */
   onBooks: number;
   pending: Array<{ model: string; readyAt: number; form4?: boolean }>;
+  /** Share of each caliber's stock gone bad from damp storage (Standard only, sim/armsKeeping.ts). Absent: none. */
+  damp?: Partial<Record<Caliber, number>>;
+  /** Trust in the alarm, 0 to 100 (absent: 80) and wall and gate wear, 0 to 1 (absent: 0): Standard only, sim/watchcraft.ts. */
+  trust?: number;
+  wear?: number;
 }
 export const newArmory = (): Armory => ({ guns: [], ammo: {}, skill: {}, onBooks: 0, pending: [] });
 
@@ -214,7 +220,7 @@ export function practice(s: GameState, pid: string): string | null {
   const cal = GUN[gun.model].cal;
   if ((s.armory.ammo[cal] ?? 0) < 100) return `not 100 rounds of ${CALIBER[cal].name}`;
   s.armory.ammo[cal]! -= 100;
-  gun.fired += 100; gun.condition = Math.max(0, gun.condition - 0.03);
+  gun.fired += 100; gun.condition = Math.max(0, gun.condition - 0.03); foul(s, gun, 100);
   const sk = skillOf(s, pid);
   s.armory.skill[pid] = Math.min(9, sk + 0.4 * (1 - sk / 10));
   log(s, `${p.first} put 100 rounds through the ${GUN[gun.model].name} at the range.`);
@@ -238,7 +244,7 @@ export function firepower(s: GameState): number {
     if (!own) { sum += 0.6; continue; }
     free.splice(free.indexOf(own), 1);
     const sk = skillOf(s, p.id);
-    sum += 0.6 + FIGHT[GUN[own.model].type] * (0.5 + 0.06 * sk) * (own.condition < 0.5 ? 0.6 : 1);
+    sum += 0.6 + FIGHT[GUN[own.model].type] * (0.5 + 0.06 * sk) * (own.condition < 0.5 ? 0.6 : 1) * (armsWear(s, own) / Math.max(0.01, own.condition));
   }
   return sum / fighters.length;
 }
@@ -268,7 +274,7 @@ export function spendInFight(s: GameState, r: () => number): string | null {
     const cal = GUN[g.model].cal, have = s.armory.ammo[cal] ?? 0;
     if (have < 1) continue;
     const t = GUN[g.model].type, n = Math.min(have, Math.round(fightRounds(t) * (0.5 + r())));
-    s.armory.ammo[cal] = have - n; g.fired += n; g.condition = Math.max(0, g.condition - n * 0.0004);
+    s.armory.ammo[cal] = have - n; g.fired += n; g.condition = Math.max(0, g.condition - n * 0.0004); foul(s, g, n);
     used += n;
   }
   return used ? `${pluralize(used, 'round')} fired.` : null;
@@ -277,7 +283,7 @@ export function spendInFight(s: GameState, r: () => number): string | null {
 /** A rifle (or a shotgun with slugs) and rounds for it: who can hunt big game. Spends the rounds when it's used. */
 export function huntingRifle(s: GameState, take = false): boolean {
   const g = s.armory.guns.find(x => ['bolt', 'lever', 'semi_rifle', 'auto_rifle', 'pump'].includes(GUN[x.model].type) && (s.armory.ammo[GUN[x.model].cal] ?? 0) >= 3);
-  if (g && take) { const c = GUN[g.model].cal; s.armory.ammo[c]! -= 3; g.fired += 3; }
+  if (g && take) { const c = GUN[g.model].cal; s.armory.ammo[c]! -= 3; g.fired += 3; foul(s, g, 3); }
   return !!g;
 }
 /** A .22 or a shotgun for rabbits and grouse. */

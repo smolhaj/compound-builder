@@ -19,6 +19,7 @@ import { bunkerRooms, domeAir, domeClimate, domePlant } from './gen/domeSys';
 import { firstHourGoals, foodChip, settleInGoals, peaceProjects, takeInWarning, whereThingsAre } from './gen/guide';
 import { encounterKinds, gateChoices, orders, scouts, stages } from './gen/raids';
 import { utilityBuildings, utilityFacts } from './gen/utilities';
+import { elderYears } from './gen/guide';
 import { lessonsText, needsText } from './gen/teaching';
 import type { Generator, Manual, ManualSection } from './types';
 
@@ -37,6 +38,7 @@ export const GENERATORS: Record<string, Generator> = {
   crops, 'seed-soil': seedAndSoil, animals, 'kitchen-methods': kitchenMethods, dishes, jobs, skills, courses, calibers, guns,
   'dome-air': domeAir, 'dome-plant': domePlant, 'dome-climate': domeClimate, 'bunker-rooms': bunkerRooms,
   'first-hour-goals': firstHourGoals, 'settle-in': settleInGoals, 'peace-projects': peaceProjects, 'food-chip': foodChip, where: whereThingsAre,
+  'elder-years': elderYears,
   lessons: lessonsText,
   glossary: () => table(['Term', 'Meaning'], GLOSSARY.map(([t, m]) => [t, m])),
 };
