@@ -26,14 +26,29 @@ try {
   page.on('pageerror', e => console.error('pageerror:', e.message));
   await page.goto(`http://localhost:${port}/?clean&lowrender=0.75&seed=7`);
   await page.waitForFunction(() => window.__cb?.qa?.renderFull);
+  page.on('console', m => { if (/^(site|state)/.test(m.text())) console.error(m.text()); });
+  // an open, flat, dry spot near the camp (no tree within 2.2 u, no creek within 3, a gentle slope), 6 to 20 u from it, for every scene
+  await page.evaluate(() => {
+    const { world } = window.__cb, c = world.camp, G = world.groundAt;
+    const free = (x, z) => {
+      for (const t of world.treeSpecs) if (Math.hypot(t.x - x, t.z - z) < 2.4) return false;
+      for (let a = 0; a < 8; a++) for (const r of [1.5, 3]) if (world.parcel.isCreek(x + Math.cos(a * 0.785) * r, z + Math.sin(a * 0.785) * r)) return false;
+      const h = G(x, z); for (const [dx, dz] of [[1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]]) if (Math.abs(G(x + dx, z + dz) - h) > 0.07) return false;
+      return !world.onBuilding(x, z, 1.5, true);
+    };
+    let best = null;
+    for (let r = 6; r <= 20 && !best; r += 1) for (let i = 0; i < 24 && !best; i++) { const x = c.x + Math.cos(i / 24 * 6.283) * r, z = c.z + Math.sin(i / 24 * 6.283) * r; if (free(x, z)) best = { x, z }; }
+    window.__site = best ?? { x: c.x - 10, z: c.z - 10 };
+    console.log('site', JSON.stringify(window.__site), best ? 'free' : 'FALLBACK');
+  });
   // set: [{ id, kind, dx, dz, stage, f, crew? }] (f: fraction of the stage's hours done); crew: a hired crew of four on it
   const setup = async (set, runs = [], o10) => {
     await page.evaluate(async ([q, set, runs, o10]) => {
       const cb = window.__cb, G = cb.game; G.getState().setSpeed(0); cb.store.getState().setQuality(q);
-      const c = cb.world.camp, g = structuredClone(G.getState().game);
+      const c = cb.world.camp, S = window.__site, g = structuredClone(G.getState().game);
       const { blueprintOf } = await import('/src/sim/construction.ts');
       g.structures = set.map(o => {
-        const st = { id: o.id, kind: o.kind, x: c.x - 10 + o.dx, z: c.z - 10 + o.dz, rot: o.rot ?? 0, stage: o.stage, done: 0, supplied: o.supplied !== false, finishedAt: o.stage >= 5 ? 0 : null };
+        const st = { id: o.id, kind: o.kind, x: S.x + o.dx, z: S.z + o.dz, rot: o.rot ?? 0, stage: o.stage, done: 0, supplied: o.supplied !== false, finishedAt: o.stage >= 5 ? 0 : null };
         if (o.stage < 5) st.done = (blueprintOf(st).stages[o.stage]?.hours ?? 1) * o.f;
         if (o.stage >= 5) st.stage = blueprintOf(st).stages.length;
         return st;
@@ -43,15 +58,16 @@ try {
       if (runs.length) {
         const per = await import('/src/sim/perimeter.ts');
         for (const r of runs) {
-          const run = per.planRun(g, r.kind, r.pts.map(p => [c.x - 10 + p[0], c.z - 10 + p[1]]), [], 0, true);
+          const run = per.planRun(g, r.kind, r.pts.map(p => [S.x + p[0], S.z + p[1]]), [], 0, true);
           run.supplied = true; run.done = run.hours * r.f; run.finishedAt = r.f >= 1 ? 0 : null; g.perimeter.push(run);
         }
       }
       g.clock.t = Math.floor(g.clock.t / 7) * 7 + (o10 ?? 4) / 24;   // a Monday: 10 a.m. (or `hour6`: hours after 6)
       g.disaster.kind = null; g.disaster.phase = 'peace'; g.clock.speed = 0;
       G.setState({ game: g });
-      window.__c = { x: c.x - 10, z: c.z - 10 };
-      window.__dbg = () => ({ built: [...cb.world._built.keys()], dress: [...cb.world._built.values()].map(b => b.group.getObjectByName('siteDress')?.children.length ?? 0) });
+      window.__c = { x: S.x, z: S.z };
+      console.log('state', JSON.stringify(G.getState().game.structures.map(x => [x.id, x.stage, x.done, x.supplied])));
+      window.__dbg = () => ({ built: [...cb.world._built.keys()], dress: [...cb.world._built.values()].map(b => [b.key, b.group.userData.siteH, b.group.getObjectByName('siteDress')?.children.length ?? 0]) });
     }, [q, set, runs, o10]);
     await settle(page);
     console.error('built', JSON.stringify(await page.evaluate(() => window.__dbg())));
