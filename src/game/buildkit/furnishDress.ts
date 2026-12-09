@@ -7,14 +7,17 @@
  * placement (no randomness): the same house always gets the same room.
  */
 import { Furniture, M, type Collider } from './interior';
+import * as THREE from 'three';
+import { box } from './shell';
+import { cot, examGear, gunRack } from './bunkerFurniture';
 import type { FurnishCtx, WallOpening } from './shell';
-import { FURNISH_SETS, SET_DEF, type FurnishSet } from '../../sim/furnishSetDefs';
+import { ALL_SETS, SET_DEF, type FurnishSet } from '../../sim/furnishSetDefs';
 
 type Wall = 'back' | 'left' | 'right' | 'front';
 interface Item { x: number; z: number; rot?: number; solid?: boolean; fn: Parameters<FurnishCtx['I']>[1] }
 
 /** The pieces of each set in the set's frame: x along the wall (centered), z out from the wall into the room, facing +z. Meters. */
-const ITEMS: Record<FurnishSet, Item[]> = {
+const BASE_ITEMS: Partial<Record<FurnishSet, Item[]>> = {
   dining: [
     { x: -0.55, z: 0.2, fn: a => Furniture.shelfUnit(a, 1.0, 1.7, 'jars') },
     { x: 0.55, z: 0.34, fn: a => Furniture.barrel(a) },
@@ -42,6 +45,67 @@ const ITEMS: Record<FurnishSet, Item[]> = {
     { x: 0.2, z: 0.95, fn: a => Furniture.stool(a) },
   ],
 };
+
+/** A school desk with its bench behind it (the sitter faces -z, toward the board). */
+function schoolDesk(a: Parameters<Item['fn']>[0]): void {
+  Furniture.table(a, 1.0, 0.45);
+  a('wood_mid', box(1.0 * M, 0.04 * M, 0.3 * M, 0, 0.42 * M, 0.42 * M));
+  for (const sx of [-1, 1]) a('wood_dark', box(0.05 * M, 0.42 * M, 0.26 * M, sx * 0.44 * M, 0, 0.42 * M));
+  a('panel_dark', box(0.26 * M, 0.012 * M, 0.2 * M, -0.22 * M, 0.76 * M, 0.02 * M));
+  a('books', box(0.2 * M, 0.04 * M, 0.15 * M, 0.2 * M, 0.76 * M, 0.0 * M).rotateY(0.15));
+}
+/** A chalkboard flat on the wall: a frame, the slate and a chalk tray. */
+function chalkboard(a: Parameters<Item['fn']>[0]): void {
+  a('wood_mid', box(2.0 * M, 0.95 * M, 0.03 * M, 0, 1.0 * M, 0.0));
+  a('panel_dark', box(1.9 * M, 0.85 * M, 0.02 * M, 0, 1.05 * M, 0.012 * M));
+  a('wood_dark', box(1.9 * M, 0.03 * M, 0.06 * M, 0, 1.0 * M, 0.05 * M));
+  a('trim', new THREE.BoxGeometry(0.2 * M, 0.012 * M, 0.012 * M).translate(-0.4 * M, 1.12 * M, 0.025 * M));
+}
+
+const KIT_ITEMS: Partial<Record<FurnishSet, Item[]>> = {
+  kitchen: [
+    { x: -0.4, z: 0.3, fn: a => Furniture.counter(a, 2.2, 0.3, true) },
+    { x: -0.4, z: 0.14, solid: false, fn: a => Furniture.wallShelf(a, 1.4, 1.35, 2, 'jars') },
+    { x: 1.2, z: 0.36, fn: a => Furniture.fridge(a) },
+    { x: -0.4, z: 1.4, fn: a => Furniture.island(a, 1.4) },
+    { x: 0.45, z: 1.4, fn: a => Furniture.stool(a) },
+    { x: 1.1, z: 1.4, fn: a => Furniture.stool(a) },
+  ],
+  bunks: [
+    { x: -0.65, z: 1.0, fn: a => Furniture.bunk(a, 'quilt_red', 'quilt_blue') },
+    { x: 0.65, z: 1.0, fn: a => Furniture.bunk(a, 'quilt_blue', 'quilt_red') },
+    { x: 0, z: 0.28, fn: a => Furniture.trunk(a) },
+    { x: 0, z: 1.6, solid: false, fn: a => Furniture.rug(a, 0.6, 1.2) },
+  ],
+  shop: [
+    { x: 0, z: 0.03, solid: false, fn: a => Furniture.toolWall(a, 2.9, 1.05) },
+    { x: -0.5, z: 0.4, fn: a => Furniture.workbench(a, 2.0) },
+    { x: -0.5, z: 1.1, fn: a => Furniture.stool(a) },
+    { x: 1.0, z: 0.95, fn: a => Furniture.tableSaw(a) },
+  ],
+  clinic: [
+    { x: -1.05, z: 1.0, fn: cot },
+    { x: -0.25, z: 1.0, fn: cot },
+    { x: 0.55, z: 0.25, fn: a => Furniture.washstand(a) },
+    { x: 1.4, z: 0.2, fn: a => Furniture.shelfUnit(a, 0.8, 1.7, 'jars') },
+    { x: 0.5, z: 1.25, fn: examGear },
+  ],
+  armory: [
+    { x: -1.1, z: 0.16, fn: gunRack },
+    { x: 0.0, z: 0.16, fn: gunRack },
+    { x: 1.2, z: 0.28, fn: a => Furniture.rack(a, 1.0, 1.8) },
+    { x: -0.55, z: 0.95, fn: a => Furniture.table(a, 1.0, 0.5) },
+    { x: -0.55, z: 1.2, rot: Math.PI, fn: a => Furniture.stool(a) },
+  ],
+  school: [
+    { x: 0, z: 0.02, solid: false, fn: chalkboard },
+    { x: 0.8, z: 0.45, fn: a => Furniture.table(a, 0.9, 0.5) },
+    { x: -0.55, z: 1.15, fn: schoolDesk },
+    { x: 0.55, z: 1.15, fn: schoolDesk },
+  ],
+};
+
+const ITEMS: Record<FurnishSet, Item[]> = { ...BASE_ITEMS, ...KIT_ITEMS } as Record<FurnishSet, Item[]>;
 
 const rot2 = (x: number, z: number, th: number): [number, number] => [x * Math.cos(th) + z * Math.sin(th), -x * Math.sin(th) + z * Math.cos(th)];
 const WALL_TURN: Record<Wall, number> = { back: 0, left: Math.PI / 2, right: -Math.PI / 2, front: Math.PI };
@@ -111,7 +175,7 @@ export function dressSets(c: FurnishCtx, sets: readonly FurnishSet[], partLines:
   const zones = doorZones(c);
   const out: Placement[] = [];
   let k = 0;
-  for (const set of FURNISH_SETS.filter(f => sets.includes(f))) {
+  for (const set of ALL_SETS.filter(f => sets.includes(f))) {
     const def = SET_DEF[set], w = def.wM * M + 0.04, d = def.dM * M + 0.03;   // (a little over the block: a turned armchair or a rug's edge)
     const spot = findSpot(c, w, d, taken, zones, partLines, k++ % 4);
     if (!spot) continue;

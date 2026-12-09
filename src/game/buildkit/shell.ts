@@ -124,6 +124,8 @@ export interface BuildOpts {
   finish?: Finish;
   /** Furnishing sets in this home (sim/furnishSets.ts): packed against free walls after the house's own furniture (buildkit/furnishDress.ts). */
   furnish?: readonly FurnishSet[];
+  /** Age tier of the building (sim/buildingAge.ts): 1 lived-in (trim just beginning to sag), 2 worn (sagging fascia and porch beam, a few patched roof sheets). Absent: new. */
+  age?: 1 | 2;
   /** How lived-in the home is (buildkit/cozy.ts): from how long the family has been there and what they own. Absent = the plain furnishing. */
   cozy?: import('./cozy').Cozy;
   /** The evenings' goods on and by the family's table (sim/evenings.ts `houseGoods`): 1 in good shape, 2 worn thin. Only the main home gets them. */
@@ -162,6 +164,8 @@ function readSickSlot(g: THREE.BufferGeometry, ox: number, oz: number): SickSlot
 
 export class Parts {
   layer: BuildLayer = 'stakes';
+  /** The age tier of the building being drawn (0 new, 1 lived-in, 2 worn): detailTrim sags its trim by it. */
+  age: 0 | 1 | 2 = ACTIVE.age;
   /** Shift applied to everything added (and to colliders): a shell set off-center in its footprint. */
   ox = 0; oz = 0;
   /** The shell's floor height and porch depth, and the z of its front wall (set by buildGabled): where a lit window's light falls. */
@@ -553,7 +557,7 @@ export interface GabledResult {
 }
 
 /** The finish and sets of the building being built right now (set by buildLayers around the builder, so a builder needs no plumbing). */
-export const ACTIVE: { finish: Finish | null; furnish: readonly FurnishSet[] | null } = { finish: null, furnish: null };
+export const ACTIVE: { finish: Finish | null; furnish: readonly FurnishSet[] | null; age: 0 | 1 | 2 } = { finish: null, furnish: null, age: 0 };
 
 /** A spec with a finish put on it: the cladding and the roof swapped, the corners to suit (log ends only on logs, none on stone and render). */
 export function applyFinish(s: GabledSpec, f: Finish | null): GabledSpec {
@@ -663,7 +667,15 @@ export function buildGabled(s0: GabledSpec, furnish?: (c: FurnishCtx) => void, p
   }
   if (s.porch > 0) {
     for (const sx of [-1, 1]) parts.add('frame', box(0.03, yE - 0.01 - y0, 0.03, sx * (hw - 0.03), y0, pz1 - 0.03));
-    parts.add('frame', box(W, 0.035, 0.03, 0, yE - 0.03, pz1 - 0.03));
+    // (an old porch beam has sagged a little between its posts)
+    if (parts.age > 0) {
+      const n = 8, amp = parts.age >= 2 ? 0.008 : 0.003;
+      for (let k = 0; k < n; k++) {
+        const u = (k + 0.5) / n * 2 - 1, u1 = (k + 1) / n * 2 - 1, u0 = k / n * 2 - 1;
+        const g = new THREE.BoxGeometry(W / n + 0.002, 0.035, 0.03).rotateZ(Math.atan2(-amp * ((1 - u1 * u1) - (1 - u0 * u0)), W / n)).translate(u * W / 2, yE - 0.03 + 0.0175 - amp * (1 - u * u), pz1 - 0.03);
+        parts.add('frame', g);
+      }
+    } else parts.add('frame', box(W, 0.035, 0.03, 0, yE - 0.03, pz1 - 0.03));
   }
 
   // ── Rafters + ridge beam ──
@@ -685,13 +697,16 @@ export function buildGabled(s0: GabledSpec, furnish?: (c: FurnishCtx) => void, p
   const slopeLen = Math.hypot(hw + s.eave, (s.eave * s.rise) / hw + s.rise);
   const roofT = 0.022;
   const strips = Math.max(3, Math.round((z1 - z0) / 0.3)), sl = (z1 - z0) / strips;
+  // a worn roof has a few sheets replaced over the years: one whole sheet in a different metal (the one extra mesh a worn building carries)
+  const patchMat: KitMaterialId = s.roof === 'metal_roof_grey' ? 'metal_roof' : 'metal_roof_grey';
+  const patched = (i: number, s2: number): boolean => parts.age >= 2 && strips >= 4 && ((i * 7 + (s2 > 0 ? 3 : 0) + Math.round(s.W * 40)) % 9 === 0);
   for (let i = 0; i < strips; i++) {
     for (const s2 of [-1, 1]) {
       const g = new THREE.BoxGeometry(slopeLen, roofT, sl + 0.001);
       g.translate(s2 * slopeLen / 2, roofT / 2, 0);
       g.rotateZ(s2 * -pitch);
       g.translate(0, yE + s.rise + 0.012, z0 + sl * (i + 0.5));
-      parts.add(s.roof, g);
+      parts.add(patched(i, s2) ? patchMat : s.roof, g);
     }
   }
   parts.add('chimney_cap', box(0.035, 0.02, z1 - z0, 0, yE + s.rise + 0.012, (z0 + z1) / 2));
