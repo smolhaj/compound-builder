@@ -196,11 +196,12 @@ function SightHint() {
 
 /** What the terrain colors mean (the Sun overlay was an unlabeled wash from above): one line, always on screen while a terrain overlay is up. Sun, shade, water and the rest need no click. */
 export function TerrainLegendChip() {
-  const mode = useWorldStore(s => s.terrainMode), viewOpen = useWorldStore(s => s.viewOpen), bottom = useHintBottom(24);
+  const mode = useWorldStore(s => s.terrainMode), viewOpen = useWorldStore(s => s.viewOpen), fireNote = useWorldStore(s => s.fireNote), bottom = useHintBottom(24);
   useWorldStore(s => s.palette);   // (the legend words follow the palette)
   if (mode === 'off' || viewOpen) return null;   // the View box prints the same line under its Terrain buttons, and the chip sat on top of it
   return <div data-testid="terrain-legend" style={{ position: 'fixed', left: '50%', bottom, transform: 'translateX(-50%)', maxWidth: 'min(640px, calc(100vw - 32px))', color: '#f2ecd8', background: 'rgba(20,22,18,0.86)', border: '1px solid rgba(240,230,190,0.3)', borderRadius: 6, padding: '4px 12px', fontSize: 12, textAlign: 'center', pointerEvents: 'none', zIndex: 20 }}>
     <b>{TERRAIN_LEGEND[mode].label}:</b> {terrainLegendText(mode)}
+    {mode === 'hazard' && fireNote && <div data-testid="hazard-note" style={{ marginTop: 4, color: '#ffd9a0' }}>{fireNote}</div>}
   </div>;
 }
 
@@ -904,7 +905,7 @@ export function Hud() {
         <button style={btn(w.terrainMode === 'off')} title="Hide the terrain overlay" onClick={() => w.setTerrainMode('off')}>Off</button>
         {(Object.keys(TERRAIN_LEGEND) as Array<Exclude<TerrainMode, 'off'>>).map(m => <button key={m} title={TERRAIN_LEGEND[m].tip} style={btn(w.terrainMode === m)} onClick={() => w.setTerrainMode(m)}>{TERRAIN_LEGEND[m].label}</button>)}
         {w.terrainMode !== 'off' && <div style={{ flexBasis: '100%', fontSize: 12, opacity: 0.85 }}>{terrainLegendText(w.terrainMode)}</div>}
-        {w.terrainMode === 'fire' && w.fireNote && <div data-testid="fire-note" style={{ flexBasis: '100%', fontSize: 12, color: '#bcd' }}>{w.fireNote}</div>}
+        {(w.terrainMode === 'fire' || w.terrainMode === 'hazard') && w.fireNote && <div data-testid="fire-note" style={{ flexBasis: '100%', fontSize: 12, color: '#bcd' }}>{w.fireNote}</div>}
         {w.sightMode !== 'off' && w.sightMode !== 'viewshed' && <div data-testid="sight-legend" style={{ flexBasis: '100%', fontSize: 12, opacity: 0.85 }}>{SIGHT_LEGEND[w.sightMode]}</div>}
         {w.terrainMode === 'shade' && w.shadeReadout && <div data-testid="shade-readout" style={{ flexBasis: '100%', fontSize: 12, color: '#bcd', display: 'flex', flexWrap: 'wrap', gap: '2px 14px' }}>{w.shadeReadout.length ? w.shadeReadout.map(l => <span key={l}>{l}</span>) : <span>Nothing to site yet: place a solar array or a garden bed and its shade shows here.</span>}</div>}
         {(w.terrainMode !== 'off' || w.sightMode !== 'off') && (() => { const t = fogLineFor(g.game, w.dayOfYear, w.timeOfDay, w.weatherMode); return t ? <div data-testid="fog-readout" style={{ flexBasis: '100%', fontSize: 12, color: '#bcd' }} title="Valley fog and low cloud (sim/fog.ts): it cuts what a watch, a camera or a night-vision tube sees; thermal sees through it. The same fog is drawn in the valley.">{t}</div> : null; })()}

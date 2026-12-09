@@ -647,6 +647,14 @@ Storms come by region and season, quite apart from the big disaster.
 
 {{gen:storms}}
 
+### Ground hazards: where you build matters
+
+Siting already refuses the worst ground (a flood plain, the foot of a cliff, the lip of a drop). Between refused and safe, the ground and the region still bite, slowly and one building at a time. These hazards never end a run and never come from nowhere: each one is a yearly chance you can read before you build, a warning when there can be one, and a price to cut it. They are part of the Standard game; Cozy and Hardcore leave the ground as it was.
+
+{{gen:ground-hazards}}
+
+How to read it: the listing card has a *Ground hazards* line for each hazard the lot can have, with how much of the flat ground it reaches. The Terrain overlay has a **Hazards** mode: amber and red ground where a slide, rockfall, avalanche, ice jam or flash flood can reach, and a ring on each building by its worst risk, with the odds in the note ("about 1 year in 14"). The Defense tab (*The ground and the tunnels*) lists each building's risks and sells the work. A standing retaining wall cuts a slide to 30% and a drainage channel to 60%. Plain homeowner's insurance excludes earth movement; the **ground rider** (35% of the yearly premium) pays 70% of the materials after one. Moving the pad is free.
+
 ### Which disasters each region favors
 
 Every disaster has a base chance; a region multiplies it.

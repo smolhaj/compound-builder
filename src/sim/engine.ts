@@ -34,6 +34,7 @@ import { roofEmergencyDay } from './roofSafety';
 import { rainStormOn, snowedIn, weatherDay } from './weatherThreats';
 import { fogLog } from './fogFx';
 import { slumpDay } from './retaining';
+import { hazardDay } from './terrainHazards';
 import { shelfDay } from './shelf';
 import { bodyDay } from './body';
 import { peopleDay } from './people';
@@ -313,6 +314,7 @@ function subStep(s: GameState): void {
     for (const line of roofEmergencyDay(s)) log(s, line);   // a roofless home with nobody under a roof: the family hires the re-roof itself (sim/roofSafety.ts)
     for (const line of fogLog(s)) log(s, line);   // valley fog and cloud: this morning, and the forecast for the next (sim/fog.ts)
     for (const line of slumpDay(s, rainStormOn(s))) log(s, line);   // a tall retaining wall with no drainage behind it can let go (sim/retaining.ts)
+    for (const line of hazardDay(s)) log(s, line);   // slow terrain hazards by region and lot (Standard only; sim/terrainHazards.ts)
     for (const line of winterDay(s, dayIndex(s.clock.t))) log(s, line);   // (Hardcore) the first hard winter
     for (const line of digDay(s)) log(s, line);
     for (const line of wildlifeDay(s, s.structures.some(st => (st.kind === 'root_cellar' || hasBasement(st.kind)) && isFinished(st) && s.utilities.lit.includes(st.id)))) log(s, line);

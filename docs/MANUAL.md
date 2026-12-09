@@ -581,6 +581,7 @@ The bottom bar also has building views (Walls, Cutaway, X-ray), Underground, and
 | Water | Deep blue: the creek's floodplain (floods take what stands here; spring mud slows building). Light blue: wet flats and gullies. Pale lilac: frost pockets where cold air pools. Green ring: a bench that would feed the camp by gravity. |
 | Fire | A ring around each building: green, cleared or fire-safe walls; amber, trees close in; red, trees hard against it. The ring grows with the chance (the same number the fire front rolls). Cut the trees nearest the red ones. |
 | Shade | Dark blue: shaded at noon on the winter solstice, when shadows are longest (hills, buildings, evergreens; bare oaks only dim). Clear: full sun. Site solar and beds in the clear; the list below says how much of each you have shaded. |
+| Hazards | Amber: ground a slide, rockfall, avalanche, ice jam or flash flood can reach (about 1 chance in 30 a year or worse where the tint is solid). Red: 1 in 14 or worse. A ring on each building shows its worst ground risk; the note below names it and the price of the fix. Moving the pad is free. |
 | Sun | Amber: south-facing ground (up to +25% solar and warmer beds). Slate blue: north-facing ground (down to -25%, frost lingers). |
 <!-- /gen:overlays -->
 
@@ -2054,6 +2055,24 @@ Storms come by region and season, quite apart from the big disaster.
 | flash flood | Jul to Sep | none | strikes at once | Flash flood warning: a monsoon storm upstream. The washes are running. | A wash runs bank-full with no warning. A low structure may go and the drive is cut for the day. | Desert Southwest, Texas Hill Country |
 | windstorm | Oct to Feb | 1 day | 1 to 2 days | High wind warning tomorrow: gusts to 70 mph. Big trees will come down. | A big Pacific low. Big firs come down and the power is out a day or two. | Pacific Northwest |
 <!-- /gen:storms -->
+
+### Ground hazards: where you build matters
+
+Siting already refuses the worst ground (a flood plain, the foot of a cliff, the lip of a drop). Between refused and safe, the ground and the region still bite, slowly and one building at a time. These hazards never end a run and never come from nowhere: each one is a yearly chance you can read before you build, a warning when there can be one, and a price to cut it. They are part of the Standard game; Cozy and Hardcore leave the ground as it was.
+
+<!-- gen:ground-hazards -->
+| Hazard | When | Where it matters most | What it does | The work that cuts it | Price (a house; a shed pays half) |
+| --- | --- | --- | --- | --- | --- |
+| Landslide | The spring thaw, and any rain storm | Pacific Northwest, Appalachia, New England, Mountain West, Ozarks, Rust Belt edge, North Woods, Texas Hill Country | The slope slides onto or under a building on a steep wet pad, under a cut or on a lip, and it is rebuilt from the frame | Shore the slope (cuts it to 25%) | $9,000 |
+| Rockfall | Freeze-thaw weeks, spring and fall | Mountain West, Pacific Northwest, Appalachia, New England, Desert Southwest, Ozarks, North Woods, Rust Belt edge, Texas Hill Country | Stones from a cliff or scarp face go through the roof of a building set too near its foot | Catch ditch and rock fence (cuts it to 20%) | $6,500 |
+| Avalanche | Deep snow, December to March, likeliest just after a blizzard | Mountain West, Pacific Northwest | A slide from a steep open slope above a flat runout fills the building and it is rebuilt from the frame | Avalanche splitting wedge (cuts it to 25%) | $12,000 |
+| Ice jam and bank shift | The breakup in spring | North Woods, Upper Midwest, New England, Mountain West, Great Plains, Rust Belt edge, Appalachia | Ice piles at a bend, backs the creek up and cuts the bank under what stands close to it | Bank riprap (cuts it to 25%) | $5,000 |
+| Canyon flash flood | Summer storms | Desert Southwest, Texas Hill Country, Ozarks, Appalachia, Mountain West, Pacific Northwest, Great Plains, Rust Belt edge, New England | A wall of water down a narrow channel takes what stands in the creek bed | Check dam and culvert (cuts it to 30%) | $7,500 |
+| Earthquake | Any day; rare, and a foreshock warns about a third of the time | Pacific Northwest, Mountain West, Ozarks, Desert Southwest | Cracks and racks buildings (masonry and stilts worst, timber frames and underground rooms best) and can bring down a tall retaining wall | Bolt the foundation and brace it (cuts it to 40%) | $4,500 |
+| Sinkhole | Rain after the thaw | Ozarks, Texas Hill Country, Appalachia | The ground drops under a building over limestone; a drained pond or a dimple warns days before | Soil survey and grout (cuts it to 15%) | $8,000 |
+<!-- /gen:ground-hazards -->
+
+How to read it: the listing card has a *Ground hazards* line for each hazard the lot can have, with how much of the flat ground it reaches. The Terrain overlay has a **Hazards** mode: amber and red ground where a slide, rockfall, avalanche, ice jam or flash flood can reach, and a ring on each building by its worst risk, with the odds in the note ("about 1 year in 14"). The Defense tab (*The ground and the tunnels*) lists each building's risks and sells the work. A standing retaining wall cuts a slide to 30% and a drainage channel to 60%. Plain homeowner's insurance excludes earth movement; the **ground rider** (35% of the yearly premium) pays 70% of the materials after one. Moving the pad is free.
 
 ### Which disasters each region favors
 
