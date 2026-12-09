@@ -320,7 +320,7 @@ if ( uSeaB.x + uSeaB.y + uSeaB.z + uSeaB.w + uSeaA.z + uSeaC.x + uSeaD.y + uSeaD
 #else
   float seGreen = smoothstep( 0.004, 0.025, seC.g - max( seC.r, seC.b ) ) * seUp * smoothstep( 0.18, 0.38, roughnessFactor );
   if ( seGreen > 0.001 ) {
-    float seK = clamp( seLum / 0.09, 0.6, 1.5 );
+    float seK = clamp( seLum / 0.09, 0.6, 1.1 );   // (1.5 let a bright green cure to cream under ACES: the cured sward keeps its own value)
     vec3 seT = seC;
     // Spring flush: lawns green up bright
     seT = mix( seT, seT * vec3( 0.92, 1.16, 0.6 ), seLA.z * 0.6 );
@@ -328,7 +328,7 @@ if ( uSeaB.x + uSeaB.y + uSeaB.z + uSeaB.w + uSeaA.z + uSeaC.x + uSeaD.y + uSeaD
     // (r16: watered lawns — SEA_IRRIGATED, the SoCal yards — stay green)
 #ifndef SEA_IRRIGATED
     float seDry = seLB.z * smoothstep( 0.25, 0.65, seN1 + seLB.z * 0.35 );
-    seT = mix( seT, vec3( 0.30, 0.22, 0.095 ) * seK * ( 0.85 + 0.3 * seN1 ), seDry * 0.9 );
+    seT = mix( seT, vec3( 0.24, 0.185, 0.085 ) * seK * ( 0.85 + 0.3 * seN1 ), seDry * 0.85 );
 #endif
     // Dormant winter lawns: an even olive-straw, greener in places. (A hard
     // threshold on the large-scale noise read as dark brown camo blotches

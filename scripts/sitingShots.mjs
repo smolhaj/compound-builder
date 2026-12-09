@@ -48,17 +48,23 @@ try {
     if (!res.home) { await page.close(); continue; }
     const [hx, hz] = res.home;
     const frames = async k => { const f0 = await page.evaluate(() => window.__cb.qa.frames); await page.waitForFunction(x => window.__cb.qa.frames >= x, f0 + k, { polling: 200 }); };
-    const shot = async name => { await page.evaluate(() => { window.__cb.qa.weather = true; }); await frames(10); await page.evaluate(() => window.__cb.qa.renderFull('medium')); const f = `${outDir}/${sc.name}-${mode}-${name}.jpg`; await page.screenshot({ path: f, type: 'jpeg', quality: 72 }); lap(f); };
+    const shot = async name => { await page.evaluate(() => { window.__cb.qa.weather = true; }); await frames(120); await page.evaluate(() => window.__cb.qa.renderFull('medium')); const f = `${outDir}/${sc.name}-${mode}-${name}.jpg`; await page.screenshot({ path: f, type: 'jpeg', quality: 72 }); lap(f); };
     await page.evaluate(() => { window.__cb.store.getState().setHudHidden?.(true); });
     // aerial: orbit round the home, looking north-west so the ground behind is in view
     await page.evaluate(([x, z]) => { const cb = window.__cb; cb.qa.pose = null; cb.cam.target.set(x + 2, cb.world.groundAt(x, z), z); cb.cam.radius = 46; cb.cam.pitch = 0.6; cb.cam.yaw = 0.5; }, [hx, hz]);
     await shot('aerial');
-    // eye level: from the south-east at 0.34 u, a person beside the house for scale
+    // eye level: a person stands beside the house and the camera stands 3 u behind her on the house-to-person line, looking at her with the house beyond
+    // (it used to sit 13 u away, where a 0.28 u person is about 25 px tall and often hidden by a crest or a rock)
     await page.evaluate(([x, z]) => {
       const cb = window.__cb, gr = cb.world.groundAt;
-      const [fx, fz] = cb.world.openSpotNear(x + 4, z + 5, 0.4); cb.world.qaFigure?.(fx, fz);
-      const [ex, ez] = cb.world.openSpotNear(x + 9, z + 11, 0.6);
-      cb.qa.pose = { x: ex, y: gr(ex, ez) + 0.34, z: ez, lx: x, ly: gr(x, z) + 0.3, lz: z, fov: 66 };
+      const [fx, fz] = cb.world.openSpotNear(x + 3.2, z + 4, 0.4); cb.world.qaFigure?.(fx, fz);
+      const dx = fx - x, dz = fz - z, dl = Math.hypot(dx, dz) || 1;
+      let ex = fx + (dx / dl) * 3.4, ez = fz + (dz / dl) * 3.4;
+      [ex, ez] = cb.world.openSpotNear(ex, ez, 0.5);
+      // the lens must clear the ground between camera and person (a crest would hide her): look at chest height and keep the eye above the highest ground on the line
+      let top = gr(ex, ez);
+      for (let t = 0; t <= 1; t += 0.1) top = Math.max(top, gr(ex + (fx - ex) * t, ez + (fz - ez) * t) - 0.12 * t);
+      cb.qa.pose = { x: ex, y: Math.max(gr(ex, ez) + 0.3, top + 0.1), z: ez, lx: fx - (dx / dl) * 0.6, ly: gr(fx, fz) + 0.2, lz: fz - (dz / dl) * 0.6, fov: 60 };
     }, [hx, hz]);
     await shot('eye');
     await page.close();
