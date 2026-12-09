@@ -8,6 +8,8 @@ import { coverOf, footingBill, footingYd } from '../sim/dome/bunker';
 import { useWorldStore } from '../store/worldStore';
 import { buildGhost } from './buildkit/buildings';
 import type { HomesteadWorld } from './HomesteadWorld';
+import { REGION_LAT } from '../sim/shade';
+import { groundNote } from '../sim/siting';
 import { useGameStore } from '../store/gameStore';
 import { hydroProblem } from '../sim/renewables';
 import { zoningNote } from '../sim/zoning';
@@ -74,6 +76,7 @@ export class PlacementTool {
       owned: (x, z) => ownsAt(useGameStore.getState().game, x, z),
       water: (x, z) => _world.parcel.isCreek(x, z) || _world.stream.depthAt(x, z) > 0,
       blocked: (x, z) => _world.onCamp(x, z) || _world.onAccess(x, z, 0.1),
+      lat: REGION_LAT[useGameStore.getState().game.site.region],
       rule: (kind, x, z) => (kind === 'micro_hydro' ? hydroProblem(useGameStore.getState().game, x, z) : isDock(kind) ? dockProblem(useGameStore.getState().game) : null),
     };
     const on = <K extends keyof HTMLElementEventMap>(el: HTMLElement | Window, t: K, f: (e: HTMLElementEventMap[K]) => void) => {
@@ -261,7 +264,10 @@ export class PlacementTool {
     this._showBunker(def, x, z, problem === null && !clash, placed);
     const m = this._ok ? this._okMat : this._badMat;
     g.traverse(o => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).material = m; });
-    useGameStore.getState().setToolProblem(problem ? PROBLEM_TEXT[problem] : clashMsg ?? (this._yardRefused ? NO_LEVEL_SITE : null));
+    const why = problem ? PROBLEM_TEXT[problem] : clashMsg ?? (this._yardRefused ? NO_LEVEL_SITE : null);
+    useGameStore.getState().setToolProblem(why);
+    // beside the refusal, or in its place on a spot that passes: how the ground reads (good, exposed, shaded); not for pieces that go under or into the ground
+    useGameStore.getState().setToolGround(!why && !isUnderground(def) && !def.waterside && def.level !== 'cover' ? groundNote(x, z, this._site) : null);
   }
 
   /** A bunker piece inside a dome's ring: the skirt against the bunker floor and the with-the-dome offer for the placing card (sim/dome/bunkerLive.ts). */

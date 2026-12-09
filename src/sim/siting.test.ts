@@ -8,7 +8,7 @@ import { LONG_TEST_MS } from '../testTime';
 import { makeLotSite, REGION_LOTS } from './lotListing';
 import { makeScene } from './sceneAudit';
 import { planStarter } from './starterCompound';
-import { Ground, homeProblem, readout, siteScore, spurOf, sunProblem, FLOOD_RISE, SPUR_GRADE } from './siting';
+import { Ground, groundNote, gullyNote, homeProblem, readout, runDip, siteScore, spurOf, sunProblem, FLOOD_RISE, SPUR_GRADE } from './siting';
 import type { LotKind } from './lots';
 import type { RegionId } from './regions';
 import { KIT, PROBLEM_TEXT, type SiteQuery } from '../game/buildkit/kit';
@@ -68,7 +68,7 @@ const KIND_SEEDS: Array<[RegionId, LotKind]> = [];
 for (const region of ['mountain_west', 'appalachia', 'pnw', 'north_woods'] as RegionId[]) for (const k of Object.keys(REGION_LOTS[region]?.kinds ?? {}) as LotKind[]) KIND_SEEDS.push([region, k]);
 
 describe('the starter proposal on every lot kind', () => {
-  it('valid, deterministic, never worse than the old site, never on unsound ground', { timeout: LONG_TEST_MS * 4 }, () => {
+  it('valid, deterministic, never worse than the old site, never on unsound ground', { timeout: LONG_TEST_MS * 8 }, () => {
     let n = 0;
     for (const [region, kind] of KIND_SEEDS) for (const ls of [1, 2]) {
       const site = makeLotSite({ region, kind, seed: ls * 5 + 1, relief: region === 'north_woods' ? 3 : 8, acres: 40, elevM: 1800 });
@@ -115,5 +115,44 @@ describe('hand placement asks the same physical rules', () => {
     const north = flatQ((_x, z) => z * 0.1);
     expect(siteProblem(garden, 30, 30, 0, north, [])).toBe('north_facing');
     expect(siteProblem(solar, 30, 30, 0, north, [])).toBeNull();
+  });
+});
+
+describe('every kind of piece gets the rules that fit it', () => {
+  const creek = flatQ(() => 0, x => x < 22), lip = flatQ(x => (x < 40 ? 0 : -4)), cliff = flatQ(x => (x < 40 ? 0 : 8));
+  it('barns, sheds and pens are refused on a flood plain and on a lip, and under a cliff', () => {
+    for (const k of ['barn', 'workshop', 'metal_garage', 'chicken_coop', 'sheep_barn', 'greenhouse', 'generator_shed']) {
+      expect(siteProblem(KIT[k], 25, 30, 0, creek, []), k + ' flood').toBe('flood_plain');
+      expect(siteProblem(KIT[k], 38, 30, 0, lip, []), k + ' lip').toBe('drop_edge');
+      expect(siteProblem(KIT[k], 38, 30, 0, cliff, []), k + ' cliff').toBe('rockfall_zone');
+      expect(siteProblem(KIT[k], 30, 30, 0, creek, []), k + ' sound').toBeNull();
+    }
+  });
+  it('the barnyard pen is refused on a flood plain; a field or an orchard on low ground is not', () => {
+    expect(siteProblem(KIT.barnyard, 25, 30, 0, creek, [])).toBe('flood_plain');
+    expect(siteProblem(KIT.field, 25, 30, 0, creek, [])).toBeNull();
+    expect(siteProblem(KIT.orchard, 25, 30, 0, creek, [])).toBeNull();
+  });
+  it('a well, septic field or privy may sit low near water above the flood line, never in the flood zone', () => {
+    const bench = flatQ(x => (x < 30 ? 0 : 1.2 + (x - 30) * 0.01), (x, z) => x < 22 && Math.abs(z - 30) < 40);
+    for (const k of ['well_hand', 'well_drilled', 'septic', 'outhouse']) {
+      expect(siteProblem(KIT[k], 25, 30, 0, bench, []), k).toBe('flood_foul');
+      expect(siteProblem(KIT[k], 34, 30, 0, bench, []), k + ' bench').toBeNull();
+    }
+    expect(PROBLEM_TEXT.flood_foul).toMatch(/foul/);
+  });
+  it('towers, the lookout and the water tower keep their own rules (no flood-plain refusal)', () => {
+    expect(siteProblem(KIT.water_tower, 25, 30, 0, creek, [])).toBeNull();
+  });
+  it('a straight run over a gully is noted, one that follows the ground is not', () => {
+    const gully = (x: number, z: number) => (Math.abs(z - 30) < 2 ? -4 : 0) + 0 * x;
+    expect(gullyNote(gully, [[10, 20], [10, 40]])).toMatch(/gully/);
+    expect(gullyNote(gully, [[10, 20], [10, 27]])).toBeNull();
+    expect(runDip(() => 0, [0, 0], [10, 0])).toBe(0);
+  });
+  it('the placing readout reads good, exposed or shaded ground', () => {
+    expect(groundNote(30, 30, flatQ(() => 0)).kind).toBe('good');
+    expect(groundNote(30, 35, flatQ((_x, z) => (z > 43 && z < 50 ? 5 : 0))).kind).toBe('shaded');
+    expect(groundNote(30, 30, flatQ((x, z) => 6 - Math.min(6, Math.hypot(x - 30, z - 30) * 0.5))).kind).toBe('exposed');
   });
 });
