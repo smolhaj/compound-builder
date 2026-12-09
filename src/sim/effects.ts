@@ -19,7 +19,8 @@ import { emberK } from './houseHardening';
 import { isHome } from './blueprints';
 import { burnChance } from './fireRisk';
 import { mulberry32 } from './rng';
-import type { GameState } from './state';
+import type { GameState, Structure } from './state';
+import { startAftermath } from './fireAftermath';
 import { threatOn } from './threatState';
 import { fxDaily, fxMedical, fxStructureDamage, fxSupplyMods } from './disasterFx';
 import { feltDaily } from './felt/daily';
@@ -104,6 +105,7 @@ export function effectsDay(s: GameState): string[] {
     const fuel = d.fuel ?? {};
     const deep = fireDepthOn(s), stance = stanceOf(s) ?? 'go', adults = adultsOf(s).length;   // (Standard: what burns follows the stand taken, sim/fireResponse.ts)
     let homeBurned = false;
+    const burnedNow: Structure[] = [];
     for (const st of s.structures.filter(isFinished)) {
       if (st.kind.startsWith('bunker_') || st.kind === 'root_cellar') continue;
       const near = fuel[st.id] ?? 6;
@@ -111,11 +113,13 @@ export function effectsDay(s: GameState): string[] {
       if (r() > p || domeImmune(s, 'fire', { structure: st })) continue;   // the fire stops at the shell of a standing, powered arcology (sim/domeShelter.ts)
       if (!burnStructure(s, st)) continue;
       if (home) homeBurned = true;
+      burnedNow.push(st);
       out.push(st.kind === 'well_drilled' ? 'The pump house over the drilled well burned. The bore and the pump down it came through; the pump house, pressure tank and controls have to be redone.'
         : st.kind === 'well_hand' ? 'The well house burned. The stoned shaft and the hand pump came through; it needs a new roof.' : `The ${st.kind.replace('_', ' ')} burned: embers in the timber${near > 8 ? ' right up against it' : ''}.`);
-      const paid = insuranceClaim(s, st, st.kind.startsWith('well_') ? 0.2 : 1);
+      const paid = deep ? null : insuranceClaim(s, st, st.kind.startsWith('well_') ? 0.2 : 1);   // (Standard: the claim is a decision chain, sim/fireAftermath.ts)
       if (paid) out.push(paid);
     }
+    if (deep) startAftermath(s, 'wildfire', burnedNow, true);
     if (deep && stance === 'stay' && homeBurned) {
       const a = adultsOf(s);
       if (a.length) { const v = a[Math.floor(r() * a.length)]; v.ps.needs.hurt.push({ what: 'burns fighting the fire', sev: 30 }); out.push(`${v.p.first} was burned fighting for the house, and it burned anyway.`); }

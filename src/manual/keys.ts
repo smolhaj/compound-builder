@@ -18,6 +18,7 @@ export const OTHER_KEYS: readonly KeyRow[] = [
   { keys: '+ and - (or [ and ])', does: 'Make the dome you are placing one step bigger or smaller.', file: 'src/game/PlacementTool.ts', token: "'BracketRight'" },
   { keys: 'Enter, Backspace, Shift-click', does: 'While drawing a wall, fence or line: Enter (or a double-click) lays it out for the family to build, Backspace takes back the last point, and Shift-click on the line leaves a gate there. Esc or a right-click cancels.', file: 'src/game/PerimeterTool.ts', token: "e.code === 'Backspace'" },
   { keys: '/', does: 'With the Build drawer open: jump to its search box.', file: 'src/ui/hud/BuildDrawer.tsx', token: "'Slash'" },
+  { keys: '? (Shift and /)', does: 'The key cheat sheet: every panel key and the other keys on one card; it links to the Field Guide. F1 opens the Field Guide itself.', file: 'src/ui/hud/drawerHooks.ts', token: "e.code === 'Slash'" },
   { keys: 'Alt+L', does: 'Switch between the new layout and Classic.', file: 'src/ui/useLayout.ts', token: "'KeyL'" },
   { keys: 'W A S D, Space or E, C or Q', does: 'In the Walk and Fly cameras: move, rise, descend.', file: 'src/engine/world/camera/TourController.ts', token: "k.has('KeyW')" },
 ];

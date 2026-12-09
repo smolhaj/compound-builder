@@ -147,6 +147,16 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   146: s => ({ ...s, version: 147 }),
   // 147 to 148: GameState.hazards (sim/terrainHazards.ts) is optional and lazily made; nothing to back-fill
   147: s => ({ ...s, version: 148 }),
+  // 148 to 149: Site.lot.kind may be 'canyon_mouth', 'alpine_bowl', 'river_bend' or 'lake_cove' (sim/lots.ts); an old save holds none of them, nothing to back-fill
+  148: s => ({ ...s, version: 149 }),
+  // 149 to 150: Site.lot.kind may be 'forest_clearing' (sim/lots.ts) and LotField gains a derived `open`; an old save holds none of them, nothing to back-fill
+  149: s => ({ ...s, version: 150 }),
+  // 150 to 151: optional Gun.dirty and Armory.damp (Standard only, sim/armsKeeping.ts): absent means clean and dry; nothing to back-fill
+  150: s => ({ ...s, version: 151 }),
+  // 151 to 152: neighbor and stranger chains (sim/folkChains.ts) reuse the optional gate.seasonal queue and add no field; pass-through, nothing to back-fill
+  151: s => ({ ...s, version: 152 }),
+  // 152 to 153: optional Armory.trust and Armory.wear (Standard only, sim/watchcraft.ts): absent means trust 80 and a new wall; nothing to back-fill
+  152: s => ({ ...s, version: 153 }),
   97: s => ({ ...s, version: 98 }),
   // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
   95: s => ({ ...s, version: 96 }),

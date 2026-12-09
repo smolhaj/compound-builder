@@ -393,7 +393,7 @@ export class BattleRenderer {
     this.invasion.begin(b); this.shellFx.begin();
     this.props.end();
     this._floodsOutAt = -1; this._floodBase = []; this._lightsSparked = false;
-    this._alarm = new THREE.PointLight(0xff2020, 0, 14, 1.6);
+    this._alarm = new THREE.PointLight(0xff2020, 0, 9, 1.6);
     this._alarm.position.set(this._center.x, this._ground(this._center.x, this._center.z) + 0.8, this._center.z);
     this._group.add(this._alarm);
   }
@@ -458,7 +458,7 @@ export class BattleRenderer {
     this.heavy.update(dt);
     this.props.update(dt, id => { const u = this._units.get(id); return u ? { x: u.x, y: u.y, z: u.z, rot: u.rot, dead: u.dead, gone: u.gone } : null; });
     this._tickFx(dt);
-    if (this._alarm) this._alarm.intensity = this._alarmOn ? (0.5 + 0.5 * Math.sin(this.time * 9)) * 6 : 0;
+    if (this._alarm) this._alarm.intensity = this._alarmOn ? (0.5 + 0.5 * Math.sin(this.time * 9)) * 2 : 0;
     this.shake = Math.max(0, this.shake - dt * 1.5);
   }
 
@@ -931,7 +931,7 @@ export class BattleRenderer {
       this._rings.setMatrixAt(ri, this._m);
       this._rings.setColorAt(ri, this._c.setHex(hex));
       // (a marker only past 30 units, small (raiders from 14, so the crew reads against the field): the figures themselves are scaled up by then)
-      this._m.compose(this._v.set(u.x, gy + 0.36 * u.scale * Math.max(1, d / 16) + 0.1, u.z), this._q.identity(), this._s.setScalar(d > (u.def.side === 'raider' ? 6 : 30) ? Math.min(3.2, Math.max(u.def.side === 'raider' ? 1.1 : 0, d / (u.def.side === 'raider' ? 8 : 30))) : 0));
+      this._m.compose(this._v.set(u.x, gy + 0.36 * u.scale * Math.max(1, d / 16) + 0.1, u.z), this._q.identity(), this._s.setScalar(d > (u.def.side === 'raider' ? 14 : 30) ? Math.min(3.2, Math.max(u.def.side === 'raider' ? 1.1 : 0, d / (u.def.side === 'raider' ? 8 : 30))) : 0));
       this._pips.setMatrixAt(ri, this._m);
       this._pips.setColorAt(ri, this._c.setHex(hex));
       ri++;
@@ -1052,7 +1052,10 @@ export class BattleRenderer {
       if (len < 1e-3) continue;
       this._m.lookAt(a, b, THREE.Object3D.DEFAULT_UP);
       this._q.setFromRotationMatrix(this._m);
-      this._m.compose(a.add(b).multiplyScalar(0.5), this._q, new THREE.Vector3(0.035, 0.035, len));
+      const mid = a.add(b).multiplyScalar(0.5);
+      // a rod that passes close to the lens would fill the frame: keep its apparent thickness roughly constant inside 8 units
+      const th = this.viewer ? 0.035 * Math.min(1, Math.max(0.15, mid.distanceTo(this.viewer) / 8)) : 0.035;
+      this._m.compose(mid, this._q, new THREE.Vector3(th, th, len));
       this._rods.setMatrixAt(r++, this._m);
     }
     this._rods.count = r;
