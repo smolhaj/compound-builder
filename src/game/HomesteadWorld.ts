@@ -17,6 +17,7 @@ import type { Forestry } from '../sim/state';
 import { goodsKey, houseGoods } from '../sim/evenings';
 import { cozyForHome } from './atmosphere/cozyHome';
 import { COZY_NONE, cozyKey } from './buildkit/cozy';
+import { looksKey } from '../sim/finishes';
 import { lampScale } from './atmosphere/hearth';
 import { plant, serviceOf } from '../sim/utilities';
 import { StreamRenderer } from '../engine/world/water/StreamRenderer';
@@ -223,6 +224,8 @@ interface Built {
   light: THREE.PointLight | null;
   /** Services the interior was built with ('pws' bits). */
   services: string;
+  /** What its finish and furnishing sets were when it was last drawn (sim/finishes.ts `looksKey`, set only once finished). */
+  looks?: string;
   /** What the geometry was built with (services, and for bunker rooms their doorways and depth). */
   opts: BuildOpts;
   /** Bunker rooms: floor level (the bunker's datum) and the doorway / depth key they were built for. */
@@ -2000,6 +2003,7 @@ export class HomesteadWorld {
     if (def.level === 'cover') { const d = domeFrom(p as unknown as Structure); if (d) { this._domeLite.set(p.id, { x: d.x, z: d.z, r: d.r, airlocks: d.airlocks }); this._snapCamp(); } }
     if (pad && gradedDome) { this._domeLevels.set(p.id, { x0: pad.x0, z0: pad.z0, x1: pad.x1, z1: pad.z1, y: pad.y }); this._snapCamp(); }
     const opts: BuildOpts = {};
+    if (p.finish) opts.finish = p.finish;
     if (climb) opts.rise = climb.rise;
     // a dome meets the hill: its stem wall and berm are draped on the natural ground (no pad), sampled from the group's own frame
     if (def.level === 'cover') { const gx = p.x, gz = p.z, base = gradedDome ? this.parcel.height : this._naturalH; opts.ground = (lx, lz) => base(gx + lx, gz + lz) - y; }
@@ -2780,6 +2784,25 @@ export class HomesteadWorld {
       if (!geo || (key.startsWith('000') && !mine && plain && !b.group.userData.opts?.plumbed && !b.group.userData.opts?.wired && !b.group.userData.opts?.goods && !b.group.userData.opts?.cozy)) continue;
       this._rebuild(b, { ...b.opts, ...opts, goods: mine ? goods : undefined, cozy: plain ? undefined : cozy });
       if (b.light && !b.under) b.light.color.set(powered ? 0xfff0d8 : 0xffc27a);
+    }
+  }
+
+  /**
+   * A finish or a furnishing set changed (or a home was finished with sets in it): draw those buildings again with it.
+   * The sets show only in a finished home; a finish shows from the first stage.
+   */
+  syncLooks(game: GameState): void {
+    for (const b of this._built.values()) {
+      const st = game.structures.find(x => x.id === b.placed.id);
+      if (!st) continue;
+      const sets = b.finished ? st.furnish : undefined;
+      const key = looksKey({ finish: st.finish, furnish: sets });
+      if (key === (b.looks ?? looksKey({ finish: b.opts.finish }))) continue;
+      b.looks = key;
+      const opts: BuildOpts = { ...b.opts };
+      if (st.finish) opts.finish = st.finish; else delete opts.finish;
+      if (sets?.length) opts.furnish = sets; else delete opts.furnish;
+      this._rebuild(b, opts);
     }
   }
 

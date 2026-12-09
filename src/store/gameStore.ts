@@ -50,6 +50,9 @@ import { newGame, SECONDS_PER_DAY, dayIndex, hourOf, type GameState, type OrderL
 import { step } from '../sim/engine';
 import { placeOrder } from '../sim/economy';
 import { planStructure } from '../sim/construction';
+import { cleanFinish, type Finish } from '../sim/finishes';
+import { autoFurnish, installSet, removeSet } from '../sim/furnishSets';
+import type { FurnishSet } from '../sim/furnishSetDefs';
 import { markTree, unmarkTree, isMarked, type TreeRef } from '../sim/forestry';
 import { newDigs } from '../sim/tunnelers';
 import { setPassageLocked } from '../sim/compounds';
@@ -160,6 +163,13 @@ export interface GameStore {
   /** The dome diameter the player picked, per tier (footprint cells across; absent = the tier's default). The wheel, +/- keys and the placing card's slider set it. Not saved. */
   domeCells: Partial<Record<DomeTier, number>>;
   setDomeCells: (tier: DomeTier, cells: number) => void;
+  /** The finish the next house or outbuilding is staked with (sim/finishes.ts; empty = as designed). Remembered for the session, not saved. */
+  finishPick: Finish;
+  setFinishPick: (f: Finish) => void;
+  /** Change the look of a staked or finished building (free: paint and siding), put a furnishing set in or take it out, or furnish what fits. Return why not, or null. */
+  setFinish: (id: string, f: Finish) => void;
+  furnishSet: (id: string, set: FurnishSet, on: boolean) => string | null;
+  furnishAll: (id: string) => number;
   /** What the circle ghost says about the spot under the cursor (the placing card shows it). Not saved. */
   domeSite: DomeSite | null;
   setDomeSite: (s: DomeSite | null) => void;
@@ -424,6 +434,30 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
   toolProblem: null,
   domeCells: {},
   setDomeCells: (tier, cells) => set(st => ({ domeCells: { ...st.domeCells, [tier]: clampCells(tier, cells) } })),
+  finishPick: {},
+  setFinishPick: f => set({ finishPick: f }),
+  setFinish: (id, f) => {
+    const g = structuredClone(get().game), st = g.structures.find(x => x.id === id);
+    if (!st) return;
+    const c = cleanFinish(st.kind, f);
+    if (c) st.finish = c; else delete st.finish;
+    set({ game: g });
+    void saveGame(AUTOSAVE, g);
+  },
+  furnishSet: (id, setId, on) => {
+    const g = structuredClone(get().game);
+    let why: string | null = null;
+    if (on) why = installSet(g, id, setId); else removeSet(g, id, setId);
+    if (why) return why;
+    set({ game: g });
+    void saveGame(AUTOSAVE, g);
+    return null;
+  },
+  furnishAll: id => {
+    const g = structuredClone(get().game), n = autoFurnish(g, id);
+    if (n) { set({ game: g }); void saveGame(AUTOSAVE, g); }
+    return n;
+  },
   domeSite: null,
   setDomeSite: (domeSite) => set({ domeSite }),
   bunkerSite: null,
@@ -553,6 +587,7 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     const g = structuredClone(get().game);
     const st = planStructure(g, kind, x, z, rot);
     stampHighGround(st);
+    { const fin = cleanFinish(kind, get().finishPick); if (fin) st.finish = fin; }   // the look picked on the placing card (a look only; sim/finishes.ts)
     { const bs = get().bunkerSite, ds = get().domeSite; if (bs && st.kind.startsWith('bunker_')) stampUnderDome(g, st, bs, get().bunkerWithDome); else if (ds?.foot && tierOfKind(kind)) st.domeFoot = ds.foot; }
     if (work) { st.siteWork = work; g.money -= work.usd; log(g, `Graded the dome pad: ${work.cutCy.toLocaleString('en-US')} cu yd cut, ${work.fillCy.toLocaleString('en-US')} cu yd filled, $${work.usd.toLocaleString('en-US')}.`); }
     if (isRig(kind)) claimWaitingRig(g, st);

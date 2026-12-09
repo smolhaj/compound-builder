@@ -157,6 +157,10 @@ export interface Structure {
   permitAt?: number;
   /** The permit was rushed (sim/shelterBridge.ts): paid through the expedite desk, or the runner was caught and the review started over (optional; save v101). */
   rushed?: 'ok' | 'caught';
+  /** The look of its walls and roof (sim/finishes.ts: a finish is only a look; optional, so no save bump). */
+  finish?: import('./finishes').Finish;
+  /** Furnishing sets the family put into this home (sim/furnishSets.ts; optional, so no save bump). */
+  furnish?: Array<import('./furnishSets').FurnishSet>;
   /** A fire, storm or looters took its roof off after it stood: the guidance suggests re-roofing it until it is finished again (optional, so no save bump). */
   roofLost?: boolean;
   /** The game time the roof came off (sim/roofSafety.ts: the family hires a crew on its own a day after, if nobody has; optional, so no save bump). */
