@@ -20,7 +20,7 @@ export const escOwns = (l: EscLayer): boolean => l === 'view' || l === 'drawer';
  * Markers of the windows that close themselves on Esc and are not store state (menus, popovers, the photo viewer). The stack treats any
  * of them being up as the `window` layer, so one press closes it and nothing underneath.
  */
-export const ESC_WINDOW_SELECTOR = '[data-testid="top-menu-panel"],[data-testid="top-overflow-menu"],[data-testid="bar-popover"],[data-testid="save-menu-panel"],[data-testid="save-slots-dialog"],[data-testid="photo-viewer"]';
+export const ESC_WINDOW_SELECTOR = '[data-testid="top-menu-panel"],[data-testid="top-overflow-menu"],[data-testid="bar-popover"],[data-testid="quick-task-menu"],[data-testid="save-menu-panel"],[data-testid="save-slots-dialog"],[data-testid="photo-viewer"]';
 
 /**
  * The layer each Esc press belongs to, decided once per keydown (first listener) and read by the others: a handler further down

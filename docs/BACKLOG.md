@@ -42,6 +42,9 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [M] Placement tooltip 'Good ground / Exposed / Shaded' was never seen in a frame (harness hides tooltips)
 - [S] Defense headline score does not move with gun fouling; decide whether it should
 
+- [S] `gameStore.daily()` logs "Could not service the generator: ..." whenever any roster op returns a refusal (seen reading the quick task menu code); the line should name the real op or not log at all
+- [S] Quick task menu: a click on a person in a Walk/Fly camera and a hover hint ("click to give a task") are not done
+
 ## Sim and balance (owner decisions needed)
 - [M] Raid report text and breakdown count deaths the Standard small-family rule then cancels (card text says 'N killed', rows say 'Killed: no one'; sim/battle.ts deadHome, raidCutscene.ts raidReport, raidBreakdown.ts)
 - [M] Combined balance pass (reviewSim and soak on main) after the depth PRs merge: report numbers, no target

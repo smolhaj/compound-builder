@@ -2827,6 +2827,20 @@ export class HomesteadWorld {
     this._ws.invalidateShadows();
   }
 
+  /** The person a screen ray passes closest to (click to give a task), or null: only people drawn outdoors, within about a body's width of the ray. */
+  pickPerson(ray: THREE.Ray): string | null {
+    let best: { id: string; d: number } | null = null;
+    const c = new THREE.Vector3(), q = new THREE.Vector3();
+    for (const f of this.family.positions()) {
+      if (!this.family.shown.has(f.id)) continue;
+      c.set(f.x, (f.y ?? this.groundAt(f.x, f.z)) + 0.14, f.z);   // mid-body (a person is about 0.28 tall)
+      const t = Math.max(0, q.copy(c).sub(ray.origin).dot(ray.direction));
+      const d = ray.at(t, q).distanceTo(c);
+      if (d < 0.2 && (!best || d < best.d)) best = { id: f.id, d };
+    }
+    return best?.id ?? null;
+  }
+
   /** The building a screen ray hits (click to select), or null. */
   pickBuilding(ray: THREE.Ray): string | null {
     const rc = new THREE.Raycaster(ray.origin, ray.direction);
