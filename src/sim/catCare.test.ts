@@ -174,9 +174,9 @@ describe('letting a pet go', () => {
 });
 
 describe('saves and the shop', () => {
-  it('a v150 save loads with no cats; a save with cats round-trips', () => {
+  it('a v153 save loads with no cats; a save with cats round-trips', () => {
     const g = newGame(2);
-    const raw = JSON.parse(JSON.stringify(g)) as Record<string, unknown>; raw.version = 150;
+    const raw = JSON.parse(JSON.stringify(g)) as Record<string, unknown>; raw.version = 153;
     expect(migrate(raw).version).toBe(SAVE_VERSION);
     adoptCat(g);
     const back = migrate(JSON.parse(JSON.stringify(g)));

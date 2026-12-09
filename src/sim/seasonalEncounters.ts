@@ -28,6 +28,7 @@ import { familyLabel } from './words';
 import { diffOf } from './difficulty';
 import { readKit } from './tools';
 import { CATS, resolveLetGo, resolveStray, strayWelcome } from './catCare';
+import { buildFolk, folkOpts, folkWeights, isFolk, resolveFolk, type FolkId } from './folkChains';
 
 export type SeasonalId =
   | 'harvest_hands' | 'winter_walkers' | 'washout' | 'peddler' | 'fall_hunters'
@@ -37,7 +38,9 @@ export type SeasonalId =
   // mid-game variety (2026-12-05): six more cards so a year of peace does not show the same four twice
   | 'stray_heifer' | 'canning_bee' | 'woodcutters' | 'first_frost' | 'road_fiddlers' | 'stuck_truck'
   // cats (2026-12-09): a stray at the barn, and the hard card for a pet that is suffering (sim/catCare.ts)
-  | 'stray_cat' | 'pet_letgo';
+  | 'stray_cat' | 'pet_letgo'
+  // neighbor and stranger chains (2026-12-08, sim/folkChains.ts, Standard only)
+  | FolkId;
 
 /** What the card shows: the kind, one line per answer ([name, what it costs and gets]); the last answer always declines. */
 export interface SeasonalCard {
@@ -181,6 +184,7 @@ const money = (s: GameState, dollars: number, instead: Partial<Stock>): string =
 
 /** The card for a seasonal kind, as an encounter set up for the gate. */
 function build(s: GameState, id: SeasonalId, day: number, enc: Pick<ChainEntry, 'nid' | 'who' | 'mood' | 'deal'>, r: () => number): Encounter {
+  if (isFolk(id)) return buildFolk(s, id, day, enc, r);
   const base = (title: string, dossier: string[], size: number, card: Omit<SeasonalCard, 'id'>, wants?: Partial<Stock>): Encounter => {
     const stances: Stance[] = [...STANCE_OF_OPT.slice(0, card.opts.length - 1), 'turn_away'];
     return { id: `e${s.nextId++}`, kind: 'seasonal', day, title, dossier, size, armed: false, strength: 0, stances, ...(wants ? { wants } : {}), seasonal: { id, ...card } } as Encounter;
@@ -496,7 +500,7 @@ export function mendWorn(s: GameState, max: number): number {
   return worn.length;
 }
 
-const ANSWERS: Record<SeasonalId, Answer[]> = {
+const ANSWERS: Record<Exclude<SeasonalId, FolkId>, Answer[]> = {
   harvest_hands: [
     (s, _e, _c, r, _i, day) => {
       const bad = pay(s, 120, { canned: 4 });
@@ -796,6 +800,12 @@ export function resolveSeasonal(s: GameState, e: Encounter, stance: Stance): Out
   const i = optIndex(e, stance);
   const day = dayIndex(s.clock.t);
   const r = mulberry32(s.seed * 7121 + e.day * 29 + hashId(e.id) + i * 13);
+  if (isFolk(c.id)) {
+    if (i < 0 || i >= folkOpts(s, c).length) return out('Nothing', 'They go.', 'mixed');
+    const o = resolveFolk(s, c, i, r, day);
+    seasonalOf(s).seen[c.id] = (seasonalOf(s).seen[c.id] ?? 0) + 1;
+    return o;
+  }
   const ans = ANSWERS[c.id]?.[Math.max(0, Math.min(i, ANSWERS[c.id].length - 1))];
   if (!ans) return out('Nothing', 'They go.', 'mixed');
   if (i < 0 || i >= c.opts.length) return out('Nothing', 'They go.', 'mixed');
@@ -830,6 +840,7 @@ export function seasonalWeights(s: GameState, doy: number): Array<[SeasonalId, n
     if (id === 'stray_cat') { if (!strayWelcome(s)) continue; x *= CATS.STRAY_WEIGHT / 0.7; }
     if (x > 0) out.push([id, x * 0.7]);
   }
+  out.push(...folkWeights(s, doy));
   return out;
 }
 

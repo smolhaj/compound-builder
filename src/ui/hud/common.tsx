@@ -20,8 +20,10 @@ export function Row({ label, value, tone, title }: { label: ReactNode; value: Re
 }
 
 /** A note line (a warning or a hint), colored by tone. */
+/** Plain notes read at 0.86 (a step over the DIM labels): they carry advice the player needs, not captions. */
+const NOTE_INK = 'rgba(238,238,238,0.86)';
 export function Note({ tone, children }: { tone?: Tone; children: ReactNode }) {
-  return <div style={{ fontSize: 12, lineHeight: 1.35, margin: '3px 0', color: tone ? TONE[tone] : DIM }}>{children}</div>;
+  return <div style={{ fontSize: 12, lineHeight: 1.35, margin: '3px 0', color: tone ? TONE[tone] : NOTE_INK }}>{children}</div>;
 }
 
 /** Tabs across the top of a panel (one row: the labels shrink to fit); a dot marks a tab that wants attention, a blue dot one that has just appeared, and a tab the player just touched glows briefly. */

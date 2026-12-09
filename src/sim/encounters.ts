@@ -17,6 +17,7 @@ import { withKnownWalls } from './perimeter';
 import { BUNKER_ENTRANCES } from './bunkerEntrances';
 import { SMALL, coverOffered } from './smallFamily';
 import { survivalDay } from './survivalCards';
+import { dilemmaDay } from './dilemmas';
 import { crewCeiling, waveHeads } from './crewCeiling';
 import { bunkerFindChance, claustrophobia, drainStores, entranceOf, hideSupplies, resolveFound, stayDays, type BunkerResult } from './bunkerHide';
 import { leaveAftermath } from './aftermath';
@@ -95,6 +96,7 @@ import { pluralize, familyLabel, pluralSurname } from './words';
 import { prepPosture } from './roadWarn';
 import { markKind, takeMark } from './roadPassers';
 import { letGoCard } from './catCare';
+import { lineFactor } from './watchcraft';
 import { quietBetweenEras, resolveSeasonal, seasonalDay } from './seasonalEncounters';
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -201,7 +203,7 @@ export function postureOf(s: GameState): Posture {
   // (balance pass) the ring needs ≈ 40 units of wall to close, and how good it is decides the rest: a ring of woven wire holds 50, a steel one 93,
   // so every tier up the chain raises the number (it used to be held / 40, which any 80 units of woven wire already maxed out)
   const ringQuality = wall > 0 ? held / wall : 0;
-  const barrier = Math.max(0, Math.max(Math.min(1, wall / 40) * ringQuality * 100, line.barrier, domeBarrier(s, homes[0] ?? { x: 1e9, z: 1e9 })) * fenceHold(s) - damagePenalty(s)), fortress = Math.min(100, look / 40 * 100 + (domeLook?.lookPts ?? 0));
+  const barrier = Math.max(0, Math.max(Math.min(1, wall / 40) * ringQuality * 100, line.barrier, domeBarrier(s, homes[0] ?? { x: 1e9, z: 1e9 })) * fenceHold(s) * lineFactor(s) - damagePenalty(s)), fortress = Math.min(100, look / 40 * 100 + (domeLook?.lookPts ?? 0));
   // anyone away (a rescue, a run, the market) isn't on the line
   const here = (i: number) => s.personState[i]?.needs.died == null && !isAway(s, s.people[i].id);
   const adults = s.people.filter((p, i) => !p.kid && here(i));
@@ -553,6 +555,7 @@ export function gateDay(s: GameState): Encounter | null {
   if (day === g.day) return null;
   g.day = day;
   for (const line of survivalDay(s)) log(s, line);   // the small-family and famine-year cards (sim/survivalCards.ts; the 14-day log line is gone)
+  for (const line of dilemmaDay(s)) log(s, line);   // hard moral dilemmas: rare, Standard only (sim/dilemmas.ts)
   g.respect = (g.respect ?? 0) * 0.995;   // a reputation fades (half in ~4½ months)
   for (const line of trialDay(s)) log(s, line);
   if (g.comeBack && day > g.comeBack.until) g.comeBack = null;

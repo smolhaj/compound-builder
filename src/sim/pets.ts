@@ -130,7 +130,7 @@ export interface PetLife {
   auto: boolean;
   /** Puppies wanted: unfixed dogs breed only while this is on (off by default; a litter of six is a year of work). */
   allowPups?: boolean;
-  /** Days in a row a pet (dog or cat, by id) has been badly hurt or sick, and the day the let-go card last asked about it (sim/catCare.ts; save v151). Absent: none. */
+  /** Days in a row a pet (dog or cat, by id) has been badly hurt or sick, and the day the let-go card last asked about it (sim/catCare.ts; save v154). Absent: none. */
   ail?: Record<string, number>;
   asked?: Record<string, number>;
   /** Yesterday's care. */

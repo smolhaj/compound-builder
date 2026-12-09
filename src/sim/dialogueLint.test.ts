@@ -12,7 +12,7 @@ const RAW = import.meta.glob<string>('/src/sim/*.ts', { query: '?raw', import: '
 const source = (f: string): string => RAW[`/src/sim/${f}`] ?? '';
 const FILES = [
   'raidDialogue', 'raidLinesDome', 'raidLinesInterior', 'raidLinesMoments', 'raidLinesPeople', 'raiderKinds', 'momentVoices', 'raiderStory', 'aftermathScenes',
-  'parleyChoices', 'scoutPlans', 'interrogation', 'defenderTraits', 'siege', 'battle', 'rescue', 'raidDrama', 'raidEnding',
+  'parleyChoices', 'scoutPlans', 'interrogation', 'defenderTraits', 'siege', 'battle', 'rescue', 'raidDrama', 'raidEnding', 'dilemmas', 'dilemmaReact',
 ].map(f => `${f}.ts`);
 
 /** [pattern, why] */

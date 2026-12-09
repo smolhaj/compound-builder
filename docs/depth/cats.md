@@ -1,4 +1,4 @@
-# Cats, a vet, and letting a pet go (Standard rules; save v151)
+# Cats, a vet, and letting a pet go (Standard rules; save v154)
 
 Scope: cats (barn and house), mousing, cat food, a priced vet check, cat illness and aging, a stray card, and a hard "let it go" card for any pet (dog or cat) that is not old and is suffering. Code: `src/sim/catCare.ts`; UI `src/ui/CatsPanel.tsx`; picture `src/game/people/CatRenderer.ts`, `catGoals.ts`.
 
