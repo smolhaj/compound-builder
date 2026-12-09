@@ -68,7 +68,7 @@ const KIND_SEEDS: Array<[RegionId, LotKind]> = [];
 for (const region of ['mountain_west', 'appalachia', 'pnw', 'north_woods'] as RegionId[]) for (const k of Object.keys(REGION_LOTS[region]?.kinds ?? {}) as LotKind[]) KIND_SEEDS.push([region, k]);
 
 describe('the starter proposal on every lot kind', () => {
-  it('valid, deterministic, never worse than the old site, never on unsound ground', { timeout: LONG_TEST_MS * 4 }, () => {
+  it('valid, deterministic, never worse than the old site, never on unsound ground', { timeout: LONG_TEST_MS * 8 }, () => {
     let n = 0;
     for (const [region, kind] of KIND_SEEDS) for (const ls of [1, 2]) {
       const site = makeLotSite({ region, kind, seed: ls * 5 + 1, relief: region === 'north_woods' ? 3 : 8, acres: 40, elevM: 1800 });

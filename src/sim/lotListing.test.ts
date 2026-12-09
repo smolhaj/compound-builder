@@ -97,10 +97,11 @@ describe('the listing card', () => {
       const s = makeLotSite({ kind, relief: 8, seed: 4 }), c = profileChart(s)!;
       expect(c.pts.length).toBeGreaterThan(20);
       expect(c.minM).toBe(0);
-      expect(c.maxM).toBeGreaterThan(5);
+      // (the canyon mouth's chart crosses the flat apron below the walls, so it shows the bank and the creek cut, about 4 m, not the walls)
+      expect(c.maxM).toBeGreaterThan(kind === 'canyon_mouth' ? 3 : 5);
       expect(c.padAt).toBeGreaterThanOrEqual(0);
       expect(c.padAt).toBeLessThanOrEqual(c.lengthM);
-      expect(c.axis).toBe(kind === 'bench' || kind === 'gorge' || kind === 'plateau' ? 'S-N' : kind === 'ridge' || kind === 'saddle' ? c.axis : 'W-E');
+      expect(c.axis).toBe(kind === 'bench' || kind === 'gorge' || kind === 'plateau' || kind === 'canyon_mouth' || kind === 'river_bend' ? 'S-N' : kind === 'ridge' || kind === 'saddle' ? c.axis : 'W-E');
     }
     expect(profileChart(makeLotSite({ kind: "bluff" }))!.waterM).not.toBeNull();
     expect(profileChart(makeLotSite({ kind: 'ridge' }))!.waterM).toBeNull();
