@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { newGame } from './state';
 import { triggerDisaster } from './disaster';
 import { compoundBoard } from './compoundBoard';
-import { actKey, TODO_ROWS, whatToDo } from './whatToDo';
+import { actKey, CRISIS_ROWS, TODO_ROWS, whatToDo } from './whatToDo';
 
 describe('whatToDo', () => {
   it('shows at most three rows, first an alarm when food runs out', () => {
@@ -92,5 +92,22 @@ describe('whatToDo', () => {
       const w = whatToDo(g, { goalsClosed: 'dismissed' });
       expect(w.rows.filter(r => r.act?.act.type === 'order' && r.tone !== 'bad').length).toBeLessThanOrEqual(1);
     }
+  });
+  describe('crisis list', () => {
+    const hurtGame = () => {
+      const g = newGame(7);
+      g.clock.t += 3; g.structures = []; g.stock = { ...g.stock, food: 0 } as typeof g.stock;
+      g.personState[0].needs.health = 20;
+      return g;
+    };
+    it('two live alarms make one ranked list: red first, each with a click, up to four rows', () => {
+      const w = whatToDo(hurtGame());
+      expect(w.crisis).toBeGreaterThanOrEqual(2);
+      expect(w.rows.length).toBeLessThanOrEqual(CRISIS_ROWS);
+      const lead = w.rows.slice(0, w.crisis);
+      expect(lead.every(r => r.kind === 'alarm' && !!r.act)).toBe(true);
+      expect(lead.map(r => r.tone)).toEqual([...lead.map(r => r.tone)].sort((a, b) => (a === b ? 0 : a === 'bad' ? -1 : 1)));
+    });
+    it('a calm game has no crisis flag', () => { expect(whatToDo(newGame(3)).crisis).toBeUndefined(); });
   });
 });

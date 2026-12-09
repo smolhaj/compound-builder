@@ -29,12 +29,17 @@ interface DrawerState {
   reopen: () => void;
   /** A top-bar popover (menu or overflow chips) is open; milestone cards wait (sim/overlayQueue). */
   popover: boolean;
+  /** The "?" key cheat sheet (ui/hud/KeysSheet.tsx) is up. */
+  keys: boolean;
+  setKeys: (v: boolean) => void;
   setPopover: (v: boolean) => void;
 }
 
 export const useDrawerStore = create<DrawerState>((set, get) => ({
   open: null,
   popover: false,
+  keys: false,
+  setKeys: v => set(st => (st.keys === v ? st : { keys: v })),
   setPopover: v => set(st => (st.popover === v ? st : { popover: v })),
   last: savedLast(),
   pages: {},

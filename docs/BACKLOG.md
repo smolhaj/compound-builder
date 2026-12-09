@@ -41,6 +41,8 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] Folded Family line gets dense in a deep crisis; consider ranking clauses
 - [M] Placement tooltip 'Good ground / Exposed / Shaded' was never seen in a frame (harness hides tooltips)
 - [S] Defense headline score does not move with gun fouling; decide whether it should
+- [M] Per-person quick task menu (haul, build here, rest, guard) does not exist; People rows only open the full panel (quick-UI pass)
+- [S] Remember last choices (shop tab, order quantities, Quick-buy kit) per device; only the last drawer is remembered today
 
 - [S] `gameStore.daily()` logs "Could not service the generator: ..." whenever any roster op returns a refusal (seen reading the quick task menu code); the line should name the real op or not log at all
 - [S] Quick task menu: a click on a person in a Walk/Fly camera and a hover hint ("click to give a task") are not done
@@ -50,6 +52,10 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [M] Combined balance pass (reviewSim and soak on main) after the depth PRs merge: report numbers, no target
 - [S] Armory, kids/pets and animals part 2 gaps are tracked in their draft PRs
 - Terrain hazards: the Hazards overlay tint is computed from the lot field but the drawn ground (parcel grading, county bed) differs slightly, so the amber wash can sit on a graded meadow rather than the steep ground beside it; sample ParcelTerrain heights for the tint. Also no slump scar or fallen rock props are drawn after a hazard (the building goes back to a stage and the log says so). (terrain hazards, 2026-12-09)
+
+- [S] Ice and grid-down prep: the storm gives only one game day to answer the cards; a longer forecast lead (2 days) or answering during the first storm day would feel fairer (sim/weatherThreats.ts AHEAD)
+- [M] Ice and grid-down prep: no CO risk from a generator run indoors, and no spoiled-freezer line tied to the fuel answer; both would deepen the choices
+- [M] Fire aftermath: permanent relocation (sell the burned land, buy another lot) is not built; "rent in town" stands in. Needs an owner call on a land-sale mechanic (seen in `docs/depth/fire_aftermath.md`). Also: flood, quake and ice aftermath chains are not done.
 
 ## Performance
 - [M] step() structure-clones the whole state on every quarter-hour sub-step; measure with simBench and cut it (speed 3 and 4)

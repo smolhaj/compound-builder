@@ -9,7 +9,7 @@ import { useDrawerStore } from '../../store/drawerStore';
 import { useGameStore } from '../../store/gameStore';
 import { useWorldStore } from '../../store/worldStore';
 import { boardCache, type BoardItem } from '../../sim/compoundBoard';
-import { barChips, topChips, type ChipAct, type ChipModel, type ChipTone } from '../../sim/vitals';
+import { CHIP_HINT, barChips, topChips, type ChipAct, type ChipModel, type ChipTone } from '../../sim/vitals';
 import { BAR, DESIGN_WIDTHS, CHIP_ORDER, topBarPlan, worstTone, type ChipId, type ChipWidth } from '../../sim/topBarPlan';
 import { calendarOf, dayIndex, hourOf, type Speed } from '../../sim/state';
 import { orderCost, prices } from '../../sim/economy';
@@ -25,7 +25,7 @@ import { useSpendGuard } from './useSpendGuard';
 import { SaveMenu } from '../SaveMenu';
 import { clock, dateLabel, seasonOfDoy } from './dateText';
 
-const SPEEDS: Array<[Speed, string, string]> = [[0, '❚❚', 'Pause'], [1, '1×', 'Normal speed'], [2, '2×', 'Twice as fast'], [3, '3×', 'Three times as fast'], [4, '4×', 'Four times as fast']];
+const SPEEDS: Array<[Speed, string, string]> = [[0, '❚❚', 'Pause (Space)'], [1, '1×', 'Normal speed (Space plays)'], [2, '2×', 'Twice as fast'], [3, '3×', 'Three times as fast'], [4, '4×', 'Four times as fast']];
 
 /** A mouse click must not leave focus on a top-bar button: Space (pause / play) is ignored while a button has focus, so click 1x then Space would do nothing. Tab still focuses. */
 const noFocus = (e: { preventDefault: () => void }) => e.preventDefault();
@@ -48,6 +48,7 @@ function ChipCard({ c, run }: { c: ChipModel; run: (a: ChipAct) => void }) {
     </div>
     {c.lines.map((l, i) => <div key={i} style={{ color: i === 0 ? tv.color('text') : tv.color('dim') }}>{l}</div>)}
     {c.id !== 'defense' && c.items && c.items.length > 0 && <ItemList items={c.items.slice(0, 5)} run={run} />}
+    <div data-testid="chip-hint" style={{ color: tv.color('dim'), fontSize: tv.font('fine'), lineHeight: 1.35, borderTop: `1px solid ${T.color.line}`, paddingTop: 6 }}>{CHIP_HINT[c.id]}</div>
     {c.fix && <button type="button" onClick={() => run(c.fix!.act)} style={{ ...btnBase, height: T.size.control.md, background: tv.color('accent'), color: tv.color('onAccent'), alignSelf: 'flex-start', padding: '0 12px' }}>{c.fix.label}</button>}
   </>;
 }
