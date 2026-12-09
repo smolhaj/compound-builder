@@ -13,7 +13,7 @@ const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const port = Number(opt('--port', 5994)), q = opt('--q', 'medium'), outDir = resolve(opt('--out', '/tmp/claude-0/roomsage'));
 const W = Number(opt('--w', 1280)), H = Number(opt('--h', 800));
-const parts = (opt('--only', 'kits,age')).split(',');
+const parts = (opt('--only', 'kits,mix,pair,age')).split(',');
 mkdirSync(outDir, { recursive: true });
 const vite = spawn('node', ['node_modules/vite/bin/vite.js', '--config', 'scripts/vite.shots.config.ts', '--port', String(port), '--strictPort'], { stdio: ['ignore', 'pipe', 'inherit'] });
 await new Promise((ok, fail) => { vite.stdout.on('data', d => { if (/localhost:\d+/.test(String(d).replace(/\x1b\[[0-9;]*m/g, ''))) ok(); }); vite.on('exit', c => fail(new Error('vite ' + c))); });
@@ -42,6 +42,9 @@ try {
     list.push(s('n2', 'farmhouse', 4, 4), s('o2', 'farmhouse', 10, 4, { finishedAt: 50 }));
     list.push(s('n3', 'barn', -8, 11), s('o3', 'barn', -1, 11, { finishedAt: 50 }));
     list.push(s('m1', 'guest_house', 6, 11, { finishedAt: 1200 }));
+    // two kits in one house, so each is told from the next; and one cottage that is aged between two frames
+    list.push(s('mx0', 'lodge', 12, -14, { furnish: ['kitchen', 'bunks'] }), s('mx1', 'lodge', 18, -14, { furnish: ['clinic', 'school'] }), s('mx2', 'lodge', 12, -7, { furnish: ['shop', 'armory'] }));
+    list.push(s('pr', 'cottage', -8, 20));
     g.structures = list;
     g.disaster.kind = null; g.disaster.phase = 'peace'; g.clock.speed = 0;
     G.setState({ game: g });
@@ -77,6 +80,27 @@ try {
     await shot('kit-clinic-xray', { hour: 12, view: 'xray', x: -6, z: -7, r: 4.2, pitch: 0.9, yaw: 0.3 });
     await shot('kit-school-night-cutaway', { hour: 21.5, view: 'cutaway', x: 6, z: -7, r: 4.2, pitch: 0.9, yaw: 0.3 });
     await shot('kit-bunks-night-cutaway', { hour: 21.5, view: 'cutaway', x: 0, z: -14, r: 4.2, pitch: 0.9, yaw: 0.3 });
+  }
+  if (parts.includes('mix')) {
+    for (const [id, x, z] of [['kitchen-bunks', 12, -14], ['clinic-school', 18, -14], ['shop-armory', 12, -7]]) {
+      await shot(`mix-${id}-cutaway-high`, { hour: 12, view: 'cutaway', x, z, r: 4.2, pitch: 1.0, yaw: 0.2 });
+      await shot(`mix-${id}-cutaway-low`, { hour: 12, view: 'cutaway', x, z, r: 2.8, pitch: 0.5, yaw: 0.5 });
+    }
+    await shot('mix-kitchen-bunks-night', { hour: 21.5, view: 'cutaway', x: 12, z: -14, r: 4.2, pitch: 0.9, yaw: 0.3 });
+  }
+  if (parts.includes('pair')) {
+    const setBuilt = f => page.evaluate(f => { const G = window.__cb.game, g = structuredClone(G.getState().game); g.structures.find(x => x.id === 'pr').finishedAt = f; G.setState({ game: g }); }, f);
+    const view = { x: -8, z: 20, r: 6, pitch: 0.2, yaw: 0.35 };
+    await setBuilt(3700);
+    await shot('pair-before-new-eye', { hour: 12, ...view });
+    await shot('pair-before-new-roof', { hour: 12, x: -8, z: 20, r: 3.4, pitch: 0.75, yaw: 0.3, ty: 0.4 });
+    await shot('pair-before-new-porch', { hour: 12, x: -8, z: 21, r: 2.4, pitch: 0.12, yaw: 0.15, ty: 0.3 });
+    await setBuilt(50);
+    await shot('pair-after-ten-years-eye', { hour: 12, ...view });
+    await shot('pair-after-ten-years-roof', { hour: 12, x: -8, z: 20, r: 3.4, pitch: 0.75, yaw: 0.3, ty: 0.4 });
+    await shot('pair-after-ten-years-porch', { hour: 12, x: -8, z: 21, r: 2.4, pitch: 0.12, yaw: 0.15, ty: 0.3 });
+    await shot('pair-after-ten-years-night', { hour: 21.5, ...view });
+    await setBuilt(3700);
   }
   if (parts.includes('age')) {
     await shot('age-day-cottages-close', { hour: 12, x: -5.5, z: 4, r: 5.5, pitch: 0.18, yaw: 0.2 });
