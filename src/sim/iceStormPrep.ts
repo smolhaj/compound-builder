@@ -180,7 +180,7 @@ export function iceCards(s: GameState, kind: Card['kind']): Card[] {
   }
   if (powerSummary(s).genKw > 0 && open('gen')) {
     const e = fuelCans(s, w, ICE.essentialsKwh), a = fuelCans(s, w, houseKwh(s));
-    out.push({ id: id('gen'), kind, title: 'Fuel for the generator', body: `You have ${s.stock.fuel} cans (${gal(s.stock.fuel)} gal). The essentials (freezer, refrigerator, well pump, lights, radio) draw about ${ICE.essentialsKwh} kWh a day; the whole place about ${houseKwh(s)}. At the game's burn of ${FUEL_L_PER_KWH} L a kWh that is ${e} more can${e === 1 ? '' : 's'} for the essentials and ${a} for everything over ${w.days} days.`, choices: [
+    out.push({ id: id('gen'), kind, title: 'Fuel for the generator', body: `You have ${s.stock.fuel} cans (${gal(s.stock.fuel)} gal). The essentials (freezer, refrigerator, well pump, lights, radio) draw about ${ICE.essentialsKwh} kWh a day; the whole place about ${houseKwh(s)}. At about 8 kWh a gallon that is ${e} more can${e === 1 ? '' : 's'} for the essentials and ${a} for everything over ${w.days} days.`, choices: [
       { id: 'essentials', label: `Fuel for the essentials: ${e} can${e === 1 ? '' : 's'}`, usd: e * ICE.fuelUsd },
       { id: 'house', label: `Fuel for the whole place: ${a} can${a === 1 ? '' : 's'}`, usd: a * ICE.fuelUsd },
       { id: 'skip', label: 'Run it on what is in the cans' }] });
