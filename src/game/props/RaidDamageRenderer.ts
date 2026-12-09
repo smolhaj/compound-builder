@@ -175,7 +175,8 @@ export function damagePieces(d: Pick<RaidDamage, 'kind' | 'id'> & Partial<Pick<R
     out.push(part(new THREE.CylinderGeometry(0.22, 0.26, 0.008, 9), char[0], 0, 0.005, 0));
     for (let i = 0; i < 3; i++) out.push(part(box(0.22 + r() * 0.1, 0.03, 0.03), char[i % 3], (r() - 0.5) * 0.25, 0.02 + i * 0.02, (r() - 0.5) * 0.25, (r() - 0.5) * 0.3, r() * Math.PI, 0));
   } else {
-    return burnPieces(d.id, r);
+    // (a burned-down house, not a heap: the wreck is drawn 1.8x so its stubs and chimney read from the air and at the edge of the yard)
+    return burnPieces(d.id, r).map(g => g.scale(1.8, 1.8, 1.8));
   }
   return out;
 }
@@ -217,7 +218,7 @@ export class RaidDamageRenderer {
   private _liveKey = '';
   private _items: readonly RaidDamage[] | undefined;
   private _glass: readonly GlassHome[] = [];
-  private readonly _mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0.05 });
+  private readonly _mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0.05, emissive: 0x16110d })   // (a faint charcoal glow of its own: at night the moon left every stub a flat black cut-out);
   private readonly _scene: THREE.Scene;
   private readonly _ground: Ground;
   private readonly _heading: (d: RaidDamage) => number;

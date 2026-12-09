@@ -71,6 +71,7 @@ import { layCloseRing } from '../sim/closeRing';
 import { compoundRegion, layFortress, planFortress, type FortressOptions } from '../sim/fortress';
 import type { RingShape } from '../sim/ringShape';
 import { fitProblem, orderFit, plant, repairPump, replaceFried } from '../sim/utilities';
+import { serviceGenerator } from '../sim/powerCare';
 
 /** Reconnection fee to get back on the grid after leaving it. */
 const GRID_RECONNECT = 250;
@@ -301,6 +302,8 @@ export interface GameStore {
   /** Order the next tier of a hardening upgrade for one bunker room, or (all) for every room of the bunker up to that tier. */
   harden: (buildingId: string, upgrade: HardenId, all?: boolean) => string | null;
   repairPump: (id: string) => boolean;
+  /** Service the generator (oil, filter, plug); null = done, else why not. */
+  serviceGenerator: () => string | null;
   /** Hire a crew for a building, or send one home. */
   /** Hire a crew on a building or a perimeter run; `count` crews side by side on a run. */
   hire: (buildingId: string, count?: number) => string | null;
@@ -834,6 +837,14 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     if (ok) set({ game: g });
     return ok;
   },
+  serviceGenerator: () => {
+    if (locked()) return 'Not now.';
+    const g = structuredClone(get().game);
+    const why = serviceGenerator(g);
+    if (why) log(g, `Could not service the generator: ${why}`);
+    set({ game: g });
+    return why;
+  },
   toggleMark: (t, haulDist) => {
     if (locked()) return;
     const g = structuredClone(get().game);
@@ -859,7 +870,8 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     if (locked()) return LOCKED_WHY;
     const g = structuredClone(get().game);
     const why = setFocus(g, id);
-    if (!why) set({ game: g });
+    if (why) log(g, `Could not service the generator: ${why}`);
+    set({ game: g });
     return why;
   },
   markTrees: (trees) => {
@@ -984,7 +996,8 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     if (locked()) return LOCKED_WHY;
     const g = structuredClone(get().game);
     const why = hireSeasonHelp(g);
-    if (!why) set({ game: g });
+    if (why) log(g, `Could not service the generator: ${why}`);
+    set({ game: g });
     return why;
   },
   buyFreight: () => { if (locked()) return LOCKED_WHY; const g = structuredClone(get().game); const why = buyFreight(g); if (!why) set({ game: g }); return why; },
@@ -1062,7 +1075,8 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     if (locked()) return LOCKED_WHY;
     const g = structuredClone(get().game);
     const why = replaceFried(g, id);
-    if (!why) set({ game: g });
+    if (why) log(g, `Could not service the generator: ${why}`);
+    set({ game: g });
     return why;
   },
   dismissCard: () => {
@@ -1110,7 +1124,8 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     if (locked()) return LOCKED_WHY;
     const g = structuredClone(get().game);
     const why = askRansom(g, pid);
-    if (!why) set({ game: g });
+    if (why) log(g, `Could not service the generator: ${why}`);
+    set({ game: g });
     return why;
   },
   giveUp: (pid) => {
@@ -1169,7 +1184,8 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
   daily: (op) => {
     const g = structuredClone(get().game);
     const why = op(g);
-    if (!why) set({ game: g });
+    if (why) log(g, `Could not service the generator: ${why}`);
+    set({ game: g });
     return why;
   },
   fxChoice: (choice) => {
