@@ -301,7 +301,8 @@ export function waterClips(world: HomesteadWorld, g: GameState): Array<{ what: s
   const moats = g.perimeter.filter(r => r.kind === 'moat' && r.pts.length > 1);
   const ends: Array<[number, number, string]> = [];
   for (const r of moats) {
-    let arc = 0, bad = new Set<string>();
+    let arc = 0;
+    const bad = new Set<string>();
     const gates = r.gates ?? [];
     for (let i = 0; i + 1 < r.pts.length; i++) {
       const a = r.pts[i], b = r.pts[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(len / 0.25));
