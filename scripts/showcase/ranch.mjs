@@ -122,7 +122,9 @@ async function runSize() {
   const season = { spring: 110, summer: 190, autumn: 285, winter: 20 };
   /** Set the season, the hour and the view; let the world's loops run a while at that hour so people and animals are where the day puts them. */
   const scene = async (sn, hour, view = 'full', run = 120) => {
-    await page.evaluate(([sn, d, hour, view]) => { const st = window.__cb.store.getState(); st.setSeasonMode(sn); st.setDayOfYear(d); st.setTimeOfDay(hour); st.setBuildingView(view); st.setWeatherMode(sn === 'winter' ? 'clear' : 'clear'); window.__cb.qa.pose = null; }, [sn, season[sn], hour, view]);
+    await page.evaluate(([sn, d, hour, view]) => { const st = window.__cb.store.getState(); st.setSeasonMode(sn); st.setDayOfYear(d); st.setTimeOfDay(hour); st.setBuildingView(view); st.setWeatherMode('clear'); window.__cb.qa.pose = null;
+      // night: lamps on in every building that has windows and the fire pit lit (the atmosphere's own QA hooks; the sim's awake-at-home and power rules would otherwise decide, and the QA clock is mid-morning)
+      const night = hour >= 19.5 || hour < 5, qa = window.__cb.world.atmos.qa; qa.lamp = night ? 'electric' : undefined; qa.fire = night ? 0.9 : undefined; }, [sn, season[sn], hour, view]);
     await world(run, hour);
   };
   /** Camera: an orbit about a point given in offsets from the camp. */
@@ -167,8 +169,12 @@ async function runSize() {
   await orbit(SC[0], SC[1], 4.5, 0.95, 0.3); await shot('14-spring-cutaway-schoolroom');
   await page.evaluate(() => { window.__cb.store.getState().setBuildingView('full'); });
   await page.evaluate(() => { window.__cb.store.getState().setBuildingView('full'); });
-  await scene('winter', 21.5); await orbit(F[0], F[1], 16, 0.3, 0.4); await shot('15-winter-night-farmhouse');
-  await scene('summer', 22); await orbit(0, -3, 38, 0.5, 0.4); await shot('16-summer-night-aerial');
+  await scene('winter', 21.5, 'full', 200); await orbit(F[0] + 1, F[1] + 1, 9, 0.2, 0.4, 0.3); await shot('15-winter-night-farmhouse');
+  await scene('summer', 22, 'full', 200); await orbit(F[0] + 2, F[1] + 2, 24, 0.42, 0.45, 0.3); await shot('16-summer-night-aerial');
+  // night at the fire pit: a person and a child by the fire, the farmhouse and its porch lit behind
+  const FP = at['Fire pit'];
+  await stand(false, FP[0] + 1.2, FP[1] + 0.8, 0); await stand(true, FP[0] - 1.0, FP[1] + 0.9, 0);
+  await eye(FP[0], FP[1], 4.5, Math.PI / 2 + 0.2, 0.3); await shot('18-summer-night-eye-firepit');
   const rep = await page.evaluate(() => { const w = window.__cb.world; return { animals: w.livestock.animals().map(a => `${a.kind}@${a.x.toFixed(1)},${a.z.toFixed(1)}${a.inside ? 'i' : ''}`) }; });
   writeFileSync(`${outDir}/report-${tag}.json`, JSON.stringify({ build: report, frames, ...rep, state }, null, 1));
   await page.close();
