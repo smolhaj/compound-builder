@@ -25,6 +25,7 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [M] Raid cutscene: cleanup, questioning, hostage, white-flag and parley scenes were never rendered or checked
 - [S] Raid wide shots: raiders are tiny; one night render showed a strong orange band at 11 PM (possible sky/hour mismatch)
 - [S] Siting gallery: a few 'ok' ghost frames still read red (mislabeled spots)
+- [M] Furnishing sets and room kits only go against free wall runs, so a full home (farmhouse, cabin, cottage, stone house) takes one set or none while the card's area estimate says there is floor; add a second packing pass (corners, a compact variant of each kit, or free-standing in the room's middle) (docs/buildkit/room-kits.md; seen in the kit-by-home table)
 - [S] Lots: person too small in harness eye frames (plateau and canyon walls: embankment look reduced by the 2026-12-08 sheer-face pass, see DECISIONS)
 - [S] Lots QA: the eye frames of ridge, island and some hillside lots land with the crest or a grass hump in the lens and the person out of view (scripts/sitingShots.mjs eyeAt; seen in the 2026-12-08 28-scene sweep); pick the eye spot by line of sight to the person, as the crossing frame now does
 - [S] Lots QA: the siting aerials crop out the landform for mesa, saddle and ridge (the camera hugs the compound); use scripts/lotShots.mjs wide frames for landform checks, or add a wide frame to sitingShots
