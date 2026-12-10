@@ -12,7 +12,7 @@ import { parcelFor, roadPlanFor } from '../../sim/roadState';
 import { pickCamp } from '../parcel/campSpot';
 import { accessFromPlan, distToLine } from '../region/access';
 import { ownsAt } from '../../sim/land';
-import { KIT, snapCenter, type SiteQuery } from '../buildkit/kit';
+import { KIT, footprint, snapCenter, type SiteQuery } from '../buildkit/kit';
 import { siteProblem } from '../buildkit/underground';
 import { planStructure, planProblem } from '../../sim/construction';
 import { stampHighGround } from '../../sim/towers';
@@ -20,9 +20,9 @@ import { applyForPermit } from '../../sim/paperwork';
 import { layFortress, planFortress, type FortressOptions } from '../../sim/fortress';
 import { cutRoadGates } from '../../sim/roadGate';
 import { addRazor } from '../../sim/razor';
-import { planRun, type PerimeterKind, type Pt } from '../../sim/perimeter';
+import { PERIMETER, planRun, type PerimeterKind, type Pt } from '../../sim/perimeter';
 import { routeProblem } from '../../sim/terrainFx';
-import { runMountainShowcase, type ShowcaseIO, type ShowcaseReport } from '../../sim/showcase';
+import { runMountainShowcase, segHitsRect, solidSegments, type ShowcaseIO, type ShowcaseReport } from '../../sim/showcase';
 
 installFakeDom();
 
@@ -46,7 +46,7 @@ function buildOut(g0: GameState, rings: number, late: boolean): { g: GameState; 
     height: (x, z) => parcel.natural(x, z).h, owned: (x, z) => ownsAt(g, x, z), water: (x, z) => parcel.isCreek(x, z),
     blocked: (x, z) => Math.hypot(x - camp.x, z - camp.z) < 1.1 || distToLine(access.driveQ, x, z) < 0.375 || Math.hypot(x - access.yard.x, z - access.yard.z) < 0.9,
   };
-  const geo = { creekZ: (x: number) => parcel.creek.zAt(x), creekHalf: parcel.creek.halfWidth, roadGate: [access.gate.x, access.gate.z] as Pt, drive: access.drive, center: [camp.x, camp.z] as Pt, ground: (x: number, z: number) => parcel.natural(x, z).h };
+  const geo = { creekZ: (x: number) => parcel.creek.zAt(x), creekHalf: parcel.creek.halfWidth, wet: (x: number, z: number) => parcel.isCreek(x, z), roadGate: [access.gate.x, access.gate.z] as Pt, drive: access.drive, center: [camp.x, camp.z] as Pt, ground: (x: number, z: number) => parcel.natural(x, z).h };
   const io: ShowcaseIO = {
     game: () => g, ground: (x, z) => parcel.natural(x, z).h, camp: [camp.x, camp.z], fall: parcel.lot?.fall ?? 0,
     findSpot: (kind, x, z, rot, maxR) => {
@@ -70,7 +70,21 @@ function buildOut(g0: GameState, rings: number, late: boolean): { g: GameState; 
   let report: ShowcaseReport | null = null;
   try { report = runMountainShowcase(io, { rings, wall: 'stone' }); } catch { report = null; io.finishAll(); }
   if (late) { 
-    for (const [k, dx, dz] of LATE_KINDS) { const sp = io.findSpot(k, camp.x + dx, camp.z + dz, 0, 10); const ok = sp ? io.stake(k, sp[0], sp[1], 0) : null; void ok; }
+    // (not across a wall that is already standing: the clip audit fails a wall through a building)
+    const acrossWall = (k: string, x: number, z: number) => { const r = footprint(KIT[k], x, z, 0); return g.perimeter.some(w => PERIMETER[w.kind].blocks.people >= 0.5 && !PERIMETER[w.kind].walkway && !PERIMETER[w.kind].wallTop && solidSegments(w).some(([a, b]) => segHitsRect(a, b, r, 0))); };
+    const nearest = (k: string, dx: number, dz: number): Pt | null => {
+      const first = io.findSpot(k, camp.x + dx, camp.z + dz, 0, 10);
+      if (!first || !acrossWall(k, first[0], first[1])) return first;
+      for (let r = 1; r <= 12; r++) for (let i = 0, n = r * 6; i < n; i++) {
+        const a = (i / n) * Math.PI * 2, c = io.findSpot(k, camp.x + dx + Math.cos(a) * r, camp.z + dz + Math.sin(a) * r, 0, 0.5);
+        if (c && !acrossWall(k, c[0], c[1])) return c;
+      }
+      return null;
+    };
+    for (const [k, dx, dz] of LATE_KINDS) {
+      const sp = nearest(k, dx, dz);
+      const ok = sp ? io.stake(k, sp[0], sp[1], 0) : null; void ok;
+    }
     io.finishAll();
   }
   return { g, drive: access.drive, camp: [camp.x, camp.z], report };

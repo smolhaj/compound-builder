@@ -2,6 +2,7 @@ import { escOnPointerRelease, escTopOf } from '../ui/hud/escStack';
 import { escSnapshot } from '../ui/hud/drawerHooks';
 import { moatStates } from '../sim/waterWorks';
 import { looksKey } from '../sim/finishes';
+import { ageTier } from '../sim/buildingAge';
 import { domesOf } from '../sim/dome/standing';
 import { shelterUnderDome } from '../sim/dome/shelter';
 import { DomeScars } from './props/DomeScars';
@@ -332,7 +333,7 @@ export function GameCanvas() {
     const rebuildBoundary = () => boundary.build([world.home, ...ownedRects(useGameStore.getState().game)]);
     const showBoundary = () => { boundary.visible = useWorldStore.getState().showBoundary || !!useGameStore.getState().tool?.startsWith('fence:'); };
     rebuildBoundary(); showBoundary();
-    useWorldStore.getState().setSiteGeo({ creekZ: x => world.parcel.creek.zAt(x), creekHalf: world.parcel.creek.halfWidth, roadGate: [world.access.gate.x, world.access.gate.z], drive: world.access.drive.map(p => [p[0], p[1]] as [number, number]), center: [world.camp.x, world.camp.z], ground: (x, z) => world.parcel.natural(x, z).h });
+    useWorldStore.getState().setSiteGeo({ creekZ: x => world.parcel.creek.zAt(x), creekHalf: world.parcel.creek.halfWidth, wet: (x, z) => world.parcel.isCreek(x, z), roadGate: [world.access.gate.x, world.access.gate.z], drive: world.access.drive.map(p => [p[0], p[1]] as [number, number]), center: [world.camp.x, world.camp.z], ground: (x, z) => world.parcel.natural(x, z).h });
     useWorldStore.getState().setSiteQuery({
       height: (x, z) => world.parcel.natural(x, z).h,
       owned: (x, z) => ownsAt(useGameStore.getState().game, x, z),
@@ -670,7 +671,7 @@ export function GameCanvas() {
       world.syncPerimeter(withDamageGaps(liveBreach.apply(game.perimeter), game.raidDamage), game.clock.t, { lit: fenceLive(game) && !blackoutNow(game), sensors: (game.stock.ground_sensor ?? 0) > 0, gateKit: { sally: hasSallyGate(game), intercom: hasIntercom(game), motor: hasGateMotor(game), signs: responseActive(game) }, moats: Object.fromEntries(moatStates(game).map(m => [m.run.id, { level: m.level, frozen: m.frozen }])) });
       const svKey = `${game.structures.filter(x => x.stage >= 5).length}|${game.perimeter.filter(r => r.finishedAt !== null).length}|${game.utilities.fittings.filter(f => f.finishedAt !== null).length}|${goodsKey(houseGoods(game))}`;
       if (svKey !== servicesKey) { servicesKey = svKey; world.syncServices(game); }
-      const lkKey = game.structures.map(x => x.finish || x.furnish ? x.id + looksKey(x) + (x.stage >= 5 ? '!' : '') : '').join('|');
+      const lkKey = game.structures.map(x => { const ag = x.stage >= 5 ? ageTier(game, x) : 0; return x.finish || x.furnish || ag ? x.id + looksKey({ ...x, age: ag }) + (x.stage >= 5 ? '!' : '') : ''; }).join('|');
       if (lkKey !== looksSeen) { looksSeen = lkKey; world.syncLooks(game); }
       sight.update(6);
       const speedK = game.clock.speed === 0 ? 0 : 60 / SECONDS_PER_DAY[game.clock.speed];
