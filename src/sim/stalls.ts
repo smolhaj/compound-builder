@@ -108,7 +108,7 @@ export const STUCK_DAYS_SHOWN = 60;
 /** A repair (`f:` key) on a building that came with the land: the player never created that project. */
 /** "5 days", or "over 60 days" once the count is capped. */
 export const stuckDaysText = (days: number): string => (days >= STUCK_DAYS_SHOWN ? `over ${STUCK_DAYS_SHOWN} days` : pluralize(days, 'day'));
-const cameWithLand = (s: GameState, w: Waiter): boolean => w.key.startsWith('f:') && !!w.at && !!s.structures.find(x => x.id === w.at)?.pre;
+export const cameWithLand = (s: GameState, w: Waiter): boolean => w.key.startsWith('f:') && !!w.at && !!s.structures.find(x => x.id === w.at)?.pre;
 
 /**
  * The first weeks are calm: a project that has waited less than this many days with NOTHING on order for it is "waiting on you to order",
