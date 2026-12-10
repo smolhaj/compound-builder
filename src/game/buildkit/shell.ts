@@ -19,10 +19,12 @@ import { roomCell, SNOW_MESH, WINTER } from './buildingDetail';
 import { kitMaterial, type KitMaterialId } from './materials';
 import { piece, wallRun, type Collider, type Opening, type Place, type Sink } from './interior';
 import { rng } from './clutter';
+import { addAgeDecals, addRoofDecals, addStepDirt } from './ageDecals';
 import type { Finish } from '../../sim/finishes';
 import { WALL_MAT, ROOF_MAT } from './finishMaterials';
 import type { FurnishSet } from '../../sim/furnishSetDefs';
-import { dressSets } from './furnishDress';
+import { doorClearance, dressSets } from './furnishDress';
+import { CLIP } from './clip';
 import { compactGeometry, sameGeometry } from '../../engine/world/geometry/compactGeometry';
 
 /** Build-order layers: each is drawn (and grown) separately as construction proceeds. */
@@ -124,6 +126,8 @@ export interface BuildOpts {
   finish?: Finish;
   /** Furnishing sets in this home (sim/furnishSets.ts): packed against free walls after the house's own furniture (buildkit/furnishDress.ts). */
   furnish?: readonly FurnishSet[];
+  /** Age tier of the building (sim/buildingAge.ts): 1 lived-in (trim just beginning to sag), 2 worn (sagging fascia and porch beam, a few patched roof sheets). Absent: new. */
+  age?: 1 | 2;
   /** How lived-in the home is (buildkit/cozy.ts): from how long the family has been there and what they own. Absent = the plain furnishing. */
   cozy?: import('./cozy').Cozy;
   /** The evenings' goods on and by the family's table (sim/evenings.ts `houseGoods`): 1 in good shape, 2 worn thin. Only the main home gets them. */
@@ -162,6 +166,8 @@ function readSickSlot(g: THREE.BufferGeometry, ox: number, oz: number): SickSlot
 
 export class Parts {
   layer: BuildLayer = 'stakes';
+  /** The age tier of the building being drawn (0 new, 1 lived-in, 2 worn): detailTrim sags its trim by it. */
+  age: 0 | 1 | 2 = ACTIVE.age;
   /** Shift applied to everything added (and to colliders): a shell set off-center in its footprint. */
   ox = 0; oz = 0;
   /** The shell's floor height and porch depth, and the z of its front wall (set by buildGabled): where a lit window's light falls. */
@@ -215,7 +221,7 @@ export class Parts {
       const mat = kitMaterial(m);
       compactGeometry(g, mat);
       const mesh = new THREE.Mesh(shareable(mat) ? sameGeometry(g, seenFor(seenByLayer, layer)) : g, mat);
-      mesh.castShadow = m !== 'glass' && m !== 'polycarb' && m !== 'arcology' && m !== 'dome_glass' && m !== 'dome_polycarb' && m !== 'snow' && m !== 'glow' && !m.endsWith('_glow') && m !== 'string' && m !== 'wire_mesh' && m !== 'oil_stain' && !(layer === 'foundation' && m === 'earth');
+      mesh.castShadow = m !== 'glass' && m !== 'polycarb' && m !== 'arcology' && m !== 'dome_glass' && m !== 'dome_polycarb' && m !== 'snow' && m !== 'glow' && !m.endsWith('_glow') && m !== 'string' && m !== 'wire_mesh' && m !== 'oil_stain' && m !== 'age_wear' && !(layer === 'foundation' && m === 'earth');
       mesh.receiveShadow = true;
       mesh.name = `bldg_${layer}_${m}`;
       mesh.userData = { layer, mat: m, vertexCount: g.getAttribute('position').count };
@@ -448,7 +454,8 @@ export function layerFractions(stage: number, f: number, supplied: boolean): Rec
   r.walls = stage === 4 ? Math.min(1, k / 0.7) : 0;
   r.openings = stage === 4 ? Math.max(0, (k - 0.6) / 0.4) : 0;
   r.chimney = stage === 4 ? Math.min(1, k / 0.8) : 0;
-  r.scaffold = stage >= 2 && stage <= 4 && !(stage === 4 && k > 0.9) ? 1 : 0;
+  // the tube scaffold stands while the walls and rafters go up and comes down when the roofing starts (the ladder stays: buildkit/siteDress.ts)
+  r.scaffold = stage === 2 || (stage === 3 && k < 0.35) ? 1 : 0;
   // moving in: the loft floor goes down with the finish work, the furniture comes last
   r.loft = stage === 4 ? Math.max(0, (k - 0.5) / 0.5) : 0;
   r.interior = stage === 4 ? Math.max(0, (k - 0.75) / 0.25) : 0;
@@ -470,7 +477,9 @@ export function showStage(group: THREE.Group, stage: number, f: number, supplied
     if (!m.isMesh) continue;            // lights etc. are managed by the world
     const layer = m.userData.layer as BuildLayer;
     const k = stage >= 5 ? (keep.includes(layer) ? 1 : fr[layer]) : fr[stageAs[layer] ?? layer];
-    m.visible = k > 0.001 && (m.name !== SNOW_MESH || WINTER.on);
+    // (the chimney's cap and crown go on last: drawn with the first share of the layer they floated in the air over a half-built stack)
+    const crown = layer === 'chimney' && (m.material as THREE.Material).name === 'kit_chimney_cap' && stage < 5;
+    m.visible = k > (crown ? 0.999 : 0.001) && (m.name !== SNOW_MESH || WINTER.on);
     const n = m.userData.vertexCount as number;
     // whole triangles only, so partial layers end on a finished piece edge
     m.geometry.setDrawRange(0, k >= 0.999 ? Infinity : Math.floor((n * k) / 3) * 3);
@@ -553,7 +562,7 @@ export interface GabledResult {
 }
 
 /** The finish and sets of the building being built right now (set by buildLayers around the builder, so a builder needs no plumbing). */
-export const ACTIVE: { finish: Finish | null; furnish: readonly FurnishSet[] | null } = { finish: null, furnish: null };
+export const ACTIVE: { finish: Finish | null; furnish: readonly FurnishSet[] | null; age: 0 | 1 | 2 } = { finish: null, furnish: null, age: 0 };
 
 /** A spec with a finish put on it: the cladding and the roof swapped, the corners to suit (log ends only on logs, none on stone and render). */
 export function applyFinish(s: GabledSpec, f: Finish | null): GabledSpec {
@@ -663,7 +672,15 @@ export function buildGabled(s0: GabledSpec, furnish?: (c: FurnishCtx) => void, p
   }
   if (s.porch > 0) {
     for (const sx of [-1, 1]) parts.add('frame', box(0.03, yE - 0.01 - y0, 0.03, sx * (hw - 0.03), y0, pz1 - 0.03));
-    parts.add('frame', box(W, 0.035, 0.03, 0, yE - 0.03, pz1 - 0.03));
+    // (an old porch beam has sagged a little between its posts)
+    if (parts.age > 0) {
+      const n = 8, amp = parts.age >= 2 ? 0.008 : 0.003;
+      for (let k = 0; k < n; k++) {
+        const u = (k + 0.5) / n * 2 - 1, u1 = (k + 1) / n * 2 - 1, u0 = k / n * 2 - 1;
+        const g = new THREE.BoxGeometry(W / n + 0.002, 0.035, 0.03).rotateZ(Math.atan2(-amp * ((1 - u1 * u1) - (1 - u0 * u0)), W / n)).translate(u * W / 2, yE - 0.03 + 0.0175 - amp * (1 - u * u), pz1 - 0.03);
+        parts.add('frame', g);
+      }
+    } else parts.add('frame', box(W, 0.035, 0.03, 0, yE - 0.03, pz1 - 0.03));
   }
 
   // ── Rafters + ridge beam ──
@@ -694,6 +711,7 @@ export function buildGabled(s0: GabledSpec, furnish?: (c: FurnishCtx) => void, p
       parts.add(s.roof, g);
     }
   }
+  if (parts.age >= 2) addRoofDecals(parts, s, { yE, pitch, slopeLen, z0, z1, roofT });
   parts.add('chimney_cap', box(0.035, 0.02, z1 - z0, 0, yE + s.rise + 0.012, (z0 + z1) / 2));
   if (s.ceiling) {
     const cLen = Math.hypot(hw - T, s.rise * (hw - T) / hw);
@@ -736,6 +754,7 @@ export function buildGabled(s0: GabledSpec, furnish?: (c: FurnishCtx) => void, p
   parts.layer = 'walls';
   parts.collide(...shell('walls'));
   shell('cutwalls', CUT_H);
+  if (parts.age > 0) { addAgeDecals(parts, s, { hw, hd, y0, yE }, parts.age as 1 | 2); addStepDirt(parts, s, { hd }, parts.age as 1 | 2); }
   const gw = s.gableWindow;
   const gpoly = gw ? gableWindowPoly(hw, s.rise, T, gw) : null;
   const hole = (on?: boolean) => (gpoly && on ? gpoly : undefined);
@@ -855,7 +874,7 @@ export function buildGabled(s0: GabledSpec, furnish?: (c: FurnishCtx) => void, p
       parts, spec: s, hw, hd, y0, yE,
       left: -hw + T, right: hw - T, front: hd - T, back: -hd + T,
       rnd: parts.rnd,
-      C: (p, fn, prob = 0.75) => { if (parts.rnd() < prob) piece(parts.sink, (p.y ?? y0) > y0 + CUT_H ? 'decor' : 'interior', { ...p, y: p.y ?? y0 + 0.004 }, fn, false, clear); },
+      C: (p, fn, prob = 0.75) => { if (parts.rnd() < prob) { CLIP.skip = true; try { piece(parts.sink, (p.y ?? y0) > y0 + CUT_H ? 'decor' : 'interior', { ...p, y: p.y ?? y0 + 0.004 }, fn, false, clear); } finally { CLIP.skip = false; } } },
       I: (p, fn, solid = true) => { const c = piece(parts.sink, 'interior', { ...p, y: p.y ?? y0 + 0.004 }, fn, solid, clear); if (c) { parts.collide(c); parts.furniture.push(c); if (AUDIT.on) AUDIT.furniture.push({ kind: 'I', c, spec: s, ox: parts.ox, oz: parts.oz }); } },
       L: (p, fn, solid = false) => { const c = piece(parts.sink, 'loft', { ...p, y: p.y ?? yE }, fn, solid); if (c) { parts.collide(c); if (AUDIT.on) AUDIT.furniture.push({ kind: 'L', c, spec: s, ox: parts.ox, oz: parts.oz }); } },
       partition: (ax, az, bx, bz, openings = [], mat = s.inner ?? 'pine_panel', h = s.wallH) => {
@@ -865,6 +884,11 @@ export function buildGabled(s0: GabledSpec, furnish?: (c: FurnishCtx) => void, p
         wallRun(parts.sink, 'cutwalls', mat, { ax, az, bx, bz, y0, h, t: 0.02, openings, cut: CUT_H });
       },
     };
+    if (CLIP.on) {
+      CLIP.rooms.push({ owner: CLIP.owner, left: ctx.left, right: ctx.right, back: ctx.back, front: ctx.front, y0, y1: yE });
+      for (const [cx, cz, hx, hz] of [[0, -hd + T / 2, hw, T / 2], [0, hd - T / 2, hw, T / 2], [-hw + T / 2, 0, T / 2, hd], [hw - T / 2, 0, T / 2, hd]] as const) CLIP.solids.push({ kind: 'wall', owner: CLIP.owner, item: -1, tag: 'outer', cx, cz, hx, hz, rot: 0, y0, y1: yE, solid: true, layer: 'walls' });
+      for (const z of doorClearance(ctx)) CLIP.solids.push({ kind: 'clear', owner: CLIP.owner, item: -2, tag: 'door', cx: (z.x0 + z.x1) / 2, cz: (z.z0 + z.z1) / 2, hx: (z.x1 - z.x0) / 2, hz: (z.z1 - z.z0) / 2, rot: 0, y0, y1: y0 + 0.3, solid: false, layer: 'interior' });
+    }
     furnish(ctx);
     if (ACTIVE.furnish?.length) dressSets(ctx, ACTIVE.furnish, parts.partLines);
   }

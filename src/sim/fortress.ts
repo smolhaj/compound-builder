@@ -180,7 +180,7 @@ function polygonCandidates(loop: readonly Pt[], region: Region, kind: TowerKind)
 }
 
 /** Sites for `n` towers just inside the wall: corners first, then the middle of the longest sides, spread out and clear of the gate. */
-export function towerSites(s: GameState, kind: TowerKind, n: number, gate: GateSpot | null, taken: ReadonlyArray<{ x: number; z: number }> = [], area: readonly Rect[] | Region = ownedRects(s)): Pt[] {
+export function towerSites(s: GameState, kind: TowerKind, n: number, gate: GateSpot | null, taken: ReadonlyArray<{ x: number; z: number }> = [], area: readonly Rect[] | Region = ownedRects(s), wet?: (x: number, z: number) => boolean): Pt[] {
   const region: Region = 'loops' in area ? area : regionFromRects(area);
   const loops = region.loops.slice().sort((a, b) => b.length - a.length);
   if (!loops.length || n <= 0) return [];
@@ -207,7 +207,9 @@ export function towerSites(s: GameState, kind: TowerKind, n: number, gate: GateS
     }
   }
   const half = TOWERS[kind].cells * CELL / 2;
-  const ok = cand.filter(c => clearOf(s, c.site[0], c.site[1], half)
+  // (no tower stands in the creek: its four corners and middle stay dry)
+  const dry = (x: number, z: number) => !wet || [[0, 0], [-half, -half], [half, -half], [half, half], [-half, half]].every(([dx, dz]) => !wet(x + dx, z + dz));
+  const ok = cand.filter(c => clearOf(s, c.site[0], c.site[1], half) && dry(c.site[0], c.site[1])
     && (!gate || Math.hypot(c.line[0] - gate.x, c.line[1] - gate.z) > GARAGE_W / 2 + 1.0)
     && taken.every(t => Math.abs(t.x - c.site[0]) > half + 0.8 || Math.abs(t.z - c.site[1]) > half + 0.8));
   // farthest-point picks: start far from the gate (the garage already watches it), then keep spreading
@@ -266,7 +268,7 @@ export function planFortress(s: GameState, geo: PropertyGeometry = {}, opts: Par
   }
   if (!garage && gs) { wall.runs.forEach(r => r.gates.forEach(g => { delete g.garage; })); }
 
-  const towers = towerSites(s, options.towerKind, options.towers, gs, garage ? [garage] : [], region).map((p): PlannedStructure => ({ kind: options.towerKind, x: p[0], z: p[1], rot: 0 }));
+  const towers = towerSites(s, options.towerKind, options.towers, gs, garage ? [garage] : [], region, geo.wet).map((p): PlannedStructure => ({ kind: options.towerKind, x: p[0], z: p[1], rot: 0 }));
   if (towers.length < options.towers) notes.push(`${towers.length} of ${options.towers} tower sites found clear of buildings.`);
 
   // the underground passage from the garage to the nearest house (staked or built)

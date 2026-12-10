@@ -4,6 +4,7 @@
  * seats). All use the shared shell (shell.ts) and interior kit
  * (interior.ts); see docs/ROADMAP.md for the catalogue still to come.
  */
+import { clipBegin, clipEnd } from './clip';
 import * as THREE from 'three';
 import { CELL, KIT, type KitPieceDef } from './kit';
 import { footingGeometry, footingKey } from './footing';
@@ -142,11 +143,11 @@ function rootCellar(def: KitPieceDef, seed = 1): THREE.Group {
     }
     I({ x: -0.1, z: back + 0.06 }, a => Furniture.rootBin(a, 'log_end'));
     I({ x: 0.1, z: back + 0.06 }, a => Furniture.rootBin(a, 'paint_red'));
-    I({ x: 0, z: 0.0 }, a => Furniture.crocks(a));
+    I({ x: 0, z: -0.06 }, a => Furniture.crocks(a));
     I({ x: 0, z: -0.1, rot: 0 }, a => Furniture.hangingStrings(a, 2.0, 1.85), false);
     c.C({ x: 0, z: 0.0, y: c.y0 + 0.43 * M }, a => Clutter.candle(a), 0.8);
     // the chest freezer (the sim's freezer is the cellar's, while it has power) and a patch of floor for buckets and sacks
-    I({ x: -0.05, z: 0.16, rot: Math.PI / 2 }, a => Furniture.chestFreezer(a));
+    I({ x: -0.05, z: 0.11, rot: Math.PI / 2 }, a => Furniture.chestFreezer(a));
     I({ x: 0.058, z: 0.2 }, a => foodSlot(a, 0.64 * M, 0.64 * M, 0.85 * M, true, 0, 0.004, 0), false);
     c.C({ x: 0.1, z: 0.3 }, a => Clutter.bucket(a), 0.6);
   }, parts, p => {
@@ -185,10 +186,10 @@ function chickenCoop(def: KitPieceDef, seed = 1): THREE.Group {
     left: [{ kind: 'arch', at: 0.05, w: 0.05, h: 0.06 }],
     corners: 'boards',
   }, (c: FurnishCtx) => {
-    c.I({ x: 0, z: c.back + 0.08 }, a => Furniture.roosts(a, 1.6));
+    c.I({ x: -0.05, z: c.back + 0.08 }, a => Furniture.roosts(a, 1.2));
     c.I({ x: c.right - 0.03, z: -0.02, rot: -Math.PI / 2 }, a => Furniture.nestBoxes(a, 3, 0.25));
-    c.I({ x: -0.07, z: c.back + 0.1, y: c.y0 + 0.004 + 0.5 * M }, a => Furniture.hen(a, 'linen'), false);
-    c.I({ x: 0.07, z: c.back + 0.13, y: c.y0 + 0.004 + 0.8 * M }, a => Furniture.hen(a, 'wood_dark'), false);
+    c.I({ x: -0.1, z: c.back + 0.1, y: c.y0 + 0.004 + 0.5 * M }, a => Furniture.hen(a, 'linen'), false);
+    c.I({ x: 0.0, z: c.back + 0.13, y: c.y0 + 0.004 + 0.8 * M }, a => Furniture.hen(a, 'wood_dark'), false);
   }, parts, p => {
     // the run: posts, welded-wire walls and roof, a gate in front; feeder, ramp and hens
     const x0 = -LW / 2 + 0.04, x1 = LW / 2 - 0.04, z0 = -LD / 2 + 0.04, z1 = LD / 2 - 0.04, H = 0.3;
@@ -555,8 +556,10 @@ export function buildLayers(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): T
   // the finish and the furnishing sets are read by the shell while the builder runs (shell.ts ACTIVE), so no builder needs them passed in
   ACTIVE.finish = cleanFinish(def.id, opts.finish) ?? null;
   ACTIVE.furnish = def.sleeps > 0 && opts.furnish?.length ? opts.furnish : null;
+  ACTIVE.age = opts.age ?? 0;
   let g: THREE.Group;
-  try { g = BUILDERS[parseDomeKind(def.id)?.base ?? def.id](def, seed, opts); } finally { ACTIVE.finish = null; ACTIVE.furnish = null; }
+  clipBegin(def.id);
+  try { g = BUILDERS[parseDomeKind(def.id)?.base ?? def.id](def, seed, opts); } finally { ACTIVE.finish = null; ACTIVE.furnish = null; ACTIVE.age = 0; clipEnd(); }
   g.userData.opts = opts;
   g.userData.seats ??= SEATS[def.id] ?? [];
   if (SEAT_ROLES[def.id]) g.userData.seatRoles ??= SEAT_ROLES[def.id];

@@ -1,0 +1,48 @@
+/**
+ * The clip audit's runner (pure TS, no rendering): builds every kit piece with the interior recorder on and reports every solid that
+ * stands in a wall, in another piece, outside its room or in a doorway or stair landing. `clipAudit.test.ts` fails on any report
+ * that is not on the named allowlist; `scripts/clipAudit.mjs` reads the same kind of boxes from a live scene.
+ */
+import { CLIP, outsideRoom, penetration, type Solid } from './clip';
+
+/** Overlap that counts as clipping, world units (1 = 6 m): 3 cm. Never loosen it to get green; fix the placement. */
+export const TOL = 0.005;
+
+export interface Violation { owner: string; kind: 'wall' | 'item' | 'room' | 'door'; a: string; b: string; depth: number }
+
+const label = (s: Solid): string => `${s.tag}#${s.item}@${s.cx.toFixed(2)},${s.cz.toFixed(2)}y${s.y0.toFixed(2)}`;
+const aabb = (s: Solid) => { const c = Math.abs(Math.cos(s.rot)), n = Math.abs(Math.sin(s.rot)); const ex = c * s.hx + n * s.hz, ez = n * s.hx + c * s.hz; return { x0: s.cx - ex, x1: s.cx + ex, z0: s.cz - ez, z1: s.cz + ez }; };
+
+/** Check the solids recorded since `clipReset` for one building. */
+export function checkRecorded(owner: string, solids: readonly Solid[] = CLIP.solids, rooms = CLIP.rooms): Violation[] {
+  const out: Violation[] = [];
+  const mine = [...solids];
+  const items = mine.filter(s => s.kind === 'item'), walls = mine.filter(s => s.kind === 'wall'), clears = mine.filter(s => s.kind === 'clear');
+  const boxes = new Map<Solid, ReturnType<typeof aabb>>();
+  const bb = (s: Solid) => { let b = boxes.get(s); if (!b) boxes.set(s, b = aabb(s)); return b; };
+  const near = (a: Solid, b: Solid) => { const p = bb(a), q = bb(b); return p.x0 < q.x1 && p.x1 > q.x0 && p.z0 < q.z1 && p.z1 > q.z0; };
+  // one report per piece pair / piece and wall (a table clipping a wall with four legs is one problem)
+  const seen = new Set<string>();
+  const add = (kind: Violation['kind'], a: Solid, b: Solid | null, depth: number) => {
+    const key = `${kind}|${a.item}|${b ? b.item + b.tag + b.cx.toFixed(2) + b.cz.toFixed(2) : ''}`;
+    const prev = out.find(v => (v as Violation & { key?: string }).key === key);
+    if (prev) { prev.depth = Math.max(prev.depth, depth); return; }
+    seen.add(key);
+    out.push(Object.assign({ owner, kind, a: label(a), b: b ? label(b) : '', depth }, { key }));
+  };
+  for (let i = 0; i < items.length; i++) {
+    const a = items[i];
+    for (const w of walls) if (near(a, w)) { const d = penetration(a, w); if (d > TOL) add('wall', a, w, d); }
+    for (const r of rooms) if (a.y0 < r.y1 && a.y1 > r.y0 && a.cx > r.left && a.cx < r.right && a.cz > r.back && a.cz < r.front) { const d = outsideRoom(a, r); if (d > TOL) add('room', a, null, d); }
+    if (a.solid) for (const c of clears) if (c.item !== a.item && near(a, c)) { const d = penetration(a, c); if (d > TOL) add('door', a, c, d); }
+    for (let j = i + 1; j < items.length; j++) {
+      const b = items[j];
+      if (a.item === b.item || !near(a, b)) continue;
+      const d = penetration(a, b);
+      if (d > TOL) add('item', a, b, d);
+    }
+  }
+  return out;
+}
+
+export { CLIP };

@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import type { GabledSpec, Parts, WallOpening } from './shell';
 import { detailGeometryOn } from './buildingDetail';
+import type { KitMaterialId } from './materials';
 
 const bx = (w: number, h: number, d: number, x: number, y: number, z: number): THREE.BoxGeometry => new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z);
 
@@ -50,9 +51,23 @@ export function addRoofTrim(parts: Parts, s: GabledSpec, f: ShellFrame): void {
   // ── fascia: a plumb board across the rafter tails, and the gutter hung on it ──
   const fx = xe + 0.0075, gy = yb - 0.03;
   for (const sx of [-1, 1]) {
-    parts.add(s.trim, bx(0.007, 0.052, len, sx * (xe + 0.0035), yb - 0.028, zc), 'openings');
-    parts.add('chimney_cap', bx(0.021, 0.003, len - 0.01, sx * (fx + 0.0105), gy, zc), 'roof');
-    parts.add('chimney_cap', bx(0.003, 0.017, len - 0.01, sx * (fx + 0.0215), gy, zc), 'roof');
+    if (parts.age > 0) {
+      // an old eave sags between its end rafters: the fascia and the gutter hung on it step down toward the middle (more when worn)
+      const amp = parts.age >= 2 ? 0.007 : 0.0025, n = 10, sl = len / n;
+      for (let k = 0; k < n; k++) {
+        const u = (k + 0.5) / n * 2 - 1, u0 = k / n * 2 - 1, u1 = (k + 1) / n * 2 - 1, dy = -amp * (1 - u * u), ang = Math.atan2(-amp * ((1 - u1 * u1) - (1 - u0 * u0)), sl);
+        const put = (m: KitMaterialId, w: number, h: number, l: number, x: number, y: number, layer: 'openings' | 'roof'): void => {
+          parts.add(m, new THREE.BoxGeometry(w, h, l + 0.0015).rotateX(ang).translate(x, y + h / 2 + dy, zc + u * len / 2), layer);
+        };
+        put(s.trim, 0.007, 0.052, sl, sx * (xe + 0.0035), yb - 0.028, 'openings');
+        put('chimney_cap', 0.021, 0.003, sl - 0.01 / n, sx * (fx + 0.0105), gy, 'roof');
+        put('chimney_cap', 0.003, 0.017, sl - 0.01 / n, sx * (fx + 0.0215), gy, 'roof');
+      }
+    } else {
+      parts.add(s.trim, bx(0.007, 0.052, len, sx * (xe + 0.0035), yb - 0.028, zc), 'openings');
+      parts.add('chimney_cap', bx(0.021, 0.003, len - 0.01, sx * (fx + 0.0105), gy, zc), 'roof');
+      parts.add('chimney_cap', bx(0.003, 0.017, len - 0.01, sx * (fx + 0.0215), gy, zc), 'roof');
+    }
     // downspouts: back corner always, front corner when there is no porch; a jog in under the eave, then straight down the wall
     const zs = [-hd + 0.05, ...(s.porch > 0 ? [] : [hd - 0.05])];
     const dx = fx + 0.0105 - (hw + 0.011);
@@ -153,7 +168,14 @@ export function addBaseAndPorch(parts: Parts, s: GabledSpec, f: ShellFrame): voi
     if (L < 0.05) return;
     const rot = -Math.atan2(dz, dx);
     const place = (g: THREE.BufferGeometry) => g.rotateY(rot).translate(ax + dx / 2, 0, az + dz / 2);
-    parts.add(s.trim, place(bx(L, 0.01, 0.014, 0, y0 + rh, 0)));
+    if (parts.age > 0 && L > 0.15) {
+      // an old top rail sags between its posts
+      const n = Math.max(3, Math.round(L / 0.05)), amp = parts.age >= 2 ? 0.014 : 0.005;
+      for (let k = 0; k < n; k++) {
+        const u = (k + 0.5) / n * 2 - 1, u0 = k / n * 2 - 1, u1 = (k + 1) / n * 2 - 1, sl = L / n;
+        parts.add(s.trim, place(new THREE.BoxGeometry(sl + 0.002, 0.01, 0.014).rotateZ(Math.atan2(-amp * ((1 - u1 * u1) - (1 - u0 * u0)), sl)).translate(u * L / 2, y0 + rh + 0.005 - amp * (1 - u * u), 0)));
+      }
+    } else parts.add(s.trim, place(bx(L, 0.01, 0.014, 0, y0 + rh, 0)));
     parts.add(s.trim, place(bx(L, 0.008, 0.012, 0, y0 + 0.03, 0)));
     const n = Math.max(1, Math.round(L / 0.045));
     for (let i = 0; i <= n; i++) { const u = -L / 2 + L * i / n; parts.add(s.trim, place(bx(0.006, rh - 0.038, 0.006, u, y0 + 0.038, 0))); }

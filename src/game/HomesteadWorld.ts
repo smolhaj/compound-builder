@@ -18,6 +18,7 @@ import { goodsKey, houseGoods } from '../sim/evenings';
 import { cozyForHome } from './atmosphere/cozyHome';
 import { COZY_NONE, cozyKey } from './buildkit/cozy';
 import { looksKey } from '../sim/finishes';
+import { ageTier } from '../sim/buildingAge';
 import { lampScale } from './atmosphere/hearth';
 import { plant, serviceOf } from '../sim/utilities';
 import { StreamRenderer } from '../engine/world/water/StreamRenderer';
@@ -118,6 +119,7 @@ import type { Structure } from '../sim/state';
 import { calendarOf } from '../sim/state';
 import { seasons } from '../sim/regions';
 import { blueprintOf } from '../sim/construction';
+import { buildSiteDress, disposeSiteDress, siteDressPlan } from './buildkit/siteDress';
 import { BLUEPRINTS } from '../sim/blueprints';
 import { SmokePlume } from '../engine/world/fx/SmokePlume';
 import { ContactShadows, groundNormal, wantsWallBand } from '../engine/world/fx/ContactShadows';
@@ -947,7 +949,11 @@ export class HomesteadWorld {
     this._quality = q;
     setFigureDetail(q);
     // the trim geometry (gutters, railings, window heads) is built on Medium and High: rebuild every building when the tier crosses that line
-    if (trimWas !== detailGeometryOn()) for (const b of this._built.values()) this._rebuild(b, b.opts);
+    if (trimWas !== detailGeometryOn()) {
+      for (const b of this._built.values()) this._rebuild(b, b.opts);
+      // (a rebuilt building starts at stage 0: draw the ones under construction at their stage again at once, not a frame later; QA's full-quality frames switch tiers on every request)
+      if (this._lastStructures.length) this.syncProgress(this._lastStructures, this._lastHands);
+    }
     this.roadLife.setQuality(q);
     this.livestock.setQuality(q);
     this.wildlife.setQuality(q);
@@ -2720,7 +2726,9 @@ export class HomesteadWorld {
   }
 
   /** Show each structure at its construction stage (scaffold → frame → roof → siding). */
-  syncProgress(list: readonly Structure[]): void {
+  private _lastHands: Readonly<Record<string, number>> = {};
+  syncProgress(list: readonly Structure[], hands: Readonly<Record<string, number>> = {}): void {
+    this._lastHands = hands;
     // bunker hardening fitted: rebuild those rooms with their fittings
     let hardened = false;
     for (const st of list) {
@@ -2737,7 +2745,8 @@ export class HomesteadWorld {
       const stages = blueprintOf(st).stages;   // (the slope's and the local material's bill: its hours, not the plain blueprint's)
       const done = st.stage >= stages.length;
       const f = done ? 0 : st.done / stages[st.stage].hours;
-      const key = `${st.stage}:${Math.round(f * 200)}:${st.supplied ? 1 : 0}:${st.slumpedAt === undefined ? 0 : 1}`;
+      const crew = hands[st.id] ?? 0;
+      const key = `${st.stage}:${Math.round(f * 200)}:${st.supplied ? 1 : 0}:${st.slumpedAt === undefined ? 0 : 1}:${crew}`;
       if (key === b.key) continue;
       b.key = key;
       if (b.wall) {
@@ -2746,6 +2755,7 @@ export class HomesteadWorld {
         this.walls.set(st.id, b.wall, st.slumpedAt !== undefined ? 0.375 : done || st.stage > fi ? 1 : st.stage === fi ? f : 0, hashStr(st.id + ':wall'));   // a fallen wall is a heap at the foot (a third of its height)
       }
       showStage(b.group, done ? 5 : st.stage, f, st.supplied);
+      this._dressSite(b, st, stages, done, f, crew);
       const mark = b.group.getObjectByName('planMark');
       const dTier = b.cover ? tierOfKind(st.kind) : null;
       if (mark) mark.visible = st.stage === 0 && (!dTier || digState(dTier, 0, f, st.supplied).phase === 'layout');
@@ -2756,6 +2766,29 @@ export class HomesteadWorld {
     this._lastStructures = list;
     this._syncCovered(list);
     this._syncDomeDigs(list);
+  }
+
+  /** A site under construction: its lumber stack, ladder and the people at work (buildkit/siteDress.ts, look only; two meshes at most). */
+  private _dressSite(b: Built, st: Structure, stages: ReturnType<typeof blueprintOf>['stages'], done: boolean, f: number, hands: number): void {
+    const old = b.group.getObjectByName('siteDress');
+    if (b.cover || b.under) return;
+    let hh = b.group.userData.siteH as number | undefined;
+    if (hh === undefined) {
+      const box = new THREE.Box3().setFromObject(b.group);
+      hh = Math.max(0, box.max.y - b.group.position.y);
+      b.group.userData.siteH = hh;
+    }
+    if (hh < 0.14) return;
+    const def = KIT[st.kind];
+    const total = stages.reduce((a, x) => a + x.hours, 0) || 1;
+    let did = 0;
+    for (let i = 0; i < Math.min(st.stage, stages.length); i++) did += stages[i].hours;
+    if (!done) did += st.supplied ? st.done : 0;
+    const items = siteDressPlan({ hx: def.cellsX * CELL / 2, hz: def.cellsZ * CELL / 2, eave: hh * 0.7, stage: done ? 5 : st.stage, f, supplied: st.supplied, left: 1 - did / total, hands, seed: hashStr(st.id) });
+    if (old) disposeSiteDress(old);
+    const g = buildSiteDress(items);
+    if (g) b.group.add(g);
+    this._ws.invalidateShadows();
   }
 
   /**
@@ -2797,10 +2830,12 @@ export class HomesteadWorld {
       const st = game.structures.find(x => x.id === b.placed.id);
       if (!st) continue;
       const sets = b.finished ? st.furnish : undefined;
-      const key = looksKey({ finish: st.finish, furnish: sets });
-      if (key === (b.looks ?? looksKey({ finish: b.opts.finish }))) continue;
+      const age = b.finished ? ageTier(game, st) : 0;
+      const key = looksKey({ finish: st.finish, furnish: sets, age });
+      if (key === (b.looks ?? looksKey({ finish: b.opts.finish, age: b.opts.age }))) continue;
       b.looks = key;
       const opts: BuildOpts = { ...b.opts };
+      if (age) opts.age = age as 1 | 2; else delete opts.age;
       if (st.finish) opts.finish = st.finish; else delete opts.finish;
       if (sets?.length) opts.furnish = sets; else delete opts.furnish;
       this._rebuild(b, opts);
