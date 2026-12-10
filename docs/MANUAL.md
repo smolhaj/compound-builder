@@ -546,6 +546,7 @@ Letters open panels only in the Diorama camera and not while a tool is armed or 
 | + and - (or [ and ]) | Make the dome you are placing one step bigger or smaller. |
 | Enter, Backspace, Shift-click | While drawing a wall, fence or line: Enter (or a double-click) lays it out for the family to build, Backspace takes back the last point, and Shift-click on the line leaves a gate there. Esc or a right-click cancels. |
 | / | With the Build drawer open: jump to its search box. |
+| Task button on a Family row, or a click on a person in the world | Give that person a task in two clicks: a small menu lists the jobs they can do, what each needs and what it would take them off, with their last choice and three most used first (1-9 or the arrows pick, Esc closes). It pins them to the task; Back to the planner unpins. Remembered per person in this browser only. |
 | ? (Shift and /) | The key cheat sheet: every panel key and the other keys on one card; it links to the Field Guide. F1 opens the Field Guide itself. |
 | Alt+L | Switch between the new layout and Classic. |
 | W A S D, Space or E, C or Q | In the Walk and Fly cameras: move, rise, descend. |

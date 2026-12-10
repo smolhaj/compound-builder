@@ -108,6 +108,8 @@ import { StarterPreview } from './StarterPreview';
 import { integrityLog } from './integrity/integrity';
 import { parseLowRender, RenderRequests, type QaQuality } from './qaRender';
 import { entrancePick, nearestSpot, onEntrancePreview, setEntrancePreview } from './roadPreview';
+import { WorldQuickTask } from '../ui/QuickTaskMenu';
+import { useQuickTaskStore } from '../store/quickTaskStore';
 
 /** Background damp of the season (ground darkens a little in the shoulder seasons). */
 const SEASON_WETNESS: Record<VisualSeason, number> = { spring: 0.22, fall: 0.28, winter: 0.14, summer: 0 };
@@ -269,6 +271,9 @@ export function GameCanvas() {
         const r = canvas.getBoundingClientRect();
         vsNdc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
         vsRay.setFromCamera(vsNdc, ws.camera);
+        const who = world.pickPerson(vsRay.ray);
+        if (who) { useQuickTaskStore.getState().openWorld(who, e.clientX, e.clientY); return; }   // a click on a person opens their task menu
+        useQuickTaskStore.getState().closeWorld();
         const id = world.pickBuilding(vsRay.ray);
         if (id) useGameStore.getState().select(id);
         return;
@@ -1017,7 +1022,7 @@ export function GameCanvas() {
     return () => { cancelled = true; stop(); clearDomeMask(); setPhotoCapturer(null); useWorldStore.getState().setBoot(null); };
   }, []);
 
-  return <canvas ref={ref} style={{ width: '100%', height: '100%' }} />;
+  return <><canvas ref={ref} style={{ width: '100%', height: '100%' }} /><WorldQuickTask /></>;
 }
 
 const _ray = new THREE.Raycaster(), _ndc = new THREE.Vector2(), _hit = new THREE.Vector3();

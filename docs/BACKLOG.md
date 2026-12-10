@@ -61,6 +61,9 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [M] Per-person quick task menu (haul, build here, rest, guard) does not exist; People rows only open the full panel (quick-UI pass)
 - [S] Remember last choices (shop tab, order quantities, Quick-buy kit) per device; only the last drawer is remembered today
 
+- [S] `gameStore.daily()` logs "Could not service the generator: ..." whenever any roster op returns a refusal (seen reading the quick task menu code); the line should name the real op or not log at all
+- [S] Quick task menu: a click on a person in a Walk/Fly camera and a hover hint ("click to give a task") are not done
+
 ## Sim and balance (owner decisions needed)
 - [M] Raid report text and breakdown count deaths the Standard small-family rule then cancels (card text says 'N killed', rows say 'Killed: no one'; sim/battle.ts deadHome, raidCutscene.ts raidReport, raidBreakdown.ts)
 - [M] Combined balance pass (reviewSim and soak on main) after the depth PRs merge: report numbers, no target
