@@ -37,12 +37,15 @@ const WX_VALUE = { x: 0, y: 0, z: 0, w: 0 };
 const WX_ASH = { value: 0 };
 /** QA: the live surface-patch values (wetness, snow/ash cover, rain, time) and the ash share of the cover. */
 export const wxDebug = (): { v: { x: number; y: number; z: number; w: number }; ash: number } => ({ v: { ...WX_VALUE }, ash: WX_ASH.value });
+/** Shared: freezing rain's glaze on every surface (0-1; an ice storm). */
+const WX_GLAZE = { value: 0 };
 let _patched = false;
 
 const PARS = /* glsl */`
 #ifdef STANDARD
 uniform vec4 uWx;
 uniform float uAsh;
+uniform float uGlaze;
 float wxHash( vec2 p ) {
   vec3 p3 = fract( vec3( p.xyx ) * 0.1031 );
   p3 += dot( p3, p3.yzx + 33.33 );
@@ -72,7 +75,7 @@ wxVeg = 1.0;
 #include <season_surface>
 #ifdef STANDARD
 float wxSheen = 0.0;
-if ( uWx.x + uWx.y > 0.002 ) {
+if ( uWx.x + uWx.y + uGlaze > 0.002 ) {
   // World-space normal (after normal maps) and position, from view space.
   vec3 wxN = normalize( ( vec4( normal, 0.0 ) * viewMatrix ).xyz );
   vec3 wxP = cameraPosition + ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz;
@@ -121,6 +124,20 @@ if ( uWx.x + uWx.y > 0.002 ) {
       }
       wxSheen = wxPud;
     }
+  }
+
+  // ── Glaze (freezing rain) ────────────────────────────────────────────────
+  // A clear coat of ice on everything that is not already glass: slightly cooler and darker albedo, a hard low roughness,
+  // thickest on tops and on the broad-noise patches (it builds in streaks and fills in as the storm goes on), and the sky
+  // mirrored in it (the same sheen boost the puddles use). No new light, no extra pass.
+  float wxGl = uGlaze * wxPorous * ( 1.0 - seaDomeM ) * ( 1.0 - 0.55 * wxVeg );
+  if ( wxGl > 0.002 ) {
+    float wxGm = ( 0.7 + 0.3 * smoothstep( 0.25, 0.7, wxNoise( wxP.xz * 0.32 ) + uGlaze * 0.3 ) ) * ( 0.6 + 0.4 * wxUp );   // (broad patches only: the fine noise speckled a red wall gray)
+    float wxGk = wxGl * wxGm;
+    diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 0.93, 0.97, 1.0 ) + vec3( 0.01, 0.02, 0.035 ), wxGk * 0.5 );
+    roughnessFactor = mix( roughnessFactor, 0.2, wxGk * 0.85 );
+    metalnessFactor *= 1.0 - wxGk * 0.6;
+    wxSheen = max( wxSheen, wxGk * 0.45 );
   }
 
   // ── Lying snow ───────────────────────────────────────────────────────────
@@ -211,6 +228,7 @@ export function installWeatherShaderPatch(): void {
     const lib = THREE.ShaderLib[id];
     (lib.uniforms as Record<string, THREE.IUniform>).uWx = { value: WX_VALUE };
     (lib.uniforms as Record<string, THREE.IUniform>).uAsh = WX_ASH;
+    (lib.uniforms as Record<string, THREE.IUniform>).uGlaze = WX_GLAZE;
   }
 }
 
@@ -230,11 +248,12 @@ const PRECIP_VERT = /* glsl */`
   uniform float uSize;
   uniform float uDrift;
   uniform vec2 uWind;
+  uniform float uSleet;
   varying vec2 vUv;
   varying float vFade;
   #include <fog_pars_vertex>
   void main() {
-    float spd = mix( 14.0, 0.7 * uDrift, uSnow ) * ( 0.8 + 0.4 * fract( aSeed.x * 37.1 ) );   // 1 unit ≈ 6 m
+    float spd = mix( 14.0, 0.7 * uDrift, uSnow ) * ( 0.8 + 0.4 * fract( aSeed.x * 37.1 ) ) * ( 1.0 - 0.3 * uSleet );   // 1 unit ≈ 6 m
     vec3 p = aSeed * uBox;
     p.y -= uTime * spd;
     p.xz += uWind * uTime * mix( 1.0, 0.7, uSnow );
@@ -254,7 +273,7 @@ const PRECIP_VERT = /* glsl */`
     if ( uSnow < 0.5 ) {
       // Rain streak: length along the fall direction, thin across it
       vec3 side = normalize( cross( vel, viewDir ) + 1e-5 );
-      offs = vel * ( position.y - 0.5 ) * 0.5 + side * position.x * 0.012;
+      offs = vel * ( position.y - 0.5 ) * mix( 0.5, 0.26, uSleet ) + side * position.x * mix( 0.012, 0.016, uSleet );   // (freezing rain: shorter, fatter, slower)
     } else {
       // Snow flake: small camera-facing disc
       vec3 right = vec3( viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0] );
@@ -322,6 +341,7 @@ const BANK_VERT = /* glsl */`
 `;
 const BANK_FRAG = /* glsl */`
   uniform float uBank;
+  uniform float uHeat;
   uniform float uTime;
   uniform vec3 uColor;
   uniform vec3 uCenter;
@@ -334,8 +354,16 @@ const BANK_FRAG = /* glsl */`
     return mix( mix( bh( i ), bh( i + vec2( 1.0, 0.0 ) ), u.x ), mix( bh( i + vec2( 0.0, 1.0 ) ), bh( i + vec2( 1.0, 1.0 ) ), u.x ), u.y ); }
   void main() {
     vec2 q = vW.xz * 0.045 + vec2( uTime * 0.012, uTime * 0.005 ) + vLayer * 3.7;
+    // heat shimmer: the same sheets, warm and pale, their noise rippling upward fast and sideways in small waves (no refraction pass:
+    // wavering bands of lighter air over the ground, seen only at a distance)
+    if ( uHeat > 0.01 ) q += vec2( sin( vW.x * 0.55 + uTime * 1.9 + vLayer * 1.3 ), cos( vW.z * 0.5 - uTime * 1.5 ) ) * 0.05 * uHeat + vec2( 0.0, - uTime * 0.05 * uHeat );
     float n = bn( q ) * 0.55 + bn( q * 2.3 + 5.1 ) * 0.3 + bn( q * 5.9 - 2.7 ) * 0.15;
     float a = smoothstep( 0.32, 0.78, n ) * uBank * ( 0.26 - vLayer * 0.035 );
+    if ( uHeat > 0.01 ) {
+      float wob = 0.5 + 0.5 * sin( vW.z * 1.7 + vW.x * 0.9 + uTime * 2.6 + n * 9.0 );
+      // (only seen from near the ground, looking along it: from the air the stacked sheets read as horizontal stripes)
+      a = smoothstep( 0.4, 0.8, n ) * uHeat * ( 0.16 + 0.16 * wob ) * ( 1.0 - vLayer * 0.18 ) * smoothstep( 10.0, 38.0, length( vW - cameraPosition ) ) * ( 1.0 - smoothstep( 3.0, 9.0, cameraPosition.y - vW.y ) );
+    }
     // Thin out toward the edge of the sheet (a long smooth tail, squared: no visible rim from far away) and right round the eye
     float r = length( vW.xz - uCenter.xz ) / uRadius;
     float edge = 1.0 - smoothstep( 0.2, 1.0, r );
@@ -344,13 +372,14 @@ const BANK_FRAG = /* glsl */`
     float e = length( toP );
     a *= smoothstep( 2.0, 9.0, e );
     // seen edge-on the stacked sheets would read as stripes: they thin out as the view goes flat
-    a *= smoothstep( 0.04, 0.3, abs( toP.y ) / max( e, 0.001 ) );
+    if ( uHeat < 0.01 ) a *= smoothstep( 0.04, 0.3, abs( toP.y ) / max( e, 0.001 ) );
     if ( a < 0.003 ) discard;
     gl_FragColor = vec4( uColor, a );
   }
 `;
 
 /** The fog sheets: 260 units square in BANK_N cells a side, snapped to the cell grid as the view moves (the noise is in world coordinates, so nothing visibly jumps). */
+const HEAT_TINT = new THREE.Color(1.0, 0.95, 0.84);
 const BANK_SIZE = 260, BANK_N = 24, BANK_CELL = BANK_SIZE / BANK_N;
 
 /** Max precipitation particles per quality tier (instance count scales with intensity). */
@@ -393,6 +422,12 @@ export interface WeatherFrameInput {
   ground?: (x: number, z: number) => number;
   /** 0-1: the camera stands in the valley bank or the low cloud (fog/ValleyFog.nearMist): fine mist droplets drift past the lens. */
   mist?: number;
+  /** 0-1 ice glaze on every surface (a sim ice storm; game/atmosphere/threatLook.ts). */
+  glaze?: number;
+  /** 0-1 floor for the wind output (a sim blizzard or windstorm). */
+  windFloor?: number;
+  /** 0-1 hot, shimmering air (a dry summer midday or a sim heat wave): wavering pale bands over the ground at a distance. */
+  heat?: number;
 }
 
 export class WeatherRenderer {
@@ -409,6 +444,9 @@ export class WeatherRenderer {
   private _flash = 0;
   private _nextFlash = 6;
   private _flashSeq = 0;
+  private _glaze = 0;
+  /** Ice on every surface now (0-1; eased). */
+  get glaze(): number { return this._glaze; }
   /** Sky-only lightning: in-cloud flicker and visible bolts (near or in a distant cell). */
   private _skyFlash = 0;
   private _bolt = 0;
@@ -458,6 +496,7 @@ export class WeatherRenderer {
           uSize: { value: 1 },
           uDrift: { value: 1 },
           uWind: { value: new THREE.Vector2(2.2, 0.9) },
+          uSleet: { value: 0 },
           uOpacity: { value: 0 },
           uColor: { value: new THREE.Color(0.75, 0.8, 0.88) },
         },
@@ -502,7 +541,7 @@ export class WeatherRenderer {
       uniforms: THREE.UniformsUtils.merge([
         THREE.UniformsLib.fog,
         {
-          uBank: { value: 0 }, uTime: { value: 0 }, uColor: { value: new THREE.Color(0.7, 0.72, 0.75) },
+          uBank: { value: 0 }, uHeat: { value: 0 }, uTime: { value: 0 }, uColor: { value: new THREE.Color(0.7, 0.72, 0.75) },
           uCenter: { value: new THREE.Vector3() }, uRadius: { value: 130 },
         },
       ]),
@@ -542,15 +581,19 @@ export class WeatherRenderer {
     if (f.region !== undefined) this.sim.region = f.region;
     const o = this.sim.update(vdt, f.season, f.hour, mode);
     const sh = Math.max(0, Math.min(1, f.sheltered ?? 0)), open = 1 - sh;
+    if (f.windFloor) o.wind = Math.max(o.wind, Math.min(1, f.windFloor));
+    // glaze builds and melts slowly (about a minute of drawn time), never an instant swap
+    this._glaze += (Math.min(1, f.glaze ?? 0) - this._glaze) * (1 - Math.exp(-vdt / 40));
+    WX_GLAZE.value = this._glaze * open;
     this._time = (this._time + f.dt) % 3600;
     WEATHER_NOW.kind = mode === 'off' ? 'clear' : mode === 'auto' ? this.sim.kind : mode;
     WEATHER_NOW.mode = mode;
 
     // ── Surface uniform ──────────────────────────────────────────────────────
-    WX_VALUE.x = Math.min(1, Math.max(o.wetness, f.eventWetness * 0.75)) * open;
+    WX_VALUE.x = Math.min(1, Math.max(o.wetness, f.eventWetness * 0.75, this._glaze * 0.9)) * open;
     // Rain washes lying snow off: a rainy scene never shows snow
     const cover = low ? 0 : f.ashCover ?? 0;
-    const snowCover = snowShownUnderRain(Math.max(o.snowCover * (f.snowAllow ?? 1), f.snowBase ?? 0), o.rain, mode);
+    const snowCover = snowShownUnderRain(Math.max(o.snowCover * (f.snowAllow ?? 1), f.snowBase ?? 0), o.rain, mode, this._glaze);
     WX_VALUE.y = Math.max(snowCover, cover) * open;
     // (ash wins where it lies thicker than the snow; a winter's snow under it still shows as grey ash)
     WX_ASH.value = cover > 0 ? cover / Math.max(cover, snowCover, 1e-3) : 0;
@@ -592,13 +635,16 @@ export class WeatherRenderer {
     // ── Fog banks ────────────────────────────────────────────────────────────
     const vb = f.valleyBank;
     const bank = low ? 0 : vb ? vb.amount : Math.max(0, Math.min(1, (o.fog - 0.2) / 0.6)) * (f.fogBankScale ?? 1) * (0.25 + 0.75 * weatherFogAerialScale(f.camera.position.y)) * open;
-    this._bank.visible = bank > 0.01;
+    const heat = low ? 0 : Math.max(0, Math.min(1, f.heat ?? 0)) * open;
+    this._bank.visible = bank > 0.01 || heat > 0.02;
     if (this._bank.visible) {
       const bu = this._bankMat.uniforms;
       bu.uBank.value = bank;
+      bu.uHeat.value = heat;
       bu.uTime.value = this._time;
       const fog = this._scene.fog as THREE.FogExp2 | null;
       if (fog) (bu.uColor.value as THREE.Color).copy(fog.color).multiplyScalar(1.08);
+      if (heat > 0.02) (bu.uColor.value as THREE.Color).lerp(HEAT_TINT, 0.6);
       if (!f.ground) { this._bank.position.set(f.focus.x, vb ? vb.y - 0.9 : 0, f.focus.z); }
       else this._layBank(f.focus.x, f.focus.z, f.ground, vb ? vb.y - 0.9 : null);
       (bu.uCenter.value as THREE.Vector3).set(f.focus.x, 0, f.focus.z);
@@ -611,7 +657,7 @@ export class WeatherRenderer {
     const mist = low ? 0 : (f.mist ?? 0), misty = mist > 0.05 && precip < 0.05;
     const amount = misty ? mist * 0.3 : precip;
     const max = PRECIP_MAX[this._quality];
-    const count = Math.floor(max * Math.min(1, amount * 1.15 + o.wind * 0.1));
+    const count = Math.floor(max * Math.min(1, amount * 1.15 + o.wind * (mode === 'snow' || o.snow > o.rain ? 0.3 : 0.1)));   // (a blizzard's wind fills the air with flakes)
     if (count < 30 || low) {
       this._mesh.visible = false;
       return sh > 0.01 ? this._sheltered(o, sh) : o;
@@ -623,19 +669,21 @@ export class WeatherRenderer {
     const u = this._mat.uniforms;
     u.uTime.value = this._time;
     u.uSnow.value = snowy ? 1 : 0;
+    u.uSleet.value = snowy ? 0 : this._glaze;
     const ac = ash > Math.max(o.rain, o.snow) ? f.ashColor ?? [0.52, 0.5, 0.48] : null;
     // blown dust (tan) is a fine, dull grit streaming sideways; ash (grey) keeps its big soft flakes. Big bright tan dots read as snow.
     const grit = !!ac && ac[0] > ac[2] * 1.5;
     u.uSize.value = misty ? 0.4 : grit ? 0.75 : ac ? 1.7 : 1;
     u.uDrift.value = misty ? 0.25 : 1;
-    u.uOpacity.value = misty ? 0.35 : grit ? 0.6 : snowy ? 0.9 : 0.3 + 0.2 * o.rain;
+    u.uOpacity.value = misty ? 0.35 : grit ? 0.6 : snowy ? 0.9 : 0.36 + 0.24 * o.rain;   // (rain was a thin scatter of faint streaks at the eye)
     // Light level: precipitation is lit by the (dim, overcast) sky
-    const lit = 1 - 0.8 * f.night;
+    const lit = 1 - 0.62 * f.night;   // (rain and snow at night still catch the window light and the sky glow: at 0.8 the streaks vanished)
     const dim = grit ? 0.75 : 1;
+    const ic = snowy ? 0 : this._glaze;   // freezing rain is paler and bluer than rain
     (u.uColor.value as THREE.Color).setRGB(
-      (ac ? ac[0] * dim : snowy ? 0.95 : 0.70) * lit + this._flash * 0.6,
-      (ac ? ac[1] * dim : snowy ? 0.96 : 0.75) * lit + this._flash * 0.6,
-      (ac ? ac[2] * dim : snowy ? 1.0 : 0.84) * lit + this._flash * 0.6,
+      (ac ? ac[0] * dim : snowy ? 0.95 : 0.70 + 0.14 * ic) * lit + this._flash * 0.6,
+      (ac ? ac[1] * dim : snowy ? 0.96 : 0.75 + 0.13 * ic) * lit + this._flash * 0.6,
+      (ac ? ac[2] * dim : snowy ? 1.0 : 0.84 + 0.1 * ic) * lit + this._flash * 0.6,
     );
     // Wind: rain slants in a gust front; snow squalls drive the flakes sideways
     (u.uWind.value as THREE.Vector2).set(snowy ? 0.3 + o.wind * 2.6 : 1.1 + o.rain * 1.2 + o.wind * 1.6, snowy ? 0.15 + o.wind * 0.8 : 0.5 + o.wind * 0.5);
@@ -712,6 +760,6 @@ export class WeatherRenderer {
     this._scene.remove(this._mesh);
     this._geo.dispose();
     this._mat.dispose();
-    WX_VALUE.x = WX_VALUE.y = WX_VALUE.z = 0; WX_ASH.value = 0;
+    WX_VALUE.x = WX_VALUE.y = WX_VALUE.z = 0; WX_ASH.value = 0; WX_GLAZE.value = 0;
   }
 }

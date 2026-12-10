@@ -22,11 +22,13 @@ export class SmokePlume {
     uSize: { value: 0.55 },
   };
   private readonly _tint: THREE.Color;
+  private readonly _baseSize: number;
 
   /** `opts`: rise (world units, ≈ 13 m chimney smoke), puff size, base color (a generator's exhaust is small and gray-brown). */
   constructor(at: THREE.Vector3, opts: { rise?: number; size?: number; color?: number } = {}) {
     this._u.uRise.value = opts.rise ?? 2.2;
-    this._u.uSize.value = opts.size ?? 0.55;
+    this._baseSize = opts.size ?? 0.55;
+    this._u.uSize.value = this._baseSize;
     this._tint = opts.color !== undefined ? new THREE.Color(opts.color) : new THREE.Color().setRGB(0.78, 0.78, 0.8);
     const geo = new THREE.BufferGeometry();
     const phase = new Float32Array(N), seed = new Float32Array(N);
@@ -86,6 +88,8 @@ export class SmokePlume {
     u.uTime.value = time;
     u.uAmount.value = amount;
     u.uWind.value.set(windX, windZ);
+    // a strong wind stretches the plume downwind and leaves 48 puffs far apart (a string of round beads in a storm): the puffs swell with the wind so they stay one smear of smoke
+    u.uSize.value = this._baseSize * (1 + 0.9 * Math.min(1, Math.max(0, Math.hypot(windX, windZ) - 0.15) / 0.4));
     u.uColor.value.copy(this._tint).multiplyScalar(0.25 + 0.75 * light);
     u.uScale.value = viewportH * 1.2;   // ≈ H / (2 tan(fov / 2)) at the 45° view
     this.points.visible = amount > 0.01;

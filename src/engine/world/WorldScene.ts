@@ -618,7 +618,8 @@ export class WorldScene {
       // weather fog thins as the camera climbs (eye level stays stormy, the aerial view stays readable): see weatherFogAerialScale
       const wk = weatherFogAerialScale(this.camera.position.y);
       fog.density = this._fogConfig.density * (wd + wg * 1.12 + wn * 1.35)
-        * (1 + (fogW * 6.5 + wx.rain * 1.4 + wx.snow * 2.2) * wk) * (0.8 + 0.5 * hazeW) * oa.fogDensityMul;
+        * (1 + (fogW * 6.5 + fogW * fogW * fogW * 3 + wx.rain * 1.4 + wx.snow * 2.2) * wk)   // (a dense fog closes in beyond the linear part: the far tree line used to stay sharp in a full fog)
+         * (0.8 + 0.5 * hazeW) * oa.fogDensityMul;
       const r = this._viewRadius;
       if (r > WorldScene.FOG_FULL_RADIUS) {
         fog.density = Math.min(fog.density * (WorldScene.FOG_FULL_RADIUS / r) ** 2, WorldScene.FOG_OVERVIEW_DEPTH / r);
@@ -670,7 +671,9 @@ export class WorldScene {
       this._sky.setSunScale(col.sunScale);
       this._sky.setSkyline({ town: col.townLights, flashes: col.flashes, traffic: col.traffic, fire: Math.max(col.fireGlow, 0.8 * oa.horizonFire), convoy: col.convoy, twilight: wg, aurora: col.aurora, comet: col.comet, az: col.az });
       const sw = this._skyWeather;
-      const nightSee = Math.max(0, Math.min(1, (wn - 0.35) / 0.65));
+      // (fog hides the stars as a deck of cloud does: a night under a thick fog showed a clear starry sky over a gray ground)
+      const fogHide = 1 - 0.92 * Math.max(0, Math.min(1, (wx.fog - 0.2) / 0.55));
+      const nightSee = Math.max(0, Math.min(1, (wn - 0.35) / 0.65)) * fogHide;
       sw.cumulus = wx.cumulus * (1 - overcast * 0.6);
       sw.cirrus = wx.cirrus * (1 - overcast);
       sw.stratus = Math.max(0, Math.min(1, (overcast - 0.15) / 0.7));

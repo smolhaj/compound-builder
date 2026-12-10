@@ -94,7 +94,7 @@ export class ValleyFog {
    * a sim-driven overcast (cloud, cool soft light), mist in the air, and drizzle (fine rain, damp ground). Precipitation
    * spells of the weather layer's own keep their clouds. `auto`: the sim's sky; other modes keep their own but get the mist.
    */
-  applyTo(wx: WeatherOutputs, auto: boolean): void {
+  applyTo(wx: WeatherOutputs, auto: boolean, keepFog = false): void {
     const c = this.cur;
     if (auto) {
       const precip = Math.min(1, (wx.rain + wx.snow + wx.storm) * 1.5);
@@ -103,7 +103,8 @@ export class ValleyFog {
       wx.cumulus *= 1 - c.overcast * 0.7;
       if (c.drizzle > 0.02) { wx.rain = Math.max(wx.rain, 0.2 * c.drizzle); wx.wetness = Math.max(wx.wetness, 0.55 * c.drizzle); }
     } else {
-      wx.fog = Math.min(wx.fog, 0.1) + c.mist;
+      // (a forced Fog look keeps its own eased fog: on flat ground the place's valley model gives almost none, and the picked look read as a clear day)
+      wx.fog = (keepFog ? wx.fog : Math.min(wx.fog, 0.1)) + c.mist;
       wx.cloud = Math.max(wx.cloud, c.overcast * 0.9);
     }
   }
