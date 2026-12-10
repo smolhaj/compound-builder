@@ -165,11 +165,12 @@ async function raidFrames(browser, gameJson) {
   await page.evaluate(() => { window.__manual = true; });
   await page.waitForFunction(() => window.__q.length > 0, null, { polling: 100 });
   await page.evaluate(() => { window.__fakeNow = performance.now(); window.__pump(16); window.__pump(16); });
-  const FPS = 12; let n = 0, taken = 0;
-  for (; n < 1800 && taken < 9; n++) {
+  const FPS = 12; let n = 0, taken = 0, offerHold = 0;
+  for (; n < 4000 && taken < 12; n++) {
     const ph = await page.evaluate(([q0, FPS]) => { const cb = window.__cb; window.__pump(1000 / FPS); const w = cb.store.getState(); if (w.quality !== q0) w.setQuality(q0); w.setPerfNotice(null); return cb.game.getState().cutscene?.phase; }, [q0, FPS]);
+    if (n % 12 === 0) { const off = await page.evaluate(() => window.__cb.game.getState().cutscene?.offer ?? null); if (off != null) { offerHold++; if (offerHold >= 3) { await page.evaluate(() => window.__cb.game.getState().midStance(null)); offerHold = 0; } } else offerHold = 0; }
     if (ph === 'aftermath' || (ph !== 'playing' && ph !== 'prompt')) break;
-    if (n % 60 === 30) {
+    if (n % 100 === 30) {
       await page.evaluate(() => new Promise(r => setTimeout(r, 40)));
       const label = await page.evaluate(async () => { const { useCutsceneView } = await import('/src/store/cutsceneStore.ts'); return useCutsceneView.getState().view?.sceneLabel ?? ''; });
       await page.screenshot({ path: `${outDir}/15-raid-night-${String(++taken).padStart(2, '0')}-1280x800.png` });
@@ -237,8 +238,7 @@ try {
   console.error(JSON.stringify(extra, null, 1));
   writeFileSync(`${outDir}/build.json`, JSON.stringify({ report, extra }, null, 1));
   console.error(JSON.stringify(extra.out));
-  if (!only.includes('frames')) process.exit(0);
   for (let i = 0; i < 14; i++) { await page.evaluate(() => window.__cb.qa.renderNow()); await page.waitForTimeout(120); }
-  await frames(page);
+  if (only.includes('frames')) await frames(page);
   if (only.includes('raid')) { const gj = await page.evaluate(() => JSON.stringify(window.__cb.game.getState().game)); await raidFrames(browser, gj); }
 } finally { await browser.close(); vite.kill(); setTimeout(() => process.exit(0), 200); }

@@ -6,7 +6,6 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 
 ## Visuals and graphics
 - [S] Fieldstone wall texture reads as small pebbles on a cottage (TEX_WORLD fieldstone 0.14 in buildkit/materials.ts); try 0.25 and compare (seen in buildkit looks frames)
-- [S] Blueprint labels are longer now (gate kit, tower reach): Gate and Gate garage labels touch in the aerial view (blueprintPlan.ts declutter widths)
 - [S] Wall finishes stop at the shell: chimney, porch posts and trim keep the original materials, and housing styles (stone house, lodge, container house) cannot take a finish (sim/finishes.ts FINISHABLE)
 - [S] Eye-level frames show a pale flat road slab with a ragged top edge and no verge at the lower right (county road mesh near the camera; seen on every week-1 and day-90 eye frame, 1280x800 Mountain West)
 - [S] Night aerial at about 2 AM (day 90) is a uniform deep blue: the compound reads only as dark shapes, no lit windows or lamps visible from above
@@ -22,6 +21,13 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] Raid wide shots: raiders are tiny; one night render showed a strong orange band at 11 PM (possible sky/hour mismatch)
 - [S] Lots: wall decals and soft 'embankment' look on plateau and canyon walls; person too small in harness eye frames
 - [S] Siting gallery: a few 'ok' ghost frames still read red (mislabeled spots)
+- [S] Fortress showcase (scripts/showcase/fortress.mjs): the Sightlines 'night' mode draws nothing visible in an aerial frame (13-sightlines-night is identical to the plain night frame); the 'road' mode floods the whole compound blue so the walls cannot be read (check overlay colors and the night source)
+- [S] Fortress showcase: a tower with floodlights (watchtower_flood) shows no beam or lit pool at night in peace time (lights only on a threat); a one-line Blueprint or tower-card note, or a dim standby glow, would make the gate read at night
+- [S] Fortress showcase: Weak spots overlay shows nothing on the cleared showcase ring (0 spots; correct) but there is no legend or 'no weak spots' line, so the empty frame reads as broken
+- [M] Fortress showcase: the wall-top patrol deck has no walker on it in peace time (watch task puts people on tower posts only; the battle stands guards on the deck), so a person-on-the-wall frame needs a raid; add deck posts for the watch task or a QA hook to stand an agent on the deck
+- [S] Fortress showcase: Blueprint labels cover most of the compound in the aerial frame (nine labels on a 150 ft ring); a compact mode (names only until hover) would keep the plan readable
+- [S] Fortress showcase: the moat placed across the access road reads as a river at aerial distance (dark water band with a covered bridge); a moat that wraps the wall for a stretch would read as a defense
+- [M] Fortress showcase raid frame: a staged night raid on the loaded fortress page logged THREE.BufferGeometryUtils.mergeGeometries failed 'index attribute exists among all geometries, or in none' five times at load (a mixed indexed and non-indexed geometry in one merge); find which builder emits it
 
 ## UI and UX
 - [M] Furnishing sets are packed automatically; there is no click-to-place furniture editor, and no sets for outbuildings (workshop bench, barn stalls) yet (sim/furnishSets.ts, buildkit/furnishDress.ts)
