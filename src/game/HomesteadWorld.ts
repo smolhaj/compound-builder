@@ -1730,12 +1730,19 @@ export class HomesteadWorld {
   }
 
   private _solidKey = ''; private _solidFn: (x: number, z: number) => boolean = () => false;
-  /** Is a point inside a building or its porch (the footprint with its front)? Cached; used to park vehicles clear of them. */
+  /** Is a point inside a building with its porch and deck (the drawn box)? Cached; used to park vehicles clear of them. */
   private _solidFor(): (x: number, z: number) => boolean {
-    const key = [...this._built.values()].map(b => `${b.placed.id}${b.placed.x}${b.placed.z}${b.placed.rot}`).join();
+    let sum = this._built.size;
+    for (const b of this._built.values()) sum += b.placed.x * 3.1 + b.placed.z * 1.7 + b.placed.rot + (b.finished ? 0.5 : 0);
+    const key = sum.toFixed(3);
     if (key !== this._solidKey) {
       this._solidKey = key;
-      const boxes = [...this._built.values()].filter(b => !b.under && KIT[b.placed.kind].level !== 'underground' && KIT[b.placed.kind].level !== 'cover').map(b => footprint(KIT[b.placed.kind], b.placed.x, b.placed.z, b.placed.rot, true));
+      // (the drawn building with its porch, deck, stairs and rails: a box round the whole group, not just the footprint)
+      const boxes = [...this._built.values()].filter(b => !b.under && KIT[b.placed.kind].level !== 'underground' && KIT[b.placed.kind].level !== 'cover').map(b => {
+        b.group.updateMatrixWorld(true);
+        const bx = new THREE.Box3().setFromObject(b.group), fp = footprint(KIT[b.placed.kind], b.placed.x, b.placed.z, b.placed.rot, true);
+        return { x0: Math.min(bx.min.x, fp.x0), x1: Math.max(bx.max.x, fp.x1), z0: Math.min(bx.min.z, fp.z0), z1: Math.max(bx.max.z, fp.z1) };
+      });
       this._solidFn = (x, z) => boxes.some(r => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1);
     }
     return this._solidFn;
