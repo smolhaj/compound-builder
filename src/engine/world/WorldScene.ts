@@ -645,7 +645,12 @@ export class WorldScene {
       this._sunLight.intensity *= k; this._hemiLight.intensity *= k; this._fillLight.intensity *= k; this._rimLight.intensity *= k;
       this.scene.environmentIntensity *= k;
     }
-    if (this._bloomPass) this._bloomPass.threshold = 0.85 + (1 - wn) * 0.75;
+    if (this._bloomPass) {
+      // (a wildfire's front is hundreds of additive sprites far over 1.0: its blurred veil washed every dark roof beside it snow-white, so a burning world gets a higher threshold and less strength)
+      const fg = Math.min(1, this._collapse.fireGlow);
+      this._bloomPass.threshold = 0.85 + (1 - wn) * 0.75 + 0.9 * fg;
+      this._bloomPass.strength = 0.22 * (1 - 0.55 * fg);
+    }
     this._sunLight.shadow.intensity *= oa.sunShadow;   // softer shadows in the held compound
     this._applyGradeForTime();
     // the rig as the clock and weather set it; renderFrame lifts it from there when the camera is high at night

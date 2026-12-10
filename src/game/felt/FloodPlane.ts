@@ -48,14 +48,14 @@ export class FloodPlane {
           float rise = texture2D(uRise, vFl).r;
           if (rise > uLevel || uLevel < 0.004) discard;
           float depth = uLevel - rise; fDepth = depth;
-          diffuseColor.rgb = mix(vec3(0.46, 0.38, 0.24), diffuseColor.rgb, clamp(depth * 6.0, 0.0, 1.0)) * (0.92 + 0.08 * sin(uTime * 0.7 + vFl.x * 61.0 + vFl.y * 47.0)) * 0.78;
+          diffuseColor.rgb = mix(vec3(0.46, 0.38, 0.24), diffuseColor.rgb, clamp(depth * 14.0, 0.0, 1.0)) * (0.92 + 0.08 * sin(uTime * 0.7 + vFl.x * 61.0 + vFl.y * 47.0)) * 0.78;
           // foam: a bright, broken line where the water meets the bank, and streaks that ride the current a little way out
           float fn = fNoise(vWxz * 9.0 + vec2(uTime * 0.5, 0.0)) * 0.6 + fNoise(vWxz * 23.0 - vec2(uTime * 0.8, uTime * 0.2)) * 0.4;
-          float foam = smoothstep(0.14, 0.0, depth) * smoothstep(0.2, 0.62, fn + 0.25) + smoothstep(0.62, 0.86, fNoise(vWxz * vec2(4.0, 14.0) + vec2(uTime * 0.7, 0.0))) * 0.6 * smoothstep(0.0, 0.2, depth);
+          float foam = smoothstep(0.14, 0.0, depth) * smoothstep(0.2, 0.62, fn + 0.25) + smoothstep(0.62, 0.86, fNoise(vWxz * vec2(4.0, 14.0) + vec2(uTime * 0.7, 0.0))) * 0.3 * smoothstep(0.0, 0.2, depth);
           foam = clamp(foam, 0.0, 1.0) * uSoft;
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.87, 0.78), foam * 0.9);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.55, 0.42), foam * 0.75);   // (a tan, silty foam: the old near-white one painted the whole shallow rim pale grey)
           diffuseColor.a = mix(diffuseColor.a, 1.0, foam);
-          diffuseColor.a *= mix(1.0, smoothstep(0.0, 0.05, depth), uSoft) ;`)
+          diffuseColor.a *= mix(1.0, mix(0.62, 1.0, smoothstep(0.0, 0.05, depth)), uSoft);   // (shallows keep most of their body: through a see-through rim the pale wet ground read as grey water)`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
           {
             // ripples: two crossing scales of noise tilt the normal in view space, so the sheen breaks up into moving glints
@@ -65,6 +65,8 @@ export class FloodPlane {
             vec3 upv = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), tx = normalize((viewMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xyz), tz = normalize((viewMatrix * vec4(0.0, 0.0, 1.0, 0.0)).xyz);
             normal = normalize(upv + (tx * g.x + tz * g.y) * 0.55 * uSoft);
           }`)
+        // (the scene IBL mirrors the pale rain sky at a grazing angle with full strength; material.envMapIntensity does not scale the scene environment, so the flood takes the reflection down in the shader and the silt's brown shows)
+        .replace('#include <lights_fragment_end>', 'radiance *= mix(1.0, 0.3, uSoft);\n#include <lights_fragment_end>')
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           {
             // fresnel: at a grazing eye-level angle the flood mirrors the sky (and is bright where it is shallow and stirred up)
