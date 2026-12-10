@@ -68,5 +68,5 @@ export function finishChoicesLine(kind: string): string | null {
   return `Finishes: walls in ${d.walls.map(w => WALL_FINISHES[w].name.toLowerCase()).join(', ')}; roof in ${d.roofs.map(r => ROOF_FINISHES[r].name.toLowerCase()).join(', ')}. A look only: it changes no price or strength.`;
 }
 
-/** A short key for a structure's look and furnishing: the drawing is made again when it changes. */
-export const looksKey = (st: { finish?: Finish; furnish?: readonly string[] }): string => `${st.finish?.wall ?? ''}.${st.finish?.roof ?? ''}.${st.furnish?.join(',') ?? ''}`;
+/** A short key for a structure's look, furnishing and age tier (sim/buildingAge.ts): the drawing is made again when it changes. */
+export const looksKey = (st: { finish?: Finish; furnish?: readonly string[]; age?: number }): string => `${st.finish?.wall ?? ''}.${st.finish?.roof ?? ''}.${st.furnish?.join(',') ?? ''}${st.age ? '.a' + st.age : ''}`;

@@ -9,7 +9,7 @@ import { KIT } from './kit';
 import { AUDIT } from './shell';
 import { doorZones } from './furnishDress';
 import { FINISHABLE, WALL_ORDER, ROOF_ORDER } from '../../sim/finishes';
-import { FURNISH_SETS, takesSets } from '../../sim/furnishSets';
+import { ALL_SETS, takesSets } from '../../sim/furnishSets';
 import type { Collider } from './interior';
 
 const mats = (g: THREE.Group, layer: string) => (g.children as THREE.Mesh[]).filter(m => m.userData.layer === layer).map(m => (m.material as THREE.Material).name.replace('kit_', ''));
@@ -63,7 +63,7 @@ describe('furnishing sets: packed on free floor, clear of doors and of the house
         base = AUDIT.furniture.filter(f => f.kind === 'I').map(f => f.c);
         spec = AUDIT.shells[0]?.spec;
         AUDIT.shells.length = 0; AUDIT.furniture.length = 0;
-        buildLayers(KIT[kind], 1, { furnish: [...FURNISH_SETS] });
+        buildLayers(KIT[kind], 1, { furnish: [...ALL_SETS] });
         withSets = AUDIT.furniture.filter(f => f.kind === 'I').map(f => f.c);
       } finally { AUDIT.on = false; AUDIT.shells.length = 0; AUDIT.furniture.length = 0; }
       if (!spec) continue;   // (a piece that does not use the gabled shell)
@@ -80,7 +80,7 @@ describe('furnishing sets: packed on free floor, clear of doors and of the house
   });
 
   it('a small home takes fewer sets than a big one, and the layout is the same every time', () => {
-    const n = (k: string) => { AUDIT.on = true; AUDIT.furniture.length = 0; try { buildLayers(KIT[k]); const b = AUDIT.furniture.length; AUDIT.furniture.length = 0; buildLayers(KIT[k], 1, { furnish: [...FURNISH_SETS] }); return AUDIT.furniture.length - b; } finally { AUDIT.on = false; AUDIT.furniture.length = 0; } };
+    const n = (k: string) => { AUDIT.on = true; AUDIT.furniture.length = 0; try { buildLayers(KIT[k]); const b = AUDIT.furniture.length; AUDIT.furniture.length = 0; buildLayers(KIT[k], 1, { furnish: [...ALL_SETS] }); return AUDIT.furniture.length - b; } finally { AUDIT.on = false; AUDIT.furniture.length = 0; } };
     expect(n('farmhouse')).toBeGreaterThan(0);
     expect(n('farmhouse')).toBeGreaterThanOrEqual(n('timber_cabin'));
     expect(n('farmhouse')).toBe(n('farmhouse'));

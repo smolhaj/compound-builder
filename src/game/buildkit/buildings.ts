@@ -556,9 +556,10 @@ export function buildLayers(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): T
   // the finish and the furnishing sets are read by the shell while the builder runs (shell.ts ACTIVE), so no builder needs them passed in
   ACTIVE.finish = cleanFinish(def.id, opts.finish) ?? null;
   ACTIVE.furnish = def.sleeps > 0 && opts.furnish?.length ? opts.furnish : null;
+  ACTIVE.age = opts.age ?? 0;
   let g: THREE.Group;
   clipBegin(def.id);
-  try { g = BUILDERS[parseDomeKind(def.id)?.base ?? def.id](def, seed, opts); } finally { ACTIVE.finish = null; ACTIVE.furnish = null; clipEnd(); }
+  try { g = BUILDERS[parseDomeKind(def.id)?.base ?? def.id](def, seed, opts); } finally { ACTIVE.finish = null; ACTIVE.furnish = null; ACTIVE.age = 0; clipEnd(); }
   g.userData.opts = opts;
   g.userData.seats ??= SEATS[def.id] ?? [];
   if (SEAT_ROLES[def.id]) g.userData.seatRoles ??= SEAT_ROLES[def.id];

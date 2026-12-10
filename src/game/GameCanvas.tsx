@@ -2,6 +2,7 @@ import { escOnPointerRelease, escTopOf } from '../ui/hud/escStack';
 import { escSnapshot } from '../ui/hud/drawerHooks';
 import { moatStates } from '../sim/waterWorks';
 import { looksKey } from '../sim/finishes';
+import { ageTier } from '../sim/buildingAge';
 import { domesOf } from '../sim/dome/standing';
 import { shelterUnderDome } from '../sim/dome/shelter';
 import { DomeScars } from './props/DomeScars';
@@ -90,6 +91,7 @@ import { LineDirector } from '../sim/raidDialogue';
 import { fireBoxesOf } from './battle/lineOfFire';
 import { useCutsceneView } from '../store/cutsceneStore';
 import { blueprintOf, isFinished } from '../sim/construction';
+import { siteHands as siteHandsOf } from '../sim/siteHands';
 import { isHome } from '../sim/blueprints';
 import { calendarOf, hourOf, SECONDS_PER_DAY } from '../sim/state';
 import { setWindowGlow } from './buildkit/materials';
@@ -659,7 +661,7 @@ export function GameCanvas() {
         }
       } else promptAt = -1;
       world.setSensors(game.stock.ground_sensor ?? 0);
-      world.syncProgress(game.structures);
+      world.syncProgress(game.structures, siteHandsOf(game));
       world.syncFood(game);
       world.syncBunker(game, now / 1000, hourOf(game.clock.t));
       world.syncTents(game);
@@ -669,7 +671,7 @@ export function GameCanvas() {
       world.syncPerimeter(withDamageGaps(liveBreach.apply(game.perimeter), game.raidDamage), game.clock.t, { lit: fenceLive(game) && !blackoutNow(game), sensors: (game.stock.ground_sensor ?? 0) > 0, gateKit: { sally: hasSallyGate(game), intercom: hasIntercom(game), motor: hasGateMotor(game), signs: responseActive(game) }, moats: Object.fromEntries(moatStates(game).map(m => [m.run.id, { level: m.level, frozen: m.frozen }])) });
       const svKey = `${game.structures.filter(x => x.stage >= 5).length}|${game.perimeter.filter(r => r.finishedAt !== null).length}|${game.utilities.fittings.filter(f => f.finishedAt !== null).length}|${goodsKey(houseGoods(game))}`;
       if (svKey !== servicesKey) { servicesKey = svKey; world.syncServices(game); }
-      const lkKey = game.structures.map(x => x.finish || x.furnish ? x.id + looksKey(x) + (x.stage >= 5 ? '!' : '') : '').join('|');
+      const lkKey = game.structures.map(x => { const ag = x.stage >= 5 ? ageTier(game, x) : 0; return x.finish || x.furnish || ag ? x.id + looksKey({ ...x, age: ag }) + (x.stage >= 5 ? '!' : '') : ''; }).join('|');
       if (lkKey !== looksSeen) { looksSeen = lkKey; world.syncLooks(game); }
       sight.update(6);
       const speedK = game.clock.speed === 0 ? 0 : 60 / SECONDS_PER_DAY[game.clock.speed];

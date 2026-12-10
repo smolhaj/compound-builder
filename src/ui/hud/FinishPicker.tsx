@@ -6,7 +6,10 @@
 import { useGameStore } from '../../store/gameStore';
 import { useWorldStore } from '../../store/worldStore';
 import { ROOF_FINISHES, ROOF_ORDER, WALL_FINISHES, WALL_ORDER, finishWords, isFinishable, roofChoices, wallChoices, type Finish, type RoofFinish, type WallFinish } from '../../sim/finishes';
-import { FURNISH_SETS, SET_COMFORT, SET_COST, SET_DEF, furnishProblem, setsOf, takesSets } from '../../sim/furnishSets';
+import { FURNISH_SETS, ROOM_KITS, SET_COMFORT, SET_COST, SET_DEF, furnishProblem, setsOf, takesSets } from '../../sim/furnishSets';
+import { suggestedWords } from '../../sim/roomJobs';
+import type { FurnishSet } from '../../sim/furnishSetDefs';
+import { agesLook, ageOf, ageWords } from '../../sim/buildingAge';
 import { KIT } from '../../game/buildkit/kit';
 import { ROOF_MAT, WALL_MAT, swatchOf } from '../../game/buildkit/finishMaterials';
 import { isFinished } from '../../sim/construction';
@@ -67,6 +70,7 @@ export function LookSection({ id }: { id: string }) {
   if (!canLook && !canFurnish) return null;
   const have = new Set(setsOf(st));
   return <Section title="Look and furnishing">
+    {agesLook(st.kind) && isFinished(st) && <Row label="Age" value={ageWords(ageOf(game, st))} />}
     {canLook && <>
       <Row label="Walls and roof" value={finishWords(st.finish) ?? 'as designed'} />
       <FinishPicker kind={st.kind} value={st.finish ?? {}} onChange={f => setFinish(st.id, f)} />
@@ -74,14 +78,16 @@ export function LookSection({ id }: { id: string }) {
     </>}
     {canFurnish && (isFinished(st)
       ? <div data-testid="furnish-sets" style={{ marginTop: 6 }}>
-          <div style={{ color: DIM, fontSize: 12 }}>Furnishing sets: beds and the stove come with the house; a set adds the rest. One bundle of lumber each; each lifts the mood a tenth of a point (the main home, four at most).</div>
-          {FURNISH_SETS.map(f => {
+          <div style={{ color: DIM, fontSize: 12 }}>Furnishing: beds and the stove come with the house; a set or a room kit adds the rest. One bundle of lumber each; each lifts the mood a tenth of a point (the main home, four at most).</div>
+          {([...FURNISH_SETS, 'rooms', ...ROOM_KITS] as Array<FurnishSet | 'rooms'>).map(f => {
+            if (f === 'rooms') return <div key="rooms" style={{ color: DIM, fontSize: 12, marginTop: 6 }}>Rooms by use: each with its own furniture, same price and mood as a set.</div>;
             const on = have.has(f), why = on ? null : furnishProblem(game, st, f);
             return <div key={f} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, padding: '2px 0' }}>
               <span title={SET_DEF[f].blurb}>{SET_DEF[f].name}{why && !on ? <span style={{ color: DIM, fontSize: 12 }}> ({why})</span> : null}</span>
               <button style={{ ...btn(on), opacity: why && !on ? 0.55 : 1 }} disabled={!!why && !on} data-testid={`furnish-${f}`} title={on ? 'Take it out (the lumber is not given back)' : `${SET_DEF[f].blurb} Costs ${SET_COST.lumber} bundle of lumber; +${SET_COMFORT} comfort`} onClick={() => furnishSet(st.id, f, !on)}>{on ? 'In: take out' : 'Put in'}</button>
             </div>;
           })}
+          <div style={{ color: DIM, fontSize: 12, marginTop: 4 }} data-testid="furnish-suggest">This home suggests: {suggestedWords(game, st)}.</div>
           <button style={{ ...btn(), width: '100%', marginTop: 4 }} data-testid="furnish-all" onClick={() => furnishAll(st.id)}>Furnish what fits</button>
         </div>
       : <Note>Furnishing sets can go in once the house is finished.</Note>)}
