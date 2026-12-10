@@ -131,6 +131,16 @@ async function frames(page) {
   // underground view (U): the bunker, armory room and stores
   const bk = L.comms ?? L.hatch;
   if (bk) { await set({ ug: true }); await orbit(10, 0.9, 0.6, bk[0], bk[1], -0.2); await shot('14-underground-bunker'); await set({ ug: false }); }
+  // a live battle on the fortress (the QA demo fight: defenders to the tower, wall and sandbag posts, raiders from one edge); the battle camera frames it
+  await set({ hour: 2.3, ug: false, bp: false, sight: 'off' });
+  await page.evaluate(() => { window.__cb.demoBattle(); });
+  for (let i = 0; i < 6; i++) { await page.evaluate(() => window.__cb.qa.renderNow()); await page.waitForTimeout(200); }
+  for (let k = 1; k <= 6; k++) {
+    for (let i = 0; i < 10; i++) { await page.evaluate(() => window.__cb.qa.renderNow()); await page.waitForTimeout(400); }
+    const bt = await page.evaluate(async () => { const { useBattleStore } = await import('/src/store/battleStore.ts'); return +useBattleStore.getState().t.toFixed(1); });
+    console.error('battle t', bt);
+    await shot(`15-battle-${k}-t${String(bt).replace('.', '_')}`);
+  }
   return log;
 }
 
