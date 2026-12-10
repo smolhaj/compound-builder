@@ -249,10 +249,10 @@ try {
       const normalAt = i => { const a = P0[(i + n0 - 1) % n0], b = P0[(i + 1) % n0]; let tx = b[0] - a[0], tz = b[1] - a[1]; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l; const nm = [tz, -tx]; return nm[0] * (P0[i][0] - ccx) + nm[1] * (P0[i][1] - ccz) >= 0 ? nm : [-nm[0], -nm[1]]; };
       let gi = 0; P0.forEach((p, i) => { if (dist(p, G0) < dist(P0[gi], G0)) gi = i; });
       const chaikin = (pts, n) => { for (let k = 0; k < n; k++) { const o = [pts[0]]; for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1]; o.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); } o.push(pts.at(-1)); pts = o; } return pts; };
-      for (const [D, S] of [[5.4, 4.5], [6.0, 4.5], [4.8, 4], [6.6, 5]]) {
+      for (const [D, S] of [[7.2, 3.6], [7.8, 3.6], [6.6, 3.4], [8.4, 4]]) {
         const idx = []; let acc = 0; idx.push([gi, 0]);
         for (let dir of [1, -1]) { let i = gi, s = 0; for (let st = 0; st < n0 && s < S; st++) { const j = (i + dir + n0) % n0; s += dist(P0[i], P0[j]); i = j; (dir > 0 ? idx.push([i, s]) : idx.unshift([i, -s])); } }
-        const side = idx.map(([i, sg]) => { const nm = normalAt(i), u = Math.min(1, (S - Math.abs(sg)) / 2.5), sm = u * u * (3 - 2 * u), d = 1.5 + (D - 1.5) * Math.max(0, sm); return [P0[i][0] + nm[0] * d, P0[i][1] + nm[1] * d]; });
+        const side = idx.map(([i, sg]) => { const nm = normalAt(i), u = Math.min(1, (S - Math.abs(sg)) / 1.4), sm = u * u * (3 - 2 * u), d = 1.5 + (D - 1.5) * Math.max(0, sm); return [P0[i][0] + nm[0] * d, P0[i][1] + nm[1] * d]; });
         const line = chaikin(side, 2);
         // the drive's crossing of the line
         let cross = null;
