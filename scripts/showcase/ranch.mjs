@@ -153,7 +153,7 @@ async function runSize() {
   console.error('herd', JSON.stringify(herd));
   // the herd lives in the barnyard pen (animals shelter in its shed); the drawn pasture is open fence with no grazing in it. Frame the pen: a higher eye from the open side, then a low eye with a person.
   const BYD = at['Barnyard'], HX = BYD[0], HZ = BYD[1];
-  await eye(HX, HZ, 7.5, 0.15, 0.8); await shot('06-summer-day-pasture-herd');
+  await orbit(HX, HZ, 12, 1.1, 0.3, 0.1); await shot('06-summer-day-pasture-herd');
   await stand(false, HX + 1.8, HZ + 3.2, 1);
   await eye(HX, HZ, 5.5, Math.PI / 2 + 0.25, 0.3); await shot('07-summer-eye-pasture-herd');
   await orbit(GH[0] + 3, GH[1] - 1, 14, 0.4, 0.4); await shot('08-summer-day-greenhouse-tunnels');
