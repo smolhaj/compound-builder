@@ -93,7 +93,7 @@ async function frames(page) {
   const pAt = L.court ? [L.court[0] + ox * 3.4, L.court[1] + oz * 3.4] : [gx + ox * 5, gz + oz * 5];
   await person(pAt[0], pAt[1], gx, gz);
   const ang = Math.atan2(oz, ox);
-  const e1 = await eyeAt(pAt, ang, [3.0, 3.6, 4.4, 5.5, 7], 0.42, 0.2); console.error('gate eye', JSON.stringify(e1));
+  const e1 = await eyeAt(pAt, ang, [2.6, 3.2, 4.0, 5.0, 6.5], 0.95, 0.15); console.error('gate eye', JSON.stringify(e1));
   await shot('04-gate-eye-person-day');
   await set({ hour: 22 }); await shot('05-gate-eye-person-night');
   // the moat and its bridge
