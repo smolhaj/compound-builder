@@ -67,8 +67,14 @@ try {
       G.setState({ game: g });
       window.__c = { x: S.x, z: S.z };
       console.log('state', JSON.stringify(G.getState().game.structures.map(x => [x.id, x.stage, x.done, x.supplied])));
+      window.__sync = async () => {
+        const { siteHands } = await import('/src/sim/siteHands.ts');
+        const game = G.getState().game;
+        try { cb.world.syncProgress(game.structures, siteHands(game)); } catch (e) { console.log('state SYNCERR ' + e.message + ' ' + String(e.stack).split('\n')[1]); }
+      };
       window.__dbg = () => ({ built: [...cb.world._built.keys()], dress: [...cb.world._built.values()].map(b => [b.key, b.group.userData.siteH, b.group.getObjectByName('siteDress')?.children.length ?? 0]) });
     }, [q, set, runs, o10]);
+    await page.evaluate(() => window.__sync());
     await settle(page);
     console.error('built', JSON.stringify(await page.evaluate(() => window.__dbg())));
   };
@@ -83,6 +89,7 @@ try {
         if (ag) { ag.x = c.x + o.person[0]; ag.z = c.z + o.person[1]; if (ag.rot !== undefined) ag.rot = Math.PI; }
       }
     }, [o]);
+    await page.evaluate(() => window.__sync());
     await settle(page); await settle(page);
     await page.screenshot({ path: `${outDir}/${name}-${tag}.png` }); console.error('shot', name);
   };
