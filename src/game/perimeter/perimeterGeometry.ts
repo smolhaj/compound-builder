@@ -165,6 +165,12 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
   const spanEnds = () => spans.flatMap(([a, b]) => [along(run.pts, a), along(run.pts, b)]);
 
   /**
+   * A stone wall still going up is raised in steps: the bays at the working end stand lower and step up toward the finished part (toothing), with no coping, post
+   * or fighting step until they are topped out, so a wall at 55 percent reads as one being built and not as a finished length cut off.
+   */
+  const working = run.finishedAt === null && run.kind === 'stone_wall' && spans.length ? along(run.pts, spans[spans.length - 1][1]) : null;
+  const raised = (x: number, z: number): number => working ? ([0.2, 0.34, 0.48, 0.62, 0.76, 0.9][Math.round(Math.hypot(x - working.x, z - working.z) / (3 * M))] ?? 1) : 1;
+  /**
    * The fighting step behind a palisade, a stone wall or a container wall (sim/standingSurfaces.ts): where the battle sim puts a defender up so a rifle clears
    * the wall, so it is drawn. A plank platform on posts (a stone wall gets a solid ledge of fieldstone), on the inside, a little over a meter wide.
    */
@@ -173,6 +179,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
     if (y <= 0) return;
     const mid = (STEP_NEAR + STEP_FAR) / 2, w = STEP_FAR - STEP_NEAR;
     bays(1.2, (a, b) => {
+      if (raised(b.x, b.z) < 0.9) return;   // (not behind a wall course still going up)
       const pa = { x: a.x - a.dz * side * mid, z: a.z + a.dx * side * mid }, pb = { x: b.x - b.dz * side * mid, z: b.z + b.dx * side * mid };
       if (run.kind === 'stone_wall') { beam(pa.x, pa.z, pb.x, pb.z, 0, y, w, 'fieldstone'); return; }
       beam(pa.x, pa.z, pb.x, pb.z, y - 0.03, 0.03, w, 'wood_mid');
@@ -649,10 +656,6 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
     case 'stone_wall': {
       // 3.3 m of mortared fieldstone: a wide footing course, the wall tapering up (a batter), a timber coping on the top and a squared post at every 3 m joint
       const H = 3.3 * M;
-      // a wall still going up is raised in steps: the bays at the working end stand lower and step up toward the finished part (toothing), with no coping or post
-      // until they are topped out, so a wall at 55 percent reads as one being built and not as a finished length cut off
-      const working = run.finishedAt === null && spans.length ? along(run.pts, spans[spans.length - 1][1]) : null;
-      const raised = (x: number, z: number): number => working ? ([0.26, 0.42, 0.58, 0.74, 0.9][Math.round(Math.hypot(x - working.x, z - working.z) / (3 * M))] ?? 1) : 1;
       bays(3 * M, (a, b, i) => {
         const len = Math.hypot(b.x - a.x, b.z - a.z), yaw = -Math.atan2(b.z - a.z, b.x - a.x), mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
         const samples = [0, 0.25, 0.5, 0.75, 1].map(f => ground(a.x + (b.x - a.x) * f, a.z + (b.z - a.z) * f));
@@ -671,7 +674,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
         void i;
       });
       for (const e of [...spanEnds(), ...corners()]) {
-        const hp = H * Math.max(0.26, raised(e.x, e.z));   // (the pillar at the working end is only as high as the course there)
+        const hp = H * Math.max(0.2, raised(e.x, e.z));   // (the pillar at the working end is only as high as the course there)
         add('fieldstone', new THREE.BoxGeometry(0.7 * M, hp, 0.7 * M).rotateY(-Math.atan2(e.dz, e.dx)).translate(e.x, ground(e.x, e.z) + hp / 2 - 0.04, e.z));   // a squared pillar at a span end and a corner
       }
       break;
