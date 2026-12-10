@@ -19,6 +19,7 @@ import { roomCell, SNOW_MESH, WINTER } from './buildingDetail';
 import { kitMaterial, type KitMaterialId } from './materials';
 import { piece, wallRun, type Collider, type Opening, type Place, type Sink } from './interior';
 import { rng } from './clutter';
+import { addAgeDecals } from './ageDecals';
 import type { Finish } from '../../sim/finishes';
 import { WALL_MAT, ROOF_MAT } from './finishMaterials';
 import type { FurnishSet } from '../../sim/furnishSetDefs';
@@ -219,7 +220,7 @@ export class Parts {
       const mat = kitMaterial(m);
       compactGeometry(g, mat);
       const mesh = new THREE.Mesh(shareable(mat) ? sameGeometry(g, seenFor(seenByLayer, layer)) : g, mat);
-      mesh.castShadow = m !== 'glass' && m !== 'polycarb' && m !== 'arcology' && m !== 'dome_glass' && m !== 'dome_polycarb' && m !== 'snow' && m !== 'glow' && !m.endsWith('_glow') && m !== 'string' && m !== 'wire_mesh' && m !== 'oil_stain' && !(layer === 'foundation' && m === 'earth');
+      mesh.castShadow = m !== 'glass' && m !== 'polycarb' && m !== 'arcology' && m !== 'dome_glass' && m !== 'dome_polycarb' && m !== 'snow' && m !== 'glow' && !m.endsWith('_glow') && m !== 'string' && m !== 'wire_mesh' && m !== 'oil_stain' && m !== 'age_wear' && !(layer === 'foundation' && m === 'earth');
       mesh.receiveShadow = true;
       mesh.name = `bldg_${layer}_${m}`;
       mesh.userData = { layer, mat: m, vertexCount: g.getAttribute('position').count };
@@ -751,6 +752,7 @@ export function buildGabled(s0: GabledSpec, furnish?: (c: FurnishCtx) => void, p
   parts.layer = 'walls';
   parts.collide(...shell('walls'));
   shell('cutwalls', CUT_H);
+  if (parts.age > 0) addAgeDecals(parts, s, { hw, hd, y0, yE }, parts.age as 1 | 2);
   const gw = s.gableWindow;
   const gpoly = gw ? gableWindowPoly(hw, s.rise, T, gw) : null;
   const hole = (on?: boolean) => (gpoly && on ? gpoly : undefined);

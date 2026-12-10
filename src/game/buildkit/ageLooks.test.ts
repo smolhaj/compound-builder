@@ -9,11 +9,11 @@ import { KIT } from './kit';
 const tris = (g: THREE.Group) => g.children.reduce((a, m) => a + ((m as THREE.Mesh).geometry.index?.count ?? (m as THREE.Mesh).geometry.getAttribute('position').count) / 3, 0);
 
 describe('age in the geometry: sagging trim and patched roof sheets', () => {
-  it('a worn building carries at most one extra mesh (the patched sheets) and a lived-in one none', () => {
+  it('age adds at most two meshes (the wall patches, the patched roof sheets) and a new building none', () => {
     for (const kind of ['farmhouse', 'cottage', 'timber_cabin', 'barn', 'guest_house']) {
       const fresh = buildLayers(KIT[kind]), mid = buildLayers(KIT[kind], 1, { age: 1 }), old = buildLayers(KIT[kind], 1, { age: 2 });
-      expect(mid.children.length, `${kind} lived-in`).toBe(fresh.children.length);
-      expect(old.children.length - fresh.children.length, `${kind} worn`).toBeLessThanOrEqual(1);
+      expect(mid.children.length - fresh.children.length, `${kind} lived-in`).toBeLessThanOrEqual(1);
+      expect(old.children.length - fresh.children.length, `${kind} worn`).toBeLessThanOrEqual(2);
     }
   });
 
