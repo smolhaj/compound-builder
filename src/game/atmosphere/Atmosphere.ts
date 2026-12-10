@@ -96,6 +96,8 @@ export interface AtmosFrame {
   fov?: number;
 }
 
+/** Dwellings that are not a "home" in the blueprint sense (no sleeps in the kit) but have bunks the household is placed in (sim/housing): their windows light when someone is up in them. */
+const BUNKHOUSES: ReadonlySet<string> = new Set(['cabin_village']);
 const LAMP_MAT: Record<LampKind, KitMaterialId> = { off: 'glow_off', oil: 'glow_oil', electric: 'glow_electric', curtained: 'glow_curtain' };
 /** The lit window and the light it throws, by lamp kind and the room's colour temperature (hearth.ts `roomVariant`). */
 const GLOW_VARIANT: Record<'oil' | 'electric', readonly KitMaterialId[]> = { oil: ['glow_oil', 'glow_oil_b', 'glow_oil_c'], electric: ['glow_electric', 'glow_electric_b', 'glow_electric_c'] };
@@ -228,21 +230,25 @@ export class Atmosphere {
     const watch = people.some(p => !p.gone && p.task === 'watch');
     const homes = built.filter(b => b.finished && !b.under && isHome(b.kind)).sort((a, b) => KIT[b.kind].sleeps - KIT[a.kind].sleeps);
     const byHome = awakeByHome(people, id => sleepSpotFor(game, id)?.where ?? null);
-    const housed = homes.reduce((a, b) => a + (byHome.get(b.id) ?? 0), 0);
+    const bunked = built.filter(b => b.finished && !b.under && BUNKHOUSES.has(b.kind));
+    const housed = [...homes, ...bunked].reduce((a, b) => a + (byHome.get(b.id) ?? 0), 0);
     for (const b of built) {
-      if (!b.finished || b.under || !KIT[b.kind].light) { if (!b.under) this._setLamp(b.group, 'off', 0); continue; }
-      const home = KIT[b.kind].sleeps > 0;
+      if (!b.finished || b.under || !KIT[b.kind].light) { if (!b.under) { this._lampOf.set(b.id, { kind: 'off', variant: 0 }); this._setLamp(b.group, 'off', 0); } continue; }
+      const bunkhouse = BUNKHOUSES.has(b.kind);
+      const home = KIT[b.kind].sleeps > 0 || bunkhouse;
       const rank = homes.indexOf(b);
       // a house is lit by the household that lives in it (the quarters: sim/housing); with nobody placed in a house, the main house holds everyone
       // and another house is lit when there are more people than the first sleeps
-      const here = !home ? 0 : housed > 0 ? (byHome.get(b.id) ?? 0) : rank === 0 ? awake : Math.max(0, awake - KIT[homes[0].kind].sleeps * rank);
+      const here = !home ? 0 : bunkhouse ? (byHome.get(b.id) ?? 0) : housed > 0 ? (byHome.get(b.id) ?? 0) : rank === 0 ? awake : Math.max(0, awake - KIT[homes[0].kind].sleeps * rank);
       const powered = game.utilities.lit.includes(b.id);
       // lights out: a house with a set of curtains keeps its room lit behind them; every other building goes dark
       const covered = lightsOut && home && rank < curtains;
       const w = windowLight({ hour: f.hour, night: f.night, home, awake: here, powered, blackout: covered, dark: lightsOut && !covered, watch: watch && rank === 0 });
       const kind = this.qa.lamp ?? w.kind;
       this._room.set(b.id, this.qa.lamp ? (kind === 'off' ? 0 : 0.8) : w.room);
-      this._setLamp(b.group, kind, roomVariant(b.id));
+      const variant = roomVariant(b.id);
+      this._lampOf.set(b.id, { kind, variant });
+      this._setLamp(b.group, kind, variant);
     }
     this.hearthFire = fireLevel(f.night, sp.cold, this.warmth);
     // ── the fire pit ──
@@ -313,6 +319,17 @@ export class Atmosphere {
   }
 
   // ── night ───────────────────────────────────────────────────────────────
+  /** The lamp each building was last given, so a building drawn again keeps it (see `relamp`). */
+  private readonly _lampOf = new Map<string, { kind: LampKind; variant: number }>();
+  /**
+   * A building that was just built again (the detail tier crossed the trim line: QA's full-quality frames do that on every request) starts on the plain,
+   * unlit window material; without this its windows stay dark until the next frame's `update` lights them, and a frame drawn in between shows no glow.
+   */
+  relamp(id: string, group: THREE.Group): void {
+    const l = this._lampOf.get(id);
+    if (l) this._setLamp(group, l.kind, l.variant);
+  }
+
   private _setLamp(group: THREE.Group, kind: LampKind, variant: number): void {
     const wantGlow = kitMaterial(glowFor(kind, variant)), wantSpill = kitMaterial(spillFor(kind, variant));
     for (const o of group.children) {

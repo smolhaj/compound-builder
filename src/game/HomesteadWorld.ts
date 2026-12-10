@@ -2879,6 +2879,7 @@ export class HomesteadWorld {
     b.key = '';
     showStage(g, b.finished ? 5 : 0, 0);
     this._applyView(b);
+    this.atmos.relamp(b.placed.id, g);   // (its windows keep tonight's lamp from the first frame it is drawn)
     this._ws.invalidateShadows();
   }
 

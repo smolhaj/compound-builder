@@ -11,3 +11,7 @@ Changes (no new real lights, no new draw calls, no budget change):
 - Burned wreck (`RaidDamageRenderer.ts`): a faint warm charcoal self-light so the moon finds the stubs.
 
 QA: `scripts/night-mini.mjs` (fast, one farmhouse, cottage, cabin village, fire pit) and `scripts/night-ranch.mjs` (the ranch showcase night frames plus a cabin village). Frames stay in /tmp, never in the repo.
+
+## Glow follow-up (claude/glow-1, visual only)
+- The farmhouse windows were lit all along in play. `scripts/night-mini.mjs` and `night-ranch.mjs` draw through `renderFull('medium')`, which crosses the detail-tier line and rebuilds every building; a rebuilt group starts on the unlit base window material and the next frame's Atmosphere pass lit it, after the screenshot. `Atmosphere.relamp` (called from `HomesteadWorld._rebuild`) now gives it its last lamp at once. QA scripts should also load with `&looktier=medium` so no rebuild happens (`scripts/night-glow.mjs`).
+- Cabin village: one lamp pane and one ground pool per cabin, on the green side, in the same shared glow and spill materials as every home; `BUNKHOUSES` (Atmosphere) lights it when a person housed there is awake.

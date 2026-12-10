@@ -14,6 +14,7 @@ import { M, pipe } from './interior';
 import { box, Parts, type BuildOpts } from './shell';
 import { COMPOUND_BUILDERS } from './compoundBuildings';
 import type { KitMaterialId } from './materials';
+import { roomCell } from './buildingDetail';
 
 const cylY = (r: number, h: number, x: number, y: number, z: number, seg = 10) => new THREE.CylinderGeometry(r, r, h, seg).translate(x, y + h / 2, z);
 const yawed = (g: THREE.BufferGeometry, yaw: number, x: number, z: number) => g.rotateY(yaw).translate(x, 0, z);
@@ -63,6 +64,14 @@ function cabinVillage(def: KitPieceDef, seed = 1): THREE.Group {
     p.add('door', yawed(box(0.9 * M, 1.9 * M, 0.05 * M, 0.1 * M, y0, hd + 0.04 * M), yaw, cx, cz));
     p.add('glass', yawed(box(0.9 * M, 0.8 * M, 0.03 * M, -hw * 0.6, y0 + 1.1 * M, hd + 0.01 * M), yaw, cx, cz));
     p.add('trim', yawed(box(1.0 * M, 0.06 * M, 0.06 * M, -hw * 0.6, y0 + 0.98 * M, hd + 0.04 * M), yaw, cx, cz));
+    // the lamp inside seen from the green at night (the same one-sided pane and pool every home window has; Atmosphere lights it when somebody who lives here is up)
+    const gl = new THREE.PlaneGeometry(0.9 * M, 0.8 * M), guv = gl.getAttribute('uv'), gc = roomCell(cx, y0, cz);
+    for (let i = 0; i < guv.count; i++) guv.setXY(i, (gc & 1) * 0.5 + guv.getX(i) * 0.5, (gc >> 1) * 0.5 + guv.getY(i) * 0.5);
+    gl.userData.keepUV = true;
+    p.add('glow', yawed(gl.translate(-hw * 0.6, y0 + 1.5 * M, hd + 0.06 * M), yaw, cx, cz));
+    const pool = new THREE.PlaneGeometry(2.2 * M, 1.3 * M).rotateX(-Math.PI / 2);
+    pool.userData.keepUV = true;
+    p.add('spill_glow', yawed(pool.translate(-hw * 0.6, 0.006, hd + 0.75 * M), yaw, cx, cz), 'interior');
     p.add('iron', yawed(pipe([hw - 0.5 * M, y0 + WH, -0.8 * M], [hw - 0.5 * M, y0 + WH + 1.5 * M, -0.8 * M], 0.07 * M, 6), yaw, cx, cz));      // the stovepipe
     p.add('wood_mid', yawed(box(1.6 * M, 0.1 * M, 0.9 * M, 0.1 * M, y0 - 0.12 * M, hd + 0.5 * M), yaw, cx, cz));                              // the step
   }
