@@ -184,6 +184,9 @@ export function blueprintPlan(s: GameState): BlueprintPlan {
       // the drive's kit (double gate, intercom, motor, gate house) is drawn on the first way in: say so on that gate
       const kitHere = !g.sally && !g.garage && !kitShown && kit.length > 0;
       if (kitHere) kitShown = true;
+      // the gate garage is one thing on the plan: its own building label says so, and takes the gate's width (a second 'Gate garage' label sat on top of it and the motor court's)
+      const garageMark = g.garage && !g.sally ? marks.filter(m => m.cat === 'tower' && m.label === KIT.gate_garage?.name).sort((a, b) => Math.hypot(a.x - p[0], a.z - p[1]) - Math.hypot(b.x - p[0], b.z - p[1]))[0] : undefined;
+      if (garageMark && Math.hypot(garageMark.x - p[0], garageMark.z - p[1]) < 6) { garageMark.sub = `drive-through gate, ${lengthText(g.w * 6)} wide${garageMark.sub ? ' · ' + garageMark.sub : ''}`; continue; }
       marks.push({ id: `${r.id}:g${i}`, cat: 'gate', x: p[0], z: p[1], label: g.sally ? 'Sally port' : g.garage ? 'Gate garage' : 'Gate', sub: g.sally ? `defenders counterattack from here · ${lengthText(Math.round(SALLY.W * 6 * 10) / 10)}` : `${lengthText(g.w * 6)} wide${checks ? ' · visitors checked here' : ''}${kitHere ? ` · ${kit.join(', ')}` : ''}`, prio: PRIO.gate, lift: 1.1 });
     }
   }
