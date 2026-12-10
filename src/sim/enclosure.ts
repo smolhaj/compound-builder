@@ -95,9 +95,17 @@ export function enclosure(s: GameState, t = s.clock.t, who: Against = 'people'):
   const holders = [...runs, ...s.perimeter.filter(r => runFinished(r) && r.kind === 'creek_bars' && r.pts.length > 1)];
   let sum = 0, open = 0;
   const gaps: Pt[] = [];
+  // a point farther than REACH outside a run's bounding box cannot be within REACH of the run: skip `nearest` for it (same result, far fewer segment scans)
+  const boxes = holders.map(r => {
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (const [px, pz] of r.pts) { if (px < x0) x0 = px; if (px > x1) x1 = px; if (pz < z0) z0 = pz; if (pz > z1) z1 = pz; }
+    return [x0 - REACH - 1e-9, x1 + REACH + 1e-9, z0 - REACH - 1e-9, z1 + REACH + 1e-9] as const;
+  });
   for (const [x, z] of ring) {
     let hold = 0, strong = 0;
-    for (const r of holders) {
+    for (let hi = 0; hi < holders.length; hi++) {
+      const r = holders[hi], bb = boxes[hi];
+      if (x < bb[0] || x > bb[1] || z < bb[2] || z > bb[3]) continue;
       const { d, s: along } = nearest(r.pts, x, z);
       if (d > REACH) continue;
       const gate = r.gates.find(g => Math.abs(along - g.at) <= g.w / 2);
@@ -124,6 +132,18 @@ export function enclosure(s: GameState, t = s.clock.t, who: Against = 'people'):
   }
   // which runs are the property line itself: nearly all of their length lies within reach of it (a compound ring that only touches the line is not it)
   const onLine = new Set<string>();
+  // ring points bucketed in cells twice REACH wide, so "any ring point within REACH of (x, z)" looks at 9 cells instead of every point (same predicate, same answer)
+  const CELL = 2 * REACH, cellKey = (cx: number, cz: number) => cx * 65536 + cz;
+  const cells = new Map<number, Pt[]>();
+  for (const p of ring) { const k = cellKey(Math.floor(p[0] / CELL), Math.floor(p[1] / CELL)); const c = cells.get(k); if (c) c.push(p); else cells.set(k, [p]); }
+  const nearRing = (x: number, z: number): boolean => {
+    const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
+    for (let i = cx - 1; i <= cx + 1; i++) for (let j = cz - 1; j <= cz + 1; j++) {
+      const c = cells.get(cellKey(i, j));
+      if (c) for (const [px, pz] of c) if (Math.hypot(px - x, pz - z) <= REACH) return true;
+    }
+    return false;
+  };
   for (const r of runs) {
     let near = 0, tot = 0;
     for (let i = 1; i < r.pts.length; i++) {
@@ -131,7 +151,7 @@ export function enclosure(s: GameState, t = s.clock.t, who: Against = 'people'):
       for (let j = 0; j < k; j++) {
         const x = ax + (bx - ax) * (j + 0.5) / k, z = az + (bz - az) * (j + 0.5) / k;
         tot++;
-        if (ring.some(([px, pz]) => Math.hypot(px - x, pz - z) <= REACH)) near++;
+        if (nearRing(x, z)) near++;
       }
     }
     if (tot > 0 && near / tot >= 0.8) onLine.add(r.id);
