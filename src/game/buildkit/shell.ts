@@ -470,7 +470,9 @@ export function showStage(group: THREE.Group, stage: number, f: number, supplied
     if (!m.isMesh) continue;            // lights etc. are managed by the world
     const layer = m.userData.layer as BuildLayer;
     const k = stage >= 5 ? (keep.includes(layer) ? 1 : fr[layer]) : fr[stageAs[layer] ?? layer];
-    m.visible = k > 0.001 && (m.name !== SNOW_MESH || WINTER.on);
+    // (the chimney's cap and crown go on last: drawn with the first share of the layer they floated in the air over a half-built stack)
+    const crown = layer === 'chimney' && (m.material as THREE.Material).name === 'kit_chimney_cap' && stage < 5;
+    m.visible = k > (crown ? 0.999 : 0.001) && (m.name !== SNOW_MESH || WINTER.on);
     const n = m.userData.vertexCount as number;
     // whole triangles only, so partial layers end on a finished piece edge
     m.geometry.setDrawRange(0, k >= 0.999 ? Infinity : Math.floor((n * k) / 3) * 3);

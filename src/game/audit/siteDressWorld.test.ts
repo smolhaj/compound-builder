@@ -18,6 +18,12 @@ describe('world site dressing', () => {
     for (let i = 0; i < stages.length; i++) { st.stage = i; st.done = stages[i].hours * 0.5; seen.push(meshes()); }
     expect(seen.slice(0, 4).every(n => n >= 1 && n <= SITE_MESH_CAP), JSON.stringify(seen)).toBe(true);
     expect(Math.max(...seen)).toBeLessThanOrEqual(SITE_MESH_CAP);
+    // the chimney's crown goes on with the last of the stack, not into the air over a half-built one
+    st.stage = 4; st.done = stages[4].hours * 0.5; meshes();
+    const crowns: THREE.Mesh[] = [];
+    (world as unknown as { _built: Map<string, { group: THREE.Group }> })._built.get(st.id)!.group.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && m.userData.layer === 'chimney' && (m.material as THREE.Material).name === 'kit_chimney_cap') crowns.push(m); });
+    expect(crowns.length).toBeGreaterThan(0);
+    expect(crowns.every(m => !m.visible)).toBe(true);
     st.stage = stages.length; st.done = 0; st.finishedAt = 0;
     expect(meshes()).toBe(0);
   });

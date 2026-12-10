@@ -81,11 +81,11 @@ const box = (w: number, h: number, d: number, x: number, y: number, z: number): 
 
 /** The lumber stack's boards: courses of three bundles, crossed with stickers, on two bearers. */
 function lumberGeo(it: Extract<SiteItem, { kind: 'lumber' }>): THREE.BufferGeometry[] {
-  const g: THREE.BufferGeometry[] = [], len = it.len, bw = 0.07, bh = 0.022;
+  const g: THREE.BufferGeometry[] = [], len = it.len, bw = 0.062, bh = 0.02;
   g.push(box(len * 0.9, 0.02, 0.016, 0, 0.01, -0.08), box(len * 0.9, 0.02, 0.016, 0, 0.01, 0.08));
   for (let c = 0; c < it.courses; c++) {
-    const y = 0.02 + bh * (c + 0.5);
-    for (let k = -1; k <= 1; k++) g.push(box(len, bh, bw, 0, y, k * (bw + 0.006)));
+    const y = 0.02 + (bh + 0.006) * c + bh / 2;
+    for (let k = -1; k <= 1; k++) g.push(box(len - (c % 2) * 0.02, bh, bw, 0, y, k * (bw + 0.014)));
   }
   return g.map(q => q.rotateY(it.rot).translate(it.x, 0, it.z));
 }
@@ -93,9 +93,9 @@ function lumberGeo(it: Extract<SiteItem, { kind: 'lumber' }>): THREE.BufferGeome
 /** A ladder leaned on the wall: its foot at x, its top reaching toward +x (the wall), rails and rungs. */
 function ladderGeo(it: Extract<SiteItem, { kind: 'ladder' }>): THREE.BufferGeometry[] {
   const h = it.h, w = 0.075, g: THREE.BufferGeometry[] = [];
-  for (const z of [-w / 2, w / 2]) g.push(box(0.012, h, 0.01, 0, h / 2, z));
+  for (const z of [-w / 2, w / 2]) g.push(box(0.02, h, 0.014, 0, h / 2, z));
   const n = Math.max(3, Math.round(h / 0.07));
-  for (let i = 1; i < n; i++) g.push(box(0.01, 0.008, w, 0, (h * i) / n, 0));
+  for (let i = 1; i < n; i++) g.push(box(0.014, 0.012, w, 0, (h * i) / n, 0));
   return g.map(q => q.rotateZ(-LADDER_LEAN).translate(it.x, 0, it.z));
 }
 

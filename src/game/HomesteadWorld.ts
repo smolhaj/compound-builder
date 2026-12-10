@@ -948,7 +948,11 @@ export class HomesteadWorld {
     this._quality = q;
     setFigureDetail(q);
     // the trim geometry (gutters, railings, window heads) is built on Medium and High: rebuild every building when the tier crosses that line
-    if (trimWas !== detailGeometryOn()) for (const b of this._built.values()) this._rebuild(b, b.opts);
+    if (trimWas !== detailGeometryOn()) {
+      for (const b of this._built.values()) this._rebuild(b, b.opts);
+      // (a rebuilt building starts at stage 0: draw the ones under construction at their stage again at once, not a frame later; QA's full-quality frames switch tiers on every request)
+      if (this._lastStructures.length) this.syncProgress(this._lastStructures, this._lastHands);
+    }
     this.roadLife.setQuality(q);
     this.livestock.setQuality(q);
     this.wildlife.setQuality(q);
@@ -2720,7 +2724,9 @@ export class HomesteadWorld {
   }
 
   /** Show each structure at its construction stage (scaffold → frame → roof → siding). */
+  private _lastHands: Readonly<Record<string, number>> = {};
   syncProgress(list: readonly Structure[], hands: Readonly<Record<string, number>> = {}): void {
+    this._lastHands = hands;
     // bunker hardening fitted: rebuild those rooms with their fittings
     let hardened = false;
     for (const st of list) {
