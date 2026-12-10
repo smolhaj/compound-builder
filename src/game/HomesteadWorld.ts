@@ -2355,6 +2355,7 @@ export class HomesteadWorld {
   setUnderground(on: boolean): void {
     if (on === this._under) return;
     this._under = on;
+    this.atmos.damage.setVisible(this._view === 'full' && !on);
     this.terrain.setOpacity(on ? 0.3 : 1);
     for (const pf of this._domePlants.values()) pf.setUnder(on);   // the buried plant lines (sim/dome/plant.ts)
     this._links?.setUnder(on);
@@ -2858,6 +2859,7 @@ export class HomesteadWorld {
   setBuildingView(v: BuildingView): void {
     if (v === this._view) return;
     this._view = v;
+    this.atmos.damage.setVisible(v === 'full' && !this._under);
     this._links?.setView(v);
     if (this._lastStructures.length) this._syncCovered(this._lastStructures);
     for (const b of this._built.values()) { b.key = ''; this._applyView(b); }

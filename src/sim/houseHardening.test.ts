@@ -7,6 +7,7 @@ import { defenseReport } from './defenseReport';
 import { MATERIALS } from './materials';
 import { SHELVES } from './shelves';
 import { effectsDay } from './effects';
+import { ensureFelt } from './felt/state';
 
 const game = (): GameState => { const g = newGame(2, 105, 2027, { mode: 'scenario', peace: 'short', kind: 'grid_down' }); g.money = 200_000; return g; };
 
@@ -41,7 +42,8 @@ describe('house hardening chain', () => {
       let n = 0;
       for (let seed = 1; seed <= 80; seed++) {
         const g = newGame(seed, 105, 2027, { mode: 'scenario', peace: 'short', kind: 'wildfire' });
-        g.clock.t = g.disaster.hitAt + 0.1;
+        // (Standard resolves the front on day 1 or later, once the family has answered: answer "go", the old odds. #621)
+        g.clock.t = g.disaster.hitAt + 1.1; ensureFelt(g).cards.done['wildfire:go_or_stay'] = 'go';
         const st: Structure = { id: 'c', kind: 'timber_cabin', x: 10, z: 10, rot: 0, stage: 5, done: 0, supplied: true, finishedAt: 0 };
         g.structures.push(st);
         g.disaster.fuel = { c: 14 };
