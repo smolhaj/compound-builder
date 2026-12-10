@@ -241,23 +241,30 @@ try {
       const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
       const nearOnRing = pt => { let best = null; const P = ring.pts; for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], vx = b[0] - a[0], vz = b[1] - a[1], l2 = vx * vx + vz * vz || 1; const t = Math.max(0, Math.min(1, ((pt[0] - a[0]) * vx + (pt[1] - a[1]) * vz) / l2)); const q = [a[0] + vx * t, a[1] + vz * t], d = dist(q, pt); if (!best || d < best.d) best = { q, d }; } return best; };
       let done = false;
-      for (const R of [8, 9, 10, 7, 11]) {
-        // where the drive is R from the gate: the road's own crossing, and its direction there (away from the gate)
-        let k = -1, bd = 1e9; for (let i = 1; i < drive.length - 1; i++) { const d = Math.abs(dist(drive[i], G0) - R); if (d < bd) { bd = d; k = i; } }
-        if (k < 0) break;
-        const c = drive[k]; let tx = drive[k + 1][0] - drive[k - 1][0], tz = drive[k + 1][1] - drive[k - 1][1]; if (dist(drive[k + 1], G0) < dist(drive[k - 1], G0)) { tx = -tx; tz = -tz; } const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
-        const r = dist(c, G0), phi = Math.atan2(c[1] - G0[1], c[0] - G0[0]), pts = [];
-        for (let a = -85; a <= 85; a += 10) { const th = phi + a * Math.PI / 180; pts.push([G0[0] + Math.cos(th) * r, G0[1] + Math.sin(th) * r]); }
-        const e0 = nearOnRing(pts[0]), e1 = nearOnRing(pts.at(-1));
-        out.push({ step: `moat try R=${R}`, ok: true, note: JSON.stringify({ c, t: [tx, tz], r, endGap: [e0?.d, e1?.d] }) });
-        const mid = draw('moat', [e0.q, ...pts, e1.q]);
-        if (!isId(mid)) { out.push({ step: `Moat arc R=${R}`, ok: false, note: String(mid) }); continue; }
-        ok(`Moat: arc ${r.toFixed(1)} units round the gate, ends in the outer wall`, true);
-        const br = draw('covered_bridge', [[c[0] - tx * 2.4, c[1] - tz * 2.4], [c[0] + tx * 2.4, c[1] + tz * 2.4]]);
+      // the moat follows the wall: the outer ring's outline pushed out by D, over the gate side only, swinging in to the wall's outer face at both ends (so it meets the wall
+      // and stops short of the yard), smoothed; the drive crosses it once and the covered bridge goes there (no vertex at the crossing)
+      const P0 = ring.pts.slice(0, ring.pts.length > 2 && dist(ring.pts[0], ring.pts.at(-1)) < 1e-6 ? -1 : undefined), n0 = P0.length;
+      const area = P0.reduce((a, p, i) => { const q = P0[(i + 1) % n0]; return a + (p[0] * q[1] - q[0] * p[1]); }, 0);
+      const normalAt = i => { const a = P0[(i + n0 - 1) % n0], b = P0[(i + 1) % n0]; let tx = b[0] - a[0], tz = b[1] - a[1]; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l; return area > 0 ? [tz, -tx] : [-tz, tx]; };
+      let gi = 0; P0.forEach((p, i) => { if (dist(p, G0) < dist(P0[gi], G0)) gi = i; });
+      const chaikin = (pts, n) => { for (let k = 0; k < n; k++) { const o = [pts[0]]; for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1]; o.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); } o.push(pts.at(-1)); pts = o; } return pts; };
+      for (const [D, S] of [[4.8, 12], [4.2, 10], [5.4, 13], [3.8, 9]]) {
+        const idx = []; let acc = 0; idx.push([gi, 0]);
+        for (let dir of [1, -1]) { let i = gi, s = 0; for (let st = 0; st < n0 && s < S; st++) { const j = (i + dir + n0) % n0; s += dist(P0[i], P0[j]); i = j; (dir > 0 ? idx.push([i, s]) : idx.unshift([i, -s])); } }
+        const side = idx.map(([i, sg]) => { const nm = normalAt(i), u = Math.min(1, (S - Math.abs(sg)) / 4), sm = u * u * (3 - 2 * u), d = 1.6 + (D - 1.6) * Math.max(0, sm); return [P0[i][0] + nm[0] * d, P0[i][1] + nm[1] * d]; });
+        const line = chaikin(side, 2);
+        // the drive's crossing of the line
+        let cross = null;
+        for (let i = 1; i < drive.length && !cross; i++) for (let j = 1; j < line.length && !cross; j++) { const a = drive[i - 1], b = drive[i], c2 = line[j - 1], d2 = line[j]; const r1x = b[0] - a[0], r1z = b[1] - a[1], r2x = d2[0] - c2[0], r2z = d2[1] - c2[1], den = r1x * r2z - r1z * r2x; if (Math.abs(den) < 1e-9) continue; const t = ((c2[0] - a[0]) * r2z - (c2[1] - a[1]) * r2x) / den, u = ((c2[0] - a[0]) * r1z - (c2[1] - a[1]) * r1x) / den; if (t > 0.02 && t < 0.98 && u > 0.02 && u < 0.98) { const l = Math.hypot(r1x, r1z) || 1; cross = { c: [a[0] + r1x * t, a[1] + r1z * t], t: [r1x / l, r1z / l] }; } }
+        out.push({ step: `moat try D=${D} span=${S}`, ok: !!cross, note: JSON.stringify({ pts: line.length, cross }) });
+        if (!cross) continue;
+        const mid = draw('moat', line);
+        if (!isId(mid)) { out.push({ step: `Moat D=${D}`, ok: false, note: String(mid) }); continue; }
+        ok(`Moat: follows the outer wall on the gate side (${D} units out), ends at the wall`, true);
+        const br = draw('covered_bridge', [[cross.c[0] - cross.t[0] * (D * 0.6 + 1.2), cross.c[1] - cross.t[1] * (D * 0.6 + 1.2)], [cross.c[0] + cross.t[0] * (D * 0.6 + 1.2), cross.c[1] + cross.t[1] * (D * 0.6 + 1.2)]]);
         ok('Covered bridge over the moat on the road', isId(br), String(br));
-        // does the drive cross the arc anywhere but the bridge? (points of the drive within 0.5 of the arc, away from c)
-        const near = drive.filter(p => Math.abs(dist(p, G0) - r) < 0.7 && dist(p, c) > 3.5).length;
-        out.push({ step: 'road points on the moat line away from the bridge', ok: near === 0, note: String(near) });
+        const nearWater = drive.filter(p => line.some(q => dist(p, q) < 0.9) && dist(p, cross.c) > 3.5).length;
+        out.push({ step: 'drive points within a moat width of the water, away from the bridge', ok: nearWater === 0, note: String(nearWater) });
         done = true; break;
       }
       if (!done) ok('Moat', false, 'every try refused');
