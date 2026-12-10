@@ -44,7 +44,7 @@ export type KitMaterialId = 'snow' | 'timber_lap' | 'trim' | 'fieldstone' | 'met
   // the barnyard's animals and the apiary
   | 'hide_tan' | 'hide_pink' | 'hide_black' | 'hive_white' | 'bee_gold'
   // interior floors (greenhouse gravel + paver aisle, cottage boards, the garage's oil drips)
-  | 'gravel' | 'pavers' | 'floorboards' | 'oil_stain'
+  | 'gravel' | 'pavers' | 'floorboards' | 'oil_stain' | 'age_wear'
   // not drawn: marks a shelf board / pallet where the stored food goes (interior.ts foodSlot; Parts keeps it as a slot)
   | 'food_slot'
   // the control room: the live screens (emissive atlas), the corkboard's paper site plan, panel lamps
@@ -1062,6 +1062,7 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
     case 'pavers': m = texMat(id, paintPavers, 2.0, 0.9); break;
     case 'floorboards': m = texMat(id, paintFloorboards, 1.4, 0.6); break;
     // an oil drip on the slab: dark, a little sheen, laid just above the floor
+    case 'age_wear': m = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.96, metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); break;
     case 'oil_stain': m = new THREE.MeshStandardMaterial({ color: 0x1d1a16, roughness: 0.3, metalness: 0.1, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); break;
     case 'hedge_berry': m = new THREE.MeshStandardMaterial({ color: 0xa3261e, roughness: 0.5 }); break;
     case 'food_slot': case 'sick_slot': m = new THREE.MeshStandardMaterial({ visible: false }); break;

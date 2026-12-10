@@ -3,6 +3,7 @@
  * quarter-hour sub-step (deterministic regardless of frame rate or speed).
  * Systems mutate a draft; `step` returns a fresh state object.
  */
+import { fastClone } from './fastClone';
 import { tickRaidFires } from './raidFire';
 import { topUp } from './godMode';
 import { sharedHarvestDay } from './sharedHarvest';
@@ -415,7 +416,7 @@ export function step(state: GameState, days: number): GameState {
   // the common frame (a render frame is far shorter than a sub-step): no sub-step runs, only the clock moves, so
   // share the rest of the state instead of deep-copying all of it sixty times a second
   if (state.clock.ticks >= target) return { ...state, clock: { ...state.clock, t: end } };
-  const s: GameState = structuredClone(state);
+  const s: GameState = fastClone(state);   // plain save-shaped data: about half the cost of structuredClone (sim/fastClone.ts; scripts/stepDeterminism.test.ts checks the hazards and the hash)
   while (s.clock.ticks < target) {
     s.clock.ticks++;
     s.clock.t = s.clock.ticks * SUBSTEP;

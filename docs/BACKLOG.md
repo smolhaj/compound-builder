@@ -5,6 +5,10 @@
 Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 
 ## Visuals and graphics
+- [S] Perimeter runs under construction have no site dressing (no crew, no material stack); the stone wall at 55 percent still reads as a whole length with a ragged top rather than a partly raised wall (perimeterGeometry progress; seen in stageShots wall frames)
+- [S] Site workers are static boxy figures (no hammer swing or walking between the stack and the wall); the ladder is thin from eye level (siteDress.ts; seen in stageShots cabin frames)
+- [S] Roof-frame stage: a dark ridge board sticks out past the gable above the rafters (shell.ts roof layer partial draw; seen in cabin-5-roof-frame frame)
+- [S] QA: Vite for screenshot runs ignores file changes (`vite.shots.config.ts` watch off), so a second run after an edit needs a fresh server; `renderFull` rebuilt buildings at stage 0 on every tier switch before this change (fixed in setQuality)
 - [S] Fieldstone wall texture reads as small pebbles on a cottage (TEX_WORLD fieldstone 0.14 in buildkit/materials.ts); try 0.25 and compare (seen in buildkit looks frames)
 - [S] Blueprint labels are longer now (gate kit, tower reach): Gate and Gate garage labels touch in the aerial view (blueprintPlan.ts declutter widths)
 - [S] Wall finishes stop at the shell: chimney, porch posts and trim keep the original materials, and housing styles (stone house, lodge, container house) cannot take a finish (sim/finishes.ts FINISHABLE)
@@ -25,6 +29,7 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - Ranch showcase: no cats exist in the game (only dogs); a barn cat on the coop/barn would finish the farm picture (medium, needs a design decision).
 - Ranch showcase: trade post, grain mill and garage read as small red sheds at county-road distance and a vehicle (pickup) is not visibly parked at the farmhouse in the frames; check prop scale and vehicle placement (small).
 - Ranch showcase: spring frame trees are bare and brown in the first aerial (day 110) while the summer frames are fully leafed; check the leaf-out curve for the Upper Midwest (small).
+- [M] Furnishing sets and room kits only go against free wall runs, so a full home (farmhouse, cabin, cottage, stone house) takes one set or none while the card's area estimate says there is floor; add a second packing pass (corners, a compact variant of each kit, or free-standing in the room's middle) (docs/buildkit/room-kits.md; seen in the kit-by-home table)
 - [S] Lots: person too small in harness eye frames (plateau and canyon walls: embankment look reduced by the 2026-12-08 sheer-face pass, see DECISIONS)
 - [S] Lots QA: the eye frames of ridge, island and some hillside lots land with the crest or a grass hump in the lens and the person out of view (scripts/sitingShots.mjs eyeAt; seen in the 2026-12-08 28-scene sweep); pick the eye spot by line of sight to the person, as the crossing frame now does
 - [S] Lots QA: the siting aerials crop out the landform for mesa, saddle and ridge (the camera hugs the compound); use scripts/lotShots.mjs wide frames for landform checks, or add a wide frame to sitingShots
