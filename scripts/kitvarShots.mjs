@@ -1,5 +1,5 @@
 /**
- * Kit variety frames (docs/buildkit/kit-variants.md): a row of 8 cabins, farmhouses, cottages and barns in each of several regions, eye level and above, day and
+ * Kit variety frames (docs/buildkit/kit-variants.md): a row of cabins, farmhouses, cottages and barns in each of several regions, eye level and above, day and
  * night, and a person for scale.
  *   flock /tmp/cb.lock timeout 3000 node scripts/kitvarShots.mjs --out /tmp/claude-0/kitvar [--regions mountain_west,new_england,desert,pnw] [--port 5994]
  */
@@ -26,19 +26,43 @@ try {
     page.on('pageerror', e => console.error('pageerror:', e.message));
     await page.goto(`http://localhost:${port}/?clean&lowrender=0.75&seed=7&region=${region}`);
     await page.waitForFunction(() => window.__cb?.qa?.renderFull);
-    await page.evaluate(([q]) => {
+    // stage on dry ground: try row offsets until the world's waterClips audit is clean; pick the four showcase houses by their own look
+    const staged = await page.evaluate(async ([q]) => {
       const cb = window.__cb, G = cb.game; G.getState().setSpeed(0); cb.store.getState().setQuality(q);
-      const c = cb.world.camp, g = structuredClone(G.getState().game);
-      const s = (id, kind, dx, dz) => ({ id, kind, x: c.x + dx, z: c.z + dz, rot: 0, stage: 99, done: 0, supplied: true, finishedAt: 0 });
-      g.structures = [
-        s('a1', 'timber_cabin', -12, -8), s('a2', 'farmhouse', -6, -8), s('a3', 'cottage', 0, -8), s('a4', 'log_house', 5, -8),
-        s('a5', 'farmhouse', 11, -8), s('a6', 'timber_cabin', 17, -8),
-        s('b1', 'barn', -4, 3), s('b2', 'sheep_barn', 6, 3), s('b3', 'chicken_coop', 12, 3), s('b4', 'outhouse', 15, 3), s('b5', 'guest_house', 20, -8),
+      const V = await import('/src/game/buildkit/variants.ts'), C = await import('/src/game/buildkit/clutter.ts'), K = await import('/src/game/buildkit/kit.ts'), A = await import('/src/game/audit/worldAudit.ts');
+      const c = cb.world.camp, region = cb.world.climate, pseed = cb.world.parcel.seed;
+      const look = (id, kind) => V.kitLook(kind, C.hashStr(id + ':' + pseed), region);
+      const find = (kind, ok, tag) => { for (let i = 0; i < 600; i++) { const id = tag + i; const l = look(id, kind); if (l && ok(l)) return id; } return tag + '0'; };
+      const showcase = [
+        ['farmhouse', find('farmhouse', l => l.dormer !== 'none' && l.shutters, 'fd'), 'dormer'],
+        ['barn', find('barn', l => l.cupola, 'bc'), 'cupola'],
+        ['cottage', find('cottage', l => l.shutters && l.windowBox && l.head === 'pediment', 'cs'), 'shutters'],
+        ['farmhouse', find('farmhouse', l => l.porchPost === 'turned' && l.rail !== 'picket', 'ft'), 'turned'],
       ];
-      g.disaster.kind = null; g.disaster.phase = 'peace'; g.clock.speed = 0;
-      G.setState({ game: g });
-      window.__c = { x: c.x, z: c.z };
+      for (const dz of [12, 18, 24, 30, -16, 6]) {
+        const g = structuredClone(G.getState().game);
+        const s = (id, kind, dx, dzz) => ({ id, kind, x: c.x + dx, z: c.z + dzz, rot: 0, stage: 99, done: 0, supplied: true, finishedAt: 0 });
+        g.structures = [
+          s('a1', 'timber_cabin', -12, dz), s('a2', 'farmhouse', -6, dz), s('a3', 'cottage', 0, dz), s('a4', 'log_house', 5, dz), s('a5', 'farmhouse', 11, dz), s('a6', 'timber_cabin', 17, dz), s('a7', 'guest_house', 22, dz),
+          s('b1', 'barn', -4, dz + 9), s('b2', 'sheep_barn', 6, dz + 9), s('b3', 'chicken_coop', 12, dz + 9), s('b4', 'outhouse', 15, dz + 9),
+          ...showcase.map(([kind, id], i) => s(id, kind, -10 + i * 8, dz + 20)),
+        ];
+        g.disaster.kind = null; g.disaster.phase = 'peace'; g.clock.speed = 0;
+        G.setState({ game: g });
+        cb.world.syncStructures(g.structures);
+        for (let k = 0; k < 2; k++) cb.qa.renderFull(q);
+        await new Promise(r => setTimeout(r, 300));
+        const clips = A.waterClips(cb.world, g);
+        if (!clips.length) {
+          window.__c = { x: c.x, z: c.z, dz, region };
+          window.__show = showcase.map(([kind, id, tag], i) => ({ kind, id, tag, x: c.x - 10 + i * 8, z: c.z + dz + 20, fz: K.KIT[kind].cellsZ * 0.25 + K.KIT[kind].frontCells * 0.5 }));
+          return { dz, clips: 0, region, looks: showcase.map(([kind, id, tag]) => `${tag}:${id}:${V.lookKey(look(id, kind)).slice(0, 90)}`) };
+        }
+      }
+      return { dz: null, clips: 1 };
     }, [q]);
+    console.error('staged', region, JSON.stringify(staged));
+    if (staged.dz === null) { console.error('no dry staging for', region); await page.close(); continue; }
     await settle(page);
     const shot = async (name, o) => {
       await page.evaluate(([o]) => {
@@ -49,17 +73,28 @@ try {
       await settle(page); await settle(page);
       await page.screenshot({ path: `${outDir}/${region}-${name}.png` }); console.error('shot', region, name);
     };
-    await shot('row-eye', { hour: 12, x: 4, z: -8, r: 24, pitch: 0.14, yaw: 0 });
-    await shot('row-above', { hour: 12, x: 4, z: -4, r: 28, pitch: 0.75, yaw: 0.12 });
-    await shot('barns-eye', { hour: 12, x: 8, z: 3, r: 14, pitch: 0.16, yaw: 0.35 });
-    await shot('row-night', { hour: 21, x: 4, z: -8, r: 24, pitch: 0.2, yaw: 0 });
-    const ok = await page.evaluate(() => {
-      const { world, cam, store } = window.__cb, s = store.getState(), c = window.__c;
-      const ag = [...world.family._agents.values()][0]; if (!ag) return false;
-      ag.x = c.x - 6; ag.z = c.z - 5.2; if (ag.rot !== undefined) ag.rot = Math.PI;
-      s.setTimeOfDay(12); cam.target.set(ag.x, world.groundAt(ag.x, ag.z) + 0.25, ag.z); cam.radius = 3.2; cam.pitch = 0.14; cam.yaw = 0.4; return true;
-    });
-    if (ok) { await settle(page); await settle(page); await page.screenshot({ path: `${outDir}/${region}-person.png` }); console.error('shot', region, 'person'); }
+    const dz = staged.dz;
+    await shot('row-eye', { hour: 12, x: 5, z: dz, r: 15, pitch: 0.1, yaw: 0, ty: 0.3 });
+    await shot('row-above', { hour: 12, x: 5, z: dz + 4, r: 28, pitch: 0.75, yaw: 0.12 });
+    await shot('barns-eye', { hour: 12, x: 8, z: dz + 9, r: 9, pitch: 0.12, yaw: 0.35 });
+    await shot('row-night', { hour: 21, x: 5, z: dz, r: 15, pitch: 0.15, yaw: 0 });
+    // close eye-level frames of single houses, a person standing in front for scale
+    for (const [i, tag] of ['dormer', 'cupola', 'shutters', 'turned'].entries()) {
+      const ok = await page.evaluate(([i]) => {
+        const { world, cam, store } = window.__cb, s = store.getState(), c = window.__c, b = window.__show[i];
+        const ag = [...world.family._agents.values()][0]; if (!ag) return false;
+        ag.x = b.x - 0.9; ag.z = b.z + b.fz + 0.6; if (ag.rot !== undefined) ag.rot = Math.PI;
+        s.setTimeOfDay(12); s.setBuildingView('full'); s.setWeatherMode('clear');
+        cam.target.set(b.x - 0.3, world.groundAt(b.x, b.z) + 0.35, b.z + 0.2); cam.radius = b.kind === 'barn' ? 6.5 : 4.2; cam.pitch = 0.12; cam.yaw = 0.5; return true;
+      }, [i]);
+      if (!ok) continue;
+      await settle(page); await settle(page);
+      await page.screenshot({ path: `${outDir}/${region}-close-${tag}.png` }); console.error('shot', region, 'close', tag);
+      // the same house from the other side and above, to see the dormer, cupola and roof
+      await page.evaluate(([i]) => { const { cam } = window.__cb, b = window.__show[i]; cam.target.set(b.x, 0.5 + window.__cb.world.groundAt(b.x, b.z), b.z); cam.radius = b.kind === 'barn' ? 7 : 4.6; cam.pitch = 0.55; cam.yaw = -0.7; }, [i]);
+      await settle(page); await settle(page);
+      await page.screenshot({ path: `${outDir}/${region}-close-${tag}-above.png` }); console.error('shot', region, 'close above', tag);
+    }
     await page.close();
   }
 } finally { await browser.close(); vite.kill(); }
