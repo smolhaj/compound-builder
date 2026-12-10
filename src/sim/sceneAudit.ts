@@ -128,7 +128,7 @@ export function layStarterCompound(sc: Scene, money = 600_000): number {
     for (const st of lost) { const p = spots[st.id]; if (p) { st.x = p.x; st.z = p.z; st.rot = p.rot; st.unplaced = false; } }
     g.structures = g.structures.filter(x => !x.unplaced);
   }
-  const geo = { creekZ: (x: number) => sc.parcel.creek.zAt(x), creekHalf: sc.parcel.creek.halfWidth, roadGate: [sc.access.gate.x, sc.access.gate.z] as Pt, drive: sc.access.drive, center: [sc.camp.x, sc.camp.z] as Pt, ground: (x: number, z: number) => sc.parcel.natural(x, z).h };
+  const geo = { creekZ: (x: number) => sc.parcel.creek.zAt(x), creekHalf: sc.parcel.creek.halfWidth, wet: (x: number, z: number) => sc.parcel.isCreek(x, z), roadGate: [sc.access.gate.x, sc.access.gate.z] as Pt, drive: sc.access.drive, center: [sc.camp.x, sc.camp.z] as Pt, ground: (x: number, z: number) => sc.parcel.natural(x, z).h };
   const plan = planStarter(g, { query: sc.query, geo });
   let n = 0;
   if (plan.problem) return 0;
