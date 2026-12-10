@@ -31,7 +31,7 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [M] Forest clearing (Appalachia, seed 2): a pale vertical slab shows at the far west edge of the aerial where the creek leaves the lot (the lot field meets the region's own terrain at the home-rect edge); check the seam in the aerial at x below 0
 
 - [M] Showcase homestead (scripts/showcase/homestead.mjs): on a graded cabin pad the stair/retaining-wall pieces beside the porch show as a stack of gray blocks standing apart from the deck and ending above the grass (seen in cutaway, x-ray and eye frames 04, 07 to 09)
-- [S] Showcase homestead: the cabin's outside windows stay dark at night (frames 13, 15) while the cutaway interior is lit; check `setWindowGlow` is driven in `?lowrender` request-only frames and when the family is home
+- [S] Showcase homestead: the cabin's outside windows read as pale cold white and not a warm lit glow at night (frames 13, 15) while the cutaway interior is lit warm; check `setWindowGlow` is driven in `?lowrender` request-only frames and when the family is home
 - [S] Showcase homestead: the spring box (a shop good, `stock.spring_box`) has no drawn piece, so it cannot appear in any frame; a small stone box with a lid at the spring would show it
 - [S] Showcase homestead: the Hazards overlay is a near-uniform yellow wash over the clearing, so the cabin gets no marker and the safe and risky ground are hard to tell apart at aerial range; the green ring shows only on the garden
 - [S] Showcase homestead: the cutaway of the log cabin shows a blue-topped dark box against the front wall (about the size of a door) that reads as neither a counter nor a window; identify it in `cabinGeometry.ts`
