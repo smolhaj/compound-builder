@@ -239,7 +239,7 @@ try {
       const isId = v => /^[a-z]+\d+$/.test(v);
       const drive = cb.world.access.drive, G0 = [garage.x, garage.z];
       const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-      const nearOnRing = pt => { let best = null; const P = ring.pts; for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], vx = b[0] - a[0], vz = b[1] - a[1], l2 = vx * vx + vz * vz || 1; const t = Math.max(0, Math.min(1, ((pt[0] - a[0]) * vx + (pt[1] - a[1]) * vz) / l2)); const q = [a[0] + vx * t, a[1] + vz * t], d = dist(q, pt); if (!best || d < best.d) best = { q, d }; } return best; };
+      const nearOnRing = pt => { let best = null; const P = ring.pts; for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], vx = b[0] - a[0], vz = b[1] - a[1], l2 = vx * vx + vz * vz || 1; const t = Math.max(0, Math.min(1, ((pt[0] - a[0]) * vx + (pt[1] - a[1]) * vz) / l2)); const q = [a[0] + vx * t, a[1] + vz * t], d = dist(q, pt); if (!best || d < best.d) { const l = Math.sqrt(l2); let nx = vz / l, nz = -vx / l; const mx = P.reduce((u, p2) => u + p2[0], 0) / P.length, mz = P.reduce((u, p2) => u + p2[1], 0) / P.length; if (nx * (q[0] - mx) + nz * (q[1] - mz) < 0) { nx = -nx; nz = -nz; } best = { q, d, n: [nx, nz] }; } } return best; };
       let done = false;
       // the moat follows the wall: the outer ring's outline pushed out by D, over the gate side only, swinging in to the wall's outer face at both ends (so it meets the wall
       // and stops short of the yard), smoothed; the drive crosses it once and the covered bridge goes there (no vertex at the crossing)
@@ -253,7 +253,8 @@ try {
         // a rounded U in front of the gate: both legs run straight into the wall's outer face either side of the motor court, the base runs along the wall D out
         const nm = normalAt(gi), tg = [-nm[1], nm[0]], q = nearOnRing(G0).q;
         const wa = nearOnRing([q[0] - tg[0] * L, q[1] - tg[1] * L]).q, wb = nearOnRing([q[0] + tg[0] * L, q[1] + tg[1] * L]).q;
-        const raw = [[wa[0] + nm[0] * 0.9, wa[1] + nm[1] * 0.9], [wa[0] + nm[0] * D, wa[1] + nm[1] * D], [wb[0] + nm[0] * D, wb[1] + nm[1] * D], [wb[0] + nm[0] * 0.9, wb[1] + nm[1] * 0.9]];
+        const na = nearOnRing(wa).n, nb = nearOnRing(wb).n;   // each leg runs along the wall's own outward normal where it meets it
+        const raw = [[wa[0] + na[0] * 1.3, wa[1] + na[1] * 1.3], [wa[0] + na[0] * D, wa[1] + na[1] * D], [wb[0] + nb[0] * D, wb[1] + nb[1] * D], [wb[0] + nb[0] * 1.3, wb[1] + nb[1] * 1.3]];
         const line = chaikin(raw, 3);
         // the drive's crossing of the line
         let cross = null;
