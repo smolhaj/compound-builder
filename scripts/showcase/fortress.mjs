@@ -256,7 +256,12 @@ try {
         const P = closedPts; let worst = 1e9; for (const q of line) { let d = 1e9; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], vx = b[0] - a[0], vz = b[1] - a[1], l2 = vx * vx + vz * vz || 1, t = Math.max(0, Math.min(1, ((q[0] - a[0]) * vx + (q[1] - a[1]) * vz) / l2)); d = Math.min(d, Math.hypot(q[0] - a[0] - vx * t, q[1] - a[1] - vz * t)); } worst = Math.min(worst, d); } return worst; };
       const W_AUD = await import('/src/game/audit/worldAudit.ts');
       let done = false;
-      for (const [Db, Dg, W] of [[3.6, 7.6, 7], [4.0, 7.8, 8], [3.2, 7.4, 6], [4.4, 8.0, 9]]) {
+      // the corner towers stand outside the wall: the water keeps clear of them (their footprint plus 1.3 and half the moat's width)
+      const wallDist = q => { let d = 1e9; const P = closedPts; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], vx = b[0] - a[0], vz = b[1] - a[1], l2 = vx * vx + vz * vz || 1, t = Math.max(0, Math.min(1, ((q[0] - a[0]) * vx + (q[1] - a[1]) * vz) / l2)); d = Math.min(d, Math.hypot(q[0] - a[0] - vx * t, q[1] - a[1] - vz * t)); } return d; };
+      const towerOut = Math.max(0, ...gs().structures.filter(t => /^watchtower|^tower|^rise_/.test(t.kind)).map(t => wallDist([t.x, t.z])));
+      const Dt = Math.max(3.6, towerOut + 2.6);
+      out.push({ step: 'tower reach outside the wall', ok: true, note: String(towerOut.toFixed(2)) });
+      for (const [Db, Dg, W] of [[Dt, Dt + 4.2, 7], [Dt + 0.6, Dt + 4.8, 8], [Dt + 1.2, Dt + 5.4, 8]]) {
         const base = lineFor(Db, Dg, W), minD = lineOk(base);
         // the drive's crossing of the ring line, and where along the line it falls
         let cross = null; const line = [...base, base[0]];
