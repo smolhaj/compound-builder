@@ -92,12 +92,16 @@ async function frames(page) {
   const pAt = L.court ? [L.court[0] + ox * 3.4, L.court[1] + oz * 3.4] : [gx + ox * 5, gz + oz * 5];
   await person(pAt[0], pAt[1], gx, gz);
   const ang = Math.atan2(oz, ox);
-  const e1 = await eyeAt(pAt, ang, [2.2, 2.8, 3.5, 4.5], 0.34, 0.2); console.error('gate eye', JSON.stringify(e1));
+  const e1 = await eyeAt(pAt, ang, [4.5, 5.5, 7, 9], 0.4, 0.2); console.error('gate eye', JSON.stringify(e1));
   await shot('04-gate-eye-person-day');
   await set({ hour: 22 }); await shot('05-gate-eye-person-night');
   // the moat and its bridge
   await set({ hour: 11 });
-  if (L.moat) { const e = await eyeAt(L.moat, Math.atan2(oz, ox) + Math.PI / 2, [7, 9, 11, 13], 0.5, 0.2); console.error('moat eye', JSON.stringify(e)); if (!e) await orbit(14, 0.35, Math.atan2(ox, oz) + 0.5, L.moat[0], L.moat[1], 0.3); await shot('06-moat-bridge-day'); }
+  if (L.moat) {
+    await orbit(15, 0.5, Math.atan2(ox, oz) + 0.6, L.moat[0], L.moat[1], 0.3); await shot('06-moat-bridge-day');
+    const e = await eyeAt(L.moat, Math.atan2(oz, ox) + Math.PI / 2, [9, 11, 13, 15], 1.0, 0.25); console.error('moat eye', JSON.stringify(e));
+    if (e) await shot('06b-moat-bridge-eye-day');
+  }
   // a guard on a tower post (tasks 'watch' put the walkers on posts; the raid frame below shows guards on the wall deck, which the battle stands there)
   const deck = await page.evaluate(() => { const cb = window.__cb, G = cb.game, w = cb.world; const g = structuredClone(G.getState().game); g.personState.forEach(ps => { ps.task = 'watch'; ps.target = null; }); G.setState({ game: g }); for (let i = 0; i < 1500; i++) w.updatePeople(0.1, G.getState().game, 14, 1); return w.family.positions().map(p => ({ id: p.id, x: p.x, z: p.z, y: p.y })); });
   console.error('watch people', JSON.stringify(deck));
@@ -111,7 +115,12 @@ async function frames(page) {
   await set({ bp: true }); await page.waitForTimeout(1000); await shot('09-blueprint-aerial');
   await orbit(11, 0.85, Math.atan2(ox, oz), gx, gz); await page.waitForTimeout(500); await shot('10-blueprint-gate-closeup');
   await set({ bp: false });
+  // a stretch of the outer wall left to go to brush (the state a neglected wall reaches: brush up against it hides a climber and shades the cameras)
+  await page.evaluate(() => { const G = window.__cb.game, g = structuredClone(G.getState().game); const r = g.perimeter.filter(r => r.kind === 'stone_wall').sort((a, b) => b.pts.length - a.pts.length)[0]; r.brush = 1; G.setState({ game: g }); });
   await orbit(40, 0.6, 0.9, cx, cz); await set({ weak: true }); await page.waitForTimeout(800); console.error('weak spots', await page.evaluate(async () => { const m = await import('/src/sim/wallTops.ts'); return m.weakSpots(window.__cb.game.getState().game, []).length; })); await shot('11-weak-spots');
+  const ws0 = await page.evaluate(async () => { const m = await import('/src/sim/wallTops.ts'); return m.weakSpots(window.__cb.game.getState().game, []).map(w => ({ kind: w.kind, x: w.x, z: w.z })); });
+  console.error('weak spots after brush', JSON.stringify(ws0));
+  if (ws0[0]) { await orbit(12, 0.6, 0.9, ws0[0].x, ws0[0].z, 0.5); await shot('11b-weak-spot-closeup'); }
   await set({ weak: false });
   const sightN = async (mode, pt) => { await page.evaluate(([mode, pt]) => { const cb = window.__cb; cb.store.getState().setSightMode(mode); if (pt) { cb.sight.set('viewshed', { x: pt[0], z: pt[1], eye: 1.7 }); cb.store.getState().setSightPicked(true); } for (let i = 0; i < 4; i++) cb.sight.update(6 + i); }, [mode, pt]); await page.waitForTimeout(1500); for (let i = 0; i < 4; i++) await page.evaluate(() => { window.__cb.sight.update(20); return window.__cb.qa.renderNow(); }); };
   await orbit(46, 0.75, 0.9, cx, cz, 0.5);
