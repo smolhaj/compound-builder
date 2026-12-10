@@ -11,12 +11,15 @@ import { buildLayers } from './buildings';
 import { KIT, type KitPieceDef } from './kit';
 import { checkRecorded, type Violation } from './clipAudit';
 import { cozyFrom } from './cozy';
-import { FURNISH_SETS } from '../../sim/furnishSetDefs';
+import * as setDefs from '../../sim/furnishSetDefs';
+
+/** Every furnishing set the game has (the household sets, and the room kits when they exist: `ALL_SETS`). */
+const ALL_FURNISH: string[] = [...(((setDefs as unknown as { ALL_SETS?: readonly string[] }).ALL_SETS) ?? setDefs.FURNISH_SETS)];
 
 const SETTLED = cozyFrom({ days: 900, kids: true, foodDays: 40, books: true, candles: true, dog: true, garden: true });
 const VARIANTS: Array<[string, (d: KitPieceDef) => Record<string, unknown> | null]> = [
   ['plain', d => (d.category === 'bunker' ? null : {})],
-  ['full', d => (d.category === 'bunker' ? null : { plumbed: true, wired: true, septic: true, home: true, furnish: [...FURNISH_SETS], cozy: SETTLED })],
+  ['full', d => (d.category === 'bunker' ? null : { plumbed: true, wired: true, septic: true, home: true, furnish: [...ALL_FURNISH], cozy: SETTLED })],
   ['bunker', d => (d.category === 'bunker' ? { depth: 0.8, air: true, power: true, harden: { door: 2, walls: 2 }, morale: { games: true, music: true, books: true } } : null)],
 ];
 
@@ -45,7 +48,7 @@ describe('clip audit', () => {
     const byOwner: Record<string, number> = {};
     for (const x of v) byOwner[x.owner.split('/')[0]] = (byOwner[x.owner.split('/')[0]] ?? 0) + 1;
     console.log('CLIP-OWNERS', JSON.stringify(byOwner));
-    if (process.env.CLIP_DUMP) console.log(v.map(x => `${x.owner} ${x.kind} ${x.a} x ${x.b} ${x.depth.toFixed(3)}`).join('\n'));
+    if ((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.CLIP_DUMP) console.log(v.map(x => `${x.owner} ${x.kind} ${x.a} x ${x.b} ${x.depth.toFixed(3)}`).join('\n'));
     expect(v.slice(0, 20).map(x => `${x.owner} ${x.kind} ${x.a} x ${x.b} ${x.depth.toFixed(3)}`)).toEqual([]);
   });
 });
