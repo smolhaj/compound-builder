@@ -32,6 +32,7 @@ import { NIGHT_EYE_LIFT, heightLift, moonDarkScale, nightAerialGains } from './s
 import { godRayStrength, milkyWayVisibility, moonAngle, moonIllumination, starVisibility } from './sky/skyState';
 import { phaseWeights, type DayPhase } from './sky/dayPhase';
 import { installSeasonShaderPatch } from './season/seasonShader';
+import { VEG_NIGHT } from './trees/treeGeometry';
 import { weatherFogAerialScale } from './fog/aerialFog';
 import { gradeDelta, oasisFactors, FIRE_HAZE, GOLD_HAZE, type GradeDelta } from './post/oasisGrade';
 import { AERIAL_TINT, NO_HEIGHT_FOG, cloudDeckAerialScale, valleyBankAerialScale, installHeightFogPatch, setAerialSky, setHeightFog as applyHeightFog, type HeightFogParams } from './fog/heightFog';
@@ -494,6 +495,7 @@ export class WorldScene {
     const ph = this._phase;
     phaseWeights(timeOfDay, ph);
     const { day: wd, golden: wg, night: wn } = ph;
+    VEG_NIGHT.value = wn;
     const isMorning = timeOfDay < 12;
     const oa = this._oasis = gradeDelta(oasisFactors(this._oasisIn), wn, wg);
 
