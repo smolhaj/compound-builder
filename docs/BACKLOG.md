@@ -30,6 +30,12 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] Lots QA: in dense forest (forest clearing in Appalachia, a ford crossing) no road point has a clear line to the crossing, so the crossing eye frame still has a trunk in the lens; hide trees within a few units of the camera in the QA pose, or raise the eye
 - [M] Forest clearing (Appalachia, seed 2): a pale vertical slab shows at the far west edge of the aerial where the creek leaves the lot (the lot field meets the region's own terrain at the home-rect edge); check the seam in the aerial at x below 0
 
+- Gallery sweep 2026-12-10 (`scripts/regionSweep.mjs`, 1280x800): autumn ground stays summer green in New England (fall and rain frames: red and orange trees over a bright green meadow); the grass should take a fall tint. Where: season ground tint in `engine/world/season`. Medium.
+- Gallery sweep: close-up trunks render near-black in snow and rain (New England eye frames, the flared trunk base is a flat dark box with no bark detail or snow on it). Where: `engine/world/trees` trunk material under wet and snow cover. Small to medium.
+- Gallery sweep: the woodpile beside the tent sits on a slope with its low side floating (visible gap under the stack in New England and North Woods eye frames). Where: wood stack placement does not follow `groundAt` per corner. Small.
+- Gallery sweep: winter aerial bleaches road, track and camp to near-white; the camp cannot be found from the air in snow. Where: snow cover brightness and road/track contrast. Medium.
+- Gallery sweep: Mountain West and Upper Midwest eye frames show the tent in flat cream with no wall detail, and Upper Midwest hides half the camp behind a grass hump (eye camera aims low over a rise). Where: `regionSweep` eye pose and the camp tent material. Small.
+
 ## UI and UX
 - [M] Furnishing sets are packed automatically; there is no click-to-place furniture editor, and no sets for outbuildings (workshop bench, barn stalls) yet (sim/furnishSets.ts, buildkit/furnishDress.ts)
 - [M] Charter step 3 at 1280x800 and 1512x860: 'How it plays' (Surprise, Scenario, Free build) sits under the fold behind the 'Scroll for more' fade; the money box fills the screen. Collapse the money sources or move the mode choice up

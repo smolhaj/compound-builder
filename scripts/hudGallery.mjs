@@ -41,7 +41,7 @@ try {
   await page.evaluate(() => {
     const cb = window.__cb, c = cb.world.camp, G = cb.game;
     const g = structuredClone(G.getState().game); g.money = Math.max(g.money, 40000); g.paper.permits = true; G.setState({ game: g });
-    for (const [k, dx, dz] of [['timber_cabin', 0, 6], ['well', 5, 0], ['garden', -6, -3], ['woodshed', 6, 6]]) {
+    for (const [k, dx, dz] of [['timber_cabin', 0, 6], ['well_hand', 5, 0], ['field', -8, -4], ['workshop', 8, 6]]) {
       const sp = cb.tool.findSpot(k, c.x + dx, c.z + dz, 0); if (!sp) continue;
       cb.tool.setKind(k); cb.tool.hoverAt(sp[0], sp[1], 0); cb.tool.placeHere(); cb.tool.setKind(null);
     }
