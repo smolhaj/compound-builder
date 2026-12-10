@@ -853,11 +853,11 @@ const _cache = new Map<KitMaterialId, THREE.MeshStandardMaterial>();
 /** Colours of the lit window by room (the three colour temperatures of game/atmosphere/hearth.ts `roomVariant`). */
 const GLOW_COLOR: Partial<Record<KitMaterialId, THREE.Color>> = {
   glow_oil_b: new THREE.Color(1.0, 0.5, 0.2), glow_oil_c: new THREE.Color(1.0, 0.68, 0.33),
-  glow_electric_b: new THREE.Color(1.0, 0.8, 0.56), glow_electric_c: new THREE.Color(1.0, 0.9, 0.74),
+  glow_electric_b: new THREE.Color(1.0, 0.7, 0.42), glow_electric_c: new THREE.Color(1.0, 0.8, 0.58),
 };
 const SPILL_COLOR: Partial<Record<KitMaterialId, THREE.Color>> = {
   spill_oil: new THREE.Color(1.0, 0.6, 0.27), spill_oil_b: new THREE.Color(1.0, 0.5, 0.2), spill_oil_c: new THREE.Color(1.0, 0.68, 0.33),
-  spill_electric: new THREE.Color(1.0, 0.86, 0.66), spill_electric_b: new THREE.Color(1.0, 0.8, 0.56), spill_electric_c: new THREE.Color(1.0, 0.9, 0.74),
+  spill_electric: new THREE.Color(1.0, 0.78, 0.5), spill_electric_b: new THREE.Color(1.0, 0.7, 0.42), spill_electric_c: new THREE.Color(1.0, 0.8, 0.58),
 };
 
 let _pool: THREE.CanvasTexture | null = null;
@@ -928,7 +928,7 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
     case 'glow': m = new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 1, transparent: true, opacity: 0, depthWrite: false, emissive: new THREE.Color(1.0, 0.72, 0.42), emissiveMap: glowAtlas(), emissiveIntensity: 0, side: THREE.FrontSide }); m.visible = false; break;
     // per-building window light (atmosphere/nightLife): oil lamp, electric light, blackout curtain, dark
     case 'glow_oil': case 'glow_electric': case 'glow_curtain': case 'glow_off': {
-      const e = id === 'glow_oil' ? new THREE.Color(1.0, 0.6, 0.27) : id === 'glow_electric' ? new THREE.Color(1.0, 0.86, 0.66) : new THREE.Color(0.32, 0.12, 0.05);
+      const e = id === 'glow_oil' ? new THREE.Color(1.0, 0.6, 0.27) : id === 'glow_electric' ? new THREE.Color(1.0, 0.78, 0.5) : new THREE.Color(0.32, 0.12, 0.05);
       m = new THREE.MeshStandardMaterial({ color: id === 'glow_curtain' ? 0x1a1512 : 0x000000, roughness: 1, transparent: true, opacity: 0, depthWrite: false, emissive: e, emissiveMap: glowAtlas(), emissiveIntensity: 0, side: THREE.FrontSide });
       m.visible = false; break;
     }
@@ -1114,11 +1114,11 @@ export function setWindowGlow(k: number, time = 0, warmth = 1, fire = 0): void {
   const flick = 0.9 + 0.06 * Math.sin(time * 7.1) + 0.04 * Math.sin(time * 17.3 + 1.3);
   for (const id of ['glow_oil', 'glow_oil_b', 'glow_oil_c'] as const) {
     const o = _cache.get(id);
-    if (o) { o.emissiveIntensity = 0.95 * kk * flick; o.opacity = Math.min(0.88, kk * 1.2); o.visible = kk > 0.02; }
+    if (o) { o.emissiveIntensity = 1.5 * kk * flick; o.opacity = Math.min(0.88, kk * 1.2); o.visible = kk > 0.02; }
   }
   for (const id of ['glow_electric', 'glow_electric_b', 'glow_electric_c'] as const) {
     const e = _cache.get(id);
-    if (e) { e.emissiveIntensity = 1.5 * kk; e.opacity = Math.min(0.92, kk * 1.3); e.visible = kk > 0.02; }
+    if (e) { e.emissiveIntensity = 1.8 * kk; e.opacity = Math.min(0.92, kk * 1.3); e.visible = kk > 0.02; }
   }
   const c = _cache.get('glow_curtain');
   if (c) { c.emissiveIntensity = 0.05 * k; c.opacity = Math.min(0.97, k * 2); c.visible = k > 0.02; }
