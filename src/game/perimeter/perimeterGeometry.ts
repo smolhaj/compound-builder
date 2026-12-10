@@ -17,6 +17,7 @@ import { insideRing } from '../../sim/compounds';
 import { boreParts } from './boreGeometry';
 import { WALL_TOP } from '../../sim/wallTops';
 import { hashStr } from '../buildkit/clutter';
+import { buildSiteDress, runSitePlan } from '../buildkit/siteDress';
 import { KIT, driveCrossing, gateKitLayout } from './gateKitLayout';
 import { STEP_FAR, STEP_NEAR, stepSide } from '../../sim/standingSurfaces';
 import { FIRING_STEP, stepHeight } from '../../sim/lineOfFire';
@@ -648,14 +649,20 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
     case 'stone_wall': {
       // 3.3 m of mortared fieldstone: a wide footing course, the wall tapering up (a batter), a timber coping on the top and a squared post at every 3 m joint
       const H = 3.3 * M;
+      // a wall still going up is raised in steps: the bays at the working end stand lower and step up toward the finished part (toothing), with no coping or post
+      // until they are topped out, so a wall at 55 percent reads as one being built and not as a finished length cut off
+      const working = run.finishedAt === null && spans.length ? along(run.pts, spans[spans.length - 1][1]) : null;
+      const raised = (x: number, z: number): number => working ? ([0.26, 0.42, 0.58, 0.74, 0.9][Math.round(Math.hypot(x - working.x, z - working.z) / (3 * M))] ?? 1) : 1;
       bays(3 * M, (a, b, i) => {
         const len = Math.hypot(b.x - a.x, b.z - a.z), yaw = -Math.atan2(b.z - a.z, b.x - a.x), mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
         const samples = [0, 0.25, 0.5, 0.75, 1].map(f => ground(a.x + (b.x - a.x) * f, a.z + (b.z - a.z) * f));
         const hi = Math.max(...samples), lo = Math.min(...samples) - 0.06;
         const box = (l: number, h: number, w: number, y0: number, m: KitMaterialId, dx = 0) => add(m, new THREE.BoxGeometry(l, h, w).translate(0, h / 2, dx).rotateY(yaw).translate(mx, y0, mz));
+        const hf = raised(b.x, b.z), used = H * 0.88 * hf, low = Math.min(H * 0.42, used), up = Math.min(H * 0.46, Math.max(0, used - H * 0.42));
         box(len + 0.004, hi - lo + 0.03, 0.62 * M, lo, 'fieldstone');                           // the footing, from the lowest ground to the first course
-        box(len, H * 0.42, 0.58 * M, hi + 0.02, 'fieldstone');                                   // the lower, wider part
-        box(len, H * 0.46, 0.46 * M, hi + 0.02 + H * 0.42, 'fieldstone');                        // the upper part, set back
+        box(len, low, 0.58 * M, hi + 0.02, 'fieldstone');                                        // the lower, wider part
+        if (up > 0.002) box(len, up, 0.46 * M, hi + 0.02 + H * 0.42, 'fieldstone');              // the upper part, set back
+        if (hf < 1) return;
         box(len + 0.01, 0.1 * M, 0.5 * M, hi + 0.02 + H * 0.88, 'wood_mid');                     // the timber coping
         box(len + 0.01, 0.1 * M, 0.34 * M, hi + 0.02 + H * 0.88 + 0.1 * M, 'wood_dark');
         // a squared timber post at the joint, standing proud of the coping
@@ -663,7 +670,10 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
         add('wood_mid', new THREE.BoxGeometry(0.26 * M, 0.06 * M, 0.26 * M).translate(a.x, hi + 0.02 + H * 0.88 + H * 0.28 + 0.03 * M, a.z));
         void i;
       });
-      for (const e of [...spanEnds(), ...corners()]) add('fieldstone', new THREE.BoxGeometry(0.7 * M, H, 0.7 * M).rotateY(-Math.atan2(e.dz, e.dx)).translate(e.x, ground(e.x, e.z) + H / 2 - 0.04, e.z));   // a squared pier at each end and each turn
+      for (const e of [...spanEnds(), ...corners()]) {
+        const hp = H * Math.max(0.26, raised(e.x, e.z));   // (the pillar at the working end is only as high as the course there)
+        add('fieldstone', new THREE.BoxGeometry(0.7 * M, hp, 0.7 * M).rotateY(-Math.atan2(e.dz, e.dx)).translate(e.x, ground(e.x, e.z) + hp / 2 - 0.04, e.z));   // a squared pillar at a span end and a corner
+      }
       break;
     }
     case 'tunnel_bridge':
@@ -1182,6 +1192,24 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
   for (const g of tubes) group.add(new THREE.Mesh(g, boreDark()));
   for (const dg of doors) group.add(dg);
   if (opts.rig) { const lg = buildLeaves(opts.rig); if (lg) group.add(lg); }
+  // a run being built has its stack and a crew at the working end (look only: buildkit/siteDress.ts)
+  if (run.finishedAt === null && run.supplied && !run0.replaces) {
+    const dk = runDressKind(run.kind);
+    if (dk) {
+      const endS = spans.length ? spans[spans.length - 1][1] : 0, at = along(run.pts, Math.max(0, endS - 1e-4));
+      const y0 = ground(at.x, at.z), yaw = -Math.atan2(at.dz, at.dx), cs = Math.cos(yaw), sn = Math.sin(yaw);
+      const heightAt = (lx: number, lz: number): number => ground(at.x + lx * cs + lz * sn, at.z - lx * sn + lz * cs) - y0;   // (the site frame turned to the world, as rotateY does)
+      const dress = buildSiteDress(runSitePlan({ kind: dk, left: Math.max(0, 1 - runProgress(run)), hands: 2, seed: hashStr(run.id), heightAt }));
+      if (dress) { dress.position.set(at.x, y0, at.z); dress.rotation.y = yaw; group.add(dress); }
+    }
+  }
   group.userData = { type: 'perimeter', runId: run.id };
   return group;
+}
+
+/** What a run under construction is dressed with: a stack of cut stone, a stack of timber and hardware, or diggers only; none for the rest (hedges, pipes, tunnels, bridges). */
+function runDressKind(kind: PerimeterRun['kind']): 'stone' | 'timber' | 'dig' | null {
+  if (kind === 'stone_wall') return 'stone';
+  if (kind === 'earth_berm' || kind === 'ditch') return 'dig';
+  return (['split_rail', 'barbed_wire', 'woven_wire', 'log_palisade', 'chain_link', 'wrought_iron', 'iron_barbed', 'steel_wall', 'electric_steel'] as string[]).includes(kind) ? 'timber' : null;
 }

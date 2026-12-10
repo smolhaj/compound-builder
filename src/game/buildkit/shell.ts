@@ -479,10 +479,13 @@ export function showStage(group: THREE.Group, stage: number, f: number, supplied
     const k = stage >= 5 ? (keep.includes(layer) ? 1 : fr[layer]) : fr[stageAs[layer] ?? layer];
     // (the chimney's cap and crown go on last: drawn with the first share of the layer they floated in the air over a half-built stack)
     const crown = layer === 'chimney' && (m.material as THREE.Material).name === 'kit_chimney_cap' && stage < 5;
-    m.visible = k > (crown ? 0.999 : 0.001) && (m.name !== SNOW_MESH || WINTER.on);
+    // the dark roof trim (ridge cap, gutters, downspouts: the 'roof' layer's chimney-cap material) goes on with the siding and the openings; drawn with the first
+    // rafters or the first sheets it was a dark ridge board standing clear of the gable and a pole hanging at the eave
+    const trim = layer === 'roof' && stage < 5 && (m.material as THREE.Material).name === 'kit_chimney_cap';
+    m.visible = (trim ? stage === 4 && fr.openings > 0.001 : k > (crown ? 0.999 : 0.001)) && (m.name !== SNOW_MESH || WINTER.on);
     const n = m.userData.vertexCount as number;
     // whole triangles only, so partial layers end on a finished piece edge
-    m.geometry.setDrawRange(0, k >= 0.999 ? Infinity : Math.floor((n * k) / 3) * 3);
+    m.geometry.setDrawRange(0, k >= 0.999 || trim ? Infinity : Math.floor((n * k) / 3) * 3);
   }
 }
 

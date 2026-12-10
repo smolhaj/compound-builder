@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { buildSiteDress, disposeSiteDress, ladderUp, siteDressPlan, SITE_BOX_CAP, SITE_MESH_CAP, SITE_WORKER_HEIGHT, SITE_WORKERS_MAX, type SiteSpec } from './siteDress';
+import { buildSiteDress, disposeSiteDress, ladderUp, runSitePlan, siteDressPlan, SITE_BOX_CAP, SITE_MESH_CAP, SITE_WORKER_HEIGHT, SITE_WORKERS_MAX, type SiteSpec } from './siteDress';
 import { siteHands, SITE_HANDS_MAX } from '../../sim/siteHands';
 import { newGame } from '../../sim/state';
 
@@ -79,5 +79,49 @@ describe('who is on a site', () => {
     expect(h.s1).toBeLessThanOrEqual(SITE_HANDS_MAX);
     g.clock.t = Math.floor(g.clock.t / 7) * 7 + 18 / 24;   // midnight
     expect(siteHands(g).s2).toBeUndefined();
+  });
+});
+
+describe('site animation and run dressing', () => {
+  it('tags the crew mesh for the GPU animation and keeps it one mesh', () => {
+    const g = buildSiteDress(siteDressPlan({ ...base, stage: 2, hands: 4, left: 1 }))!;
+    const crew = g.getObjectByName('site_crew') as THREE.Mesh;
+    for (const a of ['aLoc', 'aRoot', 'aAnim', 'aPath']) expect(crew.geometry.getAttribute(a)).toBeTruthy();
+    const modes = new Set<number>(); const am = crew.geometry.getAttribute('aAnim');
+    for (let i = 0; i < am.count; i++) modes.add(am.getX(i));
+    expect(modes.has(1)).toBe(true);   // a tool arm swings
+    expect(crew.customDepthMaterial).toBeTruthy();
+    disposeSiteDress(g);
+  });
+
+  it('sends the second hand walking along the right wall from the stack toward the front, clear of the stack and the wall', () => {
+    const plan = siteDressPlan({ ...base, stage: 2, hands: 4, left: 1 });
+    const w = plan.find(i => i.kind === 'worker' && i.walk) as Extract<(typeof plan)[number], { kind: 'worker' }>;
+    const lum = plan.find(i => i.kind === 'lumber') as Extract<(typeof plan)[number], { kind: 'lumber' }>;
+    expect(w).toBeTruthy();
+    expect(w.x).toBeGreaterThan(base.hx + 0.1);
+    expect(w.z).toBeGreaterThan(lum.z + lum.len / 2);
+    expect(w.z + w.walk!.dz).toBeLessThan(base.hz);
+  });
+
+  it('keeps the lumber stack clear of the wall it lies along', () => {
+    for (let seed = 1; seed < 60; seed++) {
+      const lum = siteDressPlan({ ...base, seed }).find(i => i.kind === 'lumber') as Extract<ReturnType<typeof siteDressPlan>[number], { kind: 'lumber' }>;
+      const half = 0.107 + (lum.len / 2) * Math.abs(Math.sin(lum.rot - Math.PI / 2));
+      expect(lum.x - half).toBeGreaterThan(base.hx + 0.01);
+    }
+  });
+
+  it('dresses a run being built with a stack, a mason and a carrier, in at most three meshes', () => {
+    for (const kind of ['stone', 'timber'] as const) {
+      const plan = runSitePlan({ kind, left: 0.45, hands: 2, seed: 3 });
+      expect(plan.filter(i => i.kind === 'worker')).toHaveLength(2);
+      expect(plan.some(i => i.kind === (kind === 'stone' ? 'stones' : 'lumber'))).toBe(true);
+      const g = buildSiteDress(plan)!;
+      expect(counts(g).meshes).toBeLessThanOrEqual(SITE_MESH_CAP);
+      disposeSiteDress(g);
+    }
+    expect(runSitePlan({ kind: 'dig', left: 1, hands: 2, seed: 3 }).some(i => i.kind === 'stones' || i.kind === 'lumber')).toBe(false);
+    expect(runSitePlan({ kind: 'stone', left: 1, hands: 2, seed: 3 })).toEqual(runSitePlan({ kind: 'stone', left: 1, hands: 2, seed: 3 }));
   });
 });
