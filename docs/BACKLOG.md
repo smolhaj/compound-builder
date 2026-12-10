@@ -50,6 +50,8 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] Showcase homestead: the spring box (a shop good, `stock.spring_box`) has no drawn piece, so it cannot appear in any frame; a small stone box with a lid at the spring would show it
 - [S] Showcase homestead: the Hazards overlay is a near-uniform yellow wash over the clearing, so the cabin gets no marker and the safe and risky ground are hard to tell apart at aerial range; the green ring shows only on the garden
 - [S] Showcase homestead: the cutaway of the log cabin shows a blue-topped dark box against the front wall (about the size of a door) that reads as neither a counter nor a window; identify it in `cabinGeometry.ts`
+- [M] A moat drawn over an existing structure is accepted: in the fortress showcase the floodlight tower stands 6 units from the gate, inside the 8-unit moat arc, and the moat water shows as a flat pale-blue patch under its foot (placement of the moat tool should refuse or skirt structures; seen in rcam 02-floodlight-tower-night; the showcase also lays the covered bridge before it has a moat to cross)
+- [S] Raid lead-in wide shots from the raiders' side keep the compound tiny when the crew is far (more than 3.6 wall-radii out); a second picture of the compound for far crews (director.ts wide lead-in)
 
 ## UI and UX
 - [M] Furnishing sets are packed automatically; there is no click-to-place furniture editor, and no sets for outbuildings (workshop bench, barn stalls) yet (sim/furnishSets.ts, buildkit/furnishDress.ts)

@@ -471,7 +471,7 @@ export class Director {
       const ex = house.x + o.x, ez = house.z + o.z;
       return { kind: 'establish', since: time, hold: 99, fov: 54 - (variant % 2) * 6, eye: { x: ex, y: ground(ex, ez) + lift + hb, z: ez }, look: { x: target.x, y: ground(target.x, target.z) + 0.15, z: target.z }, drift: { x: -px * 0.03, y: 0, z: -pz * 0.03 } };
     };
-    const s = (focus ? null : this._compoundEstablish(time, house, roadDir, ground, ctx, variant)) ?? this._search(mk, ctx) ?? mk(0, 1, 2);
+    const s = (focus ? null : this._compoundShot('establish', time, house, roadDir, ground, ctx, variant, 99)) ?? this._search(mk, ctx) ?? mk(0, 1, 2);
     this.shot = s;
     this._recent.push({ eye: s.eye, look: s.look, fov: s.fov });
     if (this._recent.length > 6) this._recent.shift();
@@ -479,27 +479,40 @@ export class Director {
   }
 
   /**
-   * The compound establishing shot: from inside the wall, up behind the house, looking out across the yard to the gate and the approach, so
-   * the wall, the gate, the towers and the road the raiders come up all show. The eye clears every tree and building (`shotProblems`), and
-   * the gate and two stretches of wall must be in frame and unblocked. Null when no wall stands near the house (the plain establishing shot).
+   * A shot of the walled compound as a whole (the establishing shot, and the lead-in's wide): first from outside the wall on the approach
+   * side, about three wall-widths back and up, so the wall and the gate fill about a third of the picture with the road and the crew in front
+   * of it; then from inside, up behind the house, looking out to the gate. The eye clears every tree and building (`shotProblems`), and the gate
+   * and two stretches of wall must be in frame and unblocked (`mustSee`). Null when no wall stands near the house or nothing passes.
    */
-  private _compoundEstablish(time: number, house: V3, roadDir: { x: number; z: number }, ground: Ground, ctx: ShotCtx, variant: number): Shot | null {
+  private _compoundShot(kind: 'establish' | 'wide', time: number, house: V3, roadDir: { x: number; z: number }, ground: Ground, ctx: ShotCtx, variant: number, hold: number, subjects?: string[]): Shot | null {
     const ring = compoundRing(this._boxes, house, roadDir);
     if (!ring) return null;
     const px = -roadDir.z, pz = roadDir.x, { R, gate } = ring;
-    const gp = (a: number, l: number): V3 => { const x = house.x + roadDir.x * a + px * l, z = house.z + roadDir.z * a + pz * l; return { x, y: ground(x, z) + 0.5, z }; };
     const wallH = Math.max(0.3, ...this._boxes.filter(b => b.kind === 'wall' && Math.hypot((b.x0 + b.x1) / 2 - house.x, (b.z0 + b.z1) / 2 - house.z) < R + 3).map(b => b.h));
-    const mustSee = [gp(gate, 0), gp(gate * 0.9, R * 0.7), gp(gate * 0.9, -R * 0.7)].map(p => ({ ...p, y: ground(p.x, p.z) + wallH * 0.9 }));
-    const look0 = gp(gate + 4, 0);
+    const pt = (a: number, l: number, h: number): V3 => { const x = house.x + roadDir.x * a + px * l, z = house.z + roadDir.z * a + pz * l; return { x, y: ground(x, z) + h, z }; };
+    const mustSee = [pt(gate, 0, wallH * 0.9), pt(gate * 0.9, R * 0.7, wallH * 0.9), pt(gate * 0.9, -R * 0.7, wallH * 0.9)];
     const side = variant % 2 ? -1 : 1;
     let best: Shot | null = null, bestN = Infinity;
-    for (const lift of [0.55, 0.8, 1.1, 0.35, 1.5]) for (const back of [0.55, 0.8, 0.35, 1.05, 0.15]) for (const sd of [0.35, 0, 0.7, -0.35]) {
-      const ex = house.x - roadDir.x * R * back + px * R * sd * side, ez = house.z - roadDir.z * R * back + pz * R * sd * side;
-      const eyeY = ground(ex, ez) + Math.max(1.1, wallH + R * lift);
-      const s: Shot = { kind: 'establish', since: time, hold: 99, fov: 62 - (variant % 2) * 4, eye: { x: ex, y: eyeY, z: ez }, look: { x: look0.x, y: ground(look0.x, look0.z) + 0.2, z: look0.z }, drift: { x: -px * 0.03 * side, y: 0, z: -pz * 0.03 * side }, mustSee };
+    const mk = (eye: V3, look: V3, fov: number): Shot => ({ kind, since: time, hold, fov, eye, look, drift: { x: -px * 0.03 * side, y: 0, z: -pz * 0.03 * side }, mustSee, ...(subjects?.length ? { subjects, need: 0.6, ...(this.night ? {} : { minPx: DAY_PX.wide }) } : {}) });
+    const tryShot = (s: Shot): Shot | null => {
       const n = shotProblems(s, ctx).length;
       if (n === 0 && !this._repeats(s)) return s;
       if (n < bestN) { best = s; bestN = n; }
+      return null;
+    };
+    // outside, on the approach side: the wall and gate near the middle of the picture, a third of its width
+    const lookOut = pt(R * 0.35, 0, 0.35);
+    for (const dist of [[3.3, 2.9, 3.8, 2.5], [2.9, 3.3, 2.5, 3.8], [3.8, 3.3, 2.9, 2.5]][variant % 3]) for (const lift of [0.35, 0.6, 0.9, 0.2]) for (const sd of [0.5, -0.5, 0.15, -0.15, 0.9, -0.9]) {
+      const e = pt(R * dist, R * sd * side, 0), eyeY = e.y + Math.max(0.6, wallH + R * lift);
+      const r = tryShot(mk({ x: e.x, y: eyeY, z: e.z }, lookOut, 56));
+      if (r) return r;
+    }
+    // inside, up behind the house
+    const look0 = pt(gate + 4, 0, 0.2);
+    for (const lift of [0.55, 0.8, 1.1, 0.35, 1.5]) for (const back of [0.55, 0.8, 0.35, 1.05, 0.15]) for (const sd of [0.35, 0, 0.7, -0.35]) {
+      const e = pt(-R * back, R * sd * side, 0), eyeY = e.y + Math.max(1.1, wallH + R * lift);
+      const r = tryShot(mk({ x: e.x, y: eyeY, z: e.z }, look0, 62 - (variant % 2) * 4));
+      if (r) return r;
     }
     return bestN === 0 ? best : null;
   }
@@ -762,6 +775,8 @@ export class Director {
           return { ...base, kind: 'wide', subjects: crew.map(a => a.id), need: 0.6, minPx: this.night ? undefined : DAY_PX.wide, eye: at(cc.x + o.x, cc.z + o.z, 0.5 + hb * 0.7), look, fov: (style === 1 ? 40 : 44) + [0, -4, 3][this.variant % 3], drift: { x: px * 0.04 * flip, y: 0, z: pz * 0.04 * flip } };
         };
       };
+      // a walled compound: the wall and gate fill a third of the picture, the road and the crew before it
+      if (this.leadIn && Math.hypot(cc.x - house.x, cc.z - house.z) < (compoundRing(this._boxes, house, road)?.R ?? 0) * 3.6) { const cs = this._compoundShot('wide', time, house, road, ground, ctx, this.variant, base.hold, crew.map(a => a.id)); if (cs) return this._set(cs); }
       // this scene's style and side first; when every angle of it repeats an earlier frame, the next style, then the other side
       const side = (i: number) => ((this.variant + Math.floor(i / 3)) % 2 ? -1 : 1);
       for (let i = 0; i < 6; i++) {

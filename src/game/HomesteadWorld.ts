@@ -287,8 +287,8 @@ const LAKE_WADE = 0.04;
 /** The floodlight lens of an unlit tower at night: a faint warm glow (shared, so no material per tower). */
 let _dimLens: THREE.MeshStandardMaterial | null = null;
 function dimLensMaterial(night: number): THREE.Material {
-  _dimLens ??= new THREE.MeshStandardMaterial({ color: 0x8a7c66, roughness: 0.3, emissive: new THREE.Color(1.0, 0.78, 0.5), emissiveIntensity: 0.3 });
-  _dimLens.emissiveIntensity = 0.12 + 0.28 * Math.min(1, night);
+  _dimLens ??= new THREE.MeshStandardMaterial({ color: 0x8a7c66, roughness: 0.3, emissive: new THREE.Color(1.0, 0.78, 0.5), emissiveIntensity: 0.6 });
+  _dimLens.emissiveIntensity = 0.35 + 0.65 * Math.min(1, night);
   return _dimLens;
 }
 

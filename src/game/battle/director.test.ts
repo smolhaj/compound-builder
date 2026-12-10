@@ -80,20 +80,23 @@ describe('the cutscene camera operator', () => {
       expect(r!.R).toBeGreaterThan(8); expect(r!.gate).toBeGreaterThan(7); expect(r!.gate).toBeLessThan(11);
       expect(compoundRing([], house, { x: 0, z: 1 })).toBeNull();
     });
-    it('puts the camera inside the wall, clear of every solid, with the gate and the wall in frame', () => {
+    it('stands outside the wall on the approach side, wall and gate about a third of the picture, clear of every solid', () => {
       for (const variant of [0, 2, 4, 6]) {
         const d = new Director(4), boxes = ring();
         d.setObstacles(boxes);
         const sh = d.establish(1, house, { x: 0, z: 1 }, ground, undefined, variant);
         const p = poseAt(sh, 1);
-        // inside the ring and above the wall tops
-        expect(Math.abs(p.eye.x)).toBeLessThan(9); expect(Math.abs(p.eye.z)).toBeLessThan(9);
+        // between 2 and 4.5 wall-radii out on the road side, above the wall tops
+        const dist = Math.hypot(p.eye.x, p.eye.z);
+        expect(dist).toBeGreaterThan(18); expect(dist).toBeLessThan(50); expect(p.eye.z).toBeGreaterThan(9);
         expect(p.eye.y).toBeGreaterThan(0.4 + 0.3);
         expect(shotProblems(sh, { boxes, ground, actors: new Map() })).toEqual([]);
-        // the gate, a stretch of wall each side, and the road beyond all show
-        for (const q of [{ x: 0, y: 0.4, z: 9 }, { x: 6, y: 0.4, z: 9 }, { x: -6, y: 0.4, z: 9 }, { x: 0, y: 0.2, z: 13 }]) expect(inFrame(p.eye, p.look, sh.fov, q), JSON.stringify(q)).toBe(true);
-        // looking toward the road, not away from it
-        expect(p.look.z).toBeGreaterThan(p.eye.z + 5);
+        // the gate, a stretch of wall each side, and both towers show
+        for (const q of [{ x: 0, y: 0.4, z: 9 }, { x: 6, y: 0.4, z: 9 }, { x: -6, y: 0.4, z: 9 }, { x: 8.5, y: 1, z: 8.5 }, { x: -8.5, y: 1, z: 8.5 }]) expect(inFrame(p.eye, p.look, sh.fov, q), JSON.stringify(q)).toBe(true);
+        // the wall's width is 25 to 55 percent of the picture's width
+        const fx = (x: number) => { const f = { x: p.look.x - p.eye.x, z: p.look.z - p.eye.z }, l = Math.hypot(f.x, f.z), r = { x: f.z / l, z: -f.x / l }; const dx = x - p.eye.x, dz = 9 - p.eye.z; return (dx * r.x + dz * r.z) / ((dx * f.x + dz * f.z) / l) / Math.tan(sh.fov * Math.PI / 360) / 1.6; };
+        const w = Math.abs(fx(9) - fx(-9)) / 2;
+        expect(w).toBeGreaterThan(0.25); expect(w).toBeLessThan(0.6);
       }
     });
     it('keeps the plain shot when no wall stands', () => {
