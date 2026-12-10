@@ -13,7 +13,7 @@ import { DIM, LINE, TONE } from './hud/style';
 import { quickOptions } from './quickTask';
 
 /** The list itself. `onClose` runs on Esc and after a pick; focus lands on the first line so the keyboard works at once. */
-export function QuickTaskList({ pid, onClose, compact = false }: { pid: string; onClose: () => void; compact?: boolean }) {
+export function QuickTaskList({ pid, onClose, compact = false, maxH }: { pid: string; onClose: () => void; compact?: boolean; maxH?: number }) {
   const game = useGameStore(s => s.game), g = useGameStore();
   const prefs = useQuickTaskStore(s => s.prefs), note = useQuickTaskStore(s => s.note);
   const opts = useMemo(() => quickOptions(game, pid, prefs), [game, pid, prefs]);
@@ -45,7 +45,7 @@ export function QuickTaskList({ pid, onClose, compact = false }: { pid: string; 
     onClose();
   };
   return <div ref={ref} role="menu" aria-label={`Give ${p.first} a task`} data-testid="quick-task-menu" data-pid={pid} onKeyDown={onKey}
-    style={{ background: 'rgba(20,22,18,0.97)', border: '1px solid rgba(255,255,255,0.22)', borderRadius: 8, padding: 6, fontSize: 12, width: compact ? 300 : undefined, maxHeight: compact ? 'calc(100vh - 150px)' : undefined, overflowY: compact ? 'auto' : undefined, boxSizing: 'border-box', boxShadow: '0 4px 16px rgba(0,0,0,0.5)' }}>
+    style={{ background: 'rgba(20,22,18,0.97)', border: '1px solid rgba(255,255,255,0.22)', borderRadius: 8, padding: 6, fontSize: 12, width: compact ? 300 : undefined, maxHeight: compact ? maxH : undefined, overflowY: compact ? 'auto' : undefined, boxSizing: 'border-box', boxShadow: '0 4px 16px rgba(0,0,0,0.5)' }}>
     <div style={{ color: DIM, padding: '0 2px 3px' }}>Give {p.first} a task <span style={{ opacity: 0.8 }}>(1-9 or arrows, Enter, Esc closes)</span></div>
     {opts.length === 0 && <div style={{ color: DIM }}>{p.first} cannot take a task now.</div>}
     {shown.map((o, i) => <button key={o.duty} type="button" role="menuitem" data-duty={o.duty} data-tag={o.tag ?? ''} onClick={() => pick(o.duty)} title={o.hint}
@@ -89,13 +89,14 @@ export function RowTaskButton({ pid, name }: { pid: string; name: string }) {
   </>;
 }
 
-/** Where the world menu goes: beside the click, kept between the two drawers and inside the window (read at render; the menu is about 330 px tall at most). */
-function placeWorld(x: number, y: number): { left: number; top: number } {
-  const W = 300, H = 330;
-  if (typeof document === 'undefined') return { left: x + 14, top: y + 14 };
+/** Where the world menu goes: beside the click, kept between the two drawers and inside the window (read at render; the menu scrolls inside the space left above the bottom bar). */
+function placeWorld(x: number, y: number): { left: number; top: number; maxH: number } {
+  const W = 300, H = 420;
+  if (typeof document === 'undefined') return { left: x + 14, top: y + 14, maxH: H };
   const lr = document.querySelector('[data-drawer="left"]')?.getBoundingClientRect(), rr = document.querySelector('[data-drawer="right"]')?.getBoundingClientRect();
   const minX = Math.max(8, lr && lr.width > 0 ? lr.right + 8 : 8), maxX = Math.min(window.innerWidth - 8, rr && rr.width > 0 ? rr.left - 8 : window.innerWidth - 8) - W;
-  return { left: Math.max(minX, Math.min(x + 14, maxX)), top: Math.max(52, Math.min(y + 14, window.innerHeight - H - 80)) };
+  const top = Math.max(52, Math.min(y + 14, window.innerHeight - H - 88));
+  return { left: Math.max(minX, Math.min(x + 14, maxX)), top, maxH: Math.max(160, window.innerHeight - top - 88) };
 }
 
 /** The menu over a person clicked in the world: kept between the two drawers and inside the window. */
@@ -112,6 +113,6 @@ export function WorldQuickTask() {
   }, [w, close]);
   if (!w) return null;
   return <div ref={ref} data-testid="quick-task-world" style={{ position: 'fixed', left: pos?.left, top: pos?.top, zIndex: 40 }}>
-    <QuickTaskList pid={w.pid} onClose={close} compact />
+    <QuickTaskList pid={w.pid} onClose={close} compact maxH={pos?.maxH} />
   </div>;
 }

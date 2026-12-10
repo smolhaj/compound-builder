@@ -39,13 +39,16 @@ try {
     await frames(3);
     await page.keyboard.press('KeyF'); await frames(2);
     await shot('1-family-closed');
+    const WO = process.env.WORLD_ONLY === '1';
     const first = page.locator('[data-testid^="task-btn-"]').first();
+    if (!WO) {
     await first.click(); await shot('2-row-menu-open');
     await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown'); await shot('3-row-menu-keyboard');
     await page.keyboard.press('Enter'); await shot('4-row-picked');
     await first.click(); await shot('5-row-menu-remembered');
     await page.getByTestId('quick-task-more').click(); await shot('6-row-menu-all');
     await page.keyboard.press('Escape'); await shot('7-after-esc-drawer-kept');
+    }
     // a person in the world
     const where = await page.evaluate(() => { const cb = window.__cb; const f = cb.world.family.positions().find(p => cb.world.family.shown.has(p.id)); if (!f) return null; cb.cam.glideTo(f.x, f.z, 9, 0.7, 0); return f; });
     console.log(tag, 'person outdoors:', !!where);
@@ -63,6 +66,7 @@ try {
     await frames(4); await page.locator('[data-testid^="task-btn-"]').nth(1).click(); await shot('12-night-row-menu');
     await page.close();
   }
+  if (process.env.WORLD_ONLY !== '1') {
   // narrow window
   const page = await browser.newPage({ viewport: { width: 1100, height: 700 } });
   page.setDefaultTimeout(240000);
@@ -73,4 +77,5 @@ try {
   await page.locator('[data-testid^="task-btn-"]').first().click(); await page.waitForTimeout(600);
   await page.screenshot({ path: `${outDir}/narrow-1100-row-menu.png` }); console.log('narrow');
   await page.close();
+  }
 } finally { await browser.close(); vite.kill(); }
