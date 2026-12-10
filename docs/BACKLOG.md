@@ -69,6 +69,15 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - Path stairs on a worn or laid trail still read as a bare stone flight on open grass (no cheek walls, no handrail, no worn ribbon leading to it); a short lead-in of bare earth at both ends would seat it (seen 2026-12-10 while fixing the stray slab flights; small).
 
 - Night: a few near-camera broadleaf crowns still show pale snow-like patches on summer nights even after the forest nightDim 0.62 (frame 23 left edge, ranch showcase); needs a look at which light (moon directional vs sky fill vs bloom clamp) drives them. Fire pit ground pool now reads small and dim, a touch lavender in its core; tune the pool texture color against the night grade. (night-2, about half a day)
+- [S] Collision sweep (claude/collide-1): willow and sage clumps on the creek bank hang their crowns over the water and through the creek fence bars (ozarks3 creek eye frame); trim the crown radius or keep willows 0.6 u off a fence line (`_plantShrubs` in HomesteadWorld)
+- [S] Collision sweep: crowded herds overlap each other's bodies in the camp (a cow through a cow in pnw7 camp frame); `spreadGoals` only separates goals, not walking animals; add a body-to-body push in LivestockRenderer
+- [S] Collision sweep: the QA eye camera (`openSpotNear`) can park inside a willow clump (pnw7 creek frame, a green quad fills the lens); the walk camera has the same risk, check `treeClearance` for shrubs too
+- [S] Collision sweep: `collideShots.mjs` winter look sets season and snow mode but not the weather outputs, so frames show bare trees on green ground; copy the TARGET table from regionSweep.mjs
+- [M] Collision sweep: the audit harness has no livestock or wildlife (no stock), so animals against camp props, props and fences are checked by frames only; build a stocked harness world and add the animal checks to `collideAudit.ts`
+- [S] Collision sweep: trails drawn as a faint desire line are allowed up to the sim's 0.85 grade with no stair; a visible desire line on a 40 degree face may want a switchback or a hidden state (`pathsTooSteep` in collideAudit.ts)
+
+- [S] Collision sweep: roadBed.test.ts fails only under AUDIT_FULL on appalachia#0 seed 11 (county road grade 0.38 at z -39.8, limit 0.27; outside the parcel, not touched by the collide-1 change); regrade the county road approach there
+
 ## UI and UX
 - [M] Furnishing sets are packed automatically; there is no click-to-place furniture editor, and no sets for outbuildings (workshop bench, barn stalls) yet (sim/furnishSets.ts, buildkit/furnishDress.ts)
 - [M] Charter step 3 at 1280x800 and 1512x860: 'How it plays' (Surprise, Scenario, Free build) sits under the fold behind the 'Scroll for more' fade; the money box fills the screen. Collapse the money sources or move the mode choice up

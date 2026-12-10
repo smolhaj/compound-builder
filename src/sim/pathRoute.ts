@@ -111,9 +111,9 @@ export const ROUTE_CELL = 0.25;
 
 /**
  * The cells from a to b round whatever is blocked (centers, on the world-aligned grid), or null when there is no way (walled in,
- * across the creek with no bridge). The cells next to the ends themselves are always allowed (a door sits in its own clearance).
+ * across the creek with no bridge). The cells next to the ends themselves are allowed (a door sits in its own clearance) unless `solid` holds there (a wall is never stepped through).
  */
-export function findCells(a: Pt, b: Pt, o: Pick<RouteOpts, 'blocked' | 'cost' | 'margin'>): Pt[] | null {
+export function findCells(a: Pt, b: Pt, o: Pick<RouteOpts, 'blocked' | 'cost' | 'margin'> & { solid?: (x: number, z: number) => boolean }): Pt[] | null {
   const cell = ROUTE_CELL, margin = o.margin ?? 6;
   const gi0 = Math.floor((Math.min(a[0], b[0]) - margin) / cell), gj0 = Math.floor((Math.min(a[1], b[1]) - margin) / cell);
   const x0 = gi0 * cell, z0 = gj0 * cell;
@@ -125,7 +125,7 @@ export function findCells(a: Pt, b: Pt, o: Pick<RouteOpts, 'blocked' | 'cost' | 
   const near = (i: number, j: number) => Math.max(Math.abs(i - si), Math.abs(j - sj)) <= 1 || Math.max(Math.abs(i - gi), Math.abs(j - gj)) <= 1;
   const isFree = (i: number, j: number): boolean => {
     const k = j * W + i;
-    if (free[k] === 0) free[k] = near(i, j) || !o.blocked(wx(i), wz(j)) ? 1 : 2;
+    if (free[k] === 0) free[k] = (near(i, j) && !o.solid?.(wx(i), wz(j))) || !o.blocked(wx(i), wz(j)) ? 1 : 2;
     return free[k] === 1;
   };
   const g = new Float32Array(W * H).fill(Infinity), from = new Int32Array(W * H).fill(-1), done = new Uint8Array(W * H);
