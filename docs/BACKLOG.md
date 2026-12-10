@@ -29,6 +29,12 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] Terrain colors in the Mountain West read washed-out cream-yellow from above at 3 PM (ridge, mesa aerials); check the region grass tint against the Appalachian green
 - [S] Lots QA: in dense forest (forest clearing in Appalachia, a ford crossing) no road point has a clear line to the crossing, so the crossing eye frame still has a trunk in the lens; hide trees within a few units of the camera in the QA pose, or raise the eye
 - [M] Forest clearing (Appalachia, seed 2): a pale vertical slab shows at the far west edge of the aerial where the creek leaves the lot (the lot field meets the region's own terrain at the home-rect edge); check the seam in the aerial at x below 0
+- [M] Dome interiors at night (showcase glass dome): the pool of a lit lamp washes the ground to flat cream near the camera and the dome centre blows out from above (see showcase frames 01 and 04 night); lamp point-light intensity or falloff under a dome needs a cap (game/lightPool.ts, fx/domeInteriorPlan lamps)
+- [M] Glass dome plant yard (showcase frame 09): from a low angle on a slope the yard's concrete wall bottom hangs in the air at the downhill corner (pad is graded to the dome, the yard wall is not skirted to the terrain)
+- [M] Arcology 30 cells on a hillside (showcase frames 21, 22): the ground inside the shell is an unflattened mound that hides the homes from an eye-level camera; grade the interior to the pad like the glass tier or warn at siting
+- [S] Dome link tunnel has no visible portal from a high angle (showcase frame 13): only the airlock sleeve inside the shell shows; a small earth-set portal mound or headwall outside each dome end would let the player see where the tunnel leaves
+- [S] Dome day lamp posts have bright cream heads that dominate eye-level frames under a glass dome (showcase frames 04, 06); dim or shrink them by day
+- [S] Showcase harness: a glass dome staged with every structure finished still shows the permit card ("dome glass 18 permit has 120 days left: rush it") in What to do now (showcase frames 15 and 16); the staging hack should clear the permit state too (QA only)
 
 ## UI and UX
 - [M] Furnishing sets are packed automatically; there is no click-to-place furniture editor, and no sets for outbuildings (workshop bench, barn stalls) yet (sim/furnishSets.ts, buildkit/furnishDress.ts)
