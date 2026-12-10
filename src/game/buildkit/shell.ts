@@ -187,6 +187,8 @@ export class Parts {
   /** Services the building has (interiors change: faucets, lights, fridge, flush toilet). */
   readonly opts: BuildOpts;
   constructor(seed = 1, opts: BuildOpts = {}) { this.rnd = rng(seed); this.opts = opts; }
+  /** A kit variant's material swaps (shell.ts buildGabled): the cladding, roof, trim and door colors reach every piece of the building in their layers, so a variant never splits a mesh. */
+  swapMat?: (layer: BuildLayer, m: KitMaterialId) => KitMaterialId;
   /** Optional re-keying of every piece's (layer, material) before it is collected: a dome folds pieces that share a material into one mesh (fewer draw calls). */
   remap?: (layer: BuildLayer, m: KitMaterialId) => [BuildLayer, KitMaterialId];
   readonly map = new Map<string, THREE.BufferGeometry[]>();
@@ -202,6 +204,7 @@ export class Parts {
   add(m: KitMaterialId, g: THREE.BufferGeometry, layer: BuildLayer = this.layer): void {
     if (m === 'food_slot') { this.foodSlots.push(readFoodSlot(g, this.ox, this.oz)); g.dispose(); return; }
     if (m === 'sick_slot') { this.sickSlots.push(readSickSlot(g, this.ox, this.oz)); g.dispose(); return; }
+    if (this.swapMat) m = this.swapMat(layer, m);
     if (this.remap) [layer, m] = this.remap(layer, m);
     const k = `${layer}|${m}`;
     let l = this.map.get(k);
@@ -593,6 +596,19 @@ export function applyFinish(s: GabledSpec, f: Finish | null): GabledSpec {
   return o;
 }
 
+const TRIM_LAYERS: ReadonlySet<string> = new Set(['walls', 'cutwalls', 'openings', 'roof', 'deck']);
+const WALL_LAYERS: ReadonlySet<string> = new Set(['walls', 'cutwalls', 'openings']);
+/** The swaps a variant makes in the layers the outside is made of (anything the builder adds by hand follows). */
+function variantSwap(was: GabledSpec, now: GabledSpec, l: KitLook): ((layer: BuildLayer, m: KitMaterialId) => KitMaterialId) | undefined {
+  const rules: Array<[KitMaterialId, KitMaterialId, ReadonlySet<string>]> = [];
+  if (now.trim !== was.trim) rules.push([was.trim, now.trim, TRIM_LAYERS]);
+  if (now.outer !== was.outer) rules.push([was.outer, now.outer, WALL_LAYERS]);
+  if (now.roof !== was.roof) rules.push([was.roof, now.roof, new Set(['roof'])]);
+  if (l.door !== 'door') rules.push(['door', l.door, new Set(['openings'])]);
+  if (l.chimneyMat !== 'fieldstone') rules.push(['fieldstone', l.chimneyMat, new Set(['chimney'])]);
+  return rules.length ? (layer, m) => { for (const [a, b, ls] of rules) if (m === a && ls.has(layer)) return b; return m; } : undefined;
+}
+
 /** A spec with a kit variant put on it (variants.ts): pitch, overhangs, cladding, roof and trim, kept only if the shell still validates. */
 export function applyLook(s: GabledSpec, l: KitLook | null): GabledSpec {
   if (!l) return s;
@@ -611,7 +627,9 @@ export function applyLook(s: GabledSpec, l: KitLook | null): GabledSpec {
  */
 export function buildGabled(s0: GabledSpec, furnish?: (c: FurnishCtx) => void, parts = new Parts(), extras?: (p: Parts) => void): GabledResult {
   const look = ACTIVE.look;
-  const s = applyLook(applyFinish(s0, ACTIVE.finish), look);
+  const sFin = applyFinish(s0, ACTIVE.finish);
+  const s = applyLook(sFin, look);
+  if (look) parts.swapMat = variantSwap(sFin, s, look);
   for (const p of validateSpec(s)) if (!SPEC_PROBLEMS.includes(p)) SPEC_PROBLEMS.push(p);
   if (AUDIT.on) AUDIT.shells.push({ spec: s, ox: parts.ox, oz: parts.oz });
   const { W, D } = s;
@@ -853,7 +871,7 @@ export function buildGabled(s0: GabledSpec, furnish?: (c: FurnishCtx) => void, p
       doorDetail(parts, s.trim, onWall, p.w, p.h, y0);
       // plank door standing open into the room, hinged on its left jamb
       const g = box(p.w, p.h, 0.012, p.w / 2, 0, -0.006).rotateY(1.35).translate(-p.w / 2 + 0.006, y0, -T);
-      parts.add(look?.door ?? 'door', onWall(g));
+      parts.add('door', onWall(g));
     } else if (o.kind === 'bay') {
       // roll-up door rolled at the head, a track down each side
       parts.add('metal_siding', onWall(new THREE.CylinderGeometry(0.03, 0.03, p.w, 10).rotateZ(Math.PI / 2).translate(0, y0 + p.h - 0.03, -T - 0.03)));
@@ -864,7 +882,7 @@ export function buildGabled(s0: GabledSpec, furnish?: (c: FurnishCtx) => void, p
   if (gpoly && gw?.front) gablePane(parts, gpoly, hd, 1, yE, T, s.trim);
   if (s.porch > 0) {
     for (const sx of [-1, 1]) {
-      const pp = look ? porchPost(look, sx * (hw - 0.03), pz1 - 0.03, y0, yE - 0.01 - y0) : null;
+      const pp = look ? porchPost(look, s.trim, sx * (hw - 0.03), pz1 - 0.03, y0, yE - 0.01 - y0) : null;
       if (pp) for (const g of pp.parts) parts.add(pp.mat, g);
       else parts.add(s.trim, box(0.032, yE - 0.01 - y0, 0.032, sx * (hw - 0.03), y0, pz1 - 0.03));
     }

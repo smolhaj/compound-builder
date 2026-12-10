@@ -56,3 +56,26 @@ describe('kit variants', () => {
     expect(bad.slice(0, 20)).toEqual([]);
   });
 });
+
+// the building detail contract: a variant adds triangles, not draw calls. With a region set, every kind keeps (at most) the
+// layer x material meshes of its plain build, and one mesh per layer x material.
+describe('kit variants keep the mesh budget', () => {
+  it('no kind gains a layer x material mesh with a region set (cottage stays within its 48)', { timeout: 120_000 }, () => {
+    const keyOf = (g: THREE.Group): string[] => (g.children as THREE.Mesh[]).map(m => `${m.userData.layer}|${m.userData.mat ?? (m.material as THREE.Material).name}`);
+    const bad: string[] = [];
+    for (const k of KINDS) {
+      for (let i = 0; i < 16; i++) {
+        const region = REGIONS[i % REGIONS.length], seed = 7 + i * 7919;
+        const plain = keyOf(buildLayers(KIT[k], seed));   // (the same seed: its own clutter and art are the same, only the variant differs)
+        for (const opts of [{}, { finish: { wall: 'stone', roof: 'sod' } }, { finish: { wall: 'log' } }] as const) {
+          const keys = keyOf(buildLayers(KIT[k], seed, { region, ...(opts as object) } as never));
+          if (new Set(keys).size !== keys.length) bad.push(`${k}/${seed}: two meshes share a layer and material`);
+          if (!('finish' in opts) && keys.length > plain.length) bad.push(`${k}/${seed}/${region}: ${keys.length} meshes vs ${plain.length} plain (${keys.filter(x => !plain.includes(x)).join(',')})`);
+        }
+      }
+    }
+    // interiorDetail's own cap for the cottage (48, seed 1) holds in every region
+    for (const region of REGIONS) { const n = buildLayers(KIT.cottage, 1, { region }).children.length; if (n > 48) bad.push(`cottage/${region}: ${n} > 48`); }
+    expect(bad.slice(0, 20)).toEqual([]);
+  });
+});

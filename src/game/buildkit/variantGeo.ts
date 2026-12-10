@@ -82,8 +82,8 @@ export function addCupola(parts: Parts, s: GabledSpec, f: ShellFrame): void {
   const zc = (f.z0 + f.z1) / 2, tanP = s.rise / f.hw, yR = roofTop(s, f, 0), w = 0.12;
   const yb = yR - (w / 2) * tanP - 0.01, top = yR + 0.075;
   parts.add(s.trim, bx(w, top - yb, w, 0, yb, zc), 'openings');
-  for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) parts.add('wood_dark', bx(0.012, 0.012, w * 0.7, sx * (w / 2 + 0.002), yR + 0.012 + k * 0.02, zc), 'openings');
-  for (const sz of [-1, 1]) for (let k = 0; k < 3; k++) parts.add('wood_dark', bx(w * 0.7, 0.012, 0.012, 0, yR + 0.012 + k * 0.02, zc + sz * (w / 2 + 0.002)), 'openings');
+  for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) parts.add(s.trim, bx(0.012, 0.012, w * 0.7, sx * (w / 2 + 0.002), yR + 0.012 + k * 0.02, zc), 'openings');
+  for (const sz of [-1, 1]) for (let k = 0; k < 3; k++) parts.add(s.trim, bx(w * 0.7, 0.012, 0.012, 0, yR + 0.012 + k * 0.02, zc + sz * (w / 2 + 0.002)), 'openings');
   const cone = new THREE.ConeGeometry(w * 0.82, 0.06, 4).rotateY(Math.PI / 4).translate(0, top + 0.03, zc);
   parts.add('chimney_cap', cone, 'roof');
   parts.add('chimney_cap', bx(0.004, 0.06, 0.004, 0, top + 0.05, zc), 'roof');
@@ -103,10 +103,10 @@ export function addGableVent(parts: Parts, s: GabledSpec, f: ShellFrame, l: KitL
     const z = sz * (hd + 0.004);
     if (l.gableVent === 'louver') {
       parts.add(s.trim, bx(0.09, 0.07, 0.008, 0, y, z), 'openings');
-      for (let k = 0; k < 4; k++) parts.add('wood_dark', bx(0.074, 0.008, 0.01, 0, y + 0.01 + k * 0.015, z + sz * 0.002), 'openings');
+      for (let k = 0; k < 4; k++) parts.add(s.trim, bx(0.074, 0.008, 0.01, 0, y + 0.01 + k * 0.015, z + sz * 0.002), 'openings');
     } else {
       parts.add(s.trim, new THREE.CylinderGeometry(0.04, 0.04, 0.008, 12).rotateX(Math.PI / 2).translate(0, y + 0.035, z), 'openings');
-      parts.add('wood_dark', new THREE.CylinderGeometry(0.03, 0.03, 0.01, 12).rotateX(Math.PI / 2).translate(0, y + 0.035, z + sz * 0.002), 'openings');
+      parts.add(s.trim, new THREE.CylinderGeometry(0.03, 0.03, 0.01, 12).rotateX(Math.PI / 2).translate(0, y + 0.035, z + sz * 0.002), 'openings');
     }
   }
 }
@@ -121,7 +121,7 @@ export function addEaveStyle(parts: Parts, s: GabledSpec, f: ShellFrame, l: KitL
     for (const sx of [-1, 1]) for (let z = z0 + 0.06; z <= z1 - 0.05; z += 0.11) {
       const um = hw + len / 2 - 0.006;
       const g = new THREE.BoxGeometry(len, 0.024, 0.012).translate(0, -0.012, 0).rotateZ(sx * -pitch).translate(sx * um, yB(um), z);
-      parts.add('wood_dark', g, 'openings');
+      parts.add(s.trim, g, 'openings');
     }
   } else {
     for (const sx of [-1, 1]) for (let z = z0 + 0.12; z <= z1 - 0.1; z += 0.34) {
@@ -144,11 +144,11 @@ export function addDoorHood(parts: Parts, s: GabledSpec, f: ShellFrame): void {
 }
 
 /** A porch post: replaces the plain square one (null: the square post stays). `h` the post's height from the deck. */
-export function porchPost(l: KitLook, x: number, z: number, y0: number, h: number): { mat: KitMaterialId; parts: THREE.BufferGeometry[] } | null {
+export function porchPost(l: KitLook, trim: KitMaterialId, x: number, z: number, y0: number, h: number): { mat: KitMaterialId; parts: THREE.BufferGeometry[] } | null {
   if (!detailGeometryOn()) return null;
   if (l.porchPost === 'square') return null;
-  if (l.porchPost === 'chamfer') return { mat: 'trim', parts: [new THREE.CylinderGeometry(0.0235, 0.0235, h, 8).rotateY(Math.PI / 8).translate(x, y0 + h / 2, z)] };
-  if (l.porchPost === 'log') return { mat: 'log_end', parts: [new THREE.CylinderGeometry(0.022, 0.026, h, 7).translate(x, y0 + h / 2, z)] };
+  if (l.porchPost === 'chamfer') return { mat: trim, parts: [new THREE.CylinderGeometry(0.0235, 0.0235, h, 8).rotateY(Math.PI / 8).translate(x, y0 + h / 2, z)] };
+  if (l.porchPost === 'log') return { mat: trim, parts: [new THREE.CylinderGeometry(0.022, 0.026, h, 7).translate(x, y0 + h / 2, z)] };
   // turned: a shaft with two swells and a collar at each end
   const g: THREE.BufferGeometry[] = [
     new THREE.CylinderGeometry(0.0225, 0.0225, h, 10).translate(x, y0 + h / 2, z),
@@ -156,7 +156,7 @@ export function porchPost(l: KitLook, x: number, z: number, y0: number, h: numbe
     new THREE.CylinderGeometry(0.027, 0.027, 0.014, 10).translate(x, y0 + h * 0.8, z),
     new THREE.CylinderGeometry(0.03, 0.03, 0.012, 10).translate(x, y0 + h * 0.5, z),
   ];
-  return { mat: 'trim', parts: g };
+  return { mat: trim, parts: g };
 }
 
 /** A railing run's infill (the top and bottom rails are the caller's): 'picket' is the plain balusters (null), 'cross' X-braces, 'rail' a middle rail. */
@@ -196,7 +196,6 @@ export function windowLook(add: (m: KitMaterialId, g: THREE.BufferGeometry) => v
   }
   if (l.windowBox && w >= 0.1 && w < 0.3 && y < 0.35) {
     add(trim, mk(w + 0.02, 0.036, 0.05, 0, y - 0.07, c + out + 0.02));
-    add('crop', mk(w + 0.01, 0.014, 0.04, 0, y - 0.034, c + out + 0.022));
   }
 }
 
