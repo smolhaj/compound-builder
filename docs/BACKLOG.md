@@ -59,6 +59,7 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - Ranch showcase (frames 15, 16): at night no window glow is visible on the farmhouse or other buildings, and the summer night aerial is very dark and unreadable (no lamps, yard light or lit windows); check whether `utilities.lit` and occupancy drive night windows in the QA setup, and add a yard light to the farmhouse (small to medium).
 - Ranch showcase: the drawn split-rail pasture stays empty; the herd lives in the pens by the sheep barn and barnyard, so a pasture fence does nothing visible; link livestock grazing to a closed fence run (medium, design decision).
 - Ranch showcase (frame 03): a person on the farmhouse porch is small and hard to pick out at eye level; the hill slope in front of the cottage (frame 04) takes half the frame (small, camera choice).
+- Ranch showcase night (frames 15, 16, 18, seen 2026-12-10): even with the atmosphere's lamp and fire QA hooks on, only one or two house windows show a warm glow and the fire pit flame is small; the moonlight grade is a flat blue and the aerial is dim. Wanted: every house window lit warm at night when the household is up, a porch or yard lamp, a stronger fire glow on the ground and the people (medium; check `windowLight` weights and the night grade against the camera distance).
 
 ## UI and UX
 - [M] Furnishing sets are packed automatically; there is no click-to-place furniture editor, and no sets for outbuildings (workshop bench, barn stalls) yet (sim/furnishSets.ts, buildkit/furnishDress.ts)
