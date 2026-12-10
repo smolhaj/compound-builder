@@ -26,10 +26,13 @@ import { floodDepthFt } from './disasters/dam_flood';
 import { fireDepthOn, fireMult, FIRE_BREAK_HAND_HOURS, FIRE_PREP_USD, stanceOf } from './fireResponse';
 import { WELL_RIG_EARLY_USD, droughtWellFix, wellWorkOf } from './droughtWell';
 import { adultsOf, charge, costProblem } from './felt/cardFx';
+import { iceCards, iceGauges, resolveIce } from './iceStormPrep';
 import { wellYield } from './effects';
 import { burnChance } from './fireRisk';
 import { emberFactor } from './housingStyles';
 import { emberK } from './houseHardening';
+import { aftermathOf, AIR_MULT, CLAIM, claimQuote, helpers, hostiles, lostValue, LOCK_USD, MASK_USD, rebuildCrewUsd, RENT_MONTH, resolveAftermath, SCAR_DAYS, scarMult, WATCH_HOURS } from './fireAftermath';
+import { dayIndex } from './state';
 
 export interface CardChoice { id: string; label: string; usd?: number }
 export interface Card { id: string; kind: DisasterKind; title: string; body: string; choices: CardChoice[] }
@@ -51,6 +54,8 @@ export function worstRoof(s: GameState, o: AshOpts): number {
 /** The open decision cards. */
 export function cardsFor(s: GameState): Card[] {
   const k = s.disaster.kind, P = physicalOf(s), out: Card[] = [];
+  out.push(...iceCards(s, k ?? 'grid_down'));
+  out.push(...aftermathCards(s));
   if (!k) return out;
   const open = (id: string) => !P.cards[id]?.done;
   const week = Math.floor((s.clock.t - s.disaster.hitAt) / 7);
@@ -84,10 +89,51 @@ export function cardsFor(s: GameState): Card[] {
   return out;
 }
 
+const usdText = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
+/** The fire-aftermath decision chain (sim/fireAftermath.ts): Standard only, after a wildfire or house fire burned something. */
+export function aftermathCards(s: GameState): Card[] {
+  const am = aftermathOf(s), P = physicalOf(s), out: Card[] = [];
+  if (!am) return out;
+  const k = s.disaster.kind ?? 'wildfire', d = dayIndex(s.clock.t) - am.day0, open = (id: string) => !P.cards[id]?.done;
+  const list = am.lost.map(x => x.kind.replace(/_/g, ' ')).join(', ');
+  if (d >= 0 && d <= 3 && open('fa_smoke')) {
+    const free = (s.stock.filter_set ?? 0) >= 1, cost = free ? 0 : MASK_USD(s.people.length);
+    out.push({ id: 'fa_smoke', kind: k, title: 'Smoke and ash', body: `The burned ground is smoldering and the wind lifts the ash. Wildfire smoke can run 150 to 500 micrograms a cubic meter, which is unhealthy for everyone and worse for children. A well-fitted N95 filters about 95 percent; a wet cloth about half. Without cover, about ${Math.round(100 * (1 - Math.pow(1 - 0.06, 7)))} in 100 people cough for days in the first week; masks cut that to about ${Math.round(100 * (1 - Math.pow(1 - 0.06 * AIR_MULT.masks, 7)))}.`, choices: [{ id: 'masks', label: free ? 'Masks and the HEPA set in the sleeping room (you have the filters)' : 'N95 masks and a box fan with a furnace filter', usd: cost }, { id: 'cloth', label: 'Wet down the ash and wear wet cloths (4 hours)' }, { id: 'none', label: 'Carry on' }] });
+  }
+  if (am.claim === 'open' && !am.inventory && open('fa_assess')) out.push({ id: 'fa_assess', kind: k, title: 'What burned', body: `Lost: ${list}. Replacement materials come to about ${usdText(lostValue(am))}. ${am.records === 'burned' ? 'The deed, the policy, receipts and photos were in the house and burned with it; the insurer will take a rebuilt list at a discount.' : am.homeLost ? 'The papers were in the fire safe or the cellar and came through.' : 'The papers are safe.'} The claim must be filed within ${CLAIM.fileByDays} days.`, choices: [{ id: 'walk', label: 'Walk the ground with a notebook and list every loss (5 hours)' }, { id: 'rough', label: `Write a rough list from memory (the insurer allows about ${Math.round(CLAIM.rough * 100)} percent of a rough list)` }] });
+  if (am.claim === 'open' && am.inventory && open('fa_claim')) {
+    const a = claimQuote(am, 'self'), b = claimQuote(am, 'adjuster');
+    out.push({ id: 'fa_claim', kind: k, title: 'File the claim', body: `Filing yourself: about ${usdText(a.pay)} in ${a.days} days${am.records === 'burned' ? ` (${Math.round(CLAIM.recordsBurnedSelf * 100)} percent, since the papers burned)` : ''}. A public adjuster files it right and takes ${Math.round(CLAIM.adjusterFee * 100)} percent: about ${usdText(b.pay - b.fee)} net in ${b.days} days.${am.homeLost ? ` It includes ${usdText(CLAIM.aleDay * CLAIM.aleDays)} for living costs while the house is out.` : ''}`, choices: [{ id: 'self', label: 'File it ourselves (4 hours of forms and phone calls)' }, { id: 'adjuster', label: 'Hire a public adjuster' }] });
+  }
+  const hs = helpers(s);
+  if (d >= 2 && d <= 12 && !am.helped && hs.length && open('fa_neighbors')) out.push({ id: 'fa_neighbors', kind: k, title: 'The neighbors came by', body: `${hs.map(h => h.name).join(' and ')} drove up with tools and a hot meal and want to help clear and frame. They will remember it either way: take the help and you owe them one (about $100 each), or square it in cash ($150 each).`, choices: [{ id: 'accept', label: 'Accept the work party' }, { id: 'pay', label: 'Accept and pay them', usd: 150 * hs.length }, { id: 'decline', label: 'Thank them and manage alone' }] });
+  if (d >= 2 && d <= 12 && !am.circle && hostiles(s).length && open('fa_circle')) out.push({ id: 'fa_circle', kind: k, title: 'Someone is circling the salvage', body: `Lumber, hardware and roofing lie out in a burned yard, and ${hostiles(s).length === 1 ? 'a neighbor who has no love for you has' : 'neighbors who have no love for you have'} been seen slowing at the gate. Unwatched, about ${Math.round(Math.min(0.5, 0.12 * hostiles(s).length) * 100)} percent of the stack walks off by the second week.`, choices: [{ id: 'watch', label: `Take turns watching at night (${WATCH_HOURS} hours)` }, { id: 'lock', label: 'Chain the salvage in the shop (loses less than half as much)', usd: LOCK_USD }, { id: 'ignore', label: 'Leave it' }] });
+  if (am.homeLost && d >= 1 && d <= 14 && !am.shelter && open('fa_shelter')) {
+    const crew = rebuildCrewUsd(am);
+    out.push({ id: 'fa_shelter', kind: k, title: 'Where do we live', body: `The house is gone. The barn and shop will hold everyone, crowded and cold. A framing crew can start the house this week for ${usdText(crew)}; the rest is the usual project (Build tab). Or take a rental in town for two months and leave the yard empty at night.`, choices: [{ id: 'outbuildings', label: 'Live in the barn and shop (free; morale down, a chill is likely in winter)' }, { id: 'rebuild', label: 'Hire a crew to start the house now, and live in the outbuildings', usd: crew }, { id: 'rent', label: 'Rent in town for two months (thieves have a free hand)', usd: RENT_MONTH }] });
+  }
+  return out;
+}
+
+/** Plain lines for the HUD: where the aftermath stands (empty with none). */
+export function aftermathLines(s: GameState): string[] {
+  const am = aftermathOf(s);
+  if (!am) return [];
+  const out: string[] = [], day = dayIndex(s.clock.t);
+  if (am.claim === 'filed') out.push(`Insurance: ${usdText(am.pay ?? 0)} due in ${Math.max(0, (am.payDay ?? day) - day)} days`);
+  else if (am.claim === 'open') out.push(`Insurance: file within ${Math.max(0, CLAIM.fileByDays - (day - am.day0))} days`);
+  else if (am.claim === 'paid') out.push(`Insurance: paid ${usdText((am.pay ?? 0) - (am.fee ?? 0))}`);
+  const m = scarMult(s);
+  if (m > 1.05) out.push(`Burn scar: slides about ${m.toFixed(1)} times as likely for ${Math.max(0, Math.round(SCAR_DAYS - (day - am.day0)))} more days`);
+  return out;
+}
+
 /** Settle a card. Returns the line shown to the player. */
 export function resolveCard(s: GameState, cardId: string, choice: string): string {
   const P = physicalOf(s), c = cardsFor(s).find(x => x.id === cardId);
   if (!c || !c.choices.some(x => x.id === choice)) return 'That decision has passed.';
+  if (cardId.startsWith('i_')) return resolveIce(s, cardId, choice);
+  if (cardId.startsWith('fa_')) { const r = resolveAftermath(s, cardId, choice); log(s, r.line); if (r.ok) P.cards[cardId] = { t: s.clock.t, done: choice }; return r.line; }
   let line = '';
   const say = (t: string) => { line = t; log(s, t); };
   const help = () => { P.flags.helped = ((P.flags.helped as number) ?? 0) + 1; };
@@ -182,8 +228,8 @@ export function goalChain(s: GameState): { title: string; steps: Goal[] } | null
 
 /** Short gauge chips for the HUD. */
 export function gauges(s: GameState): string[] {
-  const k = s.disaster.kind, out: string[] = [];
-  if (!k) return out;
+  const k = s.disaster.kind, out: string[] = iceGauges(s);
+  if (!k) return [...out, ...aftermathLines(s)];
   const hit = hitDone(s), m = repairMarket(s);
   if (k === 'mega_quake' && hit) { const Q = quakeOf(s); out.push(`Aftershocks: ${Q.strong} strong${Q.lastMag ? `, last M${Q.lastMag.toFixed(1)}` : ''}; tonight ${Math.round(100 * omoriP(s.clock.t - s.disaster.hitAt + 1, Q.band))}%`); }
   if (k === 'dam_flood' && floodDepthOn(s) && !hit) out.push(floodOdds(s).gauge);
@@ -196,6 +242,7 @@ export function gauges(s: GameState): string[] {
   const o = ashOpts(k);
   if (o) { const a = ashOf(s, o.key, o.scale); out.push(hit ? `Ash: ${ashDepth(s, o).toFixed(1)} in on the ground; worst roof ${Math.round(worstRoof(s, o) * 100)}% loaded` : `Ash forecast: about ${forecast(a.target, Math.max(1, daysLeft(s)), s.seed).toFixed(0)} in`); }
   if (k === 'asteroid') { const A = asteroidOf(s), arc = arcOf(s); if (!hit && arc.line) out.push(`${Math.max(0, Math.ceil(daysLeft(s)))} days. ${arc.line}${arc.corridorMi ? ` Corridor about ${arc.corridorMi} mi wide; you are ${A.impact.band}.` : ''}`); }
+  out.push(...aftermathLines(s));
   if (m.why) out.push(`Crews: ${m.leadDays} day${m.leadDays === 1 ? '' : 's'} to a start`);
   return out;
 }

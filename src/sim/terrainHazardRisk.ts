@@ -46,7 +46,7 @@ export const EVENTS: Record<HazardKind, Partial<Record<RegionId, number>>> = {
   sinkhole: { ozarks: 0.5, hill_country: 0.35, appalachia: 0.3, upper_midwest: 0.12, rust_belt: 0.08, new_england: 0.02 },
 };
 
-/** How a lot kind scales the hazards that read the lot as a whole (the others read the ground itself). The lots-2 kinds are named for when that branch lands. */
+/** How a lot kind scales the hazards that read the lot as a whole (the others read the ground itself). */
 export const LOT_K: Partial<Record<HazardKind, Record<string, number>>> = {
   slump: { hillside: 1.2, bluff: 1.1, canyon_mouth: 1, alpine_bowl: 1, lake_cove: 0.9, bench: 0.9, gorge: 1, saddle: 0.8, ridge: 0.6, mesa: 0.5, plateau: 0.5, river_bend: 0.6, island: 0.1 },
   ice_jam: { river_bend: 1.5, bench: 1, hillside: 0.5, gorge: 0.4, canyon_mouth: 0.4 },
