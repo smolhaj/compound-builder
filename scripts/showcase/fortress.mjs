@@ -246,16 +246,12 @@ try {
       const P0 = ring.pts.slice(0, ring.pts.length > 2 && dist(ring.pts[0], ring.pts.at(-1)) < 1e-6 ? -1 : undefined), n0 = P0.length;
       const area = P0.reduce((a, p, i) => { const q = P0[(i + 1) % n0]; return a + (p[0] * q[1] - q[0] * p[1]); }, 0);
       const normalAt = i => { const a = P0[(i + n0 - 1) % n0], b = P0[(i + 1) % n0]; let tx = b[0] - a[0], tz = b[1] - a[1]; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l; return area > 0 ? [tz, -tx] : [-tz, tx]; };
-      // the drive's point 7.5 from the gate (past the motor court): the moat is pushed out to pass through it
-      let kc = 1, kd = 1e9; for (let i = 1; i < drive.length - 1; i++) { const d = Math.abs(dist(drive[i], G0) - 7.5); if (d < kd) { kd = d; kc = i; } }
-      const cStar = drive[kc];
-      let gi = 0; P0.forEach((p, i) => { if (dist(p, cStar) < dist(P0[gi], cStar)) gi = i; });
-      const D0 = dist(P0[gi], cStar);
+      let gi = 0; P0.forEach((p, i) => { if (dist(p, G0) < dist(P0[gi], G0)) gi = i; });
       const chaikin = (pts, n) => { for (let k = 0; k < n; k++) { const o = [pts[0]]; for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1]; o.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); } o.push(pts.at(-1)); pts = o; } return pts; };
-      for (const [D, S] of [[D0, 12], [D0 + 0.7, 12], [D0 - 0.7, 10], [D0 + 1.4, 13]]) {
+      for (const [D, S] of [[6.2, 8], [6.8, 8], [5.6, 7], [7.4, 9]]) {
         const idx = []; let acc = 0; idx.push([gi, 0]);
         for (let dir of [1, -1]) { let i = gi, s = 0; for (let st = 0; st < n0 && s < S; st++) { const j = (i + dir + n0) % n0; s += dist(P0[i], P0[j]); i = j; (dir > 0 ? idx.push([i, s]) : idx.unshift([i, -s])); } }
-        const side = idx.map(([i, sg]) => { const nm = normalAt(i), u = Math.min(1, (S - Math.abs(sg)) / 4), sm = u * u * (3 - 2 * u), d = 1.6 + (D - 1.6) * Math.max(0, sm); return [P0[i][0] + nm[0] * d, P0[i][1] + nm[1] * d]; });
+        const side = idx.map(([i, sg]) => { const nm = normalAt(i), u = Math.min(1, (S - Math.abs(sg)) / 4), sm = u * u * (3 - 2 * u), d = 2.4 + (D - 2.4) * Math.max(0, sm); return [P0[i][0] + nm[0] * d, P0[i][1] + nm[1] * d]; });
         const line = chaikin(side, 2);
         // the drive's crossing of the line
         let cross = null;
