@@ -19,6 +19,7 @@ const port = Number(opt('--port', 5981)), outDir = resolve(opt('--out', '/tmp/cl
 const W = Number(opt('--w', 1280)), H = Number(opt('--h', 800));
 const only = opt('--only', 'build,frames,raid').split(',');
 const tag = `${W}x${H}`;
+const SHOTS = opt('--shots', '') ? opt('--shots', '').split(',') : null;   // only frames whose name starts with one of these
 mkdirSync(outDir, { recursive: true });
 const LOT = 'region=pnw&lot=hillside&lotcut&relief=9&acres=40&lotseed=8&elev=600';
 const vite = spawn('node', ['node_modules/vite/bin/vite.js', '--config', 'scripts/vite.shots.config.ts', '--port', String(port), '--strictPort'], { stdio: ['ignore', 'pipe', 'inherit'] });
@@ -29,7 +30,7 @@ const SIZES = [[1280, 800], [1512, 860]];
 async function frames(page) {
   const log = [];
   const settle = async () => { for (let i = 0; i < 2; i++) { await page.evaluate(q => window.__cb.qa.renderFull(q), q); await page.waitForTimeout(250); } };
-  const shot = async name => { for (const [w, h] of SIZES) { await page.setViewportSize({ width: w, height: h }); await settle(); await page.screenshot({ path: `${outDir}/${name}-${w}x${h}.png` }); } console.error('shot', name); log.push(name); };
+  const shot = async name => { if (SHOTS && !SHOTS.some(p => name.startsWith(p))) return; for (const [w, h] of SIZES) { await page.setViewportSize({ width: w, height: h }); await settle(); await page.screenshot({ path: `${outDir}/${name}-${w}x${h}.png` }); } console.error('shot', name); log.push(name); };
   const L = await page.evaluate(() => {
     const cb = window.__cb, g = cb.game.getState().game, w = cb.world;
     const ring = g.perimeter.filter(r => r.kind === 'stone_wall').sort((a, b) => b.pts.length - a.pts.length)[0];
@@ -97,9 +98,9 @@ async function frames(page) {
   await set({ hour: 22 }); await shot('05-gate-eye-person-night');
   // the moat and its bridge
   await set({ hour: 11 });
-  if (L.moat) {
-    await orbit(15, 0.5, Math.atan2(ox, oz) + 0.6, L.moat[0], L.moat[1], 0.3); await shot('06-moat-bridge-day');
-    const e = await eyeAt(L.moat, Math.atan2(oz, ox) + Math.PI / 2, [9, 11, 13, 15], 1.0, 0.25); console.error('moat eye', JSON.stringify(e));
+  if (L.bridge) {
+    await orbit(15, 0.5, Math.atan2(ox, oz) + 0.6, L.bridge[0], L.bridge[1], 0.3); await shot('06-moat-bridge-day');
+    const e = await eyeAt(L.bridge, Math.atan2(oz, ox) + Math.PI / 2, [9, 11, 13, 15], 1.0, 0.25); console.error('moat eye', JSON.stringify(e));
     if (e) await shot('06b-moat-bridge-eye-day');
   }
   // a guard on a tower post (tasks 'watch' put the walkers on posts; the raid frame below shows guards on the wall deck, which the battle stands there)
@@ -231,25 +232,35 @@ try {
     if (garage) { const sp = near('watchtower_flood', garage.x - 4, garage.z + 4, [0], 10); ok('Floodlight tower at the gate', !!sp, sp ? undefined : 'no spot'); }
     if (hatch) for (const [k, label] of [['bunker_comms', 'Control room and armory'], ['bunker_dorm', 'Bunkroom'], ['bunker_stores', 'Storeroom']]) { const sp = near(k, hatch.x, hatch.z, [0, 1, 2, 3], 6); ok(label, !!sp, sp ? undefined : 'no spot'); }
     finish();
-    // a moat across the road in front of the motor court, a covered bridge over it on the gate's axis (the fence tool, like a player draws it)
+    // a moat: an arc round the gate side of the outer wall (ends run into the wall), the access road crossing it once, on a covered bridge (the fence tool, like a player draws it)
     if (garage && ring) {
-      const cx = ring.pts.reduce((a, p) => a + p[0], 0) / ring.pts.length, cz = ring.pts.reduce((a, p) => a + p[1], 0) / ring.pts.length;
-      let ox = garage.x - cx, oz = garage.z - cz; const ol = Math.hypot(ox, oz); ox /= ol; oz /= ol;
-      const px = -oz, pz = ox;
       const draw = (kind, pts) => { try { return draw0(kind, pts); } catch (e) { return 'ERR ' + e.stack.split('\n').slice(0, 4).join(' | '); } };
       const draw0 = (kind, pts) => { const n = gs().perimeter.length; fence.setKind(kind); for (const p of pts) fence.addPoint(p[0], p[1]); fence.finish(); fence.setKind(null); return gs().perimeter.length > n ? gs().perimeter.at(-1).id : (G.getState().toolProblem ?? 'nothing laid'); };
+      const isId = v => /^[a-z]+\d+$/.test(v);
+      const drive = cb.world.access.drive, G0 = [garage.x, garage.z];
+      const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+      const nearOnRing = pt => { let best = null; const P = ring.pts; for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], vx = b[0] - a[0], vz = b[1] - a[1], l2 = vx * vx + vz * vz || 1; const t = Math.max(0, Math.min(1, ((pt[0] - a[0]) * vx + (pt[1] - a[1]) * vz) / l2)); const q = [a[0] + vx * t, a[1] + vz * t], d = dist(q, pt); if (!best || d < best.d) best = { q, d }; } return best; };
       let done = false;
-      for (const d of [8, 9.5, 11, 12.5, 7]) {
-        const mc = [garage.x + ox * d, garage.z + oz * d];
-        const mid = draw('moat', [[mc[0] + px * 9, mc[1] + pz * 9], [mc[0] - px * 9, mc[1] - pz * 9]]);
-        if (!/^[a-z]+\d+$/.test(mid)) { out.push({ step: `Moat at ${d}`, ok: false, note: String(mid) }); continue; }
-        ok(`Moat ${d} units out from the gate`, true);
-        const br = draw('covered_bridge', [[mc[0] - ox * 2.2, mc[1] - oz * 2.2], [mc[0] + ox * 2.2, mc[1] + oz * 2.2]]);
-        ok('Covered bridge over the moat', /^[a-z]+\d+$/.test(br), String(br));
+      for (const R of [8, 9, 10, 7, 11]) {
+        // where the drive is R from the gate: the road's own crossing, and its direction there (away from the gate)
+        let k = -1, bd = 1e9; for (let i = 1; i < drive.length - 1; i++) { const d = Math.abs(dist(drive[i], G0) - R); if (d < bd) { bd = d; k = i; } }
+        if (k < 0) break;
+        const c = drive[k]; let tx = drive[k + 1][0] - drive[k - 1][0], tz = drive[k + 1][1] - drive[k - 1][1]; if (dist(drive[k + 1], G0) < dist(drive[k - 1], G0)) { tx = -tx; tz = -tz; } const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
+        const r = dist(c, G0), phi = Math.atan2(c[1] - G0[1], c[0] - G0[0]), pts = [];
+        for (let a = -80; a <= 80; a += 10) { const th = phi + a * Math.PI / 180; pts.push([G0[0] + Math.cos(th) * r, G0[1] + Math.sin(th) * r]); }
+        const e0 = nearOnRing(pts[0]), e1 = nearOnRing(pts.at(-1));
+        out.push({ step: `moat try R=${R}`, ok: true, note: JSON.stringify({ c, t: [tx, tz], r, endGap: [e0?.d, e1?.d] }) });
+        const mid = draw('moat', [e0.q, ...pts, e1.q]);
+        if (!isId(mid)) { out.push({ step: `Moat arc R=${R}`, ok: false, note: String(mid) }); continue; }
+        ok(`Moat: arc ${r.toFixed(1)} units round the gate, ends in the outer wall`, true);
+        const br = draw('covered_bridge', [[c[0] - tx * 2.4, c[1] - tz * 2.4], [c[0] + tx * 2.4, c[1] + tz * 2.4]]);
+        ok('Covered bridge over the moat on the road', isId(br), String(br));
+        // does the drive cross the arc anywhere but the bridge? (points of the drive within 0.5 of the arc, away from c)
+        const near = drive.filter(p => Math.abs(dist(p, G0) - r) < 0.7 && dist(p, c) > 3.5).length;
+        out.push({ step: 'road points on the moat line away from the bridge', ok: near === 0, note: String(near) });
         done = true; break;
       }
       if (!done) ok('Moat', false, 'every try refused');
-      out.push({ step: 'axis', ok: true, note: JSON.stringify({ ox, oz, cx, cz }) });
     }
     finish();
     return { out, garage, hatch, ringPts: ring?.pts, camp: [cb.world.camp.x, cb.world.camp.z], structs: gs().structures.map(s => `${s.kind}@${s.x.toFixed(1)},${s.z.toFixed(1)}r${s.rot}`), runs: gs().perimeter.map(r => `${r.id}:${r.kind}:${r.pts.length}`) };
