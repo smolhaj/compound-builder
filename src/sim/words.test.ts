@@ -99,3 +99,25 @@ describe('counted goods read right at exactly one', () => {
     expect(countOf(1, 'goats')).toBe('1 goat');
   });
 });
+
+describe('day counts for the player', () => {
+  it('caps huge counts the way the top bar does', async () => {
+    const { daysCapped, daysPhrase } = await import('./words');
+    expect(daysCapped(5841)).toBe('999+');
+    expect(daysCapped(Infinity)).toBe('999+');
+    expect(daysCapped(9381.4)).toBe('999+');
+    expect(daysCapped(998.6)).toBe('999+');
+    expect(daysCapped(998.4)).toBe('998');
+    expect(daysCapped(45.4)).toBe('45');
+    expect(daysCapped(0.4)).toBe('<1');
+    expect(daysPhrase(1)).toBe('1 day');
+    expect(daysPhrase(2691)).toBe('999+ days');
+  });
+  it('the gate card food line never prints a long day count', async () => {
+    const { carryLines } = await import('./newcomers');
+    const c = { people: 4, extra: 4, need: 1, extraNeed: 1, have: 1, grown: 0, days: 5841, daysWith: 2691, fromStores: false, level: 'ok', levelWith: 'ok', headroom: 0 } as unknown as Parameters<typeof carryLines>[0];
+    const t = carryLines(c).join(' ');
+    expect(t).not.toMatch(/\b\d{4,}\b/);
+    expect(t).toContain('999+ days');
+  });
+});

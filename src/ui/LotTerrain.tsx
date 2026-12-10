@@ -10,7 +10,7 @@ const C = { line: 'rgba(255,255,255,0.09)', dim: 'rgba(238,238,238,0.62)', gold:
 export function ProfileSvg({ site }: { site: Site }) {
   const ch = useMemo(() => profileChart(site, 64), [site]);
   if (!ch) return null;
-  const W = 300, Hh = 88, top = 14, bot = 72, L = ch.lengthM || 1;
+  const W = 300, Hh = 106, top = 14, bot = 72, L = ch.lengthM || 1;
   const range = Math.max(ch.maxM, 24);
   const X = (d: number) => 4 + (d / L) * (W - 8), Y = (m: number) => bot - (m / range) * (bot - top);
   const line = ch.pts.map((p, i) => `${i ? 'L' : 'M'}${X(p.d).toFixed(1)},${Y(p.yM).toFixed(1)}`).join(' ');
@@ -28,10 +28,10 @@ export function ProfileSvg({ site }: { site: Site }) {
       <g transform={`translate(${X(ch.padAt)},${Y(ch.pts[Math.min(ch.pts.length - 1, Math.round(ch.padAt / L * (ch.pts.length - 1)))].yM)})`}>
         <path d="M0,0 L0,-9" stroke={C.gold} strokeWidth={1.2} /><path d="M0,-9 L7,-7 L0,-5 Z" fill={C.gold} />
       </g>
-      <text x={4} y={Hh - 4} fontSize={9.5} fill={C.dim}>{ch.axis === 'W-E' ? 'back of the place' : 'south'}</text>
-      <text x={W - 4} y={Hh - 4} fontSize={9.5} fill={C.dim} textAnchor="end">{ch.axis === 'W-E' ? 'county road' : 'north'}</text>
-      <text x={W / 2} y={Hh - 4} fontSize={9.5} fill={C.dim} textAnchor="middle">{lengthText(L)}{exag > 1.25 ? ` · height ×${exag.toFixed(1)}` : ''}</text>
-      <text x={4} y={11} fontSize={9.5} fill={C.gold}>{feetText(ch.maxM)}</text>
+      <text x={4} y={Hh - 4} fontSize={12} fill={C.dim}>{ch.axis === 'W-E' ? 'back of the place' : 'south'}</text>
+      <text x={W - 4} y={Hh - 4} fontSize={12} fill={C.dim} textAnchor="end">{ch.axis === 'W-E' ? 'county road' : 'north'}</text>
+      <text x={W / 2} y={Hh - 21} fontSize={12} fill={C.dim} textAnchor="middle">{lengthText(L)}{exag > 1.25 ? ` · height ×${exag.toFixed(1)}` : ''}</text>
+      <text x={4} y={11} fontSize={12} fill={C.gold}>{feetText(ch.maxM)}</text>
     </svg>
   );
 }
