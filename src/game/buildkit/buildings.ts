@@ -558,7 +558,8 @@ export function buildLayers(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): T
   ACTIVE.finish = cleanFinish(def.id, opts.finish) ?? null;
   ACTIVE.furnish = def.sleeps > 0 && opts.furnish?.length ? opts.furnish : null;
   ACTIVE.age = opts.age ?? 0;
-  ACTIVE.look = looksVary(def.id) ? kitLook(def.id, seed, opts.region) : null;
+  // (only when the world names a region: the placing ghost, tests and previews keep the kind's plain look)
+  ACTIVE.look = opts.region && looksVary(def.id) ? kitLook(def.id, seed, opts.region) : null;
   if (ACTIVE.look) ACTIVE.look = followFinish(ACTIVE.look, ACTIVE.finish?.wall, ACTIVE.finish?.roof);
   let g: THREE.Group;
   clipBegin(def.id);
