@@ -93,7 +93,7 @@ async function frames(page) {
   const pAt = L.court ? [L.court[0] + ox * 3.4, L.court[1] + oz * 3.4] : [gx + ox * 5, gz + oz * 5];
   await person(pAt[0], pAt[1], gx, gz);
   const ang = Math.atan2(oz, ox);
-  const e1 = await eyeAt(pAt, ang, [4.5, 5.5, 7, 9], 0.4, 0.2); console.error('gate eye', JSON.stringify(e1));
+  const e1 = await eyeAt(pAt, ang, [3.0, 3.6, 4.4, 5.5, 7], 0.42, 0.2); console.error('gate eye', JSON.stringify(e1));
   await shot('04-gate-eye-person-day');
   await set({ hour: 22 }); await shot('05-gate-eye-person-night');
   // the moat and its bridge
@@ -232,42 +232,51 @@ try {
     if (garage) { const sp = near('watchtower_flood', garage.x - 4, garage.z + 4, [0], 10); ok('Floodlight tower at the gate', !!sp, sp ? undefined : 'no spot'); }
     if (hatch) for (const [k, label] of [['bunker_comms', 'Control room and armory'], ['bunker_dorm', 'Bunkroom'], ['bunker_stores', 'Storeroom']]) { const sp = near(k, hatch.x, hatch.z, [0, 1, 2, 3], 6); ok(label, !!sp, sp ? undefined : 'no spot'); }
     finish();
-    // a moat: an arc round the gate side of the outer wall (ends run into the wall), the access road crossing it once, on a covered bridge (the fence tool, like a player draws it)
+    // a moat: a closed ring round the outer wall (water never touches the wall), swinging out to clear the motor court at the gate; the drive crosses it once, at a
+    // gate of the moat's own with a covered bridge on the drive's axis. Checked with the clip audit (game/audit/worldAudit.ts waterClips) before the frames.
     if (garage && ring) {
-      const draw = (kind, pts) => { try { return draw0(kind, pts); } catch (e) { return 'ERR ' + e.stack.split('\n').slice(0, 4).join(' | '); } };
-      const draw0 = (kind, pts) => { const n = gs().perimeter.length; fence.setKind(kind); for (const p of pts) fence.addPoint(p[0], p[1]); fence.finish(); fence.setKind(null); return gs().perimeter.length > n ? gs().perimeter.at(-1).id : (G.getState().toolProblem ?? 'nothing laid'); };
       const isId = v => /^[a-z]+\d+$/.test(v);
       const drive = cb.world.access.drive, G0 = [garage.x, garage.z];
       const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-      const nearOnRing = pt => { let best = null; const P = ring.pts; for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], vx = b[0] - a[0], vz = b[1] - a[1], l2 = vx * vx + vz * vz || 1; const t = Math.max(0, Math.min(1, ((pt[0] - a[0]) * vx + (pt[1] - a[1]) * vz) / l2)); const q = [a[0] + vx * t, a[1] + vz * t], d = dist(q, pt); if (!best || d < best.d) { const l = Math.sqrt(l2); let nx = vz / l, nz = -vx / l; const mx = P.reduce((u, p2) => u + p2[0], 0) / P.length, mz = P.reduce((u, p2) => u + p2[1], 0) / P.length; if (nx * (q[0] - mx) + nz * (q[1] - mz) < 0) { nx = -nx; nz = -nz; } best = { q, d, n: [nx, nz] }; } } return best; };
+      const chaikinClosed = (pts, n) => { for (let k = 0; k < n; k++) { const o = []; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; o.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); } pts = o; } return pts; };
+      const closedPts = ring.pts.slice(0, dist(ring.pts[0], ring.pts.at(-1)) < 1e-6 ? -1 : undefined);
+      const R0 = chaikinClosed(closedPts, 2), n0 = R0.length;
+      const ccx = R0.reduce((a, p) => a + p[0], 0) / n0, ccz = R0.reduce((a, p) => a + p[1], 0) / n0;
+      const normalAt = i => { const a = R0[(i + n0 - 1) % n0], b = R0[(i + 1) % n0]; let tx = b[0] - a[0], tz = b[1] - a[1]; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l; const nm = [tz, -tx]; return nm[0] * (R0[i][0] - ccx) + nm[1] * (R0[i][1] - ccz) >= 0 ? nm : [-nm[0], -nm[1]]; };
+      let gi = 0; R0.forEach((p, i) => { if (dist(p, G0) < dist(R0[gi], G0)) gi = i; });
+      // arc length from the gate vertex, both ways round
+      const cum = [0]; for (let i = 1; i <= n0; i++) cum.push(cum[i - 1] + dist(R0[i - 1], R0[i % n0]));
+      const total = cum[n0];
+      const sFromGate = i => { let d = Math.abs(cum[i] - cum[gi]); return Math.min(d, total - d); };
+      const lineFor = (Db, Dg, W) => R0.map((p, i) => { const s = sFromGate(i), u = Math.max(0, 1 - s / W), bump = u * u * (3 - 2 * u), d = Db + (Dg - Db) * bump, nm = normalAt(i); return [p[0] + nm[0] * d, p[1] + nm[1] * d]; });
+      const lineOk = line => { // every vertex a plausible distance from the (unsmoothed) wall, never across it
+        const P = closedPts; let worst = 1e9; for (const q of line) { let d = 1e9; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], vx = b[0] - a[0], vz = b[1] - a[1], l2 = vx * vx + vz * vz || 1, t = Math.max(0, Math.min(1, ((q[0] - a[0]) * vx + (q[1] - a[1]) * vz) / l2)); d = Math.min(d, Math.hypot(q[0] - a[0] - vx * t, q[1] - a[1] - vz * t)); } worst = Math.min(worst, d); } return worst; };
+      const W_AUD = await import('/src/game/audit/worldAudit.ts');
       let done = false;
-      // the moat follows the wall: the outer ring's outline pushed out by D, over the gate side only, swinging in to the wall's outer face at both ends (so it meets the wall
-      // and stops short of the yard), smoothed; the drive crosses it once and the covered bridge goes there (no vertex at the crossing)
-      const P0 = ring.pts.slice(0, ring.pts.length > 2 && dist(ring.pts[0], ring.pts.at(-1)) < 1e-6 ? -1 : undefined), n0 = P0.length;
-      const area = P0.reduce((a, p, i) => { const q = P0[(i + 1) % n0]; return a + (p[0] * q[1] - q[0] * p[1]); }, 0);
-      const ccx = P0.reduce((a, p) => a + p[0], 0) / n0, ccz = P0.reduce((a, p) => a + p[1], 0) / n0;
-      const normalAt = i => { const a = P0[(i + n0 - 1) % n0], b = P0[(i + 1) % n0]; let tx = b[0] - a[0], tz = b[1] - a[1]; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l; const nm = [tz, -tx]; return nm[0] * (P0[i][0] - ccx) + nm[1] * (P0[i][1] - ccz) >= 0 ? nm : [-nm[0], -nm[1]]; };
-      let gi = 0; P0.forEach((p, i) => { if (dist(p, G0) < dist(P0[gi], G0)) gi = i; });
-      const chaikin = (pts, n) => { for (let k = 0; k < n; k++) { const o = [pts[0]]; for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1]; o.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); } o.push(pts.at(-1)); pts = o; } return pts; };
-      for (const [D, L] of [[7.4, 4.6], [8.0, 4.6], [6.8, 4.2], [8.6, 5.0]]) {
-        // a rounded U in front of the gate: both legs run straight into the wall's outer face either side of the motor court, the base runs along the wall D out
-        const nm = normalAt(gi), tg = [-nm[1], nm[0]], q = nearOnRing(G0).q;
-        const wa = nearOnRing([q[0] - tg[0] * L, q[1] - tg[1] * L]).q, wb = nearOnRing([q[0] + tg[0] * L, q[1] + tg[1] * L]).q;
-        const na = nearOnRing(wa).n, nb = nearOnRing(wb).n;   // each leg runs along the wall's own outward normal where it meets it
-        const raw = [[wa[0] + na[0] * 1.3, wa[1] + na[1] * 1.3], [wa[0] + na[0] * D, wa[1] + na[1] * D], [wb[0] + nb[0] * D, wb[1] + nb[1] * D], [wb[0] + nb[0] * 1.3, wb[1] + nb[1] * 1.3]];
-        const line = chaikin(raw, 3);
-        // the drive's crossing of the line
-        let cross = null;
-        for (let i = 1; i < drive.length && !cross; i++) for (let j = 1; j < line.length && !cross; j++) { const a = drive[i - 1], b = drive[i], c2 = line[j - 1], d2 = line[j]; const r1x = b[0] - a[0], r1z = b[1] - a[1], r2x = d2[0] - c2[0], r2z = d2[1] - c2[1], den = r1x * r2z - r1z * r2x; if (Math.abs(den) < 1e-9) continue; const t = ((c2[0] - a[0]) * r2z - (c2[1] - a[1]) * r2x) / den, u = ((c2[0] - a[0]) * r1z - (c2[1] - a[1]) * r1x) / den; if (t > 0.02 && t < 0.98 && u > 0.02 && u < 0.98) { const l = Math.hypot(r1x, r1z) || 1; cross = { c: [a[0] + r1x * t, a[1] + r1z * t], t: [r1x / l, r1z / l] }; } }
-        out.push({ step: `moat try D=${D} half-span=${L}`, ok: !!cross, note: JSON.stringify({ pts: line.length, cross }) });
-        if (!cross) continue;
-        const mid = draw('moat', line);
-        if (!isId(mid)) { out.push({ step: `Moat D=${D}`, ok: false, note: String(mid) }); continue; }
-        ok(`Moat: follows the outer wall on the gate side (${D} units out), ends at the wall`, true);
-        const br = draw('covered_bridge', [[cross.c[0] - cross.t[0] * 2.6, cross.c[1] - cross.t[1] * 2.6], [cross.c[0] + cross.t[0] * 2.6, cross.c[1] + cross.t[1] * 2.6]]);
-        ok('Covered bridge over the moat on the road', isId(br), String(br));
-        const nearWater = drive.filter(p => line.some(q => dist(p, q) < 0.9) && dist(p, cross.c) > 3.5).length;
-        out.push({ step: 'drive points within a moat width of the water, away from the bridge', ok: nearWater === 0, note: String(nearWater) });
+      for (const [Db, Dg, W] of [[3.6, 7.6, 7], [4.0, 7.8, 8], [3.2, 7.4, 6], [4.4, 8.0, 9]]) {
+        const base = lineFor(Db, Dg, W), minD = lineOk(base);
+        // the drive's crossing of the ring line, and where along the line it falls
+        let cross = null; const line = [...base, base[0]];
+        let arc = 0;
+        for (let j = 1; j < line.length && !cross; j++) { const c2 = line[j - 1], d2 = line[j], seg = dist(c2, d2); for (let i = 1; i < drive.length && !cross; i++) { const a = drive[i - 1], b = drive[i]; const r1x = b[0] - a[0], r1z = b[1] - a[1], r2x = d2[0] - c2[0], r2z = d2[1] - c2[1], den = r1x * r2z - r1z * r2x; if (Math.abs(den) < 1e-9) continue; const t = ((c2[0] - a[0]) * r2z - (c2[1] - a[1]) * r2x) / den, u = ((c2[0] - a[0]) * r1z - (c2[1] - a[1]) * r1x) / den; if (t > 0.02 && t < 0.98 && u > 0.02 && u < 0.98) { const l = Math.hypot(r1x, r1z) || 1; cross = { c: [a[0] + r1x * t, a[1] + r1z * t], t: [r1x / l, r1z / l], at: arc + seg * u }; } } arc += seg; }
+        if (cross) { // the drive's axis over the crossing: the chord from 3 units before to 3 units after, along the drive (it bends here)
+          const along = (pt, back) => { let acc = 0; const k0 = drive.findIndex((q, i) => i > 0 && (() => { const a = drive[i - 1], b = q, v = [b[0] - a[0], b[1] - a[1]], w = [pt[0] - a[0], pt[1] - a[1]], l2 = v[0] * v[0] + v[1] * v[1] || 1, t = (w[0] * v[0] + w[1] * v[1]) / l2; return t >= 0 && t <= 1 && Math.hypot(w[0] - v[0] * t, w[1] - v[1] * t) < 0.05; })()); if (k0 < 1) return pt; let cur = pt, i = k0; let rem = 3; const dir = back ? -1 : 1; let from = pt; let idx = back ? k0 - 1 : k0; while (rem > 0 && idx >= 0 && idx < drive.length) { const to = drive[idx], d = dist(from, to); if (d >= rem) { return [from[0] + (to[0] - from[0]) * rem / d, from[1] + (to[1] - from[1]) * rem / d]; } rem -= d; from = to; idx += dir; } return from; };
+          const p0 = along(cross.c, true), p1 = along(cross.c, false); let ax = p1[0] - p0[0], az = p1[1] - p0[1]; const al = Math.hypot(ax, az) || 1; cross.t = [ax / al, az / al];
+        }
+        out.push({ step: `moat try ring ${Db}/${Dg}/${W}`, ok: !!cross && minD > Db - 1.2, note: JSON.stringify({ minWallDist: +minD.toFixed(2), pts: line.length, cross }) });
+        if (!cross || minD < Db - 1.2) continue;
+        const before = gs().perimeter.length;
+        G.getState().planRun('moat', line, [{ at: cross.at, w: 3.0 }]);
+        const id = gs().perimeter.length > before ? gs().perimeter.at(-1).id : null;
+        if (!id) { out.push({ step: `Moat ring ${Db}/${Dg}`, ok: false, note: String(G.getState().toolProblem ?? 'planRun laid nothing') }); continue; }
+        ok(`Moat: closed ring ${Db} units off the wall, ${Dg} at the gate`, true);
+        const L2 = 3.0;
+        const bridgeId = (() => { const n = gs().perimeter.length; fence.setKind('covered_bridge'); fence.addPoint(cross.c[0] - cross.t[0] * L2, cross.c[1] - cross.t[1] * L2); fence.addPoint(cross.c[0] + cross.t[0] * L2, cross.c[1] + cross.t[1] * L2); fence.finish(); fence.setKind(null); return gs().perimeter.length > n ? gs().perimeter.at(-1).id : (G.getState().toolProblem ?? 'nothing laid'); })();
+        ok('Covered bridge over the moat, on the drive\'s axis', isId(String(bridgeId)), String(bridgeId));
+        finish();
+        cb.world.syncPerimeter(gs().perimeter, gs().clock.t);
+        const clips = W_AUD.waterClips(cb.world, gs());
+        out.push({ step: 'waterClips audit on the showcase world', ok: clips.length === 0, note: JSON.stringify(clips) });
         done = true; break;
       }
       if (!done) ok('Moat', false, 'every try refused');
