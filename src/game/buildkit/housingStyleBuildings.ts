@@ -76,6 +76,14 @@ function deckStair(p: Parts, x: number, zTop: number, dir: 1 | -1, yTop: number,
 /** The lodge's frame: 12 × 15 m body, the deck takes the rest of the 15 × 18 m footprint. */
 const L = { W: 2.0, D: 2.5, T: 0.07, wallH: 0.98, rise: 0.62, eave: 0.1, deck: 0.25, storey: 0.5, chimX: -0.5 };
 
+/** The basement stair (2.85 m rise, 0.9 m wide) on the right wall: its middle at x, z, rising toward the front. */
+const LODGE_CELLAR_STAIR = { x: 0.8, z: 0.22, rise: 2.85, run: 3.6, wm: 0.9 };
+/** The stairwell cut in the main floor over the stair's upper part (where the head would meet the boards): from the right wall to a hand past the stair's left stringer, from the bath wall to the stair's top. */
+function lodgeStairwell(): { x0: number; z0: number; x1: number; z1: number } {
+  const s = LODGE_CELLAR_STAIR, half = s.run * M / 2, w = s.wm * M / 2;
+  return { x0: s.x - w - 0.02, x1: L.W / 2 - L.T, z0: s.z - 0.1, z1: s.z + half + 0.005 };
+}
+
 function lodge(def: KitPieceDef, seed = 1, opts: BuildOpts = {}, solar = false, plinth = false): THREE.Group {
   const { W, D, T, wallH, rise, eave } = L, hw = W / 2, hd = D / 2;
   const y0 = def.floorY, yE = y0 + wallH, f2 = y0 + L.storey, bw = 0.07;
@@ -96,6 +104,7 @@ function lodge(def: KitPieceDef, seed = 1, opts: BuildOpts = {}, solar = false, 
     gableWindow: { front: true, back: true, w: 1.3, h: 0.5, y: 0.04, rake: true },
     chimney: { kind: 'stone', x: L.chimX },
     tieBeams: [-0.75, -0.1, 0.55], ceiling: 'pine_panel', corners: 'logs', curtains: 'curtain_red',
+    floorHoles: plinth ? undefined : [lodgeStairwell()],
   }, (c: FurnishCtx) => furnishLodge(c, { y0, f2, clear, plinth }), parts, p => lodgeShell(p, { y0, yE, f2, bw, hw, hd, hatches, solar, plinth }));
   return group;
 }
@@ -278,7 +287,7 @@ function furnishLodge(c: FurnishCtx, o: { y0: number; f2: number; clear: Collide
   // the master suite, back right: partitions, a double bed, nightstands, a dresser; the bath beside it
   c.partition(0.42, back, 0.42, -0.4, [{ at: (-0.4 - back) - 0.25, w: 0.16, sill: 0, h: 0.4 }], 'pine_panel', 0.49);
   c.partition(0.42, -0.4, right, -0.4, [], 'pine_panel', 0.49);
-  c.partition(0.42, 0.12, right, 0.12, [{ at: 0.33, w: 0.16, sill: 0, h: 0.4 }], 'pine_panel', 0.49);   // (was 0.04: it ended in the right wall's window)
+  c.partition(0.42, 0.12, right, 0.12, o.plinth ? [{ at: 0.33, w: 0.16, sill: 0, h: 0.4 }] : [], 'pine_panel', 0.49);   // (was 0.04: it ended in the right wall's window; the bath is open to the hall, and over a basement the cellar stairwell sits behind this wall)
   I({ x: 0.68, z: back + 0.22 }, a => { Furniture.bed(a, true, 'quilt_red'); sickSlot(a); });
   I({ x: 0.52, z: back + 0.06 }, a => Furniture.nightstand(a));
   I({ x: right - 0.06, z: back + 0.06 }, a => Furniture.nightstand(a));
@@ -363,7 +372,11 @@ function furnishLodge(c: FurnishCtx, o: { y0: number; f2: number; clear: Collide
   B({ x: 0.45, z: -0.55, rot: Math.PI / 2 }, a => Furniture.table(a, 1.4, 0.8));
   B({ x: left + 0.05, z: -0.1, rot: Math.PI / 2 }, a => Furniture.shelfUnit(a, 1.4, 1.8, 'books'));
   // stairs up from the family room to the kitchen
-  B({ x: right - 0.12, z: -0.1, rot: Math.PI }, a => Furniture.stairs(a, 2.85, 3.6, 0.9, false));
+  const cs = LODGE_CELLAR_STAIR;
+  B({ x: cs.x, z: cs.z, rot: Math.PI }, a => Furniture.stairs(a, cs.rise, cs.run, cs.wm, false));
+  // a guard rail along the open side of the stairwell above it
+  const well = lodgeStairwell();
+  piece(parts.sink, 'interior', { x: well.x0 - 0.012, z: (well.z0 + well.z1) / 2, y: c.y0 + 0.004, rot: Math.PI / 2 }, a => Furniture.rail(a, (well.z1 - well.z0 - 0.04) / M), false);
   }
   void yE;
 }
