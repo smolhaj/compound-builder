@@ -172,6 +172,11 @@ export class FamilyRenderer {
           if (d < best) { best = d; const br = Math.atan2(o.x - a.x, o.z - a.z) - a.rot; lookT = Math.atan2(Math.sin(br), Math.cos(br)); }
         }
         if (Math.abs(lookT) > 1.1) lookT = 0;
+        // idle gaze: a person standing with nobody near and no work to do glances about now and then (slow, per person; the head bone only, no extra draw)
+        if (lookT === 0 && pose === FIG_POSE.STAND && !goal.work) {
+          const sd = (seedOf(p.id) % 997) / 997, w = Math.sin(this._time * 0.23 + sd * 40) * Math.sin(this._time * 0.61 + sd * 17);
+          lookT = Math.max(-0.7, Math.min(0.7, w * 1.1));
+        }
       }
       a.look += (lookT - a.look) * Math.min(1, dt * 3);
       const slope = a.y === null ? (ground(a.x + Math.sin(a.rot) * 0.1, a.z + Math.cos(a.rot) * 0.1) - ground(a.x - Math.sin(a.rot) * 0.1, a.z - Math.cos(a.rot) * 0.1)) / 0.2 : 0;

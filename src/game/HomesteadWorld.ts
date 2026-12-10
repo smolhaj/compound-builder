@@ -69,7 +69,7 @@ import { GuardPostProp } from './people/GuardPostProp';
 import { innerPost } from './people/guardPost';
 import { postSpot } from './people/dogGoals';
 import { LivestockRenderer } from './livestock/LivestockRenderer';
-import { hostileAtGate, youngSeason, type Home } from './livestock/livestockPlan';
+import { hostileAtGate, pastureOf, youngSeason, type Home, type Pasture } from './livestock/livestockPlan';
 import { ringsAround } from '../sim/rings';
 import { buildYard, yardBlockedLocal, yardSolidLocal, type Yard } from './props/yardGeometry';
 import { dailyCtx, wallGate, yardFx } from './people/dailyScene';
@@ -1729,6 +1729,17 @@ export class HomesteadWorld {
     return animalRoute(from, to, hard, (x, z) => w.cost?.(x, z) ?? 1, 0.2, 1.6);
   }
 
+  private _solidKey = ''; private _solidFn: (x: number, z: number) => boolean = () => false;
+  /** Is a point inside a building or its porch (the footprint with its front)? Cached; used to park vehicles clear of them. */
+  private _solidFor(): (x: number, z: number) => boolean {
+    const key = [...this._built.values()].map(b => `${b.placed.id}${b.placed.x}${b.placed.z}${b.placed.rot}`).join();
+    if (key !== this._solidKey) {
+      this._solidKey = key;
+      const boxes = [...this._built.values()].filter(b => !b.under && KIT[b.placed.kind].level !== 'underground' && KIT[b.placed.kind].level !== 'cover').map(b => footprint(KIT[b.placed.kind], b.placed.x, b.placed.z, b.placed.rot, true));
+      this._solidFn = (x, z) => boxes.some(r => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1);
+    }
+    return this._solidFn;
+  }
   private _tailKey = '';
   /** The delivery truck drives on through a tunnel when the yard lies beyond one (re-found when the layout changes, between deliveries). */
   private _syncTruckTail(): void {
@@ -1736,6 +1747,7 @@ export class HomesteadWorld {
     const key = `${this.corridors.corridors.map(c => c.id + (c.collapsed ? 'x' : '')).join()}|${[...this._built.keys()].length}|${end}|${y.x},${y.z}|${this._drive}|${this._portTail.length}`;
     if (key === this._tailKey || !end) return;
     const tail = this._portTail.length ? this._portTail : this.corridors.corridors.length ? this.vehicleRoute(end, [y.x, y.z]) ?? [] : [];
+    this.truck.setSolid(this._solidFor());   // the parked truck stays clear of porches and decks
     if (this.truck.setTail(tail)) this._tailKey = key;
   }
 
@@ -3051,6 +3063,7 @@ export class HomesteadWorld {
       groundRoute: (a, b) => this.vehicleGroundRoute(a, b),
       hardWinter: seasonState.params.snow > 0.25,
       park: this.qaPark,
+      solid: this._solidFor(),
       stranded: n => this.strandedSpot(game, n),
     };
     { const dark = Math.max(0, Math.min(1, (1 - this.air.daylight) / 0.85)); setVehicleNight(dark, this.air.ash); setTruckNight(dark, this.air.ash); }
@@ -3130,8 +3143,31 @@ export class HomesteadWorld {
     const w = this._walkWorld();
     if (this._hardWorld !== w) { this._hardWorld = w; this._hardBy.clear(); }
     let f = this._hardBy.get(kind);
-    if (!f) { f = w.hardFor(climbLimit(kind)); this._hardBy.set(kind, f); }
+    if (!f) {
+      const base = w.hardFor(climbLimit(kind));
+      // (the pasture's own rails are no wall to the herd that grazes it: the farmer's gate is assumed, cosmetic)
+      f = (x, z) => base(x, z) && !this._atPastureRail(x, z);
+      this._hardBy.set(kind, f);
+    }
     return f;
+  }
+  private _pastureKey = '';
+  private _pastureVal: Pasture | null = null;
+  /** The fenced pasture the grazers are turned out into by day (the closed stock fence nearest the barn), or null. */
+  private _pasture(homes: readonly Home[]): Pasture | null {
+    const key = `${this._runs.map(r => r.id + (r.finishedAt === null ? 0 : 1)).join()}|${homes.map(h => h.id).join()}|${this._built.size}`;
+    if (key === this._pastureKey) return this._pastureVal;
+    this._pastureKey = key;
+    const dwell = [...this._built.values()].filter(b => b.finished && KIT[b.placed.kind].sleeps > 0).map(b => [b.placed.x, b.placed.z] as [number, number]);
+    const barn = homes.find(h => h.kind === 'barn' || h.kind === 'barnyard') ?? homes[0];
+    this._pastureVal = pastureOf(this._runs, barn ? [barn.x, barn.z] : null, dwell);
+    return this._pastureVal;
+  }
+  private _atPastureRail(x: number, z: number): boolean {
+    const p = this._pastureVal;
+    if (!p || x < p.x0 - 0.5 || x > p.x1 + 0.5 || z < p.z0 - 0.5 || z > p.z1 + 0.5) return false;
+    const run = this._runs.find(r => r.id === p.id);
+    return !!run && closestOnLine(run.pts, x, z).d < 0.3;
   }
   private _innerKey = '';
   private _inner: { x: number; z: number; face: number } | null = null;
@@ -3241,7 +3277,7 @@ export class HomesteadWorld {
     const coops = homes.filter(h => h.kind === 'chicken_coop').length;
     const w = this._walkWorld();
     this.livestock.update(dt, game.stock as unknown as Record<string, number>, coops, homes,
-      { hour, raided: hostileAtGate(game.gate.pending) || this.doorLock === true || this.qaRaid, storm: seasonState.params.snow > 0.6, house, clock: game.clock.t, young: youngSeason(calendarOf(game.clock).doy) },
+      { pasture: this._pasture(homes), hour, raided: hostileAtGate(game.gate.pending) || this.doorLock === true || this.qaRaid, storm: seasonState.params.snow > 0.6, house, clock: game.clock.t, young: youngSeason(calendarOf(game.clock).doy) },
       { ground: this.groundAt, floor: this.walkHeight, via: (kind, a, b) => animalRoute(a, b, this._animalHard(kind), (x, z) => w.cost?.(x, z) ?? 1, 0.14, 1.3), free: (x, z) => !this.onBuilding(x, z, 0.1, false) && !this.onAccess(x, z, 0.05) && !this.parcel.isCreek(x, z) },
       speedK, { x: this._ws.camera.position.x, z: this._ws.camera.position.z, y: this._ws.camera.position.y });
     // a shelter the animals cannot get to (across the creek, behind a wall): one line in the log
