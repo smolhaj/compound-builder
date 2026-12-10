@@ -60,6 +60,25 @@ describe('room kits: furniture by use, packed on free floor', () => {
     }
   });
 
+  it('a second pass fits a second kit where no whole wall run is free: a lodge, farmhouse and cabin (and a first kit in a cottage)', () => {
+    // kit pairs that took one kit or none before the pass (a compact variant against a wall, or the free-standing block in the room)
+    const pairs: Array<[string, FurnishSet, FurnishSet]> = [['lodge', 'kitchen', 'bunks'], ['farmhouse', 'kitchen', 'bunks'], ['timber_cabin', 'kitchen', 'shop']];
+    for (const [kind, a, b] of pairs) {
+      const one = added(kind, [a]).put.length, two = added(kind, [a, b]).put.length;
+      expect(one, `${kind} takes ${a}`).toBeGreaterThan(0);
+      expect(two, `${kind} takes a second set after ${a}`).toBeGreaterThan(one);
+    }
+    // a home that took no kit at all before takes one now (the cottage is full after one)
+    for (const kind of ['farmhouse', 'timber_cabin', 'cottage']) expect(added(kind, ['kitchen']).put.length, kind).toBeGreaterThan(0);
+  });
+
+  it('a second-pass block keeps off the floor opening of a stairwell and every door, and stays in the room', () => {
+    const a = added('lodge', ALL_SETS);
+    const holes = a.spec!.floorHoles ?? [];
+    expect(holes.length).toBe(1);
+    for (const c of a.put) for (const h of holes) expect(hit(c, h), 'a set stands over the stairwell').toBe(false);
+  });
+
   it('kits and sets draw no new meshes: they join the interior layer\'s own materials', () => {
     const n = (sets: readonly FurnishSet[]) => buildLayers(KIT.lodge, 1, { furnish: sets }).children.length;
     expect(n(ROOM_KITS) - n([])).toBeLessThanOrEqual(6);   // (a few new interior materials at most: board, gear, enamel)

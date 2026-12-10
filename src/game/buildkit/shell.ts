@@ -526,6 +526,8 @@ export interface GabledSpec {
   chimney?: { kind: 'stone'; x: number } | { kind: 'pipe'; x: number; z: number };
   /** Pine (or other) ceiling boards under the roof. */
   ceiling?: KitMaterialId;
+  /** Openings cut in the main floor deck only (a stairwell over a basement stair); furniture and the furnishing sets keep clear of them. */
+  floorHoles?: Array<{ x0: number; z0: number; x1: number; z1: number }>;
   /** Tie beams across at these z (above the main floor). */
   tieBeams?: number[];
   /** Corner boards (lap siding) or crossed log ends (log walls). */
@@ -627,8 +629,13 @@ export function buildGabled(s0: GabledSpec, furnish?: (c: FurnishCtx) => void, p
 
   // ── Floor deck + porch deck + steps ──
   parts.layer = 'deck';
-  if (s.foundation !== 'concrete') slab(s.floorMat, W - 0.01, D - 0.01, y0 - 0.004, 0.012);
-  else slab(s.floorMat, W - 0.01, D - 0.01, y0 - 0.002, 0.004);
+  const deckHoles = [...holes, ...(s.floorHoles ?? [])];
+  const deck = (w: number, d: number, y: number, h: number): void => {
+    if (!deckHoles.length) { parts.add(s.floorMat, box(w, h, d, 0, y, 0)); return; }
+    for (const r of minusHoles({ x0: -w / 2, x1: w / 2, z0: -d / 2, z1: d / 2 }, deckHoles)) parts.add(s.floorMat, box(r.x1 - r.x0, h, r.z1 - r.z0, (r.x0 + r.x1) / 2, y, (r.z0 + r.z1) / 2));
+  };
+  if (s.foundation !== 'concrete') deck(W - 0.01, D - 0.01, y0 - 0.004, 0.012);
+  else deck(W - 0.01, D - 0.01, y0 - 0.002, 0.004);
   const frontDoor = (s.front ?? []).find(o => o.kind === 'door' || o.kind === 'arch');
   if (s.porch > 0) {
     // (starts just past the foundation's edge: its top is at the same height, and the strip where they overlapped flickered)
@@ -868,7 +875,7 @@ export function buildGabled(s0: GabledSpec, furnish?: (c: FurnishCtx) => void, p
 
   // ── Interior ──
   // furniture keeps a hand clear of the floor hatch's opening and its swing
-  const clear = holes.map(h => ({ x0: h.x0 - 0.05, x1: h.x1 + 0.05, z0: h.z0 - 0.05, z1: h.z1 + 0.05 }));
+  const clear = [...holes, ...(s.floorHoles ?? [])].map(h => ({ x0: h.x0 - 0.05, x1: h.x1 + 0.05, z0: h.z0 - 0.05, z1: h.z1 + 0.05 }));
   if (furnish) {
     const ctx: FurnishCtx = {
       parts, spec: s, hw, hd, y0, yE,
