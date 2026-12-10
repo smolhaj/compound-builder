@@ -142,16 +142,17 @@ async function runSize() {
   await scene('spring', 11); await orbit(0, -2, 52, 0.62, 0.35); await shot('01-spring-day-aerial');
   await scene('summer', 12); await orbit(-4, -3, 34, 0.5, 0.5); await shot('02-summer-day-aerial-ranch');
   // person between the camera and the farmhouse on one line, so the person sits mid-frame with the house behind
-  await stand(false, F[0], F[1] + 3.4, 0); await eye(F[0], F[1], 7.2, Math.PI / 2, 0.22); await shot('03-summer-eye-farmhouse-person');
+  await stand(false, F[0], F[1] + 5.2, 0); await eye(F[0], F[1], 7.2, Math.PI / 2, 0.24); await shot('03-summer-eye-farmhouse-person');
   await stand(true, PL[0], PL[1] + 1.2, 0); await stand(true, PL[0] + 1, PL[1] + 1.4, 1); await eye(PL[0], PL[1] + 1.2, 4.5, 0.6, 0.22); await shot('04-summer-eye-kids-play');
-  await orbit(-12, -2, 16, 0.32, 0.8); await shot('05-summer-day-barnyard-animals');
+  { const BY = at['Barnyard']; await eye(BY[0], BY[1], 6, Math.PI / 2, 0.45); await shot('05-summer-day-barnyard-animals'); }
   // the herd: wait for the animals to be out on the grass, then frame their centroid from open ground with a clear line (as the livestock shots do)
   await world(500, 12);
   const herd = await page.evaluate(() => { const an = window.__cb.world.livestock.animals().filter(a => !a.inside && ['cow', 'steer', 'sheep', 'goat'].includes(a.kind)); const c = window.__c; return an.length ? { n: an.length, x: an.reduce((s, a) => s + a.x, 0) / an.length - c.x, z: an.reduce((s, a) => s + a.z, 0) / an.length - c.z } : null; });
   console.error('herd', JSON.stringify(herd));
-  const PS = at['Cattle pasture'] ?? [-20, -4], HX = herd ? herd.x : PS[0], HZ = herd ? herd.z : PS[1];
-  await orbit(HX, HZ, 18, 0.7, 0.3, 0.1); await shot('06-summer-day-pasture-herd');
-  await stand(false, HX + 2.2, HZ + 1.5, 1);
+  // the herd lives in the pens by the sheep barn and barnyard (the drawn pasture is open fence with no grazing in it): frame the sheep barn pen
+  const SB = at['Sheep barn'], HX = SB[0] + 1, HZ = SB[1];
+  await orbit(HX, HZ, 8, 0.5, 0.6, 0.15); await shot('06-summer-day-pasture-herd');
+  await stand(false, HX + 3.2, HZ + 2.4, 1);
   await page.evaluate(([tx, tz]) => {
     const { cam, world } = window.__cb, c = window.__c, G = (x, z) => world.groundAt(x, z), X = c.x + tx, Z = c.z + tz; let pick = null;
     for (let k = 0; k < 16 && !pick; k++) { const b = 0.5 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 8; const [ex, ez] = world.openSpotNear(X + Math.cos(b) * 7, Z + Math.sin(b) * 7, 0.3);
@@ -162,14 +163,16 @@ async function runSize() {
   await shot('07-summer-eye-pasture-herd');
   await orbit(GH[0] + 3, GH[1] - 1, 14, 0.4, 0.4); await shot('08-summer-day-greenhouse-tunnels');
   await orbit(TP[0] + 3, TP[1] - 4, 22, 0.3, 3.0); await shot('09-summer-day-county-road-trade-post');
+  // the fleet: where the renderer parked the vehicles (garage bays, the yard)
+  const fleet = await page.evaluate(() => [...window.__cb.world.fleet._items.values()].map(i => ({ kind: i.v.kind, x: i.group.position.x - window.__c.x, z: i.group.position.z - window.__c.z })));
+  console.error('fleet', JSON.stringify(fleet.map(f => `${f.kind}@${f.x.toFixed(1)},${f.z.toFixed(1)}`)));
+  if (fleet.length) { const fx = fleet.reduce((a, f) => a + f.x, 0) / fleet.length, fz = fleet.reduce((a, f) => a + f.z, 0) / fleet.length; await orbit(fx, fz, 7, 0.35, 0.4, 0.15); await shot('17-summer-day-vehicles'); }
   await scene('autumn', 10); await orbit(2, -3, 22, 0.35, 0.3); await shot('10-autumn-day-yard');
   await scene('winter', 11); await orbit(-2, -3, 40, 0.55, 0.3); await shot('11-winter-day-aerial');
-  await stand(false, F[0], F[1] + 3.4, 1); await eye(F[0], F[1], 7.2, Math.PI / 2, 0.22); await shot('12-winter-eye-farmhouse-person');
+  await stand(false, F[0], F[1] + 5.2, 1); await eye(F[0], F[1], 7.2, Math.PI / 2, 0.24); await shot('12-winter-eye-farmhouse-person');
   await scene('spring', 12, 'cutaway', 20); await orbit(F[0], F[1], 4.5, 0.95, 0.3); await shot('13-spring-cutaway-farmhouse');
   await orbit(SC[0], SC[1], 4.5, 0.95, 0.3); await shot('14-spring-cutaway-schoolroom');
   await page.evaluate(() => { window.__cb.store.getState().setBuildingView('full'); });
-  await scene('spring', 12, 'cutaway', 20); await orbit(F[0], F[1], 4.5, 0.95, 0.3); await shot('13-spring-cutaway-farmhouse');
-  await orbit(SC[0], SC[1], 4.5, 0.95, 0.3); await shot('14-spring-cutaway-schoolroom');
   await page.evaluate(() => { window.__cb.store.getState().setBuildingView('full'); });
   await scene('winter', 21.5); await orbit(F[0], F[1], 16, 0.3, 0.4); await shot('15-winter-night-farmhouse');
   await scene('summer', 22); await orbit(0, -3, 38, 0.5, 0.4); await shot('16-summer-night-aerial');

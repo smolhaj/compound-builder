@@ -50,6 +50,10 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] Showcase homestead: the spring box (a shop good, `stock.spring_box`) has no drawn piece, so it cannot appear in any frame; a small stone box with a lid at the spring would show it
 - [S] Showcase homestead: the Hazards overlay is a near-uniform yellow wash over the clearing, so the cabin gets no marker and the safe and risky ground are hard to tell apart at aerial range; the green ring shows only on the garden
 - [S] Showcase homestead: the cutaway of the log cabin shows a blue-topped dark box against the front wall (about the size of a door) that reads as neither a counter nor a window; identify it in `cabinGeometry.ts`
+- Ranch showcase (frames 04 and 14, seen 2026-12-10): a few beige slab-like pieces lie on the grass near the cottage and schoolroom (lower corner of the frame), prop unknown; look at what the Schoolroom and cottage lay beside them (small).
+- Ranch showcase (frames 15, 16): at night no window glow is visible on the farmhouse or other buildings, and the summer night aerial is very dark and unreadable (no lamps, yard light or lit windows); check whether `utilities.lit` and occupancy drive night windows in the QA setup, and add a yard light to the farmhouse (small to medium).
+- Ranch showcase: the drawn split-rail pasture stays empty; the herd lives in the pens by the sheep barn and barnyard, so a pasture fence does nothing visible; link livestock grazing to a closed fence run (medium, design decision).
+- Ranch showcase (frame 03): a person on the farmhouse porch is small and hard to pick out at eye level; the hill slope in front of the cottage (frame 04) takes half the frame (small, camera choice).
 
 ## UI and UX
 - [M] Furnishing sets are packed automatically; there is no click-to-place furniture editor, and no sets for outbuildings (workshop bench, barn stalls) yet (sim/furnishSets.ts, buildkit/furnishDress.ts)
