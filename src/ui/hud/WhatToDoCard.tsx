@@ -93,7 +93,7 @@ export function WhatToDoCard({ chip = false }: { chip?: boolean } = {}) {
   const head = (
     <button type="button" data-testid="todo-toggle" aria-expanded={!collapsed} onMouseDown={e => e.preventDefault()} onClick={toggle}
       style={{ all: 'unset', boxSizing: 'border-box', width: '100%', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px', fontSize: tv.font('fine'), fontWeight: T.weight.semi, letterSpacing: 0.6, textTransform: 'uppercase', color: tv.color('dim') }}>
-      <span style={{ flex: 'none' }}>{collapsed ? 'Now' : 'What to do now'}</span>
+      <span style={{ flex: 'none', ...(todo.crisis ? { color: tv.color('bad') } : {}) }}>{collapsed ? (todo.crisis ? `${T.glyph.bad} Now` : 'Now') : todo.crisis ? `Do this first (${todo.crisis} things wrong)` : 'What to do now'}</span>
       {collapsed && <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textTransform: 'none', letterSpacing: 0, fontSize: tv.font('sm'), color: tv.color('text') }}>
         {GLYPH[main.tone] && <span style={{ color: rowTone(main) }}>{GLYPH[main.tone]} </span>}{main.title}
       </span>}
@@ -115,13 +115,13 @@ export function WhatToDoCard({ chip = false }: { chip?: boolean } = {}) {
       {!collapsed && <div style={{ padding: '0 12px 10px', display: 'flex', flexDirection: 'column', gap: 8 }}>
         <HomeEtaLine />
         <div data-testid="todo-main" data-kind={main.kind} style={{ borderLeft: `3px solid ${rowTone(main)}`, paddingLeft: 10, display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <div style={{ fontSize: tv.font('title'), fontWeight: T.weight.semi, lineHeight: T.lineHeight.tight }}>{GLYPH[main.tone] && <span style={{ color: rowTone(main) }}>{GLYPH[main.tone]} </span>}{main.title}</div>
+          <div style={{ fontSize: tv.font('title'), fontWeight: T.weight.semi, lineHeight: T.lineHeight.tight }}>{todo.crisis ? <span style={{ color: tv.color('dim') }}>1. </span> : null}{GLYPH[main.tone] && <span style={{ color: rowTone(main) }}>{GLYPH[main.tone]} </span>}{main.title}</div>
           {main.sub && <div style={{ color: tv.color('dim'), display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }} title={main.sub}>{main.sub}</div>}
           <div>{act(main, true)}</div>
         </div>
-        {rest.map(r => <div key={r.id} data-testid="todo-follow" data-kind={r.kind} style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 5, borderTop: `1px solid ${T.color.line}`, paddingTop: 8 }}>
-          <span style={{ lineHeight: T.lineHeight.tight, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }} title={r.sub ? `${r.title}. ${r.sub}` : r.title}><span style={{ color: rowTone(r) }}>{GLYPH[r.tone] && `${GLYPH[r.tone]} `}</span>{r.title}</span>
-          {act(r, false)}
+        {rest.map((r, i) => <div key={r.id} data-testid="todo-follow" data-kind={r.kind} style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 5, borderTop: `1px solid ${T.color.line}`, paddingTop: 8 }}>
+          <span style={{ lineHeight: T.lineHeight.tight, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }} title={r.sub ? `${r.title}. ${r.sub}` : r.title}>{todo.crisis && i + 2 <= todo.crisis ? <span style={{ color: tv.color('dim') }}>{i + 2}. </span> : null}<span style={{ color: rowTone(r) }}>{GLYPH[r.tone] && `${GLYPH[r.tone]} `}</span>{r.title}</span>
+          {act(r, !!todo.crisis && r.kind === 'alarm')}
         </div>)}
         <FirstMonthBar eta={false} />
         <div style={{ borderTop: `1px solid ${T.color.line}`, paddingTop: 8 }}><OpStrip later={!!todo.progress && todo.progress.heading !== 'Get operational'} ops={operational(game, drive)} pick={c => { useBuildFocus.getState().ask(c); useDrawerStore.getState().show('build'); }} /></div>

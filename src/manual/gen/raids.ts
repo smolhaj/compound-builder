@@ -1,4 +1,5 @@
 import { SEASONAL_GUIDE } from '../../sim/seasonalEncounters';
+import { FOLK_GUIDE } from '../../sim/folkChains';
 import { ORDERS, ORDER_HINT, ORDER_NAME, STAGES } from '../../sim/raidOrders';
 import { SCOUT_HINT, SCOUT_NAME, SCOUT_PLANS } from '../../sim/scoutPlans';
 import { STANCE } from '../../ui/stanceText';
@@ -46,7 +47,7 @@ export const stanceGroups = (): Record<Group, Stance[]> => {
 /** Every button the gate cards can show, grouped by the situation. */
 export function gateChoices(): string {
   const by = stanceGroups();
-  return GROUPS.map(([g, title, intro]) => `### ${title}\n\n${intro}\n\n${g === 'seasonal' ? `${table(['Who', 'When', 'Answers'], SEASONAL_GUIDE.map(x => [...x]))}\n\n` : ''}${table(['Choice', 'What it does'], by[g].map(k => [STANCE[k][0], STANCE[k][1]]))}`).join('\n\n');
+  return GROUPS.map(([g, title, intro]) => `### ${title}\n\n${intro}\n\n${g === 'seasonal' ? `${table(['Who', 'When', 'Answers'], [...SEASONAL_GUIDE, ...FOLK_GUIDE].map(x => [...x]))}\n\n` : ''}${table(['Choice', 'What it does'], by[g].map(k => [STANCE[k][0], STANCE[k][1]]))}`).join('\n\n');
 }
 
 const KIND_TEXT: Record<EncounterKind, [string, string]> = {

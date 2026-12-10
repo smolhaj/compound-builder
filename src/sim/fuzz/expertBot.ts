@@ -20,6 +20,9 @@
 import type { GameState } from '../state';
 import { dayIndex } from '../state';
 import { fightOdds, hideFoundChance, type Encounter, type Stance } from '../encounters';
+import { cullAmmo, dampShare } from '../armsKeeping';
+import { repairBill, repairLine, repairProblem, wearOf } from '../watchcraft';
+import type { Caliber } from '../armory';
 import { MAX_GUARDS, GUARD_MONTH, guardCount, guardProblem, hireGuard } from '../guards';
 import { PERIMETER, UPGRADE_NEXT, runBill, runFinished, upgradeRun, wallLength, type PerimeterKind } from '../perimeter';
 import { TOWER_NEXT, upgradeTower } from '../towers';
@@ -35,6 +38,7 @@ import { ownBuildQuote } from '../joinerHome';
 import { daysOfFood } from '../needs';
 import { GROUP_READY } from '../newcomers';
 import { cardsFor, resolveCard } from '../physicalFelt';
+import { aftermathOf } from '../fireAftermath';
 import { answerCard, optionProblem, pendingCard } from '../felt/cards';
 
 /** Wall tier the ring should have reached by this many raid waves (the matrix in docs/review/SIM_FINDINGS.md: a chain-link run alone loses most Standard waves, a barbed iron run holds). */
@@ -89,6 +93,9 @@ export function defenseTurn(s: GameState, day: number, L: DefenseLog, opts: { do
   if (!payWith(s) && s.clock.t >= s.disaster.hitAt) return;
   const waves = s.gate.waves?.n ?? 0, cash = s.money;
   if (!s.structures.some(x => isHome(x.kind) && isFinished(x))) return;
+  // 0. the wall and gates wear; the bot repairs once a quarter gone (sim/watchcraft.ts) and culls bad ammunition (sim/armsKeeping.ts)
+  if (wearOf(s) >= 0.25 && repairProblem(s) === null && s.money > reserveFor(s) + repairBill(s).usd) repairLine(s);
+  if (day % 30 === 16) for (const cal of Object.keys(s.armory.damp ?? {}) as Caliber[]) if (dampShare(s, cal) >= 0.15) cullAmmo(s, cal);
   // 1. a close ring round the compound, once there is cash and the hours (the starter yard's fence stands first where there is one)
   if (!s.perimeter.some(r => PERIMETER[r.kind].blocks.people >= 0.5) && cash > reserveFor(s) + 22_000 && !ringUnderway(s)) { if (layCloseRing(s) > 0) L.rings++; }
   // 2. the wall ladder, one rung at a time, by wave pressure (a rung ahead of the waves before the hit, or when rich), paid from cash above the reserve
@@ -161,7 +168,7 @@ export function housingWanted(s: GameState, opts: { maxHeads?: number } = {}): s
 
 
 /** The felt-disaster cards (sim/physicalFelt.ts) a competent household answers at once, and how: id prefix to choice. Everything else is left to the player (a move or a gift is a choice). */
-export const FELT_ANSWERS: Readonly<Record<string, string>> = { a_roofs: 'family', f_muck: 'family', f_well: 'chlorinate', f_prep: 'move', q_prep: 'both', q_jump: 'jump', w_ready: 'ready', w_break: 'hand', d_well: 'rig', f_line: 'ring', f_family: 'bench' };
+export const FELT_ANSWERS: Readonly<Record<string, string>> = { a_roofs: 'family', f_muck: 'family', f_well: 'chlorinate', f_prep: 'move', q_prep: 'both', q_jump: 'jump', w_ready: 'ready', w_break: 'hand', d_well: 'rig', f_line: 'ring', f_family: 'bench', fa_assess: 'walk', fa_claim: 'self', fa_smoke: 'masks', fa_neighbors: 'accept', fa_circle: 'watch', fa_shelter: 'outbuildings', i_wood: 'cut', i_room: 'room', i_pipes: 'drain', i_gen: 'essentials', i_stock: 'bed', i_check: 'check' };
 /**
  * One visit to the open decision cards of the disaster (call daily). The roofs are shoveled by a crew when there is cash for it (it costs, doubled in the
  * first week, and nobody falls off a ladder), else by the family. Returns how many cards were answered. Same call the card's buttons make.
@@ -181,6 +188,10 @@ export function feltTurn(s: GameState): number {
     if ((key === 'a_roofs' || key === 'f_muck') && s.money > 12_000 && c.choices.some(x => x.id === 'crew')) choice = 'crew';
     if (key === 'f_prep' && s.money > 1_500 && c.choices.some(x => x.id === 'herd')) choice = 'herd';
     if (key === 'f_line' && s.money < 1_500) choice = 'house';
+    if (key === 'i_wood' && s.money > 1_500 && c.choices.some(x => x.id === 'buy')) choice = 'buy';
+    if (key === 'i_gen' && s.money > 4_000 && c.choices.some(x => x.id === 'house')) choice = 'house';
+    if (key === 'fa_claim' && aftermathOf(s)?.records === 'burned') choice = 'adjuster';   // papers burned: the adjuster's 95 percent beats the 80
+    if (key === 'fa_shelter' && s.money > 6_000) choice = 'rebuild';
     if (!c.choices.some(x => x.id === choice)) continue;
     resolveCard(s, c.id, choice); n++;
   }
