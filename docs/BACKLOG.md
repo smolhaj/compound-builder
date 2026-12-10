@@ -25,6 +25,10 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [M] Raid cutscene: cleanup, questioning, hostage, white-flag and parley scenes were never rendered or checked
 - [S] Raid wide shots: raiders are tiny; one night render showed a strong orange band at 11 PM (possible sky/hour mismatch)
 - [S] Siting gallery: a few 'ok' ghost frames still read red (mislabeled spots)
+- Ranch showcase (scripts/showcase/ranch.mjs, seen 2026-12-09): on the Upper Midwest classic lot the camp straddles a creek with woods to the west; a pasture drawn west of the barn lands in dense forest, so the eye-level herd frame is a trunk and shade with no animals in view and the herd is not visible from above either. Pasture placement should pick open ground (small) and the script should cull trees inside a drawn pasture (medium).
+- Ranch showcase: no cats exist in the game (only dogs); a barn cat on the coop/barn would finish the farm picture (medium, needs a design decision).
+- Ranch showcase: trade post, grain mill and garage read as small red sheds at county-road distance and a vehicle (pickup) is not visibly parked at the farmhouse in the frames; check prop scale and vehicle placement (small).
+- Ranch showcase: spring frame trees are bare and brown in the first aerial (day 110) while the summer frames are fully leafed; check the leaf-out curve for the Upper Midwest (small).
 - [M] Furnishing sets and room kits only go against free wall runs, so a full home (farmhouse, cabin, cottage, stone house) takes one set or none while the card's area estimate says there is floor; add a second packing pass (corners, a compact variant of each kit, or free-standing in the room's middle) (docs/buildkit/room-kits.md; seen in the kit-by-home table)
 - [S] Lots: person too small in harness eye frames (plateau and canyon walls: embankment look reduced by the 2026-12-08 sheer-face pass, see DECISIONS)
 - [S] Lots QA: the eye frames of ridge, island and some hillside lots land with the crest or a grass hump in the lens and the person out of view (scripts/sitingShots.mjs eyeAt; seen in the 2026-12-08 28-scene sweep); pick the eye spot by line of sight to the person, as the crossing frame now does
@@ -51,6 +55,11 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] Showcase homestead: the spring box (a shop good, `stock.spring_box`) has no drawn piece, so it cannot appear in any frame; a small stone box with a lid at the spring would show it
 - [S] Showcase homestead: the Hazards overlay is a near-uniform yellow wash over the clearing, so the cabin gets no marker and the safe and risky ground are hard to tell apart at aerial range; the green ring shows only on the garden
 - [S] Showcase homestead: the cutaway of the log cabin shows a blue-topped dark box against the front wall (about the size of a door) that reads as neither a counter nor a window; identify it in `cabinGeometry.ts`
+- Ranch showcase (frames 04 and 14, seen 2026-12-10): a few beige slab-like pieces lie on the grass near the cottage and schoolroom (lower corner of the frame), prop unknown; look at what the Schoolroom and cottage lay beside them (small).
+- Ranch showcase (frames 15, 16): at night no window glow is visible on the farmhouse or other buildings, and the summer night aerial is very dark and unreadable (no lamps, yard light or lit windows); check whether `utilities.lit` and occupancy drive night windows in the QA setup, and add a yard light to the farmhouse (small to medium).
+- Ranch showcase: the drawn split-rail pasture stays empty; the herd lives in the pens by the sheep barn and barnyard, so a pasture fence does nothing visible; link livestock grazing to a closed fence run (medium, design decision).
+- Ranch showcase (frame 03): a person on the farmhouse porch is small and hard to pick out at eye level; the hill slope in front of the cottage (frame 04) takes half the frame (small, camera choice).
+- Ranch showcase night (frames 15, 16, 18, seen 2026-12-10): even with the atmosphere's lamp and fire QA hooks on, only one or two house windows show a warm glow and the fire pit flame is small; the moonlight grade is a flat blue and the aerial is dim. Wanted: every house window lit warm at night when the household is up, a porch or yard lamp, a stronger fire glow on the ground and the people (medium; check `windowLight` weights and the night grade against the camera distance).
 
 ## UI and UX
 - [M] Furnishing sets are packed automatically; there is no click-to-place furniture editor, and no sets for outbuildings (workshop bench, barn stalls) yet (sim/furnishSets.ts, buildkit/furnishDress.ts)
@@ -87,6 +96,7 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 ## Tests and tooling
 - [M] breakins.test.ts and gateLoop.test.ts take 120 to 200 s and falsely time out under load (cost fix in flight)
 - [S] Lock queue: agents' long background jobs can hold /tmp/cb.lock after a timeout; kill the node child by PID
+- Ranch showcase run exceeded the 1500 s timeout on a loaded box (about 100 s per frame under swiftshader); run with `timeout 3000` or use `--only`.
 
 ## Repo
 - [L] Repo is about 1 GB on GitHub because history keeps old QA frames; a history rewrite (git filter-repo) after open PRs merge, run by the owner
