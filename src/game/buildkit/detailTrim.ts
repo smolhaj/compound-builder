@@ -168,7 +168,14 @@ export function addBaseAndPorch(parts: Parts, s: GabledSpec, f: ShellFrame): voi
     if (L < 0.05) return;
     const rot = -Math.atan2(dz, dx);
     const place = (g: THREE.BufferGeometry) => g.rotateY(rot).translate(ax + dx / 2, 0, az + dz / 2);
-    parts.add(s.trim, place(bx(L, 0.01, 0.014, 0, y0 + rh, 0)));
+    if (parts.age > 0 && L > 0.15) {
+      // an old top rail sags between its posts
+      const n = Math.max(3, Math.round(L / 0.05)), amp = parts.age >= 2 ? 0.014 : 0.005;
+      for (let k = 0; k < n; k++) {
+        const u = (k + 0.5) / n * 2 - 1, u0 = k / n * 2 - 1, u1 = (k + 1) / n * 2 - 1, sl = L / n;
+        parts.add(s.trim, place(new THREE.BoxGeometry(sl + 0.002, 0.01, 0.014).rotateZ(Math.atan2(-amp * ((1 - u1 * u1) - (1 - u0 * u0)), sl)).translate(u * L / 2, y0 + rh + 0.005 - amp * (1 - u * u), 0)));
+      }
+    } else parts.add(s.trim, place(bx(L, 0.01, 0.014, 0, y0 + rh, 0)));
     parts.add(s.trim, place(bx(L, 0.008, 0.012, 0, y0 + 0.03, 0)));
     const n = Math.max(1, Math.round(L / 0.045));
     for (let i = 0; i <= n; i++) { const u = -L / 2 + L * i / n; parts.add(s.trim, place(bx(0.006, rh - 0.038, 0.006, u, y0 + 0.038, 0))); }

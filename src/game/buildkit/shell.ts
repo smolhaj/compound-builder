@@ -19,7 +19,7 @@ import { roomCell, SNOW_MESH, WINTER } from './buildingDetail';
 import { kitMaterial, type KitMaterialId } from './materials';
 import { piece, wallRun, type Collider, type Opening, type Place, type Sink } from './interior';
 import { rng } from './clutter';
-import { addAgeDecals } from './ageDecals';
+import { addAgeDecals, addRoofDecals, addStepDirt } from './ageDecals';
 import type { Finish } from '../../sim/finishes';
 import { WALL_MAT, ROOF_MAT } from './finishMaterials';
 import type { FurnishSet } from '../../sim/furnishSetDefs';
@@ -698,18 +698,16 @@ export function buildGabled(s0: GabledSpec, furnish?: (c: FurnishCtx) => void, p
   const slopeLen = Math.hypot(hw + s.eave, (s.eave * s.rise) / hw + s.rise);
   const roofT = 0.022;
   const strips = Math.max(3, Math.round((z1 - z0) / 0.3)), sl = (z1 - z0) / strips;
-  // a worn roof has a few sheets replaced over the years: one whole sheet in a different metal (the one extra mesh a worn building carries)
-  const patchMat: KitMaterialId = s.roof === 'metal_roof_grey' ? 'metal_roof' : 'metal_roof_grey';
-  const patched = (i: number, s2: number): boolean => parts.age >= 2 && strips >= 4 && ((i * 7 + (s2 > 0 ? 3 : 0) + Math.round(s.W * 40)) % 9 === 0);
   for (let i = 0; i < strips; i++) {
     for (const s2 of [-1, 1]) {
       const g = new THREE.BoxGeometry(slopeLen, roofT, sl + 0.001);
       g.translate(s2 * slopeLen / 2, roofT / 2, 0);
       g.rotateZ(s2 * -pitch);
       g.translate(0, yE + s.rise + 0.012, z0 + sl * (i + 0.5));
-      parts.add(patched(i, s2) ? patchMat : s.roof, g);
+      parts.add(s.roof, g);
     }
   }
+  if (parts.age >= 2) addRoofDecals(parts, s, { yE, pitch, slopeLen, z0, z1, roofT });
   parts.add('chimney_cap', box(0.035, 0.02, z1 - z0, 0, yE + s.rise + 0.012, (z0 + z1) / 2));
   if (s.ceiling) {
     const cLen = Math.hypot(hw - T, s.rise * (hw - T) / hw);
@@ -752,7 +750,7 @@ export function buildGabled(s0: GabledSpec, furnish?: (c: FurnishCtx) => void, p
   parts.layer = 'walls';
   parts.collide(...shell('walls'));
   shell('cutwalls', CUT_H);
-  if (parts.age > 0) addAgeDecals(parts, s, { hw, hd, y0, yE }, parts.age as 1 | 2);
+  if (parts.age > 0) { addAgeDecals(parts, s, { hw, hd, y0, yE }, parts.age as 1 | 2); addStepDirt(parts, s, { hd }, parts.age as 1 | 2); }
   const gw = s.gableWindow;
   const gpoly = gw ? gableWindowPoly(hw, s.rise, T, gw) : null;
   const hole = (on?: boolean) => (gpoly && on ? gpoly : undefined);

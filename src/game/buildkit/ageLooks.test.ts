@@ -20,10 +20,10 @@ describe('age in the geometry: sagging trim and patched roof sheets', () => {
   it('the sag costs a modest number of triangles', () => {
     const fresh = tris(buildLayers(KIT.farmhouse)), old = tris(buildLayers(KIT.farmhouse, 1, { age: 2 }));
     expect(old).toBeGreaterThanOrEqual(fresh);
-    expect(old - fresh).toBeLessThan(fresh * 0.1);
+    expect(old - fresh).toBeLessThan(fresh * 0.14);
   });
 
-  it('a worn roof has patched sheets of a second roof material', () => {
+  it('a worn roof has its own patch mesh (replaced sheets, blotches)', () => {
     const roofMats = (g: THREE.Group) => new Set(g.children.filter(m => m.userData.layer === 'roof').map(m => (m as THREE.Mesh).name));
     expect(roofMats(buildLayers(KIT.farmhouse, 1, { age: 2 })).size).toBeGreaterThan(roofMats(buildLayers(KIT.farmhouse)).size);
   });
