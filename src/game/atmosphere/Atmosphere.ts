@@ -43,6 +43,8 @@ import { frostAt, mudSeason, troughIce } from './seasonCover';
 import { kitIdOf, setMeshWear, WEAR_CLASS } from './weathering';
 import { setGlassBroken } from '../props/brokenGlass';
 import { openDamage } from '../../sim/raidDamage';
+import { damageLooks } from '../../sim/damageLooks';
+import { StructureDamageLayer } from '../props/structureDamage';
 import { SnowDrifts, type DriftWall } from './snowDrifts';
 import { setBuildingWeather, SNOW_MESH, WINTER } from '../buildkit/buildingDetail';
 import { Overgrowth, type WildArea } from './Overgrowth';
@@ -116,6 +118,8 @@ export class Atmosphere {
   private readonly _wild: Overgrowth;
   readonly lanterns: WallLanterns;
   private readonly _fireFx = new FireFx();
+  /** Damage and repair states drawn on hurt buildings (props/structureDamage.ts; sim/damageLooks.ts says what to show). */
+  readonly damage: StructureDamageLayer;
   private readonly _fireBoxes = new Map<string, FireBox>();
   /** Char on a building that has burned this session (0-1, only ever up): soot on its walls and roof. */
   private readonly _char = new Map<string, number>();
@@ -150,6 +154,7 @@ export class Atmosphere {
 
   constructor(host: AtmosHost) {
     this._h = host;
+    this.damage = new StructureDamageLayer(host.scene);
     const c = host.camp, cs = Math.cos(c.rot), sn = Math.sin(c.rot);
     const toW = (lx: number, lz: number): [number, number] => [c.x + lx * cs + lz * sn, c.z - lx * sn + lz * cs];
     const [fx, fz] = toW(CAMP.fire.x, CAMP.fire.z);
@@ -300,9 +305,11 @@ export class Atmosphere {
     if (this._wearTimer <= 0) {
       this._wearTimer = 0.5;
       this._syncWear(built, game);
+      this.damage.sync(built.map(b => ({ id: b.id, group: b.group, finished: b.finished, home: isHome(b.kind) })), damageLooks(game));
       this._syncWild(built, game);
     }
     this._wild.setDormant(Math.max(sp.dormant, sp.bare * 0.6));
+    this.damage.setNight(f.night);
   }
 
   // ── night ───────────────────────────────────────────────────────────────
@@ -394,9 +401,10 @@ export class Atmosphere {
     const byId = new Map(game.structures.map(s => [s.id, s]));
     // soot a raid left on a wall stays until the family scrubs it (sim/raidWear.ts), and a house with a glass repair open has shattered windows
     const scorched = new Set(openDamage(game).filter(d => d.kind === 'scorch' && d.structure).map(d => d.structure));
+    const burnt = new Map([...damageLooks(game)].map(([id, l]) => [id, l.soot * 0.8] as const));
     for (const b of built) {
       const a = this._ages(byId.get(b.id), game);
-      const char = Math.max(this._char.get(b.id) ?? 0, scorched.has(b.id) ? 0.5 : 0);
+      const char = Math.max(this._char.get(b.id) ?? 0, scorched.has(b.id) ? 0.5 : 0, burnt.get(b.id) ?? 0);
       const st0 = byId.get(b.id), shattered = !!st0?.fixes?.some(f => f.part === 'glass' && f.done < f.hours);
       const key = `${b.group.uuid}|${b.finished}|${shattered ? 'g' : '-'}|${Math.round(char * 20)}|${Math.round(a.walls * 10)}|${Math.round(a.roof * 10)}|${a.repaired === null ? '-' : Math.round(a.repaired * 10)}`;
       if (this._wearKey.get(b.id) === key) continue;
@@ -512,6 +520,7 @@ export class Atmosphere {
     this._wild.dispose();
     this.lanterns.dispose();
     this._fireFx.dispose();
+    this.damage.dispose();
     if (this._tank) { this._h.scene.remove(this._tank.group); this._tank.dispose(); }
     for (const p of this._pits.values()) releaseBuiltFire(p.fx);
     this._pits.clear();
