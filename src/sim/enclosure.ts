@@ -84,9 +84,21 @@ function holdOf(s: GameState, r: PerimeterRun, who: Against): number {
   return peopleBlock(s, r);
 }
 
+// ring points and their cell buckets, ring "within REACH of a point" lookups look at 9 cells instead of every point (same predicate, same answer);
+// the ring only depends on the owned rectangles, which change on a land purchase, so the last one is kept
+const CELL = 2 * REACH, cellKey = (cx: number, cz: number) => cx * 65536 + cz;
+let ringMemo: { key: string; ring: Pt[]; cells: Map<number, Pt[]> } | null = null;
+function ringOf(rects: readonly Rect[]): { ring: Pt[]; cells: Map<number, Pt[]> } {
+  const key = rects.map(r => `${r.x0},${r.z0},${r.x1},${r.z1}`).join(';');
+  if (ringMemo && ringMemo.key === key) return ringMemo;
+  const ring = ringPoints(rects), cells = new Map<number, Pt[]>();
+  for (const p of ring) { const k = cellKey(Math.floor(p[0] / CELL), Math.floor(p[1] / CELL)); const c = cells.get(k); if (c) c.push(p); else cells.set(k, [p]); }
+  ringMemo = { key, ring, cells };
+  return ringMemo;
+}
+
 export function enclosure(s: GameState, t = s.clock.t, who: Against = 'people'): Enclosure {
-  const rects = ownedRects(s);
-  const ring = ringPoints(rects);
+  const { ring, cells } = ringOf(ownedRects(s));
   const openBelow = OPEN_BELOW[who];
   // a gate is shut unless somebody is at it (a crew at the gate, a raid): then it is a hole in the line for animals too
   const gateHold = who === 'people' ? GATE_HOLD : s.gate.pending ? 0 : 0.95;
@@ -132,10 +144,6 @@ export function enclosure(s: GameState, t = s.clock.t, who: Against = 'people'):
   }
   // which runs are the property line itself: nearly all of their length lies within reach of it (a compound ring that only touches the line is not it)
   const onLine = new Set<string>();
-  // ring points bucketed in cells twice REACH wide, so "any ring point within REACH of (x, z)" looks at 9 cells instead of every point (same predicate, same answer)
-  const CELL = 2 * REACH, cellKey = (cx: number, cz: number) => cx * 65536 + cz;
-  const cells = new Map<number, Pt[]>();
-  for (const p of ring) { const k = cellKey(Math.floor(p[0] / CELL), Math.floor(p[1] / CELL)); const c = cells.get(k); if (c) c.push(p); else cells.set(k, [p]); }
   const nearRing = (x: number, z: number): boolean => {
     const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
     for (let i = cx - 1; i <= cx + 1; i++) for (let j = cz - 1; j <= cz + 1; j++) {
