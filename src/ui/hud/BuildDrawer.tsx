@@ -51,7 +51,7 @@ function Row({ e, st, idx, armed, onHover, onArm }: { e: CatalogEntry; st: CardS
     <span style={{ opacity: off ? 0.45 : 1, display: 'flex', background: 'rgba(0,0,0,0.28)', borderRadius: 6, padding: 3 }}><CatIcon cat={e.cat} kind={e.key} /></span>
     <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
       <span style={{ fontSize: tv.font('body'), fontWeight: T.weight.semi, opacity: off ? 0.6 : 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.name}</span>
-      <span title={st.line} style={{ fontSize: tv.font('sm'), color: off ? tv.color('warn') : armed ? tv.color('onAccent') : next ? tv.color('accent') : tv.color('dim'), overflow: 'hidden', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: off || next ? 2 : 1, lineHeight: 1.25 }}>
+      <span title={st.line} style={{ fontSize: tv.font('sm'), color: off ? tv.color('warn') : armed ? tv.color('onAccent') : next ? tv.color('accent') : tv.color('dim'), overflow: 'hidden', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, lineHeight: 1.25 }}>
         {off ? `${T.glyph.warn} ${st.line}` : st.line}
       </span>
     </span>
