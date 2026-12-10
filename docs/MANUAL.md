@@ -2337,7 +2337,7 @@ Harvest hands, a family in the cold, a washed-out road, a peddler, hunters. Each
 | A lost child | Spring to fall, Standard only. | Search the creek for his father, drive him home, keep him warm and call the sheriff, or point him down the road. A neighbor's child earns a real favor. |
 | A custom harvest crew | Late summer, on grain land, Standard only. | A fifth of the crop, cash and meals, half and half, or do it yourselves. The boss is back next year with word from the road. |
 | A preacher with a tent roll | Spring to fall, most often in the hills, Standard only. | A Sunday meeting on the porch (morale, the neighbors), supper and a blessing, a plate at the gate, or send him on. Months later he asks to marry a couple in your yard. |
-| A doctor in a station wagon | Most of the year, Standard only. | Have her see everyone (wounds and illness eased, 4 canned and 1 meds), see only the worst case, trade gas for antibiotics, or wave her on. She may ask for a clinic day in your barn, which brings neighbors and some risk. |
+| A doctor in a station wagon | Most of the year, Standard only. | Have her see everyone (wounds and illness eased, 4 canned and a medical kit), see only the worst case, trade gas for antibiotics, or wave her on. She may ask for a clinic day in your barn, which brings neighbors and some risk. |
 | An estate auction | Fall, Standard only, with a neighbor home. | Bid on the tools, the pantry lot, or run the price up so the widow gets a fair one. After, the leftover cookstove is yours for a truck and a day. |
 
 | Choice | What it does |

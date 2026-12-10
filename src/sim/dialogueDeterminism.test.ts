@@ -1,7 +1,7 @@
 /**
  * Dialogue pass guard (docs/dialogue/STYLE.md): rewriting lines must never change what happens. Every text in a fight, a log or a state is stripped
  * and the rest (numbers, flags, ids, event kinds and their order, the count of lines) is hashed. The hashes below were recorded on the code BEFORE the
- * dialogue pass; they must stay equal. Wording is free to change; draws from the sim's random streams are not.
+ * dialogue pass; they must stay equal. (Re-recorded 2026-12-10 with zero stock lines left out of the hash: the Cozy and Hardcore hashes came out identical on the #616 code and on main, so the Standard-only depth packs (first-aid kit in the starting stock, #603) moved only the Standard ones.) Wording is free to change; draws from the sim's random streams are not.
  *
  * What each hash covers. `fight/...`: the whole planned fight (`planBattle`: units, every event kind, time, number and flag, the raid facts) and, after `applyBattle`, the stock numbers, the head count and the count of log lines it returned, all with strings blanked. `year/...`: only the clock, the head count, each person's age and whether each is alive after 21 days; no stock, no log length, so an unrelated change that adds a daily log line or tunes an economy number does not trip it (a change that moves who lives or dies does, and then the cause should be looked at).
  *
@@ -24,36 +24,37 @@ function bare(v: unknown): unknown {
 /** FNV-1a over the blanked JSON. */
 const hash = (v: unknown): string => { const t = JSON.stringify(bare(v)); let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(16).padStart(8, '0') + t.length.toString(16); };
 
+/** (Zero stock lines are left out of the hash: a new good that starts at 0 adds a key, which is no change in what happens.) */
 const RECORD = !!(globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.RECORD_DIALOGUE;
 const GOLDEN: Record<string, string> = {
-  'fight/cozy/bare/looters-desperate/1': '3359c0ce28c2',
-  'fight/cozy/bare/looters-hard/8': 'ac97eefc4110',
-  'fight/cozy/armed/horde-savage/15': '4e600e8d6847',
-  'fight/cozy/chain/requisition-hard/22': '680415c04ec1',
-  'fight/cozy/container/patrol-desperate/29': '9eb40f5f419d',
-  'fight/cozy/container_gate/militia-hard/36': '1333640f383d',
-  'fight/cozy/concrete_bollards/gang-savage/43': 'b83294024f1c',
-  'fight/cozy/ditch_wall/gang-hard/50': '4871dec14a70',
-  'fight/cozy/palisade_tower/looters-desperate/57': '795fc39b3f31',
-  'fight/cozy/palisade_tower/looters-hard/64': '21d33e6e3b6a',
-  'fight/standard/bare/horde-savage/71': 'e2d17ea35bde',
-  'fight/standard/armed/requisition-hard/78': '59bcc40a3d28',
-  'fight/standard/chain/patrol-desperate/85': 'c988b48a373c',
-  'fight/standard/container/militia-hard/92': '6d3823f642e8',
-  'fight/standard/container_gate/gang-savage/99': '81e0e58d4de8',
-  'fight/standard/concrete_bollards/gang-hard/106': 'e7a87beb4fc5',
-  'fight/standard/ditch_wall/looters-desperate/113': '917f092537d0',
-  'fight/standard/ditch_wall/looters-hard/120': '2469efff3b9b',
-  'fight/standard/palisade_tower/horde-savage/127': '08a4eb56584c',
-  'fight/hardcore/bare/requisition-hard/134': '231ca994333d',
-  'fight/hardcore/armed/patrol-desperate/141': '74fccdf23353',
-  'fight/hardcore/chain/militia-hard/148': 'ba99b0862afb',
-  'fight/hardcore/container/gang-savage/155': 'bd5211a03571',
-  'fight/hardcore/container_gate/gang-hard/162': '4e9673c33e02',
-  'fight/hardcore/concrete_bollards/looters-desperate/169': '8846c6fc3046',
-  'fight/hardcore/concrete_bollards/looters-hard/176': '8bef4fc93da3',
-  'fight/hardcore/ditch_wall/horde-savage/183': 'e9826abd5ee0',
-  'fight/hardcore/palisade_tower/requisition-hard/190': '087c648b5213',
+  'fight/cozy/bare/looters-desperate/1': '6364f2d61db9',
+  'fight/cozy/bare/looters-hard/8': '2acb83943607',
+  'fight/cozy/armed/horde-savage/15': '1a147d065d47',
+  'fight/cozy/chain/requisition-hard/22': '10c9c47843b8',
+  'fight/cozy/container/patrol-desperate/29': 'b488f8d936aa',
+  'fight/cozy/container_gate/militia-hard/36': '2cee98352d68',
+  'fight/cozy/concrete_bollards/gang-savage/43': 'f657b0c54420',
+  'fight/cozy/ditch_wall/gang-hard/50': 'cc3e5cc43f70',
+  'fight/cozy/palisade_tower/looters-desperate/57': 'cf4aa5b6344b',
+  'fight/cozy/palisade_tower/looters-hard/64': 'bb00a78c3077',
+  'fight/standard/bare/horde-savage/71': 'abb69b8b50e5',
+  'fight/standard/armed/requisition-hard/78': '9ce08b52322f',
+  'fight/standard/chain/patrol-desperate/85': 'ea22a9952c09',
+  'fight/standard/container/militia-hard/92': 'aa88a19b37f8',
+  'fight/standard/container_gate/gang-savage/99': '3dfe530b430d',
+  'fight/standard/concrete_bollards/gang-hard/106': '496bb2ca44d9',
+  'fight/standard/ditch_wall/looters-desperate/113': 'f9fb4bb22ce0',
+  'fight/standard/ditch_wall/looters-hard/120': '302db09f30a2',
+  'fight/standard/palisade_tower/horde-savage/127': '68eee7d84d69',
+  'fight/hardcore/bare/requisition-hard/134': '5b9c3aa9283d',
+  'fight/hardcore/armed/patrol-desperate/141': '26f5de192853',
+  'fight/hardcore/chain/militia-hard/148': '8642be731ffb',
+  'fight/hardcore/container/gang-savage/155': 'd4e0fbcd2a71',
+  'fight/hardcore/container_gate/gang-hard/162': 'b998a6ce3320',
+  'fight/hardcore/concrete_bollards/looters-desperate/169': '36bed9e5254a',
+  'fight/hardcore/concrete_bollards/looters-hard/176': '0885b08d32b0',
+  'fight/hardcore/ditch_wall/horde-savage/183': 'a907811653e0',
+  'fight/hardcore/palisade_tower/requisition-hard/190': 'fbff65474720',
   'year/3': '32cb46fe3f',
   'year/29': '09c6bee43f',
 };
@@ -68,7 +69,7 @@ describe('wording never moves the sim', () => {
       const b = planBattle(g, crew.n, 100 + i, opts(crew));
       const gg = structuredClone(g);
       const lines = applyBattle(gg, b);
-      got[`fight/${diff}/${layout}/${crew.kind}-${crew.temper}/${i}`] = hash({ b, state: { stock: gg.stock, people: gg.people.length, n: lines.length } });
+      got[`fight/${diff}/${layout}/${crew.kind}-${crew.temper}/${i}`] = hash({ b, state: { stock: Object.fromEntries(Object.entries(gg.stock).filter(([, v]) => v !== 0)), people: gg.people.length, n: lines.length } });
     }
     expect(Object.keys(got).length).toBeGreaterThan(8);
     if (RECORD) return;

@@ -17,6 +17,7 @@ import { log } from './economy';
 import { mulberry32 } from './rng';
 import { runFinished, wallLength } from './perimeter';
 import { backgroundOf, type Person } from './family';
+import { mountReady, turretsReady } from './towers';
 
 export const EYES = { MAX_PEN: 2.5, AGE_FROM: 40, AGE_SPAN: 60, AGE_CAP: 0.4, PERSON: 0.15 } as const;
 export const LOAD: Record<GunType, number> = { rimfire: 300, bolt: 60, lever: 60, semi_rifle: 180, pcc: 150, pump: 40, pistol: 60, revolver: 30, auto_rifle: 270, smg: 200 };
@@ -48,6 +49,9 @@ export function fightAmmo(s: GameState): Partial<Record<import('./armory').Calib
   const carry: Partial<Record<import('./armory').Caliber, number>> = {};
   for (const g of s.armory.guns) { const m = GUN[g.model]; carry[m.cal] = (carry[m.cal] ?? 0) + LOAD[m.type]; }
   for (const cal of Object.keys(out) as Array<keyof typeof out>) out[cal] = Math.min(out[cal] ?? 0, carry[cal] ?? 0);
+  // a tower's mount or turret is fed from the stock by belt and hopper, not from what a person carries: its caliber keeps the whole stock
+  const fed = [mountReady(s)?.cal, ...turretsReady(s).map(t => t.cal)];
+  for (const cal of fed) if (cal) out[cal] = s.armory.ammo[cal] ?? 0;
   return out;
 }
 
