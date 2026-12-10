@@ -37,30 +37,30 @@ export function addAgeDecals(parts: Parts, s: GabledSpec, f: { hw: number; hd: n
     });
   for (const face of faces) {
     const len = face.nx ? s.D : s.W, half = len / 2 - 0.03;
-    // splash grime along the foot, and moss in clumps on top of it (worn)
-    for (let a = -half; a < half; a += 0.07 + r() * 0.05) {
-      const w = 0.06 + r() * 0.08;
-      if (blocked(face, a, w, 0, 0.05)) continue;
-      put(face, a, y0, w, 0.018 + r() * 0.012, [0.16, 0.13, 0.1, worn ? 0.5 : 0.3]);
-      if (worn && r() < 0.7) put(face, a + (r() - 0.5) * 0.03, y0 + 0.01, w * 0.8, 0.02 + r() * 0.03, [0.2, 0.36, 0.12, 0.8]);
+    // splash grime along the foot, and moss in clumps climbing it (worn)
+    for (let a = -half; a < half; a += 0.05 + r() * 0.04) {
+      const w = 0.07 + r() * 0.1;
+      if (blocked(face, a, w, 0, 0.1)) continue;
+      put(face, a, y0, w, (worn ? 0.045 : 0.03) + r() * 0.025, [0.14, 0.11, 0.08, worn ? 0.6 : 0.4]);
+      if (worn && r() < 0.85) put(face, a + (r() - 0.5) * 0.03, y0 + 0.01, w * 0.9, 0.04 + r() * 0.06, [0.18, 0.36, 0.1, 0.85]);
     }
-    // a faded, chalky wash on the upper boards, in a few patches
-    const washes = worn ? 6 : 2;
+    // a faded, chalky wash on the boards, in broad patches
+    const washes = worn ? 7 : 3;
     for (let k = 0; k < washes; k++) {
-      const a = (r() * 2 - 1) * half * 0.9, w = 0.1 + r() * 0.16, y = y0 + wallH * (0.35 + r() * 0.55), h = 0.05 + r() * 0.08;
+      const a = (r() * 2 - 1) * half * 0.9, w = 0.14 + r() * 0.2, y = y0 + wallH * (0.25 + r() * 0.55), h = 0.08 + r() * 0.13;
       if (blocked(face, a, w, y - y0, y - y0 + h)) continue;
-      put(face, a, y, w, h, [0.95, 0.92, 0.86, worn ? 0.3 : 0.14]);
+      put(face, a, y, w, h, [0.93, 0.9, 0.82, worn ? 0.42 : 0.18]);
     }
     if (!worn) continue;
-    // rust streaks: down from the eave at the corners and below each window sill
-    for (let k = 0; k < 4; k++) {
-      const a = (r() * 2 - 1) * half, l = 0.05 + r() * 0.07;
-      if (blocked(face, a, 0.008, wallH - l, wallH)) continue;
-      put(face, a, yE - l, 0.007, l, [0.5, 0.24, 0.1, 0.7]);
+    // rust and rain streaks: down from the eave and below each window sill
+    for (let k = 0; k < 7; k++) {
+      const a = (r() * 2 - 1) * half, l = 0.08 + r() * 0.12;
+      if (blocked(face, a, 0.012, wallH - l, wallH)) continue;
+      put(face, a, yE - l, 0.012, l, [0.52, 0.24, 0.09, 0.8]);
     }
     for (const o of face.list ?? []) if (o.kind === 'window') {
-      const l = 0.04 + r() * 0.04, sill = o.sill ?? 0.1;
-      put(face, o.at + (r() - 0.5) * 0.06, y0 + sill - l, 0.008, l, [0.45, 0.22, 0.1, 0.6]);
+      const l = 0.07 + r() * 0.06, sill = o.sill ?? 0.1, w0 = o.w ?? 0.16;
+      for (const dx of [-0.35, 0, 0.35]) put(face, o.at + dx * w0 + (r() - 0.5) * 0.02, y0 + sill - l, 0.012, l, [0.45, 0.2, 0.08, 0.7]);
     }
   }
 }

@@ -82,6 +82,8 @@ try {
     await shot('kit-bunks-night-cutaway', { hour: 21.5, view: 'cutaway', x: 0, z: -14, r: 4.2, pitch: 0.9, yaw: 0.3 });
   }
   if (parts.includes('mix')) {
+    // a kitchen in one house and a bunk room in the next, in one frame
+    await shot('mix-kitchen-next-to-bunks', { hour: 12, view: 'cutaway', x: -3, z: -14, r: 8.5, pitch: 1.0, yaw: 0.1 });
     for (const [id, x, z] of [['kitchen-bunks', 12, -14], ['clinic-school', 18, -14], ['shop-armory', 12, -7]]) {
       await shot(`mix-${id}-cutaway-high`, { hour: 12, view: 'cutaway', x, z, r: 4.2, pitch: 1.0, yaw: 0.2 });
       await shot(`mix-${id}-cutaway-low`, { hour: 12, view: 'cutaway', x, z, r: 2.8, pitch: 0.5, yaw: 0.5 });
