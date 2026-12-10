@@ -28,6 +28,7 @@ import { ammoLimit, buyAmmo, buyGun, CALIBER, CALIBERS, CLASS_USD, GUN, GUN_GROU
 import { pluralize } from '../sim/words';
 import { DELIVERY_FEE, tripLine, tripQuote } from '../sim/deliveryTrips';
 import { caloriesShort } from '../sim/units';
+import { SHOP_Z } from './layers';
 
 type Tab = ShelfTab | 'tools' | 'guns' | 'metals' | 'money';
 const TABS: Array<[Tab, string]> = [...SHELF_TABS.filter(([id]) => id !== 'defense'), ['tools', 'Tools'], ['guns', 'Guns & ammo'], ['defense', 'Kit & security'], ['metals', 'Gold & silver'], ['money', 'Money']];
@@ -255,7 +256,7 @@ export function ShopWindow() {
   const funds = fundsOf(game);
   const close = () => g.openShop(false);
   return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(10,12,9,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 11, padding: 16 }} onClick={close}>
+    <div style={{ position: 'fixed', inset: 0, background: 'rgba(10,12,9,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: SHOP_Z, padding: 16 }} onClick={close}>
       <div onClick={e => e.stopPropagation()} style={{ background: C.bg, color: '#eee', borderRadius: 14, width: 1000, maxWidth: '100%', height: narrow ? '100%' : 640, maxHeight: '100%', display: 'flex', flexDirection: 'column', fontSize: 13, boxShadow: '0 20px 60px rgba(0,0,0,0.5)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 20px 10px', borderBottom: `1px solid ${C.line}` }}>
           <div>
