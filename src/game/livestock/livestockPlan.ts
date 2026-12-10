@@ -164,10 +164,10 @@ const inRing = (ring: readonly Pt[], x: number, z: number): boolean => {
 };
 
 /**
- * The pasture the herd grazes in by day: a finished, closed stock fence (split-rail, barbed or woven wire) of grazing size with no dwelling inside, the
- * one nearest the barn. Cosmetic: the animals walk through its rails as if through a gate. null when there is none. Pure (tested).
+ * The pasture the herd grazes in by day: a finished, closed stock fence (split-rail, barbed or woven wire) with a gate in it, of grazing size, with no dwelling inside, the
+ * one nearest the barn. Cosmetic: the herd walks in and out by the gate. null when there is none. Pure (tested).
  */
-export function pastureOf(runs: ReadonlyArray<{ id: string; kind: string; pts: ReadonlyArray<Pt>; finishedAt: number | null }>, near: Pt | null, dwellings: ReadonlyArray<Pt>): Pasture | null {
+export function pastureOf(runs: ReadonlyArray<{ id: string; kind: string; pts: ReadonlyArray<Pt>; gates?: ReadonlyArray<unknown>; finishedAt: number | null }>, near: Pt | null, dwellings: ReadonlyArray<Pt>): Pasture | null {
   let best: Pasture | null = null, bd = Infinity;
   for (const r of runs) {
     if (r.finishedAt === null || !['split_rail', 'barbed_wire', 'woven_wire'].includes(r.kind) || r.pts.length < 4) continue;
@@ -176,6 +176,7 @@ export function pastureOf(runs: ReadonlyArray<{ id: string; kind: string; pts: R
     const ring = r.pts.map(p => [p[0], p[1]] as Pt);
     const x0 = Math.min(...ring.map(p => p[0])), x1 = Math.max(...ring.map(p => p[0])), z0 = Math.min(...ring.map(p => p[1])), z1 = Math.max(...ring.map(p => p[1]));
     const area = (x1 - x0) * (z1 - z0);
+    if (!r.gates || r.gates.length === 0) continue;       // (a gate in the line is the way in: the herd walks through it, never through the rails)
     if (area < 20 || area > 900 || dwellings.some(d => inRing(ring, d[0], d[1]))) continue;
     const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, d = near ? Math.hypot(cx - near[0], cz - near[1]) : 0;
     if (d < bd) { bd = d; best = { ring, x0, z0, x1, z1, cx, cz, id: r.id }; }
@@ -215,10 +216,10 @@ export function animalGoal(a: { id: string; kind: StockKind }, homes: readonly H
   const small = a.kind === 'hen' || a.kind === 'rabbit', px = -door.uz, pz = door.ux;      // across the front
   // a fenced pasture: the grazers are out in it by day, a loose cluster that moves on every few game hours
   if (c.pasture && GRAZERS.has(a.kind)) {
-    const P = c.pasture, inset = 0.7, k0p = Math.floor(c.clock / 0.25 + hash(a.kind, 4) * 40);
+    const P = c.pasture, inset = 1.0, k0p = Math.floor(c.clock / 0.25 + hash(a.kind, 4) * 40);
     for (let t = 0; t < PADDOCK_TRIES; t++) {
       const k = k0p + t * 13, sx = hash(a.kind + k, 5), sz = hash(a.kind + k, 6);
-      const x = P.x0 + inset + sx * Math.max(0.1, P.x1 - P.x0 - 2 * inset) + (hash(a.id + k, 5) - 0.5) * 1.4, z = P.z0 + inset + sz * Math.max(0.1, P.z1 - P.z0 - 2 * inset) + (hash(a.id + k, 6) - 0.5) * 1.4;
+      const x = P.x0 + inset + sx * Math.max(0.1, P.x1 - P.x0 - 2 * inset) + (hash(a.id + k, 5) - 0.5) * 0.6, z = P.z0 + inset + sz * Math.max(0.1, P.z1 - P.z0 - 2 * inset) + (hash(a.id + k, 6) - 0.5) * 0.6;
       if (inRing(P.ring, x, z) && (!free || free(x, z))) return { x, z, inside: false, home: home.id, panic: false };
     }
   }

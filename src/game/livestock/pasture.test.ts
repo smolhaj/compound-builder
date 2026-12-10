@@ -2,13 +2,14 @@ import { describe, it, expect } from 'vitest';
 import { animalGoal, pastureOf, type Home } from './livestockPlan';
 
 const ring: Array<[number, number]> = [[10, 0], [24, 0], [24, 10], [10, 10], [10, 0]];
-const run = { id: 'r1', kind: 'split_rail', pts: ring, finishedAt: 0 };
+const run = { id: 'r1', kind: 'split_rail', pts: ring, gates: [{ at: 7, w: 0.8 }], finishedAt: 0 };
 const barn: Home = { id: 'b', kind: 'barn', x: 0, z: 0, rot: 0, w: 2, d: 2, depth: 0 };
 
 describe('pasture grazing (cosmetic)', () => {
   it('finds a closed stock fence with no dwelling in it', () => {
     expect(pastureOf([run], [0, 0], [])?.id).toBe('r1');
     expect(pastureOf([run], [0, 0], [[15, 5]])).toBeNull();
+    expect(pastureOf([{ ...run, gates: [] }], [0, 0], [])).toBeNull();      // no gate, no way in
     expect(pastureOf([{ ...run, finishedAt: null }], [0, 0], [])).toBeNull();
     expect(pastureOf([{ ...run, kind: 'stone_wall' }], [0, 0], [])).toBeNull();
     expect(pastureOf([{ ...run, pts: ring.slice(0, 4) }], [0, 0], [])).toBeNull();

@@ -3151,9 +3151,7 @@ export class HomesteadWorld {
     if (this._hardWorld !== w) { this._hardWorld = w; this._hardBy.clear(); }
     let f = this._hardBy.get(kind);
     if (!f) {
-      const base = w.hardFor(climbLimit(kind));
-      // (the pasture's own rails are no wall to the herd that grazes it: the farmer's gate is assumed, cosmetic)
-      f = (x, z) => base(x, z) && !this._atPastureRail(x, z);
+      f = w.hardFor(climbLimit(kind));
       this._hardBy.set(kind, f);
     }
     return f;
@@ -3169,12 +3167,6 @@ export class HomesteadWorld {
     const barn = homes.find(h => h.kind === 'barn' || h.kind === 'barnyard') ?? homes[0];
     this._pastureVal = pastureOf(this._runs, barn ? [barn.x, barn.z] : null, dwell);
     return this._pastureVal;
-  }
-  private _atPastureRail(x: number, z: number): boolean {
-    const p = this._pastureVal;
-    if (!p || x < p.x0 - 0.5 || x > p.x1 + 0.5 || z < p.z0 - 0.5 || z > p.z1 + 0.5) return false;
-    const run = this._runs.find(r => r.id === p.id);
-    return !!run && closestOnLine(run.pts, x, z).d < 0.3;
   }
   private _innerKey = '';
   private _inner: { x: number; z: number; face: number } | null = null;
