@@ -484,12 +484,12 @@ export class Director {
    * of it; then from inside, up behind the house, looking out to the gate. The eye clears every tree and building (`shotProblems`), and the gate
    * and two stretches of wall must be in frame and unblocked (`mustSee`). Null when no wall stands near the house or nothing passes.
    */
-  private _compoundShot(kind: 'establish' | 'wide', time: number, house: V3, roadDir: { x: number; z: number }, ground: Ground, ctx: ShotCtx, variant: number, hold: number, subjects?: string[]): Shot | null {
+  private _compoundShot(kind: ShotKind, time: number, house: V3, roadDir: { x: number; z: number }, ground: Ground, ctx: ShotCtx, variant: number, hold: number, subjects?: string[]): Shot | null {
     const ring = compoundRing(this._boxes, house, roadDir);
     if (!ring) return null;
-    const px = -roadDir.z, pz = roadDir.x, { R, gate } = ring;
-    const wallH = Math.max(0.3, ...this._boxes.filter(b => b.kind === 'wall' && Math.hypot((b.x0 + b.x1) / 2 - house.x, (b.z0 + b.z1) / 2 - house.z) < R + 3).map(b => b.h));
-    const pt = (a: number, l: number, h: number): V3 => { const x = house.x + roadDir.x * a + px * l, z = house.z + roadDir.z * a + pz * l; return { x, y: ground(x, z) + h, z }; };
+    const px = -roadDir.z, pz = roadDir.x, { R, gate, c: ctr } = ring;
+    const wallH = Math.max(0.3, ...this._boxes.filter(b => b.kind === 'wall' && Math.hypot((b.x0 + b.x1) / 2 - ctr.x, (b.z0 + b.z1) / 2 - ctr.z) < R + 3).map(b => b.h));
+    const pt = (a: number, l: number, h: number): V3 => { const x = ctr.x + roadDir.x * a + px * l, z = ctr.z + roadDir.z * a + pz * l; return { x, y: ground(x, z) + h, z }; };
     const mustSee = [pt(gate, 0, wallH * 0.9), pt(gate * 0.9, R * 0.7, wallH * 0.9), pt(gate * 0.9, -R * 0.7, wallH * 0.9)];
     const side = variant % 2 ? -1 : 1;
     let best: Shot | null = null, bestN = Infinity;
@@ -502,7 +502,7 @@ export class Director {
     };
     // outside, on the approach side: the wall and gate near the middle of the picture, a third of its width
     const lookOut = pt(R * 0.35, 0, 0.35);
-    for (const dist of [[3.3, 2.9, 3.8, 2.5], [2.9, 3.3, 2.5, 3.8], [3.8, 3.3, 2.9, 2.5]][variant % 3]) for (const lift of [0.35, 0.6, 0.9, 0.2]) for (const sd of [0.5, -0.5, 0.15, -0.15, 0.9, -0.9]) {
+    for (const dist of [[2.7, 2.4, 3.0, 2.1], [2.4, 2.7, 2.1, 3.0], [3.0, 2.7, 2.4, 2.1]][variant % 3]) for (const lift of [0.35, 0.6, 0.9, 1.3, 0.2]) for (const sd of [0.5, -0.5, 0.15, -0.15, 0.9, -0.9]) {
       const e = pt(R * dist, R * sd * side, 0), eyeY = e.y + Math.max(0.6, wallH + R * lift);
       const r = tryShot(mk({ x: e.x, y: eyeY, z: e.z }, lookOut, 56));
       if (r) return r;
@@ -653,6 +653,15 @@ export class Director {
     const at = (x: number, z: number, h: number): V3 => ({ x, y: ground(x, z) + h, z });
     const chest = (a: Actor): V3 => chestOf(a, ground);
     const base = { since: time, hold };
+    // the lead-in with a crew still far from a walled compound: every cut keeps the wall and gate in the picture (a close-up of the crew in the
+    // branches shows nothing), from outside the wall on the approach side, cleared of the trees; each cut takes another distance and side
+    if (this.leadIn && raiders.length && (kind === 'wide' || kind === 'raiders' || kind === 'gate')) {
+      const ring = compoundRing(this._boxes, house, road), cc = centroid(raiders);
+      if (ring && Math.hypot(cc.x - ring.c.x, cc.z - ring.c.z) >= ring.R * 3.6) {
+        const cs = this._compoundShot(kind, time, house, road, ground, ctx, this.variant + this._cycle, hold);
+        if (cs) return this._set(cs);
+      }
+    }
     if (kind === 'vigil' && subject) {
       // the quiet after: the fallen (or the one being tended, or the raider on the drive) with the people who have come to them, low and close, never
       // the wound itself. Only those already near are subjects (the others are still walking in); with nobody near it frames the place alone.
@@ -828,22 +837,23 @@ export class Director {
 const DAY_PX = { raiders: 26, gate: 24, wide: 24 };
 
 /**
- * The wall ring round a house, read from the wall boxes: its reach `R` (the farthest wall box within 40 of the house, 5 to 24) and `gate`
- * (how far toward the raiders the wall first stands across the road line). Null when fewer than four wall boxes stand near the house.
+ * The wall ring round a house, read from the wall boxes within 40 of it: its centre `c` (the mean of the boxes), its reach `R` (the farthest box
+ * from the centre, 5 to 30) and `gate` (how far from the centre toward the raiders the wall first stands across the road line). Null when
+ * fewer than four wall boxes stand near the house.
  */
-export function compoundRing(boxes: readonly Box[], house: V3, road: { x: number; z: number }): { R: number; gate: number } | null {
-  let n = 0, R = 0, gate = Infinity;
-  for (const b of boxes) {
-    if (b.kind !== 'wall') continue;
-    const cx = (b.x0 + b.x1) / 2 - house.x, cz = (b.z0 + b.z1) / 2 - house.z, d = Math.hypot(cx, cz);
-    if (d > 40) continue;
-    n++; R = Math.max(R, d);
+export function compoundRing(boxes: readonly Box[], house: V3, road: { x: number; z: number }): { c: { x: number; z: number }; R: number; gate: number } | null {
+  const w = boxes.filter(b => b.kind === 'wall' && Math.hypot((b.x0 + b.x1) / 2 - house.x, (b.z0 + b.z1) / 2 - house.z) <= 40);
+  if (w.length < 4) return null;
+  const c = { x: w.reduce((a, b) => a + (b.x0 + b.x1) / 2, 0) / w.length, z: w.reduce((a, b) => a + (b.z0 + b.z1) / 2, 0) / w.length };
+  let R = 0, gate = Infinity;
+  for (const b of w) {
+    const cx = (b.x0 + b.x1) / 2 - c.x, cz = (b.z0 + b.z1) / 2 - c.z, d = Math.hypot(cx, cz);
+    R = Math.max(R, d);
     const along = cx * road.x + cz * road.z, lat = Math.abs(-cx * road.z + cz * road.x);
     if (along > 1 && lat < Math.max(3, d * 0.35)) gate = Math.min(gate, along);
   }
-  if (n < 4) return null;
-  R = Math.max(5, Math.min(24, R));
-  return { R, gate: Number.isFinite(gate) ? Math.min(gate, R * 1.05) : R * 0.9 };
+  R = Math.max(5, Math.min(30, R));
+  return { c, R, gate: Number.isFinite(gate) ? Math.min(gate, R * 1.05) : R * 0.9 };
 }
 const SWING = [0, 0.45, -0.45, 0.95, -0.95, 1.6, -1.6, 2.3, -2.3, Math.PI];
 const rotate = (o: { x: number; z: number }, a: number, k: number): { x: number; z: number } => ({ x: (o.x * Math.cos(a) - o.z * Math.sin(a)) * k, z: (o.x * Math.sin(a) + o.z * Math.cos(a)) * k });

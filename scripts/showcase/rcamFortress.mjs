@@ -86,8 +86,7 @@ async function frames(page) {
   await set({ hour: 22, bp: false, weak: false, sight: 'off', ug: false });
   await orbit(46, 0.6, 0.9, cx, cz, 0.5); await shot('01-night-plain-aerial');
   const fl = L.towers.find(t => t.kind === 'watchtower_flood'); console.error('flood tower', JSON.stringify(fl));
-  if (fl) { await orbit(9, 0.3, 0.9, fl.x, fl.z, 0.9); await shot('02-floodlight-tower-night'); await orbit(6, 0.12, 0.9 + 2.4, fl.x, fl.z, 1.1); await shot('02b-floodlight-tower-night-low'); for (const [k, yaw] of [[1, 0], [2, 1.57], [3, 3.14], [4, 4.7]]) { await orbit(3.4, 0.08, yaw, fl.x, fl.z, 1.5); await shot(`02d-floodlight-cab-night-${k}`); }
-  await set({ hour: 11 }); await shot('02c-floodlight-tower-day'); await set({ hour: 22 }); }
+  if (fl) { await orbit(9, 0.3, 0.9, fl.x, fl.z, 0.9); await shot('02-floodlight-tower-night'); await orbit(6, 0.12, 0.9 + 2.4, fl.x, fl.z, 1.1); await shot('02b-floodlight-tower-night-low'); await set({ hour: 11 }); await shot('02c-floodlight-tower-day'); await set({ hour: 22 }); }
   const sightN = async (mode, pt) => { await page.evaluate(([mode, pt]) => { const cb = window.__cb; cb.store.getState().setSightMode(mode); if (pt) { cb.sight.set('viewshed', { x: pt[0], z: pt[1], eye: 1.7 }); cb.store.getState().setSightPicked(true); } for (let i = 0; i < 4; i++) cb.sight.update(6 + i); }, [mode, pt]); await page.waitForTimeout(1500); for (let i = 0; i < 400; i++) { const rdy = await page.evaluate(() => { window.__cb.sight.update(40); return window.__cb.sight.ready; }); if (rdy) break; } await page.evaluate(() => window.__cb.qa.renderNow()); };
   await set({ hour: 11 });
   await orbit(46, 0.75, 0.9, cx, cz, 0.5);
@@ -189,32 +188,59 @@ try {
     if (garage) { const sp = near('watchtower_flood', garage.x - 4, garage.z + 4, [0], 10); ok('Floodlight tower at the gate', !!sp, sp ? undefined : 'no spot'); }
     if (hatch) for (const [k, label] of [['bunker_comms', 'Control room and armory'], ['bunker_dorm', 'Bunkroom'], ['bunker_stores', 'Storeroom']]) { const sp = near(k, hatch.x, hatch.z, [0, 1, 2, 3], 6); ok(label, !!sp, sp ? undefined : 'no spot'); }
     finish();
-    // a moat: an arc round the gate side of the outer wall (ends run into the wall), the access road crossing it once, on a covered bridge (the fence tool, like a player draws it)
+    // a moat: a closed ring round the outer wall (water never touches the wall), swinging out to clear the motor court at the gate; the drive crosses it once, at a
+    // gate of the moat's own with a covered bridge on the drive's axis. Checked with the clip audit (game/audit/worldAudit.ts waterClips) before the frames.
     if (garage && ring) {
-      const draw = (kind, pts) => { try { return draw0(kind, pts); } catch (e) { return 'ERR ' + e.stack.split('\n').slice(0, 4).join(' | '); } };
-      const draw0 = (kind, pts) => { const n = gs().perimeter.length; fence.setKind(kind); for (const p of pts) fence.addPoint(p[0], p[1]); fence.finish(); fence.setKind(null); return gs().perimeter.length > n ? gs().perimeter.at(-1).id : (G.getState().toolProblem ?? 'nothing laid'); };
       const isId = v => /^[a-z]+\d+$/.test(v);
       const drive = cb.world.access.drive, G0 = [garage.x, garage.z];
       const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-      const nearOnRing = pt => { let best = null; const P = ring.pts; for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], vx = b[0] - a[0], vz = b[1] - a[1], l2 = vx * vx + vz * vz || 1; const t = Math.max(0, Math.min(1, ((pt[0] - a[0]) * vx + (pt[1] - a[1]) * vz) / l2)); const q = [a[0] + vx * t, a[1] + vz * t], d = dist(q, pt); if (!best || d < best.d) best = { q, d }; } return best; };
+      const chaikinClosed = (pts, n) => { for (let k = 0; k < n; k++) { const o = []; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; o.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); } pts = o; } return pts; };
+      const closedPts = ring.pts.slice(0, dist(ring.pts[0], ring.pts.at(-1)) < 1e-6 ? -1 : undefined);
+      // the wall's convex hull pushed out by Db with round corners: always at least Db off the wall, no dents to fold into; at the gate the line swings out by (Dg - Db) to clear the motor court
+      const hull = (() => { const P = closedPts.map(p => [p[0], p[1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); const lo = [], up = []; for (const p of P) { while (lo.length >= 2 && cr(lo.at(-2), lo.at(-1), p) <= 0) lo.pop(); lo.push(p); } for (const p of [...P].reverse()) { while (up.length >= 2 && cr(up.at(-2), up.at(-1), p) <= 0) up.pop(); up.push(p); } return [...lo.slice(0, -1), ...up.slice(0, -1)]; })();   // counter-clockwise
+      const roundHull = Db => { const out2 = [], m = hull.length; for (let i = 0; i < m; i++) { const v = hull[i], a = hull[(i + m - 1) % m], b = hull[(i + 1) % m]; const ang = (p, q) => Math.atan2(-(q[0] - p[0]), q[1] - p[1]); /* outward normal of a ccw edge p->q is (dz, -dx) */ const n1 = Math.atan2(-(v[0] - a[0]), v[1] - a[1]) , n2 = Math.atan2(-(b[0] - v[0]), b[1] - v[1]); let a1 = n1, a2 = n2; while (a2 < a1) a2 += Math.PI * 2; for (let t = a1; t <= a2 + 1e-9; t += Math.PI / 12) out2.push([v[0] + Math.cos(t) * Db, v[1] + Math.sin(t) * Db]); } return out2; };
+      const R0 = [], n0 = 0;
+      const ccx = closedPts.reduce((a, p) => a + p[0], 0) / closedPts.length, ccz = closedPts.reduce((a, p) => a + p[1], 0) / closedPts.length;
+      const lineFor = (Db, Dg, W) => {
+        const RP = roundHull(Db), n = RP.length;
+        const cum = [0]; for (let i = 1; i <= n; i++) cum.push(cum[i - 1] + dist(RP[i - 1], RP[i % n])); const total = cum[n];
+        let gi = 0; RP.forEach((p, i) => { if (dist(p, G0) < dist(RP[gi], G0)) gi = i; });
+        const normalAt = i => { const a = RP[(i + n - 1) % n], b = RP[(i + 1) % n]; let tx = b[0] - a[0], tz = b[1] - a[1]; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l; const nm = [tz, -tx]; return nm[0] * (RP[i][0] - ccx) + nm[1] * (RP[i][1] - ccz) >= 0 ? nm : [-nm[0], -nm[1]]; };
+        return RP.map((p, i) => { const d0 = Math.abs(cum[i] - cum[gi]), s = Math.min(d0, total - d0), u = Math.max(0, 1 - s / W), bump = u * u * (3 - 2 * u), nm = normalAt(i); return [p[0] + nm[0] * (Dg - Db) * bump, p[1] + nm[1] * (Dg - Db) * bump]; });
+      };
+      const lineOk = line => { // every vertex a plausible distance from the (unsmoothed) wall, never across it
+        const P = closedPts; let worst = 1e9; for (const q of line) { let d = 1e9; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], vx = b[0] - a[0], vz = b[1] - a[1], l2 = vx * vx + vz * vz || 1, t = Math.max(0, Math.min(1, ((q[0] - a[0]) * vx + (q[1] - a[1]) * vz) / l2)); d = Math.min(d, Math.hypot(q[0] - a[0] - vx * t, q[1] - a[1] - vz * t)); } worst = Math.min(worst, d); } return worst; };
+      const W_AUD = await import('/src/game/audit/worldAudit.ts');
       let done = false;
-      for (const R of [8, 9, 10, 7, 11]) {
-        // where the drive is R from the gate: the road's own crossing, and its direction there (away from the gate)
-        let k = -1, bd = 1e9; for (let i = 1; i < drive.length - 1; i++) { const d = Math.abs(dist(drive[i], G0) - R); if (d < bd) { bd = d; k = i; } }
-        if (k < 0) break;
-        const c = drive[k]; let tx = drive[k + 1][0] - drive[k - 1][0], tz = drive[k + 1][1] - drive[k - 1][1]; if (dist(drive[k + 1], G0) < dist(drive[k - 1], G0)) { tx = -tx; tz = -tz; } const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
-        const r = dist(c, G0), phi = Math.atan2(c[1] - G0[1], c[0] - G0[0]), pts = [];
-        for (let a = -80; a <= 80; a += 10) { const th = phi + a * Math.PI / 180; pts.push([G0[0] + Math.cos(th) * r, G0[1] + Math.sin(th) * r]); }
-        const e0 = nearOnRing(pts[0]), e1 = nearOnRing(pts.at(-1));
-        out.push({ step: `moat try R=${R}`, ok: true, note: JSON.stringify({ c, t: [tx, tz], r, endGap: [e0?.d, e1?.d] }) });
-        const mid = draw('moat', [e0.q, ...pts, e1.q]);
-        if (!isId(mid)) { out.push({ step: `Moat arc R=${R}`, ok: false, note: String(mid) }); continue; }
-        ok(`Moat: arc ${r.toFixed(1)} units round the gate, ends in the outer wall`, true);
-        const br = draw('covered_bridge', [[c[0] - tx * 2.4, c[1] - tz * 2.4], [c[0] + tx * 2.4, c[1] + tz * 2.4]]);
-        ok('Covered bridge over the moat on the road', isId(br), String(br));
-        // does the drive cross the arc anywhere but the bridge? (points of the drive within 0.5 of the arc, away from c)
-        const near = drive.filter(p => Math.abs(dist(p, G0) - r) < 0.7 && dist(p, c) > 3.5).length;
-        out.push({ step: 'road points on the moat line away from the bridge', ok: near === 0, note: String(near) });
+      // the corner towers stand outside the wall: the water keeps clear of them (their footprint plus 1.3 and half the moat's width)
+      const wallDist = q => { let d = 1e9; const P = closedPts; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], vx = b[0] - a[0], vz = b[1] - a[1], l2 = vx * vx + vz * vz || 1, t = Math.max(0, Math.min(1, ((q[0] - a[0]) * vx + (q[1] - a[1]) * vz) / l2)); d = Math.min(d, Math.hypot(q[0] - a[0] - vx * t, q[1] - a[1] - vz * t)); } return d; };
+      const towerOut = Math.max(0, ...gs().structures.filter(t => /^watchtower|^tower|^rise_/.test(t.kind)).map(t => wallDist([t.x, t.z])));
+      const Dt = Math.max(3.6, towerOut + 2.6);
+      out.push({ step: 'tower reach outside the wall', ok: true, note: String(towerOut.toFixed(2)) });
+      for (const [Db, Dg, W] of [[Dt, Dt + 4.2, 7], [Dt + 0.6, Dt + 4.8, 8], [Dt + 1.2, Dt + 5.4, 8]]) {
+        const base = lineFor(Db, Dg, W), minD = lineOk(base);
+        // the drive's crossing of the ring line, and where along the line it falls
+        let cross = null; const line = [...base, base[0]];
+        let arc = 0;
+        for (let j = 1; j < line.length && !cross; j++) { const c2 = line[j - 1], d2 = line[j], seg = dist(c2, d2); for (let i = 1; i < drive.length && !cross; i++) { const a = drive[i - 1], b = drive[i]; const r1x = b[0] - a[0], r1z = b[1] - a[1], r2x = d2[0] - c2[0], r2z = d2[1] - c2[1], den = r1x * r2z - r1z * r2x; if (Math.abs(den) < 1e-9) continue; const t = ((c2[0] - a[0]) * r2z - (c2[1] - a[1]) * r2x) / den, u = ((c2[0] - a[0]) * r1z - (c2[1] - a[1]) * r1x) / den; if (t > 0.02 && t < 0.98 && u > 0.02 && u < 0.98) { const l = Math.hypot(r1x, r1z) || 1; cross = { c: [a[0] + r1x * t, a[1] + r1z * t], t: [r1x / l, r1z / l], at: arc + seg * u }; } } arc += seg; }
+        if (cross) { // the drive's axis over the crossing: the chord from 3 units before to 3 units after, along the drive (it bends here)
+          const along = (pt, back) => { let acc = 0; const k0 = drive.findIndex((q, i) => i > 0 && (() => { const a = drive[i - 1], b = q, v = [b[0] - a[0], b[1] - a[1]], w = [pt[0] - a[0], pt[1] - a[1]], l2 = v[0] * v[0] + v[1] * v[1] || 1, t = (w[0] * v[0] + w[1] * v[1]) / l2; return t >= 0 && t <= 1 && Math.hypot(w[0] - v[0] * t, w[1] - v[1] * t) < 0.05; })()); if (k0 < 1) return pt; let cur = pt, i = k0; let rem = 3; const dir = back ? -1 : 1; let from = pt; let idx = back ? k0 - 1 : k0; while (rem > 0 && idx >= 0 && idx < drive.length) { const to = drive[idx], d = dist(from, to); if (d >= rem) { return [from[0] + (to[0] - from[0]) * rem / d, from[1] + (to[1] - from[1]) * rem / d]; } rem -= d; from = to; idx += dir; } return from; };
+          const p0 = along(cross.c, true), p1 = along(cross.c, false); let ax = p1[0] - p0[0], az = p1[1] - p0[1]; const al = Math.hypot(ax, az) || 1; cross.t = [ax / al, az / al];
+        }
+        out.push({ step: `moat try ring ${Db}/${Dg}/${W}`, ok: !!cross && minD > Db - 1.2, note: JSON.stringify({ minWallDist: +minD.toFixed(2), pts: line.length, cross }) });
+        if (!cross || minD < Db - 1.2) continue;
+        const before = gs().perimeter.length;
+        G.getState().planRun('moat', line, [{ at: cross.at, w: 3.0 }]);
+        const id = gs().perimeter.length > before ? gs().perimeter.at(-1).id : null;
+        if (!id) { out.push({ step: `Moat ring ${Db}/${Dg}`, ok: false, note: String(G.getState().toolProblem ?? 'planRun laid nothing') }); continue; }
+        ok(`Moat: closed ring ${Db} units off the wall, ${Dg} at the gate`, true);
+        const L2 = 3.0;
+        const bridgeId = (() => { const n = gs().perimeter.length; fence.setKind('covered_bridge'); fence.addPoint(cross.c[0] - cross.t[0] * L2, cross.c[1] - cross.t[1] * L2); fence.addPoint(cross.c[0] + cross.t[0] * L2, cross.c[1] + cross.t[1] * L2); fence.finish(); fence.setKind(null); return gs().perimeter.length > n ? gs().perimeter.at(-1).id : (G.getState().toolProblem ?? 'nothing laid'); })();
+        ok('Covered bridge over the moat, on the drive\'s axis', isId(String(bridgeId)), String(bridgeId));
+        finish();
+        cb.world.syncPerimeter(gs().perimeter, gs().clock.t);
+        const clips = W_AUD.waterClips(cb.world, gs());
+        out.push({ step: 'waterClips audit on the showcase world', ok: clips.length === 0, note: JSON.stringify(clips) });
         done = true; break;
       }
       if (!done) ok('Moat', false, 'every try refused');
