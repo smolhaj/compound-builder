@@ -218,7 +218,7 @@ export class RaidDamageRenderer {
   private _liveKey = '';
   private _items: readonly RaidDamage[] | undefined;
   private _glass: readonly GlassHome[] = [];
-  private readonly _mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0.05, emissive: 0x16110d })   // (a faint charcoal glow of its own: at night the moon left every stub a flat black cut-out);
+  private readonly _mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0.05, emissive: 0x2a2119 })   // (a faint charcoal glow of its own: at night the moon left every stub a flat black cut-out);
   private readonly _scene: THREE.Scene;
   private readonly _ground: Ground;
   private readonly _heading: (d: RaidDamage) => number;

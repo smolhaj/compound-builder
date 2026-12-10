@@ -181,6 +181,11 @@ export const ColorGradingShader: {
       if (uNight > 0.001) {
         float lum = luma(color);
         float scot = uNight * (1.0 - smoothstep(0.03, 0.40, lum));
+        // (lit windows, lamps and fires are warm and saturated: the rods' blue shift leaves them their colour, or a lit pane read as a cold white square)
+        float warmth = smoothstep(0.04, 0.32, (color.r - color.b) / max(lum, 0.02));
+        warmth *= smoothstep(0.02, 0.14, (color.r - color.g) / max(lum, 0.02));   // (orange, not yellow-green foliage)
+        warmth *= smoothstep(0.25, 0.7, lum);   // (only what actually glows: a red-painted wall in moonlight stays a dark, cool red)
+        scot *= 1.0 - 0.9 * warmth;
         // (the deep shift keeps the old shift's brightness: a bluer tone that also got darker only made the frame murkier)
         vec3 blueShift = vec3(lum) * mix(vec3(0.62, 0.84, 1.45), vec3(0.40, 0.80, 2.55), uDeep);
         color = mix(color, blueShift, scot * (0.55 + 0.4 * uDeep));

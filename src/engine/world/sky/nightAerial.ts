@@ -12,10 +12,10 @@ export const LIFT_FULL = 40;
 
 /**
  * The lift an eye-level night frame keeps (0 below LIFT_START used to mean none): away from lamps and windows the ground and the trees were
- * a flat black. A fifth of the full lift (hemi x1.7, fill x2.4, a faint cool floor in the grade) lets the ground and the tree line read as
+ * a flat black. About a quarter of the full lift (hemi x1.7, fill x2.4, a faint cool floor in the grade) lets the ground and the tree line read as
  * moonlit shapes while lamps and windows still carry the night. Daylight is unaffected (the lift is scaled by the night weight).
  */
-export const NIGHT_EYE_LIFT = 0.2;
+export const NIGHT_EYE_LIFT = 0.25;
 
 /** Smoothstep 0-1 of camera height between LIFT_START and LIFT_FULL. */
 export function heightLift(h: number): number {
@@ -52,9 +52,9 @@ export function nightAerialGains(lift: number, dark: number, gain = 1): NightAer
   const k = Math.max(0, lift) * dark * gain;
   return {
     k,
-    hemi: 1 + 3.6 * k, fill: 1 + 7 * k, sun: 1 + 1.5 * k, env: 0.4 * k,
+    hemi: 1 + 3.6 * k, fill: 1 + 7 * k, sun: 1 + 3.2 * k, env: 0.4 * k,
     // a moonlit blue floor: the ground reads as silhouettes against cool shadow, never as pure black
-    floor: [0.0018 * k, 0.0046 * k, 0.0130 * k],
+    floor: [0.0024 * k, 0.0056 * k, 0.0150 * k],
     // roofs face the sky: a faint cool moonlit sheen (flat emissive; their lit texture still shows through) so the buildings read from above (windows and lamps still do the eye-level work)
     roof: [0.05 * k, 0.075 * k, 0.13 * k],
     deep: Math.min(1, 3 * k),

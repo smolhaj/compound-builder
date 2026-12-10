@@ -133,14 +133,14 @@ export class FirePit {
     add(new THREE.CircleGeometry(FIRE_PIT_R - 0.012, 14).rotateX(-Math.PI / 2).translate(0, 0.004, 0), ashMat(), false, 'firepit_ash');
     add(new THREE.CircleGeometry(0.035, 10).rotateX(-Math.PI / 2).translate(0, 0.007, 0), coalMat(), false, 'firepit_coals');
     { // a warm pool of firelight on the ground round the ring (additive, only by night, scaled with the fire)
-      const pool = new THREE.Mesh(new THREE.CircleGeometry(0.34, 20).rotateX(-Math.PI / 2).translate(0, 0.009, 0), new THREE.MeshBasicMaterial({ map: glowTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, fog: false }));
+      const pool = new THREE.Mesh(new THREE.CircleGeometry(0.55, 24).rotateX(-Math.PI / 2).translate(0, 0.009, 0), new THREE.MeshBasicMaterial({ map: glowTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, fog: false }));
       pool.name = 'firepit_pool'; pool.userData.noSSAO = true; pool.renderOrder = 2; pool.visible = false;
       this.group.add(pool); this._pool = pool;
     }
     this._flames = add(merged(flame, true), flameMat(), false, 'firepit_flame')!;
     this._flames.userData.noSSAO = true;
     // a warm, low light: reaches ≈ 8 m, falls off fast; never casts shadows
-    this._light = new THREE.PointLight(0xff8a3a, 0, 2.0, 2);
+    this._light = new THREE.PointLight(0xff8a3a, 0, 3.2, 2);
     this._light.position.set(0, 0.1, 0);
     this._light.castShadow = false;
     this.group.add(this._light);
@@ -179,7 +179,7 @@ export class FirePit {
     this._flames.scale.set(1, 0.85 + 0.3 * f * k, 1);
     coalMat().color.setRGB(1.4 * (0.25 + 0.75 * k) * (0.9 + 0.1 * f), 0.35 * k, 0.06 * k);
     const night = 1 - daylight;
-    this._light.intensity = this._q === 'low' ? 0 : k * (0.3 + 2.0 * night) * (0.8 + 0.35 * f);
+    this._light.intensity = this._q === 'low' ? 0 : k * (0.3 + 2.6 * night) * (0.8 + 0.35 * f);
     this._smoke.update(time, k * 0.7, windX, windZ, daylight, viewportH);
   }
 
