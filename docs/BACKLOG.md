@@ -5,6 +5,9 @@
 Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 
 ## Visuals and graphics
+- [M] Lodge basement stairs rise into the main floor, which has no hatch cut over them (housingStyleBuildings.ts furnishLodge, B stairs up to the master bath; found by the clip audit, the stairs now carry no handrail and stop 0.15 m under the floor): cut a floor hole over the stair and move it out of the bath
+- [S] Clip audit sees an item's bounding box, not its true shape: tilted parts (stair stringers, rails, a turned armchair) are checked by their axis-aligned box in the part's frame, so very close layouts can be flagged or passed wrongly; split such parts into smaller boxes if a false report appears (buildkit/interior.ts piece())
+- [M] Clip audit covers `piece()` and `wallRun()` only: furniture added with raw `parts.add` boxes (shelves, rails, vigas, floor patches) and the dome, tower and fortification builders' own geometry are not recorded; record those too (buildkit/shell.ts Parts.add, domeBuildings.ts)
 - [S] Perimeter runs under construction have no site dressing (no crew, no material stack); the stone wall at 55 percent still reads as a whole length with a ragged top rather than a partly raised wall (perimeterGeometry progress; seen in stageShots wall frames)
 - [S] Site workers are static boxy figures (no hammer swing or walking between the stack and the wall); the ladder is thin from eye level (siteDress.ts; seen in stageShots cabin frames)
 - [S] Roof-frame stage: a dark ridge board sticks out past the gable above the rafters (shell.ts roof layer partial draw; seen in cabin-5-roof-frame frame)

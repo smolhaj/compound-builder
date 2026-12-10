@@ -233,6 +233,113 @@ export function treesOnBuildings(world: HomesteadWorld, pad = 0.55): Array<{ wha
   return out;
 }
 
+/** Kinds a wall is meant to run into or through: gates, gate houses and towers sit on the wall line; domes and bunkers are not walled round. */
+const ON_THE_LINE = /^(gate|motor_court|vehicle_yard|watchtower|rise_|tower|bunker|dome|tunnel|well|reservoir|boat_dock|marina|pond|field|garden|orchard)/;
+/** The kind of the building whose footprint (porch not counted) holds (x, z), unless it is one a wall runs into on purpose; null when none. */
+function solidAt(world: HomesteadWorld, x: number, z: number): string | null {
+  const w = world as unknown as { _built: Map<string, { placed: { kind: string; x: number; z: number; rot: number }; cover?: boolean }> };
+  for (const b of w._built.values()) {
+    const k = b.placed.kind;
+    if (b.cover || ON_THE_LINE.test(k) || !KIT[k]) continue;
+    const fp = footprint(KIT[k], b.placed.x, b.placed.z, b.placed.rot, false);
+    if (x > fp.x0 && x < fp.x1 && z > fp.z0 && z < fp.z1) return k;
+  }
+  return null;
+}
+
+/**
+ * Fences and walls through buildings (clip audit): every barrier run (wall, fence, hedge) with a sampled point (every 0.25 u) inside a building's
+ * footprint (porch not counted, domes included), except a run hosted by that building or a gate leaf. Moats and bridges are not solids.
+ */
+export function wallsThroughBuildings(world: HomesteadWorld, g: GameState): Array<{ what: string; detail: string }> {
+  const out: Array<{ what: string; detail: string }> = [];
+  for (const r of g.perimeter) {
+    if (!isBarrierKind(r.kind) || r.hostId) continue;
+    let hit = false;
+    for (let i = 0; i + 1 < r.pts.length && !hit; i++) {
+      const a = r.pts[i], b = r.pts[i + 1], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.25));
+      for (let k = 0; k <= n; k++) {
+        const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n;
+        const hitKind = solidAt(world, x, z);
+        if (hitKind) { out.push({ what: `${r.kind} through a ${hitKind}`, detail: `${r.id} at ${x.toFixed(1)},${z.toFixed(1)}` }); hit = true; break; }
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Camp and yard props in buildings (clip audit): the world-space vertices of the camp group (tents, fire pits, stock piles) and the yard group (fleet,
+ * vehicles) that lie inside a building footprint, a hand's breadth in from its edge (so a prop standing against a wall is not counted), one report per group
+ * child with the number of such vertices.
+ */
+export function propsInBuildings(world: HomesteadWorld, inset = 0.03): Array<{ what: string; detail: string }> {
+  const out: Array<{ what: string; detail: string }> = [];
+  const w = world as unknown as { _campGroup: THREE.Group; _yard: { group: THREE.Group } };
+  for (const root of [w._campGroup, w._yard.group]) {
+    for (const child of root.children) {
+      if (!child.visible) continue;
+      let bad = 0, total = 0, at = '';
+      worldVerts(child, (x, y, z) => { total++; if (y > 0.02 && world.onBuilding(x, z, -inset, false, true)) { bad++; if (!at) at = `${x.toFixed(2)},${z.toFixed(2)}`; } });
+      if (bad > 0) out.push({ what: 'prop inside a building', detail: `${root.name || 'group'}/${child.name || child.type}: ${bad} of ${total} vertices, first at ${at}` });
+    }
+  }
+  return out;
+}
+
+/**
+ * Water against the works of people (clip audit): a moat's center line within its bed and a road's half width of the drive or the county road, within 0.4 u of a
+ * building's footprint or of another barrier run, except where a gate of the moat's own (a bridge or ford, `run.gates`) carries the crossing; a moat that ends
+ * in open ground (an end with no other moat end, no creek, no building and no edge of the map within 1.2 u: a hard cut); and a creek or lake cell inside a
+ * building's footprint. Moats are the only drawn water; the creek and lake are the parcel's.
+ */
+export function waterClips(world: HomesteadWorld, g: GameState): Array<{ what: string; detail: string }> {
+  const out: Array<{ what: string; detail: string }> = [];
+  const county: Array<[number, number]> = [];
+  for (let z = -40; z <= PARCEL_SIZE_FOR_AUDIT + 40; z += 0.5) county.push([world.county.x(z), z]);
+  const drive = world.access.drive;
+  const moats = g.perimeter.filter(r => r.kind === 'moat' && r.pts.length > 1);
+  const ends: Array<[number, number, string]> = [];
+  for (const r of moats) {
+    let arc = 0;
+    const bad = new Set<string>();
+    const gates = r.gates ?? [];
+    for (let i = 0; i + 1 < r.pts.length; i++) {
+      const a = r.pts[i], b = r.pts[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(len / 0.25));
+      for (let k = 0; k <= n; k++) {
+        const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n, at = arc + len * k / n;
+        if (gates.some(q => Math.abs(at - q.at) < q.w / 2 + 0.6)) continue;
+        if (distToLine(drive, x, z) < 0.2 + 0.375) bad.add(`drive near ${x.toFixed(1)},${z.toFixed(1)}`);
+        if (distToLine(county, x, z) < 0.2 + ROAD_W / 2) bad.add(`county road near ${x.toFixed(1)},${z.toFixed(1)}`);
+        const hit = solidAt(world, x, z) ?? (world.onBuilding(x, z, 0.4, false) ? 'building' : null);
+        if (hit) bad.add(`${hit} near ${x.toFixed(1)},${z.toFixed(1)}`);
+      }
+      arc += len;
+    }
+    for (const w of bad) out.push({ what: 'moat on a road or a building', detail: `${r.id}: ${w}` });
+    for (const e of [r.pts[0], r.pts[r.pts.length - 1]]) ends.push([e[0], e[1], r.id]);
+  }
+  if (moats.length) {
+    const size = PARCEL_SIZE_FOR_AUDIT;
+    for (const [x, z, id] of ends) {
+      const own = moats.find(r => r.id === id)!;
+      const closed = Math.hypot(own.pts[0][0] - own.pts[own.pts.length - 1][0], own.pts[0][1] - own.pts[own.pts.length - 1][1]) < 0.5;
+      const meets = ends.some(([ox, oz, oid]) => (oid !== id || false) && Math.hypot(ox - x, oz - z) < 1.2) || world.parcel.isCreek(x, z) || world.onBuilding(x, z, 1.2, false, true) || x < 1.2 || z < 1.2 || x > size - 1.2 || z > size - 1.2;
+      if (!closed && !meets) out.push({ what: 'moat ends in open ground', detail: `${id} at ${x.toFixed(1)},${z.toFixed(1)}` });
+    }
+  }
+  const w = world as unknown as { _built: Map<string, { placed: { kind: string; x: number; z: number; rot: number }; cover?: boolean }> };
+  for (const b of w._built.values()) {
+    const k = b.placed.kind;
+    if (b.cover || !KIT[k] || /^(boat_dock|marina|pond|well|reservoir|micro_hydro|aquaponics|bridge)/.test(k)) continue;
+    const fp = footprint(KIT[k], b.placed.x, b.placed.z, b.placed.rot, false);
+    let wet = 0, tot = 0;
+    for (let x = fp.x0 + 0.1; x < fp.x1; x += 0.25) for (let z = fp.z0 + 0.1; z < fp.z1; z += 0.25) { tot++; if (world.parcel.isCreek(x, z)) wet++; }
+    if (tot && wet / tot > 0.15) out.push({ what: 'building in the creek or lake', detail: `${k} ${b.placed.x.toFixed(1)},${b.placed.z.toFixed(1)}: ${wet} of ${tot} cells wet` });
+  }
+  return out;
+}
+
 /**
  * Crowns over roofs: near trees whose crown centre lies within `frac` of its radius of a building footprint (porch included), so more than a
  * third of a crown hangs over the roof or the porch. Trees stand off buildings by trunk clearance only (0.6 u); the big crowns reach 1 to 1.5 u.

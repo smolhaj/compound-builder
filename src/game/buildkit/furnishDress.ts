@@ -133,6 +133,19 @@ export function doorZones(c: Pick<FurnishCtx, 'spec' | 'left' | 'right' | 'front
   return out;
 }
 
+/** The floor a door needs to swing and a person to step through (0.7 m deep in front of the leaf, as wide as it): nothing solid stands here. Tighter than `doorZones` (which also leaves room for a set's block). */
+export function doorClearance(c: Pick<FurnishCtx, 'spec' | 'left' | 'right' | 'front' | 'back'>): Collider[] {
+  const { spec: s, left, right, front, back } = c, out: Collider[] = [];
+  const D = 0.12;
+  const wid = (o: WallOpening): number => o.w ?? (o.kind === 'bay' ? 0.5 : 0.16);
+  const pass = (o: WallOpening) => o.kind === 'door';
+  for (const o of (s.front ?? []).filter(pass)) out.push({ x0: o.at - wid(o) / 2, x1: o.at + wid(o) / 2, z0: front - D, z1: front });
+  for (const o of (s.back ?? []).filter(pass)) out.push({ x0: o.at - wid(o) / 2, x1: o.at + wid(o) / 2, z0: back, z1: back + D });
+  for (const o of (s.left ?? []).filter(pass)) out.push({ x0: left, x1: left + D, z0: o.at - wid(o) / 2, z1: o.at + wid(o) / 2 });
+  for (const o of (s.right ?? []).filter(pass)) out.push({ x0: right - D, x1: right, z0: o.at - wid(o) / 2, z1: o.at + wid(o) / 2 });
+  return out;
+}
+
 export interface Placement { set: FurnishSet; wall: Wall; along: number }
 
 /** Find a free stretch of wall for a block `w` × `d` (world units). */

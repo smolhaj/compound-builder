@@ -283,8 +283,8 @@ function batteryOutside(p: Parts): void {
 
 function generatorShed(_def: KitPieceDef, seed = 1): THREE.Group {
   return shed({ W: 0.42, D: 0.38, outer: 'metal_siding', front: [{ kind: 'bay', at: 0, w: 0.3, h: 0.34 }] }, c => {
-    c.I({ x: -0.05, z: -0.04 }, a => Furniture.generator(a));
-    c.I({ x: 0.05, z: c.back + 0.06 }, a => Equipment.fuelDrums(a));
+    c.I({ x: -0.07, z: 0.01 }, a => Furniture.generator(a));
+    c.I({ x: -0.03, z: c.back + 0.06 }, a => Equipment.fuelDrums(a));
     c.I({ x: c.right - 0.002, z: -0.05, rot: -Math.PI / 2 }, a => Equipment.inverterWall(a), false);
     c.C({ x: c.left + 0.002, z: 0.1, y: c.y0 + 0.5 * M, rot: Math.PI / 2 }, a => Equipment.extinguisher(a), 1);
     c.C({ x: c.left + 0.002, z: -0.08, y: c.y0 + 1.6 * M, rot: Math.PI / 2 }, a => Equipment.sign(a), 1);
