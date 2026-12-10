@@ -77,6 +77,8 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [M] Collision sweep: the audit harness has no livestock or wildlife (no stock), so animals against camp props, props and fences are checked by frames only; build a stocked harness world and add the animal checks to `collideAudit.ts`
 - [S] Collision sweep: trails drawn as a faint desire line are allowed up to the sim's 0.85 grade with no stair; a visible desire line on a 40 degree face may want a switchback or a hidden state (`pathsTooSteep` in collideAudit.ts)
 
+- [S] Collision sweep: roadBed.test.ts fails only under AUDIT_FULL on appalachia#0 seed 11 (county road grade 0.38 at z -39.8, limit 0.27; outside the parcel, not touched by the collide-1 change); regrade the county road approach there
+
 ## UI and UX
 - [M] Furnishing sets are packed automatically; there is no click-to-place furniture editor, and no sets for outbuildings (workshop bench, barn stalls) yet (sim/furnishSets.ts, buildkit/furnishDress.ts)
 - [M] Charter step 3 at 1280x800 and 1512x860: 'How it plays' (Surprise, Scenario, Free build) sits under the fold behind the 'Scroll for more' fade; the money box fills the screen. Collapse the money sources or move the mode choice up
