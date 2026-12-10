@@ -24,6 +24,8 @@ import type { Finish } from '../../sim/finishes';
 import { WALL_MAT, ROOF_MAT } from './finishMaterials';
 import type { FurnishSet } from '../../sim/furnishSetDefs';
 import { doorClearance, dressSets } from './furnishDress';
+import type { KitLook } from './variants';
+import { addCupola, addDoorHood, addDormers, addEaveStyle, addGableVent, buildChimney, muntinBars, pipeCapGeo, porchPost, windowLook } from './variantGeo';
 import { CLIP } from './clip';
 import { compactGeometry, sameGeometry } from '../../engine/world/geometry/compactGeometry';
 
@@ -124,6 +126,8 @@ export interface BuildOpts {
   home?: boolean;
   /** The look of the walls and roof (sim/finishes.ts): the shell swaps its cladding and roof for the shared kit materials. */
   finish?: Finish;
+  /** The place's region (sim/regions): the kit variants' palettes follow it (buildkit/variants.ts). Absent: the Mountain West. */
+  region?: import('../../sim/regions').RegionId;
   /** Furnishing sets in this home (sim/furnishSets.ts): packed against free walls after the house's own furniture (buildkit/furnishDress.ts). */
   furnish?: readonly FurnishSet[];
   /** Age tier of the building (sim/buildingAge.ts): 1 lived-in (trim just beginning to sag), 2 worn (sagging fascia and porch beam, a few patched roof sheets). Absent: new. */
@@ -168,6 +172,10 @@ export class Parts {
   layer: BuildLayer = 'stakes';
   /** The age tier of the building being drawn (0 new, 1 lived-in, 2 worn): detailTrim sags its trim by it. */
   age: 0 | 1 | 2 = ACTIVE.age;
+  /** The kit variant of the building being drawn (variants.ts), or null. */
+  look: KitLook | null = ACTIVE.look;
+  /** Clear width beside the window being drawn (shutters fit only where there is room). */
+  winRoom = { l: 0, r: 0 };
   /** Shift applied to everything added (and to colliders): a shell set off-center in its footprint. */
   ox = 0; oz = 0;
   /** The shell's floor height and porch depth, and the z of its front wall (set by buildGabled): where a lit window's light falls. */
@@ -329,7 +337,10 @@ export function windowAt(parts: Parts, cx: number, cz: number, y: number, nx: nu
   // (the casings stand 0.001 off the reveal, not flush with it: flush faces of two meshes z-fight)
   parts.add(trim, bx(t, h, 0.016, -w / 2 - t / 2 - 0.001, y, c + out));
   parts.add(trim, bx(t, h, 0.016, w / 2 + t / 2 + 0.001, y, c + out));
-  if (w < 0.3) {
+  const look = parts.look;
+  if (look && w < 0.3) {
+    for (const g of muntinBars(bx, look, w, h, y, c, out)) parts.add(trim, g);
+  } else if (w < 0.3) {
     parts.add(trim, bx(0.006, h, 0.01, 0, y, c + out));
     parts.add(trim, bx(w, 0.006, 0.01, 0, y + h / 2, c + out));
   } else {
@@ -337,6 +348,7 @@ export function windowAt(parts: Parts, cx: number, cz: number, y: number, nx: nu
   }
   parts.add(trim, bx(w + 0.05, 0.012, 0.035, 0, y - t - 0.012, c + out + 0.01));
   windowDetail((_m, g) => parts.add(trim, g), bx, w, h, y, c, out, t);
+  if (look) windowLook((m, g) => parts.add(m, g), bx, trim, look, w, h, y, c, out, t, parts.winRoom);
 }
 
 /** Clearance kept between any opening and a roof rake, corner or another opening (world units ≈ 30 cm). */
@@ -567,7 +579,7 @@ export interface GabledResult {
 }
 
 /** The finish and sets of the building being built right now (set by buildLayers around the builder, so a builder needs no plumbing). */
-export const ACTIVE: { finish: Finish | null; furnish: readonly FurnishSet[] | null; age: 0 | 1 | 2 } = { finish: null, furnish: null, age: 0 };
+export const ACTIVE: { finish: Finish | null; furnish: readonly FurnishSet[] | null; age: 0 | 1 | 2; look: KitLook | null } = { finish: null, furnish: null, age: 0, look: null };
 
 /** A spec with a finish put on it: the cladding and the roof swapped, the corners to suit (log ends only on logs, none on stone and render). */
 export function applyFinish(s: GabledSpec, f: Finish | null): GabledSpec {
@@ -581,13 +593,25 @@ export function applyFinish(s: GabledSpec, f: Finish | null): GabledSpec {
   return o;
 }
 
+/** A spec with a kit variant put on it (variants.ts): pitch, overhangs, cladding, roof and trim, kept only if the shell still validates. */
+export function applyLook(s: GabledSpec, l: KitLook | null): GabledSpec {
+  if (!l) return s;
+  const o: GabledSpec = { ...s, rise: s.rise * l.pitch, eave: s.eave * l.eave, gableOver: s.gableOver * l.gableOver };
+  if (l.wall && ['timber_lap', 'lap_white', 'board_batten', 'vinyl'].includes(s.outer)) o.outer = l.wall;
+  if (l.roof && ['metal_roof', 'shingle'].includes(s.roof)) o.roof = l.roof;
+  if (s.trim === 'trim') o.trim = l.trim;
+  if (validateSpec(o).length > validateSpec(s).length) return { ...s, outer: o.outer, roof: o.roof, trim: o.trim };
+  return o;
+}
+
 /**
  * Build a gabled building from a spec, then furnish it. The group carries
  * userData.colliders (walls between doorways, partitions, furniture) and
  * userData.chimneyTop.
  */
 export function buildGabled(s0: GabledSpec, furnish?: (c: FurnishCtx) => void, parts = new Parts(), extras?: (p: Parts) => void): GabledResult {
-  const s = applyFinish(s0, ACTIVE.finish);
+  const look = ACTIVE.look;
+  const s = applyLook(applyFinish(s0, ACTIVE.finish), look);
   for (const p of validateSpec(s)) if (!SPEC_PROBLEMS.includes(p)) SPEC_PROBLEMS.push(p);
   if (AUDIT.on) AUDIT.shells.push({ spec: s, ox: parts.ox, oz: parts.oz });
   const { W, D } = s;
@@ -736,6 +760,7 @@ export function buildGabled(s0: GabledSpec, furnish?: (c: FurnishCtx) => void, p
   for (const z of s.tieBeams ?? []) parts.add('wood_dark', box(W - 2 * T, 0.03, 0.025, 0, yE - 0.03, z));
   const sf = { hw, hd, y0, yE, z0, z1, pz1, pitch, roofT, slopeLen };
   addRoofTrim(parts, s, sf);
+  if (look) { addDormers(parts, s, sf, look); if (look.cupola) addCupola(parts, s, sf); addEaveStyle(parts, s, sf, look); addGableVent(parts, s, sf, look); addDoorHood(parts, s, sf); }
 
   // ── Walls: outer cladding, inner lining, openings through both ──
   const asOpening = (o: WallOpening): Opening => {
@@ -796,6 +821,15 @@ export function buildGabled(s0: GabledSpec, furnish?: (c: FurnishCtx) => void, p
     const nx = side === 'left' ? -1 : side === 'right' ? 1 : 0, nz = side === 'front' ? 1 : side === 'back' ? -1 : 0;
     const fx = nx !== 0 ? nx * hw : o.at, fz = nz !== 0 ? nz * hd : o.at;
     if (o.kind === 'window') {
+      if (look) {
+        const half = nx !== 0 ? hd : hw, list2 = [...(list ?? [])].sort((a, b) => a.at - b.at), ix = list2.indexOf(o);
+        const ext = (q: WallOpening): [number, number] => { const p = asOpening(q); return [q.at - p.w / 2, q.at + p.w / 2]; };
+        const [a0, a1] = ext(o);
+        const lo = ix > 0 ? (a0 - ext(list2[ix - 1])[1]) / 2 : a0 + half - T - 0.012;
+        const hi = ix < list2.length - 1 ? (ext(list2[ix + 1])[0] - a1) / 2 : half - T - 0.012 - a1;
+        // (along a wall, `at` runs left to right seen from outside: the front and the right wall run the other way round in x / z)
+        parts.winRoom = { l: Math.max(0, lo - 0.02), r: Math.max(0, hi - 0.02) };
+      }
       windowAt(parts, fx, fz, y0 + (o.sill ?? WIN.sill), nx, nz, T, o.w ?? WIN.w, o.h ?? WIN.h, s.trim);
       if (s.curtains && (o.h ?? WIN.h) > 0.09) {
         // gathered panels each side and a rod, on the inside face (they come with the furniture)
@@ -819,7 +853,7 @@ export function buildGabled(s0: GabledSpec, furnish?: (c: FurnishCtx) => void, p
       doorDetail(parts, s.trim, onWall, p.w, p.h, y0);
       // plank door standing open into the room, hinged on its left jamb
       const g = box(p.w, p.h, 0.012, p.w / 2, 0, -0.006).rotateY(1.35).translate(-p.w / 2 + 0.006, y0, -T);
-      parts.add('door', onWall(g));
+      parts.add(look?.door ?? 'door', onWall(g));
     } else if (o.kind === 'bay') {
       // roll-up door rolled at the head, a track down each side
       parts.add('metal_siding', onWall(new THREE.CylinderGeometry(0.03, 0.03, p.w, 10).rotateZ(Math.PI / 2).translate(0, y0 + p.h - 0.03, -T - 0.03)));
@@ -829,7 +863,11 @@ export function buildGabled(s0: GabledSpec, furnish?: (c: FurnishCtx) => void, p
   if (gpoly && gw?.back) gablePane(parts, gpoly, -hd, -1, yE, T, s.trim);
   if (gpoly && gw?.front) gablePane(parts, gpoly, hd, 1, yE, T, s.trim);
   if (s.porch > 0) {
-    for (const sx of [-1, 1]) parts.add(s.trim, box(0.032, yE - 0.01 - y0, 0.032, sx * (hw - 0.03), y0, pz1 - 0.03));
+    for (const sx of [-1, 1]) {
+      const pp = look ? porchPost(look, sx * (hw - 0.03), pz1 - 0.03, y0, yE - 0.01 - y0) : null;
+      if (pp) for (const g of pp.parts) parts.add(pp.mat, g);
+      else parts.add(s.trim, box(0.032, yE - 0.01 - y0, 0.032, sx * (hw - 0.03), y0, pz1 - 0.03));
+    }
     parts.add(s.trim, box(W + 0.004, 0.037, 0.032, 0, yE - 0.031, pz1 - 0.03));
   }
   addBaseAndPorch(parts, s, sf);
@@ -839,17 +877,22 @@ export function buildGabled(s0: GabledSpec, furnish?: (c: FurnishCtx) => void, p
   let chimneyTop: THREE.Vector3 | null = null;
   if (s.chimney?.kind === 'stone') {
     const cx = s.chimney.x, chW = 0.14;
+    if (look) {
+      const top = buildChimney(parts, s, look, cx, hd, yE);
+      chimneyTop = new THREE.Vector3(cx, top, -hd - 0.06);
+    } else {
     const chTop = yE + s.rise + 0.16;
     const cc = 8;
     for (let i = 0; i < cc; i++) parts.add('fieldstone', box(chW, (chTop + 0.03) / cc, chW, cx, -0.03 + i * (chTop + 0.03) / cc, -hd - chW / 2 + 0.01));
     parts.add('chimney_cap', box(chW + 0.02, 0.02, chW + 0.02, cx, chTop - 0.03, -hd - chW / 2 + 0.01));
     chimneyDetail(parts, cx, -hd - chW / 2 + 0.01, chW, chTop);
     chimneyTop = new THREE.Vector3(cx, chTop, -hd - 0.06);
+    }
   } else if (s.chimney?.kind === 'pipe') {
     const { x, z } = s.chimney;
     const roofY = yE + s.rise * (1 - Math.abs(x) / hw);
     parts.add('iron', new THREE.CylinderGeometry(0.014, 0.014, 0.14, 10).translate(x, roofY + 0.06, z));
-    parts.add('iron', new THREE.ConeGeometry(0.03, 0.025, 10).translate(x, roofY + 0.14, z));
+    if (!(look && pipeCapGeo(parts, look, x, z, roofY))) parts.add('iron', new THREE.ConeGeometry(0.03, 0.025, 10).translate(x, roofY + 0.14, z));
     pipeDetail(parts, x, z, roofY, x === 0 ? 0 : (x > 0 ? -pitch : pitch));
     chimneyTop = new THREE.Vector3(x, roofY + 0.15, z);
   }

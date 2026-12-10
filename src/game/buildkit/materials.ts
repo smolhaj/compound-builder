@@ -55,6 +55,8 @@ export type KitMaterialId = 'snow' | 'timber_lap' | 'trim' | 'fieldstone' | 'met
   | 'rust'
   // housing styles (sim/housingStyles.ts): painted standing-seam roofs, rammed earth, lime plaster
   | 'metal_roof_green' | 'metal_roof_grey' | 'adobe' | 'plaster'
+  // kit variants (buildkit/variants.ts): painted lap siding, brick, a red metal roof, trim and door colors
+  | 'lap_sage' | 'lap_blue' | 'lap_butter' | 'lap_red' | 'lap_grey' | 'brick' | 'metal_roof_red' | 'trim_dark' | 'trim_green' | 'trim_red' | 'trim_blue' | 'door_blue'
   // a house's shipping container, painted (less metal sheen than the perimeter's)
   | 'shell_blue' | 'shell_rust' | 'shell_tan' | 'shell_green'
   // warm interiors (game/atmosphere/hearth.ts): per-room colour temperatures of the lit window, the light a lamp or a window
@@ -65,12 +67,12 @@ export type KitMaterialId = 'snow' | 'timber_lap' | 'trim' | 'fieldstone' | 'met
   // cosy decor: a woollen throw, dried herbs, a braid of garlic, a pot of tea
   | 'wool_grey' | 'herb_green' | 'herb_dry' | 'garlic';
 
-/** World units covered by one texture repeat. Fieldstone: 0.14 u (84 cm) a repeat, so a stone is 5-12 cm in world units (30-70 cm was bigger than a head). */
+/** World units covered by one texture repeat. Fieldstone: 0.25 u (1.5 m) a repeat, so a stone reads 9-21 cm (0.14 gave pebbles on a cottage). */
 const TEX_WORLD: Partial<Record<KitMaterialId, number>> = {
-  timber_lap: 0.5, fieldstone: 0.14, metal_roof: 0.5, metal_roof_green: 0.5, metal_roof_grey: 0.5, adobe: 0.9, plaster: 0.5, deck: 0.5, door: 0.2,
+  timber_lap: 0.5, fieldstone: 0.25, metal_roof: 0.5, metal_roof_green: 0.5, metal_roof_grey: 0.5, adobe: 0.9, plaster: 0.5, deck: 0.5, door: 0.2,
   curtain: 0.15, curtain_red: 0.15, hedge: 0.25, hedge2: 0.25,
   pine_panel: 0.5, quilt_red: 0.12, quilt_blue: 0.12, rug: 0.3, books: 0.1,
-  lap_white: 0.5, vinyl: 0.5, shingle: 0.5, stucco: 0.6, sod: 0.5, shake: 0.45,
+  lap_white: 0.5, lap_sage: 0.5, lap_blue: 0.5, lap_butter: 0.5, lap_red: 0.5, lap_grey: 0.5, brick: 0.3, metal_roof_red: 0.5, vinyl: 0.5, shingle: 0.5, stucco: 0.6, sod: 0.5, shake: 0.45,
   panel_steel: 0.36, panel_dark: 0.36, panel_light: 0.36, concrete: 0.6, whitewash: 0.5, wet_concrete: 0.6, metal_siding: 0.5, container_red: 0.4, container_blue: 0.4, container_green: 0.4, container_tan: 0.4, container_black: 0.4, container_rust: 0.4, shell_blue: 0.4, shell_rust: 0.4, shell_tan: 0.4, shell_green: 0.4, log_wall: 0.5, board_batten: 0.5, packed_earth: 0.6, wire_mesh: 0.15, straw: 0.3, soil: 0.4, earth: 0.8, pegboard: 0.2,
   // 1 repeat: a 1.5 × 1.5 m patch of pea gravel; 2 × 2 pavers of 45 cm; 1.8 m of 13 cm floorboards
   gravel: 0.25, pavers: 0.15, floorboards: 0.3,
@@ -589,6 +591,21 @@ function paintShingle(): HTMLCanvasElement {
   return c;
 }
 
+/** Common-bond brick: courses of 6 cm, running bond, mortar lines, per-brick tone drift. */
+function paintBrick(): HTMLCanvasElement {
+  const N = 256, rows = 20, rh = N / rows, bw = N / 6;
+  const [c, g] = canvas(N);
+  const r = lcg(311);
+  g.fillStyle = 'rgb(176,168,154)'; g.fillRect(0, 0, N, N);
+  for (let j = 0; j < rows; j++) for (let i = -1; i < 7; i++) {
+    const t = 0.8 + r() * 0.4;
+    g.fillStyle = rgb(150 * t, 72 * t, 52 * t);
+    g.fillRect(i * bw + (j % 2) * bw / 2 + 1, j * rh + 1, bw - 2, rh - 2);
+  }
+  for (let k = 0; k < 1800; k++) { const v = 60 + r() * 60; g.fillStyle = `rgba(${v},${v * 0.6},${v * 0.5},0.18)`; g.fillRect(r() * N, r() * N, 1, 1); }
+  return c;
+}
+
 /** Stucco: sandy cream render, a trowelled mottle, hairline cracks, a damp stain at the foot of each panel, a few chipped patches showing the lath. */
 function paintStucco(): HTMLCanvasElement {
   const N = 256;
@@ -973,6 +990,18 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
     case 'log_end': m = new THREE.MeshStandardMaterial({ color: 0x8a6440, roughness: 0.85 }); break;
     case 'board_batten': m = texMat(id, paintBoardBatten, 2, 0.85); break;
     case 'lap_white': m = texMat(id, paintLapWhite, 2.0, 0.85, 0, 0.7); break;
+    case 'lap_sage': { const mm = texMat(id, paintLapWhite, 2.0, 0.85, 0, 0.7); mm.color.setRGB(0.66, 0.74, 0.62); m = mm; break; }
+    case 'lap_blue': { const mm = texMat(id, paintLapWhite, 2.0, 0.85, 0, 0.7); mm.color.setRGB(0.62, 0.72, 0.84); m = mm; break; }
+    case 'lap_butter': { const mm = texMat(id, paintLapWhite, 2.0, 0.85, 0, 0.7); mm.color.setRGB(0.95, 0.84, 0.55); m = mm; break; }
+    case 'lap_red': { const mm = texMat(id, paintLapWhite, 2.0, 0.85, 0, 0.7); mm.color.setRGB(0.62, 0.22, 0.18); m = mm; break; }
+    case 'lap_grey': { const mm = texMat(id, paintLapWhite, 2.0, 0.85, 0, 0.7); mm.color.setRGB(0.55, 0.58, 0.6); m = mm; break; }
+    case 'brick': m = texMat(id, paintBrick, 2.0, 0.9, 0, 1.0); break;
+    case 'metal_roof_red': m = texMat(id, () => paintMetalRoof([128, 52, 40]), 2.0, 0.5, 0.4, 0.9); break;
+    case 'trim_dark': m = new THREE.MeshStandardMaterial({ color: 0x3b3a36, roughness: 0.7 }); break;
+    case 'trim_green': m = new THREE.MeshStandardMaterial({ color: 0x3d5a45, roughness: 0.65 }); break;
+    case 'trim_red': m = new THREE.MeshStandardMaterial({ color: 0x7a2a22, roughness: 0.65 }); break;
+    case 'trim_blue': m = new THREE.MeshStandardMaterial({ color: 0x3f6a8c, roughness: 0.65 }); break;
+    case 'door_blue': m = new THREE.MeshStandardMaterial({ color: 0x2f5f86, roughness: 0.6 }); break;
     case 'vinyl': m = texMat(id, paintVinyl, 1.2, 0.55, 0, 0.5); break;
     case 'shingle': m = texMat(id, paintShingle, 2.2, 0.9, 0, 0.9); break;
     case 'stucco': m = texMat(id, paintStucco, 1.6, 0.93, 0, 0.8); break;

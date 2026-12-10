@@ -12,6 +12,7 @@ import { kitMaterial } from './materials';
 import { foodSlot, Furniture, M, wallRun, sickSlot } from './interior';
 import { buildCabinLayers } from './cabinGeometry';
 import { repairGroup } from '../integrity/integrity';
+import { kitLook, looksVary, followFinish } from './variants';
 import { ACTIVE, box, buildGabled, CUT_H, Parts, showStage, type BuildOpts, type FurnishCtx } from './shell';
 import { dressCozy } from './cozyDress';
 import { cleanFinish } from '../../sim/finishes';
@@ -557,9 +558,11 @@ export function buildLayers(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): T
   ACTIVE.finish = cleanFinish(def.id, opts.finish) ?? null;
   ACTIVE.furnish = def.sleeps > 0 && opts.furnish?.length ? opts.furnish : null;
   ACTIVE.age = opts.age ?? 0;
+  ACTIVE.look = looksVary(def.id) ? kitLook(def.id, seed, opts.region) : null;
+  if (ACTIVE.look) ACTIVE.look = followFinish(ACTIVE.look, ACTIVE.finish?.wall, ACTIVE.finish?.roof);
   let g: THREE.Group;
   clipBegin(def.id);
-  try { g = BUILDERS[parseDomeKind(def.id)?.base ?? def.id](def, seed, opts); } finally { ACTIVE.finish = null; ACTIVE.furnish = null; ACTIVE.age = 0; clipEnd(); }
+  try { g = BUILDERS[parseDomeKind(def.id)?.base ?? def.id](def, seed, opts); } finally { ACTIVE.finish = null; ACTIVE.furnish = null; ACTIVE.age = 0; ACTIVE.look = null; clipEnd(); }
   g.userData.opts = opts;
   g.userData.seats ??= SEATS[def.id] ?? [];
   if (SEAT_ROLES[def.id]) g.userData.seatRoles ??= SEAT_ROLES[def.id];
