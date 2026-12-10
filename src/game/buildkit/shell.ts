@@ -453,7 +453,8 @@ export function layerFractions(stage: number, f: number, supplied: boolean): Rec
   r.walls = stage === 4 ? Math.min(1, k / 0.7) : 0;
   r.openings = stage === 4 ? Math.max(0, (k - 0.6) / 0.4) : 0;
   r.chimney = stage === 4 ? Math.min(1, k / 0.8) : 0;
-  r.scaffold = stage >= 2 && stage <= 4 && !(stage === 4 && k > 0.9) ? 1 : 0;
+  // the tube scaffold stands while the walls and rafters go up and comes down when the roofing starts (the ladder stays: buildkit/siteDress.ts)
+  r.scaffold = stage === 2 || (stage === 3 && k < 0.35) ? 1 : 0;
   // moving in: the loft floor goes down with the finish work, the furniture comes last
   r.loft = stage === 4 ? Math.max(0, (k - 0.5) / 0.5) : 0;
   r.interior = stage === 4 ? Math.max(0, (k - 0.75) / 0.25) : 0;
@@ -475,7 +476,9 @@ export function showStage(group: THREE.Group, stage: number, f: number, supplied
     if (!m.isMesh) continue;            // lights etc. are managed by the world
     const layer = m.userData.layer as BuildLayer;
     const k = stage >= 5 ? (keep.includes(layer) ? 1 : fr[layer]) : fr[stageAs[layer] ?? layer];
-    m.visible = k > 0.001 && (m.name !== SNOW_MESH || WINTER.on);
+    // (the chimney's cap and crown go on last: drawn with the first share of the layer they floated in the air over a half-built stack)
+    const crown = layer === 'chimney' && (m.material as THREE.Material).name === 'kit_chimney_cap' && stage < 5;
+    m.visible = k > (crown ? 0.999 : 0.001) && (m.name !== SNOW_MESH || WINTER.on);
     const n = m.userData.vertexCount as number;
     // whole triangles only, so partial layers end on a finished piece edge
     m.geometry.setDrawRange(0, k >= 0.999 ? Infinity : Math.floor((n * k) / 3) * 3);

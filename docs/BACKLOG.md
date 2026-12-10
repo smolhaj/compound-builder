@@ -5,6 +5,10 @@
 Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 
 ## Visuals and graphics
+- [S] Perimeter runs under construction have no site dressing (no crew, no material stack); the stone wall at 55 percent still reads as a whole length with a ragged top rather than a partly raised wall (perimeterGeometry progress; seen in stageShots wall frames)
+- [S] Site workers are static boxy figures (no hammer swing or walking between the stack and the wall); the ladder is thin from eye level (siteDress.ts; seen in stageShots cabin frames)
+- [S] Roof-frame stage: a dark ridge board sticks out past the gable above the rafters (shell.ts roof layer partial draw; seen in cabin-5-roof-frame frame)
+- [S] QA: Vite for screenshot runs ignores file changes (`vite.shots.config.ts` watch off), so a second run after an edit needs a fresh server; `renderFull` rebuilt buildings at stage 0 on every tier switch before this change (fixed in setQuality)
 - [S] Fieldstone wall texture reads as small pebbles on a cottage (TEX_WORLD fieldstone 0.14 in buildkit/materials.ts); try 0.25 and compare (seen in buildkit looks frames)
 - [S] Blueprint labels are longer now (gate kit, tower reach): Gate and Gate garage labels touch in the aerial view (blueprintPlan.ts declutter widths)
 - [S] Wall finishes stop at the shell: chimney, porch posts and trim keep the original materials, and housing styles (stone house, lodge, container house) cannot take a finish (sim/finishes.ts FINISHABLE)
