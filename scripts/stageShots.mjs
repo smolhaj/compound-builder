@@ -71,6 +71,10 @@ try {
         const { siteHands } = await import('/src/sim/siteHands.ts');
         const game = G.getState().game;
         try { cb.world.syncProgress(game.structures, siteHands(game)); } catch (e) { console.log('state SYNCERR ' + e.message + ' ' + String(e.stack).split('\n')[1]); }
+        for (const b of cb.world._built.values()) {
+          const vis = {}; for (const o of b.group.children) if (o.isMesh && o.visible) vis[o.userData.layer] = (vis[o.userData.layer] ?? 0) + 1;
+          console.log('state DIAG ' + JSON.stringify({ gs: game.structures.map(x => [x.id, x.stage, x.done, x.supplied, x.unplaced]), id: b.placed.id, key: b.key, finished: b.finished, gvis: b.group.visible, inScene: !!b.group.parent, pos: [b.group.position.x, b.group.position.z], siteH: b.group.userData.siteH, dress: !!b.group.getObjectByName('siteDress'), vis }));
+        }
       };
       window.__dbg = () => ({ built: [...cb.world._built.keys()], dress: [...cb.world._built.values()].map(b => [b.key, b.group.userData.siteH, b.group.getObjectByName('siteDress')?.children.length ?? 0]) });
     }, [q, set, runs, o10]);
