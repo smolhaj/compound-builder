@@ -24,6 +24,7 @@ export const GLOSSARY: ReadonlyArray<readonly [string, string]> = [
   ['Fortress reputation', 'What the county road says about the place: a score from the look of the walls, word of raids beaten, guards and warning signs. It keeps looters and burglars away, not organized crews.'],
   ['Fortress score', 'How hard the place is to take, and how hard the county road says it is. Opportunists keep away from a hard place. See Fortress reputation.'],
   ['Gate card', 'The decision that appears when someone arrives at the gate: take in, turn away, parley, warn off, defend and more.'],
+  ['Hard choice', 'A rare card (twice a year at most, Standard difficulty only, never during a raid) with a real price on every answer: the last course of antibiotics and a neighbor\'s sick child, a family at the gate in a hard winter, a county man counting stores, a crew that offers to trade, a child alone on the drive, a wounded raider in the ditch, a guard caught stealing, a stranger\'s truck, a hungry boy in the pantry, a fever next door. Each answer shows what it costs and, where chance decides, the odds. Neighbors, humanity, the word on the road and the chronicle all remember. A devout adult is eased by mercy and weighed on by a hard answer; a hardened one the other way. A card nobody answers takes the answer of doing nothing.'],
   ['Hardiness zone', 'The standard gardening rating of how cold the winters get. A lower number is colder. The Regions table lists each region\'s zone.'],
   ['Hookup', 'The wiring or plumbing that joins a building to the power and water networks. The game does it for you within reach.'],
   ['Insider', 'A guard or newcomer who works for someone else and leaks the layout or opens the gate. A background check clears a person for good.'],
@@ -133,6 +134,10 @@ Some lines are nags: people sleeping outside with a motel offered, only a few da
 
 {{gen:peace-projects}}
 
+### Elder years
+
+{{gen:elder-years}}
+
 ### Do these in order
 
 - **A roof.** Open **Build** (B) and stake a house. The Build menu shows what each piece costs if the family builds it and with a hired crew. A county permit can add a wait before work starts.
@@ -143,7 +148,7 @@ Some lines are nags: people sleeping outside with a motel offered, only a few da
 
 ### Learn the screen
 
-The bar at the bottom opens the panels, and *Where things are* below says which panel holds what. Three to know on day one: **Build** (B) stakes a house, well or wall; **Supplies** (S) is the food shelf and your orders; **Land** (L) is parcels, fences and boundaries. The bar at the top is the clock and speed (**Space** pauses and plays) and the seven chips: threat, cash, food, water, power, things that need you, and mood with fuel. Hover a chip to read what it means and what to do about it; click it to open the page behind it. Hover anything for a card. The **Lay out a starter compound** button only shows a plan (roof, water, power) with its cost; nothing is placed until you press **Place all**. Panels you do not need yet appear as the game decides they matter, so the screen starts small. Press **Esc** to close the top thing. Press **?** or **F1** to open this Field Guide. To move the view, drag to turn it, use the wheel to zoom and right-drag to pan.
+The bar at the bottom opens the panels, and *Where things are* below says which panel holds what. Three to know on day one: **Build** (B) stakes a house, well or wall; **Supplies** (S) is the food shelf and your orders; **Land** (L) is parcels, fences and boundaries. The bar at the top is the clock and speed (**Space** pauses and plays) and the seven chips: threat, cash, food, water, power, things that need you, and mood with fuel. Hover a chip to read what it means and what to do about it; click it to open the page behind it. Hover anything for a card. The **Lay out a starter compound** button only shows a plan (roof, water, power) with its cost; nothing is placed until you press **Place all**. Panels you do not need yet appear as the game decides they matter, so the screen starts small. Press **Esc** to close the top thing. Press **?** for a small card of every key, or **I** or **F1** to open this Field Guide. When two or more things go wrong at once (no food, someone hurt, water short), the goal card turns red and reads **Do this first**: one numbered list, worst first, each with its own button. To move the view, drag to turn it, use the wheel to zoom and right-drag to pan.
 
 ### Before the warning signs
 
@@ -695,6 +700,10 @@ On Standard a gun counts the rounds fired since it was last cleaned. Past about 
 
 Ammunition kept out of a gun safe goes bad in the damp, a little each month and faster in the wet months. A line in the log tells you when green corrosion shows; the Defense tab shows how much is bad and a **Cull** button throws out the bad share (those rounds are lost, the rest is kept). Bad rounds make the guns that fire them jam. A gun safe is the best fix; shooting the old stock first is the next. Cozy and Hardcore do not have either rule.
 
+### Night eyes, the load-out, the alarm and the wall
+
+Four more Standard rules sit on the Defense tab. **Night eyes**: how well a person sees in the dark goes with age (it starts to slip after forty) and with the person; a poor night shot loses up to two and a half points of aim after dark, floodlights take the dark away, and the night watch goes to the best eyes first. **Load-out**: in a fight a gun uses what its shooter carries (a rifle about six magazines, a revolver a handful), not everything in the safe, so a big stock does not make a small crew stronger. **Trust in the alarm**: a tired or frightened watcher sometimes wakes the house for a fox; each false alarm costs trust, and a house that has stopped believing the alarm freezes longer when a real one sounds. Rested watchers keep it up, and it comes back slowly. **Wall and gate wear**: after the hit the walls and gates wear, faster in the wet months, and a worn line is up to 40% easier to cross. **Repair the line** costs posts, wire and hardware plus the adults' hours (they come away tired). Cozy and Hardcore have none of these.
+
 ### After a wave, and word getting out
 
 When a wave is **held** (the line stood), the crews pull back: raids and threat rolls at the gate pause for a rebuilding window of a few weeks, longer after a bigger wave, and the next wave is pushed to the end of it if it was due sooner. On Standard a wave that broke the line also earns a shorter window (about three quarters as long), and every window is longer by about a week for each person the wave killed or carried off, so one lost wave does not run straight into the next. Cozy and Hardcore give no window after a lost wave. The Board's wave card shows the days left. On Standard the waves also thin out with time: the quiet between them is longer to begin with, stretches again in the second and third year after the hit (the crews that are left have died, moved on or settled, as the random visits already did), and a second collapse opens at half the waves counted so far, not at the first one's peak. Cozy and Hardcore keep the old clock.
@@ -885,6 +894,10 @@ At the hamlet stage the household can hold votes on house rules (a meeting hall 
   {
     id: 'flood_warning', title: 'Flood: what to do before the water', about: 'Sandbags, the herd and where the family sleeps (Standard)',
     md: `On Standard the siren is not the only warning: the days before a dam or levee flood offer three priced choices on the Place page, with a line that reads how deep the water will be over your house floor and what that does. **Sandbags** ($250 and 20 hours for a ring round the house and yard buildings, $90 and 8 hours for the house only) take about 2 feet off slow water, 1.4 in moving water and little in a torrent, which can drop the damage a level (ruined to major, major to wet floors). **Stock and herd:** $150 moves the stock, vehicles and papers to the bench (the cellar keeps its food); $300 and 5 hours also drives the animals up. Animals left in the low pens drown: about 3 in 10 in a breach, 1 in 10 in a slow levee flood. **The family:** a night on the bench with tarps ($60) cuts the chance someone is swept from a ruined house from 3 in 10 to 3 in 100; sleeping dressed with a bag by the door and a radio on, to about 12 in 100. Cozy and Hardcore keep the older single card.`,
+  },
+  {
+    id: 'ice_storm_prep', title: 'Ice storm and long blackout: what to do before', about: 'Wood, one warm room, pipes, fuel, animals and the neighbors (Standard)',
+    md: `On Standard the day before an ice storm, and the warning days of a grid-down, put six priced choices on the Land page. A gauge gives the forecast ice (1/4 to 1 in), the night low in degrees F and the odds in 100. **Wood:** cut deadfall (6 hours, 2 face cords) or have a rush load dropped ($140 a face cord). **One warm room:** everyone in the room with the stove burns about half the wood and halves the cold, but a closed-off house leaves the pipes colder (half again as likely to split). **Pipes:** a split line costs about $2,500 and a day's work. Draining the lines (5 hours, haul water) cuts the chance to a tenth; heat tape ($85) to a quarter, but only with a generator and fuel; a trickle at the taps to about six tenths. **Generator fuel:** the card prices the 5 gallon cans for the essentials (about 6 kWh a day) or the whole place (your usual draw, or 29.6 kWh a day) over the storm. **Animals:** stock left out loses about 4 in 100; dry bedding and a windbreak ($60, 4 hours) cut it to 1 in 100. **The neighbors:** a visit with a face cord, or a call. A heavier coat of ice also makes a tree on a roof more likely. Cozy and Hardcore keep the old, unprepared storm.`,
   },
   {
     id: 'glossary', title: 'Glossary', about: 'Terms used in the game',

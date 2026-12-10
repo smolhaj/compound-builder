@@ -29,6 +29,12 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] Terrain colors in the Mountain West read washed-out cream-yellow from above at 3 PM (ridge, mesa aerials); check the region grass tint against the Appalachian green
 - [S] Lots QA: in dense forest (forest clearing in Appalachia, a ford crossing) no road point has a clear line to the crossing, so the crossing eye frame still has a trunk in the lens; hide trees within a few units of the camera in the QA pose, or raise the eye
 - [M] Forest clearing (Appalachia, seed 2): a pale vertical slab shows at the far west edge of the aerial where the creek leaves the lot (the lot field meets the region's own terrain at the home-rect edge); check the seam in the aerial at x below 0
+- [M] Dome interiors at night (showcase glass dome): the pool of a lit lamp washes the ground to flat cream near the camera and the dome centre blows out from above (see showcase frames 01 and 04 night); lamp point-light intensity or falloff under a dome needs a cap (game/lightPool.ts, fx/domeInteriorPlan lamps)
+- [M] Glass dome plant yard (showcase frame 09): from a low angle on a slope the yard's concrete wall bottom hangs in the air at the downhill corner (pad is graded to the dome, the yard wall is not skirted to the terrain)
+- [M] Arcology 30 cells on a hillside (showcase frames 21, 22): the ground inside the shell is an unflattened mound that hides the homes from an eye-level camera; grade the interior to the pad like the glass tier or warn at siting
+- [S] Dome link tunnel has no visible portal from a high angle (showcase frame 13): only the airlock sleeve inside the shell shows; a small earth-set portal mound or headwall outside each dome end would let the player see where the tunnel leaves
+- [S] Dome day lamp posts have bright cream heads that dominate eye-level frames under a glass dome (showcase frames 04, 06); dim or shrink them by day
+- [S] Showcase harness: a glass dome staged with every structure finished still shows the permit card ("dome glass 18 permit has 120 days left: rush it") in What to do now (showcase frames 15 and 16); the staging hack should clear the permit state too (QA only)
 
 - [M] Showcase homestead (scripts/showcase/homestead.mjs): on a graded cabin pad the stair/retaining-wall pieces beside the porch show as a stack of gray blocks standing apart from the deck and ending above the grass (seen in cutaway, x-ray and eye frames 04, 07 to 09)
 - [S] Showcase homestead: the cabin's outside windows read as pale cold white and not a warm lit glow at night (frames 13, 15) while the cutaway interior is lit warm; check `setWindowGlow` is driven in `?lowrender` request-only frames and when the family is home
@@ -47,6 +53,8 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] Folded Family line gets dense in a deep crisis; consider ranking clauses
 - [M] Placement tooltip 'Good ground / Exposed / Shaded' was never seen in a frame (harness hides tooltips)
 - [S] Defense headline score does not move with gun fouling; decide whether it should
+- [M] Per-person quick task menu (haul, build here, rest, guard) does not exist; People rows only open the full panel (quick-UI pass)
+- [S] Remember last choices (shop tab, order quantities, Quick-buy kit) per device; only the last drawer is remembered today
 
 ## Sim and balance (owner decisions needed)
 - [M] Raid report text and breakdown count deaths the Standard small-family rule then cancels (card text says 'N killed', rows say 'Killed: no one'; sim/battle.ts deadHome, raidCutscene.ts raidReport, raidBreakdown.ts)
@@ -54,6 +62,8 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] Armory, kids/pets and animals part 2 gaps are tracked in their draft PRs
 - Terrain hazards: the Hazards overlay tint is computed from the lot field but the drawn ground (parcel grading, county bed) differs slightly, so the amber wash can sit on a graded meadow rather than the steep ground beside it; sample ParcelTerrain heights for the tint. Also no slump scar or fallen rock props are drawn after a hazard (the building goes back to a stage and the log says so). (terrain hazards, 2026-12-09)
 
+- [S] Ice and grid-down prep: the storm gives only one game day to answer the cards; a longer forecast lead (2 days) or answering during the first storm day would feel fairer (sim/weatherThreats.ts AHEAD)
+- [M] Ice and grid-down prep: no CO risk from a generator run indoors, and no spoiled-freezer line tied to the fuel answer; both would deepen the choices
 - [M] Fire aftermath: permanent relocation (sell the burned land, buy another lot) is not built; "rent in town" stands in. Needs an owner call on a land-sale mechanic (seen in `docs/depth/fire_aftermath.md`). Also: flood, quake and ice aftermath chains are not done.
 
 ## Performance

@@ -45,6 +45,7 @@ import { levelFor, practice } from './skills';
 import { financeDay } from './finance';
 import { armoryDay } from './armory';
 import { armsDay } from './armsKeeping';
+import { watchcraftDay } from './watchcraft';
 import { petsDay } from './pets';
 import { toolsDay } from './tools';
 import { greenhouseDay, orchardDay } from './greenhouse';
@@ -110,6 +111,7 @@ import { legacyDay } from './legacyDepth';
 import { declareWipe, isWiped, wipeEnded } from './wipe';
 import { lineageDay } from './lineage';
 import { peaceDay } from './peaceProjects';
+import { elderDay } from './elderYears';
 import { erasDay } from './eras';
 import { landMarketDay } from './land';
 import { landClosingDay } from './landDeals';
@@ -278,6 +280,7 @@ function subStep(s: GameState): void {
     for (const line of financeDay(s)) log(s, line);
     for (const line of armoryDay(s)) log(s, line);
     for (const line of armsDay(s)) log(s, line);
+    for (const line of watchcraftDay(s)) log(s, line);
     for (const line of petsDay(s)) log(s, line);
     for (const line of toolsDay(s)) log(s, line);
     for (const line of vehiclesDay(s)) log(s, line);
@@ -384,6 +387,7 @@ function subStep(s: GameState): void {
     if (end && end.kind !== 'wipe') log(s, end.kind === 'recovered' ? 'The outside world is coming back.' : end.kind === 'new_normal' ? 'The outside world has come back as far as it will.' : 'A full year the place has fed itself.');
     for (const line of lineageDay(s)) log(s, line);
     for (const line of peaceDay(s)) log(s, line);
+    for (const line of elderDay(s)) log(s, line);
     for (const line of erasDay(s)) log(s, line);
     { const est = establishedDay(s); if (est) log(s, est); }
     for (const line of legacyDay(s)) log(s, line);

@@ -32,6 +32,7 @@ import { dayIndex } from '../../sim/state';
 import { Group, Hint, Note, Row, Section } from './common';
 import { armsReadout, cullAmmo } from '../../sim/armsKeeping';
 import { CALIBER } from '../../sim/armory';
+import { repairLine, watchcraftReadout } from '../../sim/watchcraft';
 import { readiness } from '../../sim/courses';
 import { GUARD_MONTH, MAX_GUARDS, WAGE, dismissGuard, guardCount, guardPosture, guardProblem, wageDay, type WageTier } from '../../sim/guards';
 import { INSIDER, isVetted, loyaltyOf, loyaltyWord, startVet, vetProblem } from '../../sim/insider';
@@ -154,6 +155,18 @@ export function DefenseTab() {
       <Row label="Keeps people out" value={`${Math.round(d.barrier)}%`} tone={d.barrier >= 65 ? 'good' : d.barrier >= 35 ? 'warn' : 'bad'} title="How hard the walls, gates and bars stop a crew, as the gate card and the battle read it" />
       <Row label="Early warning" title="How early you would notice a crew coming: watch posts, towers, cameras, dogs and a clear view of the road" value={`${Math.round(d.detection)}%`} tone={d.detection >= 60 ? 'good' : d.detection >= 35 ? 'warn' : 'bad'} />
       {game.armory.guns.length > 0 && <Row label="Drilled for the alarm" value={`${Math.round(100 * readiness(game))}%${game.courses?.drills.perWeek ? ` · ${DRILL_NAME[game.courses.drills.perWeek]}` : ' · no drills'}`} tone={readiness(game) >= 0.5 ? 'good' : readiness(game) >= 0.2 ? 'warn' : undefined} title="How practiced the household is at the alarm: fewer seconds frozen when it sounds. Set the drill schedule on the Family tab (Classes and drills)." />}
+      {(() => {
+        const wc = watchcraftReadout(game);
+        if (!wc) return null;
+        const pct = (v: number) => `${Math.round(v * 100)}%`;
+        return <>
+          {wc.best && wc.worst && wc.worst.p.id !== wc.best.p.id && <Row label="Night eyes" value={`${wc.best.p.first} ${pct(wc.best.v)} · ${wc.worst.p.first} ${pct(wc.worst.v)}`} tone={wc.worst.v < 0.6 ? 'warn' : undefined} title="How well each shooter sees in the dark: eyes go with age and the person. A poor night shot misses more after dark (floodlights take the dark away); the night watch goes to the best eyes first. Standard only." />}
+          {wc.guns > 0 && <Row label="Load-out" value={`${wc.carry.toLocaleString('en-US')} of ${wc.stock.toLocaleString('en-US')} rounds at the posts`} tone={wc.carry < wc.stock * 0.5 ? 'warn' : undefined} title="In a fight a gun can only use what its shooter carries (a magazine or six for a rifle, a handful for a revolver), not the whole safe. A long night spends the load-out, so more guns and fighters carry more." />}
+          <Row label="Trust in the alarm" value={`${wc.trust}%`} tone={wc.trust < 40 ? 'bad' : wc.trust < 65 ? 'warn' : 'good'} title="A tired or frightened watcher sometimes wakes the house for nothing. Each false alarm costs trust, and a house that has stopped trusting the alarm freezes longer when a real one sounds. Rested watchers keep it up; it comes back slowly." />
+          {wc.lineLen > 0 && <Row label="Wall and gate wear" value={pct(wc.wear)} tone={wc.wear >= 0.5 ? 'bad' : wc.wear >= 0.25 ? 'warn' : 'good'} title="Walls and gates wear after the hit, faster in the wet months: up to 40% off how hard the line is to cross. Repairing costs materials and the adults' hours." />}
+          {wc.lineLen > 0 && wc.wear >= 0.1 && <div style={{ margin: '4px 0' }}><button style={btn()} disabled={game.money < wc.bill.usd} title={`${wc.bill.hours} hours of the family's work and $${wc.bill.usd.toLocaleString('en-US')} of posts, wire and hardware`} onClick={() => money(g => repairLine(g))}>Repair the line · ${wc.bill.usd.toLocaleString('en-US')} · {wc.bill.hours} h</button></div>}
+        </>;
+      })()}
       {(() => {
         const a = armsReadout(game);
         if (!a) return null;
