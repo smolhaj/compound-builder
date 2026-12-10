@@ -240,15 +240,18 @@ try {
       const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
       const chaikinClosed = (pts, n) => { for (let k = 0; k < n; k++) { const o = []; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; o.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); } pts = o; } return pts; };
       const closedPts = ring.pts.slice(0, dist(ring.pts[0], ring.pts.at(-1)) < 1e-6 ? -1 : undefined);
-      const R0 = chaikinClosed(closedPts, 2), n0 = R0.length;
-      const ccx = R0.reduce((a, p) => a + p[0], 0) / n0, ccz = R0.reduce((a, p) => a + p[1], 0) / n0;
-      const normalAt = i => { const a = R0[(i + n0 - 1) % n0], b = R0[(i + 1) % n0]; let tx = b[0] - a[0], tz = b[1] - a[1]; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l; const nm = [tz, -tx]; return nm[0] * (R0[i][0] - ccx) + nm[1] * (R0[i][1] - ccz) >= 0 ? nm : [-nm[0], -nm[1]]; };
-      let gi = 0; R0.forEach((p, i) => { if (dist(p, G0) < dist(R0[gi], G0)) gi = i; });
-      // arc length from the gate vertex, both ways round
-      const cum = [0]; for (let i = 1; i <= n0; i++) cum.push(cum[i - 1] + dist(R0[i - 1], R0[i % n0]));
-      const total = cum[n0];
-      const sFromGate = i => { let d = Math.abs(cum[i] - cum[gi]); return Math.min(d, total - d); };
-      const lineFor = (Db, Dg, W) => R0.map((p, i) => { const s = sFromGate(i), u = Math.max(0, 1 - s / W), bump = u * u * (3 - 2 * u), d = Db + (Dg - Db) * bump, nm = normalAt(i); return [p[0] + nm[0] * d, p[1] + nm[1] * d]; });
+      // the wall's convex hull pushed out by Db with round corners: always at least Db off the wall, no dents to fold into; at the gate the line swings out by (Dg - Db) to clear the motor court
+      const hull = (() => { const P = closedPts.map(p => [p[0], p[1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); const lo = [], up = []; for (const p of P) { while (lo.length >= 2 && cr(lo.at(-2), lo.at(-1), p) <= 0) lo.pop(); lo.push(p); } for (const p of [...P].reverse()) { while (up.length >= 2 && cr(up.at(-2), up.at(-1), p) <= 0) up.pop(); up.push(p); } return [...lo.slice(0, -1), ...up.slice(0, -1)]; })();   // counter-clockwise
+      const roundHull = Db => { const out2 = [], m = hull.length; for (let i = 0; i < m; i++) { const v = hull[i], a = hull[(i + m - 1) % m], b = hull[(i + 1) % m]; const ang = (p, q) => Math.atan2(-(q[0] - p[0]), q[1] - p[1]); /* outward normal of a ccw edge p->q is (dz, -dx) */ const n1 = Math.atan2(-(v[0] - a[0]), v[1] - a[1]) , n2 = Math.atan2(-(b[0] - v[0]), b[1] - v[1]); let a1 = n1, a2 = n2; while (a2 < a1) a2 += Math.PI * 2; for (let t = a1; t <= a2 + 1e-9; t += Math.PI / 12) out2.push([v[0] + Math.cos(t) * Db, v[1] + Math.sin(t) * Db]); } return out2; };
+      const R0 = [], n0 = 0;
+      const ccx = closedPts.reduce((a, p) => a + p[0], 0) / closedPts.length, ccz = closedPts.reduce((a, p) => a + p[1], 0) / closedPts.length;
+      const lineFor = (Db, Dg, W) => {
+        const RP = roundHull(Db), n = RP.length;
+        const cum = [0]; for (let i = 1; i <= n; i++) cum.push(cum[i - 1] + dist(RP[i - 1], RP[i % n])); const total = cum[n];
+        let gi = 0; RP.forEach((p, i) => { if (dist(p, G0) < dist(RP[gi], G0)) gi = i; });
+        const normalAt = i => { const a = RP[(i + n - 1) % n], b = RP[(i + 1) % n]; let tx = b[0] - a[0], tz = b[1] - a[1]; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l; const nm = [tz, -tx]; return nm[0] * (RP[i][0] - ccx) + nm[1] * (RP[i][1] - ccz) >= 0 ? nm : [-nm[0], -nm[1]]; };
+        return RP.map((p, i) => { const d0 = Math.abs(cum[i] - cum[gi]), s = Math.min(d0, total - d0), u = Math.max(0, 1 - s / W), bump = u * u * (3 - 2 * u), nm = normalAt(i); return [p[0] + nm[0] * (Dg - Db) * bump, p[1] + nm[1] * (Dg - Db) * bump]; });
+      };
       const lineOk = line => { // every vertex a plausible distance from the (unsmoothed) wall, never across it
         const P = closedPts; let worst = 1e9; for (const q of line) { let d = 1e9; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], vx = b[0] - a[0], vz = b[1] - a[1], l2 = vx * vx + vz * vz || 1, t = Math.max(0, Math.min(1, ((q[0] - a[0]) * vx + (q[1] - a[1]) * vz) / l2)); d = Math.min(d, Math.hypot(q[0] - a[0] - vx * t, q[1] - a[1] - vz * t)); } worst = Math.min(worst, d); } return worst; };
       const W_AUD = await import('/src/game/audit/worldAudit.ts');
