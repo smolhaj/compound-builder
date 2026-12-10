@@ -70,7 +70,8 @@ export function useDrawerKeys(active: boolean): void {
         else if (top === 'overlay' && useGameStore.getState().welcome) useGameStore.getState().setWelcome(false);
         return;   // every other layer closes itself, and nothing underneath it closes on this press
       }
-      if (!e.repeat && (e.code === 'F1' || (e.code === 'Slash' && e.shiftKey)) && !busy() && !blockingUp()) { e.preventDefault(); ds.toggle('guide'); return; }   // ? and F1 open the Field Guide (the help keys a stranger tries first)
+      if (!e.repeat && e.code === 'F1' && !busy() && !blockingUp()) { e.preventDefault(); ds.toggle('guide'); return; }   // F1 opens the Field Guide
+      if (!e.repeat && e.code === 'Slash' && e.shiftKey && !blockingUp()) { e.preventDefault(); ds.setKeys(!ds.keys); return; }   // ? is the key cheat sheet (the help key a stranger tries first; it links to the Field Guide)
       if (e.repeat || e.shiftKey || w.cameraMode !== 'diorama' || busy()) return;
       if (e.code === 'Tab') {
         const t = e.target as HTMLElement | null;

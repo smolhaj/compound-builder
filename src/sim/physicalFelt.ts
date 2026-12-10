@@ -26,6 +26,7 @@ import { floodDepthFt } from './disasters/dam_flood';
 import { fireDepthOn, fireMult, FIRE_BREAK_HAND_HOURS, FIRE_PREP_USD, stanceOf } from './fireResponse';
 import { WELL_RIG_EARLY_USD, droughtWellFix, wellWorkOf } from './droughtWell';
 import { adultsOf, charge, costProblem } from './felt/cardFx';
+import { iceCards, iceGauges, resolveIce } from './iceStormPrep';
 import { wellYield } from './effects';
 import { burnChance } from './fireRisk';
 import { emberFactor } from './housingStyles';
@@ -53,6 +54,7 @@ export function worstRoof(s: GameState, o: AshOpts): number {
 /** The open decision cards. */
 export function cardsFor(s: GameState): Card[] {
   const k = s.disaster.kind, P = physicalOf(s), out: Card[] = [];
+  out.push(...iceCards(s, k ?? 'grid_down'));
   out.push(...aftermathCards(s));
   if (!k) return out;
   const open = (id: string) => !P.cards[id]?.done;
@@ -130,6 +132,7 @@ export function aftermathLines(s: GameState): string[] {
 export function resolveCard(s: GameState, cardId: string, choice: string): string {
   const P = physicalOf(s), c = cardsFor(s).find(x => x.id === cardId);
   if (!c || !c.choices.some(x => x.id === choice)) return 'That decision has passed.';
+  if (cardId.startsWith('i_')) return resolveIce(s, cardId, choice);
   if (cardId.startsWith('fa_')) { const r = resolveAftermath(s, cardId, choice); log(s, r.line); if (r.ok) P.cards[cardId] = { t: s.clock.t, done: choice }; return r.line; }
   let line = '';
   const say = (t: string) => { line = t; log(s, t); };
@@ -225,8 +228,8 @@ export function goalChain(s: GameState): { title: string; steps: Goal[] } | null
 
 /** Short gauge chips for the HUD. */
 export function gauges(s: GameState): string[] {
-  const k = s.disaster.kind, out: string[] = [];
-  if (!k) return aftermathLines(s);
+  const k = s.disaster.kind, out: string[] = iceGauges(s);
+  if (!k) return [...out, ...aftermathLines(s)];
   const hit = hitDone(s), m = repairMarket(s);
   if (k === 'mega_quake' && hit) { const Q = quakeOf(s); out.push(`Aftershocks: ${Q.strong} strong${Q.lastMag ? `, last M${Q.lastMag.toFixed(1)}` : ''}; tonight ${Math.round(100 * omoriP(s.clock.t - s.disaster.hitAt + 1, Q.band))}%`); }
   if (k === 'dam_flood' && floodDepthOn(s) && !hit) out.push(floodOdds(s).gauge);
