@@ -45,7 +45,7 @@ describe('site dressing plan', () => {
 });
 
 describe('site dressing geometry', () => {
-  it('is at most two meshes and a small triangle count, at every stage with a full crew', () => {
+  it('is at most three meshes and a small triangle count, at every stage with a full crew', () => {
     for (const stage of [0, 1, 2, 3, 4]) for (const f of [0, 0.5, 0.99]) {
       const g = buildSiteDress(siteDressPlan({ ...base, stage, f, hands: 4, left: 1 }));
       if (!g) continue;

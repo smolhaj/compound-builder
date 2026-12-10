@@ -448,7 +448,8 @@ export function layerFractions(stage: number, f: number, supplied: boolean): Rec
   r.walls = stage === 4 ? Math.min(1, k / 0.7) : 0;
   r.openings = stage === 4 ? Math.max(0, (k - 0.6) / 0.4) : 0;
   r.chimney = stage === 4 ? Math.min(1, k / 0.8) : 0;
-  r.scaffold = stage >= 2 && stage <= 4 && !(stage === 4 && k > 0.9) ? 1 : 0;
+  // the tube scaffold stands while the walls and rafters go up and comes down when the roofing starts (the ladder stays: buildkit/siteDress.ts)
+  r.scaffold = stage === 2 || (stage === 3 && k < 0.35) ? 1 : 0;
   // moving in: the loft floor goes down with the finish work, the furniture comes last
   r.loft = stage === 4 ? Math.max(0, (k - 0.5) / 0.5) : 0;
   r.interior = stage === 4 ? Math.max(0, (k - 0.75) / 0.25) : 0;

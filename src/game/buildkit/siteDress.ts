@@ -2,7 +2,7 @@
  * Site dressing for a building under construction (docs/buildkit/construction-stages.md): a stack of lumber that shrinks as the work goes,
  * a ladder against the wall while it is framed, roofed and sided, and up to four workers at it when people are on the job.
  * Look-only: nothing here touches the sim. `siteDressPlan` is pure (tested); `buildSiteDress` merges the plan into at most
- * `SITE_MESH_CAP` meshes (one wood, one workers), so a site costs two draw calls however many boards and people it shows.
+ * `SITE_MESH_CAP` meshes (wood, workers, a work lamp that glows), so a site costs three draw calls however many boards and people it shows.
  * Local frame: the building's own (origin at the footprint center on the pad, y up); the caller turns and places the group.
  * Scale: 1 unit about 20 ft; a worker is 0.28 tall, a stud-length board 0.5.
  */
@@ -11,7 +11,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { rng } from './clutter';
 import { kitMaterial } from './materials';
 
-export const SITE_MESH_CAP = 2;
+export const SITE_MESH_CAP = 3;
 /** Upper bounds a test holds the dressing to (boxes in the lumber and ladder mesh; people drawn). */
 export const SITE_BOX_CAP = 60;
 export const SITE_WORKERS_MAX = 4;
@@ -34,6 +34,7 @@ export interface SiteSpec {
 
 export type SiteItem =
   | { kind: 'lumber'; x: number; z: number; rot: number; courses: number; len: number }
+  | { kind: 'lamp'; x: number; z: number; h: number }
   | { kind: 'ladder'; x: number; z: number; rot: number; h: number }
   | { kind: 'worker'; x: number; z: number; y: number; rot: number; pose: 'hammer' | 'carry' | 'dig'; shirt: number };
 
@@ -54,6 +55,8 @@ export function siteDressPlan(sp: SiteSpec): SiteItem[] {
     const side = r() < 0.5 ? 1 : -1;
     items.push({ kind: 'lumber', x: side * (sp.hx + 0.16 + len * 0.1), z: -sp.hz * (0.2 + r() * 0.5), rot: (r() - 0.5) * 0.5, courses, len });
   }
+  // a work lamp on a tripod by the lumber (the sites are worked in daylight, but it glows when the light goes)
+  { const lum = items.find(i => i.kind === 'lumber'); if (lum && lum.kind === 'lumber') items.push({ kind: 'lamp', x: lum.x + (lum.x > 0 ? 0.12 : -0.12), z: lum.z + 0.18, h: 0.16 }); }
   let ladder: { x: number; z: number; h: number } | null = null;
   if (ladderUp(sp.stage, sp.f)) {
     const h = Math.max(0.2, sp.eave * 0.92);
@@ -130,6 +133,16 @@ function workerGeo(it: Extract<SiteItem, { kind: 'worker' }>): THREE.BufferGeome
   return m;
 }
 
+/** A work lamp: three tripod legs and a lamp box (the box is the glowing mesh). Returns [legs, lamp]. */
+function lampGeo(it: Extract<SiteItem, { kind: 'lamp' }>): [THREE.BufferGeometry[], THREE.BufferGeometry] {
+  const legs: THREE.BufferGeometry[] = [];
+  for (let k = 0; k < 3; k++) { const a = k * 2.094; legs.push(box(0.008, it.h, 0.008, 0, it.h / 2, 0).rotateZ(0.22).rotateY(a).translate(it.x, 0, it.z)); }
+  return [legs, box(0.05, 0.035, 0.03, it.x, it.h + 0.012, it.z)];
+}
+
+let _lampMat: THREE.MeshStandardMaterial | null = null;
+const lampMaterial = (): THREE.MeshStandardMaterial => (_lampMat ??= new THREE.MeshStandardMaterial({ color: 0xfff1c8, emissive: new THREE.Color(1, 0.86, 0.5), emissiveIntensity: 1.6, roughness: 0.5, name: 'kit_site_lamp' }));
+
 let _crewMat: THREE.MeshStandardMaterial | null = null;
 const crewMaterial = (): THREE.MeshStandardMaterial => (_crewMat ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, name: 'kit_site_crew' }));
 
@@ -138,10 +151,11 @@ export function buildSiteDress(items: readonly SiteItem[]): THREE.Group | null {
   if (!items.length) return null;
   const group = new THREE.Group();
   group.name = 'siteDress';
-  const wood: THREE.BufferGeometry[] = [], crew: THREE.BufferGeometry[] = [];
+  const wood: THREE.BufferGeometry[] = [], crew: THREE.BufferGeometry[] = [], lamps: THREE.BufferGeometry[] = [];
   for (const it of items) {
     if (it.kind === 'lumber') wood.push(...lumberGeo(it));
     else if (it.kind === 'ladder') wood.push(...ladderGeo(it));
+    else if (it.kind === 'lamp') { const [legs, bulb] = lampGeo(it); wood.push(...legs); lamps.push(bulb); }
     else crew.push(workerGeo(it));
   }
   if (wood.length) {
@@ -149,6 +163,11 @@ export function buildSiteDress(items: readonly SiteItem[]): THREE.Group | null {
     const m = new THREE.Mesh(mergeGeometries(wood, false)!, kitMaterial('frame'));
     m.name = 'site_wood'; m.castShadow = true; m.receiveShadow = true;
     group.add(m); for (const g of wood) g.dispose();
+  }
+  if (lamps.length) {
+    const m = new THREE.Mesh(mergeGeometries(lamps, false)!, lampMaterial());
+    m.name = 'site_lamp';
+    group.add(m); for (const g of lamps) g.dispose();
   }
   if (crew.length) {
     const m = new THREE.Mesh(mergeGeometries(crew, false)!, crewMaterial());

@@ -1,4 +1,4 @@
-/** The world dresses a building under construction (lumber, ladder, workers: buildkit/siteDress.ts) with at most two extra meshes, and a finished one carries none. */
+/** The world dresses a building under construction (lumber, ladder, workers: buildkit/siteDress.ts) with at most three extra meshes, and a finished one carries none. */
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { buildAuditWorld } from './harness';
