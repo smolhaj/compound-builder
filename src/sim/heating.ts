@@ -18,6 +18,7 @@ import { domeHeatK } from './dome/live';
 import { heatFactor } from './housingStyles';
 import { heatWindK } from './microclimate';
 import { insulationHeat, woodK } from './stealthState';
+import { iceRoomK } from './iceStormPrep';
 
 /** Heating demand 0–1 by day of year (peaks mid-January, nil June–August). */
 export function heatDemand(doy: number): number {
@@ -40,7 +41,7 @@ export function demandNow(s: GameState): number {
 export function burnFirewood(s: GameState, days: number): void {
   const d = demandNow(s);
   if (d <= 0) return;
-  s.heat.burned += d * BURN_PER_DAY * days * woodK(s);
+  s.heat.burned += d * BURN_PER_DAY * days * woodK(s) * iceRoomK(s);
   while (s.heat.burned >= 1) {
     if (!burnRick(s)) {
       s.heat.burned = 1;

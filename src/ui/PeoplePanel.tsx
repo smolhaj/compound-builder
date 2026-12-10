@@ -31,6 +31,7 @@ import { pluralize } from '../sim/words';
 import { runOver } from '../sim/wipe';
 import { ritualCaption, ritualPhotoPrompt } from '../sim/rituals';
 import { capturePhoto } from '../game/photoCapture';
+import { RowTaskButton } from './QuickTaskMenu';
 
 const strainColor = (v: number) => (v >= 65 ? TONE.bad : v >= 40 ? TONE.warn : '#9cc070');
 const bar = (v: number, c: string, t: string) => <div title={t} style={{ flex: 1, height: 4, background: '#333', borderRadius: 2 }}><div style={{ width: `${Math.max(0, Math.min(100, v))}%`, height: '100%', background: c, borderRadius: 2 }} /></div>;
@@ -88,14 +89,15 @@ export function PersonInsight({ p, detail = false }: { p: Person; detail?: boole
  * One person as one line (UI pass 2): dot, name, what they are doing, three small bars (health, morale, stress) and a flag
  * for the worst need. Click (or Enter) opens the full block under it; the head and body are passed in by the Family page.
  */
-export function PersonRow({ p, name, activity, health, morale, stress, note, children }: { p: Person; name: ReactNode; activity: string; health?: number; morale?: number; stress?: number; note?: string; children: ReactNode }) {
+export function PersonRow({ p, name, activity, health, morale, stress, note, line, children }: { p: Person; name: ReactNode; activity: string; health?: number; morale?: number; stress?: number; note?: string; /** One line of state under the folded row: mood, a hurt, hunger, a fear or a need. */ line?: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const alive = health != null && morale != null;
   const w = alive ? worstNeed({ health: health!, morale: morale!, stress: stress ?? 0, note }) : null;
   const mini = (v: number, c: string, t: string) => <span title={`${t} ${Math.round(v)}`} style={{ width: 26, height: 4, background: '#333', borderRadius: 2, flex: 'none' }}><span style={{ display: 'block', width: `${Math.max(0, Math.min(100, v))}%`, height: '100%', background: c, borderRadius: 2 }} /></span>;
   return <div data-testid={`person-${p.id}`} data-open={open ? '1' : '0'} style={{ padding: '3px 0', borderBottom: `1px solid ${LINE}` }}>
+    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 4 }}>
     <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} title={open ? 'Fold this person' : 'Open health, morale, stress, traits and skills'}
-      style={{ all: 'unset', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, width: '100%', boxSizing: 'border-box', padding: '2px 0', color: 'inherit', fontFamily: 'inherit', fontSize: 'inherit', fontWeight: 'inherit', lineHeight: 'inherit' }}>
+      style={{ all: 'unset', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, flex: '1 1 0', minWidth: 0, boxSizing: 'border-box', padding: '2px 0', color: 'inherit', fontFamily: 'inherit', fontSize: 'inherit', fontWeight: 'inherit', lineHeight: 'inherit' }}>
       <span aria-hidden style={{ color: DIM, width: 10, fontSize: 12 }}>{open ? '▾' : '▸'}</span>
       <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 4, background: '#' + p.shirt.toString(16).padStart(6, '0'), flex: 'none' }} />
       <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
@@ -105,6 +107,9 @@ export function PersonRow({ p, name, activity, health, morale, stress, note, chi
       </span>}
       {w && w.tone !== 'good' && <span title={w.what} style={{ color: TONE[w.tone], fontSize: 12, flex: 'none', minWidth: 14, textAlign: 'center' }}><span aria-hidden>{w.tone === 'bad' ? '✕' : '▲'}</span><span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>{w.what}</span></span>}
     </button>
+    {alive && <RowTaskButton pid={p.id} name={p.first} />}
+    </div>
+    {!open && line && <div data-testid={`person-line-${p.id}`} style={{ paddingLeft: 16, fontSize: 12, lineHeight: 1.35, color: w && w.tone !== 'good' ? TONE[w.tone] : 'rgba(238,238,238,0.88)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={line}>{line}</div>}
     {open && <div style={{ paddingLeft: 16 }}>{children}</div>}
   </div>;
 }

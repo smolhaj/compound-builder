@@ -15,8 +15,9 @@ const env = (k: string): string | undefined => (globalThis as { process?: { env:
 /** Left open: they are not siting choices of the starter (a farmhouse that came with the land, the drive's own profile). Six of the ten first findings were fixed by the siting work (docs/review/SITING.md). */
 const KNOWN_SITING: readonly string[] = [
   'upper_midwest#2.0 classic 5ac | pad edge is buried',
-  'steep appalachia hillside | drive steeper than the access grade',
   'steep mountain_west hillside | drive steeper than the access grade',
+  // a neighbor's graded pad skirt raises the ground along this greenhouse's edge (a pad-to-pad interaction in padRules, not natural ground: the natural ground there is below the floor)
+  'new_england#2.0 classic 5ac | pad edge is buried',
 ];
 const seenKnown = new Set<string>();
 
