@@ -18,6 +18,11 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [M] Smoke plumes keep round bokeh-like outlines near the lens (FireFx, Atmosphere)
 - [S] Pale blown-out ground patch beside a burning cabin (fire point light)
 - [M] Flood water reads grey, not brown, at eye level (FloodPlane)
+- [S] Wildfire at night: cabin and barn roofs are now slate with a faint pale rim after the bloom fix (cause confirmed: the fire line's bloom veil, `nobloom` probe frame); the barn roof still reads a little pale-blue from the grade floor (scripts/disvisShots.mjs `--probe`)
+- [S] Ruin wrecks are now readable from above but still small and blue-black at night (RaidDamageRenderer burnPieces, drawn 2.2x); a faint moon rim or ember glow on the heap would finish it
+- [S] Smoke near the lens is a feathered smudge now, but close puffs are still round soft discs at the top corners (bfire-night-close); a view-dependent stretch or a second sprite would break the disc. Dark wildfire smoke at distance shows teal-green rims on its darkest puffs (wildfire-day-roof)
+- [S] Flood at eye level is taupe-brown now, still muted under the rain haze and the pale wet ground showing through the shallows; a deeper silt tint at depth would read browner (FloodPlane)
+- [M] Resting animals: black cow tumbles head-down on very steep ground; contact shadows under lying animals are faint (LivestockRenderer)
 - [M] Raid cutscene: burial and cleanup shots frame an empty house exterior; check in a real game whether diggers really never reach the grave (director.ts, sim/raidDrama.ts)
 - [M] Raid cutscene: cleanup, questioning, hostage, white-flag and parley scenes were never rendered or checked
 - [S] Raid wide shots: raiders are tiny; one night render showed a strong orange band at 11 PM (possible sky/hour mismatch)
