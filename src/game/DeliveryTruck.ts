@@ -19,6 +19,39 @@ import { drivablePrefix } from './paths/groundMovers';
 
 type Phase = 'in' | 'unload' | 'out';
 
+/** Truck body in its own frame (front +z): half width and the rear and front reach, with a small margin (props/truckGeometry). */
+const T_HW = 0.24, T_BACK = -0.55, T_FRONT = 0.7;
+/** The furthest the stop is pulled back from the end of the drive to clear a building, a porch or a deck (world units). */
+const PARK_BACK_MAX = 6;
+
+/** Does a truck standing at the end of `route`, facing along its last leg, overlap anything `solid` calls solid (nose, tail, and the corners between)? */
+export function truckHits(route: readonly Wp[], solid: (x: number, z: number) => boolean): boolean {
+  const n = route.length;
+  if (n < 2) return false;
+  const [x, z] = route[n - 1], dx0 = x - route[n - 2][0], dz0 = z - route[n - 2][1], l = Math.hypot(dx0, dz0) || 1, fx = dx0 / l, fz = dz0 / l;
+  for (let a = T_BACK; a <= T_FRONT + 1e-6; a += 0.15) for (const side of [-T_HW, 0, T_HW]) if (solid(x + fx * a - fz * side, z + fz * a + fx * side)) return true;
+  return false;
+}
+
+/** The route with its last `back` units cut off (the last point moves back along the way). */
+export function pullBack(route: readonly Wp[], back: number): Wp[] {
+  const out = route.map(p => [...p] as unknown as Wp);
+  let left = back;
+  while (out.length > 2) {
+    const a = out[out.length - 1], b = out[out.length - 2], seg = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (seg > left) { const k = left / seg; out[out.length - 1] = [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, ...(a.length > 2 ? [a[2]] : [])] as unknown as Wp; return out; }
+    left -= seg; out.pop();
+  }
+  return out;
+}
+
+/** Park the truck clear: pull the stop back along the drive until its body touches nothing solid (it stays at the end when nothing helps within `PARK_BACK_MAX`). */
+export function parkClear(route: readonly Wp[], solid: (x: number, z: number) => boolean): Wp[] {
+  if (!truckHits(route, solid)) return route.slice();
+  for (let b = 0.3; b <= PARK_BACK_MAX; b += 0.3) { const r = pullBack(route, b); if (!truckHits(r, solid)) return r; }
+  return route.slice();
+}
+
 export class DeliveryTruck {
   private readonly _truck: THREE.Group;
   private readonly _scene: THREE.Scene;
@@ -42,6 +75,12 @@ export class DeliveryTruck {
       if (e < best) { best = e; at = d; }
     }
     return best < 0.6 ? at : Infinity;
+  }
+  private _solid: ((x: number, z: number) => boolean) | null = null;
+  /** What the parked truck must stay clear of (buildings with their porches and decks): the stop is pulled back along the drive. Re-laid between deliveries. */
+  setSolid(f: ((x: number, z: number) => boolean) | null): void {
+    this._solid = f;
+    if (!this._cur && !this._held) this._lay();
   }
   private _in: Wp[] = [];
   private _out: Wp[] = [];
@@ -93,7 +132,7 @@ export class DeliveryTruck {
     const full: Wp[] = [...this._south, ...this._driveWay, ...this._tail];
     const dp = drivablePrefix(full, this._ground, this._winter);
     this._short = !dp.ok;
-    this._in = dp.route;
+    this._in = this._solid ? parkClear(dp.route, this._solid) : dp.route;
     const onYard = dp.route.slice(this._south.length);
     this._out = [...onYard.reverse(), ...this._north];
     this._inLen = lineLength(this._in as unknown as Pt[]);

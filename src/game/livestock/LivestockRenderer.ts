@@ -19,7 +19,7 @@ const CAP = 64;
 /** Lying amount per second going down and getting up. */
 const LIE_DOWN = 0.5, LIE_UP = 0.65;
 /** The most a lying body leans to the slope (rad, about 26 degrees: a body held level on a steep hill reads as lying sideways). */
-const LIE_TILT = 0.45;
+const LIE_TILT = 0.3;
 /** The steepest ground (rise over run) an animal lies down on by itself. */
 const LIE_MAX_SLOPE = 0.42;
 /** SCALE v2: the models are built in metres; 1 world unit is 6 m. */
@@ -355,6 +355,7 @@ export class LivestockRenderer {
     const rest = Math.min(1, lie);
     // (a second, tighter pass doubles the darkness at the body's rim: a lying animal reads as resting on the ground even from eye level)
     if (rest > 0.5) this._contact.blob(x, y, z, tmpN.set(nx, 1, nz).normalize(), hw * 1.5, hl * 1.15, rot, 0, 1);
+    if (rest > 0.5) this._contact.blob(x, y, z, tmpN.set(nx, 1, nz).normalize(), hw * 1.1, hl * 0.95, rot, 0, 1);   // (and a tight dark core right under the belly)
     this._contact.blob(x, y, z, tmpN.set(nx, 1, nz).normalize(), hw * (1 + 1.5 * rest), hl * (1 + 0.5 * rest), rot, hl * 0.55 * (1 - 0.6 * rest), 0.9 + 0.1 * rest);
   }
 
@@ -389,6 +390,12 @@ export class LivestockRenderer {
       const c = this._c, wantLie = c && Math.hypot(sx, sz) < LIE_MAX_SLOPE && a.v < 0.01 && !a.shelter && !a.inside && !a.goingIn && restWant({ id: a.id, kind: a.kind }, c.hour, c.clock, c.raided, 8) ? 1 : 0;
       // (a steady rate, not an ease: the legs fold in order, so the sequence reads; about 2 s down, 1.5 s up)
       a.lie = this.forceLie !== null ? this.forceLie : wantLie ? Math.min(1, a.lie + this._dt * LIE_DOWN) : Math.max(0, a.lie - this._dt * LIE_UP);
+      // (a lying animal turns to lie along the contour, as cattle do: facing straight down a bank, the slope lean would pitch its head down)
+      const sl = Math.hypot(sx, sz);
+      if (a.lie > 0.3 && sl > 0.08 && !a.shelter) {
+        const y1 = Math.atan2(-sz, sx), y2 = y1 + Math.PI, dd = (t: number) => Math.atan2(Math.sin(t - a.rot), Math.cos(t - a.rot)), t = Math.abs(dd(y1)) < Math.abs(dd(y2)) ? y1 : y2;
+        a.rot += dd(t) * Math.min(1, this._dt * 1.5);
+      }
       a.graze += ((a.lie > 0.05 ? 0 : want) - a.graze) * 0.06;
       const d = cam ? Math.hypot(a.x - cam.x, gy - (cam.y ?? gy + 8), a.z - cam.z) : 0, li = d < at[0] ? 0 : d < at[1] ? 1 : 2;
       this._put(a.kind, a.kind === 'hen' && h.id === 'hen0', Math.floor(hash(a.id, 1) * 4), a.x, gy, a.z, a.rot, a.phase, a.gait, a.graze, hash(a.id, 8), a.size, a.tone, li,

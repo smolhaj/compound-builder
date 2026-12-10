@@ -149,7 +149,43 @@ export function restSlots(herd: ReadonlyArray<{ id: string; kind: StockKind }>, 
 }
 
 /** In the cold rain, or at night, or on the alarm, they are shut in. */
-export interface HerdCtx { hour: number; raided: boolean; storm: boolean; house: Pt; clock: number; /** Spring or early summer: the young are out (cosmetic). */ young?: boolean }
+export interface HerdCtx { /** A fenced pasture the grazers are turned out into by day (cosmetic; `pastureOf`). */ pasture?: Pasture | null; hour: number; raided: boolean; storm: boolean; house: Pt; clock: number; /** Spring or early summer: the young are out (cosmetic). */ young?: boolean }
+
+/** A fenced pasture: its ring (closed) and bounding box, in world units. */
+export interface Pasture { ring: Pt[]; x0: number; z0: number; x1: number; z1: number; cx: number; cz: number; /** The run's id (the animals cross its rails: a gate is assumed). */ id: string }
+
+const inRing = (ring: readonly Pt[], x: number, z: number): boolean => {
+  let c = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, zi] = ring[i], [xj, zj] = ring[j];
+    if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c;
+  }
+  return c;
+};
+
+/**
+ * The pasture the herd grazes in by day: a finished, closed stock fence (split-rail, barbed or woven wire) with a gate in it, of grazing size, with no dwelling inside, the
+ * one nearest the barn. Cosmetic: the herd walks in and out by the gate. null when there is none. Pure (tested).
+ */
+export function pastureOf(runs: ReadonlyArray<{ id: string; kind: string; pts: ReadonlyArray<Pt>; gates?: ReadonlyArray<unknown>; finishedAt: number | null }>, near: Pt | null, dwellings: ReadonlyArray<Pt>): Pasture | null {
+  let best: Pasture | null = null, bd = Infinity;
+  for (const r of runs) {
+    if (r.finishedAt === null || !['split_rail', 'barbed_wire', 'woven_wire'].includes(r.kind) || r.pts.length < 4) continue;
+    const a = r.pts[0], b = r.pts[r.pts.length - 1];
+    if (Math.hypot(a[0] - b[0], a[1] - b[1]) > 0.3) continue;
+    const ring = r.pts.map(p => [p[0], p[1]] as Pt);
+    const x0 = Math.min(...ring.map(p => p[0])), x1 = Math.max(...ring.map(p => p[0])), z0 = Math.min(...ring.map(p => p[1])), z1 = Math.max(...ring.map(p => p[1]));
+    const area = (x1 - x0) * (z1 - z0);
+    if (!r.gates || r.gates.length === 0) continue;       // (a gate in the line is the way in: the herd walks through it, never through the rails)
+    if (area < 20 || area > 900 || dwellings.some(d => inRing(ring, d[0], d[1]))) continue;
+    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, d = near ? Math.hypot(cx - near[0], cz - near[1]) : 0;
+    if (d < bd) { bd = d; best = { ring, x0, z0, x1, z1, cx, cz, id: r.id }; }
+  }
+  return best;
+}
+
+/** Kinds that graze the pasture by day (pigs, hens and rabbits keep to the yard). */
+export const GRAZERS: ReadonlySet<StockKind> = new Set<StockKind>(['cow', 'steer', 'sheep', 'goat']);
 
 /** Kinds that graze as a herd: one shared spot per spell, each animal a little off it (the rest scatter, hens and rabbits each by themselves). */
 export const HERD_KINDS: ReadonlySet<StockKind> = new Set<StockKind>(['cow', 'steer', 'sheep', 'goat', 'pig']);
@@ -178,6 +214,15 @@ export function animalGoal(a: { id: string; kind: StockKind }, homes: readonly H
   const herd = HERD_KINDS.has(a.kind), k0 = herd ? Math.floor(c.clock / 0.2 + hash(a.kind, 4) * 40) : Math.floor(c.clock / 0.12 + hash(a.id, 4) * 40);
   // (a paddock wide enough for the herd to graze apart: about 5 m deep for the big animals, a coop yard for the hens)
   const small = a.kind === 'hen' || a.kind === 'rabbit', px = -door.uz, pz = door.ux;      // across the front
+  // a fenced pasture: the grazers are out in it by day, a loose cluster that moves on every few game hours
+  if (c.pasture && GRAZERS.has(a.kind)) {
+    const P = c.pasture, inset = 1.0, k0p = Math.floor(c.clock / 0.25 + hash(a.kind, 4) * 40);
+    for (let t = 0; t < PADDOCK_TRIES; t++) {
+      const k = k0p + t * 13, sx = hash(a.kind + k, 5), sz = hash(a.kind + k, 6);
+      const x = P.x0 + inset + sx * Math.max(0.1, P.x1 - P.x0 - 2 * inset) + (hash(a.id + k, 5) - 0.5) * 0.6, z = P.z0 + inset + sz * Math.max(0.1, P.z1 - P.z0 - 2 * inset) + (hash(a.id + k, 6) - 0.5) * 0.6;
+      if (inRing(P.ring, x, z) && (!free || free(x, z))) return { x, z, inside: false, home: home.id, panic: false };
+    }
+  }
   // (a spot in another building, the creek or the road is passed over for the next: the herd never has a goal it cannot stand on)
   for (let t = 0; t < PADDOCK_TRIES; t++) {
     const k = k0 + t * 17, key = herd ? a.kind : a.id;

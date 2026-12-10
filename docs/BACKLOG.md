@@ -13,6 +13,11 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] Wall finishes stop at the shell: chimney, porch posts and trim keep the original materials, and housing styles (stone house, lodge, container house) cannot take a finish (sim/finishes.ts FINISHABLE)
 - [S] Night aerial at about 2 AM (day 90) is a uniform deep blue: the compound reads only as dark shapes, no lit windows or lamps visible from above
 - [S] Console warning on the first frame of every new game: WebGL INVALID_VALUE texSubImage2D no pixels (a texture uploaded before it is drawn; harmless on screen; found in the 2026-12-07 bot run and still present)
+- [M] Wildfire cabin roofs read snow-white at night (gfx; bloom from the fire line behind the cabin is the best guess, unconfirmed)
+- [M] Ruin stubs still near-black and small from above (RaidDamageRenderer; disaster frames)
+- [M] Smoke plumes keep round bokeh-like outlines near the lens (FireFx, Atmosphere)
+- [S] Pale blown-out ground patch beside a burning cabin (fire point light)
+- [M] Flood water reads grey, not brown, at eye level (FloodPlane)
 - [S] Wildfire at night: cabin and barn roofs are now slate with a faint pale rim after the bloom fix (cause confirmed: the fire line's bloom veil, `nobloom` probe frame); the barn roof still reads a little pale-blue from the grade floor (scripts/disvisShots.mjs `--probe`)
 - [S] Ruin wrecks are now readable from above but still small and blue-black at night (RaidDamageRenderer burnPieces, drawn 2.2x); a faint moon rim or ember glow on the heap would finish it
 - [S] Smoke near the lens is a feathered smudge now, but close puffs are still round soft discs at the top corners (bfire-night-close); a view-dependent stretch or a second sprite would break the disc. Dark wildfire smoke at distance shows teal-green rims on its darkest puffs (wildfire-day-roof)
@@ -61,7 +66,7 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] Showcase homestead: the cutaway of the log cabin shows a blue-topped dark box against the front wall (about the size of a door) that reads as neither a counter nor a window; identify it in `cabinGeometry.ts`
 - [M] A moat drawn over an existing structure is accepted: in the fortress showcase the floodlight tower stands 6 units from the gate, inside the 8-unit moat arc, and the moat water shows as a flat pale-blue patch under its foot (placement of the moat tool should refuse or skirt structures; seen in rcam 02-floodlight-tower-night; the showcase also lays the covered bridge before it has a moat to cross)
 - [S] Raid lead-in wide shots from the raiders' side keep the compound tiny when the crew is far (more than 3.6 wall-radii out); a second picture of the compound for far crews (director.ts wide lead-in)
-- The delivery truck is a plain white box and, in the clip frames (lodge-cutaway-low, lodge-deck, clinic-school-cutaway-low), parks with its nose against a porch rail or deck edge; give it a parking spot clear of the door and a little more shape (seen 2026-12-10 in slab frames; small).
+- The yard pickup and the delivery truck are still plain white boxes (they now park clear of buildings and porches: `FleetCtx.solid`, `DeliveryTruck.setSolid`); give them more shape (cab detail, bed, mirrors). Small.
 - Path stairs on a worn or laid trail still read as a bare stone flight on open grass (no cheek walls, no handrail, no worn ribbon leading to it); a short lead-in of bare earth at both ends would seat it (seen 2026-12-10 while fixing the stray slab flights; small).
 
 - Night: a few near-camera broadleaf crowns still show pale snow-like patches on summer nights even after the forest nightDim 0.62 (frame 23 left edge, ranch showcase); needs a look at which light (moon directional vs sky fill vs bloom clamp) drives them. Fire pit ground pool now reads small and dim, a touch lavender in its core; tune the pool texture color against the night grade. (night-2, about half a day)
@@ -117,3 +122,7 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] Cabin village eye frame from the green (night-glow.mjs 20): the camera sits above the near cabin's roof and its roofs fill the lower third; `eye()` picks an open spot but not a clear line, so QA frames need a lower, farther eye or a different bearing
 - [S] Orchard saplings read as bare sticks in a summer night frame next to the cabin village (night-glow.mjs 21): the sim date, not the QA season, drives the orchard's leaf look; QA scripts should also set the game clock day
 
+
+- [S] People idle variety: standing people now glance about (head only); no walking-between-tasks or posture shifts yet, they need new figure poses in the kit (FamilyRenderer idle gaze, game/people). Small to medium.- [M] Barnyard pen at night: 15 to 20 animals rest in packed rows and overlap bodies into a heap (ranch showcase night-pen frames, before and after this change); rest slots need a bigger pen or a cap per building (livestock/livestockPlan.ts `restSlots`).
+- [S] Pasture needs a gate in its fence to get a herd (Shift-click with the fence tool); a fence with no gate stays empty. Add a hint in the fence tool or a default gate for split-rail rings (PerimeterTool).
+- [S] Harness: `qa.renderFull` does not draw LivestockRenderer bodies (only their contact shadows); use `qa.renderNow` for animal frames (scripts/night-ranch.mjs and clipShots.mjs use renderFull).
