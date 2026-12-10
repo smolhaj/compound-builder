@@ -87,8 +87,8 @@ export class ForestRenderer {
     this.clear();
     if (specs.length === 0) return;
     const detail: VegDetail = 'low';
-    this._matEver = createVegetationMaterial({ detail: quality, leafFill: { value: 1 }, barkColor: this._bark, evergreen: true });
-    this._matDecid = createVegetationMaterial({ detail: quality, leafFill: this._leafFill, barkColor: this._bark });
+    this._matEver = createVegetationMaterial({ detail: quality, leafFill: { value: 1 }, barkColor: this._bark, evergreen: true, nightDim: 0.62 });
+    this._matDecid = createVegetationMaterial({ detail: quality, leafFill: this._leafFill, barkColor: this._bark, nightDim: 0.62 });
     const dummy = new THREE.Object3D();
     const c = new THREE.Color();
     const hsl = { h: 0, s: 0, l: 0 };
