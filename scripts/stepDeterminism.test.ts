@@ -9,6 +9,7 @@ import { newGame } from '../src/sim/state';
 import type { Difficulty } from '../src/sim/state';
 import { step } from '../src/sim/engine';
 import { hashState } from '../src/sim/soak/invariants';
+import { fastClone, findCloneHazards } from '../src/sim/fastClone';
 import { place, LAYOUTS } from '../src/sim/raidTestKit';
 
 const D: Difficulty[] = ['cozy', 'standard', 'hardcore'];
@@ -21,6 +22,8 @@ describe.skipIf(!process.env.SIMHASH_OUT)('step determinism', () => {
       const chunks = [0.0105, 0.37, 1, 0.02, 2.5];
       let k = 0;
       while (g.clock.t < 2 * 365 && !g.ending) { g = step(g, chunks[k++ % chunks.length]); }
+      const hz = findCloneHazards(g); if (hz.length) throw new Error(`clone hazards in game ${100 + i}: ${hz.slice(0, 5).join(' | ')}`);
+      if (hashState(fastClone(g)) !== hashState(g)) throw new Error(`fastClone differs in game ${100 + i}`);
       rows.push(`${100 + i} ${diff} t=${g.clock.t.toFixed(4)} ${g.ending ? 'ended' : 'alive'} ${hashState(g)}`);
     }
     writeFileSync(process.env.SIMHASH_OUT!, rows.join('\n') + '\n');
@@ -35,6 +38,7 @@ describe.skipIf(!process.env.SIMHASH_OUT)('step determinism', () => {
       const end = g.clock.t + 150, chunks = [0.0105, 0.37, 1, 0.02, 2.5];
       let k = 0;
       while (g.clock.t < end && !g.ending) g = step(g, chunks[k++ % chunks.length]);
+      const hz = findCloneHazards(g); if (hz.length) throw new Error(`clone hazards in ${layout} ${diff}: ${hz.slice(0, 5).join(' | ')}`);
       rows.push(`${layout} ${diff} t=${g.clock.t.toFixed(4)} ${g.ending ? 'ended' : 'alive'} ${hashState(g)}`);
     }
     writeFileSync(process.env.SIMHASH_OUT!.replace(/(\.\w+)?$/, '.dev$1'), rows.join('\n') + '\n');
