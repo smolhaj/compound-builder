@@ -7,7 +7,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { glowTexture } from './firePit';
+import { poolTexture } from './firePit';
 
 let _flame: THREE.BufferGeometry | null = null;
 let _disc: THREE.BufferGeometry | null = null;
@@ -24,9 +24,9 @@ function shared(): void {
   ].map(g => { g.deleteAttribute('uv'); return g.toNonIndexed(); });
   _flame = mergeGeometries(parts);
   parts.forEach(g => g.dispose());
-  _disc = new THREE.CircleGeometry(0.9, 24).rotateX(-Math.PI / 2).translate(0, 0.016, 0);
+  _disc = new THREE.CircleGeometry(0.62, 24).rotateX(-Math.PI / 2).translate(0, 0.016, 0);
   _flameMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.0, 0.3), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
-  _glowMat = new THREE.MeshBasicMaterial({ map: glowTexture(), color: new THREE.Color(1, 0.62, 0.3), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  _glowMat = new THREE.MeshBasicMaterial({ map: poolTexture(), color: new THREE.Color(1, 0.55, 0.22), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 }
 
 /** A fire's flame and ground glow for one pit (a Group to add at the pit's position; hidden until it is lit). */
@@ -49,7 +49,7 @@ export function updateBuiltFire(time: number, lit: number, daylight: number): vo
   const f = 0.75 + 0.25 * Math.sin(time * 13) * Math.sin(time * 7.3 + 1);
   _flameMat.color.setRGB(2.2 * f, 1.0 * f, 0.3 * f);
   _flameMat.opacity = 0.9 * lit;
-  _glowMat.opacity = lit * f * (0.1 + 0.9 * (1 - daylight));
+  _glowMat.opacity = lit * f * (0.08 + 0.9 * (1 - daylight));
 }
 
 /** One pit is gone: free the shared geometry and materials with the last. */
