@@ -118,4 +118,6 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] Orchard saplings read as bare sticks in a summer night frame next to the cabin village (night-glow.mjs 21): the sim date, not the QA season, drives the orchard's leaf look; QA scripts should also set the game clock day
 
 
-- [S] People idle variety: standing people now glance about (head only); no walking-between-tasks or posture shifts yet, they need new figure poses in the kit (FamilyRenderer idle gaze, game/people). Small to medium.
+- [S] People idle variety: standing people now glance about (head only); no walking-between-tasks or posture shifts yet, they need new figure poses in the kit (FamilyRenderer idle gaze, game/people). Small to medium.- [M] Barnyard pen at night: 15 to 20 animals rest in packed rows and overlap bodies into a heap (ranch showcase night-pen frames, before and after this change); rest slots need a bigger pen or a cap per building (livestock/livestockPlan.ts `restSlots`).
+- [S] Pasture needs a gate in its fence to get a herd (Shift-click with the fence tool); a fence with no gate stays empty. Add a hint in the fence tool or a default gate for split-rail rings (PerimeterTool).
+- [S] Harness: `qa.renderFull` does not draw LivestockRenderer bodies (only their contact shadows); use `qa.renderNow` for animal frames (scripts/night-ranch.mjs and clipShots.mjs use renderFull).
