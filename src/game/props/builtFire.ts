@@ -49,7 +49,7 @@ export function updateBuiltFire(time: number, lit: number, daylight: number): vo
   const f = 0.75 + 0.25 * Math.sin(time * 13) * Math.sin(time * 7.3 + 1);
   _flameMat.color.setRGB(2.2 * f, 1.0 * f, 0.3 * f);
   _flameMat.opacity = 0.9 * lit;
-  _glowMat.opacity = lit * f * (0.08 + 0.52 * (1 - daylight));
+  _glowMat.opacity = lit * f * (0.08 + 0.9 * (1 - daylight));
 }
 
 /** One pit is gone: free the shared geometry and materials with the last. */
