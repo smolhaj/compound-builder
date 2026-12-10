@@ -61,7 +61,7 @@ function collapsePieces(d: Pick<RaidDamage, 'id' | 'mat'>): THREE.BufferGeometry
 }
 
 /** A heap where something blew up: a crater, lumps of earth and broken masonry, splintered boards, a few bricks. */
-function rubblePieces(d: Pick<RaidDamage, 'id'>): THREE.BufferGeometry[] {
+export function rubblePieces(d: Pick<RaidDamage, 'id'>): THREE.BufferGeometry[] {
   const r = mulberry32(hashOf(d.id) + 5), out: THREE.BufferGeometry[] = [];
   const grey = [0x7b776e, 0x5f5b54, 0x8b857a, 0x4a4540, 0x6a5a48];
   out.push(raw(new THREE.CylinderGeometry(0.42, 0.5, 0.008, 11), 0x2a241e, 0, 0.005, 0));                                       // the crater's scorched ring
@@ -73,7 +73,7 @@ function rubblePieces(d: Pick<RaidDamage, 'id'>): THREE.BufferGeometry[] {
 }
 
 /** Soot on a house wall (local: origin at the wall's foot, +z outward): a fan of black blots rising from the ground, streaks above, and a scorched patch on the ground. */
-function scorchPieces(d: Pick<RaidDamage, 'id' | 'w'>): THREE.BufferGeometry[] {
+export function scorchPieces(d: Pick<RaidDamage, 'id' | 'w'>): THREE.BufferGeometry[] {
   const r = mulberry32(hashOf(d.id) + 3), out: THREE.BufferGeometry[] = [], span = Math.min(0.6, (d.w ?? 1.2) / 3);
   const cx = (r() - 0.5) * span, sooty = [0x14110e, 0x1d1915, 0x26201b];
   out.push(raw(new THREE.CylinderGeometry(0.34, 0.4, 0.008, 11), 0x17130f, cx, 0.005, 0.4));                                     // scorched ground at its foot

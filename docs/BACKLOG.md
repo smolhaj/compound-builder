@@ -30,6 +30,23 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] Terrain colors in the Mountain West read washed-out cream-yellow from above at 3 PM (ridge, mesa aerials); check the region grass tint against the Appalachian green
 - [S] Lots QA: in dense forest (forest clearing in Appalachia, a ford crossing) no road point has a clear line to the crossing, so the crossing eye frame still has a trunk in the lens; hide trees within a few units of the camera in the QA pose, or raise the eye
 - [M] Forest clearing (Appalachia, seed 2): a pale vertical slab shows at the far west edge of the aerial where the creek leaves the lot (the lot field meets the region's own terrain at the home-rect edge); check the seam in the aerial at x below 0
+- [S] Damage looks: quake cracks read as a thin pale line (can pass for a downspout) on dark siding; widen them or add fallen plaster (game/props/structureDamage.ts cracks; seen in damage frames)
+- [S] Damage looks: outbuildings with no door mesh (barn) get no forced or boarded door state, only homes do (structureDamage.ts doorDamage; door frame of the barn)
+- [S] Damage looks: the forced-door leaf is hard to read at eye level from the usual camera; no door damage is stored in the sim, so it is inferred from a poor glass job plus open raid damage (sim/damageLooks.ts); store a door flag on the raid result if it should be exact
+- [M] Burned wreck is a near-black silhouette at night (damage wreck frames, 1512x860); the charred heap needs a faint moon rim or ember glow (props/RaidDamageRenderer.ts burnPieces, same as the older ruin-stubs item)
+- [S] QA hudHidden still shows the top and bottom bars in harness frames (store.hudHidden only hides the side panels); add a full HUD hide to the QA hook
+- [M] Dome interiors at night (showcase glass dome): the pool of a lit lamp washes the ground to flat cream near the camera and the dome centre blows out from above (see showcase frames 01 and 04 night); lamp point-light intensity or falloff under a dome needs a cap (game/lightPool.ts, fx/domeInteriorPlan lamps)
+- [M] Glass dome plant yard (showcase frame 09): from a low angle on a slope the yard's concrete wall bottom hangs in the air at the downhill corner (pad is graded to the dome, the yard wall is not skirted to the terrain)
+- [M] Arcology 30 cells on a hillside (showcase frames 21, 22): the ground inside the shell is an unflattened mound that hides the homes from an eye-level camera; grade the interior to the pad like the glass tier or warn at siting
+- [S] Dome link tunnel has no visible portal from a high angle (showcase frame 13): only the airlock sleeve inside the shell shows; a small earth-set portal mound or headwall outside each dome end would let the player see where the tunnel leaves
+- [S] Dome day lamp posts have bright cream heads that dominate eye-level frames under a glass dome (showcase frames 04, 06); dim or shrink them by day
+- [S] Showcase harness: a glass dome staged with every structure finished still shows the permit card ("dome glass 18 permit has 120 days left: rush it") in What to do now (showcase frames 15 and 16); the staging hack should clear the permit state too (QA only)
+
+- [M] Showcase homestead (scripts/showcase/homestead.mjs): on a graded cabin pad the stair/retaining-wall pieces beside the porch show as a stack of gray blocks standing apart from the deck and ending above the grass (seen in cutaway, x-ray and eye frames 04, 07 to 09)
+- [S] Showcase homestead: the cabin's outside windows read as pale cold white and not a warm lit glow at night (frames 13, 15) while the cutaway interior is lit warm; check `setWindowGlow` is driven in `?lowrender` request-only frames and when the family is home
+- [S] Showcase homestead: the spring box (a shop good, `stock.spring_box`) has no drawn piece, so it cannot appear in any frame; a small stone box with a lid at the spring would show it
+- [S] Showcase homestead: the Hazards overlay is a near-uniform yellow wash over the clearing, so the cabin gets no marker and the safe and risky ground are hard to tell apart at aerial range; the green ring shows only on the garden
+- [S] Showcase homestead: the cutaway of the log cabin shows a blue-topped dark box against the front wall (about the size of a door) that reads as neither a counter nor a window; identify it in `cabinGeometry.ts`
 
 ## UI and UX
 - [M] Furnishing sets are packed automatically; there is no click-to-place furniture editor, and no sets for outbuildings (workshop bench, barn stalls) yet (sim/furnishSets.ts, buildkit/furnishDress.ts)
@@ -44,6 +61,9 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] Defense headline score does not move with gun fouling; decide whether it should
 - [M] Per-person quick task menu (haul, build here, rest, guard) does not exist; People rows only open the full panel (quick-UI pass)
 - [S] Remember last choices (shop tab, order quantities, Quick-buy kit) per device; only the last drawer is remembered today
+
+- [S] `gameStore.daily()` logs "Could not service the generator: ..." whenever any roster op returns a refusal (seen reading the quick task menu code); the line should name the real op or not log at all
+- [S] Quick task menu: a click on a person in a Walk/Fly camera and a hover hint ("click to give a task") are not done
 
 ## Sim and balance (owner decisions needed)
 - [M] Raid report text and breakdown count deaths the Standard small-family rule then cancels (card text says 'N killed', rows say 'Killed: no one'; sim/battle.ts deadHome, raidCutscene.ts raidReport, raidBreakdown.ts)
