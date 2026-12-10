@@ -1,17 +1,41 @@
 /**
- * Terrain QA (rock wall strips, cliffs, ponds, terraces): per scene an aerial, a cross-section side view, an eye frame chosen by line of sight to the person, and a face frame from the foot.
- * Copy of lotShots.mjs with scenes; run under flock /tmp/cb.lock: node scripts/terrainLotShots.mjs --out /tmp/claude-0/terrain [--port 5311] [--only plateau-a,mesa]
- *   flock $SP/render.lock node scripts/lotShots.mjs --out shots/lots [--port 5301] [--kinds ridge,bench,...] [--region mountain_west] [--acres 40] [--relief 8] [--outlier] [--look misty|overcast|drizzle|dusk]
- * (--look: a lighting / weather preset, scripts/lookPresets.mjs; the frames are then drawn at --q medium|high, since Low has no fog)
- * Always ?lowrender (drawn on request).
+ * Terrain QA (rock wall strips, cliffs, ponds, terraces): per scene an aerial, a cross-section side view, an eye frame chosen by line of sight to the person,
+ * and a face frame from the foot. Copy of lotShots.mjs with a scene list.
+ *   flock /tmp/cb.lock node scripts/terrainLotShots.mjs --out /tmp/claude-0/terrain [--port 5301] [--only cliff-plateau,canyon] [--tod 14]
+ * Always ?lowrender (drawn on request, at Medium through qa.renderFull).
  */
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createRequire } from 'node:module';
-import { applyLook } from './lookPresets.mjs';
 const require = createRequire(import.meta.url);
-let chromium; try {
+let chromium; try { ({ chromium } = require('playwright')); } catch { ({ chromium } = await import('/opt/node22/lib/node_modules/playwright/index.mjs')); }
+const args = process.argv.slice(2);
+const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
+const port = Number(opt('--port', 5301)), outDir = resolve(opt('--out', 'shots/lots'));
+const tod = Number(opt('--tod', 14)), only = opt('--only', null)?.split(',');
+/** name and the query that shapes the lot */
+const SCENES = [
+  { name: 'cliff-plateau', q: 'lot=plateau&relief=9&lotseed=3&region=mountain_west' },
+  { name: 'cliff-plateau-wing', q: 'lot=plateau&relief=10&lotseed=4&region=mountain_west' },
+  { name: 'cliff-mesa', q: 'lot=mesa&relief=10&lotseed=3&region=mountain_west' },
+  { name: 'canyon', q: 'lot=canyon_mouth&relief=8&lotseed=3&region=mountain_west' },
+  { name: 'gorge', q: 'lot=gorge&relief=8&lotseed=6&region=mountain_west' },
+  { name: 'pond-bluff', q: 'lot=bluff&relief=8&lotseed=3&region=mountain_west' },
+  { name: 'pond-cove', q: 'lot=lake_cove&relief=8&lotseed=3&region=pnw' },
+  { name: 'terrace-hillside', q: 'lot=hillside&relief=9&lotseed=3&lotcreek&lotcut&region=mountain_west' },
+  { name: 'terrace-bench', q: 'lot=bench&relief=8&lotseed=5&lotcut&region=mountain_west' },
+  { name: 'forest-clearing', q: 'lot=forest_clearing&relief=8&lotseed=2&region=appalachia' },
+];
+mkdirSync(outDir, { recursive: true });
+const vite = spawn('node', ['node_modules/vite/bin/vite.js', '--config', 'scripts/vite.shots.config.ts', '--port', String(port), '--strictPort'], { stdio: ['ignore', 'pipe', 'inherit'] });
+await new Promise((ok, fail) => { vite.stdout.on('data', d => { if (/localhost:\d+/.test(String(d).replace(/\x1b\[[0-9;]*m/g, ''))) ok(); }); vite.on('exit', c => fail(new Error('vite ' + c))); });
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+page.setDefaultTimeout(240000);
+page.on('pageerror', e => console.error('PAGEERROR', e.message));
+page.on('console', m => { if (m.type() === 'error') console.error('console', m.text().slice(0, 200)); });
+try {
   for (const sc of SCENES) {
     if (only && !only.includes(sc.name)) continue;
     await page.goto(`http://localhost:${port}/?lowrender&clean&seed=7&acres=40&${sc.q}`);
