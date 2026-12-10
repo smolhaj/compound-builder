@@ -247,7 +247,7 @@ try {
         if (k < 0) break;
         const c = drive[k]; let tx = drive[k + 1][0] - drive[k - 1][0], tz = drive[k + 1][1] - drive[k - 1][1]; if (dist(drive[k + 1], G0) < dist(drive[k - 1], G0)) { tx = -tx; tz = -tz; } const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
         const r = dist(c, G0), phi = Math.atan2(c[1] - G0[1], c[0] - G0[0]), pts = [];
-        for (let a = -80; a <= 80; a += 10) { const th = phi + a * Math.PI / 180; pts.push([G0[0] + Math.cos(th) * r, G0[1] + Math.sin(th) * r]); }
+        for (let a = -85; a <= 85; a += 10) { const th = phi + a * Math.PI / 180; pts.push([G0[0] + Math.cos(th) * r, G0[1] + Math.sin(th) * r]); }
         const e0 = nearOnRing(pts[0]), e1 = nearOnRing(pts.at(-1));
         out.push({ step: `moat try R=${R}`, ok: true, note: JSON.stringify({ c, t: [tx, tz], r, endGap: [e0?.d, e1?.d] }) });
         const mid = draw('moat', [e0.q, ...pts, e1.q]);
