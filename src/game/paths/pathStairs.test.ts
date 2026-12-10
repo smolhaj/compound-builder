@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { stairGeometry } from './pathGeometry';
 import type { Pt } from '../../sim/pathRoute';
+import { trailStairs } from './PathRenderer';
+import { stairWanted } from './walkRoute';
+import type { Trail } from './pathNet';
 
 describe('dry-stack stair', () => {
   const ground = (x: number) => (x < 2 ? 0 : x > 5 ? 1.35 : (x - 2) * 0.45);
@@ -17,4 +20,23 @@ describe('dry-stack stair', () => {
     expect(last.min.x).toBeGreaterThan(first.min.x);             // climbs along the trail
   });
   it('is nothing for a one-point trail', () => { expect(stairGeometry([[0, 0]], ground, 1)).toEqual([]); });
+});
+
+describe('no stray stair flights on unused trails (slab bug)', () => {
+  const slope = (x: number) => x * 0.45;                         // 24 degrees: steep enough to want steps
+  const pts: Pt[] = []; for (let x = 0; x <= 3.01; x += 0.2) pts.push([x, 0]);
+  const trail = (o: Partial<Trail>): Trail => ({ id: 0, pts, endA: 1, endB: 2, lenM: 20, cum: 0, wear: 0, worn: 'none', laid: null, surface: null, hidden: false, ...o });
+  const stairMeshes = (t: Trail): number => trailStairs(t, 17, slope).length > 0 ? 1 : 0;
+  it('wants a stair only where the track is laid or bare', () => {
+    expect(stairWanted({ laid: null, worn: 'none' })).toBe(false);
+    expect(stairWanted({ laid: null, worn: 'desire' })).toBe(false);
+    expect(stairWanted({ laid: null, worn: 'dirt' })).toBe(true);
+    expect(stairWanted({ laid: 'gravel', worn: 'none' })).toBe(true);
+  });
+  it('draws no stair on a steep trail nobody has worn, and one once it is a bare track', () => {
+    expect(stairMeshes(trail({}))).toBe(0);
+    expect(stairMeshes(trail({ wear: 0.3, worn: 'desire' }))).toBe(0);
+    expect(stairMeshes(trail({ wear: 0.7, worn: 'dirt' }))).toBe(1);
+    expect(stairMeshes(trail({ laid: 'gravel' }))).toBe(1);
+  });
 });
