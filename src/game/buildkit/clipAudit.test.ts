@@ -20,6 +20,8 @@ const SETTLED = cozyFrom({ days: 900, kids: true, foodDays: 40, books: true, can
 const VARIANTS: Array<[string, (d: KitPieceDef) => Record<string, unknown> | null]> = [
   ['plain', d => (d.category === 'bunker' ? null : {})],
   ['full', d => (d.category === 'bunker' ? null : { plumbed: true, wired: true, septic: true, home: true, furnish: [...ALL_FURNISH], cozy: SETTLED })],
+  // each furnishing set alone in every home (so each one is placed, not squeezed out by the others)
+  ...ALL_FURNISH.map((set): [string, (d: KitPieceDef) => Record<string, unknown> | null] => [`set-${set}`, d => (d.sleeps > 0 ? { plumbed: true, wired: true, home: true, furnish: [set] } : null)]),
   ['bunker', d => (d.category === 'bunker' ? { depth: 0.8, air: true, power: true, harden: { door: 2, walls: 2 }, morale: { games: true, music: true, books: true } } : null)],
 ];
 
@@ -40,7 +42,7 @@ export function runClipAudit(): Violation[] {
 }
 
 describe('clip audit', () => {
-  it('no furniture, wall, stair or doorway clips through another (whole kit, every variant)', () => {
+  it('no furniture, wall, stair or doorway clips through another (whole kit, every variant)', { timeout: 60_000 }, () => {
     const v = runClipAudit().filter(x => !Object.keys(CLIP_OK).some(k => `${x.owner}|${x.kind}|${x.a}`.includes(k)));
     const by: Record<string, number> = {};
     for (const x of v) by[x.kind] = (by[x.kind] ?? 0) + 1;

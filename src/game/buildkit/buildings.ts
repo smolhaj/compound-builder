@@ -186,10 +186,10 @@ function chickenCoop(def: KitPieceDef, seed = 1): THREE.Group {
     left: [{ kind: 'arch', at: 0.05, w: 0.05, h: 0.06 }],
     corners: 'boards',
   }, (c: FurnishCtx) => {
-    c.I({ x: 0, z: c.back + 0.08 }, a => Furniture.roosts(a, 1.6));
+    c.I({ x: -0.05, z: c.back + 0.08 }, a => Furniture.roosts(a, 1.2));
     c.I({ x: c.right - 0.03, z: -0.02, rot: -Math.PI / 2 }, a => Furniture.nestBoxes(a, 3, 0.25));
-    c.I({ x: -0.07, z: c.back + 0.1, y: c.y0 + 0.004 + 0.5 * M }, a => Furniture.hen(a, 'linen'), false);
-    c.I({ x: 0.07, z: c.back + 0.13, y: c.y0 + 0.004 + 0.8 * M }, a => Furniture.hen(a, 'wood_dark'), false);
+    c.I({ x: -0.1, z: c.back + 0.1, y: c.y0 + 0.004 + 0.5 * M }, a => Furniture.hen(a, 'linen'), false);
+    c.I({ x: 0.0, z: c.back + 0.13, y: c.y0 + 0.004 + 0.8 * M }, a => Furniture.hen(a, 'wood_dark'), false);
   }, parts, p => {
     // the run: posts, welded-wire walls and roof, a gate in front; feeder, ramp and hens
     const x0 = -LW / 2 + 0.04, x1 = LW / 2 - 0.04, z0 = -LD / 2 + 0.04, z1 = LD / 2 - 0.04, H = 0.3;

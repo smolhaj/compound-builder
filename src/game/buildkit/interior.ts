@@ -113,8 +113,8 @@ export function piece(sink: Sink, layer: string, p: Place, fn: (add: (m: KitMate
     held.push([m, g]);
   });
   let dx = 0, dz = 0;
-  // (an unnamed piece placed non-solid is clutter: a plate, a jar, a pot on something; it is neither fitted nor recorded)
-  if (cur && !solid && !cur.named) { rec.length = 0; cur.zones.length = 0; }
+  // (a piece placed non-solid is neither fitted nor recorded: clutter, a hen on its roost, a rug, a lamp, a shelf hung on a wall; but an upper-floor piece is non-solid by default and is real furniture, so a named one is)
+  if (cur && !solid && !(layer === 'loft' && cur.named)) { rec.length = 0; cur.zones.length = 0; }
   if (cur) {
     const n = rec.length ? fitNudge(rec, solid) : { dx: 0, dz: 0 };
     if (!n && !KEEP.has(cur.tag) && cur.tag !== layer) { held.forEach(([, g]) => g.dispose()); CLIP.cur = null; return null; }

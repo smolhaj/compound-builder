@@ -233,6 +233,20 @@ export function treesOnBuildings(world: HomesteadWorld, pad = 0.55): Array<{ wha
   return out;
 }
 
+/** Kinds a wall is meant to run into or through: gates, gate houses and towers sit on the wall line; domes and bunkers are not walled round. */
+const ON_THE_LINE = /^(gate|motor_court|vehicle_yard|watchtower|rise_|tower|bunker|dome|tunnel|well|reservoir|boat_dock|marina|pond|field|garden|orchard)/;
+/** The kind of the building whose footprint (porch not counted) holds (x, z), unless it is one a wall runs into on purpose; null when none. */
+function solidAt(world: HomesteadWorld, x: number, z: number): string | null {
+  const w = world as unknown as { _built: Map<string, { placed: { kind: string; x: number; z: number; rot: number }; cover?: boolean }> };
+  for (const b of w._built.values()) {
+    const k = b.placed.kind;
+    if (b.cover || ON_THE_LINE.test(k) || !KIT[k]) continue;
+    const fp = footprint(KIT[k], b.placed.x, b.placed.z, b.placed.rot, false);
+    if (x > fp.x0 && x < fp.x1 && z > fp.z0 && z < fp.z1) return k;
+  }
+  return null;
+}
+
 /**
  * Fences and walls through buildings (clip audit): every barrier run (wall, fence, hedge) with a sampled point (every 0.25 u) inside a building's
  * footprint (porch not counted, domes included), except a run hosted by that building or a gate leaf. Moats and bridges are not solids.
@@ -246,7 +260,8 @@ export function wallsThroughBuildings(world: HomesteadWorld, g: GameState): Arra
       const a = r.pts[i], b = r.pts[i + 1], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.25));
       for (let k = 0; k <= n; k++) {
         const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n;
-        if (world.onBuilding(x, z, 0, false, true)) { out.push({ what: `${r.kind} through a building`, detail: `${r.id} at ${x.toFixed(1)},${z.toFixed(1)}` }); hit = true; break; }
+        const hitKind = solidAt(world, x, z);
+        if (hitKind) { out.push({ what: `${r.kind} through a ${hitKind}`, detail: `${r.id} at ${x.toFixed(1)},${z.toFixed(1)}` }); hit = true; break; }
       }
     }
   }

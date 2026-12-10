@@ -109,7 +109,11 @@ export function clips(parts: readonly Solid[], dx: number, dz: number, solid: bo
       if (penetration(moved, b) > FIT_TOL) return true;
     }
     for (const r of rooms) {
-      if (moved.y0 < r.y1 && moved.y1 > r.y0 && moved.cx > r.left && moved.cx < r.right && moved.cz > r.back && moved.cz < r.front && outsideRoom(moved, r) > FIT_TOL) return true;
+      if (!(moved.y0 < r.y1 && moved.y1 > r.y0)) continue;
+      const was = a0.cx > r.left && a0.cx < r.right && a0.cz > r.back && a0.cz < r.front;
+      const is = moved.cx > r.left && moved.cx < r.right && moved.cz > r.back && moved.cz < r.front;
+      if (was && !is) return true;                      // a piece that stood in the room stays in it (never nudged out through a wall)
+      if (is && outsideRoom(moved, r) > FIT_TOL) return true;
     }
   }
   return false;
