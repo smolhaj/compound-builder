@@ -12,6 +12,34 @@ export type SightMode = 'off' | 'road' | 'ridge' | 'night' | 'viewshed';
 
 const CELL = 1.25;
 
+/**
+ * The RGBA of one cell. `v` is the exposure (0 hidden to 1 in plain view; at night, how plainly a lit window shows from the road) and `hid`
+ * the lamplight that stays hidden (night only).
+ * Day modes (road, ridge): hidden ground is nearly clear (a faint teal, so the compound is not flooded), then green, yellow, orange, red as
+ * the spot is seen more, with the opacity rising with it. Viewshed: clear where unseen, lime to gold where seen.
+ * Night: the whole parcel is dimmed with a deep indigo veil (so the mode is visible on the dark ground), lit-window pools that show from the
+ * road glow orange-white, and pools that stay hidden glow cyan.
+ */
+export function sightColor(mode: SightMode, v: number, hid: number): [number, number, number, number] {
+  v = Math.max(0, Math.min(1, v)); hid = Math.max(0, Math.min(1, hid));
+  if (mode === 'night') {
+    const h = hid * (1 - v);
+    // veil (indigo, 0.30) -> cyan where lamplight hides -> orange-white where it shows
+    const w = Math.min(1, v * 1.2), c = Math.min(1, h * 1.2);
+    const r = 0.10 + 0.90 * w + 0.05 * c, g = 0.10 + 0.62 * w + 0.70 * c, bl = 0.35 + 0.10 * w + 0.55 * c;
+    return [Math.min(1, r), Math.min(1, g), Math.min(1, bl), Math.max(0.3, 0.3 + 0.55 * w, 0.3 + 0.35 * c)];
+  }
+  if (mode === 'viewshed') {
+    if (v < 0.04) return [0.2, 0.5, 0.45, 0.04];
+    return [0.35 + 0.65 * v, 0.85 * v + 0.15, 0.25, 0.15 + 0.4 * v];
+  }
+  // road / ridge: v is already scaled up by 1.6 in `update`; the ramp is green (0.05) -> yellow (0.4) -> red (1)
+  if (v < 0.04) return [0.15, 0.6, 0.55, 0.05];
+  const t = v;
+  const r = Math.min(1, 0.2 + t * 1.6), g = t < 0.45 ? 0.75 : Math.max(0.1, 0.75 - (t - 0.45) * 1.1), bl = Math.max(0, 0.35 - t * 0.6);
+  return [r, g, bl, 0.14 + 0.5 * Math.pow(t, 0.7)];
+}
+
 export interface OverlaySource {
   /** Current sight world (trees, walls, buildings) and the area to map. */
   sightWorld(): SightWorld;
@@ -98,7 +126,7 @@ export class SightOverlay {
         if (this._mode === 'night') {
           // warm where a lit window shows from the road, a faint blue pool where it is hidden
           let seen = 0, hid = 0;
-          for (const l of this._lights) { const f = l.k * Math.exp(-Math.hypot(l.x - x, l.z - z) / 2.2); seen += l.vis * f; hid += (1 - l.vis) * f; }
+          for (const l of this._lights) { const f = l.k * Math.exp(-Math.hypot(l.x - x, l.z - z) / 3.4); seen += l.vis * f; hid += (1 - l.vis) * f; }
           this._hid = Math.min(1, hid * 1.2);
           v = Math.min(1, seen * 1.4);
         } else v = Math.min(1, exposure(this._sight, w, x, z, 0.25, this._obs) * (this._mode === 'viewshed' ? 1 : 1.6));
@@ -110,13 +138,8 @@ export class SightOverlay {
   }
 
   private _paint(i: number, j: number, v: number): void {
-    // vertex order: PlaneGeometry rows go +y → -y, i.e. after rotateX(-π/2) from -z… mapped below
     const row = j, k = (row * this._nx + i) * 4;
-    const night = this._mode === 'night', view = this._mode === 'viewshed';
-    let r: number, g: number, bl: number, a: number;
-    if (night) { const h = this._hid * (1 - v); r = 0.25 + 0.75 * v; g = 0.45 + 0.33 * v; bl = 0.35 + 0.6 * h; a = Math.max(v * 0.75, h * 0.35); }
-    else if (view) { r = 0.35 + 0.65 * v; g = 0.85 * v + 0.15; bl = 0.25; a = 0.15 + 0.4 * v; }
-    else { r = Math.min(1, v * 1.6); g = 0.35 + 0.35 * (1 - Math.abs(v - 0.45) * 2); bl = Math.max(0, 0.75 - v * 1.2); a = 0.28 + 0.3 * v; }
+    const [r, g, bl, a] = sightColor(this._mode, v, this._hid);
     this._colors[k] = r; this._colors[k + 1] = g; this._colors[k + 2] = bl; this._colors[k + 3] = a;
   }
 

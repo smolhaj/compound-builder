@@ -471,11 +471,37 @@ export class Director {
       const ex = house.x + o.x, ez = house.z + o.z;
       return { kind: 'establish', since: time, hold: 99, fov: 54 - (variant % 2) * 6, eye: { x: ex, y: ground(ex, ez) + lift + hb, z: ez }, look: { x: target.x, y: ground(target.x, target.z) + 0.15, z: target.z }, drift: { x: -px * 0.03, y: 0, z: -pz * 0.03 } };
     };
-    const s = this._search(mk, ctx) ?? mk(0, 1, 2);
+    const s = (focus ? null : this._compoundEstablish(time, house, roadDir, ground, ctx, variant)) ?? this._search(mk, ctx) ?? mk(0, 1, 2);
     this.shot = s;
     this._recent.push({ eye: s.eye, look: s.look, fov: s.fov });
     if (this._recent.length > 6) this._recent.shift();
     return s;
+  }
+
+  /**
+   * The compound establishing shot: from inside the wall, up behind the house, looking out across the yard to the gate and the approach, so
+   * the wall, the gate, the towers and the road the raiders come up all show. The eye clears every tree and building (`shotProblems`), and
+   * the gate and two stretches of wall must be in frame and unblocked. Null when no wall stands near the house (the plain establishing shot).
+   */
+  private _compoundEstablish(time: number, house: V3, roadDir: { x: number; z: number }, ground: Ground, ctx: ShotCtx, variant: number): Shot | null {
+    const ring = compoundRing(this._boxes, house, roadDir);
+    if (!ring) return null;
+    const px = -roadDir.z, pz = roadDir.x, { R, gate } = ring;
+    const gp = (a: number, l: number): V3 => { const x = house.x + roadDir.x * a + px * l, z = house.z + roadDir.z * a + pz * l; return { x, y: ground(x, z) + 0.5, z }; };
+    const wallH = Math.max(0.3, ...this._boxes.filter(b => b.kind === 'wall' && Math.hypot((b.x0 + b.x1) / 2 - house.x, (b.z0 + b.z1) / 2 - house.z) < R + 3).map(b => b.h));
+    const mustSee = [gp(gate, 0), gp(gate * 0.9, R * 0.7), gp(gate * 0.9, -R * 0.7)].map(p => ({ ...p, y: ground(p.x, p.z) + wallH * 0.9 }));
+    const look0 = gp(gate + 4, 0);
+    const side = variant % 2 ? -1 : 1;
+    let best: Shot | null = null, bestN = Infinity;
+    for (const lift of [0.55, 0.8, 1.1, 0.35, 1.5]) for (const back of [0.55, 0.8, 0.35, 1.05, 0.15]) for (const sd of [0.35, 0, 0.7, -0.35]) {
+      const ex = house.x - roadDir.x * R * back + px * R * sd * side, ez = house.z - roadDir.z * R * back + pz * R * sd * side;
+      const eyeY = ground(ex, ez) + Math.max(1.1, wallH + R * lift);
+      const s: Shot = { kind: 'establish', since: time, hold: 99, fov: 62 - (variant % 2) * 4, eye: { x: ex, y: eyeY, z: ez }, look: { x: look0.x, y: ground(look0.x, look0.z) + 0.2, z: look0.z }, drift: { x: -px * 0.03 * side, y: 0, z: -pz * 0.03 * side }, mustSee };
+      const n = shotProblems(s, ctx).length;
+      if (n === 0 && !this._repeats(s)) return s;
+      if (n < bestN) { best = s; bestN = n; }
+    }
+    return bestN === 0 ? best : null;
   }
 
   /** Standing inside a building's walls (not on top of it, not on its porch). */
@@ -786,6 +812,24 @@ export class Director {
 /** By day the crew must be drawn at least this tall (px on a 720-line picture) in the shots about it: a speck is not a raid. */
 const DAY_PX = { raiders: 26, gate: 24, wide: 24 };
 
+/**
+ * The wall ring round a house, read from the wall boxes: its reach `R` (the farthest wall box within 40 of the house, 5 to 24) and `gate`
+ * (how far toward the raiders the wall first stands across the road line). Null when fewer than four wall boxes stand near the house.
+ */
+export function compoundRing(boxes: readonly Box[], house: V3, road: { x: number; z: number }): { R: number; gate: number } | null {
+  let n = 0, R = 0, gate = Infinity;
+  for (const b of boxes) {
+    if (b.kind !== 'wall') continue;
+    const cx = (b.x0 + b.x1) / 2 - house.x, cz = (b.z0 + b.z1) / 2 - house.z, d = Math.hypot(cx, cz);
+    if (d > 40) continue;
+    n++; R = Math.max(R, d);
+    const along = cx * road.x + cz * road.z, lat = Math.abs(-cx * road.z + cz * road.x);
+    if (along > 1 && lat < Math.max(3, d * 0.35)) gate = Math.min(gate, along);
+  }
+  if (n < 4) return null;
+  R = Math.max(5, Math.min(24, R));
+  return { R, gate: Number.isFinite(gate) ? Math.min(gate, R * 1.05) : R * 0.9 };
+}
 const SWING = [0, 0.45, -0.45, 0.95, -0.95, 1.6, -1.6, 2.3, -2.3, Math.PI];
 const rotate = (o: { x: number; z: number }, a: number, k: number): { x: number; z: number } => ({ x: (o.x * Math.cos(a) - o.z * Math.sin(a)) * k, z: (o.x * Math.sin(a) + o.z * Math.cos(a)) * k });
 

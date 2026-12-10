@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Director, poseAt, type Actor } from './director';
+import { Director, poseAt, inFrame, compoundRing, shotProblems, type Actor } from './director';
+import type { Box } from './cameraObstacles';
 
 const ground = () => 0;
 const house = { x: 0, y: 0, z: 0 };
@@ -59,5 +60,47 @@ describe('the cutscene camera operator', () => {
       // (a say line a moment later does not cut away from it)
       expect(d.update(5, cast(), [{ t: 5, kind: 'say', text: 'x', who: 'r1' }], house, ground).kind).toBe('strike');
     }
+  });
+
+  describe('the establishing shot of a walled compound', () => {
+    // a square wall ring of half-width 9 round the house with a gap (the gate) toward +z, two towers, and forest outside
+    const ring = (): Box[] => {
+      const out: Box[] = [];
+      for (let t = -9; t <= 9; t += 1) {
+        out.push({ x0: t - 0.5, z0: -9.2, x1: t + 0.5, z1: -8.8, h: 0.4, kind: 'wall' }, { x0: -9.2, z0: t - 0.5, x1: -8.8, z1: t + 0.5, h: 0.4, kind: 'wall' }, { x0: 8.8, z0: t - 0.5, x1: 9.2, z1: t + 0.5, h: 0.4, kind: 'wall' });
+        if (Math.abs(t) > 1.5) out.push({ x0: t - 0.5, z0: 8.8, x1: t + 0.5, z1: 9.2, h: 0.4, kind: 'wall' });
+      }
+      out.push({ x0: 8, z0: 8, x1: 9, z1: 9, h: 1.2, kind: 'building', id: 'tower' }, { x0: -9, z0: 8, x1: -8, z1: 9, h: 1.2, kind: 'building', id: 'tower' }, { x0: -1.5, z0: -1.5, x1: 1.5, z1: 1.5, h: 0.8, kind: 'building' });
+      for (let i = 0; i < 40; i++) { const a = i * 2.399, r = 11 + (i % 7) * 2; out.push({ x0: Math.cos(a) * r - 0.2, z0: Math.sin(a) * r - 0.2, x1: Math.cos(a) * r + 0.2, z1: Math.sin(a) * r + 0.2, h: 3, kind: 'tree', y0: 0.7 }); }
+      return out;
+    };
+    it('reads the ring from the wall boxes', () => {
+      const r = compoundRing(ring(), house, { x: 0, z: 1 });
+      expect(r).not.toBeNull();
+      expect(r!.R).toBeGreaterThan(8); expect(r!.gate).toBeGreaterThan(7); expect(r!.gate).toBeLessThan(11);
+      expect(compoundRing([], house, { x: 0, z: 1 })).toBeNull();
+    });
+    it('puts the camera inside the wall, clear of every solid, with the gate and the wall in frame', () => {
+      for (const variant of [0, 2, 4, 6]) {
+        const d = new Director(4), boxes = ring();
+        d.setObstacles(boxes);
+        const sh = d.establish(1, house, { x: 0, z: 1 }, ground, undefined, variant);
+        const p = poseAt(sh, 1);
+        // inside the ring and above the wall tops
+        expect(Math.abs(p.eye.x)).toBeLessThan(9); expect(Math.abs(p.eye.z)).toBeLessThan(9);
+        expect(p.eye.y).toBeGreaterThan(0.4 + 0.3);
+        expect(shotProblems(sh, { boxes, ground, actors: new Map() })).toEqual([]);
+        // the gate, a stretch of wall each side, and the road beyond all show
+        for (const q of [{ x: 0, y: 0.4, z: 9 }, { x: 6, y: 0.4, z: 9 }, { x: -6, y: 0.4, z: 9 }, { x: 0, y: 0.2, z: 13 }]) expect(inFrame(p.eye, p.look, sh.fov, q), JSON.stringify(q)).toBe(true);
+        // looking toward the road, not away from it
+        expect(p.look.z).toBeGreaterThan(p.eye.z + 5);
+      }
+    });
+    it('keeps the plain shot when no wall stands', () => {
+      const d = new Director(4);
+      d.setObstacles([]);
+      const sh = d.establish(1, house, { x: 0, z: 1 }, ground);
+      expect(Math.hypot(sh.eye.x, sh.eye.z)).toBeLessThan(8);
+    });
   });
 });
