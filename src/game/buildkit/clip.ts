@@ -90,13 +90,15 @@ export function outsideRoom(a: Solid, r: RoomBox): number {
 export const FIT_TOL = 0.003;
 /** The farthest a piece may be nudged to clear a clip (world units, 1 = 6 m), and the step of the search. */
 export const FIT_REACH = 0.14;
+/** The gap (u, 1 = 6 m; 0.012 is 7 cm) the fitter first tries to leave between a piece and its neighbors and the room partitions; when no spot gives it, a spot that only clears the tolerance is taken. */
+export const FIT_GAP = 0.012;
 const FIT_STEP = 0.01;
 
 const exOf = (a: Solid): number => Math.abs(Math.cos(a.rot)) * a.hx + Math.abs(Math.sin(a.rot)) * a.hz;
 const ezOf = (a: Solid): number => Math.abs(Math.sin(a.rot)) * a.hx + Math.abs(Math.cos(a.rot)) * a.hz;
 
 /** Does a piece (its part boxes, shifted by dx, dz) stand in the walls, the other pieces, the room's outside or a doorway recorded so far? */
-export function clips(parts: readonly Solid[], dx: number, dz: number, solid: boolean, solids: readonly Solid[] = CLIP.solids, rooms: readonly RoomBox[] = CLIP.rooms, ext?: { ex: number[]; ez: number[] }): boolean {
+export function clips(parts: readonly Solid[], dx: number, dz: number, solid: boolean, solids: readonly Solid[] = CLIP.solids, rooms: readonly RoomBox[] = CLIP.rooms, ext?: { ex: number[]; ez: number[] }, gap = 0): boolean {
   const moved: Solid = { ...parts[0] };
   const ex = ext?.ex ?? solids.map(exOf), ez = ext?.ez ?? solids.map(ezOf);
   for (const a0 of parts) {
@@ -105,8 +107,13 @@ export function clips(parts: readonly Solid[], dx: number, dz: number, solid: bo
     for (let k = 0; k < solids.length; k++) {
       const b = solids[k];
       if (b.kind === 'clear' && !solid) continue;
-      if (Math.abs(b.cx - moved.cx) >= ax + ex[k] - FIT_TOL || Math.abs(b.cz - moved.cz) >= az + ez[k] - FIT_TOL) continue;
-      if (penetration(moved, b) > FIT_TOL) return true;
+      // a visible gap (`gap`) is kept from other pieces and from room partitions; against an outer wall (thicker than 0.03 u) a piece may stand flush
+      const g = gap > 0 && (b.kind === 'item' || (b.kind === 'wall' && Math.min(b.hx, b.hz) < 0.015)) ? gap : 0;
+      if (Math.abs(b.cx - moved.cx) >= ax + ex[k] + g - FIT_TOL || Math.abs(b.cz - moved.cz) >= az + ez[k] + g - FIT_TOL) continue;
+      if (g > 0) { moved.hx = a0.hx + g; moved.hz = a0.hz + g; }
+      const d = penetration(moved, b);
+      if (g > 0) { moved.hx = a0.hx; moved.hz = a0.hz; }
+      if (d > FIT_TOL) return true;
     }
     for (const r of rooms) {
       if (!(moved.y0 < r.y1 && moved.y1 > r.y0)) continue;
@@ -129,12 +136,16 @@ export function fitNudge(parts: readonly Solid[], solid: boolean): { dx: number;
   const near = CLIP.solids.filter(b => { const r = Math.hypot(b.hx, b.hz); return b.cx + r > x0 - m && b.cx - r < x1 + m && b.cz + r > z0 - m && b.cz - r < z1 + m && b.y1 > y0 && b.y0 < y1; });
   const rooms = CLIP.rooms.filter(r => r.y1 > y0 && r.y0 < y1);
   const ext = { ex: near.map(exOf), ez: near.map(ezOf) };
-  if (!clips(parts, 0, 0, solid, near, rooms, ext)) return { dx: 0, dz: 0 };
-  for (let r = FIT_STEP; r <= FIT_REACH + 1e-9; r += FIT_STEP) {
-    const n = Math.max(8, Math.round(r / FIT_STEP) * 6);
-    for (let k = 0; k < n; k++) {
-      const th = (k / n) * Math.PI * 2, dx = Math.cos(th) * r, dz = Math.sin(th) * r;
-      if (!clips(parts, dx, dz, solid, near, rooms, ext)) return { dx, dz };
+  // (bunker rooms and sheds record no door clearance, so a piece there is not nudged for a gap: it could be nudged into a doorway)
+  for (const gap of CLIP.rooms.length ? [FIT_GAP, 0] : [0]) {
+    if (!clips(parts, 0, 0, solid, near, rooms, ext, gap)) return { dx: 0, dz: 0 };
+    // (a gap is only worth a small move: a piece is not shifted far from where its layout put it just to stand off a neighbor)
+    for (let r = FIT_STEP; r <= (gap > 0 ? 0.03 : FIT_REACH) + 1e-9; r += FIT_STEP) {
+      const n = Math.max(8, Math.round(r / FIT_STEP) * 6);
+      for (let k = 0; k < n; k++) {
+        const th = (k / n) * Math.PI * 2, dx = Math.cos(th) * r, dz = Math.sin(th) * r;
+        if (!clips(parts, dx, dz, solid, near, rooms, ext, gap)) return { dx, dz };
+      }
     }
   }
   return null;
