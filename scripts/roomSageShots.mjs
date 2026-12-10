@@ -90,13 +90,15 @@ try {
   }
   if (parts.includes('pair')) {
     const setBuilt = f => page.evaluate(f => { const G = window.__cb.game, g = structuredClone(G.getState().game); g.structures.find(x => x.id === 'pr').finishedAt = f; G.setState({ game: g }); }, f);
-    const view = { x: -8, z: 20, r: 6, pitch: 0.2, yaw: 0.35 };
+    const view = { x: -8, z: 20, r: 4.5, pitch: 0.16, yaw: 0.35 };
     await setBuilt(3700);
     await shot('pair-before-new-eye', { hour: 12, ...view });
+    await shot('pair-before-new-above', { hour: 12, x: -8, z: 20, r: 9, pitch: 0.85, yaw: 0.35 });
     await shot('pair-before-new-roof', { hour: 12, x: -8, z: 20, r: 3.4, pitch: 0.75, yaw: 0.3, ty: 0.4 });
     await shot('pair-before-new-porch', { hour: 12, x: -8, z: 21, r: 2.4, pitch: 0.12, yaw: 0.15, ty: 0.3 });
     await setBuilt(50);
     await shot('pair-after-ten-years-eye', { hour: 12, ...view });
+    await shot('pair-after-ten-years-above', { hour: 12, x: -8, z: 20, r: 9, pitch: 0.85, yaw: 0.35 });
     await shot('pair-after-ten-years-roof', { hour: 12, x: -8, z: 20, r: 3.4, pitch: 0.75, yaw: 0.3, ty: 0.4 });
     await shot('pair-after-ten-years-porch', { hour: 12, x: -8, z: 21, r: 2.4, pitch: 0.12, yaw: 0.15, ty: 0.3 });
     await shot('pair-after-ten-years-night', { hour: 21.5, ...view });
