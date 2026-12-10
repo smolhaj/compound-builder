@@ -4,7 +4,7 @@ import { listings, ANY_WISH, type LandWish } from '../site';
 import { REGION_IDS, PLAYABLE, type RegionId } from '../regions';
 import { DIFFICULTY, type Difficulty } from '../difficulty';
 import { SURPRISE_POOL, type DisasterKind } from '../disaster';
-import { waiters, missLines, stuckProject, STALL_DAYS } from '../stalls';
+import { waiters, missLines, stuckProject, cameWithLand, STALL_DAYS } from '../stalls';
 import { orderCost, orderProblem, prices, onOrder } from '../economy';
 import { plansNeedLines, suggestions } from '../guidance';
 import { logWait } from '../stalls';
@@ -67,6 +67,8 @@ export function fuzz(seed: number, days = DAYS, opts: FuzzOpts = {}): FuzzRun {
     for (const k of Object.keys(waitSince)) if (!keys.has(k)) delete waitSince[k];
     for (const w of cur) {
       waitSince[w.key] ??= now;
+      // a repair on a building that came with the land is no project of the player's: it is not nagged (stalls.ts `stuckProject`, #537) and the passive player does not press it
+      if (cameWithLand(g, w)) continue;
       const waited = now - waitSince[w.key];
       const lines = missLines(g, w.miss);
       const canBuy = lines.length > 0 && !orderProblem(g, lines);
