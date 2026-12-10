@@ -13,7 +13,6 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] QA: Vite for screenshot runs ignores file changes (`vite.shots.config.ts` watch off), so a second run after an edit needs a fresh server; `renderFull` rebuilt buildings at stage 0 on every tier switch before this change (fixed in setQuality)
 - [S] Fieldstone wall texture reads as small pebbles on a cottage (TEX_WORLD fieldstone 0.14 in buildkit/materials.ts); try 0.25 and compare (seen in buildkit looks frames)
 - [S] Wall finishes stop at the shell: chimney, porch posts and trim keep the original materials, and housing styles (stone house, lodge, container house) cannot take a finish (sim/finishes.ts FINISHABLE)
-- [S] Eye-level frames show a pale flat road slab with a ragged top edge and no verge at the lower right (county road mesh near the camera; seen on every week-1 and day-90 eye frame, 1280x800 Mountain West)
 - [S] Night aerial at about 2 AM (day 90) is a uniform deep blue: the compound reads only as dark shapes, no lit windows or lamps visible from above
 - [S] Console warning on the first frame of every new game: WebGL INVALID_VALUE texSubImage2D no pixels (a texture uploaded before it is drawn; harmless on screen; found in the 2026-12-07 bot run and still present)
 - [M] Wildfire cabin roofs read snow-white at night (gfx; bloom from the fire line behind the cabin is the best guess, unconfirmed)
@@ -42,7 +41,8 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] Lots QA: the siting aerials crop out the landform for mesa, saddle and ridge (the camera hugs the compound); use scripts/lotShots.mjs wide frames for landform checks, or add a wide frame to sitingShots
 - [S] Lots: bench, gorge and canyon crossings are sometimes a culvert or low-water ford, so the crossing eye frame shows a plain road and no deck (sitingShots lookCrossing); pick scenes whose plan has a bridge
 - [M] Lots: a sheer rock face is limited by the height field's cell size (about 2 units of fall per half unit is the cap in lotsMore/lotsScarp tests), so plateau and scarp walls read as steep cuts, not vertical cliffs; a true sheer face needs a wall mesh strip (like the canyon walls) laid along the face line
-- [S] Terrain colors in the Mountain West read washed-out cream-yellow from above at 3 PM (ridge, mesa aerials); check the region grass tint against the Appalachian green
+- [S] Mountain West crop fields (wheat/hay blocks and pivot circles) still read pale gray-cream from the air in July; tune the crop palette in cropCalendar.ts (the ground tint itself is fixed)
+- [S] Eye-level road frames have no person in view (the family stays at camp, 25+ units from the county road); add a QA hook to stand a figure on the shoulder
 - [S] Lots QA: in dense forest (forest clearing in Appalachia, a ford crossing) no road point has a clear line to the crossing, so the crossing eye frame still has a trunk in the lens; hide trees within a few units of the camera in the QA pose, or raise the eye
 - [M] Forest clearing (Appalachia, seed 2): a pale vertical slab shows at the far west edge of the aerial where the creek leaves the lot (the lot field meets the region's own terrain at the home-rect edge); check the seam in the aerial at x below 0
 - [S] Damage looks: quake cracks read as a thin pale line (can pass for a downspout) on dark siding; widen them or add fallen plaster (game/props/structureDamage.ts cracks; seen in damage frames)

@@ -239,6 +239,8 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           col = mix(col, col * vec3(0.93, 1.05, 0.85), smoothstep(0.46, 0.86, mb * 0.55 + ma * 0.45) * 0.5);
           col = mix(col, mix(col, uDryGrass * (0.88 + 0.22 * nb), 0.7) * vec3(1.06, 1.0, 0.9), smoothstep(0.6, 0.82, ma + 0.18 * (na - 0.5)) * (0.25 + 0.5 * uDry));
           col *= 1.0 - 0.06 * smoothstep(0.66, 0.92, mc);
+          // dry country is never one hue: cured knolls swing warm gold-brown, sheltered swales and drainages stay cooler and greener (scaled by the region's dryness, nothing on green regions)
+          col *= mix(vec3(1.0), mix(vec3(1.07, 0.98, 0.84), vec3(0.93, 1.03, 0.95), smoothstep(0.3, 0.7, mb * 0.5 + ma * 0.5)), uDry);
         }
         // Wooded regions: the open ground is not a clean lawn either. Dull the green
         // toward the olive of old grass, and let leaf litter, duff and moss patch it.
