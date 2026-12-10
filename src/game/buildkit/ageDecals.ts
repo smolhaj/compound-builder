@@ -11,10 +11,11 @@ import { rng } from './clutter';
 
 type Face = { nx: number; nz: number; list: readonly WallOpening[] | undefined };
 
+/** A soft blob (an octagon fading to nothing at its rim), so a patch reads as a stain and not a floating square. */
 function patch(w: number, h: number, turn: number, rgba: [number, number, number, number]): THREE.BufferGeometry {
-  const g = new THREE.PlaneGeometry(w, h).rotateY(turn);
+  const g = new THREE.CircleGeometry(0.5, 6).scale(w, h, 1).rotateY(turn);
   const n = g.getAttribute('position').count, c = new Float32Array(n * 4);
-  for (let i = 0; i < n; i++) c.set(rgba, i * 4);
+  for (let i = 0; i < n; i++) c.set([rgba[0], rgba[1], rgba[2], i === 0 ? rgba[3] : 0], i * 4);
   g.setAttribute('color', new THREE.BufferAttribute(c, 4));
   return g;
 }
@@ -38,14 +39,14 @@ export function addAgeDecals(parts: Parts, s: GabledSpec, f: { hw: number; hd: n
   for (const face of faces) {
     const len = face.nx ? s.D : s.W, half = len / 2 - 0.03;
     // splash grime along the foot, and moss in clumps climbing it (worn)
-    for (let a = -half; a < half; a += 0.05 + r() * 0.04) {
+    for (let a = -half; a < half; a += 0.085 + r() * 0.05) {
       const w = 0.07 + r() * 0.1;
       if (blocked(face, a, w, 0, 0.1)) continue;
       put(face, a, y0, w, (worn ? 0.045 : 0.03) + r() * 0.025, [0.14, 0.11, 0.08, worn ? 0.6 : 0.4]);
       if (worn && r() < 0.85) put(face, a + (r() - 0.5) * 0.03, y0 + 0.01, w * 0.9, 0.04 + r() * 0.06, [0.18, 0.36, 0.1, 0.85]);
     }
     // a faded, chalky wash on the boards, in broad patches
-    const washes = worn ? 7 : 3;
+    const washes = worn ? 5 : 2;
     for (let k = 0; k < washes; k++) {
       const a = (r() * 2 - 1) * half * 0.9, w = 0.14 + r() * 0.2, y = y0 + wallH * (0.25 + r() * 0.55), h = 0.08 + r() * 0.13;
       if (blocked(face, a, w, y - y0, y - y0 + h)) continue;
@@ -53,7 +54,7 @@ export function addAgeDecals(parts: Parts, s: GabledSpec, f: { hw: number; hd: n
     }
     if (!worn) continue;
     // rust and rain streaks: down from the eave and below each window sill
-    for (let k = 0; k < 7; k++) {
+    for (let k = 0; k < 5; k++) {
       const a = (r() * 2 - 1) * half, l = 0.08 + r() * 0.12;
       if (blocked(face, a, 0.012, wallH - l, wallH)) continue;
       put(face, a, yE - l, 0.012, l, [0.52, 0.24, 0.09, 0.8]);
