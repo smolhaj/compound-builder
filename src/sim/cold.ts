@@ -22,6 +22,7 @@ import type { Needs } from './needs';
 import type { GameState } from './state';
 import { chillFrost } from './stealth';
 import { domeImmune } from './domeShelter';
+import { iceColdK } from './iceStormPrep';
 
 /** Heating demand below this is a mild night: no risk. */
 export const COLD_FLOOR = 0.45;
@@ -33,7 +34,7 @@ export function coldExposure(s: GameState): number {
   if (s.heat.burned < 1 || townHeat(s)) return chillFrost(s);   // a dusk-only stove (sim/stealth.ts) lets the house go cold by morning even with wood in hand
   const d = demandNow(s);
   if (d < COLD_FLOOR) return 0;
-  return Math.min(1, (d - COLD_FLOOR) / 1.0);
+  return Math.min(1, (d - COLD_FLOOR) / 1.0) * iceColdK(s);
 }
 
 /** Chill gain while a home has lost its roof and the stove is lit: the family huddles in the wall tent and the shop, not outdoors (half). */
