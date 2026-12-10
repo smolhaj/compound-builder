@@ -249,15 +249,16 @@ try {
       const normalAt = i => { const a = P0[(i + n0 - 1) % n0], b = P0[(i + 1) % n0]; let tx = b[0] - a[0], tz = b[1] - a[1]; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l; const nm = [tz, -tx]; return nm[0] * (P0[i][0] - ccx) + nm[1] * (P0[i][1] - ccz) >= 0 ? nm : [-nm[0], -nm[1]]; };
       let gi = 0; P0.forEach((p, i) => { if (dist(p, G0) < dist(P0[gi], G0)) gi = i; });
       const chaikin = (pts, n) => { for (let k = 0; k < n; k++) { const o = [pts[0]]; for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1]; o.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); } o.push(pts.at(-1)); pts = o; } return pts; };
-      for (const [D, S] of [[7.2, 3.6], [7.8, 3.6], [6.6, 3.4], [8.4, 4]]) {
-        const idx = []; let acc = 0; idx.push([gi, 0]);
-        for (let dir of [1, -1]) { let i = gi, s = 0; for (let st = 0; st < n0 && s < S; st++) { const j = (i + dir + n0) % n0; s += dist(P0[i], P0[j]); i = j; (dir > 0 ? idx.push([i, s]) : idx.unshift([i, -s])); } }
-        const side = idx.map(([i, sg]) => { const nm = normalAt(i), u = Math.min(1, (S - Math.abs(sg)) / 1.4), sm = u * u * (3 - 2 * u), d = 1.5 + (D - 1.5) * Math.max(0, sm); return [P0[i][0] + nm[0] * d, P0[i][1] + nm[1] * d]; });
-        const line = chaikin(side, 2);
+      for (const [D, L] of [[7.4, 4.6], [8.0, 4.6], [6.8, 4.2], [8.6, 5.0]]) {
+        // a rounded U in front of the gate: both legs run straight into the wall's outer face either side of the motor court, the base runs along the wall D out
+        const nm = normalAt(gi), tg = [-nm[1], nm[0]], q = nearOnRing(G0).q;
+        const wa = nearOnRing([q[0] - tg[0] * L, q[1] - tg[1] * L]).q, wb = nearOnRing([q[0] + tg[0] * L, q[1] + tg[1] * L]).q;
+        const raw = [[wa[0] + nm[0] * 0.9, wa[1] + nm[1] * 0.9], [wa[0] + nm[0] * D, wa[1] + nm[1] * D], [wb[0] + nm[0] * D, wb[1] + nm[1] * D], [wb[0] + nm[0] * 0.9, wb[1] + nm[1] * 0.9]];
+        const line = chaikin(raw, 3);
         // the drive's crossing of the line
         let cross = null;
         for (let i = 1; i < drive.length && !cross; i++) for (let j = 1; j < line.length && !cross; j++) { const a = drive[i - 1], b = drive[i], c2 = line[j - 1], d2 = line[j]; const r1x = b[0] - a[0], r1z = b[1] - a[1], r2x = d2[0] - c2[0], r2z = d2[1] - c2[1], den = r1x * r2z - r1z * r2x; if (Math.abs(den) < 1e-9) continue; const t = ((c2[0] - a[0]) * r2z - (c2[1] - a[1]) * r2x) / den, u = ((c2[0] - a[0]) * r1z - (c2[1] - a[1]) * r1x) / den; if (t > 0.02 && t < 0.98 && u > 0.02 && u < 0.98) { const l = Math.hypot(r1x, r1z) || 1; cross = { c: [a[0] + r1x * t, a[1] + r1z * t], t: [r1x / l, r1z / l] }; } }
-        out.push({ step: `moat try D=${D} span=${S}`, ok: !!cross, note: JSON.stringify({ pts: line.length, cross }) });
+        out.push({ step: `moat try D=${D} half-span=${L}`, ok: !!cross, note: JSON.stringify({ pts: line.length, cross }) });
         if (!cross) continue;
         const mid = draw('moat', line);
         if (!isId(mid)) { out.push({ step: `Moat D=${D}`, ok: false, note: String(mid) }); continue; }
