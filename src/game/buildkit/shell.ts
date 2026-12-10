@@ -22,7 +22,8 @@ import { rng } from './clutter';
 import type { Finish } from '../../sim/finishes';
 import { WALL_MAT, ROOF_MAT } from './finishMaterials';
 import type { FurnishSet } from '../../sim/furnishSetDefs';
-import { dressSets } from './furnishDress';
+import { doorClearance, dressSets } from './furnishDress';
+import { CLIP } from './clip';
 import { compactGeometry, sameGeometry } from '../../engine/world/geometry/compactGeometry';
 
 /** Build-order layers: each is drawn (and grown) separately as construction proceeds. */
@@ -855,7 +856,7 @@ export function buildGabled(s0: GabledSpec, furnish?: (c: FurnishCtx) => void, p
       parts, spec: s, hw, hd, y0, yE,
       left: -hw + T, right: hw - T, front: hd - T, back: -hd + T,
       rnd: parts.rnd,
-      C: (p, fn, prob = 0.75) => { if (parts.rnd() < prob) piece(parts.sink, (p.y ?? y0) > y0 + CUT_H ? 'decor' : 'interior', { ...p, y: p.y ?? y0 + 0.004 }, fn, false, clear); },
+      C: (p, fn, prob = 0.75) => { if (parts.rnd() < prob) { CLIP.skip = true; try { piece(parts.sink, (p.y ?? y0) > y0 + CUT_H ? 'decor' : 'interior', { ...p, y: p.y ?? y0 + 0.004 }, fn, false, clear); } finally { CLIP.skip = false; } } },
       I: (p, fn, solid = true) => { const c = piece(parts.sink, 'interior', { ...p, y: p.y ?? y0 + 0.004 }, fn, solid, clear); if (c) { parts.collide(c); parts.furniture.push(c); if (AUDIT.on) AUDIT.furniture.push({ kind: 'I', c, spec: s, ox: parts.ox, oz: parts.oz }); } },
       L: (p, fn, solid = false) => { const c = piece(parts.sink, 'loft', { ...p, y: p.y ?? yE }, fn, solid); if (c) { parts.collide(c); if (AUDIT.on) AUDIT.furniture.push({ kind: 'L', c, spec: s, ox: parts.ox, oz: parts.oz }); } },
       partition: (ax, az, bx, bz, openings = [], mat = s.inner ?? 'pine_panel', h = s.wallH) => {
@@ -865,6 +866,11 @@ export function buildGabled(s0: GabledSpec, furnish?: (c: FurnishCtx) => void, p
         wallRun(parts.sink, 'cutwalls', mat, { ax, az, bx, bz, y0, h, t: 0.02, openings, cut: CUT_H });
       },
     };
+    if (CLIP.on) {
+      CLIP.rooms.push({ owner: CLIP.owner, left: ctx.left, right: ctx.right, back: ctx.back, front: ctx.front, y0, y1: yE });
+      for (const [cx, cz, hx, hz] of [[0, -hd + T / 2, hw, T / 2], [0, hd - T / 2, hw, T / 2], [-hw + T / 2, 0, T / 2, hd], [hw - T / 2, 0, T / 2, hd]] as const) CLIP.solids.push({ kind: 'wall', owner: CLIP.owner, item: -1, tag: 'outer', cx, cz, hx, hz, rot: 0, y0, y1: yE, solid: true, layer: 'walls' });
+      for (const z of doorClearance(ctx)) CLIP.solids.push({ kind: 'clear', owner: CLIP.owner, item: -2, tag: 'door', cx: (z.x0 + z.x1) / 2, cz: (z.z0 + z.z1) / 2, hx: (z.x1 - z.x0) / 2, hz: (z.z1 - z.z0) / 2, rot: 0, y0, y1: y0 + 0.3, solid: false, layer: 'interior' });
+    }
     furnish(ctx);
     if (ACTIVE.furnish?.length) dressSets(ctx, ACTIVE.furnish, parts.partLines);
   }

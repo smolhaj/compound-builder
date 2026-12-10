@@ -5,6 +5,9 @@
 Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 
 ## Visuals and graphics
+- [M] Lodge basement stairs rise into the main floor, which has no hatch cut over them (housingStyleBuildings.ts furnishLodge, B stairs up to the master bath; found by the clip audit, the stairs now carry no handrail and stop 0.15 m under the floor): cut a floor hole over the stair and move it out of the bath
+- [S] Clip audit sees an item's bounding box, not its true shape: tilted parts (stair stringers, rails, a turned armchair) are checked by their axis-aligned box in the part's frame, so very close layouts can be flagged or passed wrongly; split such parts into smaller boxes if a false report appears (buildkit/interior.ts piece())
+- [M] Clip audit covers `piece()` and `wallRun()` only: furniture added with raw `parts.add` boxes (shelves, rails, vigas, floor patches) and the dome, tower and fortification builders' own geometry are not recorded; record those too (buildkit/shell.ts Parts.add, domeBuildings.ts)
 - [S] Fieldstone wall texture reads as small pebbles on a cottage (TEX_WORLD fieldstone 0.14 in buildkit/materials.ts); try 0.25 and compare (seen in buildkit looks frames)
 - [S] Blueprint labels are longer now (gate kit, tower reach): Gate and Gate garage labels touch in the aerial view (blueprintPlan.ts declutter widths)
 - [S] Wall finishes stop at the shell: chimney, porch posts and trim keep the original materials, and housing styles (stone house, lodge, container house) cannot take a finish (sim/finishes.ts FINISHABLE)

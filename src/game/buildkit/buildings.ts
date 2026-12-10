@@ -4,6 +4,7 @@
  * seats). All use the shared shell (shell.ts) and interior kit
  * (interior.ts); see docs/ROADMAP.md for the catalogue still to come.
  */
+import { clipBegin, clipEnd } from './clip';
 import * as THREE from 'three';
 import { CELL, KIT, type KitPieceDef } from './kit';
 import { footingGeometry, footingKey } from './footing';
@@ -142,11 +143,11 @@ function rootCellar(def: KitPieceDef, seed = 1): THREE.Group {
     }
     I({ x: -0.1, z: back + 0.06 }, a => Furniture.rootBin(a, 'log_end'));
     I({ x: 0.1, z: back + 0.06 }, a => Furniture.rootBin(a, 'paint_red'));
-    I({ x: 0, z: 0.0 }, a => Furniture.crocks(a));
+    I({ x: 0, z: -0.06 }, a => Furniture.crocks(a));
     I({ x: 0, z: -0.1, rot: 0 }, a => Furniture.hangingStrings(a, 2.0, 1.85), false);
     c.C({ x: 0, z: 0.0, y: c.y0 + 0.43 * M }, a => Clutter.candle(a), 0.8);
     // the chest freezer (the sim's freezer is the cellar's, while it has power) and a patch of floor for buckets and sacks
-    I({ x: -0.05, z: 0.16, rot: Math.PI / 2 }, a => Furniture.chestFreezer(a));
+    I({ x: -0.05, z: 0.11, rot: Math.PI / 2 }, a => Furniture.chestFreezer(a));
     I({ x: 0.058, z: 0.2 }, a => foodSlot(a, 0.64 * M, 0.64 * M, 0.85 * M, true, 0, 0.004, 0), false);
     c.C({ x: 0.1, z: 0.3 }, a => Clutter.bucket(a), 0.6);
   }, parts, p => {
@@ -556,7 +557,8 @@ export function buildLayers(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): T
   ACTIVE.finish = cleanFinish(def.id, opts.finish) ?? null;
   ACTIVE.furnish = def.sleeps > 0 && opts.furnish?.length ? opts.furnish : null;
   let g: THREE.Group;
-  try { g = BUILDERS[parseDomeKind(def.id)?.base ?? def.id](def, seed, opts); } finally { ACTIVE.finish = null; ACTIVE.furnish = null; }
+  clipBegin(def.id);
+  try { g = BUILDERS[parseDomeKind(def.id)?.base ?? def.id](def, seed, opts); } finally { ACTIVE.finish = null; ACTIVE.furnish = null; clipEnd(); }
   g.userData.opts = opts;
   g.userData.seats ??= SEATS[def.id] ?? [];
   if (SEAT_ROLES[def.id]) g.userData.seatRoles ??= SEAT_ROLES[def.id];

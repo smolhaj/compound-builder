@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { buildAuditWorld } from './harness';
-import { crownsOverBuildings, treesOnBuildings, wallsOnRoads } from './worldAudit';
+import { crownsOverBuildings, propsInBuildings, treesOnBuildings, wallsOnRoads, wallsThroughBuildings } from './worldAudit';
 import { CLASSIC } from '../../sim/site';
 import { REGION_IDS, type RegionId } from '../../sim/regions';
 
@@ -23,6 +23,8 @@ describe('walls, roads and trees on a full homestead', () => {
       const out = env('PLACEMENT_REPORT');
       if (out) { const mod = 'node:fs'; void (import(/* @vite-ignore */ mod) as Promise<{ appendFileSync(p: string, d: string): void }>).then(fs => fs.appendFileSync(out, `${region} ${seed}\troads ${roads.length}\ttrees ${trees.length}\tcrowns ${crowns.length}\n`)); }
       expect(roads.map(r => `${r.what}: ${r.detail}`)).toEqual([]);
+      expect(wallsThroughBuildings(a.world, a.g).map(r => `${r.what}: ${r.detail}`)).toEqual([]);
+      expect(propsInBuildings(a.world).map(r => `${r.what}: ${r.detail}`)).toEqual([]);
       expect(trees.map(t => `${t.what} (${t.x.toFixed(1)}, ${t.z.toFixed(1)})`)).toEqual([]);
       expect(crowns.map(c => `crown r ${c.r.toFixed(2)} at (${c.x.toFixed(1)}, ${c.z.toFixed(1)})`)).toEqual([]);
     });

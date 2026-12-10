@@ -234,6 +234,45 @@ export function treesOnBuildings(world: HomesteadWorld, pad = 0.55): Array<{ wha
 }
 
 /**
+ * Fences and walls through buildings (clip audit): every barrier run (wall, fence, hedge) with a sampled point (every 0.25 u) inside a building's
+ * footprint (porch not counted, domes included), except a run hosted by that building or a gate leaf. Moats and bridges are not solids.
+ */
+export function wallsThroughBuildings(world: HomesteadWorld, g: GameState): Array<{ what: string; detail: string }> {
+  const out: Array<{ what: string; detail: string }> = [];
+  for (const r of g.perimeter) {
+    if (!isBarrierKind(r.kind) || r.hostId) continue;
+    let hit = false;
+    for (let i = 0; i + 1 < r.pts.length && !hit; i++) {
+      const a = r.pts[i], b = r.pts[i + 1], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.25));
+      for (let k = 0; k <= n; k++) {
+        const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n;
+        if (world.onBuilding(x, z, 0, false, true)) { out.push({ what: `${r.kind} through a building`, detail: `${r.id} at ${x.toFixed(1)},${z.toFixed(1)}` }); hit = true; break; }
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Camp and yard props in buildings (clip audit): the world-space vertices of the camp group (tents, fire pits, stock piles) and the yard group (fleet,
+ * vehicles) that lie inside a building footprint, a hand's breadth in from its edge (so a prop standing against a wall is not counted), one report per group
+ * child with the number of such vertices.
+ */
+export function propsInBuildings(world: HomesteadWorld, inset = 0.03): Array<{ what: string; detail: string }> {
+  const out: Array<{ what: string; detail: string }> = [];
+  const w = world as unknown as { _campGroup: THREE.Group; _yard: { group: THREE.Group } };
+  for (const root of [w._campGroup, w._yard.group]) {
+    for (const child of root.children) {
+      if (!child.visible) continue;
+      let bad = 0, total = 0, at = '';
+      worldVerts(child, (x, y, z) => { total++; if (y > 0.02 && world.onBuilding(x, z, -inset, false, true)) { bad++; if (!at) at = `${x.toFixed(2)},${z.toFixed(2)}`; } });
+      if (bad > 0) out.push({ what: 'prop inside a building', detail: `${root.name || 'group'}/${child.name || child.type}: ${bad} of ${total} vertices, first at ${at}` });
+    }
+  }
+  return out;
+}
+
+/**
  * Crowns over roofs: near trees whose crown centre lies within `frac` of its radius of a building footprint (porch included), so more than a
  * third of a crown hangs over the roof or the porch. Trees stand off buildings by trunk clearance only (0.6 u); the big crowns reach 1 to 1.5 u.
  */
