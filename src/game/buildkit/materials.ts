@@ -984,7 +984,7 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
       m = mm; break;
     }
     case 'straw': m = texMat(id, paintStraw, 1, 0.95); break;
-    case 'soil': m = texMat(id, paintSoil, 2, 0.98); break;
+    case 'soil': { const sm = texMat(id, paintSoil, 2, 0.98); sm.emissive.set(0x1c2a4c); sm.emissiveIntensity = 0; m = sm; break; }
     case 'earth': m = texMat(id, paintEarth, 1.5, 0.97); break;
     case 'packed_earth': m = texMat(id, paintPackedEarth, 1.8, 0.98); break;
     case 'pegboard': m = texMat(id, paintPegboard, 1, 0.8); break;
@@ -1108,6 +1108,9 @@ export function setWindowGlow(k: number, time = 0, warmth = 1, fire = 0): void {
   if (l) l.emissiveIntensity = 0.4 + 2.6 * kk;
   // the lifted self-light of the painted panel steel (so shaded gates read by day) fades with the daylight: a dim blue-gray at night, never glowing
   for (const id of ['panel_steel', 'panel_dark', 'panel_light'] as const) { const ps = _cache.get(id) as THREE.MeshStandardMaterial | undefined; if (ps) ps.emissiveIntensity = 0.1 + 0.9 * (1 - Math.max(0, Math.min(1, k))); }
+  // tilled soil and crops keep a little moon value (a dark brown plot would otherwise print as a black hole beside the grass)
+  { const so = _cache.get('soil') as THREE.MeshStandardMaterial | undefined; if (so) so.emissiveIntensity = 1.0 * Math.max(0, Math.min(1, k)); }
+  { const cr = _cache.get('crop') as THREE.MeshStandardMaterial | undefined; if (cr) { cr.emissive.set(0x142a3a); cr.emissiveIntensity = 0.8 * Math.max(0, Math.min(1, k)); } }
   const ar = _cache.get('arcology');
   if (ar) ar.emissiveIntensity = 0.12 + 0.3 * kk;
   // an oil lamp's flame breathes; electric light holds steady; a blackout curtain lets a glimmer round its edges
