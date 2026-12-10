@@ -90,6 +90,7 @@ import { LineDirector } from '../sim/raidDialogue';
 import { fireBoxesOf } from './battle/lineOfFire';
 import { useCutsceneView } from '../store/cutsceneStore';
 import { blueprintOf, isFinished } from '../sim/construction';
+import { siteHands as siteHandsOf } from '../sim/siteHands';
 import { isHome } from '../sim/blueprints';
 import { calendarOf, hourOf, SECONDS_PER_DAY } from '../sim/state';
 import { setWindowGlow } from './buildkit/materials';
@@ -659,7 +660,7 @@ export function GameCanvas() {
         }
       } else promptAt = -1;
       world.setSensors(game.stock.ground_sensor ?? 0);
-      world.syncProgress(game.structures);
+      world.syncProgress(game.structures, siteHandsOf(game));
       world.syncFood(game);
       world.syncBunker(game, now / 1000, hourOf(game.clock.t));
       world.syncTents(game);
