@@ -288,7 +288,7 @@ export function propsInBuildings(world: HomesteadWorld, inset = 0.03): Array<{ w
 }
 
 /**
- * Water against the works of people (clip audit): a moat's center line within its bed and a road's half width of the drive or the county road, within 0.4 u of a
+ * Water against the works of people (clip audit): a moat's center line within its bed and a road's half width of the drive or the county road, on a rock face of the lot (a cliff cut: water is not dug through rock), within 0.4 u of a
  * building's footprint or of another barrier run, except where a gate of the moat's own (a bridge or ford, `run.gates`) carries the crossing; a moat that ends
  * in open ground (an end with no other moat end, no creek, no building and no edge of the map within 1.2 u: a hard cut); and a creek or lake cell inside a
  * building's footprint. Moats are the only drawn water; the creek and lake are the parcel's.
@@ -302,7 +302,7 @@ export function waterClips(world: HomesteadWorld, g: GameState): Array<{ what: s
   const ends: Array<[number, number, string]> = [];
   for (const r of moats) {
     let arc = 0;
-    const bad = new Set<string>();
+    const bad = new Set<string>(), cuts = new Set<string>();
     const gates = r.gates ?? [];
     for (let i = 0; i + 1 < r.pts.length; i++) {
       const a = r.pts[i], b = r.pts[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(len / 0.25));
@@ -313,10 +313,12 @@ export function waterClips(world: HomesteadWorld, g: GameState): Array<{ what: s
         if (distToLine(county, x, z) < 0.2 + ROAD_W / 2) bad.add(`county road near ${x.toFixed(1)},${z.toFixed(1)}`);
         const hit = solidAt(world, x, z) ?? (world.onBuilding(x, z, 0.4, false) ? 'building' : null);
         if (hit) bad.add(`${hit} near ${x.toFixed(1)},${z.toFixed(1)}`);
+        if (world.parcel.cliffAt(x, z)) cuts.add(`${x.toFixed(0)},${z.toFixed(0)}`);
       }
       arc += len;
     }
     for (const w of bad) out.push({ what: 'moat on a road or a building', detail: `${r.id}: ${w}` });
+    if (cuts.size) out.push({ what: 'moat across a cliff cut', detail: `${r.id}: rock face at ${[...cuts].slice(0, 4).join(' ')} (${cuts.size} cells); the world draws the water in the wet pieces, the line should route round` });
     for (const e of [r.pts[0], r.pts[r.pts.length - 1]]) ends.push([e[0], e[1], r.id]);
   }
   if (moats.length) {
