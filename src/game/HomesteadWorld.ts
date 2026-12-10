@@ -285,6 +285,14 @@ const CROP_DEAD = new THREE.Color(0x9a8a45);
 /** How deep a lake's water may be (u, about 10 in) before it is no place for a walker. */
 const LAKE_WADE = 0.04;
 
+/** The floodlight lens of an unlit tower at night: a faint warm glow (shared, so no material per tower). */
+let _dimLens: THREE.MeshStandardMaterial | null = null;
+function dimLensMaterial(night: number): THREE.Material {
+  _dimLens ??= new THREE.MeshStandardMaterial({ color: 0x8a7c66, roughness: 0.3, emissive: new THREE.Color(1.0, 0.78, 0.5), emissiveIntensity: 0.6 });
+  _dimLens.emissiveIntensity = 0.35 + 0.65 * Math.min(1, night);
+  return _dimLens;
+}
+
 export class HomesteadWorld {
   readonly center = new THREE.Vector3(PARCEL_SIZE / 2, 0, PARCEL_SIZE / 2);
   readonly parcel: ParcelTerrain;
@@ -2987,8 +2995,14 @@ export class HomesteadWorld {
       if (KIT[b.placed.kind].floodlit) {
         const on = this.litTowers.has(b.placed.id) && night > 0.35;
         b.light.intensity = on ? 8 * night : 0;
-        const bulb = b.group.getObjectByName('bldg_interior_bulb');
-        if (bulb) bulb.visible = on;
+        const bulb = b.group.getObjectByName('bldg_interior_bulb') as THREE.Mesh | undefined;
+        if (bulb) {
+          // off at night (peace time, no threat): the lenses keep a dim warm hint on a shared emissive material, no light and no extra draw
+          const hint = !on && night > 0.35;
+          bulb.visible = on || hint;
+          const orig = (bulb.userData.litMat ??= bulb.material) as THREE.Material;
+          bulb.material = hint ? dimLensMaterial(night) : orig;
+        }
         if (pick) this._noteLight(cands, b, above);
         continue;
       }

@@ -63,6 +63,8 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] Showcase homestead: the spring box (a shop good, `stock.spring_box`) has no drawn piece, so it cannot appear in any frame; a small stone box with a lid at the spring would show it
 - [S] Showcase homestead: the Hazards overlay is a near-uniform yellow wash over the clearing, so the cabin gets no marker and the safe and risky ground are hard to tell apart at aerial range; the green ring shows only on the garden
 - [S] Showcase homestead: the cutaway of the log cabin shows a blue-topped dark box against the front wall (about the size of a door) that reads as neither a counter nor a window; identify it in `cabinGeometry.ts`
+- [M] A moat drawn over an existing structure is accepted: in the fortress showcase the floodlight tower stands 6 units from the gate, inside the 8-unit moat arc, and the moat water shows as a flat pale-blue patch under its foot (placement of the moat tool should refuse or skirt structures; seen in rcam 02-floodlight-tower-night; the showcase also lays the covered bridge before it has a moat to cross)
+- [S] Raid lead-in wide shots from the raiders' side keep the compound tiny when the crew is far (more than 3.6 wall-radii out); a second picture of the compound for far crews (director.ts wide lead-in)
 - The delivery truck is a plain white box and, in the clip frames (lodge-cutaway-low, lodge-deck, clinic-school-cutaway-low), parks with its nose against a porch rail or deck edge; give it a parking spot clear of the door and a little more shape (seen 2026-12-10 in slab frames; small).
 - Path stairs on a worn or laid trail still read as a bare stone flight on open grass (no cheek walls, no handrail, no worn ribbon leading to it); a short lead-in of bare earth at both ends would seat it (seen 2026-12-10 while fixing the stray slab flights; small).
 
@@ -108,3 +110,4 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 
 ## Done
 - Laptop-safe defaults, town watch, saves robustness, cutscene dialogue pass, onboarding, Field Guide plain language, interiors, UI polish at laptop sizes, memory diet, disaster visuals 3 and 4, plateau and valley lots
+- [S] Raid cutscene, day lead-in shot 3 ("The assault") faces a distant mountain with a tiny raider at the far left and no compound in view; keep the wall or gate in frame for every lead-in cut (found 2026-12-10 in rcam retake).
