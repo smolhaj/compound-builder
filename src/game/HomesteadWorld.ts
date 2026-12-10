@@ -1663,7 +1663,8 @@ export class HomesteadWorld {
     };
     // steep ground and the unlevel: a path takes the easy way round
     const cost = (x: number, z: number): number => (this.walls.atStair(x, z) ? 1.4 : 1 + 6 * Math.max(0, slope(x, z) - 0.1));
-    return { blocked, cost, hard, hardFor };
+    const wall = (x: number, z: number): boolean => this._perimeterBlocked(x, z, 0.02) || this.walls.blocks(x, z);
+    return { blocked, cost, hard, hardFor, wall };
   }
 
   /** The people's route finding world, rebuilt when the paths are (the layout, the cars, the wear). */
@@ -3268,6 +3269,18 @@ export class HomesteadWorld {
     if (this._view !== 'full' || this._under) c.mesh.visible = false;
   }
 
+  /** The camp's stock piles (canvas, wood, metal) as ground boxes, worked out again only when one changes (animals keep out of them: collision audit). */
+  private _campBoxKey = '';
+  private _campBoxes: Array<{ x0: number; z0: number; x1: number; z1: number }> = [];
+  private _inCampProp(x: number, z: number, pad: number): boolean {
+    const key = this._campGroup.children.map(c => `${c.visible ? 1 : 0}${c.scale.x.toFixed(2)}${c.scale.y.toFixed(2)}`).join('|');
+    if (key !== this._campBoxKey) {
+      this._campBoxKey = key; this._campGroup.updateMatrixWorld(true);
+      this._campBoxes = this._campGroup.children.filter(c => c.visible).map(c => { const b = new THREE.Box3().setFromObject(c); return { x0: b.min.x, z0: b.min.z, x1: b.max.x, z1: b.max.z }; });
+    }
+    return this._campBoxes.some(b => x > b.x0 - pad && x < b.x1 + pad && z > b.z0 - pad && z < b.z1 + pad);
+  }
+
   /** Livestock: out in the paddock by day, in the barn, coop or barnyard at night, in a storm and when the place is raided (the innermost shelter). */
   updateLivestock(dt: number, game: GameState, hour: number, speedK: number): void {
     const homes = this._animalHomes(game);
@@ -3277,7 +3290,7 @@ export class HomesteadWorld {
     const w = this._walkWorld();
     this.livestock.update(dt, game.stock as unknown as Record<string, number>, coops, homes,
       { pasture: this._pasture(homes), hour, raided: hostileAtGate(game.gate.pending) || this.doorLock === true || this.qaRaid, storm: seasonState.params.snow > 0.6, house, clock: game.clock.t, young: youngSeason(calendarOf(game.clock).doy) },
-      { ground: this.groundAt, floor: this.walkHeight, via: (kind, a, b) => animalRoute(a, b, this._animalHard(kind), (x, z) => w.cost?.(x, z) ?? 1, 0.14, 1.3), free: (x, z) => !this.onBuilding(x, z, 0.1, false) && !this.onAccess(x, z, 0.05) && !this.parcel.isCreek(x, z) },
+      { ground: this.groundAt, floor: this.walkHeight, via: (kind, a, b) => { const hard = this._animalHard(kind); return animalRoute(a, b, (x, z) => hard(x, z) || this._inCampProp(x, z, 0.12), (x, z) => w.cost?.(x, z) ?? 1, 0.14, 1.3); }, free: (x, z) => !this.onBuilding(x, z, 0.1, false) && !this.onAccess(x, z, 0.05) && !this.parcel.isCreek(x, z) && !this._inCampProp(x, z, 0.12) },
       speedK, { x: this._ws.camera.position.x, z: this._ws.camera.position.z, y: this._ws.camera.position.y });
     // a shelter the animals cannot get to (across the creek, behind a wall): one line in the log
     const cut = this.livestock.takeNoWay().filter(k => !this._noWayLogged.has(k));
