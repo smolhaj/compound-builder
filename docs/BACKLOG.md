@@ -110,3 +110,4 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 
 ## Done
 - Laptop-safe defaults, town watch, saves robustness, cutscene dialogue pass, onboarding, Field Guide plain language, interiors, UI polish at laptop sizes, memory diet, disaster visuals 3 and 4, plateau and valley lots
+- [S] Raid cutscene, day lead-in shot 3 ("The assault") faces a distant mountain with a tiny raider at the far left and no compound in view; keep the wall or gate in frame for every lead-in cut (found 2026-12-10 in rcam retake).
