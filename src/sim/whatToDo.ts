@@ -49,6 +49,8 @@ export interface WhatToDo {
   more: number;
   /** "Goal 2 of 6" while a goal row is on the card. */
   progress?: { heading: string; done: number; total: number };
+  /** Two or more real alarms are up at once (food out, someone hurt, water short ...): the number of them. The card then reads "Do this first", numbers the rows and shows up to `CRISIS_ROWS`. */
+  crisis?: number;
 }
 
 export interface TodoCtx {
@@ -66,6 +68,8 @@ export interface TodoCtx {
 
 /** Rows on the card: the top one and two follow-ups. */
 export const TODO_ROWS = 3;
+/** Rows on the card while two or more alarms are up at once (the ranked "do this first" list). */
+export const CRISIS_ROWS = 4;
 /** While a goal is up, a Next-steps row shows only at or above this urgency (the Build tab's rule). */
 const GUIDED_URGENT = 90;
 
@@ -220,8 +224,12 @@ export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
   const tail = rows.slice(1), ordered = rows.length > 1 ? [rows[0], ...tail.filter(r => r.kind !== 'next'), ...tail.filter(r => r.kind === 'next' && tap(r)), ...tail.filter(r => r.kind === 'next' && !tap(r))] : rows;
   let snoozeShown = false;
   const capped = ordered.map(r => { if (!r.snooze) return r; if (snoozeShown) { const { snooze: _s, ...rest } = r; void _s; return rest as TodoRow; } snoozeShown = true; return r; });
-  const shown = capped.slice(0, TODO_ROWS);
-  const out: WhatToDo = { rows: shown, more: Math.max(0, capped.length - shown.length) };
+  // two or more live alarms at once: one ranked list, red before amber, every alarm with its own click, nothing else ahead of them
+  const leadIds = new Set(lead.map(a => a.id)), isLead = (r: TodoRow) => leadIds.has(r.id) && !!r.act;
+  const nLead = capped.filter(isLead).length, crisis = nLead >= 2;
+  const ranked = crisis ? [...capped.filter(isLead).sort((a, b) => (a.tone === b.tone ? 0 : a.tone === 'bad' ? -1 : 1)), ...capped.filter(r => !isLead(r))] : capped;
+  const shown = ranked.slice(0, crisis ? CRISIS_ROWS : TODO_ROWS);
+  const out: WhatToDo = { rows: shown, more: Math.max(0, ranked.length - shown.length), ...(crisis ? { crisis: nLead } : {}) };
   // "Get operational: N of M" counts the same five things as the chips under it (sim/operational.ts); the other tiers have their own heading
   if (shown.some(r => r.kind === 'goal')) out.progress = fh.heading ? { heading: fh.heading, done: fh.done, total: fh.total } : { heading: 'Get operational', ...operationalCount(operational(s, ctx.drive)) };
   void dropped;
