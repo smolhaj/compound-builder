@@ -36,6 +36,12 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] Dome day lamp posts have bright cream heads that dominate eye-level frames under a glass dome (showcase frames 04, 06); dim or shrink them by day
 - [S] Showcase harness: a glass dome staged with every structure finished still shows the permit card ("dome glass 18 permit has 120 days left: rush it") in What to do now (showcase frames 15 and 16); the staging hack should clear the permit state too (QA only)
 
+- [M] Showcase homestead (scripts/showcase/homestead.mjs): on a graded cabin pad the stair/retaining-wall pieces beside the porch show as a stack of gray blocks standing apart from the deck and ending above the grass (seen in cutaway, x-ray and eye frames 04, 07 to 09)
+- [S] Showcase homestead: the cabin's outside windows read as pale cold white and not a warm lit glow at night (frames 13, 15) while the cutaway interior is lit warm; check `setWindowGlow` is driven in `?lowrender` request-only frames and when the family is home
+- [S] Showcase homestead: the spring box (a shop good, `stock.spring_box`) has no drawn piece, so it cannot appear in any frame; a small stone box with a lid at the spring would show it
+- [S] Showcase homestead: the Hazards overlay is a near-uniform yellow wash over the clearing, so the cabin gets no marker and the safe and risky ground are hard to tell apart at aerial range; the green ring shows only on the garden
+- [S] Showcase homestead: the cutaway of the log cabin shows a blue-topped dark box against the front wall (about the size of a door) that reads as neither a counter nor a window; identify it in `cabinGeometry.ts`
+
 ## UI and UX
 - [M] Furnishing sets are packed automatically; there is no click-to-place furniture editor, and no sets for outbuildings (workshop bench, barn stalls) yet (sim/furnishSets.ts, buildkit/furnishDress.ts)
 - [M] Charter step 3 at 1280x800 and 1512x860: 'How it plays' (Surprise, Scenario, Free build) sits under the fold behind the 'Scroll for more' fade; the money box fills the screen. Collapse the money sources or move the mode choice up
