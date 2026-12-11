@@ -37,11 +37,12 @@ try {
       const G = window.__cb.game;
       const g = structuredClone(G.getState().game);
       g.structures = [];
-      for (const [k, x, y] of [['timber_cabin', -6, 0], ['well_hand', 6, 4], ['garden', 6, -6]]) { const st = C.planStructure(g, k, x, y, 0); if (st) st.finishedAt = 0; }
-      g.stock.canned = 3000; g.stock.staples = 3000; g.stock.fuel = 0; g.stock.bugout_bag = 1; g.stock.water_jugs = 2;
+      for (const [k, x, y] of [['timber_cabin', -6, 0], ['well_hand', 6, 4], ['garden', 6, -6]]) { const st = C.planStructure(g, k, x, y, 0); if (st) { st.finishedAt = 0; st.stage = 99; } }
+      g.stock.canned = 3000; g.stock.staples = 3000; g.stock.fuel = 0; g.utilities.storedL = 6000; g.stock.bugout_bag = 1; g.stock.water_jugs = 2;
       g.clock.t = 21;
       G.setState({ game: g }); G.getState().advance(0.02);
     });
+    await page.getByRole('button', { name: 'OK' }).click({ timeout: 3000 }).catch(() => {});
     await frames(); await shot('03-mid-hud-line');
     await page.getByRole('button', { name: /Projects/ }).first().click().catch(() => {}); await frames();
     await page.getByText('Practice runs').first().click().catch(() => {}); await frames(); await shot('04-mid-card-open');
