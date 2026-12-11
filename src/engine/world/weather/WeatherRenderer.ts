@@ -137,10 +137,11 @@ if ( uWx.x + uWx.y + uGlaze + uHeatU > 0.002 ) {
   if ( wxGl > 0.002 ) {
     float wxGm = ( 0.7 + 0.3 * smoothstep( 0.25, 0.7, wxNoise( wxP.xz * 0.32 ) + uGlaze * 0.3 ) ) * ( 0.6 + 0.4 * wxUp );   // (broad patches only: the fine noise speckled a red wall gray)
     float wxGk = wxGl * wxGm;
-    diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 0.93, 0.97, 1.0 ) + vec3( 0.01, 0.02, 0.035 ), wxGk * 0.5 );
-    roughnessFactor = mix( roughnessFactor, 0.2, wxGk * 0.85 );
+    diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 0.93, 0.97, 1.0 ) + vec3( 0.02, 0.03, 0.045 ), wxGk * 0.55 );
+    // (a low roughness on a wall lets its normal map sparkle in the sky mirror: white speckle like a rash. Tops get the hard glaze, walls an even, soft frost sheen)
+    roughnessFactor = mix( roughnessFactor, mix( 0.62, 0.2, smoothstep( 0.55, 0.95, wxUp ) ), wxGk * 0.85 );
     metalnessFactor *= 1.0 - wxGk * 0.6;
-    wxSheen = max( wxSheen, wxGk * 0.45 );
+    wxSheen = max( wxSheen, wxGk * 0.45 * smoothstep( 0.55, 0.95, wxUp ) );
   }
 
   // ── Heat shimmer ─────────────────────────────────────────────────────────
