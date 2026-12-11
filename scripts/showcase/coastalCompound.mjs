@@ -56,9 +56,10 @@ await showcase({
     await orbit(48, 0.55, 1.6, mid.x, mid.z); await shot('01-aerial-day');
     await orbit(34, 1.1, 1.6, mid.x, mid.z); await shot('02-top-day');
     await orbit(18, 0.3, 4.2, mar.x, mar.z, 0.3); await shot('03-marina-from-land-day');
-    await orbit(20, 0.32, 1.57, mar.x, mar.z, 0.3); await shot('04-marina-from-water-day');
-    const p = await person(mar.x + 3, mar.z);
-    const e1 = await eyeAt(p, 3.14, [2.4, 3.2, 4.5, 6], 0.95, 0.15); console.error('eye1', JSON.stringify(e1)); await shot('05-pier-eye-person-day');
+    await orbit(14, 0.3, -1.57, mar.x - 3, mar.z, 0.2); await shot('04-marina-from-water-day');
+    await orbit(9, 0.5, -2.2, dock.x - 3, dock.z, 0.1); await shot('04b-dock-and-boats-from-water-day');
+    const p = await person(mar.x + 2.2, mar.z);
+    const e1 = await eyeAt(p, 0, [3, 4, 5.5, 7, 9], 0.95, 0.5); console.error('eye1', JSON.stringify(e1)); await shot('05-pier-eye-person-day');
     await orbit(13, 0.8, 1.9, dock.x - 1.5, dock.z, 0.0); await shot('06-boat-dock-detail');
     await orbit(9, 0.3, 2.0, mid.x - 1, mid.z, 0.4); await shot('07-sea-wall-detail');
     await orbit(10, 0.4, 0.9, lk.x, lk.z, 0.6); await shot('08-lookout-detail');

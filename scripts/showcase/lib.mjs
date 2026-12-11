@@ -23,7 +23,7 @@ export const PAGE_HELPERS = `(() => {
   h.run = (kind, pts, gates) => { const n = gs().perimeter.length; G.getState().planRun(kind, pts, gates ?? []); return gs().perimeter.length > n ? gs().perimeter.at(-1).id : null; };
   h.draw = (kind, pts) => { const n = gs().perimeter.length; fence.setKind(kind); for (const p of pts) fence.addPoint(p[0], p[1]); fence.finish(); fence.setKind(null); return gs().perimeter.length > n ? gs().perimeter.at(-1).id : null; };
   h.finish = () => G.setState(s => { const g = structuredClone(s.game); for (const r of g.perimeter) { r.done = r.hours; r.supplied = true; r.finishedAt = 0; } for (const st of g.structures) { st.stage = 99; st.done = 0; st.supplied = true; st.finishedAt = 0; st.permit = 'ok'; } g.utilities.lit = ['x']; g.disaster.kind = null; g.disaster.phase = 'peace'; return { game: g }; });
-  h.fund = () => G.setState(s => { const g = structuredClone(s.game); g.money += 2000000; for (const k of Object.keys(g.stock)) g.stock[k] = Math.max(g.stock[k] ?? 0, 400); g.clock.speed = 0; return { game: g }; });
+  h.fund = () => G.setState(s => { const g = structuredClone(s.game); g.money += 2000000; for (const k of Object.keys(g.stock)) g.stock[k] = Math.max(g.stock[k] ?? 0, 400); g.clock.speed = 0; g.clock.t = 2 * 365 + 170.4; g.clock.ticks = Math.round(g.clock.t / (0.25 / 24)); return { game: g }; });   // (mid June: the lake is open water, not winter ice)
   h.sync = () => cb.world.syncPerimeter(gs().perimeter, gs().clock.t);
   h.dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   h.clamp = (x0, z0, x1, z1, inset = 1) => { const r = gs().site.home; return [Math.max(x0, r.x0 + inset), Math.max(z0, r.z0 + inset), Math.min(x1, r.x1 - inset), Math.min(z1, r.z1 - inset)]; };
