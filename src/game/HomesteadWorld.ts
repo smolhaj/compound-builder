@@ -325,6 +325,8 @@ export class HomesteadWorld {
   readonly regionWorld: RegionWorld;
   /** Season / weather / night-sky climate id of the region. */
   readonly climate: string;
+  /** The region's own id (the kit variants' palettes are keyed by it; the climate id differs for the desert, plains and Pacific Northwest). */
+  readonly regionId: RegionId;
   readonly stream: StreamRenderer;
   readonly lakes: RegionalWaterRenderer;
   private _plantSeason = '';
@@ -436,6 +438,7 @@ export class HomesteadWorld {
     setRoadSightProbe(() => this._roadSightK());
     this.regionWorld = this.parcel.world;
     this.climate = this.regionWorld.climate;
+    this.regionId = (site.region ?? 'mountain_west') as RegionId;
     this.farms = planNeighbors(this.parcel);
     this.camp = this._pickCamp();
     this.county = countyRoad(site.region, seed);
@@ -2128,7 +2131,7 @@ export class HomesteadWorld {
     if (pad) { const rest = this.parcel.pads.filter(q => q !== this._campPad), cp = this._campPad ? [this._campPad] : []; this.parcel.setPads(gradedDome ? [pad, ...rest, ...cp] : [...rest, pad, ...cp]); }
     if (def.level === 'cover') { const d = domeFrom(p as unknown as Structure); if (d) { this._domeLite.set(p.id, { x: d.x, z: d.z, r: d.r, airlocks: d.airlocks }); this._snapCamp(); } }
     if (pad && gradedDome) { this._domeLevels.set(p.id, { x0: pad.x0, z0: pad.z0, x1: pad.x1, z1: pad.z1, y: pad.y }); this._snapCamp(); }
-    const opts: BuildOpts = { region: this.climate as RegionId };
+    const opts: BuildOpts = { region: this.regionId };
     if (p.finish) opts.finish = p.finish;
     if (climb) opts.rise = climb.rise;
     // a dome meets the hill: its stem wall and berm are draped on the natural ground (no pad), sampled from the group's own frame
