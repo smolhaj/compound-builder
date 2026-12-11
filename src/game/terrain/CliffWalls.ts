@@ -53,7 +53,7 @@ export function buildCliffGeometry(segs: readonly CliffSeg[], color: number, qua
       const t = k / N;
       for (let e = 0; e < 2; e++) {
         const y = k === 0 ? yf[e] - SKIRT : yf[e] + (yt[e] - yf[e]) * t;
-        vert(xs[e], y, zs[e], s.nx, s.nz, k > 0, t);
+        vert(xs[e], y, zs[e], e ? s.nbx : s.nax, e ? s.nbz : s.naz, k > 0, t);
       }
     }
     // winding so the front faces out of the rock (along n)
@@ -65,7 +65,7 @@ export function buildCliffGeometry(segs: readonly CliffSeg[], color: number, qua
     }
     // the cap: from the brink back to the top points, flat at the top of each end
     const f2 = pos.length / 3, top = first + N * 2;
-    vert(s.ax, s.yta, s.az, s.nx, s.nz, false, 1); vert(s.bx, s.ytb, s.bz, s.nx, s.nz, false, 1);
+    vert(s.ax, s.yta, s.az, s.nax, s.naz, true, 1); vert(s.bx, s.ytb, s.bz, s.nbx, s.nbz, true, 1);   // (the brink is displaced like the top row of the face: no crack between them)
     vert(s.tbx, s.ytb, s.tbz, s.nx, s.nz, false, 1); vert(s.tax, s.yta, s.taz, s.nx, s.nz, false, 1);
     void top;
     // up-facing: (a, b, tb, ta) is counter-clockwise from above when it runs along the face with the rock on its left
