@@ -107,6 +107,10 @@ export async function showcase({ name, query, build, frames, defaultPort }) {
         const d = tgt.clone().sub(eye), dist = d.length(); d.normalize(); let ok = true;
         for (const dir of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0], [0.7, 0.7, 0], [-0.7, 0.7, 0], [0, 0.7, 0.7], [0, 0.7, -0.7]]) { const v = new T.Vector3(...dir).normalize(); rc.set(eye, v); rc.far = 3; const hit = rc.intersectObjects(meshes, false).find(solid); if (hit && (hit.distance < 0.3 || backFace(hit, v))) { ok = false; break; } }
         if (!ok) continue;
+        // trees are not always raycastable: reject an eye whose line to the target passes a trunk or a crown
+        const treeNear = (ex, ey, ez) => w.treeSpecs.some(t => Math.hypot(t.x - ex, t.z - ez) < 0.9 * t.scale * t.sx + 1.2 && ey < w.groundAt(t.x, t.z) + 3 * t.scale * t.sy + 0.5);
+        let treeHit = false; for (let k = 0; k <= 16 && !treeHit; k++) { const f = k / 16, ex = eye.x + (tgt.x - eye.x) * f, ey = eye.y + (tgt.y - eye.y) * f, ez = eye.z + (tgt.z - eye.z) * f; if (f < 0.97 && (treeNear(ex, ey, ez) || w.crownAt(ex, ey, ez))) treeHit = true; }
+        if (treeHit) continue;
         rc.set(eye, d); rc.far = dist; const hits = rc.intersectObjects(meshes, false).filter(solid); if (hits.length && hits[0].distance < dist * 0.85) continue;
         picked = [x, z]; break;
       }

@@ -49,10 +49,11 @@ await showcase({
     const hm = notes.home ?? { x: notes.camp[0], z: notes.camp[1] }, ga = notes.garage ?? hm, gd = notes.garden ?? hm, fp = notes.fire ?? hm, pl = notes.play ?? hm;
     await set({ hour: 10, bp: false, view: 'full', ug: false });
     await orbit(38, 0.6, 0.7, hm.x + 4, hm.z + 2); await shot('01-aerial-day');
+    await orbit(24, 0.7, 0.7, hm.x + 3, hm.z + 1); await shot('01c-aerial-close-day');
     await orbit(26, 1.15, 0.7, hm.x + 4, hm.z + 2); await shot('02-top-day');
     await orbit(16, 0.3, 2.6, hm.x + 3, hm.z); await shot('03-front-three-quarter-day');
     const p = await person(hm.x + 0.5, hm.z - 3.5);
-    const e1 = await eyeAt(p, -1.2, [2.4, 3.2, 4.5, 6], 0.95, 0.15); console.error('eye1', JSON.stringify(e1)); await shot('04-street-eye-person-day');
+    const e1 = await eyeAt(p, -1.2, [3, 4, 5.5, 7, 9], 0.95, 0.15); console.error('eye1', JSON.stringify(e1)); await shot('04-street-eye-person-day');
     const e2 = await eyeAt([ga.x, ga.z], 0.3, [4, 5.5, 7], 0.95, 0.3); console.error('eye2', JSON.stringify(e2)); await shot('05-garage-driveway-eye-day');
     await orbit(8, 0.4, 0.6, hm.x, hm.z, 0.4); await shot('06-home-detail');
     await orbit(9, 0.45, 1.6, gd.x, gd.z, 0.3); await shot('07-garden-detail');
