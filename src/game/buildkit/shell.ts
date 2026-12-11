@@ -817,6 +817,8 @@ export function buildGabled(s0: GabledSpec, furnish?: (c: FurnishCtx) => void, p
     parts.add(s.outer, gable(hw, s.rise, tO, yE, sz * (hd - tO / 2), h));
     if (s.inner) parts.add(s.inner, gable(hw - T, s.rise * (hw - T) / hw, T - tO, yE, sz * (hd - tO - (T - tO) / 2), h));
   }
+  // the porch roof's open end: the same gable wall, set over the porch beam, so the roof does not end in a black triangle (the front gable's window shows through its hole)
+  if (s.porch > 0) parts.add(s.outer, gable(hw, s.rise, 0.01, yE - 0.005, pz1 - 0.03, hole(gw?.front)));
   if (s.corners === 'boards' || s.corners === undefined) {
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) parts.add(s.trim, box(0.028, s.wallH, 0.028, sx * (hw + 0.002), y0, sz * (hd + 0.002)));
   } else if (s.corners === 'logs') {
