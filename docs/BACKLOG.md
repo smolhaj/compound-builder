@@ -5,12 +5,12 @@
 Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 
 ## Visuals and graphics
+- [S] Night readability (nightpass-1): the rally post named in the brief is not on main (it lives on claude/commsplan-1, lived/LivedLayer); when that lands give its board a pale retroreflective face (a 'lamp'-class or a bright, rough 'matte' panel) so it reads at night. Other white wall finishes (lap_white, plaster) still glare in moonlight; the trim and frame materials now dim at night (materials.ts setWindowGlow), wall finishes could take the same dim
 - [S] Clip audit sees an item's bounding box, not its true shape: tilted parts (stair stringers, rails, a turned armchair) are checked by their axis-aligned box in the part's frame, so very close layouts can be flagged or passed wrongly; split such parts into smaller boxes if a false report appears (buildkit/interior.ts piece())
 - [M] Clip audit covers `piece()` and `wallRun()` only: furniture added with raw `parts.add` boxes (shelves, rails, vigas, floor patches) and the dome, tower and fortification builders' own geometry are not recorded; record those too (buildkit/shell.ts Parts.add, domeBuildings.ts)
 - [S] Site dressing: the carrier's walk keeps one ground height (the lower end of its path) so on a steep slope its feet float a little at the high end; step the root y along the path in the vertex patch from a per-vertex slope (siteDress.ts, runSitePlan heightAt); the ladder is still thin from eye level
 - [S] QA: Vite for screenshot runs ignores file changes (`vite.shots.config.ts` watch off), so a second run after an edit needs a fresh server; `renderFull` rebuilt buildings at stage 0 on every tier switch before this change (fixed in setQuality)
-- [S] Fieldstone wall texture reads as small pebbles on a cottage (TEX_WORLD fieldstone 0.14 in buildkit/materials.ts); try 0.25 and compare (seen in buildkit looks frames)
-- [S] Wall finishes stop at the shell: chimney, porch posts and trim keep the original materials, and housing styles (stone house, lodge, container house) cannot take a finish (sim/finishes.ts FINISHABLE)
+- [S] Housing styles (stone house, lodge, container house) still cannot take a wall finish (sim/finishes.ts FINISHABLE); chimney, porch posts and trim now follow a chosen finish (kit variants)
 - [S] Night aerial at about 2 AM (day 90) is a uniform deep blue: the compound reads only as dark shapes, no lit windows or lamps visible from above
 - [M] Wildfire cabin roofs read snow-white at night (gfx; bloom from the fire line behind the cabin is the best guess, unconfirmed)
 - [M] Ruin stubs still near-black and small from above (RaidDamageRenderer; disaster frames)
@@ -90,19 +90,16 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [M] Coastal showcase (scripts/showcase/coastalCompound.mjs, frames 03 to 06): the marina and the 2-slip dock stake on the beach with their piers lying on the grass a few units short of the water, and no boat shows in the slips (stock jon_boat 2, skiff 3 set); the second dock found no spot at all. The waterside placement search accepts a pier whose wet end is not over water; check PlacementTool waterside rules and boatsAtDock drawing
 - [S] Coastal showcase: lake_cove has no sea, only a lake; a real coastal lot (tidal flat, surf, a sea-wall profile) does not exist, so the concrete wall stands in for a sea wall
 - [S] Round white-disc smoke puffs at night (cabin hall frame 14b, coastal and suburban chimneys) read as discs, not smoke; the night glow outline on the hall's edges is the shared issue another agent is fixing
+- [M] Rock tunnel portals on an oblique face (hillside lotseed 8, the mountain showcase's lot): the only bore the land allows runs nearly along the foot of a 3 u face (square 0.4 and 0.04 at its ends), so the stone headwall is a small box standing in front of the face with an earth mound beside it; a real portal needs a cutting that opens the face square to the axis (terrain carve) or a skew portal; the planner now prefers a square bore and the strip is cut from the headwall, but an oblique-only lot still reads boxy (scripts/showcase/tunnelBunker.mjs --query ...lotseed=8)
+- [S] (partly fixed in terrain-2: rounded shoulders, meadow-green sod) The earth mound banked over a bore's open end (game/perimeter/boreGeometry.ts MOUND) is a flat, lighter yellow-green wedge that does not match the terrain colour; texture it from the ground or fade its edge
 ## UI and UX
 - [M] Furnishing sets are packed automatically; there is no click-to-place furniture editor, and no sets for outbuildings (workshop bench, barn stalls) yet (sim/furnishSets.ts, buildkit/furnishDress.ts)
 - [S] Blueprint overlay labels overlap each other and the What to Do Now card at 1280x800 on the fortified showcase (Gate, Tower 7, Orchard, Tower 4); the label now reads 12 px, so the layout step needs to avoid the HUD rects and stack harder (HUD sweep 2, frame 85)
 - [S] Shop icon art prints 8 px words (MIX, BOLTS) inside the SVG; draw a mark instead of text (HUD sweep 2, frames 79 to 81)
 - [S] The raid card at the gate is 670 px tall at 1280x800 and its bottom edge touches the bottom bar's group labels; fold the 'If you hide' box behind a click or cap the card height (HUD sweep 2, frame 99)
-- [S] The Founded legacy card header reads 'Day 0 after the collapse' when raised on a sweep state at day 871; check that the header counts from the right clock (HUD sweep 2, frame 92; may be an artifact of a hand-set ending)
-- [S] The Shop can be opened from the top bar while a decision card is up; the card stays on top by design (hud.test 'modal layering') so the Shop looks blocked and appears only after the answer: grey the Shop button with a 'Answer the card first' title, or close the Shop when a decision arrives (seen in the HUD sweep 2, 1280x800)
-- [S] Decision cards (GateCard and the felt cards) open dead center over the scene even while a Build or Supplies drawer is open (seen in the HUD sweep, 1280x800): dock the card beside the open drawer or hold it until the drawer closes; left alone for now because a decision must not be missed (clock paused behind it)
+- [S] Top bar: the bar is pinned for the widest it has been, so it sits left of center in calm states and moves once when a new chip (debt) first appears at a wider size; reserve the debt chip slot or center on the full-width plan (HUD polish frames, 1512x860)
+- [S] A decision card docked beside an open drawer can cover the What to Do Now card at 1280 (a modal over a side card); dock below it or slide the side card away while a decision is up (HUD polish, frame 2-card-with-build-drawer)
 - [M] Charter step 3 at 1280x800 and 1512x860: 'How it plays' (Surprise, Scenario, Free build) sits under the fold behind the 'Scroll for more' fade; the money box fills the screen. Collapse the money sources or move the mode choice up
-- [S] Top bar jumps in width as chips change (for example 'No water yet' to 'Source OK', alarms adding an x and a warning icon), so the whole bar re-centers and the speed buttons move under the pointer
-- [S] Projects drawer opens scrolled down to the selected project, so the pace summary and the first rows sit under the header; open at the top unless the player clicked a project
-- [S] Esc in the Field Guide or Build search needs three presses to close after typing a search (clear, blur, close); consider closing on the second
-- [S] Family tab strip wraps to three lines at 1280 with '? Guide' alone on the last
 - [S] 'Free build' disaster trigger and other QA tools must never show for a normal player (check after #629)
 - [S] Folded Family line gets dense in a deep crisis; consider ranking clauses
 - [M] Placement tooltip 'Good ground / Exposed / Shaded' was never seen in a frame (harness hides tooltips)
@@ -148,7 +145,9 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 
 - [S] Night: cream trim still reads as a bright outline against dark walls in moonlight (buildkit/materials.ts 'trim'); give the trim a night dim like VEG_NIGHT in the wear shader
 
-- [S] Snow fields keep rows of dark oval dots at eye level (not the litter, stones or normal map: all three ruled out; likely a terrain albedo detail, see snow-day-eye frames); and the heat-wave ground mirage is too faint to see at eye level (weatherVisShots heat)
+- [S] (fixed in terrain-2: the grit specks were the source) Snow fields keep rows of dark oval dots at eye level (not the litter, stones or normal map: all three ruled out; likely a terrain albedo detail, see snow-day-eye frames); and the heat-wave ground mirage is too faint to see at eye level (weatherVisShots heat)
+
+- [M] Waste plan cues (2026-12-11, sanitation): no in-world prop yet for a compost bin, burn barrel or trash pit beside the privy, and creek distance is not part of the privy-to-water risk (only wells); see docs/sanitation/waste_plan.md
 
 - [S] Family plan rally post: reads dim at night (the orange board is lit only by moon and ambient, from above it is a tiny dark dot); a faint emissive on the board or a reflective strip would make it find-able (game/lived/propGeometry.ts rally; seen in rally-*-night frames)
 - [S] Family plan card: with no weekender the 'if it hit now' distance is a fixed 12 miles; use the nearest neighbor or the town distance (ui/CommsPlanCard.tsx)
@@ -172,4 +171,17 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] Pasture needs a gate in its fence to get a herd (Shift-click with the fence tool); a fence with no gate stays empty. Add a hint in the fence tool or a default gate for split-rail rings (PerimeterTool).
 - [S] Harness: `qa.renderFull` does not draw LivestockRenderer bodies (only their contact shadows); use `qa.renderNow` for animal frames (scripts/night-ranch.mjs and clipShots.mjs use renderFull).
 
+- [M] Kit variants: no gambrel, hip or saltbox roofs and no lean-to outbuildings (shell.ts builds two symmetric slabs; lean-tos would leave the footprint); the placement ghost shows the default look, not the building's own variant
+- [S] Night: cream `trim` (0xe9e2cf) on houses reads as bright white outlines (window frames, rakes, corner boards) against dark walls in moonlight (kitvar row-night frame, mountain_west); the colored trims (trim_green, trim_dark) do not. Check the moon value and bloom on the `trim` material, or tone the cream down at night (buildkit/materials.ts, atmosphere/weathering.ts).
+- [S] Lived yard props look stray at close range: a blue slab with a brown board against the left wall of the farmhouse (kitvar close-dormer-above) and a loose grey block in the front-right yard on a slope (close-turned). Both are livedPlan props (game/lived/livedPlan.ts, propGeometry.ts), not kit parts; identify the kinds (lumber/woodstack with tarp, eggcrate, doormat?) and seat them on the slope.
+- [S] Graded pads on slopes leave a long grey concrete lip lying on the grass in front of a house or barn, reading as a loose beam (kitregions ozarks close-turned, close-shutters; pnw close-turned; hill_country close-cupola): check the pad skirt / retaining edge (game/terrain, site grading) and sink or hide it.
+- [S] Rafter tails: white (cream trim) short sticks appear to lie on top of barn roofs near the eave (kitregions ozarks close-cupola, new_england close-cupola, dark ticks on farmhouse roofs); the geometry math in variantGeo `addEaveStyle` puts them under the roof, so identify what trim-colored part sits mid-slope (a `--eave` close frame exists in kitvarShots.mjs: `--close-only --eave`).
+- [S] Shaded walls read saturated teal in every region (the long side of a barn: cream or stucco in sun, teal in shade); check the hemisphere / sky ambient tint on faces away from the sun (light rig).
+- [S] PNW forest floor reads as bright green and dark brown blotches on open ground (kitregions pnw frames); soften the forest-floor splat.
+- [S] kitvarShots: coastal lot and hill_country row frames were not reviewed (hill_country has a creek band, so the 7-house row fell back to 4 houses); retaining the harness fix, rerun with `--regions coastal` and `--regions hill_country --rows-only`.
 - [M] Lot variety (2026-12-10): new lot kinds with gullies (a dry draw cut across a bench) and farm ponds with banks need new height functions in sim/lots.ts and a listing/manual entry each; this pass added wall strips, talus and outcrops only
+- [S] Practice runs (sim/drills.ts): the drill is a card button with no scene (nobody is seen running a fire drill); a drill banner and people walking to a muster point would sell it, but needs a cutscene-light director; the autopilot suggestion is a log line only
+- [M] Readiness readout does not yet cover every owned good (water filters with nobody who knows them, tools, vehicles with no driver, the radio on a dead battery); add rows to ROWS in sim/drills.ts as the skills system grows
+
+- [S] Tunnel portal mound (terrain-2): still a single uniform green sod with a hard silhouette where its rows stop at the hill; it has none of the terrain's light and dark blotching; blend its ends into the slope and vertex-tint it from the ground colour (boreGeometry.ts mound; seen 05c above-portal frame)
+- [S] Cliff strip ends taper over 5 segments (CliffWalls TAPER_SEGS), which at 0.35-0.8 u cells is a short run; a longer ramp-out needs the face list to keep going past the cut (cliffFaces.ts)

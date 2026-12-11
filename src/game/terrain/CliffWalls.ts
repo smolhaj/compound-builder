@@ -8,6 +8,7 @@ import type { CliffSeg } from './cliffFaces';
 
 const ROWS: Record<'low' | 'medium' | 'high', number> = { low: 10, medium: 16, high: 22 };
 const SKIRT = 0.6;
+const TAPER_SEGS = 5, TAPER_MIN = 0.12;
 
 const hash = (x: number, y: number, z: number): number => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
 /** Smooth value noise of a position (cells 0.5 u): continuous across segments. */
@@ -45,9 +46,26 @@ export function buildCliffGeometry(segs: readonly CliffSeg[], color: number, qua
     col.push(c.r, c.g, c.b);
   };
   let tris = 0;
+  // a strip that stops in the open (a node used by one segment only) tapers down to the ground over its last few segments, so a face fading into a ramp is not cut off square
+  const key = (x: number, z: number): string => `${Math.round(x * 1000)},${Math.round(z * 1000)}`;
+  const nbrs = new Map<string, string[]>();
+  for (const s of segs) {
+    const ka = key(s.ax, s.az), kb = key(s.bx, s.bz);
+    (nbrs.get(ka) ?? nbrs.set(ka, []).get(ka)!).push(kb);
+    (nbrs.get(kb) ?? nbrs.set(kb, []).get(kb)!).push(ka);
+  }
+  const hops = new Map<string, number>(), queue: string[] = [];
+  for (const [k, v] of nbrs) if (v.length < 2) { hops.set(k, 0); queue.push(k); }
+  for (let qi = 0; qi < queue.length; qi++) {
+    const k = queue[qi], d = hops.get(k)!;
+    if (d >= TAPER_SEGS) continue;
+    for (const m of nbrs.get(k)!) if (!hops.has(m)) { hops.set(m, d + 1); queue.push(m); }
+  }
+  const taper = (x: number, z: number): number => { const d = hops.get(key(x, z)); return d === undefined ? 1 : TAPER_MIN + (1 - TAPER_MIN) * (d / TAPER_SEGS); };
   for (const s of segs) {
     // the quad grid of the face: columns a and b, N + 1 rows from the buried skirt up to the brink
-    const yt = [s.yta, s.ytb], xs = [s.ax, s.bx], zs = [s.az, s.bz], yf = [s.ya, s.yb];
+    const ta = taper(s.ax, s.az), tb = taper(s.bx, s.bz);
+    const yt = [s.ya + (s.yta - s.ya) * ta, s.yb + (s.ytb - s.yb) * tb], xs = [s.ax, s.bx], zs = [s.az, s.bz], yf = [s.ya, s.yb];
     const first = pos.length / 3;
     for (let k = 0; k <= N; k++) {
       const t = k / N;
@@ -80,6 +98,8 @@ export class CliffWalls {
   private _mat: THREE.MeshStandardMaterial | null = null;
   private _shown = true;
   tris = 0;
+  /** The drawn wall mesh (audits read its vertices), or null. */
+  get mesh(): THREE.Mesh | null { return this._mesh; }
   private readonly _scene: THREE.Scene;
   constructor(scene: THREE.Scene) { this._scene = scene; }
   set visible(v: boolean) { this._shown = v; if (this._mesh) this._mesh.visible = v; }

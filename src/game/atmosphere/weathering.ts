@@ -23,6 +23,7 @@ export const WEAR_CLASS: Readonly<Record<string, WearClass>> = {
   metal_roof: 'metal', metal_roof_green: 'metal', metal_roof_grey: 'metal', metal_siding: 'metal', steel: 'metal', chimney_cap: 'metal',
   container_red: 'container', container_blue: 'container', container_green: 'container', container_tan: 'container', container_black: 'container', container_rust: 'container', shell_blue: 'container', shell_rust: 'container', shell_tan: 'container', shell_green: 'container',
   timber_lap: 'wood', board_batten: 'wood', log_wall: 'wood', log_end: 'wood', deck: 'wood', frame: 'wood', wood_mid: 'wood', wood_dark: 'wood',
+  lap_sage: 'paint', lap_blue: 'paint', lap_butter: 'paint', lap_red: 'paint', lap_grey: 'paint', trim_dark: 'paint', trim_green: 'paint', trim_red: 'paint', trim_blue: 'paint', door_blue: 'paint', brick: 'stone', metal_roof_red: 'metal',
   lap_white: 'paint', trim: 'paint', door: 'paint', paint_red: 'paint', paint_green: 'paint', vinyl: 'paint',
   shingle: 'roof', shake: 'wood', stucco: 'paint', sod: 'roof',
   fieldstone: 'stone', concrete: 'stone', adobe: 'stone', plaster: 'paint',

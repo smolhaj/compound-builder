@@ -27,6 +27,7 @@ import { CREW_DAY_USD, crewIdea, nextLongStay, nextStageOrder, weekendBudget, we
 import { dayIndex } from '../../sim/state';
 import { groupStuckRows, stuckRows, stuckShort } from '../../sim/stalls';
 import { Clamp, Note, Row, Section } from './common';
+import { DrillsCard } from './DrillsCard';
 import { TONE, DIM, LINE, btn, usd } from './style';
 import { pluralize } from '../../sim/words';
 import { digLabel, digState, digVolumes } from '../../sim/dome/dig';
@@ -38,7 +39,7 @@ import type { Structure } from '../../sim/state';
 export function ProjectsTab() {
   const g = useGameStore();
   const { guard, node: guardNode } = useSpendGuard();
-  const selSeen = useRef<string | null>(null);
+  const selSeen = useRef<string | null>(g.selected);   // (a selection that was already there when the drawer opened is not a click: the drawer opens at the top)
   useEffect(() => { if (!g.selected) selSeen.current = null; }, [g.selected]);
   const game = g.game;
   const sel = game.structures.find(s => s.id === g.selected) ?? game.structures.find(s => !isFinished(s)) ?? null;
@@ -51,6 +52,7 @@ export function ProjectsTab() {
   const wkPlan = game.weekend?.mode === 'split' ? weekendBudget(game) : null;
   const wkNext = wkPlan ? nextStageOrder(game, 1) : null, wkStay = wkPlan ? nextLongStay(game.clock.startDoy, game.clock.startYear, dayIndex(game.clock.t)) : null, wkCrew = wkPlan ? crewIdea(game) : null;
   return <>
+    <DrillsCard />
     {wkPlan && <Section title="Weekend plan">
       <Row label="A month in town" value={<span style={{ color: wkPlan.net < 0 ? TONE.bad : wkPlan.net < 2000 ? TONE.warn : undefined }}>{wkPlan.net >= 0 ? '+' : '\u2212'}{usd(Math.abs(wkPlan.net))}</span>} title={`The jobs pay ${usd(wkPlan.wages)}; groceries and bills ${usd(wkPlan.living)}; the town ${wkPlan.rented ? 'rent' : 'house'} ${usd(wkPlan.town)}${wkPlan.caretaker ? `; the caretaker ${usd(wkPlan.caretaker)}` : ''}`} />
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginTop: 3 }}>

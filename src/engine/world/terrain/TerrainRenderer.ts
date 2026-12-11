@@ -541,7 +541,9 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
             col *= 1.0 + sK * ((s1 - 0.5) * 0.3 + (s2 - 0.5) * 0.26);
             // grit and dirt: a few separate dark specks (stones and leaf bits through the crust), not blobs
             vec3 sg = rStone(xz * 23.0 + 4.0, 0.12) * (1.0 - smoothstep(0.012, 0.035, sfw));
-            col = mix(col, vec3(0.2, 0.19, 0.18) * (0.8 + 0.5 * sg.y), sK * sg.x * 0.55 * (1.0 - smoothstep(3.0, 14.0, length(vRPos - cameraPosition))));   // (past a few strides the specks stretched into rows of dark ovals across the whole field)
+            // (a grid of one speck per 4 cm cell read as rows of holes at a walker's eye; now thinned to a third of the cells, paler, gone beyond a few strides and at grazing view angles)
+            float gUp = smoothstep(0.35, 0.75, normalize(cameraPosition - vRPos).y);
+            col = mix(col, vec3(0.42, 0.41, 0.4) * (0.8 + 0.5 * sg.y), sK * sg.x * step(0.66, sg.y) * 0.4 * gUp * (1.0 - smoothstep(1.5, 5.0, length(vRPos - cameraPosition))));
             col = mix(col, col * vec3(0.9, 0.94, 1.0), sK * smoothstep(0.7, 0.8, s3) * 0.25);
           }
         }

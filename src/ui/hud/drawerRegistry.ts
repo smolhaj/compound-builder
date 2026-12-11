@@ -90,6 +90,16 @@ export function drawerBox(vw: number, vh: number, scale: number, barBottomPx: nu
   return { top, right: EDGE, width: drawerWidth(vw / s), height: Math.max(160, (vh - top - bottom) / s) };
 }
 
+/**
+ * Where a centered decision card goes while a drawer is open: in the free part of the screen beside the drawer (the card keeps its width and only slides left;
+ * it narrows rather than touch the drawer). `null` when no drawer is open (the card stays dead center). Pure; screen px.
+ */
+export function cardDock(vw: number, scale: number, drawerOpen: boolean): { left: number; maxWidth: number } | null {
+  if (!drawerOpen) return null;
+  const s = scale || 1, free = vw - EDGE - drawerWidth(vw / s) * s - EDGE;
+  return { left: Math.round(EDGE + free / 2), maxWidth: Math.max(280, Math.floor(free) - 8) };
+}
+
 export type BarMode = 'labels' | 'icons' | 'menus';
 /** Widths of the action bar in each mode, design px (measured from the real buttons; the test sweeps the window sizes). */
 export const BAR_W: Record<BarMode, number> = { labels: 1068, icons: 846, menus: 628 };

@@ -1,5 +1,6 @@
 import { takePhoto as takePhotoRecord, dropPhoto } from '../sim/photos';
 import { fitWoodgas as fitWoodgasSim } from '../sim/woodgas';
+import { setWastePlan } from '../sim/wastePlan';
 import { putPhoto, removePhotos, syncVault } from '../sim/save/photoVault';
 import { wipeEnded } from '../sim/wipe';
 import { planProblem } from '../sim/construction';
@@ -88,7 +89,7 @@ import { hardenProblem, orderHarden, orderHardenAll, tierOf, type HardenId } fro
 import { saveGame, AUTOSAVE } from '../sim/save/saveSystem';
 import { decisionOpen, planningHold, resumeSpeed } from '../sim/clockResume';
 import { retireAndContinue } from '../sim/founded';
-import { feltCardPending } from '../sim/felt/state';
+import { feltCardPending, decisionPending } from '../sim/felt/state';
 import { useFeelStore } from './feelStore';
 import { muteFeedback } from '../ui/feel/quiet';
 
@@ -387,6 +388,7 @@ export interface GameStore {
   sweep: () => void;
   /** Eat what you store (rotate the pantry). */
   setRotate: (on: boolean) => void;
+  setWastePlan: (what: { toilet?: 'pit' | 'compost'; trash?: 'burn' | 'pit' }) => void;
   /** OPSEC choices: pick deliveries up in town; blackout curtains. */
   setOpsec: (k: 'quietDeliveries' | 'blackout', on: boolean) => void;
   /** The family's lights-out routine (sim/blackout.ts). */
@@ -995,6 +997,13 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     set({ game: g });
   },
   setLightsOutAuto: (m) => { if (locked()) return; const g = structuredClone(get().game); opsecOf(g).auto = m; log(g, `Lights-out routine: ${AUTO_NAME[m].toLowerCase()}.`); set({ game: g }); },
+  setWastePlan: (what) => {
+    if (locked()) return;
+    const g = structuredClone(get().game);
+    setWastePlan(g, what);
+    log(g, `Waste plan: ${what.toilet ? (what.toilet === 'compost' ? 'a compost toilet with hay or straw for cover' : 'the pit privy') : (what.trash === 'burn' ? 'burn the trash in a barrel' : 'bury the trash in a pit')}.`);
+    set({ game: g });
+  },
   setRotate: (on) => {
     if (locked()) return;
     const g = structuredClone(get().game);
@@ -1218,7 +1227,7 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
   setupOpen: false,
   shopOpen: false,
   shopTab: null,
-  openShop: (shopOpen, tab) => { if (!locked() || !shopOpen) set({ shopOpen, shopTab: shopOpen ? tab ?? null : null }); },
+  openShop: (shopOpen, tab) => { if (shopOpen && decisionPending(useGameStore.getState().game)) return; if (!locked() || !shopOpen) set({ shopOpen, shopTab: shopOpen ? tab ?? null : null }); },
   scheduleOpen: false,
   openSchedule: (scheduleOpen) => set({ scheduleOpen }),
   daily: (op) => {
