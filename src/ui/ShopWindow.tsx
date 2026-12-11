@@ -26,7 +26,7 @@ import { plansNeed, plansNeedLines } from '../sim/guidance';
 import { shopIconArt } from './shopIcons';
 import { ammoLimit, buyAmmo, buyGun, CALIBER, CALIBERS, CLASS_USD, GUN, GUN_GROUP, GUNS, groupOf, ammoPrices, gunPrices, issue, NFA_STAMP, practice, shopOpen, skillOf, stateBan, takeClass, type Caliber, type GunGroup, type GunModel } from '../sim/armory';
 import { pluralize } from '../sim/words';
-import { readinessLine } from '../sim/drills';
+import { readinessLine } from '../sim/drillsGate';
 import { DELIVERY_FEE, tripLine, tripQuote } from '../sim/deliveryTrips';
 import { caloriesShort } from '../sim/units';
 

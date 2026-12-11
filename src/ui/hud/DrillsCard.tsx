@@ -3,7 +3,8 @@
  * five optional drills, each one button; the result and the gaps still open show under it. Standard difficulty only.
  */
 import { useGameStore } from '../../store/gameStore';
-import { DRILLS, DRILL_IDS, drillsOn, drillProblem, openFindings, runDrill, untrainedGoods, confidenceMorale } from '../../sim/drills';
+import { DRILLS, DRILL_IDS, threatNear, drillProblem, openFindings, runDrill, untrainedGoods, confidenceMorale } from '../../sim/drills';
+import { drillsOpen } from '../../sim/drillsGate';
 import { dayIndex } from '../../sim/state';
 import { useState } from 'react';
 import { Clamp, Hint, Note } from './common';
@@ -12,7 +13,8 @@ import { DIM, TONE, btn, h3 } from './style';
 export function DrillsCard() {
   const g = useGameStore(), game = g.game;
   const [shown, setShown] = useState(() => { try { return localStorage.getItem('cb.fold.drills') === '1'; } catch { return false; } });
-  if (!drillsOn(game)) return null;
+  if (!drillsOpen(game)) return null;
+  const tone = threatNear(game) ? TONE.warn : DIM;
   const un = untrainedGoods(game);
   const open = DRILL_IDS.reduce((a, id) => a + openFindings(game, id).length, 0);
   const steady = Math.round(confidenceMorale(game) * 10) / 10;
@@ -25,7 +27,7 @@ export function DrillsCard() {
     {shown && <div data-testid="drills-card">
       <Hint more="A drill costs the adults at home an hour or two, no money. It shows where the plan has holes: a missing good, nobody who can use it, a dead battery, a blocked road. Fix a gap and it drops off the list. A clean run steadies the household for a few weeks, then it fades; run another when you like. Nothing is required.">Try the plan before the day it is needed.</Hint>
       {un.length > 0 && <div data-testid="untrained-goods" style={{ margin: '4px 0' }}>
-        {un.map(u => <Clamp key={u.id} lines={2} text={`${u.line} ${u.fix}`}><span style={{ color: TONE.warn }}>{u.line}</span> <span>Fix: {u.fix}.</span></Clamp>)}
+        {un.map(u => <Clamp key={u.id} lines={2} text={`${u.line} ${u.fix}`}><span>{u.line}</span> <span style={{ color: DIM }}>Fix: {u.fix}.</span></Clamp>)}
       </div>}
       {DRILL_IDS.map(id => {
         const d = DRILLS[id], why = drillProblem(game, id), last = game.dryRuns?.last[id], fs = openFindings(game, id);
@@ -37,7 +39,8 @@ export function DrillsCard() {
           </div>
           <Clamp text={d.blurb}>{d.blurb}</Clamp>
           {last && <div style={{ color: DIM, fontSize: 12 }}>{ago === 0 ? 'Run today' : `Run ${ago} ${ago === 1 ? 'day' : 'days'} ago`}: {last.found.length === 0 ? 'no gaps' : fs.length === 0 ? 'every gap fixed' : `${fs.length} still open`}</div>}
-          {fs.map(f => <Clamp key={f.id} lines={2} text={`${f.text} ${f.fix}`}><span style={{ color: TONE.warn }}>{f.text}</span> <span>{f.fix}</span></Clamp>)}
+          {fs.slice(0, 3).map(f => <Clamp key={f.id} lines={2} text={`${f.text} ${f.fix}`}><span style={{ color: tone === DIM ? undefined : tone }}>{f.text}</span> <span style={{ color: DIM }}>{f.fix}</span></Clamp>)}
+          {fs.length > 3 && <div style={{ color: DIM, fontSize: 12 }}>+{fs.length - 3} more</div>}
         </div>;
       })}
       {steady > 0 && <Note>Steady from practice: +{steady} morale, fading.</Note>}

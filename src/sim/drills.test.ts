@@ -1,13 +1,18 @@
 import { describe, expect, it } from 'vitest';
+
+const basics = { done: false };
 import { newGame, type GameState } from './state';
 import { CLASSIC } from './site';
+import { planStructure } from './construction';
 import { migrate } from './save/migrations';
 import { SAVE_VERSION } from './state';
-import { COOLDOWN_DAYS, MORALE_CAP, confidenceMorale, drillProblem, dryRunsDay, dryRunsOf, findingsFor, openFindings, readinessLine, runDrill, untrainedGoods, CAN_RUN } from './drills';
+import { drillsOpen, readinessLine } from './drillsGate';
+import { COOLDOWN_DAYS, MORALE_CAP, confidenceMorale, drillProblem, dryRunsDay, dryRunsOf, findingsFor, openFindings, runDrill, untrainedGoods, CAN_RUN } from './drills';
 import { setAutopilot } from './autopilot';
 import { lifeMorale } from './daily';
 import { learningOf } from './skills';
 
+const withBasics = (g: GameState): GameState => { g.structures = []; for (const [k, x] of [['timber_cabin', -6], ['well_hand', 6]] as const) { const st = planStructure(g, k, x, 0, 0); if (st) { st.finishedAt = 0; st.stage = 99; } } g.people = g.people.slice(0, 1); g.personState = g.personState.slice(0, 1); g.stock.canned = 3000; g.stock.staples = 3000; basics.done = true; g.clock.t = 30; return g; };
 const game = (): GameState => { const g = newGame(3, 105, 2027, { site: CLASSIC }); g.disaster.tracks.law = 1; return g; };
 const skilled = (g: GameState, k: 'medic' | 'radio' | 'mechanic', v: number) => { for (const p of g.people) p.skills[k] = v; };
 
@@ -68,12 +73,14 @@ describe('practice runs', () => {
   });
 
   it('the autopilot suggests at most once a season, and never with it off', () => {
-    const g = game(); g.stock.bugout_bag = 0;
-    expect(dryRunsDay(g)).toEqual([]);
+    const g = withBasics(game()); g.stock.bugout_bag = 0;
+    expect(dryRunsDay(g, true)).toEqual([]);
     setAutopilot(g, 'caretaker');
-    const first = dryRunsDay(g);
+    const first = dryRunsDay(g, true);
     expect(first.length).toBe(1);
-    expect(dryRunsDay(g)).toEqual([]);
+    expect(dryRunsDay(g, true)).toEqual([]);
+    expect(dryRunsDay(game(), false)).toEqual([]);
+    basics.done = false;
   });
 
   it('is deterministic and keeps old saves loadable (optional field, version step)', () => {
@@ -85,12 +92,23 @@ describe('practice runs', () => {
   });
 });
 
+describe('gating', () => {
+  it('nothing shows in the first days or before the basics are done', () => {
+    const g = game(); g.stock.ham_rig = 1;
+    expect(drillsOpen(g)).toBe(false);
+    g.clock.t = 30; expect(drillsOpen(g)).toBe(false);   // two weeks in, but no roof, water or food yet
+    withBasics(g); expect(drillsOpen(g)).toBe(true); g.clock.t = 3; expect(drillsOpen(g)).toBe(false); basics.done = false;
+    expect(readinessLine(g)).toBeNull();
+    expect(dryRunsDay(g)).toEqual([]);
+  });
+});
+
 describe('who can use it', () => {
   it('owned goods with nobody trained show, and a trained hand clears the row', () => {
     const g = game(); skilled(g, 'radio', 0); skilled(g, 'medic', 0); g.stock.ham_rig = 1; g.stock.ifak = 2;
     const u = untrainedGoods(g);
     expect(u.map(x => x.id)).toEqual(expect.arrayContaining(['radio', 'medical']));
-    expect(readinessLine(g)).toMatch(/Owned, nobody trained/);
+    expect(readinessLine(g)).toBeNull();   // gated: day 0, no basics yet
     g.people[0].skills.radio = CAN_RUN; g.people[0].skills.medic = CAN_RUN;
     expect(untrainedGoods(g).some(x => x.id === 'radio' || x.id === 'medical')).toBe(false);
   });

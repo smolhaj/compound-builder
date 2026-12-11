@@ -9,7 +9,8 @@ import { dayIndex, calendarOf, type GameState } from './state';
 import { isStandard } from './schoolCore';
 import { isFinished } from './construction';
 import { log } from './economy';
-import { bestHand, bestLevel, practice, SKILL_NAME, type Practiced } from './skills';
+import { warningSigns } from './blackout';
+import { bestHand, bestLevel, practice, type Practiced } from './skills';
 import { waterDaysStored } from './water';
 import { needsHookup, backupPower } from './hookups';
 import { chimneyState } from './upkeep';
@@ -58,6 +59,8 @@ export interface DryRuns {
 }
 export const dryRunsOf = (s: GameState): DryRuns => (s.dryRuns ??= { last: {}, edge: {} });
 export const drillsOn = (s: GameState): boolean => isStandard(s);
+/** Days into the run before drills and the readout show (see drillsGate.ts). */
+export const OPEN_DAY = 14;
 
 export interface Finding { id: string; text: string; fix: string }
 const F = (id: string, text: string, fix: string): Finding => ({ id, text, fix });
@@ -72,42 +75,42 @@ const medicOk = (s: GameState) => bestLevel(s, 'medic', ids(s)) >= CAN_RUN;
 export function findingsFor(s: GameState, id: DrillId): Finding[] {
   const out: Finding[] = [], heads = s.people.length;
   if (id === 'fire') {
-    if (chimneyState(s) !== 'clean') out.push(F('fire_chimney', 'The chimney is not clean. A creosote fire is the usual way a house burns in winter.', 'Sweep the chimney (Upkeep).'));
-    if (homeBeds(s) < heads) out.push(F('fire_beds', `The house has beds for ${homeBeds(s)} of ${heads}: the rest would have no sheltered place to count off.`, 'Add a bed or a home.'));
-    if (waterDaysStored(s) < 1) out.push(F('fire_water', 'Less than a day of water is stored. There is nothing to fight a small fire with.', 'Add a cistern or jugs.'));
-    if (!medicOk(s)) out.push(F('fire_burn', 'Nobody is trained in first aid. A burn or smoke case would be treated by guesswork.', 'A first-aid course (Family, Courses).'));
+    if (chimneyState(s) !== 'clean') out.push(F('fire_chimney', 'The chimney is dirty: the usual winter house fire.', 'Sweep the chimney.'));
+    if (homeBeds(s) < heads) out.push(F('fire_beds', `Beds for ${homeBeds(s)} of ${heads}: the rest have no shelter.`, 'Add a bed or a home.'));
+    if (waterDaysStored(s) < 1) out.push(F('fire_water', 'Under a day of water stored: nothing to fight a fire.', 'Add a cistern or jugs.'));
+    if (!medicOk(s)) out.push(F('fire_burn', 'Nobody knows first aid for a burn.', 'A first-aid course.'));
   } else if (id === 'water') {
     const days = waterDaysStored(s);
-    if (days < 3) out.push(F('water_stored', `Stored water covers about ${Math.floor(days)} ${Math.floor(days) === 1 ? 'day' : 'days'}. A dry pump means a hard second day.`, 'Add a cistern, a tote or jugs.'));
-    if (needsHookup(s).some(h => h.kind === 'pump_power')) out.push(F('water_pump', 'The pump has no power cable. The tap runs only while something else does.', 'Run a power cable to the pump.'));
-    if (!built(s, 'well_hand') && !(n(s, 'water_filter') >= 1 || n(s, 'water_bleach') >= 1 || n(s, 'ro_system') >= 1)) out.push(F('water_treat', 'Nothing here treats water: no filter, bleach or reverse osmosis unit, and no hand pump.', 'Buy a filter or bleach (Shop).'));
+    if (days < 3) out.push(F('water_stored', `Stored water lasts about ${Math.floor(days)} ${Math.floor(days) === 1 ? 'day' : 'days'}.`, 'Add a cistern or jugs.'));
+    if (needsHookup(s).some(h => h.kind === 'pump_power')) out.push(F('water_pump', 'The pump has no power cable.', 'Run a cable to it.'));
+    if (!built(s, 'well_hand') && !(n(s, 'water_filter') >= 1 || n(s, 'water_bleach') >= 1 || n(s, 'ro_system') >= 1)) out.push(F('water_treat', 'Nothing treats the water, no hand pump.', 'Buy a filter or bleach.'));
   } else if (id === 'power') {
     const bp = backupPower(s);
-    if (!bp.ok) out.push(F('power_backup', `The backup does not work: ${bp.detail}.`, 'Build a source and run a cable to the house.'));
+    if (!bp.ok) out.push(F('power_backup', `The backup power does not work: ${bp.detail}.`, 'Fix the source or cable.'));
     const gen = n(s, 'generator') >= 1 || built(s, 'generator_shed');
-    if (gen && !dryRunsOf(s).tested) out.push(F('power_untested', 'The generator has never been started under load. Whether it runs is still a guess.', 'Run this drill once it has fuel and a hand who knows it.'));
-    if (gen && n(s, 'fuel') < 1) out.push(F('power_fuel', 'The generator has no fuel.', 'Buy fuel (Shop, Fuel and hire).'));
-    if (gen && Math.max(bestLevel(s, 'mechanic', ids(s)), bestLevel(s, 'electrical', ids(s))) < CAN_RUN) out.push(F('power_hand', 'Nobody can start or mend the generator if it balks at night.', 'A small-engines or wiring course.'));
-    if (built(s, 'battery_shed', 'battery_bank') && s.utilities.report.batteryPct < 0.25) out.push(F('power_battery', `The battery bank is at ${Math.round(s.utilities.report.batteryPct * 100)} percent. A night would drain it.`, 'Add panels or charge it.'));
+    if (gen && !dryRunsOf(s).tested) out.push(F('power_untested', 'The generator was never run under load.', 'Run this drill with fuel.'));
+    if (gen && n(s, 'fuel') < 1) out.push(F('power_fuel', 'The generator has no fuel.', 'Buy fuel.'));
+    if (gen && Math.max(bestLevel(s, 'mechanic', ids(s)), bestLevel(s, 'electrical', ids(s))) < CAN_RUN) out.push(F('power_hand', 'Nobody can mend the generator at night.', 'A small-engines course.'));
+    if (built(s, 'battery_shed', 'battery_bank') && s.utilities.report.batteryPct < 0.25) out.push(F('power_battery', `The battery bank is at ${Math.round(s.utilities.report.batteryPct * 100)} percent.`, 'Add panels.'));
   } else if (id === 'gate') {
     const gunner = adultsHere(s).filter(p => drillable(s, p));
-    if (!s.armory.guns.length) out.push(F('gate_guns', 'Nobody on the place is armed. The alarm has nothing to answer it.', 'Armory.'));
+    if (!s.armory.guns.length) out.push(F('gate_guns', 'Nobody is armed to answer the alarm.', 'See the Armory.'));
     else {
       const am = drillAmmo(s);
-      if (am && am.have <= 0) out.push(F('gate_ammo', `No ${am.cal} ammunition on hand.`, 'Buy ammunition (Armory).'));
+      if (am && am.have <= 0) out.push(F('gate_ammo', `No ${am.cal} ammunition on hand.`, 'Buy ammunition.'));
       const ready = gunner.length ? gunner.reduce((a, p) => a + (coursesOf(s).drills.ready[p.id] ?? 0), 0) / gunner.length : 0;
-      if (ready < 0.3) out.push(F('gate_untrained', 'Nobody has drilled the alarm. People freeze or go the wrong way.', 'Set a weekly Drill (Family).'));
-      if (bestLevel(s, 'shooting', ids(s)) < CAN_RUN) out.push(F('gate_shot', 'Nobody shoots well. The guns are there and nobody can use them.', 'Range time or a hunter-safety course.'));
+      if (ready < 0.3) out.push(F('gate_untrained', 'Nobody has drilled the alarm.', 'Set a weekly Drill.'));
+      if (bestLevel(s, 'shooting', ids(s)) < CAN_RUN) out.push(F('gate_shot', 'Nobody shoots well.', 'Range time or a course.'));
     }
-    if (n(s, 'radios') + n(s, 'sw_radio') + n(s, 'ham_rig') < 1) out.push(F('gate_radio', 'No radio. The watch cannot reach the house, and the house cannot hear the road.', 'Buy radios (Shop).'));
+    if (n(s, 'radios') + n(s, 'sw_radio') + n(s, 'ham_rig') < 1) out.push(F('gate_radio', 'No radio: the watch cannot reach the house.', 'Buy radios.'));
   } else {
     const plan = bugOutPlan(s);
     const bags = n(s, 'bugout_bag');
-    if (bags < heads) out.push(F('bag_count', `${Math.floor(bags)} bug-out ${Math.floor(bags) === 1 ? 'bag' : 'bags'} for ${heads} people.`, 'Buy bags (Shop).'));
-    if (plan.route.vehicleBlocked) out.push(F('bag_route', `By vehicle: ${plan.route.vehicleBlocked}.`, 'Clear the way or plan to go on foot.'));
-    else if (!plan.vehicles.length && !plan.seats) out.push(F('bag_vehicle', 'No running vehicle with fuel. The whole family would go on foot.', 'Fuel a vehicle (Shop) or pack for foot.'));
-    if (plan.left.length) out.push(F('bag_seats', `The vehicles seat ${plan.seats} of ${heads}.`, 'Add a vehicle or take foot bags.'));
-    if (!medicOk(s)) out.push(F('bag_first_aid', 'Nobody on the road would know what is in the first-aid kit.', 'A first-aid course (Family, Courses).'));
+    if (bags < heads) out.push(F('bag_count', `${Math.floor(bags)} bug-out ${Math.floor(bags) === 1 ? 'bag' : 'bags'} for ${heads} people.`, 'Buy bags.'));
+    if (plan.route.vehicleBlocked) out.push(F('bag_route', `By vehicle: ${plan.route.vehicleBlocked}.`, 'Clear it or go on foot.'));
+    else if (!plan.vehicles.length && !plan.seats) out.push(F('bag_vehicle', 'No running vehicle with fuel.', 'Fuel one or pack for foot.'));
+    if (plan.left.length) out.push(F('bag_seats', `The vehicles seat ${plan.seats} of ${heads}.`, 'Add a vehicle or go on foot.'));
+    if (!medicOk(s)) out.push(F('bag_first_aid', 'Nobody to use the first-aid kit.', 'A first-aid course.'));
   }
   return out;
 }
@@ -164,13 +167,13 @@ export function confidenceMorale(s: GameState): number {
 export interface Untrained { id: string; /** What the place owns. */ own: string; skill: Practiced; best: number; line: string; fix: string }
 interface Row { id: string; own: string; has: (s: GameState) => boolean; skills: Practiced[]; fix: string }
 const ROWS: Row[] = [
-  { id: 'medical', own: 'medical supplies', has: s => ['ifak', 'splints', 'antibiotics', 'medical_books', 'clinic_suite'].some(k => n(s, k) >= 1), skills: ['medic'], fix: 'a first-aid course (Family, Courses)' },
-  { id: 'radio', own: 'the ham radio', has: s => n(s, 'ham_rig') >= 1 || n(s, 'radio_mast') >= 1 || built(s, 'radio_mast'), skills: ['radio'], fix: 'the ham license guide (Shop) and radio time' },
-  { id: 'generator', own: 'the generator', has: s => n(s, 'generator') >= 1 || built(s, 'generator_shed'), skills: ['mechanic', 'electrical'], fix: 'a small-engines or wiring course' },
+  { id: 'medical', own: 'medical supplies', has: s => ['ifak', 'splints', 'antibiotics', 'medical_books', 'clinic_suite'].some(k => n(s, k) >= 1), skills: ['medic'], fix: 'a first-aid course' },
+  { id: 'radio', own: 'the ham radio', has: s => n(s, 'ham_rig') >= 1 || n(s, 'radio_mast') >= 1 || built(s, 'radio_mast'), skills: ['radio'], fix: 'the ham license guide' },
+  { id: 'generator', own: 'the generator', has: s => n(s, 'generator') >= 1 || built(s, 'generator_shed'), skills: ['mechanic', 'electrical'], fix: 'a small-engines course' },
   { id: 'solar', own: 'the solar and batteries', has: s => built(s, 'solar_array', 'solar_farm', 'garage_solar', 'lodge_solar', 'battery_shed', 'battery_bank') || n(s, 'inverter') >= 1, skills: ['electrical'], fix: 'a wiring and solar course' },
-  { id: 'guns', own: 'the guns', has: s => s.armory.guns.length > 0, skills: ['shooting'], fix: 'range time, a drill or a hunter-safety course' },
-  { id: 'garden', own: 'the garden', has: s => built(s, 'garden', 'field', 'greenhouse', 'greenhouse_heated'), skills: ['gardener'], fix: 'a gardening course or a book' },
-  { id: 'animals', own: 'the animals', has: s => built(s, 'chicken_coop', 'barn', 'sheep_barn'), skills: ['husbandry'], fix: 'a husbandry course or a book' },
+  { id: 'guns', own: 'the guns', has: s => s.armory.guns.length > 0, skills: ['shooting'], fix: 'range time or a drill' },
+  { id: 'garden', own: 'the garden', has: s => built(s, 'garden', 'field', 'greenhouse', 'greenhouse_heated'), skills: ['gardener'], fix: 'a gardening book' },
+  { id: 'animals', own: 'the animals', has: s => built(s, 'chicken_coop', 'barn', 'sheep_barn'), skills: ['husbandry'], fix: 'a husbandry book' },
 ];
 
 /** Goods and buildings the place owns that nobody at home can run (Standard only). */
@@ -184,28 +187,23 @@ export function untrainedGoods(s: GameState): Untrained[] {
     const best = Math.max(...r.skills.map(k => bestLevel(s, k, who)));
     if (best >= CAN_RUN) continue;
     const k = r.skills[0];
-    out.push({ id: r.id, own: r.own, skill: k, best: Math.floor(best), line: `Nobody here can run ${r.own} yet (${r.skills.map(x => SKILL_NAME[x].toLowerCase()).join(' or ')} ${Math.floor(best)} of ${CAN_RUN}).`, fix: r.fix });
+    out.push({ id: r.id, own: r.own, skill: k, best: Math.floor(best), line: `Nobody here can run ${r.own} yet.`, fix: r.fix });
   }
   return out;
 }
 
-/** The one-line readout beside Get operational, or null when every owned thing has a trained hand. */
-export function readinessLine(s: GameState): string | null {
-  const u = untrainedGoods(s);
-  return u.length ? `Owned, nobody trained: ${u.map(x => x.own.replace(/^the /, '')).join(', ')}` : null;
-}
 
 // ── once a day ──
 
 /** The edge fades; the autopilot may suggest one drill, at most once a season. Returns log lines. */
-export function dryRunsDay(s: GameState): string[] {
+export function dryRunsDay(s: GameState, open = false): string[] {
   const D = s.dryRuns;
   const day = dayIndex(s.clock.t);
   if (D && D.day !== day) {
     D.day = day;
     for (const k of Object.keys(D.edge) as DrillId[]) { D.edge[k] = (D.edge[k] ?? 0) * EDGE_FADE; if ((D.edge[k] ?? 0) < 0.02) delete D.edge[k]; }
   }
-  if (!drillsOn(s)) return [];
+  if (!open) return [];
   const heads = householdsOf(s.people);
   if (!heads.length || !heads.some(h => policyOf(s, h.id) !== 'off')) return [];
   const { doy, year } = calendarOf(s.clock);
@@ -223,3 +221,6 @@ export function dryRunsDay(s: GameState): string[] {
   dryRunsOf(s).asked = seasonKey;
   return [`The standing orders suggest a ${DRILLS[best.id].name.toLowerCase()} drill when there is an hour to spare (Projects). It costs nothing but time, and is optional.`];
 }
+
+/** True when a threat is near: the readout may then use the warning tone instead of the calm one. */
+export const threatNear = (s: GameState): boolean => warningSigns(s);

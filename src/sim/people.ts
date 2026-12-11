@@ -17,6 +17,7 @@ import { bondsAfterFight, bondsDay } from './bonds';
 import { governanceDay } from './governance';
 import { hearthDay } from './hearth';
 import { dryRunsDay } from './drills';
+import { drillsOpen } from './drillsGate';
 import type { GameState } from './state';
 
 export { practice, teach } from './skills';
@@ -24,7 +25,7 @@ export { shock } from './mind';
 
 /** Once a day, at midnight after eating: the mind (strain, grief, breakdowns), then practice and rust. Returns log lines. */
 export function peopleDay(s: GameState): string[] {
-  return [...mindDay(s), ...skillsDay(s), ...tradesDay(s), ...coursesDay(s), ...bondsDay(s), ...hearthDay(s), ...governanceDay(s), ...dryRunsDay(s)];
+  return [...mindDay(s), ...skillsDay(s), ...tradesDay(s), ...coursesDay(s), ...bondsDay(s), ...hearthDay(s), ...governanceDay(s), ...dryRunsDay(s, drillsOpen(s))];
 }
 
 /** After a fight (battle.ts, rescue.ts): the mind's toll, and shooting practice for those who fired. */
