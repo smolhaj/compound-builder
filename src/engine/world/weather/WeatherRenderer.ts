@@ -148,10 +148,10 @@ if ( uWx.x + uWx.y + uGlaze + uHeatU > 0.002 ) {
   // a stride or two out and thicken toward the horizon, like the silver sheet on a hot road.
   if ( uHeatU > 0.01 ) {
     float wxHd = length( vViewPosition );
-    float wxHk = smoothstep( 12.0, 55.0, wxHd ) * smoothstep( 0.93, 0.99, wxUp ) * wxPorous * ( 1.0 - seaDomeM );
+    float wxHk = smoothstep( 22.0, 90.0, wxHd ) * ( 1.0 - smoothstep( 3.0, 9.0, cameraPosition.y - wxP.y ) ) * smoothstep( 0.93, 0.99, wxUp ) * wxPorous * ( 1.0 - seaDomeM );
     float wxHw = wxNoise( vec2( wxP.x * 0.35 + sin( wxP.z * 1.1 + uWx.w * 1.9 ) * 0.5, wxP.z * 0.09 + uWx.w * 0.12 ) ) * 0.6 + wxNoise( vec2( wxP.x * 1.3 + uWx.w * 0.7, wxP.z * 0.3 ) ) * 0.4;
-    float wxHm = smoothstep( 0.5, 0.72, wxHw ) * wxHk * uHeatU;
-    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.9, 0.93, 0.95 ), wxHm * 0.45 );
+    float wxHm = smoothstep( 0.46, 0.7, wxHw ) * wxHk * uHeatU;
+    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.92, 0.94, 0.95 ), wxHm * 0.6 );
     roughnessFactor = mix( roughnessFactor, 0.12, wxHm * 0.8 );
     wxSheen = max( wxSheen, wxHm );
   }
