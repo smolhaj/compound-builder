@@ -38,10 +38,13 @@ try {
       for (const t of w.treeSpecs ?? []) { if (on(t.x, t.z, 0, true)) out.push(['tree', `in a building at ${t.x.toFixed(1)},${t.z.toFixed(1)}`]); else if (w.onPerimeterLine?.(t.x, t.z, 0.1)) out.push(['tree', `on a wall line at ${t.x.toFixed(1)},${t.z.toFixed(1)}`]); }
       for (const r of g.perimeter ?? []) {
         if (r.hostId || !r.pts) continue;
+        let arc = 0;   // (distance along the run: a gate span, where a gate or a gate house stands instead of wall, is not wall; the same rule as waterClips)
+        const gates = r.gates ?? [];
         for (let i = 0; i + 1 < r.pts.length; i++) {
-          const a = r.pts[i], b = r.pts[i + 1], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.25));
+          const a = r.pts[i], b = r.pts[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(len / 0.25));
           let hit = false;
-          for (let k = 0; k <= n && !hit; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n; if (on(x, z, 0, false)) { out.push(['wall', `${r.kind} ${r.id} runs through a building at ${x.toFixed(1)},${z.toFixed(1)}`]); hit = true; } }
+          for (let k = 0; k <= n && !hit; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n; if (gates.some(q => Math.abs(arc + len * k / n - q.at) < q.w / 2 + 0.3)) continue; if (on(x, z, 0, false)) { out.push(['wall', `${r.kind} ${r.id} runs through a building at ${x.toFixed(1)},${z.toFixed(1)}`]); hit = true; } }
+          arc += len;
         }
       }
       const V = new cb.THREE.Vector3();

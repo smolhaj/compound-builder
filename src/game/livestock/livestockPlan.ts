@@ -201,8 +201,16 @@ export function animalGoal(a: { id: string; kind: StockKind }, homes: readonly H
   const night = c.hour >= 19.5 + hash(a.id, 13) * 1.3 || c.hour < 6.2 + hash(a.id, 14) * 0.8;
   const home = shelterOf(a.kind, a.id, homes, c.raided, c.house, noWay);
   if (!home) {
-    // no roof: lying up by the camp
-    return { x: c.house[0] + (hash(a.id, 1) - 0.5) * 1.6, z: c.house[1] + 1.4 + hash(a.id, 2) * 0.8, inside: false, home: null, panic: c.raided };
+    // no roof: lying up by the camp (on ground they may stand on: when the house stands where the camp spot is, as in a showcase with no barn, they lie up on the
+    // nearest free ground round it, never inside a building)
+    const first = { x: c.house[0] + (hash(a.id, 1) - 0.5) * 1.6, z: c.house[1] + 1.4 + hash(a.id, 2) * 0.8 };
+    if (!free || free(first.x, first.z)) return { ...first, inside: false, home: null, panic: c.raided };
+    for (let t = 1; t <= 24; t++) {
+      const ang = hash(a.id, 40 + t) * 6.283, r = 1.4 + t * 0.35;
+      const x = c.house[0] + Math.cos(ang) * r, z = c.house[1] + Math.sin(ang) * r;
+      if (free(x, z)) return { x, z, inside: false, home: null, panic: c.raided };
+    }
+    return { ...first, inside: false, home: null, panic: c.raided };
   }
   const door = doorOf(home);
   if (c.raided || night || c.storm) {
@@ -233,6 +241,15 @@ export function animalGoal(a: { id: string; kind: StockKind }, homes: readonly H
   }
   // nowhere free in the paddock: at the door
   return { x: door.x + door.ux * 0.3, z: door.z + door.uz * 0.3, inside: false, home: home.id, panic: false };
+}
+
+/**
+ * An animal standing still outside any shelter on ground that is inside a building's footprint (a building raised where the herd already stood, or a herd first
+ * placed before the buildings were): it is set down at its own goal, which is free ground. One that is going in or out, or walking, is left to walk. Pure (tested).
+ */
+export function strandedInBuilding(a: { x: number; z: number; inside: boolean; goingIn: boolean; shelter: string | null; v: number }, goal: { x: number; z: number; inside: boolean }, inBuilding: (x: number, z: number) => boolean): boolean {
+  if (a.inside || a.goingIn || a.shelter || goal.inside || a.v > 0.01) return false;
+  return inBuilding(a.x, a.z) && !inBuilding(goal.x, goal.z);
 }
 
 /** Spots tried in the paddock before the animal stands at the door. */
