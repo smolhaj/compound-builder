@@ -13,7 +13,7 @@ const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const port = Number(opt('--port', 5994)), q = opt('--q', 'medium'), outDir = resolve(opt('--out', '/tmp/claude-0/kitvar'));
 const regions = opt('--regions', 'mountain_west,new_england,desert,pnw').split(',');
-const W = 1280, H = 800, closeOnly = args.includes('--close-only');
+const W = 1280, H = 800, closeOnly = args.includes('--close-only'), rowsOnly = args.includes('--rows-only');
 mkdirSync(outDir, { recursive: true });
 const vite = spawn('node', ['node_modules/vite/bin/vite.js', '--config', 'scripts/vite.shots.config.ts', '--port', String(port), '--strictPort'], { stdio: ['ignore', 'pipe', 'inherit'] });
 await new Promise((ok, fail) => { vite.stdout.on('data', d => { if (/localhost:\d+/.test(String(d).replace(/\x1b\[[0-9;]*m/g, ''))) ok(); }); vite.on('exit', c => fail(new Error('vite ' + c))); });
@@ -39,17 +39,18 @@ try {
         ['cottage', find('cottage', l => l.shutters && l.windowBox && l.head === 'pediment', 'cs'), 'shutters'],
         ['farmhouse', find('farmhouse', l => l.porchPost === 'turned' && l.rail !== 'picket', 'ft'), 'turned'],
       ];
-      for (const dz of (closeOnly ? [12, 6, 18, 24] : [12, 18, 24, 30, -16, 6])) {
+      const cands = []; for (const dx of [0, 14, -14, 28, -28, 42]) for (const dz0 of (closeOnly ? [12, 6, 18, 24, 30, 36, 0, -6] : [12, 18, 24, 30, -16, 6])) cands.push([dx, dz0]);
+      for (const [dx0, dz] of cands) {
         const g = structuredClone(G.getState().game);
         const s = (id, kind, dx, dzz) => ({ id, kind, x: c.x + dx, z: c.z + dzz, rot: 0, stage: 99, done: 0, supplied: true, finishedAt: 0 });
         // (close-only: just the four showcase houses, near the family so the person is not snapped back to their own goal; people farther than 25 units from it are)
         const sd = closeOnly ? dz : dz + 20;
         g.structures = [
           ...(closeOnly ? [] : [
-            s('a1', 'timber_cabin', -12, dz), s('a2', 'farmhouse', -6, dz), s('a3', 'cottage', 0, dz), s('a4', 'log_house', 5, dz), s('a5', 'farmhouse', 11, dz), s('a6', 'timber_cabin', 17, dz), s('a7', 'guest_house', 22, dz),
-            s('b1', 'barn', -4, dz + 9), s('b2', 'sheep_barn', 6, dz + 9), s('b3', 'chicken_coop', 12, dz + 9), s('b4', 'outhouse', 15, dz + 9),
+            s('a1', 'timber_cabin', -12 + dx0, dz), s('a2', 'farmhouse', -6 + dx0, dz), s('a3', 'cottage', 0 + dx0, dz), s('a4', 'log_house', 5 + dx0, dz), s('a5', 'farmhouse', 11 + dx0, dz), s('a6', 'timber_cabin', 17 + dx0, dz), s('a7', 'guest_house', 22 + dx0, dz),
+            s('b1', 'barn', -4 + dx0, dz + 9), s('b2', 'sheep_barn', 6 + dx0, dz + 9), s('b3', 'chicken_coop', 12 + dx0, dz + 9), s('b4', 'outhouse', 15 + dx0, dz + 9),
           ]),
-          ...showcase.map(([kind, id], i) => s(id, kind, -10 + i * 8, sd)),
+          ...showcase.map(([kind, id], i) => s(id, kind, -10 + i * 8 + dx0, sd)),
         ];
         g.disaster.kind = null; g.disaster.phase = 'peace'; g.clock.speed = 0;
         G.setState({ game: g });
@@ -57,10 +58,11 @@ try {
         for (let k = 0; k < 2; k++) cb.qa.renderFull(q);
         await new Promise(r => setTimeout(r, 300));
         const clips = A.waterClips(cb.world, g);
-        if (!clips.length) {
-          window.__c = { x: c.x, z: c.z, dz, region };
-          window.__show = showcase.map(([kind, id, tag], i) => ({ kind, id, tag, x: c.x - 10 + i * 8, z: c.z + sd, fz: K.KIT[kind].cellsZ * 0.25 + K.KIT[kind].frontCells * 0.5 }));
-          return { dz, clips: 0, region, looks: showcase.map(([kind, id, tag]) => `${tag}:${id}:${V.lookKey(look(id, kind)).slice(0, 90)}`) };
+        const crowded = g.structures.some(st => cb.world.treeClearance(st.x, st.z) < (closeOnly ? 3.2 : 1.6) || (cb.world.onAccess && cb.world.onAccess(st.x, st.z, 2.5)));
+        if (!clips.length && !crowded) {
+          window.__c = { x: c.x + dx0, z: c.z, dz, region };
+          window.__show = showcase.map(([kind, id, tag], i) => ({ kind, id, tag, x: c.x - 10 + i * 8 + dx0, z: c.z + sd, fz: K.KIT[kind].cellsZ * 0.25 + K.KIT[kind].frontCells * 0.5 }));
+          return { dz, dx0, clips: 0, region, looks: showcase.map(([kind, id, tag]) => `${tag}:${id}:${V.lookKey(look(id, kind)).slice(0, 90)}`) };
         }
       }
       return { dz: null, clips: 1 };
@@ -84,6 +86,7 @@ try {
     await shot('barns-eye', { hour: 12, x: 8, z: dz + 9, r: 9, pitch: 0.12, yaw: 0.35 });
     await shot('row-night', { hour: 21, x: 5, z: dz, r: 15, pitch: 0.15, yaw: 0 });
     }
+    if (rowsOnly) { await page.close(); continue; }
     // close eye-level frames of single houses, a person standing in front for scale
     for (const [i, tag] of ['dormer', 'cupola', 'shutters', 'turned'].entries()) {
       // the person is put back in front of the house just before each frame (they walk toward their own goal between frames)
