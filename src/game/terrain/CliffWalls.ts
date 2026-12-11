@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import type { CliffSeg } from './cliffFaces';
 
-const ROWS: Record<'low' | 'medium' | 'high', number> = { low: 6, medium: 9, high: 12 };
+const ROWS: Record<'low' | 'medium' | 'high', number> = { low: 10, medium: 16, high: 22 };
 const SKIRT = 0.6;
 
 const hash = (x: number, y: number, z: number): number => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
@@ -32,14 +32,14 @@ export function buildCliffGeometry(segs: readonly CliffSeg[], color: number, qua
     // bedded ledges (about 0.7 u apart) and rough blocks; only the face is pushed in and out
     let ox = 0, oz = 0;
     if (face) {
-      const ledge = Math.sin(y * 4.4 + 2 * vnoise(x * 0.5, 0, z * 0.5)) * 0.04, rough = (vnoise(x * 2.2, y * 2.2, z * 2.2) - 0.5) * 0.1;
+      const ledge = Math.sin(y * 13.8 + 2 * vnoise(x * 0.5, 0, z * 0.5)) * 0.045, rough = (vnoise(x * 2.2, y * 2.2, z * 2.2) - 0.5) * 0.1;
       const d = ledge + rough;
       ox = nx * d; oz = nz * d;
     }
     pos.push(x + ox, y, z + oz);
     // strata bands, a dark foot and a pale brink
-    const band = 0.5 + 0.5 * Math.sin(y * 3.1 + 3 * vnoise(x * 0.4, y * 0.8, z * 0.4)), n = vnoise(x * 1.7, y * 1.3, z * 1.7);
-    const l = hsl.l * (0.78 + 0.26 * band + 0.16 * (n - 0.5)) * (face ? 1 - 0.18 * (1 - top) : 1.04);
+    const bed = y * 2.2 + 1.5 * vnoise(x * 0.35, 0, z * 0.35), band = Math.min(1, Math.max(0, 0.5 + 1.3 * Math.sin(bed * 6.28)))   // (sharp-edged beds, tilted a little along the face), n = vnoise(x * 1.7, y * 1.3, z * 1.7);
+    const l = hsl.l * (0.68 + 0.4 * band + 0.1 * (n - 0.5)) * (face ? 1 - 0.18 * (1 - top) : 1.04);
     c.setHSL(hsl.h + (n - 0.5) * 0.02, hsl.s * 0.55 * (0.85 + 0.3 * band), Math.min(0.9, l));   // (rock is grayer than the region's mossy or red loose stone)
     col.push(c.r, c.g, c.b);
   };
