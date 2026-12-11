@@ -149,7 +149,7 @@ else if (gcIs(6.0)) gcT = vec3(0.2, 0.12, 0.06);
 else if (gcIs(7.0)) { gcVis = clamp(0.35 + gcDry * 0.8 - aRand * 0.5, 0.0, 1.0); gcT = vec3(0.36, 0.28, 0.14) * (0.8 + 0.4 * aRand); }
 vGcSnow = clamp(max(uSeaB.x, uWx.y) * 1.2, 0.0, 0.95);
 // lying snow buries most of the litter (the decals that stay are mostly snow-colored): leaf, thatch and gravel silhouettes in gray-blue on white read as dark puddles and footprints across the snow
-gcVis *= 1.0 - 0.8 * vGcSnow;
+gcVis *= 1.0 - 0.99 * vGcSnow;
 // a burned yard keeps its ash flakes, scorched twigs and scuffs on show whatever the season would have dropped
 if (gcIs(0.0) || gcIs(1.0) || gcIs(3.0) || gcIs(5.0)) gcVis = max(gcVis, uRuinG.w * ( aRand < 0.55 ? 0.9 : 0.0 ));
 gcVis *= gcThin(gcD, aRand);
