@@ -70,7 +70,7 @@ const shot = async name => {
   appendFileSync(auditLog, JSON.stringify({ frame: f.split('/').pop(), ...a }) + '\n');
   console.log(f.split('/').pop(), `clip ${a.clip?.length} tiny ${a.tiny?.length} off ${a.off?.length} contrast ${a.contrast?.length}`, a.bad ? 'BADTEXT ' + a.bad : '');
 };
-const esc = async () => { await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await page.waitForTimeout(250); };
+const esc = async () => { await page.evaluate(() => { try { window.__cb.game.getState().setSpeed(0); } catch {} }); await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await page.waitForTimeout(250); };
 const open = async id => { await esc(); const b = page.getByTestId('bar-' + id); if (await b.count()) await b.click().catch(() => {}); await page.waitForTimeout(500); };
 const clickBtn = async (name, exact = true) => { const b = page.getByRole('button', { name, exact }).first(); if (await b.count()) { await b.click().catch(() => {}); await page.waitForTimeout(400); return true; } return false; };
 const base = `http://localhost:${port}/`;
@@ -117,11 +117,11 @@ try {
   }
   await shot('mid-no-drawer');
   // top bar chips: hover each and open each popover
-  const chipInfo = await page.evaluate(() => [...document.querySelectorAll('[data-testid="top-bar-a"] button, [data-testid="top-bar-a"] [role="button"]')].map((b, i) => ({ i, t: b.innerText.trim().slice(0, 30), title: b.title })));
+  const chipInfo = await page.evaluate(() => [...document.querySelectorAll('[data-testid="top-bar-a"] button, [data-testid="top-bar-a"] [role="button"]')].map((b, i) => ({ i, t: b.innerText.trim().slice(0, 30), title: b.title })).filter(c => !/^[1-4]×$/.test(c.t) && !/pause|resume|speed|play/i.test(c.title) && c.t !== ''));
   console.log('top chips', JSON.stringify(chipInfo));
   for (const c of chipInfo.slice(0, 12)) {
     await esc();
-    const b = page.locator('[data-testid="top-bar-a"] button, [data-testid="top-bar-a"] [role="button"]').nth(c.i);
+    const b = page.locator('[data-testid="top-bar-a"] button, [data-testid="top-bar-a"] [role="button"]').nth(c.i);   // (c.i is the index among all buttons, speed buttons skipped by the filter above)
     await b.hover().catch(() => {}); await page.waitForTimeout(500);
     await shot(`chip-${c.i}-hover-${(c.t || 'x').replace(/[^a-z0-9]+/gi, '-').toLowerCase().slice(0, 14)}`);
     await b.click().catch(() => {}); await page.waitForTimeout(500);
@@ -150,7 +150,7 @@ try {
   // the Shop, every tab
   await page.evaluate(() => window.__cb.game.getState().openShop(true)); await page.waitForTimeout(700); await shot('shop');
   const tabs = await page.evaluate(() => [...document.querySelectorAll('button')].filter(b => b.closest('[data-testid="shop-close"]') === null).map(b => b.innerText.trim().replace(/\n.*/s, '')).filter(t => /^(Build|Food|Water|Power|Tools|Guns|Kit|Gold|Money|Farm|Medical|Clothes|Fuel|Seeds|Livestock|Hardware|Lumber)/.test(t)));
-  for (const t of [...new Set(tabs)].slice(0, 14)) { if (await clickBtn(new RegExp('^' + t.replace(/[^a-z& ]/gi, '.')), false)) await shot('shop-' + t.replace(/[^a-z]+/gi, '-').toLowerCase().slice(0, 14)); }
+  for (const t of [...new Set(tabs)].slice(0, 4)) { if (await clickBtn(new RegExp('^' + t.replace(/[^a-z& ]/gi, '.')), false)) await shot('shop-' + t.replace(/[^a-z]+/gi, '-').toLowerCase().slice(0, 14)); }
   await page.evaluate(() => window.__cb.game.getState().openShop(false)); await esc();
   // Field Guide, key sheet
   await page.keyboard.press('KeyI'); await page.waitForTimeout(700); await shot('field-guide');

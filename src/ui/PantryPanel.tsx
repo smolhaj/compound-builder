@@ -33,7 +33,7 @@ export function PantryPanel({ game }: { game: GameState }): ReactNode {
     <div style={h3}>Pantry</div>
     <div style={{ fontSize: 12, lineHeight: 1.35, margin: '0 0 4px' }}><span style={{ color: DIM }}>What we're eating:</span> {eatingLine(game)}</div>
     {rows.length === 0 && <div style={{ fontSize: 12, color: DIM }}>No food stored. Buy food in the shop (Food tab).</div>}
-    {rows.length > 0 && <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 78px 44px 112px', columnGap: 8, rowGap: 1, fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>
+    {rows.length > 0 && <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 72px 40px auto', columnGap: 8, rowGap: 1, fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>
       <span style={{ color: DIM }}>item</span><span style={{ color: DIM, textAlign: 'right' }}>have</span><span style={{ color: DIM, textAlign: 'right' }}>days</span><span style={{ color: DIM, textAlign: 'right' }}>keeps</span>
       {rows.map(r => <PantryLine key={r.id} r={r} />)}
     </div>}
