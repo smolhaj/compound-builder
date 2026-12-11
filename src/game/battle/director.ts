@@ -450,6 +450,16 @@ export class Director {
     if (this._brushList?.src !== this._boxes) this._brushList = { src: this._boxes, list: this._boxes.filter(b => b.kind === 'brush') };
     return this._brushList.list;
   }
+  /** The best-attended person to show in the quiet after: the one with the most people within a vigil's reach, not the one the camera is already on. */
+  private _quietPick(live: readonly Actor[], cur: Shot | null): { id: string; with: string[] } | null {
+    let best: { id: string; with: string[] } | null = null;
+    for (const a of live) {
+      if ((cur?.kind === 'vigil' && cur.subject === a.id)) continue;
+      const near = live.filter(o => o !== a && Math.hypot(o.x - a.x, o.z - a.z) < 1.4).map(o => o.id);
+      if (!best || near.length > best.with.length) best = { id: a.id, with: near };
+    }
+    return best;
+  }
   private _shotBoxes(): readonly Box[] {
     if (!this.night || this._quiet) return this._boxes;
     if (this._nightBoxes?.src !== this._boxes) this._nightBoxes = { src: this._boxes, list: this._boxes.filter(b => b.kind !== 'brush') };
@@ -591,6 +601,11 @@ export class Director {
       if (u && !u.dead && !u.gone) return this._cut(time, 'close', u.id, 3.6 + this._r() * 0.8, home, raiders, hc, rc, road, house, ground);
     }
     if (due) {
+      // the quiet after (the wake, the questioning, the cleanup): never an empty yard or a house wall with specks in front of it; the picture is the gathered people, low and close
+      if (this._quiet && live.length) {
+        const pick = this._quietPick(live, cur);
+        if (pick) { this._with = pick.with; return this._cut(time, 'vigil', pick.id, 4.5 + this._r() * 2, home, raiders, hc, rc, road, house, ground); }
+      }
       // next in the rotation that has something to show
       const order = this.sealed && raiders.length ? SEALED_ORDER : this.leadIn && raiders.length ? LEAD_ORDER : ORDER;
       for (let k = 0; k < order.length; k++) {
@@ -676,12 +691,20 @@ export class Director {
         };
         // the place itself must be in view: no bush, rock or wall between the eye and the people (the body is not a subject, so it is checked here)
         const focus = at(f.x, f.z, f.y + 0.1);
-        for (const k of [1, 1.3, 1.7]) for (const hb of [0, 0.3, 0.7]) for (const rot of SWING) {
+        // people who stand (or lie) inside a scrub clump's box are in the scrub: that clump cannot block the view of them, so it is left out of the test and the
+        // camera goes steeper (up and over the crown) instead of failing every angle and falling back to a far, empty yard
+        const inBrush = (b: Box, p: { x: number; z: number }) => b.kind === 'brush' && p.x >= b.x0 && p.x <= b.x1 && p.z >= b.z0 && p.z <= b.z1;
+        const people = [f, ...folk];
+        const vctx: ShotCtx = ctx.boxes.some(b => people.some(p => inBrush(b, p))) ? { ...ctx, boxes: ctx.boxes.filter(b => !people.some(p => inBrush(b, p))) } : ctx;
+        const hbs = vctx === ctx ? VIGIL_HB : [1.8, 2.6, ...VIGIL_HB];
+        for (const k of VIGIL_K) for (const hb of hbs) for (const rot of SWING) {
           const s = mk(rot, k, hb);
-          if (blockedBetween(s.eye, focus, ctx.boxes, ground) || shotProblems(s, ctx).length) continue;
+          if (blockedBetween(s.eye, focus, vctx.boxes, ground) || shotProblems(s, vctx).length) continue;
+          // (a wall deck or roof filling a third of the picture is no vigil: the people are the picture)
+          if (surfaceCover(s.eye, s.look, s.fov, vctx.boxes, ground) > VIGIL_SURFACE) continue;
           return this._set(s);
         }
-        return this._set(this._search(mk, ctx));
+        return this._set(this._search(mk, vctx));
       }
       kind = 'wide';
     }
@@ -855,6 +878,11 @@ export function compoundRing(boxes: readonly Box[], house: V3, road: { x: number
   R = Math.max(5, Math.min(30, R));
   return { c, R, gate: Number.isFinite(gate) ? Math.min(gate, R * 1.05) : R * 0.9 };
 }
+/** The vigil's candidate distances (times the base offset) and extra eye heights: nearest first, so the quiet scenes are framed close; a little height clears a low scrub that stood between the lens and the people. */
+/** The most of a vigil's picture a wall deck, roof or wall may fill. */
+const VIGIL_SURFACE = 0.3;
+const VIGIL_K = [0.7, 1, 1.3, 1.7, 2.2, 3];
+const VIGIL_HB = [0, 0.3, 0.7, 1.1, 1.8];
 const SWING = [0, 0.45, -0.45, 0.95, -0.95, 1.6, -1.6, 2.3, -2.3, Math.PI];
 const rotate = (o: { x: number; z: number }, a: number, k: number): { x: number; z: number } => ({ x: (o.x * Math.cos(a) - o.z * Math.sin(a)) * k, z: (o.x * Math.sin(a) + o.z * Math.cos(a)) * k });
 
