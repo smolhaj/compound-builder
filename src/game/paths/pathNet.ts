@@ -81,6 +81,8 @@ export interface NetWorld {
   cost?: (x: number, z: number) => number;
   /** What a straight walk cannot cross (buildings, built wall, water, cliff ground), without the trees: for the people's own route finding (walkRoute). */
   hard?: (x: number, z: number) => boolean;
+  /** Built wall ground (no padding): a route never steps through it, not even in the free cells next to its ends. */
+  wall?: (x: number, z: number) => boolean;
 }
 
 interface Skel { sig: string; trails: Array<{ cells: number[]; pts: Pt[]; endA: number; endB: number }>; edgeTrails: Map<string, Array<{ trail: number; fwd: boolean }>> }
@@ -111,6 +113,26 @@ function endOf(n: PathNode, toward: PathNode): Pt {
   if (!n.ring) return [n.ax, n.az];
   const dx = toward.ax - n.x, dz = toward.az - n.z, l = Math.hypot(dx, dz) || 1;
   return [n.x + dx / l * n.ring, n.z + dz / l * n.ring];
+}
+
+/**
+ * A stop whose door spot lies inside blocked ground (a watchtower standing on the wall line, a door on the clearance of a trunk) is reached from the
+ * open ground nearest the other end of the walk: the router frees the cells next to an end, which let a trail step through the wall there (collision audit).
+ */
+export function settleEnd(p: Pt, toward: Pt, blocked: (x: number, z: number) => boolean): Pt {
+  if (!blocked(p[0], p[1])) return p;
+  let best: Pt | null = null, bd = Infinity, first = 0;
+  // (the nearest open ground on either side is a candidate; of those a little way out, the one toward the other end wins)
+  for (let r = 0.25; r <= 1.5 && (!first || r <= first + 0.25); r += 0.25) {
+    for (let k = 0; k < 24; k++) {
+      const a = (k / 24) * Math.PI * 2, x = p[0] + Math.cos(a) * r, z = p[1] + Math.sin(a) * r;
+      if (blocked(x, z)) continue;
+      if (!first) first = r;
+      const d = Math.hypot(toward[0] - x, toward[1] - z) + r * 2;
+      if (d < bd) { bd = d; best = [x, z]; }
+    }
+  }
+  return best ?? p;
 }
 
 interface Want { a: PathNode; b: PathNode; trips: number }
@@ -212,12 +234,12 @@ export function planNetwork(game: GameState, ex: PathExtras, world: NetWorld, ca
   const cost = (x: number, z: number) => (world.cost?.(x, z) ?? 1) * (used.has(cellOf([x, z])) ? 0.35 : 1);
   const raws: Raw[] = [];
   for (const w of wants) {
-    const a = endOf(w.a, w.b), b = endOf(w.b, w.a), key = edgeKey(w.a.id, w.b.id);
+    const a0 = endOf(w.a, w.b), b0 = endOf(w.b, w.a), a = settleEnd(a0, b0, world.blocked), b = settleEnd(b0, a0, world.blocked), key = edgeKey(w.a.id, w.b.id);
     let cells = cache.routes.get(key);
     if (cells === undefined) {
-      cells = findCells(a, b, { blocked: world.blocked, cost });
+      cells = findCells(a, b, { blocked: world.blocked, cost, solid: world.wall });
       // a walk that has to go round a wall to its gate or a cliff to its stair is farther off its own line than the default search wanders
-      if (!cells) cells = findCells(a, b, { blocked: world.blocked, cost, margin: 24 });
+      if (!cells) cells = findCells(a, b, { blocked: world.blocked, cost, margin: 24, solid: world.wall });
       cache.routes.set(key, cells);
     }
     if (!cells || cells.length < 2) continue;

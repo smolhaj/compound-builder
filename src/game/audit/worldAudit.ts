@@ -236,7 +236,7 @@ export function treesOnBuildings(world: HomesteadWorld, pad = 0.55): Array<{ wha
 /** Kinds a wall is meant to run into or through: gates, gate houses and towers sit on the wall line; domes and bunkers are not walled round. */
 const ON_THE_LINE = /^(gate|motor_court|vehicle_yard|watchtower|rise_|tower|bunker|dome|tunnel|well|reservoir|boat_dock|marina|pond|field|garden|orchard)/;
 /** The kind of the building whose footprint (porch not counted) holds (x, z), unless it is one a wall runs into on purpose; null when none. */
-function solidAt(world: HomesteadWorld, x: number, z: number): string | null {
+export function solidAt(world: HomesteadWorld, x: number, z: number): string | null {
   const w = world as unknown as { _built: Map<string, { placed: { kind: string; x: number; z: number; rot: number }; cover?: boolean }> };
   for (const b of w._built.values()) {
     const k = b.placed.kind;
