@@ -175,6 +175,8 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] PNW forest floor reads as bright green and dark brown blotches on open ground (kitregions pnw frames); soften the forest-floor splat.
 - [S] kitvarShots: coastal lot and hill_country row frames were not reviewed (hill_country has a creek band, so the 7-house row fell back to 4 houses); retaining the harness fix, rerun with `--regions coastal` and `--regions hill_country --rows-only`.
 - [M] Lot variety (2026-12-10): new lot kinds with gullies (a dry draw cut across a bench) and farm ponds with banks need new height functions in sim/lots.ts and a listing/manual entry each; this pass added wall strips, talus and outcrops only
+- [S] Practice runs (sim/drills.ts): the drill is a card button with no scene (nobody is seen running a fire drill); a drill banner and people walking to a muster point would sell it, but needs a cutscene-light director; the autopilot suggestion is a log line only
+- [M] Readiness readout does not yet cover every owned good (water filters with nobody who knows them, tools, vehicles with no driver, the radio on a dead battery); add rows to ROWS in sim/drills.ts as the skills system grows
 
 - [S] Tunnel portal mound (terrain-2): still a single uniform green sod with a hard silhouette where its rows stop at the hill; it has none of the terrain's light and dark blotching; blend its ends into the slope and vertex-tint it from the ground colour (boreGeometry.ts mound; seen 05c above-portal frame)
 - [S] Cliff strip ends taper over 5 segments (CliffWalls TAPER_SEGS), which at 0.35-0.8 u cells is a short run; a longer ramp-out needs the face list to keep going past the cut (cliffFaces.ts)
