@@ -623,7 +623,7 @@ export function Hud() {
                 {r.shortKwh > 0.5 && <Note tone="warn">Power ran short.</Note>}
               </Section></Page>
               <Page id="water">{(() => { const w = wasteReadout(game); if (!w) return null;
-                return <Group id="waste" title="Toilets and trash" extra={w.level === 'ok' ? (w.flushing ? 'flushing' : 'plan holding') : 'falling behind'} defaultOpen={w.level !== 'ok'}>
+                return <Group key={w.level === 'ok' ? 'ok' : 'warn'} id="waste" title="Toilets and trash" extra={w.level === 'ok' ? (w.flushing ? 'flushing' : 'plan holding') : 'falling behind'} defaultOpen={w.level !== 'ok'}>
                   <Row label="Toilets" value={w.flushing ? 'flush' : w.toilet === 'compost' ? 'compost toilet' : 'privy'} tone={w.level === 'ok' ? undefined : 'warn'} title="The toilets flush while the septic and the water work. When they stop the family uses the privy, or a bucket and bags if there is none." />
                   <Row label="Trash" value={w.trashService ? 'county pickup' : w.trash === 'burn' ? 'burn barrel' : 'trash pit'} tone={w.level === 'ok' ? undefined : 'warn'} title="The county takes the trash while deliveries run. When they stop the family burns or buries it." />
                   {w.level !== 'ok' && <Note tone={w.level === 'bad' ? 'bad' : 'warn'}>{w.line} {w.fix}</Note>}
@@ -633,7 +633,7 @@ export function Hud() {
                     <button style={btn(w.trash === 'burn')} title="A burn barrel: handles most of it, but not during a wildfire" onClick={() => g.setWastePlan({ trash: 'burn' })}>Burn trash</button>
                     <button style={btn(w.trash === 'pit')} title="A trash pit: always works, handles a little less" onClick={() => g.setWastePlan({ trash: 'pit' })}>Trash pit</button>
                   </div>
-                  <Hint more="Nothing here needs daily work. Fouling builds over days and eases once the plan is fixed: flies and rats in the sacks, a little dysentery risk and a low mood. Keep the privy 100 ft or more from the well. Traps and a concrete storeroom help against rats.">Auto-handled: a privy and a trash plan keep it level.</Hint>
+                  <Hint more="Nothing here needs daily work. Fouling builds over days and eases once the plan is fixed: flies and rats in the sacks, a little dysentery risk and a low mood. Keep the privy 100 ft or more from the well. Traps and a concrete storeroom help against rats.">{w.level === 'ok' ? 'Auto-handled: a privy and a trash plan keep it level.' : 'Fix the plan and it eases within days; nothing is lost for good.'}</Hint>
                 </Group>; })()}
               <Section title="Water (yesterday)">
                 <Row label="In / used" value={`${gallonsText(r.waterL)} / ${gallonsText(r.useL)}`} />

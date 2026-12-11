@@ -98,13 +98,14 @@ const gotoWorld = async q => { await page.goto(base + q); await page.waitForFunc
   await setup(true); await page.waitForTimeout(600);
   await open('utilities'); await clickBtn('Water'); await shot('water-bad-open');
   await page.evaluate(() => { for (const e of document.querySelectorAll('div')) { const s = getComputedStyle(e); if (/auto|scroll/.test(s.overflowY) && e.scrollHeight > e.clientHeight + 20 && e.getBoundingClientRect().height > 200) e.scrollTop = 0; } });
+  await clickBtn('Toilets and trash', false); await page.waitForTimeout(300); await shot('water-bad-open-after-click');
   await clickBtn('Compost toilet', false); await shot('water-bad-compost-picked');
   await esc();
   await page.evaluate(() => window.__cb.game.getState().advance(1));
   await page.waitForTimeout(600);
   const line = await page.evaluate(() => { const g = window.__cb.game.getState().game; return { w: g.waste, log: g.log.slice(-6).map(l => l.text) }; });
   console.log(JSON.stringify(line));
-  await open('board'); await shot('board-status');
+  await open('chronicle'); await shot('chronicle'); await open('board'); await shot('board-status'); await clickBtn('Status'); await shot('board-status-page');
   const mp = page.getByText(/Most pressing|Toilets and trash are not keeping up/i).first();
   console.log('mostpressing text found', await mp.count());
   await esc(); await shot('scene-after');
