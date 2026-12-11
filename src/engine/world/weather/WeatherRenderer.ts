@@ -266,6 +266,7 @@ const PRECIP_VERT = /* glsl */`
   uniform float uDrift;
   uniform vec2 uWind;
   uniform float uSleet;
+  uniform float uNear;
   varying vec2 vUv;
   varying float vFade;
   #include <fog_pars_vertex>
@@ -303,7 +304,7 @@ const PRECIP_VERT = /* glsl */`
     // Fade very close to the lens, near the box walls (wrap seams) and far off
     vec3 q = abs( p - uCenter ) / ( uBox * 0.5 );
     float edge = 1.0 - smoothstep( 0.75, 1.0, max( q.x, max( q.y, q.z ) ) );
-    vFade = smoothstep( mix( 1.5, 2.5, uSnow ), mix( 6.0, 9.0, uSnow ), dist ) * edge;
+    vFade = smoothstep( mix( 1.5, 2.5, uSnow ) * ( 1.0 - 0.7 * uNear ), mix( 6.0, 9.0, uSnow ) * ( 1.0 - 0.55 * uNear ), dist ) * edge;   // (a blizzard fills the air right up to the lens)
     vec4 mvPosition = viewMatrix * vec4( wp, 1.0 );
     gl_Position = projectionMatrix * mvPosition;
     #include <fog_vertex>
@@ -505,6 +506,7 @@ export class WeatherRenderer {
           uDrift: { value: 1 },
           uWind: { value: new THREE.Vector2(2.2, 0.9) },
           uSleet: { value: 0 },
+          uNear: { value: 0 },
           uOpacity: { value: 0 },
           uColor: { value: new THREE.Color(0.75, 0.8, 0.88) },
         },
@@ -684,7 +686,8 @@ export class WeatherRenderer {
     const grit = !!ac && ac[0] > ac[2] * 1.5;
     const blizzard = (f.windFloor ?? 0) > 0.6 && snowy && !ac && !misty;
     u.uSize.value = misty ? 0.4 : grit ? 0.75 : ac ? 1.7 : blizzard ? 1.6 : 1;
-    (u.uBox.value as THREE.Vector3).set(blizzard ? 20 : 32, blizzard ? 12 : 18, blizzard ? 20 : 32);   // (a smaller box for the same flakes: a blizzard's air is thick with them)
+    u.uNear.value = blizzard ? 1 : 0;
+    (u.uBox.value as THREE.Vector3).set(blizzard ? 16 : 32, blizzard ? 10 : 18, blizzard ? 16 : 32);   // (a smaller box for the same flakes: a blizzard's air is thick with them)
     u.uDrift.value = misty ? 0.25 : 1;
     u.uOpacity.value = misty ? 0.35 : grit ? 0.6 : snowy ? 0.9 : 0.36 + 0.24 * o.rain;   // (rain was a thin scatter of faint streaks at the eye)
     // Light level: precipitation is lit by the (dim, overcast) sky

@@ -917,7 +917,7 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
     case 'plaster': m = texMat(id, paintPlaster, 1.2, 0.9, 0, 0.8); break;
     case 'deck': m = texMat(id, paintDeck, 1.6, 0.85); break;
     case 'door': m = texMat(id, paintDoor, 1.5, 0.75); break;
-    case 'trim': m = new THREE.MeshStandardMaterial({ color: 0xe9e2cf, roughness: 0.7 }); break;
+    case 'trim': m = new THREE.MeshStandardMaterial({ color: 0xcdc5b0, roughness: 0.78 }); break;   // (was 0xe9e2cf: near-white edges glowed as a bright outline round every roof and corner at night, in bloom)
     case 'frame': m = new THREE.MeshStandardMaterial({ color: 0xd8b98a, roughness: 0.8 }); break;   // fresh-sawn studs
     case 'scaffold': m = new THREE.MeshStandardMaterial({ color: 0x9aa0a4, roughness: 0.45, metalness: 0.6 }); break;
     case 'string': m = new THREE.MeshStandardMaterial({ color: 0xff7a1a, roughness: 0.6, emissive: new THREE.Color(0.3, 0.08, 0) }); break;
