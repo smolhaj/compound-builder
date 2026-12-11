@@ -196,7 +196,7 @@ export class WorldScene {
     this.camera = new THREE.PerspectiveCamera(45, 1, 0.05, CAMERA_FAR);
     this._frameSite();
 
-    this._hemiLight = new THREE.HemisphereLight(0xb0d8ff, 0x4a7c3f, WorldScene.LIGHT.DAY_SKY);
+    this._hemiLight = new THREE.HemisphereLight(0xb0d8ff, 0x60704e, WorldScene.LIGHT.DAY_SKY);
     this.scene.add(this._hemiLight);
 
     this._sunLight = new THREE.DirectionalLight(0xfffae0, WorldScene.LIGHT.DAY_SUN);
@@ -467,7 +467,7 @@ export class WorldScene {
   private static readonly RIG = {
     day: {
       sun: WorldScene.LIGHT.DAY_SUN, hemi: WorldScene.LIGHT.DAY_SKY, fill: WorldScene.LIGHT.DAY_FILL, rim: 0.35,
-      hemiSky: new THREE.Color(0xb0d8ff), hemiGround: new THREE.Color(0x4a7c3f),
+      hemiSky: new THREE.Color(0xb0d8ff), hemiGround: new THREE.Color(0x60704e),
       fillColor: new THREE.Color(0xb8d4ff), rimColor: new THREE.Color(0xfff0e0),
     },
     golden: {
