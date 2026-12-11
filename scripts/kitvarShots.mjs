@@ -39,7 +39,7 @@ try {
         ['cottage', find('cottage', l => l.shutters && l.windowBox && l.head === 'pediment', 'cs'), 'shutters'],
         ['farmhouse', find('farmhouse', l => l.porchPost === 'turned' && l.rail !== 'picket', 'ft'), 'turned'],
       ];
-      const cands = []; for (const dx of [0, 14, -14, 28, -28, 42]) for (const dz0 of (closeOnly ? [12, 6, 18, 24, 30, 36, 0, -6] : [12, 18, 24, 30, -16, 6])) cands.push([dx, dz0]);
+      const cands = []; for (const dx of [0, 14, -14, 28, -28, 42]) for (const dz0 of (closeOnly ? [12, 6, 18, 24, 30, 36, 0, -6] : [12, 18, 24, 30, 36, 42, -16, 6, 0])) cands.push([dx, dz0]);
       for (const [dx0, dz] of cands) {
         const g = structuredClone(G.getState().game);
         const s = (id, kind, dx, dzz) => ({ id, kind, x: c.x + dx, z: c.z + dzz, rot: 0, stage: 99, done: 0, supplied: true, finishedAt: 0 });
@@ -58,7 +58,7 @@ try {
         for (let k = 0; k < 2; k++) cb.qa.renderFull(q);
         await new Promise(r => setTimeout(r, 300));
         const clips = A.waterClips(cb.world, g);
-        const crowded = g.structures.some(st => cb.world.treeClearance(st.x, st.z) < (closeOnly ? 3.2 : 1.6) || (cb.world.onAccess && cb.world.onAccess(st.x, st.z, 2.5)));
+        const crowded = g.structures.some(st => cb.world.treeClearance(st.x, st.z) < (closeOnly ? 3.2 : 0.9) || (cb.world.onAccess && cb.world.onAccess(st.x, st.z, closeOnly ? 2.5 : 1.2)));
         if (!clips.length && !crowded) {
           window.__c = { x: c.x + dx0, z: c.z, dz, region };
           window.__show = showcase.map(([kind, id, tag], i) => ({ kind, id, tag, x: c.x - 10 + i * 8 + dx0, z: c.z + sd, fz: K.KIT[kind].cellsZ * 0.25 + K.KIT[kind].frontCells * 0.5 }));
