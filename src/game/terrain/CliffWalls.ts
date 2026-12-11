@@ -38,7 +38,8 @@ export function buildCliffGeometry(segs: readonly CliffSeg[], color: number, qua
     }
     pos.push(x + ox, y, z + oz);
     // strata bands, a dark foot and a pale brink
-    const bed = y * 2.2 + 1.5 * vnoise(x * 0.35, 0, z * 0.35), band = Math.min(1, Math.max(0, 0.5 + 1.3 * Math.sin(bed * 6.28)))   // (sharp-edged beds, tilted a little along the face), n = vnoise(x * 1.7, y * 1.3, z * 1.7);
+    const bed = y * 2.2 + 1.5 * vnoise(x * 0.35, 0, z * 0.35), band = Math.min(1, Math.max(0, 0.5 + 1.3 * Math.sin(bed * 6.28)))
+    const n = vnoise(x * 1.7, y * 1.3, z * 1.7);   // (beds have sharp edges and tilt a little along the face)
     const l = hsl.l * (0.68 + 0.4 * band + 0.1 * (n - 0.5)) * (face ? 1 - 0.18 * (1 - top) : 1.04);
     c.setHSL(hsl.h + (n - 0.5) * 0.02, hsl.s * 0.55 * (0.85 + 0.3 * band), Math.min(0.9, l));   // (rock is grayer than the region's mossy or red loose stone)
     col.push(c.r, c.g, c.b);
