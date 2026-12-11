@@ -5,6 +5,7 @@
  */
 import { Fragment, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { useGameStore } from '../store/gameStore';
+import { decisionPending } from '../sim/felt/state';
 import { Group } from './hud/common';
 import { foodRecommended, fundsOf, headroom, householdOf, ownedLabel, planPreset, planQuickBuy, PRESETS, ruleOf, shortfall, tabIds, type QuickPlan } from '../sim/shopQuickBuy';
 import { MATERIALS, billText, type MaterialId } from '../sim/materials';
@@ -211,6 +212,9 @@ function useNarrow(): boolean {
 export function ShopWindow() {
   const g = useGameStore();
   const game = g.game;
+  const held = decisionPending(game);
+  // a decision card arrived: the Shop closes (the card sits above every window, so an open Shop would look blocked)
+  useEffect(() => { if (held) useGameStore.getState().openShop(false); }, [held]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') useGameStore.getState().openShop(false); };
     window.addEventListener('keydown', onKey);

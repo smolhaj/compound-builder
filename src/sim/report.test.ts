@@ -12,6 +12,20 @@ const built = (g: GameState, id: string, kind: string): Structure => {
   return st;
 };
 
+describe('the food line of the newspaper', () => {
+  const food = (grown: number): string | undefined => {
+    const g = newGame(1, 105, 2027, { mode: 'scenario', peace: 'short', kind: 'nuclear' });
+    built(g, 'gd', 'garden'); g.ending = { kind: 'recovered', day: 10, continued: false };
+    g.stats.kcalNeed = 1000; g.stats.kcalGrown = 1000 * grown;
+    return reportCard(g).lines.find(l => /garden/.test(l));
+  };
+  it('says a percent up to double the need, and words (never 20830%) beyond it', () => {
+    expect(food(0.6)).toBe('The garden covered 60% of what everyone ate.');
+    expect(food(208.3)).toBe('The garden grew more than the family ate.');
+    expect(food(208.3)).not.toMatch(/%/);
+  });
+});
+
 describe('endings and the report card', () => {
   it('an ice storm passes: the run ends "recovered" once the world is back a month (at least 3 months in)', { timeout: LONG_TEST_MS }, () => {
     let g = newGame(4, 105, 2027, { mode: 'scenario', peace: 'short', kind: 'grid_down', variant: 'ice_storm' });
