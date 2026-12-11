@@ -73,7 +73,7 @@ export function worldUV(g: THREE.BufferGeometry): THREE.BufferGeometry {
   // pictures, photos, posters: their own 0–1 UVs (one image per face)
   if (g.userData.keepUV) { if (!geo.getAttribute('normal')) geo.computeVertexNormals(); return geo; }
   dropDegenerate(geo);
-  geo.computeVertexNormals();
+  if (!(g.userData.smooth && geo.getAttribute('normal'))) geo.computeVertexNormals();   // (smooth: the caller's own welded normals, a rounded earthwork)
   const p = geo.getAttribute('position'), n = geo.getAttribute('normal');
   const uv = new Float32Array(p.count * 2);
   for (let i = 0; i < p.count; i++) {

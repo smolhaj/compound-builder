@@ -697,9 +697,9 @@ function paintEarth(): HTMLCanvasElement {
   const N = 128;
   const [c, g] = canvas(N);
   const r = lcg(127);
-  g.fillStyle = rgb(92, 104, 60);
+  g.fillStyle = rgb(76, 100, 52);   // (the meadow's own green: the old yellow-green read as a pale wedge beside the terrain)
   g.fillRect(0, 0, N, N);
-  for (let k = 0; k < 600; k++) { const t = r(); g.fillStyle = `rgba(${t < 0.3 ? '96,74,48' : t < 0.7 ? '120,132,72' : '70,84,46'},${0.3 + r() * 0.4})`; g.fillRect(r() * N, r() * N, 1 + r() * 3, 2 + r() * 4); }
+  for (let k = 0; k < 600; k++) { const t = r(); g.fillStyle = `rgba(${t < 0.25 ? '84,68,46' : t < 0.7 ? '82,104,56' : '50,68,36'},${0.3 + r() * 0.4})`; g.fillRect(r() * N, r() * N, 1 + r() * 3, 2 + r() * 4); }
   return c;
 }
 
