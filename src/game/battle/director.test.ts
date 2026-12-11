@@ -130,6 +130,18 @@ describe('the quiet after (the vigil shot)', () => {
     expect(p.eye.y).toBeGreaterThanOrEqual(0.1);
   });
 
+  it('people lying in a scrub clump are still framed close, from above the crown', () => {
+    const d = new Director(6);
+    const folk: Actor[] = [{ id: 'h_a', side: 'home', post: 'open', x: 1, y: 0, z: 2, dead: true, gone: false }, { id: 'h_b', side: 'home', post: 'open', x: 1.25, y: 0, z: 2.1, dead: false, gone: false }];
+    d.setObstacles([{ x0: 0.5, z0: 1.5, x1: 1.6, z1: 2.6, h: 0.25, kind: 'brush' }]);
+    d.update(0, folk, [], house, ground);
+    const s = d.update(6, folk, [{ t: 6, kind: 'beat', role: 'vigil', unit: 'h_a', with: ['h_b'] }], house, ground);
+    expect(s.kind).toBe('vigil');
+    const p = poseAt(s, 6);
+    expect(Math.hypot(p.eye.x - 1, p.eye.z - 2)).toBeLessThan(3.2);
+    expect(p.eye.y).toBeGreaterThan(0.4);
+  });
+
   it('in the quiet after, every cut is a vigil on the people (never an empty yard or a bare house wall)', () => {
     const d = new Director(4);
     const folk: Actor[] = [

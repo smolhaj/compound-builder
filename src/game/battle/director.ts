@@ -691,12 +691,18 @@ export class Director {
         };
         // the place itself must be in view: no bush, rock or wall between the eye and the people (the body is not a subject, so it is checked here)
         const focus = at(f.x, f.z, f.y + 0.1);
-        for (const k of VIGIL_K) for (const hb of VIGIL_HB) for (const rot of SWING) {
+        // people who stand (or lie) inside a scrub clump's box are in the scrub: that clump cannot block the view of them, so it is left out of the test and the
+        // camera goes steeper (up and over the crown) instead of failing every angle and falling back to a far, empty yard
+        const inBrush = (b: Box, p: { x: number; z: number }) => b.kind === 'brush' && p.x >= b.x0 && p.x <= b.x1 && p.z >= b.z0 && p.z <= b.z1;
+        const people = [f, ...folk];
+        const vctx: ShotCtx = ctx.boxes.some(b => people.some(p => inBrush(b, p))) ? { ...ctx, boxes: ctx.boxes.filter(b => !people.some(p => inBrush(b, p))) } : ctx;
+        const hbs = vctx === ctx ? VIGIL_HB : [1.8, 2.6, ...VIGIL_HB];
+        for (const k of VIGIL_K) for (const hb of hbs) for (const rot of SWING) {
           const s = mk(rot, k, hb);
-          if (blockedBetween(s.eye, focus, ctx.boxes, ground) || shotProblems(s, ctx).length) continue;
+          if (blockedBetween(s.eye, focus, vctx.boxes, ground) || shotProblems(s, vctx).length) continue;
           return this._set(s);
         }
-        return this._set(this._search(mk, ctx));
+        return this._set(this._search(mk, vctx));
       }
       kind = 'wide';
     }
