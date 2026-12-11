@@ -11,7 +11,7 @@ import { useGameStore } from '../../store/gameStore';
 import { useBattleStore } from '../../store/battleStore';
 import { useCutsceneView } from '../../store/cutsceneStore';
 import type { CutsceneState } from '../../store/gameStore';
-import { hourAfter, locate, sceneCaption, sceneWindow } from '../../sim/siege';
+import { hourAfter, locate, sceneCaption, sceneTitle, sceneWindow } from '../../sim/siege';
 import { lightLabel } from './lightLabel';
 import { Director, auditPose, chestOf, poseAt, type PoseAudit, type V3, type Box, type Shot } from './director';
 import type { BattleRenderer } from './BattleRenderer';
@@ -346,7 +346,7 @@ export class CutscenePlayer {
     const part = kind === 'gap' ? 'gap' : kind === 'tail' ? 'tail' : 'lead';
     const caption = sceneCaption(plan, sc, kind === 'fight' ? 'fight' : part, this.d.seed);
     useCutsceneView.getState().set({
-      scene: sc.index, scenes: plan.scenes.length, sceneLabel: sc.label, seg: kind,
+      scene: sc.index, scenes: plan.scenes.length, sceneLabel: sceneTitle(sc, kind), seg: kind,
       hour: hourAfter(plan, kind === 'gap' && c.offer == null ? loc.segment.game0 + loc.segment.gameLen : loc.game), game: loc.game, caption,
       gap: kind === 'gap' ? sceneCaption(plan, sc, 'gap', this.d.seed) : null,
       progress: Math.min(1, this._real / Math.max(1, plan.totalReal)),
