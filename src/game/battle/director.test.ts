@@ -107,3 +107,40 @@ describe('the cutscene camera operator', () => {
     });
   });
 });
+
+describe('the quiet after (the vigil shot)', () => {
+  it('frames the tended and the one who tends them close (people fill the picture), with scrub around them', () => {
+    const d = new Director(3);
+    const folk: Actor[] = [
+      { id: 'h_a', side: 'home', post: 'open', x: 1, y: 0, z: 2, dead: false, gone: false },
+      { id: 'h_b', side: 'home', post: 'open', x: 1.2, y: 0, z: 2.1, dead: false, gone: false },
+      { id: 'r0', side: 'raider', x: 0, y: 0, z: 14, dead: true, gone: false },
+    ];
+    // a low scrub field all round the pair
+    const scrub: Box[] = [];
+    for (let i = 0; i < 14; i++) scrub.push({ x0: -1 + (i % 7) * 0.5, z0: 1 + Math.floor(i / 7) * 2.2, x1: -0.8 + (i % 7) * 0.5, z1: 1.2 + Math.floor(i / 7) * 2.2, h: 0.12, kind: 'brush' });
+    d.setObstacles(scrub);
+    d.update(0, folk, [], house, ground);
+    const s = d.update(6, folk, [{ t: 6, kind: 'beat', role: 'tend', unit: 'h_a', with: ['h_b'] }], house, ground);
+    expect(s.kind).toBe('vigil');
+    expect(s.subject).toBe('h_a');
+    const p = poseAt(s, 6);
+    // within about 3 person-heights x 5 of the pair, and above the ground: close enough that a 0.28 person is more than a speck
+    expect(Math.hypot(p.eye.x - 1, p.eye.z - 2)).toBeLessThan(3.2);
+    expect(p.eye.y).toBeGreaterThanOrEqual(0.1);
+  });
+
+  it('in the quiet after, every cut is a vigil on the people (never an empty yard or a bare house wall)', () => {
+    const d = new Director(4);
+    const folk: Actor[] = [
+      { id: 'h_a', side: 'home', post: 'open', x: 1, y: 0, z: 2, dead: false, gone: false },
+      { id: 'h_b', side: 'home', post: 'open', x: 1.2, y: 0, z: 2.1, dead: false, gone: false },
+      { id: 'h_c', side: 'home', post: 'open', x: -2, y: 0, z: 3, dead: false, gone: false },
+    ];
+    d.setObstacles([]);
+    d.update(0, folk, [{ t: 0, kind: 'beat', role: 'vigil', unit: 'h_a', with: ['h_b'] }], house, ground);
+    const kinds = new Set<string>();
+    for (let t = 8; t < 70; t += 0.5) { const sh = d.update(t, folk, [], house, ground); kinds.add(sh.kind); }
+    expect([...kinds]).toEqual(['vigil']);
+  });
+});

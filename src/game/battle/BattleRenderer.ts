@@ -536,8 +536,8 @@ export class BattleRenderer {
     switch (e.kind) {
       case 'alarm': this._alarmOn = true; if (e.what === 'dog') this.props.onEvent({ ...e }); break;
       case 'lights': this._lightsOn(e.masts, e.aim); break;
-      case 'move': { const u = U_(e.unit); if (u && !u.dead) { const n = this._near(e), c = u.def.side === 'raider' ? this._clearOfCover(n.x, n.z, { x: u.x, z: u.z }, e.unit) : n; u.tx = c.x; u.tz = c.z; u.ty = e.y ?? 0; u.crouch = false; u.lean = 0; if (e.walk) u.speed = WALK; } break; }
-      case 'cover': { const u = U_(e.unit); if (u && !u.dead) { const n = this._near(e), c = u.def.side === 'raider' ? this._clearOfCover(n.x, n.z, { x: u.x, z: u.z }, e.unit) : n; u.tx = c.x; u.tz = c.z; u.ty = 0; u.crouch = true; if (e.walk) u.speed = WALK; } break; }
+      case 'move': { const u = U_(e.unit); if (u && !u.dead) { const n = this._near(e), c = u.def.side === 'raider' || e.walk ? this._clearOfCover(n.x, n.z, { x: u.x, z: u.z }, e.unit) : n; u.tx = c.x; u.tz = c.z; u.ty = e.y ?? 0; u.crouch = false; u.lean = 0; if (e.walk) u.speed = WALK; } break; }
+      case 'cover': { const u = U_(e.unit); if (u && !u.dead) { const n = this._near(e), c = u.def.side === 'raider' || e.walk ? this._clearOfCover(n.x, n.z, { x: u.x, z: u.z }, e.unit) : n; u.tx = c.x; u.tz = c.z; u.ty = 0; u.crouch = true; if (e.walk) u.speed = WALK; } break; }
       case 'beat':
         if (e.rate && e.secs) { this._rate = e.rate; this._slowUntil = Math.max(this._slowUntil, this.time + e.secs); }
         if (e.role === 'vigil') this._alarmOn = false;   // the shooting is over: the alarm light goes out, and the yard is quiet
@@ -653,11 +653,14 @@ export class BattleRenderer {
       case 'probe': { const u = U_(e.unit); if (u && !u.dead) u.rot = Math.atan2(-e.ox, -e.oz); this.shellFx.onEvent(e); break; }   // (he faces the shell while he works at it)
       case 'house_door': case 'loot': case 'fire': case 'ladder': case 'flare': case 'flag': case 'tool': case 'repair': this.props.onEvent(e); break;
       case 'grave': {
-        this.props.onEvent(e);
+        // (the pit is dug where no bush stands: the walkers who dig and carry are kept out of the scrub the same way, so the picture shows the work)
+        const gp = this._clearOfCover(e.x, e.z);
+        const ge = { ...e, x: gp.x, z: gp.z };
+        this.props.onEvent(ge);
         // under the earth: the fallen is no longer on the ground once the filling has begun
         if (e.stage === 'fill' && e.unit) { const v = U_(e.unit); if (v) v.hideAt = this.time + 1.2; }
         // laid in: the body is slid from where it was set down into the pit
-        if (e.stage === 'lower' && e.unit) { const v = U_(e.unit); if (v) v.sink = { x: e.x, z: e.z, x0: v.x, z0: v.z, t0: this.time, secs: Math.max(0.6, e.secs) }; }
+        if (e.stage === 'lower' && e.unit) { const v = U_(e.unit); if (v) v.sink = { x: ge.x, z: ge.z, x0: v.x, z0: v.z, t0: this.time, secs: Math.max(0.6, e.secs) }; }
         break;
       }
       case 'clean': this._cleanStains(e.x, e.z, e.secs); break;
