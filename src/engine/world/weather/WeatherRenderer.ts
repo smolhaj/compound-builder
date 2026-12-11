@@ -139,7 +139,7 @@ if ( uWx.x + uWx.y + uGlaze + uHeatU > 0.002 ) {
     float wxGk = wxGl * wxGm;
     diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 0.93, 0.97, 1.0 ) + vec3( 0.02, 0.03, 0.045 ), wxGk * 0.55 );
     // (a low roughness on a wall lets its normal map sparkle in the sky mirror: white speckle like a rash. Tops get the hard glaze, walls an even, soft frost sheen)
-    roughnessFactor = mix( roughnessFactor, mix( 0.62, 0.2, smoothstep( 0.55, 0.95, wxUp ) ), wxGk * 0.85 );
+    roughnessFactor = mix( roughnessFactor, 0.2, wxGk * 0.85 * smoothstep( 0.8, 0.97, wxUp ) );
     metalnessFactor *= 1.0 - wxGk * 0.6;
     wxSheen = max( wxSheen, wxGk * 0.45 * smoothstep( 0.55, 0.95, wxUp ) );
   }

@@ -94,8 +94,6 @@ export interface AtmosFrame {
   battle: boolean;
   /** Vertical field of view of the view camera, degrees (sizes the lantern glow). */
   fov?: number;
-  /** Ice glaze 0-1 (an ice storm): rime on every trim and edge. */
-  glaze?: number;
 }
 
 /** Dwellings that are not a "home" in the blueprint sense (no sleeps in the kit) but have bunks the household is placed in (sim/housing): their windows light when someone is up in them. */
@@ -210,7 +208,7 @@ export class Atmosphere {
     writeSeasonExtras(this._frost, this._mud);
     // buildings' weather: wet runs on the walls, snow slabs and icicles on the roof, rime on the trim
     this._wet = Math.max(f.rain, this._wet - f.dt / 60);
-    setBuildingWeather(this._wet, f.snow, Math.max(this._frost * 0.9, (f.glaze ?? 0) * 0.15));
+    setBuildingWeather(this._wet, f.snow, this._frost * 0.9);
     const roofSnow = this._q !== 'low' && f.snow > (WINTER.on ? 0.22 : 0.3);
     kitMaterial('snow').visible = roofSnow;
     if (roofSnow !== WINTER.on) {
