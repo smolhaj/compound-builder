@@ -60,12 +60,12 @@ await showcase({
     await orbit(40, 1.15, yawIn, mid.x, mid.z); await shot('02-top-day');
     // each portal from the front (on the axis, eye level), at 45 degrees, from the side and from above: out = the way the tunnel mouth faces
     const d = notes.dir ?? [1, 0], yawLow = Math.atan2(-d[0], -d[1]), yawHigh = yawLow + Math.PI;
-    await orbit(10, 0.32, yawLow, low.x, low.z, 0.5); await shot('03a-low-portal-front-day');   // (a low front view: the terrain hides an eye-level camera on this slope)
     await orbit(8, 0.78, yawLow + 0.5, low.x, low.z, 0.4); await shot('03b-low-portal-45-day');
     await orbit(8, 0.3, yawLow + 1.1, low.x, low.z, 0.5); await shot('03c-low-portal-side-day');
     await orbit(10, 1.3, yawLow, low.x, low.z, 0.4); await shot('03d-low-portal-above-day');
-    const p = await person(low.x - d[0] * 2.4, low.z - d[1] * 2.4);
-    const e1 = await eyeAt(p, Math.atan2(-d[1], -d[0]), [4, 5.5, 7, 9, 11], 0.95, 0.6); console.error('eye1', JSON.stringify(e1)); await shot('04-portal-eye-person-day');
+    // the person and the eye-level frame are at the high portal, in the open (the low portal stands in dense forest: no clear eye-level view there)
+    const p = await person(high.x + d[0] * 2.6, high.z + d[1] * 2.6);
+    const e1 = await eyeAt(p, Math.atan2(d[1], d[0]), [4, 5.5, 7, 9, 11], 0.95, 0.6); console.error('eye1', JSON.stringify(e1)); await shot('04-high-portal-eye-person-day');
     const eh = await eyeAt([high.x, high.z], Math.atan2(d[1], d[0]), [5, 6, 7, 8, 10], 0.7, 0.5); console.error('front eye high', JSON.stringify(eh)); await shot('05a-high-portal-front-eye-day');
     await orbit(9, 0.78, yawHigh + 0.5, high.x, high.z, 0.4); await shot('05b-high-portal-45-day');
     await orbit(15, 1.25, yawHigh, high.x, high.z, 0.6); await shot('05c-high-portal-above-day');
