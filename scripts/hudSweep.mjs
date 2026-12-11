@@ -150,7 +150,7 @@ try {
   // the Shop, every tab
   await page.evaluate(() => window.__cb.game.getState().openShop(true)); await page.waitForTimeout(700); await shot('shop');
   const tabs = await page.evaluate(() => [...document.querySelectorAll('button')].filter(b => b.closest('[data-testid="shop-close"]') === null).map(b => b.innerText.trim().replace(/\n.*/s, '')).filter(t => /^(Build|Food|Water|Power|Tools|Guns|Kit|Gold|Money|Farm|Medical|Clothes|Fuel|Seeds|Livestock|Hardware|Lumber)/.test(t)));
-  for (const t of [...new Set(tabs)].slice(0, 14)) { if (await clickBtn(new RegExp('^' + t.replace(/[^a-z& ]/gi, '.')), false)) await shot('shop-' + t.replace(/[^a-z]+/gi, '-').toLowerCase().slice(0, 14)); }
+  for (const t of [...new Set(tabs)].slice(0, 4)) { if (await clickBtn(new RegExp('^' + t.replace(/[^a-z& ]/gi, '.')), false)) await shot('shop-' + t.replace(/[^a-z]+/gi, '-').toLowerCase().slice(0, 14)); }
   await page.evaluate(() => window.__cb.game.getState().openShop(false)); await esc();
   // Field Guide, key sheet
   await page.keyboard.press('KeyI'); await page.waitForTimeout(700); await shot('field-guide');
