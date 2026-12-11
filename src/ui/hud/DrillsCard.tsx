@@ -5,18 +5,24 @@
 import { useGameStore } from '../../store/gameStore';
 import { DRILLS, DRILL_IDS, drillsOn, drillProblem, openFindings, runDrill, untrainedGoods, confidenceMorale } from '../../sim/drills';
 import { dayIndex } from '../../sim/state';
-import { Clamp, Group, Hint, Note } from './common';
-import { DIM, TONE, btn } from './style';
+import { useState } from 'react';
+import { Clamp, Hint, Note } from './common';
+import { DIM, TONE, btn, h3 } from './style';
 
 export function DrillsCard() {
   const g = useGameStore(), game = g.game;
+  const [shown, setShown] = useState(() => { try { return localStorage.getItem('cb.fold.drills') === '1'; } catch { return false; } });
   if (!drillsOn(game)) return null;
   const un = untrainedGoods(game);
   const open = DRILL_IDS.reduce((a, id) => a + openFindings(game, id).length, 0);
   const steady = Math.round(confidenceMorale(game) * 10) / 10;
   const extra = [un.length ? `${un.length} untrained` : '', open ? `${open} open` : ''].filter(Boolean).join(' · ') || 'optional';
-  return <Group id="drills" title="Practice runs" extra={extra} defaultOpen={false}>
-    <div data-testid="drills-card">
+  const toggle = () => { setShown(!shown); try { localStorage.setItem('cb.fold.drills', shown ? '0' : '1'); } catch { /* storage blocked */ } };
+  return <div style={{ marginBottom: 10 }}>
+    <button onClick={toggle} aria-expanded={shown} style={{ ...h3, display: 'flex', width: '100%', gap: 8, justifyContent: 'space-between', background: 'transparent', border: 0, color: '#eee', cursor: 'pointer', padding: '5px 2px', margin: 0, textAlign: 'left' }}>
+      <span style={{ flex: 'none' }}>{shown ? '▾' : '▸'} Practice runs</span><span style={{ textTransform: 'none', letterSpacing: 0, fontSize: 12 }}>{extra}</span>
+    </button>
+    {shown && <div data-testid="drills-card">
       <Hint more="A drill costs the adults at home an hour or two, no money. It shows where the plan has holes: a missing good, nobody who can use it, a dead battery, a blocked road. Fix a gap and it drops off the list. A clean run steadies the household for a few weeks, then it fades; run another when you like. Nothing is required.">Try the plan before the day it is needed.</Hint>
       {un.length > 0 && <div data-testid="untrained-goods" style={{ margin: '4px 0' }}>
         {un.map(u => <Clamp key={u.id} lines={2} text={`${u.line} ${u.fix}`}><span style={{ color: TONE.warn }}>{u.line}</span> <span>Fix: {u.fix}.</span></Clamp>)}
@@ -35,6 +41,6 @@ export function DrillsCard() {
         </div>;
       })}
       {steady > 0 && <Note>Steady from practice: +{steady} morale, fading.</Note>}
-    </div>
-  </Group>;
+    </div>}
+  </div>;
 }
