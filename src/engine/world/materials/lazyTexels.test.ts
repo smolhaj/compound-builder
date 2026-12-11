@@ -8,7 +8,7 @@ describe('lazyDataTexture', () => {
     expect(builds).toBe(0);
     expect((tex.image.data as Uint8Array)[0]).toBe(7);
     expect(builds).toBe(1);
-    tex.onUpdate?.();                                        // what three calls once the GPU has the image
+    tex.onUpdate?.(tex);                                      // what three calls once the GPU has the image
     expect(tex.onUpdate).toBeNull();
     const again = tex.image.data as Uint8Array;               // a second renderer uploads the same texture: it must get pixels, never null
     expect(again).toBeInstanceOf(Uint8Array);
