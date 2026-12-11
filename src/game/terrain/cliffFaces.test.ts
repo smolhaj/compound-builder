@@ -23,21 +23,21 @@ describe('cliffFaces', () => {
     expect(cliffFaces((x, z) => 0.2 * Math.sin(x / 4) + 0.1 * z, (_x, z) => 0.1 * z, R)).toEqual([]);
     expect(cliffFaces(wall, wall, R)).toEqual(cliffFaces(wall, wall, R));
   });
-  it('builds triangles whose fronts face out of the rock, and a cap that faces up', () => {
+  it('builds triangles whose fronts face out of the rock', () => {
     const f = cliffFaces(wall, wall, R), b = buildCliffGeometry(f, 0x8a8478, 'medium')!;
     expect(b.tris).toBeGreaterThan(300);
     const p = b.geometry.getAttribute('position'), ix = b.geometry.getIndex()!;
-    let face = 0, wrong = 0, capUp = 0, capDown = 0;
+    let face = 0, wrong = 0, flat = 0;
     for (let i = 0; i < ix.count; i += 3) {
       const a = [0, 1, 2].map(k => ix.getX(i + k)), v = a.map(j => [p.getX(j), p.getY(j), p.getZ(j)]);
       const u = [v[1][0] - v[0][0], v[1][1] - v[0][1], v[1][2] - v[0][2]], w = [v[2][0] - v[0][0], v[2][1] - v[0][1], v[2][2] - v[0][2]];
       const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
-      if (Math.abs(n[1]) > Math.hypot(n[0], n[2])) { if (n[1] > 0) capUp++; else capDown++; continue; }
+      if (Math.abs(n[1]) > Math.hypot(n[0], n[2])) { flat++; continue; }
       face++; if (n[2] <= 0) wrong++;
     }
     expect(face).toBeGreaterThan(200);
     expect(wrong).toBe(0);
-    expect(capDown).toBe(0); expect(capUp).toBeGreaterThan(10);
+    expect(flat, 'no cap').toBe(0);
   });
 });
 

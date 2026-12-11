@@ -1,8 +1,7 @@
 /**
  * CliffWalls — a rock wall strip laid along each face line of a lot (cliffFaces.ts), so a plateau, scarp, mesa or canyon wall reads as a sheer cut and not
  * as the steep ramp the terrain mesh can draw. One merged mesh per lot (vertex colors, no texture): a fixed row count per segment so neighbors share their
- * column of vertices, bedded ledges and a hashed roughness that depend only on the world position (no cracks), a buried skirt below the foot, and a flat cap
- * from the brink back to the top of the old ramp. Deterministic by the face list.
+ * column of vertices, bedded ledges and a hashed roughness that depend only on the world position (no cracks), and a buried skirt below the foot. Deterministic by the face list.
  */
 import * as THREE from 'three';
 import type { CliffSeg } from './cliffFaces';
@@ -63,15 +62,7 @@ export function buildCliffGeometry(segs: readonly CliffSeg[], color: number, qua
       if (front) idx.push(a, c2, b, b, c2, d); else idx.push(a, b, c2, b, d, c2);
       tris += 2;
     }
-    // the cap: from the brink back to the top points, flat at the top of each end
-    const f2 = pos.length / 3, top = first + N * 2;
-    vert(s.ax, s.yta, s.az, s.nax, s.naz, true, 1); vert(s.bx, s.ytb, s.bz, s.nbx, s.nbz, true, 1);   // (the brink is displaced like the top row of the face: no crack between them)
-    vert(s.tbx, s.ytb, s.tbz, s.nx, s.nz, false, 1); vert(s.tax, s.yta, s.taz, s.nx, s.nz, false, 1);
-    void top;
-    // up-facing: (a, b, tb, ta) is counter-clockwise from above when it runs along the face with the rock on its left
-    const up = (s.bx - s.ax) * (s.tbz - s.az) - (s.bz - s.az) * (s.tbx - s.ax) < 0;
-    if (up) idx.push(f2, f2 + 1, f2 + 2, f2, f2 + 2, f2 + 3); else idx.push(f2, f2 + 2, f2 + 1, f2, f2 + 3, f2 + 2);
-    tris += 2;
+    // (no cap: from above the wall's back is culled and the old ramp shows behind its lip; a flat cap read as pale fan-shaped tiles on a curving face)
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
