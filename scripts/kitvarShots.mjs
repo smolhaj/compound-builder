@@ -27,7 +27,7 @@ try {
     await page.goto(`http://localhost:${port}/?clean&lowrender=0.75&seed=7&region=${region}`);
     await page.waitForFunction(() => window.__cb?.qa?.renderFull);
     // stage on dry ground: try row offsets until the world's waterClips audit is clean; pick the four showcase houses by their own look
-    const staged = await page.evaluate(async ([q]) => {
+    const staged = await page.evaluate(async ([q, closeOnly]) => {
       const cb = window.__cb, G = cb.game; G.getState().setSpeed(0); cb.store.getState().setQuality(q);
       const V = await import('/src/game/buildkit/variants.ts'), C = await import('/src/game/buildkit/clutter.ts'), K = await import('/src/game/buildkit/kit.ts'), A = await import('/src/game/audit/worldAudit.ts');
       const c = cb.world.camp, region = cb.world.climate, pseed = cb.world.parcel.seed;
@@ -66,7 +66,7 @@ try {
         }
       }
       return { dz: null, clips: 1 };
-    }, [q]);
+    }, [q, closeOnly]);
     console.error('staged', region, JSON.stringify(staged));
     if (staged.dz === null) { console.error('no dry staging for', region); await page.close(); continue; }
     await settle(page);
