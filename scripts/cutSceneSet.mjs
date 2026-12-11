@@ -1,0 +1,121 @@
+// Scene-set capture for the raid cutscene (QA of the quiet scenes: burial, cleanup, vigil, hostage, white flag, parley, day and night).
+// Same deterministic pump as raidMovie.mjs, but the encounter day is found by what the staged raid contains, and a frame is saved every --every pumps
+// (default one a second). Each frame's overlay text (caption, scene label, hour, camera shot kind, audit) goes to log.json, so a frame can be read with its caption.
+//   flock /tmp/cb.lock node scripts/cutSceneSet.mjs --find burial|hostage|flag|any --stance defend|flag_pay|flag_pass|flag_bluff|flag_shoot|parley --hour 11 --out /tmp/claude-0/cutscenes/x [--every 12] [--fps 12] [--w 1280 --h 800] [--size 10] [--temper hard] [--day N] [--from S] [--early S: also a frame every 3 s of the first S seconds] [--max N] [--after 8]
+import { spawn } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+let chromium;
+try { ({ chromium } = require('playwright')); } catch { ({ chromium } = await import('/opt/node22/lib/node_modules/playwright/index.mjs')); }
+const args = process.argv.slice(2);
+const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
+const port = Number(opt('--port', 6217)), hour0 = Number(opt('--hour', 11)), maxF = Number(opt('--max', 100000));
+const outDir = resolve(opt('--out', '/tmp/claude-0/cutscenes/x'));
+const FPS = Number(opt('--fps', 12)), every = Number(opt('--every', 12)), fromS = Number(opt('--from', 0));
+const find = opt('--find', 'any'), stance = opt('--stance', 'defend'), wantDay = Number(opt('--day', 0));
+const size = Number(opt('--size', 10)), temper = opt('--temper', 'hard'), kind = opt('--kind', 'gang');
+const earlyS = Number(opt('--early', 0)), afterSecs = Number(opt('--after', 8)), quality = opt('--quality', null);
+mkdirSync(outDir, { recursive: true });
+const vite = spawn('node', ['node_modules/vite/bin/vite.js', '--config', 'scripts/vite.shots.config.ts', '--port', String(port), '--strictPort'], { stdio: ['ignore', 'pipe', 'inherit'] });
+await new Promise((ok, fail) => { vite.stdout.on('data', d => { if (/localhost:\d+/.test(String(d).replace(/\x1b\[[0-9;]*m/g, ''))) ok(); }); vite.on('exit', c => fail(new Error('vite exited ' + c))); });
+const browser = await chromium.launch();
+const log = [];
+try {
+  const page = await browser.newPage({ viewport: { width: Number(opt('--w', 1280)), height: Number(opt('--h', 800)) }, deviceScaleFactor: 1 });
+  page.setDefaultTimeout(900000);
+  page.on('pageerror', e => console.error('pageerror:', e.message));
+  await page.addInitScript(() => {
+    const real = window.requestAnimationFrame.bind(window);
+    window.__manual = false; window.__q = []; window.__fakeNow = 0;
+    window.requestAnimationFrame = cb => { if (!window.__manual) return real(cb); window.__q.push(cb); return window.__q.length; };
+    window.__pump = ms => { window.__fakeNow += ms; const q = window.__q; window.__q = []; for (const cb of q) cb(window.__fakeNow); };
+  });
+  await page.goto(`http://localhost:${port}/?seed=7`);
+  await page.waitForFunction(() => window.__cb, null, { timeout: 180000 });
+  if (quality) await page.evaluate(q => window.__cb.store.getState().setQuality(q), quality);
+  console.log('quality', await page.evaluate(() => window.__cb.store.getState().quality));
+  const frames = async (k) => { const f0 = await page.evaluate(() => window.__cb.qa.frames); await page.waitForFunction(x => window.__cb.qa.frames >= x, f0 + k, { polling: 200 }); };
+  const info = await page.evaluate(async ([hour0, wantDay, find, stance, size, temper, kind]) => {
+    const cb = window.__cb, G = cb.game, c = cb.world.camp;
+    const { stageRaid } = await import('/src/sim/raidCutscene.ts');
+    const sp = cb.tool.findSpot('timber_cabin', c.x, c.z, 0);
+    G.getState().plan('timber_cabin', sp[0], sp[1], 0);
+    for (const [k, dx, dz] of [['workshop', -5, -4], ['chicken_coop', 6, -4], ['barn', -6, 7], ['outhouse', 7, 6]]) { const q = cb.tool.findSpot(k, sp[0] + dx, sp[1] + dz, 0); if (q) G.getState().plan(k, q[0], q[1], 0); }
+    const h = 10;
+    G.getState().planRun('log_palisade', [[sp[0] - h, sp[1] - h], [sp[0] + h, sp[1] - h], [sp[0] + h, sp[1] + h], [sp[0] - h, sp[1] + h], [sp[0] - h, sp[1] - h]], [], 0);
+    G.setState(s => { const g = structuredClone(s.game); for (const st of g.structures) { st.stage = 5; st.done = 0; st.finishedAt = 0; } for (const r of g.perimeter) { r.done = r.hours; r.supplied = true; r.finishedAt = 0; } return { game: g }; });
+    const g = structuredClone(G.getState().game);
+    const SUB = 0.25 / 24;
+    const day = Math.floor(g.disaster.hitAt + 20);
+    g.clock.t = Math.round((day - 0.25 + hour0 / 24) / SUB) * SUB; g.clock.ticks = Math.round(g.clock.t / SUB); g.clock.speed = 0;
+    g.disaster.tracks = { ...g.disaster.tracks, law: 0, stores: 0, deliveries: 0, banks: 0 };
+    g.stock.canned = 20; g.stock.meds = 3; g.stock.sandbags = 3; g.stock.dog = 1; g.armory.ammo['556'] = 2000;
+    g.personState.forEach(p => { p.needs.dragged = 0; });   // (Standard drags a man out of his first fatal fight; the wake needs a death that stands)
+    for (const [i, p] of g.people.entries()) if (!p.kid || p.age >= 15) { g.armory.guns.push({ id: `g${i}`, model: 'sw_mp15', condition: 1, fired: 0, where: 'house', carrier: p.id }); g.armory.skill[p.id] = 5; }
+    const mk = d => ({ id: 'e9', kind, day: d, title: 'An armed crew', dossier: ['They know what they want.'], size, armed: true, strength: 110, wants: { canned: 8, fuel: 4 }, stances: ['hide', 'parley', 'defend', 'trade', 'flag_pay', 'flag_pass', 'flag_bluff', 'flag_shoot'], temper });
+    let ed = wantDay; const seen = [];
+    for (let d = 1; d < 600 && !ed; d++) {
+      const t = structuredClone(g); t.gate.pending = mk(d);
+      let st; try { st = stageRaid(t, stance); } catch { continue; }
+      const last = st.battles[st.battles.length - 1];
+      const any = (f) => st.battles.some(b => b.events.some(f));
+      const res = last.events.find(e => e.kind === 'end')?.result;
+      const ok = find === 'burial' ? !!st.drama && (res === 'repelled' || res === 'fled')
+        : find === 'hostage' ? any(e => e.kind === 'hostage')
+        : find === 'flag' ? any(e => e.kind === 'flag')
+        : true;
+      if (ok) { ed = d; seen.push({ d, res, scenes: st.plan.scenes.map(s => s.kind), drama: !!st.drama }); }
+    }
+    g.gate.pending = mk(ed);
+    G.getState().load(g);
+    return { day: ed, seen };
+  }, [hour0, wantDay, find, stance, size, temper, kind]);
+  console.log(JSON.stringify(info));
+  await frames(10);
+  await page.waitForTimeout(3500);
+  await page.evaluate(s => { window.__cb.game.getState().chooseStance(s); window.__cb.game.getState().watchRaid(); }, stance);
+  await frames(3);
+  const q0 = await page.evaluate(() => window.__cb.store.getState().quality);
+  await page.evaluate(() => { window.__manual = true; });
+  await frames(0).catch(() => {});
+  await page.waitForFunction(() => window.__q.length > 0, null, { polling: 100 });
+  await page.evaluate(() => { window.__fakeNow = performance.now(); window.__pump(16); window.__pump(16); });
+  console.log('phase', await page.evaluate(() => window.__cb.game.getState().cutscene?.phase));
+  console.log('scenes', await page.evaluate(() => window.__cb.game.getState().cutscene?.plan?.scenes.map(sc => sc.kind).join(',')), 'totalReal', await page.evaluate(() => window.__cb.game.getState().cutscene?.plan?.totalReal));
+  let n = 0, p = 0, tAfter = 0, offerHold = 0;
+  const t0 = Date.now();
+  if (!globalThis.__cdp) globalThis.__cdp = await page.context().newCDPSession(page);
+  while (n < maxF) {
+    const secs = p / FPS, grab = (secs >= fromS && p % every === 0) || (secs < earlyS && p % 36 === 0);
+    const st = await page.evaluate(([q0, FPS, grab]) => {
+      const cb = window.__cb, gs = cb.game.getState();
+      cb.qa.skipDraw = !grab;
+      window.__pump(1000 / FPS);
+      const w = cb.store.getState(); if (w.quality !== q0) w.setQuality(q0); w.setPerfNotice(null);
+      const c = gs.cutscene;
+      return { phase: c?.phase, offer: c?.offer ?? null };
+    }, [q0, FPS, grab]);
+    p++;
+    if (grab) {
+      const meta = await page.evaluate(async () => {
+        const { useCutsceneView } = await import('/src/store/cutsceneStore.ts');
+        const v = useCutsceneView.getState().view, a = window.__cb.player.audit();
+        return { label: v?.sceneLabel, scene: v?.scene, seg: v?.seg, hour: v?.hour, caption: v?.caption, wake: v?.wake, inside: a?.inside, near: a?.nearest, shot: a?.kind, eye: a?.eye, look: a?.look };
+      });
+      await page.evaluate(() => new Promise(r => setTimeout(r, 30)));
+      const shot = await globalThis.__cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 85 });
+      writeFileSync(`${outDir}/f${String(n).padStart(5, '0')}.jpg`, Buffer.from(shot.data, 'base64'));
+      log.push({ n, t: +secs.toFixed(1), phase: st.phase, ...meta });
+      n++;
+      if (n % 8 === 0) writeFileSync(`${outDir}/log.json`, JSON.stringify(log, null, 1));
+      if (n % 20 === 0) console.log(`frame ${n} (${secs.toFixed(0)}s) ${meta.label} seg=${meta.seg}`);
+    }
+    if (st.offer != null) { offerHold++; if (offerHold >= 3 * FPS) { await page.evaluate(() => window.__cb.game.getState().midStance(null)); offerHold = 0; } } else offerHold = 0;
+    if (st.phase === 'aftermath') { tAfter++; if (tAfter >= afterSecs * FPS) break; }
+    else if (st.phase !== 'playing' && st.phase !== 'prompt') { console.log('phase', st.phase); if (++tAfter > 2 * FPS) break; }
+  }
+  writeFileSync(`${outDir}/log.json`, JSON.stringify(log, null, 1));
+  console.log('done frames', n, 'secs', (p / FPS).toFixed(1), 'wall min', ((Date.now() - t0) / 60000).toFixed(1));
+} finally { await browser.close(); vite.kill(); setTimeout(() => process.exit(0), 200); }

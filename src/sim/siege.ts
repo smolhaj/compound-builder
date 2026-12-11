@@ -202,6 +202,11 @@ const SCENE_LABEL: Record<SceneKind, string> = {
   gate: 'At the gate', probe: 'Probing the line', harass: 'Harassing fire', fires: 'Night fires', assault: 'The assault',
 };
 
+/** The heading over a scene: the quiet after a death (the wake, the grave, the cleanup) is not 'The assault'. */
+export function sceneTitle(sc: Pick<Scene, 'label' | 'wake'>, part: SegmentKind): string {
+  return part === 'tail' && sc.wake ? 'The wake' : sc.label;
+}
+
 /** Chance an organized crew settles in for a night siege instead of one rush. */
 function siegeChance(kind: EncounterKind, size: number, night: boolean, temper: RaiderTemper): number {
   if (size < 4) return 0;
