@@ -67,7 +67,7 @@ export async function showcase({ name, query, build, frames, defaultPort }) {
     const page = await browser.newPage({ viewport: { width: W, height: H } });
     page.setDefaultTimeout(900000);
     page.on('pageerror', e => console.error('pageerror:', e.message));
-    await page.goto(`http://localhost:${port}/?lowrender=0.75&clean&seed=7&${query}`);
+    await page.goto(`http://localhost:${port}/?lowrender=0.75&clean&seed=7&${opt('--query', query)}`);   // (--query swaps the lot, e.g. another lotseed)
     await page.waitForFunction(() => window.__cb?.qa?.renderNow, null, { timeout: 900000 });
     await page.evaluate(() => { const { game, store } = window.__cb; game.getState().setSpeed(0); store.getState().setQuality('low'); store.getState().setTimeOfDay(10); store.getState().setWeatherMode('clear'); store.getState().setSeasonMode('summer'); });
     for (let i = 0; i < 6; i++) { await page.evaluate(() => window.__cb.qa.renderNow()); await page.waitForTimeout(120); }
