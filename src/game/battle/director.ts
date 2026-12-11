@@ -881,8 +881,8 @@ export function compoundRing(boxes: readonly Box[], house: V3, road: { x: number
 /** The vigil's candidate distances (times the base offset) and extra eye heights: nearest first, so the quiet scenes are framed close; a little height clears a low scrub that stood between the lens and the people. */
 /** The most of a vigil's picture a wall deck, roof or wall may fill. */
 const VIGIL_SURFACE = 0.3;
-const VIGIL_K = [0.7, 1, 1.3, 1.7, 2.2];
-const VIGIL_HB = [0, 0.3, 0.7, 1.1];
+const VIGIL_K = [0.7, 1, 1.3, 1.7, 2.2, 3];
+const VIGIL_HB = [0, 0.3, 0.7, 1.1, 1.8];
 const SWING = [0, 0.45, -0.45, 0.95, -0.95, 1.6, -1.6, 2.3, -2.3, Math.PI];
 const rotate = (o: { x: number; z: number }, a: number, k: number): { x: number; z: number } => ({ x: (o.x * Math.cos(a) - o.z * Math.sin(a)) * k, z: (o.x * Math.sin(a) + o.z * Math.cos(a)) * k });
 
