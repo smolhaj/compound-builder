@@ -51,7 +51,7 @@ import type { Courses } from './courses';
 import { starterKit, type ToolKit } from './tools';
 import { richFunds } from './richStart';
 import { applyArchetype, archetypeCash, archetypeFunds } from './archetype';
-export const SAVE_VERSION = 153;
+export const SAVE_VERSION = 154;
 import type { BlackMarket } from './blackMarket';
 import { newRescue, type RescueState } from './rescue';
 import { newBreakins, type Breakins } from './breakins';
@@ -420,6 +420,8 @@ export interface GameState {
   losses?: Loss[];
   /** The weekender (sim/weekender.ts): the town house, the caretaker, the trips, the way home. Present while the family splits its week between town and the place, and after the move (the town house may be kept). Save v59. */
   weekend?: Weekend;
+  /** The family's communication and reunion plan (sim/commsPlan.ts). Absent: none agreed. Save v154. Standard only. */
+  commsPlan?: import('./commsPlan').CommsPlan;
   /** Walks the family has laid (gravel, stepping stones, duckboards, concrete) between the stops on the place (sim/paths.ts). Save v56; `pathsOf` makes it lazily. Worn tracks are not saved: they follow from who lives here and for how long. */
   paths?: PathsState;
   /** Radio and rumors after the collapse (radio.ts); made on first use. */

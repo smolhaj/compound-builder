@@ -102,6 +102,8 @@ import { legalDay } from './breakins';
 import { prisonersDay } from './aftermath';
 import { storyDay } from './raiderStory';
 import { isAway, rescueDay } from './rescue';
+import { commsDay } from './commsPlan';
+import { hostileDue } from './recon';
 import { stepDome, domeDay } from './dome/live';
 import { linkDay } from './dome/links';
 import { falloutDay, isNuclear, SHELTER_DAYS } from './nuclear';
@@ -350,6 +352,7 @@ function subStep(s: GameState): void {
     if (e && !(hasCutscene(e) && scheduleArrival(s, e)) && !scheduleLead(s, e)) log(s, `${e.title}.`);
     // kin, a neighbor asking to stay and the rest that set a card themselves walk up the road too
     if (!e && s.gate.pending && s.gate.pending.id !== dayStartCard) scheduleLead(s, s.gate.pending);
+    for (const line of commsDay(s, hostileDue(s, dayIndex(s.clock.t)))) log(s, line);   // the family plan calls in anyone out on foot (sim/commsPlan.ts)
     rescueDay(s);   // the taken: their fate, leads, word from the crew, a rescue out (logs its own lines)
     if (before !== 'impact' && s.disaster.phase === 'impact') for (const line of fxOnHit(s)) log(s, line);   // (nuclear's strike lives in sim/disasters/nuclear.ts)
     for (const line of falloutDay(s)) log(s, line);
