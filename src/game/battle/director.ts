@@ -700,6 +700,8 @@ export class Director {
         for (const k of VIGIL_K) for (const hb of hbs) for (const rot of SWING) {
           const s = mk(rot, k, hb);
           if (blockedBetween(s.eye, focus, vctx.boxes, ground) || shotProblems(s, vctx).length) continue;
+          // (a wall deck or roof filling a third of the picture is no vigil: the people are the picture)
+          if (surfaceCover(s.eye, s.look, s.fov, vctx.boxes, ground) > VIGIL_SURFACE) continue;
           return this._set(s);
         }
         return this._set(this._search(mk, vctx));
@@ -877,6 +879,8 @@ export function compoundRing(boxes: readonly Box[], house: V3, road: { x: number
   return { c, R, gate: Number.isFinite(gate) ? Math.min(gate, R * 1.05) : R * 0.9 };
 }
 /** The vigil's candidate distances (times the base offset) and extra eye heights: nearest first, so the quiet scenes are framed close; a little height clears a low scrub that stood between the lens and the people. */
+/** The most of a vigil's picture a wall deck, roof or wall may fill. */
+const VIGIL_SURFACE = 0.3;
 const VIGIL_K = [0.7, 1, 1.3, 1.7, 2.2];
 const VIGIL_HB = [0, 0.3, 0.7, 1.1];
 const SWING = [0, 0.45, -0.45, 0.95, -0.95, 1.6, -1.6, 2.3, -2.3, Math.PI];

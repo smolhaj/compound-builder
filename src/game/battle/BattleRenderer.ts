@@ -530,7 +530,7 @@ export class BattleRenderer {
     if (!walk) return c;
     const others: Array<{ x: number; z: number }> = [];
     for (const [id, o] of this._units) if (id !== unit && !o.dead && o.def.side === 'home') others.push({ x: o.tx, z: o.tz });
-    return others.length ? spreadApart(c, others, 0.1) : c;
+    return others.length ? spreadApart(c, others, 0.14) : c;
   }
   private _near(e: { x: number; z: number; near?: { unit: string; r: number; a: number } }): { x: number; z: number } {
     if (!e.near) return e;
