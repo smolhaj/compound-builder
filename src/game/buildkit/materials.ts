@@ -990,11 +990,11 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
     case 'log_end': m = new THREE.MeshStandardMaterial({ color: 0x8a6440, roughness: 0.85 }); break;
     case 'board_batten': m = texMat(id, paintBoardBatten, 2, 0.85); break;
     case 'lap_white': m = texMat(id, paintLapWhite, 2.0, 0.85, 0, 0.7); break;
-    case 'lap_sage': { const mm = texMat(id, paintLapWhite, 2.0, 0.85, 0, 0.7); mm.color.setRGB(0.66, 0.74, 0.62); m = mm; break; }
-    case 'lap_blue': { const mm = texMat(id, paintLapWhite, 2.0, 0.85, 0, 0.7); mm.color.setRGB(0.62, 0.72, 0.84); m = mm; break; }
-    case 'lap_butter': { const mm = texMat(id, paintLapWhite, 2.0, 0.85, 0, 0.7); mm.color.setRGB(0.95, 0.84, 0.55); m = mm; break; }
+    case 'lap_sage': { const mm = texMat(id, paintLapWhite, 2.0, 0.85, 0, 0.7); mm.color.setRGB(0.55, 0.67, 0.52); m = mm; break; }
+    case 'lap_blue': { const mm = texMat(id, paintLapWhite, 2.0, 0.85, 0, 0.7); mm.color.setRGB(0.46, 0.60, 0.80); m = mm; break; }
+    case 'lap_butter': { const mm = texMat(id, paintLapWhite, 2.0, 0.85, 0, 0.7); mm.color.setRGB(0.88, 0.74, 0.42); m = mm; break; }
     case 'lap_red': { const mm = texMat(id, paintLapWhite, 2.0, 0.85, 0, 0.7); mm.color.setRGB(0.62, 0.22, 0.18); m = mm; break; }
-    case 'lap_grey': { const mm = texMat(id, paintLapWhite, 2.0, 0.85, 0, 0.7); mm.color.setRGB(0.55, 0.58, 0.6); m = mm; break; }
+    case 'lap_grey': { const mm = texMat(id, paintLapWhite, 2.0, 0.85, 0, 0.7); mm.color.setRGB(0.48, 0.51, 0.54); m = mm; break; }
     case 'brick': m = texMat(id, paintBrick, 2.0, 0.9, 0, 1.0); break;
     case 'metal_roof_red': m = texMat(id, () => paintMetalRoof([128, 52, 40]), 2.0, 0.5, 0.4, 0.9); break;
     case 'trim_dark': m = new THREE.MeshStandardMaterial({ color: 0x3b3a36, roughness: 0.7 }); break;

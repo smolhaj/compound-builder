@@ -79,15 +79,16 @@ export function addDormers(parts: Parts, s: GabledSpec, f: ShellFrame, l: KitLoo
 /** A cupola on the barn ridge: a louvered box, a small pyramid roof and a vane. */
 export function addCupola(parts: Parts, s: GabledSpec, f: ShellFrame): void {
   if (!detailGeometryOn()) return;
-  const zc = (f.z0 + f.z1) / 2, tanP = s.rise / f.hw, yR = roofTop(s, f, 0), w = 0.12;
-  const yb = yR - (w / 2) * tanP - 0.01, top = yR + 0.075;
+  // (about 5 ft square: a barn's cupola reads at the ridge from the yard; 0.12 looked like a chimney)
+  const zc = (f.z0 + f.z1) / 2, tanP = s.rise / f.hw, yR = roofTop(s, f, 0), w = 0.22, h = 0.15;
+  const yb = yR - (w / 2) * tanP - 0.01, top = yR + h;
   parts.add(s.trim, bx(w, top - yb, w, 0, yb, zc), 'openings');
-  for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) parts.add(s.trim, bx(0.012, 0.012, w * 0.7, sx * (w / 2 + 0.002), yR + 0.012 + k * 0.02, zc), 'openings');
-  for (const sz of [-1, 1]) for (let k = 0; k < 3; k++) parts.add(s.trim, bx(w * 0.7, 0.012, 0.012, 0, yR + 0.012 + k * 0.02, zc + sz * (w / 2 + 0.002)), 'openings');
-  const cone = new THREE.ConeGeometry(w * 0.82, 0.06, 4).rotateY(Math.PI / 4).translate(0, top + 0.03, zc);
+  for (const sx of [-1, 1]) for (let k = 0; k < 4; k++) parts.add(s.trim, bx(0.012, 0.014, w * 0.7, sx * (w / 2 + 0.003), yR + 0.025 + k * 0.026, zc), 'openings');
+  for (const sz of [-1, 1]) for (let k = 0; k < 4; k++) parts.add(s.trim, bx(w * 0.7, 0.014, 0.012, 0, yR + 0.025 + k * 0.026, zc + sz * (w / 2 + 0.003)), 'openings');
+  const cone = new THREE.ConeGeometry(w * 0.82, 0.1, 4).rotateY(Math.PI / 4).translate(0, top + 0.05, zc);
   parts.add('chimney_cap', cone, 'roof');
-  parts.add('chimney_cap', bx(0.004, 0.06, 0.004, 0, top + 0.05, zc), 'roof');
-  parts.add('chimney_cap', bx(0.05, 0.004, 0.004, 0, top + 0.1, zc), 'roof');
+  parts.add('chimney_cap', bx(0.006, 0.1, 0.006, 0, top + 0.09, zc), 'roof');
+  parts.add('chimney_cap', bx(0.08, 0.006, 0.006, 0, top + 0.17, zc), 'roof');
 }
 
 /** A louver or round vent high in a plain gable end. */

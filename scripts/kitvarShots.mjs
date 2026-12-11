@@ -80,15 +80,17 @@ try {
     await shot('row-night', { hour: 21, x: 5, z: dz, r: 15, pitch: 0.15, yaw: 0 });
     // close eye-level frames of single houses, a person standing in front for scale
     for (const [i, tag] of ['dormer', 'cupola', 'shutters', 'turned'].entries()) {
-      const ok = await page.evaluate(([i]) => {
-        const { world, cam, store } = window.__cb, s = store.getState(), c = window.__c, b = window.__show[i];
+      // the person is put back in front of the house just before each frame (they walk toward their own goal between frames)
+      const place = () => page.evaluate(([i, q]) => {
+        const { world, cam, store } = window.__cb, s = store.getState(), b = window.__show[i];
         const ag = [...world.family._agents.values()][0]; if (!ag) return false;
-        ag.x = b.x - 0.9; ag.z = b.z + b.fz + 0.6; if (ag.rot !== undefined) ag.rot = Math.PI;
+        ag.x = b.x - 0.9; ag.z = b.z + b.fz + 0.6; ag.px = ag.x; ag.pz = ag.z; ag.via = []; ag.viaFor = null; if (ag.rot !== undefined) ag.rot = Math.PI;
         s.setTimeOfDay(12); s.setBuildingView('full'); s.setWeatherMode('clear');
-        cam.target.set(b.x - 0.3, world.groundAt(b.x, b.z) + 0.35, b.z + 0.2); cam.radius = b.kind === 'barn' ? 6.5 : 4.2; cam.pitch = 0.12; cam.yaw = 0.5; return true;
-      }, [i]);
-      if (!ok) continue;
-      await settle(page); await settle(page);
+        cam.target.set(b.x - 0.3, world.groundAt(b.x, b.z) + 0.35, b.z + 0.2); cam.radius = b.kind === 'barn' ? 6.5 : 4.2; cam.pitch = 0.12; cam.yaw = 0.5;
+        window.__cb.qa.renderFull(q); return true;
+      }, [i, q]);
+      if (!(await place())) continue;
+      await settle(page); await place();
       await page.screenshot({ path: `${outDir}/${region}-close-${tag}.png` }); console.error('shot', region, 'close', tag);
       // the same house from the other side and above, to see the dormer, cupola and roof
       await page.evaluate(([i]) => { const { cam } = window.__cb, b = window.__show[i]; cam.target.set(b.x, 0.5 + window.__cb.world.groundAt(b.x, b.z), b.z); cam.radius = b.kind === 'barn' ? 7 : 4.6; cam.pitch = 0.55; cam.yaw = -0.7; }, [i]);
