@@ -156,6 +156,11 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 
 - [M] Waste plan cues (2026-12-11, sanitation): no in-world prop yet for a compost bin, burn barrel or trash pit beside the privy, and creek distance is not part of the privy-to-water risk (only wells); see docs/sanitation/waste_plan.md
 
+- [S] Family plan rally post: reads dim at night (the orange board is lit only by moon and ambient, from above it is a tiny dark dot); a faint emissive on the board or a reflective strip would make it find-able (game/lived/propGeometry.ts rally; seen in rally-*-night frames)
+- [S] Family plan card: with no weekender the 'if it hit now' distance is a fixed 12 miles; use the nearest neighbor or the town distance (ui/CommsPlanCard.tsx)
+- [S] Family plan: kids at school and workers on weekdays are only modeled as away in the weekender; a plain homestead's day-job workers (`task` 'job') are not on the roster or recalled (sim/commsPlan.ts awayRoster)
+- [S] Family plan: no practice drill (prepper advice is to rehearse yearly); an owner call whether a yearly drill should shave gather time (docs/comms/family_plan.md)
+
 ## Done
 - Laptop-safe defaults, town watch, saves robustness, cutscene dialogue pass, onboarding, Field Guide plain language, interiors, UI polish at laptop sizes, memory diet, disaster visuals 3 and 4, plateau and valley lots
 - [S] Raid cutscene, day lead-in shot 3 ("The assault") faces a distant mountain with a tiny raider at the far left and no compound in view; keep the wall or gate in frame for every lead-in cut (found 2026-12-10 in rcam retake).

@@ -57,6 +57,7 @@ import { ChainAsk, SeasonWork, LastResort } from './MoneyPanel';
 import { COMFORT, comfortMonthly, comfortTier, hasEstate } from '../sim/estate';
 import { originLabel } from '../sim/newcomers';
 import { WeekenderPanel } from './WeekenderPanel';
+import { CommsPlanCard } from './CommsPlanCard';
 import { isAbsent, whereIs, WHERE_TEXT } from '../sim/weekender';
 import { kinTitle } from '../sim/kin';
 import { calendarOf, dayIndex, hourOf, type Speed } from '../sim/state';
@@ -470,6 +471,7 @@ export function Hud() {
                 })()}
               </PersonRow>;
             })}</Page>
+            <Page id="people"><CommsPlanCard /></Page>
             <Page id="kin"><WeekenderPanel /></Page>
             <Page id="dogs"><DogsPanel game={game} /></Page>
             <Page id="kin"><KinPanel /></Page>

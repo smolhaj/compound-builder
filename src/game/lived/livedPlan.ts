@@ -34,6 +34,8 @@ export interface LivedCtx {
   /** The oldest thing on the place, days (what came with the land is old on day one). */
   placeAge: number;
   /** Where the drive leaves the road: the mailbox and the sign. */
+  /** Where the family's plan meets near the place (sim/commsPlan.ts): a marker post there, or none. */
+  rally?: 'gate' | 'house' | 'road' | null;
   gate: { mail: { x: number; z: number; rot: number }; sign: { x: number; z: number; rot: number } } | null;
   /** A spot on the creek bank with the way to the water. */
   landing: { x: number; z: number; face: number } | null;
@@ -224,6 +226,19 @@ export function planLived(ctx: LivedCtx): LivedPlan {
   if (ctx.gate) {
     if (ctx.placeAge >= 6 && fits(ctx.gate.mail.x, ctx.gate.mail.z, PROP_R.mailbox * M, '', 'porch')) put('mailbox', ctx.gate.mail.x, ctx.gate.mail.z, ctx.gate.mail.rot, { of: '', n: 0, variant: ctx.seed });
     if (ctx.placeAge >= 150 && ctx.tier >= 1 && fits(ctx.gate.sign.x, ctx.gate.sign.z, PROP_R.sign * M, '', 'out')) put('sign', ctx.gate.sign.x, ctx.gate.sign.z, ctx.gate.sign.rot, { of: '', n: 1, variant: ctx.seed });
+  }
+  // the family's rally post (sim/commsPlan.ts): at the road by the mailbox, just inside the gate, or at the house; the first spot that fits
+  if (ctx.rally) {
+    const spots: Array<[number, number, number, Mode]> = [];
+    const g = ctx.gate;
+    if (ctx.rally === 'road' && g) for (const [dx, dz] of [[0, -0.45], [0, 0.55], [0.1, -0.8]]) spots.push([g.mail.x + dx, g.mail.z + dz, g.mail.rot, 'porch']);
+    if (ctx.rally === 'gate' && g) for (const [dx, dz] of [[-0.15, 0.55], [-0.5, 0.55], [-0.15, -0.9], [-0.7, -0.9]]) spots.push([g.sign.x + dx, g.mail.z + dz, g.mail.rot, 'out']);
+    const h = homes[0], hd0 = h ? KIT[h.kind] : null;
+    if (ctx.rally === 'house' && h && hd0) {
+      const hw = hd0.cellsX * CELL / 2, hd = hd0.cellsZ * CELL / 2;
+      for (const [lx, lz] of [[hw + 1.2, hd + 0.6], [-hw - 1.2, hd + 0.6], [hw + 0.9, hd + 1.2], [-hw - 0.9, hd + 1.2], [hw + 1.6, hd * 0.2]]) { const [dx, dz] = rotQ(lx, lz, h.rot); spots.push([h.x + dx, h.z + dz, h.rot * HALF_PI, 'out']); }
+    }
+    for (const [x, z, rot, mode] of spots) if (fits(x, z, PROP_R.rally * M, '', mode)) { put('rally', x, z, rot, { of: '', n: 3, variant: ctx.seed, porch: mode === 'porch' }); break; }
   }
   if (ctx.landing && ctx.placeAge >= 120 && ctx.tier >= 1) {
     const l = ctx.landing;
