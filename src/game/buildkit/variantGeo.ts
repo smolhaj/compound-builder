@@ -125,8 +125,12 @@ export function addEaveStyle(parts: Parts, s: GabledSpec, f: ShellFrame, l: KitL
       parts.add(s.trim, g, 'openings');
     }
   } else {
+    // a knee brace from the wall, a little below the eave, up to the soffit near the eave's end (the roof slopes down going out, so the
+    // brace ends under the roof plane: an earlier 45 degree bar rose through the roof and showed as white sticks on top of it)
+    const ax = hw + 0.004, ay = yE - Math.min(0.1, s.eave * 0.9), bx2 = hw + s.eave * 0.85, by = yB(bx2) - 0.016;
+    const dx = bx2 - ax, dy = by - ay, L = Math.hypot(dx, dy), ang = Math.atan2(dy, dx);
     for (const sx of [-1, 1]) for (let z = z0 + 0.12; z <= z1 - 0.1; z += 0.34) {
-      const g = new THREE.BoxGeometry(s.eave * 1.5, 0.012, 0.014).rotateZ(sx * Math.PI / 4).translate(sx * (hw + s.eave * 0.45), yE - 0.012, z);
+      const g = new THREE.BoxGeometry(L, 0.012, 0.014).rotateZ(sx * ang).translate(sx * (ax + dx / 2), (ay + by) / 2, z);
       parts.add(s.trim, g, 'openings');
     }
   }
