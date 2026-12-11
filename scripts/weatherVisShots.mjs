@@ -101,7 +101,7 @@ try {
       await page.waitForTimeout(500);
       await shot('eye');
       if (name === 'storm' && tn !== 'day') {
-        await page.evaluate(() => window.__cb.weather.qaStrike(undefined, 0.75));
+        await page.evaluate(() => { const d = new (window.__cb.ws.camera.position.constructor)(); window.__cb.ws.camera.getWorldDirection(d); window.__cb.weather.qaStrike(Math.atan2(d.z, d.x) + 0.3, 0.75); });
         await page.waitForTimeout(300);
         await shot('flash');
         await page.evaluate(() => { window.__cb.weather.qaHoldFlash = 0; });

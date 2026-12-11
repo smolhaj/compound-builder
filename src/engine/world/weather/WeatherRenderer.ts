@@ -362,7 +362,7 @@ const BANK_FRAG = /* glsl */`
     if ( uHeat > 0.01 ) {
       float wob = 0.5 + 0.5 * sin( vW.z * 1.7 + vW.x * 0.9 + uTime * 2.6 + n * 9.0 );
       // (only seen from near the ground, looking along it: from the air the stacked sheets read as horizontal stripes)
-      a = smoothstep( 0.4, 0.8, n ) * uHeat * ( 0.16 + 0.16 * wob ) * ( 1.0 - vLayer * 0.18 ) * smoothstep( 10.0, 38.0, length( vW - cameraPosition ) ) * ( 1.0 - smoothstep( 3.0, 9.0, cameraPosition.y - vW.y ) );
+      a = smoothstep( 0.4, 0.8, n ) * uHeat * ( 0.34 + 0.3 * wob ) * ( 1.0 - vLayer * 0.12 ) * smoothstep( 5.0, 22.0, length( vW - cameraPosition ) ) * ( 1.0 - smoothstep( 3.0, 9.0, cameraPosition.y - vW.y ) );
     }
     // Thin out toward the edge of the sheet (a long smooth tail, squared: no visible rim from far away) and right round the eye
     float r = length( vW.xz - uCenter.xz ) / uRadius;
@@ -582,6 +582,8 @@ export class WeatherRenderer {
     const o = this.sim.update(vdt, f.season, f.hour, mode);
     const sh = Math.max(0, Math.min(1, f.sheltered ?? 0)), open = 1 - sh;
     if (f.windFloor) o.wind = Math.max(o.wind, Math.min(1, f.windFloor));
+    // a blizzard (strong wind in a snow spell) is a whiteout: the air itself goes white, the far field disappears
+    if ((f.windFloor ?? 0) > 0.6 && o.snow > 0.3) o.fog = Math.max(o.fog, 0.95 * Math.min(1, o.snow / 0.6));
     // glaze builds and melts slowly (about a minute of drawn time), never an instant swap
     this._glaze += (Math.min(1, f.glaze ?? 0) - this._glaze) * (1 - Math.exp(-vdt / 40));
     WX_GLAZE.value = this._glaze * open;

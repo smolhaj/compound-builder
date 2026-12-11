@@ -735,6 +735,7 @@ export function GameCanvas() {
       // dry country in a windy rainless spell lifts dust; a hot dry midday shimmers in a haze (weather/dustStorm.ts: from the weather already running)
       const dustIn = dustStorm({ region: seasonState.climate.id, season: vis, wind: wo.wind, rain: wo.rain, storm: wo.storm, snow: wo.snow, cloud: wo.cloud, hour: t });
       if (qa.dust !== undefined) dustIn.dust = qa.dust;
+      dustIn.heat = Math.max(dustIn.heat, threat.heat);   // (a sim heat wave: the pale hot haze and warm cast too)
       // runaway heat: the existing midday heat haze (a pale low band in the sky and a warm cast) rides the heat anomaly, strongest mid-afternoon
       // (a true shimmer needs a refraction pass; that is cut: no new pass)
       if (lookRaw.scorch > 0) dustIn.heat = Math.max(dustIn.heat, shimmerOf(lookRaw.scorch, t));
@@ -750,7 +751,7 @@ export function GameCanvas() {
         ash: weatherMode === 'off' ? 0 : look.ash, ashColor: look.ashColor, ashCover: weatherMode === 'off' ? 0 : look.ashCover,
         glaze: threat.glaze, windFloor: threat.wind, heat: Math.max(threat.heat, dustIn.heat),
       });
-      valley.applyTo(wx, weatherMode === 'auto', weatherMode === 'fog');
+      valley.applyTo(wx, weatherMode === 'auto', weatherMode === 'fog' || (threat.wind > 0.6 && weatherMode === 'snow'));
       ws.setHeightFog(valley.params((renderReq.quality ?? ws.quality) === 'high' ? 0.8 : 0.4));
       // nuclear war: the flash, a mushroom cloud on the northern skyline, a sickly hazed sky, grey dust falling
       if (gs.disaster.kind === 'nuclear' && gs.clock.t >= gs.disaster.hitAt && gs.disaster.variant !== 'exchange') {
