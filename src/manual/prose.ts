@@ -194,6 +194,8 @@ Hauled creek water, a well too near the privy or the barn, and rain off a roof c
 
 A finished filtration shed treats all of it. When nothing can be done today the log warns that the family is drinking it as it is, and the Water page shows the chance of dysentery a day. Keep two methods stocked: a family with only firewood is one cold, wet week from untreated water.
 
+**Toilets and trash when the pipes stop (Standard).** Nothing needs doing while the toilets flush. After the disaster hits, if the septic is gone or the water ran short, the family uses the privy (one seat serves six people), or a bucket and bags if there is none. When the county stops taking the trash they burn it in a barrel or bury it in a pit. A plan that keeps up costs nothing. A plan that does not builds up over days, and the log and the Most-pressing list warn you at a quarter of the way to bad, well before anything happens: after that come flies and rats at the sacks, a little more dysentery risk and a low mood, never a hard fail, and all of it eases once you fix the plan. Two choices on the **Water page** of Utilities, under *Toilets and trash*: a **pit privy** (free, but it seeps toward any well within 100 ft) or a **compost toilet** (a bucket seat and a bin; it needs about a bale of hay or straw for cover per 50 person-days, seeps a fifth as much toward a well, and works at half strength with no cover); and **burn trash** (handles most of it, but not during a wildfire) or a **trash pit** (always works, handles a little less). Traps and a concrete storeroom keep the rats out of the food. Where the privy stands, 100 ft or more from the well, is still the biggest choice.
+
 The buildings that make and store water and power:
 
 {{gen:utility-buildings}}

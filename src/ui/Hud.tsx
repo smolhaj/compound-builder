@@ -134,6 +134,7 @@ import { careNote } from '../sim/powerCare';
 import { ToolsPanel } from './ToolsPanel';
 import { pluralize } from '../sim/words';
 import { Clamp, Group, Hint, Note, Row, Section, Tabs } from './hud/common';
+import { wasteReadout } from '../sim/wastePlan';
 import { DIM, FS, LINE, TONE, btn, panel, usd, type Tone } from './hud/style';
 import { planningHold } from '../sim/clockResume';
 import { runOver } from '../sim/wipe';
@@ -621,7 +622,20 @@ export function Hud() {
                 {r.shed.length > 0 && <Note tone="warn">Went without: {r.shed.map(id => KIT[game.structures.find(x => x.id === id)?.kind ?? '']?.name ?? '?').join(', ')}</Note>}
                 {r.shortKwh > 0.5 && <Note tone="warn">Power ran short.</Note>}
               </Section></Page>
-              <Page id="water"><Section title="Water (yesterday)">
+              <Page id="water">{(() => { const w = wasteReadout(game); if (!w) return null;
+                return <Group key={w.level === 'ok' ? 'ok' : 'warn'} id="waste" title="Toilets and trash" extra={w.level === 'ok' ? (w.flushing ? 'flushing' : 'plan holding') : 'falling behind'} defaultOpen={w.level !== 'ok'}>
+                  <Row label="Toilets" value={w.flushing ? 'flush' : w.toilet === 'compost' ? 'compost toilet' : 'privy'} tone={w.level === 'ok' ? undefined : 'warn'} title="The toilets flush while the septic and the water work. When they stop the family uses the privy, or a bucket and bags if there is none." />
+                  <Row label="Trash" value={w.trashService ? 'county pickup' : w.trash === 'burn' ? 'burn barrel' : 'trash pit'} tone={w.level === 'ok' ? undefined : 'warn'} title="The county takes the trash while deliveries run. When they stop the family burns or buries it." />
+                  {w.level !== 'ok' && <Note tone={w.level === 'bad' ? 'bad' : 'warn'}>{w.line} {w.fix}</Note>}
+                  <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', margin: '3px 0' }}>
+                    <button style={btn(w.toilet === 'pit')} title="The privy pit: free, but it seeps toward any well within 100 ft" onClick={() => g.setWastePlan({ toilet: 'pit' })}>Pit privy</button>
+                    <button style={btn(w.toilet === 'compost')} title="A bucket seat and a compost bin: needs hay or straw for cover, seeps a fifth as much toward a well" onClick={() => g.setWastePlan({ toilet: 'compost' })}>Compost toilet</button>
+                    <button style={btn(w.trash === 'burn')} title="A burn barrel: handles most of it, but not during a wildfire" onClick={() => g.setWastePlan({ trash: 'burn' })}>Burn trash</button>
+                    <button style={btn(w.trash === 'pit')} title="A trash pit: always works, handles a little less" onClick={() => g.setWastePlan({ trash: 'pit' })}>Trash pit</button>
+                  </div>
+                  <Hint more="Nothing here needs daily work. Fouling builds over days and eases once the plan is fixed: flies and rats in the sacks, a little dysentery risk and a low mood. Keep the privy 100 ft or more from the well. Traps and a concrete storeroom help against rats.">{w.level === 'ok' ? 'Auto-handled: a privy and a trash plan keep it level.' : 'Fix the plan and it eases within days; nothing is lost for good.'}</Hint>
+                </Group>; })()}
+              <Section title="Water (yesterday)">
                 <Row label="In / used" value={`${gallonsText(r.waterL)} / ${gallonsText(r.useL)}`} />
                 <Row label="Stored" value={`${gallonsText(r.storedL)} of ${gallonsText(storageCapacity(game))}`} />
                 {irrigationStore(game).cap > 0 && <Row label="Pond (garden, fire)" value={`${gallonsText(irrigationStore(game).have)} of ${gallonsText(irrigationStore(game).cap)}`} title="Pond water waters the garden and fills the fire line; it is not drinking water. A reservoir counts as drinking water once the filtration shed or a filter is on the place." />}

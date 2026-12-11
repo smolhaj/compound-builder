@@ -47,6 +47,7 @@ import { financeDay } from './finance';
 import { armoryDay } from './armory';
 import { armsDay } from './armsKeeping';
 import { watchcraftDay } from './watchcraft';
+import { wasteDay } from './wastePlan';
 import { petsDay } from './pets';
 import { toolsDay } from './tools';
 import { greenhouseDay, orchardDay } from './greenhouse';
@@ -282,6 +283,7 @@ function subStep(s: GameState): void {
     for (const line of armoryDay(s)) log(s, line);
     for (const line of armsDay(s)) log(s, line);
     for (const line of watchcraftDay(s)) log(s, line);
+    for (const line of wasteDay(s)) log(s, line);   // the toilet and trash plan when the pipes or the county stop (sim/wastePlan.ts)
     for (const line of petsDay(s)) log(s, line);
     for (const line of toolsDay(s)) log(s, line);
     for (const line of vehiclesDay(s)) log(s, line);
