@@ -57,7 +57,7 @@ await showcase({
     await set({ hour: 10, bp: false, view: 'full', ug: false });
     await orbit(60, 0.5, yawIn, mid.x, mid.z); await shot('01-aerial-day');
     await orbit(40, 1.15, yawIn, mid.x, mid.z); await shot('02-top-day');
-    await orbit(22, 0.3, yawIn, low.x, low.z, 0.6); await shot('03-low-portal-day');
+    await orbit(10, 0.25, yawIn + 0.4, low.x, low.z, 0.8); await shot('03-low-portal-day');
     const p = await person(ct.x + (notes.dir?.[0] ?? 0) * -3, ct.z + (notes.dir?.[1] ?? 0) * -3);
     const e1 = await eyeAt(p, Math.atan2(-(notes.dir?.[1] ?? 0), -(notes.dir?.[0] ?? 1)), [2.6, 3.4, 4.5, 6], 0.95, 0.4); console.error('eye1', JSON.stringify(e1)); await shot('04-portal-eye-person-day');
     await orbit(15, 1.25, yawIn + Math.PI, high.x, high.z, 0.6); await shot('05-high-portal-from-above-day');
@@ -67,8 +67,8 @@ await showcase({
     await orbit(7, 0.45, yawIn + 1.0, ht.x, ht.z, -1.0); await shot('09-bunker-rooms-low');
     await set({ view: 'cutaway' }); await orbit(6, 0.7, yawIn + 0.6, ht.x, ht.z, -1.0); await shot('10-bunker-cutaway');
     await set({ ug: false, view: 'cutaway' }); await orbit(6.5, 0.95, 0.5, lg.x, lg.z, 0.2); await shot('11-lodge-cutaway');
-    await set({ view: 'full', hour: 18.6 }); await orbit(22, 0.25, yawIn, low.x, low.z, 0.8); await shot('12-dusk-portal');
-    await set({ hour: 22 }); await orbit(14, 0.2, yawIn, low.x, low.z, 0.9); await shot('13-night-portal');
+    await set({ view: 'full', hour: 18.6 }); await orbit(11, 0.25, yawIn + 0.4, low.x, low.z, 0.9); await shot('12-dusk-portal');
+    await set({ hour: 22 }); await orbit(9, 0.2, yawIn + 0.4, low.x, low.z, 0.9); await shot('13-night-portal');
     await orbit(50, 0.5, yawIn, mid.x, mid.z); await shot('14-night-aerial');
     await set({ ug: true, view: 'cutaway' }); await orbit(7, 0.8, yawIn + 0.6, ht.x, ht.z, -1.0); await shot('15-night-bunker-cutaway');
     await set({ ug: false, view: 'full', hour: 10, bp: true }); await orbit(50, 0.8, yawIn, mid.x, mid.z); await shot('16-blueprint');
