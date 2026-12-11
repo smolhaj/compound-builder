@@ -5,6 +5,7 @@
 Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 
 ## Visuals and graphics
+- [S] Night readability (nightpass-1): the rally post named in the brief is not on main (it lives on claude/commsplan-1, lived/LivedLayer); when that lands give its board a pale retroreflective face (a 'lamp'-class or a bright, rough 'matte' panel) so it reads at night. Other white wall finishes (lap_white, plaster) still glare in moonlight; the trim and frame materials now dim at night (materials.ts setWindowGlow), wall finishes could take the same dim
 - [S] Clip audit sees an item's bounding box, not its true shape: tilted parts (stair stringers, rails, a turned armchair) are checked by their axis-aligned box in the part's frame, so very close layouts can be flagged or passed wrongly; split such parts into smaller boxes if a false report appears (buildkit/interior.ts piece())
 - [M] Clip audit covers `piece()` and `wallRun()` only: furniture added with raw `parts.add` boxes (shelves, rails, vigas, floor patches) and the dome, tower and fortification builders' own geometry are not recorded; record those too (buildkit/shell.ts Parts.add, domeBuildings.ts)
 - [S] Site dressing: the carrier's walk keeps one ground height (the lower end of its path) so on a steep slope its feet float a little at the high end; step the root y along the path in the vertex patch from a per-vertex slope (siteDress.ts, runSitePlan heightAt); the ladder is still thin from eye level

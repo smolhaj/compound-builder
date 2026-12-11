@@ -188,7 +188,7 @@ export const ColorGradingShader: {
         scot *= 1.0 - 0.9 * warmth;
         // (the deep shift keeps the old shift's brightness: a bluer tone that also got darker only made the frame murkier)
         vec3 blueShift = vec3(lum) * mix(vec3(0.62, 0.84, 1.45), vec3(0.40, 0.80, 2.55), uDeep);
-        color = mix(color, blueShift, scot * (0.55 + 0.4 * uDeep));
+        color = mix(color, blueShift, scot * (0.42 + 0.4 * uDeep));   // (0.55 before: wood, roofs and grass kept almost no hue at night; lit windows are exempt above)
       }
 
       // 5b. warm lift in the darks (the oasis)
