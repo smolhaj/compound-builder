@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { ContactShadows } from '../../engine/world/fx/ContactShadows';
 import type { Pt } from '../../sim/pathRoute';
-import { animalGoal, doorOf, drawnHerd, entryOf, isYoung, restSlots, restWant, type AnimalGoal, type Home, type HerdCtx, type StockKind } from './livestockPlan';
+import { animalGoal, doorOf, drawnHerd, entryOf, isYoung, restSlots, restWant, strandedInBuilding, type AnimalGoal, type Home, type HerdCtx, type StockKind } from './livestockPlan';
 import { slopePace } from '../paths/walkRoute';
 import { climbLimit, gradeBetween } from '../paths/groundMovers';
 import { LODS, type Lod } from './animalKit';
@@ -109,6 +109,8 @@ export interface LivestockCtx {
   floor?: (x: number, z: number) => number;
   /** Ground an animal can stand on in the paddock (not inside a building, in the creek or on the road); omitted: anywhere. */
   free?: (x: number, z: number) => boolean;
+  /** Is this point inside a building's footprint (no padding)? An animal found standing still in one is set down at its goal (livestockPlan `strandedInBuilding`). */
+  inBuilding?: (x: number, z: number) => boolean;
 }
 
 /** One thing to draw in a QA preview (scripts/animalviewer.js): an animal of a kind and breed standing, walking, grazing. */
@@ -226,6 +228,7 @@ export class LivestockRenderer {
         a = { id: h.id, kind: h.kind, x: goal.x, z: goal.z, rot: hash(h.id, 9) * 6.28, phase: hash(h.id, 8) * 6, tone: hash(h.id, 7), via: [], viaFor: '', wait: 0, inside: goal.inside, v: 0, goingIn: goal.inside, shelter: goal.inside ? goal.home : null, leg: 99, out: false, stall: 0, y: null, size: isYoung(h.id) ? 0.5 + hash(h.id, 11) * 0.08 : 0.95 + hash(h.id, 11) * 0.1, gait: 0, graze: 0, lie: 0, noWay: new Set(), homeId: goal.home };
         this._agents.set(h.id, a);
       }
+      if (ctx.inBuilding && strandedInBuilding(a, goal, ctx.inBuilding)) { a.x = goal.x; a.z = goal.z; a.via = []; a.viaFor = ''; a.wait = 0; }
       this._step(a, goal, dt, k, ctx, byId);
     }
     this._separate(dt * k);

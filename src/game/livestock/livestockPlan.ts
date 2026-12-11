@@ -243,6 +243,15 @@ export function animalGoal(a: { id: string; kind: StockKind }, homes: readonly H
   return { x: door.x + door.ux * 0.3, z: door.z + door.uz * 0.3, inside: false, home: home.id, panic: false };
 }
 
+/**
+ * An animal standing still outside any shelter on ground that is inside a building's footprint (a building raised where the herd already stood, or a herd first
+ * placed before the buildings were): it is set down at its own goal, which is free ground. One that is going in or out, or walking, is left to walk. Pure (tested).
+ */
+export function strandedInBuilding(a: { x: number; z: number; inside: boolean; goingIn: boolean; shelter: string | null; v: number }, goal: { x: number; z: number; inside: boolean }, inBuilding: (x: number, z: number) => boolean): boolean {
+  if (a.inside || a.goingIn || a.shelter || goal.inside || a.v > 0.01) return false;
+  return inBuilding(a.x, a.z) && !inBuilding(goal.x, goal.z);
+}
+
 /** Spots tried in the paddock before the animal stands at the door. */
 export const PADDOCK_TRIES = 8;
 

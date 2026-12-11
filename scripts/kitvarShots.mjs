@@ -40,6 +40,7 @@ try {
         ['farmhouse', find('farmhouse', l => l.porchPost === 'turned' && l.rail !== 'picket', 'ft'), 'turned'],
       ];
       const cands = []; for (const dx of [0, 14, -14, 28, -28, 42]) for (const dz0 of (closeOnly ? [12, 6, 18, 24, 30, 36, 0, -6] : [12, 18, 24, 30, 36, 42, -16, 6, 0])) cands.push([dx, dz0]);
+      const why = [];
       for (const [dx0, dz] of cands) {
         const g = structuredClone(G.getState().game);
         const s = (id, kind, dx, dzz) => ({ id, kind, x: c.x + dx, z: c.z + dzz, rot: 0, stage: 99, done: 0, supplied: true, finishedAt: 0 });
@@ -59,13 +60,14 @@ try {
         await new Promise(r => setTimeout(r, 300));
         const clips = A.waterClips(cb.world, g);
         const crowded = g.structures.some(st => cb.world.treeClearance(st.x, st.z) < (closeOnly ? 3.2 : 0.9) || (cb.world.onAccess && cb.world.onAccess(st.x, st.z, closeOnly ? 2.5 : 1.2)));
+        why.push(`${dx0},${dz}:${clips.length ? 'water ' + JSON.stringify(clips[0]).slice(0, 60) : ''}${crowded ? ' crowded' : ''}`);
         if (!clips.length && !crowded) {
           window.__c = { x: c.x + dx0, z: c.z, dz, region };
           window.__show = showcase.map(([kind, id, tag], i) => ({ kind, id, tag, x: c.x - 10 + i * 8 + dx0, z: c.z + sd, fz: K.KIT[kind].cellsZ * 0.25 + K.KIT[kind].frontCells * 0.5 }));
           return { dz, dx0, clips: 0, region, looks: showcase.map(([kind, id, tag]) => `${tag}:${id}:${V.lookKey(look(id, kind)).slice(0, 90)}`) };
         }
       }
-      return { dz: null, clips: 1 };
+      return { dz: null, clips: 1, why: why.slice(0, 12) };
     }, [q, closeOnly]);
     console.error('staged', region, JSON.stringify(staged));
     if (staged.dz === null) { console.error('no dry staging for', region); await page.close(); continue; }
