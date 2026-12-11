@@ -17,9 +17,9 @@ Constraints: procedural art only; real scale (adult about 0.275 world units, 5.5
 
 All measurements live in `figureDims.ts` (figure units, authored at 2x, drawn at `FIG_SCALE` 0.5):
 
-- Height 0.549 (adult), head 0.073 tall (7.5 heads), shoulder pivots at x = +-0.066, hip joint 0.268, knee 0.150, ankle 0.034, elbow 0.094 below the shoulder, forearm 0.080, hand 0.056.
+- Height 0.549 (adult), head 0.077 tall (about 7 heads), shoulder pivots at x = +-0.066, hip joint 0.268, knee 0.150, ankle 0.034, elbow 0.094 below the shoulder, forearm 0.080, hand 0.056.
 - Every limb is a smooth lofted tube (`figureGeometry.loft`: elliptical rings with their own radii, so a thigh tapers, a calf bulges, a forearm narrows to the wrist). Shoulders, knees and elbows get round joint caps so a bent limb has no gap.
-- Head: a nine ring skull profile (jaw, cheek, brow, crown) with a modelled nose, ears, brow ridge and chin at the near LOD. Eye sockets, eyes (white, iris in five colors from the person's hash, pupil, lid), brows from the hair color, nostrils, lips and cheek warmth are painted in the fragment shader from the head's own coordinates, so they turn with the head.
+- Head (about 7 heads tall, a little head-large so faces read at yard distance): a nine ring skull profile (jaw, cheek, brow, crown) with a modelled nose, ears, brow ridge and chin at the near LOD. Eye sockets, eyes (white, iris in five colors from the person's hash, pupil, lid), brows from the hair color, nostrils, lips and cheek warmth are painted in the fragment shader from the head's own coordinates, so they turn with the head.
 - Hands: a flat palm, a thumb and four curled fingers at near, a mitten with a thumb at mid.
 - Feet: a rounded low shoe with heel and toe; boots are the same shoe drawn taller by the shader.
 - Hair (collapsed unless used): a skull shell with a hairline, a long fall, a bun, a tapered ponytail, a jaw beard with a mustache, plus the seven styles from `HAIR` and the five headwear kinds. Hair gets strand shading and a crown highlight.
@@ -33,9 +33,9 @@ All measurements live in `figureDims.ts` (figure units, authored at 2x, drawn at
 
 | LOD | Used within (Medium, units) | Model | Budget (triangles, whole geometry with every optional part) |
 |---|---|---|---|
-| near | 5 (Low 3.5, High 7) | 8-sided tubes, modelled face, fingers, full hair and gear | 3600 (measured: see section 7) |
-| mid | 20 (Low 14, High 28) | 6-sided tubes, mitten hands, simple hair, gear without tools' fine detail | 900 |
-| far | beyond | 4-sided tubes, no hands or face parts, hair cap, umbrella canopy | 260 |
+| near | 5 (Low 3.5, High 7) | 8-sided tubes, modelled face, fingers, full hair and gear | 3600 (measured about 2600) |
+| mid | 20 (Low 14, High 28) | 6-sided tubes, mitten hands, simple hair, gear without tools' fine detail | 1000 (measured about 950) |
+| far | beyond | 4-sided tubes, no hands or face parts, hair cap, umbrella canopy | 260 (measured about 200) |
 
 The old model was about 600 triangles for every instance at every distance. Aerial and yard crowds now cost the far and mid models, which are at or under that; only the few figures near the lens cost more. `FIGURE_TRI_BUDGET` in `figureDims.ts` holds the ceilings and `figureGeometry.test.ts` fails when a LOD goes over.
 
@@ -74,7 +74,7 @@ The procedural normal-map generator used for buildings (`engine/world/materials`
 
 ## 7. Results
 
-See the PR description (measured numbers and frame notes are kept there, not in the repo, per the repo size rule).
+Mountain showcase census (scripts/perfBudget.mjs --print), before / after: Medium 375 / 374 draw calls, 743,745 / 744,789 triangles, shadow triangles 238,658 / 238,374, casters 306 / 304, heap 93.58 / 94.18 MB; High 375 / 374, 1,040,837 / 1,041,801, 293,514 / 293,230, 308 / 306, 109.02 / 109.62 MB. No budget changed. Frame notes are in the PR description (frames are not committed).
 
 ## 8. Decisions and open items
 

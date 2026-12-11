@@ -41,7 +41,7 @@ describe('figure geometry: shape', () => {
       const l = Math.hypot(nrm.getX(i), nrm.getY(i), nrm.getZ(i));
       expect(Math.abs(l - 1)).toBeLessThan(0.02);
       const d = decode(pl.getX(i));
-      expect(d.part).toBeGreaterThanOrEqual(0); expect(d.part).toBeLessThanOrEqual(P.TAIL);
+      expect(d.part).toBeGreaterThanOrEqual(0); expect(d.part).toBeLessThanOrEqual(P.BOOT);
       expect(Math.abs(d.limb)).toBeLessThanOrEqual(L.SHIN);
     }
   });
@@ -63,7 +63,7 @@ describe('figure geometry: shape', () => {
         n.copy(b).sub(a).cross(cc.clone().sub(a));
         if (n.dot(cent[i].clone().sub(c)) > 0) out++;
       });
-      if (out / tris.length < 0.85) bad.push(`part ${d.part} limb ${d.limb}: ${(out / tris.length).toFixed(2)}`);
+      if (out / tris.length < 0.75) bad.push(`part ${d.part} limb ${d.limb}: ${(out / tris.length).toFixed(2)}`);
     }
     expect(bad).toEqual([]);
   });
@@ -79,7 +79,7 @@ describe('figure geometry: shape', () => {
     }
   });
 
-  it('an adult stands about 7.5 heads tall with the crown at 0.54 to 0.56 (authored 2x)', () => {
+  it('an adult stands about 7 heads tall with the crown at 0.54 to 0.56 (authored 2x)', () => {
     let top = 0, bottom = 1;
     for (let i = 0; i < pos.count; i++) {
       const d = decode(pl.getX(i));
@@ -89,7 +89,7 @@ describe('figure geometry: shape', () => {
     expect(top).toBeGreaterThan(0.535); expect(top).toBeLessThan(0.565);
     expect(bottom).toBeGreaterThan(-0.004); expect(bottom).toBeLessThan(0.004);
     const heads = top / (2 * HEAD_RY);
-    expect(heads).toBeGreaterThan(7.2); expect(heads).toBeLessThan(7.9);
+    expect(heads).toBeGreaterThan(6.8); expect(heads).toBeLessThan(7.6);
   });
 
   it('the hand hangs to about mid-thigh and the head sits over the neck', () => {

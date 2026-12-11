@@ -1,7 +1,7 @@
 /**
  * figureDims.ts
  * The one set of body measurements the figure kit builds and poses from (figure units: authored 2x, feet at y = 0, facing +Z; instances draw
- * at FIG_SCALE = 0.5, so an adult is about 0.275 world units, 5.5 ft). Proportions follow an adult of about 7.5 heads: the head is 0.073 tall,
+ * at FIG_SCALE = 0.5, so an adult is about 0.275 world units, 5.5 ft). Proportions follow an adult of about 7 heads (stylized: a little head-large so faces read): the head is 0.077 tall,
  * the shoulders 0.44 up, the hip joint 0.265, the knee 0.15.
  */
 export const FIG_SCALE = 0.5;
@@ -17,9 +17,9 @@ export const ELBOW_Y = SHOULDER_Y - 0.094;
 export const HIP_X = 0.025;
 /** Head: center height, half height, half width, half depth, forward offset of the skull. */
 export const HEAD_C = SHOULDER_Y + 0.07;
-export const HEAD_RY = 0.0365;
-export const HEAD_RX = 0.0285;
-export const HEAD_RZ = 0.0335;
+export const HEAD_RY = 0.0385;
+export const HEAD_RX = 0.0305;
+export const HEAD_RZ = 0.0355;
 /** Eye line (the painted and modelled face features hang from it). */
 export const EYE_Y = HEAD_C + 0.001;
 /** Upper arm, forearm and hand lengths (shoulder pivot to elbow, elbow to wrist, wrist to fingertip). */

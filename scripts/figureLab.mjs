@@ -74,7 +74,8 @@ try {
     await snap(name);
   };
   if (sets.has('lineup')) {
-    await row('lineup-a', { ids: [0, 1, 2, 3, 4, 5], dist: 1.3 });
+    await row('lineup-a', { ids: [0, 4, 2, 3, 5, 1], dist: 1.45, spacing: 0.3 });
+    await row('lineup-ages', { ids: [0, 1, 0, 4, 5, 4, 2, 3], dist: 1.7, spacing: 0.27 });
     await row('lineup-b', { ids: [6, 7, 8, 9, 10, 11], dist: 1.3 });
     await row('lineup-c', { ids: [12, 13, 14, 15, 2, 3], dist: 1.3 });
     await row('lineup-back', { ids: [0, 1, 2, 3, 4, 5], dist: 1.3, rot: Math.PI });

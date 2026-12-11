@@ -108,7 +108,7 @@ function box(w: number, h: number, d: number, x: number, y: number, z: number): 
 
 /** The skull profile: ring height (-1 chin to +1 crown), width and depth factors, forward shift (figure units). */
 const SKULL: ReadonlyArray<readonly [number, number, number, number]> = [
-  [-1.0, 0.2, 0.26, 0.012], [-0.86, 0.56, 0.64, 0.01], [-0.6, 0.82, 0.88, 0.004], [-0.25, 0.97, 0.99, 0.0],
+  [-1.0, 0.24, 0.3, 0.014], [-0.86, 0.6, 0.68, 0.012], [-0.6, 0.82, 0.88, 0.004], [-0.25, 0.97, 0.99, 0.0],
   [0.1, 1.0, 1.0, 0.0], [0.45, 0.94, 0.95, -0.002], [0.75, 0.74, 0.78, -0.003], [0.93, 0.43, 0.47, -0.003], [1.0, 0.06, 0.06, -0.003],
 ];
 function skullRings(grow = 1, from = -1, to = 1, forward = 0, keep?: readonly number[]): Ring[] {
@@ -164,9 +164,9 @@ export function buildFigure(lod: FigureLod): FigureBuild {
 
   // ---- trunk ----
   const torso: Ring[] = [
-    { y: HIP_Y - 0.014, rx: 0.04, rz: 0.028 }, { y: 0.318, rx: 0.036, rz: 0.025 }, { y: 0.375, rx: 0.044, rz: 0.03 },
-    { y: SHOULDER_Y - 0.035, rx: 0.049, rz: 0.032 }, { y: SHOULDER_Y - 0.014, rx: 0.0505, rz: 0.03 }, { y: SHOULDER_Y - 0.004, rx: 0.046, rz: 0.027 },
-    { y: SHOULDER_Y + 0.004, rx: 0.036, rz: 0.024 }, { y: SHOULDER_Y + 0.012, rx: 0.021, rz: 0.019 },
+    { y: HIP_Y - 0.016, rx: 0.0455, rz: 0.03 }, { y: 0.318, rx: 0.0335, rz: 0.0235 }, { y: 0.375, rx: 0.047, rz: 0.0315 },
+    { y: SHOULDER_Y - 0.035, rx: 0.0525, rz: 0.0325 }, { y: SHOULDER_Y - 0.016, rx: 0.0545, rz: 0.03 }, { y: SHOULDER_Y - 0.005, rx: 0.049, rz: 0.027 },
+    { y: SHOULDER_Y + 0.004, rx: 0.037, rz: 0.024 }, { y: SHOULDER_Y + 0.012, rx: 0.021, rz: 0.019 },
   ];
   add(loft(pick(torso, [[0, 3, 6], [0, 2, 3, 5, 7], [0, 1, 2, 3, 4, 5, 6, 7]]), bs), P.SHIRT);
   // pelvis block: the trousers' seat and the tops of both thighs
@@ -176,11 +176,11 @@ export function buildFigure(lod: FigureLod): FigureBuild {
 
   // ---- legs ----
   const thigh: Ring[] = [
-    { y: HIP_Y + 0.006, rx: 0.025, rz: 0.027, cx: HIP_X }, { y: (HIP_Y + KNEE_Y) / 2, rx: 0.022, rz: 0.0245, cx: HIP_X }, { y: KNEE_Y + 0.004, rx: 0.0185, rz: 0.02, cx: HIP_X + 0.0005 },
+    { y: HIP_Y + 0.006, rx: 0.0265, rz: 0.029, cx: HIP_X }, { y: (HIP_Y + KNEE_Y) / 2, rx: 0.0225, rz: 0.0255, cx: HIP_X }, { y: KNEE_Y + 0.004, rx: 0.0172, rz: 0.019, cx: HIP_X + 0.0005 },
   ];
   both(side => mirror(loft(pick(thigh, [[0, 2], [0, 2], [0, 1, 2]]), bs), side), P.PANTS, L.THIGH);
   const shin: Ring[] = [
-    { y: KNEE_Y + 0.002, rx: 0.0185, rz: 0.02, cx: 0.0255 }, { y: KNEE_Y - 0.034, rx: 0.0195, rz: 0.0215, cx: 0.0255, cz: -0.003 }, { y: ANKLE_Y + 0.036, rx: 0.0145, rz: 0.015, cx: 0.0255 },
+    { y: KNEE_Y + 0.002, rx: 0.0172, rz: 0.019, cx: 0.0255 }, { y: KNEE_Y - 0.034, rx: 0.0198, rz: 0.0222, cx: 0.0255, cz: -0.004 }, { y: ANKLE_Y + 0.036, rx: 0.0135, rz: 0.0145, cx: 0.0255 },
     { y: ANKLE_Y + 0.004, rx: 0.0125, rz: 0.0125, cx: 0.0255 },
   ];
   both(side => mirror(loft(pick(shin, [[0, 3], [0, 1, 3], [0, 1, 2, 3]]), bs), side), P.PANTS, L.SHIN);
@@ -198,32 +198,32 @@ export function buildFigure(lod: FigureLod): FigureBuild {
 
   // ---- arms ----
   const upper: Ring[] = [
-    { y: SHOULDER_Y - 0.004, rx: 0.0165, rz: 0.0172, cx: SH_X }, { y: SHOULDER_Y - 0.05, rx: 0.0148, rz: 0.0158, cx: SH_X }, { y: ELBOW_Y + 0.004, rx: 0.0134, rz: 0.014, cx: SH_X },
+    { y: SHOULDER_Y - 0.012, rx: 0.0195, rz: 0.0205, cx: SH_X }, { y: SHOULDER_Y - 0.05, rx: 0.0162, rz: 0.0175, cx: SH_X }, { y: ELBOW_Y + 0.004, rx: 0.0128, rz: 0.0135, cx: SH_X },
   ];
   const cuffY = ELBOW_Y - FOREARM * 0.82, wristY = ELBOW_Y - FOREARM;
   if (far) {
     // one tube per arm: at this distance the elbow cannot be seen to bend
-    both(side => mirror(loft([{ y: SHOULDER_Y - 0.004, rx: 0.0175, cx: SH_X }, { y: wristY - HAND_LEN * 0.8, rx: 0.0115, cx: SH_X }], bs), side), P.SHIRT, L.UPPER);
+    both(side => mirror(loft([{ y: SHOULDER_Y - 0.012, rx: 0.0175, cx: SH_X }, { y: wristY - HAND_LEN * 0.8, rx: 0.0115, cx: SH_X }], bs), side), P.SHIRT, L.UPPER);
   } else {
     both(side => mirror(loft(pick(upper, [[], [0, 2], [0, 1, 2]]), bs), side), P.SHIRT, L.UPPER);
     if (near) {
-      both(side => mirror(ball(0.0205, 0.019, 0.0198, SH_X, SHOULDER_Y - 0.008, 0, 6, 3), side), P.SHIRT, L.UPPER);
-      both(side => mirror(ball(0.0138, 0.0138, 0.0138, SH_X, ELBOW_Y, 0, 5, 3), side), P.SHIRT, L.UPPER);
+      both(side => mirror(ball(0.0192, 0.0178, 0.0185, SH_X, SHOULDER_Y - 0.014, 0, 6, 3), side), P.SHIRT, L.UPPER);
+      both(side => mirror(ball(0.0132, 0.0132, 0.0132, SH_X, ELBOW_Y, 0, 5, 3), side), P.SHIRT, L.UPPER);
     }
     // forearm: the sleeve to the cuff, bare skin and hand below
-    const fore: Ring[] = [{ y: ELBOW_Y + 0.002, rx: 0.0134, rz: 0.014, cx: SH_X }, { y: ELBOW_Y - FOREARM * 0.45, rx: 0.0122, rz: 0.0128, cx: SH_X }, { y: cuffY, rx: 0.0108, rz: 0.0113, cx: SH_X }];
-    both(side => mirror(loft(pick(fore, [[], [0, 2], [0, 1, 2]]), bs), side), P.SHIRT, L.FORE);
-    both(side => mirror(loft([{ y: cuffY + 0.002, rx: 0.0098, rz: 0.0105, cx: SH_X }, { y: wristY, rx: 0.0088, rz: 0.0095, cx: SH_X }], bs, 'none'), side), P.SKIN, L.FORE);
+    const fore: Ring[] = [{ y: ELBOW_Y + 0.002, rx: 0.0128, rz: 0.0135, cx: SH_X }, { y: ELBOW_Y - FOREARM * 0.5, rx: 0.0108, rz: 0.0114, cx: SH_X }, { y: cuffY + 0.007, rx: 0.0098, rz: 0.0104, cx: SH_X }, { y: cuffY + 0.005, rx: 0.0122, rz: 0.0126, cx: SH_X }, { y: cuffY, rx: 0.0124, rz: 0.0128, cx: SH_X }];
+    both(side => mirror(loft(pick(fore, [[], [0, 4], [0, 1, 2, 3, 4]]), bs), side), P.SHIRT, L.FORE);
+    both(side => mirror(loft([{ y: cuffY + 0.002, rx: 0.0092, rz: 0.0098, cx: SH_X }, { y: wristY, rx: 0.0082, rz: 0.009, cx: SH_X }], bs, 'none'), side), P.SKIN, L.FORE);
     if (near) {
       // hand: a flat palm, a thumb forward-inward, four curled fingers
-      both(side => mirror(loft([{ y: wristY + 0.004, rx: 0.0092, rz: 0.0075, cx: SH_X }, { y: wristY - 0.012, rx: 0.0112, rz: 0.0068, cx: SH_X }, { y: wristY - 0.03, rx: 0.0108, rz: 0.0062, cx: SH_X, cz: 0.002 }], 6, 'bottom'), side), P.SKIN, L.FORE);
-      both(side => mirror(tubeBetween(new THREE.Vector3(SH_X - 0.0075, wristY - 0.01, 0.0035), new THREE.Vector3(SH_X - 0.0085, wristY - 0.034, 0.011), 0.0045, 0.0032, 5, 'both', 1.05), side), P.SKIN, L.FORE);
+      both(side => mirror(loft([{ y: wristY + 0.004, rx: 0.0092, rz: 0.0078, cx: SH_X }, { y: wristY - 0.014, rx: 0.0128, rz: 0.0075, cx: SH_X }, { y: wristY - 0.034, rx: 0.0122, rz: 0.0068, cx: SH_X, cz: 0.002 }], 6, 'bottom'), side), P.SKIN, L.FORE);
+      both(side => mirror(tubeBetween(new THREE.Vector3(SH_X - 0.009, wristY - 0.01, 0.0045), new THREE.Vector3(SH_X - 0.0105, wristY - 0.04, 0.014), 0.0052, 0.0036, 5, 'both', 1.05), side), P.SKIN, L.FORE);
       for (let f = 0; f < 4; f++) {
-        const fx = SH_X - 0.0078 + f * 0.0052, len = [0.0275, 0.032, 0.03, 0.024][f];
-        both(side => mirror(tubeBetween(new THREE.Vector3(fx, wristY - 0.03, 0.002), new THREE.Vector3(fx - 0.0004, wristY - 0.03 - len, 0.006 + 0.004 * (f === 0 ? 0 : 1)), 0.0033, 0.0027, 5, 'both', 1), side), P.SKIN, L.FORE);
+        const fx = SH_X - 0.0086 + f * 0.0058, len = [0.033, 0.039, 0.036, 0.029][f];
+        both(side => mirror(tubeBetween(new THREE.Vector3(fx, wristY - 0.034, 0.002), new THREE.Vector3(fx - 0.0004, wristY - 0.034 - len, 0.007 + 0.005 * (f === 0 ? 0 : 1)), 0.0038, 0.003, 5, 'both', 1), side), P.SKIN, L.FORE);
       }
     } else {
-      both(side => mirror(loft([{ y: wristY + 0.003, rx: 0.0095, rz: 0.0075, cx: SH_X }, { y: wristY - HAND_LEN * 0.85, rx: 0.0075, rz: 0.005, cx: SH_X, cz: 0.003 }], 5, 'both'), side), P.SKIN, L.FORE);
+      both(side => mirror(loft([{ y: wristY + 0.003, rx: 0.0098, rz: 0.0078, cx: SH_X }, { y: wristY - HAND_LEN * 0.95, rx: 0.0082, rz: 0.0055, cx: SH_X, cz: 0.003 }], 5, 'both'), side), P.SKIN, L.FORE);
     }
   }
 
@@ -234,12 +234,9 @@ export function buildFigure(lod: FigureLod): FigureBuild {
   if (near) {
     // ears, nose, brow ridge and chin: a slight relief so the face is not an egg
     for (const side of [1, -1]) add(ball(0.0042, 0.0098, 0.0075, side * (HEAD_RX * 0.99), EYE_Y - 0.006, -0.003, 5, 3), P.SKIN);
-    const nose = new THREE.ConeGeometry(0.0052, 0.0135, 5, 1);
-    nose.rotateX(Math.PI / 2 + 0.3); nose.scale(0.9, 1, 1);
-    nose.translate(0, EYE_Y - 0.0105, HEAD_RZ * 0.97 + 0.0045);
-    add(nose, P.SKIN);
+    add(ball(0.0052, 0.0082, 0.0082, 0, EYE_Y - 0.0092, HEAD_RZ * 0.96 + 0.0025, 6, 4), P.SKIN);
+    add(ball(0.0036, 0.0036, 0.0042, 0, EYE_Y - 0.0152, HEAD_RZ * 0.97 + 0.0075, 5, 3), P.SKIN);
     add(ball(0.0215, 0.0045, 0.008, 0, EYE_Y + 0.011, HEAD_RZ * 0.9 + 0.003, 6, 3), P.SKIN);
-    add(ball(0.0085, 0.0075, 0.0075, 0, HEAD_C - HEAD_RY * 0.88, HEAD_RZ * 0.62 + 0.012, 5, 3), P.SKIN);
   }
 
   // ---- hair ----

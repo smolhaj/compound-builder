@@ -338,7 +338,7 @@ ${GEAR_DECODE}
         float agYawA = agHead * ((agStill + agSit) * (1.0 - agLook) * (sin(agT * 0.37) * 0.55 + sin(agT * 0.91 + 1.3) * 0.2) + aGear.z);
         // (leaning: runners pitch forward, the old stoop, the dig, the crouch under cover; weighted up the body from the hips)
         float agRunK = smoothstep(0.58, 0.9, aAnim.y) * (1.0 - agSit - agBike - agScoot);
-        float agLeanA = agRunK * 0.2 + agElder * 0.17 + agAim * 0.08 + agCover * 0.6 + agDig * (0.28 + 0.12 * sin(agT * 2.4 + 1.0)) - agCarryP * 0.2 + agHoe * 0.22 + agKneel * 0.1 + agFall * aAnim.x * -0.3;
+        float agLeanA = (1.0 - agSit - agBike - agScoot - agSleep - agFall) * 0.035 + agRunK * 0.2 + agElder * 0.17 + agAim * 0.08 + agCover * 0.6 + agDig * (0.28 + 0.12 * sin(agT * 2.4 + 1.0)) - agCarryP * 0.2 + agHoe * 0.22 + agKneel * 0.1 + agFall * aAnim.x * -0.3;
         float agLeanW = smoothstep(0.2, 0.3, position.y);
         objectNormal = agRot(objectNormal, agLeanA * agLeanW);
         float agFootRot = -(agAng + agKnee) * 0.7 * agIsShin * step(abs(aPart - ${P.SHOE.toFixed(1)}), 0.5);
@@ -359,7 +359,11 @@ ${GEAR_DECODE}
           // hair shell: a buzz cut hugs the skull, curls stand off it; headwear (helmet, hood) sits proud
           float hairK = 1.0 - 0.04 * step(0.5, agHairS) * step(agHairS, 1.5) + 0.22 * step(4.5, agHairS) * step(agHairS, 5.5)
                       + 0.16 * step(2.5, agHeadW) * step(agHeadW, 3.5) + 0.13 * step(3.5, agHeadW) * step(agHeadW, 4.5);
-          transformed = mix(transformed, hc + (transformed - hc) * hairK, hairOn);
+          float agHv = fract(aWear.w * 5.31 + dot(aShirt, vec3(3.1, 1.7, 2.3)));
+          hairK *= 1.0 + (agHv - 0.5) * 0.08;
+          vec3 hp = hc + (transformed - hc) * hairK;
+          hp = hc + agRot(hp - hc, (agHv - 0.5) * 0.45 * step(agHeadW, 0.5));
+          transformed = mix(transformed, hp, hairOn);
           // a boonie's brim is wide and low; a ponytail hangs where the bun sits; a plate carrier is deeper; boots are tall
           if (abs(aPart - ${P_BRIM.toFixed(1)}) < 0.5 && abs(agHeadW - 2.0) < 0.5) { transformed.x *= 2.0; transformed.z = (transformed.z - 0.04) * 3.2; transformed.y -= 0.012; }
           if (abs(aPart - ${P_VEST.toFixed(1)}) < 0.5 && agGPlate > 0.5) { transformed.z *= 1.28; transformed.x *= 1.04; }
@@ -519,14 +523,16 @@ ${GEAR_DECODE}
                      + pants * (smoothstep(0.05, 0.02, vAgY) * 0.22 + (1.0 - smoothstep(0.0, 0.006, abs(vAgY - ${f(KNEE_Y)}))) * 0.1);
           float grain = fract(sin(dot(floor(vec3(vAgFace.x, vAgY, vAgPart.z) * 900.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453) - 0.5;
           diffuseColor.rgb *= 1.0 - seam * fnear;
-          diffuseColor.rgb *= 1.0 + grain * 0.07 * fnear * (torso + sleeve + pants);
+          diffuseColor.rgb *= 1.0 + grain * 0.028 * fnear * (torso + sleeve + pants);
         }
+        // soles: a dark band under every shoe and boot
+        if ((abs(vAgPart.x - 4.0) < 0.5 || abs(vAgPart.x - 25.0) < 0.5) && vAgY < 0.0075) diffuseColor.rgb = vec3(0.045, 0.04, 0.038);
         // hair: fine strands (light and dark streaks that follow the fall of the hair)
         {
           float hairP = step(abs(vAgPart.x - 1.0), 0.5) + step(abs(vAgPart.x - 6.0), 0.5) + step(abs(vAgPart.x - 17.0), 0.5) + step(abs(vAgPart.x - 18.0), 0.5) + step(abs(vAgPart.x - 24.0), 0.5);
           float hf = smoothstep(3.0, 0.8, length(vViewPosition));
-          float strand = sin(atan(vAgFace.x, vAgFace.y + 0.004) * 34.0 + vAgY * 150.0) * 0.5 + 0.5;
-          diffuseColor.rgb *= 1.0 + hairP * hf * (strand - 0.5) * 0.17;
+          float strand = sin(atan(vAgFace.x, vAgFace.y + 0.004) * 58.0 + vAgY * 210.0) * 0.5 + 0.5;
+          diffuseColor.rgb *= 1.0 + hairP * hf * (strand - 0.5) * 0.12;
           // roots and crown: the hair darkens where it meets the scalp and lightens on top
           diffuseColor.rgb *= 1.0 + hairP * hf * (smoothstep(${f(HEAD_C)}, ${f(HEAD_C + HEAD_RY)}, vAgY) * 0.1 - 0.03);
         }
@@ -577,7 +583,7 @@ ${GEAR_DECODE}
             float crease = (exp(-pow((y - ${f(ELBOW_Y)}) / 0.013, 2.0)) * shirtP * step(1.5, limb)
                           + exp(-pow((y - ${f(KNEE_Y)}) / 0.016, 2.0)) * pantsP * step(0.5, limb)
                           + exp(-pow((y - 0.315) / 0.014, 2.0)) * shirtP * step(limb, 0.5)) * sin(y * 330.0 + ang * 3.0 + vAgHash * 9.0) * 0.0008;
-            float weave = (fract(sin(dot(floor(vec3(vAgFace.x, y, vAgFace.y) * 1400.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453) - 0.5) * 0.0002;
+            float weave = (fract(sin(dot(floor(vec3(vAgFace.x, y, vAgFace.y) * 1400.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453) - 0.5) * 0.00008;
             float hairR = (step(abs(part - 1.0), 0.5) + step(abs(part - 6.0), 0.5) + step(abs(part - 17.0), 0.5) + step(abs(part - 18.0), 0.5) + step(abs(part - 24.0), 0.5)) * sin(ang * 34.0 + y * 150.0) * 0.0009;
             float h = (((drape + weave) * (shirtP + pantsP)) + crease + hairR) * 0.5 * bn;
             vec3 agDpx = dFdx(-vViewPosition), agDpy = dFdy(-vViewPosition);
