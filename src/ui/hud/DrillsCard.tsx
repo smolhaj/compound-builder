@@ -27,7 +27,7 @@ export function DrillsCard() {
         return <div key={id} style={{ padding: '4px 0', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
             <b>{d.name}</b>
-            <button style={btn(!why, !!why)} disabled={!!why} title={why ?? `${d.blurb} Takes about ${d.hours} ${d.hours === 1 ? 'hour' : 'hours'} of each adult at home.`} onClick={() => g.daily(x => { runDrill(x, id); return null; })}>Run it</button>
+            <button style={{ ...btn(!why), ...(why ? { opacity: 0.5, cursor: 'default' } : {}) }} disabled={!!why} title={why ?? `${d.blurb} Takes about ${d.hours} ${d.hours === 1 ? 'hour' : 'hours'} of each adult at home.`} onClick={() => g.daily(x => { runDrill(x, id); return null; })}>Run it</button>
           </div>
           <Clamp text={d.blurb}>{d.blurb}</Clamp>
           {last && <div style={{ color: DIM, fontSize: 12 }}>{ago === 0 ? 'Run today' : `Run ${ago} ${ago === 1 ? 'day' : 'days'} ago`}: {last.found.length === 0 ? 'no gaps' : fs.length === 0 ? 'every gap fixed' : `${fs.length} still open`}</div>}
