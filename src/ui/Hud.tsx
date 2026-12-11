@@ -470,8 +470,8 @@ export function Hud() {
                 })()}
               </PersonRow>;
             })}</Page>
+            <Page id="people"><CommsPlanCard /></Page>
             <Page id="kin"><WeekenderPanel /></Page>
-            <Page id="kin"><CommsPlanCard /></Page>
             <Page id="dogs"><DogsPanel game={game} /></Page>
             <Page id="kin"><KinPanel /></Page>
             <Page id="kin"><NewcomersPanel /></Page>

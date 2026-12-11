@@ -303,7 +303,8 @@ export function wouldDo(s: GameState, miles: number): { now: string; dark: strin
   const say = (o: { phoneDown?: boolean }): string => {
     const { how } = reach(s, miles, o), plan = s.commsPlan;
     if (!how) return plan ? `nothing in the plan reaches ${pluralize(Math.round(miles), 'mile')} out${farOk(s) ? `: they head for ${farName(s, plan.far)} on their own` : ''}` : 'no plan: nothing reaches them but a phone call';
-    return `${MODE_NAME[how].toLowerCase()} (about ${COMMS.GATHER[how] < 0.2 ? 'hours' : pluralize(Math.round(methodStatus(s, how, miles, o).gather * 10) / 10, 'day')} to gather)`;
+    const g = methodStatus(s, how, miles, o).gather;
+    return `${MODE_NAME[how].toLowerCase()} (everyone gathered ${g < 0.2 ? 'within hours' : `in about ${pluralize(Math.round(g * 10) / 10, 'day')}`})`;
   };
   return { now: say({}), dark: say({ phoneDown: true }) };
 }
