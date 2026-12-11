@@ -109,7 +109,9 @@ export function kitLook(kind: string, seed: number, region: RegionId | undefined
   const barn = k.cupola > 0 || kind === 'barn';
   // the cladding follows the region and the era; a brighter-painted house is a farm house or a cottage, not a cabin
   const wall = k.swap ? pick(pal.walls[era], r(1)) : null;
-  const trim = era === 'rustic' && !barn ? pick(['trim', 'trim', 'trim_dark', 'trim_green'] as const, r(2)) : pick(pal.trims, r(2));
+  const trim0 = era === 'rustic' && !barn ? pick(['trim', 'trim', 'trim_dark', 'trim_green'] as const, r(2)) : pick(pal.trims, r(2));
+  // (green trim on a sage wall vanishes into a green lot: cream instead)
+  const trim = wall === 'lap_sage' && trim0 === 'trim_green' ? 'trim' : trim0;
   const dormerOdds = k.dormerOk ? Math.min(0.85, k.dormer + pal.dormer) : 0;
   const dormer: DormerStyle = r(3) < dormerOdds ? (r(4) < 0.65 ? 'gable' : 'shed') : 'none';
   const posts: PorchPost[] = era === 'rustic' ? ['log', 'square', 'chamfer'] : era === 'old' ? ['turned', 'chamfer', 'square'] : era === 'mid' ? ['chamfer', 'square', 'turned'] : ['square', 'square', 'chamfer'];
