@@ -83,6 +83,10 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 
 - [S] Collision sweep: roadBed.test.ts fails only under AUDIT_FULL on appalachia#0 seed 11 (county road grade 0.38 at z -39.8, limit 0.27; outside the parcel, not touched by the collide-1 change); regrade the county road approach there
 
+- [M] Suburban lot showcase (scripts/showcase/suburbanLot.mjs): no street, curb, sidewalk, mailbox or lot-line props exist, so a flat lot reads as a big rural lawn with a county gravel drive; a suburban lot kit (street edge, sidewalk, driveway apron, mailbox) would make this showcase read as suburban
+- [S] Showcases place the first building beside the starter camp (tents, lumber, crates) because placement searches from the camp; a way to clear or relocate the camp when the first real home is finished would clean every compound frame
+- [S] Lake water in the coastal showcase (frames 01, 03) renders as a pale grey-white sheet with blotchy cloud reflections that reads like ice in summer; check the water material at the medium look tier
+- [S] Tunnel showcase (tunnelBunker.mjs): the PNW hillside lot is dense conifer forest, so ground-level and low-angle frames of the lodge and the high portal end up inside foliage; clearing the woods in the compound footprint (or a canopy-aware tour camera) would fix it
 ## UI and UX
 - [M] Furnishing sets are packed automatically; there is no click-to-place furniture editor, and no sets for outbuildings (workshop bench, barn stalls) yet (sim/furnishSets.ts, buildkit/furnishDress.ts)
 - [S] Blueprint overlay labels overlap each other and the What to Do Now card at 1280x800 on the fortified showcase (Gate, Tower 7, Orchard, Tower 4); the label now reads 12 px, so the layout step needs to avoid the HUD rects and stack harder (HUD sweep 2, frame 85)
