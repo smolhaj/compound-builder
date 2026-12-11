@@ -104,7 +104,7 @@ export class ValleyFog {
       if (c.drizzle > 0.02) { wx.rain = Math.max(wx.rain, 0.2 * c.drizzle); wx.wetness = Math.max(wx.wetness, 0.55 * c.drizzle); }
     } else {
       // (a forced Fog look keeps its own eased fog: on flat ground the place's valley model gives almost none, and the picked look read as a clear day)
-      wx.fog = (keepFog ? wx.fog : Math.min(wx.fog, 0.1)) + c.mist;
+      wx.fog = keepFog ? Math.min(1, wx.fog + c.mist) : Math.min(wx.fog, 0.1) + c.mist;
       wx.cloud = Math.max(wx.cloud, c.overcast * 0.9);
     }
   }

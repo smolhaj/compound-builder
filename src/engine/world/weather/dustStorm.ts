@@ -37,13 +37,13 @@ export function applyDust(l: CollapseLook, d: { dust: number; heat: number }): C
     ...l,
     ash: keepAsh ? l.ash : k,
     ashColor: keepAsh ? l.ashColor : [0.74, 0.52, 0.3],
-    haze: Math.max(l.haze, k * 1.0, d.heat * 0.55),
+    haze: Math.max(l.haze, k * 1.0, d.heat * 0.8),
     fog: Math.max(l.fog, k * 0.8),
     cloud: Math.max(l.cloud, k * 0.5),
     dim: l.dim * (1 - 0.5 * k),
     skyTint: l.skyAmt > k * 0.9 ? l.skyTint : [0.8, 0.5, 0.26],
     skyAmt: Math.max(l.skyAmt, k * 0.9),
     sat: l.sat * (1 - 0.1 * k),
-    cast: mix3(l.cast, [1.06, 0.97, 0.84], Math.max(k * 0.8, d.heat * 0.35)),
+    cast: mix3(l.cast, [1.06, 0.97, 0.84], Math.max(k * 0.8, d.heat * 0.55)),
   };
 }

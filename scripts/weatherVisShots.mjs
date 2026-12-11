@@ -67,6 +67,7 @@ try {
         const TH = { ice: { mode: 'rain', k: 1, glaze: 1, wind: 0.25, heat: 0 }, heat: { mode: 'clear', k: 1, glaze: 0, wind: 0, heat: 1 }, blizzard: { mode: 'snow', k: 1, glaze: 0, wind: 0.95, heat: 0 }, wind: { mode: 'overcast', k: 1, glaze: 0, wind: 0.95, heat: 0 } };
         cb.qa.threat = TH[extra] ?? undefined;
         if (extra === 'ice' && cb.weather._glaze !== undefined) cb.weather._glaze = 1;
+        if (extra === 'heat' && cb.weather._heat !== undefined) cb.weather._heat = 1;
         if (name === 'storm') cb.weather.qaStrike?.(undefined, 0);
       }, [name, mode, doy, hour, extra]);
       await page.waitForTimeout(800);

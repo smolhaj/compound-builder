@@ -624,7 +624,8 @@ export class WorldScene {
       if (r > WorldScene.FOG_FULL_RADIUS) {
         fog.density = Math.min(fog.density * (WorldScene.FOG_FULL_RADIUS / r) ** 2, WorldScene.FOG_OVERVIEW_DEPTH / r);
       }
-      fog.density = Math.min(fog.density, WorldScene.FOG_WEATHER_DEPTH / Math.max(1, r));
+      // (a whiteout or a full fog may close in tighter than the readable-weather cap)
+      fog.density = Math.min(fog.density, WorldScene.FOG_WEATHER_DEPTH * (1 + 1.5 * Math.max(0, Math.min(1, (fogW - 0.7) / 0.3))) / Math.max(1, r));
     }
 
     // rain, snow and storm: the valley bank and low cloud thin out as the camera climbs, so an aerial view of a storm still shows the compound

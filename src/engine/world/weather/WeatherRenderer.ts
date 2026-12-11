@@ -39,6 +39,8 @@ const WX_ASH = { value: 0 };
 export const wxDebug = (): { v: { x: number; y: number; z: number; w: number }; ash: number } => ({ v: { ...WX_VALUE }, ash: WX_ASH.value });
 /** Shared: freezing rain's glaze on every surface (0-1; an ice storm). */
 const WX_GLAZE = { value: 0 };
+/** Shared: heat shimmer on the ground at a distance (0-1; a hot dry midday or a sim heat wave). */
+const WX_HEAT = { value: 0 };
 let _patched = false;
 
 const PARS = /* glsl */`
@@ -46,6 +48,7 @@ const PARS = /* glsl */`
 uniform vec4 uWx;
 uniform float uAsh;
 uniform float uGlaze;
+uniform float uHeatU;
 float wxHash( vec2 p ) {
   vec3 p3 = fract( vec3( p.xyx ) * 0.1031 );
   p3 += dot( p3, p3.yzx + 33.33 );
@@ -75,7 +78,7 @@ wxVeg = 1.0;
 #include <season_surface>
 #ifdef STANDARD
 float wxSheen = 0.0;
-if ( uWx.x + uWx.y + uGlaze > 0.002 ) {
+if ( uWx.x + uWx.y + uGlaze + uHeatU > 0.002 ) {
   // World-space normal (after normal maps) and position, from view space.
   vec3 wxN = normalize( ( vec4( normal, 0.0 ) * viewMatrix ).xyz );
   vec3 wxP = cameraPosition + ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz;
@@ -138,6 +141,19 @@ if ( uWx.x + uWx.y + uGlaze > 0.002 ) {
     roughnessFactor = mix( roughnessFactor, 0.2, wxGk * 0.85 );
     metalnessFactor *= 1.0 - wxGk * 0.6;
     wxSheen = max( wxSheen, wxGk * 0.45 );
+  }
+
+  // ── Heat shimmer ─────────────────────────────────────────────────────────
+  // Mirage: far flat ground wavers into pale, glassy pools that crawl sideways and shimmer (no refraction pass, no extra draw): they start
+  // a stride or two out and thicken toward the horizon, like the silver sheet on a hot road.
+  if ( uHeatU > 0.01 ) {
+    float wxHd = length( vViewPosition );
+    float wxHk = smoothstep( 12.0, 55.0, wxHd ) * smoothstep( 0.93, 0.99, wxUp ) * wxPorous * ( 1.0 - seaDomeM );
+    float wxHw = wxNoise( vec2( wxP.x * 0.35 + sin( wxP.z * 1.1 + uWx.w * 1.9 ) * 0.5, wxP.z * 0.09 + uWx.w * 0.12 ) ) * 0.6 + wxNoise( vec2( wxP.x * 1.3 + uWx.w * 0.7, wxP.z * 0.3 ) ) * 0.4;
+    float wxHm = smoothstep( 0.5, 0.72, wxHw ) * wxHk * uHeatU;
+    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.9, 0.93, 0.95 ), wxHm * 0.45 );
+    roughnessFactor = mix( roughnessFactor, 0.12, wxHm * 0.8 );
+    wxSheen = max( wxSheen, wxHm );
   }
 
   // ── Lying snow ───────────────────────────────────────────────────────────
@@ -229,6 +245,7 @@ export function installWeatherShaderPatch(): void {
     (lib.uniforms as Record<string, THREE.IUniform>).uWx = { value: WX_VALUE };
     (lib.uniforms as Record<string, THREE.IUniform>).uAsh = WX_ASH;
     (lib.uniforms as Record<string, THREE.IUniform>).uGlaze = WX_GLAZE;
+    (lib.uniforms as Record<string, THREE.IUniform>).uHeatU = WX_HEAT;
   }
 }
 
@@ -341,7 +358,6 @@ const BANK_VERT = /* glsl */`
 `;
 const BANK_FRAG = /* glsl */`
   uniform float uBank;
-  uniform float uHeat;
   uniform float uTime;
   uniform vec3 uColor;
   uniform vec3 uCenter;
@@ -354,16 +370,8 @@ const BANK_FRAG = /* glsl */`
     return mix( mix( bh( i ), bh( i + vec2( 1.0, 0.0 ) ), u.x ), mix( bh( i + vec2( 0.0, 1.0 ) ), bh( i + vec2( 1.0, 1.0 ) ), u.x ), u.y ); }
   void main() {
     vec2 q = vW.xz * 0.045 + vec2( uTime * 0.012, uTime * 0.005 ) + vLayer * 3.7;
-    // heat shimmer: the same sheets, warm and pale, their noise rippling upward fast and sideways in small waves (no refraction pass:
-    // wavering bands of lighter air over the ground, seen only at a distance)
-    if ( uHeat > 0.01 ) q += vec2( sin( vW.x * 0.55 + uTime * 1.9 + vLayer * 1.3 ), cos( vW.z * 0.5 - uTime * 1.5 ) ) * 0.05 * uHeat + vec2( 0.0, - uTime * 0.05 * uHeat );
     float n = bn( q ) * 0.55 + bn( q * 2.3 + 5.1 ) * 0.3 + bn( q * 5.9 - 2.7 ) * 0.15;
     float a = smoothstep( 0.32, 0.78, n ) * uBank * ( 0.26 - vLayer * 0.035 );
-    if ( uHeat > 0.01 ) {
-      float wob = 0.5 + 0.5 * sin( vW.z * 1.7 + vW.x * 0.9 + uTime * 2.6 + n * 9.0 );
-      // (only seen from near the ground, looking along it: from the air the stacked sheets read as horizontal stripes)
-      a = smoothstep( 0.4, 0.8, n ) * uHeat * ( 0.34 + 0.3 * wob ) * ( 1.0 - vLayer * 0.12 ) * smoothstep( 5.0, 22.0, length( vW - cameraPosition ) ) * ( 1.0 - smoothstep( 3.0, 9.0, cameraPosition.y - vW.y ) );
-    }
     // Thin out toward the edge of the sheet (a long smooth tail, squared: no visible rim from far away) and right round the eye
     float r = length( vW.xz - uCenter.xz ) / uRadius;
     float edge = 1.0 - smoothstep( 0.2, 1.0, r );
@@ -372,14 +380,13 @@ const BANK_FRAG = /* glsl */`
     float e = length( toP );
     a *= smoothstep( 2.0, 9.0, e );
     // seen edge-on the stacked sheets would read as stripes: they thin out as the view goes flat
-    if ( uHeat < 0.01 ) a *= smoothstep( 0.04, 0.3, abs( toP.y ) / max( e, 0.001 ) );
+    a *= smoothstep( 0.04, 0.3, abs( toP.y ) / max( e, 0.001 ) );
     if ( a < 0.003 ) discard;
     gl_FragColor = vec4( uColor, a );
   }
 `;
 
 /** The fog sheets: 260 units square in BANK_N cells a side, snapped to the cell grid as the view moves (the noise is in world coordinates, so nothing visibly jumps). */
-const HEAT_TINT = new THREE.Color(1.0, 0.95, 0.84);
 const BANK_SIZE = 260, BANK_N = 24, BANK_CELL = BANK_SIZE / BANK_N;
 
 /** Max precipitation particles per quality tier (instance count scales with intensity). */
@@ -426,7 +433,7 @@ export interface WeatherFrameInput {
   glaze?: number;
   /** 0-1 floor for the wind output (a sim blizzard or windstorm). */
   windFloor?: number;
-  /** 0-1 hot, shimmering air (a dry summer midday or a sim heat wave): wavering pale bands over the ground at a distance. */
+  /** 0-1 hot, shimmering air (a dry summer midday or a sim heat wave): mirage pools on the far ground. */
   heat?: number;
 }
 
@@ -445,6 +452,7 @@ export class WeatherRenderer {
   private _nextFlash = 6;
   private _flashSeq = 0;
   private _glaze = 0;
+  private _heat = 0;
   /** Ice on every surface now (0-1; eased). */
   get glaze(): number { return this._glaze; }
   /** Sky-only lightning: in-cloud flicker and visible bolts (near or in a distant cell). */
@@ -541,7 +549,7 @@ export class WeatherRenderer {
       uniforms: THREE.UniformsUtils.merge([
         THREE.UniformsLib.fog,
         {
-          uBank: { value: 0 }, uHeat: { value: 0 }, uTime: { value: 0 }, uColor: { value: new THREE.Color(0.7, 0.72, 0.75) },
+          uBank: { value: 0 }, uTime: { value: 0 }, uColor: { value: new THREE.Color(0.7, 0.72, 0.75) },
           uCenter: { value: new THREE.Vector3() }, uRadius: { value: 130 },
         },
       ]),
@@ -587,6 +595,8 @@ export class WeatherRenderer {
     // glaze builds and melts slowly (about a minute of drawn time), never an instant swap
     this._glaze += (Math.min(1, f.glaze ?? 0) - this._glaze) * (1 - Math.exp(-vdt / 40));
     WX_GLAZE.value = this._glaze * open;
+    this._heat += (Math.min(1, f.heat ?? 0) - this._heat) * (1 - Math.exp(-vdt / 30));
+    WX_HEAT.value = low ? 0 : this._heat * open;
     this._time = (this._time + f.dt) % 3600;
     WEATHER_NOW.kind = mode === 'off' ? 'clear' : mode === 'auto' ? this.sim.kind : mode;
     WEATHER_NOW.mode = mode;
@@ -637,16 +647,13 @@ export class WeatherRenderer {
     // ── Fog banks ────────────────────────────────────────────────────────────
     const vb = f.valleyBank;
     const bank = low ? 0 : vb ? vb.amount : Math.max(0, Math.min(1, (o.fog - 0.2) / 0.6)) * (f.fogBankScale ?? 1) * (0.25 + 0.75 * weatherFogAerialScale(f.camera.position.y)) * open;
-    const heat = low ? 0 : Math.max(0, Math.min(1, f.heat ?? 0)) * open;
-    this._bank.visible = bank > 0.01 || heat > 0.02;
+    this._bank.visible = bank > 0.01;
     if (this._bank.visible) {
       const bu = this._bankMat.uniforms;
       bu.uBank.value = bank;
-      bu.uHeat.value = heat;
       bu.uTime.value = this._time;
       const fog = this._scene.fog as THREE.FogExp2 | null;
       if (fog) (bu.uColor.value as THREE.Color).copy(fog.color).multiplyScalar(1.08);
-      if (heat > 0.02) (bu.uColor.value as THREE.Color).lerp(HEAT_TINT, 0.6);
       if (!f.ground) { this._bank.position.set(f.focus.x, vb ? vb.y - 0.9 : 0, f.focus.z); }
       else this._layBank(f.focus.x, f.focus.z, f.ground, vb ? vb.y - 0.9 : null);
       (bu.uCenter.value as THREE.Vector3).set(f.focus.x, 0, f.focus.z);
@@ -675,7 +682,9 @@ export class WeatherRenderer {
     const ac = ash > Math.max(o.rain, o.snow) ? f.ashColor ?? [0.52, 0.5, 0.48] : null;
     // blown dust (tan) is a fine, dull grit streaming sideways; ash (grey) keeps its big soft flakes. Big bright tan dots read as snow.
     const grit = !!ac && ac[0] > ac[2] * 1.5;
-    u.uSize.value = misty ? 0.4 : grit ? 0.75 : ac ? 1.7 : 1;
+    const blizzard = (f.windFloor ?? 0) > 0.6 && snowy && !ac && !misty;
+    u.uSize.value = misty ? 0.4 : grit ? 0.75 : ac ? 1.7 : blizzard ? 1.6 : 1;
+    (u.uBox.value as THREE.Vector3).set(blizzard ? 20 : 32, blizzard ? 12 : 18, blizzard ? 20 : 32);   // (a smaller box for the same flakes: a blizzard's air is thick with them)
     u.uDrift.value = misty ? 0.25 : 1;
     u.uOpacity.value = misty ? 0.35 : grit ? 0.6 : snowy ? 0.9 : 0.36 + 0.24 * o.rain;   // (rain was a thin scatter of faint streaks at the eye)
     // Light level: precipitation is lit by the (dim, overcast) sky
@@ -762,6 +771,6 @@ export class WeatherRenderer {
     this._scene.remove(this._mesh);
     this._geo.dispose();
     this._mat.dispose();
-    WX_VALUE.x = WX_VALUE.y = WX_VALUE.z = 0; WX_ASH.value = 0; WX_GLAZE.value = 0;
+    WX_VALUE.x = WX_VALUE.y = WX_VALUE.z = 0; WX_ASH.value = 0; WX_GLAZE.value = 0; WX_HEAT.value = 0;
   }
 }
