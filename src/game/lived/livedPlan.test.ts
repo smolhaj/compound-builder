@@ -108,11 +108,22 @@ describe('what a place has lying about', () => {
     expect(kinds(planLived(ctxOf({ gate: null, landing: null })).props).has('mailbox')).toBe(false);
   });
 
+  it('the family rally post stands where the plan says, clear of everything, and only when asked', () => {
+    expect(count(planLived(ctxOf()).props, 'rally')).toBe(0);
+    for (const rally of ['gate', 'house', 'road'] as const) {
+      const props = planLived(ctxOf({ rally })).props, r = props.filter(p => p.kind === 'rally');
+      expect(r, rally).toHaveLength(1);
+      for (const q of props) if (q !== r[0]) expect(Math.hypot(q.x - r[0].x, q.z - r[0].z), `${q.id} crowds the post (${rally})`).toBeGreaterThan((PROP_R[q.kind] + PROP_R.rally) * M * 0.99);
+      // the other props are the same with and without it
+      expect(props.filter(p => p.kind !== 'rally')).toEqual(planLived(ctxOf()).props);
+    }
+  });
+
   it('never puts anything on a building, on another prop, in front of a door or on a path', () => {
     const doors: Array<[number, number]> = place.map(b => { const d = KIT[b.kind]; const hd = d.cellsZ * CELL / 2 + d.porch + 0.08; return [b.x + (b.rot === 0 ? 0 : b.rot === 1 ? hd : b.rot === 3 ? -hd : 0), b.z + (b.rot === 0 ? hd : b.rot === 2 ? -hd : 0)]; });
     // a path along z = 36 across the yard
     const pathDist = (_x: number, z: number) => Math.abs(z - 36);
-    const plan = planLived(ctxOf({ doors, pathDist }));
+    const plan = planLived(ctxOf({ doors, pathDist, rally: 'house' }));
     const props = plan.props;
     expect(props.length).toBeGreaterThan(30);
     for (const p of props) {

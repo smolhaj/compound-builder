@@ -21,14 +21,14 @@ export type Grp = 'matte' | 'metal' | 'cloth' | 'leaf' | 'lamp';
 export type Season = 'spring' | 'summer' | 'fall' | 'winter';
 
 export type PropKind =
-  | 'doormat' | 'boots' | 'flowerpot' | 'rainbarrel' | 'woodstack' | 'chopblock' | 'birdfeeder' | 'lantern' | 'yardlight' | 'flagpole' | 'sign' | 'mailbox'
+  | 'doormat' | 'boots' | 'flowerpot' | 'rainbarrel' | 'woodstack' | 'chopblock' | 'birdfeeder' | 'lantern' | 'yardlight' | 'flagpole' | 'sign' | 'mailbox' | 'rally'
   | 'swingset' | 'sandbox' | 'wagon' | 'ball' | 'kidbike' | 'dogbed' | 'doghouse'
   | 'haybales' | 'trough' | 'wheelbarrow' | 'tools' | 'sawhorses' | 'lumber' | 'drum' | 'tires' | 'fuelcans'
   | 'bench' | 'chairs' | 'trellis' | 'gardengate' | 'scarecrow' | 'pottingbench' | 'wellapron' | 'hosereel' | 'leafpile' | 'snowman' | 'shovel' | 'eggcrate';
 
 /** Footprint radius of each prop (meters), for the placer: nothing comes nearer another than the sum. */
 export const PROP_R: Record<PropKind, number> = {
-  doormat: 0.5, boots: 0.25, flowerpot: 0.3, rainbarrel: 0.5, woodstack: 0.85, chopblock: 0.7, birdfeeder: 0.3, lantern: 0.2, yardlight: 0.25, flagpole: 0.3, sign: 0.9, mailbox: 0.4,
+  doormat: 0.5, boots: 0.25, flowerpot: 0.3, rainbarrel: 0.5, woodstack: 0.85, chopblock: 0.7, birdfeeder: 0.3, lantern: 0.2, yardlight: 0.25, flagpole: 0.3, sign: 0.9, mailbox: 0.4, rally: 0.5,
   swingset: 1.6, sandbox: 1.0, wagon: 0.5, ball: 0.15, kidbike: 0.5, dogbed: 0.55, doghouse: 0.7,
   haybales: 1.1, trough: 1.0, wheelbarrow: 0.8, tools: 0.5, sawhorses: 1.0, lumber: 1.6, drum: 0.5, tires: 0.5, fuelcans: 0.45,
   bench: 1.0, chairs: 1.2, trellis: 1.0, gardengate: 0.7, scarecrow: 0.4, pottingbench: 1.1, wellapron: 0.8, hosereel: 0.3, leafpile: 0.8, snowman: 0.5, shovel: 0.25, eggcrate: 0.3,
@@ -281,6 +281,17 @@ const mailbox: Build = (p, o) => {
   p.box('matte', 0xf0ece0, 0.16, 0.08, 0.012, 0, 0.88, 0.04);
   p.box('matte', 0x2a2a2a, 0.04, 0.05, 0.014, -0.04, 0.895, 0.04);
   p.box('matte', 0x2a2a2a, 0.04, 0.05, 0.014, 0.04, 0.895, 0.04);
+};
+
+/** The family's rally point (sim/commsPlan.ts): a post with a blaze-orange board, a white arrow chevron and a ribbon in the wind. About 2.3 m tall. */
+const rally: Build = (p, o) => {
+  p.box('matte', C.woodDark, 0.1, 2.3, 0.1, 0, 0, 0);
+  p.box('matte', 0xd9742a, 0.62, 0.5, 0.05, 0, 1.55, 0.06);
+  p.box('matte', 0xf2eee0, 0.5, 0.06, 0.012, 0, 1.78, 0.09);
+  p.box('matte', 0xf2eee0, 0.06, 0.26, 0.012, -0.12, 1.55, 0.09, 0, 0, 0.6);
+  p.box('matte', 0xf2eee0, 0.06, 0.26, 0.012, 0.12, 1.55, 0.09, 0, 0, -0.6);
+  p.box('cloth', 0xd9742a, 0.04, 0.42, 0.02, 0.07, 1.02, 0.07, 0, 0, o.variant % 2 ? 0.12 : -0.12);
+  p.box('matte', 0x6a5a3a, 0.5, 0.05, 0.05, 0, 0, 0);
 };
 
 const swingset: Build = (p, o) => {
@@ -557,7 +568,7 @@ const eggcrate: Build = (p, o) => {
 };
 
 export const BUILD: Record<PropKind, Build> = {
-  doormat, boots, flowerpot, rainbarrel, woodstack, chopblock, birdfeeder, lantern, yardlight, flagpole, sign, mailbox,
+  doormat, boots, flowerpot, rainbarrel, woodstack, chopblock, birdfeeder, lantern, yardlight, flagpole, sign, mailbox, rally,
   swingset, sandbox, wagon, ball, kidbike, dogbed, doghouse,
   haybales, trough, wheelbarrow, tools, sawhorses, lumber, drum, tires, fuelcans,
   bench, chairs, trellis, gardengate, scarecrow, pottingbench, wellapron, hosereel, leafpile, snowman, shovel, eggcrate,
