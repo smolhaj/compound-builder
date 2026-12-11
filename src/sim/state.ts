@@ -51,7 +51,7 @@ import type { Courses } from './courses';
 import { starterKit, type ToolKit } from './tools';
 import { richFunds } from './richStart';
 import { applyArchetype, archetypeCash, archetypeFunds } from './archetype';
-export const SAVE_VERSION = 153;
+export const SAVE_VERSION = 154;
 import type { BlackMarket } from './blackMarket';
 import { newRescue, type RescueState } from './rescue';
 import { newBreakins, type Breakins } from './breakins';
@@ -308,6 +308,8 @@ export interface GameState {
   rental?: import('./shelterBridge').Rental;
   /** How old the stores are, rotation, traps. */
   shelf: Shelf;
+  /** Toilet and trash plan (Standard only, sim/wastePlan.ts; save v154); made lazily. */
+  waste?: import('./wastePlan').Waste;
   /** What the food stores are made of, item by item, and the diet's running averages (sim/pantry.ts; save v39). */
   pantry: Pantry;
   /** Medicine on hand per person. */
