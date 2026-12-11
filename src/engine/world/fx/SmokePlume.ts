@@ -67,6 +67,12 @@ export class SmokePlume {
           vec2 q = gl_PointCoord - 0.5; float cr = cos(vRot), sr = sin(vRot);
           q = vec2(q.x * cr - q.y * sr, q.x * sr + q.y * cr) + 0.5;
           float t = texture2D(uMap, q).a;
+          // a torn edge (value noise per puff, as in FireFx smoke): a string of round puffs read as white discs at night
+          vec2 nq = q * 5.0 + vec2(vRot * 3.7, vRot * 1.3); vec2 ni = floor(nq), nf = fract(nq); nf = nf * nf * (3.0 - 2.0 * nf);
+          float n00 = fract(sin(dot(ni, vec2(127.1, 311.7))) * 43758.5), n10 = fract(sin(dot(ni + vec2(1.0, 0.0), vec2(127.1, 311.7))) * 43758.5);
+          float n01 = fract(sin(dot(ni + vec2(0.0, 1.0), vec2(127.1, 311.7))) * 43758.5), n11 = fract(sin(dot(ni + vec2(1.0, 1.0), vec2(127.1, 311.7))) * 43758.5);
+          t *= 0.55 + 0.9 * mix(mix(n00, n10, nf.x), mix(n01, n11, nf.x), nf.y);
+          t = min(t, 1.0);
           float a = t * vA * 1.35;
           if (a < 0.01) discard;
           gl_FragColor = vec4(uColor * mix(1.1, 0.8, smoothstep(0.2, 0.9, t)), a);
@@ -90,7 +96,9 @@ export class SmokePlume {
     u.uWind.value.set(windX, windZ);
     // a strong wind stretches the plume downwind and leaves 48 puffs far apart (a string of round beads in a storm): the puffs swell with the wind so they stay one smear of smoke
     u.uSize.value = this._baseSize * (1 + 0.9 * Math.min(1, Math.max(0, Math.hypot(windX, windZ) - 0.15) / 0.4));
-    u.uColor.value.copy(this._tint).multiplyScalar(0.25 + 0.75 * light);
+    u.uColor.value.copy(this._tint).multiplyScalar(0.14 + 0.86 * light);
+    // (at night a pale puff against the dark trees read as a white disc: a slate body and a thinner veil)
+    u.uAmount.value = amount * (0.6 + 0.4 * light);
     u.uScale.value = viewportH * 1.2;   // ≈ H / (2 tan(fov / 2)) at the 45° view
     this.points.visible = amount > 0.01;
   }
