@@ -62,7 +62,6 @@ await showcase({
     const e1 = await eyeAt(p, Math.atan2(-(notes.dir?.[1] ?? 0), -(notes.dir?.[0] ?? 1)), [2.6, 3.4, 4.5, 6], 0.95, 0.4); console.error('eye1', JSON.stringify(e1)); await shot('04-portal-eye-person-day');
     await orbit(15, 1.25, yawIn + Math.PI, high.x, high.z, 0.6); await shot('05-high-portal-from-above-day');
     await orbit(22, 1.2, yawIn + 0.8, lg.x, lg.z, 0.5); await shot('06-lodge-compound-from-above-day');
-    await set({ ug: true }); await orbit(22, 1.2, yawIn, mid.x, mid.z, 0); await shot('07-underground-view-whole-line');
     await orbit(9, 0.9, yawIn + 0.4, ht.x, ht.z, -1.0); await shot('08-bunker-rooms-from-above');
     await orbit(7, 0.45, yawIn + 1.0, ht.x, ht.z, -1.0); await shot('09-bunker-rooms-low');
     await set({ view: 'cutaway' }); await orbit(6, 0.7, yawIn + 0.6, ht.x, ht.z, -1.0); await shot('10-bunker-cutaway');
