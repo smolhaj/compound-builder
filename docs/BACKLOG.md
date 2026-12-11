@@ -81,6 +81,7 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 
 ## UI and UX
 - [M] Furnishing sets are packed automatically; there is no click-to-place furniture editor, and no sets for outbuildings (workshop bench, barn stalls) yet (sim/furnishSets.ts, buildkit/furnishDress.ts)
+- [S] The Shop can be opened from the top bar while a decision card is up; the card stays on top by design (hud.test 'modal layering') so the Shop looks blocked and appears only after the answer: grey the Shop button with a 'Answer the card first' title, or close the Shop when a decision arrives (seen in the HUD sweep 2, 1280x800)
 - [S] Decision cards (GateCard and the felt cards) open dead center over the scene even while a Build or Supplies drawer is open (seen in the HUD sweep, 1280x800): dock the card beside the open drawer or hold it until the drawer closes; left alone for now because a decision must not be missed (clock paused behind it)
 - [M] Charter step 3 at 1280x800 and 1512x860: 'How it plays' (Surprise, Scenario, Free build) sits under the fold behind the 'Scroll for more' fade; the money box fills the screen. Collapse the money sources or move the mode choice up
 - [S] Top bar jumps in width as chips change (for example 'No water yet' to 'Source OK', alarms adding an x and a warning icon), so the whole bar re-centers and the speed buttons move under the pointer
