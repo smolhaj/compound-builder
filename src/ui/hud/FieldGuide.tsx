@@ -3,6 +3,8 @@
  * text as docs/MANUAL.md, so the game and the document cannot disagree. Tables become one small card per row (the drawer is narrow).
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { searchEsc } from './escStack';
+import { useDrawerStore } from '../../store/drawerStore';
 import { buildManual, searchManual } from '../../manual/build';
 import { inline, parseMd, type Block } from '../../manual/md';
 import { T, tv } from './tokens';
@@ -69,7 +71,7 @@ export function FieldGuide() {
   return <div data-testid="field-guide" style={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
     <input data-testid="guide-search" type="search" value={q} placeholder="Search, or say what is wrong (try: well, gate, my water is bad)" aria-label="Search the manual"
       onChange={e => setQ(e.target.value)}
-      onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); if (q) setQ(''); else (e.target as HTMLElement).blur(); } }}
+      onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); if (searchEsc(q) === 'clear') setQ(''); else { (e.target as HTMLElement).blur(); useDrawerStore.getState().close(); } } }}
       style={{ fontFamily: 'inherit', fontWeight: 'inherit', lineHeight: 'inherit', fontSize: tv.font('sm'), padding: '5px 8px', margin: '0 0 8px', borderRadius: tv.radius('control'), border: `1px solid ${T.color.line}`, background: tv.color('control'), color: tv.color('text') }} />
     {hits ? <div data-testid="guide-hits">
       {needHits.length > 0 && <div data-testid="guide-needs" style={{ marginBottom: 8 }}>

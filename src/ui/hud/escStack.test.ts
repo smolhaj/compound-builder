@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ESC_ORDER, ESC_WINDOW_SELECTOR, NO_ESC, escOnPointerRelease, escOwns, escTop, escTopOf, rememberEscTop } from './escStack';
+import { ESC_ORDER, ESC_WINDOW_SELECTOR, NO_ESC, escOnPointerRelease, escOwns, escTop, escTopOf, rememberEscTop, searchEsc } from './escStack';
 
 describe('esc stack', () => {
   it('is empty when nothing is up', () => expect(escTop(NO_ESC)).toBeNull());
@@ -35,5 +35,12 @@ describe('esc stack', () => {
     expect(escOnPointerRelease({ ...NO_ESC, camera: true, window: true })).toBe('none');
     expect(escOnPointerRelease({ ...NO_ESC, camera: true, tool: true })).toBe('none');
     expect(escOnPointerRelease(NO_ESC)).toBe('none');
+  });
+});
+
+describe('Esc in a drawer search box', () => {
+  it('clears the text first, then closes: two presses after typing, one with an empty box', () => {
+    expect(searchEsc('wall')).toBe('clear');
+    expect(searchEsc('')).toBe('close');
   });
 });
