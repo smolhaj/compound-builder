@@ -100,6 +100,12 @@ function roundBox(w: number, h: number, d: number, r: number, x: number, y: numb
   return g;
 }
 
+/** Scale a geometry about a point. */
+function grow(g: THREE.BufferGeometry, k: number, cx: number, cy: number, cz: number): THREE.BufferGeometry {
+  g.translate(-cx, -cy, -cz); g.scale(k, k, k); g.translate(cx, cy, cz);
+  return g;
+}
+
 function box(w: number, h: number, d: number, x: number, y: number, z: number): THREE.BufferGeometry {
   const g = new THREE.BoxGeometry(w, h, d);
   g.translate(x, y, z);
@@ -197,17 +203,18 @@ export function buildFigure(lod: FigureLod): FigureBuild {
   if (!far) both(side => mirror(loft([{ y: ANKLE_Y + 0.002, rx: 0.0158, rz: 0.0165, cx: 0.0255 }, { y: 0.075, rx: 0.0185, rz: 0.0195, cx: 0.0255 }, { y: 0.105, rx: 0.0198, rz: 0.0208, cx: 0.0255, cz: -0.002 }].filter((_, i) => near || i !== 1), bs), side), P.BOOT, L.SHIN);
 
   // ---- arms ----
+  // upper arm: a rounded deltoid cap (rings narrowing to the top, leaning in to the neck line), then a taper to the elbow
   const upper: Ring[] = [
-    { y: SHOULDER_Y - 0.012, rx: 0.0195, rz: 0.0205, cx: SH_X }, { y: SHOULDER_Y - 0.05, rx: 0.0162, rz: 0.0175, cx: SH_X }, { y: ELBOW_Y + 0.004, rx: 0.0128, rz: 0.0135, cx: SH_X },
+    { y: SHOULDER_Y + 0.008, rx: 0.0095, rz: 0.011, cx: SH_X - 0.006 }, { y: SHOULDER_Y + 0.001, rx: 0.0165, rz: 0.0178, cx: SH_X - 0.003 },
+    { y: SHOULDER_Y - 0.014, rx: 0.0205, rz: 0.0218, cx: SH_X }, { y: SHOULDER_Y - 0.05, rx: 0.0168, rz: 0.0182, cx: SH_X }, { y: ELBOW_Y + 0.004, rx: 0.0124, rz: 0.0132, cx: SH_X },
   ];
   const cuffY = ELBOW_Y - FOREARM * 0.82, wristY = ELBOW_Y - FOREARM;
   if (far) {
     // one tube per arm: at this distance the elbow cannot be seen to bend
     both(side => mirror(loft([{ y: SHOULDER_Y - 0.012, rx: 0.0175, cx: SH_X }, { y: wristY - HAND_LEN * 0.8, rx: 0.0115, cx: SH_X }], bs), side), P.SHIRT, L.UPPER);
   } else {
-    both(side => mirror(loft(pick(upper, [[], [0, 2], [0, 1, 2]]), bs), side), P.SHIRT, L.UPPER);
+    both(side => mirror(loft(pick(upper, [[], [1, 4], [0, 1, 2, 3, 4]]), bs), side), P.SHIRT, L.UPPER);
     if (near) {
-      both(side => mirror(ball(0.0192, 0.0178, 0.0185, SH_X, SHOULDER_Y - 0.014, 0, 6, 3), side), P.SHIRT, L.UPPER);
       both(side => mirror(ball(0.0132, 0.0132, 0.0132, SH_X, ELBOW_Y, 0, 5, 3), side), P.SHIRT, L.UPPER);
     }
     // forearm: the sleeve to the cuff, bare skin and hand below
@@ -216,14 +223,15 @@ export function buildFigure(lod: FigureLod): FigureBuild {
     both(side => mirror(loft([{ y: cuffY + 0.002, rx: 0.0092, rz: 0.0098, cx: SH_X }, { y: wristY, rx: 0.0082, rz: 0.009, cx: SH_X }], bs, 'none'), side), P.SKIN, L.FORE);
     if (near) {
       // hand: a flat palm, a thumb forward-inward, four curled fingers
-      both(side => mirror(loft([{ y: wristY + 0.004, rx: 0.0092, rz: 0.0078, cx: SH_X }, { y: wristY - 0.014, rx: 0.0128, rz: 0.0075, cx: SH_X }, { y: wristY - 0.034, rx: 0.0122, rz: 0.0068, cx: SH_X, cz: 0.002 }], 6, 'bottom'), side), P.SKIN, L.FORE);
-      both(side => mirror(tubeBetween(new THREE.Vector3(SH_X - 0.009, wristY - 0.01, 0.0045), new THREE.Vector3(SH_X - 0.0105, wristY - 0.04, 0.014), 0.0052, 0.0036, 5, 'both', 1.05), side), P.SKIN, L.FORE);
+      const hk = (m: THREE.BufferGeometry): THREE.BufferGeometry => grow(m, 1.4, SH_X, wristY + 0.004, 0);
+      both(side => mirror(hk(loft([{ y: wristY + 0.004, rx: 0.0092, rz: 0.0078, cx: SH_X }, { y: wristY - 0.014, rx: 0.0128, rz: 0.0075, cx: SH_X }, { y: wristY - 0.034, rx: 0.0122, rz: 0.0068, cx: SH_X, cz: 0.002 }], 6, 'bottom')), side), P.SKIN, L.FORE);
+      both(side => mirror(hk(tubeBetween(new THREE.Vector3(SH_X - 0.009, wristY - 0.01, 0.0045), new THREE.Vector3(SH_X - 0.0105, wristY - 0.04, 0.014), 0.0052, 0.0036, 5, 'both', 1.05)), side), P.SKIN, L.FORE);
       for (let f = 0; f < 4; f++) {
         const fx = SH_X - 0.0086 + f * 0.0058, len = [0.033, 0.039, 0.036, 0.029][f];
-        both(side => mirror(tubeBetween(new THREE.Vector3(fx, wristY - 0.034, 0.002), new THREE.Vector3(fx - 0.0004, wristY - 0.034 - len, 0.007 + 0.005 * (f === 0 ? 0 : 1)), 0.0038, 0.003, 5, 'both', 1), side), P.SKIN, L.FORE);
+        both(side => mirror(hk(tubeBetween(new THREE.Vector3(fx, wristY - 0.034, 0.002), new THREE.Vector3(fx - 0.0004, wristY - 0.034 - len, 0.007 + 0.005 * (f === 0 ? 0 : 1)), 0.0038, 0.003, 5, 'both', 1)), side), P.SKIN, L.FORE);
       }
     } else {
-      both(side => mirror(loft([{ y: wristY + 0.003, rx: 0.0098, rz: 0.0078, cx: SH_X }, { y: wristY - HAND_LEN * 0.95, rx: 0.0082, rz: 0.0055, cx: SH_X, cz: 0.003 }], 5, 'both'), side), P.SKIN, L.FORE);
+      both(side => mirror(grow(loft([{ y: wristY + 0.003, rx: 0.0098, rz: 0.0078, cx: SH_X }, { y: wristY - HAND_LEN * 0.95, rx: 0.0082, rz: 0.0055, cx: SH_X, cz: 0.003 }], 5, 'both'), 1.35, SH_X, wristY + 0.003, 0), side), P.SKIN, L.FORE);
     }
   }
 
@@ -234,8 +242,8 @@ export function buildFigure(lod: FigureLod): FigureBuild {
   if (near) {
     // ears, nose, brow ridge and chin: a slight relief so the face is not an egg
     for (const side of [1, -1]) add(ball(0.0042, 0.0098, 0.0075, side * (HEAD_RX * 0.99), EYE_Y - 0.006, -0.003, 5, 3), P.SKIN);
-    add(ball(0.0052, 0.0082, 0.0082, 0, EYE_Y - 0.0092, HEAD_RZ * 0.96 + 0.0025, 6, 4), P.SKIN);
-    add(ball(0.0036, 0.0036, 0.0042, 0, EYE_Y - 0.0152, HEAD_RZ * 0.97 + 0.0075, 5, 3), P.SKIN);
+    add(ball(0.0042, 0.0072, 0.0068, 0, EYE_Y - 0.0092, HEAD_RZ * 0.96 + 0.0015, 6, 4), P.SKIN);
+    add(ball(0.0028, 0.0028, 0.0034, 0, EYE_Y - 0.0148, HEAD_RZ * 0.97 + 0.0055, 5, 3), P.SKIN);
     add(ball(0.0215, 0.0045, 0.008, 0, EYE_Y + 0.011, HEAD_RZ * 0.9 + 0.003, 6, 3), P.SKIN);
   }
 

@@ -54,7 +54,7 @@ import { useWorldStore } from '../store/worldStore';
 import { fenceLean } from './atmosphere/aging';
 import { LEANS, leanRun } from './atmosphere/fenceAging';
 import { FamilyRenderer } from './people/FamilyRenderer';
-import { FigureLayer, FIG_POSE, FIG_SCALE, setFigureDetail } from '../engine/world/people/figureKit';
+import { FigureLayer, FIG_POSE, FIG_SCALE, setFigureDetail, setFigureNight } from '../engine/world/people/figureKit';
 import { seedOf, wearForRole } from '../engine/world/people/roleWear';
 import { staffAt, type StaffFigure } from './people/DomeStaff';
 import { BunkerFolk, type WorldSpot } from './people/BunkerFolk';
@@ -3160,7 +3160,7 @@ export class HomesteadWorld {
       solid: this._solidFor(),
       stranded: n => this.strandedSpot(game, n),
     };
-    { const dark = Math.max(0, Math.min(1, (1 - this.air.daylight) / 0.85)); setVehicleNight(dark, this.air.ash); setTruckNight(dark, this.air.ash); }
+    { const dark = Math.max(0, Math.min(1, (1 - this.air.daylight) / 0.85)); setVehicleNight(dark, this.air.ash); setTruckNight(dark, this.air.ash); setFigureNight(dark); }
     this.fleet.update(dt, game, ctx, speedK);
     this.dust.update(dt * speedK, this.keyedVehicles().map(([x, z]) => ({ x, z, y: this.groundAt(x, z) })), Math.max(this._underfoot.mud, this._underfoot.snow, this._underfoot.rain), this.air.daylight, 0.04 + this.air.wind * 0.1, 0.02, this.air.viewportH);
     // the cars in the open yard are in the way of walks and yard props (re-found only when the fleet changes)
@@ -4001,7 +4001,7 @@ export function scaleFigure(x: number, z: number, y = 0): THREE.Group {
   layer.setPose(0, { x: 0, y: 0, z: 0, rot: 0, scale: PERSON_H / (ADULT_FIG_H * FIG_SCALE), pose: FIG_POSE.STAND, phase: 0, amp: 0 });
   layer.setTime(2.2);
   layer.commit(1, true);
-  g.add(layer.meshes.near, layer.meshes.mid, layer.meshes.far);
+  g.add(layer.meshes.near, layer.meshes.mid, layer.meshes.far, layer.blobs);
   g.position.set(x, y, z);
   g.userData.type = 'scale_figure';
   return g;

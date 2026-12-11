@@ -83,7 +83,9 @@ const P_AXE = P.AXE, P_HOE = P.HOE, P_RIFLE = P.RIFLE, P_BUCKET = P.BUCKET, P_HA
 const UMB_ARM = -0.75, UMB_ELBOW = 0.45;
 
 /** Shared uniforms: every figure layer puts umbrellas up together and idles on one clock. */
-export const FIGURE_UNIFORMS = { uRain: { value: 0 }, uLod: { value: 24 } };
+export const FIGURE_UNIFORMS = { uRain: { value: 0 }, uLod: { value: 24 }, uNight: { value: 0 } };
+/** How dark it is, 0 day to 1 night: figures get a small ambient lift and a cool rim so they do not go flat and black (no shadow casters). */
+export function setFigureNight(dark: number): void { FIGURE_UNIFORMS.uNight.value = Math.max(0, Math.min(1, dark)); }
 
 /**
  * Detail distance (world units from the camera) beyond which the small look parts (hair knots, beard, visor, radio, scarf; the leg lift) are
@@ -142,6 +144,7 @@ export function injectFigureShader(mat: THREE.MeshStandardMaterial): void {
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uRain = FIGURE_UNIFORMS.uRain;
     shader.uniforms.uLod = FIGURE_UNIFORMS.uLod;
+    shader.uniforms.uNight = FIGURE_UNIFORMS.uNight;
     shader.uniforms.uTime = (mat.userData.time ??= { value: 0 });
     // (a rim of light along the silhouette, per material: colour x strength, zero unless a layer asks for it, so crowds are untouched)
     shader.uniforms.uRim = (mat.userData.rim ??= { value: new THREE.Vector3(0, 0, 0) });
@@ -280,7 +283,7 @@ ${GEAR_DECODE}
         // Aiming: both arms out along the rifle, feet apart, a tiny sway of the muzzle
         agAng = mix(agAng, agIsLeg * agSide * 0.22 + agIsArm * (-1.42 + 0.015 * sin(agT * 1.9)), agAim);
         // Under cover: hands over the head, knees down
-        agAng = mix(agAng, agIsLeg * -0.8 + agIsArm * -2.15, agCover);
+        agAng = mix(agAng, agIsLeg * -0.8 + agIsArm * -1.35, agCover);
         // Falling (aAnim.x is the progress): arms flung up and out, a knee going
         agAng = mix(agAng, agIsLeg * (agSide > 0.0 ? -0.55 : 0.25) * aAnim.x + agIsArm * mix(-0.35, -2.5, aAnim.x), agFall);
         // Carrying a person: both forearms under the load (legs keep walking)
@@ -292,9 +295,9 @@ ${GEAR_DECODE}
         // Joints. Arms: the elbow folds the forearm forward as the arm comes up (and a little at rest); legs: the knee folds the shin back (walking: through the
         // swing phase); poses that sit, kneel or crouch set the folds outright. Positive = bent (forearm forward, shin back).
         float agSwA = smoothstep(0.02, 0.3, aAnim.y) * aAnim.y;
-        float agElbow = 0.16 + 0.42 * smoothstep(0.25, 1.6, -agAng) + 0.14 * smoothstep(0.05, 0.6, agAng);
+        float agElbow = 0.3 + 0.42 * smoothstep(0.25, 1.6, -agAng) + 0.14 * smoothstep(0.05, 0.6, agAng);
         agElbow += agIsArm * smoothstep(0.6, 0.85, aAnim.y) * 0.5;
-        float agKnee = max(0.0, -agSide * cos(aAnim.x)) * agSwA * 1.7 + 0.05;
+        float agKnee = max(0.0, -agSide * cos(aAnim.x)) * agSwA * 1.7 + 0.1;
         agKnee = mix(agKnee, 1.45, agBench);
         agKnee = mix(agKnee, 0.1, agLawn);
         agKnee = mix(agKnee, 0.55 + 0.45 * (agSide > 0.0 ? sin(aAnim.x) : -sin(aAnim.x)), agBike);
@@ -314,7 +317,7 @@ ${GEAR_DECODE}
         agElbow = mix(agElbow, 0.62, agKneel);
         agElbow = mix(agElbow, 0.95, agSleep);
         agElbow = mix(agElbow, 0.75, agCarryP);
-        agElbow = mix(agElbow, 2.05, agCover);
+        agElbow = mix(agElbow, 2.5, agCover);
         agElbow = mix(agElbow, 0.5 + 0.35 * smoothstep(0.0, 1.0, -agAng - 1.0), agRifle);
         agElbow = mix(agElbow, ${f(UMB_ELBOW)}, agUmb);
         // aiming: a two bone reach from the shoulder to the rifle's grips (the left hand forward on the handguard, the right at the trigger), then the arm
@@ -363,6 +366,11 @@ ${GEAR_DECODE}
           hairK *= 1.0 + (agHv - 0.5) * 0.08;
           vec3 hp = hc + (transformed - hc) * hairK;
           hp = hc + agRot(hp - hc, (agHv - 0.5) * 0.45 * step(agHeadW, 0.5));
+          // clumps (the shell bulges in bands) and a hairline (the front rim lifts at the temples, a short fringe in the middle)
+          float agHa = atan(hp.x, hp.z + 0.004);
+          hp = hc + (hp - hc) * (1.0 + 0.045 * sin(agHa * 7.0 + hp.y * 60.0 + agHv * 6.0) + 0.04 * smoothstep(0.0, 0.04, hp.y - hc.y));
+          float agRim = (1.0 - smoothstep(0.0, 0.012, hp.y - (hc.y + 0.012))) * smoothstep(0.004, 0.02, hp.z);
+          hp.y += agRim * (0.012 + 0.012 * smoothstep(0.0, 0.02, abs(hp.x)));
           transformed = mix(transformed, hp, hairOn);
           // a boonie's brim is wide and low; a ponytail hangs where the bun sits; a plate carrier is deeper; boots are tall
           if (abs(aPart - ${P_BRIM.toFixed(1)}) < 0.5 && abs(agHeadW - 2.0) < 0.5) { transformed.x *= 2.0; transformed.z = (transformed.z - 0.04) * 3.2; transformed.y -= 0.012; }
@@ -499,11 +507,13 @@ ${GEAR_DECODE}
         varying float vAgBelt;
         varying vec3 vAgFace;
         varying vec3 vAgPart;
-        uniform vec3 uRim;`)
+        uniform vec3 uRim;
+        uniform float uNight;`)
       .replace('#include <opaque_fragment>', `
         {
           float agRimF = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.2);
           outgoingLight += uRim * agRimF * (0.65 + 0.7 * vAgHash);
+          outgoingLight += diffuseColor.rgb * uNight * 0.16 + vec3(0.09, 0.12, 0.22) * uNight * agRimF * 1.6;
         }
         #include <opaque_fragment>`)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -551,7 +561,7 @@ ${GEAR_DECODE}
             float hk = fract(vAgHash * 11.3);
             vec3 irisC = hk < 0.55 ? vec3(0.2, 0.115, 0.06) : hk < 0.72 ? vec3(0.34, 0.24, 0.09) : hk < 0.86 ? vec3(0.17, 0.3, 0.47) : hk < 0.94 ? vec3(0.2, 0.34, 0.2) : vec3(0.3, 0.34, 0.36);
             float brow = (1.0 - smoothstep(0.0011, 0.0027, abs(fy - (0.0125 - (fx - 0.0125) * (fx - 0.0125) * 22.0)))) * step(0.006, fx) * (1.0 - step(0.021, fx));
-            float nose = (1.0 - smoothstep(0.003, 0.0058, length(vec2(fx, fy + 0.0085)))) * 0.26;
+            float nose = (1.0 - smoothstep(0.003, 0.0058, length(vec2(fx, fy + 0.0085)))) * 0.07;
             float nostril = 1.0 - smoothstep(0.0009, 0.0019, length(vec2(fx - 0.0042, fy + 0.0176)));
             float mouth = (1.0 - smoothstep(0.0005, 0.0012, abs(fy + 0.0235 + fx * fx * 14.0))) * (1.0 - step(0.0092, fx));
             float lip = (1.0 - smoothstep(0.55, 1.0, length(vec2(fx, fy + 0.0262) / vec2(0.0092, 0.0028)))) * 0.55;
@@ -594,7 +604,7 @@ ${GEAR_DECODE}
           }
         }`);
   };
-  mat.customProgramCacheKey = () => 'agent-figure-v10';
+  mat.customProgramCacheKey = () => 'agent-figure-v11';
 }
 
 export function makeFigureMaterial(): THREE.MeshStandardMaterial {
@@ -660,6 +670,8 @@ export class FigureLayer {
   private readonly _dist: Float32Array;
   private _timeSet = false;
   private _t0 = typeof performance !== 'undefined' ? performance.now() : 0;
+  /** A soft dark disc under each standing figure (an unlit, transparent instanced mesh: no shadow caster) so feet read as on the ground. */
+  readonly blobs: THREE.InstancedMesh;
   /** How many figures drew at each level of detail at the last commit. */
   readonly lodCounts: Record<FigureLod, number> = { near: 0, mid: 0, far: 0 };
 
@@ -703,6 +715,18 @@ export class FigureLayer {
       this._geos[lod] = geo; this._tierAttrs[lod] = attrs; this.meshes[lod] = mesh;
     }
     this.mesh = this.meshes.near;
+    const bg = new THREE.PlaneGeometry(2, 2);
+    const bm = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+      vertexShader: 'varying vec2 vB; void main() { vB = position.xy; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'varying vec2 vB; void main() { float a = 0.42 * (1.0 - smoothstep(0.25, 1.0, length(vB))); gl_FragColor = vec4(0.02, 0.025, 0.02, a); }',
+    });
+    this.blobs = new THREE.InstancedMesh(bg, bm, this.capacity);
+    this.blobs.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.blobs.count = 0; this.blobs.castShadow = false; this.blobs.receiveShadow = false; this.blobs.frustumCulled = false;
+    this.blobs.name = `${name}:blobs`; this.blobs.userData = { type: name, noSSAO: true };
+    this.blobs.renderOrder = 1;
+    scene.add(this.blobs);
   }
 
   /** The staged instance matrix of figure i (16 floats, the order setPose wrote). */
@@ -776,6 +800,25 @@ export class FigureLayer {
       for (let j = NEAR_CAP; j < near.length; j++) this._tier[near[j]] = 1;
     }
     if (!this._timeSet) (this._mat.userData.time as { value: number }).value = ((performance.now() - this._t0) / 1000) % 6283;
+    // contact blobs: flat discs at the feet of upright figures (not lying ones: their matrix is pitched)
+    {
+      const ba = this.blobs.instanceMatrix.array as Float32Array;
+      let b = 0;
+      for (let i = 0; i < k; i++) {
+        const m = this._sm, o = i * 16, ux = m[o + 4], uy = m[o + 5], uz = m[o + 6], sc = Math.hypot(m[o], m[o + 1], m[o + 2]);
+        if (uy < 0.9 * Math.hypot(ux, uy, uz)) continue;
+        const r = 0.17 * sc, y = m[o + 13] + 0.012;
+        // a disc lying flat: x axis and a z axis in the ground plane, scaled to the radius
+        const q = b * 16;
+        ba[q] = r; ba[q + 1] = 0; ba[q + 2] = 0; ba[q + 3] = 0;
+        ba[q + 4] = 0; ba[q + 5] = 0; ba[q + 6] = -r; ba[q + 7] = 0;
+        ba[q + 8] = 0; ba[q + 9] = r; ba[q + 10] = 0; ba[q + 11] = 0;
+        ba[q + 12] = m[o + 12]; ba[q + 13] = y; ba[q + 14] = m[o + 14]; ba[q + 15] = 1;
+        b++;
+      }
+      this.blobs.count = b; this.blobs.visible = b > 0;
+      this.blobs.instanceMatrix.clearUpdateRanges(); this.blobs.instanceMatrix.addUpdateRange(0, Math.max(1, b) * 16); this.blobs.instanceMatrix.needsUpdate = true;
+    }
     const lods: FigureLod[] = ['near', 'mid', 'far'];
     for (let t = 0; t < 3; t++) {
       const lod = lods[t], mesh = this.meshes[lod], at = this._tierAttrs[lod];
@@ -800,6 +843,7 @@ export class FigureLayer {
 
   dispose(): void {
     for (const lod of ['near', 'mid', 'far'] as const) { this._scene?.remove(this.meshes[lod]); this._geos[lod].dispose(); this.meshes[lod].dispose(); }
+    this._scene?.remove(this.blobs); this.blobs.geometry.dispose(); (this.blobs.material as THREE.Material).dispose(); this.blobs.dispose();
     this._scene = null;
     this._mat.dispose();
   }

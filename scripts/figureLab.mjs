@@ -7,6 +7,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 let chromium; try { ({ chromium } = require('playwright')); } catch { ({ chromium } = await import('/opt/node22/lib/node_modules/playwright/index.mjs')); }
 const out = process.argv[2] || '/tmp/claude-0/people/lab', tag = process.argv[3] || 'after', port = Number(process.argv[4] || 5971);
+const tier = process.argv[6] || 'medium';
 const sets = new Set((process.argv[5] || 'lineup,walk,work,heads,crowd,world,night,raid').split(','));
 mkdirSync(out, { recursive: true });
 const vite = spawn('node', ['node_modules/vite/bin/vite.js', '--config', 'scripts/vite.shots.config.ts', '--port', String(port), '--strictPort'], { stdio: ['ignore', 'pipe', 'inherit'] });
@@ -16,9 +17,9 @@ try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   page.setDefaultTimeout(900000);
   page.on('pageerror', e => console.error('pageerror:', e.message));
-  await page.goto(`http://localhost:${port}/?seed=7&lowrender=0.9&looktier=medium`);
+  await page.goto(`http://localhost:${port}/?seed=7&lowrender=0.9&looktier=${tier}`);
   await page.waitForFunction(() => window.__cb?.qa?.lowrender, null, { timeout: 600000 });
-  await page.evaluate(() => window.__cb.store.getState().setQuality('medium'));
+  await page.evaluate(t => window.__cb.store.getState().setQuality(t), tier);
   // no HUD (everything that is not the canvas or one of its ancestors), no ground cover in the lens, paused, noon
   await page.evaluate(() => {
     const cv = document.querySelector('canvas'); const keep = new Set(); for (let n = cv; n; n = n.parentElement) keep.add(n);
