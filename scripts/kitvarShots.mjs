@@ -130,6 +130,7 @@ try {
       for (const [i, tag] of ['dormer', 'cupola', 'shutters', 'turned'].entries()) {
         const b = shows[i]; if (!b) continue; const barn = b.kind === 'barn';
         await shot(`close-${tag}`, { hour: 12, x: b.x - 0.3, z: b.z + 0.2, r: barn ? 6.5 : 4.2, pitch: 0.12, yaw: 0.5 });
+        if (args.includes('--eave') && barn) { await shot('close-eave-a', { hour: 12, x: b.x + 1.0, z: b.z + 0.3, ty: 0.75, r: 2.2, pitch: 0.55, yaw: 1.0 }); await shot('close-eave-b', { hour: 12, x: b.x + 1.0, z: b.z + 0.3, ty: 0.75, r: 1.4, pitch: 0.2, yaw: 1.4 }); }
         if (args.includes('--close-above')) await shot(`close-${tag}-above`, { hour: 12, x: b.x, z: b.z, ty: 0.5, r: barn ? 7 : 4.6, pitch: 0.55, yaw: -0.7 });
       }
     }
