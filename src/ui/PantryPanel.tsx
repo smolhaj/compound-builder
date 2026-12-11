@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import type { GameState } from '../sim/state';
 import { dietEffects, eatingLine, FOOD, pantryRows, type FoodItemId, type PantryRow } from '../sim/pantry';
 import { needOf } from '../sim/needs';
+import { daysCapped } from '../sim/words';
 import { Hint } from './hud/common';
 
 const DIM = 'rgba(238,238,238,0.72)';
@@ -17,7 +18,7 @@ const h3 = { margin: '0 0 4px', fontSize: 12, textTransform: 'uppercase', letter
 function unitWord(id: FoodItemId, n: number): string {
   const it = FOOD[id], one = Math.abs(n - 1) < 0.05;
   const w = id === 'home_canned' ? 'case' : id === 'honey' || id === 'oil' ? 'jug' : it.prop === 'bucket' ? 'bucket' : it.prop === 'can10' ? (id === 'coffee' ? 'can' : '#10 can') : it.prop === 'sack' || it.prop === 'bag' ? (id === 'smoked_meat' ? 'bundle' : 'bag') : it.prop === 'pack' ? 'box' : 'case';
-  return one ? w : w + (w.endsWith('s') ? 'es' : 's');
+  return one ? w : w + (/[sx]$/.test(w) ? 'es' : 's');
 }
 const amount = (r: PantryRow) => `${r.units >= 10 ? Math.round(r.units) : r.units >= 1 ? r.units.toFixed(1).replace(/\.0$/, '') : r.units.toFixed(2)} ${unitWord(r.id, r.units)}`;
 const span = (d: number) => !isFinite(d) ? '—' : d >= 365 ? `${(d / 365).toFixed(d >= 3650 ? 0 : 1)} yr` : d >= 60 ? `${Math.round(d / 30)} mo` : `${Math.max(0, Math.round(d))} d`;
@@ -32,7 +33,7 @@ export function PantryPanel({ game }: { game: GameState }): ReactNode {
     <div style={h3}>Pantry</div>
     <div style={{ fontSize: 12, lineHeight: 1.35, margin: '0 0 4px' }}><span style={{ color: DIM }}>What we're eating:</span> {eatingLine(game)}</div>
     {rows.length === 0 && <div style={{ fontSize: 12, color: DIM }}>No food stored. Buy food in the shop (Food tab).</div>}
-    {rows.length > 0 && <div style={{ display: 'grid', gridTemplateColumns: '1fr auto auto auto', columnGap: 8, rowGap: 1, fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>
+    {rows.length > 0 && <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 72px 40px auto', columnGap: 8, rowGap: 1, fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>
       <span style={{ color: DIM }}>item</span><span style={{ color: DIM, textAlign: 'right' }}>have</span><span style={{ color: DIM, textAlign: 'right' }}>days</span><span style={{ color: DIM, textAlign: 'right' }}>keeps</span>
       {rows.map(r => <PantryLine key={r.id} r={r} />)}
     </div>}
@@ -48,7 +49,7 @@ function PantryLine({ r }: { r: PantryRow }) {
   return <>
     <span title={it.unit} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{it.name.split(',')[0]}</span>
     <span style={{ textAlign: 'right' }}>{amount(r)}</span>
-    <span style={{ textAlign: 'right', color: DIM }}>{it.kcal > 0 ? (r.days >= 1 ? Math.round(r.days) : '<1') : r.days < 1e5 ? Math.round(r.days) : '—'}</span>
-    <span style={{ textAlign: 'right', color: TONE[r.tone] }} title={r.left <= 0 ? 'Past its best-by date: still edible, worth less, a small risk of food poisoning' : undefined}>{r.left <= 0 ? `${span(-r.left)} over · ${Math.round(r.value * 100)}%` : span(r.left)}</span>
+    <span style={{ textAlign: 'right', color: DIM }}>{it.kcal > 0 ? daysCapped(r.days) : r.days < 1e5 ? daysCapped(r.days) : '—'}</span>
+    <span style={{ textAlign: 'right', color: TONE[r.tone], whiteSpace: 'nowrap' }} title={r.left <= 0 ? 'Past its best-by date: still edible, worth less, a small risk of food poisoning' : undefined}>{r.left <= 0 ? `${span(-r.left)} over · ${Math.round(r.value * 100)}%` : span(r.left)}</span>
   </>;
 }

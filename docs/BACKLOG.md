@@ -12,7 +12,6 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] Fieldstone wall texture reads as small pebbles on a cottage (TEX_WORLD fieldstone 0.14 in buildkit/materials.ts); try 0.25 and compare (seen in buildkit looks frames)
 - [S] Wall finishes stop at the shell: chimney, porch posts and trim keep the original materials, and housing styles (stone house, lodge, container house) cannot take a finish (sim/finishes.ts FINISHABLE)
 - [S] Night aerial at about 2 AM (day 90) is a uniform deep blue: the compound reads only as dark shapes, no lit windows or lamps visible from above
-- [S] Console warning on the first frame of every new game: WebGL INVALID_VALUE texSubImage2D no pixels (a texture uploaded before it is drawn; harmless on screen; found in the 2026-12-07 bot run and still present)
 - [M] Wildfire cabin roofs read snow-white at night (gfx; bloom from the fire line behind the cabin is the best guess, unconfirmed)
 - [M] Ruin stubs still near-black and small from above (RaidDamageRenderer; disaster frames)
 - [M] Smoke plumes keep round bokeh-like outlines near the lens (FireFx, Atmosphere)
@@ -74,9 +73,23 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] Cabin village showcase (frame 05): a meeting hall staked beside the starter camp has the camp's lumber stack, crate and pole against its porch; the camp props are not cleared or avoided when a building is placed next to them
 - [S] Cabin village / any building at night (frames 14, 16): cabins with furnished bunks show no lit windows and no interior light when nobody is inside, so a village reads as black boxes at night; consider a faint lamp-lit window on furnished, occupied-by-schedule homes
 - [S] Showcase eye frames: the QA figure (qaFigure) is a legless capsule; a person for scale in eye-level frames would read better with the walking figure kit
+- [S] Collision sweep (claude/collide-1): willow and sage clumps on the creek bank hang their crowns over the water and through the creek fence bars (ozarks3 creek eye frame); trim the crown radius or keep willows 0.6 u off a fence line (`_plantShrubs` in HomesteadWorld)
+- [S] Collision sweep: crowded herds overlap each other's bodies in the camp (a cow through a cow in pnw7 camp frame); `spreadGoals` only separates goals, not walking animals; add a body-to-body push in LivestockRenderer
+- [S] Collision sweep: the QA eye camera (`openSpotNear`) can park inside a willow clump (pnw7 creek frame, a green quad fills the lens); the walk camera has the same risk, check `treeClearance` for shrubs too
+- [S] Collision sweep: `collideShots.mjs` winter look sets season and snow mode but not the weather outputs, so frames show bare trees on green ground; copy the TARGET table from regionSweep.mjs
+- [M] Collision sweep: the audit harness has no livestock or wildlife (no stock), so animals against camp props, props and fences are checked by frames only; build a stocked harness world and add the animal checks to `collideAudit.ts`
+- [S] Collision sweep: trails drawn as a faint desire line are allowed up to the sim's 0.85 grade with no stair; a visible desire line on a 40 degree face may want a switchback or a hidden state (`pathsTooSteep` in collideAudit.ts)
+
+- [S] Collision sweep: roadBed.test.ts fails only under AUDIT_FULL on appalachia#0 seed 11 (county road grade 0.38 at z -39.8, limit 0.27; outside the parcel, not touched by the collide-1 change); regrade the county road approach there
 
 ## UI and UX
 - [M] Furnishing sets are packed automatically; there is no click-to-place furniture editor, and no sets for outbuildings (workshop bench, barn stalls) yet (sim/furnishSets.ts, buildkit/furnishDress.ts)
+- [S] Blueprint overlay labels overlap each other and the What to Do Now card at 1280x800 on the fortified showcase (Gate, Tower 7, Orchard, Tower 4); the label now reads 12 px, so the layout step needs to avoid the HUD rects and stack harder (HUD sweep 2, frame 85)
+- [S] Shop icon art prints 8 px words (MIX, BOLTS) inside the SVG; draw a mark instead of text (HUD sweep 2, frames 79 to 81)
+- [S] The raid card at the gate is 670 px tall at 1280x800 and its bottom edge touches the bottom bar's group labels; fold the 'If you hide' box behind a click or cap the card height (HUD sweep 2, frame 99)
+- [S] The Founded legacy card header reads 'Day 0 after the collapse' when raised on a sweep state at day 871; check that the header counts from the right clock (HUD sweep 2, frame 92; may be an artifact of a hand-set ending)
+- [S] The Shop can be opened from the top bar while a decision card is up; the card stays on top by design (hud.test 'modal layering') so the Shop looks blocked and appears only after the answer: grey the Shop button with a 'Answer the card first' title, or close the Shop when a decision arrives (seen in the HUD sweep 2, 1280x800)
+- [S] Decision cards (GateCard and the felt cards) open dead center over the scene even while a Build or Supplies drawer is open (seen in the HUD sweep, 1280x800): dock the card beside the open drawer or hold it until the drawer closes; left alone for now because a decision must not be missed (clock paused behind it)
 - [M] Charter step 3 at 1280x800 and 1512x860: 'How it plays' (Surprise, Scenario, Free build) sits under the fold behind the 'Scroll for more' fade; the money box fills the screen. Collapse the money sources or move the mode choice up
 - [S] Top bar jumps in width as chips change (for example 'No water yet' to 'Source OK', alarms adding an x and a warning icon), so the whole bar re-centers and the speed buttons move under the pointer
 - [S] Projects drawer opens scrolled down to the selected project, so the pace summary and the first rows sit under the header; open at the top unless the player clicked a project
