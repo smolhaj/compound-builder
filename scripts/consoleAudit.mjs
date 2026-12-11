@@ -63,7 +63,7 @@ async function runRegion(region) {
   });
   await step('newgame', async () => {
     // the real charter flow on a drawing page (no ?lowrender): the first frames of a new game
-    const p2 = await page.context().newPage(); p2.setDefaultTimeout(900000);
+    const p2 = await browser.newPage({ viewport: { width: W, height: H } }); p2.setDefaultTimeout(900000);
     p2.on('pageerror', e => log('pageerror', e.message, ''));
     p2.on('console', m => { const t = m.type(); if (t === 'error' || t === 'warning') log(t, m.text(), ''); });
     await p2.addInitScript(() => { window.__stacks = []; for (const k of ['warn', 'error']) { const real = console[k].bind(console); console[k] = (...a) => { try { window.__stacks.push(String(a[0]).slice(0, 200) + ' @@ ' + (new Error().stack ?? '').split('\n').slice(2, 9).map(x => x.trim()).join(' <- ')); } catch { /* */ } real(...a); }; } });
