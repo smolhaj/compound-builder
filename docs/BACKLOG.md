@@ -137,4 +137,3 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] Harness: `qa.renderFull` does not draw LivestockRenderer bodies (only their contact shadows); use `qa.renderNow` for animal frames (scripts/night-ranch.mjs and clipShots.mjs use renderFull).
 
 - [M] Lot variety (2026-12-10): new lot kinds with gullies (a dry draw cut across a bench) and farm ponds with banks need new height functions in sim/lots.ts and a listing/manual entry each; this pass added wall strips, talus and outcrops only
-- [S] Path stair flights on steep creek banks (gorge and canyon aerials, 2026-12-11): the grey wedge and plank shapes beside the creek are bare stone stair flights on the walk route with no cheek walls or lead-in, so they read as floating ramps; seat them (cheek walls, bare-earth lead-in at both ends) or hide them from the aerial LOD (game/paths)
