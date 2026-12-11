@@ -150,7 +150,8 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 
 - [S] Snow fields keep rows of dark oval dots at eye level (not the litter, stones or normal map: all three ruled out; likely a terrain albedo detail, see snow-day-eye frames); and the heat-wave ground mirage is too faint to see at eye level (weatherVisShots heat)
 
-- [S] Family plan: no rally-point marker on the map yet; draw a small sign at the near rally point (gate, porch or mailbox) in HomesteadWorld, person-scale, from `commsPlan.near` (sim/commsPlan.ts)
+- [S] Family plan rally post: reads dim at night (the orange board is lit only by moon and ambient, from above it is a tiny dark dot); a faint emissive on the board or a reflective strip would make it find-able (game/lived/propGeometry.ts rally; seen in rally-*-night frames)
+- [S] Family plan card: with no weekender the 'if it hit now' distance is a fixed 12 miles; use the nearest neighbor or the town distance (ui/CommsPlanCard.tsx)
 - [S] Family plan: kids at school and workers on weekdays are only modeled as away in the weekender; a plain homestead's day-job workers (`task` 'job') are not on the roster or recalled (sim/commsPlan.ts awayRoster)
 - [S] Family plan: no practice drill (prepper advice is to rehearse yearly); an owner call whether a yearly drill should shave gather time (docs/comms/family_plan.md)
 

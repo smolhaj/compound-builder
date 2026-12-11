@@ -35,7 +35,7 @@ export function CommsPlanCard() {
         <Row label="Meet near" value={<span style={{ display: 'flex', gap: 3 }}>{NEARS.map(n => <button key={n} style={btn(plan.near === n)} title={`Everyone heads for ${NEAR_NAME[n]}; a note is left there`} onClick={() => act(d => setNear(d, n))}>{NEAR_LABEL[n].replace('The ', '')}</button>)}</span>} />
         <div style={{ color: DIM, fontSize: 12, margin: '2px 0' }}>Meet far (if the place is not safe)</div>
         <div style={{ display: 'flex', gap: 3, flexWrap: 'wrap', marginBottom: 3 }}>
-          {FARS.map(f => <button key={f} style={btn(plan.far === f)} disabled={f !== 'none' && !farOk(game, f)} title={f === 'none' ? 'No far place agreed' : farOk(game, f) ? farName(game, f) : 'Not available right now'} onClick={() => act(d => setFar(d, f))}>{FAR_LABEL[f]}</button>)}
+          {FARS.map(f => <button key={f} style={{ ...btn(plan.far === f), opacity: f !== 'none' && !farOk(game, f) ? 0.45 : 1 }} disabled={f !== 'none' && !farOk(game, f)} title={f === 'none' ? 'No far place agreed' : farOk(game, f) ? farName(game, f) : 'Not available right now'} onClick={() => act(d => setFar(d, f))}>{FAR_LABEL[f]}</button>)}
         </div>
         <div style={{ color: DIM, fontSize: 12, margin: '2px 0' }}>Reach each other, in order</div>
         {plan.order.map((m, i) => {
@@ -43,8 +43,8 @@ export function CommsPlanCard() {
           return <div key={m} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '1px 0' }} title={st.why}>
             <span style={{ color: DIM, width: 84, flex: 'none' }}>{SLOT_NAME[i]}</span>
             <span style={{ flex: 1 }}>{MODE_NAME[m]} <span style={{ color: st.ok ? TONE.good : TONE.warn, fontSize: 12 }}>{st.ok ? 'works now' : st.why}</span></span>
-            <button style={{ ...btn(), padding: '0 6px' }} disabled={i === 0} aria-label={`Move ${MODE_NAME[m]} up`} onClick={() => act(d => moveSlot(d, i, -1))}>▲</button>
-            <button style={{ ...btn(), padding: '0 6px' }} disabled={i === plan.order.length - 1} aria-label={`Move ${MODE_NAME[m]} down`} onClick={() => act(d => moveSlot(d, i, 1))}>▼</button>
+            <button style={{ ...btn(), padding: '0 6px', opacity: i === 0 ? 0.4 : 1 }} disabled={i === 0} aria-label={`Move ${MODE_NAME[m]} up`} onClick={() => act(d => moveSlot(d, i, -1))}>▲</button>
+            <button style={{ ...btn(), padding: '0 6px', opacity: i === plan.order.length - 1 ? 0.4 : 1 }} disabled={i === plan.order.length - 1} aria-label={`Move ${MODE_NAME[m]} down`} onClick={() => act(d => moveSlot(d, i, 1))}>▼</button>
           </div>;
         })}
         <label style={{ display: 'flex', gap: 6, alignItems: 'center', margin: '4px 0', cursor: 'pointer' }} title={`A relative out of the area that everyone calls. Calls get through on a jammed line (phone track ${COMMS.PHONE_CELL_CONTACT} instead of ${COMMS.PHONE_CELL}), and they relay word of the roads.`}>
