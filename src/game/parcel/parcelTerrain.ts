@@ -31,6 +31,9 @@ import { lotField, treeLineM, type LotField, type LotSpec } from '../../sim/lots
 import type { RoadBed } from '../../sim/roadBed';
 import { MOAT, closestOnPolyline, moatHeight, type MoatChannel } from '../perimeter/moatChannel';
 
+/** Rise over run from which lot ground is a rock face (the same figure as game/terrain/cliffFaces). */
+export const CLIFF_CUT_SLOPE = 1.1;
+
 /** Parcel side in world units (40 acres ≈ 402 m). */
 export const PARCEL_SIZE = 67;
 
@@ -309,6 +312,9 @@ export class ParcelTerrain {
     }
   }
 
+
+  /** Is (x, z) on a rock face of the lot (rise over run past CLIFF_CUT_SLOPE)? A moat is not dug there. */
+  cliffAt(x: number, z: number): boolean { return !!this.lot && this.lotSlope(x, z) >= CLIFF_CUT_SLOPE; }
 
   /** Slope (rise over run) of the lot's relief at (x, z). */
   lotSlope(x: number, z: number): number {

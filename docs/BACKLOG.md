@@ -11,7 +11,6 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] QA: Vite for screenshot runs ignores file changes (`vite.shots.config.ts` watch off), so a second run after an edit needs a fresh server; `renderFull` rebuilt buildings at stage 0 on every tier switch before this change (fixed in setQuality)
 - [S] Housing styles (stone house, lodge, container house) still cannot take a wall finish (sim/finishes.ts FINISHABLE); chimney, porch posts and trim now follow a chosen finish (kit variants)
 - [S] Night aerial at about 2 AM (day 90) is a uniform deep blue: the compound reads only as dark shapes, no lit windows or lamps visible from above
-- [S] Console warning on the first frame of every new game: WebGL INVALID_VALUE texSubImage2D no pixels (a texture uploaded before it is drawn; harmless on screen; found in the 2026-12-07 bot run and still present)
 - [M] Wildfire cabin roofs read snow-white at night (gfx; bloom from the fire line behind the cabin is the best guess, unconfirmed)
 - [M] Ruin stubs still near-black and small from above (RaidDamageRenderer; disaster frames)
 - [M] Smoke plumes keep round bokeh-like outlines near the lens (FireFx, Atmosphere)
@@ -33,7 +32,7 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] Fortress showcase: Blueprint labels cover most of the compound in the aerial frame (nine labels on a 150 ft ring); a compact mode (names only until hover) would keep the plan readable
 - [S] Fortress showcase: the moat placed across the access road reads as a river at aerial distance (dark water band with a covered bridge); a moat that wraps the wall for a stretch would read as a defense
 - [M] Fortress showcase: the staged night-raid cutscene on a far-from-the-road compound stays in the 'At the gate' scene for 100+ seconds of playback with the director camera deep in forest at the property gate (no wall or compound in frame); frame the establishing shot on the compound wall when the gate is more than ~20 units from the camp (director.ts), see scripts/showcase/fortress.mjs raidFrames
-- [M] Fortress showcase: a closed moat ring on the hillside lot is dug straight through the rock cut north-west of the compound (the cliff band is carved open and the water disappears behind the rock in 02-top-day); the moat planner should route round or end at a cut face, or the cut should be skipped (waterClips does not check cliff cuts)
+- [S] Fortress showcase: the moat ring is now drawn in wet pieces either side of the rock cut (2026-12-10, terrain-1) and `waterClips` reports the run that crosses it; the showcase line itself should still route round the cut (scripts/shotSets.mjs moatBridge) so the audit is clean
 - [S] Fortress showcase: the moat ring clears the corner towers (4.7 units off the wall) so it sits 7 units out all round; towers could stand inside the line, or the moat could pull in where no tower is
 - [M] Fortress showcase raid frame: a staged night raid on the loaded fortress page logged THREE.BufferGeometryUtils.mergeGeometries failed 'index attribute exists among all geometries, or in none' five times at load (a mixed indexed and non-indexed geometry in one merge); find which builder emits it
 - [S] Room kits, second pass (2026-12-10): a cottage or a guest house still takes one kit or none (stone house, guest house none); give the small homes their own kit plans (a kitchenette built into the plan) instead of packing round the base furniture (buildkit/furnishDress.ts `COMPACT_ITEMS`, seen in the kit-by-home counts)
@@ -41,7 +40,7 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] Lots QA: the eye frames of ridge, island and some hillside lots land with the crest or a grass hump in the lens and the person out of view (scripts/sitingShots.mjs eyeAt; seen in the 2026-12-08 28-scene sweep); pick the eye spot by line of sight to the person, as the crossing frame now does
 - [S] Lots QA: the siting aerials crop out the landform for mesa, saddle and ridge (the camera hugs the compound); use scripts/lotShots.mjs wide frames for landform checks, or add a wide frame to sitingShots
 - [S] Lots: bench, gorge and canyon crossings are sometimes a culvert or low-water ford, so the crossing eye frame shows a plain road and no deck (sitingShots lookCrossing); pick scenes whose plan has a bridge
-- [M] Lots: a sheer rock face is limited by the height field's cell size (about 2 units of fall per half unit is the cap in lotsMore/lotsScarp tests), so plateau and scarp walls read as steep cuts, not vertical cliffs; a true sheer face needs a wall mesh strip (like the canyon walls) laid along the face line
+- [S] Lots: faces now have a wall strip (game/terrain/CliffWalls, 2026-12-10); the terrain mesh under it is still a ramp, so a camera INSIDE the rock (walk camera at a face foot) sees the ramp from behind the wall; keep the walk camera out of cliff ground
 - [S] Mountain West crop fields (wheat/hay blocks and pivot circles) still read pale gray-cream from the air in July; tune the crop palette in cropCalendar.ts (the ground tint itself is fixed)
 - [S] Eye-level road frames have no person in view (the family stays at camp, 25+ units from the county road); add a QA hook to stand a figure on the shoulder
 - [S] Lots QA: in dense forest (forest clearing in Appalachia, a ford crossing) no road point has a clear line to the crossing, so the crossing eye frame still has a trunk in the lens; hide trees within a few units of the camera in the QA pose, or raise the eye
@@ -69,6 +68,11 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - Path stairs on a worn or laid trail still read as a bare stone flight on open grass (no cheek walls, no handrail, no worn ribbon leading to it); a short lead-in of bare earth at both ends would seat it (seen 2026-12-10 while fixing the stray slab flights; small).
 
 - Night: a few near-camera broadleaf crowns still show pale snow-like patches on summer nights even after the forest nightDim 0.62 (frame 23 left edge, ranch showcase); needs a look at which light (moon directional vs sky fill vs bloom clamp) drives them. Fire pit ground pool now reads small and dim, a touch lavender in its core; tune the pool texture color against the night grade. (night-2, about half a day)
+- [S] Cabin village showcase (scripts/showcase/cabinVillage.mjs, frame 01b): the split-rail yard gate on the county drive reads from outside as a dark navy slab beside the road, not a gate; check the gate leaf material and a gate-on-a-drive close-up
+- [S] Cabin village showcase (frame 05): a meeting hall staked beside the starter camp has the camp's lumber stack, crate and pole against its porch; the camp props are not cleared or avoided when a building is placed next to them
+- [S] Cabin village / any building at night (frames 14, 16): cabins with furnished bunks show no lit windows and no interior light when nobody is inside, so a village reads as black boxes at night; consider a faint lamp-lit window on furnished, occupied-by-schedule homes
+- [S] Cabin village showcase (frame 05): a flat grey gravel patch at the left edge beside the meeting hall reads as a floating plane (the end of the county drive spur); check its drape and where the drive stops
+- [S] Showcase eye frames: the QA figure (qaFigure) is a legless capsule; a person for scale in eye-level frames would read better with the walking figure kit
 - [S] Collision sweep (claude/collide-1): willow and sage clumps on the creek bank hang their crowns over the water and through the creek fence bars (ozarks3 creek eye frame); trim the crown radius or keep willows 0.6 u off a fence line (`_plantShrubs` in HomesteadWorld)
 - [S] Collision sweep: crowded herds overlap each other's bodies in the camp (a cow through a cow in pnw7 camp frame); `spreadGoals` only separates goals, not walking animals; add a body-to-body push in LivestockRenderer
 - [S] Collision sweep: the QA eye camera (`openSpotNear`) can park inside a willow clump (pnw7 creek frame, a green quad fills the lens); the walk camera has the same risk, check `treeClearance` for shrubs too
@@ -78,8 +82,21 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 
 - [S] Collision sweep: roadBed.test.ts fails only under AUDIT_FULL on appalachia#0 seed 11 (county road grade 0.38 at z -39.8, limit 0.27; outside the parcel, not touched by the collide-1 change); regrade the county road approach there
 
+- [M] Suburban lot showcase (scripts/showcase/suburbanLot.mjs): no street, curb, sidewalk, mailbox or lot-line props exist, so a flat lot reads as a big rural lawn with a county gravel drive; a suburban lot kit (street edge, sidewalk, driveway apron, mailbox) would make this showcase read as suburban
+- [S] Showcases place the first building beside the starter camp (tents, lumber, crates) because placement searches from the camp; a way to clear or relocate the camp when the first real home is finished would clean every compound frame
+- [S] Lake water in the coastal showcase (frames 01, 03) renders as a pale grey-white sheet with blotchy cloud reflections that reads like ice in summer; check the water material at the medium look tier
+- [S] Tunnel showcase (tunnelBunker.mjs): the PNW hillside lot is dense conifer forest, so ground-level and low-angle frames of the lodge and the high portal end up inside foliage; clearing the woods in the compound footprint (or a canopy-aware tour camera) would fix it
+- [M] Coastal showcase (scripts/showcase/coastalCompound.mjs, frames 03 to 06): the marina and the 2-slip dock stake on the beach with their piers lying on the grass a few units short of the water, and no boat shows in the slips (stock jon_boat 2, skiff 3 set); the second dock found no spot at all. The waterside placement search accepts a pier whose wet end is not over water; check PlacementTool waterside rules and boatsAtDock drawing
+- [S] Coastal showcase: lake_cove has no sea, only a lake; a real coastal lot (tidal flat, surf, a sea-wall profile) does not exist, so the concrete wall stands in for a sea wall
+- [S] Round white-disc smoke puffs at night (cabin hall frame 14b, coastal and suburban chimneys) read as discs, not smoke; the night glow outline on the hall's edges is the shared issue another agent is fixing
 ## UI and UX
 - [M] Furnishing sets are packed automatically; there is no click-to-place furniture editor, and no sets for outbuildings (workshop bench, barn stalls) yet (sim/furnishSets.ts, buildkit/furnishDress.ts)
+- [S] Blueprint overlay labels overlap each other and the What to Do Now card at 1280x800 on the fortified showcase (Gate, Tower 7, Orchard, Tower 4); the label now reads 12 px, so the layout step needs to avoid the HUD rects and stack harder (HUD sweep 2, frame 85)
+- [S] Shop icon art prints 8 px words (MIX, BOLTS) inside the SVG; draw a mark instead of text (HUD sweep 2, frames 79 to 81)
+- [S] The raid card at the gate is 670 px tall at 1280x800 and its bottom edge touches the bottom bar's group labels; fold the 'If you hide' box behind a click or cap the card height (HUD sweep 2, frame 99)
+- [S] The Founded legacy card header reads 'Day 0 after the collapse' when raised on a sweep state at day 871; check that the header counts from the right clock (HUD sweep 2, frame 92; may be an artifact of a hand-set ending)
+- [S] The Shop can be opened from the top bar while a decision card is up; the card stays on top by design (hud.test 'modal layering') so the Shop looks blocked and appears only after the answer: grey the Shop button with a 'Answer the card first' title, or close the Shop when a decision arrives (seen in the HUD sweep 2, 1280x800)
+- [S] Decision cards (GateCard and the felt cards) open dead center over the scene even while a Build or Supplies drawer is open (seen in the HUD sweep, 1280x800): dock the card beside the open drawer or hold it until the drawer closes; left alone for now because a decision must not be missed (clock paused behind it)
 - [M] Charter step 3 at 1280x800 and 1512x860: 'How it plays' (Surprise, Scenario, Free build) sits under the fold behind the 'Scroll for more' fade; the money box fills the screen. Collapse the money sources or move the mode choice up
 - [S] Top bar jumps in width as chips change (for example 'No water yet' to 'Source OK', alarms adding an x and a warning icon), so the whole bar re-centers and the speed buttons move under the pointer
 - [S] Projects drawer opens scrolled down to the selected project, so the pace summary and the first rows sit under the header; open at the top unless the player clicked a project
@@ -118,6 +135,20 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [L] Repo is about 1 GB on GitHub because history keeps old QA frames; a history rewrite (git filter-repo) after open PRs merge, run by the owner
 - [S] About 600 stale claude/* branches; owner deletes (list in the owner's hands)
 
+## Prepper research gaps (owner questions, from docs/research/prepper_tenets_gap.md, 2026-12-11)
+- [M] Toilet and trash plan when septic or water is out (two-bucket or latrine fallback, trash, flies, handwashing): sanitation.ts only models privy-near-well; owner to decide if wanted
+- [S] Family comms and check-in plan for absent people (out-of-area contact, rally spot, handheld fallback): radio.ts brings news in but nothing sets how the family reaches its own; owner to decide
+- [M] Voluntary "dry run" (cut power or water for a day, then an after-action list): prepper sources most agree on practice drills, game only has lesson cards after a failure; owner to decide
+- [M] Readiness that counts skills, not just goods: quick-buy kits can read as ready with nobody able to use a ham rig or medical kit (shopQuickBuy.ts, operational.ts); owner to decide
+- [M] Carrying capacity and conditioning: a 40 lb bug-out bag ignores age and health, and there is no long-run fitness (daily.ts fitness() is per-duty only); owner to decide
+- [S] Weather: no window frost or fogged glass yet (frost exists on ground and trim only); a frost mask on lit window glass would finish winter nights (buildkit window material, Atmosphere frost)
+- [S] Weather: heat shimmer is a ground mirage only (no refraction pass); a screen-space ripple at High tier would sell it from the air
+- [S] Weather QA: the eye 'person' in weatherVisShots is a blue capsule (qaFigure); a real figure would show scale in rain gear
+
+- [S] Night: cream trim still reads as a bright outline against dark walls in moonlight (buildkit/materials.ts 'trim'); give the trim a night dim like VEG_NIGHT in the wear shader
+
+- [S] Snow fields keep rows of dark oval dots at eye level (not the litter, stones or normal map: all three ruled out; likely a terrain albedo detail, see snow-day-eye frames); and the heat-wave ground mirage is too faint to see at eye level (weatherVisShots heat)
+
 ## Done
 - Laptop-safe defaults, town watch, saves robustness, cutscene dialogue pass, onboarding, Field Guide plain language, interiors, UI polish at laptop sizes, memory diet, disaster visuals 3 and 4, plateau and valley lots
 - [S] Raid cutscene, day lead-in shot 3 ("The assault") faces a distant mountain with a tiny raider at the far left and no compound in view; keep the wall or gate in frame for every lead-in cut (found 2026-12-10 in rcam retake).
@@ -138,3 +169,4 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [M] Kit variants: no gambrel, hip or saltbox roofs and no lean-to outbuildings (shell.ts builds two symmetric slabs; lean-tos would leave the footprint); the placement ghost shows the default look, not the building's own variant
 - [S] Night: cream `trim` (0xe9e2cf) on houses reads as bright white outlines (window frames, rakes, corner boards) against dark walls in moonlight (kitvar row-night frame, mountain_west); the colored trims (trim_green, trim_dark) do not. Check the moon value and bloom on the `trim` material, or tone the cream down at night (buildkit/materials.ts, atmosphere/weathering.ts).
 - [S] Lived yard props look stray at close range: a blue slab with a brown board against the left wall of the farmhouse (kitvar close-dormer-above) and a loose grey block in the front-right yard on a slope (close-turned). Both are livedPlan props (game/lived/livedPlan.ts, propGeometry.ts), not kit parts; identify the kinds (lumber/woodstack with tarp, eggcrate, doormat?) and seat them on the slope.
+- [M] Lot variety (2026-12-10): new lot kinds with gullies (a dry draw cut across a bench) and farm ponds with banks need new height functions in sim/lots.ts and a listing/manual entry each; this pass added wall strips, talus and outcrops only

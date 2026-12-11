@@ -112,6 +112,9 @@ import { carSlot } from './perimeter/guardCarSlots';
 import { PERIMETER, hasSkirt, runGrowth, runProgress, underground, wallLength, type PerimeterRun } from '../sim/perimeter';
 import { closestOnLine, earthworkReach, type Earthwork } from './parcel/parcelTerrain';
 import { planMoatChannel, type MoatChannel } from './perimeter/moatChannel';
+import { moatDryRanges, polyLength, splitMoat } from './terrain/moatCuts';
+import { cliffFaces } from './terrain/cliffFaces';
+import { CliffWalls } from './terrain/CliffWalls';
 import { exposure, Sight, type Observer, type SightWorld } from './sightlines/visibility';
 import { hitsColliders, M, type Collider } from './buildkit/interior';
 import type { BuildingView } from '../store/worldStore';
@@ -312,6 +315,8 @@ export class HomesteadWorld {
   readonly sage: ShrubField;
   readonly willow: ShrubField;
   readonly rocks: RockField;
+  /** Rock wall strips along the faces of a lot (game/terrain/CliffWalls). */
+  readonly cliffs: CliffWalls;
   /** Near-camera grass, flowers, ferns, litter and stones (engine/world/ground). `?nocover` turns it off (QA before/after). */
   readonly cover: GroundCover;
   readonly farTrees: FarTreeRenderer;
@@ -442,6 +447,7 @@ export class HomesteadWorld {
     this.forest = new ForestRenderer(ws.scene);
     this.sage = new ShrubField(ws.scene, this.regionWorld.scrub === 'desert' ? 'desert_scrub' : 'sagebrush', this.regionWorld.sagePalette ?? SAGE, 1, !!this.regionWorld.understoryDecid);
     this.rocks = new RockField(ws.scene);
+    this.cliffs = new CliffWalls(ws.scene);
     this.cover = new GroundCover(ws.scene);
     if (typeof location !== 'undefined' && /[?&]nocover\b/.test(location.search)) this.cover.setAmount(0);
     this.willow = new ShrubField(ws.scene, 'willow', WILLOW, 1, true);
@@ -1197,8 +1203,46 @@ export class HomesteadWorld {
     });
     this.sage.build(sage, q);
     this.willow.build(willow, q);
+    if (this.parcel.lot) this._lotFeatures(rocks, q, blocked, rw.rocks.color);
     this.rocks.build(rocks, rw.rocks.color, q);
     this._lowObstacles = [...rocks.map(r => ({ x: r.x, z: r.z, r: 0.7 * r.s, h: 0.12 })), ...sage.map(r => ({ x: r.x, z: r.z, r: 0.6 * r.s, h: 0.2 * r.s + 0.06 })), ...willow.map(r => ({ x: r.x, z: r.z, r: 0.6 * r.s, h: 0.5 }))];
+  }
+
+  private _faces: ReturnType<typeof cliffFaces> | null = null;
+  /**
+   * What a lot adds to its ground (docs/terrain/cliff_walls.md): a rock wall strip along each face (the mesh cell would smear it into a ramp), talus
+   * boulders at the foot of a face, and a few stacked-slab outcrops on its bare ground. Seeded by the parcel, merged / instanced.
+   */
+  private _lotFeatures(rocks: RockSpec[], q: Quality, blocked: (x: number, z: number) => boolean, rockColor: number): void {
+    const lot = this.parcel.lot!, h = this.home, pad = 4;
+    const rect = { x0: h.x0 - pad, z0: h.z0 - pad, x1: h.x1 + pad, z1: h.z1 + pad };
+    this._faces ??= cliffFaces(lot.h, (x, z) => this.parcel.natural(x, z).h, rect, {}, lot.rock);
+    const faces = this._faces;
+    this.cliffs.build(faces, rockColor, q);
+    const rnd = mulberry32(this.parcel.seed * 9173 + 41), keep = q === 'low' ? 0.4 : q === 'medium' ? 0.75 : 1;
+    // talus: loose boulders along the foot of each face, a few steps out
+    for (let i = 0; i < faces.length; i += 3) {
+      const f = faces[i];
+      if (rnd() > 0.55 * keep) continue;
+      const t = rnd(), x0 = f.ax + (f.bx - f.ax) * t, z0 = f.az + (f.bz - f.az) * t, off = 0.35 + 1.1 * rnd() * rnd();
+      const px = x0 + f.nx * off, pz = z0 + f.nz * off;
+      if (blocked(px, pz) || this.parcel.isCreek(px, pz) || this.parcel.cliffAt(px, pz)) continue;
+      rocks.push({ x: px, y: this.groundAt(px, pz), z: pz, s: 0.1 + 0.2 * rnd() * rnd(), flat: rnd() < 0.3 ? 1 : 0, rot: rnd() * 6.28, tone: rnd() });
+    }
+    // outcrops: a stack of two or three bedded slabs where the ground is bare rock but not a face
+    let made = 0;
+    for (let tries = 0; tries < 160 && made < Math.round(7 * keep); tries++) {
+      const x = h.x0 + (h.x1 - h.x0) * rnd(), z = h.z0 + (h.z1 - h.z0) * rnd();
+      if (lot.rock(x, z) < 0.3 || this.parcel.lotSlope(x, z) > 0.7 || blocked(x, z) || this.parcel.isCreek(x, z)) continue;
+      made++;
+      const base = 0.22 + 0.3 * rnd(), n = 2 + Math.floor(rnd() * 3), rot = rnd() * 6.28;
+      for (let k = 0; k < n; k++) {
+        const a = rot + k * 2.1, r = k === 0 ? 0 : base * (0.5 + 0.5 * rnd());
+        const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r, s = base * (k === 0 ? 1 : 0.55 + 0.3 * rnd());
+        if (blocked(px, pz)) continue;
+        rocks.push({ x: px, y: this.groundAt(px, pz) + (k === 2 ? 0.12 * base : 0), z: pz, s, flat: k === 0 || rnd() < 0.5 ? 1 : 0, rot: rnd() * 6.28, tone: 0.2 + 0.6 * rnd() });
+      }
+    }
   }
 
   /** Rocks and shrubs (crown radius): an eye-level camera must not stand inside one. */
@@ -1404,12 +1448,35 @@ export class HomesteadWorld {
   }
 
   private _channels = new Map<string, { key: string; ch: MoatChannel }>();
+  private _moatCuts = new Map<string, { key: string; pieces: PerimeterRun[] }>();
+  /** The runs as drawn: a moat that crosses a rock face is cut into the wet pieces either side of it (ids `<id>~<n>`; the other kinds pass through). */
+  private _wetMoats(runs: readonly PerimeterRun[]): readonly PerimeterRun[] {
+    if (!this.parcel.lot || !runs.some(r => r.kind === 'moat')) return runs;
+    const out: PerimeterRun[] = [];
+    for (const r of runs) {
+      if (r.kind !== 'moat' || r.pts.length < 2) { out.push(r); continue; }
+      const key = JSON.stringify(r.pts) + JSON.stringify(r.gates), hit = this._moatCuts.get(r.id);
+      let pieces = hit?.key === key ? hit.pieces : null;
+      if (!pieces) {
+        const dry = moatDryRanges(r.pts, (x, z) => this.parcel.cliffAt(x, z));
+        pieces = dry.length === 0 ? [r] : splitMoat(r.pts, dry).map((pc, k) => ({
+          ...r, id: `${r.id}~${k}`, pts: pc.pts.map(p => [p[0], p[1]] as [number, number]),
+          gates: r.gates.filter(g => g.at >= pc.from && g.at <= pc.from + polyLength(pc.pts)).map(g => ({ ...g, at: g.at - pc.from })),
+        }));
+        this._moatCuts.set(r.id, { key, pieces });
+      }
+      out.push(...pieces);
+    }
+    return out;
+  }
   /** Fences, hedges and walls drawn as built (hedges by growth); berms and ditches shape the terrain. */
   private _perimArgs: { runs: readonly PerimeterRun[]; t: number; opts: Parameters<HomesteadWorld['syncPerimeter']>[2] } | null = null;
-  syncPerimeter(runs: readonly PerimeterRun[], t: number, opts: { lit?: boolean; sensors?: boolean; /** The gate kit on the drive (sim/gateSecurity.ts). */ gateKit?: { sally: boolean; intercom: boolean; motor: boolean; signs?: boolean }; /** Each moat's water (sim/waterWorks `moatStates`). */ moats?: Record<string, { level: number; frozen: boolean }> } = {}): void {
-    this._runs = runs;
-    this._perimArgs = { runs, t, opts };
-    this.corridors.sync(runs);
+  syncPerimeter(runsIn: readonly PerimeterRun[], t: number, opts: { lit?: boolean; sensors?: boolean; /** The gate kit on the drive (sim/gateSecurity.ts). */ gateKit?: { sally: boolean; intercom: boolean; motor: boolean; signs?: boolean }; /** Each moat's water (sim/waterWorks `moatStates`). */ moats?: Record<string, { level: number; frozen: boolean }> } = {}): void {
+    this._runs = runsIn;
+    this._perimArgs = { runs: runsIn, t, opts };
+    this.corridors.sync(runsIn);
+    // a moat is dug in earth, not through a rock face: the water is drawn in the wet pieces between the cuts (game/terrain/moatCuts.ts)
+    const runs = this._wetMoats(runsIn);
     const lit = opts.lit ?? true, sensors = opts.sensors ?? false;
     const hostOf = (r: PerimeterRun) => (PERIMETER[r.kind].wallTop ? runs.find(x => x.id === r.hostId)?.kind ?? '' : '');
     // razor wire on a wall with a patrol deck is drawn on the deck's outer rail (perimeterGeometry 'wall_walk')
@@ -1436,7 +1503,7 @@ export class HomesteadWorld {
     for (const r of runs) {
       // old posts lean and rails sag (atmosphere/aging): rebuilt as the lean steps
       const lean = LEANS.has(r.kind) && r.finishedAt !== null ? Math.round(fenceLean((t - r.finishedAt) / 365) * 10) / 10 : 0;
-      const key = `${Math.round(runProgress(r) * 60)}:${Math.round(runGrowth(r, t) * 40)}:${r.finishedAt === null ? 0 : 1}:${r.gates.length}:${lean}:${hasSkirt(r, t) ? 1 : 0}:${lit ? 1 : 0}:${sensors ? 1 : 0}:${kitKeyOf(r)}:${driveKey}:${hostOf(r)}:${r.razor ? 1 : 0}:${r.electric ? 1 : 0}:${Math.round((r.brush ?? 0) * 5)}:${hostRazor(r) ? 1 : 0}:${deckOn(r) ? 1 : 0}:${r.collapsed ? 1 : 0}:${opts.moats?.[r.id] ? Math.round(opts.moats[r.id].level * 4) + (opts.moats[r.id].frozen ? 9 : 0) : ''}:${this._gates.on ? 'rig' : ''}`;
+      const key = `${Math.round(runProgress(r) * 60)}:${Math.round(runGrowth(r, t) * 40)}:${r.finishedAt === null ? 0 : 1}:${r.gates.length}:${lean}:${hasSkirt(r, t) ? 1 : 0}:${lit ? 1 : 0}:${sensors ? 1 : 0}:${kitKeyOf(r)}:${driveKey}:${hostOf(r)}:${r.razor ? 1 : 0}:${r.electric ? 1 : 0}:${Math.round((r.brush ?? 0) * 5)}:${hostRazor(r) ? 1 : 0}:${deckOn(r) ? 1 : 0}:${r.collapsed ? 1 : 0}:${opts.moats?.[r.id.split('~')[0]] ? Math.round(opts.moats[r.id].level * 4) + (opts.moats[r.id].frozen ? 9 : 0) : ''}:${this._gates.on ? 'rig' : ''}`;
       const cur = this._runGroups.get(r.id);
       if (cur?.key === key) continue;
       if (cur) { this._root.remove(cur.group); cur.group.traverse(o => (o as THREE.Mesh).geometry?.dispose()); }
@@ -1444,7 +1511,7 @@ export class HomesteadWorld {
       let runRig: LeafSink | null = null;
       const group = tunnel
         ? buildTunnel(this._pathOf(r), this.groundAt, r.finishedAt !== null ? 1 : runProgress(r), this._exitWoods(r), r.kind === 'underground_passage' ? { woodsStart: this.tunnelExitWoods(r.pts[0][0], r.pts[0][1]) } : undefined)
-        : buildRun(r, this.groundAt, t, (x, z) => this.onBuilding(x, z, 0.02, false), { lit, sensors, hostKind: PERIMETER[r.kind].wallTop ? runs.find(x => x.id === r.hostId)?.kind : undefined, hostRazor: hostRazor(r), deck: deckOn(r), gateKit: kitOf(r), drive, moat: opts.moats?.[r.id], channel: channelOf(r), creek: this.parcel.creek, ...(this._gates.on ? { rig: runRig = new LeafSink() } : {}) });
+        : buildRun(r, this.groundAt, t, (x, z) => this.onBuilding(x, z, 0.02, false), { lit, sensors, hostKind: PERIMETER[r.kind].wallTop ? runs.find(x => x.id === r.hostId)?.kind : undefined, hostRazor: hostRazor(r), deck: deckOn(r), gateKit: kitOf(r), drive, moat: opts.moats?.[r.id.split('~')[0]], channel: channelOf(r), creek: this.parcel.creek, ...(this._gates.on ? { rig: runRig = new LeafSink() } : {}) });
       if (tunnel) this._applyTunnelView(group);
       if (lean > 0) leanRun(group, lean, hashStr(r.id) % 997, this.groundAt);
       this._root.add(group);
@@ -2409,6 +2476,7 @@ export class HomesteadWorld {
     this.sage.visible = !on;
     this.willow.visible = !on;
     this.rocks.visible = !on;
+    this.cliffs.visible = !on;
     this.cover.visible = !on;
     // the tracks and the yard clutter lie on the ground, not in the cut-away section
     this.paths.enabled = !on;
@@ -3873,6 +3941,7 @@ export class HomesteadWorld {
     this._roads.traverse(o => (o as THREE.Mesh).geometry?.dispose());
     this.forest.dispose();
     this.rocks.dispose();
+    this.cliffs.dispose();
     this.cover.dispose();
     this.farTrees.dispose();
     this._props?.dispose();

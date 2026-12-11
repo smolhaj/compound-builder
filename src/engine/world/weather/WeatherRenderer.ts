@@ -37,12 +37,18 @@ const WX_VALUE = { x: 0, y: 0, z: 0, w: 0 };
 const WX_ASH = { value: 0 };
 /** QA: the live surface-patch values (wetness, snow/ash cover, rain, time) and the ash share of the cover. */
 export const wxDebug = (): { v: { x: number; y: number; z: number; w: number }; ash: number } => ({ v: { ...WX_VALUE }, ash: WX_ASH.value });
+/** Shared: freezing rain's glaze on every surface (0-1; an ice storm). */
+const WX_GLAZE = { value: 0 };
+/** Shared: heat shimmer on the ground at a distance (0-1; a hot dry midday or a sim heat wave). */
+const WX_HEAT = { value: 0 };
 let _patched = false;
 
 const PARS = /* glsl */`
 #ifdef STANDARD
 uniform vec4 uWx;
 uniform float uAsh;
+uniform float uGlaze;
+uniform float uHeatU;
 float wxHash( vec2 p ) {
   vec3 p3 = fract( vec3( p.xyx ) * 0.1031 );
   p3 += dot( p3, p3.yzx + 33.33 );
@@ -72,7 +78,7 @@ wxVeg = 1.0;
 #include <season_surface>
 #ifdef STANDARD
 float wxSheen = 0.0;
-if ( uWx.x + uWx.y > 0.002 ) {
+if ( uWx.x + uWx.y + uGlaze + uHeatU > 0.002 ) {
   // World-space normal (after normal maps) and position, from view space.
   vec3 wxN = normalize( ( vec4( normal, 0.0 ) * viewMatrix ).xyz );
   vec3 wxP = cameraPosition + ( vec4( - vViewPosition, 0.0 ) * viewMatrix ).xyz;
@@ -121,6 +127,34 @@ if ( uWx.x + uWx.y > 0.002 ) {
       }
       wxSheen = wxPud;
     }
+  }
+
+  // ── Glaze (freezing rain) ────────────────────────────────────────────────
+  // A clear coat of ice on everything that is not already glass: slightly cooler and darker albedo, a hard low roughness,
+  // thickest on tops and on the broad-noise patches (it builds in streaks and fills in as the storm goes on), and the sky
+  // mirrored in it (the same sheen boost the puddles use). No new light, no extra pass.
+  float wxGl = uGlaze * wxPorous * ( 1.0 - seaDomeM ) * ( 1.0 - 0.55 * wxVeg );
+  if ( wxGl > 0.002 ) {
+    float wxGm = ( 0.7 + 0.3 * smoothstep( 0.25, 0.7, wxNoise( wxP.xz * 0.32 ) + uGlaze * 0.3 ) ) * ( 0.6 + 0.4 * wxUp );   // (broad patches only: the fine noise speckled a red wall gray)
+    float wxGk = wxGl * wxGm;
+    diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 0.93, 0.97, 1.0 ) + vec3( 0.02, 0.03, 0.045 ), wxGk * 0.55 );
+    // (a low roughness on a wall lets its normal map sparkle in the sky mirror: white speckle like a rash. Tops get the hard glaze, walls an even, soft frost sheen)
+    roughnessFactor = mix( roughnessFactor, 0.2, wxGk * 0.85 * smoothstep( 0.8, 0.97, wxUp ) );
+    metalnessFactor *= 1.0 - wxGk * 0.6;
+    wxSheen = max( wxSheen, wxGk * 0.45 * smoothstep( 0.55, 0.95, wxUp ) );
+  }
+
+  // ── Heat shimmer ─────────────────────────────────────────────────────────
+  // Mirage: far flat ground wavers into pale, glassy pools that crawl sideways and shimmer (no refraction pass, no extra draw): they start
+  // a stride or two out and thicken toward the horizon, like the silver sheet on a hot road.
+  if ( uHeatU > 0.01 ) {
+    float wxHd = length( vViewPosition );
+    float wxHk = smoothstep( 12.0, 55.0, wxHd ) * ( 1.0 - smoothstep( 3.0, 9.0, cameraPosition.y - wxP.y ) ) * smoothstep( 0.93, 0.99, wxUp ) * wxPorous * ( 1.0 - seaDomeM );
+    float wxHw = wxNoise( vec2( wxP.x * 0.35 + sin( wxP.z * 1.1 + uWx.w * 1.9 ) * 0.5, wxP.z * 0.09 + uWx.w * 0.12 ) ) * 0.6 + wxNoise( vec2( wxP.x * 1.3 + uWx.w * 0.7, wxP.z * 0.3 ) ) * 0.4;
+    float wxHm = smoothstep( 0.46, 0.7, wxHw ) * wxHk * uHeatU;
+    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.92, 0.94, 0.95 ), wxHm * 0.6 );
+    roughnessFactor = mix( roughnessFactor, 0.12, wxHm * 0.8 );
+    wxSheen = max( wxSheen, wxHm );
   }
 
   // ── Lying snow ───────────────────────────────────────────────────────────
@@ -181,6 +215,8 @@ if ( uWx.x + uWx.y > 0.002 ) {
       vec3 wxBn = normalize( vec3( -wxG.x, 0.35, -wxG.y ) );
       normal = normalize( mix( normal, normalize( ( viewMatrix * vec4( wxBn, 0.0 ) ).xyz ), 0.35 * wxUp * ( wxM - 0.5 ) * 2.0 * ( 1.0 - 0.85 * uAsh ) ) );   // (ash has no drift relief: the tilt caught the light on a roof as a pale cap)
     }
+    // lying snow fills the ground's own dimples: the lawn normal map's pits otherwise show through as rows of dark ovals across a snowfield
+    normal = normalize( mix( normal, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ), 0.8 * wxM * smoothstep( 0.9, 0.99, wxUp ) * ( 1.0 - uAsh ) ) );
     diffuseColor.rgb = mix( diffuseColor.rgb, wxSnow, wxM );
     roughnessFactor = mix( roughnessFactor, 0.82, wxM );
     metalnessFactor *= 1.0 - wxM;
@@ -211,6 +247,8 @@ export function installWeatherShaderPatch(): void {
     const lib = THREE.ShaderLib[id];
     (lib.uniforms as Record<string, THREE.IUniform>).uWx = { value: WX_VALUE };
     (lib.uniforms as Record<string, THREE.IUniform>).uAsh = WX_ASH;
+    (lib.uniforms as Record<string, THREE.IUniform>).uGlaze = WX_GLAZE;
+    (lib.uniforms as Record<string, THREE.IUniform>).uHeatU = WX_HEAT;
   }
 }
 
@@ -230,11 +268,13 @@ const PRECIP_VERT = /* glsl */`
   uniform float uSize;
   uniform float uDrift;
   uniform vec2 uWind;
+  uniform float uSleet;
+  uniform float uNear;
   varying vec2 vUv;
   varying float vFade;
   #include <fog_pars_vertex>
   void main() {
-    float spd = mix( 14.0, 0.7 * uDrift, uSnow ) * ( 0.8 + 0.4 * fract( aSeed.x * 37.1 ) );   // 1 unit ≈ 6 m
+    float spd = mix( 14.0, 0.7 * uDrift, uSnow ) * ( 0.8 + 0.4 * fract( aSeed.x * 37.1 ) ) * ( 1.0 - 0.3 * uSleet );   // 1 unit ≈ 6 m
     vec3 p = aSeed * uBox;
     p.y -= uTime * spd;
     p.xz += uWind * uTime * mix( 1.0, 0.7, uSnow );
@@ -254,12 +294,12 @@ const PRECIP_VERT = /* glsl */`
     if ( uSnow < 0.5 ) {
       // Rain streak: length along the fall direction, thin across it
       vec3 side = normalize( cross( vel, viewDir ) + 1e-5 );
-      offs = vel * ( position.y - 0.5 ) * 0.5 + side * position.x * 0.012;
+      offs = vel * ( position.y - 0.5 ) * mix( 0.5, 0.26, uSleet ) + side * position.x * mix( 0.012, 0.016, uSleet );   // (freezing rain: shorter, fatter, slower)
     } else {
       // Snow flake: small camera-facing disc
       vec3 right = vec3( viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0] );
       vec3 up = vec3( viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1] );
-      float sz = ( 0.014 + 0.012 * fract( aSeed.y * 51.3 ) ) * uSize;
+      float sz = ( 0.014 + 0.012 * fract( aSeed.y * 51.3 ) ) * uSize * min( 1.0, 0.35 + dist / 7.0 );   // (near flakes were big soft discs at the lens: bokeh blobs)
       offs = ( right * position.x + up * ( position.y - 0.5 ) ) * sz * 2.0;
     }
     vec3 wp = p + offs;
@@ -267,7 +307,7 @@ const PRECIP_VERT = /* glsl */`
     // Fade very close to the lens, near the box walls (wrap seams) and far off
     vec3 q = abs( p - uCenter ) / ( uBox * 0.5 );
     float edge = 1.0 - smoothstep( 0.75, 1.0, max( q.x, max( q.y, q.z ) ) );
-    vFade = smoothstep( mix( 1.5, 2.5, uSnow ), mix( 6.0, 9.0, uSnow ), dist ) * edge;
+    vFade = smoothstep( mix( 1.5, 2.5, uSnow ) * ( 1.0 - 0.7 * uNear ), mix( 6.0, 9.0, uSnow ) * ( 1.0 - 0.55 * uNear ), dist ) * edge;   // (a blizzard fills the air right up to the lens)
     vec4 mvPosition = viewMatrix * vec4( wp, 1.0 );
     gl_Position = projectionMatrix * mvPosition;
     #include <fog_vertex>
@@ -393,6 +433,12 @@ export interface WeatherFrameInput {
   ground?: (x: number, z: number) => number;
   /** 0-1: the camera stands in the valley bank or the low cloud (fog/ValleyFog.nearMist): fine mist droplets drift past the lens. */
   mist?: number;
+  /** 0-1 ice glaze on every surface (a sim ice storm; game/atmosphere/threatLook.ts). */
+  glaze?: number;
+  /** 0-1 floor for the wind output (a sim blizzard or windstorm). */
+  windFloor?: number;
+  /** 0-1 hot, shimmering air (a dry summer midday or a sim heat wave): mirage pools on the far ground. */
+  heat?: number;
 }
 
 export class WeatherRenderer {
@@ -409,6 +455,10 @@ export class WeatherRenderer {
   private _flash = 0;
   private _nextFlash = 6;
   private _flashSeq = 0;
+  private _glaze = 0;
+  private _heat = 0;
+  /** Ice on every surface now (0-1; eased). */
+  get glaze(): number { return this._glaze; }
   /** Sky-only lightning: in-cloud flicker and visible bolts (near or in a distant cell). */
   private _skyFlash = 0;
   private _bolt = 0;
@@ -458,6 +508,8 @@ export class WeatherRenderer {
           uSize: { value: 1 },
           uDrift: { value: 1 },
           uWind: { value: new THREE.Vector2(2.2, 0.9) },
+          uSleet: { value: 0 },
+          uNear: { value: 0 },
           uOpacity: { value: 0 },
           uColor: { value: new THREE.Color(0.75, 0.8, 0.88) },
         },
@@ -542,15 +594,23 @@ export class WeatherRenderer {
     if (f.region !== undefined) this.sim.region = f.region;
     const o = this.sim.update(vdt, f.season, f.hour, mode);
     const sh = Math.max(0, Math.min(1, f.sheltered ?? 0)), open = 1 - sh;
+    if (f.windFloor) o.wind = Math.max(o.wind, Math.min(1, f.windFloor));
+    // a blizzard (strong wind in a snow spell) is a whiteout: the air itself goes white, the far field disappears
+    if ((f.windFloor ?? 0) > 0.6 && o.snow > 0.3) o.fog = Math.max(o.fog, 0.95 * Math.min(1, o.snow / 0.6));
+    // glaze builds and melts slowly (about a minute of drawn time), never an instant swap
+    this._glaze += (Math.min(1, f.glaze ?? 0) - this._glaze) * (1 - Math.exp(-vdt / 40));
+    WX_GLAZE.value = this._glaze * open;
+    this._heat += (Math.min(1, f.heat ?? 0) - this._heat) * (1 - Math.exp(-vdt / 30));
+    WX_HEAT.value = low ? 0 : this._heat * open;
     this._time = (this._time + f.dt) % 3600;
     WEATHER_NOW.kind = mode === 'off' ? 'clear' : mode === 'auto' ? this.sim.kind : mode;
     WEATHER_NOW.mode = mode;
 
     // ── Surface uniform ──────────────────────────────────────────────────────
-    WX_VALUE.x = Math.min(1, Math.max(o.wetness, f.eventWetness * 0.75)) * open;
+    WX_VALUE.x = Math.min(1, Math.max(o.wetness, f.eventWetness * 0.75, this._glaze * 0.9)) * open;
     // Rain washes lying snow off: a rainy scene never shows snow
     const cover = low ? 0 : f.ashCover ?? 0;
-    const snowCover = snowShownUnderRain(Math.max(o.snowCover * (f.snowAllow ?? 1), f.snowBase ?? 0), o.rain, mode);
+    const snowCover = snowShownUnderRain(Math.max(o.snowCover * (f.snowAllow ?? 1), f.snowBase ?? 0), o.rain, mode, this._glaze);
     WX_VALUE.y = Math.max(snowCover, cover) * open;
     // (ash wins where it lies thicker than the snow; a winter's snow under it still shows as grey ash)
     WX_ASH.value = cover > 0 ? cover / Math.max(cover, snowCover, 1e-3) : 0;
@@ -611,7 +671,7 @@ export class WeatherRenderer {
     const mist = low ? 0 : (f.mist ?? 0), misty = mist > 0.05 && precip < 0.05;
     const amount = misty ? mist * 0.3 : precip;
     const max = PRECIP_MAX[this._quality];
-    const count = Math.floor(max * Math.min(1, amount * 1.15 + o.wind * 0.1));
+    const count = Math.floor(max * Math.min(1, amount * 1.15 + o.wind * (mode === 'snow' || o.snow > o.rain ? 0.3 : 0.1)));   // (a blizzard's wind fills the air with flakes)
     if (count < 30 || low) {
       this._mesh.visible = false;
       return sh > 0.01 ? this._sheltered(o, sh) : o;
@@ -623,19 +683,24 @@ export class WeatherRenderer {
     const u = this._mat.uniforms;
     u.uTime.value = this._time;
     u.uSnow.value = snowy ? 1 : 0;
+    u.uSleet.value = snowy ? 0 : this._glaze;
     const ac = ash > Math.max(o.rain, o.snow) ? f.ashColor ?? [0.52, 0.5, 0.48] : null;
     // blown dust (tan) is a fine, dull grit streaming sideways; ash (grey) keeps its big soft flakes. Big bright tan dots read as snow.
     const grit = !!ac && ac[0] > ac[2] * 1.5;
-    u.uSize.value = misty ? 0.4 : grit ? 0.75 : ac ? 1.7 : 1;
+    const blizzard = (f.windFloor ?? 0) > 0.6 && snowy && !ac && !misty;
+    u.uSize.value = misty ? 0.4 : grit ? 0.75 : ac ? 1.7 : blizzard ? 1.6 : 1;
+    u.uNear.value = blizzard ? 1 : 0;
+    (u.uBox.value as THREE.Vector3).set(blizzard ? 16 : 32, blizzard ? 10 : 18, blizzard ? 16 : 32);   // (a smaller box for the same flakes: a blizzard's air is thick with them)
     u.uDrift.value = misty ? 0.25 : 1;
-    u.uOpacity.value = misty ? 0.35 : grit ? 0.6 : snowy ? 0.9 : 0.3 + 0.2 * o.rain;
+    u.uOpacity.value = misty ? 0.35 : grit ? 0.6 : snowy ? 0.9 : 0.36 + 0.24 * o.rain;   // (rain was a thin scatter of faint streaks at the eye)
     // Light level: precipitation is lit by the (dim, overcast) sky
-    const lit = 1 - 0.8 * f.night;
+    const lit = 1 - 0.62 * f.night;   // (rain and snow at night still catch the window light and the sky glow: at 0.8 the streaks vanished)
     const dim = grit ? 0.75 : 1;
+    const ic = snowy ? 0 : this._glaze;   // freezing rain is paler and bluer than rain
     (u.uColor.value as THREE.Color).setRGB(
-      (ac ? ac[0] * dim : snowy ? 0.95 : 0.70) * lit + this._flash * 0.6,
-      (ac ? ac[1] * dim : snowy ? 0.96 : 0.75) * lit + this._flash * 0.6,
-      (ac ? ac[2] * dim : snowy ? 1.0 : 0.84) * lit + this._flash * 0.6,
+      (ac ? ac[0] * dim : snowy ? 0.95 : 0.70 + 0.14 * ic) * lit + this._flash * 0.6,
+      (ac ? ac[1] * dim : snowy ? 0.96 : 0.75 + 0.13 * ic) * lit + this._flash * 0.6,
+      (ac ? ac[2] * dim : snowy ? 1.0 : 0.84 + 0.1 * ic) * lit + this._flash * 0.6,
     );
     // Wind: rain slants in a gust front; snow squalls drive the flakes sideways
     (u.uWind.value as THREE.Vector2).set(snowy ? 0.3 + o.wind * 2.6 : 1.1 + o.rain * 1.2 + o.wind * 1.6, snowy ? 0.15 + o.wind * 0.8 : 0.5 + o.wind * 0.5);
@@ -712,6 +777,6 @@ export class WeatherRenderer {
     this._scene.remove(this._mesh);
     this._geo.dispose();
     this._mat.dispose();
-    WX_VALUE.x = WX_VALUE.y = WX_VALUE.z = 0; WX_ASH.value = 0;
+    WX_VALUE.x = WX_VALUE.y = WX_VALUE.z = 0; WX_ASH.value = 0; WX_GLAZE.value = 0; WX_HEAT.value = 0;
   }
 }
