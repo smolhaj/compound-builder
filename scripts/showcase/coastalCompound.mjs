@@ -59,7 +59,7 @@ await showcase({
     await orbit(20, 0.32, 1.57, mar.x, mar.z, 0.3); await shot('04-marina-from-water-day');
     const p = await person(mar.x + 3, mar.z);
     const e1 = await eyeAt(p, 3.14, [2.4, 3.2, 4.5, 6], 0.95, 0.15); console.error('eye1', JSON.stringify(e1)); await shot('05-pier-eye-person-day');
-    await orbit(9, 0.4, 2.5, dock.x, dock.z, 0.2); await shot('06-boat-dock-detail');
+    await orbit(13, 0.8, 1.9, dock.x - 1.5, dock.z, 0.0); await shot('06-boat-dock-detail');
     await orbit(9, 0.3, 2.0, mid.x - 1, mid.z, 0.4); await shot('07-sea-wall-detail');
     await orbit(10, 0.4, 0.9, lk.x, lk.z, 0.6); await shot('08-lookout-detail');
     const e2 = await eyeAt([lk.x, lk.z], 1.5, [4, 5.5, 7], 0.95, 1.0); console.error('eye2', JSON.stringify(e2)); await shot('09-lookout-eye-day');
