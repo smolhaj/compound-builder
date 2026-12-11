@@ -30,6 +30,15 @@ export const DESIGN_WIDTHS: readonly ChipWidth[] = [
   { id: 'needs', full: 46, compact: 46 }, { id: 'defense', full: 110, compact: 50 }, { id: 'morale', full: 73, compact: 34 }, { id: 'fuel', full: 67, compact: 67 },
 ];
 
+/**
+ * Chip widths that only ever grow: the widest each chip has been in each mode (a chip whose text changes, 'No water yet' to 'Source OK', or that gains an
+ * alarm glyph, keeps its width), so the centered bar does not change width and slide the clock and speed buttons under the pointer. A chip that is gone keeps no entry.
+ */
+export function growWidths(old: readonly ChipWidth[], next: readonly ChipWidth[]): ChipWidth[] {
+  const was = new Map(old.map(o => [o.id, o]));
+  return next.map(n => { const o = was.get(n.id); return o ? { id: n.id, full: Math.max(o.full, n.full), compact: Math.max(o.compact, n.compact) } : n; });
+}
+
 /** How many speed buttons fit: five (pause, 1x to 4x) from 1280, four from 900, three from 480, two (pause and 1x) on a phone. */
 export const PHONE_W = 480;
 export const speedButtonsFor = (vw: number): 2 | 3 | 4 | 5 => (vw >= 1280 ? 5 : vw >= 900 ? 4 : vw >= PHONE_W ? 3 : 2);

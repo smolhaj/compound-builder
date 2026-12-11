@@ -5,6 +5,7 @@
  * wall and ring helpers, the bunker plan, long-term goals) sits under "More tools" (BuildMenu toolsOnly). Pure parts: sim/buildCatalog.ts.
  */
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKey } from 'react';
+import { searchEsc } from './escStack';
 import { createPortal } from 'react-dom';
 import { LONG_PRESS_MS, PRESS_SLOP } from './cardLayout';
 import { useGameStore } from '../../store/gameStore';
@@ -169,7 +170,7 @@ export function BuildDrawer() {
   const onSearchKey = (ev: ReactKey<HTMLInputElement>) => {
     if (ev.key === 'ArrowDown') { ev.preventDefault(); focusIdx(0); }
     else if (ev.key === 'Enter' && flat.length === 1 && states.get(flat[0].key)!.kind !== 'off') { ev.preventDefault(); onArm(flat[0]); }
-    else if (ev.key === 'Escape') { ev.stopPropagation(); if (query) setQuery(''); else searchRef.current?.blur(); }
+    else if (ev.key === 'Escape') { ev.stopPropagation(); if (searchEsc(query) === 'clear') setQuery(''); else { searchRef.current?.blur(); useDrawerStore.getState().close(); } }
   };
 
   // a dome's bill is for the diameter the player has picked (the placing card's slider, + and -): the sized kind prices through the same blueprint
