@@ -31,9 +31,11 @@ export interface CliffOpts {
   minFall?: number;
   /** Longest climb to the top of a face (u). */
   maxClimb?: number;
+  /** Widest ramp (horizontal run from the foot to the top, u) that still gets a wall: a broad slope (the canyon mouth's) looks better as the shaded ground it is than as a slab. */
+  maxRun?: number;
 }
 
-export const CLIFF_DEFAULTS = { step: 0.4, slope: 1.1, minFall: 0.9, maxClimb: 14 } as const;
+export const CLIFF_DEFAULTS = { step: 0.4, slope: 1.1, minFall: 0.9, maxClimb: 14, maxRun: 2.8 } as const;
 
 const grad = (h: HeightFn, x: number, z: number, e = 0.2): [number, number] => [(h(x + e, z) - h(x - e, z)) / (2 * e), (h(x, z + e) - h(x, z - e)) / (2 * e)];
 const steep = (h: HeightFn, x: number, z: number): number => { const g = grad(h, x, z); return Math.hypot(g[0], g[1]); };
@@ -90,6 +92,7 @@ export function cliffFaces(slopeH: HeightFn, ground: HeightFn, rect: CliffRect, 
     if (steep(slopeH, mx + ux * 0.7, mz + uz * 0.7) < o.slope * 1.1 || steep(slopeH, mx - ux * 0.7, mz - uz * 0.7) > o.slope) continue;
     const ya = ground(ax, az), yb = ground(bx, bz), ta = topOf(ax, az), tb = topOf(bx, bz);
     if ((ta.y - ya + tb.y - yb) / 2 < o.minFall) continue;
+    if (Math.max(Math.hypot(ta.x - ax, ta.z - az), Math.hypot(tb.x - bx, tb.z - bz)) > o.maxRun) continue;
     const vn = (x: number, z: number): [number, number] => { const [qx, qz] = grad(slopeH, x, z), m = Math.hypot(qx, qz) || 1; return [-qx / m, -qz / m]; };
     const na = vn(ax, az), nb = vn(bx, bz);
     out.push({ ax, az, bx, bz, ya, yb, tax: ta.x, taz: ta.z, tbx: tb.x, tbz: tb.z, yta: ta.y, ytb: tb.y, nx: -ux, nz: -uz, nax: na[0], naz: na[1], nbx: nb[0], nbz: nb[1] });
