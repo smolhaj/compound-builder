@@ -644,9 +644,9 @@ function paintShake(): HTMLCanvasElement {
   g.fillStyle = 'rgb(40,28,18)'; g.fillRect(0, 0, N, N);
   for (let j = 0; j < rows; j++) {
     for (let i = -1; i < 10; i++) {
-      const silver = r() < 0.35, t = 0.78 + r() * 0.34, w = tw * (0.82 + r() * 0.2);
+      const silver = r() < 0.5, t = 0.78 + r() * 0.34, w = tw * (0.82 + r() * 0.2);
       const x = i * tw + (j % 2) * tw * 0.5 + (r() - 0.5) * 3, y = j * rh;
-      g.fillStyle = silver ? rgb(128 * t, 116 * t, 100 * t) : rgb(150 * t, 104 * t, 62 * t);
+      g.fillStyle = silver ? rgb(128 * t, 116 * t, 100 * t) : rgb(138 * t, 108 * t, 80 * t);
       g.fillRect(x, y, w - 1.4, rh + 1);
       g.fillStyle = 'rgba(20,12,6,0.5)'; g.fillRect(x, y + rh - 3, w - 1.4, 3);   // each tab's butt shadow
       for (let k = 0; k < 4; k++) { g.fillStyle = `rgba(60,38,20,${0.12 + r() * 0.15})`; g.fillRect(x + r() * w, y, 0.8, rh); }   // grain
