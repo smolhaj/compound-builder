@@ -59,9 +59,11 @@ try {
         for (let k = 0; k < 2; k++) cb.qa.renderFull(q);
         await new Promise(r => setTimeout(r, 300));
         const clips = A.waterClips(cb.world, g);
-        const crowded = g.structures.some(st => cb.world.treeClearance(st.x, st.z) < (closeOnly ? 3.2 : 0.9) || (cb.world.onAccess && cb.world.onAccess(st.x, st.z, closeOnly ? 2.5 : 1.2)));
+        const crowded = g.structures.some(st => cb.world.treeClearance(st.x, st.z) < (closeOnly ? 2.4 : 0.9) || (cb.world.onAccess && cb.world.onAccess(st.x, st.z, closeOnly ? 2.5 : 1.2)));
         why.push(`${dx0},${dz}:${clips.length ? 'water ' + JSON.stringify(clips[0]).slice(0, 60) : ''}${crowded ? ' crowded' : ''}`);
-        if (!clips.length && !crowded) {
+        const unbuilt = g.structures.filter(st => !cb.world.onBuilding(st.x, st.z, 0, false)).length;
+        if (unbuilt) why.push(`${unbuilt} unbuilt`);
+        if (!clips.length && !crowded && !unbuilt) {
           window.__c = { x: c.x + dx0, z: c.z, dz, region };
           window.__show = showcase.map(([kind, id, tag], i) => ({ kind, id, tag, x: c.x - 10 + i * 8 + dx0, z: c.z + sd, fz: K.KIT[kind].cellsZ * 0.25 + K.KIT[kind].frontCells * 0.5 }));
           return { dz, dx0, clips: 0, region, looks: showcase.map(([kind, id, tag]) => `${tag}:${id}:${V.lookKey(look(id, kind)).slice(0, 90)}`) };
