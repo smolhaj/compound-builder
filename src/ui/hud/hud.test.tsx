@@ -19,6 +19,8 @@ import { ShopWindow } from '../ShopWindow';
 import { FarmPanel } from '../FarmPanel';
 import { FarmTab } from '../FarmTab';
 import { WeekenderPanel } from '../WeekenderPanel';
+import { CommsPlanCard } from '../CommsPlanCard';
+import { agreePlan } from '../../sim/commsPlan';
 import { newWeekend } from '../../sim/weekender';
 import { pondOf } from '../../sim/farm';
 import { useFeelStore } from '../../store/feelStore';
@@ -189,6 +191,18 @@ describe('the guided HUD (server-rendered)', () => {
     expect(build).toMatch(/Order the timber cabin/);
     expect(fam).not.toMatch(/\d\.\d{4,}/);
     void game;
+  });
+
+  it('the family plan card: offers to agree a plan, then lists the order and who is away', () => {
+    withGame(g => { g.disaster.difficulty = 'standard'; });
+    const none = text(renderToStaticMarkup(<CommsPlanCard />));
+    expect(none).toContain('Agree on a plan');
+    expect(none).toContain('no plan agreed');
+    withGame(g => { agreePlan(g); });
+    const set = text(renderToStaticMarkup(<CommsPlanCard />));
+    expect(set).toMatch(/Primary.*Phone/);
+    expect(set).toContain('Everyone is on the place');
+    expect(set).not.toMatch(/\d\.\d{4,}/);
   });
 
   it('a renter sees the rent, not a sale', () => {
