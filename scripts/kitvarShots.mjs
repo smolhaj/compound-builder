@@ -47,7 +47,7 @@ try {
       ];
       const GROUPS = {
         houses: { rect: [-16, 28, -6, 22], list: [['a1', 'timber_cabin', -12], ['a2', 'farmhouse', -6], ['a3', 'cottage', 0], ['a4', 'log_house', 5], ['a5', 'farmhouse', 11], ['a6', 'timber_cabin', 17], ['a7', 'guest_house', 22]], fig: ['a3', 'a5'] },
-        houses_small: { rect: [-10, 16, -6, 22], list: [['a2', 'farmhouse', -6], ['a3', 'cottage', 0], ['a4', 'log_house', 5], ['a5', 'farmhouse', 11]], fig: ['a3', 'a5'] },
+        houses_small: { rect: [-10, 16, -6, 15], list: [['a2', 'farmhouse', -6], ['a3', 'cottage', 0], ['a4', 'log_house', 5], ['a5', 'farmhouse', 11]], fig: ['a3', 'a5'] },
         barns: { rect: [-10, 22, -6, 17], list: [['b1', 'barn', -4], ['b2', 'sheep_barn', 6], ['b3', 'chicken_coop', 12], ['b4', 'outhouse', 15]], fig: ['b1', 'b3'] },
         close: { rect: [-16, 22, -5, 12], list: showcase.map(([kind, id], i) => [id, kind, -10 + i * 8]), fig: showcase.map(s => s[1]) },
       };
@@ -114,11 +114,13 @@ try {
     };
     if (!closeOnly) {
       // (a lot with a wide creek has no dry spot for all seven houses: a shorter row of four)
-      const c = (await stage('houses')) ?? (await stage('houses_small'));
+      let small = false;
+      const c = (await stage('houses')) ?? (small = true, await stage('houses_small'));
+      const R = small ? 12 : 18;
       if (c) {
-        await shot('row-eye', { hour: 12, x: c.ox + 5, z: c.oz, r: 18, pitch: 0.03, yaw: 0, ty: 0.3 });
+        await shot('row-eye', { hour: 12, x: c.ox + 3, z: c.oz, r: R, pitch: 0.03, yaw: 0, ty: 0.3 });
         await shot('row-above', { hour: 12, x: c.ox + 5, z: c.oz + 4, r: 26, pitch: 0.8, yaw: 0.12 });
-        await shot('row-night', { hour: 21, x: c.ox + 5, z: c.oz, r: 18, pitch: 0.08, yaw: 0 });
+        await shot('row-night', { hour: 21, x: c.ox + 3, z: c.oz, r: R, pitch: 0.08, yaw: 0 });
       }
       const b = await stage('barns');
       if (b) await shot('barns-eye', { hour: 12, x: b.ox + 5, z: b.oz, r: 10, pitch: 0.06, yaw: 0.35 });
