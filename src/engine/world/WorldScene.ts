@@ -594,8 +594,8 @@ export class WorldScene {
       this._hemiLight.color.lerp(tmp.setRGB(lum, lum, lum * 1.04), overcast * 0.7);
       this._hemiLight.intensity *= (1 - overcast * 0.12) * (1 - wx.storm * 0.35 * (1 - 0.7 * wn));
       if (wx.flash > 0.001) {
-        this._hemiLight.intensity += wx.flash * 0.95;   // (1.7 clipped the warm grass's red and green channels first: the ground went yellow at full strength)
-        this._hemiLight.color.lerp(tmp.setRGB(0.7, 0.82, 1.0), wx.flash * 0.9);
+        this._hemiLight.intensity += wx.flash * (0.95 + 0.75 * wn);   // (at night the dark ground has room: a strike must visibly light the yard, not just the cloud)   // (1.7 clipped the warm grass's red and green channels first: the ground went yellow at full strength)
+        this._hemiLight.color.lerp(tmp.setRGB(0.84, 0.9, 1.0), wx.flash * 0.9);
         // (the ground half of the hemisphere is warm: a flash through it lit the grass yellow-green. It takes the same cold blue-white, so the yard is lit cool)
         this._hemiLight.groundColor.lerp(tmp.setRGB(0.36, 0.46, 0.8), Math.min(1, wx.flash * 1.2));
         this._sunLight.color.lerp(tmp.setRGB(0.8, 0.86, 1.0), wx.flash * 0.7);
@@ -618,12 +618,14 @@ export class WorldScene {
       // weather fog thins as the camera climbs (eye level stays stormy, the aerial view stays readable): see weatherFogAerialScale
       const wk = weatherFogAerialScale(this.camera.position.y);
       fog.density = this._fogConfig.density * (wd + wg * 1.12 + wn * 1.35)
-        * (1 + (fogW * 6.5 + wx.rain * 1.4 + wx.snow * 2.2) * wk) * (0.8 + 0.5 * hazeW) * oa.fogDensityMul;
+        * (1 + (fogW * 6.5 + fogW * fogW * fogW * 3 + wx.rain * 1.4 + wx.snow * 2.2) * wk)   // (a dense fog closes in beyond the linear part: the far tree line used to stay sharp in a full fog)
+         * (0.8 + 0.5 * hazeW) * oa.fogDensityMul;
       const r = this._viewRadius;
       if (r > WorldScene.FOG_FULL_RADIUS) {
         fog.density = Math.min(fog.density * (WorldScene.FOG_FULL_RADIUS / r) ** 2, WorldScene.FOG_OVERVIEW_DEPTH / r);
       }
-      fog.density = Math.min(fog.density, WorldScene.FOG_WEATHER_DEPTH / Math.max(1, r));
+      // (a whiteout or a full fog may close in tighter than the readable-weather cap)
+      fog.density = Math.min(fog.density, WorldScene.FOG_WEATHER_DEPTH * (1 + 1.5 * Math.max(0, Math.min(1, (fogW - 0.7) / 0.3))) / Math.max(1, r));
     }
 
     // rain, snow and storm: the valley bank and low cloud thin out as the camera climbs, so an aerial view of a storm still shows the compound
@@ -670,7 +672,9 @@ export class WorldScene {
       this._sky.setSunScale(col.sunScale);
       this._sky.setSkyline({ town: col.townLights, flashes: col.flashes, traffic: col.traffic, fire: Math.max(col.fireGlow, 0.8 * oa.horizonFire), convoy: col.convoy, twilight: wg, aurora: col.aurora, comet: col.comet, az: col.az });
       const sw = this._skyWeather;
-      const nightSee = Math.max(0, Math.min(1, (wn - 0.35) / 0.65));
+      // (fog hides the stars as a deck of cloud does: a night under a thick fog showed a clear starry sky over a gray ground)
+      const fogHide = 1 - 0.92 * Math.max(0, Math.min(1, (wx.fog - 0.2) / 0.55));
+      const nightSee = Math.max(0, Math.min(1, (wn - 0.35) / 0.65)) * fogHide;
       sw.cumulus = wx.cumulus * (1 - overcast * 0.6);
       sw.cirrus = wx.cirrus * (1 - overcast);
       sw.stratus = Math.max(0, Math.min(1, (overcast - 0.15) / 0.7));

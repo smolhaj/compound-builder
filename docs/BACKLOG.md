@@ -69,6 +69,11 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - Path stairs on a worn or laid trail still read as a bare stone flight on open grass (no cheek walls, no handrail, no worn ribbon leading to it); a short lead-in of bare earth at both ends would seat it (seen 2026-12-10 while fixing the stray slab flights; small).
 
 - Night: a few near-camera broadleaf crowns still show pale snow-like patches on summer nights even after the forest nightDim 0.62 (frame 23 left edge, ranch showcase); needs a look at which light (moon directional vs sky fill vs bloom clamp) drives them. Fire pit ground pool now reads small and dim, a touch lavender in its core; tune the pool texture color against the night grade. (night-2, about half a day)
+- [S] Cabin village showcase (scripts/showcase/cabinVillage.mjs, frame 01b): the split-rail yard gate on the county drive reads from outside as a dark navy slab beside the road, not a gate; check the gate leaf material and a gate-on-a-drive close-up
+- [S] Cabin village showcase (frame 05): a meeting hall staked beside the starter camp has the camp's lumber stack, crate and pole against its porch; the camp props are not cleared or avoided when a building is placed next to them
+- [S] Cabin village / any building at night (frames 14, 16): cabins with furnished bunks show no lit windows and no interior light when nobody is inside, so a village reads as black boxes at night; consider a faint lamp-lit window on furnished, occupied-by-schedule homes
+- [S] Cabin village showcase (frame 05): a flat grey gravel patch at the left edge beside the meeting hall reads as a floating plane (the end of the county drive spur); check its drape and where the drive stops
+- [S] Showcase eye frames: the QA figure (qaFigure) is a legless capsule; a person for scale in eye-level frames would read better with the walking figure kit
 - [S] Collision sweep (claude/collide-1): willow and sage clumps on the creek bank hang their crowns over the water and through the creek fence bars (ozarks3 creek eye frame); trim the crown radius or keep willows 0.6 u off a fence line (`_plantShrubs` in HomesteadWorld)
 - [S] Collision sweep: crowded herds overlap each other's bodies in the camp (a cow through a cow in pnw7 camp frame); `spreadGoals` only separates goals, not walking animals; add a body-to-body push in LivestockRenderer
 - [S] Collision sweep: the QA eye camera (`openSpotNear`) can park inside a willow clump (pnw7 creek frame, a green quad fills the lens); the walk camera has the same risk, check `treeClearance` for shrubs too
@@ -78,6 +83,13 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 
 - [S] Collision sweep: roadBed.test.ts fails only under AUDIT_FULL on appalachia#0 seed 11 (county road grade 0.38 at z -39.8, limit 0.27; outside the parcel, not touched by the collide-1 change); regrade the county road approach there
 
+- [M] Suburban lot showcase (scripts/showcase/suburbanLot.mjs): no street, curb, sidewalk, mailbox or lot-line props exist, so a flat lot reads as a big rural lawn with a county gravel drive; a suburban lot kit (street edge, sidewalk, driveway apron, mailbox) would make this showcase read as suburban
+- [S] Showcases place the first building beside the starter camp (tents, lumber, crates) because placement searches from the camp; a way to clear or relocate the camp when the first real home is finished would clean every compound frame
+- [S] Lake water in the coastal showcase (frames 01, 03) renders as a pale grey-white sheet with blotchy cloud reflections that reads like ice in summer; check the water material at the medium look tier
+- [S] Tunnel showcase (tunnelBunker.mjs): the PNW hillside lot is dense conifer forest, so ground-level and low-angle frames of the lodge and the high portal end up inside foliage; clearing the woods in the compound footprint (or a canopy-aware tour camera) would fix it
+- [M] Coastal showcase (scripts/showcase/coastalCompound.mjs, frames 03 to 06): the marina and the 2-slip dock stake on the beach with their piers lying on the grass a few units short of the water, and no boat shows in the slips (stock jon_boat 2, skiff 3 set); the second dock found no spot at all. The waterside placement search accepts a pier whose wet end is not over water; check PlacementTool waterside rules and boatsAtDock drawing
+- [S] Coastal showcase: lake_cove has no sea, only a lake; a real coastal lot (tidal flat, surf, a sea-wall profile) does not exist, so the concrete wall stands in for a sea wall
+- [S] Round white-disc smoke puffs at night (cabin hall frame 14b, coastal and suburban chimneys) read as discs, not smoke; the night glow outline on the hall's edges is the shared issue another agent is fixing
 ## UI and UX
 - [M] Furnishing sets are packed automatically; there is no click-to-place furniture editor, and no sets for outbuildings (workshop bench, barn stalls) yet (sim/furnishSets.ts, buildkit/furnishDress.ts)
 - [S] Blueprint overlay labels overlap each other and the What to Do Now card at 1280x800 on the fortified showcase (Gate, Tower 7, Orchard, Tower 4); the label now reads 12 px, so the layout step needs to avoid the HUD rects and stack harder (HUD sweep 2, frame 85)
@@ -130,6 +142,13 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [M] Voluntary "dry run" (cut power or water for a day, then an after-action list): prepper sources most agree on practice drills, game only has lesson cards after a failure; owner to decide
 - [M] Readiness that counts skills, not just goods: quick-buy kits can read as ready with nobody able to use a ham rig or medical kit (shopQuickBuy.ts, operational.ts); owner to decide
 - [M] Carrying capacity and conditioning: a 40 lb bug-out bag ignores age and health, and there is no long-run fitness (daily.ts fitness() is per-duty only); owner to decide
+- [S] Weather: no window frost or fogged glass yet (frost exists on ground and trim only); a frost mask on lit window glass would finish winter nights (buildkit window material, Atmosphere frost)
+- [S] Weather: heat shimmer is a ground mirage only (no refraction pass); a screen-space ripple at High tier would sell it from the air
+- [S] Weather QA: the eye 'person' in weatherVisShots is a blue capsule (qaFigure); a real figure would show scale in rain gear
+
+- [S] Night: cream trim still reads as a bright outline against dark walls in moonlight (buildkit/materials.ts 'trim'); give the trim a night dim like VEG_NIGHT in the wear shader
+
+- [S] Snow fields keep rows of dark oval dots at eye level (not the litter, stones or normal map: all three ruled out; likely a terrain albedo detail, see snow-day-eye frames); and the heat-wave ground mirage is too faint to see at eye level (weatherVisShots heat)
 
 ## Done
 - Laptop-safe defaults, town watch, saves robustness, cutscene dialogue pass, onboarding, Field Guide plain language, interiors, UI polish at laptop sizes, memory diet, disaster visuals 3 and 4, plateau and valley lots

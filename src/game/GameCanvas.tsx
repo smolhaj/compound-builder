@@ -42,6 +42,7 @@ import { clearDomeMask, writeDomeDaylight } from '../engine/world/season/domeMas
 import { writeRuinUniforms } from '../engine/world/season/seasonShader';
 import type { ClimateOverlay } from '../engine/world/season/seasonState';
 import { OasisState } from './atmosphere/OasisState';
+import { NO_THREAT, threatLook, type ThreatLook } from './atmosphere/threatLook';
 import { applyDust, dustStorm } from '../engine/world/weather/dustStorm';
 import * as THREE from 'three';
 import { WorldScene } from '../engine/world/WorldScene';
@@ -559,7 +560,7 @@ export function GameCanvas() {
     let promptAt = -1, skipScene = useCutsceneView.getState().skipScene, skipAll = useCutsceneView.getState().skipAll;
     let battleView: { x: number; z: number; radius: number; pitch: number } | null = null;
     const oasis = new OasisState();
-    const qa: { /** QA: force the dust-storm strength 0-1. */ dust?: number; noCover?: boolean; /** QA: run the frame (sim, camera, effects) without drawing it, to skip ahead cheaply. */ skipDraw?: boolean; frames: number; frameMs: number; lowrender?: boolean; weather?: boolean; /** QA: force a ruined outside world at full strength (fallout | scorched | iceage | dust); the domes stay green. */ ruin?: RuinKind | null; renderNow?: () => Promise<void>; renderFull?: (q?: QaQuality) => Promise<void>; pose: null | { x: number; y: number; z: number; lx: number; ly: number; lz: number; fov?: number } } = { frames: 0, frameMs: 0, pose: null };
+    const qa: { /** QA: force the dust-storm strength 0-1. */ dust?: number; noCover?: boolean; /** QA: run the frame (sim, camera, effects) without drawing it, to skip ahead cheaply. */ skipDraw?: boolean; frames: number; frameMs: number; lowrender?: boolean; weather?: boolean; /** QA: force a severe-weather look (ice glaze, blizzard, heat) as sim/weatherThreats would draw it. */ threat?: ThreatLook; /** QA: force a ruined outside world at full strength (fallout | scorched | iceage | dust); the domes stay green. */ ruin?: RuinKind | null; renderNow?: () => Promise<void>; renderFull?: (q?: QaQuality) => Promise<void>; pose: null | { x: number; y: number; z: number; lx: number; ly: number; lz: number; fov?: number } } = { frames: 0, frameMs: 0, pose: null };
     // window.__cb.qa.renderNow(): draw one frame (a promise); renderFull('high'|'medium'): one slow full-quality, full-resolution shot
     Object.assign(qa, { integrity: integrityLog });   // window.__cb.qa.integrity: the bounded visual-integrity log (docs/VISUAL_QA.md)
     if (lowRender.on) Object.assign(qa, { lowrender: true, renderNow: () => renderReq.request(), renderFull: (q: QaQuality = 'high') => renderReq.request(q) });
@@ -683,7 +684,10 @@ export function GameCanvas() {
       world.updateDeliveries(dt, game, speedK);
       world.updateRoadLife(dt, game, speedK);
       const speed = game.clock.speed;
-      const { timeOfDay: t, dayOfYear, totalDays, seasonMode, weatherMode } = useWorldStore.getState();
+      const { timeOfDay: t, dayOfYear, totalDays, seasonMode, weatherMode: weatherPick } = useWorldStore.getState();
+      // a severe-weather day (sim/weatherThreats) takes over the random 'auto' look: ice glaze, a blizzard's wind, a heat wave's shimmer
+      const threat = qa.threat ?? (weatherPick === 'auto' ? threatLook(useGameStore.getState().game.weather, useGameStore.getState().game.clock.t) : NO_THREAT);
+      const weatherMode = threat.k > 0 ? threat.mode : weatherPick;
       const ruinRaw = collapseLook(game);
       const ruin = ruinOf(game.disaster.kind, ruinRaw, qa.ruin ?? null);
       const lookRaw = applyRuinSky(ruinRaw, ruin);
@@ -731,6 +735,7 @@ export function GameCanvas() {
       // dry country in a windy rainless spell lifts dust; a hot dry midday shimmers in a haze (weather/dustStorm.ts: from the weather already running)
       const dustIn = dustStorm({ region: seasonState.climate.id, season: vis, wind: wo.wind, rain: wo.rain, storm: wo.storm, snow: wo.snow, cloud: wo.cloud, hour: t });
       if (qa.dust !== undefined) dustIn.dust = qa.dust;
+      dustIn.heat = Math.max(dustIn.heat, threat.heat);   // (a sim heat wave: the pale hot haze and warm cast too)
       // runaway heat: the existing midday heat haze (a pale low band in the sky and a warm cast) rides the heat anomaly, strongest mid-afternoon
       // (a true shimmer needs a refraction pass; that is cut: no new pass)
       if (lookRaw.scorch > 0) dustIn.heat = Math.max(dustIn.heat, shimmerOf(lookRaw.scorch, t));
@@ -744,8 +749,9 @@ export function GameCanvas() {
         mist: valley.nearMist(ws.camera.position.y),
         ground: world.groundAt,
         ash: weatherMode === 'off' ? 0 : look.ash, ashColor: look.ashColor, ashCover: weatherMode === 'off' ? 0 : look.ashCover,
+        glaze: threat.glaze, windFloor: threat.wind, heat: Math.max(threat.heat, dustIn.heat),
       });
-      valley.applyTo(wx, weatherMode === 'auto');
+      valley.applyTo(wx, weatherMode === 'auto', weatherMode === 'fog' || (threat.wind > 0.6 && weatherMode === 'snow'));
       ws.setHeightFog(valley.params((renderReq.quality ?? ws.quality) === 'high' ? 0.8 : 0.4));
       // nuclear war: the flash, a mushroom cloud on the northern skyline, a sickly hazed sky, grey dust falling
       if (gs.disaster.kind === 'nuclear' && gs.clock.t >= gs.disaster.hitAt && gs.disaster.variant !== 'exchange') {
