@@ -168,3 +168,5 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] Harness: `qa.renderFull` does not draw LivestockRenderer bodies (only their contact shadows); use `qa.renderNow` for animal frames (scripts/night-ranch.mjs and clipShots.mjs use renderFull).
 
 - [M] Lot variety (2026-12-10): new lot kinds with gullies (a dry draw cut across a bench) and farm ponds with banks need new height functions in sim/lots.ts and a listing/manual entry each; this pass added wall strips, talus and outcrops only
+- [S] Practice runs (sim/drills.ts): the drill is a card button with no scene (nobody is seen running a fire drill); a drill banner and people walking to a muster point would sell it, but needs a cutscene-light director; the autopilot suggestion is a log line only
+- [M] Readiness readout does not yet cover every owned good (water filters with nobody who knows them, tools, vehicles with no driver, the radio on a dead battery); add rows to ROWS in sim/drills.ts as the skills system grows

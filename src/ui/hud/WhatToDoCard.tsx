@@ -10,6 +10,7 @@ import { useFeelStore } from '../../store/feelStore';
 import { useDrawerStore } from '../../store/drawerStore';
 import { useBuildFocus } from '../../store/buildFocusStore';
 import { operational } from '../../sim/operational';
+import { readinessLine } from '../../sim/drills';
 import { OpStrip } from './OpStrip';
 import { boardCache } from '../../sim/compoundBoard';
 import { todoKey, whatToDo, type TodoRow, type WhatToDo } from '../../sim/whatToDo';
@@ -49,6 +50,7 @@ export function WhatToDoCard({ chip = false }: { chip?: boolean } = {}) {
   const [cache] = useState(boardCache);
   const memo = useRef<{ k: string; v: WhatToDo } | null>(null);
   const game = g.game;
+  const readyLine = readinessLine(game);
   const openDrawer = useDrawerStore(d => d.open), openPage = useDrawerStore(d => (d.open ? d.pages[d.open] : undefined));
   const hide = useMemo(() => issuesShownBy(openDrawer, openPage), [openDrawer, openPage]);
   const k = todoKey(game, `${closed}|${goalMem.seen.length}|${goalMem.done.length}|${[...hide].length}${openDrawer ?? ''}`);
@@ -124,7 +126,7 @@ export function WhatToDoCard({ chip = false }: { chip?: boolean } = {}) {
           {act(r, !!todo.crisis && r.kind === 'alarm')}
         </div>)}
         <FirstMonthBar eta={false} />
-        <div style={{ borderTop: `1px solid ${T.color.line}`, paddingTop: 8 }}><OpStrip later={!!todo.progress && todo.progress.heading !== 'Get operational'} ops={operational(game, drive)} pick={c => { useBuildFocus.getState().ask(c); useDrawerStore.getState().show('build'); }} /></div>
+        <div style={{ borderTop: `1px solid ${T.color.line}`, paddingTop: 8 }}><OpStrip later={!!todo.progress && todo.progress.heading !== 'Get operational'} ops={operational(game, drive)} pick={c => { useBuildFocus.getState().ask(c); useDrawerStore.getState().show('build'); }} />{readyLine && <div data-testid="untrained-line" title="Goods the place owns that nobody at home can run yet. Open Projects, Practice runs, for each fix." style={{ color: tv.color('warn'), fontSize: tv.font('fine'), marginTop: 3, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{readyLine}</div>}</div>
         {todo.progress && todo.progress.heading !== 'Get operational' && <div data-testid="todo-progress" style={{ color: tv.color('dim'), fontSize: tv.font('fine') }}>{todo.progress.heading}: {todo.progress.done} of {todo.progress.total} done</div>}
         {todo.more > 0 && <div style={{ color: tv.color('dim'), fontSize: tv.font('fine') }}>+{todo.more} more in the Build and Board panels</div>}
         {note && <div data-testid={note === CREW_ON_IT ? 'todo-calm-note' : 'todo-note'} style={{ color: note === CREW_ON_IT ? tv.color('dim') : tv.color('warn') }}>{note}</div>}

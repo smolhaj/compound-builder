@@ -26,6 +26,7 @@ import { plansNeed, plansNeedLines } from '../sim/guidance';
 import { shopIconArt } from './shopIcons';
 import { ammoLimit, buyAmmo, buyGun, CALIBER, CALIBERS, CLASS_USD, GUN, GUN_GROUP, GUNS, groupOf, ammoPrices, gunPrices, issue, NFA_STAMP, practice, shopOpen, skillOf, stateBan, takeClass, type Caliber, type GunGroup, type GunModel } from '../sim/armory';
 import { pluralize } from '../sim/words';
+import { readinessLine } from '../sim/drills';
 import { DELIVERY_FEE, tripLine, tripQuote } from '../sim/deliveryTrips';
 import { caloriesShort } from '../sim/units';
 
@@ -278,6 +279,7 @@ export function ShopWindow() {
               <button style={btn(tabPlan.addedCost > 0, tabPlan.addedCost <= 0)} disabled={tabPlan.addedCost <= 0} title="Adds only the shortfall: singles you lack, per-person goods up to the headcount, consumables up to a 30-day stock. Anything over your budget, not for sale or a choice for you to make is skipped and listed on the right." onClick={() => applyPlan(tabPlan, "Add everything I'm missing")}>{tabPlan.addedCost > 0 ? `Add everything I'm missing (~${usdShort(tabPlan.addedCost)})` : 'Nothing missing here'}</button>
               <label style={{ display: 'flex', gap: 4, alignItems: 'center', color: C.dim, fontSize: 12 }}><input type="checkbox" checked={!!missingOnly[tab]} onChange={e => setMissingOnly(m => ({ ...m, [tab]: e.target.checked }))} />Show missing only</label>
             </div>}
+            {tabPlan && readinessLine(game) && <div data-testid="shop-untrained" title="Money buys the goods, not the skill. See Projects, Practice runs, for the fixes." style={{ color: C.dim, fontSize: 12, marginBottom: 8 }}>{readinessLine(game)}. A kit with nobody trained to use it is not ready yet.</div>}
             {tab !== 'metals' && tab !== 'money' && tab !== 'guns' && tab !== 'tools' && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 8 }}>
               {tab === 'food' && <FoodShelves game={game} k={k} cart={foodCart} add={addFood} />}
               {(SHELVES as Record<string, MaterialId[]>)[tab].filter(m => MATERIALS[m].price !== null && !(missingOnly[tab] && ruleOf(m).kind !== 'stack' && headroom(game, m, 0, hh) === 0 && !(need[m] ?? 0))).slice().sort((a, b) => Number((need[b] ?? 0) > 0) - Number((need[a] ?? 0) > 0)).map(m => (
