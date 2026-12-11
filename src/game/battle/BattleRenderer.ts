@@ -16,6 +16,7 @@ import type { Battle, BattleEvent, BattleUnit } from '../../sim/battleTypes';
 import { blockedAt, keepPush } from '../../sim/cutNav';
 import { navFor } from '../../sim/cutLive';
 import { coverPusher, type Box } from './cameraObstacles';
+import { spreadApart } from './spread';
 import { MUZZLE, OWN_BOX, TORSO, WALL_POST, faceNormal, lineOfFire } from './lineOfFire';
 import { chooseCover, dropsProne, type Round } from './coverChoice';
 import { getViolence, poolRadius, spatter, stain, woundSpot } from './bloodFx';
@@ -524,6 +525,13 @@ export class BattleRenderer {
       this._stain({ x: w.at.x + n.x * 0.006, y: w.at.y, z: w.at.z + n.z * 0.006, r: 0.03, stretch: 1.5, rot: 0, color: 0x5a0c0a, wall: { nx: n.x, nz: n.z } });
     }
   }
+  /** A walker sent to a spot another has already been sent to (diggers at one grave, mourners at one body) stops beside him, not inside him. */
+  private _apartFromOthers(unit: string, c: { x: number; z: number }, walk: boolean): { x: number; z: number } {
+    if (!walk) return c;
+    const others: Array<{ x: number; z: number }> = [];
+    for (const [id, o] of this._units) if (id !== unit && !o.dead && o.def.side === 'home') others.push({ x: o.tx, z: o.tz });
+    return others.length ? spreadApart(c, others, 0.14) : c;
+  }
   private _near(e: { x: number; z: number; near?: { unit: string; r: number; a: number } }): { x: number; z: number } {
     if (!e.near) return e;
     const o = this._units.get(e.near.unit);
@@ -536,8 +544,8 @@ export class BattleRenderer {
     switch (e.kind) {
       case 'alarm': this._alarmOn = true; if (e.what === 'dog') this.props.onEvent({ ...e }); break;
       case 'lights': this._lightsOn(e.masts, e.aim); break;
-      case 'move': { const u = U_(e.unit); if (u && !u.dead) { const n = this._near(e), c = u.def.side === 'raider' ? this._clearOfCover(n.x, n.z, { x: u.x, z: u.z }, e.unit) : n; u.tx = c.x; u.tz = c.z; u.ty = e.y ?? 0; u.crouch = false; u.lean = 0; if (e.walk) u.speed = WALK; } break; }
-      case 'cover': { const u = U_(e.unit); if (u && !u.dead) { const n = this._near(e), c = u.def.side === 'raider' ? this._clearOfCover(n.x, n.z, { x: u.x, z: u.z }, e.unit) : n; u.tx = c.x; u.tz = c.z; u.ty = 0; u.crouch = true; if (e.walk) u.speed = WALK; } break; }
+      case 'move': { const u = U_(e.unit); if (u && !u.dead) { const n = this._near(e), c = u.def.side === 'raider' || e.walk ? this._apartFromOthers(e.unit, this._clearOfCover(n.x, n.z, { x: u.x, z: u.z }, e.unit), !!e.walk) : n; u.tx = c.x; u.tz = c.z; u.ty = e.y ?? 0; u.crouch = false; u.lean = 0; if (e.walk) u.speed = WALK; } break; }
+      case 'cover': { const u = U_(e.unit); if (u && !u.dead) { const n = this._near(e), c = u.def.side === 'raider' || e.walk ? this._apartFromOthers(e.unit, this._clearOfCover(n.x, n.z, { x: u.x, z: u.z }, e.unit), !!e.walk) : n; u.tx = c.x; u.tz = c.z; u.ty = 0; u.crouch = true; if (e.walk) u.speed = WALK; } break; }
       case 'beat':
         if (e.rate && e.secs) { this._rate = e.rate; this._slowUntil = Math.max(this._slowUntil, this.time + e.secs); }
         if (e.role === 'vigil') this._alarmOn = false;   // the shooting is over: the alarm light goes out, and the yard is quiet
@@ -653,11 +661,14 @@ export class BattleRenderer {
       case 'probe': { const u = U_(e.unit); if (u && !u.dead) u.rot = Math.atan2(-e.ox, -e.oz); this.shellFx.onEvent(e); break; }   // (he faces the shell while he works at it)
       case 'house_door': case 'loot': case 'fire': case 'ladder': case 'flare': case 'flag': case 'tool': case 'repair': this.props.onEvent(e); break;
       case 'grave': {
-        this.props.onEvent(e);
+        // (the pit is dug where no bush stands: the walkers who dig and carry are kept out of the scrub the same way, so the picture shows the work)
+        const gp = this._clearOfCover(e.x, e.z);
+        const ge = { ...e, x: gp.x, z: gp.z };
+        this.props.onEvent(ge);
         // under the earth: the fallen is no longer on the ground once the filling has begun
         if (e.stage === 'fill' && e.unit) { const v = U_(e.unit); if (v) v.hideAt = this.time + 1.2; }
         // laid in: the body is slid from where it was set down into the pit
-        if (e.stage === 'lower' && e.unit) { const v = U_(e.unit); if (v) v.sink = { x: e.x, z: e.z, x0: v.x, z0: v.z, t0: this.time, secs: Math.max(0.6, e.secs) }; }
+        if (e.stage === 'lower' && e.unit) { const v = U_(e.unit); if (v) v.sink = { x: ge.x, z: ge.z, x0: v.x, z0: v.z, t0: this.time, secs: Math.max(0.6, e.secs) }; }
         break;
       }
       case 'clean': this._cleanStains(e.x, e.z, e.secs); break;

@@ -339,6 +339,8 @@ Hauled creek water, a well too near the privy or the barn, and rain off a roof c
 
 A finished filtration shed treats all of it. When nothing can be done today the log warns that the family is drinking it as it is, and the Water page shows the chance of dysentery a day. Keep two methods stocked: a family with only firewood is one cold, wet week from untreated water.
 
+**Toilets and trash when the pipes stop (Standard).** Nothing needs doing while the toilets flush. After the disaster hits, if the septic is gone or the water ran short, the family uses the privy (one seat serves six people), or a bucket and bags if there is none. When the county stops taking the trash they burn it in a barrel or bury it in a pit. A plan that keeps up costs nothing. A plan that does not builds up over days, and the log and the Most-pressing list warn you at a quarter of the way to bad, well before anything happens: after that come flies and rats at the sacks, a little more dysentery risk and a low mood, never a hard fail, and all of it eases once you fix the plan. Two choices on the **Water page** of Utilities, under *Toilets and trash*: a **pit privy** (free, but it seeps toward any well within 100 ft) or a **compost toilet** (a bucket seat and a bin; it needs about a bale of hay or straw for cover per 50 person-days, seeps a fifth as much toward a well, and works at half strength with no cover); and **burn trash** (handles most of it, but not during a wildfire) or a **trash pit** (always works, handles a little less). Traps and a concrete storeroom keep the rats out of the food. Where the privy stands, 100 ft or more from the well, is still the biggest choice.
+
 The buildings that make and store water and power:
 
 <!-- gen:utility-buildings -->
@@ -1891,6 +1893,12 @@ Standard difficulty keeps a school record for each child (Family drawer, **Schoo
 A hand at level 4 or better who leads a youth (12 to 30) by two levels can take them on as an **apprentice** (the button in the same card; two apprentices to a master). The Mentor duty then teaches that trade first, 15 percent faster, and the card counts the hours. After 600 hours with the pupil at level 4 they are a **journeyman**, and that skill never rusts below 4. Ending an apprenticeship costs nothing but the hours already spent.
 
 Past level 5 a hand with no book, no better hand on the place and no course learns 30 percent slower: a master needs a book, a course or a rival to keep rising. The same card lists what each person has practiced lately and how many hours are left to the next level. Cozy and Hardcore keep none of these rules.
+
+### Practice runs and who can use what
+
+Standard difficulty only. In the Projects tab, **Practice runs** offers five optional drills: fire and shelter-in-place, a water-out day, a power-out night, gate and watch, and a bug-out bag check. A drill costs each adult at home an hour or two (a little tiredness) and no money, runs at once and shows the gaps in the plan: a missing good, nobody trained to use it, a pump with no power cable, a generator with no fuel or never started, a dead battery bank, a road drifted shut, a bag short for someone, nobody who has drilled the alarm. A gap you fix drops off the list by itself. A run that finds nothing steadies the household most; a run that finds gaps still helps a little. The steadiness is worth at most two points of mood in all, and it fades about half in six weeks, so run another when you like. Each drill can be run once a week. The power drill starts the generator under load (if it has fuel) and gives your best electrical hand an hour of practice, and the gate drill adds to the readiness the weekly Drill duty builds. With standing orders on, the household may suggest one drill, at most once a season. Nothing is ever required.
+
+Beside the Get operational marks, and above the Shop's quick-buy button, a line reads **Owned, nobody trained** when the place owns something no adult at home can run (skill under 2): medical goods with no medic, a ham rig or radio mast with no operator, a generator with no mechanic or electrician, solar and batteries with no electrical hand, guns with nobody who can shoot, a garden or animals with nobody trained. Cash buys the goods, not the skill: the Practice runs card lists each one with the fix, usually a course or a book.
 
 ### Hands for the job
 

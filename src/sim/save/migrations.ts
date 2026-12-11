@@ -157,6 +157,10 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   151: s => ({ ...s, version: 152 }),
   // 152 to 153: optional Armory.trust and Armory.wear (Standard only, sim/watchcraft.ts): absent means trust 80 and a new wall; nothing to back-fill
   152: s => ({ ...s, version: 153 }),
+  // 153 to 154: optional GameState.waste (toilet and trash plan, Standard only, sim/wastePlan.ts): absent means the default plan and no fouling; nothing to back-fill
+  153: s => ({ ...s, version: 154 }),
+  // 154 to 155: optional GameState.dryRuns (practice runs, sim/drills.ts, Standard only): absent means none; nothing to back-fill
+  154: s => ({ ...s, version: 155 }),
   97: s => ({ ...s, version: 98 }),
   // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
   95: s => ({ ...s, version: 96 }),
