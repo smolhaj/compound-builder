@@ -25,7 +25,6 @@ await showcase({
     out.play = h.place('Play area', 'play_area', hm.x - 8, hm.z - 5, [0], 8);
     out.fire = h.place('Fire pit', 'fire_pit', hm.x + 4, hm.z + 8, [0], 8);
     out.shed = h.place('Workshop shed', 'workshop', hm.x + 14, hm.z + 9, [0, 1, 2, 3], 8);
-    out.solar = h.place('Garage solar roof', 'garage_solar', hm.x + 9, hm.z + 3, [0], 4);
     out.well = h.place('Hand well', 'well_hand', hm.x - 4, hm.z + 10, [0], 8);
     h.finish();
     G.setState(s => { const g = structuredClone(s.game); g.stock.lumber = Math.max(g.stock.lumber ?? 0, 40); return { game: g }; });
@@ -33,13 +32,17 @@ await showcase({
     // the lot: front fence with a gate on the drive, side hedge, chain-link back yard
     const xs = gs().structures.map(s => s.x), zs = gs().structures.map(s => s.z), pad = 8;
     const [x0, z0, x1, z1] = h.clamp(Math.min(...xs) - pad, Math.min(...zs) - pad, Math.max(...xs) + pad, Math.max(...zs) + pad, 2);
-    const front = h.run('wrought_iron', [[x0, z0], [x1, z0]], [{ at: (x1 - x0) / 2, w: 1.6 }]);
+    const fl = [[x0, z0], [x1, z0]], fa = h.driveCross(fl);
+    const front = h.run('wrought_iron', fl, [{ at: fa ?? (x1 - x0) / 2, w: 2.4 }]); out.frontGateAt = fa;
     h.ok('Wrought-iron front fence with a gate', !!front, front ?? G.getState().toolProblem ?? 'nothing laid');
-    const back = h.run('chain_link', [[x0, z1], [x1, z1]], []);
+    const bl = [[x0, z1], [x1, z1]], ba = h.driveCross(bl);
+    const back = h.run('chain_link', bl, ba === null ? [] : [{ at: ba, w: 2.4 }]);
     h.ok('Chain-link back fence', !!back, back ?? G.getState().toolProblem ?? 'nothing laid');
-    const sides = h.run('thorn_hedge', [[x0, z0], [x0, z1]], []);
+    const wl = [[x0, z0], [x0, z1]], wa = h.driveCross(wl);
+    const sides = h.run('thorn_hedge', wl, wa === null ? [] : [{ at: wa, w: 2.4 }]);
     h.ok('Thorn hedge, west side', !!sides, sides ?? G.getState().toolProblem ?? 'nothing laid');
-    const east = h.run('woven_wire', [[x1, z0], [x1, z1]], []);
+    const el = [[x1, z0], [x1, z1]], ea = h.driveCross(el);
+    const east = h.run('woven_wire', el, ea === null ? [] : [{ at: ea, w: 2.4 }]);
     h.ok('Woven-wire fence, east side', !!east, east ?? G.getState().toolProblem ?? 'nothing laid');
     h.finish(); h.sync();
     out.box = [x0, z0, x1, z1]; out.structs = gs().structures.map(s => [s.kind, s.id, +s.x.toFixed(1), +s.z.toFixed(1), s.rot]);

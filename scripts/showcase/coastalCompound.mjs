@@ -15,7 +15,7 @@ await showcase({
     if (!why) { G.getState().advance(200); G.setState(s => { const g = structuredClone(s.game); g.structures = []; g.clock.speed = 0; return { game: g }; }); }
     const c = [w.camp.x, w.camp.z], lakeY = w.parcel.lakeY, out = { camp: c, lakeY };
     // the shoreline: for each z along the camp's reach, the x where the ground first rises above the lake (walking east from the water)
-    const shoreAt = z => { for (let x = c[0] - 60; x < c[0] + 40; x += 0.25) if (w.groundAt(x, z) > lakeY + 0.3) return x; return null; };
+    const shoreAt = z => { for (let x = c[0] + 40; x > c[0] - 60; x -= 0.25) if (w.groundAt(x, z) < lakeY + 0.3) return x + 0.25; return null; };   // (walking west from the land until the ground drops to the water)
     const shore = []; for (let dz = -34; dz <= 34; dz += 2) { const x = shoreAt(c[1] + dz); if (x !== null) shore.push([x, c[1] + dz]); }
     out.shore = shore.map(p => p.map(n => +n.toFixed(1)));
     const mid = shore[Math.floor(shore.length / 2)] ?? [c[0] - 12, c[1]];
@@ -35,7 +35,7 @@ await showcase({
     G.setState(s => { const g = structuredClone(s.game); g.stock.lumber = Math.max(g.stock.lumber ?? 0, 40); return { game: g }; });
     out.furnished = gs().structures.map(s => { try { return [s.kind, G.getState().furnishAll(s.id)]; } catch (e) { return [s.kind, String(e)]; } });
     // the sea wall: a concrete wall just inland of the shoreline across the whole cove (the pier crosses it by a gate)
-    const wall = shore.map(p => [p[0] + 2.2, p[1]]);
+    const wall = shore.filter(p => p[0] > c[0] - 50).map(p => [p[0] + 2.2, p[1]]);
     const pierAt = (st) => st ? gs().structures.find(s => s.id === st.id) : null;
     const gates = [];
     let acc = 0; const accAt = []; for (let i = 0; i < wall.length; i++) { if (i) acc += Math.hypot(wall[i][0] - wall[i - 1][0], wall[i][1] - wall[i - 1][1]); accAt.push(acc); }

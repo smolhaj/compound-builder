@@ -27,6 +27,8 @@ export const PAGE_HELPERS = `(() => {
   h.sync = () => cb.world.syncPerimeter(gs().perimeter, gs().clock.t);
   h.dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   h.clamp = (x0, z0, x1, z1, inset = 1) => { const r = gs().site.home; return [Math.max(x0, r.x0 + inset), Math.max(z0, r.z0 + inset), Math.min(x1, r.x1 - inset), Math.min(z1, r.z1 - inset)]; };
+  /** Arc length along a polyline where the drive crosses it (null when it does not), so a gate can go exactly there. */
+  h.driveCross = loop => { const drive = cb.world.access.drive; let arc = 0; for (let i = 1; i < loop.length; i++) { const a = loop[i - 1], b = loop[i], sl = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let j = 1; j < drive.length; j++) { const c0 = drive[j - 1], d0 = drive[j], r1x = b[0] - a[0], r1z = b[1] - a[1], r2x = d0[0] - c0[0], r2z = d0[1] - c0[1], den = r1x * r2z - r1z * r2x; if (Math.abs(den) < 1e-9) continue; const t = ((c0[0] - a[0]) * r2z - (c0[1] - a[1]) * r2x) / den, u = ((c0[0] - a[0]) * r1z - (c0[1] - a[1]) * r1x) / den; if (t >= 0 && t <= 1 && u >= 0 && u <= 1) return arc + t * sl; } arc += sl; } return null; };
   window.__h = h;
 })()`;
 
