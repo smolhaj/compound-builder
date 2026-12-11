@@ -40,6 +40,7 @@ export const CLIP_AUDIT = `(async () => {
   const V = new cb.THREE.Vector3();
   for (const root of [w._campGroup, w._yard?.group]) { if (!root) continue; root.updateMatrixWorld(true); for (const child of root.children) { if (!child.visible) continue; let n = 0, at = ''; child.traverse(o => { if (!o.isMesh || !o.visible) return; const p = o.geometry?.getAttribute?.('position'); if (!p || o.isInstancedMesh) return; for (let i = 0; i < p.count; i += 3) { V.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); if (V.y > 0.02 && w.onBuilding(V.x, V.z, -0.03, false, true)) { n++; at ||= V.x.toFixed(1) + ',' + V.z.toFixed(1); } } }); if (n) out.push(['prop', (child.name || child.type) + ' has ' + n + ' vertices inside a building, first at ' + at]); } }
   for (const a of w.wildlife?.animals?.() ?? []) if (w.onBuilding(a.x, a.z, 0, false)) out.push(['animal', 'wildlife ' + a.sp + ' inside a building at ' + a.x.toFixed(1) + ',' + a.z.toFixed(1)]);
+  for (const x of A.crownsOverBuildings(w)) out.push(['info.crownOverBuilding (not counted)', JSON.stringify(x)]);
   for (const x of A.treesOnBuildings(w)) out.push(['audit.treesOnBuildings', JSON.stringify(x)]);
   for (const x of A.wallsThroughBuildings(w, g)) out.push(['audit.wallsThroughBuildings', JSON.stringify(x)]);
   for (const x of A.propsInBuildings(w)) out.push(['audit.propsInBuildings', JSON.stringify(x)]);
@@ -74,7 +75,8 @@ export async function showcase({ name, query, build, frames, defaultPort }) {
     console.error(JSON.stringify(log));
     for (let i = 0; i < 14; i++) { await page.evaluate(() => window.__cb.qa.renderNow()); await page.waitForTimeout(100); }
     const clips = await page.evaluate(CLIP_AUDIT);
-    console.error(`clip audit: ${clips.length} violation(s)`); for (const c of clips.slice(0, 40)) console.error('  ', c.join(': '));
+    const hard = clips.filter(c => !c[0].startsWith('info.'));
+    console.error(`clip audit: ${hard.length} violation(s), ${clips.length - hard.length} crown note(s)`); for (const c of clips.slice(0, 40)) console.error('  ', c.join(': '));
     writeFileSync(`${outDir}/build.json`, JSON.stringify({ notes, log, clips }, null, 1));
 
     // ── frame helpers ──
@@ -115,6 +117,6 @@ export async function showcase({ name, query, build, frames, defaultPort }) {
     const person = (x, z) => page.evaluate(([x, z]) => { const w = window.__cb.world; const [px, pz] = w.openSpotNear(x, z, 0.5); w.qaFigure(px, pz); return [px, pz]; }, [x, z]);
     await frames({ page, shot, set, orbit, eyeAt, person, notes, W, H });
     writeFileSync(`${outDir}/frames.json`, JSON.stringify(shotLog, null, 1));
-    if (clips.length) code = 1;
+    if (hard.length) code = 1;
   } finally { await browser.close(); vite.kill(); setTimeout(() => process.exit(code), 200); }
 }

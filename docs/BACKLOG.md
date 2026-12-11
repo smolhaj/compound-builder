@@ -70,6 +70,11 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - Path stairs on a worn or laid trail still read as a bare stone flight on open grass (no cheek walls, no handrail, no worn ribbon leading to it); a short lead-in of bare earth at both ends would seat it (seen 2026-12-10 while fixing the stray slab flights; small).
 
 - Night: a few near-camera broadleaf crowns still show pale snow-like patches on summer nights even after the forest nightDim 0.62 (frame 23 left edge, ranch showcase); needs a look at which light (moon directional vs sky fill vs bloom clamp) drives them. Fire pit ground pool now reads small and dim, a touch lavender in its core; tune the pool texture color against the night grade. (night-2, about half a day)
+- [S] Cabin village showcase (scripts/showcase/cabinVillage.mjs, frame 01b): the split-rail yard gate on the county drive reads from outside as a dark navy slab beside the road, not a gate; check the gate leaf material and a gate-on-a-drive close-up
+- [S] Cabin village showcase (frame 05): a meeting hall staked beside the starter camp has the camp's lumber stack, crate and pole against its porch; the camp props are not cleared or avoided when a building is placed next to them
+- [S] Cabin village / any building at night (frames 14, 16): cabins with furnished bunks show no lit windows and no interior light when nobody is inside, so a village reads as black boxes at night; consider a faint lamp-lit window on furnished, occupied-by-schedule homes
+- [S] Showcase eye frames: the QA figure (qaFigure) is a legless capsule; a person for scale in eye-level frames would read better with the walking figure kit
+
 ## UI and UX
 - [M] Furnishing sets are packed automatically; there is no click-to-place furniture editor, and no sets for outbuildings (workshop bench, barn stalls) yet (sim/furnishSets.ts, buildkit/furnishDress.ts)
 - [M] Charter step 3 at 1280x800 and 1512x860: 'How it plays' (Surprise, Scenario, Free build) sits under the fold behind the 'Scroll for more' fade; the money box fills the screen. Collapse the money sources or move the mode choice up

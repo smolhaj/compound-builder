@@ -58,12 +58,13 @@ await showcase({
     const hall = notes.hall ?? v, cab = notes.cabBest ?? notes.cab1 ?? v, gar = notes.garden ?? v;
     await set({ hour: 10, bp: false, view: 'full', ug: false });
     await orbit(52, 0.6, 0.8, v.x + 3, v.z + 6); await shot('01-aerial-day');
+    await orbit(24, 0.65, 0.8, v.x + 3, v.z + 3); await shot('01c-aerial-close-day');
     if (notes.gatePt) { await orbit(12, 0.35, 1.0, notes.gatePt[0], notes.gatePt[1], 0.4); await shot('01b-yard-fence-gate-on-the-drive'); }
     await orbit(24, 1.1, 0.8, v.x, v.z); await shot('02-top-day');
     await orbit(18, 0.35, 2.4, v.x, v.z); await shot('03-three-quarter-day');
     // eye level with a person on the green
     const p = await person(v.x + 2.6, v.z + 0.4);
-    const e1 = await eyeAt(p, 0.6, [2.6, 3.4, 4.5, 6], 0.95, 0.15); console.error('eye1', JSON.stringify(e1)); await shot('04-green-eye-person-day');
+    const e1 = await eyeAt(p, -2.2, [2.6, 3.4, 4.5, 6], 0.95, 0.15); console.error('eye1', JSON.stringify(e1)); await shot('04-green-eye-person-day');
     const e2 = await eyeAt([hall.x, hall.z], 2.0, [5, 6.5, 8], 0.95, 0.3); console.error('eye2', JSON.stringify(e2)); await shot('05-meeting-hall-eye-day');
     await orbit(9, 0.45, 0.5, hall.x, hall.z, 0.4); await shot('06-meeting-hall-detail');
     await orbit(10, 0.4, 1.4, gar.x, gar.z, 0.3); await shot('07-garden-detail');
