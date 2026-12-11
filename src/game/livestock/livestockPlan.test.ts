@@ -33,6 +33,15 @@ describe('where an animal stays', () => {
     expect(g.home).toBeNull();
     expect(g.inside).toBe(false);
   });
+  it('no roof, and the camp spot is inside a building: they lie up on free ground, never in it', () => {
+    // a lodge 8 wide standing on the camp point (the clip audit found a herd lying inside it)
+    const inLodge = (x: number, z: number): boolean => Math.abs(x - house[0]) < 4 && Math.abs(z - house[1]) < 4;
+    for (const kind of ['cow', 'steer', 'goat', 'pig', 'sheep'] as const) for (let i = 0; i < 12; i++) {
+      const g = animalGoal({ id: `${kind}${i}`, kind }, [], calm, undefined, (x, z) => !inLodge(x, z));
+      expect(inLodge(g.x, g.z), `${kind}${i} at ${g.x.toFixed(1)},${g.z.toFixed(1)}`).toBe(false);
+      expect(g.home).toBeNull();
+    }
+  });
 });
 
 describe('the day of the herd', () => {

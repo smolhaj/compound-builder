@@ -201,8 +201,16 @@ export function animalGoal(a: { id: string; kind: StockKind }, homes: readonly H
   const night = c.hour >= 19.5 + hash(a.id, 13) * 1.3 || c.hour < 6.2 + hash(a.id, 14) * 0.8;
   const home = shelterOf(a.kind, a.id, homes, c.raided, c.house, noWay);
   if (!home) {
-    // no roof: lying up by the camp
-    return { x: c.house[0] + (hash(a.id, 1) - 0.5) * 1.6, z: c.house[1] + 1.4 + hash(a.id, 2) * 0.8, inside: false, home: null, panic: c.raided };
+    // no roof: lying up by the camp (on ground they may stand on: when the house stands where the camp spot is, as in a showcase with no barn, they lie up on the
+    // nearest free ground round it, never inside a building)
+    const first = { x: c.house[0] + (hash(a.id, 1) - 0.5) * 1.6, z: c.house[1] + 1.4 + hash(a.id, 2) * 0.8 };
+    if (!free || free(first.x, first.z)) return { ...first, inside: false, home: null, panic: c.raided };
+    for (let t = 1; t <= 24; t++) {
+      const ang = hash(a.id, 40 + t) * 6.283, r = 1.4 + t * 0.35;
+      const x = c.house[0] + Math.cos(ang) * r, z = c.house[1] + Math.sin(ang) * r;
+      if (free(x, z)) return { x, z, inside: false, home: null, panic: c.raided };
+    }
+    return { ...first, inside: false, home: null, panic: c.raided };
   }
   const door = doorOf(home);
   if (c.raided || night || c.storm) {
