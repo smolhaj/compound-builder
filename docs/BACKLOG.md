@@ -91,7 +91,7 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] Coastal showcase: lake_cove has no sea, only a lake; a real coastal lot (tidal flat, surf, a sea-wall profile) does not exist, so the concrete wall stands in for a sea wall
 - [S] Round white-disc smoke puffs at night (cabin hall frame 14b, coastal and suburban chimneys) read as discs, not smoke; the night glow outline on the hall's edges is the shared issue another agent is fixing
 - [M] Rock tunnel portals on an oblique face (hillside lotseed 8, the mountain showcase's lot): the only bore the land allows runs nearly along the foot of a 3 u face (square 0.4 and 0.04 at its ends), so the stone headwall is a small box standing in front of the face with an earth mound beside it; a real portal needs a cutting that opens the face square to the axis (terrain carve) or a skew portal; the planner now prefers a square bore and the strip is cut from the headwall, but an oblique-only lot still reads boxy (scripts/showcase/tunnelBunker.mjs --query ...lotseed=8)
-- [S] The earth mound banked over a bore's open end (game/perimeter/boreGeometry.ts MOUND) is a flat, lighter yellow-green wedge that does not match the terrain colour; texture it from the ground or fade its edge
+- [S] (partly fixed in terrain-2: rounded shoulders, meadow-green sod) The earth mound banked over a bore's open end (game/perimeter/boreGeometry.ts MOUND) is a flat, lighter yellow-green wedge that does not match the terrain colour; texture it from the ground or fade its edge
 ## UI and UX
 - [M] Furnishing sets are packed automatically; there is no click-to-place furniture editor, and no sets for outbuildings (workshop bench, barn stalls) yet (sim/furnishSets.ts, buildkit/furnishDress.ts)
 - [S] Blueprint overlay labels overlap each other and the What to Do Now card at 1280x800 on the fortified showcase (Gate, Tower 7, Orchard, Tower 4); the label now reads 12 px, so the layout step needs to avoid the HUD rects and stack harder (HUD sweep 2, frame 85)
@@ -150,7 +150,7 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 
 - [S] Night: cream trim still reads as a bright outline against dark walls in moonlight (buildkit/materials.ts 'trim'); give the trim a night dim like VEG_NIGHT in the wear shader
 
-- [S] Snow fields keep rows of dark oval dots at eye level (not the litter, stones or normal map: all three ruled out; likely a terrain albedo detail, see snow-day-eye frames); and the heat-wave ground mirage is too faint to see at eye level (weatherVisShots heat)
+- [S] (fixed in terrain-2: the grit specks were the source) Snow fields keep rows of dark oval dots at eye level (not the litter, stones or normal map: all three ruled out; likely a terrain albedo detail, see snow-day-eye frames); and the heat-wave ground mirage is too faint to see at eye level (weatherVisShots heat)
 
 ## Done
 - Laptop-safe defaults, town watch, saves robustness, cutscene dialogue pass, onboarding, Field Guide plain language, interiors, UI polish at laptop sizes, memory diet, disaster visuals 3 and 4, plateau and valley lots
@@ -173,3 +173,6 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] Night: cream `trim` (0xe9e2cf) on houses reads as bright white outlines (window frames, rakes, corner boards) against dark walls in moonlight (kitvar row-night frame, mountain_west); the colored trims (trim_green, trim_dark) do not. Check the moon value and bloom on the `trim` material, or tone the cream down at night (buildkit/materials.ts, atmosphere/weathering.ts).
 - [S] Lived yard props look stray at close range: a blue slab with a brown board against the left wall of the farmhouse (kitvar close-dormer-above) and a loose grey block in the front-right yard on a slope (close-turned). Both are livedPlan props (game/lived/livedPlan.ts, propGeometry.ts), not kit parts; identify the kinds (lumber/woodstack with tarp, eggcrate, doormat?) and seat them on the slope.
 - [M] Lot variety (2026-12-10): new lot kinds with gullies (a dry draw cut across a bench) and farm ponds with banks need new height functions in sim/lots.ts and a listing/manual entry each; this pass added wall strips, talus and outcrops only
+
+- [S] Tunnel portal mound (terrain-2): still a single uniform green sod with a hard silhouette where its rows stop at the hill; it has none of the terrain's light and dark blotching; blend its ends into the slope and vertex-tint it from the ground colour (boreGeometry.ts mound; seen 05c above-portal frame)
+- [S] Cliff strip ends taper over 5 segments (CliffWalls TAPER_SEGS), which at 0.35-0.8 u cells is a short run; a longer ramp-out needs the face list to keep going past the cut (cliffFaces.ts)
