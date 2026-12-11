@@ -210,7 +210,7 @@ export class Atmosphere {
     writeSeasonExtras(this._frost, this._mud);
     // buildings' weather: wet runs on the walls, snow slabs and icicles on the roof, rime on the trim
     this._wet = Math.max(f.rain, this._wet - f.dt / 60);
-    setBuildingWeather(this._wet, f.snow, Math.max(this._frost * 0.9, (f.glaze ?? 0) * 0.4));
+    setBuildingWeather(this._wet, f.snow, Math.max(this._frost * 0.9, (f.glaze ?? 0) * 0.15));
     const roofSnow = this._q !== 'low' && f.snow > (WINTER.on ? 0.22 : 0.3);
     kitMaterial('snow').visible = roofSnow;
     if (roofSnow !== WINTER.on) {

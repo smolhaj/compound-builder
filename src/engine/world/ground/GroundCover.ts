@@ -312,7 +312,7 @@ export class GroundCover {
       // lying snow buries the loose stones: they sink to small white-capped knuckles (bare gray stones on white ground were a dotted ring of speckle round the camp from the air)
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nuniform vec2 uGcCenter;\nuniform vec2 uGcFade;\nuniform vec4 uSeaB;\nuniform vec4 uWx;')
-        .replace('#include <begin_vertex>', 'vec3 transformed = vec3(position);\n{ vec4 gb = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0); transformed *= (1.0 - smoothstep(uGcFade.x, uGcFade.y, length(gb.xz - uGcCenter))) * (1.0 - 0.7 * clamp(max(uSeaB.x, uWx.y) * 1.2, 0.0, 0.95)); }')
+        .replace('#include <begin_vertex>', 'vec3 transformed = vec3(position);\n{ vec4 gb = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0); transformed *= (1.0 - smoothstep(uGcFade.x, uGcFade.y, length(gb.xz - uGcCenter))) * (1.0 - 0.97 * clamp(max(uSeaB.x, uWx.y) * 1.2, 0.0, 0.95)); }')
         .replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb = mix(vColor.rgb, vec3(0.86, 0.9, 0.95), clamp(max(uSeaB.x, uWx.y) * 1.2, 0.0, 0.95));\n#endif');
     };
     stMat.customProgramCacheKey = () => 'ground_cover_stones';
