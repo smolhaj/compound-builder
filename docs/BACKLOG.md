@@ -136,6 +136,12 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [L] Repo is about 1 GB on GitHub because history keeps old QA frames; a history rewrite (git filter-repo) after open PRs merge, run by the owner
 - [S] About 600 stale claude/* branches; owner deletes (list in the owner's hands)
 
+## Prepper research gaps (owner questions, from docs/research/prepper_tenets_gap.md, 2026-12-11)
+- [M] Toilet and trash plan when septic or water is out (two-bucket or latrine fallback, trash, flies, handwashing): sanitation.ts only models privy-near-well; owner to decide if wanted
+- [S] Family comms and check-in plan for absent people (out-of-area contact, rally spot, handheld fallback): radio.ts brings news in but nothing sets how the family reaches its own; owner to decide
+- [M] Voluntary "dry run" (cut power or water for a day, then an after-action list): prepper sources most agree on practice drills, game only has lesson cards after a failure; owner to decide
+- [M] Readiness that counts skills, not just goods: quick-buy kits can read as ready with nobody able to use a ham rig or medical kit (shopQuickBuy.ts, operational.ts); owner to decide
+- [M] Carrying capacity and conditioning: a 40 lb bug-out bag ignores age and health, and there is no long-run fitness (daily.ts fitness() is per-duty only); owner to decide
 - [S] Weather: no window frost or fogged glass yet (frost exists on ground and trim only); a frost mask on lit window glass would finish winter nights (buildkit window material, Atmosphere frost)
 - [S] Weather: heat shimmer is a ground mirage only (no refraction pass); a screen-space ripple at High tier would sell it from the air
 - [S] Weather QA: the eye 'person' in weatherVisShots is a blue capsule (qaFigure); a real figure would show scale in rain gear
