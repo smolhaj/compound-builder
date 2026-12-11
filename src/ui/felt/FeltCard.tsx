@@ -13,6 +13,7 @@ import { DilemmaCard } from './DilemmaCard';
 import { dilemmaPending } from '../../sim/dilemmas';
 import { survivalCardPending } from '../../sim/survivalCards';
 import { MATERIALS, type MaterialId } from '../../sim/materials';
+import { useCardDock } from '../hud/drawerHooks';
 
 const box: CSSProperties = {
   position: 'fixed', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', width: 520, maxWidth: 'calc(100vw - 32px)',
@@ -23,6 +24,7 @@ const row = (on: boolean): CSSProperties => ({ padding: '8px 12px', borderRadius
 const chip: CSSProperties = { display: 'inline-block', padding: '1px 7px', borderRadius: 9, background: '#5a3a30', color: '#f4c8b8', fontSize: 12, marginRight: 5, marginTop: 4 };
 
 export function FeltCard() {
+  const dock = useCardDock();
   const game = useGameStore(s => s.game);
   const answer = useFeltStore(s => s.answer);
   const card = pendingCard(game);
@@ -32,7 +34,7 @@ export function FeltCard() {
   if (!card) return null;
   const name = (id: string) => MATERIALS[id as MaterialId]?.name.toLowerCase() ?? id;
   return (
-    <div style={box} role="dialog" aria-label={card.title(game)}>
+    <div style={{ ...box, ...dock }} role="dialog" aria-label={card.title(game)}>
       <div style={{ height: 4, background: '#e8c880', borderRadius: 2, marginBottom: 10 }} />
       <div style={{ fontSize: 19, fontWeight: 700, marginBottom: 6 }}>{card.title(game)}</div>
       <div style={{ marginBottom: 10, opacity: 0.9 }}>{card.text(game)}</div>

@@ -173,7 +173,8 @@ export function reportCard(s: GameState): ReportCard {
   if (grown > 0.05) {
     const src = [has('field') && 'the fields', has('garden') && 'the garden', has('chicken_coop') && 'the hens'].filter(Boolean) as string[];
     const what = src.length ? src.slice(0, -1).join(', ') + (src.length > 1 ? ' and ' : '') + src[src.length - 1] : 'what the place grew';
-    lines.push(`${what[0].toUpperCase() + what.slice(1)} covered ${Math.round(grown * 100)}% of what everyone ate.`);
+    const cap = what[0].toUpperCase() + what.slice(1);
+    lines.push(grown > 2 ? `${cap} grew more than the family ate.` : `${cap} covered ${Math.round(grown * 100)}% of what everyone ate.`);   // (a huge percent reads as a typo: past 200 it says so in words)
   }
   // people
   const medic = Math.max(0, ...s.people.filter((_, i) => s.personState[i]?.needs.died == null).map(p => p.skills.medic));

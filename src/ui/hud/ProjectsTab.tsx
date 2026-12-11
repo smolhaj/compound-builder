@@ -38,7 +38,7 @@ import type { Structure } from '../../sim/state';
 export function ProjectsTab() {
   const g = useGameStore();
   const { guard, node: guardNode } = useSpendGuard();
-  const selSeen = useRef<string | null>(null);
+  const selSeen = useRef<string | null>(g.selected);   // (a selection that was already there when the drawer opened is not a click: the drawer opens at the top)
   useEffect(() => { if (!g.selected) selSeen.current = null; }, [g.selected]);
   const game = g.game;
   const sel = game.structures.find(s => s.id === g.selected) ?? game.structures.find(s => !isFinished(s)) ?? null;

@@ -241,6 +241,31 @@ describe('modal layering', () => {
   });
 });
 
+describe('decision cards beside an open drawer', () => {
+  it('a card docks in the free part of the screen while a drawer is open and stays centered otherwise', async () => {
+    const { cardDock, drawerWidth, EDGE } = await import('./drawerRegistry');
+    expect(cardDock(1280, 1, false)).toBeNull();
+    const d = cardDock(1280, 1, true)!, free = 1280 - 2 * EDGE - drawerWidth(1280);
+    expect(d.left).toBe(Math.round(EDGE + free / 2));
+    expect(d.left + Math.min(520, d.maxWidth) / 2).toBeLessThanOrEqual(1280 - EDGE - drawerWidth(1280));   // the card's right edge stays left of the drawer
+    expect(d.left - Math.min(520, d.maxWidth) / 2).toBeGreaterThanOrEqual(0);
+  });
+  it('the Shop will not open while a decision is up, and closes itself when one arrives', async () => {
+    const { decisionPending } = await import('../../sim/felt/state');
+    const base = newGame(11), held = structuredClone(base);
+    held.gate.pending = { id: 'e1', kind: 'break_in', day: 1, title: 'x', dossier: [], size: 2, armed: false, strength: 10, wants: {}, stances: ['shout'] } as never;
+    useGameStore.setState({ game: base, shopOpen: false, cutscene: null });
+    useGameStore.getState().openShop(true);
+    expect(useGameStore.getState().shopOpen).toBe(true);
+    useGameStore.getState().openShop(false);
+    useGameStore.setState({ game: held });
+    expect(decisionPending(held)).toBe(true);
+    useGameStore.getState().openShop(true);
+    expect(useGameStore.getState().shopOpen).toBe(false);
+    useGameStore.setState({ game: base });
+  });
+});
+
 describe('the first-hour HUD', () => {
   it('shows Family only to begin with, with a Show all tabs switch; the switch brings every tab back', async () => {
     const { Hud } = await import('../Hud');
