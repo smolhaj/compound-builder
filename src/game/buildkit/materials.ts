@@ -1123,6 +1123,10 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
   return m;
 }
 
+/** Light materials that take a night dim (see setWindowGlow), and how much albedo they lose at full night. */
+const NIGHT_DIM_IDS: readonly KitMaterialId[] = ['trim', 'frame'];
+const NIGHT_DIM = 0.5;
+
 /**
  * Interior lights behind the glass (0 = off … 1 = a warm lit room at night).
  * `warmth` 0–1 is the compound's sense of safety (atmosphere/hearth.ts): lamps dim and the fire sinks as it falls.
@@ -1131,6 +1135,13 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
 export function setWindowGlow(k: number, time = 0, warmth = 1, fire = 0): void {
   const lw = 0.3 + 0.7 * Math.max(0, Math.min(1, warmth));
   const kk = k * lw;
+  // pale trim and fresh framing lose value at night (a darker albedo, like the trees' VEG_NIGHT): in moonlight they otherwise print as bright wireframe outlines
+  for (const id of NIGHT_DIM_IDS) {
+    const tm = _cache.get(id);
+    if (!tm) continue;
+    const base = (tm.userData.baseColor ??= tm.color.clone()) as THREE.Color;
+    tm.color.copy(base).multiplyScalar(1 - NIGHT_DIM * Math.max(0, Math.min(1, k)));
+  }
   const g = _cache.get('glow');
   if (g) { g.emissiveIntensity = 1.1 * kk; g.opacity = Math.min(0.9, kk * 1.2); g.visible = kk > 0.02; }
   const l = _cache.get('lamp');
