@@ -35,7 +35,7 @@ import * as THREE from 'three';
 import { HATS, MORTARBOARD, hatIndex, type Wear } from './crowdWear';
 import {
   ANKLE_Y, DECK_Y, ELBOW_Y, EYE_Y, FIG_SCALE, HEAD_C, HEAD_RY, HIP_Y, KNEEL_Y, KNEE_Y, LAWN_Y, LOD_RANGE, NEAR_CAP, PL_K, PL_LIMB0, PL_METAL,
-  P, SADDLE_Y, SEAT_Y, SHOULDER_Y, SH_X, UPPER_ARM, FOREARM, type FigureLod,
+  AIM_STANCE, P, SADDLE_Y, SEAT_Y, SHOULDER_Y, SH_X, UPPER_ARM, FOREARM, type FigureLod,
 } from './figureDims';
 import { baseFigure } from './figureGeometry';
 
@@ -236,6 +236,8 @@ ${GEAR_DECODE}
         float agAng = agIsLeg * agSide * agSwing - agIsArm * agSide * agSwing * 0.85;
         // Joggers (large swing): forearms bent forward
         agAng -= agIsArm * smoothstep(0.6, 0.85, aAnim.y) * 0.55;
+        // standing still: the hips a little forward over bent knees (a relaxed stance)
+        agAng -= agIsLeg * (1.0 - step(0.01, aAnim.y)) * 0.09;
         // Idle (standing still): occasional hand gesture with the +x arm
         float agStill = (1.0 - step(0.01, aAnim.y)) * (1.0 - agSit) * (1.0 - agBike - agScoot - agKneel - agSleep - agFall - agCover - agAim - agDig);
         float agT = uTime + aWear.w * 7.0;
@@ -281,9 +283,9 @@ ${GEAR_DECODE}
         // Asleep: arms folded on the chest, one knee bent
         agAng = mix(agAng, agIsLeg * (agSide > 0.0 ? 0.1 : -0.3) + agIsArm * -0.95, agSleep);
         // Aiming: both arms out along the rifle, feet apart, a tiny sway of the muzzle
-        agAng = mix(agAng, agIsLeg * agSide * 0.22 + agIsArm * (-1.42 + 0.015 * sin(agT * 1.9)), agAim);
+        agAng = mix(agAng, agIsLeg * (agSide > 0.0 ? ${AIM_STANCE.backA.toFixed(3)} : ${AIM_STANCE.frontA.toFixed(3)}) + agIsArm * (-1.42 + 0.015 * sin(agT * 1.9)), agAim);
         // Under cover: hands over the head, knees down
-        agAng = mix(agAng, agIsLeg * -0.8 + agIsArm * -1.35, agCover);
+        agAng = mix(agAng, agIsLeg * -0.8 + agIsArm * -0.55, agCover);
         // Falling (aAnim.x is the progress): arms flung up and out, a knee going
         agAng = mix(agAng, agIsLeg * (agSide > 0.0 ? -0.55 : 0.25) * aAnim.x + agIsArm * mix(-0.35, -2.5, aAnim.x), agFall);
         // Carrying a person: both forearms under the load (legs keep walking)
@@ -297,7 +299,7 @@ ${GEAR_DECODE}
         float agSwA = smoothstep(0.02, 0.3, aAnim.y) * aAnim.y;
         float agElbow = 0.3 + 0.42 * smoothstep(0.25, 1.6, -agAng) + 0.14 * smoothstep(0.05, 0.6, agAng);
         agElbow += agIsArm * smoothstep(0.6, 0.85, aAnim.y) * 0.5;
-        float agKnee = max(0.0, -agSide * cos(aAnim.x)) * agSwA * 1.7 + 0.1;
+        float agKnee = max(0.0, -agSide * cos(aAnim.x)) * agSwA * 1.7 + 0.1 + 0.09 * (1.0 - step(0.01, aAnim.y));
         agKnee = mix(agKnee, 1.45, agBench);
         agKnee = mix(agKnee, 0.1, agLawn);
         agKnee = mix(agKnee, 0.55 + 0.45 * (agSide > 0.0 ? sin(aAnim.x) : -sin(aAnim.x)), agBike);
@@ -308,7 +310,7 @@ ${GEAR_DECODE}
         agKnee = mix(agKnee, (agSide > 0.0 ? 0.6 : 0.25) * aAnim.x + 0.1, agFall);
         agKnee = mix(agKnee, agSide > 0.0 ? 0.1 : 0.5, agSleep);
         agKnee = mix(agKnee, 0.2 + 0.08 * sin(agT * 2.4), agDig);
-        agKnee = mix(agKnee, 0.18, agAim);
+        agKnee = mix(agKnee, agSide > 0.0 ? ${AIM_STANCE.backK.toFixed(3)} : ${AIM_STANCE.frontK.toFixed(3)}, agAim);
         agElbow = mix(agElbow, 1.1, agBench);
         agElbow = mix(agElbow, 0.15, agLawn);
         agElbow = mix(agElbow, 0.3, agBike + agScoot);
@@ -317,7 +319,7 @@ ${GEAR_DECODE}
         agElbow = mix(agElbow, 0.62, agKneel);
         agElbow = mix(agElbow, 0.95, agSleep);
         agElbow = mix(agElbow, 0.75, agCarryP);
-        agElbow = mix(agElbow, 2.5, agCover);
+        agElbow = mix(agElbow, 1.0, agCover);
         agElbow = mix(agElbow, 0.5 + 0.35 * smoothstep(0.0, 1.0, -agAng - 1.0), agRifle);
         agElbow = mix(agElbow, ${f(UMB_ELBOW)}, agUmb);
         // aiming: a two bone reach from the shoulder to the rifle's grips (the left hand forward on the handguard, the right at the trigger), then the arm
@@ -344,7 +346,7 @@ ${GEAR_DECODE}
         float agLeanA = (1.0 - agSit - agBike - agScoot - agSleep - agFall) * 0.035 + agRunK * 0.2 + agElder * 0.17 + agAim * 0.08 + agCover * 0.6 + agDig * (0.28 + 0.12 * sin(agT * 2.4 + 1.0)) - agCarryP * 0.2 + agHoe * 0.22 + agKneel * 0.1 + agFall * aAnim.x * -0.3;
         float agLeanW = smoothstep(0.2, 0.3, position.y);
         objectNormal = agRot(objectNormal, agLeanA * agLeanW);
-        float agFootRot = -(agAng + agKnee) * 0.7 * agIsShin * step(abs(aPart - ${P.SHOE.toFixed(1)}), 0.5);
+        float agFootRot = -(agAng + agKnee) * mix(0.4, 0.7, step(0.01, aAnim.y)) * agIsShin * step(abs(aPart - ${P.SHOE.toFixed(1)}), 0.5);
         float agSub = -agElbow * agIsFore + agKnee * agIsShin;
         objectNormal = agRot(agRot(objectNormal, agFootRot), agSub);
         objectNormal = agYaw(agYaw(agRot(objectNormal, agAng), agAimYaw), agYawA);`)
@@ -370,7 +372,7 @@ ${GEAR_DECODE}
           float agHa = atan(hp.x, hp.z + 0.004);
           hp = hc + (hp - hc) * (1.0 + 0.045 * sin(agHa * 7.0 + hp.y * 60.0 + agHv * 6.0) + 0.04 * smoothstep(0.0, 0.04, hp.y - hc.y));
           float agRim = (1.0 - smoothstep(0.0, 0.012, hp.y - (hc.y + 0.012))) * smoothstep(0.004, 0.02, hp.z);
-          hp.y += agRim * (0.012 + 0.012 * smoothstep(0.0, 0.02, abs(hp.x)));
+          hp.y += agRim * step(0.4, agHv) * (0.012 + 0.012 * smoothstep(0.0, 0.02, abs(hp.x)));
           transformed = mix(transformed, hp, hairOn);
           // a boonie's brim is wide and low; a ponytail hangs where the bun sits; a plate carrier is deeper; boots are tall
           if (abs(aPart - ${P_BRIM.toFixed(1)}) < 0.5 && abs(agHeadW - 2.0) < 0.5) { transformed.x *= 2.0; transformed.z = (transformed.z - 0.04) * 3.2; transformed.y -= 0.012; }
@@ -398,7 +400,11 @@ ${GEAR_DECODE}
         // Collapse optional parts when unused (flagged here, collapsed at the end so the whole part goes to one point)
         float agTl = floor(agTool + 0.5);
         if (abs(aPart - ${P_PACK.toFixed(1)}) < 0.5 && (agGHaspack < 0.5 || agGRuck > 0.5)) agGone = 1.0;
-        if (abs(aPart - ${P_LONGHAIR.toFixed(1)}) < 0.5 && (!((agGLonghair > 0.5 && agHairS < 0.5) || abs(agHairS - 6.0) < 0.5) || agHeadW > 2.5 || agNear < 0.5)) agGone = 1.0;
+        // longer hair: the long fall for the long styles; a shorter fall (a bob, a shoulder length) for some people with an ordinary cut
+        float agHv2 = fract(aWear.w * 5.31 + dot(aShirt, vec3(3.1, 1.7, 2.3)));
+        float agBob = step(abs(agHairS), 0.5) * step(0.62, agHv2) * (1.0 - agGLonghair);
+        if (abs(aPart - ${P_LONGHAIR.toFixed(1)}) < 0.5 && agBob > 0.5) transformed.y = ${f(SHOULDER_Y + 0.062)} + (transformed.y - ${f(SHOULDER_Y + 0.062)}) * 0.5;
+        if (abs(aPart - ${P_LONGHAIR.toFixed(1)}) < 0.5 && (!((agGLonghair > 0.5 && agHairS < 0.5) || abs(agHairS - 6.0) < 0.5 || agBob > 0.5) || agHeadW > 2.5 || agNear < 0.5)) agGone = 1.0;
         if ((abs(aPart - ${P_UMB_CANOPY.toFixed(1)}) < 0.5 || abs(aPart - ${P_UMB_SHAFT.toFixed(1)}) < 0.5) && agUmb < 0.5) agGone = 1.0;
         if (agBoardPart > 0.5 && aWear.z < ${(HAT_MORTARBOARD - 0.5).toFixed(1)}) agGone = 1.0;
         if (abs(aPart - ${P_BOX.toFixed(1)}) < 0.5 && !(agCarry > 0.5 || (agTl == 9.0 && agCarryP + agCarry > 0.5))) agGone = 1.0;
@@ -484,7 +490,7 @@ ${GEAR_DECODE}
                : agMetal > 0.5 ? vec3(0.3, 0.31, 0.33)
                : vec3(0.45, 0.3, 0.15);
         if (aPart > 15.5) {
-          vAgCol = aPart < 16.5 ? hatC : aPart < 17.5 ? aHair : aPart < 18.5 ? beardC : aPart < 19.5 ? aPack : aPart < 20.5 ? aPack * 0.9 : aPart < 21.5 ? vec3(0.04) : aPart < 22.5 ? accC : aPart < 23.5 ? aPack * 0.8 : aPart < 24.5 ? aHair : mix(vec3(0.07, 0.05, 0.04), vec3(0.2, 0.14, 0.1), step(0.55, fract(aGear.y)));
+          vAgCol = aPart < 16.5 ? hatC : aPart < 17.5 ? aHair : aPart < 18.5 ? beardC : aPart < 19.5 ? aPack : aPart < 20.5 ? aPack * 0.9 : aPart < 21.5 ? vec3(0.04) : aPart < 22.5 ? accC : aPart < 23.5 ? aPack * 0.8 : aPart < 24.5 ? aHair : aPart < 25.5 ? mix(vec3(0.07, 0.05, 0.04), vec3(0.2, 0.14, 0.1), step(0.55, fract(aGear.y))) : vec3(0.07, 0.05, 0.04);
         }
         if (abs(aPart - ${P_BOX.toFixed(1)}) < 0.5 && agTl == 9.0) vAgCol = vec3(0.3, 0.19, 0.1);
         // leather work gloves on the hands
@@ -604,7 +610,7 @@ ${GEAR_DECODE}
           }
         }`);
   };
-  mat.customProgramCacheKey = () => 'agent-figure-v11';
+  mat.customProgramCacheKey = () => 'agent-figure-v12';
 }
 
 export function makeFigureMaterial(): THREE.MeshStandardMaterial {

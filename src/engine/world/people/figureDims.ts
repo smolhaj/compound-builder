@@ -24,7 +24,7 @@ export const HEAD_RZ = 0.0355;
 export const EYE_Y = HEAD_C + 0.001;
 /** Upper arm, forearm and hand lengths (shoulder pivot to elbow, elbow to wrist, wrist to fingertip). */
 export const UPPER_ARM = 0.094;
-export const FOREARM = 0.08;
+export const FOREARM = 0.072;
 export const HAND_LEN = 0.056;
 /** Hand center when the arm hangs (tools are authored there). */
 export const HAND_Y = SHOULDER_Y - UPPER_ARM - FOREARM - 0.02;
@@ -43,7 +43,7 @@ export const DECK_Y = 0.045;
 export const P = {
   SKIN: 0, HAIR: 1, SHIRT: 2, PANTS: 3, SHOE: 4, PACK: 5, LONGHAIR: 6,
   UMB_CANOPY: 7, UMB_SHAFT: 8, BOARD: 9, BOX: 10, AXE: 11, HOE: 12, RIFLE: 13, BUCKET: 14, HAMMER: 15,
-  BRIM: 16, BUN: 17, BEARD: 18, APRON: 19, VEST: 20, RADIO: 21, SCARF: 22, RUCK: 23, TAIL: 24, BOOT: 25,
+  BRIM: 16, BUN: 17, BEARD: 18, APRON: 19, VEST: 20, RADIO: 21, SCARF: 22, RUCK: 23, TAIL: 24, BOOT: 25, BELT: 26,
 } as const;
 /**
  * Limb ids: 0 the trunk and head; legs +-1 thigh (and the pelvis block is limb 0), +-4 shin and foot (hinged at the knee);
@@ -60,3 +60,6 @@ export const FIGURE_TRI_BUDGET: Record<FigureLod, number> = { near: 3600, mid: 1
 export const LOD_RANGE = { low: [3.5, 14], medium: [5, 20], high: [7, 28] } as const;
 /** At most this many figures per layer draw at the near LOD, whatever the distance (the nearest win). */
 export const NEAR_CAP = 10;
+
+/** The aiming stance: hip angle and knee fold of the back and the front leg (radians; negative hip = forward), chosen so both feet reach the ground (a test holds the gap under 4 mm authored). */
+export const AIM_STANCE = { backA: 0.12, backK: 0.1, frontA: -0.12, frontK: 0.25 } as const;

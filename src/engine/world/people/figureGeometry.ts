@@ -177,19 +177,21 @@ export function buildFigure(lod: FigureLod): FigureBuild {
   add(loft(pick(torso, [[0, 3, 6], [0, 2, 3, 5, 7], [0, 1, 2, 3, 4, 5, 6, 7]]), bs), P.SHIRT);
   // pelvis block: the trousers' seat and the tops of both thighs
   if (!far) add(loft([{ y: HIP_Y - 0.052, rx: 0.037, rz: 0.027 }, { y: HIP_Y - 0.01, rx: 0.042, rz: 0.03 }, { y: HIP_Y + 0.03, rx: 0.039, rz: 0.028 }], bs), P.PANTS);
+  // belt: a dark band at the waist (near and mid)
+  if (!far) add(loft([{ y: 0.293, rx: 0.0375, rz: 0.0262 }, { y: 0.2995, rx: 0.0392, rz: 0.0275 }, { y: 0.306, rx: 0.0372, rz: 0.0262 }].filter((_, i) => near || i !== 0), bs), P.BELT);
   // collar (the shirt's neckline)
   if (near) add(loft([{ y: SHOULDER_Y + 0.0, rx: 0.0225, rz: 0.021 }, { y: SHOULDER_Y + 0.017, rx: 0.0185, rz: 0.017 }], bs, 'none'), P.SHIRT);
 
   // ---- legs ----
   const thigh: Ring[] = [
-    { y: HIP_Y + 0.006, rx: 0.0265, rz: 0.029, cx: HIP_X }, { y: (HIP_Y + KNEE_Y) / 2, rx: 0.0225, rz: 0.0255, cx: HIP_X }, { y: KNEE_Y + 0.004, rx: 0.0172, rz: 0.019, cx: HIP_X + 0.0005 },
+    { y: HIP_Y + 0.006, rx: 0.0278, rz: 0.03, cx: HIP_X }, { y: (HIP_Y + KNEE_Y) / 2, rx: 0.0225, rz: 0.0255, cx: HIP_X }, { y: KNEE_Y + 0.004, rx: 0.0162, rz: 0.0182, cx: HIP_X + 0.0005 },
   ];
   both(side => mirror(loft(pick(thigh, [[0, 2], [0, 2], [0, 1, 2]]), bs), side), P.PANTS, L.THIGH);
   const shin: Ring[] = [
-    { y: KNEE_Y + 0.002, rx: 0.0172, rz: 0.019, cx: 0.0255 }, { y: KNEE_Y - 0.034, rx: 0.0198, rz: 0.0222, cx: 0.0255, cz: -0.004 }, { y: ANKLE_Y + 0.036, rx: 0.0135, rz: 0.0145, cx: 0.0255 },
-    { y: ANKLE_Y + 0.004, rx: 0.0125, rz: 0.0125, cx: 0.0255 },
+    { y: KNEE_Y + 0.002, rx: 0.0162, rz: 0.0182, cx: 0.0255 }, { y: KNEE_Y - 0.034, rx: 0.0205, rz: 0.0232, cx: 0.0255, cz: -0.005 }, { y: ANKLE_Y + 0.036, rx: 0.0132, rz: 0.0142, cx: 0.0255 },
+    { y: ANKLE_Y + 0.012, rx: 0.0128, rz: 0.0132, cx: 0.0255 }, { y: ANKLE_Y + 0.004, rx: 0.0152, rz: 0.016, cx: 0.0255 },
   ];
-  both(side => mirror(loft(pick(shin, [[0, 3], [0, 1, 3], [0, 1, 2, 3]]), bs), side), P.PANTS, L.SHIN);
+  both(side => mirror(loft(pick(shin, [[0, 4], [0, 1, 4], [0, 1, 2, 3, 4]]), bs), side), P.PANTS, L.SHIN);
   if (near) both(side => mirror(ball(0.0188, 0.0188, 0.0205, HIP_X + 0.0005, KNEE_Y, 0.001, 6, 3), side), P.PANTS, L.THIGH);
   // shoes: a rounded low shoe, heel behind the ankle, toe forward (boots are the same shape drawn taller by the shader); lofted along z (the ring `y` is the
   // forward position, `rz` the height radius and `cz` the height of the center)
@@ -197,7 +199,7 @@ export function buildFigure(lod: FigureLod): FigureBuild {
     { y: -0.027, rx: 0.011, rz: 0.012, cx: 0.0255, cz: 0.014 }, { y: -0.016, rx: 0.0125, rz: 0.0185, cx: 0.0255, cz: 0.019 }, { y: 0.004, rx: 0.0138, rz: 0.021, cx: 0.0255, cz: 0.02 },
     { y: 0.026, rx: 0.0148, rz: 0.0165, cx: 0.0255, cz: 0.0155 }, { y: 0.045, rx: 0.0125, rz: 0.0108, cx: 0.0255, cz: 0.0098 }, { y: 0.055, rx: 0.007, rz: 0.005, cx: 0.0255, cz: 0.005 },
   ];
-  if (!far) both(side => mirror(loft(pick(shoe, [[], [0, 2, 4, 5], [0, 1, 2, 3, 4, 5]]), bs, 'both', true), side), P.SHOE, L.SHIN);
+  if (!far) both(side => mirror(loft(pick(shoe, [[], [0, 2, 5], [0, 1, 2, 3, 4, 5]]), bs, 'both', true), side), P.SHOE, L.SHIN);
 
   // boot shaft (collapsed unless boots are worn): a leather tube from the ankle up the shin
   if (!far) both(side => mirror(loft([{ y: ANKLE_Y + 0.002, rx: 0.0158, rz: 0.0165, cx: 0.0255 }, { y: 0.075, rx: 0.0185, rz: 0.0195, cx: 0.0255 }, { y: 0.105, rx: 0.0198, rz: 0.0208, cx: 0.0255, cz: -0.002 }].filter((_, i) => near || i !== 1), bs), side), P.BOOT, L.SHIN);
@@ -218,7 +220,7 @@ export function buildFigure(lod: FigureLod): FigureBuild {
       both(side => mirror(ball(0.0132, 0.0132, 0.0132, SH_X, ELBOW_Y, 0, 5, 3), side), P.SHIRT, L.UPPER);
     }
     // forearm: the sleeve to the cuff, bare skin and hand below
-    const fore: Ring[] = [{ y: ELBOW_Y + 0.002, rx: 0.0128, rz: 0.0135, cx: SH_X }, { y: ELBOW_Y - FOREARM * 0.5, rx: 0.0108, rz: 0.0114, cx: SH_X }, { y: cuffY + 0.007, rx: 0.0098, rz: 0.0104, cx: SH_X }, { y: cuffY + 0.005, rx: 0.0122, rz: 0.0126, cx: SH_X }, { y: cuffY, rx: 0.0124, rz: 0.0128, cx: SH_X }];
+    const fore: Ring[] = [{ y: ELBOW_Y + 0.002, rx: 0.0128, rz: 0.0135, cx: SH_X }, { y: ELBOW_Y - FOREARM * 0.45, rx: 0.0118, rz: 0.0124, cx: SH_X }, { y: cuffY + 0.007, rx: 0.0098, rz: 0.0104, cx: SH_X }, { y: cuffY + 0.005, rx: 0.0122, rz: 0.0126, cx: SH_X }, { y: cuffY, rx: 0.0124, rz: 0.0128, cx: SH_X }];
     both(side => mirror(loft(pick(fore, [[], [0, 4], [0, 1, 2, 3, 4]]), bs), side), P.SHIRT, L.FORE);
     both(side => mirror(loft([{ y: cuffY + 0.002, rx: 0.0092, rz: 0.0098, cx: SH_X }, { y: wristY, rx: 0.0082, rz: 0.009, cx: SH_X }], bs, 'none'), side), P.SKIN, L.FORE);
     if (near) {
@@ -262,7 +264,7 @@ export function buildFigure(lod: FigureLod): FigureBuild {
       { y: SHOULDER_Y + 0.055, rx: 0.0345, rz: 0.019, cz: -0.024 }, { y: SHOULDER_Y + 0.02, rx: 0.036, rz: 0.017, cz: -0.036 },
       { y: SHOULDER_Y - 0.02, rx: 0.036, rz: 0.0145, cz: -0.041 }, { y: SHOULDER_Y - 0.06, rx: 0.031, rz: 0.012, cz: -0.043 }, { y: SHOULDER_Y - 0.082, rx: 0.02, rz: 0.009, cz: -0.043 },
     ];
-    add(loft(pick(fall, [[], [0, 2, 4], [0, 1, 2, 3, 4]]), bs, 'bottom'), P.LONGHAIR);
+    add(loft(pick(fall, [[], [0, 4], [0, 1, 2, 3, 4]]), bs, 'bottom'), P.LONGHAIR);
     add(ball(0.0145, 0.0125, 0.0135, 0, HEAD_C + 0.032, -0.034, near ? 6 : 4, near ? 3 : 2), P.BUN);
     add(tubeBetween(new THREE.Vector3(0, HEAD_C + 0.014, -0.037), new THREE.Vector3(0, HEAD_C - 0.052, -0.05), 0.0125, 0.0055, near ? 6 : 4, 'bottom', near ? 1.18 : undefined), P.TAIL);
     add(loft(skullRings(1.09, -1, -0.05, 0.003, near ? undefined : [0, 2, 3]), near ? 8 : 5, 'none', false, [Math.PI * 0.03, Math.PI * 0.97]), P.BEARD);

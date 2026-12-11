@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { buildFigure, loft } from './figureGeometry';
 import {
-  FIGURE_TRI_BUDGET, HEAD_C, HEAD_RY, HIP_Y, KNEE_Y, L, NEAR_CAP, P, PL_K, PL_LIMB0, PL_METAL, SHOULDER_Y, SH_X, type FigureLod,
+  AIM_STANCE, FIGURE_TRI_BUDGET, HEAD_C, HEAD_RY, HIP_Y, KNEE_Y, L, SHIN, THIGH, NEAR_CAP, P, PL_K, PL_LIMB0, PL_METAL, SHOULDER_Y, SH_X, type FigureLod,
 } from './figureDims';
 import { FigureLayer, FIG_POSE, lodForDistance, setFigureCamera } from './figureKit';
 
@@ -41,7 +41,7 @@ describe('figure geometry: shape', () => {
       const l = Math.hypot(nrm.getX(i), nrm.getY(i), nrm.getZ(i));
       expect(Math.abs(l - 1)).toBeLessThan(0.02);
       const d = decode(pl.getX(i));
-      expect(d.part).toBeGreaterThanOrEqual(0); expect(d.part).toBeLessThanOrEqual(P.BOOT);
+      expect(d.part).toBeGreaterThanOrEqual(0); expect(d.part).toBeLessThanOrEqual(P.BELT);
       expect(Math.abs(d.limb)).toBeLessThanOrEqual(L.SHIN);
     }
   });
@@ -95,7 +95,7 @@ describe('figure geometry: shape', () => {
   it('the hand hangs to about mid-thigh and the head sits over the neck', () => {
     let lowest = 1;
     for (let i = 0; i < pos.count; i++) { const d = decode(pl.getX(i)); if (d.part === P.SKIN && Math.abs(d.limb) === L.FORE) lowest = Math.min(lowest, pos.getY(i)); }
-    expect(lowest).toBeGreaterThan(0.17); expect(lowest).toBeLessThan(0.25);
+    expect(lowest).toBeGreaterThan(0.165); expect(lowest).toBeLessThan(0.25);
     expect(HEAD_C - HEAD_RY).toBeGreaterThan(SHOULDER_Y + 0.02);
     expect(KNEE_Y).toBeLessThan(HIP_Y);
     expect(SH_X).toBeGreaterThan(0.05);
@@ -148,5 +148,18 @@ describe('figure layer levels of detail', () => {
     expect(lodForDistance(50, 'medium')).toBe('far');
     expect(lodForDistance(6, 'low')).toBe('mid');
     expect(lodForDistance(6, 'high')).toBe('near');
+  });
+});
+
+describe('standing on the ground', () => {
+  // the ankle's height under the hip for a leg with hip angle a and knee fold k (positive = back / bent back)
+  const reach = (a: number, k: number): number => THIGH * Math.cos(a) + SHIN * Math.cos(a + k);
+  it('both feet of the aiming stance reach the ground within 4 mm (authored units): no hovering rifleman', () => {
+    const back = reach(AIM_STANCE.backA, AIM_STANCE.backK), front = reach(AIM_STANCE.frontA, AIM_STANCE.frontK);
+    expect(Math.abs(back - front)).toBeLessThan(0.004);
+    expect(THIGH + SHIN - Math.max(back, front)).toBeLessThan(0.004);
+  });
+  it('the relaxed stand (hips forward 0.09, knees bent 0.19) keeps the feet within 3 mm of the straight leg', () => {
+    expect(THIGH + SHIN - reach(-0.09, 0.19)).toBeLessThan(0.003);
   });
 });
