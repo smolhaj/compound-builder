@@ -33,7 +33,7 @@ await showcase({
     const lg = out.lodge ?? { x: hx, z: hz };
     out.cabin = h.place('Guest cabin', 'timber_cabin', lg.x + 8, lg.z + 4, [0, 1, 2, 3], 8);
     out.garden = h.place('Garden', 'garden', lg.x - 8, lg.z + 5, [0], 8);
-    out.tower = h.place('Floodlight tower at the portal', 'watchtower_flood', high[0] - inx * 2, high[1] - inz * 2, [0], 6);
+    out.tower = h.place('Floodlight tower beside the portal', 'watchtower_flood', high[0] + inx * 2 - inz * 3.5, high[1] + inz * 2 + inx * 3.5, [0], 5);   // (beside the mouth, never over the tunnel line)
     out.hatch = h.place('Bunker hatch', 'bunker_hatch', lg.x + 1, lg.z - 6, [0], 6);
     const ht = out.hatch ?? lg;
     h.finish();
@@ -60,7 +60,7 @@ await showcase({
     await orbit(40, 1.15, yawIn, mid.x, mid.z); await shot('02-top-day');
     // each portal from the front (on the axis, eye level), at 45 degrees, from the side and from above: out = the way the tunnel mouth faces
     const d = notes.dir ?? [1, 0], yawLow = Math.atan2(-d[0], -d[1]), yawHigh = yawLow + Math.PI;
-    const ef = await eyeAt([low.x, low.z], Math.atan2(-d[1], -d[0]), [5, 6, 7, 8, 10], 0.7, 0.5); console.error('front eye', JSON.stringify(ef)); await shot('03a-low-portal-front-eye-day');
+    await orbit(10, 0.32, yawLow, low.x, low.z, 0.5); await shot('03a-low-portal-front-day');   // (a low front view: the terrain hides an eye-level camera on this slope)
     await orbit(8, 0.78, yawLow + 0.5, low.x, low.z, 0.4); await shot('03b-low-portal-45-day');
     await orbit(8, 0.3, yawLow + 1.1, low.x, low.z, 0.5); await shot('03c-low-portal-side-day');
     await orbit(10, 1.3, yawLow, low.x, low.z, 0.4); await shot('03d-low-portal-above-day');
