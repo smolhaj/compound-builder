@@ -624,12 +624,26 @@ export function boreProblem(src: GroundSource, a: Pt, b: Pt): string | null {
   return boreProblemOf(boreStats(src.h, a, b));
 }
 
+/** Least cosine between a bore's axis and the normal of the face it enters when a square-enough bore exists (about 60 degrees off square). */
+export const PORTAL_MIN_COS = 0.5;
 /**
- * The best bore the land offers near `near` (the camp): a straight run with one end within `reach` of it and the other anywhere in `rect`, scored
- * by how much rock lies over it and how short it and its cuttings are. Coarse (two-unit grid) and pure: `h` is a cheap lookup (the analysed grid), `accept`
- * re-checks a would-be winner against the real ground, and `ends` names the only places the far end may be (the ring wall, say).
+ * How square a bore enters the ground at (x, z): the cosine of the angle between its axis `(dx, dz)` (pointing into the hill) and the direction the ground climbs
+ * (the face's normal), or 1 where the ground is not a face (a slope under 0.6, where there is no face to be square to). A real portal is driven into the face, not along it.
  */
-export function findBore(h: (x: number, z: number) => number, rect: Rect, near: Pt, reach = 22, accept?: (a: Pt, b: Pt) => boolean, ends?: readonly Pt[]): { a: Pt; b: Pt; stats: BoreStats } | null {
+export function portalSquareness(h: (x: number, z: number) => number, x: number, z: number, dx: number, dz: number): number {
+  const l = Math.hypot(dx, dz);
+  if (l < 1e-9) return 1;
+  const ux = dx / l, uz = dz / l, e = 0.6;
+  let best = 0, cos = 1;
+  // (the face starts a little into the hill: read the steepest ground over the first 1.4 u)
+  for (const d of [0, 0.7, 1.4]) {
+    const px = x + ux * d, pz = z + uz * d, gx = (h(px + e, pz) - h(px - e, pz)) / (2 * e), gz = (h(px, pz + e) - h(px, pz - e)) / (2 * e), m = Math.hypot(gx, gz);
+    if (m > best) { best = m; cos = m < 1e-9 ? 1 : Math.max(0, (gx * ux + gz * uz) / m); }
+  }
+  return best < 0.6 ? 1 : cos;
+}
+
+function findBoreSquare(h: (x: number, z: number) => number, rect: Rect, near: Pt, reach: number, accept: ((a: Pt, b: Pt) => boolean) | undefined, ends: readonly Pt[] | undefined, minCos: number): { a: Pt; b: Pt; stats: BoreStats } | null {
   let best: { a: Pt; b: Pt; stats: BoreStats; score: number } | null = null;
   const step = 2;
   for (let ax = Math.max(rect.x0 + 2, near[0] - reach); ax <= Math.min(rect.x1 - 2, near[0] + reach); ax += step) for (let az = Math.max(rect.z0 + 2, near[1] - reach); az <= Math.min(rect.z1 - 2, near[1] + reach); az += step) {
@@ -642,11 +656,24 @@ export function findBore(h: (x: number, z: number) => number, rect: Rect, near: 
       if (Math.abs(h(bx, bz) - ha) / L > BORE.MAX_GRADE) continue;
       const stats = boreStats(h, [ax, az], [bx, bz]);
       if (boreProblemOf(stats)) continue;
+      // a portal is driven into its face, not along it: a bore that meets a face at both ends within minCos of square, and the nearer to square the better
+      const ang = Math.min(portalSquareness(h, ax, az, bx - ax, bz - az), portalSquareness(h, bx, bz, ax - bx, az - bz));
+      if (ang < minCos) continue;
       // deep rock is good; short is good; a short cutting is good; stay near the camp
-      const score = Math.min(stats.peakCover, 2) * 1.2 - stats.lenU * 0.12 - (stats.openA + stats.openB) * 0.25 - Math.hypot(ax - near[0], az - near[1]) * 0.03;
+      const score = Math.min(stats.peakCover, 2) * 1.2 - stats.lenU * 0.12 - (stats.openA + stats.openB) * 0.25 - Math.hypot(ax - near[0], az - near[1]) * 0.03 + (ang - 1) * 2;
       // (the coarse grid's hill is a little off the real ground: `accept` re-checks the candidate that would win, on the real thing)
       if ((!best || score > best.score) && (!accept || accept([ax, az], [bx, bz]))) best = { a: [ax, az], b: [bx, bz], stats, score };
     }
   }
   return best ? { a: best.a, b: best.b, stats: best.stats } : null;
+}
+
+/**
+ * The best bore the land offers near `near` (the camp): a straight run with one end within `reach` of it and the other anywhere in `rect`, scored
+ * by how much rock lies over it and how short it and its cuttings are. Coarse (two-unit grid) and pure: `h` is a cheap lookup (the analysed grid), `accept`
+ * re-checks a would-be winner against the real ground, and `ends` names the only places the far end may be (the ring wall, say).
+ */
+export function findBore(h: (x: number, z: number) => number, rect: Rect, near: Pt, reach = 22, accept?: (a: Pt, b: Pt) => boolean, ends?: readonly Pt[]): { a: Pt; b: Pt; stats: BoreStats } | null {
+  // a bore that enters its faces reasonably square is chosen when the land allows one; failing that, the best oblique line (the stone portal is drawn to suit it)
+  return findBoreSquare(h, rect, near, reach, accept, ends, PORTAL_MIN_COS) ?? findBoreSquare(h, rect, near, reach, accept, ends, 0);
 }
