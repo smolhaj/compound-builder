@@ -1215,7 +1215,7 @@ export class HomesteadWorld {
   private _lotFeatures(rocks: RockSpec[], q: Quality, blocked: (x: number, z: number) => boolean, rockColor: number): void {
     const lot = this.parcel.lot!, h = this.home, pad = 4;
     const rect = { x0: h.x0 - pad, z0: h.z0 - pad, x1: h.x1 + pad, z1: h.z1 + pad };
-    this._faces ??= cliffFaces(lot.h, (x, z) => this.parcel.natural(x, z).h, rect);
+    this._faces ??= cliffFaces(lot.h, (x, z) => this.parcel.natural(x, z).h, rect, {}, lot.rock);
     const faces = this._faces;
     this.cliffs.build(faces, rockColor, q);
     const rnd = mulberry32(this.parcel.seed * 9173 + 41), keep = q === 'low' ? 0.4 : q === 'medium' ? 0.75 : 1;

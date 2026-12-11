@@ -43,11 +43,11 @@ describe('cliffFaces', () => {
 
 describe('cliffFaces on the lots', () => {
   const rect = { x0: 0, z0: 0, x1: 67, z1: 67 };
-  const want: Array<[LotKind, boolean]> = [['plateau', true], ['mesa', true], ['canyon_mouth', false], ['bench', false]];
+  const want: Array<[LotKind, boolean]> = [['plateau', true], ['mesa', true], ['canyon_mouth', false], ['bench', false], ['lake_cove', false]];
   for (const [kind, faces] of want) {
     it(`${kind} ${faces ? 'has' : 'has no'} a rock face`, () => {
       const f = lotField({ kind, seed: 3, relief: 8, outlier: false, elevM: 1800, flip: 1, ...(kind === 'bench' ? { creek: true } : {}) }, rect);
-      const faces2 = cliffFaces(f.h, f.h, rect);
+      const faces2 = cliffFaces(f.h, f.h, rect, {}, f.rock);
       if (faces) expect(cliffLength(faces2), kind).toBeGreaterThan(15); else expect(cliffLength(faces2), kind).toBeLessThan(15);
     });
   }

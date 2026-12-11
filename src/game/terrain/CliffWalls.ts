@@ -40,7 +40,7 @@ export function buildCliffGeometry(segs: readonly CliffSeg[], color: number, qua
     // strata bands, a dark foot and a pale brink
     const band = 0.5 + 0.5 * Math.sin(y * 3.1 + 3 * vnoise(x * 0.4, y * 0.8, z * 0.4)), n = vnoise(x * 1.7, y * 1.3, z * 1.7);
     const l = hsl.l * (0.78 + 0.26 * band + 0.16 * (n - 0.5)) * (face ? 1 - 0.18 * (1 - top) : 1.04);
-    c.setHSL(hsl.h + (n - 0.5) * 0.02, hsl.s * (0.85 + 0.3 * band), Math.min(0.9, l));
+    c.setHSL(hsl.h + (n - 0.5) * 0.02, hsl.s * 0.55 * (0.85 + 0.3 * band), Math.min(0.9, l));   // (rock is grayer than the region's mossy or red loose stone)
     col.push(c.r, c.g, c.b);
   };
   let tris = 0;

@@ -40,8 +40,8 @@ export const CLIFF_DEFAULTS = { step: 0.4, slope: 1.1, minFall: 0.9, maxClimb: 1
 const grad = (h: HeightFn, x: number, z: number, e = 0.2): [number, number] => [(h(x + e, z) - h(x - e, z)) / (2 * e), (h(x, z + e) - h(x, z - e)) / (2 * e)];
 const steep = (h: HeightFn, x: number, z: number): number => { const g = grad(h, x, z); return Math.hypot(g[0], g[1]); };
 
-/** Foot lines of every rock face in `rect`. `slopeH` shapes the mask (cheap, analytic); `ground` gives the drawn heights. */
-export function cliffFaces(slopeH: HeightFn, ground: HeightFn, rect: CliffRect, opts: CliffOpts = {}): CliffSeg[] {
+/** Foot lines of every rock face in `rect`. `slopeH` shapes the mask (cheap, analytic); `ground` gives the drawn heights; `rock` (the lot's own 0-1 bare-rock field) keeps a steep grassy bank from becoming a wall. */
+export function cliffFaces(slopeH: HeightFn, ground: HeightFn, rect: CliffRect, opts: CliffOpts = {}, rock?: HeightFn): CliffSeg[] {
   const o = { ...CLIFF_DEFAULTS, ...opts }, s = o.step;
   const nx = Math.ceil((rect.x1 - rect.x0) / s), nz = Math.ceil((rect.z1 - rect.z0) / s);
   const v: number[] = new Array((nx + 1) * (nz + 1));
@@ -90,6 +90,7 @@ export function cliffFaces(slopeH: HeightFn, ground: HeightFn, rect: CliffRect, 
     const ux = gx / gm, uz = gz / gm;
     // the steep ground must lie uphill of this edge (a foot), not downhill of it (the brink above a face)
     if (steep(slopeH, mx + ux * 0.7, mz + uz * 0.7) < o.slope * 1.1 || steep(slopeH, mx - ux * 0.7, mz - uz * 0.7) > o.slope) continue;
+    if (rock && Math.max(rock(mx, mz), rock(mx + ux * 0.6, mz + uz * 0.6)) < 0.45) continue;
     const ya = ground(ax, az), yb = ground(bx, bz), ta = topOf(ax, az), tb = topOf(bx, bz);
     if ((ta.y - ya + tb.y - yb) / 2 < o.minFall) continue;
     if (Math.max(Math.hypot(ta.x - ax, ta.z - az), Math.hypot(tb.x - bx, tb.z - bz)) > o.maxRun) continue;
