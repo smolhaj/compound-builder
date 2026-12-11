@@ -55,6 +55,8 @@ export type KitMaterialId = 'snow' | 'timber_lap' | 'trim' | 'fieldstone' | 'met
   | 'rust'
   // housing styles (sim/housingStyles.ts): painted standing-seam roofs, rammed earth, lime plaster
   | 'metal_roof_green' | 'metal_roof_grey' | 'adobe' | 'plaster'
+  // kit variants (buildkit/variants.ts): painted lap siding, brick, a red metal roof, trim and door colors
+  | 'lap_sage' | 'lap_blue' | 'lap_butter' | 'lap_red' | 'lap_grey' | 'brick' | 'metal_roof_red' | 'trim_dark' | 'trim_green' | 'trim_red' | 'trim_blue' | 'door_blue'
   // a house's shipping container, painted (less metal sheen than the perimeter's)
   | 'shell_blue' | 'shell_rust' | 'shell_tan' | 'shell_green'
   // warm interiors (game/atmosphere/hearth.ts): per-room colour temperatures of the lit window, the light a lamp or a window
@@ -65,12 +67,12 @@ export type KitMaterialId = 'snow' | 'timber_lap' | 'trim' | 'fieldstone' | 'met
   // cosy decor: a woollen throw, dried herbs, a braid of garlic, a pot of tea
   | 'wool_grey' | 'herb_green' | 'herb_dry' | 'garlic';
 
-/** World units covered by one texture repeat. Fieldstone: 0.14 u (84 cm) a repeat, so a stone is 5-12 cm in world units (30-70 cm was bigger than a head). */
+/** World units covered by one texture repeat. Fieldstone: 0.25 u (1.5 m) a repeat, so a stone reads 9-21 cm (0.14 gave pebbles on a cottage). */
 const TEX_WORLD: Partial<Record<KitMaterialId, number>> = {
-  timber_lap: 0.5, fieldstone: 0.14, metal_roof: 0.5, metal_roof_green: 0.5, metal_roof_grey: 0.5, adobe: 0.9, plaster: 0.5, deck: 0.5, door: 0.2,
+  timber_lap: 0.5, fieldstone: 0.25, metal_roof: 0.5, metal_roof_green: 0.5, metal_roof_grey: 0.5, adobe: 0.9, plaster: 0.5, deck: 0.5, door: 0.2,
   curtain: 0.15, curtain_red: 0.15, hedge: 0.25, hedge2: 0.25,
   pine_panel: 0.5, quilt_red: 0.12, quilt_blue: 0.12, rug: 0.3, books: 0.1,
-  lap_white: 0.5, vinyl: 0.5, shingle: 0.5, stucco: 0.6, sod: 0.5, shake: 0.45,
+  lap_white: 0.5, lap_sage: 0.5, lap_blue: 0.5, lap_butter: 0.5, lap_red: 0.5, lap_grey: 0.5, brick: 0.3, metal_roof_red: 0.5, vinyl: 0.5, shingle: 0.5, stucco: 0.6, sod: 0.5, shake: 0.45,
   panel_steel: 0.36, panel_dark: 0.36, panel_light: 0.36, concrete: 0.6, whitewash: 0.5, wet_concrete: 0.6, metal_siding: 0.5, container_red: 0.4, container_blue: 0.4, container_green: 0.4, container_tan: 0.4, container_black: 0.4, container_rust: 0.4, shell_blue: 0.4, shell_rust: 0.4, shell_tan: 0.4, shell_green: 0.4, log_wall: 0.5, board_batten: 0.5, packed_earth: 0.6, wire_mesh: 0.15, straw: 0.3, soil: 0.4, earth: 0.8, pegboard: 0.2,
   // 1 repeat: a 1.5 × 1.5 m patch of pea gravel; 2 × 2 pavers of 45 cm; 1.8 m of 13 cm floorboards
   gravel: 0.25, pavers: 0.15, floorboards: 0.3,
@@ -589,6 +591,21 @@ function paintShingle(): HTMLCanvasElement {
   return c;
 }
 
+/** Common-bond brick: courses of 6 cm, running bond, mortar lines, per-brick tone drift. */
+function paintBrick(): HTMLCanvasElement {
+  const N = 256, rows = 20, rh = N / rows, bw = N / 6;
+  const [c, g] = canvas(N);
+  const r = lcg(311);
+  g.fillStyle = 'rgb(176,168,154)'; g.fillRect(0, 0, N, N);
+  for (let j = 0; j < rows; j++) for (let i = -1; i < 7; i++) {
+    const t = 0.8 + r() * 0.4;
+    g.fillStyle = rgb(150 * t, 72 * t, 52 * t);
+    g.fillRect(i * bw + (j % 2) * bw / 2 + 1, j * rh + 1, bw - 2, rh - 2);
+  }
+  for (let k = 0; k < 1800; k++) { const v = 60 + r() * 60; g.fillStyle = `rgba(${v},${v * 0.6},${v * 0.5},0.18)`; g.fillRect(r() * N, r() * N, 1, 1); }
+  return c;
+}
+
 /** Stucco: sandy cream render, a trowelled mottle, hairline cracks, a damp stain at the foot of each panel, a few chipped patches showing the lath. */
 function paintStucco(): HTMLCanvasElement {
   const N = 256;
@@ -627,9 +644,9 @@ function paintShake(): HTMLCanvasElement {
   g.fillStyle = 'rgb(40,28,18)'; g.fillRect(0, 0, N, N);
   for (let j = 0; j < rows; j++) {
     for (let i = -1; i < 10; i++) {
-      const silver = r() < 0.35, t = 0.78 + r() * 0.34, w = tw * (0.82 + r() * 0.2);
+      const silver = r() < 0.5, t = 0.78 + r() * 0.34, w = tw * (0.82 + r() * 0.2);
       const x = i * tw + (j % 2) * tw * 0.5 + (r() - 0.5) * 3, y = j * rh;
-      g.fillStyle = silver ? rgb(128 * t, 116 * t, 100 * t) : rgb(150 * t, 104 * t, 62 * t);
+      g.fillStyle = silver ? rgb(128 * t, 116 * t, 100 * t) : rgb(138 * t, 108 * t, 80 * t);
       g.fillRect(x, y, w - 1.4, rh + 1);
       g.fillStyle = 'rgba(20,12,6,0.5)'; g.fillRect(x, y + rh - 3, w - 1.4, 3);   // each tab's butt shadow
       for (let k = 0; k < 4; k++) { g.fillStyle = `rgba(60,38,20,${0.12 + r() * 0.15})`; g.fillRect(x + r() * w, y, 0.8, rh); }   // grain
@@ -680,9 +697,9 @@ function paintEarth(): HTMLCanvasElement {
   const N = 128;
   const [c, g] = canvas(N);
   const r = lcg(127);
-  g.fillStyle = rgb(92, 104, 60);
+  g.fillStyle = rgb(76, 100, 52);   // (the meadow's own green: the old yellow-green read as a pale wedge beside the terrain)
   g.fillRect(0, 0, N, N);
-  for (let k = 0; k < 600; k++) { const t = r(); g.fillStyle = `rgba(${t < 0.3 ? '96,74,48' : t < 0.7 ? '120,132,72' : '70,84,46'},${0.3 + r() * 0.4})`; g.fillRect(r() * N, r() * N, 1 + r() * 3, 2 + r() * 4); }
+  for (let k = 0; k < 600; k++) { const t = r(); g.fillStyle = `rgba(${t < 0.25 ? '84,68,46' : t < 0.7 ? '82,104,56' : '50,68,36'},${0.3 + r() * 0.4})`; g.fillRect(r() * N, r() * N, 1 + r() * 3, 2 + r() * 4); }
   return c;
 }
 
@@ -973,6 +990,18 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
     case 'log_end': m = new THREE.MeshStandardMaterial({ color: 0x8a6440, roughness: 0.85 }); break;
     case 'board_batten': m = texMat(id, paintBoardBatten, 2, 0.85); break;
     case 'lap_white': m = texMat(id, paintLapWhite, 2.0, 0.85, 0, 0.7); break;
+    case 'lap_sage': { const mm = texMat(id, paintLapWhite, 2.0, 0.85, 0, 0.7); mm.color.setRGB(0.55, 0.67, 0.52); m = mm; break; }
+    case 'lap_blue': { const mm = texMat(id, paintLapWhite, 2.0, 0.85, 0, 0.7); mm.color.setRGB(0.46, 0.60, 0.80); m = mm; break; }
+    case 'lap_butter': { const mm = texMat(id, paintLapWhite, 2.0, 0.85, 0, 0.7); mm.color.setRGB(0.88, 0.74, 0.42); m = mm; break; }
+    case 'lap_red': { const mm = texMat(id, paintLapWhite, 2.0, 0.85, 0, 0.7); mm.color.setRGB(0.62, 0.22, 0.18); m = mm; break; }
+    case 'lap_grey': { const mm = texMat(id, paintLapWhite, 2.0, 0.85, 0, 0.7); mm.color.setRGB(0.48, 0.51, 0.54); m = mm; break; }
+    case 'brick': m = texMat(id, paintBrick, 2.0, 0.9, 0, 1.0); break;
+    case 'metal_roof_red': m = texMat(id, () => paintMetalRoof([128, 52, 40]), 2.0, 0.5, 0.4, 0.9); break;
+    case 'trim_dark': m = new THREE.MeshStandardMaterial({ color: 0x3b3a36, roughness: 0.7 }); break;
+    case 'trim_green': m = new THREE.MeshStandardMaterial({ color: 0x3d5a45, roughness: 0.65 }); break;
+    case 'trim_red': m = new THREE.MeshStandardMaterial({ color: 0x7a2a22, roughness: 0.65 }); break;
+    case 'trim_blue': m = new THREE.MeshStandardMaterial({ color: 0x3f6a8c, roughness: 0.65 }); break;
+    case 'door_blue': m = new THREE.MeshStandardMaterial({ color: 0x2f5f86, roughness: 0.6 }); break;
     case 'vinyl': m = texMat(id, paintVinyl, 1.2, 0.55, 0, 0.5); break;
     case 'shingle': m = texMat(id, paintShingle, 2.2, 0.9, 0, 0.9); break;
     case 'stucco': m = texMat(id, paintStucco, 1.6, 0.93, 0, 0.8); break;
@@ -1094,6 +1123,10 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
   return m;
 }
 
+/** Light materials that take a night dim (see setWindowGlow), and how much albedo they lose at full night. */
+const NIGHT_DIM_IDS: readonly KitMaterialId[] = ['trim', 'frame'];
+const NIGHT_DIM = 0.5;
+
 /**
  * Interior lights behind the glass (0 = off … 1 = a warm lit room at night).
  * `warmth` 0–1 is the compound's sense of safety (atmosphere/hearth.ts): lamps dim and the fire sinks as it falls.
@@ -1102,6 +1135,13 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
 export function setWindowGlow(k: number, time = 0, warmth = 1, fire = 0): void {
   const lw = 0.3 + 0.7 * Math.max(0, Math.min(1, warmth));
   const kk = k * lw;
+  // pale trim and fresh framing lose value at night (a darker albedo, like the trees' VEG_NIGHT): in moonlight they otherwise print as bright wireframe outlines
+  for (const id of NIGHT_DIM_IDS) {
+    const tm = _cache.get(id);
+    if (!tm) continue;
+    const base = (tm.userData.baseColor ??= tm.color.clone()) as THREE.Color;
+    tm.color.copy(base).multiplyScalar(1 - NIGHT_DIM * Math.max(0, Math.min(1, k)));
+  }
   const g = _cache.get('glow');
   if (g) { g.emissiveIntensity = 1.1 * kk; g.opacity = Math.min(0.9, kk * 1.2); g.visible = kk > 0.02; }
   const l = _cache.get('lamp');

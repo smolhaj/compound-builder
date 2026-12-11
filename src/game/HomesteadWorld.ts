@@ -114,6 +114,7 @@ import { closestOnLine, earthworkReach, type Earthwork } from './parcel/parcelTe
 import { planMoatChannel, type MoatChannel } from './perimeter/moatChannel';
 import { moatDryRanges, polyLength, splitMoat } from './terrain/moatCuts';
 import { cliffFaces } from './terrain/cliffFaces';
+import { cutFaces, portalBoxes } from './terrain/portalCuts';
 import { CliffWalls } from './terrain/CliffWalls';
 import { exposure, Sight, type Observer, type SightWorld } from './sightlines/visibility';
 import { hitsColliders, M, type Collider } from './buildkit/interior';
@@ -150,6 +151,7 @@ import { RockField, type RockSpec } from '../engine/world/terrain/RockField';
 import { GroundCover } from '../engine/world/ground/GroundCover';
 import type { CoverSample, CoverSampler } from '../engine/world/ground/groundCoverPlan';
 import { regionFor } from '../sim/climate';
+import type { RegionId } from '../sim/regions';
 import { buildLineFences, buildPowerline, planLineFences } from './region/lineFences';
 import type { RegionWorld } from './region/regionWorld';
 import { buildGate } from './props/gateGeometry';
@@ -323,6 +325,8 @@ export class HomesteadWorld {
   readonly regionWorld: RegionWorld;
   /** Season / weather / night-sky climate id of the region. */
   readonly climate: string;
+  /** The region's own id (the kit variants' palettes are keyed by it; the climate id differs for the desert, plains and Pacific Northwest). */
+  readonly regionId: RegionId;
   readonly stream: StreamRenderer;
   readonly lakes: RegionalWaterRenderer;
   private _plantSeason = '';
@@ -434,6 +438,7 @@ export class HomesteadWorld {
     setRoadSightProbe(() => this._roadSightK());
     this.regionWorld = this.parcel.world;
     this.climate = this.regionWorld.climate;
+    this.regionId = (site.region ?? 'mountain_west') as RegionId;
     this.farms = planNeighbors(this.parcel);
     this.camp = this._pickCamp();
     this.county = countyRoad(site.region, seed);
@@ -1208,6 +1213,16 @@ export class HomesteadWorld {
   }
 
   private _faces: ReturnType<typeof cliffFaces> | null = null;
+  private _cliffLook: { color: number; q: Quality } | null = null;
+  private _cliffKey = '';
+  /** The face segments the wall strip is drawn along: the lot's faces less the footprints of any rock tunnel's portals (game/terrain/portalCuts.ts). */
+  cliffSegments(): ReturnType<typeof cliffFaces> { return this._faces ? cutFaces(this._faces, portalBoxes(this._runs)) : []; }
+  private _buildCliffs(): void {
+    if (!this._faces || !this._cliffLook) return;
+    const boxes = portalBoxes(this._runs);
+    this._cliffKey = boxes.map(b => `${b.x.toFixed(2)},${b.z.toFixed(2)},${b.fx.toFixed(3)},${b.fz.toFixed(3)}`).join('|');
+    this.cliffs.build(cutFaces(this._faces, boxes), this._cliffLook.color, this._cliffLook.q);
+  }
   /**
    * What a lot adds to its ground (docs/terrain/cliff_walls.md): a rock wall strip along each face (the mesh cell would smear it into a ramp), talus
    * boulders at the foot of a face, and a few stacked-slab outcrops on its bare ground. Seeded by the parcel, merged / instanced.
@@ -1217,7 +1232,8 @@ export class HomesteadWorld {
     const rect = { x0: h.x0 - pad, z0: h.z0 - pad, x1: h.x1 + pad, z1: h.z1 + pad };
     this._faces ??= cliffFaces(lot.h, (x, z) => this.parcel.natural(x, z).h, rect, {}, lot.rock);
     const faces = this._faces;
-    this.cliffs.build(faces, rockColor, q);
+    this._cliffLook = { color: rockColor, q };
+    this._buildCliffs();
     const rnd = mulberry32(this.parcel.seed * 9173 + 41), keep = q === 'low' ? 0.4 : q === 'medium' ? 0.75 : 1;
     // talus: loose boulders along the foot of each face, a few steps out
     for (let i = 0; i < faces.length; i += 3) {
@@ -1473,6 +1489,7 @@ export class HomesteadWorld {
   syncPerimeter(runsIn: readonly PerimeterRun[], t: number, opts: { lit?: boolean; sensors?: boolean; /** The gate kit on the drive (sim/gateSecurity.ts). */ gateKit?: { sally: boolean; intercom: boolean; motor: boolean; signs?: boolean }; /** Each moat's water (sim/waterWorks `moatStates`). */ moats?: Record<string, { level: number; frozen: boolean }> } = {}): void {
     this._runs = runsIn;
     this._perimArgs = { runs: runsIn, t, opts };
+    if (this._faces && portalBoxes(runsIn).map(b => `${b.x.toFixed(2)},${b.z.toFixed(2)},${b.fx.toFixed(3)},${b.fz.toFixed(3)}`).join('|') !== this._cliffKey) this._buildCliffs();   // (a rock tunnel's portal cuts the wall strip out of its footprint)
     this.corridors.sync(runsIn);
     // a moat is dug in earth, not through a rock face: the water is drawn in the wet pieces between the cuts (game/terrain/moatCuts.ts)
     const runs = this._wetMoats(runsIn);
@@ -2114,7 +2131,7 @@ export class HomesteadWorld {
     if (pad) { const rest = this.parcel.pads.filter(q => q !== this._campPad), cp = this._campPad ? [this._campPad] : []; this.parcel.setPads(gradedDome ? [pad, ...rest, ...cp] : [...rest, pad, ...cp]); }
     if (def.level === 'cover') { const d = domeFrom(p as unknown as Structure); if (d) { this._domeLite.set(p.id, { x: d.x, z: d.z, r: d.r, airlocks: d.airlocks }); this._snapCamp(); } }
     if (pad && gradedDome) { this._domeLevels.set(p.id, { x0: pad.x0, z0: pad.z0, x1: pad.x1, z1: pad.z1, y: pad.y }); this._snapCamp(); }
-    const opts: BuildOpts = {};
+    const opts: BuildOpts = { region: this.regionId };
     if (p.finish) opts.finish = p.finish;
     if (climb) opts.rise = climb.rise;
     // a dome meets the hill: its stem wall and berm are draped on the natural ground (no pad), sampled from the group's own frame
@@ -3358,7 +3375,7 @@ export class HomesteadWorld {
     const w = this._walkWorld();
     this.livestock.update(dt, game.stock as unknown as Record<string, number>, coops, homes,
       { pasture: this._pasture(homes), hour, raided: hostileAtGate(game.gate.pending) || this.doorLock === true || this.qaRaid, storm: seasonState.params.snow > 0.6, house, clock: game.clock.t, young: youngSeason(calendarOf(game.clock).doy) },
-      { ground: this.groundAt, floor: this.walkHeight, via: (kind, a, b) => { const hard = this._animalHard(kind); return animalRoute(a, b, (x, z) => hard(x, z) || this._inCampProp(x, z, 0.12), (x, z) => w.cost?.(x, z) ?? 1, 0.14, 1.3); }, free: (x, z) => !this.onBuilding(x, z, 0.1, false) && !this.onAccess(x, z, 0.05) && !this.parcel.isCreek(x, z) && !this._inCampProp(x, z, 0.12) },
+      { ground: this.groundAt, floor: this.walkHeight, via: (kind, a, b) => { const hard = this._animalHard(kind); return animalRoute(a, b, (x, z) => hard(x, z) || this._inCampProp(x, z, 0.12), (x, z) => w.cost?.(x, z) ?? 1, 0.14, 1.3); }, inBuilding: (x, z) => this.onBuilding(x, z, 0, false), free: (x, z) => !this.onBuilding(x, z, 0.1, false) && !this.onAccess(x, z, 0.05) && !this.parcel.isCreek(x, z) && !this._inCampProp(x, z, 0.12) },
       speedK, { x: this._ws.camera.position.x, z: this._ws.camera.position.z, y: this._ws.camera.position.y });
     // a shelter the animals cannot get to (across the creek, behind a wall): one line in the log
     const cut = this.livestock.takeNoWay().filter(k => !this._noWayLogged.has(k));

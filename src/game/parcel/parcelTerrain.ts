@@ -536,7 +536,8 @@ export class ParcelTerrain {
       if (x >= b[0] && x <= b[2] && z >= b[1] && z <= b[3]) { const r = cb.apply(x, z, s.h); s.h = r.h; if (r.cleared) s.forest = 0; }
     }
     for (const p of this._pads) {
-      const d = Math.max(p.x0 - x, x - p.x1, p.z0 - z, z - p.z1, 0);
+      let d = Math.hypot(Math.max(p.x0 - x, x - p.x1, 0), Math.max(p.z0 - z, z - p.z1, 0));   // (the distance to the rect: round corners, not a square-cornered ramp)
+      if (d > 0) d /= 1 + 0.14 * (1 + Math.sin(x * 5.3 + z * 3.1) * Math.sin(z * 4.7 - x * 2.3));   // (a slow wobble in the foot line, so the skirt is not a ruled rectangle: it only ever widens, up to 28 percent, so no bank gets steeper; the pad itself stays flat)
       if (d >= p.skirt) continue;
       const k = 1 - sstep(0, p.skirt, d);
       s.h += (p.y - s.h) * k;

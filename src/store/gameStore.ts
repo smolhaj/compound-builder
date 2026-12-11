@@ -89,7 +89,7 @@ import { hardenProblem, orderHarden, orderHardenAll, tierOf, type HardenId } fro
 import { saveGame, AUTOSAVE } from '../sim/save/saveSystem';
 import { decisionOpen, planningHold, resumeSpeed } from '../sim/clockResume';
 import { retireAndContinue } from '../sim/founded';
-import { feltCardPending } from '../sim/felt/state';
+import { feltCardPending, decisionPending } from '../sim/felt/state';
 import { useFeelStore } from './feelStore';
 import { muteFeedback } from '../ui/feel/quiet';
 
@@ -1227,7 +1227,7 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
   setupOpen: false,
   shopOpen: false,
   shopTab: null,
-  openShop: (shopOpen, tab) => { if (!locked() || !shopOpen) set({ shopOpen, shopTab: shopOpen ? tab ?? null : null }); },
+  openShop: (shopOpen, tab) => { if (shopOpen && decisionPending(useGameStore.getState().game)) return; if (!locked() || !shopOpen) set({ shopOpen, shopTab: shopOpen ? tab ?? null : null }); },
   scheduleOpen: false,
   openSchedule: (scheduleOpen) => set({ scheduleOpen }),
   daily: (op) => {
