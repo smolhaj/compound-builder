@@ -32,24 +32,15 @@
  * FIG_SCALE = 0.5 → ≈ 0.28 units ≈ 1.7 m. Never cast shadows (CLAUDE.md rule 6).
  */
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { HATS, MORTARBOARD, hatIndex, type Wear } from './crowdWear';
+import {
+  ANKLE_Y, DECK_Y, ELBOW_Y, EYE_Y, FIG_SCALE, HEAD_C, HEAD_RY, HIP_Y, KNEEL_Y, KNEE_Y, LAWN_Y, LOD_RANGE, NEAR_CAP, PL_K, PL_LIMB0, PL_METAL,
+  P, SADDLE_Y, SEAT_Y, SHOULDER_Y, SH_X, UPPER_ARM, FOREARM, type FigureLod,
+} from './figureDims';
+import { baseFigure } from './figureGeometry';
 
-/** Figure geometry is authored 2× (0.56 tall); instances draw it at half size (≈0.28 ≈ 1.7 m). */
-export const FIG_SCALE = 0.5;
-
-// Figure dimensions (figure units = 2× world, feet at y = 0, facing +Z)
-export const HIP_Y      = 0.265;
-export const SHOULDER_Y = 0.438;
-/** Seated hip height (authored 2×) — CampusPropsRenderer bench seat top is ≈ 0.075 (= 0.15 × FIG_SCALE). */
-export const SEAT_Y     = 0.17;
-/** Lawn sitters: hips just above the grass. */
-const LAWN_Y     = 0.04;
-/** Kneeling: hips over the heels. */
-const KNEEL_Y    = 0.13;
-/** Bike saddle / scooter deck heights (figure units). */
-export const SADDLE_Y   = 0.3;
-const DECK_Y     = 0.045;
+export { FIG_SCALE, HIP_Y, SHOULDER_Y, SEAT_Y, SADDLE_Y } from './figureDims';
+export type { FigureLod } from './figureDims';
 
 /** Figure poses (aStyle.x). */
 export const FIG_POSE = { STAND: 0, BENCH: 1, LAWN: 2, BIKE: 3, SCOOTER: 4, CARRY: 5, REACH: 6, KNEEL: 7, CROSS: 8, CHOP: 9, HOE: 10, STIR: 11, HANG: 12, RIFLE: 13, PAIL: 14,
@@ -80,23 +71,16 @@ const GEAR_HASPACK = 1024, GEAR_LONGHAIR = 2048;
 /** Hat code for a graduation mortarboard (aWear.z). */
 export const HAT_MORTARBOARD = 20;
 
-// Part ids
-const P_PACK = 5, P_LONGHAIR = 6;
-/** Look parts added by the people pass (collapsed unless worn): cap visor / boonie brim, bun / ponytail, beard, apron, vest + pouch, radio, scarf, rucksack. */
-const P_BRIM = 16, P_BUN = 17, P_BEARD = 18, P_APRON = 19, P_VEST = 20, P_RADIO = 21, P_SCARF = 22, P_RUCK = 23;
-// Umbrella (collapsed per-instance unless it is raining — see uRain)
-const P_UMB_CANOPY = 7, P_UMB_SHAFT = 8;
-/** Mortarboard board (collapsed unless the hat code is HAT_MORTARBOARD). */
-const P_BOARD = 9;
-/** Cardboard box held in both arms (collapsed unless the pose is CARRY). */
-const P_BOX = 10;
-/** Tools (collapsed unless aAnim.z says so). */
-const P_AXE = 11, P_HOE = 12, P_RIFLE = 13, P_BUCKET = 14, P_HAMMER = 15;
-/** Part / limb packing: aPL = part + (limb + 2) × PL_K + metal × PL_METAL. */
-const PL_K = 64, PL_METAL = 512;
-/** Raised arm angle (rad) for walkers holding an umbrella. */
-const UMB_ARM = -0.75;
-const L_NONE = 0;
+// Part ids (see figureDims P; the vertex attribute aPL packs part + (limb + 4) * PL_K + metal * PL_METAL)
+const P_PACK = P.PACK, P_LONGHAIR = P.LONGHAIR;
+/** Look parts (collapsed unless worn): cap visor / boonie brim, bun, ponytail, beard, apron, vest + pouch, radio, scarf, rucksack. */
+const P_BRIM = P.BRIM, P_BUN = P.BUN, P_BEARD = P.BEARD, P_APRON = P.APRON, P_VEST = P.VEST, P_RADIO = P.RADIO, P_SCARF = P.SCARF, P_RUCK = P.RUCK, P_TAIL = P.TAIL;
+const P_UMB_CANOPY = P.UMB_CANOPY, P_UMB_SHAFT = P.UMB_SHAFT;
+const P_BOARD = P.BOARD;
+const P_BOX = P.BOX;
+const P_AXE = P.AXE, P_HOE = P.HOE, P_RIFLE = P.RIFLE, P_BUCKET = P.BUCKET, P_HAMMER = P.HAMMER;
+/** Raised arm angle (rad) and elbow fold for walkers holding an umbrella (figureGeometry builds the shaft to the hand this gives). */
+const UMB_ARM = -0.75, UMB_ELBOW = 0.45;
 
 /** Shared uniforms: every figure layer puts umbrellas up together and idles on one clock. */
 export const FIGURE_UNIFORMS = { uRain: { value: 0 }, uLod: { value: 24 } };
@@ -106,7 +90,18 @@ export const FIGURE_UNIFORMS = { uRain: { value: 0 }, uLod: { value: 24 } };
  * collapsed in the vertex shader: [low, medium, high]. Set from the quality tier (`setFigureDetail`).
  */
 const LOD_FAR = { low: 9, medium: 16, high: 28 } as const;
-export function setFigureDetail(tier: 'low' | 'medium' | 'high'): void { FIGURE_UNIFORMS.uLod.value = LOD_FAR[tier]; }
+let lodTier: 'low' | 'medium' | 'high' = 'medium';
+export function setFigureDetail(tier: 'low' | 'medium' | 'high'): void { FIGURE_UNIFORMS.uLod.value = LOD_FAR[tier]; lodTier = tier; }
+
+/** Where the camera is (world), for choosing each figure's level of detail. Set once a frame by the world; unset, every figure draws at the near LOD. */
+const FIGURE_CAM = { x: 0, y: 0, z: 0, set: false };
+export function setFigureCamera(x: number, y: number, z: number): void { FIGURE_CAM.x = x; FIGURE_CAM.y = y; FIGURE_CAM.z = z; FIGURE_CAM.set = true; }
+
+/** The level of detail for a figure at `dist` world units from the camera on a quality tier. */
+export function lodForDistance(dist: number, tier: 'low' | 'medium' | 'high' = lodTier): FigureLod {
+  const r = LOD_RANGE[tier];
+  return dist < r[0] ? 'near' : dist < r[1] ? 'mid' : 'far';
+}
 
 /**
  * Walk-cycle phase advance for a figure that moved `dist` world units: one half cycle (π) per step, the step length being the chord the
@@ -118,128 +113,11 @@ export function stridePhase(dist: number, scale: number, amp: number): number {
   return dist / step * Math.PI;
 }
 
-/** Build the merged figure geometry with the aPL (part + limb) vertex attribute. */
-export function buildFigureGeometry(): THREE.BufferGeometry {
-  const parts: THREE.BufferGeometry[] = [];
-  const add = (g: THREE.BufferGeometry, part: number, limb: number = L_NONE, metal = false): void => {
-    const ng = g.index ? g.toNonIndexed() : g;
-    if (ng !== g) g.dispose();
-    ng.deleteAttribute('uv');
-    const n = ng.attributes.position.count;
-    // part + limb packed into one attribute (vertex attribute slots are scarce: 16 max)
-    ng.setAttribute('aPL', new THREE.BufferAttribute(new Float32Array(n).fill(part + (limb + 2) * PL_K + (metal ? PL_METAL : 0)), 1));
-    parts.push(ng);
-  };
-  const box = (w: number, h: number, d: number, x: number, y: number, z: number): THREE.BufferGeometry => {
-    const g = new THREE.BoxGeometry(w, h, d);
-    g.translate(x, y, z);
-    return g;
-  };
-  const P_SKIN = 0, P_HAIR = 1, P_SHIRT = 2, P_PANTS = 3, P_SHOE = 4;
-
-  // Legs (trousers) hanging from the hip pivot, slightly tapered
-  for (const side of [1, -1]) {
-    const leg = box(0.044, HIP_Y - 0.02, 0.048, side * 0.029, (HIP_Y + 0.02) / 2, 0);
-    const lp = leg.attributes.position as THREE.BufferAttribute;
-    for (let i = 0; i < lp.count; i++) if (lp.getY(i) < 0.1) { lp.setX(i, lp.getX(i) * 0.93 + side * 0.001); lp.setZ(i, lp.getZ(i) * 0.85); }
-    add(leg, P_PANTS, side);
-    // Shoe: toe pokes forward
-    add(box(0.044, 0.022, 0.07, side * 0.029, 0.011, 0.01), P_SHOE, side);
-  }
-  // Torso: shoulders wider than waist
-  const torso = box(0.108, SHOULDER_Y + 0.012 - HIP_Y + 0.012, 0.064, 0, (SHOULDER_Y + 0.012 + HIP_Y - 0.012) / 2, 0);
-  const tp = torso.attributes.position as THREE.BufferAttribute;
-  for (let i = 0; i < tp.count; i++) if (tp.getY(i) < 0.35) tp.setX(i, tp.getX(i) * 0.84);
-  add(torso, P_SHIRT);
-  // Arms (sleeves) + hands, hinged at the shoulder
-  for (const side of [1, -1]) {
-    add(box(0.028, 0.15, 0.034, side * 0.071, SHOULDER_Y - 0.075, 0), P_SHIRT, side * 2);
-    add(box(0.024, 0.036, 0.028, side * 0.071, SHOULDER_Y - 0.168, 0), P_SKIN, side * 2);
-  }
-  // Neck: a short skin column closing the gap between the shoulders and the chin
-  add(box(0.03, 0.034, 0.03, 0, SHOULDER_Y + 0.008, 0.002), P_SKIN);
-  // Head (elongated low-poly sphere)
-  const head = new THREE.SphereGeometry(0.036, 6, 4);
-  head.scale(0.92, 1.22, 1.0);
-  head.translate(0, SHOULDER_Y + 0.066, 0.002);
-  add(head, P_SKIN);
-  // Hair cap (or knit hat): upper/back shell slightly larger than the head
-  const hair = new THREE.SphereGeometry(0.0395, 6, 3, 0, Math.PI * 2, 0, Math.PI * 0.52);
-  hair.scale(0.95, 1.2, 1.03);
-  hair.rotateX(-0.35);
-  hair.translate(0, SHOULDER_Y + 0.072, -0.004);
-  add(hair, P_HAIR);
-  // Long hair (collapsed per-instance when unused)
-  { // (a fall of hair: full at the crown, narrowing to the ends and swinging a little back, not a flat slab)
-    const lh = box(0.068, 0.082, 0.02, 0, SHOULDER_Y + 0.026, -0.034), lp = lh.attributes.position as THREE.BufferAttribute;
-    for (let i = 0; i < lp.count; i++) { const k = Math.max(0, (SHOULDER_Y + 0.026 + 0.041 - lp.getY(i)) / 0.082); lp.setX(i, lp.getX(i) * (1 - 0.34 * k)); lp.setZ(i, lp.getZ(i) - 0.012 * k * k); }
-    add(lh, P_LONGHAIR);
-  }
-  // Backpack (collapsed per-instance when unused)
-  add(box(0.086, 0.12, 0.044, 0, SHOULDER_Y - 0.075, -0.054), P_PACK);
-  // Look parts (people pass; each a single box or two, collapsed unless worn). Head: a cap visor / wide brim, a bun / ponytail knot, a beard.
-  add(box(0.05, 0.006, 0.034, 0, SHOULDER_Y + 0.088, 0.04), P_BRIM);
-  add(box(0.03, 0.03, 0.03, 0, SHOULDER_Y + 0.1, -0.036), P_BUN);
-  add(box(0.052, 0.028, 0.03, 0, SHOULDER_Y + 0.046, 0.022), P_BEARD);
-  // Body: an apron over the front, a chest rig (box + pouch strip; a plate carrier scales it), a radio on the strap, a scarf, a rucksack
-  add(box(0.1, 0.19, 0.01, 0, 0.3, 0.04), P_APRON);
-  const vest = box(0.118, 0.115, 0.074, 0, SHOULDER_Y - 0.075, 0);
-  const pouch = box(0.09, 0.03, 0.02, 0, SHOULDER_Y - 0.12, 0.045);
-  add(mergeGeometries([vest.toNonIndexed(), pouch.toNonIndexed()])!, P_VEST);
-  add(box(0.026, 0.05, 0.016, -0.04, SHOULDER_Y - 0.045, 0.052), P_RADIO);
-  add(box(0.075, 0.032, 0.06, 0, SHOULDER_Y + 0.018, 0), P_SCARF);
-  add(box(0.1, 0.17, 0.07, 0, SHOULDER_Y - 0.09, -0.06), P_RUCK);
-  // Umbrella held in the raised +x hand: slanted shaft + 8-panel canopy
-  // over the head. Hand position = shoulder-pivoted hand at UMB_ARM.
-  const hy = SHOULDER_Y - 0.168 * Math.cos(UMB_ARM);
-  const hz = -0.168 * Math.sin(UMB_ARM);
-  const hand = new THREE.Vector3(0.071, hy, hz);
-  const top = new THREE.Vector3(0.035, 0.665, 0.055);
-  const shaftDir = top.clone().sub(hand);
-  const shaft = new THREE.CylinderGeometry(0.006, 0.006, shaftDir.length() + 0.05, 4);
-  shaft.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), shaftDir.clone().normalize()));
-  shaft.translate((hand.x + top.x) / 2, (hand.y + top.y) / 2, (hand.z + top.z) / 2);
-  add(shaft, P_UMB_SHAFT);
-  const canopy = new THREE.ConeGeometry(0.17, 0.075, 8, 1, false);
-  canopy.translate(top.x, top.y - 0.03, top.z);
-  add(canopy, P_UMB_CANOPY);
-  // Mortarboard: a 24 cm square board on top of the cap, turned a little
-  const board = new THREE.BoxGeometry(0.1, 0.008, 0.1);
-  board.rotateY(0.2);
-  board.translate(0, SHOULDER_Y + 0.118, -0.004);
-  add(board, P_BOARD);
-  // Cardboard box held at the chest (arms reach forward round it)
-  add(box(0.12, 0.085, 0.09, 0, SHOULDER_Y - 0.13, 0.105), P_BOX);
-  // Tools, authored with the arm hanging (hand at y = HAND_Y) and carried
-  // along the arm's line beyond the fist so they swing with it
-  const HAND_Y = SHOULDER_Y - 0.168, hx = 0.071;
-  const rod = (r: number, len: number, x: number, y0: number, y1: number) => { const g = new THREE.CylinderGeometry(r, r, len, 5); g.translate(x, (y0 + y1) / 2, 0); return g; };
-  // axe: an 80 cm haft, the head at its end (edge leading the strike, toward -z)
-  add(rod(0.008, 0.25, hx, HAND_Y + 0.02, HAND_Y - 0.23), P_AXE, 2);
-  add(box(0.012, 0.035, 0.055, hx, HAND_Y - 0.215, -0.012), P_AXE, 2, true);
-  // hoe: a long handle, the blade across the end
-  add(rod(0.007, 0.5, hx, HAND_Y + 0.05, HAND_Y - 0.45), P_HOE, 2);
-  add(box(0.06, 0.035, 0.008, hx, HAND_Y - 0.45, 0.012), P_HOE, 2, true);
-  // rifle at port arms, across the chest (torso), muzzle up and to the left
-  const rifle = new THREE.BoxGeometry(0.016, 0.42, 0.024);
-  rifle.rotateZ(0.95); rifle.translate(0, SHOULDER_Y - 0.1, 0.1);
-  add(rifle, P_RIFLE, L_NONE, true);
-  const stock = new THREE.BoxGeometry(0.02, 0.1, 0.032);
-  stock.rotateZ(0.95); stock.translate(0.11, SHOULDER_Y - 0.175, 0.1);
-  add(stock, P_RIFLE, L_NONE);
-  // buckets (one in each hand; a single pail keeps only the +x one)
-  for (const side of [1, -1]) {
-    const b = new THREE.CylinderGeometry(0.032, 0.026, 0.055, 8);
-    b.translate(side * hx, HAND_Y - 0.055, 0);
-    add(b, P_BUCKET, side * 2, true);
-  }
-  // hammer / spoon: a short handle and a head
-  add(rod(0.006, 0.11, hx, HAND_Y + 0.01, HAND_Y - 0.1), P_HAMMER, 2);
-  add(box(0.018, 0.018, 0.045, hx, HAND_Y - 0.1, 0), P_HAMMER, 2, true);
-
-  const g = mergeGeometries(parts)!;
-  parts.forEach(p => p.dispose());
-  g.computeBoundingSphere();
+/** The figure geometry of one LOD (a new BufferGeometry sharing the immutable base attributes: position, normal, aPL). */
+export function buildFigureGeometry(lod: FigureLod = 'near'): THREE.BufferGeometry {
+  const base = baseFigure(lod).geometry, g = new THREE.BufferGeometry();
+  for (const k of Object.keys(base.attributes)) g.setAttribute(k, base.attributes[k]);
+  g.boundingSphere = base.boundingSphere;
   return g;
 }
 
@@ -304,8 +182,8 @@ export function injectFigureShader(mat: THREE.MeshStandardMaterial): void {
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
         float agMetal = step(${(PL_METAL - 0.5).toFixed(1)}, aPL);
         float agPL = aPL - agMetal * ${PL_METAL.toFixed(1)};
-        float aLimb = floor(agPL / ${PL_K.toFixed(1)} + 0.001) - 2.0;
-        float aPart = agPL - (aLimb + 2.0) * ${PL_K.toFixed(1)};
+        float aLimb = floor(agPL / ${PL_K.toFixed(1)} + 0.001) - ${PL_LIMB0.toFixed(1)};
+        float aPart = agPL - (aLimb + ${PL_LIMB0.toFixed(1)}) * ${PL_K.toFixed(1)};
         float agTool = aAnim.z;
         float agPose = aAnim.w;
         float agBench = step(0.5, agPose) * step(agPose, 1.5);
@@ -345,8 +223,12 @@ ${GEAR_DECODE}
         float agGone = 0.0;
         float agSit = agBench + agLawn + agCross;
         float agSide = sign(aLimb);
-        float agIsArm = step(1.5, abs(aLimb));
-        float agIsLeg = step(0.5, abs(aLimb)) * (1.0 - agIsArm);
+        float agAbsL = abs(aLimb);
+        float agIsArm = step(1.5, agAbsL) * (1.0 - step(3.5, agAbsL));
+        float agIsLeg = step(0.5, agAbsL) * (1.0 - step(1.5, agAbsL)) + step(3.5, agAbsL);
+        float agArmP = agIsArm * step(0.0, aLimb);
+        float agIsFore = step(2.5, agAbsL) * (1.0 - step(3.5, agAbsL));
+        float agIsShin = step(3.5, agAbsL);
         float agSwing = sin(aAnim.x) * aAnim.y;
         float agAng = agIsLeg * agSide * agSwing - agIsArm * agSide * agSwing * 0.85;
         // Joggers (large swing): forearms bent forward
@@ -357,18 +239,18 @@ ${GEAR_DECODE}
         float agGest = pow(max(0.0, sin(agT * 0.55 + aWear.w * 3.1)), 8.0);
         // (what the idle hand does, by person: a wave of the hand, a hand to the head, arms folded, hands behind the back)
         float agGk = floor(fract(aWear.w * 13.7) * 4.0);
-        agAng -= agStill * agGest * (1.0 - agReach) * (agGk < 0.5 ? step(1.5, aLimb) * 0.75 : agGk < 1.5 ? step(1.5, aLimb) * 2.3 : agGk < 2.5 ? agIsArm * 0.95 : -agIsArm * 0.3);
+        agAng -= agStill * agGest * (1.0 - agReach) * (agGk < 0.5 ? agArmP * 0.75 : agGk < 1.5 ? agArmP * 2.3 : agGk < 2.5 ? agIsArm * 0.95 : -agIsArm * 0.3);
         // Bench / chair: legs forward and down so the feet reach the ground
         // in front of a 45 cm seat (no knee joint: a straight leg at ~48°), forearms on the lap
-        agAng = mix(agAng, agIsLeg * -0.85 + agIsArm * -0.55, agBench);
+        agAng = mix(agAng, agIsLeg * -1.45 + agIsArm * -0.4, agBench);
         // Lawn: legs out in front, arms back propping the body up
-        agAng = mix(agAng, agIsLeg * -1.45 + agIsArm * 0.55, agLawn);
+        agAng = mix(agAng, agIsLeg * -1.5 + agIsArm * 0.55, agLawn);
         // Bike: pedalling legs, hands on the bars
         agAng = mix(agAng, agIsLeg * (-0.95 + agSide * sin(aAnim.x) * 0.45) + agIsArm * -1.0, agBike);
         // Scooter: standing, one foot back, hands on the bar
         agAng = mix(agAng, agIsLeg * (agSide > 0.0 ? 0.0 : 0.28) + agIsArm * -0.92, agScoot);
         // Carrying a box: both forearms forward round it (legs keep walking)
-        agAng = mix(agAng, agIsLeg * agAng + agIsArm * -1.12, agCarry);
+        agAng = mix(agAng, agIsLeg * agAng + agIsArm * -0.55, agCarry);
         // Reach: +x arm swings forward / up (frisbee throw, pointing, strumming), the other hangs
         float agThrow = 0.5 + 0.5 * sin(agT * 1.7);
         agAng = mix(agAng, agIsLeg * agAng + agIsArm * (aLimb > 0.0 ? -0.9 - 0.8 * agThrow : -0.25), agReach);
@@ -376,7 +258,7 @@ ${GEAR_DECODE}
         // sight below the knees (reads as kneeling at any angle); hands down in front
         agAng = mix(agAng, agIsLeg * 0.12 + agIsArm * (-0.7 + 0.25 * sin(agT * 2.1 + agSide)), agKneel);
         // Cross-legged: (tucked, splayed) legs forward along the grass, hands on the knees, a slight lean
-        agAng = mix(agAng, agIsLeg * -1.52 + agIsArm * -0.45, agCross);
+        agAng = mix(agAng, agIsLeg * -1.45 + agIsArm * -0.45, agCross);
         // Chopping: a slow lift overhead, a fast strike down to the block; feet apart
         float agCp = fract(agT * 0.55);
         float agChopA = agCp < 0.75 ? mix(-0.8, -2.9, smoothstep(0.0, 0.75, agCp)) : mix(-2.9, -0.8, (agCp - 0.75) / 0.25);
@@ -398,20 +280,60 @@ ${GEAR_DECODE}
         // Aiming: both arms out along the rifle, feet apart, a tiny sway of the muzzle
         agAng = mix(agAng, agIsLeg * agSide * 0.22 + agIsArm * (-1.42 + 0.015 * sin(agT * 1.9)), agAim);
         // Under cover: hands over the head, knees down
-        agAng = mix(agAng, agIsLeg * 0.12 + agIsArm * -2.35, agCover);
+        agAng = mix(agAng, agIsLeg * -0.8 + agIsArm * -2.15, agCover);
         // Falling (aAnim.x is the progress): arms flung up and out, a knee going
         agAng = mix(agAng, agIsLeg * (agSide > 0.0 ? -0.55 : 0.25) * aAnim.x + agIsArm * mix(-0.35, -2.5, aAnim.x), agFall);
         // Carrying a person: both forearms under the load (legs keep walking)
-        agAng = mix(agAng, agIsLeg * agAng + agIsArm * -1.2, agCarryP);
+        agAng = mix(agAng, agIsLeg * agAng + agIsArm * -0.7, agCarryP);
         // Rain: most walkers put up an umbrella (+x arm raised, held still)
         float agUmbH = fract(dot(aShirt, vec3(7.13, 3.17, 1.71)) + dot(aPants, vec3(2.31, 5.93, 1.13)) + aWear.w * 3.7);
         float agUmb = (1.0 - agSit) * (1.0 - agBike - agScoot - agCarry - agReach - agKneel) * (1.0 - step(8.5, agPose)) * (1.0 - step(0.5, agTool)) * step(0.02, uRain) * step(agUmbH, min(uRain * 1.6, 0.8));
-        agAng = mix(agAng, ${f(UMB_ARM)}, agUmb * step(1.5, aLimb));
+        agAng = mix(agAng, ${f(UMB_ARM)}, agUmb * agArmP);
+        // Joints. Arms: the elbow folds the forearm forward as the arm comes up (and a little at rest); legs: the knee folds the shin back (walking: through the
+        // swing phase); poses that sit, kneel or crouch set the folds outright. Positive = bent (forearm forward, shin back).
+        float agSwA = smoothstep(0.02, 0.3, aAnim.y) * aAnim.y;
+        float agElbow = 0.16 + 0.42 * smoothstep(0.25, 1.6, -agAng) + 0.14 * smoothstep(0.05, 0.6, agAng);
+        agElbow += agIsArm * smoothstep(0.6, 0.85, aAnim.y) * 0.5;
+        float agKnee = max(0.0, -agSide * cos(aAnim.x)) * agSwA * 1.7 + 0.05;
+        agKnee = mix(agKnee, 1.45, agBench);
+        agKnee = mix(agKnee, 0.1, agLawn);
+        agKnee = mix(agKnee, 0.55 + 0.45 * (agSide > 0.0 ? sin(aAnim.x) : -sin(aAnim.x)), agBike);
+        agKnee = mix(agKnee, agSide > 0.0 ? 0.08 : 0.4, agScoot);
+        agKnee = mix(agKnee, 1.5, agKneel);
+        agKnee = mix(agKnee, 2.9, agCross);
+        agKnee = mix(agKnee, 1.8, agCover);
+        agKnee = mix(agKnee, (agSide > 0.0 ? 0.6 : 0.25) * aAnim.x + 0.1, agFall);
+        agKnee = mix(agKnee, agSide > 0.0 ? 0.1 : 0.5, agSleep);
+        agKnee = mix(agKnee, 0.2 + 0.08 * sin(agT * 2.4), agDig);
+        agKnee = mix(agKnee, 0.18, agAim);
+        agElbow = mix(agElbow, 1.1, agBench);
+        agElbow = mix(agElbow, 0.15, agLawn);
+        agElbow = mix(agElbow, 0.3, agBike + agScoot);
+        agElbow = mix(agElbow, 0.8, agCarry);
+        agElbow = mix(agElbow, 1.0, agCross);
+        agElbow = mix(agElbow, 0.62, agKneel);
+        agElbow = mix(agElbow, 0.95, agSleep);
+        agElbow = mix(agElbow, 0.75, agCarryP);
+        agElbow = mix(agElbow, 2.05, agCover);
+        agElbow = mix(agElbow, 0.5 + 0.35 * smoothstep(0.0, 1.0, -agAng - 1.0), agRifle);
+        agElbow = mix(agElbow, ${f(UMB_ELBOW)}, agUmb);
+        // aiming: a two bone reach from the shoulder to the rifle's grips (the left hand forward on the handguard, the right at the trigger), then the arm
+        // is turned in about the shoulder to the grip
+        vec3 agTg = agSide > 0.0 ? vec3(0.012, ${f(SHOULDER_Y - 0.047)}, 0.2) : vec3(0.012, ${f(SHOULDER_Y - 0.054)}, 0.092);
+        vec3 agDv = agTg - vec3(agSide * ${f(SH_X)}, ${f(SHOULDER_Y)}, 0.0);
+        float agRa = ${f(UPPER_ARM)}, agRb = ${f(FOREARM + 0.022)};
+        float agRL = clamp(length(agDv), 0.06, agRa + agRb - 0.003);
+        float agRf = 3.14159 - acos(clamp((agRa * agRa + agRb * agRb - agRL * agRL) / (2.0 * agRa * agRb), -1.0, 1.0));
+        float agRal = acos(clamp((agRa * agRa + agRL * agRL - agRb * agRb) / (2.0 * agRa * agRL), -1.0, 1.0));
+        float agAimAng = -(atan(length(agDv.xz), -agDv.y) - agRal);
+        float agAimYaw = atan(agDv.x, agDv.z) * agAim * agIsArm;
+        agAng = mix(agAng, mix(agAng, agAimAng + 0.012 * sin(agT * 1.9), agIsArm), agAim);
+        agElbow = mix(agElbow, agRf, agAim);
         float agPivot = agIsArm > 0.5 ? ${f(SHOULDER_Y)} : ${f(HIP_Y)};
         // Head turns while standing / sitting (head = skin / hair above the neck)
         float agBoardPart = step(abs(aPart - ${P_BOARD.toFixed(1)}), 0.5);
-        float agHeadX = step(15.5, aPart) * step(aPart, 18.5);
-        float agHead = step(${f(SHOULDER_Y + 0.02)}, position.y) * max(1.0 - step(6.5, aPart), max(agBoardPart, agHeadX)) * step(abs(aLimb), 0.5);
+        float agHeadX = step(15.5, aPart) * step(aPart, 18.5) + step(23.5, aPart) * step(aPart, 24.5);
+        float agHead = smoothstep(${f(SHOULDER_Y + 0.012)}, ${f(SHOULDER_Y + 0.034)}, position.y) * max(1.0 - step(6.5, aPart), max(agBoardPart, agHeadX)) * step(abs(aLimb), 0.5);
         float agLook = step(0.001, abs(aGear.z));
         float agYawA = agHead * ((agStill + agSit) * (1.0 - agLook) * (sin(agT * 0.37) * 0.55 + sin(agT * 0.91 + 1.3) * 0.2) + aGear.z);
         // (leaning: runners pitch forward, the old stoop, the dig, the crouch under cover; weighted up the body from the hips)
@@ -419,7 +341,10 @@ ${GEAR_DECODE}
         float agLeanA = agRunK * 0.2 + agElder * 0.17 + agAim * 0.08 + agCover * 0.6 + agDig * (0.28 + 0.12 * sin(agT * 2.4 + 1.0)) - agCarryP * 0.2 + agHoe * 0.22 + agKneel * 0.1 + agFall * aAnim.x * -0.3;
         float agLeanW = smoothstep(0.2, 0.3, position.y);
         objectNormal = agRot(objectNormal, agLeanA * agLeanW);
-        objectNormal = agYaw(agRot(objectNormal, agAng), agYawA);`)
+        float agFootRot = -(agAng + agKnee) * 0.7 * agIsShin * step(abs(aPart - ${P.SHOE.toFixed(1)}), 0.5);
+        float agSub = -agElbow * agIsFore + agKnee * agIsShin;
+        objectNormal = agRot(agRot(objectNormal, agFootRot), agSub);
+        objectNormal = agYaw(agYaw(agRot(objectNormal, agAng), agAimYaw), agYawA);`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vAgY = position.y;
         // the face is painted in the fragment shader on the head part (x, z in the model's own frame: it turns with the head); z = 1 on head + neck
@@ -429,7 +354,7 @@ ${GEAR_DECODE}
         vAgBelt = agGBelt * step(abs(aPart - 2.0), 0.5) * step(abs(aLimb), 0.5);
         // Rest-pose shape of the look parts (before any posing)
         {
-          vec3 hc = vec3(0.0, ${f(SHOULDER_Y + 0.066)}, 0.0);
+          vec3 hc = vec3(0.0, ${f(HEAD_C)}, 0.0);
           float hairOn = step(abs(aPart - 1.0), 0.5);
           // hair shell: a buzz cut hugs the skull, curls stand off it; headwear (helmet, hood) sits proud
           float hairK = 1.0 - 0.04 * step(0.5, agHairS) * step(agHairS, 1.5) + 0.22 * step(4.5, agHairS) * step(agHairS, 5.5)
@@ -437,25 +362,24 @@ ${GEAR_DECODE}
           transformed = mix(transformed, hc + (transformed - hc) * hairK, hairOn);
           // a boonie's brim is wide and low; a ponytail hangs where the bun sits; a plate carrier is deeper; boots are tall
           if (abs(aPart - ${P_BRIM.toFixed(1)}) < 0.5 && abs(agHeadW - 2.0) < 0.5) { transformed.x *= 2.0; transformed.z = (transformed.z - 0.04) * 3.2; transformed.y -= 0.012; }
-          if (abs(aPart - ${P_BUN.toFixed(1)}) < 0.5 && abs(agHairS - 3.0) < 0.5) { transformed.y = ${f(SHOULDER_Y + 0.1)} + (transformed.y - ${f(SHOULDER_Y + 0.1)}) * 2.6 - 0.04; transformed.x *= 0.6; transformed.z -= 0.012; }
           if (abs(aPart - ${P_VEST.toFixed(1)}) < 0.5 && agGPlate > 0.5) { transformed.z *= 1.28; transformed.x *= 1.04; }
-          if (abs(aPart - 4.0) < 0.5 && agGBoots > 0.5) { transformed.y *= 3.5; transformed.x *= 1.12; transformed.z = (transformed.z - 0.01) * 1.1 + 0.01; }
-          // a child's head is big for the body, an elder's shoulders narrower
-          float inHead = step(${f(SHOULDER_Y + 0.02)}, position.y) * step(abs(aLimb), 0.5) * (step(aPart, 1.5) + step(abs(aPart - 9.0), 0.5) + step(15.5, aPart) * step(aPart, 18.5));
+                    // a child's head is big for the body, an elder's shoulders narrower
+          float inHead = step(${f(SHOULDER_Y + 0.02)}, position.y) * step(abs(aLimb), 0.5) * (step(aPart, 1.5) + step(abs(aPart - 9.0), 0.5) + step(15.5, aPart) * step(aPart, 18.5) + step(23.5, aPart) * step(aPart, 24.5));
           transformed = mix(transformed, vec3(0.0, ${f(SHOULDER_Y + 0.03)}, 0.0) + (transformed - vec3(0.0, ${f(SHOULDER_Y + 0.03)}, 0.0)) * 1.3, agChild * inHead);
         }
         // cross-legged: shins tucked under (half-length legs), knees out to the sides
-        if (agCross > 0.5 && agIsLeg > 0.5) {
-          transformed.y = ${f(HIP_Y)} - (${f(HIP_Y)} - transformed.y) * 0.5;
-          transformed.x *= 1.9;
-        }
+        if (agCross > 0.5 && agIsLeg > 0.5) transformed.x *= 1.9;
+        // the foot rolls at the ankle, the shin folds at the knee, the forearm at the elbow; then the whole limb swings from the hip or shoulder
+        transformed = agRot(transformed - vec3(0.0, ${f(ANKLE_Y)}, 0.0), agFootRot) + vec3(0.0, ${f(ANKLE_Y)}, 0.0);
+        float agJointY = agIsFore > 0.5 ? ${f(ELBOW_Y)} : ${f(KNEE_Y)};
+        transformed = agRot(transformed - vec3(0.0, agJointY, 0.0), agSub) + vec3(0.0, agJointY, 0.0);
         transformed = agRot(transformed - vec3(0.0, agPivot, 0.0), agAng) + vec3(0.0, agPivot, 0.0);
         // aiming: the hands come in to the rifle
-        if (agAim > 0.5 && agIsArm > 0.5) { float sx = agSide * 0.071; vec3 q = agYaw(vec3(transformed.x - sx, transformed.y, transformed.z), -agSide * (agSide > 0.0 ? 0.34 : 0.47)); transformed.x = sx + q.x; transformed.z = q.z; }
+        if (agAim > 0.5 && agIsArm > 0.5) { float sx = agSide * ${f(SH_X)}; vec3 q = agYaw(vec3(transformed.x - sx, transformed.y, transformed.z), agAimYaw); transformed.x = sx + q.x; transformed.z = q.z; }
         // lean about the hips, weighted up the body
         transformed = agRot(transformed - vec3(0.0, ${f(HIP_Y)}, 0.0), agLeanA * agLeanW) + vec3(0.0, ${f(HIP_Y)}, 0.0);
         // build: broad / slender below the head
-        float agBodyW = 1.0 + agBroad * 0.14 - agSlender * 0.1 - agElder * 0.05;
+        float agBodyW = 1.0 + agBroad * 0.14 - agElder * 0.05 + agSlender * (0.06 - 0.17 * smoothstep(0.3, 0.4, position.y));
         transformed.x *= mix(agBodyW, 1.0, step(${f(SHOULDER_Y + 0.02)}, position.y) * step(abs(aLimb), 0.5));
         transformed.z *= 1.0 + agBroad * 0.08;
         transformed = agYaw(transformed, agYawA);
@@ -471,7 +395,7 @@ ${GEAR_DECODE}
         if (abs(aPart - ${P_BUCKET.toFixed(1)}) < 0.5 && !(agTl == 4.0 || (agTl == 7.0 && aLimb > 0.0))) agGone = 1.0;
         if (abs(aPart - ${P_HAMMER.toFixed(1)}) < 0.5 && !(agTl == 5.0 || agTl == 6.0)) agGone = 1.0;
         // a spade is the hoe's handle with a narrow, long blade
-        if (abs(aPart - ${P_HOE.toFixed(1)}) < 0.5 && agTl == 8.0 && agMetal > 0.5) { vec3 bc = vec3(0.071, ${f(SHOULDER_Y - 0.168 - 0.45)}, 0.0); transformed = bc + (transformed - bc) * vec3(0.55, 1.0, 5.0); }
+        if (abs(aPart - ${P_HOE.toFixed(1)}) < 0.5 && agTl == 8.0 && agMetal > 0.5) { vec3 bc = vec3(${f(SH_X)}, ${f(SHOULDER_Y - 0.194 - 0.45)}, 0.0); transformed = bc + (transformed - bc) * vec3(0.55, 1.0, 5.0); }
         // the rifle: shouldered to aim, across the chest at port arms, or slung diagonally on the back
         if (abs(aPart - ${P_RIFLE.toFixed(1)}) < 0.5) {
           vec3 rc = vec3(0.0, ${f(SHOULDER_Y - 0.1)}, 0.1);
@@ -480,9 +404,11 @@ ${GEAR_DECODE}
         }
         if (abs(aPart - 1.0) < 0.5 && abs(agHairS - 4.0) < 0.5 && aWear.z < 0.5 && agHeadW < 0.5) agGone = 1.0;
         // small look parts: only when worn, and only near the camera
+        if (abs(aPart - ${P.BOOT.toFixed(1)}) < 0.5 && (agGBoots < 0.5 || agNear < 0.5)) agGone = 1.0;
         if (abs(aPart - ${P_BRIM.toFixed(1)}) < 0.5 && !(abs(agHeadW - 1.0) < 0.5 || abs(agHeadW - 2.0) < 0.5)) agGone = 1.0;
         if (abs(aPart - ${P_BRIM.toFixed(1)}) < 0.5 && agNear < 0.5) agGone = 1.0;
-        if (abs(aPart - ${P_BUN.toFixed(1)}) < 0.5 && (!(abs(agHairS - 2.0) < 0.5 || abs(agHairS - 3.0) < 0.5) || agHeadW > 2.5 || aWear.z > 0.5 || agNear < 0.5)) agGone = 1.0;
+        if (abs(aPart - ${P_BUN.toFixed(1)}) < 0.5 && (abs(agHairS - 2.0) > 0.5 || agHeadW > 2.5 || aWear.z > 0.5 || agNear < 0.5)) agGone = 1.0;
+        if (abs(aPart - ${P_TAIL.toFixed(1)}) < 0.5 && (abs(agHairS - 3.0) > 0.5 || agHeadW > 2.5 || aWear.z > 0.5 || agNear < 0.5)) agGone = 1.0;
         if (abs(aPart - ${P_BEARD.toFixed(1)}) < 0.5 && (agBeardK < 0.5 || agNear < 0.5)) agGone = 1.0;
         if (abs(aPart - ${P_APRON.toFixed(1)}) < 0.5 && agGApron < 0.5) agGone = 1.0;
         if (abs(aPart - ${P_VEST.toFixed(1)}) < 0.5 && agGVest + agGPlate < 0.5) agGone = 1.0;
@@ -496,8 +422,10 @@ ${GEAR_DECODE}
         float agSw = abs(agSwing);
         transformed.y -= agMove * (1.0 - agRunK) * ${f(HIP_Y)} * (1.0 - cos(min(agSw, 1.0)));
         transformed.y += agMove * agRunK * abs(cos(aAnim.x)) * 0.045;
-        float agFoot = (1.0 - smoothstep(0.0, ${f(HIP_Y * 0.9)}, position.y)) * agIsLeg * agMove * agNear;
-        transformed.y += agFoot * max(0.0, -agSide * cos(aAnim.x)) * (0.03 + 0.04 * agRunK) * aAnim.y * 2.0;
+        // the shoulders counter-twist against the hips, and the pelvis sways over the planted foot
+        float agUp = smoothstep(0.28, 0.36, position.y) * (1.0 - agIsLeg);
+        transformed = agYaw(transformed, agMove * agSwing * (-0.12 * agUp + 0.07 * (1.0 - agUp) * (1.0 - agIsLeg)));
+        transformed.x += agMove * 0.004 * sin(aAnim.x) * smoothstep(0.0, 0.3, position.y);
         // Feet on the slope: the legs follow the ground plane under the figure (rise per unit along the facing)
         transformed.y += aGear.w * transformed.z * (1.0 - smoothstep(0.0, ${f(HIP_Y)}, position.y)) * agIsLeg;
         // A slow breath (more when asleep)
@@ -513,6 +441,8 @@ ${GEAR_DECODE}
         transformed.z -= agBike * 0.07;
         // Weight shift while standing around
         transformed.x += agStill * sin(agT * 0.8) * transformed.y * 0.035;
+        // a child's legs are short for the body
+        transformed.y -= agChild * 0.1 * ${f(HIP_Y)} * clamp(transformed.y / ${f(HIP_Y)}, 0.0, 1.0);
         if (agGone > 0.5) transformed = vec3(0.0, 0.35, 0.0);
         // Per-part color (hat replaces the hair cap)
         vec3 shoeC = mix(vec3(0.08), vec3(0.86), step(0.55, fract(aGear.y)));
@@ -542,18 +472,18 @@ ${GEAR_DECODE}
                : agMetal > 0.5 ? vec3(0.3, 0.31, 0.33)
                : vec3(0.45, 0.3, 0.15);
         if (aPart > 15.5) {
-          vAgCol = aPart < 16.5 ? hatC : aPart < 17.5 ? aHair : aPart < 18.5 ? beardC : aPart < 19.5 ? aPack : aPart < 20.5 ? aPack * 0.9 : aPart < 21.5 ? vec3(0.04) : aPart < 22.5 ? accC : aPack * 0.8;
+          vAgCol = aPart < 16.5 ? hatC : aPart < 17.5 ? aHair : aPart < 18.5 ? beardC : aPart < 19.5 ? aPack : aPart < 20.5 ? aPack * 0.9 : aPart < 21.5 ? vec3(0.04) : aPart < 22.5 ? accC : aPart < 23.5 ? aPack * 0.8 : aPart < 24.5 ? aHair : mix(vec3(0.07, 0.05, 0.04), vec3(0.2, 0.14, 0.1), step(0.55, fract(aGear.y)));
         }
         if (abs(aPart - ${P_BOX.toFixed(1)}) < 0.5 && agTl == 9.0) vAgCol = vec3(0.3, 0.19, 0.1);
         // leather work gloves on the hands
-        if (aPart < 0.5 && agIsArm > 0.5 && position.y < ${f(SHOULDER_Y - 0.145)} && agGGloves > 0.5) vAgCol = vec3(0.2, 0.13, 0.08);
+        if (aPart < 0.5 && agIsArm > 0.5 && position.y < ${f(SHOULDER_Y - 0.158)} && agGGloves > 0.5) vAgCol = vec3(0.2, 0.13, 0.08);
         // boots are the dark brown of the shoes' tone, laced work boots
         if (abs(aPart - 4.0) < 0.5 && agGBoots > 0.5) vAgCol = mix(vec3(0.07, 0.05, 0.04), vec3(0.2, 0.14, 0.1), step(0.55, fract(aGear.y)));
         // Trousers: coat / gown hem (shirt color above) / shorts (skin below the knee)
         float agPants = step(2.5, aPart) * step(aPart, 3.5);
-        vAgAlt = aWear.x > 0.5 ? aShirt : aSkin;
+        vAgAlt = aPart < 0.5 ? aHair : (aWear.x > 0.5 ? aShirt : aSkin);
         vAgCut = agPants > 0.5
-          ? vec2(aWear.x > 2.5 ? 0.035 : aWear.x > 1.5 ? 0.16 : aWear.x > 0.5 ? 0.235 : 9.0, aWear.y > 0.5 ? 0.135 : -9.0)
+          ? vec2(aWear.x > 2.5 ? 0.035 : aWear.x > 1.5 ? 0.16 : aWear.x > 0.5 ? 0.235 : 9.0, aWear.y > 0.5 ? ${f(KNEE_Y - 0.012)} : -9.0)
           : vec2(9.0, -9.0);`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
@@ -585,31 +515,80 @@ ${GEAR_DECODE}
           float sleeve = step(abs(vAgPart.x - 2.0), 0.5) * step(1.5, abs(vAgPart.y));
           float pants = step(abs(vAgPart.x - 3.0), 0.5);
           float seam = torso * (smoothstep(${f(HIP_Y + 0.045)}, ${f(HIP_Y + 0.02)}, vAgY) * 0.2 + smoothstep(${f(SHOULDER_Y - 0.004)}, ${f(SHOULDER_Y + 0.006)}, vAgY) * 0.22)
-                     + sleeve * smoothstep(${f(SHOULDER_Y - 0.128)}, ${f(SHOULDER_Y - 0.142)}, vAgY) * 0.2
-                     + pants * (smoothstep(0.05, 0.02, vAgY) * 0.22 + (1.0 - smoothstep(0.0, 0.006, abs(vAgY - 0.135))) * 0.1);
+                     + sleeve * smoothstep(${f(SHOULDER_Y - 0.148)}, ${f(SHOULDER_Y - 0.16)}, vAgY) * 0.2
+                     + pants * (smoothstep(0.05, 0.02, vAgY) * 0.22 + (1.0 - smoothstep(0.0, 0.006, abs(vAgY - ${f(KNEE_Y)}))) * 0.1);
           float grain = fract(sin(dot(floor(vec3(vAgFace.x, vAgY, vAgPart.z) * 900.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453) - 0.5;
           diffuseColor.rgb *= 1.0 - seam * fnear;
           diffuseColor.rgb *= 1.0 + grain * 0.07 * fnear * (torso + sleeve + pants);
         }
-        // a face, painted on the front of the head when close enough to see: eyes, brows, a mouth, a touch of nose shade
+        // hair: fine strands (light and dark streaks that follow the fall of the hair)
+        {
+          float hairP = step(abs(vAgPart.x - 1.0), 0.5) + step(abs(vAgPart.x - 6.0), 0.5) + step(abs(vAgPart.x - 17.0), 0.5) + step(abs(vAgPart.x - 18.0), 0.5) + step(abs(vAgPart.x - 24.0), 0.5);
+          float hf = smoothstep(3.0, 0.8, length(vViewPosition));
+          float strand = sin(atan(vAgFace.x, vAgFace.y + 0.004) * 34.0 + vAgY * 150.0) * 0.5 + 0.5;
+          diffuseColor.rgb *= 1.0 + hairP * hf * (strand - 0.5) * 0.17;
+          // roots and crown: the hair darkens where it meets the scalp and lightens on top
+          diffuseColor.rgb *= 1.0 + hairP * hf * (smoothstep(${f(HEAD_C)}, ${f(HEAD_C + HEAD_RY)}, vAgY) * 0.1 - 0.03);
+        }
+        // a face, painted on the front of the head when close enough to see: eye sockets, eyes with a white, an iris and a pupil, brows, a nose shade, lips, cheeks
         if (vAgFace.z > 0.5 && vAgFace.y > 0.012) {
           float fd = smoothstep(3.4, 1.3, length(vViewPosition));
           if (fd > 0.01) {
-            float fx = abs(vAgFace.x), fy = vAgY - ${f(SHOULDER_Y + 0.072)};
-            float eye = 1.0 - smoothstep(0.0032, 0.0048, length(vec2(fx - 0.0135, fy - 0.0035)));
-            float brow = (1.0 - smoothstep(0.0012, 0.0024, abs(fy - 0.0125))) * step(0.0075, fx) * (1.0 - step(0.0215, fx));
-            float mouth = (1.0 - smoothstep(0.0012, 0.0022, abs(fy + 0.0245))) * (1.0 - step(0.0075, fx));
-            float nose = (1.0 - smoothstep(0.003, 0.0055, length(vec2(fx, fy + 0.0075)))) * 0.28;
+            float fx = abs(vAgFace.x), fy = vAgY - ${f(EYE_Y)};
             vec3 base = diffuseColor.rgb;
-            base = mix(base, base * vec3(0.78, 0.62, 0.58), nose * fd);
-            base = mix(base, base * 0.55, brow * fd * 0.7);
-            base = mix(base, base * vec3(0.62, 0.38, 0.36), mouth * fd * 0.8);
-            base = mix(base, vec3(0.045, 0.035, 0.035), eye * fd);
+            vec2 e = vec2(fx - 0.0125, fy);
+            float socket = 1.0 - smoothstep(0.5, 1.3, length(e / vec2(0.0092, 0.0064)));
+            float sclera = 1.0 - smoothstep(0.82, 1.0, length(e / vec2(0.0058, 0.0033)));
+            float iris = 1.0 - smoothstep(0.78, 1.0, length(e / vec2(0.0031, 0.0031)));
+            float pupil = 1.0 - smoothstep(0.6, 1.0, length(e / vec2(0.0015, 0.0015)));
+            float lid = (1.0 - smoothstep(0.0004, 0.0012, abs(fy - 0.0031 + e.x * e.x * 40.0))) * step(abs(e.x), 0.0062);
+            float hk = fract(vAgHash * 11.3);
+            vec3 irisC = hk < 0.55 ? vec3(0.2, 0.115, 0.06) : hk < 0.72 ? vec3(0.34, 0.24, 0.09) : hk < 0.86 ? vec3(0.17, 0.3, 0.47) : hk < 0.94 ? vec3(0.2, 0.34, 0.2) : vec3(0.3, 0.34, 0.36);
+            float brow = (1.0 - smoothstep(0.0011, 0.0027, abs(fy - (0.0125 - (fx - 0.0125) * (fx - 0.0125) * 22.0)))) * step(0.006, fx) * (1.0 - step(0.021, fx));
+            float nose = (1.0 - smoothstep(0.003, 0.0058, length(vec2(fx, fy + 0.0085)))) * 0.26;
+            float nostril = 1.0 - smoothstep(0.0009, 0.0019, length(vec2(fx - 0.0042, fy + 0.0176)));
+            float mouth = (1.0 - smoothstep(0.0005, 0.0012, abs(fy + 0.0235 + fx * fx * 14.0))) * (1.0 - step(0.0092, fx));
+            float lip = (1.0 - smoothstep(0.55, 1.0, length(vec2(fx, fy + 0.0262) / vec2(0.0092, 0.0028)))) * 0.55;
+            float cheek = (1.0 - smoothstep(0.3, 1.0, length(vec2(fx - 0.0185, fy + 0.0125) / vec2(0.0085, 0.007)))) * 0.2;
+            base *= mix(vec3(1.0), vec3(1.05, 0.9, 0.88), cheek * fd);
+            base = mix(base, base * vec3(0.78, 0.66, 0.66), socket * 0.4 * fd);
+            base = mix(base, base * vec3(0.8, 0.62, 0.58), nose * fd);
+            base = mix(base, mix(base, vec3(0.62, 0.3, 0.3), 0.55), lip * fd);
+            base = mix(base, mix(base, vAgAlt, 0.82) * 0.62, brow * fd * 0.85);
+            base = mix(base, vec3(0.84, 0.82, 0.77), sclera * fd);
+            base = mix(base, irisC, iris * fd);
+            base = mix(base, vec3(0.02), pupil * fd);
+            base = mix(base, base * 0.3, lid * fd * 0.8);
+            base = mix(base, base * vec3(0.45, 0.3, 0.3), mouth * fd * 0.85);
+            base = mix(base, base * 0.35, nostril * fd * 0.8);
             diffuseColor.rgb = base;
+          }
+        }`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        {
+          // cloth and hair relief from the figure's own coordinates (no texture): soft drape folds on the shirt and trousers, creases at the waist, elbow
+          // and knee, a fine weave, hair strands; a bump from the screen derivatives, only close to the camera
+          float bn = smoothstep(2.4, 0.8, length(vViewPosition));
+          if (bn > 0.02) {
+            float part = vAgPart.x, limb = abs(vAgPart.y), y = vAgY;
+            float shirtP = step(abs(part - 2.0), 0.5), pantsP = step(abs(part - 3.0), 0.5);
+            float ang = atan(vAgFace.x, vAgFace.y);
+            float drape = (0.55 * sin(ang * 5.0 + y * 54.0 + vAgHash * 40.0) + 0.3 * sin(ang * 9.0 - y * 31.0 + vAgHash * 17.0)) * 0.0017;
+            float crease = (exp(-pow((y - ${f(ELBOW_Y)}) / 0.013, 2.0)) * shirtP * step(1.5, limb)
+                          + exp(-pow((y - ${f(KNEE_Y)}) / 0.016, 2.0)) * pantsP * step(0.5, limb)
+                          + exp(-pow((y - 0.315) / 0.014, 2.0)) * shirtP * step(limb, 0.5)) * sin(y * 330.0 + ang * 3.0 + vAgHash * 9.0) * 0.0008;
+            float weave = (fract(sin(dot(floor(vec3(vAgFace.x, y, vAgFace.y) * 1400.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453) - 0.5) * 0.0002;
+            float hairR = (step(abs(part - 1.0), 0.5) + step(abs(part - 6.0), 0.5) + step(abs(part - 17.0), 0.5) + step(abs(part - 18.0), 0.5) + step(abs(part - 24.0), 0.5)) * sin(ang * 34.0 + y * 150.0) * 0.0009;
+            float h = (((drape + weave) * (shirtP + pantsP)) + crease + hairR) * 0.5 * bn;
+            vec3 agDpx = dFdx(-vViewPosition), agDpy = dFdy(-vViewPosition);
+            vec3 agR1 = cross(agDpy, normal), agR2 = cross(normal, agDpx);
+            float agDet = dot(agDpx, agR1);
+            vec3 agGrad = sign(agDet) * (dFdx(h) * agR1 + dFdy(h) * agR2);
+            normal = normalize(abs(agDet) * normal - agGrad);
           }
         }`);
   };
-  mat.customProgramCacheKey = () => 'agent-figure-v9';
+  mat.customProgramCacheKey = () => 'agent-figure-v10';
 }
 
 export function makeFigureMaterial(): THREE.MeshStandardMaterial {
@@ -641,16 +620,23 @@ export interface FigurePose {
 }
 
 /**
- * A fixed-capacity instanced layer of figures, written directly per instance
- * (no frustum compaction: event and town layers are small). One draw call.
- * Each layer owns its figure geometry (instanced attributes live on the
- * geometry); the shader program is shared through the material cache key.
+ * A fixed-capacity instanced layer of figures, written directly per instance (no frustum compaction: event and town layers are small).
+ * Callers write into staging arrays (`setWear`, `setPose`); `commit` sorts the figures by distance from the camera (`setFigureCamera`) into
+ * three instanced meshes that draw the near, mid and far figure models (figureGeometry: the nearest few get faces and fingers, a yard crowd
+ * a plain body, an aerial view a handful of triangles). One draw call per level of detail in use (zero instances draw nothing).
+ * Each layer owns its instanced attributes; the vertex data and the shader program are shared.
  */
 export class FigureLayer {
+  /** The near-detail mesh (the layer's name). Mid and far figures are `meshes.mid` and `meshes.far`. */
   readonly mesh: THREE.InstancedMesh;
-  private readonly _geo: THREE.BufferGeometry;
+  readonly meshes: Record<FigureLod, THREE.InstancedMesh>;
+  private readonly _geos: Record<FigureLod, THREE.BufferGeometry>;
   private readonly _mat: THREE.MeshStandardMaterial;
-  private readonly _attrs: Record<string, THREE.InstancedBufferAttribute> = {};
+  /** Per level of detail: the instanced attributes, filled at commit. */
+  private readonly _tierAttrs: Record<FigureLod, Record<string, THREE.InstancedBufferAttribute>>;
+  /** Staging, in the order callers wrote: the instance matrices and the attribute values. */
+  private readonly _sm: Float32Array;
+  private readonly _stage: Record<string, Float32Array> = {};
   private readonly _m = new THREE.Matrix4();
   private readonly _p = new THREE.Vector3();
   private readonly _q = new THREE.Quaternion();
@@ -661,38 +647,60 @@ export class FigureLayer {
   private readonly _c = new THREE.Color();
   private _scene: THREE.Scene | null;
   readonly capacity: number;
-  /** Per instance: hair / beard / headwear bits and the wear's own gear flags (setPose adds the flags to aGear.x). */
   private readonly _gearBase: Float32Array;
   private readonly _gearFlags: Uint16Array;
   private readonly _gearInt: Uint16Array;
+  private readonly _tier: Uint8Array;
+  private readonly _dist: Float32Array;
   private _timeSet = false;
   private _t0 = typeof performance !== 'undefined' ? performance.now() : 0;
+  /** How many figures drew at each level of detail at the last commit. */
+  readonly lodCounts: Record<FigureLod, number> = { near: 0, mid: 0, far: 0 };
 
-  constructor(scene: THREE.Scene, capacity: number, name: string) {
+  private readonly _fixed: number;
+
+  /** `opts.lod` pins every figure to one level of detail (a static scale figure); otherwise they follow the camera. */
+  constructor(scene: THREE.Scene, capacity: number, name: string, opts: { lod?: FigureLod } = {}) {
     this._scene = scene;
+    this._fixed = opts.lod ? (['near', 'mid', 'far'] as const).indexOf(opts.lod) : -1;
     this.capacity = Math.max(1, capacity);
     this._gearBase = new Float32Array(this.capacity);
     this._gearFlags = new Uint16Array(this.capacity);
     this._gearInt = new Uint16Array(this.capacity);
-    this._geo = buildFigureGeometry();
-    for (const [n, size] of FIGURE_ATTRS) {
-      const a = new THREE.InstancedBufferAttribute(new Float32Array(this.capacity * size), size);
-      a.setUsage(THREE.DynamicDrawUsage);
-      this._geo.setAttribute(n, a);
-      this._attrs[n] = a;
-    }
+    this._tier = new Uint8Array(this.capacity);
+    this._dist = new Float32Array(this.capacity);
+    this._sm = new Float32Array(this.capacity * 16);
+    for (const [n, size] of FIGURE_ATTRS) this._stage[n] = new Float32Array(this.capacity * size);
     this._mat = makeFigureMaterial();
     this._mat.userData.time = { value: 0 };
-    this.mesh = new THREE.InstancedMesh(this._geo, this._mat, this.capacity);
-    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.mesh.count = 0;
-    this.mesh.castShadow = false;   // perf rule: never cast agent shadows
-    this.mesh.receiveShadow = false;
-    this.mesh.frustumCulled = false;
-    this.mesh.name = name;
-    this.mesh.userData = { type: name, noSSAO: true };
-    scene.add(this.mesh);
+    const lods: FigureLod[] = ['near', 'mid', 'far'];
+    this._geos = {} as Record<FigureLod, THREE.BufferGeometry>;
+    this._tierAttrs = {} as Record<FigureLod, Record<string, THREE.InstancedBufferAttribute>>;
+    this.meshes = {} as Record<FigureLod, THREE.InstancedMesh>;
+    for (const lod of lods) {
+      const geo = buildFigureGeometry(lod), attrs: Record<string, THREE.InstancedBufferAttribute> = {};
+      for (const [n, size] of FIGURE_ATTRS) {
+        const a = new THREE.InstancedBufferAttribute(new Float32Array(this.capacity * size), size);
+        a.setUsage(THREE.DynamicDrawUsage);
+        geo.setAttribute(n, a);
+        attrs[n] = a;
+      }
+      const mesh = new THREE.InstancedMesh(geo, this._mat, this.capacity);
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      mesh.count = 0;
+      mesh.castShadow = false;   // perf rule: never cast agent shadows
+      mesh.receiveShadow = false;
+      mesh.frustumCulled = false;
+      mesh.name = lod === 'near' ? name : `${name}:${lod}`;
+      mesh.userData = { type: name, lod, noSSAO: true };
+      scene.add(mesh);
+      this._geos[lod] = geo; this._tierAttrs[lod] = attrs; this.meshes[lod] = mesh;
+    }
+    this.mesh = this.meshes.near;
   }
+
+  /** The staged instance matrix of figure i (16 floats, the order setPose wrote). */
+  stagedMatrix(i: number): Float32Array { return this._sm.subarray(i * 16, i * 16 + 16); }
 
   /** A rim of light along every figure's edge, colour x strength (sRGB hex scaled; strength 0 turns it off). Per layer: other layers keep their look. */
   setRim(hex: number, strength: number): void {
@@ -703,10 +711,10 @@ export class FigureLayer {
 
   /** Dress instance i. */
   setWear(i: number, w: Wear): void {
-    const A = this._attrs;
-    this._col(A.aShirt, i, w.shirt); this._col(A.aPants, i, w.pants); this._col(A.aSkin, i, w.skin);
-    this._col(A.aHair, i, w.hair); this._col(A.aPack, i, w.pack);
-    const we = A.aWear.array as Float32Array;
+    const A = this._stage;
+    this._col(A.aShirt, 3, i, w.shirt); this._col(A.aPants, 3, i, w.pants); this._col(A.aSkin, 3, i, w.skin);
+    this._col(A.aHair, 3, i, w.hair); this._col(A.aPack, 3, i, w.pack);
+    const we = A.aWear;
     we[i * 4] = w.coat;
     we[i * 4 + 1] = w.shorts ? 1 : 0;
     we[i * 4 + 2] = w.hat === HAT_MORTARBOARD_HEX ? HAT_MORTARBOARD : w.hat >= 0 ? hatIndex(w.hat) + 1 : 0;
@@ -715,7 +723,7 @@ export class FigureLayer {
     this._gearBase[i] = (w.hairStyle ?? 0) + (w.beard ?? 0) * 8 + (w.headwear ?? 0) * 32;
     this._gearFlags[i] = w.gear ?? 0;
     this._gearInt[i] = (w.hasPack ? GEAR_HASPACK : 0) | (w.longHair ? GEAR_LONGHAIR : 0);
-    (A.aGear.array as Float32Array)[i * 4 + 1] = (w.build ?? 0) + Math.min(0.99, Math.max(0, w.shoe)) * 0.999;
+    A.aGear[i * 4 + 1] = (w.build ?? 0) + Math.min(0.99, Math.max(0, w.shoe)) * 0.999;
   }
 
   /** Drive the idle / work animations from a clock the caller owns (a scrubbed cutscene); otherwise they run on real time. */
@@ -729,46 +737,70 @@ export class FigureLayer {
     this._q.setFromAxisAngle(this._up, p.rot);
     if (p.pitch) this._q.multiply(this._pq.setFromAxisAngle(this._right, p.pitch));
     this._m.compose(this._p.set(p.x, p.y, p.z), this._q, this._s.setScalar(p.scale * FIG_SCALE));
-    this._m.toArray(this.mesh.instanceMatrix.array as Float32Array, i * 16);
-    const an = this._attrs.aAnim.array as Float32Array;
+    this._m.toArray(this._sm, i * 16);
+    const an = this._stage.aAnim;
     an[i * 4] = p.phase; an[i * 4 + 1] = p.amp; an[i * 4 + 2] = p.tool ?? 0; an[i * 4 + 3] = p.pose;
-    const gr = this._attrs.aGear.array as Float32Array;
+    const gr = this._stage.aGear;
     gr[i * 4] = this._gearBase[i] + ((p.gear ?? this._gearFlags[i]) | this._gearInt[i]) * 256;
     gr[i * 4 + 2] = Math.max(-1.1, Math.min(1.1, p.look ?? 0));
     gr[i * 4 + 3] = Math.max(-0.8, Math.min(0.8, p.slope ?? 0));
   }
 
-  /** Draw the first n instances; flag what changed for upload. */
-  commit(n: number, wearChanged: boolean): void {
+  /** Draw the first n instances (`wearChanged` is kept for callers; the tiers are refilled every commit). */
+  commit(n: number, _wearChanged?: boolean): void {
     const k = Math.max(0, Math.min(this.capacity, n));
-    this.mesh.count = k;
-    this.mesh.visible = k > 0;
-    const im = this.mesh.instanceMatrix;
-    im.clearUpdateRanges(); im.addUpdateRange(0, k * 16); im.needsUpdate = true;
-    if (!this._timeSet) (this._mat.userData.time as { value: number }).value = ((performance.now() - this._t0) / 1000) % 6283;
-    for (const name of ['aAnim', 'aGear'] as const) {
-      const a = this._attrs[name];
-      a.clearUpdateRanges(); a.addUpdateRange(0, k * a.itemSize); a.needsUpdate = true;
+    const r = LOD_RANGE[lodTier], r0 = r[0] * r[0], r1 = r[1] * r[1];
+    // level of detail by distance from the camera; the nearest NEAR_CAP of those inside the near range keep the full model
+    const near: number[] = [];
+    for (let i = 0; i < k; i++) {
+      let t: number;
+      if (this._fixed >= 0) t = this._fixed;
+      else if (!FIGURE_CAM.set) t = 0;
+      else {
+        const dx = this._sm[i * 16 + 12] - FIGURE_CAM.x, dy = this._sm[i * 16 + 13] + 0.14 - FIGURE_CAM.y, dz = this._sm[i * 16 + 14] - FIGURE_CAM.z;
+        const d2 = dx * dx + dy * dy + dz * dz;
+        this._dist[i] = d2;
+        t = d2 < r0 ? 0 : d2 < r1 ? 1 : 2;
+      }
+      this._tier[i] = t;
+      if (t === 0 && FIGURE_CAM.set && this._fixed < 0) near.push(i);
     }
-    if (wearChanged) {
-      for (const name of ['aShirt', 'aPants', 'aSkin', 'aHair', 'aPack', 'aWear'] as const) {
-        const a = this._attrs[name];
-        a.clearUpdateRanges(); a.addUpdateRange(0, k * a.itemSize); a.needsUpdate = true;
+    if (near.length > NEAR_CAP) {
+      near.sort((a, b) => this._dist[a] - this._dist[b]);
+      for (let j = NEAR_CAP; j < near.length; j++) this._tier[near[j]] = 1;
+    }
+    if (!this._timeSet) (this._mat.userData.time as { value: number }).value = ((performance.now() - this._t0) / 1000) % 6283;
+    const lods: FigureLod[] = ['near', 'mid', 'far'];
+    for (let t = 0; t < 3; t++) {
+      const lod = lods[t], mesh = this.meshes[lod], at = this._tierAttrs[lod];
+      let c = 0;
+      const im = mesh.instanceMatrix.array as Float32Array;
+      for (let i = 0; i < k; i++) {
+        if (this._tier[i] !== t) continue;
+        im.set(this._sm.subarray(i * 16, i * 16 + 16), c * 16);
+        for (const [name, size] of FIGURE_ATTRS) (at[name].array as Float32Array).set(this._stage[name].subarray(i * size, i * size + size), c * size);
+        c++;
+      }
+      mesh.count = c;
+      mesh.visible = c > 0;
+      this.lodCounts[lod] = c;
+      mesh.instanceMatrix.clearUpdateRanges(); mesh.instanceMatrix.addUpdateRange(0, Math.max(1, c) * 16); mesh.instanceMatrix.needsUpdate = true;
+      for (const [name, size] of FIGURE_ATTRS) {
+        const a = at[name];
+        a.clearUpdateRanges(); a.addUpdateRange(0, Math.max(1, c) * size); a.needsUpdate = true;
       }
     }
   }
 
   dispose(): void {
-    this._scene?.remove(this.mesh);
+    for (const lod of ['near', 'mid', 'far'] as const) { this._scene?.remove(this.meshes[lod]); this._geos[lod].dispose(); this.meshes[lod].dispose(); }
     this._scene = null;
-    this._geo.dispose();
     this._mat.dispose();
-    this.mesh.dispose();
   }
 
-  private _col(a: THREE.InstancedBufferAttribute, i: number, hex: number): void {
+  private _col(a: Float32Array, size: number, i: number, hex: number): void {
     this._c.setHex(hex);
-    a.setXYZ(i, this._c.r, this._c.g, this._c.b);
+    a[i * size] = this._c.r; a[i * size + 1] = this._c.g; a[i * size + 2] = this._c.b;
   }
 }
 
