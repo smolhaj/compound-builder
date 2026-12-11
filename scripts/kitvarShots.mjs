@@ -39,7 +39,7 @@ try {
         ['cottage', find('cottage', l => l.shutters && l.windowBox && l.head === 'pediment', 'cs'), 'shutters'],
         ['farmhouse', find('farmhouse', l => l.porchPost === 'turned' && l.rail !== 'picket', 'ft'), 'turned'],
       ];
-      const cands = []; for (const dx of [0, 14, -14, 28, -28, 42]) for (const dz0 of (closeOnly ? [12, 6, 18, 24, 30, 36, 0, -6] : [12, 18, 24, 30, 36, 42, -16, 6, 0])) cands.push([dx, dz0]);
+      const cands = []; for (const dx of [0, 14, -14, 28, -28, 42]) for (const dz0 of (closeOnly ? [12, 18, 24, 30, 36, 42, 6, 0] : [12, 18, 24, 30, 36, 42, -16, 6, 0])) cands.push([dx, dz0]);
       const why = [];
       for (const [dx0, dz] of cands) {
         const g = structuredClone(G.getState().game);
@@ -59,7 +59,7 @@ try {
         for (let k = 0; k < 2; k++) cb.qa.renderFull(q);
         await new Promise(r => setTimeout(r, 300));
         const clips = A.waterClips(cb.world, g);
-        const crowded = g.structures.some(st => cb.world.treeClearance(st.x, st.z) < (closeOnly ? 1.4 : 0.9) || (cb.world.onAccess && cb.world.onAccess(st.x, st.z, closeOnly ? 2.5 : 1.2)));
+        const crowded = g.structures.some(st => cb.world.treeClearance(st.x, st.z) < 0.9 || (cb.world.onAccess && cb.world.onAccess(st.x, st.z, closeOnly ? 2.5 : 1.2)));
         why.push(`${dx0},${dz}:${clips.length ? 'water ' + JSON.stringify(clips[0]).slice(0, 60) : ''}${crowded ? ' crowded' : ''}`);
         if (!clips.length && !crowded) {
           window.__c = { x: c.x + dx0, z: c.z, dz, region };
