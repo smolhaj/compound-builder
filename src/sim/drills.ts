@@ -184,7 +184,7 @@ export function untrainedGoods(s: GameState): Untrained[] {
     const best = Math.max(...r.skills.map(k => bestLevel(s, k, who)));
     if (best >= CAN_RUN) continue;
     const k = r.skills[0];
-    out.push({ id: r.id, own: r.own, skill: k, best: Math.floor(best), line: `Owned, but nobody here can run ${r.own} (${r.skills.map(x => SKILL_NAME[x].toLowerCase()).join(' or ')} ${Math.floor(best)} of ${CAN_RUN} needed).`, fix: r.fix });
+    out.push({ id: r.id, own: r.own, skill: k, best: Math.floor(best), line: `Nobody here can run ${r.own} yet (${r.skills.map(x => SKILL_NAME[x].toLowerCase()).join(' or ')} ${Math.floor(best)} of ${CAN_RUN}).`, fix: r.fix });
   }
   return out;
 }
