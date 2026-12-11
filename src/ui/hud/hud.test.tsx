@@ -200,8 +200,8 @@ describe('the guided HUD (server-rendered)', () => {
     expect(none).toContain('no plan agreed');
     withGame(g => { agreePlan(g); });
     const set = text(renderToStaticMarkup(<CommsPlanCard />));
-    expect(set).toMatch(/Primary.*Phone/);
-    expect(set).toContain('Everyone is on the place');
+    expect(set).toContain('Family plan');
+    expect(set).toContain('agreed');   // folded once agreed: the summary says so, the body is one tap away
     expect(set).not.toMatch(/\d\.\d{4,}/);
   });
 
