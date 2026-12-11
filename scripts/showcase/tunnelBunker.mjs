@@ -8,7 +8,8 @@ import { showcase } from './lib.mjs';
 
 await showcase({
   name: 'tunnel-bunker', defaultPort: 5994,
-  query: 'region=pnw&lot=hillside&lotcut&relief=9&acres=40&lotseed=8&elev=600',
+  // (lotseed 3: both portals meet their faces square; lotseed 8, the mountain showcase's lot, only allows a bore along its face: pass --query to see it)
+  query: 'region=pnw&lot=hillside&lotcut&relief=9&acres=40&lotseed=3&elev=600',
   build: async () => {
     const h = window.__h, cb = window.__cb, G = cb.game, gs = () => G.getState().game, w = cb.world;
     h.fund();
@@ -25,7 +26,7 @@ await showcase({
     const L = Math.hypot(high[0] - low[0], high[1] - low[1]), inx = (high[0] - low[0]) / L, inz = (high[1] - low[1]) / L;
     out.dir = [inx, inz];
     // the court at the low portal, its back to the rock
-    out.court = h.place('Motor court at the portal', 'motor_court', low[0] - inx * 4, low[1] - inz * 4, [0, 1, 2, 3], 5, 1);
+    out.court = h.place('Motor court at the portal', 'motor_court', low[0] - inx * 7, low[1] - inz * 7, [0, 1, 2, 3], 5, 1);   // (out in front of the mouth, clear of the tunnel line)
     // the compound at the high portal: a lodge and a cabin, a garden, a floodlight tower; the bunker under it
     const hx = high[0] + inx * 6, hz = high[1] + inz * 6;
     out.lodge = h.place('Lodge', 'lodge', hx, hz, [0, 1, 2, 3], 10, 1.5);
@@ -57,10 +58,17 @@ await showcase({
     await set({ hour: 10, bp: false, view: 'full', ug: false });
     await orbit(60, 0.5, yawIn, mid.x, mid.z); await shot('01-aerial-day');
     await orbit(40, 1.15, yawIn, mid.x, mid.z); await shot('02-top-day');
-    await orbit(10, 0.25, yawIn + 0.4, low.x, low.z, 0.8); await shot('03-low-portal-day');
-    const p = await person(ct.x + (notes.dir?.[0] ?? 0) * -3, ct.z + (notes.dir?.[1] ?? 0) * -3);
-    const e1 = await eyeAt(p, Math.atan2(-(notes.dir?.[1] ?? 0), -(notes.dir?.[0] ?? 1)), [2.6, 3.4, 4.5, 6], 0.95, 0.4); console.error('eye1', JSON.stringify(e1)); await shot('04-portal-eye-person-day');
-    await orbit(15, 1.25, yawIn + Math.PI, high.x, high.z, 0.6); await shot('05-high-portal-from-above-day');
+    // each portal from the front (on the axis, eye level), at 45 degrees, from the side and from above: out = the way the tunnel mouth faces
+    const d = notes.dir ?? [1, 0], yawLow = Math.atan2(-d[0], -d[1]), yawHigh = yawLow + Math.PI;
+    const ef = await eyeAt([low.x, low.z], Math.atan2(-d[1], -d[0]), [5, 6, 7, 8, 10], 0.7, 0.5); console.error('front eye', JSON.stringify(ef)); await shot('03a-low-portal-front-eye-day');
+    await orbit(8, 0.78, yawLow + 0.5, low.x, low.z, 0.4); await shot('03b-low-portal-45-day');
+    await orbit(8, 0.3, yawLow + 1.1, low.x, low.z, 0.5); await shot('03c-low-portal-side-day');
+    await orbit(10, 1.3, yawLow, low.x, low.z, 0.4); await shot('03d-low-portal-above-day');
+    const p = await person(low.x - d[0] * 2.4, low.z - d[1] * 2.4);
+    const e1 = await eyeAt(p, Math.atan2(-d[1], -d[0]), [4, 5.5, 7, 9, 11], 0.95, 0.6); console.error('eye1', JSON.stringify(e1)); await shot('04-portal-eye-person-day');
+    const eh = await eyeAt([high.x, high.z], Math.atan2(d[1], d[0]), [5, 6, 7, 8, 10], 0.7, 0.5); console.error('front eye high', JSON.stringify(eh)); await shot('05a-high-portal-front-eye-day');
+    await orbit(9, 0.78, yawHigh + 0.5, high.x, high.z, 0.4); await shot('05b-high-portal-45-day');
+    await orbit(15, 1.25, yawHigh, high.x, high.z, 0.6); await shot('05c-high-portal-above-day');
     await orbit(22, 1.2, yawIn + 0.8, lg.x, lg.z, 0.5); await shot('06-lodge-compound-from-above-day');
     await orbit(9, 0.9, yawIn + 0.4, ht.x, ht.z, -1.0); await shot('08-bunker-rooms-from-above');
     await orbit(7, 0.45, yawIn + 1.0, ht.x, ht.z, -1.0); await shot('09-bunker-rooms-low');

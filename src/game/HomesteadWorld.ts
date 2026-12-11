@@ -114,6 +114,7 @@ import { closestOnLine, earthworkReach, type Earthwork } from './parcel/parcelTe
 import { planMoatChannel, type MoatChannel } from './perimeter/moatChannel';
 import { moatDryRanges, polyLength, splitMoat } from './terrain/moatCuts';
 import { cliffFaces } from './terrain/cliffFaces';
+import { cutFaces, portalBoxes } from './terrain/portalCuts';
 import { CliffWalls } from './terrain/CliffWalls';
 import { exposure, Sight, type Observer, type SightWorld } from './sightlines/visibility';
 import { hitsColliders, M, type Collider } from './buildkit/interior';
@@ -1208,6 +1209,16 @@ export class HomesteadWorld {
   }
 
   private _faces: ReturnType<typeof cliffFaces> | null = null;
+  private _cliffLook: { color: number; q: Quality } | null = null;
+  private _cliffKey = '';
+  /** The face segments the wall strip is drawn along: the lot's faces less the footprints of any rock tunnel's portals (game/terrain/portalCuts.ts). */
+  cliffSegments(): ReturnType<typeof cliffFaces> { return this._faces ? cutFaces(this._faces, portalBoxes(this._runs)) : []; }
+  private _buildCliffs(): void {
+    if (!this._faces || !this._cliffLook) return;
+    const boxes = portalBoxes(this._runs);
+    this._cliffKey = boxes.map(b => `${b.x.toFixed(2)},${b.z.toFixed(2)},${b.fx.toFixed(3)},${b.fz.toFixed(3)}`).join('|');
+    this.cliffs.build(cutFaces(this._faces, boxes), this._cliffLook.color, this._cliffLook.q);
+  }
   /**
    * What a lot adds to its ground (docs/terrain/cliff_walls.md): a rock wall strip along each face (the mesh cell would smear it into a ramp), talus
    * boulders at the foot of a face, and a few stacked-slab outcrops on its bare ground. Seeded by the parcel, merged / instanced.
@@ -1217,7 +1228,8 @@ export class HomesteadWorld {
     const rect = { x0: h.x0 - pad, z0: h.z0 - pad, x1: h.x1 + pad, z1: h.z1 + pad };
     this._faces ??= cliffFaces(lot.h, (x, z) => this.parcel.natural(x, z).h, rect, {}, lot.rock);
     const faces = this._faces;
-    this.cliffs.build(faces, rockColor, q);
+    this._cliffLook = { color: rockColor, q };
+    this._buildCliffs();
     const rnd = mulberry32(this.parcel.seed * 9173 + 41), keep = q === 'low' ? 0.4 : q === 'medium' ? 0.75 : 1;
     // talus: loose boulders along the foot of each face, a few steps out
     for (let i = 0; i < faces.length; i += 3) {
@@ -1473,6 +1485,7 @@ export class HomesteadWorld {
   syncPerimeter(runsIn: readonly PerimeterRun[], t: number, opts: { lit?: boolean; sensors?: boolean; /** The gate kit on the drive (sim/gateSecurity.ts). */ gateKit?: { sally: boolean; intercom: boolean; motor: boolean; signs?: boolean }; /** Each moat's water (sim/waterWorks `moatStates`). */ moats?: Record<string, { level: number; frozen: boolean }> } = {}): void {
     this._runs = runsIn;
     this._perimArgs = { runs: runsIn, t, opts };
+    if (this._faces && portalBoxes(runsIn).map(b => `${b.x.toFixed(2)},${b.z.toFixed(2)},${b.fx.toFixed(3)},${b.fz.toFixed(3)}`).join('|') !== this._cliffKey) this._buildCliffs();   // (a rock tunnel's portal cuts the wall strip out of its footprint)
     this.corridors.sync(runsIn);
     // a moat is dug in earth, not through a rock face: the water is drawn in the wet pieces between the cuts (game/terrain/moatCuts.ts)
     const runs = this._wetMoats(runsIn);

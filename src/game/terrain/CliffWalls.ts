@@ -80,6 +80,8 @@ export class CliffWalls {
   private _mat: THREE.MeshStandardMaterial | null = null;
   private _shown = true;
   tris = 0;
+  /** The drawn wall mesh (audits read its vertices), or null. */
+  get mesh(): THREE.Mesh | null { return this._mesh; }
   private readonly _scene: THREE.Scene;
   constructor(scene: THREE.Scene) { this._scene = scene; }
   set visible(v: boolean) { this._shown = v; if (this._mesh) this._mesh.visible = v; }
