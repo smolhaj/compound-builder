@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { newGame } from './state';
+import { newGame, SAVE_VERSION } from './state';
 import { CLASSIC } from './site';
 import { WASTE, flushing, fouling, pantryPests, privySeep, setWastePlan, vermin, wasteDay, wasteDisease, wasteMorale, wasteOf, wasteReadout } from './wastePlan';
 import { dysenteryBase } from './medical';
@@ -78,10 +78,10 @@ describe('toilet and trash plan (Standard only)', () => {
     const pit = fresh(); pipesOut(pit); privy(pit, 2); days(pit, 30);
     expect(fouling(bare)).toBeGreaterThan(fouling(pit));
   });
-  it('an old save loads at version 154 with no waste state', () => {
+  it('an old save migrates from 153 to the current version with no waste state', () => {
     const g = fresh(); const raw = JSON.parse(JSON.stringify(g)); raw.version = 153; delete raw.waste;
     const m = migrate(raw);
-    expect(m.version).toBe(154);
+    expect(m.version).toBe(SAVE_VERSION);
     expect(m.waste).toBeUndefined();
   });
 });
