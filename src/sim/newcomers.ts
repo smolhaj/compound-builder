@@ -49,7 +49,7 @@ import { scoutCrew, type Encounter, type Neighbor, type NeighborKind, type Outco
 import type { Character } from './trial';
 import { lifeOf, plural, surname } from './neighborLife';
 import { joinersDay, kitLine, pool, rigLeaves, rollKit, settleStay, type StayKind } from './joinerHome';
-import { pluralize, familyLabel, countOf } from './words';
+import { pluralize, familyLabel, countOf, daysPhrase } from './words';
 import { noteAdmission, ruleLoyalty } from './rules';
 import { factionLoyalty } from './governance';
 import { caloriesText } from './units';
@@ -160,12 +160,12 @@ export function carryOf(s: GameState, extra: readonly Pick<Person, 'kid' | 'age'
 
 /** The readout lines (gate card and Family tab). */
 export function carryLines(c: Carry): string[] {
-  const d = (x: number) => (x === Infinity ? 'the fields cover them' : `${Math.round(x)} ${Math.round(x) === 1 ? 'day' : 'days'}`);
+  const d = (x: number) => (x === Infinity ? 'the fields cover them' : daysPhrase(x));
   const out: string[] = [];
   const base = `Food on hand for ${c.people}: ${d(c.days)}`;
-  out.push(c.extra > 0 ? `${base}; with ${c.extra === 1 ? 'them' : `the ${c.extra} of them`}, ${c.daysWith === Infinity ? 'still covered by the fields' : `${pluralize(Math.round(c.daysWith), 'day')}`}.` : `${base}.`);
+  out.push(c.extra > 0 ? `${base}; with ${c.extra === 1 ? 'them' : `the ${c.extra} of them`}, ${c.daysWith === Infinity ? 'still covered by the fields' : daysPhrase(c.daysWith)}.` : `${base}.`);
   out.push(`Your food on hand and the fields carry ${pluralize(c.people + c.headroom, 'person')} for six months${c.headroom > 0 ? ` (${c.headroom} more than now)` : ' (no more than now)'}${c.fromStores ? '; the grocery stores are still open, what you hold is for the day they close' : ''}.`);
-  if (c.extra > 0 && c.levelWith === 'over' && c.level !== 'over') out.push(`That is more than you can feed: ${c.extra === 1 ? 'one more mouth takes' : `${c.extra} more mouths take`} your food supply below ${pluralize(Math.round(c.daysWith), 'day')}.`);
+  if (c.extra > 0 && c.levelWith === 'over' && c.level !== 'over') out.push(`That is more than you can feed: ${c.extra === 1 ? 'one more mouth takes' : `${c.extra} more mouths take`} your food supply below ${daysPhrase(c.daysWith)}.`);
   else if (c.level === 'over') out.push('The table is already past what your food supply can feed.');
   return out;
 }
