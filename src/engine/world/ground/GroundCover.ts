@@ -47,6 +47,7 @@ const COMMON_PARS = /* glsl */`
 attribute float aTile;
 attribute float aRand;
 attribute vec3 aCol;
+uniform vec4 uWx;
 uniform vec2 uGcCenter;
 uniform vec2 uGcFade;
 uniform float uGcTime;
@@ -75,7 +76,7 @@ const CARD_RAW = /* glsl */`
 vec4 gcBase = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
 float gcD = length(gcBase.xz - uGcCenter);
 float gcFade = 1.0 - smoothstep(uGcFade.x, uGcFade.y, gcD);
-float gcSnowB = uSeaB.x;
+float gcSnowB = max( uSeaB.x, uWx.y );   // (the season's snow, or the weather's own lying snow: cover that fell on bare ground buries the litter and bends the blades too)
 float gcDor = uSeaB.y;
 float gcFall = uSeaA.x;
 float gcVis = 1.0, gcHy = 1.0;
@@ -146,9 +147,9 @@ else if (gcIs(4.0)) gcT = uGcStone * (0.8 + 0.4 * aRand) * 1.25;
 else if (gcIs(5.0)) { gcT = aCol * mix(1.0, 0.5, uSeaD.z); }
 else if (gcIs(6.0)) gcT = vec3(0.2, 0.12, 0.06);
 else if (gcIs(7.0)) { gcVis = clamp(0.35 + gcDry * 0.8 - aRand * 0.5, 0.0, 1.0); gcT = vec3(0.36, 0.28, 0.14) * (0.8 + 0.4 * aRand); }
-vGcSnow = clamp(uSeaB.x * 1.2, 0.0, 0.95);
+vGcSnow = clamp(max(uSeaB.x, uWx.y) * 1.2, 0.0, 0.95);
 // lying snow buries most of the litter (the decals that stay are mostly snow-colored): leaf, thatch and gravel silhouettes in gray-blue on white read as dark puddles and footprints across the snow
-gcVis *= 1.0 - 0.8 * vGcSnow;
+gcVis *= 1.0 - 0.99 * vGcSnow;
 // a burned yard keeps its ash flakes, scorched twigs and scuffs on show whatever the season would have dropped
 if (gcIs(0.0) || gcIs(1.0) || gcIs(3.0) || gcIs(5.0)) gcVis = max(gcVis, uRuinG.w * ( aRand < 0.55 ? 0.9 : 0.0 ));
 gcVis *= gcThin(gcD, aRand);
@@ -310,9 +311,9 @@ export class GroundCover {
       Object.assign(sh.uniforms, this._u, SEASON_UNIFORMS);
       // lying snow buries the loose stones: they sink to small white-capped knuckles (bare gray stones on white ground were a dotted ring of speckle round the camp from the air)
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nuniform vec2 uGcCenter;\nuniform vec2 uGcFade;\nuniform vec4 uSeaB;')
-        .replace('#include <begin_vertex>', 'vec3 transformed = vec3(position);\n{ vec4 gb = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0); transformed *= (1.0 - smoothstep(uGcFade.x, uGcFade.y, length(gb.xz - uGcCenter))) * (1.0 - 0.7 * clamp(uSeaB.x * 1.2, 0.0, 0.95)); }')
-        .replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb = mix(vColor.rgb, vec3(0.86, 0.9, 0.95), clamp(uSeaB.x * 1.2, 0.0, 0.95));\n#endif');
+        .replace('#include <common>', '#include <common>\nuniform vec2 uGcCenter;\nuniform vec2 uGcFade;\nuniform vec4 uSeaB;\nuniform vec4 uWx;')
+        .replace('#include <begin_vertex>', 'vec3 transformed = vec3(position);\n{ vec4 gb = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0); transformed *= (1.0 - smoothstep(uGcFade.x, uGcFade.y, length(gb.xz - uGcCenter))) * (1.0 - 0.97 * clamp(max(uSeaB.x, uWx.y) * 1.2, 0.0, 0.95)); }')
+        .replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb = mix(vColor.rgb, vec3(0.86, 0.9, 0.95), clamp(max(uSeaB.x, uWx.y) * 1.2, 0.0, 0.95));\n#endif');
     };
     stMat.customProgramCacheKey = () => 'ground_cover_stones';
     this._stones = this._instanced(stGeo, stMat, capS, 'ground_cover_stones', false);

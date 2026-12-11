@@ -124,6 +124,14 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [L] Repo is about 1 GB on GitHub because history keeps old QA frames; a history rewrite (git filter-repo) after open PRs merge, run by the owner
 - [S] About 600 stale claude/* branches; owner deletes (list in the owner's hands)
 
+- [S] Weather: no window frost or fogged glass yet (frost exists on ground and trim only); a frost mask on lit window glass would finish winter nights (buildkit window material, Atmosphere frost)
+- [S] Weather: heat shimmer is a ground mirage only (no refraction pass); a screen-space ripple at High tier would sell it from the air
+- [S] Weather QA: the eye 'person' in weatherVisShots is a blue capsule (qaFigure); a real figure would show scale in rain gear
+
+- [S] Night: cream trim still reads as a bright outline against dark walls in moonlight (buildkit/materials.ts 'trim'); give the trim a night dim like VEG_NIGHT in the wear shader
+
+- [S] Snow fields keep rows of dark oval dots at eye level (not the litter, stones or normal map: all three ruled out; likely a terrain albedo detail, see snow-day-eye frames); and the heat-wave ground mirage is too faint to see at eye level (weatherVisShots heat)
+
 ## Done
 - Laptop-safe defaults, town watch, saves robustness, cutscene dialogue pass, onboarding, Field Guide plain language, interiors, UI polish at laptop sizes, memory diet, disaster visuals 3 and 4, plateau and valley lots
 - [S] Raid cutscene, day lead-in shot 3 ("The assault") faces a distant mountain with a tiny raider at the far left and no compound in view; keep the wall or gate in frame for every lead-in cut (found 2026-12-10 in rcam retake).
