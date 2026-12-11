@@ -214,6 +214,8 @@ if ( uWx.x + uWx.y + uGlaze + uHeatU > 0.002 ) {
       vec3 wxBn = normalize( vec3( -wxG.x, 0.35, -wxG.y ) );
       normal = normalize( mix( normal, normalize( ( viewMatrix * vec4( wxBn, 0.0 ) ).xyz ), 0.35 * wxUp * ( wxM - 0.5 ) * 2.0 * ( 1.0 - 0.85 * uAsh ) ) );   // (ash has no drift relief: the tilt caught the light on a roof as a pale cap)
     }
+    // lying snow fills the ground's own dimples: the lawn normal map's pits otherwise show through as rows of dark ovals across a snowfield
+    normal = normalize( mix( normal, normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ), 0.8 * wxM * smoothstep( 0.9, 0.99, wxUp ) * ( 1.0 - uAsh ) ) );
     diffuseColor.rgb = mix( diffuseColor.rgb, wxSnow, wxM );
     roughnessFactor = mix( roughnessFactor, 0.82, wxM );
     metalnessFactor *= 1.0 - wxM;
@@ -296,7 +298,7 @@ const PRECIP_VERT = /* glsl */`
       // Snow flake: small camera-facing disc
       vec3 right = vec3( viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0] );
       vec3 up = vec3( viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1] );
-      float sz = ( 0.014 + 0.012 * fract( aSeed.y * 51.3 ) ) * uSize;
+      float sz = ( 0.014 + 0.012 * fract( aSeed.y * 51.3 ) ) * uSize * min( 1.0, 0.35 + dist / 7.0 );   // (near flakes were big soft discs at the lens: bokeh blobs)
       offs = ( right * position.x + up * ( position.y - 0.5 ) ) * sz * 2.0;
     }
     vec3 wp = p + offs;
