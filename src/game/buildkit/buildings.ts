@@ -589,7 +589,7 @@ function addFooting(g: THREE.Group, def: KitPieceDef, ground: (lx: number, lz: n
   const geo = footingGeometry(def.cellsX * CELL / 2, def.cellsZ * CELL / 2, ground, footReach(def));
   if (!geo) return;
   const mesh = new THREE.Mesh(geo, kitMaterial('concrete'));
-  mesh.castShadow = true; mesh.receiveShadow = true;
+  mesh.castShadow = false; mesh.receiveShadow = true;   // (a thin stem wall under the floor: its shadow falls inside the house's own, so it is not a caster)
   mesh.name = 'bldg_foundation_footing';
   mesh.userData = { layer: 'foundation', mat: 'concrete', vertexCount: geo.getAttribute('position').count };
   g.add(mesh);
