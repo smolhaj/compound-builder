@@ -108,7 +108,7 @@ export function burnPieces(id: string, r: () => number): THREE.BufferGeometry[] 
   void id;
   const out: THREE.BufferGeometry[] = [];
   const q = (geo: THREE.BufferGeometry, c: number, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => out.push(raw(geo, c, x * 1.5, y * 1.5, z * 1.5, rx, ry, rz, sx * 1.5, sy * 1.5, sz * 1.5));
-  const disc = (rad: number) => new THREE.CylinderGeometry(rad, rad, 0.004, 14);
+  const disc = (rad: number) => new THREE.CylinderGeometry(rad, rad, 0.004, 9);
   const soot = [0x1d1915, 0x2a241e, 0x15120f, 0x332c24, 0x241d17], ashC = [0x57534d, 0x6b665e, 0x48443e, 0x7a756b], stone = [0x7b7466, 0x666054, 0x8a8272], beamC = [0x3a332c, 0x453d35, 0x2f2924, 0x4a4036];   // (charred timber, not black: near-black stubs were lost against the burnt yard from the air)
   q(disc(0.62), 0x4a443b, 0, 0.004, 0, 0, 0, 0, 1, 1, 0.9);                                                         // the faint halo where the heat browned the grass
   for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + r() * 0.5, d = 0.14 + r() * 0.26; q(disc(0.16 + r() * 0.16), soot[i % soot.length], Math.cos(a) * d, 0.006 + i * 0.0007, Math.sin(a) * d, 0, r() * 3, 0, 1 + r() * 0.6, 1, 0.7 + r() * 0.5); }

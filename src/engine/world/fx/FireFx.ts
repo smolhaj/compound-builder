@@ -243,21 +243,21 @@ const SMOKE_FRAG = /* glsl */`
   void main() {
     // each puff turns as it rises, so the lumps never line up into a column
     vec2 q0 = gl_PointCoord - 0.5; float cr = cos( vRot ), sr = sin( vRot );
-    // close to the lens the round sprite is stretched into an irregular ellipse (a different way per puff) and a second, smaller lobe is laid beside it, so a puff at the
+    // (vNear is 0 at the lens and 1 from about 8 units out, and the discs that read as bokeh are the mid-distance puffs at the frame's top corners) every puff is stretched into an irregular ellipse (a different way per puff) and a second, smaller lobe is laid beside it, so a puff at the
     // top corner of the frame is a ragged billow, not one soft disc
-    q0.y *= mix( 1.0, 1.0 + 0.55 * fract( vRot * 1.7 ), vNear );
+    q0.y *= 1.0 + 0.6 * fract( vRot * 1.7 );
     vec2 q = vec2( q0.x * cr - q0.y * sr, q0.x * sr + q0.y * cr ) + 0.5;
     float tex = texture2D( uPuff, q ).a;
     {
       float c2 = cos( vRot * 2.3 + 1.3 ), s2 = sin( vRot * 2.3 + 1.3 );
       vec2 r2 = ( gl_PointCoord - 0.5 + vec2( 0.14 * s2, -0.12 * c2 ) ) * 1.45;
       vec2 q2 = vec2( r2.x * c2 - r2.y * s2, r2.x * s2 + r2.y * c2 ) + 0.5;
-      tex = max( tex, texture2D( uPuff, q2 ).a * 0.85 * vNear );
+      tex = max( tex, texture2D( uPuff, q2 ).a * 0.7 );
     }
     // a torn edge: value noise per puff eats into the round outline (the billows read as discs, a string of bokeh, without it)
     vec2 nq = q * 5.0 + vec2( vRot * 3.7, vRot * 1.3 ); vec2 ni = floor( nq ), nf = fract( nq ); nf = nf * nf * ( 3.0 - 2.0 * nf );
     float nz = mix( mix( fract( sin( dot( ni, vec2( 127.1, 311.7 ) ) ) * 43758.5 ), fract( sin( dot( ni + vec2( 1.0, 0.0 ), vec2( 127.1, 311.7 ) ) ) * 43758.5 ), nf.x ), mix( fract( sin( dot( ni + vec2( 0.0, 1.0 ), vec2( 127.1, 311.7 ) ) ) * 43758.5 ), fract( sin( dot( ni + vec2( 1.0, 1.0 ), vec2( 127.1, 311.7 ) ) ) * 43758.5 ), nf.x ), nf.y );
-    tex *= mix( 0.55 + 0.9 * nz, 0.3 + 1.3 * nz, vNear );
+    tex *= 0.38 + 1.2 * nz;
     float a = pow( tex, mix( 2.1, 1.3, vNear ) ) * vA;   // (close to the lens the puff is a feathered smudge: its torn outline read as a round bokeh ring)
       // (between the old pow 1.7, which blurred the billows together, and a hard smoothstep, which showed each one as a bead)   // (a soft falloff: a plain disc read as a row of purple coins from above)
     if ( a < 0.004 ) discard;
