@@ -1,7 +1,7 @@
 // Scene-set capture for the raid cutscene (QA of the quiet scenes: burial, cleanup, vigil, hostage, white flag, parley, day and night).
 // Same deterministic pump as raidMovie.mjs, but the encounter day is found by what the staged raid contains, and a frame is saved every --every pumps
 // (default one a second). Each frame's overlay text (caption, scene label, hour, camera shot kind, audit) goes to log.json, so a frame can be read with its caption.
-//   flock /tmp/cb.lock node scripts/cutSceneSet.mjs --find burial|hostage|flag|any --stance defend|flag_pay|flag_pass|flag_bluff|flag_shoot|parley --hour 11 --out /tmp/claude-0/cutscenes/x [--every 12] [--fps 12] [--w 1280 --h 800] [--size 10] [--temper hard] [--day N] [--from S] [--early S: also a frame every 3 s of the first S seconds] [--max N] [--after 8]
+//   flock /tmp/cb.lock node scripts/cutSceneSet.mjs --find burial|hostage|flag|any --stance defend|flag_pay|flag_pass|flag_bluff|flag_shoot|parley --hour 11 --out /tmp/claude-0/cutscenes/x [--every 12] [--fps 12] [--w 1280 --h 800] [--size 10] [--temper hard] [--day N] [--from S] [--early S: also a frame every 3 s of the first S seconds] [--max N] [--after 8] [--scan: name the objects in the lens in log.json]
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -16,6 +16,7 @@ const outDir = resolve(opt('--out', '/tmp/claude-0/cutscenes/x'));
 const FPS = Number(opt('--fps', 12)), every = Number(opt('--every', 12)), fromS = Number(opt('--from', 0));
 const find = opt('--find', 'any'), stance = opt('--stance', 'defend'), wantDay = Number(opt('--day', 0));
 const size = Number(opt('--size', 10)), temper = opt('--temper', 'hard'), kind = opt('--kind', 'gang');
+const scanOn = args.includes('--scan');   // --scan: add the nearest lens-overlapping objects (qa.lensScan) to each frame's log entry
 const earlyS = Number(opt('--early', 0)), afterSecs = Number(opt('--after', 8)), quality = opt('--quality', null);
 mkdirSync(outDir, { recursive: true });
 const vite = spawn('node', ['node_modules/vite/bin/vite.js', '--config', 'scripts/vite.shots.config.ts', '--port', String(port), '--strictPort'], { stdio: ['ignore', 'pipe', 'inherit'] });
@@ -99,11 +100,11 @@ try {
     }, [q0, FPS, grab]);
     p++;
     if (grab) {
-      const meta = await page.evaluate(async () => {
+      const meta = await page.evaluate(async (scanOn) => {
         const { useCutsceneView } = await import('/src/store/cutsceneStore.ts');
         const v = useCutsceneView.getState().view, a = window.__cb.player.audit();
-        return { label: v?.sceneLabel, scene: v?.scene, seg: v?.seg, hour: v?.hour, caption: v?.caption, wake: v?.wake, inside: a?.inside, near: a?.nearest, shot: a?.kind, eye: a?.eye, look: a?.look };
-      });
+        return { label: v?.sceneLabel, scene: v?.scene, seg: v?.seg, hour: v?.hour, caption: v?.caption, wake: v?.wake, inside: a?.inside, near: a?.nearest, shot: a?.kind, eye: a?.eye, look: a?.look, scan: scanOn ? window.__cb.qa.lensScan({ maxDist: 8, limit: 14 }).map(h => `${h.name} | ${h.kind} d=${h.dist} area=${h.area} asp=${h.aspect} size=${h.size.join('x')}${h.eyeInside ? ' EYE-INSIDE' : ''}`) : undefined };
+      }, scanOn);
       await page.evaluate(() => new Promise(r => setTimeout(r, 30)));
       const shot = await globalThis.__cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 85 });
       writeFileSync(`${outDir}/f${String(n).padStart(5, '0')}.jpg`, Buffer.from(shot.data, 'base64'));
