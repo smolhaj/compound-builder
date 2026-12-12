@@ -28,6 +28,27 @@ export const FOREARM = 0.072;
 export const HAND_LEN = 0.056;
 /** Hand center when the arm hangs (tools are authored there). */
 export const HAND_Y = SHOULDER_Y - UPPER_ARM - FOREARM - 0.02;
+/** Wrist height (elbow to wrist is FOREARM). */
+export const WRIST_Y = ELBOW_Y - FOREARM;
+/**
+ * Joint blend zones (half heights, figure units): the vertex shader bends a limb by a share of the joint angle that grows smoothly with a vertex's
+ * rest height across the zone (0 on the upper bone's side, 1 on the lower bone's side), so the skin is one continuous surface across the elbow and
+ * knee; the shoulder and hip swing ramp the same way over SHOULDER_BLEND / HIP_BLEND from the top of the limb, and the wrist over WRIST_BLEND.
+ */
+export const ELBOW_ZONE = 0.016;
+export const KNEE_ZONE = 0.026;
+export const SHOULDER_BLEND = 0.022;
+export const HIP_BLEND = 0.05;
+export const WRIST_BLEND = 0.01;
+/** GLSL's smoothstep (edge0 may be above edge1: a falling ramp). */
+export function smoothstep(e0: number, e1: number, x: number): number {
+  const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
+  return t * t * (3 - 2 * t);
+}
+/** The lower bone's share of the elbow or knee angle for a vertex at rest height y (what the vertex shader computes: 0 above the zone, 0.5 at the joint, 1 below). */
+export function jointShare(joint: 'elbow' | 'knee', y: number): number {
+  return joint === 'elbow' ? smoothstep(ELBOW_Y + ELBOW_ZONE, ELBOW_Y - ELBOW_ZONE, y) : smoothstep(KNEE_Y + KNEE_ZONE, KNEE_Y - KNEE_ZONE, y);
+}
 /** Thigh and shin lengths (hip pivot to knee, knee to ankle). */
 export const THIGH = HIP_Y - KNEE_Y;
 export const SHIN = KNEE_Y - ANKLE_Y;
