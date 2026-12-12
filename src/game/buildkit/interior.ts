@@ -18,7 +18,7 @@
  */
 import * as THREE from 'three';
 import type { KitMaterialId } from './materials';
-import { CLIP, clipTag, clipZone, fitNudge, type Solid } from './clip';
+import { CLIP, clipTag, clipZone, fitNudge, fitObb, type Obb, type Solid } from './clip';
 
 /** One meter in world units. */
 export const M = 1 / 6;
@@ -106,7 +106,13 @@ export function piece(sink: Sink, layer: string, p: Place, fn: (add: (m: KitMate
     if (cur && m !== 'food_slot' && m !== 'sick_slot') {
       g.computeBoundingBox();
       const b = g.boundingBox!, lx = (b.min.x + b.max.x) / 2, lz = (b.min.z + b.max.z) / 2;
-      if (b.max.y - b.min.y > 0.004 || b.max.x - b.min.x > 0.004) rec.push({ kind: 'item', owner: CLIP.owner, item, tag: layer, cx: lx * cs + lz * sn + p.x, cz: -lx * sn + lz * cs + p.z, hx: (b.max.x - b.min.x) / 2, hz: (b.max.z - b.min.z) / 2, rot, y0: y + b.min.y, y1: y + b.max.y, solid, layer });
+      if (b.max.y - b.min.y > 0.004 || b.max.x - b.min.x > 0.004) {
+        const s: Solid = { kind: 'item', owner: CLIP.owner, item, tag: layer, cx: lx * cs + lz * sn + p.x, cz: -lx * sn + lz * cs + p.z, hx: (b.max.x - b.min.x) / 2, hz: (b.max.z - b.min.z) / 2, rot, y0: y + b.min.y, y1: y + b.max.y, solid, layer };
+        // a part that is tilted or turned inside its piece (a stringer, a rail, a turned armchair) is tested by its tight oriented box
+        const ob = fitObb(g.getAttribute('position').array, g.index?.array ?? null);
+        if (ob) s.obb = turnObb(ob, cs, sn);
+        rec.push(s);
+      }
     }
     g.rotateY(rot);
     g.translate(p.x, y, p.z);
@@ -134,6 +140,12 @@ export function piece(sink: Sink, layer: string, p: Place, fn: (add: (m: KitMate
     CLIP.cur = null;
   }
   return solid && any ? { x0: bb.min.x, z0: bb.min.z, x1: bb.max.x, z1: bb.max.z } : null;
+}
+
+/** A part's oriented box (piece frame) turned with its piece by `rot` (three.js rotateY: x -> (cos, 0, -sin), z -> (sin, 0, cos)). */
+function turnObb(o: Obb, cs: number, sn: number): Obb {
+  const t = (v: [number, number, number]): [number, number, number] => [v[0] * cs + v[2] * sn, v[1], -v[0] * sn + v[2] * cs];
+  return { c: t(o.c), u: [t(o.u[0]), t(o.u[1]), t(o.u[2])], h: o.h };
 }
 
 /** Pieces that are never dropped for lack of room (a home needs them); they are nudged, and any clip left shows in the audit. */
@@ -752,8 +764,11 @@ export const Furniture = {
       add('wood_mid', box(w, 0.04 * M, tr + 0.02 * M, 0, (i + 1) * rr - 0.04 * M, run * M / 2 - (i + 0.5) * tr));
       add('wood_dark', box(w, rr, 0.02 * M, 0, i * rr, run * M / 2 - i * tr));
     }
+    // (the stringer stops where its top corner would reach the floor above: it never pokes up through the upper floor)
     const len = Math.hypot(rise * M, run * M), ang = Math.atan2(rise * M, run * M);
-    for (const sx of [-1, 1]) add('wood_dark', box(0.05 * M, 0.25 * M, len, sx * w / 2, 0, 0).rotateX(ang).translate(0, rise * M / 2 - 0.05 * M, 0));
+    const sh = 0.25 * M, yc = rise * M / 2 - 0.05 * M, sn = Math.sin(ang), cs = Math.cos(ang);
+    const cut = Math.max(0, ((len / 2) * sn + (sh / 2) * cs + yc - rise * M) / sn);
+    for (const sx of [-1, 1]) add('wood_dark', box(0.05 * M, sh, len - cut, sx * w / 2, 0, 0).rotateX(ang).translate(0, yc - (cut / 2) * sn, (cut / 2) * cs));
     if (handrail) add('wood_mid', box(0.05 * M, 0.05 * M, len, w / 2, 0, 0).rotateX(ang).translate(0, rise * M / 2 + 0.85 * M, 0));
   },
 
