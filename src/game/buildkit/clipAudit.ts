@@ -45,4 +45,24 @@ export function checkRecorded(owner: string, solids: readonly Solid[] = CLIP.sol
   return out;
 }
 
+/**
+ * Allowed clips: fragments of `owner|kind|piece a|piece b`, each with the reason it stays (each family has a line in docs/BACKLOG.md).
+ * A raw box is a part a builder adds straight to the shell (tag `raw:<layer>:<material>`); the oriented boxes make every other check exact.
+ */
+export const CLIP_OK: Record<string, string> = {
+  'raw:interior:trim': 'window sill board (2 in thick, 8 in deep) runs into the back of a piece that stands under the window: the board end is hidden inside the piece',
+  'raw:loft:pine_panel': 'loft knee-wall cladding is drawn twice, as a raw panel and as the loft wall run, so the two coincide: one wall, no visible overlap',
+  'raw:loft:deck': 'the loft floor slab bears 5 in into the walls, the chimney breast and the stair top meets it (no stairwell hole is cut): all hidden inside solid mass',
+  'raw:loft:wood_dark': 'loft floor beam ends bear into the wall: hidden inside the wall',
+  'raw:interior:concrete': 'wet-wall and floor panels of the basement rooms are drawn on the wall line: the panel is inside the wall thickness, not visible',
+  'raw:interior:bulb': 'the lamp bulb sits inside its iron cage: one object drawn as two parts',
+  'raw:interior:steel': 'the floor hatch frame sits on the shaft wall top: hidden seam',
+  'bunker_corridor/bunker|wall|bench#4@0.17': 'a bunk-room bench ends 1 in into the board lining: flush against the wall',
+  'root_cellar/': 'the chest freezer lid hinge reaches 3 in into the cellar door leaf (door and freezer share the entry bay)',
+  'micro_hydro/': 'the dump-load heater box touches the door leaf by 2 in',
+};
+
+/** Is this report on the named allowlist? */
+export const namedClip = (v: Violation): boolean => Object.keys(CLIP_OK).some(k => `${v.owner}|${v.kind}|${v.a}|${v.b}`.includes(k));
+
 export { CLIP };

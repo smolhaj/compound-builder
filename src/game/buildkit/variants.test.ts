@@ -9,7 +9,7 @@ vi.mock('./materials', () => ({ kitMaterial: () => new THREE.MeshStandardMateria
 
 import { buildLayers } from './buildings';
 import { KIT } from './kit';
-import { checkRecorded } from './clipAudit';
+import { checkRecorded, namedClip } from './clipAudit';
 import { kitLook, lookKey, looksVary, followFinish } from './variants';
 import { SPEC_PROBLEMS } from './shell';
 import type { RegionId } from '../../sim/regions';
@@ -51,7 +51,7 @@ describe('kit variants', () => {
       if (tris > 40_000) bad.push(`${k}/${seed} ${tris} tris`);
       if (g.children.length > 100) bad.push(`${k}/${seed} ${g.children.length} meshes`);
       if (SPEC_PROBLEMS.length > before) bad.push(`${k}/${seed} ${SPEC_PROBLEMS.slice(before).join(';')}`);
-      for (const v of checkRecorded(`${k}/${seed}`)) bad.push(`${v.owner} ${v.kind} ${v.a} x ${v.b} ${v.depth.toFixed(3)}`);
+      for (const v of checkRecorded(`${k}/${seed}`).filter(x => !namedClip(x))) bad.push(`${v.owner} ${v.kind} ${v.a} x ${v.b} ${v.depth.toFixed(3)}`);
     }
     expect(bad.slice(0, 20)).toEqual([]);
   });

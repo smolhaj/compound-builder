@@ -148,7 +148,7 @@ function rootCellar(def: KitPieceDef, seed = 1): THREE.Group {
     I({ x: 0, z: -0.1, rot: 0 }, a => Furniture.hangingStrings(a, 2.0, 1.85), false);
     c.C({ x: 0, z: 0.0, y: c.y0 + 0.43 * M }, a => Clutter.candle(a), 0.8);
     // the chest freezer (the sim's freezer is the cellar's, while it has power) and a patch of floor for buckets and sacks
-    I({ x: -0.05, z: 0.11, rot: Math.PI / 2 }, a => Furniture.chestFreezer(a));
+    I({ x: -0.05, z: 0.07, rot: Math.PI / 2 }, a => Furniture.chestFreezer(a));
     I({ x: 0.058, z: 0.2 }, a => foodSlot(a, 0.64 * M, 0.64 * M, 0.85 * M, true, 0, 0.004, 0), false);
     c.C({ x: 0.1, z: 0.3 }, a => Clutter.bucket(a), 0.6);
   }, parts, p => {
@@ -408,7 +408,7 @@ function logHouse(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Group
     // stairs up to the loft, rising toward the back along the partition
     I({ x: 0.06, z: LH.loftZ + 0.3 }, a => Furniture.stairs(a, c.spec.wallH / M, 3.6, 0.85));
     // bedroom
-    I({ x: 0.45, z: back + 0.01 + 0.18 }, a => { Furniture.bed(a, true, 'quilt_red'); sickSlot(a); });
+    I({ x: 0.43, z: back + 0.01 + 0.18 }, a => { Furniture.bed(a, true, 'quilt_red'); sickSlot(a); });
     I({ x: right - 0.04, z: back + 0.05 }, a => Furniture.nightstand(a));
     I({ x: 0.22, z: back + 0.05 }, a => Furniture.nightstand(a));
     I({ x: right - 0.05, z: LH.bedZ - 0.1, rot: -Math.PI / 2 }, a => Furniture.dresser(a, 1.2));

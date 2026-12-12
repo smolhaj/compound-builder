@@ -17,7 +17,9 @@ const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] :
 const port = Number(opt('--port', 4196));
 const budget = JSON.parse(readFileSync(new URL('./perfBudget.json', import.meta.url), 'utf8'));
 const only = opt('--scenes', '') ? opt('--scenes', '').split(',') : ['mountain'];
-const scenes = Object.entries(budget.scenes).filter(([k]) => only.includes(k));
+// (scenes that are not perf-budget scenes: the fortress showcase, two rings of stone wall on the shelf layout)
+const EXTRA = { fortress: { query: 'clean&seed=7&region=pnw&lot=hillside&lotcut&relief=9&acres=40&lotseed=8&elev=600&showcase=mountain&rings=2&wall=stone&layout=shelf' } };
+const scenes = Object.entries({ ...budget.scenes, ...EXTRA }).filter(([k]) => only.includes(k));
 /** Named exceptions: `kind|detail` fragments with the reason they stay. Empty on purpose. */
 const CLIP_OK = {};
 setTimeout(() => { console.error('clipAudit watchdog: over 9 minutes'); process.exit(2); }, 9 * 60 * 1000).unref();

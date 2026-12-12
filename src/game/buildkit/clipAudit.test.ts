@@ -9,7 +9,7 @@ vi.mock('./materials', () => ({ kitMaterial: () => new THREE.MeshStandardMateria
 
 import { buildLayers } from './buildings';
 import { KIT, type KitPieceDef } from './kit';
-import { checkRecorded, type Violation } from './clipAudit';
+import { CLIP, checkRecorded, namedClip, type Violation } from './clipAudit';
 import { cozyFrom } from './cozy';
 import * as setDefs from '../../sim/furnishSetDefs';
 
@@ -25,8 +25,8 @@ const VARIANTS: Array<[string, (d: KitPieceDef) => Record<string, unknown> | nul
   ['bunker', d => (d.category === 'bunker' ? { depth: 0.8, air: true, power: true, harden: { door: 2, walls: 2 }, morale: { games: true, music: true, books: true } } : null)],
 ];
 
-/** Allowed clips: `owner|kind|piece tag` fragments, each with the reason it stays. Empty on purpose. */
-export const CLIP_OK: Record<string, string> = {};
+/** How many recorded parts were tight-fitted as tilted or turned oriented boxes (for the log: proof the oriented check is in use). */
+export const STATS = { solids: 0, tilted: 0 };
 
 export function runClipAudit(): Violation[] {
   const all: Violation[] = [];
@@ -35,6 +35,7 @@ export function runClipAudit(): Violation[] {
       const owner = `${def.id}/${vn}`, o = f(def);
       if (!o) continue;
       try { buildLayers(def, 1, o as never); } catch { /* a piece that cannot build with these options is audited elsewhere */ }
+      STATS.solids += CLIP.solids.length; STATS.tilted += CLIP.solids.filter(x => x.obb).length;
       all.push(...checkRecorded(owner));
     }
   }
@@ -43,9 +44,10 @@ export function runClipAudit(): Violation[] {
 
 describe('clip audit', () => {
   it('no furniture, wall, stair or doorway clips through another (whole kit, every variant)', { timeout: 60_000 }, () => {
-    const v = runClipAudit().filter(x => !Object.keys(CLIP_OK).some(k => `${x.owner}|${x.kind}|${x.a}`.includes(k)));
+    const v = runClipAudit().filter(x => !namedClip(x));
     const by: Record<string, number> = {};
     for (const x of v) by[x.kind] = (by[x.kind] ?? 0) + 1;
+    console.log('CLIP-STATS', JSON.stringify(STATS));
     console.log('CLIP', v.length, JSON.stringify(by));
     const byOwner: Record<string, number> = {};
     for (const x of v) byOwner[x.owner.split('/')[0]] = (byOwner[x.owner.split('/')[0]] ?? 0) + 1;

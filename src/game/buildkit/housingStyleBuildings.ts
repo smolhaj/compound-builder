@@ -821,7 +821,7 @@ function furnishAdobe(c: FurnishCtx): void {
   c.partition(0.12, back, 0.12, -0.28, [{ at: 0.3, w: 0.15, sill: 0, h: 0.36 }], 'plaster', 0.46);
   c.partition(0.12, -0.28, right, -0.28, [], 'plaster', 0.46);
   c.partition(0.12, 0.08, right, 0.08, [{ at: 0.3, w: 0.15, sill: 0, h: 0.36 }], 'plaster', 0.46);
-  I({ x: 0.4, z: back + 0.22 }, a => { Furniture.bed(a, true, 'quilt_red'); sickSlot(a); });
+  I({ x: 0.38, z: back + 0.22 }, a => { Furniture.bed(a, true, 'quilt_red'); sickSlot(a); });
   I({ x: 0.24, z: back + 0.06 }, a => Furniture.nightstand(a));
   I({ x: right - 0.06, z: back + 0.06 }, a => Furniture.nightstand(a));
   I({ x: right - 0.05, z: -0.5, rot: -Math.PI / 2 }, a => Furniture.dresser(a, 1.0));

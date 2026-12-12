@@ -26,7 +26,7 @@ import type { FurnishSet } from '../../sim/furnishSetDefs';
 import { doorClearance, dressSets } from './furnishDress';
 import type { KitLook } from './variants';
 import { addCupola, addDoorHood, addDormers, addEaveStyle, addGableVent, buildChimney, muntinBars, pipeCapGeo, porchPost, windowLook } from './variantGeo';
-import { CLIP } from './clip';
+import { CLIP, boxFill, fitObb, type Solid } from './clip';
 import { compactGeometry, sameGeometry } from '../../engine/world/geometry/compactGeometry';
 
 /** Build-order layers: each is drawn (and grown) separately as construction proceeds. */
@@ -168,6 +168,29 @@ function readSickSlot(g: THREE.BufferGeometry, ox: number, oz: number): SickSlot
   return { o: [o.x, o.y, o.z], foot: [f.x, f.y, f.z], side: [s.x, s.y, s.z] };
 }
 
+/**
+ * Clip audit: a box added straight to the parts (not through `piece()`: shelves, rails, vigas, floor patches, a builder's own furniture) is recorded
+ * as a solid too. Consecutive raw boxes between two pieces are one group (a rail's posts and its top board overlap by design).
+ */
+/** Structure a builder draws itself (a tower's or dome's own walls, door leaves and chimneys (the studs inside a wall are not recorded); roofs and rafters are not recorded yet: BACKLOG): recorded as wall-like solids that furniture and raw interior boxes must not stand in. */
+const STRUCT_LAYERS: ReadonlySet<string> = new Set(['walls', 'chimney', 'openings']);
+
+function recordRaw(m: KitMaterialId, g: THREE.BufferGeometry, layer: BuildLayer): void {
+  const structure = STRUCT_LAYERS.has(layer);
+  if (layer !== 'interior' && layer !== 'loft' && !structure) return;
+  if (m === 'food_slot' || m === 'sick_slot' || m === 'glass' || m === 'glow' || m.endsWith('_glow')) return;
+  g.computeBoundingBox();
+  const b = g.boundingBox!;
+  if (!(b.max.y - b.min.y > 0.004 || b.max.x - b.min.x > 0.004)) return;
+  const pos = g.getAttribute('position').array, idx = g.index?.array ?? null;
+  const ob = fitObb(pos, idx);
+  // only a solid box-like part is recorded (a slab with a stair hole, a merged set of parts or a curved shell would fill its box poorly, and its box would claim space it does not take)
+  if (boxFill(pos, idx, ob) < 0.9) return;
+  const s: Solid = { kind: structure ? 'wall' : 'item', owner: CLIP.owner, item: structure ? -3 : 1_000_000 + CLIP.item, tag: `raw:${layer}:${m}`, cx: (b.min.x + b.max.x) / 2, cz: (b.min.z + b.max.z) / 2, hx: (b.max.x - b.min.x) / 2, hz: (b.max.z - b.min.z) / 2, rot: 0, y0: b.min.y, y1: b.max.y, solid: true, layer, soft: true };
+  if (ob) s.obb = ob;
+  CLIP.solids.push(s);
+}
+
 export class Parts {
   layer: BuildLayer = 'stakes';
   /** The age tier of the building being drawn (0 new, 1 lived-in, 2 worn): detailTrim sags its trim by it. */
@@ -204,6 +227,7 @@ export class Parts {
   add(m: KitMaterialId, g: THREE.BufferGeometry, layer: BuildLayer = this.layer): void {
     if (m === 'food_slot') { this.foodSlots.push(readFoodSlot(g, this.ox, this.oz)); g.dispose(); return; }
     if (m === 'sick_slot') { this.sickSlots.push(readSickSlot(g, this.ox, this.oz)); g.dispose(); return; }
+    if (CLIP.on && !CLIP.cur && !CLIP.skip) recordRaw(m, g, layer);
     if (this.swapMat) m = this.swapMat(layer, m);
     if (this.remap) [layer, m] = this.remap(layer, m);
     const k = `${layer}|${m}`;
