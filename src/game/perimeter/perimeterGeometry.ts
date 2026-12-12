@@ -834,14 +834,30 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
         for (const b of ch.breaks) if (b > s0 + 0.05 && b < s1 - 0.05) stations.push(b - MOAT.dropHalf, b + MOAT.dropHalf);
         stations.sort((a, b) => a - b);
         const yAt = (s: number) => ch.bed[poolAt(ch, s)] + lift;   // (the water falls a step over 2 x dropHalf: a steep ramp of the surface, not a vertical sheet that reflects the whole sky)
+        // the bank crest drawn as a stone lip (a coping of laid fieldstone riprap) on each side, so the water reads from the air as a dug, lined moat and not a stream:
+        // a ribbon laid on the graded crest height (a hair above it: it shows where the bank is built up and sinks into a cut), no shadow (see the merge below)
+        const rimPos: [number[], number[]] = [[], []];
+        const rimFlush = () => {
+          for (const sd of rimPos) {
+            const idx: number[] = [];
+            for (let k = 0; k + 1 < sd.length / 6; k++) idx.push(k * 2, k * 2 + 1, k * 2 + 2, k * 2 + 1, k * 2 + 3, k * 2 + 2);
+            if (idx.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(sd, 3)); g.setIndex(idx); g.computeVertexNormals(); add('fieldstone', g); }
+            sd.length = 0;
+          }
+        };
+        const dCrest = MOAT.bedHalf + MOAT.crest * MOAT.wetRun, rIn = dCrest - 0.06, rOut = dCrest + MOAT.crestWidth + 0.04;
         for (const s of stations) {
-          const q = along(run.pts, s), y = yAt(s);
+          const q = along(run.pts, s), y = yAt(s), yc = ch.bed[poolAt(ch, s)] + MOAT.crest;   // (the crest the terrain is graded to, game/perimeter/moatChannel)
           // where the line meets the creek, the creek is the moat: no second ribbon over its water or banks
-          if (opts.creek && Math.abs(q.z - opts.creek.zAt(q.x)) < opts.creek.halfWidth + 2.5) { flush(); continue; }
+          if (opts.creek && Math.abs(q.z - opts.creek.zAt(q.x)) < opts.creek.halfWidth + 2.5) { flush(); rimFlush(); continue; }
           const lw = hw + 0.06;
           pos.push(q.x + q.dz * lw, y, q.z - q.dx * lw, q.x - q.dz * lw, y, q.z + q.dx * lw);
+          for (const [i, sg] of ([[0, 1], [1, -1]] as const)) {
+            const ax = q.x + q.dz * rIn * sg, az = q.z - q.dx * rIn * sg, bx = q.x + q.dz * rOut * sg, bz = q.z - q.dx * rOut * sg;
+            rimPos[i].push(ax, yc + 0.03, az, bx, yc + 0.03, bz);
+          }
         }
-        flush();
+        flush(); rimFlush();
       }
       break;
     }
@@ -1188,7 +1204,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
     if (!geo) continue;
     const kmat = kitMaterial(m);
     const mesh = new THREE.Mesh(compactGeometry(geo, kmat), kmat);
-    mesh.castShadow = m !== 'wire_mesh';
+    mesh.castShadow = m !== 'wire_mesh' && !(run.kind === 'moat' && m === 'fieldstone');   // (a moat's stone lip is a ribbon on the ground: no shadow triangles)
     mesh.receiveShadow = true;
     group.add(mesh);
   }

@@ -15,7 +15,7 @@ const CELL = 1.25;
 /**
  * The RGBA of one cell. `v` is the exposure (0 hidden to 1 in plain view; at night, how plainly a lit window shows from the road) and `hid`
  * the lamplight that stays hidden (night only).
- * Day modes (road, ridge): hidden ground is nearly clear (a faint teal, so the compound is not flooded), then green, yellow, orange, red as
+ * Day modes (road, ridge): hidden ground is a light green wash (so the mode reads as on, and the compound is not flooded), then green, yellow, orange, red as
  * the spot is seen more, with the opacity rising with it. Viewshed: clear where unseen, lime to gold where seen.
  * Night: the whole parcel is dimmed with a deep indigo veil (so the mode is visible on the dark ground), lit-window pools that show from the
  * road glow orange-white, and pools that stay hidden glow cyan.
@@ -25,16 +25,18 @@ export function sightColor(mode: SightMode, v: number, hid: number): [number, nu
   if (mode === 'night') {
     const h = hid * (1 - v);
     // veil (indigo, 0.30) -> cyan where lamplight hides -> orange-white where it shows
-    const w = Math.min(1, v * 1.2), c = Math.min(1, h * 1.2);
-    const r = 0.10 + 0.90 * w + 0.05 * c, g = 0.10 + 0.62 * w + 0.70 * c, bl = 0.35 + 0.10 * w + 0.55 * c;
-    return [Math.min(1, r), Math.min(1, g), Math.min(1, bl), Math.max(0.3, 0.3 + 0.55 * w, 0.3 + 0.35 * c)];
+    const w = Math.min(1, v * 1.2), c = Math.min(1, h * 1.1);
+    const r = 0.10 + 0.90 * w + 0.05 * c, g = 0.10 + 0.62 * w + 0.48 * c, bl = 0.35 + 0.10 * w + 0.38 * c;
+    // (the hidden pool is a lighter wash than the exposed one: a compound full of lamps would otherwise paint one solid cyan sheet and hide the walls and ground detail)
+    return [Math.min(1, r), Math.min(1, g), Math.min(1, bl), Math.max(0.3, 0.3 + 0.55 * w, 0.3 + 0.2 * c)];
   }
   if (mode === 'viewshed') {
     if (v < 0.04) return [0.2, 0.5, 0.45, 0.04];
     return [0.35 + 0.65 * v, 0.85 * v + 0.15, 0.25, 0.15 + 0.4 * v];
   }
   // road / ridge: v is already scaled up by 1.6 in `update`; the ramp is green (0.05) -> yellow (0.4) -> red (1)
-  if (v < 0.04) return [0.15, 0.6, 0.55, 0.05];
+  // hidden ground: a soft green wash, enough that the mode reads as on (a bare 5 percent left the aerial frame looking switched off), too light to hide the walls
+  if (v < 0.04) return [0.2, 0.72, 0.4, 0.13];
   const t = v;
   const r = Math.min(1, 0.2 + t * 1.6), g = t < 0.45 ? 0.75 : Math.max(0.1, 0.75 - (t - 0.45) * 1.1), bl = Math.max(0, 0.35 - t * 0.6);
   return [r, g, bl, 0.14 + 0.5 * Math.pow(t, 0.7)];
@@ -127,7 +129,7 @@ export class SightOverlay {
           // warm where a lit window shows from the road, a faint blue pool where it is hidden
           let seen = 0, hid = 0;
           for (const l of this._lights) { const f = l.k * Math.exp(-Math.hypot(l.x - x, l.z - z) / 3.4); seen += l.vis * f; hid += (1 - l.vis) * f; }
-          this._hid = Math.min(1, hid * 1.2);
+          this._hid = 1 - Math.exp(-hid * 0.45);   // (soft saturation: overlapping lamp pools add up without turning the whole yard one flat color)
           v = Math.min(1, seen * 1.4);
         } else v = Math.min(1, exposure(this._sight, w, x, z, 0.25, this._obs) * (this._mode === 'viewshed' ? 1 : 1.6));
         this._paint(i, j, v);

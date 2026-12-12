@@ -67,6 +67,7 @@ import { onOrder, orderCost, orderProblem, prices } from '../sim/economy';
 import { isFinished } from '../sim/construction';
 import { projectNeedsYou } from '../sim/projectsAlert';
 import { climbable, weakSpots } from '../sim/wallTops';
+import { weakLegend } from '../game/WeakSpotOverlay';
 import { REGIONS } from '../sim/regions';
 import { keeping, KEPT } from '../sim/shelf';
 import { CONDITION, pharmacyOpen, rxDaysOf } from '../sim/body';
@@ -186,10 +187,19 @@ const TASK_TEXT: Record<string, string> = { build: 'Building', forestry: 'In the
 
 /** What each sightline map means, shown while it is on (the road / ridge / night maps are faint washes, not outlines). */
 const SIGHT_LEGEND: Record<'road' | 'ridge' | 'night', string> = {
-  road: 'Red-orange: in plain view of people on the county road. Blue-green: hidden by trees, walls or the lie of the land. A faint wash everywhere is normal: the map fills in over a few seconds after a change.',
-  ridge: 'Red-orange: in plain view from the high ground to the west. Blue-green: hidden. The map fills in over a few seconds after a change.',
-  night: 'Warm: a lit window that shows from the county road. Pale blue: lamplight that stays hidden. Dark ground: nothing lit shows. If no window is lit yet, there is nothing to draw.',
+  road: 'Red-orange: in plain view of people on the county road. Light green: hidden by trees, walls or the lie of the land. The map fills in over a few seconds after a change.',
+  ridge: 'Red-orange: in plain view from the high ground to the west. Light green: hidden. The map fills in over a few seconds after a change.',
+  night: 'Warm: a lit window that shows from the county road. Pale blue: lamplight that stays hidden. Indigo ground: nothing lit shows. If no window is lit yet, there is nothing to draw.',
 };
+
+/** The key of the road, ridge and night sightline maps at the bottom of the screen while the View box is closed (the box prints the same line under its buttons). */
+function SightLegendChip() {
+  const mode = useWorldStore(s => s.sightMode), viewOpen = useWorldStore(s => s.viewOpen), bottom = useHintBottom(24);
+  if (mode === 'off' || mode === 'viewshed' || viewOpen) return null;
+  return <div data-testid="sight-chip" style={{ position: 'fixed', left: '50%', bottom, transform: 'translateX(-50%)', maxWidth: 'min(640px, calc(100vw - 32px))', color: '#f2ecd8', background: 'rgba(20,22,18,0.86)', border: '1px solid rgba(240,230,190,0.3)', borderRadius: 6, padding: '4px 12px', fontSize: 12, textAlign: 'center', pointerEvents: 'none', zIndex: 20 }}>
+    <b>Sightlines, {mode}:</b> {SIGHT_LEGEND[mode]}
+  </div>;
+}
 
 /** "Click a point" for the viewshed overlay, which draws nothing until a spot on the ground is picked (always on screen, whatever panels are open). */
 function SightHint() {
@@ -215,7 +225,13 @@ function WeakHint() {
   const on = useWorldStore(s => s.weakView), trees = useWorldStore(s => s.wallTrees), game = useGameStore(s => s.game);
   if (!on) return null;
   const spots = weakSpots(game, trees?.() ?? []);
-  if (spots.length > 0) return null;
+  if (spots.length > 0) {
+    // a key for the marks on the map: the color of each kind and how many stand
+    return <div data-testid="weak-legend" style={{ position: 'fixed', left: '50%', bottom, transform: 'translateX(-50%)', maxWidth: 'min(760px, calc(100vw - 32px))', color: '#f2ecd8', background: 'rgba(20,22,18,0.86)', border: '1px solid rgba(240,230,190,0.4)', borderRadius: 6, padding: '5px 14px', fontSize: 13, pointerEvents: 'none', zIndex: 20, display: 'flex', flexWrap: 'wrap', gap: '2px 16px', justifyContent: 'center' }}>
+      <b>Weak spots:</b>
+      {weakLegend(spots).map(r => <span key={r.kind}><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 5, background: r.color, marginRight: 5 }} />{r.n} {r.text}</span>)}
+    </div>;
+  }
   const walls = game.perimeter.filter(climbable).length;
   return <div data-testid="weak-hint" style={{ position: 'fixed', left: '50%', bottom, transform: 'translateX(-50%)', color: '#f2ecd8', background: 'rgba(20,22,18,0.86)', border: '1px solid rgba(240,230,190,0.4)', borderRadius: 6, padding: '6px 16px', fontSize: 14, pointerEvents: 'none', zIndex: 20, whiteSpace: 'nowrap' }}>
     {walls === 0 ? 'No weak spots to mark: there is no finished wall a climber could bypass yet.' : 'No weak spots: nothing stands within a step of a wall, no tree reaches over one and no brush is overgrown.'}
@@ -386,6 +402,7 @@ export function Hud() {
       <BunkerDomeCard />
       <SightHint />
       <WeakHint />
+      <SightLegendChip />
       <TerrainLegendChip />
       <LineToolBar />
       {!A && <WelcomeCard />}
