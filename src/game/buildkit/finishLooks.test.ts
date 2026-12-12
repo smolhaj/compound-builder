@@ -30,16 +30,17 @@ describe('finishes: a look swaps the kit materials and adds no meshes', () => {
     for (const [kind, d] of Object.entries(FINISHABLE)) {
       const plain = buildLayers(KIT[kind]).children.length;
       for (const [i, w] of d.walls.entries()) {
-        const r = d.roofs[i % d.roofs.length];
+        const r = d.roofs.length ? d.roofs[i % d.roofs.length] : undefined;
         const g = buildLayers(KIT[kind], 1, { finish: { wall: w, roof: r } });
         expect(g.children.length, `${kind} ${w} ${r}`).toBeLessThanOrEqual(plain + 2);   // (a new cladding or corner material can add a mesh)
       }
+      for (const r of d.roofs) expect(buildLayers(KIT[kind], 1, { finish: { roof: r } }).children.length, `${kind} ${r}`).toBeLessThanOrEqual(plain + 2);
     }
     expect(WALL_ORDER.length).toBe(7); expect(ROOF_ORDER.length).toBe(4);
   }, 120_000);
 
   it('a piece that cannot take a finish ignores one', () => {
-    const a = buildLayers(KIT.stone_house), b = buildLayers(KIT.stone_house, 1, { finish: { wall: 'stucco', roof: 'sod' } });
+    const a = buildLayers(KIT.adobe_house), b = buildLayers(KIT.adobe_house, 1, { finish: { wall: 'stucco', roof: 'sod' } });
     expect(mats(b, 'walls')).toEqual(mats(a, 'walls'));
     expect(mats(b, 'roof')).toEqual(mats(a, 'roof'));
   });

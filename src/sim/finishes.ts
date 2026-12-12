@@ -31,11 +31,17 @@ export const WALL_ORDER: readonly WallFinish[] = ['board_batten', 'lap', 'painte
 export const ROOF_ORDER: readonly RoofFinish[] = ['standing_seam', 'asphalt', 'shake', 'sod'];
 
 const HOUSE_WALLS = WALL_ORDER;
+const CONTAINER_ROOFS: readonly RoofFinish[] = ['standing_seam', 'asphalt', 'sod'];
 const SHED_WALLS: readonly WallFinish[] = ['board_batten', 'lap', 'painted_lap', 'log', 'stone', 'shake'];
 
 /** The pieces that take a finish: houses take every look, wooden outbuildings the plainer ones. */
 export const FINISHABLE: Readonly<Record<string, { walls: readonly WallFinish[]; roofs: readonly RoofFinish[] }>> = Object.fromEntries([
   ...['timber_cabin', 'log_house', 'cottage', 'guest_house', 'moms_house', 'farmhouse', 'modular_home'].map(k => [k, { walls: HOUSE_WALLS, roofs: ROOF_ORDER }] as const),
+  // the housing styles (look only): a lodge and a stone house take any cladding and roof; the solar lodge keeps its roof (the panels sit on it);
+  // a container house keeps its steel walls and takes only a roof
+  ...['lodge', 'lodge_plinth', 'stone_house'].map(k => [k, { walls: HOUSE_WALLS, roofs: ROOF_ORDER }] as const),
+  ['lodge_solar', { walls: HOUSE_WALLS, roofs: [] as readonly RoofFinish[] }] as const,
+  ['container_house', { walls: [] as readonly WallFinish[], roofs: CONTAINER_ROOFS }] as const,
   ...['outhouse', 'chicken_coop', 'sheep_barn', 'barn', 'schoolroom', 'grain_mill', 'trade_post', 'meeting_hall', 'clinic'].map(k => [k, { walls: SHED_WALLS, roofs: ROOF_ORDER }] as const),
 ]);
 
@@ -65,7 +71,8 @@ export function finishWords(f: Finish | undefined): string | null {
 export function finishChoicesLine(kind: string): string | null {
   const d = FINISHABLE[kind];
   if (!d) return null;
-  return `Finishes: walls in ${d.walls.map(w => WALL_FINISHES[w].name.toLowerCase()).join(', ')}; roof in ${d.roofs.map(r => ROOF_FINISHES[r].name.toLowerCase()).join(', ')}. A look only: it changes no price or strength.`;
+  const bits = [d.walls.length ? `walls in ${d.walls.map(w => WALL_FINISHES[w].name.toLowerCase()).join(', ')}` : '', d.roofs.length ? `roof in ${d.roofs.map(r => ROOF_FINISHES[r].name.toLowerCase()).join(', ')}` : ''].filter(Boolean);
+  return `Finishes: ${bits.join('; ')}. A look only: it changes no price or strength.`;
 }
 
 /** A short key for a structure's look, furnishing and age tier (sim/buildingAge.ts): the drawing is made again when it changes. */

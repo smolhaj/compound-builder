@@ -112,6 +112,14 @@ describe('site animation and run dressing', () => {
     }
   });
 
+  it('the carrier of a run on a slope starts at the ground under its feet and climbs with the path', () => {
+    const plan = runSitePlan({ kind: 'timber', left: 0.5, hands: 2, seed: 3, heightAt: (x) => 0.4 * x });
+    const c = plan.find(i => i.kind === 'worker' && i.pose === 'carry') as Extract<ReturnType<typeof runSitePlan>[number], { kind: 'worker' }>;
+    expect(c.y).toBeCloseTo(0.4 * -0.42, 5);
+    expect(c.walk!.dy).toBeCloseTo(0.4 * (0.06 + 0.42), 5);
+    expect(c.y + c.walk!.dy).toBeCloseTo(0.4 * 0.06, 5);
+  });
+
   it('dresses a run being built with a stack, a mason and a carrier, in at most three meshes', () => {
     for (const kind of ['stone', 'timber'] as const) {
       const plan = runSitePlan({ kind, left: 0.45, hands: 2, seed: 3 });

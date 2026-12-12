@@ -827,6 +827,16 @@ export class HomesteadWorld {
   /** QA: a scale figure standing on the road (or its deck) at (x, z). */
   qaFigure(x: number, z: number): void { this._root.add(scaleFigure(x, z, this._driveY(x, z) ?? this.groundAt(x, z))); }
 
+  /**
+   * QA: stand a scale figure on the county road's shoulder at `gz` (the road's z; `off` is how far from its center line, negative = the camp side), so an
+   * eye-level road frame shows a person for scale (the family stays at camp, far from the road). Returns where it stands. Not in the game.
+   */
+  qaCountyFigure(gz: number, off = -0.9): [number, number] {
+    const rx = this.county.x(gz), [fx, fz] = this.openSpotNear(rx + off, gz, 0.3);
+    this.qaFigure(fx, fz);
+    return [fx, fz];
+  }
+
   private _bridgeDown = false;
   /** The bridge on the way in comes down (or goes back up): redraw the road without its deck and rails. */
   setBridgeDown(on: boolean): void {
