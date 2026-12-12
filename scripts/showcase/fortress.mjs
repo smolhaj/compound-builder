@@ -31,7 +31,10 @@ const SIZES = opt('--sizes', '1280x800,1512x860').split(',').map(z => z.split('x
 async function frames(page) {
   const log = [];
   const settle = async () => { for (let i = 0; i < 2; i++) { await page.evaluate(q => window.__cb.qa.renderFull(q), q); await page.waitForTimeout(250); } };
-  const shot = async name => { if (SHOTS && !SHOTS.some(p => name.startsWith(p))) return; for (const [w, h] of SIZES) { await page.setViewportSize({ width: w, height: h }); await settle(); await page.screenshot({ path: `${outDir}/${name}-${w}x${h}.png` }); } console.error('shot', name); log.push(name); };
+  // --hud keeps only the on-map chips (the weak-spot key, the sightline key, the terrain key): every other fixed-position HUD element (bars, drawers, cards) is hidden so the frame is the map
+  const KEEP = ['weak-hint', 'weak-legend', 'sight-chip', 'terrain-legend', 'sight-legend', 'blueprint-labels'];
+  const hideHud = () => HUD ? page.evaluate(keep => { for (const el of document.querySelectorAll('body *')) { if (el.tagName === 'CANVAS' || el.closest('canvas') || keep.some(k => el.closest(`[data-testid="${k}"]`) || el.querySelector(`[data-testid="${k}"]`))) continue; if (getComputedStyle(el).position === 'fixed') el.style.setProperty('display', 'none', 'important'); } }, KEEP) : null;
+  const shot = async name => { if (SHOTS && !SHOTS.some(p => name.startsWith(p))) return; await hideHud(); for (const [w, h] of SIZES) { await page.setViewportSize({ width: w, height: h }); await settle(); await page.screenshot({ path: `${outDir}/${name}-${w}x${h}.png` }); } console.error('shot', name); log.push(name); };
   const L = await page.evaluate(() => {
     const cb = window.__cb, g = cb.game.getState().game, w = cb.world;
     const ring = g.perimeter.filter(r => r.kind === 'stone_wall').sort((a, b) => b.pts.length - a.pts.length)[0];
@@ -89,7 +92,7 @@ async function frames(page) {
   await orbit(46, 0.55, 0.9, cx, cz); await shot('01-aerial-day');
   await orbit(26, 0.95, 0.9, cx, cz); await shot('02-top-day');
   await set({ hour: 22 }); await orbit(46, 0.5, 0.9, cx, cz); await shot('03-aerial-night');
-  console.error('beacons', JSON.stringify(await page.evaluate(() => { const w = window.__cb.world; return { lift: w._ws.farLift, on: w._ws.aerialLiftOn, n: w._beacons.count, cam: w._ws.camera.position.y }; })));
+  console.error('beacons', JSON.stringify(await page.evaluate(() => { const w = window.__cb.world; const b = w._beacons, m = b.points.material; return { lift: w._ws.farLift, on: w._ws.aerialLiftOn, n: b.count, cam: w._ws.camera.position.y, vis: b.points.visible, parent: !!b.points.parent, op: m.opacity, size: m.size, map: !!m.map, pos: Array.from(b.points.geometry.attributes.position.array.slice(0, 9)).map(v => +v.toFixed(1)), col: Array.from(b.points.geometry.attributes.color.array.slice(0, 9)), range: b.points.geometry.drawRange, tower: window.__cb.game.getState().game.structures.filter(t => t.kind.startsWith('watchtower_flood')).map(t => [t.x, t.z]) }; })));
   await set({ hour: 2 }); await orbit(46, 0.5, 0.9, cx, cz); await shot('03b-aerial-2am'); await orbit(30, 0.75, 0.9, cx, cz); await shot('03c-aerial-close-2am');
   await page.evaluate(() => { window.__cb.world.atmos.qa.lamp = 'electric'; }); await orbit(46, 0.5, 0.9, cx, cz); await shot('03d-aerial-2am-lit'); await set({ hour: 22 }); await orbit(30, 0.75, 0.9, cx, cz); await shot('03e-aerial-close-22-lit'); await page.evaluate(() => { window.__cb.world.atmos.qa.lamp = undefined; });
   // gate with a person, eye level, day and night
@@ -122,10 +125,10 @@ async function frames(page) {
   await set({ bp: true }); await page.waitForTimeout(1000); await shot('09-blueprint-aerial');
   await orbit(11, 0.85, Math.atan2(ox, oz), gx, gz); await page.waitForTimeout(500); await shot('10-blueprint-gate-closeup');
   await set({ bp: false });
-  // a stretch of the outer wall left to go to brush (the state a neglected wall reaches: brush up against it hides a climber and shades the cameras)
-  await page.evaluate(() => { const G = window.__cb.game, g = structuredClone(G.getState().game); const r = g.perimeter.filter(r => r.kind === 'stone_wall').sort((a, b) => b.pts.length - a.pts.length)[0]; r.brush = 1; G.setState({ game: g }); });
   // the cleared ring: nothing to mark, and the frame must say so
   await orbit(40, 0.6, 0.9, cx, cz); await set({ weak: true }); await page.waitForTimeout(800); await shot('11a-weak-spots-none'); await set({ weak: false });
+  // a stretch of the outer wall left to go to brush (the state a neglected wall reaches: brush up against it hides a climber and shades the cameras)
+  await page.evaluate(() => { const G = window.__cb.game, g = structuredClone(G.getState().game); const r = g.perimeter.filter(r => r.kind === 'stone_wall').sort((a, b) => b.pts.length - a.pts.length)[0]; r.brush = 1; G.setState({ game: g }); });
   await orbit(40, 0.6, 0.9, cx, cz); await set({ weak: true }); await page.waitForTimeout(800); console.error('weak spots', await page.evaluate(async () => { const m = await import('/src/sim/wallTops.ts'); return m.weakSpots(window.__cb.game.getState().game, []).length; })); await shot('11-weak-spots');
   const ws0 = await page.evaluate(async () => { const m = await import('/src/sim/wallTops.ts'); return m.weakSpots(window.__cb.game.getState().game, []).map(w => ({ kind: w.kind, x: w.x, z: w.z })); });
   console.error('weak spots after brush', JSON.stringify(ws0));
@@ -209,6 +212,27 @@ async function raidFrames(browser, gameJson) {
   await page.evaluate(() => { window.__pump(16); window.__pump(16); });
   await page.evaluate(() => new Promise(r => setTimeout(r, 200)));
   await page.screenshot({ path: `${outDir}/15-raid-night-last-1512x860.png` });
+  await page.close();
+}
+
+/** The night aerial through the normal (not lowrender) renderer, where the warm NightBeacons halos are drawn: the built game is carried into a fresh page, as raidFrames does. */
+async function beaconFrames(browser, gameJson) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  page.setDefaultTimeout(900000);
+  page.on('pageerror', e => console.error('pageerror(beacon):', e.message));
+  await page.goto(`http://localhost:${port}/?clean&seed=7&${LOT}`);
+  await page.waitForFunction(() => window.__cb, null, { timeout: 600000 });
+  await page.evaluate(q => window.__cb.store.getState().setQuality(q), q);
+  await page.evaluate(gj => { const g = JSON.parse(gj); g.clock.speed = 0; window.__cb.game.getState().load(g); }, gameJson);
+  const frames0 = async k => { const f0 = await page.evaluate(() => window.__cb.qa.frames); await page.waitForFunction(x => window.__cb.qa.frames >= x, f0 + k, { polling: 200 }); };
+  await frames0(10);
+  const c = await page.evaluate(() => { const g = window.__cb.game.getState().game; const ring = g.perimeter.filter(r => r.kind === 'stone_wall').sort((a, b) => b.pts.length - a.pts.length)[0]; return [ring.pts.reduce((a, p) => a + p[0], 0) / ring.pts.length, ring.pts.reduce((a, p) => a + p[1], 0) / ring.pts.length]; });
+  for (const [name, hour, r, pitch] of [['03g-beacon-aerial-night', 22, 46, 0.5], ['03h-beacon-aerial-close-night', 22, 24, 0.7]]) {
+    await page.evaluate(([hour, r, pitch, cx, cz]) => { const { world, cam, store } = window.__cb; store.getState().setTimeOfDay(hour); cam.target.set(cx, world.groundAt(cx, cz) + 0.8, cz); cam.radius = r; cam.pitch = pitch; cam.yaw = 0.9; }, [hour, r, pitch, c[0], c[1]]);
+    await frames0(30); await page.waitForTimeout(500);
+    console.error('beacon', name, JSON.stringify(await page.evaluate(() => { const b = window.__cb.world._beacons; return { n: b.count, vis: b.points.visible, op: b.points.material.opacity }; })));
+    await page.screenshot({ path: `${outDir}/${name}-1280x800.png` });
+  }
   await page.close();
 }
 
@@ -305,5 +329,6 @@ try {
   console.error(JSON.stringify(extra.out));
   for (let i = 0; i < 14; i++) { await page.evaluate(() => window.__cb.qa.renderNow()); await page.waitForTimeout(120); }
   if (only.includes('frames')) await frames(page);
+  if (only.includes('beacon')) { const gj = await page.evaluate(() => JSON.stringify(window.__cb.game.getState().game)); await beaconFrames(browser, gj); }
   if (only.includes('raid')) { const gj = await page.evaluate(() => JSON.stringify(window.__cb.game.getState().game)); await raidFrames(browser, gj); }
 } finally { await browser.close(); vite.kill(); setTimeout(() => process.exit(0), 200); }

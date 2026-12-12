@@ -548,7 +548,7 @@ export class HomesteadWorld {
         if (!b.finished || b.under || !KIT[b.placed.kind].floodlit) continue;
         const bulb = b.group.getObjectByName('bldg_interior_bulb');
         if (bulb) bulb.getWorldPosition(this._beaconV); else b.group.getWorldPosition(this._beaconV);
-        spots.push({ x: this._beaconV.x, y: this._beaconV.y + 0.1, z: this._beaconV.z, k: this.litTowers.has(b.placed.id) ? 1 : 0.4 });
+        spots.push({ x: this._beaconV.x, y: this._beaconV.y + 0.1, z: this._beaconV.z, k: this.litTowers.has(b.placed.id) ? 1 : 0.65 });
       }
       // the gate: its piers carry lamps all night (a wall's gate leaves, not a garage or a sally door)
       if (!this._blackout) for (const r of this._runs) {

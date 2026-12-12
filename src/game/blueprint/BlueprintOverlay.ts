@@ -104,7 +104,7 @@ export class BlueprintOverlay {
     for (const q of all) { const dd = Math.hypot(q.x - this._mx, q.y - this._my); if (dd < best) { best = dd; hover = q; } }
     const compact = (q: P): boolean => q.d > BP_NEAR && q !== hover;
     const pts = all.map(q => compact(q) ? q : { ...q, w: q.l.fw + 6, h: q.l.fh + 4, prio: q === hover ? 1000 : q.prio });
-    const far = pts.some((q, i) => compact(all[i]));
+    const far = all.some(compact);
     const shown = new Set(declutter(pts, far ? BP_COMPACT_MAX + (hover ? 1 : 0) : 60));
     const at = new Map(pts.map((q, i) => [q.id, { q, c: compact(all[i]) }]));
     for (const l of this._labels) {
