@@ -81,7 +81,7 @@ export class LivedRenderer {
       if (!g) continue;
       const m = new THREE.Mesh(g, this._mats[grp]);
       m.name = 'lived_' + grp;
-      m.castShadow = grp !== 'lamp' && o.quality !== 'low';
+      m.castShadow = grp !== 'lamp' && grp !== 'spout' && o.quality !== 'low';   // (a downspout's shadow is a hair; the extra mesh must not add a caster)
       m.receiveShadow = grp !== 'lamp';
       if (grp === 'lamp') m.userData.noSSAO = true;
       if (grp === 'spout') m.visible = !this._cut;
