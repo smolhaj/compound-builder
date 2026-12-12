@@ -63,8 +63,9 @@ export class LivedLayer {
   get plan(): LivedPlan { return this._plan; }
 
   /** Per frame: the lantern glass every frame (one color write); the plan only when it changed. `now` in ms. */
-  update(game: GameState, now: number, frame: { night: number; lightsOut: boolean }): void {
+  update(game: GameState, now: number, frame: { night: number; lightsOut: boolean; cutaway?: boolean }): void {
     this.renderer.group.visible = this.enabled;
+    this.renderer.setCutaway(!!frame.cutaway);
     if (!this.enabled) return;
     this.renderer.setLamp(yardLamp(frame.night, frame.lightsOut));
     if (now - this._last < 300 && this._key) return;

@@ -103,7 +103,7 @@ try {
       const meta = await page.evaluate(async (scanOn) => {
         const { useCutsceneView } = await import('/src/store/cutsceneStore.ts');
         const v = useCutsceneView.getState().view, a = window.__cb.player.audit();
-        return { label: v?.sceneLabel, scene: v?.scene, seg: v?.seg, hour: v?.hour, caption: v?.caption, wake: v?.wake, inside: a?.inside, near: a?.nearest, shot: a?.kind, eye: a?.eye, look: a?.look, scan: scanOn ? window.__cb.qa.lensScan({ maxDist: 8, limit: 14 }).map(h => `${h.name} | ${h.kind} d=${h.dist} area=${h.area} asp=${h.aspect} size=${h.size.join('x')}${h.eyeInside ? ' EYE-INSIDE' : ''}`) : undefined };
+        return { label: v?.sceneLabel, scene: v?.scene, seg: v?.seg, hour: v?.hour, caption: v?.caption, wake: v?.wake, inside: a?.inside, near: a?.nearest, shot: a?.kind, eye: a?.eye, look: a?.look, scan: scanOn ? window.__cb.qa.lensScan({ maxDist: 3, limit: 24, minArea: 0.0002 }).map(h => `${h.name} | ${h.kind} d=${h.dist} area=${h.area} asp=${h.aspect} size=${h.size.join('x')}${h.eyeInside ? ' EYE-INSIDE' : ''}`) : undefined };
       }, scanOn);
       await page.evaluate(() => new Promise(r => setTimeout(r, 30)));
       const shot = await globalThis.__cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 85 });

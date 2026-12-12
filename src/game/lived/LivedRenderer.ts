@@ -27,6 +27,7 @@ export class LivedRenderer {
   private readonly _mats: Record<Grp, THREE.Material>;
   private readonly _lamp: THREE.MeshBasicMaterial;
   private _key = '';
+  private _cut = false;
   /** Where the lanterns hang (world x, z, height), for whatever wants to know what glows. */
   lamps: Array<{ x: number; y: number; z: number }> = [];
 
@@ -40,8 +41,16 @@ export class LivedRenderer {
       cloth: std({ roughness: 0.96, side: THREE.DoubleSide }),
       leaf: std({ roughness: 0.9, side: THREE.DoubleSide }),
       lamp: this._lamp,
+      spout: null as unknown as THREE.Material,
     };
+    this._mats.spout = this._mats.metal;
     this.setLamp(0);
+  }
+
+  /** Cutaway views: the downspouts come off (the wall they climb is cut down; the pipe would stand alone in the picture, the hostage house-assault shots). */
+  setCutaway(on: boolean): void {
+    this._cut = on;
+    for (const c of this.group.children) if (c.name === 'lived_spout') c.visible = !on;
   }
 
   /** 0 = dull glass by day, 1 = lit (bright enough to bloom). */
@@ -75,6 +84,7 @@ export class LivedRenderer {
       m.castShadow = grp !== 'lamp' && o.quality !== 'low';
       m.receiveShadow = grp !== 'lamp';
       if (grp === 'lamp') m.userData.noSSAO = true;
+      if (grp === 'spout') m.visible = !this._cut;
       this.group.add(m);
     }
   }
@@ -85,6 +95,6 @@ export class LivedRenderer {
 
   dispose(): void {
     this.clear();
-    for (const m of Object.values(this._mats)) m.dispose();
+    for (const m of new Set(Object.values(this._mats))) m.dispose();
   }
 }
