@@ -1132,7 +1132,8 @@ const NIGHT_DIM = 0.5;
  * `warmth` 0–1 is the compound's sense of safety (atmosphere/hearth.ts): lamps dim and the fire sinks as it falls.
  * `fire` 0–1 is how hard the stoves and hearths burn (hearth.ts `fireLevel`).
  */
-export function setWindowGlow(k: number, time = 0, warmth = 1, fire = 0): void {
+export function setWindowGlow(k: number, time = 0, warmth = 1, fire = 0, far = 1): void {
+  // far: the farGlowBoost of a high night camera (engine/world/sky/nightAerial.ts), 1 at eye level; lit panes, lamps and the pools they throw carry from above
   const lw = 0.3 + 0.7 * Math.max(0, Math.min(1, warmth));
   const kk = k * lw;
   // pale trim and fresh framing lose value at night (a darker albedo, like the trees' VEG_NIGHT): in moonlight they otherwise print as bright wireframe outlines
@@ -1143,9 +1144,9 @@ export function setWindowGlow(k: number, time = 0, warmth = 1, fire = 0): void {
     tm.color.copy(base).multiplyScalar(1 - NIGHT_DIM * Math.max(0, Math.min(1, k)));
   }
   const g = _cache.get('glow');
-  if (g) { g.emissiveIntensity = 1.1 * kk; g.opacity = Math.min(0.9, kk * 1.2); g.visible = kk > 0.02; }
+  if (g) { g.emissiveIntensity = 1.1 * kk * far; g.opacity = Math.min(0.9, kk * 1.2); g.visible = kk > 0.02; }
   const l = _cache.get('lamp');
-  if (l) l.emissiveIntensity = 0.4 + 2.6 * kk;
+  if (l) l.emissiveIntensity = 0.4 + 2.6 * kk * far;
   // the lifted self-light of the painted panel steel (so shaded gates read by day) fades with the daylight: a dim blue-gray at night, never glowing
   for (const id of ['panel_steel', 'panel_dark', 'panel_light'] as const) { const ps = _cache.get(id) as THREE.MeshStandardMaterial | undefined; if (ps) ps.emissiveIntensity = 0.1 + 0.9 * (1 - Math.max(0, Math.min(1, k))); }
   // tilled soil and crops keep a little moon value (a dark brown plot would otherwise print as a black hole beside the grass)
@@ -1157,22 +1158,22 @@ export function setWindowGlow(k: number, time = 0, warmth = 1, fire = 0): void {
   const flick = 0.9 + 0.06 * Math.sin(time * 7.1) + 0.04 * Math.sin(time * 17.3 + 1.3);
   for (const id of ['glow_oil', 'glow_oil_b', 'glow_oil_c'] as const) {
     const o = _cache.get(id);
-    if (o) { o.emissiveIntensity = 1.5 * kk * flick; o.opacity = Math.min(0.88, kk * 1.2); o.visible = kk > 0.02; }
+    if (o) { o.emissiveIntensity = 1.5 * kk * flick * far; o.opacity = Math.min(0.88, kk * 1.2); o.visible = kk > 0.02; }
   }
   for (const id of ['glow_electric', 'glow_electric_b', 'glow_electric_c'] as const) {
     const e = _cache.get(id);
-    if (e) { e.emissiveIntensity = 1.8 * kk; e.opacity = Math.min(0.92, kk * 1.3); e.visible = kk > 0.02; }
+    if (e) { e.emissiveIntensity = 1.8 * kk * far; e.opacity = Math.min(0.92, kk * 1.3); e.visible = kk > 0.02; }
   }
   const c = _cache.get('glow_curtain');
   if (c) { c.emissiveIntensity = 0.05 * k; c.opacity = Math.min(0.97, k * 2); c.visible = k > 0.02; }
   // the light on the porch, the yard and the floor: oil breathes with the lamp, electric holds
   for (const id of ['spill_oil', 'spill_oil_b', 'spill_oil_c'] as const) {
     const o = _cache.get(id);
-    if (o) { o.opacity = Math.min(0.55, kk * 0.5) * flick; o.visible = kk > 0.02; }
+    if (o) { o.opacity = Math.min(0.55, kk * 0.5 * far) * flick; o.visible = kk > 0.02; }
   }
   for (const id of ['spill_electric', 'spill_electric_b', 'spill_electric_c'] as const) {
     const e = _cache.get(id);
-    if (e) { e.opacity = Math.min(0.55, kk * 0.55); e.visible = kk > 0.02; }
+    if (e) { e.opacity = Math.min(0.55, kk * 0.55 * far); e.visible = kk > 0.02; }
   }
   // the fire: flickers in place (shader), sinks faster than the lamps as safety falls
   HEARTH_T.value = time;

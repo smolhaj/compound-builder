@@ -34,6 +34,8 @@ import { buildCamp, campPadFor, roadLevelNear } from './props/campGeometry';
 import { Atmosphere, type AtmosBuilding, type AtmosFrame } from './atmosphere/Atmosphere';
 import { PathLayer } from './paths/PathLayer';
 import { LivedLayer } from './lived/LivedLayer';
+import { NightBeacons } from '../engine/world/fx/NightBeacons';
+import { yardLamp } from './lived/LivedRenderer';
 import type { Mode } from './lived/livedPlan';
 import { lightsOutNow } from '../sim/blackout';
 import type { NetWorld } from './paths/pathNet';
@@ -388,6 +390,10 @@ export class HomesteadWorld {
   private _wallVer = 0;
   /** What people leave lying about (game/lived): mats, pots, bales, swings, a mailbox at the road. */
   readonly lived: LivedLayer;
+  /** Warm halos on lit rooms and lamps from a high night camera (engine/world/fx/NightBeacons.ts). */
+  private readonly _beacons = new NightBeacons();
+  private readonly _beaconSpots: Array<{ x: number; y: number; z: number }> = [];
+  private readonly _beaconV = new THREE.Vector3();
   /** Mud, lying snow and rain right now (the footing under the walkers). */
   private _underfoot = { mud: 0, snow: 0, rain: 0 };
   /** County road, driveway, gate and stockpile yard. */
@@ -524,12 +530,43 @@ export class HomesteadWorld {
     for (const b of this._built.values()) yield { id: b.placed.id, kind: b.placed.kind, x: b.placed.x, z: b.placed.z, rot: b.placed.rot, group: b.group, finished: b.finished, under: !!b.under };
   }
 
+  /** The lit rooms, floodlights and lanterns, as warm halos from a high night camera (a few pixels of window are otherwise lost from above). */
+  private _updateBeacons(night: number): void {
+    const lift = this._ws.farLift;
+    if (!this._beacons.points.parent) this._ws.scene.add(this._beacons.points);
+    const spots = this._beaconSpots; spots.length = 0;
+    if (lift > 0.05) {
+      for (const b of this._built.values()) {
+        if (!b.finished || b.under || !this.atmos.isLit(b.placed.id)) continue;
+        // (the room light's spot when the building has one, else its middle; the pool may have switched the light itself off at this range)
+        if (b.light) b.light.getWorldPosition(this._beaconV); else b.group.getWorldPosition(this._beaconV);
+        spots.push({ x: this._beaconV.x, y: this._beaconV.y + 0.15, z: this._beaconV.z });
+      }
+      if (yardLamp(night, this._blackout) > 0.4) for (const lm of this.lived.renderer.lamps) spots.push(lm);
+      // the gate: its piers carry lamps all night (a wall's gate leaves, not a garage or a sally door)
+      if (!this._blackout) for (const r of this._runs) {
+        if (r.finishedAt === null || r.collapsed) continue;
+        for (const g of r.gates) {
+          if (g.sally || g.garage) continue;
+          let d = g.at;
+          for (let i = 1; i < r.pts.length; i++) {
+            const [ax, az] = r.pts[i - 1], [bx, bz] = r.pts[i], len = Math.hypot(bx - ax, bz - az);
+            if (d <= len || i === r.pts.length - 1) { const t = len > 0 ? Math.min(1, Math.max(0, d / len)) : 0; const x = ax + (bx - ax) * t, z = az + (bz - az) * t; spots.push({ x, y: this.groundAt(x, z) + 0.3, z }); break; }
+            d -= len;
+          }
+        }
+      }
+    }
+    this._beacons.set(spots, lift);
+  }
+
   /** Night life, weathering, mud, frost, drifts (after tick, once the season is eased). */
   updateAtmosphere(f: AtmosFrame, game: GameState, doy: number): void {
     this.atmos.update(f, game, doy);
     this._underfoot = { mud: this.atmos.mud, snow: f.snow, rain: f.rain };
     this._blackout = lightsOutNow(game);
     this.lived.update(game, performance.now(), { night: f.night, lightsOut: this._blackout });
+    this._updateBeacons(f.night);
     this._domeAir(game);
     this._syncLinks(game);
     this._syncPorts(game);
@@ -625,6 +662,7 @@ export class HomesteadWorld {
     }
     this._buildRoads();
     this.truck.dispose();
+    this._ws.scene.remove(this._beacons.points); this._beacons.dispose();
     this.truck = new DeliveryTruck(this._ws.scene, this._truckRoute(), (x, z) => (Math.abs(x - this.county.x(z)) < ROAD_W ? this.countyY(x, z) : this.groundAt(x, z)), this.county.x, (x, z) => this._driveY(x, z));
     this.plow.setRoute(this.access.drive);
     this._stockKey = '';
@@ -1520,7 +1558,7 @@ export class HomesteadWorld {
     for (const r of runs) {
       // old posts lean and rails sag (atmosphere/aging): rebuilt as the lean steps
       const lean = LEANS.has(r.kind) && r.finishedAt !== null ? Math.round(fenceLean((t - r.finishedAt) / 365) * 10) / 10 : 0;
-      const key = `${Math.round(runProgress(r) * 60)}:${Math.round(runGrowth(r, t) * 40)}:${r.finishedAt === null ? 0 : 1}:${r.gates.length}:${lean}:${hasSkirt(r, t) ? 1 : 0}:${lit ? 1 : 0}:${sensors ? 1 : 0}:${kitKeyOf(r)}:${driveKey}:${hostOf(r)}:${r.razor ? 1 : 0}:${r.electric ? 1 : 0}:${Math.round((r.brush ?? 0) * 5)}:${hostRazor(r) ? 1 : 0}:${deckOn(r) ? 1 : 0}:${r.collapsed ? 1 : 0}:${opts.moats?.[r.id.split('~')[0]] ? Math.round(opts.moats[r.id].level * 4) + (opts.moats[r.id].frozen ? 9 : 0) : ''}:${this._gates.on ? 'rig' : ''}`;
+      const key = `${Math.round(runProgress(r) * 60)}:${Math.round(runGrowth(r, t) * 40)}:${r.finishedAt === null ? 0 : 1}:${r.gates.length}:${lean}:${hasSkirt(r, t) ? 1 : 0}:${lit ? 1 : 0}:${sensors ? 1 : 0}:${kitKeyOf(r)}:${driveKey}:${hostOf(r)}:${r.razor ? 1 : 0}:${r.electric ? 1 : 0}:${Math.round((r.brush ?? 0) * 5)}:${hostRazor(r) ? 1 : 0}:${deckOn(r) ? 1 : 0}:${r.collapsed ? 1 : 0}:${opts.moats?.[r.id.split('~')[0]] ? Math.round(opts.moats[r.id.split('~')[0]].level * 4) + (opts.moats[r.id.split('~')[0]].frozen ? 9 : 0) : ''}:${this._gates.on ? 'rig' : ''}`;
       const cur = this._runGroups.get(r.id);
       if (cur?.key === key) continue;
       if (cur) { this._root.remove(cur.group); cur.group.traverse(o => (o as THREE.Mesh).geometry?.dispose()); }

@@ -84,7 +84,7 @@ try {
     const [cx, cz] = built.cabin;
     const setView = o => page.evaluate(([o, cx, cz, yb]) => {
       const { world, cam, store } = window.__cb, s = store.getState(); window.__cb.qa.pose = null;
-      s.setTimeOfDay(o.hour); s.setBuildingView(o.view ?? 'full'); s.setWeatherMode('clear'); s.setSeasonMode('summer');
+      world.atmos.qa.lamp = o.lamp; s.setTimeOfDay(o.hour); s.setBuildingView(o.view ?? 'full'); s.setWeatherMode('clear'); s.setSeasonMode('summer');
       s.setBlueprint(!!o.bp); s.setTerrainMode(o.terrain ?? 'off'); s.setHudHidden?.(!o.hud);
       const x = cx + (o.x ?? 0), z = cz + (o.z ?? 0);
       const ty = world.groundAt(x, z), cp = Math.cos(o.pitch);
@@ -115,6 +115,12 @@ try {
     await shot('13-night-eye', { hour: 22, r: 12, pitch: 0.12, yaw: 0.35, ty: 0.25 });
     await shot('14-night-cutaway', { hour: 22, view: 'cutaway', r: 4.8, pitch: 0.7, yaw: 0.4 });
     await shot('15-night-aerial', { hour: 21.5, r: 30, pitch: 0.6, yaw: 0.5 });
+    await shot('16-night-aerial-2am', { hour: 2, r: 34, pitch: 0.7, yaw: 0.4 });
+    await shot('17-night-aerial-high-2am', { hour: 2, r: 60, pitch: 0.85, yaw: 0.4 });
+    await shot('19-night-aerial-lit', { hour: 21.5, lamp: 'electric', r: 30, pitch: 0.6, yaw: 0.5 });
+    await shot('20-night-aerial-lit-low', { hour: 21.5, lamp: 'electric', r: 14, pitch: 0.55, yaw: 0.4 });
+    await shot('21-night-eye-lit', { hour: 22, lamp: 'electric', r: 12, pitch: 0.12, yaw: 0.35, ty: 0.25 });
+    await shot('18-night-person-scale', { hour: 22, x: person[0] - cx, z: person[1] - cz, r: 3.4, pitch: 0.1, yaw: 0.3, ty: 0.15 });
     await page.close();
   }
 } finally { writeFileSync(`${outDir}/build-log.json`, JSON.stringify(log, null, 1)); await browser.close(); vite.kill(); }

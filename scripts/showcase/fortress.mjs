@@ -88,6 +88,8 @@ async function frames(page) {
   await orbit(46, 0.55, 0.9, cx, cz); await shot('01-aerial-day');
   await orbit(26, 0.95, 0.9, cx, cz); await shot('02-top-day');
   await set({ hour: 22 }); await orbit(46, 0.5, 0.9, cx, cz); await shot('03-aerial-night');
+  await set({ hour: 2 }); await orbit(46, 0.5, 0.9, cx, cz); await shot('03b-aerial-2am'); await orbit(30, 0.75, 0.9, cx, cz); await shot('03c-aerial-close-2am');
+  await page.evaluate(() => { window.__cb.world.atmos.qa.lamp = 'electric'; }); await orbit(46, 0.5, 0.9, cx, cz); await shot('03d-aerial-2am-lit'); await set({ hour: 22 }); await orbit(30, 0.75, 0.9, cx, cz); await shot('03e-aerial-close-22-lit'); await page.evaluate(() => { window.__cb.world.atmos.qa.lamp = undefined; });
   // gate with a person, eye level, day and night
   await set({ hour: 11 });
   const pAt = L.court ? [L.court[0] + ox * 3.4, L.court[1] + oz * 3.4] : [gx + ox * 5, gz + oz * 5];
