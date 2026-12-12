@@ -9,7 +9,7 @@ vi.mock('./materials', () => ({ kitMaterial: () => new THREE.MeshStandardMateria
 
 import { buildLayers } from './buildings';
 import { KIT, type KitPieceDef } from './kit';
-import { CLIP, checkRecorded, type Violation } from './clipAudit';
+import { CLIP, checkRecorded, namedClip, type Violation } from './clipAudit';
 import { cozyFrom } from './cozy';
 import * as setDefs from '../../sim/furnishSetDefs';
 
@@ -24,23 +24,6 @@ const VARIANTS: Array<[string, (d: KitPieceDef) => Record<string, unknown> | nul
   ...ALL_FURNISH.map((set): [string, (d: KitPieceDef) => Record<string, unknown> | null] => [`set-${set}`, d => (d.sleeps > 0 ? { plumbed: true, wired: true, home: true, furnish: [set] } : null)]),
   ['bunker', d => (d.category === 'bunker' ? { depth: 0.8, air: true, power: true, harden: { door: 2, walls: 2 }, morale: { games: true, music: true, books: true } } : null)],
 ];
-
-/**
- * Allowed clips: fragments of `owner|kind|piece a|piece b`, each with the reason it stays (each family has a line in docs/BACKLOG.md).
- * A raw box is a part a builder adds straight to the shell (tag `raw:<layer>:<material>`); the oriented boxes make every other check exact.
- */
-export const CLIP_OK: Record<string, string> = {
-  'raw:interior:trim': 'window sill board (5 cm thick, 20 cm deep) runs into the back of a piece that stands under the window: the board end is hidden inside the piece',
-  'raw:loft:pine_panel': 'loft knee-wall cladding is drawn twice, as a raw panel and as the loft wall run, so the two coincide: one wall, no visible overlap',
-  'raw:loft:deck': 'the loft floor slab bears 12 cm into the walls, the chimney breast and the stair top meets it (no stairwell hole is cut): all hidden inside solid mass',
-  'raw:loft:wood_dark': 'loft floor beam ends bear into the wall: hidden inside the wall',
-  'raw:interior:concrete': 'wet-wall and floor panels of the basement rooms are drawn on the wall line: the panel is inside the wall thickness, not visible',
-  'raw:interior:bulb': 'the lamp bulb sits inside its iron cage: one object drawn as two parts',
-  'raw:interior:steel': 'the floor hatch frame sits on the shaft wall top: hidden seam',
-  'bunker_corridor/bunker|wall|bench#4@0.17': 'a bunk-room bench ends 3 cm into the board lining: flush against the wall',
-  'root_cellar/': 'the chest freezer lid hinge reaches 7 cm into the cellar door leaf (door and freezer share the entry bay)',
-  'micro_hydro/': 'the dump-load heater box touches the door leaf by 4 cm',
-};
 
 /** How many recorded parts were tight-fitted as tilted or turned oriented boxes (for the log: proof the oriented check is in use). */
 export const STATS = { solids: 0, tilted: 0 };
@@ -61,7 +44,7 @@ export function runClipAudit(): Violation[] {
 
 describe('clip audit', () => {
   it('no furniture, wall, stair or doorway clips through another (whole kit, every variant)', { timeout: 60_000 }, () => {
-    const v = runClipAudit().filter(x => !Object.keys(CLIP_OK).some(k => `${x.owner}|${x.kind}|${x.a}|${x.b}`.includes(k)));
+    const v = runClipAudit().filter(x => !namedClip(x));
     const by: Record<string, number> = {};
     for (const x of v) by[x.kind] = (by[x.kind] ?? 0) + 1;
     console.log('CLIP-STATS', JSON.stringify(STATS));
