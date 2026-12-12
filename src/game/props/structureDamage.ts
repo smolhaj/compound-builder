@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mulberry32 } from '../../sim/rng';
 import { type DamageLook, isDamaged, lookKey } from '../../sim/damageLooks';
-import { burnPieces, rubblePieces, scorchPieces } from './RaidDamageRenderer';
+import { burnPieces, emberGlow, rubblePieces, scorchPieces } from './RaidDamageRenderer';
 
 /** What was measured on a built building, in world space. */
 export interface Frame {
@@ -342,7 +342,7 @@ export class StructureDamageLayer {
   private readonly _hotMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, transparent: true, opacity: 0 });
   private readonly _scene: THREE.Scene;
   private _visible = true;
-  constructor(scene: THREE.Scene) { this._scene = scene; }
+  constructor(scene: THREE.Scene) { emberGlow(this._mat); this._scene = scene; }
 
   /** `buildings` are the finished and unfinished groups; `looks` the sim's looks by structure id. */
   sync(buildings: Iterable<{ id: string; group: THREE.Object3D; finished: boolean; home: boolean }>, looks: ReadonlyMap<string, DamageLook>): void {
