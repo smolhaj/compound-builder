@@ -17,6 +17,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   page.setDefaultTimeout(900000);
   page.on('pageerror', e => console.error('pageerror:', e.message));
+  page.on('console', m => { if (m.type() === 'error' || /WebGLProgram|shader/i.test(m.text())) console.error('console:', m.text().slice(0, 1500)); });
   await page.goto(`http://localhost:${port}/?seed=7&lowrender=0.9&looktier=${tier}`);
   await page.waitForFunction(() => window.__cb?.qa?.lowrender, null, { timeout: 600000 });
   await page.evaluate(t => window.__cb.store.getState().setQuality(t), tier);
@@ -70,7 +71,7 @@ try {
       if (layer.setTime) layer.setTime(o.t ?? 3.7);
       const w = (n - 1) * sp / 2 + 0.2, dist = o.dist ?? w * 1.9 + 0.5, h = o.h ?? 0.15;
       const ax = o.view ?? 0.3;
-      cb.qa.pose = { x: ox + Math.sin(ax) * dist, y: ground(ox, oz) + (o.eye ?? h), z: oz + Math.cos(ax) * dist, lx: ox, ly: ground(ox, oz) + h, lz: oz, fov: o.fov ?? 40 };
+      cb.qa.pose = { x: ox + (o.tx ?? 0) + Math.sin(ax) * dist, y: ground(ox, oz) + (o.eye ?? h), z: oz + (o.tz ?? 0) + Math.cos(ax) * dist, lx: ox + (o.tx ?? 0), ly: ground(ox, oz) + h, lz: oz + (o.tz ?? 0), fov: o.fov ?? 40 };
     }, o);
     await snap(name);
   };
@@ -80,6 +81,23 @@ try {
     await row('q-heads-b', { ids: [5, 0, 10], dist: 0.62, h: 0.26, eye: 0.26, fov: 34, rot: -0.3, view: 0, spacing: 0.17 });
     await row('q-walk', { ids: [2, 3, 6, 7], dist: 1.4, rot: Math.PI / 2, spacing: 0.34, pose: '(k,K)=>({phase:k*0.9,amp:0.55})' });
     await row('q-mid', { ids: [6, 7, 8, 9, 10, 11], dist: 5.6, h: 0.14, eye: 0.2, fov: 11, spacing: 0.3 });
+  }
+  if (sets.has('joints')) {
+    // bent elbows, knees and hands, close: side views of the poses that fold a joint, hands hanging at three-quarter view
+    const act = (list) => `(k,K)=>{const P=K.FIG_POSE,T=K.FIG_TOOL;const l=${list};return {pose:l[k][0],tool:l[k][1]}}`;
+    await row('j-elbow-a', { ids: [2, 3, 6], dist: 0.75, rot: Math.PI / 2, view: 0, h: 0.2, eye: 0.2, fov: 34, spacing: 0.26, pose: act('[[P.CARRY,0],[P.STIR,T.SPOON],[P.REACH,T.HAMMER]]') });
+    await row('j-elbow-b', { ids: [3, 2, 4], dist: 0.75, rot: Math.PI / 2, view: 0, h: 0.2, eye: 0.2, fov: 34, spacing: 0.26, pose: '(k,K)=>({phase:k*1.6+0.4,amp:0.55})' });
+    await row('j-knee-a', { ids: [2, 3, 5], dist: 0.95, rot: Math.PI / 2, view: 0, h: 0.1, eye: 0.1, fov: 38, spacing: 0.3, pose: '(k,K)=>({pose:[K.FIG_POSE.BENCH,K.FIG_POSE.KNEEL,K.FIG_POSE.CROSS][k]})' });
+    await row('j-knee-b', { ids: [3, 6, 7], dist: 0.8, rot: Math.PI / 2, view: 0, h: 0.1, eye: 0.1, fov: 34, spacing: 0.28, pose: '(k,K)=>({phase:k*1.9+0.8,amp:0.6})' });
+    await row('j-hands-a', { ids: [3, 2, 4], dist: 0.4, rot: 0.6, view: 0.1, h: 0.13, eye: 0.14, fov: 30, spacing: 0.15 });
+    await row('j-hands-b', { ids: [6, 5, 0], dist: 0.36, rot: -0.5, view: -0.1, h: 0.13, eye: 0.14, fov: 30, spacing: 0.14 });
+    await row('j-hands-c', { ids: [3, 2, 4], dist: 0.42, rot: Math.PI / 2, view: 0, h: 0.13, eye: 0.14, fov: 30, spacing: 0.16, pose: '(k,K)=>({phase:k*1.6+0.4,amp:0.55})' });
+    // single bent joints and one hand, very close (tx / tz move the target off the figure's axis; the left side is +x)
+    await row('j-zoom-hand-side', { ids: [3], dist: 0.17, rot: 0, view: Math.PI / 2, tx: 0.031, h: 0.125, eye: 0.125, fov: 30 });
+    await row('j-zoom-hand-front', { ids: [3], dist: 0.17, rot: 0, view: 0.0, tx: 0.031, h: 0.125, eye: 0.125, fov: 30 });
+    await row('j-zoom-elbow', { ids: [2], dist: 0.3, rot: Math.PI / 2, view: 0, h: 0.2, eye: 0.2, fov: 26, pose: '(k,K)=>({pose:K.FIG_POSE.CARRY})' });
+    await row('j-zoom-knee', { ids: [3], dist: 0.34, rot: Math.PI / 2, view: 0, h: 0.1, eye: 0.1, fov: 26, pose: '(k,K)=>({pose:K.FIG_POSE.BENCH})' });
+    await row('j-hands-mid', { ids: [3, 2, 4, 6, 7], dist: 4, rot: 0.5, view: 0, h: 0.13, eye: 0.16, fov: 12, spacing: 0.22 });
   }
   if (sets.has('lineup')) {
     await row('lineup-a', { ids: [0, 4, 2, 3, 5, 1], dist: 1.45, spacing: 0.3 });

@@ -36,6 +36,7 @@ import { HATS, MORTARBOARD, hatIndex, type Wear } from './crowdWear';
 import {
   ANKLE_Y, DECK_Y, ELBOW_Y, EYE_Y, FIG_SCALE, HEAD_C, HEAD_RY, HIP_Y, KNEEL_Y, KNEE_Y, LAWN_Y, LOD_RANGE, NEAR_CAP, PL_K, PL_LIMB0, PL_METAL,
   AIM_STANCE, P, SADDLE_Y, SEAT_Y, SHOULDER_Y, SH_X, UPPER_ARM, FOREARM, type FigureLod,
+  ELBOW_ZONE, KNEE_ZONE, SHOULDER_BLEND, HIP_BLEND, WRIST_BLEND, WRIST_Y,
 } from './figureDims';
 import { baseFigure } from './figureGeometry';
 
@@ -335,6 +336,8 @@ ${GEAR_DECODE}
         agAng = mix(agAng, mix(agAng, agAimAng + 0.012 * sin(agT * 1.9), agIsArm), agAim);
         agElbow = mix(agElbow, agRf, agAim);
         float agPivot = agIsArm > 0.5 ? ${f(SHOULDER_Y)} : ${f(HIP_Y)};
+        // the wrist hangs a little relaxed (the hand curls forward) unless the hand holds something
+        float agWristA = -0.14 * (1.0 - smoothstep(0.15, 0.6, abs(agAng))) * (1.0 - agAim) * (1.0 - step(0.5, agTool)) * (1.0 - agCarry - agCarryP - agRifle - agBike - agScoot - agCover - agHang);
         // Head turns while standing / sitting (head = skin / hair above the neck)
         float agBoardPart = step(abs(aPart - ${P_BOARD.toFixed(1)}), 0.5);
         float agHeadX = step(15.5, aPart) * step(aPart, 18.5) + step(23.5, aPart) * step(aPart, 24.5) + step(26.5, aPart) * step(aPart, 28.5);
@@ -347,9 +350,15 @@ ${GEAR_DECODE}
         float agLeanW = smoothstep(0.2, 0.3, position.y);
         objectNormal = agRot(objectNormal, agLeanA * agLeanW);
         float agFootRot = -(agAng + agKnee) * mix(0.4, 0.7, step(0.01, aAnim.y)) * agIsShin * step(abs(aPart - ${P.SHOE.toFixed(1)}), 0.5);
-        float agSub = -agElbow * agIsFore + agKnee * agIsShin;
-        objectNormal = agRot(agRot(objectNormal, agFootRot), agSub);
-        objectNormal = agYaw(agYaw(agRot(objectNormal, agAng), agAimYaw), agYawA);`)
+        // skin weights: a vertex's share of each joint grows smoothly with its rest height across the joint's zone, so the elbow and knee bend as one continuous
+        // surface (no ball): the lower bone's share of the elbow / knee angle, the arm's / leg's share of the shoulder / hip swing (0 at the top of the limb), the hand's of the wrist
+        float agJw = mix(smoothstep(${f(KNEE_Y + KNEE_ZONE)}, ${f(KNEE_Y - KNEE_ZONE)}, position.y), smoothstep(${f(ELBOW_Y + ELBOW_ZONE)}, ${f(ELBOW_Y - ELBOW_ZONE)}, position.y), agIsArm);
+        float agSub = (-agElbow * agIsArm + agKnee * agIsLeg) * agJw;
+        float agSwW = mix(smoothstep(${f(HIP_Y + 0.006)}, ${f(HIP_Y + 0.006 - HIP_BLEND)}, position.y), smoothstep(${f(SHOULDER_Y)}, ${f(SHOULDER_Y - SHOULDER_BLEND)}, position.y), agIsArm);
+        float agAngW = agAng * mix(1.0, agSwW, step(0.5, agIsArm + agIsLeg));
+        float agWr = agWristA * agIsArm * smoothstep(${f(WRIST_Y + WRIST_BLEND)}, ${f(WRIST_Y - WRIST_BLEND)}, position.y);
+        objectNormal = agRot(agRot(agRot(objectNormal, agFootRot), agWr), agSub);
+        objectNormal = agYaw(agYaw(agRot(objectNormal, agAngW), agAimYaw), agYawA);`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vAgY = position.y;
         // the face is painted in the fragment shader on the head part (x, z in the model's own frame: it turns with the head); z = 1 on head + neck
@@ -385,9 +394,10 @@ ${GEAR_DECODE}
         if (agCross > 0.5 && agIsLeg > 0.5) transformed.x *= 1.9;
         // the foot rolls at the ankle, the shin folds at the knee, the forearm at the elbow; then the whole limb swings from the hip or shoulder
         transformed = agRot(transformed - vec3(0.0, ${f(ANKLE_Y)}, 0.0), agFootRot) + vec3(0.0, ${f(ANKLE_Y)}, 0.0);
-        float agJointY = agIsFore > 0.5 ? ${f(ELBOW_Y)} : ${f(KNEE_Y)};
+        transformed = agRot(transformed - vec3(0.0, ${f(WRIST_Y)}, 0.0), agWr) + vec3(0.0, ${f(WRIST_Y)}, 0.0);
+        float agJointY = agIsArm > 0.5 ? ${f(ELBOW_Y)} : ${f(KNEE_Y)};
         transformed = agRot(transformed - vec3(0.0, agJointY, 0.0), agSub) + vec3(0.0, agJointY, 0.0);
-        transformed = agRot(transformed - vec3(0.0, agPivot, 0.0), agAng) + vec3(0.0, agPivot, 0.0);
+        transformed = agRot(transformed - vec3(0.0, agPivot, 0.0), agAngW) + vec3(0.0, agPivot, 0.0);
         // aiming: the hands come in to the rifle
         if (agAim > 0.5 && agIsArm > 0.5) { float sx = agSide * ${f(SH_X)}; vec3 q = agYaw(vec3(transformed.x - sx, transformed.y, transformed.z), agAimYaw); transformed.x = sx + q.x; transformed.z = q.z; }
         // lean about the hips, weighted up the body
@@ -622,7 +632,7 @@ ${GEAR_DECODE}
           }
         }`);
   };
-  mat.customProgramCacheKey = () => 'agent-figure-v14';
+  mat.customProgramCacheKey = () => 'agent-figure-v15';
 }
 
 export function makeFigureMaterial(): THREE.MeshStandardMaterial {
