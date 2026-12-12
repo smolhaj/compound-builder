@@ -321,6 +321,8 @@ export class Atmosphere {
   // ── night ───────────────────────────────────────────────────────────────
   /** The lamp each building was last given, so a building drawn again keeps it (see `relamp`). */
   private readonly _lampOf = new Map<string, { kind: LampKind; variant: number }>();
+  /** Whether a building's windows are lit right now (oil, electric or a curtained glimmer): what a far night camera draws as a warm point. */
+  isLit(id: string): boolean { const l = this._lampOf.get(id); return !!l && l.kind !== 'off'; }
   /**
    * A building that was just built again (the detail tier crossed the trim line: QA's full-quality frames do that on every request) starts on the plain,
    * unlit window material; without this its windows stay dark until the next frame's `update` lights them, and a frame drawn in between shows no glow.

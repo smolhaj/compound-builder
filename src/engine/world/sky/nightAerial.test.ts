@@ -55,3 +55,13 @@ describe('night aerial lift', () => {
     expect(nightAerialGains(-1, 1).k).toBe(0);
   });
 });
+
+describe('farGlowBoost', () => {
+  it('is 1 at eye level and by day, and stronger from a high night camera', async () => {
+    const { farGlowBoost } = await import('./nightAerial');
+    expect(farGlowBoost(0)).toBe(1);
+    expect(farGlowBoost(1)).toBeGreaterThan(2);
+    expect(farGlowBoost(-3)).toBe(1);
+    expect(farGlowBoost(9)).toBe(farGlowBoost(1));
+  });
+});

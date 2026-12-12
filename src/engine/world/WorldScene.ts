@@ -28,7 +28,7 @@ import { hazeTarget, zenithShare, overcastGrayAmount, fogZenithPull } from './sk
 import {
   ProceduralSky, SKY_PALETTES, blendSkyPalettes, createSkyPalette, skyHorizonUniforms, type SkyPalette, type SkyWeather,
 } from './sky/ProceduralSky';
-import { NIGHT_EYE_LIFT, heightLift, moonDarkScale, nightAerialGains } from './sky/nightAerial';
+import { NIGHT_EYE_LIFT, farGlowBoost, heightLift, moonDarkScale, nightAerialGains } from './sky/nightAerial';
 import { godRayStrength, milkyWayVisibility, moonAngle, moonIllumination, starVisibility } from './sky/skyState';
 import { phaseWeights, type DayPhase } from './sky/dayPhase';
 import { installSeasonShaderPatch } from './season/seasonShader';
@@ -996,6 +996,15 @@ export class WorldScene {
    * scaled by how dark it is, a little less under a bright moon. Four uniform multiplies, only when the lift moves: no extra
    * passes, lights or draw calls. At eye level (or by day) the lift is 0 and the rig is exactly the one updateDayNight set.
    */
+  /** How much the lit panes and lamps are boosted for the camera height right now (1 at eye level and by day; see farGlowBoost). */
+  /** 0-1: the camera's night lift from its height alone (0 at eye level and by day); what NightBeacons fade in with. */
+  get farLift(): number {
+    if (!this.aerialLiftOn) return 0;
+    const t = Math.min(1, Math.max(0, (this.camera.position.y - 3) / 11));   // (a lit pane is lost from about 3 units up: full by 14, well before the sky lift is)
+    return t * t * (3 - 2 * t) * this._phase.night;
+  }
+  get farGlow(): number { return farGlowBoost(this.farLift); }
+
   private _applyAerialLift(): void {
     const wn = this._phase.night;
     const h = this.camera.position.y;

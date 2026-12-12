@@ -13,6 +13,12 @@ export const SETS = {
     { name: 'eye-level-morning', time: 9, cam: street },
     { name: 'aerial-night', time: 23, cam: aerial },
   ],
+  nightaerial: [
+    { name: 'night-aerial-2am', time: 2, cam: { ...aerial, pitch: 0.7, radius: 45 } },
+    { name: 'night-aerial-high-2am', time: 2, cam: { ...aerial, pitch: 0.85, radius: 95 } },
+    { name: 'night-eye-2am', time: 2, cam: { ...street, radius: 6, pitch: 0.1 } },
+    { name: 'day-aerial', time: 12, cam: { ...aerial, pitch: 0.7, radius: 45 } },
+  ],
   terrain: [
     { name: 'aerial-parcel-summer', time: 11, season: 'summer', cam: { x: C, z: C, yaw: 0.6, pitch: 0.75, radius: 110 } },
     { name: 'aerial-west-to-range', time: 15, season: 'summer', cam: { x: C, z: C, yaw: Math.PI / 2 + 0.25, pitch: 0.28, radius: 70 } },
@@ -978,4 +984,13 @@ SETS.gfxwalls = [
   { name: 'wall-gate-eye', time: 10, season: 'summer', setup: SETS.perimeter[1].setup, cam: D, frames: 14 },
   { name: 'walled-compound-aerial', time: 11, season: 'summer', setup: SETS.perimeter[0].setup, cam: D, frames: 20 },
   { name: 'palisade-inside', time: 15, season: 'fall', setup: SETS.perimeter[4].setup, cam: D, frames: 14 },
+];
+
+/** Night frames over the finished compound with its lamps forced on (the warm beacons from above, NightBeacons); day frame beside it. Needs `compound`, so it sits last. */
+const bc = "{ const c = cb.world.camp; cb.cam.target.set(c.x, 0, c.z); cb.cam.radius = RR; cb.cam.pitch = PP; cb.cam.yaw = 2.6; cb.world.atmos.qa.lamp = 'electric'; }";
+SETS.beaconcompound = [
+  { name: 'compound-night-aerial-lit', time: 21.5, season: 'fall', setup: compound + bc.replace('RR', 34).replace('PP', 0.7), cam: D, frames: 24 },
+  { name: 'compound-night-aerial-lit-close', time: 21.5, season: 'fall', setup: bc.replace('RR', 14).replace('PP', 0.55), cam: D, frames: 12 },
+  { name: 'compound-night-eye-lit', time: 21.5, season: 'fall', setup: bc.replace('RR', 7).replace('PP', 0.12), cam: D, frames: 12 },
+  { name: 'compound-day-aerial', time: 13, season: 'fall', setup: bc.replace('RR', 34).replace('PP', 0.7) + "cb.world.atmos.qa.lamp = undefined;", cam: D, frames: 12 },
 ];

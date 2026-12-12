@@ -28,6 +28,14 @@ export function moonDarkScale(moonIllum: number, moonUp: number): number {
   return 1 - 0.4 * Math.min(1, Math.max(0, moonIllum)) * Math.min(1, Math.max(0, moonUp));
 }
 
+/**
+ * How much stronger the lit panes, lamps and porch pools glow from a high night camera (0 at eye level): a window is a few pixels from above, so the
+ * emissive rises (up to x2.2 at full lift) and the bloom carries it as a warm point. Pure; the game layer passes `lift` to setWindowGlow.
+ */
+export function farGlowBoost(lift: number): number {
+  return 1 + 1.2 * Math.min(1, Math.max(0, lift));
+}
+
 export interface NightAerialGains {
   /** Effective lift 0-1 (height × night × other lifts). */
   k: number;
@@ -52,9 +60,10 @@ export function nightAerialGains(lift: number, dark: number, gain = 1): NightAer
   const k = Math.max(0, lift) * dark * gain;
   return {
     k,
-    hemi: 1 + 3.6 * k, fill: 1 + 7 * k, sun: 1 + 3.2 * k, env: 0.4 * k,
+    // (less flat sky fill, more of the directional moon: the hills and the tree line keep their relief and the lawn stops reading as one pale sheet of snow)
+    hemi: 1 + 1.5 * k, fill: 1 + 2.6 * k, sun: 1 + 4.2 * k, env: 0.25 * k,
     // a moonlit blue floor: the ground reads as silhouettes against cool shadow, never as pure black
-    floor: [0.0024 * k, 0.0056 * k, 0.0150 * k],
+    floor: [0.0014 * k, 0.0050 * k, 0.0092 * k],   // (a blue-green floor: the green stays so the lawn reads as moonlit grass)
     // roofs face the sky: a faint cool moonlit sheen (flat emissive; their lit texture still shows through) so the buildings read from above (windows and lamps still do the eye-level work)
     roof: [0.05 * k, 0.075 * k, 0.13 * k],
     deep: Math.min(1, 3 * k),
