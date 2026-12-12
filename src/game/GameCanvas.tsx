@@ -51,6 +51,7 @@ import { moonPhase, skyDarkness } from '../engine/world/sky/skyState';
 import { BUILDING_VIEWS, useWorldStore, frameCapIsManual } from '../store/worldStore';
 import { DioramaCamera } from './DioramaCamera';
 import { startFrame } from './cameraFraming';
+import { lensScan, type LensScanOpts } from './integrity/lensScan';
 import { aftermathFrame, impactBegins, impactFrame } from './impactFrame';
 import { HomesteadWorld } from './HomesteadWorld';
 import { seasonState, type VisualSeason } from '../engine/world/season/seasonState';
@@ -563,7 +564,7 @@ export function GameCanvas() {
     const oasis = new OasisState();
     const qa: { /** QA: force the dust-storm strength 0-1. */ dust?: number; noCover?: boolean; /** QA: run the frame (sim, camera, effects) without drawing it, to skip ahead cheaply. */ skipDraw?: boolean; frames: number; frameMs: number; lowrender?: boolean; weather?: boolean; /** QA: force a severe-weather look (ice glaze, blizzard, heat) as sim/weatherThreats would draw it. */ threat?: ThreatLook; /** QA: force a ruined outside world at full strength (fallout | scorched | iceage | dust); the domes stay green. */ ruin?: RuinKind | null; renderNow?: () => Promise<void>; renderFull?: (q?: QaQuality) => Promise<void>; pose: null | { x: number; y: number; z: number; lx: number; ly: number; lz: number; fov?: number } } = { frames: 0, frameMs: 0, pose: null };
     // window.__cb.qa.renderNow(): draw one frame (a promise); renderFull('high'|'medium'): one slow full-quality, full-resolution shot
-    Object.assign(qa, { integrity: integrityLog });   // window.__cb.qa.integrity: the bounded visual-integrity log (docs/VISUAL_QA.md)
+    Object.assign(qa, { integrity: integrityLog, /** QA: objects whose projected box overlaps the lens region under the live camera (name, kind, distance, area). */ lensScan: (o?: LensScanOpts) => lensScan(ws.scene, ws.camera, o) });   // window.__cb.qa.integrity: the bounded visual-integrity log (docs/VISUAL_QA.md)
     if (lowRender.on) Object.assign(qa, { lowrender: true, renderNow: () => renderReq.request(), renderFull: (q: QaQuality = 'high') => renderReq.request(q) });
     // input recency, for the paused-clock throttle (any pointer, wheel or key counts)
     let manualHinted = false;

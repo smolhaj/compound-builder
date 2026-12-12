@@ -65,6 +65,10 @@ export class SceneProps {
   constructor(group: THREE.Group, hooks: PropHooks) { this._group = group; this._h = hooks; this._after = new AftermathProps(group, { ground: hooks.ground, puff: hooks.puff }); }
 
   /** Counts for the leak test. */
+  /** The grave's spade-holders and the two sides of the mound they stand on (AftermathProps). */
+  diggerIds(): string[] { return this._after.diggerIds(); }
+  graveStation(side: 1 | -1): { x: number; z: number } | null { return this._after.graveStation(side); }
+
   get live(): { door: boolean; packs: number; fires: number; ladders: number; /** Ladders still leaning on a wall (not tipped or picked up). */ standing: number } { return { door: !!this._door, packs: this._packOf.length, fires: this._fires.length, ladders: this._ladders.length, standing: this._ladders.filter(l => l.life.fell === null).length }; }
 
   end(): void {

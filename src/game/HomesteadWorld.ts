@@ -565,7 +565,7 @@ export class HomesteadWorld {
     this.atmos.update(f, game, doy);
     this._underfoot = { mud: this.atmos.mud, snow: f.snow, rain: f.rain };
     this._blackout = lightsOutNow(game);
-    this.lived.update(game, performance.now(), { night: f.night, lightsOut: this._blackout });
+    this.lived.update(game, performance.now(), { night: f.night, lightsOut: this._blackout, cutaway: this._view === 'cutaway' && !this._under });
     this._updateBeacons(f.night);
     this._domeAir(game);
     this._syncLinks(game);
