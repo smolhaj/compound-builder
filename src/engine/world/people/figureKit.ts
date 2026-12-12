@@ -383,18 +383,14 @@ ${GEAR_DECODE}
           // a boonie's brim is wide and low; a ponytail hangs where the bun sits; a plate carrier is deeper; boots are tall
           if (abs(aPart - ${P_BRIM.toFixed(1)}) < 0.5 && abs(agHeadW - 2.0) < 0.5) { transformed.x *= 2.0; transformed.z = (transformed.z - 0.04) * 3.2; transformed.y -= 0.012; }
           if (abs(aPart - ${P_VEST.toFixed(1)}) < 0.5 && agGPlate > 0.5) { transformed.z *= 1.28; transformed.x *= 1.04; }
-                    // coats and gowns flare toward the hem; a shirt's tail flares and waves a little
-          if (aWear.x > 0.5 && agIsLeg > 0.5 && abs(aPart - 3.0) < 0.5) {
-            float hem = aWear.x > 2.5 ? 0.035 : aWear.x > 1.5 ? 0.16 : 0.235;
-            float wv = transformed.y > hem ? clamp((${f(HIP_Y)} - transformed.y) / (${f(HIP_Y)} - hem), 0.0, 1.0) : 0.0;
-            float fl = 1.0 + 0.22 * wv * wv;
-            transformed.x = agSide * 0.0255 + (transformed.x - agSide * 0.0255) * fl; transformed.z *= fl;
-          }
+                    // a shirt's tail flares and waves a little (coats keep the straight legs: a flared thigh showed gaps)
           if (abs(aPart - 2.0) < 0.5 && abs(aLimb) < 0.5 && position.y < 0.285 && aWear.x < 0.5) {
-            float tw = smoothstep(0.285, 0.25, position.y);
-            transformed.x *= 1.0 + 0.07 * tw; transformed.z *= 1.0 + 0.07 * tw;
+            // (no widening: a shirt wider than the trousers' seat showed its bottom between the legs)
+            float tw = smoothstep(0.285, 0.265, position.y) * (1.0 - smoothstep(0.262, 0.252, position.y));
             transformed.y += 0.004 * sin(atan(position.x, position.z) * 3.0 + vAgHash * 6.0) * tw;
           }
+          // the beard tucks in under the jaw so its lower edge is soft
+          if (abs(aPart - ${P_BEARD.toFixed(1)}) < 0.5) { float bk = smoothstep(${f(HEAD_C - HEAD_RY + 0.02)}, ${f(HEAD_C - HEAD_RY)}, position.y); transformed.x *= 1.0 - 0.3 * bk; transformed.z = (transformed.z - 0.01) * (1.0 - 0.25 * bk) + 0.01; transformed.y += 0.004 * bk; }
           // a bun, a ponytail and long hair stand out from the head
           if (abs(aPart - ${P_BUN.toFixed(1)}) < 0.5) { vec3 bc = vec3(0.0, ${f(HEAD_C + 0.032)}, -0.034); transformed = bc + (transformed - bc) * 1.3; }
           if (abs(aPart - ${P_TAIL.toFixed(1)}) < 0.5) { transformed.y = ${f(HEAD_C + 0.014)} + (transformed.y - ${f(HEAD_C + 0.014)}) * 1.25; transformed.x *= 1.25; }
@@ -494,7 +490,7 @@ ${GEAR_DECODE}
         transformed.z -= agBike * 0.07;
         // Weight shift while standing around
         transformed.x += agStill * sin(agT * 0.8) * transformed.y * 0.035;
-        transformed.x += agStill * 0.006 * sin(agT * 0.35 + aWear.w * 6.0) * smoothstep(0.2, 0.44, transformed.y);
+        transformed.x += agStill * 0.006 * sin(agT * 0.35 + aWear.w * 6.0) * smoothstep(0.31, 0.45, transformed.y);
         // a child's legs are short for the body
         transformed.y -= agChild * 0.1 * ${f(HIP_Y)} * clamp(transformed.y / ${f(HIP_Y)}, 0.0, 1.0);
         if (agGone > 0.5) transformed = vec3(0.0, 0.35, 0.0);
@@ -526,7 +522,7 @@ ${GEAR_DECODE}
                : agMetal > 0.5 ? vec3(0.3, 0.31, 0.33)
                : vec3(0.45, 0.3, 0.15);
         if (aPart > 15.5) {
-          vAgCol = aPart < 16.5 ? hatC : aPart < 17.5 ? aHair : aPart < 18.5 ? beardC : aPart < 19.5 ? aPack : aPart < 20.5 ? aPack * 0.9 : aPart < 21.5 ? vec3(0.04) : aPart < 22.5 ? accC : aPart < 23.5 ? aPack * 0.8 : aPart < 24.5 ? aHair : aPart < 25.5 ? mix(vec3(0.07, 0.05, 0.04), vec3(0.2, 0.14, 0.1), step(0.55, fract(aGear.y))) : vec3(0.07, 0.05, 0.04);
+          vAgCol = aPart < 16.5 ? hatC : aPart < 17.5 ? aHair : aPart < 18.5 ? mix(mix(aSkin, beardC, 0.1), beardC, smoothstep(${f(HEAD_C - HEAD_RY + 0.004)}, ${f(HEAD_C - HEAD_RY + 0.03)}, position.y)) : aPart < 19.5 ? aPack : aPart < 20.5 ? aPack * 0.9 : aPart < 21.5 ? vec3(0.04) : aPart < 22.5 ? accC : aPart < 23.5 ? aPack * 0.8 : aPart < 24.5 ? aHair : aPart < 25.5 ? mix(vec3(0.07, 0.05, 0.04), vec3(0.2, 0.14, 0.1), step(0.55, fract(aGear.y))) : vec3(0.07, 0.05, 0.04);
         }
         if (abs(aPart - ${P_BOX.toFixed(1)}) < 0.5 && agTl == 9.0) vAgCol = vec3(0.3, 0.19, 0.1);
         // leather work gloves on the hands
@@ -579,6 +575,12 @@ ${GEAR_DECODE}
         }
         // soles: a dark band under every shoe and boot
         if ((abs(vAgPart.x - 4.0) < 0.5 || abs(vAgPart.x - 25.0) < 0.5) && vAgY < 0.0075) diffuseColor.rgb = vec3(0.045, 0.04, 0.038);
+        // the beard's lower edge frays into stubble (a dithered fade, so it stays opaque and cheap)
+        if (abs(vAgPart.x - 18.0) < 0.5) {
+          float be = smoothstep(${f(HEAD_C - HEAD_RY)}, ${f(HEAD_C - HEAD_RY + 0.016)}, vAgY);
+          float bn = fract(sin(dot(floor(vec2(vAgFace.x, vAgY) * 650.0), vec2(12.9898, 78.233))) * 43758.5453);
+          if (bn > 0.12 + 0.88 * be) discard;
+        }
         // darker skin tones keep their features: a small lift on the darkest albedo
         if (abs(vAgPart.x) < 0.5) { float lm = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); diffuseColor.rgb += (1.0 - smoothstep(0.02, 0.2, lm)) * vec3(0.06, 0.043, 0.032); }
         // hair: fine strands (light and dark streaks that follow the fall of the hair)
@@ -651,7 +653,7 @@ ${GEAR_DECODE}
           }
         }`);
   };
-  mat.customProgramCacheKey = () => 'agent-figure-v14';
+  mat.customProgramCacheKey = () => 'agent-figure-v17';
 }
 
 export function makeFigureMaterial(): THREE.MeshStandardMaterial {
