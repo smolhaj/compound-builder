@@ -41,7 +41,7 @@ describe('figure geometry: shape', () => {
       const l = Math.hypot(nrm.getX(i), nrm.getY(i), nrm.getZ(i));
       expect(Math.abs(l - 1)).toBeLessThan(0.02);
       const d = decode(pl.getX(i));
-      expect(d.part).toBeGreaterThanOrEqual(0); expect(d.part).toBeLessThanOrEqual(P.BELT);
+      expect(d.part).toBeGreaterThanOrEqual(0); expect(d.part).toBeLessThanOrEqual(P.HORSE);
       expect(Math.abs(d.limb)).toBeLessThanOrEqual(L.SHIN);
     }
   });

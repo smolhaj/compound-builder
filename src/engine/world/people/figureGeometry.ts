@@ -112,15 +112,60 @@ function box(w: number, h: number, d: number, x: number, y: number, z: number): 
   return g;
 }
 
-/** The skull profile: ring height (-1 chin to +1 crown), width and depth factors, forward shift (figure units). */
+/** The skull profile: ring height (-1 chin to +1 crown), width and depth factors, forward shift (figure units). Mid and far use this one. */
 const SKULL: ReadonlyArray<readonly [number, number, number, number]> = [
   [-1.0, 0.24, 0.3, 0.014], [-0.86, 0.6, 0.68, 0.012], [-0.6, 0.82, 0.88, 0.004], [-0.25, 0.97, 0.99, 0.0],
   [0.1, 1.0, 1.0, 0.0], [0.45, 0.94, 0.95, -0.002], [0.75, 0.74, 0.78, -0.003], [0.93, 0.43, 0.47, -0.003], [1.0, 0.06, 0.06, -0.003],
 ];
-function skullRings(grow = 1, from = -1, to = 1, forward = 0, keep?: readonly number[]): Ring[] {
-  return SKULL.filter((s, i) => s[0] >= from - 1e-6 && s[0] <= to + 1e-6 && (!keep || keep.includes(i))).map(s => ({
+/** The near skull: a squarer chin and a jaw angle under the ear, cheekbones, a flat brow and forehead, a rounder back of the head. */
+const SKULL_N: ReadonlyArray<readonly [number, number, number, number]> = [
+  [-1.0, 0.2, 0.26, 0.016], [-0.93, 0.44, 0.54, 0.0155], [-0.82, 0.64, 0.72, 0.012], [-0.68, 0.79, 0.83, 0.006], [-0.5, 0.89, 0.92, 0.002],
+  [-0.28, 0.985, 0.99, 0.0], [-0.05, 1.0, 1.0, 0.0], [0.2, 0.975, 1.0, 0.001], [0.45, 0.94, 0.95, -0.002], [0.7, 0.78, 0.82, -0.003],
+  [0.88, 0.52, 0.58, -0.003], [0.97, 0.24, 0.27, -0.003], [1.0, 0.02, 0.02, -0.003],
+];
+type SkullTable = ReadonlyArray<readonly [number, number, number, number]>;
+function skullRings(grow = 1, from = -1, to = 1, forward = 0, keep?: readonly number[], table: SkullTable = SKULL): Ring[] {
+  return table.filter((s, i) => s[0] >= from - 1e-6 && s[0] <= to + 1e-6 && (!keep || keep.includes(i))).map(s => ({
     y: HEAD_C + s[0] * HEAD_RY * grow, rx: HEAD_RX * s[1] * grow, rz: HEAD_RZ * s[2] * grow, cz: 0.002 + s[3] + forward,
   }));
+}
+/** The skull surface at height t (-1..1) and angle a (0 = +x, pi/2 = front): the table is interpolated, so hair shells follow the head exactly. */
+function skullPoint(t: number, a: number, grow: number, table: SkullTable = SKULL_N): [number, number, number] {
+  let k = 0;
+  while (k < table.length - 2 && table[k + 1][0] < t) k++;
+  const u = Math.max(0, Math.min(1, (t - table[k][0]) / (table[k + 1][0] - table[k][0])));
+  const f = (i: number): number => table[k][i] + (table[k + 1][i] - table[k][i]) * u;
+  return [HEAD_RX * f(1) * grow * Math.cos(a), HEAD_C + t * HEAD_RY * grow, 0.002 + f(3) + HEAD_RZ * f(2) * grow * Math.sin(a)];
+}
+/**
+ * A hair shell: a skin of the skull, `grow` times its size, between a lower rim (height t of the skull per angle: the hairline in front, the sideburn at the
+ * ear, the nape behind) and a top ring, over `a0..a1` (an arc or the full circle). Open at the rim, so the edge reads as a hairline with a step down to the skull.
+ */
+function hairShell(grow: number, rim: (a: number) => number, top: number, seg: number, rows: number, a0 = 0, a1 = Math.PI * 2, crown = true): THREE.BufferGeometry {
+  const full = Math.abs(a1 - a0 - Math.PI * 2) < 1e-6, per = full ? seg : seg + 1;
+  const pos: number[] = [], idx: number[] = [];
+  for (let k = 0; k <= rows; k++) for (let i = 0; i < per; i++) {
+    const a = a0 + (a1 - a0) * i / seg, r0 = rim(a), t = r0 + (top - r0) * (k / rows);
+    // a little puff in the middle rows so the shell has body, not a skin
+    const puff = 1 + 0.035 * Math.sin(Math.PI * Math.min(1, k / rows));
+    const [x, y, z] = skullPoint(Math.min(0.985, t), a, grow * puff);
+    pos.push(x, y, z);
+  }
+  for (let k = 0; k < rows; k++) for (let i = 0; i < seg; i++) {
+    const i1 = full ? (i + 1) % seg : i + 1;
+    const a = k * per + i, b = k * per + i1, c = (k + 1) * per + i, d = (k + 1) * per + i1;
+    idx.push(b, a, c, b, c, d);
+  }
+  if (crown && full) {
+    const [x, y, z] = skullPoint(1, 0, grow * 1.0), base = pos.length / 3;
+    pos.push(x, y, z);
+    for (let i = 0; i < seg; i++) idx.push(rows * per + (i + 1) % seg, rows * per + i, base);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
 }
 
 const SEG: Record<FigureLod, { body: number; head: number; fine: number }> = {
@@ -129,11 +174,12 @@ const SEG: Record<FigureLod, { body: number; head: number; fine: number }> = {
   far: { body: 4, head: 5, fine: 3 },
 };
 
-export interface FigureBuild { geometry: THREE.BufferGeometry; triangles: number }
+export interface FigureBuild { geometry: THREE.BufferGeometry; triangles: number; /** triangles per part id (for budgeting) */ byPart: number[] }
 
 /** Build the merged figure geometry of one LOD with the aPL (part + limb) vertex attribute. */
 export function buildFigure(lod: FigureLod): FigureBuild {
   const parts: THREE.BufferGeometry[] = [];
+  const byPart: number[] = [];
   const S = SEG[lod], near = lod === 'near', far = lod === 'far';
   const add = (g: THREE.BufferGeometry, part: number, limb: number = L.NONE, metal = false): void => {
     const ng = g.index ? g.toNonIndexed() : g;
@@ -141,6 +187,7 @@ export function buildFigure(lod: FigureLod): FigureBuild {
     ng.deleteAttribute('uv');
     if (!ng.attributes.normal) ng.computeVertexNormals();
     const n = ng.attributes.position.count;
+    byPart[part] = (byPart[part] ?? 0) + n / 3;
     ng.setAttribute('aPL', new THREE.BufferAttribute(new Float32Array(n).fill(part + (limb + PL_LIMB0) * PL_K + (metal ? PL_METAL : 0)), 1));
     parts.push(ng);
   };
@@ -169,66 +216,78 @@ export function buildFigure(lod: FigureLod): FigureBuild {
   const pick = <T,>(a: T[], idx: number[][]): T[] => idx[D].map(i => a[i]);
 
   // ---- trunk ----
+  // one smooth skin from the hem to the neck base: hips, waist, ribcage, chest, the shoulder girdle and the slope of the trapezius into the neck
   const torso: Ring[] = [
-    { y: HIP_Y - 0.016, rx: 0.0455, rz: 0.03 }, { y: 0.318, rx: 0.0335, rz: 0.0235 }, { y: 0.375, rx: 0.047, rz: 0.0315 },
-    { y: SHOULDER_Y - 0.035, rx: 0.0525, rz: 0.0325 }, { y: SHOULDER_Y - 0.016, rx: 0.0545, rz: 0.03 }, { y: SHOULDER_Y - 0.005, rx: 0.049, rz: 0.027 },
-    { y: SHOULDER_Y + 0.004, rx: 0.037, rz: 0.024 }, { y: SHOULDER_Y + 0.012, rx: 0.021, rz: 0.019 },
+    { y: 0.246, rx: 0.0462, rz: 0.0312, cz: -0.001 }, { y: 0.264, rx: 0.0452, rz: 0.0308, cz: -0.002 }, { y: 0.292, rx: 0.0395, rz: 0.0272 },
+    { y: 0.318, rx: 0.0350, rz: 0.0246 }, { y: 0.348, rx: 0.0408, rz: 0.0292, cz: 0.002 }, { y: 0.378, rx: 0.0478, rz: 0.0328, cz: 0.003 },
+    { y: 0.405, rx: 0.0528, rz: 0.0332, cz: 0.002 }, { y: 0.423, rx: 0.0566, rz: 0.0312, cz: 0.0 }, { y: 0.4325, rx: 0.0548, rz: 0.0285, cz: -0.001 },
+    { y: SHOULDER_Y + 0.002, rx: 0.0445, rz: 0.0246 }, { y: SHOULDER_Y + 0.010, rx: 0.0292, rz: 0.0216 }, { y: SHOULDER_Y + 0.0165, rx: 0.0188, rz: 0.0186 },
   ];
-  add(loft(pick(torso, [[0, 3, 6], [0, 2, 3, 5, 7], [0, 1, 2, 3, 4, 5, 6, 7]]), bs, D === 1 ? 'top' : 'both'), P.SHIRT);
+  add(loft(pick(torso, [[0, 5, 8, 11], [0, 3, 5, 7, 9, 11], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]]), bs, D === 1 ? 'top' : 'both'), P.SHIRT);
   // pelvis block: the trousers' seat and the tops of both thighs
   if (!far) add(loft([{ y: HIP_Y - 0.052, rx: 0.037, rz: 0.027 }, { y: HIP_Y - 0.01, rx: 0.042, rz: 0.03 }, { y: HIP_Y + 0.03, rx: 0.039, rz: 0.028 }], bs, D === 1 ? 'bottom' : 'both'), P.PANTS);
-  // belt: a dark band at the waist (near and mid)
-  if (!far) add(loft([{ y: 0.293, rx: 0.0375, rz: 0.0262 }, { y: 0.2995, rx: 0.0392, rz: 0.0275 }, { y: 0.306, rx: 0.0372, rz: 0.0262 }].filter((_, i) => near || i !== 0), bs), P.BELT);
-  // collar (the shirt's neckline)
-  if (near) add(loft([{ y: SHOULDER_Y + 0.0, rx: 0.0225, rz: 0.021 }, { y: SHOULDER_Y + 0.017, rx: 0.0185, rz: 0.017 }], bs, 'none'), P.SHIRT);
+  // belt: a dark band standing proud of the waist (near and mid), with a buckle plate at the front (near)
+  if (!far) add(loft([{ y: 0.29, rx: 0.0412, rz: 0.0286 }, { y: 0.2965, rx: 0.0418, rz: 0.029 }, { y: 0.303, rx: 0.0398, rz: 0.0278 }].filter((_, i) => near || i !== 0), bs), P.BELT);
+  if (near) add(box(0.012, 0.009, 0.004, 0, 0.2965, 0.0305), P.BELT);
+  // collar (the shirt's neckline): a turned collar band, flared at the top edge
+  if (near) add(loft([{ y: SHOULDER_Y + 0.0, rx: 0.0232, rz: 0.0222 }, { y: SHOULDER_Y + 0.0105, rx: 0.0205, rz: 0.0196 }, { y: SHOULDER_Y + 0.0185, rx: 0.0222, rz: 0.0212 }], bs, 'none'), P.SHIRT);
 
   // ---- legs ----
+  // thigh: the seat and the full upper thigh, tapering to the knee
   const thigh: Ring[] = [
-    { y: HIP_Y + 0.006, rx: 0.0278, rz: 0.03, cx: HIP_X }, { y: (HIP_Y + KNEE_Y) / 2, rx: 0.0225, rz: 0.0255, cx: HIP_X }, { y: KNEE_Y + 0.004, rx: 0.0162, rz: 0.0182, cx: HIP_X + 0.0005 },
+    { y: HIP_Y + 0.006, rx: 0.0285, rz: 0.0305, cx: HIP_X }, { y: 0.243, rx: 0.0268, rz: 0.0298, cx: HIP_X + 0.0004 }, { y: 0.208, rx: 0.0228, rz: 0.0262, cx: HIP_X + 0.0006 },
+    { y: 0.176, rx: 0.0188, rz: 0.0218, cx: HIP_X + 0.0006 }, { y: KNEE_Y + 0.004, rx: 0.0162, rz: 0.0182, cx: HIP_X + 0.0005 },
   ];
-  both(side => mirror(loft(pick(thigh, [[0, 2], [0, 2], [0, 1, 2]]), bs), side), P.PANTS, L.THIGH);
+  both(side => mirror(loft(pick(thigh, [[0, 4], [0, 4], [0, 1, 2, 3, 4]]), bs), side), P.PANTS, L.THIGH);
+  // shin: the knee, the calf bulge behind, the narrow ankle and a trouser hem that flares a little over the shoe
   const shin: Ring[] = [
-    { y: KNEE_Y + 0.002, rx: 0.0162, rz: 0.0182, cx: 0.0255 }, { y: KNEE_Y - 0.034, rx: 0.0205, rz: 0.0232, cx: 0.0255, cz: -0.005 }, { y: ANKLE_Y + 0.036, rx: 0.0132, rz: 0.0142, cx: 0.0255 },
-    { y: ANKLE_Y + 0.012, rx: 0.0128, rz: 0.0132, cx: 0.0255 }, { y: ANKLE_Y + 0.004, rx: 0.0152, rz: 0.016, cx: 0.0255 },
+    { y: KNEE_Y + 0.002, rx: 0.0162, rz: 0.0182, cx: 0.0255 }, { y: 0.119, rx: 0.0200, rz: 0.0228, cx: 0.0255, cz: -0.0045 }, { y: 0.097, rx: 0.0198, rz: 0.0230, cx: 0.0255, cz: -0.0055 },
+    { y: 0.074, rx: 0.0150, rz: 0.0168, cx: 0.0255, cz: -0.003 }, { y: 0.056, rx: 0.0130, rz: 0.0140, cx: 0.0255 }, { y: 0.047, rx: 0.0156, rz: 0.0160, cx: 0.0255 },
+    { y: ANKLE_Y + 0.004, rx: 0.0160, rz: 0.0164, cx: 0.0255 },
   ];
-  both(side => mirror(loft(pick(shin, [[0, 4], [0, 1, 4], [0, 1, 2, 3, 4]]), bs, D === 1 ? 'bottom' : 'both'), side), P.PANTS, L.SHIN);
+  both(side => mirror(loft(pick(shin, [[0, 6], [0, 2, 6], [0, 1, 2, 3, 4, 5, 6]]), bs, D === 1 ? 'bottom' : 'both'), side), P.PANTS, L.SHIN);
   if (!far) both(side => mirror(ball(0.0188, 0.0188, 0.0205, HIP_X + 0.0005, KNEE_Y, 0.001, near ? 6 : 4, near ? 3 : 2), side), P.PANTS, L.THIGH);
-  // shoes: a rounded low shoe, heel behind the ankle, toe forward (boots are the same shape drawn taller by the shader); lofted along z (the ring `y` is the
-  // forward position, `rz` the height radius and `cz` the height of the center)
+  // shoes: a rounded shoe with heel, ankle opening, instep, ball and a toe box; lofted along z (the ring `y` is the forward position, `rx` the half width,
+  // `rz` the height radius and `cz` the height of the center)
   const shoe: Ring[] = [
-    { y: -0.027, rx: 0.011, rz: 0.012, cx: 0.0255, cz: 0.014 }, { y: -0.016, rx: 0.0125, rz: 0.0185, cx: 0.0255, cz: 0.019 }, { y: 0.004, rx: 0.0138, rz: 0.021, cx: 0.0255, cz: 0.02 },
-    { y: 0.026, rx: 0.0148, rz: 0.0165, cx: 0.0255, cz: 0.0155 }, { y: 0.045, rx: 0.0125, rz: 0.0108, cx: 0.0255, cz: 0.0098 }, { y: 0.055, rx: 0.007, rz: 0.005, cx: 0.0255, cz: 0.005 },
+    { y: -0.026, rx: 0.0105, rz: 0.0105, cx: 0.0255, cz: 0.0125 }, { y: -0.018, rx: 0.0125, rz: 0.018, cx: 0.0255, cz: 0.0185 }, { y: 0.004, rx: 0.014, rz: 0.0215, cx: 0.0255, cz: 0.0205 },
+    { y: 0.024, rx: 0.0152, rz: 0.017, cx: 0.0255, cz: 0.016 }, { y: 0.04, rx: 0.015, rz: 0.0118, cx: 0.0255, cz: 0.0108 }, { y: 0.052, rx: 0.0118, rz: 0.0088, cx: 0.0255, cz: 0.009 },
+    { y: 0.059, rx: 0.006, rz: 0.005, cx: 0.0255, cz: 0.0055 },
   ];
-  if (!far) both(side => mirror(loft(pick(shoe, [[], [0, 2, 4, 5], [0, 1, 2, 3, 4, 5]]), bs, 'both', true), side), P.SHOE, L.SHIN);
+  if (!far) both(side => mirror(loft(pick(shoe, [[], [0, 2, 5], [0, 1, 2, 3, 4, 5, 6]]), bs, 'both', true), side), P.SHOE, L.SHIN);
 
   // boot shaft (collapsed unless boots are worn): a leather tube from the ankle up the shin
   if (!far) both(side => mirror(loft([{ y: ANKLE_Y + 0.002, rx: 0.0158, rz: 0.0165, cx: 0.0255 }, { y: 0.075, rx: 0.0185, rz: 0.0195, cx: 0.0255 }, { y: 0.105, rx: 0.0198, rz: 0.0208, cx: 0.0255, cz: -0.002 }].filter((_, i) => near || i !== 1), bs, near ? 'both' : 'none'), side), P.BOOT, L.SHIN);
 
   // ---- arms ----
-  // upper arm: a rounded deltoid cap (rings narrowing to the top, leaning in to the neck line), then a taper to the elbow
+  // upper arm: a rounded deltoid that melts into the shoulder slope (its top sits below the girdle line, not above it), the full upper arm, then a taper to the elbow
   const upper: Ring[] = [
-    { y: SHOULDER_Y + 0.008, rx: 0.0095, rz: 0.011, cx: SH_X - 0.006 }, { y: SHOULDER_Y + 0.001, rx: 0.0165, rz: 0.0178, cx: SH_X - 0.003 },
-    { y: SHOULDER_Y - 0.014, rx: 0.0205, rz: 0.0218, cx: SH_X }, { y: SHOULDER_Y - 0.05, rx: 0.0168, rz: 0.0182, cx: SH_X }, { y: ELBOW_Y + 0.004, rx: 0.0124, rz: 0.0132, cx: SH_X },
+    { y: SHOULDER_Y - 0.0005, rx: 0.0085, rz: 0.0105, cx: SH_X - 0.011 }, { y: SHOULDER_Y - 0.006, rx: 0.0158, rz: 0.0176, cx: SH_X - 0.0045 },
+    { y: SHOULDER_Y - 0.0175, rx: 0.0202, rz: 0.0218, cx: SH_X }, { y: SHOULDER_Y - 0.036, rx: 0.0196, rz: 0.0210, cx: SH_X }, { y: SHOULDER_Y - 0.056, rx: 0.0162, rz: 0.0176, cx: SH_X },
+    { y: SHOULDER_Y - 0.078, rx: 0.0138, rz: 0.0148, cx: SH_X }, { y: ELBOW_Y + 0.004, rx: 0.0124, rz: 0.0132, cx: SH_X },
   ];
   const cuffY = ELBOW_Y - FOREARM * 0.82, wristY = ELBOW_Y - FOREARM;
   if (far) {
     // one tube per arm: at this distance the elbow cannot be seen to bend
     both(side => mirror(loft([{ y: SHOULDER_Y - 0.012, rx: 0.0175, cx: SH_X }, { y: wristY - HAND_LEN * 0.8, rx: 0.0115, cx: SH_X }], bs), side), P.SHIRT, L.UPPER);
   } else {
-    both(side => mirror(loft(pick(upper, [[], [0, 1, 4], [0, 1, 2, 3, 4]]), bs), side), P.SHIRT, L.UPPER);
+    both(side => mirror(loft(pick(upper, [[], [0, 2, 6], [0, 1, 2, 3, 4, 5, 6]]), bs), side), P.SHIRT, L.UPPER);
     both(side => mirror(ball(0.0132, 0.0132, 0.0132, SH_X, ELBOW_Y, 0, near ? 5 : 4, near ? 3 : 2), side), P.SHIRT, L.UPPER);
-    // forearm: the sleeve to the cuff, bare skin and hand below
-    const fore: Ring[] = [{ y: ELBOW_Y + 0.002, rx: 0.0128, rz: 0.0135, cx: SH_X }, { y: ELBOW_Y - FOREARM * 0.45, rx: 0.0118, rz: 0.0124, cx: SH_X }, { y: cuffY + 0.007, rx: 0.0098, rz: 0.0104, cx: SH_X }, { y: cuffY + 0.005, rx: 0.0122, rz: 0.0126, cx: SH_X }, { y: cuffY, rx: 0.0124, rz: 0.0128, cx: SH_X }];
-    both(side => mirror(loft(pick(fore, [[], [0, 4], [0, 1, 2, 3, 4]]), bs), side), P.SHIRT, L.FORE);
-    both(side => mirror(loft([{ y: cuffY + 0.002, rx: 0.0092, rz: 0.0098, cx: SH_X }, { y: wristY, rx: 0.0082, rz: 0.009, cx: SH_X }], bs, 'none'), side), P.SKIN, L.FORE);
+    // forearm: the sleeve (full just under the elbow, narrowing to the wrist) to a cuff band that stands a little proud; bare skin and the hand below
+    const fore: Ring[] = [
+      { y: ELBOW_Y + 0.002, rx: 0.0128, rz: 0.0135, cx: SH_X }, { y: ELBOW_Y - 0.014, rx: 0.0134, rz: 0.0142, cx: SH_X }, { y: ELBOW_Y - FOREARM * 0.5, rx: 0.0112, rz: 0.0120, cx: SH_X },
+      { y: cuffY + 0.007, rx: 0.0098, rz: 0.0104, cx: SH_X }, { y: cuffY + 0.0055, rx: 0.0124, rz: 0.0128, cx: SH_X }, { y: cuffY, rx: 0.0126, rz: 0.013, cx: SH_X },
+    ];
+    both(side => mirror(loft(pick(fore, [[], [0, 5], [0, 1, 2, 3, 4, 5]]), bs), side), P.SHIRT, L.FORE);
+    both(side => mirror(loft([{ y: cuffY + 0.002, rx: 0.0094, rz: 0.0100, cx: SH_X }, { y: wristY, rx: 0.0082, rz: 0.009, cx: SH_X }], bs, 'none'), side), P.SKIN, L.FORE);
     if (near) {
       // hand: a flat palm, a thumb forward-inward, four curled fingers
-      const hk = (m: THREE.BufferGeometry): THREE.BufferGeometry => grow(m, 1.4, SH_X, wristY + 0.004, 0);
+      const hk = (m: THREE.BufferGeometry): THREE.BufferGeometry => grow(m, 1.2, SH_X, wristY + 0.004, 0);
       both(side => mirror(hk(loft([{ y: wristY + 0.004, rx: 0.0092, rz: 0.0078, cx: SH_X }, { y: wristY - 0.014, rx: 0.0128, rz: 0.0075, cx: SH_X }, { y: wristY - 0.034, rx: 0.0122, rz: 0.0068, cx: SH_X, cz: 0.002 }], 6, 'bottom')), side), P.SKIN, L.FORE);
       both(side => mirror(hk(tubeBetween(new THREE.Vector3(SH_X - 0.009, wristY - 0.01, 0.0045), new THREE.Vector3(SH_X - 0.0105, wristY - 0.04, 0.014), 0.0052, 0.0036, 5, 'both', 1.05)), side), P.SKIN, L.FORE);
       for (let f = 0; f < 4; f++) {
-        const fx = SH_X - 0.0086 + f * 0.0058, len = [0.033, 0.039, 0.036, 0.029][f];
-        both(side => mirror(hk(tubeBetween(new THREE.Vector3(fx, wristY - 0.034, 0.002), new THREE.Vector3(fx - 0.0004, wristY - 0.034 - len, 0.007 + 0.005 * (f === 0 ? 0 : 1)), 0.0038, 0.003, 5, 'both', 1)), side), P.SKIN, L.FORE);
+        const fx = SH_X - 0.0086 + f * 0.0058, len = [0.029, 0.034, 0.031, 0.025][f];
+        both(side => mirror(hk(tubeBetween(new THREE.Vector3(fx, wristY - 0.034, 0.002), new THREE.Vector3(fx - 0.0004, wristY - 0.034 - len, 0.009 + 0.006 * (f === 0 ? 0 : 1)), 0.0036, 0.0028, 5, 'both', 1)), side), P.SKIN, L.FORE);
       }
     } else {
       both(side => mirror(grow(loft([{ y: wristY + 0.003, rx: 0.0098, rz: 0.0078, cx: SH_X }, { y: wristY - HAND_LEN * 0.95, rx: 0.0082, rz: 0.0055, cx: SH_X, cz: 0.003 }], 4, 'both'), 1.35, SH_X, wristY + 0.003, 0), side), P.SKIN, L.FORE);
@@ -236,25 +295,36 @@ export function buildFigure(lod: FigureLod): FigureBuild {
   }
 
   // ---- neck and head ----
-  const skullKeep = D >= 2 ? undefined : D === 1 ? [0, 2, 4, 6, 8] : [0, 3, 6, 8];
-  if (!far) add(loft([{ y: SHOULDER_Y - 0.008, rx: 0.0155, rz: 0.0155, cz: 0.0 }, { y: SHOULDER_Y + 0.02, rx: 0.0128, rz: 0.0132, cz: 0.003 }, { y: HEAD_C - HEAD_RY + 0.012, rx: 0.0125, rz: 0.0128, cz: 0.005 }].filter((_, i) => near || i !== 1), near ? 8 : 5, 'none'), P.SKIN);
-  add(loft(skullRings(1, -1, 1, 0, skullKeep), S.head, 'both'), P.SKIN);
+  // neck: a column that flares into the trapezius at the base and tilts forward under the skull
+  if (!far) add(loft([{ y: SHOULDER_Y - 0.008, rx: 0.0172, rz: 0.0168, cz: 0.0 }, { y: SHOULDER_Y + 0.02, rx: 0.0130, rz: 0.0134, cz: 0.003 }, { y: HEAD_C - HEAD_RY + 0.012, rx: 0.0126, rz: 0.0130, cz: 0.005 }].filter((_, i) => near || i !== 1), near ? 8 : 5, 'none'), P.SKIN);
+  const headTable = near ? SKULL_N : SKULL;
+  const skullKeep = near ? undefined : D === 1 ? [0, 2, 5, 8] : [0, 3, 6, 8];
+  add(loft(skullRings(1, -1, 1, 0, skullKeep, headTable), S.head, 'both'), P.SKIN);
   if (near) {
-    // ears, nose, brow ridge and chin: a slight relief so the face is not an egg
-    for (const side of [1, -1]) add(ball(0.0042, 0.0098, 0.0075, side * (HEAD_RX * 0.99), EYE_Y - 0.006, -0.003, 5, 3), P.SKIN);
+    // ears, nose, brow ridge, cheekbones and chin: relief so the face is not an egg
+    for (const side of [1, -1]) {
+      add(ball(0.0042, 0.0098, 0.0075, side * (HEAD_RX * 0.99), EYE_Y - 0.006, -0.003, 5, 3), P.SKIN);
+    }
     add(ball(0.0042, 0.0072, 0.0068, 0, EYE_Y - 0.0092, HEAD_RZ * 0.96 + 0.0015, 6, 4), P.SKIN);
     add(ball(0.0028, 0.0028, 0.0034, 0, EYE_Y - 0.0148, HEAD_RZ * 0.97 + 0.0055, 5, 3), P.SKIN);
     add(ball(0.0215, 0.0045, 0.008, 0, EYE_Y + 0.011, HEAD_RZ * 0.9 + 0.003, 6, 3), P.SKIN);
+    add(ball(0.0085, 0.0052, 0.0058, 0, EYE_Y - 0.0335, HEAD_RZ * 0.9 + 0.006, 5, 3), P.SKIN);
   }
 
-  // ---- hair ----
+  // ---- hair: stacked shells over the skull, each with its own rim ----
   {
-    const hr = 1.11;
-    const hair = new THREE.SphereGeometry(1, S.head, D >= 2 ? 6 : D === 1 ? 3 : 2, 0, Math.PI * 2, 0, Math.PI * 0.54);
-    hair.scale(HEAD_RX * hr, HEAD_RY * 1.06, HEAD_RZ * hr);
-    hair.rotateX(-0.5);
-    hair.translate(0, HEAD_C + 0.004, -0.003);
-    add(hair, P.HAIR);
+    const rows = D >= 2 ? 5 : 2, hs = S.head;
+    // base cap: the hairline high on the forehead, sideburns to the ear, down to the nape behind
+    const baseRim = (a: number): number => -0.3 + 0.78 * Math.pow(Math.max(0, Math.sin(a)), 2.2) - 0.28 * Math.pow(Math.max(0, -Math.sin(a)), 1.5);
+    add(hairShell(1.085, baseRim, 0.985, hs, rows), P.HAIR);
+    if (!far) {
+      // fringe: a second shell over the front, its rim low on the brow and ragged at the ends (shown for some hair, not for buzz cuts)
+      const fr = (a: number): number => 0.5 - 0.2 * Math.pow(Math.cos((a - Math.PI / 2) * 1.55), 2) + 0.05 * Math.sin(a * 9) + 0.07 * Math.cos(a);
+      add(hairShell(1.125, fr, 0.8, D >= 2 ? 8 : 4, D >= 2 ? 3 : 2, Math.PI / 2 - 1.0, Math.PI / 2 + 1.0, false), P.FRINGE);
+      // thin hair: only a band round the sides and back, the crown bare
+      const hr = (a: number): number => -0.34 + 0.12 * Math.pow(Math.max(0, Math.sin(a)), 3) - 0.2 * Math.pow(Math.max(0, -Math.sin(a)), 1.4);
+      add(hairShell(1.07, hr, -0.02, hs, D >= 2 ? 2 : 1, 0, Math.PI * 2, false), P.HORSE);
+    }
   }
   if (!far) {
     // long hair: a fall over the back and shoulders, wider at the crown, ends a little apart
@@ -265,7 +335,7 @@ export function buildFigure(lod: FigureLod): FigureBuild {
     add(loft(pick(fall, [[], [0, 2, 4], [0, 1, 2, 3, 4]]), bs, 'bottom'), P.LONGHAIR);
     add(ball(0.0145, 0.0125, 0.0135, 0, HEAD_C + 0.032, -0.034, near ? 6 : 4, near ? 3 : 2), P.BUN);
     add(tubeBetween(new THREE.Vector3(0, HEAD_C + 0.014, -0.037), new THREE.Vector3(0, HEAD_C - 0.052, -0.05), 0.0125, 0.0055, near ? 6 : 4, 'bottom', near ? 1.18 : undefined), P.TAIL);
-    add(loft(skullRings(1.07, -1, -0.12, 0.005, near ? undefined : [0, 3]), near ? 9 : 5, 'bottom', false, [Math.PI * 0.0, Math.PI * 1.0]), P.BEARD);
+    add(loft(skullRings(1.07, -1, -0.12, 0.005, near ? undefined : [0, 3], headTable), near ? 9 : 5, 'bottom', false, [Math.PI * 0.0, Math.PI * 1.0]), P.BEARD);
     if (near) add(ball(0.0125, 0.0042, 0.006, 0, EYE_Y - 0.0215, HEAD_RZ * 0.95, 5, 3), P.BEARD);
     // headwear brim / visor
     add(box(0.05, 0.005, 0.034, 0, HEAD_C + 0.026, 0.04), P.BRIM);
@@ -334,7 +404,7 @@ export function buildFigure(lod: FigureLod): FigureBuild {
   const g = mergeGeometries(parts)!;
   parts.forEach(p => p.dispose());
   g.computeBoundingSphere();
-  return { geometry: g, triangles: g.attributes.position.count / 3 };
+  return { geometry: g, triangles: g.attributes.position.count / 3, byPart };
 }
 
 /** The shared immutable base geometry of each LOD (positions, normals, aPL); layers reference these attributes and add their own instance attributes. */
