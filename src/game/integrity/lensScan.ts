@@ -139,8 +139,9 @@ export function lensScan(scene: THREE.Object3D, camera: THREE.Camera, opts: Lens
         mid.copy(a).add(b).add(c).multiplyScalar(1 / 3);
         const d = mid.distanceTo(eye);
         if (d > maxDist) continue;
-        let tx0 = Infinity, ty0 = Infinity, tx1 = -Infinity, ty1 = -Infinity, bh = false;
-        for (const p of [a, b, c]) { if (!proj(e, p, pr)) { bh = true; continue; } tx0 = Math.min(tx0, pr[0]); tx1 = Math.max(tx1, pr[0]); ty0 = Math.min(ty0, pr[1]); ty1 = Math.max(ty1, pr[1]); }
+        let tx0 = Infinity, ty0 = Infinity, tx1 = -Infinity, ty1 = -Infinity, bh = false, nb3 = 0;
+        for (const p of [a, b, c]) { if (!proj(e, p, pr)) { bh = true; nb3++; continue; } tx0 = Math.min(tx0, pr[0]); tx1 = Math.max(tx1, pr[0]); ty0 = Math.min(ty0, pr[1]); ty1 = Math.max(ty1, pr[1]); }
+        if (nb3 === 3) continue;
         if (bh) { tx0 = -1; tx1 = 1; ty0 = -1; ty1 = 1; }
         if (tx1 < rx0 || tx0 > rx1 || ty1 < ry0 || ty0 > ry1) continue;
         const kk = key(mid);
@@ -150,7 +151,7 @@ export function lensScan(scene: THREE.Object3D, camera: THREE.Camera, opts: Lens
         ac.x0 = Math.min(ac.x0, tx0); ac.x1 = Math.max(ac.x1, tx1); ac.y0 = Math.min(ac.y0, ty0); ac.y1 = Math.max(ac.y1, ty1); ac.dist = Math.min(ac.dist, d);
       }
     }
-    // connect neighbouring cells into clusters
+    // connect cells up to two apart into clusters (a thin post's face centers are half a unit apart)
     const seen = new Set<string>();
     for (const [k0, first] of cells) {
       if (seen.has(k0)) continue;
@@ -159,7 +160,7 @@ export function lensScan(scene: THREE.Object3D, camera: THREE.Camera, opts: Lens
       const stack = [k0];
       while (stack.length) {
         const [cx, cy, cz] = stack.pop()!.split(',').map(Number);
-        for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+        for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) for (let dz = -2; dz <= 2; dz++) {
           const nk = `${cx + dx},${cy + dy},${cz + dz}`, nb = cells.get(nk);
           if (!nb || seen.has(nk)) continue;
           seen.add(nk); stack.push(nk);
