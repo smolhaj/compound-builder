@@ -92,6 +92,8 @@ interface U {
   hidden?: boolean; hideHow?: string; ledBy?: string;
   /** Lasting wounds (drawn for the rest of the scene): a limp (a hit leg), a crawl (a leg gone or a bad hit), an arm held to the chest (a hit arm). */
   limp?: boolean; crawl?: boolean; sling?: boolean;
+  /** Heading to settle into once at the target (a digger turns to face the mound). */
+  face?: number;
   /** Frozen with fear until this time (sim `panic`), and the one who stands over a fallen friend (sim `heroic`). */
   frozenUntil?: number;
   /** Behind cover: which way they lean out round it (-1, +1; 0 none), when cover was last chosen, and until when they are flat on the ground under fire. */
@@ -665,6 +667,8 @@ export class BattleRenderer {
         const gp = this._clearOfCover(e.x, e.z);
         const ge = { ...e, x: gp.x, z: gp.z };
         this.props.onEvent(ge);
+        // the two diggers each take their own side of the mound (never both on one side: their spades would cross and the bodies pile up)
+        if (e.stage === 'dig' || e.stage === 'fill') this.props.diggerIds().slice(0, 2).forEach((id, i) => { const w = U_(id), st = this.props.graveStation(i % 2 ? -1 : 1); if (!w || w.dead || !st) return; w.tx = st.x; w.tz = st.z; w.crouch = false; w.face = Math.atan2(ge.x - st.x, ge.z - st.z); });
         // the hurt who crawled to the fallen kneels at the grave's edge instead of lying across the mound while it is filled
         if (e.stage === 'lower' || e.stage === 'fill') for (const w of this._units.values()) if (w.crawl && !w.dead && Math.hypot(w.x - ge.x, w.z - ge.z) < 0.7) { w.crawl = false; w.crouch = true; w.layAt = undefined; }
         // under the earth: the fallen is no longer on the ground once the filling has begun
@@ -864,7 +868,10 @@ export class BattleRenderer {
           u.rot += dr * Math.min(1, dt * 10);
           // climbing to a post: the height follows the remaining distance
           u.y += (u.ty - u.y) * Math.min(1, step / Math.max(d, d <= 0.3 ? 0.02 : 0.3));   // (lands exactly on arrival: up a ladder, the last 30 cm is the climb)
-        } else u.y += (u.ty - u.y) * Math.min(1, dt * 4);
+        } else {
+          u.y += (u.ty - u.y) * Math.min(1, dt * 4);
+          if (u.face !== undefined) { let dr = u.face - u.rot; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); u.rot += dr * Math.min(1, dt * 8); }
+        }
         if (u.speed === FLEE && Math.hypot(u.x - this._center.x, u.z - this._center.z) > 50) { u.gone = true; continue; }
       }
       // the stride follows the ground covered, so the planted foot does not slide; the swing grows with the pace

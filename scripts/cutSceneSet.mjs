@@ -27,6 +27,8 @@ try {
   const page = await browser.newPage({ viewport: { width: Number(opt('--w', 1280)), height: Number(opt('--h', 800)) }, deviceScaleFactor: 1 });
   page.setDefaultTimeout(900000);
   page.on('pageerror', e => console.error('pageerror:', e.message));
+  page.on('crash', () => console.error('PAGE CRASH'));
+  page.on('console', m => { if (m.type() === 'error') console.error('console.error:', m.text().slice(0, 200)); });
   await page.addInitScript(() => {
     const real = window.requestAnimationFrame.bind(window);
     window.__manual = false; window.__q = []; window.__fakeNow = 0;
@@ -63,15 +65,17 @@ try {
       const last = st.battles[st.battles.length - 1];
       const any = (f) => st.battles.some(b => b.events.some(f));
       const res = last.events.find(e => e.kind === 'end')?.result;
-      const ok = find === 'burial' ? !!st.drama && (res === 'repelled' || res === 'fled')
+      const ok = find === 'burial' ? !!st.drama && (res === 'repelled' || res === 'fled') && any(e => e.kind === 'grave' && e.stage === 'dig')
         : find === 'hostage' ? any(e => e.kind === 'hostage')
         : find === 'flag' ? any(e => e.kind === 'flag')
         : true;
       if (ok) { ed = d; seen.push({ d, res, scenes: st.plan.scenes.map(s => s.kind), drama: !!st.drama }); }
     }
     g.gate.pending = mk(ed);
+    let dump = null;
+    { const t = structuredClone(g); t.gate.pending = mk(ed); const st = stageRaid(t, stance); dump = { scenes: st.plan.scenes.map(sc => ({ k: sc.kind, wake: sc.wake, tail: sc.tail, len: sc.len })), grave: st.battles.flatMap((b, i) => b.events.filter(e => e.kind === 'grave' || (e.kind === 'tool' && e.what === 'shovel')).map(e => ({ b: i, t: e.t, k: e.kind, stage: e.stage, u: e.unit }))), total: st.plan.totalReal }; }
     G.getState().load(g);
-    return { day: ed, seen };
+    return { day: ed, seen, dump };
   }, [hour0, wantDay, find, stance, size, temper, kind]);
   console.log(JSON.stringify(info));
   await frames(10);

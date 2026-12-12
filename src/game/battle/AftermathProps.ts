@@ -42,6 +42,15 @@ export class AftermathProps {
   private readonly _h: Hooks;
   constructor(group: THREE.Group, hooks: Hooks) { this._group = group; this._h = hooks; }
 
+  /** Units holding a spade at the grave, in a stable order (two diggers take opposite sides). */
+  diggerIds(): string[] { return this._grave ? [...new Set(this._held.filter(h => h.what === 'shovel').map(h => h.unit))].sort() : []; }
+
+  /** Where a digger stands: `side` 1 or -1 is the mound's long side, 0.2 off its middle (the pit is 0.26 long and 0.14 wide, the blade goes into the edge). */
+  graveStation(side: 1 | -1): { x: number; z: number } | null {
+    const g = this._grave?.g; if (!g) return null;
+    return { x: g.x + Math.sin(g.yaw) * 0.2 * side, z: g.z + Math.cos(g.yaw) * 0.2 * side };
+  }
+
   get live(): { tools: number; grave: boolean; repair: boolean } { return { tools: this._held.length, grave: !!this._grave, repair: !!this._repair }; }
 
   private _mesh(what: ToolKind): THREE.InstancedMesh {
@@ -100,7 +109,7 @@ export class AftermathProps {
         group.position.set(e.x, y, e.z); group.rotation.y = yaw;
         pit.position.y = 0.004; mound.position.y = 0; marker.position.set(-0.17, 0, 0);
         // (the earth thrown up beside the pit while it is dug: what makes a dark patch read as a hole)
-        spoil.position.set(0.02, 0, 0.14); spoil.scale.setScalar(0.01);
+        spoil.position.set(0.2, 0, 0.02); spoil.scale.setScalar(0.01);
         pit.visible = mound.visible = marker.visible = spoil.visible = false;
         group.add(pit, mound, spoil, marker);
         this._group.add(group);
