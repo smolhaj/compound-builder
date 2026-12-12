@@ -119,7 +119,8 @@ const FRAG = /* glsl */`
       float wBl = wearNoise( wP.xz * 6.0 + wP.y * 2.7 ) * 0.65 + wearNoise( wP.xz * 21.0 + wP.y * 9.0 ) * 0.35;
       float wBlot = smoothstep( 0.66 - wRust * 0.22, 0.8 - wRust * 0.22, wBl );
       float wR = clamp( ( wStreak * 0.95 + wBlot ) * smoothstep( 0.02, 0.4, wRust ), 0.0, 1.0 ) * ( 0.35 + 0.65 * wRust );
-      vec3 wRustC = mix( vec3( 0.13, 0.04, 0.012 ), vec3( 0.36, 0.12, 0.03 ), wearNoise( wP.xz * 37.0 + wP.y * 19.0 ) );
+      // (a brown stain a little darker than the paint, not an orange spill: cutscene frames from the yard read saturated rust as paint)
+      vec3 wRustC = mix( vec3( 0.14, 0.075, 0.05 ), vec3( 0.26, 0.15, 0.1 ), wearNoise( wP.xz * 37.0 + wP.y * 19.0 ) );
 #ifdef WEAR_PANELS
       {
         // standing-seam sheets run down the slope, three ribs wide: each is its own batch of paint and its own age (a replaced sheet is brighter)
@@ -136,7 +137,7 @@ const FRAG = /* glsl */`
 #ifdef WEAR_METAL
       wC = mix( wC, vec3( wLum ) * 0.82, smoothstep( 0.0, 0.5, wRust ) * 0.55 );     // the zinc goes dull gray
 #endif
-      wC = mix( wC, wRustC, wR );
+      wC = mix( wC, wRustC, wR * 0.7 );
       roughnessFactor = mix( roughnessFactor, 0.9, max( wR, wRust * 0.4 ) );
       metalnessFactor = mix( metalnessFactor, 0.04, max( wR, wRust * 0.5 ) );
     }

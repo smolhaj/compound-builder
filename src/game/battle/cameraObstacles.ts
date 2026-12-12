@@ -106,6 +106,18 @@ export function yardCordBoxes(camp: { x: number; z: number; rot: number }, cords
   });
 }
 
+/**
+ * The camp yard's string-light poles as thin keep-out boxes (the poles are a hand wide: a camera a step away draws a grey strip down the picture, as it did in the
+ * hostage house-assault shots). Same camp frame as `yardCordBoxes`. Pure (tested).
+ */
+export function yardPoleBoxes(camp: { x: number; z: number; rot: number }, poles: ReadonlyArray<{ x: number; z: number }>, height: number, pad = 0.09): Box[] {
+  const c = Math.cos(camp.rot), s = Math.sin(camp.rot);
+  return poles.map(p => {
+    const x = camp.x + p.x * c + p.z * s, z = camp.z - p.x * s + p.z * c;
+    return { x0: x - pad, x1: x + pad, z0: z - pad, z1: z + pad, h: height + pad, kind: 'tree' as const, id: 'yard_pole' };
+  });
+}
+
 export function obstaclesOf(g: GameState): Box[] {
   const out: Box[] = [];
   for (const st of g.structures) {

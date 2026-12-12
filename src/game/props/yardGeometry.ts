@@ -42,7 +42,8 @@ export const YARD_BOXES: readonly YardBox[] = (() => {
 })();
 
 /** String-light height (u above the camp ground) and the sag of a run between two poles. */
-const LIGHT_H = 0.3, LIGHT_SAG = 0.05, LIGHT_N = 14;
+export const YARD_LIGHT_H = 0.3;
+const LIGHT_H = YARD_LIGHT_H, LIGHT_SAG = 0.05, LIGHT_N = 14;
 /** The points of one sagging string-light run between two poles (camp-local x, y, z), ends included. */
 function lightRun(a: { x: number; z: number }, b: { x: number; z: number }): Array<[number, number, number]> {
   const pts: Array<[number, number, number]> = [];

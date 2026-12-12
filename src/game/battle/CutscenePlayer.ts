@@ -164,6 +164,8 @@ export class CutscenePlayer {
       useBattleStore.getState().playBattle(this._ready(c.battles[seg.scene]));
     }
     battle.hold = !loc.done && seg.kind === 'lead';
+    const envoyNow = !loc.done && !!plan.scenes[seg.scene]?.envoy;
+    if (this._dir.envoy !== envoyNow) { this._dir.envoy = envoyNow; this._dir.shot = null; }
     if (this._dir.leadIn !== battle.hold) { this._dir.leadIn = battle.hold; this._dir.shot = null; }
     // the fight is driven by the renderer's own clock, so the picture and the timeline agree
     if (!loc.done && seg.kind === 'fight') {

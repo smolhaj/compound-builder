@@ -150,6 +150,8 @@ export interface Scene {
   lock?: LockPlan;
   /** How the fight ended (the battle's own result): the tail's words and the poses at the end agree with it (sim/raidEnding.ts). */
   ending?: 'repelled' | 'fled' | 'breached' | 'overrun';
+  /** The scene is the man under the white flag at the gate (sim/parleyChoices.ts): its words and its pictures are about him, not about an assault. Presentation only. */
+  envoy?: boolean;
 }
 
 export interface SiegePlan {
@@ -406,6 +408,16 @@ export function sceneCaption(plan: SiegePlan, scene: Scene, part: 'lead' | 'tail
   // (dark or light by the hour the part is on screen at, not the hour the raid began: a siege that starts at 3 AM ends in daylight)
   const seg = segments(plan).find(sg => sg.scene === scene.index && sg.kind === part);
   const night = isNight(hourAfter(plan, seg ? seg.game0 + seg.gameLen / 2 : 0));
+  if (scene.envoy) {
+    // (the white-flag scene: the words are about the man at the gate, whatever the crew's style says about a fence)
+    return pickOf(r, part === 'lead'
+      ? ['One man leaves the others at the road and comes up the drive alone, a white cloth on a stick over his head.', 'A man walks toward the gate with both hands up and a white cloth tied to a stick.']
+      : part === 'tail'
+        ? ['The man at the gate has his answer. The rest of his crew waits where it stopped.', 'The gate is quiet. Nobody on the road moves yet.']
+        : night
+          ? ['The envoy stops at the gate, the white cloth raised in the lamplight, and waits for an answer.', 'A man at the gate with a white flag asks to talk. His crew stays back on one knee.']
+          : ['The envoy stops at the gate, the white cloth still raised, and waits for an answer.', 'A man at the gate with a white flag asks to talk. His crew stays back on one knee.']);
+  }
   if (plan.crew !== 'break_in' && scene.style) {
     const sl = styleCaption(scene.style, scene.tactic ?? 'rushing', part, night, seed * 53 + scene.index, scene.index, seed * 53);
     if (sl) return sl;

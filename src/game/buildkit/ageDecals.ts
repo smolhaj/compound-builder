@@ -95,7 +95,7 @@ export function addRoofDecals(parts: Parts, s: GabledSpec, f: { yE: number; pitc
     // blotches: rust-dark and moss (more on the shaded side, -x), pale chalk streaks
     for (let k = 0; k < 5; k++) {
       const along = 0.05 + r() * (f.slopeLen - 0.1), zc = f.z0 + r() * len, w = 0.08 + r() * 0.16, d = 0.06 + r() * 0.12;
-      const col: [number, number, number, number] = r() < (side < 0 ? 0.5 : 0.15) ? [0.2, 0.34, 0.1, 0.85] : r() < 0.5 ? [0.3, 0.12, 0.06, 0.8] : [0.62, 0.58, 0.55, 0.5];
+      const col: [number, number, number, number] = r() < (side < 0 ? 0.5 : 0.15) ? [0.2, 0.34, 0.1, 0.85] : r() < 0.5 ? [0.27, 0.19, 0.15, 0.38] : [0.62, 0.58, 0.55, 0.5]; // (rust is a muted brown stain, not paint: low alpha and little saturation, so a blotch from the yard camera never reads orange)
       place(new THREE.CircleGeometry(0.5, 5).scale(w, d, 1).rotateX(-Math.PI / 2), side, along, zc, col, true);
     }
     // a couple of replaced sheets: a full strip of lighter metal, from eave to ridge

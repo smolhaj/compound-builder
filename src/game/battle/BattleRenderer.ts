@@ -133,7 +133,7 @@ export class BattleRenderer {
   /** Playback clock (s). */
   time = 0;
   /** Latest 'say' lines. */
-  lines: Array<{ who?: string; text: string }> = [];
+  lines: Array<{ who?: string; text: string; t?: number }> = [];
   /** Called once the battle (and its hold) is over. */
   onEnd: (() => void) | null = null;
   /** The crew at a tunnel door: working at it (open false) or through it (open true), where (x, z) and how. */
@@ -298,7 +298,7 @@ export class BattleRenderer {
   /** Back to where the battle put the unit at time 0 (the lock beat is over; the fight's own moves start from there). */
   restoreUnit(id: string): void { const u = this._units.get(id); if (u) { u.x = u.tx = u.def.x; u.z = u.tz = u.def.z; u.speed = RUN; } }
   /** A line spoken outside the timeline (the lock beat's): shown with the others, newest last. */
-  speak(who: string | undefined, text: string): void { this.lines = [...this.lines, { who, text }].slice(-4); }
+  speak(who: string | undefined, text: string): void { this.lines = [...this.lines, { who, text, t: this.time }].slice(-4); }
   /** Whether the sky is dark for this fight (the player sets it from the clock before `play`): decides the clothes and the rim. Unset: the battle's own night flag. */
   lightNight: boolean | null = null;
 
@@ -666,7 +666,7 @@ export class BattleRenderer {
         const ge = { ...e, x: gp.x, z: gp.z };
         this.props.onEvent(ge);
         // under the earth: the fallen is no longer on the ground once the filling has begun
-        if (e.stage === 'fill' && e.unit) { const v = U_(e.unit); if (v) v.hideAt = this.time + 1.2; }
+        if (e.stage === 'fill' && e.unit) { const v = U_(e.unit); if (v) v.hideAt = this.time; }
         // laid in: the body is slid from where it was set down into the pit
         if (e.stage === 'lower' && e.unit) { const v = U_(e.unit); if (v) v.sink = { x: ge.x, z: ge.z, x0: v.x, z0: v.z, t0: this.time, secs: Math.max(0.6, e.secs) }; }
         break;
@@ -722,7 +722,7 @@ export class BattleRenderer {
         }
         break;
       }
-      case 'say': this.lines = [...this.lines, { who: e.who, text: e.text }].slice(-4); break;
+      case 'say': this.lines = [...this.lines, { who: e.who, text: e.text, t: this.time }].slice(-4); break;
       case 'end': this._endAt = this.time; this._alarmOn = false; break;
     }
   }
