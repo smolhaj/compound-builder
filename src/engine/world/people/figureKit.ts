@@ -543,12 +543,16 @@ ${GEAR_DECODE}
         }
         // soles: a dark band under every shoe and boot
         if ((abs(vAgPart.x - 4.0) < 0.5 || abs(vAgPart.x - 25.0) < 0.5) && vAgY < 0.0075) diffuseColor.rgb = vec3(0.045, 0.04, 0.038);
+        // darker skin tones keep their features: a small lift on the darkest albedo
+        if (abs(vAgPart.x) < 0.5) { float lm = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); diffuseColor.rgb += (1.0 - smoothstep(0.02, 0.2, lm)) * vec3(0.06, 0.043, 0.032); }
         // hair: fine strands (light and dark streaks that follow the fall of the hair)
         {
           float hairP = step(abs(vAgPart.x - 1.0), 0.5) + step(abs(vAgPart.x - 6.0), 0.5) + step(abs(vAgPart.x - 17.0), 0.5) + step(abs(vAgPart.x - 18.0), 0.5) + step(abs(vAgPart.x - 24.0), 0.5);
           float hf = smoothstep(3.0, 0.8, length(vViewPosition));
           float strand = sin(atan(vAgFace.x, vAgFace.y + 0.004) * 58.0 + vAgY * 210.0) * 0.5 + 0.5;
-          diffuseColor.rgb *= 1.0 + hairP * hf * (strand - 0.5) * 0.12;
+          float beardP = step(abs(vAgPart.x - 18.0), 0.5);
+          diffuseColor.rgb *= 1.0 + hairP * hf * (strand - 0.5) * mix(0.12, 0.0, beardP);
+          diffuseColor.rgb *= 1.0 + beardP * hf * (0.09 * sin(vAgFace.x * 40.0 + vAgY * 30.0) + 0.07 * sin(vAgFace.y * 36.0 - vAgY * 25.0 + vAgHash * 20.0));
           // roots and crown: the hair darkens where it meets the scalp and lightens on top
           diffuseColor.rgb *= 1.0 + hairP * hf * (smoothstep(${f(HEAD_C)}, ${f(HEAD_C + HEAD_RY)}, vAgY) * 0.1 - 0.03);
         }
@@ -600,7 +604,7 @@ ${GEAR_DECODE}
                           + exp(-pow((y - ${f(KNEE_Y)}) / 0.016, 2.0)) * pantsP * step(0.5, limb)
                           + exp(-pow((y - 0.315) / 0.014, 2.0)) * shirtP * step(limb, 0.5)) * sin(y * 330.0 + ang * 3.0 + vAgHash * 9.0) * 0.0008;
             float weave = (fract(sin(dot(floor(vec3(vAgFace.x, y, vAgFace.y) * 1400.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453) - 0.5) * 0.00008;
-            float hairR = (step(abs(part - 1.0), 0.5) + step(abs(part - 6.0), 0.5) + step(abs(part - 17.0), 0.5) + step(abs(part - 18.0), 0.5) + step(abs(part - 24.0), 0.5)) * sin(ang * 34.0 + y * 150.0) * 0.0009;
+            float hairR = (step(abs(part - 1.0), 0.5) + step(abs(part - 6.0), 0.5) + step(abs(part - 17.0), 0.5) + step(abs(part - 24.0), 0.5)) * sin(ang * 34.0 + y * 150.0) * 0.0009;
             float h = (((drape + weave) * (shirtP + pantsP)) + crease + hairR) * 0.5 * bn;
             vec3 agDpx = dFdx(-vViewPosition), agDpy = dFdy(-vViewPosition);
             vec3 agR1 = cross(agDpy, normal), agR2 = cross(normal, agDpx);
@@ -610,7 +614,7 @@ ${GEAR_DECODE}
           }
         }`);
   };
-  mat.customProgramCacheKey = () => 'agent-figure-v12';
+  mat.customProgramCacheKey = () => 'agent-figure-v13';
 }
 
 export function makeFigureMaterial(): THREE.MeshStandardMaterial {
