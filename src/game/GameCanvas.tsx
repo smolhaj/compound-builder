@@ -40,6 +40,7 @@ import { DomeInteriorLook } from './fx/DomeInteriorLook';
 import { breachOf } from '../sim/dome/interiorClimate';
 import { clearDomeMask, writeDomeDaylight } from '../engine/world/season/domeMask';
 import { writeRuinUniforms } from '../engine/world/season/seasonShader';
+import { setFigureCamera } from '../engine/world/people/figureKit';
 import type { ClimateOverlay } from '../engine/world/season/seasonState';
 import { OasisState } from './atmosphere/OasisState';
 import { NO_THREAT, threatLook, type ThreatLook } from './atmosphere/threatLook';
@@ -577,6 +578,7 @@ export function GameCanvas() {
     ws.renderer.info.autoReset = false;
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
+      setFigureCamera(ws.camera.position.x, ws.camera.position.y, ws.camera.position.z);      // (each figure layer picks its people's level of detail from this)
       // frame-rate cap (60 by default): a 120 Hz display would otherwise do the whole frame twice as often
       // laptop-safe throttles: a visible but unfocused window draws at BLURRED_FPS; a paused clock (no camera input) at most PAUSED_FPS
       const wsNow = useWorldStore.getState(), gsNow = useGameStore.getState();

@@ -4,7 +4,7 @@ import { FigureLayer, FIG_POSE, FIG_SCALE } from './figureKit';
 
 /** Where a point of the figure (figure units) ends up in the world for instance i. */
 function place(layer: FigureLayer, i: number, p: THREE.Vector3): THREE.Vector3 {
-  const m = new THREE.Matrix4().fromArray(layer.mesh.instanceMatrix.array as Float32Array, i * 16);
+  const m = new THREE.Matrix4().fromArray(layer.stagedMatrix(i), 0);
   return p.clone().applyMatrix4(m);
 }
 
@@ -33,8 +33,8 @@ describe('figure poses: lying down', () => {
 
   it('a figure with no pitch is unchanged', () => {
     layer.setPose(3, { x: 1, y: 2, z: 3, rot: 0.7, scale: 0.8, pose: FIG_POSE.STAND, phase: 0, amp: 0 });
-    const a = Array.from((layer.mesh.instanceMatrix.array as Float32Array).slice(48, 64));
+    const a = Array.from(layer.stagedMatrix(3));
     layer.setPose(3, { x: 1, y: 2, z: 3, rot: 0.7, scale: 0.8, pose: FIG_POSE.STAND, phase: 0, amp: 0, pitch: 0 });
-    expect(Array.from((layer.mesh.instanceMatrix.array as Float32Array).slice(48, 64))).toEqual(a);
+    expect(Array.from(layer.stagedMatrix(3))).toEqual(a);
   });
 });

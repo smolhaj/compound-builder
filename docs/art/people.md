@@ -1,0 +1,83 @@
+# People art: the figure kit overhaul
+
+Owner request (2026-12-11): people look like blocks and spheres; make them look human at every distance the camera can reach (aerial diorama down to walk-mode eye level and the raid close-ups), without raising any perf budget.
+
+Constraints: procedural art only; real scale (adult about 0.275 world units, 5.5 ft; children and elders scale by build); no sound; no gameplay, balance or save change (a person's look comes from the id, age, sex and the existing traits through `roleWear.looksFor`, nothing new in state); US spelling and units.
+
+## 1. Audit of the code before this change
+
+| Piece | What it was |
+|---|---|
+| `engine/world/people/figureKit.ts` | One merged geometry of boxes, 6x4 spheres and tapered boxes (about 600 triangles with every optional part), drawn by one `InstancedMesh` per layer. A vertex shader pivots whole limbs about hip and shoulder from per-instance attributes (`aAnim` phase, amplitude, tool, pose; `aGear` hair, headwear, flags, build, head look, slope; `aShirt aPants aSkin aHair aPack aWear` colors). No elbows or knees, hands were boxes, the head a sphere, one painted face (dots) in the fragment shader. |
+| Consumers | `game/people/FamilyRenderer.ts` (the household), `BunkerFolk.ts`, `DomeStaff.ts` (scenery), `game/battle/BattleRenderer.ts` (raid cutscene units: it also overwrites instance matrices for prone, ladder, lean, crouch and lying poses), `HomesteadWorld.scaleFigure` (the QA "person for scale": a blue capsule plus a sphere, two shadow casters, also placed permanently at the creek). All go through `FigureLayer.setWear / setPose / commit`. |
+| Looks | `roleWear.ts` (`looksFor`, `wearForRole`, `dressForTask`): skin, hair color and style, beard, build from the seed, age and sex. Already the right source for "no new state". |
+| Perf | `game/perfCensus.ts` counts every triangle of an instanced mesh times its instance count, including collapsed optional parts, so a heavier model costs the budget for every instance. Figures never cast shadows. |
+
+## 2. Body and face parametrization
+
+All measurements live in `figureDims.ts` (figure units, authored at 2x, drawn at `FIG_SCALE` 0.5):
+
+- Height 0.549 (adult), head 0.077 tall (about 7 heads), shoulder pivots at x = +-0.066, hip joint 0.268, knee 0.150, ankle 0.034, elbow 0.094 below the shoulder, forearm 0.080, hand 0.056.
+- Every limb is a smooth lofted tube (`figureGeometry.loft`: elliptical rings with their own radii, so a thigh tapers, a calf bulges, a forearm narrows to the wrist). Shoulders, knees and elbows get round joint caps so a bent limb has no gap.
+- Head (about 7 heads tall, a little head-large so faces read at yard distance): a nine ring skull profile (jaw, cheek, brow, crown) with a modelled nose, ears, brow ridge and chin at the near LOD. Eye sockets, eyes (white, iris in five colors from the person's hash, pupil, lid), brows from the hair color, nostrils, lips and cheek warmth are painted in the fragment shader from the head's own coordinates, so they turn with the head.
+- Hands: a flat palm, a thumb and four curled fingers at near, a mitten with a thumb at mid.
+- Feet: a rounded low shoe with heel and toe; boots are the same shoe drawn taller by the shader.
+- Hair (collapsed unless used): a skull shell with a hairline, a long fall, a bun, a tapered ponytail, a jaw beard with a mustache, plus the seven styles from `HAIR` and the five headwear kinds. Hair gets strand shading and a crown highlight.
+- Clothing layers as separate parts: shirt torso with collar, sleeves ending at a cuff, trousers with hem and knee crease, belt, apron with a rounded plate, chest rig, radio, scarf, rucksack and day pack (rounded boxes), gloves tinted on the hands, mortarboard, umbrella, tools. Coat length and shorts stay a color cut in the shader.
+- Build by `BUILD`: broad, slender (narrow shoulders, wider hips), elder (stooped, narrower), child (larger head, shorter legs; the caller still scales the whole figure).
+- Small asymmetry: per-person idle phase, gesture kind, eye color, strand phase, fold phase (all from the instance hash).
+
+## 3. LOD ladder and triangle budget
+
+`FigureLayer` now owns three instanced meshes (near, mid, far) that share the layer's staged instance data; `commit` sorts the instances by distance from the camera (`setFigureCamera`, set once a frame in `GameCanvas`) into them. A mesh with no instances draws nothing (no draw call, no triangles in the census). At most `NEAR_CAP` (10) figures per layer draw at the near LOD, the nearest ones win.
+
+| LOD | Used within (Medium, units) | Model | Budget (triangles, whole geometry with every optional part) |
+|---|---|---|---|
+| near | 5 (Low 3.5, High 7) | 8-sided tubes, modelled face, fingers, full hair and gear | 3600 (measured about 2600) |
+| mid | 20 (Low 14, High 28) | 6-sided tubes, mitten hands, simple hair, gear without tools' fine detail | 1000 (measured about 950) |
+| far | beyond | 4-sided tubes, no hands or face parts, hair cap, umbrella canopy | 260 (measured about 200) |
+
+The old model was about 600 triangles for every instance at every distance. Aerial and yard crowds now cost the far and mid models, which are at or under that; only the few figures near the lens cost more. `FIGURE_TRI_BUDGET` in `figureDims.ts` holds the ceilings and `figureGeometry.test.ts` fails when a LOD goes over.
+
+The shared vertex data (position, normal, part and limb code) is built once per LOD and shared by every layer; each layer adds only its instanced attributes, so the heap grows by the base geometries (a few hundred KB at most) and by nothing per figure.
+
+## 4. Animation
+
+Chosen approach: keep the GPU rig in the vertex shader (per-limb transforms from per-instance attributes). It instances in one draw call per LOD, needs no skeleton textures, costs no CPU per figure, and every existing pose and tool keeps working. Skinned or baked vertex animation would need per-instance bone data or textures and break the instancing of the raid cutscene's matrix overrides.
+
+What changed in the rig:
+
+- Hierarchical joints: legs are thigh (limb 1, hinge at the hip) and shin plus foot (limb 4, hinge at the knee, foot rolls at the ankle); arms are upper arm (limb 2, shoulder) and forearm plus hand (limb 3, elbow). Tools ride the forearm, so they follow the elbow.
+- Gait: arm swing counter to the leg, knee flexion through the swing phase, foot roll (heel strike, toe off), pelvis drop to keep the planted foot down, hip sway over the planted foot, shoulders counter-twisting against the hips.
+- Elbow flexion follows how far the arm is raised (a hanging arm is slightly bent, a raised one bends more); poses that need a specific fold (sitting, kneeling, crouching, cross-legged, carrying, aiming) set it outright.
+- Idle: weight shift, head turns, hand gestures (wave, hand to head, folded arms, hands behind the back), breathing; unchanged and now also driven by the new joints.
+- Bending to pick up is the existing KNEEL / CARRY pose pair plus the lean; a dedicated pose id is not added because no consumer sends one (listed in the backlog).
+
+## 5. Materials and relief
+
+One `MeshStandardMaterial` per layer, patched in `onBeforeCompile`, roughness 0.82, no textures. Detail comes from the fragment shader using the figure's own coordinates:
+
+- cloth relief: soft drape folds on shirt and trousers, creases at the elbow, knee and waist, a fine weave, hair strands, all as a screen-derivative bump (no UVs, nothing stored), only within about 2.4 units of the camera;
+- seams and cuffs, contact darkening toward the ground (a cheap stand-in for ambient occlusion), a belt, glove tint;
+- skin tone variety comes from `roleWear` (ten tones); skin and hair color vary a little per person.
+
+The procedural normal-map generator used for buildings (`engine/world/materials`) needs UVs; the figure has none, so the same idea is done analytically here.
+
+## 6. Test plan
+
+- `figureGeometry.test.ts`: triangle ceilings per LOD and ordering, unit normals, outward-facing faces on every closed part, left/right symmetry, adult height and heads-tall, hand reach, LOD sorting and near cap in `FigureLayer`, `lodForDistance` by tier.
+- `figureKit.test.ts` (existing, updated for staged matrices): pitch and turn of a lying figure.
+- Other suites that use the layers (`roleWear`, `scale`, `DomeStaff`, `BunkerFolk`, battle leak tests) keep passing.
+- Perf: `node scripts/perfBudget.mjs --scenes mountain --tiers medium,high --print` before and after (section 7), `game/perfCensus` tests.
+- Geometry clip audit: `npx vitest run src/game/buildkit/clipAudit.test.ts src/game/audit/placement.test.ts` and `node scripts/clipAudit.mjs` (people are not in the audit's piece set, so this checks that nothing else moved).
+- Frames: `scripts/figureLab.mjs` (lineup of 12 roles, back and three-quarter views, walk, run, work, sitting, portraits, a crowd at three distances, the camp from the air and at eye level next to the scale figure, night, raid poses), before and after.
+
+## 7. Results
+
+Mountain showcase census (scripts/perfBudget.mjs --print), before / after: Medium 375 / 374 draw calls, 743,745 / 744,789 triangles, shadow triangles 238,658 / 238,374, casters 306 / 304, heap 93.58 / 94.18 MB; High 375 / 374, 1,040,837 / 1,041,801, 293,514 / 293,230, 308 / 306, 109.02 / 109.62 MB. No budget changed. Frame notes are in the PR description (frames are not committed).
+
+## 8. Decisions and open items
+
+- Art direction: calm stylized realism (smooth low-poly volumes, painterly flat colors with light relief), not photoreal faces. Safest default; no owner fork.
+- The near cap and ranges are constants in `figureDims.ts`; a quality tier can change the ranges.
+- Open: a dedicated bend-to-pick-up pose, long hair that moves in wind, and portraits for the UI (no consumer exists) are listed in `docs/BACKLOG.md`.
