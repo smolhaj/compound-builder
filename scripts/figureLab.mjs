@@ -100,6 +100,7 @@ try {
     await row('j-shoulder-a', { ids: [6, 7, 2], dist: 0.8, rot: 0, view: 0, h: 0.28, eye: 0.3, fov: 38, spacing: 0.3, pose: act('[[P.HANG,0],[P.CHOP,T.AXE],[P.REACH,T.HAMMER]]') });
     await row('j-shoulder-b', { ids: [6, 7, 2], dist: 0.8, rot: Math.PI / 2, view: 0, h: 0.28, eye: 0.3, fov: 38, spacing: 0.3, pose: act('[[P.HANG,0],[P.CHOP,T.AXE],[P.REACH,T.HAMMER]]') });
     await row('j-seat', { ids: [3, 4], dist: 0.7, rot: Math.PI / 2 + 0.5, view: 0, h: 0.1, eye: 0.14, fov: 34, spacing: 0.3, pose: '(k,K)=>({pose:[K.FIG_POSE.BENCH,K.FIG_POSE.CROSS][k]})' });
+    await row('j-hip', { ids: [2], dist: 0.5, rot: Math.PI / 2, view: 0, h: 0.15, eye: 0.15, fov: 28, pose: '(k,K)=>({phase:1.9,amp:0.55})' });
     await row('j-hands-mid', { ids: [3, 2, 4, 6, 7], dist: 4, rot: 0.5, view: 0, h: 0.13, eye: 0.16, fov: 12, spacing: 0.22 });
   }
   if (sets.has('lineup')) {
