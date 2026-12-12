@@ -185,11 +185,15 @@ export interface SiegeInput {
   armed?: boolean;
 }
 
+/** The longest the walk-up of an envoy under a white flag plays (real seconds). */
+export const ENVOY_LEAD_MAX = 9;
+
 /** How long a scene's lead-in, fight and tail take in the playback (real seconds). */
 export function playbackLengths(sc: Scene): { lead: number; fight: number; tail: number } {
   const k = sc.pace ?? 1;
   return {
-    lead: (sc.lead > 0 ? Math.min(9 * k, Math.max(3, sc.lead / 22 * k)) : 0) + beatReal(sc.lock),
+    // (the envoy scene: the lead-in is one man walking up the road, so it is held to a few seconds however slow the raid's pace; it ran 25 to 33 s on a gang)
+    lead: (sc.lead > 0 ? Math.min(sc.envoy ? ENVOY_LEAD_MAX : 9 * k, Math.max(3, sc.lead / 22 * k)) : 0) + beatReal(sc.lock),
     fight: sc.fight,
     tail: Math.max(sc.tail > 0 ? Math.min(6 * k, Math.max(2, sc.tail / 18 * k)) : 0, sc.wake ? sc.wake + 3 : 0),
   };
