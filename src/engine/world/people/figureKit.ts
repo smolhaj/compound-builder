@@ -232,7 +232,7 @@ ${GEAR_DECODE}
         float agArmP = agIsArm * step(0.0, aLimb);
         float agIsFore = step(2.5, agAbsL) * (1.0 - step(3.5, agAbsL));
         float agIsShin = step(3.5, agAbsL);
-        float agSwing = sin(aAnim.x) * aAnim.y;
+        float agSwing = sin(aAnim.x) * aAnim.y * (0.88 + 0.24 * fract(aWear.w * 3.3));
         float agAng = agIsLeg * agSide * agSwing - agIsArm * agSide * agSwing * 0.85;
         // Joggers (large swing): forearms bent forward
         agAng -= agIsArm * smoothstep(0.6, 0.85, aAnim.y) * 0.55;
@@ -244,6 +244,8 @@ ${GEAR_DECODE}
         float agGest = pow(max(0.0, sin(agT * 0.55 + aWear.w * 3.1)), 8.0);
         // (what the idle hand does, by person: a wave of the hand, a hand to the head, arms folded, hands behind the back)
         float agGk = floor(fract(aWear.w * 13.7) * 4.0);
+        // idle: the arms sway a little, never quite still
+        agAng += agStill * agIsArm * 0.05 * sin(agT * 0.9 + agSide * 1.7 + aWear.w * 5.0);
         agAng -= agStill * agGest * (1.0 - agReach) * (agGk < 0.5 ? agArmP * 0.75 : agGk < 1.5 ? agArmP * 2.3 : agGk < 2.5 ? agIsArm * 0.95 : -agIsArm * 0.3);
         // Bench / chair: legs forward and down so the feet reach the ground
         // in front of a 45 cm seat (no knee joint: a straight leg at ~48°), forearms on the lap
@@ -334,13 +336,15 @@ ${GEAR_DECODE}
         float agAimYaw = atan(agDv.x, agDv.z) * agAim * agIsArm;
         agAng = mix(agAng, mix(agAng, agAimAng + 0.012 * sin(agT * 1.9), agIsArm), agAim);
         agElbow = mix(agElbow, agRf, agAim);
+        // idle: the weight rests on one leg, then the other
+        agKnee += agStill * agIsLeg * 0.08 * max(0.0, sin(agT * 0.3 + agSide * 2.0 + aWear.w * 4.0));
         float agPivot = agIsArm > 0.5 ? ${f(SHOULDER_Y)} : ${f(HIP_Y)};
         // Head turns while standing / sitting (head = skin / hair above the neck)
         float agBoardPart = step(abs(aPart - ${P_BOARD.toFixed(1)}), 0.5);
         float agHeadX = step(15.5, aPart) * step(aPart, 18.5) + step(23.5, aPart) * step(aPart, 24.5);
         float agHead = smoothstep(${f(SHOULDER_Y + 0.012)}, ${f(SHOULDER_Y + 0.034)}, position.y) * max(1.0 - step(6.5, aPart), max(agBoardPart, agHeadX)) * step(abs(aLimb), 0.5);
         float agLook = step(0.001, abs(aGear.z));
-        float agYawA = agHead * ((agStill + agSit) * (1.0 - agLook) * (sin(agT * 0.37) * 0.55 + sin(agT * 0.91 + 1.3) * 0.2) + aGear.z);
+        float agYawA = agHead * ((agStill + agSit) * (1.0 - agLook) * (sin(agT * 0.37) * 0.55 + sin(agT * 0.91 + 1.3) * 0.2) + aGear.z + step(0.01, aAnim.y) * sin(aAnim.x * 0.5 + aWear.w * 3.0) * 0.07);
         // (leaning: runners pitch forward, the old stoop, the dig, the crouch under cover; weighted up the body from the hips)
         float agRunK = smoothstep(0.58, 0.9, aAnim.y) * (1.0 - agSit - agBike - agScoot);
         float agLeanA = (1.0 - agSit - agBike - agScoot - agSleep - agFall) * 0.035 + agRunK * 0.2 + agElder * 0.17 + agAim * 0.08 + agCover * 0.6 + agDig * (0.28 + 0.12 * sin(agT * 2.4 + 1.0)) - agCarryP * 0.2 + agHoe * 0.22 + agKneel * 0.1 + agFall * aAnim.x * -0.3;
@@ -373,11 +377,25 @@ ${GEAR_DECODE}
           hp = hc + (hp - hc) * (1.0 + 0.045 * sin(agHa * 7.0 + hp.y * 60.0 + agHv * 6.0) + 0.04 * smoothstep(0.0, 0.04, hp.y - hc.y));
           float agRim = (1.0 - smoothstep(0.0, 0.012, hp.y - (hc.y + 0.012))) * smoothstep(0.004, 0.02, hp.z);
           hp.y += agRim * step(0.4, agHv) * (0.012 + 0.012 * smoothstep(0.0, 0.02, abs(hp.x)));
+          // some elders are thin on top: the crown of the hair shell sinks into the skull
+          if (agElder > 0.5 && agHairS < 0.5 && agHv > 0.55 && hp.y > hc.y + 0.01) hp = hc + (hp - hc) * 0.86;
           transformed = mix(transformed, hp, hairOn);
           // a boonie's brim is wide and low; a ponytail hangs where the bun sits; a plate carrier is deeper; boots are tall
           if (abs(aPart - ${P_BRIM.toFixed(1)}) < 0.5 && abs(agHeadW - 2.0) < 0.5) { transformed.x *= 2.0; transformed.z = (transformed.z - 0.04) * 3.2; transformed.y -= 0.012; }
           if (abs(aPart - ${P_VEST.toFixed(1)}) < 0.5 && agGPlate > 0.5) { transformed.z *= 1.28; transformed.x *= 1.04; }
-                    // a child's head is big for the body, an elder's shoulders narrower
+                    // a shirt's tail flares and waves a little (coats keep the straight legs: a flared thigh showed gaps)
+          if (abs(aPart - 2.0) < 0.5 && abs(aLimb) < 0.5 && position.y < 0.285 && aWear.x < 0.5) {
+            // (no widening: a shirt wider than the trousers' seat showed its bottom between the legs)
+            float tw = smoothstep(0.285, 0.265, position.y) * (1.0 - smoothstep(0.262, 0.252, position.y));
+            transformed.y += 0.004 * sin(atan(position.x, position.z) * 3.0 + vAgHash * 6.0) * tw;
+          }
+          // the beard tucks in under the jaw so its lower edge is soft
+          if (abs(aPart - ${P_BEARD.toFixed(1)}) < 0.5) { float bk = smoothstep(${f(HEAD_C - HEAD_RY + 0.02)}, ${f(HEAD_C - HEAD_RY)}, position.y); transformed.x *= 1.0 - 0.3 * bk; transformed.z = (transformed.z - 0.01) * (1.0 - 0.25 * bk) + 0.01; transformed.y += 0.004 * bk; }
+          // a bun, a ponytail and long hair stand out from the head
+          if (abs(aPart - ${P_BUN.toFixed(1)}) < 0.5) { vec3 bc = vec3(0.0, ${f(HEAD_C + 0.032)}, -0.034); transformed = bc + (transformed - bc) * 1.3; }
+          if (abs(aPart - ${P_TAIL.toFixed(1)}) < 0.5) { transformed.y = ${f(HEAD_C + 0.014)} + (transformed.y - ${f(HEAD_C + 0.014)}) * 1.25; transformed.x *= 1.25; }
+          if (abs(aPart - ${P_LONGHAIR.toFixed(1)}) < 0.5) transformed.x *= 1.1;
+          // a child's head is big for the body, an elder's shoulders narrower
           float inHead = step(${f(SHOULDER_Y + 0.02)}, position.y) * step(abs(aLimb), 0.5) * (step(aPart, 1.5) + step(abs(aPart - 9.0), 0.5) + step(15.5, aPart) * step(aPart, 18.5) + step(23.5, aPart) * step(aPart, 24.5));
           transformed = mix(transformed, vec3(0.0, ${f(SHOULDER_Y + 0.03)}, 0.0) + (transformed - vec3(0.0, ${f(SHOULDER_Y + 0.03)}, 0.0)) * 1.3, agChild * inHead);
         }
@@ -394,8 +412,21 @@ ${GEAR_DECODE}
         transformed = agRot(transformed - vec3(0.0, ${f(HIP_Y)}, 0.0), agLeanA * agLeanW) + vec3(0.0, ${f(HIP_Y)}, 0.0);
         // build: broad / slender below the head
         float agBodyW = 1.0 + agBroad * 0.14 - agElder * 0.05 + agSlender * (0.06 - 0.17 * smoothstep(0.3, 0.4, position.y));
-        transformed.x *= mix(agBodyW, 1.0, step(${f(SHOULDER_Y + 0.02)}, position.y) * step(abs(aLimb), 0.5));
-        transformed.z *= 1.0 + agBroad * 0.08;
+        float agVar = fract(aWear.w * 5.31 + dot(aShirt, vec3(3.1, 1.7, 2.3))) - 0.5;
+        float agTor = (1.0 - step(0.5, abs(aLimb))) * (1.0 - step(${f(SHOULDER_Y + 0.02)}, position.y));
+        float agShW = smoothstep(0.37, 0.43, position.y) * agTor;
+        float agWaistG = exp(-pow((position.y - 0.325) / 0.045, 2.0)) * agTor;
+        float agHipG = exp(-pow((position.y - 0.265) / 0.04, 2.0)) * agTor;
+        // the trunk's silhouette by build: shoulders, belly and hips differ, and so does each person a little (slim, broad, stocky, elder, child)
+        float agTx = 1.0 + agShW * (agBroad * 0.05 - agSlender * 0.03 - agElder * 0.06 + agVar * 0.06)
+                   + agWaistG * (agBroad * 0.1 + agElder * 0.07 - agSlender * 0.05 + max(agVar, 0.0) * 0.1)
+                   + agHipG * (agSlender * 0.05 + agVar * 0.04);
+        transformed.x *= mix(agBodyW, 1.0, step(${f(SHOULDER_Y + 0.02)}, position.y) * step(abs(aLimb), 0.5)) * agTx;
+        transformed.z *= 1.0 + agBroad * 0.08 + agWaistG * (agBroad * 0.12 + agElder * 0.1 + agChild * 0.1 + max(agVar, 0.0) * 0.14);
+        // sloping shoulders; an elder's shoulders roll forward and the head sits ahead of them
+        transformed.y -= agShW * 0.008 * smoothstep(0.02, 0.05, abs(position.x)) * (1.0 + agElder * 0.6);
+        transformed.z += agElder * (agShW * 0.01 + step(${f(SHOULDER_Y + 0.02)}, position.y) * step(abs(aLimb), 0.5) * 0.012);
+        transformed.y -= agElder * step(${f(SHOULDER_Y + 0.02)}, position.y) * step(abs(aLimb), 0.5) * 0.007;
         transformed = agYaw(transformed, agYawA);
         // Collapse optional parts when unused (flagged here, collapsed at the end so the whole part goes to one point)
         float agTl = floor(agTool + 0.5);
@@ -459,6 +490,7 @@ ${GEAR_DECODE}
         transformed.z -= agBike * 0.07;
         // Weight shift while standing around
         transformed.x += agStill * sin(agT * 0.8) * transformed.y * 0.035;
+        transformed.x += agStill * 0.006 * sin(agT * 0.35 + aWear.w * 6.0) * smoothstep(0.31, 0.45, transformed.y);
         // a child's legs are short for the body
         transformed.y -= agChild * 0.1 * ${f(HIP_Y)} * clamp(transformed.y / ${f(HIP_Y)}, 0.0, 1.0);
         if (agGone > 0.5) transformed = vec3(0.0, 0.35, 0.0);
@@ -467,7 +499,7 @@ ${GEAR_DECODE}
         vec3 hatC = aWear.z > 0.5 ? agHatColor(aWear.z) : aPack;
         vec3 hairC = aWear.z > 0.5 ? agHatColor(aWear.z) : agHeadW > 3.5 ? aShirt : agHeadW > 0.5 ? hatC : aHair;
         // clean-shaven, stubble (halfway to the skin), full beard; accessory tint from the person
-        vec3 beardC = agBeardK < 1.5 ? mix(aSkin, aHair, 0.45) : aHair;
+        vec3 beardC = agBeardK < 1.5 ? mix(aSkin, aHair, 0.6) : aHair * mix(1.0, 1.3, smoothstep(0.25, 0.6, dot(aHair, vec3(0.3, 0.59, 0.11))));
         float agAcc = fract(vAgHash * 7.7);
         vec3 accC = agAcc < 0.2 ? vec3(0.62, 0.12, 0.1) : agAcc < 0.4 ? vec3(0.1, 0.2, 0.4) : agAcc < 0.6 ? vec3(0.78, 0.74, 0.62) : agAcc < 0.8 ? vec3(0.2, 0.32, 0.2) : vec3(0.55, 0.38, 0.12);
         vAgCol = aPart < 0.5 ? aSkin
@@ -490,7 +522,7 @@ ${GEAR_DECODE}
                : agMetal > 0.5 ? vec3(0.3, 0.31, 0.33)
                : vec3(0.45, 0.3, 0.15);
         if (aPart > 15.5) {
-          vAgCol = aPart < 16.5 ? hatC : aPart < 17.5 ? aHair : aPart < 18.5 ? beardC : aPart < 19.5 ? aPack : aPart < 20.5 ? aPack * 0.9 : aPart < 21.5 ? vec3(0.04) : aPart < 22.5 ? accC : aPart < 23.5 ? aPack * 0.8 : aPart < 24.5 ? aHair : aPart < 25.5 ? mix(vec3(0.07, 0.05, 0.04), vec3(0.2, 0.14, 0.1), step(0.55, fract(aGear.y))) : vec3(0.07, 0.05, 0.04);
+          vAgCol = aPart < 16.5 ? hatC : aPart < 17.5 ? aHair : aPart < 18.5 ? mix(mix(aSkin, beardC, 0.1), beardC, smoothstep(${f(HEAD_C - HEAD_RY + 0.004)}, ${f(HEAD_C - HEAD_RY + 0.03)}, position.y)) : aPart < 19.5 ? aPack : aPart < 20.5 ? aPack * 0.9 : aPart < 21.5 ? vec3(0.04) : aPart < 22.5 ? accC : aPart < 23.5 ? aPack * 0.8 : aPart < 24.5 ? aHair : aPart < 25.5 ? mix(vec3(0.07, 0.05, 0.04), vec3(0.2, 0.14, 0.1), step(0.55, fract(aGear.y))) : vec3(0.07, 0.05, 0.04);
         }
         if (abs(aPart - ${P_BOX.toFixed(1)}) < 0.5 && agTl == 9.0) vAgCol = vec3(0.3, 0.19, 0.1);
         // leather work gloves on the hands
@@ -543,6 +575,12 @@ ${GEAR_DECODE}
         }
         // soles: a dark band under every shoe and boot
         if ((abs(vAgPart.x - 4.0) < 0.5 || abs(vAgPart.x - 25.0) < 0.5) && vAgY < 0.0075) diffuseColor.rgb = vec3(0.045, 0.04, 0.038);
+        // the beard's lower edge frays into stubble (a dithered fade, so it stays opaque and cheap)
+        if (abs(vAgPart.x - 18.0) < 0.5) {
+          float be = smoothstep(${f(HEAD_C - HEAD_RY)}, ${f(HEAD_C - HEAD_RY + 0.016)}, vAgY);
+          float bn = fract(sin(dot(floor(vec2(vAgFace.x, vAgY) * 650.0), vec2(12.9898, 78.233))) * 43758.5453);
+          if (bn > 0.12 + 0.88 * be) discard;
+        }
         // darker skin tones keep their features: a small lift on the darkest albedo
         if (abs(vAgPart.x) < 0.5) { float lm = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); diffuseColor.rgb += (1.0 - smoothstep(0.02, 0.2, lm)) * vec3(0.06, 0.043, 0.032); }
         // hair: fine strands (light and dark streaks that follow the fall of the hair)
@@ -577,6 +615,7 @@ ${GEAR_DECODE}
             float lip = (1.0 - smoothstep(0.55, 1.0, length(vec2(fx, fy + 0.0262) / vec2(0.0092, 0.0028)))) * 0.55;
             float cheek = (1.0 - smoothstep(0.3, 1.0, length(vec2(fx - 0.0185, fy + 0.0125) / vec2(0.0085, 0.007)))) * 0.2;
             base *= mix(vec3(1.0), vec3(1.05, 0.9, 0.88), cheek * fd);
+            base *= 1.0 + 0.55 * (1.0 - smoothstep(0.03, 0.12, dot(base, vec3(0.3, 0.59, 0.11)))) * fd;
             base = mix(base, base * vec3(0.78, 0.66, 0.66), socket * 0.4 * fd);
             base = mix(base, base * vec3(0.8, 0.62, 0.58), nose * fd);
             base = mix(base, mix(base, vec3(0.62, 0.3, 0.3), 0.55), lip * fd);
@@ -614,7 +653,7 @@ ${GEAR_DECODE}
           }
         }`);
   };
-  mat.customProgramCacheKey = () => 'agent-figure-v13';
+  mat.customProgramCacheKey = () => 'agent-figure-v17';
 }
 
 export function makeFigureMaterial(): THREE.MeshStandardMaterial {
