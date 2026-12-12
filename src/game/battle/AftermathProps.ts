@@ -35,6 +35,8 @@ export class AftermathProps {
   private readonly _q = new THREE.Quaternion();
   private readonly _e = new THREE.Euler();
   private readonly _p = new THREE.Vector3();
+  private readonly _up = new THREE.Vector3();
+  private readonly _ax = new THREE.Vector3();
   private readonly _s = new THREE.Vector3(1, 1, 1);
   private readonly _group: THREE.Group;
   private readonly _h: Hooks;
@@ -136,6 +138,21 @@ export class AftermathProps {
       this._p.set(u.x + fx * reach + fz * 0.03, this._h.ground(u.x, u.z) + u.y + (raised ? 0.12 : level ? 0.13 : 0.1) + (level ? 0 : (1 - swing) * 0.03), u.z + fz * reach - fx * 0.03);
       this._e.set(h.what === 'sledge' ? -1.3 + swing * 1.9 : raised ? -0.9 + swing * 1.5 : level ? 0.1 : 0.35 + swing * 0.55, u.rot, 0, 'YXZ');
       this._q.setFromEuler(this._e);
+      // a spade at the grave is driven into the mound's edge from the digger's own side, leaning back toward his hands (never across the pit: two diggers' spades do not cross)
+      const gv = this._grave?.g;
+      if (h.what === 'shovel' && gv) {
+        const dx = u.x - gv.x, dz = u.z - gv.z, dl = Math.hypot(dx, dz);
+        if (dl > 0.03 && dl < 0.6) {
+          const ox = dx / dl, oz = dz / dl, edge = 0.075 + (1 - swing) * 0.03, gy = this._h.ground(gv.x, gv.z) + 0.012 + swing * 0.02;
+          // the shaft runs from the blade in the mound's edge to the digger's own hand, so two diggers on one side keep their spades side by side (a fixed lean crossed them)
+          const hx = u.x + fx * 0.05, hy = this._h.ground(u.x, u.z) + u.y + 0.1, hz = u.z + fz * 0.05, cx = gv.x + ox * edge, cz = gv.z + oz * edge;
+          let ax = hx - cx, ay = hy - gy, az = hz - cz; const al = Math.hypot(ax, ay, az) || 1; ax /= al; ay /= al; az /= al;
+          if (ay < 0.35) { const k = Math.hypot(ax, az) || 1; ax = ax / k * 0.94; az = az / k * 0.94; ay = 0.35; }   // (never flatter than about 70 degrees off upright)
+          // (the spade's origin is the neck; its blade runs 0.055 down the handle's line)
+          this._p.set(cx + ax * 0.055, gy + ay * 0.055, cz + az * 0.055);
+          this._q.setFromUnitVectors(this._up.set(0, 1, 0), this._ax.set(ax, ay, az));
+        }
+      }
       this._m.compose(this._p, this._q, this._s);
       mesh.setMatrixAt(n, this._m); mesh.count = n + 1; mesh.instanceMatrix.needsUpdate = true;
     }
@@ -146,7 +163,7 @@ export class AftermathProps {
       const dug = g.dig ? Math.min(1, (this._t - g.dig.t0) / g.dig.secs) : 0;
       gr.pit.visible = dug > 0; gr.pit.scale.set(0.25 + 0.75 * dug, 1, 0.25 + 0.75 * dug);
       const filled = g.fill ? Math.min(1, (this._t - g.fill.t0) / g.fill.secs) : 0;
-      gr.mound.visible = filled > 0.02; gr.mound.scale.set(0.6 + 0.4 * filled, Math.max(0.05, filled), 0.6 + 0.4 * filled);
+      gr.mound.visible = filled > 0.02; gr.mound.scale.set(0.6 + 0.4 * filled, Math.max(0.2, Math.sqrt(filled)), 0.6 + 0.4 * filled);
       if (filled > 0.5) gr.pit.visible = false;   // (the earth has covered it)
       const heap = dug * (1 - filled);
       gr.spoil.visible = heap > 0.05; gr.spoil.scale.setScalar(0.25 + 0.55 * heap);

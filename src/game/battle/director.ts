@@ -25,6 +25,8 @@ const ORDER: ShotKind[] = ['wall', 'raiders', 'house', 'wide', 'gate', 'raiders'
 export const SEALED_ORDER: ShotKind[] = ['raiders', 'wide', 'gate', 'raiders'];
 /** The lead-in is only 3-9 s of playback: a wide pose, the crew from the side, a low shot out through the gate from the defenders' side (the caption is about the raiders, so never a defender's close-up), each held a few seconds and never twice running. */
 const LEAD_ORDER: ShotKind[] = ['wide', 'raiders', 'gate'];
+/** The white-flag scene: the man at the gate and the crew behind him first, the family at the wall in between (never the empty yard of a wide). */
+const ENVOY_ORDER: ShotKind[] = ['raiders', 'wall', 'raiders', 'gate'];
 /** The shortest a scheduled shot is held in the lead-in (s). */
 const LEAD_HOLD = 3.1;
 const EYE_MIN = 0.12;
@@ -417,6 +419,8 @@ export class Director {
   private _with: string[] | undefined;
   /** The lead-in (the approach, time-lapsed): the camera shows the raiders coming, whatever the caption says is out there. */
   leadIn = false;
+  /** The scene is the envoy under the white flag at the gate (sim/siege.ts `Scene.envoy`): the rotation opens on him. */
+  envoy = false;
   /** Night scene (the loved look: no pixel rule on the crew). Set by the player per scene. */
   night = false;
   /** The scene's index: each scene mirrors and varies its frames so two scenes never open on the same one. */
@@ -559,7 +563,7 @@ export class Director {
       else if (e.kind === 'probe') { this._probe = { unit: e.unit, t: time }; if (e.what !== 'rifle' && this._r() < 0.85) want = { kind: 'close', subject: e.unit, hold: 3.8 }; }
       else if (e.kind === 'fire' && !this._fireCut && !this.sealed) { this._fire = { x: e.x, z: e.z }; this._fireCut = true; want = { kind: 'fire', hold: 4.6, force: true }; }
       else if (e.kind === 'flag') want = { kind: 'close', subject: e.unit, hold: 4.2, force: true };
-      else if (e.kind === 'alarm' && !this.shot && !this.sealed) want = { kind: 'house', hold: 5 };
+      else if (e.kind === 'alarm' && !this.shot && !this.sealed && !this.envoy) want = { kind: 'house', hold: 5 };
       else if (e.kind === 'say' && e.who && !want) {
         const u = byId.get(e.who); const lastSaid = this._last.get(e.who) ?? -99;
         if (u && !u.dead && !u.gone && time - lastSaid > 9 && (this.shot?.subject !== e.who)) { want = { kind: 'close', subject: e.who, hold: 3.4 }; this._last.set(e.who, time); }
@@ -607,7 +611,7 @@ export class Director {
         if (pick) { this._with = pick.with; return this._cut(time, 'vigil', pick.id, 4.5 + this._r() * 2, home, raiders, hc, rc, road, house, ground); }
       }
       // next in the rotation that has something to show
-      const order = this.sealed && raiders.length ? SEALED_ORDER : this.leadIn && raiders.length ? LEAD_ORDER : ORDER;
+      const order = this.envoy && raiders.length && !this.sealed ? ENVOY_ORDER : this.sealed && raiders.length ? SEALED_ORDER : this.leadIn && raiders.length ? LEAD_ORDER : ORDER;
       for (let k = 0; k < order.length; k++) {
         const kind = order[(this._cycle + k) % order.length];
         if (kind === cur?.kind) continue;
@@ -771,7 +775,8 @@ export class Director {
     if (kind === 'gate' && raiders.length) {
       // low, on the defenders' side of the gate, looking out at the crew against the sky: silhouettes, lanterns, the road beyond
       const front = raiders.reduce((a, b) => (Math.hypot(b.x - house.x, b.z - house.z) < Math.hypot(a.x - house.x, a.z - house.z) ? b : a));
-      const crew = raiders.filter(a => Math.hypot(a.x - front.x, a.z - front.z) < 5).slice(0, 6);
+      // (the envoy scene is about the one man at the gate: only he is the subject, so the picture holds him and the gate, not the crew kneeling far back)
+      const crew = this.envoy ? [front] : raiders.filter(a => Math.hypot(a.x - front.x, a.z - front.z) < 5).slice(0, 6);
       const cc = centroid(crew);
       const look = at(cc.x, cc.z, cc.y + 0.2);
       return this._set(this._search((rot, k, hb) => {

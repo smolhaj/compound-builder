@@ -164,6 +164,8 @@ export class CutscenePlayer {
       useBattleStore.getState().playBattle(this._ready(c.battles[seg.scene]));
     }
     battle.hold = !loc.done && seg.kind === 'lead';
+    const envoyNow = !loc.done && !!plan.scenes[seg.scene]?.envoy;
+    if (this._dir.envoy !== envoyNow) { this._dir.envoy = envoyNow; this._dir.shot = null; }
     if (this._dir.leadIn !== battle.hold) { this._dir.leadIn = battle.hold; this._dir.shot = null; }
     // the fight is driven by the renderer's own clock, so the picture and the timeline agree
     if (!loc.done && seg.kind === 'fight') {
@@ -171,6 +173,11 @@ export class CutscenePlayer {
         this._startedScene = seg.scene; this._seen = false;
         battle.lightNight = lightLabel(hourAfter(plan, seg.game0 + seg.gameLen / 2)) === 'Night';
         useBattleStore.getState().playBattle(this._ready(c.battles[seg.scene]));
+        // the white-flag scene starts a few seconds before the flag goes up (the crew's long walk in from the road is a field of specks)
+        if (plan.scenes[seg.scene]?.envoy) {
+          const flagAt = c.battles[seg.scene].events.find(e => e.kind === 'flag')?.t;
+          if (flagAt !== undefined && flagAt > 6) this._seekTo = flagAt - 4;
+        }
       }
       // an order given on the live playhead (store.giveRaidOrderNow): the fight was replanned from that second with the same seeded stream, so the part already
       // shown is identical; play the new one and run it forward to where the picture was
@@ -220,7 +227,7 @@ export class CutscenePlayer {
     this._dir.night = lightLabel(hourAfter(plan, loc.game)) === 'Night'; this._dir.variant = loc.segment.scene; this._dir.sealed = !!b.sealed;
     let shot;
     if (battle.playing !== this._wasPlaying) { this._wasPlaying = battle.playing; this._dir.shot = null; this._lastKind = ''; }
-    const inner = battle.playing ? (interiorShot(battle.battle?.invasion, battle.time, ground, this._boxes, this._focusOf(battle), this._doorBeats(battle), this._crewOf(battle)) ?? breachShot(battle.battle?.invasion, battle.time, ground, this._boxes)) : null;
+    const inner = battle.playing ? (interiorShot(battle.battle?.invasion, battle.time, ground, this._boxes, this._focusOf(battle), this._doorBeats(battle), this._crewOf(battle), battle.actors().filter(a => !a.gone).map(a => ({ x: a.x, y: ground(a.x, a.z) + a.y + 0.14, z: a.z }))) ?? breachShot(battle.battle?.invasion, battle.time, ground, this._boxes)) : null;
     this._setInside(inner?.kind === 'house');
     this._peel(battle, ground);
     if (lock.shot) {
