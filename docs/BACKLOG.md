@@ -102,6 +102,12 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] People art (docs/art/people.md): no dedicated bend-to-pick-up pose (KNEEL plus lean is used); long hair and scarves do not move in wind; clothing has no per-job coat shapes (coat length is still a color cut at the hem); UI portraits for the people rows do not exist (the figure kit could draw a head-and-shoulders icon from the near LOD)
 - [S] People art: shadows. Figures cast none (rule 6); a soft blob or a one-quad shadow proxy per near figure would ground them at noon, only if the shadow-triangle headroom allows (0.3 percent on Medium)
 
+- Gallery sweep 2026-12-10 (`scripts/regionSweep.mjs`, 1280x800): autumn ground stays summer green in New England (fall and rain frames: red and orange trees over a bright green meadow); the grass should take a fall tint. Where: season ground tint in `engine/world/season`. Medium.
+- Gallery sweep: close-up trunks render near-black in snow and rain (New England eye frames, the flared trunk base is a flat dark box with no bark detail or snow on it). Where: `engine/world/trees` trunk material under wet and snow cover. Small to medium.
+- Gallery sweep: the woodpile beside the tent sits on a slope with its low side floating (visible gap under the stack in New England and North Woods eye frames). Where: wood stack placement does not follow `groundAt` per corner. Small.
+- Gallery sweep: winter aerial bleaches road, track and camp to near-white; the camp cannot be found from the air in snow. Where: snow cover brightness and road/track contrast. Medium.
+- Gallery sweep: Mountain West and Upper Midwest eye frames show the tent in flat cream with no wall detail, and Upper Midwest hides half the camp behind a grass hump (eye camera aims low over a rise). Where: `regionSweep` eye pose and the camp tent material. Small.
+
 ## UI and UX
 - [M] Furnishing sets are packed automatically; there is no click-to-place furniture editor, and no sets for outbuildings (workshop bench, barn stalls) yet (sim/furnishSets.ts, buildkit/furnishDress.ts)
 - [S] Blueprint overlay labels overlap each other and the What to Do Now card at 1280x800 on the fortified showcase (Gate, Tower 7, Orchard, Tower 4); the label now reads 12 px, so the layout step needs to avoid the HUD rects and stack harder (HUD sweep 2, frame 85)
