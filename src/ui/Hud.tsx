@@ -187,10 +187,19 @@ const TASK_TEXT: Record<string, string> = { build: 'Building', forestry: 'In the
 
 /** What each sightline map means, shown while it is on (the road / ridge / night maps are faint washes, not outlines). */
 const SIGHT_LEGEND: Record<'road' | 'ridge' | 'night', string> = {
-  road: 'Red-orange: in plain view of people on the county road. Blue-green: hidden by trees, walls or the lie of the land. A faint wash everywhere is normal: the map fills in over a few seconds after a change.',
-  ridge: 'Red-orange: in plain view from the high ground to the west. Blue-green: hidden. The map fills in over a few seconds after a change.',
-  night: 'Warm: a lit window that shows from the county road. Pale blue: lamplight that stays hidden. Dark ground: nothing lit shows. If no window is lit yet, there is nothing to draw.',
+  road: 'Red-orange: in plain view of people on the county road. Light green: hidden by trees, walls or the lie of the land. The map fills in over a few seconds after a change.',
+  ridge: 'Red-orange: in plain view from the high ground to the west. Light green: hidden. The map fills in over a few seconds after a change.',
+  night: 'Warm: a lit window that shows from the county road. Pale blue: lamplight that stays hidden. Indigo ground: nothing lit shows. If no window is lit yet, there is nothing to draw.',
 };
+
+/** The key of the road, ridge and night sightline maps at the bottom of the screen while the View box is closed (the box prints the same line under its buttons). */
+function SightLegendChip() {
+  const mode = useWorldStore(s => s.sightMode), viewOpen = useWorldStore(s => s.viewOpen), bottom = useHintBottom(24);
+  if (mode === 'off' || mode === 'viewshed' || viewOpen) return null;
+  return <div data-testid="sight-chip" style={{ position: 'fixed', left: '50%', bottom, transform: 'translateX(-50%)', maxWidth: 'min(640px, calc(100vw - 32px))', color: '#f2ecd8', background: 'rgba(20,22,18,0.86)', border: '1px solid rgba(240,230,190,0.3)', borderRadius: 6, padding: '4px 12px', fontSize: 12, textAlign: 'center', pointerEvents: 'none', zIndex: 20 }}>
+    <b>Sightlines, {mode}:</b> {SIGHT_LEGEND[mode]}
+  </div>;
+}
 
 /** "Click a point" for the viewshed overlay, which draws nothing until a spot on the ground is picked (always on screen, whatever panels are open). */
 function SightHint() {
@@ -393,6 +402,7 @@ export function Hud() {
       <BunkerDomeCard />
       <SightHint />
       <WeakHint />
+      <SightLegendChip />
       <TerrainLegendChip />
       <LineToolBar />
       {!A && <WelcomeCard />}

@@ -19,6 +19,7 @@ const port = Number(opt('--port', 5981)), outDir = resolve(opt('--out', '/tmp/cl
 const W = Number(opt('--w', 1280)), H = Number(opt('--h', 800));
 const only = opt('--only', 'build,frames,raid').split(',');
 const tag = `${W}x${H}`;
+const HUD = args.includes('--hud');   // keep the HUD (the page runs without ?clean): the weak-spot key and the sightline legend are HUD chips
 const SHOTS = opt('--shots', '') ? opt('--shots', '').split(',') : null;   // only frames whose name starts with one of these
 mkdirSync(outDir, { recursive: true });
 const LOT = 'region=pnw&lot=hillside&lotcut&relief=9&acres=40&lotseed=8&elev=600';
@@ -88,6 +89,7 @@ async function frames(page) {
   await orbit(46, 0.55, 0.9, cx, cz); await shot('01-aerial-day');
   await orbit(26, 0.95, 0.9, cx, cz); await shot('02-top-day');
   await set({ hour: 22 }); await orbit(46, 0.5, 0.9, cx, cz); await shot('03-aerial-night');
+  console.error('beacons', JSON.stringify(await page.evaluate(() => { const w = window.__cb.world; return { lift: w._ws.farLift, on: w._ws.aerialLiftOn, n: w._beacons.count, cam: w._ws.camera.position.y }; })));
   await set({ hour: 2 }); await orbit(46, 0.5, 0.9, cx, cz); await shot('03b-aerial-2am'); await orbit(30, 0.75, 0.9, cx, cz); await shot('03c-aerial-close-2am');
   await page.evaluate(() => { window.__cb.world.atmos.qa.lamp = 'electric'; }); await orbit(46, 0.5, 0.9, cx, cz); await shot('03d-aerial-2am-lit'); await set({ hour: 22 }); await orbit(30, 0.75, 0.9, cx, cz); await shot('03e-aerial-close-22-lit'); await page.evaluate(() => { window.__cb.world.atmos.qa.lamp = undefined; });
   // gate with a person, eye level, day and night
@@ -112,7 +114,9 @@ async function frames(page) {
   if (gd) { const e = await eyeAt([gd.x, gd.z], 0.8, [3.5, 4.5, 5.5], 0.5, 0.75); console.error('guard eye', JSON.stringify(e)); await shot('07-tower-guard-day'); }
   // towers + floodlights at night
   const fl = L.towers.find(t => t.kind === 'watchtower_flood'); console.error('flood tower', JSON.stringify(fl));
-  if (fl) { await set({ hour: 22 }); await orbit(9, 0.3, 0.9, fl.x, fl.z, 0.9); await shot('08-floodlight-tower-night'); await set({ hour: 11 }); await shot('08b-floodlight-tower-day'); }
+  if (fl) { await set({ hour: 22 }); await orbit(9, 0.3, 0.9, fl.x, fl.z, 0.9); await shot('08-floodlight-tower-night'); await set({ hour: 11 }); await shot('08b-floodlight-tower-day');
+    // eye level at the tower's foot from the road side, night: the lens glow and the lit gate
+    await set({ hour: 22 }); const ef = await eyeAt([fl.x, fl.z], Math.atan2(oz, ox), [6, 8, 10, 12], 1.3, 2.2); console.error('flood eye', JSON.stringify(ef)); if (ef) await shot('08c-floodlight-tower-eye-night'); await set({ hour: 11 }); }
   // overlays
   await orbit(40, 0.6, 0.9, cx, cz);
   await set({ bp: true }); await page.waitForTimeout(1000); await shot('09-blueprint-aerial');
@@ -120,6 +124,8 @@ async function frames(page) {
   await set({ bp: false });
   // a stretch of the outer wall left to go to brush (the state a neglected wall reaches: brush up against it hides a climber and shades the cameras)
   await page.evaluate(() => { const G = window.__cb.game, g = structuredClone(G.getState().game); const r = g.perimeter.filter(r => r.kind === 'stone_wall').sort((a, b) => b.pts.length - a.pts.length)[0]; r.brush = 1; G.setState({ game: g }); });
+  // the cleared ring: nothing to mark, and the frame must say so
+  await orbit(40, 0.6, 0.9, cx, cz); await set({ weak: true }); await page.waitForTimeout(800); await shot('11a-weak-spots-none'); await set({ weak: false });
   await orbit(40, 0.6, 0.9, cx, cz); await set({ weak: true }); await page.waitForTimeout(800); console.error('weak spots', await page.evaluate(async () => { const m = await import('/src/sim/wallTops.ts'); return m.weakSpots(window.__cb.game.getState().game, []).length; })); await shot('11-weak-spots');
   const ws0 = await page.evaluate(async () => { const m = await import('/src/sim/wallTops.ts'); return m.weakSpots(window.__cb.game.getState().game, []).map(w => ({ kind: w.kind, x: w.x, z: w.z })); });
   console.error('weak spots after brush', JSON.stringify(ws0));
@@ -211,7 +217,7 @@ try {
   const page = await browser.newPage({ viewport: { width: W, height: H } });
   page.setDefaultTimeout(900000);
   page.on('pageerror', e => console.error('pageerror:', e.message));
-  await page.goto(`http://localhost:${port}/?lowrender=0.75&clean&seed=7&${LOT}&showcase=mountain&rings=2&wall=stone&layout=shelf`);
+  await page.goto(`http://localhost:${port}/?lowrender=0.75${HUD ? '' : '&clean'}&seed=7&${LOT}&showcase=mountain&rings=2&wall=stone&layout=shelf`);
   await page.waitForFunction(() => window.__cb?.qa?.renderNow && window.__showcase, null, { timeout: 900000 });
   const report = await page.evaluate(() => window.__showcase);
   if (report.error) { console.error(report.error); process.exit(2); }
