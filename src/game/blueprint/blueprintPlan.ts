@@ -10,6 +10,7 @@ import { hasGateHouse } from '../../sim/richSinks';
 import { TOWERS, isTower } from '../../sim/towers';
 import { yardRings } from '../../sim/compounds';
 import { isFinished } from '../../sim/construction';
+import { lightMode, type LightMode } from '../../sim/lights';
 import { defenseReport } from '../../sim/defenseReport';
 import { lanesOf } from '../../sim/terrainState';
 import { terrainDefense } from '../../sim/terrainFx';
@@ -110,10 +111,11 @@ export function gateKitWords(s: GameState): string[] {
 }
 
 /** What a tower is, in a line: its type, how much farther it sees, and what it carries. */
-export function towerWords(st: { kind: string; high?: number }): string {
+export function towerWords(st: { kind: string; high?: number }, light?: LightMode): string {
   const t = TOWERS[st.kind as keyof typeof TOWERS];
   const bits = [t.name.toLowerCase(), `sees ${lengthText(Math.round(t.viewR * 6))} farther`];
-  if (t.turret) bits.push('automated turret'); else if (t.mount) bits.push('mounted gun'); else if (t.flood) bits.push('floodlights');
+  // (a floodlight tower at rest shows only a faint lens glow at night: say when its lamps come on)
+  if (t.turret) bits.push('automated turret'); else if (t.mount) bits.push('mounted gun'); else if (t.flood) bits.push(light === 'on' ? 'floodlights lit all night' : light === 'off' ? 'floodlights switched off' : 'floodlights wake on a threat');
   if ((st.high ?? 0) > 0.1) bits.push('high ground');
   return bits.join(' · ');
 }
@@ -130,7 +132,7 @@ export function blueprintPlan(s: GameState): BlueprintPlan {
     if (!def) continue;
     if (isTower(st.kind)) {
       towerNo++;
-      marks.push({ id: st.id, cat: 'tower', x: st.x, z: st.z, label: `Tower ${towerNo}`, sub: isFinished(st) ? towerWords(st) : 'being built', prio: PRIO.tower, lift: 2.2 });
+      marks.push({ id: st.id, cat: 'tower', x: st.x, z: st.z, label: `Tower ${towerNo}`, sub: isFinished(st) ? towerWords(st, lightMode(s, st.id)) : 'being built', prio: PRIO.tower, lift: 2.2 });
       continue;
     }
     const cat = CAT_OF[def.category] ?? 'work';

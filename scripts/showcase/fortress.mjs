@@ -25,7 +25,7 @@ const LOT = 'region=pnw&lot=hillside&lotcut&relief=9&acres=40&lotseed=8&elev=600
 const vite = spawn('node', ['node_modules/vite/bin/vite.js', '--config', 'scripts/vite.shots.config.ts', '--port', String(port), '--strictPort'], { stdio: ['ignore', 'pipe', 'inherit'] });
 await new Promise((ok, fail) => { vite.stdout.on('data', d => { if (/localhost:\d+/.test(String(d).replace(/\x1b\[[0-9;]*m/g, ''))) ok(); }); vite.on('exit', c => fail(new Error('vite ' + c))); });
 
-const SIZES = [[1280, 800], [1512, 860]];
+const SIZES = opt('--sizes', '1280x800,1512x860').split(',').map(z => z.split('x').map(Number));   // e.g. --sizes 1280x800 for a quick pass
 /** The gallery: positions come from the built game (gate garage, ring, towers, bunker, moat), every frame at both sizes. */
 async function frames(page) {
   const log = [];

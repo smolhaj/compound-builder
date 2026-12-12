@@ -21,4 +21,13 @@ describe('NightBeacons', () => {
     expect(b.count).toBe(0);
     b.dispose();
   });
+  it('dims a standby spot with its own k (one draw, a per-spot color)', () => {
+    const b = new NightBeacons();
+    b.set([{ x: 0, y: 1, z: 0 }, { x: 1, y: 1, z: 0, k: 0.4 }], 0.4);
+    const col = b.points.geometry.getAttribute('color');
+    expect(col.getX(0)).toBe(1);
+    expect(col.getX(1)).toBeCloseTo(0.4);
+    expect(b.count).toBe(2);
+    b.dispose();
+  });
 });

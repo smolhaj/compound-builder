@@ -94,7 +94,7 @@ describe('blueprint fortification words', () => {
     g.stock.gate_intercom = 1; g.stock.gate_motor = 1; g.stock.sally_gate = 1; g.stock.gate_house = 1;
     const p = blueprintPlan(g);
     expect(p.marks.find(m => m.id === wall.id)?.sub).toMatch(/stops \d+% of a crew/);
-    expect(p.marks.find(m => m.id === 't1')?.sub).toMatch(/floodlights/);
+    expect(p.marks.find(m => m.id === 't1')?.sub).toMatch(/floodlights wake on a threat/);
     expect(p.marks.find(m => m.id === 't2')?.sub).toMatch(/automated turret/);
     expect(p.marks.find(m => m.id === 't1')?.sub).toMatch(/sees .* farther/);
     const gate = p.marks.find(m => m.id === `${gated.id}:g0`);

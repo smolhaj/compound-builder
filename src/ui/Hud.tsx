@@ -67,6 +67,7 @@ import { onOrder, orderCost, orderProblem, prices } from '../sim/economy';
 import { isFinished } from '../sim/construction';
 import { projectNeedsYou } from '../sim/projectsAlert';
 import { climbable, weakSpots } from '../sim/wallTops';
+import { weakLegend } from '../game/WeakSpotOverlay';
 import { REGIONS } from '../sim/regions';
 import { keeping, KEPT } from '../sim/shelf';
 import { CONDITION, pharmacyOpen, rxDaysOf } from '../sim/body';
@@ -215,7 +216,13 @@ function WeakHint() {
   const on = useWorldStore(s => s.weakView), trees = useWorldStore(s => s.wallTrees), game = useGameStore(s => s.game);
   if (!on) return null;
   const spots = weakSpots(game, trees?.() ?? []);
-  if (spots.length > 0) return null;
+  if (spots.length > 0) {
+    // a key for the marks on the map: the color of each kind and how many stand
+    return <div data-testid="weak-legend" style={{ position: 'fixed', left: '50%', bottom, transform: 'translateX(-50%)', maxWidth: 'min(760px, calc(100vw - 32px))', color: '#f2ecd8', background: 'rgba(20,22,18,0.86)', border: '1px solid rgba(240,230,190,0.4)', borderRadius: 6, padding: '5px 14px', fontSize: 13, pointerEvents: 'none', zIndex: 20, display: 'flex', flexWrap: 'wrap', gap: '2px 16px', justifyContent: 'center' }}>
+      <b>Weak spots:</b>
+      {weakLegend(spots).map(r => <span key={r.kind}><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 5, background: r.color, marginRight: 5 }} />{r.n} {r.text}</span>)}
+    </div>;
+  }
   const walls = game.perimeter.filter(climbable).length;
   return <div data-testid="weak-hint" style={{ position: 'fixed', left: '50%', bottom, transform: 'translateX(-50%)', color: '#f2ecd8', background: 'rgba(20,22,18,0.86)', border: '1px solid rgba(240,230,190,0.4)', borderRadius: 6, padding: '6px 16px', fontSize: 14, pointerEvents: 'none', zIndex: 20, whiteSpace: 'nowrap' }}>
     {walls === 0 ? 'No weak spots to mark: there is no finished wall a climber could bypass yet.' : 'No weak spots: nothing stands within a step of a wall, no tree reaches over one and no brush is overgrown.'}

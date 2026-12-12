@@ -392,7 +392,7 @@ export class HomesteadWorld {
   readonly lived: LivedLayer;
   /** Warm halos on lit rooms and lamps from a high night camera (engine/world/fx/NightBeacons.ts). */
   private readonly _beacons = new NightBeacons();
-  private readonly _beaconSpots: Array<{ x: number; y: number; z: number }> = [];
+  private readonly _beaconSpots: Array<{ x: number; y: number; z: number; k?: number }> = [];
   private readonly _beaconV = new THREE.Vector3();
   /** Mud, lying snow and rain right now (the footing under the walkers). */
   private _underfoot = { mud: 0, snow: 0, rain: 0 };
@@ -543,6 +543,13 @@ export class HomesteadWorld {
         spots.push({ x: this._beaconV.x, y: this._beaconV.y + 0.15, z: this._beaconV.z });
       }
       if (yardLamp(night, this._blackout) > 0.4) for (const lm of this.lived.renderer.lamps) spots.push(lm);
+      // a floodlight tower: a faint standby glow while its lamps wait for a threat (the lens hint, seen from the air), full strength when they are lit
+      if (night > 0.35 && !this._blackout) for (const b of this._built.values()) {
+        if (!b.finished || b.under || !KIT[b.placed.kind].floodlit) continue;
+        const bulb = b.group.getObjectByName('bldg_interior_bulb');
+        if (bulb) bulb.getWorldPosition(this._beaconV); else b.group.getWorldPosition(this._beaconV);
+        spots.push({ x: this._beaconV.x, y: this._beaconV.y + 0.1, z: this._beaconV.z, k: this.litTowers.has(b.placed.id) ? 1 : 0.4 });
+      }
       // the gate: its piers carry lamps all night (a wall's gate leaves, not a garage or a sally door)
       if (!this._blackout) for (const r of this._runs) {
         if (r.finishedAt === null || r.collapsed) continue;
