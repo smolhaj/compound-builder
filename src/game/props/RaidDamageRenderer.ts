@@ -129,8 +129,27 @@ export function burnPieces(id: string, r: () => number): THREE.BufferGeometry[] 
   q(new THREE.BoxGeometry(0.13, 0.04, 0.13), 0x5e5750, 0.34, 0.31, -0.22, 0, 0.2, 0.02);
   q(new THREE.BoxGeometry(0.78, 0.022, 0.4), 0x3a322b, 0.12, 0.17, 0.12, 0.05, 0.1, 0.2);                             // the roof, fallen in and lying against the front wall
   for (let i = 0; i < 2; i++) q(new THREE.BoxGeometry(0.76, 0.03, 0.03), beamC[i % 4], 0.12, 0.15 + (i % 2) * 0.01, 0.02 + i * 0.2, 0.05, 0.1, 0.2);   // its rafters, charred ribs
-  for (let i = 0; i < 6; i++) q(new THREE.BoxGeometry(0.012, 0.008, 0.012), i % 2 ? 0x6a2410 : 0x4c1a0c, (r() - 0.5) * 0.4, 0.028 + r() * 0.03, (r() - 0.5) * 0.35, r(), r(), r());   // embers, dull red
+  // moonlit tops: a thin cool-pale cap on each wall stub and the chimney, so a wreck has a rim against the dark yard at night (vertex color only, a few small boxes)
+  for (const [wx, wz, len, ry, hs] of [[-0.02, 0.3, 0.7, 0, [0.12, 0.2, 0.3, 0.16, 0.1]], [-0.02, -0.3, 0.7, 0, [0.28, 0.14, 0.08, 0.22, 0.18]], [-0.38, 0.0, 0.5, Math.PI / 2, [0.34, 0.26, 0.18, 0.3, 0.12]]] as Array<[number, number, number, number, number[]]>)
+    hs.forEach((h, k) => { const seg = len / hs.length; const o = -len / 2 + seg * (k + 0.5); q(new THREE.BoxGeometry(seg * 0.9, 0.012, 0.05), 0x6c7686, wx + Math.cos(ry) * o, h + 0.016, wz - Math.sin(ry) * o, 0, ry, 0); });
+  q(new THREE.BoxGeometry(0.12, 0.012, 0.12), 0x727c8c, 0.34, 0.336, -0.22, 0, 0.2, 0.02);
+  // embers: saturated red-orange vertex colors that `emberGlow` lets glow (the lit shader adds them as emissive), scattered in the ash and along the fallen beams
+  for (let i = 0; i < 14; i++) q(new THREE.BoxGeometry(0.016 + r() * 0.012, 0.01, 0.016 + r() * 0.012), i % 3 ? 0xff4a10 : 0xff7418, (r() - 0.5) * 0.7, 0.03 + r() * 0.06, (r() - 0.5) * 0.55, r(), r(), r());
   return out;
+}
+
+/**
+ * Let saturated red-orange vertex colors (embers: red near 1, green under 0.2) glow: the lit shader adds them as emissive, so a wreck keeps a few
+ * live sparks at night (and the bloom takes them) without a light, a shadow or a second draw. Brown timber and soot never reach the threshold.
+ */
+export function emberGlow(mat: THREE.MeshStandardMaterial, strength = 0.9): void {
+  mat.onBeforeCompile = sh => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      #ifdef USE_COLOR
+      totalEmissiveRadiance += vColor.rgb * step(0.8, vColor.r) * step(vColor.g, 0.2) * ${strength.toFixed(2)};
+      #endif`);
+  };
+  mat.customProgramCacheKey = () => 'emberGlow' + strength;
 }
 
 /** The pieces of one damage, in its own frame (origin on the ground, +x along the wall). */
@@ -222,7 +241,7 @@ export class RaidDamageRenderer {
   private readonly _scene: THREE.Scene;
   private readonly _ground: Ground;
   private readonly _heading: (d: RaidDamage) => number;
-  constructor(scene: THREE.Scene, ground: Ground, heading: (d: RaidDamage) => number) { this._scene = scene; this._ground = ground; this._heading = heading; }
+  constructor(scene: THREE.Scene, ground: Ground, heading: (d: RaidDamage) => number) { emberGlow(this._mat); this._scene = scene; this._ground = ground; this._heading = heading; }
 
   /** The holes a cutscene cuts in a dome's shell while it plays (never saved): drawn with the rest, dropped when the list empties. */
   setLive(list: readonly RaidDamage[]): void {

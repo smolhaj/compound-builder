@@ -34,7 +34,7 @@ export class FloodPlane {
   private _logs: THREE.InstancedMesh | null = null;
   constructor(scene: THREE.Scene) {
     this._scene = scene;
-    const mat = new THREE.MeshStandardMaterial({ color: 0x6b5a3c, transparent: true, opacity: 0.9, roughness: 0.16, metalness: 0, depthWrite: false, envMapIntensity: 0.6 });   // (roughness under 0.18 is how the global weather patch (WeatherRenderer wxPorous) knows water: above it the flood took the wet-ground sheen and puddle boost, and read pale beige)
+    const mat = new THREE.MeshStandardMaterial({ color: 0x6b5a3c, transparent: true, opacity: 0.94, roughness: 0.16, metalness: 0, depthWrite: false, envMapIntensity: 0.6 });   // (roughness under 0.18 is how the global weather patch (WeatherRenderer wxPorous) knows water: above it the flood took the wet-ground sheen and puddle boost, and read pale beige)
     const u = this._u;
     mat.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, u);
@@ -48,14 +48,14 @@ export class FloodPlane {
           float rise = texture2D(uRise, vFl).r;
           if (rise > uLevel || uLevel < 0.004) discard;
           float depth = uLevel - rise; fDepth = depth;
-          diffuseColor.rgb = mix(vec3(0.46, 0.38, 0.24), diffuseColor.rgb, clamp(depth * 14.0, 0.0, 1.0)) * (0.92 + 0.08 * sin(uTime * 0.7 + vFl.x * 61.0 + vFl.y * 47.0)) * 0.78;
+          diffuseColor.rgb = mix(vec3(0.40, 0.27, 0.12), diffuseColor.rgb, clamp(depth * 14.0, 0.0, 1.0)) * mix(1.0, 0.5, smoothstep(0.02, 0.3, depth)) * (0.92 + 0.08 * sin(uTime * 0.7 + vFl.x * 61.0 + vFl.y * 47.0)) * 0.66;
           // foam: a bright, broken line where the water meets the bank, and streaks that ride the current a little way out
           float fn = fNoise(vWxz * 9.0 + vec2(uTime * 0.5, 0.0)) * 0.6 + fNoise(vWxz * 23.0 - vec2(uTime * 0.8, uTime * 0.2)) * 0.4;
           float foam = smoothstep(0.14, 0.0, depth) * smoothstep(0.2, 0.62, fn + 0.25) + smoothstep(0.62, 0.86, fNoise(vWxz * vec2(4.0, 14.0) + vec2(uTime * 0.7, 0.0))) * 0.3 * smoothstep(0.0, 0.2, depth);
           foam = clamp(foam, 0.0, 1.0) * uSoft;
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.55, 0.42), foam * 0.75);   // (a tan, silty foam: the old near-white one painted the whole shallow rim pale grey)
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55, 0.44, 0.30), foam * 0.7);   // (a tan, silty foam: the old near-white one painted the whole shallow rim pale grey)
           diffuseColor.a = mix(diffuseColor.a, 1.0, foam);
-          diffuseColor.a *= mix(1.0, mix(0.62, 1.0, smoothstep(0.0, 0.05, depth)), uSoft);   // (shallows keep most of their body: through a see-through rim the pale wet ground read as grey water)`)
+          diffuseColor.a *= mix(1.0, mix(0.78, 1.0, smoothstep(0.0, 0.05, depth)), uSoft);   // (shallows keep most of their body: through a see-through rim the pale wet ground read as grey water)`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
           {
             // ripples: two crossing scales of noise tilt the normal in view space, so the sheen breaks up into moving glints
@@ -73,7 +73,7 @@ export class FloodPlane {
             float fr = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0);
             // (under a gray rain sky the water only mirrored the cloud and read as flat gray: the sheen takes a muddy tint, and the silt's own brown glows through at any depth, deeper water a dark chocolate)
             totalEmissiveRadiance += uSky * vec3(0.85, 0.78, 0.66) * fr * 0.18 * uSoft;
-            totalEmissiveRadiance += mix(vec3(0.095, 0.064, 0.036), vec3(0.04, 0.028, 0.017), smoothstep(0.0, 0.35, fDepth)) * uSoft;
+            totalEmissiveRadiance += mix(vec3(0.15, 0.088, 0.03), vec3(0.055, 0.03, 0.012), smoothstep(0.0, 0.22, fDepth)) * uSoft;
           }`);
     };
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, 1), mat);
