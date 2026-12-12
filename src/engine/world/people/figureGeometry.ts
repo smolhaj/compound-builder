@@ -263,7 +263,7 @@ export function buildFigure(lod: FigureLod): FigureBuild {
   ];
   add(loft(pick(torso, [[0, 5, 8, 11], [0, 3, 5, 7, 9, 11], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]]), bs, 'top'), P.SHIRT);
   // pelvis block: the trousers' seat and the tops of both thighs
-  if (!far) add(loft([{ y: HIP_Y - 0.052, rx: 0.037, rz: 0.027 }, { y: HIP_Y - 0.01, rx: 0.0445, rz: 0.03 }, { y: HIP_Y + 0.03, rx: 0.039, rz: 0.028 }], bs, D === 1 ? 'bottom' : 'both'), P.PANTS);
+  if (!far) add(loft([{ y: HIP_Y - 0.034, rx: 0.031, rz: 0.0245 }, { y: HIP_Y - 0.01, rx: 0.0445, rz: 0.03 }, { y: HIP_Y + 0.03, rx: 0.039, rz: 0.028 }], bs, D === 1 ? 'bottom' : 'both'), P.PANTS);
   // belt: a dark band standing proud of the waist (near and mid), with a buckle plate at the front (near)
   if (!far) add(loft([{ y: 0.29, rx: 0.0412, rz: 0.0286 }, { y: 0.2965, rx: 0.0418, rz: 0.029 }, { y: 0.303, rx: 0.0398, rz: 0.0278 }].filter((_, i) => near || i !== 0), bs), P.BELT);
   if (near) add(box(0.012, 0.009, 0.004, 0, 0.2965, 0.0305), P.BELT);
@@ -368,7 +368,7 @@ export function buildFigure(lod: FigureLod): FigureBuild {
     // a nose bridge running from between the brows down into the nose, nostril wings either side of the tip
     add(sweep([new THREE.Vector3(0, EYE_Y + 0.0045, HEAD_RZ * 0.93), new THREE.Vector3(0, EYE_Y - 0.004, HEAD_RZ * 0.955 + 0.0022), new THREE.Vector3(0, EYE_Y - 0.0125, HEAD_RZ * 0.97 + 0.0042)],
       [[0.0030, 0.0022], [0.0027, 0.0030], [0.0030, 0.0034]], 4, new THREE.Vector3(1, 0, 0)), P.SKIN);
-    for (const side of [1, -1]) add(ball(0.0021, 0.0027, 0.0027, side * 0.0044, EYE_Y - 0.0139, HEAD_RZ * 0.965 + 0.0026, 4, 2), P.SKIN);
+    for (const side of [1, -1]) add(ball(0.0017, 0.0022, 0.0023, side * 0.0040, EYE_Y - 0.0136, HEAD_RZ * 0.965 + 0.0022, 4, 2), P.SKIN);
     // lips: an upper and a fuller lower lip either side of the painted mouth line, and eyelids: a heavy upper lid over each eye
     add(ball(0.0078, 0.0022, 0.0034, 0, EYE_Y - 0.0213, HEAD_RZ * 0.955 + 0.0016, 6, 3), P.SKIN);
     add(ball(0.0070, 0.0027, 0.0036, 0, EYE_Y - 0.0257, HEAD_RZ * 0.945 + 0.0014, 6, 3), P.SKIN);

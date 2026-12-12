@@ -363,7 +363,7 @@ ${GEAR_DECODE}
         vAgY = position.y;
         // the face is painted in the fragment shader on the head part (x, z in the model's own frame: it turns with the head); z = 1 on head + neck
         vAgPart = vec3(aPart, aLimb, position.z);
-        vAgFace = vec3(position.x, position.z, (aPart < 0.5 && position.y > ${f(SHOULDER_Y + 0.02)}) ? 1.0 : 0.0);
+        vAgFace = vec3(position.x, position.z, (aPart < 0.5 && position.y > ${f(SHOULDER_Y + 0.02)}) ? 1.0 + agBeardK : 0.0);
         vAgHash = fract(aWear.w * 5.31 + dot(aShirt, vec3(3.1, 1.7, 2.3)));
         vAgBelt = agGBelt * step(abs(aPart - 2.0), 0.5) * step(abs(aLimb), 0.5);
         // Rest-pose shape of the look parts (before any posing)
@@ -445,7 +445,7 @@ ${GEAR_DECODE}
         if (abs(aPart - ${P_BRIM.toFixed(1)}) < 0.5 && agNear < 0.5) agGone = 1.0;
         if (abs(aPart - ${P_BUN.toFixed(1)}) < 0.5 && (abs(agHairS - 2.0) > 0.5 || agHeadW > 2.5 || aWear.z > 0.5 || agNear < 0.5)) agGone = 1.0;
         if (abs(aPart - ${P_TAIL.toFixed(1)}) < 0.5 && (abs(agHairS - 3.0) > 0.5 || agHeadW > 2.5 || aWear.z > 0.5 || agNear < 0.5)) agGone = 1.0;
-        if (abs(aPart - ${P_BEARD.toFixed(1)}) < 0.5 && (agBeardK < 0.5 || agNear < 0.5)) agGone = 1.0;
+        if (abs(aPart - ${P_BEARD.toFixed(1)}) < 0.5 && (agBeardK < 1.5 || agNear < 0.5)) agGone = 1.0;
         if (abs(aPart - ${P_APRON.toFixed(1)}) < 0.5 && agGApron < 0.5) agGone = 1.0;
         if (abs(aPart - ${P_VEST.toFixed(1)}) < 0.5 && agGVest + agGPlate < 0.5) agGone = 1.0;
         if (abs(aPart - ${P_RADIO.toFixed(1)}) < 0.5 && (agGRadio < 0.5 || agNear < 0.5)) agGone = 1.0;
@@ -567,12 +567,25 @@ ${GEAR_DECODE}
         {
           float hairP = step(26.5, vAgPart.x) * step(vAgPart.x, 28.5) + step(abs(vAgPart.x - 1.0), 0.5) + step(abs(vAgPart.x - 6.0), 0.5) + step(abs(vAgPart.x - 17.0), 0.5) + step(abs(vAgPart.x - 18.0), 0.5) + step(abs(vAgPart.x - 24.0), 0.5);
           float hf = smoothstep(3.0, 0.8, length(vViewPosition));
-          float strand = sin(atan(vAgFace.x, vAgFace.y + 0.004) * 58.0 + vAgY * 210.0) * 0.5 + 0.5;
+          // (the strands fade out where they would alias: at the crown, where the angle runs fast, and at a distance, so they never turn into a moire)
+          float agPh = atan(vAgFace.x, vAgFace.y + 0.004) * 58.0 + vAgY * 210.0;
+          float strand = sin(agPh) * 0.5 * (1.0 - smoothstep(0.7, 2.2, fwidth(agPh))) + 0.5;
           float beardP = step(abs(vAgPart.x - 18.0), 0.5);
           diffuseColor.rgb *= 1.0 + hairP * hf * (strand - 0.5) * mix(0.12, 0.0, beardP);
+          // white and pale hair is not paper white: pull the brightest albedo down so the strands and the shell's form still read
+          diffuseColor.rgb *= 1.0 - hairP * 0.2 * smoothstep(0.5, 0.85, dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)));
           diffuseColor.rgb *= 1.0 + beardP * hf * (0.09 * sin(vAgFace.x * 40.0 + vAgY * 30.0) + 0.07 * sin(vAgFace.y * 36.0 - vAgY * 25.0 + vAgHash * 20.0));
           // roots and crown: the hair darkens where it meets the scalp and lightens on top
           diffuseColor.rgb *= 1.0 + hairP * hf * (smoothstep(${f(HEAD_C)}, ${f(HEAD_C + HEAD_RY)}, vAgY) * 0.1 - 0.03);
+        }
+        // stubble: the jaw, chin and upper lip speckled with the hair's own color (no shell, so the mouth and chin keep their shape)
+        if (abs(vAgFace.z - 2.0) < 0.5 && vAgFace.y > -0.01) {
+          float sn = smoothstep(5.0, 1.4, length(vViewPosition));
+          float sx = abs(vAgFace.x), sy = vAgY - ${f(EYE_Y)};
+          float sm = smoothstep(-0.0125, -0.0185, sy) * (1.0 - smoothstep(0.026, 0.034, sx)) * (1.0 - smoothstep(-0.042, -0.058, sy));
+          sm *= 1.0 - 0.75 * (1.0 - smoothstep(0.0028, 0.0045, abs(sy + 0.0236))) * (1.0 - smoothstep(0.0075, 0.0095, sx));
+          float sh = fract(sin(dot(floor(vec3(vAgFace.x, vAgY, vAgFace.y) * 1500.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+          diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * 0.86, vAgAlt * 0.85, 0.5 * step(0.5, sh)), sm * sn * 0.8);
         }
         // a face, painted on the front of the head when close enough to see: eye sockets, eyes with a white, an iris and a pupil, brows, a nose shade, lips, cheeks
         if (vAgFace.z > 0.5 && vAgFace.y > 0.012) {
@@ -608,6 +621,9 @@ ${GEAR_DECODE}
             diffuseColor.rgb = base;
           }
         }`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        // skin has a soft sheen (face and hands catch a highlight on the nose, cheek and brow, which keeps the features of the darkest tones readable)
+        roughnessFactor = mix(roughnessFactor, mix(0.66, 0.5, step(0.5, vAgFace.z)), step(abs(vAgPart.x), 0.5));`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         {
           // cloth and hair relief from the figure's own coordinates (no texture): soft drape folds on the shirt and trousers, creases at the waist, elbow
@@ -622,7 +638,7 @@ ${GEAR_DECODE}
                           + exp(-pow((y - ${f(KNEE_Y)}) / 0.016, 2.0)) * pantsP * step(0.5, limb)
                           + exp(-pow((y - 0.315) / 0.014, 2.0)) * shirtP * step(limb, 0.5)) * sin(y * 330.0 + ang * 3.0 + vAgHash * 9.0) * 0.0008;
             float weave = (fract(sin(dot(floor(vec3(vAgFace.x, y, vAgFace.y) * 1400.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453) - 0.5) * 0.00008;
-            float hairR = (step(26.5, part) * step(part, 28.5) + step(abs(part - 1.0), 0.5) + step(abs(part - 6.0), 0.5) + step(abs(part - 17.0), 0.5) + step(abs(part - 24.0), 0.5)) * sin(ang * 34.0 + y * 150.0) * 0.0009;
+            float hairR = (step(26.5, part) * step(part, 28.5) + step(abs(part - 1.0), 0.5) + step(abs(part - 6.0), 0.5) + step(abs(part - 17.0), 0.5) + step(abs(part - 24.0), 0.5)) * sin(ang * 34.0 + y * 150.0) * 0.0009 * (1.0 - smoothstep(0.7, 2.2, fwidth(ang * 34.0 + y * 150.0)));
             float h = (((drape + weave) * (shirtP + pantsP)) + crease + hairR) * 0.5 * bn;
             vec3 agDpx = dFdx(-vViewPosition), agDpy = dFdy(-vViewPosition);
             vec3 agR1 = cross(agDpy, normal), agR2 = cross(normal, agDpx);

@@ -71,7 +71,7 @@ try {
       if (layer.setTime) layer.setTime(o.t ?? 3.7);
       const w = (n - 1) * sp / 2 + 0.2, dist = o.dist ?? w * 1.9 + 0.5, h = o.h ?? 0.15;
       const ax = o.view ?? 0.3;
-      cb.qa.pose = { x: ox + (o.tx ?? 0) + Math.sin(ax) * dist, y: ground(ox, oz) + (o.eye ?? h), z: oz + (o.tz ?? 0) + Math.cos(ax) * dist, lx: ox + (o.tx ?? 0), ly: ground(ox, oz) + h, lz: oz + (o.tz ?? 0), fov: o.fov ?? 40 };
+      cb.qa.pose = { x: ox + (o.tx ?? 0) + Math.sin(ax) * dist, y: ground(ox, oz) + (o.eye ?? h + 0.11), z: oz + (o.tz ?? 0) + Math.cos(ax) * dist, lx: ox + (o.tx ?? 0), ly: ground(ox, oz) + h, lz: oz + (o.tz ?? 0), fov: o.fov ?? 40 };
     }, o);
     await snap(name);
   };
@@ -97,6 +97,9 @@ try {
     await row('j-zoom-hand-front', { ids: [3], dist: 0.17, rot: 0, view: 0.0, tx: 0.031, h: 0.125, eye: 0.125, fov: 30 });
     await row('j-zoom-elbow', { ids: [2], dist: 0.3, rot: Math.PI / 2, view: 0, h: 0.2, eye: 0.2, fov: 26, pose: '(k,K)=>({pose:K.FIG_POSE.CARRY})' });
     await row('j-zoom-knee', { ids: [3], dist: 0.34, rot: Math.PI / 2, view: 0, h: 0.1, eye: 0.1, fov: 26, pose: '(k,K)=>({pose:K.FIG_POSE.BENCH})' });
+    await row('j-shoulder-a', { ids: [6, 7, 2], dist: 0.8, rot: 0, view: 0, h: 0.28, eye: 0.3, fov: 38, spacing: 0.3, pose: act('[[P.HANG,0],[P.CHOP,T.AXE],[P.REACH,T.HAMMER]]') });
+    await row('j-shoulder-b', { ids: [6, 7, 2], dist: 0.8, rot: Math.PI / 2, view: 0, h: 0.28, eye: 0.3, fov: 38, spacing: 0.3, pose: act('[[P.HANG,0],[P.CHOP,T.AXE],[P.REACH,T.HAMMER]]') });
+    await row('j-seat', { ids: [3, 4], dist: 0.7, rot: Math.PI / 2 + 0.5, view: 0, h: 0.1, eye: 0.14, fov: 34, spacing: 0.3, pose: '(k,K)=>({pose:[K.FIG_POSE.BENCH,K.FIG_POSE.CROSS][k]})' });
     await row('j-hands-mid', { ids: [3, 2, 4, 6, 7], dist: 4, rot: 0.5, view: 0, h: 0.13, eye: 0.16, fov: 12, spacing: 0.22 });
   }
   if (sets.has('lineup')) {
@@ -122,7 +125,7 @@ try {
   }
   if (sets.has('heads')) {
     for (const [k, id] of [[0, 3], [1, 2], [2, 4], [3, 5], [4, 0], [5, 10]]) {
-      await row(`head-${k}`, { ids: [id], dist: 0.34, h: 0.268, eye: 0.268, fov: 34, rot: 0.25, view: 0 });
+      await row(`head-${k}`, { ids: [id], dist: 0.4, h: 0.254, eye: 0.254, fov: 28, rot: k % 2 ? -0.45 : 0.4, view: 0 });
     }
   }
   if (sets.has('crowd')) {

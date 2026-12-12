@@ -40,6 +40,15 @@ export const KNEE_ZONE = 0.026;
 export const SHOULDER_BLEND = 0.022;
 export const HIP_BLEND = 0.05;
 export const WRIST_BLEND = 0.01;
+/** GLSL's smoothstep (edge0 may be above edge1: a falling ramp). */
+export function smoothstep(e0: number, e1: number, x: number): number {
+  const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
+  return t * t * (3 - 2 * t);
+}
+/** The lower bone's share of the elbow or knee angle for a vertex at rest height y (what the vertex shader computes: 0 above the zone, 0.5 at the joint, 1 below). */
+export function jointShare(joint: 'elbow' | 'knee', y: number): number {
+  return joint === 'elbow' ? smoothstep(ELBOW_Y + ELBOW_ZONE, ELBOW_Y - ELBOW_ZONE, y) : smoothstep(KNEE_Y + KNEE_ZONE, KNEE_Y - KNEE_ZONE, y);
+}
 /** Thigh and shin lengths (hip pivot to knee, knee to ankle). */
 export const THIGH = HIP_Y - KNEE_Y;
 export const SHIN = KNEE_Y - ANKLE_Y;
