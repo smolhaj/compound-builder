@@ -38,7 +38,7 @@ export type SiteItem =
   | { kind: 'lumber'; x: number; z: number; rot: number; courses: number; len: number; y?: number }
   | { kind: 'lamp'; x: number; z: number; h: number }
   | { kind: 'ladder'; x: number; z: number; rot: number; h: number }
-  | { kind: 'worker'; x: number; z: number; y: number; rot: number; pose: 'hammer' | 'carry' | 'dig'; shirt: number; /** Walks this far (x, z in the site frame) and back, again and again. */ walk?: { dx: number; dz: number }; /** 0 to 1: where in its work cycle it starts, so a crew does not move in step. */ phase: number }
+  | { kind: 'worker'; x: number; z: number; y: number; rot: number; pose: 'hammer' | 'carry' | 'dig'; shirt: number; /** Walks this far (x, z in the site frame) and back, again and again. */ walk?: { dx: number; dz: number; /** Ground rise over the whole path (the walker's feet follow the slope). */ dy?: number }; /** 0 to 1: where in its work cycle it starts, so a crew does not move in step. */ phase: number }
   /** A heap of cut stone (vertex-colored, in the crew mesh). */
   | { kind: 'stones'; x: number; z: number; rot: number; len: number; courses: number; y?: number };
 
@@ -134,10 +134,10 @@ interface Anim { mode: number; phase: number; amp: number; rate: number }
  * patch turns it and moves it), `aRoot` where the worker stands (xyz) and its yaw (w); `position` is the rest pose, so the mesh also reads right unpatched.
  * The normal stays in the worker's frame (the patch turns it).
  */
-function crewVerts(g0: THREE.BufferGeometry, color: number, root: THREE.Vector4, an: Anim, path: { dx: number; dz: number } | null): THREE.BufferGeometry {
+function crewVerts(g0: THREE.BufferGeometry, color: number, root: THREE.Vector4, an: Anim, path: { dx: number; dz: number; dy?: number } | null): THREE.BufferGeometry {
   const g = g0.index ? g0.toNonIndexed() : g0;
   const pos = g.getAttribute('position') as THREE.BufferAttribute, n = pos.count, col = new THREE.Color(color);
-  const c = new Float32Array(n * 3), loc = new Float32Array(n * 3), rt = new Float32Array(n * 4), am = new Float32Array(n * 4), pa = new Float32Array(n * 3);
+  const c = new Float32Array(n * 3), loc = new Float32Array(n * 3), rt = new Float32Array(n * 4), am = new Float32Array(n * 4), pa = new Float32Array(n * 4);
   const cs = Math.cos(root.w), sn = Math.sin(root.w);
   for (let i = 0; i < n; i++) {
     const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
@@ -145,14 +145,14 @@ function crewVerts(g0: THREE.BufferGeometry, color: number, root: THREE.Vector4,
     loc[i * 3] = x; loc[i * 3 + 1] = y; loc[i * 3 + 2] = z;
     rt[i * 4] = root.x; rt[i * 4 + 1] = root.y; rt[i * 4 + 2] = root.z; rt[i * 4 + 3] = root.w;
     am[i * 4] = an.mode; am[i * 4 + 1] = an.phase; am[i * 4 + 2] = an.amp; am[i * 4 + 3] = an.rate;
-    if (path) { pa[i * 3] = path.dx; pa[i * 3 + 1] = path.dz; pa[i * 3 + 2] = 1 / WALK_PERIOD; }
+    if (path) { pa[i * 4] = path.dx; pa[i * 4 + 1] = path.dz; pa[i * 4 + 2] = 1 / WALK_PERIOD; pa[i * 4 + 3] = path.dy ?? 0; }
     pos.setXYZ(i, root.x + x * cs + z * sn, root.y + y, root.z - x * sn + z * cs);   // (three's rotateY)
   }
   g.setAttribute('color', new THREE.BufferAttribute(c, 3));
   g.setAttribute('aLoc', new THREE.BufferAttribute(loc, 3));
   g.setAttribute('aRoot', new THREE.BufferAttribute(rt, 4));
   g.setAttribute('aAnim', new THREE.BufferAttribute(am, 4));
-  g.setAttribute('aPath', new THREE.BufferAttribute(pa, 3));
+  g.setAttribute('aPath', new THREE.BufferAttribute(pa, 4));
   g.deleteAttribute('uv');
   return g;
 }
@@ -209,7 +209,7 @@ export const setSiteClock = (t: number | null): void => { clockOverride = t; };
 const siteTime = { value: 0 };
 const tickSiteTime = (): void => { siteTime.value = clockOverride ?? (typeof performance !== 'undefined' ? performance.now() / 1000 : 0); };
 
-const ANIM_ATTRS = 'attribute vec3 aLoc; attribute vec4 aRoot; attribute vec4 aAnim; attribute vec3 aPath; uniform float uSiteT;';
+const ANIM_ATTRS = 'attribute vec3 aLoc; attribute vec4 aRoot; attribute vec4 aAnim; attribute vec4 aPath; uniform float uSiteT;';
 /** Where a crew vertex's worker stands now (a carrier walks its path: there, a pause, back, a pause, turning to face the way it goes), its yaw and whether it is moving. */
 const ANIM_FRAME = `
 void siteFrame(out vec3 root, out float yaw, out float moving) {
@@ -220,7 +220,7 @@ void siteFrame(out vec3 root, out float yaw, out float moving) {
     if (ph < 0.42) { u = ph / 0.42; moving = 1.0; }
     else if (ph < 0.5) { u = 1.0; }
     else if (ph < 0.92) { u = 1.0 - (ph - 0.5) / 0.42; moving = 1.0; }
-    root.x += aPath.x * u; root.z += aPath.y * u;
+    root.x += aPath.x * u; root.z += aPath.y * u; root.y += aPath.w * u;
     yaw = atan(aPath.x, aPath.y) + (ph >= 0.5 ? 3.14159265 : 0.0);
   }
 }
@@ -334,8 +334,8 @@ export function runSitePlan(sp: RunSiteSpec): SiteItem[] {
   if (n > 1) {
     if (sp.kind === 'dig') items.push({ kind: 'worker', x: 0.1, z: 0.3, y: h(0.1, 0.3), rot: -Math.PI / 2, pose: 'dig', shirt: shirt(), phase: r() });
     else {
-      const x0 = -0.42, x1 = 0.06, y = Math.min(h(x0, 0.15), h(x1, 0.15));
-      items.push({ kind: 'worker', x: x0, z: 0.15, y, rot: Math.PI / 2, pose: 'carry', shirt: shirt(), phase: r(), walk: { dx: x1 - x0, dz: 0 } });
+      const x0 = -0.42, x1 = 0.06, y = h(x0, 0.15);   // (the feet follow the ground along the walk: the shader steps the root up the slope by dy)
+      items.push({ kind: 'worker', x: x0, z: 0.15, y, rot: Math.PI / 2, pose: 'carry', shirt: shirt(), phase: r(), walk: { dx: x1 - x0, dz: 0, dy: h(x1, 0.15) - y } });
     }
   }
   return items;

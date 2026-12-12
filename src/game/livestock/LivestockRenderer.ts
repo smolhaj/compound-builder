@@ -20,6 +20,8 @@ const CAP = 64;
 const LIE_DOWN = 0.5, LIE_UP = 0.65;
 /** The most a lying body leans to the slope (rad, about 26 degrees: a body held level on a steep hill reads as lying sideways). */
 const LIE_TILT = 0.3;
+/** The most a lying body pitches along its own length (rad, about 8 degrees: the head never goes down a bank). */
+const LIE_PITCH = 0.14;
 /** The steepest ground (rise over run) an animal lies down on by itself. */
 const LIE_MAX_SLOPE = 0.42;
 /** SCALE v2: the models are built in metres; 1 world unit is 6 m. */
@@ -339,11 +341,14 @@ export class LivestockRenderer {
     if (b.n >= CAP) return;
     const nb = model.spec.breeds.length, bi = ((breed % nb) + nb) % nb, sc = UNIT * size * (model.spec.breeds[bi].size ?? 1);
     tmpQ.setFromEuler(tmpE.set(0, rot, 0));
-    // a lying body follows the ground, but only a little: the slope normal is leaned toward level (at most LIE_TILT rad) and blended in with the lying amount,
-    // so a pig or a cow on a hillside is not shown standing on a steep tilt or on its back
+    // a lying body follows the ground, but only a little, and unevenly: the slope is split along the body (nose up or down) and across it (rolled onto a side),
+    // the nose-to-tail part is held to LIE_PITCH (a body pitched head-down on a bank reads as tumbling) and the sideways part to LIE_TILT, then blended in
+    // with the lying amount; a body that has not yet turned to the contour (it turns at about 1.5 rad a second) is still held, so nothing is shown on its head
     if (lie > 0.01 && (nx !== 0 || nz !== 0)) {
-      const h = Math.hypot(nx, nz), lim = Math.tan(LIE_TILT), k = (h > lim ? lim / h : 1) * Math.min(1, lie);
-      tmpN2.set(nx * k, 1, nz * k).normalize();
+      const fx = Math.sin(rot), fz = Math.cos(rot), along = nx * fx + nz * fz, across = nx * fz - nz * fx;
+      const pl = Math.tan(LIE_PITCH), rl = Math.tan(LIE_TILT), k = Math.min(1, lie);
+      const a = Math.max(-pl, Math.min(pl, along)) * k, c = Math.max(-rl, Math.min(rl, across)) * k;
+      tmpN2.set(a * fx + c * fz, 1, a * fz - c * fx).normalize();
       tmpQ.premultiply(tmpQ2.setFromUnitVectors(UP, tmpN2));
     }
     tmpM.compose(tmpV.set(x, y, z), tmpQ, tmpS.set(sc, sc, sc));
@@ -358,6 +363,8 @@ export class LivestockRenderer {
     const rest = Math.min(1, lie);
     // (a second, tighter pass doubles the darkness at the body's rim: a lying animal reads as resting on the ground even from eye level)
     if (rest > 0.5) this._contact.blob(x, y, z, tmpN.set(nx, 1, nz).normalize(), hw * 1.5, hl * 1.15, rot, 0, 1);
+    // (and a wider, softer pool pushed a little downhill: on a bank the body hides the blob from above, so this is the part that shows below the belly; the same shared decal layer, no shadow caster)
+    if (rest > 0.5) { const sl = Math.min(1, Math.hypot(nx, nz) / 0.4), d = hw * 0.45 * sl, hn = Math.hypot(nx, nz) || 1; this._contact.blob(x + (nx / hn) * d, y, z + (nz / hn) * d, tmpN.set(nx, 1, nz).normalize(), hw * 2.1, hl * 1.3, rot, 0, 0.75); }
     if (rest > 0.5) this._contact.blob(x, y, z, tmpN.set(nx, 1, nz).normalize(), hw * 1.1, hl * 0.95, rot, 0, 1);   // (and a tight dark core right under the belly)
     this._contact.blob(x, y, z, tmpN.set(nx, 1, nz).normalize(), hw * (1 + 1.5 * rest), hl * (1 + 0.5 * rest), rot, hl * 0.55 * (1 - 0.6 * rest), 0.9 + 0.1 * rest);
   }

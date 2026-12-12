@@ -30,20 +30,20 @@ export function FinishPicker({ kind, value, onChange }: { kind: string; value: F
   const walls = wallChoices(kind), roofs = roofChoices(kind);
   const wallOf = (id: WallFinish) => WALL_MAT[id], roofOf = (id: RoofFinish) => ROOF_MAT[id];
   return <div data-testid="finish-picker" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-    <div>
+    {walls.length > 0 && <div>
       <div style={{ color: DIM, fontSize: 12, marginBottom: 2 }}>Walls: {value.wall ? WALL_FINISHES[value.wall].name : 'as designed'}</div>
       <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
         <button type="button" data-testid="finish-wall-none" aria-pressed={!value.wall} onMouseDown={e => e.preventDefault()} onClick={() => onChange({ ...value, wall: undefined })} style={{ ...btn(!value.wall), width: 44, height: 44, padding: 0, fontSize: 10 }}>As designed</button>
         {WALL_ORDER.filter(w => walls.includes(w)).map(w => <Swatch key={w} testid={`finish-wall-${w}`} mat={wallOf(w)} label={WALL_FINISHES[w].name} on={value.wall === w} onPick={() => onChange({ ...value, wall: w })} />)}
       </div>
-    </div>
-    <div>
+    </div>}
+    {roofs.length > 0 && <div>
       <div style={{ color: DIM, fontSize: 12, marginBottom: 2 }}>Roof: {value.roof ? ROOF_FINISHES[value.roof].name : 'as designed'}</div>
       <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
         <button type="button" data-testid="finish-roof-none" aria-pressed={!value.roof} onMouseDown={e => e.preventDefault()} onClick={() => onChange({ ...value, roof: undefined })} style={{ ...btn(!value.roof), width: 44, height: 44, padding: 0, fontSize: 10 }}>As designed</button>
         {ROOF_ORDER.filter(r => roofs.includes(r)).map(r => <Swatch key={r} testid={`finish-roof-${r}`} mat={roofOf(r)} label={ROOF_FINISHES[r].name} on={value.roof === r} onPick={() => onChange({ ...value, roof: r })} />)}
       </div>
-    </div>
+    </div>}
   </div>;
 }
 
