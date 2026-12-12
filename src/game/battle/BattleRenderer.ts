@@ -899,25 +899,25 @@ export class BattleRenderer {
         this._e.set(Math.PI / 2, u.rot + Math.PI, 0, 'YXZ');
         this._q.setFromEuler(this._e);
         this._m.compose(this._v.set(u.x, gy + 0.025, u.z), this._q, this._s.setScalar(FIG_SCALE * gs));
-        this._m.toArray(this._layer.mesh.instanceMatrix.array as Float32Array, n * 16);
+        this._m.toArray(this._layer.stagedMatrix(n), 0);
       } else if (u.y > 0.06 && u.def.side === 'raider' && !u.dead && u.layAt == null && !u.carriedBy) {
         // on a ladder's rungs: pitched into the ladder with both arms up (the reach pose), feet on a rung, bobbing a little as he climbs: never upright at the top
         this._e.set(0.32 + (moving ? Math.sin(u.phase + this.time * 7) * 0.05 : 0), u.rot, 0, 'YXZ');
         this._q.setFromEuler(this._e);
         this._m.compose(this._v.set(u.x, gy, u.z), this._q, this._s.setScalar(FIG_SCALE * gs));
-        this._m.toArray(this._layer.mesh.instanceMatrix.array as Float32Array, n * 16);
+        this._m.toArray(this._layer.stagedMatrix(n), 0);
       } else if (u.lean && !(u.duckUntil != null && this.time < u.duckUntil) && !u.dead && u.layAt == null && !u.carriedBy && !moving) {
         // standing back from something tall and leaning out round the edge of it to fire
         this._e.set(0, u.rot, -u.lean * 0.42, 'YXZ');
         this._q.setFromEuler(this._e);
         this._m.compose(this._v.set(u.x + Math.cos(u.rot) * u.lean * 0.04, gy, u.z - Math.sin(u.rot) * u.lean * 0.04), this._q, this._s.setScalar(FIG_SCALE * gs));
-        this._m.toArray(this._layer.mesh.instanceMatrix.array as Float32Array, n * 16);
+        this._m.toArray(this._layer.stagedMatrix(n), 0);
       } else if ((u.crouch || (u.duckUntil != null && this.time < u.duckUntil)) && !moving && !u.hands && !u.dead && u.layAt == null && !u.carriedBy && !(u.lean && !(u.duckUntil != null && this.time < u.duckUntil))) {
         // down on a knee, hunched forward behind the cover (the figure rig's own knee pose only drops the hips; this reads from across a yard)
         this._e.set(0.5, u.rot, 0, 'YXZ');
         this._q.setFromEuler(this._e);
         this._m.compose(this._v.set(u.x, gy, u.z), this._q, this._s.set(FIG_SCALE * gs, FIG_SCALE * gs * 0.78, FIG_SCALE * gs));
-        this._m.toArray(this._layer.mesh.instanceMatrix.array as Float32Array, n * 16);
+        this._m.toArray(this._layer.stagedMatrix(n), 0);
       } else if (down >= 0 && !(u.dead && down === 0 && !u.carriedBy)) {
         // a hit figure staggers back a step, leans, then goes down along its heading (a lifted one lies across the carrier's arms)
         const lean = 0.35, tilt = u.carriedBy ? -Math.PI / 2 : down < 0.3 ? -lean * (down / 0.3) * (2 - down / 0.3) : -lean - (Math.PI / 2 - lean) * ((down - 0.3) / 0.7) ** 2;
@@ -925,7 +925,7 @@ export class BattleRenderer {
         this._e.set(tilt, u.rot, 0, 'YXZ');
         this._q.setFromEuler(this._e);
         this._m.compose(this._v.set(u.x - Math.sin(u.rot) * back, gy + (u.carriedBy ? 0.15 : 0.03 * Math.max(0, (down - 0.3) / 0.7)), u.z - Math.cos(u.rot) * back), this._q, this._s.setScalar(FIG_SCALE * gs));
-        this._m.toArray(this._layer.mesh.instanceMatrix.array as Float32Array, n * 16);
+        this._m.toArray(this._layer.stagedMatrix(n), 0);
       }
       n++;
     }
