@@ -116,8 +116,8 @@ describe('site animation and run dressing', () => {
     const plan = runSitePlan({ kind: 'timber', left: 0.5, hands: 2, seed: 3, heightAt: (x) => 0.4 * x });
     const c = plan.find(i => i.kind === 'worker' && i.pose === 'carry') as Extract<ReturnType<typeof runSitePlan>[number], { kind: 'worker' }>;
     expect(c.y).toBeCloseTo(0.4 * -0.42, 5);
-    expect(c.walk!.dy).toBeCloseTo(0.4 * (0.06 + 0.42), 5);
-    expect(c.y + c.walk!.dy).toBeCloseTo(0.4 * 0.06, 5);
+    expect(c.walk!.dy ?? NaN).toBeCloseTo(0.4 * (0.06 + 0.42), 5);
+    expect(c.y + (c.walk!.dy ?? NaN)).toBeCloseTo(0.4 * 0.06, 5);
   });
 
   it('dresses a run being built with a stack, a mason and a carrier, in at most three meshes', () => {

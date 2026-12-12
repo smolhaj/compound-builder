@@ -31,17 +31,15 @@ export const WALL_ORDER: readonly WallFinish[] = ['board_batten', 'lap', 'painte
 export const ROOF_ORDER: readonly RoofFinish[] = ['standing_seam', 'asphalt', 'shake', 'sod'];
 
 const HOUSE_WALLS = WALL_ORDER;
-const CONTAINER_ROOFS: readonly RoofFinish[] = ['standing_seam', 'asphalt', 'sod'];
 const SHED_WALLS: readonly WallFinish[] = ['board_batten', 'lap', 'painted_lap', 'log', 'stone', 'shake'];
 
 /** The pieces that take a finish: houses take every look, wooden outbuildings the plainer ones. */
 export const FINISHABLE: Readonly<Record<string, { walls: readonly WallFinish[]; roofs: readonly RoofFinish[] }>> = Object.fromEntries([
   ...['timber_cabin', 'log_house', 'cottage', 'guest_house', 'moms_house', 'farmhouse', 'modular_home'].map(k => [k, { walls: HOUSE_WALLS, roofs: ROOF_ORDER }] as const),
   // the housing styles (look only): a lodge and a stone house take any cladding and roof; the solar lodge keeps its roof (the panels sit on it);
-  // a container house keeps its steel walls and takes only a roof
+  // a container house takes none: its steel boxes are its walls and its roof (the upper box is hand-built, so a roof look would show on half of it)
   ...['lodge', 'lodge_plinth', 'stone_house'].map(k => [k, { walls: HOUSE_WALLS, roofs: ROOF_ORDER }] as const),
   ['lodge_solar', { walls: HOUSE_WALLS, roofs: [] as readonly RoofFinish[] }] as const,
-  ['container_house', { walls: [] as readonly WallFinish[], roofs: CONTAINER_ROOFS }] as const,
   ...['outhouse', 'chicken_coop', 'sheep_barn', 'barn', 'schoolroom', 'grain_mill', 'trade_post', 'meeting_hall', 'clinic'].map(k => [k, { walls: SHED_WALLS, roofs: ROOF_ORDER }] as const),
 ]);
 

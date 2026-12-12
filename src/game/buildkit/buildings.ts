@@ -574,8 +574,11 @@ export function buildLayers(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): T
 }
 
 /** A stem wall down to ground that falls away under the floor (see footing.ts); a new 'foundation' layer mesh, whole triangles counted like any other layer. */
-/** The footing's reach past the front wall: the porch, and the steps and the mat a hand's breadth beyond it. */
-const footReach = (def: KitPieceDef): number => def.cellsZ * CELL / 2 + def.frontCells * CELL + 0.2;
+/**
+ * The footing's reach past the front wall: the porch deck's edge and no further. (It used to run a whole front cell and a stride past it, so on a slope its
+ * front wall lay on the grass well in front of the house as a long grey beam, joined to nothing.)
+ */
+const footReach = (def: KitPieceDef): number => def.cellsZ * CELL / 2 + Math.max(0, def.porch);
 
 /** Which footing the ground asks for under this piece (empty: none); a change means the building is drawn again. */
 export function footingKeyOf(def: KitPieceDef, ground: (lx: number, lz: number) => number): string {
