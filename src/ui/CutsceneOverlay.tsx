@@ -37,7 +37,7 @@ export function CutsceneOverlay() {
   const view = useCutsceneView(s => s.view);
   const allLines = useBattleStore(s => s.lines);
   const bt = useBattleStore(s => s.t);
-  const lines = allLines.filter(l => l.t === undefined || bt - l.t < LINE_SHOWN_SECONDS);
+  const lines = allLines.filter(l => l.t === undefined || (!l.who && !!view?.wake) || bt - l.t < LINE_SHOWN_SECONDS);
   const battle = useBattleStore(s => s.battle);
   const skipScene = useCutsceneView(s => s.requestSkipScene);
   const skipAll = useCutsceneView(s => s.requestSkipAll);

@@ -26,7 +26,7 @@ export const SEALED_ORDER: ShotKind[] = ['raiders', 'wide', 'gate', 'raiders'];
 /** The lead-in is only 3-9 s of playback: a wide pose, the crew from the side, a low shot out through the gate from the defenders' side (the caption is about the raiders, so never a defender's close-up), each held a few seconds and never twice running. */
 const LEAD_ORDER: ShotKind[] = ['wide', 'raiders', 'gate'];
 /** The white-flag scene: the man at the gate and the crew behind him first, the family at the wall in between (never the empty yard of a wide). */
-const ENVOY_ORDER: ShotKind[] = ['gate', 'raiders', 'wall', 'gate'];
+const ENVOY_ORDER: ShotKind[] = ['raiders', 'gate', 'wall', 'raiders'];
 /** The shortest a scheduled shot is held in the lead-in (s). */
 const LEAD_HOLD = 3.1;
 const EYE_MIN = 0.12;

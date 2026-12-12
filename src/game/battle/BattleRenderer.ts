@@ -665,6 +665,8 @@ export class BattleRenderer {
         const gp = this._clearOfCover(e.x, e.z);
         const ge = { ...e, x: gp.x, z: gp.z };
         this.props.onEvent(ge);
+        // the hurt who crawled to the fallen kneels at the grave's edge instead of lying across the mound while it is filled
+        if (e.stage === 'lower' || e.stage === 'fill') for (const w of this._units.values()) if (w.crawl && !w.dead && Math.hypot(w.x - ge.x, w.z - ge.z) < 0.7) { w.crawl = false; w.crouch = true; w.layAt = undefined; }
         // under the earth: the fallen is no longer on the ground once the filling has begun
         if (e.stage === 'fill' && e.unit) { const v = U_(e.unit); if (v) v.hideAt = this.time; }
         // laid in: the body is slid from where it was set down into the pit
@@ -958,7 +960,8 @@ export class BattleRenderer {
       const gy = this._ground(u.x, u.z) + u.y, warm = hsh !== 1;
       const hx = u.x + Math.cos(u.rot) * 0.06 + Math.sin(u.rot) * 0.03, hz = u.z - Math.sin(u.rot) * 0.06 + Math.cos(u.rot) * 0.03, hy = gy + 0.12;
       const d = this.viewer ? Math.hypot(hx - this.viewer.x, hy - this.viewer.y, hz - this.viewer.z) : 0;
-      const sc = 0.55 + 0.1 * Math.min(6, d / 5);
+      const sc = (0.55 + 0.1 * Math.min(6, d / 5)) * (this.viewer ? Math.min(1, 0.35 + d / 6) : 1);   // (a lantern seen from a few steps is a small point, not a blown-out blob)
+      const near = this.viewer ? Math.min(1, 0.2 + d / 5) : 1;   // (and lights the ground and the man by less the closer the lens is)
       this._m.compose(this._v.set(hx, hy, hz), this._q.identity(), this._s.setScalar(sc));
       this._pips.setMatrixAt(pn, this._m);
       this._pips.setColorAt(pn, this._c.setHex(warm ? 0xffb347 : 0xdff0ff));
@@ -966,7 +969,7 @@ export class BattleRenderer {
       if (warm && ln < this._lanternLights.length) {
         const l = this._lanternLights[ln++];
         l.position.set(hx, hy + 0.04, hz);
-        l.intensity = 0.55 + 0.2 * Math.sin(performance.now() / 1000 * 9 + ln * 2.1) + 0.1 * Math.sin(performance.now() / 1000 * 23 + ln);
+        l.intensity = near * (0.4 + 0.14 * Math.sin(performance.now() / 1000 * 9 + ln * 2.1) + 0.07 * Math.sin(performance.now() / 1000 * 23 + ln));
       }
     }
     for (; ln < this._lanternLights.length; ln++) this._lanternLights[ln].intensity = 0;

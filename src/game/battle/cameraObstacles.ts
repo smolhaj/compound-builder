@@ -118,6 +118,22 @@ export function yardPoleBoxes(camp: { x: number; z: number; rot: number }, poles
   });
 }
 
+/** The lived-in props that are thin and tall (a lantern or yard-light post, a flagpole, a sign, a mailbox), height in meters: the plan's kinds. */
+const LIVED_POSTS: Readonly<Record<string, number>> = { lantern: 1.5, yardlight: 3.8, flagpole: 5, sign: 1.8, mailbox: 1.2, rally: 2, birdfeeder: 1.6 };
+
+/**
+ * The lived-in posts as thin keep-out boxes: a camera a few steps off a lantern post draws a dark strip down the picture (the hostage house-assault shots).
+ * `props` is the lived plan's list (game/lived/livedPlan.ts). Pure (tested).
+ */
+export function livedPostBoxes(props: ReadonlyArray<{ kind: string; x: number; z: number }>, pad = 0.09): Box[] {
+  const out: Box[] = [];
+  for (const p of props) {
+    const hm = LIVED_POSTS[p.kind]; if (hm === undefined) continue;
+    out.push({ x0: p.x - pad, x1: p.x + pad, z0: p.z - pad, z1: p.z + pad, h: hm / 6 + 0.05, kind: 'tree' as const, id: 'lived_' + p.kind });
+  }
+  return out;
+}
+
 export function obstaclesOf(g: GameState): Box[] {
   const out: Box[] = [];
   for (const st of g.structures) {

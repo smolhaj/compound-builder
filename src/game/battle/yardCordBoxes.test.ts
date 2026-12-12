@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { yardCordBoxes, yardPoleBoxes } from './cameraObstacles';
+import { yardCordBoxes, yardPoleBoxes, livedPostBoxes } from './cameraObstacles';
 import { YARD, YARD_CORDS, YARD_LIGHT_H } from '../props/yardGeometry';
 
 describe('yardCordBoxes: the camp yard cords as camera keep-outs', () => {
@@ -26,5 +26,14 @@ describe('yardPoleBoxes: the string-light poles as camera keep-outs', () => {
         expect(b.h).toBeGreaterThanOrEqual(YARD_LIGHT_H);
       });
     }
+  });
+});
+
+describe('livedPostBoxes: lantern and yard-light posts as camera keep-outs', () => {
+  it('boxes only the tall thin kinds, at the prop, as tall as the post', () => {
+    const boxes = livedPostBoxes([{ kind: 'yardlight', x: 3, z: 4 }, { kind: 'doormat', x: 1, z: 1 }, { kind: 'lantern', x: -2, z: 5 }]);
+    expect(boxes.length).toBe(2);
+    expect(boxes[0].h).toBeGreaterThan(0.6);
+    expect(boxes.every(b => b.x1 > b.x0 && b.z1 > b.z0)).toBe(true);
   });
 });

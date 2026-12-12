@@ -408,6 +408,12 @@ export function sceneCaption(plan: SiegePlan, scene: Scene, part: 'lead' | 'tail
   // (dark or light by the hour the part is on screen at, not the hour the raid began: a siege that starts at 3 AM ends in daylight)
   const seg = segments(plan).find(sg => sg.scene === scene.index && sg.kind === part);
   const night = isNight(hourAfter(plan, seg ? seg.game0 + seg.gameLen / 2 : 0));
+  if (part === 'tail' && scene.wake) {
+    // (the wake after a death: the words are about the family and the fallen, never the crew's retreat; the grave's own narration lines replace this while they play)
+    return pickOf(r, night
+      ? ['The family stays close to the lantern, around the one they lost.', 'Nobody talks. The lamp burns low over the place where he fell.']
+      : ['The family stays close, around the one they lost.', 'Nobody talks. The yard is quiet where he fell.']);
+  }
   if (scene.envoy) {
     // (the white-flag scene: the words are about the man at the gate, whatever the crew's style says about a fence)
     return pickOf(r, part === 'lead'
