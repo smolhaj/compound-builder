@@ -106,6 +106,34 @@ export function yardCordBoxes(camp: { x: number; z: number; rot: number }, cords
   });
 }
 
+/**
+ * The camp yard's string-light poles as thin keep-out boxes (the poles are a hand wide: a camera a step away draws a grey strip down the picture, as it did in the
+ * hostage house-assault shots). Same camp frame as `yardCordBoxes`. Pure (tested).
+ */
+export function yardPoleBoxes(camp: { x: number; z: number; rot: number }, poles: ReadonlyArray<{ x: number; z: number }>, height: number, pad = 0.09): Box[] {
+  const c = Math.cos(camp.rot), s = Math.sin(camp.rot);
+  return poles.map(p => {
+    const x = camp.x + p.x * c + p.z * s, z = camp.z - p.x * s + p.z * c;
+    return { x0: x - pad, x1: x + pad, z0: z - pad, z1: z + pad, h: height + pad, kind: 'tree' as const, id: 'yard_pole' };
+  });
+}
+
+/** The lived-in props that are thin and tall (a lantern or yard-light post, a flagpole, a sign, a mailbox), height in meters: the plan's kinds. */
+const LIVED_POSTS: Readonly<Record<string, number>> = { lantern: 1.5, yardlight: 3.8, flagpole: 5, sign: 1.8, mailbox: 1.2, rally: 2, birdfeeder: 1.6 };
+
+/**
+ * The lived-in posts as thin keep-out boxes: a camera a few steps off a lantern post draws a dark strip down the picture (the hostage house-assault shots).
+ * `props` is the lived plan's list (game/lived/livedPlan.ts). Pure (tested).
+ */
+export function livedPostBoxes(props: ReadonlyArray<{ kind: string; x: number; z: number }>, pad = 0.09): Box[] {
+  const out: Box[] = [];
+  for (const p of props) {
+    const hm = LIVED_POSTS[p.kind]; if (hm === undefined) continue;
+    out.push({ x0: p.x - pad, x1: p.x + pad, z0: p.z - pad, z1: p.z + pad, h: hm / 6 + 0.05, kind: 'tree' as const, id: 'lived_' + p.kind });
+  }
+  return out;
+}
+
 export function obstaclesOf(g: GameState): Box[] {
   const out: Box[] = [];
   for (const st of g.structures) {

@@ -2,7 +2,9 @@ import { create } from 'zustand';
 import type { Battle } from '../sim/battleTypes';
 
 /** A line in the fight: who said it (a unit id) and what. */
-export interface BattleLine { who?: string; text: string }
+export interface BattleLine { who?: string; text: string; /** Playback second it was spoken at: a line older than `LINE_SHOWN_SECONDS` leaves the caption bar. */ t?: number }
+/** How long a spoken line stays under the picture (a person talks for a few seconds; the speakers are rarely still in frame after that). */
+export const LINE_SHOWN_SECONDS = 6.5;
 
 /** The battle being watched (playback only; the sim builds the Battle). */
 interface BattleStore {

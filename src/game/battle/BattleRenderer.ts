@@ -133,7 +133,7 @@ export class BattleRenderer {
   /** Playback clock (s). */
   time = 0;
   /** Latest 'say' lines. */
-  lines: Array<{ who?: string; text: string }> = [];
+  lines: Array<{ who?: string; text: string; t?: number }> = [];
   /** Called once the battle (and its hold) is over. */
   onEnd: (() => void) | null = null;
   /** The crew at a tunnel door: working at it (open false) or through it (open true), where (x, z) and how. */
@@ -298,7 +298,7 @@ export class BattleRenderer {
   /** Back to where the battle put the unit at time 0 (the lock beat is over; the fight's own moves start from there). */
   restoreUnit(id: string): void { const u = this._units.get(id); if (u) { u.x = u.tx = u.def.x; u.z = u.tz = u.def.z; u.speed = RUN; } }
   /** A line spoken outside the timeline (the lock beat's): shown with the others, newest last. */
-  speak(who: string | undefined, text: string): void { this.lines = [...this.lines, { who, text }].slice(-4); }
+  speak(who: string | undefined, text: string): void { this.lines = [...this.lines, { who, text, t: this.time }].slice(-4); }
   /** Whether the sky is dark for this fight (the player sets it from the clock before `play`): decides the clothes and the rim. Unset: the battle's own night flag. */
   lightNight: boolean | null = null;
 
@@ -665,8 +665,10 @@ export class BattleRenderer {
         const gp = this._clearOfCover(e.x, e.z);
         const ge = { ...e, x: gp.x, z: gp.z };
         this.props.onEvent(ge);
+        // the hurt who crawled to the fallen kneels at the grave's edge instead of lying across the mound while it is filled
+        if (e.stage === 'lower' || e.stage === 'fill') for (const w of this._units.values()) if (w.crawl && !w.dead && Math.hypot(w.x - ge.x, w.z - ge.z) < 0.7) { w.crawl = false; w.crouch = true; w.layAt = undefined; }
         // under the earth: the fallen is no longer on the ground once the filling has begun
-        if (e.stage === 'fill' && e.unit) { const v = U_(e.unit); if (v) v.hideAt = this.time + 1.2; }
+        if (e.stage === 'fill' && e.unit) { const v = U_(e.unit); if (v) v.hideAt = this.time; }
         // laid in: the body is slid from where it was set down into the pit
         if (e.stage === 'lower' && e.unit) { const v = U_(e.unit); if (v) v.sink = { x: ge.x, z: ge.z, x0: v.x, z0: v.z, t0: this.time, secs: Math.max(0.6, e.secs) }; }
         break;
@@ -722,7 +724,7 @@ export class BattleRenderer {
         }
         break;
       }
-      case 'say': this.lines = [...this.lines, { who: e.who, text: e.text }].slice(-4); break;
+      case 'say': this.lines = [...this.lines, { who: e.who, text: e.text, t: this.time }].slice(-4); break;
       case 'end': this._endAt = this.time; this._alarmOn = false; break;
     }
   }
@@ -958,7 +960,8 @@ export class BattleRenderer {
       const gy = this._ground(u.x, u.z) + u.y, warm = hsh !== 1;
       const hx = u.x + Math.cos(u.rot) * 0.06 + Math.sin(u.rot) * 0.03, hz = u.z - Math.sin(u.rot) * 0.06 + Math.cos(u.rot) * 0.03, hy = gy + 0.12;
       const d = this.viewer ? Math.hypot(hx - this.viewer.x, hy - this.viewer.y, hz - this.viewer.z) : 0;
-      const sc = 0.55 + 0.1 * Math.min(6, d / 5);
+      const sc = (0.55 + 0.1 * Math.min(6, d / 5)) * (this.viewer ? Math.min(1, 0.35 + d / 6) : 1);   // (a lantern seen from a few steps is a small point, not a blown-out blob)
+      const near = this.viewer ? Math.min(1, 0.2 + d / 5) : 1;   // (and lights the ground and the man by less the closer the lens is)
       this._m.compose(this._v.set(hx, hy, hz), this._q.identity(), this._s.setScalar(sc));
       this._pips.setMatrixAt(pn, this._m);
       this._pips.setColorAt(pn, this._c.setHex(warm ? 0xffb347 : 0xdff0ff));
@@ -966,7 +969,7 @@ export class BattleRenderer {
       if (warm && ln < this._lanternLights.length) {
         const l = this._lanternLights[ln++];
         l.position.set(hx, hy + 0.04, hz);
-        l.intensity = 0.55 + 0.2 * Math.sin(performance.now() / 1000 * 9 + ln * 2.1) + 0.1 * Math.sin(performance.now() / 1000 * 23 + ln);
+        l.intensity = near * (0.4 + 0.14 * Math.sin(performance.now() / 1000 * 9 + ln * 2.1) + 0.07 * Math.sin(performance.now() / 1000 * 23 + ln));
       }
     }
     for (; ln < this._lanternLights.length; ln++) this._lanternLights[ln].intensity = 0;

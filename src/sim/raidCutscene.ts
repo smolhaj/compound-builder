@@ -120,6 +120,7 @@ export function stageRaid(game0: GameState, stance: Stance, keep?: Keep, orders?
     const pre: Scene = { index: 0, kind: 'gate', label: 'At the gate', gap: 0, lead: 0, fight: 48, tail: 6, ...(fresh.style ? { style: fresh.style } : {}) };
     fresh.scenes = [pre, ...fresh.scenes.map((sc, i) => ({ ...sc, index: i + 1, gap: i === 0 ? 20 : sc.gap }))];
   }
+  if (!keep && stance.startsWith('flag_') && fresh.scenes[0]?.kind === 'gate') fresh.scenes[0].envoy = true;   // (captions and shots about the man at the gate)
   const finalScene = fresh.scenes[fresh.scenes.length - 1];
   // a fight that ends with the line broken gets the invasion's last act (the crew in the house, sim/houseAssault.ts): the scene runs ASSAULT_EXTRA seconds longer,
   // cinematic only (the sim's result, wounds and deaths are what they were)
