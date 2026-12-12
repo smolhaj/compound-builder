@@ -74,6 +74,13 @@ try {
     }, o);
     await snap(name);
   };
+  if (sets.has('quick')) {
+    await row('q-lineup', { ids: [0, 4, 2, 3, 5, 1], dist: 1.45, spacing: 0.3, h: 0.2, eye: 0.2, view: 0.15 });
+    await row('q-heads-a', { ids: [3, 2, 4], dist: 0.62, h: 0.26, eye: 0.26, fov: 34, rot: 0.3, view: 0, spacing: 0.17 });
+    await row('q-heads-b', { ids: [5, 0, 10], dist: 0.62, h: 0.26, eye: 0.26, fov: 34, rot: -0.3, view: 0, spacing: 0.17 });
+    await row('q-walk', { ids: [2, 3, 6, 7], dist: 1.4, rot: Math.PI / 2, spacing: 0.34, pose: '(k,K)=>({phase:k*0.9,amp:0.55})' });
+    await row('q-mid', { ids: [6, 7, 8, 9, 10, 11], dist: 5.6, h: 0.14, eye: 0.2, fov: 11, spacing: 0.3 });
+  }
   if (sets.has('lineup')) {
     await row('lineup-a', { ids: [0, 4, 2, 3, 5, 1], dist: 1.45, spacing: 0.3 });
     await row('lineup-ages', { ids: [0, 1, 0, 4, 5, 4, 2, 3], dist: 1.7, spacing: 0.27 });

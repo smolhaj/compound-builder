@@ -337,7 +337,7 @@ ${GEAR_DECODE}
         float agPivot = agIsArm > 0.5 ? ${f(SHOULDER_Y)} : ${f(HIP_Y)};
         // Head turns while standing / sitting (head = skin / hair above the neck)
         float agBoardPart = step(abs(aPart - ${P_BOARD.toFixed(1)}), 0.5);
-        float agHeadX = step(15.5, aPart) * step(aPart, 18.5) + step(23.5, aPart) * step(aPart, 24.5);
+        float agHeadX = step(15.5, aPart) * step(aPart, 18.5) + step(23.5, aPart) * step(aPart, 24.5) + step(26.5, aPart) * step(aPart, 28.5);
         float agHead = smoothstep(${f(SHOULDER_Y + 0.012)}, ${f(SHOULDER_Y + 0.034)}, position.y) * max(1.0 - step(6.5, aPart), max(agBoardPart, agHeadX)) * step(abs(aLimb), 0.5);
         float agLook = step(0.001, abs(aGear.z));
         float agYawA = agHead * ((agStill + agSit) * (1.0 - agLook) * (sin(agT * 0.37) * 0.55 + sin(agT * 0.91 + 1.3) * 0.2) + aGear.z);
@@ -360,7 +360,7 @@ ${GEAR_DECODE}
         // Rest-pose shape of the look parts (before any posing)
         {
           vec3 hc = vec3(0.0, ${f(HEAD_C)}, 0.0);
-          float hairOn = step(abs(aPart - 1.0), 0.5);
+          float hairOn = step(abs(aPart - 1.0), 0.5) + step(26.5, aPart) * step(aPart, 28.5);
           // hair shell: a buzz cut hugs the skull, curls stand off it; headwear (helmet, hood) sits proud
           float hairK = 1.0 - 0.04 * step(0.5, agHairS) * step(agHairS, 1.5) + 0.22 * step(4.5, agHairS) * step(agHairS, 5.5)
                       + 0.16 * step(2.5, agHeadW) * step(agHeadW, 3.5) + 0.13 * step(3.5, agHeadW) * step(agHeadW, 4.5);
@@ -378,7 +378,7 @@ ${GEAR_DECODE}
           if (abs(aPart - ${P_BRIM.toFixed(1)}) < 0.5 && abs(agHeadW - 2.0) < 0.5) { transformed.x *= 2.0; transformed.z = (transformed.z - 0.04) * 3.2; transformed.y -= 0.012; }
           if (abs(aPart - ${P_VEST.toFixed(1)}) < 0.5 && agGPlate > 0.5) { transformed.z *= 1.28; transformed.x *= 1.04; }
                     // a child's head is big for the body, an elder's shoulders narrower
-          float inHead = step(${f(SHOULDER_Y + 0.02)}, position.y) * step(abs(aLimb), 0.5) * (step(aPart, 1.5) + step(abs(aPart - 9.0), 0.5) + step(15.5, aPart) * step(aPart, 18.5) + step(23.5, aPart) * step(aPart, 24.5));
+          float inHead = step(${f(SHOULDER_Y + 0.02)}, position.y) * step(abs(aLimb), 0.5) * (step(aPart, 1.5) + step(abs(aPart - 9.0), 0.5) + step(15.5, aPart) * step(aPart, 18.5) + step(23.5, aPart) * step(aPart, 24.5) + step(26.5, aPart) * step(aPart, 28.5));
           transformed = mix(transformed, vec3(0.0, ${f(SHOULDER_Y + 0.03)}, 0.0) + (transformed - vec3(0.0, ${f(SHOULDER_Y + 0.03)}, 0.0)) * 1.3, agChild * inHead);
         }
         // cross-legged: shins tucked under (half-length legs), knees out to the sides
@@ -421,6 +421,14 @@ ${GEAR_DECODE}
           else if (agTl != 3.0) { if (agGSling > 0.5) transformed.z -= 0.185; else agGone = 1.0; }
         }
         if (abs(aPart - 1.0) < 0.5 && abs(agHairS - 4.0) < 0.5 && aWear.z < 0.5 && agHeadW < 0.5) agGone = 1.0;
+        // the fringe shell (not on a buzz cut, a bald head or under headwear; about half of the others) and the thin-hair band (some bald heads)
+        {
+          float agFv = fract(aWear.w * 5.31 + dot(aShirt, vec3(3.1, 1.7, 2.3)));
+          bool agCovered = aWear.z > 0.5 || agHeadW > 0.5;
+          if (abs(aPart - ${P.FRINGE.toFixed(1)}) < 0.5 && (agCovered || abs(agHairS - 1.0) < 0.5 || abs(agHairS - 4.0) < 0.5 || abs(agHairS - 5.0) < 0.5 || fract(agFv * 3.7) < 0.45)) agGone = 1.0;
+          if (abs(aPart - ${P.HORSE.toFixed(1)}) < 0.5 && (agCovered || abs(agHairS - 4.0) > 0.5 || agFv < 0.5)) agGone = 1.0;
+          if (abs(aPart - 1.0) < 0.5 && abs(agHairS - 4.0) < 0.5 && agFv >= 0.5 && !agCovered) agGone = 1.0;
+        }
         // small look parts: only when worn, and only near the camera
         if (abs(aPart - ${P.BOOT.toFixed(1)}) < 0.5 && (agGBoots < 0.5 || agNear < 0.5)) agGone = 1.0;
         if (abs(aPart - ${P_BRIM.toFixed(1)}) < 0.5 && !(abs(agHeadW - 1.0) < 0.5 || abs(agHeadW - 2.0) < 0.5)) agGone = 1.0;
@@ -490,7 +498,7 @@ ${GEAR_DECODE}
                : agMetal > 0.5 ? vec3(0.3, 0.31, 0.33)
                : vec3(0.45, 0.3, 0.15);
         if (aPart > 15.5) {
-          vAgCol = aPart < 16.5 ? hatC : aPart < 17.5 ? aHair : aPart < 18.5 ? beardC : aPart < 19.5 ? aPack : aPart < 20.5 ? aPack * 0.9 : aPart < 21.5 ? vec3(0.04) : aPart < 22.5 ? accC : aPart < 23.5 ? aPack * 0.8 : aPart < 24.5 ? aHair : aPart < 25.5 ? mix(vec3(0.07, 0.05, 0.04), vec3(0.2, 0.14, 0.1), step(0.55, fract(aGear.y))) : vec3(0.07, 0.05, 0.04);
+          vAgCol = aPart > 26.5 ? aHair : aPart < 16.5 ? hatC : aPart < 17.5 ? aHair : aPart < 18.5 ? beardC : aPart < 19.5 ? aPack : aPart < 20.5 ? aPack * 0.9 : aPart < 21.5 ? vec3(0.04) : aPart < 22.5 ? accC : aPart < 23.5 ? aPack * 0.8 : aPart < 24.5 ? aHair : aPart < 25.5 ? mix(vec3(0.07, 0.05, 0.04), vec3(0.2, 0.14, 0.1), step(0.55, fract(aGear.y))) : vec3(0.07, 0.05, 0.04);
         }
         if (abs(aPart - ${P_BOX.toFixed(1)}) < 0.5 && agTl == 9.0) vAgCol = vec3(0.3, 0.19, 0.1);
         // leather work gloves on the hands
@@ -547,7 +555,7 @@ ${GEAR_DECODE}
         if (abs(vAgPart.x) < 0.5) { float lm = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); diffuseColor.rgb += (1.0 - smoothstep(0.02, 0.2, lm)) * vec3(0.06, 0.043, 0.032); }
         // hair: fine strands (light and dark streaks that follow the fall of the hair)
         {
-          float hairP = step(abs(vAgPart.x - 1.0), 0.5) + step(abs(vAgPart.x - 6.0), 0.5) + step(abs(vAgPart.x - 17.0), 0.5) + step(abs(vAgPart.x - 18.0), 0.5) + step(abs(vAgPart.x - 24.0), 0.5);
+          float hairP = step(26.5, vAgPart.x) * step(vAgPart.x, 28.5) + step(abs(vAgPart.x - 1.0), 0.5) + step(abs(vAgPart.x - 6.0), 0.5) + step(abs(vAgPart.x - 17.0), 0.5) + step(abs(vAgPart.x - 18.0), 0.5) + step(abs(vAgPart.x - 24.0), 0.5);
           float hf = smoothstep(3.0, 0.8, length(vViewPosition));
           float strand = sin(atan(vAgFace.x, vAgFace.y + 0.004) * 58.0 + vAgY * 210.0) * 0.5 + 0.5;
           float beardP = step(abs(vAgPart.x - 18.0), 0.5);
@@ -604,7 +612,7 @@ ${GEAR_DECODE}
                           + exp(-pow((y - ${f(KNEE_Y)}) / 0.016, 2.0)) * pantsP * step(0.5, limb)
                           + exp(-pow((y - 0.315) / 0.014, 2.0)) * shirtP * step(limb, 0.5)) * sin(y * 330.0 + ang * 3.0 + vAgHash * 9.0) * 0.0008;
             float weave = (fract(sin(dot(floor(vec3(vAgFace.x, y, vAgFace.y) * 1400.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453) - 0.5) * 0.00008;
-            float hairR = (step(abs(part - 1.0), 0.5) + step(abs(part - 6.0), 0.5) + step(abs(part - 17.0), 0.5) + step(abs(part - 24.0), 0.5)) * sin(ang * 34.0 + y * 150.0) * 0.0009;
+            float hairR = (step(26.5, part) * step(part, 28.5) + step(abs(part - 1.0), 0.5) + step(abs(part - 6.0), 0.5) + step(abs(part - 17.0), 0.5) + step(abs(part - 24.0), 0.5)) * sin(ang * 34.0 + y * 150.0) * 0.0009;
             float h = (((drape + weave) * (shirtP + pantsP)) + crease + hairR) * 0.5 * bn;
             vec3 agDpx = dFdx(-vViewPosition), agDpy = dFdy(-vViewPosition);
             vec3 agR1 = cross(agDpy, normal), agR2 = cross(normal, agDpx);
@@ -614,7 +622,7 @@ ${GEAR_DECODE}
           }
         }`);
   };
-  mat.customProgramCacheKey = () => 'agent-figure-v13';
+  mat.customProgramCacheKey = () => 'agent-figure-v14';
 }
 
 export function makeFigureMaterial(): THREE.MeshStandardMaterial {

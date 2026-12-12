@@ -81,3 +81,16 @@ Mountain showcase census (scripts/perfBudget.mjs --print), before / after: Mediu
 - Art direction: calm stylized realism (smooth low-poly volumes, painterly flat colors with light relief), not photoreal faces. Safest default; no owner fork.
 - The near cap and ranges are constants in `figureDims.ts`; a quality tier can change the ranges.
 - Open: a dedicated bend-to-pick-up pose, long hair that moves in wind, and portraits for the UI (no consumer exists) are listed in `docs/BACKLOG.md`.
+
+## 9. Geometry pass 3 (2026-12-12): lofted skins instead of shader tweaks
+
+Draft PR 693 only touched the shader and was closed as not clearly better. This pass changes the meshes (`figureGeometry.ts`); the rig and the shader keep their part, limb and pivot contracts.
+
+- Torso: one 12 ring loft from the hem to the neck base (hips, waist, ribcage, chest, shoulder girdle, trapezius slope). Bottom is open (the pelvis block closes it), a turned collar sits on the neck, a belt stands proud of the waist with a buckle plate.
+- Arms: the deltoid cap now tops out below the girdle line and leans into the slope (the old cap stood above it and read as a pad), then a full upper arm, a forearm fullest under the elbow and a cuff band. Hands are 1.2x (was 1.4x) with shorter, more curled fingers.
+- Legs: thigh with a seat and a taper, calf bulge behind, narrow ankle, trouser hem flare; the leg axis sits 3 mm (authored) inside the hip pivot so the thighs are not wider than the hips. Shoes have a heel, ankle opening, instep, ball and toe box.
+- Head: a 13 ring skull for the near LOD (squarer chin, jaw angle, cheekbone ring, flat brow, rounder back), nose, brow, ears, chin ball. Mid and far keep the old 9 ring table.
+- Hair: `hairShell` builds shells on the skull table, so they follow the head. Base cap (high hairline, sideburns to the ear, nape), a fringe shell (`P.FRINGE`) with a ragged rim, a horseshoe band (`P.HORSE`) for thin hair on some bald heads. Long hair, bun and ponytail are unchanged. The shader only gates the new parts by style and hash and moves them with the head.
+- Budget: per LOD, ring lists are picked (`pick`), so mid keeps fewer rings on straight sections. Near 3,390 (ceiling 3,600), mid 995 (1,000), far 217 (260), all optional parts counted. Perf census on the mountain showcase equals main in calls, shadow triangles and casters; triangles are +800 Medium and +670 High.
+- Lab: `scripts/figureLab.mjs <out> <tag> <port> quick <tier>` renders a lineup, two head close-ups, a walk row and a mid-range row.
+- Still wrong: see BACKLOG (flat hands, rigid elbow and knee joints, painted face, small gain at mid range, fringe rim).

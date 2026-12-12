@@ -44,6 +44,8 @@ export const P = {
   SKIN: 0, HAIR: 1, SHIRT: 2, PANTS: 3, SHOE: 4, PACK: 5, LONGHAIR: 6,
   UMB_CANOPY: 7, UMB_SHAFT: 8, BOARD: 9, BOX: 10, AXE: 11, HOE: 12, RIFLE: 13, BUCKET: 14, HAMMER: 15,
   BRIM: 16, BUN: 17, BEARD: 18, APRON: 19, VEST: 20, RADIO: 21, SCARF: 22, RUCK: 23, TAIL: 24, BOOT: 25, BELT: 26,
+  /** A fringe shell over the brow and a horseshoe band of thin hair (head parts, like the hair cap). */
+  FRINGE: 27, HORSE: 28,
 } as const;
 /**
  * Limb ids: 0 the trunk and head; legs +-1 thigh (and the pelvis block is limb 0), +-4 shin and foot (hinged at the knee);
