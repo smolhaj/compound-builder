@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Director, poseAt, inFrame, compoundRing, shotProblems, type Actor } from './director';
+import { Director, poseAt, inFrame, compoundRing, shotProblems, blockedBetween, type Actor } from './director';
 import type { Box } from './cameraObstacles';
 
 const ground = () => 0;
@@ -154,5 +154,18 @@ describe('the quiet after (the vigil shot)', () => {
     const kinds = new Set<string>();
     for (let t = 8; t < 70; t += 0.5) { const sh = d.update(t, folk, [], house, ground); kinds.add(sh.kind); }
     expect([...kinds]).toEqual(['vigil']);
+  });
+});
+
+describe('a clear line to the envoy (white flag)', () => {
+  const bush: Box = { x0: 4, x1: 5.5, z0: -1, z1: 1, h: 0.4, kind: 'brush' };
+  const eye = { x: 0, y: 0.2, z: 0 }, man = { x: 10, y: 0.14, z: 0 };
+  it('a bush on the line hides him only when a clear line is asked for (ordinary shots let a far bush pass)', () => {
+    expect(blockedBetween(eye, man, [bush], ground)).toBe(false);
+    expect(blockedBetween(eye, man, [], ground, [bush])).toBe(true);
+    expect(blockedBetween({ ...eye, y: 1.2 }, { ...man, y: 0.14 }, [], ground, [bush])).toBe(false);   // (from above the crown the line clears it)
+  });
+  it('a bush he stands in does not count against him', () => {
+    expect(blockedBetween(eye, man, [], ground, [{ ...bush, x0: 9, x1: 11 }])).toBe(false);
   });
 });
