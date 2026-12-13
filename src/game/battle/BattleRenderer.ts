@@ -16,7 +16,7 @@ import type { Battle, BattleEvent, BattleUnit } from '../../sim/battleTypes';
 import { blockedAt, keepPush } from '../../sim/cutNav';
 import { navFor } from '../../sim/cutLive';
 import { coverPusher, type Box } from './cameraObstacles';
-import { spreadApart, offWall } from './spread';
+import { spreadApart, offWall, escapeSolid } from './spread';
 import { MUZZLE, OWN_BOX, TORSO, WALL_POST, faceNormal, lineOfFire } from './lineOfFire';
 import { chooseCover, dropsProne, type Round } from './coverChoice';
 import { getViolence, poolRadius, spatter, stain, woundSpot } from './bloodFx';
@@ -872,7 +872,10 @@ export class BattleRenderer {
         } else {
           // standing still against a wall (frozen, kneeling, covering): its back and rifle are not in the logs
           if (u.y < 0.03 && !u.hidden && !u.def.machine) {
-            const w = offWall(solidNow ??= this._solidNow(), { x: u.x, z: u.z }, u.rot, Math.min(0.06, 0.4 * dt));
+            solidNow ??= this._solidNow();
+            // (inside the wall itself, in a hiding place or at a post that falls in its thickness: out to the nearest free spot, over a few frames)
+            const out = escapeSolid(solidNow, { x: u.x, z: u.z });
+            const w = out ? { x: (out.x - u.x) * Math.min(1, dt * 6), z: (out.z - u.z) * Math.min(1, dt * 6) } : offWall(solidNow, { x: u.x, z: u.z }, u.rot, Math.min(0.06, 0.4 * dt));
             if (w.x || w.z) { u.x += w.x; u.z += w.z; u.tx = u.x; u.tz = u.z; }
           }
           u.y += (u.ty - u.y) * Math.min(1, dt * 4);

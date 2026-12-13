@@ -39,3 +39,18 @@ export function offWall(solid: (x: number, z: number) => boolean, p: { x: number
   // (a step that lands in another solid is refused)
   return solid(p.x + q.x, p.z + q.z) ? { x: 0, z: 0 } : q;
 }
+
+/**
+ * The nearest free spot to a figure that stands inside something solid (a hiding place or a post that falls in a wall's thickness): rings of 16 points out to `maxR`,
+ * the first that is clear and has a hand's breadth of clear ground a little further out the same way. Null when the figure is not inside anything, or nothing is free in reach. Pure (tested).
+ */
+export function escapeSolid(solid: (x: number, z: number) => boolean, p: { x: number; z: number }, maxR = 0.45): { x: number; z: number } | null {
+  if (!solid(p.x, p.z)) return null;
+  for (let r = 0.04; r <= maxR + 1e-9; r += 0.04) {
+    for (let i = 0; i < 16; i++) {
+      const a = i * Math.PI / 8, dx = Math.sin(a), dz = Math.cos(a), x = p.x + dx * r, z = p.z + dz * r;
+      if (!solid(x, z) && !solid(x + dx * 0.05, z + dz * 0.05) && !solid(x - dz * 0.03, z + dx * 0.03) && !solid(x + dz * 0.03, z - dx * 0.03)) return { x, z };
+    }
+  }
+  return null;
+}

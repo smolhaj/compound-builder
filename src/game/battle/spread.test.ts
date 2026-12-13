@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { spreadApart, offWall } from './spread';
+import { spreadApart, offWall, escapeSolid } from './spread';
 
 describe('spreadApart', () => {
   it('leaves a free target alone', () => {
@@ -25,5 +25,18 @@ describe('standing off a wall', () => {
   it('a gap between two walls pushes nowhere, and a step into another solid is refused', () => {
     expect(offWall((x, _z) => Math.abs(x) >= 0.06, { x: 0, z: 0 }, 0)).toEqual({ x: 0, z: 0 });
     expect(offWall((x, z) => x >= 1 || (x < 0.9 && z >= 0 && x > 0.8), { x: 0.97, z: 0 }, 0)).toBeDefined();
+  });
+});
+
+describe('getting out of a wall', () => {
+  const wall = (x: number, _z: number) => x >= 1 && x <= 1.2;   // a wall 0.2 thick
+  it('a figure standing in the wall is put on the nearest free side, with clear ground round it', () => {
+    const q = escapeSolid(wall, { x: 1.05, z: 0 })!;
+    expect(wall(q.x, q.z)).toBe(false);
+    expect(Math.abs(q.x - 1.05)).toBeLessThan(0.3);
+  });
+  it('a figure in the open stays; a figure with nothing free in reach stays too', () => {
+    expect(escapeSolid(wall, { x: 0.5, z: 0 })).toBeNull();
+    expect(escapeSolid(() => true, { x: 0, z: 0 })).toBeNull();
   });
 });
