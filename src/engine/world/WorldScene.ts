@@ -1023,6 +1023,7 @@ export class WorldScene {
     // (a burning world is lit by its fires, not the moon: the lifted floor takes the fires' warm colour as the look's fire glow rises)
     const fw = Math.min(1, this._collapse.fireGlow) * (lift > 0 ? 0.35 : 0);   // (a gentle warm tilt: the whole dark frame, sky included, went salmon at 1)
     if (this._colorGradingPass) this._colorGradingPass.uniforms['uDeep'].value = g.deep * (1 - Math.min(1, this._collapse.fireGlow));
+    if (this._colorGradingPass) this._colorGradingPass.uniforms['uGrass'].value = rimUp;   // (the cutscene's night: a moonlit meadow, not a teal sheet)
     if (fl) { fl.r = g.floor[0] + (g.floor[2] * 1.15 - g.floor[0]) * fw; fl.g = g.floor[1] + (g.floor[1] * 0.55 - g.floor[1]) * fw; fl.b = g.floor[2] + (g.floor[0] * 0.45 - g.floor[2]) * fw; }
     for (const m of this.roofLiftMaterials) {
       m.emissive.setRGB(g.roof[0], g.roof[1], g.roof[2]);
