@@ -716,6 +716,18 @@ export class Director {
           if (surfaceCover(s.eye, s.look, s.fov, vctx.boxes, ground) > VIGIL_SURFACE) continue;
           return this._set(s);
         }
+        // standing under a wall walk or against a wall: every angle round them is under the deck or full of it. One from the yard side (away from the wall,
+        // toward the house), on the ground, beyond the deck's edge, with the people between the lens and the wall: a low picture of the place
+        const away = yardSideOf(f, vctx.boxes, house);
+        if (away) {
+          for (const dist of YARD_SIDE_K) for (const hb of YARD_SIDE_HB) for (const sw of [0, 0.5, -0.5]) {
+            const c = Math.cos(sw), sn = Math.sin(sw), dx = away.x * c - away.z * sn, dz = away.x * sn + away.z * c;
+            const s = { ...mk(0, 1, 0), eye: at(f.x + dx * dist, f.z + dz * dist, f.y + 0.34 + hb * 0.5) };
+            if (blockedBetween(s.eye, focus, vctx.boxes, ground) || shotProblems(s, vctx).length) continue;
+            if (surfaceCover(s.eye, s.look, s.fov, vctx.boxes, ground) > VIGIL_SURFACE) continue;
+            return this._set(s);
+          }
+        }
         return this._set(this._search(mk, vctx));
       }
       kind = 'wide';
@@ -894,6 +906,32 @@ export function compoundRing(boxes: readonly Box[], house: V3, road: { x: number
 /** The vigil's candidate distances (times the base offset) and extra eye heights: nearest first, so the quiet scenes are framed close; a little height clears a low scrub that stood between the lens and the people. */
 /** The most of a vigil's picture a wall deck, roof or wall may fill. */
 const VIGIL_SURFACE = 0.3;
+/** The yard-side vigil candidates: distances from the people (units) and extra eye heights. */
+const YARD_SIDE_K = [1.1, 1.5, 2.0, 2.7];
+const YARD_SIDE_HB = [0, 0.3, 0.7];
+/**
+ * The way out from a wall the person stands against or under: the unit vector from the nearest wall or building box (within 0.9 in plan) to them,
+ * or, when they stand inside its footprint (under a wall walk), across its short side toward the house. Null when nothing is near. Pure (tested).
+ */
+export function yardSideOf(p: { x: number; z: number }, boxes: readonly Box[], house: { x: number; z: number }): { x: number; z: number } | null {
+  let best: Box | null = null, bd = 0.9;
+  for (const b of boxes) {
+    if (b.kind !== 'wall' && b.kind !== 'building') continue;
+    const d = flatDist(p.x, p.z, b);
+    if (d < bd) { bd = d; best = b; }
+  }
+  if (!best) return null;
+  const cx = (best.x0 + best.x1) / 2, cz = (best.z0 + best.z1) / 2;
+  const inside = p.x >= best.x0 && p.x <= best.x1 && p.z >= best.z0 && p.z <= best.z1;
+  let vx: number, vz: number;
+  if (!inside) { vx = p.x - Math.max(best.x0, Math.min(best.x1, p.x)); vz = p.z - Math.max(best.z0, Math.min(best.z1, p.z)); }
+  else if (best.x1 - best.x0 < best.z1 - best.z0) { vx = Math.sign(house.x - cx) || 1; vz = 0; }
+  else { vx = 0; vz = Math.sign(house.z - cz) || 1; }
+  const m = Math.hypot(vx, vz);
+  if (m < 1e-6) return null;
+  // (a building's side that faces away from the house is the yard of the next building: the yard side is wherever the person is, out from the box)
+  return { x: vx / m, z: vz / m };
+}
 const VIGIL_K = [0.7, 1, 1.3, 1.7, 2.2, 3];
 const VIGIL_HB = [0, 0.3, 0.7, 1.1, 1.8];
 const SWING = [0, 0.45, -0.45, 0.95, -0.95, 1.6, -1.6, 2.3, -2.3, Math.PI];

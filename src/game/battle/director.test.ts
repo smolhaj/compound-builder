@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Director, poseAt, inFrame, compoundRing, shotProblems, blockedBetween, type Actor } from './director';
+import { Director, poseAt, inFrame, compoundRing, shotProblems, blockedBetween, yardSideOf, type Actor } from './director';
 import type { Box } from './cameraObstacles';
 
 const ground = () => 0;
@@ -167,5 +167,15 @@ describe('a clear line to the envoy (white flag)', () => {
   });
   it('a bush he stands in does not count against him', () => {
     expect(blockedBetween(eye, man, [], ground, [{ ...bush, x0: 9, x1: 11 }])).toBe(false);
+  });
+});
+
+describe('a vigil under the wall walk', () => {
+  const deck: Box = { x0: -0.15, x1: 0.15, z0: -5, z1: 5, h: 0.5, kind: 'wall' };
+  it('the way out is across the wall toward the house, whether the person is under the deck or beside it', () => {
+    expect(yardSideOf({ x: 0, z: 0 }, [deck], { x: 5, z: 0 })).toEqual({ x: 1, z: 0 });
+    expect(yardSideOf({ x: 0, z: 0 }, [deck], { x: -5, z: 0 })).toEqual({ x: -1, z: 0 });
+    expect(yardSideOf({ x: 0.5, z: 1 }, [deck], { x: -5, z: 0 })).toEqual({ x: 1, z: 0 });
+    expect(yardSideOf({ x: 3, z: 0 }, [deck], { x: 5, z: 0 })).toBeNull();
   });
 });
