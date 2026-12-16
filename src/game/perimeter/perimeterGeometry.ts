@@ -62,6 +62,26 @@ export function solidSpans(run: Pick<PerimeterRun, 'pts' | 'gates'>, built: numb
   return out;
 }
 
+/**
+ * The solid spans with the stretches that lie inside a structure taken out (a stone wall or a drain that reaches a dome ends at its edge instead of running through the shell):
+ * `inside(x, z)` is sampled every `step` along each span, and a span splits where it holds. Pure (tested).
+ */
+export function trimSpans(spans: ReadonlyArray<[number, number]>, pts: readonly Pt[], inside: (x: number, z: number) => boolean, step = 0.1): Array<[number, number]> {
+  const out: Array<[number, number]> = [];
+  for (const [s0, s1] of spans) {
+    let open: number | null = null, prev = s0;
+    for (let s = s0; ; s = Math.min(s1, s + step)) {
+      const q = along(pts, s), bad = inside(q.x, q.z);
+      if (!bad && open === null) open = s;
+      else if (bad && open !== null) { if (prev - open > 1e-6) out.push([open, prev]); open = null; }
+      prev = s;
+      if (s >= s1) break;
+    }
+    if (open !== null && s1 - open > 1e-6) out.push([open, s1]);
+  }
+  return out;
+}
+
 /** How far an upgrade run is drawn to the right of the run it replaces, so the old tier stays visible while the new one rises (world units). */
 export const UPGRADE_OFFSET = 0.12;
 
@@ -91,7 +111,7 @@ export function offsetPts(pts: readonly Pt[], d: number): Pt[] {
  * `under` says whether a point is under a building: pipe and cable trenches
  * stop at its wall and their marker posts stand outside it.
  */
-export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (x: number, z: number) => boolean = () => false, opts: { /** The creek: a moat's water stops at its banks. */ creek?: { zAt(x: number): number; halfWidth: number }; /** A moat's water: how full (0-1) and whether it is ice (sim/waterWorks). */ moat?: { level: number; frozen: boolean }; /** A moat's graded channel (game/perimeter/moatChannel): its pools set the water levels. */ channel?: MoatChannel; lit?: boolean; sensors?: boolean; hostKind?: PerimeterKind; /** The host wall carries razor wire (drawn on the deck's outer rail). */ hostRazor?: boolean; /** A patrol deck rides on this wall (its wire is drawn on the deck). */ deck?: boolean; /** What the entry gate carries (sim/gateSecurity.ts): a double gate, an intercom pole, a caged motor, the response sign; set only on the run with the first way in. */ gateKit?: { sally: boolean; intercom: boolean; motor: boolean; signs?: boolean; /** The gate on this run that carries it (its `at`). */ at: number }; /** The driveway, road end first: every gate the drive passes through is built along its heading (game/perimeter/gateKitLayout.ts). */ drive?: readonly Pt[]; /** While a raid plays: gate leaves go here (each its own pivot, so the cutscene can shut them) instead of into the wall's mesh (game/fx/gateRig.ts). */ rig?: LeafSink } = {}): THREE.Group {
+export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (x: number, z: number) => boolean = () => false, opts: { /** Ground inside a dome's shell, graded pad and plant yard: a wall or drain that reaches it stops at its edge (world/trimSpans). */ inside?: (x: number, z: number) => boolean; /** The creek: a moat's water stops at its banks. */ creek?: { zAt(x: number): number; halfWidth: number }; /** A moat's water: how full (0-1) and whether it is ice (sim/waterWorks). */ moat?: { level: number; frozen: boolean }; /** A moat's graded channel (game/perimeter/moatChannel): its pools set the water levels. */ channel?: MoatChannel; lit?: boolean; sensors?: boolean; hostKind?: PerimeterKind; /** The host wall carries razor wire (drawn on the deck's outer rail). */ hostRazor?: boolean; /** A patrol deck rides on this wall (its wire is drawn on the deck). */ deck?: boolean; /** What the entry gate carries (sim/gateSecurity.ts): a double gate, an intercom pole, a caged motor, the response sign; set only on the run with the first way in. */ gateKit?: { sally: boolean; intercom: boolean; motor: boolean; signs?: boolean; /** The gate on this run that carries it (its `at`). */ at: number }; /** The driveway, road end first: every gate the drive passes through is built along its heading (game/perimeter/gateKitLayout.ts). */ drive?: readonly Pt[]; /** While a raid plays: gate leaves go here (each its own pivot, so the cutscene can shut them) instead of into the wall's mesh (game/fx/gateRig.ts). */ rig?: LeafSink } = {}): THREE.Group {
   const lit = opts.lit ?? true;
   // an upgrade of a finished run is drawn beside the old tier (not on top of it) until it is done and the old one comes down
   const run = run0.replaces ? { ...run0, pts: offsetPts(run0.pts, (run0.replacesKind === 'container_wall' || run0.replacesKind === 'container_stack') ? 0.36 : UPGRADE_OFFSET) } : run0;
@@ -104,7 +124,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
   const def = PERIMETER[run.kind];
   const wl = wallLength(run);
   const built = run.finishedAt !== null ? wl : wl * runProgress(run);
-  const spans = solidSpans(run, built);
+  const spans = opts.inside ? trimSpans(solidSpans(run, built), run.pts, opts.inside) : solidSpans(run, built);
   const growth = runGrowth(run, t);
   /** A box from a to b (center line) at height y0..y0+h, thickness th. */
   const beam = (ax: number, az: number, bx: number, bz: number, y0: number, h: number, th: number, m: KitMaterialId, sag = 0) => {
@@ -559,6 +579,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
         if (q.at > built + 1e-6) continue;
         const qa = { x: q.x, z: q.z, dx: q.dx, dz: q.dz };
         const uIn = off + DW / 2, rise = hdef.height, steps = Math.max(8, Math.round(rise / (0.19 * M))), run1 = steps * 0.26 * M;
+        if (opts.inside && [0, 0.5, 1].some(f => opts.inside!(q.x - q.dz * inSign * (uIn + run1) * f, q.z + q.dx * inSign * (uIn + run1) * f))) continue;   // (a stair whose foot would stand in a dome's ground is left out)
         const topY = (level({ ...qa, x: q.x - q.dx * 0.1, z: q.z - q.dz * 0.1 }, { ...qa, x: q.x + q.dx * 0.1, z: q.z + q.dz * 0.1 }) ?? ground(q.x, q.z) + HW);
         const foot = ground(gx(qa, uIn + run1), gz(qa, uIn + run1));
         const base = Math.min(foot, ground(q.x, q.z));

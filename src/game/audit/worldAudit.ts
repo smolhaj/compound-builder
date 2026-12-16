@@ -277,6 +277,7 @@ export function propsInBuildings(world: HomesteadWorld, inset = 0.03): Array<{ w
   const out: Array<{ what: string; detail: string }> = [];
   const w = world as unknown as { _campGroup: THREE.Group; _yard: { group: THREE.Group } };
   for (const root of [w._campGroup, w._yard.group]) {
+    if (!root.visible) continue;   // (a camp that would clip a dome is not drawn: HomesteadWorld._snapCamp)
     for (const child of root.children) {
       if (!child.visible) continue;
       let bad = 0, total = 0, at = '';

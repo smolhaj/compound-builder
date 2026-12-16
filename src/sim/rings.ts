@@ -200,7 +200,8 @@ function sallyOn(poly: readonly Pt[], gateAt: Pt): { closed: Pt[]; at: number; p
   return { closed, at, pt };
 }
 
-function towerSpots(poly: readonly Pt[], n: number, gate: Pt, taken: readonly Pt[], avoid: readonly Pt[] = [], stands: ReadonlyArray<{ x0: number; z0: number; x1: number; z1: number }> = [], wet?: (x: number, z: number) => boolean): Pt[] {
+export const CAMP_CLEAR = 3.4;
+function towerSpots(poly: readonly Pt[], n: number, gate: Pt, taken: readonly Pt[], avoid: readonly Pt[] = [], stands: ReadonlyArray<{ x0: number; z0: number; x1: number; z1: number }> = [], wet?: (x: number, z: number) => boolean, camp?: Pt): Pt[] {
   if (n <= 0) return [];
   const region = regionFromPolygon(poly), cands: Pt[] = [];
   const inset = TOWERS.watchtower_wood.cells * 0.5 / 2 + 0.3;
@@ -214,7 +215,8 @@ function towerSpots(poly: readonly Pt[], n: number, gate: Pt, taken: readonly Pt
   }
   const out: Pt[] = [], ref: Pt[] = [gate, ...taken];
   const half = TOWERS.watchtower_wood.cells * 0.5 / 2 + 0.3;   // (the footprint the sites above were pushed in by)
-  const pool = cands.filter(p => Math.hypot(p[0] - gate[0], p[1] - gate[1]) > 3 && avoid.every(a => Math.hypot(p[0] - a[0], p[1] - a[1]) > 2.4)
+  /** A tower keeps out of the camp, its chore yard and the stock that graze round it (the camp's tents, woodpile and herd stand within about 2.3 u). */
+  const pool = cands.filter(p => (!camp || Math.hypot(p[0] - camp[0], p[1] - camp[1]) > CAMP_CLEAR) && Math.hypot(p[0] - gate[0], p[1] - gate[1]) > 3 && avoid.every(a => Math.hypot(p[0] - a[0], p[1] - a[1]) > 2.4)
     && taken.every(t => Math.hypot(p[0] - t[0], p[1] - t[1]) > 1.6)
     && !stands.some(b => p[0] + half > b.x0 && p[0] - half < b.x1 && p[1] + half > b.z0 && p[1] - half < b.z1)
     && (!wet || [[0, 0], [-half, -half], [half, -half], [half, half], [-half, half]].every(([dx, dz]) => !wet(p[0] + dx, p[1] + dz))));   // (no tower stands in the creek)
@@ -250,7 +252,7 @@ export function planRings(s: GameState, outer: readonly Pt[], outerGate: Pt | nu
   polys.forEach((poly, i) => {
     const ang = baseAng + (options.gates === 'alternate' ? (i + 1) * Math.PI : 0);
     const g = gateOn(poly, center, ang);
-    const spots = towerSpots(g.poly, options.towers, g.at, taken, options.sally ? [sallyOn(g.poly, g.at).pt] : [], stands, geo.wet);
+    const spots = towerSpots(g.poly, options.towers, g.at, taken, options.sally ? [sallyOn(g.poly, g.at).pt] : [], stands, geo.wet, geo.center);   // (geo.center is the camp)
     spots.forEach(p => taken.push(p));
     if (spots.length < options.towers) notes.push(`Ring ${i + 2}: ${spots.length} of ${options.towers} tower sites found.`);
     const level = ground ? g.poly.reduce((a, p) => a + ground(p[0], p[1]), 0) / g.poly.length : 0;

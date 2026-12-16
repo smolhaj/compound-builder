@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { newGame, type GameState, type Structure } from './state';
 import { setGroundOverride } from './terrainState';
-import { RING, SALLY, DEFAULT_RINGS, sallyPorts, sortieFactor, layRings, ringBars, planRings, ringCount, ringHoldSeconds, ringPoints, ringPolygons, ringsHolding } from './rings';
+import { CAMP_CLEAR, RING, SALLY, DEFAULT_RINGS, sallyPorts, sortieFactor, layRings, ringBars, planRings, ringCount, ringHoldSeconds, ringPoints, ringPolygons, ringsHolding } from './rings';
 import { DEFAULT_FORTRESS, layFortress, planFortress } from './fortress';
 import { pointInPolygon, polygonArea, selfIntersects } from './ringShape';
 import { PERIMETER, planRun, type Pt } from './perimeter';
@@ -96,6 +96,17 @@ describe('planning the rings', () => {
     for (const r of stone) { expect(r.gates).toHaveLength(1); expect(Math.hypot(r.pts[0][0] - r.pts.at(-1)![0], r.pts[0][1] - r.pts.at(-1)![1])).toBeLessThan(0.05); }
     expect(g.structures.filter(s => s.kind.startsWith('watchtower')).length).toBeGreaterThan(DEFAULT_FORTRESS.towers);
     void layRings; void PERIMETER; void planRun;
+  });
+});
+
+describe('towers and the camp', () => {
+  it('no ring tower stands within the camp clearance of the camp (its tents, yard and stock)', () => {
+    const g = game();
+    const free = planRings(g, OUTER, [42, 30], {}, { count: 3, sally: false, towers: 3 });
+    const camp = free.rings[0].towers[0];
+    expect(camp).toBeTruthy();
+    const plan = planRings(g, OUTER, [42, 30], { center: [camp.x, camp.z] }, { count: 3, sally: false, towers: 3 });
+    for (const r of plan.rings) for (const t of r.towers) expect(Math.hypot(t.x - camp.x, t.z - camp.z)).toBeGreaterThan(CAMP_CLEAR);
   });
 });
 
