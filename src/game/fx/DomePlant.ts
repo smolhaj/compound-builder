@@ -30,6 +30,11 @@ import { detailTier } from '../buildkit/buildingDetail';
 export interface DomePlantFx { group: THREE.Group; key: string; /** Show the buried lines (the underground view). */ setUnder(on: boolean): void; /** The building view: in the cutaway and x-ray views the machinery turns see-through and the sealed passage shows. */ setView(v: 'full' | 'cutaway' | 'xray'): void; dispose(): void }
 
 /** What the renderer needs of the plant's state: the loop, the spares, the dome's turn, which units are hurt, and whether the dome is dark. */
+/** A dome floor lamp's pool: its radius in pool units (the unit pool is 0.55 u across the radius) and the share of the spill strength it keeps (night frames inside the glass dome, docs/DECISIONS.md 2026-12-16). */
+export const INTERIOR_LAMP_POOL = 1.3;
+export const INTERIOR_POOL_TINT = 0.5;
+export const WINDOW_POOL_MAX = 1.5;
+
 export interface PlantLook { /** QA look of the yard's service airlock (plant.ts `AirlockLook`). */ airlock?: AirlockLook; /** The arcology's plant yard roof state (sim/dome/yardRoof.ts). */ roof?: RoofState; loop?: WaterLoop; spares?: readonly PlantKind[]; rot?: number; hurt?: Readonly<Record<string, PlantCond>>; dark?: boolean; /** The dome floor's dressing (paths, benches, crates, lamps; fx/domeInteriorPlan), merged into the plant's own draw calls, and its signature. */ interior?: InteriorPlan; interiorKey?: string; /** The geothermal purchases drawn in and outside the yard (plant.ts `GeoLook`). */ geo?: GeoLook; /** The arcology's control block's centre in the dome's local frame, so a struck block burns there. */ control?: { x: number; z: number } }
 export const plantKey = (tier: DomeTier, r: number, filtering: Filtering, o: PlantLook = {}): string =>
   `${tier}:${o.roof ?? 'closed'}:${o.airlock ?? 's'}:${r.toFixed(2)}:${filtering}:${o.loop ?? 'none'}:${(o.spares ?? []).join(',')}:${o.rot ?? 0}:${Object.entries(o.hurt ?? {}).filter(([, c]) => c !== 'ok').map(([k, c]) => k + c).sort().join(',')}:${o.interiorKey ?? ''}:${o.dark ? 1 : 0}:${o.control ? 'c' : ''}:${o.geo ? `${o.geo.tower ? 't' : ''}${o.geo.loop ? 'l' + (o.geo.bores ?? 0) : ''}${o.geo.well ? 'w' : ''}` : ''}:${detailTier()}`;
@@ -145,10 +150,10 @@ export function makeDomePlant(tier: DomeTier, r: number, filtering: Filtering, g
   }
   // the lamp posts ride the machinery's own merged mesh (thin cylinders, one color)
   // the dome floor's dressing rides along: its pieces in the same merged mesh, its lamps and window-light pools in the same instances (no draw call of their own)
-  const lampList: Array<{ x: number; z: number; y: number; k: number; ceil?: 'lvl' | 'gnd' }> = plant.lamps.map(l => ({ x: l.x, z: l.z, y: l.y, k: l.k ?? 1, ...(l.ceil ? { ceil: l.ceil } : {}) }));
+  const lampList: Array<{ x: number; z: number; y: number; k: number; ceil?: 'lvl' | 'gnd'; interior?: boolean }> = plant.lamps.map(l => ({ x: l.x, z: l.z, y: l.y, k: l.k ?? 1, ...(l.ceil ? { ceil: l.ceil } : {}) }));
   if (look.interior) {
     for (const g of interiorPieces(look.interior, ground, !look.dark)) geos.push(g);
-    for (const l of look.interior.lamps) lampList.push({ x: l.x, z: l.z, y: 0.62, k: 1.7 });
+    for (const l of look.interior.lamps) lampList.push({ x: l.x, z: l.z, y: 0.62, k: INTERIOR_LAMP_POOL, interior: true });
   }
   const colorPart = (g: THREE.BufferGeometry, color: number, x: number, y: number, z: number): THREE.BufferGeometry => {
     const ng = g.index ? g.toNonIndexed() : g; ng.deleteAttribute('uv'); ng.translate(x, y, z);
@@ -206,6 +211,8 @@ export function makeDomePlant(tier: DomeTier, r: number, filtering: Filtering, g
     }
   }
   const glows = look.interior?.glows ?? [];
+  /** A window-light pool never reaches farther than a lamp's: a log house's pool (1.5 half-widths and a bit) was 3 u across its radius, a whole yard of flat light. The grow light keeps its own size. */
+  const rOf = (o: { r: number; tint?: string }) => o.tint === 'grow' ? o.r : Math.min(o.r, WINDOW_POOL_MAX);
   if (lampList.length && !look.dark) {
     const n = lampList.length, ng = glows.length;
     const headGeo = new THREE.BoxGeometry(0.06, 0.044, 0.06), heads = new THREE.InstancedMesh(headGeo, kitMaterial('lamp'), n);
@@ -221,12 +228,13 @@ export function makeDomePlant(tier: DomeTier, r: number, filtering: Filtering, g
       pools.setMatrixAt(i, m4.compose(pos.set(l.x, (l.ceil === 'lvl' ? ground(l.x, l.z) + 0.059 : gy + 0.012), l.z), q0, sc.set(l.k, 1, l.k)));
     });
     // (the grow-light pool lies just over the bay's level pad, which stands on the highest ground under it)
-    glows.forEach((o, i) => pools.setMatrixAt(n + i, m4.compose(pos.set(o.x, o.tint === 'grow' && look.interior?.hydro ? hydroPadTop(look.interior.hydro, ground) + 0.01 : ground(o.x, o.z) + (o.y ?? 0) + 0.02, o.z), q0, sc.set(o.r / 0.55, 1, o.r / 0.55))));
+    glows.forEach((o, i) => pools.setMatrixAt(n + i, m4.compose(pos.set(o.x, o.tint === 'grow' && look.interior?.hydro ? hydroPadTop(look.interior.hydro, ground) + 0.01 : ground(o.x, o.z) + (o.y ?? 0) + 0.02, o.z), q0, sc.set(rOf(o) / 0.55, 1, rOf(o) / 0.55))));
     // the hydroponic bay's grow light is a purple-white pool: a per-instance tint (the spill material multiplies its emissive by it); every other pool stays white
-    if (glows.some(o => o.tint === 'grow')) {
-      const white = new THREE.Color(1, 1, 1), grow = new THREE.Color(0.5, 0.18, 1.3);
-      for (let i = 0; i < n; i++) pools.setColorAt(i, white);
-      glows.forEach((o, i) => pools.setColorAt(n + i, o.tint === 'grow' ? grow : white));
+    // (the dome floor's own lamps throw their pools at a fraction of the strength: they overlap along a path and on the plaza, and added up at full strength they washed the ground to flat cream)
+    if (glows.some(o => o.tint === 'grow') || lampList.some(l => l.interior)) {
+      const white = new THREE.Color(1, 1, 1), grow = new THREE.Color(0.5, 0.18, 1.3), soft = new THREE.Color(1, 1, 1).multiplyScalar(INTERIOR_POOL_TINT);
+      lampList.forEach((l, i) => pools.setColorAt(i, l.interior ? soft : white));
+      glows.forEach((o, i) => pools.setColorAt(n + i, o.tint === 'grow' ? grow : soft));
     }
     for (const m of [heads, pools]) { m.instanceMatrix.needsUpdate = true; m.frustumCulled = false; m.castShadow = false; m.receiveShadow = false; group.add(m); }
     pools.renderOrder = 2;

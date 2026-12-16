@@ -56,7 +56,7 @@ describe('the camp, the ring towers and a dome over the compound (scene clip aud
     for (const st of a.g.structures) if (/^watchtower/.test(st.kind) || st.kind === 'rise_lookout') expect(Math.hypot(st.x - a.camp[0], st.z - a.camp[1]), `${st.kind} ${st.id} by the camp`).toBeGreaterThan(CAMP_CLEAR - 0.01);
   });
 
-  it('a glass dome staked over the walled camp: the camp is not drawn, the walls and drains stop at its edge and nothing is left inside it', { timeout: 180_000 }, () => {
+  it('a glass dome staked over the walled camp: the walls and drains stop at its edge and nothing of them is left inside it', { timeout: 180_000 }, () => {
     const a = buildAuditWorld({ ...CLASSIC, region: 'ozarks' }, 7, 'built', 1, 'medium', false);
     const { g, world } = a;
     const wall = g.perimeter.find(q => !q.hostId && PERIMETER[q.kind].blocks.people >= 0.5 && q.pts.length > 4)!;
