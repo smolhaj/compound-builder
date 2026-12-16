@@ -83,6 +83,9 @@ export const ColorGradingShader: {
 
     /** 0-1: a high night camera's deeper blue (sky/nightAerial.ts `deep`): the scotopic shift leans harder on blue and lets the green go. */
     uDeep: { value: 0 },
+
+    /** 0-1: a raid cutscene at night keeps the grass green (a moonlit meadow) instead of the full blue-teal rod shift; 0 everywhere else (so the other night frames are as they were). */
+    uGrass: { value: 0 },
   },
 
   vertexShader: /* glsl */`
@@ -108,6 +111,7 @@ export const ColorGradingShader: {
     uniform vec3 uLift;
     uniform vec3 uSkyFloor;
     uniform float uDeep;
+    uniform float uGrass;
 
     varying vec2 vUv;
 
@@ -188,6 +192,10 @@ export const ColorGradingShader: {
         scot *= 1.0 - 0.9 * warmth;
         // (the deep shift keeps the old shift's brightness: a bluer tone that also got darker only made the frame murkier)
         vec3 blueShift = vec3(lum) * mix(vec3(0.62, 0.84, 1.45), vec3(0.46, 1.04, 1.32), uDeep);
+        // (a cutscene's night: green foliage and grass keep most of their hue, and the shift toward blue is a cooler gray, not teal)
+        float grassy = smoothstep(0.02, 0.22, (color.g - max(color.r, color.b)) / max(lum, 0.02)) * uGrass;
+        blueShift = mix(blueShift, vec3(lum) * vec3(0.74, 1.0, 1.18), 0.6 * uGrass);
+        scot *= 1.0 - 0.62 * grassy;
         color = mix(color, blueShift, scot * (0.42 + 0.18 * uDeep));   // (0.55 before: wood, roofs and grass kept almost no hue at night; lit windows are exempt above)
       }
 

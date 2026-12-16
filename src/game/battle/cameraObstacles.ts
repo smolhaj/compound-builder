@@ -201,7 +201,7 @@ export function coverBoxes(cover: readonly CoverLike[], around: { x: number; z: 
   return cover
     .filter(c => Math.hypot(c.x - around.x, c.z - around.z) <= radius)
     .sort((a, b) => Math.hypot(a.x - around.x, a.z - around.z) - Math.hypot(b.x - around.x, b.z - around.z))
-    .slice(0, 1200)
+    .slice(0, 6000)   // (the whole near field: a cap of 1200 left the far side of a big lot, where the white-flag envoy stands, with no bushes in the camera checks)
     .map(c => ({ x0: c.x - c.r, x1: c.x + c.r, z0: c.z - c.r, z1: c.z + c.r, h: c.h ?? 0.25, kind: 'brush' as const }));
 }
 

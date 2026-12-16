@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Director, poseAt, inFrame, compoundRing, shotProblems, type Actor } from './director';
+import { Director, poseAt, inFrame, compoundRing, shotProblems, blockedBetween, yardSideOf, type Actor } from './director';
 import type { Box } from './cameraObstacles';
 
 const ground = () => 0;
@@ -154,5 +154,31 @@ describe('the quiet after (the vigil shot)', () => {
     const kinds = new Set<string>();
     for (let t = 8; t < 70; t += 0.5) { const sh = d.update(t, folk, [], house, ground); kinds.add(sh.kind); }
     expect([...kinds]).toEqual(['vigil']);
+  });
+});
+
+describe('a clear line to the envoy (white flag)', () => {
+  const bush: Box = { x0: 4, x1: 5.5, z0: -1, z1: 1, h: 0.4, kind: 'brush' };
+  const eye = { x: 0, y: 0.2, z: 0 }, man = { x: 10, y: 0.14, z: 0 };
+  it('a bush on the line hides him only when a clear line is asked for (ordinary shots let a far bush pass)', () => {
+    expect(blockedBetween(eye, man, [bush], ground)).toBe(false);
+    expect(blockedBetween(eye, man, [], ground, [bush])).toBe(true);
+    expect(blockedBetween({ ...eye, y: 1.2 }, { ...man, y: 0.14 }, [], ground, [bush])).toBe(false);   // (from above the crown the line clears it)
+  });
+  it('a bush whose square corner he stands in (outside its crown) still hides him', () => {
+    expect(blockedBetween({ x: 0, y: 0.2, z: 10 }, { x: 10.7, y: 0.14, z: 10.7 }, [], ground, [{ x0: 9, x1: 11, z0: 9, z1: 11, h: 0.4, kind: 'brush' }])).toBe(true);
+  });
+  it('a bush he stands in hides him from a low lens too (its crown overhangs him)', () => {
+    expect(blockedBetween(eye, man, [], ground, [{ ...bush, x0: 9, x1: 11 }])).toBe(true);
+  });
+});
+
+describe('a vigil under the wall walk', () => {
+  const deck: Box = { x0: -0.15, x1: 0.15, z0: -5, z1: 5, h: 0.5, kind: 'wall' };
+  it('the way out is across the wall toward the house, whether the person is under the deck or beside it', () => {
+    expect(yardSideOf({ x: 0, z: 0 }, [deck], { x: 5, z: 0 })).toEqual({ x: 1, z: 0 });
+    expect(yardSideOf({ x: 0, z: 0 }, [deck], { x: -5, z: 0 })).toEqual({ x: -1, z: 0 });
+    expect(yardSideOf({ x: 0.5, z: 1 }, [deck], { x: -5, z: 0 })).toEqual({ x: 1, z: 0 });
+    expect(yardSideOf({ x: 3, z: 0 }, [deck], { x: 5, z: 0 })).toBeNull();
   });
 });

@@ -16,7 +16,7 @@ import type { Battle, BattleEvent, BattleUnit } from '../../sim/battleTypes';
 import { blockedAt, keepPush } from '../../sim/cutNav';
 import { navFor } from '../../sim/cutLive';
 import { coverPusher, type Box } from './cameraObstacles';
-import { spreadApart } from './spread';
+import { spreadApart, offWall, escapeSolid } from './spread';
 import { MUZZLE, OWN_BOX, TORSO, WALL_POST, faceNormal, lineOfFire } from './lineOfFire';
 import { chooseCover, dropsProne, type Round } from './coverChoice';
 import { getViolence, poolRadius, spatter, stain, woundSpot } from './bloodFx';
@@ -843,6 +843,7 @@ export class BattleRenderer {
     this._layer.setTime(this.time);
     const carriers = new Set<string>();
     for (const q of this._units.values()) if (q.carriedBy && !q.gone) carriers.add(q.carriedBy);
+    let solidNow: ((x: number, z: number) => boolean) | undefined;
     for (const u of this._units.values()) {
       if (u.hideAt != null && this.time >= u.hideAt) u.gone = true;   // (buried: under the earth)
       if (u.sink) { const k = Math.max(0, Math.min(1, (this.time - u.sink.t0) / u.sink.secs)); u.x = u.tx = u.sink.x0 + (u.sink.x - u.sink.x0) * k; u.z = u.tz = u.sink.z0 + (u.sink.z - u.sink.z0) * k; u.y = -0.004 * k; }
@@ -869,6 +870,14 @@ export class BattleRenderer {
           // climbing to a post: the height follows the remaining distance
           u.y += (u.ty - u.y) * Math.min(1, step / Math.max(d, d <= 0.3 ? 0.02 : 0.3));   // (lands exactly on arrival: up a ladder, the last 30 cm is the climb)
         } else {
+          // standing still against a wall (frozen, kneeling, covering): its back and rifle are not in the logs
+          if (u.y < 0.03 && !u.hidden && !u.def.machine) {
+            solidNow ??= this._solidNow();
+            // (inside the wall itself, in a hiding place or at a post that falls in its thickness: out to the nearest free spot, over a few frames)
+            const out = escapeSolid(solidNow, { x: u.x, z: u.z });
+            const w = out ? { x: (out.x - u.x) * Math.min(1, dt * 6), z: (out.z - u.z) * Math.min(1, dt * 6) } : offWall(solidNow, { x: u.x, z: u.z }, u.rot, Math.min(0.06, 0.4 * dt));
+            if (w.x || w.z) { u.x += w.x; u.z += w.z; u.tx = u.x; u.tz = u.z; }
+          }
           u.y += (u.ty - u.y) * Math.min(1, dt * 4);
           if (u.face !== undefined) { let dr = u.face - u.rot; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); u.rot += dr * Math.min(1, dt * 8); }
         }
@@ -940,13 +949,15 @@ export class BattleRenderer {
     }
     this._layer.commit(n, true);
     let ri = 0;
+    (this._rings.material as THREE.MeshBasicMaterial).opacity = this.lightNight ?? this.battle?.night ? 0.62 : 0.85;
     for (const u of this._units.values()) {
       if (u.gone || u.dead || u.def.machine || ri >= 64) continue;
       const gy = this._ground(u.x, u.z) + u.y;
       // from afar the markers grow with the distance (a ring 0.22 wide is under a pixel at 30 units, and a sliver at a low angle)
       const d = this.viewer ? Math.hypot(u.x - this.viewer.x, gy - this.viewer.y, u.z - this.viewer.z) : 0;
       const k = Math.max(1, d / 8);
-      const hex = u.def.side === 'raider' ? 0xff3b30 : 0x4aa8ff;   // (a raider's pip is a lighter hot red-orange than the ring: it reads against both grass and snow)
+      const nightRing = !!(this.lightNight ?? this.battle?.night);   // (by night the markers are softer: a warm brick red and a pale steel blue, not a hot pink and an electric blue through the grade and bloom)
+      const hex = u.def.side === 'raider' ? (nightRing ? 0xd9573a : 0xff3b30) : (nightRing ? 0x78a8d6 : 0x4aa8ff);   // (a raider's pip is a lighter hot red-orange than the ring: it reads against both grass and snow)
       this._m.compose(this._v.set(u.x, gy + 0.02, u.z), this._q.identity(), this._s.set(k, 1, k));
       this._rings.setMatrixAt(ri, this._m);
       this._rings.setColorAt(ri, this._c.setHex(hex));
