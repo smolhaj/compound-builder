@@ -61,10 +61,16 @@ try {
     await page.evaluate(restoreTrees);
     const e = await page.evaluate(pickEye, { tx, tz, creek });
     if (!e) { lap(`${nm}: no eye spot`); return; }
-    lap(`${nm}: eye clear person ${e.personClear.toFixed(2)} target ${e.targetClear.toFixed(2)} dist ${e.dist.toFixed(1)} rayblock ${e.blockedPerson}/${e.blockedTarget}`);
+    lap(`${nm}: eye clear person ${e.personClear.toFixed(2)} target ${e.targetClear.toFixed(2)} dist ${e.dist.toFixed(1)} rayblock ${e.blockedPerson}/${e.blockedTarget} under-roof ${e.over}`);
     // the trunks within 1.6 u of the sight line are hidden in this QA pose only (a trunk in the lens of a dense wood)
     const hid = await page.evaluate(hideTreesNear, { ax: e.ex, az: e.ez, bx: e.x, bz: e.z, r: 1.6 });
     await page.evaluate(([e]) => { const cb = window.__cb; cb.world.qaFigure?.(e.fx, e.fz); cb.qa.pose = { x: e.ex, y: e.ey, z: e.ez, lx: e.x, ly: e.gy, lz: e.z, fov: 66 }; }, [e]);
+    if (args.includes('--debug')) lap(JSON.stringify(await page.evaluate(([e]) => {
+      const cb = window.__cb, T = cb.THREE, rc = new T.Raycaster(); rc.camera = cb.ws.camera;
+      rc.set(new T.Vector3(e.fx, e.fy + 6, e.fz), new T.Vector3(0, -1, 0));
+      const down = rc.intersectObjects(cb.ws.scene.children, true).filter(h => h.object.type !== 'Sprite' && h.object.type !== 'Points').slice(0, 3).map(h => [h.object.name || h.object.type, +(e.fy + 6 - h.distance).toFixed(2)]);
+      return { groundAt: +e.fy.toFixed(2), meshDown: down, eye: [e.ex, e.ey, e.ez], fig: [e.fx, e.fz] };
+    }, [e])));
     await shot(nm);
     };
     // wide landform frame (mesa, saddle and ridge crop out of the close aerial): the whole lot from well back
