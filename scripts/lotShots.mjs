@@ -8,6 +8,7 @@ import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createRequire } from 'node:module';
+import { pickEyeOn } from './lotQaEye.mjs';
 import { applyLook } from './lookPresets.mjs';
 const require = createRequire(import.meta.url);
 let chromium; try { ({ chromium } = require('playwright')); } catch { ({ chromium } = await import('/opt/node22/lib/node_modules/playwright/index.mjs')); }
@@ -39,14 +40,11 @@ try {
     // aerial: over the home rect
     await page.evaluate(() => { const { world, cam } = window.__cb, h = world.home, cx = (h.x0 + h.x1) / 2, cz = (h.z0 + h.z1) / 2; cam.target.set(cx, world.groundAt(cx, cz), cz); cam.radius = Math.max(h.x1 - h.x0, h.z1 - h.z0) * 0.95 + 18; cam.pitch = 0.78; cam.yaw = 0.5; });
     await shot('aerial');
-    // eye level at the camp with a person
-    await page.evaluate(() => {
-      const { world, cam } = window.__cb, c = world.camp;
-      const ps = world.family.positions(); const p = ps[0] ?? { x: c.x, z: c.z };
-      const lx = p.x, lz = p.z;
-      const [ex, ez] = world.openSpotNear(lx - 2.6, lz + 1.4, 0.8);
-      cam.placeEye(ex, ez, lx, lz, 0.45);
-    });
+    // eye level at the camp with a person: 2 to 3.6 u from them (a person at 4+ u is a speck in a wall-filled frame), spot chosen by line of sight (scripts/lotQaEye.mjs pickEyeOn)
+    const pp = await page.evaluate(() => { const { world, game } = window.__cb, c = world.camp, ps = world.family.positions(), p = ps[0] ?? { x: c.x, z: c.z }; return { px: p.x, pz: p.z }; });
+    const eye = await page.evaluate(pickEyeOn, pp);
+    console.log(kind, 'eye', JSON.stringify(eye));
+    await page.evaluate(([pp, eye]) => { const { world, cam } = window.__cb; const [ex, ez] = eye ? [eye.ex, eye.ez] : world.openSpotNear(pp.px - 2.6, pp.pz + 1.4, 0.8); cam.placeEye(ex, ez, pp.px, pp.pz, 0.45); }, [pp, eye]);
     await shot('eye');
     // a side view from the low side (the cross-section)
     await page.evaluate(() => { const { world, cam } = window.__cb, h = world.home, cx = (h.x0 + h.x1) / 2, cz = (h.z0 + h.z1) / 2; cam.target.set(cx, world.groundAt(cx, cz), cz); cam.radius = Math.max(h.x1 - h.x0, h.z1 - h.z0) * 0.9 + 14; cam.pitch = 0.28; cam.yaw = 0.9; });
