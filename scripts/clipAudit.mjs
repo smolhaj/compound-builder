@@ -45,13 +45,21 @@ try {
         for (let i = 0; i + 1 < r.pts.length; i++) {
           const a = r.pts[i], b = r.pts[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(len / 0.25));
           let hit = false;
-          for (let k = 0; k <= n && !hit; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n; if (gates.some(q => Math.abs(arc + len * k / n - q.at) < q.w / 2 + 0.3)) continue; if (on(x, z, 0, false)) { out.push(['wall', `${r.kind} ${r.id} runs through a building at ${x.toFixed(1)},${z.toFixed(1)}`]); hit = true; } }
+          for (let k = 0; k <= n && !hit; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n; if (gates.some(q => Math.abs(arc + len * k / n - q.at) < q.w / 2 + 0.3)) continue; if (w.onBuilding(x, z, 0, false)) { out.push(['wall', `${r.kind} ${r.id} runs through a building at ${x.toFixed(1)},${z.toFixed(1)}`]); hit = true; } }
           arc += len;
         }
       }
       const V = new cb.THREE.Vector3();
+      // (a wall or drain that reaches a dome stops at its edge, game/perimeter trimSpans: so the DRAWN runs are checked against the dome ground, not the saved points)
+      for (const [id, rg] of w._runGroups ?? []) {
+        let n = 0, at = '';
+        rg.group.updateMatrixWorld(true);
+        rg.group.traverse(o => { if (!o.isMesh || !o.visible || o.isInstancedMesh) return; const p = o.geometry?.getAttribute?.('position'); if (!p) return; for (let i = 0; i < p.count; i++) { V.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); if (V.y > 0.02 && w.onDome?.(V.x, V.z, -0.03)) { n++; at ||= `${V.x.toFixed(1)},${V.z.toFixed(1)}`; } } });
+        if (n) out.push(['wall', `run ${id} has ${n} vertices inside a dome, first at ${at}`]);
+      }
       for (const root of [w._campGroup, w._yard?.group]) {
         if (!root) continue;
+        if (!root.visible) continue;   // (a camp that would clip a dome is not drawn: HomesteadWorld._snapCamp)
         root.updateMatrixWorld(true);
         for (const child of root.children) {
           if (!child.visible) continue;
