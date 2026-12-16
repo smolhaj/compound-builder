@@ -200,12 +200,8 @@ export function blockedBetween(eye: V3, p: V3, boxes: readonly Box[], ground: Gr
     // ground cover hides a figure only when it stands right in front of it, down to the figure's feet (the renderer moves a crew out of the brush; a bush far down the ray is not in the way)
     if ((1 - t) * len < COVER_NEAR) for (const b of boxes) if (b.kind === 'brush' && insideAny(q, b, ground, 0.04)) return true;
     // a clear line asked for (the envoy): any bush on the ray that reaches the ray's height hides him, however far from him it stands
-    if (rayBrush) for (const b of rayBrush) {
-      // (his own bush is the one he stands IN: the crown's circle, not its square box, whose corners reach past where the renderer puts a man down)
-      const hw = (b.x1 - b.x0) / 2, ox = p.x - (b.x0 + b.x1) / 2, oz = p.z - (b.z0 + b.z1) / 2;
-      if (Math.hypot(ox, oz) < hw * 0.75) continue;
-      if (insideAny(q, b, ground, 0.04)) return true;
-    }
+    // (a bush he stands in hides him from a low lens as much as one in front: the crown overhangs his torso; only a lens above the crown sees him)
+    if (rayBrush) for (const b of rayBrush) if (insideAny(q, b, ground, 0.04)) return true;
     if (tail) continue;
     // (a rise of the ground between the eye and the subject hides it too)
     // (a hill, not a lip: two samples in a row below the surface; a podium's edge or a kerb a hand high does not hide a chest)

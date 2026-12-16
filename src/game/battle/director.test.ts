@@ -168,8 +168,8 @@ describe('a clear line to the envoy (white flag)', () => {
   it('a bush whose square corner he stands in (outside its crown) still hides him', () => {
     expect(blockedBetween({ x: 0, y: 0.2, z: 10 }, { x: 10.7, y: 0.14, z: 10.7 }, [], ground, [{ x0: 9, x1: 11, z0: 9, z1: 11, h: 0.4, kind: 'brush' }])).toBe(true);
   });
-  it('a bush he stands in does not count against him', () => {
-    expect(blockedBetween(eye, man, [], ground, [{ ...bush, x0: 9, x1: 11 }])).toBe(false);
+  it('a bush he stands in hides him from a low lens too (its crown overhangs him)', () => {
+    expect(blockedBetween(eye, man, [], ground, [{ ...bush, x0: 9, x1: 11 }])).toBe(true);
   });
 });
 
