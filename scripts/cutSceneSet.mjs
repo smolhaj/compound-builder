@@ -20,6 +20,7 @@ const scanReg = opt('--scan-region', null)?.split(',').map(Number) ?? null;   //
 const rayAt = opt('--ray', null)?.split(',').map(Number) ?? null;   // --ray ndcX,ndcY: name every surface the ray through that point of the lens meets (transparent ones too), in log.json
 const hideIdx = opt('--hide-fx', null)?.split(',').map(Number) ?? null;   // --hide-fx 3,4: hide those children (by index) of the battle-fx group; --fxdump lists the indexes
 const hideRe = opt('--hide', null);   // --hide REGEX: objects whose name matches are hidden for the whole run (find what a stray shape in the lens is by taking it away)
+const ringSkip = opt('--ring-skip', null)?.split(',').map(Number) ?? null;   // --ring-skip 0,1: leave out those instances of the unit-ring marker mesh (find which unit's ring a stray shape is)
 const fxDump = args.includes('--fxdump');   // --fxdump: list what the battle-fx group holds (not sprites or points) in log.json: type, name, material colour and opacity, world position
 const scanOn = args.includes('--scan');   // --scan: add the nearest lens-overlapping objects (qa.lensScan) to each frame's log entry
 const earlyS = Number(opt('--early', 0)), afterSecs = Number(opt('--after', 8)), quality = opt('--quality', null);
@@ -34,6 +35,7 @@ try {
   page.on('pageerror', e => console.error('pageerror:', e.message));
   page.on('crash', () => console.error('PAGE CRASH'));
   page.on('console', m => { if (m.type() === 'error') console.error('console.error:', m.text().slice(0, 200)); });
+  if (ringSkip) await page.addInitScript(r => { window.__ringSkip = r; }, ringSkip);
   await page.addInitScript(() => {
     const real = window.requestAnimationFrame.bind(window);
     window.__manual = false; window.__q = []; window.__fakeNow = 0;

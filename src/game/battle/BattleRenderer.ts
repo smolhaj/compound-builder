@@ -959,6 +959,7 @@ export class BattleRenderer {
       const nightRing = !!(this.lightNight ?? this.battle?.night);   // (by night the markers are softer: a warm brick red and a pale steel blue, not a hot pink and an electric blue through the grade and bloom)
       const hex = u.def.side === 'raider' ? (nightRing ? 0xd9573a : 0xff3b30) : (nightRing ? 0x78a8d6 : 0x4aa8ff);   // (a raider's pip is a lighter hot red-orange than the ring: it reads against both grass and snow)
       this._m.compose(this._v.set(u.x, gy + 0.02, u.z), this._q.identity(), this._s.set(k, 1, k));
+      if ((globalThis as any).__ringSkip?.includes(ri)) this._m.makeScale(0, 0, 0);
       this._rings.setMatrixAt(ri, this._m);
       this._rings.setColorAt(ri, this._c.setHex(hex));
       // (a marker only past 30 units, small (raiders from 14, so the crew reads against the field): the figures themselves are scaled up by then)
