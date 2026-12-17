@@ -33,7 +33,7 @@ export interface DomePlantFx { group: THREE.Group; key: string; /** Show the bur
 /** A dome floor lamp's pool: its radius in pool units (the unit pool is 0.55 u across the radius) and the share of the spill strength it keeps (night frames inside the glass dome, docs/DECISIONS.md 2026-12-16). */
 export const INTERIOR_LAMP_POOL = 1.3;
 /** A dome lamp's head: its size against the old box, and its day albedo (a cream cube read as a bright blob under the glass; docs/BACKLOG.md dome day lamps). */
-export const HEAD_SCALE = 0.7, HEAD_DAY_TINT = 0.6;
+export const HEAD_SCALE = 1, HEAD_DAY_TINT = 0.45;
 export const INTERIOR_POOL_TINT = 0.5;
 export const WINDOW_POOL_MAX = 1.5;
 
@@ -78,8 +78,8 @@ function partGeometry(q: PlantPart, ground: (x: number, z: number) => number, st
   if (q.skirt && q.shape === 'box' && !q.lvl && !q.high && !q.onShell && !q.lie) {
     // a wall segment on a slope: its top stays where it was (the ground at its middle), its foot reaches the lowest ground under the whole footprint (corners included)
     const c = Math.cos(q.rot), sn = -Math.sin(q.rot), sr = Math.sin(q.rot), cr = Math.cos(q.rot), gs: number[] = [];
-    for (const k of [-0.5, 0, 0.5]) for (const e of [-0.5, 0, 0.5]) gs.push(ground(q.x + c * q.w * k + sr * q.d * e, q.z + sn * q.w * k + cr * q.d * e));
-    const top = ground(q.x, q.z) + q.y0 + q.h, bot = Math.min(...gs) + q.y0 - 0.02, h = Math.max(q.h, top - bot);
+    for (const k of [-0.5, -0.25, 0, 0.25, 0.5]) for (const e of [-0.5, 0, 0.5]) gs.push(ground(q.x + c * q.w * k + sr * (q.d * e + 0.12 * Math.sign(e)), q.z + sn * q.w * k + cr * (q.d * e + 0.12 * Math.sign(e))));      // (a little past each face too: the terrain mesh is coarser than the height function)
+    const top = ground(q.x, q.z) + q.y0 + q.h, bot = Math.min(...gs) + q.y0 - 0.04, h = Math.max(q.h, top - bot);
     let g: THREE.BufferGeometry = new THREE.BoxGeometry(q.w, h, q.d);
     g.translate(0, h / 2, 0); g.rotateY(q.rot); g.translate(q.x, bot, q.z);
     g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv');
@@ -241,7 +241,7 @@ export function makeDomePlant(tier: DomeTier, r: number, filtering: Filtering, g
       const onPad = !!plant.yard && inYard(plant.yard, 0, 0, l.x, l.z), gy = l.ceil === 'lvl' || onPad ? level + (l.ceil === 'lvl' ? 0 : 0.045) : ground(l.x, l.z);
       if (l.ceil) {      // a lit strip under the roof (or a disc in the tunnel's ceiling), its pool on the floor below
         heads.setMatrixAt(i, m4.compose(pos.set(l.x, (l.ceil === 'lvl' ? level + 0.004 : gy) + l.y, l.z), l.ceil === 'lvl' ? qy : q0, l.ceil === 'lvl' ? sc.set(0, 0, 0) : sc.set(2.6, 0.3, 2.6)));
-      } else heads.setMatrixAt(i, m4.compose(pos.set(l.x, gy + l.y + 0.03, l.z), q0, sc.set(HEAD_SCALE, HEAD_SCALE, HEAD_SCALE)));      // (a smaller head: by day a full-size cream box dominated eye-level frames)
+      } else heads.setMatrixAt(i, m4.compose(pos.set(l.x, gy + l.y + 0.035, l.z), q0, sc.set(HEAD_SCALE, HEAD_SCALE, HEAD_SCALE)));      // (full size: a shrunk head hides inside the housing and goes dark at night; by day the dim albedo and lens carry it)
       pools.setMatrixAt(i, m4.compose(pos.set(l.x, (l.ceil === 'lvl' ? ground(l.x, l.z) + 0.059 : gy + 0.012), l.z), q0, sc.set(l.k, 1, l.k)));
     });
     // (the grow-light pool lies just over the bay's level pad, which stands on the highest ground under it)
