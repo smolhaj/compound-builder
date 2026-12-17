@@ -101,7 +101,7 @@ export function lookOf(s: GameState, st: Structure, rawOpen = openDamage(s)): Da
   else if (glassFix && rec) look.patchWall = Math.max(look.patchWall, clamp01(1 - age / PATCH_DAYS));
 
   // a crew that got in: the door was forced (raid damage still open on the place and the windows broken badly)
-  if (isHome(st.kind) && glassFix && glassFix.cond === 'poor' && glassOpen && rawOpen.some(d => d.kind === 'breach' || d.kind === 'gate' || d.kind === 'collapse' || d.kind === 'burn' || d.kind === 'pocks' || d.kind === 'scorch')) {
+  if ((isHome(st.kind) || st.kind === 'barn') && glassFix && glassFix.cond === 'poor' && glassOpen && rawOpen.some(d => d.kind === 'breach' || d.kind === 'gate' || d.kind === 'collapse' || d.kind === 'burn' || d.kind === 'pocks' || d.kind === 'scorch')) {
     look.door = progress(glassFix) > 0 ? 'boarded' : 'breached';
   }
 

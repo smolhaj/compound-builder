@@ -59,7 +59,7 @@ export function measure(id: string, group: THREE.Object3D, isHomeKind: boolean):
     const along = alongZ ? dc.x - cx : dc.z - cz;
     f.door = { nx, nz, at: along - Math.sign(along || 1) * 0.08, w: 0.17, h: 0.37 };
   } else if (!isHomeKind) {
-    f.door = { nx: 0, nz: 1, at: 0, w: 0.4, h: 0.55 };
+    f.door = { nx: 0, nz: 1, at: 0, w: 0.56, h: 0.56 };   // an outbuilding's big door (the barn's bay is 0.62 x 0.58)
   }
   // the windows: the merged glass mesh split into panes (triangles that touch)
   for (const m of glass) f.windows.push(...panes(m, f));
@@ -269,15 +269,34 @@ function debris(f: Frame, r: () => number): G[] {
 }
 
 function cracks(f: Frame, r: () => number): G[] {
-  const out: G[] = [], [nx, nz] = seenFirst(r)[0], m = faceMatrix(f, nx, nz, (r() - 0.5) * 0.2), L: G[] = [];
-  let x = -0.1, y = f.floorY + 0.5;
+  const out: G[] = [], [nx, nz] = seenFirst(r)[0], L: G[] = [];
+  // the crack hangs on bare wall, clear of every window and the door
+  const yaw0 = Math.atan2(nx, nz), rx = Math.cos(yaw0), rz = -Math.sin(yaw0), half = (nx !== 0 ? f.z1 - f.z0 : f.x1 - f.x0) / 2;
+  const spans = f.windows.filter(w => w.nx === nx && w.nz === nz).map(w => { const c = (w.cx - f.cx) * rx + (w.cz - f.cz) * rz; return [c - w.w / 2 - 0.04, c + w.w / 2 + 0.04]; });
+  if (f.door && f.door.nx === nx && f.door.nz === nz) spans.push([f.door.at - f.door.w / 2 - 0.05, f.door.at + f.door.w / 2 + 0.05]);
+  spans.push([-1e3, -half + 0.45], [half - 0.45, 1e3]);   // and clear of the corners (trim, porch ends)
+  // scan the face for the widest bare stretch: the crack run is [a - 0.26, a + 0.2]; the best a leaves the most room to the nearest obstacle
+  let along = 0, best = -Infinity;
+  for (let a = -half; a <= half; a += 0.03) {
+    const lo = a - 0.26, hi = a + 0.2;
+    let room = Infinity;
+    for (const [s0, s1] of spans) room = Math.min(room, lo >= s1 ? lo - s1 : hi <= s0 ? s0 - hi : -1);
+    const score = room + r() * 0.01;
+    if (score > best) { best = score; along = a; }
+  }
+  const m = faceMatrix(f, nx, nz, along);
+  const H = Math.max(0.25, f.eaveY - f.floorY);   // the wall's own height: the crack runs from under the eave to near the ground
+  let x = -0.1, y = f.floorY + H * 0.9;
   for (let i = 0; i < 9; i++) {
-    const dx = (r() - 0.35) * 0.09, dy = -0.055 - r() * 0.03, a = Math.atan2(dy, dx) + Math.PI / 2, len = Math.hypot(dx, dy) * 1.1;
-    L.push(colored(BOX, 0xd8cfbf, mat(x + dx / 2, y + dy / 2, 0.005, 0, 0, a, 0.022, len, 0.004)));   // chipped paint round the crack
-    L.push(colored(BOX, 0x15110d, mat(x + dx / 2, y + dy / 2, 0.0065, 0, 0, a, 0.009, len, 0.004)));
+    const dx = (r() - 0.35) * 0.07, dy = -(H * 0.82) / 9 * (0.85 + r() * 0.3), a = Math.atan2(dy, dx) + Math.PI / 2, len = Math.hypot(dx, dy) * 1.1;
+    // (sat 2 cm out: the siding's battens stand proud of the wall plane and hid a 5 mm decal) a wide pale scar with a dark core: it reads as split wall on dark siding, not as a thin pipe
+    L.push(colored(BOX, 0xe6dccb, mat(x + dx / 2, y + dy / 2, 0.02, 0, 0, a, 0.04, len, 0.004)));   // chipped paint and plaster round the crack
+    L.push(colored(BOX, 0x15110d, mat(x + dx / 2, y + dy / 2, 0.0225, 0, 0, a, 0.013, len, 0.004)));
+    if (i % 3 === 1) L.push(colored(BOX, 0xdcd2c0, mat(x + (r() - 0.5) * 0.07, y - 0.02, 0.021, 0, 0, r() * 3, 0.034, 0.026, 0.004)));   // a flake of plaster gone, bare wall behind
     x += dx; y += dy;
   }
-  L.push(colored(BOX, 0xcbc4b4, mat(x, f.floorY + 0.01, 0.03, 0, 0, 0, 0.14, 0.006, 0.05)));                                 // plaster dust and chips below
+  for (let i = 0; i < 7; i++) { const s = 0.012 + r() * 0.02; L.push(colored(BOX, [0xe3dac8, 0xcbc4b4, 0xb9b09e][i % 3], mat(x + (r() - 0.5) * 0.2, f.floorY + s * 0.5, 0.02 + r() * 0.05, 0, r() * 3, 0, s * 1.8, s, s))); }   // fallen plaster chips on the ground
+  L.push(colored(BOX, 0xcbc4b4, mat(x, f.floorY + 0.01, 0.03, 0, 0, 0, 0.2, 0.006, 0.07)));                                 // plaster dust and chips below
   out.push(...place(L, m));
   return out;
 }

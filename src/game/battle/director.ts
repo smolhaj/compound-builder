@@ -422,6 +422,8 @@ export class Director {
   private _with: string[] | undefined;
   /** The lead-in (the approach, time-lapsed): the camera shows the raiders coming, whatever the caption says is out there. */
   leadIn = false;
+  /** Far-crew lead-in wides so far: every second one is the compound picture. */
+  private _farWides = 0;
   /** The scene is the envoy under the white flag at the gate (sim/siege.ts `Scene.envoy`): the rotation opens on him. */
   envoy = false;
   /** Night scene (the loved look: no pixel rule on the crew). Set by the player per scene. */
@@ -835,6 +837,15 @@ export class Director {
       };
       // a walled compound: the wall and gate fill a third of the picture, the road and the crew before it
       if (this.leadIn && Math.hypot(cc.x - house.x, cc.z - house.z) < (compoundRing(this._boxes, house, road)?.R ?? 0) * 3.6) { const cs = this._compoundShot('wide', time, house, road, ground, ctx, this.variant, base.hold, crew.map(a => a.id)); if (cs) return this._set(cs); }
+      // a far crew in the lead-in: every second wide is the compound itself (wall, gate, road) from the approach side, closer than the crew picture
+      // would ever keep it; subjects are left out (the crew is too far to need), and `_compoundShot` checks every eye against the building, wall and tree boxes
+      if (this.leadIn && !this.sealed) {
+        const ringFar = compoundRing(this._boxes, house, road);
+        if (ringFar && Math.hypot(cc.x - house.x, cc.z - house.z) >= ringFar.R * 3.6 && (this._farWides++ % 2) === 1) {
+          const cs = this._compoundShot('wide', time, house, road, ground, ctx, this.variant + 1, base.hold);
+          if (cs) return this._set(cs);
+        }
+      }
       // this scene's style and side first; when every angle of it repeats an earlier frame, the next style, then the other side
       const side = (i: number) => ((this.variant + Math.floor(i / 3)) % 2 ? -1 : 1);
       for (let i = 0; i < 6; i++) {
