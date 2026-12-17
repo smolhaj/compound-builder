@@ -22,6 +22,12 @@ const LOOKS = {
   fall: { tod: 15, doy: 290, season: 'fall', mode: 'clear' },
   rain: { tod: 11, doy: 292, season: 'fall', mode: 'rain' },
 };
+// the weather outputs each mode eases toward (copied from regionSweep.mjs): set them or the winter look shows bare trees on green ground
+const TARGET = {
+  clear: { cloud: 0, cumulus: 0.12, cirrus: 0.25, rain: 0, snow: 0, fog: 0, storm: 0, wind: 0.2, wetness: 0, snowCover: 0 },
+  rain: { cloud: 0.88, cumulus: 0.15, cirrus: 0, rain: 0.6, snow: 0, fog: 0.3, storm: 0, wind: 0.45, wetness: 0.8, snowCover: 0 },
+  snow: { cloud: 0.85, cumulus: 0.1, cirrus: 0, rain: 0, snow: 0.7, fog: 0.25, storm: 0, wind: 0.3, wetness: 0.3, snowCover: 0.9 },
+};
 const looks = opt('--looks', 'noon,dusk,night,winter').split(',');
 mkdirSync(outDir, { recursive: true });
 const vite = spawn('node', ['node_modules/vite/bin/vite.js', '--config', 'scripts/vite.shots.config.ts', '--port', String(port), '--strictPort'], { stdio: ['ignore', 'pipe', 'inherit'] });
@@ -57,6 +63,8 @@ try {
       const L = LOOKS[ln];
       await page.evaluate(p => { const cb = window.__cb, s = cb.store.getState(); cb.qa.weather = p.mode !== 'clear'; s.setWeatherMode(p.mode); s.setSeasonMode(p.season); s.setDayOfYear(p.doy); s.setTimeOfDay(p.tod); }, L);
       await page.waitForTimeout(1500);
+      await page.evaluate(([m, T]) => { const cb = window.__cb; Object.assign(cb.weather.outputs, T[m === 'rain' ? 'rain' : m === 'snow' ? 'snow' : 'clear']); cb.valley.snap?.(); }, [L.mode, TARGET]);
+      await page.waitForTimeout(1200);
       const shot = async nm => { await page.evaluate(() => window.__cb.qa.renderFull('medium')); const f = `${outDir}/${region}${seed}-${ln}-${nm}.jpg`; await page.screenshot({ path: f, type: 'jpeg', quality: 80 }); console.log(f); };
       await page.evaluate(() => { const { world, cam } = window.__cb, c = world.camp; cam.target.set(c.x, world.groundAt(c.x, c.z), c.z); cam.radius = 44; cam.pitch = 0.62; cam.yaw = 0.5; window.__cb.qa.pose = null; });
       await shot('aerial');

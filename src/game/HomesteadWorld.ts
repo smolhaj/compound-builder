@@ -1269,7 +1269,9 @@ export class HomesteadWorld {
         if (s.h < creek.waterY(px) + 0.05 || (this.parcel.lot?.lake && this.parcel.isCreek(px, pz))) continue;
         // willow on the banks: a dense band just above the water
         if (dz > hw + 0.25 && dz < hw + 2.6) {
-          if (roll / keep < (0.55 * (1 - (dz - hw) / 2.6) + 0.12) * rw.willow && !blocked(px, pz)) willow.push({ x: px, y: this.groundAt(px, pz) - 0.02, z: pz, s: 0.8 + sR * 0.6, rot, tone });
+          // (a clump's crown reaches about 0.55 u per unit of scale: keep it off the water, and off a planned fence line, so no crown hangs over the water or through the bars)
+          const ws = 0.8 + sR * 0.6;
+          if (roll / keep < (0.55 * (1 - (dz - hw) / 2.6) + 0.12) * rw.willow && dz > hw + 0.55 * ws && !blocked(px, pz) && !this.onPerimeterLine(px, pz, 0.6 + 0.3 * ws)) willow.push({ x: px, y: this.groundAt(px, pz) - 0.02, z: pz, s: ws, rot, tone });
           continue;
         }
         // rocks: ledges and loose stone, more on the steep and wooded ground (one chance in a few hundred cells)
@@ -1284,7 +1286,7 @@ export class HomesteadWorld {
         }
         // sage on the open benches, thinning into the timber's edge
         if (s.forest > 0.25 || dz < hw + 5) continue;
-        if (roll / keep < 0.36 * rw.sage * (1 - s.forest / 0.25) && !blocked(px, pz)) sage.push({ x: px, y: this.groundAt(px, pz) - 0.01, z: pz, s: 0.8 + sR * 0.45, rot, tone });
+        if (roll / keep < 0.36 * rw.sage * (1 - s.forest / 0.25) && !blocked(px, pz) && !this.onPerimeterLine(px, pz, 0.5)) sage.push({ x: px, y: this.groundAt(px, pz) - 0.01, z: pz, s: 0.8 + sR * 0.45, rot, tone });
       }
     });
     this.sage.build(sage, q);
@@ -3973,6 +3975,12 @@ export class HomesteadWorld {
       const top = t.y + 3 * t.scale * t.sy;
       if (y > t.y + 0.25 * t.scale && y < top + 0.1) return true;
     }
+    // willow clumps (tall, 0.5 u) and sage / understory (low) are keep-out too, so a walk or QA eye lens is never inside a crown
+    for (const o of this._lowObstacles) {
+      if (o.h === undefined || o.h < 0.2) continue;
+      const dx = o.x - x, dz = o.z - z;
+      if (dx * dx + dz * dz < (o.r + 0.05) * (o.r + 0.05) && y < this.groundAt(o.x, o.z) + o.h + 0.05) return true;
+    }
     return false;
   };
 
@@ -3992,7 +4000,7 @@ export class HomesteadWorld {
       for (let a = 0; a < Math.PI * 2; a += 0.4) {
         const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
         if (this.parcel.isCreek(px, pz) || Math.abs(pz - this.parcel.creek.zAt(px)) < 1.5) continue;
-        if (this.treeClearance(px, pz) > clear && !this._lowObstacles.some(o => Math.hypot(o.x - px, o.z - pz) < o.r + 0.45) && !this._yardAt(px, pz, 0.45) && !this.onBuilding(px, pz, 0.3) && !this.onAccess(px, pz, 0.7) && !this.onCamp(px, pz, 0.35)) return [px, pz];
+        if (this.treeClearance(px, pz) > clear && !this._lowObstacles.some(o => Math.hypot(o.x - px, o.z - pz) < o.r + 0.9) && !this._yardAt(px, pz, 0.45) && !this.onBuilding(px, pz, 0.3) && !this.onAccess(px, pz, 0.7) && !this.onCamp(px, pz, 0.35)) return [px, pz];
       }
     }
     return [x, z];
