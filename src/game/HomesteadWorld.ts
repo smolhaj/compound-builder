@@ -4000,7 +4000,7 @@ export class HomesteadWorld {
       for (let a = 0; a < Math.PI * 2; a += 0.4) {
         const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
         if (this.parcel.isCreek(px, pz) || Math.abs(pz - this.parcel.creek.zAt(px)) < 1.5) continue;
-        if (this.treeClearance(px, pz) > clear && !this._lowObstacles.some(o => Math.hypot(o.x - px, o.z - pz) < o.r + 0.9) && !this._yardAt(px, pz, 0.45) && !this.onBuilding(px, pz, 0.3) && !this.onAccess(px, pz, 0.7) && !this.onCamp(px, pz, 0.35)) return [px, pz];
+        if (this.treeClearance(px, pz) > clear && !this._lowObstacles.some(o => Math.hypot(o.x - px, o.z - pz) < o.r + 0.9) && !this._yardAt(px, pz, 0.45) && !this.onBuilding(px, pz, 0.3) && !this.onAccess(px, pz, 0.7) && !this.onCamp(px, pz, 0.35) && !this.onPerimeterLine(px, pz, 0.6)) return [px, pz];
       }
     }
     return [x, z];
