@@ -1,6 +1,6 @@
 import { LONG_TEST_MS } from '../../testTime';
 import { describe, expect, it } from 'vitest';
-import { SEALED_ORDER, Director, MAX_SURFACE_COVER, MAX_WALL_COVER, wallCover, STANDOFF, auditPose, bestEye, surfaceCover, brushCover, MAX_BRUSH_COVER, figurePx, lensProblem, poseAt, shotProblems, type Actor, type Box, type Shot } from './director';
+import { SEALED_ORDER, Director, MAX_SURFACE_COVER, MAX_WALL_COVER, wallCover, STANDOFF, auditPose, bestEye, surfaceCover, brushCover, MAX_BRUSH_COVER, figurePx, lensProblem, poseAt, shotProblems, trunkInLine, type Actor, type Box, type Shot } from './director';
 import { eyeOutOfTrees, obstaclesOf, treeBoxes, domeShotGround, domeWallBoxes, vestibuleBoxes, SKIRT_H, YARD_ROOF } from './cameraObstacles';
 import { YARD_H, yardGeometry, yardWallHeight } from '../../sim/dome/plantYard';
 import { blockedBetween, inFrame, nearBox } from './director';
@@ -647,4 +647,16 @@ describe('arson is shown: the camera cuts to the burning building, with the flam
       expect(inFrame(s.eye, s.look, s.fov, s.mustSee![0])).toBe(true);
     }
   }, 120_000);
+});
+
+describe('the establishing shot keeps a fir trunk out of the foreground (night "At the gate")', () => {
+  const fir: Box = { x0: -0.4, x1: 0.4, z0: 2, z1: 2.8, h: 2.2, kind: 'tree' };
+  const look = { x: 0, y: 0.3, z: 12 };
+  it('flags a tall tree a few units ahead on the lens line, and not one beside it, behind it or below the line', () => {
+    expect(trunkInLine({ x: 0, y: 0.9, z: 0 }, look, [fir], ground)).toBe(true);
+    expect(trunkInLine({ x: 6, y: 0.9, z: 0 }, { x: 6, y: 0.3, z: 12 }, [fir], ground)).toBe(false);
+    expect(trunkInLine({ x: 0, y: 0.9, z: 5 }, look, [fir], ground)).toBe(false);
+    expect(trunkInLine({ x: 0, y: 3.5, z: 0 }, { x: 0, y: 3.4, z: 12 }, [fir], ground)).toBe(false);
+    expect(trunkInLine({ x: 0, y: 0.9, z: 0 }, look, [{ ...fir, kind: 'brush' }], ground)).toBe(false);
+  });
 });
