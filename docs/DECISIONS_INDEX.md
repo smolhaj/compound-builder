@@ -1046,4 +1046,4 @@ First row that names each save version (a row may bump several). Current value: 
 - Fortress patrol 1 ([row](DECISIONS.md#L729))
 - People art 6: motion and life (presentation only; no sim rules, no save bump, no new triangles, shadow cast... ([row](DECISIONS.md#L730))
 - People art 7: a run that pumps, glances and talk between people, seated shifts, swaying hair (presentation... ([row](DECISIONS.md#L731))
-- Fortress 3: floodlight pool, moat bank apron, establishing shot clear of trunks, moat tool skirts structure... ([row](DECISIONS.md#L733))
+- Fortress 3: floodlight pool, establishing shot clear of trunks, moat tool skirts structures (a moat bank ba... ([row](DECISIONS.md#L733))

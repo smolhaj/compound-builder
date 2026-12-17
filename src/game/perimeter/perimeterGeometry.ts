@@ -866,38 +866,19 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
             sd.length = 0;
           }
         };
-        // the wet bank: a damp mud band laid on the graded batter from the waterline up (the batter's height is known exactly: bed + run / wetRun), so the water meets a
-        // clean band that follows the dug profile and not the coarse terrain triangles, which cut a ragged line across the waterline from the air
-        const APRON_MIN = 8;   // stations (0.3 units apart): the shortest strip of bank band worth drawing
-        const apPos: [number[], number[]] = [[], []];
-        const apFlushSide = (i: number) => {
-          const sd = apPos[i], idx: number[] = [];
-          if (sd.length / 6 < APRON_MIN) { sd.length = 0; return; }   // (a short strip between two gaps reads as a scattered brown patch, not a bank: it is left out)
-          for (let k = 0; k + 1 < sd.length / 6; k++) idx.push(k * 2, k * 2 + 1, k * 2 + 2, k * 2 + 1, k * 2 + 3, k * 2 + 2);
-          if (idx.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(sd, 3)); g.setIndex(idx); g.computeVertexNormals(); add('soil', g); }
-          sd.length = 0;
-        };
-        const apFlush = () => { apFlushSide(0); apFlushSide(1); };
         const dCrest = MOAT.bedHalf + MOAT.crest * MOAT.wetRun, rIn = dCrest - 0.06, rOut = dCrest + MOAT.crestWidth + 0.04;
         for (const s of stations) {
           const q = along(run.pts, s), y = yAt(s), yc = ch.bed[poolAt(ch, s)] + MOAT.crest;   // (the crest the terrain is graded to, game/perimeter/moatChannel)
           // where the line meets the creek, the creek is the moat: no second ribbon over its water or banks
-          if (opts.creek && Math.abs(q.z - opts.creek.zAt(q.x)) < opts.creek.halfWidth + 2.5) { flush(); rimFlush(); apFlush(); continue; }
+          if (opts.creek && Math.abs(q.z - opts.creek.zAt(q.x)) < opts.creek.halfWidth + 2.5) { flush(); rimFlush(); continue; }
           const lw = hw + 0.06;
-          { const yb = ch.bed[poolAt(ch, s)], dA = hw + 0.02, dB = Math.min(dCrest - 0.05, hw + 0.26), hAt = (d: number) => yb + (d - MOAT.bedHalf) / MOAT.wetRun + 0.012;
-            for (const [i, sg] of ([[0, 1], [1, -1]] as const)) {
-              const a = [q.x + q.dz * dA * sg, hAt(dA), q.z - q.dx * dA * sg], b = [q.x + q.dz * dB * sg, hAt(dB), q.z - q.dx * dB * sg];
-              // where the coarse terrain lies below the dug batter the band would hang in the air: leave it out there (and start a new strip after the gap)
-              if (ground(a[0], a[2]) < a[1] - 0.07 || ground(b[0], b[2]) < b[1] - 0.07) { apFlushSide(i); continue; }
-              apPos[i].push(...(sg > 0 ? [...b, ...a] : [...a, ...b]));   // (outer first on the +side so both strips wind face up)
-            } }
           pos.push(q.x + q.dz * lw, y, q.z - q.dx * lw, q.x - q.dz * lw, y, q.z + q.dx * lw);
           for (const [i, sg] of ([[0, 1], [1, -1]] as const)) {
             const ax = q.x + q.dz * rIn * sg, az = q.z - q.dx * rIn * sg, bx = q.x + q.dz * rOut * sg, bz = q.z - q.dx * rOut * sg;
             rimPos[i].push(ax, yc + 0.03, az, bx, yc + 0.03, bz);
           }
         }
-        flush(); rimFlush(); apFlush();
+        flush(); rimFlush();
       }
       break;
     }
@@ -1247,7 +1228,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
     if (!geo) continue;
     const kmat = kitMaterial(m);
     const mesh = new THREE.Mesh(compactGeometry(geo, kmat), kmat);
-    mesh.castShadow = m !== 'wire_mesh' && !(run.kind === 'moat' && (m === 'fieldstone' || m === 'soil'));   // (a moat's stone lip and wet-bank apron are ribbons on the ground: no shadow triangles)
+    mesh.castShadow = m !== 'wire_mesh' && !(run.kind === 'moat' && m === 'fieldstone');   // (a moat's stone lip is a ribbon on the ground: no shadow triangles)
     mesh.receiveShadow = true;
     group.add(mesh);
   }
