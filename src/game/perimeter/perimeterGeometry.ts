@@ -873,7 +873,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
           for (const sd of apPos) {
             const idx: number[] = [];
             for (let k = 0; k + 1 < sd.length / 6; k++) idx.push(k * 2, k * 2 + 1, k * 2 + 2, k * 2 + 1, k * 2 + 3, k * 2 + 2);
-            if (idx.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(sd, 3)); g.setIndex(idx); g.computeVertexNormals(); add('packed_earth', g); }
+            if (idx.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(sd, 3)); g.setIndex(idx); g.computeVertexNormals(); add('soil', g); }
             sd.length = 0;
           }
         };
@@ -883,7 +883,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
           // where the line meets the creek, the creek is the moat: no second ribbon over its water or banks
           if (opts.creek && Math.abs(q.z - opts.creek.zAt(q.x)) < opts.creek.halfWidth + 2.5) { flush(); rimFlush(); apFlush(); continue; }
           const lw = hw + 0.06;
-          { const yb = ch.bed[poolAt(ch, s)], dA = hw + 0.02, dB = Math.min(dCrest - 0.05, hw + 0.32), hAt = (d: number) => yb + (d - MOAT.bedHalf) / MOAT.wetRun + 0.012;
+          { const yb = ch.bed[poolAt(ch, s)], dA = hw + 0.02, dB = Math.min(dCrest - 0.05, hw + 0.26), hAt = (d: number) => yb + (d - MOAT.bedHalf) / MOAT.wetRun + 0.012;
             for (const [i, sg] of ([[0, 1], [1, -1]] as const)) { const a = [q.x + q.dz * dA * sg, hAt(dA), q.z - q.dx * dA * sg], b = [q.x + q.dz * dB * sg, hAt(dB), q.z - q.dx * dB * sg]; apPos[i].push(...(sg > 0 ? [...b, ...a] : [...a, ...b])); } }   // (outer first on the +side so both strips wind face up)
           pos.push(q.x + q.dz * lw, y, q.z - q.dx * lw, q.x - q.dz * lw, y, q.z + q.dx * lw);
           for (const [i, sg] of ([[0, 1], [1, -1]] as const)) {
@@ -1241,7 +1241,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
     if (!geo) continue;
     const kmat = kitMaterial(m);
     const mesh = new THREE.Mesh(compactGeometry(geo, kmat), kmat);
-    mesh.castShadow = m !== 'wire_mesh' && !(run.kind === 'moat' && (m === 'fieldstone' || m === 'packed_earth'));   // (a moat's stone lip and wet-bank apron are ribbons on the ground: no shadow triangles)
+    mesh.castShadow = m !== 'wire_mesh' && !(run.kind === 'moat' && (m === 'fieldstone' || m === 'soil'));   // (a moat's stone lip and wet-bank apron are ribbons on the ground: no shadow triangles)
     mesh.receiveShadow = true;
     group.add(mesh);
   }

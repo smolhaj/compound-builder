@@ -161,8 +161,10 @@ async function frames(page) {
     // eye level at the tower's foot from the road side, night: the lens glow and the lit gate
     await set({ hour: 22 }); const ef = await eyeAt([fl.x, fl.z], Math.atan2(oz, ox), [6, 8, 10, 12], 1.3, 2.2); console.error('flood eye', JSON.stringify(ef)); if (ef) await shot('08c-floodlight-tower-eye-night');
     // the faint ground pool under the lenses: low and close on the yard side (the pool is a decal, no real light), then 2 AM
-    for (const [br, nm] of [[0.4, 'a'], [1.9, 'b'], [3.5, 'c'], [5.1, 'd']]) { await page.evaluate(([fx, fz, br]) => { const cb = window.__cb, w = cb.world, gr = (x, z) => w.groundAt(x, z), x = fx + Math.cos(br) * 3.4, z = fz + Math.sin(br) * 3.4; cb.qa.pose = { x, y: gr(x, z) + 0.3, z, lx: fx, ly: gr(fx, fz) + 0.06, lz: fz, fov: 62 }; }, [fl.x, fl.z, br]);
-      await person(fl.x + Math.cos(br + 0.5) * 2.3, fl.z + Math.sin(br + 0.5) * 2.3, fl.x, fl.z); await shot(`08d${nm}-floodlight-pool-eye-night`); }
+    const pp = await page.evaluate(() => { const w = window.__cb.world, id = window.__cb.game.getState().game.structures.find(t => t.kind === 'watchtower_flood')?.id, bl = w._built.get(id), g = bl?.group.getObjectByName('floodpool'); if (!g) return null; const v = new window.__cb.THREE.Vector3(); g.children[0].getWorldPosition(v); return { x: v.x, y: v.y, z: v.z, vis: g.visible, op: g.children[0].material.opacity, padY: bl.padY }; });
+    console.error('pool probe', JSON.stringify(pp));
+    if (pp) for (const [br, nm] of [[0.4, 'a'], [1.9, 'b'], [3.5, 'c'], [5.1, 'd']]) { await page.evaluate(([pp, br]) => { const cb = window.__cb, x = pp.x + Math.cos(br) * 3.2, z = pp.z + Math.sin(br) * 3.2, y = Math.max(pp.y, cb.world.groundAt(x, z)) + 0.3; cb.qa.pose = { x, y, z, lx: pp.x, ly: pp.y + 0.05, lz: pp.z, fov: 62 }; }, [pp, br]);
+      await person(pp.x + Math.cos(br + 0.6) * 2.0, pp.z + Math.sin(br + 0.6) * 2.0, pp.x, pp.z); await shot(`08d${nm}-floodlight-pool-eye-night`); }
     await page.evaluate(() => { window.__cb.qa.pose = null; });
     await orbit(10, 0.5, 2.4, fl.x, fl.z, 0.1); await shot('08e-floodlight-pool-aerial-night'); await set({ hour: 11 }); }
   await orbit(40, 0.6, 0.9, cx, cz);
