@@ -75,11 +75,11 @@ function partGeometry(q: PlantPart, ground: (x: number, z: number) => number, st
     g.setAttribute('color', new THREE.BufferAttribute(col0, 3));
     return g;
   }
-  if (q.skirt && q.shape === 'box' && !q.lvl && !q.high && !q.onShell && !q.lie) {
-    // a wall segment on a slope: its top stays where it was (the ground at its middle), its foot reaches the lowest ground under the whole footprint (corners included)
+  if (q.skirt && q.shape === 'box' && !q.high && !q.onShell && !q.lie) {
+    // a wall segment on a slope: its top stays where it was (the yard's level plane, else the ground at its middle), its foot reaches the lowest ground under the whole footprint (corners included)
     const c = Math.cos(q.rot), sn = -Math.sin(q.rot), sr = Math.sin(q.rot), cr = Math.cos(q.rot), gs: number[] = [];
     for (const k of [-0.5, -0.25, 0, 0.25, 0.5]) for (const e of [-0.5, 0, 0.5]) gs.push(ground(q.x + c * q.w * k + sr * (q.d * e + 0.12 * Math.sign(e)), q.z + sn * q.w * k + cr * (q.d * e + 0.12 * Math.sign(e))));      // (a little past each face too: the terrain mesh is coarser than the height function)
-    const top = ground(q.x, q.z) + q.y0 + q.h, bot = Math.min(...gs) + q.y0 - 0.04, h = Math.max(q.h, top - bot);
+    const top = (q.lvl ? level : ground(q.x, q.z)) + q.y0 + q.h, bot = Math.min(...gs) + q.y0 - 0.04, h = Math.max(q.h, top - bot);
     let g: THREE.BufferGeometry = new THREE.BoxGeometry(q.w, h, q.d);
     g.translate(0, h / 2, 0); g.rotateY(q.rot); g.translate(q.x, bot, q.z);
     g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv');
