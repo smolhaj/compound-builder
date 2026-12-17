@@ -422,7 +422,7 @@ ${GEAR_DECODE}
         float agSwW = mix(smoothstep(${f(HIP_Y + 0.006)}, ${f(HIP_Y + 0.006 - HIP_BLEND)}, position.y), smoothstep(${f(SHOULDER_Y)}, ${f(SHOULDER_Y - SHOULDER_BLEND)}, position.y), agIsArm);
         // a coat or long shirt hangs from the torso: the upper thigh (the part painted as coat) swings only part of the way, so the skirt of it does not swing out
         // from under the hem as a wedge of coat color
-        float agCoatW = 1.0 - 0.55 * step(0.5, aWear.x) * step(aWear.x, 2.5) * (1.0 - agIsShin) * agIsLeg * smoothstep(${f(KNEE_Y + 0.015)}, ${f(KNEE_Y + 0.07)}, position.y);
+        float agCoatW = 1.0 - 0.55 * step(1.5, aWear.x) * step(aWear.x, 2.5) * (1.0 - agIsShin) * agIsLeg * smoothstep(${f(KNEE_Y + 0.015)}, ${f(KNEE_Y + 0.07)}, position.y);
         float agAngW = agAng * mix(1.0, agSwW, step(0.5, agIsArm + agIsLeg)) * agCoatW;
         float agWr = agWristA * agIsArm * smoothstep(${f(WRIST_Y + WRIST_BLEND)}, ${f(WRIST_Y - WRIST_BLEND)}, position.y);
         objectNormal = mix(objectNormal, agGrn, agGripK);
@@ -482,7 +482,7 @@ ${GEAR_DECODE}
           // a coat or long shirt has volume: the hem flares out over the hips (the trunk's lower rings, the pelvis block and the top of the thighs)
           float agCoat = step(0.5, aWear.x) * step(aWear.x, 2.5);
           float agTrunk = step(abs(aLimb), 0.5) * (1.0 - agIsArm);
-          float agFl = 1.0 + 0.2 * agCoat * smoothstep(0.288, 0.24, position.y) * agTrunk;
+          float agFl = 1.0 + 0.15 * agCoat * smoothstep(0.288, 0.24, position.y) * agTrunk;
           // (the pelvis block's underside widens to the hem, so the skirt is closed from below and the thighs come out of it)
           float agPelvF = agCoat * agTrunk * step(abs(aPart - 3.0), 0.5) * smoothstep(0.255, 0.231, position.y);
           transformed.x *= agFl * (1.0 + 0.55 * agPelvF);
@@ -613,7 +613,7 @@ ${GEAR_DECODE}
         float agPants = step(2.5, aPart) * step(aPart, 3.5);
         vAgAlt = aPart < 0.5 ? aHair : (aWear.x > 0.5 ? aShirt : aSkin);
         vAgCut = agPants > 0.5
-          ? vec2(abs(aLimb) < 0.5 && aWear.x > 0.5 ? -9.0 : aWear.x > 2.5 ? 0.035 : aWear.x > 1.5 ? 0.16 : aWear.x > 0.5 ? 0.235 : 9.0, aWear.y > 0.5 ? ${f(KNEE_Y - 0.012)} : -9.0)
+          ? vec2(abs(aLimb) < 0.5 && aWear.x > 0.5 ? -9.0 : (agSit > 0.5 && aWear.x > 0.5 && aWear.x < 2.5) ? 0.262 : aWear.x > 2.5 ? 0.035 : aWear.x > 1.5 ? 0.16 : 9.0, aWear.y > 0.5 ? ${f(KNEE_Y - 0.012)} : -9.0)
           : vec2(9.0, -9.0);`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
@@ -637,7 +637,7 @@ ${GEAR_DECODE}
       .replace('#include <color_fragment>', `#include <color_fragment>
         diffuseColor.rgb *= (vAgY > vAgCut.x || (vAgY < vAgCut.y && vAgY > 0.024)) ? vAgAlt : vAgCol;
         // a belt: a dark leather band at the waist
-        if (vAgBelt > 0.5 && vAgY < 0.31) diffuseColor.rgb = vec3(0.06, 0.045, 0.035);
+        if (vAgBelt > 0.5 && vAgY < 0.31 && vAgY > 0.283) diffuseColor.rgb = vec3(0.06, 0.045, 0.035);
         // contact shade: legs and shoes darken toward the ground, so a figure sits on it rather than floating (a cheap stand-in for ambient occlusion)
         diffuseColor.rgb *= mix(0.68, 1.0, smoothstep(0.0, 0.13, vAgY));
         // cloth: the shirt's hem and collar band, sleeve cuffs, trouser cuffs and a knee crease read as seams; a fine weave grain breaks up flat color
@@ -665,7 +665,10 @@ ${GEAR_DECODE}
           float agAn = atan(vAgFace.x, vAgFace.y + 0.004);
           float agPh = agAn * 47.0 + vAgY * 170.0 + 2.2 * sin(vAgY * 61.0 + agAn * 9.0) + 1.4 * sin(agAn * 23.0 - vAgY * 37.0);
           float agPh2 = agAn * 29.0 - vAgY * 130.0 + 1.9 * sin(vAgY * 47.0 + vAgHash * 9.0);
-          float strand = (sin(agPh) * 0.32 + sin(agPh2) * 0.18) * (1.0 - smoothstep(0.7, 2.2, fwidth(agPh))) + 0.5;
+          // (broad strands of random brightness and width that wander with height, over a fine sine grain: clumps, not a regular stripe)
+          float agSid = agAn * 9.0 + 0.8 * sin(vAgY * 23.0 + agAn * 3.0) + 0.45 * sin(vAgY * 51.0 + vAgHash * 6.0);
+          float agSh = fract(sin(floor(agSid) * 127.1 + vAgHash * 311.7) * 43758.5453) - 0.5;
+          float strand = (agSh * 0.95 * (1.0 - smoothstep(0.5, 1.4, fwidth(agSid))) + sin(agPh) * 0.12 * (1.0 - smoothstep(0.7, 2.2, fwidth(agPh)))) + 0.5;
           float beardP = step(abs(vAgPart.x - 18.0), 0.5);
           diffuseColor.rgb *= 1.0 + hairP * hf * (strand - 0.5) * mix(0.12, 0.0, beardP) * (1.0 - 0.7 * smoothstep(0.45, 0.8, dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))));
           // white and pale hair is not paper white: pull the brightest albedo down so the strands and the shell's form still read
@@ -734,7 +737,8 @@ ${GEAR_DECODE}
                           + exp(-pow((y - ${f(KNEE_Y)}) / 0.016, 2.0)) * pantsP * step(0.5, limb)
                           + exp(-pow((y - 0.315) / 0.014, 2.0)) * shirtP * step(limb, 0.5)) * sin(y * 330.0 + ang * 3.0 + vAgHash * 9.0) * 0.0008;
             float weave = (fract(sin(dot(floor(vec3(vAgFace.x, y, vAgFace.y) * 1400.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453) - 0.5) * 0.00008;
-            float hairR = (step(26.5, part) * step(part, 28.5) + step(abs(part - 1.0), 0.5) + step(abs(part - 6.0), 0.5) + step(abs(part - 17.0), 0.5) + step(abs(part - 24.0), 0.5)) * sin(ang * 34.0 + y * 150.0) * 0.0009 * (1.0 - smoothstep(0.7, 2.2, fwidth(ang * 34.0 + y * 150.0)));
+            float agRp = ang * 19.0 + y * 97.0 + 2.0 * sin(y * 43.0 + ang * 5.0) + 1.5 * sin(ang * 7.0 - y * 29.0);
+            float hairR = (step(26.5, part) * step(part, 28.5) + step(abs(part - 1.0), 0.5) + step(abs(part - 6.0), 0.5) + step(abs(part - 17.0), 0.5) + step(abs(part - 24.0), 0.5)) * sin(agRp) * 0.0007 * (1.0 - smoothstep(0.7, 2.2, fwidth(agRp)));
             float h = (((drape + weave) * (shirtP + pantsP)) + crease + hairR) * 0.5 * bn;
             vec3 agDpx = dFdx(-vViewPosition), agDpy = dFdy(-vViewPosition);
             vec3 agR1 = cross(agDpy, normal), agR2 = cross(normal, agDpx);
@@ -744,7 +748,7 @@ ${GEAR_DECODE}
           }
         }`);
   };
-  mat.customProgramCacheKey = () => 'agent-figure-v15';
+  mat.customProgramCacheKey = () => 'agent-figure-v16';
 }
 
 export function makeFigureMaterial(): THREE.MeshStandardMaterial {
