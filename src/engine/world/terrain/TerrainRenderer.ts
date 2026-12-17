@@ -507,6 +507,18 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
         if ( uSeaDomeI.x > 0.5 ) ruinOut = 1.0 - seaDomeK( vRPos );
         snow *= 1.0 - uSeaX.y * ruinOut;
         col = mix(col, uSnow * (0.9 + 0.1 * nb), snow);
+        {
+          // snow with form: broad drifts and wind rills darken the hollows, slopes and north faces turn cooler and darker (shade tint), and the open sheet stays under about 235
+          vec2 sdq = vRPos.xz;
+          float sdr = rNoise(sdq * 0.045 + 3.1) * 0.6 + rNoise(sdq * 0.16 + 9.7) * 0.4;
+          float srl = rNoise(vec2(sdq.x * 0.5 + sdq.y * 0.17, sdq.y * 2.4 - sdq.x * 0.8) + 5.0);
+          float sdist = 1.0 - smoothstep(60.0, 320.0, length(vRPos - cameraPosition));
+          float lee = smoothstep(0.0, 0.5, -N.z) * smoothstep(0.02, 0.2, slope);
+          float shd = clamp(smoothstep(0.03, 0.3, slope) * 0.6 + lee * 0.5 + (1.0 - smoothstep(0.3, 0.7, sdr)) * 0.45, 0.0, 1.0);
+          float sbr = 0.84 + 0.26 * sdr - 0.07 * smoothstep(0.62, 0.9, srl) * (0.4 + 0.6 * sdist);
+          vec3 snowShade = col * sbr * mix(vec3(1.0), vec3(0.78, 0.86, 1.0) * 0.86, shd);
+          col = mix(col, snowShade, snow);
+        }
         // The weather's lying-snow patch (weather/WeatherRenderer.ts) runs on this ground too, and it carries its own mottle: cool gray-blue hollows (-20% bright) and wind-stretched
         // sastrugi streaks. Laid over the ground's own white they were the gray-blue 'footprint' blobs at eye level and the parallel streaks from the air. Where this shader has already
         // laid snow the patch keeps a sixth of its weight (it still thickens snow on bare ground in a fall, and ash is another matter: snow is 0 there).
