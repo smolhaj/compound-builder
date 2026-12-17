@@ -163,7 +163,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
     uForest: { value: lin(look.forest) },
     uRock: { value: lin(look.rock) },
     uScree: { value: lin(0x9a948a) },
-    uSnow: { value: new THREE.Color(0.86, 0.89, 0.93) },
+    uSnow: { value: new THREE.Color(0.77, 0.82, 0.89) },
     // forest floor (regionalLandscape RegionLook.floor): x litter share, y moss share, z open-meadow dulling; all 0 = this region has none
     uFloorDuff: { value: lin(look.floor?.duff ?? 0x3a3020) },
     uFloorLitter: { value: lin(look.floor?.litter ?? 0x5a4630) },
@@ -269,13 +269,15 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
               float g3 = rTriN(vRPos, tw, 7.0), g4 = rTriN(vRPos, tw, 23.0) * (1.0 - smoothstep(0.014, 0.043, fwG));
               col *= 1.0 + grainK * ((g3 - 0.5) * 0.34 + (g4 - 0.5) * 0.42);
               // pebbles and bare grit: separate small stones (two sizes) of their own gray-tan tones with a lit and a shaded side, more of them on dry ground and the bare patches; not under the timber, where litter lies
-              float stoneD = (0.16 + 0.2 * uDry) * (1.0 - 0.7 * smoothstep(0.2, 0.6, vForest)) * flatG;
+              float stoneD = (0.11 + 0.17 * uDry) * (1.0 - 0.7 * smoothstep(0.2, 0.6, vForest)) * flatG;
               vec3 st1 = rStone(xz * 26.0, stoneD * 1.2) * (1.0 - smoothstep(0.012, 0.03, fwG));
               vec3 st2 = rStone(xz * 71.0 + 9.0, stoneD * 1.5) * (1.0 - smoothstep(0.004, 0.011, fwG));
-              vec3 stn = mix(vec3(0.09, 0.085, 0.07), vec3(0.24, 0.215, 0.18), st1.y) * (0.8 + 0.35 * st1.z);
-              col = mix(col, stn, grainK * st1.x * 0.85);
-              vec3 stm = mix(vec3(0.07, 0.065, 0.055), vec3(0.2, 0.18, 0.15), st2.y) * (0.8 + 0.35 * st2.z);
-              col = mix(col, stm, grainK * st2.x * 0.7);
+              vec3 stn = mix(vec3(0.17, 0.16, 0.135), vec3(0.3, 0.275, 0.235), st1.y) * (0.8 + 0.35 * st1.z);
+              stn = mix(stn, col * (0.85 + 0.5 * st1.y), 0.45);   // (a stone carries the ground's own tint: a flat gray disc read as a hole or a coin on wet grass)
+              col = mix(col, stn, grainK * st1.x * 0.55 * (1.0 - 0.7 * uSnowCover));   // (dark stones read as holes in wet grass: lighter tones, softer weight, and fewer on snow)
+              vec3 stm = mix(vec3(0.15, 0.14, 0.12), vec3(0.27, 0.245, 0.21), st2.y) * (0.8 + 0.35 * st2.z);
+              stm = mix(stm, col * (0.85 + 0.5 * st2.y), 0.45);
+              col = mix(col, stm, grainK * st2.x * 0.45);
             }
             // bare-soil patches: the ground's own colour a little darker and warmer, softly edged and gone by about 140 units (the brown flat-edged version, drawn out to 260, was the far dark 'puddle' blobs across a dry meadow)
             col = mix(col, col * vec3(0.9, 0.84, 0.74) * (0.9 + 0.2 * g1), smoothstep(0.6, 0.9, g2) * 0.45 * nearG * flatG * (0.2 + 0.8 * uDry) * (1.0 - smoothstep(30.0, 140.0, camG)) * (1.0 - smoothstep(0.1, 0.5, uSnowCover)));

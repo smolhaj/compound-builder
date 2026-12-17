@@ -198,7 +198,7 @@ if ( uWx.x + uWx.y + uGlaze + uHeatU > 0.002 ) {
     wxSa = mix( wxSa, wxNoise( wxP.xz * 0.8 + 5.1 ), uAsh );   // (ash has no wind sastrugi: the stretched streaks read from the air as motion smear on the ground)
     float wxDr = wxLo * 0.55 + wxSa * 0.25 + wxNoise( wxP.xz * 4.0 ) * 0.2;
     float wxCool = clamp( ( 1.0 - smoothstep( 0.35, 0.8, wxDr ) ) * 0.7 + ( 1.0 - smoothstep( 0.9, 0.995, wxN.y ) ) * 0.6, 0.0, 1.0 );
-    vec3 wxSnow = mix( vec3( 0.80, 0.82, 0.84 ), vec3( 0.62, 0.69, 0.80 ), wxCool ) * ( 0.94 + 0.08 * wxSa ) * ( 0.88 + 0.24 * wxDr ) * seaSnowTint;   // (the drift field also mottles the lying snow, so an aerial at night is not one flat blue sheet)
+    vec3 wxSnow = mix( vec3( 0.64, 0.69, 0.76 ), vec3( 0.50, 0.58, 0.72 ), wxCool ) * ( 0.94 + 0.08 * wxSa ) * ( 0.88 + 0.24 * wxDr ) * seaSnowTint;   // (the drift field also mottles the lying snow, so an aerial at night is not one flat blue sheet)
     // crust and wind-pack grain at a walker's scale (3 ft and 10 in cells), each octave faded out before it is under ~3 pixels, and out of reach of the air
     { float wxFg = length( fwidth( wxP.xz ) ), wxGk = 1.0 - smoothstep( 6.0, 26.0, length( vViewPosition ) );
       float wxG1 = wxNoise( wxP.xz * 6.0 + 3.7 ) * ( 1.0 - smoothstep( 0.045, 0.14, wxFg ) ), wxG2 = wxNoise( wxP.xz * 22.0 + 1.1 ) * ( 1.0 - smoothstep( 0.014, 0.045, wxFg ) );
