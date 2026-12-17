@@ -20,7 +20,7 @@ import { noteIntegrity } from '../integrity/integrity';
 
 export type KitMaterialId = 'snow' | 'timber_lap' | 'trim' | 'fieldstone' | 'metal_roof' | 'deck' | 'door' | 'glass' | 'chimney_cap' | 'frame' | 'scaffold' | 'string'
   // interior finishes and furnishings
-  | 'pine_panel' | 'wood_dark' | 'wood_mid' | 'iron' | 'enamel' | 'quilt_red' | 'quilt_blue' | 'linen' | 'rug' | 'books' | 'lamp' | 'cutcap' | 'crockery'
+  | 'pine_panel' | 'wood_dark' | 'wood_mid' | 'iron' | 'steel_galv' | 'enamel' | 'quilt_red' | 'quilt_blue' | 'linen' | 'rug' | 'books' | 'lamp' | 'cutcap' | 'crockery'
   // more buildings
   | 'concrete' | 'metal_siding' | 'log_wall' | 'log_end' | 'board_batten' | 'wire_mesh' | 'straw' | 'soil' | 'crop' | 'grain' | 'earth' | 'packed_earth' | 'pegboard' | 'steel' | 'paint_red' | 'paint_green' | 'paint_yellow' | 'paint_bunker' | 'paint_dado' | 'bulkhead' | 'glow' | 'glow_oil' | 'glow_electric' | 'glow_curtain' | 'glow_off' | 'whitewash' | 'wet_concrete' | 'bulb' | 'copper' | 'lead' | 'rubber' | 'gauge'
   // perimeter
@@ -1027,6 +1027,8 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
     case 'panel_dark': m = texMat(id, paintPanelSteel(202, 0.9), 1.6, 0.6, 0.2, 0.9); (m as THREE.MeshStandardMaterial).color.set(0x3e4a5a); (m as THREE.MeshStandardMaterial).emissive.set(0x40505f); break;
     case 'panel_light': m = texMat(id, paintPanelSteel(203, 1), 1.4, 0.45, 0.25, 0.8); (m as THREE.MeshStandardMaterial).color.set(0xb4c2d0); (m as THREE.MeshStandardMaterial).emissive.set(0x606e7c); break;
     case 'steel': m = new THREE.MeshStandardMaterial({ color: 0x7c8186, roughness: 0.4, metalness: 0.75 }); break;
+    // galvanized, painted-over panel steel: a big sally-port wall at metalness 0.75 mirrored only the dark sky and read as a navy slab
+    case 'steel_galv': m = new THREE.MeshStandardMaterial({ color: 0x9a9d98, roughness: 0.55, metalness: 0.25 }); break;
     case 'copper': m = new THREE.MeshStandardMaterial({ color: 0xb8734a, roughness: 0.35, metalness: 0.85 }); break;
     case 'lead': m = new THREE.MeshStandardMaterial({ color: 0x4f5659, roughness: 0.55, metalness: 0.5 }); break;
     case 'rubber': m = new THREE.MeshStandardMaterial({ color: 0x1c1c1e, roughness: 0.9 }); break;

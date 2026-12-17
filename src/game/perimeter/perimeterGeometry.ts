@@ -1114,11 +1114,11 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
           for (const sd of lay.sides) for (let i = 1; i < sd.length; i++) runs.push([sd[i - 1], sd[i]]);
           for (const w of lay.wings) runs.push([w.a, w.b]);
           for (const [a, b] of runs) {
-            panel(a, b, KIT.height, KIT.thick, 'steel');
+            panel(a, b, KIT.height, KIT.thick, 'steel_galv');
             beam(a[0], a[1], b[0], b[1], KIT.height, 0.08 * M, 0.2 * M, 'iron');
           }
-          for (const q of lay.inner) post(q[0], q[1], 2.5 * M, 0.1 * M, 'steel');
-          beam(lay.inner[0][0], lay.inner[0][1], lay.inner[1][0], lay.inner[1][1], 2.35 * M, 0.12 * M, 0.2 * M, 'steel');
+          for (const q of lay.inner) post(q[0], q[1], 2.5 * M, 0.1 * M, 'steel_galv');
+          beam(lay.inner[0][0], lay.inner[0][1], lay.inner[1][0], lay.inner[1][1], 2.35 * M, 0.12 * M, 0.2 * M, 'steel_galv');
           const NE: Pt = [lay.tEnd[1], -lay.tEnd[0]], mid: Pt = [(lay.inner[0][0] + lay.inner[1][0]) / 2 - lay.tEnd[0] * 0.012, (lay.inner[0][1] + lay.inner[1][1]) / 2 - lay.tEnd[1] * 0.012];
           add('paint_yellow', new THREE.BoxGeometry(KIT.clearHalf * 1.2, 0.18 * M, 0.02 * M).rotateY(yawOf(NE)).translate(mid[0], ground(mid[0], mid[1]) + 2.45 * M, mid[1]));   // the inner gate's warning plate, facing the approach
           if (opts.rig) {
@@ -1176,7 +1176,9 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
       // a stone gatehouse (wide gate in a stone wall) and the sally port (a small side door in any ring wall) have their own piers, lintel and plank leaves
       if (g.sally || (run.kind === 'stone_wall' && g.w >= 0.35)) { stoneGate(run, g, p0, p1, outYaw); continue; }
       const tall = Math.max(1.4 * M, Math.abs(def.height) + 0.05 * M);
-      for (const p of [p0, p1]) post(p.x, p.z, tall, 0.1 * M, 'wood_dark', true);
+      // a split-rail yard's gate is timber like its fence: bare metal reads as a dark slab beside the road (no sky to reflect), so its posts and leaf are wood
+      const rustic = run.kind === 'split_rail';
+      for (const p of [p0, p1]) post(p.x, p.z, tall, rustic ? 0.08 * M : 0.1 * M, rustic ? 'wood_mid' : 'wood_dark', true);
       // a framed doorway: a steel lintel across the posts (the opening where a walkway meets a yard wall reads as a real door, from both sides)
       if (g.w <= 0.45 && def.height >= 0.4) {
         for (const p of [p0, p1]) post(p.x, p.z, def.height + 0.08 * M, 0.1 * M, 'steel');
@@ -1190,7 +1192,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
       /** A gate leaf, hinged at (hx, hz), `w` wide, swung open by `open` radians. */
       const leaf = (hx: number, hz: number, w: number, open: number, mirror: number) => {
         const parts: Array<[KitMaterialId, THREE.BufferGeometry]> = [];
-        const fm: KitMaterialId = run.kind === 'log_palisade' ? 'wood_dark' : 'steel';
+        const fm: KitMaterialId = run.kind === 'log_palisade' ? 'wood_dark' : rustic ? 'wood_mid' : 'steel';
         const bar = (x: number, y: number, bw: number, bh: number, m: KitMaterialId = fm) => parts.push([m, new THREE.BoxGeometry(bw, bh, 0.02 * M).translate(x, y, 0)]);
         // frame
         bar(w / 2, 0.08 * M, w, 0.06 * M); bar(w / 2, leafH - 0.04 * M, w, 0.06 * M);
@@ -1204,9 +1206,10 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
           for (let x = 0.1 * M; x < w - 0.05 * M; x += 0.12 * M) bar(x, leafH / 2, 0.025 * M, leafH - 0.1 * M);
           bar(w / 2, leafH * 0.5, w, 0.05 * M);
         } else {
-          // tube farm gate: five rails and a diagonal
-          for (const f of leafH > 1.6 * M ? [0.2, 0.4, 0.6, 0.8] : [0.3, 0.5, 0.7]) bar(w / 2, leafH * f, w, 0.035 * M, 'scaffold');
-          parts.push(['scaffold', new THREE.BoxGeometry(Math.hypot(w, leafH) * 0.92, 0.03 * M, 0.02 * M).rotateZ(Math.atan2(leafH, w)).translate(w / 2, leafH / 2, 0)]);
+          // tube farm gate: five rails and a diagonal (a split-rail yard's is timber: planks, not tube)
+          const rm: KitMaterialId = rustic ? 'wood_mid' : 'scaffold', rt = rustic ? 0.07 * M : 0.035 * M;
+          for (const f of leafH > 1.6 * M ? [0.2, 0.4, 0.6, 0.8] : [0.3, 0.5, 0.7]) bar(w / 2, leafH * f, w, rt, rm);
+          parts.push([rm, new THREE.BoxGeometry(Math.hypot(w, leafH) * 0.92, (rustic ? 0.06 : 0.03) * M, 0.02 * M).rotateZ(Math.atan2(leafH, w)).translate(w / 2, leafH / 2, 0)]);
         }
         putLeaf(parts, hx, hz, mirror, ang, open, w);
       };
