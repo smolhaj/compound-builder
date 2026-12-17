@@ -99,6 +99,20 @@ function stairParts(parts: THREE.BufferGeometry[], s: WallStair, ground: Ground,
 }
 
 /**
+ * The flagstone landing of a cut stair: from the foot of the flight on across the flat apron to the building's edge (the porch or the door sill), so the steps meet
+ * the house and not a stretch of bare grass. Laid on the pad's own level (the apron is graded flat), a hand thick and bedded 4 cm in.
+ */
+function landingParts(parts: THREE.BufferGeometry[], s: WallStair, r: () => number): void {
+  const L = (s.walk ?? 0) - 0.01;     // (stops a hair short of the porch edge: touching, never in it)
+  if (!(s.cut && L > 0.02)) return;
+  const yaw = Math.atan2(-s.dz, s.dx), W = RW.STAIR_W, d0 = s.len - 0.004, n = Math.max(1, Math.round(L / 0.16)), ld = (L + 0.004) / n;
+  for (let q = 0; q < n; q++) {
+    const dm = d0 + ld * (q + 0.5), c = new THREE.Color().setHSL(0.09, 0.05, (0.19 + 0.05 * r()) * COPING_LIFT);
+    box(parts, s.x + s.dx * dm, s.footY - 0.012, s.z + s.dz * dm, ld - 0.006, 0.04, W - 0.01, yaw, c);
+  }
+}
+
+/**
  * How low a wall must be footed so no stone hangs over the ground: the lowest ground under the stone's foot (and, on a fill wall, a stride out past its face:
  * a hill keeps falling there). It reads the world's own ground and not the plan's sample, because the ground can change after the wall is planned (the pad of
  * a building staked later grades the slope away under it). Returns the ground level (u), never above the plan's; `s` is the place along the side. Pure.
@@ -244,7 +258,7 @@ export function wallGeometry(plan: PadPlan, k: number, ground: Ground, seed: num
     if (detail === 'near') stretchNear(parts, plan, run, i0, i1, k, r, ground);
     else stretchFar(parts, plan, run, i0, i1, k, ground);
   }
-  if (k > 0.999) for (const s of plan.stairs) stairParts(parts, s, ground, r);
+  if (k > 0.999) for (const s of plan.stairs) { stairParts(parts, s, ground, r); landingParts(parts, s, r); }
   if (!parts.length) return null;
   const g = mergeGeometries(parts, false);
   for (const p of parts) p.dispose();

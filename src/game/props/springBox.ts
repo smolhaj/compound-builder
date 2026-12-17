@@ -12,7 +12,7 @@ import { kitMaterial } from '../buildkit/materials';
 export const SPRING_BOX = { w: 0.16, h: 0.1, lid: 0.018, apron: 0.2 } as const;
 
 /** Radius (world units) of the footprint: box plus apron, for placement checks. */
-export const SPRING_BOX_R = 0.19;
+export const SPRING_BOX_R = 0.2;
 
 function stoneBox(w: number, h: number, d: number, x: number, y: number, z: number): THREE.BufferGeometry {
   const g = new THREE.BoxGeometry(w, h, d).toNonIndexed();

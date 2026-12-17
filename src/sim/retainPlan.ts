@@ -63,6 +63,8 @@ export interface WallStair {
   steps: number;
   /** Horizontal length (u), through the slab and out onto the ground. */
   len: number;
+  /** A cut stair only: the gap (u) from the foot of the flight to the building's edge along the way on, which the drawing fills with a flagstone landing so the stair meets the porch or door (0 or absent: the stair does not line up with the building). */
+  walk?: number;
   side: Side;
 }
 
@@ -192,7 +194,7 @@ export function planPad(fp: Rect, h: Natural, others: readonly Rect[] = [], seen
     lenU += seg; face += seg * (a + b) / 2 * RW.M * RW.M;
   }
   if (maxH < RW.MIN_H) return bare;
-  const stairs = planStairs(runs, y, [fp, ...near]);
+  const stairs = planStairs(runs, y, [fp, ...near], fp);
   const barrier = runs.some(r => r.h.some(v => Math.abs(v) >= RW.BARRIER_H)) && (stairs.length > 0 || runs.some(r => r.h.some(v => Math.abs(v) < RW.BARRIER_H)));
   const g = RW.SKIRT + 0.1 + RW.STAIR_MAX_H * 2;
   const bbox: Rect = { x0: rect.x0 - g, z0: rect.z0 - g, x1: rect.x1 + g, z1: rect.z1 + g };
@@ -212,7 +214,14 @@ export function wallStretches(run: WallRun): Array<[number, number]> {
   return out;
 }
 
-function planStairs(runs: readonly WallRun[], y: number, obstacles: readonly Rect[]): WallStair[] {
+/** The gap (u) from the foot of a cut stair to the building's edge straight on, when the flight lines up with the building (its centerline inside the footprint's span); 0 otherwise. Pure. */
+export function walkToBuilding(s: WallStair, fp: Rect): number {
+  const fx = s.x + s.dx * s.len, fz = s.z + s.dz * s.len;
+  if (Math.abs(s.dz) > 0.5) return fx >= fp.x0 && fx <= fp.x1 ? Math.max(0, s.dz < 0 ? fz - fp.z1 : fp.z0 - fz) : 0;
+  return fz >= fp.z0 && fz <= fp.z1 ? Math.max(0, s.dx < 0 ? fx - fp.x1 : fp.x0 - fx) : 0;
+}
+
+function planStairs(runs: readonly WallRun[], y: number, obstacles: readonly Rect[], fp?: Rect): WallStair[] {
   const cand: Array<{ s: WallStair; score: number }> = [];
   for (const run of runs) {
     const [nx, nz] = NORMALS[run.side];
@@ -232,6 +241,7 @@ function planStairs(runs: readonly WallRun[], y: number, obstacles: readonly Rec
         // a cut stair comes down onto the apron: the building (and its neighbours) must not be in it; a fill stair goes out onto the ground below
         const r = stairRect(s, 0.04);
         if (obstacles.some(o => overlaps(r, o))) continue;
+        if (cut && fp) { const w = walkToBuilding(s, fp); if (w > 0) s.walk = w; }
         // the wall under the flight must be steady across its width (no step in the wall there)
         const wl = RW.STAIR_W / 2 + RW.CHEEK + 0.03;
         let steady = true;

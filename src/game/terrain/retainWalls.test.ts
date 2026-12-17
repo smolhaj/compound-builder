@@ -340,3 +340,28 @@ describe('the wall-foot bands (toe bands for the contact-shadow layer)', () => {
     layer.dispose();
   });
 });
+
+describe('the landing of a cut stair', () => {
+  it('reaches from the foot of the flight to the building edge when the stair lines up with it, and stops short of the footprint', () => {
+    const cut = (x: number, z: number): number => 10 + 0.3 * z;       // the hill rises toward +z: cut walls on that side
+    const p = planPad(fp, cut);
+    const s = p.stairs.find(q => q.cut);
+    expect(s).toBeTruthy();
+    expect(s!.walk ?? 0).toBeGreaterThan(0.05);
+    // the flight lines up with the footprint: the foot plus the gap lands on its edge
+    const edge = s!.z + s!.dz * (s!.len + s!.walk!);
+    expect(edge).toBeCloseTo(fp.z1, 3);
+    const g = wallGeometry(p, 1, (x, z) => (z > p.rect.z1 ? cut(x, z) : p.y), 1, 'near')!;
+    g.computeBoundingBox();
+    // no stone of the landing enters the footprint, and it lies on the pad (never hanging above it)
+    const pos = g.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const z = pos.getZ(i), x = pos.getX(i);
+      if (Math.abs(x - s!.x) < 0.09 && z < fp.z1 + 1e-3 && z > fp.z1 - 0.2) expect(pos.getY(i)).toBeLessThan(p.y + 0.02);
+    }
+    // the first slab starts at the flight's foot: stone exists in the gap just in front of the footprint edge
+    let any = false;
+    for (let i = 0; i < pos.count; i++) if (Math.abs(pos.getX(i) - s!.x) < 0.1 && pos.getZ(i) > fp.z1 + 0.003 && pos.getZ(i) < fp.z1 + 0.1) any = true;
+    expect(any).toBe(true);
+  });
+});
