@@ -1,6 +1,6 @@
 import { LONG_TEST_MS } from '../../testTime';
 import { describe, expect, it } from 'vitest';
-import { SEALED_ORDER, Director, MAX_SURFACE_COVER, MAX_WALL_COVER, wallCover, STANDOFF, auditPose, bestEye, surfaceCover, brushCover, MAX_BRUSH_COVER, figurePx, lensProblem, poseAt, shotProblems, type Actor, type Box, type Shot } from './director';
+import { SEALED_ORDER, Director, MAX_SURFACE_COVER, MAX_WALL_COVER, wallCover, STANDOFF, auditPose, bestEye, surfaceCover, brushCover, MAX_BRUSH_COVER, figurePx, lensProblem, poseAt, shotProblems, trunkInLine, type Actor, type Box, type Shot } from './director';
 import { eyeOutOfTrees, obstaclesOf, treeBoxes, domeShotGround, domeWallBoxes, vestibuleBoxes, SKIRT_H, YARD_ROOF } from './cameraObstacles';
 import { YARD_H, yardGeometry, yardWallHeight } from '../../sim/dome/plantYard';
 import { blockedBetween, inFrame, nearBox } from './director';
@@ -647,4 +647,22 @@ describe('arson is shown: the camera cuts to the burning building, with the flam
       expect(inFrame(s.eye, s.look, s.fov, s.mustSee![0])).toBe(true);
     }
   }, 120_000);
+});
+
+describe('the establishing shot keeps a fir trunk out of the foreground (night "At the gate")', () => {
+  const fir: Box = { x0: -0.4, x1: 0.4, z0: 2, z1: 2.8, h: 2.2, kind: 'tree' };
+  const look = { x: 0, y: 0.3, z: 12 };
+  it('flags a tall tree a few units ahead on the lens line, and not one beside it, behind it or below the line', () => {
+    expect(trunkInLine({ x: 0, y: 0.9, z: 0 }, look, [fir], ground)).toBe(true);
+    expect(trunkInLine({ x: 6, y: 0.9, z: 0 }, { x: 6, y: 0.3, z: 12 }, [fir], ground)).toBe(false);
+    expect(trunkInLine({ x: 0, y: 0.9, z: 5 }, look, [fir], ground)).toBe(false);
+    expect(trunkInLine({ x: 0, y: 3.5, z: 0 }, { x: 0, y: 3.4, z: 12 }, [fir], ground)).toBe(false);
+    expect(trunkInLine({ x: 0, y: 0.9, z: 0 }, look, [{ ...fir, kind: 'brush' }], ground)).toBe(false);
+  });
+  it('flags a row of firs below the lens line that fills the bottom of an aerial frame, and not firs far behind the eye or out to the side', () => {
+    const row: Box[] = [-3, -1, 1, 3].map(x => ({ x0: x - 0.3, x1: x + 0.3, z0: 4, z1: 4.6, h: 0.9, kind: 'tree' as const }));
+    expect(trunkInLine({ x: 0, y: 1.2, z: 0 }, { x: 0, y: 0.2, z: 12 }, row, ground)).toBe(true);
+    expect(trunkInLine({ x: 0, y: 1.2, z: 0 }, { x: 0, y: 0.2, z: 12 }, row.map(b => ({ ...b, z0: 30, z1: 30.6 })), ground)).toBe(false);
+    expect(trunkInLine({ x: 0, y: 1.2, z: 0 }, { x: 0, y: 0.2, z: 12 }, row.map(b => ({ ...b, x0: b.x0 + 30, x1: b.x1 + 30 })), ground)).toBe(false);
+  });
 });

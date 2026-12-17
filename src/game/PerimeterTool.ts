@@ -20,6 +20,7 @@ import { OFF_PARCEL_HOURS, PERIMETER, runBill, runHours, wallLength, type Gate, 
 import { orderCost } from '../sim/economy';
 import { MATERIALS, billText, type MaterialId } from '../sim/materials';
 import { lengthText } from '../sim/units';
+import { moatClashProblem } from './perimeter/moatClash';
 
 const SNAP = 0.25;
 /** How far beyond the parcel a tunnel may run (≈ 360 m). */
@@ -156,11 +157,16 @@ export class PerimeterTool {
 
   finish(): void {
     if (!this._kind || this._pts.length < 2) return;
-    const why = this._kind === 'escape_tunnel' ? (this._world.tunnelRouteProblem(this._pts) ?? domeRouteProblem(useGameStore.getState().game, this._kind, this._pts)) : routeProblem(useGameStore.getState().game, this._kind, this._pts);
+    const why = this._kind === 'escape_tunnel' ? (this._world.tunnelRouteProblem(this._pts) ?? domeRouteProblem(useGameStore.getState().game, this._kind, this._pts)) : routeProblem(useGameStore.getState().game, this._kind, this._pts) ?? this._clash(this._pts);
     if (why) { useGameStore.getState().showToast(why); return; }   // a tunnel-bridge needs real low ground, a slope tunnel a hillside
     useGameStore.getState().planRun(this._kind, this._pts.map(p => [p[0], p[1]] as Pt), this._gatesFor(this._pts).gates.map(g => ({ ...g })), this._kind === 'escape_tunnel' ? offParcel(this._pts) : 0);
     this._pts = []; this._gates = [];
     this._redraw();
+  }
+
+  /** A moat may not be dug through a structure that stands (its wet bank would flood the foot). */
+  private _clash(pts: readonly Pt[]): string | null {
+    return this._kind === 'moat' ? moatClashProblem(useGameStore.getState().game.structures, pts) : null;
   }
 
   cancel(): void {
@@ -195,7 +201,7 @@ export class PerimeterTool {
     const lines = Object.entries(bill).map(([k, q]) => ({ material: k as MaterialId, qty: q as number }));
     const buyable = lines.filter(l => MATERIALS[l.material].price !== null);
     const own = [billText(Object.fromEntries(lines.filter(l => MATERIALS[l.material].price === null).map(l => [l.material, l.qty])))].filter(Boolean);
-    const tunnelWhy = this._kind === 'escape_tunnel' ? (this._world.tunnelRouteProblem(pts as Pt[]) ?? (pts.length >= 2 ? domeRouteProblem(useGameStore.getState().game, this._kind, pts as Pt[]) : null)) : pts.length >= 2 ? routeProblem(useGameStore.getState().game, this._kind, pts as Pt[]) : null;
+    const tunnelWhy = this._kind === 'escape_tunnel' ? (this._world.tunnelRouteProblem(pts as Pt[]) ?? (pts.length >= 2 ? domeRouteProblem(useGameStore.getState().game, this._kind, pts as Pt[]) : null)) : pts.length >= 2 ? (routeProblem(useGameStore.getState().game, this._kind, pts as Pt[]) ?? this._clash(pts as Pt[])) : null;
     (this._line.material as THREE.LineBasicMaterial).color.set(tunnelWhy ? 0xe36a5a : 0xffd27a);
     const txt = tunnelWhy ? tunnelWhy
       : this._pts.length === 0 ? (this._kind === 'escape_tunnel' ? 'Escape tunnel: click a bunker room to start at its wall, then out to the exit'
