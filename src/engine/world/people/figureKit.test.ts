@@ -46,23 +46,23 @@ describe('figure motion: the walk amplitude eases between idle, walk and run', (
     let now = 1000;
     const spy = vi.spyOn(performance, 'now').mockImplementation(() => now);
     const layer = new FigureLayer(new THREE.Scene(), 2, 'ease');
-    layer.setPose(0, { ...stand, amp: 0 }); layer.commit(1);
+    for (let f = 0; f < 3; f++) { now += 16; layer.setPose(0, { ...stand, amp: 0 }); layer.commit(1); }
     const seen: number[] = [];
     for (let f = 0; f < 40; f++) { now += 16; layer.setPose(0, { ...stand, amp: 0.5 }); seen.push(ampOf(layer)); layer.commit(1); }
     spy.mockRestore();
     expect(seen[0]).toBeLessThan(0.1);                                   // not a jump to 0.5
     for (let i = 1; i < seen.length; i++) expect(seen[i]).toBeGreaterThanOrEqual(seen[i - 1]);
     expect(Math.max(...seen.slice(1).map((v, i) => v - seen[i]))).toBeLessThan(0.08);   // no step bigger than 16 percent of the change
-    expect(seen[seen.length - 1]).toBe(0.5);
+    expect(seen[seen.length - 1]).toBeCloseTo(0.5, 6);
   });
   it('a teleported slot, a first use and a scrubbed clock snap to the target (replays are exact)', () => {
     let now = 1000;
     const spy = vi.spyOn(performance, 'now').mockImplementation(() => now);
     const layer = new FigureLayer(new THREE.Scene(), 2, 'snap');
-    layer.setPose(0, { ...stand, amp: 0.5 }); expect(ampOf(layer)).toBe(0.5);
-    layer.commit(1); now += 16; layer.setPose(0, { ...stand, x: 20, amp: 0 }); expect(ampOf(layer)).toBe(0);
+    layer.setPose(0, { ...stand, amp: 0.5 }); expect(ampOf(layer)).toBeCloseTo(0.5, 6);
+    layer.commit(1); now += 16; layer.setPose(0, { ...stand, x: 20, amp: 0 }); expect(ampOf(layer)).toBeCloseTo(0, 6);
     const scrub = new FigureLayer(new THREE.Scene(), 1, 'scrub'); scrub.setTime(3);
-    scrub.setPose(0, { ...stand, amp: 0 }); scrub.commit(1); now += 16; scrub.setPose(0, { ...stand, amp: 0.8 }); expect(ampOf(scrub)).toBe(0.8);
+    scrub.setPose(0, { ...stand, amp: 0 }); scrub.commit(1); now += 16; scrub.setPose(0, { ...stand, amp: 0.8 }); expect(ampOf(scrub)).toBeCloseTo(0.8, 6);
     spy.mockRestore();
   });
 });

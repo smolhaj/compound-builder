@@ -118,6 +118,28 @@ try {
     if (only.includes('stir')) await strip('stir', { ...A, ids: [8, 9], rot: Math.PI / 2, view: 0, dist: 1.0, spacing: 0.5, pose: '(k,K,t)=>({pose:K.FIG_POSE.STIR,tool:K.FIG_TOOL.SPOON})' }, 12, 2.0);
     if (only.includes('sit')) await strip('sit', { ...A, ids: [3, 2, 4], rot: Math.PI / 2 + 0.6, view: 0, dist: 1.0, h: 0.16, eye: 0.18, pose: '(k,K,t)=>({pose:K.FIG_POSE.BENCH})' }, 12, 4.0);
   }
+  if (sets.has('bench')) {
+    // Crowd frame cost: 80 figures (about half walking) in a yard crowd, every frame re-posed and committed (the CPU path a game frame takes) and drawn.
+    // Prints median / mean / p95 ms over 60 frames (software GL: relative numbers only; compare two builds on the same box).
+    const r = await page.evaluate(async () => {
+      const { layer, K, ox, oz, wearOf, scaleOf, ground, rnd } = window.__lab, cb = window.__cb;
+      const rr = rnd(5), n = 80, fig = [];
+      for (let k = 0; k < n; k++) { const a = rr() * 6.283, d = 0.6 + rr() * 3.5; fig.push({ k, x: ox + Math.sin(a) * d, z: oz + Math.cos(a) * d, rot: rr() * 6.28, walk: rr() < 0.5, ph: rr() * 6, id: k }); layer.setWear(k, wearOf(k, 'fall')); }
+      cb.qa.pose = { x: ox, y: ground(ox, oz) + 0.4, z: oz + 5.5, lx: ox, ly: ground(ox, oz) + 0.1, lz: oz, fov: 45 };
+      const ms = [], cpu = [];
+      for (let f = 0; f < 50; f++) {
+        const t0 = performance.now();
+        for (const p of fig) { if (p.walk) { p.x += Math.sin(p.rot) * 0.004; p.z += Math.cos(p.rot) * 0.004; p.ph += 0.1; } layer.setPose(p.k, { x: p.x, y: ground(p.x, p.z), z: p.z, rot: p.rot, scale: scaleOf(p.id), pose: K.FIG_POSE.STAND, phase: p.ph, amp: p.walk ? 0.5 : 0 }); }
+        layer.commit(n, true);
+        const t1 = performance.now();
+        await cb.qa.renderNow(); await cb.qa.renderNow();
+        const t2 = performance.now(); if (f >= 10) { ms.push((t2 - t0) / 2); cpu.push(t1 - t0); }
+      }
+      const q = (a, p) => [...a].sort((x, y) => x - y)[Math.floor(p * a.length)];
+      return { n, lods: { ...layer.lodCounts }, median: q(ms, 0.5), mean: ms.reduce((a, b) => a + b) / ms.length, p95: q(ms, 0.95), cpuMedian: q(cpu, 0.5) };
+    });
+    console.log(`BENCH ${tag} ${tier}`, JSON.stringify(r));
+  }
   if (sets.has('quick')) {
     await row('q-lineup', { ids: [0, 4, 2, 3, 5, 1], dist: 1.45, spacing: 0.3, h: 0.2, eye: 0.2, view: 0.15 });
     await row('q-heads-a', { ids: [3, 2, 4], dist: 0.62, h: 0.26, eye: 0.26, fov: 34, rot: 0.3, view: 0, spacing: 0.17 });

@@ -436,7 +436,7 @@ ${GEAR_DECODE}
         float agYawA = agHead * ((agStill + agSit) * (1.0 - agLook) * agGlance + agMv * aAnim.y * sin(aAnim.x) * 0.1 + aGear.z);
         // (leaning: runners pitch forward, the old stoop, the dig, the crouch under cover; weighted up the body from the hips)
         float agRunK = smoothstep(0.58, 0.9, aAnim.y) * (1.0 - agSit - agBike - agScoot);
-        float agLeanA = (1.0 - agSit - agBike - agScoot - agSleep - agFall) * 0.035 + agRunK * 0.2 + agElder * 0.17 + agAim * 0.08 + agCover * 0.6 + agDig * (0.28 + 0.12 * sin(agT * 2.4 + 1.0)) - agCarryP * 0.2 + agHoe * (0.22 + 0.1 * cos(agT * 2.2 - 0.8)) + agKneel * 0.1 + agChop * (mix(-0.12 * smoothstep(0.0, 0.75, agCp), mix(-0.12, 0.0, agChU) + 0.4 * sin(agChU * 3.14159), step(0.75, agCp))) - agReach * 0.07 * cos(agT * 1.7) * step(0.5, agTool) + agStir * 0.04 * sin(agT * 3.4 + 0.5) + agSit * 0.035 * sin(agT * 0.4 + agHh * 6.0) + agFall * aAnim.x * -0.3;
+        float agLeanA = (1.0 - agSit - agBike - agScoot - agSleep - agFall) * 0.035 + agRunK * 0.2 + agElder * 0.17 + agAim * 0.08 + agCover * 0.6 + agDig * (0.28 + 0.12 * sin(agT * 2.4 + 1.0)) - agCarryP * 0.2 + agHoe * (0.22 + 0.1 * cos(agT * 2.2 - 0.8)) + agKneel * 0.1 + agChop * (mix(-0.12 * smoothstep(0.0, 0.75, agCp), mix(-0.12, 0.0, agChU) + 0.4 * sin(agChU * 3.14159), step(0.75, agCp))) - agReach * 0.07 * cos(agT * 1.7) * step(0.5, agTool) + agStir * 0.04 * sin(agT * 3.4 + 0.5) + agSit * (0.045 * sin(agT * 0.55 + agHh * 6.0) + 0.02 * sin(agT * 1.3 + agHh * 2.0)) + agFall * aAnim.x * -0.3;
         float agLeanW = smoothstep(0.2, 0.3, position.y);
         objectNormal = agRot(objectNormal, agLeanA * agLeanW);
         float agFootRot = -(agAng + agKnee) * mix(0.4, 0.7, agMv) * agIsShin * step(abs(aPart - ${P.SHOE.toFixed(1)}), 0.5);
@@ -520,7 +520,7 @@ ${GEAR_DECODE}
           transformed.y -= agTi * agTv * 0.16 * transformed.x * (1.0 - agUpW) * smoothstep(0.1, 0.27, position.y);
           transformed.x += agTi * agTh * 0.04 * smoothstep(0.2, 0.44, position.y);
           // (the weight shift: the hips ride up on the loaded side and the shoulders tilt back the other way)
-          transformed.y += agFree * agWs * (0.035 * transformed.x * (1.0 - agUpW) * smoothstep(0.1, 0.27, position.y) - 0.022 * transformed.x * agUpW);
+          transformed.y += agFree * agWs * (0.05 * transformed.x * (1.0 - agUpW) * smoothstep(0.1, 0.27, position.y) - 0.03 * transformed.x * agUpW);
           float agHeadRoll = agHead * (agTi * agTh * 0.45 - agFree * agWs * 0.05);
           vec3 agHq = transformed - vec3(0.0, ${f(SHOULDER_Y + 0.02)}, 0.0);
           transformed = vec3(0.0, ${f(SHOULDER_Y + 0.02)}, 0.0) + vec3(agHq.x * cos(agHeadRoll) - agHq.y * sin(agHeadRoll), agHq.x * sin(agHeadRoll) + agHq.y * cos(agHeadRoll), agHq.z);
@@ -616,7 +616,7 @@ ${GEAR_DECODE}
         transformed.y += agBike * ${f(SADDLE_Y - HIP_Y)} + agScoot * ${f(DECK_Y)};
         transformed.z -= agBike * 0.07;
         // Weight shift while standing around
-        transformed.x += (agFree + agSit * 0.6) * agWs * transformed.y * 0.018;
+        transformed.x += (agFree + agSit * 0.6) * agWs * transformed.y * 0.03;
         // a child's legs are short for the body
         transformed.y -= agChild * 0.1 * ${f(HIP_Y)} * clamp(transformed.y / ${f(HIP_Y)}, 0.0, 1.0);
         if (agGone > 0.5) transformed = vec3(0.0, 0.35, 0.0);
@@ -798,7 +798,7 @@ ${GEAR_DECODE}
           }
         }`);
   };
-  mat.customProgramCacheKey = () => 'agent-figure-v16';
+  mat.customProgramCacheKey = () => 'agent-figure-v17';
 }
 
 export function makeFigureMaterial(): THREE.MeshStandardMaterial {
