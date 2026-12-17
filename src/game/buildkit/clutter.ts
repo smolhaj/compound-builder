@@ -259,10 +259,12 @@ export const Clutter = {
   woodpile(add: Add, lm = 2.5, hm = 1.2): void {
     const l = lm * M, h = hm * M, d = 0.45 * M;
     for (const s of [-1, 1]) add('wood_dark', box(0.08 * M, h + 0.1 * M, 0.08 * M, s * l / 2, 0, 0));
-    add('wood_dark', box(l - 0.1 * M, h * 0.96, d * 0.9, 0, 0, 0));
-    const rows = Math.max(1, Math.floor(hm / 0.13));
-    for (let k = 0; k < rows; k++) add(k % 2 ? 'wood_mid' : 'log_end', box(l - 0.1 * M, 0.115 * M, d, 0, 0.01 * M + k * 0.13 * M, 0));
-    for (let i = 0; i < Math.floor(lm / 0.13); i++) for (let k = 0; k < rows; k++) add(k % 2 ? 'log_end' : 'wood_mid', new THREE.CircleGeometry(0.052 * M, 6).translate(-l / 2 + 0.1 * M + i * 0.13 * M + (k % 2) * 0.06 * M, 0.07 * M + k * 0.13 * M, d / 2 + 0.002 * M));
+    add('wood_dark', box(l - 0.1 * M, h * 0.98, d * 0.96, 0, 0, 0));
+    // the log ends, hex-packed (each row half a log in from the one below, ends in two tones), standing a finger proud of the dark body so they never fight it
+    const rows = Math.max(1, Math.floor(hm / 0.113)), cols = Math.floor((lm - 0.12) / 0.13);
+    for (let k = 0; k < rows; k++) for (let i = 0; i < cols - (k % 2); i++) add((i * 7 + k * 3) % 5 < 2 ? 'log_end' : 'wood_mid', new THREE.CircleGeometry(0.062 * M, 7).translate(-l / 2 + 0.11 * M + i * 0.13 * M + (k % 2) * 0.065 * M, 0.065 * M + k * 0.113 * M, d * 0.48 + 0.012 * M));
+    // the top, left open where the tarp stops: the sides of the top logs
+    add('wood_mid', box(l - 0.1 * M, 0.012 * M, d * 0.3, 0, h - 0.002 * M, d * 0.33));
     // the tarp: over the top and down the back, a hand's width short of the front edge
     add('linen', box(l + 0.08 * M, 0.02 * M, d * 0.75, 0, h + 0.01 * M, -d * 0.12));
     add('linen', box(l + 0.08 * M, h * 0.45, 0.02 * M, 0, h * 0.55, -d / 2 - 0.012 * M));
