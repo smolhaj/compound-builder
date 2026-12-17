@@ -64,7 +64,7 @@ describe('seated figures clear the furniture', () => {
     }
     // (the chest against a table edge or a chair back is reported, not asserted: those seats sit a hand's width close to the table, BACKLOG)
     console.log('SEATED', seats, 'seats,', bad.length, 'leg overlaps,', chest.length, 'chest overlaps');
-    if (process.env.CLIP_DUMP) console.log(bad.join('\n'), '\n--- chest ---\n', chest.join('\n'));
+    if ((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.CLIP_DUMP) console.log(bad.join('\n'), '\n--- chest ---\n', chest.join('\n'));
     expect(bad.filter(b => !Object.keys(SEATED_OK).some(k => b.includes(k))).slice(0, 20)).toEqual([]);
   });
 });
