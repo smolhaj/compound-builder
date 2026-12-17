@@ -77,7 +77,7 @@ import { postSpot } from './people/dogGoals';
 import { LivestockRenderer } from './livestock/LivestockRenderer';
 import { hostileAtGate, pastureOf, youngSeason, type Home, type Pasture } from './livestock/livestockPlan';
 import { ringsAround } from '../sim/rings';
-import { buildYard, yardBlockedLocal, yardSolidLocal, type Yard } from './props/yardGeometry';
+import { buildYard, yardBlockedLocal, yardSolidLocal, YARD, YARD_BOXES, type Yard } from './props/yardGeometry';
 import { dailyCtx, wallGate, yardFx } from './people/dailyScene';
 import type { GoalCtx, Site } from './people/peopleGoals';
 import { detailGeometryOn, setDetailTier } from './buildkit/buildingDetail';
@@ -1041,6 +1041,7 @@ export class HomesteadWorld {
     const pending = this.truck.onTruck(), shown = emptyStock();
     for (const m of MATERIAL_IDS) shown[m] = Math.max(0, game.stock[m] - pending[m]);
     const key = MATERIAL_IDS.map(m => Math.min(shown[m], 40)).join(',');
+    this._clearCampProps();
     if (key === this._stockKey) return;
     this._stockKey = key;
     if (this._stockpile) { this._root.remove(this._stockpile); this._stockpile.traverse(o => (o as THREE.Mesh).geometry?.dispose()); }
@@ -1050,7 +1051,58 @@ export class HomesteadWorld {
     g.position.set(y.x - 0.4, this.groundAt(y.x, y.z - 1), y.z - 1.35);
     this._stockpile = g;
     this._root.add(g);
+    this._clearCampProps();
     this._ws.invalidateShadows();
+  }
+
+  /** Does the world rect touch a building's footprint (porch included, domes excluded: they hide the camp on their own), grown by `pad`? */
+  private _footClash(x0: number, x1: number, z0: number, z1: number, pad: number): boolean {
+    for (const b of this._built.values()) {
+      if (b.cover) continue;
+      const r = b.fpPorch;
+      if (x1 > r.x0 - pad && x0 < r.x1 + pad && z1 > r.z0 - pad && z0 < r.z1 + pad) return true;
+    }
+    return false;
+  }
+
+  /** The built set the camp props were last cleared against. */
+  private _propsClearKey = '';
+  private _yardClash = false;
+  /**
+   * A building staked beside the starter camp must not have the camp's props against its porch: the chore yard (woodpile, line posts, light poles, table) is not drawn
+   * while any of its solids is within a hand of a footprint, and the delivery stockpile slides to the nearest clear spot (or goes if none).
+   * Look only; the sim and the walkers' keep-out boxes are unchanged. Re-run when a building is added or removed.
+   */
+  private _clearCampProps(): void {
+    const key = [...this._built.values()].filter(b => !b.cover).map(b => b.placed.id).join('|');
+    const sp = this._stockpile;
+    if (key === this._propsClearKey && !(sp && sp.userData.cleared === undefined)) return;
+    this._propsClearKey = key;
+    const c = this.camp, cs = Math.cos(c.rot), sn = Math.sin(c.rot), PAD = 0.1;
+    const rects: Array<{ x: number; z: number; hx: number; hz: number }> = [...YARD_BOXES.map(b => ({ x: (b.x0 + b.x1) / 2, z: (b.z0 + b.z1) / 2, hx: (b.x1 - b.x0) / 2, hz: (b.z1 - b.z0) / 2 })), ...YARD.poles.map(p => ({ x: p.x, z: p.z, hx: 0.012, hz: 0.012 })), { x: YARD.line.x0, z: YARD.line.z, hx: 0.012, hz: 0.04 }, { x: YARD.line.x1, z: YARD.line.z, hx: 0.012, hz: 0.04 }];
+    let clash = false;
+    for (const r of rects) {
+      // camp-local -> world (the camp group's yaw); the rotated box's axis-aligned bound is a little generous, which is the margin wanted
+      const wx = c.x + r.x * cs + r.z * sn, wz = c.z - r.x * sn + r.z * cs, ex = Math.abs(cs) * r.hx + Math.abs(sn) * r.hz, ez = Math.abs(sn) * r.hx + Math.abs(cs) * r.hz;
+      if (this._footClash(wx - ex, wx + ex, wz - ez, wz + ez, PAD)) { clash = true; break; }
+    }
+    this._yardClash = clash;
+    this._snapCamp();
+    if (sp) {
+      const base = sp.userData.base ?? (sp.userData.base = sp.position.clone());
+      const box = new THREE.Box3();
+      const SHIFTS: Array<[number, number]> = [[0, 0], [0.5, 0], [-0.5, 0], [0, -0.5], [0, 0.5], [1, 0], [-1, 0], [0, -1], [0, 1], [1, -1], [-1, -1], [1.5, 0], [-1.5, 0], [0, -1.5], [2.2, 0], [-2.2, 0], [0, -2.2]];
+      let placed = false;
+      for (const [dx, dz] of SHIFTS) {
+        sp.position.set(base.x + dx, this.groundAt(base.x + dx, base.z + dz), base.z + dz);
+        sp.updateMatrixWorld(true);
+        box.setFromObject(sp);
+        if (!this._footClash(box.min.x, box.max.x, box.min.z, box.max.z, PAD)) { placed = true; break; }
+      }
+      sp.visible = placed;
+      sp.userData.cleared = placed;
+      if (!placed) sp.position.copy(base);
+    }
   }
 
   /** (Re)build the terrain mesh at a quality tier. */
@@ -2357,7 +2409,7 @@ export class HomesteadWorld {
     this._campGroup.position.y = y; this._yard.group.position.y = y;
     if (this.atmos) this.atmos.firePit.group.position.y = y;
     // (a camp that would clip a dome's shell, entrance module or lane is not drawn there)
-    this._campGroup.visible = !hide; this._yard.group.visible = !hide;
+    this._campGroup.visible = !hide; this._yard.group.visible = !hide && !this._yardClash;
   }
 
   private _underOpts(p: Placed, placed: readonly Placed[], datum: number): BuildOpts {

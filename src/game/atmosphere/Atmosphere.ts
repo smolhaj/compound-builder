@@ -98,7 +98,7 @@ export interface AtmosFrame {
 
 /** Dwellings that are not a "home" in the blueprint sense (no sleeps in the kit) but have bunks the household is placed in (sim/housing): their windows light when someone is up in them. */
 const BUNKHOUSES: ReadonlySet<string> = new Set(['cabin_village']);
-const LAMP_MAT: Record<LampKind, KitMaterialId> = { off: 'glow_off', oil: 'glow_oil', electric: 'glow_electric', curtained: 'glow_curtain' };
+const LAMP_MAT: Record<LampKind, KitMaterialId> = { off: 'glow_off', oil: 'glow_oil', electric: 'glow_electric', curtained: 'glow_curtain', dim: 'glow_dim' };
 /** The lit window and the light it throws, by lamp kind and the room's colour temperature (hearth.ts `roomVariant`). */
 const GLOW_VARIANT: Record<'oil' | 'electric', readonly KitMaterialId[]> = { oil: ['glow_oil', 'glow_oil_b', 'glow_oil_c'], electric: ['glow_electric', 'glow_electric_b', 'glow_electric_c'] };
 const SPILL_VARIANT: Record<'oil' | 'electric', readonly KitMaterialId[]> = { oil: ['spill_oil', 'spill_oil_b', 'spill_oil_c'], electric: ['spill_electric', 'spill_electric_b', 'spill_electric_c'] };
@@ -243,7 +243,7 @@ export class Atmosphere {
       const powered = game.utilities.lit.includes(b.id);
       // lights out: a house with a set of curtains keeps its room lit behind them; every other building goes dark
       const covered = lightsOut && home && rank < curtains;
-      const w = windowLight({ hour: f.hour, night: f.night, home, awake: here, powered, blackout: covered, dark: lightsOut && !covered, watch: watch && rank === 0 });
+      const w = windowLight({ hour: f.hour, night: f.night, home, awake: here, powered, blackout: covered, dark: lightsOut && !covered, watch: watch && rank === 0, furnished: home && this._furnished(b), seed: roomVariant(b.id + 'lamp') / 3 + (roomVariant(b.id) / 9) });
       const kind = this.qa.lamp ?? w.kind;
       this._room.set(b.id, this.qa.lamp ? (kind === 'off' ? 0 : 0.8) : w.room);
       const variant = roomVariant(b.id);
@@ -319,6 +319,13 @@ export class Atmosphere {
   }
 
   // ── night ───────────────────────────────────────────────────────────────
+  /** A home whose rooms are drawn furnished (it has inside meshes): cached per group. */
+  private readonly _furn = new WeakMap<THREE.Group, boolean>();
+  private _furnished(b: AtmosBuilding): boolean {
+    let v = this._furn.get(b.group);
+    if (v === undefined) { v = b.group.children.some(c => c.userData.layer === 'decor' || c.userData.layer === 'interior'); this._furn.set(b.group, v); }
+    return v;
+  }
   /** The lamp each building was last given, so a building drawn again keeps it (see `relamp`). */
   private readonly _lampOf = new Map<string, { kind: LampKind; variant: number }>();
   /** Whether a building's windows are lit right now (oil, electric or a curtained glimmer): what a far night camera draws as a warm point. */

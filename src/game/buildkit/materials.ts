@@ -61,7 +61,7 @@ export type KitMaterialId = 'snow' | 'timber_lap' | 'trim' | 'fieldstone' | 'met
   | 'shell_blue' | 'shell_rust' | 'shell_tan' | 'shell_green'
   // warm interiors (game/atmosphere/hearth.ts): per-room colour temperatures of the lit window, the light a lamp or a window
   // throws on the floor, porch and yard (additive, soft-edged, per building), and the fire's glow and its pool on the floor
-  | 'glow_oil_b' | 'glow_oil_c' | 'glow_electric_b' | 'glow_electric_c'
+  | 'glow_dim' | 'glow_oil_b' | 'glow_oil_c' | 'glow_electric_b' | 'glow_electric_c'
   | 'spill_glow' | 'spill_oil' | 'spill_oil_b' | 'spill_oil_c' | 'spill_electric' | 'spill_electric_b' | 'spill_electric_c' | 'spill_off'
   | 'hearth_glow'
   // cosy decor: a woollen throw, dried herbs, a braid of garlic, a pot of tea
@@ -959,6 +959,10 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
       m.visible = false; break;
     }
     // per-room colour temperature of the lit window (oil 2000-2400 K, electric 2700-3300 K)
+    case 'glow_dim': {
+      m = new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 1, transparent: true, opacity: 0, depthWrite: false, emissive: new THREE.Color(1.0, 0.55, 0.22), emissiveMap: glowAtlas(), emissiveIntensity: 0, side: THREE.FrontSide });
+      m.visible = false; break;
+    }
     case 'glow_oil_b': case 'glow_oil_c': case 'glow_electric_b': case 'glow_electric_c': {
       m = new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 1, transparent: true, opacity: 0, depthWrite: false, emissive: GLOW_COLOR[id], emissiveMap: glowAtlas(), emissiveIntensity: 0, side: THREE.FrontSide });
       m.visible = false; break;
@@ -1164,6 +1168,9 @@ export function setWindowGlow(k: number, time = 0, warmth = 1, fire = 0, far = 1
     const e = _cache.get(id);
     if (e) { e.emissiveIntensity = 1.8 * kk * far; e.opacity = Math.min(0.92, kk * 1.3); e.visible = kk > 0.02; }
   }
+  // a faint lamp left on in a furnished home with nobody in it: one warm, low, steady window
+  const dm = _cache.get('glow_dim');
+  if (dm) { dm.emissiveIntensity = 0.75 * kk * far; dm.opacity = Math.min(0.6, kk * 0.8); dm.visible = kk > 0.02; }
   const c = _cache.get('glow_curtain');
   if (c) { c.emissiveIntensity = 0.05 * k; c.opacity = Math.min(0.97, k * 2); c.visible = k > 0.02; }
   // the light on the porch, the yard and the floor: oil breathes with the lamp, electric holds
