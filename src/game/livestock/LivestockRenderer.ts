@@ -238,22 +238,18 @@ export class LivestockRenderer {
   }
 
   /**
-   * Bodies in the field never stand inside each other: two that meet (one walked up to the other's spot) ease apart. A body is an ellipse (long
-   * along its heading, narrow across), so a herd standing side by side packs closer than nose to tail. Only ones queueing in a doorway are exempt.
+   * Bodies in the field never stand inside each other: two that meet (one walked up to the other's spot) ease apart. Two passes a frame, only ones both queueing at a doorway are exempt,
+   * and nobody is pushed onto ground it may not stand on.
    */
   private _separate(dt: number, free?: (x: number, z: number) => boolean): void {
     const out = [...this._agents.values()].filter(a => !a.inside && !a.shelter);
-    const reach = (a: Agent, ux: number, uz: number): number => {
-      const L = LOOK[a.kind].len * 0.5 * a.size, W = L * 0.5, f = ux * Math.sin(a.rot) + uz * Math.cos(a.rot), sd = ux * Math.cos(a.rot) - uz * Math.sin(a.rot);
-      return 1 / Math.hypot(f / L, sd / W);
-    };
     for (let it = 0; it < 2; it++) for (let i = 0; i < out.length; i++) for (let j = i + 1; j < out.length; j++) {
       const A = out[i], B = out[j];
       if (A.goingIn && B.goingIn) continue;
       let dx = B.x - A.x, dz = B.z - A.z, d = Math.hypot(dx, dz);
       if (d > 0.6) continue;
       if (d < 1e-4) { dx = 1; dz = 0; d = 1; }
-      const ux = dx / d, uz = dz / d, need = reach(A, ux, uz) + reach(B, -ux, -uz) + 0.01;
+      const ux = dx / d, uz = dz / d, need = (LOOK[A.kind].len + LOOK[B.kind].len) * 0.42;
       if (d >= need) continue;
       const m = Math.min(need - d, 1.5 * dt + 0.003) / 2;
       const ax = A.x - ux * m, az = A.z - uz * m, bx = B.x + ux * m, bz = B.z + uz * m;
