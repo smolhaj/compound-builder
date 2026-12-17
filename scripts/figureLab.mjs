@@ -142,6 +142,20 @@ try {
       await row(`head-${k}`, { ids: [id], dist: 0.4, h: 0.254, eye: 0.254, fov: 28, rot: k % 2 ? -0.45 : 0.4, view: 0 });
     }
   }
+  if (sets.has('faces')) {
+    // faces at 9 inches: three-quarter and front, light to dark skin, young to old
+    for (const [k, id, rot] of [[0, 3, 0.45], [1, 2, -0.4], [2, 4, 0.0], [3, 5, 0.5], [4, 0, -0.5], [5, 10, 0.0], [6, 12, 0.3], [7, 7, -0.3]]) {
+      await row(`face-${k}`, { ids: [id], dist: 0.2, h: 0.256, eye: 0.256, fov: 26, rot, view: 0 });
+    }
+  }
+  if (sets.has('hips')) {
+    // the hip and the coat: standing, walking (side) and walking (back), eight at a time, 6 to 12 ft
+    for (const [nm, ids] of [['a', [0, 1, 2, 3, 4, 5, 6, 7]], ['b', [8, 9, 10, 11, 12, 13, 14, 15]]]) {
+      await row(`hips-${nm}-stand`, { ids, dist: 1.05, h: 0.2, eye: 0.2, fov: 28, spacing: 0.16, rot: 0.3, view: 0 });
+      await row(`hips-${nm}-walk`, { ids, dist: 1.05, h: 0.2, eye: 0.2, fov: 28, spacing: 0.16, rot: Math.PI / 2, view: 0, pose: '(k,K)=>({phase:k*1.3+0.6,amp:0.55})' });
+      await row(`hips-${nm}-back`, { ids, dist: 1.05, h: 0.2, eye: 0.2, fov: 28, spacing: 0.16, rot: Math.PI, view: 0, pose: '(k,K)=>({phase:k*1.3+0.6,amp:0.55})' });
+    }
+  }
   if (sets.has('crowd')) {
     for (const [nm, dist, pitch, fov] of [['crowd-eye', 1.8, 0.1, 60], ['crowd-mid', 5.5, 0.38, 52], ['crowd-high', 14, 0.9, 45]]) {
       await page.evaluate(([dist, pitch, fov]) => {

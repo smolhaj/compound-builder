@@ -387,9 +387,6 @@ export function buildFigure(lod: FigureLod): FigureBuild {
     for (const side of [1, -1]) {
       const bp = [[0.0035, 0.0100], [0.0120, 0.0132], [0.0192, 0.0122], [0.0256, 0.0078]].map(([x, dy]) => new THREE.Vector3(side * x, EYE_Y + dy, HEAD_RZ * 0.99 * Math.sqrt(Math.max(0.05, 1 - (x / (HEAD_RX * 0.99)) ** 2)) + 0.0028));
       add(sweep(bp, [[0.0030, 0.0026], [0.0034, 0.0029], [0.0031, 0.0026], [0.0024, 0.0020]], 4, new THREE.Vector3(0, 1, 0)), P.SKIN);
-      // the lower orbital rim under each eye and the cheek mass below it, so the eye sits in a socket and the nose runs into the cheek in a curve
-      add(ball(0.0074, 0.0020, 0.0040, side * 0.0122, EYE_Y - 0.0064, HEAD_RZ * 0.955, 5, 3), P.SKIN);
-      add(ball(0.0098, 0.0078, 0.0062, side * 0.0168, EYE_Y - 0.0172, HEAD_RZ * 0.83, 6, 3), P.SKIN);
     }
     add(ball(0.0085, 0.0052, 0.0058, 0, EYE_Y - 0.0335, HEAD_RZ * 0.9 + 0.006, 5, 3), P.SKIN);
     // a nose bridge running from between the brows down into the nose, nostril wings either side of the tip

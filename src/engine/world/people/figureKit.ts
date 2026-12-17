@@ -306,6 +306,7 @@ ${GEAR_DECODE}
         // (what the idle hand does, by person: a wave of the hand, a hand to the head, arms folded, hands behind the back)
         float agGk = floor(fract(aWear.w * 13.7) * 4.0);
         agAng -= agStill * agGest * (1.0 - agReach) * (agGk < 0.5 ? agArmP * 0.75 : agGk < 1.5 ? agArmP * 2.3 : agGk < 2.5 ? agIsArm * 0.95 : -agIsArm * 0.3);
+        agAng += agStill * (agIsLeg * agSide * (0.03 + 0.1 * fract(aWear.w * 31.7 + 0.53)) + agIsArm * agSide * (fract(aWear.w * 17.3 + 0.11) - 0.5) * -0.12);
         // Bench / chair: legs forward and down so the feet reach the ground
         // in front of a 45 cm seat (no knee joint: a straight leg at ~48°), forearms on the lap
         agAng = mix(agAng, agIsLeg * -1.45 + agIsArm * -0.4, agBench);
@@ -372,6 +373,10 @@ ${GEAR_DECODE}
         agKnee = mix(agKnee, agSide > 0.0 ? 0.1 : 0.5, agSleep);
         agKnee = mix(agKnee, 0.2 + 0.08 * sin(agT * 2.4), agDig);
         agKnee = mix(agKnee, agSide > 0.0 ? ${AIM_STANCE.backK.toFixed(3)} : ${AIM_STANCE.frontK.toFixed(3)}, agAim);
+        // standing: each person's own stance (one knee softer, feet apart by a different amount, elbows bent by a different amount, arms a little off the body)
+        float agSv = fract(aWear.w * 17.3 + 0.11) - 0.5, agSw2 = fract(aWear.w * 31.7 + 0.53);
+        agKnee += agStill * agIsLeg * 0.2 * max(0.0, agSide * agSv * 2.0);
+        agElbow += agStill * agIsArm * (0.05 + 0.45 * fract(agSw2 + agSide * 0.37));
         agElbow = mix(agElbow, 1.1, agBench);
         agElbow = mix(agElbow, 0.15, agLawn);
         agElbow = mix(agElbow, 0.3, agBike + agScoot);
@@ -446,7 +451,7 @@ ${GEAR_DECODE}
           float agHa = atan(hp.x, hp.z + 0.004);
           // (irregular clumps: three bands that do not line up, weaker on pale hair, and a rounder shell toward the crown)
           float agPale = smoothstep(0.45, 0.8, dot(aHair, vec3(0.3, 0.59, 0.11)));
-          hp = hc + (hp - hc) * (1.0 + (0.034 * sin(agHa * 5.0 + hp.y * 41.0 + agHv * 6.0) + 0.022 * sin(agHa * 11.0 - hp.y * 73.0 + agHv * 13.0) + 0.016 * sin(agHa * 3.0 + hp.y * 19.0)) * (1.0 - 0.6 * agPale) + 0.05 * smoothstep(0.0, 0.05, hp.y - hc.y));
+          hp = hc + (hp - hc) * (1.0 + (0.034 * sin(agHa * 5.0 + hp.y * 41.0 + agHv * 6.0) + 0.022 * sin(agHa * 11.0 - hp.y * 73.0 + agHv * 13.0) + 0.016 * sin(agHa * 3.0 + hp.y * 19.0)) * (1.0 - 0.85 * agPale) + 0.05 * smoothstep(0.0, 0.05, hp.y - hc.y));
           float agRim = (1.0 - smoothstep(0.0, 0.012, hp.y - (hc.y + 0.012))) * smoothstep(0.004, 0.02, hp.z);
           hp.y += agRim * step(0.4, agHv) * (0.012 + 0.012 * smoothstep(0.0, 0.02, abs(hp.x)));
           transformed = mix(transformed, hp, hairOn);
@@ -476,17 +481,20 @@ ${GEAR_DECODE}
         {
           // a coat or long shirt has volume: the hem flares out over the hips (the trunk's lower rings, the pelvis block and the top of the thighs)
           float agCoat = step(0.5, aWear.x) * step(aWear.x, 2.5);
-          float agFl = 1.0 + 0.2 * agCoat * smoothstep(0.33, 0.24, position.y) * (1.0 - agIsShin) * (1.0 - agIsArm) * (step(abs(aLimb), 0.5) + agIsLeg * 0.0);
-          transformed.x *= mix(1.0, agFl, 1.0 - agIsLeg);
-          transformed.z *= mix(1.0, agFl * 0.96, 1.0 - agIsLeg);
+          float agTrunk = step(abs(aLimb), 0.5) * (1.0 - agIsArm);
+          float agFl = 1.0 + 0.2 * agCoat * smoothstep(0.288, 0.24, position.y) * agTrunk;
+          // (the pelvis block's underside widens to the hem, so the skirt is closed from below and the thighs come out of it)
+          float agPelvF = agCoat * agTrunk * step(abs(aPart - 3.0), 0.5) * smoothstep(0.255, 0.231, position.y);
+          transformed.x *= agFl * (1.0 + 0.55 * agPelvF);
+          transformed.z *= agFl * (1.0 + 0.3 * agPelvF) * 0.98;
           // standing: each person carries the weight a little differently (one shoulder lower, the hips tilted the other way, the head cocked), so a group is not a row of copies
           float agTv = fract(aWear.w * 23.7 + 0.37) - 0.5, agTh = fract(aWear.w * 17.3 + 0.11) - 0.5;
           float agTi = agStill * (1.0 - agChild * 0.4);
           float agUpW = smoothstep(0.3, 0.42, position.y) * (1.0 - agIsLeg) * (1.0 - agIsArm * 0.0);
-          transformed.y += agTi * agTv * 0.12 * transformed.x * agUpW;
-          transformed.y -= agTi * agTv * 0.07 * transformed.x * (1.0 - agUpW) * smoothstep(0.1, 0.27, position.y);
-          transformed.x += agTi * agTh * 0.018 * smoothstep(0.2, 0.44, position.y);
-          float agHeadRoll = agHead * agTi * agTh * 0.2;
+          transformed.y += agTi * agTv * 0.3 * transformed.x * agUpW;
+          transformed.y -= agTi * agTv * 0.16 * transformed.x * (1.0 - agUpW) * smoothstep(0.1, 0.27, position.y);
+          transformed.x += agTi * agTh * 0.04 * smoothstep(0.2, 0.44, position.y);
+          float agHeadRoll = agHead * agTi * agTh * 0.45;
           vec3 agHq = transformed - vec3(0.0, ${f(SHOULDER_Y + 0.02)}, 0.0);
           transformed = vec3(0.0, ${f(SHOULDER_Y + 0.02)}, 0.0) + vec3(agHq.x * cos(agHeadRoll) - agHq.y * sin(agHeadRoll), agHq.x * sin(agHeadRoll) + agHq.y * cos(agHeadRoll), agHq.z);
         }
@@ -659,7 +667,7 @@ ${GEAR_DECODE}
           float agPh2 = agAn * 29.0 - vAgY * 130.0 + 1.9 * sin(vAgY * 47.0 + vAgHash * 9.0);
           float strand = (sin(agPh) * 0.32 + sin(agPh2) * 0.18) * (1.0 - smoothstep(0.7, 2.2, fwidth(agPh))) + 0.5;
           float beardP = step(abs(vAgPart.x - 18.0), 0.5);
-          diffuseColor.rgb *= 1.0 + hairP * hf * (strand - 0.5) * mix(0.12, 0.0, beardP) * (1.0 - 0.45 * smoothstep(0.45, 0.8, dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))));
+          diffuseColor.rgb *= 1.0 + hairP * hf * (strand - 0.5) * mix(0.12, 0.0, beardP) * (1.0 - 0.7 * smoothstep(0.45, 0.8, dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))));
           // white and pale hair is not paper white: pull the brightest albedo down so the strands and the shell's form still read
           diffuseColor.rgb *= 1.0 - hairP * 0.2 * smoothstep(0.5, 0.85, dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)));
           diffuseColor.rgb *= 1.0 + beardP * hf * (0.09 * sin(vAgFace.x * 40.0 + vAgY * 30.0) + 0.07 * sin(vAgFace.y * 36.0 - vAgY * 25.0 + vAgHash * 20.0));
