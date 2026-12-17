@@ -1042,7 +1042,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
     if (opts.rig) {
       // the latch: a cane bolt on the free end, lifted while the leaf stands open and dropped into the ground when it is shut (a bracket on the leaf, a pin riding in it)
       const bx = mirror * (w - 0.05 * M), pieces = parts.map(([m, g]) => [m, worldUV(g.scale(mirror, 1, 1))] as [KitMaterialId, THREE.BufferGeometry]);
-      pieces.push(['iron', new THREE.BoxGeometry(0.07 * M, 0.5 * M, 0.06 * M).translate(bx, 0.3 * M, 0)]);
+      pieces.push(['iron', worldUV(new THREE.BoxGeometry(0.07 * M, 0.5 * M, 0.06 * M).translate(bx, 0.3 * M, 0))]);   // (worldUV makes it non-indexed like its leaf's other pieces: mergeGeometries refuses a mix)
       const leaf: LeafSpec = { gate: gateId, kind: 'swing', yaw: 0, at: [hx, gy, hz], open: ang + mirror * open, closed: ang, shadow: true, pieces };
       opts.rig.add(leaf);
       opts.rig.add({ gate: gateId, kind: 'slide', axis: 'y', yaw: 0, at: [bx, 0.02 * M, 0], open: 0.32 * M, closed: 0, from: 0.82, to: 1, shadow: false, parent: leaf, pieces: [['steel', new THREE.CylinderGeometry(0.014 * M, 0.014 * M, 0.5 * M, 6).translate(0, 0.14 * M, 0)]] });

@@ -59,6 +59,9 @@ import { FamilyRenderer } from './people/FamilyRenderer';
 import { FigureLayer, FIG_POSE, FIG_SCALE, setFigureDetail, setFigureNight } from '../engine/world/people/figureKit';
 import { seedOf, wearForRole } from '../engine/world/people/roleWear';
 import { staffAt, type StaffFigure } from './people/DomeStaff';
+import { patrolRoutes, patrolAt, patrolPose, type PatrolRoute } from './people/wallPatrol';
+import { dressForTask, climateOfCold } from '../engine/world/people/roleWear';
+import { watchNow } from '../sim/daily';
 import { BunkerFolk, type WorldSpot } from './people/BunkerFolk';
 import { bunkerOccupants, hatchOpen } from '../sim/bunkerLife';
 import { DogRenderer } from './people/DogRenderer';
@@ -466,7 +469,7 @@ export class HomesteadWorld {
     this.stream = new StreamRenderer(ws.scene);
     this.lakes = new RegionalWaterRenderer(ws.scene);
     this.family = new FamilyRenderer(ws.scene);
-    this.family.setExtras(t => this._staffFigures(t));
+    this.family.setExtras(t => [...this._staffFigures(t), ...this._patrolFigures(t)]);
     this.bunkerFolk = new BunkerFolk(ws.scene);
     this.dogs = new DogRenderer(ws.scene);
     this.guardPosts = new GuardPostProp(ws.scene);
@@ -805,6 +808,29 @@ export class HomesteadWorld {
     const made = { plan, key };
     this._interiorCache.set(b.placed.id, made);
     return made;
+  }
+
+  /** Wall-top sentry (people/wallPatrol): presentation only, one or two figures on a finished patrol deck when nobody of the household is posted to it and no raid is on. */
+  private _patrol: { game: GameState | null; key: string; routes: PatrolRoute[]; armed: boolean; hostile: boolean; walkers: number } = { game: null, key: '', routes: [], armed: false, hostile: false, walkers: 0 };
+  private _patrolWear: { key: string; wear: ReturnType<typeof wearForRole> | null } = { key: '', wear: null };
+  private _patrolFigures(t: number): StaffFigure[] {
+    const P = this._patrol;
+    if (!P.routes.length || P.hostile) return [];
+    const season = (seasonState.visual === 'winter' && !seasonState.climate.freeze ? 'fall' : seasonState.visual) as WearSeason;
+    const key = `${season}|${P.armed}|${climateOfCold(seasonState.params.cold)}`;
+    if (this._patrolWear.key !== key || !this._patrolWear.wear) this._patrolWear = { key, wear: dressForTask(wearForRole(90210, 'guard', { season, climate: climateOfCold(seasonState.params.cold), female: false, age: 38 }), 'watch', { season, climate: climateOfCold(seasonState.params.cold), armed: P.armed }) };
+    const out: StaffFigure[] = [];
+    P.routes.slice(0, Math.max(0, P.routes.length - P.walkers)).forEach((r, i) => out.push({ wear: this._patrolWear.wear!, pose: { ...patrolPose(patrolAt(r, t, i * 41, P.armed)), look: 0.25 * Math.sin(t * 0.3 + i) } }));
+    return out;
+  }
+  private _syncPatrol(game: GameState): void {
+    const P = this._patrol, rings = game.perimeter;
+    const key = `${rings.filter(r => r.finishedAt !== null).map(r => r.id + r.kind + r.pts.length).join(',')}|${game.structures.filter(s => /garage/.test(s.kind)).length}`;
+    if (key !== P.key) { P.key = key; P.routes = patrolRoutes(game, this.groundAt); }
+    P.game = game;
+    P.armed = game.armory.guns.some(g => g.model !== 'ruger_1022');
+    P.hostile = hostileAtGate(game.gate.pending) || this.doorLock === true || this.qaRaid;
+    P.walkers = P.routes.length ? watchNow(game).filter(w => w.walk).length : 0;
   }
 
   /** The control block's staff (people/DomeStaff): scenery figures at the consoles and on the footpaths of every finished arcology. */
@@ -3521,6 +3547,7 @@ export class HomesteadWorld {
 
   /** People: walk the family to their tasks; tend the campfire. */
   updatePeople(dt: number, game: GameState, hour: number, speedK: number): void {
+    this._syncPatrol(game);
     const site = (id: string): Site | null => {
       const b = this._built.get(id);
       if (!b) return null;
