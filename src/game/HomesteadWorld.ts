@@ -305,6 +305,29 @@ function dimLensMaterial(night: number): THREE.Material {
   return _dimLens;
 }
 
+/**
+ * The faint pool of light on the ground under a floodlight tower at night: one shared radial-gradient texture and material, a flat additive quad per tower
+ * (no real light, no shadow, one draw call each, hidden by day). It reads at eye level where only the lens hint was visible, and is hidden while the real lamps are lit.
+ */
+let _poolMat: THREE.MeshBasicMaterial | null = null;
+function floodPoolMaterial(): THREE.MeshBasicMaterial {
+  if (_poolMat) return _poolMat;
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d');
+  if (g) { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,226,170,0.9)'); gr.addColorStop(0.45, 'rgba(255,214,150,0.4)'); gr.addColorStop(1, 'rgba(255,200,130,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
+  _poolMat = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, fog: true, name: 'floodpool' });
+  return _poolMat;
+}
+/** A group (so the building view pass leaves it alone) holding the pool quad, flat on the pad. `y` is the pad height above the group origin. */
+function floodPool(y: number): THREE.Group {
+  const grp = new THREE.Group(); grp.name = 'floodpool';
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.2).rotateX(-Math.PI / 2), floodPoolMaterial());
+  m.position.y = y; m.renderOrder = 3; m.castShadow = false; m.receiveShadow = false; m.matrixAutoUpdate = true;
+  grp.add(m); grp.visible = false;
+  return grp;
+}
+
 /** One vertex-colored clone per road surface (the verge tint), sharing the source's textures. */
 const _vergeMats = new WeakMap<THREE.Material, THREE.MeshStandardMaterial>();
 function vergeMaterial(src: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
@@ -2374,6 +2397,7 @@ export class HomesteadWorld {
       light.position.set(def.light[0], def.floorY + def.light[1], def.light[2]);
       light.visible = false;
       group.add(light);
+      if (def.floodlit) group.add(floodPool(def.floorY + 0.03));
     }
     // a plan nobody has started is laid out in lime on the ground, so it reads from the air (the stakes alone don't)
     if (!below) group.add(planMark(def, opts.ground ?? this._markGround(group, y)));
@@ -3168,6 +3192,7 @@ export class HomesteadWorld {
     g.position.copy(b.group.position);
     g.rotation.copy(b.group.rotation);
     if (b.light) { b.group.remove(b.light); g.add(b.light); }
+    const pool = b.group.getObjectByName('floodpool'); if (pool) { b.group.remove(pool); g.add(pool); }
     this._ws.scene.remove(b.group);
     b.group.traverse(o => (o as THREE.Mesh).geometry?.dispose());
     b.group = g;
@@ -3314,6 +3339,9 @@ export class HomesteadWorld {
           const orig = (bulb.userData.litMat ??= bulb.material) as THREE.Material;
           bulb.material = hint ? dimLensMaterial(night) : orig;
         }
+        const pool = b.group.getObjectByName('floodpool');
+        if (pool) pool.visible = night > 0.35 && !this._blackout && !on;
+        if (night > 0.35) floodPoolMaterial().opacity = 0.18 + 0.2 * Math.min(1, night);
         if (pick) this._noteLight(cands, b, above);
         continue;
       }

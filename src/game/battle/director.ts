@@ -258,6 +258,31 @@ export function lensProblem(eye: V3, look: V3, fov: number, trees: readonly Box[
   return hit / n >= LENS_FILL ? 'trees or a hillside fill the picture' : null;
 }
 
+/** A tree this near the lens line (units, sideways) and within `TRUNK_DEPTH` ahead of the eye is a trunk in the foreground. */
+const TRUNK_SIDE = 2;
+const TRUNK_DEPTH = 12;
+
+/**
+ * True when a tree stands ahead of the eye in the picture's foreground: within `TRUNK_DEPTH` units, inside the middle of the lens cone (or within
+ * a few units of the lens line), and tall enough to reach the lower part of the frame (an eye looking down over a row of firs sees their crowns
+ * fill the bottom third: the night "At the gate" shot). Pure; the establishing search prefers eyes where this is false.
+ */
+export function trunkInLine(eye: V3, look: V3, trees: readonly Box[], ground: Ground, fov = 56): boolean {
+  const dx = look.x - eye.x, dz = look.z - eye.z, dl = Math.hypot(dx, dz);
+  if (dl < 1e-6) return false;
+  const fx = dx / dl, fz = dz / dl, slope = (look.y - eye.y) / dl, th = Math.tan(fov * Math.PI / 360);
+  for (const b of trees) {
+    if (b.kind !== 'tree') continue;
+    const cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, hw = Math.max(b.x1 - b.x0, b.z1 - b.z0) / 2;
+    const rx = cx - eye.x, rz = cz - eye.z, dep = rx * fx + rz * fz;
+    if (dep < 0.3 || dep > TRUNK_DEPTH) continue;
+    if (Math.abs(rx * fz - rz * fx) > Math.max(TRUNK_SIDE, dep * th * FRAME.aspect * 0.7) + hw) continue;
+    const top = ground(cx, cz) + b.h, lowEdge = eye.y + slope * dep - dep * th * 0.8;
+    if (top > lowEdge) return true;
+  }
+  return false;
+}
+
 export interface ShotCtx { boxes: readonly Box[]; /** The frame ribs of the domes standing: the eye keeps off them and the line of sight does not run along one. */ shells?: readonly Shell[]; ground: Ground; /** A shot already running is being re-checked: the wall rule (a choice made at the cut) is left out. */ live?: boolean; /** Everyone alive, by id. */ actors: ReadonlyMap<string, Actor>; /** By night, the ground cover left out of `boxes`: only a bush that fills the lens (over `NIGHT_BRUSH_COVER`) still spoils the shot. */ brush?: readonly Box[]; /** All the ground cover, for the shots that need a clear line along the whole ray (`Shot.clearBrush`). */ rayBrush?: readonly Box[] }
 
 /** The pose of a shot `t` seconds in. */
@@ -518,10 +543,16 @@ export class Director {
     const mustSee = [pt(gate, 0, wallH * 0.9), pt(gate * 0.9, R * 0.7, wallH * 0.9), pt(gate * 0.9, -R * 0.7, wallH * 0.9)];
     const side = variant % 2 ? -1 : 1;
     let best: Shot | null = null, bestN = Infinity;
+    // a passing shot with a tree trunk in the foreground is kept only as the last resort (`treed`)
+    let treed: Shot | null = null;
     const mk = (eye: V3, look: V3, fov: number): Shot => ({ kind, since: time, hold, fov, eye, look, drift: { x: -px * 0.03 * side, y: 0, z: -pz * 0.03 * side }, mustSee, ...(subjects?.length ? { subjects, need: 0.6, ...(this.night ? {} : { minPx: DAY_PX.wide }) } : {}) });
     const tryShot = (s: Shot): Shot | null => {
       const n = shotProblems(s, ctx).length;
-      if (n === 0 && !this._repeats(s)) return s;
+      if (n === 0 && !this._repeats(s)) {
+        if (!trunkInLine(s.eye, s.look, ctx.boxes, ground, s.fov)) return s;
+        treed ??= s;
+        return null;
+      }
       if (n < bestN) { best = s; bestN = n; }
       return null;
     };
@@ -534,7 +565,7 @@ export class Director {
       const r = tryShot(mk({ x: e.x, y: eyeY, z: e.z }, lookOut, closer ? 62 : 56));
       if (r) return r;
     }
-    if (closer) return bestN === 0 ? best : null;   // (no inside picture: the caller falls back to the usual one)
+    if (closer) return treed ?? (bestN === 0 ? best : null);   // (no inside picture: the caller falls back to the usual one)
     // inside, up behind the house
     const look0 = pt(gate + 4, 0, 0.2);
     for (const lift of [0.55, 0.8, 1.1, 0.35, 1.5]) for (const back of [0.55, 0.8, 0.35, 1.05, 0.15]) for (const sd of [0.35, 0, 0.7, -0.35]) {
@@ -542,7 +573,7 @@ export class Director {
       const r = tryShot(mk({ x: e.x, y: eyeY, z: e.z }, look0, 62 - (variant % 2) * 4));
       if (r) return r;
     }
-    return bestN === 0 ? best : null;
+    return treed ?? (bestN === 0 ? best : null);
   }
 
   /** Standing inside a building's walls (not on top of it, not on its porch). */
