@@ -602,7 +602,7 @@ The bottom bar also has building views (Walls, Cutaway, X-ray), Underground, and
 | Water | Deep blue: the creek's floodplain (floods take what stands here; spring mud slows building). Light blue: wet flats and gullies. Pale lilac: frost pockets where cold air pools. Green ring: a bench that would feed the camp by gravity. |
 | Fire | A ring around each building: green, cleared or fire-safe walls; amber, trees close in; red, trees hard against it. The ring grows with the chance (the same number the fire front rolls). Cut the trees nearest the red ones. |
 | Shade | Dark blue: shaded at noon on the winter solstice, when shadows are longest (hills, buildings, evergreens; bare oaks only dim). Clear: full sun. Site solar and beds in the clear; the list below says how much of each you have shaded. |
-| Hazards | Amber: ground a slide, rockfall, avalanche, ice jam or flash flood can reach (about 1 chance in 30 a year or worse where the tint is solid). Red: 1 in 14 or worse. A ring on each building shows its worst ground risk; the note below names it and the price of the fix. Moving the pad is free. |
+| Hazards | Green: ground a slide, rockfall, avalanche, ice jam or flash flood is unlikely to reach. Amber: ground they can reach (about 1 chance in 30 a year or worse, solid where it is worst). Red: 1 in 14 or worse. A ring on every building shows its worst ground risk (green: none); the note below names it and the price of the fix. Moving the pad is free. |
 | Sun | Amber: south-facing ground (up to +25% solar and warmer beds). Slate blue: north-facing ground (down to -25%, frost lingers). |
 <!-- /gen:overlays -->
 
