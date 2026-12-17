@@ -17,6 +17,9 @@ const only = opt('--only', '') ? opt('--only', '').split(',') : null;
 mkdirSync(outDir, { recursive: true });
 const STARTS = [
   { id: 'mw-winter-snow', region: 'mountain_west', season: 'winter', weather: 'snow', hour: 14 },
+  { id: 'ap-winter-willow', region: 'appalachia', season: 'winter', weather: 'snow', hour: 14, willow: true },
+  { id: 'um-winter-willow', region: 'upper_midwest', season: 'winter', weather: 'snow', hour: 14, willow: true },
+  { id: 'mw-winter-dusk', region: 'mountain_west', season: 'winter', weather: 'snow', hour: 17.3 },
   { id: 'um-spring-rain', region: 'upper_midwest', season: 'spring', weather: 'rain', hour: 16 },
   { id: 'ap-fall-fog', region: 'appalachia', season: 'fall', weather: 'fog', hour: 9 },
   { id: 'pnw-summer-storm', region: 'pnw', season: 'summer', weather: 'storm', hour: 17.5 },
@@ -52,6 +55,16 @@ try {
     // aerial
     await page.evaluate(([cx, cz]) => { const { cam, world } = window.__cb; window.__cb.qa.pose = null; cam.target.set(cx, world.groundAt(cx, cz), cz); cam.radius = 36; cam.pitch = 0.6; cam.yaw = 0.5; }, [cx, cz]);
     await shot('aerial', false);   // (weather stays clear here: it eases in over real time, so weather frames come from scripts/shots.mjs weather)
+    if (S.willow) {   // a shore willow in snow: aim two cameras (an aerial and an eye-level frame) at the first willow the water edge planted
+      const wp = await page.evaluate(() => { const w = window.__cb.world; let m = null; (w._ws ?? w.ws)?.scene?.traverse(o => { if (o.name === 'water_willows') m = o; }); if (!m) return null; const mm = new (m.matrixWorld.constructor)(); m.getMatrixAt(0, mm); const e = mm.elements; return [e[12], e[13], e[14]]; });
+      console.error(S.id, 'willow', JSON.stringify(wp));
+      if (wp) {
+        await page.evaluate(([x, y, z]) => { const { cam } = window.__cb; window.__cb.qa.pose = null; cam.target.set(x, y + 0.6, z); cam.radius = 7; cam.pitch = 0.4; cam.yaw = 0.8; }, wp);
+        await shot('willow-near', false);
+        await page.evaluate(([x, y, z]) => { const { cam } = window.__cb; cam.target.set(x, y + 0.6, z); cam.radius = 20; cam.pitch = 0.5; cam.yaw = 2.2; }, wp);
+        await shot('willow-wide', false);
+      }
+    }
     // eye level with a person (a figure planted by the QA hook), then a close-up of the same figure
     const fig = await page.evaluate(([cx, cz]) => { const w = window.__cb.world; const [fx, fz] = w.openSpotNear(cx + 2.5, cz + 2.5, 0.6); w.qaFigure(fx, fz); const [ex, ez] = w.openSpotNear(fx - 2.4, fz + 1.4, 0.6); window.__cb.qa.pose = null; window.__cb.cam.placeEye(ex, ez, fx, fz, 0.42); return [fx, fz]; }, [cx, cz]);
     await shot('eye-person', false);

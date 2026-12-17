@@ -200,10 +200,10 @@ if ( uWx.x + uWx.y + uGlaze + uHeatU > 0.002 ) {
     float wxCool = clamp( ( 1.0 - smoothstep( 0.35, 0.8, wxDr ) ) * 0.7 + ( 1.0 - smoothstep( 0.9, 0.995, wxN.y ) ) * 0.6, 0.0, 1.0 );
     vec3 wxSnow = mix( vec3( 0.64, 0.69, 0.76 ), vec3( 0.50, 0.58, 0.72 ), wxCool ) * ( 0.9 + 0.12 * wxSa ) * ( 0.7 + 0.5 * wxDr ) * seaSnowTint;   // (the drift field also mottles the lying snow, so an aerial at night is not one flat blue sheet)
     // form: slopes and north-facing ground fall into cool shade, the broad hollows between drifts run darker, wind rills score the open sheet (lying snow on the ground and on slabs alike)
-    { float wxSl = 1.0 - smoothstep( 0.9, 0.999, wxN.y ), wxLee = smoothstep( 0.0, 0.45, - wxN.z ) * wxSl;
+    { float wxSl = min( 1.0 - smoothstep( 0.9, 0.999, wxN.y ), 0.5 ), wxLee = smoothstep( 0.0, 0.45, - wxN.z ) * wxSl;
       float wxRl = smoothstep( 0.62, 0.9, wxNoise( vec2( wxP.x * 0.55 + wxP.z * 0.2, wxP.z * 2.2 - wxP.x * 0.7 ) + 11.0 ) );
       float wxSh = clamp( wxSl * 0.75 + wxLee * 0.5 + ( 1.0 - smoothstep( 0.25, 0.6, wxLo ) ) * 0.4, 0.0, 1.0 );
-      wxSnow *= mix( vec3( 1.0 ), vec3( 0.66, 0.76, 0.95 ), wxSh ) * ( 1.0 - 0.14 * wxRl ) * ( 1.0 - 0.3 * wxSl ); }
+      wxSnow *= mix( vec3( 1.0 ), vec3( 0.66, 0.76, 0.95 ), wxSh ) * ( 1.0 - 0.14 * wxRl ) * ( 1.0 - 0.2 * wxSl ); }
     // crust and wind-pack grain at a walker's scale (3 ft and 10 in cells), each octave faded out before it is under ~3 pixels, and out of reach of the air
     { float wxFg = length( fwidth( wxP.xz ) ), wxGk = 1.0 - smoothstep( 6.0, 26.0, length( vViewPosition ) );
       float wxG1 = wxNoise( wxP.xz * 6.0 + 3.7 ) * ( 1.0 - smoothstep( 0.045, 0.14, wxFg ) ), wxG2 = wxNoise( wxP.xz * 22.0 + 1.1 ) * ( 1.0 - smoothstep( 0.014, 0.045, wxFg ) );
