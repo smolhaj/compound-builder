@@ -86,7 +86,7 @@ try {
     cand.sort((p, q) => p.s - q.s);
     const cw = cand[0], ct = cand.find(c => Math.abs(Math.atan2(Math.sin(c.a - cw.a), Math.cos(c.a - cw.a))) > 1.4);
     const east = put('dome_geodesic_8', cw.x, cw.z, 2), west = ct ? put('dome_geodesic_6', dome.x + Math.sin(ct.a) * (R + 1.5 + 6.5), dome.z + Math.cos(ct.a) * (R + 1.5 + 6.5), 2) : null;
-    G.setState(s => { const g = structuredClone(s.game); for (const st of g.structures) { st.stage = 99; st.done = 0; st.finishedAt = 0; st.supplied = true; } g.utilities.lit = ['x']; return { game: g }; });
+    G.setState(s => { const g = structuredClone(s.game); for (const st of g.structures) { st.stage = 99; st.done = 0; st.finishedAt = 0; st.supplied = true; st.permit = 'ok'; } g.utilities.lit = ['x']; return { game: g }; });
     const live = await import('/src/sim/dome/live.ts');
     G.setState(s => { const g = structuredClone(s.game); for (const d of [dome, east, west]) { if (!d) continue; const ref = live.domeOf(g, d.id); if (!ref) continue; const o = live.ownState(g, ref); o.filtering = 'advanced'; o.loop = 'recycle'; o.dust = 0; o.co2ppm = 480; g.utilities.fittings.push({ building: d.id, kind: 'wire', done: 1, hours: 1, supplied: true, finishedAt: 0 }); } return { game: g }; });
     cb.store.getState().setHudHidden?.(true);
@@ -210,7 +210,7 @@ try {
       const kind = 'dome_arcology_30', sp = cb.tool.findSpot(kind, c.x, c.z, 0, 24); if (!sp) return { err: 'no arc spot' };
       G.getState().plan(kind, sp[0], sp[1], 0); const id = G.getState().game.structures.at(-1).id, R = 7.5;
       for (const [k, fx, fz] of [['log_house', -0.2, 0.1], ['guest_house', -0.4, 0.35], ['workshop', 0.25, 0.3], ['barn', 0.4, -0.3], ['garden', -0.1, -0.3], ['garden', 0.1, -0.15], ['greenhouse', -0.5, -0.1], ['orchard', 0.0, -0.6], ['cistern', 0.1, 0.45]]) { const p = cb.tool.findSpot(k, sp[0] + fx * R, sp[1] + fz * R, 0, 3); if (p) G.getState().plan(k, p[0], p[1], 0); }
-      G.setState(s => { const g = structuredClone(s.game); for (const st of g.structures) { st.stage = 99; st.done = 0; st.finishedAt = 0; st.supplied = true; } g.utilities.lit = ['x']; return { game: g }; });
+      G.setState(s => { const g = structuredClone(s.game); for (const st of g.structures) { st.stage = 99; st.done = 0; st.finishedAt = 0; st.supplied = true; st.permit = 'ok'; } g.utilities.lit = ['x']; return { game: g }; });
       cb.store.getState().setHudHidden?.(true);
       return { id, x: sp[0], z: sp[1], R };
     });

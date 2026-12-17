@@ -1152,7 +1152,7 @@ export function setWindowGlow(k: number, time = 0, warmth = 1, fire = 0, far = 1
   const g = _cache.get('glow');
   if (g) { g.emissiveIntensity = 1.1 * kk * far; g.opacity = Math.min(0.9, kk * 1.2); g.visible = kk > 0.02; }
   const l = _cache.get('lamp');
-  if (l) l.emissiveIntensity = 0.4 + 2.6 * kk * far;
+  if (l) l.emissiveIntensity = 0.18 + 2.82 * kk * far;      // (a dim lens by day: a cream head under glass was the brightest thing in an eye-level frame)
   // the lifted self-light of the painted panel steel (so shaded gates read by day) fades with the daylight: a dim blue-gray at night, never glowing
   for (const id of ['panel_steel', 'panel_dark', 'panel_light'] as const) { const ps = _cache.get(id) as THREE.MeshStandardMaterial | undefined; if (ps) ps.emissiveIntensity = 0.1 + 0.9 * (1 - Math.max(0, Math.min(1, k))); }
   // tilled soil and crops keep a little moon value (a dark brown plot would otherwise print as a black hole beside the grass)
