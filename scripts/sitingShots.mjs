@@ -52,7 +52,7 @@ try {
     const [hx, hz] = res.home;
     const frames = async k => { const f0 = await page.evaluate(() => window.__cb.qa.frames); await page.waitForFunction(x => window.__cb.qa.frames >= x, f0 + k, { polling: 200 }); };
     const shot = async name => { await page.evaluate(() => { window.__cb.qa.weather = true; }); await frames(10); await page.evaluate(() => window.__cb.qa.renderFull('medium')); const f = `${outDir}/${sc.name}-${mode}-${name}.jpg`; await page.screenshot({ path: f, type: 'jpeg', quality: 72 }); lap(f); };
-    await page.evaluate(() => { window.__cb.store.getState().setHudHidden?.(true); });
+    await page.evaluate(() => { window.__cb.store.getState().setHudHidden?.(true); window.__cb.qa.hideHud?.(true); });
     // aerial: orbit round the home, looking north-west so the ground behind is in view
     await page.evaluate(([x, z]) => { const cb = window.__cb; cb.qa.pose = null; cb.cam.target.set(x + 2, cb.world.groundAt(x, z), z); cb.cam.radius = 46; cb.cam.pitch = 0.6; cb.cam.yaw = 0.5; }, [hx, hz]);
     await shot('aerial');
