@@ -247,8 +247,12 @@ export function patchSnowSlab(m: THREE.MeshStandardMaterial): void {
   m.onBeforeCompile = sh => {
     sh.uniforms.uIce = BLDG.uIce;
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 aLift;\nuniform vec4 uIce;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed -= aLift.xyz * aLift.w * ( 1.0 - mix( 0.3, 1.0, uIce.x ) );');
+      .replace('#include <common>', '#include <common>\nattribute vec4 aLift;\nuniform vec4 uIce;\nvarying float vSlabTop;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSlabTop = aLift.w;\ntransformed -= aLift.xyz * aLift.w * ( 1.0 - mix( 0.3, 1.0, uIce.x ) );');
+    // the slab's cut edge (its side faces) is wet, packed and blue-gray: the roof reads as a slab of snow with a rim, not one white sheet; the top is a touch cooler than paper white
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vSlabTop;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix( vec3( 0.50, 0.56, 0.64 ), vec3( 0.98, 0.99, 1.0 ), smoothstep( 0.3, 0.7, vSlabTop ) );');
   };
   m.customProgramCacheKey = () => 'snowslab';
 }
