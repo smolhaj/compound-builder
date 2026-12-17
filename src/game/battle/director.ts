@@ -260,24 +260,25 @@ export function lensProblem(eye: V3, look: V3, fov: number, trees: readonly Box[
 
 /** A tree this near the lens line (units, sideways) and within `TRUNK_DEPTH` ahead of the eye is a trunk in the foreground. */
 const TRUNK_SIDE = 2;
-const TRUNK_DEPTH = 9;
+const TRUNK_DEPTH = 12;
 
 /**
- * True when a tree trunk or crown stands within a few units of the lens line, ahead of the eye and tall enough to reach the line of sight
- * (the night "At the gate" shot with a big fir over a third of the frame). Pure; the establishing search prefers eyes where this is false.
+ * True when a tree stands ahead of the eye in the picture's foreground: within `TRUNK_DEPTH` units, inside the middle of the lens cone (or within
+ * a few units of the lens line), and tall enough to reach the lower part of the frame (an eye looking down over a row of firs sees their crowns
+ * fill the bottom third: the night "At the gate" shot). Pure; the establishing search prefers eyes where this is false.
  */
-export function trunkInLine(eye: V3, look: V3, trees: readonly Box[], ground: Ground): boolean {
+export function trunkInLine(eye: V3, look: V3, trees: readonly Box[], ground: Ground, fov = 56): boolean {
   const dx = look.x - eye.x, dz = look.z - eye.z, dl = Math.hypot(dx, dz);
   if (dl < 1e-6) return false;
-  const fx = dx / dl, fz = dz / dl, slope = (look.y - eye.y) / dl;
+  const fx = dx / dl, fz = dz / dl, slope = (look.y - eye.y) / dl, th = Math.tan(fov * Math.PI / 360);
   for (const b of trees) {
     if (b.kind !== 'tree') continue;
     const cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, hw = Math.max(b.x1 - b.x0, b.z1 - b.z0) / 2;
     const rx = cx - eye.x, rz = cz - eye.z, dep = rx * fx + rz * fz;
     if (dep < 0.3 || dep > TRUNK_DEPTH) continue;
-    if (Math.abs(rx * fz - rz * fx) > TRUNK_SIDE + hw) continue;
-    const top = ground(cx, cz) + b.h, lineY = eye.y + slope * dep;
-    if (top > lineY - 0.25) return true;
+    if (Math.abs(rx * fz - rz * fx) > Math.max(TRUNK_SIDE, dep * th * FRAME.aspect * 0.7) + hw) continue;
+    const top = ground(cx, cz) + b.h, lowEdge = eye.y + slope * dep - dep * th * 0.8;
+    if (top > lowEdge) return true;
   }
   return false;
 }
@@ -548,7 +549,7 @@ export class Director {
     const tryShot = (s: Shot): Shot | null => {
       const n = shotProblems(s, ctx).length;
       if (n === 0 && !this._repeats(s)) {
-        if (!trunkInLine(s.eye, s.look, ctx.boxes, ground)) return s;
+        if (!trunkInLine(s.eye, s.look, ctx.boxes, ground, s.fov)) return s;
         treed ??= s;
         return null;
       }

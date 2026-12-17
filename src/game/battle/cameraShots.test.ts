@@ -659,4 +659,10 @@ describe('the establishing shot keeps a fir trunk out of the foreground (night "
     expect(trunkInLine({ x: 0, y: 3.5, z: 0 }, { x: 0, y: 3.4, z: 12 }, [fir], ground)).toBe(false);
     expect(trunkInLine({ x: 0, y: 0.9, z: 0 }, look, [{ ...fir, kind: 'brush' }], ground)).toBe(false);
   });
+  it('flags a row of firs below the lens line that fills the bottom of an aerial frame, and not firs far behind the eye or out to the side', () => {
+    const row: Box[] = [-3, -1, 1, 3].map(x => ({ x0: x - 0.3, x1: x + 0.3, z0: 4, z1: 4.6, h: 0.9, kind: 'tree' as const }));
+    expect(trunkInLine({ x: 0, y: 1.2, z: 0 }, { x: 0, y: 0.2, z: 12 }, row, ground)).toBe(true);
+    expect(trunkInLine({ x: 0, y: 1.2, z: 0 }, { x: 0, y: 0.2, z: 12 }, row.map(b => ({ ...b, z0: 30, z1: 30.6 })), ground)).toBe(false);
+    expect(trunkInLine({ x: 0, y: 1.2, z: 0 }, { x: 0, y: 0.2, z: 12 }, row.map(b => ({ ...b, x0: b.x0 + 30, x1: b.x1 + 30 })), ground)).toBe(false);
+  });
 });
