@@ -46,7 +46,8 @@ try {
     // the weather layer and the valley fog ease in over real seconds: step them (as scripts/lookPresets.mjs does)
     await page.evaluate(S => { const { weather, valley } = window.__cb; if (!weather?.sim) return; for (let i = 0; i < 16; i++) weather.sim.update(5, S.season === 'summer' ? 'summer' : S.season === 'winter' ? 'winter' : 'fall', S.hour, S.weather); valley?.snap?.(); }, S);
     const draw = async () => { for (let i = 0; i < Number(process.env.WXFRAMES ?? 12); i++) await page.evaluate(() => window.__cb.qa.renderNow()); for (let i = 0; i < 2; i++) await page.evaluate(() => window.__cb.qa.renderFull('medium')); await page.waitForTimeout(300); };
-    const shot = async (n, hud) => { await draw(); const f = `${outDir}/${S.id}-${n}-${W}x${H}.png`; if (hud) await page.screenshot({ path: f }); else { const png = await page.evaluate(() => document.querySelector('canvas').toDataURL('image/png')); (await import('node:fs')).writeFileSync(f, Buffer.from(png.split(',')[1], 'base64')); } console.error('shot', S.id, n); };
+    const SHOTS = process.env.SHOTS ? process.env.SHOTS.split(',') : null;   // SHOTS=hud shoots only the frames whose name starts with one of these
+    const shot = async (n, hud) => { if (SHOTS && !SHOTS.some(k => n.startsWith(k))) return; await draw(); const f = `${outDir}/${S.id}-${n}-${W}x${H}.png`; if (hud) await page.screenshot({ path: f }); else { const png = await page.evaluate(() => document.querySelector('canvas').toDataURL('image/png')); (await import('node:fs')).writeFileSync(f, Buffer.from(png.split(',')[1], 'base64')); } console.error('shot', S.id, n); };
     const [cx, cz] = info.camp;
     // aerial
     await page.evaluate(([cx, cz]) => { const { cam, world } = window.__cb; window.__cb.qa.pose = null; cam.target.set(cx, world.groundAt(cx, cz), cz); cam.radius = 36; cam.pitch = 0.6; cam.yaw = 0.5; }, [cx, cz]);
