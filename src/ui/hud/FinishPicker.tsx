@@ -24,7 +24,7 @@ function Swatch({ mat, label, on, onPick, testid }: { mat: string; label: string
   const url = swatchOf(mat as Parameters<typeof swatchOf>[0]);
   return <button type="button" data-testid={testid} aria-pressed={on} title={label} onMouseDown={e => e.preventDefault()} onClick={onPick}
     style={{ cursor: 'pointer', padding: 0, width: SW_W, height: SW_H, borderRadius: 6, border: `2px solid ${on ? '#d8c9a0' : 'rgba(255,255,255,0.18)'}`, background: url ? `center / cover url(${url})` : '#3a3d34', color: '#eee', fontSize: 12, lineHeight: 1.1, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', overflow: 'hidden' }}>
-    <span style={{ background: 'rgba(10,10,8,0.72)', width: '100%', padding: '1px 0', fontSize: 12, whiteSpace: 'nowrap' }}>{label.split(' ')[0]}</span>
+    <span style={{ background: 'rgba(10,10,8,0.72)', width: '100%', padding: '1px 0', fontSize: 12, whiteSpace: 'nowrap' }}>{label.split(/[ -]/)[0]}</span>
   </button>;
 }
 
