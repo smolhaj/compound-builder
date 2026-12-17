@@ -343,7 +343,7 @@ describe('the wall-foot bands (toe bands for the contact-shadow layer)', () => {
 
 describe('the landing of a cut stair', () => {
   it('reaches from the foot of the flight to the building edge when the stair lines up with it, and stops short of the footprint', () => {
-    const cut = (x: number, z: number): number => 10 + 0.3 * z;       // the hill rises toward +z: cut walls on that side
+    const cut = (_x: number, z: number): number => 10 + 0.3 * z;       // the hill rises toward +z: cut walls on that side
     const p = planPad(fp, cut);
     const s = p.stairs.find(q => q.cut);
     expect(s).toBeTruthy();
