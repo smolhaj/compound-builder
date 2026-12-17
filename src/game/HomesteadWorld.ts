@@ -380,6 +380,8 @@ export class HomesteadWorld {
   private _campY0 = 0;
   /** The camp's level pad: always the last of the parcel's pads, so a neighbor's grading (a building's pad, a dome's) never takes the ground out from under the tent. */
   private _campPad: Pad | null = null;
+  /** The camp pad as drawn now: `_campPad` at the natural level, or lowered to a graded dome's floor when the camp stands inside it. */
+  private _campPadCur: Pad | null = null;
   /** The chore yard round the camp (sim/daily.ts). */
   private readonly _yard: Yard;
   readonly family: FamilyRenderer;
@@ -509,7 +511,7 @@ export class HomesteadWorld {
     // the camp stands on a small level pad (a graded yard with its skirt, like a building's), so on a slope neither the tent's downhill wall nor the woodpile's end hovers and the uphill side does not sink into the hill (geometry audit: they hovered up to 0.22 u, about 4 ft)
     {
       const campPad = campPadFor(this.camp, c => this.parcel.padHeight(c.x0, c.z0, c.x1, c.z1), roadLevelNear(this.plan.pts, this.camp, 2.2));
-      this._campPad = campPad;
+      this._campPad = this._campPadCur = campPad;
       this.parcel.setPads([...this.parcel.pads, campPad]);
       this._campGroup.position.set(this.camp.x, campPad.y, this.camp.z);
     }
@@ -2346,7 +2348,7 @@ export class HomesteadWorld {
     });
     let y = padLevel;
     // a dome's pad goes under the pads already graded, so the buildings that stand in it keep their own level
-    if (pad) { const rest = this.parcel.pads.filter(q => q !== this._campPad), cp = this._campPad ? [this._campPad] : []; this.parcel.setPads(gradedDome ? [pad, ...rest, ...cp] : [...rest, pad, ...cp]); }
+    if (pad) { const rest = this.parcel.pads.filter(q => q !== this._campPadCur), cp = this._campPadCur ? [this._campPadCur] : []; this.parcel.setPads(gradedDome ? [pad, ...rest, ...cp] : [...rest, pad, ...cp]); }
     if (def.level === 'cover') { const d = domeFrom(p as unknown as Structure); if (d) { this._domeLite.set(p.id, { x: d.x, z: d.z, r: d.r, airlocks: d.airlocks }); this._snapCamp(); } }
     if (pad && gradedDome) { this._domeLevels.set(p.id, { x0: pad.x0, z0: pad.z0, x1: pad.x1, z1: pad.z1, y: pad.y }); this._snapCamp(); }
     const opts: BuildOpts = { region: this.regionId };
@@ -2473,7 +2475,17 @@ export class HomesteadWorld {
 
   /** The camp and its chore yard stand on their own level pad (the last pad, over a dome's); a camp that would clip a dome is not drawn. */
   private _snapCamp(): void {
-    const y = this._campY0;   // (the camp's own level pad is the top of the ground there, over a dome's pad)
+    // inside a graded dome's level pad the camp sits at the dome's floor: its own natural-ground pad would stand about 0.5 u proud of the floor as a mound under the homes
+    let y = this._campY0;
+    const cp = this._campPad;
+    if (cp) {
+      for (const d of this._domeLevels.values()) if (cp.x0 >= d.x0 && cp.x1 <= d.x1 && cp.z0 >= d.z0 && cp.z1 <= d.z1) { y = d.y; break; }
+      if (this._campPadCur && this._campPadCur.y !== y) {
+        const np = { ...cp, y };
+        this.parcel.setPads([...this.parcel.pads.filter(q => q !== this._campPadCur), np]);
+        this._campPadCur = np;
+      }
+    }   // (the camp's own level pad is the top of the ground there, over a dome's pad)
     let hide = false;
     for (const d of this._domeLite.values()) if (campClashesDome(this.camp, d)) { hide = true; break; }
     this._campGroup.position.y = y; this._yard.group.position.y = y;
