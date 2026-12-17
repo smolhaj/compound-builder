@@ -31,6 +31,7 @@ import { onFarmstead, type Farmstead } from '../engine/world/houses/farmstead';
 import { planNeighbors } from './region/neighbors';
 import type { PlaceHost } from './felt/markPlacement';
 import { buildCamp, campPadFor, roadLevelNear } from './props/campGeometry';
+import { buildSpringBox, disposeSpringBox, SPRING_BOX_R } from './props/springBox';
 import { Atmosphere, type AtmosBuilding, type AtmosFrame } from './atmosphere/Atmosphere';
 import { PathLayer } from './paths/PathLayer';
 import { LivedLayer } from './lived/LivedLayer';
@@ -823,6 +824,45 @@ export class HomesteadWorld {
     P.routes.slice(0, Math.max(0, P.routes.length - P.walkers)).forEach((r, i) => out.push({ wear: this._patrolWear.wear!, pose: { ...patrolPose(patrolAt(r, t, i * 41, P.armed)), look: 0.25 * Math.sin(t * 0.3 + i) } }));
     return out;
   }
+  private _springBox: THREE.Group | null = null;
+  private _springAt: [number, number] | null = null;
+  /**
+   * The spring box (shop good `stock.spring_box`): a small stone box with a lid, drawn once the good is owned. The spring has no
+   * map point of its own, so the box stands on the first open ground on a ring 9 to 14 u from the camp, preferring wet, low ground
+   * (the creek side); it hides if a building later covers the spot.
+   */
+  private _syncSpringBox(game: GameState): void {
+    const has = (game.stock.spring_box ?? 0) >= 1;
+    if (!has) { if (this._springBox) this._springBox.visible = false; return; }
+    if (!this._springAt) {
+      let best: { x: number; z: number; score: number } | null = null;
+      const seedA = game.seed % 628 / 100;
+      for (let r = 9; r <= 14; r += 1.5) for (let k = 0; k < 16; k++) {
+        const a = seedA + k * Math.PI / 8, px = this.camp.x + Math.cos(a) * r, pz = this.camp.z + Math.sin(a) * r;
+        const [ox, oz] = this.openSpotNear(px, pz, 0.8);
+        if (Math.hypot(ox - px, oz - pz) > 0.5) continue;
+        if (this.onBuilding(ox, oz, SPRING_BOX_R) || this.onCamp(ox, oz, SPRING_BOX_R + 0.3) || this.onAccess(ox, oz, SPRING_BOX_R + 0.3) || this.onPerimeterLine(ox, oz, SPRING_BOX_R)) continue;
+        const e = 0.25, slope = Math.hypot(this.groundAt(ox + e, oz) - this.groundAt(ox - e, oz), this.groundAt(ox, oz + e) - this.groundAt(ox, oz - e)) / (2 * e);
+        const score = slope * 40 + this.groundAt(ox, oz) * 0.5 + Math.abs(r - 11) * 0.1 + Math.abs(oz - this.parcel.creek.zAt(ox)) * 0.05;
+        if (!best || score < best.score) best = { x: ox, z: oz, score };
+      }
+      this._springAt = best ? [best.x, best.z] : [this.camp.x + 9, this.camp.z];
+    }
+    const [x, z] = this._springAt;
+    if (!this._springBox) {
+      this._springBox = buildSpringBox();
+      // the apron faces downhill (+z local): turn it down the fall line of the ground
+      const e = 0.4, gx = this.groundAt(x + e, z) - this.groundAt(x - e, z), gz = this.groundAt(x, z + e) - this.groundAt(x, z - e);
+      this._springBox.rotation.y = Math.hypot(gx, gz) > 0.01 ? Math.atan2(-gx, -gz) : 0;
+      this._root.add(this._springBox);
+    }
+    // seat it on the lowest ground under its footprint so no edge hovers
+    let y = Infinity;
+    for (const [dx, dz] of [[0, 0], [0.1, 0], [-0.1, 0], [0, 0.1], [0, -0.1]]) y = Math.min(y, this.groundAt(x + dx, z + dz));
+    this._springBox.position.set(x, y, z);
+    this._springBox.visible = !this.onBuilding(x, z, SPRING_BOX_R * 0.6);
+  }
+
   private _syncPatrol(game: GameState): void {
     const P = this._patrol, rings = game.perimeter;
     const key = `${rings.filter(r => r.finishedAt !== null).map(r => r.id + r.kind + r.pts.length).join(',')}|${game.structures.filter(s => /garage/.test(s.kind)).length}`;
@@ -3602,6 +3642,7 @@ export class HomesteadWorld {
   /** People: walk the family to their tasks; tend the campfire. */
   updatePeople(dt: number, game: GameState, hour: number, speedK: number): void {
     this._syncPatrol(game);
+    this._syncSpringBox(game);
     const site = (id: string): Site | null => {
       const b = this._built.get(id);
       if (!b) return null;
@@ -4101,6 +4142,7 @@ export class HomesteadWorld {
   }
 
   dispose(): void {
+    if (this._springBox) disposeSpringBox(this._springBox);
     this.terrain.dispose();
     this.ridges.dispose();
     for (const { group, smoke } of this._built.values()) {

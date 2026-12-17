@@ -9,7 +9,7 @@ import { DomeScars } from './props/DomeScars';
 import { DomePortals } from './props/DomePortals';
 import { shellPointAt } from '../sim/dome/siege';
 import { fireMarks, fireOverlayNote } from '../sim/fireRisk';
-import { allRisks, hazardGrid, hazardOverlayNote, worstBand } from '../sim/terrainHazards';
+import { hazardGrid, hazardOverlayNote, structureRisks, worstBand } from '../sim/terrainHazards';
 import { litTowerIds } from '../sim/towers';
 import { encodePhoto, setPhotoCapturer } from './photoCapture';
 import { shadeGrid, REGION_LAT } from '../sim/shade';
@@ -373,7 +373,7 @@ export function GameCanvas() {
       const lanes = lanesOf(g);
       const fire = m === 'fire' ? fireMarks(g, world.fuelNear(g.structures)) : [];
       useWorldStore.getState().setFireNote(m === 'fire' ? fireOverlayNote(fire, g.structures.filter(isFinished).length) : null);
-      const hz = m === 'hazard' ? { grid: hazardGrid(g.site), rings: allRisks(g).map(({ st, risks }) => ({ x: st.x, z: st.z, band: worstBand(risks)! })) } : null;
+      const hz = m === 'hazard' ? { grid: hazardGrid(g.site), rings: g.structures.filter(st => !st.unplaced).map(st => ({ x: st.x, z: st.z, band: worstBand(structureRisks(g, st)) })) } : null;
       useWorldStore.getState().setFireNote(m === 'hazard' ? hazardOverlayNote(g) : m === 'fire' ? fireOverlayNote(fire, g.structures.filter(isFinished).length) : null);
       terrainOv.set(m, t, lanes, siteCandidates(t, { lot: g.site.home, camp: campOf(g) }, lanes), fire, sg, hz);
     };
