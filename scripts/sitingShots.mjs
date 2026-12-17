@@ -52,7 +52,7 @@ try {
     const [hx, hz] = res.home;
     const frames = async k => { const f0 = await page.evaluate(() => window.__cb.qa.frames); await page.waitForFunction(x => window.__cb.qa.frames >= x, f0 + k, { polling: 200 }); };
     const shot = async name => { await page.evaluate(() => { window.__cb.qa.weather = true; }); await frames(10); await page.evaluate(() => window.__cb.qa.renderFull('medium')); const f = `${outDir}/${sc.name}-${mode}-${name}.jpg`; await page.screenshot({ path: f, type: 'jpeg', quality: 72 }); lap(f); };
-    await page.evaluate(() => { window.__cb.store.getState().setHudHidden?.(true); });
+    await page.evaluate(() => { window.__cb.store.getState().setHudHidden?.(true); window.__cb.qa.hideHud?.(true); });
     // aerial: orbit round the home, looking north-west so the ground behind is in view
     await page.evaluate(([x, z]) => { const cb = window.__cb; cb.qa.pose = null; cb.cam.target.set(x + 2, cb.world.groundAt(x, z), z); cb.cam.radius = 46; cb.cam.pitch = 0.6; cb.cam.yaw = 0.5; }, [hx, hz]);
     await shot('aerial');
@@ -76,6 +76,11 @@ try {
     // wide landform frame (mesa, saddle and ridge crop out of the close aerial): the whole lot from well back
     await page.evaluate(() => { const cb = window.__cb, h = cb.world.home, cx = (h.x0 + h.x1) / 2, cz = (h.z0 + h.z1) / 2; cb.qa.pose = null; cb.cam.target.set(cx, cb.world.groundAt(cx, cz), cz); cb.cam.radius = Math.max(h.x1 - h.x0, h.z1 - h.z0) * 1.5 + 40; cb.cam.pitch = 0.5; cb.cam.yaw = 0.6; });
     await shot('wide');
+    // --looks '[{"name":"west","x":-20,"z":18,"r":40,"pitch":0.45,"yaw":1.2}]': extra aerial frames at chosen targets (x, z in world units; yaw as the orbit camera uses it)
+    for (const lk of JSON.parse(opt('--looks', '[]'))) {
+      await page.evaluate(l => { const cb = window.__cb; cb.qa.pose = null; cb.cam.target.set(l.x, cb.world.groundAt(l.x, l.z), l.z); cb.cam.radius = l.r; cb.cam.pitch = l.pitch; cb.cam.yaw = l.yaw; }, lk);
+      await shot(lk.name);
+    }
     await eyeAt(hx, hz, 'eye');
     if (sc.lookCrossing && res.cross) {
       lap(`crossing ${res.cross}`);
