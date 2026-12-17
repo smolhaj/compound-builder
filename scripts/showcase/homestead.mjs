@@ -100,6 +100,11 @@ try {
     const shot = async (name, o) => { if (only.length && !only.some(k => name.startsWith(k))) return; await setView(o); for (let i = 0; i < 8; i++) { await page.evaluate(() => window.__cb.qa.renderNow()); await page.waitForTimeout(120); } await settle(); await settle(); await page.screenshot({ path: `${outDir}/${name}-${tag}.png` }); console.error('shot', name, 'yaw offset', await page.evaluate(() => (window.__yawUsed ?? 0).toFixed(2))); };
     // a person for scale beside the cabin door
     const person = await page.evaluate(([cx, cz, dy]) => { const w = window.__cb.world; const [x, z] = w.openSpotNear(cx + 2.2 * Math.sin(dy), cz + 2.2 * Math.cos(dy), 0.5); w.qaFigure(x, z); return [x, z]; }, [cx, cz, built.downhillYaw]);
+    // the stairs set through the cabin pad's retaining wall (world.walls), for close frames; the spring box (game/props/springBox) for another
+    const extra = await page.evaluate(() => { const w = window.__cb.world; const st = w.walls.stairs().map(s => ({ x: s.x, z: s.z, dx: s.dx, dz: s.dz, steps: s.steps, topY: s.topY, footY: s.footY })); return { stairs: st, spring: w._springAt ?? null, walls: [...w._built.values()].map(b => ({ id: b.placed.id, kind: b.placed.kind, x: b.placed.x, z: b.placed.z, y: +b.group.position.y.toFixed(2), rect: b.wall ? b.wall.rect : null, stairs: b.wall ? b.wall.stairs.length : 0, maxH: b.wall ? +b.wall.maxH.toFixed(2) : 0 })) }; });
+    console.error('stairs', JSON.stringify(extra.walls));
+    log.push({ tag, extra });
+    const stair = [...extra.stairs].sort((a, b) => Math.hypot(a.x - cx, a.z - cz) - Math.hypot(b.x - cx, b.z - cz))[0];   // the stair nearest the cabin
     await shot('01-day-aerial', { hour: 11, r: 34, pitch: 0.7, yaw: 0.4, hud: false });
     await shot('02-day-three-quarter', { hour: 11, r: 22, pitch: 0.3, yaw: 0.8 });
     await shot('03-day-eye-front', { hour: 11, r: 12, pitch: 0.08, yaw: 0.25, ty: 0.3 });
@@ -120,6 +125,23 @@ try {
     await shot('19-night-aerial-lit', { hour: 21.5, lamp: 'electric', r: 30, pitch: 0.6, yaw: 0.5 });
     await shot('20-night-aerial-lit-low', { hour: 21.5, lamp: 'electric', r: 14, pitch: 0.55, yaw: 0.4 });
     await shot('21-night-eye-lit', { hour: 22, lamp: 'electric', r: 12, pitch: 0.12, yaw: 0.35, ty: 0.25 });
+    if (stair) {
+      // the stair and its retaining wall close up: from the side, from the downhill foot and from above (a person stands at its foot)
+      const dxs = stair.x - cx, dzs = stair.z - cz;
+      await page.evaluate(([x, z]) => window.__cb.world.qaFigure(x, z), [stair.x + stair.dx * 2.4 - stair.dz * 0.9, stair.z + stair.dz * 2.4 + stair.dx * 0.9]);
+      const yb = built.downhillYaw;   // (the shot yaw is added to it: these are world bearings, 0 = the camera on the +z side of the target)
+      await shot('22-day-stair-side', { hour: 11, x: dxs, z: dzs - 0.3, r: 3.2, pitch: 0.12, yaw: -Math.PI / 2 - yb, ty: 0.15 });
+      await shot('23-day-stair-front', { hour: 11, x: dxs, z: dzs - 0.3, r: 3.4, pitch: 0.15, yaw: 0.0 - yb, ty: 0.15 });
+      await shot('24-day-stair-above', { hour: 11, x: dxs, z: dzs - 0.3, r: 4.2, pitch: 1.15, yaw: -Math.PI / 2 - yb, ty: 0.1 });
+      await shot('28-day-stair-east', { hour: 11, x: dxs, z: dzs - 0.3, r: 3.2, pitch: 0.12, yaw: Math.PI / 2 - yb, ty: 0.15 });
+    }
+    // the woodpile at the cabin's west wall, close
+    await shot('27-day-woodpile', { hour: 11, x: -2.1, z: -0.25, r: 2.4, pitch: 0.3, yaw: 1.3, ty: 0.12 });
+    if (extra.spring) {
+      const sx = extra.spring[0] - cx, sz = extra.spring[1] - cz;
+      await shot('25-day-spring-box', { hour: 11, x: sx, z: sz, r: 1.6, pitch: 0.35, yaw: 0.6, ty: 0.05 });
+      await shot('26-day-spring-box-wide', { hour: 11, x: sx, z: sz, r: 9, pitch: 0.25, yaw: 0.6, ty: 0.1 });
+    }
     await shot('18-night-person-scale', { hour: 22, x: person[0] - cx, z: person[1] - cz, r: 3.4, pitch: 0.1, yaw: 0.3, ty: 0.15 });
     await page.close();
   }
