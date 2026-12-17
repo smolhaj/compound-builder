@@ -161,7 +161,9 @@ async function frames(page) {
     // eye level at the tower's foot from the road side, night: the lens glow and the lit gate
     await set({ hour: 22 }); const ef = await eyeAt([fl.x, fl.z], Math.atan2(oz, ox), [6, 8, 10, 12], 1.3, 2.2); console.error('flood eye', JSON.stringify(ef)); if (ef) await shot('08c-floodlight-tower-eye-night');
     // the faint ground pool under the lenses: low and close on the yard side (the pool is a decal, no real light), then 2 AM
-    for (const [br, nm] of [[0.3, 'a'], [2.4, 'b'], [4.5, 'c']]) { const ep = await eyeAt([fl.x, fl.z], br, [3.4, 4.2, 5.2], 0.3, 0.04); console.error('pool eye', nm, JSON.stringify(ep)); if (ep) { await person(fl.x + (ep[0] - fl.x) * 0.45 - (ep[1] - fl.z) * 0.12, fl.z + (ep[1] - fl.z) * 0.45 + (ep[0] - fl.x) * 0.12, fl.x, fl.z); await shot(`08d${nm}-floodlight-pool-eye-night`); } }
+    for (const [br, nm] of [[0.4, 'a'], [1.9, 'b'], [3.5, 'c'], [5.1, 'd']]) { await page.evaluate(([fx, fz, br]) => { const cb = window.__cb, w = cb.world, gr = (x, z) => w.groundAt(x, z), x = fx + Math.cos(br) * 3.4, z = fz + Math.sin(br) * 3.4; cb.qa.pose = { x, y: gr(x, z) + 0.3, z, lx: fx, ly: gr(fx, fz) + 0.06, lz: fz, fov: 62 }; }, [fl.x, fl.z, br]);
+      await person(fl.x + Math.cos(br + 0.5) * 2.3, fl.z + Math.sin(br + 0.5) * 2.3, fl.x, fl.z); await shot(`08d${nm}-floodlight-pool-eye-night`); }
+    await page.evaluate(() => { window.__cb.qa.pose = null; });
     await orbit(10, 0.5, 2.4, fl.x, fl.z, 0.1); await shot('08e-floodlight-pool-aerial-night'); await set({ hour: 11 }); }
   await orbit(40, 0.6, 0.9, cx, cz);
   await set({ bp: true }); await page.waitForTimeout(1000); await shot('09-blueprint-aerial');
