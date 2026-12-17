@@ -30,7 +30,7 @@ export function buildTruck(cabColor = 0xada797): THREE.Group {
   chrome.push(box(W - 0.02, 0.05, 0.012, 0, 0.12, 0.632));                    // grille / bumper
   bed.push(box(W + 0.02, 0.03, 0.74, 0, 0.17, -0.2));                         // flatbed deck
   bed.push(box(W + 0.02, 0.18, 0.025, 0, 0.2, 0.16));                         // headboard
-  // detail: door seams and handles, wing mirrors on arms, headlights, tail lights' bar, an exhaust stack, a fuel tank, bed side boards and a tailboard, mudflaps
+  // detail: door seams and handles, wing mirrors on arms, headlights, tail lights' bar, an exhaust stack, a fuel tank, bed side boards and a tailboard
   for (const s of [-1, 1]) {
     const x = s * (W / 2 + 0.003);
     black.push(box(0.004, 0.2, 0.004, x, 0.07 + 0.1, 0.43));                            // door seam
@@ -40,7 +40,6 @@ export function buildTruck(cabColor = 0xada797): THREE.Group {
     black.push(box(0.05, 0.006, 0.006, s * (W / 2 + 0.025), 0.34, 0.47));                // mirror arm
     chrome.push(box(0.05, 0.03, 0.012, s * (W / 2 - 0.07), 0.15, 0.634));                // headlight
     black.push(box(0.015, 0.05, 0.1, s * 0.12, 0.09, -0.02));                            // fuel tank / step
-    black.push(box(0.012, 0.07, 0.04, s * (W / 2 - 0.02), 0.02, -0.52));                 // mudflap
     bed.push(box(0.012, 0.045, 0.74, s * (W / 2 + 0.005), 0.2, -0.2));                   // bed side board
   }
   black.push(box(0.02, 0.22, 0.02, W / 2 + 0.02, 0.28, 0.15));                            // exhaust stack behind the cab
