@@ -4118,7 +4118,7 @@ export class HomesteadWorld {
     writeSeasonUniforms(p, climateFor(this.climate));
     writeWaterLock(waterLock);
     this.terrain.update();
-    this.ridges.update((this._ws.scene.fog as THREE.FogExp2 | null)?.density ?? 0, this._ws.weatherDark());
+    this.ridges.update((this._ws.scene.fog as THREE.FogExp2 | null)?.density ?? 0, this._ws.weatherDark?.() ?? 0);
     this._clock += dt;
     ForestRenderer.setWindTime(this._clock);
     ForestRenderer.setGust(this.air.wind);

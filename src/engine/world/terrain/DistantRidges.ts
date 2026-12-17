@@ -106,7 +106,7 @@ void main() {
   body = mix(body, snowCol, snow * 0.92);
   body *= lit;
   // rain and storm: the snow caps and the rock sink toward the deck's gray, so the far range is not a pale jagged band against a dark sky
-  body = mix(body, sky * 0.92, uDark * (0.25 + 0.6 * snow));
+  body = mix(body, sky * 0.85, uDark * (0.35 + 0.55 * snow));
   // rim light: the crest edge catches the sun, strongest looking toward it (a backlit ridge), a thin warm line at dusk
   vec2 sxz = normalize(uSkySunDir.xz + vec2(1e-5)), dxz = normalize(dir.xz + vec2(1e-5));
   float toSun = max(dot(dxz, sxz), 0.0);
@@ -121,7 +121,8 @@ void main() {
   haze = 1.0 - ( 1.0 - haze ) * ( 1.0 - fogK );
   // (a thinner veil over the rim and the sunlit snow: the range keeps its form through the haze)
   haze *= 1.0 - 0.28 * (rim + snow * 0.5) * (1.0 - fogK);
-  gl_FragColor = vec4(mix(body, sky, haze), 1.0);
+  haze *= 1.0 - 0.4 * uDark;   // (a storm's ridge keeps more of its own dark body and less of the pale horizon band)
+  gl_FragColor = vec4(mix(body, sky * (1.0 - 0.18 * uDark), haze), 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
