@@ -86,7 +86,7 @@ try {
     cand.sort((p, q) => p.s - q.s);
     const cw = cand[0], ct = cand.find(c => Math.abs(Math.atan2(Math.sin(c.a - cw.a), Math.cos(c.a - cw.a))) > 1.4);
     const east = put('dome_geodesic_8', cw.x, cw.z, 2), west = ct ? put('dome_geodesic_6', dome.x + Math.sin(ct.a) * (R + 1.5 + 6.5), dome.z + Math.cos(ct.a) * (R + 1.5 + 6.5), 2) : null;
-    G.setState(s => { const g = structuredClone(s.game); for (const st of g.structures) { st.stage = 99; st.done = 0; st.finishedAt = 0; st.supplied = true; } g.utilities.lit = ['x']; return { game: g }; });
+    G.setState(s => { const g = structuredClone(s.game); for (const st of g.structures) { st.stage = 99; st.done = 0; st.finishedAt = 0; st.supplied = true; st.permit = 'ok'; } g.utilities.lit = ['x']; return { game: g }; });
     const live = await import('/src/sim/dome/live.ts');
     G.setState(s => { const g = structuredClone(s.game); for (const d of [dome, east, west]) { if (!d) continue; const ref = live.domeOf(g, d.id); if (!ref) continue; const o = live.ownState(g, ref); o.filtering = 'advanced'; o.loop = 'recycle'; o.dust = 0; o.co2ppm = 480; g.utilities.fittings.push({ building: d.id, kind: 'wire', done: 1, hours: 1, supplied: true, finishedAt: 0 }); } return { game: g }; });
     cb.store.getState().setHudHidden?.(true);
@@ -150,7 +150,10 @@ try {
   }
   if (want('09')) { // the plant yard: the shell's service side
     const phi = await page.evaluate(async ([id, r]) => { const m = await import('/src/sim/dome/plantYard.ts'), st = window.__cb.game.getState().game.structures.find(s => s.id === id), y = m.yardGeometry('glass', r, st.rot ?? 0); return y ? y.phi : null; }, [D.id, dm.r]);
-    if (phi !== null) { const P = polar(phi + 0.35, dm.r + 7.5), T = polar(phi, dm.r + 0.8); await pose([P[0], 3.2, P[1]], [T[0], 0.4, T[1]], 58); await shot('09-plant-yard'); }
+    if (phi !== null) { const P = polar(phi + 0.35, dm.r + 7.5), T = polar(phi, dm.r + 0.8); await pose([P[0], 3.2, P[1]], [T[0], 0.4, T[1]], 58);
+      if (process.env.HIDE) console.error('HIDE', await page.evaluate(([rx, tx, tz, r]) => { const re = new RegExp(rx), seen = new Map(), v = new window.__cb.THREE.Vector3(); window.__cb.ws.scene.traverse(o => { if (!o.isMesh || !o.visible) return; o.getWorldPosition(v); let n = o.name, q = o.parent; for (let i = 0; i < 4 && q; i++, q = q.parent) n = (q.name || '?') + '/' + n; o.geometry.computeBoundingBox(); const c = o.geometry.boundingBox.getCenter(v.clone()).applyMatrix4(o.matrixWorld); if (Math.hypot(c.x - tx, c.z - tz) < r) { seen.set(n, (seen.get(n) || 0) + 1); if (rx && re.test(n)) o.visible = false; } }); return [...seen]; }, [process.env.HIDE === '1' ? '' : process.env.HIDE, T[0], T[1], 6]));
+      if (process.env.HIDE) console.error('BOX', await page.evaluate(() => { const out = [], W = window.__cb.world; window.__cb.ws.scene.traverse(o => { if (o.isMesh && o.name === 'plant_machinery') { const b = new window.__cb.THREE.Box3().setFromObject(o); out.push([b.min.toArray(), b.max.toArray(), o.parent.position.toArray(), W.parcel ? [W.parcel.height(b.min.x, b.min.z), W.parcel.height(b.max.x, b.max.z), W.parcel.height(b.min.x, b.max.z), W.parcel.height(b.max.x, b.min.z)] : null, W.groundAt ? [W.groundAt(b.min.x, b.min.z), W.groundAt(b.max.x, b.max.z)] : null]); } }); return JSON.stringify(out); }));
+      await shot('09-plant-yard'); }
   }
   await getCbp();
   if (cbp && want('10')) { // the control block, through its glass
@@ -210,7 +213,7 @@ try {
       const kind = 'dome_arcology_30', sp = cb.tool.findSpot(kind, c.x, c.z, 0, 24); if (!sp) return { err: 'no arc spot' };
       G.getState().plan(kind, sp[0], sp[1], 0); const id = G.getState().game.structures.at(-1).id, R = 7.5;
       for (const [k, fx, fz] of [['log_house', -0.2, 0.1], ['guest_house', -0.4, 0.35], ['workshop', 0.25, 0.3], ['barn', 0.4, -0.3], ['garden', -0.1, -0.3], ['garden', 0.1, -0.15], ['greenhouse', -0.5, -0.1], ['orchard', 0.0, -0.6], ['cistern', 0.1, 0.45]]) { const p = cb.tool.findSpot(k, sp[0] + fx * R, sp[1] + fz * R, 0, 3); if (p) G.getState().plan(k, p[0], p[1], 0); }
-      G.setState(s => { const g = structuredClone(s.game); for (const st of g.structures) { st.stage = 99; st.done = 0; st.finishedAt = 0; st.supplied = true; } g.utilities.lit = ['x']; return { game: g }; });
+      G.setState(s => { const g = structuredClone(s.game); for (const st of g.structures) { st.stage = 99; st.done = 0; st.finishedAt = 0; st.supplied = true; st.permit = 'ok'; } g.utilities.lit = ['x']; return { game: g }; });
       cb.store.getState().setHudHidden?.(true);
       return { id, x: sp[0], z: sp[1], R };
     });

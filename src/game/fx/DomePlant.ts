@@ -32,6 +32,8 @@ export interface DomePlantFx { group: THREE.Group; key: string; /** Show the bur
 /** What the renderer needs of the plant's state: the loop, the spares, the dome's turn, which units are hurt, and whether the dome is dark. */
 /** A dome floor lamp's pool: its radius in pool units (the unit pool is 0.55 u across the radius) and the share of the spill strength it keeps (night frames inside the glass dome, docs/DECISIONS.md 2026-12-16). */
 export const INTERIOR_LAMP_POOL = 1.3;
+/** A dome lamp's head: its size against the old box, and its day albedo (a cream cube read as a bright blob under the glass; docs/BACKLOG.md dome day lamps). */
+export const HEAD_SCALE = 1, HEAD_DAY_TINT = 0.45;
 export const INTERIOR_POOL_TINT = 0.5;
 export const WINDOW_POOL_MAX = 1.5;
 
@@ -61,8 +63,23 @@ function partGeometry(q: PlantPart, ground: (x: number, z: number) => number, st
   if (q.wallTop !== undefined && q.shape === 'box') {
     // a wall run: from the lowest ground under it (less the embed y0) up to the yard's level top, so wall tops are level whatever the slope does
     const c = Math.cos(q.rot), sn = -Math.sin(q.rot);
-    const gs = [-0.5, 0, 0.5].map(k => ground(q.x + c * q.w * k, q.z + sn * q.w * k)), bot = Math.min(...gs) + q.y0, top = level + q.wallTop;
+    // (the whole footprint, corners included: a centerline sample let the downhill corner hang in the air)
+    const gs: number[] = []; for (const k of [-0.5, -0.25, 0, 0.25, 0.5]) for (const e of [-0.5, 0, 0.5]) gs.push(ground(q.x + c * q.w * k + Math.sin(q.rot) * q.d * e, q.z + sn * q.w * k + Math.cos(q.rot) * q.d * e));
+    const bot = Math.min(...gs) + q.y0, top = level + q.wallTop;
     const h = Math.max(0.02, top - bot);
+    let g: THREE.BufferGeometry = new THREE.BoxGeometry(q.w, h, q.d);
+    g.translate(0, h / 2, 0); g.rotateY(q.rot); g.translate(q.x, bot, q.z);
+    g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv');
+    const c0 = new THREE.Color(color), n0 = g.attributes.position.count, col0 = new Float32Array(n0 * 3);
+    for (let i = 0; i < n0; i++) { col0[i * 3] = c0.r; col0[i * 3 + 1] = c0.g; col0[i * 3 + 2] = c0.b; }
+    g.setAttribute('color', new THREE.BufferAttribute(col0, 3));
+    return g;
+  }
+  if (q.skirt && q.shape === 'box' && !q.high && !q.onShell && !q.lie) {
+    // a wall segment on a slope: its top stays where it was (the yard's level plane, else the ground at its middle), its foot reaches the lowest ground under the whole footprint (corners included)
+    const c = Math.cos(q.rot), sn = -Math.sin(q.rot), sr = Math.sin(q.rot), cr = Math.cos(q.rot), gs: number[] = [];
+    for (const k of [-0.5, -0.25, 0, 0.25, 0.5]) for (const e of [-0.5, 0, 0.5]) gs.push(ground(q.x + c * q.w * k + sr * (q.d * e + 0.6 * Math.sign(e)), q.z + sn * q.w * k + cr * (q.d * e + 0.6 * Math.sign(e))));      // (0.6 u past each face too: the yard sits on a graded pad whose edge falls away to the natural slope just outside the wall)
+    const top = (q.lvl ? level : ground(q.x, q.z)) + q.y0 + q.h, bot = Math.min(...gs) + q.y0 - 0.04, h = Math.max(q.h, top - bot);
     let g: THREE.BufferGeometry = new THREE.BoxGeometry(q.w, h, q.d);
     g.translate(0, h / 2, 0); g.rotateY(q.rot); g.translate(q.x, bot, q.z);
     g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv');
@@ -224,7 +241,7 @@ export function makeDomePlant(tier: DomeTier, r: number, filtering: Filtering, g
       const onPad = !!plant.yard && inYard(plant.yard, 0, 0, l.x, l.z), gy = l.ceil === 'lvl' || onPad ? level + (l.ceil === 'lvl' ? 0 : 0.045) : ground(l.x, l.z);
       if (l.ceil) {      // a lit strip under the roof (or a disc in the tunnel's ceiling), its pool on the floor below
         heads.setMatrixAt(i, m4.compose(pos.set(l.x, (l.ceil === 'lvl' ? level + 0.004 : gy) + l.y, l.z), l.ceil === 'lvl' ? qy : q0, l.ceil === 'lvl' ? sc.set(0, 0, 0) : sc.set(2.6, 0.3, 2.6)));
-      } else heads.setMatrixAt(i, m4.makeTranslation(l.x, gy + l.y + 0.035, l.z));
+      } else heads.setMatrixAt(i, m4.compose(pos.set(l.x, gy + l.y + 0.035, l.z), q0, sc.set(HEAD_SCALE, HEAD_SCALE, HEAD_SCALE)));      // (full size: a shrunk head hides inside the housing and goes dark at night; by day the dim albedo and lens carry it)
       pools.setMatrixAt(i, m4.compose(pos.set(l.x, (l.ceil === 'lvl' ? ground(l.x, l.z) + 0.059 : gy + 0.012), l.z), q0, sc.set(l.k, 1, l.k)));
     });
     // (the grow-light pool lies just over the bay's level pad, which stands on the highest ground under it)
@@ -236,6 +253,7 @@ export function makeDomePlant(tier: DomeTier, r: number, filtering: Filtering, g
       lampList.forEach((l, i) => pools.setColorAt(i, l.interior ? soft : white));
       glows.forEach((o, i) => pools.setColorAt(n + i, o.tint === 'grow' ? grow : soft));
     }
+    { const dim = new THREE.Color(HEAD_DAY_TINT, HEAD_DAY_TINT, HEAD_DAY_TINT); for (let i = 0; i < n; i++) heads.setColorAt(i, dim); if (heads.instanceColor) heads.instanceColor.needsUpdate = true; }      // (a duller lens by day; at night the emissive carries it)
     for (const m of [heads, pools]) { m.instanceMatrix.needsUpdate = true; m.frustumCulled = false; m.castShadow = false; m.receiveShadow = false; group.add(m); }
     pools.renderOrder = 2;
     owned.push(headGeo, poolGeo);
