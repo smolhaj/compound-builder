@@ -36,7 +36,7 @@ export function buildSpringBox(): THREE.Group {
   iron.push(pipe);
   iron.push(new THREE.TorusGeometry(0.014, 0.003, 5, 12).rotateX(Math.PI / 2).translate(0, S.h + S.lid + 0.003, 0));
   // the damp, dark patch the outflow makes on the apron
-  wet.push(new THREE.CircleGeometry(0.05, 14).rotateX(-Math.PI / 2).scale(1, 1, 1.3).translate(0.03, 0.017, S.w / 2 + 0.07));
+  wet.push(new THREE.CircleGeometry(0.03, 12).rotateX(-Math.PI / 2).scale(1, 1, 1.2).translate(0.03, 0.017, S.w / 2 + 0.05));
   const add = (gs: THREE.BufferGeometry[], mat: THREE.Material): void => {
     const gg = gs.map(g => { const n = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(n.attributes)) if (!['position', 'normal', 'uv'].includes(k)) n.deleteAttribute(k); return n; });
     const m = new THREE.Mesh(mergeGeometries(gg, false)!, mat);
@@ -45,7 +45,7 @@ export function buildSpringBox(): THREE.Group {
   };
   add(stone, kitMaterial('fieldstone'));
   add(iron, kitMaterial('steel'));
-  const water = new THREE.MeshStandardMaterial({ color: 0x1d2a2e, roughness: 0.15, metalness: 0.05 });
+  const water = new THREE.MeshStandardMaterial({ color: 0x3a4a48, roughness: 0.2, metalness: 0.05 });
   add(wet, water);
   group.userData = { type: 'spring_box' };
   return group;

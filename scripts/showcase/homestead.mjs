@@ -104,7 +104,7 @@ try {
     const extra = await page.evaluate(() => { const w = window.__cb.world; const st = w.walls.stairs().map(s => ({ x: s.x, z: s.z, dx: s.dx, dz: s.dz, steps: s.steps, topY: s.topY, footY: s.footY })); return { stairs: st, spring: w._springAt ?? null }; });
     console.error('stairs', JSON.stringify(extra));
     log.push({ tag, extra });
-    const stair = extra.stairs[0];
+    const stair = [...extra.stairs].sort((a, b) => Math.hypot(a.x - cx, a.z - cz) - Math.hypot(b.x - cx, b.z - cz))[0];   // the stair nearest the cabin
     await shot('01-day-aerial', { hour: 11, r: 34, pitch: 0.7, yaw: 0.4, hud: false });
     await shot('02-day-three-quarter', { hour: 11, r: 22, pitch: 0.3, yaw: 0.8 });
     await shot('03-day-eye-front', { hour: 11, r: 12, pitch: 0.08, yaw: 0.25, ty: 0.3 });
@@ -129,10 +129,12 @@ try {
       // the stair and its retaining wall close up: from the side, from the downhill foot and from above (a person stands at its foot)
       const dxs = stair.x - cx, dzs = stair.z - cz;
       await page.evaluate(([x, z]) => window.__cb.world.qaFigure(x, z), [stair.x + stair.dx * 2.4 - stair.dz * 0.9, stair.z + stair.dz * 2.4 + stair.dx * 0.9]);
-      await shot('22-day-stair-side', { hour: 11, x: dxs + stair.dx * 1.2, z: dzs + stair.dz * 1.2, r: 5, pitch: 0.18, yaw: Math.atan2(-stair.dz, -stair.dx) - built.downhillYaw + 1.3, ty: 0.15 });
+      await shot('22-day-stair-side', { hour: 11, x: dxs + stair.dx * 1.2, z: dzs + stair.dz * 1.2, r: 5, pitch: 0.18, yaw: Math.atan2(stair.dx, stair.dz) - built.downhillYaw + 1.4, ty: 0.15 });
       await shot('23-day-stair-foot', { hour: 11, x: dxs + stair.dx * 1.2, z: dzs + stair.dz * 1.2, r: 5, pitch: 0.2, yaw: Math.atan2(stair.dx, stair.dz) - built.downhillYaw, ty: 0.15 });
       await shot('24-day-stair-above', { hour: 11, x: dxs + stair.dx * 1.2, z: dzs + stair.dz * 1.2, r: 7, pitch: 1.0, yaw: Math.atan2(stair.dx, stair.dz) - built.downhillYaw + 0.5, ty: 0.1 });
     }
+    // the woodpile at the cabin's west wall, close
+    await shot('27-day-woodpile', { hour: 11, x: -2.1, z: -0.25, r: 2.4, pitch: 0.3, yaw: 1.3, ty: 0.12 });
     if (extra.spring) {
       const sx = extra.spring[0] - cx, sz = extra.spring[1] - cz;
       await shot('25-day-spring-box', { hour: 11, x: sx, z: sz, r: 1.6, pitch: 0.35, yaw: 0.6, ty: 0.05 });

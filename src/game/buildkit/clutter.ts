@@ -253,7 +253,7 @@ export const Clutter = {
   // ── Outside ───────────────────────────────────────────────────────────
   /**
    * Split firewood stacked between end posts, len (m): rows of split logs (alternating tones with dark gaps between them, so it
-   * reads as a stack, not one brown block), the log ends showing on the face, and a short blue tarp thrown over the back and top
+   * reads as a stack, not one brown block), the log ends showing on the face, and a short canvas tarp thrown over the back and top
    * (it covers the upper third and slopes down behind the pile; the face stays open).
    */
   woodpile(add: Add, lm = 2.5, hm = 1.2): void {
@@ -264,8 +264,8 @@ export const Clutter = {
     for (let k = 0; k < rows; k++) add(k % 2 ? 'wood_mid' : 'log_end', box(l - 0.1 * M, 0.115 * M, d, 0, 0.01 * M + k * 0.13 * M, 0));
     for (let i = 0; i < Math.floor(lm / 0.13); i++) for (let k = 0; k < rows; k++) add(k % 2 ? 'log_end' : 'wood_mid', new THREE.CircleGeometry(0.052 * M, 6).translate(-l / 2 + 0.1 * M + i * 0.13 * M + (k % 2) * 0.06 * M, 0.07 * M + k * 0.13 * M, d / 2 + 0.002 * M));
     // the tarp: over the top and down the back, a hand's width short of the front edge
-    add('quilt_blue', box(l + 0.08 * M, 0.02 * M, d * 0.75, 0, h + 0.01 * M, -d * 0.12));
-    add('quilt_blue', box(l + 0.08 * M, h * 0.45, 0.02 * M, 0, h * 0.55, -d / 2 - 0.012 * M));
+    add('linen', box(l + 0.08 * M, 0.02 * M, d * 0.75, 0, h + 0.01 * M, -d * 0.12));
+    add('linen', box(l + 0.08 * M, h * 0.45, 0.02 * M, 0, h * 0.55, -d / 2 - 0.012 * M));
   },
   choppingBlock(add: Add): void {
     add('log_end', cyl(0.25 * M, 0.5 * M, 0, 0, 0, 12));
