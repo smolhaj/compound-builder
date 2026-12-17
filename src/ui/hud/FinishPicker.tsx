@@ -17,11 +17,14 @@ import { Note, Row, Section } from './common';
 import { DIM, btn } from './style';
 import { T, tv } from './tokens';
 
+/** One swatch: wide enough for its first word ("Fieldstone", "Standing") at 12 px, the HUD's smallest type; the row wraps. */
+const SW_W = 68, SW_H = 46;
+
 function Swatch({ mat, label, on, onPick, testid }: { mat: string; label: string; on: boolean; onPick: () => void; testid: string }) {
   const url = swatchOf(mat as Parameters<typeof swatchOf>[0]);
   return <button type="button" data-testid={testid} aria-pressed={on} title={label} onMouseDown={e => e.preventDefault()} onClick={onPick}
-    style={{ cursor: 'pointer', padding: 0, width: 44, height: 44, borderRadius: 6, border: `2px solid ${on ? '#d8c9a0' : 'rgba(255,255,255,0.18)'}`, background: url ? `center / cover url(${url})` : '#3a3d34', color: '#eee', fontSize: 9, lineHeight: 1, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', overflow: 'hidden' }}>
-    <span style={{ background: 'rgba(10,10,8,0.72)', width: '100%', padding: '1px 0', fontSize: 9 }}>{label.split(' ')[0]}</span>
+    style={{ cursor: 'pointer', padding: 0, width: SW_W, height: SW_H, borderRadius: 6, border: `2px solid ${on ? '#d8c9a0' : 'rgba(255,255,255,0.18)'}`, background: url ? `center / cover url(${url})` : '#3a3d34', color: '#eee', fontSize: 12, lineHeight: 1.1, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', overflow: 'hidden' }}>
+    <span style={{ background: 'rgba(10,10,8,0.72)', width: '100%', padding: '1px 0', fontSize: 12, whiteSpace: 'nowrap' }}>{label.split(/[ -]/)[0]}</span>
   </button>;
 }
 
@@ -33,14 +36,14 @@ export function FinishPicker({ kind, value, onChange }: { kind: string; value: F
     {walls.length > 0 && <div>
       <div style={{ color: DIM, fontSize: 12, marginBottom: 2 }}>Walls: {value.wall ? WALL_FINISHES[value.wall].name : 'as designed'}</div>
       <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-        <button type="button" data-testid="finish-wall-none" aria-pressed={!value.wall} onMouseDown={e => e.preventDefault()} onClick={() => onChange({ ...value, wall: undefined })} style={{ ...btn(!value.wall), width: 44, height: 44, padding: 0, fontSize: 10 }}>As designed</button>
+        <button type="button" data-testid="finish-wall-none" aria-pressed={!value.wall} onMouseDown={e => e.preventDefault()} onClick={() => onChange({ ...value, wall: undefined })} style={{ ...btn(!value.wall), width: SW_W, height: SW_H, padding: 0, fontSize: 12, lineHeight: 1.1 }}>As designed</button>
         {WALL_ORDER.filter(w => walls.includes(w)).map(w => <Swatch key={w} testid={`finish-wall-${w}`} mat={wallOf(w)} label={WALL_FINISHES[w].name} on={value.wall === w} onPick={() => onChange({ ...value, wall: w })} />)}
       </div>
     </div>}
     {roofs.length > 0 && <div>
       <div style={{ color: DIM, fontSize: 12, marginBottom: 2 }}>Roof: {value.roof ? ROOF_FINISHES[value.roof].name : 'as designed'}</div>
       <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-        <button type="button" data-testid="finish-roof-none" aria-pressed={!value.roof} onMouseDown={e => e.preventDefault()} onClick={() => onChange({ ...value, roof: undefined })} style={{ ...btn(!value.roof), width: 44, height: 44, padding: 0, fontSize: 10 }}>As designed</button>
+        <button type="button" data-testid="finish-roof-none" aria-pressed={!value.roof} onMouseDown={e => e.preventDefault()} onClick={() => onChange({ ...value, roof: undefined })} style={{ ...btn(!value.roof), width: SW_W, height: SW_H, padding: 0, fontSize: 12, lineHeight: 1.1 }}>As designed</button>
         {ROOF_ORDER.filter(r => roofs.includes(r)).map(r => <Swatch key={r} testid={`finish-roof-${r}`} mat={roofOf(r)} label={ROOF_FINISHES[r].name} on={value.roof === r} onPick={() => onChange({ ...value, roof: r })} />)}
       </div>
     </div>}
