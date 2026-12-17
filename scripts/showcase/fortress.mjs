@@ -18,6 +18,7 @@ const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] :
 const port = Number(opt('--port', 5981)), outDir = resolve(opt('--out', '/tmp/claude-0/show-fortress')), q = opt('--q', 'medium');
 const W = Number(opt('--w', 1280)), H = Number(opt('--h', 800));
 const only = opt('--only', 'build,frames,raid').split(',');
+const RAID_FRAMES = Number(opt('--raidFrames', 12));   // frames taken from the raid cutscene (one every 100 steps at 12 fps), then one at 1512x860
 const tag = `${W}x${H}`;
 const HUD = args.includes('--hud');   // keep the HUD (the page runs without ?clean): the weak-spot key and the sightline legend are HUD chips
 const SHOTS = opt('--shots', '') ? opt('--shots', '').split(',') : null;   // only frames whose name starts with one of these
@@ -115,6 +116,43 @@ async function frames(page) {
   console.error('watch people', JSON.stringify(deck));
   const gd = deck.find(d => L.towers.some(t => Math.hypot(t.x - d.x, t.z - d.z) < 1.5)) ?? deck[0];
   if (gd) { const e = await eyeAt([gd.x, gd.z], 0.8, [3.5, 4.5, 5.5], 0.5, 0.75); console.error('guard eye', JSON.stringify(e)); await shot('07-tower-guard-day'); }
+  // the wall-top patrol (peace time): a sentry on the deck, from above, from the yard at a person's eye height, close, and at night. The sentry's clock is frozen so a frame can aim at it.
+  // 'patrol-off' frames are the same views with the patrol disabled (the state before game/people/wallPatrol.ts: an empty deck).
+  if (!SHOTS || SHOTS.some(p => '16'.startsWith(p) || p === '16')) {
+    const pf = await page.evaluate(async () => {
+      const cb = window.__cb, w = cb.world, G = cb.game, { patrolAt } = await import('/src/game/people/wallPatrol.ts');
+      // the household is indoors for this frame (the tower-guard step above put everyone on watch; a household guard on the deck suppresses the sentry)
+      { const g = structuredClone(G.getState().game); g.personState.forEach(ps => { ps.task = 'sleep'; ps.target = null; }); G.setState({ game: g }); for (let i = 0; i < 5; i++) w.updatePeople(0.1, G.getState().game, 11, 1); }
+      const P = w._patrol;
+      if (!P.routes.length) return null;
+      const T = 20; w.__pt = T; w.__routes = P.routes;
+      w.family.setExtras(() => w._patrolFigures(w.__pt)); w.updatePeople(0.016, cb.game.getState().game, 11, 1);
+      const f = patrolAt(P.routes[0], T, 0, P.armed);
+      return { x: f.x, z: f.z, y: f.y, gy: w.groundAt(f.x, f.z), n: P.routes.length, walkers: P.walkers, hostile: P.hostile, figs: w._patrolFigures(T).length, len: P.routes.map(r => r.length) };
+    });
+    console.error('patrol', JSON.stringify(pf));
+    if (pf) {
+      const toCamp = Math.atan2(L.camp[1] - pf.z, L.camp[0] - pf.x);
+      const hDeck = pf.y - pf.gy;
+      // an explicit camera (qa.pose) looking at the sentry's chest from (ex, ez) at eye height eh above the ground there
+      const look = (ex, ez, eh, fov = 56) => page.evaluate(([ex, ez, eh, fov, pf]) => { const cb = window.__cb; cb.qa.pose = { x: ex, y: cb.world.groundAt(ex, ez) + eh, z: ez, lx: pf.x, ly: pf.y + 0.14, lz: pf.z, fov }; }, [ex, ez, eh, fov, pf]);
+      const at = (d, a = toCamp) => [pf.x + Math.cos(a) * d, pf.z + Math.sin(a) * d];
+      await set({ hour: 11 });
+      let e = await eyeAt([pf.x, pf.z], toCamp, [2.2, 3, 4, 5, 6.5], 0.4, hDeck + 0.12); console.error('patrol eye', JSON.stringify(e));
+      const [ax, az] = at(7);
+      await look(ax, az, hDeck + 2.2, 50); await shot('16-patrol-aerial-day');
+      if (e) { await look(e[0], e[1], 0.35); await shot('16c-patrol-eye-yard-day'); }
+      const [bx, bz] = at(3.4); await look(bx, bz, 0.5, 48); await shot('16b-patrol-closeup-day');
+      await set({ hour: 22 }); if (e) { await look(e[0], e[1], 0.35); await shot('16d-patrol-eye-yard-night'); }
+      await look(ax, az, hDeck + 2.2, 50); await shot('16e-patrol-aerial-night');
+      await set({ hour: 11 });
+      // before: the same views with no patrol
+      await page.evaluate(() => { const w = window.__cb.world; w.family.setExtras(() => []); w.updatePeople(0.016, window.__cb.game.getState().game, 11, 1); });
+      await look(ax, az, hDeck + 2.2, 50); await shot('16x-patrol-off-aerial-day');
+      if (e) { await look(e[0], e[1], 0.35); await shot('16y-patrol-off-eye-yard-day'); }
+      await page.evaluate(() => { const w = window.__cb.world; w.family.setExtras(() => w._patrolFigures(w.__pt)); w.updatePeople(0.016, window.__cb.game.getState().game, 11, 1); window.__cb.qa.pose = null; });
+    }
+  }
   // towers + floodlights at night
   const fl = L.towers.find(t => t.kind === 'watchtower_flood'); console.error('flood tower', JSON.stringify(fl));
   if (fl) { await set({ hour: 22 }); await orbit(9, 0.3, 0.9, fl.x, fl.z, 0.9); await shot('08-floodlight-tower-night'); await set({ hour: 11 }); await shot('08b-floodlight-tower-day');
@@ -161,7 +199,10 @@ async function raidFrames(browser, gameJson) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   page.setDefaultTimeout(900000);
   page.on('pageerror', e => console.error('pageerror(raid):', e.message));
+  // console hygiene on the loaded fortress page: every error / warning with the JS stack of the call (scripts/consoleAudit.mjs does the same per region)
+  page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') console.error(`console.${m.type()}(raid):`, m.text().replace(/\s+/g, ' ').slice(0, 1800)); });
   await page.addInitScript(() => {
+    for (const k of ['warn', 'error']) { const r0 = console[k].bind(console); console[k] = (...a) => { try { r0('[stack] ' + String(a[0]).slice(0, 120) + ' @@ ' + (new Error().stack ?? '').split('\n').slice(3, 12).map(x => x.trim().replace(/\(?https?:\/\/[^/]+/, '(')).join(' <- ')); } catch { /* ignore */ } r0(...a); }; }
     const real = window.requestAnimationFrame.bind(window);
     window.__manual = false; window.__q = []; window.__fakeNow = 0;
     window.requestAnimationFrame = cb => { if (!window.__manual) return real(cb); window.__q.push(cb); return window.__q.length; };
@@ -197,7 +238,7 @@ async function raidFrames(browser, gameJson) {
   await page.waitForFunction(() => window.__q.length > 0, null, { polling: 100 });
   await page.evaluate(() => { window.__fakeNow = performance.now(); window.__pump(16); window.__pump(16); });
   const FPS = 12; let n = 0, taken = 0, offerHold = 0;
-  for (; n < 4000 && taken < 12; n++) {
+  for (; n < 4000 && taken < RAID_FRAMES; n++) {
     const ph = await page.evaluate(([q0, FPS]) => { const cb = window.__cb; window.__pump(1000 / FPS); const w = cb.store.getState(); if (w.quality !== q0) w.setQuality(q0); w.setPerfNotice(null); return cb.game.getState().cutscene?.phase; }, [q0, FPS]);
     if (n % 12 === 0) { const off = await page.evaluate(() => window.__cb.game.getState().cutscene?.offer ?? null); if (off != null) { offerHold++; if (offerHold >= 3) { await page.evaluate(() => window.__cb.game.getState().midStance(null)); offerHold = 0; } } else offerHold = 0; }
     if (ph === 'aftermath' || (ph !== 'playing' && ph !== 'prompt')) break;
@@ -261,6 +302,8 @@ try {
     const garage = g0.structures.find(s => s.kind === 'gate_garage'), hatch = g0.structures.find(s => s.kind === 'bunker_hatch');
     const inner = g0.perimeter.filter(r => r.kind === 'stone_wall' && r.id !== ring?.id && !r.razor)[0];
     if (inner) { const e = G.getState().addElectric(inner.id, false); ok('Electric fence on the inner ring wall top', !e, e ?? undefined); }
+    // the wall-top patrol deck on the outer ring (stairs at each gate and every 84 m); peace-time sentries walk it (game/people/wallPatrol.ts)
+    if (ring) { const w = G.getState().addWalkway(ring.id); ok('Patrol walkway on the outer ring wall', !w, w ?? undefined); }
     if (garage) { const sp = near('watchtower_flood', garage.x - 4, garage.z + 4, [0], 10); ok('Floodlight tower at the gate', !!sp, sp ? undefined : 'no spot'); }
     if (hatch) for (const [k, label] of [['bunker_comms', 'Control room and armory'], ['bunker_dorm', 'Bunkroom'], ['bunker_stores', 'Storeroom']]) { const sp = near(k, hatch.x, hatch.z, [0, 1, 2, 3], 6); ok(label, !!sp, sp ? undefined : 'no spot'); }
     finish();
