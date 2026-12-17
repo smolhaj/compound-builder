@@ -11,10 +11,10 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { box } from '../buildkit/shell';
 
 const M = 1 / 6;
-const COLOR = { slab: 0x8c8a84, wall: 0x4e5a52, roof: 0x3a3f44, steel: 0x7c8186, trim: 0xe9e2cf, red: 0xa8322a, glass: 0x35505e, door: 0x6a5a3a } as const;
+const COLOR = { slab: 0x8c8a84, wall: 0x7d8a74, roof: 0x575c61, steel: 0x7c8186, trim: 0xe9e2cf, red: 0xa8322a, glass: 0x35505e, door: 0x6a5a3a } as const;
 
 let _mat: THREE.MeshStandardMaterial | null = null;
-const material = (): THREE.MeshStandardMaterial => (_mat ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.35 }));
+const material = (): THREE.MeshStandardMaterial => (_mat ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65, metalness: 0.12 }));
 
 export function buildGateHouse(driveW: number): THREE.Group {
   const parts: THREE.BufferGeometry[] = [];
