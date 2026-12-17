@@ -8,7 +8,7 @@ import { showcase } from './lib.mjs';
 
 await showcase({
   name: 'suburban-lot', defaultPort: 5992,
-  query: 'region=rust_belt&acres=5&relief=0&lotseed=3',
+  query: 'region=rust_belt&lot=ridge&acres=5&relief=0&lotseed=3',
   build: async () => {
     const h = window.__h, cb = window.__cb, G = cb.game, gs = () => G.getState().game;
     h.fund();
@@ -48,7 +48,7 @@ await showcase({
     out.box = [x0, z0, x1, z1]; out.structs = gs().structures.map(s => [s.kind, s.id, +s.x.toFixed(1), +s.z.toFixed(1), s.rot]);
     return out;
   },
-  frames: async ({ shot, set, orbit, eyeAt, person, notes }) => {
+  frames: async ({ page, shot, set, orbit, eyeAt, person, notes }) => {
     const hm = notes.home ?? { x: notes.camp[0], z: notes.camp[1] }, ga = notes.garage ?? hm, gd = notes.garden ?? hm, fp = notes.fire ?? hm, pl = notes.play ?? hm;
     await set({ hour: 10, bp: false, view: 'full', ug: false });
     await orbit(38, 0.6, 0.7, hm.x + 4, hm.z + 2); await shot('01-aerial-day');
@@ -58,6 +58,11 @@ await showcase({
     const p = await person(hm.x + 0.5, hm.z - 3.5);
     const e1 = await eyeAt(p, -1.2, [3, 4, 5.5, 7, 9], 0.95, 0.15); console.error('eye1', JSON.stringify(e1)); await shot('04-street-eye-person-day');
     const e2 = await eyeAt([ga.x, ga.z], 0.3, [4, 5.5, 7], 0.95, 0.3); console.error('eye2', JSON.stringify(e2)); await shot('05-garage-driveway-eye-day');
+    const dr = notes.drive[0], rx = await page.evaluate(z => window.__cb.world.county.x(z), dr[1]), fx = rx - 0.75;
+    await orbit(7, 0.5, 1.2, fx, dr[1] - 0.8, 0.1); await shot('04c-frontage-apron-mailbox-day');
+    await orbit(14, 0.35, 2.3, fx, dr[1] + 1, 0.1); await shot('04d-frontage-from-street-day');
+    const pf = await person(fx - 0.15, dr[1] + 2.5);
+    const e3 = await eyeAt(pf, 0.1, [2.2, 3, 4], 0.95, 0.3); console.error('eye3', JSON.stringify(e3)); await shot('04e-sidewalk-eye-person-day');
     await orbit(8, 0.4, 0.6, hm.x, hm.z, 0.4); await shot('06-home-detail');
     await orbit(9, 0.45, 1.6, gd.x, gd.z, 0.3); await shot('07-garden-detail');
     await orbit(9, 0.4, 2.2, pl.x, pl.z, 0.3); await shot('08-play-yard-detail');

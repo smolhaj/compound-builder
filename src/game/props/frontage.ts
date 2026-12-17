@@ -185,8 +185,8 @@ function pinGeo(): THREE.BufferGeometry[] {
   const out: THREE.BufferGeometry[] = [];
   out.push(col(prep(new THREE.CylinderGeometry(0.006, 0.006, 0.03, 6).translate(0, 0.005, 0)), 0x4a4a48));
   out.push(col(prep(new THREE.CylinderGeometry(0.011, 0.011, 0.008, 8).translate(0, 0.024, 0)), 0xe0731c));
-  out.push(col(prep(new THREE.BoxGeometry(0.012, 0.09, 0.006).translate(0.035, 0.035, 0)), 0xe8e4d8));
-  out.push(col(prep(new THREE.BoxGeometry(0.012, 0.014, 0.0065).translate(0.035, 0.077, 0)), 0xe0731c));
+  out.push(col(prep(new THREE.BoxGeometry(0.012, 0.06, 0.006).translate(0.035, 0.02, 0)), 0xe8e4d8));
+  out.push(col(prep(new THREE.BoxGeometry(0.012, 0.014, 0.0065).translate(0.035, 0.047, 0)), 0xe0731c));
   return out;
 }
 
@@ -198,7 +198,7 @@ export function buildFrontage(plan: FrontagePlan, ground: (x: number, z: number)
   const strip_ = (run: Pt[], hw: number, h: number) => { const g = strip(run, hw, h, ground, 0.8); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); conc.push(g); };
   for (const r of plan.curbs) strip_(r, CURB_W / 2, CURB_H);
   for (const r of plan.walks) strip_(r, WALK_W / 2, WALK_H);
-  if (plan.apron) conc.push(apronGeo(plan.apron, WALK_H, ground));
+  if (plan.apron) conc.push(apronGeo(plan.apron, WALK_H + 0.012, ground));
   if (conc.length) {
     const m = new THREE.Mesh(mergeGeometries(conc, false)!, kitMaterial('concrete'));
     m.castShadow = false; m.receiveShadow = true; m.name = 'frontage_concrete';
