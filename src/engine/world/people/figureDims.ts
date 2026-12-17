@@ -74,6 +74,10 @@ export const P = {
  */
 export const L = { NONE: 0, THIGH: 1, UPPER: 2, FORE: 3, SHIN: 4 } as const;
 export const PL_K = 32, PL_METAL = 1024, PL_LIMB0 = 4;
+/** Hand vertex codes (grip pose) ride in aPL above bit 11: aPL = base + PL_HC * code. */
+export const PL_HC = 2048;
+/** Where a gripped hand holds a tool: the handle's axis runs along the forearm, this far inward of the wrist line and forward of it (figure units). */
+export const GRIP_DX = -0.007, GRIP_DZ = 0.034;
 
 /** Level of detail of the figure model: near (the few people close to the camera), mid (a yard crowd), far (an aerial speck). */
 export type FigureLod = 'near' | 'mid' | 'far';

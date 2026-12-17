@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {
-  ANKLE_Y, ELBOW_Y, EYE_Y, FOREARM, HAND_LEN, HAND_Y, HEAD_C, HEAD_RX, HEAD_RY, HEAD_RZ, HIP_X, HIP_Y, KNEE_Y, L, PL_K, PL_LIMB0, PL_METAL, P,
+  ANKLE_Y, ELBOW_Y, EYE_Y, FOREARM, HAND_LEN, HAND_Y, HEAD_C, HEAD_RX, HEAD_RY, HEAD_RZ, HIP_X, HIP_Y, GRIP_DX, GRIP_DZ, KNEE_Y, L, PL_HC, PL_K, PL_LIMB0, PL_METAL, P,
   SHOULDER_Y, SH_X, UPPER_ARM, type FigureLod,
 } from './figureDims';
 
@@ -125,6 +125,23 @@ function ball(rx: number, ry: number, rz: number, x: number, y: number, z: numbe
   return g;
 }
 
+/**
+ * Hand vertex codes for the grip pose: the vertex shader rebuilds a gripped hand analytically from (part kind, ring, side index), so the relaxed hand and the fist
+ * share one set of triangles. kind 1 palm, 2 thumb, 3 to 6 fingers (index to little), 7 mid mitten, 8 mid thumb. `capRings` lists the ring of each cap in the order the
+ * generator pushed them (a cap is its centre vertex, then a copy of the ring); a centre vertex gets side index 7. The code rides in aPL above bit 11.
+ */
+function tagHand(g: THREE.BufferGeometry, kind: number, seg: number, rings: number, capRings: number[]): THREE.BufferGeometry {
+  const n = g.attributes.position.count, codes = new Float32Array(n);
+  for (let v = 0; v < rings * seg; v++) codes[v] = 1 + kind + 16 * Math.floor(v / seg) + 64 * (v % seg);
+  let at = rings * seg;
+  for (const k of capRings) {
+    codes[at++] = 1 + kind + 16 * k + 64 * 7;
+    for (let i = 0; i < seg; i++) codes[at++] = 1 + kind + 16 * k + 64 * i;
+  }
+  g.setAttribute('aHc', new THREE.BufferAttribute(codes, 1));
+  return g;
+}
+
 /** A box with its edges rounded (two segments per side pushed onto a rounded shell): packs, boxes, a vest. */
 function roundBox(w: number, h: number, d: number, r: number, x: number, y: number, z: number): THREE.BufferGeometry {
   const g = new THREE.BoxGeometry(w, h, d, 2, 2, 2);
@@ -183,7 +200,7 @@ function hairShell(grow: number, rim: (a: number) => number, top: number, seg: n
   for (let k = 0; k <= rows; k++) for (let i = 0; i < per; i++) {
     const a = a0 + (a1 - a0) * i / seg, r0 = rim(a), t = r0 + (top - r0) * (k / rows);
     // a little puff in the middle rows so the shell has body, not a skin
-    const puff = 1 + 0.06 * Math.sin(Math.PI * Math.min(1, k / rows));
+    const puff = 1 + 0.075 * Math.sin(Math.PI * Math.min(1, k / rows)) * (0.75 + 0.25 * Math.abs(Math.cos(a)));
     const [x, y, z] = skullPoint(Math.min(0.985, t), a, grow * puff);
     pos.push(x, y, z);
   }
@@ -226,7 +243,10 @@ export function buildFigure(lod: FigureLod): FigureBuild {
     if (!ng.attributes.normal) ng.computeVertexNormals();
     const n = ng.attributes.position.count;
     byPart[part] = (byPart[part] ?? 0) + n / 3;
-    ng.setAttribute('aPL', new THREE.BufferAttribute(new Float32Array(n).fill(part + (limb + PL_LIMB0) * PL_K + (metal ? PL_METAL : 0)), 1));
+    const base = part + (limb + PL_LIMB0) * PL_K + (metal ? PL_METAL : 0), hc = ng.getAttribute('aHc') as THREE.BufferAttribute | undefined;
+    const pl = new Float32Array(n).fill(base);
+    if (hc) { for (let i = 0; i < n; i++) pl[i] = base + PL_HC * hc.getX(i); ng.deleteAttribute('aHc'); }
+    ng.setAttribute('aPL', new THREE.BufferAttribute(pl, 1));
     parts.push(ng);
   };
   const mirror = (g: THREE.BufferGeometry, side: number): THREE.BufferGeometry => {
@@ -296,7 +316,7 @@ export function buildFigure(lod: FigureLod): FigureBuild {
   if (!far) both(side => mirror(loft(pick(shoe, [[], [0, 2, 5], [0, 1, 2, 3, 4, 5, 6]]), bs, 'both', true), side), P.SHOE, L.SHIN);
 
   // boot shaft (collapsed unless boots are worn): a leather tube from the ankle up the shin
-  if (!far) both(side => mirror(loft([{ y: ANKLE_Y + 0.002, rx: 0.0158, rz: 0.0165, cx: LEG_X + 0.0005 }, { y: 0.075, rx: 0.0185, rz: 0.0195, cx: LEG_X + 0.0005 }, { y: 0.105, rx: 0.0198, rz: 0.0208, cx: LEG_X + 0.0005, cz: -0.002 }].filter((_, i) => near || i !== 1), bs, near ? 'both' : 'none'), side), P.BOOT, L.SHIN);
+  if (!far) both(side => mirror(loft([{ y: ANKLE_Y + 0.002, rx: 0.0158, rz: 0.0165, cx: LEG_X + 0.0005 }, { y: 0.075, rx: 0.0185, rz: 0.0195, cx: LEG_X + 0.0005 }, { y: 0.105, rx: 0.0198, rz: 0.0208, cx: LEG_X + 0.0005, cz: -0.002 }].filter((_, i) => i !== 1), bs, 'none'), side), P.BOOT, L.SHIN);
 
   // ---- arms ----
   // upper arm: a rounded deltoid that melts into the shoulder slope (its top sits below the girdle line, not above it), the full upper arm, then a taper to the elbow.
@@ -328,9 +348,9 @@ export function buildFigure(lod: FigureLod): FigureBuild {
         { y: W + 0.004, rx: 0.0088, rz: 0.0096, cx: SH_X }, { y: W - 0.010, rx: 0.0064, rz: 0.0128, cx: SH_X - 0.0004 },
         { y: W - 0.026, rx: 0.0060, rz: 0.0126, cx: SH_X - 0.0008, cz: 0.0006 }, { y: W - 0.035, rx: 0.0054, rz: 0.0118, cx: SH_X - 0.0014 },
       ];
-      both(side => mirror(loft(palm, 6, 'bottom'), side), P.SKIN, L.FORE);
+      both(side => mirror(tagHand(loft(palm, 6, 'both'), 1, 6, 4, [0, 3]), side), P.SKIN, L.FORE);
       const thumb = [[-0.0010, -0.008, 0.0072, 0.0064, 0.0060], [-0.0030, -0.017, 0.0128, 0.0052, 0.0050], [-0.0050, -0.0265, 0.0172, 0.0044, 0.0042], [-0.0068, -0.0345, 0.0198, 0.0038, 0.0036]];
-      both(side => mirror(sweep(thumb.map(t => new THREE.Vector3(SH_X + t[0], W + t[1], t[2])), thumb.map(t => [t[3], t[4]] as const), 5, new THREE.Vector3(1, 0, 0)), side), P.SKIN, L.FORE);
+      both(side => mirror(tagHand(sweep(thumb.map(t => new THREE.Vector3(SH_X + t[0], W + t[1], t[2])), thumb.map(t => [t[3], t[4]] as const), 5, new THREE.Vector3(1, 0, 0)), 2, 5, 4, [3]), side), P.SKIN, L.FORE);
       const FL = [0.98, 1.0, 0.94, 0.78], CURL = [0, 0.05, 0.12, 0.2], SEGL = [0.0150, 0.0112, 0.0090], PHI = [0.3, 0.85, 1.35];
       for (let f = 0; f < 4; f++) {
         const z0 = 0.0100 - f * 0.0066, pts = [new THREE.Vector3(SH_X - 0.0014, W - 0.031, z0)], rad: Array<readonly [number, number]> = [[0.0036 * FL[f] ** 0.5, 0.0034 * FL[f] ** 0.5]];
@@ -340,13 +360,13 @@ export function buildFigure(lod: FigureLod): FigureBuild {
           const r = 0.0036 - 0.0003 * (k + 1);
           rad.push([r * FL[f] ** 0.5, (r - 0.0002) * FL[f] ** 0.5]);
         }
-        both(side => mirror(sweep(pts, rad, 4, new THREE.Vector3(1, 0, 0)), side), P.SKIN, L.FORE);
+        both(side => mirror(tagHand(sweep(pts, rad, 4, new THREE.Vector3(1, 0, 0)), 3 + f, 4, 4, [3]), side), P.SKIN, L.FORE);
       }
     } else {
       // mid: a mitten with its thumb splayed
       const W = wristY;
-      both(side => mirror(loft([{ y: W + 0.003, rx: 0.0090, rz: 0.0092, cx: SH_X }, { y: W - 0.028, rx: 0.0062, rz: 0.0128, cx: SH_X - 0.0006 }, { y: W - 0.056, rx: 0.0044, rz: 0.0108, cx: SH_X - 0.0040 }], 4, 'bottom'), side), P.SKIN, L.FORE);
-      both(side => mirror(tubeBetween(new THREE.Vector3(SH_X - 0.001, W - 0.008, 0.007), new THREE.Vector3(SH_X - 0.006, W - 0.034, 0.0185), 0.0052, 0.0036, 3, 'top'), side), P.SKIN, L.FORE);
+      both(side => mirror(tagHand(loft([{ y: W + 0.003, rx: 0.0090, rz: 0.0092, cx: SH_X }, { y: W - 0.028, rx: 0.0062, rz: 0.0128, cx: SH_X - 0.0006 }, { y: W - 0.056, rx: 0.0044, rz: 0.0108, cx: SH_X - 0.0040 }], 4, 'both'), 7, 4, 3, [0, 2]), side), P.SKIN, L.FORE);
+      both(side => mirror(tagHand(tubeBetween(new THREE.Vector3(SH_X - 0.001, W - 0.008, 0.007), new THREE.Vector3(SH_X - 0.006, W - 0.034, 0.0185), 0.0052, 0.0036, 3, 'top'), 8, 3, 2, [1]), side), P.SKIN, L.FORE);
     }
   }
 
@@ -363,7 +383,14 @@ export function buildFigure(lod: FigureLod): FigureBuild {
     }
     add(ball(0.0042, 0.0072, 0.0068, 0, EYE_Y - 0.0092, HEAD_RZ * 0.96 + 0.0015, 6, 4), P.SKIN);
     add(ball(0.0028, 0.0028, 0.0034, 0, EYE_Y - 0.0148, HEAD_RZ * 0.97 + 0.0055, 5, 3), P.SKIN);
-    add(ball(0.0215, 0.0045, 0.008, 0, EYE_Y + 0.011, HEAD_RZ * 0.9 + 0.003, 6, 3), P.SKIN);
+    // brow ridges: one arched ridge over each eye (low and heavy at the nose, peaking above the iris, falling away to the temple), following the skull's curve
+    for (const side of [1, -1]) {
+      const bp = [[0.0035, 0.0100], [0.0120, 0.0132], [0.0192, 0.0122], [0.0256, 0.0078]].map(([x, dy]) => new THREE.Vector3(side * x, EYE_Y + dy, HEAD_RZ * 0.99 * Math.sqrt(Math.max(0.05, 1 - (x / (HEAD_RX * 0.99)) ** 2)) + 0.0028));
+      add(sweep(bp, [[0.0030, 0.0026], [0.0034, 0.0029], [0.0031, 0.0026], [0.0024, 0.0020]], 4, new THREE.Vector3(0, 1, 0)), P.SKIN);
+      // the lower orbital rim under each eye and the cheek mass below it, so the eye sits in a socket and the nose runs into the cheek in a curve
+      add(ball(0.0074, 0.0020, 0.0040, side * 0.0122, EYE_Y - 0.0064, HEAD_RZ * 0.955, 5, 3), P.SKIN);
+      add(ball(0.0098, 0.0078, 0.0062, side * 0.0168, EYE_Y - 0.0172, HEAD_RZ * 0.83, 6, 3), P.SKIN);
+    }
     add(ball(0.0085, 0.0052, 0.0058, 0, EYE_Y - 0.0335, HEAD_RZ * 0.9 + 0.006, 5, 3), P.SKIN);
     // a nose bridge running from between the brows down into the nose, nostril wings either side of the tip
     add(sweep([new THREE.Vector3(0, EYE_Y + 0.0045, HEAD_RZ * 0.93), new THREE.Vector3(0, EYE_Y - 0.004, HEAD_RZ * 0.955 + 0.0022), new THREE.Vector3(0, EYE_Y - 0.0125, HEAD_RZ * 0.97 + 0.0042)],
@@ -411,7 +438,7 @@ export function buildFigure(lod: FigureLod): FigureBuild {
     add(D >= 2
       ? mergeGeometries([roundBox(0.118, 0.115, 0.074, 0.012, 0, SHOULDER_Y - 0.075, 0).toNonIndexed(), roundBox(0.09, 0.03, 0.02, 0.006, 0, SHOULDER_Y - 0.12, 0.045).toNonIndexed()])!
       : mergeGeometries([box(0.118, 0.115, 0.074, 0, SHOULDER_Y - 0.075, 0).toNonIndexed(), box(0.09, 0.03, 0.02, 0, SHOULDER_Y - 0.12, 0.045).toNonIndexed()])!, P.VEST);
-    if (near) add(rbox(0.026, 0.05, 0.016, 0.004, -0.04, SHOULDER_Y - 0.045, 0.052), P.RADIO);
+    if (near) add(box(0.026, 0.05, 0.016, -0.04, SHOULDER_Y - 0.045, 0.052), P.RADIO);
     add(loft([{ y: SHOULDER_Y - 0.004, rx: 0.036, rz: 0.03 }, { y: SHOULDER_Y + 0.026, rx: 0.0225, rz: 0.021 }], near ? 8 : 6, 'none'), P.SCARF);
     add(rbox(0.1, 0.17, 0.07, 0.014, 0, SHOULDER_Y - 0.09, -0.06), P.RUCK);
   }
@@ -446,10 +473,12 @@ export function buildFigure(lod: FigureLod): FigureBuild {
   if (!far) {
     const rod = (r: number, len: number, x: number, y0: number, y1: number): THREE.BufferGeometry => { const g = new THREE.CylinderGeometry(r, r, len, near ? 5 : 4); g.translate(x, (y0 + y1) / 2, 0); return g; };
     const hx = SH_X, hy = HAND_Y;
-    add(rod(0.008, 0.25, hx, hy + 0.02, hy - 0.23), P.AXE, L.FORE);
-    add(box(0.012, 0.035, 0.055, hx, hy - 0.215, -0.012), P.AXE, L.FORE, true);
-    add(rod(0.007, 0.5, hx, hy + 0.05, hy - 0.45), P.HOE, L.FORE);
-    add(box(0.06, 0.035, 0.008, hx, hy - 0.45, 0.012), P.HOE, L.FORE, true);
+    // the handles are held in a fist: they run along the forearm a little inward of the wrist line and forward of it (figureDims GRIP_DX, GRIP_DZ)
+    const held = (g: THREE.BufferGeometry): THREE.BufferGeometry => g.translate(GRIP_DX, 0, GRIP_DZ);
+    add(held(rod(0.008, 0.26, hx, hy + 0.025, hy - 0.235)), P.AXE, L.FORE);
+    add(held(box(0.012, 0.035, 0.055, hx, hy - 0.215, -0.012)), P.AXE, L.FORE, true);
+    add(held(rod(0.007, 0.5, hx, hy + 0.05, hy - 0.45)), P.HOE, L.FORE);
+    add(held(box(0.06, 0.035, 0.008, hx, hy - 0.45, 0.012)), P.HOE, L.FORE, true);
     const rifle = new THREE.BoxGeometry(0.016, 0.42, 0.024);
     rifle.rotateZ(0.95); rifle.translate(0, SHOULDER_Y - 0.1, 0.1);
     add(rifle, P.RIFLE, L.NONE, true);
@@ -461,8 +490,8 @@ export function buildFigure(lod: FigureLod): FigureBuild {
       b.translate(side * hx, hy - 0.055, 0);
       add(b, P.BUCKET, side * L.FORE, true);
     }
-    add(rod(0.006, 0.11, hx, hy + 0.01, hy - 0.1), P.HAMMER, L.FORE);
-    add(box(0.018, 0.018, 0.045, hx, hy - 0.1, 0), P.HAMMER, L.FORE, true);
+    add(held(rod(0.006, 0.13, hx, hy + 0.025, hy - 0.105)), P.HAMMER, L.FORE);
+    add(held(box(0.018, 0.018, 0.045, hx, hy - 0.1, 0)), P.HAMMER, L.FORE, true);
   }
 
   const g = mergeGeometries(parts)!;

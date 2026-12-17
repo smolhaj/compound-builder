@@ -2,15 +2,15 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { buildFigure, loft } from './figureGeometry';
 import {
-  AIM_STANCE, ELBOW_Y, ELBOW_ZONE, EYE_Y, FIGURE_TRI_BUDGET, HEAD_C, HEAD_RY, HEAD_RZ, HIP_Y, KNEE_Y, KNEE_ZONE, L, SHIN, WRIST_Y, jointShare, THIGH, NEAR_CAP, P, PL_K, PL_LIMB0, PL_METAL, SHOULDER_Y, SH_X, type FigureLod,
+  AIM_STANCE, ELBOW_Y, ELBOW_ZONE, EYE_Y, FIGURE_TRI_BUDGET, HEAD_C, HEAD_RY, HEAD_RZ, HIP_Y, KNEE_Y, KNEE_ZONE, L, SHIN, WRIST_Y, jointShare, THIGH, NEAR_CAP, P, PL_HC, PL_K, PL_LIMB0, PL_METAL, SHOULDER_Y, SH_X, type FigureLod,
 } from './figureDims';
 import { FigureLayer, FIG_POSE, lodForDistance, setFigureCamera } from './figureKit';
 
 const LODS: FigureLod[] = ['near', 'mid', 'far'];
 const builds = Object.fromEntries(LODS.map(l => [l, buildFigure(l)])) as Record<FigureLod, ReturnType<typeof buildFigure>>;
 
-function decode(v: number): { part: number; limb: number; metal: boolean } {
-  const metal = v >= PL_METAL - 0.5, r = v - (metal ? PL_METAL : 0);
+function decode(code: number): { part: number; limb: number; metal: boolean } {
+  const v = code % PL_HC, metal = v >= PL_METAL - 0.5, r = v - (metal ? PL_METAL : 0);
   const limb = Math.floor(r / PL_K + 0.001) - PL_LIMB0;
   return { part: r - (limb + PL_LIMB0) * PL_K, limb, metal };
 }

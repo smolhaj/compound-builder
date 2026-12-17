@@ -103,6 +103,19 @@ try {
     await row('j-hip', { ids: [2], dist: 0.5, rot: Math.PI / 2, view: 0, h: 0.15, eye: 0.15, fov: 28, pose: '(k,K)=>({phase:1.9,amp:0.55})' });
     await row('j-hands-mid', { ids: [3, 2, 4, 6, 7], dist: 4, rot: 0.5, view: 0, h: 0.13, eye: 0.16, fov: 12, spacing: 0.22 });
   }
+  if (sets.has('grip')) {
+    // held tools close up: the fist round an axe, hammer, hoe and a rifle (aimed and at port arms), near and mid range
+    const act = (list) => `(k,K)=>{const P=K.FIG_POSE,T=K.FIG_TOOL;const l=${list};return {pose:l[k][0],tool:l[k][1]}}`;
+    const tools = '[[P.CHOP,T.AXE],[P.HOE,T.HOE],[P.REACH,T.HAMMER],[P.STIR,T.SPOON]]';
+    await row('g-tools-side', { ids: [6, 7, 8, 9], dist: 0.8, rot: Math.PI / 2, view: 0, h: 0.2, eye: 0.2, fov: 34, spacing: 0.3, pose: act(tools) });
+    await row('g-tools-front', { ids: [6, 7, 8, 9], dist: 0.8, rot: 0.5, view: 0, h: 0.2, eye: 0.2, fov: 34, spacing: 0.3, pose: act(tools) });
+    await row('g-hand-axe', { ids: [6], dist: 0.3, rot: 0.6, view: 0, tx: 0.02, h: 0.2, eye: 0.2, fov: 28, pose: act('[[P.CHOP,T.AXE]]') });
+    await row('g-hand-hammer', { ids: [8], dist: 0.3, rot: Math.PI / 2, view: 0, h: 0.2, eye: 0.2, fov: 28, pose: act('[[P.REACH,T.HAMMER]]') });
+    await row('g-hang-axe', { ids: [6, 7, 8], dist: 0.5, rot: 0.5, view: 0, h: 0.15, eye: 0.15, fov: 34, spacing: 0.25, pose: '(k,K)=>({pose:K.FIG_POSE.STAND,tool:[K.FIG_TOOL.AXE,K.FIG_TOOL.HAMMER,K.FIG_TOOL.SPOON][k]})' });
+    await row('g-rifle-a', { ids: [14, 10, 13], dist: 0.9, rot: 0.5, view: 0, h: 0.2, eye: 0.2, fov: 34, spacing: 0.32, pose: act('[[P.AIM,T.RIFLE],[P.RIFLE,T.RIFLE],[P.AIM,T.RIFLE]]') });
+    await row('g-rifle-b', { ids: [14, 10, 13], dist: 0.9, rot: Math.PI / 2, view: 0, h: 0.2, eye: 0.2, fov: 34, spacing: 0.4, pose: act('[[P.AIM,T.RIFLE],[P.RIFLE,T.RIFLE],[P.AIM,T.RIFLE]]') });
+    await row('g-mid', { ids: [6, 7, 8, 10, 14, 13], dist: 4.4, rot: 0.5, view: 0, h: 0.16, eye: 0.2, fov: 12, spacing: 0.28, pose: act('[[P.CHOP,T.AXE],[P.HOE,T.HOE],[P.REACH,T.HAMMER],[P.RIFLE,T.RIFLE],[P.AIM,T.RIFLE],[P.DIG,T.SHOVEL]]') });
+  }
   if (sets.has('lineup')) {
     await row('lineup-a', { ids: [0, 4, 2, 3, 5, 1], dist: 1.45, spacing: 0.3 });
     await row('lineup-ages', { ids: [0, 1, 0, 4, 5, 4, 2, 3], dist: 1.7, spacing: 0.27 });
