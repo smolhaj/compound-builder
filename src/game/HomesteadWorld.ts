@@ -156,7 +156,7 @@ import { buildRibbon, buildCrownedRibbon } from '../engine/world/roads/RoadRibbo
 import { gravelMaterial, roadMaterial } from '../engine/world/roads/roadTextures';
 import { RockField, type RockSpec } from '../engine/world/terrain/RockField';
 import { GroundCover } from '../engine/world/ground/GroundCover';
-import type { CoverSample, CoverSampler } from '../engine/world/ground/groundCoverPlan';
+import { vnoise, type CoverSample, type CoverSampler } from '../engine/world/ground/groundCoverPlan';
 import { regionFor } from '../sim/climate';
 import type { RegionId } from '../sim/regions';
 import { buildLineFences, buildPowerline, planLineFences } from './region/lineFences';
@@ -312,6 +312,8 @@ function vergeMaterial(src: THREE.MeshStandardMaterial): THREE.MeshStandardMater
   if (!m) { m = src.clone(); m.vertexColors = true; _vergeMats.set(src, m); }
   return m;
 }
+
+function smoothstepJs(a: number, b: number, x: number): number { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
 
 export class HomesteadWorld {
   readonly center = new THREE.Vector3(PARCEL_SIZE / 2, 0, PARCEL_SIZE / 2);
@@ -1367,7 +1369,7 @@ export class HomesteadWorld {
           continue;
         }
         // rocks: ledges and loose stone, more on the steep and wooded ground (one chance in a few hundred cells)
-        if (rw.rocks.count > 0 && !this._inKillZone(px, pz) && (tone * 997) % 1 < rw.rocks.count / 4000 * (1 + 3 * Math.min(1, (this.parcel.lot ? this.parcel.lotSlope(px, pz) : this.parcel.region.slope(px, pz)) * 4 + s.forest * 0.5) + (this.parcel.lot ? 14 * this.parcel.lot.rock(px, pz) : 0)) && dz > hw + 1.5 && !blocked(px, pz)) {
+        if (rw.rocks.count > 0 && !this._inKillZone(px, pz) && (tone * 997) % 1 < rw.rocks.count / 4000 * (0.35 + 1.5 * smoothstepJs(0.35, 0.65, vnoise(px * 0.05, pz * 0.05, 47))) * (1 + 3 * Math.min(1, (this.parcel.lot ? this.parcel.lotSlope(px, pz) : this.parcel.region.slope(px, pz)) * 4 + s.forest * 0.5) + (this.parcel.lot ? 14 * this.parcel.lot.rock(px, pz) : 0)) && dz > hw + 1.5 && !blocked(px, pz)) {
           const [r0, r1] = rw.rocks.size;
           rocks.push({ x: px, y: this.groundAt(px, pz), z: pz, s: r0 + (r1 - r0) * sR * sR, flat: (tone * 31.7) % 1 < rw.rocks.flat ? 1 : 0, rot, tone: (tone * 13.3) % 1 });
         }
@@ -1376,9 +1378,10 @@ export class HomesteadWorld {
           sage.push({ x: px, y: this.groundAt(px, pz) - 0.01, z: pz, s: 0.9 + sR * 0.9, rot, tone });
           continue;
         }
-        // sage on the open benches, thinning into the timber's edge
+        // sage on the open benches, thinning into the timber's edge, in patches (a flat roll gave an even grid of dark dots on snow and pasture: broad noise gathers it into stands with bare gaps; same average count)
         if (s.forest > 0.25 || dz < hw + 5) continue;
-        if (roll / keep < 0.36 * rw.sage * (1 - s.forest / 0.25) && !blocked(px, pz) && !this.onPerimeterLine(px, pz, 0.5)) sage.push({ x: px, y: this.groundAt(px, pz) - 0.01, z: pz, s: 0.8 + sR * 0.45, rot, tone });
+        const stand = smoothstepJs(0.36, 0.64, vnoise(px * 0.06, pz * 0.06, 41) * 0.65 + vnoise(px * 0.23, pz * 0.23, 43) * 0.35);
+        if (roll / keep < 0.36 * rw.sage * (0.12 + 1.9 * stand) * (1 - s.forest / 0.25) && !blocked(px, pz) && !this.onPerimeterLine(px, pz, 0.5)) sage.push({ x: px, y: this.groundAt(px, pz) - 0.01, z: pz, s: 0.8 + sR * 0.45, rot, tone });
       }
     });
     this.sage.build(sage, q);
@@ -4115,7 +4118,7 @@ export class HomesteadWorld {
     writeSeasonUniforms(p, climateFor(this.climate));
     writeWaterLock(waterLock);
     this.terrain.update();
-    this.ridges.update((this._ws.scene.fog as THREE.FogExp2 | null)?.density ?? 0);
+    this.ridges.update((this._ws.scene.fog as THREE.FogExp2 | null)?.density ?? 0, this._ws.weatherDark());
     this._clock += dt;
     ForestRenderer.setWindTime(this._clock);
     ForestRenderer.setGust(this.air.wind);

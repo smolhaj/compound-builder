@@ -506,7 +506,7 @@ export class WorldScene {
     ]);
     const wx = this._quality === 'low' ? this._noWeather : this._weather;
     const overcast = Math.min(1, wx.cloud);
-    if (overcast > 0.001 || wx.fog > 0.001 || wx.flash > 0.001) this._applyWeatherToSky(sky, overcast, wx.fog, wx.flash);
+    if (overcast > 0.001 || wx.fog > 0.001 || wx.flash > 0.001) this._applyWeatherToSky(sky, overcast, wx.fog, wx.flash, this.weatherDark(wx));
     sky.glow.multiplyScalar(0.5 + 1.6 * (1 - this._skyDark));
     const col = this._collapse;
     if (col.townGlow < 0.999 || col.fireGlow > 0.001) {
@@ -767,7 +767,12 @@ export class WorldScene {
   }
 
   /** Overcast grays the gradient and hides the sun; fog washes the dome toward the fog color. */
-  private _applyWeatherToSky(sky: SkyPalette, overcast: number, fogAmt: number, flash: number): void {
+  /** How dark a rain or storm day is, 0-1: the ridges' snow and the horizon's aerial haze follow it down to the cloud deck's own tone. */
+  weatherDark(wx: { storm: number; rain: number; cloud: number } = this._weather): number {
+    return Math.min(1, (wx.storm * 0.75 + wx.rain * 0.45) * Math.min(1, wx.cloud * 1.3));
+  }
+
+  private _applyWeatherToSky(sky: SkyPalette, overcast: number, fogAmt: number, flash: number, dark = 0): void {
     const tmp = this._c.tmp;
     const gray = (c: THREE.Color, k: number, amt: number): void => {
       const l = (c.r * 0.3 + c.g * 0.55 + c.b * 0.15) * k;
@@ -782,6 +787,8 @@ export class WorldScene {
     gray(sky.cloudLit, 0.72, overcast * 0.8);
     gray(sky.cloudShade, 0.9, overcast * 0.6);
     sky.cloudShade.multiplyScalar(1 - overcast * 0.25);
+    // (the aerial haze and the horizon band took the deck's gray at full brightness, so a storm's far ridges stood as a pale band lighter than the cloud overhead: they sink toward the deck's tone)
+    if (dark > 0.001) { const k = 1 - 0.32 * dark; sky.fog.multiplyScalar(k); sky.horizonSun.multiplyScalar(1 - 0.2 * dark); sky.horizonAnti.multiplyScalar(1 - 0.2 * dark); }
     sky.cloudCover += (0.97 - sky.cloudCover) * overcast;
     sky.sunDisc *= 1 - overcast;
     sky.sunGlow *= 1 - overcast * 0.85;

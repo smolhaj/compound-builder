@@ -974,7 +974,7 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
     case 'herb_dry': m = new THREE.MeshStandardMaterial({ color: 0x9a8a55, roughness: 0.95 }); break;
     case 'garlic': m = new THREE.MeshStandardMaterial({ color: 0xe6dcc6, roughness: 0.85 }); break;
     // the winter roof: snow slabs that rise with the snow and icicles on the gutters; not drawn (material.visible) until it snows
-    case 'snow': { const mm = new THREE.MeshStandardMaterial({ color: 0xf1f5fa, roughness: 0.92 }); mm.visible = false; patchSnowSlab(mm); m = mm; break; }
+    case 'snow': { const mm = new THREE.MeshStandardMaterial({ color: 0xe4eaf2, roughness: 0.92 }); mm.visible = false; patchSnowSlab(mm); m = mm; break; }
     case 'pine_panel': m = texMat(id, paintPinePanel, 1.2, 0.7); break;
     case 'wood_dark': m = new THREE.MeshStandardMaterial({ color: 0x5a3b24, roughness: 0.6 }); break;
     case 'wood_mid': m = new THREE.MeshStandardMaterial({ color: 0x9a6a3e, roughness: 0.65 }); break;

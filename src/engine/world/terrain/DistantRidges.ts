@@ -76,7 +76,7 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 const FRAG = /* glsl */`
-uniform vec3 uBody; uniform vec3 uBodyHi; uniform float uSnow; uniform float uSnowLine; uniform float uFogD;
+uniform vec3 uBody; uniform vec3 uBodyHi; uniform float uSnow; uniform float uSnowLine; uniform float uFogD; uniform float uDark;
 varying vec3 vWPos; varying vec3 vRidge;
 ${SKY_HORIZON_GLSL}
 float rH(float n) { return fract(sin(n * 127.1 + 311.7) * 43758.5453); }
@@ -105,6 +105,8 @@ void main() {
   vec3 snowCol = mix(vec3(0.74, 0.79, 0.88), vec3(0.93, 0.95, 0.98), gul);
   body = mix(body, snowCol, snow * 0.92);
   body *= lit;
+  // rain and storm: the snow caps and the rock sink toward the deck's gray, so the far range is not a pale jagged band against a dark sky
+  body = mix(body, sky * 0.92, uDark * (0.25 + 0.6 * snow));
   // rim light: the crest edge catches the sun, strongest looking toward it (a backlit ridge), a thin warm line at dusk
   vec2 sxz = normalize(uSkySunDir.xz + vec2(1e-5)), dxz = normalize(dir.xz + vec2(1e-5));
   float toSun = max(dot(dxz, sxz), 0.0);
@@ -171,11 +173,11 @@ export class DistantRidges {
     const body = new THREE.Color(o.look.rock).multiplyScalar(0.42).lerp(new THREE.Color(o.look.forest), 0.45 * o.look.evergreen + 0.2);
     const hi = new THREE.Color(o.look.rock).multiplyScalar(0.85);
     this._u = {
-      uBody: { value: body }, uBodyHi: { value: hi }, uSnow: { value: 0 }, uSnowLine: { value: 1e9 }, uFogD: { value: 0 },
+      uBody: { value: body }, uBodyHi: { value: hi }, uSnow: { value: 0 }, uSnowLine: { value: 1e9 }, uFogD: { value: 0 }, uDark: { value: 0 },
     };
     const sky = skyHorizonUniforms() ?? {};
     const mat = new THREE.ShaderMaterial({ uniforms: { ...this._u, ...sky }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, fog: false, depthWrite: true });
-    mat.customProgramCacheKey = () => 'distant_ridges_v6_' + (skyHorizonUniforms() ? '1' : '0');
+    mat.customProgramCacheKey = () => 'distant_ridges_v7_' + (skyHorizonUniforms() ? '1' : '0');
     this._snowLine = Math.min(o.look.snowLine, 4000);
     this._snowWinter = Math.min(o.look.snowLineWinter, 4000);
     const mesh = new THREE.Mesh(geo, mat);
@@ -189,9 +191,10 @@ export class DistantRidges {
   }
 
   /** Per frame: the snow line follows the season like the terrain's, and the weather's fog density (per unit) veils the rock. */
-  update(fogDensity = 0): void {
+  update(fogDensity = 0, dark = 0): void {
     const u = this._u;
     if (!u) return;
+    u['uDark'].value = dark;
     u['uFogD'].value = fogExcess(fogDensity);
     const p = seasonState.params;
     u['uSnowLine'].value = this._snowLine + (this._snowWinter - this._snowLine) * p.cold;

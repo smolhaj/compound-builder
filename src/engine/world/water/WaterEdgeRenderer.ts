@@ -235,7 +235,7 @@ const REED_TINT: Record<string, number[]> = {
   winter: [0xa89a72, 0x978a68, 0xb4a882],
 };
 // r9: a duller, darker willow green (the lime read as a toy blob next to the forest)
-const WILLOW_TINT: Record<string, number> = { spring: 0x7a9446, summer: 0x52703a, fall: 0x98893c, winter: 0x7a7458 };
+const WILLOW_TINT: Record<string, number> = { spring: 0x7a9446, summer: 0x52703a, fall: 0x98893c, winter: 0x5c5240 };   // (winter: bare brown twig, not olive: the fronds are also thinned by uBare)
 
 interface Inst { x: number; y: number; z: number; s: number; sy: number; rot: number; color: number; pal?: number }
 type EdgeKind = 'reed' | 'lily' | 'stone' | 'willow';
@@ -299,6 +299,8 @@ export class WaterEdgeRenderer {
     return this._geos;
   }
 
+  private readonly _bare = { value: 0 };
+
   private _material(sway: number, shade: 'veg' | 'lily' | 'stone' | 'willow'): THREE.MeshStandardMaterial {
     const m = new THREE.MeshStandardMaterial({
       roughness: shade === 'lily' ? 0.45 : 0.85, metalness: 0,
@@ -307,14 +309,15 @@ export class WaterEdgeRenderer {
     const swayU = { value: sway };
     m.onBeforeCompile = (sh) => {
       sh.uniforms['uWTime'] = WATER_GLOBALS.uWTime;
+      sh.uniforms['uBare'] = this._bare;
       sh.uniforms['uSwayAmt'] = swayU;
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nuniform float uWTime;\nuniform float uSwayAmt;\nattribute vec3 aEdge;\nvarying vec3 vEdge;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvEdge = aEdge;\n' + SWAY_VERT);
+        .replace('#include <common>', '#include <common>\nuniform float uWTime;\nuniform float uSwayAmt;\nattribute vec3 aEdge;\nvarying vec3 vEdge;\nvarying vec3 vOP;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvEdge = aEdge;\nvOP = position;\n' + SWAY_VERT);
       // vertex color: R = shade, G = 1 → tinted part (instance color), B = 1 → also tinted;
       // heads / flowers / bark keep a fixed color
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vEdge;')
+        .replace('#include <common>', '#include <common>\nvarying vec3 vEdge;\nvarying vec3 vOP;\nuniform float uBare;')
         .replace('#include <color_fragment>', /* glsl */`
         vec3 eInst = vec3(1.0);
         #if defined( USE_COLOR )
@@ -326,6 +329,8 @@ export class WaterEdgeRenderer {
         ${shade === 'stone' ? 'vec3 eFixed = eInst;' : ''}
         ${shade === 'willow' ? 'vec3 eFixed = vec3(0.30, 0.25, 0.19);   // bark' : ''}
         float eTint = ${shade === 'willow' ? 'vEdge.g' : 'vEdge.b'};
+        ${shade === 'willow' ? `// winter: most of the hanging fronds are bare (cells of the crown dropped by a hash), the bark stays
+        if (eTint > 0.5 && uBare > 0.0) { vec3 bc = floor(vOP * 9.0); if (fract(sin(dot(bc, vec3(12.9898, 78.233, 37.719))) * 43758.5453) < uBare) discard; }` : ''}
         diffuseColor.rgb *= mix(eFixed, eInst, eTint) * eShade;`);
     };
     m.customProgramCacheKey = () => 'water-edge-' + shade;
@@ -341,6 +346,7 @@ export class WaterEdgeRenderer {
   /** Re-tint for a new visual season (reeds straw-colored in fall / winter, no lilies in winter). */
   setSeason(season: string): void {
     const c = new THREE.Color();
+    this._bare.value = season === 'winter' ? 0.62 : 0;
     for (const sp of this._spawned) {
       if (sp.kind === 'stone') continue;
       if (sp.kind === 'lily') sp.mesh.visible = season !== 'winter';
