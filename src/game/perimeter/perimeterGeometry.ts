@@ -868,9 +868,11 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
         };
         // the wet bank: a damp mud band laid on the graded batter from the waterline up (the batter's height is known exactly: bed + run / wetRun), so the water meets a
         // clean band that follows the dug profile and not the coarse terrain triangles, which cut a ragged line across the waterline from the air
+        const APRON_MIN = 8;   // stations (0.3 units apart): the shortest strip of bank band worth drawing
         const apPos: [number[], number[]] = [[], []];
         const apFlushSide = (i: number) => {
           const sd = apPos[i], idx: number[] = [];
+          if (sd.length / 6 < APRON_MIN) { sd.length = 0; return; }   // (a short strip between two gaps reads as a scattered brown patch, not a bank: it is left out)
           for (let k = 0; k + 1 < sd.length / 6; k++) idx.push(k * 2, k * 2 + 1, k * 2 + 2, k * 2 + 1, k * 2 + 3, k * 2 + 2);
           if (idx.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(sd, 3)); g.setIndex(idx); g.computeVertexNormals(); add('soil', g); }
           sd.length = 0;
