@@ -348,6 +348,8 @@ try {
         }
         out.push({ step: `moat try ring ${Db}/${Dg}/${W}`, ok: !!cross && minD > Db - 1.2, note: JSON.stringify({ minWallDist: +minD.toFixed(2), pts: line.length, cross }) });
         if (!cross || minD < Db - 1.2) continue;
+        const clash = (await import('/src/game/perimeter/moatClash.ts')).moatClashProblem(gs().structures, line);   // the moat tool refuses a line through a standing structure
+        if (clash) { out.push({ step: `moat try ring ${Db}/${Dg}/${W} refused`, ok: false, note: clash }); continue; }
         const before = gs().perimeter.length;
         G.getState().planRun('moat', line, [{ at: cross.at, w: 3.0 }]);
         const id = gs().perimeter.length > before ? gs().perimeter.at(-1).id : null;
