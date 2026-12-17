@@ -7,7 +7,7 @@ import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf('--' + k); return i >= 0 ? a[i + 1] : d; };
-const region = opt('region', 'pnw'), seed = opt('seed', '7'), out = opt('out', '/tmp/claude-0/collide2'), tag = opt('tag', 'x'), port = Number(opt('port', 5881));
+const region = opt('region', 'ozarks'), seed = opt('seed', '3'), out = opt('out', '/tmp/claude-0/collide2'), tag = opt('tag', 'x'), port = Number(opt('port', 5881));
 mkdirSync(out, { recursive: true });
 const vite = spawn('node', ['node_modules/vite/bin/vite.js', '--config', 'scripts/vite.shots.config.ts', '--port', String(port), '--strictPort'], { stdio: ['ignore', 'pipe', 'inherit'] });
 await new Promise((ok, fail) => { vite.stdout.on('data', d => { if (/localhost:\d+/.test(String(d).replace(/\x1b\[[0-9;]*m/g, ''))) ok(); }); vite.on('exit', c => fail(new Error('vite ' + c))); });
@@ -18,6 +18,7 @@ try {
   await page.goto(`http://localhost:${port}/?lowrender=0.9&looktier=medium&clean&seed=${seed}&region=${region}&showcase=mountain&rings=1`);
   await page.waitForFunction(() => window.__cb?.qa?.renderFull, null, { timeout: 1200000 });
   await page.evaluate(() => { const cb = window.__cb; cb.game.getState().setSpeed(0); cb.store.getState().setHudHidden?.(true); });
+  await page.waitForFunction(() => !document.body.innerText.includes('Building the compound'), null, { timeout: 900000 }).catch(() => {});
   await page.waitForTimeout(3000);
   const info = await page.evaluate(() => {
     const cb = window.__cb, w = cb.world, cr = w.parcel.creek, hw = cr.halfWidth;
@@ -44,7 +45,7 @@ try {
       await page.waitForTimeout(1200);
       await shot(nm);
     }
-    await page.evaluate(w => { const cb = window.__cb; cb.qa.pose = null; cb.cam.target.set(w.x, cb.world.groundAt(w.x, w.z), w.z); cb.cam.radius = 9; cb.cam.pitch = 0.95; cb.cam.yaw = 0.4; }, w0);
+    await page.evaluate(w => { const cb = window.__cb; cb.qa.pose = null; cb.cam.target.set(w.x, cb.world.groundAt(w.x, w.z), w.z); cb.cam.radius = 12; cb.cam.pitch = 1.15; cb.cam.yaw = 0.4; }, w0);
     await page.waitForTimeout(1200);
     await shot('aerial');
   }
