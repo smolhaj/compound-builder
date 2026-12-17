@@ -222,6 +222,10 @@ export function injectFigureShader(mat: THREE.MeshStandardMaterial): void {
         varying vec2 vAgCut;
         varying float vAgY;
         varying float vAgHash;
+        varying float vAgBl;
+        float agHs(float x) { return fract(sin(x * 12.9898) * 43758.5453); }
+        // a glance target (radians) for the k-th glance of a person: most are off to a side, a few back to the front
+        float agGz(float k, float sd) { return (agHs(k * 1.7 + sd) - 0.5) * 1.3 * step(0.3, agHs(k * 3.1 + sd + 5.0)); }
         vec3 agRot(vec3 p, float a) {
           float c = cos(a), s = sin(a);
           return vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c);
@@ -294,14 +298,21 @@ ${GEAR_DECODE}
         vec3 agGrp = vec3(0.0), agGrn = vec3(0.0, 0.0, 1.0);
         if (agGripK > 0.5) { vec3 gq = agGripPos(agHc); agGrp = vec3(agSide * gq.x, gq.y, gq.z); agGrn = vec3(agSide * agGN.x, agGN.y, agGN.z); }
         float agSwing = sin(aAnim.x) * aAnim.y;
+        // idle <-> walk <-> run is one continuous blend (the layer eases the amplitude; these weights are smooth in it)
+        float agMv = smoothstep(0.01, 0.14, aAnim.y);
         float agAng = agIsLeg * agSide * agSwing - agIsArm * agSide * agSwing * 0.85;
         // Joggers (large swing): forearms bent forward
         agAng -= agIsArm * smoothstep(0.6, 0.85, aAnim.y) * 0.55;
         // standing still: the hips a little forward over bent knees (a relaxed stance)
-        agAng -= agIsLeg * (1.0 - step(0.01, aAnim.y)) * 0.09;
+        agAng -= agIsLeg * (1.0 - agMv) * 0.09;
         // Idle (standing still): occasional hand gesture with the +x arm
-        float agStill = (1.0 - step(0.01, aAnim.y)) * (1.0 - agSit) * (1.0 - agBike - agScoot - agKneel - agSleep - agFall - agCover - agAim - agDig);
+        float agStill = (1.0 - agMv) * (1.0 - agSit) * (1.0 - agBike - agScoot - agKneel - agSleep - agFall - agCover - agAim - agDig);
         float agT = uTime + aWear.w * 7.0;
+        float agHh = fract(aWear.w * 9.17 + 0.31);
+        // standing about, not working: the free idle motions (weight shifts, fidgets) apply
+        // a weight shift: the body rests on one leg, then (every ten seconds or so, over about a second and a half) slides to the other
+        float agWs = smoothstep(-1.0, 1.0, clamp(2.6 * sin(agT * (0.45 + 0.3 * agHh) + agHh * 6.0), -1.0, 1.0)) * 2.0 - 1.0;
+        float agFree = agStill * (1.0 - agChop - agHoe - agStir - agHang - agReach - agRifle - agCarry - agCarryP - agPail);
         float agGest = pow(max(0.0, sin(agT * 0.55 + aWear.w * 3.1)), 8.0);
         // (what the idle hand does, by person: a wave of the hand, a hand to the head, arms folded, hands behind the back)
         float agGk = floor(fract(aWear.w * 13.7) * 4.0);
@@ -352,6 +363,9 @@ ${GEAR_DECODE}
         agAng = mix(agAng, agIsLeg * (agSide > 0.0 ? -0.55 : 0.25) * aAnim.x + agIsArm * mix(-0.35, -2.5, aAnim.x), agFall);
         // Carrying a person: both forearms under the load (legs keep walking)
         agAng = mix(agAng, agIsLeg * agAng + agIsArm * -0.7, agCarryP);
+        // Small life: the hands fidget (a slow drift of each arm, never in step), a seated person's legs and hands shift now and then
+        agAng += agFree * agIsArm * (0.045 * sin(agT * 1.37 + agSide * 1.9 + agHh * 6.0) + 0.03 * sin(agT * 2.9 + agSide * 0.7 + agHh * 3.0));
+        agAng += agSit * (agIsArm * 0.05 * sin(agT * 0.9 + agSide * 1.3 + agHh * 5.0) + agIsLeg * 0.05 * sin(agT * 0.33 + agSide * 2.0 + agHh * 5.0));
         // Rain: most walkers put up an umbrella (+x arm raised, held still)
         float agUmbH = fract(dot(aShirt, vec3(7.13, 3.17, 1.71)) + dot(aPants, vec3(2.31, 5.93, 1.13)) + aWear.w * 3.7);
         float agUmb = (1.0 - agSit) * (1.0 - agBike - agScoot - agCarry - agReach - agKneel) * (1.0 - step(8.5, agPose)) * (1.0 - step(0.5, agTool)) * step(0.02, uRain) * step(agUmbH, min(uRain * 1.6, 0.8));
@@ -361,7 +375,7 @@ ${GEAR_DECODE}
         float agSwA = smoothstep(0.02, 0.3, aAnim.y) * aAnim.y;
         float agElbow = 0.3 + 0.42 * smoothstep(0.25, 1.6, -agAng) + 0.14 * smoothstep(0.05, 0.6, agAng);
         agElbow += agIsArm * smoothstep(0.6, 0.85, aAnim.y) * 0.5;
-        float agKnee = max(0.0, -agSide * cos(aAnim.x)) * agSwA * 1.7 + 0.1 + 0.09 * (1.0 - step(0.01, aAnim.y));
+        float agKnee = max(0.0, -agSide * cos(aAnim.x)) * agSwA * 1.7 + 0.1 + 0.09 * (1.0 - agMv);
         agKnee = mix(agKnee, 1.45, agBench);
         agKnee = mix(agKnee, 0.1, agLawn);
         agKnee = mix(agKnee, 0.55 + 0.45 * (agSide > 0.0 ? sin(aAnim.x) : -sin(aAnim.x)), agBike);
@@ -377,6 +391,13 @@ ${GEAR_DECODE}
         float agSv = fract(aWear.w * 17.3 + 0.11) - 0.5, agSw2 = fract(aWear.w * 31.7 + 0.53);
         agKnee += agStill * agIsLeg * 0.2 * max(0.0, agSide * agSv * 2.0);
         agElbow += agStill * agIsArm * (0.05 + 0.45 * fract(agSw2 + agSide * 0.37));
+        agElbow += (agFree + agSit * 0.7) * agIsArm * 0.11 * sin(agT * 0.9 + agSide * 2.0 + agHh * 9.0);
+        // (the unloaded leg's knee softens as the weight moves off it; a chop dips the knees on the strike)
+        agKnee += agFree * agIsLeg * 0.2 * max(0.0, -agSide * agWs);
+        agAng -= agFree * agIsLeg * 0.1 * max(0.0, -agSide * agWs);
+        float agChU = clamp((agCp - 0.75) * 4.0, 0.0, 1.0);
+        agKnee += agChop * 0.28 * sin(agChU * 3.14159);
+        agElbow += agStir * agIsArm * 0.15 * sin(agT * 3.4 + 1.5) * step(0.0, aLimb);
         agElbow = mix(agElbow, 1.1, agBench);
         agElbow = mix(agElbow, 0.15, agLawn);
         agElbow = mix(agElbow, 0.3, agBike + agScoot);
@@ -403,18 +424,22 @@ ${GEAR_DECODE}
         float agPivot = agIsArm > 0.5 ? ${f(SHOULDER_Y)} : ${f(HIP_Y)};
         // the wrist hangs a little relaxed (the hand curls forward) unless the hand holds something
         float agWristA = -0.14 * (1.0 - smoothstep(0.15, 0.6, abs(agAng))) * (1.0 - agAim) * (1.0 - step(0.5, agTool)) * (1.0 - agCarry - agCarryP - agRifle - agBike - agScoot - agCover - agHang);
+        agWristA += agFree * agIsArm * 0.12 * sin(agT * 2.1 + agSide * 1.1 + agHh * 4.0);
         // Head turns while standing / sitting (head = skin / hair above the neck)
         float agBoardPart = step(abs(aPart - ${P_BOARD.toFixed(1)}), 0.5);
         float agHeadX = step(15.5, aPart) * step(aPart, 18.5) + step(23.5, aPart) * step(aPart, 24.5) + step(26.5, aPart) * step(aPart, 28.5);
         float agHead = smoothstep(${f(SHOULDER_Y + 0.012)}, ${f(SHOULDER_Y + 0.034)}, position.y) * max(1.0 - step(6.5, aPart), max(agBoardPart, agHeadX)) * step(abs(aLimb), 0.5);
         float agLook = step(0.001, abs(aGear.z));
-        float agYawA = agHead * ((agStill + agSit) * (1.0 - agLook) * (sin(agT * 0.37) * 0.55 + sin(agT * 0.91 + 1.3) * 0.2) + aGear.z);
+        float agGP = 3.2 + 3.1 * agHh, agGsd = aWear.w * 91.0, agGn = floor(agT / agGP);
+        // (idle glances: hold a direction, turn the head to a new one in about a third of a second, hold again; a little drift in between)
+        float agGlance = mix(agGz(agGn - 1.0, agGsd), agGz(agGn, agGsd), smoothstep(0.0, 0.1, fract(agT / agGP))) + 0.035 * sin(agT * 0.7 + agHh * 5.0);
+        float agYawA = agHead * ((agStill + agSit) * (1.0 - agLook) * agGlance + agMv * aAnim.y * sin(aAnim.x) * 0.1 + aGear.z);
         // (leaning: runners pitch forward, the old stoop, the dig, the crouch under cover; weighted up the body from the hips)
         float agRunK = smoothstep(0.58, 0.9, aAnim.y) * (1.0 - agSit - agBike - agScoot);
-        float agLeanA = (1.0 - agSit - agBike - agScoot - agSleep - agFall) * 0.035 + agRunK * 0.2 + agElder * 0.17 + agAim * 0.08 + agCover * 0.6 + agDig * (0.28 + 0.12 * sin(agT * 2.4 + 1.0)) - agCarryP * 0.2 + agHoe * 0.22 + agKneel * 0.1 + agFall * aAnim.x * -0.3;
+        float agLeanA = (1.0 - agSit - agBike - agScoot - agSleep - agFall) * 0.035 + agRunK * 0.2 + agElder * 0.17 + agAim * 0.08 + agCover * 0.6 + agDig * (0.28 + 0.12 * sin(agT * 2.4 + 1.0)) - agCarryP * 0.2 + agHoe * (0.22 + 0.1 * cos(agT * 2.2 - 0.8)) + agKneel * 0.1 + agChop * (mix(-0.12 * smoothstep(0.0, 0.75, agCp), mix(-0.12, 0.0, agChU) + 0.4 * sin(agChU * 3.14159), step(0.75, agCp))) - agReach * 0.07 * cos(agT * 1.7) * step(0.5, agTool) + agStir * 0.04 * sin(agT * 3.4 + 0.5) + agSit * 0.035 * sin(agT * 0.4 + agHh * 6.0) + agFall * aAnim.x * -0.3;
         float agLeanW = smoothstep(0.2, 0.3, position.y);
         objectNormal = agRot(objectNormal, agLeanA * agLeanW);
-        float agFootRot = -(agAng + agKnee) * mix(0.4, 0.7, step(0.01, aAnim.y)) * agIsShin * step(abs(aPart - ${P.SHOE.toFixed(1)}), 0.5);
+        float agFootRot = -(agAng + agKnee) * mix(0.4, 0.7, agMv) * agIsShin * step(abs(aPart - ${P.SHOE.toFixed(1)}), 0.5);
         // skin weights: a vertex's share of each joint grows smoothly with its rest height across the joint's zone, so the elbow and knee bend as one continuous
         // surface (no ball): the lower bone's share of the elbow / knee angle, the arm's / leg's share of the shoulder / hip swing (0 at the top of the limb), the hand's of the wrist
         float agJw = mix(smoothstep(${f(KNEE_Y + KNEE_ZONE)}, ${f(KNEE_Y - KNEE_ZONE)}, position.y), smoothstep(${f(ELBOW_Y + ELBOW_ZONE)}, ${f(ELBOW_Y - ELBOW_ZONE)}, position.y), agIsArm);
@@ -494,7 +519,9 @@ ${GEAR_DECODE}
           transformed.y += agTi * agTv * 0.3 * transformed.x * agUpW;
           transformed.y -= agTi * agTv * 0.16 * transformed.x * (1.0 - agUpW) * smoothstep(0.1, 0.27, position.y);
           transformed.x += agTi * agTh * 0.04 * smoothstep(0.2, 0.44, position.y);
-          float agHeadRoll = agHead * agTi * agTh * 0.45;
+          // (the weight shift: the hips ride up on the loaded side and the shoulders tilt back the other way)
+          transformed.y += agFree * agWs * (0.035 * transformed.x * (1.0 - agUpW) * smoothstep(0.1, 0.27, position.y) - 0.022 * transformed.x * agUpW);
+          float agHeadRoll = agHead * (agTi * agTh * 0.45 - agFree * agWs * 0.05);
           vec3 agHq = transformed - vec3(0.0, ${f(SHOULDER_Y + 0.02)}, 0.0);
           transformed = vec3(0.0, ${f(SHOULDER_Y + 0.02)}, 0.0) + vec3(agHq.x * cos(agHeadRoll) - agHq.y * sin(agHeadRoll), agHq.x * sin(agHeadRoll) + agHq.y * cos(agHeadRoll), agHq.z);
         }
@@ -546,7 +573,7 @@ ${GEAR_DECODE}
         // a carried load rides the arms; an unused wear flag on a sleeper or a faller is not drawn differently
         // Walking bob; seat drops; rider lifts
         // Foot planting: the pelvis drops as the legs spread so both feet stay on the ground, and the swinging foot lifts to clear it; runners bounce
-        float agMove = step(0.01, aAnim.y) * (1.0 - agSit - agBike - agScoot - agKneel - agCover - agSleep - agFall - agCross);
+        float agMove = agMv * (1.0 - agSit - agBike - agScoot - agKneel - agCover - agSleep - agFall - agCross);
         float agSw = abs(agSwing);
         transformed.y -= agMove * (1.0 - agRunK) * ${f(HIP_Y)} * (1.0 - cos(min(agSw, 1.0)));
         transformed.y += agMove * agRunK * abs(cos(aAnim.x)) * 0.045;
@@ -557,7 +584,26 @@ ${GEAR_DECODE}
         // Feet on the slope: the legs follow the ground plane under the figure (rise per unit along the facing)
         transformed.y += aGear.w * transformed.z * (1.0 - smoothstep(0.0, ${f(HIP_Y)}, position.y)) * agIsLeg;
         // A slow breath (more when asleep)
-        transformed.z *= 1.0 + (0.03 + 0.04 * agSleep) * sin(agT * 1.9) * (1.0 - agMove) * step(abs(aPart - 2.0), 0.5) * step(abs(aLimb), 0.5);
+        {
+          // breathing (a person's own rate): the chest expands and rises a little, the shoulders and head ride up with it; faster and deeper when running and asleep it is slow
+          float agBrR = 1.55 + 0.7 * agHh + agRunK * 2.2 - 0.5 * agSleep;
+          float agBr = sin(agT * agBrR + agHh * 6.0);
+          float agBrW = 1.0 - agMove * (1.0 - agRunK);
+          transformed.z *= 1.0 + (0.026 + 0.04 * agSleep + 0.03 * agRunK) * agBr * agBrW * step(abs(aPart - 2.0), 0.5) * step(abs(aLimb), 0.5);
+          transformed.x *= 1.0 + 0.009 * agBr * agBrW * step(abs(aPart - 2.0), 0.5) * step(abs(aLimb), 0.5);
+          transformed.y += agBr * agBrW * (0.0042 + 0.003 * agRunK) * smoothstep(0.24, 0.42, position.y) * (1.0 - agIsLeg);
+          // cloth: a coat's hem lags the legs (and stirs in a breath of air standing), swinging out at each stride
+          float agCoatH = step(0.5, aWear.x) * step(aWear.x, 2.5) * (1.0 - agIsArm) * smoothstep(0.31, 0.2, position.y) * smoothstep(0.08, 0.17, position.y) * (1.0 - agSit);
+          transformed.z += agCoatH * (agMove * agSw * 0.03 * sin(aAnim.x * 2.0 - 1.1) + 0.003 * sin(agT * 1.3 + position.x * 40.0 + agHh * 9.0));
+          transformed.x += agCoatH * agMove * agSw * 0.012 * sin(aAnim.x + 0.6) * sign(position.x + 0.0001);
+          // the head nods a little with each step and keeps its eyes on the way ahead
+          float agNod = agHead * agMove * 0.03 * sin(2.0 * aAnim.x + 0.5) * (0.4 + 0.8 * agRunK);
+          vec3 agNp = vec3(0.0, ${f(SHOULDER_Y + 0.02)}, 0.0);
+          transformed = agRot(transformed - agNp, agNod) + agNp;
+          // eyes: a blink every few seconds (closed for good when asleep), read by the face paint
+          float agBP = fract(agT / (3.0 + 3.1 * agHh) + agHh * 5.0) * (3.0 + 3.1 * agHh);
+          vAgBl = max(1.0 - smoothstep(0.0, 0.085, abs(agBP - 0.12)), agSleep);
+        }
         // seated: the pelvis block's underside tucks up under the thighs (no boxy stub under the seat)
         if (abs(aPart - 3.0) < 0.5 && abs(aLimb) < 0.5 && agSit > 0.5 && position.y < ${f(HIP_Y)}) { transformed.y = ${f(HIP_Y)} + (transformed.y - ${f(HIP_Y)}) * 0.35; transformed.z -= 0.004 * (${f(HIP_Y)} - position.y) / 0.034; }
         transformed.y -= agBench * ${f(HIP_Y - SEAT_Y)};
@@ -570,7 +616,7 @@ ${GEAR_DECODE}
         transformed.y += agBike * ${f(SADDLE_Y - HIP_Y)} + agScoot * ${f(DECK_Y)};
         transformed.z -= agBike * 0.07;
         // Weight shift while standing around
-        transformed.x += agStill * sin(agT * 0.8) * transformed.y * 0.035;
+        transformed.x += (agFree + agSit * 0.6) * agWs * transformed.y * 0.018;
         // a child's legs are short for the body
         transformed.y -= agChild * 0.1 * ${f(HIP_Y)} * clamp(transformed.y / ${f(HIP_Y)}, 0.0, 1.0);
         if (agGone > 0.5) transformed = vec3(0.0, 0.35, 0.0);
@@ -622,6 +668,7 @@ ${GEAR_DECODE}
         varying vec2 vAgCut;
         varying float vAgY;
         varying float vAgHash;
+        varying float vAgBl;
         varying float vAgBelt;
         varying vec3 vAgFace;
         varying vec3 vAgPart;
@@ -698,6 +745,8 @@ ${GEAR_DECODE}
             float iris = 1.0 - smoothstep(0.78, 1.0, length(e / vec2(0.0031, 0.0031)));
             float pupil = 1.0 - smoothstep(0.6, 1.0, length(e / vec2(0.0015, 0.0015)));
             float lid = (1.0 - smoothstep(0.0004, 0.0012, abs(fy - 0.0031 + e.x * e.x * 40.0))) * step(abs(e.x), 0.0062);
+            float crease = (1.0 - smoothstep(0.0003, 0.0011, abs(fy - 0.0004 + e.x * e.x * 30.0))) * step(abs(e.x), 0.0058);
+            sclera *= 1.0 - vAgBl; iris *= 1.0 - vAgBl; pupil *= 1.0 - vAgBl;
             float hk = fract(vAgHash * 11.3);
             vec3 irisC = hk < 0.55 ? vec3(0.2, 0.115, 0.06) : hk < 0.72 ? vec3(0.34, 0.24, 0.09) : hk < 0.86 ? vec3(0.17, 0.3, 0.47) : hk < 0.94 ? vec3(0.2, 0.34, 0.2) : vec3(0.3, 0.34, 0.36);
             float brow = (1.0 - smoothstep(0.0011, 0.0027, abs(fy - (0.0125 - (fx - 0.0125) * (fx - 0.0125) * 22.0)))) * step(0.006, fx) * (1.0 - step(0.021, fx));
@@ -715,6 +764,7 @@ ${GEAR_DECODE}
             base = mix(base, irisC, iris * fd);
             base = mix(base, vec3(0.02), pupil * fd);
             base = mix(base, base * 0.3, lid * fd * 0.8);
+            base = mix(base, base * 0.4, crease * vAgBl * fd * 0.8);
             base = mix(base, base * vec3(0.45, 0.3, 0.3), mouth * fd * 0.85);
             base = mix(base, base * 0.35, nostril * fd * 0.8);
             diffuseColor.rgb = base;
@@ -813,6 +863,12 @@ export class FigureLayer {
   private readonly _tier: Uint8Array;
   private readonly _dist: Float32Array;
   private _timeSet = false;
+  /** Smoothed walk amplitude per slot (a speed change eases over about a third of a second instead of popping), and where the slot was last drawn. */
+  private readonly _ampS: Float32Array;
+  private readonly _ampPos: Float32Array;
+  private readonly _ampSeen: Uint8Array;
+  private _ampK = 1;
+  private _lastCommit = 0;
   private _t0 = typeof performance !== 'undefined' ? performance.now() : 0;
   /** A soft dark disc under each standing figure (an unlit, transparent instanced mesh: no shadow caster) so feet read as on the ground. */
   readonly blobs: THREE.InstancedMesh;
@@ -831,6 +887,7 @@ export class FigureLayer {
     this._gearInt = new Uint16Array(this.capacity);
     this._tier = new Uint8Array(this.capacity);
     this._dist = new Float32Array(this.capacity);
+    this._ampS = new Float32Array(this.capacity); this._ampPos = new Float32Array(this.capacity * 2); this._ampSeen = new Uint8Array(this.capacity);
     this._sm = new Float32Array(this.capacity * 16);
     for (const [n, size] of FIGURE_ATTRS) this._stage[n] = new Float32Array(this.capacity * size);
     this._mat = makeFigureMaterial();
@@ -913,7 +970,14 @@ export class FigureLayer {
     this._m.compose(this._p.set(p.x, p.y, p.z), this._q, this._s.setScalar(p.scale * FIG_SCALE));
     this._m.toArray(this._sm, i * 16);
     const an = this._stage.aAnim;
-    an[i * 4] = p.phase; an[i * 4 + 1] = p.amp; an[i * 4 + 2] = p.tool ?? 0; an[i * 4 + 3] = p.pose;
+    // the walk amplitude eases toward its target (idle, walk and run blend); a slot that is new, jumped or scrubbed snaps
+    let amp = p.amp;
+    if (this._ampK < 1 && !this._timeSet && this._ampSeen[i] && Math.abs(p.x - this._ampPos[i * 2]) + Math.abs(p.z - this._ampPos[i * 2 + 1]) < 0.6) {
+      amp = this._ampS[i] + (p.amp - this._ampS[i]) * this._ampK;
+      if (Math.abs(amp - p.amp) < 0.004) amp = p.amp;
+    }
+    this._ampS[i] = amp; this._ampPos[i * 2] = p.x; this._ampPos[i * 2 + 1] = p.z; this._ampSeen[i] = 1;
+    an[i * 4] = p.phase; an[i * 4 + 1] = amp; an[i * 4 + 2] = p.tool ?? 0; an[i * 4 + 3] = p.pose;
     const gr = this._stage.aGear;
     gr[i * 4] = this._gearBase[i] + ((p.gear ?? this._gearFlags[i]) | this._gearInt[i]) * 256;
     gr[i * 4 + 2] = Math.max(-1.1, Math.min(1.1, p.look ?? 0));
@@ -943,6 +1007,10 @@ export class FigureLayer {
       near.sort((a, b) => this._dist[a] - this._dist[b]);
       for (let j = NEAR_CAP; j < near.length; j++) this._tier[near[j]] = 1;
     }
+    const nowMs = typeof performance !== 'undefined' ? performance.now() : 0, dtS = (nowMs - this._lastCommit) / 1000;
+    this._lastCommit = nowMs;
+    // (a frame gap under 2 ms is a test or a second commit in one frame: no easing; a long gap, a pause or a tab switch, eases fully)
+    this._ampK = dtS < 0.002 ? 1 : 1 - Math.exp(-Math.min(dtS, 0.25) / 0.11);
     if (!this._timeSet) (this._mat.userData.time as { value: number }).value = ((performance.now() - this._t0) / 1000) % 6283;
     // contact blobs: flat discs at the feet of upright figures (not lying ones: their matrix is pitched)
     {

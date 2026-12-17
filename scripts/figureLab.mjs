@@ -64,7 +64,7 @@ try {
       o.ids.forEach((id, k) => {
         const x = ox + (k - (n - 1) / 2) * sp, z = oz + (k % 2 ? 0.02 : 0);
         layer.setWear(k, wearOf(id, o.season || 'fall'));
-        const P = o.pose ? new Function('k', 'K', `return (${o.pose})(k, K)`)(k, K) : {};
+        const P = o.pose ? new Function('k', 'K', 't', `return (${o.pose})(k, K, t)`)(k, K, o.t ?? 3.7) : {};
         layer.setPose(k, { x, y: ground(x, z), z, rot: o.rot ?? 0, scale: scaleOf(id), pose: K.FIG_POSE.STAND, phase: 0, amp: 0, ...P });
       });
       layer.commit(n, true);
@@ -75,6 +75,49 @@ try {
     }, o);
     await snap(name);
   };
+  if (sets.has('motion')) {
+    // Motion strips: N frames over a few seconds of one action at a fixed camera (the clock is scrubbed with layer.setTime, so frames are repeatable).
+    // Frames go to <out>/motion-<tag>-<name>-<nn>.png, cropped to the middle of the view; build_sheets.py lays them side by side.
+    //   walk / run: the gait phase follows the clock (a stride per 0.95 s walking, 0.65 s running)
+    const strip = async (name, o, n, dur, t0 = 2.0) => {
+      await row0(o, t0); await render();   // (warm-up: the first frame after a layout change can draw the old one)
+      for (let f = 0; f < n; f++) {
+        const t = t0 + f * dur / (n - 1);
+        await row0(o, t);
+        await render();
+        await page.screenshot({ path: `${out}/motion-${tag}-${name}-${String(f).padStart(2, '0')}.png`, clip: { x: o.cropX ?? 240, y: 40, width: o.cropW ?? 800, height: 720 } });
+      }
+      console.error('strip', name);
+    };
+    const row0 = async (o, t) => {
+      await page.evaluate(({ o, t }) => {
+        const { layer, K, ox, oz, wearOf, scaleOf, ground } = window.__lab, cb = window.__cb;
+        const n = o.ids.length, sp = o.spacing ?? 0.3;
+        o.ids.forEach((id, k) => {
+          const x = ox + (k - (n - 1) / 2) * sp, z = oz + (k % 2 ? 0.02 : 0);
+          layer.setWear(k, wearOf(id, 'fall'));
+          const P = o.pose ? new Function('k', 'K', 't', `return (${o.pose})(k, K, t)`)(k, K, t) : {};
+          layer.setPose(k, { x, y: ground(x, z), z, rot: o.rot ?? 0, scale: scaleOf(id), pose: K.FIG_POSE.STAND, phase: 0, amp: 0, ...P });
+        });
+        layer.commit(n, true); layer.setTime(t);
+        const w = (n - 1) * sp / 2 + 0.2, dist = o.dist ?? w * 1.9 + 0.5, h = o.h ?? 0.15, ax = o.view ?? 0.3;
+        cb.qa.pose = { x: ox + Math.sin(ax) * dist, y: ground(ox, oz) + (o.eye ?? h + 0.11), z: oz + Math.cos(ax) * dist, lx: ox, ly: ground(ox, oz) + h, lz: oz, fov: o.fov ?? 40 };
+      }, { o, t });
+    };
+    const only = (process.env.MOTION || 'idle,idle-long,walk,run,blend,chop,hoe,stir,sit').split(',');
+    const A = { dist: 0.95, h: 0.2, eye: 0.2, fov: 34, spacing: 0.34 };
+    if (only.includes('idle')) await strip('idle', { ...A, ids: [3, 2], rot: 0.35, view: 0 }, 12, 4.0);
+    if (only.includes('idle-long')) await strip('idle-long', { ...A, ids: [5, 4], rot: 0.35, view: 0 }, 12, 14.0);
+    if (only.includes('idle-far')) await strip('idle-far', { ids: [6, 7, 8, 9, 10, 11], dist: 5.6, h: 0.14, eye: 0.2, fov: 11, spacing: 0.3, rot: 0.3, view: 0, cropX: 160, cropW: 960 }, 12, 6.0);
+    if (only.includes('walk')) await strip('walk', { ...A, ids: [2, 3], rot: Math.PI / 2, view: 0, dist: 1.0, pose: '(k,K,t)=>({phase:t*6.6+k*1.3,amp:0.5})' }, 12, 1.1);
+    if (only.includes('run')) await strip('run', { ...A, ids: [3, 6], rot: Math.PI / 2, view: 0, dist: 1.0, spacing: 0.4, pose: '(k,K,t)=>({phase:t*9.6+k*1.3,amp:0.85})' }, 12, 0.8);
+    // blend: amplitude ramps 0 -> 0.5 -> 0.85 -> 0.5 -> 0 over 4 s (what the layer's easing feeds the shader): idle, walk, run, walk, idle without a pop
+    if (only.includes('blend')) await strip('blend', { ...A, ids: [3, 2], rot: Math.PI / 2, view: 0, dist: 0.95, spacing: 0.4, pose: '(k,K,t)=>{const u=t-2;const a=u<0.8?0.5*Math.min(1,u/0.8):u<2?0.5+0.35*Math.min(1,(u-0.8)/0.6):u<2.6?0.85-0.35*Math.min(1,(u-2)/0.6):u<3.4?0.5*(1-Math.min(1,(u-2.6)/0.8)):0;return {phase:t*7.5+k,amp:a}}' }, 12, 4.0);
+    if (only.includes('chop')) await strip('chop', { ...A, ids: [6, 7], rot: Math.PI / 2, view: 0, dist: 1.0, spacing: 0.5, pose: '(k,K,t)=>({pose:K.FIG_POSE.CHOP,tool:K.FIG_TOOL.AXE})' }, 12, 1.8);
+    if (only.includes('hoe')) await strip('hoe', { ...A, ids: [6, 7], rot: Math.PI / 2, view: 0, dist: 1.0, spacing: 0.5, pose: '(k,K,t)=>({pose:K.FIG_POSE.HOE,tool:K.FIG_TOOL.HOE})' }, 12, 2.9);
+    if (only.includes('stir')) await strip('stir', { ...A, ids: [8, 9], rot: Math.PI / 2, view: 0, dist: 1.0, spacing: 0.5, pose: '(k,K,t)=>({pose:K.FIG_POSE.STIR,tool:K.FIG_TOOL.SPOON})' }, 12, 2.0);
+    if (only.includes('sit')) await strip('sit', { ...A, ids: [3, 2, 4], rot: Math.PI / 2 + 0.6, view: 0, dist: 1.0, h: 0.16, eye: 0.18, pose: '(k,K,t)=>({pose:K.FIG_POSE.BENCH})' }, 12, 4.0);
+  }
   if (sets.has('quick')) {
     await row('q-lineup', { ids: [0, 4, 2, 3, 5, 1], dist: 1.45, spacing: 0.3, h: 0.2, eye: 0.2, view: 0.15 });
     await row('q-heads-a', { ids: [3, 2, 4], dist: 0.62, h: 0.26, eye: 0.26, fov: 34, rot: 0.3, view: 0, spacing: 0.17 });
