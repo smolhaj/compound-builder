@@ -346,7 +346,7 @@ ${GEAR_DECODE}
         float agTurn = agHz + agSit * agSTw * 0.22;
         // (what the idle hand does, by person: a wave of the hand, a hand to the head, arms folded, hands behind the back)
         float agGk = floor(fract(aWear.w * 13.7) * 4.0);
-        agAng -= agStill * agGest * (1.0 - agReach) * (agGk < 0.5 ? agArmP * 0.75 : agGk < 1.5 ? agArmP * 2.3 : agGk < 2.5 ? agIsArm * 0.95 : -agIsArm * 0.3);
+        agAng -= agStill * agGest * (1.0 - step(0.02, abs(agHw))) * (1.0 - agReach) * (agGk < 0.5 ? agArmP * 0.75 : agGk < 1.5 ? agArmP * 2.3 : agGk < 2.5 ? agIsArm * 0.95 : -agIsArm * 0.3);
         agAng += agStill * (agIsLeg * agSide * (0.03 + 0.1 * fract(aWear.w * 31.7 + 0.53)) + agIsArm * agSide * (fract(aWear.w * 17.3 + 0.11) - 0.5) * -0.12);
         // Bench / chair: legs forward and down so the feet reach the ground
         // in front of a 45 cm seat (no knee joint: a straight leg at ~48°), forearms on the lap
@@ -475,7 +475,7 @@ ${GEAR_DECODE}
         // (leaning: runners pitch forward, the old stoop, the dig, the crouch under cover; weighted up the body from the hips)
         float agRunK = smoothstep(0.58, 0.9, aAnim.y) * (1.0 - agSit - agBike - agScoot);
         float agLeanA = (1.0 - agSit - agBike - agScoot - agSleep - agFall) * 0.035 + agRunK * 0.2 + agElder * 0.17 + agAim * 0.08 + agCover * 0.6 + agDig * (0.28 + 0.12 * sin(agT * 2.4 + 1.0)) - agCarryP * 0.2 + agHoe * (0.22 + 0.1 * cos(agT * 2.2 - 0.8)) + agKneel * 0.1 + agChop * (mix(-0.12 * smoothstep(0.0, 0.75, agCp), mix(-0.12, 0.0, agChU) + 0.4 * sin(agChU * 3.14159), step(0.75, agCp))) - agReach * 0.07 * cos(agT * 1.7) * step(0.5, agTool) + agStir * 0.04 * sin(agT * 3.4 + 0.5) + agSit * (0.045 * sin(agT * 0.55 + agHh * 6.0) + 0.02 * sin(agT * 1.3 + agHh * 2.0)) + agFall * aAnim.x * -0.3;
-        agLeanA += agSit * 0.16 * agSLn;
+        agLeanA += agSit * 0.26 * agSLn;
         float agLeanW = smoothstep(0.2, 0.3, position.y);
         objectNormal = agRot(objectNormal, agLeanA * agLeanW);
         float agFootRot = -(agAng + agKnee) * mix(0.4, 0.7, agMv) * agIsShin * step(abs(aPart - ${P.SHOE.toFixed(1)}), 0.5);
@@ -857,7 +857,7 @@ ${GEAR_DECODE}
           }
         }`);
   };
-  mat.customProgramCacheKey = () => 'agent-figure-v17';
+  mat.customProgramCacheKey = () => 'agent-figure-v18';
 }
 
 export function makeFigureMaterial(): THREE.MeshStandardMaterial {

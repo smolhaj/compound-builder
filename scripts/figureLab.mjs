@@ -119,6 +119,8 @@ try {
     if (only.includes('run2')) await strip('run2', { ...A, ids: [3, 2], rot: Math.PI / 2, view: 0, dist: 1.0, spacing: 0.4, pose: '(k,K,t)=>({phase:t*9.6+k*1.3,amp:0.85})' }, 12, 0.7);
     if (only.includes('talk')) await strip('talk', { ...A, ids: [3, 2], rot: 0, view: 0, dist: 1.05, spacing: 0.2, pose: '(k,K,t)=>({rot:k?-Math.PI/2+0.45:Math.PI/2-0.45})' }, 12, 12.0);
     if (only.includes('sit-long')) await strip('sit-long', { ...A, ids: [3, 2, 4], rot: Math.PI / 2 + 0.6, view: 0, dist: 1.0, h: 0.16, eye: 0.18, pose: '(k,K,t)=>({pose:K.FIG_POSE.BENCH})' }, 12, 40.0);
+    // look: three idle people 10 ft apart facing the camera; the heads tend to turn toward the nearest neighbor
+    if (only.includes('look')) await strip('look', { ...A, ids: [3, 2, 4], rot: 0, view: 0, dist: 2.2, spacing: 0.5, fov: 34, cropX: 140, cropW: 1000 }, 12, 24.0);
     if (only.includes('hair')) await strip('hair', { ...A, ids: [2, 2, 2], hair: [6, 3, 2], scarf: [0, 1, 1], rot: Math.PI / 2, view: 0, dist: 1.1, spacing: 0.3, h: 0.24, eye: 0.24, pose: '(k,K,t)=>({phase:t*6.6+k*1.3,amp:0.5})' }, 12, 1.1);
     if (only.includes('hair-turn')) await strip('hair-turn', { ...A, ids: [2, 2, 2], hair: [6, 3, 2], scarf: [0, 1, 1], rot: 0.0, view: 0, dist: 0.9, spacing: 0.3, h: 0.24, eye: 0.24, fov: 30 }, 12, 9.0);
     if (only.includes('chop')) await strip('chop', { ...A, ids: [6, 7], rot: Math.PI / 2, view: 0, dist: 1.0, spacing: 0.5, pose: '(k,K,t)=>({pose:K.FIG_POSE.CHOP,tool:K.FIG_TOOL.AXE})' }, 12, 1.8);
