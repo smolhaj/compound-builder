@@ -788,7 +788,7 @@ export class WorldScene {
     gray(sky.cloudShade, 0.9, overcast * 0.6);
     sky.cloudShade.multiplyScalar(1 - overcast * 0.25);
     // (the aerial haze and the horizon band took the deck's gray at full brightness, so a storm's far ridges stood as a pale band lighter than the cloud overhead: they sink toward the deck's tone)
-    if (dark > 0.001) { sky.fog.multiplyScalar(1 - 0.55 * dark); sky.horizonSun.multiplyScalar(1 - 0.38 * dark); sky.horizonAnti.multiplyScalar(1 - 0.38 * dark); }
+    if (dark > 0.001) { sky.fog.multiplyScalar(1 - 0.4 * dark); sky.horizonSun.multiplyScalar(1 - 0.3 * dark); sky.horizonAnti.multiplyScalar(1 - 0.3 * dark); }
     sky.cloudCover += (0.97 - sky.cloudCover) * overcast;
     sky.sunDisc *= 1 - overcast;
     sky.sunGlow *= 1 - overcast * 0.85;
