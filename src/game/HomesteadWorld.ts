@@ -494,6 +494,7 @@ export class HomesteadWorld {
     this.lakes = new RegionalWaterRenderer(ws.scene);
     this.family = new FamilyRenderer(ws.scene);
     this.family.setExtras(t => [...this._staffFigures(t), ...this._patrolFigures(t)]);
+    this.family.setSight((x0, z0, x1, z1) => this.sightBlocked(x0, z0, x1, z1));
     this.bunkerFolk = new BunkerFolk(ws.scene);
     this.dogs = new DogRenderer(ws.scene);
     this.guardPosts = new GuardPostProp(ws.scene);
@@ -4035,6 +4036,36 @@ export class HomesteadWorld {
     }
     return null;
   };
+
+  /**
+   * Is a wall in the way of a glance from (x0, z0) to (x1, z1)? Presentation only (people turn their heads toward a neighbor): thin building colliders
+   * (walls and shelves; chunky furniture does not hide a person), a perimeter wall or a retaining wall. Sampled every 0.1 unit between the two (the ends
+   * excluded), so a glance across the yard costs a handful of point tests.
+   */
+  sightBlocked = (x0: number, z0: number, x1: number, z1: number): boolean => {
+    const L = Math.hypot(x1 - x0, z1 - z0), n = Math.floor(L / 0.1);
+    for (let k = 1; k < n; k++) {
+      const x = x0 + (x1 - x0) * k / n, z = z0 + (z1 - z0) * k / n;
+      if (this._wallAt(x, z)) return true;
+    }
+    return false;
+  };
+  private _wallCols = new WeakMap<object, Collider[]>();
+  private _wallAt(x: number, z: number): boolean {
+    for (const b of this._built.values()) {
+      if (b.under || !b.finished) continue;
+      const def = KIT[b.placed.kind];
+      const reach = Math.max(def.cellsX, def.cellsZ) * CELL + 1;
+      if (Math.abs(x - b.placed.x) > reach || Math.abs(z - b.placed.z) > reach) continue;
+      const cs = b.group.userData.colliders as Collider[] | undefined;
+      if (!cs) continue;
+      let thin = this._wallCols.get(cs);
+      if (!thin) { thin = cs.filter(c => Math.min(c.x1 - c.x0, c.z1 - c.z0) < 0.07); this._wallCols.set(cs, thin); }
+      const [lx, lz] = this._local(b, x, z);
+      if (hitsColliders(thin, lx, lz, 0.01)) return true;
+    }
+    return this._perimeterBlocked(x, z, 0.02) || this.walls.blocks(x, z);
+  }
 
   /** Walk mode: can a body of radius r stand at (x, z)? Creek water and tree trunks block. */
   walkBlocked = (x: number, z: number, r: number): boolean => {
