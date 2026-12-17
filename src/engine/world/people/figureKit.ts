@@ -34,7 +34,7 @@
 import * as THREE from 'three';
 import { HATS, MORTARBOARD, hatIndex, type Wear } from './crowdWear';
 import {
-  ANKLE_Y, DECK_Y, ELBOW_Y, EYE_Y, FIG_SCALE, HEAD_C, HEAD_RY, HIP_Y, KNEEL_Y, KNEE_Y, LAWN_Y, LOD_RANGE, NEAR_CAP, PL_K, PL_LIMB0, PL_METAL,
+  ANKLE_Y, DECK_Y, ELBOW_Y, EYE_Y, FIG_SCALE, HEAD_C, HEAD_RY, HIP_Y, KNEEL_Y, KNEE_Y, LAWN_Y, LOD_RANGE, NEAR_CAP, PL_HC, PL_K, PL_LIMB0, PL_METAL, GRIP_DX, GRIP_DZ,
   AIM_STANCE, P, SADDLE_Y, SEAT_Y, SHOULDER_Y, SH_X, UPPER_ARM, FOREARM, type FigureLod,
   ELBOW_ZONE, KNEE_ZONE, SHOULDER_BLEND, HIP_BLEND, WRIST_BLEND, WRIST_Y,
 } from './figureDims';
@@ -99,6 +99,57 @@ export function setFigureDetail(tier: 'low' | 'medium' | 'high'): void { FIGURE_
 /** Where the camera is (world), for choosing each figure's level of detail. Set once a frame by the world; unset, every figure draws at the near LOD. */
 const FIGURE_CAM = { x: 0, y: 0, z: 0, set: false };
 export function setFigureCamera(x: number, y: number, z: number): void { FIGURE_CAM.x = x; FIGURE_CAM.y = y; FIGURE_CAM.z = z; FIGURE_CAM.set = true; }
+
+
+/**
+ * GLSL of the gripped hand. The hand's triangles are shared between the relaxed hand and the fist: each hand vertex carries a code (figureGeometry tagHand:
+ * part kind, ring, side index) and the vertex shader rebuilds the fist from it, so the grip costs no triangles. The fist is built round a handle that runs along
+ * the forearm, a little inward of the wrist line and forward of it (GRIP_DX, GRIP_DZ): the palm faces it from the outside, each finger is a tube that wraps round it
+ * in a horizontal plane (the index finger on top), the thumb crosses over the top of the fingers. Written for the +x hand; the caller mirrors x.
+ */
+const f5 = (v: number): string => v.toFixed(5);
+const GRIP_GLSL = `
+        vec3 agGN;
+        vec3 agGripPos(float code) {
+          float c = code - 1.0;
+          float kind = mod(c, 16.0), k = mod(floor(c / 16.0), 4.0), ci = floor(c / 64.0);
+          float cen = step(6.5, ci);
+          int kk = int(k);
+          float W = ${f5(WRIST_Y)}, xr = ${f5(SH_X + GRIP_DX)}, zr = ${f5(GRIP_DZ)};
+          vec3 pos = vec3(0.0); agGN = vec3(0.0, 0.0, 1.0);
+          if (kind < 1.5) {
+            float a = ci * 1.0471976, cx = cos(a) * (1.0 - cen), sy = sin(a) * (1.0 - cen);
+            vec4 pz = vec4(-0.002, 0.008, 0.019, 0.0275), pcx = vec4(0.0, 0.0025, 0.0055, 0.0067) + ${f5(SH_X)};
+            vec4 prx = vec4(0.0088, 0.0064, 0.0060, 0.0056), pry = vec4(0.0096, 0.0125, 0.0128, 0.0122), pyc = vec4(0.002, -0.002, -0.004, -0.0045) + W;
+            pos = vec3(pcx[kk] + prx[kk] * cx, pyc[kk] + pry[kk] * sy, pz[kk]);
+            agGN = cen > 0.5 ? vec3(0.0, 0.0, k < 1.5 ? -1.0 : 1.0) : normalize(vec3(cx / prx[kk], sy / pry[kk], 0.0));
+          } else if (kind < 2.5 || (kind > 2.5 && kind < 6.5)) {
+            bool th = kind < 2.5;
+            float ff = max(0.0, kind - 3.0);
+            vec4 cum = vec4(0.0, 0.0150, 0.0262, 0.0352), FLv = vec4(0.98, 1.0, 0.94, 0.78);
+            float fl = FLv[int(ff)];
+            vec4 Rk = th ? vec4(0.0150, 0.0128, 0.0122, 0.0118) : vec4(0.0143, 0.0120, 0.0111, 0.0110);
+            vec4 alv = th ? vec4(-0.55, -0.05, 0.6, 1.2) : vec4(-0.2) + cum * fl / 0.0112;
+            float al = alv[kk], R = Rk[kk];
+            float yc = th ? W + vec4(0.0102, 0.0118, 0.0128, 0.0128)[kk] : W - 0.0045 + (1.5 - ff) * 0.0066 - 0.0004 * k;
+            float rr = th ? vec4(0.0062, 0.0052, 0.0044, 0.0038)[kk] : (0.0036 - 0.0003 * k) * sqrt(fl);
+            float a = ci * (th ? 1.2566371 : 1.5707963), cx = cos(a) * (1.0 - cen), sy = sin(a) * (1.0 - cen);
+            vec3 u = vec3(cos(al), 0.0, sin(al));
+            pos = vec3(xr, yc, zr) + u * R + u * cx * rr + vec3(0.0, 1.0, 0.0) * sy * (rr - 0.0002);
+            agGN = cen > 0.5 ? vec3(-sin(al), 0.0, cos(al)) : normalize(u * cx + vec3(0.0, sy, 0.0));
+          } else if (kind < 7.5) {
+            float a = ci * 1.5707963, cx = cos(a) * (1.0 - cen), sy = sin(a) * (1.0 - cen);
+            vec3 mz = vec3(-0.002, 0.016, 0.034), mcx = vec3(${f5(SH_X)}, xr + 0.004, xr), mrx = vec3(0.0088, 0.0085, 0.0108), mry = vec3(0.0096, 0.0128, 0.0138), myc = vec3(0.002, -0.004, -0.0045) + W;
+            pos = vec3(mcx[kk] + mrx[kk] * cx, myc[kk] + mry[kk] * sy, mz[kk]);
+            agGN = cen > 0.5 ? vec3(0.0, 0.0, k < 0.5 ? -1.0 : 1.0) : normalize(vec3(cx / mrx[kk], sy / mry[kk], 0.0));
+          } else {
+            float a = ci * 2.0943951, cx = cos(a) * (1.0 - cen), sy = sin(a) * (1.0 - cen);
+            float rr = k < 0.5 ? 0.0052 : 0.0036;
+            pos = vec3(k < 0.5 ? xr + 0.006 : xr - 0.004, W + (k < 0.5 ? 0.0105 : 0.0112), k < 0.5 ? 0.020 : 0.036) + vec3(cx * rr, sy * rr, 0.0);
+            agGN = cen > 0.5 ? vec3(0.0, 0.0, 1.0) : normalize(vec3(cx, sy, 0.0));
+          }
+          return pos;
+        }`;
 
 /** The level of detail for a figure at `dist` world units from the camera on a quality tier. */
 export function lodForDistance(dist: number, tier: 'low' | 'medium' | 'high' = lodTier): FigureLod {
@@ -182,10 +233,13 @@ export function injectFigureShader(mat: THREE.MeshStandardMaterial): void {
         vec3 agYaw(vec3 p, float a) {
           float c = cos(a), s = sin(a);
           return vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c);
-        }`)
+        }
+${GRIP_GLSL}`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
-        float agMetal = step(${(PL_METAL - 0.5).toFixed(1)}, aPL);
-        float agPL = aPL - agMetal * ${PL_METAL.toFixed(1)};
+        float agHc = floor(aPL / ${PL_HC.toFixed(1)});
+        float aPLb = aPL - agHc * ${PL_HC.toFixed(1)};
+        float agMetal = step(${(PL_METAL - 0.5).toFixed(1)}, aPLb);
+        float agPL = aPLb - agMetal * ${PL_METAL.toFixed(1)};
         float aLimb = floor(agPL / ${PL_K.toFixed(1)} + 0.001) - ${PL_LIMB0.toFixed(1)};
         float aPart = agPL - (aLimb + ${PL_LIMB0.toFixed(1)}) * ${PL_K.toFixed(1)};
         float agTool = aAnim.z;
@@ -233,6 +287,12 @@ ${GEAR_DECODE}
         float agArmP = agIsArm * step(0.0, aLimb);
         float agIsFore = step(2.5, agAbsL) * (1.0 - step(3.5, agAbsL));
         float agIsShin = step(3.5, agAbsL);
+        // gripped hands: one-handed tools in the +x hand; a rifle in both hands when aimed or at port arms
+        float agTlN = floor(agTool + 0.5);
+        float agOneH = step(abs(agTlN - 1.0), 0.5) + step(abs(agTlN - 2.0), 0.5) + step(abs(agTlN - 5.0), 0.5) + step(abs(agTlN - 6.0), 0.5) + step(abs(agTlN - 8.0), 0.5);
+        float agGripK = step(0.5, agHc) * min(1.0, agOneH * step(0.0, aLimb) + step(abs(agTlN - 3.0), 0.5) * max(agAim, agRifle));
+        vec3 agGrp = vec3(0.0), agGrn = vec3(0.0, 0.0, 1.0);
+        if (agGripK > 0.5) { vec3 gq = agGripPos(agHc); agGrp = vec3(agSide * gq.x, gq.y, gq.z); agGrn = vec3(agSide * agGN.x, agGN.y, agGN.z); }
         float agSwing = sin(aAnim.x) * aAnim.y;
         float agAng = agIsLeg * agSide * agSwing - agIsArm * agSide * agSwing * 0.85;
         // Joggers (large swing): forearms bent forward
@@ -246,6 +306,7 @@ ${GEAR_DECODE}
         // (what the idle hand does, by person: a wave of the hand, a hand to the head, arms folded, hands behind the back)
         float agGk = floor(fract(aWear.w * 13.7) * 4.0);
         agAng -= agStill * agGest * (1.0 - agReach) * (agGk < 0.5 ? agArmP * 0.75 : agGk < 1.5 ? agArmP * 2.3 : agGk < 2.5 ? agIsArm * 0.95 : -agIsArm * 0.3);
+        agAng += agStill * (agIsLeg * agSide * (0.03 + 0.1 * fract(aWear.w * 31.7 + 0.53)) + agIsArm * agSide * (fract(aWear.w * 17.3 + 0.11) - 0.5) * -0.12);
         // Bench / chair: legs forward and down so the feet reach the ground
         // in front of a 45 cm seat (no knee joint: a straight leg at ~48°), forearms on the lap
         agAng = mix(agAng, agIsLeg * -1.45 + agIsArm * -0.4, agBench);
@@ -312,6 +373,10 @@ ${GEAR_DECODE}
         agKnee = mix(agKnee, agSide > 0.0 ? 0.1 : 0.5, agSleep);
         agKnee = mix(agKnee, 0.2 + 0.08 * sin(agT * 2.4), agDig);
         agKnee = mix(agKnee, agSide > 0.0 ? ${AIM_STANCE.backK.toFixed(3)} : ${AIM_STANCE.frontK.toFixed(3)}, agAim);
+        // standing: each person's own stance (one knee softer, feet apart by a different amount, elbows bent by a different amount, arms a little off the body)
+        float agSv = fract(aWear.w * 17.3 + 0.11) - 0.5, agSw2 = fract(aWear.w * 31.7 + 0.53);
+        agKnee += agStill * agIsLeg * 0.2 * max(0.0, agSide * agSv * 2.0);
+        agElbow += agStill * agIsArm * (0.05 + 0.45 * fract(agSw2 + agSide * 0.37));
         agElbow = mix(agElbow, 1.1, agBench);
         agElbow = mix(agElbow, 0.15, agLawn);
         agElbow = mix(agElbow, 0.3, agBike + agScoot);
@@ -355,12 +420,17 @@ ${GEAR_DECODE}
         float agJw = mix(smoothstep(${f(KNEE_Y + KNEE_ZONE)}, ${f(KNEE_Y - KNEE_ZONE)}, position.y), smoothstep(${f(ELBOW_Y + ELBOW_ZONE)}, ${f(ELBOW_Y - ELBOW_ZONE)}, position.y), agIsArm);
         float agSub = (-agElbow * agIsArm + agKnee * agIsLeg) * agJw;
         float agSwW = mix(smoothstep(${f(HIP_Y + 0.006)}, ${f(HIP_Y + 0.006 - HIP_BLEND)}, position.y), smoothstep(${f(SHOULDER_Y)}, ${f(SHOULDER_Y - SHOULDER_BLEND)}, position.y), agIsArm);
-        float agAngW = agAng * mix(1.0, agSwW, step(0.5, agIsArm + agIsLeg));
+        // a coat or long shirt hangs from the torso: the upper thigh (the part painted as coat) swings only part of the way, so the skirt of it does not swing out
+        // from under the hem as a wedge of coat color
+        float agCoatW = 1.0 - 0.55 * step(1.5, aWear.x) * step(aWear.x, 2.5) * (1.0 - agIsShin) * agIsLeg * smoothstep(${f(KNEE_Y + 0.015)}, ${f(KNEE_Y + 0.07)}, position.y);
+        float agAngW = agAng * mix(1.0, agSwW, step(0.5, agIsArm + agIsLeg)) * agCoatW;
         float agWr = agWristA * agIsArm * smoothstep(${f(WRIST_Y + WRIST_BLEND)}, ${f(WRIST_Y - WRIST_BLEND)}, position.y);
+        objectNormal = mix(objectNormal, agGrn, agGripK);
         objectNormal = agRot(agRot(agRot(objectNormal, agFootRot), agWr), agSub);
         objectNormal = agYaw(agYaw(agRot(objectNormal, agAngW), agAimYaw), agYawA);`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vAgY = position.y;
+        transformed = mix(transformed, agGrp, agGripK);
         // the face is painted in the fragment shader on the head part (x, z in the model's own frame: it turns with the head); z = 1 on head + neck
         vAgPart = vec3(aPart, aLimb, position.z);
         vAgFace = vec3(position.x, position.z, (aPart < 0.5 && position.y > ${f(SHOULDER_Y + 0.02)}) ? 1.0 + agBeardK : 0.0);
@@ -379,7 +449,9 @@ ${GEAR_DECODE}
           hp = hc + agRot(hp - hc, (agHv - 0.5) * 0.45 * step(agHeadW, 0.5));
           // clumps (the shell bulges in bands) and a hairline (the front rim lifts at the temples, a short fringe in the middle)
           float agHa = atan(hp.x, hp.z + 0.004);
-          hp = hc + (hp - hc) * (1.0 + 0.045 * sin(agHa * 7.0 + hp.y * 60.0 + agHv * 6.0) + 0.04 * smoothstep(0.0, 0.04, hp.y - hc.y));
+          // (irregular clumps: three bands that do not line up, weaker on pale hair, and a rounder shell toward the crown)
+          float agPale = smoothstep(0.45, 0.8, dot(aHair, vec3(0.3, 0.59, 0.11)));
+          hp = hc + (hp - hc) * (1.0 + (0.034 * sin(agHa * 5.0 + hp.y * 41.0 + agHv * 6.0) + 0.022 * sin(agHa * 11.0 - hp.y * 73.0 + agHv * 13.0) + 0.016 * sin(agHa * 3.0 + hp.y * 19.0)) * (1.0 - 0.85 * agPale) + 0.05 * smoothstep(0.0, 0.05, hp.y - hc.y));
           float agRim = (1.0 - smoothstep(0.0, 0.012, hp.y - (hc.y + 0.012))) * smoothstep(0.004, 0.02, hp.z);
           hp.y += agRim * step(0.4, agHv) * (0.012 + 0.012 * smoothstep(0.0, 0.02, abs(hp.x)));
           transformed = mix(transformed, hp, hairOn);
@@ -406,6 +478,26 @@ ${GEAR_DECODE}
         float agBodyW = 1.0 + agBroad * 0.14 - agElder * 0.05 + agSlender * (0.06 - 0.17 * smoothstep(0.3, 0.4, position.y));
         transformed.x *= mix(agBodyW, 1.0, step(${f(SHOULDER_Y + 0.02)}, position.y) * step(abs(aLimb), 0.5));
         transformed.z *= 1.0 + agBroad * 0.08;
+        {
+          // a coat or long shirt has volume: the hem flares out over the hips (the trunk's lower rings, the pelvis block and the top of the thighs)
+          float agCoat = step(0.5, aWear.x) * step(aWear.x, 2.5);
+          float agTrunk = step(abs(aLimb), 0.5) * (1.0 - agIsArm);
+          float agFl = 1.0 + 0.15 * agCoat * smoothstep(0.288, 0.24, position.y) * agTrunk;
+          // (the pelvis block's underside widens to the hem, so the skirt is closed from below and the thighs come out of it)
+          float agPelvF = agCoat * agTrunk * step(abs(aPart - 3.0), 0.5) * smoothstep(0.255, 0.231, position.y);
+          transformed.x *= agFl * (1.0 + 0.55 * agPelvF);
+          transformed.z *= agFl * (1.0 + 0.3 * agPelvF) * 0.98;
+          // standing: each person carries the weight a little differently (one shoulder lower, the hips tilted the other way, the head cocked), so a group is not a row of copies
+          float agTv = fract(aWear.w * 23.7 + 0.37) - 0.5, agTh = fract(aWear.w * 17.3 + 0.11) - 0.5;
+          float agTi = agStill * (1.0 - agChild * 0.4);
+          float agUpW = smoothstep(0.3, 0.42, position.y) * (1.0 - agIsLeg) * (1.0 - agIsArm * 0.0);
+          transformed.y += agTi * agTv * 0.3 * transformed.x * agUpW;
+          transformed.y -= agTi * agTv * 0.16 * transformed.x * (1.0 - agUpW) * smoothstep(0.1, 0.27, position.y);
+          transformed.x += agTi * agTh * 0.04 * smoothstep(0.2, 0.44, position.y);
+          float agHeadRoll = agHead * agTi * agTh * 0.45;
+          vec3 agHq = transformed - vec3(0.0, ${f(SHOULDER_Y + 0.02)}, 0.0);
+          transformed = vec3(0.0, ${f(SHOULDER_Y + 0.02)}, 0.0) + vec3(agHq.x * cos(agHeadRoll) - agHq.y * sin(agHeadRoll), agHq.x * sin(agHeadRoll) + agHq.y * cos(agHeadRoll), agHq.z);
+        }
         transformed = agYaw(transformed, agYawA);
         // Collapse optional parts when unused (flagged here, collapsed at the end so the whole part goes to one point)
         float agTl = floor(agTool + 0.5);
@@ -423,7 +515,7 @@ ${GEAR_DECODE}
         if (abs(aPart - ${P_BUCKET.toFixed(1)}) < 0.5 && !(agTl == 4.0 || (agTl == 7.0 && aLimb > 0.0))) agGone = 1.0;
         if (abs(aPart - ${P_HAMMER.toFixed(1)}) < 0.5 && !(agTl == 5.0 || agTl == 6.0)) agGone = 1.0;
         // a spade is the hoe's handle with a narrow, long blade
-        if (abs(aPart - ${P_HOE.toFixed(1)}) < 0.5 && agTl == 8.0 && agMetal > 0.5) { vec3 bc = vec3(${f(SH_X)}, ${f(SHOULDER_Y - 0.194 - 0.45)}, 0.0); transformed = bc + (transformed - bc) * vec3(0.55, 1.0, 5.0); }
+        if (abs(aPart - ${P_HOE.toFixed(1)}) < 0.5 && agTl == 8.0 && agMetal > 0.5) { vec3 bc = vec3(${f(SH_X + GRIP_DX)}, ${f(SHOULDER_Y - 0.194 - 0.45)}, ${f(GRIP_DZ)}); transformed = bc + (transformed - bc) * vec3(0.55, 1.0, 5.0); }
         // the rifle: shouldered to aim, across the chest at port arms, or slung diagonally on the back
         if (abs(aPart - ${P_RIFLE.toFixed(1)}) < 0.5) {
           vec3 rc = vec3(0.0, ${f(SHOULDER_Y - 0.1)}, 0.1);
@@ -466,6 +558,8 @@ ${GEAR_DECODE}
         transformed.y += aGear.w * transformed.z * (1.0 - smoothstep(0.0, ${f(HIP_Y)}, position.y)) * agIsLeg;
         // A slow breath (more when asleep)
         transformed.z *= 1.0 + (0.03 + 0.04 * agSleep) * sin(agT * 1.9) * (1.0 - agMove) * step(abs(aPart - 2.0), 0.5) * step(abs(aLimb), 0.5);
+        // seated: the pelvis block's underside tucks up under the thighs (no boxy stub under the seat)
+        if (abs(aPart - 3.0) < 0.5 && abs(aLimb) < 0.5 && agSit > 0.5 && position.y < ${f(HIP_Y)}) { transformed.y = ${f(HIP_Y)} + (transformed.y - ${f(HIP_Y)}) * 0.35; transformed.z -= 0.004 * (${f(HIP_Y)} - position.y) / 0.034; }
         transformed.y -= agBench * ${f(HIP_Y - SEAT_Y)};
         transformed.z -= agBench * 0.02;
         transformed.y -= agLawn * ${f(HIP_Y - LAWN_Y)};
@@ -519,7 +613,7 @@ ${GEAR_DECODE}
         float agPants = step(2.5, aPart) * step(aPart, 3.5);
         vAgAlt = aPart < 0.5 ? aHair : (aWear.x > 0.5 ? aShirt : aSkin);
         vAgCut = agPants > 0.5
-          ? vec2(aWear.x > 2.5 ? 0.035 : aWear.x > 1.5 ? 0.16 : aWear.x > 0.5 ? 0.235 : 9.0, aWear.y > 0.5 ? ${f(KNEE_Y - 0.012)} : -9.0)
+          ? vec2(abs(aLimb) < 0.5 && aWear.x > 0.5 ? -9.0 : (agSit > 0.5 && aWear.x > 0.5 && aWear.x < 2.5) ? 0.262 : aWear.x > 2.5 ? 0.035 : aWear.x > 1.5 ? 0.16 : 9.0, aWear.y > 0.5 ? ${f(KNEE_Y - 0.012)} : -9.0)
           : vec2(9.0, -9.0);`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
@@ -543,7 +637,7 @@ ${GEAR_DECODE}
       .replace('#include <color_fragment>', `#include <color_fragment>
         diffuseColor.rgb *= (vAgY > vAgCut.x || (vAgY < vAgCut.y && vAgY > 0.024)) ? vAgAlt : vAgCol;
         // a belt: a dark leather band at the waist
-        if (vAgBelt > 0.5 && vAgY < 0.31) diffuseColor.rgb = vec3(0.06, 0.045, 0.035);
+        if (vAgBelt > 0.5 && vAgY < 0.31 && vAgY > 0.283) diffuseColor.rgb = vec3(0.06, 0.045, 0.035);
         // contact shade: legs and shoes darken toward the ground, so a figure sits on it rather than floating (a cheap stand-in for ambient occlusion)
         diffuseColor.rgb *= mix(0.68, 1.0, smoothstep(0.0, 0.13, vAgY));
         // cloth: the shirt's hem and collar band, sleeve cuffs, trouser cuffs and a knee crease read as seams; a fine weave grain breaks up flat color
@@ -568,10 +662,15 @@ ${GEAR_DECODE}
           float hairP = step(26.5, vAgPart.x) * step(vAgPart.x, 28.5) + step(abs(vAgPart.x - 1.0), 0.5) + step(abs(vAgPart.x - 6.0), 0.5) + step(abs(vAgPart.x - 17.0), 0.5) + step(abs(vAgPart.x - 18.0), 0.5) + step(abs(vAgPart.x - 24.0), 0.5);
           float hf = smoothstep(3.0, 0.8, length(vViewPosition));
           // (the strands fade out where they would alias: at the crown, where the angle runs fast, and at a distance, so they never turn into a moire)
-          float agPh = atan(vAgFace.x, vAgFace.y + 0.004) * 58.0 + vAgY * 210.0;
-          float strand = sin(agPh) * 0.5 * (1.0 - smoothstep(0.7, 2.2, fwidth(agPh))) + 0.5;
+          float agAn = atan(vAgFace.x, vAgFace.y + 0.004);
+          float agPh = agAn * 47.0 + vAgY * 170.0 + 2.2 * sin(vAgY * 61.0 + agAn * 9.0) + 1.4 * sin(agAn * 23.0 - vAgY * 37.0);
+          float agPh2 = agAn * 29.0 - vAgY * 130.0 + 1.9 * sin(vAgY * 47.0 + vAgHash * 9.0);
+          // (broad strands of random brightness and width that wander with height, over a fine sine grain: clumps, not a regular stripe)
+          float agSid = agAn * 9.0 + 0.8 * sin(vAgY * 23.0 + agAn * 3.0) + 0.45 * sin(vAgY * 51.0 + vAgHash * 6.0);
+          float agSh = fract(sin(floor(agSid) * 127.1 + vAgHash * 311.7) * 43758.5453) - 0.5;
+          float strand = (agSh * 0.95 * (1.0 - smoothstep(0.5, 1.4, fwidth(agSid))) + sin(agPh) * 0.12 * (1.0 - smoothstep(0.7, 2.2, fwidth(agPh)))) + 0.5;
           float beardP = step(abs(vAgPart.x - 18.0), 0.5);
-          diffuseColor.rgb *= 1.0 + hairP * hf * (strand - 0.5) * mix(0.12, 0.0, beardP);
+          diffuseColor.rgb *= 1.0 + hairP * hf * (strand - 0.5) * mix(0.12, 0.0, beardP) * (1.0 - 0.7 * smoothstep(0.45, 0.8, dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))));
           // white and pale hair is not paper white: pull the brightest albedo down so the strands and the shell's form still read
           diffuseColor.rgb *= 1.0 - hairP * 0.2 * smoothstep(0.5, 0.85, dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)));
           diffuseColor.rgb *= 1.0 + beardP * hf * (0.09 * sin(vAgFace.x * 40.0 + vAgY * 30.0) + 0.07 * sin(vAgFace.y * 36.0 - vAgY * 25.0 + vAgHash * 20.0));
@@ -638,7 +737,8 @@ ${GEAR_DECODE}
                           + exp(-pow((y - ${f(KNEE_Y)}) / 0.016, 2.0)) * pantsP * step(0.5, limb)
                           + exp(-pow((y - 0.315) / 0.014, 2.0)) * shirtP * step(limb, 0.5)) * sin(y * 330.0 + ang * 3.0 + vAgHash * 9.0) * 0.0008;
             float weave = (fract(sin(dot(floor(vec3(vAgFace.x, y, vAgFace.y) * 1400.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453) - 0.5) * 0.00008;
-            float hairR = (step(26.5, part) * step(part, 28.5) + step(abs(part - 1.0), 0.5) + step(abs(part - 6.0), 0.5) + step(abs(part - 17.0), 0.5) + step(abs(part - 24.0), 0.5)) * sin(ang * 34.0 + y * 150.0) * 0.0009 * (1.0 - smoothstep(0.7, 2.2, fwidth(ang * 34.0 + y * 150.0)));
+            float agRp = ang * 19.0 + y * 97.0 + 2.0 * sin(y * 43.0 + ang * 5.0) + 1.5 * sin(ang * 7.0 - y * 29.0);
+            float hairR = (step(26.5, part) * step(part, 28.5) + step(abs(part - 1.0), 0.5) + step(abs(part - 6.0), 0.5) + step(abs(part - 17.0), 0.5) + step(abs(part - 24.0), 0.5)) * sin(agRp) * 0.0007 * (1.0 - smoothstep(0.7, 2.2, fwidth(agRp)));
             float h = (((drape + weave) * (shirtP + pantsP)) + crease + hairR) * 0.5 * bn;
             vec3 agDpx = dFdx(-vViewPosition), agDpy = dFdy(-vViewPosition);
             vec3 agR1 = cross(agDpy, normal), agR2 = cross(normal, agDpx);
@@ -648,7 +748,7 @@ ${GEAR_DECODE}
           }
         }`);
   };
-  mat.customProgramCacheKey = () => 'agent-figure-v15';
+  mat.customProgramCacheKey = () => 'agent-figure-v16';
 }
 
 export function makeFigureMaterial(): THREE.MeshStandardMaterial {
