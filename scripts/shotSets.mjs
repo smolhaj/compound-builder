@@ -596,6 +596,10 @@ SETS.towers = [
   { name: 'towers-aerial-chain', time: 11, ...base, setup: towersSetup() + `{ cb.qa.pose = null; cb.cam.target.set(26, 0, 54); cb.cam.radius = 34; cb.cam.pitch = 0.5; cb.cam.yaw = 0.15; }`, frames: 16 },
   { name: 'towers-aerial-low-tiers', time: 11, ...base, setup: towersSetup() + `{ cb.qa.pose = null; cb.cam.target.set(14, 0, 54); cb.cam.radius = 12; cb.cam.pitch = 0.45; cb.cam.yaw = 0.5; }`, frames: 14 },
   { name: 'towers-aerial-high-tiers', time: 11, ...base, setup: towersSetup() + `{ cb.qa.pose = null; cb.cam.target.set(32, 0, 54); cb.cam.radius = 12; cb.cam.pitch = 0.45; cb.cam.yaw = -0.5; }`, frames: 14 },
+  // night, peace time: the faint ground pool under a floodlight tower's lenses (tower 3 of the row, x = 26), a resident for scale
+  { name: 'towers-night-pool-eye', time: 22, ...base, setup: towersSetup() + stander(27.2, 55.2) + eye(24.2, 56.6, 26, 54, 0.28, 0.08, 58), frames: 14 },
+  { name: 'towers-night-pool-eye-far', time: 22, ...base, setup: towersSetup() + stander(27.2, 55.2) + eye(21.5, 58.5, 26, 54, 0.28, 0.1, 58), frames: 14 },
+  { name: 'towers-night-pool-aerial', time: 22, ...base, setup: towersSetup() + `{ cb.qa.pose = null; cb.cam.target.set(26, 0, 54); cb.cam.radius = 7; cb.cam.pitch = 0.5; cb.cam.yaw = 0.3; }`, frames: 14 },
   { name: 'towers-eye-row', time: 11, ...base, setup: towersSetup() + stander(6.3, 54.9) + eye(4.2, 55.6, 30, 54, 0.28, 0.5, 70), frames: 14 },
   { name: 'towers-eye-rise-and-wood', time: 11, ...base, setup: towersSetup() + stander(9.3, 55.6) + eye(8.0, 58.2, 11.5, 54, 0.28, 0.45, 64), frames: 14 },
   { name: 'towers-eye-concrete-and-flood', time: 11, ...base, setup: towersSetup() + stander(22.6, 55.6) + eye(21, 58.4, 24, 54, 0.28, 0.7, 64), frames: 14 },
