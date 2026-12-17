@@ -11,6 +11,7 @@ await showcase({
   build: async () => {
     const h = window.__h, cb = window.__cb, w = cb.world;
     h.fund();
+    let notes_contact = null;
     const c = [w.camp.x, w.camp.z];
     // the flattest, tree-free patch within reach of the camp (a vehicle on a slope floats a wheel)
     let best = null;
@@ -23,22 +24,35 @@ await showcase({
     }
     const x = best.x, z = best.z;
     const T = await import('/src/game/props/truckGeometry.ts'), V = await import('/src/game/props/vehicleGeometry.ts');
-    const scene = w._root;
-    const truck = T.buildTruck(); truck.position.set(x, w.groundAt(x, z), z); truck.rotation.y = 0.5; scene.add(truck);
-    const pk = V.buildVehicle('pickup', V.paintFor('pickup', 'a')); pk.position.set(x + 2.2, w.groundAt(x + 2.2, z + 0.4), z + 0.4); pk.rotation.y = 0.9; scene.add(pk);
-    const rc = new cb.THREE.Raycaster(new cb.THREE.Vector3(x, 60, z), new cb.THREE.Vector3(0, -1, 0), 0, 200);
-    const hits = (() => { const ms = []; w._ws.scene.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.visible) ms.push(o); }); return rc.intersectObjects(ms, false); })().filter(i => i.object.isMesh && !i.object.isInstancedMesh).slice(0, 4).map(i => [i.object.name || i.object.type, +i.point.y.toFixed(3)]);
+    const root = w._root, TH = cb.THREE;
+    root.updateMatrixWorld(true);
+    // the visible ground under a point (a ray at the terrain meshes only, matrices fresh), so wheel bottoms sit on what is drawn
+    const terrain = []; w._ws.scene.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.name === 'terrain') terrain.push(o); });
+    const rc = new TH.Raycaster(); const floor = (px, pz) => { rc.set(new TH.Vector3(px, 80, pz), new TH.Vector3(0, -1, 0)); const h = rc.intersectObjects(terrain, false)[0]; return h ? h.point.y : w.groundAt(px, pz); };
+    const put = (g, px, pz, yaw) => { g.rotation.y = yaw; g.position.set(px, 0, pz); g.updateMatrixWorld(true); const box = new TH.Box3().setFromObject(g); let lo = 1e9; for (const [dx, dz] of [[0, 0], [0.2, 0.3], [-0.2, 0.3], [0.2, -0.3], [-0.2, -0.3]]) lo = Math.min(lo, floor(px + dx, pz + dz)); g.position.y = lo; root.add(g); return { gy: w.groundAt(px, pz), floor: floor(px, pz), lo }; };
+    const truck = T.buildTruck(), pk = V.buildVehicle('pickup', V.paintFor('pickup', 'a'));
+    const a = put(truck, x, z, 0.5), b = put(pk, x + 1.8, z + 0.4, 0.9);
+    // contact markers: a thin red plate at the terrain height under each wheel of the pickup (wheel bottoms must sit on them)
+    pk.updateMatrixWorld(true);
+    for (const [wx, wz] of [[0.14, 0.28], [-0.14, 0.28], [0.14, -0.26], [-0.14, -0.26]]) { const v = new TH.Vector3(wx, 0, wz).applyMatrix4(pk.matrixWorld); const m = new TH.Mesh(new TH.BoxGeometry(0.1, 0.004, 0.14), new TH.MeshBasicMaterial({ color: 0xff2020 })); m.position.set(v.x, pk.position.y + 0.002, v.z); m.rotation.y = pk.rotation.y; root.add(m); }
+    w._ws.scene.updateMatrixWorld(true);
+    const all = []; w._ws.scene.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.visible && o.parent !== truck && o.parent !== pk) all.push(o); });
+    rc.set(new TH.Vector3(x, 80, z), new TH.Vector3(0, -1, 0));
+    const hits2 = rc.intersectObjects(all, false).slice(0, 5).map(h => [h.object.name || h.object.parent?.name || h.object.type, +h.point.y.toFixed(3), h.object.material?.transparent ? 'transp' : '']);
     window.__veh = { x, z };
-    return { camp: c, x, z, slope: best.sc, gy: w.groundAt(x, z), hits };
+    notes_contact = { a, b };
+    return { camp: c, x, z, slope: best.sc, contact: notes_contact, hits2 };
   },
   frames: async ({ shot, set, orbit, person, notes }) => {
     const { x, z } = notes;
     await set({ hour: 11, bp: false, view: 'full', ug: false });
-    await person(x + 1.1, z - 1.4);
-    await orbit(4.5, 0.25, 0.3, x + 1.1, z, 0.25); await shot('v1-front-three-quarter-day');
-    await orbit(4.5, 0.25, 3.6, x + 1.1, z, 0.25); await shot('v2-rear-three-quarter-day');
-    await orbit(5, 0.15, 1.6, x + 1.1, z, 0.25); await shot('v3-side-eye-day');
-    await orbit(9, 0.6, 0.6, x + 1.1, z, 0.2); await shot('v4-aerial-day');
-    await set({ hour: 21.5 }); await orbit(5, 0.25, 0.3, x + 1.1, z, 0.25); await shot('v5-front-night');
+    await person(x + 0.9, z - 0.9);
+    const tx = x + 0.9;
+    await orbit(2.4, 0.2, 0.3, tx, z, 0.15); await shot('v1-front-three-quarter-day');
+    await orbit(2.4, 0.2, 3.6, tx, z, 0.15); await shot('v2-rear-three-quarter-day');
+    await orbit(2.0, 0.08, 1.6, tx, z, 0.15); await shot('v3-side-low-day');
+    await orbit(5, 0.6, 0.6, tx, z, 0.15); await shot('v4-aerial-day');
+    await orbit(0.9, 0.04, 2.2, x + 1.8, z + 0.4, 0.06); await shot('v6-wheel-contact-low');
+    await set({ hour: 21.5 }); await orbit(2.6, 0.2, 0.3, tx, z, 0.15); await shot('v5-front-night');
   },
 });

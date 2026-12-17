@@ -1114,11 +1114,11 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
           for (const sd of lay.sides) for (let i = 1; i < sd.length; i++) runs.push([sd[i - 1], sd[i]]);
           for (const w of lay.wings) runs.push([w.a, w.b]);
           for (const [a, b] of runs) {
-            panel(a, b, KIT.height, KIT.thick, 'steel');
+            panel(a, b, KIT.height, KIT.thick, 'steel_galv');
             beam(a[0], a[1], b[0], b[1], KIT.height, 0.08 * M, 0.2 * M, 'iron');
           }
-          for (const q of lay.inner) post(q[0], q[1], 2.5 * M, 0.1 * M, 'steel');
-          beam(lay.inner[0][0], lay.inner[0][1], lay.inner[1][0], lay.inner[1][1], 2.35 * M, 0.12 * M, 0.2 * M, 'steel');
+          for (const q of lay.inner) post(q[0], q[1], 2.5 * M, 0.1 * M, 'steel_galv');
+          beam(lay.inner[0][0], lay.inner[0][1], lay.inner[1][0], lay.inner[1][1], 2.35 * M, 0.12 * M, 0.2 * M, 'steel_galv');
           const NE: Pt = [lay.tEnd[1], -lay.tEnd[0]], mid: Pt = [(lay.inner[0][0] + lay.inner[1][0]) / 2 - lay.tEnd[0] * 0.012, (lay.inner[0][1] + lay.inner[1][1]) / 2 - lay.tEnd[1] * 0.012];
           add('paint_yellow', new THREE.BoxGeometry(KIT.clearHalf * 1.2, 0.18 * M, 0.02 * M).rotateY(yawOf(NE)).translate(mid[0], ground(mid[0], mid[1]) + 2.45 * M, mid[1]));   // the inner gate's warning plate, facing the approach
           if (opts.rig) {
