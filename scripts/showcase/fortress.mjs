@@ -18,6 +18,7 @@ const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] :
 const port = Number(opt('--port', 5981)), outDir = resolve(opt('--out', '/tmp/claude-0/show-fortress')), q = opt('--q', 'medium');
 const W = Number(opt('--w', 1280)), H = Number(opt('--h', 800));
 const only = opt('--only', 'build,frames,raid').split(',');
+const RAID_FRAMES = Number(opt('--raidFrames', 12));   // frames taken from the raid cutscene (one every 100 steps at 12 fps), then one at 1512x860
 const tag = `${W}x${H}`;
 const HUD = args.includes('--hud');   // keep the HUD (the page runs without ?clean): the weak-spot key and the sightline legend are HUD chips
 const SHOTS = opt('--shots', '') ? opt('--shots', '').split(',') : null;   // only frames whose name starts with one of these
@@ -237,7 +238,7 @@ async function raidFrames(browser, gameJson) {
   await page.waitForFunction(() => window.__q.length > 0, null, { polling: 100 });
   await page.evaluate(() => { window.__fakeNow = performance.now(); window.__pump(16); window.__pump(16); });
   const FPS = 12; let n = 0, taken = 0, offerHold = 0;
-  for (; n < 4000 && taken < 12; n++) {
+  for (; n < 4000 && taken < RAID_FRAMES; n++) {
     const ph = await page.evaluate(([q0, FPS]) => { const cb = window.__cb; window.__pump(1000 / FPS); const w = cb.store.getState(); if (w.quality !== q0) w.setQuality(q0); w.setPerfNotice(null); return cb.game.getState().cutscene?.phase; }, [q0, FPS]);
     if (n % 12 === 0) { const off = await page.evaluate(() => window.__cb.game.getState().cutscene?.offer ?? null); if (off != null) { offerHold++; if (offerHold >= 3) { await page.evaluate(() => window.__cb.game.getState().midStance(null)); offerHold = 0; } } else offerHold = 0; }
     if (ph === 'aftermath' || (ph !== 'playing' && ph !== 'prompt')) break;
