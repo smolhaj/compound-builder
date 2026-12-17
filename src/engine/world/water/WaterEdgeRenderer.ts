@@ -535,6 +535,11 @@ export class WaterEdgeRenderer {
     if (willows.length) this._spawn(willows, g.willow, this._material(0.025, 'willow'), 'water_willows', quality === 'high', 'willow');
   }
 
+  /** Where the weeping willows stand and how far their hanging fronds reach (units): QA and the walk camera keep out of them. */
+  willowSpots(): Array<{ x: number; z: number; r: number }> {
+    return this._spawned.filter(sp => sp.kind === 'willow').flatMap(sp => sp.list.map(w => ({ x: w.x, z: w.z, r: 1.15 * w.s })));
+  }
+
   clear(): void {
     for (const o of this._objs) {
       this._scene.remove(o);

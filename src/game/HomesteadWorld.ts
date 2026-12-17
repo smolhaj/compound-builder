@@ -3975,6 +3975,8 @@ export class HomesteadWorld {
       const top = t.y + 3 * t.scale * t.sy;
       if (y > t.y + 0.25 * t.scale && y < top + 0.1) return true;
     }
+    // weeping willows on the banks (fronds hang to the ground: a lens under one is black)
+    for (const w of [...this.stream.willowSpots(), ...this.lakes.willowSpots()]) if ((w.x - x) ** 2 + (w.z - z) ** 2 < w.r * w.r && y < this.groundAt(w.x, w.z) + 1.6) return true;
     // willow clumps (tall, 0.5 u) and sage / understory (low) are keep-out too, so a walk or QA eye lens is never inside a crown
     for (const o of this._lowObstacles) {
       if (o.h === undefined || o.h < 0.2) continue;
@@ -4000,7 +4002,7 @@ export class HomesteadWorld {
       for (let a = 0; a < Math.PI * 2; a += 0.4) {
         const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
         if (this.parcel.isCreek(px, pz) || Math.abs(pz - this.parcel.creek.zAt(px)) < 1.5) continue;
-        if (this.treeClearance(px, pz) > clear && !this._lowObstacles.some(o => Math.hypot(o.x - px, o.z - pz) < o.r + 0.9) && !this._yardAt(px, pz, 0.45) && !this.onBuilding(px, pz, 0.3) && !this.onAccess(px, pz, 0.7) && !this.onCamp(px, pz, 0.35) && !this.onPerimeterLine(px, pz, 0.6)) return [px, pz];
+        if (this.treeClearance(px, pz) > clear && !this._lowObstacles.some(o => Math.hypot(o.x - px, o.z - pz) < o.r + 0.9) && !this._yardAt(px, pz, 0.45) && !this.onBuilding(px, pz, 0.3) && !this.onAccess(px, pz, 0.7) && !this.onCamp(px, pz, 0.35) && !this.onPerimeterLine(px, pz, 0.6) && !this.crownAt(px, 0.3, pz) && !this.crownAt(px, 1.0, pz) && ![...this.stream.willowSpots(), ...this.lakes.willowSpots()].some(w => Math.hypot(w.x - px, w.z - pz) < w.r + 0.5)) return [px, pz];
       }
     }
     return [x, z];
