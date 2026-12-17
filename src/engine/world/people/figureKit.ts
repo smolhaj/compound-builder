@@ -178,7 +178,7 @@ export function buildFigureGeometry(lod: FigureLod = 'near'): THREE.BufferGeomet
 /** The figure's per-instance attribute names and sizes (source order). */
 export const FIGURE_ATTRS: ReadonlyArray<readonly [string, number]> = [
   ['aShirt', 3], ['aPants', 3], ['aSkin', 3], ['aHair', 3], ['aPack', 3],
-  ['aWear', 4], ['aAnim', 4], ['aGear', 4], ['aHint', 4],
+  ['aWear', 4], ['aAnim', 4], ['aGear', 4],
 ];
 
 /** GLSL: one 0/1 float per gear flag (agGApron, agGVest, …) from the packed flags `agGf`. */
@@ -217,7 +217,6 @@ export function injectFigureShader(mat: THREE.MeshStandardMaterial): void {
         attribute vec3 aPack;
         attribute vec4 aWear;
         attribute vec4 aAnim;
-        attribute vec4 aHint;
         varying vec3 vAgCol;
         varying vec3 vAgAlt;
         varying vec2 vAgCut;
@@ -314,8 +313,8 @@ ${GEAR_DECODE}
         // Joggers (large swing): forearms bent forward
         // (a run pumps: the arms swing farther, the elbows stay near a right angle, the forearm no longer held out in front)
         float agRunA = smoothstep(0.55, 0.85, aAnim.y);
-        agAng -= agIsArm * agSide * agSwing * 0.35 * agRunA;
-        agAng -= agIsArm * agRunA * 0.12;
+        agAng -= agIsArm * agSide * agSwing * 0.22 * agRunA;
+        agAng -= agIsArm * agRunA * 0.05;
         // standing still: the hips a little forward over bent knees (a relaxed stance)
         agAng -= agIsLeg * (1.0 - agMv) * 0.09;
         // Idle (standing still): occasional hand gesture with the +x arm
@@ -333,9 +332,18 @@ ${GEAR_DECODE}
         float agSX = smoothstep(-0.6, 0.6, sin(agT * (0.17 + 0.07 * agHh) + agHh * 20.0));
         float agCs = agHh < 0.5 ? 1.0 : -1.0;
         float agSTw = sin(agT * 0.21 + agHh * 11.0) * smoothstep(0.2, 0.5, sin(agT * 0.13 + agHh * 4.0));
-        // talking (aHint.w from the layer: + speaking, - listening): the speaker gestures with a hand, the listener nods
-        float agSpk = max(aHint.w, 0.0), agLis = max(-aHint.w, 0.0);
-        float agTurn = aHint.z + agSit * agSTw * 0.22;
+        // the layer's people hints, packed in aWear.y above the shorts bit: the head aim (6 bits), its weight (4), the body turn (6), the talk phase (6)
+        float agHq = floor(aWear.y * 0.5);
+        float agHx = (mod(agHq, 64.0) / 63.0 * 2.0 - 1.0) * 1.1;
+        agHq = floor(agHq / 64.0);
+        float agHy = mod(agHq, 16.0) / 15.0;
+        agHq = floor(agHq / 16.0);
+        float agHz = (mod(agHq, 64.0) / 63.0 * 2.0 - 1.0) * 0.5;
+        agHq = floor(agHq / 64.0);
+        float agHw = mod(agHq, 64.0) / 63.0 * 2.0 - 1.0;
+        // talking (agHw: + speaking, - listening): the speaker gestures with a hand, the listener nods
+        float agSpk = max(agHw, 0.0), agLis = max(-agHw, 0.0);
+        float agTurn = agHz + agSit * agSTw * 0.22;
         // (what the idle hand does, by person: a wave of the hand, a hand to the head, arms folded, hands behind the back)
         float agGk = floor(fract(aWear.w * 13.7) * 4.0);
         agAng -= agStill * agGest * (1.0 - agReach) * (agGk < 0.5 ? agArmP * 0.75 : agGk < 1.5 ? agArmP * 2.3 : agGk < 2.5 ? agIsArm * 0.95 : -agIsArm * 0.3);
@@ -397,7 +405,7 @@ ${GEAR_DECODE}
         // swing phase); poses that sit, kneel or crouch set the folds outright. Positive = bent (forearm forward, shin back).
         float agSwA = smoothstep(0.02, 0.3, aAnim.y) * aAnim.y;
         float agElbow = 0.3 + 0.42 * smoothstep(0.25, 1.6, -agAng) + 0.14 * smoothstep(0.05, 0.6, agAng);
-        agElbow = mix(agElbow, 1.5 + 0.28 * clamp(-agAng, -1.0, 1.0), agIsArm * agRunA);
+        agElbow = mix(agElbow, 1.2 + 0.25 * clamp(-agAng, -1.0, 1.0), agIsArm * agRunA);
         float agKnee = max(0.0, -agSide * cos(aAnim.x)) * agSwA * 1.7 + 0.1 + 0.09 * (1.0 - agMv);
         agKnee = mix(agKnee, 1.45, agBench);
         agKnee = mix(agKnee, 0.1, agLawn);
@@ -462,7 +470,7 @@ ${GEAR_DECODE}
         float agGP = 3.2 + 3.1 * agHh, agGsd = aWear.w * 91.0, agGn = floor(agT / agGP);
         // (idle glances: hold a direction, turn the head to a new one in about a third of a second, hold again; a little drift in between)
         // (toward the nearest person when the layer found one, back to the work in front of a working person)
-        float agGlance = agGl(agT, agGP, agGsd, agHh, aHint.x, aHint.y) * (1.0 - 0.85 * (agStill - agFree));
+        float agGlance = agGl(agT, agGP, agGsd, agHh, agHx, agHy) * (1.0 - 0.85 * (agStill - agFree));
         float agYawA = agHead * ((agStill + agSit) * (1.0 - agLook) * agGlance + agMv * aAnim.y * sin(aAnim.x) * 0.1 + aGear.z);
         // (leaning: runners pitch forward, the old stoop, the dig, the crouch under cover; weighted up the body from the hips)
         float agRunK = smoothstep(0.58, 0.9, aAnim.y) * (1.0 - agSit - agBike - agScoot);
@@ -661,7 +669,7 @@ ${GEAR_DECODE}
                      + step(abs(aPart - ${P_SCARF.toFixed(1)}), 0.5) * clamp((${f(SHOULDER_Y + 0.02)} - position.y) / 0.03, 0.0, 1.0) * 0.6;
           if (agHf > 0.0 && agGone < 0.5) {
             agHf *= agHf;
-            float agTurnV = (agStill + agSit) * (1.0 - agLook) * (agGl(agT, agGP, agGsd, agHh, aHint.x, aHint.y) - agGl(agT - 0.16, agGP, agGsd, agHh, aHint.x, aHint.y)) * (1.0 - 0.85 * (agStill - agFree));
+            float agTurnV = (agStill + agSit) * (1.0 - agLook) * (agGl(agT, agGP, agGsd, agHh, agHx, agHy) - agGl(agT - 0.16, agGP, agGsd, agHh, agHx, agHy)) * (1.0 - 0.85 * (agStill - agFree));
             float agSwy = agMove * (0.5 + agRunK) * agSw;
             transformed.x += agHf * (-0.09 * clamp(agTurnV, -0.5, 0.5) + 0.014 * agSwy * sin(aAnim.x + 0.9) + 0.0035 * sin(agT * 1.7 + position.y * 38.0 + agHh * 9.0));
             transformed.z += agHf * (0.03 * agSwy * sin(2.0 * aAnim.x - 1.1) - 0.006 * agMove + 0.0025 * sin(agT * 1.1 + position.x * 31.0 + agHh * 5.0));
@@ -710,7 +718,7 @@ ${GEAR_DECODE}
         float agPants = step(2.5, aPart) * step(aPart, 3.5);
         vAgAlt = aPart < 0.5 ? aHair : (aWear.x > 0.5 ? aShirt : aSkin);
         vAgCut = agPants > 0.5
-          ? vec2(abs(aLimb) < 0.5 && aWear.x > 0.5 ? -9.0 : (agSit > 0.5 && aWear.x > 0.5 && aWear.x < 2.5) ? 0.262 : aWear.x > 2.5 ? 0.035 : aWear.x > 1.5 ? 0.16 : 9.0, aWear.y > 0.5 ? ${f(KNEE_Y - 0.012)} : -9.0)
+          ? vec2(abs(aLimb) < 0.5 && aWear.x > 0.5 ? -9.0 : (agSit > 0.5 && aWear.x > 0.5 && aWear.x < 2.5) ? 0.262 : aWear.x > 2.5 ? 0.035 : aWear.x > 1.5 ? 0.16 : 9.0, mod(aWear.y, 2.0) > 0.5 ? ${f(KNEE_Y - 0.012)} : -9.0)
           : vec2(9.0, -9.0);`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
@@ -1046,11 +1054,11 @@ export class FigureLayer {
   /**
    * Render-side life between people (presentation only: it reads the poses this layer was given and the layer clock, never sim state; the same poses and
    * clock give the same result). An idle person (standing or seated, not working) finds the nearest other person within about 20 ft: the head tends to
-   * glance at them (aHint.x, radians from the body heading; aHint.y how much). Within about 6 ft of another idle person the body turns a little toward
-   * them (aHint.z) and the pair take turns speaking (aHint.w: + gestures, - nods), one at a time.
+   * glance at them (packed in aWear.y: head aim, radians from the body heading; aHint.y how much). Within about 6 ft of another idle person the body turns a little toward
+   * them and the pair take turns speaking (+ gestures, - nods), one at a time.
    */
   private _hints(k: number, t: number): void {
-    const m = this._sm, an = this._stage.aAnim, gr = this._stage.aGear, h = this._stage.aHint, S = this._hS, ok = this._gOk, nx = this._gNext, hd = this._gHead;
+    const m = this._sm, an = this._stage.aAnim, gr = this._stage.aGear, we = this._stage.aWear, S = this._hS, ok = this._gOk, nx = this._gNext, hd = this._gHead;
     hd.fill(-1);
     const idle = (i: number): boolean => {
       const pose = an[i * 4 + 3], amp = this._ampS[i];
@@ -1097,7 +1105,10 @@ export class FigureLayer {
       if (!this._hSeen[i] || this._hK >= 1) { S[hi] = tx; S[hi + 1] = ty; S[hi + 2] = tz; this._hSeen[i] = 1; }
       else { const kk = this._hK; S[hi] += (tx - S[hi]) * kk; S[hi + 1] += (ty - S[hi + 1]) * kk; S[hi + 2] += (tz - S[hi + 2]) * kk; }
       S[hi + 3] = tw;
-      h[hi] = S[hi]; h[hi + 1] = S[hi + 1]; h[hi + 2] = S[hi + 2]; h[hi + 3] = tw;
+      // (packed above the shorts bit of aWear.y: six bits of head aim, four of its weight, six of body turn, six of talk phase)
+      const q6 = (v: number, r: number): number => Math.round((Math.max(-r, Math.min(r, v)) / r * 0.5 + 0.5) * 63);
+      const pk = q6(S[hi], 1.1) + 64 * (Math.round(Math.max(0, Math.min(1, S[hi + 1])) * 15) + 16 * (q6(S[hi + 2], 0.5) + 64 * q6(tw, 1)));
+      we[hi + 1] = (we[hi + 1] % 2) + 2 * pk;
     }
   }
 
