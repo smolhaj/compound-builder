@@ -76,6 +76,11 @@ try {
     // wide landform frame (mesa, saddle and ridge crop out of the close aerial): the whole lot from well back
     await page.evaluate(() => { const cb = window.__cb, h = cb.world.home, cx = (h.x0 + h.x1) / 2, cz = (h.z0 + h.z1) / 2; cb.qa.pose = null; cb.cam.target.set(cx, cb.world.groundAt(cx, cz), cz); cb.cam.radius = Math.max(h.x1 - h.x0, h.z1 - h.z0) * 1.5 + 40; cb.cam.pitch = 0.5; cb.cam.yaw = 0.6; });
     await shot('wide');
+    // --looks '[{"name":"west","x":-20,"z":18,"r":40,"pitch":0.45,"yaw":1.2}]': extra aerial frames at chosen targets (x, z in world units; yaw as the orbit camera uses it)
+    for (const lk of JSON.parse(opt('--looks', '[]'))) {
+      await page.evaluate(l => { const cb = window.__cb; cb.qa.pose = null; cb.cam.target.set(l.x, cb.world.groundAt(l.x, l.z), l.z); cb.cam.radius = l.r; cb.cam.pitch = l.pitch; cb.cam.yaw = l.yaw; }, lk);
+      await shot(lk.name);
+    }
     await eyeAt(hx, hz, 'eye');
     if (sc.lookCrossing && res.cross) {
       lap(`crossing ${res.cross}`);
