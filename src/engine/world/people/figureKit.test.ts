@@ -66,3 +66,51 @@ describe('figure motion: the walk amplitude eases between idle, walk and run', (
     spy.mockRestore();
   });
 });
+
+const WEAR0 = { shirt: 0x884433, pants: 0x223355, skin: 0xc08060, hair: 0x221100, pack: 0x555555, coat: 0, shorts: false, hat: -1, shoe: 0.5 };
+
+describe('figure life: people look toward and talk to their neighbors (render-side hints in aWear.y)', () => {
+  const base = { y: 0, scale: 1, pose: FIG_POSE.STAND, phase: 0, amp: 0 };
+  // the shader's unpack of aWear.y above the shorts bit: head aim (6 bits), weight (4), body turn (6), talk (6)
+  const hint = (layer: FigureLayer, i: number) => {
+    const w = (layer as unknown as { _stage: Record<string, Float32Array> })._stage.aWear[i * 4 + 1];
+    let q = Math.floor(w / 2);
+    const x = ((q % 64) / 63 * 2 - 1) * 1.1; q = Math.floor(q / 64);
+    const y = (q % 16) / 15; q = Math.floor(q / 16);
+    const z = ((q % 64) / 63 * 2 - 1) * 0.5; q = Math.floor(q / 64);
+    const t = (q % 64) / 63 * 2 - 1;
+    return { x, y, z, t, shorts: w % 2 };
+  };
+  const make = (poses: Array<{ x: number; z: number; rot?: number; amp?: number; look?: number }>, time = 5) => {
+    const layer = new FigureLayer(new THREE.Scene(), poses.length, 'life');
+    layer.setTime(time);
+    poses.forEach((p, i) => { layer.setWear(i, { ...WEAR0, shorts: i === 1 } as never); layer.setPose(i, { ...base, rot: 0, ...p }); });
+    layer.commit(poses.length);
+    return layer;
+  };
+  it('a lone person has no hint; the shorts bit survives', () => {
+    const l = make([{ x: 0, z: 0 }, { x: 40, z: 0 }]);
+    expect(hint(l, 0)).toMatchObject({ x: expect.closeTo(0, 1), y: 0, t: expect.closeTo(0, 1) });
+    expect(hint(l, 1).shorts).toBe(1); expect(hint(l, 0).shorts).toBe(0);
+  });
+  it('an idle person 10 ft off to one side aims the head that way; a walker or a far person does not', () => {
+    const l = make([{ x: 0, z: 0 }, { x: 0.5, z: 0 }, { x: 0.5, z: 0.1, amp: 0.5 }, { x: 3, z: 0 }]);
+    expect(hint(l, 0).x).toBeGreaterThan(0.9); expect(hint(l, 0).y).toBe(1); expect(hint(l, 0).z).toBeCloseTo(0, 1);
+    expect(hint(l, 2).y).toBe(0);           // the walker is not a source of hints
+    expect(hint(l, 3).y).toBe(0);           // nobody within 20 ft
+  });
+  it('two idle people 4 ft apart turn toward each other and take turns speaking', () => {
+    const l = make([{ x: 0, z: 0 }, { x: 0.2, z: 0 }]);
+    const a = hint(l, 0), b = hint(l, 1);
+    expect(a.z).toBeGreaterThan(0.3); expect(b.z).toBeLessThan(-0.3);   // each turns its body a little toward the other
+    expect(Math.abs(a.t + b.t)).toBeLessThan(0.08);                      // one speaks (+) while the other listens (-)
+    expect(Math.abs(a.t)).toBeGreaterThan(0.5);
+    const later = make([{ x: 0, z: 0 }, { x: 0.2, z: 0 }], 5 + 6.5);
+    expect(Math.sign(hint(later, 0).t)).toBe(-Math.sign(a.t));            // and the roles swap
+  });
+  it('is deterministic: the same poses and the same clock give the same hints', () => {
+    const p = [{ x: 0, z: 0 }, { x: 0.2, z: 0.05 }, { x: 0.6, z: 0.3 }];
+    const a = make(p, 17.3), b = make(p, 17.3);
+    for (let i = 0; i < 3; i++) expect(hint(a, i)).toEqual(hint(b, i));
+  });
+});
