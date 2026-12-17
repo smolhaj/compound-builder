@@ -397,6 +397,26 @@ describe('the daylight lead-in puts the crew in the picture, large, and varies i
     expect(n).toBeGreaterThan(100);
   });   // heavy: multi-seed sim, about 10 to 20 s alone, so it needs headroom when the suite runs in parallel
 
+  it('a crew far out (beyond 3.6 wall radii) gets two pictures of the compound, one far and one close, with no camera inside geometry', { timeout: LONG_TEST_MS }, () => {
+    const dists: number[] = [];
+    for (let seed = 1; seed <= 12; seed++) {
+      const r = mulberry32(seed * 7 + 3), d = new Director(seed);
+      d.setObstacles(bx); d.leadIn = true; d.night = false; d.variant = seed % 3;
+      const actors = cast(r).filter(a => a.id !== 'rw' && a.id !== 'rb').map(a => (a.side === 'raider' ? { ...a, z: a.z + 36 } : a));
+      let last: Shot | null = null;
+      for (let t = 0; t < 40; t += 0.25) {
+        const s = d.update(t, actors, [], house, ground);
+        if (s === last) continue;
+        last = s;
+        expect(shotProblems(s, { boxes: bx, ground, actors: new Map(actors.map(a => [a.id, a])) }), `seed ${seed} t ${t} ${s.kind}`).toEqual([]);
+        if (s.kind !== 'wide') continue;
+        dists.push(Math.hypot(s.eye.x - house.x, s.eye.z - house.z));
+      }
+    }
+    // the closer picture sits well inside the usual one (about 1.1 to 1.7 wall radii out against 2.1 to 3.0)
+    expect(Math.min(...dists)).toBeLessThan(0.75 * Math.max(...dists));
+  });
+
   it('by day a wide cut on a crew still far from the house shows the crew at least 14 px tall', () => {
     let n = 0;
     for (let seed = 1; seed <= 16; seed++) {

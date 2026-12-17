@@ -422,6 +422,8 @@ export class Director {
   private _with: string[] | undefined;
   /** The lead-in (the approach, time-lapsed): the camera shows the raiders coming, whatever the caption says is out there. */
   leadIn = false;
+  /** Far-crew lead-in cuts so far: every second one is the closer picture of the compound. */
+  private _farCuts = 0;
   /** The scene is the envoy under the white flag at the gate (sim/siege.ts `Scene.envoy`): the rotation opens on him. */
   envoy = false;
   /** Night scene (the loved look: no pixel rule on the crew). Set by the player per scene. */
@@ -507,7 +509,7 @@ export class Director {
    * of it; then from inside, up behind the house, looking out to the gate. The eye clears every tree and building (`shotProblems`), and the gate
    * and two stretches of wall must be in frame and unblocked (`mustSee`). Null when no wall stands near the house or nothing passes.
    */
-  private _compoundShot(kind: ShotKind, time: number, house: V3, roadDir: { x: number; z: number }, ground: Ground, ctx: ShotCtx, variant: number, hold: number, subjects?: string[]): Shot | null {
+  private _compoundShot(kind: ShotKind, time: number, house: V3, roadDir: { x: number; z: number }, ground: Ground, ctx: ShotCtx, variant: number, hold: number, subjects?: string[], closer = false): Shot | null {
     const ring = compoundRing(this._boxes, house, roadDir);
     if (!ring) return null;
     const px = -roadDir.z, pz = roadDir.x, { R, gate, c: ctr } = ring;
@@ -524,12 +526,15 @@ export class Director {
       return null;
     };
     // outside, on the approach side: the wall and gate near the middle of the picture, a third of its width
-    const lookOut = pt(R * 0.35, 0, 0.35);
-    for (const dist of [[2.7, 2.4, 3.0, 2.1], [2.4, 2.7, 2.1, 3.0], [3.0, 2.7, 2.4, 2.1]][variant % 3]) for (const lift of [0.35, 0.6, 0.9, 1.3, 0.2]) for (const sd of [0.5, -0.5, 0.15, -0.15, 0.9, -0.9]) {
-      const e = pt(R * dist, R * sd * side, 0), eyeY = e.y + Math.max(0.6, wallH + R * lift);
-      const r = tryShot(mk({ x: e.x, y: eyeY, z: e.z }, lookOut, 56));
+    // (`closer`: the second picture for a far crew, from just outside the wall and low, so the wall and gate fill the lens instead of sitting small in a field)
+    const lookOut = closer ? pt(R * 0.7, 0, 0.3) : pt(R * 0.35, 0, 0.35);
+    const dists = closer ? [[1.55, 1.4, 1.7, 1.25], [1.4, 1.55, 1.25, 1.7], [1.7, 1.4, 1.55, 1.25]][variant % 3] : [[2.7, 2.4, 3.0, 2.1], [2.4, 2.7, 2.1, 3.0], [3.0, 2.7, 2.4, 2.1]][variant % 3];
+    for (const dist of dists) for (const lift of closer ? [0.12, 0.25, 0.4, 0.6] : [0.35, 0.6, 0.9, 1.3, 0.2]) for (const sd of [0.5, -0.5, 0.15, -0.15, 0.9, -0.9]) {
+      const e = pt(R * dist, R * sd * side, 0), eyeY = e.y + Math.max(closer ? 0.3 : 0.6, wallH + R * lift);
+      const r = tryShot(mk({ x: e.x, y: eyeY, z: e.z }, lookOut, closer ? 62 : 56));
       if (r) return r;
     }
+    if (closer) return bestN === 0 ? best : null;   // (no inside picture: the caller falls back to the usual one)
     // inside, up behind the house
     const look0 = pt(gate + 4, 0, 0.2);
     for (const lift of [0.55, 0.8, 1.1, 0.35, 1.5]) for (const back of [0.55, 0.8, 0.35, 1.05, 0.15]) for (const sd of [0.35, 0, 0.7, -0.35]) {
@@ -686,7 +691,9 @@ export class Director {
     if (this.leadIn && raiders.length && (kind === 'wide' || kind === 'raiders' || kind === 'gate')) {
       const ring = compoundRing(this._boxes, house, road), cc = centroid(raiders);
       if (ring && Math.hypot(cc.x - ring.c.x, cc.z - ring.c.z) >= ring.R * 3.6) {
-        const cs = this._compoundShot(kind, time, house, road, ground, ctx, this.variant + this._cycle, hold);
+        // a far crew is a speck, so the picture is the compound: every second cut of the lead-in takes it close (the wall and gate fill the lens), the others from further back
+        const closer = this._farCuts++ % 2 === 1;
+        const cs = (closer ? this._compoundShot(kind, time, house, road, ground, ctx, this.variant + this._cycle, hold, undefined, true) : null) ?? this._compoundShot(kind, time, house, road, ground, ctx, this.variant + this._cycle, hold);
         if (cs) return this._set(cs);
       }
     }
