@@ -119,29 +119,37 @@ async function frames(page) {
   // 'patrol-off' frames are the same views with the patrol disabled (the state before game/people/wallPatrol.ts: an empty deck).
   if (!SHOTS || SHOTS.some(p => '16'.startsWith(p) || p === '16')) {
     const pf = await page.evaluate(async () => {
-      const cb = window.__cb, w = cb.world, P = w._patrol, { patrolAt } = await import('/src/game/people/wallPatrol.ts');
+      const cb = window.__cb, w = cb.world, G = cb.game, { patrolAt } = await import('/src/game/people/wallPatrol.ts');
+      // the household is indoors for this frame (the tower-guard step above put everyone on watch; a household guard on the deck suppresses the sentry)
+      { const g = structuredClone(G.getState().game); g.personState.forEach(ps => { ps.task = 'sleep'; ps.target = null; }); G.setState({ game: g }); for (let i = 0; i < 5; i++) w.updatePeople(0.1, G.getState().game, 11, 1); }
+      const P = w._patrol;
       if (!P.routes.length) return null;
       const T = 20; w.__pt = T; w.__routes = P.routes;
-      w.family.setExtras(() => w._patrolFigures(w.__pt));
+      w.family.setExtras(() => w._patrolFigures(w.__pt)); w.updatePeople(0.016, cb.game.getState().game, 11, 1);
       const f = patrolAt(P.routes[0], T, 0, P.armed);
-      return { x: f.x, z: f.z, y: f.y, gy: w.groundAt(f.x, f.z), n: P.routes.length, len: P.routes.map(r => r.length) };
+      return { x: f.x, z: f.z, y: f.y, gy: w.groundAt(f.x, f.z), n: P.routes.length, walkers: P.walkers, hostile: P.hostile, figs: w._patrolFigures(T).length, len: P.routes.map(r => r.length) };
     });
     console.error('patrol', JSON.stringify(pf));
     if (pf) {
       const toCamp = Math.atan2(L.camp[1] - pf.z, L.camp[0] - pf.x);
+      const hDeck = pf.y - pf.gy;
+      // an explicit camera (qa.pose) looking at the sentry's chest from (ex, ez) at eye height eh above the ground there
+      const look = (ex, ez, eh, fov = 56) => page.evaluate(([ex, ez, eh, fov, pf]) => { const cb = window.__cb; cb.qa.pose = { x: ex, y: cb.world.groundAt(ex, ez) + eh, z: ez, lx: pf.x, ly: pf.y + 0.14, lz: pf.z, fov }; }, [ex, ez, eh, fov, pf]);
+      const at = (d, a = toCamp) => [pf.x + Math.cos(a) * d, pf.z + Math.sin(a) * d];
       await set({ hour: 11 });
-      await orbit(16, 0.7, 0.9, pf.x, pf.z, pf.y - pf.gy); await shot('16-patrol-aerial-day');
-      await orbit(6, 0.45, 0.9, pf.x, pf.z, pf.y - pf.gy); await shot('16b-patrol-closeup-day');
-      const e = await eyeAt([pf.x, pf.z], toCamp, [2.2, 3, 4, 5, 6.5], 0.4, pf.y - pf.gy + 0.12); console.error('patrol eye', JSON.stringify(e));
-      if (e) await shot('16c-patrol-eye-yard-day');
-      await set({ hour: 22 }); if (e) await shot('16d-patrol-eye-yard-night');
-      await orbit(16, 0.7, 0.9, pf.x, pf.z, pf.y - pf.gy); await shot('16e-patrol-aerial-night');
+      let e = await eyeAt([pf.x, pf.z], toCamp, [2.2, 3, 4, 5, 6.5], 0.4, hDeck + 0.12); console.error('patrol eye', JSON.stringify(e));
+      const [ax, az] = at(7);
+      await look(ax, az, hDeck + 2.2, 50); await shot('16-patrol-aerial-day');
+      if (e) { await look(e[0], e[1], 0.35); await shot('16c-patrol-eye-yard-day'); }
+      const [bx, bz] = at(3.4); await look(bx, bz, 0.5, 48); await shot('16b-patrol-closeup-day');
+      await set({ hour: 22 }); if (e) { await look(e[0], e[1], 0.35); await shot('16d-patrol-eye-yard-night'); }
+      await look(ax, az, hDeck + 2.2, 50); await shot('16e-patrol-aerial-night');
       await set({ hour: 11 });
       // before: the same views with no patrol
-      await page.evaluate(() => { const w = window.__cb.world; w.family.setExtras(() => []); });
-      await orbit(16, 0.7, 0.9, pf.x, pf.z, pf.y - pf.gy); await shot('16x-patrol-off-aerial-day');
-      if (e) { await eyeAt([pf.x, pf.z], toCamp, [2.2, 3, 4, 5, 6.5], 0.4, pf.y - pf.gy + 0.12); await shot('16y-patrol-off-eye-yard-day'); }
-      await page.evaluate(() => { const w = window.__cb.world; w.family.setExtras(() => w._patrolFigures(w.__pt)); });
+      await page.evaluate(() => { const w = window.__cb.world; w.family.setExtras(() => []); w.updatePeople(0.016, window.__cb.game.getState().game, 11, 1); });
+      await look(ax, az, hDeck + 2.2, 50); await shot('16x-patrol-off-aerial-day');
+      if (e) { await look(e[0], e[1], 0.35); await shot('16y-patrol-off-eye-yard-day'); }
+      await page.evaluate(() => { const w = window.__cb.world; w.family.setExtras(() => w._patrolFigures(w.__pt)); w.updatePeople(0.016, window.__cb.game.getState().game, 11, 1); window.__cb.qa.pose = null; });
     }
   }
   // towers + floodlights at night
