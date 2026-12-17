@@ -35,7 +35,7 @@ import * as THREE from 'three';
 import { HATS, MORTARBOARD, hatIndex, type Wear } from './crowdWear';
 import {
   ANKLE_Y, DECK_Y, ELBOW_Y, EYE_Y, FIG_SCALE, HEAD_C, HEAD_RY, HIP_X, HIP_Y, KNEEL_Y, KNEE_Y, LAWN_Y, LOD_RANGE, NEAR_CAP, PL_HC, PL_K, PL_LIMB0, PL_METAL, GRIP_DX, GRIP_DZ,
-  AIM_STANCE, P, SADDLE_Y, SEAT_Y, SHOULDER_Y, SH_X, UPPER_ARM, FOREARM, type FigureLod,
+  AIM_STANCE, P, SADDLE_Y, SEAT_Y, SHOULDER_Y, SH_X, UPPER_ARM, FOREARM, THIGH, SHIN, type FigureLod,
   ELBOW_ZONE, KNEE_ZONE, SHOULDER_BLEND, HIP_BLEND, WRIST_BLEND, WRIST_Y,
 } from './figureDims';
 import { baseFigure } from './figureGeometry';
@@ -350,7 +350,14 @@ ${GEAR_DECODE}
         agAng += agStill * (agIsLeg * agSide * (0.03 + 0.1 * fract(aWear.w * 31.7 + 0.53)) + agIsArm * agSide * (fract(aWear.w * 17.3 + 0.11) - 0.5) * -0.12);
         // Bench / chair: legs forward and down so the feet reach the ground
         // in front of a 45 cm seat (no knee joint: a straight leg at ~48°), forearms on the lap
-        agAng = mix(agAng, agIsLeg * -1.45 + agIsArm * -0.4, agBench);
+        // (a relaxed sitter lets one foot slide forward: the thigh drops a little and the knee is solved so the foot still reaches the floor; hands rest on the lap,
+        // on both knees or one of each, by person)
+        float agRlx = 0.5 + 0.5 * sin(agT * 0.11 + agHh * 17.0);
+        float agBenT = 1.45 - 0.07 * agRlx * (agSide > 0.0 ? 1.0 : 0.45);
+        float agBenS = acos(clamp((0.1355 - ${f(THIGH)} * cos(agBenT)) / ${f(SHIN)}, -1.0, 1.0));
+        float agBg = floor(fract(aWear.w * 7.7 + 0.3) * 3.0);
+        float agOnKnee = agBg < 0.5 ? 0.0 : agBg < 1.5 ? 1.0 : (agSide > 0.0 ? 1.0 : 0.0);
+        agAng = mix(agAng, agIsLeg * -agBenT + agIsArm * mix(-0.1, -0.4, agOnKnee), agBench);
         // Lawn: legs out in front, arms back propping the body up
         agAng = mix(agAng, agIsLeg * -1.5 + agIsArm * 0.55, agLawn);
         // Bike: pedalling legs, hands on the bars
@@ -407,7 +414,7 @@ ${GEAR_DECODE}
         float agElbow = 0.3 + 0.42 * smoothstep(0.25, 1.6, -agAng) + 0.14 * smoothstep(0.05, 0.6, agAng);
         agElbow = mix(agElbow, 1.2 + 0.25 * clamp(-agAng, -1.0, 1.0), agIsArm * agRunA);
         float agKnee = max(0.0, -agSide * cos(aAnim.x)) * agSwA * 1.7 + 0.1 + 0.09 * (1.0 - agMv);
-        agKnee = mix(agKnee, 1.45, agBench);
+        agKnee = mix(agKnee, agBenT - agBenS, agBench);
         agKnee = mix(agKnee, 0.1, agLawn);
         agKnee = mix(agKnee, 0.55 + 0.45 * (agSide > 0.0 ? sin(aAnim.x) : -sin(aAnim.x)), agBike);
         agKnee = mix(agKnee, agSide > 0.0 ? 0.08 : 0.4, agScoot);
@@ -426,15 +433,15 @@ ${GEAR_DECODE}
         agElbow += agFree * agSpk * agIsArm * (agArmP * (0.8 + 0.35 * sin(agT * 3.7)) + 0.25);
         // a seated person crosses a leg over the other: the thigh comes up, the knee folds
         float agCrossL = agBench * agIsLeg * step(0.0, agSide * agCs) * agSX;
-        agAng -= agCrossL * 0.22;
-        agKnee += agCrossL * 0.35;
+        agAng -= agCrossL * 0.34;
+        agKnee += agCrossL * 0.5;
         // (the unloaded leg's knee softens as the weight moves off it; a chop dips the knees on the strike)
         agKnee += agFree * agIsLeg * 0.2 * max(0.0, -agSide * agWs);
         agAng -= agFree * agIsLeg * 0.1 * max(0.0, -agSide * agWs);
         float agChU = clamp((agCp - 0.75) * 4.0, 0.0, 1.0);
         agKnee += agChop * 0.28 * sin(agChU * 3.14159);
         agElbow += agStir * agIsArm * 0.15 * sin(agT * 3.4 + 1.5) * step(0.0, aLimb);
-        agElbow = mix(agElbow, 1.1, agBench);
+        agElbow = mix(agElbow, mix(1.0, 0.65, agOnKnee), agBench);
         agElbow = mix(agElbow, 0.15, agLawn);
         agElbow = mix(agElbow, 0.3, agBike + agScoot);
         agElbow = mix(agElbow, 0.8, agCarry);
@@ -492,7 +499,7 @@ ${GEAR_DECODE}
         objectNormal = mix(objectNormal, agGrn, agGripK);
         objectNormal = agRot(agRot(agRot(objectNormal, agFootRot), agWr), agSub);
         objectNormal = agYaw(agYaw(agRot(objectNormal, agAngW), agAimYaw), agYawA);
-        float agCy = -agSide * agCrossL * 0.5;
+        float agCy = -agSide * agCrossL * 0.4;
         objectNormal = agYaw(agYaw(objectNormal, agCy), agTurn * smoothstep(${f(HIP_Y - 0.02)}, ${f(HIP_Y + 0.1)}, position.y));`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vAgY = position.y;
@@ -641,7 +648,7 @@ ${GEAR_DECODE}
           transformed.z += agCoatH * (agMove * agSw * 0.03 * sin(aAnim.x * 2.0 - 1.1) + 0.003 * sin(agT * 1.3 + position.x * 40.0 + agHh * 9.0));
           transformed.x += agCoatH * agMove * agSw * 0.012 * sin(aAnim.x + 0.6) * sign(position.x + 0.0001);
           // the head nods a little with each step and keeps its eyes on the way ahead
-          float agNod = agHead * (agMove * 0.03 * sin(2.0 * aAnim.x + 0.5) * (0.4 + 0.8 * agRunK) + agSpk * 0.05 * sin(agT * 5.5) + agLis * 0.1 * pow(max(0.0, sin(agT * 1.3 + agHh * 6.0)), 4.0) + (agStill - agFree) * (agChop + agHoe + agStir) * 0.2);
+          float agNod = agHead * (agMove * 0.03 * sin(2.0 * aAnim.x + 0.5) * (0.4 + 0.8 * agRunK) + agSpk * 0.05 * sin(agT * 5.5) + agLis * 0.1 * pow(max(0.0, sin(agT * 1.3 + agHh * 6.0)), 4.0) + (agStill - agFree) * (agChop + agHoe + agStir + 0.75 * agDig + 0.7 * agReach * step(0.5, agTool) + 0.5 * agPail - 0.4 * agHang) * 0.2);
           vec3 agNp = vec3(0.0, ${f(SHOULDER_Y + 0.02)}, 0.0);
           transformed = agRot(transformed - agNp, agNod) + agNp;
           // eyes: a blink every few seconds (closed for good when asleep), read by the face paint
@@ -857,7 +864,7 @@ ${GEAR_DECODE}
           }
         }`);
   };
-  mat.customProgramCacheKey = () => 'agent-figure-v18';
+  mat.customProgramCacheKey = () => 'agent-figure-v19';
 }
 
 export function makeFigureMaterial(): THREE.MeshStandardMaterial {
@@ -926,6 +933,11 @@ export class FigureLayer {
   private readonly _ampS: Float32Array;
   private readonly _ampPos: Float32Array;
   private readonly _ampSeen: Uint8Array;
+  /** Optional wall test (world x, z of both people): an idle person does not turn the head or body toward a neighbor it cannot see. Set by the game world. */
+  sightBlocked: ((x0: number, z0: number, x1: number, z1: number) => boolean) | null = null;
+  private readonly _sbJ: Int16Array;
+  private readonly _sbT: Float32Array;
+  private readonly _sbR: Uint8Array;
   private _ampK = 1;
   /** Render-side people hints (see `_hints`): the eased values per slot, whether a slot has one yet, and a small spatial hash of the upright figures. */
   private readonly _hS: Float32Array;
@@ -954,6 +966,7 @@ export class FigureLayer {
     this._tier = new Uint8Array(this.capacity);
     this._dist = new Float32Array(this.capacity);
     this._ampS = new Float32Array(this.capacity); this._ampPos = new Float32Array(this.capacity * 2); this._ampSeen = new Uint8Array(this.capacity);
+    this._sbJ = new Int16Array(this.capacity).fill(-1); this._sbT = new Float32Array(this.capacity); this._sbR = new Uint8Array(this.capacity);
     this._hS = new Float32Array(this.capacity * 4); this._hSeen = new Uint8Array(this.capacity); this._gNext = new Int32Array(this.capacity); this._gOk = new Uint8Array(this.capacity);
     this._sm = new Float32Array(this.capacity * 16);
     for (const [n, size] of FIGURE_ATTRS) this._stage[n] = new Float32Array(this.capacity * size);
@@ -1085,6 +1098,14 @@ export class FigureLayer {
             const ex = m[j * 16 + 12] - px, ez = m[j * 16 + 14] - pz, d2 = ex * ex + ez * ez;
             if (d2 < bd && d2 > 1e-6) { bd = d2; best = j; }
           }
+        }
+        // (a wall between them hides the neighbor; tested again about every half second per person and partner)
+        if (best >= 0 && this.sightBlocked) {
+          if (this._sbJ[i] !== best || t >= this._sbT[i] || t < this._sbT[i] - 1) {
+            this._sbJ[i] = best; this._sbT[i] = t + 0.5;
+            this._sbR[i] = this.sightBlocked(px, pz, m[best * 16 + 12], m[best * 16 + 14]) ? 1 : 0;
+          }
+          if (this._sbR[i] === 1) best = -1;
         }
         if (best >= 0) {
           const ex = m[best * 16 + 12] - px, ez = m[best * 16 + 14] - pz, L = Math.hypot(ex, ez);
