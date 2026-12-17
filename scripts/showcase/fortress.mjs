@@ -110,6 +110,8 @@ async function frames(page) {
     await orbit(15, 0.5, Math.atan2(ox, oz) + 0.6, L.bridge[0], L.bridge[1], 0.3); await shot('06-moat-bridge-day');
     const e = await eyeAt(L.bridge, Math.atan2(oz, ox) + Math.PI / 2, [9, 11, 13, 15], 1.0, 0.25); console.error('moat eye', JSON.stringify(e));
     if (e) await shot('06b-moat-bridge-eye-day');
+    { const mps = await page.evaluate(() => { const r = window.__cb.game.getState().game.perimeter.find(r => r.kind === 'moat'); return r ? [0.2, 0.55, 0.8].map(f => r.pts[Math.floor(r.pts.length * f)]) : []; });
+      let k = 0; for (const mp of mps) { k++; await orbit(9, 0.45, 0.9 + k, mp[0], mp[1], 0.2); await shot(`06c${k}-moat-bank-aerial-day`); await orbit(5, 0.2, 0.9 + k, mp[0], mp[1], 0.2); await shot(`06d${k}-moat-bank-low-day`); } }
   }
   // a guard on a tower post (tasks 'watch' put the walkers on posts; the raid frame below shows guards on the wall deck, which the battle stands there)
   const deck = await page.evaluate(() => { const cb = window.__cb, G = cb.game, w = cb.world; const g = structuredClone(G.getState().game); g.personState.forEach(ps => { ps.task = 'watch'; ps.target = null; }); G.setState({ game: g }); for (let i = 0; i < 1500; i++) w.updatePeople(0.1, G.getState().game, 14, 1); return w.family.positions().map(p => ({ id: p.id, x: p.x, z: p.z, y: p.y })); });
@@ -157,8 +159,10 @@ async function frames(page) {
   const fl = L.towers.find(t => t.kind === 'watchtower_flood'); console.error('flood tower', JSON.stringify(fl));
   if (fl) { await set({ hour: 22 }); await orbit(9, 0.3, 0.9, fl.x, fl.z, 0.9); await shot('08-floodlight-tower-night'); await set({ hour: 11 }); await shot('08b-floodlight-tower-day');
     // eye level at the tower's foot from the road side, night: the lens glow and the lit gate
-    await set({ hour: 22 }); const ef = await eyeAt([fl.x, fl.z], Math.atan2(oz, ox), [6, 8, 10, 12], 1.3, 2.2); console.error('flood eye', JSON.stringify(ef)); if (ef) await shot('08c-floodlight-tower-eye-night'); await set({ hour: 11 }); }
-  // overlays
+    await set({ hour: 22 }); const ef = await eyeAt([fl.x, fl.z], Math.atan2(oz, ox), [6, 8, 10, 12], 1.3, 2.2); console.error('flood eye', JSON.stringify(ef)); if (ef) await shot('08c-floodlight-tower-eye-night');
+    // the faint ground pool under the lenses: low and close on the yard side (the pool is a decal, no real light), then 2 AM
+    for (const [br, nm] of [[0.3, 'a'], [2.4, 'b'], [4.5, 'c']]) { const ep = await eyeAt([fl.x, fl.z], br, [3.4, 4.2, 5.2], 0.3, 0.04); console.error('pool eye', nm, JSON.stringify(ep)); if (ep) { await person(fl.x + (ep[0] - fl.x) * 0.45 - (ep[1] - fl.z) * 0.12, fl.z + (ep[1] - fl.z) * 0.45 + (ep[0] - fl.x) * 0.12, fl.x, fl.z); await shot(`08d${nm}-floodlight-pool-eye-night`); } }
+    await orbit(10, 0.5, 2.4, fl.x, fl.z, 0.1); await shot('08e-floodlight-pool-aerial-night'); await set({ hour: 11 }); }
   await orbit(40, 0.6, 0.9, cx, cz);
   await set({ bp: true }); await page.waitForTimeout(1000); await shot('09-blueprint-aerial');
   await orbit(11, 0.85, Math.atan2(ox, oz), gx, gz); await page.waitForTimeout(500); await shot('10-blueprint-gate-closeup');
