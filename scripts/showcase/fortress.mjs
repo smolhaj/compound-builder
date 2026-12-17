@@ -115,6 +115,35 @@ async function frames(page) {
   console.error('watch people', JSON.stringify(deck));
   const gd = deck.find(d => L.towers.some(t => Math.hypot(t.x - d.x, t.z - d.z) < 1.5)) ?? deck[0];
   if (gd) { const e = await eyeAt([gd.x, gd.z], 0.8, [3.5, 4.5, 5.5], 0.5, 0.75); console.error('guard eye', JSON.stringify(e)); await shot('07-tower-guard-day'); }
+  // the wall-top patrol (peace time): a sentry on the deck, from above, from the yard at a person's eye height, close, and at night. The sentry's clock is frozen so a frame can aim at it.
+  // 'patrol-off' frames are the same views with the patrol disabled (the state before game/people/wallPatrol.ts: an empty deck).
+  if (!SHOTS || SHOTS.some(p => '16'.startsWith(p) || p === '16')) {
+    const pf = await page.evaluate(async () => {
+      const cb = window.__cb, w = cb.world, P = w._patrol, { patrolAt } = await import('/src/game/people/wallPatrol.ts');
+      if (!P.routes.length) return null;
+      const T = 20; w.__pt = T; w.__routes = P.routes;
+      w.family.setExtras(() => w._patrolFigures(w.__pt));
+      const f = patrolAt(P.routes[0], T, 0, P.armed);
+      return { x: f.x, z: f.z, y: f.y, gy: w.groundAt(f.x, f.z), n: P.routes.length, len: P.routes.map(r => r.length) };
+    });
+    console.error('patrol', JSON.stringify(pf));
+    if (pf) {
+      const toCamp = Math.atan2(L.camp[1] - pf.z, L.camp[0] - pf.x);
+      await set({ hour: 11 });
+      await orbit(16, 0.7, 0.9, pf.x, pf.z, pf.y - pf.gy); await shot('16-patrol-aerial-day');
+      await orbit(6, 0.45, 0.9, pf.x, pf.z, pf.y - pf.gy); await shot('16b-patrol-closeup-day');
+      const e = await eyeAt([pf.x, pf.z], toCamp, [2.2, 3, 4, 5, 6.5], 0.4, pf.y - pf.gy + 0.12); console.error('patrol eye', JSON.stringify(e));
+      if (e) await shot('16c-patrol-eye-yard-day');
+      await set({ hour: 22 }); if (e) await shot('16d-patrol-eye-yard-night');
+      await orbit(16, 0.7, 0.9, pf.x, pf.z, pf.y - pf.gy); await shot('16e-patrol-aerial-night');
+      await set({ hour: 11 });
+      // before: the same views with no patrol
+      await page.evaluate(() => { const w = window.__cb.world; w.family.setExtras(() => []); });
+      await orbit(16, 0.7, 0.9, pf.x, pf.z, pf.y - pf.gy); await shot('16x-patrol-off-aerial-day');
+      if (e) { await eyeAt([pf.x, pf.z], toCamp, [2.2, 3, 4, 5, 6.5], 0.4, pf.y - pf.gy + 0.12); await shot('16y-patrol-off-eye-yard-day'); }
+      await page.evaluate(() => { const w = window.__cb.world; w.family.setExtras(() => w._patrolFigures(w.__pt)); });
+    }
+  }
   // towers + floodlights at night
   const fl = L.towers.find(t => t.kind === 'watchtower_flood'); console.error('flood tower', JSON.stringify(fl));
   if (fl) { await set({ hour: 22 }); await orbit(9, 0.3, 0.9, fl.x, fl.z, 0.9); await shot('08-floodlight-tower-night'); await set({ hour: 11 }); await shot('08b-floodlight-tower-day');
@@ -161,7 +190,10 @@ async function raidFrames(browser, gameJson) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   page.setDefaultTimeout(900000);
   page.on('pageerror', e => console.error('pageerror(raid):', e.message));
+  // console hygiene on the loaded fortress page: every error / warning with the JS stack of the call (scripts/consoleAudit.mjs does the same per region)
+  page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') console.error(`console.${m.type()}(raid):`, m.text().replace(/\s+/g, ' ').slice(0, 1800)); });
   await page.addInitScript(() => {
+    for (const k of ['warn', 'error']) { const r0 = console[k].bind(console); console[k] = (...a) => { try { r0('[stack] ' + String(a[0]).slice(0, 120) + ' @@ ' + (new Error().stack ?? '').split('\n').slice(3, 12).map(x => x.trim().replace(/\(?https?:\/\/[^/]+/, '(')).join(' <- ')); } catch { /* ignore */ } r0(...a); }; }
     const real = window.requestAnimationFrame.bind(window);
     window.__manual = false; window.__q = []; window.__fakeNow = 0;
     window.requestAnimationFrame = cb => { if (!window.__manual) return real(cb); window.__q.push(cb); return window.__q.length; };
@@ -261,6 +293,8 @@ try {
     const garage = g0.structures.find(s => s.kind === 'gate_garage'), hatch = g0.structures.find(s => s.kind === 'bunker_hatch');
     const inner = g0.perimeter.filter(r => r.kind === 'stone_wall' && r.id !== ring?.id && !r.razor)[0];
     if (inner) { const e = G.getState().addElectric(inner.id, false); ok('Electric fence on the inner ring wall top', !e, e ?? undefined); }
+    // the wall-top patrol deck on the outer ring (stairs at each gate and every 84 m); peace-time sentries walk it (game/people/wallPatrol.ts)
+    if (ring) { const w = G.getState().addWalkway(ring.id); ok('Patrol walkway on the outer ring wall', !w, w ?? undefined); }
     if (garage) { const sp = near('watchtower_flood', garage.x - 4, garage.z + 4, [0], 10); ok('Floodlight tower at the gate', !!sp, sp ? undefined : 'no spot'); }
     if (hatch) for (const [k, label] of [['bunker_comms', 'Control room and armory'], ['bunker_dorm', 'Bunkroom'], ['bunker_stores', 'Storeroom']]) { const sp = near(k, hatch.x, hatch.z, [0, 1, 2, 3], 6); ok(label, !!sp, sp ? undefined : 'no spot'); }
     finish();
