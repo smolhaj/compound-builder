@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { FigureLayer, FIG_POSE, FIG_SCALE } from './figureKit';
 
@@ -36,5 +36,33 @@ describe('figure poses: lying down', () => {
     const a = Array.from(layer.stagedMatrix(3));
     layer.setPose(3, { x: 1, y: 2, z: 3, rot: 0.7, scale: 0.8, pose: FIG_POSE.STAND, phase: 0, amp: 0, pitch: 0 });
     expect(Array.from(layer.stagedMatrix(3))).toEqual(a);
+  });
+});
+
+describe('figure motion: the walk amplitude eases between idle, walk and run', () => {
+  const stand = { x: 0, y: 0, z: 0, rot: 0, scale: 1, pose: FIG_POSE.STAND, phase: 0 };
+  const ampOf = (layer: FigureLayer) => (layer as unknown as { _stage: Record<string, Float32Array> })._stage.aAnim[1];
+  it('a slot that starts walking ramps up over several frames, then settles exactly on the target', () => {
+    let now = 1000;
+    const spy = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const layer = new FigureLayer(new THREE.Scene(), 2, 'ease');
+    for (let f = 0; f < 3; f++) { now += 16; layer.setPose(0, { ...stand, amp: 0 }); layer.commit(1); }
+    const seen: number[] = [];
+    for (let f = 0; f < 40; f++) { now += 16; layer.setPose(0, { ...stand, amp: 0.5 }); seen.push(ampOf(layer)); layer.commit(1); }
+    spy.mockRestore();
+    expect(seen[0]).toBeLessThan(0.1);                                   // not a jump to 0.5
+    for (let i = 1; i < seen.length; i++) expect(seen[i]).toBeGreaterThanOrEqual(seen[i - 1]);
+    expect(Math.max(...seen.slice(1).map((v, i) => v - seen[i]))).toBeLessThan(0.08);   // no step bigger than 16 percent of the change
+    expect(seen[seen.length - 1]).toBeCloseTo(0.5, 6);
+  });
+  it('a teleported slot, a first use and a scrubbed clock snap to the target (replays are exact)', () => {
+    let now = 1000;
+    const spy = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const layer = new FigureLayer(new THREE.Scene(), 2, 'snap');
+    layer.setPose(0, { ...stand, amp: 0.5 }); expect(ampOf(layer)).toBeCloseTo(0.5, 6);
+    layer.commit(1); now += 16; layer.setPose(0, { ...stand, x: 20, amp: 0 }); expect(ampOf(layer)).toBeCloseTo(0, 6);
+    const scrub = new FigureLayer(new THREE.Scene(), 1, 'scrub'); scrub.setTime(3);
+    scrub.setPose(0, { ...stand, amp: 0 }); scrub.commit(1); now += 16; scrub.setPose(0, { ...stand, amp: 0.8 }); expect(ampOf(scrub)).toBeCloseTo(0.8, 6);
+    spy.mockRestore();
   });
 });
