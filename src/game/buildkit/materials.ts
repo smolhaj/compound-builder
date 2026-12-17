@@ -1026,7 +1026,7 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
     case 'panel_steel': m = texMat(id, paintPanelSteel(201, 1), 1.6, 0.55, 0.2, 0.9); (m as THREE.MeshStandardMaterial).color.set(0x6a7c90); (m as THREE.MeshStandardMaterial).emissive.set(0x546474); break;
     case 'panel_dark': m = texMat(id, paintPanelSteel(202, 0.9), 1.6, 0.6, 0.2, 0.9); (m as THREE.MeshStandardMaterial).color.set(0x3e4a5a); (m as THREE.MeshStandardMaterial).emissive.set(0x40505f); break;
     case 'panel_light': m = texMat(id, paintPanelSteel(203, 1), 1.4, 0.45, 0.25, 0.8); (m as THREE.MeshStandardMaterial).color.set(0xb4c2d0); (m as THREE.MeshStandardMaterial).emissive.set(0x606e7c); break;
-    case 'steel': m = new THREE.MeshStandardMaterial({ color: 0x8d949a, roughness: 0.5, metalness: 0.4 }); break;   // (galvanized, painted-over steel: at metalness 0.75 a big panel mirrored only the dark sky and read as a navy slab)
+    case 'steel': m = new THREE.MeshStandardMaterial({ color: 0x9a9d98, roughness: 0.55, metalness: 0.25 }); break;   // (galvanized, painted-over steel: at metalness 0.75 a big panel mirrored only the dark sky and read as a navy slab)
     case 'copper': m = new THREE.MeshStandardMaterial({ color: 0xb8734a, roughness: 0.35, metalness: 0.85 }); break;
     case 'lead': m = new THREE.MeshStandardMaterial({ color: 0x4f5659, roughness: 0.55, metalness: 0.5 }); break;
     case 'rubber': m = new THREE.MeshStandardMaterial({ color: 0x1c1c1e, roughness: 0.9 }); break;

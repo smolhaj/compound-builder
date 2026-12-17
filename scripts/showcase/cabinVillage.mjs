@@ -75,6 +75,7 @@ await showcase({
     await set({ view: 'xray' }); await orbit(8, 0.85, 0.5, v.x, v.z, 0.2); await shot('12-village-xray');
     await set({ view: 'full', hour: 18.6 }); const e3 = await eyeAt([v.x, v.z], 2.4, [9, 11, 13], 1.1, 0.8); console.error('eye3', JSON.stringify(e3)); await shot('13-dusk-eye');
     await set({ hour: 20.6 }); await shot('14-late-dusk-eye');
+    const e5 = await eyeAt([v.x, v.z], 5.3, [8, 10, 12], 1.0, 0.8); console.error('eye5', JSON.stringify(e5)); await shot('14a-dusk-ring-backs-eye');
     await set({ hour: 22 }); const e4 = await eyeAt([hall.x, hall.z], 2.0, [5, 6.5, 8], 1.0, 0.5); console.error('eye4', JSON.stringify(e4)); await shot('14b-night-hall-eye');
     await orbit(34, 0.55, 0.8, v.x + 3, v.z + 2); await shot('15-night-aerial');
     await orbit(13, 0.4, 2.2, v.x, v.z, 0.3); await shot('15b-night-ring-backs-low');
