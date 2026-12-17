@@ -72,6 +72,13 @@ function cabinVillage(def: KitPieceDef, seed = 1): THREE.Group {
     const pool = new THREE.PlaneGeometry(2.2 * M, 1.3 * M).rotateX(-Math.PI / 2);
     pool.userData.keepUV = true;
     p.add('spill_glow', yawed(pool.translate(-hw * 0.6, 0.006, hd + 0.75 * M), yaw, cx, cz), 'interior');
+    // a small window in the back wall (the side a walker outside the ring sees): glass, a sill, and a second pane of the same lamp-lit glow (so it lights with the front window)
+    const rg = new THREE.PlaneGeometry(0.7 * M, 0.6 * M).rotateY(Math.PI), ruv = rg.getAttribute('uv');
+    for (let i = 0; i < ruv.count; i++) ruv.setXY(i, (gc & 1) * 0.5 + ruv.getX(i) * 0.5, (gc >> 1) * 0.5 + ruv.getY(i) * 0.5);
+    rg.userData.keepUV = true;
+    p.add('glass', yawed(box(0.7 * M, 0.6 * M, 0.03 * M, 0, y0 + 1.2 * M, -hd - 0.01 * M), yaw, cx, cz));
+    p.add('trim', yawed(box(0.8 * M, 0.06 * M, 0.06 * M, 0, y0 + 1.14 * M, -hd - 0.04 * M), yaw, cx, cz));
+    p.add('glow', yawed(rg.translate(0, y0 + 1.5 * M, -hd - 0.06 * M), yaw, cx, cz));
     p.add('iron', yawed(pipe([hw - 0.5 * M, y0 + WH, -0.8 * M], [hw - 0.5 * M, y0 + WH + 1.5 * M, -0.8 * M], 0.07 * M, 6), yaw, cx, cz));      // the stovepipe
     p.add('wood_mid', yawed(box(1.6 * M, 0.1 * M, 0.9 * M, 0.1 * M, y0 - 0.12 * M, hd + 0.5 * M), yaw, cx, cz));                              // the step
   }

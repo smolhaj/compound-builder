@@ -59,6 +59,20 @@ function pickup(p: Parts, old: boolean): void {
     p.trim.push(wheelAt(wr, 0.045, s * (W / 2 - 0.02), z)); p.chrome.push(hub(wr * 0.5, 0.05, s * (W / 2 - 0.02), z));
     if (old) p.body.push(box(0.04, 0.03, 0.17, s * (W / 2 + 0.003), wr * 1.7, z));            // round-ish fender cap
   }
+  // detail: door seams and handles, wing mirrors, wheel-arch flares, bed rail caps, a tow hitch and a cab-roof visor (small merged boxes: no new draw call)
+  for (const s of [-1, 1]) {
+    const x = s * (W / 2 + 0.002);
+    p.trim.push(box(0.004, 0.115, 0.004, x, 0.125, cabZ + 0.04));                         // door seam, front
+    p.trim.push(box(0.004, 0.115, 0.004, x, 0.125, cabZ - 0.1));                          // door seam, rear
+    p.chrome.push(box(0.008, 0.006, 0.03, s * (W / 2 + 0.004), 0.18, cabZ - 0.07));       // door handle
+    p.trim.push(box(0.05, 0.03, 0.012, s * (W / 2 + 0.03), 0.215, cabZ + 0.075));         // wing mirror head
+    p.trim.push(box(0.025, 0.006, 0.006, s * (W / 2 + 0.012), 0.222, cabZ + 0.075));      // its arm
+    p.trim.push(box(0.012, 0.012, 0.4, s * (W / 2 - 0.011), 0.225, -L * 0.28));           // bed rail cap
+    for (const z of [L * 0.32, -L * 0.3]) p.trim.push(box(0.012, 0.012, 0.15, s * (W / 2 + 0.004), wr * 2 + 0.006, z));   // arch flare
+  }
+  p.trim.push(box(W - 0.04, 0.008, 0.05, 0, 0.3, cabZ + 0.08));                            // roof visor
+  p.trim.push(box(0.03, 0.02, 0.04, 0, 0.05, -L / 2 - 0.03));                              // tow hitch
+  p.chrome.push(box(0.03, 0.012, 0.006, 0, 0.19, -L * 0.28 - 0.213));                      // tailgate handle
   if (old) p.accent.push(box(W + 0.002, 0.03, 0.3, 0, 0.11, cabZ));                         // two-tone stripe
 }
 
