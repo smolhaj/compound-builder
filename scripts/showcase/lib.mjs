@@ -23,7 +23,7 @@ export const PAGE_HELPERS = `(() => {
   h.run = (kind, pts, gates) => { const n = gs().perimeter.length; G.getState().planRun(kind, pts, gates ?? []); return gs().perimeter.length > n ? gs().perimeter.at(-1).id : null; };
   h.draw = (kind, pts) => { const n = gs().perimeter.length; fence.setKind(kind); for (const p of pts) fence.addPoint(p[0], p[1]); fence.finish(); fence.setKind(null); return gs().perimeter.length > n ? gs().perimeter.at(-1).id : null; };
   h.finish = () => G.setState(s => { const g = structuredClone(s.game); for (const r of g.perimeter) { r.done = r.hours; r.supplied = true; r.finishedAt = 0; } for (const st of g.structures) { st.stage = 99; st.done = 0; st.supplied = true; st.finishedAt = 0; st.permit = 'ok'; } g.utilities.lit = ['x']; g.disaster.kind = null; g.disaster.phase = 'peace'; return { game: g }; });
-  h.fund = () => G.setState(s => { const g = structuredClone(s.game); g.money += 2000000; for (const k of Object.keys(g.stock)) g.stock[k] = Math.max(g.stock[k] ?? 0, 400); g.clock.speed = 0; g.clock.t = 2 * 365 + 170.4; g.clock.ticks = Math.round(g.clock.t / (0.25 / 24)); return { game: g }; });   // (mid June: the lake is open water, not winter ice)
+  h.fund = () => (G.setState(s => { const g = structuredClone(s.game); g.money += 2000000; for (const k of Object.keys(g.stock)) g.stock[k] = Math.max(g.stock[k] ?? 0, 400); g.clock.speed = 0; g.clock.t = 2 * 365 + 170.4; g.clock.ticks = Math.round(g.clock.t / (0.25 / 24)); return { game: g }; }), cb.world.lakes?.setIce?.(-1));   // (mid June: the lake is open water; the drawn ice eases from the winter start, so reset it to snap to the sim's state)
   h.sync = () => cb.world.syncPerimeter(gs().perimeter, gs().clock.t);
   h.dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   h.clamp = (x0, z0, x1, z1, inset = 1) => { const r = gs().site.home; return [Math.max(x0, r.x0 + inset), Math.max(z0, r.z0 + inset), Math.min(x1, r.x1 - inset), Math.min(z1, r.z1 - inset)]; };
@@ -82,10 +82,11 @@ export async function showcase({ name, query, build, frames, defaultPort }) {
     writeFileSync(`${outDir}/build.json`, JSON.stringify({ notes, log, clips }, null, 1));
 
     // ── frame helpers ──
-    const settle = async () => { for (let i = 0; i < 2; i++) { await page.evaluate(q => window.__cb.qa.renderFull(q), q); await page.waitForTimeout(250); } };
+    const settle = async () => { for (let i = 0; i < 2; i++) { await page.evaluate(q => window.__cb.qa.renderFull(q), q); await page.evaluate(async () => { const m = await import('/src/engine/world/water/waterShading.ts'); m.updateWaterGlobals(window.__cb.ws.scene, performance.now() / 1000); }); await page.waitForTimeout(250); } };
     const shotLog = [];
     const shot = async (n, o = {}) => { if (SHOTS && !SHOTS.some(p => n.startsWith(p))) return; if (o.set) await set(o.set); await settle(); await page.screenshot({ path: `${outDir}/${n}-${W}x${H}.png` }); shotLog.push(n); console.error('shot', n); };
-    const set = o => page.evaluate(o => { const st = window.__cb.store.getState(); if (o.hour !== undefined) st.setTimeOfDay(o.hour); if (o.bp !== undefined) st.setBlueprint(o.bp); if (o.ug !== undefined) st.setUnderground(o.ug); if (o.view) st.setBuildingView(o.view); if (o.terrain) st.setTerrainMode(o.terrain); if (o.hud !== undefined) st.setHudHidden?.(!o.hud); }, o);
+    const set = async o => { await set0(o); if (o.hour !== undefined) for (let i = 0; i < 8; i++) { await page.evaluate(() => window.__cb.qa.renderNow()); await page.waitForTimeout(120); } };   // (the light rig and the sky eased by the clock: let them arrive before a frame is lifted)
+    const set0 = o => page.evaluate(o => { const st = window.__cb.store.getState(); if (o.hour !== undefined) st.setTimeOfDay(o.hour); if (o.bp !== undefined) st.setBlueprint(o.bp); if (o.ug !== undefined) st.setUnderground(o.ug); if (o.view) st.setBuildingView(o.view); if (o.terrain) st.setTerrainMode(o.terrain); if (o.hud !== undefined) st.setHudHidden?.(!o.hud); }, o);
     // orbit with a yaw search that keeps the camera out of tree crowns
     const orbit = (r, pitch, yaw, x, z, lift = 0.6) => page.evaluate(([r, pitch, yaw, x, z, lift]) => {
       const { world, cam } = window.__cb; window.__cb.qa.pose = null;
