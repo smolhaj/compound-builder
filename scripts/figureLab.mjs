@@ -95,7 +95,9 @@ try {
         const n = o.ids.length, sp = o.spacing ?? 0.3;
         o.ids.forEach((id, k) => {
           const x = ox + (k - (n - 1) / 2) * sp, z = oz + (k % 2 ? 0.02 : 0);
-          layer.setWear(k, wearOf(id, 'fall'));
+          const w0 = { ...wearOf(id, 'fall') };
+          if (o.hair) { w0.hairStyle = o.hair[k]; w0.longHair = o.hair[k] === 6; w0.hat = -1; w0.headwear = 0; if (o.scarf?.[k]) w0.gear = (w0.gear ?? 0) | 64; }
+          layer.setWear(k, w0);
           const P = o.pose ? new Function('k', 'K', 't', `return (${o.pose})(k, K, t)`)(k, K, t) : {};
           layer.setPose(k, { x, y: ground(x, z), z, rot: o.rot ?? 0, scale: scaleOf(id), pose: K.FIG_POSE.STAND, phase: 0, amp: 0, ...P });
         });
@@ -113,6 +115,12 @@ try {
     if (only.includes('run')) await strip('run', { ...A, ids: [3, 6], rot: Math.PI / 2, view: 0, dist: 1.0, spacing: 0.4, pose: '(k,K,t)=>({phase:t*9.6+k*1.3,amp:0.85})' }, 12, 0.8);
     // blend: amplitude ramps 0 -> 0.5 -> 0.85 -> 0.5 -> 0 over 4 s (what the layer's easing feeds the shader): idle, walk, run, walk, idle without a pop
     if (only.includes('blend')) await strip('blend', { ...A, ids: [3, 2], rot: Math.PI / 2, view: 0, dist: 0.95, spacing: 0.4, pose: '(k,K,t)=>{const u=t-2;const a=u<0.8?0.5*Math.min(1,u/0.8):u<2?0.5+0.35*Math.min(1,(u-0.8)/0.6):u<2.6?0.85-0.35*Math.min(1,(u-2)/0.6):u<3.4?0.5*(1-Math.min(1,(u-2.6)/0.8)):0;return {phase:t*7.5+k,amp:a}}' }, 12, 4.0);
+    // run: a side view at a full run (the arm pump), a back view; talk: two idle people 4 ft apart; sit: a bench row (slow shifts, 40 s); hair: long hair, a ponytail and a bun walking and turning
+    if (only.includes('run2')) await strip('run2', { ...A, ids: [3, 2], rot: Math.PI / 2, view: 0, dist: 1.0, spacing: 0.4, pose: '(k,K,t)=>({phase:t*9.6+k*1.3,amp:0.85})' }, 12, 0.7);
+    if (only.includes('talk')) await strip('talk', { ...A, ids: [3, 2], rot: 0, view: 0, dist: 1.05, spacing: 0.2, pose: '(k,K,t)=>({rot:k?-0.25:0.25})' }, 12, 12.0);
+    if (only.includes('sit-long')) await strip('sit-long', { ...A, ids: [3, 2, 4], rot: Math.PI / 2 + 0.6, view: 0, dist: 1.0, h: 0.16, eye: 0.18, pose: '(k,K,t)=>({pose:K.FIG_POSE.BENCH})' }, 12, 40.0);
+    if (only.includes('hair')) await strip('hair', { ...A, ids: [2, 2, 2], hair: [6, 3, 2], scarf: [0, 1, 1], rot: Math.PI / 2, view: 0, dist: 1.1, spacing: 0.3, h: 0.24, eye: 0.24, pose: '(k,K,t)=>({phase:t*6.6+k*1.3,amp:0.5})' }, 12, 1.1);
+    if (only.includes('hair-turn')) await strip('hair-turn', { ...A, ids: [2, 2, 2], hair: [6, 3, 2], scarf: [0, 1, 1], rot: 0.0, view: 0, dist: 0.9, spacing: 0.3, h: 0.24, eye: 0.24, fov: 30 }, 12, 9.0);
     if (only.includes('chop')) await strip('chop', { ...A, ids: [6, 7], rot: Math.PI / 2, view: 0, dist: 1.0, spacing: 0.5, pose: '(k,K,t)=>({pose:K.FIG_POSE.CHOP,tool:K.FIG_TOOL.AXE})' }, 12, 1.8);
     if (only.includes('hoe')) await strip('hoe', { ...A, ids: [6, 7], rot: Math.PI / 2, view: 0, dist: 1.0, spacing: 0.5, pose: '(k,K,t)=>({pose:K.FIG_POSE.HOE,tool:K.FIG_TOOL.HOE})' }, 12, 2.9);
     if (only.includes('stir')) await strip('stir', { ...A, ids: [8, 9], rot: Math.PI / 2, view: 0, dist: 1.0, spacing: 0.5, pose: '(k,K,t)=>({pose:K.FIG_POSE.STIR,tool:K.FIG_TOOL.SPOON})' }, 12, 2.0);
