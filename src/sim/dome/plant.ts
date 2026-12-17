@@ -53,6 +53,8 @@ export interface PlantPart {
   lvl?: boolean;
   /** A wall run: its top is `wallTop` above the yard's level plane whatever the ground does (bottom: the lowest ground under the run, y0 below it), so the wall tops are level. */
   wallTop?: number;
+  /** A wall segment on a slope that follows the terrain at its own top but reaches down to the lowest ground under its whole footprint, so its downhill end never hangs in the air. */
+  skirt?: boolean;
   /** Ground is read at this point instead of the part's own center (a prop made of several parts on a slope stands on one level: the fitted tower). */
   gat?: [number, number];
   /** The plant unit it belongs to (`chiller`, `chiller2`, `air`...): a damaged unit is drawn burned. */
@@ -307,9 +309,9 @@ export function plantLayout(tier: DomeTier, r: number, filtering: Filtering, o: 
     for (const [su, sv, sw, sd2] of [[-0.31, 0.24, 0.7, 0.34], [0.12, 0.62, 0.55, 0.3], [0.33, 0.28, 0.4, 0.5], [-0.05, 0.86, 0.6, 0.2]] as const) B(Fy, su * W, sv * D, sw, 0.001, sd2, C.concDark, 0.0458, undefined, 0.3, { soft: 0x55564f, topOnly: true });
     const pu = g.portal.u;
     B(Fy, pu, 0.5 * D * 0.5, g.portal.w + 0.1, 0.05, D * 0.5, C.conc, 0);                                    // the walkway in from the inner door
-    const seg = (ax: number, az: number, bx: number, bz: number, h: number, th: number, color: number, y0: number, top?: number, lvl = false): void => {
+    const seg = (ax: number, az: number, bx: number, bz: number, h: number, th: number, color: number, y0: number, top?: number, lvl = false, skirt = false): void => {
       const len = Math.hypot(bx - ax, bz - az); if (len < 1e-4) return;
-      push({ shape: 'box', x: (ax + bx) / 2, z: (az + bz) / 2, y0, w: len, h, d: th, r: 0, rot: Math.atan2(-(bz - az), bx - ax), color, ...(top !== undefined ? { wallTop: top } : {}), ...(lvl ? { lvl: true } : {}), ...(tier === 'arcology' && color === C.armor ? { steel: true } : {}) });
+      push({ shape: 'box', x: (ax + bx) / 2, z: (az + bz) / 2, y0, w: len, h, d: th, r: 0, rot: Math.atan2(-(bz - az), bx - ax), color, ...(top !== undefined ? { wallTop: top } : {}), ...(lvl ? { lvl: true } : {}), ...(skirt ? { skirt: true } : {}), ...(tier === 'arcology' && color === C.armor ? { steel: true } : {}) });
     };
     // the arcology's yard is ARMORED AND ROOFED (owner, 2026-11-21): armored walls as tall as the plant, a closed roof, no outside gate (it is entered only from inside, through its own airlock)
     const WALL_H = yardWallHeight(tier, { size: s, W }), WALL_C = tier === 'arcology' ? C.armor : C.conc;
@@ -317,7 +319,7 @@ export function plantLayout(tier: DomeTier, r: number, filtering: Filtering, o: 
       const len = Math.hypot(bx - ax, bz - az), k = Math.max(1, Math.ceil(len / 0.9));
       for (let i = 0; i < k; i++) {
         const x0 = ax + (bx - ax) * i / k, z0 = az + (bz - az) * i / k, x1 = ax + (bx - ax) * (i + 1) / k, z1 = az + (bz - az) * (i + 1) / k;
-        seg(x0, z0, x1, z1, WALL_H + 0.14, YARD_T, WALL_C, -0.14, tier === 'arcology' ? WALL_H : undefined); seg(x0, z0, x1, z1, 0.03, YARD_T + 0.04, C.cap, WALL_H, undefined, tier === 'arcology');
+        seg(x0, z0, x1, z1, WALL_H + 0.14, YARD_T, WALL_C, -0.14, tier === 'arcology' ? WALL_H : undefined, false, tier !== 'arcology'); seg(x0, z0, x1, z1, 0.03, YARD_T + 0.04, C.cap, WALL_H, undefined, tier === 'arcology');
       }
     };
     const [a0, a1, a2, a3] = [P(-W / 2, 0), P(W / 2, 0), P(W / 2, D), P(-W / 2, D)];

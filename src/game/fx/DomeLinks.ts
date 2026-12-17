@@ -42,7 +42,7 @@ function cyl(r: number, h: number, cx: number, cy: number, cz: number, color: nu
   return g;
 }
 
-const EARTH = 0x5b4a33, PORTAL_LEN = 0.26, PORTAL_H = 0.15;
+const EARTH = 0x5b4a33, PORTAL_LEN = 0.34, PORTAL_H = 0.2;
 /** A tunnel portal from the airlock's outer face (x, z) outward along `angle`: wing walls, a ramp floor, earth berms outside the wings. Exported for tests. */
 export function portal(out: THREE.BufferGeometry[], x: number, z: number, angle: number, w: number, ground: (x: number, z: number) => number): void {
   const s = Math.sin(angle), c = Math.cos(angle), mx = x + s * PORTAL_LEN / 2, mz = z + c * PORTAL_LEN / 2;
@@ -53,9 +53,9 @@ export function portal(out: THREE.BufferGeometry[], x: number, z: number, angle:
     const [wx, wz] = at(sg * (w / 2 - 0.0175), PORTAL_LEN / 2);
     out.push(box(0.035, PORTAL_H, PORTAL_LEN, wx, lo + PORTAL_H / 2, wz, angle, CONC));
     // the berm: a half-ellipsoid of earth outside the wing, sunk a little so it meets a slope
-    const [bx, bz] = at(sg * (w / 2 + 0.14), PORTAL_LEN / 2 - 0.02);
+    const [bx, bz] = at(sg * (w / 2 + 0.2), PORTAL_LEN / 2 - 0.02);
     let g: THREE.BufferGeometry = new THREE.SphereGeometry(1, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2);
-    g.scale(0.13, PORTAL_H * 0.9, 0.22); g.rotateY(angle); g.translate(bx, lo - 0.012, bz);
+    g.scale(0.19, PORTAL_H * 1.1, 0.3); g.rotateY(angle); g.translate(bx, lo - 0.012, bz);
     g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv');
     const col = new THREE.Color(EARTH), n = g.attributes.position.count, arr = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { arr[i * 3] = col.r; arr[i * 3 + 1] = col.g; arr[i * 3 + 2] = col.b; }

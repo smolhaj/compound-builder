@@ -75,6 +75,19 @@ function partGeometry(q: PlantPart, ground: (x: number, z: number) => number, st
     g.setAttribute('color', new THREE.BufferAttribute(col0, 3));
     return g;
   }
+  if (q.skirt && q.shape === 'box' && !q.lvl && !q.high && !q.onShell && !q.lie) {
+    // a wall segment on a slope: its top stays where it was (the ground at its middle), its foot reaches the lowest ground under the whole footprint (corners included)
+    const c = Math.cos(q.rot), sn = -Math.sin(q.rot), sr = Math.sin(q.rot), cr = Math.cos(q.rot), gs: number[] = [];
+    for (const k of [-0.5, 0, 0.5]) for (const e of [-0.5, 0, 0.5]) gs.push(ground(q.x + c * q.w * k + sr * q.d * e, q.z + sn * q.w * k + cr * q.d * e));
+    const top = ground(q.x, q.z) + q.y0 + q.h, bot = Math.min(...gs) + q.y0 - 0.02, h = Math.max(q.h, top - bot);
+    let g: THREE.BufferGeometry = new THREE.BoxGeometry(q.w, h, q.d);
+    g.translate(0, h / 2, 0); g.rotateY(q.rot); g.translate(q.x, bot, q.z);
+    g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv');
+    const c0 = new THREE.Color(color), n0 = g.attributes.position.count, col0 = new Float32Array(n0 * 3);
+    for (let i = 0; i < n0; i++) { col0[i * 3] = c0.r; col0[i * 3 + 1] = c0.g; col0[i * 3 + 2] = c0.b; }
+    g.setAttribute('color', new THREE.BufferAttribute(col0, 3));
+    return g;
+  }
   let g: THREE.BufferGeometry = q.shape === 'box' ? (q.soft !== undefined ? softFrame(q.w, q.h, q.d) : new THREE.BoxGeometry(q.w, q.h, q.d)) : new THREE.CylinderGeometry(q.r2 ?? q.r, q.r, q.h, q.r < 0.03 ? 6 : q.r > 0.045 ? 12 : 10);
   if (q.decal && q.shape === 'cyl' && q.decal.face === 'cap' && canvasOk()) decalCap(g as THREE.CylinderGeometry, q.decal.cell as DecalCell);
   if (q.decal && q.shape === 'box' && canvasOk() && (DECAL_CELLS as readonly string[]).includes(q.decal.cell)) decalBox(g, q.decal.cell as DecalCell, q.decal.face as DecalFace, q.decal.flip);

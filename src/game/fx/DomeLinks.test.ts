@@ -8,7 +8,7 @@ describe('tunnel portal', () => {
     const out: THREE.BufferGeometry[] = [];
     portal(out, 1, 2, 0.7, 0.34, ground);
     expect(out.length).toBe(5);
-    const lo = Math.min(...[0, 0.26].flatMap(d => [-0.17, 0, 0.17].map(a => ground(1 + Math.sin(0.7) * d + Math.cos(0.7) * a, 2 + Math.cos(0.7) * d - Math.sin(0.7) * a))));
-    for (const g of out) { g.computeBoundingBox(); const b = g.boundingBox!; expect(b.min.y).toBeGreaterThanOrEqual(lo - 0.02); expect(b.max.y).toBeLessThan(lo + 0.2); }
+    const lo = Math.min(...[0, 0.34].flatMap(d => [-0.17, 0, 0.17].map(a => ground(1 + Math.sin(0.7) * d + Math.cos(0.7) * a, 2 + Math.cos(0.7) * d - Math.sin(0.7) * a))));
+    for (const g of out) { g.computeBoundingBox(); const b = g.boundingBox!; expect(b.min.y).toBeGreaterThanOrEqual(lo - 0.02); expect(b.max.y).toBeLessThan(lo + 0.25); }
   });
 });
