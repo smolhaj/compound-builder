@@ -20,6 +20,8 @@ import { brokenWorld, settledYear, rollDoy } from '../src/sim/threats';
 import { daysOfFood } from '../src/sim/needs';
 import { stageNow } from '../src/sim/stage';
 import { calendarOf, dayIndex, type GameState } from '../src/sim/state';
+import { leaveRisk } from '../src/sim/governance';
+import { atVoteStage, voters } from '../src/sim/rules';
 
 const MODE = process.env.DORMANT ?? '', N = Number(process.env.DORMANT_N ?? 12), FROM = Number(process.env.DORMANT_FROM ?? 0), YEARS = Number(process.env.DORMANT_YEARS ?? 1);
 const DIFFS = ['cozy', 'standard', 'hardcore'] as const, LIVES = ['fulltime', 'independent', 'weekend'] as const;
@@ -87,7 +89,16 @@ describe.skipIf(!MODE)('dormant systems probe', () => {
         try { play(STYLES[c.style], c.kind, c.seed, c.peace, site, 0, 365 * YEARS); } finally { HOOKS.gate = undefined; }
         rec.parties = parties;
       } else if (MODE === 'gov') {
-        let res; try { res = play(STYLES[c.style], c.kind, c.seed, c.peace, site, 0, 365); } finally { /* */ }
+        // (the highest leave risk any grown person reached, with the stage and who: restless starts at GOV.riskRestless = 55)
+        let maxRisk = 0, minMood = 100, hamletDays = 0;
+        HOOKS.day = s => {
+          if (!atVoteStage(stageNow(s))) return;
+          hamletDays++;
+          for (const p of voters(s)) { maxRisk = Math.max(maxRisk, leaveRisk(s, p).risk); const i = s.people.findIndex(q => q.id === p.id); minMood = Math.min(minMood, s.personState[i]?.needs.morale ?? 100); }
+        };
+        let res; try { res = play(STYLES[c.style], c.kind, c.seed, c.peace, site, 0, 365); } finally { HOOKS.day = undefined; }
+        rec.risk = { maxRisk: Math.round(maxRisk), minMood: Math.round(minMood), hamletDays };
+        bump(summary.hamletDays ??= {}, c.diff, hamletDays); summary.maxRisk ??= {}; summary.maxRisk[c.diff] = Math.max(summary.maxRisk[c.diff] ?? 0, Math.round(maxRisk));
         const g = res.s.governance;
         rec.gov = { stage: stageNow(res.s), aired: CARDS.govAired, talks: CARDS.govTalks, forms: CARDS.govForms, tensionMax: CARDS.govTensionMax, restlessMax: CARDS.govRestlessMax, splitDays: CARDS.govSplitDays, left: g?.departed.reduce((a, d) => a + d.names.length, 0) ?? 0 };
         for (const [kk, v] of Object.entries(rec.gov as Record<string, number | string>)) if (typeof v === 'number') bump(summary.gov ??= {}, kk, v);
