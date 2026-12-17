@@ -8,7 +8,7 @@ import { showcase } from './lib.mjs';
 
 await showcase({
   name: 'suburban-lot', defaultPort: 5992,
-  query: 'region=rust_belt&acres=10&relief=0&lotseed=3',
+  query: 'region=rust_belt&acres=5&relief=0&lotseed=3',
   build: async () => {
     const h = window.__h, cb = window.__cb, G = cb.game, gs = () => G.getState().game;
     h.fund();

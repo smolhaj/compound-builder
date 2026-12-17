@@ -14,10 +14,10 @@ const require = createRequire(import.meta.url);
 /** In-page helpers (evaluated once as `window.__h`): stake through the placement tool, finish construction, search for spots. */
 export const PAGE_HELPERS = `(() => {
   const cb = window.__cb, G = cb.game, tool = cb.tool, fence = cb.fence, gs = () => G.getState().game;
-  const h = { log: [] };
+  const h = { log: [], campClear: 6 };   // (a staged building keeps this clear of the starter camp's tents, stacks and cookfire)
   h.ok = (step, good, note) => { h.log.push({ step, ok: !!good, note: note === undefined ? undefined : String(note) }); return !!good; };
   h.stake = (kind, x, z, rot) => { const n = gs().structures.length; tool.setKind(kind); tool.hoverAt(x, z, rot); tool.placeHere(); tool.setKind(null); cb.store.getState().setUnderground(false); return gs().structures.length > n; };
-  h.near = (kind, x, z, rots = [0, 1, 2, 3], r = 8, step = 1.5) => { for (let d = 0; d <= r; d += step) for (const rot of rots) for (let a = 0; a < (d ? 12 : 1); a++) { const px = x + Math.cos(a * Math.PI / 6) * d, pz = z + Math.sin(a * Math.PI / 6) * d; const sp = tool.findSpot(kind, px, pz, rot, 0.6); if (sp && h.stake(kind, sp[0], sp[1], rot)) { const s = gs().structures.at(-1); return { id: s.id, x: s.x, z: s.z, rot: s.rot }; } } return null; };
+  h.near = (kind, x, z, rots = [0, 1, 2, 3], r = 8, step = 1.5) => { for (let d = 0; d <= r; d += step) for (const rot of rots) for (let a = 0; a < (d ? 12 : 1); a++) { const px = x + Math.cos(a * Math.PI / 6) * d, pz = z + Math.sin(a * Math.PI / 6) * d; const sp = tool.findSpot(kind, px, pz, rot, 0.6); if (sp && !cb.world.onCamp(sp[0], sp[1], h.campClear) && h.stake(kind, sp[0], sp[1], rot)) { const s = gs().structures.at(-1); return { id: s.id, x: s.x, z: s.z, rot: s.rot }; } } return null; };
   h.exact = (kind, x, z, rot) => { const sp = tool.findSpot(kind, x, z, rot, 0.3); const p = sp ?? [x, z]; if (h.stake(kind, p[0], p[1], rot)) { const s = gs().structures.at(-1); return { id: s.id, x: s.x, z: s.z, rot: s.rot }; } return null; };
   h.place = (label, kind, x, z, rots, r, step) => { const p = h.near(kind, x, z, rots, r, step); h.ok(label, !!p, p ? JSON.stringify([p.x.toFixed(1), p.z.toFixed(1), p.rot]) : (G.getState().toolProblem ?? 'no spot')); return p; };
   h.run = (kind, pts, gates) => { const n = gs().perimeter.length; G.getState().planRun(kind, pts, gates ?? []); return gs().perimeter.length > n ? gs().perimeter.at(-1).id : null; };
