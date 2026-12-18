@@ -1094,18 +1094,18 @@ export class WorldScene {
   }
 
   /**
-   * One real draw of the frame, behind the loading screen (after `compileForFrame` has linked the main programs): the shadow pass builds a
-   * depth program per caster kind (instanced, wind-swayed, cut-out ...) that `renderer.compile` never touches, and the post passes (grade,
-   * bloom, output, FXAA) are full-screen shaders it does not know either: about a third of all programs, which would otherwise link one by
-   * one on the first visible frames. The first real frame overwrites everything; the shadow map is flagged again so that frame still draws
-   * the shadows.
+   * One draw of the scene into the frame's own target, behind the loading screen (after `compileForFrame` has linked the main programs): the
+   * shadow pass builds a depth program per caster kind (instanced, wind-swayed, cut-out ...) that `renderer.compile` never touches, about a
+   * third of all programs, which would otherwise link one by one on the first visible frames. Only the scene is drawn, never the post passes:
+   * their state (bloom, grade, adaptation) must start from the first real frame. That frame overwrites the target; the shadow map is flagged
+   * again so it still draws the shadows.
    */
   drawWarmFrame(): void {
     const prevRT = this.renderer.getRenderTarget();
     try {
       this.renderer.shadowMap.needsUpdate = true;
-      if (this._composer && this._postProcessingEnabled) this._composer.render(0);
-      else this.renderer.render(this.scene, this.camera);
+      if (this._composer && this._postProcessingEnabled) this.renderer.setRenderTarget(this._composer.readBuffer);
+      this.renderer.render(this.scene, this.camera);
     } finally {
       this.renderer.setRenderTarget(prevRT);
       if (this.renderer.shadowMap.enabled) this.renderer.shadowMap.needsUpdate = true;
