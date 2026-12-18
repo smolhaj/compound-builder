@@ -12,7 +12,7 @@ await showcase({
     const h = window.__h, cb = window.__cb, G = cb.game, gs = () => G.getState().game, w = cb.world;
     h.fund();
     const why = G.getState().hookup('drive'); h.ok('Drive from the county road', !why, why ?? '');
-    if (!why) { G.getState().advance(200); G.setState(s => { const g = structuredClone(s.game); g.structures = []; g.clock.speed = 0; g.clock.t = 2 * 365 + 170.4; g.clock.ticks = Math.round(g.clock.t / (0.25 / 24)); return { game: g }; });   // (advance(200) ran the clock into January: the boats were hauled out and the lake skimmed over in the sim, so no boat was drawn; back to mid June) }
+    if (!why) { G.getState().advance(200); G.setState(s => { const g = structuredClone(s.game); g.structures = []; g.clock.speed = 0; g.clock.t = 2 * 365 + 170.4; g.clock.ticks = Math.round(g.clock.t / (0.25 / 24)); return { game: g }; }); }   // (advance(200) ran the clock into January: the boats were hauled out in the sim and none was drawn; back to mid June)
     const c = [w.camp.x, w.camp.z], lakeY = w.parcel.lakeY, out = { camp: c, lakeY };
     // the shoreline: for each z along the camp's reach, the x where the ground first rises above the lake (walking east from the water)
     const shoreAt = z => { for (let x = c[0] + 40; x > c[0] - 60; x -= 0.25) if (w.groundAt(x, z) < lakeY + 0.3) return x + 0.25; return null; };   // (walking west from the land until the ground drops to the water)
