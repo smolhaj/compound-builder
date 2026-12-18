@@ -639,7 +639,8 @@ function containerHouse(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE
   const y0 = def.floorY, wallH = 2.59 / 6, yE = y0 + wallH, rise = 0.012, f2 = yE + 0.03;
   // a chosen finish (sim/finishes.ts) paints both boxes the same and covers both roofs alike
   const fin = ACTIVE.finish, finOuter = fin?.wall ? WALL_MAT[fin.wall] : undefined, roofMat: KitMaterialId = fin?.roof ? ROOF_MAT[fin.roof] : 'metal_roof_grey';
-  const colA = CONTAINERS[seed % CONTAINERS.length], colB = CONTAINERS[(seed % CONTAINERS.length + 1 + (seed >> 3) % 3) % CONTAINERS.length];
+  const cn = CONTAINERS.length, sd = seed >>> 0;   // (an unsigned seed: a hashed id can be negative, and a negative index drew no container at all)
+  const colA = CONTAINERS[sd % cn], colB = CONTAINERS[(sd % cn + 1 + (sd >>> 3) % 3) % cn];
   const colUp = finOuter ?? colB;
   const up = { x0: 0.0, x1: W / 2, z0: -hd + 0.36, z1: hd + 0.36 };   // the upper container, over the right one, 2 m forward
   const { group } = buildGabled({
