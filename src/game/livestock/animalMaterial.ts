@@ -385,6 +385,7 @@ export function animalMaterial(spec: AnimalMaterialSpec): { material: THREE.Mesh
         { float rg = vMark.y;
           if (rg > 9.5) { roughnessFactor = rg < 10.5 ? 0.12 : rg < 11.5 ? 0.55 : rg < 12.5 ? 0.45 : rg < 13.5 ? 0.3 : rg < 14.5 ? 0.6 : rg < 15.5 ? 0.4 : rg < 16.5 ? 0.3 : 0.7; } }`);
   };
-  material.customProgramCacheKey = () => 'animal_' + spec.key;
+  // (every species runs the same shader text; the bones, breeds and poses are uniforms: one program per define set, not one per species)
+  material.customProgramCacheKey = () => (spec.extra ? 'animal_x' : 'animal_n');
   return { material, uniforms };
 }

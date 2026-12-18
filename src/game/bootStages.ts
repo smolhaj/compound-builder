@@ -21,7 +21,7 @@ export function yieldToBrowser(): Promise<void> {
  */
 export async function warmShaders(ws: WorldScene, capMs = 20000): Promise<void> {
   try {
-    ws.renderer.compile(ws.scene, ws.camera);
+    ws.compileForFrame();
     const progs = (ws.renderer.info.programs ?? []) as unknown as Array<{ isReady?: () => boolean }>;
     const t0 = performance.now();
     while (performance.now() - t0 < capMs && progs.some(p => p.isReady && !p.isReady())) await new Promise(ok => setTimeout(ok, 25));

@@ -1064,6 +1064,31 @@ export class WorldScene {
     }
   }
 
+  /**
+   * Compile the scene's shader programs for the state the frame is really drawn in (boot warm-up, `game/bootStages.warmShaders`).
+   * three.js keys a program on the render target's color space and tone mapping and on whether an environment map is set: the Medium
+   * and High frames draw into the composer's HDR target (linear, no tone mapping) under the baked sky environment, so a plain
+   * `renderer.compile` against the canvas with no environment links a second set of programs the frame never uses (about half of all
+   * programs on the mountain scene) and the real first frame links the right ones anyway. Pure pre-warm: no state is left changed.
+   */
+  compileForFrame(): void {
+    const post = !!this._composer && this._postProcessingEnabled;
+    const prevRT = this.renderer.getRenderTarget();
+    let tmpEnv: THREE.WebGLRenderTarget | null = null;
+    try {
+      // (the first bake waits for the first frame's sky update: a stand-in map of the same layout keys the same programs)
+      if (this._quality !== 'low' && !this.scene.environment && this._pmremGenerator) {
+        tmpEnv = this._pmremGenerator.fromScene(new THREE.Scene(), 0.02);
+        this.scene.environment = tmpEnv.texture;
+      }
+      if (post) this.renderer.setRenderTarget(this._composer!.readBuffer);
+      this.renderer.compile(this.scene, this.camera);
+    } finally {
+      this.renderer.setRenderTarget(prevRT);
+      if (tmpEnv) { this.scene.environment = null; tmpEnv.dispose(); }
+    }
+  }
+
   /** Force the next frame to redraw shadows (after the world changed). */
   invalidateShadows(): void {
     this.renderer.shadowMap.needsUpdate = true;
