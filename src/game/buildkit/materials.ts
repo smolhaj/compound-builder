@@ -1161,7 +1161,8 @@ export function setWindowGlow(k: number, time = 0, warmth = 1, fire = 0, far = 1
     const tm = _cache.get(id) as THREE.MeshStandardMaterial | undefined;
     if (!tm) continue;
     const kc = Math.max(0, Math.min(1, k)), base = (tm.userData.baseColor ??= tm.color.clone()) as THREE.Color;
-    tm.color.setRGB(base.r * (1 - 0.08 * kc), base.g * (1 - 0.14 * kc), base.b * (1 - 0.5 * kc));
+    tm.color.setRGB(base.r * (1 - 0.05 * kc), base.g * (1 + 0.1 * kc), base.b * (1 - 0.8 * kc));
+    tm.emissive.setRGB(0.07 * kc, 0.045 * kc, 0.02 * kc);   // (a warm brown floor under the cold sky fill: the roof stays brown, never mauve)
     // (the scene's sky reflection is what printed purple on a red or brown metal roof: a night roof is a matte, dull one; material.envMapIntensity does not scale the scene environment)
     const bm = (tm.userData.baseMetal ??= tm.metalness) as number, br = (tm.userData.baseRough ??= tm.roughness) as number;
     tm.metalness = bm * (1 - 0.85 * kc); tm.roughness = Math.min(1, br + 0.3 * kc);
