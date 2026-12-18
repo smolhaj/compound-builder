@@ -1608,6 +1608,8 @@ export interface VegetationMaterialOptions {
  */
 /** Share of albedo a deciduous crown keeps as sky-bounce light in shade (r20). */
 export const CROWN_FLOOR = 0.3;
+/** Share of albedo the far (mid and far LOD) evergreen crowns keep as a soft floor (r24; the regional far shells use the same figure). */
+export const CONIFER_SHELL_FLOOR = 0.85;
 
 export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({
@@ -1687,6 +1689,23 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
         `#include <emissivemap_fragment>
         totalEmissiveRadiance += diffuseColor.rgb * ${CROWN_FLOOR.toFixed(3)} * (0.45 + 0.55 * vLeaf) * (1.0 - smoothstep(0.3, 0.85, uVegNight));`,
       );
+    }
+    // r24 far conifer shells: an evergreen crown beyond the close-up LOD (the mid and far tiers, from about 24 u out) gets a soft floor under
+    // its lit result (shaded tiers pulled up toward a share of their albedo, lit ones untouched), scaled by the sky light and gone by night;
+    // the close-up LOD keeps its own shading. Same floor as the regional far-tree shells (FarTreeRenderer SHELL_FLOOR_*).
+    if (evergreen) {
+      if (nightDim <= 0) shader.uniforms['uVegNight'] = VEG_NIGHT;
+      shader.fragmentShader = (nightDim <= 0 ? 'uniform float uVegNight;\n' : '') + shader.fragmentShader
+        .replace('#include <emissivemap_fragment>',
+          `#include <emissivemap_fragment>
+          vec3 vfSkyC = hemisphereLights[0].skyColor;
+          float vfSkyL = dot(vfSkyC, vec3(0.2126, 0.7152, 0.0722));
+          vec3 vfFloor = diffuseColor.rgb * ${CONIFER_SHELL_FLOOR.toFixed(3)} + vec3(0.0018, 0.0052, 0.0021);
+          vfFloor *= mix(vec3(1.0), clamp(vfSkyC / max(vfSkyL, 1e-4), 0.5, 1.6), 0.35);
+          vfFloor *= vLeaf * smoothstep(24.0, 60.0, length(vViewPosition)) * sqrt(clamp(vfSkyL / 0.66, 0.0, 1.0)) * (1.0 - smoothstep(0.3, 0.85, uVegNight));`)
+        .replace('#include <opaque_fragment>',
+          `outgoingLight += max(vfFloor - outgoingLight, vec3(0.0)) * 0.9;
+          #include <opaque_fragment>`);
     }
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <lights_physical_fragment>',

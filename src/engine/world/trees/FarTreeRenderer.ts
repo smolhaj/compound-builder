@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { InstancedLodSet } from './instancedLod';
-import { VEG_NIGHT } from './treeGeometry';
+import { VEG_NIGHT, CONIFER_SHELL_FLOOR } from './treeGeometry';
 import { applySeasonToFarTrees } from '../season/seasonShader';
 import { HEIGHT_FOG_GLSL } from '../fog/heightFog';
 import { TOWN_Y, type RegionKind, type RegionLook } from '../terrain/regionalLandscape';
@@ -130,7 +130,7 @@ export function speciesGeos(): Record<TreeSpecies, [THREE.BufferGeometry, THREE.
 const CONIFER_TINT = '1.05, 1.5, 1.1';
 /** r24: the floor under the lit result, as a share of albedo, and how much of the gap to it a shaded facet is pulled up. */
 const SHELL_FLOOR_BROAD = 0.65;
-const SHELL_FLOOR_CONIFER = 0.85;
+const SHELL_FLOOR_CONIFER = CONIFER_SHELL_FLOOR;
 const SHELL_FLOOR_PULL = 0.9;
 
 const SPECIES_SHAPE: Record<TreeSpecies, { h: number; w: number; col: number }> = {
