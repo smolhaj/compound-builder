@@ -52,6 +52,18 @@ describe('ContactShadows', () => {
     expect((c.mesh.material as THREE.ShaderMaterial).uniforms.uNight.value).toBeCloseTo(0.45, 5);
     c.dispose();
   });
+  it('puts a vehicle box decal under the body, a hand wider than it on every side, on the plane it stands on', () => {
+    const c = new ContactShadows(new THREE.Scene());
+    c.setLight(sun(50), 0); c.clearStatic(); c.begin();
+    c.box(1, 2, 3, new THREE.Vector3(0, 1, 0), 0.17, 0.46, 0.4, 0.9);
+    c.end();
+    expect(c.mesh.count).toBe(1);
+    const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); c.mesh.getMatrixAt(0, m); m.decompose(p, q, s);
+    expect(s.x).toBeGreaterThan(0.17 * 2); expect(s.z).toBeGreaterThan(0.46 * 2);       // wider than the body
+    expect(s.x).toBeLessThan(0.17 * 2 * 1.8);
+    expect(p.y).toBeGreaterThan(2);
+    c.dispose();
+  });
   it('gives wall-foot bands to walled buildings only, not to plots of open ground (the arcology interior seam)', () => {
     for (const k of ['orchard', 'orchard_grove', 'orchard_terraced', 'garden', 'field', 'pond']) expect(wantsWallBand(k)).toBe(false);
     for (const k of ['barn', 'log_house', 'workshop', 'greenhouse', 'metal_garage']) expect(wantsWallBand(k)).toBe(true);

@@ -26,7 +26,7 @@ try {
   await page.evaluate(() => { const { game, store } = window.__cb; game.getState().setSpeed(0); store.getState().setWeatherMode('clear'); store.getState().setSeasonMode('summer'); });
   await page.evaluate(q => window.__cb.store.getState().setQuality(q), q);
   for (let i = 0; i < 12; i++) { await page.evaluate(() => window.__cb.qa.renderNow()); await page.waitForTimeout(100); }
-  const V = await page.evaluate(() => { const w = window.__cb.world; return w.fleet.group.children.filter(g => g.visible).map(g => ({ kind: g.userData.kind, x: g.position.x, y: g.position.y, z: g.position.z, rot: g.rotation.y, gy: w.groundAt(g.position.x, g.position.z) })); });
+  const V = await page.evaluate(() => { const w = window.__cb.world; return w.fleet.group.children.filter(g => g.visible && ['motorhome', 'tractor', 'atv', 'trailer'].includes(g.userData.kind)).map(g => ({ kind: g.userData.kind, x: g.position.x, y: g.position.y, z: g.position.z, rot: g.rotation.y, gy: w.groundAt(g.position.x, g.position.z) })); });
   console.error('vehicles', JSON.stringify(V));
   console.error('census', JSON.stringify(await page.evaluate(() => window.__cb.census())));
   const frames = async () => { await page.evaluate(q => window.__cb.qa.renderFull(q), q); await page.waitForTimeout(200); };
@@ -34,14 +34,15 @@ try {
   const eye = (x, z, lx, lz, h) => page.evaluate(([x, z, lx, lz, h]) => { const { world } = window.__cb, gr = world.groundAt; window.__cb.qa.pose = { x, y: gr(x, z) + h, z, lx, ly: gr(lx, lz) + 0.12, lz, fov: 55 }; }, [x, z, lx, lz, h]);
   const place = (px, pz, fx, fz) => page.evaluate(([x, z, fx, fz]) => { const w = window.__cb.world; const a = [...w.family._agents.values()][1] ?? [...w.family._agents.values()][0]; if (!a) return false; a.x = x; a.z = z; a.rot = Math.atan2(fx - x, fz - z); a.via = []; a.viaFor = null; return true; }, [px, pz, fx, fz]);
   const pick = [...new Map(V.map(v => [v.kind, v])).values()].slice(0, Number(opt('--n', 3)));
+  console.error('pick', JSON.stringify(pick.map(v => v.kind)));
   for (const t of times) {
     await page.evaluate(t => window.__cb.store.getState().setTimeOfDay(t), t);
     for (const v of pick) {
       const c = Math.cos(v.rot), s = Math.sin(v.rot);       // local +x / +z in world
       const px = v.x + c * 0.5 + s * 0.1, pz = v.z - s * 0.5 + c * 0.1;   // person beside the flank
-      await place(px, pz, v.x, v.z); await eye(v.x + c * 1.5 + s * 1.2, v.z - s * 1.5 + c * 1.2, v.x, v.z, 0.3); await place(px, pz, v.x, v.z);
+      await place(px, pz, v.x, v.z); await eye(v.x + c * 1.1 + s * 0.9, v.z - s * 1.1 + c * 0.9, v.x, v.z, 0.22); await place(px, pz, v.x, v.z);
       await shoot(`${t}h-${v.kind}-eye`);
-      await page.evaluate(([x, z]) => { const { world, cam } = window.__cb; window.__cb.qa.pose = null; cam.target.set(x, world.groundAt(x, z) + 0.2, z); cam.radius = 4; cam.pitch = 0.9; cam.yaw = 0.7; }, [v.x, v.z]);
+      await page.evaluate(([x, z]) => { const { world, cam } = window.__cb; window.__cb.qa.pose = null; cam.target.set(x, world.groundAt(x, z) + 0.2, z); cam.radius = 2.6; cam.pitch = 1.0; cam.yaw = 0.7; }, [v.x, v.z]);
       await shoot(`${t}h-${v.kind}-top`);
     }
     await page.evaluate(([x, z]) => { const { world, cam } = window.__cb; window.__cb.qa.pose = null; cam.target.set(x, world.groundAt(x, z) + 0.3, z); cam.radius = 9; cam.pitch = 0.7; cam.yaw = 0.7; }, [V[0].x, V[0].z]);
