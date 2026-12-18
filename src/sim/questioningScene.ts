@@ -67,7 +67,7 @@ export function questioningBattle(inp: QuestioningInput): Battle {
       ev.push({ t: r2(t + 0.2), kind: 'say', text: line.text, who: questionerUnit(0), ctx: 'questioning' });
       t += 3.6;
     } else {
-      if (!ev.some(e => e.kind === 'beat' && e.role === 'aim')) ev.push({ t: r2(t - 0.2), kind: 'beat', role: 'aim', unit: PRISONER_UNIT });
+      if (!ev.some(e => e.kind === 'beat' && e.role === 'aim')) ev.push({ t: r2(t - 0.2), kind: 'beat', role: 'aim', unit: PRISONER_UNIT, with: qs.map((_, i) => questionerUnit(i)) });
       ev.push({ t: r2(t), kind: 'say', text: line.text, ctx: 'questioning' });   // (narration: the sim's words about his answer, told in the third person)
       t += 2.6 + Math.min(2, line.text.length / 70);
     }

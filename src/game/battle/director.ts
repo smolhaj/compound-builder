@@ -598,7 +598,7 @@ export class Director {
         const long = e.role === 'aim' || e.role === 'fall' ? 4.2 : 7.5;
         if (e.role !== 'aim' && e.role !== 'fall') this._quiet = true;
         if (e.role === 'question') { want = { kind: 'shoulder', subject: e.unit, hold: 3.9, force: true, with: e.with }; continue; }
-        want = e.role === 'aim' || e.role === 'fall' ? { kind: 'close', subject: e.unit, hold: long, force: true } : { kind: 'vigil', subject: e.unit, hold: long, force: true, with: e.with };
+        want = e.role === 'aim' || e.role === 'fall' ? { kind: 'close', subject: e.unit, hold: long, force: true, ...(e.with ? { with: e.with } : {}) } : { kind: 'vigil', subject: e.unit, hold: long, force: true, with: e.with };
         continue;
       }
       if (want?.force) continue;
@@ -814,7 +814,10 @@ export class Director {
       const u = everyone.find(a => a.id === subject);
       if (u) {
         const side = u.side === 'home' ? 1 : -1;
-        const dir = norm3({ x: -road.x * 0.4 * side + px * 0.42, y: 0, z: -road.z * 0.4 * side + pz * 0.42 });
+        // the questioning: the man's face is what the shot is about, so the lens sits in front of him, on the side of the people who face him, a little to one side
+        const facing = (this._with ?? []).map(id => this._byId.get(id)).filter((a): a is Actor => !!a && !a.dead && !a.gone && a.id !== u.id);
+        const fc = facing.length ? centroid(facing) : null, fd = fc ? norm3({ x: fc.x - u.x, y: 0, z: fc.z - u.z }) : null;
+        const dir = fd ? norm3({ x: fd.x * 0.8 - fd.z * 0.35, y: 0, z: fd.z * 0.8 + fd.x * 0.35 }) : norm3({ x: -road.x * 0.4 * side + px * 0.42, y: 0, z: -road.z * 0.4 * side + pz * 0.42 });
         const c = chest(u);
         return this._set(this._search((rot, k, hb) => {
           const o = rotate({ x: dir.x * 0.95, z: dir.z * 0.95 }, rot, k);

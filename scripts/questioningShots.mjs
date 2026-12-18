@@ -11,7 +11,7 @@ try { ({ chromium } = require('playwright')); } catch { ({ chromium } = await im
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const port = Number(opt('--port', 6411)), hour0 = Number(opt('--hour', 11)), approach = opt('--approach', 'kind'), q = opt('--q', 'who_sent'), barn = opt('--barn', '1') === '1', hud = opt('--hud', '0') === '1';
-const every = Number(opt('--every', 12)), outDir = resolve(opt('--out', '/tmp/claude-0/quest13/x')), FPS = 24, seedQ = opt('--seed', '7');
+const every = Number(opt('--every', 12)), outDir = resolve(opt('--out', '/tmp/claude-0/quest13/x')), FPS = Number(opt('--fps', 10)), seedQ = opt('--seed', '7');
 mkdirSync(outDir, { recursive: true });
 const vite = spawn('node', ['node_modules/vite/bin/vite.js', '--config', 'scripts/vite.shots.config.ts', '--port', String(port), '--strictPort'], { stdio: ['ignore', 'pipe', 'inherit'] });
 await new Promise((ok, fail) => { vite.stdout.on('data', d => { if (/localhost:\d+/.test(String(d).replace(/\x1b\[[0-9;]*m/g, ''))) ok(); }); vite.on('exit', c => fail(new Error('vite exited ' + c))); });

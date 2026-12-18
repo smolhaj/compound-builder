@@ -378,6 +378,7 @@ export class BattleRenderer {
         armed = !def.machine && role !== 'child' && role !== 'neighbor' && rl !== 'rabble' && rl !== 'shouter';
       }
       if (def.side === 'raider' && (!def.look || b.scene)) wear.hasPack = false;
+      if (b.scene && def.side === 'raider') wear.gear = (wear.gear ?? 0) & ~(GEAR.RUCK | GEAR.PLATE);   // (the questioned man carries nothing: his rucksack is gone)
       wear.shorts = false;
       // armor over the clothes: a coyote plate carrier (back panel), a navy soft vest, an olive helmet
       if (def.armor?.plate) { wear.coat = 1; wear.gear = ((wear.gear ?? 0) & ~GEAR.VEST) | GEAR.PLATE; wear.pack = 0x6e6446; wear.hasPack = false; }
