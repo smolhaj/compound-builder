@@ -118,3 +118,30 @@ describe('a ladder is not left standing after its raider retreats', () => {
   });
 });
 
+
+describe('the carry-off leaves nothing behind', () => {
+  it('twenty fights that carry a man off: first-aid marks and every sprite made are disposed, and the group is empty after stop()', async () => {
+    const { BattleRenderer } = await import('./BattleRenderer');
+    const { carryOffMercy } = await import('../../sim/dragOff');
+    const units = [0, 1, 2].map(i => ({ id: `h_${i}`, side: 'home' as const, personId: `p${i}`, x: i * 0.8, z: 0, post: 'open' as const }));
+    const staged = carryOffMercy({ night: false, duration: 30, units, events: [{ t: 2, kind: 'death', unit: 'h_1' }, { t: 2, kind: 'dragged', unit: 'h_1', by: 'h_2' }, { t: 29, kind: 'end', result: 'repelled' }] } as never, { x: -8, z: 0 });
+    expect(staged.events.some(e => e.kind === 'aid')).toBe(true);
+    // (no DOM here: a canvas that draws nothing is enough for the first-aid cross)
+    vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: () => () => {}, set: () => true }) }) });
+    vi.spyOn(THREE.Texture.prototype, 'needsUpdate', 'set').mockImplementation(() => {});
+    const scene = new THREE.Scene();
+    const r = new BattleRenderer(scene, () => 0, () => []);
+    let sprites = 0, spriteDisposed = 0;
+    const matDispose = vi.spyOn(THREE.SpriteMaterial.prototype, 'dispose').mockImplementation(() => { spriteDisposed++; });
+    const count = () => { let n = 0; scene.traverse(o => { if ((o as THREE.Sprite).isSprite) n++; }); return n; };
+    for (let fight = 0; fight < 20; fight++) {
+      r.play(staged);
+      for (let i = 0; i < 120; i++) { r.update(0.1); sprites = Math.max(sprites, count()); }
+      r.stop();
+      expect(count(), `fight ${fight}: sprites left in the scene`).toBe(0);
+    }
+    matDispose.mockRestore(); vi.unstubAllGlobals(); vi.restoreAllMocks();
+    expect(sprites).toBeGreaterThan(0);
+    expect(spriteDisposed).toBeGreaterThanOrEqual(20);
+  });
+});
