@@ -61,7 +61,7 @@ export function PersonInsight({ p, detail = false }: { p: Person; detail?: boole
       {pinnedDuty(game, p.id) && <button style={{ ...btn(true), padding: '0 6px', fontSize: 12 }} title="Pinned: the roster always puts them on this first. Click to hand them back to the planner." onClick={() => g.daily(d => setFocus(d, p.id, null))}>pinned: {DUTY[pinnedDuty(game, p.id) as Duty]?.name.toLowerCase()} (unpin)</button>}
     </div>
     {bestFor.length > 0 && <div data-testid="best-for" style={{ color: TONE.good, marginTop: 1 }} title="The household's best hand at these (level 3 or better)">best for: {bestFor.join(', ')}</div>}
-    {generationNote(game, p) && <div data-testid="generation-note" style={{ color: DIM, fontStyle: 'italic', marginTop: 1 }} title="Children's fears and an elder's care (Standard)">{generationNote(game, p)}</div>}
+    {generationNote(game, p) && <div data-testid="generation-note" style={{ color: noteColor(generationNote(game, p) ?? ''), fontStyle: 'italic', marginTop: 1 }} title="Children's fears and an elder's care (Standard)">{generationNote(game, p)}</div>}
     {(mood || skills.length > 0) && <div style={{ color: b ? TONE.bad : mood ? TONE.warn : DIM, marginTop: 1 }}>
       {mood || ''}{mood && skills.length > 0 ? ' · ' : ''}<span style={{ color: DIM }}>{skills.map(x => `${SKILL_NAME[x.skill].split(' ')[0].toLowerCase()} ${Math.floor(x.level)}${x.rusty ? '↓' : ''}`).join(', ')}</span>
     </div>}
@@ -91,6 +91,8 @@ export function PersonInsight({ p, detail = false }: { p: Person; detail?: boole
  * One person as one line (UI pass 2): dot, name, what they are doing, three small bars (health, morale, stress) and a flag
  * for the worst need. Click (or Enter) opens the full block under it; the head and body are passed in by the Family page.
  */
+const NOTE_WARN = /afraid|nobody near|no glasses|no cane/;
+const noteColor = (n: string) => (NOTE_WARN.test(n) ? '#f2dc9a' : '#cfc9b4');
 export function PersonRow({ p, name, activity, health, morale, stress, note, line, children }: { p: Person; name: ReactNode; activity: string; health?: number; morale?: number; stress?: number; note?: string; /** One line of state under the folded row: mood, a hurt, hunger, a fear or a need. */ line?: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const alive = health != null && morale != null;

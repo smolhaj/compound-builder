@@ -83,6 +83,7 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] Quick task menu: a click on a person in a Walk/Fly camera and a hover hint ("click to give a task") are not done
 
 ## Sim and balance (owner decisions needed)
+- [S] Kids, pets and elders part 2 (#633): the reviewSim balance comparison for glasses, cane and the let-go card was not run; a dog that is not old but suffering has no let-go choice; barn cats were dropped in favor of the #655 cats design
 - [M] Raid report text and breakdown count deaths the Standard small-family rule then cancels (card text says 'N killed', rows say 'Killed: no one'; sim/battle.ts deadHome, raidCutscene.ts raidReport, raidBreakdown.ts)
 - [M] Combined balance pass (reviewSim and soak on main) after the depth PRs merge: report numbers, no target
 - [S] Armory, kids/pets and animals part 2 gaps are tracked in their draft PRs

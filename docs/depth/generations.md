@@ -19,3 +19,6 @@ Children have no daily life beyond learning and absorbing stress: no chores fitt
 
 ## Not built
 Cats (the sim has none; adding one is a pet-sized change), a "put the old dog down" choice (no vet cost model for it), reading glasses and canes as goods (would need shop entries and icons), a Family drawer table (one italic line per person carries it).
+
+## Part 2 (#633)
+Reading glasses and a cane (Household shelf, stock-counted, one per elder, given to whoever needs it most; nothing wears out) and the *Let (name) go* card for an old, failing dog (always skippable). The folded Family line shows an elder's missing aid. Barn cats were dropped to leave cats to #655.
