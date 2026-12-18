@@ -115,7 +115,7 @@ export function earthworkOffset(w: Earthwork, x: number, z: number): number {
  * and ease out into the natural ground; the headwall stands across the end of it, square to the axis. Past the end the cut fades over `RAMP` (buried in the headwall block).
  */
 export interface Cutting { x: number; z: number; dx: number; dz: number; len: number; y0: number; y1: number; half: number; bbox?: [number, number, number, number] }
-export const CUT_RAMP = 0.4, CUT_MOUTH = 1.2, CUT_SKIRT_MAX = 2.4;
+export const CUT_RAMP = 0.25, CUT_MOUTH = 1.2, CUT_SKIRT_MAX = 2.4;
 
 /** The ground (x, z) takes in a cutting, and how far the cutting holds it (0 to 1). */
 export function cuttingApply(c: Cutting, x: number, z: number, h: number): { h: number; k: number } {
