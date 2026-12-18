@@ -311,6 +311,8 @@ export interface RoadWorksOpts {
   bridgeDown?: boolean;
   /** The natural ground (no road): culverts find where the fill meets it. */
   natural: Ground;
+  /** A dead-end drive: the last this-many units narrow to a third of the width (not for a road that ends under a sally port's apron). */
+  endTaper?: number;
 }
 
 /** Everything the plan draws on the ground, in one group. */
@@ -335,7 +337,7 @@ export function buildRoadWorks(plan: RoadPlan, ground: Ground, o: RoadWorksOpts)
   const w = o.built ? o.driveW : o.driveW * 0.55;
   for (const [a, b] of runs) {
     const line = fr.slice(a, b + 1).map(f => [f.x, f.z] as [number, number]);
-    const m = new THREE.Mesh(buildRibbon(line, w, ground, o.built ? 0.024 : 0.012, 4), o.built ? o.surface : o.track);
+    const m = new THREE.Mesh(buildRibbon(line, w, ground, o.built ? 0.024 : 0.012, 4, o.built && b === n - 1 ? (o.endTaper ?? 0) : 0), o.built ? o.surface : o.track);
     m.receiveShadow = true; group.add(m);
   }
   if (!o.built) return group;

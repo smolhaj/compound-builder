@@ -1131,6 +1131,10 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
 
 /** Light materials that take a night dim (see setWindowGlow), and how much albedo they lose at full night. */
 const NIGHT_DIM_IDS: readonly KitMaterialId[] = ['trim', 'frame', 'lap_white', 'plaster', 'vinyl', 'stucco'];
+/** Trim and framing dim with a warm bias at night (moonlight on cream paint printed cold white). */
+const NIGHT_TRIM_WARM: readonly [number, number, number] = [1.1, 0.98, 0.62];
+/** Roofs keep their color at night: a red or brown roof under blue moonlight and a sky reflection printed purple, so the blue channel drops and the reflection fades. */
+const NIGHT_ROOF_IDS: readonly KitMaterialId[] = ['metal_roof', 'metal_roof_red', 'metal_roof_green', 'metal_roof_grey', 'shingle', 'shake'];
 const NIGHT_DIM = 0.5;
 /** The big pale wall finishes dim less than trim (a whole wall at half value reads as a different paint, not as night). */
 const NIGHT_DIM_WALL = 0.3;
@@ -1149,7 +1153,18 @@ export function setWindowGlow(k: number, time = 0, warmth = 1, fire = 0, far = 1
     const tm = _cache.get(id);
     if (!tm) continue;
     const base = (tm.userData.baseColor ??= tm.color.clone()) as THREE.Color;
-    tm.color.copy(base).multiplyScalar(1 - (id === 'trim' || id === 'frame' ? NIGHT_DIM : NIGHT_DIM_WALL) * Math.max(0, Math.min(1, k)));
+    const kc = Math.max(0, Math.min(1, k)), trimLike = id === 'trim' || id === 'frame';
+    tm.color.copy(base).multiplyScalar(1 - (trimLike ? NIGHT_DIM : NIGHT_DIM_WALL) * kc);
+    if (trimLike) tm.color.setRGB(tm.color.r * (1 + (NIGHT_TRIM_WARM[0] - 1) * kc), tm.color.g * (1 + (NIGHT_TRIM_WARM[1] - 1) * kc), tm.color.b * (1 + (NIGHT_TRIM_WARM[2] - 1) * kc));
+  }
+  for (const id of NIGHT_ROOF_IDS) {
+    const tm = _cache.get(id) as THREE.MeshStandardMaterial | undefined;
+    if (!tm) continue;
+    const kc = Math.max(0, Math.min(1, k)), base = (tm.userData.baseColor ??= tm.color.clone()) as THREE.Color;
+    tm.color.setRGB(base.r * (1 - 0.05 * kc), base.g * (1 + 0.1 * kc), base.b * (1 - 0.8 * kc));
+    // (the scene's sky reflection is what printed purple on a red or brown metal roof: a night roof is a matte, dull one; material.envMapIntensity does not scale the scene environment)
+    const bm = (tm.userData.baseMetal ??= tm.metalness) as number, br = (tm.userData.baseRough ??= tm.roughness) as number;
+    tm.metalness = bm * (1 - 0.85 * kc); tm.roughness = Math.min(1, br + 0.3 * kc);
   }
   // unlit panes read as pale cold white at night (the sky reflection on near-clear glass at roughness 0.05, and a light tint): the pane darkens and stops mirroring the sky, so a lit room's warm glow is the only bright window
   { const gl = _cache.get('glass') as THREE.MeshStandardMaterial | undefined; if (gl) { const kc = Math.max(0, Math.min(1, k)); const base = (gl.userData.baseColor ??= gl.color.clone()) as THREE.Color; gl.color.copy(base).multiplyScalar(1 - 0.55 * kc); gl.envMapIntensity = 1 - 0.8 * kc; } }

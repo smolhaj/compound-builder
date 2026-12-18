@@ -64,8 +64,8 @@ export function nightAerialGains(lift: number, dark: number, gain = 1): NightAer
     hemi: 1 + 1.5 * k, fill: 1 + 2.6 * k, sun: 1 + 4.2 * k, env: 0.25 * k,
     // a moonlit blue floor: the ground reads as silhouettes against cool shadow, never as pure black
     floor: [0.0014 * k, 0.0050 * k, 0.0092 * k],   // (a blue-green floor: the green stays so the lawn reads as moonlit grass)
-    // roofs face the sky: a faint cool moonlit sheen (flat emissive; their lit texture still shows through) so the buildings read from above (windows and lamps still do the eye-level work)
-    roof: [0.05 * k, 0.075 * k, 0.13 * k],
+    // roofs face the sky: a faint moonlit sheen (flat emissive; their lit texture still shows through) so the buildings read from above (windows and lamps still do the eye-level work)
+    roof: [0.1 * k, 0.082 * k, 0.062 * k],   // (a warm-neutral sheen: the blue one printed red and brown roofs mauve)
     deep: Math.min(1, 3 * k),
   };
 }
