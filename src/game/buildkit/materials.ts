@@ -30,7 +30,7 @@ export type KitMaterialId = 'snow' | 'timber_lap' | 'trim' | 'fieldstone' | 'met
   'lap_white' | 'vinyl' | 'shingle' | 'stucco' | 'sod' | 'shake' |
   'art_mountains' | 'art_sunset' | 'art_lake' | 'photo_family' | 'photo_couple' | 'poster_map' | 'poster_seeds' | 'sampler' | 'curtain' | 'curtain_red' | 'flowers'
   // greenhouse and orchard
-  | 'polycarb' | 'aluminum' | 'fruit'
+  | 'polycarb' | 'aluminum' | 'fruit' | 'boat_paint'
   // the dome shells' own glazing (a copy of glass and polycarb, so frost and bleaching in game/fx/DomeShell.ts leave a house's windows and the greenhouses alone)
   | 'dome_glass' | 'dome_polycarb'
   // the entrance complex's cool painted steel (airlock lining, gates): matte, low metalness, so it reads grey and never picks up the warm cast or the planks' brown
@@ -1065,6 +1065,7 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
     case 'dome_polycarb': m = new THREE.MeshStandardMaterial({ color: 0xdfeef0, roughness: 0.25, metalness: 0.05, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide }); break;
     case 'polycarb': m = new THREE.MeshStandardMaterial({ color: 0xdfeef0, roughness: 0.25, metalness: 0.05, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide }); break;
     case 'aluminum': m = new THREE.MeshStandardMaterial({ color: 0xc4c8cc, roughness: 0.35, metalness: 0.7 }); break;
+    case 'boat_paint': m = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.5, metalness: 0.05 }); break;
     case 'fruit': m = new THREE.MeshStandardMaterial({ color: 0xc23a22, roughness: 0.45 }); break;
     case 'fruit_cherry': m = new THREE.MeshStandardMaterial({ color: 0x7a0f1c, roughness: 0.3 }); break;
     case 'fruit_plum': m = new THREE.MeshStandardMaterial({ color: 0x4a2a5e, roughness: 0.4 }); break;

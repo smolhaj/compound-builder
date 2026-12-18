@@ -11,44 +11,94 @@ import { CELL, type KitPieceDef } from './kit';
 import { M, pipe } from './interior';
 import { box, Parts, type BuildOpts } from './shell';
 import { kitMaterial } from './materials';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { trimUv } from '../../engine/world/geometry/compactGeometry';
 
 const cylY = (r: number, h: number, x: number, y: number, z: number, seg = 8) => new THREE.CylinderGeometry(r, r, h, seg).translate(x, y + h / 2, z);
 const DECK = 0.5 * M;
 
-/** A boat seen from above: a pointed bow at +x, a flat transom at -x; length L, beam B (local, centered). */
-function hull(L: number, B: number, D: number, inset = 0): THREE.BufferGeometry {
-  const hl = L / 2 - inset, hb = B / 2 - inset;
-  const sh = new THREE.Shape([new THREE.Vector2(-hl, -hb * 0.85), new THREE.Vector2(hl * 0.45, -hb), new THREE.Vector2(hl, 0), new THREE.Vector2(hl * 0.45, hb), new THREE.Vector2(-hl, hb * 0.85)]);
-  return new THREE.ExtrudeGeometry(sh, { depth: D, bevelEnabled: false, curveSegments: 1 }).rotateX(-Math.PI / 2);
-}
+/** Painted hull colors (and the weathered-wood one): a marina is never one white shade. */
+const HULLS = [0x3d8a62, 0x3a74b8, 0xb23a2e, 0xa68c62];
+const INSIDE = [0x5e4d38, 0x5e4d38, 0x5e4d38, 0x4a3b2a];
+const RAIL = [0xcfc7b0, 0xcfc7b0, 0xd9d0b8, 0x4a3a28];
 
-/** A boat group: kind 'jon_boat' (3.7 m, oars) or 'skiff' (4.9 m, outboard on the transom). Local origin at the waterline, bow at +x. */
-export function boatGroup(kind: 'jon_boat' | 'skiff'): THREE.Group {
+/**
+ * A boat group: kind 'jon_boat' (3.7 m, oars or a kicker) or 'skiff' (4.9 m, outboard on the transom). Local origin at the waterline, bow at +x.
+ * One mesh per boat (vertex colors on the `boat_paint` material): a painted hull with a darker bottom, a dark inside, a light gunwale line and the thwarts, motor or oars.
+ * `variant` picks the paint (green, blue, red, weathered wood).
+ */
+export function boatGroup(kind: 'jon_boat' | 'skiff', variant = 0): THREE.Group {
   const g = new THREE.Group();
   const L = (kind === 'skiff' ? 4.9 : 3.7) * M, B = (kind === 'skiff' ? 1.9 : 1.3) * M, D = 0.45 * M;
-  const parts: Array<[THREE.BufferGeometry, Parameters<typeof kitMaterial>[0]]> = [];
-  parts.push([hull(L, B, D).translate(0, -0.1 * M, 0), 'aluminum']);
-  parts.push([hull(L, B, 0.02 * M, 0.06 * M).translate(0, D - 0.12 * M, 0), 'enamel']);          // the inside, lighter
-  for (const x of kind === 'skiff' ? [-0.3, 0.9] : [-0.1, 0.8]) parts.push([box(0.2 * M, 0.04 * M, B * 0.9, x * M, D - 0.2 * M, 0), 'wood_mid']);   // thwarts
+  const v = ((variant % HULLS.length) + HULLS.length) % HULLS.length;
+  const hull = new THREE.Color(HULLS[v]), bottom = hull.clone().multiplyScalar(0.5), floorC = new THREE.Color(INSIDE[v]), inside = hull.clone().multiplyScalar(0.62), rail = new THREE.Color(RAIL[v]);
+  const wood = new THREE.Color(0x7a5a38), dark = new THREE.Color(0x24272b), steel = new THREE.Color(0x4a5056), glass = new THREE.Color(0x7f98a6);
+  const pos: number[] = [], col: number[] = [];
+  const tri = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, k: THREE.Color, hint: THREE.Vector3) => {
+    const n = new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a));
+    if (n.dot(hint) < 0) { const t = b; b = c; c = t; }
+    for (const q of [a, b, c]) { pos.push(q.x, q.y, q.z); col.push(k.r, k.g, k.b); }
+  };
+  const quad = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, k: THREE.Color, hint: THREE.Vector3) => { tri(a, b, c, k, hint); tri(a, c, d, k, hint); };
+  const yTop = D - 0.1 * M, yKeel = -0.1 * M, wall = 0.05 * M, floorY = yKeel + 0.11 * M;
+  // stations from the transom (-1) to the bow stem (+1): x as a share of half-length, beam as a share of B/2, and the sheer's rise at the bow
+  const ST: Array<[number, number, number]> = [[-1, 0.85, 0], [-0.6, 0.95, 0], [-0.1, 1, 0], [0.35, 0.95, 0.01], [0.65, 0.7, 0.03], [0.85, 0.4, 0.05], [1, 0.02, 0.07]];
+  const hl = L / 2, hb = B / 2;
+  type Sec = { gt: THREE.Vector3[]; ch: THREE.Vector3[]; kl: THREE.Vector3; gi: THREE.Vector3[]; fl: THREE.Vector3[]; fc: THREE.Vector3; x: number };
+  const secs: Sec[] = ST.map(([sx, bf, rise]) => {
+    const x = sx * hl, w = hb * bf, top = yTop + rise * M;
+    const V = (px: number, py: number, pz: number) => new THREE.Vector3(px, py, pz);
+    return {
+      x,
+      gt: [V(x, top, -w), V(x, top, w)], ch: [V(x, yKeel + 0.14 * M, -w * 0.72), V(x, yKeel + 0.14 * M, w * 0.72)], kl: V(x, yKeel, 0),
+      gi: [V(x, top, -(w - wall)), V(x, top, w - wall)], fl: [V(x, floorY + 0.03 * M, -w * 0.6), V(x, floorY + 0.03 * M, w * 0.6)], fc: V(x, floorY, 0),
+    };
+  });
+  for (let i = 0; i < secs.length - 1; i++) {
+    const A = secs[i], C = secs[i + 1], up = new THREE.Vector3(0, 1, 0);
+    for (const s of [0, 1]) {
+      const out = new THREE.Vector3(0, 0, s ? 1 : -1), outLow = new THREE.Vector3(0, -0.8, s ? 1 : -1);
+      quad(A.gt[s], C.gt[s], C.ch[s], A.ch[s], hull, out);                       // topsides
+      quad(A.ch[s], C.ch[s], C.kl, A.kl, bottom, outLow);                       // bottom paint
+      const inw = new THREE.Vector3(0, 0.3, s ? -1 : 1);
+      quad(A.gi[s], C.gi[s], C.fl[s], A.fl[s], inside, inw);                   // the inside of the side
+      quad(A.fl[s], C.fl[s], C.fc, A.fc, floorC, up);                           // the floor
+      quad(A.gt[s], C.gt[s], C.gi[s], A.gi[s], rail, up);                       // the gunwale cap, a light line
+    }
+  }
+  const T = secs[0], back = new THREE.Vector3(-1, 0, 0);
+  quad(T.gt[0], T.gt[1], T.ch[1], T.ch[0], hull, back); tri(T.ch[0], T.ch[1], T.kl, bottom, back);   // the transom
+  const T2 = secs[0]; quad(T2.gi[0], T2.gi[1], new THREE.Vector3(T2.x, floorY + 0.03 * M, T2.fl[1].z), new THREE.Vector3(T2.x, floorY + 0.03 * M, T2.fl[0].z), inside, new THREE.Vector3(1, 0, 0));
+  const box = (w: number, h: number, d: number, cx: number, cy: number, cz: number, k: THREE.Color, rotZ = 0) => {
+    const bg = new THREE.BoxGeometry(w, h, d).toNonIndexed();
+    if (rotZ) bg.rotateZ(rotZ);
+    bg.translate(cx, cy, cz);
+    const p = bg.getAttribute('position');
+    for (let i = 0; i < p.count; i++) { pos.push(p.getX(i), p.getY(i), p.getZ(i)); col.push(k.r, k.g, k.b); }
+    bg.dispose();
+  };
+  const seatY = yTop - 0.1 * M;
+  for (const x of kind === 'skiff' ? [-0.3, 0.9] : [-0.1, 0.8]) box(0.2 * M, 0.04 * M, B * 0.84, x * M, seatY, 0, wood);   // thwarts
   if (kind === 'skiff') {
-    parts.push([box(0.3 * M, 0.45 * M, 0.35 * M, -L / 2 - 0.05 * M, D - 0.3 * M, 0), 'iron']);   // the 25 hp outboard on the transom
-    parts.push([box(0.12 * M, 0.5 * M, 0.12 * M, -L / 2 - 0.05 * M, -0.35 * M, 0), 'iron']);
-    parts.push([box(0.4 * M, 0.5 * M, 0.04 * M, -L / 2 + 0.55 * M, D - 0.2 * M, 0), 'glass']);   // a small windscreen
+    box(0.3 * M, 0.34 * M, 0.34 * M, -hl - 0.05 * M, yTop - 0.05 * M, 0, dark);                  // the 25 hp outboard on the transom: cowling
+    box(0.14 * M, 0.5 * M, 0.12 * M, -hl - 0.05 * M, yKeel - 0.1 * M, 0, steel);                  // and the leg
+    box(0.4 * M, 0.04 * M, 0.5 * M, -hl + 0.7 * M, yTop + 0.18 * M, 0, glass);                    // a small windscreen
+    box(0.04 * M, 0.2 * M, 0.5 * M, -hl + 0.7 * M, yTop + 0.06 * M, 0, steel);
+  } else if (variant % 2 === 0) {
+    for (const sz of [-1, 1]) {                                                                    // oars shipped along the floor, blades aft
+      box(1.9 * M, 0.025 * M, 0.025 * M, 0.2 * M, floorY + 0.09 * M, sz * B * 0.3, wood);
+      box(0.4 * M, 0.02 * M, 0.09 * M, -0.95 * M - 0.2 * M, floorY + 0.09 * M, sz * B * 0.3, wood);
+    }
   } else {
-    for (const sz of [-1, 1]) parts.push([pipe([0.1 * M, D - 0.1 * M, sz * B * 0.5], [0.1 * M, D - 0.05 * M, sz * (B * 0.5 + 0.9 * M)], 0.015 * M, 4), 'wood_dark']);   // oars shipped
+    box(0.2 * M, 0.26 * M, 0.2 * M, -hl - 0.03 * M, yTop - 0.02 * M, 0, dark);                    // a little kicker motor on the transom
+    box(0.08 * M, 0.4 * M, 0.08 * M, -hl - 0.03 * M, yKeel - 0.06 * M, 0, steel);
   }
-  const byMat = new Map<string, THREE.BufferGeometry[]>();
-  for (const [geo, m] of parts) { const l = byMat.get(m) ?? []; l.push(geo); byMat.set(m, l); }
-  for (const [m, list] of byMat) {
-    const merged = mergeGeometries(list.map(x => (x.index ? x.toNonIndexed() : x)));
-    list.forEach(x => x.dispose());
-    if (!merged) continue;
-    const mesh = new THREE.Mesh(trimUv(merged, kitMaterial(m as Parameters<typeof kitMaterial>[0])), kitMaterial(m as Parameters<typeof kitMaterial>[0]));
-    mesh.castShadow = true; mesh.receiveShadow = true;
-    g.add(mesh);
-  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.computeVertexNormals();
+  const mat = kitMaterial('boat_paint');
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  g.add(mesh);
   g.userData.kind = kind;
   return g;
 }
@@ -71,8 +121,10 @@ function pier(def: KitPieceDef, seed: number, marina: boolean, opts?: BuildOpts)
   };
   const pile = (x: number, z: number, topY: number): THREE.BufferGeometry | null => {
     const bot = Math.min(gnd(x, z), topY - 0.5 * M) - 0.15 * M;
+    if (bot < -0.1 * M) wetPiles.push([x, z]);
     return topY - bot > 0.2 * M ? cylY(0.14 * M, topY - bot, x, bot, z, 8) : null;
   };
+  const wetPiles: Array<[number, number]> = [];
   p.layer = 'stakes';
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.add('trim', box(0.012, 0.09, 0.012, sx * (def.cellsX * CELL / 2 - 0.03), -0.02, sz * (hd - 0.03)));
   // foundation: the piles, in pairs every 2.5 m, driven to the bed
@@ -126,7 +178,7 @@ function pier(def: KitPieceDef, seed: number, marina: boolean, opts?: BuildOpts)
   const slips = marina ? 6 : 2;
   for (let i = 0; i < slips; i++) {
     const side = i % 2 === 0 ? -1 : 1, kind = i < slips / 2 ? 'skiff' : 'jon_boat';
-    const b = boatGroup(kind);
+    const b = boatGroup(kind, i + Math.floor(seed));
     const z = -hd + (marina ? 6 * M : 2.2 * M) + Math.floor(i / 2) * 5 * M;   // (the marina's first berths clear the T-head: a skiff is 4.9 m long and the T-head is 3 m deep)
     b.position.set(side * (hw + (kind === 'skiff' ? 1.1 : 0.85) * M), -0.15 * M, z);
     b.rotation.y = Math.PI / 2;
@@ -138,6 +190,7 @@ function pier(def: KitPieceDef, seed: number, marina: boolean, opts?: BuildOpts)
     boats.push({ g: b, kind, wet });
   }
   g.userData.boats = boats;
+  g.userData.wetPiles = wetPiles;   // (pier-local x, z of every pile standing in water: the water shader rings them)
   return g;
 }
 
