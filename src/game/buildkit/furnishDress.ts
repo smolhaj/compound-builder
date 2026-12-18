@@ -181,13 +181,6 @@ function builtInSeat(a: Parameters<Item['fn']>[0], lm = 1.4): void {
   a('quilt_blue', box(l - 0.08 * M, 0.06 * M, 0.38 * M, 0, 0.44 * M, 0));
   a('wood_mid', box(l, 0.5 * M, 0.04 * M, 0, 0.46 * M, -0.2 * M));                         // back board
 }
-/** The cabinets over a kitchenette's counter: a hung box with two doors. */
-function upperCabinet(a: Parameters<Item['fn']>[0], lm = 1.0): void {
-  const l = lm * M;
-  a('wood_mid', box(l, 0.6 * M, 0.3 * M, 0, 1.4 * M, 0));
-  for (const sx of [-1, 1]) a('wood_dark', box(l / 2 - 0.04 * M, 0.52 * M, 0.015 * M, sx * l / 4, 1.44 * M, 0.15 * M));
-}
-
 /**
  * Built-in plans for a small home: when a whole kit, its free-standing block and its compact variant all find no floor (a cottage, a guest
  * house, a trailer), the kit is built into the plan instead: a kitchenette along one wall, a sleeping nook, a built-in bench, a tool board
@@ -197,7 +190,7 @@ function upperCabinet(a: Parameters<Item['fn']>[0], lm = 1.0): void {
 const BUILTIN_ITEMS: Partial<Record<FurnishSet, Item[]>> = {
   kitchen: [
     { x: 0, z: 0.3, fn: a => Furniture.counter(a, 1.1, 0.3, true) },
-    { x: 0, z: 0.15, solid: false, hung: true, fn: a => upperCabinet(a, 1.1) },
+    { x: 0, z: 0.14, solid: false, hung: true, fn: a => Furniture.wallShelf(a, 1.0, 1.35, 2, 'jars') },
   ],
   bunks: [
     { x: 0, z: 0.5, rot: Math.PI / 2, fn: a => sleepNook(a, 'quilt_red') },

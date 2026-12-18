@@ -22,6 +22,7 @@ const tag = `${W}x${H}`;
 const settle = async page => { for (let i = 0; i < 1; i++) await page.evaluate(q => window.__cb.qa.renderFull(q), q); await page.waitForTimeout(100); };
 const HOMES = ['cottage', 'guest_house', 'stone_house', 'timber_cabin', 'moms_house', 'stilted_house', 'container_house', 'modular_home', 'travel_trailer', 'rv_camper'];
 const ALL = ['dining', 'bedroom', 'sitting', 'workroom', 'kitchen', 'bunks', 'shop', 'clinic', 'armory', 'school'];
+const only = opt('--homes', '').split(',').filter(Boolean), want = k => !only.length || only.includes(k);
 const pos = i => [(i % 5) * 5 - 10, Math.floor(i / 5) * 9 - 12];
 try {
   const page = await browser.newPage({ viewport: { width: W, height: H } });
@@ -63,21 +64,21 @@ try {
     if (!ok) { console.error('no walker for', name); return; }
     await settle(page); await page.screenshot({ path: `${outDir}/${name}-${tag}.png` }); console.error('shot', name);
   };
-  if (parts.includes('grid')) {
+  if (parts.includes('grid') && !only.length) {
     await shot(`grid-${mode}-row1`, { hour: 12, x: 0, z: -12, r: 9, pitch: 1.35, yaw: 0 });
     await shot(`grid-${mode}-row2`, { hour: 12, x: 0, z: -3, r: 9, pitch: 1.35, yaw: 0 });
   }
   if (parts.includes('close')) {
-    for (const [i, k] of HOMES.entries()) { const [x, z] = pos(i); await shot(`close-${mode}-${k}`, { hour: 12, x, z, r: 3.0, pitch: 1.0, yaw: 0.25 }); }
+    for (const [i, k] of HOMES.entries()) { if (!want(k)) continue; const [x, z] = pos(i); await shot(`close-${mode}-${k}`, { hour: 12, x, z, r: 3.0, pitch: 1.0, yaw: 0.25 }); }
   }
   if (parts.includes('eye')) {
-    for (const [i, k] of HOMES.entries()) { const [x, z] = pos(i); await shot(`eye-${mode}-${k}`, { hour: 12, x, z, r: 2.2, pitch: 0.45, yaw: 0.6 }); }
-    await person(`person-${mode}-cottage`, 12, 0, 0.0, 0.1);
-    await person(`person-${mode}-guest_house`, 12, 1, 0.0, 0.1);
-    await person(`person-${mode}-timber_cabin`, 12, 3, 0.0, 0.1);
+    for (const [i, k] of HOMES.entries()) { if (!want(k)) continue; const [x, z] = pos(i); await shot(`eye-${mode}-${k}`, { hour: 12, x, z, r: 2.2, pitch: 0.45, yaw: 0.6 }); }
+    if (want('cottage')) await person(`person-${mode}-cottage`, 12, 0, 0.0, 0.1);
+    if (want('guest_house')) await person(`person-${mode}-guest_house`, 12, 1, 0.0, 0.1);
+    if (want('timber_cabin')) await person(`person-${mode}-timber_cabin`, 12, 3, 0.0, 0.1);
   }
   if (parts.includes('night')) {
-    for (const i of [0, 1, 2, 3]) { const [x, z] = pos(i); await shot(`night-${mode}-${HOMES[i]}`, { hour: 21.5, x, z, r: 3.0, pitch: 0.9, yaw: 0.3 }); }
+    for (const i of [0, 1, 2, 3]) { if (!want(HOMES[i])) continue; const [x, z] = pos(i); await shot(`night-${mode}-${HOMES[i]}`, { hour: 21.5, x, z, r: 3.0, pitch: 0.9, yaw: 0.3 }); }
   }
   await page.close();
 } finally { await browser.close(); vite.kill(); }
