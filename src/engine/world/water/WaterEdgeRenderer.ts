@@ -158,9 +158,12 @@ function stoneGeometry(): THREE.BufferGeometry {
 /**
  * Weeping willow, height 1: a short leaning trunk forking into a broad
  * rounded crown whose rim hangs in a curtain of long drooping streamers
- * almost to the ground. Vertex color R = shade, G = 1 for foliage.
+ * to a hem above head height. Vertex color R = shade, G = 1 for foliage.
  */
-function willowGeometry(seed: number): THREE.BufferGeometry {
+/** Lowest frond tip as a fraction of the willow's height (the shortest willow is 1.1 u tall: 0.33 x 1.1 = 0.36 u, above a 0.28 u person). */
+export const WILLOW_HEM = 0.33;
+
+export function willowGeometry(seed: number): THREE.BufferGeometry {
   const r = rng(seed);
   const parts: THREE.BufferGeometry[] = [];
   const bark = (g: THREE.BufferGeometry): THREE.BufferGeometry => colorize(g, () => [0.6, 0, 1]);
@@ -195,7 +198,8 @@ function willowGeometry(seed: number): THREE.BufferGeometry {
     const lobe = 0.75 + 0.5 * vnoise(Math.cos(a) * 2 + 7, Math.sin(a) * 2);
     const R0 = (0.26 + 0.16 * r()) * lobe;
     const top = 0.8 + 0.12 * r();
-    const bot = 0.04 + 0.4 * r() * r() + 0.15 * (1 - lobe);
+    // (hem above head height: a person is 0.28 u, a willow 1.1 to 1.5 u tall, so the lowest tip is 0.33 x height >= 0.36 u; nobody walks into a frond, and a person can pass under the skirt)
+    const bot = WILLOW_HEM + 0.22 * r() * r() + 0.08 * Math.max(0, 1 - lobe);
     const out = (0.08 + 0.12 * r()) * lobe;
     const w = 0.05 + 0.05 * r();
     const tx = -Math.sin(a), tz = Math.cos(a);
@@ -332,6 +336,12 @@ export class WaterEdgeRenderer {
         ${shade === 'willow' ? `// winter: most of the hanging fronds are bare (cells of the crown dropped by a hash), the bark stays
         if (eTint > 0.5 && uBare > 0.0) { vec3 bc = floor(vOP * 9.0); if (fract(sin(dot(bc, vec3(12.9898, 78.233, 37.719))) * 43758.5453) < uBare) discard; }` : ''}
         diffuseColor.rgb *= mix(eFixed, eInst, eTint) * eShade;`);
+      if (shade === 'willow') {
+        // the curtain is thin: seen from underneath it is lit by the sky through the leaves, not black (back faces keep the outward normal, so they take the same light, plus a soft translucent fill)
+        sh.fragmentShader = sh.fragmentShader
+          .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  if (!gl_FrontFacing) normal = -normal;')
+          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * (gl_FrontFacing ? 0.04 : 0.24) * (0.6 + 0.4 * clamp(vOP.y, 0.0, 1.0));');
+      }
     };
     m.customProgramCacheKey = () => 'water-edge-' + shade;
     this._disp.push(m);

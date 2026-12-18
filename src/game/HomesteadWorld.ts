@@ -11,6 +11,7 @@ import { DistantRidges } from '../engine/world/terrain/DistantRidges';
 import { regionLookFor, regionWaterY, type RegionKind } from '../engine/world/terrain/regionalLandscape';
 import { ForestRenderer } from '../engine/world/trees/ForestRenderer';
 import { FarTreeRenderer, type FarTreeOptions } from '../engine/world/trees/FarTreeRenderer';
+import { trunkIndex } from './parcel/shrubClear';
 import { CROWN_OVER, crownRadius, planParcelTrees, planUnderstory, type ParcelTree } from './parcel/parcelTrees';
 import { buildWoods, fallHeading, trunkRadius } from './forestry/woodsGeometry';
 import type { Forestry } from '../sim/state';
@@ -1282,6 +1283,8 @@ export class HomesteadWorld {
     const all = q === 'low' ? plantAll(1, (x, z) => this.onBuilding(x, z, 0.6, true, true) || this.onCamp(x, z, 0.6) || this.onAccess(x, z, 0.5)).filter(crownClear) : specs;
     this._treeById = new Map(all.map(t => [t.id, t]));
     this._plantForest();
+    this._shrubCtx = { q, inHome, blocked };
+    this._shrubLineKey = this._linesKey();
     this._plantShrubs(q, inHome, blocked);
     const inside = (x: number, z: number) => inHome(x, z) || this._inOwned(x, z);
     // Neighboring farmsteads (houses, hay barns, corrals, poplar windbreaks)
@@ -1418,12 +1421,25 @@ export class HomesteadWorld {
    * read as itself). Seeded per cell; clear of buildings, the camp, the
    * drive, fences and the timber.
    */
+  private _shrubCtx: { q: Quality; inHome: (x: number, z: number) => boolean; blocked: (x: number, z: number) => boolean } | null = null;
+  private _shrubLineKey = '';
+  /** Where the fence lines run (the ground lines shrubs keep off). */
+  private _linesKey(): string { return this._runs.filter(r => !underground(r.kind)).map(r => `${r.id}:${r.pts.map(p => `${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(';')}`).join('|'); }
+  /** A fence line moved or grew without a new id: plant only the bank clumps and sage again (cheap; the woods stay), so no crown stands on the new line. */
+  private _replantShrubsIfLinesMoved(): void {
+    if (!this._shrubCtx) return;
+    const k = this._linesKey();
+    if (k === this._shrubLineKey) return;
+    this._shrubLineKey = k;
+    this._plantShrubs(this._shrubCtx.q, this._shrubCtx.inHome, this._shrubCtx.blocked);
+  }
   private _plantShrubs(q: Quality, inHome: (x: number, z: number) => boolean, blocked: (x: number, z: number) => boolean): void {
     const sage: ShrubSpec[] = [], willow: ShrubSpec[] = [];
     const rects = [{ x0: -TREE_MARGIN, z0: -TREE_MARGIN, x1: PARCEL_SIZE + TREE_MARGIN, z1: PARCEL_SIZE + TREE_MARGIN }, ...this._ownedLand];
     const keep = q === 'low' ? 0.35 : q === 'medium' ? 0.7 : 1;
     const creek = this.parcel.creek, rw = this.regionWorld;
     const rocks: RockSpec[] = [];
+    const trunkClear = trunkIndex(this.treeSpecs);   // (collide-18: no clump or sage stands inside a trunk)
     rects.forEach((r, k) => {
       const rnd = mulberry32(this.parcel.seed * 7703 + k * 97 + 5);
       const C = 0.75;
@@ -1437,7 +1453,7 @@ export class HomesteadWorld {
         if (dz > hw + 0.25 && dz < hw + 2.6) {
           // (a clump's crown reaches about 0.55 u per unit of scale: keep it off the water, and off a planned fence line, so no crown hangs over the water or through the bars)
           const ws = 0.8 + sR * 0.6;
-          if (roll / keep < (0.55 * (1 - (dz - hw) / 2.6) + 0.12) * rw.willow && dz > hw + 0.55 * ws && !blocked(px, pz) && !this.onPerimeterLine(px, pz, 0.6 + 0.3 * ws)) willow.push({ x: px, y: this.groundAt(px, pz) - 0.02, z: pz, s: ws, rot, tone });
+          if (roll / keep < (0.55 * (1 - (dz - hw) / 2.6) + 0.12) * rw.willow && dz > hw + 0.55 * ws && !blocked(px, pz) && trunkClear(px, pz, ws) && !this.onPerimeterLine(px, pz, 0.6 + 0.3 * ws)) willow.push({ x: px, y: this.groundAt(px, pz) - 0.02, z: pz, s: ws, rot, tone });
           continue;
         }
         // rocks: ledges and loose stone, more on the steep and wooded ground (one chance in a few hundred cells)
@@ -1447,13 +1463,14 @@ export class HomesteadWorld {
         }
         // understory under the timber (laurel / fern / huckleberry, by region): in the sage field's instances
         if (rw.understory && s.forest > 0.45 && dz > hw + 1.2 && roll / keep < 0.045 * rw.understory * Math.min(1, s.forest + 0.2) && !blocked(px, pz)) {
+          if (!trunkClear(px, pz, 0.9 + sR * 0.9)) continue;
           sage.push({ x: px, y: this.groundAt(px, pz) - 0.01, z: pz, s: 0.9 + sR * 0.9, rot, tone });
           continue;
         }
         // sage on the open benches, thinning into the timber's edge, in patches (a flat roll gave an even grid of dark dots on snow and pasture: broad noise gathers it into stands with bare gaps; same average count)
         if (s.forest > 0.25 || dz < hw + 5) continue;
         const stand = smoothstepJs(0.36, 0.64, vnoise(px * 0.06, pz * 0.06, 41) * 0.65 + vnoise(px * 0.23, pz * 0.23, 43) * 0.35);
-        if (roll / keep < 0.36 * rw.sage * (0.12 + 1.9 * stand) * (1 - s.forest / 0.25) && !blocked(px, pz) && !this.onPerimeterLine(px, pz, 0.5)) sage.push({ x: px, y: this.groundAt(px, pz) - 0.01, z: pz, s: 0.8 + sR * 0.45, rot, tone });
+        if (roll / keep < 0.36 * rw.sage * (0.12 + 1.9 * stand) * (1 - s.forest / 0.25) && !blocked(px, pz) && trunkClear(px, pz, 0.8 + sR * 0.45) && !this.onPerimeterLine(px, pz, 0.5)) sage.push({ x: px, y: this.groundAt(px, pz) - 0.01, z: pz, s: 0.8 + sR * 0.45, rot, tone });
       }
     });
     this.sage.build(sage, q);
@@ -1831,7 +1848,7 @@ export class HomesteadWorld {
       this._runIds = ids;
       for (const [id, g] of this._runGroups) if (!runs.some(r => r.id === id)) { this._root.remove(g.group); this._runGroups.delete(id); }
       if (before !== '' || ids !== '') { if (this._quality) this._plant(this._quality); }
-    }
+    } else if (this._batchDepth === 0) this._replantShrubsIfLinesMoved();
   }
 
   /** Walk / people collision with built perimeter runs (gates and unbuilt stretches are open). */
