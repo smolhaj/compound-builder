@@ -1,3 +1,4 @@
+import { useWorldStore } from '../store/worldStore';
 import type { WorldScene } from '../engine/world/WorldScene';
 
 /**
@@ -21,6 +22,7 @@ export function yieldToBrowser(): Promise<void> {
  */
 export async function warmShaders(ws: WorldScene, capMs = 20000): Promise<void> {
   try {
+    ws.bakeEnvironmentNow(useWorldStore.getState().timeOfDay);   // the sky's environment exists before the compile, so the frame's own (env) programs are the ones linked
     ws.compileForFrame();
     const progs = (ws.renderer.info.programs ?? []) as unknown as Array<{ isReady?: () => boolean }>;
     const t0 = performance.now();
