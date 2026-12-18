@@ -160,10 +160,29 @@ function doorDamage(f: Frame, kind: 'breached' | 'boarded', r: () => number): G[
   const m = faceMatrix(f, d.nx, d.nz, d.at);
   const L: G[] = [];
   if (kind === 'breached') {
-    L.push(colored(BOX, 0x15110d, mat(0, base + h / 2, 0.03, 0, 0, 0, w * 0.95, h, 0.004)));                                   // the dark opening
-    L.push(colored(BOX, 0x6b4f32, mat(w * 0.32, base + h * 0.42, 0.05, 0.1, -0.9, 0.08, w * 0.55, h * 0.8, 0.012)));            // the door leaf, hanging off one hinge
-    L.push(colored(BOX, 0xd9c49a, mat(-w * 0.3, base + h * 0.5, 0.034, 0, 0, 0.12, 0.014, h * 0.9, 0.012)));                    // splintered jamb, bright wood
-    for (let i = 0; i < 6; i++) L.push(colored(BOX, 0xcdb27f, mat((r() - 0.5) * w * 1.3, base + 0.004, 0.02 + r() * 0.1, 0, r() * 3, 0, 0.03 + r() * 0.04, 0.005, 0.01)));   // splinters on the step
+    const hx = w / 2;
+    L.push(colored(BOX, 0x070504, mat(0, base + h / 2, 0.03, 0, 0, 0, w * 1.0, h, 0.004)));                                    // the dark gap (darker than any wall at night)
+    L.push(colored(BOX, 0x020101, mat(0, base + h * 0.93, 0.036, 0, 0, 0, w * 1.0, h * 0.14, 0.004)));                          // the lintel's shadow
+    L.push(colored(BOX, 0x0b0705, mat(0, base + 0.004, 0.045, 0, 0, 0, w * 0.92, 0.008, 0.07)));                               // the threshold in shade
+    // the frame, split: the hinge jamb torn out in two lengths with raw pale ends, the strike jamb kicked loose, the head cracked and sagging
+    L.push(colored(BOX, 0x4a3623, mat(hx + 0.012, base + h * 0.36, 0.036, 0, 0, -0.05, 0.024, h * 0.72, 0.022)));
+    L.push(colored(BOX, 0xe2cc9a, mat(hx + 0.016, base + h * 0.8, 0.05, 0.1, 0.5, 0.22, 0.02, h * 0.3, 0.02)));                // the upper jamb, snapped, leaning out
+    L.push(colored(BOX, 0x4a3623, mat(-hx - 0.012, base + h * 0.5, 0.036, 0, 0, 0.04, 0.024, h * 0.98, 0.022)));
+    L.push(colored(BOX, 0xe9d6a6, mat(-hx + 0.002, base + h * 0.62, 0.052, 0.12, -0.4, -0.16, 0.012, h * 0.5, 0.014)));          // a long splinter of the strike jamb, bright
+    L.push(colored(BOX, 0x4a3623, mat(-w * 0.12, base + h + 0.012, 0.038, 0, 0, -0.07, w * 0.78, 0.026, 0.022)));               // the cracked header
+    L.push(colored(BOX, 0xe2cc9a, mat(w * 0.3, base + h - 0.004, 0.05, 0.2, 0, 0.5, w * 0.28, 0.016, 0.016)));                  // its broken half, hanging
+    for (let i = 0; i < 9; i++) { const side = i % 2 ? 1 : -1; L.push(colored(BOX, i % 3 ? 0xeedcb0 : 0xcfb07a, mat(side * (hx - 0.004) + (r() - 0.5) * 0.012, base + h * (0.12 + r() * 0.8), 0.046 + r() * 0.012, 0.2 + r() * 0.5, (r() - 0.5) * 1.2, (r() - 0.5) * 0.9, 0.006, 0.03 + r() * 0.05, 0.005))); }   // splinters standing out of the jambs
+    // the leaf: hinged at the top on the right, swung well out, its foot dropped and its panel stove in
+    const lw = w * 0.5, th = 1.05, hy = base + h * 0.9;
+    const hinge = (x: number, z: number): [number, number] => [hx - 0.004 - x * Math.cos(th), 0.03 + x * Math.sin(th) + z];
+    const [lx, lz] = hinge(lw / 2, 0);
+    L.push(colored(BOX, 0x4d3822, mat(lx, hy - h * 0.4, lz, 0, th, 0.16, lw, h * 0.8, 0.016)));                                  // the leaf, darker boards
+    const [px, pz] = hinge(lw * 0.5, 0.01);
+    L.push(colored(BOX, 0x1a120b, mat(px, hy - h * 0.55, pz, 0, th, 0.16, lw * 0.5, h * 0.24, 0.022)));                         // the stove-in panel
+    const [bx, bz] = hinge(lw * 0.5, 0.012);
+    L.push(colored(BOX, 0x7d6140, mat(bx, hy - h * 0.25, bz, 0, th, 0.16, lw * 0.9, h * 0.05, 0.02)));                          // a plank edge, lighter
+    L.push(colored(BOX, 0xc9ac66, mat(-hx + 0.004, base + h * 0.46, 0.056, 0, 0, 0.3, 0.016, 0.012, 0.012)));                   // the torn-out lock plate
+    for (let i = 0; i < 7; i++) L.push(colored(BOX, i % 2 ? 0xdbc48f : 0xcdb27f, mat((r() - 0.5) * w * 1.5, base + 0.004, 0.03 + r() * 0.14, 0, r() * 3, 0, 0.03 + r() * 0.05, 0.005, 0.012)));   // splinters on the step
   } else {
     L.push(colored(BOX, 0x15110d, mat(0, base + h / 2, 0.025, 0, 0, 0, w * 0.95, h, 0.004)));
     L.push(...boardsOver(0, base + h / 2, w, h, r, false, 0.034).map(g => g));

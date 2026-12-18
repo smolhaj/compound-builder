@@ -48,6 +48,7 @@ await showcase({
     h.ok('Split-rail yard fence with a gate', !!id, id ?? G.getState().toolProblem ?? 'nothing laid');
     h.finish(); h.sync();
     out.box = [x0, z0, x1, z1];
+    out.driveEnd = cb.world.access.drive.at(-1); out.driveLen = cb.world.access.drive.length;
     // the cabin with the fewest trees round it (for the cutaway frame)
     const cabs = [out.cab1, out.cab2, out.cab3].filter(Boolean); const cnt = p => cb.world.treeSpecs.filter(t => Math.hypot(t.x - p.x, t.z - p.z) < 8).length; out.cabBest = cabs.sort((a, b) => cnt(a) - cnt(b))[0] ?? null; out.fence = id; out.structs = gs().structures.map(s => [s.kind, s.id, +s.x.toFixed(1), +s.z.toFixed(1), s.rot]);
     G.getState().setSpeed(0);
@@ -66,6 +67,7 @@ await showcase({
     const p = await person(v.x + 2.6, v.z + 0.4);
     const e1 = await eyeAt(p, -2.2, [2.6, 3.4, 4.5, 6], 0.95, 0.15); console.error('eye1', JSON.stringify(e1)); await shot('04-green-eye-person-day');
     const e2 = await eyeAt([hall.x, hall.z], 2.0, [5, 6.5, 8], 0.95, 0.3); console.error('eye2', JSON.stringify(e2)); await shot('05-meeting-hall-eye-day');
+    if (notes.driveEnd) { const [dx, dz] = notes.driveEnd; await orbit(14, 0.5, 0.8, dx, dz, 0.2); await shot('05b-drive-end-above'); await orbit(5, 0.3, 2.4, dx, dz, 0.2); await shot('05c-drive-end-low'); await orbit(5, 0.3, 5.0, dx, dz, 0.2); await shot('05d-drive-end-low-b'); }
     await orbit(9, 0.45, 0.5, hall.x, hall.z, 0.4); await shot('06-meeting-hall-detail');
     await orbit(10, 0.4, 1.4, gar.x, gar.z, 0.3); await shot('07-garden-detail');
     await orbit(7, 0.5, 0.9, cab.x, cab.z, 0.4); await shot('08-single-cabin-detail');
