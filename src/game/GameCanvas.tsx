@@ -82,6 +82,7 @@ import { QuestionCam } from './battle/QuestionCam';
 import { questionSpot } from './battle/questionSpot';
 import { questioningBattle } from '../sim/questioningScene';
 import { useQuestionStore } from '../store/questionStore';
+import { useDrawerStore } from '../store/drawerStore';
 import { RaidDamageRenderer, type GlassHome } from './props/RaidDamageRenderer';
 import { coverBoxes, eyeOutOfTrees, obstaclesOf, treeBoxes, yardCordBoxes, yardPoleBoxes, livedPostBoxes } from './battle/cameraObstacles';
 import { YARD, YARD_CORDS, YARD_LIGHT_H } from './props/yardGeometry';
@@ -560,7 +561,7 @@ export function GameCanvas() {
       cutaway: on => { const ws2 = useWorldStore.getState(); if (on) { cutawayBefore ??= ws2.buildingView; ws2.setBuildingView('cutaway'); } else if (cutawayBefore) { ws2.setBuildingView(cutawayBefore); cutawayBefore = null; } } });
     // the questioning of a prisoner (sim/questioningScene.ts): the Hud asks, the world stages it in the yard or by the barn
     const qcam = new QuestionCam({ battle, ground: world.groundAt, house: homeSpot, obstacles: cutObstacles, seed: useGameStore.getState().game.seed });
-    let qSaved: { fov: number; near: number } | null = null;
+    let qSaved: { fov: number; near: number } | null = null, qViewSet = false;
     const stageQuestioning = (r: NonNullable<ReturnType<typeof useQuestionStore.getState>['pending']>): boolean => {
       const g = useGameStore.getState().game, hs = homeSpot();
       const barn = g.structures.find(st => isFinished(st) && /barn/.test(st.kind) && !/sheep/.test(st.kind)) ?? g.structures.find(st => isFinished(st) && /barn/.test(st.kind));
@@ -683,7 +684,7 @@ export function GameCanvas() {
         const qp = useQuestionStore.getState().pending;
         if (qp) { useQuestionStore.getState().take(); if (!player.active && !cs) { try { stageQuestioning(qp); } catch (err) { console.warn('questioning scene failed; the Hud conversation stands', err); qcam.end(); } } }
         if (qcam.active && (player.active || !qcam.playingMine())) {
-          qcam.end(); if (!player.active) { cam.enabled = useWorldStore.getState().cameraMode === 'diorama'; if (qSaved) { ws.camera.fov = qSaved.fov; ws.camera.near = qSaved.near; ws.camera.updateProjectionMatrix(); } } qSaved = null;
+          qcam.end(); if (qViewSet) { ws.camera.clearViewOffset(); ws.camera.updateProjectionMatrix(); qViewSet = false; } if (!player.active) { cam.enabled = useWorldStore.getState().cameraMode === 'diorama'; if (qSaved) { ws.camera.fov = qSaved.fov; ws.camera.near = qSaved.near; ws.camera.updateProjectionMatrix(); } } qSaved = null;
         }
         if (!cine && qcam.active) { try { cine = qcam.update(dt); } catch (err) { console.warn('questioning camera failed', err); useBattleStore.getState().endBattle(); qcam.end(); } }
       }
@@ -835,6 +836,9 @@ export function GameCanvas() {
         if (ws.camera.near !== near) { ws.camera.near = near; ws.camera.updateProjectionMatrix(); }
         ws.setShadowFocus(f.x, f.z, 30);
       } else if (cine) {
+        // the questioning with a right-hand drawer open (the player is reading the conversation): the picture is shifted left so the people stand in the free part of the screen, not under the panel
+        { const W = canvas.clientWidth || 1280, H = canvas.clientHeight || 800, shift = qcam.active && useDrawerStore.getState().open && W >= 900 ? 0.15 : 0;
+          if (shift) { ws.camera.setViewOffset(W, H, shift * W, 0, W, H); qViewSet = true; } else if (qViewSet) { ws.camera.clearViewOffset(); qViewSet = false; } }
         ws.camera.position.set(cine.eye.x, cine.eye.y, cine.eye.z);
         ws.camera.lookAt(cine.look.x, cine.look.y, cine.look.z);
         ws.camera.near = 0.02; ws.camera.fov = cine.fov;
