@@ -8,9 +8,9 @@ import { ShrubField, SAGE, WILLOW, type ShrubSpec } from '../engine/world/trees/
 import type { Quality, WorldScene } from '../engine/world/WorldScene';
 import { R_MAX, TerrainRenderer } from '../engine/world/terrain/TerrainRenderer';
 import { DistantRidges } from '../engine/world/terrain/DistantRidges';
-import { regionLookFor, regionWaterY } from '../engine/world/terrain/regionalLandscape';
+import { regionLookFor, regionWaterY, type RegionKind } from '../engine/world/terrain/regionalLandscape';
 import { ForestRenderer } from '../engine/world/trees/ForestRenderer';
-import { FarTreeRenderer } from '../engine/world/trees/FarTreeRenderer';
+import { FarTreeRenderer, type FarTreeOptions } from '../engine/world/trees/FarTreeRenderer';
 import { CROWN_OVER, crownRadius, planParcelTrees, planUnderstory, type ParcelTree } from './parcel/parcelTrees';
 import { buildWoods, fallHeading, trunkRadius } from './forestry/woodsGeometry';
 import type { Forestry } from '../sim/state';
@@ -1289,8 +1289,22 @@ export class HomesteadWorld {
     const farmTrees: FarmTree[] = [];
     this._insideHome = inside;
     this._buildFarms(t => farmTrees.push(t), inside);
+    // The regional trees depend only on the quality, the land you own, the drive and yard (`access`), the camp clearing and the farm trees; a replant for
+    // anything else (a building, a pit, a fence) leaves them as they are, so they are not rebuilt (about 100 to 190 ms a replant on the dev box).
+    const farExtra = farmTrees.map(t => ({ x: t.x, y: this.groundAt(t.x, t.z) - 0.05, z: t.z, h: t.h, sp: t.sp }));
+    const farKey = `${q}|${JSON.stringify(this._ownedLand)}|${this.parcel.campClear?.join(',') ?? ''}|${farExtra.map(t => `${t.x},${t.y},${t.z},${t.h},${t.sp}`).join(';')}`;
+    if (this._farBuilt?.key !== farKey || this._farBuilt.access !== this.access) {
+      this._farBuilt = { key: farKey, access: this.access };
+      this._buildFarTrees(q, wy, kind, farExtra, inside);
+    }
+    this.cover.invalidate();
+  }
+
+  private _farBuilt: { key: string; access: unknown } | null = null;
+  private _buildFarTrees(q: Quality, wy: number | null, kind: RegionKind, farExtra: FarTreeOptions['extra'], inside: (x: number, z: number) => boolean): void {
+    const margin = TREE_MARGIN;
     this.farTrees.build({
-      extra: farmTrees.map(t => ({ x: t.x, y: this.groundAt(t.x, t.z) - 0.05, z: t.z, h: t.h, sp: t.sp })),
+      extra: farExtra,
       // (the regions other than the Mountain West carry their own lie and woods out past the place: the far trees stand on it)
       kind, look: regionLookFor(kind),
       sample: (x, z) => this.parcel.relief === 'benches' ? this.parcel.region.sample(x, z) : this.parcel.natural(x, z),
@@ -1299,7 +1313,6 @@ export class HomesteadWorld {
       waterY: wy, quality: q,
       blocked: (x, z) => inside(x, z) || onFarmstead(this.farms, x, z, 2.5) || this.onAccess(x, z, 1.2),
     });
-    this.cover.invalidate();
   }
 
   /**
@@ -2857,7 +2870,8 @@ export class HomesteadWorld {
       this.terrain.refresh(this._terrainSource, p.x0 - reach - 0.5, p.z0 - reach - 0.5, p.x1 + reach + 0.5, p.z1 + reach + 0.5);
     }
     this._buildDigs(sites);
-    if (this._quality) this._plant(this._quality);
+    // (nothing dug before or now: the trees stand as the last plant left them. The first tick used to replant here for no reason, a half second on the first frame)
+    if (this._quality && (before.length > 0 || pits.length > 0)) this._plant(this._quality);
     this._ws.invalidateShadows();
   }
 

@@ -113,7 +113,7 @@ import type { SiteQuery } from './buildkit/kit';
 import { watchBattery, autoStartFpsCap } from '../engine/perf/device';
 import { FrameBudget, capGapMs, lowerTier, effectiveCap, slowMsForCap } from '../engine/perf/qualityAuto';
 import { sceneCensus } from './perfCensus';
-import { yieldToBrowser, warmShaders } from './bootStages';
+import { yieldToBrowser, warmShaders, bootMark, traceMethods } from './bootStages';
 import { StarterPreview } from './StarterPreview';
 import { integrityLog } from './integrity/integrity';
 import { parseLowRender, RenderRequests, type QaQuality } from './qaRender';
@@ -133,18 +133,26 @@ export function GameCanvas() {
     const boot = (label: string, pct: number, hold = false) => useWorldStore.getState().setBoot({ label, pct, hold });   // (hold: the loading screen covers the view, so frames are not drawn meanwhile)
     void (async () => {
     const canvas = ref.current!;
+    bootMark('start');
     const ws = new WorldScene(canvas, { antialias: useWorldStore.getState().quality === 'low' });
+    bootMark('worldScene');
     const world = new HomesteadWorld(ws, useGameStore.getState().game.seed, useGameStore.getState().game.site);
     world.setBridgeDown(useGameStore.getState().game.roadBridge?.down ?? false);   // (the bridge on the way in, brought down on purpose or standing)
+    bootMark('homesteadWorld');
+    traceMethods(world, 'world');
+    for (const k of ['terrain', 'ridges', 'cover', 'atmos', 'paths', 'forest', 'farTrees', 'roadLife', 'livestock', 'wildlife', 'dogs', 'contact', 'stream']) { const o = (world as unknown as Record<string, object | undefined>)[k]; if (o) traceMethods(o, k); }
     const weather = new WeatherRenderer(ws.scene, useGameStore.getState().game.seed);
     if (cancelled) { world.dispose(); weather.dispose(); ws.dispose(); return; }
+    bootMark('weather');
     boot('Surveying the land', 0.12); await yieldToBrowser();
     if (cancelled) { world.dispose(); weather.dispose(); ws.dispose(); return; }
     const resize = () => {
       const w = canvas.clientWidth, h = canvas.clientHeight;
       ws.resize(w, h);
     };
+    bootMark('yield1');
     ws.setupPostProcessing(canvas.clientWidth || 1280, canvas.clientHeight || 800);
+    bootMark('post');
     resize();
     window.addEventListener('resize', resize);
 
@@ -162,7 +170,9 @@ export function GameCanvas() {
     const applyLook = () => setLook(lowRender.on ? lowRender.tier : useWorldStore.getState().quality);
     boot('Raising the ground and the woods', 0.3); await yieldToBrowser();
     if (cancelled) { window.removeEventListener('resize', resize); world.dispose(); weather.dispose(); ws.dispose(); return; }
+    bootMark('yield2');
     applyLook();
+    bootMark('applyLook');
     boot('Laying in the buildings', 0.65); await yieldToBrowser();
     if (cancelled) { window.removeEventListener('resize', resize); world.dispose(); weather.dispose(); ws.dispose(); return; }
     // what came with the land: the world picks its spots once, then it's laid in like anything built
@@ -177,13 +187,17 @@ export function GameCanvas() {
       useGameStore.getState().placeImprovements(world.siteImprovements(unplaced, query));
     }
     const placedOnly = (list: GameState['structures']) => list.filter(x => !x.unplaced);
+    bootMark('yield3');
     world.syncStructures(placedOnly(useGameStore.getState().game.structures));
+    bootMark('syncStructures');
     // the neighbor parcels: survey what each is once (timber, creek bottom, hay ground, dry grazing), and plant what's bought
     const ownedRects = (g: GameState) => [...homeOutsideForty(g.site), ...g.land.parcels.filter(p => p.owner === 'you').map(p => p.rect)];
     if (!useGameStore.getState().game.land.surveyed) useGameStore.getState().survey(world.surveyLand(useGameStore.getState().game.land.parcels));
     world.setOwnedLand(ownedRects(useGameStore.getState().game));
     // compile every shader the first view needs on the browser's parallel compile threads, behind the loading screen, not on the first frame
+    bootMark('survey');
     boot('Compiling shaders', 0.85); await warmShaders(ws);
+    bootMark('shaders1');
     if (cancelled) { window.removeEventListener('resize', resize); world.dispose(); weather.dispose(); ws.dispose(); return; }
     // valley fog and low cloud: the sim's fog (sim/fog.ts), eased and drawn as height fog (engine/world/fog)
     const valley = new ValleyFog();
@@ -952,6 +966,7 @@ export function GameCanvas() {
         renderReq.drawn();
       }
       qa.frames++;
+      if (qa.frames <= 3) bootMark('frame' + qa.frames);
       qa.frameMs = performance.now() - t0;
     };
     raf = requestAnimationFrame(frame);
@@ -991,6 +1006,7 @@ export function GameCanvas() {
           });
         } catch (e) { w.__showcase = { error: String((e as Error)?.stack ?? e) }; }
         w.__showcaseMs = performance.now() - t0;
+        bootMark('showcaseBuilt');
         // perf scenes (scripts/perfBudget.json "felt_*"): the same compound with a disaster `feltday` days past its hit, the felt layer's marks laid
         const fk = qs.get('feltkind');
         if (fk && !cancelled) {
@@ -1029,6 +1045,7 @@ export function GameCanvas() {
         }
         // the new pieces' shaders compile behind the loading screen too
         boot('Compiling shaders', 0.97, true); await warmShaders(ws);
+        bootMark('shaders2');
         if (!cancelled) useWorldStore.getState().setBoot(null);
       })();
     }
