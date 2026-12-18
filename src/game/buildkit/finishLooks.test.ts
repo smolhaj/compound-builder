@@ -78,23 +78,24 @@ describe('furnishing sets: packed on free floor, clear of doors and of the house
     expect(homes.length).toBeGreaterThan(3);
     for (const kind of homes) {
       AUDIT.on = true; AUDIT.shells.length = 0; AUDIT.furniture.length = 0;
-      let base: Collider[], withSets: Collider[], spec;
+      let base: Collider[], withSets: Collider[], spec, built: Set<Collider>;
       try {
         buildLayers(KIT[kind]);
         base = AUDIT.furniture.filter(f => f.kind === 'I').map(f => f.c);
         spec = AUDIT.shells[0]?.spec;
         AUDIT.shells.length = 0; AUDIT.furniture.length = 0;
         buildLayers(KIT[kind], 1, { furnish: [...ALL_SETS] });
-        withSets = AUDIT.furniture.filter(f => f.kind === 'I').map(f => f.c);
+        const all = AUDIT.furniture.filter(f => f.kind === 'I');
+        withSets = all.map(f => f.c); built = new Set(all.filter(f => f.builtIn).map(f => f.c));
       } finally { AUDIT.on = false; AUDIT.shells.length = 0; AUDIT.furniture.length = 0; }
       if (!spec) continue;   // (a piece that does not use the gabled shell)
       const added = withSets.slice(base.length);
       const T = spec.wallT, ctx = { spec, left: -spec.W / 2 + T, right: spec.W / 2 - T, front: spec.D / 2 - T, back: -spec.D / 2 + T };
-      const zones = doorZones(ctx);
+      const zones = doorZones(ctx), snug = doorZones(ctx, 0.2, 0.04);   // (a small home's built-in plan keeps the door's swing, not the whole block zone)
       for (const [i, c] of added.entries()) {
         expect(c.x0, `${kind} #${i} x0`).toBeGreaterThanOrEqual(ctx.left - 0.01); expect(c.x1, `${kind} #${i} x1 (right ${ctx.right})`).toBeLessThanOrEqual(ctx.right + 0.01);
         expect(c.z0).toBeGreaterThanOrEqual(ctx.back - 0.01); expect(c.z1).toBeLessThanOrEqual(ctx.front + 0.01);
-        for (const z of zones) expect(hit(c, z), `${kind} #${i} blocks a door`).toBe(false);
+        for (const z of built.has(c) ? snug : zones) expect(hit(c, z), `${kind} #${i} blocks a door`).toBe(false);
         for (const b of base) expect(hit(c, b), `${kind} #${i} overlaps the house's own furniture`).toBe(false);
       }
     }

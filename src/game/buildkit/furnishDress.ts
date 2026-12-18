@@ -187,6 +187,8 @@ function builtInSeat(a: Parameters<Item['fn']>[0], lm = 1.4): void {
  * over a short bench. Everything is shallow, fixed to the wall and hugs it with a hand's breadth of floor in front of a door, so a small
  * home still reads as lived in. Same two-line meaning as the full kit (same price, same comfort, no new number; beds stay as they are).
  */
+/** A home whose floor (width times depth, world units squared) is at most this takes built-in plans: the stone house (1.5 by 2) and down, not the log house or lodge. */
+const SMALL_HOME = 3.0;
 const BUILTIN_ITEMS: Partial<Record<FurnishSet, Item[]>> = {
   kitchen: [
     { x: 0, z: 0.3, fn: a => Furniture.counter(a, 1.1, 0.3, true) },
@@ -421,7 +423,7 @@ export function dressSets(c: FurnishCtx, sets: readonly FurnishSet[], partLines:
     if (ci && l && onWall(set, ci, 2 * Math.max(Math.abs(l.x0), Math.abs(l.x1)) + 0.02, l.z1 + 0.01, k++, true)) continue;
     if (ci && inRoom(set, freeOf(ci), k++, true)) continue;
     const bi = BUILTIN_ITEMS[set];
-    if (!bi) continue;
+    if (!bi || c.spec.W * c.spec.D > SMALL_HOME) continue;   // (a big home has floor for the whole kit: no built-in plan)
     const lb = layoutOf(bi);
     onWall(set, bi, 2 * Math.max(Math.abs(lb.x0), Math.abs(lb.x1)) + 0.02, lb.z1 + 0.01, k++, false, true);
   }
