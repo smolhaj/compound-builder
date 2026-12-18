@@ -12,7 +12,7 @@ await showcase({
     const h = window.__h, cb = window.__cb, G = cb.game, gs = () => G.getState().game, w = cb.world;
     h.fund();
     const why = G.getState().hookup('drive'); h.ok('Drive from the county road', !why, why ?? '');
-    if (!why) { G.getState().advance(200); G.setState(s => { const g = structuredClone(s.game); g.structures = []; g.clock.speed = 0; return { game: g }; }); }
+    if (!why) { G.getState().advance(200); G.setState(s => { const g = structuredClone(s.game); g.structures = []; g.clock.speed = 0; g.clock.t = 2 * 365 + 170.4; g.clock.ticks = Math.round(g.clock.t / (0.25 / 24)); return { game: g }; });   // (advance(200) ran the clock into January: the boats were hauled out and the lake skimmed over in the sim, so no boat was drawn; back to mid June) }
     const c = [w.camp.x, w.camp.z], lakeY = w.parcel.lakeY, out = { camp: c, lakeY };
     // the shoreline: for each z along the camp's reach, the x where the ground first rises above the lake (walking east from the water)
     const shoreAt = z => { for (let x = c[0] + 40; x > c[0] - 60; x -= 0.25) if (w.groundAt(x, z) < lakeY + 0.3) return x + 0.25; return null; };   // (walking west from the land until the ground drops to the water)
@@ -45,8 +45,6 @@ await showcase({
     h.ok('Concrete sea wall along the beach, gates at the piers', !!id, id ?? G.getState().toolProblem ?? 'nothing laid');
     out.wall = wall.map(p => p.map(n => +n.toFixed(1)));
     h.finish(); h.sync();
-    await cb.qa.renderNow(); await new Promise(r => setTimeout(r, 400)); await cb.qa.renderNow();
-    out.boatDbg = { stock: [gs().stock.jon_boat, gs().stock.skiff], docks: [...w._built.values()].filter(b => b.group.userData.boats).map(b => ({ fin: b.finished, vis: b.group.userData.boats.map(t => t.g.visible), y: b.group.position.y })), lakeY, tick: typeof w.update };
     out.axis = gs().structures.filter(t => t.kind === 'marina' || t.kind === 'boat_dock').map(t => { const hh = (t.kind === 'marina' ? 7 : 5) * 0.25, q = t.rot * Math.PI / 2, pr = []; for (let k = -hh; k <= hh + 1e-6; k += hh / 5) pr.push(+(w.groundAt(t.x + Math.sin(q) * k, t.z + Math.cos(q) * k) - lakeY).toFixed(3)); return [t.kind, t.x, t.z, t.rot, pr]; });
     out.structs = gs().structures.map(s => [s.kind, s.id, +s.x.toFixed(1), +s.z.toFixed(1), s.rot]);
     return out;
@@ -64,7 +62,8 @@ await showcase({
     const p = await person(mar.x + 2.2, mar.z);
     const e1 = await eyeAt(p, 0, [3, 4, 5.5, 7, 9], 0.95, 0.5); console.error('eye1', JSON.stringify(e1)); await shot('05-pier-eye-person-day');
     await orbit(13, 0.8, 1.9, dock.x - 1.5, dock.z, 0.0); await shot('06-boat-dock-detail');
-    await orbit(5.5, 0.3, 0.2, mar.x - 1.2, mar.z, 0.05); await shot('06b-marina-slips-boats-a');
+    await orbit(5.5, 0.3, 0.2, mar.x - 1.2, mar.z, 0.05);
+    await shot('06b-marina-slips-boats-a');
     await orbit(5.5, 0.3, 2.9, mar.x - 1.2, mar.z, 0.05); await shot('06c-marina-slips-boats-b');
     await orbit(9, 0.3, 2.0, mid.x - 1, mid.z, 0.4); await shot('07-sea-wall-detail');
     await orbit(10, 0.4, 0.9, lk.x, lk.z, 0.6); await shot('08-lookout-detail');
