@@ -1,3 +1,4 @@
+import { useQuestionStore } from '../store/questionStore';
 import { interrogationScene, raiderFace, type Exchange, type Face } from '../sim/aftermathScenes';
 import { MAX_QUESTIONS, QUESTIONS, QUESTION_NAME, type Question } from '../sim/interrogation';
 import { flowLine } from '../sim/flow';
@@ -1146,7 +1147,13 @@ function Questioning({ id, name, asked, hurt }: { id: string; name: string; aske
       {talk.map((x, i) => <div key={i} style={{ margin: '2px 0', textAlign: x.who === 'you' ? 'right' : 'left', opacity: x.who === 'you' ? 0.75 : 0.95, fontStyle: x.who === 'you' ? 'italic' : undefined }}>{x.who === 'you' ? 'You: ' : ''}{x.text}</div>)}
     </div>
   </div>;
-  const say = (q: Question) => { const lines = ask(id, q, harsh ? 'harsh' : 'kind'); setTalk(t => [...t, ...interrogationScene(name, q, harsh ? 'harsh' : 'kind', { ok: !lines.some(l => /said nothing|nothing more|no such|already/.test(l)), lines }, t.length + id.length)]); };
+  const say = (q: Question) => {
+    const approach = harsh ? 'harsh' : 'kind', lines = ask(id, q, approach), seed = talk.length + id.length;
+    const result = { ok: !lines.some(l => /said nothing|nothing more|no such|already/.test(l)), lines };
+    setTalk(t => [...t, ...interrogationScene(name, q, approach, result, t.length + id.length)]);
+    // the same exchange, staged in the yard (game/battle/QuestionCam.ts); a refused question (already asked) is not a scene
+    if (!lines.some(l => /no such|already|nothing more|too badly/.test(l))) useQuestionStore.getState().stage({ id, name, question: q, approach, result, seed });
+  };
   if (asked.length >= MAX_QUESTIONS || hurt) return talk.length ? <div style={{ margin: '3px 0' }}>{transcript}</div> : null;
   return <div style={{ margin: '3px 0' }} data-testid={`questioning-${id}`}>
     <div style={{ display: 'flex', gap: 4, marginBottom: 3 }}>
