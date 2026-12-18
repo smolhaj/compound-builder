@@ -3273,6 +3273,9 @@ export class HomesteadWorld {
     g.rotation.copy(b.group.rotation);
     if (b.light) { b.group.remove(b.light); g.add(b.light); }
     const pool = b.group.getObjectByName('floodpool'); if (pool) { b.group.remove(pool); g.add(pool); }
+    // the boats in a pier's slips are shown by the life pass, not the build: a drawn-again pier keeps the ones that were showing (it flashed empty until the next pass)
+    const oldBoats = b.group.userData.boats as Array<{ g: THREE.Group }> | undefined, newBoats = g.userData.boats as Array<{ g: THREE.Group }> | undefined;
+    if (oldBoats && newBoats) newBoats.forEach((nb, i) => { if (oldBoats[i]) nb.g.visible = oldBoats[i].g.visible; });
     this._ws.scene.remove(b.group);
     b.group.traverse(o => (o as THREE.Mesh).geometry?.dispose());
     b.group = g;
