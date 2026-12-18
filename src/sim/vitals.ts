@@ -6,7 +6,7 @@
  */
 import type { GameState } from './state';
 import type { BoardAct, BoardItem, BoardLine, BoardTone, CompoundBoard } from './compoundBoard';
-import type { RunwayRow } from './runway';
+import { RUNWAY, type RunwayRow } from './runway';
 import { collapseChip } from './collapseChip';
 import { waveStatus } from './waveStatus';
 import { powerSummary, fmtKw } from './powerReport';
@@ -109,7 +109,7 @@ export function topChips(s: GameState, b: CompoundBoard): ChipModel[] {
     out.push({ id: 'needs', label: 'Needs you', full: String(n), compact: String(n), tone, quiet: n === 0, lines: n ? [] : ['Nothing needs you today.'], items, open: { type: 'board' }, fix: n ? { label: 'Open the board', act: { type: 'board' } } : undefined }); }
 
   { const v = vital('defense'), r = row('defense');
-    out.push({ id: 'defense', label: 'Defense', full: v ? `${v.value.split(',')[0]} ${v.n}` : '', compact: String(v?.n ?? ''), tone: v?.tone ?? 'good', lines: [v?.value ?? '', calmStart(s) ? 'The defense score is out of 100 for walls, gates, lookouts, guards and ammunition. It starts low because nothing of yours is built yet, which is normal on day one. It climbs as you add them.' : 'a score out of 100 for walls, gates, lookouts, guards and ammunition. A new place starts low because little is built yet; it climbs as you add them.', r ? `Ammunition: ${r.value}. ${r.detail}` : ''].filter(Boolean), items: b.gaps, fix: v?.fix, open: v?.open ?? { type: 'open', right: 'defense' } }); }
+    out.push({ id: 'defense', label: 'Defense', full: v ? `${v.value.split(',')[0]} ${v.n}/100` : '', compact: String(v?.n ?? ''), tone: v?.tone ?? 'good', lines: [v?.value ?? '', calmStart(s) ? 'The defense score is out of 100 for walls, gates, lookouts, guards and ammunition. It starts low because nothing of yours is built yet, which is normal on day one. It climbs as you add them.' : 'a score out of 100 for walls, gates, lookouts, guards and ammunition. A new place starts low because little is built yet; it climbs as you add them.', r ? `Ammunition: ${r.value}. ${r.detail}` : ''].filter(Boolean), items: b.gaps, fix: v?.fix, open: v?.open ?? { type: 'open', right: 'defense' } }); }
   { const v = vital('morale');
     out.push({ id: 'morale', label: 'Morale', full: `Mood ${v?.n ?? 0}`, compact: '', tone: v?.tone ?? 'good', lines: [v?.value ?? ''], fix: v?.fix, open: v?.open ?? { type: 'open', right: 'family' } }); }
   { const r = row('fuel');
@@ -151,6 +151,23 @@ export function barChips(all: readonly ChipModel[]): ChipModel[] {
   }
   return out;
 }
+
+/**
+ * One plain line per chip for its hover card: what the number means and what to do when it is amber or red. Presentation only
+ * (the tests keep it short, in US words and free of metric units).
+ */
+export const CHIP_HINT: Record<ChipId, string> = {
+  threat: 'Warning signs, the raid clock and your defense score. Amber means trouble is near: check the walls, the watch and the ammunition. Click for the Board.',
+  cash: 'Cash in the bank. Under $250 is amber. Wages, orders and bills come out of it; the Shop and money window shows the accounts.',
+  debt: 'What you owe, with interest. It grows every day it is unpaid; pay it down from the accounts.',
+  food: `Days of food on the shelf at today's appetite. Under ${RUNWAY.food.warn} days is amber, under ${RUNWAY.food.bad} is red. Open the food shelf and use Quick-buy.`,
+  water: 'Days of drinking water with nothing coming in. A working well keeps it full; if it runs short check the pump, the power and the tanks.',
+  power: 'What the sun and generators make right now. Red means more is used than made: cut the load or add supply in Utilities.',
+  needs: 'How many things wait on you: held orders, loose wiring, decisions. Click for the list; each one has a button.',
+  defense: 'A score out of 100 for walls, gates, lookouts, guards and ammunition. Click for the Defense panel.',
+  morale: 'How the household feels (mood) and how much fuel is left. Low mood: rest, a good meal, safety. Low fuel: order more before the trucks stop.',
+  fuel: 'Days of fuel for the generator, stove and trucks at today\'s use.',
+};
 
 /** Plain words for a tone, for screen readers (the glyph is the visual signal). */
 export const TONE_WORD: Record<ChipTone, string> = { good: 'fine', warn: 'needs attention', bad: 'critical' };

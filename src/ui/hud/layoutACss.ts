@@ -38,6 +38,15 @@ ${D} [style*="justify-content: space-between"]{column-gap:8px}
 ${D} [style*="text-transform: uppercase"]{opacity:.9!important}
 ${D} [style*="color: rgba(238, 238, 238, 0.6)"]{color:var(--cb-color-dim)!important}
 ${D} [style*="opacity: 0.65"]{opacity:.82!important}
+/* a button at the end of a row (Buy, Open, a price): one minimum width, so a column of them lines up */
+${D} [style*="justify-content: space-between"]>button:last-child:not(:first-child){min-width:52px;text-align:center}
+/* a scrolling drawer body fades at the edge that has more behind it (scroll-driven; browsers without it show the plain cut) */
+@property --cb-fade-t{syntax:'<length>';inherits:false;initial-value:0px}
+@property --cb-fade-b{syntax:'<length>';inherits:false;initial-value:0px}
+@keyframes cb-scroll-fade{0%{--cb-fade-t:0px;--cb-fade-b:28px}5%{--cb-fade-t:20px;--cb-fade-b:28px}95%{--cb-fade-t:20px;--cb-fade-b:28px}100%{--cb-fade-t:20px;--cb-fade-b:0px}}
+@supports (animation-timeline:scroll()){
+${D}>div[style*="overflow-y: auto"]{animation:cb-scroll-fade linear both;animation-timeline:scroll(self);-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 var(--cb-fade-t),#000 calc(100% - var(--cb-fade-b)),transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 var(--cb-fade-t),#000 calc(100% - var(--cb-fade-b)),transparent 100%)}
+}
 /* focus: a ring for the keyboard only */
 .cb-a :focus{outline:none}
 .cb-a :focus-visible{outline:2px solid var(--cb-color-accent);outline-offset:2px;border-radius:var(--cb-radius-control)}
@@ -47,6 +56,14 @@ ${D} [style*="opacity: 0.65"]{opacity:.82!important}
 .cb-a [data-drawer] ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.28);border-radius:4px}
 .cb-a [data-drawer] ::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.42)}
 .cb-a [data-drawer] ::-webkit-scrollbar-track{background:transparent}
+/* every window, not only drawers: thin scrollbars, a pressed state, a quiet disabled state, selection color */
+.cb-a *{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.3) transparent}
+.cb-a ::selection{background:rgba(216,201,160,.35)}
+.cb-a button:not(:disabled):active{filter:brightness(.92);translate:0 1px}
+.cb-a button:disabled{cursor:not-allowed}
+.cb-a input:disabled,.cb-a select:disabled{cursor:not-allowed;opacity:.55}
+.cb-a input[type=range]{accent-color:var(--cb-color-accent)}
+.cb-a input[type=checkbox],.cb-a input[type=radio]{accent-color:var(--cb-color-accent)}
 /* motion: short, and off when the player asks for less */
 .cb-a button,.cb-a input,.cb-a select{transition:background-color var(--cb-motion-fast) ease,border-color var(--cb-motion-fast) ease,color var(--cb-motion-fast) ease,opacity var(--cb-motion-fast) ease,filter var(--cb-motion-fast) ease}
 .cb-a button:not(:disabled):hover{filter:brightness(1.12)}

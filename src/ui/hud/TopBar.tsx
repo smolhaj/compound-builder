@@ -9,8 +9,9 @@ import { useDrawerStore } from '../../store/drawerStore';
 import { useGameStore } from '../../store/gameStore';
 import { useWorldStore } from '../../store/worldStore';
 import { boardCache, type BoardItem } from '../../sim/compoundBoard';
-import { barChips, topChips, type ChipAct, type ChipModel, type ChipTone } from '../../sim/vitals';
-import { BAR, DESIGN_WIDTHS, CHIP_ORDER, topBarPlan, worstTone, type ChipId, type ChipWidth } from '../../sim/topBarPlan';
+import { decisionPending } from '../../sim/felt/state';
+import { CHIP_HINT, barChips, topChips, type ChipAct, type ChipModel, type ChipTone } from '../../sim/vitals';
+import { BAR, DESIGN_WIDTHS, growWidths, CHIP_ORDER, topBarPlan, worstTone, type ChipId, type ChipWidth } from '../../sim/topBarPlan';
 import { calendarOf, dayIndex, hourOf, type Speed } from '../../sim/state';
 import { orderCost, prices } from '../../sim/economy';
 import { roman } from '../../sim/eras';
@@ -25,12 +26,12 @@ import { useSpendGuard } from './useSpendGuard';
 import { SaveMenu } from '../SaveMenu';
 import { clock, dateLabel, seasonOfDoy } from './dateText';
 
-const SPEEDS: Array<[Speed, string, string]> = [[0, '❚❚', 'Pause'], [1, '1×', 'Normal speed'], [2, '2×', 'Twice as fast'], [3, '3×', 'Three times as fast'], [4, '4×', 'Four times as fast']];
+const SPEEDS: Array<[Speed, string, string]> = [[0, '❚❚', 'Pause (Space)'], [1, '1×', 'Normal speed (Space plays)'], [2, '2×', 'Twice as fast'], [3, '3×', 'Three times as fast'], [4, '4×', 'Four times as fast']];
 
 /** A mouse click must not leave focus on a top-bar button: Space (pause / play) is ignored while a button has focus, so click 1x then Space would do nothing. Tab still focuses. */
 const noFocus = (e: { preventDefault: () => void }) => e.preventDefault();
 const btnBase: CSSProperties = { fontFamily: 'inherit', fontSize: tv.font('sm'), fontWeight: T.weight.semi, cursor: 'pointer', border: 0, borderRadius: tv.radius('control'), height: T.size.control.sm, boxSizing: 'border-box', lineHeight: 1 };
-const popover: CSSProperties = { position: 'absolute', top: 'calc(100% + 8px)', background: 'rgba(20,22,18,0.97)', border: `1px solid ${T.color.lineStrong}`, borderRadius: tv.radius('panel'), boxShadow: tv.shadow(2), padding: T.space[3], color: tv.color('text'), fontSize: tv.font('sm'), display: 'flex', flexDirection: 'column', gap: T.space[2], zIndex: 6, whiteSpace: 'normal', fontWeight: T.weight.regular };
+const popover: CSSProperties = { position: 'absolute', top: 'calc(100% + 8px)', background: tv.color('panelSolid'), border: `1px solid ${T.color.lineStrong}`, borderRadius: tv.radius('panel'), boxShadow: tv.shadow(2), padding: T.space[3], color: tv.color('text'), fontSize: tv.font('sm'), display: 'flex', flexDirection: 'column', gap: T.space[2], zIndex: 6, whiteSpace: 'normal', fontWeight: T.weight.regular };
 
 function useViewportWidth(): number {
   const [w, setW] = useState(() => (typeof window === 'undefined' ? 1512 : window.innerWidth));
@@ -48,6 +49,7 @@ function ChipCard({ c, run }: { c: ChipModel; run: (a: ChipAct) => void }) {
     </div>
     {c.lines.map((l, i) => <div key={i} style={{ color: i === 0 ? tv.color('text') : tv.color('dim') }}>{l}</div>)}
     {c.id !== 'defense' && c.items && c.items.length > 0 && <ItemList items={c.items.slice(0, 5)} run={run} />}
+    <div data-testid="chip-hint" style={{ color: tv.color('dim'), fontSize: tv.font('fine'), lineHeight: 1.35, borderTop: `1px solid ${T.color.line}`, paddingTop: 6 }}>{CHIP_HINT[c.id]}</div>
     {c.fix && <button type="button" onClick={() => run(c.fix!.act)} style={{ ...btnBase, height: T.size.control.md, background: tv.color('accent'), color: tv.color('onAccent'), alignSelf: 'flex-start', padding: '0 12px' }}>{c.fix.label}</button>}
   </>;
 }
@@ -88,7 +90,7 @@ export function TopBar({ barRef, onBoard, onSide }: { barRef: RefObject<HTMLDivE
 
   // measured chip widths (both modes), re-read after every render that changes them
   const [widths, setWidths] = useState<readonly ChipWidth[]>(DESIGN_WIDTHS);
-  const meas = useRef<HTMLDivElement>(null);
+  const meas = useRef<HTMLDivElement>(null), grown = useRef<readonly ChipWidth[]>([]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     const root = meas.current; if (!root) return;
@@ -97,7 +99,8 @@ export function TopBar({ barRef, onBoard, onSide }: { barRef: RefObject<HTMLDivE
       const f = root.querySelector<HTMLElement>(`[data-chip="${id}"][data-mode="full"]`), c = root.querySelector<HTMLElement>(`[data-chip="${id}"][data-mode="compact"]`);
       if (f && c) next.push({ id, full: Math.ceil(f.getBoundingClientRect().width / scale), compact: Math.ceil(c.getBoundingClientRect().width / scale) });
     }
-    setWidths(old => (old.length === next.length && old.every((o, i) => o.id === next[i].id && o.full === next[i].full && o.compact === next[i].compact) ? old : next));
+    const m = growWidths(grown.current, next); grown.current = m;   // (grown from what was measured, not from the design table, which is wider than the real chips)
+    setWidths(old => { return old.length === m.length && old.every((o, i) => o.id === m[i].id && o.full === m[i].full && o.compact === m[i].compact) ? old : m; });
   });
 
   const present = chips.map(c => c.id);
@@ -131,8 +134,14 @@ export function TopBar({ barRef, onBoard, onSide }: { barRef: RefObject<HTMLDivE
   const speedButtons = SPEEDS.slice(0, plan.speedButtons);
   const lostSpeeds = SPEEDS.slice(plan.speedButtons);
   const over = !!game.ending && !game.ending.continued;
+  // the bar is pinned by its left edge, centered for the widest it has been (design px, per window size and scale): when chips change width the clock and
+  // speed buttons stay under the pointer and only the right end moves
+  const [pinW, setPinW] = useState(0);
+  useEffect(() => { setPinW(0); }, [vw, scale]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { const w = rootRef.current?.offsetWidth ?? 0; if (w > pinW) setPinW(w); });
   const barStyle: CSSProperties = {
-    position: 'fixed', top: 10, left: '50%', transform: `translateX(-50%) scale(${scale})`, transformOrigin: 'top center', zIndex: 4,
+    position: 'fixed', top: 10, left: `calc(50% - ${(pinW || plan.width) * scale / 2}px)`, transform: `scale(${scale})`, transformOrigin: 'top left', zIndex: 5,
     height: T.size.bar, boxSizing: 'border-box', display: 'flex', flexWrap: 'nowrap', alignItems: 'center', gap: BAR.gap, padding: `0 ${BAR.pad / 2}px`,
     background: tv.color('panel'), border: `1px solid ${T.color.line}`, borderRadius: tv.radius('panel'), boxShadow: tv.shadow(2),
     color: tv.color('text'), fontFamily: tv.font('family'), fontSize: tv.font('body'), width: 'max-content',
@@ -161,7 +170,7 @@ export function TopBar({ barRef, onBoard, onSide }: { barRef: RefObject<HTMLDivE
       <span style={{ display: 'inline-flex', gap: BAR.speedGap }} role="group" aria-label="Game speed">{speedButtons.map(speedBtn)}</span>
       {plan.divider && <span aria-hidden style={{ width: 1, height: 22, background: T.color.line, margin: `0 ${(BAR.divider - 1) / 2}px`, flex: 'none' }} />}
       {/* chips */}
-      {shown.map(c => <HoverHost key={c.id} scale={scale} align={c.id === 'threat' || c.id === 'cash' ? 'start' : 'center'} card={<ChipCard c={c} run={run} />}><VitalChip c={c} mode={plan.mode} onClick={() => run(c.open)} /></HoverHost>)}
+      {shown.map(c => <HoverHost key={c.id} scale={scale} align={c.id === 'threat' || c.id === 'cash' ? 'start' : 'center'} card={<ChipCard c={c} run={run} />}><VitalChip c={c} mode={plan.mode} minW={widths.find(w => w.id === c.id)?.[plan.mode]} onClick={() => run(c.open)} /></HoverHost>)}
       {hidden.length > 0 && <span style={{ position: 'relative', display: 'inline-flex' }}>
         <button type="button" data-testid="top-overflow" onMouseDown={noFocus} data-tone={hiddenTone} aria-expanded={overflowOpen} aria-label={`${hidden.length} more status ${hidden.length === 1 ? 'chip' : 'chips'}: ${hidden.map(h => h.label).join(', ')}${hiddenTone === 'good' ? '' : `, ${needs.length} need you`}`} title={overflowOpen ? undefined : needs.length > 0 ? `Needs you: ${needs.map(h => h.label).join(', ')}` : `More: ${hidden.map(h => h.label).join(', ')}`}
           onClick={() => { setOverflowOpen(o => !o); setMenuOpen(false); }}
@@ -184,7 +193,7 @@ export function TopBar({ barRef, onBoard, onSide }: { barRef: RefObject<HTMLDivE
         {menuOpen && <div role="menu" data-testid="top-menu-panel" style={{ ...popover, right: 0, width: 264 }}>
           <MenuButton label="Compound board" hint="Power, water, food, defense, threats" onClick={() => { setMenuOpen(false); onBoard(); }} />
           <MenuButton label="Field Guide" hint="The player manual, searchable (I)" onClick={() => { setMenuOpen(false); useDrawerStore.getState().show('guide'); }} />
-          <MenuButton label="Shop & money" hint="Town, the catalog, accounts, gold and silver" onClick={() => { setMenuOpen(false); g.openShop(true); }} />
+          <MenuButton label="Shop & money" disabled={decisionPending(game)} hint={decisionPending(game) ? 'Answer the card first' : 'Town, the catalog, accounts, gold and silver'} onClick={() => { setMenuOpen(false); g.openShop(true); }} />
           <MenuButton label="New game" disabled={over} hint={over ? 'Use the report card to start a new game' : undefined} onClick={() => { setMenuOpen(false); g.openSetup(true, true); }} />
           <div style={{ color: tv.color('dim'), fontSize: tv.font('fine'), textTransform: 'uppercase', letterSpacing: 0.6 }}>Save</div>
           <SaveMenu inline onSlots={() => setMenuOpen(false)} />

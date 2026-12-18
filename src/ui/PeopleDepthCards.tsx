@@ -39,11 +39,11 @@ export function FamilyPlanCard() {
   if (!rows.length) return null;
   const wait = game.lineage.planning === 'wait';
   return <div data-testid="family-plan" style={{ marginTop: 6 }}>
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: DIM, marginBottom: 1 }}>
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', minHeight: 26, fontSize: 12, color: DIM, marginBottom: 1 }}>
       <span>Courtship and children</span>
       <button style={btn(wait)} title="Courtships and new pregnancies are left to the family, never forced. 'Not now' holds both off until you switch it back; it is for hungry or dangerous years." onClick={() => g.daily(d => { d.lineage.planning = wait ? 'open' : 'wait'; return null; })}>{wait ? 'Not now (on)' : 'Leave it to them'}</button>
     </div>
-    {rows.slice(0, 6).map(r => <Row key={r.who + r.kind} label={r.who} value={<span style={{ fontSize: 12, color: r.kind === 'expecting' || r.kind === 'courting' ? '#9cc070' : DIM }}>{r.line}</span>} />)}
+    {rows.slice(0, 6).map(r => <Row key={r.who + r.kind} label={r.who} value={<span style={{ color: r.kind === 'expecting' || r.kind === 'courting' ? '#9cc070' : DIM }}>{r.line}</span>} />)}
   </div>;
 }
 

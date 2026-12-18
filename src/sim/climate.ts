@@ -54,7 +54,7 @@ export function altitudeClimate(site: Pick<Site, 'region' | 'lot' | 'home'>): Al
   else if (st.standM >= 6) { last -= 2; first += 2; cold *= 1.05; notes.push('Up in the thermal belt, above the frost, but open to the wind'); }
   if (st.sun >= 1.08) { last -= 2; first += 2; cold *= 0.94; notes.push('A south-facing pad: warmer, earlier spring, less wood to burn'); }
   else if (st.sun <= 0.93) { last += 2; first -= 2; cold *= 1.06; notes.push('A north-facing pad: slow to thaw, more wood to burn'); }
-  if (site.lot!.kind === 'bluff' || site.lot!.kind === 'island') { last -= 3; first += 3; cold *= 0.97; notes.push('The lake keeps the first and last frosts off a few days'); }
+  if (site.lot!.kind === 'bluff' || site.lot!.kind === 'island' || site.lot!.kind === 'lake_cove') { last -= 3; first += 3; cold *= 0.97; notes.push('The lake keeps the first and last frosts off a few days'); }
   let lastDay = R.frost[0] + last, firstDay = R.frost[1] + first;
   // never less than 40 frost-free days (a short-season garden still gives something)
   if (firstDay - lastDay < 40) { const mid = (lastDay + firstDay) / 2; lastDay = mid - 20; firstDay = mid + 20; }

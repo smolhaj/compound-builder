@@ -15,6 +15,7 @@ import { adoptDog, coatName } from './pets';
 import { addFood, CAT_KCAL, FOOD, foodCount, type FoodItemId } from './pantry';
 import { pushLog } from './logDigest';
 import { freightDrift } from './priceDrift';
+import { DELIVERY_FEE as FEE, fetchDue, makeRun, modeFor, type OrderOpts } from './deliveryTrips';
 
 /** A line's price at list (a named food at its own price). */
 const linePrice = (l: OrderLine) => l.food ? (FOOD[l.food].price ?? 0) * (l.n ?? 0) : (MATERIALS[l.material].price ?? 0) * l.qty;
@@ -40,7 +41,7 @@ export function receive(s: GameState, l: OrderLine): void {
 /** Days from order to delivery. */
 export const LEAD_TIME_DAYS = 2;
 /** Flat delivery fee per order. */
-export const DELIVERY_FEE = 75;
+export const DELIVERY_FEE = FEE;
 
 export type OrderProblem = 'empty' | 'not_for_sale' | 'cannot_afford' | 'no_deliveries';
 
@@ -101,12 +102,19 @@ export function payWith(s: GameState): 'bank' | 'cash' | null {
 }
 
 /** Place an order (mutates the draft). Returns the order id or null. */
-export function placeOrder(s: GameState, lines: readonly OrderLine[]): string | null {
+export function placeOrder(s: GameState, lines: readonly OrderLine[], opts: OrderOpts = {}): string | null {
   if (orderProblem(s, lines)) return null;
   const real = lines.filter(isReal).map(l => ({ ...l }));
-  const cost = orderCost(real, prices(s));
+  // fetched from town (sim/deliveryTrips.ts): no delivery fee, and the family makes the run
+  const fetch = modeFor(s, real, opts) === 'fetch';
+  const cost = orderCost(real, prices(s)) - (fetch ? DELIVERY_FEE : 0);
   const id = `o${s.nextId++}`;
   if (payWith(s) === 'cash') s.fin.cash -= cost; else s.money -= cost;
+  if (fetch) {
+    s.orders.push({ id, lines: real, cost, placedAt: s.clock.t, dueAt: fetchDue(s), status: 'ordered', fetch: true });
+    log(s, `Ordered ${listCapped(real.map(lineName))} — $${cost.toLocaleString('en-US')}, to be fetched from town (no delivery fee).`);
+    return id;
+  }
   const wx = weatherDelay(s, real.map(l => l.material));
   s.orders.push({ id, lines: real, cost, placedAt: s.clock.t, dueAt: s.clock.t + LEAD_TIME_DAYS + Math.floor(s.site.miles / 15) + wx.days, status: 'ordered' });
   log(s, `Ordered ${listCapped(real.map(lineName))} — $${cost.toLocaleString('en-US')}.${wx.why ? ` It'll be ${pluralize(wx.days, 'day')} late (${wx.why}).` : ''}`);
@@ -115,8 +123,15 @@ export function placeOrder(s: GameState, lines: readonly OrderLine[]): string | 
 
 /** Deliver due orders to the stockpile. */
 export function deliverOrders(s: GameState): void {
+  // fetched orders that are due go home in one run to town
+  const run = s.orders.filter(o => o.status === 'ordered' && o.fetch && s.clock.t >= o.dueAt);
+  if (run.length) {
+    makeRun(s, run);
+    for (const o of run) { o.status = 'delivered'; for (const l of o.lines) receive(s, l); }
+    log(s, `Brought home from town: ${listCapped(run.flatMap(o => o.lines.map(lineName)))}.`);
+  }
   for (const o of s.orders) {
-    if (o.status !== 'ordered' || s.clock.t < o.dueAt) continue;
+    if (o.status !== 'ordered' || o.fetch || s.clock.t < o.dueAt) continue;
     // a block on the county road holds the truck (sim/roadPassers.ts); neighbors are never stopped
     const hold = truckHold(s, o);
     if (hold > 0) { o.dueAt = s.clock.t + hold; log(s, 'The delivery truck was held up at the roadblock on the county road.'); continue; }

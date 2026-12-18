@@ -10,6 +10,7 @@ import { gapLine, homeAdvice, homeAdviceText } from './homeAdvice';
 import { partsOutlook, partsYears } from './parts';
 import { serviceRate } from './vehicles';
 import { sanitationLine, worstWell } from './sanitation';
+import { wasteReadout } from './wastePlan';
 import { BUNKER_ENTRANCES } from './bunkerEntrances';
 import { KIT } from '../game/buildkit/kit';
 import { homeBeds, isHome } from './blueprints';
@@ -421,6 +422,8 @@ export function suggestions(s: GameState, limit = 3, skip?: ReadonlySet<string>)
     if (ww) out.push({ id: 'well_close', kind: '', title: 'Your well is too close to the privy', urgency: ww.risk >= 0.8 ? 38 : 30,   // a slow hazard: below the cards that need doing now (plow 56, caretaker 44-66)
       why: `${sanitationLine(ww)}. Move the ${ww.source!.kind.replace(/_/g, ' ')} (or drill a cased well, or keep a filter and fuel to boil)`,
       acts: [{ label: 'Show me', act: { type: 'select', id: ww.source!.id } }] }); }
+  { const wr = wasteReadout(s);   // the toilet and trash plan has slipped (sim/wastePlan.ts)
+    if (wr && wr.level !== 'ok') out.push({ id: 'waste_plan', kind: '', title: 'Toilets and trash are not keeping up', urgency: wr.level === 'bad' ? 46 : 34, why: `${wr.line} ${wr.fix ?? ''}`.trim(), acts: [] }); }
   { const f = foodNudge(s);   // a prompt before the warning signs, while there is cash and the trucks run
     if (f) out.push({ id: 'stock_food', kind: '', title: f.days < 1 ? 'No food stored: stock up' : 'Stock some food', urgency: foodUrgency(s, f.days), why: `${f.days < 1 ? 'No food' : Math.floor(f.days) + (Math.floor(f.days) === 1 ? ' day' : ' days') + ' of food'} on hand for ${s.people.length}${foodUrgency(s, f.days) >= 60 ? ', and the warning signs are up' : ''}. A month of staples is about ${usd(f.cost)}.`, acts: [{ label: 'Open the food shelf', act: { type: 'shop', tab: 'food' } }] }); }
   if (!hasPower(s) && !lostPower(s).length) add('power', 'solar_array', 'no power for the pump, lights and the freezer', 40);

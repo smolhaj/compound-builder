@@ -3,7 +3,7 @@ import { T, tv } from './tokens';
 
 export const CARD_W = 288;
 export const cardStyle: CSSProperties = {
-  width: CARD_W, boxSizing: 'border-box', padding: `${T.space[3]}px`, background: 'rgba(20,22,18,0.97)', color: tv.color('text'),
+  width: CARD_W, boxSizing: 'border-box', padding: `${T.space[3]}px`, background: tv.color('panelSolid'), color: tv.color('text'),
   border: `1px solid ${T.color.lineStrong}`, borderRadius: tv.radius('panel'), boxShadow: tv.shadow(2), fontSize: tv.font('sm'), lineHeight: T.lineHeight.body,
   display: 'flex', flexDirection: 'column', gap: T.space[2], whiteSpace: 'normal', textAlign: 'left', fontWeight: T.weight.regular,
 };

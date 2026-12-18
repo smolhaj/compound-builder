@@ -15,6 +15,7 @@ import { box, Parts, type BuildOpts } from './shell';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { kitMaterial } from './materials';
 import { TURBINE } from '../../sim/renewables';
+import { trimUv } from '../../engine/world/geometry/compactGeometry';
 
 const cylY = (r: number, h: number, x: number, y: number, z: number, seg = 10) => new THREE.CylinderGeometry(r, r, h, seg).translate(x, y + h / 2, z);
 
@@ -176,7 +177,7 @@ export function hydroLine(pts: ReadonlyArray<[number, number, number]>, weir: { 
   const mesh = (gs: THREE.BufferGeometry[], mat: Parameters<typeof kitMaterial>[0], name: string, parent: THREE.Object3D) => {
     const g = mergeGeometries(gs); gs.forEach(x => x.dispose());
     if (!g) return;
-    const m = new THREE.Mesh(g, kitMaterial(mat)); m.castShadow = false; m.receiveShadow = true; m.name = name; parent.add(m);
+    const m = new THREE.Mesh(trimUv(g, kitMaterial(mat)), kitMaterial(mat)); m.castShadow = false; m.receiveShadow = true; m.name = name; parent.add(m);
   };
   mesh(pipeGeos, 'rubber', 'penstock', out);
   mesh(moundGeos, 'earth', 'spoil', out);

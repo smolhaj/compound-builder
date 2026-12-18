@@ -65,7 +65,7 @@ export const WAVE = {
 } as const;
 
 /** What the run saves: how many waves have arrived, and the day the last came (absent on an old save: no clock). */
-export interface WaveState { n: number; last?: number }
+export interface WaveState { n: number; last?: number; /** Standard: heads the first-two-years crew ceiling held back, paid by the first wave after it (sim/crewCeiling.ts). */ owed?: number }
 
 /** The kinds a wave can be (the hostile crews). */
 export const HOSTILE: ReadonlySet<string> = new Set(['looters', 'gang', 'militia', 'patrol', 'requisition', 'horde']);

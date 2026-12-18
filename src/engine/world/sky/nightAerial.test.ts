@@ -44,8 +44,24 @@ describe('night aerial lift', () => {
     const r = nightAerialGains(1, 1).roof;
     expect(r[2]).toBeGreaterThan(r[1]); expect(r[1]).toBeGreaterThan(r[0]); expect(r[2]).toBeLessThan(0.2);
   });
+  it('the deep blue shift rises three times as fast as the lift, is nothing by day and never passes 1', () => {
+    expect(nightAerialGains(0, 1).deep).toBe(0);
+    expect(nightAerialGains(0.2, 1).deep).toBeCloseTo(0.6);
+    expect(nightAerialGains(0.5, 1).deep).toBe(1);
+    expect(nightAerialGains(1, 1, 3).deep).toBe(1);
+  });
   it('gain scales it and never goes negative', () => {
     expect(nightAerialGains(1, 1, 0).k).toBe(0);
     expect(nightAerialGains(-1, 1).k).toBe(0);
+  });
+});
+
+describe('farGlowBoost', () => {
+  it('is 1 at eye level and by day, and stronger from a high night camera', async () => {
+    const { farGlowBoost } = await import('./nightAerial');
+    expect(farGlowBoost(0)).toBe(1);
+    expect(farGlowBoost(1)).toBeGreaterThan(2);
+    expect(farGlowBoost(-3)).toBe(1);
+    expect(farGlowBoost(9)).toBe(farGlowBoost(1));
   });
 });

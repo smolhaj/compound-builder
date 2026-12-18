@@ -5,6 +5,7 @@
  * field changes (CLAUDE.md rule 5).
  */
 import type { PhotoMeta } from './photos';
+import type { WaterCare } from './waterTreat';
 import { foundLineage, newLineage, type Lineage } from './lineage';
 import type { RadioState } from './radio';
 import { emptyStock, type Stock, type MaterialId } from './materials';
@@ -49,7 +50,8 @@ import type { Evenings } from './evenings';
 import type { Courses } from './courses';
 import { starterKit, type ToolKit } from './tools';
 import { richFunds } from './richStart';
-export const SAVE_VERSION = 133;
+import { applyArchetype, archetypeCash, archetypeFunds } from './archetype';
+export const SAVE_VERSION = 156;
 import type { BlackMarket } from './blackMarket';
 import { newRescue, type RescueState } from './rescue';
 import { newBreakins, type Breakins } from './breakins';
@@ -65,6 +67,7 @@ import { newPaths, type PathsState } from './paths';
 import { newNewcomers, type NewcomerState } from './newcomers';
 import { newJoiners, type JoinerState } from './joinerHome';
 import { newWeekend, type TownPlan, type Weekend } from './weekender';
+import { giveFirstAidKit } from './medicalDepth';
 
 /** What the family packs to sleep in: a bag each and, past the wall tent's four, a dome tent for the rest (sim/housing.ts). */
 export const startingBedding = (n: number): { sleeping_bag: number; tent: number } => ({ sleeping_bag: n, tent: Math.max(0, Math.ceil((n - 4) / 3)) });
@@ -114,6 +117,8 @@ export interface Order {
   status: 'ordered' | 'delivered';
   /** The truck was already held at a roadblock once (sim/roadPost.ts `truckHold`; save v94). */
   held?: boolean;
+  /** The family fetches this one from town (sim/deliveryTrips.ts): no delivery fee, a run to town at `dueAt`. Optional; absent: a truck delivery. */
+  fetch?: boolean;
 }
 
 export interface Structure {
@@ -152,6 +157,10 @@ export interface Structure {
   permitAt?: number;
   /** The permit was rushed (sim/shelterBridge.ts): paid through the expedite desk, or the runner was caught and the review started over (optional; save v101). */
   rushed?: 'ok' | 'caught';
+  /** The look of its walls and roof (sim/finishes.ts: a finish is only a look; optional, so no save bump). */
+  finish?: import('./finishes').Finish;
+  /** Furnishing sets the family put into this home (sim/furnishSets.ts; optional, so no save bump). */
+  furnish?: Array<import('./furnishSets').FurnishSet>;
   /** A fire, storm or looters took its roof off after it stood: the guidance suggests re-roofing it until it is finished again (optional, so no save bump). */
   roofLost?: boolean;
   /** The game time the roof came off (sim/roofSafety.ts: the family hires a crew on its own a day after, if nobody has; optional, so no save bump). */
@@ -240,6 +249,8 @@ export interface GameState {
   money: number;
   stock: Stock;
   orders: Order[];
+  /** Runs to town for fetched orders: hours still owed and the tallies (sim/deliveryTrips.ts, save v136). Absent until the first run. */
+  errand?: import('./deliveryTrips').ErrandState;
   /** Projects waiting on materials: key (sim/stalls.ts) -> the day first seen waiting, and whether the stuck line was already said. Absent on a save from before v83. */
   stalls?: Record<string, { since: number; said?: boolean; /** Last day it was seen waiting (a wait that breaks for a day because a unit arrived and was used is the same wait). Optional: no migration. */ seen?: number }>;
   people: Person[];
@@ -281,9 +292,13 @@ export interface GameState {
   upkeep: Upkeep;
   /** Severe weather: the storm on or warned of (sim/weatherThreats.ts; lazily set, absent in old saves). */
   weather?: WeatherState;
+  /** Slow ground hazards by region and lot: works bought, warnings pending, the ground rider (sim/terrainHazards.ts; Standard only; absent until needed; save v148). */
+  hazards?: import('./terrainHazards').HazardState;
   /** The dome: lockdown, air filtering, closed ecology and the gauges (sim/dome/live.ts; absent until the player touches it; save v99). */
   /** A rich start (sim/richStart.ts, save v105): sandbox-like, not graded, outside the dynasty score and milestones. Absent: an ordinary start. */
   richStart?: import('./richStart').RichStart;
+  /** The family's outlook chosen at setup (sim/archetype.ts, save v134): what it moved at creation, for the chronicle and the recap. Absent: none chosen. */
+  archetype?: import('./archetype').ArchetypeRecord;
   dome?: import('./dome/live').DomeState;
   /** Every finished dome's own state by structure id (each runs its own air, climate and water loop; save v100). `dome` mirrors the biggest one's. */
   domes?: Record<string, import('./dome/live').DomeState>;
@@ -293,6 +308,8 @@ export interface GameState {
   rental?: import('./shelterBridge').Rental;
   /** How old the stores are, rotation, traps. */
   shelf: Shelf;
+  /** Toilet and trash plan (Standard only, sim/wastePlan.ts; save v154); made lazily. */
+  waste?: import('./wastePlan').Waste;
   /** What the food stores are made of, item by item, and the diet's running averages (sim/pantry.ts; save v39). */
   pantry: Pantry;
   /** Medicine on hand per person. */
@@ -319,6 +336,8 @@ export interface GameState {
   livestock?: Livestock;
   /** Heated greenhouses, orchards, ponds and equipment yards (sim/farm.ts; lazily made: `farmOf(s)`). */
   farm?: Farm;
+  /** How the drinking water is treated and what was done today (sim/waterTreat.ts, purify.ts; lazily made, save v138). */
+  waterCare?: WaterCare;
   /** The black market contact, deals and heat (lazily created by sim/blackMarket.ts; optional, no save bump). */
   blackMarket?: BlackMarket;
   /** Peacetime break-ins and their legal aftermath (sim/breakins.ts): the evidence locker, a felony record, the news. Save v34; `??=` for safety. */
@@ -337,8 +356,12 @@ export interface GameState {
   locals?: LocalsState;
   /** Who owes whom among the neighbors, relief and word of mouth (sim/neighborLedger.ts). Save v108; made lazily. */
   ledger?: import('./neighborLedger').NeighborLedger;
+  /** A struggling neighbor offering to sell their place (sim/neighborSale.ts; save v135). Absent: no offer yet. */
+  neighborSale?: import('./neighborSale').NeighborSale;
   /** Production chains and standing trade routes (sim/tradeChains.ts). Save v118; made on first use. */
   chains?: import('./tradeChains').ChainsState;
+  /** Price shocks from events, rumors with each source's record, specialist services (sim/tradeShocks.ts, tradeDepth.ts; Standard only; save v138). Absent: none yet. */
+  tradeDepth?: import('./tradeShocks').TradeDepth;
   /** The season's repair parts, hired work and standing tolls (sim/moneySinks.ts; save v113). Absent: nothing billed yet. */
   sinks?: import('./moneySinks').SinksState;
   /** The weight of wealth and the last resorts (sim/lastResort.ts; save v116). Absent: nothing taken or bought. */
@@ -383,8 +406,12 @@ export interface GameState {
   rituals?: import('./rituals').RitualState;
   /** Standing orders (sim/autopilot.ts): the partial-autopilot policy per household. Absent: off. */
   autopilot?: import('./autopilot').AutopilotState;
+  /** Practice runs: last results, the fading confidence edge, the generator test (sim/drills.ts; Standard only; save v155). Absent: none. */
+  dryRuns?: import('./drills').DryRuns;
   /** Friends, rivals and mentors, from time shared and dangers lived through (sim/bonds.ts). Optional, made lazily: an old save has none and plays as before (no save bump). */
   bonds?: import('./bonds').Bonds;
+  /** Household stories: sitting up with the shaken, anniversaries, table talks, who-knows-what warnings (sim/hearth.ts). Optional, made lazily. Save v138. */
+  hearth?: import('./hearth').Hearth;
   /** Medical depth: lasting effects, pregnancies, the epidemic, the antibiotics policy (sim/medical.ts). Save v64; `medicalOf` makes it lazily. */
   medical?: Medical;
   /** Assigned quarters: the sick bay and guards' quarters roles (sim/quarters.ts). Save v76; `quartersOf` makes it lazily. */
@@ -397,6 +424,8 @@ export interface GameState {
   losses?: Loss[];
   /** The weekender (sim/weekender.ts): the town house, the caretaker, the trips, the way home. Present while the family splits its week between town and the place, and after the move (the town house may be kept). Save v59. */
   weekend?: Weekend;
+  /** The family's communication and reunion plan (sim/commsPlan.ts). Absent: none agreed. Save v156. Standard only. */
+  commsPlan?: import('./commsPlan').CommsPlan;
   /** Walks the family has laid (gravel, stepping stones, duckboards, concrete) between the stops on the place (sim/paths.ts). Save v56; `pathsOf` makes it lazily. Worn tracks are not saved: they follow from who lives here and for how long. */
   paths?: PathsState;
   /** Radio and rumors after the collapse (radio.ts); made on first use. */
@@ -419,7 +448,7 @@ export interface GameState {
 }
 
 /** New-game choices (the setup screen). Defaults (tests, the dev scene): Free build, no day jobs. */
-export interface RunSetup { /** A rich start (Founder or Magnate): replaces the family's savings with a fixed sum and marks the run unscored. */ rich?: import('./richStart').RichStart; site?: Site; lifestyle?: Lifestyle; /** The weekender's town home: keep the house (default) or sell it before day one and rent. */ townPlan?: TownPlan; difficulty?: Difficulty; mode?: Mode; peace?: PeaceLength; kind?: DisasterKind | null; variant?: string; dayJobs?: boolean; grid?: boolean; family?: Person[]; funds?: StartFunds; /** Relatives left in town at setup (they may ask to come), and whether they may. */ kinAway?: Person[]; kinOpen?: boolean }
+export interface RunSetup { /** A rich start (Founder or Magnate): replaces the family's savings with a fixed sum and marks the run unscored. */ rich?: import('./richStart').RichStart; site?: Site; lifestyle?: Lifestyle; /** The weekender's town home: keep the house (default) or sell it before day one and rent. */ townPlan?: TownPlan; difficulty?: Difficulty; mode?: Mode; peace?: PeaceLength; kind?: DisasterKind | null; variant?: string; dayJobs?: boolean; grid?: boolean; family?: Person[]; funds?: StartFunds; /** Relatives left in town at setup (they may ask to come), and whether they may. */ kinAway?: Person[]; kinOpen?: boolean; /** The family's outlook (sim/archetype.ts): applied once, here. The funds passed in already carry its cash line; when newGame works the funds out itself it adds it. */ archetype?: import('./archetype').Archetype }
 
 /**
  * Where a game started from the setup screen begins: Monday 12 April 2027. The weekender's week (sim/weekender.ts) and the market,
@@ -434,7 +463,7 @@ export function newGame(seed: number, startDoy = 105, startYear = 2027, setup: R
   linkKin(people);
   foundLineage(people, seed);
   const site = setup.site ?? CLASSIC;
-  const funds: StartFunds | null = setup.site ? setup.funds ?? (setup.rich ? richFunds(setup.rich) : startFunds(people, setup.lifestyle ?? 'fulltime', seed, 0, setup.townPlan)) : null;
+  const funds: StartFunds | null = setup.site ? setup.funds ?? (setup.rich ? richFunds(setup.rich) : archetypeFunds(startFunds(people, setup.lifestyle ?? 'fulltime', seed, 0, setup.townPlan), setup.archetype)) : null;
   const g: GameState = {
     version: SAVE_VERSION,
     seed,
@@ -495,6 +524,8 @@ export function newGame(seed: number, startDoy = 105, startYear = 2027, setup: R
     log: [{ t: 0, text: `The ${people[0].last} family arrives on the land.` }],
     nextId: 1,
   };
+  if (setup.archetype && !setup.rich) applyArchetype(g, setup.archetype, archetypeCash(funds));
+  giveFirstAidKit(g);
   g.structures.push(...improvementStructures(g));
   g.lineage.startedOnGrid = g.utilities.grid;
   return g;

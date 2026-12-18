@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { kitMaterial, type KitMaterialId } from '../buildkit/materials';
 import { worldUV } from '../buildkit/shell';
+import { trimUv } from '../../engine/world/geometry/compactGeometry';
 
 const M = 1 / 6;
 const box = (w: number, h: number, d: number, x: number, y: number, z: number) => new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z);
@@ -21,7 +22,7 @@ class Bits {
       const geo = mergeGeometries(list);
       list.forEach(x => x.dispose());
       if (!geo) continue;
-      const mesh = new THREE.Mesh(geo, kitMaterial(m));
+      const mesh = new THREE.Mesh(trimUv(geo, kitMaterial(m)), kitMaterial(m));
       mesh.castShadow = m !== 'glass';
       mesh.receiveShadow = true;
       g.add(mesh);

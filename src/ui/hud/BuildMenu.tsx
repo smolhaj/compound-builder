@@ -19,7 +19,7 @@ import { useRunAct } from './useRunAct';
 import { drillExtra } from '../../sim/site';
 import { FT_PER_M } from '../../sim/units';
 import { countyWorks, needsPermit, permitFee } from '../../sim/paperwork';
-import { BUNKER_ORDER, DOME_ORDER, GATEHOUSE_ORDER, KIT, POD_ORDER, RIG_ORDER, TERRACE_ORDER, TOWER_ORDER, UTILITY_ORDER } from '../../game/buildkit/kit';
+import { BUNKER_ORDER, COMFORT_ORDER, DOME_ORDER, GATEHOUSE_ORDER, KIT, POD_ORDER, RIG_ORDER, TERRACE_ORDER, TOWER_ORDER, UTILITY_ORDER } from '../../game/buildkit/kit';
 import { PERIMETER, UTILITY_LINES, runBill, runHours, type PerimeterKind } from '../../sim/perimeter';
 import { fosterNote } from '../../sim/orphans';
 import { runOver } from '../../sim/wipe';
@@ -47,6 +47,7 @@ import { HousingStyleCards } from './HousingStyles';
 const BUILD_GROUPS: ReadonlyArray<readonly [string, string, readonly string[]]> = [
   ['home', 'Home & work', ['timber_cabin', 'log_house', 'cottage', 'guest_house', 'moms_house', 'modular_home', 'stilted_house', 'cabin_village', 'outhouse', 'workshop', 'forge', 'sawmill', 'schoolroom', 'grain_mill', 'trade_post', 'meeting_hall', 'clinic', 'metal_garage', 'barn', 'equipment_yard', 'helipad', 'boat_dock', 'marina', ...TERRACE_ORDER]],
   ['food', 'Food', ['garden', 'greenhouse', 'polytunnel', 'high_tunnel', 'greenhouse_heated', 'aquaponics', 'orchard', 'orchard_grove', 'orchard_terraced', 'field', 'chicken_coop', 'sheep_barn', 'pond', 'root_cellar', 'wood_oven', 'apiary', 'sugar_shack', 'barnyard']],
+  ['comfort', 'Comfort', COMFORT_ORDER],
   ['water', 'Water & power', UTILITY_ORDER],
   ['defense', 'Watch towers & gatehouse', [...TOWER_ORDER, ...POD_ORDER, ...GATEHOUSE_ORDER]],
   ['enclosure', 'Enclosure (domes)', DOME_ORDER],

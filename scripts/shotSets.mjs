@@ -13,6 +13,12 @@ export const SETS = {
     { name: 'eye-level-morning', time: 9, cam: street },
     { name: 'aerial-night', time: 23, cam: aerial },
   ],
+  nightaerial: [
+    { name: 'night-aerial-2am', time: 2, cam: { ...aerial, pitch: 0.7, radius: 45 } },
+    { name: 'night-aerial-high-2am', time: 2, cam: { ...aerial, pitch: 0.85, radius: 95 } },
+    { name: 'night-eye-2am', time: 2, cam: { ...street, radius: 6, pitch: 0.1 } },
+    { name: 'day-aerial', time: 12, cam: { ...aerial, pitch: 0.7, radius: 45 } },
+  ],
   terrain: [
     { name: 'aerial-parcel-summer', time: 11, season: 'summer', cam: { x: C, z: C, yaw: 0.6, pitch: 0.75, radius: 110 } },
     { name: 'aerial-west-to-range', time: 15, season: 'summer', cam: { x: C, z: C, yaw: Math.PI / 2 + 0.25, pitch: 0.28, radius: 70 } },
@@ -590,6 +596,10 @@ SETS.towers = [
   { name: 'towers-aerial-chain', time: 11, ...base, setup: towersSetup() + `{ cb.qa.pose = null; cb.cam.target.set(26, 0, 54); cb.cam.radius = 34; cb.cam.pitch = 0.5; cb.cam.yaw = 0.15; }`, frames: 16 },
   { name: 'towers-aerial-low-tiers', time: 11, ...base, setup: towersSetup() + `{ cb.qa.pose = null; cb.cam.target.set(14, 0, 54); cb.cam.radius = 12; cb.cam.pitch = 0.45; cb.cam.yaw = 0.5; }`, frames: 14 },
   { name: 'towers-aerial-high-tiers', time: 11, ...base, setup: towersSetup() + `{ cb.qa.pose = null; cb.cam.target.set(32, 0, 54); cb.cam.radius = 12; cb.cam.pitch = 0.45; cb.cam.yaw = -0.5; }`, frames: 14 },
+  // night, peace time: the faint ground pool under a floodlight tower's lenses (tower 3 of the row, x = 26), a resident for scale
+  { name: 'towers-night-pool-eye', time: 22, ...base, setup: towersSetup() + stander(27.2, 55.2) + eye(24.2, 56.6, 26, 54, 0.28, 0.08, 58), frames: 14 },
+  { name: 'towers-night-pool-eye-far', time: 22, ...base, setup: towersSetup() + stander(27.2, 55.2) + eye(21.5, 58.5, 26, 54, 0.28, 0.1, 58), frames: 14 },
+  { name: 'towers-night-pool-aerial', time: 22, ...base, setup: towersSetup() + `{ cb.qa.pose = null; cb.cam.target.set(26, 0, 54); cb.cam.radius = 7; cb.cam.pitch = 0.5; cb.cam.yaw = 0.3; }`, frames: 14 },
   { name: 'towers-eye-row', time: 11, ...base, setup: towersSetup() + stander(6.3, 54.9) + eye(4.2, 55.6, 30, 54, 0.28, 0.5, 70), frames: 14 },
   { name: 'towers-eye-rise-and-wood', time: 11, ...base, setup: towersSetup() + stander(9.3, 55.6) + eye(8.0, 58.2, 11.5, 54, 0.28, 0.45, 64), frames: 14 },
   { name: 'towers-eye-concrete-and-flood', time: 11, ...base, setup: towersSetup() + stander(22.6, 55.6) + eye(21, 58.4, 24, 54, 0.28, 0.7, 64), frames: 14 },
@@ -799,6 +809,30 @@ for (const [k, fx, fz, ex, ez, lx, lz] of [['schoolroom', 0.2, 1.4, 1.2, 2.6, 0,
 }
 
 
+/** The comfort pieces (docs/DECISIONS.md 2026-12-06): a fire pit, a play area and a porch against the cabin, finished; eye level with a person and from above, day and night (the fire is lit by the evening). */
+const comfortSet = compound + `{ if (!window.__comfort) { window.__comfort = true;
+  const G = cb.game, c = cb.world.camp, B = window.__b;
+  const cab = B.timber_cabin, lh = B.log_house;
+  const put = (key, kind, x, z, rot = 0, rad = 3) => { const sp = cb.tool.findSpot(kind, x, z, rot, rad); if (!sp) { console.error('no spot', key); return null; } G.getState().plan(kind, sp[0], sp[1], rot); const st = G.getState().game.structures.at(-1); B[key] = st; return st; };
+  for (const [rot, dx, dz] of [[2, 0, -1.3], [1, 1.05, 0], [3, -1.05, 0], [0, 0, 1.4]]) if (put('porch', 'porch', cab.x + dx, cab.z + dz, rot, 1.5)) break;   // against a wall of the cabin
+  put('fire_pit', 'fire_pit', lh.x - 3.2, lh.z + 5.5, 0, 4);
+  put('play_area', 'play_area', lh.x + 10, lh.z + 12, 0, 5);
+  G.setState(s => { const g = structuredClone(s.game);
+    for (const st of g.structures) { st.stage = 5; st.done = 0; st.supplied = true; st.finishedAt = g.clock.t - 3000; }
+    return { game: g }; });
+} }`;
+const porchEye = `{ const b = window.__b.porch, W = cb.world; if (b) { const e = W.localToWorld(b.id, 1.2, 0, 3.0), l = W.localToWorld(b.id, 0, 0.1, 0.1), p = W.localToWorld(b.id, 0.5, 0, 1.6), f = W._root.children.find(o => o.userData.type === 'scale_figure'); cb.cam.placeEye(e.x, e.z, l.x, l.z, 0.26); if (f) f.position.set(p.x, W.parcel.height(p.x, p.z), p.z); } }`;
+SETS.comfort = [
+  { name: 'comfort-aerial-day', time: 14, season: 'summer', setup: comfortSet + "{ const b = window.__b.fire_pit; cb.cam.target.set(b.x + 2.5, 0, b.z - 3); cb.cam.radius = 22; cb.cam.pitch = 0.95; cb.cam.yaw = 0.3; }", cam: D, frames: 8 },
+  { name: 'comfort-aerial-night', time: 21.5, season: 'summer', setup: comfortSet + "{ const b = window.__b.fire_pit; cb.cam.target.set(b.x + 2.5, 0, b.z - 3); cb.cam.radius = 22; cb.cam.pitch = 0.95; cb.cam.yaw = 0.3; }", cam: D, frames: 12 },
+];
+for (const [k, fx, fz, ex, ez, lx, lz, r] of [['fire_pit', 0.55, 0.45, 1.3, 2.3, 0, 0, 3.2], ['play_area', 0.5, 1.2, 0.9, 2.3, 0, 0, 6], ['porch', 0.6, -1.0, 1.4, -3.4, 0, 0, 6]]) {
+  for (const [tag, time] of [['day', 14], ['night', 21.5]]) {
+    SETS.comfort.push({ name: `${k}-eye-level-person-${tag}`, time, season: 'summer', setup: comfortSet + (k === 'porch' ? porchEye : figureAt(k, fx, fz) + eyeNear(k, ex, ez, lx, lz, 0.26)), cam: D, frames: tag === 'night' ? 12 : 8 });
+    SETS.comfort.push({ name: `${k}-from-above-${tag}`, time, season: 'summer', setup: comfortSet + farmAt(k, r, 0.9, 0.5), cam: D, frames: tag === 'night' ? 12 : 8 });
+  }
+}
+
 /** Farm & kitchen part 2: the apiary, the sugar shack with its bush, and the barnyard with a cow, goats and pigs. */
 const herdSet = compound + `{ if (!window.__herd) { window.__herd = true;
   const G = cb.game, c = cb.world.camp, B = window.__b;
@@ -954,4 +988,13 @@ SETS.gfxwalls = [
   { name: 'wall-gate-eye', time: 10, season: 'summer', setup: SETS.perimeter[1].setup, cam: D, frames: 14 },
   { name: 'walled-compound-aerial', time: 11, season: 'summer', setup: SETS.perimeter[0].setup, cam: D, frames: 20 },
   { name: 'palisade-inside', time: 15, season: 'fall', setup: SETS.perimeter[4].setup, cam: D, frames: 14 },
+];
+
+/** Night frames over the finished compound with its lamps forced on (the warm beacons from above, NightBeacons); day frame beside it. Needs `compound`, so it sits last. */
+const bc = "{ const c = cb.world.camp; cb.cam.target.set(c.x, 0, c.z); cb.cam.radius = RR; cb.cam.pitch = PP; cb.cam.yaw = 2.6; cb.world.atmos.qa.lamp = 'electric'; }";
+SETS.beaconcompound = [
+  { name: 'compound-night-aerial-lit', time: 21.5, season: 'fall', setup: compound + bc.replace('RR', 34).replace('PP', 0.7), cam: D, frames: 24 },
+  { name: 'compound-night-aerial-lit-close', time: 21.5, season: 'fall', setup: bc.replace('RR', 14).replace('PP', 0.55), cam: D, frames: 12 },
+  { name: 'compound-night-eye-lit', time: 21.5, season: 'fall', setup: bc.replace('RR', 7).replace('PP', 0.12), cam: D, frames: 12 },
+  { name: 'compound-day-aerial', time: 13, season: 'fall', setup: bc.replace('RR', 34).replace('PP', 0.7) + "cb.world.atmos.qa.lamp = undefined;", cam: D, frames: 12 },
 ];

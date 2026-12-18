@@ -38,7 +38,7 @@ export const LINES: Record<Role, Partial<Record<Ctx, Variants>>> = {
     approach: {
       scouts: ['Two windows lit. One dog.', 'Count the vehicles. Stay off the fence.', 'Quiet. Roofline first, then the gate.', 'Man on the tower. Mark it.', 'Light in the barn. Remember that.', 'Stay low. Just looking.', 'Don\'t know if they saw us.', 'Back a little. Slow.'],
       crowd: ['Lights are on. They\'re home.', 'Come out! We know you\'ve got food!', 'Spread out. Make some noise.', 'Bang on the gate. Let them hear.', 'We\'re hungry, damn it! Open up!', 'Get the fence. Go.'],
-      crew: ['Two left, two right. Walk it in.', 'Eyes on the roofline. Hold at the ditch.', 'No talking. Wait for me.', 'Tower, east corner. Marked.', 'Slow. Let them fire first.', 'Five yards apart. Check your spacing.', 'Damn dogs. Slow down.', 'Fuck. Wire on the left. Mark it.', 'Gate\'s chained. Note it.', 'Truck at the barn. Count it.', 'Quiet. Wait for the signal.', 'Lights in the upstairs. Note it.'],
+      crew: ['Two left, two right. Walk it in.', 'Eyes on the roofline. Hold at the ditch.', 'No talking. Wait for me.', 'Tower, east corner. Marked.', 'Slow. Let them fire first.', 'Five yards apart. Check your spacing.', 'Dog\'s up. Hold here.', 'Fuck. Wire on the left. Mark it.', 'Gate\'s chained. Note it.', 'Truck at the barn. Count it.', 'Quiet. Wait for the signal.', 'Lights in the upstairs. Note it.'],
       families: ['Please. We just need water.', 'Anybody there? We have kids.', 'We\'re not armed. Please open the gate.', 'Two days on foot. Just a little food.', 'Hands out where they can see. Slow.', 'Stay behind me. Close.'],
       opportunists: ['Nice setup. Check the shed first.', 'Lights off. Roll up slow.', 'Grab what you can carry.', 'Anybody home? Looks quiet.', 'Kill the engine. We walk from here.', 'Fuel cans by the barn. See them?'],
     },
@@ -70,7 +70,7 @@ export const LINES: Record<Role, Partial<Record<Ctx, Variants>>> = {
       scouts: ['Seen enough. Out the way we came.', 'Pull back. Quiet.'],
     },
     fire: {
-      any: ['Light it. Keep them on the barn.', 'More fuel on it.', 'That got their attention.', 'Make it bigger.', 'While they\'re busy, east side.'],
+      any: ['Light it. Keep them on the barn.', 'More fuel on it.', 'It\'s catching. Keep it fed.', 'Pile more on. Wet wood, anything.', 'While they\'re busy, east side.'],
     },
     looting: { any: ['Hands up! Stay where you are!', 'Nobody move.', 'Check the house. Find the food.', 'Grab the cans and the fuel. Fast.', 'Load it up.', 'That\'s all we need. Let\'s go.'] },
     breach: { any: ['Are we through? We\'re through.', 'Who\'s inside? Anybody?', 'Wait for the rest. Wait.', 'We\'re through! Go!', 'Wall\'s down. Everybody in!', 'Inside the fence. Push!', 'Get to the house!', 'Spread out across the yard.', 'Keep moving. Not in the open.', 'Porch. Get to the porch!', 'Go, go, don\'t stop!'] },
@@ -85,7 +85,7 @@ export const LINES: Record<Role, Partial<Record<Ctx, Variants>>> = {
     prisoner_reply: {
       desperate: ['I only... I just needed food. That\'s all it was.', 'Is my brother... did he get out? Did anyone see?', 'Please. I only needed food.', 'Water. Please. Just water.', 'Don\'t shoot. I\'m done. I\'m done.', 'It hurts. Please.', 'I didn\'t want this. None of us did.'],
       hard: ['What do you want me to say?', 'You think I know? I just drive. I...', 'Go ahead. Get it over with.', 'Tell your people to back off. I\'m not talking.', 'You got lucky.', 'I\'m not telling you anything.', 'Do what you\'re going to do.'],
-      savage: ['Ask somebody else.', 'I told you. No. ...No.', 'Go on. Do it.', 'It won\'t change anything.', 'You\'ll see. Someone comes next.', 'Lined up with your guns. Okay.'],
+      savage: ['Ask somebody else.', 'I told you. No. ...No.', 'Go on. Do it.', 'It won\'t change anything.', 'Somebody else will come.', 'Lined up with your guns. Okay.'],
       families: ['My kids. They\'re still out on the road. Did you...', 'We were hungry. We were just... please.', 'My kids are out on that road. Please.', 'We were so hungry. We didn\'t want this.'],
     },
   },
@@ -101,7 +101,7 @@ export const LINES: Record<Role, Partial<Record<Ctx, Variants>>> = {
     mate_down: { any: ['Who\'s hit? Is that {n}?', '{n}! {n}, talk to me!', '{n}\'s hit! Medic!', 'No. {n}. Stay with me.', 'Cover me. Going to {n}.', '{n}\'s down! Somebody help!'] },
     defender_hit: { any: ['I\'m hit. I\'m hit!', 'My arm!', 'Leg. I can still shoot.', 'It\'s bad. I need help.', 'Graze. Keep firing.', 'I can\'t feel my hand.', 'Somebody help me. I\'m hit.'] },
     retreat: { any: ['They\'re pulling back.', 'They\'re running. Hold your spots.', 'They\'re leaving. Don\'t follow.', 'Last of them going down the road.', 'Stay up. Could be a trick.', 'They broke. Watch the road.'] },
-    fire: { any: ['Fire! Behind the barn!', 'Somebody get water on that!', 'Stay on your posts. That\'s what they want.', 'Watch the other side. It\'s a distraction.', 'Eyes on the fence, not the flames.'] },
+    fire: { any: ['Back of the barn is burning. Buckets!', 'Somebody get water on that!', 'Stay on your posts. Nobody leaves the wall.', 'Don\'t go to it. Watch the other side.', 'Eyes on the fence.'] },
     breach: { any: ['Are they in? Are they in the yard?', 'Where\'s the little one? Where\'s she?', 'They\'re through the fence! Back to the house!', 'Wall\'s gone. Back!', 'Kids to the shelter!', 'Hold the door!', 'Everybody inside. Lock it!', 'Yard\'s lost. Get in the house.', 'They\'re in the yard!', 'Bar the door. Now.', 'Away from the windows!', 'Wounded first. Get them in.', 'Into the house!', 'Kids to the back room. Go.'] },
     ram_run: { any: ['Is that a truck? That\'s a truck!', 'Which way? Where\'s it going?', 'Truck! Coming at the wall. Back!', 'It\'s not stopping. Move!', 'Headlights! Through the wall!', 'Off the fence line. Now!'] },
     charge_set: { any: ['Did you hear that? Something at the wall.', 'Who\'s out there? Somebody\'s... get back!', 'What was that? Somebody\'s at the wall.', 'Somebody\'s at the wall with a bag. Down!', 'Get off the fence. They\'re going to blow it.'] },
@@ -116,8 +116,8 @@ export const LINES: Record<Role, Partial<Record<Ctx, Variants>>> = {
       family: ['{n}? No. Come on. {n}...', 'I told you to stay down. I told you.', 'Not you. Not you, {n}.', 'Come back. Please.', 'That should have been me.', 'I\'m sorry. I\'m so sorry.'],
       ofChild: ['Not my child. Not my child.', 'Oh, sweetheart. No.', 'I should have kept you inside.'],
       kid: ['Please wake up.', 'Don\'t go. Please.', 'Why won\'t {n} get up?', 'Is {n} going to be okay?'],
-      elder: ['{n} saw us through everything.', 'A long life. And it ends in this yard.', 'Goddamn it, {n}. Lord, take {n} home.'],
-      guard: ['{n} held that gate to the end.', '{n} stayed. We won\'t forget it.'],
+      elder: ['{n} saw us through everything.', '{n} was too old for this.', 'Goddamn it, {n}. Lord, take {n} home.'],
+      guard: ['{n} held that gate to the end.', '{n} didn\'t leave the gate.'],
     },
     tended: { any: ['Go see to {n}. I\'m fine.', 'It hurts. It really hurts.', 'Don\'t stop. Keep pressing.', 'I\'m okay. I\'m okay.', 'Thank you. Thank you.'] },
     prisoner: { any: ['What\'s your name? Your name.', 'How many more? I asked how many.', 'Don\'t talk. Just... don\'t move.', 'Don\'t move. Hands where I can see them.', 'Stay down. Don\'t reach for anything.', 'Easy. Nobody shoots if you stay still.', 'Where are you hit? Show me.', 'Anyone else out there with you?'] },
@@ -194,6 +194,9 @@ export const TACTICAL = /covering fire|cover fire|suppress|flank|tango|breach|pe
 export const CURSE = /\b(fuck\w*|shit\w*|goddamn\w*|damn\w*|hell|son of a bitch|jesus christ)\b/i;
 const PROFILE_KEYS = ['vet', 'civ', 'kid', 'elder'];
 
+/** Words that only make sense in the dark: a day scene never uses a line with one of them. */
+export const NIGHT_ONLY_RE = /headlight|flashlight|lantern|torch|lights? off|lights? out|\bmoon|\bmuzzle flash|in the dark|\btonight\b/i;
+
 export const rolePool = (role: Role, ctx: Ctx): Variants | undefined => LINES[role][ctx];
 
 export class LineDirector {
@@ -214,7 +217,7 @@ export class LineDirector {
    * A line for the moment: the crew's own variant first (and the temper's, for a prisoner), then the common ones; never the speaker's last line;
    * unused ones first, and only when every line of the pool has been used does it start over (still never the same line back to back).
    */
-  pick(role: Role, ctx: Ctx, o: { speaker?: string; variants?: readonly string[]; vars?: Record<string, string> } = {}): string | null {
+  pick(role: Role, ctx: Ctx, o: { speaker?: string; variants?: readonly string[]; vars?: Record<string, string>; night?: boolean } = {}): string | null {
     const pool = rolePool(role, ctx);
     if (!pool) return null;
     const vs = o.variants ?? [];
@@ -234,7 +237,8 @@ export class LineDirector {
     const vars = o.vars ?? {};
     const sub = (t: string) => t.replace(/\{(\w+)\}/g, (_m, k: string) => vars[k] ?? (k === 'n' ? 'them' : k === 'item' ? 'supplies' : k));
     const need = (t: string) => [...t.matchAll(/\{(\w+)\}/g)].every(m => !!vars[m[1]]);
-    const cand = all.filter(need).filter(t => t !== (o.speaker ? this.last.get(o.speaker) : undefined));
+    // by day nobody talks about headlights, flashlights or lanterns (the pools are shared; the hour of the scene decides)
+    const cand = all.filter(need).filter(t => o.night !== false || !NIGHT_ONLY_RE.test(t)).filter(t => t !== (o.speaker ? this.last.get(o.speaker) : undefined));
     // never a line this scene used; then not one the previous raid used; only when the pool is spent does it start over
     let fresh = cand.filter(t => !this.used.has(sub(t)));
     const unseen = fresh.filter(t => !RECENT.previous.has(sub(t)));
@@ -292,7 +296,8 @@ export function ctxAt(ph: Phases, t: number): Ctx {
 const sideOf = (b: Battle, id?: string): 'home' | 'raider' | null => (id ? b.units.find(u => u.id === id)?.side ?? null : null);
 
 /** Is a line the sim wrote fit for the moment, for this speaker and crew? */
-function fits(text: string, ctx: Ctx, side: 'home' | 'raider', style: CrewStyle | undefined): boolean {
+function fits(text: string, ctx: Ctx, side: 'home' | 'raider', style: CrewStyle | undefined, night = true): boolean {
+  if (!night && NIGHT_ONLY_RE.test(text)) return false;
   const retreating = RETREAT_CTX.has(ctx);
   if (RETREAT_RE.test(text) && !retreating) return false;
   if (BREACH_RE.test(text) && ctx !== 'breach' && ctx !== 'fight') return false;
@@ -355,10 +360,10 @@ function voiceScene(b: Battle, ph: Phases, sc: VoiceScene, temper: RaiderTemper,
     const ctx = ctxAt(ph, e.t);
     const role: Role = side === 'home' ? 'defender' : 'raider';
     const repeat = dir.isUsed(e.text) || dir.lastOf(e.who!) === e.text;
-    if (!repeat && fits(e.text, ctx, side, style)) { dir.note(e.text, e.who); spoke.push(e.t); events.push({ ...e, ctx }); continue; }
+    if (!repeat && fits(e.text, ctx, side, style, b.night !== false)) { dir.note(e.text, e.who); spoke.push(e.t); events.push({ ...e, ctx }); continue; }
     // a replacement for the moment (an event-bound line that merely repeats is swapped for the same kind of moment's line)
     const useCtx: Ctx = ctx === 'fight' && side === 'home' && /\b(hit|arm|leg|head)\b/i.test(e.text) ? 'defender_hit' : ctx === 'fight' && side === 'raider' && /hit|down/i.test(e.text) ? 'raider_down' : ctx;
-    const line = dir.pick(role, useCtx, { speaker: e.who, variants: side === 'raider' ? variants : [] }) ?? dir.pick(role, 'fight', { speaker: e.who });
+    const line = dir.pick(role, useCtx, { speaker: e.who, variants: side === 'raider' ? variants : [], night: b.night }) ?? dir.pick(role, 'fight', { speaker: e.who });
     if (line) { spoke.push(e.t); events.push({ ...e, text: line, ctx: useCtx }); }
   }
 
@@ -368,7 +373,7 @@ function voiceScene(b: Battle, ph: Phases, sc: VoiceScene, temper: RaiderTemper,
     const who = upAt(side, t);
     if (!who.length) return;
     const u = side === 'raider' ? (who.find(x => x.id === 'r0') ?? who[0]) : who[Math.floor(who.length / 2)];
-    const text = dir.pick(side === 'home' ? 'defender' : 'raider', ctx, { speaker: u.id, variants: side === 'raider' ? variants : [], ...extra });
+    const text = dir.pick(side === 'home' ? 'defender' : 'raider', ctx, { speaker: u.id, variants: side === 'raider' ? variants : [], night: b.night, ...extra });
     if (!text) return;
     spoke.push(t);
     events.push({ t: Math.round(t * 100) / 100, kind: 'say', text, who: u.id, ctx });

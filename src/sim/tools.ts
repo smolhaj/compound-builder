@@ -23,9 +23,11 @@
  */
 import { log, prices } from './economy';
 import { mulberry32, pick } from './rng';
+import { bestHand, practice } from './skills';
 import { jobTools, type Person, type SkillId } from './family';
 import type { StageId } from './blueprints';
 import type { GameState } from './state';
+import { gateMix } from './runGates';
 import { FORGE_IMPROVISE_COND, FORGE_REPAIR_TOLL, hasForge, hasWorkshop, WORKSHOP_HONING, WORKSHOP_REPAIR_BONUS, WORKSHOP_REPAIR_TOLL, WORKSHOP_WEAR } from './farm';
 import { burnTractor, tractorRuns } from './vehicles';
 
@@ -303,6 +305,9 @@ function add(kit: ToolKit, kind: ToolKind, cond = 1, sharp = 1, grade: Grade = '
   return t;
 }
 
+/** Hand a new tool to a kit (for starts that bring extra gear: sim/archetype.ts). */
+export const giveTool = (kit: ToolKit, kind: ToolKind, cond = 1, sharp = 1, grade: Grade = 'cheap'): Tool => add(kit, kind, cond, sharp, grade);
+
 /**
  * What the family brings: a basic set everyone owns, and more by trade (a carpenter has power tools and a
  * second hammer, a mechanic wrenches and a file, a gardener a fork, a hunter or a woodsman a chainsaw, a
@@ -439,10 +444,12 @@ export function wearTools(s: GameState, task: ToolTask, hours: number): string[]
     const t = p.tool;
     if (!t) continue;
     const d = TOOLS[t.kind], h = hours * p.need.share;
+    const cond0 = t.cond;
     t.cond = Math.max(0, t.cond - d.wear * GRADES[gradeOf(t)].wear * h * (1 + 0.5 * (1 - t.sharp)) * (hasWorkshop(s) ? WORKSHOP_WEAR : 1));
     if (d.dull > 0) t.sharp = Math.max(0, t.sharp - d.dull * h);
     if (d.power === 'fuel') s.stock.fuel = Math.max(0, s.stock.fuel - FUEL_PER_HOUR * h);
     if (d.power === 'tractor') burnTractor(s, h);
+    if (cond0 >= LOOSE_AT && t.cond < LOOSE_AT && t.cond > 0 && (s.disaster.difficulty ?? 'standard') === 'standard') log(s, `The ${d.name.toLowerCase()} is getting loose and worn: mend it before it gives out.`);
     if (t.cond <= 0) { kit.broke++; broke.push(d.name); log(s, `The ${d.name.toLowerCase()} gives out${d.crude ? '' : ' (the handle splits, the teeth are gone)'}. It might be mended.`); }
   }
   return broke;
@@ -479,11 +486,15 @@ export function sharpenAll(s: GameState, below = 0.75): number {
   return c;
 }
 
+/** A repair is an hour of a mechanic's practice. */
+export const REPAIR_HOURS = 1;
+/** Condition under which a tool first gets a loose-handle warning. */
+export const LOOSE_AT = 0.25;
 /** Hardware (a kit's fraction) a repair uses. */
 export const REPAIR_HARDWARE = 0.15;
 /** What each repair costs the tool's best condition (half that on the workshop's bench, with its vise and grinder). */
 export const REPAIR_TOLL = 0.12;
-const tollOf = (s: GameState): number => REPAIR_TOLL * (hasWorkshop(s) ? WORKSHOP_REPAIR_TOLL : 1) * (hasForge(s) ? FORGE_REPAIR_TOLL : 1);
+const tollOf = (s: GameState): number => REPAIR_TOLL * (hasWorkshop(s) ? WORKSHOP_REPAIR_TOLL : 1) * (hasForge(s) ? gateMix(s, 'forge', FORGE_REPAIR_TOLL, 1) : 1);
 
 /** What a repair would use and give: parts from a broken tool, or hardware. */
 export function repairPlan(s: GameState, id: string): { ok: boolean; why: string | null; uses: string; to: number } {
@@ -503,6 +514,9 @@ export function repair(s: GameState, id: string): string | null {
   const plan = repairPlan(s, id);
   if (!plan.ok) return plan.why;
   const kit = kitOf(s), t = toolById(kit, id)!;
+  const std = (s.disaster.difficulty ?? 'standard') === 'standard';
+  const hand = std ? bestHand(s, 'mechanic') : null;
+  if (hand) practice(s, hand.id, 'mechanic', REPAIR_HOURS);
   if (hasForge(s)) { /* forged from the scrap pile: nothing to buy */ }
   else if (s.stock.hardware >= REPAIR_HARDWARE) s.stock.hardware -= REPAIR_HARDWARE;
   else {
@@ -526,7 +540,7 @@ export const IMPROVISE_HOURS = 4;
 export function improvise(s: GameState, role: ToolRole): Tool {
   const kit = kitOf(s), kind = CRUDE_FOR[role];
   let cond = 0.65;
-  if (CRUDE_STEEL.includes(kind) && hasForge(s)) cond = FORGE_IMPROVISE_COND;   // drawn out and tempered from scrap bar
+  if (CRUDE_STEEL.includes(kind) && hasForge(s)) cond = gateMix(s, 'forge', FORGE_IMPROVISE_COND, 0.65);   // drawn out and tempered from scrap bar
   else if (CRUDE_STEEL.includes(kind) && s.stock.hardware >= 0.05) { s.stock.hardware -= 0.05; cond = 0.9; }
   const t = add(kit, kind, cond, 0.8);
   kit.made++;

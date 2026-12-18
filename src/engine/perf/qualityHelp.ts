@@ -5,9 +5,9 @@
 import type { Tier } from './qualityAuto';
 
 export const QUALITY_TIERS: ReadonlyArray<{ id: Tier; name: string; what: string }> = [
-  { id: 'low', name: 'Low', what: 'No shadows or post-processing. The cheapest look, for weak or software-rendered graphics.' },
-  { id: 'medium', name: 'Medium', what: 'Soft shadows. The game starts here on most devices.' },
-  { id: 'high', name: 'High', what: 'Adds ambient occlusion and a sharper pixel ratio. You turn it on yourself; the game never starts on it alone.' },
+  { id: 'low', name: 'Low', what: 'No shadows or post-processing. The cheapest look. The game starts here on laptops with integrated graphics and on software-rendered graphics.' },
+  { id: 'medium', name: 'Medium', what: 'Soft shadows. The game starts here on strong devices.' },
+  { id: 'high', name: 'High', what: 'Adds ambient occlusion and a sharper pixel ratio. You turn it on yourself; the game never starts on it alone, and it keeps whatever you choose.' },
 ];
 
 /** The View box's tooltip for the quality menu. */

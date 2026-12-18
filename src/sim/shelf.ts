@@ -21,6 +21,7 @@
  */
 import type { GameState } from './state';
 import type { MaterialId } from './materials';
+import { pantryPests } from './wastePlan';
 import { mulberry32 } from './rng';
 import { addFix, pendingFixes, type Fix } from './improvements';
 import { catKeeping, pantryDay, syncPantry, type FoodCat } from './pantry';
@@ -64,7 +65,7 @@ export function shelfDay(s: GameState): string[] {
   const vault = s.structures.some(x => x.kind === 'bunker_stores' && x.stage >= 5);
   syncPantry(s);
   const before = s.stock.staples + s.stock.seed;
-  out.push(...pantryDay(s, { rotate: sh.rotate && townOpen, mice: sh.traps <= 0 && !vault && s.stock.traps < 1, townOpen: townOpen && s.disaster.tracks.deliveries > 0.25 }));
+  out.push(...pantryDay(s, { rotate: sh.rotate && townOpen, mice: sh.traps <= 0 && !vault && s.stock.traps < 1, townOpen: townOpen && s.disaster.tracks.deliveries > 0.25, pests: vault ? 0 : pantryPests(s) }));
   for (const k of KEPT) {
     if (isFood(k)) { const c = catKeeping(s, k); sh.age[k] = c.age; sh.qty[k] = s.stock[k]; continue; }
     const q = s.stock[k as MaterialId], q0 = sh.qty[k] ?? q;

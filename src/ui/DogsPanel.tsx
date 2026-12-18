@@ -13,7 +13,7 @@ import {
 } from '../sim/pets';
 import { pluralize } from '../sim/words';
 
-const DIM = 'rgba(238,238,238,0.6)', LINE = 'rgba(255,255,255,0.08)';
+const DIM = 'rgba(238,238,238,0.72)', LINE = 'rgba(255,255,255,0.14)';
 const TONE = { good: '#a8d080', warn: '#f0c070', bad: '#f08060' } as const;
 const btn = (on = false, off = false): CSSProperties => ({ padding: '3px 7px', borderRadius: 6, border: 0, cursor: off ? 'not-allowed' : 'pointer', background: on ? '#d8c9a0' : '#3a3d34', color: on ? '#1c1d18' : '#eee', fontSize: 12, opacity: off ? 0.5 : 1 });
 const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');

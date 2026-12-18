@@ -5,6 +5,7 @@
  */
 import { Fragment, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { useGameStore } from '../store/gameStore';
+import { decisionPending } from '../sim/felt/state';
 import { Group } from './hud/common';
 import { foodRecommended, fundsOf, headroom, householdOf, ownedLabel, planPreset, planQuickBuy, PRESETS, ruleOf, shortfall, tabIds, type QuickPlan } from '../sim/shopQuickBuy';
 import { MATERIALS, billText, type MaterialId } from '../sim/materials';
@@ -26,6 +27,8 @@ import { plansNeed, plansNeedLines } from '../sim/guidance';
 import { shopIconArt } from './shopIcons';
 import { ammoLimit, buyAmmo, buyGun, CALIBER, CALIBERS, CLASS_USD, GUN, GUN_GROUP, GUNS, groupOf, ammoPrices, gunPrices, issue, NFA_STAMP, practice, shopOpen, skillOf, stateBan, takeClass, type Caliber, type GunGroup, type GunModel } from '../sim/armory';
 import { pluralize } from '../sim/words';
+import { readinessLine } from '../sim/drillsGate';
+import { DELIVERY_FEE, tripLine, tripQuote } from '../sim/deliveryTrips';
 import { caloriesShort } from '../sim/units';
 
 type Tab = ShelfTab | 'tools' | 'guns' | 'metals' | 'money';
@@ -111,6 +114,7 @@ export function Icon({ id, tint }: { id: string; tint?: number }) {
     case 'geiger_counter': return g(<><rect x="12" y="8" width="20" height="30" rx="3" fill="#d8b43a" stroke="#6a5a1a" /><rect x="15" y="12" width="14" height="9" fill="#2a3a22" /><path d="M17 18 l3 -3 l3 4 l3 -5" stroke="#9ad06a" fill="none" /><circle cx="22" cy="29" r="4" fill="#4a4a40" /></>);
     case 'water_trailer': return g(<><rect x="8" y="12" width="26" height="16" rx="8" fill="#e8e8e0" /><circle cx="14" cy="32" r="4" fill="#222" /><circle cx="28" cy="32" r="4" fill="#222" /><path d="M34 26 h6" stroke="#888" strokeWidth="2" /></>);
     case 'water_filter': return g(<><rect x="14" y="6" width="16" height="30" rx="3" fill="#c8ccd0" /><path d="M22 36 v4" stroke="#5a9ad0" strokeWidth="2" /></>);
+    case 'water_bleach': return g(<><rect x="13" y="12" width="18" height="26" rx="4" fill="#f0f0e8" stroke="#9a9a90" /><rect x="17" y="6" width="10" height="7" fill="#3a6ac0" /><rect x="15" y="20" width="14" height="9" fill="#3a6ac0" opacity="0.8" /></>);
     case 'ro_system': case 'softener': return g(<>{[12, 22, 32].map(x => <rect key={x} x={x - 4} y="10" width="8" height="24" rx="3" fill={id === 'ro_system' ? '#5a8ab0' : '#c8ccd0'} />)}</>);
     case 'greywater': return g(<><path d="M8 14 h16 v12 h12" fill="none" stroke="#7a8a6a" strokeWidth="4" /><ellipse cx="34" cy="32" rx="7" ry="3" fill="#5a7a3a" /></>);
     case 'plate_carrier': return g(<path d="M12 8 h20 v6 l4 4 v18 h-28 v-18 l4 -4 z" fill="#4a5a3a" stroke="#2a3020" />);
@@ -209,6 +213,9 @@ function useNarrow(): boolean {
 export function ShopWindow() {
   const g = useGameStore();
   const game = g.game;
+  const held = decisionPending(game);
+  // a decision card arrived: the Shop closes (the card sits above every window, so an open Shop would look blocked)
+  useEffect(() => { if (held) useGameStore.getState().openShop(false); }, [held]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') useGameStore.getState().openShop(false); };
     window.addEventListener('keydown', onKey);
@@ -232,7 +239,9 @@ export function ShopWindow() {
     ...(Object.entries(foodCart) as Array<[FoodItemId, number]>).filter(([, n]) => n > 0).map(([id, n]) => foodLine(id, n)),
   ];
   const addFood = (id: FoodItemId, d: number) => setFoodCart(c => ({ ...c, [id]: Math.max(0, (c[id] ?? 0) + d) }));
-  const total = lines.length ? orderCost(lines, k) : 0;
+  const [fetchIt, setFetchIt] = useState(false);
+  const quote = lines.length ? tripQuote(game, lines, { fetch: fetchIt }) : null;
+  const total = lines.length ? orderCost(lines, k) - (quote?.mode === 'fetch' ? DELIVERY_FEE : 0) : 0;
   const why = lines.length ? orderProblem(game, lines) : 'empty';
   const pay = payWith(game);
   const onWay = game.orders.filter(o => o.status === 'ordered');
@@ -258,7 +267,7 @@ export function ShopWindow() {
             <div style={{ fontSize: 19, fontWeight: 700 }}>Town & the mail-order catalog</div>
             <div style={{ color: C.dim, fontSize: 12 }}>Checking {usd(game.money)} · cash in the safe {usd(game.fin.cash)}{k > 1.02 ? ` · prices up ${Math.round((k - 1) * 100)}%` : ''}</div>
           </div>
-          <button style={btn()} onClick={close}>Close</button>
+          <button type="button" data-testid="shop-close" aria-label="Close the shop (Esc)" title="Close (Esc)" onClick={close} style={{ width: 28, height: 28, border: 0, borderRadius: 6, background: '#3a3d34', color: '#eee', cursor: 'pointer', fontSize: 14, lineHeight: 1, fontFamily: 'inherit' }}>✕</button>
         </div>
         <div style={{ display: 'flex', gap: 4, padding: '8px 16px', borderBottom: `1px solid ${C.line}`, flexWrap: 'wrap' }}>
           {TABS.map(([t, name]) => <button key={t} style={btn(tab === t)} onClick={() => { setTab(t); setMsg(null); }}>{name}{(needTabs as Record<string, number>)[t] ? <span style={{ marginLeft: 5, fontSize: 12, color: '#1c1d18', background: C.gold, borderRadius: 8, padding: '0 5px' }} title="Things the plans still lack are on this shelf">{(needTabs as Record<string, number>)[t]} needed</span> : null}</button>)}
@@ -274,6 +283,7 @@ export function ShopWindow() {
               <button style={btn(tabPlan.addedCost > 0, tabPlan.addedCost <= 0)} disabled={tabPlan.addedCost <= 0} title="Adds only the shortfall: singles you lack, per-person goods up to the headcount, consumables up to a 30-day stock. Anything over your budget, not for sale or a choice for you to make is skipped and listed on the right." onClick={() => applyPlan(tabPlan, "Add everything I'm missing")}>{tabPlan.addedCost > 0 ? `Add everything I'm missing (~${usdShort(tabPlan.addedCost)})` : 'Nothing missing here'}</button>
               <label style={{ display: 'flex', gap: 4, alignItems: 'center', color: C.dim, fontSize: 12 }}><input type="checkbox" checked={!!missingOnly[tab]} onChange={e => setMissingOnly(m => ({ ...m, [tab]: e.target.checked }))} />Show missing only</label>
             </div>}
+            {tabPlan && readinessLine(game) && <div data-testid="shop-untrained" title="Money buys the goods, not the skill. See Projects, Practice runs, for the fixes." style={{ color: C.dim, fontSize: 12, marginBottom: 8 }}>{readinessLine(game)}. A kit with nobody trained to use it is not ready yet.</div>}
             {tab !== 'metals' && tab !== 'money' && tab !== 'guns' && tab !== 'tools' && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 8 }}>
               {tab === 'food' && <FoodShelves game={game} k={k} cart={foodCart} add={addFood} />}
               {(SHELVES as Record<string, MaterialId[]>)[tab].filter(m => MATERIALS[m].price !== null && !(missingOnly[tab] && ruleOf(m).kind !== 'stack' && headroom(game, m, 0, hh) === 0 && !(need[m] ?? 0))).slice().sort((a, b) => Number((need[b] ?? 0) > 0) - Number((need[a] ?? 0) > 0)).map(m => (
@@ -281,7 +291,7 @@ export function ShopWindow() {
                   <Icon id={m} />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}><b>{MATERIALS[m].name}{(() => { const ol = ownedLabel(game, m, hh); return ol ? <span title={ruleOf(m).kind === 'single' ? 'You have one already (in the stockpile, on order or built); you would never need a second.' : 'What the household needs: you have this many already, counting what is on order.'} style={{ marginLeft: 6, fontSize: 12, fontWeight: 600, color: ol.owned ? '#1c1d18' : C.dim, background: ol.owned ? C.good : 'rgba(255,255,255,0.1)', borderRadius: 8, padding: '0 6px' }}>{ol.text}</span> : null; })()}</b><span style={{ color: C.gold }}>{usd((MATERIALS[m].price ?? 0) * k)}</span></div>
-                    <div title={MATERIALS[m].unit} style={{ fontSize: 12, color: C.dim, lineHeight: 1.3, margin: '2px 0 6px', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{MATERIALS[m].unit}</div>
+                    <div title={MATERIALS[m].unit} style={{ fontSize: 12, color: C.dim, lineHeight: 1.3, margin: '2px 0 6px', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{MATERIALS[m].unit}</div>
                     {(() => { const kn = kitNote(game, m); return kn ? <div style={{ fontSize: 12, margin: '-2px 0 5px', color: kn.urgent ? '#e0b050' : C.good }}>{kn.text}</div> : null; })()}
                     {(need[m] ?? 0) > 0 && <div style={{ fontSize: 12, margin: '-2px 0 5px' }}><span title={`The plans lack ${need[m]}`} style={{ color: '#1c1d18', background: C.gold, borderRadius: 8, padding: '0 6px', fontWeight: 600 }}>need {need[m]}</span> <button style={{ ...btn(), padding: '0 6px', fontSize: 12 }} onClick={() => setCart(c => ({ ...c, [m]: Math.max(c[m] ?? 0, need[m]!) }))}>add {need[m]}</button></div>}
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -318,15 +328,17 @@ export function ShopWindow() {
               {lines.map(l => <div key={l.food ?? l.material} style={{ display: 'flex', justifyContent: 'space-between', gap: 6, padding: '2px 0' }}><span>{l.food ? `${l.n} × ${FOOD[l.food].name}` : `${l.qty} × ${MATERIALS[l.material].name}`}</span><span style={{ color: C.dim }}>{usd((l.food ? (FOOD[l.food].price ?? 0) * (l.n ?? 0) : (MATERIALS[l.material].price ?? 0) * l.qty) * k)}</span></div>)}
             </div>
             {lines.length > 0 && <div style={{ borderTop: `1px solid ${C.line}`, paddingTop: 6 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Total, delivered</span><b>{usd(total)}</b></div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>{quote?.mode === 'fetch' ? 'Total, you fetch it' : 'Total, delivered'}</span><b>{usd(total)}</b></div>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: funds - total < 0 ? C.bad : C.dim }}><span>Left after the order</span><span>{usd(funds - total)}</span></div>
+              {quote && <div data-testid="trip-line" style={{ fontSize: 12, color: C.dim, marginTop: 4 }}>{tripLine(quote)}</div>}
+              {quote && payWith(game) && <label style={{ display: 'flex', gap: 4, alignItems: 'center', fontSize: 12, color: C.dim, marginTop: 3 }} title="Skip the delivery fee and the truck: you drive to town (or walk) and bring it home. It costs the family's time and some fuel."><input type="checkbox" checked={fetchIt} onChange={e => setFetchIt(e.target.checked)} />I will fetch it myself</label>}
             </div>}
             {onWay.length > 0 && <div style={{ borderTop: `1px solid ${C.line}`, paddingTop: 6, fontSize: 12 }} title="Orders already paid for; they arrive on their own">
               <b>On the way</b>
               {onWay.map(o => <div key={o.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 6, color: C.dim }}><span>{o.lines.length} item{o.lines.length > 1 ? 's' : ''} · {usd(o.cost)}</span><span>{o.dueAt - game.clock.t < 1 ? 'today' : `in ${Math.ceil(o.dueAt - game.clock.t)} d`}</span></div>)}
             </div>}
-            <div style={{ fontSize: 12, color: C.dim }}>{pay === 'cash' ? 'The banks are shut: paying cash from the safe.' : pay === 'bank' ? `From checking. The truck comes in about ${pluralize(2 + Math.floor(game.site.miles / 15), 'day')}.` : 'Nobody is delivering now.'}</div>
-            <button style={{ ...btn(true, !!why), padding: '7px 10px', fontWeight: 600 }} disabled={!!why} onClick={() => guard(total, () => { if (g.order(lines)) { setCart({}); setFoodCart({}); setNote(null); } })}>
+            <div style={{ fontSize: 12, color: C.dim }}>{pay === 'cash' ? 'The banks are shut: paying cash from the safe.' : pay === 'bank' ? `From checking.${quote?.mode === 'fetch' ? '' : ` The truck comes in about ${pluralize(2 + Math.floor(game.site.miles / 15), 'day')}.`}` : 'Nobody is delivering now.'}</div>
+            <button style={{ ...btn(true, !!why), padding: '7px 10px', fontWeight: 600 }} disabled={!!why} onClick={() => guard(total, () => { if (g.order(lines, { fetch: fetchIt })) { setCart({}); setFoodCart({}); setNote(null); } })}>
               {why === 'cannot_afford' ? 'Not enough money' : why === 'no_deliveries' ? 'No deliveries' : 'Place the order'}
             </button>
             {lines.length > 0 && <button style={btn()} onClick={() => { setCart({}); setFoodCart({}); setNote(null); }}>Clear order</button>}

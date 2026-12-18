@@ -14,6 +14,7 @@ import { mulberry32 } from './rng';
 import { isFinished } from './construction';
 import { isHome } from './blueprints';
 import { medicalBay } from './richSinks';
+import { bayMul } from './runGates';
 import type { FxCard, FxCtx, FxGoal } from './disasterFx';
 
 export type OutbreakKind = 'pandemic' | 'bioweapon';
@@ -117,7 +118,7 @@ export function seriousChance(s: GameState, age: number, i: number): number {
   const v = variantOf(s), cozy = s.disaster.difficulty === 'cozy';
   const ageF = Math.pow(1 + Math.max(0, age - 40) / 25, 1 + v.ageSlope) * (age < 12 ? 0.3 : 1);
   const medic = Math.max(0, ...s.people.filter((_p, k) => k !== i && s.personState[k].needs.died == null).map(p => p.skills.medic ?? 0));
-  const care = s.disaster.tracks.medical < 0.3 ? 2 : 1, aided = medic >= 3 || medicalBay(s) ? 0.5 : 1;
+  const care = s.disaster.tracks.medical < 0.3 ? 2 : 1, aided = medic >= 3 ? 0.5 : medicalBay(s) ? bayMul(s, 0.5) : 1;
   return Math.min(0.9, v.serious * ageF * care * aided * (cozy ? 0.5 : s.disaster.difficulty === 'hardcore' ? 1.4 : 1));
 }
 
@@ -138,7 +139,7 @@ export function outbreakDaily(s: GameState, ctx: FxCtx): string[] {
   }
   // spread at home: the sick, and the incubating (presymptomatic) at half weight; a medical bay, a filtered bunker and keeping apart cut it
   const sick = alive.filter(i => isIll(s, i)).length, pre = Object.keys(o.exposed).length;
-  const apart = (medicalBay(s) ? 0.25 : 1) * (s.medical?.epidemic?.quarantine ? 0.4 : 1) * (o.policy.shelterUntil > day && hasFilteredAir(s) ? 0.2 : 1);
+  const apart = (medicalBay(s) ? bayMul(s, 0.25) : 1) * (s.medical?.epidemic?.quarantine ? 0.4 : 1) * (o.policy.shelterUntil > day && hasFilteredAir(s) ? 0.2 : 1);
   const load = sick + 0.5 * pre;
   if (load > 0) for (const i of alive) {
     const pid = s.people[i].id;

@@ -8,6 +8,7 @@
  * Default: each run stops at its first ending, about 400 days after the hit (the year-one measure). YEARS=6 plays on to about three years
  * after the hit (the horizon the Hardcore prepper target is measured at; docs/DECISIONS.md). Other env: SEEDS (long mode: only these seeds), STRATS, KINDS, DIFF, SEEDOFF, LIFESTYLE, WELCOME, STAY, ADMIT, STUCK_ORDERS (press the Next-step "Order it" card for a stalled project).
  */
+import type { Archetype } from '../src/sim/archetype';
 import { layCloseRing } from '../src/sim/closeRing';
 import { describe, expect, it } from 'vitest';
 import { cachedPlan } from '../src/sim/housing';
@@ -363,7 +364,7 @@ export function play(strat: Strategy, kind: DisasterKind, seed: number, peace: '
   const START_MODE = process.env.START_MODE === 'sandbox' || process.env.START_MODE === 'god' ? process.env.START_MODE : undefined;
   const funds = process.env.FUNDS ? { ...startFunds(generateFamily(seed), life ?? 'fulltime', seed, 0, process.env.TOWN === 'rent' ? 'rent' : 'own'), budget: Number(process.env.FUNDS) } : undefined;
   midBest.done = 0; midBest.missing = ''; midBest.open = -1; midBest.fedMax = 0; midBest.fedDays = 0; midBest.days = 0; midBest.rawRun = 0; midBest.rawMax = 0; midBest.threats = midBest.chains = midBest.asks = 0; midBest.lastThreat = midBest.lastChain = midBest.lastAsk = '';
-  let s = newGame(seed, 105, 2027, { site: site === CLASSIC && !life ? undefined : site, lifestyle: life, funds, townPlan: process.env.TOWN === 'rent' ? 'rent' : 'own', mode: START_MODE ?? 'scenario', peace, kind: START_MODE ? null : kind, dayJobs: true, grid: true, difficulty: process.env.DIFF as Difficulty | undefined, rich: process.env.RICH as RichStart | undefined });
+  let s = newGame(seed, 105, 2027, { site: site === CLASSIC && !life ? undefined : site, lifestyle: life, funds, townPlan: process.env.TOWN === 'rent' ? 'rent' : 'own', mode: START_MODE ?? 'scenario', peace, kind: START_MODE ? null : kind, dayJobs: true, grid: true, difficulty: process.env.DIFF as Difficulty | undefined, rich: process.env.RICH as RichStart | undefined, archetype: process.env.ARCHETYPE as Archetype | undefined });
   // the plans are drawn on the 40; squeeze them into the place actually bought
   const h = s.site.home, M0 = (x: number, z: number): [number, number] => [h.x0 + x / 67 * (h.x1 - h.x0), h.z0 + z / 67 * (h.z1 - h.z0)];
   // on a lot with relief a player picks level ground: the nearest spot under a 7 % grade that is not on top of one already picked

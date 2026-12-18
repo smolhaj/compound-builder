@@ -193,6 +193,42 @@ export const SUGAR_SHACK_BLUEPRINT: Blueprint = {
   ],
 };
 
+/** A ring of fieldstone, a bed of gravel and ash, and four log benches. */
+export const FIRE_PIT_BLUEPRINT: Blueprint = {
+  kind: 'fire_pit',
+  stages: [
+    { id: 'site', name: 'Stake out the ring, away from the roofs', hours: 1, materials: {} },
+    { id: 'foundation', name: 'Dig the bed and set the stone ring', hours: 6, materials: { fieldstone: 3 } },
+    { id: 'frame', name: 'Split and set the log benches', hours: 5, materials: { lumber: 1 } },
+    { id: 'roof', name: 'Haul gravel and lay a flagstone path', hours: 3, materials: { fieldstone: 1 } },
+    { id: 'finish', name: 'Lay the first fire', hours: 1, materials: { firewood: 1 } },
+  ],
+};
+
+/** Wood chips and a rail fence, a swing set, a slide and a sandbox. */
+export const PLAY_AREA_BLUEPRINT: Blueprint = {
+  kind: 'play_area',
+  stages: [
+    { id: 'site', name: 'Stake out a level yard in sight of the house', hours: 2, materials: {} },
+    { id: 'foundation', name: 'Level it, edge the sandbox and spread chips', hours: 12, materials: { fieldstone: 1, lumber: 1 } },
+    { id: 'frame', name: 'Set the swing frame and the slide tower', hours: 24, materials: { lumber: 4, hardware: 1 } },
+    { id: 'roof', name: 'Tower roof, swings and the slide chute', hours: 8, materials: { roofing: 1, lumber: 1 } },
+    { id: 'finish', name: 'Rail fence and a gate', hours: 10, materials: { lumber: 2 } },
+  ],
+};
+
+/** A roofed deck against the front of a house: piers, joists, posts, a shed roof, a rail and steps. */
+export const PORCH_BLUEPRINT: Blueprint = {
+  kind: 'porch',
+  stages: [
+    { id: 'site', name: 'Stake out against the front wall', hours: 2, materials: {} },
+    { id: 'foundation', name: 'Piers and the deck frame', hours: 14, materials: { fieldstone: 2, lumber: 2 } },
+    { id: 'frame', name: 'Decking, posts and the beam', hours: 18, materials: { lumber: 4 } },
+    { id: 'roof', name: 'Rafters and a metal shed roof', hours: 14, materials: { lumber: 2, roofing: 3 } },
+    { id: 'finish', name: 'Rail, steps, a bench and a chair', hours: 12, materials: { lumber: 1, hardware: 1 } },
+  ],
+};
+
 /** A loafing shed, a fenced yard, troughs and a hay rack for the cow, the goats and the pigs. */
 export const BARNYARD_BLUEPRINT: Blueprint = {
   kind: 'barnyard',
@@ -770,7 +806,7 @@ export const ORCHARD_TERRACED_BLUEPRINT: Blueprint = bp('orchard_terraced', [
 ]);
 
 const BLUEPRINT_BASE: Record<string, Blueprint> = Object.fromEntries(
-  [...DOME_BLUEPRINTS, VEHICLE_YARD_BLUEPRINT, ORCHARD_TERRACED_BLUEPRINT, CABIN_VILLAGE_BLUEPRINT, HELIPAD_BLUEPRINT, TOWER_POD_BLUEPRINT, STILTED_HOUSE_BLUEPRINT, BOAT_DOCK_BLUEPRINT, MARINA_BLUEPRINT, POLYTUNNEL_BLUEPRINT, HIGH_TUNNEL_BLUEPRINT, AQUAPONICS_BLUEPRINT, MICRO_HYDRO_BLUEPRINT, WIND_TURBINE_BLUEPRINT, CABIN_BLUEPRINT, OUTHOUSE_BLUEPRINT, WORKSHOP_BLUEPRINT, ROOT_CELLAR_BLUEPRINT, WOOD_OVEN_BLUEPRINT, FORGE_BLUEPRINT, SAWMILL_BLUEPRINT, SCHOOLROOM_BLUEPRINT, GRAIN_MILL_BLUEPRINT, TRADE_POST_BLUEPRINT, MEETING_HALL_BLUEPRINT, CLINIC_BLUEPRINT, APIARY_BLUEPRINT, SUGAR_SHACK_BLUEPRINT, BARNYARD_BLUEPRINT, COOP_BLUEPRINT, GARDEN_BLUEPRINT, FIELD_BLUEPRINT, GREENHOUSE_BLUEPRINT, ORCHARD_BLUEPRINT, LOG_HOUSE_BLUEPRINT, FARMHOUSE_BLUEPRINT, TRAILER_BLUEPRINT, TRAVEL_TRAILER_BLUEPRINT, RV_BLUEPRINT, MODULAR_HOME_BLUEPRINT, BARN_BLUEPRINT, COTTAGE_BLUEPRINT, GUEST_HOUSE_BLUEPRINT, MOMS_HOUSE_BLUEPRINT, LODGE_BLUEPRINT, LODGE_PLINTH_BLUEPRINT, LODGE_SOLAR_BLUEPRINT, STONE_HOUSE_BLUEPRINT, TIMBER_FRAME_BLUEPRINT, CONTAINER_HOUSE_BLUEPRINT, ADOBE_HOUSE_BLUEPRINT, METAL_GARAGE_BLUEPRINT, GARAGE_SOLAR_BLUEPRINT, ...UTILITY_BLUEPRINTS, GREENHOUSE_HEATED_BLUEPRINT, ORCHARD_GROVE_BLUEPRINT, SOLAR_FARM_BLUEPRINT, BATTERY_BANK_BLUEPRINT, POND_BLUEPRINT, RESERVOIR_BLUEPRINT, SHEEP_BARN_BLUEPRINT, EQUIPMENT_YARD_BLUEPRINT, ...BUNKER_BLUEPRINTS, ...TOWER_BLUEPRINTS, GATE_GARAGE_BLUEPRINT, MOTOR_COURT_BLUEPRINT, TERRACE_STAIR_BLUEPRINT, TERRACE_RAMP_BLUEPRINT].map(b => [b.kind, b]));
+  [...DOME_BLUEPRINTS, VEHICLE_YARD_BLUEPRINT, ORCHARD_TERRACED_BLUEPRINT, CABIN_VILLAGE_BLUEPRINT, HELIPAD_BLUEPRINT, TOWER_POD_BLUEPRINT, STILTED_HOUSE_BLUEPRINT, BOAT_DOCK_BLUEPRINT, MARINA_BLUEPRINT, POLYTUNNEL_BLUEPRINT, HIGH_TUNNEL_BLUEPRINT, AQUAPONICS_BLUEPRINT, MICRO_HYDRO_BLUEPRINT, WIND_TURBINE_BLUEPRINT, CABIN_BLUEPRINT, OUTHOUSE_BLUEPRINT, WORKSHOP_BLUEPRINT, ROOT_CELLAR_BLUEPRINT, WOOD_OVEN_BLUEPRINT, FORGE_BLUEPRINT, SAWMILL_BLUEPRINT, SCHOOLROOM_BLUEPRINT, GRAIN_MILL_BLUEPRINT, TRADE_POST_BLUEPRINT, MEETING_HALL_BLUEPRINT, CLINIC_BLUEPRINT, APIARY_BLUEPRINT, SUGAR_SHACK_BLUEPRINT, BARNYARD_BLUEPRINT, FIRE_PIT_BLUEPRINT, PLAY_AREA_BLUEPRINT, PORCH_BLUEPRINT, COOP_BLUEPRINT, GARDEN_BLUEPRINT, FIELD_BLUEPRINT, GREENHOUSE_BLUEPRINT, ORCHARD_BLUEPRINT, LOG_HOUSE_BLUEPRINT, FARMHOUSE_BLUEPRINT, TRAILER_BLUEPRINT, TRAVEL_TRAILER_BLUEPRINT, RV_BLUEPRINT, MODULAR_HOME_BLUEPRINT, BARN_BLUEPRINT, COTTAGE_BLUEPRINT, GUEST_HOUSE_BLUEPRINT, MOMS_HOUSE_BLUEPRINT, LODGE_BLUEPRINT, LODGE_PLINTH_BLUEPRINT, LODGE_SOLAR_BLUEPRINT, STONE_HOUSE_BLUEPRINT, TIMBER_FRAME_BLUEPRINT, CONTAINER_HOUSE_BLUEPRINT, ADOBE_HOUSE_BLUEPRINT, METAL_GARAGE_BLUEPRINT, GARAGE_SOLAR_BLUEPRINT, ...UTILITY_BLUEPRINTS, GREENHOUSE_HEATED_BLUEPRINT, ORCHARD_GROVE_BLUEPRINT, SOLAR_FARM_BLUEPRINT, BATTERY_BANK_BLUEPRINT, POND_BLUEPRINT, RESERVOIR_BLUEPRINT, SHEEP_BARN_BLUEPRINT, EQUIPMENT_YARD_BLUEPRINT, ...BUNKER_BLUEPRINTS, ...TOWER_BLUEPRINTS, GATE_GARAGE_BLUEPRINT, MOTOR_COURT_BLUEPRINT, TERRACE_STAIR_BLUEPRINT, TERRACE_RAMP_BLUEPRINT].map(b => [b.kind, b]));
 
 /** The blueprints, and the sized domes' (`dome_geodesic_9`: the same five stages priced at that diameter, sim/dome/blueprints.ts). */
 export const BLUEPRINTS: Record<string, Blueprint> = withSizedDomes(BLUEPRINT_BASE, (_b, p, kind) => domeBlueprint(p.tier, p.cells, kind));

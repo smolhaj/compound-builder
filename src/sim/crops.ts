@@ -42,6 +42,7 @@ import { mulberry32 } from './rng';
 import { logGate } from './nag';
 import { farmOf } from './farm';
 import { regionFor } from './climate';
+import { sowHold, weatherYieldK } from './dailyWeather';
 import { fieldSiteK } from './microclimate';
 import { pluralize } from './words';
 import { blightCut } from './blight';
@@ -233,14 +234,14 @@ export function fieldFactor(s: GameState, st: Structure): FieldFactor {
   const sown = !!p.sown && p.sown.y === y && crop !== 'rest';
   const share = CROPS[crop].share, f = fertFactor(p.fert), rot = rotationFactor(crop, p.prev, p.prev2, p.cover), vig = p.sown?.v ?? 1, tim = p.sown?.late ?? 1;
   const tr = troubleFactor(s, p);
-  return { crop, sown, share, fert: f, rotation: rot, vigor: vig, timing: tim, trouble: tr, total: sown ? share * f * rot * vig * tim * tr * fieldSiteK(s, st) * domeYieldK(s, st) : 0 };
+  return { crop, sown, share, fert: f, rotation: rot, vigor: vig, timing: tim, trouble: tr, total: sown ? share * f * rot * vig * tim * tr * fieldSiteK(s, st) * domeYieldK(s, st) * weatherYieldK(s, 'field') : 0 };
 }
 
 /** The garden's factor: fertility and successions (the season length is `successionDays`). */
 export function gardenFactor(s: GameState): number {
   const gs = gardensOf(s);
   if (!gs.length) return 1;
-  return gs.reduce((a, st) => { const p = plotFor(s, st); return a + fertFactor(p.fert) * (1 + 0.07 * ((p.succ ?? 1) - 1)); }, 0) / gs.length;
+  return gs.reduce((a, st) => { const p = plotFor(s, st); return a + fertFactor(p.fert) * (1 + 0.07 * ((p.succ ?? 1) - 1)); }, 0) / gs.length * weatherYieldK(s, 'garden');
 }
 /** Days the best-tended garden adds to the end of its season (the later sowings). */
 export const successionDays = (s: GameState): number => Math.max(0, ...gardensOf(s).map(st => 8 * ((plotFor(s, st).succ ?? 1) - 1)));
@@ -340,7 +341,9 @@ export function cropsDay(s: GameState): string[] {
   });
   for (const g of gardensOf(s)) P[g.id] ??= newPlot('garden');
   // the spring sowing: every plot not sown this year draws a unit of seed, inside the window and the weeks after it
-  if (doy >= w0 && doy <= w1 + 28) {
+  const hold = sowHold(s, w0);
+  if (hold && doy >= w0 && logGate(s, 'sow-hold', 6)) out.push('The sowing waits: the outlook shows a frost, and the seed stays in the sack until it passes.');
+  if (doy >= w0 && doy <= w1 + 28 && !hold) {
     const todo = fields.filter(f => { const p = P[f.id]; return !!p && p.planted && (!p.sown || p.sown.y !== y); });
     let sown = 0, rested = 0, unsown = 0, loads = 0, volunteers = 0;
     todo.forEach(f => {

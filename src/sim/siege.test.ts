@@ -430,3 +430,12 @@ describe('a night break-in plays as a short single scene', () => {
     expect(useGameStore.getState().buy('p1')).toBe('not while the raid is on');
   });
 });
+
+describe('the heading over a scene', () => {
+  it("is 'The wake' for the tail of a scene with a wake, the scene's own label otherwise", async () => {
+    const { sceneTitle } = await import('./siege');
+    expect(sceneTitle({ label: 'The assault', wake: 20 }, 'tail')).toBe('The wake');
+    expect(sceneTitle({ label: 'The assault', wake: 20 }, 'fight')).toBe('The assault');
+    expect(sceneTitle({ label: 'The assault' }, 'tail')).toBe('The assault');
+  });
+});

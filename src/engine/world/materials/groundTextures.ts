@@ -4,6 +4,7 @@
  * From UE GroundDetailRenderer (the campus wear / cover masks are not ported).
  */
 import * as THREE from 'three';
+import { lazyDataTexture } from './lazyTexels';
 
 function lcg(seed: number): () => number {
   let s = seed >>> 0;
@@ -19,7 +20,7 @@ function lcg(seed: number): () => number {
  * Blades are short, mostly upright strokes of varying tone; later strokes
  * sit "on top" (higher A) like a real sward.
  */
-function makeGrassDetailTexture(): THREE.DataTexture {
+function grassDetailTexels(): Uint8Array {
   const N = 512;
   const r = new Float32Array(N * N).fill(0.40);
   const g = new Float32Array(N * N).fill(0.40);
@@ -56,7 +57,12 @@ function makeGrassDetailTexture(): THREE.DataTexture {
     data[k * 4 + 2] = Math.round(Math.min(1, b[k]) * 255);
     data[k * 4 + 3] = Math.round(Math.min(1, hgt[k]) * 255);
   }
-  const tex = new THREE.DataTexture(data, N, N, THREE.RGBAFormat);
+  return data;
+}
+
+function makeGrassDetailTexture(): THREE.DataTexture {
+  const N = 512;
+  const tex = lazyDataTexture(N, N, grassDetailTexels);   // heap: the texels are built at the first upload, so a scene that never draws the ground never holds them
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.magFilter = THREE.LinearFilter;
   tex.minFilter = THREE.LinearMipmapLinearFilter;

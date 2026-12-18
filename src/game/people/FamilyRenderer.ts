@@ -5,6 +5,7 @@
  * goes indoors. At fast-forward they walk faster (the sim moves on).
  */
 import type * as THREE from 'three';
+import { BreathFx, breathAmount, type Mouth } from '../../engine/world/fx/BreathFx';
 import { FigureLayer, FIG_POSE, stridePhase, type FigurePose } from '../../engine/world/people/figureKit';
 import type { Wear, WearSeason } from '../../engine/world/people/crowdWear';
 import { wearForRole, dressForTask, roleOfPerson, seedOf, climateOfCold } from '../../engine/world/people/roleWear';
@@ -36,6 +37,8 @@ interface Agent {
   viaFor: { x: number; z: number } | null;
   /** The deck height when inside a tunnel or on a tunnel-bridge (game/paths/deckWalk); null on the ground. */
   y: number | null;
+  /** How far up the goal's raised stand (a wall deck, a tower) the figure is now: it climbs and comes down at a pace instead of popping. */
+  up: number;
   /** Seconds left at a locked door (the keyholder's card and bolts). */
   wait: number;
   /** Seconds until a walker held at a fallen tunnel looks again whether the way is open. */
@@ -49,8 +52,16 @@ export class FamilyRenderer {
   private _time = 0;
   private _lastClock = -1;
 
+  private readonly _breath: BreathFx;
+  private readonly _mouths: Mouth[] = [];
+
+  private _sight: ((x0: number, z0: number, x1: number, z1: number) => boolean) | null = null;
+  /** A wall test for glances: a person never turns the head toward a neighbor behind a wall (the layer's hints use it too). */
+  setSight(fn: ((x0: number, z0: number, x1: number, z1: number) => boolean) | null): void { this._sight = fn; this._layer.sightBlocked = fn; }
+
   constructor(scene: THREE.Scene) {
     this._layer = new FigureLayer(scene, 28, 'family');
+    this._breath = new BreathFx(scene);
   }
 
   /** Ids of the people drawn outdoors this frame (not hidden indoors / asleep). */
@@ -82,6 +93,7 @@ export class FamilyRenderer {
     this._season = season;
     let n = 0;
     this.shown.clear();
+    this._mouths.length = 0;
     people.forEach((p, i) => {
       const st = states.find(s => s.id === p.id);
       if (!st) return;
@@ -91,7 +103,7 @@ export class FamilyRenderer {
       if (!a) {
         // taken in just now (not a load): they walk up the drive from the road
         const walkIn = role === 'arriving' && ctx.entry && !first && !jumped;
-        a = { x: walkIn ? ctx.entry!.x : goal.x, z: walkIn ? ctx.entry!.z : goal.z, rot: 0, phase: i, placed: true, wear: null, dressed: null, dressedFor: '', look: 0, px: walkIn ? ctx.entry!.x : goal.x, pz: walkIn ? ctx.entry!.z : goal.z, via: [], viaFor: null, y: null, wait: 0, retry: 0 };
+        a = { x: walkIn ? ctx.entry!.x : goal.x, z: walkIn ? ctx.entry!.z : goal.z, rot: 0, phase: i, placed: true, wear: null, dressed: null, dressedFor: '', look: 0, px: walkIn ? ctx.entry!.x : goal.x, pz: walkIn ? ctx.entry!.z : goal.z, via: [], viaFor: null, y: null, up: 0, wait: 0, retry: 0 };
         this._agents.set(p.id, a);
       }
       if (redress || !a.wear) {
@@ -163,26 +175,39 @@ export class FamilyRenderer {
         for (const [oid, o] of this._agents) {
           if (oid === p.id || !this.shown.has(oid)) continue;
           const d = Math.hypot(o.x - a.x, o.z - a.z);
-          if (d < best) { best = d; const br = Math.atan2(o.x - a.x, o.z - a.z) - a.rot; lookT = Math.atan2(Math.sin(br), Math.cos(br)); }
+          if (d < best && !goal.work && !this._sight?.(a.x, a.z, o.x, o.z)) { best = d; const br = Math.atan2(o.x - a.x, o.z - a.z) - a.rot; lookT = Math.atan2(Math.sin(br), Math.cos(br)); }
         }
         if (Math.abs(lookT) > 1.1) lookT = 0;
+        // idle gaze: a person standing with nobody near and no work to do glances about now and then (slow, per person; the head bone only, no extra draw)
+        if (lookT === 0 && pose === FIG_POSE.STAND && !goal.work) {
+          const sd = (seedOf(p.id) % 997) / 997, w = Math.sin(this._time * 0.23 + sd * 40) * Math.sin(this._time * 0.61 + sd * 17);
+          lookT = Math.max(-0.7, Math.min(0.7, w * 1.1));
+        }
       }
       a.look += (lookT - a.look) * Math.min(1, dt * 3);
+      // a raised stand (the wall-top deck, a tower) is climbed over the last stretch of the walk and left the same way (about stair pace), not popped onto on arrival
+      const upT = a.y === null && goal.y ? (d < 1.5 || (a.up > 0.05 && d < 6) ? goal.y : 0) : 0;
+      a.up += Math.max(-0.6 * dt, Math.min(0.6 * dt, upT - a.up));
+      if (jumped || Math.abs(upT - a.up) > 3) a.up = upT;
       const slope = a.y === null ? (ground(a.x + Math.sin(a.rot) * 0.1, a.z + Math.cos(a.rot) * 0.1) - ground(a.x - Math.sin(a.rot) * 0.1, a.z - Math.cos(a.rot) * 0.1)) / 0.2 : 0;
       const fp: FigurePose = {
         look: a.look, slope,
-        x: a.x, y: (a.y ?? ground(a.x, a.z)) + (a.y === null && (!moving || d < 0.3) ? goal.y ?? 0 : 0), z: a.z, rot: a.rot,
+        x: a.x, y: (a.y ?? ground(a.x, a.z)) + a.up, z: a.z, rot: a.rot,
         scale: figureScale(p),
         pose, phase: a.phase, amp: moving ? 0.5 : 0,
         tool: goal.tool ?? 0,
       };
       a.px = a.x; a.pz = a.z;
       this._layer.setPose(n, fp);
+      // standing or sitting people breathe visibly in the cold (the mouth: a head's height up, a little ahead)
+      if (pose === FIG_POSE.STAND || pose === FIG_POSE.BENCH) this._mouths.push({ x: a.x, y: fp.y + (0.5 * (0.4855 - (pose === FIG_POSE.BENCH ? 0.095 : 0))) * fp.scale, z: a.z, rot: a.rot, seed: (seedOf(p.id) % 997) / 997 });
       n++;
     });
     if (this._extras) for (const e of this._extras(this._time)) { if (n >= this._layer.capacity) break; this._layer.setWear(n, e.wear); this._layer.setPose(n, e.pose); n++; }
     this._layer.commit(n, true);
+    const night = hour < 6 || hour > 19.5 ? 1 : 0;
+    this._breath.update(this._time, this._mouths, breathAmount(cold, night), 1 - night * 0.7, typeof window === 'undefined' ? 800 : window.innerHeight);
   }
 
-  dispose(): void { this._layer.dispose(); }
+  dispose(): void { this._layer.dispose(); this._breath.dispose(); }
 }

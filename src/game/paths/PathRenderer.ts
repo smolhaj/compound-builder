@@ -11,8 +11,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Quality } from '../../engine/world/WorldScene';
 import { PATH_WIDTH, type PathSurface } from '../../sim/paths';
-import type { PathNetwork } from './pathNet';
-import { stairRuns } from './walkRoute';
+import type { PathNetwork, Trail } from './pathNet';
+import { stairRuns, stairWanted } from './walkRoute';
 import { boardGeometry, h2, laidRibbon, patchGeometry, skirtGeometry, stairGeometry, stoneGeometry, wornRibbons, type SkirtRect } from './pathGeometry';
 
 type Ground = (x: number, z: number) => number;
@@ -120,6 +120,18 @@ function patchTexture(): THREE.CanvasTexture {
   return t;
 }
 
+/** The dry-stack stairs of one trail: up each riser between terraces, whatever is laid on the rest of it, but only on a trail people use (`stairWanted`). */
+export function trailStairs(t: Trail, seed: number, ground: Ground, wallStair?: (x: number, z: number) => boolean): THREE.BufferGeometry[] {
+  const out: THREE.BufferGeometry[] = [];
+  if (!stairWanted(t)) return out;
+  for (const r of stairRuns(t.pts, ground)) {
+    // (a stair already set in a retaining wall is drawn with the wall)
+    if (wallStair && t.pts.slice(r.a, r.b + 1).some(p => wallStair(p[0], p[1]))) continue;
+    out.push(...stairGeometry(t.pts.slice(r.a, r.b + 1), ground, seed + r.a));
+  }
+  return out;
+}
+
 export class PathRenderer {
   readonly group = new THREE.Group();
   private readonly _mats = new Map<string, THREE.Material>();
@@ -167,12 +179,7 @@ export class PathRenderer {
     const planks: THREE.BufferGeometry[] = [], stones: THREE.BufferGeometry[] = [], stairs: THREE.BufferGeometry[] = [];
     net.trails.forEach((t, i) => {
       const seed = 17 + i * 31;
-      // a riser between terraces: a dry-stack stair, whatever is laid on the rest of the trail
-      for (const r of stairRuns(t.pts, ground)) {
-        // (a stair already set in a retaining wall is drawn with the wall)
-        if (wallStair && t.pts.slice(r.a, r.b + 1).some(p => wallStair(p[0], p[1]))) continue;
-        stairs.push(...stairGeometry(t.pts.slice(r.a, r.b + 1), ground, seed + r.a));
-      }
+      stairs.push(...trailStairs(t, seed, ground, wallStair));
       // a worn track shows where nothing is laid
       if (!t.laid) for (const g of wornRibbons(t.pts, t.pts.map(() => t.wear), ground, colors, seed)) push('dirt', g);
       else if (t.laid === 'gravel') push('gravel', laidRibbon(t.pts, ground, PATH_WIDTH.gravel, 0.016, [0.8, 0.78, 0.74]));

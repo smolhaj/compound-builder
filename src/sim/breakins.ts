@@ -139,8 +139,7 @@ function charge(s: GameState, amount: number): void {
 /** The rate with the compound's name on the road (sim/reputation.ts): a hard-looking place is a worse bet for a burglar. Costs a posture pass, so only the UI and the roll that already hit ask for it. */
 export const breakInRateNamed = (s: GameState): number => breakInRate(s) * burglarK(hardness(s, postureOf(s)).hard);
 
-export function breakInDay(s: GameState, day: number): Encounter | null {
-  const rate = breakInRate(s);
+export function breakInDay(s: GameState, day: number, rate: number = breakInRate(s)): Encounter | null {
   if (rate <= 0) return null;
   const r = mulberry32(s.seed * 4441 + day * 53 + 7);
   const roll = r();

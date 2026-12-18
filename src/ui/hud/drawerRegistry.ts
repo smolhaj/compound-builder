@@ -66,11 +66,11 @@ export const EDGE = 16;
 /** Top bar height and gap below it (layout A top bar is 44 design px at the top edge offset 10). */
 export const TOP_BAR = { top: 10, h: 44, gap: 8 } as const;
 export const BAR_H = 62;
-export const DRAWER_W = { min: 360, max: 420 } as const;
+export const DRAWER_W = { min: 360, max: 460 } as const;
 
-/** Drawer width in design px: 380 wide, 360 on narrow windows, 420 on very wide ones; never more than 45 percent of the window. */
+/** Drawer width in design px: 380 wide, 360 on narrow windows, 420 from 1500 px (a 14-inch MacBook Pro at its default scale), 460 on very wide ones; never more than 45 percent of the window. */
 export function drawerWidth(availW: number): number {
-  const w = availW >= 1700 ? DRAWER_W.max : availW >= 1280 ? 380 : DRAWER_W.min;
+  const w = availW >= 1700 ? DRAWER_W.max : availW >= 1500 ? 420 : availW >= 1280 ? 380 : DRAWER_W.min;
   return Math.max(280, Math.min(w, Math.floor(availW * 0.45)));
 }
 
@@ -88,6 +88,16 @@ export function drawerBox(vw: number, vh: number, scale: number, barBottomPx: nu
   const top = TOP_BAR.top + TOP_BAR.h * s + TOP_BAR.gap;
   const bottom = barBottomPx + BAR_H * s + 8;
   return { top, right: EDGE, width: drawerWidth(vw / s), height: Math.max(160, (vh - top - bottom) / s) };
+}
+
+/**
+ * Where a centered decision card goes while a drawer is open: in the free part of the screen beside the drawer (the card keeps its width and only slides left;
+ * it narrows rather than touch the drawer). `null` when no drawer is open (the card stays dead center). Pure; screen px.
+ */
+export function cardDock(vw: number, scale: number, drawerOpen: boolean): { left: number; maxWidth: number } | null {
+  if (!drawerOpen) return null;
+  const s = scale || 1, free = vw - EDGE - drawerWidth(vw / s) * s - EDGE;
+  return { left: Math.round(EDGE + free / 2), maxWidth: Math.max(280, Math.floor(free) - 8) };
 }
 
 export type BarMode = 'labels' | 'icons' | 'menus';

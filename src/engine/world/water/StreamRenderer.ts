@@ -204,6 +204,7 @@ export class StreamRenderer {
   }
 
   setSeason(season: string): void { this._edges.setSeason(season); }
+  willowSpots(): Array<{ x: number; z: number; r: number }> { return this._edges.willowSpots(); }
   /** Shore planting on / off (underground view). */
   setEdgesVisible(v: boolean): void { this._edges.setVisible(v); }
 

@@ -14,7 +14,8 @@
     "shots": "node scripts/shots.mjs",
     "perf:budget": "node scripts/perfBudget.mjs",
     "manual": "node scripts/genManual.mjs",
-    "decisions:index": "node scripts/decisionsIndex.mjs"
+    "decisions:index": "node scripts/decisionsIndex.mjs",
+    "visual:gate": "node scripts/visualGate.mjs"
   },
   "dependencies": {
     "@types/three": "^0.183.1",

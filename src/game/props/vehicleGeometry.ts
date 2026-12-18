@@ -59,6 +59,19 @@ function pickup(p: Parts, old: boolean): void {
     p.trim.push(wheelAt(wr, 0.045, s * (W / 2 - 0.02), z)); p.chrome.push(hub(wr * 0.5, 0.05, s * (W / 2 - 0.02), z));
     if (old) p.body.push(box(0.04, 0.03, 0.17, s * (W / 2 + 0.003), wr * 1.7, z));            // round-ish fender cap
   }
+  // detail: door seams and handles, wing mirrors, bed rail caps, a tow hitch and a cab-roof visor (small merged boxes: no new draw call)
+  for (const s of [-1, 1]) {
+    const x = s * (W / 2 + 0.002);
+    p.trim.push(box(0.004, 0.115, 0.004, x, 0.125, cabZ + 0.04));                         // door seam, front
+    p.trim.push(box(0.004, 0.115, 0.004, x, 0.125, cabZ - 0.1));                          // door seam, rear
+    p.chrome.push(box(0.008, 0.006, 0.03, s * (W / 2 + 0.004), 0.18, cabZ - 0.07));       // door handle
+    p.trim.push(box(0.03, 0.03, 0.012, s * (W / 2 + 0.018), 0.215, cabZ + 0.075));       // wing mirror head
+    p.trim.push(box(0.012, 0.006, 0.006, s * (W / 2 + 0.006), 0.222, cabZ + 0.075));      // its arm
+    p.trim.push(box(0.012, 0.012, 0.4, s * (W / 2 - 0.011), 0.225, -L * 0.28));           // bed rail cap
+  }
+  p.trim.push(box(W - 0.04, 0.008, 0.05, 0, 0.3, cabZ + 0.08));                            // roof visor
+  p.trim.push(box(0.03, 0.02, 0.04, 0, 0.05, -L / 2 - 0.03));                              // tow hitch
+  p.chrome.push(box(0.03, 0.012, 0.006, 0, 0.19, -L * 0.28 - 0.213));                      // tailgate handle
   if (old) p.accent.push(box(W + 0.002, 0.03, 0.3, 0, 0.11, cabZ));                         // two-tone stripe
 }
 
@@ -149,7 +162,32 @@ function trailer(p: Parts): void {
 }
 
 const matCache = new Map<number, THREE.MeshStandardMaterial>();
-const paint = (c: number) => { let m = matCache.get(c); if (!m) { m = new THREE.MeshStandardMaterial({ color: new THREE.Color(c).multiplyScalar((1 - 0.5 * _vehNight.n) * (1 - 0.42 * _vehNight.a)), roughness: 0.5, metalness: 0.06, emissive: new THREE.Color(c).multiplyScalar(0.14 * (1 - 0.45 * new THREE.Color(c).getHSL({ h: 0, s: 0, l: 0 }).l)), emissiveIntensity: _vehNight.k * (1 - 0.7 * _vehNight.a) }); matCache.set(c, m); } return m; };
+/**
+ * Weathering on the paint (one shader patch shared by every paint color): road grime and mud splash up the lower body, rain streaks and a sun-faded
+ * roof, and a speckle of chips and rust at the sills, all from the vehicle's own model-space position (so it is stable and costs no texture).
+ */
+function weatherPaint(m: THREE.MeshStandardMaterial): void {
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vVehP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvVehP = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 vVehP;
+      float vhash(vec3 p) { return fract(sin(dot(floor(p), vec3(127.1, 311.7, 74.7))) * 43758.5453); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      {
+        float lo = smoothstep(0.22, 0.0, vVehP.y);                                  // mud and road film up the lower body
+        float cake = lo * (0.55 + 0.45 * vhash(vVehP * 70.0));
+        float streak = smoothstep(0.55, 1.0, vhash(vec3(floor(vVehP.x * 90.0), 0.0, floor(vVehP.z * 40.0)))) * smoothstep(0.1, 0.3, vVehP.y) * 0.18;   // rain streaks down the sides
+        float fade = smoothstep(0.24, 0.34, vVehP.y) * 0.12;                         // a sun-bleached roof and hood
+        float chip = step(0.985, vhash(vVehP * 160.0)) * smoothstep(0.14, 0.04, vVehP.y);   // chips and rust at the sills
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.15, 0.1), cake * 0.75);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.8 + 0.05, streak);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.85), fade * 0.35);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.35, 0.16, 0.07), chip * 0.8);
+      }`);
+  };
+  m.customProgramCacheKey = () => 'vehicle-paint-wear-v1';
+}
+const paint = (c: number) => { let m = matCache.get(c); if (!m) { m = new THREE.MeshStandardMaterial({ color: new THREE.Color(c).multiplyScalar((1 - 0.5 * _vehNight.n) * (1 - 0.42 * _vehNight.a)), roughness: 0.5, metalness: 0.06, emissive: new THREE.Color(c).multiplyScalar(0.14 * (1 - 0.45 * new THREE.Color(c).getHSL({ h: 0, s: 0, l: 0 }).l)), emissiveIntensity: _vehNight.k * (1 - 0.7 * _vehNight.a) }); weatherPaint(m); matCache.set(c, m); } return m; };
 const _vehNight = { k: 1, n: 0, a: 0 };
 /**
  * The paint's self-glow (a daytime lift so shaded flanks keep their color) fades with the dark: left constant, a pale truck read bright gray-white all night.

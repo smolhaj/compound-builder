@@ -26,6 +26,8 @@ export interface BoneAnim {
   pulse?: boolean;
   /** Bias when lying (a dog down on its belly; `AnimalMaterialSpec.extra`) and when alert (head up, ears forward, tail raised). */
   lie?: number; alert?: number;
+  /** The part of the lying amount (0..1) this bone moves in, so a cow folds its knees first and its hindquarters after (and gets up the other way round). Omitted: all of it. */
+  lieWin?: [from: number, to: number];
   /** A gallop phase offset (rad): above gait 1 the leg swings with this offset instead of `off` (a flee is not a fast walk). */
   offRun?: number;
   /** Tail wag: amplitude (rad) and frequency (rad/s), scaled by the per-instance wag amount. */
@@ -79,7 +81,7 @@ export interface AnimalMaterialSpec {
   /** Where REGION.ADORN vertices scale from (the antler base, model metres) as the growth goes 0 to 1. */
   adorn?: V3;
   /** Root: drop (m) when lying and when sitting, pitch (rad) when alert. */
-  rootPose?: { lieDrop?: number; sitDrop?: number; alertPitch?: number };
+  rootPose?: { lieDrop?: number; sitDrop?: number; alertPitch?: number; /** The part of the lying amount the body sinks in. */ dropWin?: [number, number] };
 }
 
 export const ANIM_ATTRS = { coat: 'iCoat', anim: 'iAnim', extra: 'iExtra' } as const;
@@ -94,6 +96,7 @@ uniform vec4 uA3[NB];
 uniform vec4 uA4[NB];
 uniform vec4 uRoot;
 uniform vec4 uRoot2;
+uniform vec2 uLieWin;
 uniform vec3 uAdorn;
 uniform vec2 uRootC;
 uniform float uTime;
@@ -123,7 +126,7 @@ float boneAngle(int b) {
   float a = a0.x + g * (a0.y * sin(ph) + a0.w * max(0.0, cos(ph)));
   a += gr * a1.x;
 #ifdef USE_EXTRA
-  a += iExtra.y * a3.x + iExtra.w * a3.y + iExtra.z * a4.x * sin(uTime * a4.y + seed * 9.0);
+  a += (a4.w > a4.z ? smoothstep(a4.z, a4.w, iExtra.y) : iExtra.y) * a3.x + iExtra.w * a3.y + iExtra.z * a4.x * sin(uTime * a4.y + seed * 9.0);
 #endif
   float s = sin(uTime * a1.z + seed * 6.2831 * a1.w + seed * 11.0);
   if (a2.z > 0.5) s = sign(s) * pow(abs(s), 9.0);
@@ -167,7 +170,7 @@ vAdorn = 1.0;
   float drop = iAnim.z * uRoot2.z;
 #ifdef USE_EXTRA
   rp += iExtra.w * uRoot2.y;
-  drop += iExtra.y * uRoot2.x;
+  drop += (uLieWin.y > uLieWin.x ? smoothstep(uLieWin.x, uLieWin.y, iExtra.y) : iExtra.y) * uRoot2.x;
 #endif
   vec3 q = pA - vec3(0.0, uRootC.x, uRootC.y);
   q = aRot(q, rp, 0);
@@ -320,7 +323,7 @@ export function animalMaterial(spec: AnimalMaterialSpec): { material: THREE.Mesh
     a1.set([b.graze ?? 0, b.idle ?? 0, b.idleFreq ?? 1, b.idlePh ?? 0], i * 4);
     a2.set([b.axis ?? 0, b.bob ?? 0, b.pulse ? 1 : 0, 0], i * 4);
     a3.set([b.lie ?? 0, b.alert ?? 0, b.offRun ?? 0, b.offRun === undefined ? 0 : 1], i * 4);
-    a4.set([b.wag?.[0] ?? 0, b.wag?.[1] ?? 0, 0, 0], i * 4);
+    a4.set([b.wag?.[0] ?? 0, b.wag?.[1] ?? 0, b.lieWin?.[0] ?? 0, b.lieWin?.[1] ?? 0], i * 4);
   }
   const br = new Float32Array(BREEDS_MAX * PER * 4);
   spec.breeds.slice(0, BREEDS_MAX).forEach((b, i) => {
@@ -342,6 +345,7 @@ export function animalMaterial(spec: AnimalMaterialSpec): { material: THREE.Mesh
     uRoot2: { value: new THREE.Vector4(spec.rootPose?.lieDrop ?? 0, spec.rootPose?.alertPitch ?? 0, spec.rootPose?.sitDrop ?? 0, 0) },
     uAdorn: { value: new THREE.Vector3(...(spec.adorn ?? [0, 0, 0])) },
     uRoot: { value: new THREE.Vector4(spec.root.bob, spec.root.pitch, spec.root.grazePitch ?? 0, spec.root.hop ? 1 : 0) },
+    uLieWin: { value: new THREE.Vector2(spec.rootPose?.dropWin?.[0] ?? 0, spec.rootPose?.dropWin?.[1] ?? 0) },
     uRootC: { value: new THREE.Vector2(spec.root.cy, spec.root.cz) },
     uTime: { value: 0 }, uGrazeFreq: { value: spec.grazeFreq }, uBreed: { value: br },
   };

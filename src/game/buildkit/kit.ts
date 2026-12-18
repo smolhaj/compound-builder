@@ -7,8 +7,10 @@
  * units. Footprints are in cells; `rot` turns in quarter turns.
  */
 import type { KitMaterialId } from './materials';
+import { FINISHABLE } from '../../sim/finishes';
 import { TIER, DOME_TIERS, parseDomeKind, withSizedDomes } from '../../sim/dome/tiers';
 import { rectVsCircle } from '../../sim/dome/siting';
+import { physicalProblem, SITING_TEXT, type SitingProblem } from '../../sim/siting';
 import { BUNKER_PROBLEM_TEXT } from '../../sim/dome/bunker';
 import { CONTROL_PROBLEM_TEXT } from '../../sim/dome/controlBlock';
 
@@ -31,7 +33,7 @@ export interface KitPieceDef {
   /** Steepest ground (rise / run) under the footprint before it needs a bigger pad. */
   maxSlope: number;
   /** Build-menu group and one-line description. */
-  category: 'home' | 'work' | 'food' | 'sanitation' | 'water' | 'power' | 'bunker' | 'defense' | 'enclosure';
+  category: 'home' | 'work' | 'food' | 'comfort' | 'sanitation' | 'water' | 'power' | 'bunker' | 'defense' | 'enclosure';
   blurb: string;
   /** Floor height above the pad (walking height inside) and porch depth in front of the +z wall (world units). */
   floorY: number;
@@ -195,6 +197,30 @@ export const SUGAR_SHACK: KitPieceDef = {
   cellsX: 3, cellsZ: 3, frontCells: 0,
   parts: { foundation: 'concrete', walls: 'board_batten', roof: 'metal_roof' },
   maxSlope: 0.5, floorY: 0.0, porch: 0, sleeps: 0, light: null,
+};
+
+export const FIRE_PIT: KitPieceDef = {
+  id: 'fire_pit', name: 'Fire pit', category: 'comfort',
+  blurb: 'Evenings round a fire lift everyone near the house: a stone ring and log benches, 20 × 20 ft. A lit fire shows from the road after the collapse; lights out puts it out.',
+  cellsX: 2, cellsZ: 2, frontCells: 0,
+  parts: { foundation: 'fieldstone', walls: 'log_end', roof: 'metal_roof' },
+  maxSlope: 0.3, floorY: 0.0, porch: 0, sleeps: 0, light: null,
+};
+
+export const PLAY_AREA: KitPieceDef = {
+  id: 'play_area', name: 'Play area', category: 'comfort',
+  blurb: 'Somewhere for the children, and a little ease for the grown-ups watching: a fenced yard with swings, a slide and a sandbox, 30 × 30 ft. A second adds little.',
+  cellsX: 3, cellsZ: 3, frontCells: 0,
+  parts: { foundation: 'earth', walls: 'wood_dark', roof: 'paint_red' },
+  maxSlope: 0.25, floorY: 0.0, porch: 0, sleeps: 0, light: null,
+};
+
+export const PORCH: KitPieceDef = {
+  id: 'porch', name: 'Porch', category: 'comfort',
+  blurb: 'A roofed deck on the front of a house, 30 × 20 ft, with a rail, steps, a bench and a rocking chair: mornings and evenings out of the weather lift everyone. It counts only against a finished house.',
+  cellsX: 3, cellsZ: 2, frontCells: 1,
+  parts: { foundation: 'fieldstone', walls: 'trim', roof: 'metal_roof' },
+  maxSlope: 0.2, floorY: 0.05, porch: 0, sleeps: 0, light: null,
 };
 
 export const BARNYARD: KitPieceDef = {
@@ -627,13 +653,16 @@ export const DOME_KIT: KitPieceDef[] = [
 /** The Enclosure menu order. */
 export const DOME_ORDER: readonly string[] = DOME_KIT.map(d => d.id);
 
-const KIT_BASE: Record<string, KitPieceDef> = Object.fromEntries([...DOME_KIT, ORCHARD_TERRACED, CABIN_VILLAGE, HELIPAD, TOWER_POD, STILTED_HOUSE, BOAT_DOCK, MARINA, POLYTUNNEL, HIGH_TUNNEL, AQUAPONICS, LODGE, LODGE_PLINTH, LODGE_SOLAR, STONE_HOUSE, TIMBER_FRAME_HOUSE, CONTAINER_HOUSE, ADOBE_HOUSE, APIARY, FORGE, SAWMILL, SCHOOLROOM, GRAIN_MILL, TRADE_POST, MEETING_HALL, CLINIC, SUGAR_SHACK, BARNYARD, WOOD_OVEN, GATE_GARAGE_KIT, MOTOR_COURT_KIT, VEHICLE_YARD_KIT, TIMBER_CABIN, LOG_HOUSE, FARMHOUSE, TRAILER, TRAVEL_TRAILER, RV_CAMPER, MODULAR_HOME, BARN, COTTAGE, GUEST_HOUSE, MOMS_HOUSE, METAL_GARAGE, GARAGE_SOLAR, OUTHOUSE, WORKSHOP, ROOT_CELLAR, CHICKEN_COOP, GARDEN, FIELD, GREENHOUSE, GREENHOUSE_HEATED, ORCHARD, ORCHARD_GROVE, POND, RESERVOIR, SHEEP_BARN, EQUIPMENT_YARD, TERRACE_STAIR, TERRACE_RAMP, ...UTILITY_KIT, ...BUNKER_KIT, ...TOWER_KIT].map(d => [d.id, d]));
+const KIT_BASE: Record<string, KitPieceDef> = Object.fromEntries([...DOME_KIT, ORCHARD_TERRACED, CABIN_VILLAGE, HELIPAD, TOWER_POD, STILTED_HOUSE, BOAT_DOCK, MARINA, POLYTUNNEL, HIGH_TUNNEL, AQUAPONICS, LODGE, LODGE_PLINTH, LODGE_SOLAR, STONE_HOUSE, TIMBER_FRAME_HOUSE, CONTAINER_HOUSE, ADOBE_HOUSE, APIARY, FORGE, SAWMILL, SCHOOLROOM, GRAIN_MILL, TRADE_POST, MEETING_HALL, CLINIC, SUGAR_SHACK, BARNYARD, FIRE_PIT, PLAY_AREA, PORCH, WOOD_OVEN, GATE_GARAGE_KIT, MOTOR_COURT_KIT, VEHICLE_YARD_KIT, TIMBER_CABIN, LOG_HOUSE, FARMHOUSE, TRAILER, TRAVEL_TRAILER, RV_CAMPER, MODULAR_HOME, BARN, COTTAGE, GUEST_HOUSE, MOMS_HOUSE, METAL_GARAGE, GARAGE_SOLAR, OUTHOUSE, WORKSHOP, ROOT_CELLAR, CHICKEN_COOP, GARDEN, FIELD, GREENHOUSE, GREENHOUSE_HEATED, ORCHARD, ORCHARD_GROVE, POND, RESERVOIR, SHEEP_BARN, EQUIPMENT_YARD, TERRACE_STAIR, TERRACE_RAMP, ...UTILITY_KIT, ...BUNKER_KIT, ...TOWER_KIT].map(d => [d.id, d]));
+// houses and wooden outbuildings take a look (sim/finishes.ts): say so on their menu cards
+for (const k of Object.keys(FINISHABLE)) if (KIT_BASE[k] && !KIT_BASE[k].blurb.includes('walls and roof')) KIT_BASE[k] = { ...KIT_BASE[k], blurb: `${KIT_BASE[k].blurb} Pick its walls and roof look when you place it.` };
 /** The kit, and the domes the player sized (`dome_geodesic_9`: the same piece 9 cells across; see sim/dome/tiers.ts). */
 export const KIT: Record<string, KitPieceDef> = withSizedDomes(KIT_BASE, (b, p) => ({ ...b, cellsX: p.cells, cellsZ: p.cells, id: `${b.id}_${p.cells}` }));
 /** Build-menu order. */
 /** Rigs a joiner brought (sim/joinerHome.ts): in the build menu only while one is waiting for a pad. */
 export const RIG_ORDER: readonly string[] = ['travel_trailer', 'rv_camper'];
-export const KIT_ORDER: readonly string[] = ['timber_cabin', 'log_house', 'lodge', 'lodge_plinth', 'lodge_solar', 'stone_house', 'timber_frame', 'container_house', 'adobe_house', 'cottage', 'guest_house', 'moms_house', 'modular_home', 'stilted_house', 'cabin_village', 'outhouse', 'garden', 'greenhouse', 'polytunnel', 'high_tunnel', 'greenhouse_heated', 'aquaponics', 'orchard', 'orchard_grove', 'orchard_terraced', 'field', 'chicken_coop', 'sheep_barn', 'pond', 'root_cellar', 'wood_oven', 'apiary', 'sugar_shack', 'barnyard', 'workshop', 'sawmill', 'schoolroom', 'grain_mill', 'trade_post', 'meeting_hall', 'clinic', 'metal_garage', 'barn', 'equipment_yard', 'helipad', 'boat_dock', 'marina'];
+export const COMFORT_ORDER: readonly string[] = ['fire_pit', 'play_area', 'porch'];
+export const KIT_ORDER: readonly string[] = ['timber_cabin', 'log_house', 'lodge', 'lodge_plinth', 'lodge_solar', 'stone_house', 'timber_frame', 'container_house', 'adobe_house', 'cottage', 'guest_house', 'moms_house', 'modular_home', 'stilted_house', 'cabin_village', 'outhouse', 'garden', 'greenhouse', 'polytunnel', 'high_tunnel', 'greenhouse_heated', 'aquaponics', 'orchard', 'orchard_grove', 'orchard_terraced', 'field', 'chicken_coop', 'sheep_barn', 'pond', 'root_cellar', 'wood_oven', 'apiary', 'sugar_shack', 'barnyard', 'workshop', 'sawmill', 'schoolroom', 'grain_mill', 'trade_post', 'meeting_hall', 'clinic', 'metal_garage', 'barn', 'equipment_yard', 'helipad', 'boat_dock', 'marina', ...COMFORT_ORDER];
 /** Water & power menu order. */
 export const UTILITY_ORDER: readonly string[] = ['well_hand', 'well_drilled', 'cistern', 'water_tower', 'filtration_shed', 'septic', 'solar_array', 'solar_farm', 'garage_solar', 'battery_shed', 'battery_bank', 'generator_shed', 'micro_hydro', 'wind_turbine', 'reservoir'];
 
@@ -646,6 +675,11 @@ export interface Placed {
   z: number;
   /** Quarter turns (0..3); 0 = door side facing +z. */
   rot: number;
+  /** The look of its walls and roof, and the furnishing sets in it (sim/finishes.ts, sim/furnishSets.ts); the structure record carries them. */
+  finish?: import('../../sim/finishes').Finish;
+  furnish?: ReadonlyArray<import('../../sim/furnishSetDefs').FurnishSet>;
+  /** Finished (the sets show only in a finished home). */
+  stage?: number;
 }
 
 /** Footprint rect (world) of a piece at a center, including the front clearance. */
@@ -716,9 +750,11 @@ export interface SiteQuery {
   blocked?(x: number, z: number): boolean;
   /** Pieces that need a particular kind of ground (a creek bank with fall, a shore): why this one cannot go at (x, z), or null. */
   rule?(kind: string, x: number, z: number): PlaceProblem | null;
+  /** Latitude of the place, degrees (the winter sun's height for the shade rule); 40 when absent. */
+  lat?: number;
 }
 
-export type PlaceProblem = 'cross_slope' | 'needs_house' | 'needs_slope' | 'no_climb' | 'no_creek' | 'no_head' | 'no_water' | 'not_connected' | 'not_on_bank' | 'not_shore' | 'off_parcel' | 'overlaps' | 'pad_clash' | 'pad_over_road' | 'straddles_dome' | 'straddles_skirt' | 'airlock_lane' | 'utility_lane' | 'skirt_too_shallow' | 'earthen_hut' | 'thin_cover' | 'too_deep' | 'too_much_climb' | 'too_steep' | 'water' | 'water_near_dome' | 'control_block' | 'control_path';
+export type PlaceProblem = 'cross_slope' | 'needs_house' | 'needs_slope' | 'no_climb' | 'no_creek' | 'no_head' | 'no_water' | 'not_connected' | 'not_on_bank' | 'not_shore' | 'off_parcel' | 'overlaps' | 'pad_clash' | 'pad_over_road' | 'straddles_dome' | 'straddles_skirt' | 'airlock_lane' | 'utility_lane' | 'skirt_too_shallow' | 'earthen_hut' | 'thin_cover' | 'too_deep' | 'too_much_climb' | 'too_steep' | 'water' | 'water_near_dome' | 'control_block' | 'control_path' | SitingProblem;
 
 const levelOf = (d: KitPieceDef) => d.level ?? 'surface';
 /** Do pieces at these levels compete for the same ground? (Bunker rooms go under the yard and houses.) */
@@ -827,7 +863,7 @@ export function placementProblem(def: KitPieceDef, x: number, z: number, rot: nu
     const o = footprint(od, p.x, p.z, p.rot, levelOf(od) !== 'underground');
     if (r.x0 < o.x1 && r.x1 > o.x0 && r.z0 < o.z1 && r.z1 > o.z0) return 'overlaps';
   }
-  return site.rule?.(def.id, x, z) ?? null;
+  return site.rule?.(def.id, x, z) ?? physicalProblem(def, x, z, site, rot, footprint(def, x, z, rot, true));
 }
 
 export const PROBLEM_TEXT: Record<PlaceProblem, string> = {
@@ -843,6 +879,7 @@ export const PROBLEM_TEXT: Record<PlaceProblem, string> = {
   no_climb: 'Nothing to climb here: a stair or ramp goes where the ground steps up between two terraces (turn it with R to run along the slope)',
   too_much_climb: 'The ground climbs too much along it: a stair takes up to 12 ft, a ramp 4 ft. Terrace the slope or switch back',
   cross_slope: 'The ground falls away sideways across it: turn it (R) to run up the hill, not across',
+  ...SITING_TEXT,
   pad_clash: 'Its graded pad would cut into a neighbor\'s pad at another level',
   ...BUNKER_PROBLEM_TEXT,
   ...CONTROL_PROBLEM_TEXT,

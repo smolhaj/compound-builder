@@ -20,7 +20,7 @@ jobs:
       - run: npm test
       - run: npm run build
   perf-budget:
-    timeout-minutes: 35
+    timeout-minutes: 55
     # draw calls / triangles / shadow triangles / load time per quality tier on the mountain showcase, headless, no GPU (docs/DECISIONS.md)
     runs-on: ubuntu-latest
     steps:
@@ -35,4 +35,4 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run perf:budget
         env:
-          PERF_WATCHDOG_MIN: '30'
+          PERF_WATCHDOG_MIN: '48'

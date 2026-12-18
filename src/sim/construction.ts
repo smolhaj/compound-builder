@@ -29,8 +29,12 @@ export function blueprintOf(st: Structure) {
   return st.grade ? gradedBlueprint(styledBlueprint(bp, st.mat), st.grade) : styledBlueprint(bp, st.mat);
 }
 
+const stageCount = new Map<string, number>();
 export function isFinished(st: Structure): boolean {
-  return st.stage >= blueprintOf(st).stages.length;
+  // every blueprint variant (bunker, footed, graded, styled) keeps the base stage count, so skip building one per call (this runs for every structure many times a tick)
+  let n = stageCount.get(st.kind);
+  if (n === undefined) { n = BLUEPRINTS[st.kind].stages.length; stageCount.set(st.kind, n); }
+  return st.stage >= n;
 }
 
 /** Share of the old tier's materials that comes back when its upgrade is finished (same as the walls: sim/perimeter.ts SALVAGE). */

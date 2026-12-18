@@ -150,8 +150,8 @@ export function SaveLoadDialog() {
       {r?.kind === 'empty' && <>
         <span style={{ display: 'flex', gap: 10, alignItems: 'center' }}><b>Slot {n}</b><span style={{ color: DIM, flex: 1 }}>Empty</span>{canSave && !over && <button style={btn(true)} data-testid={`slot-save-${n}`} onClick={() => setPending({ kind: 'save', id, name: defaultSlotName(here), overwrite: false })}>Save here</button>}</span>
       </>}
-      {r?.kind === 'ok' && <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-        <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+      {r?.kind === 'ok' && <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
           <span style={{ display: 'flex', gap: 10, alignItems: 'baseline' }}>
             <b>Slot {n}</b>
             {renaming?.id === id
@@ -161,7 +161,7 @@ export function SaveLoadDialog() {
           <span style={small}>{r.meta.date}. {metaLine(r.meta)}</span>
           <span style={{ ...small, color: DIM }}>{savedAtText(r.meta.savedAt)}</span>
         </span>
-        <span style={{ ...actions, flex: 'none', width: 290, justifyContent: 'flex-end', flexWrap: 'nowrap' }}>
+        <span style={{ ...actions, justifyContent: 'flex-start' }}>
           <button style={btn(true)} data-testid={`slot-load-${n}`} disabled={busy} onClick={() => void doLoad(id, false)}>Load</button>
           {canSave && !over && <button style={btn()} data-testid={`slot-overwrite-${n}`} onClick={() => setPending({ kind: 'save', id, name: r.meta.name, overwrite: true })}>Overwrite</button>}
           <button style={btn()} data-testid={`slot-rename-${n}`} onMouseDown={e => e.preventDefault()} onClick={() => renaming?.id === id ? void doRename() : setRenaming({ id, text: r.meta.name })}>{renaming?.id === id ? 'Save name' : 'Rename'}</button>

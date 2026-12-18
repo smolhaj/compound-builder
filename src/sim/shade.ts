@@ -59,6 +59,9 @@ export function buildingHeight(kind: string, category?: string): number {
   if (kind === 'solar_array') return 0.35;
   if (/greenhouse|polytunnel|high_tunnel/.test(kind)) return 0.45;
   if (/garden|field|orchard|pond|moat/.test(kind)) return 0;
+  if (kind === 'fire_pit') return 0;
+  if (kind === 'play_area') return 0.45;
+  if (kind === 'porch') return 0.5;
   if (category === 'home') return 1.25;
   if (category === 'work' || category === 'food') return 0.9;
   if (category === 'power') return 0.6;

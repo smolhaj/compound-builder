@@ -7,6 +7,7 @@ import { useGameStore } from '../store/gameStore';
 import { useHintBottom } from './hud/drawerHooks';
 import { dayIndex } from '../sim/state';
 import { sightParts, sightUnits, warnMinutes, greeterCandidate, describeParty } from '../sim/roadWarn';
+import { townLines, townKnowledgeNote } from '../sim/townWatch';
 import { blockProblem, hailable, describePass, lotsText, roadSummary, PASS } from '../sim/roadPassers';
 import { have } from '../sim/barter';
 import { Note, Row, Section } from './hud/common';
@@ -51,7 +52,7 @@ export function RoadAlert() {
     const prep = road?.prep;
     const greeter = greeterCandidate(game);
     return <div data-testid="road-alert" style={boxOf()}>
-      <div style={{ fontSize: 12, letterSpacing: 1, opacity: 0.6, textTransform: 'uppercase' }}>On the county road</div>
+      <div style={{ fontSize: 12, letterSpacing: 1, opacity: 0.8, textTransform: 'uppercase' }}>On the county road</div>
       <div style={{ margin: '2px 0 4px' }}>{describeParty(game, inc.e)}, about {mins >= 60 ? `${Math.round(mins / 6) / 10} hours` : `${mins} minutes`} out.</div>
       {prep ? <Note>{prep.kind === 'greeter' ? 'A greeter is at the drive.' : 'The gate is shut and manned.'}</Note> : <>
         <button style={b(false, !greeter)} disabled={!greeter} title="An adult walks down to the drive and reads them before the card (better detection)" onClick={() => run(() => g.prepareForVisitors('greeter'))}>Send a greeter{greeter ? ` (${greeter.first})` : ''}</button>
@@ -65,7 +66,7 @@ export function RoadAlert() {
   if (h) {
     const short = h.want.some(l => have(game, l.good) < l.qty);
     return <div data-testid="road-hail" style={boxOf()}>
-      <div style={{ fontSize: 12, letterSpacing: 1, opacity: 0.6, textTransform: 'uppercase' }}>At the line</div>
+      <div style={{ fontSize: 12, letterSpacing: 1, opacity: 0.8, textTransform: 'uppercase' }}>At the line</div>
       <div style={{ margin: '2px 0 4px' }}>{h.text}</div>
       {short && <Note tone="warn">You are short of {lotsText(h.want)}.</Note>}
       <button style={b(true, short)} disabled={short} onClick={() => run(() => g.answerRoadHail('accept'))}>Swap</button>
@@ -79,7 +80,7 @@ export function RoadAlert() {
   if (hs.length) {
     const p = hs[0];
     return <div data-testid="road-wave" style={boxOf()}>
-      <div style={{ fontSize: 12, letterSpacing: 1, opacity: 0.6, textTransform: 'uppercase' }}>On the county road</div>
+      <div style={{ fontSize: 12, letterSpacing: 1, opacity: 0.8, textTransform: 'uppercase' }}>On the county road</div>
       <div style={{ margin: '2px 0 4px' }}>{describePass(p.party)} just went by.</div>
       <button style={b()} title="Wave them down to swap across the fence; the gate stays shut" onClick={() => run(() => g.hailPasser(p.id))}>Wave them down</button>
       {msg && <Note tone="warn">{msg}</Note>}
@@ -103,6 +104,8 @@ export function RoadSection() {
     <Row label="You can see" value={`${ft(units)} ft of road${units * 6 < 100 ? ' (put a watch up)' : ''}`} title={parts.map(p => `${p.label}: ${ft(p.units)} ft`).join('\n')} />
     <Row label="Warning of a visitor" value={warnMinutes(game) ? `${warnMinutes(game)} min` : 'none'} />
     {sum.lines.map((l, i) => <Note key={i}>{l}</Note>)}
+    {townLines(game).map((l, i) => <Note key={`t${i}`}>Town: {l}</Note>)}
+    {townKnowledgeNote(game) && <Note>{townKnowledgeNote(game)}</Note>}
     {!blk && <div>
       <button style={b(false, !!blockProblem(game, 'barrier'))} title={blockProblem(game, 'barrier') ?? `Sawhorses and a chain across the road at the drive (${PASS.BARRIER_LUMBER} lumber). Turns strangers back; costs word on the road.`} onClick={() => run(() => g.buildRoadBlock('barrier'))}>Roadblock</button>
       <button style={b(false, !!blockProblem(game, 'checkpoint'))} title={blockProblem(game, 'checkpoint') ?? `A manned checkpoint (${PASS.CHECKPOINT_LUMBER} lumber, ${PASS.CHECKPOINT_HARDWARE} hardware, two adults): filters traffic, sends travelers to a trading stop. Risk from armed crews.`} onClick={() => run(() => g.buildRoadBlock('checkpoint'))}>Checkpoint</button>

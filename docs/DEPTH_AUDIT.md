@@ -38,7 +38,7 @@ Checked against `src/sim` at origin/main (save v73). Refreshed 2026-12-01 agains
 | Schooling the kids | done | `school` duty and teacher hours in `sim/daily.ts`, `sim/courses.ts` |
 
 ## Open (not built)
-- Cost (time, fuel) of fetching a delivery from town: DECISIONS lists it as not modelled; GDS silent. Needs a user decision.
+- Cost (time, fuel) of fetching a delivery from town: built (`sim/deliveryTrips.ts`, DECISIONS 2026-12-05): labor hours, fuel, wear and a seeded road risk when the truck will not come, batched into one run.
 - Whether hunter safety should be required for tags: GDS silent, so it is a plain course for now.
 
 ## Since v95 (checked against main, save v125)
@@ -56,4 +56,4 @@ Checked against `src/sim` at origin/main (save v73). Refreshed 2026-12-01 agains
 | Personalities, bonds, courtship, heirlooms, epilogues | done | `sim/bonds.ts`, `sim/lineage.ts`, `sim/founded.ts` |
 | Dome shelter rule for every outside threat | done | `sim/domeShelter.ts` (`OUTSIDE_THREATS`, walked by `domeShelter.soak.test.ts`) |
 
-Still open from this audit: the cost (time, fuel) of fetching a delivery from town is not modelled (needs an owner decision); hunter safety is still not required for tags.
+Still open from this audit: hunter safety is still not required for tags.

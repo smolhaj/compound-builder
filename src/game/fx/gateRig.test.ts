@@ -65,6 +65,20 @@ describe('gate rig', () => {
     expect(pins[0].position.y).toBeCloseTo(0.02 / 6);
   });
 
+  it('every wall kind with a gate builds its leaves without a failed merge (a mixed indexed / non-indexed piece once logged mergeGeometries errors at every raid start)', () => {
+    for (const kind of ['stone_wall', 'container_wall', 'concrete_wall', 'log_palisade', 'chain_link', 'wrought_iron', 'steel_wall', 'electric_steel', 'iron_barbed', 'woven_wire', 'split_rail', 'barbed_wire', 'bar_fence', 'container_stack'] as const) {
+      const g = newGame(7, 105, 2027, { mode: 'scenario', peace: 'short', kind: 'grid_down' });
+      const r = planRun(g, kind, [[-6, 0], [6, 0]], [{ at: 6, w: 0.8 }]);
+      r.done = r.hours; r.supplied = true; r.finishedAt = 0;
+      const sink = new LeafSink();
+      const errors: string[] = [];
+      const real = console.error; console.error = (...a: unknown[]) => { errors.push(String(a[0])); };
+      try { const group = buildRun(r, () => 0, 0, undefined, { rig: sink }); if (sink.leaves.length) { const root = buildLeaves(sink); expect(root, kind).not.toBeNull(); } void group; }
+      finally { console.error = real; }
+      expect(errors, kind).toEqual([]);
+    }
+  });
+
   it('a dome port: the two plates of the outer gate meet when shut, and the arm lies across the lane', () => {
     const sink = new LeafSink();
     const g = DOME_BUILDERS['dome_glass'](KIT['dome_glass'], 1, { port: 0, rig: sink });

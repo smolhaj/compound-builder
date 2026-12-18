@@ -7,7 +7,7 @@ import { useGameStore } from '../store/gameStore';
 import { Group } from './hud/common';
 import { addRoute, APPETITE, buy, buyOffer, buyProblem, cancelRoute, chainLines, chainsOf, chainsRelevant, EVERY_CHOICES, GOOD_NAME, holding, MAX_ROUTES, payShare, quote, reliability, routeProblem, run, surplusLines, type Sellable } from '../sim/tradeChains';
 
-const DIM = 'rgba(238,238,238,0.6)', LINE = 'rgba(255,255,255,0.08)';
+const DIM = 'rgba(238,238,238,0.72)', LINE = 'rgba(255,255,255,0.14)';
 const h3: CSSProperties = { margin: '0 0 4px', fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.6, opacity: 0.65, fontWeight: 600 };
 const btn: CSSProperties = { padding: '4px 9px', borderRadius: 6, border: 0, cursor: 'pointer', background: '#3a3d34', color: '#eee', fontSize: 12.5 };
 const Note = ({ children }: { children: ReactNode }) => <div style={{ fontSize: 12, lineHeight: 1.35, margin: '3px 0', color: DIM }}>{children}</div>;

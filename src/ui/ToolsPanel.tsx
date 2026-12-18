@@ -17,7 +17,7 @@ import {
 import { ToolIcon } from './ToolIcon';
 import { pluralize } from '../sim/words';
 
-const DIM = 'rgba(238,238,238,0.6)';
+const DIM = 'rgba(238,238,238,0.72)';
 const TONE = { good: '#a8d080', warn: '#f0c070', bad: '#f08060' } as const;
 const h3 = { margin: '0 0 4px', fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.6, opacity: 0.65, fontWeight: 600 } as const;
 const btn = (on = false): CSSProperties => ({ padding: '2px 7px', borderRadius: 5, border: 0, cursor: 'pointer', background: on ? '#d8c9a0' : '#3a3d34', color: on ? '#1c1d18' : '#eee', fontSize: 12 });

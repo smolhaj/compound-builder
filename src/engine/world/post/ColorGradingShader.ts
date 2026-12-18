@@ -80,6 +80,12 @@ export const ColorGradingShader: {
 
     /** Cool moonlit floor under the dark tones, from a high night camera (sky/nightAerial.ts; 0,0,0 = none). */
     uSkyFloor: { value: { r: 0, g: 0, b: 0 } },
+
+    /** 0-1: a high night camera's deeper blue (sky/nightAerial.ts `deep`): the scotopic shift leans harder on blue and lets the green go. */
+    uDeep: { value: 0 },
+
+    /** 0-1: a raid cutscene at night keeps the grass green (a moonlit meadow) instead of the full blue-teal rod shift; 0 everywhere else (so the other night frames are as they were). */
+    uGrass: { value: 0 },
   },
 
   vertexShader: /* glsl */`
@@ -104,6 +110,8 @@ export const ColorGradingShader: {
     uniform vec3 uCast;
     uniform vec3 uLift;
     uniform vec3 uSkyFloor;
+    uniform float uDeep;
+    uniform float uGrass;
 
     varying vec2 vUv;
 
@@ -177,8 +185,18 @@ export const ColorGradingShader: {
       if (uNight > 0.001) {
         float lum = luma(color);
         float scot = uNight * (1.0 - smoothstep(0.03, 0.40, lum));
-        vec3 blueShift = vec3(lum) * vec3(0.62, 0.84, 1.45);
-        color = mix(color, blueShift, scot * 0.55);
+        // (lit windows, lamps and fires are warm and saturated: the rods' blue shift leaves them their colour, or a lit pane read as a cold white square)
+        float warmth = smoothstep(0.04, 0.32, (color.r - color.b) / max(lum, 0.02));
+        warmth *= smoothstep(0.02, 0.14, (color.r - color.g) / max(lum, 0.02));   // (orange, not yellow-green foliage)
+        warmth *= smoothstep(0.25, 0.7, lum);   // (only what actually glows: a red-painted wall in moonlight stays a dark, cool red)
+        scot *= 1.0 - 0.9 * warmth;
+        // (the deep shift keeps the old shift's brightness: a bluer tone that also got darker only made the frame murkier)
+        vec3 blueShift = vec3(lum) * mix(vec3(0.62, 0.84, 1.45), vec3(0.46, 1.04, 1.32), uDeep);
+        // (a cutscene's night: green foliage and grass keep most of their hue, and the shift toward blue is a cooler gray, not teal)
+        float grassy = smoothstep(0.02, 0.22, (color.g - max(color.r, color.b)) / max(lum, 0.02)) * uGrass;
+        blueShift = mix(blueShift, vec3(lum) * vec3(0.74, 1.0, 1.18), 0.6 * uGrass);
+        scot *= 1.0 - 0.62 * grassy;
+        color = mix(color, blueShift, scot * (0.42 + 0.18 * uDeep));   // (0.55 before: wood, roofs and grass kept almost no hue at night; lit windows are exempt above)
       }
 
       // 5b. warm lift in the darks (the oasis)
