@@ -2189,6 +2189,16 @@ export class HomesteadWorld {
     return this._treeCells.cells;
   }
 
+  /** Where a body of radius `r` at (x, z) is eased to when it overlaps a parcel tree's trunk (collide-18; null: clear of every trunk). */
+  private _trunkPush(x: number, z: number, r: number): [number, number] | null {
+    const cells = this._trunks(), cx = Math.floor(x), cz = Math.floor(z);
+    for (let i = cx - 1; i <= cx + 1; i++) for (let j = cz - 1; j <= cz + 1; j++) for (const [tx, tz, tr] of cells.get(i * 4099 + j) ?? []) {
+      const dx = x - tx, dz = z - tz, d = Math.hypot(dx, dz), need = tr + r;
+      if (d < need) return d > 1e-4 ? [tx + dx / d * (need + 0.005), tz + dz / d * (need + 0.005)] : [tx + need + 0.005, tz];
+    }
+    return null;
+  }
+
   /**
    * Is a prop of radius r at (x, z) in the way of something fixed? 'out': nothing of another building's body or front yard, the camp, the
    * yard, the drive; a prop may touch its own building. 'porch': only bodies, water, walls and trunks (a mat on a porch, the mailbox at the
@@ -3532,7 +3542,7 @@ export class HomesteadWorld {
     this.wildlife.update(dt, game, game.clock.t, {
       ground: this.groundAt,
       blocked: (x, z) => this.onBuilding(x, z, 0.25, true, true) || this.onCamp(x, z, 0.5) || this.onAccess(x, z, 0.3),
-      hard: (x, z, sp) => this._animalHard(sp)(x, z),
+      hard: (x, z, sp) => this._animalHard(sp)(x, z) || this._trunkPush(x, z, 0.05) !== null,
       creek,
       threats,
       bridges: this._wildBridges(),
@@ -3697,7 +3707,7 @@ export class HomesteadWorld {
     const w = this._walkWorld();
     this.livestock.update(dt, game.stock as unknown as Record<string, number>, coops, homes,
       { pasture: this._pasture(homes), hour, raided: hostileAtGate(game.gate.pending) || this.doorLock === true || this.qaRaid, storm: seasonState.params.snow > 0.6, house, clock: game.clock.t, young: youngSeason(calendarOf(game.clock).doy) },
-      { ground: this.groundAt, floor: this.walkHeight, via: (kind, a, b) => { const hard = this._animalHard(kind); return animalRoute(a, b, (x, z) => hard(x, z) || this._inCampProp(x, z, 0.12), (x, z) => w.cost?.(x, z) ?? 1, 0.14, 1.3); }, inBuilding: (x, z) => this.onBuilding(x, z, 0, false), free: (x, z) => !this.onBuilding(x, z, 0.1, false) && !this.onAccess(x, z, 0.05) && !this.parcel.isCreek(x, z) && !this._inCampProp(x, z, 0.12) },
+      { ground: this.groundAt, floor: this.walkHeight, via: (kind, a, b) => { const hard = this._animalHard(kind); return animalRoute(a, b, (x, z) => hard(x, z) || this._inCampProp(x, z, 0.12), (x, z) => w.cost?.(x, z) ?? 1, 0.14, 1.3); }, inBuilding: (x, z) => this.onBuilding(x, z, 0, false), push: (x, z, r) => this._trunkPush(x, z, r), free: (x, z) => !this.onBuilding(x, z, 0.1, false) && !this.onAccess(x, z, 0.05) && !this._perimeterBlocked(x, z, 0.06) && !this.parcel.isCreek(x, z) && !this._inCampProp(x, z, 0.12) },
       speedK, { x: this._ws.camera.position.x, z: this._ws.camera.position.z, y: this._ws.camera.position.y });
     // a shelter the animals cannot get to (across the creek, behind a wall): one line in the log
     const cut = this.livestock.takeNoWay().filter(k => !this._noWayLogged.has(k));

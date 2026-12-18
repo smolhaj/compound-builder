@@ -113,6 +113,8 @@ export interface LivestockCtx {
   free?: (x: number, z: number) => boolean;
   /** Is this point inside a building's footprint (no padding)? An animal found standing still in one is set down at its goal (livestockPlan `strandedInBuilding`). */
   inBuilding?: (x: number, z: number) => boolean;
+  /** Where a body of radius `r` standing at (x, z) is eased to when it overlaps a tree trunk (null: clear). Animals do not route round trunks, they slide off them. */
+  push?: (x: number, z: number, r: number) => [number, number] | null;
 }
 
 /** One thing to draw in a QA preview (scripts/animalviewer.js): an animal of a kind and breed standing, walking, grazing. */
@@ -202,8 +204,8 @@ export class LivestockRenderer {
   }
 
   /** Where the animals are (QA / tests). */
-  animals(): Array<{ id: string; kind: StockKind; x: number; z: number; y: number | null; rot: number; inside: boolean; shelter: string | null; moving: boolean; wait: number; legs: number; goal: string; lie: number }> {
-    return [...this._agents.values()].map(a => ({ id: a.id, kind: a.kind, x: a.x, z: a.z, y: a.y, rot: a.rot, inside: a.inside, shelter: a.shelter, moving: a.v > 0.01, wait: a.wait, legs: a.via.length, goal: a.viaFor, lie: a.lie }));
+  animals(): Array<{ id: string; kind: StockKind; x: number; z: number; y: number | null; rot: number; inside: boolean; shelter: string | null; moving: boolean; wait: number; legs: number; goal: string; lie: number; goingIn: boolean }> {
+    return [...this._agents.values()].map(a => ({ id: a.id, kind: a.kind, x: a.x, z: a.z, y: a.y, rot: a.rot, inside: a.inside, shelter: a.shelter, moving: a.v > 0.01, wait: a.wait, legs: a.via.length, goal: a.viaFor, lie: a.lie, goingIn: a.goingIn }));
   }
 
   update(dt: number, stock: Readonly<Record<string, number>>, coops: number, homes: readonly Home[], c: HerdCtx, ctx: LivestockCtx, speedK: number, cam?: { x: number; z: number; y?: number }): void {
@@ -234,6 +236,11 @@ export class LivestockRenderer {
       this._step(a, goal, dt, k, ctx, byId);
     }
     this._separate(dt * k, ctx.free);
+    if (ctx.push) for (const a of this._agents.values()) {
+      if (a.inside || a.shelter) continue;
+      const q = ctx.push(a.x, a.z, LOOK[a.kind].len * 0.3);
+      if (q) { a.x = q[0]; a.z = q[1]; }
+    }
     this._draw(herd, ctx, cam);
   }
 
