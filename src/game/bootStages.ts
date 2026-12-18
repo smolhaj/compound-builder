@@ -25,7 +25,6 @@ export async function warmShaders(ws: WorldScene, capMs = 20000): Promise<void> 
     const progs = (ws.renderer.info.programs ?? []) as unknown as Array<{ isReady?: () => boolean }>;
     const t0 = performance.now();
     while (performance.now() - t0 < capMs && progs.some(p => p.isReady && !p.isReady())) await new Promise(ok => setTimeout(ok, 25));
-    ws.drawWarmFrame();   // (the shadow pass's depth programs, which `compile` does not cover)
   } catch { /* the first frame compiles it */ }
 }
 

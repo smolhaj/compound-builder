@@ -1,7 +1,7 @@
 // Fixed-frame capture for the no-visual-change proof (mac-23): five stills of the mountain showcase at Medium (day eye with a person, aerial, night,
 // forest interior, cabin cutaway), lowrender (drawn on request, sim paused), PNG straight from the canvas. Run it from the tree to measure
 // (it serves that tree's source with scripts/vite.shots.config.ts), then compare two output dirs with scripts/pngDiff.mjs.
-//   node scripts/macFrames.mjs --out dir [--port 5981] [--q medium]
+//   node scripts/macFrames.mjs --out dir [--port 5981] [--q medium] [--dist builtDir]
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -12,7 +12,8 @@ const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const port = Number(opt('--port', 5981)), outDir = resolve(opt('--out', 'macframes')), q = opt('--q', 'medium');
 mkdirSync(outDir, { recursive: true });
-const vite = spawn('node', ['node_modules/vite/bin/vite.js', '--config', 'scripts/vite.shots.config.ts', '--port', String(port), '--strictPort'], { stdio: ['ignore', 'pipe', 'inherit'] });
+const dist = opt('--dist', '');   // --dist dir: serve a built app with `vite preview` instead of the tree's dev server
+const vite = spawn('node', dist ? ['node_modules/vite/bin/vite.js', 'preview', '--outDir', dist, '--port', String(port), '--strictPort'] : ['node_modules/vite/bin/vite.js', '--config', 'scripts/vite.shots.config.ts', '--port', String(port), '--strictPort'], { stdio: ['ignore', 'pipe', 'inherit'] });
 await new Promise((ok, fail) => { vite.stdout.on('data', d => { if (/localhost:\d+/.test(String(d).replace(/\x1b\[[0-9;]*m/g, ''))) ok(); }); vite.on('exit', c => fail(new Error('vite ' + c))); });
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 try {
