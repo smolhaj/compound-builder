@@ -129,9 +129,9 @@ export function speciesGeos(): Record<TreeSpecies, [THREE.BufferGeometry, THREE.
 /** Far conifer shells (conifer-24): deep-green albedo multiplier and the share of albedo kept as daylight floor. */
 const CONIFER_TINT = '1.05, 1.5, 1.1';
 /** r24: the floor under the lit result, as a share of albedo, and how much of the gap to it a shaded facet is pulled up. */
-const SHELL_FLOOR_BROAD = 0.5;
-const SHELL_FLOOR_CONIFER = 0.5;
-const SHELL_FLOOR_PULL = 0.85;
+const SHELL_FLOOR_BROAD = 0.8;
+const SHELL_FLOOR_CONIFER = 0.8;
+const SHELL_FLOOR_PULL = 0.9;
 
 const SPECIES_SHAPE: Record<TreeSpecies, { h: number; w: number; col: number }> = {
   fir: { h: 1.2, w: 0.9, col: 0x2c4a30 },
@@ -266,7 +266,9 @@ export class FarTreeRenderer {
             totalEmissiveRadiance += vec3(0.040, 0.029, 0.020) * (1.0 - ftLeaf) * ftNightK;
             // crown cells: a soft floor under the lit result (not an additive glow): shaded facets are pulled up toward a share of their albedo, lit facets are left alone, so facet contrast stays at the top of the range
             vec3 ftCrownFloor = diffuseColor.rgb * ${(decid ? SHELL_FLOOR_BROAD : SHELL_FLOOR_CONIFER).toFixed(3)}${decid ? '' : ' + vec3(0.0035, 0.0105, 0.0042) * ftLeaf'};
-            ftCrownFloor *= ftLeaf * ftNightK;`);
+            // the floor follows the sky light (hemisphere) so a dusk shell is not brighter than its light: full by day, about 0.7 at golden hour
+            float ftSky = sqrt(clamp(dot(hemisphereLights[0].skyColor, vec3(0.2126, 0.7152, 0.0722)) / 0.66, 0.0, 1.0));
+            ftCrownFloor *= ftLeaf * ftNightK * ftSky;`);
         sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>',
           `outgoingLight += max(ftCrownFloor - outgoingLight, vec3(0.0)) * ${SHELL_FLOOR_PULL.toFixed(2)};
            #include <opaque_fragment>`);
