@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { InstancedLodSet } from './instancedLod';
-import { VEG_NIGHT, CROWN_FLOOR } from './treeGeometry';
+import { VEG_NIGHT } from './treeGeometry';
 import { applySeasonToFarTrees } from '../season/seasonShader';
 import { HEIGHT_FOG_GLSL } from '../fog/heightFog';
 import { TOWN_Y, type RegionKind, type RegionLook } from '../terrain/regionalLandscape';
@@ -126,6 +126,13 @@ export function speciesGeos(): Record<TreeSpecies, [THREE.BufferGeometry, THREE.
 }
 
 /** Per-species shape (height factor, width factor) and leaf tint. */
+/** Far conifer shells (conifer-24): deep-green albedo multiplier and the share of albedo kept as daylight floor. */
+const CONIFER_TINT = '1.05, 1.5, 1.1';
+/** r24: the floor under the lit result, as a share of albedo, and how much of the gap to it a shaded facet is pulled up. */
+const SHELL_FLOOR_BROAD = 0.5;
+const SHELL_FLOOR_CONIFER = 0.5;
+const SHELL_FLOOR_PULL = 0.85;
+
 const SPECIES_SHAPE: Record<TreeSpecies, { h: number; w: number; col: number }> = {
   fir: { h: 1.2, w: 0.9, col: 0x2c4a30 },
   cedar: { h: 1.1, w: 1.05, col: 0x2f4c34 },
@@ -246,14 +253,23 @@ export class FarTreeRenderer {
       mat.onBeforeCompile = (sh) => {
         applySeasonToFarTrees(sh, decid);
         {
-          // r20: shaded faces of a broadleaf (undersides, the side away from the sun) keep a sky-bounce share of their color, not black; every far trunk keeps a brown floor (conifer crowns unchanged); gone by night
+          // r20: shaded faces of a broadleaf (undersides, the side away from the sun) keep a sky-bounce share of their color, not black; every far trunk keeps a brown floor (conifer shells: deep-green albedo lift and their own daylight floor, r24); gone by night
           sh.uniforms['uVegNight'] = VEG_NIGHT;
           sh.fragmentShader = 'uniform float uVegNight;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>',
             `#include <emissivemap_fragment>
             float ftLum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
-            // bark (a near-black tint after the instance color) keeps a warm brown floor too
-            vec3 ftFloor = diffuseColor.rgb * ${decid ? CROWN_FLOOR.toFixed(3) : '0.0'} + vec3(0.040, 0.029, 0.020) * (1.0 - smoothstep(0.012, 0.06, ftLum));
-            totalEmissiveRadiance += ftFloor * (1.0 - smoothstep(0.3, 0.85, uVegNight));`);
+            // crown cells (not bark): conifer shells take a deep-green albedo lift (gray-black cones read green) and a daylight floor like the broadleaf shells
+            float ftLeaf = smoothstep(0.012, 0.06, ftLum);
+            ${decid ? '' : `diffuseColor.rgb *= mix(vec3(1.0), vec3(${CONIFER_TINT}), ftLeaf);`}
+            // bark (a near-black tint after the instance color) keeps a warm brown floor too (additive, tiny)
+            float ftNightK = 1.0 - smoothstep(0.3, 0.85, uVegNight);
+            totalEmissiveRadiance += vec3(0.040, 0.029, 0.020) * (1.0 - ftLeaf) * ftNightK;
+            // crown cells: a soft floor under the lit result (not an additive glow): shaded facets are pulled up toward a share of their albedo, lit facets are left alone, so facet contrast stays at the top of the range
+            vec3 ftCrownFloor = diffuseColor.rgb * ${(decid ? SHELL_FLOOR_BROAD : SHELL_FLOOR_CONIFER).toFixed(3)}${decid ? '' : ' + vec3(0.0035, 0.0105, 0.0042) * ftLeaf'};
+            ftCrownFloor *= ftLeaf * ftNightK;`);
+        sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>',
+          `outgoingLight += max(ftCrownFloor - outgoingLight, vec3(0.0)) * ${SHELL_FLOOR_PULL.toFixed(2)};
+           #include <opaque_fragment>`);
         }
         sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', /* glsl */`#ifdef USE_FOG
             float rk2 = mix(1.0, 0.1, smoothstep(80.0, 420.0, vFogDepth));
@@ -261,7 +277,7 @@ export class FarTreeRenderer {
             ${HEIGHT_FOG_GLSL}
           #endif`);
       };
-      mat.customProgramCacheKey = () => `regional_trees_v4_${decid ? 'd' : 'e'}`;
+      mat.customProgramCacheKey = () => `regional_trees_v6_${decid ? 'd' : 'e'}`;
       return mat;
     };
     const conMat = makeMat(false), brMat = makeMat(true);
