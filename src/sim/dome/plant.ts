@@ -301,7 +301,7 @@ export function plantLayout(tier: DomeTier, r: number, filtering: Filtering, o: 
     const g = yard, W = g.W, D = g.D, P = (u: number, v: number): [number, number] => yardPoint(g, u, v);
     const o0 = P(0, 0), Fy: Fr = { x: o0[0], z: o0[1], rot: g.phi };
     // slab with a curb all round (it also keeps the field brush out), the walkway strip from the inner door, and the wall
-    B(Fy, 0, D / 2, W, 0.3, D, C.concDark, -0.255);      // (the slab follows the ground under its middle; its footing is buried so the edge never floats)
+    B(Fy, 0, D / 2, W, 0.445, D, C.concDark, -0.4);      // (the slab follows the ground under its middle; its footing is buried deep (0.4 u) so the downhill edge never floats where the pad's skirt falls away)
     for (const [dx, dz, w, d] of [[0, 0.1, W - 0.14, 0.05], [0, D - 0.1, W - 0.14, 0.05], [-(W - 0.2) / 2, D / 2, 0.05, D - 0.14], [(W - 0.2) / 2, D / 2, 0.05, D - 0.14]] as const) B(Fy, dx, dz, w, 0.075, d, C.cap, 0);
     // paving: expansion joints across the slab (top-only strips) and a few oil and rain stains (soft frames); equipment plinths get their own contact shadows
     for (let i = 1; i < 6; i++) B(Fy, -W / 2 + W * i / 6, D / 2, 0.012, 0.001, D - 0.16, 0x4a4c4a, 0.0455, undefined, 0, { topOnly: true });
@@ -330,7 +330,7 @@ export function plantLayout(tier: DomeTier, r: number, filtering: Filtering, o: 
     seg(gl[0], gl[1], gr[0], gr[1], 0.1, YARD_T, C.conc, 0.1 + PORTAL_H);                                       // the lintel over the opening
     if (tier === 'arcology') seg(gl[0], gl[1], gr[0], gr[1], WALL_H - (0.2 + PORTAL_H), YARD_T, WALL_C, 0.2 + PORTAL_H, WALL_H);      // (armored infill over the lintel up to the roof beam: no strip of sky above the portal)
     if (tier === 'arcology') seg(gl[0], gl[1], gr[0], gr[1], 0.03, YARD_T + 0.04, C.cap, WALL_H, undefined, true);      // (and the same cap on it as on every wall top, so the top of the inner wall has no step)
-    for (const [x, z] of [a0, a1, a2, a3, gl, gr]) push({ shape: 'box', x, z, y0: -0.14, w: 0.16, h: WALL_H + 0.3, d: 0.16, r: 0, rot: g.phi, color: C.cap, ...(tier === 'arcology' ? { wallTop: WALL_H + 0.16 } : {}) });
+    for (const [x, z] of [a0, a1, a2, a3, gl, gr]) push({ shape: 'box', x, z, y0: -0.14, w: 0.16, h: WALL_H + 0.3, d: 0.16, r: 0, rot: g.phi, color: C.cap, ...(tier === 'arcology' ? { wallTop: WALL_H + 0.16 } : { skirt: true }) });   // (a glass-yard post: its top stays put, its foot reaches the lowest ground under it, so a downhill corner post does not hang)
     if (tier === 'arcology') {
       // the retractable roof (sim/dome/yardRoof.ts): FOUR identical leaves, each W/4 wide and spanning wall to wall across the yard, on a continuous armored perimeter beam that sits on
       // the wall tops. One regular pane grid; every seam (between leaves and over the wall tops) is covered by a gasketed cover plate, so nothing shows through when it is closed.

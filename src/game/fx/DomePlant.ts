@@ -59,13 +59,24 @@ export function yardLevel(y: YardGeom | null | undefined, ground: (x: number, z:
   return m;
 }
 
+/** A dark footing strip round a wall run's foot (the contact cue: on a slope the downhill end read as floating, with no shade where it meets the ground). */
+function footing(q: PlantPart, bot: number, color: number): THREE.BufferGeometry {
+  let f: THREE.BufferGeometry = new THREE.BoxGeometry(q.w + 0.04, 0.15, q.d + 0.04);
+  f.translate(0, 0.0, 0); f.rotateY(q.rot); f.translate(q.x, bot, q.z);
+  f = f.index ? f.toNonIndexed() : f; f.deleteAttribute('uv');
+  const fc = new THREE.Color(color).multiplyScalar(0.38), nf = f.attributes.position.count, colf = new Float32Array(nf * 3);
+  for (let i = 0; i < nf; i++) { colf[i * 3] = fc.r; colf[i * 3 + 1] = fc.g; colf[i * 3 + 2] = fc.b; }
+  f.setAttribute('color', new THREE.BufferAttribute(colf, 3));
+  return f;
+}
+
 function partGeometry(q: PlantPart, ground: (x: number, z: number) => number, stem: number, color = q.color, level = 0): THREE.BufferGeometry {
   if (q.wallTop !== undefined && q.shape === 'box') {
     // a wall run: from the lowest ground under it (less the embed y0) up to the yard's level top, so wall tops are level whatever the slope does
     const c = Math.cos(q.rot), sn = -Math.sin(q.rot);
     // (the whole footprint, corners included: a centerline sample let the downhill corner hang in the air)
-    const gs: number[] = []; for (const k of [-0.5, -0.25, 0, 0.25, 0.5]) for (const e of [-0.5, 0, 0.5]) gs.push(ground(q.x + c * q.w * k + Math.sin(q.rot) * q.d * e, q.z + sn * q.w * k + Math.cos(q.rot) * q.d * e));
-    const bot = Math.min(...gs) + q.y0, top = level + q.wallTop;
+    const gs: number[] = []; for (const k of [-0.5, -0.25, 0, 0.25, 0.5]) for (const e of [-0.5, 0, 0.5]) gs.push(ground(q.x + c * q.w * k + Math.sin(q.rot) * (q.d * e + 0.3 * Math.sign(e)), q.z + sn * q.w * k + Math.cos(q.rot) * (q.d * e + 0.3 * Math.sign(e))));   // (0.3 u past each face too: the ground a viewer sees at the wall's foot, so the downhill corner does not read as floating)
+    const bot = Math.min(...gs) + q.y0 - 0.1, top = level + q.wallTop;
     const h = Math.max(0.02, top - bot);
     let g: THREE.BufferGeometry = new THREE.BoxGeometry(q.w, h, q.d);
     g.translate(0, h / 2, 0); g.rotateY(q.rot); g.translate(q.x, bot, q.z);
@@ -73,20 +84,20 @@ function partGeometry(q: PlantPart, ground: (x: number, z: number) => number, st
     const c0 = new THREE.Color(color), n0 = g.attributes.position.count, col0 = new Float32Array(n0 * 3);
     for (let i = 0; i < n0; i++) { col0[i * 3] = c0.r; col0[i * 3 + 1] = c0.g; col0[i * 3 + 2] = c0.b; }
     g.setAttribute('color', new THREE.BufferAttribute(col0, 3));
-    return g;
+    return mergeGeometries([g, footing(q, bot, color)], false) ?? g;
   }
   if (q.skirt && q.shape === 'box' && !q.high && !q.onShell && !q.lie) {
     // a wall segment on a slope: its top stays where it was (the yard's level plane, else the ground at its middle), its foot reaches the lowest ground under the whole footprint (corners included)
     const c = Math.cos(q.rot), sn = -Math.sin(q.rot), sr = Math.sin(q.rot), cr = Math.cos(q.rot), gs: number[] = [];
     for (const k of [-0.5, -0.25, 0, 0.25, 0.5]) for (const e of [-0.5, 0, 0.5]) gs.push(ground(q.x + c * q.w * k + sr * (q.d * e + 0.6 * Math.sign(e)), q.z + sn * q.w * k + cr * (q.d * e + 0.6 * Math.sign(e))));      // (0.6 u past each face too: the yard sits on a graded pad whose edge falls away to the natural slope just outside the wall)
-    const top = (q.lvl ? level : ground(q.x, q.z)) + q.y0 + q.h, bot = Math.min(...gs) + q.y0 - 0.04, h = Math.max(q.h, top - bot);
+    const top = (q.lvl ? level : ground(q.x, q.z)) + q.y0 + q.h, bot = Math.min(...gs) + q.y0 - 0.1, h = Math.max(q.h, top - bot);
     let g: THREE.BufferGeometry = new THREE.BoxGeometry(q.w, h, q.d);
     g.translate(0, h / 2, 0); g.rotateY(q.rot); g.translate(q.x, bot, q.z);
     g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv');
     const c0 = new THREE.Color(color), n0 = g.attributes.position.count, col0 = new Float32Array(n0 * 3);
     for (let i = 0; i < n0; i++) { col0[i * 3] = c0.r; col0[i * 3 + 1] = c0.g; col0[i * 3 + 2] = c0.b; }
     g.setAttribute('color', new THREE.BufferAttribute(col0, 3));
-    return g;
+    return mergeGeometries([g, footing(q, bot, color)], false) ?? g;
   }
   let g: THREE.BufferGeometry = q.shape === 'box' ? (q.soft !== undefined ? softFrame(q.w, q.h, q.d) : new THREE.BoxGeometry(q.w, q.h, q.d)) : new THREE.CylinderGeometry(q.r2 ?? q.r, q.r, q.h, q.r < 0.03 ? 6 : q.r > 0.045 ? 12 : 10);
   if (q.decal && q.shape === 'cyl' && q.decal.face === 'cap' && canvasOk()) decalCap(g as THREE.CylinderGeometry, q.decal.cell as DecalCell);
