@@ -28,15 +28,13 @@ await showcase({
     const fwd = q => [Math.sin(q.rot * Math.PI / 2), Math.cos(q.rot * Math.PI / 2)];
     const w = notes.white, s = notes.stucco, p = notes.plain;
     await set({ hour: 11, bp: false, view: 'full', ug: false });
-    const fa = fwd(w), a = await person(w.x + fa[0] * 2.6, w.z + fa[1] * 2.6), ba = Math.atan2(fa[1], fa[0]);
-    await eyeAt(a, ba, [3.4, 4.2, 5.2], 0.95, 0.45); await shot('01-white-day-eye-person');
-    await set({ hour: 20.6 }); await eyeAt(a, ba, [3.4, 4.2, 5.2], 0.95, 0.45); await shot('02-white-dusk-eye-person');
-    await set({ hour: 23 }); await eyeAt(a, ba, [3.4, 4.2, 5.2], 0.95, 0.45); await shot('03-white-night-eye-person');
+    const fa = fwd(w), a = await person(w.x + fa[0] * 2.6, w.z + fa[1] * 2.6);
+    const look = () => orbit(4.4, 0.1, w.rot * Math.PI / 2, w.x + fa[0] * 1.4, w.z + fa[1] * 1.4, 0.3);   // (the camera behind the person, the house beyond)
+    await look(); await shot('01-white-day-eye-person');
+    await set({ hour: 20.6 }); await look(); await shot('02-white-dusk-eye-person');
+    await set({ hour: 23 }); await look(); await shot('03-white-night-eye-person');
     await orbit(14, 0.5, 0.8, w.x, w.z, 0.4); await shot('04-white-night-three-quarter');
-    const fb = fwd(s), b = await person(s.x + fb[0] * 2.8, s.z + fb[1] * 2.8), bb = Math.atan2(fb[1], fb[0]);
-    await orbit(6.5, 0.16, s.rot * Math.PI / 2, s.x, s.z, 0.45); await shot('05-stucco-night-eye-person');
-    await set({ hour: 11 }); await orbit(6.5, 0.16, s.rot * Math.PI / 2, s.x, s.z, 0.45); await shot('06-stucco-day-eye-person');
-    // the raid: a crew forces the plain cabin
+        // the raid: a crew forces the plain cabin
     const info = await page.evaluate(async ([id]) => {
       const { applyRaidDamage } = await import('/src/sim/raidDamage.ts');
       const { boxOf } = await import('/src/sim/raidWear.ts');
