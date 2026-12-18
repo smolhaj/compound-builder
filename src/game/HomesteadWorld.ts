@@ -2439,16 +2439,19 @@ export class HomesteadWorld {
       under.key = JSON.stringify(opts);
       y = datum;
     }
+    // a pier's water end is its -z end: turn it round if the +z end is the wet one, before it is built (its piles and its boardwalk read the bed and the bank in its final frame)
+    let rotY = p.rot * Math.PI / 2;
+    if (def.waterside) {
+      const hd = def.cellsZ * CELL / 2 - 0.1, c = Math.cos(rotY), sn = Math.sin(rotY);
+      const wetAt = (k: number) => this.parcel.isCreek(p.x + sn * k * hd, p.z + c * k * hd);
+      if (wetAt(1) && !wetAt(-1)) rotY += Math.PI;
+      const gx = p.x, gz = p.z, gy = y, c2 = Math.cos(rotY), s2 = Math.sin(rotY);
+      opts.ground = (lx, lz) => this.groundAt(gx + lx * c2 + lz * s2, gz - lx * s2 + lz * c2) - gy;
+    }
     const group = buildLayers(def, hashStr(p.id + ':' + this.parcel.seed), opts);
     showStage(group, 0, 0);
     group.position.set(p.x, y, p.z);
-    group.rotation.y = p.rot * Math.PI / 2;
-    // a pier's water end is its -z end: turn it round if the +z end is the wet one
-    if (def.waterside) {
-      const hd = def.cellsZ * CELL / 2 - 0.1, c = Math.cos(group.rotation.y), sn = Math.sin(group.rotation.y);
-      const wetAt = (k: number) => this.parcel.isCreek(p.x + sn * k * hd, p.z + c * k * hd);
-      if (wetAt(1) && !wetAt(-1)) group.rotation.y += Math.PI;
-    }
+    group.rotation.y = rotY;
     // keep the builder's userData (colliders, seats, chimney) and tag it for the tour camera
     Object.assign(group.userData, { type: 'building', buildingId: p.id });
     this._ws.scene.add(group);
@@ -3270,6 +3273,9 @@ export class HomesteadWorld {
     g.rotation.copy(b.group.rotation);
     if (b.light) { b.group.remove(b.light); g.add(b.light); }
     const pool = b.group.getObjectByName('floodpool'); if (pool) { b.group.remove(pool); g.add(pool); }
+    // the boats in a pier's slips are shown by the life pass, not the build: a drawn-again pier keeps the ones that were showing (it flashed empty until the next pass)
+    const oldBoats = b.group.userData.boats as Array<{ g: THREE.Group }> | undefined, newBoats = g.userData.boats as Array<{ g: THREE.Group }> | undefined;
+    if (oldBoats && newBoats) newBoats.forEach((nb, i) => { if (oldBoats[i]) nb.g.visible = oldBoats[i].g.visible; });
     this._ws.scene.remove(b.group);
     b.group.traverse(o => (o as THREE.Mesh).geometry?.dispose());
     b.group = g;
@@ -3866,7 +3872,7 @@ export class HomesteadWorld {
 
   /** The boats at a dock: the stockpile's boats in the slips, nearest dock first, hidden when the water is skimmed over (the family hauls them out). */
   private _dockLife(b: Built, game: GameState): void {
-    const boats = b.group.userData.boats as Array<{ g: THREE.Group; kind: 'jon_boat' | 'skiff' }> | undefined;
+    const boats = b.group.userData.boats as Array<{ g: THREE.Group; kind: 'jon_boat' | 'skiff'; wet?: boolean }> | undefined;
     if (!boats) return;
     const open = b.finished && lakeIce(game) === 'open', want = open ? boatsAtDock(game) : { jon_boat: 0, skiff: 0 };
     // earlier docks take their slips first
@@ -3876,7 +3882,7 @@ export class HomesteadWorld {
       if (isDock(o.placed.kind)) for (const bt of (o.group.userData.boats ?? []) as Array<{ g: THREE.Group; kind: string }>) if (bt.g.visible) taken[bt.kind]++;
     }
     const used: Record<string, number> = { jon_boat: 0, skiff: 0 };
-    for (const bt of boats) { used[bt.kind]++; bt.g.visible = taken[bt.kind] + used[bt.kind] <= want[bt.kind]; }
+    for (const bt of boats) { if (bt.wet === false) { bt.g.visible = false; continue; } used[bt.kind]++; bt.g.visible = taken[bt.kind] + used[bt.kind] <= want[bt.kind]; }   // (a berth with no water under it holds its boat in the shed)
     taken = { jon_boat: 0, skiff: 0 };
   }
 
