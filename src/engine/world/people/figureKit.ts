@@ -370,8 +370,8 @@ ${GEAR_DECODE}
         float agThrow = 0.5 + 0.5 * sin(agT * 1.7);
         agAng = mix(agAng, agIsLeg * agAng + agIsArm * (aLimb > 0.0 ? -0.9 - 0.8 * agThrow : -0.25), agReach);
         // Kneeling: upright thighs, the hips dropped so the shins sink out of
-        // sight below the knees (reads as kneeling at any angle); hands down in front
-        agAng = mix(agAng, agIsLeg * 0.12 + agIsArm * (-0.7 + 0.25 * sin(agT * 2.1 + agSide)), agKneel);
+        // sight below the knees (reads as kneeling at any angle); hands low in front (the upper arms near the body, the forearms folded across the lap)
+        agAng = mix(agAng, agIsLeg * 0.12 + agIsArm * (-0.2 + 0.04 * sin(agT * 2.1 + agSide)), agKneel);
         // Cross-legged: (tucked, splayed) legs forward along the grass, hands on the knees, a slight lean
         agAng = mix(agAng, agIsLeg * -1.45 + agIsArm * -0.45, agCross);
         // Chopping: a slow lift overhead, a fast strike down to the block; feet apart
@@ -446,7 +446,7 @@ ${GEAR_DECODE}
         agElbow = mix(agElbow, 0.3, agBike + agScoot);
         agElbow = mix(agElbow, 0.8, agCarry);
         agElbow = mix(agElbow, 1.0, agCross);
-        agElbow = mix(agElbow, 0.62, agKneel);
+        agElbow = mix(agElbow, 0.55, agKneel);
         agElbow = mix(agElbow, 0.95, agSleep);
         agElbow = mix(agElbow, 0.75, agCarryP);
         agElbow = mix(agElbow, 1.0, agCover);
@@ -481,7 +481,7 @@ ${GEAR_DECODE}
         float agYawA = agHead * ((agStill + agSit) * (1.0 - agLook) * agGlance + agMv * aAnim.y * sin(aAnim.x) * 0.1 + aGear.z);
         // (leaning: runners pitch forward, the old stoop, the dig, the crouch under cover; weighted up the body from the hips)
         float agRunK = smoothstep(0.58, 0.9, aAnim.y) * (1.0 - agSit - agBike - agScoot);
-        float agLeanA = (1.0 - agSit - agBike - agScoot - agSleep - agFall) * 0.035 + agRunK * 0.2 + agElder * 0.17 + agAim * 0.08 + agCover * 0.6 + agDig * (0.28 + 0.12 * sin(agT * 2.4 + 1.0)) - agCarryP * 0.2 + agHoe * (0.22 + 0.1 * cos(agT * 2.2 - 0.8)) + agKneel * 0.1 + agChop * (mix(-0.12 * smoothstep(0.0, 0.75, agCp), mix(-0.12, 0.0, agChU) + 0.4 * sin(agChU * 3.14159), step(0.75, agCp))) - agReach * 0.07 * cos(agT * 1.7) * step(0.5, agTool) + agStir * 0.04 * sin(agT * 3.4 + 0.5) + agSit * (0.045 * sin(agT * 0.55 + agHh * 6.0) + 0.02 * sin(agT * 1.3 + agHh * 2.0)) + agFall * aAnim.x * -0.3;
+        float agLeanA = (1.0 - agSit - agBike - agScoot - agSleep - agFall) * 0.035 + agRunK * 0.2 + agElder * 0.17 + agAim * 0.08 + agCover * 0.6 + agDig * (0.28 + 0.12 * sin(agT * 2.4 + 1.0)) - agCarryP * 0.2 + agHoe * (0.22 + 0.1 * cos(agT * 2.2 - 0.8)) + agKneel * 0.04 + agChop * (mix(-0.12 * smoothstep(0.0, 0.75, agCp), mix(-0.12, 0.0, agChU) + 0.4 * sin(agChU * 3.14159), step(0.75, agCp))) - agReach * 0.07 * cos(agT * 1.7) * step(0.5, agTool) + agStir * 0.04 * sin(agT * 3.4 + 0.5) + agSit * (0.045 * sin(agT * 0.55 + agHh * 6.0) + 0.02 * sin(agT * 1.3 + agHh * 2.0)) + agFall * aAnim.x * -0.3;
         agLeanA += agSit * 0.26 * agSLn;
         float agLeanW = smoothstep(0.2, 0.3, position.y);
         objectNormal = agRot(objectNormal, agLeanA * agLeanW);
@@ -648,7 +648,7 @@ ${GEAR_DECODE}
           transformed.z += agCoatH * (agMove * agSw * 0.03 * sin(aAnim.x * 2.0 - 1.1) + 0.003 * sin(agT * 1.3 + position.x * 40.0 + agHh * 9.0));
           transformed.x += agCoatH * agMove * agSw * 0.012 * sin(aAnim.x + 0.6) * sign(position.x + 0.0001);
           // the head nods a little with each step and keeps its eyes on the way ahead
-          float agNod = agHead * (agMove * 0.03 * sin(2.0 * aAnim.x + 0.5) * (0.4 + 0.8 * agRunK) + agSpk * 0.05 * sin(agT * 5.5) + agLis * 0.1 * pow(max(0.0, sin(agT * 1.3 + agHh * 6.0)), 4.0) + (agStill - agFree) * (agChop + agHoe + agStir + 0.75 * agDig + 0.7 * agReach * step(0.5, agTool) + 0.5 * agPail - 0.4 * agHang) * 0.2);
+          float agNod = agHead * (agMove * 0.03 * sin(2.0 * aAnim.x + 0.5) * (0.4 + 0.8 * agRunK) + agSpk * 0.05 * sin(agT * 5.5) + agKneel * 0.12 + agLis * 0.1 * pow(max(0.0, sin(agT * 1.3 + agHh * 6.0)), 4.0) + (agStill - agFree) * (agChop + agHoe + agStir + 0.75 * agDig + 0.7 * agReach * step(0.5, agTool) + 0.5 * agPail - 0.4 * agHang) * 0.2);
           vec3 agNp = vec3(0.0, ${f(SHOULDER_Y + 0.02)}, 0.0);
           transformed = agRot(transformed - agNp, agNod) + agNp;
           // eyes: a blink every few seconds (closed for good when asleep), read by the face paint
@@ -864,7 +864,7 @@ ${GEAR_DECODE}
           }
         }`);
   };
-  mat.customProgramCacheKey = () => 'agent-figure-v19';
+  mat.customProgramCacheKey = () => 'agent-figure-v20';
 }
 
 export function makeFigureMaterial(): THREE.MeshStandardMaterial {

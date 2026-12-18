@@ -97,7 +97,11 @@ export type BattleEvent =
    * `lantern` sets a hand lantern on the ground at (x, z) (lit at night). The beat role `question` cuts to the over-the-shoulder shot of `unit` (`with` = the questioners).
    */
   | { t: number; kind: 'bound'; unit: string; /** The way he faces (atan2(dx, dz)): toward the people who question him. */ face?: number }
-  | { t: number; kind: 'lantern'; x: number; z: number }
+  | { t: number; kind: 'lantern'; x: number; z: number; /** A harsh questioning: the lantern sits lower and dimmer. */ harsh?: boolean }
+  /** The cord round a bound man's wrists, drawn at his hands (x, z: where he kneels; face: the way he faces). Presentation only. */
+  | { t: number; kind: 'rope'; x: number; z: number; face: number }
+  /** How a questioner holds himself once he has stopped: `kneel` down to the prisoner's level, or `loom` over him, leaning in. */
+  | { t: number; kind: 'stance'; unit: string; how: 'kneel' | 'loom' }
   /** `by` takes `unit` up in their arms (a wounded friend, or the fallen) and walks; `lower` sets them down where the carrier stands. `lay`: down on the ground, alive. */
   | { t: number; kind: 'lift'; unit: string; by: string }
   | { t: number; kind: 'lower'; unit: string }
