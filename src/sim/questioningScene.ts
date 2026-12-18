@@ -53,7 +53,7 @@ export function questioningBattle(inp: QuestioningInput): Battle {
   if (inp.night) ev.push({ t: 0, kind: 'lantern', x: r2(x - px * 0.22 + fx * 0.2), z: r2(z - pz * 0.22 + fz * 0.2) });
   let arrive = 0;
   qs.forEach((q, i) => {
-    const id = questionerUnit(i), end = stand(i), from = { x: r2(x + fx * 2.1 + px * (i === 0 ? 0.5 : -0.7)), z: r2(z + fz * 2.1 + pz * (i === 0 ? 0.5 : -0.7)) };
+    const id = questionerUnit(i), end = stand(i), from = { x: r2(x + fx * 1.25 + px * (i === 0 ? 0.4 : -0.6)), z: r2(z + fz * 1.25 + pz * (i === 0 ? 0.4 : -0.6)) };
     units.push({ id, side: 'home', personId: q.personId, x: from.x, z: from.z, post: 'open', civilian: true });
     ev.push({ t: r2(0.4 + i * 0.35), kind: 'move', unit: id, x: end.x, z: end.z, walk: true });
     arrive = Math.max(arrive, 0.4 + i * 0.35 + Math.hypot(end.x - from.x, end.z - from.z) / WALK);

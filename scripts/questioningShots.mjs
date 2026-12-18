@@ -85,8 +85,10 @@ try {
       const shot = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 88 });
       const name = `f${String(shots).padStart(3, '0')}`;
       writeFileSync(`${outDir}/${name}.jpg`, Buffer.from(shot.data, 'base64'));
-      const a = await page.evaluate(() => { const p = window.__cb.qcam; return p?.kind; });
-      log.push({ shot: name, t: +st.t.toFixed(2), kind: st.kind ?? a, line: st.line, night: +st.night.toFixed(2) });
+      const a = await page.evaluate(() => window.__cb.qcam?.kind);
+      const who = await page.evaluate(() => window.__cb.battle.actors().map(u => ({ id: u.id, x: +u.x.toFixed(3), z: +u.z.toFixed(3) })));
+      let minGap = 9; for (let i = 0; i < who.length; i++) for (let j = i + 1; j < who.length; j++) minGap = Math.min(minGap, Math.hypot(who[i].x - who[j].x, who[i].z - who[j].z));
+      log.push({ shot: name, minGap: +minGap.toFixed(3), who, t: +st.t.toFixed(2), kind: st.kind ?? a, line: st.line, night: +st.night.toFixed(2) });
       shots++;
     }
     n++;
