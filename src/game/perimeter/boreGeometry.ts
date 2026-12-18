@@ -20,6 +20,8 @@ type Ground = (x: number, z: number) => number;
 /** The arch inside: half width, the height of its straight walls and its crown (units: 4.4 m wide, 4.8 m high). */
 export const ARCH = { hw: 0.366, wall: BORE.CROWN - 0.366, crown: BORE.CROWN } as const;
 /** Earth banked over the crown where the hill has not closed over it (1.8 m), the half width of the mound's top, and its side slope (horizontal per vertical). */
+/** The retaining walls along a cutting: their step along it and their distance from its axis (just outside the bench). */
+export const CUT_WALL_STEP = 0.25, CUT_WALL_LAT = 0.7;
 export const MOUND = { over: 0.3, halfTop: 0.62, slope: 1.5 } as const;
 
 
@@ -219,6 +221,20 @@ export function boreParts(pts: readonly Pt[], ground0: Ground, built: number, fi
   };
   portal(ca, 1, true, 0);
   if (finished) portal(L - cb, -1, true, 1);
+  // a cutting's sides are held by fieldstone retaining walls along the bench, as high as the hill they hold back (down to nothing where the cut runs out at the mouth)
+  if (cut && finished) for (const [len, s0, into] of [[ca, 0, 1], [cb, L, -1]] as const) {
+    if (len <= 0) continue;
+    const yaw = Math.atan2(dx * into, dz * into);
+    for (let s = 0; s < len - 0.01; s += CUT_WALL_STEP) {
+      const sm = s + CUT_WALL_STEP / 2, sa = s0 + into * sm, [x, z] = at(sa), y = deckAt(sa);
+      for (const sg of [-1, 1]) {
+        const wx = x + dz * into * sg * CUT_WALL_LAT, wz = z - dx * into * sg * CUT_WALL_LAT;
+        const top = Math.min(HEAD_MAX.high, cut.natural(wx + dz * into * sg * 0.2, wz - dx * into * sg * 0.2) - y - 0.06);
+        if (top < 0.15) continue;
+        add('fieldstone', new THREE.BoxGeometry(0.12, top + 0.08, CUT_WALL_STEP + 0.01).rotateY(yaw).translate(wx, y + (top - 0.08) / 2, wz));
+      }
+    }
+  }
   if (out.tube && plugs.length) {
     const strip = (g: THREE.BufferGeometry): THREE.BufferGeometry => { const n = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(n.attributes)) if (k !== 'position' && k !== 'normal') n.deleteAttribute(k); return n; };
     out.tube = mergeGeometries([strip(out.tube), ...plugs.map(strip)]) ?? out.tube;

@@ -122,7 +122,7 @@ export function cuttingApply(c: Cutting, x: number, z: number, h: number): { h: 
   const px = x - c.x, pz = z - c.z, s = px * c.dx + pz * c.dz;
   if (s < -CUT_MOUTH || s > c.len + CUT_RAMP) return { h, k: 0 };
   const lat = Math.abs(px * c.dz - pz * c.dx), floor = c.y0 + (c.y1 - c.y0) * Math.min(1, Math.max(0, s / c.len)) - 0.01;
-  const skirt = Math.min(CUT_SKIRT_MAX, 0.25 + 0.5 * Math.abs(h - floor));
+  const skirt = Math.min(CUT_SKIRT_MAX, 0.12 + 0.28 * Math.abs(h - floor));
   let k = 1 - sstep(0, skirt, Math.max(0, lat - c.half));
   if (s < 0) k *= 1 - sstep(0, CUT_MOUTH, -s);
   else if (s > c.len) k *= 1 - sstep(0, CUT_RAMP, s - c.len);

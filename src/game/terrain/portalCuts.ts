@@ -20,7 +20,7 @@ interface RunLike { id?: string; kind: string; pts: readonly Pt[]; finishedAt?: 
 /** How far into the hill a mouth may be opened (units, 90 ft), the least worth a cutting, and the bench's half width (the road and a shoulder). */
 export const CUT_MAX = 4.5, CUT_MIN = 0.5, CUT_HALF = ARCH.hw + 0.3;
 /** A headwall's depth where it stands at the end of a cutting (the ramp where the cut fades out is buried in it). */
-export const CUT_FACE_DEPTH = 0.5;
+export const CUT_FACE_DEPTH = 0.8;
 
 /** A mouth opened in a hillside: which run and end, the cutting (its start is the portal point; the headwall stands `len` into the hill). */
 export interface PortalCut extends Cutting { runId: string; end: 0 | 1 }
