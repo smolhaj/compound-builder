@@ -37,7 +37,7 @@ const spanOf = (s: Pick<Shot, 'kind'>): number => (s.kind === 'establish' ? 30 :
 const FIG_H = 0.28, VIEW_H = 720;
 
 /** The least distance (world units, 1 = 6 m) from the camera to what a shot is about, by shot type. */
-export const STANDOFF: Record<ShotKind, number> = { establish: 3, wide: 3, wall: 0.9, house: 2, raiders: 1.6, close: 0.8, gate: 1.2, vigil: 0.6, strike: 1.0, fire: 1.5 };
+export const STANDOFF: Record<ShotKind, number> = { establish: 3, wide: 3, wall: 0.9, house: 2, raiders: 1.6, close: 0.8, gate: 1.2, vigil: 0.6, strike: 1.0, fire: 1.5, shoulder: 0.4 };
 /** The farthest a subject may be before it is a speck. */
 export const REACH = 30;
 /** The camera stays this far from every wall and roof (the near plane is 0.02, so nothing clips). */
