@@ -61,6 +61,7 @@ try {
   }, [hour0, wantDay]);
   console.log(JSON.stringify(info));
   await frames(10);
+  const progsBefore = await page.evaluate(() => window.__cb.ws.renderer.info.programs.map(p => p.cacheKey));
   await page.waitForTimeout(3500);
   await page.getByRole('button', { name: /^Defend/ }).click();
   await page.getByRole('button', { name: 'Watch', exact: true }).click();
@@ -100,7 +101,7 @@ try {
     else if (st.phase !== 'playing' && st.phase !== 'prompt') { console.log('phase', st.phase); if (++tAfter > 2 * FPS) break; }
   }
   writeFileSync(`${outDir}/log.json`, JSON.stringify(log));
-  writeFileSync(`${outDir}/info.json`, JSON.stringify(await page.evaluate(() => ({ programs: window.__cb.ws.renderer.info.programs.length, keys: window.__cb.ws.renderer.info.programs.map(p => p.cacheKey.split(',').slice(-1)[0].slice(0, 40)) }))));
+  writeFileSync(`${outDir}/info.json`, JSON.stringify(await page.evaluate(b => { const ps = window.__cb.ws.renderer.info.programs; return { programsBeforeRaid: b.length, programsAfter: ps.length, newDuringRaid: ps.filter(p => !b.includes(p.cacheKey)).map(p => (p.name || '') + ' ' + p.cacheKey.split(',').slice(-1)[0].slice(0, 50)) }; }, progsBefore)));
   const mp4 = opt('--mp4', null);
   if (mp4) {
     await new Promise((ok, fail) => spawn('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', `${outDir}/f%05d.jpg`, '-r', '24', '-c:v', 'libx264', '-crf', '30', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', mp4], { stdio: 'inherit' }).on('exit', c => (c === 0 ? ok() : fail(new Error('ffmpeg ' + c)))));

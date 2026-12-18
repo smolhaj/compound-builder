@@ -29,7 +29,7 @@ try {
   await page.waitForFunction(() => window.__cb?.qa?.frames > 2, null, { polling: 100 });
   if (Q.includes('showcase=')) await page.waitForFunction(() => window.__showcase, null, { polling: 200 });
   await page.waitForFunction(n => window.__cb.qa.frames > n, after, { polling: 100 });
-  const r = await page.evaluate(() => ({ links: window.__links, marks: window.__bootMarks ?? [], frames: window.__cb.qa.frames, programs: window.__cb.ws.renderer.info.programs.length, calls: window.__calls, diag: { quality: window.__cb.store.getState().quality, wsQuality: window.__cb.ws._quality, env: !!window.__cb.ws.scene.environment, post: window.__cb.ws._postProcessingEnabled, sceneLow: window.__cb.ws.scene.fog === null }, boot: window.__boot ?? null }));
+  const r = await page.evaluate(() => ({ links: window.__links, marks: window.__bootMarks ?? [], frames: window.__cb.qa.frames, programs: window.__cb.ws.renderer.info.programs.length, calls: window.__calls, progKeys: window.__cb.ws.renderer.info.programs.map(p => p.cacheKey), diag: { quality: window.__cb.store.getState().quality, wsQuality: window.__cb.ws._quality, env: !!window.__cb.ws.scene.environment, post: window.__cb.ws._postProcessingEnabled, sceneLow: window.__cb.ws.scene.fog === null }, boot: window.__boot ?? null }));
   const L = r.links, m = r.marks;
   const rows = []; let prev = 0, prevName = 'start';
   for (const [name, t] of m) { const n = L.filter(x => x <= t).length; rows.push([name, t, n - prev]); prev = n; prevName = name; }
@@ -38,5 +38,5 @@ try {
   console.log(rows.filter(x => x[2] > 0).map(x => `${x[0]}:${x[2]}`).join('  '));
   console.log('diag', JSON.stringify(r.diag));
   console.log('calls [fn, t, pointLights, env, rt, programsBefore, programsAfter]:'); for (const c of r.calls.slice(0, 40)) console.log('  ' + JSON.stringify(c));
-  writeFileSync(out, JSON.stringify({ calls: r.calls, total: L.length, programs: r.programs, rows, marks: m }, null, 1));
+  writeFileSync(out, JSON.stringify({ progKeys: r.progKeys, calls: r.calls, total: L.length, programs: r.programs, rows, marks: m }, null, 1));
 } finally { await browser.close(); srv.kill(); setTimeout(() => process.exit(0), 200); }

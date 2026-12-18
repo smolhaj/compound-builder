@@ -1090,6 +1090,25 @@ export class WorldScene {
     }
   }
 
+  /**
+   * One real draw of the scene into the frame's own target, behind the loading screen (after `compileForFrame` has linked the main programs): the
+   * shadow pass builds a depth program per caster kind (instanced, wind-swayed, cut-out ...) that `renderer.compile` never touches, about a
+   * third of the programs, and without this they link one by one on the first visible frames. The target is overwritten by the first real frame;
+   * the shadow map is flagged again so that frame still draws the shadows.
+   */
+  drawWarmFrame(): void {
+    const post = !!this._composer && this._postProcessingEnabled;
+    const prevRT = this.renderer.getRenderTarget();
+    try {
+      if (post) this.renderer.setRenderTarget(this._composer!.readBuffer);
+      this.renderer.shadowMap.needsUpdate = true;
+      this.renderer.render(this.scene, this.camera);
+    } finally {
+      this.renderer.setRenderTarget(prevRT);
+      if (this.renderer.shadowMap.enabled) this.renderer.shadowMap.needsUpdate = true;
+    }
+  }
+
   /** Whether the first sky-environment bake is still to come (a lit-material recompile waiting for the first weather change). Never at Low. */
   get envBakePending(): boolean { return this._quality !== 'low' && !!this._pmremGenerator && !this.scene.environment; }
 

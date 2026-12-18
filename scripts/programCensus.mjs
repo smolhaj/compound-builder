@@ -36,7 +36,11 @@ try {
     });
     return progs.map(p => { const e = byProg.get(p); return { name: p.name, key: p.cacheKey, users: p.usedTimes, fams: e?.fams ?? null, mats: e ? [...e.mats].slice(0, 6) : null }; });
   });
-  const cen = await page.evaluate(() => { const c = window.__cb.census(); const r = window.__cb.ws.renderer; r.info.autoReset = false; r.info.reset(); r.render(window.__cb.ws.scene, window.__cb.ws.camera); return { drawCalls: c.drawCalls, triangles: c.triangles, top: c.top, frameCalls: r.info.render.calls, frameTris: r.info.render.triangles }; });
+  const cen = await page.evaluate(() => { const c = window.__cb.census(); const r = window.__cb.ws.renderer; r.info.autoReset = false; r.info.reset(); r.render(window.__cb.ws.scene, window.__cb.ws.camera); const vis = o => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+    const byMat = {}, byGroup = [];
+    window.__cb.ws.scene.children.forEach((ch, i) => { let n = 0; const names = {}; ch.traverse(o => { if (!(o.isMesh || o.isLine || o.isPoints) || !vis(o) || (o.isInstancedMesh && o.count <= 0)) return; const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) { n++; const k = (m.name || m.type) + (o.isInstancedMesh ? ' [inst]' : ''); byMat[k] = (byMat[k] ?? 0) + 1; names[k] = (names[k] ?? 0) + 1; } }); if (n) byGroup.push({ i, name: ch.name || ch.type, kids: ch.children.length, kidNames: ch.children.slice(0, 4).map(k => k.name || k.type).join(','), calls: n, topMats: Object.entries(names).sort((a, b) => b[1] - a[1]).slice(0, 5).map(e => e.join('x')).join(' ') }); });
+    byGroup.sort((a, b) => b.calls - a.calls);
+    return { drawCalls: c.drawCalls, triangles: c.triangles, byGroup: byGroup.slice(0, 16), byMat: Object.entries(byMat).sort((a, b) => b[1] - a[1]).slice(0, 40), frameCalls: r.info.render.calls, frameTris: r.info.render.triangles }; });
   console.log('census', JSON.stringify(cen));
   writeFileSync(out.replace(/\.json$/, '-census.json'), JSON.stringify(cen, null, 1));
   writeFileSync(out, JSON.stringify(res, null, 1));
