@@ -80,7 +80,7 @@ describe.skipIf(!MODE)('dormant systems probe', () => {
         for (const r of rolls) bump(summary.rollState ??= {}, `${c.diff} broken=${r.broken} settled=${r.settled} pool=${(r.pool as number) > 0}`);
       } else if (MODE === 'joins') {
         const parties: Array<Record<string, unknown>> = [];
-        let before = 0, takenIdx: number[] = [], partyNow = false;
+        let before = 0, partyNow = false; const takenIdx: number[] = [];
         HOOKS.after = (s) => { if (partyNow) takenIdx.push(...s.people.map((_, i) => i).slice(before)); partyNow = false; };
         HOOKS.gate = (s, e, stance) => {
           if (!['arrival', 'kin', 'shelter', 'refugees'].includes(e.kind) || !e.stances.includes('take_in')) return;
