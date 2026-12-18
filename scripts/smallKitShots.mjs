@@ -13,13 +13,13 @@ const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const port = Number(opt('--port', 5996)), q = opt('--q', 'medium'), outDir = resolve(opt('--out', '/tmp/claude-0/kits19/shots'));
 const W = Number(opt('--w', 1280)), H = Number(opt('--h', 800));
-const parts = (opt('--only', 'grid,close,eye,night')).split(',');
+const parts = (opt('--only', 'grid,close,eye,night')).split(','), mode = opt('--mode', 'kits');   // kits: every kit installed; bare: no kit
 mkdirSync(outDir, { recursive: true });
 const vite = spawn('node', ['node_modules/vite/bin/vite.js', '--config', 'scripts/vite.shots.config.ts', '--port', String(port), '--strictPort'], { stdio: ['ignore', 'pipe', 'inherit'] });
 await new Promise((ok, fail) => { vite.stdout.on('data', d => { if (/localhost:\d+/.test(String(d).replace(/\x1b\[[0-9;]*m/g, ''))) ok(); }); vite.on('exit', c => fail(new Error('vite ' + c))); });
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const tag = `${W}x${H}`;
-const settle = async page => { for (let i = 0; i < 2; i++) await page.evaluate(q => window.__cb.qa.renderFull(q), q); await page.waitForTimeout(100); };
+const settle = async page => { for (let i = 0; i < 1; i++) await page.evaluate(q => window.__cb.qa.renderFull(q), q); await page.waitForTimeout(100); };
 const HOMES = ['cottage', 'guest_house', 'stone_house', 'timber_cabin', 'moms_house', 'stilted_house', 'container_house', 'modular_home', 'travel_trailer', 'rv_camper'];
 const ALL = ['dining', 'bedroom', 'sitting', 'workroom', 'kitchen', 'bunks', 'shop', 'clinic', 'armory', 'school'];
 const pos = i => [(i % 5) * 5 - 10, Math.floor(i / 5) * 9 - 12];
@@ -29,19 +29,18 @@ try {
   page.on('pageerror', e => console.error('pageerror:', e.message));
   await page.goto(`http://localhost:${port}/?clean&lowrender=0.75&seed=7`);
   await page.waitForFunction(() => window.__cb?.qa?.renderFull);
-  await page.evaluate(([q, HOMES, ALL, pos]) => {
+  await page.evaluate(([q, HOMES, ALL, pos, mode]) => {
     const cb = window.__cb, G = cb.game; G.getState().setSpeed(0); cb.store.getState().setQuality(q);
     const c = cb.world.camp, g = structuredClone(G.getState().game);
     g.clock.t = 3700;
     const P = new Function('return ' + pos)();
     const list = [];
-    HOMES.forEach((k, i) => { const [dx, dz] = P(i); list.push({ id: 'h' + i, kind: k, x: c.x + dx, z: c.z + dz, rot: 0, stage: 99, done: 0, supplied: true, finishedAt: 3700, furnish: ALL }); });
-    HOMES.forEach((k, i) => { const [dx, dz] = P(i); list.push({ id: 'b' + i, kind: k, x: c.x + dx, z: c.z + dz + 22, rot: 0, stage: 99, done: 0, supplied: true, finishedAt: 3700 }); });
-    g.structures = list;
+    HOMES.forEach((k, i) => { const [dx, dz] = P(i); list.push({ id: 'h' + i, kind: k, x: c.x + dx, z: c.z + dz, rot: 0, stage: 99, done: 0, supplied: true, finishedAt: 3700, ...(mode === 'kits' ? { furnish: ALL } : {}) }); });
+        g.structures = list;
     g.disaster.kind = null; g.disaster.phase = 'peace'; g.clock.speed = 0;
     G.setState({ game: g });
     window.__c = { x: c.x, z: c.z };
-  }, [q, HOMES, ALL, pos.toString()]);
+  }, [q, HOMES, ALL, pos.toString(), mode]);
   await settle(page);
   const shot = async (name, o) => {
     await page.evaluate(([o]) => {
@@ -65,22 +64,20 @@ try {
     await settle(page); await page.screenshot({ path: `${outDir}/${name}-${tag}.png` }); console.error('shot', name);
   };
   if (parts.includes('grid')) {
-    await shot('grid-top-row1', { hour: 12, x: 0, z: -12, r: 14, pitch: 1.35, yaw: 0 });
-    await shot('grid-top-row2', { hour: 12, x: 0, z: -3, r: 14, pitch: 1.35, yaw: 0 });
-    await shot('grid-bare-row1', { hour: 12, x: 0, z: 10, r: 14, pitch: 1.35, yaw: 0 });
-    await shot('grid-bare-row2', { hour: 12, x: 0, z: 19, r: 14, pitch: 1.35, yaw: 0 });
+    await shot(`grid-${mode}-row1`, { hour: 12, x: 0, z: -12, r: 9, pitch: 1.35, yaw: 0 });
+    await shot(`grid-${mode}-row2`, { hour: 12, x: 0, z: -3, r: 9, pitch: 1.35, yaw: 0 });
   }
   if (parts.includes('close')) {
-    for (const [i, k] of HOMES.entries()) { const [x, z] = pos(i); await shot(`close-${k}`, { hour: 12, x, z, r: 3.0, pitch: 1.0, yaw: 0.25 }); }
+    for (const [i, k] of HOMES.entries()) { const [x, z] = pos(i); await shot(`close-${mode}-${k}`, { hour: 12, x, z, r: 3.0, pitch: 1.0, yaw: 0.25 }); }
   }
   if (parts.includes('eye')) {
-    for (const [i, k] of HOMES.entries()) { const [x, z] = pos(i); await shot(`eye-${k}`, { hour: 12, x, z, r: 2.2, pitch: 0.45, yaw: 0.6 }); }
-    await person('person-cottage', 12, 0, 0.0, 0.1);
-    await person('person-guest_house', 12, 1, 0.0, 0.1);
-    await person('person-timber_cabin', 12, 3, 0.0, 0.1);
+    for (const [i, k] of HOMES.entries()) { const [x, z] = pos(i); await shot(`eye-${mode}-${k}`, { hour: 12, x, z, r: 2.2, pitch: 0.45, yaw: 0.6 }); }
+    await person(`person-${mode}-cottage`, 12, 0, 0.0, 0.1);
+    await person(`person-${mode}-guest_house`, 12, 1, 0.0, 0.1);
+    await person(`person-${mode}-timber_cabin`, 12, 3, 0.0, 0.1);
   }
   if (parts.includes('night')) {
-    for (const i of [0, 1, 2, 3]) { const [x, z] = pos(i); await shot(`night-${HOMES[i]}`, { hour: 21.5, x, z, r: 3.0, pitch: 0.9, yaw: 0.3 }); }
+    for (const i of [0, 1, 2, 3]) { const [x, z] = pos(i); await shot(`night-${mode}-${HOMES[i]}`, { hour: 21.5, x, z, r: 3.0, pitch: 0.9, yaw: 0.3 }); }
   }
   await page.close();
 } finally { await browser.close(); vite.kill(); }
