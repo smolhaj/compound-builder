@@ -113,7 +113,7 @@ import type { SiteQuery } from './buildkit/kit';
 import { watchBattery, autoStartFpsCap } from '../engine/perf/device';
 import { FrameBudget, capGapMs, lowerTier, effectiveCap, slowMsForCap } from '../engine/perf/qualityAuto';
 import { sceneCensus } from './perfCensus';
-import { yieldToBrowser, warmShaders, warmEnvVariant, bootMark, traceMethods } from './bootStages';
+import { yieldToBrowser, warmShaders, warmLater, bootMark, traceMethods } from './bootStages';
 import { StarterPreview } from './StarterPreview';
 import { integrityLog } from './integrity/integrity';
 import { parseLowRender, RenderRequests, type QaQuality } from './qaRender';
@@ -972,7 +972,7 @@ export function GameCanvas() {
     };
     raf = requestAnimationFrame(frame);
     const showcaseNext = new URLSearchParams(location.search).get('showcase') === 'mountain';
-    if (!showcaseNext) requestAnimationFrame(() => requestAnimationFrame(() => { if (!cancelled) { useWorldStore.getState().setBoot(null); warmEnvVariant(ws, () => cancelled); } }));
+    if (!showcaseNext) requestAnimationFrame(() => requestAnimationFrame(() => { if (!cancelled) { useWorldStore.getState().setBoot(null); warmLater(ws, () => cancelled); } }));
 
     // QA hook (screenshot harness, console poking).
     (window as unknown as Record<string, unknown>).__cb = { oasis, domeInterior, census: () => sceneCensus(ws.scene), terrainOv, blueprintOv, player, ws, world, weather, valley, cam, tour, tool, marker, fence, sight, game: useGameStore, store: useWorldStore, THREE, qa, battle, qcam,
@@ -1047,7 +1047,7 @@ export function GameCanvas() {
         // the new pieces' shaders compile behind the loading screen too
         boot('Compiling shaders', 0.97, true); await warmShaders(ws);
         bootMark('shaders2');
-        if (!cancelled) { useWorldStore.getState().setBoot(null); warmEnvVariant(ws, () => cancelled); }
+        if (!cancelled) { useWorldStore.getState().setBoot(null); warmLater(ws, () => cancelled); }
       })();
     }
 

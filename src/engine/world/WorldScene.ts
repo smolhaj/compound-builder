@@ -1071,9 +1071,12 @@ export class WorldScene {
    * links a second set of programs the frame never uses (about half of all programs on the mountain scene) and the real first frame
    * links the right ones anyway. `withEnv` compiles the variant the frame switches to when the sky's first environment bake lands
    * (`_updateEnvMap`: it waits for the first weather or tint change, a minute or so into play, and every lit material then recompiles
-   * at once), with a stand-in map of the same layout. Pure pre-warm: no state is left changed.
+   * at once), with a stand-in map of the same layout. (`compile` already covers hidden objects, rain, fire and the raid layer among them:
+   * it walks every object's material, and only the lights are counted from the visible ones. Revealing them would change the light
+   * count and so the programs.) Pure pre-warm: no state is left changed.
    */
-  compileForFrame(withEnv = false): void {
+  compileForFrame(opts: { env?: boolean } = {}): void {
+    const withEnv = !!opts.env;
     const post = !!this._composer && this._postProcessingEnabled;
     const prevRT = this.renderer.getRenderTarget();
     let tmpEnv: THREE.WebGLRenderTarget | null = null;
