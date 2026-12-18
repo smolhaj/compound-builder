@@ -731,6 +731,12 @@ export class TerrainRenderer {
     this._mesh!.renderOrder = see ? 2 : 0;
   }
 
+  /** Pre-warm: run `fn` (a shader compile) with the ground see-through, so the underground view's terrain program is linked before it is first used; the ground is put back as it was. */
+  withSeeThrough(fn: () => void): void {
+    if (!this._mesh || this._opacity < 0.999) return;
+    try { this.setOpacity(0.3); fn(); } finally { this.setOpacity(1); }
+  }
+
   build(o: TerrainBuildOptions): void {
     this.dispose();
     const look = regionLookFor(o.kind);

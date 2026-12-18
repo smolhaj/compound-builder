@@ -31,12 +31,15 @@ export async function warmShaders(ws: WorldScene, capMs = 20000): Promise<void> 
 }
 
 /**
- * After the loading screen: link the programs the lit materials switch to when the sky's first environment bake lands (it comes with the first
- * weather change, a minute or so into play, and recompiles every lit material at once: a freeze at the first rain or cloud). Issued on an idle
- * moment a second or so after the first frame; the browser links them on its compile threads. Nothing is drawn or changed.
+ * After the loading screen: link what the first frames do not need but play will (on an idle moment a second or so after the first frame; the
+ * browser links on its compile threads; nothing is drawn or changed). The sky's environment is baked at boot now (`warmShaders`), so the env
+ * variant is only compiled here when a quality change dropped it (`envBakePending`); `extra` links more variants (the underground view's see-through ground).
  */
-export function warmLater(ws: WorldScene, isCancelled: () => boolean): void {
-  const go = () => { try { if (!isCancelled() && ws.envBakePending) ws.compileForFrame({ env: true }); } catch { /* the bake compiles it */ } };
+export function warmLater(ws: WorldScene, isCancelled: () => boolean, extra?: () => void): void {
+  const go = () => {
+    try { if (!isCancelled() && ws.envBakePending) ws.compileForFrame({ env: true }); } catch { /* the bake compiles it */ }
+    try { if (!isCancelled()) extra?.(); } catch { /* compiled on first use instead */ }
+  };
   setTimeout(() => { const ric = (window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => void }).requestIdleCallback; if (ric) ric(go, { timeout: 4000 }); else go(); }, 1500);
 }
 
