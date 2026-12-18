@@ -1028,7 +1028,7 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
     case 'panel_light': m = texMat(id, paintPanelSteel(203, 1), 1.4, 0.45, 0.25, 0.8); (m as THREE.MeshStandardMaterial).color.set(0xb4c2d0); (m as THREE.MeshStandardMaterial).emissive.set(0x606e7c); break;
     case 'steel': m = new THREE.MeshStandardMaterial({ color: 0x7c8186, roughness: 0.4, metalness: 0.75 }); break;
     // galvanized, painted-over panel steel: a big sally-port wall at metalness 0.75 mirrored only the dark sky and read as a navy slab
-    case 'steel_galv': m = new THREE.MeshStandardMaterial({ color: 0x9a9d98, roughness: 0.55, metalness: 0.25 }); break;
+    case 'steel_galv': m = new THREE.MeshStandardMaterial({ color: 0x8c8f78, roughness: 0.65, metalness: 0.03 }); break;
     case 'copper': m = new THREE.MeshStandardMaterial({ color: 0xb8734a, roughness: 0.35, metalness: 0.85 }); break;
     case 'lead': m = new THREE.MeshStandardMaterial({ color: 0x4f5659, roughness: 0.55, metalness: 0.5 }); break;
     case 'rubber': m = new THREE.MeshStandardMaterial({ color: 0x1c1c1e, roughness: 0.9 }); break;
@@ -1130,8 +1130,10 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
 }
 
 /** Light materials that take a night dim (see setWindowGlow), and how much albedo they lose at full night. */
-const NIGHT_DIM_IDS: readonly KitMaterialId[] = ['trim', 'frame'];
+const NIGHT_DIM_IDS: readonly KitMaterialId[] = ['trim', 'frame', 'lap_white', 'plaster', 'vinyl', 'stucco'];
 const NIGHT_DIM = 0.5;
+/** The big pale wall finishes dim less than trim (a whole wall at half value reads as a different paint, not as night). */
+const NIGHT_DIM_WALL = 0.3;
 
 /**
  * Interior lights behind the glass (0 = off … 1 = a warm lit room at night).
@@ -1147,8 +1149,10 @@ export function setWindowGlow(k: number, time = 0, warmth = 1, fire = 0, far = 1
     const tm = _cache.get(id);
     if (!tm) continue;
     const base = (tm.userData.baseColor ??= tm.color.clone()) as THREE.Color;
-    tm.color.copy(base).multiplyScalar(1 - NIGHT_DIM * Math.max(0, Math.min(1, k)));
+    tm.color.copy(base).multiplyScalar(1 - (id === 'trim' || id === 'frame' ? NIGHT_DIM : NIGHT_DIM_WALL) * Math.max(0, Math.min(1, k)));
   }
+  // unlit panes read as pale cold white at night (the sky reflection on near-clear glass at roughness 0.05, and a light tint): the pane darkens and stops mirroring the sky, so a lit room's warm glow is the only bright window
+  { const gl = _cache.get('glass') as THREE.MeshStandardMaterial | undefined; if (gl) { const kc = Math.max(0, Math.min(1, k)); const base = (gl.userData.baseColor ??= gl.color.clone()) as THREE.Color; gl.color.copy(base).multiplyScalar(1 - 0.55 * kc); gl.envMapIntensity = 1 - 0.8 * kc; } }
   const g = _cache.get('glow');
   if (g) { g.emissiveIntensity = 1.1 * kk * far; g.opacity = Math.min(0.9, kk * 1.2); g.visible = kk > 0.02; }
   const l = _cache.get('lamp');

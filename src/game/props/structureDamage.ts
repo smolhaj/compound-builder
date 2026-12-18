@@ -287,12 +287,16 @@ function cracks(f: Frame, r: () => number): G[] {
   const m = faceMatrix(f, nx, nz, along);
   const H = Math.max(0.25, f.eaveY - f.floorY);   // the wall's own height: the crack runs from under the eave to near the ground
   let x = -0.1, y = f.floorY + H * 0.9;
-  for (let i = 0; i < 9; i++) {
-    const dx = (r() - 0.35) * 0.07, dy = -(H * 0.82) / 9 * (0.85 + r() * 0.3), a = Math.atan2(dy, dx) + Math.PI / 2, len = Math.hypot(dx, dy) * 1.1;
-    // (sat 2 cm out: the siding's battens stand proud of the wall plane and hid a 5 mm decal) a wide pale scar with a dark core: it reads as split wall on dark siding, not as a thin pipe
-    L.push(colored(BOX, 0xe6dccb, mat(x + dx / 2, y + dy / 2, 0.02, 0, 0, a, 0.04, len, 0.004)));   // chipped paint and plaster round the crack
-    L.push(colored(BOX, 0x15110d, mat(x + dx / 2, y + dy / 2, 0.0225, 0, 0, a, 0.013, len, 0.004)));
-    if (i % 3 === 1) L.push(colored(BOX, 0xdcd2c0, mat(x + (r() - 0.5) * 0.07, y - 0.02, 0.021, 0, 0, r() * 3, 0.034, 0.026, 0.004)));   // a flake of plaster gone, bare wall behind
+  // eighteen short strokes (was nine hard ones) that taper from a wide scar under the eave to a hairline near the ground, with a faint pale halo either side: it reads as split plaster, not as a chain of boxes
+  const N = 18;
+  for (let i = 0; i < N; i++) {
+    const t = i / (N - 1), dx = (r() - 0.35) * 0.036, dy = -(H * 0.82) / N * (0.85 + r() * 0.3), a = Math.atan2(dy, dx) + Math.PI / 2, len = Math.hypot(dx, dy) * 1.28;
+    const wScar = 0.05 - 0.026 * t, wCore = 0.016 - 0.0095 * t, cx = x + dx / 2, cy = y + dy / 2;
+    // (sat 2 cm out: the siding's battens stand proud of the wall plane and hid a 5 mm decal)
+    L.push(colored(BOX, 0xcfc6b4, mat(cx, cy, 0.0195, 0, 0, a, wScar * 1.7, len, 0.003)));   // the soft halo of chipped paint
+    L.push(colored(BOX, 0xe6dccb, mat(cx, cy, 0.02, 0, 0, a, wScar, len, 0.004)));            // the pale scar
+    L.push(colored(BOX, 0x15110d, mat(cx, cy, 0.0225, 0, 0, a, wCore, len, 0.004)));          // the dark core
+    if (i % 5 === 2) L.push(colored(BOX, 0xdcd2c0, mat(x + (r() - 0.5) * 0.07, y - 0.02, 0.021, 0, 0, r() * 3, 0.034, 0.026, 0.004)));   // a flake of plaster gone, bare wall behind
     x += dx; y += dy;
   }
   for (let i = 0; i < 7; i++) { const s = 0.012 + r() * 0.02; L.push(colored(BOX, [0xe3dac8, 0xcbc4b4, 0xb9b09e][i % 3], mat(x + (r() - 0.5) * 0.2, f.floorY + s * 0.5, 0.02 + r() * 0.05, 0, r() * 3, 0, s * 1.8, s, s))); }   // fallen plaster chips on the ground
