@@ -30,7 +30,7 @@ const EPS = 0.02;      // clears the path aprons and ribbons (ground + 0.013) th
 const UP = new THREE.Vector3(0, 1, 0);
 
 const VERT = /* glsl */`
-  attribute vec2 aShape;       // x: kind (0 blob, 1 strip), y: strength 0..1
+  attribute vec2 aShape;       // x: kind (0 blob, 1 strip, 2 box), y: strength 0..1
   varying vec2 vUv;
   varying vec2 vShape;
   varying float vDist;
@@ -51,7 +51,12 @@ const FRAG = /* glsl */`
   varying float vDist;
   void main() {
     float a;
-    if (vShape.x < 0.5) {
+    if (vShape.x > 1.5) {
+      // a vehicle's plan: a rounded box (the 4th-power superellipse), full under the body, falling off over a hand's breadth round it, so the wheels sit in shade
+      vec2 q = abs(vUv - 0.5) * 2.0;
+      float d = pow(pow(q.x, 4.0) + pow(q.y, 4.0), 0.25);
+      a = pow(1.0 - smoothstep(0.6, 1.0, d), 1.4);
+    } else if (vShape.x < 0.5) {
       float r = length(vUv - 0.5) * 2.0;
       a = pow(max(0.0, 1.0 - r), 1.5);
     } else {
@@ -138,6 +143,16 @@ export class ContactShadows {
       sz *= 1 + (keep - 1) * ax; sx *= 1 + (keep - 1) * (1 - ax);
     }
     this._put(cx, y, cz, n, yaw, sx * 2, sz * 2, 0, k * (tall > 0 ? 1 - 0.25 * Math.min(1, this._lean / 2.2) : 1));
+  }
+
+  /**
+   * A rounded-box shadow under something with straight sides and wheels or feet at its corners (a vehicle): `hx` / `hz` are the body's half width / length,
+   * `yaw` turns it; the decal reaches a hand's breadth past the body on every side, a little farther away from the sun.
+   */
+  box(x: number, y: number, z: number, n: THREE.Vector3 | null, hx: number, hz: number, yaw: number, k: number): void {
+    if (this._n >= CAP) return;
+    const FIT = 0.62, shift = Math.min(0.05, 0.03 * this._lean);
+    this._put(x + this._awayX * shift, y, z + this._awayZ * shift, n, yaw, hx * 2 / FIT, hz * 2 / FIT, 2, k);
   }
 
   /** A band along a wall's foot: from (x0, z0) to (x1, z1) on the ground at height y, `w` wide, dark at the wall, on the side of `(sx, sz)` (outward unit vector). */
