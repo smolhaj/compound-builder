@@ -78,6 +78,10 @@ import { BattleRenderer } from './battle/BattleRenderer';
 import { demoBattle } from './battle/demoBattle';
 import { CutscenePlayer } from './battle/CutscenePlayer';
 import { NameLabelLayer } from './battle/NameLabelLayer';
+import { QuestionCam } from './battle/QuestionCam';
+import { questionSpot } from './battle/questionSpot';
+import { questioningBattle } from '../sim/questioningScene';
+import { useQuestionStore } from '../store/questionStore';
 import { RaidDamageRenderer, type GlassHome } from './props/RaidDamageRenderer';
 import { coverBoxes, eyeOutOfTrees, obstaclesOf, treeBoxes, yardCordBoxes, yardPoleBoxes, livedPostBoxes } from './battle/cameraObstacles';
 import { YARD, YARD_CORDS, YARD_LIGHT_H } from './props/yardGeometry';
@@ -525,7 +529,8 @@ export function GameCanvas() {
       if (!navSolidCache || navSolidCache.sig !== sig || now - navSolidCache.at > 60000) navSolidCache = { sig, at: now, fn: (x: number, z: number) => world.walkBlocked(x, z, 0.04) };
       return navSolidCache.fn;
     };
-    const player = new CutscenePlayer({ battle, ground: world.groundAt, house: homeSpot, commit: () => useGameStore.getState().commitCutscene(), seed: useGameStore.getState().game.seed, domes: () => domesOf(useGameStore.getState().game).map(d => ({ x: d.x, z: d.z, r: d.r, tier: d.tier })), shells: () => shellsOf(domesOf(useGameStore.getState().game), detailTier()), roofTops: () => world.roofTops(), obstacles: () => [...obstaclesOf(useGameStore.getState().game), ...treeBoxes(world.treeSpecs, homeSpot(), 70), ...yardCordBoxes(world.camp, YARD_CORDS), ...yardPoleBoxes(world.camp, YARD.poles, YARD_LIGHT_H), ...livedPostBoxes(world.lived.plan.props), ...yardPoleBoxes(world.camp, [{ x: YARD.line.x0, z: YARD.line.z }, { x: YARD.line.x1, z: YARD.line.z }], YARD.line.h + 0.02), ...(qa.noCover ? [] : coverBoxes(world.lowCover, homeSpot(), 70))] ,
+    const cutObstacles = () => [...obstaclesOf(useGameStore.getState().game), ...treeBoxes(world.treeSpecs, homeSpot(), 70), ...yardCordBoxes(world.camp, YARD_CORDS), ...yardPoleBoxes(world.camp, YARD.poles, YARD_LIGHT_H), ...livedPostBoxes(world.lived.plan.props), ...yardPoleBoxes(world.camp, [{ x: YARD.line.x0, z: YARD.line.z }, { x: YARD.line.x1, z: YARD.line.z }], YARD.line.h + 0.02), ...(qa.noCover ? [] : coverBoxes(world.lowCover, homeSpot(), 70))];
+    const player = new CutscenePlayer({ battle, ground: world.groundAt, house: homeSpot, commit: () => useGameStore.getState().commitCutscene(), seed: useGameStore.getState().game.seed, domes: () => domesOf(useGameStore.getState().game).map(d => ({ x: d.x, z: d.z, r: d.r, tier: d.tier })), shells: () => shellsOf(domesOf(useGameStore.getState().game), detailTier()), roofTops: () => world.roofTops(), obstacles: cutObstacles ,
       // the invasion look (sim/breach.ts, sim/houseAssault.ts): how the wall comes down, and the fight inside the house; cinematic, the sim's result is kept
       prepare: b0 => {
         // 1. the invasion look (cinematic; the sim's result is kept); 2. the movement rule: every leg goes through a real opening (sim/cutNav.ts).
@@ -553,6 +558,25 @@ export function GameCanvas() {
       },
       gates: { begin: () => world.beginGateRig(), end: () => world.endGateRig(), set: (c, l) => world.setGateClosed(c, l), stage: () => world.gateStage() },
       cutaway: on => { const ws2 = useWorldStore.getState(); if (on) { cutawayBefore ??= ws2.buildingView; ws2.setBuildingView('cutaway'); } else if (cutawayBefore) { ws2.setBuildingView(cutawayBefore); cutawayBefore = null; } } });
+    // the questioning of a prisoner (sim/questioningScene.ts): the Hud asks, the world stages it in the yard or by the barn
+    const qcam = new QuestionCam({ battle, ground: world.groundAt, house: homeSpot, obstacles: cutObstacles, seed: useGameStore.getState().game.seed });
+    let qSaved: { fov: number; near: number } | null = null;
+    const stageQuestioning = (r: NonNullable<ReturnType<typeof useQuestionStore.getState>['pending']>): boolean => {
+      const g = useGameStore.getState().game, hs = homeSpot();
+      const barn = g.structures.find(st => isFinished(st) && /barn/.test(st.kind) && !/sheep/.test(st.kind)) ?? g.structures.find(st => isFinished(st) && /barn/.test(st.kind));
+      const around = barn ? { x: barn.x, z: barn.z } : world.camp;
+      const boxes = cutObstacles();
+      const spot = questionSpot(around, hs, boxes, (x, z) => world.walkBlocked(x, z, 0.06));
+      if (!spot) return false;
+      const adults = g.people.filter(p => !p.kid && g.personState.find(q => q.id === p.id)?.needs.died == null).slice(0, 2);
+      if (!adults.length) return false;
+      const night = ws.nightFactor > 0.45;
+      const b = questioningBattle({ prisoner: { id: r.id, name: r.name }, questioners: adults.map(p => ({ personId: p.id })), spot, night, question: r.question, approach: r.approach, result: r.result, seed: r.seed });
+      if (!qSaved) qSaved = { fov: ws.camera.fov, near: ws.camera.near };
+      cam.enabled = false;
+      qcam.begin(b);
+      return true;
+    };
     const nameLayer = new NameLabelLayer();
     let nameCache: { battle: unknown; people: unknown; map: Map<string, string> } = { battle: null, people: null, map: new Map() };
     let cineSaved: { fov: number; near: number } | null = null;
@@ -592,7 +616,7 @@ export function GameCanvas() {
       const eff = lowRender.on ? { fps: wsNow.frameCap as number, throttled: false } : effectiveCap({
         cap: wsNow.frameCap, focused: typeof document.hasFocus !== 'function' || document.hasFocus(), clockPaused: gsNow.game.clock.speed === 0,
         idleMs: now - lastInput, automated: !!navigator.webdriver,
-        cinematic: player.active || !!gsNow.cutscene || wsNow.cameraMode !== 'diorama' || gsNow.game.disaster.phase !== 'peace' });
+        cinematic: player.active || qcam.active || !!gsNow.cutscene || wsNow.cameraMode !== 'diorama' || gsNow.game.disaster.phase !== 'peace' });
       const capFps = eff.fps;
       const gap = capGapMs(capFps);
       if (!lowRender.on && gap > 0 && now - last < gap) return;
@@ -653,6 +677,15 @@ export function GameCanvas() {
       try { cine = player.active ? player.update(dt) : null; } catch (err) {
         console.error('cutscene failed; skipping to the aftermath', err);
         try { player.skipAll(); } catch { try { useGameStore.getState().commitCutscene(); } catch { /* nothing more to do */ } }
+      }
+      // the questioning: start a requested one (never over a raid's cutscene), film it, and hand the camera back when it ends
+      {
+        const qp = useQuestionStore.getState().pending;
+        if (qp) { useQuestionStore.getState().take(); if (!player.active && !cs) { try { stageQuestioning(qp); } catch (err) { console.warn('questioning scene failed; the Hud conversation stands', err); qcam.end(); } } }
+        if (qcam.active && (player.active || !qcam.playingMine())) {
+          qcam.end(); if (!player.active) { cam.enabled = useWorldStore.getState().cameraMode === 'diorama'; if (qSaved) { ws.camera.fov = qSaved.fov; ws.camera.near = qSaved.near; ws.camera.updateProjectionMatrix(); } } qSaved = null;
+        }
+        if (!cine && qcam.active) { try { cine = qcam.update(dt); } catch (err) { console.warn('questioning camera failed', err); useBattleStore.getState().endBattle(); qcam.end(); } }
       }
       if (!useWorldStore.getState().photo) {
         const t = player.active && cs?.t0 != null ? cs.t0 + player.clockGame / 86400 : game.clock.t;
@@ -783,7 +816,7 @@ export function GameCanvas() {
       if (ruin) inLook.amt += (look.skyAmt - inLook.amt) * 0.9 * ruin.amt;
       ws.setCollapseLook({ dim: inLook.dim, tint: look.skyTint, amt: inLook.amt, night: look.skyNight, cast: inLook.cast, sat: inLook.sat, contrast: inLook.contrast, sunScale: look.sunScale, sunLower: look.sunLower, wash: look.scorch, townGlow: look.townGlow, flicker: look.flicker, fireGlow: look.fireGlow, smoke: look.smoke, nightLift: look.nightLift, nightGlow: look.nightGlow,
         fog: look.fog, haze: look.haze, townLights: look.townLights, traffic: look.traffic, convoy: look.convoy, flashes: look.flashes, aurora: look.aurora, comet: look.comet, az: look.az });
-      ws.cutsceneLift = player.active ? 1 : 0;
+      ws.cutsceneLift = player.active || qcam.active ? 1 : 0;
       ws.setWeather(wx, Math.max(weather.flash, look.flash, 0.6 * (getHitLive()?.flash ?? 0)), weather.skyLightning);
       // lamps on inside from dusk (which windows, and how, is the atmosphere's: who's up, power, blackout curtains)
       setWindowGlow(Math.max(0, Math.min(1, (ws.nightFactor - 0.25) / 0.4)), now / 1000, world.atmos.warmth, world.atmos.hearthFire, ws.farGlow);
@@ -922,7 +955,7 @@ export function GameCanvas() {
     if (!showcaseNext) requestAnimationFrame(() => requestAnimationFrame(() => { if (!cancelled) useWorldStore.getState().setBoot(null); }));
 
     // QA hook (screenshot harness, console poking).
-    (window as unknown as Record<string, unknown>).__cb = { oasis, domeInterior, census: () => sceneCensus(ws.scene), terrainOv, blueprintOv, player, ws, world, weather, valley, cam, tour, tool, marker, fence, sight, game: useGameStore, store: useWorldStore, THREE, qa, battle,
+    (window as unknown as Record<string, unknown>).__cb = { oasis, domeInterior, census: () => sceneCensus(ws.scene), terrainOv, blueprintOv, player, ws, world, weather, valley, cam, tour, tool, marker, fence, sight, game: useGameStore, store: useWorldStore, THREE, qa, battle, qcam,
       feltWorld: felt, feltSync,
       demoBattle: () => {
         const g = useGameStore.getState().game;

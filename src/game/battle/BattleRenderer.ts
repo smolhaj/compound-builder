@@ -552,6 +552,8 @@ export class BattleRenderer {
         if (e.rate && e.secs) { this._rate = e.rate; this._slowUntil = Math.max(this._slowUntil, this.time + e.secs); }
         if (e.role === 'vigil') this._alarmOn = false;   // the shooting is over: the alarm light goes out, and the yard is quiet
         break;
+      case 'bound': { const u = U_(e.unit); if (u && !u.dead) { u.tx = u.x; u.tz = u.z; u.crouch = true; u.hands = false; u.armed = false; if (e.face !== undefined) u.rot = e.face; } break; }   // (questioned on his knees: no rifle, nowhere to go)
+      case 'lantern': this.props.onEvent(e); break;
       case 'surrender': {
         const u = U_(e.unit);
         if (u && !u.dead) {
