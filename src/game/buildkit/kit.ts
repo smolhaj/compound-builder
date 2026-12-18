@@ -754,7 +754,7 @@ export interface SiteQuery {
   lat?: number;
 }
 
-export type PlaceProblem = 'cross_slope' | 'needs_house' | 'needs_slope' | 'no_climb' | 'no_creek' | 'no_head' | 'no_water' | 'not_connected' | 'not_on_bank' | 'not_shore' | 'off_parcel' | 'overlaps' | 'pad_clash' | 'pad_over_road' | 'straddles_dome' | 'straddles_skirt' | 'airlock_lane' | 'utility_lane' | 'skirt_too_shallow' | 'earthen_hut' | 'thin_cover' | 'too_deep' | 'too_much_climb' | 'too_steep' | 'water' | 'water_near_dome' | 'control_block' | 'control_path' | SitingProblem;
+export type PlaceProblem = 'cross_slope' | 'needs_house' | 'needs_slope' | 'no_climb' | 'no_creek' | 'no_head' | 'no_water' | 'not_connected' | 'not_on_bank' | 'not_shore' | 'pier_short' | 'off_parcel' | 'overlaps' | 'pad_clash' | 'pad_over_road' | 'straddles_dome' | 'straddles_skirt' | 'airlock_lane' | 'utility_lane' | 'skirt_too_shallow' | 'earthen_hut' | 'thin_cover' | 'too_deep' | 'too_much_climb' | 'too_steep' | 'water' | 'water_near_dome' | 'control_block' | 'control_path' | SitingProblem;
 
 const levelOf = (d: KitPieceDef) => d.level ?? 'surface';
 /** Do pieces at these levels compete for the same ground? (Bunker rooms go under the yard and houses.) */
@@ -837,6 +837,10 @@ export function placementProblem(def: KitPieceDef, x: number, z: number, rot: nu
     // it must run out from the bank, not along it: one end on dry land, the other over the water
     const h = def.cellsZ * CELL / 2 - 0.1, [ax, az] = rotQ(0, h, rot), [bx, bz] = rotQ(0, -h, rot);
     if (site.water(x + ax, z + az) === site.water(x + bx, z + bz)) return 'not_shore';
+    // ...and far enough out to be founded in the water: along its axis at least 40% of it is wet (a pier that only wets its toe lies on the sand), with dry planks to step on
+    let wetAxis = 0; const K = 10;
+    for (let k = 0; k <= K; k++) { const [qx, qz] = rotQ(0, -h + 2 * h * k / K, rot); if (site.water(x + qx, z + qz)) wetAxis++; }
+    if (wetAxis < 0.4 * (K + 1) || wetAxis > 0.85 * (K + 1)) return 'pier_short';
   }
   if (grade > def.maxSlope && !isFloorHatch && !def.waterside) return 'too_steep';
   // a walkout basement stands out of the hill: the ground must fall toward the back of the footprint (local -z)
@@ -886,6 +890,7 @@ export const PROBLEM_TEXT: Record<PlaceProblem, string> = {
   straddles_dome: 'The dome\'s wall would cut through a building (or a building would stand across the wall): put it wholly inside or wholly outside',
   pad_over_road: 'Its flat ground (and the wall that holds it) would be graded over the drive, the camp or the road\'s bank: move it clear of the road',
   no_water: 'Your land has no lake or river wide enough for a dock',
+  pier_short: 'The pier has to reach into the water, at least 40 percent of its length over it, and keep some dry planks on the bank: slide it out toward the lake (or back toward land)',
   not_shore: 'A dock runs from dry land out over the water: put one end on the bank and the other in the lake (R turns it)',
   no_creek: 'No creek runs through your land: a turbine needs falling water',
   not_on_bank: 'Put the turbine house on the creek bank, within about 260 ft of the water',

@@ -53,28 +53,45 @@ export function boatGroup(kind: 'jon_boat' | 'skiff'): THREE.Group {
   return g;
 }
 
-function pier(def: KitPieceDef, seed: number, marina: boolean): THREE.Group {
+/**
+ * The pier's foundation and its way on to the land: `opts.ground` is the bed or bank under the pier (height against the water level the pier stands on, local x across, z along).
+ * Piles run to it, the deck rides up with the bank as a gentle boardwalk where the ground is above the deck (so it never sinks into the sand), and where there is no ground
+ * function (the kit audits) the old fixed-length piles stay.
+ */
+function pier(def: KitPieceDef, seed: number, marina: boolean, opts?: BuildOpts): THREE.Group {
   const p = new Parts(seed);
   const W = (marina ? 4.5 : 3) * M, D = def.cellsZ * CELL, hw = W / 2, hd = D / 2;
+  const gnd = (lx: number, lz: number): number => { const v = opts?.ground?.(lx, lz); return v !== undefined && Number.isFinite(v) ? v : -1.65 * M; };
+  /** The deck's top at z: the standard height, or the bank's (plus a board) where the ground is higher. */
+  const top = (lz: number): number => Math.max(DECK, gnd(-hw, lz) + 0.03, gnd(0, lz) + 0.03, gnd(hw, lz) + 0.03);
+  /** A timber along z from z0 to z1 whose top follows `top` (tilted), `h` thick, its top `drop` under the deck. */
+  const rail = (w: number, h: number, x: number, z0: number, z1: number, drop: number): THREE.BufferGeometry => {
+    const t0 = top(z0), t1 = top(z1), len = Math.hypot(z1 - z0, t1 - t0);
+    return new THREE.BoxGeometry(w, h, len).rotateX(-Math.atan2(t1 - t0, z1 - z0)).translate(x, (t0 + t1) / 2 - drop - h / 2, (z0 + z1) / 2);
+  };
+  const pile = (x: number, z: number, topY: number): THREE.BufferGeometry | null => {
+    const bot = Math.min(gnd(x, z), topY - 0.5 * M) - 0.15 * M;
+    return topY - bot > 0.2 * M ? cylY(0.14 * M, topY - bot, x, bot, z, 8) : null;
+  };
   p.layer = 'stakes';
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.add('trim', box(0.012, 0.09, 0.012, sx * (def.cellsX * CELL / 2 - 0.03), -0.02, sz * (hd - 0.03)));
   // foundation: the piles, in pairs every 2.5 m, driven to the bed
   p.layer = 'foundation';
   const rows = Math.floor(D / (2.5 * M));
-  for (let i = 0; i <= rows; i++) { const z = -hd + 0.25 * M + i * (D - 0.5 * M) / rows; for (const sx of [-1, 1]) p.add('wood_dark', cylY(0.14 * M, 2.4 * M, sx * (hw - 0.2 * M), -1.8 * M, z, 8)); }
+  for (let i = 0; i <= rows; i++) { const z = -hd + 0.25 * M + i * (D - 0.5 * M) / rows; for (const sx of [-1, 1]) { const g = pile(sx * (hw - 0.2 * M), z, top(z) + 0.1 * M); if (g) p.add('wood_dark', g); } }
   // frame: the stringers and cross beams under the deck
   p.layer = 'frame';
-  for (const sx of [-1, 0, 1]) p.add('wood_mid', box(0.15 * M, 0.25 * M, D - 0.2 * M, sx * (hw - 0.25 * M), DECK - 0.3 * M, 0));
-  for (let i = 0; i <= rows; i++) { const z = -hd + 0.25 * M + i * (D - 0.5 * M) / rows; p.add('wood_mid', box(W, 0.15 * M, 0.15 * M, 0, DECK - 0.36 * M, z)); }
+  for (const sx of [-1, 0, 1]) for (let i = 0; i < rows; i++) { const za = -hd + 0.1 * M + i * (D - 0.2 * M) / rows, zb = -hd + 0.1 * M + (i + 1) * (D - 0.2 * M) / rows; p.add('wood_mid', rail(0.15 * M, 0.25 * M, sx * (hw - 0.25 * M), za, zb, 0.05 * M)); }
+  for (let i = 0; i <= rows; i++) { const z = -hd + 0.25 * M + i * (D - 0.5 * M) / rows; p.add('wood_mid', box(W, 0.15 * M, 0.15 * M, 0, top(z) - 0.36 * M, z)); }
   // deck: boards across, a hand's width apart
   p.layer = 'deck';
   const n = Math.floor(D / (0.28 * M));
-  for (let i = 0; i < n; i++) p.add('deck', box(W, 0.06 * M, 0.2 * M, 0, DECK - 0.08 * M, -hd + 0.14 * M + i * 0.28 * M));
+  for (let i = 0; i < n; i++) { const z = -hd + 0.14 * M + i * 0.28 * M; p.add('deck', box(W, 0.06 * M, 0.2 * M, 0, top(z) - 0.08 * M, z)); }
   // the marina's T-head at the water end (-z): a cross pier 9 m wide
   if (marina) {
     const tw = 9 * M, td = 3 * M, z0 = -hd + td / 2;
     for (let i = 0; i < Math.floor(tw / (0.28 * M)); i++) p.add('deck', box(0.2 * M, 0.06 * M, td, -tw / 2 + 0.14 * M + i * 0.28 * M, DECK - 0.08 * M, z0));
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.add('wood_dark', cylY(0.14 * M, 2.4 * M, sx * (tw / 2 - 0.2 * M), -1.8 * M, z0 + sz * (td / 2 - 0.2 * M), 8));
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const g = pile(sx * (tw / 2 - 0.2 * M), z0 + sz * (td / 2 - 0.2 * M), DECK + 0.1 * M); if (g) p.add('wood_dark', g); }
     p.add('wood_mid', box(tw, 0.25 * M, 0.15 * M, 0, DECK - 0.3 * M, z0));
   }
   // roof: the marina's boat shed on the shore end, open on the water side (a gabled roof on posts, boats haul out under it)
@@ -122,6 +139,6 @@ function pier(def: KitPieceDef, seed: number, marina: boolean): THREE.Group {
 }
 
 export const DOCK_BUILDERS: Record<string, (def: KitPieceDef, seed?: number, opts?: BuildOpts) => THREE.Group> = {
-  boat_dock: (def, seed = 1) => pier(def, seed, false),
-  marina: (def, seed = 1) => pier(def, seed, true),
+  boat_dock: (def, seed = 1, opts) => pier(def, seed, false, opts),
+  marina: (def, seed = 1, opts) => pier(def, seed, true, opts),
 };

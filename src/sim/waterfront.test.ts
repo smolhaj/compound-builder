@@ -49,6 +49,8 @@ describe('the water', () => {
     expect(placementProblem(dock, 30, 33, 0, q, [])).toBe('not_shore');   // turned north-south: along the shore, half in and half out
     expect(placementProblem(dock, 10, 33, 1, q, [])).toBe('not_shore');   // wholly in the lake
     expect(placementProblem(dock, 50, 33, 1, q, [])).toBe('not_shore');   // wholly on land
+    expect(placementProblem(dock, 30.8, 33, 1, q, [])).toBe('pier_short');   // only its toe in the water: it would lie on the sand
+    expect(placementProblem(dock, 28.95, 33, 1, q, [])).toBe('pier_short');   // almost all in the lake: no dry planks on the bank
     expect(placementProblem(KIT.garden, 10, 33, 0, q, [])).toBe('water');   // everything else still refuses water
   });
 });

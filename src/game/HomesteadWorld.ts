@@ -2439,16 +2439,19 @@ export class HomesteadWorld {
       under.key = JSON.stringify(opts);
       y = datum;
     }
+    // a pier's water end is its -z end: turn it round if the +z end is the wet one, before it is built (its piles and its boardwalk read the bed and the bank in its final frame)
+    let rotY = p.rot * Math.PI / 2;
+    if (def.waterside) {
+      const hd = def.cellsZ * CELL / 2 - 0.1, c = Math.cos(rotY), sn = Math.sin(rotY);
+      const wetAt = (k: number) => this.parcel.isCreek(p.x + sn * k * hd, p.z + c * k * hd);
+      if (wetAt(1) && !wetAt(-1)) rotY += Math.PI;
+      const gx = p.x, gz = p.z, gy = y, c2 = Math.cos(rotY), s2 = Math.sin(rotY);
+      opts.ground = (lx, lz) => this.groundAt(gx + lx * c2 + lz * s2, gz - lx * s2 + lz * c2) - gy;
+    }
     const group = buildLayers(def, hashStr(p.id + ':' + this.parcel.seed), opts);
     showStage(group, 0, 0);
     group.position.set(p.x, y, p.z);
-    group.rotation.y = p.rot * Math.PI / 2;
-    // a pier's water end is its -z end: turn it round if the +z end is the wet one
-    if (def.waterside) {
-      const hd = def.cellsZ * CELL / 2 - 0.1, c = Math.cos(group.rotation.y), sn = Math.sin(group.rotation.y);
-      const wetAt = (k: number) => this.parcel.isCreek(p.x + sn * k * hd, p.z + c * k * hd);
-      if (wetAt(1) && !wetAt(-1)) group.rotation.y += Math.PI;
-    }
+    group.rotation.y = rotY;
     // keep the builder's userData (colliders, seats, chimney) and tag it for the tour camera
     Object.assign(group.userData, { type: 'building', buildingId: p.id });
     this._ws.scene.add(group);
