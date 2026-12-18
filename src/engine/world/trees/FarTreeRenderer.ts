@@ -267,8 +267,12 @@ export class FarTreeRenderer {
             // crown cells: a soft floor under the lit result (not an additive glow): shaded facets are pulled up toward a share of their albedo, lit facets are left alone, so facet contrast stays at the top of the range
             vec3 ftCrownFloor = diffuseColor.rgb * ${(decid ? SHELL_FLOOR_BROAD : SHELL_FLOOR_CONIFER).toFixed(3)}${decid ? '' : ' + vec3(0.0035, 0.0105, 0.0042) * ftLeaf'};
             // the floor follows the sky light (hemisphere) so a dusk shell is not brighter than its light: full by day, about 0.7 at golden hour
-            float ftSky = sqrt(clamp(dot(hemisphereLights[0].skyColor, vec3(0.2126, 0.7152, 0.0722)) / 0.66, 0.0, 1.0));
-            ftCrownFloor *= ftLeaf * ftNightK * ftSky;`);
+            vec3 ftSkyC = hemisphereLights[0].skyColor;
+            float ftSkyL = dot(ftSkyC, vec3(0.2126, 0.7152, 0.0722));
+            float ftSky = sqrt(clamp(ftSkyL / 0.66, 0.0, 1.0));
+            // and takes a third of the sky's hue (a warm dusk sky must not leave a cool mint floor in the shade)
+            vec3 ftSkyHue = mix(vec3(1.0), clamp(ftSkyC / max(ftSkyL, 1e-4), 0.5, 1.6), 0.35);
+            ftCrownFloor *= ftSkyHue * ftLeaf * ftNightK * ftSky;`);
         sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>',
           `outgoingLight += max(ftCrownFloor - outgoingLight, vec3(0.0)) * ${SHELL_FLOOR_PULL.toFixed(2)};
            #include <opaque_fragment>`);
