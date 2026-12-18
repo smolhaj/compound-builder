@@ -897,7 +897,7 @@ export function GameCanvas() {
       }
       // first names (and status pips) over the defenders' heads while the scenes play
       {
-        const live = cine && battle.playing && cs?.offer == null && useCutsceneView.getState().view?.seg !== 'gap';
+        const live = cine && battle.playing && cs?.offer == null && useCutsceneView.getState().view?.seg !== 'gap' && battle.battle?.scene?.kind !== 'questioning';   // (the questioning is its own picture: no name tags over the yard or the HUD chips)
         if (!live) nameLayer.hide();
         else {
           const bt = useBattleStore.getState().battle, people = useGameStore.getState().game.people;

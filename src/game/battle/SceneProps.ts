@@ -89,7 +89,7 @@ export class SceneProps {
     if (e.kind === 'house_door') this._doorEvent(e);
     else if (e.kind === 'ladder') this._addLadder(e);
     else if (e.kind === 'flag') this._addFlag(e.unit);
-    else if (e.kind === 'tool' || e.kind === 'grave' || e.kind === 'repair' || e.kind === 'lantern') this._after.onEvent(e);
+    else if (e.kind === 'tool' || e.kind === 'grave' || e.kind === 'repair' || e.kind === 'lantern' || e.kind === 'rope') this._after.onEvent(e);
     else if (e.kind === 'alarm') this._addDog();
     else if (e.kind === 'flare') { if (this._flares.length < MAX_FLARES) this._flares.push({ x: e.x, z: e.z, age: 0, secs: e.secs, acc: 0 }); }
     else if (e.kind === 'loot') {
