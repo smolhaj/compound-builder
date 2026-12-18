@@ -24,7 +24,7 @@ import { lampScale } from './atmosphere/hearth';
 import { plant, serviceOf } from '../sim/utilities';
 import { StreamRenderer } from '../engine/world/water/StreamRenderer';
 import { RegionalWaterRenderer } from '../engine/world/water/RegionalWaterRenderer';
-import { updateWaterGlobals } from '../engine/world/water/waterShading';
+import { setWaterPiles, updateWaterGlobals } from '../engine/world/water/waterShading';
 import { seasonState } from '../engine/world/season/seasonState';
 import { RegionalProps } from '../engine/world/houses/regionalProps';
 import { buildFarmstead, type FarmTree } from '../engine/world/houses/regionalFarmsteads';
@@ -3897,6 +3897,19 @@ export class HomesteadWorld {
     m.color.setHex(ud.cropBase).lerp(CROP_DEAD, this._cropDead * 0.85);
   }
 
+  /** The wet piles of every finished pier, in world x, z, for the water shader (ripple rings, deeper shallows round the pier). */
+  private _syncWaterPiles(): void {
+    const pts: Array<[number, number]> = [], v = new THREE.Vector3();
+    for (const o of this._built.values()) {
+      if (!isDock(o.placed.kind) || !o.finished) continue;
+      const piles = o.group.userData.wetPiles as Array<[number, number]> | undefined;
+      if (!piles) continue;
+      o.group.updateMatrixWorld();
+      for (const [x, z] of piles) { v.set(x, 0, z).applyMatrix4(o.group.matrixWorld); pts.push([v.x, v.z]); }
+    }
+    setWaterPiles(pts);
+  }
+
   /** The boats at a dock: the stockpile's boats in the slips, nearest dock first, hidden when the water is skimmed over (the family hauls them out). */
   private _dockLife(b: Built, game: GameState): void {
     const boats = b.group.userData.boats as Array<{ g: THREE.Group; kind: 'jon_boat' | 'skiff'; wet?: boolean }> | undefined;
@@ -4293,6 +4306,7 @@ export class HomesteadWorld {
     this.cover.setWind(this.air.wind);
     if (this._coverGround !== this.terrain.version) { this._coverGround = this.terrain.version; this.cover.invalidate(); }   // (the ground was re-graded: the cards, litter and stones planned on it are planned again)
     this.cover.update(dt, this._ws.camera);
+    this._syncWaterPiles();
     updateWaterGlobals(this._ws.scene, this._clock);
     // Wood smoke: the stove is lit when it's cold, and for cooking morning and evening
     const a = this.air, h = a.hour;
