@@ -20,7 +20,7 @@ await showcase({
     out.shore = shore.map(p => p.map(n => +n.toFixed(1)));
     const mid = shore[Math.floor(shore.length / 2)] ?? [c[0] - 12, c[1]];
     out.marina = h.place('Marina (T-head pier, six slips)', 'marina', mid[0] - 1, mid[1] + 6, [0, 1, 2, 3], 6, 1);
-    out.dock = h.place('Boat dock (two slips)', 'boat_dock', mid[0] - 1, mid[1] - 15, [0, 1, 2, 3], 8, 1);
+    for (const dz of [-15, 14, -22, 22]) { out.dock = h.place('Boat dock (two slips)', 'boat_dock', mid[0] - 1, mid[1] + dz, [0, 1, 2, 3], 8, 1); if (out.dock) break; }
     G.setState(s => { const g = structuredClone(s.game); g.stock.jon_boat = 2; g.stock.skiff = 3; return { game: g }; });
     out.house = h.place('Stone house above the beach', 'stone_house', mid[0] + 12, mid[1] - 2, [0, 1, 2, 3], 10);
     out.shed = h.place('Boat shed (workshop)', 'workshop', mid[0] + 9, mid[1] + 8, [0, 1, 2, 3], 8);
@@ -45,6 +45,8 @@ await showcase({
     h.ok('Concrete sea wall along the beach, gates at the piers', !!id, id ?? G.getState().toolProblem ?? 'nothing laid');
     out.wall = wall.map(p => p.map(n => +n.toFixed(1)));
     h.finish(); h.sync();
+    await cb.qa.renderNow(); await new Promise(r => setTimeout(r, 400)); await cb.qa.renderNow();
+    out.boatDbg = { stock: [gs().stock.jon_boat, gs().stock.skiff], docks: [...w._built.values()].filter(b => b.group.userData.boats).map(b => ({ fin: b.finished, vis: b.group.userData.boats.map(t => t.g.visible), y: b.group.position.y })), lakeY, tick: typeof w.update };
     out.structs = gs().structures.map(s => [s.kind, s.id, +s.x.toFixed(1), +s.z.toFixed(1), s.rot]);
     return out;
   },

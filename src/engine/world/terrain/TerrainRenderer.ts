@@ -578,9 +578,9 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           // a beach on the gentle shore: dry sand a few feet up from the waterline, a darker wet band at the edge (and sand showing in the shallows under the water)
           float dh = alt - uWaterY;
           float flatK = 1.0 - smoothstep(0.08, 0.22, slope);
-          float sandB = (1.0 - smoothstep(0.05, 0.17, dh)) * smoothstep(-0.45, -0.03, dh);
-          float wetB = (1.0 - smoothstep(0.0, 0.05, dh)) * smoothstep(-0.3, 0.0, dh);
-          vec3 sandC = mix(vec3(0.64, 0.57, 0.41), vec3(0.54, 0.48, 0.34), nb);
+          float sandB = (1.0 - smoothstep(0.03, 0.1, dh)) * smoothstep(-0.14, -0.02, dh);
+          float wetB = (1.0 - smoothstep(0.0, 0.03, dh)) * smoothstep(-0.3, 0.0, dh);
+          vec3 sandC = mix(vec3(0.6, 0.53, 0.38), vec3(0.5, 0.44, 0.31), nb);
           col = mix(col, sandC, sandB * flatK * 0.75);
           col = mix(col, sandC * vec3(0.46, 0.43, 0.38), wetB * flatK * 0.85);
         }
