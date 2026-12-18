@@ -45,7 +45,7 @@ await showcase({
     h.ok('Concrete sea wall along the beach, gates at the piers', !!id, id ?? G.getState().toolProblem ?? 'nothing laid');
     out.wall = wall.map(p => p.map(n => +n.toFixed(1)));
     h.finish(); h.sync();
-    out.axis = gs().structures.filter(t => t.kind === 'marina' || t.kind === 'boat_dock').map(t => { const hh = (t.kind === 'marina' ? 7 : 5) * 0.25, q = t.rot * Math.PI / 2, pr = []; for (let k = -hh; k <= hh + 1e-6; k += hh / 5) pr.push(+(w.groundAt(t.x + Math.sin(q) * k, t.z + Math.cos(q) * k) - lakeY).toFixed(3)); return [t.kind, t.x, t.z, t.rot, pr]; });
+    w.updatePeople(0.05, gs(), 10, 0);   // (the frame loop is off in the showcase: run the world's life pass once so the boats in the slips are shown)
     out.structs = gs().structures.map(s => [s.kind, s.id, +s.x.toFixed(1), +s.z.toFixed(1), s.rot]);
     return out;
   },
@@ -62,8 +62,7 @@ await showcase({
     const p = await person(mar.x + 2.2, mar.z);
     const e1 = await eyeAt(p, 0, [3, 4, 5.5, 7, 9], 0.95, 0.5); console.error('eye1', JSON.stringify(e1)); await shot('05-pier-eye-person-day');
     await orbit(13, 0.8, 1.9, dock.x - 1.5, dock.z, 0.0); await shot('06-boat-dock-detail');
-    await orbit(5.5, 0.3, 0.2, mar.x - 1.2, mar.z, 0.05);
-    await shot('06b-marina-slips-boats-a');
+    await orbit(5.5, 0.3, 0.2, mar.x - 1.2, mar.z, 0.05); await shot('06b-marina-slips-boats-a');
     await orbit(5.5, 0.3, 2.9, mar.x - 1.2, mar.z, 0.05); await shot('06c-marina-slips-boats-b');
     await orbit(9, 0.3, 2.0, mid.x - 1, mid.z, 0.4); await shot('07-sea-wall-detail');
     await orbit(10, 0.4, 0.9, lk.x, lk.z, 0.6); await shot('08-lookout-detail');
