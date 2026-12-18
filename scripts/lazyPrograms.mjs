@@ -44,7 +44,7 @@ try {
     await page.evaluate(`(${fn.toString()})(window.__cb)`);
     await frames(5);
     const now = await snap(); const fresh = now.filter(k => !seen.has(k)); fresh.forEach(k => seen.add(k));
-    const detail = await page.evaluate(ks => (window.__cb.ws.renderer.info.programs ?? []).filter(p => ks.includes(p.cacheKey)).map(p => (p.name || '') + ' ' + p.cacheKey.split(',').slice(-1)[0].slice(0, 60)), fresh);
+    const detail = await page.evaluate(ks => (window.__cb.ws.renderer.info.programs ?? []).filter(p => ks.includes(p.cacheKey)).map(p => (() => { const k = p.cacheKey.split(','), i = k.indexOf('highp'), f = k.slice(i); return (p.name || '') + ' ' + k[k.length - 1].slice(0, 30) + ' [' + [f[1], 'tone' + f[44], 'env' + f[2], 'np' + f[33], 'fogExp2=' + f[28], 'shadowType' + f[43]].join(' ') + ']'; })()), fresh);
     res.steps.push({ name, newPrograms: fresh.length, detail, ms: Date.now() - t0 });
     console.log(name, 'new programs', fresh.length, JSON.stringify(detail).slice(0, 400));
   }

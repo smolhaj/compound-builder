@@ -29,6 +29,16 @@ export async function warmShaders(ws: WorldScene, capMs = 20000): Promise<void> 
 }
 
 /**
+ * After the loading screen: link the programs the lit materials switch to when the sky's first environment bake lands (it comes with the first
+ * weather change, a minute or so into play, and recompiles every lit material at once: a freeze at the first rain or cloud). Issued on an idle
+ * moment a second or so after the first frame; the browser links them on its compile threads. Nothing is drawn or changed.
+ */
+export function warmEnvVariant(ws: WorldScene, isCancelled: () => boolean): void {
+  const go = () => { try { if (!isCancelled() && ws.envBakePending) ws.compileForFrame(true); } catch { /* the bake compiles it */ } };
+  setTimeout(() => { const ric = (window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => void }).requestIdleCallback; if (ric) ric(go, { timeout: 4000 }); else go(); }, 1500);
+}
+
+/**
  * Boot timeline for the load probe (scripts/loadProbe.mjs): `bootMark('name')` records the time since page start in `window.__bootMarks`.
  * Costs one array push per stage; read only by QA scripts.
  */
