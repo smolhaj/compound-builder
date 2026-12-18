@@ -122,7 +122,7 @@ function pier(def: KitPieceDef, seed: number, marina: boolean, opts?: BuildOpts)
   g.userData.chimneyTop = null;
   g.userData.keep = ['frame', 'foundation', 'deck'];
   // boats: one per slip, alongside the deck on both sides near the water end (the marina's along the finger berths, bigger ones on the T-head)
-  const boats: Array<{ g: THREE.Group; kind: 'jon_boat' | 'skiff' }> = [];
+  const boats: Array<{ g: THREE.Group; kind: 'jon_boat' | 'skiff'; wet: boolean }> = [];
   const slips = marina ? 6 : 2;
   for (let i = 0; i < slips; i++) {
     const side = i % 2 === 0 ? -1 : 1, kind = i < slips / 2 ? 'skiff' : 'jon_boat';
@@ -132,7 +132,10 @@ function pier(def: KitPieceDef, seed: number, marina: boolean, opts?: BuildOpts)
     b.rotation.y = Math.PI / 2;
     b.visible = false;
     g.add(b);
-    boats.push({ g: b, kind });
+    // a berth whose water is too shallow to float the hull (the bed under it is within a hand of the surface) is dry: its boat is in the shed, not drawn on the sand
+    const L = (kind === 'skiff' ? 4.9 : 3.7) * M, bx = b.position.x;
+    const wet = [-0.5, 0, 0.5].every(k => gnd(bx, z + k * L) < -0.3 * M);
+    boats.push({ g: b, kind, wet });
   }
   g.userData.boats = boats;
   return g;

@@ -3872,7 +3872,7 @@ export class HomesteadWorld {
 
   /** The boats at a dock: the stockpile's boats in the slips, nearest dock first, hidden when the water is skimmed over (the family hauls them out). */
   private _dockLife(b: Built, game: GameState): void {
-    const boats = b.group.userData.boats as Array<{ g: THREE.Group; kind: 'jon_boat' | 'skiff' }> | undefined;
+    const boats = b.group.userData.boats as Array<{ g: THREE.Group; kind: 'jon_boat' | 'skiff'; wet?: boolean }> | undefined;
     if (!boats) return;
     const open = b.finished && lakeIce(game) === 'open', want = open ? boatsAtDock(game) : { jon_boat: 0, skiff: 0 };
     // earlier docks take their slips first
@@ -3882,7 +3882,7 @@ export class HomesteadWorld {
       if (isDock(o.placed.kind)) for (const bt of (o.group.userData.boats ?? []) as Array<{ g: THREE.Group; kind: string }>) if (bt.g.visible) taken[bt.kind]++;
     }
     const used: Record<string, number> = { jon_boat: 0, skiff: 0 };
-    for (const bt of boats) { used[bt.kind]++; bt.g.visible = taken[bt.kind] + used[bt.kind] <= want[bt.kind]; }
+    for (const bt of boats) { if (bt.wet === false) { bt.g.visible = false; continue; } used[bt.kind]++; bt.g.visible = taken[bt.kind] + used[bt.kind] <= want[bt.kind]; }   // (a berth with no water under it holds its boat in the shed)
     taken = { jon_boat: 0, skiff: 0 };
   }
 
