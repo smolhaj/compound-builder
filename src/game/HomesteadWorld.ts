@@ -31,6 +31,7 @@ import { onFarmstead, type Farmstead } from '../engine/world/houses/farmstead';
 import { planNeighbors } from './region/neighbors';
 import type { PlaceHost } from './felt/markPlacement';
 import { buildCamp, campPadFor, roadLevelNear } from './props/campGeometry';
+import { buildFrontage, disposeFrontage, onFrontage, planFrontage, type FrontageGroup, type FrontagePlan } from './props/frontage';
 import { buildSpringBox, disposeSpringBox, SPRING_BOX_R } from './props/springBox';
 import { Atmosphere, type AtmosBuilding, type AtmosFrame } from './atmosphere/Atmosphere';
 import { PathLayer } from './paths/PathLayer';
@@ -438,6 +439,11 @@ export class HomesteadWorld {
   /** The seed the ground and the road are planned with (pinned to the lot for a listed lot, sim/lotSeed.ts). */
   private readonly _seed: number;
   private readonly _roads = new THREE.Group();
+  /** A suburban lot (the smallest listing) shows its street frontage: curb, sidewalk, apron, mailbox, lot-line pins (props/frontage.ts). */
+  private _suburban = false;
+  private _frontPlan: FrontagePlan | null = null;
+  private _frontKey = '';
+  private _frontage: FrontageGroup | null = null;
   truck: DeliveryTruck;
   /** Cars, trucks, wanderers and the parties that stand for real encounters, on the county road (game/RoadTraffic.ts). */
   readonly roadLife: RoadTraffic;
@@ -470,6 +476,7 @@ export class HomesteadWorld {
     this._seed = seed;   // a lot's ground is the lot's own: what the listing showed is what is built
     ws.setSite({ x0: 0, z0: 0, x1: PARCEL_SIZE, z1: PARCEL_SIZE });
     this.home = { ...site.home };
+    this._suburban = (site.acres ?? 40) <= 5;
     this.parcel = new ParcelTerrain(seed, { creek: site.creek, timber: site.timber, region: site.region, lot: site.lot ?? null, home: site.home });
     attachCountyBed(this.parcel);   // the county road is graded into the ground (sim/countyBed.ts) before anything reads the ground
     setGroundProbe((x, z) => this.parcel.natural(x, z).h);
@@ -950,6 +957,7 @@ export class HomesteadWorld {
 
   /** The family chose another entrance (before the drive): plan the road from it, redraw it and send the truck the new way. */
   replan(site: LandSite): void {
+    this._suburban = (site.acres ?? 40) <= 5;
     const plan = roadPlanFor(site, this._seed, this.parcel);
     if (plan === this._baseRef) return;
     this._baseRef = plan;
@@ -1029,6 +1037,29 @@ export class HomesteadWorld {
     return Math.hypot(x - a.yard.x, z - a.yard.z) < 0.8 + pad;
   }
 
+  /** The street frontage plan (null off a suburban lot), cached on the drive and the home square. */
+  private _frontagePlan(): FrontagePlan | null {
+    if (!this._suburban) return null;
+    const h = this.home, d = this.access.drive, key = `${h.x0},${h.z0},${h.x1},${h.z1}|${d.length}|${d[0]?.join(',')}|${d.at(-1)?.join(',')}`;
+    if (key !== this._frontKey || !this._frontPlan) {
+      this._frontKey = key;
+      this._frontPlan = planFrontage({ roadX: z => this.county.x(z), rect: h, drive: d, driveW: DRIVE_W, skipZ: z => this.countyGaps.length > 0 && onGap(this.countyGaps, z) !== null });
+    }
+    return this._frontPlan;
+  }
+  /** Is (x, z) on the suburban street frontage (curb to sidewalk, apron, mailbox) within `pad`? */
+  onFrontage(x: number, z: number, pad = 0): boolean {
+    const p = this._frontagePlan();
+    return !!p && onFrontage(p, z2 => this.county.x(z2), x, z, pad);
+  }
+  private _buildFrontage(): void {
+    if (this._frontage) { this._roads.remove(this._frontage); disposeFrontage(this._frontage); this._frontage = null; }
+    const plan = this._frontagePlan();
+    if (!plan) return;
+    this._frontage = buildFrontage(plan, this.groundAt, (x, z) => this.onPerimeterLine(x, z, 0.12) || this.onBuilding(x, z, 0.1, false));
+    this._roads.add(this._frontage);
+  }
+
   /** The county road's own bridges: where it crosses water or a cut, found from the ground and the creek. */
   private _findCountyGaps(): CountyGap[] { return countyGapsFor(this.parcel, this.county); }
   private _deckY(g: CountyGap, z: number): number {
@@ -1065,6 +1096,7 @@ export class HomesteadWorld {
     gate.visible = !this._wallGateAtEntry;
     this._ranchGate = gate;
     this._roads.add(gate);
+    this._buildFrontage();
     if (!this._roads.parent) this._ws.scene.add(this._roads);
   }
 
@@ -1229,7 +1261,7 @@ export class HomesteadWorld {
   private _plant(q: Quality): void {
     const margin = TREE_MARGIN;
     const inHome = (x: number, z: number) => x > -margin && x < PARCEL_SIZE + margin && z > -margin && z < PARCEL_SIZE + margin;
-    const blocked = (x: number, z: number) => this.onBuilding(x, z, 0.6, true, true) || this.onCamp(x, z, 0.6) || this.onAccess(x, z, 0.5) || this.onPerimeterLine(x, z, 0.25) || this._inPit(x, z, 0.4) || this._inKillZone(x, z);
+    const blocked = (x: number, z: number) => this.onBuilding(x, z, 0.6, true, true) || this.onCamp(x, z, 0.6) || this.onAccess(x, z, 0.5) || this.onFrontage(x, z, 0.3) || this.onPerimeterLine(x, z, 0.25) || this._inPit(x, z, 0.4) || this._inKillZone(x, z);
     // the home square, then each bought neighbor parcel (its own id range; the home square's ids never change)
     const plantAll = (density: number, block: (x: number, z: number) => boolean) => [
       ...planParcelTrees(this.parcel, { margin, density, blocked: block }),
@@ -1693,6 +1725,7 @@ export class HomesteadWorld {
   private _perimArgs: { runs: readonly PerimeterRun[]; t: number; opts: Parameters<HomesteadWorld['syncPerimeter']>[2] } | null = null;
   syncPerimeter(runsIn: readonly PerimeterRun[], t: number, opts: { lit?: boolean; sensors?: boolean; /** The gate kit on the drive (sim/gateSecurity.ts). */ gateKit?: { sally: boolean; intercom: boolean; motor: boolean; signs?: boolean }; /** Each moat's water (sim/waterWorks `moatStates`). */ moats?: Record<string, { level: number; frozen: boolean }> } = {}): void {
     this._runs = runsIn;
+    this._frontage?.setBlocked((x, z) => this.onPerimeterLine(x, z, 0.12) || this.onBuilding(x, z, 0.1, false));
     this._perimArgs = { runs: runsIn, t, opts };
     if (this._faces && portalBoxes(runsIn).map(b => `${b.x.toFixed(2)},${b.z.toFixed(2)},${b.fx.toFixed(3)},${b.fz.toFixed(3)}`).join('|') !== this._cliffKey) this._buildCliffs();   // (a rock tunnel's portal cuts the wall strip out of its footprint)
     this.corridors.sync(runsIn);
