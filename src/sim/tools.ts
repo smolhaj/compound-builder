@@ -23,6 +23,7 @@
  */
 import { log, prices } from './economy';
 import { mulberry32, pick } from './rng';
+import { bestHand, practice } from './skills';
 import { jobTools, type Person, type SkillId } from './family';
 import type { StageId } from './blueprints';
 import type { GameState } from './state';
@@ -443,10 +444,12 @@ export function wearTools(s: GameState, task: ToolTask, hours: number): string[]
     const t = p.tool;
     if (!t) continue;
     const d = TOOLS[t.kind], h = hours * p.need.share;
+    const cond0 = t.cond;
     t.cond = Math.max(0, t.cond - d.wear * GRADES[gradeOf(t)].wear * h * (1 + 0.5 * (1 - t.sharp)) * (hasWorkshop(s) ? WORKSHOP_WEAR : 1));
     if (d.dull > 0) t.sharp = Math.max(0, t.sharp - d.dull * h);
     if (d.power === 'fuel') s.stock.fuel = Math.max(0, s.stock.fuel - FUEL_PER_HOUR * h);
     if (d.power === 'tractor') burnTractor(s, h);
+    if (cond0 >= LOOSE_AT && t.cond < LOOSE_AT && t.cond > 0 && (s.disaster.difficulty ?? 'standard') === 'standard') log(s, `The ${d.name.toLowerCase()} is getting loose and worn: mend it before it gives out.`);
     if (t.cond <= 0) { kit.broke++; broke.push(d.name); log(s, `The ${d.name.toLowerCase()} gives out${d.crude ? '' : ' (the handle splits, the teeth are gone)'}. It might be mended.`); }
   }
   return broke;
@@ -483,6 +486,10 @@ export function sharpenAll(s: GameState, below = 0.75): number {
   return c;
 }
 
+/** A repair is an hour of a mechanic's practice. */
+export const REPAIR_HOURS = 1;
+/** Condition under which a tool first gets a loose-handle warning. */
+export const LOOSE_AT = 0.25;
 /** Hardware (a kit's fraction) a repair uses. */
 export const REPAIR_HARDWARE = 0.15;
 /** What each repair costs the tool's best condition (half that on the workshop's bench, with its vise and grinder). */
@@ -507,6 +514,9 @@ export function repair(s: GameState, id: string): string | null {
   const plan = repairPlan(s, id);
   if (!plan.ok) return plan.why;
   const kit = kitOf(s), t = toolById(kit, id)!;
+  const std = (s.disaster.difficulty ?? 'standard') === 'standard';
+  const hand = std ? bestHand(s, 'mechanic') : null;
+  if (hand) practice(s, hand.id, 'mechanic', REPAIR_HOURS);
   if (hasForge(s)) { /* forged from the scrap pile: nothing to buy */ }
   else if (s.stock.hardware >= REPAIR_HARDWARE) s.stock.hardware -= REPAIR_HARDWARE;
   else {

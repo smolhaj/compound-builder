@@ -9,7 +9,7 @@ import { useDrawerStore } from '../../store/drawerStore';
 import { useFeelStore } from '../../store/feelStore';
 import { feltCardPending } from '../../sim/felt/state';
 import { ESC_WINDOW_SELECTOR, escTop, rememberEscTop, type EscSnapshot } from './escStack';
-import { drawerBox, drawerForCode, barBottom, hintBottom } from './drawerRegistry';
+import { cardDock, drawerBox, drawerForCode, barBottom, hintBottom } from './drawerRegistry';
 import { T, tv } from './tokens';
 
 /** The frame of the visible drawer (the host panel that shows it); `visible` false keeps the panel out of the layout. */
@@ -70,7 +70,8 @@ export function useDrawerKeys(active: boolean): void {
         else if (top === 'overlay' && useGameStore.getState().welcome) useGameStore.getState().setWelcome(false);
         return;   // every other layer closes itself, and nothing underneath it closes on this press
       }
-      if (!e.repeat && (e.code === 'F1' || (e.code === 'Slash' && e.shiftKey)) && !busy() && !blockingUp()) { e.preventDefault(); ds.toggle('guide'); return; }   // ? and F1 open the Field Guide (the help keys a stranger tries first)
+      if (!e.repeat && e.code === 'F1' && !busy() && !blockingUp()) { e.preventDefault(); ds.toggle('guide'); return; }   // F1 opens the Field Guide
+      if (!e.repeat && e.code === 'Slash' && e.shiftKey && !blockingUp()) { e.preventDefault(); ds.setKeys(!ds.keys); return; }   // ? is the key cheat sheet (the help key a stranger tries first; it links to the Field Guide)
       if (e.repeat || e.shiftKey || w.cameraMode !== 'diorama' || busy()) return;
       if (e.code === 'Tab') {
         const t = e.target as HTMLElement | null;
@@ -113,4 +114,11 @@ export function useHintBottom(classic: number): number {
   const layout = useWorldStore(w => w.layout), scale = useWorldStore(w => w.uiScale);
   // (layout A has no bottom strip: breaking news is a banner under the top bar)
   return layout === 'a' ? Math.max(classic, hintBottom(scale, false)) : classic;
+}
+
+/** Style that docks a centered decision card beside the open drawer instead of over it (nothing when no drawer is open). */
+export function useCardDock(): CSSProperties {
+  const open = useDrawerStore(s => s.open !== null), scale = useWorldStore(w => w.uiScale), { vw } = useWindowSize();
+  const d = cardDock(vw, scale, open);
+  return d ? { left: d.left, maxWidth: d.maxWidth } : {};
 }

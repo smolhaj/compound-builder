@@ -33,3 +33,18 @@ describe('the cars in the open yard are obstacles', () => {
     expect(withYard.length).toBeLessThan(boxes.length);
   });
 });
+
+describe('cars in the open yard keep clear of buildings and porches', () => {
+  it('a spot on a porch is passed over, and the body never touches the solid', async () => {
+    const { carHitsSolid } = await import('./FleetRenderer');
+    const g = newGame(1); g.vehicles = startingVehicles();
+    const fr = new FleetRenderer(new THREE.Scene());
+    const solid = (x: number, z: number) => x > 7.4 && x < 9.4 && z > 6 && z < 9;      // a porch beside the camp's row
+    const base = { host: () => null, yard: { x: 5, z: 5, rot: 0 } as never, drive: [], ground: () => 0 };
+    const blocked = fr.spots(g, { ...base, solid });
+    for (const v of g.vehicles) {
+      const sp = blocked.get(v.id)!;
+      expect(carHitsSolid(sp, 0.12, 0.3, solid)).toBe(false);
+    }
+  });
+});

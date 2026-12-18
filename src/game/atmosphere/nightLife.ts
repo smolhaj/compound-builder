@@ -40,7 +40,8 @@ export function awakeByHome(people: readonly NightPerson[], whereOf: (id: string
 /** Is it dark enough that a lamp goes on (dusk to dawn)? `night` 0–1 from the sky. */
 export const isDark = (night: number) => night > 0.25;
 
-export type LampKind = 'off' | 'oil' | 'electric' | 'curtained';
+/** `dim`: a faint lamp left on in a furnished home nobody is in (render only, see `emptyHomeLamp`). */
+export type LampKind = 'off' | 'oil' | 'electric' | 'curtained' | 'dim';
 
 export interface WindowCtx {
   hour: number;
@@ -58,6 +59,20 @@ export interface WindowCtx {
   dark?: boolean;
   /** Someone on watch through the night (a lamp turned low for them). */
   watch: boolean;
+  /** The home has its rooms furnished (render only). */
+  furnished?: boolean;
+  /** 0-1 stable per building (hearth.ts `roomVariant` style hash): staggers the evening lamp so a village does not switch on at once. */
+  seed?: number;
+}
+
+/**
+ * A furnished home that nobody is in still has a faint lamp in one window through the evening, by a per-building schedule
+ * (on from about 18:00 to 19:30 plus up to 1 h by seed, off between 21:00 and 23:00). About two homes in three keep one.
+ */
+export function emptyHomeLamp(hour: number, seed: number): boolean {
+  if (seed > 0.66) return false;
+  const on = 18 + seed * 1.5, off = 21 + seed * 3;
+  return hour >= on && hour < off;
 }
 
 /**
@@ -75,7 +90,10 @@ export function windowLight(c: WindowCtx): { kind: LampKind; room: number } {
     if (c.awake > 0 && !late) room = Math.min(1, 0.45 + 0.2 * c.awake);
     else if (c.awake > 0 || c.watch) room = 0.25;
   } else if (c.powered && c.hour >= 17 && c.hour < 21.5) room = 0.5;
-  if (room <= 0) return { kind: 'off', room: 0 };
+  if (room <= 0) {
+    if (c.home && c.furnished && !c.blackout && emptyHomeLamp(c.hour, c.seed ?? 1)) return { kind: 'dim', room: 0.12 };
+    return { kind: 'off', room: 0 };
+  }
   if (c.blackout) return { kind: 'curtained', room };
   return { kind: c.powered ? 'electric' : 'oil', room };
 }

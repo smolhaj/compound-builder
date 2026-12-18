@@ -100,7 +100,7 @@ export function lastWords(t: DefenderTraits, ctx: { first: string; lostName?: st
   else if (t.history.includes('lost_before')) pool.push('Not again. Not again.');
   if (t.firstFight) pool.push('I didn\'t think it would. It\'s not like.', 'I\'m sorry. I can\'t feel my...');
   if (t.history.includes('born_here')) pool.push('This is my house. This is my house.');
-  if (t.history.includes('elder')) pool.push('Well. I had a good run.', 'Get the young ones out. Go on.');
+  if (t.history.includes('elder')) pool.push('Well. That\'s that.', 'Get the young ones out. Go on.');
   if (!pool.length) pool.push(`Tell them I... tell them.`, 'Oh. Oh no.', `Stay down. All of you. Stay down.`);
   void ctx.first;
   return pick(pool);

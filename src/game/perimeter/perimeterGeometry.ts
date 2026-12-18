@@ -17,6 +17,7 @@ import { insideRing } from '../../sim/compounds';
 import { boreParts } from './boreGeometry';
 import { WALL_TOP } from '../../sim/wallTops';
 import { hashStr } from '../buildkit/clutter';
+import { buildSiteDress, runSitePlan } from '../buildkit/siteDress';
 import { KIT, driveCrossing, gateKitLayout } from './gateKitLayout';
 import { STEP_FAR, STEP_NEAR, stepSide } from '../../sim/standingSurfaces';
 import { FIRING_STEP, stepHeight } from '../../sim/lineOfFire';
@@ -61,6 +62,26 @@ export function solidSpans(run: Pick<PerimeterRun, 'pts' | 'gates'>, built: numb
   return out;
 }
 
+/**
+ * The solid spans with the stretches that lie inside a structure taken out (a stone wall or a drain that reaches a dome ends at its edge instead of running through the shell):
+ * `inside(x, z)` is sampled every `step` along each span, and a span splits where it holds. Pure (tested).
+ */
+export function trimSpans(spans: ReadonlyArray<[number, number]>, pts: readonly Pt[], inside: (x: number, z: number) => boolean, step = 0.1): Array<[number, number]> {
+  const out: Array<[number, number]> = [];
+  for (const [s0, s1] of spans) {
+    let open: number | null = null, prev = s0;
+    for (let s = s0; ; s = Math.min(s1, s + step)) {
+      const q = along(pts, s), bad = inside(q.x, q.z);
+      if (!bad && open === null) open = s;
+      else if (bad && open !== null) { if (prev - open > 1e-6) out.push([open, prev]); open = null; }
+      prev = s;
+      if (s >= s1) break;
+    }
+    if (open !== null && s1 - open > 1e-6) out.push([open, s1]);
+  }
+  return out;
+}
+
 /** How far an upgrade run is drawn to the right of the run it replaces, so the old tier stays visible while the new one rises (world units). */
 export const UPGRADE_OFFSET = 0.12;
 
@@ -90,7 +111,7 @@ export function offsetPts(pts: readonly Pt[], d: number): Pt[] {
  * `under` says whether a point is under a building: pipe and cable trenches
  * stop at its wall and their marker posts stand outside it.
  */
-export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (x: number, z: number) => boolean = () => false, opts: { /** The creek: a moat's water stops at its banks. */ creek?: { zAt(x: number): number; halfWidth: number }; /** A moat's water: how full (0-1) and whether it is ice (sim/waterWorks). */ moat?: { level: number; frozen: boolean }; /** A moat's graded channel (game/perimeter/moatChannel): its pools set the water levels. */ channel?: MoatChannel; lit?: boolean; sensors?: boolean; hostKind?: PerimeterKind; /** The host wall carries razor wire (drawn on the deck's outer rail). */ hostRazor?: boolean; /** A patrol deck rides on this wall (its wire is drawn on the deck). */ deck?: boolean; /** What the entry gate carries (sim/gateSecurity.ts): a double gate, an intercom pole, a caged motor, the response sign; set only on the run with the first way in. */ gateKit?: { sally: boolean; intercom: boolean; motor: boolean; signs?: boolean; /** The gate on this run that carries it (its `at`). */ at: number }; /** The driveway, road end first: every gate the drive passes through is built along its heading (game/perimeter/gateKitLayout.ts). */ drive?: readonly Pt[]; /** While a raid plays: gate leaves go here (each its own pivot, so the cutscene can shut them) instead of into the wall's mesh (game/fx/gateRig.ts). */ rig?: LeafSink } = {}): THREE.Group {
+export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (x: number, z: number) => boolean = () => false, opts: { /** Ground inside a dome's shell, graded pad and plant yard: a wall or drain that reaches it stops at its edge (world/trimSpans). */ inside?: (x: number, z: number) => boolean; /** The creek: a moat's water stops at its banks. */ creek?: { zAt(x: number): number; halfWidth: number }; /** A moat's water: how full (0-1) and whether it is ice (sim/waterWorks). */ moat?: { level: number; frozen: boolean }; /** A moat's graded channel (game/perimeter/moatChannel): its pools set the water levels. */ channel?: MoatChannel; lit?: boolean; sensors?: boolean; hostKind?: PerimeterKind; /** The host wall carries razor wire (drawn on the deck's outer rail). */ hostRazor?: boolean; /** A patrol deck rides on this wall (its wire is drawn on the deck). */ deck?: boolean; /** What the entry gate carries (sim/gateSecurity.ts): a double gate, an intercom pole, a caged motor, the response sign; set only on the run with the first way in. */ gateKit?: { sally: boolean; intercom: boolean; motor: boolean; signs?: boolean; /** The gate on this run that carries it (its `at`). */ at: number }; /** The driveway, road end first: every gate the drive passes through is built along its heading (game/perimeter/gateKitLayout.ts). */ drive?: readonly Pt[]; /** While a raid plays: gate leaves go here (each its own pivot, so the cutscene can shut them) instead of into the wall's mesh (game/fx/gateRig.ts). */ rig?: LeafSink } = {}): THREE.Group {
   const lit = opts.lit ?? true;
   // an upgrade of a finished run is drawn beside the old tier (not on top of it) until it is done and the old one comes down
   const run = run0.replaces ? { ...run0, pts: offsetPts(run0.pts, (run0.replacesKind === 'container_wall' || run0.replacesKind === 'container_stack') ? 0.36 : UPGRADE_OFFSET) } : run0;
@@ -103,7 +124,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
   const def = PERIMETER[run.kind];
   const wl = wallLength(run);
   const built = run.finishedAt !== null ? wl : wl * runProgress(run);
-  const spans = solidSpans(run, built);
+  const spans = opts.inside ? trimSpans(solidSpans(run, built), run.pts, opts.inside) : solidSpans(run, built);
   const growth = runGrowth(run, t);
   /** A box from a to b (center line) at height y0..y0+h, thickness th. */
   const beam = (ax: number, az: number, bx: number, bz: number, y0: number, h: number, th: number, m: KitMaterialId, sag = 0) => {
@@ -164,6 +185,12 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
   const spanEnds = () => spans.flatMap(([a, b]) => [along(run.pts, a), along(run.pts, b)]);
 
   /**
+   * A stone wall still going up is raised in steps: the bays at the working end stand lower and step up toward the finished part (toothing), with no coping, post
+   * or fighting step until they are topped out, so a wall at 55 percent reads as one being built and not as a finished length cut off.
+   */
+  const working = run.finishedAt === null && run.kind === 'stone_wall' && spans.length ? along(run.pts, spans[spans.length - 1][1]) : null;
+  const raised = (x: number, z: number): number => working ? ([0.2, 0.34, 0.48, 0.62, 0.76, 0.9][Math.round(Math.hypot(x - working.x, z - working.z) / (3 * M))] ?? 1) : 1;
+  /**
    * The fighting step behind a palisade, a stone wall or a container wall (sim/standingSurfaces.ts): where the battle sim puts a defender up so a rifle clears
    * the wall, so it is drawn. A plank platform on posts (a stone wall gets a solid ledge of fieldstone), on the inside, a little over a meter wide.
    */
@@ -172,6 +199,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
     if (y <= 0) return;
     const mid = (STEP_NEAR + STEP_FAR) / 2, w = STEP_FAR - STEP_NEAR;
     bays(1.2, (a, b) => {
+      if (raised(b.x, b.z) < 0.9) return;   // (not behind a wall course still going up)
       const pa = { x: a.x - a.dz * side * mid, z: a.z + a.dx * side * mid }, pb = { x: b.x - b.dz * side * mid, z: b.z + b.dx * side * mid };
       if (run.kind === 'stone_wall') { beam(pa.x, pa.z, pb.x, pb.z, 0, y, w, 'fieldstone'); return; }
       beam(pa.x, pa.z, pb.x, pb.z, y - 0.03, 0.03, w, 'wood_mid');
@@ -551,6 +579,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
         if (q.at > built + 1e-6) continue;
         const qa = { x: q.x, z: q.z, dx: q.dx, dz: q.dz };
         const uIn = off + DW / 2, rise = hdef.height, steps = Math.max(8, Math.round(rise / (0.19 * M))), run1 = steps * 0.26 * M;
+        if (opts.inside && [0, 0.5, 1].some(f => opts.inside!(q.x - q.dz * inSign * (uIn + run1) * f, q.z + q.dx * inSign * (uIn + run1) * f))) continue;   // (a stair whose foot would stand in a dome's ground is left out)
         const topY = (level({ ...qa, x: q.x - q.dx * 0.1, z: q.z - q.dz * 0.1 }, { ...qa, x: q.x + q.dx * 0.1, z: q.z + q.dz * 0.1 }) ?? ground(q.x, q.z) + HW);
         const foot = ground(gx(qa, uIn + run1), gz(qa, uIn + run1));
         const base = Math.min(foot, ground(q.x, q.z));
@@ -653,9 +682,11 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
         const samples = [0, 0.25, 0.5, 0.75, 1].map(f => ground(a.x + (b.x - a.x) * f, a.z + (b.z - a.z) * f));
         const hi = Math.max(...samples), lo = Math.min(...samples) - 0.06;
         const box = (l: number, h: number, w: number, y0: number, m: KitMaterialId, dx = 0) => add(m, new THREE.BoxGeometry(l, h, w).translate(0, h / 2, dx).rotateY(yaw).translate(mx, y0, mz));
+        const hf = raised(b.x, b.z), used = H * 0.88 * hf, low = Math.min(H * 0.42, used), up = Math.min(H * 0.46, Math.max(0, used - H * 0.42));
         box(len + 0.004, hi - lo + 0.03, 0.62 * M, lo, 'fieldstone');                           // the footing, from the lowest ground to the first course
-        box(len, H * 0.42, 0.58 * M, hi + 0.02, 'fieldstone');                                   // the lower, wider part
-        box(len, H * 0.46, 0.46 * M, hi + 0.02 + H * 0.42, 'fieldstone');                        // the upper part, set back
+        box(len, low, 0.58 * M, hi + 0.02, 'fieldstone');                                        // the lower, wider part
+        if (up > 0.002) box(len, up, 0.46 * M, hi + 0.02 + H * 0.42, 'fieldstone');              // the upper part, set back
+        if (hf < 1) return;
         box(len + 0.01, 0.1 * M, 0.5 * M, hi + 0.02 + H * 0.88, 'wood_mid');                     // the timber coping
         box(len + 0.01, 0.1 * M, 0.34 * M, hi + 0.02 + H * 0.88 + 0.1 * M, 'wood_dark');
         // a squared timber post at the joint, standing proud of the coping
@@ -663,7 +694,10 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
         add('wood_mid', new THREE.BoxGeometry(0.26 * M, 0.06 * M, 0.26 * M).translate(a.x, hi + 0.02 + H * 0.88 + H * 0.28 + 0.03 * M, a.z));
         void i;
       });
-      for (const e of [...spanEnds(), ...corners()]) add('fieldstone', new THREE.BoxGeometry(0.7 * M, H, 0.7 * M).rotateY(-Math.atan2(e.dz, e.dx)).translate(e.x, ground(e.x, e.z) + H / 2 - 0.04, e.z));   // a squared pier at each end and each turn
+      for (const e of [...spanEnds(), ...corners()]) {
+        const hp = H * Math.max(0.2, raised(e.x, e.z));   // (the pillar at the working end is only as high as the course there)
+        add('fieldstone', new THREE.BoxGeometry(0.7 * M, hp, 0.7 * M).rotateY(-Math.atan2(e.dz, e.dx)).translate(e.x, ground(e.x, e.z) + hp / 2 - 0.04, e.z));   // a squared pillar at a span end and a corner
+      }
       break;
     }
     case 'tunnel_bridge':
@@ -821,14 +855,30 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
         for (const b of ch.breaks) if (b > s0 + 0.05 && b < s1 - 0.05) stations.push(b - MOAT.dropHalf, b + MOAT.dropHalf);
         stations.sort((a, b) => a - b);
         const yAt = (s: number) => ch.bed[poolAt(ch, s)] + lift;   // (the water falls a step over 2 x dropHalf: a steep ramp of the surface, not a vertical sheet that reflects the whole sky)
+        // the bank crest drawn as a stone lip (a coping of laid fieldstone riprap) on each side, so the water reads from the air as a dug, lined moat and not a stream:
+        // a ribbon laid on the graded crest height (a hair above it: it shows where the bank is built up and sinks into a cut), no shadow (see the merge below)
+        const rimPos: [number[], number[]] = [[], []];
+        const rimFlush = () => {
+          for (const sd of rimPos) {
+            const idx: number[] = [];
+            for (let k = 0; k + 1 < sd.length / 6; k++) idx.push(k * 2, k * 2 + 1, k * 2 + 2, k * 2 + 1, k * 2 + 3, k * 2 + 2);
+            if (idx.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(sd, 3)); g.setIndex(idx); g.computeVertexNormals(); add('fieldstone', g); }
+            sd.length = 0;
+          }
+        };
+        const dCrest = MOAT.bedHalf + MOAT.crest * MOAT.wetRun, rIn = dCrest - 0.06, rOut = dCrest + MOAT.crestWidth + 0.04;
         for (const s of stations) {
-          const q = along(run.pts, s), y = yAt(s);
+          const q = along(run.pts, s), y = yAt(s), yc = ch.bed[poolAt(ch, s)] + MOAT.crest;   // (the crest the terrain is graded to, game/perimeter/moatChannel)
           // where the line meets the creek, the creek is the moat: no second ribbon over its water or banks
-          if (opts.creek && Math.abs(q.z - opts.creek.zAt(q.x)) < opts.creek.halfWidth + 2.5) { flush(); continue; }
+          if (opts.creek && Math.abs(q.z - opts.creek.zAt(q.x)) < opts.creek.halfWidth + 2.5) { flush(); rimFlush(); continue; }
           const lw = hw + 0.06;
           pos.push(q.x + q.dz * lw, y, q.z - q.dx * lw, q.x - q.dz * lw, y, q.z + q.dx * lw);
+          for (const [i, sg] of ([[0, 1], [1, -1]] as const)) {
+            const ax = q.x + q.dz * rIn * sg, az = q.z - q.dx * rIn * sg, bx = q.x + q.dz * rOut * sg, bz = q.z - q.dx * rOut * sg;
+            rimPos[i].push(ax, yc + 0.03, az, bx, yc + 0.03, bz);
+          }
         }
-        flush();
+        flush(); rimFlush();
       }
       break;
     }
@@ -992,7 +1042,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
     if (opts.rig) {
       // the latch: a cane bolt on the free end, lifted while the leaf stands open and dropped into the ground when it is shut (a bracket on the leaf, a pin riding in it)
       const bx = mirror * (w - 0.05 * M), pieces = parts.map(([m, g]) => [m, worldUV(g.scale(mirror, 1, 1))] as [KitMaterialId, THREE.BufferGeometry]);
-      pieces.push(['iron', new THREE.BoxGeometry(0.07 * M, 0.5 * M, 0.06 * M).translate(bx, 0.3 * M, 0)]);
+      pieces.push(['iron', worldUV(new THREE.BoxGeometry(0.07 * M, 0.5 * M, 0.06 * M).translate(bx, 0.3 * M, 0))]);   // (worldUV makes it non-indexed like its leaf's other pieces: mergeGeometries refuses a mix)
       const leaf: LeafSpec = { gate: gateId, kind: 'swing', yaw: 0, at: [hx, gy, hz], open: ang + mirror * open, closed: ang, shadow: true, pieces };
       opts.rig.add(leaf);
       opts.rig.add({ gate: gateId, kind: 'slide', axis: 'y', yaw: 0, at: [bx, 0.02 * M, 0], open: 0.32 * M, closed: 0, from: 0.82, to: 1, shadow: false, parent: leaf, pieces: [['steel', new THREE.CylinderGeometry(0.014 * M, 0.014 * M, 0.5 * M, 6).translate(0, 0.14 * M, 0)]] });
@@ -1064,11 +1114,11 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
           for (const sd of lay.sides) for (let i = 1; i < sd.length; i++) runs.push([sd[i - 1], sd[i]]);
           for (const w of lay.wings) runs.push([w.a, w.b]);
           for (const [a, b] of runs) {
-            panel(a, b, KIT.height, KIT.thick, 'steel');
+            panel(a, b, KIT.height, KIT.thick, 'steel_galv');
             beam(a[0], a[1], b[0], b[1], KIT.height, 0.08 * M, 0.2 * M, 'iron');
           }
-          for (const q of lay.inner) post(q[0], q[1], 2.5 * M, 0.1 * M, 'steel');
-          beam(lay.inner[0][0], lay.inner[0][1], lay.inner[1][0], lay.inner[1][1], 2.35 * M, 0.12 * M, 0.2 * M, 'steel');
+          for (const q of lay.inner) post(q[0], q[1], 2.5 * M, 0.1 * M, 'steel_galv');
+          beam(lay.inner[0][0], lay.inner[0][1], lay.inner[1][0], lay.inner[1][1], 2.35 * M, 0.12 * M, 0.2 * M, 'steel_galv');
           const NE: Pt = [lay.tEnd[1], -lay.tEnd[0]], mid: Pt = [(lay.inner[0][0] + lay.inner[1][0]) / 2 - lay.tEnd[0] * 0.012, (lay.inner[0][1] + lay.inner[1][1]) / 2 - lay.tEnd[1] * 0.012];
           add('paint_yellow', new THREE.BoxGeometry(KIT.clearHalf * 1.2, 0.18 * M, 0.02 * M).rotateY(yawOf(NE)).translate(mid[0], ground(mid[0], mid[1]) + 2.45 * M, mid[1]));   // the inner gate's warning plate, facing the approach
           if (opts.rig) {
@@ -1126,7 +1176,9 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
       // a stone gatehouse (wide gate in a stone wall) and the sally port (a small side door in any ring wall) have their own piers, lintel and plank leaves
       if (g.sally || (run.kind === 'stone_wall' && g.w >= 0.35)) { stoneGate(run, g, p0, p1, outYaw); continue; }
       const tall = Math.max(1.4 * M, Math.abs(def.height) + 0.05 * M);
-      for (const p of [p0, p1]) post(p.x, p.z, tall, 0.1 * M, 'wood_dark', true);
+      // a split-rail yard's gate is timber like its fence: bare metal reads as a dark slab beside the road (no sky to reflect), so its posts and leaf are wood
+      const rustic = run.kind === 'split_rail';
+      for (const p of [p0, p1]) post(p.x, p.z, tall, rustic ? 0.08 * M : 0.1 * M, rustic ? 'wood_mid' : 'wood_dark', true);
       // a framed doorway: a steel lintel across the posts (the opening where a walkway meets a yard wall reads as a real door, from both sides)
       if (g.w <= 0.45 && def.height >= 0.4) {
         for (const p of [p0, p1]) post(p.x, p.z, def.height + 0.08 * M, 0.1 * M, 'steel');
@@ -1140,7 +1192,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
       /** A gate leaf, hinged at (hx, hz), `w` wide, swung open by `open` radians. */
       const leaf = (hx: number, hz: number, w: number, open: number, mirror: number) => {
         const parts: Array<[KitMaterialId, THREE.BufferGeometry]> = [];
-        const fm: KitMaterialId = run.kind === 'log_palisade' ? 'wood_dark' : 'steel';
+        const fm: KitMaterialId = run.kind === 'log_palisade' ? 'wood_dark' : rustic ? 'wood_mid' : 'steel';
         const bar = (x: number, y: number, bw: number, bh: number, m: KitMaterialId = fm) => parts.push([m, new THREE.BoxGeometry(bw, bh, 0.02 * M).translate(x, y, 0)]);
         // frame
         bar(w / 2, 0.08 * M, w, 0.06 * M); bar(w / 2, leafH - 0.04 * M, w, 0.06 * M);
@@ -1154,9 +1206,10 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
           for (let x = 0.1 * M; x < w - 0.05 * M; x += 0.12 * M) bar(x, leafH / 2, 0.025 * M, leafH - 0.1 * M);
           bar(w / 2, leafH * 0.5, w, 0.05 * M);
         } else {
-          // tube farm gate: five rails and a diagonal
-          for (const f of leafH > 1.6 * M ? [0.2, 0.4, 0.6, 0.8] : [0.3, 0.5, 0.7]) bar(w / 2, leafH * f, w, 0.035 * M, 'scaffold');
-          parts.push(['scaffold', new THREE.BoxGeometry(Math.hypot(w, leafH) * 0.92, 0.03 * M, 0.02 * M).rotateZ(Math.atan2(leafH, w)).translate(w / 2, leafH / 2, 0)]);
+          // tube farm gate: five rails and a diagonal (a split-rail yard's is timber: planks, not tube)
+          const rm: KitMaterialId = rustic ? 'wood_mid' : 'scaffold', rt = rustic ? 0.07 * M : 0.035 * M;
+          for (const f of leafH > 1.6 * M ? [0.2, 0.4, 0.6, 0.8] : [0.3, 0.5, 0.7]) bar(w / 2, leafH * f, w, rt, rm);
+          parts.push([rm, new THREE.BoxGeometry(Math.hypot(w, leafH) * 0.92, (rustic ? 0.06 : 0.03) * M, 0.02 * M).rotateZ(Math.atan2(leafH, w)).translate(w / 2, leafH / 2, 0)]);
         }
         putLeaf(parts, hx, hz, mirror, ang, open, w);
       };
@@ -1175,13 +1228,31 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
     if (!geo) continue;
     const kmat = kitMaterial(m);
     const mesh = new THREE.Mesh(compactGeometry(geo, kmat), kmat);
-    mesh.castShadow = m !== 'wire_mesh';
+    mesh.castShadow = m !== 'wire_mesh' && !(run.kind === 'moat' && m === 'fieldstone');   // (a moat's stone lip is a ribbon on the ground: no shadow triangles)
     mesh.receiveShadow = true;
     group.add(mesh);
   }
   for (const g of tubes) group.add(new THREE.Mesh(g, boreDark()));
   for (const dg of doors) group.add(dg);
   if (opts.rig) { const lg = buildLeaves(opts.rig); if (lg) group.add(lg); }
+  // a run being built has its stack and a crew at the working end (look only: buildkit/siteDress.ts)
+  if (run.finishedAt === null && run.supplied && !run0.replaces) {
+    const dk = runDressKind(run.kind);
+    if (dk) {
+      const endS = spans.length ? spans[spans.length - 1][1] : 0, at = along(run.pts, Math.max(0, endS - 1e-4));
+      const y0 = ground(at.x, at.z), yaw = -Math.atan2(at.dz, at.dx), cs = Math.cos(yaw), sn = Math.sin(yaw);
+      const heightAt = (lx: number, lz: number): number => ground(at.x + lx * cs + lz * sn, at.z - lx * sn + lz * cs) - y0;   // (the site frame turned to the world, as rotateY does)
+      const dress = buildSiteDress(runSitePlan({ kind: dk, left: Math.max(0, 1 - runProgress(run)), hands: 2, seed: hashStr(run.id), heightAt }));
+      if (dress) { dress.position.set(at.x, y0, at.z); dress.rotation.y = yaw; group.add(dress); }
+    }
+  }
   group.userData = { type: 'perimeter', runId: run.id };
   return group;
+}
+
+/** What a run under construction is dressed with: a stack of cut stone, a stack of timber and hardware, or diggers only; none for the rest (hedges, pipes, tunnels, bridges). */
+function runDressKind(kind: PerimeterRun['kind']): 'stone' | 'timber' | 'dig' | null {
+  if (kind === 'stone_wall') return 'stone';
+  if (kind === 'earth_berm' || kind === 'ditch') return 'dig';
+  return (['split_rail', 'barbed_wire', 'woven_wire', 'log_palisade', 'chain_link', 'wrought_iron', 'iron_barbed', 'steel_wall', 'electric_steel'] as string[]).includes(kind) ? 'timber' : null;
 }

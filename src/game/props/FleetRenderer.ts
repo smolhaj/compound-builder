@@ -31,6 +31,8 @@ export interface FleetCtx {
   groundRoute?: (from: Pt, to: Pt) => Pt[] | null;
   /** Snow has closed the steep roads (the limit drops from 12 % to 7 %; sim/laneWalk vehicleCan). */
   hardWinter?: boolean;
+  /** Is (x, z) inside a building, its porch or its deck? A car in the open yard never stands on one (it moves on along the row). */
+  solid?: (x: number, z: number) => boolean;
   /** QA: park a vehicle somewhere (id -> spot) instead of where the parking plan puts it. */
   park?: ReadonlyMap<string, { x: number; z: number; rot: number }>;
   /** Where the n-th vehicle cut off outside a lost way waits (a bridge that is down, a fallen tunnel): null when there is no such place. */
@@ -39,6 +41,13 @@ export interface FleetCtx {
 
 /** Bay spacing inside a garage (world units, ≈ 2.9 m): three across a 9 m building. */
 const BAY_DX = 0.48;
+
+/** Does a car body at `sp` (box half width `hw`, half length `hl`, plus a margin) touch anything `solid` calls solid? */
+export function carHitsSolid(sp: { x: number; z: number; rot: number }, hw: number, hl: number, solid: (x: number, z: number) => boolean): boolean {
+  const m = 0.1, sn = Math.sin(sp.rot), cs = Math.cos(sp.rot);
+  for (let a = -hl - m; a <= hl + m + 1e-6; a += (hl + m) / 3) for (const b of [-hw - m, 0, hw + m]) if (solid(sp.x + sn * a + cs * b, sp.z + cs * a - sn * b)) return true;
+  return false;
+}
 
 /** A vehicle standing in the open yard, as an oriented box (center, heading, half width across and half length along the heading). */
 export interface CarBox { x: number; z: number; rot: number; hw: number; hl: number }
@@ -107,11 +116,17 @@ export class FleetRenderer {
       // in the yard: side by side in rows beside the camp, noses out, a gap between (rows of four, the next row behind)
       const y = ctx.yard;
       const w = VEHICLE_SIZE[v.kind].w + 0.2;
-      if (yardX + w > 2.4 * 2.6) { yardX = 0; yardRow++; }
-      const lx = 2.6 + yardX + w / 2, lz = 1.7 + yardRow * 1.15;
-      yardX += w;
-      const c = Math.cos(y.rot), s = Math.sin(y.rot);
-      out.set(v.id, { x: y.x + c * lx + s * lz, z: y.z - s * lx + c * lz, rot: y.rot + Math.PI });
+      const c = Math.cos(y.rot), s = Math.sin(y.rot), sz = VEHICLE_SIZE[v.kind];
+      let sp = { x: 0, z: 0, rot: y.rot + Math.PI };
+      // (a spot whose body, with a hand's breadth round it, touches a building, porch or deck is passed over: on along the row, then the next row)
+      for (let tries = 0; tries < 60; tries++) {
+        if (yardX + w > 2.4 * 2.6) { yardX = 0; yardRow++; }
+        const lx = 2.6 + yardX + w / 2, lz = 1.7 + yardRow * 1.15;
+        sp = { x: y.x + c * lx + s * lz, z: y.z - s * lx + c * lz, rot: y.rot + Math.PI };
+        if (!ctx.solid || !carHitsSolid(sp, sz.w / 2, sz.l / 2, ctx.solid)) { yardX += w; break; }
+        yardX += 0.3;
+      }
+      out.set(v.id, sp);
       this._open.add(v.id);
     }
     if (ctx.park) for (const [id, sp] of ctx.park) if (out.has(id)) out.set(id, sp);

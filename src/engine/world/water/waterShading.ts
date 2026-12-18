@@ -191,7 +191,7 @@ function colorGLSL(o: WaterPatchOptions): string {
     // a thin broken line right at the waterline — a wide band turned whole
     // narrow ponds / channels (all 'edge') into a pale gray sheet like ice
     float band = smoothstep(0.55, 1.0, wEdge) * (0.35 + 0.65 * lap);
-    wFoam = band * smoothstep(0.4, 0.8, edgeN + 0.25 * lap) * 0.5;
+    wFoam = band * smoothstep(0.45, 0.85, edgeN + 0.25 * lap) * 0.36;
   }
 #ifdef WATER_FLOW
   if (wRiver > 0.01) {
@@ -278,17 +278,23 @@ function outGLSL(): string {
     // Fresnel from the mean surface (ripple normals only bend the reflected ray)
     float cosT = clamp(Vw.y, 0.0, 1.0);
     float F = clamp(0.02 + 0.98 * pow(1.0 - cosT, 5.0), 0.06, 0.88);
-    F *= 1.0 - wEdge * 0.35;
+    // shallows: the bed and the dark margin show through, so less of the sky is thrown back (a pale sheet at the shore read as ice)
+    F *= (1.0 - wEdge * 0.35) * mix(1.0, 0.72, smoothstep(0.55, 1.0, 1.0 - wDepth));
     vec3 Rw = reflect(-Vw, normalize(mix(vec3(0.0, 1.0, 0.0), wNw, 0.45)));
     float ry = clamp(Rw.y, 0.0, 1.0);
     vec3 bankRefl = uSkyHor * vec3(0.26, 0.34, 0.24);
+    // at golden hour the mirrored horizon carries the sun's color (the fog blue alone read as a pale-cyan sheet under an orange sky)
+    float lowSun0 = (1.0 - smoothstep(0.12, 0.45, uSunDir.y)) * smoothstep(1.2, 2.5, uSunCol.r / max(uSunCol.b, 1e-3));   // (a warm low sun; the pale moon does not tint)
+    float horL = dot(uSkyHor, vec3(0.2126, 0.7152, 0.0722));
+    vec3 sunTint = uSunCol / max(dot(uSunCol, vec3(0.2126, 0.7152, 0.0722)), 1e-3);
+    vec3 horW = mix(uSkyHor, sunTint * horL * 0.85, 0.6 * lowSun0);
     vec3 sky = Rw.y >= 0.0
-      ? mix(uSkyHor, uSkyTop, 0.35 + 0.65 * pow(ry, 0.45))
-      : mix(uSkyHor, bankRefl, smoothstep(0.0, 0.12, -Rw.y));
+      ? mix(horW, uSkyTop, 0.12 + 0.88 * pow(ry, 0.7))
+      : mix(horW, bankRefl, smoothstep(0.0, 0.12, -Rw.y));
     // warm glow of a low sun on the horizon behind the reflection
     vec3 sunH = normalize(vec3(uSunDir.x, 0.0, uSunDir.z) + 1e-4);
-    float lowSun = (1.0 - uWNight) * (1.0 - smoothstep(0.12, 0.45, uSunDir.y));
-    sky += uSunCol * 0.05 * lowSun * pow(max(dot(normalize(vec3(Rw.x, 0.0, Rw.z) + 1e-4), sunH), 0.0), 6.0) * (1.0 - smoothstep(0.0, 0.5, ry));
+    float lowSun = lowSun0;
+    sky += uSunCol * 0.16 * lowSun * pow(max(dot(normalize(vec3(Rw.x, 0.0, Rw.z) + 1e-4), sunH), 0.0), 6.0) * (1.0 - smoothstep(0.0, 0.5, ry));
     // near the bank low reflected rays meet trees and grass, not sky
     float bank = (1.0 - smoothstep(0.0, 0.45, wDepth)) * (1.0 - smoothstep(0.05, 0.35, ry));
     // a creek is a few yards across: every low reflected ray ends in the willows, grass and trees on its banks (dark, green, broken into crowns and gaps), not in the pale horizon sky
@@ -298,6 +304,9 @@ function outGLSL(): string {
     bank = max(bank, streamBank * (0.55 + 0.45 * smoothstep(0.25, 0.65, bankCrown)));
     vec3 bankC = bankRefl * (0.65 + 0.8 * bankCrown) * vec3(1.0, 1.06, 0.92);
     sky = mix(sky, bankC, bank * 0.8);
+    // soft sky reflection, blue-leaning: the horizon haze is pulled toward the zenith blue and shaded darker over the shelf and near the far bank
+    sky = mix(sky, mix(sky, uSkyTop * vec3(0.85, 0.98, 1.05), 0.35 * (1.0 - 0.6 * lowSun)), 1.0 - uWNight);
+    sky *= (1.0 - 0.22 * lowSun) * mix(1.0, 0.74, smoothstep(0.35, 1.0, 1.0 - wDepth));
 #ifdef WATER_MIRROR
     {
       vec4 rc = uReflMat * vec4(vWPos + vec3(wNw.x, 0.0, wNw.z) * 0.9, 1.0);
@@ -315,6 +324,9 @@ function outGLSL(): string {
     float bodyL = dot(body, vec3(0.2126, 0.7152, 0.0722));
     // (r9: less on the shallow shelf — there the green-brown of the shallows
     // and the bed show; a blue-gray wash over the bright shelf read as ice)
+    // a low sun lights the water body only weakly (grazing light, long path): without this the dusk lake washed to pale cyan
+    body *= 0.35 + 0.65 * smoothstep(0.04, 0.5, uSunDir.y);
+    bodyL = dot(body, vec3(0.2126, 0.7152, 0.0722));
     body = mix(body, bodyL * vec3(0.42, 1.08, 1.12), 0.5 * (1.0 - wSee) * (1.0 - wFoam) * (0.35 + 0.65 * smoothstep(0.0, 0.55, wDepth)));
     // Sun / moon glitter path: sharp lobe on the full ripple normal, sparkling
     vec3 Rf = reflect(-Vw, wNw);

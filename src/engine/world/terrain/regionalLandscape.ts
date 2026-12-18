@@ -135,7 +135,7 @@ export interface RegionLook {
 export function regionLookFor(kind: RegionKind): RegionLook {
   const base: RegionLook = { treeLine: 1e9, snowLine: 1e9, snowLineWinter: 1e9, dry: 0, rock: 0x7a7468, forest: 0x2f4a2a, farm: 0, fieldSize: 40, stoneWalls: false, evergreen: 0.3, fieldMode: 'irregular', rockSlope: 0.30 };
   switch (kind) {
-    case 'mountain': return { ...base, treeLine: 205, snowLine: 265, snowLineWinter: 8, rock: 0x7f6b5a, forest: 0x1f3320, evergreen: 0.95, dry: 0.22, grass: 0x6c7550, dryGrass: 0x928866, farm: 0.7, fieldSize: 44, fieldMode: 'plss', pivots: true };
+    case 'mountain': return { ...base, treeLine: 205, snowLine: 265, snowLineWinter: 8, rock: 0x7f6b5a, forest: 0x1f3320, evergreen: 0.95, dry: 0.22, grass: 0x66783f, dryGrass: 0x836f3f, farm: 0.7, fieldSize: 44, fieldMode: 'plss', pivots: true };
     // rounded chaparral-mantled ranges: rock only on the steepest sandstone faces
     case 'coast': return { ...base, dry: 0.75, rock: 0x8a7a62, forest: 0x343c22, evergreen: 0.15, grass: 0x7d7a48, dryGrass: 0xa58c5c, farm: 0.75, fieldSize: 36, fieldMode: 'orchard', rockSlope: 0.6 };
     case 'sound': return { ...base, treeLine: 260, snowLine: 210, snowLineWinter: 120, rock: 0x6a665f, forest: 0x203a26, evergreen: 0.9, farm: 0.15, fieldSize: 22,

@@ -14,6 +14,7 @@ import { mulberry32 } from './rng';
 import { dayIndex, type GameState } from './state';
 import type { Heard, RadioState } from './radio';
 import { evalClaim } from './felt/claims';
+import { recordCheck } from './threatJournal';
 
 const radioOf = (s: GameState): RadioState => (s.radio ??= { warnedUntil: -1, bonus: 0, truths: 0, rumors: 0 });
 
@@ -75,10 +76,12 @@ export function scoutDay(s: GameState): string[] {
   if (h.claim) h.truth = evalClaim(s, h.claim);
   if (h.truth) {
     h.status = 'confirmed';
+    recordCheck(st, h, true);
     out.push(`${p.first} confirms it: ${h.text.replace(/^[^:]*:\s*/, '')}`);
     if (h.kind === 'raiders') { st.warnedUntil = Math.max(st.warnedUntil, day + 5); st.bonus = Math.max(st.bonus, 12); out.push('The watch is up for the week.'); }
   } else {
     h.status = 'false';
+    recordCheck(st, h, false);
     out.push(`${p.first} found nothing to it. ${h.kind === 'raiders' ? 'No burned place, no tracks.' : h.kind === 'poison' ? 'The creek runs clear.' : h.kind === 'travelers' ? 'Nobody has come up the valley on foot.' : h.kind === 'relief' || h.kind === 'city' ? 'Nobody has seen a truck or a convoy.' : 'Nobody had heard of it.'} Put it out of mind.`);
   }
   return out;

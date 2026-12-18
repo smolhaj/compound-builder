@@ -4,7 +4,7 @@ import { planStructure } from './construction';
 import { emptyStock } from './materials';
 import { firstHour, EMPTY_MEMORY, type GoalMemory } from './firstHour';
 import { whatToDo } from './whatToDo';
-import { GUIDE_STEPS } from '../ui/hud/firstDayGuide';
+import { GUIDE_STEPS, openingStep } from '../ui/hud/firstDayGuide';
 
 const bare = (): GameState => {
   const g = newGame(11); g.structures = []; g.perimeter = []; g.hardenJobs = []; g.utilities.fittings = []; g.stock = { ...emptyStock(), staples: 0.15 }; g.orders = []; g.money = 400_000;
@@ -45,12 +45,21 @@ describe('the first hour reads in a sensible order (docs/DECISIONS.md 2026-12-01
     expect(a.act).toEqual({ type: 'starter' });
     expect(a.note).toMatch(/Place all/);
   });
-  it('the first-day guide is three short steps that name Build, Supplies, Land and the pause key', () => {
-    expect(GUIDE_STEPS.map(s => s.id)).toEqual(['welcome', 'topbar', 'bottombar']);
-    for (const s of GUIDE_STEPS) expect(s.text.length).toBeLessThan(330);
+  it('the opening is three short steps you do: a roof, a look at the food, the clock', () => {
+    expect(GUIDE_STEPS.map(s => s.id)).toEqual(['roof', 'food', 'start']);
+    for (const s of GUIDE_STEPS) expect(s.text.length).toBeLessThan(340);
     const all = GUIDE_STEPS.map(s => s.text).join(' ');
-    for (const w of ['Build', 'Supplies', 'Land', 'Space', 'Hover']) expect(all).toContain(w);
-    expect(GUIDE_STEPS[2].ring).toEqual(['bar-build', 'bar-supplies', 'bar-land']);
-    expect(all).not.toMatch(/\b(tap|metric|meter|kilogram)\b/i);
+    for (const w of ['Build', 'Supplies', 'Space', 'Field Guide']) expect(all).toContain(w);
+    expect(GUIDE_STEPS[0].ring).toEqual(['bar-build']);
+    expect(GUIDE_STEPS[1].ring).toEqual(['bar-supplies']);
+    expect(all).not.toMatch(/\b(tap|metric|meter|kilogram|operational|ring|vitals)\b/i);
+  });
+  it('each step is done by doing it, and the clock running ends the opening', () => {
+    const f = { hasHome: false, openedSupplies: false, foodDays: 3, running: false };
+    expect(openingStep(f)).toBe(0);
+    expect(openingStep({ ...f, hasHome: true })).toBe(1);
+    expect(openingStep({ ...f, hasHome: true, openedSupplies: true })).toBe(2);
+    expect(openingStep({ ...f, hasHome: true, foodDays: 30 })).toBe(2);   // plenty of food: no need to be told to look
+    expect(openingStep({ ...f, running: true })).toBeNull();
   });
 });

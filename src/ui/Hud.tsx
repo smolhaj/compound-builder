@@ -3,6 +3,7 @@ import { MAX_QUESTIONS, QUESTIONS, QUESTION_NAME, type Question } from '../sim/i
 import { flowLine } from '../sim/flow';
 import { PlansOrderButton } from './hud/SpendConfirm';
 import { DomeSizeCard } from './hud/DomeSizeCard';
+import { FinishCard } from './hud/FinishPicker';
 import { BunkerDomeCard } from './hud/BunkerDomeCard';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { EDGE, hudLayout, useBox } from './hudLayout';
@@ -15,6 +16,7 @@ import { DrawerHeader } from './hud/DrawerHost';
 import { QUALITY_TITLE } from '../engine/perf/qualityHelp';
 import { BoardDrawer } from './hud/BoardDrawer';
 import { FieldGuide } from './hud/FieldGuide';
+import { KeysSheet } from './hud/KeysSheet';
 import { LayoutAStyle } from './hud/LayoutAStyle';
 import { TitleCards } from './hud/TitleCards';
 import { MaybePages, Page } from './hud/SubPages';
@@ -31,6 +33,7 @@ import { TERRAIN_LEGEND, terrainLegendText, type TerrainMode } from '../game/ter
 import { stormOutage } from '../sim/weatherThreats';
 import { fogLineFor } from '../sim/fogFx';
 import { PersonInsight, PersonRow, PeopleSection, MedicalSection, ClassesSection } from './PeoplePanel';
+import { foldedLine } from './foldedLine';
 import { DailySection } from './SchedulePanel';
 import { DAILY_TASK_TEXT } from './dailyText';
 import { HomeLine } from './HomeLine';
@@ -54,6 +57,7 @@ import { ChainAsk, SeasonWork, LastResort } from './MoneyPanel';
 import { COMFORT, comfortMonthly, comfortTier, hasEstate } from '../sim/estate';
 import { originLabel } from '../sim/newcomers';
 import { WeekenderPanel } from './WeekenderPanel';
+import { CommsPlanCard } from './CommsPlanCard';
 import { isAbsent, whereIs, WHERE_TEXT } from '../sim/weekender';
 import { kinTitle } from '../sim/kin';
 import { calendarOf, dayIndex, hourOf, type Speed } from '../sim/state';
@@ -63,12 +67,15 @@ import { onOrder, orderCost, orderProblem, prices } from '../sim/economy';
 import { isFinished } from '../sim/construction';
 import { projectNeedsYou } from '../sim/projectsAlert';
 import { climbable, weakSpots } from '../sim/wallTops';
+import { weakLegend } from '../game/WeakSpotOverlay';
 import { REGIONS } from '../sim/regions';
 import { keeping, KEPT } from '../sim/shelf';
 import { CONDITION, pharmacyOpen, rxDaysOf } from '../sim/body';
 import { netWorth } from '../sim/finance';
 import { campNeed, trialCamps } from '../sim/trial';
 import { HAND_PUMP_MAX_M, JUG_L, orderTanker } from '../sim/water';
+import { waterPlanLines, waterReadout } from '../sim/purify';
+import { METHOD_LABEL, WATER_METHODS, waterCareOf } from '../sim/waterTreat';
 import { FleetPanel } from './FleetPanel';
 import { buyLicense, hasLicense, inSeason, lawful, TAG_USD, type License } from '../sim/wildfood';
 import { chimneyState, greenRicks, SEASON_DAYS, SWEEP_USD } from '../sim/upkeep';
@@ -109,6 +116,7 @@ import { drinkShare } from '../sim/thirst';
 import { barterPrices, moneyWorks, type Good } from '../sim/barter';
 import { MarketSection, NeighborsSection, RumorsSection, ScavengeSection } from './WorldPanels';
 import { TradeSection } from './TradePanel';
+import { TradeLedger } from './TradeLedger';
 import { openRumors } from '../sim/rumors';
 import { alliesFor, canGo, FAR_COLD, isAway, latestFarLead, latestLead, LEAD_COLD, LEAD_WARM, leadAge, openCaptives, raidProblem, rescueOdds, tripFuel, tripProblem } from '../sim/rescue';
 import { EXPOSURE_NAME, exposure, raidPressure, topExposure } from '../sim/opsec';
@@ -119,12 +127,16 @@ import { runFinished } from '../sim/perimeter';
 import { plansNeed, plansNeedLines } from '../sim/guidance';
 import { populations, predatorLine } from '../sim/wildlife';
 import { PantryPanel } from './PantryPanel';
+import { LandGivesPanel } from './LandGivesPanel';
 import { FarmTab } from './FarmTab';
 import { farmAlert } from '../sim/farmPlan';
 import { fmtKw, powerSummary } from '../sim/powerReport';
+import { energyLedger } from '../sim/energyLedger';
+import { careNote } from '../sim/powerCare';
 import { ToolsPanel } from './ToolsPanel';
 import { pluralize } from '../sim/words';
 import { Clamp, Group, Hint, Note, Row, Section, Tabs } from './hud/common';
+import { wasteReadout } from '../sim/wastePlan';
 import { DIM, FS, LINE, TONE, btn, panel, usd, type Tone } from './hud/style';
 import { planningHold } from '../sim/clockResume';
 import { runOver } from '../sim/wipe';
@@ -175,10 +187,19 @@ const TASK_TEXT: Record<string, string> = { build: 'Building', forestry: 'In the
 
 /** What each sightline map means, shown while it is on (the road / ridge / night maps are faint washes, not outlines). */
 const SIGHT_LEGEND: Record<'road' | 'ridge' | 'night', string> = {
-  road: 'Red-orange: in plain view of people on the county road. Blue-green: hidden by trees, walls or the lie of the land. A faint wash everywhere is normal: the map fills in over a few seconds after a change.',
-  ridge: 'Red-orange: in plain view from the high ground to the west. Blue-green: hidden. The map fills in over a few seconds after a change.',
-  night: 'Warm: a lit window that shows from the county road. Pale blue: lamplight that stays hidden. Dark ground: nothing lit shows. If no window is lit yet, there is nothing to draw.',
+  road: 'Red-orange: in plain view of people on the county road. Light green: hidden by trees, walls or the lie of the land. The map fills in over a few seconds after a change.',
+  ridge: 'Red-orange: in plain view from the high ground to the west. Light green: hidden. The map fills in over a few seconds after a change.',
+  night: 'Warm: a lit window that shows from the county road. Pale blue: lamplight that stays hidden. Indigo ground: nothing lit shows. If no window is lit yet, there is nothing to draw.',
 };
+
+/** The key of the road, ridge and night sightline maps at the bottom of the screen while the View box is closed (the box prints the same line under its buttons). */
+function SightLegendChip() {
+  const mode = useWorldStore(s => s.sightMode), viewOpen = useWorldStore(s => s.viewOpen), bottom = useHintBottom(24);
+  if (mode === 'off' || mode === 'viewshed' || viewOpen) return null;
+  return <div data-testid="sight-chip" style={{ position: 'fixed', left: '50%', bottom, transform: 'translateX(-50%)', maxWidth: 'min(640px, calc(100vw - 32px))', color: '#f2ecd8', background: 'rgba(20,22,18,0.86)', border: '1px solid rgba(240,230,190,0.3)', borderRadius: 6, padding: '4px 12px', fontSize: 12, textAlign: 'center', pointerEvents: 'none', zIndex: 20 }}>
+    <b>Sightlines, {mode}:</b> {SIGHT_LEGEND[mode]}
+  </div>;
+}
 
 /** "Click a point" for the viewshed overlay, which draws nothing until a spot on the ground is picked (always on screen, whatever panels are open). */
 function SightHint() {
@@ -189,11 +210,12 @@ function SightHint() {
 
 /** What the terrain colors mean (the Sun overlay was an unlabeled wash from above): one line, always on screen while a terrain overlay is up. Sun, shade, water and the rest need no click. */
 export function TerrainLegendChip() {
-  const mode = useWorldStore(s => s.terrainMode), viewOpen = useWorldStore(s => s.viewOpen), bottom = useHintBottom(24);
+  const mode = useWorldStore(s => s.terrainMode), viewOpen = useWorldStore(s => s.viewOpen), fireNote = useWorldStore(s => s.fireNote), bottom = useHintBottom(24);
   useWorldStore(s => s.palette);   // (the legend words follow the palette)
   if (mode === 'off' || viewOpen) return null;   // the View box prints the same line under its Terrain buttons, and the chip sat on top of it
   return <div data-testid="terrain-legend" style={{ position: 'fixed', left: '50%', bottom, transform: 'translateX(-50%)', maxWidth: 'min(640px, calc(100vw - 32px))', color: '#f2ecd8', background: 'rgba(20,22,18,0.86)', border: '1px solid rgba(240,230,190,0.3)', borderRadius: 6, padding: '4px 12px', fontSize: 12, textAlign: 'center', pointerEvents: 'none', zIndex: 20 }}>
     <b>{TERRAIN_LEGEND[mode].label}:</b> {terrainLegendText(mode)}
+    {mode === 'hazard' && fireNote && <div data-testid="hazard-note" style={{ marginTop: 4, color: '#ffd9a0' }}>{fireNote}</div>}
   </div>;
 }
 
@@ -203,7 +225,13 @@ function WeakHint() {
   const on = useWorldStore(s => s.weakView), trees = useWorldStore(s => s.wallTrees), game = useGameStore(s => s.game);
   if (!on) return null;
   const spots = weakSpots(game, trees?.() ?? []);
-  if (spots.length > 0) return null;
+  if (spots.length > 0) {
+    // a key for the marks on the map: the color of each kind and how many stand
+    return <div data-testid="weak-legend" style={{ position: 'fixed', left: '50%', bottom, transform: 'translateX(-50%)', maxWidth: 'min(760px, calc(100vw - 32px))', color: '#f2ecd8', background: 'rgba(20,22,18,0.86)', border: '1px solid rgba(240,230,190,0.4)', borderRadius: 6, padding: '5px 14px', fontSize: 13, pointerEvents: 'none', zIndex: 20, display: 'flex', flexWrap: 'wrap', gap: '2px 16px', justifyContent: 'center' }}>
+      <b>Weak spots:</b>
+      {weakLegend(spots).map(r => <span key={r.kind}><span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 5, background: r.color, marginRight: 5 }} />{r.n} {r.text}</span>)}
+    </div>;
+  }
   const walls = game.perimeter.filter(climbable).length;
   return <div data-testid="weak-hint" style={{ position: 'fixed', left: '50%', bottom, transform: 'translateX(-50%)', color: '#f2ecd8', background: 'rgba(20,22,18,0.86)', border: '1px solid rgba(240,230,190,0.4)', borderRadius: 6, padding: '6px 16px', fontSize: 14, pointerEvents: 'none', zIndex: 20, whiteSpace: 'nowrap' }}>
     {walls === 0 ? 'No weak spots to mark: there is no finished wall a climber could bypass yet.' : 'No weak spots: nothing stands within a step of a wall, no tree reaches over one and no brush is overgrown.'}
@@ -218,7 +246,7 @@ function FreeBuild() {
   const [variant, setVariant] = useState('');   // '' = random, as before
   const choices = useMemo(() => triggerChoices(), []);
   const variants = choices.find(c => c.kind === kind)?.variants ?? [];
-  return <Section title="Free build">
+  return <Section title="Start a disaster">
     <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'center' }}>
       <select value={kind} onChange={e => { setKind(e.target.value as DisasterKind); setVariant(''); }}>
         {choices.map(c => <option key={c.kind} value={c.kind}>{c.name}</option>)}
@@ -349,9 +377,10 @@ export function Hud() {
         <button style={btn()} onClick={() => g.answerSpend(false)}>{g.spendAsk.cannot ? 'OK' : 'Keep a reserve'}</button>
       </div>
     </div>}
-    {!g.tool && g.stakedNote && <div style={{ borderTop: `1px solid ${LINE}`, marginTop: 6, paddingTop: 6 }}><Note tone="good">{g.stakedNote}</Note></div>}
-    {g.tool && <div style={{ borderTop: `1px solid ${LINE}`, marginTop: 6, paddingTop: 6 }}>
+    {!g.tool && g.stakedNote && <div style={A ? { paddingTop: 4 } : { borderTop: `1px solid ${LINE}`, marginTop: 6, paddingTop: 6 }}><Note tone="good">{g.stakedNote}</Note></div>}
+    {g.tool && <div style={A ? { paddingTop: 4 } : { borderTop: `1px solid ${LINE}`, marginTop: 6, paddingTop: 6 }}>
       <Note tone={g.toolProblem ? 'warn' : undefined}>{toolText}</Note>
+      {!g.toolProblem && g.toolGround && <Note tone={g.toolGround.kind === 'good' ? 'good' : undefined}>{g.toolGround.text}</Note>}
     </div>}
   </>;
 
@@ -369,9 +398,11 @@ export function Hud() {
       {!A && <ToastLine />}
       <CursorHint />
       <DomeSizeCard />
+      <FinishCard />
       <BunkerDomeCard />
       <SightHint />
       <WeakHint />
+      <SightLegendChip />
       <TerrainLegendChip />
       <LineToolBar />
       {!A && <WelcomeCard />}
@@ -405,6 +436,7 @@ export function Hud() {
       {/* Left: build menu (groups) · projects under way · the log */}
       {A && <>
         {(!w.hudHidden || goalChipOnly(w.cameraMode, w.hudHidden)) && !g.tool && !g.spendAsk && !boardOpen && !(lay.narrow && dOpen) && <WhatToDoCard chip={goalChipOnly(w.cameraMode, w.hudHidden)} />}
+        <KeysSheet />
         <ActionBar alerts={barAlerts} dim={dimTabs} fresh={freshTabs} tickerOn={tickerOn} />
         {(!!g.spendAsk || !!g.tool || !!g.stakedNote) && <div data-testid="tool-card" style={{ position: 'fixed', left: g.tool || g.spendAsk || w.hudHidden || boardOpen || (lay.narrow && dOpen) ? 16 : 16 + 336 * w.uiScale,   // (after a stake the What to do now card is back: stand beside it, not on top of its title)
           top: 10 + 44 * w.uiScale + 8, zIndex: 4, width: 280, boxSizing: 'border-box', transform: `scale(${w.uiScale})`, transformOrigin: 'top left', background: 'rgba(20,22,18,0.90)', border: '1px solid rgba(255,255,255,0.16)', borderRadius: 8, padding: '4px 10px 8px', fontSize: 12.5, color: '#f2efe4', boxShadow: '0 6px 18px rgba(0,0,0,.5)' }}>{leftFooter}</div>}
@@ -441,7 +473,7 @@ export function Hud() {
               const activity = n?.taken ? 'Taken' : n?.left ? 'Left' : n?.died != null ? 'Died' : isAbsent(game, p.id) ? WHERE_TEXT[whereIs(game, p.id) as 'work'] : TASK_TEXT[st?.task ?? 'idle'];
               const alive = !!n && n.died == null;
               const name = <>{fullName(p)}, {p.age}</>;
-              return <PersonRow key={p.id} p={p} name={name} activity={activity} health={alive ? n!.health : undefined} morale={alive ? n!.morale : undefined} stress={alive ? game.mind?.psyche[p.id]?.stress ?? 0 : undefined} note={notes}>
+              return <PersonRow key={p.id} p={p} name={name} activity={activity} health={alive ? n!.health : undefined} morale={alive ? n!.morale : undefined} stress={alive ? game.mind?.psyche[p.id]?.stress ?? 0 : undefined} note={notes} line={alive ? foldedLine(game, p, notes) : undefined}>
                 <div style={{ color: DIM, fontSize: 12, marginTop: 2 }}>{[p.rel ? kinTitle(p, game.people) : '', p.origin ? originLabel(game, p) : '', backgroundOf(p) ? BACKGROUND_NAME[backgroundOf(p)!] : ''].filter(Boolean).join(' · ')}</div>
                 {n && n.died == null && <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 4, fontSize: 12 }}>
                   <span style={{ color: DIM, width: 34 }}>health</span>{bar(n.health, n.health > 60 ? '#9cc070' : n.health > 30 ? '#e0b050' : '#e06a50', `Health ${Math.round(n.health)}`)}
@@ -456,6 +488,7 @@ export function Hud() {
                 })()}
               </PersonRow>;
             })}</Page>
+            <Page id="people"><CommsPlanCard /></Page>
             <Page id="kin"><WeekenderPanel /></Page>
             <Page id="dogs"><DogsPanel game={game} /></Page>
             <Page id="kin"><KinPanel /></Page>
@@ -600,13 +633,28 @@ export function Hud() {
                   {pw.exportKwh >= 0.5 && <Row label="Sold to the grid" value={`${fmtKw(pw.exportKwh)} kWh · $${pw.creditUsd.toFixed(2)}`} title="Surplus solar sent back to the co-op while the grid is up (net metering, 5 cents a kWh)" />}
                   {pw.wastedKwh >= 1 && <Row label="Made, not stored" value={`${fmtKw(pw.wastedKwh)} kWh`} tone="warn" title="Power the sun made yesterday that nobody used and no battery took" />}
                   {pw.headline && <Note tone="warn">{pw.headline}</Note>}
+                  {(() => { const el = energyLedger(game); return el.verdict ? <Note tone={el.winterGapKwh > 0.05 ? 'warn' : undefined}>{el.verdict}</Note> : null; })()}
+                  {(() => { const cn = careNote(game); return cn ? <Note tone={/seized|overdue/.test(cn) ? 'warn' : undefined}>{cn}{!/seized/.test(cn) && <> <button style={btn()} onClick={() => g.serviceGenerator()}>Service it</button></>}</Note> : null; })()}
                 </>; })()}
                 <Row label="Generator fuel" value={litersText(game.stock.fuel * FUEL_UNIT_L)} />
                 {r.genKwh > 0.1 && <Note>The generator ran {Math.round(r.genKwh / 7 * 10) / 10} h: it carries about half a mile on a still night.</Note>}
                 {r.shed.length > 0 && <Note tone="warn">Went without: {r.shed.map(id => KIT[game.structures.find(x => x.id === id)?.kind ?? '']?.name ?? '?').join(', ')}</Note>}
                 {r.shortKwh > 0.5 && <Note tone="warn">Power ran short.</Note>}
               </Section></Page>
-              <Page id="water"><Section title="Water (yesterday)">
+              <Page id="water">{(() => { const w = wasteReadout(game); if (!w) return null;
+                return <Group key={w.level === 'ok' ? 'ok' : 'warn'} id="waste" title="Toilets and trash" extra={w.level === 'ok' ? (w.flushing ? 'flushing' : 'plan holding') : 'falling behind'} defaultOpen={w.level !== 'ok'}>
+                  <Row label="Toilets" value={w.flushing ? 'flush' : w.toilet === 'compost' ? 'compost toilet' : 'privy'} tone={w.level === 'ok' ? undefined : 'warn'} title="The toilets flush while the septic and the water work. When they stop the family uses the privy, or a bucket and bags if there is none." />
+                  <Row label="Trash" value={w.trashService ? 'county pickup' : w.trash === 'burn' ? 'burn barrel' : 'trash pit'} tone={w.level === 'ok' ? undefined : 'warn'} title="The county takes the trash while deliveries run. When they stop the family burns or buries it." />
+                  {w.level !== 'ok' && <Note tone={w.level === 'bad' ? 'bad' : 'warn'}>{w.line} {w.fix}</Note>}
+                  <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', margin: '3px 0' }}>
+                    <button style={btn(w.toilet === 'pit')} title="The privy pit: free, but it seeps toward any well within 100 ft" onClick={() => g.setWastePlan({ toilet: 'pit' })}>Pit privy</button>
+                    <button style={btn(w.toilet === 'compost')} title="A bucket seat and a compost bin: needs hay or straw for cover, seeps a fifth as much toward a well" onClick={() => g.setWastePlan({ toilet: 'compost' })}>Compost toilet</button>
+                    <button style={btn(w.trash === 'burn')} title="A burn barrel: handles most of it, but not during a wildfire" onClick={() => g.setWastePlan({ trash: 'burn' })}>Burn trash</button>
+                    <button style={btn(w.trash === 'pit')} title="A trash pit: always works, handles a little less" onClick={() => g.setWastePlan({ trash: 'pit' })}>Trash pit</button>
+                  </div>
+                  <Hint more="Nothing here needs daily work. Fouling builds over days and eases once the plan is fixed: flies and rats in the sacks, a little dysentery risk and a low mood. Keep the privy 100 ft or more from the well. Traps and a concrete storeroom help against rats.">{w.level === 'ok' ? 'Auto-handled: a privy and a trash plan keep it level.' : 'Fix the plan and it eases within days; nothing is lost for good.'}</Hint>
+                </Group>; })()}
+              <Section title="Water (yesterday)">
                 <Row label="In / used" value={`${gallonsText(r.waterL)} / ${gallonsText(r.useL)}`} />
                 <Row label="Stored" value={`${gallonsText(r.storedL)} of ${gallonsText(storageCapacity(game))}`} />
                 {irrigationStore(game).cap > 0 && <Row label="Pond (garden, fire)" value={`${gallonsText(irrigationStore(game).have)} of ${gallonsText(irrigationStore(game).cap)}`} title="Pond water waters the garden and fills the fire line; it is not drinking water. A reservoir counts as drinking water once the filtration shed or a filter is on the place." />}
@@ -618,7 +666,17 @@ export function Hud() {
                 {r.shortL > 0 && <Note tone="bad">{drinkShare(game) < 1 ? 'Water ran short: drinking water is rationed. People dehydrate within days.' : 'Water ran short: no washing, the garden goes dry. Drinking water comes first.'}</Note>}
                 {game.structures.some(x => x.kind === 'well_drilled') && game.stock.hand_pump < 1 && game.site.gwDepth <= HAND_PUMP_MAX_M && <Note>A deep-well hand pump in the drilled well would give water with the power out.</Note>}
                 {flowLine(game) && <Note>{flowLine(game)}</Note>}
-                {game.utilities.hauling && game.stock.water_filter < 0.01 && <Note tone="warn">{game.stock.firewood >= 0.05 ? 'Boiling the creek water (firewood): a filter would save the wood.' : 'Drinking the creek water untreated: giardia. Get a filter or boil it.'}</Note>}
+                {(() => {
+                  const w = waterReadout(game), lines = waterPlanLines(game).slice(1);
+                  return <>
+                    <Note tone={w.tone === 'good' ? undefined : w.tone}>{w.line}</Note>
+                    {w.risk > 0 && !w.shed && <div style={{ display: 'flex', flexWrap: 'wrap', gap: 3, margin: '3px 0' }} title="How the family treats the drinking water. Boiling costs firewood, a filter wears out, bleach is cheap but weak against cloudy water, the sun only works on a clear day.">
+                      {WATER_METHODS.map(m => <button key={m} style={btn(w.pref === m)} onClick={() => g.money(d => { waterCareOf(d).method = m; return null; })}>{METHOD_LABEL[m]}</button>)}
+                    </div>}
+                    {lines.map((l, i) => <Note key={i}>{l}</Note>)}
+                    {w.risk > 0 && !w.shed && w.sickPct > 0 && <Row label="Chance of dysentery a day" value={`${w.sickPct} %`} tone={w.sickPct >= 0.3 ? 'warn' : undefined} title="From the water alone, after treatment (soap and the privy count apart)" />}
+                  </>;
+                })()}
                 {game.site.gwQuality === 'arsenic' && game.stock.ro_system < 1 && <Note tone="warn">Arsenic in the well water: get reverse osmosis for drinking water.</Note>}
                 {game.site.gwQuality === 'hard' && game.stock.softener < 1 && <Note>Hard water: scale wears the pump faster without a softener.</Note>}
               </Section></Page>
@@ -628,6 +686,7 @@ export function Hud() {
           })()}
 
           {rightTab === 'land' && <>
+            <Page id="gives"><LandGivesPanel game={game} /></Page>
             <Page id="place"><Section title="The place">
               <Row label="Home place" value={`${pluralize(game.site.acres, 'acre')}`} />
               <Row label="Region" value={REGIONS[game.site.region].name} />
@@ -669,7 +728,7 @@ export function Hud() {
                 </div>}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginTop: 3 }}>
                   <span style={{ color: DIM }}>Insurance: {game.paper.insured ? (premium(game) ? `${usd(premium(game))}/yr` : 'nothing to insure yet') : <span style={{ color: TONE.warn }}>none</span>}</span>
-                  <button style={btn()} title={game.paper.insured ? 'Save the premium; a fire or a collapsed roof comes out of your pocket' : 'Buildings lost to fire or ash are paid out while the banks work'} onClick={() => g.setPaper('insured', !game.paper.insured)}>{game.paper.insured ? 'Drop' : 'Insure'}</button>
+                  {premium(game) > 0 && <button style={btn()} title={game.paper.insured ? 'Save the premium; a fire or a collapsed roof comes out of your pocket' : 'Buildings lost to fire or ash are paid out while the banks work'} onClick={() => g.setPaper('insured', !game.paper.insured)}>{game.paper.insured ? 'Drop' : 'Insure'}</button>}
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginTop: 3 }}>
                   <span style={{ color: DIM }}>Permits: {game.paper.permits ? 'pulled for new builds' : <span style={{ color: TONE.warn }}>building without</span>}</span>
@@ -727,7 +786,7 @@ export function Hud() {
             <Page id="world"><TakenSection /></Page>
             <Page id="world"><ScavengeSection /></Page>
             {A ? <Page id="world"><RadioLink /></Page> : <RumorsSection />}
-            <Page id="world">{unscripted(game.disaster.mode) && !game.disaster.kind && <FreeBuild />}</Page>
+            <Page id="world">{unscripted(game.disaster.mode) && !game.disaster.kind && <Group id="sandbox-trigger" title="Sandbox tools" extra="trigger a disaster" defaultOpen={false}><FreeBuild /></Group>}</Page>
             <Page id="world">
             {!(game.disaster.phase === 'warning' || (game.disaster.kind && game.clock.t >= game.disaster.warnAt)) && !(unscripted(game.disaster.mode) && !game.disaster.kind) && <Hint more="Watch the news ticker, the prices and the neighbors: the warning signs show there first.">All quiet.</Hint>}
             {(game.disaster.phase === 'warning' || (game.disaster.kind && game.clock.t >= game.disaster.warnAt)) && (
@@ -787,6 +846,7 @@ export function Hud() {
             {game.disaster.kind && game.clock.t >= game.disaster.warnAt && <NeighborsSection />}
             <MarketSection />
             <TradeSection />
+            <TradeLedger />
             {game.clock.t >= game.disaster.hitAt && !moneyWorks(game) && (() => {
               const p = barterPrices(game);
               const rows: Array<[string, Good]> = [['Canned food (case)', 'canned'], ['Staples (55 lb)', 'staples'], ['Fuel (5.3 gal)', 'fuel'], ['Meds (kit)', 'meds'], ['Firewood (face cord)', 'firewood'], ['Seed (season)', 'seed'], ['Hygiene (month)', 'hygiene'], ['Silver coin', 'metal:silver_coin'], ['A day\'s labor', 'labor']];
@@ -839,7 +899,7 @@ export function Hud() {
       )}
 
       {/* Bottom left: view (season / weather / quality / photo mode); opened from the View button below */}
-      {w.viewOpen && <div ref={blRef} data-view-box={A ? '1' : undefined} style={{ ...(A ? VIEW_BOX_A : panel), position: 'fixed', left: EDGE, bottom: A ? aboveBar : lay.viewBottom, ...(A ? { zIndex: 4, maxHeight: `calc(100vh - ${aboveBar + 10 + 44 * w.uiScale + 16}px)`, overflowY: 'auto' as const } : {}), display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', maxWidth: 'min(560px, calc(100vw - 20px))', boxSizing: 'border-box' }}>
+      {w.viewOpen && <div ref={blRef} data-view-box={A ? '1' : undefined} style={{ ...(A ? VIEW_BOX_A : panel), position: 'fixed', left: A && !lay.narrow ? 16 + 336 * w.uiScale : EDGE, bottom: A ? aboveBar : lay.viewBottom, ...(A ? { zIndex: 4, maxHeight: `calc(100vh - ${aboveBar + 10 + 44 * w.uiScale + 16}px)`, overflowY: 'auto' as const } : {}), display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', maxWidth: 'min(560px, calc(100vw - 20px))', boxSizing: 'border-box' }}>
         <div style={{ flexBasis: '100%', fontSize: 12, opacity: 0.8, textTransform: 'uppercase', letterSpacing: 0.6 }}>Look and performance</div>
         <select data-testid="view-layout" value={w.layout} onChange={e => w.setLayout(e.target.value as 'a' | 'classic')} title="HUD layout: Classic (today's panels) or the new layout A (Alt+L switches)" aria-label="HUD layout">
           <option value="classic">Layout: Classic</option><option value="a">Layout: New (A)</option>
@@ -862,6 +922,10 @@ export function Hud() {
         <select value={w.frameCap} onChange={e => w.setFrameCap(Number(e.target.value) as FrameCap)} title="Frame-rate cap: 60 is smooth and halves the work on a 120 Hz display" aria-label="Frame-rate cap">
           <option value={60}>Frame cap: 60 fps</option><option value={30}>Frame cap: 30 fps</option><option value={0}>Frame cap: none</option>
         </select>
+        <select data-testid="view-resolution" value={String(w.pixelCap)} onChange={e => w.setPixelCap(e.target.value === 'auto' ? 'auto' : Number(e.target.value) as 1 | 1.5 | 2)} title="Render resolution: Auto picks a sharpness that keeps the machine cool. Native (2x) is the sharpest on a Retina screen and works the graphics chip hardest." aria-label="Render resolution">
+          <option value="auto">Resolution: Auto</option><option value="1">Resolution: 1x (fast)</option><option value="1.5">Resolution: 1.5x</option><option value="2">Resolution: native (sharpest)</option>
+        </select>
+        <div data-testid="view-slow-hint" style={{ color: tv.color('dim'), fontSize: tv.font('fine'), flexBasis: '100%', lineHeight: 1.3 }}>If it feels slow or the fan spins up: set Graphics to Medium or Low, Frame cap to 30, or Resolution to 1x. Everything up to High, native resolution and no cap stays available.</div>
         <button data-testid="skip-hit-toggle" style={btn(skipHit)} title={skipHit ? 'The short film when a disaster hits is skipped. Click to play it again.' : 'The short film when a disaster hits plays once per hit (any key or click also skips it). Click to always skip it.'} onClick={() => setSkipHit(!skipHit)}>{skipHit ? 'Hit cinematic: skipped' : 'Hit cinematic: plays'}</button>
         <div data-testid="view-jargon-note" style={{ color: tv.color('dim'), fontSize: tv.font('fine'), flexBasis: '100%', lineHeight: 1.3 }}>Hit cinematic: the short film when a disaster strikes. Raid status dots: a colored dot by each defender's name in raid scenes.{w.quality !== 'high' ? ' Diorama look (blurred top and bottom, like a model) needs High graphics.' : ''}</div>
         <button style={btn(w.showPerf)} title="Show frames per second, frame time and draw calls" onClick={() => w.setShowPerf(!w.showPerf)}>FPS</button>
@@ -878,7 +942,7 @@ export function Hud() {
         <button style={btn(w.terrainMode === 'off')} title="Hide the terrain overlay" onClick={() => w.setTerrainMode('off')}>Off</button>
         {(Object.keys(TERRAIN_LEGEND) as Array<Exclude<TerrainMode, 'off'>>).map(m => <button key={m} title={TERRAIN_LEGEND[m].tip} style={btn(w.terrainMode === m)} onClick={() => w.setTerrainMode(m)}>{TERRAIN_LEGEND[m].label}</button>)}
         {w.terrainMode !== 'off' && <div style={{ flexBasis: '100%', fontSize: 12, opacity: 0.85 }}>{terrainLegendText(w.terrainMode)}</div>}
-        {w.terrainMode === 'fire' && w.fireNote && <div data-testid="fire-note" style={{ flexBasis: '100%', fontSize: 12, color: '#bcd' }}>{w.fireNote}</div>}
+        {(w.terrainMode === 'fire' || w.terrainMode === 'hazard') && w.fireNote && <div data-testid="fire-note" style={{ flexBasis: '100%', fontSize: 12, color: '#bcd' }}>{w.fireNote}</div>}
         {w.sightMode !== 'off' && w.sightMode !== 'viewshed' && <div data-testid="sight-legend" style={{ flexBasis: '100%', fontSize: 12, opacity: 0.85 }}>{SIGHT_LEGEND[w.sightMode]}</div>}
         {w.terrainMode === 'shade' && w.shadeReadout && <div data-testid="shade-readout" style={{ flexBasis: '100%', fontSize: 12, color: '#bcd', display: 'flex', flexWrap: 'wrap', gap: '2px 14px' }}>{w.shadeReadout.length ? w.shadeReadout.map(l => <span key={l}>{l}</span>) : <span>Nothing to site yet: place a solar array or a garden bed and its shade shows here.</span>}</div>}
         {(w.terrainMode !== 'off' || w.sightMode !== 'off') && (() => { const t = fogLineFor(g.game, w.dayOfYear, w.timeOfDay, w.weatherMode); return t ? <div data-testid="fog-readout" style={{ flexBasis: '100%', fontSize: 12, color: '#bcd' }} title="Valley fog and low cloud (sim/fog.ts): it cuts what a watch, a camera or a night-vision tube sees; thermal sees through it. The same fog is drawn in the valley.">{t}</div> : null; })()}

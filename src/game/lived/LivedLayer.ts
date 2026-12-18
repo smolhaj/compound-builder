@@ -63,8 +63,9 @@ export class LivedLayer {
   get plan(): LivedPlan { return this._plan; }
 
   /** Per frame: the lantern glass every frame (one color write); the plan only when it changed. `now` in ms. */
-  update(game: GameState, now: number, frame: { night: number; lightsOut: boolean }): void {
+  update(game: GameState, now: number, frame: { night: number; lightsOut: boolean; cutaway?: boolean }): void {
     this.renderer.group.visible = this.enabled;
+    this.renderer.setCutaway(!!frame.cutaway);
     if (!this.enabled) return;
     this.renderer.setLamp(yardLamp(frame.night, frame.lightsOut));
     if (now - this._last < 300 && this._key) return;
@@ -83,17 +84,18 @@ export class LivedLayer {
       kids: kids.length, youngKids: kids.filter(p => p.age < 13).length, adults: h.adults, dogs: dogCount(game), animals: h.animals,
       hay: Math.floor(game.stock.hay ?? 0), growing: h.growing,
     };
+    const rally = (game.disaster.difficulty ?? 'standard') === 'standard' ? game.commsPlan?.near ?? null : null;
     const placeAge = buildings.reduce((a, b) => Math.max(a, b.ageDays), 0);
     const key = [
       buildings.map(b => `${b.id}${b.kind}${b.x},${b.z},${b.rot}:${bucket(b.ageDays)}`).join(';'),
       `${folks.kids}${folks.youngKids}${folks.dogs}${folks.animals}${Math.min(14, Math.round(folks.hay / 3))}${folks.growing ? 1 : 0}`,
-      look.season, look.snow ? 's' : '', look.mud ? 'm' : '', tier, this._h.pathVersion(), bucket(placeAge), `g${this._h.groundVersion?.() ?? 0}`,
+      look.season, look.snow ? 's' : '', look.mud ? 'm' : '', tier, this._h.pathVersion(), bucket(placeAge), `g${this._h.groundVersion?.() ?? 0}`, `r${rally ?? ''}`,
     ].join('|');
     if (key === this._key) return;
     this._key = key;
     const ctx: LivedCtx = {
       seed: game.seed, buildings, folks, season: look.season, snow: look.snow, mud: look.mud, tier, placeAge,
-      gate: this._h.gate(), landing: this._h.landing(game),
+      rally, gate: this._h.gate(), landing: this._h.landing(game),
       blocked: this._h.blocked, pathDist: this._h.pathDist, doors: this._h.doors(),
     };
     this._plan = planLived(ctx);

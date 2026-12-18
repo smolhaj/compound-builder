@@ -470,7 +470,7 @@ function sheepBarn(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Grou
       parts.add('wood_mid', box(0.015, 0.14, D * 0.62, sx * (FW / 2 - 0.2), y0, -0.1), 'interior');
       parts.add('wood_mid', box(0.015, 0.03, D * 0.62, sx * (FW / 2 - 0.2), y0 + 0.1, -0.1), 'interior');
       parts.add('wood_mid', box(0.1, 0.06, D * 0.55, sx * (FW / 2 - 0.06), y0 + 0.14, -0.1), 'interior');
-      parts.add('straw', box(0.3, 0.012, D * 0.58, sx * (FW / 2 - 0.2 + sx * -0.1), y0, -0.1), 'interior');
+      parts.add('straw', box(0.3, 0.012, D * 0.58, sx * (FW / 2 - 0.3), y0, -0.1), 'interior');
       parts.add('blue_tank', box(0.1, 0.05, 0.2, sx * (FW / 2 - 0.3), y0, D * 0.2), 'interior');
     }
     parts.add('wood_mid', box(FW - 0.3, 0.14, 0.015, 0, y0, -D / 2 + 0.5), 'interior');

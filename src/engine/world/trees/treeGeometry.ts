@@ -1579,6 +1579,9 @@ const VEG_DISCARD = `#include <clipping_planes_fragment>
         if (wn > vegFill * 0.78) discard;
       }`;
 
+/** The sky's night weight (0 day, 1 night), written once a frame by WorldScene.updateDayNight; read by a material built with `nightDim`. */
+export const VEG_NIGHT = { value: 0 };
+
 export interface VegetationMaterialOptions {
   detail: VegDetail;
   /** Winter crown thinning (1 = full crown). */
@@ -1589,6 +1592,8 @@ export interface VegetationMaterialOptions {
   wind?: { value: number };
   /** Evergreen foliage (conifers, shrubs): no fall color / leaf drop. */
   evergreen?: boolean;
+  /** 0-1: how far the crown's color is dimmed on a moonlit night (a low, smooth shrub clump catches the moon head-on and reads as a pale blob beside the dark trees). */
+  nightDim?: number;
 }
 
 /**
@@ -1608,6 +1613,7 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
   const detail = o.detail;
   const wind = o.wind ?? VEG_WIND;
   const evergreen = !!o.evergreen;
+  const nightDim = Math.max(0, Math.min(0.9, o.nightDim ?? 0));
   mat.defines = { SEA_VEG: '', ...(evergreen ? {} : { SEA_DECID: '' }) };
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, SEASON_UNIFORMS);
@@ -1657,6 +1663,15 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
       '#include <clipping_planes_fragment>',
       VEG_DISCARD,
     );
+    if (nightDim > 0) {
+      // the night weight of the sky (WorldScene.updateDayNight): full in the dark, none by day
+      shader.uniforms['uVegNight'] = VEG_NIGHT;
+      shader.fragmentShader = 'uniform float uVegNight;\n' + shader.fragmentShader.replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        diffuseColor.rgb *= 1.0 - ${nightDim.toFixed(2)} * smoothstep(0.3, 0.85, uVegNight);`,
+      );
+    }
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <lights_physical_fragment>',
       `#ifndef SEA_DECID
@@ -1708,7 +1723,7 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
       }
     }
   };
-  mat.customProgramCacheKey = () => `campus-veg-v9-${detail}-${evergreen ? 'e' : 'd'}`;
+  mat.customProgramCacheKey = () => `campus-veg-v9-${detail}-${evergreen ? 'e' : 'd'}-n${nightDim.toFixed(2)}`;
   // Shadows follow the cut-outs (leaf cards, shell gaps) — and, deciduous,
   // the seasonal leaf drop
   {

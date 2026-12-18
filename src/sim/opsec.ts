@@ -18,6 +18,8 @@ import { eraPressure } from './eraPressure';
 import { threatOn } from './threatState';
 import type { GameState } from './state';
 import { isFinished } from './construction';
+import { netPoints } from './radioNet';
+import { radioSet } from './radio';
 import { chimneyPoints, giveAways, nightNoise, partyNoise, type GiveAway } from './stealth';
 import { lightLines, type AutoLightsOut, type LightLine } from './blackout';
 import { alwaysLit, animalGlow, lightList } from './lights';
@@ -29,10 +31,10 @@ export interface Opsec { quietDeliveries: boolean; blackout: boolean; auto?: Aut
 
 export const opsecOf = (s: GameState): Opsec => (s.opsec ??= { quietDeliveries: false, blackout: false, auto: 'off' });
 
-export type ExposureSource = 'deliveries' | 'structures' | 'guns' | 'metals' | 'lights' | 'smoke' | 'chimney' | 'noise' | 'talk' | 'news' | 'market' | 'gatherings' | 'stage';
+export type ExposureSource = 'deliveries' | 'structures' | 'guns' | 'metals' | 'lights' | 'smoke' | 'chimney' | 'noise' | 'talk' | 'news' | 'market' | 'gatherings' | 'stage' | 'transmit';
 export const EXPOSURE_NAME: Record<ExposureSource, string> = {
   deliveries: 'Deliveries seen', structures: 'Visible structures', guns: 'Gun sales on record', metals: 'Metal & cash on the books',
-  lights: 'Lights after the grid', smoke: 'Smoke & cooking', chimney: 'Chimney smoke at night', noise: 'Stock and dogs at night', talk: 'Talk in town', news: 'On the local news', market: 'Followed from the market', gatherings: 'Parties & cookouts', stage: 'Size of the place',
+  lights: 'Lights after the grid', smoke: 'Smoke & cooking', chimney: 'Chimney smoke at night', noise: 'Stock and dogs at night', talk: 'Talk in town', news: 'On the local news', market: 'Followed from the market', gatherings: 'Parties & cookouts', transmit: 'On the air', stage: 'Size of the place',
 };
 
 const STRUCTURE_WEIGHT: Record<string, number> = { bunker_hatch: 10, bunker_stairs: 8, bunker_floorhatch: 3, water_tower: 8, solar_array: 7, garage_solar: 5, lodge: 6, lodge_plinth: 6, lodge_solar: 8, gate_garage: 4, solar_farm: 10, micro_hydro: 2,orchard_terraced: 1,cabin_village: 8, helipad: 7, stilted_house: 5, tower_pod: 4,boat_dock: 3, marina: 6, polytunnel: 1, high_tunnel: 3, aquaponics: 2, wind_turbine: 9, battery_bank: 3, greenhouse_heated: 4, pond: 2, equipment_yard: 2 };
@@ -73,7 +75,8 @@ export function exposureParts(s: GameState): Record<ExposureSource, number> {
   const market = s.market?.heat ?? 0;
   // the settlement stage (sim/stageAttention.ts): a hamlet shows from the road, a town from the next county
   const stage = stageAttention(s).visibility;
-  return { deliveries, structures, guns, metals, lights, smoke, chimney, noise, talk, news, market, gatherings, stage };
+  const transmit = netPoints(s, radioSet(s) === 'ham');   // a ham set that talks (sim/radioNet.ts)
+  return { deliveries, structures, guns, metals, lights, smoke, chimney, noise, talk, news, market, gatherings, stage, transmit };
 }
 
 /** 0–100: how much the county knows. */

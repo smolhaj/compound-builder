@@ -257,13 +257,13 @@ function meetingHall(def: KitPieceDef, seed = 1): THREE.Group {
     c.parts.add('wood_mid', box(1.0, 0.045, 0.34, 0, floor + 0.005, back + 0.17), 'interior');
     c.parts.add('wood_dark', box(0.98, 0.012, 0.32, 0, floor + 0.05, back + 0.17), 'interior');
     c.parts.add('wood_dark', box(0.2, 0.02, 0.05, 0.2, floor + 0.005, back + 0.36), 'interior');
-    I({ x: -0.18, z: back + 0.2, y: 0.05 }, a => { a('wood_dark', box(0.1, 0.17, 0.08, 0, 0, 0)); a('wood_mid', box(0.12, 0.012, 0.1, 0, 0.17, 0).rotateX(0.2)); });
-    I({ x: 0.28, z: back + 0.2, y: 0.05 }, a => Furniture.table(a, 1.6, 0.6));
-    c.C({ x: 0.22, z: back + 0.2, y: floor + 0.05 + 0.127 }, a => Clutter.openBook(a), 1);
-    c.C({ x: 0.36, z: back + 0.2, y: floor + 0.05 + 0.127 }, a => { a('wood_dark', box(0.05, 0.04, 0.05, 0, 0, 0)); a('iron', box(0.03, 0.003, 0.003, 0, 0.04, 0)); }, 1);
-    for (const sx of [-1, 1]) I({ x: 0.28 + sx * 0.2, z: back + 0.2, rot: Math.PI, y: 0.05 }, a => Furniture.chair(a), false);
+    I({ x: -0.18, z: back + 0.2, y: floor + 0.062 }, a => { a('wood_dark', box(0.1, 0.17, 0.08, 0, 0, 0)); a('wood_mid', box(0.12, 0.012, 0.1, 0, 0.17, 0).rotateX(0.2)); });
+    I({ x: 0.28, z: back + 0.2, y: floor + 0.062 }, a => Furniture.table(a, 1.6, 0.6));
+    c.C({ x: 0.22, z: back + 0.2, y: floor + 0.062 + 0.127 }, a => Clutter.openBook(a), 1);
+    c.C({ x: 0.36, z: back + 0.2, y: floor + 0.062 + 0.127 }, a => { a('wood_dark', box(0.05, 0.04, 0.05, 0, 0, 0)); a('iron', box(0.03, 0.003, 0.003, 0, 0.04, 0)); }, 1);
+    for (const sx of [-1, 1]) I({ x: 0.28 + sx * 0.2, z: back + 0.2, rot: Math.PI, y: floor + 0.062 }, a => Furniture.chair(a), false);
     // the flag on a pole at the left of the stage: seven red and white stripes and a blue canton
-    c.parts.add('wood_dark', cyl(0.007, 0.34, -0.43, floor + 0.05, back + 0.08, 6), 'decor');
+    c.parts.add('wood_dark', cyl(0.007, 0.34, -0.43, floor + 0.062, back + 0.08, 6), 'decor');
     c.parts.add('copper', new THREE.SphereGeometry(0.012, 6, 4).translate(-0.43, floor + 0.4, back + 0.08), 'decor');
     for (let i = 0; i < 6; i++) c.parts.add(i % 2 ? 'linen' : 'paint_red', box(0.002, 0.02, 0.17, -0.43, floor + 0.36 - i * 0.02, back + 0.165), 'decor');
     c.parts.add('quilt_blue', box(0.003, 0.06, 0.07, -0.43, floor + 0.3, back + 0.13), 'decor');

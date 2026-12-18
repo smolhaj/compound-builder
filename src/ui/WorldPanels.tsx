@@ -22,6 +22,11 @@ import { inPact } from '../sim/pact';
 import { verifyRumor } from '../sim/cyberMath';
 import { radioSet } from '../sim/radio';
 import { clarity, openRumors, roadRisk, scoutProblem, sendScout } from '../sim/rumors';
+import { NET, setNetMode, type NetMode } from '../sim/radioNet';
+import { journal } from '../sim/threatJournal';
+import { SIGNAL, setSignal, signalCost, signalOf, signalWarn, type SignalKind } from '../sim/signals';
+import { sendSweep, sweepProblem } from '../sim/recon';
+import { log } from '../sim/economy';
 import { pluralize } from '../sim/words';
 import { gallonsText, kmText, remText } from '../sim/units';
 
@@ -294,5 +299,45 @@ export function NeighborsSection() {
         : <button style={{ ...btn(true), opacity: why ? 0.4 : 1 }} disabled={!!why} title={why ?? ''} onClick={() => { const w = g.money(d => joinGroup(d)); if (w) alert(w); }}>Join {L.group.name}</button>}
     </div>}
     {game.clock.t >= game.disaster.hitAt && game.disaster.kind && <Note>Humanity {Math.round(game.gate.humanity)} · took in {game.gate.tookIn} · turned away {game.gate.turnedAway}</Note>}
+  </Section>;
+}
+
+/** Net discipline, the record of who to believe, the road sweep and the household signal (docs/depth/security.md). Shown on the Board's radio page after the hit. */
+export function SecurityInfoSection() {
+  const g = useGameStore();
+  const game = g.game;
+  const [who, setWho] = useState<string>('');
+  const d = game.disaster;
+  if (!d.kind || game.clock.t < d.hitAt) return null;
+  const ham = radioSet(game) === 'ham', mode = game.radio?.net ?? 'listen';
+  const j = journal(game), can = goers(game), pid = who && can.some(p => p.id === who) ? who : can[0]?.id ?? '';
+  const sweeping = game.radio?.sweep, sw = sweepProblem(game, pid), sig = signalOf(game);
+  return <Section title="What we know">
+    {(j.confirmed + j.debunked + j.open > 0) && <Note>Rumors: {j.confirmed} confirmed, {j.debunked} debunked, {j.open} still open.</Note>}
+    {j.sources.map(x => <Note key={x.id}>{x.name}: {x.ok} true, {x.bad} false{x.trust === 'untested' ? ' (too few checks to judge)' : ` (${x.trust})`}</Note>)}
+    {j.sources.length === 0 && <Note>Send someone to check a rumor and this page learns which source to trust.</Note>}
+    {ham && <div style={{ marginTop: 4 }}>
+      <div style={{ fontSize: 12, color: DIM }}>On the radio: {NET[mode].hint}</div>
+      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 2 }}>
+        {(Object.keys(NET) as NetMode[]).map(m => <button key={m} style={btn(mode === m)} title={NET[m].hint} onClick={() => g.money(x => setNetMode(x, m, true))}>{NET[m].label}</button>)}
+      </div>
+    </div>}
+    <div style={{ marginTop: 4 }}>
+      {sweeping ? <Note tone="warn">{game.people.find(p => p.id === sweeping.pid)?.first ?? 'Someone'} is out walking the road, back tomorrow.</Note> : <>
+        <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'center' }}>
+          <span style={{ fontSize: 12, color: DIM }}>Send to look at the road:</span>
+          {can.map(p => <button key={p.id} style={btn(pid === p.id)} onClick={() => setWho(p.id)}>{p.first}</button>)}
+          <button style={{ ...btn(true), opacity: sw ? 0.4 : 1 }} disabled={!!sw} title={sw ?? 'Walk the road for a day and read what is on it. Tires them; a quiet road says only that today is quiet.'}
+            onClick={() => { g.money(x => { const w = sendSweep(x, pid); if (w) log(x, w); return null; }); }}>Walk the road</button>
+        </div>
+      </>}
+    </div>
+    <div style={{ marginTop: 4 }}>
+      <div style={{ fontSize: 12, color: DIM }}>Alarm for people working outside{sig ? `: ${SIGNAL[sig].label}, each person caught outside is ${pct(signalWarn(game))} more likely to get in before the crew reaches them (practice with shooting drills raises it)` : ': none set'}.</div>
+      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 2 }}>
+        <button style={btn(!sig)} onClick={() => g.money(x => setSignal(x, null))}>None</button>
+        {(Object.keys(SIGNAL) as SignalKind[]).map(k => <button key={k} style={btn(sig === k)} title={SIGNAL[k].hint} onClick={() => { g.money(x => { const w = setSignal(x, k); if (w) log(x, w); return null; }); }}>{SIGNAL[k].label} · ${signalCost(game, k)}</button>)}
+      </div>
+    </div>
   </Section>;
 }

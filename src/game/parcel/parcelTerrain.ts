@@ -31,6 +31,9 @@ import { lotField, treeLineM, type LotField, type LotSpec } from '../../sim/lots
 import type { RoadBed } from '../../sim/roadBed';
 import { MOAT, closestOnPolyline, moatHeight, type MoatChannel } from '../perimeter/moatChannel';
 
+/** Rise over run from which lot ground is a rock face (the same figure as game/terrain/cliffFaces). */
+export const CLIFF_CUT_SLOPE = 1.1;
+
 /** Parcel side in world units (40 acres ≈ 402 m). */
 export const PARCEL_SIZE = 67;
 
@@ -310,6 +313,9 @@ export class ParcelTerrain {
   }
 
 
+  /** Is (x, z) on a rock face of the lot (rise over run past CLIFF_CUT_SLOPE)? A moat is not dug there. */
+  cliffAt(x: number, z: number): boolean { return !!this.lot && this.lotSlope(x, z) >= CLIFF_CUT_SLOPE; }
+
   /** Slope (rise over run) of the lot's relief at (x, z). */
   lotSlope(x: number, z: number): number {
     const f = this.lot;
@@ -338,6 +344,11 @@ export class ParcelTerrain {
     let c = dense * (1 - sstep(line - 250, line, elev)) * (1 - 0.9 * sstep(0.3, 0.7, rock)) * (1 - sstep(0.55, 0.95, g));
     // a clearing round the camp's pad (about 150 m across, softly edged) so the camp always has open ground in dense woods
     if (dense > 0.6 && this.campClear) c *= sstep(12, 22, Math.hypot(x - this.campClear[0], z - this.campClear[1]));
+    // a forest clearing: the glade is open, the ring round it is the densest woods there are
+    if (f.open) {
+      c = Math.max(c, 0.9 * (1 - 0.9 * sstep(0.3, 0.7, rock)) * (1 - sstep(0.55, 0.95, g))) * (1 - sstep(0.12, 0.8, f.open(x, z)));
+      return c * (0.85 + 0.3 * sstep(-0.5, 0.5, n(x * 0.22 + 3, z * 0.22 - 8)));
+    }
     // meadow: level ground is more often open, and a few glades everywhere
     const glade = sstep(0.15, 0.55, n(x * 0.035 + 2, z * 0.035 - 6));
     c *= 1 - glade * (dense > 0.6 ? (g < 0.1 ? 0.75 : 0.3) : (g < 0.1 ? 0.8 : 0.45));
@@ -525,7 +536,8 @@ export class ParcelTerrain {
       if (x >= b[0] && x <= b[2] && z >= b[1] && z <= b[3]) { const r = cb.apply(x, z, s.h); s.h = r.h; if (r.cleared) s.forest = 0; }
     }
     for (const p of this._pads) {
-      const d = Math.max(p.x0 - x, x - p.x1, p.z0 - z, z - p.z1, 0);
+      let d = Math.hypot(Math.max(p.x0 - x, x - p.x1, 0), Math.max(p.z0 - z, z - p.z1, 0));   // (the distance to the rect: round corners, not a square-cornered ramp)
+      if (d > 0) d /= 1 + 0.14 * (1 + Math.sin(x * 5.3 + z * 3.1) * Math.sin(z * 4.7 - x * 2.3));   // (a slow wobble in the foot line, so the skirt is not a ruled rectangle: it only ever widens, up to 28 percent, so no bank gets steeper; the pad itself stays flat)
       if (d >= p.skirt) continue;
       const k = 1 - sstep(0, p.skirt, d);
       s.h += (p.y - s.h) * k;

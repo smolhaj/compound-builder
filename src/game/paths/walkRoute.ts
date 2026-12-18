@@ -91,6 +91,12 @@ export function stairRuns(line: readonly Pt[], height: (x: number, z: number) =>
 }
 
 /**
+ * Is a stair built on this trail? Only where people really use it: something is laid on it, or the ground shows a bare track. A steep stretch of a trail
+ * nobody has walked yet (or a faint trampled line) stays plain slope: a stone stair with no path to it reads as a stray slab flight on the grass.
+ */
+export const stairWanted = (t: { laid: string | null; worn: 'none' | 'desire' | 'dirt' }): boolean => !!t.laid || t.worn === 'dirt';
+
+/**
  * Height of the walker on the stair or ramp that leads up to a raised floor (the stilted house's deck, a high porch): the floor itself at the
  * porch edge (`d` = 0), the ground `run` units out (and beyond), eased between so nobody pops up the whole rise as they step in.
  * The run grows with the rise (a stair of about 1:1.6 rise to run, at least 0.12 u, at most 0.9 u).

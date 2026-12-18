@@ -13,7 +13,7 @@ export type MaterialId = 'lumber' | 'logs' | 'firewood' | 'fieldstone' | 'concre
   | 'lead_sheet' | 'faraday_mesh' | 'blast_valve' | 'filter_set'
   | 'fresh' | 'frozen' | 'canned' | 'staples' | 'meds' | 'seed' | 'lids' | 'plow' | 'stabilizer' | 'traps' | 'hygiene' | 'gun_safe' | 'gun_cleaning' | 'fishing_gear' | 'snares' | 'smoker' | 'goat' | 'pig' | 'steer' | 'rabbit' | 'hay' | 'feed' | 'water_jugs' | 'ibc_tote' | 'water_trailer' | 'water_filter' | 'ro_system' | 'softener' | 'greywater' | 'hand_pump' | 'potassium_iodide' | 'geiger_counter'
   | 'plate_carrier' | 'ifak' | 'nvg' | 'thermal' | 'radios' | 'cameras' | 'thermal_cam' | 'driveway_alarm' | 'floodlights' | 'blackout_curtains' | 'wall_insulation' | 'gen_baffles' | 'gen_vault' | 'tripwire' | 'dog' | 'puppy' | 'kibble' | 'dogbed' | 'doghouse' | 'steel_door' | 'window_bars' | 'sandbags' | 'safe_room' | 'sw_radio' | 'ham_rig' | 'helmet' | 'soft_armor'
-  | 'modular_unit'
+  | 'modular_unit' | 'water_bleach'
   | 'grenades' | 'rpg_launcher' | 'rpg_rounds' | 'suppressor'
   | 'mines' | 'greenhouse_kit' | 'fruit_trees' | 'ground_sensor' | 'passage_hatch' | 'vehicle_parts'
   | 'bugout_bag' | 'bugout_cache' | 'security_door' | 'window_shutters' | 'ballistic_panels' | 'safe_room_hardened'
@@ -36,6 +36,8 @@ export type MaterialId = 'lumber' | 'logs' | 'firewood' | 'fieldstone' | 'concre
   | 'antibiotics' | 'splints' | 'ors' | 'dental_kit' | 'midwife_kit' | 'medical_books'
   // the herd, the bees and the sugar bush (sim/herd.ts, sim/bees.ts, sim/maple.ts)
   | 'cow' | 'cheese_kit' | 'vet_kit' | 'bee_nuc' | 'hive_supplies' | 'beeswax' | 'maple_taps'
+  // wild food and water (sim/landGives.ts)
+  | 'trap_line' | 'spring_box'
   // breeding swine and reusable canning lids (sim/swine.ts, sim/kitchen.ts)
   | 'sow' | 'boar' | 'lids_reuse'
   // the domed compound (sim/dome/): kits sold by the contractor, installed by their erectors
@@ -205,6 +207,7 @@ export const MATERIALS: Record<MaterialId, MaterialDef> = {
   ibc_tote: { id: 'ibc_tote', name: '264 gal water tote (IBC)', unit: '264 gal food-grade tote on a pallet: more storage', price: 180 },
   water_trailer: { id: 'water_trailer', name: 'Water trailer', unit: 'a 264 gal tank on a utility trailer: haul from the standpipe or the creek', price: 2800 },
   water_filter: { id: 'water_filter', name: 'Gravity water filter', unit: 'ceramic gravity filter, about a year of cartridges for a family', price: 350 },
+  water_bleach: { id: 'water_bleach', name: 'Unscented bleach', unit: 'a gallon of plain 6 % bleach: eight drops a gallon treats about 9,000 gal of drinking water (not scented, not "splashless")', price: 5 },
   ro_system: { id: 'ro_system', name: 'Reverse osmosis', unit: 'under-sink reverse osmosis for drinking water (takes out arsenic)', price: 1200 },
   softener: { id: 'softener', name: 'Water softener', unit: 'for hard water: saves the pump and the pipes', price: 900 },
   hand_pump: { id: 'hand_pump', name: 'Deep-well hand pump', unit: 'a Simple Pump-style hand pump fitted down the drilled well\'s casing beside the electric pump: water with no power, by hand, from as deep as 330 ft', price: 2200 },
@@ -212,6 +215,8 @@ export const MATERIALS: Record<MaterialId, MaterialDef> = {
   geiger_counter: { id: 'geiger_counter', name: 'Radiation meter', unit: 'a handheld survey meter (reads up to 1,000 R/h): tells the shelter the real outside dose rate, so the family comes out when it is safe', price: 450 },
   greywater: { id: 'greywater', name: 'Graywater system', unit: 'diverter, surge tank and mulch basins: sink and shower water to the garden', price: 900 },
   fishing_gear: { id: 'fishing_gear', name: 'Fishing gear', unit: 'rods, reels, tackle box, waders', price: 120 },
+  trap_line: { id: 'trap_line', name: 'Trap line', unit: 'a line of two dozen sets (body-grip and foothold traps, stakes, lure) for fall and winter small game and fur: checked on the Hunt hours', price: 140 },
+  spring_box: { id: 'spring_box', name: 'Spring box', unit: 'a concrete spring box with a screened overflow and lid: keeps the spring clean and catches about a fourth more of its flow', price: 450 },
   snares: { id: 'snares', name: 'Snares', unit: 'a dozen wire snares for rabbits and grouse', price: 40 },
   goat: { id: 'goat', name: 'Dairy goat', unit: 'a bred doe in milk: about 2 quarts a day (hay and a little grain)', price: 350 },
   pig: { id: 'pig', name: 'Feeder pig', unit: 'a weaned feeder pig: to the butcher in November (bagged feed)', price: 150 },

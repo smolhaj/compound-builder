@@ -124,7 +124,7 @@ export interface CardState {
 const toBuy = (bill: Partial<Record<MaterialId, number>>) => Object.entries(bill).filter(([m]) => MATERIALS[m as MaterialId].price !== null).map(([material, qty]) => ({ material: material as MaterialId, qty: qty as number }));
 const kindBill = (e: CatalogEntry): Partial<Record<MaterialId, number>> => e.run ? runBill(e.key.slice(6) as PerimeterKind, per100()) : (BLUEPRINTS[e.key] ? totalBill(BLUEPRINTS[e.key]) : {});
 const kindHours = (e: CatalogEntry): number => e.run ? runHours(e.key.slice(6) as PerimeterKind, per100()) : (BLUEPRINTS[e.key] ? totalHours(BLUEPRINTS[e.key]) : 0);
-const hoursText = (h: number): string => `${Math.round(h)} h`;
+const hoursText = (h: number): string => `${Math.round(h).toLocaleString('en-US')} hrs`;
 const usd = (n: number): string => '$' + Math.round(n).toLocaleString('en-US');
 const permitOn = (s: GameState, e: CatalogEntry): boolean => !e.run && needsPermit(e.key) && s.paper.permits && countyWorks(s);
 

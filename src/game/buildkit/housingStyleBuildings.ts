@@ -76,6 +76,14 @@ function deckStair(p: Parts, x: number, zTop: number, dir: 1 | -1, yTop: number,
 /** The lodge's frame: 12 × 15 m body, the deck takes the rest of the 15 × 18 m footprint. */
 const L = { W: 2.0, D: 2.5, T: 0.07, wallH: 0.98, rise: 0.62, eave: 0.1, deck: 0.25, storey: 0.5, chimX: -0.5 };
 
+/** The basement stair (2.85 m rise, 0.9 m wide) on the right wall: its middle at x, z, rising toward the front. */
+const LODGE_CELLAR_STAIR = { x: 0.8, z: 0.22, rise: 2.85, run: 3.6, wm: 0.9 };
+/** The stairwell cut in the main floor over the stair's upper part (where the head would meet the boards): from the right wall to a hand past the stair's left stringer, from the bath wall to the stair's top. */
+function lodgeStairwell(): { x0: number; z0: number; x1: number; z1: number } {
+  const s = LODGE_CELLAR_STAIR, half = s.run * M / 2, w = s.wm * M / 2;
+  return { x0: s.x - w - 0.02, x1: L.W / 2 - L.T, z0: s.z - 0.1, z1: s.z + half + 0.005 };
+}
+
 function lodge(def: KitPieceDef, seed = 1, opts: BuildOpts = {}, solar = false, plinth = false): THREE.Group {
   const { W, D, T, wallH, rise, eave } = L, hw = W / 2, hd = D / 2;
   const y0 = def.floorY, yE = y0 + wallH, f2 = y0 + L.storey, bw = 0.07;
@@ -90,12 +98,13 @@ function lodge(def: KitPieceDef, seed = 1, opts: BuildOpts = {}, solar = false, 
     front: [door,
       { kind: 'window', at: -0.62, w: 0.34, h: 0.4, sill: 0.07 }, { kind: 'window', at: 0.62, w: 0.34, h: 0.4, sill: 0.07 },
       { kind: 'window', at: -0.28, w: 0.22, h: 0.3, sill: 0.62 }, { kind: 'window', at: 0.28, w: 0.22, h: 0.3, sill: 0.62 }],
-    back: [{ kind: 'window', at: -0.62, w: 0.4, h: 0.4, sill: 0.07 }, { kind: 'door', at: 0.62, w: 0.22, h: 0.44 }, { kind: 'window', at: 0, w: 0.4, h: 0.3, sill: 0.62 }],
+    back: [{ kind: 'window', at: -0.62, w: 0.4, h: 0.4, sill: 0.07 }, { kind: 'door', at: 0.2, w: 0.22, h: 0.44 }, { kind: 'window', at: -0.05, w: 0.18, h: 0.3, sill: 0.62 }],
     left: [-0.9, -0.1, 0.7].map(at => ({ kind: 'window' as const, at, w: 0.3, h: 0.4, sill: 0.07 })).concat([-0.5, 0.3, 1.0].map(at => ({ kind: 'window' as const, at, w: 0.24, h: 0.3, sill: 0.62 }))),
     right: [-0.9, -0.1, 0.7].map(at => ({ kind: 'window' as const, at, w: 0.3, h: 0.4, sill: 0.07 })).concat([-0.5, 0.3, 1.0].map(at => ({ kind: 'window' as const, at, w: 0.24, h: 0.3, sill: 0.62 }))),
     gableWindow: { front: true, back: true, w: 1.3, h: 0.5, y: 0.04, rake: true },
     chimney: { kind: 'stone', x: L.chimX },
     tieBeams: [-0.75, -0.1, 0.55], ceiling: 'pine_panel', corners: 'logs', curtains: 'curtain_red',
+    floorHoles: plinth ? undefined : [lodgeStairwell()],
   }, (c: FurnishCtx) => furnishLodge(c, { y0, f2, clear, plinth }), parts, p => lodgeShell(p, { y0, yE, f2, bw, hw, hd, hatches, solar, plinth }));
   return group;
 }
@@ -278,7 +287,7 @@ function furnishLodge(c: FurnishCtx, o: { y0: number; f2: number; clear: Collide
   // the master suite, back right: partitions, a double bed, nightstands, a dresser; the bath beside it
   c.partition(0.42, back, 0.42, -0.4, [{ at: (-0.4 - back) - 0.25, w: 0.16, sill: 0, h: 0.4 }], 'pine_panel', 0.49);
   c.partition(0.42, -0.4, right, -0.4, [], 'pine_panel', 0.49);
-  c.partition(0.42, 0.12, right, 0.12, [{ at: 0.33, w: 0.16, sill: 0, h: 0.4 }], 'pine_panel', 0.49);   // (was 0.04: it ended in the right wall's window)
+  c.partition(0.42, 0.12, right, 0.12, o.plinth ? [{ at: 0.33, w: 0.16, sill: 0, h: 0.4 }] : [], 'pine_panel', 0.49);   // (was 0.04: it ended in the right wall's window; the bath is open to the hall, and over a basement the cellar stairwell sits behind this wall)
   I({ x: 0.68, z: back + 0.22 }, a => { Furniture.bed(a, true, 'quilt_red'); sickSlot(a); });
   I({ x: 0.52, z: back + 0.06 }, a => Furniture.nightstand(a));
   I({ x: right - 0.06, z: back + 0.06 }, a => Furniture.nightstand(a));
@@ -353,7 +362,7 @@ function furnishLodge(c: FurnishCtx, o: { y0: number; f2: number; clear: Collide
   B({ x: right - 0.08, z: 0.82 }, a => Furniture.waterHeater(a));
   B({ x: right - 0.2, z: 1.05 }, a => { a('poly_tank', new THREE.CylinderGeometry(0.05, 0.05, 0.14, 12).translate(0, 0.08, 0)); a('iron', box(0.01, 0.2, 0.01, 0.07, 0, 0)); });
   B({ x: 0.62, z: front - 0.04, rot: Math.PI }, a => { a('steel', box(0.18, 0.28, 0.07, 0, 0.1, 0)); a('led_green', box(0.01, 0.01, 0.01, 0.04, 0.3, 0.04)); });   // the panel board
-  B({ x: 0.8, z: 0.9 }, a => Furniture.generator(a));
+  B({ x: 0.74, z: 0.92 }, a => Furniture.generator(a));
   B({ x: right - 0.05, z: 0.7 }, a => Furniture.barrel(a));
   B({ x: 0.28, z: front - 0.1, rot: Math.PI }, a => Furniture.workbench(a, 2.4));
   B({ x: 0.28, z: front - 0.04, rot: Math.PI }, a => Furniture.toolWall(a, 2.4, 1.05), false);
@@ -362,9 +371,12 @@ function furnishLodge(c: FurnishCtx, o: { y0: number; f2: number; clear: Collide
   B({ x: -0.5, z: -0.62, rot: 0 }, a => Furniture.sofa(a, 'quilt_blue'));
   B({ x: 0.45, z: -0.55, rot: Math.PI / 2 }, a => Furniture.table(a, 1.4, 0.8));
   B({ x: left + 0.05, z: -0.1, rot: Math.PI / 2 }, a => Furniture.shelfUnit(a, 1.4, 1.8, 'books'));
-  B({ x: 0.75, z: -0.2 }, a => Furniture.stool(a));
   // stairs up from the family room to the kitchen
-  B({ x: right - 0.12, z: -0.1, rot: Math.PI }, a => Furniture.stairs(a, 3.0, 3.6, 0.9));
+  const cs = LODGE_CELLAR_STAIR;
+  B({ x: cs.x, z: cs.z, rot: Math.PI }, a => Furniture.stairs(a, cs.rise, cs.run, cs.wm, false));
+  // a guard rail along the open side of the stairwell above it
+  const well = lodgeStairwell();
+  piece(parts.sink, 'interior', { x: well.x0 - 0.012, z: (well.z0 + well.z1) / 2, y: c.y0 + 0.004, rot: Math.PI / 2 }, a => Furniture.rail(a, (well.z1 - well.z0 - 0.04) / M), false);
   }
   void yE;
 }
@@ -414,8 +426,8 @@ function furnishTwoStorey(c: FurnishCtx, o: TwoStorey): void {
   I({ x: right - 0.06, z: 0.81, rot: -Math.PI / 2 }, a => Furniture.cookstove(a));
   if (w.wired) I({ x: right - 0.065, z: 0.15, rot: -Math.PI / 2 }, a => Furniture.fridge(a));
   I({ x: 0.55, z: 0.55, rot: Math.PI / 2 }, a => Furniture.island(a, 1.6));
-  I({ x: 0.45, z: 0.8, rot: Math.PI / 2 }, a => Furniture.table(a, 1.2, 0.8));
-  I({ x: 0.59, z: front - 0.1, rot: Math.PI }, a => Furniture.shelfUnit(a, 1.0, 1.6, 'food'));
+  I({ x: 0.45, z: 0.76, rot: Math.PI / 2 }, a => Furniture.table(a, 1.2, 0.8));
+  I({ x: 0.36, z: front - 0.04, rot: Math.PI }, a => Furniture.shelfUnit(a, 0.8, 1.6, 'food'));
   // bedroom (back, between the hall and the bath) and the bath (back right)
   I({ x: 0.38, z: back + 0.22 }, a => { Furniture.bed(a, true, 'quilt_red'); sickSlot(a); });
   I({ x: 0.24, z: back + 0.06 }, a => Furniture.nightstand(a));
@@ -425,7 +437,7 @@ function furnishTwoStorey(c: FurnishCtx, o: TwoStorey): void {
   I({ x: 0.6, z: -0.55 }, a => (w.plumbed && w.septic ? Furniture.flushToilet(a) : Furniture.toilet(a)));
   if (w.wired) for (const [x, z] of [[-0.55, -0.5], [-0.62, 0.45], [0.55, 0.6]] as const) I({ x, z, y: o.f2 - 0.05 }, a => Furniture.pendant(a, 0.5), false);
   const tableY = c.y0 + 0.004 + 0.76 * M;
-  c.C({ x: 0.45, z: 0.95, y: tableY }, a => Clutter.fruitBowl(a), 0.8);
+  c.C({ x: 0.45, z: 0.76, y: tableY }, a => Clutter.fruitBowl(a), 0.8);
   c.C({ x: -0.55, z: -0.5, y: tableY }, a => Clutter.plate(a), 0.7);
   c.C({ x: -0.3, z: 0.62, y: c.y0 + 0.004 + 0.36 * M }, a => Clutter.cat(a), 0.5);
   c.C({ x: left + 0.002, z: -0.65, y: c.y0 + 1.3 * M, rot: Math.PI / 2 }, a => Clutter.picture(a, 0.8, 0.6, c.rnd() < 0.5 ? 'art_mountains' : 'art_sunset'), 1);
@@ -456,7 +468,7 @@ function furnishTwoStorey(c: FurnishCtx, o: TwoStorey): void {
   I({ x: 0.3, z: 0.62, rot: Math.PI / 2 }, a => Furniture.diningTable(a));
   dressEvenings(c, { x: 0.3, z: 0.62, rot: Math.PI / 2 });
   I({ x: left + 0.02, z: 0.82, rot: Math.PI / 2 }, a => Furniture.wallShelf(a, 1.2, 1.5, 2, 'jars'), false);
-  I({ x: 0.5, z: front - 0.04, rot: Math.PI }, a => Furniture.shelfUnit(a, 1.0, 1.6, 'food'));
+  I({ x: 0.36, z: front - 0.04, rot: Math.PI }, a => Furniture.shelfUnit(a, 0.8, 1.6, 'food'));
   I({ x: -0.3, z: front - 0.01, rot: Math.PI }, a => Furniture.coatPegs(a, 1.0), false);
   if (w.wired) for (const [x, z] of [[-0.2, 0.5], [0.3, 0.62], [-0.3, -0.45]] as const) I({ x, z, y: o.f2 - 0.05 }, a => Furniture.pendant(a, 0.5), false);
   // the ground-floor bedroom and bath, back right
@@ -466,7 +478,7 @@ function furnishTwoStorey(c: FurnishCtx, o: TwoStorey): void {
   I({ x: 0.12, z: back + 0.22 }, a => { Furniture.bed(a, true, 'quilt_red'); sickSlot(a); });
   I({ x: -0.04, z: back + 0.06 }, a => Furniture.nightstand(a));
   I({ x: right - 0.09, z: back + 0.2, rot: Math.PI / 2 }, a => Furniture.tub(a));
-  I({ x: right - 0.04, z: -0.55, rot: -Math.PI / 2 }, a => Furniture.washstand(a));
+  I({ x: right - 0.04, z: -0.72, rot: -Math.PI / 2 }, a => Furniture.washstand(a));
   I({ x: 0.6, z: -0.5 }, a => (w.plumbed && w.septic ? Furniture.flushToilet(a) : Furniture.toilet(a)));
   I({ x: 0.3, z: -0.1 }, a => Furniture.workbench(a, 1.8));
   I({ x: 0.06, z: -0.2 }, a => Furniture.stairs(a, 2.8, 3.4, 0.9));
@@ -500,14 +512,14 @@ function furnishTwoStorey(c: FurnishCtx, o: TwoStorey): void {
   for (const r of floor) parts.add('deck', box(r.x1 - r.x0, 0.025, r.z1 - r.z0, (r.x0 + r.x1) / 2, o.f2 - 0.025, (r.z0 + r.z1) / 2), 'loft');
   for (const z of [-0.6, 0.0, 0.5]) if (z < top) parts.add('wood_dark', box(right - left, 0.04, 0.045, 0, o.f2 - 0.07, z), 'loft');
   if (o.open !== null) U({ x: 0, z: o.open - 0.02 }, a => Furniture.rail(a, (right - left - 0.4) / M));
-  U({ x: 0.34, z: -0.2, rot: 0 }, a => Furniture.rail(a, 0.4 / M));
+  U({ x: 0.42, z: -0.2, rot: 0 }, a => Furniture.rail(a, 0.25 / M));
   const par = (ax: number, az: number, bx: number, bz: number, ops: Array<{ at: number; w: number; sill: number; h: number }> = []) => parts.collide(...wallRun(parts.sink, 'loft', 'pine_panel', { ax, az, bx, bz, y0: o.f2, h: 0.42, t: 0.02, openings: ops }));
-  par(-0.22, back, -0.22, -0.12, [{ at: 0.6, w: 0.15, sill: 0, h: 0.36 }]);
+  par(-0.22, back + 0.14, -0.22, -0.12, [{ at: 0.46, w: 0.15, sill: 0, h: 0.36 }]);   // (starts past the hearth stack, which runs up through the loft)
   par(left, -0.12, -0.22, -0.12);
   par(0.26, back, 0.26, -0.12, [{ at: 0.6, w: 0.15, sill: 0, h: 0.36 }]);
   par(0.26, -0.12, right, -0.12);
-  U({ x: -0.47, z: back + 0.2 }, a => Furniture.bunk(a, 'quilt_red', 'quilt_blue'));
-  U({ x: -0.3, z: back + 0.2 }, a => Furniture.single(a, 'quilt_blue'));
+  U({ x: -0.5, z: back + 0.32 }, a => Furniture.bunk(a, 'quilt_red', 'quilt_blue'));
+  U({ x: -0.33, z: back + 0.32 }, a => Furniture.single(a, 'quilt_blue'));
   U({ x: -0.45, z: -0.4 }, a => Furniture.rug(a, 1.6, 1.2));
   U({ x: 0.48, z: back + 0.22 }, a => Furniture.bed(a, true, 'quilt_blue'));
   U({ x: 0.36, z: back + 0.06 }, a => Furniture.nightstand(a));
@@ -632,7 +644,7 @@ function containerHouse(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE
     front: [{ kind: 'door', at: -0.2, w: 0.16, h: 0.36 }, { kind: 'window', at: 0.18, w: 0.3, h: 0.34, sill: 0.04 }],
     back: [{ kind: 'window', at: -0.2, w: 0.2, h: 0.28, sill: 0.1 }, { kind: 'window', at: 0.2, w: 0.2, h: 0.28, sill: 0.1 }],
     left: [-0.75, -0.25, 0.25, 0.75].map(at => ({ kind: 'window' as const, at, w: 0.34, h: 0.3, sill: 0.08 })),
-    right: [{ kind: 'window', at: -0.7, w: 0.34, h: 0.3, sill: 0.08 }, { kind: 'window', at: -0.1, w: 0.34, h: 0.3, sill: 0.08 }, { kind: 'door', at: 0.55, w: 0.16, h: 0.36 }],
+    right: [{ kind: 'window', at: -0.7, w: 0.34, h: 0.3, sill: 0.08 }, { kind: 'window', at: -0.1, w: 0.34, h: 0.3, sill: 0.08 }, { kind: 'door', at: 0.42, w: 0.16, h: 0.36 }],
     corners: 'none', curtains: 'curtain_red',
   }, (c: FurnishCtx) => furnishContainer(c, { f2, up }), new Parts(seed, opts), p => {
     // corner castings and the ribbed doors' end frames, the weld seams and the steel grade beam on the piers
@@ -689,9 +701,8 @@ function furnishContainer(c: FurnishCtx, o: { f2: number; up: Rect }): void {
   // left container: the kitchen at the front, then the living area with a wood stove, a sofa, the dining table
   I({ x: left + 0.05, z: front - 0.45, rot: Math.PI / 2 }, a => Furniture.counter(a, 3.2, 0.5, !!w.plumbed));
   if (w.wired) I({ x: left + 0.065, z: front - 0.9, rot: Math.PI / 2 }, a => Furniture.fridge(a));
-  I({ x: -0.12, z: front - 0.4, rot: Math.PI / 2 }, a => Furniture.island(a, 1.5));
-  I({ x: -0.2, z: 0.62, rot: Math.PI / 2 }, a => Furniture.diningTable(a));
-  dressEvenings(c, { x: -0.2, z: 0.62, rot: Math.PI / 2 });
+  I({ x: -0.15, z: 0.62, rot: Math.PI / 2 }, a => Furniture.diningTable(a, 0.58));   // (no island: the kitchen container is 2.4 m wide, and an island there stood in the table)
+  dressEvenings(c, { x: -0.15, z: 0.62, rot: Math.PI / 2 });
   I({ x: -0.2, z: 0.1, rot: Math.PI }, a => Furniture.sofa(a, 'quilt_blue'));
   I({ x: -0.2, z: -0.1, rot: Math.PI }, a => Furniture.rug(a, 2.0, 2.0), false);
   I({ x: -0.18, z: back + 0.1 }, a => Furniture.woodStove(a, 1.6, 0.0));
@@ -707,12 +718,12 @@ function furnishContainer(c: FurnishCtx, o: { f2: number; up: Rect }): void {
   I({ x: 0.14, z: -0.18 }, a => Furniture.shower(a));
   I({ x: right - 0.06, z: -0.05, rot: -Math.PI / 2 }, a => Furniture.washstand(a));
   I({ x: 0.3, z: -0.1 }, a => (w.plumbed && w.septic ? Furniture.flushToilet(a) : Furniture.toilet(a)));
-  I({ x: 0.12, z: 0.5 }, a => Furniture.bunk(a, 'quilt_red', 'quilt_blue'));
-  I({ x: 0.3, z: 0.5 }, a => Furniture.single(a, 'quilt_blue'));
+  I({ x: 0.12, z: 0.72 }, a => Furniture.bunk(a, 'quilt_red', 'quilt_blue'));
+  I({ x: 0.3, z: 0.72 }, a => Furniture.single(a, 'quilt_blue'));
   I({ x: 0.18, z: 0.95, rot: Math.PI }, a => Furniture.dresser(a, 1.0));
-  if (w.wired) for (const [x, z] of [[-0.2, 0.62], [-0.12, front - 0.4], [0.2, 0.1]] as const) I({ x, z, y: c.yE - 0.05 }, a => Furniture.pendant(a, 0.4), false);
+  if (w.wired) for (const [x, z] of [[-0.15, 0.62], [0.2, 0.1]] as const) I({ x, z, y: c.yE - 0.05 }, a => Furniture.pendant(a, 0.4), false);
   const tableY = c.y0 + 0.004 + 0.76 * M, counterY = c.y0 + 0.004 + 0.9 * M;
-  c.C({ x: -0.2, z: 0.62, y: tableY }, a => Clutter.fruitBowl(a), 0.8);
+  c.C({ x: -0.15, z: 0.62, y: tableY }, a => Clutter.fruitBowl(a), 0.8);
   c.C({ x: left + 0.05, z: front - 0.5, y: counterY - 0.006 }, a => Clutter.dishes(a), 0.9);
   c.C({ x: left + 0.05, z: front - 0.3, y: counterY }, a => Clutter.jars(a, 3), 0.8);
   c.C({ x: -0.3, z: 0.02, y: c.y0 + 0.004 + 0.36 * M, rot: Math.PI }, a => Clutter.cat(a), 0.5);
@@ -721,8 +732,8 @@ function furnishContainer(c: FurnishCtx, o: { f2: number; up: Rect }): void {
   // the upper container: a main bedroom with a desk, reached by the stair from the front deck? no, by the ladder-stair inside the right container
   const up = o.up, cx = (up.x0 + up.x1) / 2, U = (p: { x: number; z: number; rot?: number }, fn: (a: Add) => void) => piece(parts.sink, 'loft', { ...p, y: f2y }, fn, false);
   parts.add('deck', box(up.x1 - up.x0, 0.025, up.z1 - up.z0, cx, o.f2 - 0.025, (up.z0 + up.z1) / 2), 'loft');
-  U({ x: cx, z: up.z0 + 0.22 }, a => Furniture.bed(a, true, 'quilt_blue'));
-  U({ x: cx - 0.14, z: up.z0 + 0.06 }, a => Furniture.nightstand(a));
+  U({ x: cx + 0.04, z: up.z0 + 0.22 }, a => Furniture.bed(a, true, 'quilt_blue'));
+  U({ x: cx - 0.13, z: up.z0 + 0.09 }, a => Furniture.nightstand(a));
   U({ x: up.x1 - 0.1, z: 0.3, rot: -Math.PI / 2 }, a => Furniture.workbench(a, 1.4));
   U({ x: cx, z: 0.15 }, a => Furniture.chair(a));
   U({ x: cx, z: 0.7 }, a => Furniture.rug(a, 1.6, 1.4));
@@ -804,21 +815,21 @@ function furnishAdobe(c: FurnishCtx): void {
   I({ x: -0.18, z: 0.5, rot: Math.PI / 2 }, a => Furniture.island(a, 1.6));
   I({ x: 0.3, z: 0.62, rot: Math.PI / 2 }, a => Furniture.diningTable(a));
   dressEvenings(c, { x: 0.3, z: 0.62, rot: Math.PI / 2 });
-  I({ x: 0.5, z: front - 0.04, rot: Math.PI }, a => Furniture.shelfUnit(a, 1.0, 1.6, 'food'));
+  I({ x: 0.36, z: front - 0.04, rot: Math.PI }, a => Furniture.shelfUnit(a, 0.8, 1.6, 'food'));
   I({ x: -0.3, z: front - 0.01, rot: Math.PI }, a => Furniture.coatPegs(a, 1.0), false);
   // two bedrooms and a bath along the back right
   c.partition(0.12, back, 0.12, -0.28, [{ at: 0.3, w: 0.15, sill: 0, h: 0.36 }], 'plaster', 0.46);
   c.partition(0.12, -0.28, right, -0.28, [], 'plaster', 0.46);
   c.partition(0.12, 0.08, right, 0.08, [{ at: 0.3, w: 0.15, sill: 0, h: 0.36 }], 'plaster', 0.46);
-  I({ x: 0.4, z: back + 0.22 }, a => { Furniture.bed(a, true, 'quilt_red'); sickSlot(a); });
+  I({ x: 0.38, z: back + 0.22 }, a => { Furniture.bed(a, true, 'quilt_red'); sickSlot(a); });
   I({ x: 0.24, z: back + 0.06 }, a => Furniture.nightstand(a));
   I({ x: right - 0.06, z: back + 0.06 }, a => Furniture.nightstand(a));
   I({ x: right - 0.05, z: -0.5, rot: -Math.PI / 2 }, a => Furniture.dresser(a, 1.0));
   I({ x: 0.5, z: -0.12 }, a => Furniture.shower(a));
   I({ x: right - 0.04, z: 0.02, rot: -Math.PI / 2 }, a => Furniture.washstand(a));
   I({ x: 0.28, z: -0.1 }, a => (w.plumbed && w.septic ? Furniture.flushToilet(a) : Furniture.toilet(a)));
-  I({ x: -0.55, z: back + 0.22 }, a => Furniture.bunk(a, 'quilt_red', 'quilt_blue'));
-  I({ x: -0.38, z: back + 0.22 }, a => Furniture.single(a, 'quilt_blue'));
+  I({ x: -0.24, z: back + 0.22 }, a => Furniture.bunk(a, 'quilt_red', 'quilt_blue'));
+  I({ x: -0.07, z: back + 0.22 }, a => Furniture.single(a, 'quilt_blue'));
   if (w.wired) for (const [x, z] of [[-0.18, 0.5], [0.3, 0.62], [-0.2, -0.4]] as const) I({ x, z, y: c.yE - 0.03 }, a => Furniture.pendant(a, 0.3), false);
   // the vigas run across the ceiling, bare round logs
   for (let z = back + 0.1; z < front; z += 0.17) parts.add('wood_mid', box(right - left, 0.03, 0.035, 0, c.yE - 0.035, z), 'decor');
