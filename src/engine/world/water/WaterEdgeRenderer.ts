@@ -189,7 +189,12 @@ export function willowGeometry(seed: number): THREE.BufferGeometry {
     const k = 1 + 0.35 * (vnoise(x * 6 + 3, z * 6) - 0.5);
     dp.setXYZ(i, x * k, dp.getY(i) + 0.03 * (vnoise(x * 7, z * 7 + 5) - 0.5), z * k);
   }
-  parts.push(colorize(dome, (x, y, z) => [0.62 + 0.3 * (y - 0.76) * 4 + 0.15 * vnoise(x * 12, z * 12), 1, 1]));
+  const domeG = colorize(dome, (x, y, z) => [0.62 + 0.3 * (y - 0.76) * 4 + 0.15 * vnoise(x * 12, z * 12), 1, 1]);
+  // soft up-and-out normals (the lathe's face the wrong way for a roof seen from underneath: the crown's underside was a black disc)
+  { const dpos = domeG.attributes.position as THREE.BufferAttribute, dn = new Float32Array(dpos.count * 3);
+    for (let i = 0; i < dpos.count; i++) { const x = dpos.getX(i), z = dpos.getZ(i), l = Math.hypot(x, z) || 1, nx = x / l * 0.5, nz = z / l * 0.5, nl = Math.hypot(nx, 0.85, nz); dn[i * 3] = nx / nl; dn[i * 3 + 1] = 0.85 / nl; dn[i * 3 + 2] = nz / nl; }
+    domeG.setAttribute('normal', new THREE.BufferAttribute(dn, 3)); }
+  parts.push(domeG);
   // Hanging streamers: narrow tapering ribbons from the dome down, ragged hem
   const N = 56;
   const pos: number[] = [];
