@@ -111,7 +111,7 @@ export function offsetPts(pts: readonly Pt[], d: number): Pt[] {
  * `under` says whether a point is under a building: pipe and cable trenches
  * stop at its wall and their marker posts stand outside it.
  */
-export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (x: number, z: number) => boolean = () => false, opts: { /** A rock tunnel's mouths opened in cuttings (game/terrain/portalCuts.ts). */ cut?: BoreCut | null; /** Ground inside a dome's shell, graded pad and plant yard: a wall or drain that reaches it stops at its edge (world/trimSpans). */ inside?: (x: number, z: number) => boolean; /** The creek: a moat's water stops at its banks. */ creek?: { zAt(x: number): number; halfWidth: number }; /** A moat's water: how full (0-1) and whether it is ice (sim/waterWorks). */ moat?: { level: number; frozen: boolean }; /** A moat's graded channel (game/perimeter/moatChannel): its pools set the water levels. */ channel?: MoatChannel; lit?: boolean; sensors?: boolean; hostKind?: PerimeterKind; /** The host wall carries razor wire (drawn on the deck's outer rail). */ hostRazor?: boolean; /** A patrol deck rides on this wall (its wire is drawn on the deck). */ deck?: boolean; /** What the entry gate carries (sim/gateSecurity.ts): a double gate, an intercom pole, a caged motor, the response sign; set only on the run with the first way in. */ gateKit?: { sally: boolean; intercom: boolean; motor: boolean; signs?: boolean; /** The gate on this run that carries it (its `at`). */ at: number }; /** The driveway, road end first: every gate the drive passes through is built along its heading (game/perimeter/gateKitLayout.ts). */ drive?: readonly Pt[]; /** While a raid plays: gate leaves go here (each its own pivot, so the cutscene can shut them) instead of into the wall's mesh (game/fx/gateRig.ts). */ rig?: LeafSink } = {}): THREE.Group {
+export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (x: number, z: number) => boolean = () => false, opts: { /** A rock tunnel's mouths opened in cuttings (game/terrain/portalCuts.ts). */ cut?: BoreCut | null; /** Ground inside a dome's shell, graded pad and plant yard: a wall or drain that reaches it stops at its edge (world/trimSpans). */ inside?: (x: number, z: number) => boolean; /** The creek: a moat's water stops at its banks. */ creek?: { zAt(x: number): number; halfWidth: number }; /** A moat's water: how full (0-1) and whether it is ice (sim/waterWorks). */ moat?: { level: number; frozen: boolean }; /** A moat's graded channel (game/perimeter/moatChannel): its pools set the water levels. */ channel?: MoatChannel; /** A moat piece cut off at a rock face: [its start, its end] is a cut, so the water closes in a rounded pool there instead of a square end. */ caps?: readonly [boolean, boolean]; lit?: boolean; sensors?: boolean; hostKind?: PerimeterKind; /** The host wall carries razor wire (drawn on the deck's outer rail). */ hostRazor?: boolean; /** A patrol deck rides on this wall (its wire is drawn on the deck). */ deck?: boolean; /** What the entry gate carries (sim/gateSecurity.ts): a double gate, an intercom pole, a caged motor, the response sign; set only on the run with the first way in. */ gateKit?: { sally: boolean; intercom: boolean; motor: boolean; signs?: boolean; /** The gate on this run that carries it (its `at`). */ at: number }; /** The driveway, road end first: every gate the drive passes through is built along its heading (game/perimeter/gateKitLayout.ts). */ drive?: readonly Pt[]; /** While a raid plays: gate leaves go here (each its own pivot, so the cutscene can shut them) instead of into the wall's mesh (game/fx/gateRig.ts). */ rig?: LeafSink } = {}): THREE.Group {
   const lit = opts.lit ?? true;
   // an upgrade of a finished run is drawn beside the old tier (not on top of it) until it is done and the old one comes down
   const run = run0.replaces ? { ...run0, pts: offsetPts(run0.pts, (run0.replacesKind === 'container_wall' || run0.replacesKind === 'container_stack') ? 0.36 : UPGRADE_OFFSET) } : run0;
@@ -852,6 +852,15 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
         const n = Math.max(1, Math.ceil((s1 - s0) / 0.3));
         const stations: number[] = [];
         for (let i = 0; i <= n; i++) { const sv = s0 + (s1 - s0) * i / n; if (!ch.breaks.some(b => Math.abs(sv - b) < MOAT.dropHalf)) stations.push(sv); }
+        // a piece that ends at a rock cut closes in a rounded pool (a quarter ellipse over the water's own half width) instead of a flat square end
+        const capA = !!opts.caps?.[0] && s0 <= 1e-6, capB = !!opts.caps?.[1] && s1 >= ch.length - 1e-6, E = Math.max(0.4, hw);
+        for (const f of [0.03, 0.12, 0.25, 0.42, 0.64]) { if (capA && f * E < (s1 - s0) / 2) stations.push(s0 + f * E); if (capB && f * E < (s1 - s0) / 2) stations.push(s1 - f * E); }
+        const capF = (s: number): number => {
+          let f = 1;
+          if (capA) { const u = Math.min(1, (s - s0) / E); f = Math.min(f, Math.sqrt(Math.max(0, 1 - (1 - u) * (1 - u)))); }
+          if (capB) { const u = Math.min(1, (s1 - s) / E); f = Math.min(f, Math.sqrt(Math.max(0, 1 - (1 - u) * (1 - u)))); }
+          return f;
+        };
         for (const b of ch.breaks) if (b > s0 + 0.05 && b < s1 - 0.05) stations.push(b - MOAT.dropHalf, b + MOAT.dropHalf);
         stations.sort((a, b) => a - b);
         const yAt = (s: number) => ch.bed[poolAt(ch, s)] + lift;   // (the water falls a step over 2 x dropHalf: a steep ramp of the surface, not a vertical sheet that reflects the whole sky)
@@ -871,10 +880,10 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
           const q = along(run.pts, s), y = yAt(s), yc = ch.bed[poolAt(ch, s)] + MOAT.crest;   // (the crest the terrain is graded to, game/perimeter/moatChannel)
           // where the line meets the creek, the creek is the moat: no second ribbon over its water or banks
           if (opts.creek && Math.abs(q.z - opts.creek.zAt(q.x)) < opts.creek.halfWidth + 2.5) { flush(); rimFlush(); continue; }
-          const lw = hw + 0.06;
+          const cf = capF(s), lw = (hw + 0.06) * cf;
           pos.push(q.x + q.dz * lw, y, q.z - q.dx * lw, q.x - q.dz * lw, y, q.z + q.dx * lw);
           for (const [i, sg] of ([[0, 1], [1, -1]] as const)) {
-            const ax = q.x + q.dz * rIn * sg, az = q.z - q.dx * rIn * sg, bx = q.x + q.dz * rOut * sg, bz = q.z - q.dx * rOut * sg;
+            const ax = q.x + q.dz * rIn * cf * sg, az = q.z - q.dx * rIn * cf * sg, bx = q.x + q.dz * rOut * cf * sg, bz = q.z - q.dx * rOut * cf * sg;
             rimPos[i].push(ax, yc + 0.03, az, bx, yc + 0.03, bz);
           }
         }
