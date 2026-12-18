@@ -4,32 +4,41 @@
 
 ## Contents
 
-1. Welcome: What the game is and how to use this manual
-2. How this game teaches you: Warnings, lesson cards, books and neighbors, and how to find an answer fast
-3. Find it by need: Say what is wrong in plain words and see what to read
-4. Your first hour: A walkthrough from an empty lot to an operational compound
-5. The four pillars: Food, water, power and defense
-6. Reading the screen: The top bar, the bottom bar, the drawers and every key
-7. Where things are: An index of what lives in which panel
-8. Starting out: Modes, difficulty, regions and the money you begin with
-9. The Shop: Every good for sale, its unit, price and buying advice
-10. The build kit: Every building, wall and line with its cost
-11. Domes: The four enclosure tiers, air, plant, climate and bunker rooms
-12. Farm and kitchen: Crops, seed and soil, livestock, preserving and the table
-13. Family, skills and courses: Jobs, skills, courses
-14. The armory: Guns, calibers and the law
-15. Disasters and threats: Every disaster, the storms, and the yearly threats
-16. News, scouting and signals: Who to believe, talking on the radio, walking the road, the alarm
-17. Raids: Gate cards, parleys, orders and the wave clock
-18. Guards, hiding and survival: Hired guards, insiders, stealth, the road post, lockdown, radiation, thirst and cold
-19. Neighbors and trade: Swap days, favors and debts, seasonal prices, relief and word of mouth
-20. The long game: Eras, family, and a world that stays broken
-21. Strategy tips: What experienced players do
-22. Wildfire and drought: what to do in the warning days: Preparation and the stand you take (Standard)
-23. After a fire: the claim, the neighbors and the scar: The weeks after buildings burn (Standard)
-24. Flood: what to do before the water: Sandbags, the herd and where the family sleeps (Standard)
-25. Ice storm and long blackout: what to do before: Wood, one warm room, pipes, fuel, animals and the neighbors (Standard)
-26. Glossary: Terms used in the game
+1. Children, elders and the old dog: What the little ones and the oldest hands need (Standard)
+2. Welcome: What the game is and how to use this manual
+3. How this game teaches you: Warnings, lesson cards, books and neighbors, and how to find an answer fast
+4. Find it by need: Say what is wrong in plain words and see what to read
+5. Your first hour: A walkthrough from an empty lot to an operational compound
+6. The four pillars: Food, water, power and defense
+7. Reading the screen: The top bar, the bottom bar, the drawers and every key
+8. Where things are: An index of what lives in which panel
+9. Starting out: Modes, difficulty, regions and the money you begin with
+10. The Shop: Every good for sale, its unit, price and buying advice
+11. The build kit: Every building, wall and line with its cost
+12. Domes: The four enclosure tiers, air, plant, climate and bunker rooms
+13. Farm and kitchen: Crops, seed and soil, livestock, preserving and the table
+14. Family, skills and courses: Jobs, skills, courses
+15. The armory: Guns, calibers and the law
+16. Disasters and threats: Every disaster, the storms, and the yearly threats
+17. News, scouting and signals: Who to believe, talking on the radio, walking the road, the alarm
+18. Raids: Gate cards, parleys, orders and the wave clock
+19. Guards, hiding and survival: Hired guards, insiders, stealth, the road post, lockdown, radiation, thirst and cold
+20. Neighbors and trade: Swap days, favors and debts, seasonal prices, relief and word of mouth
+21. The long game: Eras, family, and a world that stays broken
+22. Strategy tips: What experienced players do
+23. Wildfire and drought: what to do in the warning days: Preparation and the stand you take (Standard)
+24. After a fire: the claim, the neighbors and the scar: The weeks after buildings burn (Standard)
+25. Flood: what to do before the water: Sandbags, the herd and where the family sleeps (Standard)
+26. Ice storm and long blackout: what to do before: Wood, one warm room, pipes, fuel, animals and the neighbors (Standard)
+27. Glossary: Terms used in the game
+
+## Children, elders and the old dog
+
+On Standard, the youngest and the oldest on the place have a daily life of their own. None of it kills anyone outright; it spends an adult's evening or a few points of rest, and the log tells you what helps.
+
+**Children (5 to 15)** have a chore that fits their age and, from 8, it slowly builds gardening or animal skill. Their games echo what they saw lately: a fight, a death, the season. A child under 13 who was badly shaken (a raid, a death seen, a storm) picks up a named **fear**. It shows as an italic line in their Family row. A grown-up or an elder sitting with them in the evening (about an hour of the sitter's rest) ends it in about two weeks, a grandparent fastest. Alone it takes about two months and adds a little strain every day. Someone who is already strained or worn out will not be sent.
+
+**Elders (68 and up)**: the eyes begin to go somewhere between 68 and 77. Falls become possible and get likelier with age. Someone near them (a partner, a child or a grandchild of 14 or more, rested and steady) cuts the risk to a quarter and costs about an hour of their day. With nobody near, the log warns once a month. A fall is an ordinary small wound, a bad one when the elder is very frail, so the medical rules apply. Elders also pass on what they know best: a grandchild who follows them around gains that skill. When an elder dies the log says whether anyone was near and, if nobody else here had the skill, what went with them. Children who were close take it hard. An old dog's death is marked too, by the child who was closest to it.
 
 ## Welcome
 
@@ -2511,7 +2520,7 @@ Some dangers come from outside and some from inside the wire. This section cover
 
 ### A neighbor at the door (Standard)
 
-On Standard, the first time someone's health would reach zero from hunger, thirst, cold or an untreated wound or illness, a neighbor or a rider on the road comes by with water, a hot meal and what medicine they can spare, leaves a sack of staples (about three weeks of a household's food) and sits the night. That person is pulled back to a weak but standing state once, and never twice: the cause is still there, so use the time to fix it. A small family has one more mercy: after a raid kills or carries off one of its adults, the next raid spares the one left for a full year on Standard (four months on Cozy). A second mercy is for the fight itself: once per person, a defender who would be killed in a raid is dragged to cover by the others and lives, gravely wounded (weeks out of the line, and an untreated wound still kills). It is not for a captive or a man executed. A place with a clinic (the building, or a clinic suite fitted in the house) and a medic at Medicine 3 or better gives it a second chance: a man already dragged once is dragged again, but not twice in one year. Cozy never lets anyone die for good, and Hardcore has none of this.
+On Standard, the first time someone's health would reach zero from hunger, thirst, cold or an untreated wound or illness, a neighbor or a rider on the road comes by with water, a hot meal and what medicine they can spare, leaves a sack of staples (about three weeks of a household's food) and sits the night. That person is pulled back to a weak but standing state once, and never twice: the cause is still there, so use the time to fix it. A small family has one more mercy: after a raid kills or carries off one of its adults, the next raid spares the one left for a full year on Standard (four months on Cozy). A second mercy is for the fight itself: once per person, a defender who would be killed in a raid is dragged to cover by the others and lives, gravely wounded (weeks out of the line, and an untreated wound still kills). The Watch shows it: the man goes down, a second defender kneels to him, takes him up and carries him behind cover, and the report lists him as wounded, not killed. It is not for a captive or a man executed. A place with a clinic (the building, or a clinic suite fitted in the house) and a medic at Medicine 3 or better gives it a second chance: a man already dragged once is dragged again, but not twice in one year. Cozy never lets anyone die for good, and Hardcore has none of this.
 
 ## Neighbors and trade
 
