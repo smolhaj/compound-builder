@@ -77,25 +77,10 @@ describe('generations', () => {
   });
 });
 
-import { adoptCat, miceFactor } from './barnCat';
-import { receive } from './economy';
 import { letGo, canLetGo, adoptDog, PUT_DOWN_FEE } from './pets';
 import { aidsOf } from './generations';
-import { MATERIALS } from './materials';
 
-describe('part 2: cats, aids, letting go', () => {
-  it('a barn cat cuts mice losses, two cut more, and only on Standard', () => {
-    const g = game();
-    expect(miceFactor(g)).toBe(1);
-    adoptCat(g); expect(miceFactor(g)).toBe(0.4);
-    adoptCat(g); expect(miceFactor(g)).toBe(0.25);
-    g.disaster.difficulty = 'hardcore'; expect(miceFactor(g)).toBe(1);
-  });
-  it('a delivered cat arrives, and the fourth is refunded', () => {
-    const g = game(); const m0 = g.money;
-    for (let i = 0; i < 4; i++) receive(g, { material: 'barn_cat', qty: 1 } as never);
-    expect(g.cats!.length).toBe(3); expect(g.money).toBe(m0 + MATERIALS.barn_cat.price!);
-  });
+describe('part 2: aids, letting go', () => {
   it('glasses and a cane go to the elders who need them and cut the fall odds', () => {
     const g = game();
     const el = add(g, 'old', { age: 82, elder: true });

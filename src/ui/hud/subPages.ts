@@ -36,6 +36,7 @@ export const PAGES: Partial<Record<DrawerId, readonly PageDef[]>> = {
   ],
   land: [
     { id: 'place', label: 'The place', blurb: 'Acreage, region, the way in, services' },
+    { id: 'gives', label: 'What it gives', blurb: 'Game, forage and water by season; what to buy' },
     { id: 'paperwork', label: 'Paperwork', blurb: 'Taxes, permits, fines' },
     { id: 'next', label: 'Next door', blurb: 'Parcels you can buy' },
   ],

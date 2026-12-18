@@ -1,12 +1,15 @@
 import { escOnPointerRelease, escTopOf } from '../ui/hud/escStack';
 import { escSnapshot } from '../ui/hud/drawerHooks';
 import { moatStates } from '../sim/waterWorks';
+import { looksKey } from '../sim/finishes';
+import { ageTier } from '../sim/buildingAge';
 import { domesOf } from '../sim/dome/standing';
 import { shelterUnderDome } from '../sim/dome/shelter';
 import { DomeScars } from './props/DomeScars';
 import { DomePortals } from './props/DomePortals';
 import { shellPointAt } from '../sim/dome/siege';
 import { fireMarks, fireOverlayNote } from '../sim/fireRisk';
+import { hazardGrid, hazardOverlayNote, structureRisks, worstBand } from '../sim/terrainHazards';
 import { litTowerIds } from '../sim/towers';
 import { encodePhoto, setPhotoCapturer } from './photoCapture';
 import { shadeGrid, REGION_LAT } from '../sim/shade';
@@ -37,8 +40,10 @@ import { DomeInteriorLook } from './fx/DomeInteriorLook';
 import { breachOf } from '../sim/dome/interiorClimate';
 import { clearDomeMask, writeDomeDaylight } from '../engine/world/season/domeMask';
 import { writeRuinUniforms } from '../engine/world/season/seasonShader';
+import { setFigureCamera } from '../engine/world/people/figureKit';
 import type { ClimateOverlay } from '../engine/world/season/seasonState';
 import { OasisState } from './atmosphere/OasisState';
+import { NO_THREAT, threatLook, type ThreatLook } from './atmosphere/threatLook';
 import { applyDust, dustStorm } from '../engine/world/weather/dustStorm';
 import * as THREE from 'three';
 import { WorldScene } from '../engine/world/WorldScene';
@@ -46,6 +51,7 @@ import { moonPhase, skyDarkness } from '../engine/world/sky/skyState';
 import { BUILDING_VIEWS, useWorldStore, frameCapIsManual } from '../store/worldStore';
 import { DioramaCamera } from './DioramaCamera';
 import { startFrame } from './cameraFraming';
+import { lensScan, type LensScanOpts } from './integrity/lensScan';
 import { aftermathFrame, impactBegins, impactFrame } from './impactFrame';
 import { HomesteadWorld } from './HomesteadWorld';
 import { seasonState, type VisualSeason } from '../engine/world/season/seasonState';
@@ -73,8 +79,8 @@ import { demoBattle } from './battle/demoBattle';
 import { CutscenePlayer } from './battle/CutscenePlayer';
 import { NameLabelLayer } from './battle/NameLabelLayer';
 import { RaidDamageRenderer, type GlassHome } from './props/RaidDamageRenderer';
-import { coverBoxes, eyeOutOfTrees, obstaclesOf, treeBoxes, yardCordBoxes } from './battle/cameraObstacles';
-import { YARD_CORDS } from './props/yardGeometry';
+import { coverBoxes, eyeOutOfTrees, obstaclesOf, treeBoxes, yardCordBoxes, yardPoleBoxes, livedPostBoxes } from './battle/cameraObstacles';
+import { YARD, YARD_CORDS, YARD_LIGHT_H } from './props/yardGeometry';
 import { shellsOf } from './battle/domeStruts';
 import { detailTier } from './buildkit/buildingDetail';
 import { liveBreach, withDamageGaps } from './battle/liveBreach';
@@ -88,6 +94,7 @@ import { LineDirector } from '../sim/raidDialogue';
 import { fireBoxesOf } from './battle/lineOfFire';
 import { useCutsceneView } from '../store/cutsceneStore';
 import { blueprintOf, isFinished } from '../sim/construction';
+import { siteHands as siteHandsOf } from '../sim/siteHands';
 import { isHome } from '../sim/blueprints';
 import { calendarOf, hourOf, SECONDS_PER_DAY } from '../sim/state';
 import { setWindowGlow } from './buildkit/materials';
@@ -106,6 +113,8 @@ import { StarterPreview } from './StarterPreview';
 import { integrityLog } from './integrity/integrity';
 import { parseLowRender, RenderRequests, type QaQuality } from './qaRender';
 import { entrancePick, nearestSpot, onEntrancePreview, setEntrancePreview } from './roadPreview';
+import { WorldQuickTask } from '../ui/QuickTaskMenu';
+import { useQuickTaskStore } from '../store/quickTaskStore';
 
 /** Background damp of the season (ground darkens a little in the shoulder seasons). */
 const SEASON_WETNESS: Record<VisualSeason, number> = { spring: 0.22, fall: 0.28, winter: 0.14, summer: 0 };
@@ -238,6 +247,7 @@ export function GameCanvas() {
     let vsDown: { x: number; y: number } | null = null;
     const onVsDown = (e: PointerEvent) => { vsDown = { x: e.clientX, y: e.clientY }; };
     let servicesKey = '';
+    let looksSeen = '';
     // the entrance card's map pick: the point of the ground under the pointer, when it is on the county road
     const roadPoint = (cx: number, cy: number): number | null => {
       const r = canvas.getBoundingClientRect();
@@ -266,6 +276,9 @@ export function GameCanvas() {
         const r = canvas.getBoundingClientRect();
         vsNdc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
         vsRay.setFromCamera(vsNdc, ws.camera);
+        const who = world.pickPerson(vsRay.ray);
+        if (who) { useQuickTaskStore.getState().openWorld(who, e.clientX, e.clientY); return; }   // a click on a person opens their task menu
+        useQuickTaskStore.getState().closeWorld();
         const id = world.pickBuilding(vsRay.ray);
         if (id) useGameStore.getState().select(id);
         return;
@@ -323,7 +336,7 @@ export function GameCanvas() {
     const rebuildBoundary = () => boundary.build([world.home, ...ownedRects(useGameStore.getState().game)]);
     const showBoundary = () => { boundary.visible = useWorldStore.getState().showBoundary || !!useGameStore.getState().tool?.startsWith('fence:'); };
     rebuildBoundary(); showBoundary();
-    useWorldStore.getState().setSiteGeo({ creekZ: x => world.parcel.creek.zAt(x), creekHalf: world.parcel.creek.halfWidth, roadGate: [world.access.gate.x, world.access.gate.z], drive: world.access.drive.map(p => [p[0], p[1]] as [number, number]), center: [world.camp.x, world.camp.z], ground: (x, z) => world.parcel.natural(x, z).h });
+    useWorldStore.getState().setSiteGeo({ creekZ: x => world.parcel.creek.zAt(x), creekHalf: world.parcel.creek.halfWidth, wet: (x, z) => world.parcel.isCreek(x, z), roadGate: [world.access.gate.x, world.access.gate.z], drive: world.access.drive.map(p => [p[0], p[1]] as [number, number]), center: [world.camp.x, world.camp.z], ground: (x, z) => world.parcel.natural(x, z).h });
     useWorldStore.getState().setSiteQuery({
       height: (x, z) => world.parcel.natural(x, z).h,
       owned: (x, z) => ownsAt(useGameStore.getState().game, x, z),
@@ -360,7 +373,9 @@ export function GameCanvas() {
       const lanes = lanesOf(g);
       const fire = m === 'fire' ? fireMarks(g, world.fuelNear(g.structures)) : [];
       useWorldStore.getState().setFireNote(m === 'fire' ? fireOverlayNote(fire, g.structures.filter(isFinished).length) : null);
-      terrainOv.set(m, t, lanes, siteCandidates(t, { lot: g.site.home, camp: campOf(g) }, lanes), fire, sg);
+      const hz = m === 'hazard' ? { grid: hazardGrid(g.site), rings: g.structures.filter(st => !st.unplaced).map(st => ({ x: st.x, z: st.z, band: worstBand(structureRisks(g, st)) })) } : null;
+      useWorldStore.getState().setFireNote(m === 'hazard' ? hazardOverlayNote(g) : m === 'fire' ? fireOverlayNote(fire, g.structures.filter(isFinished).length) : null);
+      terrainOv.set(m, t, lanes, siteCandidates(t, { lot: g.site.home, camp: campOf(g) }, lanes), fire, sg, hz);
     };
     // the blueprint view: names, rings, gates, towers and tunnels (game/blueprint)
     const host = canvas.parentElement ?? document.body;
@@ -430,7 +445,7 @@ export function GameCanvas() {
       // the terrain overlay (sim/terrain.ts): high ground, lanes, water, sun
       useWorldStore.subscribe(s => s.terrainMode, showTerrain),
       useWorldStore.subscribe(s => s.palette, () => { if (useWorldStore.getState().terrainMode !== 'off') showTerrain(); }),
-      useGameStore.subscribe(s => s.game.structures.length + '|' + s.game.perimeter.length, () => { if (['lanes', 'fire', 'shade'].includes(useWorldStore.getState().terrainMode)) showTerrain(); }),
+      useGameStore.subscribe(s => s.game.structures.length + '|' + s.game.perimeter.length, () => { if (['lanes', 'fire', 'shade', 'hazard'].includes(useWorldStore.getState().terrainMode)) showTerrain(); }),
       // the compound changed: recompute the overlay
       useGameStore.subscribe(s => `${s.game.structures.map(x => x.id + x.stage).join()}|${s.game.perimeter.map(r => r.id + (r.finishedAt === null ? Math.round(r.done) : 'f')).join()}`, () => sight.refresh()),
     ];
@@ -510,7 +525,7 @@ export function GameCanvas() {
       if (!navSolidCache || navSolidCache.sig !== sig || now - navSolidCache.at > 60000) navSolidCache = { sig, at: now, fn: (x: number, z: number) => world.walkBlocked(x, z, 0.04) };
       return navSolidCache.fn;
     };
-    const player = new CutscenePlayer({ battle, ground: world.groundAt, house: homeSpot, commit: () => useGameStore.getState().commitCutscene(), seed: useGameStore.getState().game.seed, domes: () => domesOf(useGameStore.getState().game).map(d => ({ x: d.x, z: d.z, r: d.r, tier: d.tier })), shells: () => shellsOf(domesOf(useGameStore.getState().game), detailTier()), roofTops: () => world.roofTops(), obstacles: () => [...obstaclesOf(useGameStore.getState().game), ...treeBoxes(world.treeSpecs, homeSpot(), 70), ...yardCordBoxes(world.camp, YARD_CORDS), ...(qa.noCover ? [] : coverBoxes(world.lowCover, homeSpot(), 70))] ,
+    const player = new CutscenePlayer({ battle, ground: world.groundAt, house: homeSpot, commit: () => useGameStore.getState().commitCutscene(), seed: useGameStore.getState().game.seed, domes: () => domesOf(useGameStore.getState().game).map(d => ({ x: d.x, z: d.z, r: d.r, tier: d.tier })), shells: () => shellsOf(domesOf(useGameStore.getState().game), detailTier()), roofTops: () => world.roofTops(), obstacles: () => [...obstaclesOf(useGameStore.getState().game), ...treeBoxes(world.treeSpecs, homeSpot(), 70), ...yardCordBoxes(world.camp, YARD_CORDS), ...yardPoleBoxes(world.camp, YARD.poles, YARD_LIGHT_H), ...livedPostBoxes(world.lived.plan.props), ...yardPoleBoxes(world.camp, [{ x: YARD.line.x0, z: YARD.line.z }, { x: YARD.line.x1, z: YARD.line.z }], YARD.line.h + 0.02), ...(qa.noCover ? [] : coverBoxes(world.lowCover, homeSpot(), 70))] ,
       // the invasion look (sim/breach.ts, sim/houseAssault.ts): how the wall comes down, and the fight inside the house; cinematic, the sim's result is kept
       prepare: b0 => {
         // 1. the invasion look (cinematic; the sim's result is kept); 2. the movement rule: every leg goes through a real opening (sim/cutNav.ts).
@@ -547,9 +562,15 @@ export function GameCanvas() {
     let promptAt = -1, skipScene = useCutsceneView.getState().skipScene, skipAll = useCutsceneView.getState().skipAll;
     let battleView: { x: number; z: number; radius: number; pitch: number } | null = null;
     const oasis = new OasisState();
-    const qa: { /** QA: force the dust-storm strength 0-1. */ dust?: number; noCover?: boolean; /** QA: run the frame (sim, camera, effects) without drawing it, to skip ahead cheaply. */ skipDraw?: boolean; frames: number; frameMs: number; lowrender?: boolean; weather?: boolean; /** QA: force a ruined outside world at full strength (fallout | scorched | iceage | dust); the domes stay green. */ ruin?: RuinKind | null; renderNow?: () => Promise<void>; renderFull?: (q?: QaQuality) => Promise<void>; pose: null | { x: number; y: number; z: number; lx: number; ly: number; lz: number; fov?: number } } = { frames: 0, frameMs: 0, pose: null };
+    const qa: { /** QA: force the dust-storm strength 0-1. */ dust?: number; noCover?: boolean; /** QA: run the frame (sim, camera, effects) without drawing it, to skip ahead cheaply. */ skipDraw?: boolean; frames: number; frameMs: number; lowrender?: boolean; weather?: boolean; /** QA: force a severe-weather look (ice glaze, blizzard, heat) as sim/weatherThreats would draw it. */ threat?: ThreatLook; /** QA: force a ruined outside world at full strength (fallout | scorched | iceage | dust); the domes stay green. */ ruin?: RuinKind | null; renderNow?: () => Promise<void>; renderFull?: (q?: QaQuality) => Promise<void>; pose: null | { x: number; y: number; z: number; lx: number; ly: number; lz: number; fov?: number } } = { frames: 0, frameMs: 0, pose: null };
     // window.__cb.qa.renderNow(): draw one frame (a promise); renderFull('high'|'medium'): one slow full-quality, full-resolution shot
-    Object.assign(qa, { integrity: integrityLog });   // window.__cb.qa.integrity: the bounded visual-integrity log (docs/VISUAL_QA.md)
+    Object.assign(qa, { integrity: integrityLog, /** QA: objects whose projected box overlaps the lens region under the live camera (name, kind, distance, area). */ lensScan: (o?: LensScanOpts) => lensScan(ws.scene, ws.camera, o) });   // window.__cb.qa.integrity: the bounded visual-integrity log (docs/VISUAL_QA.md)
+    // window.__cb.qa.hideHud(true): hide EVERY overlay (top and bottom bars, chips, toasts) and leave only the canvas; store.hudHidden folds the side panels only
+    if (lowRender.on) Object.assign(qa, { hideHud: (on = true) => {
+      let st = document.getElementById('qa-hide-hud') as HTMLStyleElement | null;
+      if (!st) { st = document.createElement('style'); st.id = 'qa-hide-hud'; st.textContent = 'body.qa-nohud *{visibility:hidden !important}body.qa-nohud canvas{visibility:visible !important}'; document.head.appendChild(st); }
+      document.body.classList.toggle('qa-nohud', on);
+    } });
     if (lowRender.on) Object.assign(qa, { lowrender: true, renderNow: () => renderReq.request(), renderFull: (q: QaQuality = 'high') => renderReq.request(q) });
     // input recency, for the paused-clock throttle (any pointer, wheel or key counts)
     let manualHinted = false;
@@ -564,6 +585,7 @@ export function GameCanvas() {
     ws.renderer.info.autoReset = false;
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
+      setFigureCamera(ws.camera.position.x, ws.camera.position.y, ws.camera.position.z);      // (each figure layer picks its people's level of detail from this)
       // frame-rate cap (60 by default): a 120 Hz display would otherwise do the whole frame twice as often
       // laptop-safe throttles: a visible but unfocused window draws at BLURRED_FPS; a paused clock (no camera input) at most PAUSED_FPS
       const wsNow = useWorldStore.getState(), gsNow = useGameStore.getState();
@@ -649,7 +671,7 @@ export function GameCanvas() {
         }
       } else promptAt = -1;
       world.setSensors(game.stock.ground_sensor ?? 0);
-      world.syncProgress(game.structures);
+      world.syncProgress(game.structures, siteHandsOf(game));
       world.syncFood(game);
       world.syncBunker(game, now / 1000, hourOf(game.clock.t));
       world.syncTents(game);
@@ -659,6 +681,8 @@ export function GameCanvas() {
       world.syncPerimeter(withDamageGaps(liveBreach.apply(game.perimeter), game.raidDamage), game.clock.t, { lit: fenceLive(game) && !blackoutNow(game), sensors: (game.stock.ground_sensor ?? 0) > 0, gateKit: { sally: hasSallyGate(game), intercom: hasIntercom(game), motor: hasGateMotor(game), signs: responseActive(game) }, moats: Object.fromEntries(moatStates(game).map(m => [m.run.id, { level: m.level, frozen: m.frozen }])) });
       const svKey = `${game.structures.filter(x => x.stage >= 5).length}|${game.perimeter.filter(r => r.finishedAt !== null).length}|${game.utilities.fittings.filter(f => f.finishedAt !== null).length}|${goodsKey(houseGoods(game))}`;
       if (svKey !== servicesKey) { servicesKey = svKey; world.syncServices(game); }
+      const lkKey = game.structures.map(x => { const ag = x.stage >= 5 ? ageTier(game, x) : 0; return x.finish || x.furnish || ag ? x.id + looksKey({ ...x, age: ag }) + (x.stage >= 5 ? '!' : '') : ''; }).join('|');
+      if (lkKey !== looksSeen) { looksSeen = lkKey; world.syncLooks(game); }
       sight.update(6);
       const speedK = game.clock.speed === 0 ? 0 : 60 / SECONDS_PER_DAY[game.clock.speed];
       world.updatePeople(dt, game, hourOf(game.clock.t), speedK);
@@ -669,7 +693,10 @@ export function GameCanvas() {
       world.updateDeliveries(dt, game, speedK);
       world.updateRoadLife(dt, game, speedK);
       const speed = game.clock.speed;
-      const { timeOfDay: t, dayOfYear, totalDays, seasonMode, weatherMode } = useWorldStore.getState();
+      const { timeOfDay: t, dayOfYear, totalDays, seasonMode, weatherMode: weatherPick } = useWorldStore.getState();
+      // a severe-weather day (sim/weatherThreats) takes over the random 'auto' look: ice glaze, a blizzard's wind, a heat wave's shimmer
+      const threat = qa.threat ?? (weatherPick === 'auto' ? threatLook(useGameStore.getState().game.weather, useGameStore.getState().game.clock.t) : NO_THREAT);
+      const weatherMode = threat.k > 0 ? threat.mode : weatherPick;
       const ruinRaw = collapseLook(game);
       const ruin = ruinOf(game.disaster.kind, ruinRaw, qa.ruin ?? null);
       const lookRaw = applyRuinSky(ruinRaw, ruin);
@@ -717,6 +744,7 @@ export function GameCanvas() {
       // dry country in a windy rainless spell lifts dust; a hot dry midday shimmers in a haze (weather/dustStorm.ts: from the weather already running)
       const dustIn = dustStorm({ region: seasonState.climate.id, season: vis, wind: wo.wind, rain: wo.rain, storm: wo.storm, snow: wo.snow, cloud: wo.cloud, hour: t });
       if (qa.dust !== undefined) dustIn.dust = qa.dust;
+      dustIn.heat = Math.max(dustIn.heat, threat.heat);   // (a sim heat wave: the pale hot haze and warm cast too)
       // runaway heat: the existing midday heat haze (a pale low band in the sky and a warm cast) rides the heat anomaly, strongest mid-afternoon
       // (a true shimmer needs a refraction pass; that is cut: no new pass)
       if (lookRaw.scorch > 0) dustIn.heat = Math.max(dustIn.heat, shimmerOf(lookRaw.scorch, t));
@@ -730,8 +758,9 @@ export function GameCanvas() {
         mist: valley.nearMist(ws.camera.position.y),
         ground: world.groundAt,
         ash: weatherMode === 'off' ? 0 : look.ash, ashColor: look.ashColor, ashCover: weatherMode === 'off' ? 0 : look.ashCover,
+        glaze: threat.glaze, windFloor: threat.wind, heat: Math.max(threat.heat, dustIn.heat),
       });
-      valley.applyTo(wx, weatherMode === 'auto');
+      valley.applyTo(wx, weatherMode === 'auto', weatherMode === 'fog' || (threat.wind > 0.6 && weatherMode === 'snow'));
       ws.setHeightFog(valley.params((renderReq.quality ?? ws.quality) === 'high' ? 0.8 : 0.4));
       // nuclear war: the flash, a mushroom cloud on the northern skyline, a sickly hazed sky, grey dust falling
       if (gs.disaster.kind === 'nuclear' && gs.clock.t >= gs.disaster.hitAt && gs.disaster.variant !== 'exchange') {
@@ -757,7 +786,7 @@ export function GameCanvas() {
       ws.cutsceneLift = player.active ? 1 : 0;
       ws.setWeather(wx, Math.max(weather.flash, look.flash, 0.6 * (getHitLive()?.flash ?? 0)), weather.skyLightning);
       // lamps on inside from dusk (which windows, and how, is the atmosphere's: who's up, power, blackout curtains)
-      setWindowGlow(Math.max(0, Math.min(1, (ws.nightFactor - 0.25) / 0.4)), now / 1000, world.atmos.warmth, world.atmos.hearthFire);
+      setWindowGlow(Math.max(0, Math.min(1, (ws.nightFactor - 0.25) / 0.4)), now / 1000, world.atmos.warmth, world.atmos.hearthFire, ws.farGlow);
       world.updateAtmosphere({
         dt, time: now / 1000, hour: t, night: ws.nightFactor, daylight: 1 - ws.nightFactor * 0.85, wind: wx.wind, rain: wx.rain, cloud: wx.cloud,
         snow: Math.max(sp.snow, wx.snowCover * seasonState.weatherSnow) * (wx.rain > 0.3 ? 0.4 : 1), viewportH: canvas.clientHeight || 800, battle: battle.playing, fov: ws.camera.fov,
@@ -1010,7 +1039,7 @@ export function GameCanvas() {
     return () => { cancelled = true; stop(); clearDomeMask(); setPhotoCapturer(null); useWorldStore.getState().setBoot(null); };
   }, []);
 
-  return <canvas ref={ref} style={{ width: '100%', height: '100%' }} />;
+  return <><canvas ref={ref} style={{ width: '100%', height: '100%' }} /><WorldQuickTask /></>;
 }
 
 const _ray = new THREE.Raycaster(), _ndc = new THREE.Vector2(), _hit = new THREE.Vector3();

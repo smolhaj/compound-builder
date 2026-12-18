@@ -31,6 +31,7 @@ import { previewOrderOdds } from '../sim/raidOddsPreview';
 import { oddsWord } from '../sim/raidFairness';
 import { homeUnderSealedDome } from '../sim/dome/sealed';
 import { SCOUT_HINT, SCOUT_NAME, SCOUT_PLANS } from '../sim/scoutPlans';
+import { useCardDock } from './hud/drawerHooks';
 
 
 /** The end of a month's trial. */
@@ -143,6 +144,7 @@ function Fold({ on, label, id, children }: { on: boolean; label: string; id: str
 
 /** Someone at the gate: the dossier and the stances (the game is paused); then what happened. */
 export function GateCard() {
+  const dock = useCardDock();
   const g = useGameStore();
   const gate = g.game.gate;
   const e = gate.pending;
@@ -158,7 +160,7 @@ export function GateCard() {
     const picked = cut ? cut.stance ?? defaultStance(e.stances, p) : null;
     const feed = cut ? null : takeInFood(g.game, e);   // never default to the harmful choice: thin food lights no button
     return (
-      <div style={cut ? raidBox : box}>
+      <div style={cut ? raidBox : { ...box, ...dock }}>
         <ScrollCue on={!!cut}>
         <div style={{ fontSize: 12, letterSpacing: 1, opacity: 0.8, textTransform: 'uppercase' }}>{extraKicker(e.kind) ?? (e.seasonal ? e.seasonal.kicker : e.kind === 'break_in' ? 'In the night' : e.kind === 'ransom' ? 'Word about your child' : e.kind === 'trial_end' ? 'The camp outside the wall' : e.kind === 'guard_stay' ? 'The guard asks to stay' : e.kind === 'insider' ? 'Someone on the inside' : e.kind === 'kin' ? 'Family' : e.kind === 'shelter' ? 'Neighbors at the door' : e.kind === 'move_in' ? (e.title.startsWith('Time') ? 'The warning signs' : 'A decision') : e.kind === 'stranded' ? 'Caught in town' : e.neighbor ? 'A neighbor at the gate' : 'At the gate')}</div>
         <div style={{ fontSize: 19, fontWeight: 700, margin: '2px 0 8px' }}>{e.title}</div>
@@ -175,7 +177,8 @@ export function GateCard() {
         {(e.kind === 'arrival' || e.kind === 'trial_end' || e.kind === 'kin') && !!e.people?.length && <StayPicker e={e} />}
         {(e.kind === 'arrival' || e.kind === 'trial_end' || e.kind === 'kin' || (e.kind === 'shelter' && !e.shelter?.settle)) && !!e.people?.length && <ArrivalHousing people={e.people} />}
         {(e.kind === 'arrival' || e.kind === 'kin' || e.kind === 'trial_end' || e.kind === 'shelter') && !!e.people?.length && !(e.shelter?.settle) && (() => {
-          const c = carryOf(g.game, e.people!), lines = carryLines(c);
+          const c = carryOf(g.game, e.people!), all = carryLines(c);
+          const lines = feed?.risky && c.extra > 0 && all.length > 1 ? all.slice(1) : all;   // (the red cost box below already says the days with them: not twice)
           return <div data-testid="carry"><Hint tone={c.levelWith === 'over' ? 'bad' : c.levelWith === 'tight' ? 'warn' : undefined} more={lines.slice(1).map((l, i) => <div key={i}>{l}</div>)}>{lines[0]}</Hint></div>;
         })()}
         {e.kind === 'arrival' && !!e.secret && (() => {
@@ -272,7 +275,7 @@ export function GateCard() {
     const text = only ? SURRENDER_TEXT : AFTERMATH_TEXT;
     const title = a.wounded && sur ? `${heads} of them are in your hands` : only ? (sur === 1 ? 'One of them gave up' : `${sur} of them gave up`) : a.wounded ? `${a.wounded === 1 ? 'One of them is' : `${a.wounded} of them are`} still out there` : 'The bodies';
     return (
-      <div style={box}>
+      <div style={{ ...box, ...dock }}>
         <div style={{ fontSize: 12, letterSpacing: 1, opacity: 0.8, textTransform: 'uppercase' }}>After the shooting</div>
         <div style={{ fontSize: 19, fontWeight: 700, margin: '2px 0 8px' }}>{title}</div>
         {sur > 0 && <div style={{ marginBottom: 4, opacity: 0.9 }}>{sur === 1 ? 'He dropped his gun and put his hands up. He is on his knees at the gate.' : 'They dropped their guns and put their hands up. They are on their knees at the gate, with someone watching them.'}</div>}
@@ -294,7 +297,7 @@ export function GateCard() {
   if (!c) return null;
   const color = c.tone === 'good' ? '#a8d080' : c.tone === 'bad' ? '#f08070' : '#e8c880';
   return (
-    <div style={box}>
+    <div style={{ ...box, ...dock }}>
       <div style={{ height: 4, background: color, borderRadius: 2, marginBottom: 12 }} />
       <div style={{ fontSize: 19, fontWeight: 700, marginBottom: 6 }}>{c.title}</div>
       <div style={{ marginBottom: 8, opacity: 0.9 }}>{c.text}</div>

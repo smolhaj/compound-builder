@@ -1,6 +1,6 @@
 /**
  * Generations (depth: children, elders and the old dog; docs/depth/generations.md). Once a day, Standard only, after the
- * lineage pass. Pure; optional state `GameState.generations` (made lazily, save v139). Four small things that spend an
+ * lineage pass. Pure; optional state `GameState.generations` (made lazily, save v157). Four small things that spend an
  * adult's evening or a few points of rest and never take a life:
  *
  *  Little hands   kids 5 to 15 have a chore fitted to their age and a game that echoes what they saw (a fight, a death,
@@ -20,7 +20,6 @@ import { closeness, mindOf, psyOf } from './mind';
 import { levelFor, practice, SKILL_NAME, type Practiced } from './skills';
 import { mulberry32, pick } from './rng';
 import { ageYears, allDogs, canLetGo, stageOf, type Dog } from './pets';
-import { catAge, CAT } from './barnCat';
 
 export const GEN = {
   ON: true,
@@ -28,7 +27,7 @@ export const GEN = {
   fearBelow: 13, fearLeft: 40, fearCalm: 2.5, fearElder: 3.2, fearAlone: 0.7, fearAloneStress: 1, fearFatigue: 1.5, fearStrainMax: 60, fearTiredMax: 65, fearCooldown: 60,
   eyesFrom: 68, eyesSpan: 10, frailFrom: 66, frailPerYear: 5, frailSick: 15, fallPerDay: 0.004, carerCut: 0.25, carerFatigue: 1.5, carerAge: 14, carerStressMax: 60, carerTiredMax: 65, aloneSay: 30,
   caneAt: 40, caneCut: 0.6, sayAids: 3650,
-  catSay: 70, catOldDie: 0.15, dogLetGoSay: 60,
+  dogLetGoSay: 60,
   teachHours: 0.4, teachSay: 90, teachLevel: 5,
   elderGrief: 8, unattended: 3, dogGrief: 6, dogBond: 40,
   chronicleYear: 3,
@@ -277,27 +276,6 @@ function oldDogsDay(s: GameState, G: Generations, day: number, out: string[]): v
   }
 }
 
-/** Barn cats: a long life, a quiet end, a few small stories. */
-function catsDay(s: GameState, G: Generations, day: number, r: () => number, out: string[]): void {
-  for (const c of s.cats ?? []) {
-    if (c.died != null) continue;
-    const age = catAge(s, c);
-    if (age >= CAT.oldAt && r() < GEN.catOldDie * ((age - CAT.oldAt + 1) / 365)) {
-      c.died = day;
-      const kid = s.people.find(q => q.kid && here(s, q.id) && q.age < 13);
-      say(s, G, out, `${c.name} didn't come in off the porch rail this morning. ${kid ? `${kid.first} made a bed of feed sacks and left it by the barn door anyway.` : 'The mice will be bolder now.'}`, 'bond');
-      for (const q of s.people) if (q.kid && q.age < 13 && here(s, q.id)) { const ps = psyOf(s, q.id); ps.stress = clamp(ps.stress + 2); }
-      continue;
-    }
-    if (quiet(G, `cat:${c.id}`, day, GEN.catSay)) {
-      const kids = s.people.filter(q => q.kid && q.age >= 4 && here(s, q.id)); const kid = kids[Math.floor(r() * kids.length)];
-      const lines = [`${c.name} left a mouse on the back step, lined up square with the others.`, `${c.name} has claimed the warm spot on the feed bins and won't be moved.`];
-      if (kid) lines.push(`${kid.first} came in with ${c.name} asleep inside their jacket and said nothing about it.`);
-      out.push(lines[Math.floor(r() * lines.length)]);
-    }
-  }
-}
-
 /** Once a day (Standard only). Returns lines for the log. */
 export function generationsDay(s: GameState): string[] {
   if (!GEN.ON || !standard(s)) return [];
@@ -311,7 +289,6 @@ export function generationsDay(s: GameState): string[] {
   kidsDay(s, G, day, r, out);
   endingsDay(s, G, day, out);
   oldDogsDay(s, G, day, out);
-  catsDay(s, G, day, r, out);
   return out;
 }
 

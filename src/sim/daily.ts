@@ -43,7 +43,9 @@ import { putByHours } from './kitchen';
 import { wearTools, workSpeed } from './tools';
 import { absentIdx, jobDayOf } from './weekender';
 import { moodAlert } from './peopleDepth';
-import { bestLevel, levelFor, mentorSkill, practice, skillFactor, teach, type Practiced } from './skills';
+import { soleHandSkills } from './hearth';
+import { bestLevel, levelFor, practice, skillFactor, teach, type Practiced } from './skills';
+import { apprenticesOf, lessonPractice, mentorPick, schoolDay, tradeHours, tradeOf } from './schooling';
 import { ESSENTIAL, mindFit, mindStaysIn, resting } from './mind';
 import { classSlots, COURSES, courseHour, DRILL_HOUR, drillable, drillDay, drillHour, enrollmentOf, teachHour } from './courses';
 import { log } from './economy';
@@ -52,6 +54,8 @@ import { regionFor } from './climate';
 import { pairNudge } from './bonds';
 import { onPost } from './roadPost';
 import { ritualMorale } from './rituals';
+import { confidenceMorale } from './drills';
+import { eyesKey } from './watchcraft';
 
 // ─────────────────────────────────────────────────────────────────────────
 // Duties
@@ -561,14 +565,14 @@ export function autoPlan(s: GameState, ctx: { build: boolean; fell: boolean }, r
   }
   // ── mentoring: mid-afternoon an elder (else the most skilled free adult) works beside the youths who have something to learn from them ──
   {
-    const youths = free.filter(({ p }) => p.kid && p.age >= 10);
+    const youths = free.filter(({ p }) => (p.kid && p.age >= 10) || !!tradeOf(s, p.id));
     const soft = new Set<Duty>(['leisure', 'school', 'laundry', 'cleaning', 'water', 'garden', 'build']);
     if (youths.length) {
       let mentor: { p: Person; i: number } | null = null, pupils: typeof youths = [], bestScore = 0;
       for (const m of [...ableElders, ...adults]) {
         if (fitness(s, m.i, 'mentor') <= 0) continue;
-        const who = youths.filter(y => mentorSkill(s, m.p.id, y.p.id) !== null);
-        const score = who.length + (m.p.elder ? 0.5 : 0) + (m.p.skills.teacher >= 4 ? 0.25 : 0);
+        const who = youths.filter(y => mentorPick(s, m.p.id, y.p.id, []) !== null);
+        const score = who.length + apprenticesOf(s, m.p.id).length + (m.p.elder ? 0.5 : 0) + (m.p.skills.teacher >= 4 ? 0.25 : 0);
         if (who.length && score > bestScore) { bestScore = score; mentor = m; pupils = who; }
       }
       if (mentor) {
@@ -618,7 +622,7 @@ export function autoPlan(s: GameState, ctx: { build: boolean; fell: boolean }, r
     const guards = free.filter(({ p, i }) => fitness(s, i, 'watch') > 0 && (!p.kid || p.age >= 15));
     // volunteers (a standing watch assignment) and night owls first, then the least tired; two nights running and you are off
     const klass = (x: { p: Person }) => (x.p.guard ? -1 : focus[x.p.id] === 'watch' ? 0 : chrono[x.p.id] === 'owl' ? 1 : 2);   // a taken-in guard (sim/guards.ts) keeps the night watch
-    guards.sort((a, b) => (nights[a.p.id] ?? 0) >= 2 === ((nights[b.p.id] ?? 0) >= 2) ? klass(a) - klass(b) || (s.personState[a.i].fatigue ?? 0) - (s.personState[b.i].fatigue ?? 0) || b.p.skills.hunter - a.p.skills.hunter : (nights[a.p.id] ?? 0) >= 2 ? 1 : -1);
+    guards.sort((a, b) => (nights[a.p.id] ?? 0) >= 2 === ((nights[b.p.id] ?? 0) >= 2) ? klass(a) - klass(b) || eyesKey(s, b.p) - eyesKey(s, a.p) || (s.personState[a.i].fatigue ?? 0) - (s.personState[b.i].fatigue ?? 0) || b.p.skills.hunter - a.p.skills.hunter : (nights[a.p.id] ?? 0) >= 2 ? 1 : -1);
     // rotate who takes which shift by day among those of the same standing
     const head = guards.length ? guards.filter(x => klass(x) === klass(guards[0]) && ((nights[x.p.id] ?? 0) >= 2) === ((nights[guards[0].p.id] ?? 0) >= 2)) : [];
     const g = head.length ? [...head.slice(day % head.length), ...head.slice(0, day % head.length), ...guards.filter(x => !head.includes(x))] : [];
@@ -887,10 +891,11 @@ function mentorHour(s: GameState, p: Person, hour: number, personHours: number):
   if (lv.weeds > 40 || lv.harvest > 40) prefer.push('gardener');
   if (lv.animals > 40) prefer.push('husbandry');
   if (lv.kitchen > 40) prefer.push('cooking');
+  prefer.push(...soleHandSkills(s, p.id));
   for (const [j, q] of s.people.entries()) {
-    if (!q.kid || q.age < 8 || !ableAt(s, j) || dutyAt(s, q, hour) !== 'mentor') continue;
-    const k = mentorSkill(s, p.id, q.id, prefer);
-    if (k) teach(s, p.id, q.id, k, Math.max(0.25, personHours));
+    if ((!q.kid && !tradeOf(s, q.id)) || (q.kid && q.age < 8) || !ableAt(s, j) || dutyAt(s, q, hour) !== 'mentor') continue;
+    const pick = mentorPick(s, p.id, q.id, prefer);
+    if (pick && teach(s, p.id, q.id, pick.skill, Math.max(0.25, personHours), pick.boost) > 0 && tradeOf(s, q.id)?.skill === pick.skill) tradeHours(s, q.id, Math.max(0.25, personHours));
   }
   practice(s, p.id, 'leadership', personHours * 0.1);
 }
@@ -1023,12 +1028,13 @@ export function choresDay(s: GameState, r: () => number): string[] {
   }
   tl.yesterday = tl.today; tl.today = {}; tl.dusk = [];
   // teaching: school kids pick up a little of one skill a day, more with a good teacher and long lessons
+  if (taught > 0) schoolDay(s, taught);
   if (taught > 0) s.people.forEach((p, i) => {
     if (!p.kid || p.age < 5 || p.age > 17 || s.personState[i]?.needs.died != null) return;
     const keys = Object.keys(p.skills) as Array<keyof Person['skills']>;
     const k = keys[Math.floor(r() * keys.length)];
     // lessons are practice (sim/skills.ts): a good teacher and long lessons teach more; school goes no further than level 6
-    if (p.skills[k] < 6) practice(s, p.id, k, taught * 0.55);
+    if (p.skills[k] < 6) practice(s, p.id, k, taught * 0.55 * lessonPractice(s));
   });
   // animals unfed for days: first off their feed, then they die one by one
   d.neglect = lv.animals >= 90 ? (d.neglect ?? 0) + 1 : Math.max(0, (d.neglect ?? 0) - 2);
@@ -1117,6 +1123,7 @@ export function lifeMorale(s: GameState, i: number): number {
   if ((ps?.fatigue ?? 0) > 70) m -= 6;
   m += kinPersonal(s, i);
   m += ritualMorale(s.rituals?.score[s.people[i]?.id ?? ''] ?? 0);
+  m += confidenceMorale(s);   // a fresh practice run (sim/drills.ts): a little steadier, capped
   if ((s.daily?.plan.threat ?? 0) >= 1 && Object.values(s.daily!.plan.hours).some(r => r[1] === 'watch' || r[23] === 'watch')) m += 2;
   return m;
 }

@@ -163,7 +163,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
     uForest: { value: lin(look.forest) },
     uRock: { value: lin(look.rock) },
     uScree: { value: lin(0x9a948a) },
-    uSnow: { value: new THREE.Color(0.86, 0.89, 0.93) },
+    uSnow: { value: new THREE.Color(0.77, 0.82, 0.89) },
     // forest floor (regionalLandscape RegionLook.floor): x litter share, y moss share, z open-meadow dulling; all 0 = this region has none
     uFloorDuff: { value: lin(look.floor?.duff ?? 0x3a3020) },
     uFloorLitter: { value: lin(look.floor?.litter ?? 0x5a4630) },
@@ -239,6 +239,8 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           col = mix(col, col * vec3(0.93, 1.05, 0.85), smoothstep(0.46, 0.86, mb * 0.55 + ma * 0.45) * 0.5);
           col = mix(col, mix(col, uDryGrass * (0.88 + 0.22 * nb), 0.7) * vec3(1.06, 1.0, 0.9), smoothstep(0.6, 0.82, ma + 0.18 * (na - 0.5)) * (0.25 + 0.5 * uDry));
           col *= 1.0 - 0.06 * smoothstep(0.66, 0.92, mc);
+          // dry country is never one hue: cured knolls swing warm gold-brown, sheltered swales and drainages stay cooler and greener (scaled by the region's dryness, nothing on green regions)
+          col *= mix(vec3(1.0), mix(vec3(1.07, 0.98, 0.84), vec3(0.93, 1.03, 0.95), smoothstep(0.3, 0.7, mb * 0.5 + ma * 0.5)), uDry);
         }
         // Wooded regions: the open ground is not a clean lawn either. Dull the green
         // toward the olive of old grass, and let leaf litter, duff and moss patch it.
@@ -267,13 +269,15 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
               float g3 = rTriN(vRPos, tw, 7.0), g4 = rTriN(vRPos, tw, 23.0) * (1.0 - smoothstep(0.014, 0.043, fwG));
               col *= 1.0 + grainK * ((g3 - 0.5) * 0.34 + (g4 - 0.5) * 0.42);
               // pebbles and bare grit: separate small stones (two sizes) of their own gray-tan tones with a lit and a shaded side, more of them on dry ground and the bare patches; not under the timber, where litter lies
-              float stoneD = (0.16 + 0.2 * uDry) * (1.0 - 0.7 * smoothstep(0.2, 0.6, vForest)) * flatG;
+              float stoneD = (0.11 + 0.17 * uDry) * (1.0 - 0.7 * smoothstep(0.2, 0.6, vForest)) * flatG;
               vec3 st1 = rStone(xz * 26.0, stoneD * 1.2) * (1.0 - smoothstep(0.012, 0.03, fwG));
               vec3 st2 = rStone(xz * 71.0 + 9.0, stoneD * 1.5) * (1.0 - smoothstep(0.004, 0.011, fwG));
-              vec3 stn = mix(vec3(0.09, 0.085, 0.07), vec3(0.24, 0.215, 0.18), st1.y) * (0.8 + 0.35 * st1.z);
-              col = mix(col, stn, grainK * st1.x * 0.85);
-              vec3 stm = mix(vec3(0.07, 0.065, 0.055), vec3(0.2, 0.18, 0.15), st2.y) * (0.8 + 0.35 * st2.z);
-              col = mix(col, stm, grainK * st2.x * 0.7);
+              vec3 stn = mix(vec3(0.17, 0.16, 0.135), vec3(0.3, 0.275, 0.235), st1.y) * (0.8 + 0.35 * st1.z);
+              stn = mix(stn, col * (0.85 + 0.5 * st1.y), 0.45);   // (a stone carries the ground's own tint: a flat gray disc read as a hole or a coin on wet grass)
+              col = mix(col, stn, grainK * st1.x * 0.55 * (1.0 - 0.7 * uSnowCover));   // (dark stones read as holes in wet grass: lighter tones, softer weight, and fewer on snow)
+              vec3 stm = mix(vec3(0.15, 0.14, 0.12), vec3(0.27, 0.245, 0.21), st2.y) * (0.8 + 0.35 * st2.z);
+              stm = mix(stm, col * (0.85 + 0.5 * st2.y), 0.45);
+              col = mix(col, stm, grainK * st2.x * 0.45);
             }
             // bare-soil patches: the ground's own colour a little darker and warmer, softly edged and gone by about 140 units (the brown flat-edged version, drawn out to 260, was the far dark 'puddle' blobs across a dry meadow)
             col = mix(col, col * vec3(0.9, 0.84, 0.74) * (0.9 + 0.2 * g1), smoothstep(0.6, 0.9, g2) * 0.45 * nearG * flatG * (0.2 + 0.8 * uDry) * (1.0 - smoothstep(30.0, 140.0, camG)) * (1.0 - smoothstep(0.1, 0.5, uSnowCover)));
@@ -466,7 +470,11 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           vec3 warmT = vec3(1.18, 1.02, 0.80), coolT = vec3(0.86, 0.92, 1.0);
           vec3 tint = mix(coolT, warmT, bandT);
           float grain = rTriN(vRPos, tw, 1.7) * 0.6 + rTriN(vRPos, tw, 5.3) * 0.4;
-          vec3 detail = tint * (0.9 + 0.2 * strata) * (0.86 + 0.28 * grain);
+          // a sheer face (slope past ~1) loses its horizontal bedding (that reads as terraces) and gets vertical striations: fluted columns and darker cracks
+          float sheer = smoothstep(0.3, 0.55, slope);
+          float col1 = rNoise(vec2((vRPos.x + vRPos.z) * 3.4, vRPos.y * 0.05 + 3.0)), col2 = rNoise(vec2((vRPos.x + vRPos.z) * 11.0, vRPos.y * 0.08));
+          vec3 detail = tint * (0.9 + 0.2 * mix(strata, 0.5, sheer * 0.85)) * (0.86 + 0.28 * grain) * (1.0 + sheer * (0.85 * (col1 - 0.5) - 0.45 * smoothstep(0.58, 0.78, col2)));
+          rockC = mix(rockC, vec3(dot(rockC, vec3(0.33))) * vec3(0.98, 0.97, 1.0), 0.4 * sheer);   // (a sheer face is grey-brown rock, not warm clay)
           rockC *= mix(vec3(1.0), detail, fineK * 0.85);
           // vertical streaks where water runs
           float streak = rNoise(vec2((vRPos.x + vRPos.z) * 2.6, alt * 0.18 + rNoise(vRPos.xz * 0.7) * 0.5));
@@ -474,6 +482,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           // lichen: yellow-green crust on the flatter ledges, patchy
           float lich = smoothstep(0.58, 0.74, rNoise(vRPos.xz * 1.1 + vRPos.y * 1.4) * 0.65 + rNoise(vRPos.xz * 4.0 + vRPos.y * 3.0) * 0.35);
           lich *= (1.0 - smoothstep(0.35, 0.8, slope)) * 0.8 + 0.2 * smoothstep(0.55, 0.7, grain);
+          lich *= 1.0 - 0.8 * smoothstep(0.3, 0.55, slope);   // (no pale crust on a sheer face)
           rockC = mix(rockC, vec3(0.36, 0.40, 0.17) * (0.8 + 0.4 * grain), lich * 0.55 * fineK);
           // a little lift so a shaded face keeps its colour in grey light
           rockC = rockC * 1.3 + vec3(0.02, 0.019, 0.02);
@@ -498,6 +507,18 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
         if ( uSeaDomeI.x > 0.5 ) ruinOut = 1.0 - seaDomeK( vRPos );
         snow *= 1.0 - uSeaX.y * ruinOut;
         col = mix(col, uSnow * (0.9 + 0.1 * nb), snow);
+        {
+          // snow with form: broad drifts and wind rills darken the hollows, slopes and north faces turn cooler and darker (shade tint), and the open sheet stays under about 235
+          vec2 sdq = vRPos.xz;
+          float sdr = rNoise(sdq * 0.045 + 3.1) * 0.6 + rNoise(sdq * 0.16 + 9.7) * 0.4;
+          float srl = rNoise(vec2(sdq.x * 0.5 + sdq.y * 0.17, sdq.y * 2.4 - sdq.x * 0.8) + 5.0);
+          float sdist = 1.0 - smoothstep(60.0, 320.0, length(vRPos - cameraPosition));
+          float lee = smoothstep(0.0, 0.5, -N.z) * smoothstep(0.02, 0.2, slope);
+          float shd = clamp(smoothstep(0.03, 0.3, slope) * 0.6 + lee * 0.5 + (1.0 - smoothstep(0.3, 0.7, sdr)) * 0.45, 0.0, 1.0);
+          float sbr = 0.84 + 0.26 * sdr - 0.07 * smoothstep(0.62, 0.9, srl) * (0.4 + 0.6 * sdist);
+          vec3 snowShade = col * sbr * mix(vec3(1.0), vec3(0.78, 0.86, 1.0) * 0.86, shd);
+          col = mix(col, snowShade, snow);
+        }
         // The weather's lying-snow patch (weather/WeatherRenderer.ts) runs on this ground too, and it carries its own mottle: cool gray-blue hollows (-20% bright) and wind-stretched
         // sastrugi streaks. Laid over the ground's own white they were the gray-blue 'footprint' blobs at eye level and the parallel streaks from the air. Where this shader has already
         // laid snow the patch keeps a sixth of its weight (it still thickens snow on bare ground in a fall, and ash is another matter: snow is 0 there).
@@ -534,7 +555,9 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
             col *= 1.0 + sK * ((s1 - 0.5) * 0.3 + (s2 - 0.5) * 0.26);
             // grit and dirt: a few separate dark specks (stones and leaf bits through the crust), not blobs
             vec3 sg = rStone(xz * 23.0 + 4.0, 0.12) * (1.0 - smoothstep(0.012, 0.035, sfw));
-            col = mix(col, vec3(0.2, 0.19, 0.18) * (0.8 + 0.5 * sg.y), sK * sg.x * 0.7);
+            // (a grid of one speck per 4 cm cell read as rows of holes at a walker's eye; now thinned to a third of the cells, paler, gone beyond a few strides and at grazing view angles)
+            float gUp = smoothstep(0.35, 0.75, normalize(cameraPosition - vRPos).y);
+            col = mix(col, vec3(0.42, 0.41, 0.4) * (0.8 + 0.5 * sg.y), sK * sg.x * step(0.66, sg.y) * 0.4 * gUp * (1.0 - smoothstep(1.5, 5.0, length(vRPos - cameraPosition))));
             col = mix(col, col * vec3(0.9, 0.94, 1.0), sK * smoothstep(0.7, 0.8, s3) * 0.25);
           }
         }
@@ -597,7 +620,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           float rkn = rk * (1.0 - snow) * (1.0 - smoothstep(60.0, 260.0, camD));
           if (rkn > 0.02) {
             float e2 = 0.1;
-            #define RF(q) (0.3 * sin(((q).y * 2.1 + rNoise((q).xz * 0.35 + (q).y * 0.2) * 3.2) * 6.2832) + 0.7 * rTriN((q), tw, 3.1) + 0.4 * rTriN((q), tw, 9.0))
+            #define RF(q) (0.3 * (1.0 - smoothstep(0.3, 0.55, slope)) * sin(((q).y * 2.1 + rNoise((q).xz * 0.35 + (q).y * 0.2) * 3.2) * 6.2832) + 1.6 * smoothstep(0.3, 0.55, slope) * sin(((q).x + (q).z) * 5.0 + rNoise(vec2((q).x + (q).z, (q).y * 0.15)) * 4.0) + 0.7 * rTriN((q), tw, 3.1) + 0.4 * rTriN((q), tw, 9.0))
             float f0 = RF(vRPos);
             vec3 g2 = vec3(RF(vRPos + vec3(e2, 0.0, 0.0)) - f0, RF(vRPos + vec3(0.0, e2, 0.0)) - f0, RF(vRPos + vec3(0.0, 0.0, e2)) - f0) / e2;
             vec3 b2 = -(g2 - N * dot(g2, N)) * rkn * 0.03;

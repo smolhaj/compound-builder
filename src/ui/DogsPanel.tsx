@@ -12,9 +12,6 @@ import {
   TRAIT_TEXT, vetNeed, type Dog, type PetDuty, type Temper,
 } from '../sim/pets';
 import { pluralize } from '../sim/words';
-import { catAge, livingCats } from '../sim/barnCat';
-
-const Cats = ({ game }: { game: GameState }) => { const cs = livingCats(game); return cs.length ? <div data-testid="cats-line" style={{ fontSize: 12, color: DIM, marginTop: 4 }} title="Barn cats need no care: they keep the mice out of the sacks (Standard).">Barn cats: {cs.map(c => `${c.name} (${Math.floor(catAge(game, c))})`).join(', ')}</div> : null; };
 
 const DIM = 'rgba(238,238,238,0.72)', LINE = 'rgba(255,255,255,0.14)';
 const TONE = { good: '#a8d080', warn: '#f0c070', bad: '#f08060' } as const;
@@ -99,7 +96,6 @@ export function DogsPanel({ game }: { game: GameState }): ReactNode {
     <div style={h3}>Dogs</div>
     <div style={{ color: DIM, fontSize: 12, lineHeight: 1.5 }} title="A dog is family: it needs feeding, walking, vet care and love, and it warns you of trouble at the gate.">No dogs yet. They warn you of trouble at the gate.</div>
     <button style={{ ...btn(), marginTop: 4 }} onClick={() => openShop(true, 'defense')}>Find a dog in the shop (Kit & security)</button>
-    <Cats game={game} />
   </div>;
   return <div style={{ marginBottom: 10 }}>
     <div style={h3}>Dogs ({dogs.length})</div>
@@ -116,7 +112,6 @@ export function DogsPanel({ game }: { game: GameState }): ReactNode {
     {L?.report && L.report.tasks.some(t => !t.who) && <div style={{ fontSize: 12, color: TONE.warn }}>Left undone yesterday: {[...new Set(L.report.tasks.filter(t => !t.who).map(t => `${game.dogs.find(d => d.id === t.dog)?.name ?? '?'} (${t.duty})`))].slice(0, 4).join(', ')}. Not enough hours in the day.</div>}
     {dogs.map(d => <DogCard key={d.id} game={game} d={d} />)}
     {grieving.length > 0 && <div style={{ fontSize: 12, color: TONE.warn, marginTop: 4 }}>Grieving for {L!.lost[0]?.name ?? 'a lost dog'}: {grieving.map(([id]) => game.people.find(p => p.id === id)?.first).filter(Boolean).join(', ')}.</div>}
-    <Cats game={game} />
     {(L?.lost.length ?? 0) > 0 && <div style={{ fontSize: 12, color: DIM, marginTop: 3 }}>Remembered: {L!.lost.slice(0, 4).map(l => `${l.name} (${l.cause})`).join(' · ')}</div>}
   </div>;
 }

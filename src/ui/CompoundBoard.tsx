@@ -67,7 +67,7 @@ export function BoardBody({ page = 'all', onClose, onSide }: { page?: BoardPage;
     {b.vitals.filter(v => v.tone !== 'good').map(vital)}
     {fine.length > 0 && <Group id="board.vitals" title="Vitals that are fine" defaultOpen={false} extra="same as the top bar">{fine.map(vital)}</Group>}
     <WaveCard />
-    <Group id="board.runway" title="Days with no resupply" extra={tightest && tightest.tone !== 'good' ? `${tightest.label}: ${tightest.value}` : undefined}>
+    <Group id="board.runway" title="Days with no resupply" extraWhenOpen={false} extra={tightest && tightest.tone !== 'good' ? `${tightest.label}: ${tightest.value}` : undefined}>
       {b.runway.map(runwayRow)}
       <div style={{ fontSize: FS.fine, color: DIM, paddingTop: 2 }}>Only what is on the place now: nothing grown, bought or delivered. Hover a row for what it counts.</div>
     </Group>

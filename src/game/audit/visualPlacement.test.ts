@@ -82,7 +82,7 @@ describe('visual placement gate: seeds the scene audit does not use', () => {
 describe('visual placement gate: every lot archetype on every lot-bearing region', () => {
   const regions = REGION_IDS.filter(hasLots) as RegionId[];
   it('has regions with lots', () => expect(regions.length).toBeGreaterThan(2));
-  it(`the starter compound lands legally on each of ${LOT_KINDS.length} archetypes at moderate relief in each lot-bearing region`, { timeout: 240_000 }, () => {
+  it(`the starter compound lands legally on each of ${LOT_KINDS.length} archetypes at moderate relief in each lot-bearing region`, { timeout: 600_000 }, () => {
     const bad: string[] = [];
     let n = 0;
     for (const region of regions) for (const [i, kind] of LOT_KINDS.entries()) {

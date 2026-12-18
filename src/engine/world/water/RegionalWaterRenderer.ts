@@ -187,4 +187,6 @@ export class RegionalWaterRenderer {
     this._edges.clear();
     this._flow = null;
   }
+
+  willowSpots(): Array<{ x: number; z: number; r: number }> { return this._edges.willowSpots(); }
 }

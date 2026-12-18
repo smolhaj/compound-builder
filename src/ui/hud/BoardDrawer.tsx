@@ -8,7 +8,7 @@ import { useDrawerStore } from '../../store/drawerStore';
 import { feedOf } from '../../sim/felt/feed';
 import { BoardBody } from '../CompoundBoard';
 import { FeedCard } from '../felt/FeedCard';
-import { RumorsSection } from '../WorldPanels';
+import { RumorsSection, SecurityInfoSection } from '../WorldPanels';
 import { Clamp, Note } from './common';
 import { DrawerPages, Page } from './SubPages';
 import { DIM, LINE } from './style';
@@ -28,6 +28,7 @@ export function BoardDrawer() {
     <Page id="radio">
       <FeedCard part="radio" />
       <RumorsSection />
+      <SecurityInfoSection />
       {!(afterHit && heard > 0) && <Note>Nothing heard yet. What comes over the radio is listed here, with whether it checked out.</Note>}
     </Page>
     <Page id="log">

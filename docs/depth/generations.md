@@ -1,6 +1,6 @@
 # Depth: children, elders and the old dog
 
-Hard but learnable, Standard only (Cozy and Hardcore never run it). Nothing here kills: it spends hours and rest, and the log says what to do about it. One pure module, `sim/generations.ts`, one optional state field `GameState.generations` (made lazily, save v139, pass-through migration), run once a day after the lineage pass.
+Hard but learnable, Standard only (Cozy and Hardcore never run it). Nothing here kills: it spends hours and rest, and the log says what to do about it. One pure module, `sim/generations.ts`, one optional state field `GameState.generations` (made lazily, save v157, pass-through migration), run once a day after the lineage pass.
 
 ## What exists
 Per-person strain, trauma and grief (`mind.ts`, `grief.ts`), bonds, mentoring, schooling (PR #615), habits and household stories (PR #602, `hearth.ts`: sitting up, anniversaries, table talk, who knows what). Dogs are full pets with care duties, bonds, aging and grief (`pets.ts`). Elders exist as a flag (`elder`, from 67) with a retirement, an old-age death chance (`lineage.ts`) and a funeral. There are no cats.
@@ -19,3 +19,6 @@ Children have no daily life beyond learning and absorbing stress: no chores fitt
 
 ## Not built
 Cats (the sim has none; adding one is a pet-sized change), a "put the old dog down" choice (no vet cost model for it), reading glasses and canes as goods (would need shop entries and icons), a Family drawer table (one italic line per person carries it).
+
+## Part 2 (#633)
+Reading glasses and a cane (Household shelf, stock-counted, one per elder, given to whoever needs it most; nothing wears out) and the *Let (name) go* card for an old, failing dog (always skippable). The folded Family line shows an elder's missing aid. Barn cats were dropped to leave cats to #655.

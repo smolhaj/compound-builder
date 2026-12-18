@@ -17,6 +17,8 @@ import type { Forestry } from '../sim/state';
 import { goodsKey, houseGoods } from '../sim/evenings';
 import { cozyForHome } from './atmosphere/cozyHome';
 import { COZY_NONE, cozyKey } from './buildkit/cozy';
+import { looksKey } from '../sim/finishes';
+import { ageTier } from '../sim/buildingAge';
 import { lampScale } from './atmosphere/hearth';
 import { plant, serviceOf } from '../sim/utilities';
 import { StreamRenderer } from '../engine/world/water/StreamRenderer';
@@ -29,9 +31,13 @@ import { onFarmstead, type Farmstead } from '../engine/world/houses/farmstead';
 import { planNeighbors } from './region/neighbors';
 import type { PlaceHost } from './felt/markPlacement';
 import { buildCamp, campPadFor, roadLevelNear } from './props/campGeometry';
+import { buildFrontage, disposeFrontage, onFrontage, planFrontage, type FrontageGroup, type FrontagePlan } from './props/frontage';
+import { buildSpringBox, disposeSpringBox, SPRING_BOX_R } from './props/springBox';
 import { Atmosphere, type AtmosBuilding, type AtmosFrame } from './atmosphere/Atmosphere';
 import { PathLayer } from './paths/PathLayer';
 import { LivedLayer } from './lived/LivedLayer';
+import { NightBeacons } from '../engine/world/fx/NightBeacons';
+import { yardLamp } from './lived/LivedRenderer';
 import type { Mode } from './lived/livedPlan';
 import { lightsOutNow } from '../sim/blackout';
 import type { NetWorld } from './paths/pathNet';
@@ -52,8 +58,12 @@ import { useWorldStore } from '../store/worldStore';
 import { fenceLean } from './atmosphere/aging';
 import { LEANS, leanRun } from './atmosphere/fenceAging';
 import { FamilyRenderer } from './people/FamilyRenderer';
-import { setFigureDetail } from '../engine/world/people/figureKit';
+import { FigureLayer, FIG_POSE, FIG_SCALE, setFigureDetail, setFigureNight } from '../engine/world/people/figureKit';
+import { seedOf, wearForRole } from '../engine/world/people/roleWear';
 import { staffAt, type StaffFigure } from './people/DomeStaff';
+import { patrolRoutes, patrolAt, patrolPose, type PatrolRoute } from './people/wallPatrol';
+import { dressForTask, climateOfCold } from '../engine/world/people/roleWear';
+import { watchNow } from '../sim/daily';
 import { BunkerFolk, type WorldSpot } from './people/BunkerFolk';
 import { bunkerOccupants, hatchOpen } from '../sim/bunkerLife';
 import { DogRenderer } from './people/DogRenderer';
@@ -67,9 +77,9 @@ import { GuardPostProp } from './people/GuardPostProp';
 import { innerPost } from './people/guardPost';
 import { postSpot } from './people/dogGoals';
 import { LivestockRenderer } from './livestock/LivestockRenderer';
-import { hostileAtGate, youngSeason, type Home } from './livestock/livestockPlan';
+import { hostileAtGate, pastureOf, youngSeason, type Home, type Pasture } from './livestock/livestockPlan';
 import { ringsAround } from '../sim/rings';
-import { buildYard, yardBlockedLocal, yardSolidLocal, type Yard } from './props/yardGeometry';
+import { buildYard, yardBlockedLocal, yardSolidLocal, YARD, YARD_BOXES, type Yard } from './props/yardGeometry';
 import { dailyCtx, wallGate, yardFx } from './people/dailyScene';
 import type { GoalCtx, Site } from './people/peopleGoals';
 import { detailGeometryOn, setDetailTier } from './buildkit/buildingDetail';
@@ -110,6 +120,10 @@ import { carSlot } from './perimeter/guardCarSlots';
 import { PERIMETER, hasSkirt, runGrowth, runProgress, underground, wallLength, type PerimeterRun } from '../sim/perimeter';
 import { closestOnLine, earthworkReach, type Earthwork } from './parcel/parcelTerrain';
 import { planMoatChannel, type MoatChannel } from './perimeter/moatChannel';
+import { moatDryRanges, polyLength, splitMoat } from './terrain/moatCuts';
+import { cliffFaces } from './terrain/cliffFaces';
+import { cutFaces, portalBoxes } from './terrain/portalCuts';
+import { CliffWalls } from './terrain/CliffWalls';
 import { exposure, Sight, type Observer, type SightWorld } from './sightlines/visibility';
 import { hitsColliders, M, type Collider } from './buildkit/interior';
 import type { BuildingView } from '../store/worldStore';
@@ -117,6 +131,7 @@ import type { Structure } from '../sim/state';
 import { calendarOf } from '../sim/state';
 import { seasons } from '../sim/regions';
 import { blueprintOf } from '../sim/construction';
+import { buildSiteDress, disposeSiteDress, siteDressPlan } from './buildkit/siteDress';
 import { BLUEPRINTS } from '../sim/blueprints';
 import { SmokePlume } from '../engine/world/fx/SmokePlume';
 import { ContactShadows, groundNormal, wantsWallBand } from '../engine/world/fx/ContactShadows';
@@ -138,12 +153,13 @@ import { plowRig } from '../sim/plowing';
 import { roadClosedFor } from '../sim/slope';
 import { roadBedOf, type RoadPlan } from '../sim/roadPlan';
 import { bedMoves, type RoadBed } from '../sim/roadBed';
-import { buildRibbon } from '../engine/world/roads/RoadRibbon';
+import { buildRibbon, buildCrownedRibbon } from '../engine/world/roads/RoadRibbon';
 import { gravelMaterial, roadMaterial } from '../engine/world/roads/roadTextures';
 import { RockField, type RockSpec } from '../engine/world/terrain/RockField';
 import { GroundCover } from '../engine/world/ground/GroundCover';
-import type { CoverSample, CoverSampler } from '../engine/world/ground/groundCoverPlan';
+import { vnoise, type CoverSample, type CoverSampler } from '../engine/world/ground/groundCoverPlan';
 import { regionFor } from '../sim/climate';
+import type { RegionId } from '../sim/regions';
 import { buildLineFences, buildPowerline, planLineFences } from './region/lineFences';
 import type { RegionWorld } from './region/regionWorld';
 import { buildGate } from './props/gateGeometry';
@@ -223,6 +239,8 @@ interface Built {
   light: THREE.PointLight | null;
   /** Services the interior was built with ('pws' bits). */
   services: string;
+  /** What its finish and furnishing sets were when it was last drawn (sim/finishes.ts `looksKey`, set only once finished). */
+  looks?: string;
   /** What the geometry was built with (services, and for bunker rooms their doorways and depth). */
   opts: BuildOpts;
   /** Bunker rooms: floor level (the bunker's datum) and the doorway / depth key they were built for. */
@@ -280,6 +298,47 @@ const CROP_DEAD = new THREE.Color(0x9a8a45);
 /** How deep a lake's water may be (u, about 10 in) before it is no place for a walker. */
 const LAKE_WADE = 0.04;
 
+/** The floodlight lens of an unlit tower at night: a faint warm glow (shared, so no material per tower). */
+let _dimLens: THREE.MeshStandardMaterial | null = null;
+function dimLensMaterial(night: number): THREE.Material {
+  _dimLens ??= new THREE.MeshStandardMaterial({ color: 0x8a7c66, roughness: 0.3, emissive: new THREE.Color(1.0, 0.78, 0.5), emissiveIntensity: 0.6 });
+  _dimLens.emissiveIntensity = 0.35 + 0.65 * Math.min(1, night);
+  return _dimLens;
+}
+
+/**
+ * The faint pool of light on the ground under a floodlight tower at night: one shared radial-gradient texture and material, a flat additive quad per tower
+ * (no real light, no shadow, one draw call each, hidden by day). It reads at eye level where only the lens hint was visible, and is hidden while the real lamps are lit.
+ */
+let _poolMat: THREE.MeshBasicMaterial | null = null;
+function floodPoolMaterial(): THREE.MeshBasicMaterial {
+  if (_poolMat) return _poolMat;
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d');
+  if (g) { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,226,170,0.9)'); gr.addColorStop(0.45, 'rgba(255,214,150,0.4)'); gr.addColorStop(1, 'rgba(255,200,130,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
+  _poolMat = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, fog: true, name: 'floodpool' });
+  return _poolMat;
+}
+/** A group (so the building view pass leaves it alone) holding the pool quad, flat on the pad. `y` is the pad height above the group origin. */
+function floodPool(y: number): THREE.Group {
+  const grp = new THREE.Group(); grp.name = 'floodpool';
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.2).rotateX(-Math.PI / 2), floodPoolMaterial());
+  m.position.y = y; m.renderOrder = 3; m.castShadow = false; m.receiveShadow = false; m.matrixAutoUpdate = true;
+  grp.add(m); grp.visible = false;
+  return grp;
+}
+
+/** One vertex-colored clone per road surface (the verge tint), sharing the source's textures. */
+const _vergeMats = new WeakMap<THREE.Material, THREE.MeshStandardMaterial>();
+function vergeMaterial(src: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
+  let m = _vergeMats.get(src);
+  if (!m) { m = src.clone(); m.vertexColors = true; _vergeMats.set(src, m); }
+  return m;
+}
+
+function smoothstepJs(a: number, b: number, x: number): number { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+
 export class HomesteadWorld {
   readonly center = new THREE.Vector3(PARCEL_SIZE / 2, 0, PARCEL_SIZE / 2);
   readonly parcel: ParcelTerrain;
@@ -290,6 +349,8 @@ export class HomesteadWorld {
   readonly sage: ShrubField;
   readonly willow: ShrubField;
   readonly rocks: RockField;
+  /** Rock wall strips along the faces of a lot (game/terrain/CliffWalls). */
+  readonly cliffs: CliffWalls;
   /** Near-camera grass, flowers, ferns, litter and stones (engine/world/ground). `?nocover` turns it off (QA before/after). */
   readonly cover: GroundCover;
   readonly farTrees: FarTreeRenderer;
@@ -297,6 +358,8 @@ export class HomesteadWorld {
   readonly regionWorld: RegionWorld;
   /** Season / weather / night-sky climate id of the region. */
   readonly climate: string;
+  /** The region's own id (the kit variants' palettes are keyed by it; the climate id differs for the desert, plains and Pacific Northwest). */
+  readonly regionId: RegionId;
   readonly stream: StreamRenderer;
   readonly lakes: RegionalWaterRenderer;
   private _plantSeason = '';
@@ -318,6 +381,8 @@ export class HomesteadWorld {
   private _campY0 = 0;
   /** The camp's level pad: always the last of the parcel's pads, so a neighbor's grading (a building's pad, a dome's) never takes the ground out from under the tent. */
   private _campPad: Pad | null = null;
+  /** The camp pad as drawn now: `_campPad` at the natural level, or lowered to a graded dome's floor when the camp stands inside it. */
+  private _campPadCur: Pad | null = null;
   /** The chore yard round the camp (sim/daily.ts). */
   private readonly _yard: Yard;
   readonly family: FamilyRenderer;
@@ -357,6 +422,10 @@ export class HomesteadWorld {
   private _wallVer = 0;
   /** What people leave lying about (game/lived): mats, pots, bales, swings, a mailbox at the road. */
   readonly lived: LivedLayer;
+  /** Warm halos on lit rooms and lamps from a high night camera (engine/world/fx/NightBeacons.ts). */
+  private readonly _beacons = new NightBeacons();
+  private readonly _beaconSpots: Array<{ x: number; y: number; z: number; k?: number }> = [];
+  private readonly _beaconV = new THREE.Vector3();
   /** Mud, lying snow and rain right now (the footing under the walkers). */
   private _underfoot = { mud: 0, snow: 0, rain: 0 };
   /** County road, driveway, gate and stockpile yard. */
@@ -370,6 +439,11 @@ export class HomesteadWorld {
   /** The seed the ground and the road are planned with (pinned to the lot for a listed lot, sim/lotSeed.ts). */
   private readonly _seed: number;
   private readonly _roads = new THREE.Group();
+  /** A suburban lot (the smallest listing) shows its street frontage: curb, sidewalk, apron, mailbox, lot-line pins (props/frontage.ts). */
+  private _suburban = false;
+  private _frontPlan: FrontagePlan | null = null;
+  private _frontKey = '';
+  private _frontage: FrontageGroup | null = null;
   truck: DeliveryTruck;
   /** Cars, trucks, wanderers and the parties that stand for real encounters, on the county road (game/RoadTraffic.ts). */
   readonly roadLife: RoadTraffic;
@@ -402,12 +476,14 @@ export class HomesteadWorld {
     this._seed = seed;   // a lot's ground is the lot's own: what the listing showed is what is built
     ws.setSite({ x0: 0, z0: 0, x1: PARCEL_SIZE, z1: PARCEL_SIZE });
     this.home = { ...site.home };
+    this._suburban = (site.acres ?? 40) <= 5;
     this.parcel = new ParcelTerrain(seed, { creek: site.creek, timber: site.timber, region: site.region, lot: site.lot ?? null, home: site.home });
     attachCountyBed(this.parcel);   // the county road is graded into the ground (sim/countyBed.ts) before anything reads the ground
     setGroundProbe((x, z) => this.parcel.natural(x, z).h);
     setRoadSightProbe(() => this._roadSightK());
     this.regionWorld = this.parcel.world;
     this.climate = this.regionWorld.climate;
+    this.regionId = (site.region ?? 'mountain_west') as RegionId;
     this.farms = planNeighbors(this.parcel);
     this.camp = this._pickCamp();
     this.county = countyRoad(site.region, seed);
@@ -420,6 +496,7 @@ export class HomesteadWorld {
     this.forest = new ForestRenderer(ws.scene);
     this.sage = new ShrubField(ws.scene, this.regionWorld.scrub === 'desert' ? 'desert_scrub' : 'sagebrush', this.regionWorld.sagePalette ?? SAGE, 1, !!this.regionWorld.understoryDecid);
     this.rocks = new RockField(ws.scene);
+    this.cliffs = new CliffWalls(ws.scene);
     this.cover = new GroundCover(ws.scene);
     if (typeof location !== 'undefined' && /[?&]nocover\b/.test(location.search)) this.cover.setAmount(0);
     this.willow = new ShrubField(ws.scene, 'willow', WILLOW, 1, true);
@@ -427,7 +504,8 @@ export class HomesteadWorld {
     this.stream = new StreamRenderer(ws.scene);
     this.lakes = new RegionalWaterRenderer(ws.scene);
     this.family = new FamilyRenderer(ws.scene);
-    this.family.setExtras(t => this._staffFigures(t));
+    this.family.setExtras(t => [...this._staffFigures(t), ...this._patrolFigures(t)]);
+    this.family.setSight((x0, z0, x1, z1) => this.sightBlocked(x0, z0, x1, z1));
     this.bunkerFolk = new BunkerFolk(ws.scene);
     this.dogs = new DogRenderer(ws.scene);
     this.guardPosts = new GuardPostProp(ws.scene);
@@ -440,7 +518,7 @@ export class HomesteadWorld {
     // the camp stands on a small level pad (a graded yard with its skirt, like a building's), so on a slope neither the tent's downhill wall nor the woodpile's end hovers and the uphill side does not sink into the hill (geometry audit: they hovered up to 0.22 u, about 4 ft)
     {
       const campPad = campPadFor(this.camp, c => this.parcel.padHeight(c.x0, c.z0, c.x1, c.z1), roadLevelNear(this.plan.pts, this.camp, 2.2));
-      this._campPad = campPad;
+      this._campPad = this._campPadCur = campPad;
       this.parcel.setPads([...this.parcel.pads, campPad]);
       this._campGroup.position.set(this.camp.x, campPad.y, this.camp.z);
     }
@@ -491,12 +569,50 @@ export class HomesteadWorld {
     for (const b of this._built.values()) yield { id: b.placed.id, kind: b.placed.kind, x: b.placed.x, z: b.placed.z, rot: b.placed.rot, group: b.group, finished: b.finished, under: !!b.under };
   }
 
+  /** The lit rooms, floodlights and lanterns, as warm halos from a high night camera (a few pixels of window are otherwise lost from above). */
+  private _updateBeacons(night: number): void {
+    const lift = this._ws.farLift;
+    if (!this._beacons.points.parent) this._ws.scene.add(this._beacons.points);
+    const spots = this._beaconSpots; spots.length = 0;
+    if (lift > 0.05) {
+      for (const b of this._built.values()) {
+        if (!b.finished || b.under || !this.atmos.isLit(b.placed.id)) continue;
+        // (the room light's spot when the building has one, else its middle; the pool may have switched the light itself off at this range)
+        if (b.light) b.light.getWorldPosition(this._beaconV); else b.group.getWorldPosition(this._beaconV);
+        spots.push({ x: this._beaconV.x, y: this._beaconV.y + 0.15, z: this._beaconV.z });
+      }
+      if (yardLamp(night, this._blackout) > 0.4) for (const lm of this.lived.renderer.lamps) spots.push(lm);
+      // a floodlight tower: a faint standby glow while its lamps wait for a threat (the lens hint, seen from the air), full strength when they are lit
+      if (night > 0.35 && !this._blackout) for (const b of this._built.values()) {
+        if (!b.finished || b.under || !KIT[b.placed.kind].floodlit) continue;
+        const bulb = b.group.getObjectByName('bldg_interior_bulb');
+        if (bulb) bulb.getWorldPosition(this._beaconV); else b.group.getWorldPosition(this._beaconV);
+        spots.push({ x: this._beaconV.x, y: this._beaconV.y + 0.1, z: this._beaconV.z, k: this.litTowers.has(b.placed.id) ? 1 : 0.65 });
+      }
+      // the gate: its piers carry lamps all night (a wall's gate leaves, not a garage or a sally door)
+      if (!this._blackout) for (const r of this._runs) {
+        if (r.finishedAt === null || r.collapsed) continue;
+        for (const g of r.gates) {
+          if (g.sally || g.garage) continue;
+          let d = g.at;
+          for (let i = 1; i < r.pts.length; i++) {
+            const [ax, az] = r.pts[i - 1], [bx, bz] = r.pts[i], len = Math.hypot(bx - ax, bz - az);
+            if (d <= len || i === r.pts.length - 1) { const t = len > 0 ? Math.min(1, Math.max(0, d / len)) : 0; const x = ax + (bx - ax) * t, z = az + (bz - az) * t; spots.push({ x, y: this.groundAt(x, z) + 0.3, z }); break; }
+            d -= len;
+          }
+        }
+      }
+    }
+    this._beacons.set(spots, lift);
+  }
+
   /** Night life, weathering, mud, frost, drifts (after tick, once the season is eased). */
   updateAtmosphere(f: AtmosFrame, game: GameState, doy: number): void {
     this.atmos.update(f, game, doy);
     this._underfoot = { mud: this.atmos.mud, snow: f.snow, rain: f.rain };
     this._blackout = lightsOutNow(game);
-    this.lived.update(game, performance.now(), { night: f.night, lightsOut: this._blackout });
+    this.lived.update(game, performance.now(), { night: f.night, lightsOut: this._blackout, cutaway: this._view === 'cutaway' && !this._under });
+    this._updateBeacons(f.night);
     this._domeAir(game);
     this._syncLinks(game);
     this._syncPorts(game);
@@ -592,6 +708,7 @@ export class HomesteadWorld {
     }
     this._buildRoads();
     this.truck.dispose();
+    this._ws.scene.remove(this._beacons.points); this._beacons.dispose();
     this.truck = new DeliveryTruck(this._ws.scene, this._truckRoute(), (x, z) => (Math.abs(x - this.county.x(z)) < ROAD_W ? this.countyY(x, z) : this.groundAt(x, z)), this.county.x, (x, z) => this._driveY(x, z));
     this.plow.setRoute(this.access.drive);
     this._stockKey = '';
@@ -729,6 +846,68 @@ export class HomesteadWorld {
     return made;
   }
 
+  /** Wall-top sentry (people/wallPatrol): presentation only, one or two figures on a finished patrol deck when nobody of the household is posted to it and no raid is on. */
+  private _patrol: { game: GameState | null; key: string; routes: PatrolRoute[]; armed: boolean; hostile: boolean; walkers: number } = { game: null, key: '', routes: [], armed: false, hostile: false, walkers: 0 };
+  private _patrolWear: { key: string; wear: ReturnType<typeof wearForRole> | null } = { key: '', wear: null };
+  private _patrolFigures(t: number): StaffFigure[] {
+    const P = this._patrol;
+    if (!P.routes.length || P.hostile) return [];
+    const season = (seasonState.visual === 'winter' && !seasonState.climate.freeze ? 'fall' : seasonState.visual) as WearSeason;
+    const key = `${season}|${P.armed}|${climateOfCold(seasonState.params.cold)}`;
+    if (this._patrolWear.key !== key || !this._patrolWear.wear) this._patrolWear = { key, wear: dressForTask(wearForRole(90210, 'guard', { season, climate: climateOfCold(seasonState.params.cold), female: false, age: 38 }), 'watch', { season, climate: climateOfCold(seasonState.params.cold), armed: P.armed }) };
+    const out: StaffFigure[] = [];
+    P.routes.slice(0, Math.max(0, P.routes.length - P.walkers)).forEach((r, i) => out.push({ wear: this._patrolWear.wear!, pose: { ...patrolPose(patrolAt(r, t, i * 41, P.armed)), look: 0.25 * Math.sin(t * 0.3 + i) } }));
+    return out;
+  }
+  private _springBox: THREE.Group | null = null;
+  private _springAt: [number, number] | null = null;
+  /**
+   * The spring box (shop good `stock.spring_box`): a small stone box with a lid, drawn once the good is owned. The spring has no
+   * map point of its own, so the box stands on the first open ground on a ring 9 to 14 u from the camp, preferring wet, low ground
+   * (the creek side); it hides if a building later covers the spot.
+   */
+  private _syncSpringBox(game: GameState): void {
+    const has = (game.stock.spring_box ?? 0) >= 1;
+    if (!has) { if (this._springBox) this._springBox.visible = false; return; }
+    if (!this._springAt) {
+      let best: { x: number; z: number; score: number } | null = null;
+      const seedA = game.seed % 628 / 100;
+      for (let r = 9; r <= 14; r += 1.5) for (let k = 0; k < 16; k++) {
+        const a = seedA + k * Math.PI / 8, px = this.camp.x + Math.cos(a) * r, pz = this.camp.z + Math.sin(a) * r;
+        const [ox, oz] = this.openSpotNear(px, pz, 0.8);
+        if (Math.hypot(ox - px, oz - pz) > 0.5) continue;
+        if (this.onBuilding(ox, oz, SPRING_BOX_R) || this.onCamp(ox, oz, SPRING_BOX_R + 0.3) || this.onAccess(ox, oz, SPRING_BOX_R + 0.3) || this.onPerimeterLine(ox, oz, SPRING_BOX_R)) continue;
+        const e = 0.25, slope = Math.hypot(this.groundAt(ox + e, oz) - this.groundAt(ox - e, oz), this.groundAt(ox, oz + e) - this.groundAt(ox, oz - e)) / (2 * e);
+        const score = slope * 40 + this.groundAt(ox, oz) * 0.5 + Math.abs(r - 11) * 0.1 + Math.abs(oz - this.parcel.creek.zAt(ox)) * 0.05;
+        if (!best || score < best.score) best = { x: ox, z: oz, score };
+      }
+      this._springAt = best ? [best.x, best.z] : [this.camp.x + 9, this.camp.z];
+    }
+    const [x, z] = this._springAt;
+    if (!this._springBox) {
+      this._springBox = buildSpringBox();
+      // the apron faces downhill (+z local): turn it down the fall line of the ground
+      const e = 0.4, gx = this.groundAt(x + e, z) - this.groundAt(x - e, z), gz = this.groundAt(x, z + e) - this.groundAt(x, z - e);
+      this._springBox.rotation.y = Math.hypot(gx, gz) > 0.01 ? Math.atan2(-gx, -gz) : 0;
+      this._root.add(this._springBox);
+    }
+    // seat it on the lowest ground under its footprint so no edge hovers
+    let y = Infinity;
+    for (const [dx, dz] of [[0, 0], [0.1, 0], [-0.1, 0], [0, 0.1], [0, -0.1]]) y = Math.min(y, this.groundAt(x + dx, z + dz));
+    this._springBox.position.set(x, y, z);
+    this._springBox.visible = !this.onBuilding(x, z, SPRING_BOX_R * 0.6);
+  }
+
+  private _syncPatrol(game: GameState): void {
+    const P = this._patrol, rings = game.perimeter;
+    const key = `${rings.filter(r => r.finishedAt !== null).map(r => r.id + r.kind + r.pts.length).join(',')}|${game.structures.filter(s => /garage/.test(s.kind)).length}`;
+    if (key !== P.key) { P.key = key; P.routes = patrolRoutes(game, this.groundAt); }
+    P.game = game;
+    P.armed = game.armory.guns.some(g => g.model !== 'ruger_1022');
+    P.hostile = hostileAtGate(game.gate.pending) || this.doorLock === true || this.qaRaid;
+    P.walkers = P.routes.length ? watchNow(game).filter(w => w.walk).length : 0;
+  }
+
   /** The control block's staff (people/DomeStaff): scenery figures at the consoles and on the footpaths of every finished arcology. */
   private _staffFigures(t: number): StaffFigure[] {
     const out: StaffFigure[] = [];
@@ -749,6 +928,16 @@ export class HomesteadWorld {
   /** QA: a scale figure standing on the road (or its deck) at (x, z). */
   qaFigure(x: number, z: number): void { this._root.add(scaleFigure(x, z, this._driveY(x, z) ?? this.groundAt(x, z))); }
 
+  /**
+   * QA: stand a scale figure on the county road's shoulder at `gz` (the road's z; `off` is how far from its center line, negative = the camp side), so an
+   * eye-level road frame shows a person for scale (the family stays at camp, far from the road). Returns where it stands. Not in the game.
+   */
+  qaCountyFigure(gz: number, off = -0.9): [number, number] {
+    const rx = this.county.x(gz), [fx, fz] = this.openSpotNear(rx + off, gz, 0.3);
+    this.qaFigure(fx, fz);
+    return [fx, fz];
+  }
+
   private _bridgeDown = false;
   /** The bridge on the way in comes down (or goes back up): redraw the road without its deck and rails. */
   setBridgeDown(on: boolean): void {
@@ -768,6 +957,7 @@ export class HomesteadWorld {
 
   /** The family chose another entrance (before the drive): plan the road from it, redraw it and send the truck the new way. */
   replan(site: LandSite): void {
+    this._suburban = (site.acres ?? 40) <= 5;
     const plan = roadPlanFor(site, this._seed, this.parcel);
     if (plan === this._baseRef) return;
     this._baseRef = plan;
@@ -847,6 +1037,29 @@ export class HomesteadWorld {
     return Math.hypot(x - a.yard.x, z - a.yard.z) < 0.8 + pad;
   }
 
+  /** The street frontage plan (null off a suburban lot), cached on the drive and the home square. */
+  private _frontagePlan(): FrontagePlan | null {
+    if (!this._suburban) return null;
+    const h = this.home, d = this.access.drive, key = `${h.x0},${h.z0},${h.x1},${h.z1}|${d.length}|${d[0]?.join(',')}|${d.at(-1)?.join(',')}`;
+    if (key !== this._frontKey || !this._frontPlan) {
+      this._frontKey = key;
+      this._frontPlan = planFrontage({ roadX: z => this.county.x(z), rect: h, drive: d, driveW: DRIVE_W, skipZ: z => this.countyGaps.length > 0 && onGap(this.countyGaps, z) !== null });
+    }
+    return this._frontPlan;
+  }
+  /** Is (x, z) on the suburban street frontage (curb to sidewalk, apron, mailbox) within `pad`? */
+  onFrontage(x: number, z: number, pad = 0): boolean {
+    const p = this._frontagePlan();
+    return !!p && onFrontage(p, z2 => this.county.x(z2), x, z, pad);
+  }
+  private _buildFrontage(): void {
+    if (this._frontage) { this._roads.remove(this._frontage); disposeFrontage(this._frontage); this._frontage = null; }
+    const plan = this._frontagePlan();
+    if (!plan) return;
+    this._frontage = buildFrontage(plan, this.groundAt, (x, z) => this.onPerimeterLine(x, z, 0.12) || this.onBuilding(x, z, 0.1, false));
+    this._roads.add(this._frontage);
+  }
+
   /** The county road's own bridges: where it crosses water or a cut, found from the ground and the creek. */
   private _findCountyGaps(): CountyGap[] { return countyGapsFor(this.parcel, this.county); }
   private _deckY(g: CountyGap, z: number): number {
@@ -865,7 +1078,10 @@ export class HomesteadWorld {
     // the county road the region's way (gravel, blacktop, caliche); the drive is gravel (caliche in the desert)
     const mud = <M extends THREE.Material>(m: M): M => { m.defines = { ...m.defines, SEA_MUD: '', SEA_MUD_UV: '' }; return m; };   // mud season: the surface goes soft and the tire tracks hold water (season patch)
     const mat = mud((this.regionWorld.drive ?? (this.regionWorld.road === 'caliche' ? 'caliche' : 'gravel')) === 'caliche' ? roadMaterial('caliche') : gravelMaterial());
-    const road = new THREE.Mesh(buildRibbon(roadLine(this.county, 1), ROAD_W, (x, z) => this.countyY(x, z), 0.02, 6), mud(roadMaterial(this.regionWorld.road)));
+    // crowned surface with a rolled shoulder that runs out under the ground; the verge tint rides on vertex colors, so the road gets its own material (textures shared)
+    const roadMat = mud(vergeMaterial(roadMaterial(this.regionWorld.road)));
+    const onDeck = (z: number) => this.countyGaps.length > 0 && onGap(this.countyGaps, z) !== null;
+    const road = new THREE.Mesh(buildCrownedRibbon(roadLine(this.county, 1), ROAD_W, (x, z) => this.countyY(x, z), (_x, z) => (onDeck(z) ? 0 : 1)), roadMat);
     const track = this._drive ? mat : (() => { const m = mat.clone(); m.color = new THREE.Color(0x8a7a5c); return mud(m); })();
     road.receiveShadow = true; this._roads.add(road);
     if (this.countyGaps.length) this._roads.add(buildCountyBridges(this.countyGaps.map(g => ({ z0: g.z0, z1: g.z1, deckY: (z: number) => this._deckY(g, z), x: this.county.x, width: ROAD_W })), this.groundAt));
@@ -880,6 +1096,7 @@ export class HomesteadWorld {
     gate.visible = !this._wallGateAtEntry;
     this._ranchGate = gate;
     this._roads.add(gate);
+    this._buildFrontage();
     if (!this._roads.parent) this._ws.scene.add(this._roads);
   }
 
@@ -924,6 +1141,7 @@ export class HomesteadWorld {
     const pending = this.truck.onTruck(), shown = emptyStock();
     for (const m of MATERIAL_IDS) shown[m] = Math.max(0, game.stock[m] - pending[m]);
     const key = MATERIAL_IDS.map(m => Math.min(shown[m], 40)).join(',');
+    this._clearCampProps();
     if (key === this._stockKey) return;
     this._stockKey = key;
     if (this._stockpile) { this._root.remove(this._stockpile); this._stockpile.traverse(o => (o as THREE.Mesh).geometry?.dispose()); }
@@ -933,7 +1151,58 @@ export class HomesteadWorld {
     g.position.set(y.x - 0.4, this.groundAt(y.x, y.z - 1), y.z - 1.35);
     this._stockpile = g;
     this._root.add(g);
+    this._clearCampProps();
     this._ws.invalidateShadows();
+  }
+
+  /** Does the world rect touch a building's footprint (porch included, domes excluded: they hide the camp on their own), grown by `pad`? */
+  private _footClash(x0: number, x1: number, z0: number, z1: number, pad: number): boolean {
+    for (const b of this._built.values()) {
+      if (b.cover) continue;
+      const r = b.fpPorch;
+      if (x1 > r.x0 - pad && x0 < r.x1 + pad && z1 > r.z0 - pad && z0 < r.z1 + pad) return true;
+    }
+    return false;
+  }
+
+  /** The built set the camp props were last cleared against. */
+  private _propsClearKey = '';
+  private _yardClash = false;
+  /**
+   * A building staked beside the starter camp must not have the camp's props against its porch: the chore yard (woodpile, line posts, light poles, table) is not drawn
+   * while any of its solids is within a hand of a footprint, and the delivery stockpile slides to the nearest clear spot (or goes if none).
+   * Look only; the sim and the walkers' keep-out boxes are unchanged. Re-run when a building is added or removed.
+   */
+  private _clearCampProps(): void {
+    const key = [...this._built.values()].filter(b => !b.cover).map(b => b.placed.id).join('|');
+    const sp = this._stockpile;
+    if (key === this._propsClearKey && !(sp && sp.userData.cleared === undefined)) return;
+    this._propsClearKey = key;
+    const c = this.camp, cs = Math.cos(c.rot), sn = Math.sin(c.rot), PAD = 0.1;
+    const rects: Array<{ x: number; z: number; hx: number; hz: number }> = [...YARD_BOXES.map(b => ({ x: (b.x0 + b.x1) / 2, z: (b.z0 + b.z1) / 2, hx: (b.x1 - b.x0) / 2, hz: (b.z1 - b.z0) / 2 })), ...YARD.poles.map(p => ({ x: p.x, z: p.z, hx: 0.012, hz: 0.012 })), { x: YARD.line.x0, z: YARD.line.z, hx: 0.012, hz: 0.04 }, { x: YARD.line.x1, z: YARD.line.z, hx: 0.012, hz: 0.04 }];
+    let clash = false;
+    for (const r of rects) {
+      // camp-local -> world (the camp group's yaw); the rotated box's axis-aligned bound is a little generous, which is the margin wanted
+      const wx = c.x + r.x * cs + r.z * sn, wz = c.z - r.x * sn + r.z * cs, ex = Math.abs(cs) * r.hx + Math.abs(sn) * r.hz, ez = Math.abs(sn) * r.hx + Math.abs(cs) * r.hz;
+      if (this._footClash(wx - ex, wx + ex, wz - ez, wz + ez, PAD)) { clash = true; break; }
+    }
+    this._yardClash = clash;
+    this._snapCamp();
+    if (sp) {
+      const base = sp.userData.base ?? (sp.userData.base = sp.position.clone());
+      const box = new THREE.Box3();
+      const SHIFTS: Array<[number, number]> = [[0, 0], [0.5, 0], [-0.5, 0], [0, -0.5], [0, 0.5], [1, 0], [-1, 0], [0, -1], [0, 1], [1, -1], [-1, -1], [1.5, 0], [-1.5, 0], [0, -1.5], [2.2, 0], [-2.2, 0], [0, -2.2]];
+      let placed = false;
+      for (const [dx, dz] of SHIFTS) {
+        sp.position.set(base.x + dx, this.groundAt(base.x + dx, base.z + dz), base.z + dz);
+        sp.updateMatrixWorld(true);
+        box.setFromObject(sp);
+        if (!this._footClash(box.min.x, box.max.x, box.min.z, box.max.z, PAD)) { placed = true; break; }
+      }
+      sp.visible = placed;
+      sp.userData.cleared = placed;
+      if (!placed) sp.position.copy(base);
+    }
   }
 
   /** (Re)build the terrain mesh at a quality tier. */
@@ -944,7 +1213,11 @@ export class HomesteadWorld {
     this._quality = q;
     setFigureDetail(q);
     // the trim geometry (gutters, railings, window heads) is built on Medium and High: rebuild every building when the tier crosses that line
-    if (trimWas !== detailGeometryOn()) for (const b of this._built.values()) this._rebuild(b, b.opts);
+    if (trimWas !== detailGeometryOn()) {
+      for (const b of this._built.values()) this._rebuild(b, b.opts);
+      // (a rebuilt building starts at stage 0: draw the ones under construction at their stage again at once, not a frame later; QA's full-quality frames switch tiers on every request)
+      if (this._lastStructures.length) this.syncProgress(this._lastStructures, this._lastHands);
+    }
     this.roadLife.setQuality(q);
     this.livestock.setQuality(q);
     this.wildlife.setQuality(q);
@@ -988,7 +1261,7 @@ export class HomesteadWorld {
   private _plant(q: Quality): void {
     const margin = TREE_MARGIN;
     const inHome = (x: number, z: number) => x > -margin && x < PARCEL_SIZE + margin && z > -margin && z < PARCEL_SIZE + margin;
-    const blocked = (x: number, z: number) => this.onBuilding(x, z, 0.6, true, true) || this.onCamp(x, z, 0.6) || this.onAccess(x, z, 0.5) || this.onPerimeterLine(x, z, 0.25) || this._inPit(x, z, 0.4) || this._inKillZone(x, z);
+    const blocked = (x: number, z: number) => this.onBuilding(x, z, 0.6, true, true) || this.onCamp(x, z, 0.6) || this.onAccess(x, z, 0.5) || this.onFrontage(x, z, 0.3) || this.onPerimeterLine(x, z, 0.25) || this._inPit(x, z, 0.4) || this._inKillZone(x, z);
     // the home square, then each bought neighbor parcel (its own id range; the home square's ids never change)
     const plantAll = (density: number, block: (x: number, z: number) => boolean) => [
       ...planParcelTrees(this.parcel, { margin, density, blocked: block }),
@@ -1148,11 +1421,13 @@ export class HomesteadWorld {
         if (s.h < creek.waterY(px) + 0.05 || (this.parcel.lot?.lake && this.parcel.isCreek(px, pz))) continue;
         // willow on the banks: a dense band just above the water
         if (dz > hw + 0.25 && dz < hw + 2.6) {
-          if (roll / keep < (0.55 * (1 - (dz - hw) / 2.6) + 0.12) * rw.willow && !blocked(px, pz)) willow.push({ x: px, y: this.groundAt(px, pz) - 0.02, z: pz, s: 0.8 + sR * 0.6, rot, tone });
+          // (a clump's crown reaches about 0.55 u per unit of scale: keep it off the water, and off a planned fence line, so no crown hangs over the water or through the bars)
+          const ws = 0.8 + sR * 0.6;
+          if (roll / keep < (0.55 * (1 - (dz - hw) / 2.6) + 0.12) * rw.willow && dz > hw + 0.55 * ws && !blocked(px, pz) && !this.onPerimeterLine(px, pz, 0.6 + 0.3 * ws)) willow.push({ x: px, y: this.groundAt(px, pz) - 0.02, z: pz, s: ws, rot, tone });
           continue;
         }
         // rocks: ledges and loose stone, more on the steep and wooded ground (one chance in a few hundred cells)
-        if (rw.rocks.count > 0 && !this._inKillZone(px, pz) && (tone * 997) % 1 < rw.rocks.count / 4000 * (1 + 3 * Math.min(1, (this.parcel.lot ? this.parcel.lotSlope(px, pz) : this.parcel.region.slope(px, pz)) * 4 + s.forest * 0.5) + (this.parcel.lot ? 14 * this.parcel.lot.rock(px, pz) : 0)) && dz > hw + 1.5 && !blocked(px, pz)) {
+        if (rw.rocks.count > 0 && !this._inKillZone(px, pz) && (tone * 997) % 1 < rw.rocks.count / 4000 * (0.35 + 1.5 * smoothstepJs(0.35, 0.65, vnoise(px * 0.05, pz * 0.05, 47))) * (1 + 3 * Math.min(1, (this.parcel.lot ? this.parcel.lotSlope(px, pz) : this.parcel.region.slope(px, pz)) * 4 + s.forest * 0.5) + (this.parcel.lot ? 14 * this.parcel.lot.rock(px, pz) : 0)) && dz > hw + 1.5 && !blocked(px, pz)) {
           const [r0, r1] = rw.rocks.size;
           rocks.push({ x: px, y: this.groundAt(px, pz), z: pz, s: r0 + (r1 - r0) * sR * sR, flat: (tone * 31.7) % 1 < rw.rocks.flat ? 1 : 0, rot, tone: (tone * 13.3) % 1 });
         }
@@ -1161,15 +1436,65 @@ export class HomesteadWorld {
           sage.push({ x: px, y: this.groundAt(px, pz) - 0.01, z: pz, s: 0.9 + sR * 0.9, rot, tone });
           continue;
         }
-        // sage on the open benches, thinning into the timber's edge
+        // sage on the open benches, thinning into the timber's edge, in patches (a flat roll gave an even grid of dark dots on snow and pasture: broad noise gathers it into stands with bare gaps; same average count)
         if (s.forest > 0.25 || dz < hw + 5) continue;
-        if (roll / keep < 0.36 * rw.sage * (1 - s.forest / 0.25) && !blocked(px, pz)) sage.push({ x: px, y: this.groundAt(px, pz) - 0.01, z: pz, s: 0.8 + sR * 0.45, rot, tone });
+        const stand = smoothstepJs(0.36, 0.64, vnoise(px * 0.06, pz * 0.06, 41) * 0.65 + vnoise(px * 0.23, pz * 0.23, 43) * 0.35);
+        if (roll / keep < 0.36 * rw.sage * (0.12 + 1.9 * stand) * (1 - s.forest / 0.25) && !blocked(px, pz) && !this.onPerimeterLine(px, pz, 0.5)) sage.push({ x: px, y: this.groundAt(px, pz) - 0.01, z: pz, s: 0.8 + sR * 0.45, rot, tone });
       }
     });
     this.sage.build(sage, q);
     this.willow.build(willow, q);
+    if (this.parcel.lot) this._lotFeatures(rocks, q, blocked, rw.rocks.color);
     this.rocks.build(rocks, rw.rocks.color, q);
     this._lowObstacles = [...rocks.map(r => ({ x: r.x, z: r.z, r: 0.7 * r.s, h: 0.12 })), ...sage.map(r => ({ x: r.x, z: r.z, r: 0.6 * r.s, h: 0.2 * r.s + 0.06 })), ...willow.map(r => ({ x: r.x, z: r.z, r: 0.6 * r.s, h: 0.5 }))];
+  }
+
+  private _faces: ReturnType<typeof cliffFaces> | null = null;
+  private _cliffLook: { color: number; q: Quality } | null = null;
+  private _cliffKey = '';
+  /** The face segments the wall strip is drawn along: the lot's faces less the footprints of any rock tunnel's portals (game/terrain/portalCuts.ts). */
+  cliffSegments(): ReturnType<typeof cliffFaces> { return this._faces ? cutFaces(this._faces, portalBoxes(this._runs)) : []; }
+  private _buildCliffs(): void {
+    if (!this._faces || !this._cliffLook) return;
+    const boxes = portalBoxes(this._runs);
+    this._cliffKey = boxes.map(b => `${b.x.toFixed(2)},${b.z.toFixed(2)},${b.fx.toFixed(3)},${b.fz.toFixed(3)}`).join('|');
+    this.cliffs.build(cutFaces(this._faces, boxes), this._cliffLook.color, this._cliffLook.q);
+  }
+  /**
+   * What a lot adds to its ground (docs/terrain/cliff_walls.md): a rock wall strip along each face (the mesh cell would smear it into a ramp), talus
+   * boulders at the foot of a face, and a few stacked-slab outcrops on its bare ground. Seeded by the parcel, merged / instanced.
+   */
+  private _lotFeatures(rocks: RockSpec[], q: Quality, blocked: (x: number, z: number) => boolean, rockColor: number): void {
+    const lot = this.parcel.lot!, h = this.home, pad = 4;
+    const rect = { x0: h.x0 - pad, z0: h.z0 - pad, x1: h.x1 + pad, z1: h.z1 + pad };
+    this._faces ??= cliffFaces(lot.h, (x, z) => this.parcel.natural(x, z).h, rect, {}, lot.rock);
+    const faces = this._faces;
+    this._cliffLook = { color: rockColor, q };
+    this._buildCliffs();
+    const rnd = mulberry32(this.parcel.seed * 9173 + 41), keep = q === 'low' ? 0.4 : q === 'medium' ? 0.75 : 1;
+    // talus: loose boulders along the foot of each face, a few steps out
+    for (let i = 0; i < faces.length; i += 3) {
+      const f = faces[i];
+      if (rnd() > 0.55 * keep) continue;
+      const t = rnd(), x0 = f.ax + (f.bx - f.ax) * t, z0 = f.az + (f.bz - f.az) * t, off = 0.35 + 1.1 * rnd() * rnd();
+      const px = x0 + f.nx * off, pz = z0 + f.nz * off;
+      if (blocked(px, pz) || this.parcel.isCreek(px, pz) || this.parcel.cliffAt(px, pz)) continue;
+      rocks.push({ x: px, y: this.groundAt(px, pz), z: pz, s: 0.1 + 0.2 * rnd() * rnd(), flat: rnd() < 0.3 ? 1 : 0, rot: rnd() * 6.28, tone: rnd() });
+    }
+    // outcrops: a stack of two or three bedded slabs where the ground is bare rock but not a face
+    let made = 0;
+    for (let tries = 0; tries < 160 && made < Math.round(7 * keep); tries++) {
+      const x = h.x0 + (h.x1 - h.x0) * rnd(), z = h.z0 + (h.z1 - h.z0) * rnd();
+      if (lot.rock(x, z) < 0.3 || this.parcel.lotSlope(x, z) > 0.7 || blocked(x, z) || this.parcel.isCreek(x, z)) continue;
+      made++;
+      const base = 0.22 + 0.3 * rnd(), n = 2 + Math.floor(rnd() * 3), rot = rnd() * 6.28;
+      for (let k = 0; k < n; k++) {
+        const a = rot + k * 2.1, r = k === 0 ? 0 : base * (0.5 + 0.5 * rnd());
+        const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r, s = base * (k === 0 ? 1 : 0.55 + 0.3 * rnd());
+        if (blocked(px, pz)) continue;
+        rocks.push({ x: px, y: this.groundAt(px, pz) + (k === 2 ? 0.12 * base : 0), z: pz, s, flat: k === 0 || rnd() < 0.5 ? 1 : 0, rot: rnd() * 6.28, tone: 0.2 + 0.6 * rnd() });
+      }
+    }
   }
 
   /** Rocks and shrubs (crown radius): an eye-level camera must not stand inside one. */
@@ -1375,12 +1700,37 @@ export class HomesteadWorld {
   }
 
   private _channels = new Map<string, { key: string; ch: MoatChannel }>();
+  private _moatCuts = new Map<string, { key: string; pieces: PerimeterRun[] }>();
+  /** The runs as drawn: a moat that crosses a rock face is cut into the wet pieces either side of it (ids `<id>~<n>`; the other kinds pass through). */
+  private _wetMoats(runs: readonly PerimeterRun[]): readonly PerimeterRun[] {
+    if (!this.parcel.lot || !runs.some(r => r.kind === 'moat')) return runs;
+    const out: PerimeterRun[] = [];
+    for (const r of runs) {
+      if (r.kind !== 'moat' || r.pts.length < 2) { out.push(r); continue; }
+      const key = JSON.stringify(r.pts) + JSON.stringify(r.gates), hit = this._moatCuts.get(r.id);
+      let pieces = hit?.key === key ? hit.pieces : null;
+      if (!pieces) {
+        const dry = moatDryRanges(r.pts, (x, z) => this.parcel.cliffAt(x, z));
+        pieces = dry.length === 0 ? [r] : splitMoat(r.pts, dry).map((pc, k) => ({
+          ...r, id: `${r.id}~${k}`, pts: pc.pts.map(p => [p[0], p[1]] as [number, number]),
+          gates: r.gates.filter(g => g.at >= pc.from && g.at <= pc.from + polyLength(pc.pts)).map(g => ({ ...g, at: g.at - pc.from })),
+        }));
+        this._moatCuts.set(r.id, { key, pieces });
+      }
+      out.push(...pieces);
+    }
+    return out;
+  }
   /** Fences, hedges and walls drawn as built (hedges by growth); berms and ditches shape the terrain. */
   private _perimArgs: { runs: readonly PerimeterRun[]; t: number; opts: Parameters<HomesteadWorld['syncPerimeter']>[2] } | null = null;
-  syncPerimeter(runs: readonly PerimeterRun[], t: number, opts: { lit?: boolean; sensors?: boolean; /** The gate kit on the drive (sim/gateSecurity.ts). */ gateKit?: { sally: boolean; intercom: boolean; motor: boolean; signs?: boolean }; /** Each moat's water (sim/waterWorks `moatStates`). */ moats?: Record<string, { level: number; frozen: boolean }> } = {}): void {
-    this._runs = runs;
-    this._perimArgs = { runs, t, opts };
-    this.corridors.sync(runs);
+  syncPerimeter(runsIn: readonly PerimeterRun[], t: number, opts: { lit?: boolean; sensors?: boolean; /** The gate kit on the drive (sim/gateSecurity.ts). */ gateKit?: { sally: boolean; intercom: boolean; motor: boolean; signs?: boolean }; /** Each moat's water (sim/waterWorks `moatStates`). */ moats?: Record<string, { level: number; frozen: boolean }> } = {}): void {
+    this._runs = runsIn;
+    this._frontage?.setBlocked((x, z) => this.onPerimeterLine(x, z, 0.12) || this.onBuilding(x, z, 0.1, false));
+    this._perimArgs = { runs: runsIn, t, opts };
+    if (this._faces && portalBoxes(runsIn).map(b => `${b.x.toFixed(2)},${b.z.toFixed(2)},${b.fx.toFixed(3)},${b.fz.toFixed(3)}`).join('|') !== this._cliffKey) this._buildCliffs();   // (a rock tunnel's portal cuts the wall strip out of its footprint)
+    this.corridors.sync(runsIn);
+    // a moat is dug in earth, not through a rock face: the water is drawn in the wet pieces between the cuts (game/terrain/moatCuts.ts)
+    const runs = this._wetMoats(runsIn);
     const lit = opts.lit ?? true, sensors = opts.sensors ?? false;
     const hostOf = (r: PerimeterRun) => (PERIMETER[r.kind].wallTop ? runs.find(x => x.id === r.hostId)?.kind ?? '' : '');
     // razor wire on a wall with a patrol deck is drawn on the deck's outer rail (perimeterGeometry 'wall_walk')
@@ -1394,6 +1744,8 @@ export class HomesteadWorld {
     this._entry = entry; this._entrySally = !!opts.gateKit?.sally;
     this._wallGateAtEntry = !!entry && Math.hypot(entry.crossing.x - this.access.gate.x, entry.crossing.z - this.access.gate.z) < 1.5;
     if (this._ranchGate) this._ranchGate.visible = !this._wallGateAtEntry;
+    // (a wall or drain that reaches a dome ends at its edge: the key holds where the domes stand so a dome staked later redraws the runs)
+    const domeSig = [...this._built.values()].filter(b => b.cover).map(b => `${b.placed.id}@${b.placed.x},${b.placed.z}`).join(';');
     const deckOn = (r: PerimeterRun) => !PERIMETER[r.kind].wallTop && runs.some(x => x.hostId === r.id);
     const ids = runs.map(r => r.id).join(',');
     const channelOf = (r: PerimeterRun): MoatChannel | undefined => {
@@ -1407,7 +1759,7 @@ export class HomesteadWorld {
     for (const r of runs) {
       // old posts lean and rails sag (atmosphere/aging): rebuilt as the lean steps
       const lean = LEANS.has(r.kind) && r.finishedAt !== null ? Math.round(fenceLean((t - r.finishedAt) / 365) * 10) / 10 : 0;
-      const key = `${Math.round(runProgress(r) * 60)}:${Math.round(runGrowth(r, t) * 40)}:${r.finishedAt === null ? 0 : 1}:${r.gates.length}:${lean}:${hasSkirt(r, t) ? 1 : 0}:${lit ? 1 : 0}:${sensors ? 1 : 0}:${kitKeyOf(r)}:${driveKey}:${hostOf(r)}:${r.razor ? 1 : 0}:${r.electric ? 1 : 0}:${Math.round((r.brush ?? 0) * 5)}:${hostRazor(r) ? 1 : 0}:${deckOn(r) ? 1 : 0}:${r.collapsed ? 1 : 0}:${opts.moats?.[r.id] ? Math.round(opts.moats[r.id].level * 4) + (opts.moats[r.id].frozen ? 9 : 0) : ''}:${this._gates.on ? 'rig' : ''}`;
+      const key = `${Math.round(runProgress(r) * 60)}:${Math.round(runGrowth(r, t) * 40)}:${r.finishedAt === null ? 0 : 1}:${r.gates.length}:${lean}:${hasSkirt(r, t) ? 1 : 0}:${lit ? 1 : 0}:${sensors ? 1 : 0}:${kitKeyOf(r)}:${driveKey}:${hostOf(r)}:${r.razor ? 1 : 0}:${r.electric ? 1 : 0}:${Math.round((r.brush ?? 0) * 5)}:${hostRazor(r) ? 1 : 0}:${deckOn(r) ? 1 : 0}:${r.collapsed ? 1 : 0}:${opts.moats?.[r.id.split('~')[0]] ? Math.round(opts.moats[r.id.split('~')[0]].level * 4) + (opts.moats[r.id.split('~')[0]].frozen ? 9 : 0) : ''}:${this._gates.on ? 'rig' : ''}:${domeSig}`;
       const cur = this._runGroups.get(r.id);
       if (cur?.key === key) continue;
       if (cur) { this._root.remove(cur.group); cur.group.traverse(o => (o as THREE.Mesh).geometry?.dispose()); }
@@ -1415,7 +1767,7 @@ export class HomesteadWorld {
       let runRig: LeafSink | null = null;
       const group = tunnel
         ? buildTunnel(this._pathOf(r), this.groundAt, r.finishedAt !== null ? 1 : runProgress(r), this._exitWoods(r), r.kind === 'underground_passage' ? { woodsStart: this.tunnelExitWoods(r.pts[0][0], r.pts[0][1]) } : undefined)
-        : buildRun(r, this.groundAt, t, (x, z) => this.onBuilding(x, z, 0.02, false), { lit, sensors, hostKind: PERIMETER[r.kind].wallTop ? runs.find(x => x.id === r.hostId)?.kind : undefined, hostRazor: hostRazor(r), deck: deckOn(r), gateKit: kitOf(r), drive, moat: opts.moats?.[r.id], channel: channelOf(r), creek: this.parcel.creek, ...(this._gates.on ? { rig: runRig = new LeafSink() } : {}) });
+        : buildRun(r, this.groundAt, t, (x, z) => this.onBuilding(x, z, 0.02, false), { inside: domeSig ? (x: number, z: number) => this.onDome(x, z, 0.6) : undefined, lit, sensors, hostKind: PERIMETER[r.kind].wallTop ? runs.find(x => x.id === r.hostId)?.kind : undefined, hostRazor: hostRazor(r), deck: deckOn(r), gateKit: kitOf(r), drive, moat: opts.moats?.[r.id.split('~')[0]], channel: channelOf(r), creek: this.parcel.creek, ...(this._gates.on ? { rig: runRig = new LeafSink() } : {}) });
       if (tunnel) this._applyTunnelView(group);
       if (lean > 0) leanRun(group, lean, hashStr(r.id) % 997, this.groundAt);
       this._root.add(group);
@@ -1635,7 +1987,8 @@ export class HomesteadWorld {
     };
     // steep ground and the unlevel: a path takes the easy way round
     const cost = (x: number, z: number): number => (this.walls.atStair(x, z) ? 1.4 : 1 + 6 * Math.max(0, slope(x, z) - 0.1));
-    return { blocked, cost, hard, hardFor };
+    const wall = (x: number, z: number): boolean => this._perimeterBlocked(x, z, 0.02) || this.walls.blocks(x, z);
+    return { blocked, cost, hard, hardFor, wall };
   }
 
   /** The people's route finding world, rebuilt when the paths are (the layout, the cars, the wear). */
@@ -1701,6 +2054,24 @@ export class HomesteadWorld {
     return animalRoute(from, to, hard, (x, z) => w.cost?.(x, z) ?? 1, 0.2, 1.6);
   }
 
+  private _solidKey = ''; private _solidFn: (x: number, z: number) => boolean = () => false;
+  /** Is a point inside a building with its porch and deck (the drawn box)? Cached; used to park vehicles clear of them. */
+  private _solidFor(): (x: number, z: number) => boolean {
+    let sum = this._built.size;
+    for (const b of this._built.values()) sum += b.placed.x * 3.1 + b.placed.z * 1.7 + b.placed.rot + (b.finished ? 0.5 : 0);
+    const key = sum.toFixed(3);
+    if (key !== this._solidKey) {
+      this._solidKey = key;
+      // (the drawn building with its porch, deck, stairs and rails: a box round the whole group, not just the footprint)
+      const boxes = [...this._built.values()].filter(b => !b.under && KIT[b.placed.kind].level !== 'underground' && KIT[b.placed.kind].level !== 'cover').map(b => {
+        b.group.updateMatrixWorld(true);
+        const bx = new THREE.Box3().setFromObject(b.group), fp = footprint(KIT[b.placed.kind], b.placed.x, b.placed.z, b.placed.rot, true);
+        return { x0: Math.min(bx.min.x, fp.x0), x1: Math.max(bx.max.x, fp.x1), z0: Math.min(bx.min.z, fp.z0), z1: Math.max(bx.max.z, fp.z1) };
+      });
+      this._solidFn = (x, z) => boxes.some(r => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1);
+    }
+    return this._solidFn;
+  }
   private _tailKey = '';
   /** The delivery truck drives on through a tunnel when the yard lies beyond one (re-found when the layout changes, between deliveries). */
   private _syncTruckTail(): void {
@@ -1708,6 +2079,7 @@ export class HomesteadWorld {
     const key = `${this.corridors.corridors.map(c => c.id + (c.collapsed ? 'x' : '')).join()}|${[...this._built.keys()].length}|${end}|${y.x},${y.z}|${this._drive}|${this._portTail.length}`;
     if (key === this._tailKey || !end) return;
     const tail = this._portTail.length ? this._portTail : this.corridors.corridors.length ? this.vehicleRoute(end, [y.x, y.z]) ?? [] : [];
+    this.truck.setSolid(this._solidFor());   // the parked truck stays clear of porches and decks
     if (this.truck.setTail(tail)) this._tailKey = key;
   }
 
@@ -1951,6 +2323,19 @@ export class HomesteadWorld {
   private readonly _fieldBores = new Map<string, number>();
   private readonly _lockGeo = new Map<string, ReturnType<typeof yardGeometry>>();
 
+  /** Is (x, z) under a dome's shell, or in its plant yard or bore field (within `pad`)? The ground a wall or drain stops short of. */
+  onDome(x: number, z: number, pad = 0): boolean {
+    for (const b of this._built.values()) {
+      if (!b.cover) continue;
+      const d = KIT[b.placed.kind]; if (Math.hypot(x - b.placed.x, z - b.placed.z) < d.cellsX * CELL / 2 + pad) return true;
+      const tier = tierOfKind(b.placed.kind), yg = tier ? yardGeometry(tier, shellFt(tier, cellsOfKind(b.placed.kind) ?? TIER[tier].cells) / 40, b.placed.rot) : null;
+      if (yg && inYard(yg, b.placed.x, b.placed.z, x, z, pad + 0.15)) return true;
+      const bores = this._fieldBores.get(b.placed.id) ?? 0;
+      if (yg && bores > 0) { const dx = x - b.placed.x, dz = z - b.placed.z; if (inField(yg, bores, dx * yg.et[0] + dz * yg.et[1], dx * yg.er[0] + dz * yg.er[1] - yg.r - YARD_GAP, pad + 0.15)) return true; }
+    }
+    return false;
+  }
+
   /** Is (x, z) within `pad` of a built footprint (porch included)? */
   onBuilding(x: number, z: number, pad = 0, withPorch = true, domes = false): boolean {
     for (const b of this._built.values()) {
@@ -1996,10 +2381,11 @@ export class HomesteadWorld {
     });
     let y = padLevel;
     // a dome's pad goes under the pads already graded, so the buildings that stand in it keep their own level
-    if (pad) { const rest = this.parcel.pads.filter(q => q !== this._campPad), cp = this._campPad ? [this._campPad] : []; this.parcel.setPads(gradedDome ? [pad, ...rest, ...cp] : [...rest, pad, ...cp]); }
+    if (pad) { const rest = this.parcel.pads.filter(q => q !== this._campPadCur), cp = this._campPadCur ? [this._campPadCur] : []; this.parcel.setPads(gradedDome ? [pad, ...rest, ...cp] : [...rest, pad, ...cp]); }
     if (def.level === 'cover') { const d = domeFrom(p as unknown as Structure); if (d) { this._domeLite.set(p.id, { x: d.x, z: d.z, r: d.r, airlocks: d.airlocks }); this._snapCamp(); } }
     if (pad && gradedDome) { this._domeLevels.set(p.id, { x0: pad.x0, z0: pad.z0, x1: pad.x1, z1: pad.z1, y: pad.y }); this._snapCamp(); }
-    const opts: BuildOpts = {};
+    const opts: BuildOpts = { region: this.regionId };
+    if (p.finish) opts.finish = p.finish;
     if (climb) opts.rise = climb.rise;
     // a dome meets the hill: its stem wall and berm are draped on the natural ground (no pad), sampled from the group's own frame
     if (def.level === 'cover') { const gx = p.x, gz = p.z, base = gradedDome ? this.parcel.height : this._naturalH; opts.ground = (lx, lz) => base(gx + lx, gz + lz) - y; }
@@ -2047,6 +2433,7 @@ export class HomesteadWorld {
       light.position.set(def.light[0], def.floorY + def.light[1], def.light[2]);
       light.visible = false;
       group.add(light);
+      if (def.floodlit) group.add(floodPool(def.floorY + 0.03));
     }
     // a plan nobody has started is laid out in lime on the ground, so it reads from the air (the stakes alone don't)
     if (!below) group.add(planMark(def, opts.ground ?? this._markGround(group, y)));
@@ -2121,13 +2508,23 @@ export class HomesteadWorld {
 
   /** The camp and its chore yard stand on their own level pad (the last pad, over a dome's); a camp that would clip a dome is not drawn. */
   private _snapCamp(): void {
-    const y = this._campY0;   // (the camp's own level pad is the top of the ground there, over a dome's pad)
+    // inside a graded dome's level pad the camp sits at the dome's floor: its own natural-ground pad would stand about 0.5 u proud of the floor as a mound under the homes
+    let y = this._campY0;
+    const cp = this._campPad;
+    if (cp) {
+      for (const d of this._domeLevels.values()) if (cp.x0 >= d.x0 && cp.x1 <= d.x1 && cp.z0 >= d.z0 && cp.z1 <= d.z1) { y = d.y; break; }
+      if (this._campPadCur && this._campPadCur.y !== y) {
+        const np = { ...cp, y };
+        this.parcel.setPads([...this.parcel.pads.filter(q => q !== this._campPadCur), np]);
+        this._campPadCur = np;
+      }
+    }   // (the camp's own level pad is the top of the ground there, over a dome's pad)
     let hide = false;
     for (const d of this._domeLite.values()) if (campClashesDome(this.camp, d)) { hide = true; break; }
     this._campGroup.position.y = y; this._yard.group.position.y = y;
     if (this.atmos) this.atmos.firePit.group.position.y = y;
     // (a camp that would clip a dome's shell, entrance module or lane is not drawn there)
-    this._campGroup.visible = !hide; this._yard.group.visible = !hide;
+    this._campGroup.visible = !hide; this._yard.group.visible = !hide && !this._yardClash;
   }
 
   private _underOpts(p: Placed, placed: readonly Placed[], datum: number): BuildOpts {
@@ -2351,6 +2748,7 @@ export class HomesteadWorld {
   setUnderground(on: boolean): void {
     if (on === this._under) return;
     this._under = on;
+    this.atmos.damage.setVisible(this._view === 'full' && !on);
     this.terrain.setOpacity(on ? 0.3 : 1);
     for (const pf of this._domePlants.values()) pf.setUnder(on);   // the buried plant lines (sim/dome/plant.ts)
     this._links?.setUnder(on);
@@ -2358,6 +2756,7 @@ export class HomesteadWorld {
     this.sage.visible = !on;
     this.willow.visible = !on;
     this.rocks.visible = !on;
+    this.cliffs.visible = !on;
     this.cover.visible = !on;
     // the tracks and the yard clutter lie on the ground, not in the cut-away section
     this.paths.enabled = !on;
@@ -2715,7 +3114,9 @@ export class HomesteadWorld {
   }
 
   /** Show each structure at its construction stage (scaffold → frame → roof → siding). */
-  syncProgress(list: readonly Structure[]): void {
+  private _lastHands: Readonly<Record<string, number>> = {};
+  syncProgress(list: readonly Structure[], hands: Readonly<Record<string, number>> = {}): void {
+    this._lastHands = hands;
     // bunker hardening fitted: rebuild those rooms with their fittings
     let hardened = false;
     for (const st of list) {
@@ -2732,7 +3133,8 @@ export class HomesteadWorld {
       const stages = blueprintOf(st).stages;   // (the slope's and the local material's bill: its hours, not the plain blueprint's)
       const done = st.stage >= stages.length;
       const f = done ? 0 : st.done / stages[st.stage].hours;
-      const key = `${st.stage}:${Math.round(f * 200)}:${st.supplied ? 1 : 0}:${st.slumpedAt === undefined ? 0 : 1}`;
+      const crew = hands[st.id] ?? 0;
+      const key = `${st.stage}:${Math.round(f * 200)}:${st.supplied ? 1 : 0}:${st.slumpedAt === undefined ? 0 : 1}:${crew}`;
       if (key === b.key) continue;
       b.key = key;
       if (b.wall) {
@@ -2741,6 +3143,7 @@ export class HomesteadWorld {
         this.walls.set(st.id, b.wall, st.slumpedAt !== undefined ? 0.375 : done || st.stage > fi ? 1 : st.stage === fi ? f : 0, hashStr(st.id + ':wall'));   // a fallen wall is a heap at the foot (a third of its height)
       }
       showStage(b.group, done ? 5 : st.stage, f, st.supplied);
+      this._dressSite(b, st, stages, done, f, crew);
       const mark = b.group.getObjectByName('planMark');
       const dTier = b.cover ? tierOfKind(st.kind) : null;
       if (mark) mark.visible = st.stage === 0 && (!dTier || digState(dTier, 0, f, st.supplied).phase === 'layout');
@@ -2751,6 +3154,29 @@ export class HomesteadWorld {
     this._lastStructures = list;
     this._syncCovered(list);
     this._syncDomeDigs(list);
+  }
+
+  /** A site under construction: its lumber stack, ladder and the people at work (buildkit/siteDress.ts, look only; two meshes at most). */
+  private _dressSite(b: Built, st: Structure, stages: ReturnType<typeof blueprintOf>['stages'], done: boolean, f: number, hands: number): void {
+    const old = b.group.getObjectByName('siteDress');
+    if (b.cover || b.under) return;
+    let hh = b.group.userData.siteH as number | undefined;
+    if (hh === undefined) {
+      const box = new THREE.Box3().setFromObject(b.group);
+      hh = Math.max(0, box.max.y - b.group.position.y);
+      b.group.userData.siteH = hh;
+    }
+    if (hh < 0.14) return;
+    const def = KIT[st.kind];
+    const total = stages.reduce((a, x) => a + x.hours, 0) || 1;
+    let did = 0;
+    for (let i = 0; i < Math.min(st.stage, stages.length); i++) did += stages[i].hours;
+    if (!done) did += st.supplied ? st.done : 0;
+    const items = siteDressPlan({ hx: def.cellsX * CELL / 2, hz: def.cellsZ * CELL / 2, eave: hh * 0.7, stage: done ? 5 : st.stage, f, supplied: st.supplied, left: 1 - did / total, hands, seed: hashStr(st.id) });
+    if (old) disposeSiteDress(old);
+    const g = buildSiteDress(items);
+    if (g) b.group.add(g);
+    this._ws.invalidateShadows();
   }
 
   /**
@@ -2783,6 +3209,27 @@ export class HomesteadWorld {
     }
   }
 
+  /**
+   * A finish or a furnishing set changed (or a home was finished with sets in it): draw those buildings again with it.
+   * The sets show only in a finished home; a finish shows from the first stage.
+   */
+  syncLooks(game: GameState): void {
+    for (const b of this._built.values()) {
+      const st = game.structures.find(x => x.id === b.placed.id);
+      if (!st) continue;
+      const sets = b.finished ? st.furnish : undefined;
+      const age = b.finished ? ageTier(game, st) : 0;
+      const key = looksKey({ finish: st.finish, furnish: sets, age });
+      if (key === (b.looks ?? looksKey({ finish: b.opts.finish, age: b.opts.age }))) continue;
+      b.looks = key;
+      const opts: BuildOpts = { ...b.opts };
+      if (age) opts.age = age as 1 | 2; else delete opts.age;
+      if (st.finish) opts.finish = st.finish; else delete opts.finish;
+      if (sets?.length) opts.furnish = sets; else delete opts.furnish;
+      this._rebuild(b, opts);
+    }
+  }
+
   private _rebuild(b: Built, opts: BuildOpts): void {
     const def = KIT[b.placed.kind];
     b.opts = opts;
@@ -2791,6 +3238,7 @@ export class HomesteadWorld {
     g.position.copy(b.group.position);
     g.rotation.copy(b.group.rotation);
     if (b.light) { b.group.remove(b.light); g.add(b.light); }
+    const pool = b.group.getObjectByName('floodpool'); if (pool) { b.group.remove(pool); g.add(pool); }
     this._ws.scene.remove(b.group);
     b.group.traverse(o => (o as THREE.Mesh).geometry?.dispose());
     b.group = g;
@@ -2801,7 +3249,22 @@ export class HomesteadWorld {
     b.key = '';
     showStage(g, b.finished ? 5 : 0, 0);
     this._applyView(b);
+    this.atmos.relamp(b.placed.id, g);   // (its windows keep tonight's lamp from the first frame it is drawn)
     this._ws.invalidateShadows();
+  }
+
+  /** The person a screen ray passes closest to (click to give a task), or null: only people drawn outdoors, within about a body's width of the ray. */
+  pickPerson(ray: THREE.Ray): string | null {
+    let best: { id: string; d: number } | null = null;
+    const c = new THREE.Vector3(), q = new THREE.Vector3();
+    for (const f of this.family.positions()) {
+      if (!this.family.shown.has(f.id)) continue;
+      c.set(f.x, (f.y ?? this.groundAt(f.x, f.z)) + 0.14, f.z);   // mid-body (a person is about 0.28 tall)
+      const t = Math.max(0, q.copy(c).sub(ray.origin).dot(ray.direction));
+      const d = ray.at(t, q).distanceTo(c);
+      if (d < 0.2 && (!best || d < best.d)) best = { id: f.id, d };
+    }
+    return best?.id ?? null;
   }
 
   /** The building a screen ray hits (click to select), or null. */
@@ -2821,6 +3284,7 @@ export class HomesteadWorld {
   setBuildingView(v: BuildingView): void {
     if (v === this._view) return;
     this._view = v;
+    this.atmos.damage.setVisible(v === 'full' && !this._under);
     this._links?.setView(v);
     if (this._lastStructures.length) this._syncCovered(this._lastStructures);
     for (const b of this._built.values()) { b.key = ''; this._applyView(b); }
@@ -2847,7 +3311,7 @@ export class HomesteadWorld {
       m.material = see ? xrayOf(ud.baseMat) : ud.baseMat;
       if (this._section?.id === b.placed.id) m.material = this._clipped(m.material, this._section.plane);
       // (a foundation's banked earth and a dome's stem wall, berm and embankment hug the ground: no shadow pass cost)
-      m.castShadow = !see && !['kit_glass', 'kit_broken_glass', 'kit_dome_glass', 'kit_dome_polycarb', 'kit_string'].includes(ud.baseMat.name) && !ud.baseMat.name.startsWith('kit_glow') && !(layer === 'foundation' && (ud.baseMat.name === 'kit_earth' || b.cover)) && !(b.cover && (layer === 'walls' || layer === 'interior' || layer === 'decor'));
+      m.castShadow = !see && m.name !== 'bldg_foundation_footing' && !['kit_glass', 'kit_broken_glass', 'kit_dome_glass', 'kit_dome_polycarb', 'kit_string'].includes(ud.baseMat.name) && !ud.baseMat.name.startsWith('kit_glow') && !(layer === 'foundation' && (ud.baseMat.name === 'kit_earth' || b.cover)) && !(b.cover && (layer === 'walls' || layer === 'interior' || layer === 'decor'));
       if (layer === 'cutwalls') m.visible = v === 'cutaway' && b.finished;
       else if (v === 'cutaway' && CUTAWAY_HIDE.includes(layer) && (b.finished || layer !== 'walls')) m.visible = false;
       // seen from far off, the inside of an enclosed building is hidden (no draw, no shadow); only in the plain exterior view
@@ -2913,8 +3377,17 @@ export class HomesteadWorld {
       if (KIT[b.placed.kind].floodlit) {
         const on = this.litTowers.has(b.placed.id) && night > 0.35;
         b.light.intensity = on ? 8 * night : 0;
-        const bulb = b.group.getObjectByName('bldg_interior_bulb');
-        if (bulb) bulb.visible = on;
+        const bulb = b.group.getObjectByName('bldg_interior_bulb') as THREE.Mesh | undefined;
+        if (bulb) {
+          // off at night (peace time, no threat): the lenses keep a dim warm hint on a shared emissive material, no light and no extra draw
+          const hint = !on && night > 0.35;
+          bulb.visible = on || hint;
+          const orig = (bulb.userData.litMat ??= bulb.material) as THREE.Material;
+          bulb.material = hint ? dimLensMaterial(night) : orig;
+        }
+        const pool = b.group.getObjectByName('floodpool');
+        if (pool) pool.visible = night > 0.35 && !this._blackout && !on;
+        if (night > 0.35) floodPoolMaterial().opacity = 0.18 + 0.2 * Math.min(1, night);
         if (pick) this._noteLight(cands, b, above);
         continue;
       }
@@ -2951,9 +3424,10 @@ export class HomesteadWorld {
       groundRoute: (a, b) => this.vehicleGroundRoute(a, b),
       hardWinter: seasonState.params.snow > 0.25,
       park: this.qaPark,
+      solid: this._solidFor(),
       stranded: n => this.strandedSpot(game, n),
     };
-    { const dark = Math.max(0, Math.min(1, (1 - this.air.daylight) / 0.85)); setVehicleNight(dark, this.air.ash); setTruckNight(dark, this.air.ash); }
+    { const dark = Math.max(0, Math.min(1, (1 - this.air.daylight) / 0.85)); setVehicleNight(dark, this.air.ash); setTruckNight(dark, this.air.ash); setFigureNight(dark); }
     this.fleet.update(dt, game, ctx, speedK);
     this.dust.update(dt * speedK, this.keyedVehicles().map(([x, z]) => ({ x, z, y: this.groundAt(x, z) })), Math.max(this._underfoot.mud, this._underfoot.snow, this._underfoot.rain), this.air.daylight, 0.04 + this.air.wind * 0.1, 0.02, this.air.viewportH);
     // the cars in the open yard are in the way of walks and yard props (re-found only when the fleet changes)
@@ -3030,8 +3504,23 @@ export class HomesteadWorld {
     const w = this._walkWorld();
     if (this._hardWorld !== w) { this._hardWorld = w; this._hardBy.clear(); }
     let f = this._hardBy.get(kind);
-    if (!f) { f = w.hardFor(climbLimit(kind)); this._hardBy.set(kind, f); }
+    if (!f) {
+      f = w.hardFor(climbLimit(kind));
+      this._hardBy.set(kind, f);
+    }
     return f;
+  }
+  private _pastureKey = '';
+  private _pastureVal: Pasture | null = null;
+  /** The fenced pasture the grazers are turned out into by day (the closed stock fence nearest the barn), or null. */
+  private _pasture(homes: readonly Home[]): Pasture | null {
+    const key = `${this._runs.map(r => r.id + (r.finishedAt === null ? 0 : 1)).join()}|${homes.map(h => h.id).join()}|${this._built.size}`;
+    if (key === this._pastureKey) return this._pastureVal;
+    this._pastureKey = key;
+    const dwell = [...this._built.values()].filter(b => b.finished && KIT[b.placed.kind].sleeps > 0).map(b => [b.placed.x, b.placed.z] as [number, number]);
+    const barn = homes.find(h => h.kind === 'barn' || h.kind === 'barnyard') ?? homes[0];
+    this._pastureVal = pastureOf(this._runs, barn ? [barn.x, barn.z] : null, dwell);
+    return this._pastureVal;
   }
   private _innerKey = '';
   private _inner: { x: number; z: number; face: number } | null = null;
@@ -3133,6 +3622,18 @@ export class HomesteadWorld {
     if (this._view !== 'full' || this._under) c.mesh.visible = false;
   }
 
+  /** The camp's stock piles (canvas, wood, metal) as ground boxes, worked out again only when one changes (animals keep out of them: collision audit). */
+  private _campBoxKey = '';
+  private _campBoxes: Array<{ x0: number; z0: number; x1: number; z1: number }> = [];
+  private _inCampProp(x: number, z: number, pad: number): boolean {
+    const key = this._campGroup.children.map(c => `${c.visible ? 1 : 0}${c.scale.x.toFixed(2)}${c.scale.y.toFixed(2)}`).join('|');
+    if (key !== this._campBoxKey) {
+      this._campBoxKey = key; this._campGroup.updateMatrixWorld(true);
+      this._campBoxes = this._campGroup.children.filter(c => c.visible).map(c => { const b = new THREE.Box3().setFromObject(c); return { x0: b.min.x, z0: b.min.z, x1: b.max.x, z1: b.max.z }; });
+    }
+    return this._campBoxes.some(b => x > b.x0 - pad && x < b.x1 + pad && z > b.z0 - pad && z < b.z1 + pad);
+  }
+
   /** Livestock: out in the paddock by day, in the barn, coop or barnyard at night, in a storm and when the place is raided (the innermost shelter). */
   updateLivestock(dt: number, game: GameState, hour: number, speedK: number): void {
     const homes = this._animalHomes(game);
@@ -3141,8 +3642,8 @@ export class HomesteadWorld {
     const coops = homes.filter(h => h.kind === 'chicken_coop').length;
     const w = this._walkWorld();
     this.livestock.update(dt, game.stock as unknown as Record<string, number>, coops, homes,
-      { hour, raided: hostileAtGate(game.gate.pending) || this.doorLock === true || this.qaRaid, storm: seasonState.params.snow > 0.6, house, clock: game.clock.t, young: youngSeason(calendarOf(game.clock).doy) },
-      { ground: this.groundAt, floor: this.walkHeight, via: (kind, a, b) => animalRoute(a, b, this._animalHard(kind), (x, z) => w.cost?.(x, z) ?? 1, 0.14, 1.3), free: (x, z) => !this.onBuilding(x, z, 0.1, false) && !this.onAccess(x, z, 0.05) && !this.parcel.isCreek(x, z) },
+      { pasture: this._pasture(homes), hour, raided: hostileAtGate(game.gate.pending) || this.doorLock === true || this.qaRaid, storm: seasonState.params.snow > 0.6, house, clock: game.clock.t, young: youngSeason(calendarOf(game.clock).doy) },
+      { ground: this.groundAt, floor: this.walkHeight, via: (kind, a, b) => { const hard = this._animalHard(kind); return animalRoute(a, b, (x, z) => hard(x, z) || this._inCampProp(x, z, 0.12), (x, z) => w.cost?.(x, z) ?? 1, 0.14, 1.3); }, inBuilding: (x, z) => this.onBuilding(x, z, 0, false), free: (x, z) => !this.onBuilding(x, z, 0.1, false) && !this.onAccess(x, z, 0.05) && !this.parcel.isCreek(x, z) && !this._inCampProp(x, z, 0.12) },
       speedK, { x: this._ws.camera.position.x, z: this._ws.camera.position.z, y: this._ws.camera.position.y });
     // a shelter the animals cannot get to (across the creek, behind a wall): one line in the log
     const cut = this.livestock.takeNoWay().filter(k => !this._noWayLogged.has(k));
@@ -3217,6 +3718,8 @@ export class HomesteadWorld {
 
   /** People: walk the family to their tasks; tend the campfire. */
   updatePeople(dt: number, game: GameState, hour: number, speedK: number): void {
+    this._syncPatrol(game);
+    this._syncSpringBox(game);
     const site = (id: string): Site | null => {
       const b = this._built.get(id);
       if (!b) return null;
@@ -3582,6 +4085,36 @@ export class HomesteadWorld {
     return null;
   };
 
+  /**
+   * Is a wall in the way of a glance from (x0, z0) to (x1, z1)? Presentation only (people turn their heads toward a neighbor): thin building colliders
+   * (walls and shelves; chunky furniture does not hide a person), a perimeter wall or a retaining wall. Sampled every 0.1 unit between the two (the ends
+   * excluded), so a glance across the yard costs a handful of point tests.
+   */
+  sightBlocked = (x0: number, z0: number, x1: number, z1: number): boolean => {
+    const L = Math.hypot(x1 - x0, z1 - z0), n = Math.floor(L / 0.1);
+    for (let k = 1; k < n; k++) {
+      const x = x0 + (x1 - x0) * k / n, z = z0 + (z1 - z0) * k / n;
+      if (this._wallAt(x, z)) return true;
+    }
+    return false;
+  };
+  private _wallCols = new WeakMap<object, Collider[]>();
+  private _wallAt(x: number, z: number): boolean {
+    for (const b of this._built.values()) {
+      if (b.under || !b.finished) continue;
+      const def = KIT[b.placed.kind];
+      const reach = Math.max(def.cellsX, def.cellsZ) * CELL + 1;
+      if (Math.abs(x - b.placed.x) > reach || Math.abs(z - b.placed.z) > reach) continue;
+      const cs = b.group.userData.colliders as Collider[] | undefined;
+      if (!cs) continue;
+      let thin = this._wallCols.get(cs);
+      if (!thin) { thin = cs.filter(c => Math.min(c.x1 - c.x0, c.z1 - c.z0) < 0.07); this._wallCols.set(cs, thin); }
+      const [lx, lz] = this._local(b, x, z);
+      if (hitsColliders(thin, lx, lz, 0.01)) return true;
+    }
+    return this._perimeterBlocked(x, z, 0.02) || this.walls.blocks(x, z);
+  }
+
   /** Walk mode: can a body of radius r stand at (x, z)? Creek water and tree trunks block. */
   walkBlocked = (x: number, z: number, r: number): boolean => {
     if (this.stream.depthAt(x, z) > 0.04) return true;
@@ -3642,6 +4175,14 @@ export class HomesteadWorld {
       const top = t.y + 3 * t.scale * t.sy;
       if (y > t.y + 0.25 * t.scale && y < top + 0.1) return true;
     }
+    // weeping willows on the banks (fronds hang to the ground: a lens under one is black)
+    for (const w of [...this.stream.willowSpots(), ...this.lakes.willowSpots()]) if ((w.x - x) ** 2 + (w.z - z) ** 2 < w.r * w.r && y < this.groundAt(w.x, w.z) + 1.6) return true;
+    // willow clumps (tall, 0.5 u) and sage / understory (low) are keep-out too, so a walk or QA eye lens is never inside a crown
+    for (const o of this._lowObstacles) {
+      if (o.h === undefined || o.h < 0.2) continue;
+      const dx = o.x - x, dz = o.z - z;
+      if (dx * dx + dz * dz < (o.r + 0.05) * (o.r + 0.05) && y < this.groundAt(o.x, o.z) + o.h + 0.05) return true;
+    }
     return false;
   };
 
@@ -3661,7 +4202,7 @@ export class HomesteadWorld {
       for (let a = 0; a < Math.PI * 2; a += 0.4) {
         const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
         if (this.parcel.isCreek(px, pz) || Math.abs(pz - this.parcel.creek.zAt(px)) < 1.5) continue;
-        if (this.treeClearance(px, pz) > clear && !this._lowObstacles.some(o => Math.hypot(o.x - px, o.z - pz) < o.r + 0.45) && !this._yardAt(px, pz, 0.45) && !this.onBuilding(px, pz, 0.3) && !this.onAccess(px, pz, 0.7) && !this.onCamp(px, pz, 0.35)) return [px, pz];
+        if (this.treeClearance(px, pz) > clear && !this._lowObstacles.some(o => Math.hypot(o.x - px, o.z - pz) < o.r + 0.9) && !this._yardAt(px, pz, 0.45) && !this.onBuilding(px, pz, 0.3) && !this.onAccess(px, pz, 0.7) && !this.onCamp(px, pz, 0.35) && !this.onPerimeterLine(px, pz, 0.6) && !this.crownAt(px, 0.3, pz) && !this.crownAt(px, 1.0, pz) && ![...this.stream.willowSpots(), ...this.lakes.willowSpots()].some(w => Math.hypot(w.x - px, w.z - pz) < w.r + 0.5)) return [px, pz];
       }
     }
     return [x, z];
@@ -3681,7 +4222,7 @@ export class HomesteadWorld {
     writeSeasonUniforms(p, climateFor(this.climate));
     writeWaterLock(waterLock);
     this.terrain.update();
-    this.ridges.update((this._ws.scene.fog as THREE.FogExp2 | null)?.density ?? 0);
+    this.ridges.update((this._ws.scene.fog as THREE.FogExp2 | null)?.density ?? 0, this._ws.weatherDark?.() ?? 0);
     this._clock += dt;
     ForestRenderer.setWindTime(this._clock);
     ForestRenderer.setGust(this.air.wind);
@@ -3708,6 +4249,7 @@ export class HomesteadWorld {
   }
 
   dispose(): void {
+    if (this._springBox) disposeSpringBox(this._springBox);
     this.terrain.dispose();
     this.ridges.dispose();
     for (const { group, smoke } of this._built.values()) {
@@ -3724,6 +4266,7 @@ export class HomesteadWorld {
     this._roads.traverse(o => (o as THREE.Mesh).geometry?.dispose());
     this.forest.dispose();
     this.rocks.dispose();
+    this.cliffs.dispose();
     this.cover.dispose();
     this.farTrees.dispose();
     this._props?.dispose();
@@ -3756,16 +4299,17 @@ function footprintHas(b: Built, x: number, z: number, r: number): boolean {
   return x > f.x0 - r && x < f.x1 + r && z > f.z0 - r && z < f.z1 + r;
 }
 
-/** A plain human-scale reference figure (QA scale check). */
+/** A human-scale reference figure (QA scale check and the person at the creek): an adult from the figure kit, standing, at the near level of detail. */
+/** The adult figure's height, authored (figure units). */
+const ADULT_FIG_H = 0.549;
 export function scaleFigure(x: number, z: number, y = 0): THREE.Group {
   const g = new THREE.Group();
-  const mat = new THREE.MeshStandardMaterial({ color: 0x3b5b8c, roughness: 0.8 });
-  const skin = new THREE.MeshStandardMaterial({ color: 0xd8a888, roughness: 0.7 });
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, PERSON_H * 0.62, 4, 8), mat);
-  body.position.y = PERSON_H * 0.45;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), skin);
-  head.position.y = PERSON_H - 0.03;
-  for (const m of [body, head]) { m.castShadow = true; g.add(m); }
+  const layer = new FigureLayer(new THREE.Scene(), 1, 'scale_figure', { lod: 'near' });
+  layer.setWear(0, wearForRole(seedOf('scale-figure'), 'adult', { season: 'fall', climate: 'mild', age: 34 }));
+  layer.setPose(0, { x: 0, y: 0, z: 0, rot: 0, scale: PERSON_H / (ADULT_FIG_H * FIG_SCALE), pose: FIG_POSE.STAND, phase: 0, amp: 0 });
+  layer.setTime(2.2);
+  layer.commit(1, true);
+  g.add(layer.meshes.near, layer.meshes.mid, layer.meshes.far, layer.blobs);
   g.position.set(x, y, z);
   g.userData.type = 'scale_figure';
   return g;

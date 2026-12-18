@@ -117,34 +117,45 @@ export function boreParts(pts: readonly Pt[], ground: Ground, built: number, fin
   // earth banked over the tube where the hill has not closed over it: a mound with its sides sloped down to the ground
   if (finished && mound) {
     const N = Math.max(2, Math.ceil(L / 0.5)), top = (s: number) => deckAt(s) + ARCH.crown + MOUND.over;
-    const rows: Array<{ l: THREE.Vector3; lt: THREE.Vector3; rt: THREE.Vector3; r: THREE.Vector3 } | null> = [];
+    // each cross-section is a rounded shoulder (smoothstep from the crown's edge down to the ground), so the mound melts into the hill instead of standing as a wedge
+    const S = 2, rows: Array<THREE.Vector3[] | null> = [];
     for (let i = 0; i <= N; i++) {
       const s = L * i / N, [x, z] = at(s), t = top(s), nx = dz, nz = -dx;
       if (ground(x, z) >= t - 0.02 && ground(x + nx * MOUND.halfTop, z + nz * MOUND.halfTop) >= t - 0.02 && ground(x - nx * MOUND.halfTop, z - nz * MOUND.halfTop) >= t - 0.02) { rows.push(null); continue; }
       // where each side slope meets the ground (a few passes: the ground there is not the ground at the centre)
-      const foot = (sg: number): { f: number; y: number } => {
+      const foot = (sg: number): number => {
         let f = MOUND.halfTop + MOUND.slope * Math.max(0, t - ground(x + sg * nx * MOUND.halfTop, z + sg * nz * MOUND.halfTop));
         for (let k = 0; k < 3; k++) f = MOUND.halfTop + MOUND.slope * Math.max(0, t - ground(x + sg * nx * f, z + sg * nz * f));
-        return { f, y: ground(x + sg * nx * f, z + sg * nz * f) - 0.04 };
+        return f * 1.25;   // (a longer, gentler skirt)
       };
-      const fl = foot(-1), fr = foot(1);
-      rows.push({
-        l: new THREE.Vector3(x - nx * fl.f, fl.y, z - nz * fl.f), lt: new THREE.Vector3(x - nx * MOUND.halfTop, t, z - nz * MOUND.halfTop),
-        rt: new THREE.Vector3(x + nx * MOUND.halfTop, t, z + nz * MOUND.halfTop), r: new THREE.Vector3(x + nx * fr.f, fr.y, z + nz * fr.f),
-      });
+      const side = (sg: number): THREE.Vector3[] => {
+        const f = foot(sg), pts: THREE.Vector3[] = [];
+        const gy = ground(x + sg * nx * f, z + sg * nz * f) - 0.04;
+        for (let k = 0; k <= S; k++) {
+          const u = k / S, lat = MOUND.halfTop + (f - MOUND.halfTop) * u, px = x + sg * nx * lat, pz = z + sg * nz * lat;
+          const prof = gy + (t - gy) * (1 - u * u * (3 - 2 * u));
+          pts.push(new THREE.Vector3(px, k === S ? gy : Math.max(prof, ground(px, pz) - 0.04), pz));
+        }
+        return pts;
+      };
+      const l = side(-1), r = side(1);
+      rows.push([...l.reverse(), ...r]);   // foot left ... crown left, crown right ... foot right
     }
-    const pos: number[] = [];
-    const tri = (p: THREE.Vector3, q: THREE.Vector3, r: THREE.Vector3) => pos.push(p.x, p.y, p.z, q.x, q.y, q.z, r.x, r.y, r.z);
-    for (let i = 0; i < N; i++) {
-      const p = rows[i], q = rows[i + 1];
-      if (!p || !q) continue;
-      tri(p.l, q.l, q.lt); tri(p.l, q.lt, p.lt);       // left slope
-      tri(p.lt, q.lt, q.rt); tri(p.lt, q.rt, p.rt);    // top
-      tri(p.rt, q.rt, q.r); tri(p.rt, q.r, p.r);       // right slope
+    const per = 2 * (S + 1), pos: number[] = [], idx: number[] = [];
+    let base = 0, prev: number | null = null;
+    for (let i = 0; i <= N; i++) {
+      const row = rows[i];
+      if (!row) { prev = null; continue; }
+      for (const v of row) pos.push(v.x, v.y, v.z);
+      if (prev !== null) for (let k = 0; k < per - 1; k++) { const a0 = prev + k, b0 = base + k; idx.push(a0, b0, b0 + 1, a0, b0 + 1, a0 + 1); }
+      prev = base; base += per;
     }
-    if (pos.length) {
+    if (idx.length) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setIndex(idx);
+      g.computeVertexNormals();
+      g.userData.smooth = true;
       add('earth', g);
     }
   }

@@ -41,6 +41,7 @@ import { CLEAR_HOURS, dailyOf, hash01, type ChoreId } from './daily';
 import { hasForge, hasSawmill, hasWorkshop } from './farm';
 import { kitOf, TOOLS, readKit } from './tools';
 import { makeSoap, soapProblem, SOAP } from './soap';
+import { shockMult, shockWhy } from './tradeShocks';
 import { calendarOf, dayIndex, type GameState } from './state';
 import { log } from './economy';
 
@@ -177,6 +178,7 @@ export function quote(s: GameState, g: Sellable): Quote {
   }
   const t = s.disaster.tracks, scarce = 1 - Math.min(t.stores, t.banks);
   if (scarce > 0.05) bump(1 + 0.4 * scarce, 'the stores are shut');
+  bump(shockMult(s, g), shockWhy(s, g) ?? 'events');   // a raid, a storm or an epidemic (sim/tradeShocks.ts)
   f = Math.max(0.8, Math.min(1.5, f));
   return { value: BASE_VALUE[g] * f, why: why.length ? why.join(', ') : null, factor: f };
 }
@@ -500,10 +502,14 @@ export function chainLines(s: GameState): ChainLine[] {
     steps: RECIPE_ORDER.filter(id => RECIPES[id].chain === ch.id).map(id => ({ recipe: RECIPES[id], waiting: problem(s, id), made: c?.made[id] ?? 0 })),
   }));
 }
-/** Whether any chain is worth showing now: the family has a sheep, a mill, an oven, a saw with logs, a forge, lard, or has used one. */
+/**
+ * Whether any chain is worth showing now: the family has a sheep, a mill, an oven, a saw with logs, a forge, lard, or has used one.
+ * (Owning the equipment is enough: a mill with no wheat yet, an oven with no flour yet or a forge with nothing to melt used to hide the whole
+ * panel, so the lines that say what each chain waits on never showed to the family that had just bought the tool. docs/DORMANT_SYSTEMS.md.)
+ */
 export function chainsRelevant(s: GameState): boolean {
   if (s.chains && (s.chains.routes.length || Object.keys(s.chains.made).length)) return true;
-  return RECIPE_ORDER.some(id => id !== 'soap' && !problem(s, id)) || s.stock.sheep >= 1 || s.stock.logs >= 1 || hasWorkshop(s);
+  return RECIPE_ORDER.some(id => id !== 'soap' && !problem(s, id)) || s.stock.sheep >= 1 || s.stock.logs >= 1 || hasWorkshop(s) || hasMill(s) || hasOven(s) || hasForge(s) || hasSawmill(s);
 }
 
 /** Surplus lines: what the family holds that a household would buy, with the quote and who wants it. */

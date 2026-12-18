@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 vi.mock('../buildkit/materials', () => ({ kitMaterial: () => new THREE.MeshStandardMaterial(), setWindowGlow: () => {} }));
 import { makeDomePlant } from './DomePlant';
+import { plantLayout } from '../../sim/dome/plant';
 import { auditMeshes, components, floaters, triangleStats } from '../buildkit/geometryAudit';
 import type { Filtering } from '../../sim/dome/air';
 
@@ -41,5 +42,13 @@ describe('the dome plant geometry audit', () => {
     const visible: THREE.Object3D[] = []; fx.group.traverse(o => { if ((o as THREE.Mesh).isMesh && o.visible) visible.push(o); });
     expect(visible.length).toBe(1);
     fx.dispose();
+  });
+});
+
+describe('the glass yard wall on a slope', () => {
+  it('flags every plain wall segment to skirt the terrain (the arcology keeps its level armored wall)', () => {
+    const glass = plantLayout('glass', 6, 'closed', {}), arc = plantLayout('arcology', 9, 'closed', {});
+    expect(glass.parts.filter(q => q.skirt).length).toBeGreaterThan(8);
+    expect(arc.parts.some(q => q.skirt)).toBe(false);
   });
 });

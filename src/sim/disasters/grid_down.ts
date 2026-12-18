@@ -3,6 +3,7 @@ import { daysSince, outcome, type Goal, type TechCard } from '../techFx';
 import { dayIndex } from '../state';
 import { weatherOf } from '../weatherThreats';
 import { radioSet } from '../radio';
+import { iceStormHit } from '../iceStormPrep';
 
 /** Grid-down (WP2): the baseline blackout with five variants (ice storm, substation attack, cascade, cyber, and the new transformer shortage). */
 const gone = (s: Parameters<TechCard['due']>[0]) => s.disaster.kind === 'grid_down' && s.clock.t >= s.disaster.hitAt;
@@ -75,6 +76,7 @@ export const fx: KindFx = {
     } else if (v === 'substation') out.push('A coordinated attack on the substations: the sheriff says guards are posted, and copper thieves are working the dark lines.');
     else if (v === 'transformer_shortage') out.push('The utility says the transformers are cooked, not tripped. Crews can rebuild lines in weeks; transformers take years.');
     else out.push('The line to the road went dead. Yours did not, if you built your own plant.');
+    if (v !== 'ice_storm') out.push(...iceStormHit(s, dayIndex(s.disaster.hitAt), 'grid'));
     return out;
   },
   

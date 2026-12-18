@@ -15,7 +15,7 @@ export type { Box } from './cameraObstacles';
 export interface Actor { id: string; side: 'home' | 'raider'; post?: string; x: number; y: number; z: number; dead: boolean; gone: boolean }
 export interface V3 { x: number; y: number; z: number }
 export type ShotKind = 'establish' | 'wide' | 'wall' | 'house' | 'raiders' | 'close' | 'gate' | 'vigil' | 'strike' | 'fire';
-export interface Shot { /** Points the picture must show unblocked (a heavy weapon's impact on the shell): a shot where one is out of frame or behind a wall or the plant yard is no shot. */ mustSee?: V3[]; /** A beat holds the shot until this time (the death scene's cuts are not cut away from by the next wound). */ pinUntil?: number; kind: ShotKind; subject?: string; eye: V3; look: V3; fov: number; since: number; hold: number; drift: V3; /** Who the shot is about (ids), and how many of them must be in frame. */ subjects?: string[]; need?: number; /** The fewest pixels tall (on a 720-line picture) the subjects must stand in the picture; unset = any. */ minPx?: number; /** The unit the operator pans after (the look eases to it as it moves). */ track?: string }
+export interface Shot { /** Points the picture must show unblocked (a heavy weapon's impact on the shell): a shot where one is out of frame or behind a wall or the plant yard is no shot. */ mustSee?: V3[]; /** A beat holds the shot until this time (the death scene's cuts are not cut away from by the next wound). */ pinUntil?: number; kind: ShotKind; subject?: string; eye: V3; look: V3; fov: number; since: number; hold: number; drift: V3; /** Who the shot is about (ids), and how many of them must be in frame. */ subjects?: string[]; need?: number; /** The fewest pixels tall (on a 720-line picture) the subjects must stand in the picture; unset = any. */ minPx?: number; /** The unit the operator pans after (the look eases to it as it moves). */ track?: string; /** The picture is about one man (the envoy under the white flag): no bush may stand anywhere on the line from the lens to him (ground cover normally only counts right beside the subject). */ clearBrush?: boolean }
 
 const MIN_HOLD = 3.2;
 /** A figure other than the shot's subjects within this radius of the first ACTOR_LENS of the view axis fills the picture. */
@@ -25,6 +25,8 @@ const ORDER: ShotKind[] = ['wall', 'raiders', 'house', 'wide', 'gate', 'raiders'
 export const SEALED_ORDER: ShotKind[] = ['raiders', 'wide', 'gate', 'raiders'];
 /** The lead-in is only 3-9 s of playback: a wide pose, the crew from the side, a low shot out through the gate from the defenders' side (the caption is about the raiders, so never a defender's close-up), each held a few seconds and never twice running. */
 const LEAD_ORDER: ShotKind[] = ['wide', 'raiders', 'gate'];
+/** The white-flag scene: the man at the gate and the crew behind him first, the family at the wall in between (never the empty yard of a wide). */
+const ENVOY_ORDER: ShotKind[] = ['raiders', 'wall', 'raiders', 'gate'];
 /** The shortest a scheduled shot is held in the lead-in (s). */
 const LEAD_HOLD = 3.1;
 const EYE_MIN = 0.12;
@@ -182,7 +184,7 @@ export function bestEye(list: readonly V3[], look: V3, fov: number, boxes: reado
 const COVER_NEAR = 0.9;
 
 /** Does something solid stand between the eye and the point? Boxes the point stands in or on (a tower, a wall walk) are skipped. */
-export function blockedBetween(eye: V3, p: V3, boxes: readonly Box[], ground: Ground): boolean {
+export function blockedBetween(eye: V3, p: V3, boxes: readonly Box[], ground: Ground, rayBrush?: readonly Box[]): boolean {
   // (a subject standing on top of a box, on a tower or a wall walk, is not hidden by it; one in its footprint or beside a wall is)
   const up = p.y - ground(p.x, p.z);
   const own = boxes.filter(b => b.kind !== 'brush' && flatDist(p.x, p.z, b) <= 0.02 && up >= b.h - 0.4);
@@ -197,6 +199,9 @@ export function blockedBetween(eye: V3, p: V3, boxes: readonly Box[], ground: Gr
     const q = { x: eye.x + (p.x - eye.x) * t, y: eye.y + (p.y - eye.y) * t, z: eye.z + (p.z - eye.z) * t };
     // ground cover hides a figure only when it stands right in front of it, down to the figure's feet (the renderer moves a crew out of the brush; a bush far down the ray is not in the way)
     if ((1 - t) * len < COVER_NEAR) for (const b of boxes) if (b.kind === 'brush' && insideAny(q, b, ground, 0.04)) return true;
+    // a clear line asked for (the envoy): any bush on the ray that reaches the ray's height hides him, however far from him it stands
+    // (a bush he stands in hides him from a low lens as much as one in front: the crown overhangs his torso; only a lens above the crown sees him)
+    if (rayBrush) for (const b of rayBrush) if (insideAny(q, b, ground, 0.04)) return true;
     if (tail) continue;
     // (a rise of the ground between the eye and the subject hides it too)
     // (a hill, not a lip: two samples in a row below the surface; a podium's edge or a kerb a hand high does not hide a chest)
@@ -253,7 +258,32 @@ export function lensProblem(eye: V3, look: V3, fov: number, trees: readonly Box[
   return hit / n >= LENS_FILL ? 'trees or a hillside fill the picture' : null;
 }
 
-export interface ShotCtx { boxes: readonly Box[]; /** The frame ribs of the domes standing: the eye keeps off them and the line of sight does not run along one. */ shells?: readonly Shell[]; ground: Ground; /** A shot already running is being re-checked: the wall rule (a choice made at the cut) is left out. */ live?: boolean; /** Everyone alive, by id. */ actors: ReadonlyMap<string, Actor>; /** By night, the ground cover left out of `boxes`: only a bush that fills the lens (over `NIGHT_BRUSH_COVER`) still spoils the shot. */ brush?: readonly Box[] }
+/** A tree this near the lens line (units, sideways) and within `TRUNK_DEPTH` ahead of the eye is a trunk in the foreground. */
+const TRUNK_SIDE = 2;
+const TRUNK_DEPTH = 12;
+
+/**
+ * True when a tree stands ahead of the eye in the picture's foreground: within `TRUNK_DEPTH` units, inside the middle of the lens cone (or within
+ * a few units of the lens line), and tall enough to reach the lower part of the frame (an eye looking down over a row of firs sees their crowns
+ * fill the bottom third: the night "At the gate" shot). Pure; the establishing search prefers eyes where this is false.
+ */
+export function trunkInLine(eye: V3, look: V3, trees: readonly Box[], ground: Ground, fov = 56): boolean {
+  const dx = look.x - eye.x, dz = look.z - eye.z, dl = Math.hypot(dx, dz);
+  if (dl < 1e-6) return false;
+  const fx = dx / dl, fz = dz / dl, slope = (look.y - eye.y) / dl, th = Math.tan(fov * Math.PI / 360);
+  for (const b of trees) {
+    if (b.kind !== 'tree') continue;
+    const cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, hw = Math.max(b.x1 - b.x0, b.z1 - b.z0) / 2;
+    const rx = cx - eye.x, rz = cz - eye.z, dep = rx * fx + rz * fz;
+    if (dep < 0.3 || dep > TRUNK_DEPTH) continue;
+    if (Math.abs(rx * fz - rz * fx) > Math.max(TRUNK_SIDE, dep * th * FRAME.aspect * 0.7) + hw) continue;
+    const top = ground(cx, cz) + b.h, lowEdge = eye.y + slope * dep - dep * th * 0.8;
+    if (top > lowEdge) return true;
+  }
+  return false;
+}
+
+export interface ShotCtx { boxes: readonly Box[]; /** The frame ribs of the domes standing: the eye keeps off them and the line of sight does not run along one. */ shells?: readonly Shell[]; ground: Ground; /** A shot already running is being re-checked: the wall rule (a choice made at the cut) is left out. */ live?: boolean; /** Everyone alive, by id. */ actors: ReadonlyMap<string, Actor>; /** By night, the ground cover left out of `boxes`: only a bush that fills the lens (over `NIGHT_BRUSH_COVER`) still spoils the shot. */ brush?: readonly Box[]; /** All the ground cover, for the shots that need a clear line along the whole ray (`Shot.clearBrush`). */ rayBrush?: readonly Box[] }
 
 /** The pose of a shot `t` seconds in. */
 const poseOf = (s: Shot, t: number): { eye: V3; look: V3 } => {
@@ -273,7 +303,7 @@ export function shotProblems(s: Shot, ctx: ShotCtx): string[] {
   const span = Math.min(s.hold, spanOf(s));
   const keyPts: V3[] = [poseOf(s, 0).eye, poseOf(s, span).eye, ...subs0.map(a => chestOf(a, ctx.ground))];
   const boxes = localBoxes(ctx.boxes, keyPts, LENS_FAR + 1);
-  ctx = { ...ctx, boxes };
+  ctx = { ...ctx, boxes, rayBrush: s.clearBrush && ctx.rayBrush ? localBoxes(ctx.rayBrush, keyPts, LENS_FAR + 1) : undefined };
   const hold = Math.min(s.hold, spanOf(s));
   for (const t of [0, hold / 2, hold]) {
     const { eye, look } = poseOf(s, t);
@@ -291,11 +321,13 @@ export function shotProblems(s: Shot, ctx: ShotCtx): string[] {
       }
     }
     // another figure in the lens: a body a step from the eye fills the picture with a dark slab (the subjects are meant to be there, a step further)
-    { const fl = norm3(sub(look, eye)), L = ACTOR_LENS;
+    // (the lens is a cone, not only its axis: a figure at the edge of the picture a step from the eye is a dark blob in the corner)
+    { const fl = norm3(sub(look, eye)), L = ACTOR_LENS, th = Math.tan(s.fov * Math.PI / 360);
       for (const a of ctx.actors.values()) {
         if (a.dead || a.gone || (s.subjects ?? []).includes(a.id)) continue;
-        const rx = a.x - eye.x, rz = a.z - eye.z, u = Math.max(0, Math.min(L, rx * fl.x + rz * fl.z)), dx = rx - fl.x * u, dz = rz - fl.z * u;
-        if (Math.hypot(dx, dz) < ACTOR_LENS_R) { out.push(`a figure stands in the lens at t=${t.toFixed(1)}`); break; }
+        const rx = a.x - eye.x, rz = a.z - eye.z, dep = rx * fl.x + rz * fl.z, u = Math.max(0, Math.min(L, dep)), dx = rx - fl.x * u, dz = rz - fl.z * u;
+        if (dep > L * 1.15) continue;
+        if (Math.hypot(dx, dz) < Math.max(ACTOR_LENS_R, u * th + 0.06)) { out.push(`a figure stands in the lens at t=${t.toFixed(1)}`); break; }
       } }
     { const cov = surfaceCover(eye, look, s.fov, ctx.boxes, ctx.ground); if (cov > MAX_SURFACE_COVER) out.push(`a surface covers ${Math.round(cov * 100)}% of the picture at t=${t.toFixed(1)}`); }
     if (ctx.brush) { const nb = brushCover(eye, look, s.fov, ctx.brush, ctx.ground); if (nb > NIGHT_BRUSH_COVER) out.push(`a bush covers ${Math.round(nb * 100)}% of the picture at t=${t.toFixed(1)} (night)`); }
@@ -321,7 +353,7 @@ export function shotProblems(s: Shot, ctx: ShotCtx): string[] {
         const c = chestOf(a, ctx.ground), d = Math.hypot(a.x - eye.x, a.z - eye.z);
         if (d < STANDOFF[s.kind] - 1e-6) out.push(`${s.kind} too close to ${a.id} (${d.toFixed(2)})`);
         if (d > REACH) continue;
-        if (inFrame(eye, look, s.fov, c) && !blockedBetween(eye, c, ctx.boxes, ctx.ground)) { seen++; if (!s.minPx || figurePx(eye, c, s.fov) >= s.minPx) big++; }
+        if (inFrame(eye, look, s.fov, c) && !blockedBetween(eye, c, ctx.boxes, ctx.ground, ctx.rayBrush)) { seen++; if (!s.minPx || figurePx(eye, c, s.fov) >= s.minPx) big++; }
       }
       if (seen < need) out.push(`only ${seen} of ${subs.length} subjects in frame (need ${need})`);
       else if (big < need) out.push(`only ${big} of ${subs.length} subjects at least ${Math.round(s.minPx ?? 0)} px tall (need ${need})`);
@@ -415,6 +447,10 @@ export class Director {
   private _with: string[] | undefined;
   /** The lead-in (the approach, time-lapsed): the camera shows the raiders coming, whatever the caption says is out there. */
   leadIn = false;
+  /** Far-crew lead-in cuts so far: every second one is the closer picture of the compound. */
+  private _farCuts = 0;
+  /** The scene is the envoy under the white flag at the gate (sim/siege.ts `Scene.envoy`): the rotation opens on him. */
+  envoy = false;
   /** Night scene (the loved look: no pixel rule on the crew). Set by the player per scene. */
   night = false;
   /** The scene's index: each scene mirrors and varies its frames so two scenes never open on the same one. */
@@ -448,6 +484,22 @@ export class Director {
     if (this._brushList?.src !== this._boxes) this._brushList = { src: this._boxes, list: this._boxes.filter(b => b.kind === 'brush') };
     return this._brushList.list;
   }
+  /** The ground cover for a clear line to the envoy (day and night): only the white-flag scene asks. */
+  private _rayBrush(): readonly Box[] | undefined {
+    if (!this.envoy) return undefined;
+    if (this._brushList?.src !== this._boxes) this._brushList = { src: this._boxes, list: this._boxes.filter(b => b.kind === 'brush') };
+    return this._brushList.list;
+  }
+  /** The best-attended person to show in the quiet after: the one with the most people within a vigil's reach, not the one the camera is already on. */
+  private _quietPick(live: readonly Actor[], cur: Shot | null): { id: string; with: string[] } | null {
+    let best: { id: string; with: string[] } | null = null;
+    for (const a of live) {
+      if ((cur?.kind === 'vigil' && cur.subject === a.id)) continue;
+      const near = live.filter(o => o !== a && Math.hypot(o.x - a.x, o.z - a.z) < 1.4).map(o => o.id);
+      if (!best || near.length > best.with.length) best = { id: a.id, with: near };
+    }
+    return best;
+  }
   private _shotBoxes(): readonly Box[] {
     if (!this.night || this._quiet) return this._boxes;
     if (this._nightBoxes?.src !== this._boxes) this._nightBoxes = { src: this._boxes, list: this._boxes.filter(b => b.kind !== 'brush') };
@@ -469,11 +521,59 @@ export class Director {
       const ex = house.x + o.x, ez = house.z + o.z;
       return { kind: 'establish', since: time, hold: 99, fov: 54 - (variant % 2) * 6, eye: { x: ex, y: ground(ex, ez) + lift + hb, z: ez }, look: { x: target.x, y: ground(target.x, target.z) + 0.15, z: target.z }, drift: { x: -px * 0.03, y: 0, z: -pz * 0.03 } };
     };
-    const s = this._search(mk, ctx) ?? mk(0, 1, 2);
+    const s = (focus ? null : this._compoundShot('establish', time, house, roadDir, ground, ctx, variant, 99)) ?? this._search(mk, ctx) ?? mk(0, 1, 2);
     this.shot = s;
     this._recent.push({ eye: s.eye, look: s.look, fov: s.fov });
     if (this._recent.length > 6) this._recent.shift();
     return s;
+  }
+
+  /**
+   * A shot of the walled compound as a whole (the establishing shot, and the lead-in's wide): first from outside the wall on the approach
+   * side, about three wall-widths back and up, so the wall and the gate fill about a third of the picture with the road and the crew in front
+   * of it; then from inside, up behind the house, looking out to the gate. The eye clears every tree and building (`shotProblems`), and the gate
+   * and two stretches of wall must be in frame and unblocked (`mustSee`). Null when no wall stands near the house or nothing passes.
+   */
+  private _compoundShot(kind: ShotKind, time: number, house: V3, roadDir: { x: number; z: number }, ground: Ground, ctx: ShotCtx, variant: number, hold: number, subjects?: string[], closer = false): Shot | null {
+    const ring = compoundRing(this._boxes, house, roadDir);
+    if (!ring) return null;
+    const px = -roadDir.z, pz = roadDir.x, { R, gate, c: ctr } = ring;
+    const wallH = Math.max(0.3, ...this._boxes.filter(b => b.kind === 'wall' && Math.hypot((b.x0 + b.x1) / 2 - ctr.x, (b.z0 + b.z1) / 2 - ctr.z) < R + 3).map(b => b.h));
+    const pt = (a: number, l: number, h: number): V3 => { const x = ctr.x + roadDir.x * a + px * l, z = ctr.z + roadDir.z * a + pz * l; return { x, y: ground(x, z) + h, z }; };
+    const mustSee = [pt(gate, 0, wallH * 0.9), pt(gate * 0.9, R * 0.7, wallH * 0.9), pt(gate * 0.9, -R * 0.7, wallH * 0.9)];
+    const side = variant % 2 ? -1 : 1;
+    let best: Shot | null = null, bestN = Infinity;
+    // a passing shot with a tree trunk in the foreground is kept only as the last resort (`treed`)
+    let treed: Shot | null = null;
+    const mk = (eye: V3, look: V3, fov: number): Shot => ({ kind, since: time, hold, fov, eye, look, drift: { x: -px * 0.03 * side, y: 0, z: -pz * 0.03 * side }, mustSee, ...(subjects?.length ? { subjects, need: 0.6, ...(this.night ? {} : { minPx: DAY_PX.wide }) } : {}) });
+    const tryShot = (s: Shot): Shot | null => {
+      const n = shotProblems(s, ctx).length;
+      if (n === 0 && !this._repeats(s)) {
+        if (!trunkInLine(s.eye, s.look, ctx.boxes, ground, s.fov)) return s;
+        treed ??= s;
+        return null;
+      }
+      if (n < bestN) { best = s; bestN = n; }
+      return null;
+    };
+    // outside, on the approach side: the wall and gate near the middle of the picture, a third of its width
+    // (`closer`: the second picture for a far crew, from just outside the wall and low, so the wall and gate fill the lens instead of sitting small in a field)
+    const lookOut = closer ? pt(R * 0.7, 0, 0.3) : pt(R * 0.35, 0, 0.35);
+    const dists = closer ? [[1.55, 1.4, 1.7, 1.25], [1.4, 1.55, 1.25, 1.7], [1.7, 1.4, 1.55, 1.25]][variant % 3] : [[2.7, 2.4, 3.0, 2.1], [2.4, 2.7, 2.1, 3.0], [3.0, 2.7, 2.4, 2.1]][variant % 3];
+    for (const dist of dists) for (const lift of closer ? [0.12, 0.25, 0.4, 0.6] : [0.35, 0.6, 0.9, 1.3, 0.2]) for (const sd of [0.5, -0.5, 0.15, -0.15, 0.9, -0.9]) {
+      const e = pt(R * dist, R * sd * side, 0), eyeY = e.y + Math.max(closer ? 0.3 : 0.6, wallH + R * lift);
+      const r = tryShot(mk({ x: e.x, y: eyeY, z: e.z }, lookOut, closer ? 62 : 56));
+      if (r) return r;
+    }
+    if (closer) return treed ?? (bestN === 0 ? best : null);   // (no inside picture: the caller falls back to the usual one)
+    // inside, up behind the house
+    const look0 = pt(gate + 4, 0, 0.2);
+    for (const lift of [0.55, 0.8, 1.1, 0.35, 1.5]) for (const back of [0.55, 0.8, 0.35, 1.05, 0.15]) for (const sd of [0.35, 0, 0.7, -0.35]) {
+      const e = pt(-R * back, R * sd * side, 0), eyeY = e.y + Math.max(1.1, wallH + R * lift);
+      const r = tryShot(mk({ x: e.x, y: eyeY, z: e.z }, look0, 62 - (variant % 2) * 4));
+      if (r) return r;
+    }
+    return treed ?? (bestN === 0 ? best : null);
   }
 
   /** Standing inside a building's walls (not on top of it, not on its porch). */
@@ -508,7 +608,7 @@ export class Director {
       else if (e.kind === 'probe') { this._probe = { unit: e.unit, t: time }; if (e.what !== 'rifle' && this._r() < 0.85) want = { kind: 'close', subject: e.unit, hold: 3.8 }; }
       else if (e.kind === 'fire' && !this._fireCut && !this.sealed) { this._fire = { x: e.x, z: e.z }; this._fireCut = true; want = { kind: 'fire', hold: 4.6, force: true }; }
       else if (e.kind === 'flag') want = { kind: 'close', subject: e.unit, hold: 4.2, force: true };
-      else if (e.kind === 'alarm' && !this.shot && !this.sealed) want = { kind: 'house', hold: 5 };
+      else if (e.kind === 'alarm' && !this.shot && !this.sealed && !this.envoy) want = { kind: 'house', hold: 5 };
       else if (e.kind === 'say' && e.who && !want) {
         const u = byId.get(e.who); const lastSaid = this._last.get(e.who) ?? -99;
         if (u && !u.dead && !u.gone && time - lastSaid > 9 && (this.shot?.subject !== e.who)) { want = { kind: 'close', subject: e.who, hold: 3.4 }; this._last.set(e.who, time); }
@@ -534,7 +634,7 @@ export class Director {
     if (cur?.pinUntil !== undefined && time < cur.pinUntil) due = false;
     if (!due && cur && held >= 1.2 && time - this._lastCheck >= 0.5 && !(cur.pinUntil !== undefined && time < cur.pinUntil)) {
       this._lastCheck = time;
-      const ctx: ShotCtx = { boxes: this._shotBoxes(), brush: this._nightBrush(), shells: this._shells, ground, live: true, actors: new Map(live.map(a => [a.id, a])) };
+      const ctx: ShotCtx = { boxes: this._shotBoxes(), brush: this._nightBrush(), rayBrush: this._rayBrush(), shells: this._shells, ground, live: true, actors: new Map(live.map(a => [a.id, a])) };
       const now: Shot = { ...cur, since: 0, hold: 0, drift: { x: 0, y: 0, z: 0 }, ...poseAt(cur, time), minPx: cur.minPx ? cur.minPx * 0.5 : undefined };
       if (cur.subjects?.length && shotProblems(now, ctx).length) due = true;   // (a subject that fell or left counts: nobody left to show)
     }
@@ -550,8 +650,13 @@ export class Director {
       if (u && !u.dead && !u.gone) return this._cut(time, 'close', u.id, 3.6 + this._r() * 0.8, home, raiders, hc, rc, road, house, ground);
     }
     if (due) {
+      // the quiet after (the wake, the questioning, the cleanup): never an empty yard or a house wall with specks in front of it; the picture is the gathered people, low and close
+      if (this._quiet && live.length) {
+        const pick = this._quietPick(live, cur);
+        if (pick) { this._with = pick.with; return this._cut(time, 'vigil', pick.id, 4.5 + this._r() * 2, home, raiders, hc, rc, road, house, ground); }
+      }
       // next in the rotation that has something to show
-      const order = this.sealed && raiders.length ? SEALED_ORDER : this.leadIn && raiders.length ? LEAD_ORDER : ORDER;
+      const order = this.envoy && raiders.length && !this.sealed ? ENVOY_ORDER : this.sealed && raiders.length ? SEALED_ORDER : this.leadIn && raiders.length ? LEAD_ORDER : ORDER;
       for (let k = 0; k < order.length; k++) {
         const kind = order[(this._cycle + k) % order.length];
         if (kind === cur?.kind) continue;
@@ -608,10 +713,21 @@ export class Director {
     const px = -road.z, pz = road.x, r = this._r;
     this._g = ground;
     const everyone = [...home, ...raiders];
-    const ctx: ShotCtx = { boxes: this._shotBoxes(), brush: this._nightBrush(), shells: this._shells, ground, actors: new Map(everyone.map(a => [a.id, a])) };
+    const ctx: ShotCtx = { boxes: this._shotBoxes(), brush: this._nightBrush(), rayBrush: this._rayBrush(), shells: this._shells, ground, actors: new Map(everyone.map(a => [a.id, a])) };
     const at = (x: number, z: number, h: number): V3 => ({ x, y: ground(x, z) + h, z });
     const chest = (a: Actor): V3 => chestOf(a, ground);
     const base = { since: time, hold };
+    // the lead-in with a crew still far from a walled compound: every cut keeps the wall and gate in the picture (a close-up of the crew in the
+    // branches shows nothing), from outside the wall on the approach side, cleared of the trees; each cut takes another distance and side
+    if (this.leadIn && raiders.length && (kind === 'wide' || kind === 'raiders' || kind === 'gate')) {
+      const ring = compoundRing(this._boxes, house, road), cc = centroid(raiders);
+      if (ring && Math.hypot(cc.x - ring.c.x, cc.z - ring.c.z) >= ring.R * 3.6) {
+        // a far crew is a speck, so the picture is the compound: every second cut of the lead-in takes it close (the wall and gate fill the lens), the others from further back
+        const closer = this._farCuts++ % 2 === 1;
+        const cs = (closer ? this._compoundShot(kind, time, house, road, ground, ctx, this.variant + this._cycle, hold, undefined, true) : null) ?? this._compoundShot(kind, time, house, road, ground, ctx, this.variant + this._cycle, hold);
+        if (cs) return this._set(cs);
+      }
+    }
     if (kind === 'vigil' && subject) {
       // the quiet after: the fallen (or the one being tended, or the raider on the drive) with the people who have come to them, low and close, never
       // the wound itself. Only those already near are subjects (the others are still walking in); with nobody near it frames the place alone.
@@ -626,12 +742,32 @@ export class Director {
         };
         // the place itself must be in view: no bush, rock or wall between the eye and the people (the body is not a subject, so it is checked here)
         const focus = at(f.x, f.z, f.y + 0.1);
-        for (const k of [1, 1.3, 1.7]) for (const hb of [0, 0.3, 0.7]) for (const rot of SWING) {
+        // people who stand (or lie) inside a scrub clump's box are in the scrub: that clump cannot block the view of them, so it is left out of the test and the
+        // camera goes steeper (up and over the crown) instead of failing every angle and falling back to a far, empty yard
+        const inBrush = (b: Box, p: { x: number; z: number }) => b.kind === 'brush' && p.x >= b.x0 && p.x <= b.x1 && p.z >= b.z0 && p.z <= b.z1;
+        const people = [f, ...folk];
+        const vctx: ShotCtx = ctx.boxes.some(b => people.some(p => inBrush(b, p))) ? { ...ctx, boxes: ctx.boxes.filter(b => !people.some(p => inBrush(b, p))) } : ctx;
+        const hbs = vctx === ctx ? VIGIL_HB : [1.8, 2.6, ...VIGIL_HB];
+        for (const k of VIGIL_K) for (const hb of hbs) for (const rot of SWING) {
           const s = mk(rot, k, hb);
-          if (blockedBetween(s.eye, focus, ctx.boxes, ground) || shotProblems(s, ctx).length) continue;
+          if (blockedBetween(s.eye, focus, vctx.boxes, ground) || shotProblems(s, vctx).length) continue;
+          // (a wall deck or roof filling a third of the picture is no vigil: the people are the picture)
+          if (surfaceCover(s.eye, s.look, s.fov, vctx.boxes, ground) > VIGIL_SURFACE) continue;
           return this._set(s);
         }
-        return this._set(this._search(mk, ctx));
+        // standing under a wall walk or against a wall: every angle round them is under the deck or full of it. One from the yard side (away from the wall,
+        // toward the house), on the ground, beyond the deck's edge, with the people between the lens and the wall: a low picture of the place
+        const away = yardSideOf(f, vctx.boxes, house);
+        if (away) {
+          for (const dist of YARD_SIDE_K) for (const hb of YARD_SIDE_HB) for (const sw of [0, 0.5, -0.5]) {
+            const c = Math.cos(sw), sn = Math.sin(sw), dx = away.x * c - away.z * sn, dz = away.x * sn + away.z * c;
+            const s = { ...mk(0, 1, 0), eye: at(f.x + dx * dist, f.z + dz * dist, f.y + 0.34 + hb * 0.5) };
+            if (blockedBetween(s.eye, focus, vctx.boxes, ground) || shotProblems(s, vctx).length) continue;
+            if (surfaceCover(s.eye, s.look, s.fov, vctx.boxes, ground) > VIGIL_SURFACE) continue;
+            return this._set(s);
+          }
+        }
+        return this._set(this._search(mk, vctx));
       }
       kind = 'wide';
     }
@@ -692,18 +828,19 @@ export class Director {
       const look = at(front.x - road.x * 0.8, front.z - road.z * 0.8, front.y + CHEST);
       return this._set(this._search((rot, k, hb) => {
         const o = rotate({ x: road.x * 1.6 + px * 1.5, z: road.z * 1.6 + pz * 1.5 }, rot, k);
-        return { ...base, kind: 'raiders', subject: front.id, track: front.id, subjects: crew.map(a => a.id), need: 0.6, minPx: this.night ? undefined : DAY_PX.raiders, eye: at(front.x + o.x, front.z + o.z, 0.5 + hb), look, fov: 56, drift: { x: -px * 0.03, y: 0, z: -pz * 0.03 } };
+        return { ...base, kind: 'raiders', subject: front.id, track: front.id, subjects: crew.map(a => a.id), need: 0.6, ...(this.envoy ? { clearBrush: true } : {}), minPx: this.night ? undefined : DAY_PX.raiders, eye: at(front.x + o.x, front.z + o.z, 0.5 + hb), look, fov: 56, drift: { x: -px * 0.03, y: 0, z: -pz * 0.03 } };
       }, ctx));
     }
     if (kind === 'gate' && raiders.length) {
       // low, on the defenders' side of the gate, looking out at the crew against the sky: silhouettes, lanterns, the road beyond
       const front = raiders.reduce((a, b) => (Math.hypot(b.x - house.x, b.z - house.z) < Math.hypot(a.x - house.x, a.z - house.z) ? b : a));
-      const crew = raiders.filter(a => Math.hypot(a.x - front.x, a.z - front.z) < 5).slice(0, 6);
+      // (the envoy scene is about the one man at the gate: only he is the subject, so the picture holds him and the gate, not the crew kneeling far back)
+      const crew = this.envoy ? [front] : raiders.filter(a => Math.hypot(a.x - front.x, a.z - front.z) < 5).slice(0, 6);
       const cc = centroid(crew);
       const look = at(cc.x, cc.z, cc.y + 0.2);
       return this._set(this._search((rot, k, hb) => {
         const o = rotate({ x: -road.x * 1.7 + px * 0.55, z: -road.z * 1.7 + pz * 0.55 }, rot, k);
-        return { ...base, kind: 'gate', subject: front.id, subjects: crew.map(a => a.id), need: 0.5, minPx: this.night ? undefined : DAY_PX.gate, eye: at(cc.x + o.x, cc.z + o.z, 0.15 + hb * 0.6), look, fov: 46, drift: { x: road.x * 0.03, y: 0, z: road.z * 0.03 } };
+        return { ...base, kind: 'gate', subject: front.id, subjects: crew.map(a => a.id), need: 0.5, ...(this.envoy ? { clearBrush: true } : {}), minPx: this.night ? undefined : DAY_PX.gate, eye: at(cc.x + o.x, cc.z + o.z, 0.15 + hb * 0.6), look, fov: 46, drift: { x: road.x * 0.03, y: 0, z: road.z * 0.03 } };
       }, ctx));
     }
     if (kind === 'house' && home.length) {
@@ -720,7 +857,7 @@ export class Director {
     // the daylight lead-in, and a fight still far from the house: the crew itself is the picture (a field of specks tells nothing),
     // from beyond them looking back at the compound, from the flank, or from the house side coming on; each scene takes the next style
     // and the other side
-    if (kind === 'wide' && !this.night && raiders.length && (this.leadIn || Math.hypot(rc.x - hc.x, rc.z - hc.z) > 9)) {
+    if (kind === 'wide' && raiders.length && (this.leadIn || Math.hypot(rc.x - hc.x, rc.z - hc.z) > 9)) {   // (by night too: the rings and pips carry the crew, and from the house a far crew is a handful of red specks)
       const cc = centroid(raiders);
       const crew = raiders.filter(a => Math.hypot(a.x - cc.x, a.z - cc.z) < 7).slice(0, 8);
       const mkStyle = (style: number, flip: number) => {
@@ -731,9 +868,11 @@ export class Director {
         const look = at(aim.x, aim.z, 0.3);
         return (rot: number, k: number, hb: number): Shot => {
           const o = rotate(off, rot, k);
-          return { ...base, kind: 'wide', subjects: crew.map(a => a.id), need: 0.6, minPx: DAY_PX.wide, eye: at(cc.x + o.x, cc.z + o.z, 0.5 + hb * 0.7), look, fov: (style === 1 ? 40 : 44) + [0, -4, 3][this.variant % 3], drift: { x: px * 0.04 * flip, y: 0, z: pz * 0.04 * flip } };
+          return { ...base, kind: 'wide', subjects: crew.map(a => a.id), need: 0.6, minPx: this.night ? undefined : DAY_PX.wide, eye: at(cc.x + o.x, cc.z + o.z, 0.5 + hb * 0.7), look, fov: (style === 1 ? 40 : 44) + [0, -4, 3][this.variant % 3], drift: { x: px * 0.04 * flip, y: 0, z: pz * 0.04 * flip } };
         };
       };
+      // a walled compound: the wall and gate fill a third of the picture, the road and the crew before it
+      if (this.leadIn && Math.hypot(cc.x - house.x, cc.z - house.z) < (compoundRing(this._boxes, house, road)?.R ?? 0) * 3.6) { const cs = this._compoundShot('wide', time, house, road, ground, ctx, this.variant, base.hold, crew.map(a => a.id)); if (cs) return this._set(cs); }
       // this scene's style and side first; when every angle of it repeats an earlier frame, the next style, then the other side
       const side = (i: number) => ((this.variant + Math.floor(i / 3)) % 2 ? -1 : 1);
       for (let i = 0; i < 6; i++) {
@@ -784,6 +923,56 @@ export class Director {
 /** By day the crew must be drawn at least this tall (px on a 720-line picture) in the shots about it: a speck is not a raid. */
 const DAY_PX = { raiders: 26, gate: 24, wide: 24 };
 
+/**
+ * The wall ring round a house, read from the wall boxes within 40 of it: its centre `c` (the mean of the boxes), its reach `R` (the farthest box
+ * from the centre, 5 to 30) and `gate` (how far from the centre toward the raiders the wall first stands across the road line). Null when
+ * fewer than four wall boxes stand near the house.
+ */
+export function compoundRing(boxes: readonly Box[], house: V3, road: { x: number; z: number }): { c: { x: number; z: number }; R: number; gate: number } | null {
+  const w = boxes.filter(b => b.kind === 'wall' && Math.hypot((b.x0 + b.x1) / 2 - house.x, (b.z0 + b.z1) / 2 - house.z) <= 40);
+  if (w.length < 4) return null;
+  const c = { x: w.reduce((a, b) => a + (b.x0 + b.x1) / 2, 0) / w.length, z: w.reduce((a, b) => a + (b.z0 + b.z1) / 2, 0) / w.length };
+  let R = 0, gate = Infinity;
+  for (const b of w) {
+    const cx = (b.x0 + b.x1) / 2 - c.x, cz = (b.z0 + b.z1) / 2 - c.z, d = Math.hypot(cx, cz);
+    R = Math.max(R, d);
+    const along = cx * road.x + cz * road.z, lat = Math.abs(-cx * road.z + cz * road.x);
+    if (along > 1 && lat < Math.max(3, d * 0.35)) gate = Math.min(gate, along);
+  }
+  R = Math.max(5, Math.min(30, R));
+  return { c, R, gate: Number.isFinite(gate) ? Math.min(gate, R * 1.05) : R * 0.9 };
+}
+/** The vigil's candidate distances (times the base offset) and extra eye heights: nearest first, so the quiet scenes are framed close; a little height clears a low scrub that stood between the lens and the people. */
+/** The most of a vigil's picture a wall deck, roof or wall may fill. */
+const VIGIL_SURFACE = 0.3;
+/** The yard-side vigil candidates: distances from the people (units) and extra eye heights. */
+const YARD_SIDE_K = [1.1, 1.5, 2.0, 2.7];
+const YARD_SIDE_HB = [0, 0.3, 0.7];
+/**
+ * The way out from a wall the person stands against or under: the unit vector from the nearest wall or building box (within 0.9 in plan) to them,
+ * or, when they stand inside its footprint (under a wall walk), across its short side toward the house. Null when nothing is near. Pure (tested).
+ */
+export function yardSideOf(p: { x: number; z: number }, boxes: readonly Box[], house: { x: number; z: number }): { x: number; z: number } | null {
+  let best: Box | null = null, bd = 0.9;
+  for (const b of boxes) {
+    if (b.kind !== 'wall' && b.kind !== 'building') continue;
+    const d = flatDist(p.x, p.z, b);
+    if (d < bd) { bd = d; best = b; }
+  }
+  if (!best) return null;
+  const cx = (best.x0 + best.x1) / 2, cz = (best.z0 + best.z1) / 2;
+  const inside = p.x >= best.x0 && p.x <= best.x1 && p.z >= best.z0 && p.z <= best.z1;
+  let vx: number, vz: number;
+  if (!inside) { vx = p.x - Math.max(best.x0, Math.min(best.x1, p.x)); vz = p.z - Math.max(best.z0, Math.min(best.z1, p.z)); }
+  else if (best.x1 - best.x0 < best.z1 - best.z0) { vx = Math.sign(house.x - cx) || 1; vz = 0; }
+  else { vx = 0; vz = Math.sign(house.z - cz) || 1; }
+  const m = Math.hypot(vx, vz);
+  if (m < 1e-6) return null;
+  // (a building's side that faces away from the house is the yard of the next building: the yard side is wherever the person is, out from the box)
+  return { x: vx / m, z: vz / m };
+}
+const VIGIL_K = [0.7, 1, 1.3, 1.7, 2.2, 3];
+const VIGIL_HB = [0, 0.3, 0.7, 1.1, 1.8];
 const SWING = [0, 0.45, -0.45, 0.95, -0.95, 1.6, -1.6, 2.3, -2.3, Math.PI];
 const rotate = (o: { x: number; z: number }, a: number, k: number): { x: number; z: number } => ({ x: (o.x * Math.cos(a) - o.z * Math.sin(a)) * k, z: (o.x * Math.sin(a) + o.z * Math.cos(a)) * k });
 

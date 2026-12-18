@@ -8,6 +8,7 @@ import { AHEAD, LASTS, SEASON, WARN } from '../../sim/weatherThreats';
 import type { StormKind } from '../../sim/regions';
 import { REGIONS } from '../../sim/regions';
 import { bullets, table } from '../md';
+import { EVENTS, HAZARD_GUIDE, HAZARD_KINDS, HAZARD_NAME, WORKS, type HazardKind } from '../../sim/terrainHazards';
 import { ASK_DAYS, CHAIN_NAME, RETURN_DAYS } from '../../sim/threatChains';
 import { TRADE_ODDS } from '../../sim/threats';
 import { words } from './common';
@@ -90,4 +91,10 @@ export function regionOdds(): string {
     const e = Object.entries(r.odds) as [string, number][];
     return [r.name, fmt(e.filter(([, v]) => v >= 1.5)), fmt(e.filter(([, v]) => v <= 0.5))];
   }));
+}
+
+/** The ground hazards (sim/terrainHazards.ts): when, where by region, the priced work, the warning. */
+export function groundHazards(): string {
+  const where = (k: HazardKind) => Object.entries(EVENTS[k]).filter(([, v]) => (v ?? 0) >= (k === 'quake' ? 0.01 : 0.2)).sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0)).map(([r]) => REGIONS[r as keyof typeof REGIONS].name).join(', ');
+  return table(['Hazard', 'When', 'Where it matters most', 'What it does', 'The work that cuts it', 'Price (a house; a shed pays half)'], HAZARD_KINDS.map(k => [HAZARD_NAME[k], HAZARD_GUIDE[k].when, where(k), HAZARD_GUIDE[k].does, `${WORKS[k].name} (cuts it to ${Math.round(WORKS[k].cut * 100)}%)`, `$${WORKS[k].usd.toLocaleString('en-US')}`]));
 }

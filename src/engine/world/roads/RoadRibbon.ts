@@ -42,3 +42,62 @@ export function buildRibbon(line: readonly Pt[], width: number, ground: (x: numb
   g.computeBoundingSphere();
   return g;
 }
+
+/** Across-road stations of a crowned road, in road widths from the centre line: the shoulder starts at the surface edge and runs out under the ground. */
+const CROWN_O = [-0.66, -0.57, -0.5, -0.25, 0, 0.25, 0.5, 0.57, 0.66];
+/** Shoulder verge tint at its outer edge (multiplies the road texture's edge column). */
+const VERGE_TINT: [number, number, number] = [0.5, 0.6, 0.36];
+
+/**
+ * A county road with a believable section: a crowned surface (the centre a
+ * little higher than the edges so water sheds), a short shoulder on each side
+ * that rolls down and runs out under the ground (so the edge meets the terrain
+ * mesh cleanly even where the mesh and the height function differ by a hair),
+ * and a verge tint on the shoulder. `shoulder(z)` scales the shoulder width
+ * (0 on a bridge deck, where the deck is its own geometry). One draw call.
+ * UVs: u across the surface only (shoulder rows sample a fixed column just inside the edge),
+ * v along in world units; a `color` attribute carries the verge fade.
+ */
+export function buildCrownedRibbon(line: readonly Pt[], width: number, ground: (x: number, z: number) => number, shoulder: (x: number, z: number) => number = () => 1, crown = 0.014): THREE.BufferGeometry {
+  const n = line.length, S = CROWN_O.length;
+  const pos = new Float32Array(n * S * 3), uv = new Float32Array(n * S * 2), col = new Float32Array(n * S * 3);
+  let v = 0;
+  for (let i = 0; i < n; i++) {
+    const [x, z] = line[i];
+    const [ax, az] = line[Math.max(0, i - 1)], [bx, bz] = line[Math.min(n - 1, i + 1)];
+    let tx = bx - ax, tz = bz - az;
+    const tl = Math.hypot(tx, tz) || 1;
+    tx /= tl; tz /= tl;
+    const nx = tz, nz = -tx;
+    if (i > 0) v += Math.hypot(x - line[i - 1][0], z - line[i - 1][1]);
+    const sh = shoulder(x, z);
+    for (let k = 0; k < S; k++) {
+      const o0 = CROWN_O[k], edge = Math.abs(o0) > 0.5;
+      // shoulder rows collapse onto the surface edge where there is no shoulder (a bridge deck)
+      const o = edge ? Math.sign(o0) * (0.5 + (Math.abs(o0) - 0.5) * sh) : o0;
+      const a = Math.abs(o0);
+      const px = x + nx * o * width, pz = z + nz * o * width;
+      let h: number;
+      if (!edge) { const t = a / 0.5; h = 0.014 + crown * (1 - t * t); }
+      else if (a < 0.6) h = 0.004; else h = -0.03;
+      const q = i * S + k;
+      pos[q * 3] = px; pos[q * 3 + 1] = ground(px, pz) + h; pos[q * 3 + 2] = pz;
+      uv[q * 2] = edge ? (o0 < 0 ? 0.045 : 0.955) : o0 + 0.5; uv[q * 2 + 1] = v;
+      const f = edge ? (a < 0.6 ? 0.6 : 1) : 0;                  // verge fade: none on the surface, full at the outer edge
+      for (let c = 0; c < 3; c++) col[q * 3 + c] = 1 + (VERGE_TINT[c] - 1) * f;
+    }
+  }
+  const idx: number[] = [];
+  for (let i = 0; i < n - 1; i++) for (let k = 0; k < S - 1; k++) {
+    const a = i * S + k, b = a + 1, c = a + S, d = c + 1;
+    idx.push(a, c, b, b, c, d);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  g.computeBoundingSphere();
+  return g;
+}
