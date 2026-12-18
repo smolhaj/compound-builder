@@ -26,7 +26,7 @@ const aftermath: BattleEvent[] = [
   { t: 1, kind: 'tool', unit: 'a', what: 'shovel', secs: 5 }, { t: 1, kind: 'tool', unit: 'b', what: 'rake', secs: 5 }, { t: 1, kind: 'tool', unit: 'c', what: 'hammer', secs: 5 },
   { t: 1, kind: 'grave', x: 1, z: 1, stage: 'dig', secs: 5 }, { t: 6, kind: 'grave', x: 1, z: 1, stage: 'lower', secs: 1.4, unit: 'x' }, { t: 8, kind: 'grave', x: 1, z: 1, stage: 'fill', secs: 5, unit: 'x' },
   { t: 9, kind: 'repair', x: 2, z: 2, w: 0.8, heading: 0.3, secs: 4 },
-  { t: 0, kind: 'lantern', x: 3, z: 3 },
+  { t: 0, kind: 'lantern', x: 3, z: 3 }, { t: 0, kind: 'rope', x: 3, z: 3, face: 0.5 },
 ] as BattleEvent[];
 
 describe('the aftermath props leave nothing behind', () => {
@@ -42,7 +42,7 @@ describe('the aftermath props leave nothing behind', () => {
       });
       total = { geo: total.geo + r.disposed.geo, mat: total.mat + r.disposed.mat };
       expect(group.children.length, `raid ${raid}: meshes left in the group`).toBe(0);
-      expect(p.live).toEqual({ tools: 0, grave: false, repair: false, lantern: false });
+      expect(p.live).toEqual({ tools: 0, grave: false, repair: false, lantern: false, rope: false });
     }
     // (the same number of disposals every raid: nothing grows)
     expect(total.geo).toBeGreaterThan(20 * 3);

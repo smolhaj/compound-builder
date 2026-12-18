@@ -20,14 +20,15 @@ const part = (g: THREE.BufferGeometry, color: number): THREE.BufferGeometry => {
   g.setAttribute('color', new THREE.BufferAttribute(c, 3));
   return g;
 };
-const WOOD = 0x6e5233, IRON = 0x8a8d90, PIT = 0x1c130b, PLANK = 0xa98a58;
+const ROPE = 0xa48a5c, ROPE_DK = 0x6f5a38, WOOD = 0x6e5233, IRON = 0x8a8d90, PIT = 0x1c130b, PLANK = 0xa98a58;
 
 export class AftermathProps {
   private _held: Held[] = [];
   private _meshes = new Map<ToolKind, THREE.InstancedMesh>();
   private _grave: { g: Grave; group: THREE.Group; pit: THREE.Mesh; mound: THREE.Group; spoil: THREE.Group; marker: THREE.Group } | null = null;
   private _repair: { r: Repair; group: THREE.Group; planks: THREE.Mesh[] } | null = null;
-  private _lantern: { group: THREE.Group; x: number; z: number; age: number } | null = null;
+  private _lantern: { group: THREE.Group; x: number; z: number; age: number; harsh: boolean } | null = null;
+  private _rope: THREE.Group | null = null;
   private _geo: THREE.BufferGeometry[] = [];
   private _mat: THREE.Material[] = [];
   private _t = 0;
@@ -52,7 +53,7 @@ export class AftermathProps {
     return { x: g.x + Math.sin(g.yaw) * 0.2 * side, z: g.z + Math.cos(g.yaw) * 0.2 * side };
   }
 
-  get live(): { tools: number; grave: boolean; repair: boolean; lantern: boolean } { return { tools: this._held.length, grave: !!this._grave, repair: !!this._repair, lantern: !!this._lantern }; }
+  get live(): { tools: number; grave: boolean; repair: boolean; lantern: boolean; rope: boolean } { return { tools: this._held.length, grave: !!this._grave, repair: !!this._repair, lantern: !!this._lantern, rope: !!this._rope }; }
 
   private _mesh(what: ToolKind): THREE.InstancedMesh {
     let m = this._meshes.get(what);
@@ -133,7 +134,21 @@ export class AftermathProps {
       for (const m of group.children) { m.castShadow = false; m.receiveShadow = false; m.userData.noSSAO = true; }
       group.position.set(e.x, this._h.ground(e.x, e.z), e.z);
       this._group.add(group);
-      this._lantern = { group, x: e.x, z: e.z, age: 0 };
+      this._lantern = { group, x: e.x, z: e.z, age: 0, harsh: !!e.harsh };
+    } else if (e.kind === 'rope') {
+      // the cord round a bound man's wrists: one wrap, a knot and two loose ends, a single merged mesh (no shadow, one material)
+      if (this._rope) return;
+      const wrap = part(new THREE.BoxGeometry(0.058, 0.014, 0.02), ROPE), knot = part(new THREE.BoxGeometry(0.014, 0.014, 0.014), ROPE_DK), tail = part(new THREE.BoxGeometry(0.006, 0.03, 0.006), ROPE), tail2 = part(new THREE.BoxGeometry(0.006, 0.022, 0.006), ROPE_DK);
+      knot.translate(0.012, 0, 0.012); tail.translate(0.016, -0.018, 0.016); tail2.translate(0.006, -0.014, 0.018);
+      const geo = mergeGeometries([wrap, knot, tail, tail2]);
+      wrap.dispose(); knot.dispose(); tail.dispose(); tail2.dispose();
+      const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
+      this._geo.push(geo); this._mat.push(mat);
+      const m = new THREE.Mesh(geo, mat); m.castShadow = false; m.receiveShadow = false; m.userData.noSSAO = true;
+      // (his hands, kneeling: a little in front of his belly, about 0.1 above the ground; the figure's own forward is +z of his heading)
+      const group = new THREE.Group();
+      group.position.set(e.x + Math.sin(e.face) * 0.05, this._h.ground(e.x, e.z) + 0.105, e.z + Math.cos(e.face) * 0.05); group.rotation.y = e.face;
+      group.add(m); this._group.add(group); this._rope = group;
     } else if (e.kind === 'repair') {
       if (this._repair) return;
       const group = new THREE.Group(), planks: THREE.Mesh[] = [];
@@ -200,7 +215,11 @@ export class AftermathProps {
     }
     // the lantern's light: steady with a slow breath (it is a flame behind glass), warm, reaching about two person-heights
     const ln = this._lantern;
-    if (ln) { ln.age += dt; this._h.glow?.(0, this._p.set(ln.x, this._h.ground(ln.x, ln.z) + 0.06, ln.z), 0.8 + 0.06 * Math.sin(ln.age * 2.3) + 0.03 * Math.sin(ln.age * 5.1), 0xffa648); }
+    if (ln) {
+      // kind: a warm lantern, a little higher and fuller; harsh: low and dim, so the light comes up at the faces from below
+      ln.age += dt;
+      this._h.glow?.(0, this._p.set(ln.x, this._h.ground(ln.x, ln.z) + (ln.harsh ? 0.02 : 0.08), ln.z), (ln.harsh ? 0.6 : 0.9) + 0.06 * Math.sin(ln.age * 2.3) + 0.03 * Math.sin(ln.age * 5.1), ln.harsh ? 0xff9a3c : 0xffbb70);
+    }
     // the planks across the breach, one after another
     const rp = this._repair;
     if (rp) { const f = Math.min(1, (this._t - rp.r.t0) / rp.r.secs); rp.planks.forEach((p, i) => { p.visible = f > (i + 0.3) / 3.2; }); }
@@ -212,7 +231,8 @@ export class AftermathProps {
     if (this._grave) this._group.remove(this._grave.group);
     if (this._repair) this._group.remove(this._repair.group);
     if (this._lantern) { this._group.remove(this._lantern.group); this._h.glow?.(0, this._p.set(0, -50, 0), 0, 0xffa648); }
-    this._grave = null; this._repair = null; this._lantern = null;
+    if (this._rope) this._group.remove(this._rope);
+    this._grave = null; this._repair = null; this._lantern = null; this._rope = null;
     for (const g of this._geo) g.dispose();
     for (const m of this._mat) m.dispose();
     this._geo = []; this._mat = []; this._t = 0; this._puffAt = 0;

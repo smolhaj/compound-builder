@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Director, poseAt, inFrame, compoundRing, shotProblems, blockedBetween, yardSideOf, type Actor } from './director';
+import { Director, poseAt, inFrame, edgeOfFrame, compoundRing, shotProblems, blockedBetween, yardSideOf, type Actor } from './director';
 import type { Box } from './cameraObstacles';
 
 const ground = () => 0;
@@ -210,5 +210,18 @@ describe('the questioning shots (sim/questioningScene.ts)', () => {
       expect(shots.find(s => s.t >= 9 && s.t < 9.5)?.kind).toBe('close');
       for (const s of shots) expect(s.problems, s.kind).toEqual([]);
     }
+  });
+});
+
+describe('edgeOfFrame (the questioning keeps its second questioner well inside the picture or out of it)', () => {
+  const eye = { x: 0, y: 0.3, z: 0 }, look = { x: 0, y: 0.3, z: 5 };
+  it('the middle is not the edge, the outer band is, and far outside is not', () => {
+    expect(edgeOfFrame(eye, look, 40, { x: 0, y: 0.3, z: 3 })).toBe(false);
+    expect(edgeOfFrame(eye, look, 40, { x: -0.1, y: 0.3, z: 3 })).toBe(false);
+    // (fov 40 at 1.78: the half width at 3 units is about 1.94; 0.55 of it is 1.07)
+    expect(edgeOfFrame(eye, look, 40, { x: -1.6, y: 0.3, z: 3 })).toBe(true);
+    expect(edgeOfFrame(eye, look, 40, { x: 1.6, y: 0.3, z: 3 })).toBe(true);
+    expect(edgeOfFrame(eye, look, 40, { x: -4, y: 0.3, z: 3 })).toBe(false);
+    expect(edgeOfFrame(eye, look, 40, { x: 0, y: 0.3, z: -3 })).toBe(false);
   });
 });

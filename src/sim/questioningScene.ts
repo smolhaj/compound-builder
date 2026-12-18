@@ -6,7 +6,8 @@
  *
  *   the prisoner  kneels with his hands held in front of him (`bound`), turned toward the questioners
  *   the questioners  one or two adults of the household, who walk up and stop facing him (a harsh question is asked standing closer)
- *   the lantern  a hand lantern on the ground by him at night
+ *   the lantern  a hand lantern on the ground by him at night (kind: higher and warmer; harsh: low and dim)
+ *   the staging  kind: the first questioner kneels to his level; harsh: he stands over him, leaning in, and the prisoner turns his face away at each question
  *   the camera  `beat` roles: `prisoner` (the group, low), `question` (over the questioner's shoulder), `aim` (close on his face as he answers)
  */
 import type { Battle, BattleEvent, BattleUnit } from './battleTypes';
@@ -50,13 +51,17 @@ export function questioningBattle(inp: QuestioningInput): Battle {
   const tone = [...inp.prisoner.name].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % 5;
   const units: BattleUnit[] = [{ id: PRISONER_UNIT, side: 'raider', x: r2(x), z: r2(z), look: { style: 'crowd', role: 'rabble', torch: false, tone } }];
   const ev: BattleEvent[] = [{ t: 0, kind: 'bound', unit: PRISONER_UNIT, face: r2(face) }];
-  if (inp.night) ev.push({ t: 0, kind: 'lantern', x: r2(x - px * 0.22 + fx * 0.2), z: r2(z - pz * 0.22 + fz * 0.2) });
+  ev.push({ t: 0, kind: 'rope', x: r2(x), z: r2(z), face: r2(face) });   // (the cord round his wrists, a few small parts at his hands)
+  if (inp.night) ev.push({ t: 0, kind: 'lantern', x: r2(x - px * 0.22 + fx * 0.2), z: r2(z - pz * 0.22 + fz * 0.2), harsh });
   let arrive = 0;
   qs.forEach((q, i) => {
     const id = questionerUnit(i), end = stand(i), from = { x: r2(x + fx * 1.25 + px * (i === 0 ? 0.4 : -0.6)), z: r2(z + fz * 1.25 + pz * (i === 0 ? 0.4 : -0.6)) };
     units.push({ id, side: 'home', personId: q.personId, x: from.x, z: from.z, post: 'open', civilian: true });
     ev.push({ t: r2(0.4 + i * 0.35), kind: 'move', unit: id, x: end.x, z: end.z, walk: true });
-    arrive = Math.max(arrive, 0.4 + i * 0.35 + Math.hypot(end.x - from.x, end.z - from.z) / WALK);
+    const there = 0.4 + i * 0.35 + Math.hypot(end.x - from.x, end.z - from.z) / WALK;
+    arrive = Math.max(arrive, there);
+    // the staging that tells the two approaches apart beyond how close they stand: kind, the first questioner gets down on a knee to him; harsh, he stands over him
+    if (i === 0) ev.push({ t: r2(there + 0.1), kind: 'stance', unit: id, how: harsh ? 'loom' : 'kneel' });
   });
   ev.push({ t: 0.1, kind: 'beat', role: 'prisoner', unit: PRISONER_UNIT, with: qs.map((_, i) => questionerUnit(i)) });
   const talk = questioningExchange(inp);

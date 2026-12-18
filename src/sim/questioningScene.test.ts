@@ -56,4 +56,14 @@ describe('the questioning scene', () => {
       for (const m of b.events.filter(e => e.kind === 'move') as Array<{ x: number; z: number }>) expect(Math.hypot(q.x - m.x, q.z - m.z), `face ${face} ${h}`).toBeGreaterThan(0.22);
     }
   });
+  it('the staging differs by approach: a rope at his hands always, a kneeling questioner when kind, one who looms when harsh, a lower lantern when harsh', () => {
+    const k = questioningBattle(base({ night: true })), h = questioningBattle(base({ night: true, approach: 'harsh' }));
+    for (const b of [k, h]) expect(b.events.filter(e => e.kind === 'rope')).toHaveLength(1);
+    const st = (b: ReturnType<typeof questioningBattle>) => b.events.filter(e => e.kind === 'stance') as Array<{ unit: string; how: string }>;
+    expect(st(k).map(e => e.how)).toEqual(['kneel']);
+    expect(st(h).map(e => e.how)).toEqual(['loom']);
+    expect(st(k)[0].unit).toBe(questionerUnit(0));
+    expect((k.events.find(e => e.kind === 'lantern') as { harsh?: boolean }).harsh).toBe(false);
+    expect((h.events.find(e => e.kind === 'lantern') as { harsh?: boolean }).harsh).toBe(true);
+  });
 });

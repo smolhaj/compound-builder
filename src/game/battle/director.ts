@@ -83,6 +83,17 @@ export function inFrame(eye: V3, look: V3, fov: number, p: V3): boolean {
   const x = (v.x * r.x + v.y * r.y + v.z * r.z), y = (v.x * u.x + v.y * u.y + v.z * u.z);
   return Math.abs(x) / z <= th * FRAME.aspect * FRAME.h && Math.abs(y) / z <= th * FRAME.v;
 }
+/**
+ * Does `p` sit in the outer band of the picture (about the outer third each side, a little past the edge too)? The questioning's second questioner is
+ * either well inside the frame or out of it: a figure cut by the edge, half in the shadow of the lens, reads as a dark blob.
+ */
+export function edgeOfFrame(eye: V3, look: V3, fov: number, p: V3): boolean {
+  const f = norm3(sub(look, eye)), r = norm3({ x: f.z, y: 0, z: -f.x }), v = sub(p, eye);
+  const z = v.x * f.x + v.y * f.y + v.z * f.z;
+  if (z < 0.25) return false;
+  const nx = Math.abs(v.x * r.x + v.y * r.y + v.z * r.z) / (z * Math.tan(fov * Math.PI / 360) * FRAME.aspect);
+  return nx > 0.55 && nx < 1.2;
+}
 function norm3(a: V3): V3 { const l = Math.hypot(a.x, a.y, a.z) || 1; return { x: a.x / l, y: a.y / l, z: a.z / l }; }
 
 
@@ -673,7 +684,9 @@ export class Director {
    * Try the shot as designed, then the same shot swung round its subject, then pulled back, then raised, and take the first that
    * passes. When nothing does, the least bad is used and `fallbacks` counts it.
    */
-  private _search(mk: (rot: number, k: number, hb: number) => Shot, ctx: ShotCtx, strict = false, freshOnly = false): Shot | null {
+  private _search(mk: (rot: number, k: number, hb: number) => Shot, ctx: ShotCtx, strict = false, freshOnly = false, veto?: (s: Shot) => boolean): Shot | null {
+    // (a veto drops angles the picture should not use; when every angle is vetoed and strict is off, the search runs again without it)
+    if (veto && !strict) { const s = this._search(mk, ctx, true, freshOnly, veto); if (s) return s; return this._search(mk, ctx, strict, freshOnly); }
     let best: Shot | null = null, bestN = Infinity;
     const swing = this.variant % 2 ? SWING.map(a => (a === Math.PI ? a : -a)) : SWING;
     // 1 the whole group in frame, a different frame from the last cuts; 2 the same, repeats allowed; 3 only the one the shot is about
@@ -690,6 +703,7 @@ export class Director {
       if (!pass.trees && (strict || bare.boxes.length === ctx.boxes.length)) break;   // (no trees to drop: the same passes again; a strict search tries the next candidate subject first)
       for (const hb of [0, 0.3, 0.8, 1.6, 2.6]) for (const k of [1, 1.4, 2, 2.8]) for (const rot of swing) {
         const s = mk(rot, k, hb);
+        if (veto?.(s)) continue;
         if (pass.px < 1) { if (!s.minPx) continue; s.minPx = pass.px > 0 ? s.minPx * pass.px : undefined; }
         if (pass.relax) { if ((s.subjects?.length ?? 0) < 2) continue; s.need = 0; }
         if (pass.fresh && this._repeats(s)) continue;
@@ -783,7 +797,9 @@ export class Director {
           const o = rotate({ x: d.x * 0.42 + side.x * 0.17, z: d.z * 0.42 + side.z * 0.17 }, rot, k);
           return { ...base, kind: 'shoulder', subject, subjects: [f.id, q.id], need: 1, track: f.id, eye: at(q.x + o.x, q.z + o.z, q.y + 0.24 + hb * 0.5), look, fov: 40, drift: { x: side.x * 0.012, y: 0, z: side.z * 0.012 } };
         };
-        return this._set(this._search(mk, ctx));
+        // the second questioner (when there are two) is either well in the picture or out of it: never a half-lit shape at the frame's edge
+        const q2 = (this._with ?? []).map(id => this._byId.get(id)).filter((a): a is Actor => !!a && !a.dead && !a.gone && a.id !== q.id)[0];
+        return this._set(this._search(mk, ctx, false, false, q2 ? s => edgeOfFrame(s.eye, s.look, s.fov, q2) : undefined));
       }
       kind = 'close';
     }

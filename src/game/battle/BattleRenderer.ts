@@ -85,6 +85,8 @@ interface U {
   carriedBy?: string;
   /** On his knees with his hands held in front of him (the questioning, sim/questioningScene.ts). */
   bound?: boolean;
+  /** The questioning's staging: a questioner kneeling to the prisoner or standing over him; when the prisoner last flinched from a harsh question. */
+  stance?: 'kneel' | 'loom'; flinchAt?: number;
   /** Wounds to draw as patches (graphic only) and when the first-aid bandage went on. */
   marks?: Array<{ part: 'head' | 'torso' | 'arm' | 'leg' | undefined; sev: number }>;
   bandagedAt?: number;
@@ -553,10 +555,12 @@ export class BattleRenderer {
       case 'cover': { const u = U_(e.unit); if (u && !u.dead) { const n = this._near(e), c = u.def.side === 'raider' || e.walk ? this._apartFromOthers(e.unit, this._clearOfCover(n.x, n.z, { x: u.x, z: u.z }, e.unit), !!e.walk) : n; u.tx = c.x; u.tz = c.z; u.ty = 0; u.crouch = true; if (e.walk) u.speed = WALK; } break; }
       case 'beat':
         if (e.rate && e.secs) { this._rate = e.rate; this._slowUntil = Math.max(this._slowUntil, this.time + e.secs); }
+        if (e.role === 'question' && e.unit && this.battle?.scene?.approach === 'harsh') { const p = U_(e.unit); if (p) p.flinchAt = this.time; }   // (a harsh question: the prisoner turns his face away)
         if (e.role === 'vigil') this._alarmOn = false;   // the shooting is over: the alarm light goes out, and the yard is quiet
         break;
       case 'bound': { const u = U_(e.unit); if (u && !u.dead) { u.tx = u.x; u.tz = u.z; u.crouch = true; u.bound = true; u.hands = false; u.armed = false; if (e.face !== undefined) u.rot = e.face; } break; }   // (questioned on his knees: no rifle, nowhere to go)
-      case 'lantern': this.props.onEvent(e); break;
+      case 'lantern': case 'rope': this.props.onEvent(e); break;
+      case 'stance': { const u = U_(e.unit); if (u && !u.dead) u.stance = e.how; break; }
       case 'surrender': {
         const u = U_(e.unit);
         if (u && !u.dead) {
@@ -908,13 +912,17 @@ export class BattleRenderer {
       else if (fallT >= 0 && fallT < 1) pose = FIG_POSE.FALL;
       else if (ducking && !moving) pose = FIG_POSE.COVER;
       else if (aiming && u.armed) { pose = FIG_POSE.AIM; tool = FIG_TOOL.RIFLE; }
-      else if (u.bound && !moving) pose = FIG_POSE.KNEEL;
+      else if ((u.bound || u.stance === 'kneel') && !moving) pose = FIG_POSE.KNEEL;
       else if (u.crouch && !moving) { pose = u.armed && !u.dead ? FIG_POSE.RIFLE : FIG_POSE.KNEEL; tool = u.armed && !u.dead ? FIG_TOOL.RIFLE : tool; }
       else if (carriers.has(u.def.id)) pose = FIG_POSE.CARRYP;
       else if (u.sling && !u.dead) pose = FIG_POSE.CROSS;
       else if (u.armed && !u.dead && !u.def.civilian) { pose = FIG_POSE.RIFLE; tool = FIG_TOOL.RIFLE; }
       const slope = (this._ground(u.x + Math.sin(u.rot) * 0.1, u.z + Math.cos(u.rot) * 0.1) - this._ground(u.x - Math.sin(u.rot) * 0.1, u.z - Math.cos(u.rot) * 0.1)) / 0.2;
-      this._layer.setPose(n, { x: u.x, y: gy, z: u.z, rot: u.rot, scale: gs, pose, tool, slope, phase: pose === FIG_POSE.FALL ? fallT : u.phase, amp });
+      // (the questioning's staging: a harsh question turns the prisoner's face away for a moment; the one who stands over him leans in)
+      let look: number | undefined, pitch: number | undefined;
+      if (u.flinchAt != null && !moving) { const k = this.time - u.flinchAt; if (k >= 0 && k < 2.6) look = -0.75 * Math.min(1, k / 0.2) * (1 - Math.max(0, Math.min(1, (k - 1.5) / 1.1))); }
+      if (u.stance === 'loom' && !moving && !u.dead) pitch = 0.13;
+      this._layer.setPose(n, { x: u.x, y: gy, z: u.z, rot: u.rot, scale: gs, pose, tool, slope, phase: pose === FIG_POSE.FALL ? fallT : u.phase, amp, look, pitch });
       u.gs = gs;
       const down = u.carriedBy ? 1 : u.dead ? Math.max(0, Math.min(1, (this.time - (u.fallAt ?? 0)) / 0.95)) : u.layAt != null ? Math.max(0, Math.min(1, (this.time - u.layAt) / 0.7)) : -1;
       const flat = ((u.proneUntil != null && this.time < u.proneUntil && !moving) || !!u.crawl) && !u.dead && u.layAt == null && !u.carriedBy && !u.hands && u.frozenUntil == null;
@@ -936,9 +944,9 @@ export class BattleRenderer {
         this._q.setFromEuler(this._e);
         this._m.compose(this._v.set(u.x + Math.cos(u.rot) * u.lean * 0.04, gy, u.z - Math.sin(u.rot) * u.lean * 0.04), this._q, this._s.setScalar(FIG_SCALE * gs));
         this._m.toArray(this._layer.stagedMatrix(n), 0);
-      } else if (u.bound && !moving && !u.dead && u.layAt == null && !u.carriedBy) {
+      } else if ((u.bound || u.stance === 'kneel') && !moving && !u.dead && u.layAt == null && !u.carriedBy) {
         // on his knees, upright, the head bowed a little (the figure rig's knee pose drops the hips; a hunch forward would read as a man crawling)
-        this._e.set(0.16, u.rot, 0, 'YXZ');
+        this._e.set(u.bound ? 0.04 : 0.07, u.rot, 0, 'YXZ');
         this._q.setFromEuler(this._e);
         this._m.compose(this._v.set(u.x, gy, u.z), this._q, this._s.setScalar(FIG_SCALE * gs));
         this._m.toArray(this._layer.stagedMatrix(n), 0);
