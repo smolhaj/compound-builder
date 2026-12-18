@@ -163,6 +163,8 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   154: s => ({ ...s, version: 155 }),
   // 155 to 156: optional GameState.commsPlan and Stranded.comms (sim/commsPlan.ts, Standard only): absent means no plan agreed; nothing to back-fill
   155: s => ({ ...s, version: 156 }),
+  // 156 to 157: optional GameState.generations (sim/generations.ts): absent means none; nothing to back-fill
+  156: s => ({ ...s, version: 157 }),
   97: s => ({ ...s, version: 98 }),
   // 95 → 96: hiding in the bunker (sim/bunkerHide.ts): `Outcome.bunker` on the gate card, optional; no old-save work
   95: s => ({ ...s, version: 96 }),
