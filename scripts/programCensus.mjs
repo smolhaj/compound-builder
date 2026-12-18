@@ -36,6 +36,9 @@ try {
     });
     return progs.map(p => { const e = byProg.get(p); return { name: p.name, key: p.cacheKey, users: p.usedTimes, fams: e?.fams ?? null, mats: e ? [...e.mats].slice(0, 6) : null }; });
   });
+  const cen = await page.evaluate(() => { const c = window.__cb.census(); const r = window.__cb.ws.renderer; r.info.autoReset = false; r.info.reset(); r.render(window.__cb.ws.scene, window.__cb.ws.camera); return { drawCalls: c.drawCalls, triangles: c.triangles, top: c.top, frameCalls: r.info.render.calls, frameTris: r.info.render.triangles }; });
+  console.log('census', JSON.stringify(cen));
+  writeFileSync(out.replace(/\.json$/, '-census.json'), JSON.stringify(cen, null, 1));
   writeFileSync(out, JSON.stringify(res, null, 1));
   console.log('programs', res.length, 'unmapped', res.filter(p => !p.fams).length);
 } finally { await browser.close(); srv.kill(); setTimeout(() => process.exit(0), 200); }
