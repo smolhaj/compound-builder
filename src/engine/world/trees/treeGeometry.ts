@@ -1606,6 +1606,9 @@ export interface VegetationMaterialOptions {
  *              (season/seasonShader.ts): per-tree fall color + timing,
  *              spring flush / blossom, leaf drop to a see-through twig shell
  */
+/** Share of albedo a deciduous crown keeps as sky-bounce light in shade (r20). */
+export const CROWN_FLOOR = 0.3;
+
 export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({
     color: 0xffffff, roughness: 0.88, metalness: 0, vertexColors: true,
@@ -1665,11 +1668,26 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
     );
     if (nightDim > 0) {
       // the night weight of the sky (WorldScene.updateDayNight): full in the dark, none by day
+      // (the dim is a uniform, not a literal in the source: the forest and the shrubs share one program per kind)
       shader.uniforms['uVegNight'] = VEG_NIGHT;
-      shader.fragmentShader = 'uniform float uVegNight;\n' + shader.fragmentShader.replace(
+      shader.uniforms['uVegDim'] = { value: Number(nightDim.toFixed(2)) };
+      shader.fragmentShader = 'uniform float uVegNight;\nuniform float uVegDim;\n' + shader.fragmentShader.replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-        diffuseColor.rgb *= 1.0 - ${nightDim.toFixed(2)} * smoothstep(0.3, 0.85, uVegNight);`,
+        diffuseColor.rgb *= 1.0 - uVegDim * smoothstep(0.3, 0.85, uVegNight);`,
+      );
+    }
+    // r20 crown floor: a deciduous crown's shaded faces (undersides, the
+    // side away from the sun, faces inside the crown's own shadow) never fall
+    // below a green sky-bounce share of their albedo. Emissive, so no new
+    // pass: lit faces gain little, shaded ones are lifted from near black.
+    // Fades out with the night weight (night dim stays as it was).
+    if (!evergreen) {
+      if (nightDim <= 0) shader.uniforms['uVegNight'] = VEG_NIGHT;
+      shader.fragmentShader = (nightDim <= 0 ? 'uniform float uVegNight;\n' : '') + shader.fragmentShader.replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+        totalEmissiveRadiance += diffuseColor.rgb * ${CROWN_FLOOR.toFixed(3)} * (0.45 + 0.55 * vLeaf) * (1.0 - smoothstep(0.3, 0.85, uVegNight));`,
       );
     }
     shader.fragmentShader = shader.fragmentShader.replace(
@@ -1723,7 +1741,7 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
       }
     }
   };
-  mat.customProgramCacheKey = () => `campus-veg-v9-${detail}-${evergreen ? 'e' : 'd'}-n${nightDim.toFixed(2)}`;
+  mat.customProgramCacheKey = () => `campus-veg-v11-${detail}-${evergreen ? 'e' : 'd'}-n${nightDim > 0 ? 1 : 0}`;
   // Shadows follow the cut-outs (leaf cards, shell gaps) — and, deciduous,
   // the seasonal leaf drop
   {
