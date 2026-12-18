@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { InstancedLodSet } from './instancedLod';
+import { VEG_NIGHT, CROWN_FLOOR } from './treeGeometry';
 import { applySeasonToFarTrees } from '../season/seasonShader';
 import { HEIGHT_FOG_GLSL } from '../fog/heightFog';
 import { TOWN_Y, type RegionKind, type RegionLook } from '../terrain/regionalLandscape';
@@ -244,13 +245,23 @@ export class FarTreeRenderer {
       const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
       mat.onBeforeCompile = (sh) => {
         applySeasonToFarTrees(sh, decid);
+        if (decid) {
+          // r20: shaded faces of a broadleaf (undersides, the side away from the sun) keep a sky-bounce share of their color, not black; gone by night
+          sh.uniforms['uVegNight'] = VEG_NIGHT;
+          sh.fragmentShader = 'uniform float uVegNight;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>',
+            `#include <emissivemap_fragment>
+            float ftLum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+            // bark (a near-black tint after the instance color) keeps a warm brown floor too
+            vec3 ftFloor = diffuseColor.rgb * ${CROWN_FLOOR.toFixed(3)} + vec3(0.040, 0.029, 0.020) * (1.0 - smoothstep(0.012, 0.06, ftLum));
+            totalEmissiveRadiance += ftFloor * (1.0 - smoothstep(0.3, 0.85, uVegNight));`);
+        }
         sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', /* glsl */`#ifdef USE_FOG
             float rk2 = mix(1.0, 0.1, smoothstep(80.0, 420.0, vFogDepth));
             gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, 1.0 - exp(- fogDensity * fogDensity * rk2 * vFogDepth * vFogDepth));
             ${HEIGHT_FOG_GLSL}
           #endif`);
       };
-      mat.customProgramCacheKey = () => `regional_trees_v2_${decid ? 'd' : 'e'}`;
+      mat.customProgramCacheKey = () => `regional_trees_v3_${decid ? 'd' : 'e'}`;
       return mat;
     };
     const conMat = makeMat(false), brMat = makeMat(true);
