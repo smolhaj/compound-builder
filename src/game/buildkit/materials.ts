@@ -58,7 +58,7 @@ export type KitMaterialId = 'snow' | 'timber_lap' | 'trim' | 'fieldstone' | 'met
   // kit variants (buildkit/variants.ts): painted lap siding, brick, a red metal roof, trim and door colors
   | 'lap_sage' | 'lap_blue' | 'lap_butter' | 'lap_red' | 'lap_grey' | 'brick' | 'metal_roof_red' | 'trim_dark' | 'trim_green' | 'trim_red' | 'trim_blue' | 'door_blue'
   // a house's shipping container, painted (less metal sheen than the perimeter's)
-  | 'shell_blue' | 'shell_rust' | 'shell_tan' | 'shell_green'
+  | 'shell_blue' | 'shell_rust' | 'shell_tan' | 'shell_green' | 'shell_forest' | 'shell_navy' | 'shell_grey'
   // warm interiors (game/atmosphere/hearth.ts): per-room colour temperatures of the lit window, the light a lamp or a window
   // throws on the floor, porch and yard (additive, soft-edged, per building), and the fire's glow and its pool on the floor
   | 'glow_dim' | 'glow_oil_b' | 'glow_oil_c' | 'glow_electric_b' | 'glow_electric_c'
@@ -73,7 +73,7 @@ const TEX_WORLD: Partial<Record<KitMaterialId, number>> = {
   curtain: 0.15, curtain_red: 0.15, hedge: 0.25, hedge2: 0.25,
   pine_panel: 0.5, quilt_red: 0.12, quilt_blue: 0.12, rug: 0.3, books: 0.1,
   lap_white: 0.5, lap_sage: 0.5, lap_blue: 0.5, lap_butter: 0.5, lap_red: 0.5, lap_grey: 0.5, brick: 0.3, metal_roof_red: 0.5, vinyl: 0.5, shingle: 0.5, stucco: 0.6, sod: 0.5, shake: 0.45,
-  panel_steel: 0.36, panel_dark: 0.36, panel_light: 0.36, concrete: 0.6, whitewash: 0.5, wet_concrete: 0.6, metal_siding: 0.5, container_red: 0.4, container_blue: 0.4, container_green: 0.4, container_tan: 0.4, container_black: 0.4, container_rust: 0.4, shell_blue: 0.4, shell_rust: 0.4, shell_tan: 0.4, shell_green: 0.4, log_wall: 0.5, board_batten: 0.5, packed_earth: 0.6, wire_mesh: 0.15, straw: 0.3, soil: 0.4, earth: 0.8, pegboard: 0.2,
+  panel_steel: 0.36, panel_dark: 0.36, panel_light: 0.36, concrete: 0.6, whitewash: 0.5, wet_concrete: 0.6, metal_siding: 0.5, container_red: 0.4, container_blue: 0.4, container_green: 0.4, container_tan: 0.4, container_black: 0.4, container_rust: 0.4, shell_blue: 0.4, shell_rust: 0.4, shell_tan: 0.4, shell_green: 0.4, shell_forest: 0.4, shell_navy: 0.4, shell_grey: 0.4, log_wall: 0.5, board_batten: 0.5, packed_earth: 0.6, wire_mesh: 0.15, straw: 0.3, soil: 0.4, earth: 0.8, pegboard: 0.2,
   // 1 repeat: a 1.5 × 1.5 m patch of pea gravel; 2 × 2 pavers of 45 cm; 1.8 m of 13 cm floorboards
   gravel: 0.25, pavers: 0.15, floorboards: 0.3,
 };
@@ -1108,8 +1108,8 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
     case 'led_red': m = new THREE.MeshStandardMaterial({ color: 0x3a1010, roughness: 0.4, emissive: new THREE.Color(1, 0.15, 0.1), emissiveIntensity: 1.6 }); break;
     case 'rust': m = new THREE.MeshStandardMaterial({ color: 0x8a4a2a, roughness: 0.85, metalness: 0.45 }); break;
     case 'led_amber': m = new THREE.MeshStandardMaterial({ color: 0x3a2a08, roughness: 0.4, emissive: new THREE.Color(1, 0.65, 0.1), emissiveIntensity: 1.4 }); break;
-    case 'shell_blue': case 'shell_rust': case 'shell_tan': case 'shell_green': {
-      const tint = { shell_blue: 0x4f78a8, shell_rust: 0xb0623a, shell_tan: 0xc9ad80, shell_green: 0x5f8a5a }[id];
+    case 'shell_blue': case 'shell_rust': case 'shell_tan': case 'shell_green': case 'shell_forest': case 'shell_navy': case 'shell_grey': {
+      const tint = { shell_blue: 0x4f78a8, shell_rust: 0xb0623a, shell_tan: 0xc9ad80, shell_green: 0x5f8a5a, shell_forest: 0x33603f, shell_navy: 0x2c4468, shell_grey: 0xa3a8ac }[id];
       const mm = texMat(id, paintShellSteel, 1.4, 0.55, 0.04);
       mm.color.set(tint);
       m = mm; break;
@@ -1131,6 +1131,10 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
 
 /** Light materials that take a night dim (see setWindowGlow), and how much albedo they lose at full night. */
 const NIGHT_DIM_IDS: readonly KitMaterialId[] = ['trim', 'frame', 'lap_white', 'plaster', 'vinyl', 'stucco'];
+/** Trim and framing dim with a warm bias at night (moonlight on cream paint printed cold white). */
+const NIGHT_TRIM_WARM: readonly [number, number, number] = [1.1, 0.98, 0.62];
+/** Roofs keep their color at night: a red or brown roof under blue moonlight and a sky reflection printed purple, so the blue channel drops and the reflection fades. */
+const NIGHT_ROOF_IDS: readonly KitMaterialId[] = ['metal_roof', 'metal_roof_red', 'metal_roof_green', 'metal_roof_grey', 'shingle', 'shake'];
 const NIGHT_DIM = 0.5;
 /** The big pale wall finishes dim less than trim (a whole wall at half value reads as a different paint, not as night). */
 const NIGHT_DIM_WALL = 0.3;
@@ -1149,7 +1153,18 @@ export function setWindowGlow(k: number, time = 0, warmth = 1, fire = 0, far = 1
     const tm = _cache.get(id);
     if (!tm) continue;
     const base = (tm.userData.baseColor ??= tm.color.clone()) as THREE.Color;
-    tm.color.copy(base).multiplyScalar(1 - (id === 'trim' || id === 'frame' ? NIGHT_DIM : NIGHT_DIM_WALL) * Math.max(0, Math.min(1, k)));
+    const kc = Math.max(0, Math.min(1, k)), trimLike = id === 'trim' || id === 'frame';
+    tm.color.copy(base).multiplyScalar(1 - (trimLike ? NIGHT_DIM : NIGHT_DIM_WALL) * kc);
+    if (trimLike) tm.color.setRGB(tm.color.r * (1 + (NIGHT_TRIM_WARM[0] - 1) * kc), tm.color.g * (1 + (NIGHT_TRIM_WARM[1] - 1) * kc), tm.color.b * (1 + (NIGHT_TRIM_WARM[2] - 1) * kc));
+  }
+  for (const id of NIGHT_ROOF_IDS) {
+    const tm = _cache.get(id) as THREE.MeshStandardMaterial | undefined;
+    if (!tm) continue;
+    const kc = Math.max(0, Math.min(1, k)), base = (tm.userData.baseColor ??= tm.color.clone()) as THREE.Color;
+    tm.color.setRGB(base.r * (1 - 0.05 * kc), base.g * (1 + 0.1 * kc), base.b * (1 - 0.8 * kc));
+    // (the scene's sky reflection is what printed purple on a red or brown metal roof: a night roof is a matte, dull one; material.envMapIntensity does not scale the scene environment)
+    const bm = (tm.userData.baseMetal ??= tm.metalness) as number, br = (tm.userData.baseRough ??= tm.roughness) as number;
+    tm.metalness = bm * (1 - 0.85 * kc); tm.roughness = Math.min(1, br + 0.3 * kc);
   }
   // unlit panes read as pale cold white at night (the sky reflection on near-clear glass at roughness 0.05, and a light tint): the pane darkens and stops mirroring the sky, so a lit room's warm glow is the only bright window
   { const gl = _cache.get('glass') as THREE.MeshStandardMaterial | undefined; if (gl) { const kc = Math.max(0, Math.min(1, k)); const base = (gl.userData.baseColor ??= gl.color.clone()) as THREE.Color; gl.color.copy(base).multiplyScalar(1 - 0.55 * kc); gl.envMapIntensity = 1 - 0.8 * kc; } }

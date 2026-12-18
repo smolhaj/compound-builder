@@ -21,8 +21,8 @@ function added(kind: string, sets: readonly FurnishSet[]) {
     const base = AUDIT.furniture.filter(f => f.kind === 'I').map(f => f.c), spec = AUDIT.shells[0]?.spec;
     AUDIT.shells.length = 0; AUDIT.furniture.length = 0;
     buildLayers(KIT[kind], 1, { furnish: sets });
-    const withSets = AUDIT.furniture.filter(f => f.kind === 'I').map(f => f.c);
-    return { base, spec, put: withSets.slice(base.length) };
+    const all = AUDIT.furniture.filter(f => f.kind === 'I'), withSets = all.map(f => f.c);
+    return { base, spec, put: withSets.slice(base.length), built: new Set(all.filter(f => f.builtIn).map(f => f.c)) };
   } finally { AUDIT.on = false; AUDIT.shells.length = 0; AUDIT.furniture.length = 0; }
 }
 
@@ -31,15 +31,15 @@ describe('room kits: furniture by use, packed on free floor', () => {
     for (const set of ROOM_KITS) {
       let drawn = 0;
       for (const kind of Object.keys(KIT).filter(takesSets)) {
-        const { base, spec, put } = added(kind, [set]);
+        const { base, spec, put, built } = added(kind, [set]);
         if (!spec || !put.length) continue;
         drawn++;
         const T = spec.wallT, ctx = { spec, left: -spec.W / 2 + T, right: spec.W / 2 - T, front: spec.D / 2 - T, back: -spec.D / 2 + T };
-        const zones = doorZones(ctx);
+        const zones = doorZones(ctx), snug = doorZones(ctx, 0.2, 0.04);
         for (const [i, c] of put.entries()) {
           expect(c.x0, `${set} in ${kind} #${i}`).toBeGreaterThanOrEqual(ctx.left - 0.01); expect(c.x1).toBeLessThanOrEqual(ctx.right + 0.01);
           expect(c.z0).toBeGreaterThanOrEqual(ctx.back - 0.01); expect(c.z1).toBeLessThanOrEqual(ctx.front + 0.01);
-          for (const z of zones) expect(hit(c, z), `${set} in ${kind} #${i} blocks a door`).toBe(false);
+          for (const z of built.has(c) ? snug : zones) expect(hit(c, z), `${set} in ${kind} #${i} blocks a door`).toBe(false);
           for (const b of base) expect(hit(c, b), `${set} in ${kind} #${i} overlaps the house's furniture`).toBe(false);
         }
       }
@@ -53,7 +53,7 @@ describe('room kits: furniture by use, packed on free floor', () => {
       if (!a.spec) continue;
       const T = a.spec.wallT, ctx = { spec: a.spec, left: -a.spec.W / 2 + T, right: a.spec.W / 2 - T, front: a.spec.D / 2 - T, back: -a.spec.D / 2 + T };
       for (const c of a.put) {
-        for (const z of doorZones(ctx)) expect(hit(c, z), `${kind} blocks a door`).toBe(false);
+        for (const z of a.built.has(c) ? doorZones(ctx, 0.2, 0.04) : doorZones(ctx)) expect(hit(c, z), `${kind} blocks a door`).toBe(false);
         for (const b of a.base) expect(hit(c, b), `${kind} overlaps its furniture`).toBe(false);
       }
       expect(added(kind, ALL_SETS).put.length, kind).toBe(a.put.length);
@@ -70,6 +70,16 @@ describe('room kits: furniture by use, packed on free floor', () => {
     }
     // a home that took no kit at all before takes one now (the cottage is full after one)
     for (const kind of ['farmhouse', 'timber_cabin', 'cottage']) expect(added(kind, ['kitchen']).put.length, kind).toBeGreaterThan(0);
+  });
+
+  it('a small home takes a built-in kit plan where no whole kit, free-standing block or compact variant fits', () => {
+    // look only: a kitchenette, a sleeping nook or a tool board built into the plan, shallow and wall-hugging
+    for (const kind of ['guest_house', 'stone_house', 'stilted_house', 'modular_home', 'cottage', 'moms_house']) expect(added(kind, ['kitchen']).put.length, `${kind} gets a kitchenette`).toBeGreaterThan(0);
+    expect(added('travel_trailer', ['shop']).put.length).toBeGreaterThan(0);
+    for (const kind of ['guest_house', 'stone_house']) {
+      const a = added(kind, ['kitchen']);
+      expect([...a.built].length, `${kind}: the kitchenette is a built-in plan`).toBeGreaterThan(0);
+    }
   });
 
   it('a second-pass block keeps off the floor opening of a stairwell and every door, and stays in the room', () => {

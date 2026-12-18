@@ -8,9 +8,10 @@ import { ShrubField, SAGE, WILLOW, type ShrubSpec } from '../engine/world/trees/
 import type { Quality, WorldScene } from '../engine/world/WorldScene';
 import { R_MAX, TerrainRenderer } from '../engine/world/terrain/TerrainRenderer';
 import { DistantRidges } from '../engine/world/terrain/DistantRidges';
-import { regionLookFor, regionWaterY } from '../engine/world/terrain/regionalLandscape';
+import { regionLookFor, regionWaterY, type RegionKind } from '../engine/world/terrain/regionalLandscape';
 import { ForestRenderer } from '../engine/world/trees/ForestRenderer';
-import { FarTreeRenderer } from '../engine/world/trees/FarTreeRenderer';
+import { FarTreeRenderer, type FarTreeOptions } from '../engine/world/trees/FarTreeRenderer';
+import { trunkIndex } from './parcel/shrubClear';
 import { CROWN_OVER, crownRadius, planParcelTrees, planUnderstory, type ParcelTree } from './parcel/parcelTrees';
 import { buildWoods, fallHeading, trunkRadius } from './forestry/woodsGeometry';
 import type { Forestry } from '../sim/state';
@@ -122,7 +123,8 @@ import { closestOnLine, earthworkReach, type Earthwork } from './parcel/parcelTe
 import { planMoatChannel, type MoatChannel } from './perimeter/moatChannel';
 import { moatDryRanges, polyLength, splitMoat } from './terrain/moatCuts';
 import { cliffFaces } from './terrain/cliffFaces';
-import { cutFaces, portalBoxes } from './terrain/portalCuts';
+import { CUT, CUT_FACE_DEPTH, cutFaces, cutOffsets, portalBoxes, portalCuttings, type PortalCut } from './terrain/portalCuts';
+import { cuttingBox } from './parcel/parcelTerrain';
 import { CliffWalls } from './terrain/CliffWalls';
 import { exposure, Sight, type Observer, type SightWorld } from './sightlines/visibility';
 import { hitsColliders, M, type Collider } from './buildkit/interior';
@@ -1086,7 +1088,7 @@ export class HomesteadWorld {
     road.receiveShadow = true; this._roads.add(road);
     if (this.countyGaps.length) this._roads.add(buildCountyBridges(this.countyGaps.map(g => ({ z0: g.z0, z1: g.z1, deckY: (z: number) => this._deckY(g, z), x: this.county.x, width: ROAD_W })), this.groundAt));
     // the way in: a curved ribbon on the benched ground, with its banks, rails, culverts, crossings and portals (game/region/roadWorks.ts)
-    this._roads.add(buildRoadWorks(this._drawn ?? this.plan, this.groundAt, { built: this._drive, bridgeDown: this._bridgeDown, surface: mat, track, driveW: DRIVE_W, natural: (x, z) => this.parcel.natural(x, z).h }));
+    this._roads.add(buildRoadWorks(this._drawn ?? this.plan, this.groundAt, { built: this._drive, bridgeDown: this._bridgeDown, surface: mat, track, driveW: DRIVE_W, natural: (x, z) => this.parcel.natural(x, z).h, endTaper: this._drawn ? 0 : 1.8 }));
     // the ranch gate on the property line stands square to the drive there (the drive leaves the line at an angle, and bends), and gives way to a wall's own gate once there is one
     const gate = buildGate(DRIVE_W);
     const { gate: gp } = this.access;
@@ -1281,6 +1283,8 @@ export class HomesteadWorld {
     const all = q === 'low' ? plantAll(1, (x, z) => this.onBuilding(x, z, 0.6, true, true) || this.onCamp(x, z, 0.6) || this.onAccess(x, z, 0.5)).filter(crownClear) : specs;
     this._treeById = new Map(all.map(t => [t.id, t]));
     this._plantForest();
+    this._shrubCtx = { q, inHome, blocked };
+    this._shrubLineKey = this._linesKey();
     this._plantShrubs(q, inHome, blocked);
     const inside = (x: number, z: number) => inHome(x, z) || this._inOwned(x, z);
     // Neighboring farmsteads (houses, hay barns, corrals, poplar windbreaks)
@@ -1288,8 +1292,22 @@ export class HomesteadWorld {
     const farmTrees: FarmTree[] = [];
     this._insideHome = inside;
     this._buildFarms(t => farmTrees.push(t), inside);
+    // The regional trees depend only on the quality, the land you own, the drive and yard (`access`), the camp clearing and the farm trees; a replant for
+    // anything else (a building, a pit, a fence) leaves them as they are, so they are not rebuilt (about 100 to 190 ms a replant on the dev box).
+    const farExtra = farmTrees.map(t => ({ x: t.x, y: this.groundAt(t.x, t.z) - 0.05, z: t.z, h: t.h, sp: t.sp }));
+    const farKey = `${q}|${JSON.stringify(this._ownedLand)}|${this.parcel.campClear?.join(',') ?? ''}|${farExtra.map(t => `${t.x},${t.y},${t.z},${t.h},${t.sp}`).join(';')}`;
+    if (this._farBuilt?.key !== farKey || this._farBuilt.access !== this.access) {
+      this._farBuilt = { key: farKey, access: this.access };
+      this._buildFarTrees(q, wy, kind, farExtra, inside);
+    }
+    this.cover.invalidate();
+  }
+
+  private _farBuilt: { key: string; access: unknown } | null = null;
+  private _buildFarTrees(q: Quality, wy: number | null, kind: RegionKind, farExtra: FarTreeOptions['extra'], inside: (x: number, z: number) => boolean): void {
+    const margin = TREE_MARGIN;
     this.farTrees.build({
-      extra: farmTrees.map(t => ({ x: t.x, y: this.groundAt(t.x, t.z) - 0.05, z: t.z, h: t.h, sp: t.sp })),
+      extra: farExtra,
       // (the regions other than the Mountain West carry their own lie and woods out past the place: the far trees stand on it)
       kind, look: regionLookFor(kind),
       sample: (x, z) => this.parcel.relief === 'benches' ? this.parcel.region.sample(x, z) : this.parcel.natural(x, z),
@@ -1298,7 +1316,6 @@ export class HomesteadWorld {
       waterY: wy, quality: q,
       blocked: (x, z) => inside(x, z) || onFarmstead(this.farms, x, z, 2.5) || this.onAccess(x, z, 1.2),
     });
-    this.cover.invalidate();
   }
 
   /**
@@ -1404,12 +1421,25 @@ export class HomesteadWorld {
    * read as itself). Seeded per cell; clear of buildings, the camp, the
    * drive, fences and the timber.
    */
+  private _shrubCtx: { q: Quality; inHome: (x: number, z: number) => boolean; blocked: (x: number, z: number) => boolean } | null = null;
+  private _shrubLineKey = '';
+  /** Where the fence lines run (the ground lines shrubs keep off). */
+  private _linesKey(): string { return this._runs.filter(r => !underground(r.kind)).map(r => `${r.id}:${r.pts.map(p => `${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(';')}`).join('|'); }
+  /** A fence line moved or grew without a new id: plant only the bank clumps and sage again (cheap; the woods stay), so no crown stands on the new line. */
+  private _replantShrubsIfLinesMoved(): void {
+    if (!this._shrubCtx) return;
+    const k = this._linesKey();
+    if (k === this._shrubLineKey) return;
+    this._shrubLineKey = k;
+    this._plantShrubs(this._shrubCtx.q, this._shrubCtx.inHome, this._shrubCtx.blocked);
+  }
   private _plantShrubs(q: Quality, inHome: (x: number, z: number) => boolean, blocked: (x: number, z: number) => boolean): void {
     const sage: ShrubSpec[] = [], willow: ShrubSpec[] = [];
     const rects = [{ x0: -TREE_MARGIN, z0: -TREE_MARGIN, x1: PARCEL_SIZE + TREE_MARGIN, z1: PARCEL_SIZE + TREE_MARGIN }, ...this._ownedLand];
     const keep = q === 'low' ? 0.35 : q === 'medium' ? 0.7 : 1;
     const creek = this.parcel.creek, rw = this.regionWorld;
     const rocks: RockSpec[] = [];
+    const trunkClear = trunkIndex(this.treeSpecs);   // (collide-18: no clump or sage stands inside a trunk)
     rects.forEach((r, k) => {
       const rnd = mulberry32(this.parcel.seed * 7703 + k * 97 + 5);
       const C = 0.75;
@@ -1423,7 +1453,7 @@ export class HomesteadWorld {
         if (dz > hw + 0.25 && dz < hw + 2.6) {
           // (a clump's crown reaches about 0.55 u per unit of scale: keep it off the water, and off a planned fence line, so no crown hangs over the water or through the bars)
           const ws = 0.8 + sR * 0.6;
-          if (roll / keep < (0.55 * (1 - (dz - hw) / 2.6) + 0.12) * rw.willow && dz > hw + 0.55 * ws && !blocked(px, pz) && !this.onPerimeterLine(px, pz, 0.6 + 0.3 * ws)) willow.push({ x: px, y: this.groundAt(px, pz) - 0.02, z: pz, s: ws, rot, tone });
+          if (roll / keep < (0.55 * (1 - (dz - hw) / 2.6) + 0.12) * rw.willow && dz > hw + 0.55 * ws && !blocked(px, pz) && trunkClear(px, pz, ws) && !this.onPerimeterLine(px, pz, 0.6 + 0.3 * ws)) willow.push({ x: px, y: this.groundAt(px, pz) - 0.02, z: pz, s: ws, rot, tone });
           continue;
         }
         // rocks: ledges and loose stone, more on the steep and wooded ground (one chance in a few hundred cells)
@@ -1433,13 +1463,14 @@ export class HomesteadWorld {
         }
         // understory under the timber (laurel / fern / huckleberry, by region): in the sage field's instances
         if (rw.understory && s.forest > 0.45 && dz > hw + 1.2 && roll / keep < 0.045 * rw.understory * Math.min(1, s.forest + 0.2) && !blocked(px, pz)) {
+          if (!trunkClear(px, pz, 0.9 + sR * 0.9)) continue;
           sage.push({ x: px, y: this.groundAt(px, pz) - 0.01, z: pz, s: 0.9 + sR * 0.9, rot, tone });
           continue;
         }
         // sage on the open benches, thinning into the timber's edge, in patches (a flat roll gave an even grid of dark dots on snow and pasture: broad noise gathers it into stands with bare gaps; same average count)
         if (s.forest > 0.25 || dz < hw + 5) continue;
         const stand = smoothstepJs(0.36, 0.64, vnoise(px * 0.06, pz * 0.06, 41) * 0.65 + vnoise(px * 0.23, pz * 0.23, 43) * 0.35);
-        if (roll / keep < 0.36 * rw.sage * (0.12 + 1.9 * stand) * (1 - s.forest / 0.25) && !blocked(px, pz) && !this.onPerimeterLine(px, pz, 0.5)) sage.push({ x: px, y: this.groundAt(px, pz) - 0.01, z: pz, s: 0.8 + sR * 0.45, rot, tone });
+        if (roll / keep < 0.36 * rw.sage * (0.12 + 1.9 * stand) * (1 - s.forest / 0.25) && !blocked(px, pz) && trunkClear(px, pz, 0.8 + sR * 0.45) && !this.onPerimeterLine(px, pz, 0.5)) sage.push({ x: px, y: this.groundAt(px, pz) - 0.01, z: pz, s: 0.8 + sR * 0.45, rot, tone });
       }
     });
     this.sage.build(sage, q);
@@ -1453,10 +1484,25 @@ export class HomesteadWorld {
   private _cliffLook: { color: number; q: Quality } | null = null;
   private _cliffKey = '';
   /** The face segments the wall strip is drawn along: the lot's faces less the footprints of any rock tunnel's portals (game/terrain/portalCuts.ts). */
-  cliffSegments(): ReturnType<typeof cliffFaces> { return this._faces ? cutFaces(this._faces, portalBoxes(this._runs)) : []; }
+  cliffSegments(): ReturnType<typeof cliffFaces> { return this._faces ? cutFaces(this._faces, portalBoxes(this._runs, CUT, this._cuts)) : []; }
+  /** The cuttings a rock tunnel's mouths are opened in (game/terrain/portalCuts.ts), and the key of the layout they were made for. */
+  private _cuts: PortalCut[] = [];
+  private _cutsKey = '';
+  private _syncCuttings(runs: readonly PerimeterRun[]): void {
+    const cuts = this.parcel.lot ? portalCuttings(runs, (x, z) => this.parcel.natural(x, z).h) : [];
+    const key = cuts.map(c => `${c.runId}:${c.end}:${c.x.toFixed(2)},${c.z.toFixed(2)},${c.len.toFixed(2)}`).join('|');
+    if (key === this._cutsKey) return;
+    const was = this._cuts;
+    this._cutsKey = key; this._cuts = cuts;
+    this.parcel.setCuttings(cuts);
+    for (const c of [...was, ...cuts]) { const b = cuttingBox(c); this.terrain.refresh(this._terrainSource, b[0], b[1], b[2], b[3]); }
+    for (const g of this._runGroups.values()) g.key = '';
+    this._ws.invalidateShadows();
+    if (this._faces) this._buildCliffs();
+  }
   private _buildCliffs(): void {
     if (!this._faces || !this._cliffLook) return;
-    const boxes = portalBoxes(this._runs);
+    const boxes = portalBoxes(this._runs, CUT, this._cuts);
     this._cliffKey = boxes.map(b => `${b.x.toFixed(2)},${b.z.toFixed(2)},${b.fx.toFixed(3)},${b.fz.toFixed(3)}`).join('|');
     this.cliffs.build(cutFaces(this._faces, boxes), this._cliffLook.color, this._cliffLook.q);
   }
@@ -1727,7 +1773,8 @@ export class HomesteadWorld {
     this._runs = runsIn;
     this._frontage?.setBlocked((x, z) => this.onPerimeterLine(x, z, 0.12) || this.onBuilding(x, z, 0.1, false));
     this._perimArgs = { runs: runsIn, t, opts };
-    if (this._faces && portalBoxes(runsIn).map(b => `${b.x.toFixed(2)},${b.z.toFixed(2)},${b.fx.toFixed(3)},${b.fz.toFixed(3)}`).join('|') !== this._cliffKey) this._buildCliffs();   // (a rock tunnel's portal cuts the wall strip out of its footprint)
+    this._syncCuttings(runsIn);
+    if (this._faces && portalBoxes(runsIn, CUT, this._cuts).map(b => `${b.x.toFixed(2)},${b.z.toFixed(2)},${b.fx.toFixed(3)},${b.fz.toFixed(3)}`).join('|') !== this._cliffKey) this._buildCliffs();   // (a rock tunnel's portal cuts the wall strip out of its footprint)
     this.corridors.sync(runsIn);
     // a moat is dug in earth, not through a rock face: the water is drawn in the wet pieces between the cuts (game/terrain/moatCuts.ts)
     const runs = this._wetMoats(runsIn);
@@ -1767,7 +1814,7 @@ export class HomesteadWorld {
       let runRig: LeafSink | null = null;
       const group = tunnel
         ? buildTunnel(this._pathOf(r), this.groundAt, r.finishedAt !== null ? 1 : runProgress(r), this._exitWoods(r), r.kind === 'underground_passage' ? { woodsStart: this.tunnelExitWoods(r.pts[0][0], r.pts[0][1]) } : undefined)
-        : buildRun(r, this.groundAt, t, (x, z) => this.onBuilding(x, z, 0.02, false), { inside: domeSig ? (x: number, z: number) => this.onDome(x, z, 0.6) : undefined, lit, sensors, hostKind: PERIMETER[r.kind].wallTop ? runs.find(x => x.id === r.hostId)?.kind : undefined, hostRazor: hostRazor(r), deck: deckOn(r), gateKit: kitOf(r), drive, moat: opts.moats?.[r.id.split('~')[0]], channel: channelOf(r), creek: this.parcel.creek, ...(this._gates.on ? { rig: runRig = new LeafSink() } : {}) });
+        : buildRun(r, this.groundAt, t, (x, z) => this.onBuilding(x, z, 0.02, false), { inside: domeSig ? (x: number, z: number) => this.onDome(x, z, 0.6) : undefined, cut: r.kind === 'rock_tunnel' && this._cuts.some(c => c.runId === r.id) ? { ...cutOffsets(this._cuts, r.id), natural: (x: number, z: number) => this.parcel.natural(x, z).h, depth: CUT_FACE_DEPTH } : null, lit, sensors, hostKind: PERIMETER[r.kind].wallTop ? runs.find(x => x.id === r.hostId)?.kind : undefined, hostRazor: hostRazor(r), deck: deckOn(r), gateKit: kitOf(r), drive, moat: opts.moats?.[r.id.split('~')[0]], channel: channelOf(r), creek: this.parcel.creek, ...(this._gates.on ? { rig: runRig = new LeafSink() } : {}) });
       if (tunnel) this._applyTunnelView(group);
       if (lean > 0) leanRun(group, lean, hashStr(r.id) % 997, this.groundAt);
       this._root.add(group);
@@ -1801,7 +1848,7 @@ export class HomesteadWorld {
       this._runIds = ids;
       for (const [id, g] of this._runGroups) if (!runs.some(r => r.id === id)) { this._root.remove(g.group); this._runGroups.delete(id); }
       if (before !== '' || ids !== '') { if (this._quality) this._plant(this._quality); }
-    }
+    } else if (this._batchDepth === 0) this._replantShrubsIfLinesMoved();
   }
 
   /** Walk / people collision with built perimeter runs (gates and unbuilt stretches are open). */
@@ -2142,6 +2189,16 @@ export class HomesteadWorld {
     return this._treeCells.cells;
   }
 
+  /** Where a body of radius `r` at (x, z) is eased to when it overlaps a parcel tree's trunk (collide-18; null: clear of every trunk). */
+  private _trunkPush(x: number, z: number, r: number): [number, number] | null {
+    const cells = this._trunks(), cx = Math.floor(x), cz = Math.floor(z);
+    for (let i = cx - 1; i <= cx + 1; i++) for (let j = cz - 1; j <= cz + 1; j++) for (const [tx, tz, tr] of cells.get(i * 4099 + j) ?? []) {
+      const dx = x - tx, dz = z - tz, d = Math.hypot(dx, dz), need = tr + r;
+      if (d < need) return d > 1e-4 ? [tx + dx / d * (need + 0.005), tz + dz / d * (need + 0.005)] : [tx + need + 0.005, tz];
+    }
+    return null;
+  }
+
   /**
    * Is a prop of radius r at (x, z) in the way of something fixed? 'out': nothing of another building's body or front yard, the camp, the
    * yard, the drive; a prop may touch its own building. 'porch': only bodies, water, walls and trunks (a mat on a porch, the mailbox at the
@@ -2409,16 +2466,19 @@ export class HomesteadWorld {
       under.key = JSON.stringify(opts);
       y = datum;
     }
+    // a pier's water end is its -z end: turn it round if the +z end is the wet one, before it is built (its piles and its boardwalk read the bed and the bank in its final frame)
+    let rotY = p.rot * Math.PI / 2;
+    if (def.waterside) {
+      const hd = def.cellsZ * CELL / 2 - 0.1, c = Math.cos(rotY), sn = Math.sin(rotY);
+      const wetAt = (k: number) => this.parcel.isCreek(p.x + sn * k * hd, p.z + c * k * hd);
+      if (wetAt(1) && !wetAt(-1)) rotY += Math.PI;
+      const gx = p.x, gz = p.z, gy = y, c2 = Math.cos(rotY), s2 = Math.sin(rotY);
+      opts.ground = (lx, lz) => this.groundAt(gx + lx * c2 + lz * s2, gz - lx * s2 + lz * c2) - gy;
+    }
     const group = buildLayers(def, hashStr(p.id + ':' + this.parcel.seed), opts);
     showStage(group, 0, 0);
     group.position.set(p.x, y, p.z);
-    group.rotation.y = p.rot * Math.PI / 2;
-    // a pier's water end is its -z end: turn it round if the +z end is the wet one
-    if (def.waterside) {
-      const hd = def.cellsZ * CELL / 2 - 0.1, c = Math.cos(group.rotation.y), sn = Math.sin(group.rotation.y);
-      const wetAt = (k: number) => this.parcel.isCreek(p.x + sn * k * hd, p.z + c * k * hd);
-      if (wetAt(1) && !wetAt(-1)) group.rotation.y += Math.PI;
-    }
+    group.rotation.y = rotY;
     // keep the builder's userData (colliders, seats, chimney) and tag it for the tour camera
     Object.assign(group.userData, { type: 'building', buildingId: p.id });
     this._ws.scene.add(group);
@@ -2840,7 +2900,8 @@ export class HomesteadWorld {
       this.terrain.refresh(this._terrainSource, p.x0 - reach - 0.5, p.z0 - reach - 0.5, p.x1 + reach + 0.5, p.z1 + reach + 0.5);
     }
     this._buildDigs(sites);
-    if (this._quality) this._plant(this._quality);
+    // (nothing dug before or now: the trees stand as the last plant left them. The first tick used to replant here for no reason, a half second on the first frame)
+    if (this._quality && (before.length > 0 || pits.length > 0)) this._plant(this._quality);
     this._ws.invalidateShadows();
   }
 
@@ -3239,6 +3300,9 @@ export class HomesteadWorld {
     g.rotation.copy(b.group.rotation);
     if (b.light) { b.group.remove(b.light); g.add(b.light); }
     const pool = b.group.getObjectByName('floodpool'); if (pool) { b.group.remove(pool); g.add(pool); }
+    // the boats in a pier's slips are shown by the life pass, not the build: a drawn-again pier keeps the ones that were showing (it flashed empty until the next pass)
+    const oldBoats = b.group.userData.boats as Array<{ g: THREE.Group }> | undefined, newBoats = g.userData.boats as Array<{ g: THREE.Group }> | undefined;
+    if (oldBoats && newBoats) newBoats.forEach((nb, i) => { if (oldBoats[i]) nb.g.visible = oldBoats[i].g.visible; });
     this._ws.scene.remove(b.group);
     b.group.traverse(o => (o as THREE.Mesh).geometry?.dispose());
     b.group = g;
@@ -3478,7 +3542,7 @@ export class HomesteadWorld {
     this.wildlife.update(dt, game, game.clock.t, {
       ground: this.groundAt,
       blocked: (x, z) => this.onBuilding(x, z, 0.25, true, true) || this.onCamp(x, z, 0.5) || this.onAccess(x, z, 0.3),
-      hard: (x, z, sp) => this._animalHard(sp)(x, z),
+      hard: (x, z, sp) => this._animalHard(sp)(x, z) || this._trunkPush(x, z, 0.05) !== null,
       creek,
       threats,
       bridges: this._wildBridges(),
@@ -3643,7 +3707,7 @@ export class HomesteadWorld {
     const w = this._walkWorld();
     this.livestock.update(dt, game.stock as unknown as Record<string, number>, coops, homes,
       { pasture: this._pasture(homes), hour, raided: hostileAtGate(game.gate.pending) || this.doorLock === true || this.qaRaid, storm: seasonState.params.snow > 0.6, house, clock: game.clock.t, young: youngSeason(calendarOf(game.clock).doy) },
-      { ground: this.groundAt, floor: this.walkHeight, via: (kind, a, b) => { const hard = this._animalHard(kind); return animalRoute(a, b, (x, z) => hard(x, z) || this._inCampProp(x, z, 0.12), (x, z) => w.cost?.(x, z) ?? 1, 0.14, 1.3); }, inBuilding: (x, z) => this.onBuilding(x, z, 0, false), free: (x, z) => !this.onBuilding(x, z, 0.1, false) && !this.onAccess(x, z, 0.05) && !this.parcel.isCreek(x, z) && !this._inCampProp(x, z, 0.12) },
+      { ground: this.groundAt, floor: this.walkHeight, via: (kind, a, b) => { const hard = this._animalHard(kind); return animalRoute(a, b, (x, z) => hard(x, z) || this._inCampProp(x, z, 0.12), (x, z) => w.cost?.(x, z) ?? 1, 0.14, 1.3); }, inBuilding: (x, z) => this.onBuilding(x, z, 0, false), push: (x, z, r) => this._trunkPush(x, z, r), free: (x, z) => !this.onBuilding(x, z, 0.1, false) && !this.onAccess(x, z, 0.05) && !this._perimeterBlocked(x, z, 0.06) && !this.parcel.isCreek(x, z) && !this._inCampProp(x, z, 0.12) },
       speedK, { x: this._ws.camera.position.x, z: this._ws.camera.position.z, y: this._ws.camera.position.y });
     // a shelter the animals cannot get to (across the creek, behind a wall): one line in the log
     const cut = this.livestock.takeNoWay().filter(k => !this._noWayLogged.has(k));
@@ -3835,7 +3899,7 @@ export class HomesteadWorld {
 
   /** The boats at a dock: the stockpile's boats in the slips, nearest dock first, hidden when the water is skimmed over (the family hauls them out). */
   private _dockLife(b: Built, game: GameState): void {
-    const boats = b.group.userData.boats as Array<{ g: THREE.Group; kind: 'jon_boat' | 'skiff' }> | undefined;
+    const boats = b.group.userData.boats as Array<{ g: THREE.Group; kind: 'jon_boat' | 'skiff'; wet?: boolean }> | undefined;
     if (!boats) return;
     const open = b.finished && lakeIce(game) === 'open', want = open ? boatsAtDock(game) : { jon_boat: 0, skiff: 0 };
     // earlier docks take their slips first
@@ -3845,7 +3909,7 @@ export class HomesteadWorld {
       if (isDock(o.placed.kind)) for (const bt of (o.group.userData.boats ?? []) as Array<{ g: THREE.Group; kind: string }>) if (bt.g.visible) taken[bt.kind]++;
     }
     const used: Record<string, number> = { jon_boat: 0, skiff: 0 };
-    for (const bt of boats) { used[bt.kind]++; bt.g.visible = taken[bt.kind] + used[bt.kind] <= want[bt.kind]; }
+    for (const bt of boats) { if (bt.wet === false) { bt.g.visible = false; continue; } used[bt.kind]++; bt.g.visible = taken[bt.kind] + used[bt.kind] <= want[bt.kind]; }   // (a berth with no water under it holds its boat in the shed)
     taken = { jon_boat: 0, skiff: 0 };
   }
 

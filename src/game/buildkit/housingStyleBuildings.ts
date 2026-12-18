@@ -11,8 +11,9 @@ import { Furniture, M, foodSlot, piece, pipe, sickSlot, wallRun, type Add, type 
 import { Clutter } from './clutter';
 import { dressEvenings } from './goodsDress';
 import { dressCozy } from './cozyDress';
-import { box, buildGabled, minusHoles, Parts, windowAt, type BuildOpts, type FurnishCtx, type WallOpening } from './shell';
+import { ACTIVE, box, buildGabled, minusHoles, Parts, windowAt, type BuildOpts, type FurnishCtx, type WallOpening } from './shell';
 import type { KitMaterialId } from './materials';
+import { ROOF_MAT, WALL_MAT } from './finishMaterials';
 
 type Builder = (def: KitPieceDef, seed?: number, opts?: BuildOpts) => THREE.Group;
 type Rect = { x0: number; z0: number; x1: number; z1: number };
@@ -636,7 +637,11 @@ const CONTAINERS: KitMaterialId[] = ['shell_blue', 'shell_rust', 'shell_tan', 's
 function containerHouse(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Group {
   const cw = 2.44 / 6, W = 2 * cw, D = 12.2 / 6, hw = W / 2, hd = D / 2, T = 0.02;
   const y0 = def.floorY, wallH = 2.59 / 6, yE = y0 + wallH, rise = 0.012, f2 = yE + 0.03;
-  const colA = CONTAINERS[seed % CONTAINERS.length], colB = CONTAINERS[(seed % CONTAINERS.length + 1 + (seed >> 3) % 3) % CONTAINERS.length];
+  // a chosen finish (sim/finishes.ts) paints both boxes the same and covers both roofs alike
+  const fin = ACTIVE.finish, finOuter = fin?.wall ? WALL_MAT[fin.wall] : undefined, roofMat: KitMaterialId = fin?.roof ? ROOF_MAT[fin.roof] : 'metal_roof_grey';
+  const cn = CONTAINERS.length, sd = seed >>> 0;   // (an unsigned seed: a hashed id can be negative, and a negative index drew no container at all)
+  const colA = CONTAINERS[sd % cn], colB = CONTAINERS[(sd % cn + 1 + (sd >>> 3) % 3) % cn];
+  const colUp = finOuter ?? colB;
   const up = { x0: 0.0, x1: W / 2, z0: -hd + 0.36, z1: hd + 0.36 };   // the upper container, over the right one, 2 m forward
   const { group } = buildGabled({
     W, D, floor: y0, wallH, wallT: T, rise, eave: 0.03, gableOver: 0.02, porch: 0,
@@ -666,11 +671,11 @@ function containerHouse(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE
     const L2 = up.z1 - up.z0, W2 = up.x1 - up.x0, cx = (up.x0 + up.x1) / 2, cz = (up.z0 + up.z1) / 2, h2 = wallH;
     const wallRect = (mat: KitMaterialId, ax: number, az: number, bx: number, bz: number, ops: Array<{ at: number; w: number; sill: number; h: number }>) => p.collide(...wallRun(p.sink, 'walls', mat, { ax, az, bx, bz, y0: f2, h: h2, t: T, openings: ops }));
     const zl = [-0.3, 0.2, 0.7, 1.15], zr = [-0.3, 0.3, 0.9];
-    wallRect(colB, up.x0, up.z1 - T / 2, up.x1, up.z1 - T / 2, [{ at: W2 / 2, w: 0.3, sill: 0.06, h: 0.34 }]);
-    wallRect(colB, up.x0, up.z0 + T / 2, up.x1, up.z0 + T / 2, [{ at: W2 / 2, w: 0.2, sill: 0.1, h: 0.28 }]);
-    wallRect(colB, up.x0 + T / 2, up.z0, up.x0 + T / 2, up.z1, zl.map(z => ({ at: z - up.z0, w: 0.3, sill: 0.08, h: 0.3 })));
-    wallRect(colB, up.x1 - T / 2, up.z0, up.x1 - T / 2, up.z1, zr.map(z => ({ at: z - up.z0, w: 0.34, sill: 0.08, h: 0.3 })));
-    p.add('metal_roof_grey', box(W2 + 0.04, 0.025, L2 + 0.04, cx, f2 + h2, cz), 'roof');
+    wallRect(colUp, up.x0, up.z1 - T / 2, up.x1, up.z1 - T / 2, [{ at: W2 / 2, w: 0.3, sill: 0.06, h: 0.34 }]);
+    wallRect(colUp, up.x0, up.z0 + T / 2, up.x1, up.z0 + T / 2, [{ at: W2 / 2, w: 0.2, sill: 0.1, h: 0.28 }]);
+    wallRect(colUp, up.x0 + T / 2, up.z0, up.x0 + T / 2, up.z1, zl.map(z => ({ at: z - up.z0, w: 0.3, sill: 0.08, h: 0.3 })));
+    wallRect(colUp, up.x1 - T / 2, up.z0, up.x1 - T / 2, up.z1, zr.map(z => ({ at: z - up.z0, w: 0.34, sill: 0.08, h: 0.3 })));
+    p.add(roofMat, box(W2 + 0.04, 0.025, L2 + 0.04, cx, f2 + h2, cz), 'roof');
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (const y of [f2, f2 + h2 - 0.03]) p.add('iron', box(0.045, 0.03, 0.045, cx + sx * (W2 / 2 + 0.004), y, cz + sz * (L2 / 2 + 0.004)), 'walls');
     // the glass in the upper container's openings
     p.layer = 'openings';

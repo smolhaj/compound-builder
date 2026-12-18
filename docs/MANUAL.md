@@ -2445,7 +2445,7 @@ A raid you do not skip plays as a short film in a letterboxed picture. The bars 
 
 ### Afterward
 
-The aftermath covers the dead and wounded, burial, cleanup, prisoners and questioning (kind or harsh), loot, hostages and fire. Wounds last, and some of your people may not come back the same.
+The aftermath covers the dead and wounded, burial, cleanup, prisoners and questioning (kind or harsh; each question is shown in the yard, with Skip), loot, hostages and fire. Wounds last, and some of your people may not come back the same.
 
 ### Vetting arrivals
 

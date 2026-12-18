@@ -465,7 +465,7 @@ export function validateSpec(s: GabledSpec): string[] {
 export const SPEC_PROBLEMS: string[] = [];
 
 /** Test hook (buildkit/geometryAudit.test.ts): while `on`, every gabled shell built records its spec and the offset it was built at. */
-export const AUDIT: { on: boolean; shells: Array<{ spec: GabledSpec; ox: number; oz: number }>; furniture: Array<{ kind: 'I' | 'L'; c: Collider; spec: GabledSpec; ox: number; oz: number }>; decor: Array<{ name: string; box: THREE.Box3; spec: GabledSpec; ox: number; oz: number }>; partitions: Array<{ ax: number; az: number; bx: number; bz: number; h: number; spec: GabledSpec }> } = { on: false, shells: [], furniture: [], decor: [], partitions: [] };
+export const AUDIT: { on: boolean; shells: Array<{ spec: GabledSpec; ox: number; oz: number }>; furniture: Array<{ kind: 'I' | 'L'; c: Collider; spec: GabledSpec; ox: number; oz: number; /** Set by `dressSets` on a built-in plan's pieces (a small home's shallow kit: it keeps the door's swing, not the whole block zone). */ builtIn?: boolean }>; decor: Array<{ name: string; box: THREE.Box3; spec: GabledSpec; ox: number; oz: number }>; partitions: Array<{ ax: number; az: number; bx: number; bz: number; h: number; spec: GabledSpec }> } = { on: false, shells: [], furniture: [], decor: [], partitions: [] };
 
 // ─────────────────────────────────────────────────────────────────────────
 // Construction stages → layer fractions

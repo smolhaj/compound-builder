@@ -1,7 +1,7 @@
 import { isOrchard, orchardSiteNote } from '../sim/orchard';
 import * as THREE from 'three';
 import { ownsAt } from '../sim/land';
-import { CELL, KIT, PROBLEM_TEXT, snapCenter, footprint, type SiteQuery } from './buildkit/kit';
+import { CELL, KIT, PROBLEM_TEXT, snapCenter, footprint, rotQ, type SiteQuery } from './buildkit/kit';
 import { DEPTH, deepestUnder, floorDepthFt, isUnderground, previewDatum, siteProblem } from './buildkit/underground';
 import { bunkerSite } from '../sim/dome/bunkerLive';
 import { coverOf, footingBill, footingYd } from '../sim/dome/bunker';
@@ -244,6 +244,16 @@ export class PlacementTool {
     if (onJustPlaced(this._just, x, z, this._turn)) { this._ok = false; g.visible = false; this._dome.hide(); useGameStore.getState().setToolProblem(null); return; }
     this._just = null;
     const placed = useGameStore.getState().game.structures;
+    // a pier that misses the shore by a hand (its toe on the sand, or all in the lake) slides along its own axis to the nearest spot that reaches the water and keeps dry planks
+    if (def.waterside) {
+      const p0 = siteProblem(def, x, z, this._turn, this._site, placed);
+      if (p0 === 'pier_short' || p0 === 'not_shore') {
+        for (let k = 0.25; k <= 2; k += 0.25) for (const sg of [1, -1]) {
+          const [dx, dz] = rotQ(0, sg * k, this._turn);
+          if (siteProblem(def, x + dx, z + dz, this._turn, this._site, placed) === null) { x += dx; z += dz; this._at = [x, z]; k = 99; break; }
+        }
+      }
+    }
     const problem = siteProblem(def, x, z, this._turn, this._site, placed);
     // (a spot the plain rules allow can still grade a pad into a neighbour's, at another level)
     const clash = problem === null ? padClash(def, x, z, this._turn, this._site.height, placed) : null;

@@ -39,10 +39,10 @@ describe('night aerial lift', () => {
     expect(g.floor[2]).toBeLessThan(0.03);
     expect(g.hemi).toBeGreaterThan(1); expect(g.hemi).toBeLessThan(8);
   });
-  it('roofs get a faint cool sheen only from above', () => {
+  it('roofs get a faint warm-neutral sheen (never blue-led: it printed roofs mauve) only from above', () => {
     expect(nightAerialGains(0, 1).roof).toEqual([0, 0, 0]);
     const r = nightAerialGains(1, 1).roof;
-    expect(r[2]).toBeGreaterThan(r[1]); expect(r[1]).toBeGreaterThan(r[0]); expect(r[2]).toBeLessThan(0.2);
+    expect(r[0]).toBeGreaterThan(r[1]); expect(r[1]).toBeGreaterThan(r[2]); expect(r[0]).toBeLessThan(0.2);
   });
   it('the deep blue shift rises three times as fast as the lift, is nothing by day and never passes 1', () => {
     expect(nightAerialGains(0, 1).deep).toBe(0);

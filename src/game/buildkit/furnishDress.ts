@@ -8,7 +8,7 @@
  */
 import { Furniture, M, type Collider } from './interior';
 import * as THREE from 'three';
-import { box } from './shell';
+import { AUDIT, box } from './shell';
 import { cot, examGear, gunRack } from './bunkerFurniture';
 import type { FurnishCtx, WallOpening } from './shell';
 import { ALL_SETS, SET_DEF, type FurnishSet } from '../../sim/furnishSetDefs';
@@ -161,6 +161,68 @@ const COMPACT_ITEMS: Partial<Record<FurnishSet, Item[]>> = {
   ],
 };
 
+
+/** A sleeping nook built into the wall: a boarded platform with a mattress, a headboard shelf and a curtain rail (one single bed's floor, 0.9 x 1.9 m; the long side runs along the wall once turned). */
+function sleepNook(a: Parameters<Item['fn']>[0], quilt: 'quilt_red' | 'quilt_blue' = 'quilt_blue'): void {
+  const w = 0.92 * M, l = 1.9 * M;
+  a('wood_dark', box(w, 0.28 * M, l, 0, 0, 0));
+  a('wood_mid', box(w + 0.02 * M, 0.04 * M, l + 0.02 * M, 0, 0.28 * M, 0));
+  a('linen', box(w - 0.06 * M, 0.14 * M, l - 0.08 * M, 0, 0.32 * M, 0));
+  a(quilt, box(w - 0.02 * M, 0.04 * M, l * 0.62, 0, 0.44 * M, l * 0.16));
+  a('linen', box(0.55 * M, 0.1 * M, 0.34 * M, 0, 0.44 * M, -l / 2 + 0.26 * M));
+  a('wood_dark', box(w, 0.5 * M, 0.04 * M, 0, 0.28 * M, -l / 2 - 0.02 * M));              // headboard
+  a('wood_dark', box(0.03 * M, 0.03 * M, l * 0.9, w / 2 + 0.02 * M, 1.3 * M, 0));              // the curtain rail along the open side
+}
+/** A built-in bench seat with a lift-lid chest under it and a back rail (a window seat or breakfast nook). */
+function builtInSeat(a: Parameters<Item['fn']>[0], lm = 1.4): void {
+  const l = lm * M;
+  a('wood_dark', box(l, 0.4 * M, 0.42 * M, 0, 0, 0));
+  a('wood_mid', box(l + 0.02 * M, 0.04 * M, 0.44 * M, 0, 0.4 * M, 0));
+  a('quilt_blue', box(l - 0.08 * M, 0.06 * M, 0.38 * M, 0, 0.44 * M, 0));
+  a('wood_mid', box(l, 0.5 * M, 0.04 * M, 0, 0.46 * M, -0.2 * M));                         // back board
+}
+/**
+ * Built-in plans for a small home: when a whole kit, its free-standing block and its compact variant all find no floor (a cottage, a guest
+ * house, a trailer), the kit is built into the plan instead: a kitchenette along one wall, a sleeping nook, a built-in bench, a tool board
+ * over a short bench. Everything is shallow, fixed to the wall and hugs it with a hand's breadth of floor in front of a door, so a small
+ * home still reads as lived in. Same two-line meaning as the full kit (same price, same comfort, no new number; beds stay as they are).
+ */
+/** A home whose floor (width times depth, world units squared) is at most this takes built-in plans: the stone house (1.5 by 2) and down, not the log house or lodge. */
+const SMALL_HOME = 3.0;
+const BUILTIN_ITEMS: Partial<Record<FurnishSet, Item[]>> = {
+  kitchen: [
+    { x: 0, z: 0.3, fn: a => Furniture.counter(a, 1.1, 0.3, true) },
+    { x: 0, z: 0.14, solid: false, hung: true, fn: a => Furniture.wallShelf(a, 1.0, 1.35, 2, 'jars') },
+  ],
+  bunks: [
+    { x: 0, z: 0.5, rot: Math.PI / 2, fn: a => sleepNook(a, 'quilt_red') },
+  ],
+  shop: [
+    { x: 0, z: 0.03, solid: false, hung: true, fn: a => Furniture.toolWall(a, 1.4, 1.05) },
+    { x: 0, z: 0.38, fn: a => Furniture.workbench(a, 1.3) },
+  ],
+  clinic: [
+    { x: -0.5, z: 0.5, rot: Math.PI / 2, fn: cot },
+    { x: 0.5, z: 0.25, fn: a => Furniture.washstand(a) },
+  ],
+  armory: [
+    { x: -0.4, z: 0.16, fn: gunRack },
+    { x: 0.55, z: 0.28, fn: a => Furniture.rack(a, 0.8, 1.8) },
+  ],
+  school: [
+    { x: 0, z: 0.02, solid: false, hung: true, fn: chalkboard },
+    { x: 0, z: 0.45, fn: a => Furniture.table(a, 0.9, 0.5) },
+  ],
+  dining: [
+    { x: 0, z: 0.22, fn: a => builtInSeat(a, 1.3) },
+    { x: 0, z: 0.8, fn: a => Furniture.table(a, 0.9, 0.5) },
+  ],
+  sitting: [
+    { x: 0, z: 0.22, fn: a => builtInSeat(a, 1.5) },
+    { x: 0, z: 0.12, solid: false, hung: true, fn: a => Furniture.wallShelf(a, 1.2, 1.35, 2, 'books') },
+  ],
+};
+
 const ITEMS: Record<FurnishSet, Item[]> = { ...BASE_ITEMS, ...KIT_ITEMS } as Record<FurnishSet, Item[]>;
 
 const rot2 = (x: number, z: number, th: number): [number, number] => [x * Math.cos(th) + z * Math.sin(th), -x * Math.sin(th) + z * Math.cos(th)];
@@ -221,7 +283,7 @@ function clearOf(r: Collider, cx: number, cz: number, pad: number, taken: readon
 }
 
 /** Find a free stretch of wall for a block `w` × `d` (world units). */
-function findSpot(c: FurnishCtx, w: number, d: number, taken: readonly Collider[], zones: readonly Collider[], parts: ReadonlyArray<[number, number, number, number]>, start: number, partGap = 0.3): { wall: Wall; along: number } | null {
+function findSpot(c: FurnishCtx, w: number, d: number, taken: readonly Collider[], zones: readonly Collider[], parts: ReadonlyArray<[number, number, number, number]>, start: number, partGap = 0.3, pad = 0.04): { wall: Wall; along: number } | null {
   const order: Wall[] = ['back', 'left', 'right', 'front'];
   const holes = floorOpenings(c);
   const STEP = 0.05;
@@ -237,7 +299,7 @@ function findSpot(c: FurnishCtx, w: number, d: number, taken: readonly Collider[
       const cz = alongX ? (wall === 'back' ? c.back + d / 2 : c.front - d / 2) : a;
       const r: Collider = { x0: cx - ex / 2, x1: cx + ex / 2, z0: cz - ez / 2, z1: cz + ez / 2 };
       if (r.x0 < c.left - 1e-6 || r.x1 > c.right + 1e-6 || r.z0 < c.back - 1e-6 || r.z1 > c.front + 1e-6) continue;
-      if (!clearOf(r, cx, cz, 0.04, taken, zones, holes, parts, partGap)) continue;
+      if (!clearOf(r, cx, cz, pad, taken, zones, holes, parts, partGap)) continue;
       return { wall, along: a };
     }
   }
@@ -297,7 +359,7 @@ function findFreeSpot(c: FurnishCtx, v: { x0: number; x1: number; z0: number; z1
   return null;
 }
 
-export interface Placement { set: FurnishSet; wall: Wall; along: number; /** Stands in the room (the second pass), not against a free wall run: `compact` is the smaller variant. */ free?: boolean; compact?: boolean }
+export interface Placement { set: FurnishSet; wall: Wall; along: number; /** Stands in the room (the second pass), not against a free wall run: `compact` is the smaller variant. */ free?: boolean; compact?: boolean; /** Built into the plan (a small home): the shallow wall-hugging variant. */ builtIn?: boolean }
 
 /**
  * Put the sets in. Returns where each landed (the tests read it). `start` rotates the walls tried so the sets spread round the room.
@@ -309,6 +371,7 @@ export function dressSets(c: FurnishCtx, sets: readonly FurnishSet[], partLines:
   const taken: Collider[] = [...c.parts.furniture];
   const zones = doorZones(c);
   const tight = zones;
+  const snug = doorZones(c, 0.2, 0.04);   // the built-in tier: the swing of the door and a step through it, no more
   const out: Placement[] = [];
   const rect = (l: { x0: number; x1: number; z0: number; z1: number }, ox: number, oz: number, th: number): Collider => {
     const cs = ([[l.x0, l.z0], [l.x1, l.z0], [l.x0, l.z1], [l.x1, l.z1]] as const).map(([x, z]) => rot2(x, z, th));
@@ -321,8 +384,8 @@ export function dressSets(c: FurnishCtx, sets: readonly FurnishSet[], partLines:
     }
   };
   /** Against a free wall run: `w` × `d` is the block (world units), centered on its anchor. */
-  const onWall = (set: FurnishSet, items: readonly Item[], w: number, d: number, k: number, compact: boolean): boolean => {
-    const spot = compact ? findSpot(c, w, d, taken, tight, partLines, k % 4, 0.14) : findSpot(c, w, d, taken, zones, partLines, k % 4);
+  const onWall = (set: FurnishSet, items: readonly Item[], w: number, d: number, k: number, compact: boolean, builtIn = false): boolean => {
+    const spot = builtIn ? findSpot(c, w, d, taken, snug, partLines, k % 4, 0.08, 0.015) : compact ? findSpot(c, w, d, taken, tight, partLines, k % 4, 0.14) : findSpot(c, w, d, taken, zones, partLines, k % 4);
     if (!spot) return false;
     const th = WALL_TURN[spot.wall];
     const alongX = spot.wall === 'back' || spot.wall === 'front';
@@ -332,8 +395,10 @@ export function dressSets(c: FurnishCtx, sets: readonly FurnishSet[], partLines:
     const [ex, ez] = alongX ? [w, d] : [d, w];
     const cx = alongX ? ax : spot.wall === 'left' ? c.left + d / 2 : c.right - d / 2, cz = alongX ? (spot.wall === 'back' ? c.back + d / 2 : c.front - d / 2) : az;
     taken.push({ x0: cx - ex / 2, x1: cx + ex / 2, z0: cz - ez / 2, z1: cz + ez / 2 });
+    const n0 = AUDIT.furniture.length;
     putItems(items, ax, az, th);
-    out.push({ set, wall: spot.wall, along: spot.along, ...(compact ? { compact } : {}) });
+    if (builtIn && AUDIT.on) for (const e of AUDIT.furniture.slice(n0)) e.builtIn = true;
+    out.push({ set, wall: spot.wall, along: spot.along, ...(compact ? { compact } : {}), ...(builtIn ? { builtIn } : {}) });
     return true;
   };
   /** In the room with its back to a wall and a walkway behind it. */
@@ -354,11 +419,13 @@ export function dressSets(c: FurnishCtx, sets: readonly FurnishSet[], partLines:
   }
   for (const set of missed) {
     if (inRoom(set, freeOf(ITEMS[set]), k++, false)) continue;
-    const ci = COMPACT_ITEMS[set];
-    if (!ci) continue;
-    const l = layoutOf(ci);
-    if (onWall(set, ci, 2 * Math.max(Math.abs(l.x0), Math.abs(l.x1)) + 0.02, l.z1 + 0.01, k++, true)) continue;
-    inRoom(set, freeOf(ci), k++, true);
+    const ci = COMPACT_ITEMS[set], l = ci ? layoutOf(ci) : null;
+    if (ci && l && onWall(set, ci, 2 * Math.max(Math.abs(l.x0), Math.abs(l.x1)) + 0.02, l.z1 + 0.01, k++, true)) continue;
+    if (ci && inRoom(set, freeOf(ci), k++, true)) continue;
+    const bi = BUILTIN_ITEMS[set];
+    if (!bi || c.spec.W * c.spec.D > SMALL_HOME) continue;   // (a big home has floor for the whole kit: no built-in plan)
+    const lb = layoutOf(bi);
+    onWall(set, bi, 2 * Math.max(Math.abs(lb.x0), Math.abs(lb.x1)) + 0.02, lb.z1 + 0.01, k++, false, true);
   }
   return out;
 }

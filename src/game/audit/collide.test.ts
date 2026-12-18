@@ -3,8 +3,8 @@
  * AUDIT_FULL=1 runs every region x three seeds. COLLIDE_REPORT=file appends one line per place and check class; COLLIDE_SOFT=1 reports without failing.
  */
 import { describe, expect, it } from 'vitest';
-import { buildAuditWorld } from './harness';
-import { collideAll } from './collideAudit';
+import { buildAuditWorld, stockAuditWorld } from './harness';
+import { animalsClash, collideAll } from './collideAudit';
 import { CLASSIC, listings, type Site } from '../../sim/site';
 import { makeLotSite } from '../../sim/lotListing';
 import { STEEP_LOTS } from '../../sim/sceneAudit';
@@ -30,6 +30,8 @@ describe('collision audit: nothing passes through anything it should not', () =>
       a.world.tick(0.1, 120, 200, 'auto' as never, undefined, 0);
       expect(a.world.paths.network.trails.length, 'footpaths planned').toBeGreaterThan(0);
       const hits = collideAll(a.world, a.g);
+      stockAuditWorld(a);   // (a few animals of every kind at their pens and the wildlife out: bodies against props, fences, trunks and each other)
+      hits.push(...animalsClash(a.world));
       const out = env('COLLIDE_REPORT');
       if (out) {
         const by = new Map<string, number>(); for (const h of hits) by.set(h.check, (by.get(h.check) ?? 0) + 1);
