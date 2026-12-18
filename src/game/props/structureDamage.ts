@@ -290,10 +290,10 @@ function cracks(f: Frame, r: () => number): G[] {
   // eighteen short strokes (was nine hard ones) that taper from a wide scar under the eave to a hairline near the ground, with a faint pale halo either side: it reads as split plaster, not as a chain of boxes
   const N = 18;
   for (let i = 0; i < N; i++) {
-    const t = i / (N - 1), dx = (r() - 0.35) * 0.036, dy = -(H * 0.82) / N * (0.85 + r() * 0.3), a = Math.atan2(dy, dx) + Math.PI / 2, len = Math.hypot(dx, dy) * 1.28;
-    const wScar = 0.05 - 0.026 * t, wCore = 0.016 - 0.0095 * t, cx = x + dx / 2, cy = y + dy / 2;
+    const t = i / (N - 1), dx = (r() - 0.4) * 0.014, dy = -(H * 0.82) / N * (0.85 + r() * 0.3), a = Math.atan2(dy, dx) + Math.PI / 2, len = Math.hypot(dx, dy) * 1.28;
+    const wScar = 0.032 - 0.018 * t, wCore = 0.011 - 0.007 * t, cx = x + dx / 2, cy = y + dy / 2;
     // (sat 2 cm out: the siding's battens stand proud of the wall plane and hid a 5 mm decal)
-    L.push(colored(BOX, 0xcfc6b4, mat(cx, cy, 0.0195, 0, 0, a, wScar * 1.7, len, 0.003)));   // the soft halo of chipped paint
+    L.push(colored(BOX, 0xcfc6b4, mat(cx, cy, 0.0195, 0, 0, a, wScar * 1.6, len, 0.003)));   // the soft halo of chipped paint
     L.push(colored(BOX, 0xe6dccb, mat(cx, cy, 0.02, 0, 0, a, wScar, len, 0.004)));            // the pale scar
     L.push(colored(BOX, 0x15110d, mat(cx, cy, 0.0225, 0, 0, a, wCore, len, 0.004)));          // the dark core
     if (i % 5 === 2) L.push(colored(BOX, 0xdcd2c0, mat(x + (r() - 0.5) * 0.07, y - 0.02, 0.021, 0, 0, r() * 3, 0.034, 0.026, 0.004)));   // a flake of plaster gone, bare wall behind
