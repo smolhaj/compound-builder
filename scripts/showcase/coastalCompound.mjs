@@ -20,7 +20,7 @@ await showcase({
     out.shore = shore.map(p => p.map(n => +n.toFixed(1)));
     const mid = shore[Math.floor(shore.length / 2)] ?? [c[0] - 12, c[1]];
     out.marina = h.place('Marina (T-head pier, six slips)', 'marina', mid[0] - 1, mid[1] + 6, [0, 1, 2, 3], 6, 1);
-    out.dock = h.place('Boat dock (two slips)', 'boat_dock', mid[0] - 1, mid[1] - 8, [0, 1, 2, 3], 6, 1);
+    out.dock = h.place('Boat dock (two slips)', 'boat_dock', mid[0] - 1, mid[1] - 15, [0, 1, 2, 3], 8, 1);
     G.setState(s => { const g = structuredClone(s.game); g.stock.jon_boat = 2; g.stock.skiff = 3; return { game: g }; });
     out.house = h.place('Stone house above the beach', 'stone_house', mid[0] + 12, mid[1] - 2, [0, 1, 2, 3], 10);
     out.shed = h.place('Boat shed (workshop)', 'workshop', mid[0] + 9, mid[1] + 8, [0, 1, 2, 3], 8);

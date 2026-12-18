@@ -574,6 +574,16 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
         // Damp shore and wet mud just above the water line
         float shore = 1.0 - smoothstep(0.0, 0.25, alt - uWaterY);
         col = mix(col, vec3(0.20, 0.19, 0.14), shore * 0.6);
+        {
+          // a beach on the gentle shore: dry sand a few feet up from the waterline, a darker wet band at the edge (and sand showing in the shallows under the water)
+          float dh = alt - uWaterY;
+          float flatK = 1.0 - smoothstep(0.08, 0.22, slope);
+          float sandB = (1.0 - smoothstep(0.05, 0.17, dh)) * smoothstep(-0.45, -0.03, dh);
+          float wetB = (1.0 - smoothstep(0.0, 0.05, dh)) * smoothstep(-0.3, 0.0, dh);
+          vec3 sandC = mix(vec3(0.64, 0.57, 0.41), vec3(0.54, 0.48, 0.34), nb);
+          col = mix(col, sandC, sandB * flatK * 0.75);
+          col = mix(col, sandC * vec3(0.46, 0.43, 0.38), wetB * flatK * 0.85);
+        }
         // Creek bank: a darker, wetter band just above the waterline (damp → mud → dark wet sand at the edge), nothing under water
         if (uWetRect.z > 0.0) {
           vec2 wuv = (vRPos.xz - uWetRect.xy) * uWetRect.zw;
