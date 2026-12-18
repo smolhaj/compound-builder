@@ -30,7 +30,7 @@ describe('dock seating on the shore profile', () => {
 
   it('marina: only the berths with water under them hold a drawn boat', () => {
     const def = KIT.marina, half = def.cellsZ * CELL / 2;
-    const rising = (_x: number, z: number) => -1.5 * M + (z + half) / (2 * half) * 3 * M;   // the bank climbs out of the water toward +z
+    const rising = (_x: number, z: number) => -2.5 * M + (z + half) / (2 * half) * 4 * M;   // the bank climbs out of the water toward +z
     const boats = buildLayers(def, 3, { ground: rising }).userData.boats as Array<{ wet: boolean }>;
     expect(boats.some(b => b.wet)).toBe(true);
     expect(boats.some(b => !b.wet)).toBe(true);   // the far berths lie on the bank
