@@ -83,6 +83,8 @@ interface U {
   fallAt?: number; layAt?: number; /** Taken out of the picture at this time (buried: the earth has covered the fallen). */ hideAt?: number; /** Being laid into a grave: slides from where it lay to (x, z) over `secs`. */ sink?: { x: number; z: number; x0: number; z0: number; t0: number; secs: number };
   /** Who carries this unit in their arms now. */
   carriedBy?: string;
+  /** On his knees with his hands held in front of him (the questioning, sim/questioningScene.ts). */
+  bound?: boolean;
   /** Wounds to draw as patches (graphic only) and when the first-aid bandage went on. */
   marks?: Array<{ part: 'head' | 'torso' | 'arm' | 'leg' | undefined; sev: number }>;
   bandagedAt?: number;
@@ -375,7 +377,8 @@ export class BattleRenderer {
         if (role === 'militia' || role === 'tactical') { wear.headwear = wear.headwear || HEADWEAR.HELMET; }
         armed = !def.machine && role !== 'child' && role !== 'neighbor' && rl !== 'rabble' && rl !== 'shouter';
       }
-      if (def.side === 'raider' && !def.look) wear.hasPack = false;
+      if (def.side === 'raider' && (!def.look || b.scene)) wear.hasPack = false;
+      if (b.scene && def.side === 'raider') wear.gear = (wear.gear ?? 0) & ~(GEAR.RUCK | GEAR.PLATE);   // (the questioned man carries nothing: his rucksack is gone)
       wear.shorts = false;
       // armor over the clothes: a coyote plate carrier (back panel), a navy soft vest, an olive helmet
       if (def.armor?.plate) { wear.coat = 1; wear.gear = ((wear.gear ?? 0) & ~GEAR.VEST) | GEAR.PLATE; wear.pack = 0x6e6446; wear.hasPack = false; }
@@ -552,6 +555,8 @@ export class BattleRenderer {
         if (e.rate && e.secs) { this._rate = e.rate; this._slowUntil = Math.max(this._slowUntil, this.time + e.secs); }
         if (e.role === 'vigil') this._alarmOn = false;   // the shooting is over: the alarm light goes out, and the yard is quiet
         break;
+      case 'bound': { const u = U_(e.unit); if (u && !u.dead) { u.tx = u.x; u.tz = u.z; u.crouch = true; u.bound = true; u.hands = false; u.armed = false; if (e.face !== undefined) u.rot = e.face; } break; }   // (questioned on his knees: no rifle, nowhere to go)
+      case 'lantern': this.props.onEvent(e); break;
       case 'surrender': {
         const u = U_(e.unit);
         if (u && !u.dead) {
@@ -903,6 +908,7 @@ export class BattleRenderer {
       else if (fallT >= 0 && fallT < 1) pose = FIG_POSE.FALL;
       else if (ducking && !moving) pose = FIG_POSE.COVER;
       else if (aiming && u.armed) { pose = FIG_POSE.AIM; tool = FIG_TOOL.RIFLE; }
+      else if (u.bound && !moving) pose = FIG_POSE.KNEEL;
       else if (u.crouch && !moving) { pose = u.armed && !u.dead ? FIG_POSE.RIFLE : FIG_POSE.KNEEL; tool = u.armed && !u.dead ? FIG_TOOL.RIFLE : tool; }
       else if (carriers.has(u.def.id)) pose = FIG_POSE.CARRYP;
       else if (u.sling && !u.dead) pose = FIG_POSE.CROSS;
@@ -930,6 +936,12 @@ export class BattleRenderer {
         this._q.setFromEuler(this._e);
         this._m.compose(this._v.set(u.x + Math.cos(u.rot) * u.lean * 0.04, gy, u.z - Math.sin(u.rot) * u.lean * 0.04), this._q, this._s.setScalar(FIG_SCALE * gs));
         this._m.toArray(this._layer.stagedMatrix(n), 0);
+      } else if (u.bound && !moving && !u.dead && u.layAt == null && !u.carriedBy) {
+        // on his knees, upright, the head bowed a little (the figure rig's knee pose drops the hips; a hunch forward would read as a man crawling)
+        this._e.set(0.16, u.rot, 0, 'YXZ');
+        this._q.setFromEuler(this._e);
+        this._m.compose(this._v.set(u.x, gy, u.z), this._q, this._s.setScalar(FIG_SCALE * gs));
+        this._m.toArray(this._layer.stagedMatrix(n), 0);
       } else if ((u.crouch || (u.duckUntil != null && this.time < u.duckUntil)) && !moving && !u.hands && !u.dead && u.layAt == null && !u.carriedBy && !(u.lean && !(u.duckUntil != null && this.time < u.duckUntil))) {
         // down on a knee, hunched forward behind the cover (the figure rig's own knee pose only drops the hips; this reads from across a yard)
         this._e.set(0.5, u.rot, 0, 'YXZ');
@@ -951,7 +963,7 @@ export class BattleRenderer {
     let ri = 0;
     (this._rings.material as THREE.MeshBasicMaterial).opacity = this.lightNight ?? this.battle?.night ? 0.62 : 0.85;
     for (const u of this._units.values()) {
-      if (u.gone || u.dead || u.def.machine || ri >= 64) continue;
+      if (u.gone || u.dead || u.def.machine || ri >= 64 || this.battle?.scene) continue;   // (no ground markers in a scene filmed at eye level: the people are the picture)
       const gy = this._ground(u.x, u.z) + u.y;
       // from afar the markers grow with the distance (a ring 0.22 wide is under a pixel at 30 units, and a sliver at a low angle)
       const d = this.viewer ? Math.hypot(u.x - this.viewer.x, gy - this.viewer.y, u.z - this.viewer.z) : 0;

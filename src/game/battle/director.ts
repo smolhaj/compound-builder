@@ -14,7 +14,7 @@ import { ribGapAll, RIB_EYE, RIB_VIEW, RIB_LOOK, type Shell } from './domeStruts
 export type { Box } from './cameraObstacles';
 export interface Actor { id: string; side: 'home' | 'raider'; post?: string; x: number; y: number; z: number; dead: boolean; gone: boolean }
 export interface V3 { x: number; y: number; z: number }
-export type ShotKind = 'establish' | 'wide' | 'wall' | 'house' | 'raiders' | 'close' | 'gate' | 'vigil' | 'strike' | 'fire';
+export type ShotKind = 'establish' | 'wide' | 'wall' | 'house' | 'raiders' | 'close' | 'gate' | 'vigil' | 'strike' | 'fire' | 'shoulder';
 export interface Shot { /** Points the picture must show unblocked (a heavy weapon's impact on the shell): a shot where one is out of frame or behind a wall or the plant yard is no shot. */ mustSee?: V3[]; /** A beat holds the shot until this time (the death scene's cuts are not cut away from by the next wound). */ pinUntil?: number; kind: ShotKind; subject?: string; eye: V3; look: V3; fov: number; since: number; hold: number; drift: V3; /** Who the shot is about (ids), and how many of them must be in frame. */ subjects?: string[]; need?: number; /** The fewest pixels tall (on a 720-line picture) the subjects must stand in the picture; unset = any. */ minPx?: number; /** The unit the operator pans after (the look eases to it as it moves). */ track?: string; /** The picture is about one man (the envoy under the white flag): no bush may stand anywhere on the line from the lens to him (ground cover normally only counts right beside the subject). */ clearBrush?: boolean }
 
 const MIN_HOLD = 3.2;
@@ -37,7 +37,7 @@ const spanOf = (s: Pick<Shot, 'kind'>): number => (s.kind === 'establish' ? 30 :
 const FIG_H = 0.28, VIEW_H = 720;
 
 /** The least distance (world units, 1 = 6 m) from the camera to what a shot is about, by shot type. */
-export const STANDOFF: Record<ShotKind, number> = { establish: 3, wide: 3, wall: 0.9, house: 2, raiders: 1.6, close: 0.8, gate: 1.2, vigil: 0.6, strike: 1.0, fire: 1.5 };
+export const STANDOFF: Record<ShotKind, number> = { establish: 3, wide: 3, wall: 0.9, house: 2, raiders: 1.6, close: 0.8, gate: 1.2, vigil: 0.6, strike: 1.0, fire: 1.5, shoulder: 0.4 };
 /** The farthest a subject may be before it is a speck. */
 export const REACH = 30;
 /** The camera stays this far from every wall and roof (the near plane is 0.02, so nothing clips). */
@@ -597,7 +597,8 @@ export class Director {
         // the death scene and the wake (sim/raidDrama.ts): the camera is told where to look, and holds there
         const long = e.role === 'aim' || e.role === 'fall' ? 4.2 : 7.5;
         if (e.role !== 'aim' && e.role !== 'fall') this._quiet = true;
-        want = e.role === 'aim' || e.role === 'fall' ? { kind: 'close', subject: e.unit, hold: long, force: true } : { kind: 'vigil', subject: e.unit, hold: long, force: true, with: e.with };
+        if (e.role === 'question') { want = { kind: 'shoulder', subject: e.unit, hold: 3.9, force: true, with: e.with }; continue; }
+        want = e.role === 'aim' || e.role === 'fall' ? { kind: 'close', subject: e.unit, hold: long, force: true, ...(e.with ? { with: e.with } : {}) } : { kind: 'vigil', subject: e.unit, hold: long, force: true, with: e.with };
         continue;
       }
       if (want?.force) continue;
@@ -771,6 +772,21 @@ export class Director {
       }
       kind = 'wide';
     }
+    if (kind === 'shoulder' && subject) {
+      // the questioning (sim/questioningScene.ts): over the shoulder of the first questioner, a little above his head and to one side, onto the face of the man he is asking;
+      // both are subjects, so the lens is never blocked by the very person it is looking past, and the search swings it round them when a wall or a tree is in the way
+      const f = this._byId.get(subject), q = (this._with ?? []).map(id => this._byId.get(id)).find((a): a is Actor => !!a && !a.dead && !a.gone);
+      if (f && q) {
+        const d = norm3({ x: q.x - f.x, y: 0, z: q.z - f.z }), side = { x: -d.z, z: d.x };
+        const look = at(f.x, f.z, f.y + 0.13);
+        const mk = (rot: number, k: number, hb: number): Shot => {
+          const o = rotate({ x: d.x * 0.42 + side.x * 0.17, z: d.z * 0.42 + side.z * 0.17 }, rot, k);
+          return { ...base, kind: 'shoulder', subject, subjects: [f.id, q.id], need: 1, track: f.id, eye: at(q.x + o.x, q.z + o.z, q.y + 0.24 + hb * 0.5), look, fov: 40, drift: { x: side.x * 0.012, y: 0, z: side.z * 0.012 } };
+        };
+        return this._set(this._search(mk, ctx));
+      }
+      kind = 'close';
+    }
     if (kind === 'strike' && this._strike) {
       // a heavy weapon against the sealed shell: from behind and beside the man (and his tank or truck), low, so the weapon and the spot it lands on are both in frame
       // and the shell is seen face-on; for a thermite cut, close on the burn, a little to the side
@@ -798,7 +814,10 @@ export class Director {
       const u = everyone.find(a => a.id === subject);
       if (u) {
         const side = u.side === 'home' ? 1 : -1;
-        const dir = norm3({ x: -road.x * 0.4 * side + px * 0.42, y: 0, z: -road.z * 0.4 * side + pz * 0.42 });
+        // the questioning: the man's face is what the shot is about, so the lens sits in front of him, on the side of the people who face him, a little to one side
+        const facing = (this._with ?? []).map(id => this._byId.get(id)).filter((a): a is Actor => !!a && !a.dead && !a.gone && a.id !== u.id);
+        const fc = facing.length ? centroid(facing) : null, fd = fc ? norm3({ x: fc.x - u.x, y: 0, z: fc.z - u.z }) : null;
+        const dir = fd ? norm3({ x: fd.x * 0.8 - fd.z * 0.35, y: 0, z: fd.z * 0.8 + fd.x * 0.35 }) : norm3({ x: -road.x * 0.4 * side + px * 0.42, y: 0, z: -road.z * 0.4 * side + pz * 0.42 });
         const c = chest(u);
         return this._set(this._search((rot, k, hb) => {
           const o = rotate({ x: dir.x * 0.95, z: dir.z * 0.95 }, rot, k);

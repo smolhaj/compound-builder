@@ -9,7 +9,7 @@ import type { BattleEvent } from '../../sim/battleTypes';
 
 type ToolKind = 'shovel' | 'rake' | 'hammer' | 'sledge' | 'saw' | 'torch';
 const MAX_TOOLS = 3;
-interface Hooks { ground: (x: number, z: number) => number; puff: (p: THREE.Vector3, r0: number, r1: number, life: number, rise: number, color: number, o0: number, glow?: boolean) => void }
+interface Hooks { ground: (x: number, z: number) => number; glow?: (i: number, p: THREE.Vector3, k: number, color: number) => void; puff: (p: THREE.Vector3, r0: number, r1: number, life: number, rise: number, color: number, o0: number, glow?: boolean) => void }
 interface Grave { x: number; z: number; dig: { t0: number; secs: number } | null; fill: { t0: number; secs: number } | null; lowered: boolean; yaw: number }
 interface Repair { x: number; z: number; w: number; heading: number; t0: number; secs: number }
 interface Held { unit: string; what: ToolKind; t0: number; secs: number }
@@ -27,6 +27,7 @@ export class AftermathProps {
   private _meshes = new Map<ToolKind, THREE.InstancedMesh>();
   private _grave: { g: Grave; group: THREE.Group; pit: THREE.Mesh; mound: THREE.Group; spoil: THREE.Group; marker: THREE.Group } | null = null;
   private _repair: { r: Repair; group: THREE.Group; planks: THREE.Mesh[] } | null = null;
+  private _lantern: { group: THREE.Group; x: number; z: number; age: number } | null = null;
   private _geo: THREE.BufferGeometry[] = [];
   private _mat: THREE.Material[] = [];
   private _t = 0;
@@ -51,7 +52,7 @@ export class AftermathProps {
     return { x: g.x + Math.sin(g.yaw) * 0.2 * side, z: g.z + Math.cos(g.yaw) * 0.2 * side };
   }
 
-  get live(): { tools: number; grave: boolean; repair: boolean } { return { tools: this._held.length, grave: !!this._grave, repair: !!this._repair }; }
+  get live(): { tools: number; grave: boolean; repair: boolean; lantern: boolean } { return { tools: this._held.length, grave: !!this._grave, repair: !!this._repair, lantern: !!this._lantern }; }
 
   private _mesh(what: ToolKind): THREE.InstancedMesh {
     let m = this._meshes.get(what);
@@ -119,6 +120,20 @@ export class AftermathProps {
       if (e.stage === 'dig') G.dig = { t0: this._t, secs: Math.max(1, e.secs) };
       else if (e.stage === 'lower') G.lowered = true;
       else G.fill = { t0: this._t, secs: Math.max(1, e.secs) };
+    } else if (e.kind === 'lantern') {
+      // a hand lantern set on the ground (the questioning at night): a dark frame, a lit glass, a handle; ONE light, from the renderer's own fixed few (no shadow, no new shader)
+      if (this._lantern) return;
+      const group = new THREE.Group();
+      const glass = new THREE.MeshBasicMaterial({ color: 0xffc46a, toneMapped: false });
+      const base = this._box(0.034, 0.008, 0.034, 0x2b2a28), top = this._box(0.034, 0.008, 0.034, 0x2b2a28), core = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.04, 0.026), glass);
+      this._geo.push(core.geometry); this._mat.push(glass);
+      base.position.y = 0.004; core.position.y = 0.028; top.position.y = 0.052;
+      const handle = this._box(0.03, 0.004, 0.004, 0x2b2a28); handle.position.y = 0.064;
+      group.add(base, core, top, handle);
+      for (const m of group.children) { m.castShadow = false; m.receiveShadow = false; m.userData.noSSAO = true; }
+      group.position.set(e.x, this._h.ground(e.x, e.z), e.z);
+      this._group.add(group);
+      this._lantern = { group, x: e.x, z: e.z, age: 0 };
     } else if (e.kind === 'repair') {
       if (this._repair) return;
       const group = new THREE.Group(), planks: THREE.Mesh[] = [];
@@ -183,6 +198,9 @@ export class AftermathProps {
         this._h.puff(new THREE.Vector3(g.x + Math.cos(this._t * 3) * 0.05, this._h.ground(g.x, g.z) + 0.04, g.z + Math.sin(this._t * 3) * 0.05), 0.012, 0.045, 0.55, 0.03, 0x6b5232, 0.7);
       }
     }
+    // the lantern's light: steady with a slow breath (it is a flame behind glass), warm, reaching about two person-heights
+    const ln = this._lantern;
+    if (ln) { ln.age += dt; this._h.glow?.(0, this._p.set(ln.x, this._h.ground(ln.x, ln.z) + 0.06, ln.z), 0.8 + 0.06 * Math.sin(ln.age * 2.3) + 0.03 * Math.sin(ln.age * 5.1), 0xffa648); }
     // the planks across the breach, one after another
     const rp = this._repair;
     if (rp) { const f = Math.min(1, (this._t - rp.r.t0) / rp.r.secs); rp.planks.forEach((p, i) => { p.visible = f > (i + 0.3) / 3.2; }); }
@@ -193,7 +211,8 @@ export class AftermathProps {
     this._meshes.clear(); this._held = [];
     if (this._grave) this._group.remove(this._grave.group);
     if (this._repair) this._group.remove(this._repair.group);
-    this._grave = null; this._repair = null;
+    if (this._lantern) { this._group.remove(this._lantern.group); this._h.glow?.(0, this._p.set(0, -50, 0), 0, 0xffa648); }
+    this._grave = null; this._repair = null; this._lantern = null;
     for (const g of this._geo) g.dispose();
     for (const m of this._mat) m.dispose();
     this._geo = []; this._mat = []; this._t = 0; this._puffAt = 0;

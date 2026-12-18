@@ -47,6 +47,7 @@ Cameras: Diorama (orbit, `game/DioramaCamera.ts`), Walk, Fly, Tour (`engine/worl
 
 ## Raids, battle and the cutscene
 - `sim/battle.ts` simulates a fight into a `Battle` timeline (`sim/battleTypes.ts`); `sim/siege.ts` plans scenes, lengths and the clock; `sim/waves.ts` is the escalating siege-wave clock; `sim/raid*.ts`, `breach*.ts`, `houseAssault.ts`, `aftermath*.ts` hold openers, orders, outcomes, voices, the house fight and burial, cleanup and questioning.
+- **Questioning scene** (presentation only): each question asked at the Hud also plays a short `Battle` (`sim/questioningScene.ts`, `Battle.scene.kind === 'questioning'`) staged by `game/battle/QuestionCam.ts` on ground picked by `questionSpot.ts` (the barn or the yard); events `bound` and `lantern`, beat role `question`, director shot `shoulder`; the words are `interrogationScene`'s. Frames: `scripts/questioningShots.mjs`.
 - Playback: `game/battle/BattleRenderer.ts` draws the timeline; `CutscenePlayer.ts` walks scenes and commits the clock once; `director.ts` is the pure camera operator (shot kinds establish, wide, wall, house, raiders, close, gate, vigil; checks every shot against building, wall and tree boxes from `cameraObstacles.ts`); `interiorShot.ts` and `breachShot.ts` frame the house fight and the breach; `sim/cutNav.ts` and `cutLive.ts` route every walker through real openings. `ui/CutsceneOverlay.tsx` and `ui/BattleOverlay.tsx` show captions, clock and Watch prompt.
 
 ## Testing and tools
