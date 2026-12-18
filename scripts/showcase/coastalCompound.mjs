@@ -47,6 +47,7 @@ await showcase({
     h.finish(); h.sync();
     await cb.qa.renderNow(); await new Promise(r => setTimeout(r, 400)); await cb.qa.renderNow();
     out.boatDbg = { stock: [gs().stock.jon_boat, gs().stock.skiff], docks: [...w._built.values()].filter(b => b.group.userData.boats).map(b => ({ fin: b.finished, vis: b.group.userData.boats.map(t => t.g.visible), y: b.group.position.y })), lakeY, tick: typeof w.update };
+    out.axis = gs().structures.filter(t => t.kind === 'marina' || t.kind === 'boat_dock').map(t => { const hh = (t.kind === 'marina' ? 7 : 5) * 0.25, q = t.rot * Math.PI / 2, pr = []; for (let k = -hh; k <= hh + 1e-6; k += hh / 5) pr.push(+(w.groundAt(t.x + Math.sin(q) * k, t.z + Math.cos(q) * k) - lakeY).toFixed(3)); return [t.kind, t.x, t.z, t.rot, pr]; });
     out.structs = gs().structures.map(s => [s.kind, s.id, +s.x.toFixed(1), +s.z.toFixed(1), s.rot]);
     return out;
   },
@@ -63,6 +64,8 @@ await showcase({
     const p = await person(mar.x + 2.2, mar.z);
     const e1 = await eyeAt(p, 0, [3, 4, 5.5, 7, 9], 0.95, 0.5); console.error('eye1', JSON.stringify(e1)); await shot('05-pier-eye-person-day');
     await orbit(13, 0.8, 1.9, dock.x - 1.5, dock.z, 0.0); await shot('06-boat-dock-detail');
+    await orbit(5.5, 0.3, 0.2, mar.x - 1.2, mar.z, 0.05); await shot('06b-marina-slips-boats-a');
+    await orbit(5.5, 0.3, 2.9, mar.x - 1.2, mar.z, 0.05); await shot('06c-marina-slips-boats-b');
     await orbit(9, 0.3, 2.0, mid.x - 1, mid.z, 0.4); await shot('07-sea-wall-detail');
     await orbit(10, 0.4, 0.9, lk.x, lk.z, 0.6); await shot('08-lookout-detail');
     const e2 = await eyeAt([lk.x, lk.z], 1.5, [4, 5.5, 7], 0.95, 1.0); console.error('eye2', JSON.stringify(e2)); await shot('09-lookout-eye-day');

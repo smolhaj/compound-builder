@@ -840,6 +840,9 @@ export function placementProblem(def: KitPieceDef, x: number, z: number, rot: nu
     // ...and far enough out to be founded in the water: along its axis at least half of it is wet (a pier that only wets its toe lies on the sand), with dry planks to step on
     let wetAxis = 0; const K = 10;
     for (let k = 0; k <= K; k++) { const [qx, qz] = rotQ(0, -h + 2 * h * k / K, rot); if (site.water(x + qx, z + qz)) wetAxis++; }
+    // ...and across the shore, not along it: the axis within about 40 degrees of the slope's fall line (the ground gradient at its middle)
+    const e = 0.4, gx = site.height(x + e, z) - site.height(x - e, z), gz = site.height(x, z + e) - site.height(x, z - e), gl = Math.hypot(gx, gz);
+    if (gl > 0.02) { const [ax2, az2] = rotQ(0, 1, rot); if (Math.abs(ax2 * gx + az2 * gz) / gl < 0.77) return 'not_shore'; }
     if (wetAxis < 0.5 * (K + 1) || wetAxis > 0.85 * (K + 1)) return 'pier_short';
   }
   if (grade > def.maxSlope && !isFloorHatch && !def.waterside) return 'too_steep';
