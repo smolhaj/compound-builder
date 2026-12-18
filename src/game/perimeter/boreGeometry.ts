@@ -20,6 +20,8 @@ type Ground = (x: number, z: number) => number;
 /** The arch inside: half width, the height of its straight walls and its crown (units: 4.4 m wide, 4.8 m high). */
 export const ARCH = { hw: 0.366, wall: BORE.CROWN - 0.366, crown: BORE.CROWN } as const;
 /** Earth banked over the crown where the hill has not closed over it (1.8 m), the half width of the mound's top, and its side slope (horizontal per vertical). */
+/** The retaining walls along a cutting: their step along it and their distance from its axis (just outside the bench). */
+export const CUT_WALL_STEP = 0.25, CUT_WALL_LAT = 0.7;
 export const MOUND = { over: 0.3, halfTop: 0.62, slope: 1.5 } as const;
 
 
@@ -50,7 +52,7 @@ export function headwallProfile(pw: number, ph: number, rise: (lat: number) => n
 }
 
 /** A portal's blast door, apart from the merged parts so it can slide up into the lintel when it opens (game/perimeter/CorridorDoors): world-space geometry, drawn when closed. */
-export interface BoreDoor { end: 0 | 1; parts: Array<[KitMaterialId, THREE.BufferGeometry]>; /** How far it lifts when open (units). */ lift: number }
+export interface BoreDoor { end: 0 | 1; /** Where the door stands in plan (the headwall, which stands `len` into the hill where the mouth is in a cutting). */ at: Pt; parts: Array<[KitMaterialId, THREE.BufferGeometry]>; /** How far it lifts when open (units). */ lift: number }
 
 export interface BoreParts {
   parts: Array<[KitMaterialId, THREE.BufferGeometry]>;
@@ -77,6 +79,12 @@ function archHole(): THREE.Path {
   return p;
 }
 
+/**
+ * Mouths opened in a cutting (game/terrain/portalCuts.ts): how far into the hill each end's headwall stands (units; 0 = at the end), the ground before the cutting
+ * (the headwall follows the hill the cutting was dug into, not the bench), and how deep those headwalls are (the ramp where the bench fades out is buried in them).
+ */
+export interface BoreCut { a: number; b: number; natural: Ground; depth: number }
+
 /** A frame at point (x, y, z): z along `fwd` (a unit vector, may rise), x across (to its right), y up: so a shape's x is across and its extrusion runs forward. */
 function frame(x: number, y: number, z: number, fwd: THREE.Vector3): THREE.Matrix4 {
   const ez = fwd.clone().normalize();
@@ -92,8 +100,8 @@ function frame(x: number, y: number, z: number, fwd: THREE.Vector3): THREE.Matri
  * `built`: how much of the tunnel is built, 0 to 1 (a portal stands from 5 %, the second, the mound and the tube when it is finished).
  * `lit`: the lamps are on. `pts`: the run (its first and last points are the two portals).
  */
-export function boreParts(pts: readonly Pt[], ground: Ground, built: number, finished: boolean, lit: boolean, collapsed = false, faceDepth = 0.3, mound = true): BoreParts {
-  const out: BoreParts = { parts: [], doors: [], tube: null };
+export function boreParts(pts: readonly Pt[], ground0: Ground, built: number, finished: boolean, lit: boolean, collapsed = false, faceDepth0 = 0.3, mound = true, cut: BoreCut | null = null): BoreParts {
+  const ground = ground0, out: BoreParts = { parts: [], doors: [], tube: null };
   if (pts.length < 2 || built <= 0.05) return out;
   const add = (m: KitMaterialId, g: THREE.BufferGeometry) => out.parts.push([m, g]);
   const a = pts[0], b = pts[pts.length - 1];
@@ -104,9 +112,10 @@ export function boreParts(pts: readonly Pt[], ground: Ground, built: number, fin
   const at = (s: number): Pt => [a[0] + dx * s, a[1] + dz * s];
 
   // the dark inside, straight along the sloping axis (hidden under the hill; seen through the portals)
+  const ca = cut?.a ?? 0, cb = cut?.b ?? 0;
   if (finished) {
-    const g = new THREE.ExtrudeGeometry(archShape(), { depth: L, bevelEnabled: false, curveSegments: 10 });
-    g.applyMatrix4(frame(a[0], ya, a[1], new THREE.Vector3(dx * L, yb - ya, dz * L)));
+    const g = new THREE.ExtrudeGeometry(archShape(), { depth: L - ca - cb, bevelEnabled: false, curveSegments: 10 });
+    g.applyMatrix4(frame(a[0] + dx * ca, deckAt(ca), a[1] + dz * ca, new THREE.Vector3(dx * L, yb - ya, dz * L)));
     out.tube = g;
     // the road in it
     const floor = new THREE.BoxGeometry(ARCH.hw * 1.8, 0.012, L).translate(0, 0.008, L / 2);
@@ -117,10 +126,12 @@ export function boreParts(pts: readonly Pt[], ground: Ground, built: number, fin
   // earth banked over the tube where the hill has not closed over it: a mound with its sides sloped down to the ground
   if (finished && mound) {
     const N = Math.max(2, Math.ceil(L / 0.5)), top = (s: number) => deckAt(s) + ARCH.crown + MOUND.over;
+    const ground = cut ? cut.natural : ground0;   // (past a cutting the hill is the natural one: the bench's ramp must not read as ground that needs earth banked over it)
     // each cross-section is a rounded shoulder (smoothstep from the crown's edge down to the ground), so the mound melts into the hill instead of standing as a wedge
     const S = 2, rows: Array<THREE.Vector3[] | null> = [];
     for (let i = 0; i <= N; i++) {
       const s = L * i / N, [x, z] = at(s), t = top(s), nx = dz, nz = -dx;
+      if (s < ca || s > L - cb) { rows.push(null); continue; }   // (in a cutting the road is open to the sky: no earth over it)
       if (ground(x, z) >= t - 0.02 && ground(x + nx * MOUND.halfTop, z + nz * MOUND.halfTop) >= t - 0.02 && ground(x - nx * MOUND.halfTop, z - nz * MOUND.halfTop) >= t - 0.02) { rows.push(null); continue; }
       // where each side slope meets the ground (a few passes: the ground there is not the ground at the centre)
       const foot = (sg: number): number => {
@@ -163,22 +174,24 @@ export function boreParts(pts: readonly Pt[], ground: Ground, built: number, fin
   const plugs: THREE.BufferGeometry[] = [];
   // a portal at one end: its face outward, the arch, the voussoirs, wing walls, the door and the lamp. `into` points into the hill.
   const portal = (s: number, into: 1 | -1, withDoor: boolean, end: 0 | 1) => {
-    const [x, z] = at(s), y = deckAt(s), fx = dx * into, fz = dz * into;
+    const [x, z] = at(s), y = deckAt(s), fx = dx * into, fz = dz * into, cutHere = (end === 0 ? ca : cb) > 0, faceDepth = cutHere ? cut!.depth : faceDepth0;
+    const gHead: Ground = cutHere ? cut!.natural : ground;   // (the headwall's outline follows the hill, not the bench cut into it)
     const fwd = new THREE.Vector3(fx, 0, fz), m = frame(x, y, z, fwd);
     const place = (g: THREE.BufferGeometry, ox = 0, oy = 0, oz = 0) => { g.translate(ox, oy, oz); g.applyMatrix4(m); return g; };
     // the face: a block of fieldstone with the arch cut out, extruded 0.3 into the hill
     const PW = 2 * (MOUND.halfTop + 0.18), PH = ARCH.crown + 0.5;
     const shape = new THREE.Shape();
-    const prof = headwallProfile(PW, PH, (lat: number) => Math.min(ground(x + fx * HEAD_PROBE + fz * lat, z + fz * HEAD_PROBE - fx * lat), ground(x + fz * lat, z - fx * lat)) - y);   // (the lower of the ground at the face's own plane and just behind it: the top never stands clear of the hill)   // (lat runs along the frame's own x: (fz, -fx))
+    const prof = headwallProfile(PW, PH, (lat: number) => Math.min(gHead(x + fx * HEAD_PROBE + fz * lat, z + fz * HEAD_PROBE - fx * lat), gHead(x + fz * lat, z - fx * lat)) - y);   // (the lower of the ground at the face's own plane and just behind it: the top never stands clear of the hill)   // (lat runs along the frame's own x: (fz, -fx))
     shape.moveTo(prof[0][0], -0.5); shape.lineTo(prof[prof.length - 1][0], -0.5);
     for (let k = prof.length - 1; k >= 0; k--) shape.lineTo(prof[k][0], prof[k][1]);
     shape.holes.push(archHole());
     add('fieldstone', place(new THREE.ExtrudeGeometry(shape, { depth: faceDepth, bevelEnabled: false, curveSegments: 10 })));
     // a dark plug filling the arch just behind the face, facing into the hill (seen from outside by the tube's inside-out material): wherever the ground's own ramp
     // lies across the opening (a mesh cell cannot make a vertical step) the eye finds the dark of a tunnel, never grass; a vehicle goes into it and is gone
-    if (finished) { const pg = new THREE.ShapeGeometry(archShape(0.985)).toNonIndexed(); plugs.push(place(pg, 0, 0.004, Math.min(0.06, faceDepth - 0.02))); }
+    if (finished) { const pg = new THREE.ShapeGeometry(archShape(0.985)).toNonIndexed(); plugs.push(place(pg, 0, 0.004, cutHere ? faceDepth - 0.03 : Math.min(0.06, faceDepth - 0.02))); }
     // a concrete cap over it
-    add('concrete', place(new THREE.BoxGeometry(PW + 0.08, 0.05, 0.38), 0, PH + 0.025, 0.15));
+    const capD = Math.max(0.38, faceDepth + 0.08);
+    add('concrete', place(new THREE.BoxGeometry(PW + 0.08, 0.05, capD), 0, PH + 0.025, capD / 2 - 0.04));
     // voussoirs: rough stones round the arch, proud of the face
     for (let k = 0; k <= 12; k++) {
       const t = Math.PI * k / 12, lat = Math.cos(t) * (ARCH.hw + 0.05), up = ARCH.wall + Math.sin(t) * (ARCH.hw + 0.05);
@@ -195,7 +208,7 @@ export function boreParts(pts: readonly Pt[], ground: Ground, built: number, fin
     if (withDoor) {
       // the steel blast door in the arch, set back, with its hazard band and seam: its own leaf (it lifts into the lintel when it opens); a lamp over it stays on the face
       out.doors.push({
-        end, lift: ARCH.crown * 0.97, parts: [
+        end, at: [x, z], lift: ARCH.crown * 0.97, parts: [
           ['steel', place(new THREE.ExtrudeGeometry(archShape(0.97), { depth: 0.05, bevelEnabled: false, curveSegments: 8 }), 0, 0.005, 0.2)],
           ['paint_yellow', place(new THREE.BoxGeometry(ARCH.hw * 1.9, 0.05, 0.02), 0, 0.28, 0.18)],
           ['iron', place(new THREE.BoxGeometry(0.012, ARCH.crown * 0.92, 0.02), 0, ARCH.crown * 0.46, 0.18)],
@@ -206,8 +219,22 @@ export function boreParts(pts: readonly Pt[], ground: Ground, built: number, fin
     // a portal brought down by a charge (sim/corridors `collapseCorridor`): a heap of broken rock and concrete choking the arch, spilling out over the road
     if (collapsed) for (const [m, g] of rubbleHeap(end === 0 ? 17 : 91)) add(m, place(g));
   };
-  portal(0, 1, true, 0);
-  if (finished) portal(L, -1, true, 1);
+  portal(ca, 1, true, 0);
+  if (finished) portal(L - cb, -1, true, 1);
+  // a cutting's sides are held by fieldstone retaining walls along the bench, as high as the hill they hold back (down to nothing where the cut runs out at the mouth)
+  if (cut && finished) for (const [len, s0, into] of [[ca, 0, 1], [cb, L, -1]] as const) {
+    if (len <= 0) continue;
+    const yaw = Math.atan2(dx * into, dz * into);
+    for (let s = 0; s < len - 0.01; s += CUT_WALL_STEP) {
+      const sm = s + CUT_WALL_STEP / 2, sa = s0 + into * sm, [x, z] = at(sa), y = deckAt(sa);
+      for (const sg of [-1, 1]) {
+        const wx = x + dz * into * sg * CUT_WALL_LAT, wz = z - dx * into * sg * CUT_WALL_LAT;
+        const top = Math.min(HEAD_MAX.high, cut.natural(wx + dz * into * sg * 0.2, wz - dx * into * sg * 0.2) - y - 0.06);
+        if (top < 0.15) continue;
+        add('fieldstone', new THREE.BoxGeometry(0.12, top + 0.08, CUT_WALL_STEP + 0.01).rotateY(yaw).translate(wx, y + (top - 0.08) / 2, wz));
+      }
+    }
+  }
   if (out.tube && plugs.length) {
     const strip = (g: THREE.BufferGeometry): THREE.BufferGeometry => { const n = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(n.attributes)) if (k !== 'position' && k !== 'normal') n.deleteAttribute(k); return n; };
     out.tube = mergeGeometries([strip(out.tube), ...plugs.map(strip)]) ?? out.tube;
