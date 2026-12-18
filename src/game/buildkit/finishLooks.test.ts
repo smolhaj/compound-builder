@@ -36,7 +36,7 @@ describe('finishes: a look swaps the kit materials and adds no meshes', () => {
       }
       for (const r of d.roofs) expect(buildLayers(KIT[kind], 1, { finish: { roof: r } }).children.length, `${kind} ${r}`).toBeLessThanOrEqual(plain + 2);
     }
-    expect(WALL_ORDER.length).toBe(7); expect(ROOF_ORDER.length).toBe(4);
+    expect(WALL_ORDER.length).toBe(11); expect(ROOF_ORDER.length).toBe(4);
   }, 120_000);
 
   it('a piece that cannot take a finish ignores one', () => {
@@ -49,6 +49,26 @@ describe('finishes: a look swaps the kit materials and adds no meshes', () => {
     expect(mats(buildLayers(KIT.cottage, 1, { finish: { wall: 'log' } }), 'walls')).toContain('log_wall');
     const logEnds = (g: THREE.Group) => (g.children as THREE.Mesh[]).some(m => (m.material as THREE.Material).name === 'kit_log_end');
     expect(logEnds(buildLayers(KIT.cottage, 1, { finish: { wall: 'log' } }))).toBe(true);
+  });
+});
+
+describe('the container house takes paint, boards and a flat-roof look on every box', () => {
+  const upperRoof = (g: THREE.Group) => (g.children as THREE.Mesh[]).filter(m => m.userData.layer === 'roof').map(m => (m.material as THREE.Material).name.replace('kit_', ''));
+  it('a paint coat covers both boxes and the roof look covers both roofs', () => {
+    const plain = buildLayers(KIT.container_house, 1), fin = buildLayers(KIT.container_house, 1, { finish: { wall: 'steel_navy', roof: 'sod' } });
+    expect(mats(fin, 'walls')).toContain('shell_navy');
+    for (const c of ['shell_blue', 'shell_rust', 'shell_tan', 'shell_green']) expect(mats(fin, 'walls'), c).not.toContain(c);
+    expect(mats(fin, 'walls')).toContain('iron');   // corner castings stay
+    expect(mats(fin, 'walls')).toContain('steel');  // the seam stays
+    expect(upperRoof(fin)).toContain('sod');
+    expect(upperRoof(fin)).not.toContain('metal_roof_grey');
+    expect(upperRoof(plain)).toContain('metal_roof_grey');
+    expect(fin.children.length).toBeLessThanOrEqual(plain.children.length + 2);
+  });
+  it('board and batten covers every wall of both boxes', () => {
+    const g = buildLayers(KIT.container_house, 3, { finish: { wall: 'board_batten' } });
+    expect(mats(g, 'walls')).toContain('board_batten');
+    for (const c of ['shell_blue', 'shell_rust', 'shell_tan', 'shell_green']) expect(mats(g, 'walls'), c).not.toContain(c);
   });
 });
 
