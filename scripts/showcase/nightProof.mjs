@@ -34,8 +34,8 @@ await showcase({
     await set({ hour: 23 }); await eyeAt(a, ba, [3.4, 4.2, 5.2], 0.95, 0.45); await shot('03-white-night-eye-person');
     await orbit(14, 0.5, 0.8, w.x, w.z, 0.4); await shot('04-white-night-three-quarter');
     const fb = fwd(s), b = await person(s.x + fb[0] * 2.8, s.z + fb[1] * 2.8), bb = Math.atan2(fb[1], fb[0]);
-    await eyeAt(b, bb, [3.6, 4.6, 5.8], 0.95, 0.45); await shot('05-stucco-night-eye-person');
-    await set({ hour: 11 }); await eyeAt(b, bb, [3.6, 4.6, 5.8], 0.95, 0.45); await shot('06-stucco-day-eye-person');
+    await orbit(6.5, 0.16, s.rot * Math.PI / 2, s.x, s.z, 0.45); await shot('05-stucco-night-eye-person');
+    await set({ hour: 11 }); await orbit(6.5, 0.16, s.rot * Math.PI / 2, s.x, s.z, 0.45); await shot('06-stucco-day-eye-person');
     // the raid: a crew forces the plain cabin
     const info = await page.evaluate(async ([id]) => {
       const { applyRaidDamage } = await import('/src/sim/raidDamage.ts');
