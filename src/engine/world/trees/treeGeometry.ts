@@ -1700,9 +1700,12 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
           `#include <emissivemap_fragment>
           vec3 vfSkyC = hemisphereLights[0].skyColor;
           float vfSkyL = dot(vfSkyC, vec3(0.2126, 0.7152, 0.0722));
+          float vfFar = vLeaf * smoothstep(16.0, 34.0, length(vViewPosition)) * (1.0 - smoothstep(0.3, 0.85, uVegNight));
+          // far conifer palettes read teal-gray: a deep-green lift on the crown cells (less blue, more green), gone by night
+          diffuseColor.rgb *= mix(vec3(1.0), vec3(1.0, 1.4, 0.9), vfFar);
           vec3 vfFloor = diffuseColor.rgb * ${CONIFER_SHELL_FLOOR.toFixed(3)} + vec3(0.0018, 0.0052, 0.0021);
           vfFloor *= mix(vec3(1.0), clamp(vfSkyC / max(vfSkyL, 1e-4), 0.5, 1.6), 0.35);
-          vfFloor *= vLeaf * smoothstep(16.0, 34.0, length(vViewPosition)) * sqrt(clamp(vfSkyL / 0.66, 0.0, 1.0)) * (1.0 - smoothstep(0.3, 0.85, uVegNight));`)
+          vfFloor *= vfFar * sqrt(clamp(vfSkyL / 0.66, 0.0, 1.0));`)
         .replace('#include <opaque_fragment>',
           `outgoingLight += max(vfFloor - outgoingLight, vec3(0.0)) * 0.9;
           #include <opaque_fragment>`);
