@@ -762,7 +762,7 @@ The buttons on the card, by situation:
 
 {{gen:take-in-warning}}
 
-**Parties.** Now and then more than a household comes at once: a church group, a work crew or a band of travelers, four to nine people. They only come to a place with at least three free beds and about six weeks of food, so the way to grow is to build the beds and the fields first, then answer the card (Take them in, Trial, Trade, Turn away). A party brings food, tools and sometimes a truck; one of them may not be what they say, and the three questions at the gate work as they do for anyone. The hamlet stage (15 people) is where the votes and the factions start.
+**Parties.** Now and then more than a household comes at once: a church group, a work crew or a band of travelers, four to nine people. They only come to a place with at least three free beds and about a month of food, so the way to grow is to build the beds and the fields first, then answer the card (Take them in, Trial, Trade, Turn away). A party brings food, tools and sometimes a truck; one of them may not be what they say, and the three questions at the gate work as they do for anyone. The hamlet stage (15 people) is where the votes and the factions start.
 
 ### Scouts
 
