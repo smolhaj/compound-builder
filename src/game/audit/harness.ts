@@ -6,7 +6,7 @@
 import { installFakeDom } from './fakeDom';
 import * as THREE from 'three';
 import { HomesteadWorld } from '../HomesteadWorld';
-import { newGame, type GameState } from '../../sim/state';
+import { newGame, hourOf, type GameState } from '../../sim/state';
 import { homeOutsideForty, type Site } from '../../sim/site';
 import { parcelFor, roadPlanFor } from '../../sim/roadState';
 import { pickCamp } from '../parcel/campSpot';
@@ -107,4 +107,17 @@ export function buildAuditWorld(site0: Site, seed: number, mode: 'bare' | 'built
   for (let i = 0; i < 3; i++) world.tick(0.1, 120, 200, 'auto' as never, undefined, 0);
   scene.updateMatrixWorld(true);
   return { g, world, scene, report, drive, camp };
+}
+
+/**
+ * A stocked world (collide-18): `per` of every livestock kind on the sim's stock and the animal layers run for `steps` quarter-second frames over the daylight
+ * hours, so the herd is out at its pens and the wildlife has wandered. Mutates the world's game state.
+ */
+export function stockAuditWorld(a: AuditWorld, per = 4, steps = 400): AuditWorld {
+  for (const k of ['hen', 'goat', 'cow', 'sheep', 'pig', 'steer', 'rabbit'] as const) (a.g.stock as unknown as Record<string, number>)[k] = per;
+  for (let i = 0; i < steps; i++) {
+    const t = a.g.clock.t + i * 0.0015, h = hourOf(t);
+    a.world.updateWildlife(0.25, a.g, 1); a.world.updateLivestock(0.25, a.g, h, 1);
+  }
+  return a;
 }

@@ -45,6 +45,17 @@ try {
       await page.waitForTimeout(1200);
       await shot(nm);
     }
+    // under the skirt: a person beside the trunk, the camera at the crown's edge at a person's eye height, then looking straight up from under the crown (lit from above, not black)
+    for (const [nm, f] of [['under', 0], ['up', 1]]) {
+      await page.evaluate(([w, f]) => {
+        const cb = window.__cb, wo = cb.world, gr = wo.groundAt;
+        wo.qaFigure?.(w.x + 0.35, w.z + 0.1);
+        const ex = w.x + (f ? 0.15 : 1.5), ez = w.z + (f ? 0.2 : 0.2);
+        cb.qa.pose = f ? { x: ex, y: gr(ex, ez) + 0.2, z: ez, lx: w.x + 0.3, ly: gr(w.x, w.z) + 1.5, lz: w.z, fov: 80 } : { x: ex, y: gr(ex, ez) + 0.26, z: ez, lx: w.x + 0.35, ly: gr(w.x, w.z) + 0.24, lz: w.z + 0.1, fov: 62 };
+      }, [w0, f]);
+      await page.waitForTimeout(1200);
+      await shot(nm);
+    }
     await page.evaluate(w => { const cb = window.__cb; cb.qa.pose = null; cb.cam.target.set(w.x, cb.world.groundAt(w.x, w.z), w.z); cb.cam.radius = 12; cb.cam.pitch = 1.15; cb.cam.yaw = 0.4; }, w0);
     await page.waitForTimeout(1200);
     await shot('aerial');
