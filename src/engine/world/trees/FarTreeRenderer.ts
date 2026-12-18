@@ -127,7 +127,7 @@ export function speciesGeos(): Record<TreeSpecies, [THREE.BufferGeometry, THREE.
 
 /** Per-species shape (height factor, width factor) and leaf tint. */
 /** Far conifer shells (conifer-24): deep-green albedo multiplier and the share of albedo kept as daylight floor. */
-const CONIFER_TINT = '1.05, 1.5, 1.1';
+const CONIFER_TINT = '1.0, 1.25, 1.0';
 /** r24: the floor under the lit result, as a share of albedo, and how much of the gap to it a shaded facet is pulled up. */
 const SHELL_FLOOR_BROAD = 0.65;
 const SHELL_FLOOR_CONIFER = CONIFER_SHELL_FLOOR;
