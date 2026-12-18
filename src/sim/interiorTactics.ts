@@ -48,6 +48,9 @@ export interface InteriorOut {
   rooms: number;
 }
 
+/** Seconds between one carrier and the next taking a wounded man out through the same doorway. */
+const CARRY_GAP = 1.6;
+
 /** A free spot a hand's breadth from a point (to stand beside someone). */
 function freeBeside(H: HouseRooms, p: Pt): Pt {
   for (const d of [0.1, 0.13, 0.16]) for (let k = 0; k < 8; k++) { const q = { x: p.x + Math.cos(k * 0.785) * d, z: p.z + Math.sin(k * 0.785) * d }; if (H.free(q.x, q.z)) return q; }
@@ -262,8 +265,10 @@ export function planInterior(a: InteriorArgs): InteriorOut | null {
       const carriers = fit.slice(0, hurtHere.length);
       const cover = fit.filter(u => !carriers.includes(u)).slice(0, Math.max(1, Math.ceil(fit.length / 2)));
       if (fit[0]) say(fb - 0.4, 'defender', 'fallback_stage', fit[0]);
+      const fb0 = fb;
       hurtHere.forEach((w, i) => {
         const c = carriers[i]; if (!c) return;
+        const fb = fb0 + i * CARRY_GAP;   // (one carrier at a time through the doorway: the next waits his turn, so two carriers and a raider never stand in it together)
         const wp = a.pos.get(w.id) ?? w, to = nextHold[i % nextHold.length] ?? nxt.door.at;
         const wnd = a.wounds.find(x => x.unit === w.id);
         ev.push({ t: r2(fb - 0.6), kind: 'move', unit: c.id, x: r2(dk.at.x), z: r2(dk.at.z) });
