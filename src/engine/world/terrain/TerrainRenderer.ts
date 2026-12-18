@@ -20,6 +20,7 @@ import { LAWN_UNIFORM } from '../materials/lawnTexture';
 import { applyGroundSkyFill, ensureGroundTextures, groundUniforms } from '../materials/groundTextures';
 import { seasonState } from '../season/seasonState';
 import type { Quality } from '../WorldScene';
+import { VEG_NIGHT } from '../trees/treeGeometry';
 
 /** Anything the terrain mesh can draw. */
 export interface TerrainSource {
@@ -78,6 +79,7 @@ uniform vec3 uForest;
 uniform vec3 uRock;
 uniform vec3 uScree;
 uniform vec3 uSnow;
+uniform float uSnowNight;
 uniform vec3 uFloorDuff;
 uniform vec3 uFloorLitter;
 uniform vec3 uFloorMoss;
@@ -164,6 +166,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
     uRock: { value: lin(look.rock) },
     uScree: { value: lin(0x9a948a) },
     uSnow: { value: new THREE.Color(0.77, 0.82, 0.89) },
+    uSnowNight: VEG_NIGHT,   // (the shared night weight, 0 by day: a snow field or a volcano's cap is the palest thing in the scene, so at night its albedo drops to about half and it stops outshining the sky)
     // forest floor (regionalLandscape RegionLook.floor): x litter share, y moss share, z open-meadow dulling; all 0 = this region has none
     uFloorDuff: { value: lin(look.floor?.duff ?? 0x3a3020) },
     uFloorLitter: { value: lin(look.floor?.litter ?? 0x5a4630) },
@@ -518,6 +521,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
           float sbr = 0.84 + 0.26 * sdr - 0.07 * smoothstep(0.62, 0.9, srl) * (0.4 + 0.6 * sdist);
           vec3 snowShade = col * sbr * mix(vec3(1.0), vec3(0.78, 0.86, 1.0) * 0.86, shd);
           col = mix(col, snowShade, snow);
+          col *= 1.0 - 0.5 * uSnowNight * snow;
         }
         // The weather's lying-snow patch (weather/WeatherRenderer.ts) runs on this ground too, and it carries its own mottle: cool gray-blue hollows (-20% bright) and wind-stretched
         // sastrugi streaks. Laid over the ground's own white they were the gray-blue 'footprint' blobs at eye level and the parallel streaks from the air. Where this shader has already

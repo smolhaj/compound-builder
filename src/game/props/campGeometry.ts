@@ -6,6 +6,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { registerNightDim } from '../buildkit/nightDim';
 import { kitMaterial } from '../buildkit/materials';
 
 /** Where things are in the camp (local, world units). */
@@ -20,7 +21,7 @@ let _canvas: THREE.MeshStandardMaterial | null = null;
 let _flame: THREE.MeshBasicMaterial | null = null;
 
 function canvasMat(): THREE.MeshStandardMaterial {
-  return _canvas ??= new THREE.MeshStandardMaterial({ color: 0xd9ceb0, roughness: 0.95, side: THREE.DoubleSide });
+  return _canvas ??= registerNightDim(new THREE.MeshStandardMaterial({ color: 0xd9ceb0, roughness: 0.95, side: THREE.DoubleSide }), 0.45);   // (pale canvas beside dark ground printed near white in moonlight)
 }
 
 /** Flame material (its color flickers: see flickerCampfire). */
