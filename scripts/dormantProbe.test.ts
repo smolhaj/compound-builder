@@ -80,14 +80,23 @@ describe.skipIf(!MODE)('dormant systems probe', () => {
         for (const r of rolls) bump(summary.rollState ??= {}, `${c.diff} broken=${r.broken} settled=${r.settled} pool=${(r.pool as number) > 0}`);
       } else if (MODE === 'joins') {
         const parties: Array<Record<string, unknown>> = [];
+        let before = 0, partyNow = false; const takenIdx: number[] = [];
+        HOOKS.after = (s) => { if (partyNow) takenIdx.push(...s.people.map((_, i) => i).slice(before)); partyNow = false; };
         HOOKS.gate = (s, e, stance) => {
           if (!['arrival', 'kin', 'shelter', 'refugees'].includes(e.kind) || !e.stances.includes('take_in')) return;
           const party = ['church_group', 'work_crew', 'travelers'].includes(e.arche ?? '');
           bump(summary.offered ??= {}, `${c.style} ${party ? 'party' : 'single'} ${stance}`);
+          if (party && (stance === 'take_in' || stance === 'trial')) { before = s.people.length; partyNow = true; }
           if (party) parties.push({ arche: e.arche, size: e.size, stance, food: Math.round(daysOfFood(s)), here: s.personState.filter(p => p.needs.died == null).length, stage: stageNow(s) });
         };
-        try { play(STYLES[c.style], c.kind, c.seed, c.peace, site, 0, 365 * YEARS); } finally { HOOKS.gate = undefined; }
+        let jres; try { jres = play(STYLES[c.style], c.kind, c.seed, c.peace, site, 0, 365 * YEARS); } finally { HOOKS.gate = undefined; HOOKS.after = undefined; }
         rec.parties = parties;
+        // taken = answered Take them in or Trial; starved = a person who came with a taken party died of starvation by the end of the game
+        const starved = takenIdx.filter(i => jres.s.personState[i]?.needs.died != null && jres.s.personState[i]?.needs.cause === 'starvation').length;
+        rec.taken = takenIdx.length; rec.starved = starved;
+        bump(summary.partyOffers ??= {}, c.diff, parties.length); bump(summary.partyTakenHeads ??= {}, c.diff, takenIdx.length); bump(summary.partyStarvedHeads ??= {}, c.diff, starved);
+        bump(summary.partyOffers, 'all', parties.length); bump(summary.partyTakenHeads, 'all', takenIdx.length); bump(summary.partyStarvedHeads, 'all', starved);
+        bump(summary.partiesTaken ??= {}, 'all', parties.filter(q => q.stance === 'take_in' || q.stance === 'trial').length);
       } else if (MODE === 'gov') {
         // (the highest leave risk any grown person reached, with the stage and who: restless starts at GOV.riskRestless = 55)
         let maxRisk = 0, minMood = 100, hamletDays = 0;
