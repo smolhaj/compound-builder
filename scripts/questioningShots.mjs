@@ -53,7 +53,7 @@ try {
   await page.waitForTimeout(2500);
   const QN = { next_crew: 'Who is coming next?', who_sent: 'Who sent you?', stash: 'Where is the loot?' }[q];
   if (hud) {
-    await page.evaluate(() => window.__cb.game.getState().focusHud?.({ right: 'outside' }));
+    await page.evaluate(async () => { const { useDrawerStore } = await import('/src/store/drawerStore.ts'); useDrawerStore.getState().setPage('outside', 'security'); window.__cb.game.getState().focusHud?.({ right: 'outside' }); });
     await page.getByRole('button', { name: QN }).waitFor();
     if (approach === 'harsh') await page.getByRole('checkbox').check();
   }

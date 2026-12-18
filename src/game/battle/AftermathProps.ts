@@ -200,7 +200,7 @@ export class AftermathProps {
     }
     // the lantern's light: steady with a slow breath (it is a flame behind glass), warm, reaching about two person-heights
     const ln = this._lantern;
-    if (ln) { ln.age += dt; this._h.glow?.(0, this._p.set(ln.x, this._h.ground(ln.x, ln.z) + 0.06, ln.z), 1.6 + 0.12 * Math.sin(ln.age * 2.3) + 0.06 * Math.sin(ln.age * 5.1), 0xffa648); }
+    if (ln) { ln.age += dt; this._h.glow?.(0, this._p.set(ln.x, this._h.ground(ln.x, ln.z) + 0.06, ln.z), 0.8 + 0.06 * Math.sin(ln.age * 2.3) + 0.03 * Math.sin(ln.age * 5.1), 0xffa648); }
     // the planks across the breach, one after another
     const rp = this._repair;
     if (rp) { const f = Math.min(1, (this._t - rp.r.t0) / rp.r.secs); rp.planks.forEach((p, i) => { p.visible = f > (i + 0.3) / 3.2; }); }

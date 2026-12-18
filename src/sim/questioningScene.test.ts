@@ -46,6 +46,14 @@ describe('the questioning scene', () => {
   });
   it('a lantern only at night', () => {
     expect(questioningBattle(base()).events.some(e => e.kind === 'lantern')).toBe(false);
-    expect(questioningBattle(base({ night: true })).events.some(e => e.kind === 'lantern')).toBe(true);
+    const night = questioningBattle(base({ night: true })), l = night.events.find(e => e.kind === 'lantern') as { x: number; z: number };
+    expect(l).toBeTruthy();
+    // (set on the ground clear of the kneeling man and of both standing places: nobody stands on it)
+    expect(Math.hypot(l.x - 10, l.z - 20)).toBeGreaterThan(0.2);
+    for (const m of night.events.filter(e => e.kind === 'move') as Array<{ x: number; z: number }>) expect(Math.hypot(l.x - m.x, l.z - m.z)).toBeGreaterThan(0.25);
+    for (const face of [0, 1.5, 3, -2]) for (const h of ['kind', 'harsh'] as const) {
+      const b = questioningBattle(base({ night: true, approach: h, spot: { x: 10, z: 20, face } })), q = b.events.find(e => e.kind === 'lantern') as { x: number; z: number };
+      for (const m of b.events.filter(e => e.kind === 'move') as Array<{ x: number; z: number }>) expect(Math.hypot(q.x - m.x, q.z - m.z), `face ${face} ${h}`).toBeGreaterThan(0.22);
+    }
   });
 });

@@ -50,7 +50,7 @@ export function questioningBattle(inp: QuestioningInput): Battle {
   const tone = [...inp.prisoner.name].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % 5;
   const units: BattleUnit[] = [{ id: PRISONER_UNIT, side: 'raider', x: r2(x), z: r2(z), look: { style: 'crowd', role: 'rabble', torch: false, tone } }];
   const ev: BattleEvent[] = [{ t: 0, kind: 'bound', unit: PRISONER_UNIT, face: r2(face) }];
-  if (inp.night) ev.push({ t: 0, kind: 'lantern', x: r2(x - px * 0.2 - fx * 0.04), z: r2(z - pz * 0.2 - fz * 0.04) });
+  if (inp.night) ev.push({ t: 0, kind: 'lantern', x: r2(x - px * 0.22 + fx * 0.2), z: r2(z - pz * 0.22 + fz * 0.2) });
   let arrive = 0;
   qs.forEach((q, i) => {
     const id = questionerUnit(i), end = stand(i), from = { x: r2(x + fx * 2.1 + px * (i === 0 ? 0.5 : -0.7)), z: r2(z + fz * 2.1 + pz * (i === 0 ? 0.5 : -0.7)) };
