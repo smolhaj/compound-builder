@@ -194,7 +194,7 @@ function colorGLSL(o: WaterPatchOptions): string {
     wFoam = band * smoothstep(0.35, 0.75, edgeN + 0.3 * lap) * 0.5;
     // the swash behind it: a fainter broken line a little out, drawn in and out with the lap (a shore with one thin dotted line read as a drawn outline)
     float swash = smoothstep(0.3, 0.55, wEdge) * (1.0 - smoothstep(0.62, 0.8, wEdge)) * smoothstep(0.35, 0.9, lap);
-    wFoam = max(wFoam, swash * smoothstep(0.55, 0.9, wNoise(wp * 3.1 - uWTime * vec2(0.08, 0.05))) * 0.24);
+    wFoam = max(wFoam, swash * smoothstep(0.55, 0.9, wNoise(wp * 3.1 - uWTime * vec2(0.08, 0.05))) * 0.14);
   }
 #ifdef WATER_FLOW
   if (wRiver > 0.01) {

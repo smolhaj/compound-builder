@@ -127,7 +127,7 @@ function pier(def: KitPieceDef, seed: number, marina: boolean, opts?: BuildOpts)
   for (let i = 0; i < slips; i++) {
     const side = i % 2 === 0 ? -1 : 1, kind = i < slips / 2 ? 'skiff' : 'jon_boat';
     const b = boatGroup(kind);
-    const z = -hd + (marina ? 4.2 * M : 2.2 * M) + Math.floor(i / 2) * (marina ? 5 * M : 5 * M);
+    const z = -hd + (marina ? 6 * M : 2.2 * M) + Math.floor(i / 2) * 5 * M;   // (the marina's first berths clear the T-head: a skiff is 4.9 m long and the T-head is 3 m deep)
     b.position.set(side * (hw + (kind === 'skiff' ? 1.1 : 0.85) * M), -0.15 * M, z);
     b.rotation.y = Math.PI / 2;
     b.visible = false;
