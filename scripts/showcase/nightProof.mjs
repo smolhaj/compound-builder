@@ -64,6 +64,8 @@ await showcase({
     console.error('openings near', JSON.stringify(await page.evaluate(([px, pz]) => { const cb = window.__cb, out = []; cb.ws.scene.traverse(o => { if (o.isMesh && o.userData.layer) { const b = new cb.THREE.Box3().setFromObject(o), c = b.getCenter(new cb.THREE.Vector3()); if (Math.hypot(c.x - px, c.z - pz) < 3) out.push([o.userData.layer, (o.userData.baseMat ?? o.material)?.name, o.visible, o.parent?.name, +c.x.toFixed(1)]); } }); return out.slice(0, 40); }, [p.x, p.z])));
     console.error('door at', JSON.stringify(dpos));
     if (dpos) {
+      const pf = await person(dpos[0] + dpos[2] * 1.1, dpos[1] + dpos[3] * 1.1); console.error('person at door', JSON.stringify(pf));
+      await set({ hour: 11 }); await eyeAt([dpos[0], dpos[1]], Math.atan2(dpos[3], dpos[2]) + 0.5, [2.0, 2.6, 3.2], 0.3, 0.2); await shot('12-forced-door-person-day');
       const bp = Math.atan2(dpos[3], dpos[2]);
       for (const [hr, tag] of [[11, 'day'], [22.5, 'night']]) { await set({ hour: hr }); await eyeAt([dpos[0], dpos[1]], bp + 0.25, [1.3, 1.7, 2.2], 0.3, 0.2); await shot(`10-forced-door-close-eye-${tag}`); await eyeAt([dpos[0], dpos[1]], bp - 0.45, [1.3, 1.7, 2.2], 0.3, 0.2); await shot(`11-forced-door-close-eye-b-${tag}`); }
     }
