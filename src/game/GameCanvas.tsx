@@ -135,6 +135,7 @@ export function GameCanvas() {
     world.setBridgeDown(useGameStore.getState().game.roadBridge?.down ?? false);   // (the bridge on the way in, brought down on purpose or standing)
     bootMark('homesteadWorld');
     traceMethods(world, 'world');
+    for (const k of ['terrain', 'ridges', 'cover', 'atmos', 'paths', 'forest', 'farTrees', 'roadLife', 'livestock', 'wildlife', 'dogs', 'contact', 'stream']) { const o = (world as unknown as Record<string, object | undefined>)[k]; if (o) traceMethods(o, k); }
     const weather = new WeatherRenderer(ws.scene, useGameStore.getState().game.seed);
     if (cancelled) { world.dispose(); weather.dispose(); ws.dispose(); return; }
     bootMark('weather');

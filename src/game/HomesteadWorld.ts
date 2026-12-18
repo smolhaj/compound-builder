@@ -2857,7 +2857,8 @@ export class HomesteadWorld {
       this.terrain.refresh(this._terrainSource, p.x0 - reach - 0.5, p.z0 - reach - 0.5, p.x1 + reach + 0.5, p.z1 + reach + 0.5);
     }
     this._buildDigs(sites);
-    if (this._quality) this._plant(this._quality);
+    // (nothing dug before or now: the trees stand as the last plant left them. The first tick used to replant here for no reason, a half second on the first frame)
+    if (this._quality && (before.length > 0 || pits.length > 0)) this._plant(this._quality);
     this._ws.invalidateShadows();
   }
 

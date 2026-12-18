@@ -36,7 +36,7 @@ export const CLIFF_CUT_SLOPE = 1.1;
 
 /** Parcel side in world units (40 acres ≈ 402 m). */
 export const PARCEL_SIZE = 67;
-const NAT_SLOTS = 1 << 16;
+const NAT_SLOTS = 1 << 17;
 
 export interface ParcelSample {
   /** Ground height (world y). */
@@ -474,7 +474,7 @@ export class ParcelTerrain {
 
   // A direct-mapped memo of `naturalRaw` (exact keys, so a hit returns the very numbers a miss would compute): the tree, understory and shrub
   // planners ask for the same jittered grid points every time the woods are replanted (a tier switch, a new building, a bought parcel), and
-  // the lot's cover and relief noise is most of what a replant costs. Held at a fixed 2^16 slots (about 2.6 MB); the one input that can
+  // the lot's cover and relief noise is most of what a replant costs. Held at a fixed 2^17 slots (about 5 MB, outside the JS heap); the one input that can
   // change after construction (the camp clearing and the sparse-cover flag, see `campClear`) is part of the check, so a change empties it.
   private readonly _nmX = new Float64Array(NAT_SLOTS).fill(NaN);
   private readonly _nmZ = new Float64Array(NAT_SLOTS);
@@ -487,7 +487,7 @@ export class ParcelTerrain {
     if (cx !== this._nmCx || cz !== this._nmCz || this.sparseCover !== this._nmSparse) {
       this._nmX.fill(NaN); this._nmCx = cx; this._nmCz = cz; this._nmSparse = this.sparseCover;
     }
-    const i = (Math.imul((x * 4096) | 0, 73856093) ^ Math.imul((z * 4096) | 0, 19349663)) >>> 16 & (NAT_SLOTS - 1);
+    const i = (Math.imul((x * 4096) | 0, 73856093) ^ Math.imul((z * 4096) | 0, 19349663)) >>> 15 & (NAT_SLOTS - 1);
     if (this._nmX[i] === x && this._nmZ[i] === z) { const j = i * 3; return { h: this._nmV[j], forest: this._nmV[j + 1], field: this._nmV[j + 2] }; }
     const r = this.naturalRaw(x, z), j = i * 3;
     this._nmX[i] = x; this._nmZ[i] = z; this._nmV[j] = r.h; this._nmV[j + 1] = r.forest; this._nmV[j + 2] = r.field;
