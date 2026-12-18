@@ -147,7 +147,7 @@ export class AftermathProps {
       const m = new THREE.Mesh(geo, mat); m.castShadow = false; m.receiveShadow = false; m.userData.noSSAO = true;
       // (his hands, kneeling: a little in front of his belly, about 0.1 above the ground; the figure's own forward is +z of his heading)
       const group = new THREE.Group();
-      group.position.set(e.x + Math.sin(e.face) * 0.05, this._h.ground(e.x, e.z) + 0.105, e.z + Math.cos(e.face) * 0.05); group.rotation.y = e.face;
+      group.position.set(e.x + Math.sin(e.face) * 0.045, this._h.ground(e.x, e.z) + 0.085, e.z + Math.cos(e.face) * 0.045); group.rotation.y = e.face;
       group.add(m); this._group.add(group); this._rope = group;
     } else if (e.kind === 'repair') {
       if (this._repair) return;

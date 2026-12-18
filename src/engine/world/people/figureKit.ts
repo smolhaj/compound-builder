@@ -371,7 +371,7 @@ ${GEAR_DECODE}
         agAng = mix(agAng, agIsLeg * agAng + agIsArm * (aLimb > 0.0 ? -0.9 - 0.8 * agThrow : -0.25), agReach);
         // Kneeling: upright thighs, the hips dropped so the shins sink out of
         // sight below the knees (reads as kneeling at any angle); hands low in front (the upper arms near the body, the forearms folded across the lap)
-        agAng = mix(agAng, agIsLeg * 0.12 + agIsArm * (-0.3 + 0.05 * sin(agT * 2.1 + agSide)), agKneel);
+        agAng = mix(agAng, agIsLeg * 0.12 + agIsArm * (-0.2 + 0.04 * sin(agT * 2.1 + agSide)), agKneel);
         // Cross-legged: (tucked, splayed) legs forward along the grass, hands on the knees, a slight lean
         agAng = mix(agAng, agIsLeg * -1.45 + agIsArm * -0.45, agCross);
         // Chopping: a slow lift overhead, a fast strike down to the block; feet apart
@@ -446,7 +446,7 @@ ${GEAR_DECODE}
         agElbow = mix(agElbow, 0.3, agBike + agScoot);
         agElbow = mix(agElbow, 0.8, agCarry);
         agElbow = mix(agElbow, 1.0, agCross);
-        agElbow = mix(agElbow, 0.8, agKneel);
+        agElbow = mix(agElbow, 0.55, agKneel);
         agElbow = mix(agElbow, 0.95, agSleep);
         agElbow = mix(agElbow, 0.75, agCarryP);
         agElbow = mix(agElbow, 1.0, agCover);
