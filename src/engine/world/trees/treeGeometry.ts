@@ -1668,11 +1668,13 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
     );
     if (nightDim > 0) {
       // the night weight of the sky (WorldScene.updateDayNight): full in the dark, none by day
+      // (the dim is a uniform, not a literal in the source: the forest and the shrubs share one program per kind)
       shader.uniforms['uVegNight'] = VEG_NIGHT;
-      shader.fragmentShader = 'uniform float uVegNight;\n' + shader.fragmentShader.replace(
+      shader.uniforms['uVegDim'] = { value: Number(nightDim.toFixed(2)) };
+      shader.fragmentShader = 'uniform float uVegNight;\nuniform float uVegDim;\n' + shader.fragmentShader.replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-        diffuseColor.rgb *= 1.0 - ${nightDim.toFixed(2)} * smoothstep(0.3, 0.85, uVegNight);`,
+        diffuseColor.rgb *= 1.0 - uVegDim * smoothstep(0.3, 0.85, uVegNight);`,
       );
     }
     // r20 crown floor: a deciduous crown's shaded faces (undersides, the
@@ -1739,7 +1741,7 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
       }
     }
   };
-  mat.customProgramCacheKey = () => `campus-veg-v10-${detail}-${evergreen ? 'e' : 'd'}-n${nightDim.toFixed(2)}`;
+  mat.customProgramCacheKey = () => `campus-veg-v11-${detail}-${evergreen ? 'e' : 'd'}-n${nightDim > 0 ? 1 : 0}`;
   // Shadows follow the cut-outs (leaf cards, shell gaps) — and, deciduous,
   // the seasonal leaf drop
   {
