@@ -14,7 +14,7 @@ import { buildLeaves, type LeafSink, type LeafSpec } from '../fx/gateRig';
 import { worldUV } from '../buildkit/shell';
 import { DECK_W, walkwayAccess } from '../../sim/walkway';
 import { insideRing } from '../../sim/compounds';
-import { boreParts } from './boreGeometry';
+import { boreParts, type BoreCut } from './boreGeometry';
 import { WALL_TOP } from '../../sim/wallTops';
 import { hashStr } from '../buildkit/clutter';
 import { buildSiteDress, runSitePlan } from '../buildkit/siteDress';
@@ -111,7 +111,7 @@ export function offsetPts(pts: readonly Pt[], d: number): Pt[] {
  * `under` says whether a point is under a building: pipe and cable trenches
  * stop at its wall and their marker posts stand outside it.
  */
-export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (x: number, z: number) => boolean = () => false, opts: { /** Ground inside a dome's shell, graded pad and plant yard: a wall or drain that reaches it stops at its edge (world/trimSpans). */ inside?: (x: number, z: number) => boolean; /** The creek: a moat's water stops at its banks. */ creek?: { zAt(x: number): number; halfWidth: number }; /** A moat's water: how full (0-1) and whether it is ice (sim/waterWorks). */ moat?: { level: number; frozen: boolean }; /** A moat's graded channel (game/perimeter/moatChannel): its pools set the water levels. */ channel?: MoatChannel; lit?: boolean; sensors?: boolean; hostKind?: PerimeterKind; /** The host wall carries razor wire (drawn on the deck's outer rail). */ hostRazor?: boolean; /** A patrol deck rides on this wall (its wire is drawn on the deck). */ deck?: boolean; /** What the entry gate carries (sim/gateSecurity.ts): a double gate, an intercom pole, a caged motor, the response sign; set only on the run with the first way in. */ gateKit?: { sally: boolean; intercom: boolean; motor: boolean; signs?: boolean; /** The gate on this run that carries it (its `at`). */ at: number }; /** The driveway, road end first: every gate the drive passes through is built along its heading (game/perimeter/gateKitLayout.ts). */ drive?: readonly Pt[]; /** While a raid plays: gate leaves go here (each its own pivot, so the cutscene can shut them) instead of into the wall's mesh (game/fx/gateRig.ts). */ rig?: LeafSink } = {}): THREE.Group {
+export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (x: number, z: number) => boolean = () => false, opts: { /** A rock tunnel's mouths opened in cuttings (game/terrain/portalCuts.ts). */ cut?: BoreCut | null; /** Ground inside a dome's shell, graded pad and plant yard: a wall or drain that reaches it stops at its edge (world/trimSpans). */ inside?: (x: number, z: number) => boolean; /** The creek: a moat's water stops at its banks. */ creek?: { zAt(x: number): number; halfWidth: number }; /** A moat's water: how full (0-1) and whether it is ice (sim/waterWorks). */ moat?: { level: number; frozen: boolean }; /** A moat's graded channel (game/perimeter/moatChannel): its pools set the water levels. */ channel?: MoatChannel; lit?: boolean; sensors?: boolean; hostKind?: PerimeterKind; /** The host wall carries razor wire (drawn on the deck's outer rail). */ hostRazor?: boolean; /** A patrol deck rides on this wall (its wire is drawn on the deck). */ deck?: boolean; /** What the entry gate carries (sim/gateSecurity.ts): a double gate, an intercom pole, a caged motor, the response sign; set only on the run with the first way in. */ gateKit?: { sally: boolean; intercom: boolean; motor: boolean; signs?: boolean; /** The gate on this run that carries it (its `at`). */ at: number }; /** The driveway, road end first: every gate the drive passes through is built along its heading (game/perimeter/gateKitLayout.ts). */ drive?: readonly Pt[]; /** While a raid plays: gate leaves go here (each its own pivot, so the cutscene can shut them) instead of into the wall's mesh (game/fx/gateRig.ts). */ rig?: LeafSink } = {}): THREE.Group {
   const lit = opts.lit ?? true;
   // an upgrade of a finished run is drawn beside the old tier (not on top of it) until it is done and the old one comes down
   const run = run0.replaces ? { ...run0, pts: offsetPts(run0.pts, (run0.replacesKind === 'container_wall' || run0.replacesKind === 'container_stack') ? 0.36 : UPGRADE_OFFSET) } : run0;
@@ -771,13 +771,13 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
     }
     case 'rock_tunnel': {
       // driven through the hill: only the two stone portals, the earth banked over the tube where the hill has not closed over it, and the dark inside show (game/perimeter/boreGeometry.ts)
-      const b = boreParts(run.pts, ground, run.finishedAt !== null ? 1 : runProgress(run), run.finishedAt !== null, lit, !!run.collapsed);
+      const b = boreParts(run.pts, ground, run.finishedAt !== null ? 1 : runProgress(run), run.finishedAt !== null, lit, !!run.collapsed, 0.3, true, opts.cut ?? null);
       for (const [m, g] of b.parts) add(m, g);
       if (b.tube) tubes.push(b.tube);
       for (const bd of b.doors) {
         const leaf = new THREE.Group();
         for (const [m, g] of bd.parts) leaf.add(Object.assign(new THREE.Mesh(worldUV(g), kitMaterial(m)), { castShadow: m === 'steel', receiveShadow: true }));      // (only the leaf itself casts: the band and the seam are thin)
-        leaf.userData = { door: { end: bd.end, lift: bd.lift } };
+        leaf.userData = { door: { end: bd.end, lift: bd.lift, at: bd.at } };
         doors.push(leaf);
       }
       break;

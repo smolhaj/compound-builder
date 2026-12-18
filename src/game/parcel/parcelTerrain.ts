@@ -109,6 +109,31 @@ export function earthworkOffset(w: Earthwork, x: number, z: number): number {
   return w.height * w.k * f;
 }
 
+/**
+ * A portal cutting (game/terrain/portalCuts.ts): where a rock tunnel's mouth has to be opened in a hillside it meets at an angle, the hill is cut back along the
+ * bore's axis to a level road bench `half` each side of it (floor `y0` at the start, `y1` at the end, `len` along), with battered sides that widen with the cut
+ * and ease out into the natural ground; the headwall stands across the end of it, square to the axis. Past the end the cut fades over `RAMP` (buried in the headwall block).
+ */
+export interface Cutting { x: number; z: number; dx: number; dz: number; len: number; y0: number; y1: number; half: number; bbox?: [number, number, number, number] }
+export const CUT_RAMP = 0.4, CUT_MOUTH = 1.2, CUT_SKIRT_MAX = 2.4;
+
+/** The ground (x, z) takes in a cutting, and how far the cutting holds it (0 to 1). */
+export function cuttingApply(c: Cutting, x: number, z: number, h: number): { h: number; k: number } {
+  const px = x - c.x, pz = z - c.z, s = px * c.dx + pz * c.dz;
+  if (s < -CUT_MOUTH || s > c.len + CUT_RAMP) return { h, k: 0 };
+  const lat = Math.abs(px * c.dz - pz * c.dx), floor = c.y0 + (c.y1 - c.y0) * Math.min(1, Math.max(0, s / c.len)) - 0.01;
+  const skirt = Math.min(CUT_SKIRT_MAX, 0.25 + 0.5 * Math.abs(h - floor));
+  let k = 1 - sstep(0, skirt, Math.max(0, lat - c.half));
+  if (s < 0) k *= 1 - sstep(0, CUT_MOUTH, -s);
+  else if (s > c.len) k *= 1 - sstep(0, CUT_RAMP, s - c.len);
+  return { h: h + (floor - h) * k, k };
+}
+/** How far a cutting's bench and batter reach from its axis (a plan box over it, units). */
+export const cuttingBox = (c: Cutting): [number, number, number, number] => {
+  const r = c.half + CUT_SKIRT_MAX + 0.1, xs = [c.x - c.dx * CUT_MOUTH, c.x + c.dx * (c.len + CUT_RAMP)], zs = [c.z - c.dz * CUT_MOUTH, c.z + c.dz * (c.len + CUT_RAMP)];
+  return [Math.min(...xs) - r, Math.min(...zs) - r, Math.max(...xs) + r, Math.max(...zs) + r];
+};
+
 export interface Pad {
   x0: number; z0: number; x1: number; z1: number;
   y: number;
@@ -507,6 +532,10 @@ export class ParcelTerrain {
   /** Berms (raised banks) and ditches (cut trenches) along polylines. */
   setEarthworks(works: readonly Earthwork[]): void { this._works = works.map(w => ({ ...w, bbox: polyBox(w.pts, earthworkReach(w)) })); }
   get earthworks(): readonly Earthwork[] { return this._works; }
+  private _cuts: Cutting[] = [];
+  /** Portal cuttings (a rock tunnel's mouths opened in an oblique hillside). */
+  setCuttings(cuts: readonly Cutting[]): void { this._cuts = cuts.map(c => ({ ...c, bbox: cuttingBox(c) })); }
+  get cuttings(): readonly Cutting[] { return this._cuts; }
   private _pits: Pit[] = [];
   /** Open excavations (bunker digs). */
   setPits(pits: readonly Pit[]): void { this._pits = pits.slice(); }
@@ -564,6 +593,12 @@ export class ParcelTerrain {
       }
       const dy = earthworkOffset(w, x, z);
       if (dy !== 0) { s.h += dy; s.forest = 0; }
+    }
+    for (const c of this._cuts) {
+      const b = c.bbox!;
+      if (x < b[0] || x > b[2] || z < b[1] || z > b[3]) continue;
+      const r = cuttingApply(c, x, z, s.h);
+      if (r.k > 0) { s.h = r.h; s.forest *= 1 - Math.min(1, r.k * 1.5); }
     }
     for (const p of this._pits) {
       const d = Math.max(p.x0 - x, x - p.x1, p.z0 - z, z - p.z1, 0);

@@ -122,7 +122,8 @@ import { closestOnLine, earthworkReach, type Earthwork } from './parcel/parcelTe
 import { planMoatChannel, type MoatChannel } from './perimeter/moatChannel';
 import { moatDryRanges, polyLength, splitMoat } from './terrain/moatCuts';
 import { cliffFaces } from './terrain/cliffFaces';
-import { cutFaces, portalBoxes } from './terrain/portalCuts';
+import { CUT, CUT_FACE_DEPTH, cutFaces, cutOffsets, portalBoxes, portalCuttings, type PortalCut } from './terrain/portalCuts';
+import { cuttingBox } from './parcel/parcelTerrain';
 import { CliffWalls } from './terrain/CliffWalls';
 import { exposure, Sight, type Observer, type SightWorld } from './sightlines/visibility';
 import { hitsColliders, M, type Collider } from './buildkit/interior';
@@ -1453,10 +1454,25 @@ export class HomesteadWorld {
   private _cliffLook: { color: number; q: Quality } | null = null;
   private _cliffKey = '';
   /** The face segments the wall strip is drawn along: the lot's faces less the footprints of any rock tunnel's portals (game/terrain/portalCuts.ts). */
-  cliffSegments(): ReturnType<typeof cliffFaces> { return this._faces ? cutFaces(this._faces, portalBoxes(this._runs)) : []; }
+  cliffSegments(): ReturnType<typeof cliffFaces> { return this._faces ? cutFaces(this._faces, portalBoxes(this._runs, CUT, this._cuts)) : []; }
+  /** The cuttings a rock tunnel's mouths are opened in (game/terrain/portalCuts.ts), and the key of the layout they were made for. */
+  private _cuts: PortalCut[] = [];
+  private _cutsKey = '';
+  private _syncCuttings(runs: readonly PerimeterRun[]): void {
+    const cuts = this.parcel.lot ? portalCuttings(runs, (x, z) => this.parcel.natural(x, z).h) : [];
+    const key = cuts.map(c => `${c.runId}:${c.end}:${c.x.toFixed(2)},${c.z.toFixed(2)},${c.len.toFixed(2)}`).join('|');
+    if (key === this._cutsKey) return;
+    const was = this._cuts;
+    this._cutsKey = key; this._cuts = cuts;
+    this.parcel.setCuttings(cuts);
+    for (const c of [...was, ...cuts]) { const b = cuttingBox(c); this.terrain.refresh(this._terrainSource, b[0], b[1], b[2], b[3]); }
+    for (const g of this._runGroups.values()) g.key = '';
+    this._ws.invalidateShadows();
+    if (this._faces) this._buildCliffs();
+  }
   private _buildCliffs(): void {
     if (!this._faces || !this._cliffLook) return;
-    const boxes = portalBoxes(this._runs);
+    const boxes = portalBoxes(this._runs, CUT, this._cuts);
     this._cliffKey = boxes.map(b => `${b.x.toFixed(2)},${b.z.toFixed(2)},${b.fx.toFixed(3)},${b.fz.toFixed(3)}`).join('|');
     this.cliffs.build(cutFaces(this._faces, boxes), this._cliffLook.color, this._cliffLook.q);
   }
@@ -1727,7 +1743,8 @@ export class HomesteadWorld {
     this._runs = runsIn;
     this._frontage?.setBlocked((x, z) => this.onPerimeterLine(x, z, 0.12) || this.onBuilding(x, z, 0.1, false));
     this._perimArgs = { runs: runsIn, t, opts };
-    if (this._faces && portalBoxes(runsIn).map(b => `${b.x.toFixed(2)},${b.z.toFixed(2)},${b.fx.toFixed(3)},${b.fz.toFixed(3)}`).join('|') !== this._cliffKey) this._buildCliffs();   // (a rock tunnel's portal cuts the wall strip out of its footprint)
+    this._syncCuttings(runsIn);
+    if (this._faces && portalBoxes(runsIn, CUT, this._cuts).map(b => `${b.x.toFixed(2)},${b.z.toFixed(2)},${b.fx.toFixed(3)},${b.fz.toFixed(3)}`).join('|') !== this._cliffKey) this._buildCliffs();   // (a rock tunnel's portal cuts the wall strip out of its footprint)
     this.corridors.sync(runsIn);
     // a moat is dug in earth, not through a rock face: the water is drawn in the wet pieces between the cuts (game/terrain/moatCuts.ts)
     const runs = this._wetMoats(runsIn);
@@ -1767,7 +1784,7 @@ export class HomesteadWorld {
       let runRig: LeafSink | null = null;
       const group = tunnel
         ? buildTunnel(this._pathOf(r), this.groundAt, r.finishedAt !== null ? 1 : runProgress(r), this._exitWoods(r), r.kind === 'underground_passage' ? { woodsStart: this.tunnelExitWoods(r.pts[0][0], r.pts[0][1]) } : undefined)
-        : buildRun(r, this.groundAt, t, (x, z) => this.onBuilding(x, z, 0.02, false), { inside: domeSig ? (x: number, z: number) => this.onDome(x, z, 0.6) : undefined, lit, sensors, hostKind: PERIMETER[r.kind].wallTop ? runs.find(x => x.id === r.hostId)?.kind : undefined, hostRazor: hostRazor(r), deck: deckOn(r), gateKit: kitOf(r), drive, moat: opts.moats?.[r.id.split('~')[0]], channel: channelOf(r), creek: this.parcel.creek, ...(this._gates.on ? { rig: runRig = new LeafSink() } : {}) });
+        : buildRun(r, this.groundAt, t, (x, z) => this.onBuilding(x, z, 0.02, false), { inside: domeSig ? (x: number, z: number) => this.onDome(x, z, 0.6) : undefined, cut: r.kind === 'rock_tunnel' && this._cuts.some(c => c.runId === r.id) ? { ...cutOffsets(this._cuts, r.id), natural: (x: number, z: number) => this.parcel.natural(x, z).h, depth: CUT_FACE_DEPTH } : null, lit, sensors, hostKind: PERIMETER[r.kind].wallTop ? runs.find(x => x.id === r.hostId)?.kind : undefined, hostRazor: hostRazor(r), deck: deckOn(r), gateKit: kitOf(r), drive, moat: opts.moats?.[r.id.split('~')[0]], channel: channelOf(r), creek: this.parcel.creek, ...(this._gates.on ? { rig: runRig = new LeafSink() } : {}) });
       if (tunnel) this._applyTunnelView(group);
       if (lean > 0) leanRun(group, lean, hashStr(r.id) % 997, this.groundAt);
       this._root.add(group);
