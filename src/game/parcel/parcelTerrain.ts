@@ -115,22 +115,22 @@ export function earthworkOffset(w: Earthwork, x: number, z: number): number {
  * and ease out into the natural ground; the headwall stands across the end of it, square to the axis. Past the end the cut fades over `RAMP` (buried in the headwall block).
  */
 export interface Cutting { x: number; z: number; dx: number; dz: number; len: number; y0: number; y1: number; half: number; bbox?: [number, number, number, number] }
-export const CUT_RAMP = 0.25, CUT_MOUTH = 1.2, CUT_SKIRT_MAX = 2.4;
+export const CUT_RAMP = 0.25, CUT_HOLD = 0.5, CUT_MOUTH = 1.2, CUT_SKIRT_MAX = 2.4;
 
 /** The ground (x, z) takes in a cutting, and how far the cutting holds it (0 to 1). */
 export function cuttingApply(c: Cutting, x: number, z: number, h: number): { h: number; k: number } {
   const px = x - c.x, pz = z - c.z, s = px * c.dx + pz * c.dz;
-  if (s < -CUT_MOUTH || s > c.len + CUT_RAMP) return { h, k: 0 };
+  if (s < -CUT_MOUTH || s > c.len + CUT_HOLD + CUT_RAMP) return { h, k: 0 };
   const lat = Math.abs(px * c.dz - pz * c.dx), floor = c.y0 + (c.y1 - c.y0) * Math.min(1, Math.max(0, s / c.len)) - 0.01;
   const skirt = Math.min(CUT_SKIRT_MAX, 0.12 + 0.28 * Math.abs(h - floor));
   let k = 1 - sstep(0, skirt, Math.max(0, lat - c.half));
   if (s < 0) k *= 1 - sstep(0, CUT_MOUTH, -s);
-  else if (s > c.len) k *= 1 - sstep(0, CUT_RAMP, s - c.len);
+  else if (s > c.len + CUT_HOLD) k *= 1 - sstep(0, CUT_RAMP, s - c.len - CUT_HOLD);   // (the bench runs on under the headwall block, which is deeper than the hold: a mesh cell cannot make a vertical step, so the ramp up to the hill must lie inside the block, not across the arch)
   return { h: h + (floor - h) * k, k };
 }
 /** How far a cutting's bench and batter reach from its axis (a plan box over it, units). */
 export const cuttingBox = (c: Cutting): [number, number, number, number] => {
-  const r = c.half + CUT_SKIRT_MAX + 0.1, xs = [c.x - c.dx * CUT_MOUTH, c.x + c.dx * (c.len + CUT_RAMP)], zs = [c.z - c.dz * CUT_MOUTH, c.z + c.dz * (c.len + CUT_RAMP)];
+  const r = c.half + CUT_SKIRT_MAX + 0.1, xs = [c.x - c.dx * CUT_MOUTH, c.x + c.dx * (c.len + CUT_HOLD + CUT_RAMP)], zs = [c.z - c.dz * CUT_MOUTH, c.z + c.dz * (c.len + CUT_HOLD + CUT_RAMP)];
   return [Math.min(...xs) - r, Math.min(...zs) - r, Math.max(...xs) + r, Math.max(...zs) + r];
 };
 
