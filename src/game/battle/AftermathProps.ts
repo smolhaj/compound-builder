@@ -20,7 +20,7 @@ const part = (g: THREE.BufferGeometry, color: number): THREE.BufferGeometry => {
   g.setAttribute('color', new THREE.BufferAttribute(c, 3));
   return g;
 };
-const ROPE = 0xa48a5c, ROPE_DK = 0x6f5a38, WOOD = 0x6e5233, IRON = 0x8a8d90, PIT = 0x1c130b, PLANK = 0xa98a58;
+const ROPE = 0x8a7448, ROPE_DK = 0x57462a, WOOD = 0x6e5233, IRON = 0x8a8d90, PIT = 0x1c130b, PLANK = 0xa98a58;
 
 export class AftermathProps {
   private _held: Held[] = [];
@@ -138,8 +138,8 @@ export class AftermathProps {
     } else if (e.kind === 'rope') {
       // the cord round a bound man's wrists: one wrap, a knot and two loose ends, a single merged mesh (no shadow, one material)
       if (this._rope) return;
-      const wrap = part(new THREE.BoxGeometry(0.058, 0.014, 0.02), ROPE), knot = part(new THREE.BoxGeometry(0.014, 0.014, 0.014), ROPE_DK), tail = part(new THREE.BoxGeometry(0.006, 0.03, 0.006), ROPE), tail2 = part(new THREE.BoxGeometry(0.006, 0.022, 0.006), ROPE_DK);
-      knot.translate(0.012, 0, 0.012); tail.translate(0.016, -0.018, 0.016); tail2.translate(0.006, -0.014, 0.018);
+      const wrap = part(new THREE.BoxGeometry(0.044, 0.007, 0.012), ROPE), knot = part(new THREE.BoxGeometry(0.008, 0.008, 0.008), ROPE_DK), tail = part(new THREE.BoxGeometry(0.003, 0.02, 0.003), ROPE), tail2 = part(new THREE.BoxGeometry(0.003, 0.014, 0.003), ROPE_DK);
+      knot.translate(0.008, 0, 0.007); tail.translate(0.011, -0.012, 0.009); tail2.translate(0.004, -0.009, 0.01);
       const geo = mergeGeometries([wrap, knot, tail, tail2]);
       wrap.dispose(); knot.dispose(); tail.dispose(); tail2.dispose();
       const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
