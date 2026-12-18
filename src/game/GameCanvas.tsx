@@ -113,7 +113,7 @@ import type { SiteQuery } from './buildkit/kit';
 import { watchBattery, autoStartFpsCap } from '../engine/perf/device';
 import { FrameBudget, capGapMs, lowerTier, effectiveCap, slowMsForCap } from '../engine/perf/qualityAuto';
 import { sceneCensus } from './perfCensus';
-import { yieldToBrowser, warmShaders, bootMark, traceMethods } from './bootStages';
+import { yieldToBrowser, warmShaders, warmLater, bootMark, traceMethods } from './bootStages';
 import { StarterPreview } from './StarterPreview';
 import { integrityLog } from './integrity/integrity';
 import { parseLowRender, RenderRequests, type QaQuality } from './qaRender';
@@ -196,9 +196,11 @@ export function GameCanvas() {
     world.setOwnedLand(ownedRects(useGameStore.getState().game));
     // compile every shader the first view needs on the browser's parallel compile threads, behind the loading screen, not on the first frame
     bootMark('survey');
+    // the raid layer's lights (a fixed set at zero intensity, so a fight never recompiles the lit shaders) are in the scene before the warm-up counts them
+    const battle = new BattleRenderer(ws.scene, world.groundAt, () => useGameStore.getState().game.people);
     boot('Compiling shaders', 0.85); await warmShaders(ws);
     bootMark('shaders1');
-    if (cancelled) { window.removeEventListener('resize', resize); world.dispose(); weather.dispose(); ws.dispose(); return; }
+    if (cancelled) { window.removeEventListener('resize', resize); battle.dispose(); world.dispose(); weather.dispose(); ws.dispose(); return; }
     // valley fog and low cloud: the sim's fog (sim/fog.ts), eased and drawn as height fog (engine/world/fog)
     const valley = new ValleyFog();
     let fogPlace: ReturnType<typeof fogPlaceOf> | null = null, fogPlaceAt = -9, fogCampY = 0;
@@ -512,7 +514,6 @@ export function GameCanvas() {
     const unsubScars = useGameStore.subscribe(s => `${(s.game.shellScars ?? []).length}|${Math.floor(s.game.clock.t)}|${s.game.structures.filter(st => st.kind.startsWith('dome_')).length}`, syncScars);
     const unsubPortals = useGameStore.subscribe(s => `${s.game.perimeter.length}|${s.game.perimeter.filter(r => r.finishedAt !== null).length}|${s.game.structures.filter(st => st.kind.startsWith('dome_')).map(st => `${st.id}${st.finishedAt}`).join()}`, syncPortals);
     const unsubDamage = useGameStore.subscribe(s => `${(s.game.raidDamage ?? []).filter(d => d.done < d.hours).map(d => d.id).join()}|${s.game.structures.filter(st => st.fixes?.some(f => f.part === 'glass' && f.done < f.hours)).map(st => st.id).join()}`, syncDamage);
-    const battle = new BattleRenderer(ws.scene, world.groundAt, () => useGameStore.getState().game.people);
     battle.coverSource = () => world.lowCover;
     battle.walkSolid = (x, z) => world.walkBlocked(x, z, 0.04);
     battle.fireSource = () => {
@@ -971,7 +972,7 @@ export function GameCanvas() {
     };
     raf = requestAnimationFrame(frame);
     const showcaseNext = new URLSearchParams(location.search).get('showcase') === 'mountain';
-    if (!showcaseNext) requestAnimationFrame(() => requestAnimationFrame(() => { if (!cancelled) useWorldStore.getState().setBoot(null); }));
+    if (!showcaseNext) requestAnimationFrame(() => requestAnimationFrame(() => { if (!cancelled) { useWorldStore.getState().setBoot(null); warmLater(ws, () => cancelled); } }));
 
     // QA hook (screenshot harness, console poking).
     (window as unknown as Record<string, unknown>).__cb = { oasis, domeInterior, census: () => sceneCensus(ws.scene), terrainOv, blueprintOv, player, ws, world, weather, valley, cam, tour, tool, marker, fence, sight, game: useGameStore, store: useWorldStore, THREE, qa, battle, qcam,
@@ -1046,7 +1047,7 @@ export function GameCanvas() {
         // the new pieces' shaders compile behind the loading screen too
         boot('Compiling shaders', 0.97, true); await warmShaders(ws);
         bootMark('shaders2');
-        if (!cancelled) useWorldStore.getState().setBoot(null);
+        if (!cancelled) { useWorldStore.getState().setBoot(null); warmLater(ws, () => cancelled); }
       })();
     }
 
