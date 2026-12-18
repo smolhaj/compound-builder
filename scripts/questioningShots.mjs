@@ -28,7 +28,7 @@ try {
     window.requestAnimationFrame = cb => { if (!window.__manual) return real(cb); window.__q.push(cb); return window.__q.length; };
     window.__pump = ms => { window.__fakeNow += ms; const q = window.__q; window.__q = []; for (const cb of q) cb(window.__fakeNow); };
   });
-  await page.goto(`http://localhost:${port}/?seed=${seedQ}${hud ? '' : '&clean=1'}`);
+  await page.goto(`http://localhost:${port}/?seed=${seedQ}`);
   await page.waitForFunction(() => window.__cb, null, { timeout: 180000 });
   const qual = opt('--quality', 'medium');
   await page.evaluate(v => window.__cb.store.getState().setQuality(v), qual);

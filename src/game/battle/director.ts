@@ -780,8 +780,8 @@ export class Director {
         const d = norm3({ x: q.x - f.x, y: 0, z: q.z - f.z }), side = { x: -d.z, z: d.x };
         const look = at(f.x, f.z, f.y + 0.13);
         const mk = (rot: number, k: number, hb: number): Shot => {
-          const o = rotate({ x: d.x * 0.3 + side.x * 0.12, z: d.z * 0.3 + side.z * 0.12 }, rot, k);
-          return { ...base, kind: 'shoulder', subject, subjects: [f.id, q.id], need: 1, track: f.id, eye: at(q.x + o.x, q.z + o.z, q.y + 0.2 + hb * 0.5), look, fov: 36, drift: { x: side.x * 0.012, y: 0, z: side.z * 0.012 } };
+          const o = rotate({ x: d.x * 0.42 + side.x * 0.17, z: d.z * 0.42 + side.z * 0.17 }, rot, k);
+          return { ...base, kind: 'shoulder', subject, subjects: [f.id, q.id], need: 1, track: f.id, eye: at(q.x + o.x, q.z + o.z, q.y + 0.24 + hb * 0.5), look, fov: 40, drift: { x: side.x * 0.012, y: 0, z: side.z * 0.012 } };
         };
         return this._set(this._search(mk, ctx));
       }
