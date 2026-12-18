@@ -227,6 +227,7 @@ try {
       await K2.hud(false);
       await K2.pose([x + R2 * 0.7, R2 * 2.4, z + R2 * 2.2], [x, 0.5, z], 55); await K2.shot('20-arcology-aerial');
       await K2.pose([x + R2 * 1.9, 0.5, z + R2 * 1.6], [x, R2 * 0.3, z], 62); await K2.shot('21-arcology-exterior-eye');
+      if (process.env.PROBE) console.error('PROBE', await K2.page.evaluate(([x, z, R, id]) => { const w = window.__cb.world, b = [...w._built.values()].find(q => q.placed.id === id), rows = []; for (let rho = 0; rho <= R * 1.3; rho += R / 8) { const r = []; for (let a = 0; a < 6.28; a += 0.785) r.push(+w.parcel.height(x + Math.sin(a) * rho, z + Math.cos(a) * rho).toFixed(2)); rows.push([+rho.toFixed(1), r.join(' ')]); } return JSON.stringify({ lv: [...w._domeLevels.entries()], rect: b && b.rect, pads: w.parcel.pads.map(q => [q.x0, q.z0, q.x1, q.z1, q.y, q.skirt]), rows }); }, [x, z, R2, I2.id]));
       await K2.pose([cl ? cl.x : x + R2 * 0.3, 0.3, cl ? cl.z : z + R2 * 0.55], cl ? [cl.x + Math.sin(cl.d) * 5, 0.45, cl.z + Math.cos(cl.d) * 5] : [x, 1, z], 74); await K2.shot('22-arcology-interior-eye');
       // the arcology's control block (the world's own plan, drawn in the dome's frame once the interior has been built by the frames above)
       const cb2 = await K2.page.evaluate(id => { const w = window.__cb.world; const b = [...w._built.values()].find(q => q.placed.id === id); const c = w._interiorCache?.get(id)?.plan?.control; return c ? { angle: c.angle, rho: c.rho, w: c.w, d: c.d, y0: b.group.position.y } : null; }, I2.id);
