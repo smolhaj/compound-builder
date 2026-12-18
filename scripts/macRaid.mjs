@@ -25,6 +25,7 @@ try {
   page.setDefaultTimeout(900000);
   page.on('pageerror', e => console.error('pageerror:', e.message));
   await page.addInitScript(() => {
+    try { localStorage.setItem('cb.quality', 'medium'); } catch {}
     const real = window.requestAnimationFrame.bind(window);
     window.__manual = false; window.__q = []; window.__fakeNow = 0;
     window.requestAnimationFrame = cb => { if (!window.__manual) return real(cb); window.__q.push(cb); return window.__q.length; };

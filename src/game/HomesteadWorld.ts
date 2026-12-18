@@ -535,6 +535,7 @@ export class HomesteadWorld {
     const zc = this.parcel.creek.zAt(this.center.x + 3);
     this._root.add(scaleFigure(this.center.x + 3, zc + 4, this.parcel.height(this.center.x + 3, zc + 4)));
     ws.scene.add(this._root);
+    this._ensureTunnelLights();
     this.atmos = new Atmosphere({
       scene: ws.scene, groundAt: this.groundAt, camp: this.camp, family: this.family,
       buildings: () => this._atmosBuildings(),
@@ -1705,8 +1706,12 @@ export class HomesteadWorld {
    * pools of light with dark between at the cost of four lights.
    */
   private readonly _tLights: THREE.PointLight[] = [];
-  private _poolTunnelLights(): void {
+  /** The four lights exist from the start (at zero intensity they add nothing): the boot warm-up then counts the same point lights as every frame, so the lit shaders compile once. */
+  private _ensureTunnelLights(): void {
     if (!this._tLights.length) for (let i = 0; i < 4; i++) { const l = new THREE.PointLight(0xffdcb0, 0, 1.5, 1.7); l.castShadow = false; this._tLights.push(l); this._ws.scene.add(l); }
+  }
+  private _poolTunnelLights(): void {
+    this._ensureTunnelLights();
     const cam = this._ws.camera.position;
     const below = cam.y < this.groundAt(cam.x, cam.z) - 0.12;
     const near: THREE.Vector3[] = [];
