@@ -1376,6 +1376,7 @@ varying vec3 vLeafP;
 varying float vVegUp;
 varying vec3 vCard;
 varying float vLeafDown;
+varying float vTierAO;
 `;
 
 const VEG_FRAG_PARS = /* glsl */`
@@ -1385,6 +1386,7 @@ varying vec3 vLeafP;
 varying float vVegUp;
 varying vec3 vCard;
 varying float vLeafDown;
+varying float vTierAO;
 float vegCardShade = 1.0;
 // r21: share of the lying snow a card holds (conifer boughs: along the twig only)
 float vegCardSnow = 1.0;
@@ -1652,6 +1654,8 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
       vCard = aCard;
       vLeafDown = aLeaf * max(0.0, -normalize(normal).y);
       vLeaf = aLeaf;
+      // canopy41: radial shade of a conifer tier (hub 0.34 dark, rim up to 0.48): the shade floor reads it as tier form
+      vTierAO = aLeaf * smoothstep(0.345, 0.46, color.g);
       // How much a foliage vertex faces the sky (conifer tiers: 1 at the
       // apex of each tier, 0 at the drooping branch tips and undersides)
       vVegUp = aLeaf * smoothstep(0.72, 0.9, normalize(normal).y);
@@ -1715,7 +1719,7 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
           // sub-ambient light grades to pure black (wedges of black where sky should show). The close-up LOD gets a small cool-green floor too:
           // only shaded cells move (the lit result wins through the max), a crown stays darker than its sunlit side
           float vfNear = vLeaf * (1.0 - smoothstep(16.0, 34.0, length(vViewPosition))) * (1.0 - smoothstep(0.3, 0.85, uVegNight));
-          vfFloor += (diffuseColor.rgb * ${CONIFER_NEAR_SHARE.toFixed(2)} + vec3(${CONIFER_NEAR_LIFT})) * mix(vec3(1.0), clamp(vfSkyC / max(vfSkyL, 1e-4), 0.5, 1.6), 0.35) * vfNear * sqrt(clamp(vfSkyL / 0.66, 0.0, 1.0));`)
+          vfFloor += (diffuseColor.rgb * ${CONIFER_NEAR_SHARE.toFixed(2)} + vec3(${CONIFER_NEAR_LIFT})) * mix(0.7, 1.7, vTierAO) * mix(vec3(1.0), clamp(vfSkyC / max(vfSkyL, 1e-4), 0.5, 1.6), 0.35) * vfNear * sqrt(clamp(vfSkyL / 0.66, 0.0, 1.0));`)
         .replace('#include <opaque_fragment>',
           `outgoingLight += max(vfFloor - outgoingLight, vec3(0.0)) * 0.9;
           #include <opaque_fragment>`);
@@ -1757,8 +1761,9 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
           float fur = vegNoise(vec3(vLeafP.x * 4.5, vLeafP.y * 0.55, vLeafP.z * 4.5));
           float fin = vegNoise(vLeafP * vec3(11.0, 2.5, 11.0) + 3.0);
           diffuseColor.rgb *= 0.58 + 0.62 * smoothstep(0.28, 0.72, fur * 0.7 + fin * 0.3);
-          float lic = smoothstep(0.62, 0.8, vegNoise(vLeafP * 1.3 + 9.0));
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.20, 0.22, 0.17), lic * 0.35);
+          // canopy41: fine, soft lichen flecks (the old coarse hard-edged patches read as pale vertical bands down a lower trunk)
+          float lic = smoothstep(0.55, 0.95, vegNoise(vLeafP * vec3(5.0, 2.2, 5.0) + 9.0));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.20, 0.22, 0.17), lic * 0.2);
         }`,
       );
       if (detail === 'high') {
@@ -1771,7 +1776,7 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
       }
     }
   };
-  mat.customProgramCacheKey = () => `campus-veg-v11-${detail}-${evergreen ? 'e' : 'd'}-n${nightDim > 0 ? 1 : 0}`;
+  mat.customProgramCacheKey = () => `campus-veg-v12-${detail}-${evergreen ? 'e' : 'd'}-n${nightDim > 0 ? 1 : 0}`;
   // Shadows follow the cut-outs (leaf cards, shell gaps) — and, deciduous,
   // the seasonal leaf drop
   {
