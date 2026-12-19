@@ -337,7 +337,7 @@ export function Hud() {
   const seenFocus = useRef(g.hudFocus);
   useEffect(() => { const f = g.hudFocus; if (A && f && f !== seenFocus.current) useDrawerStore.getState().show(f.right); seenFocus.current = f; }, [A, g.hudFocus]);
   // picking a building on the map opens Projects (not while a tool is armed)
-  useEffect(() => { if (A && g.selected && !g.tool && !g.selectedByStake) useDrawerStore.getState().show('projects'); }, [A, g.selected]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (A && g.selected && !g.tool && !g.selectedByStake) useDrawerStore.getState().show('projects'); }, [A, g.selected, g.selectedByStake]);   // eslint-disable-line react-hooks/exhaustive-deps
   // the drawer steps aside while a placing tool is armed (so the ghost is visible) and returns when it is put away; picking a panel brings it back
   const [park, setPark] = useState({ tool: g.tool, open: dOpen, parked: !!g.tool });
   if (park.tool !== g.tool || park.open !== dOpen) setPark({ tool: g.tool, open: dOpen, parked: park.tool !== g.tool ? !!g.tool : false });

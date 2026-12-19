@@ -1,6 +1,4 @@
 import { describe, it, expect } from 'vitest';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
 import { KIT } from '../game/buildkit/kit';
 import { sentenceName } from './kindName';
 
@@ -11,14 +9,11 @@ const ALLOWED: Record<string, string> = {
   'src/ui/CutsceneOverlay.tsx': 'breach methods, not buildings',
 };
 
-function walk(dir: string, out: string[] = []): string[] {
-  for (const f of readdirSync(dir)) { const p = join(dir, f); if (statSync(p).isDirectory()) walk(p, out); else if (/\.(ts|tsx)$/.test(f) && !/\.test\.tsx?$/.test(f)) out.push(p); }
-  return out;
-}
+const FILES = import.meta.glob<string>('/src/**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true });
 
 describe('building names in player text', () => {
   it('no player-facing line spells a building by swapping the underscores of its kind id', () => {
-    const bad = walk('src').filter(f => !(f in ALLOWED) && /\bkind\.replace\(\/_\/g, ' '\)/.test(readFileSync(f, 'utf8')));
+    const bad = Object.entries(FILES).filter(([f, src]) => !/\.test\.tsx?$/.test(f) && !(f.slice(1) in ALLOWED) && /\bkind\.replace\(\/_\/g, ' '\)/.test(src)).map(([f]) => f);
     expect(bad).toEqual([]);
   });
   it('a shelf name is used, lowered for a sentence, and never an id with an underscore', () => {

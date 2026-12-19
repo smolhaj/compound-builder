@@ -22,10 +22,10 @@ export async function play(A) {
   const board = await page.evaluate(async () => { const m = await import('/src/sim/compoundBoard.ts'); return m.compoundBoard(window.__cb.game.getState().game).threats.map(t => t.text); }).catch(e => 'n/a ' + e.message);
   note('THREATS: ' + JSON.stringify(board));
   // hurt someone so the line shows (the start state may not)
-  await page.evaluate(() => { const g = window.__cb.game.getState().game; g.personState[0].needs.hurt.push({ what: 'sprained ankle', sev: 30 }); window.__cb.game.setState({ game: { ...g } }); });
+  await page.evaluate(() => { const g = window.__cb.game.getState().game; g.personState[0].needs.hurt.push({ what: 'sprained ankle', sev: 30 }); });
   await page.waitForTimeout(500); await shot('hurt-line');
   // stake a building through the store (what the placement tool does)
-  const id = await page.evaluate(() => { const gs = window.__cb.game.getState(); gs.plan('cabin', 6, 6, 0); return window.__cb.game.getState().selected; });
+  const id = await page.evaluate(() => { const gs = window.__cb.game.getState(); gs.plan('chicken_coop', 6, 6, 0); return window.__cb.game.getState().selected; });
   await page.waitForTimeout(800); await shot('after-stake'); note('STAKED sel=' + id + ' ' + (await txt()).slice(0, 300));
   await page.evaluate(id => window.__cb.game.getState().select(id), id); await page.waitForTimeout(800); await shot('after-click-pick');
 }
