@@ -278,9 +278,12 @@ let EDGE_MAT: THREE.Material | null = null;
 const edgeMat = (): THREE.Material => EDGE_MAT ??= new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, roughness: 1, metalness: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
 
 /** The shoulder (a gravel wash 0.12 either side of the surface, soft at its outer edge, fading out along the last stations of a road that ends on open ground) and the ditch on a cut bank's foot. */
-export function edgeGeometries(fr: readonly Frame[], a: number, b: number, w: number, cover: Uint8Array, plan: RoadPlan, ground: Ground, startOpen: boolean, endOpen: boolean): THREE.BufferGeometry[] {
+export function edgeGeometries(fr: readonly Frame[], a: number, b: number, w: number, cover: Uint8Array, plan: RoadPlan, ground: Ground, startOpen: boolean, endOpen: boolean, tail = 0): THREE.BufferGeometry[] {
   const out: THREE.BufferGeometry[] = [], half = w / 2, FADE = 8, rows = b - a + 1;
-  const endK = (r: number) => Math.min(startOpen ? smooth01(r / FADE) : 1, endOpen ? smooth01((rows - 1 - r) / FADE) : 1);
+  // a dead-end drive tapers (RoadRibbon `tail`): its pale shoulder is gone over the first 60% of the taper, so no halo wraps the narrow tip
+  const cum: number[] = [0]; for (let i = a + 1; i <= b; i++) cum.push(cum[cum.length - 1] + Math.hypot(fr[i].x - fr[i - 1].x, fr[i].z - fr[i - 1].z));
+  const total = cum[cum.length - 1] ?? 0, tailK = (r: number) => tail > 0 && endOpen && total >= tail * 1.5 ? 1 - smooth01((cum[r] - (total - tail)) / (tail * 0.6)) : 1;
+  const endK = (r: number) => Math.min(startOpen ? smooth01(r / FADE) : 1, endOpen ? smooth01((rows - 1 - r) / FADE) : 1) * tailK(r);
   for (const sg of [1, -1]) {
     const lo = sg > 0 ? half - 0.03 : -(half + 0.2), hi = sg > 0 ? half + 0.2 : -(half - 0.03);
     // u runs from the first offset to the second: alpha 1 at the surface edge, 0 at the far edge
@@ -311,7 +314,7 @@ export interface RoadWorksOpts {
   bridgeDown?: boolean;
   /** The natural ground (no road): culverts find where the fill meets it. */
   natural: Ground;
-  /** A dead-end drive: the last this-many units narrow to a third of the width (not for a road that ends under a sally port's apron). */
+  /** A dead-end drive: the last this-many units narrow to about an eighth of the width (not for a road that ends under a sally port's apron). */
   endTaper?: number;
 }
 
@@ -343,7 +346,7 @@ export function buildRoadWorks(plan: RoadPlan, ground: Ground, o: RoadWorksOpts)
   if (!o.built) return group;
   // ── the edge of the road blends into the ground: a gravel shoulder that fades out across and away at the ends, a ditch on the cut side ──
   const edge: THREE.BufferGeometry[] = [];
-  for (const [a, b] of runs) edge.push(...edgeGeometries(fr, a, b, w, cover, plan, ground, a === 0, b === n - 1));
+  for (const [a, b] of runs) edge.push(...edgeGeometries(fr, a, b, w, cover, plan, ground, a === 0, b === n - 1, b === n - 1 ? (o.endTaper ?? 0) : 0));
   const edgeMerged = edge.length ? mergeGeometries(edge, false) : null;
   for (const g of edge) g.dispose();
   if (edgeMerged) { const m = new THREE.Mesh(edgeMerged, edgeMat()); m.receiveShadow = true; m.renderOrder = 1; group.add(m); }   // (one mesh for every soft edge of the road)
