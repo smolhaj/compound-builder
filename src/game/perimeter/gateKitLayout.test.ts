@@ -212,3 +212,14 @@ describe('every entry gate of generated lots carries an aligned kit', () => {
     expect(noEntry).toBeLessThan(lots);
   });
 });
+
+describe('entryGate and a moat', () => {
+  it('never takes a moat gap (a bridge) as the first way in', () => {
+    const drive: Pt[] = [[-20, 0], [20, 0]];
+    const gate = (at: number): Gate => ({ at, w: 0.9 } as Gate);
+    const mk = (id: string, kind: string, x: number) => ({ id, kind, pts: [[x, -10], [x, 10]] as Pt[], gates: [gate(10)], finishedAt: 0, hostId: undefined });
+    const e = entryGate([mk('m1', 'moat', -10), mk('w1', 'stone_wall', 0)] as never, drive);
+    expect(e?.runId).toBe('w1');
+    expect(entryGate([mk('m1', 'moat', -10)] as never, drive)).toBeNull();
+  });
+});
