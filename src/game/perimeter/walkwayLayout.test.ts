@@ -57,7 +57,7 @@ describe('the wall-top deck laid out as walkable nodes', () => {
 
   it('a stair whose foot would stand in a dome is left out, as drawn', () => {
     const all = deckLayout(ring(), 'container_wall')!;
-    const dome = (x: number, z: number) => Math.hypot(x - 12, z - 0) < 3;
+    const f0 = all.stairs[0].foot, dome = (x: number, z: number) => Math.hypot(x - f0[0], z - f0[1]) < 1.5;
     const some = deckLayout(ring(), 'container_wall', dome)!;
     expect(some.stairs.length).toBeLessThan(all.stairs.length);
     for (const st of some.stairs) expect(dome(st.foot[0], st.foot[1])).toBe(false);

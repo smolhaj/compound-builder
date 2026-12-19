@@ -9,7 +9,8 @@ const sq: Pt[] = [[0, 0], [24, 0], [24, 24], [0, 24], [0, 0]];
 const lay = (gates: Array<{ at: number; w: number }> = []): DeckLayout => deckLayout({ pts: sq.map(p => [p[0], p[1]] as Pt), gates: gates as never }, 'concrete_wall')!;
 const top = () => 0.32;
 const straight = () => [] as Wp[];
-const inside = (x: number, z: number) => x > 0.05 && x < 23.95 && z > 0.05 && z < 23.95;
+const inside = (x: number, z: number) => x > -0.11 && x < 24.11 && z > -0.11 && z < 24.11;       // (the deck of a concrete wall is on its top: within half the deck's width of the wall line)
+const onGround = (p: { x: number; z: number; y: number | null }) => p.y === null ? p.x > 0.05 && p.x < 23.95 && p.z > 0.05 && p.z < 23.95 : true;
 
 /** Walk the legs with the walkers' own stepper; return every position and height. */
 function walk(legs: readonly Wp[], from: Mover) {
@@ -35,7 +36,7 @@ describe('a guard on the wall watch climbs to the deck', () => {
     expect(r.legs.slice(iTop).every(w => (w[2] ?? 0) > 0.3)).toBe(true);
     // the whole walk stays inside the compound: nobody walks through the wall
     const pts = walk(r.legs, { x: 12, z: 12, y: null });
-    expect(pts.every(p => inside(p.x, p.z))).toBe(true);
+    expect(pts.every(p => inside(p.x, p.z) && onGround(p))).toBe(true);
     // and it never drops once it is up
     const ys = pts.map(p => p.y ?? 0);
     const up = ys.findIndex(y => y > 0.3);
@@ -70,7 +71,7 @@ describe('a guard on the wall watch climbs to the deck', () => {
     expect(r.stairLegs[1][2]).toBeUndefined();             // then the foot, on the ground
     expect(r.legs.at(-1)).toBe(r.stairLegs[1]);
     const pts = walk(r.legs, { x: n.x, z: n.z, y: 0.32 });
-    expect(pts.every(p => inside(p.x, p.z))).toBe(true);
+    expect(pts.every(p => inside(p.x, p.z) && onGround(p))).toBe(true);
     expect(pts.at(-1)!.y).toBeNull();                      // back on the ground on arrival
   });
 

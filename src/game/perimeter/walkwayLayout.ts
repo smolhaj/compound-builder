@@ -64,6 +64,12 @@ export function deckLayout(walk: Pick<PerimeterRun, 'pts' | 'gates'>, hostKind: 
     const reach = sh.uIn + sh.run1;
     if (inside && [0, 0.5, 1].some(f => inside(a.x - a.dz * inSign * reach * f, a.z + a.dx * inSign * reach * f))) continue;
     if (!spans.some(([s0, s1]) => q.at > s0 + 1e-6 && q.at < s1 - 1e-6)) continue;
+    // a stair drawn at a corner has its foot on the next wall: nobody is sent up it
+    const fx = gx(a, reach), fz = gz(a, reach);
+    let acc = 0, own = -1;
+    for (let i = 1; i < walk.pts.length && own < 0; i++) { const l = Math.hypot(walk.pts[i][0] - walk.pts[i - 1][0], walk.pts[i][1] - walk.pts[i - 1][1]); if (q.at <= acc + l) own = i; acc += l; }
+    const near = (px: number, pz: number) => walk.pts.some((_, i) => i > 0 && i !== own && segDist(px, pz, walk.pts[i - 1], walk.pts[i]) < 0.25);
+    if (near(fx, fz) || near(gx(a, sh.uIn), gz(a, sh.uIn))) continue;
     stairs.push({ at: q.at, q: a });
   }
   const nodes: DeckNode[] = [], link: boolean[] = [], dstairs: DeckStair[] = [];
@@ -102,6 +108,11 @@ export function deckLayout(walk: Pick<PerimeterRun, 'pts' | 'gates'>, hostKind: 
   layout.goalNodes = nodes.map((_, i) => i).filter(i => withStair.has(comp[i]));
   return layout;
 }
+
+const segDist = (px: number, pz: number, a: Pt, b: Pt): number => {
+  const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz, t = l2 ? Math.max(0, Math.min(1, ((px - a[0]) * dx + (pz - a[1]) * dz) / l2)) : 0;
+  return Math.hypot(px - (a[0] + dx * t), pz - (a[1] + dz * t));
+};
 
 /** Neighbors of deck node `i` (along the deck, across no gap). */
 export function deckNeighbors(l: DeckLayout, i: number): number[] {
