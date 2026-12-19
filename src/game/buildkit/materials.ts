@@ -10,6 +10,7 @@
  * this module is only the look. Weathering (age → bleaching, moss, rust) is a
  * later layer on top of these.
  */
+import { applyNightDimmed } from './nightDim';
 import * as THREE from 'three';
 import { patchWaterMaterial, WATER_LOOKS } from '../../engine/world/water/waterShading';
 import { generateNormalMap } from '../../engine/world/materials/normalMapGen';
@@ -940,7 +941,16 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
     case 'string': m = new THREE.MeshStandardMaterial({ color: 0xff7a1a, roughness: 0.6, emissive: new THREE.Color(0.3, 0.08, 0) }); break;
     case 'chimney_cap': m = new THREE.MeshStandardMaterial({ color: 0x5a5650, roughness: 0.6, metalness: 0.3 }); break;
     // see-through (rooms are furnished); a little reflection, warm glow from the lamps at night
-    case 'glass': m = new THREE.MeshStandardMaterial({ color: 0x9fb4c0, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.28, depthWrite: false }); break;
+    case 'glass': {
+      const gm = new THREE.MeshStandardMaterial({ color: 0x9fb4c0, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.28, depthWrite: false });
+      // (three scales the scene's reflection with scene.environmentIntensity and ignores material.envMapIntensity unless the material owns an envMap: so the pane scales its own indirect specular, 1 by day, 0.2 at night, driven by setWindowGlow)
+      const env = { value: 1 };
+      gm.userData.glassEnv = env;
+      gm.userData.uvFree = true;   // (the patch reads no uv: the pane's geometry still drops its UV set and still shares with the other panes, engine/world/geometry/compactGeometry)
+      gm.onBeforeCompile = sh => { sh.uniforms['uGlassEnv'] = env; sh.fragmentShader = 'uniform float uGlassEnv;\n' + sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n\treflectedLight.indirectSpecular *= uGlassEnv;'); };
+      gm.customProgramCacheKey = () => 'glass_env';
+      m = gm; break;
+    }
     // lit windows from outside: one-sided (faces out), invisible by day
     case 'glow': m = new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 1, transparent: true, opacity: 0, depthWrite: false, emissive: new THREE.Color(1.0, 0.72, 0.42), emissiveMap: glowAtlas(), emissiveIntensity: 0, side: THREE.FrontSide }); m.visible = false; break;
     // per-building window light (atmosphere/nightLife): oil lamp, electric light, blackout curtain, dark
@@ -1138,6 +1148,7 @@ const NIGHT_TRIM_WARM: readonly [number, number, number] = [1.1, 0.98, 0.62];
 /** Roofs keep their color at night: a red or brown roof under blue moonlight and a sky reflection printed purple, so the blue channel drops and the reflection fades. */
 const NIGHT_ROOF_IDS: readonly KitMaterialId[] = ['metal_roof', 'metal_roof_red', 'metal_roof_green', 'metal_roof_grey', 'shingle', 'shake'];
 const NIGHT_DIM = 0.5;
+
 /** The big pale wall finishes dim less than trim (a whole wall at half value reads as a different paint, not as night). */
 const NIGHT_DIM_WALL = 0.3;
 
@@ -1159,6 +1170,7 @@ export function setWindowGlow(k: number, time = 0, warmth = 1, fire = 0, far = 1
     tm.color.copy(base).multiplyScalar(1 - (trimLike ? NIGHT_DIM : NIGHT_DIM_WALL) * kc);
     if (trimLike) tm.color.setRGB(tm.color.r * (1 + (NIGHT_TRIM_WARM[0] - 1) * kc), tm.color.g * (1 + (NIGHT_TRIM_WARM[1] - 1) * kc), tm.color.b * (1 + (NIGHT_TRIM_WARM[2] - 1) * kc));
   }
+  applyNightDimmed(k);
   for (const id of NIGHT_ROOF_IDS) {
     const tm = _cache.get(id) as THREE.MeshStandardMaterial | undefined;
     if (!tm) continue;
@@ -1169,7 +1181,7 @@ export function setWindowGlow(k: number, time = 0, warmth = 1, fire = 0, far = 1
     tm.metalness = bm * (1 - 0.85 * kc); tm.roughness = Math.min(1, br + 0.3 * kc);
   }
   // unlit panes read as pale cold white at night (the sky reflection on near-clear glass at roughness 0.05, and a light tint): the pane darkens and stops mirroring the sky, so a lit room's warm glow is the only bright window
-  { const gl = _cache.get('glass') as THREE.MeshStandardMaterial | undefined; if (gl) { const kc = Math.max(0, Math.min(1, k)); const base = (gl.userData.baseColor ??= gl.color.clone()) as THREE.Color; gl.color.copy(base).multiplyScalar(1 - 0.55 * kc); gl.envMapIntensity = 1 - 0.8 * kc; } }
+  { const gl = _cache.get('glass') as THREE.MeshStandardMaterial | undefined; if (gl) { const kc = Math.max(0, Math.min(1, k)); const base = (gl.userData.baseColor ??= gl.color.clone()) as THREE.Color; gl.color.copy(base).multiplyScalar(1 - 0.55 * kc); (gl.userData.glassEnv as { value: number }).value = 1 - 0.8 * kc; } }
   const g = _cache.get('glow');
   if (g) { g.emissiveIntensity = 1.1 * kk * far; g.opacity = Math.min(0.9, kk * 1.2); g.visible = kk > 0.02; }
   const l = _cache.get('lamp');
