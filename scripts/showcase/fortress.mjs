@@ -111,7 +111,10 @@ async function frames(page) {
     const e = await eyeAt(L.bridge, Math.atan2(oz, ox) + Math.PI / 2, [9, 11, 13, 15], 1.0, 0.25); console.error('moat eye', JSON.stringify(e));
     if (e) await shot('06b-moat-bridge-eye-day');
     { const mps = await page.evaluate(() => { const r = window.__cb.game.getState().game.perimeter.find(r => r.kind === 'moat'); return r ? [0.2, 0.55, 0.8].map(f => r.pts[Math.floor(r.pts.length * f)]) : []; });
-      let k = 0; for (const mp of mps) { k++; await orbit(9, 0.45, 0.9 + k, mp[0], mp[1], 0.2); await shot(`06c${k}-moat-bank-aerial-day`); await orbit(5, 0.2, 0.9 + k, mp[0], mp[1], 0.2); await shot(`06d${k}-moat-bank-low-day`); } }
+      let k = 0; for (const mp of mps) { k++; await orbit(9, 0.45, 0.9 + k, mp[0], mp[1], 0.2); await shot(`06c${k}-moat-bank-aerial-day`); await orbit(5, 0.2, 0.9 + k, mp[0], mp[1], 0.2); await shot(`06d${k}-moat-bank-low-day`);
+        // a person (0.28 tall) on the bank beside the water, for scale, and the same bank from a low aerial
+        const pb = await page.evaluate(([x, z]) => { const r = window.__cb.game.getState().game.perimeter.find(r => r.kind === 'moat'); let best = 1e9, nx = 0, nz = 1, tx = 1, tz = 0; for (let i = 1; i < r.pts.length; i++) { const dx = r.pts[i][0] - r.pts[i - 1][0], dz = r.pts[i][1] - r.pts[i - 1][1], l = Math.hypot(dx, dz) || 1, d = Math.hypot(r.pts[i][0] - x, r.pts[i][1] - z); if (d < best) { best = d; nx = -dz / l; nz = dx / l; tx = dx / l; tz = dz / l; } } return { p: [x + nx * 1.5, z + nz * 1.5], t: [tx, tz], w: [-nx, -nz] }; }, mp);
+        await person(pb.p[0], pb.p[1], mp[0], mp[1]); await orbit(3.2, 0.3, Math.atan2(pb.t[0] * 0.9 + pb.w[0] * 0.5, pb.t[1] * 0.9 + pb.w[1] * 0.5), pb.p[0] + pb.w[0] * 0.8, pb.p[1] + pb.w[1] * 0.8, 0.15); await shot(`06e${k}-moat-bank-person-day`); } }
   }
   // a guard on a tower post (tasks 'watch' put the walkers on posts; the raid frame below shows guards on the wall deck, which the battle stands there)
   const deck = await page.evaluate(() => { const cb = window.__cb, G = cb.game, w = cb.world; const g = structuredClone(G.getState().game); g.personState.forEach(ps => { ps.task = 'watch'; ps.target = null; }); G.setState({ game: g }); for (let i = 0; i < 1500; i++) w.updatePeople(0.1, G.getState().game, 14, 1); return w.family.positions().map(p => ({ id: p.id, x: p.x, z: p.z, y: p.y })); });
