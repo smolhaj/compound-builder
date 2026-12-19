@@ -130,8 +130,7 @@ function rvCamper(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Group
     p.add('steel', box(0.07, 0.1, 0.08, W / 2 + 0.04, 0, 0.2 - 0.2));
     // two-tone: a green lower band closes the gap between the pale body and the frame, and a canvas awning over the door
     p.layer = 'foundation';
-    p.add('paint_green', box(W + 0.008, 0.075, D - 0.06, 0, 0.02, parts.oz));
-    p.add('paint_green', box(W - 0.04, 0.06, 0.17, 0, 0.02, fz + 0.2));
+    for (const sx of [-1, 1]) p.add('paint_green', box(0.012, 0.075, D - 0.06, sx * (W / 2 + 0.002), 0.02, parts.oz));   // (thin side panels, not a slab: the front of the body is open)
     p.layer = 'walls';
     p.add('paint_green', new THREE.BoxGeometry(0.1, 0.006, 0.34).rotateZ(-0.35).translate(W / 2 + 0.05, 0.1 + 0.32, 0.0));
     for (const z of [-0.14, 0.14]) p.add('steel', box(0.006, 0.4, 0.006, W / 2 + 0.095, 0, z));
