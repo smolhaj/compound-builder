@@ -4,7 +4,7 @@ import { NIGHT_EYE_LIFT, LIFT_FULL, LIFT_START, heightLift, moonDarkScale, night
 describe('the eye-level night floor', () => {
   it('is a modest lift, so lamps still carry the night', () => {
     expect(NIGHT_EYE_LIFT).toBeGreaterThan(0.1);
-    expect(NIGHT_EYE_LIFT).toBeLessThan(0.3);
+    expect(NIGHT_EYE_LIFT).toBeLessThan(0.5);   // (0.25 left a moonless midnight at p50 of 9/255; 0.4 plus the vegetation moon fill reads dark but legible)
     const g = nightAerialGains(NIGHT_EYE_LIFT, 1);
     expect(g.hemi).toBeLessThan(2);
     expect(g.fill).toBeLessThan(3);

@@ -6,6 +6,8 @@
  * Sizes are in world units (1 u = 6 m): courses 33 cm, stones 60-130 cm, coping 8 cm.
  */
 import { registerNightDim } from '../buildkit/nightDim';
+import { addNightFill } from '../../engine/world/materials/nightFill';
+import { VEG_NIGHT } from '../../engine/world/trees/treeGeometry';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Quality } from '../../engine/world/WorldScene';
@@ -293,7 +295,7 @@ interface WallEntry { plan: PadPlan; k: number; seed: number; built: string; gsi
 export class RetainWallLayer {
   readonly group = new THREE.Group();
   private readonly _walls = new Map<string, WallEntry>();
-  private readonly _mat = registerNightDim(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0 }), 0.4);   // (the day-lifted stone and the pale tread slabs printed bright blue-gray beside the dark cabin at night)
+  private readonly _mat = addNightFill(registerNightDim(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0 }), 0.4), VEG_NIGHT, 3);   // (the moon fill: a cut or fill face in the lee of the moon printed pure black, so a house on a pad read as floating on a black slab)   // (the day-lifted stone and the pale tread slabs printed bright blue-gray beside the dark cabin at night)
   /** Counts up when a wall is added, removed or finishes (the people's routes and the trails plan again). */
   version = 0;
   private _clock = 0;

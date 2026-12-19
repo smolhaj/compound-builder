@@ -19,6 +19,7 @@
  *
  * No external assets — all shapes are generated here from seeded noise.
  */
+import { nightFillGlsl } from '../materials/nightFill';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { SEASON_UNIFORMS, SEA_VEG_FRAG_PARS, SEA_VEG_TREE, SEA_VEG_VERT_PARS } from '../season/seasonShader';
@@ -1680,6 +1681,13 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
         '#include <color_fragment>',
         `#include <color_fragment>
         diffuseColor.rgb *= 1.0 - uVegDim * smoothstep(0.3, 0.85, uVegNight);`,
+      ).replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+        // night42 moon fill: the albedo dim above (kept: it stops crowns going pale and snow-like) leaves the shaded crowns, the trunks and the
+        // wood's floor at pure black. A faint cool sky-bounce floor, scaled by the (dimmed) albedo so a crown stays above a trunk, brings them
+        // up to separable dark blue-greens. Flat emissive: no light, no pass, nothing for the shadow map.
+        ${nightFillGlsl()}`,
       );
     }
     // r20 crown floor: a deciduous crown's shaded faces (undersides, the
