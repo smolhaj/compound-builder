@@ -91,23 +91,58 @@ export async function play(A) {
 
   // ------------------------------------------------------------ raid / disaster
   await phase('raid', async () => {
-    await start('raid');
-    await page.evaluate(() => window.__cb.game.getState().advance(30));
-    // QA lever (as playQa.fortress): the law track drops, so a raid comes in a few days
-    await page.evaluate(() => window.__cb.game.setState(s => { const g = structuredClone(s.game); g.disaster.tracks.law = 0.05; g.gate.next = Math.floor(g.clock.t) + 2; return { game: g }; }));
-    await page.evaluate(() => window.__cb.game.getState().setSpeed(1));
-    let n = 0;
-    const policy = { stance: () => [/^Hold/, /^Defend/, /^Hide(?! panels)/], shotGate: () => true };
-    const s = await run({ until: x => { return (x.raidsHeld + x.raidsLost) >= 1 || x.day > 200; }, policy, step: 1, label: 'raid' });
-    note('raid run ended ' + JSON.stringify({ day: s.day, held: s.raidsHeld, lost: s.raidsLost }));
-    await page.waitForTimeout(500); await shot('after-raid-hud'); await checks('after raid');
-    // a disaster arriving: warning card, hit card
-    await page.evaluate(() => { const g = window.__cb.game.getState(); g.trigger('grid_down', 3); });
-    for (let i = 0; i < 8; i++) {
-      await page.evaluate(() => window.__cb.game.getState().advance(1)); await page.waitForTimeout(300);
-      const q = await st(); if (q.pending || q.cutscene || q.card) await run({ until: () => true, policy, step: 0 });
-      const t = await txt(); note(`disaster day ${q.day} phase ${q.dphase}: ` + t.slice(0, 160));
-      if (i % 2 === 0) { await shot(`disaster-${i}`); await checks(`disaster ${i}`); }
+    await page.addInitScript(() => {
+      const real = window.requestAnimationFrame.bind(window);
+      window.__manual = false; window.__q = []; window.__fakeNow = 0;
+      window.requestAnimationFrame = cb => { if (!window.__manual) return real(cb); window.__q.push(cb); return window.__q.length; };
+      window.__pump = ms => { window.__fakeNow += ms; const q = window.__q; window.__q = []; for (const cb of q) cb(window.__fakeNow); };
+    });
+    for (const [hour0, tag] of [[2.25, 'night'], [14, 'day']]) {
+      await start('raid-' + tag, { });
+      const info = await page.evaluate(async ([hour0]) => {
+        const cb = window.__cb, G = cb.game, c = cb.world.camp;
+        const { planSiege } = await import('/src/sim/siege.ts');
+        const g = structuredClone(G.getState().game);
+        const SUB = 0.25 / 24, day = Math.floor(g.disaster.hitAt + 20);
+        g.clock.t = Math.round((day - 0.25 + hour0 / 24) / SUB) * SUB; g.clock.ticks = Math.round(g.clock.t / SUB); g.clock.speed = 0;
+        g.disaster.tracks = { ...g.disaster.tracks, law: 0, stores: 0, deliveries: 0, banks: 0 };
+        g.stock.canned = 20; g.stock.meds = 3; g.stock.dog = 1; g.armory.ammo['556'] = 2000;
+        for (const [i, p] of g.people.entries()) if (!p.kid || p.age >= 15) { g.armory.guns.push({ id: `g${i}`, model: 'sw_mp15', condition: 1, fired: 0, where: 'house', carrier: p.id }); g.armory.skill[p.id] = 5; }
+        let ed = 0;
+        for (let d = 1; d < 3000; d++) { const p = planSiege({ kind: 'gang', size: 10, temper: 'hard', hour: hour0, seed: g.seed * 131 + d * 7 + 1, fought: true, fightSeconds: 90 }); if (p.scenes.length >= 4 && p.scenes.some(sc => sc.kind === 'fires')) { ed = d; break; } }
+        g.gate.pending = { id: 'e9', kind: 'gang', day: ed, title: 'An armed crew', dossier: ["10 of them, organized, rifles. They've been working the farms east of town.", 'They know what they want, and they think you have it.'], size: 10, armed: true, strength: 120, wants: { canned: 8, fuel: 4 }, stances: ['hide', 'parley', 'defend', 'trade'], temper: 'hard' };
+        G.getState().load(g); return { day: ed };
+      }, [hour0]);
+      note(`RAID ${tag}: staged ` + JSON.stringify(info)); await page.waitForTimeout(3500);
+      await shot(`raid-${tag}-prompt`); await checks(`raid ${tag} prompt`); note('PROMPT text: ' + (await txt()).slice(0, 700));
+      await page.getByRole('button', { name: /^Defend/ }).click().catch(() => issue('raid: no Defend button'));
+      await page.waitForTimeout(600); await shot(`raid-${tag}-stance`); await checks(`raid ${tag} stance`);
+      await page.getByRole('button', { name: 'Watch', exact: true }).click().catch(() => issue('raid: no Watch button'));
+      await page.waitForTimeout(1500);
+      await page.evaluate(() => { window.__manual = true; });
+      await page.waitForFunction(() => window.__q.length > 0, null, { timeout: 20000, polling: 100 }).catch(() => issue('raid: rAF never re-queued'));
+      await page.evaluate(() => { window.__fakeNow = performance.now(); window.__pump(16); window.__pump(16); });
+      let phase = null, k = 0, taken = 0;
+      for (let i = 0; i < 400 && taken < 14; i++) {
+        phase = await page.evaluate(() => { for (let j = 0; j < 6; j++) window.__pump(100); return window.__cb.game.getState().cutscene?.phase ?? null; });
+        if (phase !== 'playing' && phase !== 'prompt') break;
+        if (i % 22 === 0) { await page.waitForTimeout(80); await shot(`raid-${tag}-play${String(taken).padStart(2, '0')}`); await checks(`raid ${tag} play ${taken}`); const cap = await page.evaluate(() => document.querySelector('[data-testid*=caption],[class*=caption]')?.textContent ?? ''); note(`play ${taken} caption: ${cap.slice(0, 120)} | ` + (await txt()).slice(0, 160)); taken++; }
+      }
+      note(`RAID ${tag} cutscene phase now ${phase}`);
+      await page.evaluate(() => { window.__manual = false; window.__pump(16); });
+      await page.waitForTimeout(1500);
+      for (let i = 0; i < 6; i++) { const q = await st(); if (!q.cutscene && !q.pending && !q.card && !q.aftermath) break; if (q.cutscene === 'aftermath') { await shot(`raid-${tag}-report`); await checks(`raid ${tag} report`); note('REPORT: ' + (await txt()).slice(0, 700)); await click(/Pick up the pieces|See to the drive/); } else if (!(await click(/^Skip scene$/))) await click(/^(Continue|Carry on|Stay the course)/); await page.waitForTimeout(700); }
+      await shot(`raid-${tag}-after`); await checks(`raid ${tag} after`);
+      if (tag === 'night') { /* a fresh page for the day run */ await page.goto(`http://localhost:${A.port}/?new&lowrender`); await page.waitForFunction(() => window.__cb?.qa?.lowrender); }
+    }
+    // the disaster arriving: the felt decision card with the HUD up
+    for (const kind of ['grid_down', 'wildfire']) {
+      await page.evaluate(async kind => {
+        const { triggerDisaster } = await import('/src/sim/disaster.ts'); const { feltCards } = await import('/src/sim/felt/cards.ts'); const { feltSpec } = await import('/src/sim/felt/registry.ts');
+        window.__cb.game.setState(s => { const g = structuredClone(s.game); g.disaster.mode = 'god'; g.disaster.phase = 'peace'; g.disaster.fx = undefined; g.gate.pending = null; g.gate.card = null; triggerDisaster(g.disaster, g.clock.t, kind, g.seed, 0); g.clock.t = g.disaster.hitAt; g.clock.speed = 0; feltCards(g, { day: 0, r: () => 0.5, once: () => true }, feltSpec(kind)); return { game: g, resumeTo: null, dayCard: null }; });
+      }, kind).catch(e => issue('felt card ' + kind + ': ' + e.message.slice(0, 120)));
+      await page.waitForTimeout(1200); await shot(`disaster-${kind}-card`); await checks(`disaster ${kind} card`); note(`CARD ${kind}: ` + (await txt()).slice(0, 500));
+      await click(/^(Carry on|Continue|Close|OK)/); await page.waitForTimeout(400);
     }
   });
 

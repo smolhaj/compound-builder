@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { drawerWidth } from './drawerRegistry';
-import { bannerMaxWidth } from './BreakingBanner';
+import { bannerMaxWidth } from './bannerWidth';
 
 describe('breaking banner width', () => {
   it('never reaches under a right drawer at common desktop widths', () => {

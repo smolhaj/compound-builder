@@ -5,10 +5,8 @@ import { useWorldStore } from '../../store/worldStore';
 import { useHudText } from '../../store/hudTextStore';
 import { BANNER_MS, bannerFor } from './tickerPlan';
 import { T, tv } from './tokens';
-import { TOP_BAR, drawerWidth } from './drawerRegistry';
-
-/** Centered, so it must clear a right drawer (and the left panel) on both sides: 640 px at most, never under an open drawer (QA 39: at 1280 the right 45 px sat under the Projects drawer). */
-export const bannerMaxWidth = (vw: number): number => Math.max(280, Math.min(640, vw - 2 * (drawerWidth(vw) + 28)));
+import { TOP_BAR } from './drawerRegistry';
+import { bannerMaxWidth } from './bannerWidth';
 
 export function BreakingBanner({ blocked }: { blocked: boolean }) {
   const news = useGameStore(g => g.game.disaster.news), t = useGameStore(g => g.game.clock.t), scale = useWorldStore(w => w.uiScale);
