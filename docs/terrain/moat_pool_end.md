@@ -14,6 +14,6 @@ Cause found by moatpool-40's ray probe: the ground falls about 0.7 u over the 3.
 
 - `planMoatChannel(pts, natural, levelSpans)`: every sample within `w / 2 + MOAT.levelMargin` (0.5 u) of a covered gate's `at` takes the lowest natural bed in that range, so the span is one pool; the drops stand at its ends (the 1 u drop rounding of moatpool-40 is unchanged). The uphill end of the span is cut deeper by up to the fall across it.
 - `HomesteadWorld.channelOf` passes the moat gates that a covered bridge covers (the complement of `openGates`, so the dry/wet logic, `moatHeight` gates, `MOAT.gateRamp` and a gap with no bridge are unchanged) and adds them to the channel cache key.
-- The stone lip over a closing cap: radii scale with the water's own cap factor and the lip settles onto the ground as it narrows, instead of being cut off at the first cap station.
+- The stone lip over a closing cap: radii scale with the water's own cap factor and the lip settles onto the ground as it narrows, instead of being cut off at the first cap station. Frame 06e1 (person on the bank) shows the same square lip end before and after, so the square end seen there comes from something else (a terrain rise over the lip plane or a creek/span skip); not found.
 
 Probe (BEDPROBE in scripts/showcase/fortress.mjs): water 10.84 to 10.17 over the span before; 10.02 flat across it after.
