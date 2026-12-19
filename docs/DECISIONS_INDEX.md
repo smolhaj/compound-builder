@@ -1069,5 +1069,5 @@ First row that names each save version (a row may bump several). Current value: 
 - Harbor 38: render-only. The marina carries one 32 ft cabin cruiser (harborBoatGroup in buildkit/dockBuildin... ([row](DECISIONS.md#L760))
 - Moat pool 40: the moat's blocky stepped water edge at pool drops and at the bridge gap ([row](DECISIONS.md#L763))
 - Canopy 41: forest-interior render polish (render only: shader in createVegetationMaterial, no geometry, no... ([row](DECISIONS.md#L764))
-- Moat bridge 43 ([row](DECISIONS.md#L766))
-- UI 45: Projects drawer stays shut when you stake, hurt line names who, building names come from the shelf ([row](DECISIONS.md#L768))
+- Moat bridge 43 ([row](DECISIONS.md#L765))
+- UI 45: Projects drawer stays shut when you stake, hurt line names who, building names come from the shelf ([row](DECISIONS.md#L766))
