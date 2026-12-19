@@ -61,7 +61,7 @@ await showcase({
       await orbit(2.2, 0.06, 0.7 + 0.5, notes.slope.x, notes.slope.z, 0.15); await shot(`i-slope-truck-front-${tag}`);
       await orbit(2.0, 0.06, truck.rot + 0.9, truck.x, truck.z, 0.18); await shot(`e-truck-eye-${tag}`);
       await orbit(2.0, 0.05, truck.rot + 1.57, truck.x, truck.z, 0.1); await shot(`f-truck-side-${tag}`);
-      await orbit(3.5, 0.6, truck.rot + 2.4, truck.x, truck.z, 0.18); await shot(`g-truck-air-${tag}`);
+      await orbit(4.0, 1.0, truck.rot + 2.4, truck.x, truck.z, 0.18); await shot(`g-truck-air-${tag}`);
     }
   },
 });
