@@ -130,3 +130,16 @@ describe('save v101', () => {
     expect(m.rental).toBeUndefined();
   });
 });
+
+describe('the rush card names the building the way the shelf does', () => {
+  it('says "drilled well & pump house", not the kind id "well drilled"', async () => {
+    const { bridgeCards, bridgeActs } = await import('./bridgeText');
+    const { sentenceName } = await import('./shelterBridge');
+    expect(sentenceName('well_drilled')).toBe('drilled well & pump house');
+    expect(sentenceName('timber_cabin')).toBe('timber cabin');
+    expect(sentenceName('not_a_kit_piece')).toBe('not a kit piece');
+    const g = base(), st = planStructure(g, 'well_drilled', 0, 0, 0); applyForPermit(g, st);
+    const text = [...bridgeCards(g, 0).map(c => c.title), ...bridgeActs(g).map(a => a.label)].join(' | ');
+    expect(text).toMatch(/drilled well & pump house/);
+  });
+});
