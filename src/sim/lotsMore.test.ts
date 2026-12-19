@@ -102,7 +102,7 @@ describe('the starter compound stands sheltered on each', { timeout: LONG_TEST_M
         expect(sp.maxGrade, `${tag} drive grade`).toBeLessThanOrEqual(SPUR_GRADE);
         expect(r.flatCells, `${tag} flat room`).toBeGreaterThan(25);
         n++; if (r.cliffBack || r.northBlocked > 0.4) backed++;
-        layStarterCompound(sc, 600_000, plan);
+        layStarterCompound(sc);
         expect(terrainSense(sc).map(s => `${tag} | ${s.check} | ${s.detail}`), tag).toEqual([]);
       }
       expect(backed / n, `${kind}: share sheltered to the north`).toBeGreaterThanOrEqual(0.5);

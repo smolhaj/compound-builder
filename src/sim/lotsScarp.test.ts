@@ -120,7 +120,7 @@ describe('the starter compound stands at the foot of the wall', { timeout: LONG_
         expect(sp.maxGrade, `${tag} drive grade`).toBeLessThanOrEqual(SPUR_GRADE);
         expect(r.flatCells, `${tag} flat room`).toBeGreaterThan(25);
         n++; if (r.cliffBack) backed++;
-        layStarterCompound(sc, 600_000, plan);
+        layStarterCompound(sc);
         expect(terrainSense(sc).map(s => `${tag} | ${s.check} | ${s.detail}`), tag).toEqual([]);
       }
       // the wall behind the house is the point of these lots: most of them put the compound at its foot
