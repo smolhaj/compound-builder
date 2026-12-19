@@ -18,7 +18,7 @@ export function ToastStack({ blocked }: { blocked: boolean }) {
   const [lift, setLift] = useState(0);
   const anyToast = list.length > 0;
   useEffect(() => {
-    if (!viewOpen && !anyToast) { setLift(0); return; }
+    if (!viewOpen && !anyToast) return;
     const read = () => { let top = window.innerHeight; for (const el of document.querySelectorAll('[data-view-box],[data-testid=finish-card]')) top = Math.min(top, el.getBoundingClientRect().top); setLift(top < window.innerHeight ? Math.max(0, window.innerHeight - top + 8) : 0); };
     read();
     const id = setInterval(read, 400);   // (the box grows and shrinks with its sections and the window)
