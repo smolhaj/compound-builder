@@ -1,7 +1,7 @@
 // Fixed-frame capture for the no-visual-change proof (mac-23): five stills of the mountain showcase at Medium (day eye with a person, aerial, night,
 // forest interior, cabin cutaway), lowrender (drawn on request, sim paused), PNG straight from the canvas. Run it from the tree to measure
 // (it serves that tree's source with scripts/vite.shots.config.ts), then compare two output dirs with scripts/pngDiff.mjs.
-//   node scripts/macFrames.mjs --out dir [--port 5981] [--q medium] [--dist builtDir] [--bake] [--first] (--first: keep the weather as booted and print whether the sky environment exists)
+//   node scripts/macFrames.mjs --out dir [--port 5981] [--q medium] [--dist builtDir] [--bake] [--first] [--size 1512x860] (--first: keep the weather as booted and print whether the sky environment exists)
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -17,7 +17,7 @@ const vite = spawn('node', dist ? ['node_modules/vite/bin/vite.js', 'preview', '
 await new Promise((ok, fail) => { vite.stdout.on('data', d => { if (/localhost:\d+/.test(String(d).replace(/\x1b\[[0-9;]*m/g, ''))) ok(); }); vite.on('exit', c => fail(new Error('vite ' + c))); });
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 try {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const page = await browser.newPage({ viewport: { width: Number(opt('--size', '1280x800').split('x')[0]), height: Number(opt('--size', '1280x800').split('x')[1]) } });
   page.setDefaultTimeout(900000);
   page.on('pageerror', e => console.error('PAGEERROR', e.message));
   await page.goto(`http://localhost:${port}/?lowrender=0.75&clean&seed=7&region=pnw&lot=hillside&lotcut&relief=9&acres=40&lotseed=8&elev=600&showcase=mountain`);
