@@ -104,6 +104,7 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] Lock queue: agents' long background jobs can hold /tmp/cb.lock after a timeout; kill the node child by PID
 - [S] Night: cream trim still reads as a bright outline against dark walls in moonlight (buildkit/materials.ts 'trim'); give the trim a night dim like VEG_NIGHT in the wear shader
 - [M] Slowest test files (scripts/testChunks.sh prints them; 2026-12-19 profile): src/sim/siting.test.ts (planStarter's anchor search, 3 plans per lot, about 5 min on a loaded box), src/game/audit/{camp,visualPlacement,collide,terrainSense,drapeLayers,worldGeometry}.test.ts (one HomesteadWorld build, about 1 to 1.5 s each, 100+ worlds; terrain noise dominates), sim/{lotsMore,lotsScarp,stallFuzz,sceneAudit}.test.ts; a cheaper planAt (cache Ground reads across candidate anchors) or a shared terrain-height cache between ParcelTerrain and the world build would cut most of it
+- [S] planStarter is not interchangeable across calls on one scene: reusing the first proposal in layStarterCompound (instead of planning a second time) changed visualPlacement's scene problems on 9 regions (2026-12-19, tests34); find what the second call (ANCHORS cache hit) does differently, since the card and the layout may disagree
 
 ## Repo
 - [L] Repo is about 1 GB on GitHub because history keeps old QA frames; a history rewrite (git filter-repo) after open PRs merge, run by the owner
