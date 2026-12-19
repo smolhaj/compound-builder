@@ -66,7 +66,7 @@ export function stakeSpendAsk(s: GameState, kind: string): { cost: number; check
 }
 
 /** "$141k" for the short button labels; "$950" under ten thousand. */
-export const usdShort = (n: number): string => { const v = Math.round(n); return Math.abs(v) >= 10_000 ? `$${Math.round(v / 1000).toLocaleString('en-US')}k` : '$' + v.toLocaleString('en-US'); };
+export const usdShort = (n: number): string => { const v = Math.round(n); if (Math.abs(v) >= 1_000_000) return `${v < 0 ? '-' : ''}$${(Math.abs(v) / 1e6).toFixed(2).replace(/\.?0+$/, '')}M`; return Math.abs(v) >= 10_000 ? `$${Math.round(v / 1000).toLocaleString('en-US')}k` : '$' + v.toLocaleString('en-US'); };
 
 /** Days of food put by under which a family is nudged to stock up. */
 export const FOOD_NUDGE_DAYS = 14;

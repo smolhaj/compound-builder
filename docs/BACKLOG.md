@@ -66,6 +66,10 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] (partly fixed in terrain-2: rounded shoulders, meadow-green sod) The earth mound banked over a bore's open end (game/perimeter/boreGeometry.ts MOUND) is a flat, lighter yellow-green wedge that does not match the terrain colour; texture it from the ground or fade its edge
 - [S] People art (docs/art/people.md): no dedicated bend-to-pick-up pose (KNEEL plus lean is used); long hair and scarves do not move in wind; clothing has no per-job coat shapes (coat length is still a color cut at the hem); UI portraits for the people rows do not exist (the figure kit could draw a head-and-shoulders icon from the near LOD)
 - [S] People art: shadows. Figures cast none (rule 6); a soft blob or a one-quad shadow proxy per near figure would ground them at noon, only if the shadow-triangle headroom allows (0.3 percent on Medium)
+- [S] (QA 39) Night raid frames: the graded cabin pad's retaining face (the cut under the house on a slope) renders pure black at night in the raid prompt frame (`raid2/01-raid-night-prompt`), so the house reads as standing on a floating black slab; lift the retaining/cut wall night floor like the shared stone materials (RetainWalls)
+- [S] (QA 39) Raid between-scenes card at 2:22 AM ('Night fires' interlude, `raid2/13-raid-night-play10`): the sky behind the card is an orange dusk glow and the snow is lit as at evening, while the clock reads 2:22 AM and the prompt frame at 2:15 AM is dark blue; check whether the interlude camera samples a different hour or the fire glow is meant to light the horizon
+- [S] (QA 39) White blossom and snow-patch crowns: at the dawn aerial (`night2/13-dawn-aerial-nohud`) several broadleaf crowns are flat white cutout blobs with ragged edges that read as snow in April; the Night item above already covers the pale patches, this adds that they also appear by day at the spring start
+- [S] (QA 39) Weather eye frames lag: with `qa.weather` and 16 `weather.sim.update` steps the fog eye-level frame still shows no fog and the snow eye frame has little falling snow, so scripts need the real-time ease (sweepWeather draws the layers cleanly only with the full path); not a game bug, but there is no quick scripted way to see fog at eye level with the HUD on
 
 ## UI and UX
 - [M] Furnishing sets are packed automatically; there is no click-to-place furniture editor, and no sets for outbuildings (workshop bench, barn stalls) yet (sim/furnishSets.ts, buildkit/furnishDress.ts)
@@ -84,6 +88,8 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 
 - [S] `gameStore.daily()` logs "Could not service the generator: ..." whenever any roster op returns a refusal (seen reading the quick task menu code); the line should name the real op or not log at all
 - [S] Quick task menu: a click on a person in a Walk/Fly camera and a hover hint ("click to give a task") are not done
+- [S] (QA 39) The Projects drawer opens by itself when a building is staked and stays open over the view for days of play (`night/01-day-eye`: a third of the screen under 'Stuck and crew jobs'; `build2/07-build-placed`); that may be intended (selection opens its tab), but nothing tells a new player to close it: let a click on empty ground or Esc put it away, or close it when the clock starts
+- [S] (QA 39) Classic layout: the news ticker's second headline runs off the right edge by design (a marquee), but the offscreen check flags it; give the marquee an `overflow: hidden` box so tooling and screen readers see it as clipped, not off-window
 
 ## Sim and balance (owner decisions needed)
 - [S] Kids, pets and elders part 2 (#633): the reviewSim balance comparison for glasses, cane and the let-go card was not run; a dog that is not old but suffering has no let-go choice; barn cats were dropped in favor of the #655 cats design
