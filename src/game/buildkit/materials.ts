@@ -1039,7 +1039,7 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
     case 'steel': m = new THREE.MeshStandardMaterial({ color: 0x7c8186, roughness: 0.4, metalness: 0.75 }); break;
     // galvanized, painted-over panel steel: a big sally-port wall at metalness 0.75 mirrored only the dark sky and read as a navy slab
     // (a painted sage-khaki: the cool-gray tint read bluish in shade, where the sky is the only light; a warm base keeps it neutral there)
-    case 'steel_galv': m = new THREE.MeshStandardMaterial({ color: 0xa08c58, roughness: 0.78, metalness: 0 }); break;
+    case 'steel_galv': m = new THREE.MeshStandardMaterial({ color: 0x978f6c, roughness: 0.78, metalness: 0 }); break;
     case 'copper': m = new THREE.MeshStandardMaterial({ color: 0xb8734a, roughness: 0.35, metalness: 0.85 }); break;
     case 'lead': m = new THREE.MeshStandardMaterial({ color: 0x4f5659, roughness: 0.55, metalness: 0.5 }); break;
     case 'rubber': m = new THREE.MeshStandardMaterial({ color: 0x1c1c1e, roughness: 0.9 }); break;
