@@ -3934,14 +3934,40 @@ export class HomesteadWorld {
     setWaterPiles(pts);
   }
 
+  /** The harbor boat lies 12 ft off the T-head, past the declared lot: it stays out of sight when anything else built (a second pier, a wall) reaches its box. Checked again only when the set of structures changes. */
+  private _harborClear(b: Built, h: { g: THREE.Group; clearKey?: string; clear?: boolean }): boolean {
+    const key = this._built.size + ':' + b.group.position.x.toFixed(2) + ':' + b.group.position.z.toFixed(2) + ':' + b.group.rotation.y.toFixed(2);
+    if (h.clearKey === key && h.clear !== undefined) return h.clear;
+    h.clearKey = key;
+    b.group.updateMatrixWorld(true);
+    const mine = new THREE.Box3().setFromObject(h.g);
+    mine.min.y = -50; mine.max.y = 50;   // (plan view: a hull over a deck is a clip whatever the height)
+    const tmp = new THREE.Box3();
+    let clear = true;
+    for (const o of this._built.values()) {
+      if (o === b) continue;
+      for (const c of o.group.children) {
+        const m = c as THREE.Mesh;
+        if (!m.isMesh || !m.geometry) continue;
+        if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+        tmp.copy(m.geometry.boundingBox!).applyMatrix4(m.matrixWorld);
+        tmp.min.y = -50; tmp.max.y = 50;
+        if (tmp.intersectsBox(mine)) { clear = false; break; }
+      }
+      if (!clear) break;
+    }
+    h.clear = clear;
+    return clear;
+  }
+
   /** The boats at a dock: the stockpile's boats in the slips, nearest dock first, hidden when the water is skimmed over (the family hauls them out). */
   private _dockLife(b: Built, game: GameState): void {
     const boats = b.group.userData.boats as Array<{ g: THREE.Group; kind: 'jon_boat' | 'skiff'; wet?: boolean }> | undefined;
     if (!boats) return;
     const open = b.finished && lakeIce(game) === 'open', want = open ? boatsAtDock(game) : { jon_boat: 0, skiff: 0 };
     // the marina's harbor boat is scenery that a busy harbor draws (three or more boats afloat); it is not a stockpile good and changes no rule
-    const harbor = b.group.userData.harbor as { g: THREE.Group; wet: boolean } | undefined;
-    if (harbor) harbor.g.visible = open && harbor.wet && want.jon_boat + want.skiff >= 3;
+    const harbor = b.group.userData.harbor as { g: THREE.Group; wet: boolean; clearKey?: string; clear?: boolean } | undefined;
+    if (harbor) harbor.g.visible = open && harbor.wet && want.jon_boat + want.skiff >= 3 && this._harborClear(b, harbor);
     // earlier docks take their slips first
     let taken: Record<string, number> = { jon_boat: 0, skiff: 0 };
     for (const o of this._built.values()) {
