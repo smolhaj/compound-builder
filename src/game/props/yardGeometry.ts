@@ -191,9 +191,9 @@ export function buildYard(): Yard {
     return m;
   };
   add(wood, kitMaterial('frame'), true, 'yard_wood');
-  const splitMat = nightFilled(new THREE.MeshStandardMaterial({ color: 0xb08a5a, roughness: 0.9 }), 2);
+  const splitMat = nightFilled(new THREE.MeshStandardMaterial({ color: 0xb08a5a, roughness: 0.9 }), 1.5);
   add(split, splitMat, true, 'yard_split');
-  const metalMat = nightFilled(new THREE.MeshStandardMaterial({ color: 0x4a4e52, roughness: 0.55, metalness: 0.5 }), 4);
+  const metalMat = nightFilled(new THREE.MeshStandardMaterial({ color: 0x4a4e52, roughness: 0.55, metalness: 0.5 }), 3);
   add(metal, metalMat, true, 'yard_metal');
   const cordMat = nightFilled(new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.8 }), 3);
   add(cord, cordMat, false, 'yard_cord');

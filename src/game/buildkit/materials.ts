@@ -916,7 +916,7 @@ function patchFlicker(m: THREE.MeshStandardMaterial): void {
  */
 export const NIGHT_FILL_SCALE: Partial<Record<KitMaterialId, number>> = {
   // furniture and fittings (no wall to keep the hue of): the strongest floor
-  frame: 2.0, wood_dark: 2.8, wood_mid: 2.4, iron: 3.6, rubber: 3.6, steel: 2.4, steel_galv: 2.1, scaffold: 2.1, chimney_cap: 3, wire_mesh: 2.1, poly_tank: 3, blue_tank: 2.4, hide_black: 3.6,
+  frame: 1.5, wood_dark: 2.2, wood_mid: 1.8, iron: 3, rubber: 3, steel: 1.8, steel_galv: 1.6, scaffold: 1.6, chimney_cap: 2.4, wire_mesh: 1.6, poly_tank: 2.4, blue_tank: 1.8, hide_black: 3,
   // walls, doors and decks: a lighter floor, since a cool fill on a red barn or a brown log wall turns it gray-lilac (the barn did at 2.7)
   timber_lap: 1.3, board_batten: 1.2, log_wall: 1.5, log_end: 1.5, deck: 1.8, door: 1.5, metal_siding: 1.4, fieldstone: 1.8, concrete: 1.4,
   // painted and colored finishes: barely more than the ground's own fill so they keep their color
