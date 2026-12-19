@@ -121,7 +121,7 @@ function rvCamper(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Group
     p.add('glass', new THREE.BoxGeometry(W - 0.07, 0.15, 0.006).rotateX(-0.35).translate(0, 0.1 + 0.28, fz + 0.15));
     for (const sx of [-1, 1]) p.add('glass', box(0.005, 0.1, 0.1, sx * (W / 2 + 0.002), 0.1 + 0.2, fz + 0.04));
     p.layer = 'roof';
-    p.add('aluminum', box(W, 0.12, 0.3, 0, 0.1 + 0.34, fz - 0.08));              // the cab-over bunk
+    p.add('vinyl', box(W, 0.12, 0.3, 0, 0.1 + 0.34, fz - 0.08));                  // the cab-over bunk (matte: bare aluminum blew out to white in low sun)
     p.add('metal_roof_grey', box(W + 0.01, 0.01, 0.31, 0, 0.1 + 0.46, fz - 0.08));
     p.add('linen', box(0.18, 0.04, 0.22, 0, 0.1 + 0.34 + 0.02, -0.15));
     p.layer = 'walls';
