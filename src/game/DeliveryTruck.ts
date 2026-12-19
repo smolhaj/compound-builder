@@ -155,6 +155,13 @@ export class DeliveryTruck {
   /** Where the truck is now (x, z), or null when it is not on the road. */
   get at(): [number, number] | null { return this._cur && this._truck.visible ? [this._truck.position.x, this._truck.position.z] : null; }
 
+  /** The truck's footprint for its ground shadow (game/HomesteadWorld `endContact`): where it stands, its heading and half sizes; null while it is away. */
+  get contactPose(): { x: number; y: number; z: number; rot: number; hw: number; hl: number } | null {
+    const t = this._truck;
+    if (!t.visible) return null;
+    return { x: t.position.x, y: t.position.y, z: t.position.z, rot: t.rotation.y, hw: 0.2, hl: 0.63 };
+  }
+
   get busy(): boolean { return this._cur !== null; }
 
   /** Materials still on the truck (not yet in the stockpile). */
