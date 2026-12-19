@@ -963,7 +963,7 @@ export function GameCanvas() {
         const q = renderReq.quality;
         if (q) { setLook(q); ws.updateDayNight(t); }
         ws.renderFrame();
-        if (q) { setLook(lowRender.on ? lowRender.tier : 'low'); }
+        if (q) { setLook(lowRender.on ? lowRender.tier : 'low'); ws.updateDayNight(t); }   // (setGraphicsQuality('low') bakes the noon rig: left alone, the next frame's setWindowGlow and lamp pass read a daytime phase, so every full-quality QA frame showed night with the day's trim, glow and night dims)
         renderReq.drawn();
       }
       qa.frames++;
