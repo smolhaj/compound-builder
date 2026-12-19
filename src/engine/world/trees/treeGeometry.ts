@@ -1610,6 +1610,9 @@ export interface VegetationMaterialOptions {
 export const CROWN_FLOOR = 0.3;
 /** Share of albedo the far (mid and far LOD) evergreen crowns keep as a soft floor (r24; the regional far shells use the same figure). */
 export const CONIFER_SHELL_FLOOR = 0.85;
+/** canopy35: the close-up conifer LOD's floor under the lit result in shade: a share of albedo plus a small green lift (linear). */
+export const CONIFER_NEAR_SHARE = 0.50;
+export const CONIFER_NEAR_LIFT = '0.0110, 0.0300, 0.0140';
 
 export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({
@@ -1707,7 +1710,12 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
           diffuseColor.rgb *= mix(vec3(1.0), vec3(1.0, 1.4, 0.9), vfFar);
           vec3 vfFloor = diffuseColor.rgb * ${CONIFER_SHELL_FLOOR.toFixed(3)} + vec3(0.0018, 0.0052, 0.0021);
           vfFloor *= mix(vec3(1.0), clamp(vfSkyC / max(vfSkyL, 1e-4), 0.5, 1.6), 0.35);
-          vfFloor *= vfFar * sqrt(clamp(vfSkyL / 0.66, 0.0, 1.0));`)
+          vfFloor *= vfFar * sqrt(clamp(vfSkyL / 0.66, 0.0, 1.0));
+          // canopy35: standing under the crowns, the tiers above are in their own and their neighbors' shade and the deep-green albedo times a
+          // sub-ambient light grades to pure black (wedges of black where sky should show). The close-up LOD gets a small cool-green floor too:
+          // only shaded cells move (the lit result wins through the max), a crown stays darker than its sunlit side
+          float vfNear = vLeaf * (1.0 - smoothstep(16.0, 34.0, length(vViewPosition))) * (1.0 - smoothstep(0.3, 0.85, uVegNight));
+          vfFloor += (diffuseColor.rgb * ${CONIFER_NEAR_SHARE.toFixed(2)} + vec3(${CONIFER_NEAR_LIFT})) * mix(vec3(1.0), clamp(vfSkyC / max(vfSkyL, 1e-4), 0.5, 1.6), 0.35) * vfNear * sqrt(clamp(vfSkyL / 0.66, 0.0, 1.0));`)
         .replace('#include <opaque_fragment>',
           `outgoingLight += max(vfFloor - outgoingLight, vec3(0.0)) * 0.9;
           #include <opaque_fragment>`);
