@@ -836,7 +836,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
       // the water in the cut (the ditch itself is an earthwork in the terrain): a ribbon on the surface, lower in a rain-fed ditch, white when it is ice
       const mo = opts.moat;
       if (run.finishedAt === null || !mo || mo.level <= 0.05) break;
-      const lv = Math.min(1, mo.level), lift = 0.30 + 0.06 * lv, hw = waterHalf(lift), wm: KitMaterialId = mo.frozen ? 'whitewash' : 'moat_water', ch = opts.channel;
+      const lv = Math.min(1, mo.level), lift = 0.22 + 0.06 * lv, hw = waterHalf(lift), wm: KitMaterialId = mo.frozen ? 'whitewash' : 'moat_water', ch = opts.channel;
       if (!ch) break;
       for (const [s0, s1] of spans) {
         let pos: number[] = [];
@@ -1109,6 +1109,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
   if (run.finishedAt !== null && run.kind !== 'ditch') {
     for (const g of run.gates) {
       if (g.garage || g.breach) continue;   // a gatehouse garage fills this gap; a breach is bare
+      if (run.kind === 'moat') continue;   // a moat's gap is a bridge: no posts, leaves or kit across the water
       const p0 = along(run.pts, g.at - g.w / 2), p1 = along(run.pts, g.at + g.w / 2);
       // the drive through this gate: the leaves open along it, and the entry gate's kit (sim/gateSecurity.ts) is laid out in its frame (gateKitLayout.ts)
       gateId = `wall:${run.id}:${g.at.toFixed(2)}`;
