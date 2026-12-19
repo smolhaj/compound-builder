@@ -24,6 +24,10 @@ import { dayIndex, type GameState, type Structure } from './state';
 import { isHome, BLUEPRINTS, totalHours } from './blueprints';
 import { mulberry32 } from './rng';
 import { pluralize } from './words';
+import { KIT } from '../game/buildkit/kit';
+
+/** What the player calls a building in a sentence: its shelf name, first letter lowered (not the kind id: "well drilled" is not a word). */
+export const sentenceName = (kind: string): string => { const n = KIT[kind]?.name ?? kind.replace(/_/g, ' '); return n.charAt(0).toLowerCase() + n.slice(1); };
 
 export type RentalKind = 'motel' | 'extended_stay' | 'rv' | 'modular';
 
@@ -173,7 +177,7 @@ export function rushPermit(s: GameState, id: string): string | null {
   if (!q) return st.rushed ? 'its permit was already rushed' : 'there is no permit under review to rush (or only days remain)';
   if (s.disaster.mode !== 'god' && s.money < q.fee) return `the expedite fee is $${q.fee.toLocaleString('en-US')}`;
   s.money -= q.fee;
-  const nm = st.kind.replace(/_/g, ' ');
+  const nm = sentenceName(st.kind);
   const caught = !q.legal && mulberry32((s.seed * 977 + dayIndex(s.clock.t) * 31 + hash(id)) >>> 0)() < q.risk;
   if (caught) {
     s.money -= q.fine; s.paper.fines += q.fine;

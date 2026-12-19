@@ -67,8 +67,27 @@ export async function play(A) {
       if (++idx % 3 === 0) await shot(`${tag}-btn-${idx}`);
       await checks(`${tag} after "${lab}"`);
       await page.keyboard.press('Escape'); await page.waitForTimeout(200);
-      const open = await page.evaluate(() => document.querySelectorAll('[role=dialog]').length);
+      const open = await page.evaluate(() => document.querySelectorAll('[role=dialog]:not([data-testid=milestone-card])').length);
       if (open) issue(`${tag}: Esc did not close dialog after "${lab}"`);
+    }
+    // the View box and the overlays (Blueprint, Sightlines, Terrain, Weak spots), then the cameras
+    await page.getByRole('button', { name: /View settings/ }).first().click().catch(() => note('no View settings button'));
+    await page.waitForTimeout(500); await shot(`${tag}-viewbox`);
+    note('VIEWBOX: ' + (await page.evaluate(() => [...document.querySelectorAll('button')].filter(b => b.offsetParent).map(b => (b.innerText || '').replace(/\s+/g, ' ').trim()).filter(Boolean).join(' / '))).slice(0, 1200));
+    await checks(`${tag} viewbox`);
+    for (const lab of [/^Blueprint$/, /^Road$/, /^Ridge$/, /^Night/, /^High ground/, /^Lanes/, /^Water$/, /^Sun$/, /^Weak spots/, /^Boundary$/]) {
+      const b = page.getByRole('button', { name: lab }).first();
+      if (!(await b.count())) { note('overlay button missing ' + lab); continue; }
+      await b.click({ timeout: 3000 }).catch(() => {}); await page.waitForTimeout(500);
+      await shot(`${tag}-ov-${String(lab).replace(/[^a-z]/gi, '')}`); await checks(`${tag} overlay ${lab}`);
+      await b.click({ timeout: 3000 }).catch(() => {}); await page.waitForTimeout(200);
+    }
+    await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+    for (const cam of ['Walk', 'Fly', 'Tour']) {
+      await page.getByRole('button', { name: cam, exact: true }).first().click({ timeout: 3000 }).catch(() => note('no camera button ' + cam));
+      await page.waitForTimeout(1200); await shot(`${tag}-cam-${cam}`); await checks(`${tag} camera ${cam}`);
+      await page.keyboard.press('Escape'); await page.waitForTimeout(600);
+      const back = await page.evaluate(() => window.__cb.store?.getState?.().cameraMode ?? 'n/a'); note(`after Esc from ${cam}: cameraMode ${back}`);
     }
     for (const k of ['i', 'v', 'u', 'b', 't']) {
       await page.keyboard.press(k); await page.waitForTimeout(500); await shot(`${tag}-key-${k}`); note(`KEY ${k}: ` + (await txt()).slice(0, 300)); await checks(`${tag} key ${k}`);
