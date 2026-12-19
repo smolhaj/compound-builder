@@ -38,6 +38,16 @@ const deaths = (g: GameState, crew: number): { mean: number; se: number } => {
   const mean = xs.reduce((a, b) => a + b, 0) / N;
   return { mean, se: Math.sqrt(xs.reduce((a, x) => a + (x - mean) ** 2, 0) / (N - 1) / N) };
 };
+/** The bare lot's numbers, once per crew size: every element below is compared against the same seeded baseline (planBattle does not touch the game it plans on). */
+const bareRates = new Map<number, number>(), bareDeaths = new Map<number, { mean: number; se: number }>();
+const bareRate = (crew: number): number => { let v = bareRates.get(crew); if (v === undefined) { v = rate(base(), crew); bareRates.set(crew, v); } return v; };
+const bareDeath = (crew: number): { mean: number; se: number } => { let v = bareDeaths.get(crew); if (v === undefined) { v = deaths(base(), crew); bareDeaths.set(crew, v); } return v; };
+/** A baseline lot's rate and deaths, once per (lot label, crew): the same seeded raids against the same lot every time. */
+const lotMemo = new Map<string, { rate?: number; deaths?: { mean: number; se: number } }>();
+const lotNumbers = (label: string, mk: () => GameState, crew: number) => {
+  const k = `${label}|${crew}`; let m = lotMemo.get(k); if (!m) { m = {}; lotMemo.set(k, m); }
+  return { rate: () => (m.rate ??= rate(mk(), crew)), deaths: () => (m.deaths ??= deaths(mk(), crew)) };
+};
 /** Not worse beyond noise: with = without + 2 sigma of the difference. */
 const notWorse = (without: number, withEl: number) => {
   const sd = Math.sqrt((without * (1 - without) + withEl * (1 - withEl)) / N);
@@ -88,14 +98,14 @@ const ELEMENTS: Array<[string, (g: GameState) => void]> = [
 describe('every defensive element is monotone: a raid is never easier with it', () => {
   for (const crew of [6, 10]) for (const [name, add] of ELEMENTS) {
     it(`${name} (crew of ${crew})`, () => {
-      const a = base(), b = base();
+      const b = base();
       add(b);
-      notWorse(rate(a, crew), rate(b, crew));
+      notWorse(bareRate(crew), rate(b, crew));
     }, 120000);
     it(`${name} does not get more defenders killed (crew of ${crew})`, () => {
-      const a = base(), b = base();
+      const b = base();
       add(b);
-      const da = deaths(a, crew), db = deaths(b, crew);
+      const da = bareDeath(crew), db = deaths(b, crew);
       expect(db.mean).toBeLessThanOrEqual(da.mean + 2 * Math.hypot(da.se, db.se) + 1e-9);
     }, 120000);
   }
@@ -140,9 +150,9 @@ describe('a tunnel-bridge on the lot: the counters at its portal only make a rai
     ['a collapsed portal (rubble in the way)', g => { g.perimeter[0].collapsed = { at: 0, rubbleM3: 640, clearsAt: null }; }],
   ];
   for (const crew of [6, 10]) for (const [name, add] of ADD) it(`${name} (crew of ${crew})`, () => {
-    const a = base(), b = base();
-    tunnel(a); tunnel(b); add(b);
-    notWorse(rate(a, crew), rate(b, crew));
+    const b = base();
+    tunnel(b); add(b);
+    notWorse(lotNumbers('tunnel', () => { const a = base(); tunnel(a); return a; }, crew).rate(), rate(b, crew));
   }, 120000);
 });
 
@@ -178,10 +188,11 @@ describe('wall tops on a stone wall: every top only makes a raid harder than the
     ['a live electric fence choked in brush', g => { lit(g); g.perimeter[0].electric = true; g.perimeter[0].brush = 1; }],
   ];
   for (const crew of [6, 10]) for (const [name, add] of ADD) it(`${name} (crew of ${crew})`, () => {
-    const a = base(), b = base();
-    lit(a); stone(a); stone(b); add(b);
-    notWorse(rate(a, crew), rate(b, crew));
-    const da = deaths(a, crew), db = deaths(b, crew);
+    const b = base();
+    stone(b); add(b);
+    const bare = lotNumbers('stone', () => { const a = base(); lit(a); stone(a); return a; }, crew);
+    notWorse(bare.rate(), rate(b, crew));
+    const da = bare.deaths(), db = deaths(b, crew);
     expect(db.mean).toBeLessThanOrEqual(da.mean + 2 * Math.hypot(da.se, db.se) + 1e-9);
   }, 120000);
 });
