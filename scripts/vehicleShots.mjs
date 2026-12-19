@@ -37,6 +37,34 @@ try {
     console.error('contact', JSON.stringify(await page.evaluate(() => { const c = window.__cb.world.contact, m = c.mesh; return { n: m.count, vis: m.visible, par: !!m.parent, en: c.enabled, view: window.__cb.world._view, under: window.__cb.world._under, uni: { n: m.material.uniforms.uNight.value, o: m.material.uniforms.uOpacity.value } }; })));
     await page.evaluate(() => { const m = window.__cb.world.contact.mesh.material; m.uniforms.uColor.value.set(1, 0, 0); m.uniforms.uOpacity.value = 6; });
   }
+  if (args.includes('--extras')) {
+    // a pickup copied from the garage onto the open gravel ahead of the yard row, and the delivery truck held on the driveway and at the yard
+    await page.evaluate(() => {
+      const w = window.__cb.world, src = w.fleet.group.children.find(g => g.userData.kind === 'pickup'), ref = w.fleet.group.children.find(g => g.userData.kind === 'motorhome');
+      if (src && ref) { const c = src.clone(); c.position.set(ref.position.x + 2.2, w.groundAt(ref.position.x + 2.2, ref.position.z - 0.4) + 0.004, ref.position.z - 0.4); c.rotation.set(0, ref.rotation.y, 0); c.visible = true; c.userData = { ...src.userData, extra: true }; w.fleet.group.add(c); }
+    });
+    for (const t of times) {
+      await page.evaluate(t => window.__cb.store.getState().setTimeOfDay(t), t);
+      const P = await page.evaluate(() => { const g = window.__cb.world.fleet.group.children.find(g => g.userData.extra); return g && { x: g.position.x, z: g.position.z, rot: g.rotation.y }; });
+      if (P) {
+        const c = Math.cos(P.rot), s = Math.sin(P.rot);
+        await place(P.x + c * 0.5, P.z - s * 0.5, P.x, P.z); await eye(P.x + c * 1.1 + s * 0.9, P.z - s * 1.1 + c * 0.9, P.x, P.z, 0.22); await place(P.x + c * 0.5, P.z - s * 0.5, P.x, P.z);
+        await shoot(`${t}h-pickup-open-eye`);
+        await page.evaluate(([x, z]) => { const { world, cam } = window.__cb; window.__cb.qa.pose = null; cam.target.set(x, world.groundAt(x, z) + 0.2, z); cam.radius = 2.6; cam.pitch = 1.0; cam.yaw = 0.7; }, [P.x, P.z]);
+        await shoot(`${t}h-pickup-open-top`);
+      }
+      for (const d of [14, -1]) {
+        const T = await page.evaluate(d => { const w = window.__cb.world; w.truck.qaHold([{ material: 'lumber', qty: 8 }], d); const p = w.truck.contactPose; return p; }, d);
+        if (!T) { console.error('no truck pose'); continue; }
+        const c = Math.cos(T.rot), s = Math.sin(T.rot);
+        await place(T.x + c * 0.8, T.z - s * 0.8, T.x, T.z); await eye(T.x + c * 1.4 + s * 1.3, T.z - s * 1.4 + c * 1.3, T.x, T.z, 0.3); await place(T.x + c * 0.8, T.z - s * 0.8, T.x, T.z);
+        await shoot(`${t}h-truck-${d < 0 ? 'yard' : 'drive'}-eye`);
+        await page.evaluate(([x, z]) => { const { world, cam } = window.__cb; window.__cb.qa.pose = null; cam.target.set(x, world.groundAt(x, z) + 0.2, z); cam.radius = 3.4; cam.pitch = 0.95; cam.yaw = 0.7; }, [T.x, T.z]);
+        await shoot(`${t}h-truck-${d < 0 ? 'yard' : 'drive'}-top`);
+      }
+    }
+    await browser.close(); vite.kill(); process.exit(0);
+  }
   const pick = [...new Map(V.map(v => [v.kind, v])).values()].slice(0, Number(opt('--n', 3)));
   console.error('pick', JSON.stringify(pick.map(v => v.kind)));
   for (const t of times) {

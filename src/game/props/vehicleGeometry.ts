@@ -237,10 +237,10 @@ const solidMat = (): THREE.MeshStandardMaterial => {
       float vhash(vec3 p) { return fract(sin(dot(floor(p), vec3(127.1, 311.7, 74.7))) * 43758.5453); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
       {
-        float lo = smoothstep(0.22, 0.0, vVehP.y);                                  // mud and road film up the lower body and the tires
-        float cake = lo * (0.55 + 0.45 * vhash(vVehP * 70.0));
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.15, 0.1), cake * 0.75);
-        if (vPaint > 0.5 && vPaint < 1.5) {
+        if (vPaint > 0.5 && vPaint < 1.5) {                                          // (weathering is for the painted parts only: tires, hubs and trim stay clean)
+          float lo = smoothstep(0.22, 0.0, vVehP.y);                                // mud and road film up the lower body
+          float cake = lo * (0.55 + 0.45 * vhash(vVehP * 70.0));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.15, 0.1), cake * 0.75);
           float streak = smoothstep(0.55, 1.0, vhash(vec3(floor(vVehP.x * 90.0), 0.0, floor(vVehP.z * 40.0)))) * smoothstep(0.1, 0.3, vVehP.y) * 0.18;
           float fade = smoothstep(0.24, 0.34, vVehP.y) * 0.12;
           float chip = step(0.985, vhash(vVehP * 160.0)) * smoothstep(0.14, 0.04, vVehP.y);
@@ -253,7 +253,7 @@ const solidMat = (): THREE.MeshStandardMaterial => {
       if (vPaint > 0.5 && vPaint < 1.5) totalEmissiveRadiance += diffuseColor.rgb * 0.14 * (1.0 - 0.45 * dot(diffuseColor.rgb, vec3(0.333))) * uLift;
       if (vPaint > 1.5) totalEmissiveRadiance += vec3(0.13, 0.125, 0.06);`);
   };
-  m.customProgramCacheKey = () => 'vehicle-solid-v1';
+  m.customProgramCacheKey = () => 'vehicle-solid-v2';
   m.color.setScalar((1 - 0.5 * _vehNight.n) * (1 - 0.42 * _vehNight.a)); _lift.value = _vehNight.k * (1 - 0.7 * _vehNight.a);
   return (_solid = m);
 };
