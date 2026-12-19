@@ -35,7 +35,7 @@ await showcase({
     // wheel contact: the real truck on the driveway and a second one on the steepest grade near camp, ray test under each wheel bottom
     const Tg = await import('/src/game/props/truckGeometry.ts'), P = await import('/src/game/props/vehiclePose.ts');
     let st = null;
-    for (let dx = -40; dx <= 40; dx += 2) for (let dz = -40; dz <= 40; dz += 2) { const px = c[0] + dx, pz = c[1] + dz; if (Math.hypot(dx, dz) < 12 || w.onBuilding(px, pz, 4, true, true)) continue; const gr = Math.abs(w.groundAt(px, pz + 1) - w.groundAt(px, pz - 1)) / 2 + Math.abs(w.groundAt(px + 1, pz) - w.groundAt(px - 1, pz)) / 2; if (gr < 0.55 && (!st || gr > st.gr)) st = { gr, x: px, z: pz }; }
+    for (let dx = -40; dx <= 40; dx += 2) for (let dz = -40; dz <= 40; dz += 2) { const px = c[0] + dx, pz = c[1] + dz; if (Math.hypot(dx, dz) < 12 || w.onBuilding(px, pz, 4, true, true)) continue; const gr = Math.abs(w.groundAt(px, pz + 1) - w.groundAt(px, pz - 1)) / 2 + Math.abs(w.groundAt(px + 1, pz) - w.groundAt(px - 1, pz)) / 2; if (gr < 0.14 && (!st || gr > st.gr)) st = { gr, x: px, z: pz }; }
     const slopeTruck = Tg.buildTruck(); const f = P.fitVehiclePose(floor, st.x, st.z, 0.7, 0.165, 0.445);
     slopeTruck.position.set(st.x, f.y, st.z); slopeTruck.rotation.order = 'YXZ'; slopeTruck.rotation.set(f.pitch, 0.7, f.roll); root.add(slopeTruck); slopeTruck.updateMatrixWorld(true);
     const gap = (tk) => { const out = []; for (const [lx, lz] of [[0.165, 0.47], [-0.165, 0.47], [0.165, -0.42], [-0.165, -0.42]]) { const v = new TH.Vector3(lx, 0, lz).applyMatrix4(tk.matrixWorld); out.push(+(v.y - floor(v.x, v.z)).toFixed(3)); } return out; };

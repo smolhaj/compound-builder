@@ -60,7 +60,7 @@ await showcase({
     await set({ hour: 10, bp: false, view: 'full', ug: false });
     await orbit(52, 0.6, 0.8, v.x + 3, v.z + 6); await shot('01-aerial-day');
     await orbit(24, 0.65, 0.8, v.x + 3, v.z + 3); await shot('01c-aerial-close-day');
-    if (notes.gatePt) { await orbit(12, 0.35, 1.0, notes.gatePt[0], notes.gatePt[1], 0.4); await shot('01b-yard-fence-gate-on-the-drive'); await orbit(4, 0.25, 0.8, notes.gatePt[0], notes.gatePt[1], 0.3); await shot('01d-gate-close-outside'); await orbit(4, 0.25, 3.9, notes.gatePt[0], notes.gatePt[1], 0.3); await shot('01e-gate-close-inside'); await orbit(6.5, 0.5, 2.3, notes.gatePt[0], notes.gatePt[1], 0.5); await shot('01f-gate-from-road-high'); await orbit(6.5, 0.5, 5.6, notes.gatePt[0], notes.gatePt[1], 0.5); await shot('01g-gate-from-yard-high'); }
+    if (notes.gatePt) { await orbit(12, 0.35, 1.0, notes.gatePt[0], notes.gatePt[1], 0.4); await shot('01b-yard-fence-gate-on-the-drive'); await set({ hour: 18.6 }); await shot('01b2-gate-dusk'); await set({ hour: 10 }); await orbit(4, 0.25, 0.8, notes.gatePt[0], notes.gatePt[1], 0.3); await shot('01d-gate-close-outside'); await orbit(4, 0.25, 3.9, notes.gatePt[0], notes.gatePt[1], 0.3); await shot('01e-gate-close-inside'); await orbit(6.5, 0.5, 2.3, notes.gatePt[0], notes.gatePt[1], 0.5); await shot('01f-gate-from-road-high'); await orbit(6.5, 0.5, 5.6, notes.gatePt[0], notes.gatePt[1], 0.5); await shot('01g-gate-from-yard-high'); }
     await orbit(24, 1.1, 0.8, v.x, v.z); await shot('02-top-day');
     await orbit(18, 0.35, 2.4, v.x, v.z); await shot('03-three-quarter-day');
     // eye level with a person on the green
