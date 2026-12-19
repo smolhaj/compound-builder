@@ -852,15 +852,19 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
         const n = Math.max(1, Math.ceil((s1 - s0) / 0.3));
         const stations: number[] = [];
         for (let i = 0; i <= n; i++) { const sv = s0 + (s1 - s0) * i / n; if (!ch.breaks.some(b => Math.abs(sv - b) < MOAT.dropHalf)) stations.push(sv); }
-        // a piece that ends at a rock cut closes in a rounded pool (a quarter ellipse over the water's own half width) instead of a flat square end
-        const capA = !!opts.caps?.[0] && s0 <= 1e-6, capB = !!opts.caps?.[1] && s1 >= ch.length - 1e-6, E = Math.max(0.4, hw);
-        for (const f of [0.03, 0.12, 0.25, 0.42, 0.64]) { if (capA && f * E < (s1 - s0) / 2) stations.push(s0 + f * E); if (capB && f * E < (s1 - s0) / 2) stations.push(s1 - f * E); }
+        // a piece that ends at a rock cut closes in a rounded pool (a quarter ellipse over the water's own half width) instead of a flat square end; each cap is its own
+        // strip (the body keeps its square-ended strip up to where the cap begins)
+        const capA = !!opts.caps?.[0] && s0 <= 1e-6, capB = !!opts.caps?.[1] && s1 >= ch.length - 1e-6, E = Math.min(Math.max(0.4, hw), (s1 - s0) / 2.2);
         const capF = (s: number): number => {
           let f = 1;
           if (capA) { const u = Math.min(1, (s - s0) / E); f = Math.min(f, Math.sqrt(Math.max(0, 1 - (1 - u) * (1 - u)))); }
           if (capB) { const u = Math.min(1, (s1 - s) / E); f = Math.min(f, Math.sqrt(Math.max(0, 1 - (1 - u) * (1 - u)))); }
           return f;
         };
+        const capStart = capA ? s0 + E : -Infinity, capEnd = capB ? s1 - E : Infinity;
+        if (capA) stations.push(capStart);
+        if (capB) stations.push(capEnd);
+        for (const f of [0.03, 0.12, 0.25, 0.42, 0.64, 0.85]) { if (capA) stations.push(s0 + f * E); if (capB) stations.push(s1 - f * E); }
         for (const b of ch.breaks) if (b > s0 + 0.05 && b < s1 - 0.05) stations.push(b - MOAT.dropHalf, b + MOAT.dropHalf);
         stations.sort((a, b) => a - b);
         const yAt = (s: number) => ch.bed[poolAt(ch, s)] + lift;   // (the water falls a step over 2 x dropHalf: a steep ramp of the surface, not a vertical sheet that reflects the whole sky)
@@ -876,16 +880,21 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
           }
         };
         const dCrest = MOAT.bedHalf + MOAT.crest * MOAT.wetRun, rIn = dCrest - 0.06, rOut = dCrest + MOAT.crestWidth + 0.04;
-        for (const s of stations) {
+        const emit = (s: number): boolean => {
           const q = along(run.pts, s), y = yAt(s), yc = ch.bed[poolAt(ch, s)] + MOAT.crest;   // (the crest the terrain is graded to, game/perimeter/moatChannel)
           // where the line meets the creek, the creek is the moat: no second ribbon over its water or banks
-          if (opts.creek && Math.abs(q.z - opts.creek.zAt(q.x)) < opts.creek.halfWidth + 2.5) { flush(); rimFlush(); continue; }
+          if (opts.creek && Math.abs(q.z - opts.creek.zAt(q.x)) < opts.creek.halfWidth + 2.5) { flush(); rimFlush(); return false; }
           const cf = capF(s), lw = (hw + 0.06) * cf;
           pos.push(q.x + q.dz * lw, y, q.z - q.dx * lw, q.x - q.dz * lw, y, q.z + q.dx * lw);
           for (const [i, sg] of ([[0, 1], [1, -1]] as const)) {
             const ax = q.x + q.dz * rIn * cf * sg, az = q.z - q.dx * rIn * cf * sg, bx = q.x + q.dz * rOut * cf * sg, bz = q.z - q.dx * rOut * cf * sg;
             rimPos[i].push(ax, yc + 0.03, az, bx, yc + 0.03, bz);
           }
+          return true;
+        };
+        for (const s of stations) {
+          if (!emit(s)) continue;
+          if (Math.abs(s - capStart) < 1e-9 || Math.abs(s - capEnd) < 1e-9) { flush(); rimFlush(); emit(s); }   // (the body's strip and each cap's strip meet at the same station)
         }
         flush(); rimFlush();
       }
