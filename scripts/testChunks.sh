@@ -8,8 +8,8 @@
 #   TOP=25 scripts/testChunks.sh smoke    show the 25 slowest files (default 15)
 #   KEEP_GOING=0 scripts/testChunks.sh    stop at the first failing chunk (default: run all)
 #   VITEST_ARGS="--bail=1" ...            extra vitest arguments
-# Per-chunk JSON reports land in $OUT (default /tmp/cb-testchunks); the box lock /tmp/cb-check.lock is held while a chunk runs,
-# so two agents never run heavy suites at once.
+# Per-chunk JSON reports land in $OUT (default /tmp/cb-testchunks); the box lock /tmp/cb-check.lock is held while a chunk runs (the wait is not
+# counted in the chunk time), so two agents never run heavy suites at once.
 set -u
 cd "$(dirname "$0")/.."
 OUT=${OUT:-/tmp/cb-testchunks}
@@ -65,11 +65,14 @@ for c in "${CHUNKS[@]}"; do
   fi
   [[ -z ${FILES[$n]} ]] && continue
   echo "=== chunk $n ($(wc -w <<<"${FILES[$n]}") files)"
+  # wait for the box lock first so the chunk time below is the run itself, not the queue behind another agent
+  exec 9>/tmp/cb-check.lock; flock 9
   s=$SECONDS
   # shellcheck disable=SC2086
-  flock /tmp/cb-check.lock npx vitest run ${FILES[$n]} --reporter=dot --reporter=json --outputFile.json="$OUT/$n.json" ${VITEST_ARGS:-} 2>&1 | tail -n 25
+  npx vitest run ${FILES[$n]} --reporter=dot --reporter=json --outputFile.json="$OUT/$n.json" ${VITEST_ARGS:-} 2>&1 | tail -n 25
   rc=${PIPESTATUS[0]}
   d=$((SECONDS - s))
+  flock -u 9; exec 9>&-
   if ((rc == 0)); then SUMMARY+=("PASS  $n  ${d}s"); else SUMMARY+=("FAIL  $n  ${d}s"); FAILED=1; [[ $KEEP_GOING == 0 ]] && break; fi
 done
 

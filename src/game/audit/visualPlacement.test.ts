@@ -66,7 +66,7 @@ describe('visual placement gate: seeds the scene audit does not use', () => {
             if (loose.length && wp.gates === 0 && wp.creekCrossings === 0 && wp.barsM === 0) bad.push(`${spec.label}: fence has ${loose.length} open end(s) and no gate or creek to explain them, e.g. ${loose[0].p.map(v => v.toFixed(1))}`);
           }
         }
-        layStarterCompound(sc);
+        layStarterCompound(sc, 600_000, plan);
         bad.push(...fresh(fmt(sceneProblems(sc))));
       }
       expect(bad).toEqual([]);

@@ -119,7 +119,8 @@ export function gradeAll(sc: Scene): void {
 // ── building the compound ──
 
 /** Place what came with the land, then lay the starter compound ("Place all"), as a first-night player does. */
-export function layStarterCompound(sc: Scene, money = 600_000): number {
+/** `proposal`: the plan a test already asked `planStarter` for on this very scene (same query and geometry, nothing laid since): reused instead of planned a second time. */
+export function layStarterCompound(sc: Scene, money = 600_000, proposal?: ReturnType<typeof planStarter>): number {
   const { g } = sc;
   g.money = Math.max(g.money, money);
   const lost = g.structures.filter(x => x.unplaced);
@@ -129,7 +130,7 @@ export function layStarterCompound(sc: Scene, money = 600_000): number {
     g.structures = g.structures.filter(x => !x.unplaced);
   }
   const geo = { creekZ: (x: number) => sc.parcel.creek.zAt(x), creekHalf: sc.parcel.creek.halfWidth, wet: (x: number, z: number) => sc.parcel.isCreek(x, z), roadGate: [sc.access.gate.x, sc.access.gate.z] as Pt, drive: sc.access.drive, center: [sc.camp.x, sc.camp.z] as Pt, ground: (x: number, z: number) => sc.parcel.natural(x, z).h };
-  const plan = planStarter(g, { query: sc.query, geo });
+  const plan = proposal ?? planStarter(g, { query: sc.query, geo });
   let n = 0;
   if (plan.problem) return 0;
   for (const p of plan.pieces.filter(x => !x.later)) {
