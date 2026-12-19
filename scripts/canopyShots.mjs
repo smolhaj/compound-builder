@@ -46,6 +46,6 @@ try {
   const AIR = { airsummer: 'summer', airspring: 'spring', airfall: 'fall', airwinter: 'winter' };
   const personPose = hour => page.evaluate(hour => { const cb = window.__cb, W = cb.world, g = W.groundAt, ps = W.family.positions(); if (!ps.length) throw new Error('no people drawn'); const p = ps[0]; const [cx, cz] = W.openSpotNear(p.x + 0.9, p.z + 0.9, 0.2); cb.store.getState().setTimeOfDay(hour); cb.qa.pose = { x: cx, y: g(cx, cz) + 0.22, z: cz, lx: p.x, ly: g(p.x, p.z) + 0.16, lz: p.z, fov: 55 }; }, hour);
   for (const k of want) {
-    if (AIR[k]) { await page.evaluate(sn => window.__cb.store.getState().setSeasonMode(sn), AIR[k]); await orbit(34, 0.75, 0.6, window.__spot.x, window.__spot.z, 0, 8); await save(k); continue; }
+    if (AIR[k]) { await page.evaluate(sn => window.__cb.store.getState().setSeasonMode(sn), AIR[k]); const sp = await page.evaluate(() => ({ x: window.__spot.x, z: window.__spot.z })); await orbit(34, 0.75, 0.6, sp.x, sp.z, 0, 8); await save(k); continue; }
     if (k === 'person') { await page.evaluate(() => window.__cb.store.getState().setSeasonMode('summer')); await personPose(10); await save(k); continue; } const [up, hour, season = 'summer'] = F[k]; await page.evaluate(sn => window.__cb.store.getState().setSeasonMode(sn), season); await pose(up, hour); await save(k); }
 } finally { await browser.close(); vite.kill(); setTimeout(() => process.exit(0), 200); }
