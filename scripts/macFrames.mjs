@@ -24,7 +24,7 @@ try {
   await page.waitForFunction(() => window.__cb?.qa?.renderNow && window.__showcase, null, { timeout: 900000 });
   const rep = await page.evaluate(() => window.__showcase);
   if (rep.error) { console.error(rep.error); process.exit(2); }
-  await page.evaluate(() => { const { game, store } = window.__cb; game.getState().setSpeed(0); store.getState().setTimeOfDay(10); if (!args.includes('--first')) store.getState().setWeatherMode('clear'); store.getState().setSeasonMode('summer'); });
+  await page.evaluate(first => { const { game, store } = window.__cb; game.getState().setSpeed(0); store.getState().setTimeOfDay(10); if (!first) store.getState().setWeatherMode('clear'); store.getState().setSeasonMode('summer'); }, args.includes('--first'));
   // --bake: the old tree only bakes the sky's environment at the first weather or tint change; this makes the next updateDayNight bake at the current hour and sky (the "settled" look players saw in practice)
   if (args.includes('--bake')) await page.evaluate(() => { const ws = window.__cb.ws; ws._lastEnvUpdateHour = 0; });   // (hour 0 makes the next updateDayNight bake as the first weather change does, at the then-current hour and sky)
   for (let i = 0; i < 14; i++) { await page.evaluate(() => window.__cb.qa.renderNow()); await page.waitForTimeout(120); }   // (the woods are planted a few chunks a frame)
