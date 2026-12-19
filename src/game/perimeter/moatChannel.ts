@@ -30,6 +30,8 @@ export const MOAT = {
   tol: 0.16,
   /** A gap (the bridge's) is dug out over this far inside its edge: the bed rises to the ground there instead of ending in a wall one cell high. */
   gateRamp: 1,
+  /** A covered bridge's span is levelled this far past its footings on each side. */
+  levelMargin: 0.5,
   /** Sample spacing along the line. */
   spacing: 0.3,
 } as const;
@@ -69,10 +71,17 @@ function pointAt(pts: ReadonlyArray<Pt>, s: number): Pt {
 }
 
 /** Plan the channel along a center line over natural ground `natural(x, z)`. */
-export function planMoatChannel(pts: ReadonlyArray<Pt>, natural: (x: number, z: number) => number): MoatChannel {
+export function planMoatChannel(pts: ReadonlyArray<Pt>, natural: (x: number, z: number) => number, levelSpans: ReadonlyArray<{ at: number; w: number }> = []): MoatChannel {
   const length = polyLen(pts), n = Math.max(1, Math.ceil(length / MOAT.spacing));
   const ss = Array.from({ length: n + 1 }, (_, i) => length * i / n);
   const bedH = ss.map(s => { const p = pointAt(pts, s); return natural(p[0], p[1]) - MOAT.depth; });
+  // under a covered bridge the water runs on through the span: the bed there is one level, the lowest natural bed in the span (and `levelMargin` either side), so the span is a single calm pool and not a chain of short steep ones where the ground falls
+  for (const g of levelSpans) {
+    const idx = ss.map((s, i) => (Math.abs(s - g.at) <= g.w / 2 + MOAT.levelMargin ? i : -1)).filter(i => i >= 0);
+    if (!idx.length) continue;
+    const lo = Math.min(...idx.map(i => bedH[i]));
+    for (const i of idx) bedH[i] = lo;
+  }
   const pl = moatPools(bedH, 0, MOAT.tol);
   const bed: number[] = [], breaks: number[] = [];
   for (let i = 0; i < bedH.length; i++) if (i === 0 || pl.pool[i] !== pl.pool[i - 1]) bed.push(pl.level[i]);

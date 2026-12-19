@@ -1815,9 +1815,10 @@ export class HomesteadWorld {
     });
     const channelOf = (r: PerimeterRun): MoatChannel | undefined => {
       if (r.kind !== 'moat') return undefined;
-      const key = JSON.stringify(r.pts), hit = this._channels.get(r.id);
+      const open = openGates(r), spans = r.gates.filter(g => !open.includes(g)).map(g => ({ at: g.at, w: g.w }));   // (the gates a bridge covers: the water runs level through them)
+      const key = JSON.stringify(r.pts) + (spans.length ? JSON.stringify(spans) : ''), hit = this._channels.get(r.id);
       if (hit?.key === key) return hit.ch;
-      const ch = planMoatChannel(r.pts, (x, z) => this.parcel.natural(x, z).h);
+      const ch = planMoatChannel(r.pts, (x, z) => this.parcel.natural(x, z).h, spans);
       this._channels.set(r.id, { key, ch });
       return ch;
     };
