@@ -82,4 +82,13 @@ describe('moat channel: a dug channel with a bank on both sides', () => {
     for (let s = 3.0; s <= 3.0 + MOAT.gateRamp; s += 0.05) { const h = bed(s); expect(h).toBeGreaterThanOrEqual(prev - 1e-9); expect(h - prev).toBeLessThan(0.1); prev = h; }   // a slope of under 0.1 u per 0.05 u: no step
     for (let s = 5.05; s <= 7.0; s += 0.05) expect(bed(s)).toBeLessThanOrEqual(bed(s - 0.05) + 1e-9);   // and the same on the far side (the dig deepens to the edge)
   });
+  it('a levelled span under a bridge is one pool even where the ground falls steeply', () => {
+    const fall = (x: number) => 10 - 0.2 * x;   // 0.7 u of fall over the 3.5 u under the deck: a chain of pools without the level
+    const plain = planMoatChannel(line(12), fall), span = [{ at: 6, w: 3 }];
+    const lev = planMoatChannel(line(12), fall, span);
+    const inSpan = (ch: ReturnType<typeof planMoatChannel>) => new Set([4.5, 5, 5.5, 6, 6.5, 7, 7.5].map(s => poolAt(ch, s))).size;
+    expect(inSpan(plain)).toBeGreaterThan(1);
+    expect(inSpan(lev)).toBe(1);
+    expect(lev.breaks.every(b => b < 4.5 + 0.01 || b > 7.5 - 0.01)).toBe(true);   // the drops stand at the ends of the span, not under the deck
+  });
 });
