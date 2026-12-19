@@ -46,6 +46,11 @@ try {
   await orbit(6, 1.0, 0.6, st.x, st.z, 0.3, 14);
   await page.evaluate(() => window.__cb.store.getState().setBuildingView('cutaway'));
   await save('5-cabin-cutaway');
+  // 6 and 7. the yard fleet close up (camp33: batched vehicles), day and night, from the camp side
+  await page.evaluate(() => window.__cb.store.getState().setBuildingView('full'));
+  const veh = await page.evaluate(() => { const vs = window.__cb.world.fleet.group.children.filter(g => g.visible); if (!vs.length) return null; let x = 0, z = 0; for (const g of vs) { x += g.position.x; z += g.position.z; } return { x: x / vs.length, z: z / vs.length, n: vs.length }; });
+  console.error('fleet', JSON.stringify(veh));
+  if (veh) { await orbit(2.4, 0.35, 0.8, veh.x, veh.z, 0.15, 10); await save('6-fleet-day'); await orbit(2.4, 0.35, 0.8, veh.x, veh.z, 0.15, 23); await save('7-fleet-night'); }
   const progs = await page.evaluate(() => { const r = window.__cb.ws.renderer; r.info.autoReset = false; r.info.reset(); r.render(window.__cb.ws.scene, window.__cb.ws.camera); return { programs: r.info.programs.length, calls: r.info.render.calls }; });
   writeFileSync(`${outDir}/info.json`, JSON.stringify(progs));
   console.error('programs', JSON.stringify(progs));

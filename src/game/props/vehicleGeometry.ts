@@ -201,6 +201,7 @@ export function setVehicleNight(night: number, ash = 0): void {
   // (ash: smoke and fallout over the place dull the paint and cut its daytime self-glow, so a pale truck is not the one bright thing in a burned yard)
   for (const [hex, m] of matCache) { m.emissiveIntensity = k * (1 - 0.7 * a); m.color.setHex(hex).multiplyScalar((1 - 0.5 * n) * (1 - 0.42 * a)); }
   for (const m of [_trim, _chrome]) if (m) m.color.setHex(m === _trim ? 0x34363a : 0xb8bcc0).multiplyScalar(1 - 0.35 * n);
+  _batchNight.value.set((1 - 0.5 * n) * (1 - 0.42 * a), 1 - 0.35 * n, k * (1 - 0.7 * a));
 }
 let _trim: THREE.MeshStandardMaterial | null = null, _chrome: THREE.MeshStandardMaterial | null = null, _light: THREE.MeshStandardMaterial | null = null;
 const trimMat = () => (_trim ??= new THREE.MeshStandardMaterial({ color: 0x34363a, roughness: 0.85 }));
@@ -215,8 +216,59 @@ export function paintFor(kind: VehicleKind, id: string): number {
   return list[h % list.length];
 }
 
-/** A vehicle of this kind, front toward +z, wheels on y = 0. `fried`: dull and dead. */
-export function buildVehicle(kind: VehicleKind, color = PAINT[kind][0]): THREE.Group {
+/**
+ * One material for every batched vehicle (`buildVehicle(kind, color, true)`): the paint, trim, chrome, accent and lamp parts of a vehicle in ONE mesh.
+ * Each vertex carries its own base color (`color`), self-glow (`aEmis`) and surface (`aSurf`: roughness, metalness, group 0 paint / 1 trim / 2 chrome / 3 lamp);
+ * the night dim (`setVehicleNight`) is three shared uniforms, so the look equals the separate paint / trim / chrome / lamp materials above.
+ */
+const _batchNight = { value: new THREE.Vector3(1, 1, 1) };   // x: paint albedo scale, y: trim and chrome albedo scale, z: paint self-glow scale
+let _batchMat: THREE.MeshStandardMaterial | null = null;
+function batchMat(): THREE.MeshStandardMaterial {
+  if (_batchMat) return _batchMat;
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0 });
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uVehNight = _batchNight;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aEmis;\nattribute vec3 aSurf;\nvarying vec3 vVehP;\nvarying vec3 vEmis;\nvarying vec3 vSurf;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvVehP = position; vEmis = aEmis; vSurf = aSurf;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      uniform vec3 uVehNight;
+      varying vec3 vVehP;
+      varying vec3 vEmis;
+      varying vec3 vSurf;
+      float vhash(vec3 p) { return fract(sin(dot(floor(p), vec3(127.1, 311.7, 74.7))) * 43758.5453); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      if (vSurf.z < 0.5) diffuseColor.rgb *= uVehNight.x; else if (vSurf.z < 2.5) diffuseColor.rgb *= uVehNight.y;
+      if (vSurf.z < 0.5) {
+        float lo = smoothstep(0.22, 0.0, vVehP.y);
+        float cake = lo * (0.55 + 0.45 * vhash(vVehP * 70.0));
+        float streak = smoothstep(0.55, 1.0, vhash(vec3(floor(vVehP.x * 90.0), 0.0, floor(vVehP.z * 40.0)))) * smoothstep(0.1, 0.3, vVehP.y) * 0.18;
+        float fade = smoothstep(0.24, 0.34, vVehP.y) * 0.12;
+        float chip = step(0.985, vhash(vVehP * 160.0)) * smoothstep(0.14, 0.04, vVehP.y);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.15, 0.1), cake * 0.75);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.8 + 0.05, streak);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.85), fade * 0.35);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.35, 0.16, 0.07), chip * 0.8);
+      }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = vSurf.x;')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = vSurf.y;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance = vEmis * (vSurf.z < 0.5 ? uVehNight.z : 1.0);');
+  };
+  m.customProgramCacheKey = () => 'vehicle-batched-v1';
+  return (_batchMat = m);
+}
+/** A part list as one geometry with the batched attributes (color, aEmis, aSurf). */
+function batchedAttrs(geo: G, col: THREE.Color, emis: THREE.Color, rough: number, metal: number, grp: number): G {
+  const n = geo.attributes.position.count, c = new Float32Array(n * 3), e = new Float32Array(n * 3), s = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { col.toArray(c, i * 3); emis.toArray(e, i * 3); s[i * 3] = rough; s[i * 3 + 1] = metal; s[i * 3 + 2] = grp; }
+  geo.setAttribute('color', new THREE.BufferAttribute(c, 3)); geo.setAttribute('aEmis', new THREE.BufferAttribute(e, 3)); geo.setAttribute('aSurf', new THREE.BufferAttribute(s, 3));
+  return geo;
+}
+
+/**
+ * A vehicle of this kind, front toward +z, wheels on y = 0. `batched`: the paint, trim, chrome, accent and lamp parts are ONE mesh (and the glass a second) on a
+ * material every batched vehicle shares: the same look in two draw calls instead of up to six (the yard fleet uses it; the traffic and raid vehicles keep their parts).
+ */
+export function buildVehicle(kind: VehicleKind, color = PAINT[kind][0], batched = false): THREE.Group {
   const p = parts();
   switch (kind) {
     case 'pickup': pickup(p, false); break;
@@ -237,6 +289,22 @@ export function buildVehicle(kind: VehicleKind, color = PAINT[kind][0]): THREE.G
     g.add(m);
   };
   const accentColor = kind === 'tractor' || kind === 'atv' ? 0xd8d4c8 : kind === 'motorhome' ? 0x3f6a8c : kind === 'old_pickup' ? 0xf0ead2 : 0x303236;
+  if (batched) {
+    const emisOf = (c: number) => new THREE.Color(c).multiplyScalar(0.14 * (1 - 0.45 * new THREE.Color(c).getHSL({ h: 0, s: 0, l: 0 }).l));
+    const lamp = new THREE.Color(0x222010), none = new THREE.Color(0, 0, 0);
+    const all: G[] = [];
+    const put = (list: G[], c: number, e: THREE.Color, rough: number, metal: number, grp: number) => { const col = new THREE.Color(c); for (const x of list) all.push(batchedAttrs(x.index ? x.toNonIndexed() : x, col, e, rough, metal, grp)); };
+    put(p.body, color, emisOf(color), 0.5, 0.06, 0);
+    put(p.trim, 0x34363a, none, 0.85, 0, 1);
+    put(p.chrome, 0xb8bcc0, none, 0.28, 0.9, 2);
+    put(p.accent, accentColor, emisOf(accentColor), 0.5, 0.06, 0);
+    put(p.light, 0xf2ecc8, lamp, 0.3, 0, 3);
+    const geo = mergeGeometries(all);
+    if (geo) { const m = new THREE.Mesh(geo, batchMat()); m.castShadow = true; m.receiveShadow = true; g.add(m); }
+    add(p.glass, kitMaterial('glass'));
+    g.userData = { type: 'vehicle', kind };
+    return g;
+  }
   add(p.body, paint(color));
   add(p.trim, trimMat());
   add(p.glass, kitMaterial('glass'));

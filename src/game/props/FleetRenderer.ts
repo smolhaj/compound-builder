@@ -159,7 +159,7 @@ export class FleetRenderer {
     for (const v of vs) {
       let it = this._items.get(v.id);
       if (!it) {
-        const g = buildVehicle(v.kind, paintFor(v.kind, v.id));
+        const g = buildVehicle(v.kind, paintFor(v.kind, v.id), true);
         this.group.add(g);
         it = { v, group: g, built: v.kind, anim: null, wasAway: !!v.away, spot: null };
         this._items.set(v.id, it);

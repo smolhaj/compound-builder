@@ -107,3 +107,18 @@ describe('vehicles at night', () => {
     setVehicleNight(0); expect(body.emissiveIntensity).toBe(1); expect(lum(body)).toBeCloseTo(dayLum, 5);
   });
 });
+
+describe('batched vehicles (the yard fleet): same shape, at most two draw calls', () => {
+  it('every kind keeps its bounds and triangle count and draws in two meshes or fewer', () => {
+    for (const k of VEHICLE_KINDS) {
+      const a = buildVehicle(k), b = buildVehicle(k, undefined, true);
+      const meshes = (g: THREE.Group) => g.children.filter(c => (c as THREE.Mesh).isMesh) as THREE.Mesh[];
+      const tris = (g: THREE.Group) => meshes(g).reduce((n, m) => n + m.geometry.attributes.position.count, 0);
+      expect(meshes(b).length).toBeLessThanOrEqual(2);
+      expect(meshes(b).length).toBeLessThan(meshes(a).length);
+      expect(tris(b)).toBe(tris(a));
+      expect(new THREE.Box3().setFromObject(b).equals(new THREE.Box3().setFromObject(a))).toBe(true);
+      for (const m of meshes(b)) { expect(m.castShadow).toBe(true); }
+    }
+  });
+});
