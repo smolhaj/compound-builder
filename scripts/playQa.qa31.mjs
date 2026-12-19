@@ -1,0 +1,78 @@
+/** QA sweep 31: first hour + HUD across the start matrix at 1280x800 and 1512x860.
+ *    flock /tmp/cb.lock node scripts/playQa.mjs qa31 <outDir> [port]      (env: CFGS="Appalachia:Standard,Mountain West:Hardcore", VP=1512x860)
+ * Frames per config, notes.txt with the visible text, and automatic checks: clipped text, metric units, UK spelling, console noise, dead bar buttons. */
+export async function play(A) {
+  const { page, st, shot, note, issue, wizard, click } = A;
+  const [vw, vh] = (process.env.VP ?? '1280x800').split('x').map(Number);
+  await page.setViewportSize({ width: vw, height: vh });
+  const cfgs = (process.env.CFGS ?? 'Appalachia:Standard').split(',').map(s => s.split(':'));
+  page.on('console', m => { if (m.type() === 'warning') issue('console warning: ' + m.text().slice(0, 200)); });
+  const txt = () => page.evaluate(() => document.body.innerText.replace(/\n+/g, ' | '));
+  const METRIC = /(\d\s?(km|kg|cm|mm|m²|m2|°C|ml|kW|kWh)\b|\d\s?m\b(?!\w)|\blit(er|re)s?\b|\bmeters?\b|\bmetres?\b|\bkilo(gram|meter|metre)s?\b|\bhectares?\b)/i;
+  const UK = /\b(colour|neighbour|centre|armour|metre|litre|favour|honour|labour|defence|grey|organis|realis|travell|cancell|programme|tyre|kerb)/i;
+  const checks = async tag => {
+    const r = await page.evaluate(() => {
+      const out = [];
+      for (const el of document.querySelectorAll('body *')) {
+        const cs = getComputedStyle(el);
+        if (cs.display === 'none' || cs.visibility === 'hidden' || el.closest('canvas')) continue;
+        const b = el.getBoundingClientRect(); if (b.width < 4 || b.height < 4) continue;
+        if (!el.childNodes.length || ![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
+        const clipX = el.scrollWidth > el.clientWidth + 2 && /hidden|clip/.test(cs.overflowX) && cs.textOverflow !== 'ellipsis';
+        const clipY = el.scrollHeight > el.clientHeight + 2 && /hidden|clip/.test(cs.overflowY) && !cs.webkitLineClamp?.length === false;
+        const off = b.right > innerWidth + 1 || b.bottom > innerHeight + 1 || b.left < -1;
+        if (clipX || clipY || off) out.push((clipX ? 'clipX ' : '') + (clipY ? 'clipY ' : '') + (off ? 'offscreen ' : '') + `[${Math.round(b.left)},${Math.round(b.top)},${Math.round(b.width)}x${Math.round(b.height)}] ` + el.innerText.replace(/\s+/g, ' ').slice(0, 70));
+      }
+      return out.slice(0, 12);
+    });
+    for (const x of r) issue(`${tag}: ${x}`);
+    const t = await page.evaluate(() => document.body.innerText);
+    const m = t.match(METRIC), u = t.match(UK);
+    if (m) issue(`${tag}: metric text "${t.slice(Math.max(0, m.index - 30), m.index + 30).replace(/\n/g, ' ')}"`);
+    if (u) issue(`${tag}: UK spelling "${t.slice(Math.max(0, u.index - 30), u.index + 30).replace(/\n/g, ' ')}"`);
+    await A.scanText(tag);
+  };
+  for (const [region, diff] of cfgs) {
+    const tag = `${region.replace(/ /g, '')}-${diff}-${vw}`;
+    note(`=== CONFIG ${tag}`);
+    await wizard({ region, difficulty: diff, lotPick: 'first', mode: 'Surprise' });
+    await page.waitForTimeout(800);
+    await shot(tag + '-start'); note('START: ' + (await txt()).slice(0, 1200)); await checks(tag + ' start');
+    for (let i = 0; i < 4; i++) { const nx = page.locator('[data-testid=welcome-next]'); if (!(await nx.count())) break; await nx.click(); await page.waitForTimeout(400); }
+    await shot(tag + '-tips'); await checks(tag + ' tips');
+    const pr = page.locator('[data-testid=todo-primary]');
+    if (await pr.count()) { await pr.first().click({ timeout: 2000 }).catch(() => {}); await page.waitForTimeout(800); await shot(tag + '-proposal'); await checks(tag + ' proposal'); }
+    await click(/^Place all$/); await page.waitForTimeout(600);
+    await page.keyboard.press('Space'); await page.waitForTimeout(500);
+    note('space speed ' + (await st()).speed);
+    for (const k of ['2', '3', '1']) { await page.keyboard.press(k); await page.waitForTimeout(200); note(`key ${k} speed ${(await st()).speed}`); }
+    await page.keyboard.press('Space'); await page.waitForTimeout(300); note('space again speed ' + (await st()).speed);
+    // bar buttons: list and click each, record whether anything visibly changes
+    const labels = await page.evaluate(() => [...document.querySelectorAll('button')].filter(b => b.offsetParent && b.getBoundingClientRect().width > 0).map(b => (b.innerText || b.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim()).filter(Boolean));
+    note('BUTTONS: ' + labels.join(' / ').slice(0, 1500));
+    A.frameCamp(); 
+    let idx = 0;
+    for (const lab of [...new Set(labels)].slice(0, 40)) {
+      if (/^(Hide panels|Next|Skip)/.test(lab)) continue;
+      const before = await page.evaluate(() => document.body.innerText.length + '|' + document.querySelectorAll('[role=dialog],aside,[class*=drawer],[class*=Drawer]').length);
+      const b = page.getByRole('button', { name: lab, exact: true }).first();
+      if (!(await b.count()) || !(await b.isEnabled().catch(() => false))) continue;
+      await b.click({ timeout: 3000 }).catch(() => {});
+      await page.waitForTimeout(350);
+      const after = await page.evaluate(() => document.body.innerText.length + '|' + document.querySelectorAll('[role=dialog],aside,[class*=drawer],[class*=Drawer]').length);
+      if (before === after) note(`NOCHANGE on click "${lab}"`);
+      if (++idx % 3 === 0) await shot(`${tag}-btn-${idx}`);
+      await checks(`${tag} after "${lab}"`);
+      await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+      const open = await page.evaluate(() => document.querySelectorAll('[role=dialog]').length);
+      if (open) issue(`${tag}: Esc did not close dialog after "${lab}"`);
+    }
+    for (const k of ['i', 'v', 'u', 'b', 't']) {
+      await page.keyboard.press(k); await page.waitForTimeout(500); await shot(`${tag}-key-${k}`); note(`KEY ${k}: ` + (await txt()).slice(0, 300)); await checks(`${tag} key ${k}`);
+      await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+    }
+    await page.evaluate(() => window.__cb.game.getState().setSpeed(1));
+    await A.run?.({ until: x => x.day >= 3, policy: { stance: () => [/^Hide(?! panels)/] }, step: 1, label: 'days' }).catch(e => note('run failed ' + e.message.slice(0, 100)));
+    await shot(tag + '-day3'); note('DAY3: ' + (await txt()).slice(0, 800)); await checks(tag + ' day3');
+  }
+}
