@@ -27,8 +27,9 @@ try {
   await page.evaluate(first => { const { game, store } = window.__cb; game.getState().setSpeed(0); store.getState().setTimeOfDay(10); if (!first) store.getState().setWeatherMode('clear'); store.getState().setSeasonMode('summer'); }, args.includes('--first'));
   // --bake (the old tree only bakes the sky's environment at the first weather or tint change, and a lifted lowrender frame resets its hour guard, so it never does here): the "settled" look players saw in practice
   for (let i = 0; i < 14; i++) { await page.evaluate(() => window.__cb.qa.renderNow()); await page.waitForTimeout(120); }   // (the woods are planted a few chunks a frame)
-  const bake = args.includes('--bake');
-  const draw = async () => { for (let i = 0; i < 3; i++) { await page.evaluate(qq => window.__cb.qa.renderFull(qq), q); if (bake && i === 0) await page.evaluate(() => window.__cb.ws._updateEnvMap()); } };   // --bake: bake the environment from the sky this frame just set
+    // --bake: bake the environment inside every frame, from the sky that frame's updateDayNight just set (a lifted frame resets the old tree's bake guard, and the Low look it drops back to clears the map)
+  if (args.includes('--bake')) await page.evaluate(() => { const ws = window.__cb.ws, f = ws.updateDayNight.bind(ws); ws.updateDayNight = t => { f(t); if (!ws.scene.environment && ws._quality !== 'low') ws._updateEnvMap(); }; });
+  const draw = async () => { for (let i = 0; i < 3; i++) await page.evaluate(qq => window.__cb.qa.renderFull(qq), q); };
   const save = async name => { await draw(); const png = await page.evaluate(() => document.querySelector('canvas').toDataURL('image/png')); writeFileSync(`${outDir}/${name}.png`, Buffer.from(png.split(',')[1], 'base64')); console.error('shot', name); };
   const orbit = (r, pitch, yaw, x, z, lift, hour) => page.evaluate(([r, pitch, yaw, x, z, lift, hour]) => { const { world, cam, store } = window.__cb; store.getState().setTimeOfDay(hour); window.__cb.qa.pose = null; world.setEyeView?.(null); cam.target.set(x, world.groundAt(x, z) + lift, z); cam.radius = r; cam.pitch = pitch; cam.yaw = yaw; }, [r, pitch, yaw, x, z, lift, hour]);
   const camp = await page.evaluate(() => { const c = window.__cb.world.camp; return { x: c.x, z: c.z }; });
