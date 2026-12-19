@@ -1,7 +1,7 @@
 // Fixed-frame capture for the no-visual-change proof (mac-23): five stills of the mountain showcase at Medium (day eye with a person, aerial, night,
 // forest interior, cabin cutaway), lowrender (drawn on request, sim paused), PNG straight from the canvas. Run it from the tree to measure
 // (it serves that tree's source with scripts/vite.shots.config.ts), then compare two output dirs with scripts/pngDiff.mjs.
-//   node scripts/macFrames.mjs --out dir [--port 5981] [--q medium] [--dist builtDir] [--bake]
+//   node scripts/macFrames.mjs --out dir [--port 5981] [--q medium] [--dist builtDir] [--bake] [--first] (--first: keep the weather as booted and print whether the sky environment exists)
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -24,9 +24,9 @@ try {
   await page.waitForFunction(() => window.__cb?.qa?.renderNow && window.__showcase, null, { timeout: 900000 });
   const rep = await page.evaluate(() => window.__showcase);
   if (rep.error) { console.error(rep.error); process.exit(2); }
-  await page.evaluate(() => { const { game, store } = window.__cb; game.getState().setSpeed(0); store.getState().setTimeOfDay(10); store.getState().setWeatherMode('clear'); store.getState().setSeasonMode('summer'); });
-  // --bake: the old tree only bakes the sky's environment at the first weather or tint change; this forces that bake at the current hour (the "settled" look players saw in practice)
-  if (args.includes('--bake')) await page.evaluate(() => { const ws = window.__cb.ws; if (!ws.scene.environment) ws._updateEnvMap(); });
+  await page.evaluate(() => { const { game, store } = window.__cb; game.getState().setSpeed(0); store.getState().setTimeOfDay(10); if (!args.includes('--first')) store.getState().setWeatherMode('clear'); store.getState().setSeasonMode('summer'); });
+  // --bake: the old tree only bakes the sky's environment at the first weather or tint change; this makes the next updateDayNight bake at the current hour and sky (the "settled" look players saw in practice)
+  if (args.includes('--bake')) await page.evaluate(() => { const ws = window.__cb.ws; ws._lastEnvUpdateHour = 0; });   // (hour 0 makes the next updateDayNight bake as the first weather change does, at the then-current hour and sky)
   for (let i = 0; i < 14; i++) { await page.evaluate(() => window.__cb.qa.renderNow()); await page.waitForTimeout(120); }   // (the woods are planted a few chunks a frame)
   const draw = async () => { for (let i = 0; i < 3; i++) await page.evaluate(qq => window.__cb.qa.renderFull(qq), q); };
   const save = async name => { await draw(); const png = await page.evaluate(() => document.querySelector('canvas').toDataURL('image/png')); writeFileSync(`${outDir}/${name}.png`, Buffer.from(png.split(',')[1], 'base64')); console.error('shot', name); };
@@ -48,6 +48,7 @@ try {
   await orbit(6, 1.0, 0.6, st.x, st.z, 0.3, 14);
   await page.evaluate(() => window.__cb.store.getState().setBuildingView('cutaway'));
   await save('5-cabin-cutaway');
+  console.error('environment', await page.evaluate(() => !!window.__cb.ws.scene.environment));
   const progs = await page.evaluate(() => { const r = window.__cb.ws.renderer; r.info.autoReset = false; r.info.reset(); r.render(window.__cb.ws.scene, window.__cb.ws.camera); return { programs: r.info.programs.length, calls: r.info.render.calls }; });
   writeFileSync(`${outDir}/info.json`, JSON.stringify(progs));
   console.error('programs', JSON.stringify(progs));
