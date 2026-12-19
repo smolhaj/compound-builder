@@ -26,7 +26,7 @@ export function startFrame(structures: ReadonlyArray<{ x: number; z: number; unp
   const placed = structures.filter(s => !s.unplaced);
   const near = placed.filter(s => Math.hypot(s.x - camp.x, s.z - camp.z) < 18);
   const f = frameOn(near.length ? near : [camp], near.length ? 6 : 10)!;
-  return { ...f, radius: near.length ? f.radius : 40 };
+  return { ...f, radius: near.length ? f.radius : 20 };
 }
 
 /** A bought parcel (or any rectangle): high enough to see the whole of it, centred on it. Bigger than `frameOn` allows: a forty is some 200 m across. */
