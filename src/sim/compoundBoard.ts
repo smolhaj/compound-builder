@@ -160,8 +160,11 @@ export function compoundBoard(s: GameState, drive?: readonly Pt[]): CompoundBoar
     if (d.kind && s.clock.t < d.hitAt && s.clock.t >= d.warnAt) threats.push({ id: 'disaster', text: `${DISASTERS[d.kind]?.name ?? 'Trouble'} expected in ${days(Math.max(1, Math.ceil(d.hitAt - s.clock.t)))}`, tone: 'bad', act: { label: 'Outside', act: open('outside') } }); }
   { const w = s.weather?.active;
     if (w && day <= w.until) threats.push({ id: 'weather', text: `${w.kind.replace(/_/g, ' ')} ${day < w.at ? `due in ${days(w.at - day)}` : 'on now'}`, tone: day < w.at ? 'warn' : 'bad', act: { label: 'Outside', act: open('outside') } }); }
-  { const hurt = alive.filter(x => { const n = s.personState[x.i].needs; return n.health < 40 || n.hurt.length > 0; }).length;
-    if (hurt) threats.push({ id: 'hurt', text: `${hurt} hurt or ill`, tone: 'bad', act: { label: 'Family', act: open('family') } }); }
+  { const hurt = alive.filter(x => { const n = s.personState[x.i].needs; return n.health < 40 || n.hurt.length > 0; });
+    // say who and what, so the line is never a bare count (a new game can open with someone on the mend)
+    const who = hurt.slice(0, 3).map(x => { const n = s.personState[x.i].needs, w = n.hurt.length ? [...n.hurt].sort((a, b) => b.sev - a.sev)[0].what : 'weak', nm = s.people[x.i]?.first;
+      return nm ? `${nm} (${w})` : w; }).join(', ');
+    if (hurt.length) threats.push({ id: 'hurt', text: `${hurt.length} hurt or ill${who ? `: ${who}${hurt.length > 3 ? ` and ${hurt.length - 3} more` : ''}` : ''}`, tone: 'bad', act: { label: 'Family', act: open('family') } }); }
 
   // the dome's air while it is sealed and the clock is short (sim/dome/live.ts): one home for the fact
   { const da = domeAirLine(s);

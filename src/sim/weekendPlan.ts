@@ -20,6 +20,7 @@ import { dayIndex } from './state';
 import {
   BELT_LIVING, BELT_UPKEEP, CARETAKER, doyOf, isFreeDay, isRented, paidLeaveDay, SETTLE_DAYS, townTaxHalf, townUpkeep, workDay,
 } from './weekender';
+import { sentenceName } from './kindName';
 
 const dow = (d: number): number => ((d % 7) + 7) % 7;
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -106,7 +107,7 @@ export function nextStageOrder(s: GameState, ahead = 1): StageOrder | null {
       if (need) picked.push({ index: i, name: stages[i].name, hours: stages[i].hours });
     }
     const order = (Object.entries(lines) as Array<[MaterialId, number]>).map(([material, qty]) => ({ material, qty }));
-    if (order.length) return { id: st.id, kind: st.kind, name: st.kind.replace(/_/g, ' '), stages: picked, lines: order, cost: orderCost(order, prices(s)), hours: picked.reduce((a, x) => a + x.hours, 0) };
+    if (order.length) return { id: st.id, kind: st.kind, name: sentenceName(st.kind), stages: picked, lines: order, cost: orderCost(order, prices(s)), hours: picked.reduce((a, x) => a + x.hours, 0) };
   }
   return null;
 }

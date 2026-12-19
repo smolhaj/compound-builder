@@ -25,6 +25,7 @@ import { pantryPests } from './wastePlan';
 import { mulberry32 } from './rng';
 import { addFix, pendingFixes, type Fix } from './improvements';
 import { catKeeping, pantryDay, syncPantry, type FoodCat } from './pantry';
+import { sentenceName } from './kindName';
 
 const isFood = (k: Kept): k is FoodCat => k === 'canned' || k === 'staples' || k === 'frozen';
 
@@ -101,7 +102,7 @@ export function shelfDay(s: GameState): string[] {
         s.utilities.fittings = s.utilities.fittings.filter(x => x !== f);
         const fix: Fix = { part: 'wiring', cond: 'fair', done: 0, hours: 24, supplied: false };
         addFix(st, fix);
-        out.push(`Pack rats chewed through the wiring in the ${st.kind.replace(/_/g, ' ')}: it's dead until it's fixed.`);
+        out.push(`Pack rats chewed through the wiring in the ${sentenceName(st.kind)}: it's dead until it's fixed.`);
       }
     }
   }

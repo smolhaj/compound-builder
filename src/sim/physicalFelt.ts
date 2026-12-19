@@ -33,6 +33,7 @@ import { emberFactor } from './housingStyles';
 import { emberK } from './houseHardening';
 import { aftermathOf, AIR_MULT, CLAIM, claimQuote, helpers, hostiles, lostValue, LOCK_USD, MASK_USD, rebuildCrewUsd, RENT_MONTH, resolveAftermath, SCAR_DAYS, scarMult, WATCH_HOURS } from './fireAftermath';
 import { dayIndex } from './state';
+import { sentenceName } from './kindName';
 
 export interface CardChoice { id: string; label: string; usd?: number }
 export interface Card { id: string; kind: DisasterKind; title: string; body: string; choices: CardChoice[] }
@@ -95,7 +96,7 @@ export function aftermathCards(s: GameState): Card[] {
   const am = aftermathOf(s), P = physicalOf(s), out: Card[] = [];
   if (!am) return out;
   const k = s.disaster.kind ?? 'wildfire', d = dayIndex(s.clock.t) - am.day0, open = (id: string) => !P.cards[id]?.done;
-  const list = am.lost.map(x => x.kind.replace(/_/g, ' ')).join(', ');
+  const list = am.lost.map(x => sentenceName(x.kind)).join(', ');
   if (d >= 0 && d <= 3 && open('fa_smoke')) {
     const free = (s.stock.filter_set ?? 0) >= 1, cost = free ? 0 : MASK_USD(s.people.length);
     out.push({ id: 'fa_smoke', kind: k, title: 'Smoke and ash', body: `The burned ground is smoldering and the wind lifts the ash. Wildfire smoke can run 150 to 500 micrograms a cubic meter, which is unhealthy for everyone and worse for children. A well-fitted N95 filters about 95 percent; a wet cloth about half. Without cover, about ${Math.round(100 * (1 - Math.pow(1 - 0.06, 7)))} in 100 people cough for days in the first week; masks cut that to about ${Math.round(100 * (1 - Math.pow(1 - 0.06 * AIR_MULT.masks, 7)))}.`, choices: [{ id: 'masks', label: free ? 'Masks and the HEPA set in the sleeping room (you have the filters)' : 'N95 masks and a box fan with a furnace filter', usd: cost }, { id: 'cloth', label: 'Wet down the ash and wear wet cloths (4 hours)' }, { id: 'none', label: 'Carry on' }] });

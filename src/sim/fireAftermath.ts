@@ -23,6 +23,7 @@ import { houseOf, recordFavor } from './neighborLedger';
 import { mulberry32 } from './rng';
 import { familyLabel } from './words';
 import { adultsOf } from './felt/cardFx';
+import { sentenceName } from './kindName';
 
 export interface Aftermath {
   day0: number;
@@ -72,7 +73,7 @@ export function startAftermath(s: GameState, src: Aftermath['src'], burned: read
   for (const st of burned) {
     am.lost.push({ kind: st.kind, value: Math.round(materialsValue(st.kind) * (st.kind.startsWith('well_') ? 0.2 : 1)) });
     if (isHome(st.kind)) am.homeLost = true;
-    if (scars) addBurnScar(s, st.x, st.z, st.kind.replace(/_/g, ' '));
+    if (scars) addBurnScar(s, st.x, st.z, sentenceName(st.kind));
   }
   if (am.homeLost && !papersSafe(s)) am.records = 'burned';
   log(s, am.covered ? `The fire is out. List what burned and file the claim: the insurer wants it within ${CLAIM.fileByDays} days.${am.records === 'burned' ? ' The papers were in the house and are gone.' : ''}` : 'The fire is out. There was no policy paying, so everything that burned is ours to rebuild.');

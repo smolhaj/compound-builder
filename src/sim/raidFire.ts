@@ -15,6 +15,7 @@ import { addScorch } from './raidWear';
 import { dayIndex, type GameState } from './state';
 import { mulberry32 } from './rng';
 import { isHome } from './blueprints';
+import { sentenceName } from './kindName';
 
 export interface RaidFire {
   id: string;
@@ -64,7 +65,7 @@ export function startFires(s: GameState, list: ReadonlyArray<{ structure: string
     const st = s.structures.find(x => x.id === f.structure);
     if (!st || !isFinished(st)) continue;
     fires.push({ id: `f${s.nextId++}`, structure: f.structure, x: f.x, z: f.z, intensity: 0.25, day: dayIndex(s.clock.t) });
-    out.push(`The ${st.kind.replace(/_/g, ' ')} is on fire. Everyone who can has to get to it.`);
+    out.push(`The ${sentenceName(st.kind)} is on fire. Everyone who can has to get to it.`);
   }
   return out;
 }
@@ -82,10 +83,10 @@ export function tickRaidFires(s: GameState): string[] {
     const st = s.structures.find(x => x.id === f.structure);
     if (!st || !isFinished(st)) continue;   // already gone
     f.intensity += growthOf(st.kind) * (0.8 + 0.4 * r()) - firePower(s, !!f.allHands);
-    if (f.intensity <= 0) { out.push(`The fire in the ${st.kind.replace(/_/g, ' ')} is out. The wall is scorched, but it stands.`); addScorch(s, st, st.x, st.z + 5); continue; }
+    if (f.intensity <= 0) { out.push(`The fire in the ${sentenceName(st.kind)} is out. The wall is scorched, but it stands.`); addScorch(s, st, st.x, st.z + 5); continue; }
     if (f.intensity >= 1 || (day - f.day) * 24 > MAX_FIRE_HOURS) {
-      if (burnStructure(s, st)) { addBurnScar(s, st.x, st.z, st.kind.replace(/_/g, ' ')); out.push(`The ${st.kind.replace(/_/g, ' ')} burned to the ground.`); startAftermath(s, 'house', [st], false); }
-      else out.push(`The fire died in the ${st.kind.replace(/_/g, ' ')}; it stands.`);
+      if (burnStructure(s, st)) { addBurnScar(s, st.x, st.z, sentenceName(st.kind)); out.push(`The ${sentenceName(st.kind)} burned to the ground.`); startAftermath(s, 'house', [st], false); }
+      else out.push(`The fire died in the ${sentenceName(st.kind)}; it stands.`);
       continue;
     }
     // it jumps to a wooden neighbor
@@ -93,7 +94,7 @@ export function tickRaidFires(s: GameState): string[] {
       for (const n of s.structures) {
         if (n === st || !isFinished(n) || FIREPROOF.test(n.kind) || Math.hypot(n.x - st.x, n.z - st.z) > 6) continue;
         if (fires.some(x => x.structure === n.id) || born.some(x => x.structure === n.id)) continue;
-        if (r() < 0.12 * f.intensity) { born.push({ id: `f${s.nextId++}`, structure: n.id, x: n.x, z: n.z, intensity: 0.2, day, ...(f.allHands ? { allHands: true } : {}) }); out.push(`The fire has jumped to the ${n.kind.replace(/_/g, ' ')}.`); }
+        if (r() < 0.12 * f.intensity) { born.push({ id: `f${s.nextId++}`, structure: n.id, x: n.x, z: n.z, intensity: 0.2, day, ...(f.allHands ? { allHands: true } : {}) }); out.push(`The fire has jumped to the ${sentenceName(n.kind)}.`); }
       }
     }
     keep.push(f);

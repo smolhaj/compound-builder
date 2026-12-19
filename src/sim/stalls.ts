@@ -22,6 +22,7 @@ import { pluralize } from './words';
 import { queuedLogs } from './forestry';
 import { damageNoun, openDamage } from './raidDamage';
 import { NEED_KEYS, activeNeeds, needDays, type NeedKey } from './needsStuck';
+import { sentenceName } from './kindName';
 
 /** Days a project waits for materials, with the cash to buy them, before the game makes noise about it. */
 export const STALL_DAYS = 3;
@@ -33,7 +34,7 @@ type Miss = Partial<Record<MaterialId, number>>;
 export const theLabel = (label: string, capital = false): string => { const t = /^the\s/i.test(label) ? label : `the ${label}`; return capital ? t.charAt(0).toUpperCase() + t.slice(1) : t.charAt(0).toLowerCase() + t.slice(1); };
 export interface Waiter { key: string; label: string; home: boolean; miss: Miss; /** The building to select (null: a wall run). */ at: string | null }
 
-const nameOf = (kind: string) => (KIT[kind]?.name ?? kind.replace(/_/g, ' '));
+const nameOf = (kind: string) => (KIT[kind]?.name ?? sentenceName(kind));
 
 /** Every project that cannot go on for want of materials, with what it lacks right now (the stockpile only; orders on the way are not counted). */
 export function waiters(s: GameState): Waiter[] {

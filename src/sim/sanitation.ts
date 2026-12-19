@@ -12,6 +12,7 @@ import type { GameState, Structure } from './state';
 import { lengthText } from './units';
 import { privySeep } from './wastePlan';
 import { isAuto, legacyTreated, riskLeft } from './waterTreat';
+import { sentenceName } from './kindName';
 
 /** 1 world unit is about 6 m. */
 export const M_PER_UNIT = 6;
@@ -77,4 +78,4 @@ export function worstWell(s: GameState): WellRisk | null {
 }
 
 export const sanitationLine = (w: WellRisk): string =>
-  `the ${w.well.kind.replace(/_/g, ' ')} is only ${lengthText(w.metres)} from the ${w.source!.kind.replace(/_/g, ' ')} (keep ${lengthText(SAFE_M)}): seepage makes people sick`;
+  `the ${sentenceName(w.well.kind)} is only ${lengthText(w.metres)} from the ${sentenceName(w.source!.kind)} (keep ${lengthText(SAFE_M)}): seepage makes people sick`;

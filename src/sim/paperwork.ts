@@ -33,6 +33,7 @@ import { DOME_KIND, DOME_TIERS, TIER, tierOfKind, withSizedDomes } from './dome/
 import { reviewDays as domeReview } from './dome/siting';
 import { domeCost } from './dome/cost';
 import { pluralize } from './words';
+import { sentenceName } from './kindName';
 
 export { CLOSING_COSTS } from './landCash';
 
@@ -106,7 +107,7 @@ export function applyForPermit(s: GameState, st: Structure): void {
   s.money -= fee;
   st.permit = 'review';
   st.permitAt = s.clock.t + reviewDays(s, st.kind);
-  log(s, `Applied for a permit for the ${st.kind.replace(/_/g, ' ')}: $${fee.toLocaleString('en-US')}, about ${pluralize(reviewDays(s, st.kind), 'day')} for the county to review it.`);
+  log(s, `Applied for a permit for the ${sentenceName(st.kind)}: $${fee.toLocaleString('en-US')}, about ${pluralize(reviewDays(s, st.kind), 'day')} for the county to review it.`);
 }
 
 /** Why a permit holds up work (null = it doesn't). */
@@ -124,7 +125,7 @@ export function paperworkDay(s: GameState): string[] {
   const r = mulberry32(s.seed * 4111 + day * 7 + 5);
   const strict = COUNTY[s.site.region].strict;
   for (const st of s.structures) {
-    if ((st.permit === 'review' || st.permit === 'stopped') && s.clock.t >= (st.permitAt ?? 0)) { st.permit = 'ok'; out.push(`The county approved the permit for the ${st.kind.replace(/_/g, ' ')}.`); }
+    if ((st.permit === 'review' || st.permit === 'stopped') && s.clock.t >= (st.permitAt ?? 0)) { st.permit = 'ok'; out.push(`The county approved the permit for the ${sentenceName(st.kind)}.`); }
     // the inspector drives by: unpermitted work under way or finished this past year
     if (works && st.permit === 'none' && (!isFinished(st) || s.clock.t - (st.finishedAt ?? 0) < 365) && (st.stage > 0 || st.done > 0) && r() < 0.0025 * strict) {
       const fee = permitFee(s, st.kind), fine = fee * 3 + 500;
@@ -132,7 +133,7 @@ export function paperworkDay(s: GameState): string[] {
       s.paper.fines += fine;
       st.permit = isFinished(st) ? 'ok' : 'stopped';
       st.permitAt = s.clock.t + (isFinished(st) ? 0 : 14);
-      out.push(`A county inspector saw the ${st.kind.replace(/_/g, ' ')} from the road: a $${fine.toLocaleString('en-US')} fine and the permit at double ($${(fee * 2).toLocaleString('en-US')})${isFinished(st) ? '' : ', and a stop-work order for two weeks'}.`);
+      out.push(`A county inspector saw the ${sentenceName(st.kind)} from the road: a $${fine.toLocaleString('en-US')} fine and the permit at double ($${(fee * 2).toLocaleString('en-US')})${isFinished(st) ? '' : ', and a stop-work order for two weeks'}.`);
     }
   }
   // property tax, in halves on May 1 and November 1
@@ -167,5 +168,5 @@ export function insuranceClaim(s: GameState, st: Structure, lostShare: number): 
   const pay = Math.round(materialsValue(st.kind) * lostShare);
   if (pay <= 0) return null;
   s.money += pay;
-  return `The insurance paid $${pay.toLocaleString('en-US')} toward the ${st.kind.replace(/_/g, ' ')}.`;
+  return `The insurance paid $${pay.toLocaleString('en-US')} toward the ${sentenceName(st.kind)}.`;
 }

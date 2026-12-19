@@ -23,6 +23,7 @@ import { NODE_R } from './utilities';
 import { COUNTY, countyWorks } from './paperwork';
 import { mulberry32 } from './rng';
 import { lengthText } from './units';
+import { sentenceName } from './kindName';
 
 export const WALL_TOP = {
   ELECTRIC: {
@@ -229,7 +230,7 @@ export function weakSpots(s: GameState, trees: readonly TreeLite[] = []): WeakSp
     for (const st of s.structures) {
       if (!stepStructure(st.kind) || st.stage === 0 && st.done === 0) continue;
       const { d } = runDist(r, st.x, st.z);
-      if (d - (NODE_R[st.kind] ?? 0.5) <= WALL_TOP.WEAK.REACH) out.push({ kind: 'building', x: st.x, z: st.z, runId: r.id, note: `a ${st.kind.replace(/_/g, ' ')} stands within a step of the ${PERIMETER[r.kind].name.toLowerCase()}: a climber goes from its roof onto the wall` });
+      if (d - (NODE_R[st.kind] ?? 0.5) <= WALL_TOP.WEAK.REACH) out.push({ kind: 'building', x: st.x, z: st.z, runId: r.id, note: `a ${sentenceName(st.kind)} stands within a step of the ${PERIMETER[r.kind].name.toLowerCase()}: a climber goes from its roof onto the wall` });
     }
     for (const t of trees) {
       if (s.forestry.cleared.includes(t.id)) continue;
