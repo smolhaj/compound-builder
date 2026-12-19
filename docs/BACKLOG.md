@@ -110,6 +110,8 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [M] Ice and grid-down prep: no CO risk from a generator run indoors, and no spoiled-freezer line tied to the fuel answer; both would deepen the choices
 - [M] Fire aftermath: permanent relocation (sell the burned land, buy another lot) is not built; "rent in town" stands in. Needs an owner call on a land-sale mechanic (seen in `docs/depth/fire_aftermath.md`). Also: flood, quake and ice aftermath chains are not done.
 
+- Playtest 50 sweep (2026-12-19) found no defects; not yet covered: soak beyond 3 years, Hardcore long mode (`PLAYTEST=long`), and rich/sandbox starts (`SOAK_STARTS`). Cozy standing trade routes that stay short repeat the same log line daily (100+ times a run, noise only); a digest line would help.
+
 ## Performance
 - [M] step() structure-clones the whole state on every quarter-hour sub-step; measure with simBench and cut it (speed 3 and 4)
 - [S] Heap: remaining typed-array cost is Float32 positions (about 10.8 MB), UV sets, shader strings
