@@ -141,3 +141,12 @@ describe('food nudge urgency', () => {
     expect(foodUrgency(g, 0)).toBe(54);
   });
 });
+
+describe('usdShort above a million (QA 39)', () => {
+  it('prints millions as M, not thousands of thousands', () => {
+    expect(usdShort(2_001_000)).toBe('$2M');
+    expect(usdShort(2_500_000)).toBe('$2.5M');
+    expect(usdShort(1_234_567)).toBe('$1.23M');
+    expect(usdShort(45_000)).toBe('$45k');
+  });
+});
