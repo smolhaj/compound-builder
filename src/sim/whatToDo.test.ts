@@ -110,4 +110,19 @@ describe('whatToDo', () => {
     });
     it('a calm game has no crisis flag', () => { expect(whatToDo(newGame(3)).crisis).toBeUndefined(); });
   });
+  describe('a scratch on day 0', () => {
+    const ids = (g: ReturnType<typeof newGame>) => whatToDo(g).rows.map(r => r.id);
+    it('a small knock on day 0 is not a red alarm; a real wound is', () => {
+      const g = newGame(3);
+      g.personState[0].needs.hurt.push({ what: 'a sprain from a fall in the dark', sev: 10 });
+      expect(ids(g)).not.toContain('alarm:hurt');
+      g.personState[0].needs.hurt.push({ what: 'a deep cut', sev: 30 });
+      expect(ids(g)).toContain('alarm:hurt');
+    });
+    it('after day 0 even a scratch is listed', () => {
+      const g = newGame(3); g.clock.t = 2.3;
+      g.personState[0].needs.hurt.push({ what: 'a sprain', sev: 10 });
+      expect(ids(g)).toContain('alarm:hurt');
+    });
+  });
 });
