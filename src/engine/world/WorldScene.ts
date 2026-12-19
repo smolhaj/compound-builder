@@ -706,6 +706,8 @@ export class WorldScene {
 
       let dh = Math.abs(timeOfDay - this._lastEnvUpdateHour);
       dh = Math.min(dh, 24 - dh);
+      // (-999 means "never baked": the min() above goes negative for it, so the first call must bake by itself, at the start, not at the first weather change)
+      if (this._lastEnvUpdateHour === -999) dh = 24;
       const cloudMoved = Math.abs(overcast - this._envBakeCloud) > 0.12 || Math.abs(tintAmt - this._envBakeTint) > 0.12;
       if ((dh >= 0.5 || cloudMoved) && this._pmremGenerator && this._quality !== 'low') {
         this._lastEnvUpdateHour = timeOfDay;
@@ -1094,6 +1096,12 @@ export class WorldScene {
   }
 
   /** Whether the first sky-environment bake is still to come (a lit-material recompile waiting for the first weather change). Never at Low. */
+  /** Bake the sky's environment now for this hour (boot, behind the loading screen) so the first frames are lit as every settled frame is. No-op at Low or once baked. */
+  bakeEnvironmentNow(timeOfDay: number): void {
+    if (this._quality === 'low' || !this._pmremGenerator || this.scene.environment) return;
+    this.updateDayNight(timeOfDay);
+  }
+
   get envBakePending(): boolean { return this._quality !== 'low' && !!this._pmremGenerator && !this.scene.environment; }
 
   /** Force the next frame to redraw shadows (after the world changed). */

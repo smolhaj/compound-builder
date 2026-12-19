@@ -491,7 +491,7 @@ function paintShellSteel(): HTMLCanvasElement {
   const r = lcg(97);
   for (let i = 0; i < ribs; i++) {
     const grd = g.createLinearGradient(i * pw, 0, (i + 1) * pw, 0);
-    grd.addColorStop(0, rgb(190, 190, 186)); grd.addColorStop(0.5, rgb(250, 250, 246)); grd.addColorStop(1, rgb(176, 176, 172));
+    grd.addColorStop(0, rgb(196, 196, 192)); grd.addColorStop(0.35, rgb(244, 244, 240)); grd.addColorStop(0.5, rgb(252, 252, 248)); grd.addColorStop(1, rgb(150, 150, 146));
     g.fillStyle = grd;
     g.fillRect(i * pw, 0, pw, N);
   }
@@ -1121,7 +1121,7 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
     case 'rust': m = new THREE.MeshStandardMaterial({ color: 0x8a4a2a, roughness: 0.85, metalness: 0.45 }); break;
     case 'led_amber': m = new THREE.MeshStandardMaterial({ color: 0x3a2a08, roughness: 0.4, emissive: new THREE.Color(1, 0.65, 0.1), emissiveIntensity: 1.4 }); break;
     case 'shell_blue': case 'shell_rust': case 'shell_tan': case 'shell_green': case 'shell_forest': case 'shell_navy': case 'shell_grey': {
-      const tint = { shell_blue: 0x4f78a8, shell_rust: 0xb0623a, shell_tan: 0xc9ad80, shell_green: 0x5f8a5a, shell_forest: 0x33603f, shell_navy: 0x2c4468, shell_grey: 0xa3a8ac }[id];
+      const tint = { shell_blue: 0x4f78a8, shell_rust: 0xc4724a, shell_tan: 0xc9ad80, shell_green: 0x5f8a5a, shell_forest: 0x4a8260, shell_navy: 0x4468a0, shell_grey: 0xaeb3b6 }[id];
       const mm = texMat(id, paintShellSteel, 1.4, 0.55, 0.04);
       mm.color.set(tint);
       m = mm; break;

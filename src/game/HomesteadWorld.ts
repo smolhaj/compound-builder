@@ -166,7 +166,8 @@ import { buildLineFences, buildPowerline, planLineFences } from './region/lineFe
 import type { RegionWorld } from './region/regionWorld';
 import { buildGate } from './props/gateGeometry';
 import { buildGateHouse } from './props/gateHouseGeometry';
-import { buildVehicle, setVehicleNight } from './props/vehicleGeometry';
+import { buildVehicle, setVehicleNight, VEHICLE_SIZE } from './props/vehicleGeometry';
+import type { VehicleKind } from '../sim/vehicles';
 import { setTruckNight } from './props/truckGeometry';
 import { parkedCars } from '../sim/guards';
 import { buildStockpile } from './props/stockpileGeometry';
@@ -1089,7 +1090,7 @@ export class HomesteadWorld {
     road.receiveShadow = true; this._roads.add(road);
     if (this.countyGaps.length) this._roads.add(buildCountyBridges(this.countyGaps.map(g => ({ z0: g.z0, z1: g.z1, deckY: (z: number) => this._deckY(g, z), x: this.county.x, width: ROAD_W })), this.groundAt));
     // the way in: a curved ribbon on the benched ground, with its banks, rails, culverts, crossings and portals (game/region/roadWorks.ts)
-    this._roads.add(buildRoadWorks(this._drawn ?? this.plan, this.groundAt, { built: this._drive, bridgeDown: this._bridgeDown, surface: mat, track, driveW: DRIVE_W, natural: (x, z) => this.parcel.natural(x, z).h, endTaper: this._drawn ? 0 : 1.8 }));
+    this._roads.add(buildRoadWorks(this._drawn ?? this.plan, this.groundAt, { built: this._drive, bridgeDown: this._bridgeDown, surface: mat, track, driveW: DRIVE_W, natural: (x, z) => this.parcel.natural(x, z).h, endTaper: this._drawn ? 0 : 3.2 }));
     // the ranch gate on the property line stands square to the drive there (the drive leaves the line at an angle, and bends), and gives way to a wall's own gate once there is one
     const gate = buildGate(DRIVE_W);
     const { gate: gp } = this.access;
@@ -3641,7 +3642,6 @@ export class HomesteadWorld {
   }
 
   private _bandKey = '';
-  private readonly _fleetSize = new WeakMap<THREE.Object3D, { rx: number; rz: number }>();
   private readonly _cN = new THREE.Vector3();
 
   /** Start the frame's contact shadows (people, dogs, animals and vehicles add theirs through the frame; `endContact` uploads them). */
@@ -3694,19 +3694,16 @@ export class HomesteadWorld {
   /** Close the frame's contact shadows: vehicles, then upload. */
   endContact(): void {
     const c = this.contact;
-    // vehicles: a blob the size of the body
+    // vehicles: a rounded-box shade the size of the body plus a hand's breadth, on the plane the wheels stand on (so the wheels sit in it, on a slope too)
     for (const g of this.fleet.group.children) {
       if (!g.visible) continue;
-      let sz = this._fleetSize.get(g);
-      if (!sz) {
-        const ry = g.rotation.y; g.rotation.y = 0; g.updateMatrixWorld(true);
-        const bx = new THREE.Box3().setFromObject(g); g.rotation.y = ry; g.updateMatrixWorld(true);
-        sz = { rx: Math.max(0.15, (bx.max.x - bx.min.x) * 0.5), rz: Math.max(0.2, (bx.max.z - bx.min.z) * 0.5) };
-        this._fleetSize.set(g, sz);
-      }
-      const p = g.position;
-      c.blob(p.x, p.y, p.z, groundNormal(this.groundAt, p.x, p.z, this._cN), sz.rx * 1.02, sz.rz * 1.02, g.rotation.y, 0.3, 0.85);
+      const sz = VEHICLE_SIZE[g.userData.kind as VehicleKind];
+      if (!sz) continue;
+      this._cN.set(0, 1, 0).applyQuaternion(g.quaternion);
+      c.box(g.position.x, g.position.y, g.position.z, this._cN, sz.w / 2, sz.l / 2, g.rotation.y, 1);
     }
+    const dt = this.truck.contactPose;
+    if (dt) { this._cN.set(0, 1, 0); c.box(dt.x, dt.y, dt.z, groundNormal(this.groundAt, dt.x, dt.z, this._cN), dt.hw, dt.hl, dt.rot, 1); }
     c.end();
     if (this._view !== 'full' || this._under) c.mesh.visible = false;
   }
