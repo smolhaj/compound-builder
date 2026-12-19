@@ -11,6 +11,7 @@ import type { GameState } from '../state';
 import { spanText } from '../words';
 import { feltSpec } from './registry';
 import type { FirstStep } from './types';
+import { sentenceName } from '../kindName';
 
 export interface WhatChanged {
   /** One clause per service under half by day 3, with the earliest hope. */
@@ -59,7 +60,7 @@ export function doFirst(s: GameState): DoStep[] {
   for (const sg of suggestions(s, 3)) {
     const act = sg.acts?.map(a => a.act).find(a => isDayAct(a)) ?? (sg.kind ? { type: 'stake' as const, kind: sg.kind } : undefined);
     const choices = (sg.acts ?? []).filter(a => a.act.type === 'fx');
-    out.push({ label: sg.title ?? (sg.kind ? `Stake the ${sg.kind.replace(/_/g, ' ')}` : 'Look at the place'), why: sg.why, ...(act ? { act } : {}), ...(choices.length > 1 ? { choices } : {}) });
+    out.push({ label: sg.title ?? (sg.kind ? `Stake the ${sentenceName(sg.kind)}` : 'Look at the place'), why: sg.why, ...(act ? { act } : {}), ...(choices.length > 1 ? { choices } : {}) });
   }
   if (radioSet(s) === 'none') out.push({ label: 'Get a radio', why: 'The news is the only warning you will get.', act: { type: 'shop', tab: 'tools' } as SuggestionAct });
   const seen = new Set<string>();

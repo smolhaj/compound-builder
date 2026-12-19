@@ -35,6 +35,7 @@ import { threatsDay } from './threats';
 import type { Threat } from './threatState';
 import { BIRTH_AGE, BIRTH_GAP, birthOdds, COURT_DAYS, PARTNER_AGE, partnerOdds } from './peopleDepth';
 import { DIGEST_DOY, birthdayDigest } from './birthdays';
+import { sentenceName } from './kindName';
 
 export type ChronicleKind = 'era' | 'birth' | 'death' | 'partner' | 'coming' | 'milestone' | 'retire' | 'home' | 'threat' | 'bond' | 'photo';
 export interface ChronicleEntry { t: number; year: number; kind: ChronicleKind; text: string; /** A photo kept with this line (sim/photos.ts). */ photo?: string }
@@ -380,7 +381,7 @@ export function lineageDay(s: GameState): string[] {
   // what was built goes in the chronicle: the first of each notable kind
   for (const x of s.structures) if (!x.pre && isFinished(x) && !L.built.includes(x.kind) && (isHome(x.kind) || NOTABLE.test(x.kind))) {
     L.built.push(x.kind);
-    chronicle(s, 'home', `${cap(x.kind.replace(/_/g, ' '))} finished.`);
+    chronicle(s, 'home', `${cap(sentenceName(x.kind))} finished.`);
   }
   // each year on the place, the dynasty is also scored on what it has become: strangers taken in, the size of the place, a place that feeds itself
   if (day > 0 && day % 365 === 0) {

@@ -26,6 +26,7 @@ import { CELL_FT, TIER, kindOfCells, tierOfKind, shellFt, type DomeTier } from '
 import { domeSiteReport, siteSummary } from '../sim/dome/siting';
 import { gradeSquare, gradingLine, isGradedTier } from '../sim/dome/grading';
 import type { SiteWork } from '../store/gameStore';
+import { sentenceName } from '../sim/kindName';
 
 /**
  * Build tool: a translucent ghost of the kit piece follows the cursor over
@@ -183,7 +184,7 @@ export class PlacementTool {
       this.setKind(null);
       // (an orchard planted in a cold-air pocket loses its blossom to the late frosts: say so while it can still be moved: sim/orchard.ts)
       const gm = useGameStore.getState().game, zone = zoningNote(gm, kind, { x, z }), note = [isOrchard(kind) ? [orchardSiteNote(gm, x, z), siteNote(gm, kind, { x, z })].filter(Boolean).join(' ') || null : siteNote(gm, kind, { x, z }), zone].filter(Boolean).join(' ') || null;
-      useGameStore.getState().flashStaked(`Staked out the ${kind.replace(/_/g, ' ')}. The family will start when the materials are in (Projects tab). Shift-click stakes several in a row.${note ? ' ' + note : ''}`);
+      useGameStore.getState().flashStaked(`Staked out the ${sentenceName(kind)}. The family will start when the materials are in (Projects tab). Shift-click stakes several in a row.${note ? ' ' + note : ''}`);
       return;
     }
     this._update();

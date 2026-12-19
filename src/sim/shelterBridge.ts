@@ -24,10 +24,9 @@ import { dayIndex, type GameState, type Structure } from './state';
 import { isHome, BLUEPRINTS, totalHours } from './blueprints';
 import { mulberry32 } from './rng';
 import { pluralize } from './words';
-import { KIT } from '../game/buildkit/kit';
 
-/** What the player calls a building in a sentence: its shelf name, first letter lowered (not the kind id: "well drilled" is not a word). */
-export const sentenceName = (kind: string): string => { const n = KIT[kind]?.name ?? kind.replace(/_/g, ' '); return n.charAt(0).toLowerCase() + n.slice(1); };
+import { sentenceName } from './kindName';
+export { sentenceName };
 
 export type RentalKind = 'motel' | 'extended_stay' | 'rv' | 'modular';
 
