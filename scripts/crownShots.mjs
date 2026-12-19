@@ -49,6 +49,14 @@ try {
     await page.evaluate(([f, dx, dz]) => { const cb = window.__cb, gr = cb.world.groundAt; const x = f.x + dx, z = f.z + dz; cb.qa.pose = { x, y: gr(x, z) + 0.26, z, lx: x + 2.2, ly: gr(x, z) + 0.8, lz: z + 1.6, fov: 70 }; cb.world.qaFigure?.(x + 0.6, z + 0.5); }, [f, dx, dz]);
     await page.waitForTimeout(1500); await shot(nm);
   }
+  // dusk and night on the forest poses (same camera as the day frame, for the before/after pixel diff)
+  const poseA = ([f, dx, dz]) => { const cb = window.__cb, gr = cb.world.groundAt; const x = f.x + dx, z = f.z + dz; cb.qa.pose = { x, y: gr(x, z) + 0.26, z, lx: x + 2.2, ly: gr(x, z) + 0.8, lz: z + 1.6, fov: 70 }; cb.world.qaFigure?.(x + 0.6, z + 0.5); };
+  for (const [nm, t, dx, dz] of [['dusk-forest-a', 18.6, 6, 6], ['night-forest-a', 23, 6, 6], ['night-forest-b', 23, -9, 5]]) {
+    await set(t);
+    await page.evaluate(poseA, [f, dx, dz]);
+    await page.waitForTimeout(1500); await shot(nm);
+  }
+  await set(13);
   await page.evaluate(f => { const cb = window.__cb; cb.qa.pose = null; cb.cam.target.set(f.x, f.gy, f.z); cb.cam.radius = 26; cb.cam.pitch = 0.8; cb.cam.yaw = 0.7; }, f);
   await page.waitForTimeout(1500); await shot('aerial-wide');
 } catch (e) { console.error('ERR', e.message); }
