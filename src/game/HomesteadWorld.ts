@@ -3329,6 +3329,8 @@ export class HomesteadWorld {
     // the boats in a pier's slips are shown by the life pass, not the build: a drawn-again pier keeps the ones that were showing (it flashed empty until the next pass)
     const oldBoats = b.group.userData.boats as Array<{ g: THREE.Group }> | undefined, newBoats = g.userData.boats as Array<{ g: THREE.Group }> | undefined;
     if (oldBoats && newBoats) newBoats.forEach((nb, i) => { if (oldBoats[i]) nb.g.visible = oldBoats[i].g.visible; });
+    const oh = b.group.userData.harbor as { g: THREE.Group } | undefined, nh = g.userData.harbor as { g: THREE.Group } | undefined;
+    if (oh && nh) nh.g.visible = oh.g.visible;
     this._ws.scene.remove(b.group);
     b.group.traverse(o => (o as THREE.Mesh).geometry?.dispose());
     b.group = g;
@@ -3937,6 +3939,9 @@ export class HomesteadWorld {
     const boats = b.group.userData.boats as Array<{ g: THREE.Group; kind: 'jon_boat' | 'skiff'; wet?: boolean }> | undefined;
     if (!boats) return;
     const open = b.finished && lakeIce(game) === 'open', want = open ? boatsAtDock(game) : { jon_boat: 0, skiff: 0 };
+    // the marina's harbor boat is scenery that a busy harbor draws (three or more boats afloat); it is not a stockpile good and changes no rule
+    const harbor = b.group.userData.harbor as { g: THREE.Group; wet: boolean } | undefined;
+    if (harbor) harbor.g.visible = open && harbor.wet && want.jon_boat + want.skiff >= 3;
     // earlier docks take their slips first
     let taken: Record<string, number> = { jon_boat: 0, skiff: 0 };
     for (const o of this._built.values()) {

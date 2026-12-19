@@ -37,4 +37,21 @@ describe('dock seating on the shore profile', () => {
     const deep = (buildLayers(def, 3, {}).userData.boats as Array<{ wet: boolean }>);
     expect(deep.every(b => b.wet)).toBe(true);    // no ground function (the kit audits): all afloat
   });
+
+  it('marina: a 32 ft harbor boat lies along the T-head, one mesh, afloat only where the water is deep enough', () => {
+    const def = KIT.marina, half = def.cellsZ * CELL / 2;
+    const deepG = buildLayers(def, 3, {}), h = deepG.userData.harbor as { g: THREE.Group; wet: boolean };
+    expect(h.wet).toBe(true);
+    expect(h.g.visible).toBe(false);   // the life pass shows it
+    const meshes: THREE.Mesh[] = [];
+    h.g.traverse(o => { if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh); });
+    expect(meshes.length).toBe(1);     // one draw call, one shadow caster
+    const bb = new THREE.Box3().setFromObject(h.g);
+    expect(bb.max.x - bb.min.x).toBeGreaterThan(9.8 * M);   // hull plus wake
+    expect(bb.min.z).toBeLessThan(-half - 3 * M);           // on the water side of the T-head...
+    expect(bb.max.z).toBeLessThan(-half + 0.3 * M);          // ...and never over its deck
+    const shallow = buildLayers(def, 3, { ground: () => -0.5 * M }).userData.harbor as { wet: boolean };
+    expect(shallow.wet).toBe(false);
+    expect((buildLayers(KIT.boat_dock, 3, {}).userData as { harbor?: unknown }).harbor).toBeUndefined();
+  });
 });
