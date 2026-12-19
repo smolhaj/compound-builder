@@ -972,7 +972,7 @@ export function GameCanvas() {
     };
     raf = requestAnimationFrame(frame);
     const showcaseNext = new URLSearchParams(location.search).get('showcase') === 'mountain';
-    if (!showcaseNext) requestAnimationFrame(() => requestAnimationFrame(() => { if (!cancelled) { useWorldStore.getState().setBoot(null); warmLater(ws, () => cancelled); } }));
+    if (!showcaseNext) requestAnimationFrame(() => requestAnimationFrame(() => { if (!cancelled) { useWorldStore.getState().setBoot(null); warmLater(ws, () => cancelled, () => world.terrain.withSeeThrough(() => ws.compileForFrame())); } }));
 
     // QA hook (screenshot harness, console poking).
     (window as unknown as Record<string, unknown>).__cb = { oasis, domeInterior, census: () => sceneCensus(ws.scene), terrainOv, blueprintOv, player, ws, world, weather, valley, cam, tour, tool, marker, fence, sight, game: useGameStore, store: useWorldStore, THREE, qa, battle, qcam,
@@ -1047,7 +1047,7 @@ export function GameCanvas() {
         // the new pieces' shaders compile behind the loading screen too
         boot('Compiling shaders', 0.97, true); await warmShaders(ws);
         bootMark('shaders2');
-        if (!cancelled) { useWorldStore.getState().setBoot(null); warmLater(ws, () => cancelled); }
+        if (!cancelled) { useWorldStore.getState().setBoot(null); warmLater(ws, () => cancelled, () => world.terrain.withSeeThrough(() => ws.compileForFrame())); }
       })();
     }
 

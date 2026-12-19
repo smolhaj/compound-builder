@@ -25,7 +25,7 @@ Per material the mountain scene held up to four programs:
 2. **The warm-up counted 11 point lights, the frame 15.** The raid layer (`BattleRenderer`: 14 lights parked at zero intensity) was built after the warm-up and the four tunnel lights on the first tick. A different light count keys every lit program again.
 3. **Every animal species had its own program** (`animal_<species>`) although all run the same shader text (bones, breeds and poses are uniforms): 33 programs for animals and vehicles.
 4. **The forest and the shrubs each had their own vegetation program** because the night dim (0.62 and 0.5) was a literal in the shader source and in the cache key.
-5. **The first environment bake recompiles every lit material mid-play.** `WorldScene.updateDayNight` starts with `_lastEnvUpdateHour = -999`, so `dh = min(dh, 24 - dh)` is negative and the first bake only happens at the first weather or tint change (BACKLOG: the look changes there too; not touched, it would be a visible change). The lazy probe saw 27 programs appear at the first `rain` step.
+5. **The first environment bake recompiles every lit material mid-play.** `WorldScene.updateDayNight` starts with `_lastEnvUpdateHour = -999`, so `dh = min(dh, 24 - dh)` is negative and the first bake only happens at the first weather or tint change (fixed afterwards by Env 25: the bake now happens at boot, see DECISIONS 2026-12-19). The lazy probe saw 27 programs appear at the first `rain` step.
 
 ## What changed
 
