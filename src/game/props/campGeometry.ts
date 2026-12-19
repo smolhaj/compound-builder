@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { registerNightDim } from '../buildkit/nightDim';
-import { kitMaterial } from '../buildkit/materials';
+import { kitMaterial, nightFilled } from '../buildkit/materials';
 
 /** Where things are in the camp (local, world units). */
 export const CAMP = {
@@ -90,7 +90,7 @@ export function buildCamp(opts: { fire?: boolean } = {}): THREE.Group {
   add(canvas, canvasMat(), true, 'camp_canvas');
   add(wood, kitMaterial('frame'), true, 'camp_wood');
   add(stone, kitMaterial('chimney_cap'), true, 'camp_stone');
-  add(metal, new THREE.MeshStandardMaterial({ color: 0x3e5a6e, roughness: 0.5, metalness: 0.4 }), true, 'camp_metal');
+  add(metal, nightFilled(new THREE.MeshStandardMaterial({ color: 0x3e5a6e, roughness: 0.5, metalness: 0.4 }), 1.4), true, 'camp_metal');
   add(flame, flameMat(), false, 'camp_flame');
   g.userData = { type: 'camp' };
   return g;

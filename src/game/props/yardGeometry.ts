@@ -8,7 +8,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { kitMaterial } from '../buildkit/materials';
+import { kitMaterial, nightFilled } from '../buildkit/materials';
 import { compactGeometry } from '../../engine/world/geometry/compactGeometry';
 import { CAMP } from './campGeometry';
 
@@ -191,11 +191,11 @@ export function buildYard(): Yard {
     return m;
   };
   add(wood, kitMaterial('frame'), true, 'yard_wood');
-  const splitMat = new THREE.MeshStandardMaterial({ color: 0xb08a5a, roughness: 0.9 });
+  const splitMat = nightFilled(new THREE.MeshStandardMaterial({ color: 0xb08a5a, roughness: 0.9 }));
   add(split, splitMat, true, 'yard_split');
-  const metalMat = new THREE.MeshStandardMaterial({ color: 0x4a4e52, roughness: 0.55, metalness: 0.5 });
+  const metalMat = nightFilled(new THREE.MeshStandardMaterial({ color: 0x4a4e52, roughness: 0.55, metalness: 0.5 }), 2);
   add(metal, metalMat, true, 'yard_metal');
-  const cordMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.8 });
+  const cordMat = nightFilled(new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.8 }), 2);
   add(cord, cordMat, false, 'yard_cord');
   // washing on the line: vertex colors in one double-sided mesh
   const cl = clothGeo.map(([geo, c]) => {
