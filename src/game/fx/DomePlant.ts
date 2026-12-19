@@ -75,7 +75,7 @@ function partGeometry(q: PlantPart, ground: (x: number, z: number) => number, st
     // a wall run: from the lowest ground under it (less the embed y0) up to the yard's level top, so wall tops are level whatever the slope does
     const c = Math.cos(q.rot), sn = -Math.sin(q.rot);
     // (the whole footprint, corners included: a centerline sample let the downhill corner hang in the air)
-    const gs: number[] = []; for (const k of [-0.5, -0.25, 0, 0.25, 0.5]) for (const e of [-0.5, 0, 0.5]) gs.push(ground(q.x + c * q.w * k + Math.sin(q.rot) * (q.d * e + 0.9 * Math.sign(e)), q.z + sn * q.w * k + Math.cos(q.rot) * (q.d * e + 0.9 * Math.sign(e))));   // (0.9 u past each face too: the ground a viewer sees at the wall's foot, where the pad's edge falls away, so the downhill corner does not read as floating)
+    const gs: number[] = []; for (const k of [-0.5, -0.25, 0, 0.25, 0.5]) for (const e of [-0.5, 0, 0.5]) gs.push(ground(q.x + c * q.w * k + Math.sin(q.rot) * (q.d * e + 0.3 * Math.sign(e)), q.z + sn * q.w * k + Math.cos(q.rot) * (q.d * e + 0.3 * Math.sign(e))));   // (0.3 u past each face too: the ground a viewer sees at the wall's foot, so the downhill corner does not read as floating)
     const bot = Math.min(...gs) + q.y0 - 0.1, top = level + q.wallTop;
     const h = Math.max(0.02, top - bot);
     let g: THREE.BufferGeometry = new THREE.BoxGeometry(q.w, h, q.d);
@@ -89,7 +89,7 @@ function partGeometry(q: PlantPart, ground: (x: number, z: number) => number, st
   if (q.skirt && q.shape === 'box' && !q.high && !q.onShell && !q.lie) {
     // a wall segment on a slope: its top stays where it was (the yard's level plane, else the ground at its middle), its foot reaches the lowest ground under the whole footprint (corners included)
     const c = Math.cos(q.rot), sn = -Math.sin(q.rot), sr = Math.sin(q.rot), cr = Math.cos(q.rot), gs: number[] = [];
-    for (const k of [-0.5, -0.25, 0, 0.25, 0.5]) for (const e of [-0.5, 0, 0.5]) gs.push(ground(q.x + c * q.w * k + sr * (q.d * e + 0.9 * Math.sign(e)), q.z + sn * q.w * k + cr * (q.d * e + 0.9 * Math.sign(e))));      // (0.9 u past each face too: the yard sits on a graded pad whose edge falls away to the natural slope just outside the wall)
+    for (const k of [-0.5, -0.25, 0, 0.25, 0.5]) for (const e of [-0.5, 0, 0.5]) gs.push(ground(q.x + c * q.w * k + sr * (q.d * e + 0.6 * Math.sign(e)), q.z + sn * q.w * k + cr * (q.d * e + 0.6 * Math.sign(e))));      // (0.6 u past each face too: the yard sits on a graded pad whose edge falls away to the natural slope just outside the wall)
     const top = (q.lvl ? level : ground(q.x, q.z)) + q.y0 + q.h, bot = Math.min(...gs) + q.y0 - 0.1, h = Math.max(q.h, top - bot);
     let g: THREE.BufferGeometry = new THREE.BoxGeometry(q.w, h, q.d);
     g.translate(0, h / 2, 0); g.rotateY(q.rot); g.translate(q.x, bot, q.z);

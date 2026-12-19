@@ -886,9 +886,10 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
           const cf = capF(s), lw = (hw + 0.06) * cf;
           pos.push(q.x + q.dz * lw, y, q.z - q.dx * lw, q.x - q.dz * lw, y, q.z + q.dx * lw);
           for (const [i, sg] of ([[0, 1], [1, -1]] as const)) {
-            const ax = q.x + q.dz * rIn * cf * sg, az = q.z - q.dx * rIn * cf * sg, bx = q.x + q.dz * rOut * cf * sg, bz = q.z - q.dx * rOut * cf * sg;
+            const ax = q.x + q.dz * rIn * sg, az = q.z - q.dx * rIn * sg, bx = q.x + q.dz * rOut * sg, bz = q.z - q.dx * rOut * sg;
             rimPos[i].push(ax, yc + 0.03, az, bx, yc + 0.03, bz);
           }
+          if (cf < 1) rimFlush();   // (the stone lip stops where the pool closes: shrunk with the water it ran across the pool as a tongue of cobbles)
         }
         flush(); rimFlush();
       }
