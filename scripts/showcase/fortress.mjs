@@ -114,6 +114,8 @@ async function frames(page) {
     console.error('BEDPROBE', JSON.stringify(await page.evaluate(() => { const cb = window.__cb, W = cb.world, T = cb.THREE, G = cb.game.getState().game, br = G.perimeter.find(r => r.kind === 'covered_bridge'), mo = G.perimeter.find(r => r.kind === 'moat'); const a = br.pts[0], b = br.pts.at(-1), l = Math.hypot(b[0] - a[0], b[1] - a[1]), cx = (a[0] + b[0]) / 2, cz = (a[1] + b[1]) / 2, nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l; const rc = new T.Raycaster(); rc.camera = W._ws.camera; const out = []; for (let d = -3; d <= 3; d += 0.5) { const x = cx + nx * d, z = cz + nz * d; rc.set(new T.Vector3(x, 80, z), new T.Vector3(0, -1, 0)); out.push(d + ': ' + rc.intersectObjects([W._root, W.terrain._mesh], true).slice(0, 3).map(h => (h.object.name || h.object.userData.type || h.object.parent?.userData?.type || '?') + '/' + (h.object.material?.name || h.object.material?.type) + '@' + h.point.y.toFixed(2)).join(' | ')); } return { gates: mo.gates, bridge: [a, b], out }; })));
     await orbit(4.2, 1.25, Math.atan2(ox, oz), L.bridge[0], L.bridge[1], 0.1); await shot('06f1-bridge-bed-top-day');
     await orbit(3.0, 0.3, Math.atan2(ox, oz) + 1.57, L.bridge[0], L.bridge[1], 0.1); await shot('06f2-bridge-bed-low-day');
+    await orbit(3.4, 0.25, Math.atan2(ox, oz) - 1.57, L.bridge[0], L.bridge[1], 0.1); await shot('06f3-bridge-bed-low-other-day');
+    await orbit(6, 0.35, Math.atan2(ox, oz) + 1.2, L.bridge[0], L.bridge[1], 0.1); await shot('06f4-bridge-wide-low-day');
     { const mps = await page.evaluate(() => { const r = window.__cb.game.getState().game.perimeter.find(r => r.kind === 'moat'); return r ? [0.2, 0.55, 0.8].map(f => r.pts[Math.floor(r.pts.length * f)]) : []; });
       let k = 0; for (const mp of mps) { k++; await orbit(9, 0.45, 0.9 + k, mp[0], mp[1], 0.2); await shot(`06c${k}-moat-bank-aerial-day`); await orbit(5, 0.2, 0.9 + k, mp[0], mp[1], 0.2); await shot(`06d${k}-moat-bank-low-day`);
         // a person (0.28 tall) on the bank beside the water, for scale, and the same bank from a low aerial
@@ -123,6 +125,7 @@ async function frames(page) {
         await page.evaluate(([p, t, w]) => { const { cam } = window.__cb; window.__cb.qa.pose = null; cam.placeEye(p[0] - t[0] * 2.6 - w[0] * 0.2, p[1] - t[1] * 2.6 - w[1] * 0.2, p[0], p[1], 0.35); }, [pb.p, pb.t, pb.w]);
         console.error('person', k, JSON.stringify(await page.evaluate(() => { const a = [...window.__cb.world.family._agents.values()][0]; return [a.x, a.z]; })), JSON.stringify(pb.p)); await shot(`06e${k}-moat-bank-person-day`); } }
   }
+  if (args.includes('--stopAfterMoat')) { await browser.close(); vite.kill(); process.exit(0); }   // (quick pass: only the moat and bridge frames)
   // a guard on a tower post (tasks 'watch' put the walkers on posts; the raid frame below shows guards on the wall deck, which the battle stands there)
   const deck = await page.evaluate(() => { const cb = window.__cb, G = cb.game, w = cb.world; const g = structuredClone(G.getState().game); g.personState.forEach(ps => { ps.task = 'watch'; ps.target = null; }); G.setState({ game: g }); for (let i = 0; i < 1500; i++) w.updatePeople(0.1, G.getState().game, 14, 1); return w.family.positions().map(p => ({ id: p.id, x: p.x, z: p.z, y: p.y })); });
   console.error('watch people', JSON.stringify(deck));
