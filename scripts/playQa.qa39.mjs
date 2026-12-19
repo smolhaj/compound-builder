@@ -12,7 +12,7 @@ export async function play(A) {
   const { page, st, shot, note, issue, wizard, click, stake, run, scanText, out } = A;
   const [vw, vh] = (process.env.VP ?? '1280x800').split('x').map(Number);
   await page.setViewportSize({ width: vw, height: vh });
-  const phases = (process.env.PHASES ?? 'night,weather,raid,save,classic,build').split(',');
+  const phases = (process.env.PHASES ?? 'night,weather,raid,cards,save,classic,build').split(',');
   page.on('console', m => { if (m.type() === 'warning' && !/GL Driver Message/.test(m.text())) issue('console warning: ' + m.text().slice(0, 200)); });
   const txt = () => page.evaluate(() => document.body.innerText.replace(/\n+/g, ' | '));
   const METRIC = /(\d\s?(km|kg|cm|mm|m²|m2|°C|ml)\b|\d\s?m\b(?!\w)|\blit(er|re)s?\b|\bmeters?\b|\bmetres?\b|\bkilo(gram|meter|metre)s?\b|\bhectares?\b)/i;
@@ -135,6 +135,10 @@ export async function play(A) {
       await shot(`raid-${tag}-after`); await checks(`raid ${tag} after`);
       if (tag === 'night') { /* a fresh page for the day run */ await page.goto(`http://localhost:${A.port}/?new&lowrender`); await page.waitForFunction(() => window.__cb?.qa?.lowrender); }
     }
+  });
+
+  await phase('cards', async () => {
+    await start('cards');
     // the disaster arriving: the felt decision card with the HUD up
     for (const kind of ['grid_down', 'wildfire']) {
       await page.evaluate(async kind => {
@@ -252,13 +256,15 @@ export async function play(A) {
     // place the house for real, then the wall run and a gate with the perimeter tool
     const ok = await stake([['timber_cabin', 6, 6]]); note('stake ' + JSON.stringify(ok)); await page.waitForTimeout(500); await shot('build-placed'); await checks('build placed');
     note('structures ' + await page.evaluate(() => window.__cb.game.getState().game.structures.length) + ' toast: ' + (await txt()).slice(0, 200));
-    const wall = await page.evaluate(([x, z]) => { const cb = window.__cb; const out = {}; try { cb.fence.setKind('wall'); for (const p of [[x - 14, z + 14], [x + 14, z + 14], [x + 14, z - 14]]) cb.fence.addPoint(p[0], p[1]); out.problemMid = cb.game.getState().toolProblem; cb.fence.finish(); } catch (e) { out.err = String(e).slice(0, 200); } out.runs = cb.game.getState().game.perimeter.length; out.problem = cb.game.getState().toolProblem; return out; }, [c.x, c.z]);
+    const wallPts = await page.evaluate(([x, z]) => { const cb = window.__cb; cb.fence.setKind('stone_wall'); for (const p of [[x - 14, z + 14], [x + 14, z + 14], [x + 14, z - 14]]) cb.fence.addPoint(p[0], p[1]); cb.fence.addGateAt(x, z + 14); return cb.game.getState().toolProblem; }, [c.x, c.z]).catch(e => 'ERR ' + e.message.slice(0, 120));
+    note('wall drawing (before finish) problem ' + wallPts); await page.waitForTimeout(400); await shot('build-wall-preview'); await checks('build wall preview'); note('WALL preview text: ' + (await txt()).slice(0, 300));
+    const wall = await page.evaluate(() => { const cb = window.__cb; const before = cb.game.getState().game.perimeter.length; cb.fence.finish(); return { added: cb.game.getState().game.perimeter.length - before, problem: cb.game.getState().toolProblem }; }).catch(e => 'ERR ' + e.message.slice(0, 120));
     note('wall ' + JSON.stringify(wall)); await page.waitForTimeout(400); await shot('build-wall'); await checks('build wall');
-    const gate = await page.evaluate(([x, z]) => { const cb = window.__cb; const out = {}; try { cb.fence.setKind('gate'); cb.fence.addPoint(x - 3, z + 14); cb.fence.addPoint(x + 3, z + 14); out.problemMid = cb.game.getState().toolProblem; cb.fence.finish(); } catch (e) { out.err = String(e).slice(0, 200); } out.runs = cb.game.getState().game.perimeter.length; out.problem = cb.game.getState().toolProblem; return out; }, [c.x, c.z]);
-    note('gate ' + JSON.stringify(gate)); await page.waitForTimeout(400); await shot('build-gate'); await checks('build gate');
+    const gate = await page.evaluate(([x, z]) => { const cb = window.__cb; const out = {}; try { cb.fence.setKind('wrought_iron'); cb.fence.addPoint(x - 3, z - 20); cb.fence.addPoint(x + 3, z - 20); cb.fence.addGateAt(x, z - 20); const b = cb.game.getState().game.perimeter.length; cb.fence.finish(); out.added = cb.game.getState().game.perimeter.length - b; } catch (e) { out.err = String(e).slice(0, 200); } out.problem = cb.game.getState().toolProblem; return out; }, [c.x, c.z]);
+    note('gate run ' + JSON.stringify(gate)); await page.waitForTimeout(400); await shot('build-gate'); await checks('build gate');
     await page.keyboard.press('Escape'); await page.evaluate(() => { try { window.__cb.fence.setKind(null); } catch {} });
     // a refusal: a wall through the cabin, and with no money
-    const bad = await page.evaluate(([x, z]) => { const cb = window.__cb; const out = {}; try { cb.fence.setKind('wall'); cb.fence.addPoint(x + 2, z + 2); cb.fence.addPoint(x + 12, z + 12); out.problem = cb.game.getState().toolProblem; cb.fence.finish(); out.after = cb.game.getState().toolProblem; cb.fence.setKind(null); } catch (e) { out.err = String(e).slice(0, 200); } return out; }, [c.x, c.z]);
+    const bad = await page.evaluate(([x, z]) => { const cb = window.__cb; const out = {}; try { cb.fence.setKind('stone_wall'); cb.fence.addPoint(x + 2, z + 2); cb.fence.addPoint(x + 12, z + 12); out.problem = cb.game.getState().toolProblem; cb.fence.finish(); out.after = cb.game.getState().toolProblem; cb.fence.setKind(null); } catch (e) { out.err = String(e).slice(0, 200); } return out; }, [c.x, c.z]);
     note('wall through house ' + JSON.stringify(bad)); await shot('build-refusal'); await checks('build refusal');
     await page.evaluate(() => window.__cb.game.setState(s => ({ game: { ...structuredClone(s.game), money: 50 } })));
     const poor = await page.evaluate(() => { const cb = window.__cb, c = cb.world.camp; cb.tool.setKind('stone_house'); cb.tool.hoverAt(c.x + 10, c.z - 10, 0); const a = cb.game.getState().toolProblem; cb.tool.placeHere(); return { hover: a, after: cb.game.getState().toolProblem, toast: cb.game.getState().toast ?? null }; });
