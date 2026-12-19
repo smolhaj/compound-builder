@@ -946,6 +946,7 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
       // (three scales the scene's reflection with scene.environmentIntensity and ignores material.envMapIntensity unless the material owns an envMap: so the pane scales its own indirect specular, 1 by day, 0.2 at night, driven by setWindowGlow)
       const env = { value: 1 };
       gm.userData.glassEnv = env;
+      gm.userData.uvFree = true;   // (the patch reads no uv: the pane's geometry still drops its UV set and still shares with the other panes, engine/world/geometry/compactGeometry)
       gm.onBeforeCompile = sh => { sh.uniforms['uGlassEnv'] = env; sh.fragmentShader = 'uniform float uGlassEnv;\n' + sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n\treflectedLight.indirectSpecular *= uGlassEnv;'); };
       gm.customProgramCacheKey = () => 'glass_env';
       m = gm; break;
