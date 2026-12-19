@@ -18,8 +18,13 @@ const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] :
 const tiers = opt('--tiers', 'low,medium,high').split(',');
 let port = Number(opt('--port', 4195)); const printOnly = args.includes('--print'), showTop = args.includes('--top');
 const budget = JSON.parse(readFileSync(new URL('./perfBudget.json', import.meta.url), 'utf8'));
+const MOAT_SETUP = `{ const G = window.__cb.game, c = window.__cb.world.camp, R = 13;
+  G.getState().planRun('moat', [[c.x - R, c.z - R], [c.x + R, c.z - R], [c.x + R, c.z + R], [c.x - R, c.z + R], [c.x - R, c.z - R]], []);
+  G.getState().planRun('covered_bridge', [[c.x - 2, c.z + R + 1], [c.x - 2, c.z + R - 1]], []);
+  G.setState(s => { const g = structuredClone(s.game); for (const r of g.perimeter) { r.done = r.hours; r.supplied = true; r.finishedAt = g.clock.t - 10; } return { game: g }; }); }`;
 const only = opt('--scenes', '') ? opt('--scenes', '').split(',') : null;   // e.g. --scenes dome_glass,dome_arcology
-const scenes = Object.fromEntries(Object.entries(budget.scenes).filter(([k]) => !only || only.includes(k)));
+const EXTRA = { moat: { query: 'clean&seed=7&region=pnw&lot=hillside&lotcut&relief=9&acres=40&lotseed=8&elev=600&showcase=mountain', tiers: {}, setup: MOAT_SETUP } };   // (print-only: the mountain showcase with a moat ring and a covered bridge; no limits, so never over budget)
+const scenes = Object.fromEntries(Object.entries({ ...budget.scenes, ...EXTRA }).filter(([k]) => !only || only.includes(k)));
 const watchdogMin = Number(opt('--watchdog-min', process.env.PERF_WATCHDOG_MIN || 48));
 setTimeout(() => { console.error(`perfBudget watchdog: over ${watchdogMin} minutes, giving up`); process.exit(2); }, watchdogMin * 60 * 1000).unref();
 // a stale `vite preview` (or anything else) on the port must not break the run: take the next free port
@@ -41,6 +46,7 @@ try {
     await page.goto(`http://localhost:${port}/?${sc.query}&lowrender&looktier=${tier}`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.__cb?.qa?.frames > 2, null, { polling: 100 });
     if (sc.query.includes('showcase=')) await page.waitForFunction(() => window.__showcase, null, { polling: 200 });
+    if (sc.setup) await page.evaluate(sc.setup);
     const loadMs = Date.now() - t0;
     // the camera the probe uses: aerial over the compound (building LOD reads the camera), a few update frames to settle
     await page.evaluate(() => { const cb = window.__cb, c = cb.world.camp; cb.qa.pose = null; cb.cam.target.set(c.x, 0, c.z + 4); cb.cam.yaw = 0.4; cb.cam.pitch = 0.75; cb.cam.radius = 34; });

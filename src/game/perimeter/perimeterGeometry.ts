@@ -4,7 +4,7 @@
  * ditches are earthworks in the terrain itself (ParcelTerrain.setEarthworks);
  * here they get only their gate posts. Sizes follow scale.test.ts (1 m = 1/6).
  */
-import { MOAT, poolAt, waterHalf, type MoatChannel } from './moatChannel';
+import { MOAT, breakHalf, waterBed, waterHalf, type MoatChannel } from './moatChannel';
 import { deckGrade } from './bridgeDeck';
 import * as THREE from 'three';
 import { compactGeometry } from '../../engine/world/geometry/compactGeometry';
@@ -851,10 +851,10 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
         // the water is level: each pool is flat from its upstream drop to its downstream one (game/perimeter/moatChannel)
         const n = Math.max(1, Math.ceil((s1 - s0) / 0.3));
         const stations: number[] = [];
-        for (let i = 0; i <= n; i++) { const sv = s0 + (s1 - s0) * i / n; if (!ch.breaks.some(b => Math.abs(sv - b) < MOAT.dropHalf)) stations.push(sv); }
-        // a piece that ends at a rock cut closes in a rounded pool (a quarter ellipse over the water's own half width, never narrower than CAP_MIN so no quad degenerates)
+        for (let i = 0; i <= n; i++) { const sv = s0 + (s1 - s0) * i / n; if (!ch.breaks.some((b, k) => Math.abs(sv - b) < breakHalf(ch, k))) stations.push(sv); }
+        // a span that ends at a gap in the line (the bridge's) or a piece that ends at a rock cut closes in a rounded pool (a quarter ellipse over the water's own half width, never narrower than CAP_MIN so no quad degenerates)
         // instead of a flat square end
-        const capA = !!opts.caps?.[0] && s0 <= 1e-6, capB = !!opts.caps?.[1] && s1 >= ch.length - 1e-6, E = Math.min(Math.max(0.4, hw), (s1 - s0) / 2.2);
+        const capA = s0 > 1e-6 || (!!opts.caps?.[0] && s0 <= 1e-6), capB = s1 < ch.length - 1e-6 || (!!opts.caps?.[1] && s1 >= ch.length - 1e-6), E = Math.min(Math.max(0.4, hw), (s1 - s0) / 2.2);
         const CAP_MIN = 0.12;
         const capF = (s: number): number => {
           let f = 1;
@@ -864,9 +864,9 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
         };
         // (the caps use the body's own station spacing: a few more stations only inside the end where the curve bends fastest)
         for (const f of [0.15, 0.4, 0.7]) { if (capA) stations.push(s0 + f * E); if (capB) stations.push(s1 - f * E); }
-        for (const b of ch.breaks) if (b > s0 + 0.05 && b < s1 - 0.05) stations.push(b - MOAT.dropHalf, b + MOAT.dropHalf);
+        ch.breaks.forEach((b, k) => { if (b > s0 + 0.05 && b < s1 - 0.05) for (const f of [-1, -0.5, 0, 0.5, 1]) stations.push(b + f * breakHalf(ch, k)); });
         stations.sort((a, b) => a - b);
-        const yAt = (s: number) => ch.bed[poolAt(ch, s)] + lift;   // (the water falls a step over 2 x dropHalf: a steep ramp of the surface, not a vertical sheet that reflects the whole sky)
+        const yAt = (s: number) => waterBed(ch, s) + lift;   // (the water falls with the bed over 2 x stepHalf: a ramp of the surface, not a vertical sheet that reflects the whole sky, and the same width at the waterline all the way through)
         // the bank crest drawn as a stone lip (a coping of laid fieldstone riprap) on each side, so the water reads from the air as a dug, lined moat and not a stream:
         // a ribbon laid on the graded crest height (a hair above it: it shows where the bank is built up and sinks into a cut), no shadow (see the merge below)
         const rimPos: [number[], number[]] = [[], []];
@@ -880,7 +880,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
         };
         const dCrest = MOAT.bedHalf + MOAT.crest * MOAT.wetRun, rIn = dCrest - 0.06, rOut = dCrest + MOAT.crestWidth + 0.04;
         for (const s of stations) {
-          const q = along(run.pts, s), y = yAt(s), yc = ch.bed[poolAt(ch, s)] + MOAT.crest;   // (the crest the terrain is graded to, game/perimeter/moatChannel)
+          const q = along(run.pts, s), y = yAt(s), yc = waterBed(ch, s) + MOAT.crest;   // (the crest the terrain is graded to, game/perimeter/moatChannel)
           // where the line meets the creek, the creek is the moat: no second ribbon over its water or banks
           if (opts.creek && Math.abs(q.z - opts.creek.zAt(q.x)) < opts.creek.halfWidth + 2.5) { flush(); rimFlush(); continue; }
           const cf = capF(s), lw = (hw + 0.06) * cf;
