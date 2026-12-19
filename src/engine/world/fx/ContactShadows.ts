@@ -26,7 +26,7 @@ export const wantsWallBand = (kind: string): boolean => !OPEN_GROUND_KINDS.has(k
 export type ContactQuality = 'low' | 'medium' | 'high';
 
 /** How far a vehicle's decal reaches past its body (u: 0.1 is 2 ft). */
-export const BOX_MARGIN = 0.1;
+export const BOX_MARGIN = 0.14;
 const CAP = 1024;
 const EPS = 0.02;      // clears the path aprons and ribbons (ground + 0.013) that polygon offset alone cannot beat
 const UP = new THREE.Vector3(0, 1, 0);
@@ -61,7 +61,7 @@ const FRAG = /* glsl */`
       // a vehicle's plan: full strength under the body, then a rounded fall-off over BOX_MARGIN round it (distance outside the body's rectangle)
       vec2 p = (vUv - 0.5) * vSize;
       float dOut = length(max(abs(p) - (vSize * 0.5 - vec2(BOX_MARGIN)), 0.0));
-      a = pow(1.0 - smoothstep(0.12 * BOX_MARGIN, BOX_MARGIN, dOut), 1.3);
+      a = pow(1.0 - smoothstep(0.1 * BOX_MARGIN, BOX_MARGIN, dOut), 1.1);
     } else if (vShape.x < 0.5) {
       float r = length(vUv - 0.5) * 2.0;
       a = pow(max(0.0, 1.0 - r), 1.5);
