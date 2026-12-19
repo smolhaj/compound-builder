@@ -59,14 +59,15 @@ function stairGaps(run: WallRun, stairs: readonly WallStair[]): Array<[number, n
  * stone at 10 % lightness gives a hole under the sunlit coping that reads as the shadow of a slab hovering over the ground). Lifted so a shaded face
  * shows its courses, still darker than the coping.
  */
-const LIFT = 2.2;
+const LIFT = 1.75;
 /** The coping and the tread slabs, lit from above, were already pale: lifted less so they stay lighter than the face under them. */
 const COPING_LIFT = 1.4;
 const stone = (r: () => number, low: number): THREE.Color => {
   const c = stoneBase(r, low);
   const hsl = { h: 0, s: 0, l: 0 };
   c.getHSL(hsl);
-  return c.setHSL(hsl.h, hsl.s, Math.min(0.5, hsl.l * LIFT));
+  // greener and a little richer than the first warm gray: in full sun the lifted stone read pale gray beside a dark cabin and a green hill
+  return c.setHSL(hsl.h + 0.035, Math.min(0.4, hsl.s * 1.35 + 0.02), Math.min(0.5, hsl.l * LIFT));
 };
 const stoneBase = (r: () => number, low: number): THREE.Color => {
   const c = new THREE.Color();
