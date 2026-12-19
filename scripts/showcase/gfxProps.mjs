@@ -26,12 +26,22 @@ await showcase({
     const rc = new TH.Raycaster(); const floor = (px, pz) => { rc.set(new TH.Vector3(px, 80, pz), new TH.Vector3(0, -1, 0)); const hh = rc.intersectObjects(terrain, false)[0]; return hh ? hh.point.y : w.groundAt(px, pz); };
     const mh = V.buildVehicle('motorhome', V.paintFor('motorhome', 'a'), true);
     mh.rotation.y = 0.6; mh.position.set(best.x, 0, best.z); let lo = 1e9; for (const [dx, dz] of [[0, 0], [0.2, 0.7], [-0.2, 0.7], [0.2, -0.7], [-0.2, -0.7]]) lo = Math.min(lo, floor(best.x + dx, best.z + dz)); mh.position.y = lo; root.add(mh);
-    const rv = h.exact('rv_camper', best.x + 4.5, best.z + 0.5, 0);
+    const rv = { x: best.x + 4.5, z: best.z + 0.5 };
+    cb.game.setState(st => { const g = structuredClone(st.game); g.structures.push({ id: 'cbrv', kind: 'rv_camper', x: rv.x, z: rv.z, rot: 0, stage: 99, done: 0, supplied: true, finishedAt: 0 }); return { game: g }; });
     h.finish();
     // the delivery truck, held on the driveway at the steepest cut between the county road and the camp
     const tr = w.truck; tr.qaHold([], Math.max(1, tr.inLength * 0.82));
     const tp = tr._truck.position.clone();
-    window.__g = { mh: { x: best.x, z: best.z }, rv, truck: { x: tp.x, z: tp.z, rot: tr._truck.rotation.y }, inLength: tr.inLength };
+    // wheel contact: the real truck on the driveway and a second one on the steepest grade near camp, ray test under each wheel bottom
+    const Tg = await import('/src/game/props/truckGeometry.ts'), P = await import('/src/game/props/vehiclePose.ts');
+    let st = null;
+    for (let dx = -40; dx <= 40; dx += 2) for (let dz = -40; dz <= 40; dz += 2) { const px = c[0] + dx, pz = c[1] + dz; if (Math.hypot(dx, dz) < 12 || w.onBuilding(px, pz, 4, true, true)) continue; const gr = Math.abs(w.groundAt(px, pz + 1) - w.groundAt(px, pz - 1)) / 2 + Math.abs(w.groundAt(px + 1, pz) - w.groundAt(px - 1, pz)) / 2; if (gr < 0.55 && (!st || gr > st.gr)) st = { gr, x: px, z: pz }; }
+    const slopeTruck = Tg.buildTruck(); const f = P.fitVehiclePose(floor, st.x, st.z, 0.7, 0.165, 0.445);
+    slopeTruck.position.set(st.x, f.y, st.z); slopeTruck.rotation.order = 'YXZ'; slopeTruck.rotation.set(f.pitch, 0.7, f.roll); root.add(slopeTruck); slopeTruck.updateMatrixWorld(true);
+    const gap = (tk) => { const out = []; for (const [lx, lz] of [[0.165, 0.47], [-0.165, 0.47], [0.165, -0.42], [-0.165, -0.42]]) { const v = new TH.Vector3(lx, 0, lz).applyMatrix4(tk.matrixWorld); out.push(+(v.y - floor(v.x, v.z)).toFixed(3)); } return out; };
+    const slope = { x: st.x, z: st.z, grade: +st.gr.toFixed(2), pose: f, gaps: gap(slopeTruck), driveGaps: gap(w.truck._truck) };
+    console.log('WHEELGAPS ' + JSON.stringify(slope));
+    window.__g = { slope, mh: { x: best.x, z: best.z }, rv, truck: { x: tp.x, z: tp.z, rot: tr._truck.rotation.y }, inLength: tr.inLength };
     return window.__g;
   },
   frames: async ({ shot, set, orbit, person, notes }) => {
@@ -47,6 +57,8 @@ await showcase({
         await orbit(3.2, 0.55, 3.6, rv.x, rv.z, 0.2); await shot(`d-rv-air-${tag}`);
       }
       await person(truck.x + 0.7, truck.z - 0.7);
+      await person(notes.slope.x + 0.8, notes.slope.z - 0.8); await orbit(2.2, 0.06, 0.7 + 1.57, notes.slope.x, notes.slope.z, 0.15); await shot(`h-slope-truck-side-${tag}`);
+      await orbit(2.2, 0.06, 0.7 + 0.5, notes.slope.x, notes.slope.z, 0.15); await shot(`i-slope-truck-front-${tag}`);
       await orbit(2.0, 0.06, truck.rot + 0.9, truck.x, truck.z, 0.18); await shot(`e-truck-eye-${tag}`);
       await orbit(2.0, 0.05, truck.rot + 1.57, truck.x, truck.z, 0.1); await shot(`f-truck-side-${tag}`);
       await orbit(3.5, 0.6, truck.rot + 2.4, truck.x, truck.z, 0.18); await shot(`g-truck-air-${tag}`);
