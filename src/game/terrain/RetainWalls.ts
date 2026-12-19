@@ -5,6 +5,7 @@
  * levels of detail per wall (stones near; a battered slab with the same stair far) swap by distance; one draw call per wall, vertex colours, no textures.
  * Sizes are in world units (1 u = 6 m): courses 33 cm, stones 60-130 cm, coping 8 cm.
  */
+import { registerNightDim } from '../buildkit/nightDim';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Quality } from '../../engine/world/WorldScene';
@@ -291,7 +292,7 @@ interface WallEntry { plan: PadPlan; k: number; seed: number; built: string; gsi
 export class RetainWallLayer {
   readonly group = new THREE.Group();
   private readonly _walls = new Map<string, WallEntry>();
-  private readonly _mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0 });
+  private readonly _mat = registerNightDim(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0 }), 0.4);   // (the day-lifted stone and the pale tread slabs printed bright blue-gray beside the dark cabin at night)
   /** Counts up when a wall is added, removed or finishes (the people's routes and the trails plan again). */
   version = 0;
   private _clock = 0;
