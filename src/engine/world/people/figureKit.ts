@@ -336,7 +336,8 @@ ${GEAR_DECODE}
         float agHq = floor(aWear.y * 0.5);
         float agHx = (mod(agHq, 64.0) / 63.0 * 2.0 - 1.0) * 1.1;
         agHq = floor(agHq / 64.0);
-        float agHy = mod(agHq, 16.0) / 15.0;
+        float agHyQ = mod(agHq, 16.0);
+        float agHy = agHyQ > 14.5 ? 1.7 : agHyQ / 14.0;   // (level 15: a wall is in front, every glance aims at the head aim, straight ahead)
         agHq = floor(agHq / 16.0);
         float agHz = (mod(agHq, 64.0) / 63.0 * 2.0 - 1.0) * 0.5;
         agHq = floor(agHq / 64.0);
@@ -938,6 +939,9 @@ export class FigureLayer {
   private readonly _sbJ: Int16Array;
   private readonly _sbT: Float32Array;
   private readonly _sbR: Uint8Array;
+  /** Per person: when the wall-ahead test last ran (layer clock) and its answer (a wall within about 2 ft of the head's glance cone). */
+  private readonly _wlT: Float32Array;
+  private readonly _wlR: Uint8Array;
   private _ampK = 1;
   /** Render-side people hints (see `_hints`): the eased values per slot, whether a slot has one yet, and a small spatial hash of the upright figures. */
   private readonly _hS: Float32Array;
@@ -966,7 +970,7 @@ export class FigureLayer {
     this._tier = new Uint8Array(this.capacity);
     this._dist = new Float32Array(this.capacity);
     this._ampS = new Float32Array(this.capacity); this._ampPos = new Float32Array(this.capacity * 2); this._ampSeen = new Uint8Array(this.capacity);
-    this._sbJ = new Int16Array(this.capacity).fill(-1); this._sbT = new Float32Array(this.capacity); this._sbR = new Uint8Array(this.capacity);
+    this._sbJ = new Int16Array(this.capacity).fill(-1); this._sbT = new Float32Array(this.capacity); this._sbR = new Uint8Array(this.capacity); this._wlT = new Float32Array(this.capacity); this._wlR = new Uint8Array(this.capacity);
     this._hS = new Float32Array(this.capacity * 4); this._hSeen = new Uint8Array(this.capacity); this._gNext = new Int32Array(this.capacity); this._gOk = new Uint8Array(this.capacity);
     this._sm = new Float32Array(this.capacity * 16);
     for (const [n, size] of FIGURE_ATTRS) this._stage[n] = new Float32Array(this.capacity * size);
@@ -1107,6 +1111,20 @@ export class FigureLayer {
           }
           if (this._sbR[i] === 1) best = -1;
         }
+        // (no neighbor in view: a random glance would still turn the head toward a wall a step away, so a person with a wall in front keeps looking straight ahead; level 15 of the weight)
+        if (best < 0 && this.sightBlocked) {
+          if (t >= this._wlT[i] || t < this._wlT[i] - 2) {
+            this._wlT[i] = t + 1;
+            const fx = m[o + 8], fz = m[o + 10], fl = Math.hypot(fx, fz) || 1;
+            let w = 0;
+            for (const a of [-0.65, 0, 0.65]) {
+              const c = Math.cos(a), s = Math.sin(a), dx = (fx * c - fz * s) / fl * 0.32, dz = (fx * s + fz * c) / fl * 0.32;
+              if (this.sightBlocked(px, pz, px + dx, pz + dz)) { w = 1; break; }
+            }
+            this._wlR[i] = w;
+          }
+          if (this._wlR[i] === 1) { tx = 0; ty = 15 / 14; }
+        }
         if (best >= 0) {
           const ex = m[best * 16 + 12] - px, ez = m[best * 16 + 14] - pz, L = Math.hypot(ex, ez);
           const fx = m[o + 8], fz = m[o + 10], rx = m[o], rz = m[o + 2], fl = Math.hypot(fx, fz) || 1;
@@ -1128,7 +1146,7 @@ export class FigureLayer {
       S[hi + 3] = tw;
       // (packed above the shorts bit of aWear.y: six bits of head aim, four of its weight, six of body turn, six of talk phase)
       const q6 = (v: number, r: number): number => Math.round((Math.max(-r, Math.min(r, v)) / r * 0.5 + 0.5) * 63);
-      const pk = q6(S[hi], 1.1) + 64 * (Math.round(Math.max(0, Math.min(1, S[hi + 1])) * 15) + 16 * (q6(S[hi + 2], 0.5) + 64 * q6(tw, 1)));
+      const pk = q6(S[hi], 1.1) + 64 * (Math.round(Math.max(0, Math.min(15 / 14, S[hi + 1])) * 14) + 16 * (q6(S[hi + 2], 0.5) + 64 * q6(tw, 1)));
       we[hi + 1] = (we[hi + 1] % 2) + 2 * pk;
     }
   }
