@@ -27,7 +27,7 @@ const RAIL = [0xcfc7b0, 0xcfc7b0, 0xd9d0b8, 0x4a3a28];
  */
 export function boatGroup(kind: 'jon_boat' | 'skiff', variant = 0): THREE.Group {
   const g = new THREE.Group();
-  const L = (kind === 'skiff' ? 4.9 : 3.7) * M, B = (kind === 'skiff' ? 1.9 : 1.3) * M, D = 0.45 * M;
+  const L = (kind === 'skiff' ? 5.2 : 4.0) * M, B = (kind === 'skiff' ? 1.9 : 1.3) * M, D = 0.45 * M;
   const v = ((variant % HULLS.length) + HULLS.length) % HULLS.length;
   const hull = new THREE.Color(HULLS[v]), bottom = hull.clone().multiplyScalar(0.5), floorC = new THREE.Color(INSIDE[v]), inside = hull.clone().multiplyScalar(0.62), rail = new THREE.Color(RAIL[v]);
   const wood = new THREE.Color(0x7a5a38), dark = new THREE.Color(0x24272b), steel = new THREE.Color(0x4a5056), glass = new THREE.Color(0x7f98a6);
@@ -91,6 +91,17 @@ export function boatGroup(kind: 'jon_boat' | 'skiff', variant = 0): THREE.Group 
     box(0.2 * M, 0.26 * M, 0.2 * M, -hl - 0.03 * M, yTop - 0.02 * M, 0, dark);                    // a little kicker motor on the transom
     box(0.08 * M, 0.4 * M, 0.08 * M, -hl - 0.03 * M, yKeel - 0.06 * M, 0, steel);
   }
+  // a pale foam collar at the waterline and a short wake aft: opaque vertex color in the same mesh (no extra draw call or shadow caster), so a hull reads from the air as a bright shape on the water, not a dark speck
+  const foam = new THREE.Color(0xdde8e8), foamFar = new THREE.Color(0x8aa4ac), fy = 0.025 * M, up0 = new THREE.Vector3(0, 1, 0);
+  for (let i = 0; i < secs.length - 1; i++) {
+    const a = ST[i], c = ST[i + 1], xa = a[0] * hl, xc = c[0] * hl, ia = hb * a[1], ic = hb * c[1], oa = ia + 0.2 * M, oc = ic + 0.14 * M;
+    for (const s of [-1, 1]) quad(new THREE.Vector3(xa, fy, s * ia * 0.9), new THREE.Vector3(xc, fy, s * ic * 0.9), new THREE.Vector3(xc, fy, s * oc), new THREE.Vector3(xa, fy, s * oa), foam, up0);
+  }
+  const wl = L * 0.55, w0 = hb * 0.6;
+  for (const s of [-1, 1]) {
+    quad(new THREE.Vector3(-hl, fy, s * w0 * 0.4), new THREE.Vector3(-hl - wl, fy, s * (w0 + 0.22 * M)), new THREE.Vector3(-hl - wl, fy, s * (w0 + 0.1 * M)), new THREE.Vector3(-hl, fy, s * w0 * 0.25), foamFar, up0);
+  }
+  quad(new THREE.Vector3(-hl, fy, -w0 * 0.4), new THREE.Vector3(-hl, fy, w0 * 0.4), new THREE.Vector3(-hl - wl * 0.5, fy, w0 * 0.45), new THREE.Vector3(-hl - wl * 0.5, fy, -w0 * 0.45), foamFar, up0);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
@@ -185,7 +196,7 @@ function pier(def: KitPieceDef, seed: number, marina: boolean, opts?: BuildOpts)
     b.visible = false;
     g.add(b);
     // a berth whose water is too shallow to float the hull (the bed under it is within a hand of the surface) is dry: its boat is in the shed, not drawn on the sand
-    const L = (kind === 'skiff' ? 4.9 : 3.7) * M, bx = b.position.x;
+    const L = (kind === 'skiff' ? 5.2 : 4.0) * M, bx = b.position.x;
     const wet = [-0.5, 0, 0.5].every(k => gnd(bx, z + k * L) < -0.3 * M);
     boats.push({ g: b, kind, wet });
   }
