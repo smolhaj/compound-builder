@@ -11,7 +11,7 @@ import { DistantRidges } from '../engine/world/terrain/DistantRidges';
 import { regionLookFor, regionWaterY, type RegionKind } from '../engine/world/terrain/regionalLandscape';
 import { ForestRenderer } from '../engine/world/trees/ForestRenderer';
 import { FarTreeRenderer, type FarTreeOptions } from '../engine/world/trees/FarTreeRenderer';
-import { trunkIndex } from './parcel/shrubClear';
+import { trunkIndex, crownIndex } from './parcel/shrubClear';
 import { CROWN_OVER, crownRadius, planParcelTrees, planUnderstory, type ParcelTree } from './parcel/parcelTrees';
 import { buildWoods, fallHeading, trunkRadius } from './forestry/woodsGeometry';
 import type { Forestry } from '../sim/state';
@@ -1441,7 +1441,7 @@ export class HomesteadWorld {
     const keep = q === 'low' ? 0.35 : q === 'medium' ? 0.7 : 1;
     const creek = this.parcel.creek, rw = this.regionWorld;
     const rocks: RockSpec[] = [];
-    const trunkClear = trunkIndex(this.treeSpecs);   // (collide-18: no clump or sage stands inside a trunk)
+    const trunkClear = trunkIndex(this.treeSpecs), underCrown = crownIndex(this.treeSpecs);   // (collide-18: no clump or sage stands inside a trunk)
     rects.forEach((r, k) => {
       const rnd = mulberry32(this.parcel.seed * 7703 + k * 97 + 5);
       const C = 0.75;
@@ -1455,7 +1455,7 @@ export class HomesteadWorld {
         if (dz > hw + 0.25 && dz < hw + 2.6) {
           // (a clump's crown reaches about 0.55 u per unit of scale: keep it off the water, and off a planned fence line, so no crown hangs over the water or through the bars)
           const ws = 0.8 + sR * 0.6;
-          if (roll / keep < (0.55 * (1 - (dz - hw) / 2.6) + 0.12) * rw.willow && dz > hw + 0.55 * ws && !blocked(px, pz) && trunkClear(px, pz, ws) && !this.onPerimeterLine(px, pz, 0.6 + 0.3 * ws)) willow.push({ x: px, y: this.groundAt(px, pz) - 0.02, z: pz, s: ws, rot, tone });
+          if (roll / keep < (0.55 * (1 - (dz - hw) / 2.6) + 0.12) * rw.willow && dz > hw + 0.55 * ws && !blocked(px, pz) && trunkClear(px, pz, ws) && !underCrown(px, pz) && !this.onPerimeterLine(px, pz, 0.6 + 0.3 * ws)) willow.push({ x: px, y: this.groundAt(px, pz) - 0.02, z: pz, s: ws, rot, tone });
           continue;
         }
         // rocks: ledges and loose stone, more on the steep and wooded ground (one chance in a few hundred cells)
@@ -1465,14 +1465,14 @@ export class HomesteadWorld {
         }
         // understory under the timber (laurel / fern / huckleberry, by region): in the sage field's instances
         if (rw.understory && s.forest > 0.45 && dz > hw + 1.2 && roll / keep < 0.045 * rw.understory * Math.min(1, s.forest + 0.2) && !blocked(px, pz)) {
-          if (!trunkClear(px, pz, 0.9 + sR * 0.9)) continue;
+          if (!trunkClear(px, pz, 0.9 + sR * 0.9) || underCrown(px, pz)) continue;
           sage.push({ x: px, y: this.groundAt(px, pz) - 0.01, z: pz, s: 0.9 + sR * 0.9, rot, tone });
           continue;
         }
         // sage on the open benches, thinning into the timber's edge, in patches (a flat roll gave an even grid of dark dots on snow and pasture: broad noise gathers it into stands with bare gaps; same average count)
         if (s.forest > 0.25 || dz < hw + 5) continue;
         const stand = smoothstepJs(0.36, 0.64, vnoise(px * 0.06, pz * 0.06, 41) * 0.65 + vnoise(px * 0.23, pz * 0.23, 43) * 0.35);
-        if (roll / keep < 0.36 * rw.sage * (0.12 + 1.9 * stand) * (1 - s.forest / 0.25) && !blocked(px, pz) && trunkClear(px, pz, 0.8 + sR * 0.45) && !this.onPerimeterLine(px, pz, 0.5)) sage.push({ x: px, y: this.groundAt(px, pz) - 0.01, z: pz, s: 0.8 + sR * 0.45, rot, tone });
+        if (roll / keep < 0.36 * rw.sage * (0.12 + 1.9 * stand) * (1 - s.forest / 0.25) && !blocked(px, pz) && trunkClear(px, pz, 0.8 + sR * 0.45) && !underCrown(px, pz) && !this.onPerimeterLine(px, pz, 0.5)) sage.push({ x: px, y: this.groundAt(px, pz) - 0.01, z: pz, s: 0.8 + sR * 0.45, rot, tone });
       }
     });
     this.sage.build(sage, q);
@@ -2195,9 +2195,24 @@ export class HomesteadWorld {
     return this._treeCells.cells;
   }
 
-  /** Where a body of radius `r` at (x, z) is eased to when it overlaps a parcel tree's trunk (collide-18; null: clear of every trunk). */
+  /** Dense sage and willow clumps (body radius 0.6 u or more), hashed by cell: animals slide off them as off a trunk (soft30; people and the camera keep their own rules). */
+  private _softCells: { for: unknown; cells: Map<number, Array<[number, number, number]>> } | null = null;
+  private _soft(): Map<number, Array<[number, number, number]>> {
+    if (this._softCells?.for !== this._lowObstacles) {
+      const cells = new Map<number, Array<[number, number, number]>>();
+      for (const o of this._lowObstacles) if (o.h !== undefined && o.h > 0.15 && o.r >= 0.6) { const k = Math.floor(o.x) * 4099 + Math.floor(o.z); (cells.get(k) ?? cells.set(k, []).get(k)!).push([o.x, o.z, o.r * 0.75]); }
+      this._softCells = { for: this._lowObstacles, cells };
+    }
+    return this._softCells.cells;
+  }
+
+  /** Where a body of radius `r` at (x, z) is eased to when it overlaps a parcel tree's trunk or a dense clump (collide-18, soft30; null: clear). */
   private _trunkPush(x: number, z: number, r: number): [number, number] | null {
     const cells = this._trunks(), cx = Math.floor(x), cz = Math.floor(z);
+    for (let i = cx - 1; i <= cx + 1; i++) for (let j = cz - 1; j <= cz + 1; j++) for (const [tx, tz, tr] of this._soft().get(i * 4099 + j) ?? []) {
+      const dx = x - tx, dz = z - tz, d = Math.hypot(dx, dz), need = tr + r;
+      if (d < need) return d > 1e-4 ? [tx + dx / d * (need + 0.005), tz + dz / d * (need + 0.005)] : [tx + need + 0.005, tz];
+    }
     for (let i = cx - 1; i <= cx + 1; i++) for (let j = cz - 1; j <= cz + 1; j++) for (const [tx, tz, tr] of cells.get(i * 4099 + j) ?? []) {
       const dx = x - tx, dz = z - tz, d = Math.hypot(dx, dz), need = tr + r;
       if (d < need) return d > 1e-4 ? [tx + dx / d * (need + 0.005), tz + dz / d * (need + 0.005)] : [tx + need + 0.005, tz];
