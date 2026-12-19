@@ -1060,4 +1060,4 @@ First row that names each save version (a row may bump several). Current value: 
 ### 2026-12-19
 
 - Night pale 28 ([row](DECISIONS.md#L749))
-- Soft cover 30 ([row](DECISIONS.md#L750))
+- Soft cover 30 ([row](DECISIONS.md#L751))
