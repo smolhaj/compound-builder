@@ -1059,5 +1059,5 @@ First row that names each save version (a row may bump several). Current value: 
 
 ### 2026-12-19
 
-- Soft cover 30 ([row](DECISIONS.md#L749))
-- Cont 32: render-only polish (no sim rule, no save bump, no new shadow casters, scripts/perfBudget.json unto... ([row](DECISIONS.md#L751))
+- Soft cover 30 ([row](DECISIONS.md#L750))
+- Cont 32: render-only polish (no sim rule, no save bump, no new shadow casters, scripts/perfBudget.json unto... ([row](DECISIONS.md#L752))
