@@ -1067,5 +1067,5 @@ First row that names each save version (a row may bump several). Current value: 
 - First view 36 ([row](DECISIONS.md#L758))
 - QA sweep 39 (night and dawn, weather, raid and disaster cards, save and load, Classic and High, the Build f... ([row](DECISIONS.md#L759))
 - Harbor 38: render-only. The marina carries one 32 ft cabin cruiser (harborBoatGroup in buildkit/dockBuildin... ([row](DECISIONS.md#L760))
-- Moat pool 40: the moat's blocky stepped water edge at pool drops and at the bridge gap ([row](DECISIONS.md#L762))
-- Canopy 41: forest-interior render polish (render only: shader in createVegetationMaterial, no geometry, no... ([row](DECISIONS.md#L763))
+- Moat pool 40: the moat's blocky stepped water edge at pool drops and at the bridge gap ([row](DECISIONS.md#L763))
+- Canopy 41: forest-interior render polish (render only: shader in createVegetationMaterial, no geometry, no... ([row](DECISIONS.md#L764))
