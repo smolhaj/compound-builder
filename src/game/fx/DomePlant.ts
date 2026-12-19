@@ -16,6 +16,7 @@ import type { PlantCond, PlantKind } from '../../sim/dome/plantUnits';
 import type { WaterLoop } from '../../sim/dome/waterLoop';
 import type { Filtering } from '../../sim/dome/air';
 import type { DomeTier } from '../../sim/dome/tiers';
+import { registerNightDim } from '../buildkit/nightDim';
 import { kitMaterial, type KitMaterialId } from '../buildkit/materials';
 import { worldUV } from '../buildkit/shell';
 /** The material of the plant yard's armored walls and the service airlock: the dome's own armored panel steel (opaque). */
@@ -232,7 +233,7 @@ export function makeDomePlant(tier: DomeTier, r: number, filtering: Filtering, g
     if (sm0) {
       const sm = worldUV(sm0); if (sm !== sm0) sm0.dispose();
       // the same painted-steel textures as the dome, a lighter neutral tint and a little self-light so the inside reads (a clone of the shared material: no new texture, still one draw call)
-      const stm = (kitMaterial(PLANT_STEEL) as THREE.MeshStandardMaterial).clone(); stm.color.set(0xa4b0bc); stm.emissive.set(0x5a646b); owned.push(stm);
+      const stm = (kitMaterial(PLANT_STEEL) as THREE.MeshStandardMaterial).clone(); stm.color.set(0xa4b0bc); stm.emissive.set(0x5a646b); registerNightDim(stm, 0.4, 0.75); owned.push(stm);   // (the self-light that lifts the yard by day fades at night: galvanized panels read near white beside dark ground)
       steelMesh = new THREE.Mesh(sm, stm);
       steelMesh.name = 'plant_steel'; steelMesh.matrixAutoUpdate = false; steelMesh.updateMatrix(); steelMesh.castShadow = false; steelMesh.receiveShadow = false;
       group.add(steelMesh); owned.push(sm);

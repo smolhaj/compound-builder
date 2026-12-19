@@ -45,7 +45,7 @@ export class BlueprintOverlay {
     this._scene = scene; this._camera = camera; this._host = host; this._ground = ground;
     this._layer = document.createElement('div');
     this._layer.setAttribute('data-testid', 'blueprint-labels');
-    Object.assign(this._layer.style, { position: 'absolute', inset: '0', pointerEvents: 'none', overflow: 'hidden', display: 'none', zIndex: '4' });
+    Object.assign(this._layer.style, { position: 'absolute', inset: '0', pointerEvents: 'none', overflow: 'hidden', display: 'none', zIndex: '2' });   // (under the HUD panels, which are 3 and up: labels used to print over the View box and the What to Do card, QA sweep 31)
     host.appendChild(this._layer);
     host.addEventListener('pointermove', this._onMove, { passive: true });
     host.addEventListener('pointerleave', this._onLeave, { passive: true });
