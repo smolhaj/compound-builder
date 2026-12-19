@@ -17,6 +17,7 @@ import { dayIndex, type GameState } from './state';
 import { listText, materialCount, pluralize } from './words';
 import { FOOD, foodCount, type FoodItemId } from './pantry';
 import { COURSES } from './courses';
+import { sentenceName } from './kindName';
 
 const usd = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
 
@@ -35,7 +36,7 @@ export interface FeedbackEvent {
 
 const plural = pluralize;
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
-const kitName = (kind: string) => lower(KIT[kind]?.name ?? kind.replace(/_/g, ' '));
+const kitName = (kind: string) => lower(KIT[kind]?.name ?? sentenceName(kind));
 
 function listNames(names: string[]): string {
   if (names.length <= 2) return names.join(' and ');

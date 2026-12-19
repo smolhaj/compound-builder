@@ -19,6 +19,7 @@ import { onOrder, orderCost, orderProblem, placeOrder, prices } from './economy'
 import { MATERIALS, type MaterialId } from './materials';
 import { daysToSeason, weatherOf } from './weatherThreats';
 import type { GameState, OrderLine, Structure } from './state';
+import { sentenceName } from './kindName';
 
 /** The warning opens this many days before the blizzard season (Dec 1 here), so there is time to order, deliver and build it. */
 export const WINTER_ROOF_LEAD_DAYS = 120;
@@ -70,5 +71,5 @@ export function roofEmergencyDay(s: GameState): string[] {
   const lines = reroofLines(s, bare);
   if (lines.length && (orderProblem(s, lines) || s.money < orderCost(lines, prices(s)) + crewQuote(bare).usd * 0.25 || placeOrder(s, lines) === null)) return [];
   if (hireCrew(s, bare.id)) return [];
-  return [`With the ${bare.kind.replace(/_/g, ' ')} roofless and nobody under a roof, the family ${lines.length ? 'ordered the roofing and ' : ''}hired a crew to put it back on.`];
+  return [`With the ${sentenceName(bare.kind)} roofless and nobody under a roof, the family ${lines.length ? 'ordered the roofing and ' : ''}hired a crew to put it back on.`];
 }

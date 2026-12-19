@@ -12,6 +12,7 @@ import { paceOf, weeksUntil } from './pace';
 import { permitHold } from './paperwork';
 import { calendarOf, type GameState, type Structure } from './state';
 import { pluralize } from './words';
+import { sentenceName } from './kindName';
 
 export interface HomeEta {
   id: string;
@@ -60,7 +61,7 @@ export function etaFor(s: GameState, st: Structure): HomeEta | null {
   const deliveryDays = !st.supplied && stage && !hasAll(s.stock, stage.materials) && due.length ? Math.max(0, Math.ceil(Math.max(...due))) : 0;
   const days = Math.max(1, Math.ceil(Math.max(permitDays, deliveryDays) + weeks * 7));
   const date = dateAfter(s, days);
-  return { id: st.id, name: st.kind.replace(/_/g, ' '), permitDays, deliveryDays, hoursLeft: Math.round(hours), perWeek: Math.round(perWeek), crewed, days, date,
+  return { id: st.id, name: sentenceName(st.kind), permitDays, deliveryDays, hoursLeft: Math.round(hours), perWeek: Math.round(perWeek), crewed, days, date,
     line: `Your house is ready about ${date} (${pluralize(days, 'day')})` };
 }
 

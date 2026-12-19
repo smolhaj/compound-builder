@@ -70,6 +70,7 @@ import { damageHoursLeft, damageName, damageNeed, damageSummary, openDamage } fr
 import { lengthText } from './units';
 import { fxCards, fxGoal } from './disasterFx';
 import { chainWindowOpen } from './felt/goalWindow';
+import { sentenceName } from './kindName';
 
 const usd = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
 
@@ -243,7 +244,7 @@ export function landSuggestions(s: GameState): Suggestion[] {
   { const bucket = (st: { grade?: number }) => (st.grade ? gradeBucket(st.grade) : 0);
     const cut = s.structures.find(st => !isFinished(st) && bucket(st) >= 2 && st.stage <= 1);
     if (cut) {
-      const extra = 2 * bucket(cut) ** 2, name = cut.kind.replace(/_/g, ' '), pending = onOrder(s), wall = wallOf(s, cut);
+      const extra = 2 * bucket(cut) ** 2, name = sentenceName(cut.kind), pending = onOrder(s), wall = wallOf(s, cut);
       // short of stone for every plan, not just this wall: the yard's stone is spoken for by all the foundations, and what is on order is not yet in the yard
       const short = Math.max(0, plansNeed(s).fieldstone ?? 0);
       const have = s.stock.fieldstone >= extra && short === 0, coming = !have && short === 0 && (pending.fieldstone ?? 0) > 0;
@@ -258,7 +259,7 @@ export function landSuggestions(s: GameState): Suggestion[] {
       const need = restackPallets(down.w), have = s.stock.fieldstone, pending = onOrder(s), short = Math.max(0, Math.ceil(need - have - (pending.fieldstone ?? 0)));
       const lines: OrderLine[] = short > 0 ? [{ material: 'fieldstone', qty: short }] : [];
       out.push({ id: 'wall_down', kind: '', title: 'A retaining wall came down', urgency: 61,
-        why: `the wall behind the ${down.st.kind.replace(/_/g, ' ')} let go: ${need} pallet${need > 1 ? 's' : ''} of fieldstone to restack it${short > 0 ? '' : ' (you have them: the family does it in a few days)'}. A drainage channel above a tall wall stops it happening again`,
+        why: `the wall behind the ${sentenceName(down.st.kind)} let go: ${need} pallet${need > 1 ? 's' : ''} of fieldstone to restack it${short > 0 ? '' : ' (you have them: the family does it in a few days)'}. A drainage channel above a tall wall stops it happening again`,
         acts: [...(lines.length ? [{ label: `Order ${short} pallet${short > 1 ? 's' : ''} of fieldstone (${usd(orderCost(lines, prices(s)))})`, act: { type: 'order' as const, lines } }] : []), { label: 'Show me', act: { type: 'select', id: down.st.id } }] });
     }
     const doy = ((s.clock.startDoy + Math.floor(s.clock.t) - 1) % 365 + 365) % 365 + 1;
@@ -384,7 +385,7 @@ export function suggestions(s: GameState, limit = 3, skip?: ReadonlySet<string>)
   // a home that lost its roof (chimney fire, storm, looters): re-roof it before anything else, the family should not winter in tents
   { const bare = homes.find(h => h.roofLost && !isFinished(h));
     if (bare && stuck?.key !== `s:${bare.id}`) {
-      const lines = reroofLines(s, bare), name = bare.kind.replace(/_/g, ' ');
+      const lines = reroofLines(s, bare), name = sentenceName(bare.kind);
       const canHire = !(s.crews ?? []).some(c => c.target === bare.id) && !crewProblem(s, bare);
       out.push({ id: 'reroof', kind: '', title: 'Re-roof your home', urgency: 97,
         why: lines.length ? `the ${name} lost its roof and the family cannot live in it; the roof needs ${lines.map(l => materialCount(l.material, l.qty, MATERIALS[l.material].name, String(l.qty))).join(' and ')} more` : `the ${name} lost its roof; the crew is on it, and it is the first thing to finish`,
@@ -396,7 +397,7 @@ export function suggestions(s: GameState, limit = 3, skip?: ReadonlySet<string>)
   // a power source the weather, fire or a wreck took back to a job: say so and offer the rebuild (sim/powerLoss.ts)
   for (const st of lostPower(s)) {
     if (stuck?.key === `s:${st.id}`) continue;
-    const lines = rebuildLines(s, st), nm = st.kind.replace(/_/g, ' ');
+    const lines = rebuildLines(s, st), nm = sentenceName(st.kind);
     const canHire = !(s.crews ?? []).some(c => c.target === st.id) && !crewProblem(s, st);
     out.push({ id: `power_lost_${st.id}`, kind: '', title: `Rebuild the ${nm}`, urgency: 88,
       why: `The ${nm} was lost and makes no power${lines.length ? `; the rebuild needs ${lines.map(l => materialCount(l.material, l.qty, MATERIALS[l.material].name, String(l.qty))).join(' and ')}` : '; the materials are in and it is waiting on work'}.`,
@@ -407,7 +408,7 @@ export function suggestions(s: GameState, limit = 3, skip?: ReadonlySet<string>)
   // a home that still has the old roof it came with: a blizzard can bring it down (sim/weatherThreats.ts). Said months ahead, in the cold regions.
   { const risk = winterRoofRisk(s);
     if (risk && !(s.crews ?? []).some(c => c.target === risk.st.id)) {
-      const name = risk.st.kind.replace(/_/g, ' '), urgent = risk.days <= WINTER_ROOF_URGENT_DAYS;
+      const name = sentenceName(risk.st.kind), urgent = risk.days <= WINTER_ROOF_URGENT_DAYS;
       const canHire = !crewProblem(s, risk.st);
       out.push({ id: 'roof_winter', kind: '', title: 'Fix the roof before winter', urgency: risk.days === 0 ? 96 : urgent ? 90 : 64,
         why: `The ${name} roof will not take a snowload; fix it before winter. ${risk.days === 0 ? 'Blizzard season is on now.' : `Blizzards can start in about ${pluralize(Math.max(1, Math.round(risk.days / 7)), 'week')}.`} If it caves in, the family is out in tents until a crew re-roofs it${risk.lines.length ? `. The roof needs ${risk.lines.map(l => materialCount(l.material, l.qty, MATERIALS[l.material].name, String(l.qty))).join(' and ')}` : ''}.`,
@@ -420,7 +421,7 @@ export function suggestions(s: GameState, limit = 3, skip?: ReadonlySet<string>)
   if (!hasKind(s, 'outhouse', 'septic')) add('toilet', 'outhouse', 'nowhere to go', 50);
   { const ww = worstWell(s);   // a privy or a manure yard too near a well (sim/sanitation.ts)
     if (ww) out.push({ id: 'well_close', kind: '', title: 'Your well is too close to the privy', urgency: ww.risk >= 0.8 ? 38 : 30,   // a slow hazard: below the cards that need doing now (plow 56, caretaker 44-66)
-      why: `${sanitationLine(ww)}. Move the ${ww.source!.kind.replace(/_/g, ' ')} (or drill a cased well, or keep a filter and fuel to boil)`,
+      why: `${sanitationLine(ww)}. Move the ${sentenceName(ww.source!.kind)} (or drill a cased well, or keep a filter and fuel to boil)`,
       acts: [{ label: 'Show me', act: { type: 'select', id: ww.source!.id } }] }); }
   { const wr = wasteReadout(s);   // the toilet and trash plan has slipped (sim/wastePlan.ts)
     if (wr && wr.level !== 'ok') out.push({ id: 'waste_plan', kind: '', title: 'Toilets and trash are not keeping up', urgency: wr.level === 'bad' ? 46 : 34, why: `${wr.line} ${wr.fix ?? ''}`.trim(), acts: [] }); }
@@ -604,7 +605,7 @@ export function weekenderPlan(s: GameState): Suggestion[] {
   // 3. a crew works the weekdays while the family is at its jobs
   const crew = crewIdea(s);
   if (crew && s.money >= Math.min(crew.usd, 4 * CREW_DAY_USD) + 6000) {
-    const nm = crew.st.kind.replace(/_/g, ' ');
+    const nm = sentenceName(crew.st.kind);
     out.push({ id: 'wk_crew', kind: '', title: `Hire a crew for the weekdays: the ${nm}`, urgency: 60,
       why: `${Math.round(crew.hours)} h left, about ${usd(crew.usd)} and ${crew.weeks} week${crew.weeks === 1 ? '' : 's'} of a crew of four (${usd(CREW_DAY_USD)} a day, billed only for the hours they work). They build Monday to Friday while you are at the jobs, so the weekend crew's hours are doubled. They go home when the money does.`,
       acts: [{ label: `Hire the crew (about ${usd(crew.usd)})`, act: { type: 'crew', id: crew.st.id } }, { label: 'Show me', act: { type: 'select', id: crew.st.id } }] });

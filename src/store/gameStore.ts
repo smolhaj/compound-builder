@@ -76,6 +76,7 @@ import { compoundRegion, layFortress, planFortress, type FortressOptions } from 
 import type { RingShape } from '../sim/ringShape';
 import { fitProblem, orderFit, plant, repairPump, replaceFried } from '../sim/utilities';
 import { serviceGenerator } from '../sim/powerCare';
+import { sentenceName } from '../sim/kindName';
 
 /** Reconnection fee to get back on the grid after leaving it. */
 const GRID_RECONNECT = 250;
@@ -196,6 +197,8 @@ export interface GameStore {
   answerSpend: (yes: boolean) => void;
   /** Selected structure (construction panel). */
   selected: string | null;
+  /** True when `selected` is the building just staked (not picked by the player): the Projects drawer stays shut for it; the staked toast points to the Projects tab. */
+  selectedByStake: boolean;
   /** A request for the HUD to open a panel (a Next-step card or a link in the text): the right-hand tab and its sub-tab. The HUD takes it and clears it. */
   hudFocus: HudFocus | null;
   /** The raid cutscene, or null. */
@@ -489,9 +492,10 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     get().plan(a.kind, a.x, a.z, a.rot);
     set({ tool: null });
     if (get().game.structures.length <= before) return;
-    get().flashStaked(`Staked out the ${a.kind.replace(/_/g, ' ')}. The family will start when the materials are in (Projects tab).`);
+    get().flashStaked(`Staked out the ${sentenceName(a.kind)}. The family will start when the materials are in (Projects tab).`);
   },
   selected: null,
+  selectedByStake: false,
   hudFocus: null,
   cutscene: null,
   dayCard: null, dayCardSeen: -1,
@@ -601,7 +605,7 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
       claimForWaiting(g, st, kinOf(g).waiting);
       applyForPermit(g, st);
     }
-    set({ game: g, selected: st.id });
+    set({ game: g, selected: st.id, selectedByStake: true });
     void saveGame(AUTOSAVE, g);
   },
   setStay: (stay, placeRig = false) => {
@@ -899,7 +903,7 @@ export const useGameStore = create<GameStore>()(subscribeWithSelector((set, get)
     set({ stakedNote: text });
     setTimeout(() => { if (useGameStore.getState().stakedNote === text) useGameStore.setState({ stakedNote: null }); }, 9000);
   },
-  select: (selected) => { if (!locked()) set({ selected }); },
+  select: (selected) => { if (!locked()) set({ selected, selectedByStake: false }); },
   focusHud: (hudFocus) => set({ hudFocus }),
   hire: (id, count = 1) => {
     if (locked()) return LOCKED_WHY;

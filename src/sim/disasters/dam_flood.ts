@@ -22,6 +22,7 @@ import { applyLevel, hitUnfinished, kindBag, loseFood, physicalOf, reachable, re
 import { floodLevel, type DamageLevel } from '../structureDamage';
 import { floodDepthOn, herdLossShare, levelAt, loseHead, sweptMult } from '../floodResponse';
 import { arrivalMin, depthOver, flowOf, holdDays, roadOutDays, stageFt, variantFor, wellClearDay, type FloodVariant } from '../floodMath';
+import { sentenceName } from '../kindName';
 
 export interface FloodState { variant: FloodVariant; stage: number; miles: number; hold: number; roadOut: number; prepared: boolean; fouledAt: number; chlorinated: number | null; mucked: number | null; flooded: string[] }
 const f = (s: GameState): FloodState => kindBag<FloodState>(s, 'dam_flood', () => {
@@ -31,7 +32,7 @@ const f = (s: GameState): FloodState => kindBag<FloodState>(s, 'dam_flood', () =
 });
 export const floodOf = f;
 const since = (s: GameState) => s.clock.t - s.disaster.hitAt;
-const name = (st: Structure) => st.kind.replace(/_/g, ' ');
+const name = (st: Structure) => sentenceName(st.kind);
 
 /** Feet of water over a structure's floor for a stage (negative: dry). */
 export function floodDepthFt(s: GameState, st: Pick<Structure, 'x' | 'z' | 'kind' | 'id'>, stage: number): number {

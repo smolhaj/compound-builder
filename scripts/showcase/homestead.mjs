@@ -133,6 +133,8 @@ try {
       await shot('22-day-stair-side', { hour: 11, x: dxs, z: dzs - 0.3, r: 3.2, pitch: 0.12, yaw: -Math.PI / 2 - yb, ty: 0.15 });
       await shot('23-day-stair-front', { hour: 11, x: dxs, z: dzs - 0.3, r: 3.4, pitch: 0.15, yaw: 0.0 - yb, ty: 0.15 });
       await shot('24-day-stair-above', { hour: 11, x: dxs, z: dzs - 0.3, r: 4.2, pitch: 1.15, yaw: -Math.PI / 2 - yb, ty: 0.1 });
+      await shot('29-night-stair-front', { hour: 0.5, x: dxs, z: dzs - 0.3, r: 3.4, pitch: 0.15, yaw: 0.0 - yb, ty: 0.15 });   // (night42: the cut under the pad at midnight; it printed pure black)
+      await shot('30-night-stair-side', { hour: 0.5, x: dxs, z: dzs - 0.3, r: 3.2, pitch: 0.12, yaw: -Math.PI / 2 - yb, ty: 0.15 });
       await shot('28-day-stair-east', { hour: 11, x: dxs, z: dzs - 0.3, r: 3.2, pitch: 0.12, yaw: Math.PI / 2 - yb, ty: 0.15 });
     }
     // the woodpile at the cabin's west wall, close

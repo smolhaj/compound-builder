@@ -78,6 +78,7 @@ import { HAND_PUMP_MAX_M, JUG_L, orderTanker } from '../sim/water';
 import { waterPlanLines, waterReadout } from '../sim/purify';
 import { METHOD_LABEL, WATER_METHODS, waterCareOf } from '../sim/waterTreat';
 import { FleetPanel } from './FleetPanel';
+import { sentenceName } from '../sim/kindName';
 import { buyLicense, hasLicense, inSeason, lawful, TAG_USD, type License } from '../sim/wildfood';
 import { chimneyState, greenRicks, SEASON_DAYS, SWEEP_USD } from '../sim/upkeep';
 import { countyWorks, premium, yearlyTax } from '../sim/paperwork';
@@ -293,7 +294,7 @@ export function Hud() {
   const bl = w.viewOpen ? blBox : { w: 0, h: 0 };
   const lay = hudLayout(bar.vw, bar.w, bar.h, br, bl);
   const [lastSel, setLastSel] = useState<string | null>(null);
-  if (g.selected !== lastSel) { setLastSel(g.selected); if (g.selected && !g.tool) setLeftTab('projects'); }
+  if (g.selected !== lastSel) { setLastSel(g.selected); if (g.selected && !g.tool && !g.selectedByStake) setLeftTab('projects'); }
   // a link elsewhere asked for a panel: each request is a new object, so a changed one is taken once (state adjusted while rendering, as for the selection above)
   const [lastFocus, setLastFocus] = useState<typeof g.hudFocus>(g.hudFocus);
   if (g.hudFocus !== lastFocus) {
@@ -336,7 +337,7 @@ export function Hud() {
   const seenFocus = useRef(g.hudFocus);
   useEffect(() => { const f = g.hudFocus; if (A && f && f !== seenFocus.current) useDrawerStore.getState().show(f.right); seenFocus.current = f; }, [A, g.hudFocus]);
   // picking a building on the map opens Projects (not while a tool is armed)
-  useEffect(() => { if (A && g.selected && !g.tool) useDrawerStore.getState().show('projects'); }, [A, g.selected]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (A && g.selected && !g.tool && !g.selectedByStake) useDrawerStore.getState().show('projects'); }, [A, g.selected, g.selectedByStake]);   // eslint-disable-line react-hooks/exhaustive-deps
   // the drawer steps aside while a placing tool is armed (so the ghost is visible) and returns when it is put away; picking a panel brings it back
   const [park, setPark] = useState({ tool: g.tool, open: dOpen, parked: !!g.tool });
   if (park.tool !== g.tool || park.open !== dOpen) setPark({ tool: g.tool, open: dOpen, parked: park.tool !== g.tool ? !!g.tool : false });
@@ -375,7 +376,7 @@ export function Hud() {
     {g.spendAsk && <div style={{ border: `1px solid ${TONE.warn}`, borderRadius: 6, padding: '4px 6px', marginTop: 6, fontSize: FS.small }}>
       {g.spendAsk.cannot
         ? <div>{g.spendAsk.cannot}</div>
-        : <div>The {g.spendAsk.kind.replace(/_/g, ' ')} books a {usd(g.spendAsk.cost)} county permit fee. That leaves {usd(Math.max(0, g.spendAsk.after))}, under the {usd(g.spendAsk.reserve)} to live on.</div>}
+        : <div>The {sentenceName(g.spendAsk.kind)} books a {usd(g.spendAsk.cost)} county permit fee. That leaves {usd(Math.max(0, g.spendAsk.after))}, under the {usd(g.spendAsk.reserve)} to live on.</div>}
       <div style={{ display: 'flex', gap: 4, marginTop: 3 }}>
         {!g.spendAsk.cannot && <button style={btn(true)} onClick={() => g.answerSpend(true)}>Do it anyway</button>}
         <button style={btn()} onClick={() => g.answerSpend(false)}>{g.spendAsk.cannot ? 'OK' : 'Keep a reserve'}</button>
