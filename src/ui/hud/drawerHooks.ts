@@ -84,6 +84,11 @@ export function useDrawerKeys(active: boolean): void {
         const gs = useGameStore.getState();
         e.preventDefault(); gs.setSpeed(gs.game.clock.speed > 0 ? 0 : 1); return;
       }
+      if (/^Digit[1-4]$/.test(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey) {   // 1 to 4 set the clock to 1x to 4x (the speed bar's own buttons)
+        const t = e.target as HTMLElement | null;
+        if ((t && t !== document.body && t.tagName !== 'CANVAS') || blockingUp()) return;
+        e.preventDefault(); useGameStore.getState().setSpeed(Number(e.code.slice(5)) as 1 | 2 | 3 | 4); return;
+      }
       if (e.code === 'KeyM') {   // the Shop lives in the action bar, not in a drawer
         if (escTop(escSnapshot()) === 'overlay') return;
         e.preventDefault();
