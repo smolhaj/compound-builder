@@ -80,8 +80,15 @@ export async function play(A) {
       if (!(await b.count())) { note('overlay button missing ' + lab); continue; }
       await b.click({ timeout: 3000 }).catch(() => {}); await page.waitForTimeout(500);
       await shot(`${tag}-ov-${String(lab).replace(/[^a-z]/gi, '')}`); await checks(`${tag} overlay ${lab}`);
-      await b.click({ timeout: 3000 }).catch(() => {}); await page.waitForTimeout(200);
+      if (String(lab) === String(/^Blueprint$/)) { await page.getByRole('button', { name: /View settings/ }).first().click().catch(() => {}); await page.waitForTimeout(500); await shot(`${tag}-ov-Blueprint-boxclosed`); await page.getByRole('button', { name: /View settings/ }).first().click().catch(() => {}); await page.waitForTimeout(300); }
+      for (const off of await page.getByRole('button', { name: /^Off$/ }).all()) await off.click({ timeout: 1500 }).catch(() => {});
+      if (/Blueprint|Boundary|Weak/.test(String(lab))) await b.click({ timeout: 3000 }).catch(() => {});   // (the toggles; the modes are reset by their Off buttons)
+      await page.waitForTimeout(200);
     }
+    // two overlays at once (a sightline key and a terrain key share the bottom strip), box closed
+    await page.getByRole('button', { name: /^Night/ }).first().click().catch(() => {}); await page.getByRole('button', { name: /^Sun$/ }).first().click().catch(() => {});
+    await page.getByRole('button', { name: /View settings/ }).first().click().catch(() => {}); await page.waitForTimeout(500); await shot(`${tag}-two-legends`); await checks(`${tag} two legends`);
+    await page.getByRole('button', { name: /View settings/ }).first().click().catch(() => {});
     await page.keyboard.press('Escape'); await page.waitForTimeout(300);
     for (const cam of ['Walk', 'Fly', 'Tour']) {
       await page.getByRole('button', { name: cam, exact: true }).first().click({ timeout: 3000 }).catch(() => note('no camera button ' + cam));
