@@ -1039,7 +1039,7 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
     case 'steel': m = new THREE.MeshStandardMaterial({ color: 0x7c8186, roughness: 0.4, metalness: 0.75 }); break;
     // galvanized, painted-over panel steel: a big sally-port wall at metalness 0.75 mirrored only the dark sky and read as a navy slab
     // (a painted sage-khaki: the cool-gray tint read bluish in shade, where the sky is the only light; a warm base keeps it neutral there)
-    case 'steel_galv': m = new THREE.MeshStandardMaterial({ color: 0x8f8863, roughness: 0.65, metalness: 0.03 }); break;
+    case 'steel_galv': m = new THREE.MeshStandardMaterial({ color: 0xa08c58, roughness: 0.78, metalness: 0 }); break;
     case 'copper': m = new THREE.MeshStandardMaterial({ color: 0xb8734a, roughness: 0.35, metalness: 0.85 }); break;
     case 'lead': m = new THREE.MeshStandardMaterial({ color: 0x4f5659, roughness: 0.55, metalness: 0.5 }); break;
     case 'rubber': m = new THREE.MeshStandardMaterial({ color: 0x1c1c1e, roughness: 0.9 }); break;
@@ -1121,7 +1121,7 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
     case 'rust': m = new THREE.MeshStandardMaterial({ color: 0x8a4a2a, roughness: 0.85, metalness: 0.45 }); break;
     case 'led_amber': m = new THREE.MeshStandardMaterial({ color: 0x3a2a08, roughness: 0.4, emissive: new THREE.Color(1, 0.65, 0.1), emissiveIntensity: 1.4 }); break;
     case 'shell_blue': case 'shell_rust': case 'shell_tan': case 'shell_green': case 'shell_forest': case 'shell_navy': case 'shell_grey': {
-      const tint = { shell_blue: 0x4f78a8, shell_rust: 0xc4724a, shell_tan: 0xc9ad80, shell_green: 0x5f8a5a, shell_forest: 0x4a8260, shell_navy: 0x4468a0, shell_grey: 0xaeb3b6 }[id];
+      const tint = { shell_blue: 0x4f78a8, shell_rust: 0xc4724a, shell_tan: 0xc9ad80, shell_green: 0x5f8a5a, shell_forest: 0x5a9a70, shell_navy: 0x5478b0, shell_grey: 0xaeb3b6 }[id];
       const mm = texMat(id, paintShellSteel, 1.4, 0.55, 0.04);
       mm.color.set(tint);
       m = mm; break;
