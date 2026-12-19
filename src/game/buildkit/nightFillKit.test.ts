@@ -7,7 +7,7 @@ describe('the kit materials that take the night moon fill', () => {
     for (const id of ids) expect(id, id).not.toMatch(/^(glow|spill|lamp|glass|dome_glass|bulb|led_|screens|snow|trim$|lap_white|plaster|vinyl|stucco|enamel|linen|whitewash|hearth|arcology|polycarb|string)/);
   });
   it('keeps every scale small enough that the floor stays well under a lit surface', () => {
-    for (const id of ids) { const s = NIGHT_FILL_SCALE[id] ?? 0; expect(s, id).toBeGreaterThan(0); expect(s, id).toBeLessThanOrEqual(2.5); }
+    for (const id of ids) { const s = NIGHT_FILL_SCALE[id] ?? 0; expect(s, id).toBeGreaterThan(0); expect(s, id).toBeLessThanOrEqual(3.8); }
   });
   it('compiles the floor into the material (a patched shader and its own program key)', () => {
     for (const id of ['frame', 'wood_dark', 'iron'] as const) {

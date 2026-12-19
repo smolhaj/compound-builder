@@ -915,13 +915,15 @@ function patchFlicker(m: THREE.MeshStandardMaterial): void {
  * material are left out on purpose: they already out-shine the ground at night, and the fill is weighted by albedo and capped so it never beats them.
  */
 export const NIGHT_FILL_SCALE: Partial<Record<KitMaterialId, number>> = {
-  frame: 1.6, wood_dark: 2.2, wood_mid: 1.8, deck: 1.8, door: 1.8, board_batten: 1.8, log_wall: 2, log_end: 2, timber_lap: 1.6, shake: 1.6, shingle: 1.6,
-  iron: 2.4, rubber: 2.4, steel: 1.6, steel_galv: 1.4, scaffold: 1.4, chimney_cap: 2, wire_mesh: 1.4, metal_siding: 1.4,
-  paint_red: 1.6, paint_green: 1.6, paint_yellow: 1.2, paint_bunker: 1.8, trim_dark: 2, trim_green: 1.8, trim_red: 1.8, trim_blue: 1.8, door_blue: 1.8,
-  lap_sage: 1.5, lap_blue: 1.5, lap_butter: 1.2, lap_red: 1.6, lap_grey: 1.5, brick: 1.6, fieldstone: 1.5, concrete: 1.4,
-  poly_tank: 2, blue_tank: 1.6, hide_black: 2.4,
-  container_red: 1.2, container_blue: 1.2, container_green: 1.2, container_tan: 1, container_black: 2.4, container_rust: 1.4,
-  shell_blue: 1.2, shell_rust: 1.2, shell_tan: 1, shell_green: 1.2, shell_forest: 1.4, shell_navy: 1.6, shell_grey: 1,
+  // furniture and fittings (no wall to keep the hue of): the strongest floor
+  frame: 2.0, wood_dark: 2.8, wood_mid: 2.4, iron: 3.6, rubber: 3.6, steel: 2.4, steel_galv: 2.1, scaffold: 2.1, chimney_cap: 3, wire_mesh: 2.1, poly_tank: 3, blue_tank: 2.4, hide_black: 3.6,
+  // walls, doors and decks: a lighter floor, since a cool fill on a red barn or a brown log wall turns it gray-lilac (the barn did at 2.7)
+  timber_lap: 1.3, board_batten: 1.2, log_wall: 1.5, log_end: 1.5, deck: 1.8, door: 1.5, metal_siding: 1.4, fieldstone: 1.8, concrete: 1.4,
+  // painted and colored finishes: barely more than the ground's own fill so they keep their color
+  paint_red: 1.1, paint_green: 1.1, paint_yellow: 0.9, paint_bunker: 1.5, trim_dark: 2, trim_green: 1.4, trim_red: 1.4, trim_blue: 1.4, door_blue: 1.4,
+  lap_sage: 1.1, lap_blue: 1.1, lap_butter: 0.9, lap_red: 1.1, lap_grey: 1.2, brick: 1.1,
+  container_red: 0.9, container_blue: 0.9, container_green: 0.9, container_tan: 0.8, container_black: 2.4, container_rust: 1,
+  shell_blue: 0.9, shell_rust: 0.9, shell_tan: 0.8, shell_green: 0.9, shell_forest: 1.2, shell_navy: 1.4, shell_grey: 0.8,
 };
 
 function texMat(id: KitMaterialId, paint: () => HTMLCanvasElement, strength: number, roughness: number, metalness = 0, ns = 1): THREE.MeshStandardMaterial {
