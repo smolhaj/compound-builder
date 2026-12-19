@@ -267,7 +267,7 @@ const topSkill = (p: Person): SkillId => SKILL_IDS.reduce((a, b) => (p.skills[b]
 
 
 /** What a party needs from the place before it will come (GDS 5.1 Groups: four to eight at once; the place decides by its beds and its larder). */
-export const GROUP_READY = { MIN_HEADS: 3, MAX_HEADS: 40, BEDS: 3, FOOD_DAYS: 45 } as const;
+export const GROUP_READY = { MIN_HEADS: 3, MAX_HEADS: 40, BEDS: 3, FOOD_DAYS: 30 } as const;
 export function groupReady(s: GameState): boolean {
   const heads = s.personState.filter(p => p.needs.died == null && !p.needs.left).length;
   if (heads < GROUP_READY.MIN_HEADS || heads >= GROUP_READY.MAX_HEADS) return false;
