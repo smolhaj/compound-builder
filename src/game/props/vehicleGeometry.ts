@@ -102,9 +102,9 @@ function motorhome(p: Parts): void {
   p.body.push(box(W - 0.02, 0.14, 0.14, 0, 0.2, L / 2 - 0.02));                            // hood
   // box camper: a pale upper body over a dark-blue lower band that closes the gap down to the frame (two-tone, not a pale box on a chassis)
   p.body.push(box(W, 0.4, L - 0.44, 0, 0.2, -0.22));
-  p.accent.push(box(W + 0.004, 0.11, L - 0.44, 0, 0.12, -0.22));                           // lower body band, camper
+  p.accent.push(box(W + 0.012, 0.11, L - 0.44, 0, 0.12, -0.22));                           // lower body band, camper
   p.accent.push(box(W - 0.016, 0.1, 0.36, 0, 0.12, L / 2 - 0.2));                          // lower body band, cab
-  p.accent.push(box(W + 0.004, 0.025, L - 0.44, 0, 0.34, -0.22));                          // stripe
+  p.accent.push(box(W + 0.012, 0.025, L - 0.44, 0, 0.34, -0.22));                          // stripe
   p.body.push(box(W, 0.08, 0.37, 0, 0.52, L / 2 - 0.255));                                  // cab-over bunk
   for (const s of [-1, 1]) {
     p.glass.push(box(0.006, 0.09, 0.28, s * (W / 2 + 0.002), 0.43, -0.12));
