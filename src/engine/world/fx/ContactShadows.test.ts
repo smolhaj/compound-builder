@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { ContactShadows, groundNormal, wantsWallBand, OPEN_GROUND_KINDS } from './ContactShadows';
+import { BOX_MARGIN, ContactShadows, groundNormal, wantsWallBand, OPEN_GROUND_KINDS } from './ContactShadows';
 
 const sun = (elevDeg: number, az = 0.7): THREE.Vector3 => { const e = elevDeg * Math.PI / 180; return new THREE.Vector3(Math.cos(e) * Math.cos(az), Math.sin(e), Math.cos(e) * Math.sin(az)); };
 
@@ -59,8 +59,7 @@ describe('ContactShadows', () => {
     c.end();
     expect(c.mesh.count).toBe(1);
     const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); c.mesh.getMatrixAt(0, m); m.decompose(p, q, s);
-    expect(s.x).toBeGreaterThan(0.17 * 2); expect(s.z).toBeGreaterThan(0.46 * 2);       // wider than the body
-    expect(s.x).toBeLessThan(0.17 * 2 * 1.8);
+    expect(s.x).toBeCloseTo((0.17 + BOX_MARGIN) * 2, 5); expect(s.z).toBeCloseTo((0.46 + BOX_MARGIN) * 2, 5);       // the body plus the margin each side
     expect(p.y).toBeGreaterThan(2);
     c.dispose();
   });

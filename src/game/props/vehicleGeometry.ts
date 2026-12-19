@@ -296,7 +296,7 @@ export function buildVehicle(kind: VehicleKind, color = PAINT[kind][0], batched 
         solid.push(ng);
       }
     };
-    tint(p.body, color, 1); tint(p.accent, accentColor, 1); tint(p.trim, 0x34363a, 0); tint(p.chrome, 0xb8bcc0, 0); tint(p.light, 0xf2ecc8, 2);
+    tint(p.body, color, 1); tint(p.accent, accentColor, 1); tint(p.trim, 0x34363a, 0); tint(p.chrome, 0x5a5e62, 0)   // (the chrome material is metal and reads dark; a plain vertex color has to be dark itself); tint(p.light, 0xf2ecc8, 2);
     const geo = mergeGeometries(solid);
     if (geo) { const m = new THREE.Mesh(geo, solidMat()); m.castShadow = true; m.receiveShadow = true; g.add(m); }
     add(p.glass, kitMaterial('glass'));

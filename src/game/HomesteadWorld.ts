@@ -3680,10 +3680,10 @@ export class HomesteadWorld {
       const sz = VEHICLE_SIZE[g.userData.kind as VehicleKind];
       if (!sz) continue;
       this._cN.set(0, 1, 0).applyQuaternion(g.quaternion);
-      c.box(g.position.x, g.position.y, g.position.z, this._cN, sz.w / 2, sz.l / 2, g.rotation.y, 0.9);
+      c.box(g.position.x, g.position.y, g.position.z, this._cN, sz.w / 2, sz.l / 2, g.rotation.y, 1);
     }
     const dt = this.truck.contactPose;
-    if (dt) { this._cN.set(0, 1, 0); c.box(dt.x, dt.y, dt.z, groundNormal(this.groundAt, dt.x, dt.z, this._cN), dt.hw, dt.hl, dt.rot, 0.9); }
+    if (dt) { this._cN.set(0, 1, 0); c.box(dt.x, dt.y, dt.z, groundNormal(this.groundAt, dt.x, dt.z, this._cN), dt.hw, dt.hl, dt.rot, 1); }
     c.end();
     if (this._view !== 'full' || this._under) c.mesh.visible = false;
   }

@@ -25,6 +25,8 @@ export const wantsWallBand = (kind: string): boolean => !OPEN_GROUND_KINDS.has(k
 
 export type ContactQuality = 'low' | 'medium' | 'high';
 
+/** How far a vehicle's decal reaches past its body (u: 0.1 is 2 ft). */
+export const BOX_MARGIN = 0.1;
 const CAP = 1024;
 const EPS = 0.02;      // clears the path aprons and ribbons (ground + 0.013) that polygon offset alone cannot beat
 const UP = new THREE.Vector3(0, 1, 0);
@@ -34,14 +36,17 @@ const VERT = /* glsl */`
   varying vec2 vUv;
   varying vec2 vShape;
   varying float vDist;
+  varying vec2 vSize;          // the quad's size on the ground (world units)
   void main() {
     vUv = uv; vShape = aShape;
+    vSize = vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[2].xyz));
     vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0);
     vDist = distance(w.xyz, cameraPosition);
     gl_Position = projectionMatrix * viewMatrix * w;
   }
 `;
 const FRAG = /* glsl */`
+  #define BOX_MARGIN ${BOX_MARGIN.toFixed(3)}
   uniform vec3 uColor;
   uniform float uOpacity;
   uniform vec2 uFade;
@@ -49,13 +54,14 @@ const FRAG = /* glsl */`
   varying vec2 vUv;
   varying vec2 vShape;
   varying float vDist;
+  varying vec2 vSize;
   void main() {
     float a;
     if (vShape.x > 1.5) {
-      // a vehicle's plan: a rounded box (the 4th-power superellipse), full under the body, falling off over a hand's breadth round it, so the wheels sit in shade
-      vec2 q = abs(vUv - 0.5) * 2.0;
-      float d = pow(pow(q.x, 4.0) + pow(q.y, 4.0), 0.25);
-      a = pow(1.0 - smoothstep(0.6, 1.0, d), 1.4);
+      // a vehicle's plan: full strength under the body, then a rounded fall-off over BOX_MARGIN round it (distance outside the body's rectangle)
+      vec2 p = (vUv - 0.5) * vSize;
+      float dOut = length(max(abs(p) - (vSize * 0.5 - vec2(BOX_MARGIN)), 0.0));
+      a = pow(1.0 - smoothstep(0.12 * BOX_MARGIN, BOX_MARGIN, dOut), 1.3);
     } else if (vShape.x < 0.5) {
       float r = length(vUv - 0.5) * 2.0;
       a = pow(max(0.0, 1.0 - r), 1.5);
@@ -151,8 +157,8 @@ export class ContactShadows {
    */
   box(x: number, y: number, z: number, n: THREE.Vector3 | null, hx: number, hz: number, yaw: number, k: number): void {
     if (this._n >= CAP) return;
-    const FIT = 0.62, shift = Math.min(0.05, 0.03 * this._lean);
-    this._put(x + this._awayX * shift, y, z + this._awayZ * shift, n, yaw, hx * 2 / FIT, hz * 2 / FIT, 2, k);
+    const shift = Math.min(0.04, 0.025 * this._lean);
+    this._put(x + this._awayX * shift, y, z + this._awayZ * shift, n, yaw, (hx + BOX_MARGIN) * 2, (hz + BOX_MARGIN) * 2, 2, k);
   }
 
   /** A band along a wall's foot: from (x0, z0) to (x1, z1) on the ground at height y, `w` wide, dark at the wall, on the side of `(sx, sz)` (outward unit vector). */

@@ -33,6 +33,10 @@ try {
   const shoot = async name => { await frames(); await frames(); await page.screenshot({ path: `${out}/${tag}-${name}.png` }); console.error('shot', name); };
   const eye = (x, z, lx, lz, h) => page.evaluate(([x, z, lx, lz, h]) => { const { world } = window.__cb, gr = world.groundAt; window.__cb.qa.pose = { x, y: gr(x, z) + h, z, lx, ly: gr(lx, lz) + 0.12, lz, fov: 55 }; }, [x, z, lx, lz, h]);
   const place = (px, pz, fx, fz) => page.evaluate(([x, z, fx, fz]) => { const w = window.__cb.world; const a = [...w.family._agents.values()][1] ?? [...w.family._agents.values()][0]; if (!a) return false; a.x = x; a.z = z; a.rot = Math.atan2(fx - x, fz - z); a.via = []; a.viaFor = null; return true; }, [px, pz, fx, fz]);
+  if (args.includes('--debug')) {
+    console.error('contact', JSON.stringify(await page.evaluate(() => { const c = window.__cb.world.contact, m = c.mesh; return { n: m.count, vis: m.visible, par: !!m.parent, en: c.enabled, view: window.__cb.world._view, under: window.__cb.world._under, uni: { n: m.material.uniforms.uNight.value, o: m.material.uniforms.uOpacity.value } }; })));
+    await page.evaluate(() => { const m = window.__cb.world.contact.mesh.material; m.uniforms.uColor.value.set(1, 0, 0); m.uniforms.uOpacity.value = 6; });
+  }
   const pick = [...new Map(V.map(v => [v.kind, v])).values()].slice(0, Number(opt('--n', 3)));
   console.error('pick', JSON.stringify(pick.map(v => v.kind)));
   for (const t of times) {
