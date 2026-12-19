@@ -8,20 +8,22 @@ export async function play(A) {
   const cfgs = (process.env.CFGS ?? 'Appalachia:Standard').split(',').map(s => s.split(':'));
   page.on('console', m => { if (m.type() === 'warning') issue('console warning: ' + m.text().slice(0, 200)); });
   const txt = () => page.evaluate(() => document.body.innerText.replace(/\n+/g, ' | '));
-  const METRIC = /(\d\s?(km|kg|cm|mm|m²|m2|°C|ml|kW|kWh)\b|\d\s?m\b(?!\w)|\blit(er|re)s?\b|\bmeters?\b|\bmetres?\b|\bkilo(gram|meter|metre)s?\b|\bhectares?\b)/i;
+  const METRIC = /(\d\s?(km|kg|cm|mm|m²|m2|°C|ml)\b|\d\s?m\b(?!\w)|\blit(er|re)s?\b|\bmeters?\b|\bmetres?\b|\bkilo(gram|meter|metre)s?\b|\bhectares?\b)/i;
   const UK = /\b(colour|neighbour|centre|armour|metre|litre|favour|honour|labour|defence|grey|organis|realis|travell|cancell|programme|tyre|kerb)/i;
   const checks = async tag => {
     const r = await page.evaluate(() => {
       const out = [];
+      const scrolls = el => { for (let p = el.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p); if (/auto|scroll/.test(o.overflowY) && p.scrollHeight > p.clientHeight) return true; } return false; };
       for (const el of document.querySelectorAll('body *')) {
         const cs = getComputedStyle(el);
-        if (cs.display === 'none' || cs.visibility === 'hidden' || el.closest('canvas')) continue;
+        if (cs.display === 'none' || cs.visibility === 'hidden' || el.closest('canvas,svg')) continue;
         const b = el.getBoundingClientRect(); if (b.width < 4 || b.height < 4) continue;
-        if (!el.childNodes.length || ![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
+        if (![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
+        const clamp = cs.webkitLineClamp && cs.webkitLineClamp !== 'none';
         const clipX = el.scrollWidth > el.clientWidth + 2 && /hidden|clip/.test(cs.overflowX) && cs.textOverflow !== 'ellipsis';
-        const clipY = el.scrollHeight > el.clientHeight + 2 && /hidden|clip/.test(cs.overflowY) && !cs.webkitLineClamp?.length === false;
-        const off = b.right > innerWidth + 1 || b.bottom > innerHeight + 1 || b.left < -1;
-        if (clipX || clipY || off) out.push((clipX ? 'clipX ' : '') + (clipY ? 'clipY ' : '') + (off ? 'offscreen ' : '') + `[${Math.round(b.left)},${Math.round(b.top)},${Math.round(b.width)}x${Math.round(b.height)}] ` + el.innerText.replace(/\s+/g, ' ').slice(0, 70));
+        const clipY = !clamp && el.scrollHeight > el.clientHeight + 2 && /hidden|clip/.test(cs.overflowY);
+        const off = (b.right > innerWidth + 1 || b.bottom > innerHeight + 1 || b.left < -1) && !scrolls(el);
+        if (clipX || clipY || off) out.push((clipX ? 'clipX ' : '') + (clipY ? 'clipY ' : '') + (off ? 'offscreen ' : '') + `[${Math.round(b.left)},${Math.round(b.top)},${Math.round(b.width)}x${Math.round(b.height)}] ` + (el.textContent || '').replace(/\s+/g, ' ').slice(0, 70));
       }
       return out.slice(0, 12);
     });
@@ -32,20 +34,21 @@ export async function play(A) {
     if (u) issue(`${tag}: UK spelling "${t.slice(Math.max(0, u.index - 30), u.index + 30).replace(/\n/g, ' ')}"`);
     await A.scanText(tag);
   };
-  for (const [region, diff] of cfgs) {
+  for (const [region, diff] of cfgs) try {
     const tag = `${region.replace(/ /g, '')}-${diff}-${vw}`;
     note(`=== CONFIG ${tag}`);
     await wizard({ region, difficulty: diff, lotPick: 'first', mode: 'Surprise' });
     await page.waitForTimeout(800);
     await shot(tag + '-start'); note('START: ' + (await txt()).slice(0, 1200)); await checks(tag + ' start');
-    for (let i = 0; i < 4; i++) { const nx = page.locator('[data-testid=welcome-next]'); if (!(await nx.count())) break; await nx.click(); await page.waitForTimeout(400); }
+    for (let i = 0; i < 4; i++) { const nx = page.locator('[data-testid=welcome-next]'); if (!(await nx.count())) break; await nx.click(); await page.waitForTimeout(400); await shot(`${tag}-tip${i + 2}`); note('TIP: ' + (await txt()).slice(0, 400)); }
     await shot(tag + '-tips'); await checks(tag + ' tips');
     const pr = page.locator('[data-testid=todo-primary]');
     if (await pr.count()) { await pr.first().click({ timeout: 2000 }).catch(() => {}); await page.waitForTimeout(800); await shot(tag + '-proposal'); await checks(tag + ' proposal'); }
     await click(/^Place all$/); await page.waitForTimeout(600);
     await page.keyboard.press('Space'); await page.waitForTimeout(500);
     note('space speed ' + (await st()).speed);
-    for (const k of ['2', '3', '1']) { await page.keyboard.press(k); await page.waitForTimeout(200); note(`key ${k} speed ${(await st()).speed}`); }
+    for (const k of ['2', '3', '1']) {   // (no digit keys exist: the speed buttons are the only way; logged for the backlog)
+      await page.keyboard.press(k); await page.waitForTimeout(200); note(`key ${k} speed ${(await st()).speed}`); }
     await page.keyboard.press('Space'); await page.waitForTimeout(300); note('space again speed ' + (await st()).speed);
     // bar buttons: list and click each, record whether anything visibly changes
     const labels = await page.evaluate(() => [...document.querySelectorAll('button')].filter(b => b.offsetParent && b.getBoundingClientRect().width > 0).map(b => (b.innerText || b.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim()).filter(Boolean));
@@ -74,5 +77,5 @@ export async function play(A) {
     await page.evaluate(() => window.__cb.game.getState().setSpeed(1));
     await A.run?.({ until: x => x.day >= 3, policy: { stance: () => [/^Hide(?! panels)/] }, step: 1, label: 'days' }).catch(e => note('run failed ' + e.message.slice(0, 100)));
     await shot(tag + '-day3'); note('DAY3: ' + (await txt()).slice(0, 800)); await checks(tag + ' day3');
-  }
+  } catch (e) { issue('config crashed: ' + e.message.slice(0, 200)); await shot('crash'); }
 }
