@@ -76,7 +76,7 @@ describe('figure life: people look toward and talk to their neighbors (render-si
     const w = (layer as unknown as { _stage: Record<string, Float32Array> })._stage.aWear[i * 4 + 1];
     let q = Math.floor(w / 2);
     const x = ((q % 64) / 63 * 2 - 1) * 1.1; q = Math.floor(q / 64);
-    const y = (q % 16) / 15; q = Math.floor(q / 16);
+    const lv = q % 16, y = lv === 15 ? 1.7 : lv / 14; q = Math.floor(q / 16);   // (level 15: a wall is just ahead, every glance aims straight ahead)
     const z = ((q % 64) / 63 * 2 - 1) * 0.5; q = Math.floor(q / 64);
     const t = (q % 64) / 63 * 2 - 1;
     return { x, y, z, t, shorts: w % 2 };
@@ -95,9 +95,22 @@ describe('figure life: people look toward and talk to their neighbors (render-si
   });
   it('an idle person 10 ft off to one side aims the head that way; a walker or a far person does not', () => {
     const l = make([{ x: 0, z: 0 }, { x: 0.5, z: 0 }, { x: 0.5, z: 0.1, amp: 0.5 }, { x: 3, z: 0 }]);
-    expect(hint(l, 0).x).toBeGreaterThan(0.9); expect(hint(l, 0).y).toBe(1); expect(hint(l, 0).z).toBeCloseTo(0, 1);
+    expect(hint(l, 0).x).toBeGreaterThan(0.9); expect(hint(l, 0).y).toBeCloseTo(1, 5); expect(hint(l, 0).z).toBeCloseTo(0, 1);
     expect(hint(l, 2).y).toBe(0);           // the walker is not a source of hints
     expect(hint(l, 3).y).toBe(0);           // nobody within 20 ft
+  });
+  it('a lone idle person with a wall just ahead keeps every glance straight ahead; with a clear view it does not', () => {
+    const walled = make([{ x: 0, z: 0 }]);
+    expect(hint(walled, 0).y).toBe(0);
+    const l = new FigureLayer(new THREE.Scene(), 1, 'wall');
+    l.setTime(5); l.setWear(0, WEAR0 as never); l.setPose(0, { ...base, rot: 0, x: 0, z: 0 });
+    l.sightBlocked = (x0, z0, x1, z1) => Math.hypot(x1 - x0, z1 - z0) < 0.5;   // a wall within the probe
+    l.commit(1);
+    expect(hint(l, 0).y).toBe(1.7); expect(hint(l, 0).x).toBeCloseTo(0, 1);
+    const open = new FigureLayer(new THREE.Scene(), 1, 'open');
+    open.setTime(5); open.setWear(0, WEAR0 as never); open.setPose(0, { ...base, rot: 0, x: 0, z: 0 });
+    open.sightBlocked = () => false; open.commit(1);
+    expect(hint(open, 0).y).toBe(0);
   });
   it('two idle people 4 ft apart turn toward each other and take turns speaking', () => {
     const l = make([{ x: 0, z: 0 }, { x: 0.2, z: 0 }]);

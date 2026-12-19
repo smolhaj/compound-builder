@@ -182,18 +182,20 @@ interface AnimalWorld { _perimeterBlocked(x: number, z: number, r: number): bool
 /**
  * Livestock and wildlife against what is solid (collide-18): a body centre inside a building, a standing wall or fence line (outside its gates), a camp prop
  * pile, a tree trunk or a rock, and two stock bodies standing in each other. Needs a stocked world (harness `stockAuditWorld`); an animal sheltering
- * in a barn or coop is not checked against its own building. Sage and willow are soft cover and are not counted.
+ * in a barn or coop is not checked against its own building. Dense sage and willow clumps (body 0.6 u or more) count too; the small ones stay soft cover.
  */
 export function animalsClash(world: HomesteadWorld): Hit[] {
   const out: Hit[] = [], w = world as unknown as AnimalWorld;
   const at = (a: { x: number; z: number }) => `(${a.x.toFixed(1)}, ${a.z.toFixed(1)})`;
   const rocks = world.lowCover.filter(o => (o.h ?? 0) === 0.12);
+  const clumps = world.lowCover.filter(o => (o.h ?? 0) > 0.15 && o.r >= 0.6);   // (dense sage and willow: animals slide off them, soft30)
   const hit = (kind: string, id: string, x: number, z: number, half: number, sheltered: boolean) => {
     if (!sheltered && world.onBuilding(x, z, 0, false)) return `${kind} ${id} inside a building`;
     if (w._perimeterBlocked(x, z, 0.02)) return `${kind} ${id} in a wall or fence line`;
     if (w._inCampProp(x, z, 0)) return `${kind} ${id} in a camp pile`;
     for (const t of world.treeSpecs) if (Math.abs(t.x - x) < 0.5 && Math.abs(t.z - z) < 0.5 && Math.hypot(t.x - x, t.z - z) < trunkRadius(t.scale) + half * 0.2) return `${kind} ${id} in a tree trunk`;
     for (const o of rocks) if (Math.hypot(o.x - x, o.z - z) < o.r * 0.7) return `${kind} ${id} in a rock`;
+    for (const o of clumps) if (Math.hypot(o.x - x, o.z - z) < o.r * 0.6) return `${kind} ${id} in a sage or willow clump`;
     return '';
   };
   const stock = w.livestock.animals();
