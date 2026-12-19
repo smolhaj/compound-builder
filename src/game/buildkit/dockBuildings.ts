@@ -120,7 +120,7 @@ const HARBOR_HULLS = [0xa83228, 0x1f3f78, 0x1f5a45];
 /**
  * The harbor boat: a 32 ft cabin cruiser (9.8 m long, 3.4 m beam), the one big hull at a marina. Local origin at the waterline, bow at +x. One vertex-colored
  * mesh on `boat_paint` (hull with a white stripe and dark bottom paint, teak deck, white house with dark windows and a hardtop, mast with a radar bar,
- * swim platform, fenders, a pale foam collar and wake lying at the waterline), so it is one draw call and one shadow caster like any other boat. Presentation only.
+ * swim platform, fenders, a pale foam collar and a little wash astern lying at the waterline), so it is one draw call and one shadow caster like any other boat. Presentation only.
  */
 export function harborBoatGroup(variant = 0): THREE.Group {
   const g = new THREE.Group();
@@ -143,13 +143,13 @@ export function harborBoatGroup(variant = 0): THREE.Group {
     for (let i = 0; i < p.count; i++) { pos.push(p.getX(i), p.getY(i), p.getZ(i)); col.push(k.r, k.g, k.b); }
     bg.dispose();
   };
-  const yTop = 1.0 * M, yChine = -0.3 * M, yKeel = -0.65 * M, yStripe = 0.18 * M;
+  const yTop = 1.0 * M, yChine = -0.3 * M, yKeel = -0.65 * M;
   // stations from the transom (-1) to the stem (+1): x share of the half length, beam share, the sheer's rise toward the bow
   const ST: Array<[number, number, number]> = [[-1, 0.88, 0], [-0.55, 0.98, 0.02], [-0.05, 1, 0.08], [0.4, 0.92, 0.2], [0.7, 0.66, 0.36], [0.9, 0.34, 0.5], [1, 0.03, 0.58]];
   const wlK = (top: number) => 1 - 0.3 * (top / (top - yChine));   // hull half beam at the waterline, as a share of the sheer's (the side is a straight line gunwale to chine)
   type Sec = { x: number; w: number; top: number; gt: THREE.Vector3[]; gs: THREE.Vector3[]; wl: THREE.Vector3[]; ch: THREE.Vector3[]; kl: THREE.Vector3 };
   const secs: Sec[] = ST.map(([sx, bf, rise]) => {
-    const x = sx * hl, w = hb * bf, top = yTop + rise * M, ts = (top - yStripe) / (top - yChine), tw = top / (top - yChine);
+    const x = sx * hl, w = hb * bf, top = yTop + rise * M, ts = 0.2 * M / (top - yChine), tw = top / (top - yChine);
     const at = (t: number, s: number) => V(x, top + (yChine - top) * t, s * w * (1 - 0.3 * t));
     return { x, w, top, gt: [at(0, -1), at(0, 1)], gs: [at(ts, -1), at(ts, 1)], wl: [at(tw, -1), at(tw, 1)], ch: [at(1, -1), at(1, 1)], kl: V(x, yKeel, 0) };
   });
@@ -181,15 +181,15 @@ export function harborBoatGroup(variant = 0): THREE.Group {
   bx(0.9 * M, 0.06 * M, B * 0.8, -hl - 0.45 * M, 0.02 * M, 0, deck);                              // swim platform, just above the water
   for (const s of [-1, 1]) for (const fx of [-0.5, 0.0, 0.5]) bx(0.16 * M, 0.5 * M, 0.16 * M, fx * hl, yd - 0.15 * M, s * (secs[2].w * 0.83 + 0.16 * M), fender);   // fenders on both flanks
   bx(0.05 * M, 0.5 * M, 0.05 * M, 0.78 * hl, yd + 0.25 * M, 0, steel);                            // bow pulpit post
-  // a pale foam collar at the waterline and a long wake aft, opaque vertex color in the same mesh (no extra draw call or shadow caster)
+  // a pale foam collar at the waterline, opaque vertex color in the same mesh (no extra draw call or shadow caster)
   const foam = new THREE.Color(0xe4eeee), foamFar = new THREE.Color(0x93aab2), fy = 0.03 * M, up0 = V(0, 1, 0);
   for (let i = 0; i < ST.length - 1; i++) {
     const a = secs[i], c = secs[i + 1], ia = a.w * wlK(a.top), ic = c.w * wlK(c.top);
     for (const s of [-1, 1]) quad(V(a.x, fy, s * ia * 0.95), V(c.x, fy, s * ic * 0.95), V(c.x, fy, s * (ic + 0.3 * M)), V(a.x, fy, s * (ia + 0.35 * M)), foam, up0);
   }
-  const wl = L * 0.6, w0 = hb * 0.7;
-  for (const s of [-1, 1]) quad(V(-hl, fy, s * w0 * 0.5), V(-hl - wl, fy, s * (w0 + 0.9 * M)), V(-hl - wl, fy, s * (w0 + 0.45 * M)), V(-hl, fy, s * w0 * 0.2), foamFar, up0);
-  quad(V(-hl - 0.9 * M, fy, -w0 * 0.55), V(-hl - 0.9 * M, fy, w0 * 0.55), V(-hl - wl * 0.55, fy, w0 * 0.5), V(-hl - wl * 0.55, fy, -w0 * 0.5), foamFar, up0);
+  // (moored: no long wake, only a little wash astern where the propellers idle)
+  const w0 = hb * 0.55;
+  quad(V(-hl, fy, -w0), V(-hl, fy, w0), V(-hl - 1.3 * M, fy, w0 * 1.05), V(-hl - 1.3 * M, fy, -w0 * 1.05), foamFar, up0);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));

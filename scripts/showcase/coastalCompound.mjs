@@ -73,8 +73,10 @@ await showcase({
       await orbit(11, 0.22, 1.57, hbp.x, hbp.z, 0.5); await life(); await shot('06e-harbor-boat-pier-side');
       await orbit(16, 1.0, -1.57, hbp.x, hbp.z, 0.3); await life(); await shot('06f-harbor-boat-above');
       await orbit(38, 0.9, -1.2, hbp.x, hbp.z, 0.3); await life(); await shot('06g-harbor-boat-aerial');
-      const pp = await person(mar.x + 2.2, mar.z - 3.5);
-      await orbit(9, 0.25, 0.4, hbp.x, hbp.z, 0.6); await life(); await shot('06h-harbor-boat-person');
+      const pp = await person(hbp.x + (mar.x - hbp.x) * 0.9, hbp.z + (mar.z - hbp.z) * 0.9);   // (a person on the beach by the pier root, for scale against the hull)
+      const mx = (hbp.x + pp[0]) / 2, mz = (hbp.z + pp[1]) / 2, ang = Math.atan2(pp[1] - hbp.z, pp[0] - hbp.x);
+      await orbit(8, 0.12, ang + Math.PI / 2, mx, mz, 0.3); await life(); await shot('06h-harbor-boat-person-a');
+      await orbit(8, 0.12, ang - Math.PI / 2, mx, mz, 0.3); await life(); await shot('06i-harbor-boat-person-b');
     }
     await orbit(9, 0.3, 2.0, mid.x - 1, mid.z, 0.4); await shot('07-sea-wall-detail');
     await orbit(10, 0.4, 0.9, lk.x, lk.z, 0.6); await shot('08-lookout-detail');
