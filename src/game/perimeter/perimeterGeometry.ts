@@ -889,7 +889,9 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
             // (over a closing cap the lip pulls in with the water's own rounded end, so it ends in a point beside the pool and not a flat rectangle)
             const ri = rIn * cf, ro = rOut * cf;
             const ax = q.x + q.dz * ri * sg, az = q.z - q.dx * ri * sg, bx = q.x + q.dz * ro * sg, bz = q.z - q.dx * ro * sg;
-            rimPos[i].push(ax, yc + 0.03, az, bx, yc + 0.03, bz);
+            // (and it settles onto the ground as it narrows: a lip held at crest height was buried by the rising ground and ended in a square cut where the two met)
+            const ya = cf < 1 ? yc + 0.03 + (ground(ax, az) + 0.03 - (yc + 0.03)) * (1 - cf) : yc + 0.03, yb = cf < 1 ? yc + 0.03 + (ground(bx, bz) + 0.03 - (yc + 0.03)) * (1 - cf) : yc + 0.03;
+            rimPos[i].push(ax, ya, az, bx, yb, bz);
           }
         }
         flush(); rimFlush();
