@@ -21,7 +21,7 @@ let _canvas: THREE.MeshStandardMaterial | null = null;
 let _flame: THREE.MeshBasicMaterial | null = null;
 
 function canvasMat(): THREE.MeshStandardMaterial {
-  return _canvas ??= registerNightDim(new THREE.MeshStandardMaterial({ color: 0xd9ceb0, roughness: 0.95, side: THREE.DoubleSide }), 0.45);   // (pale canvas beside dark ground printed near white in moonlight)
+  return _canvas ??= registerNightDim(new THREE.MeshStandardMaterial({ color: 0xd9ceb0, roughness: 0.95, side: THREE.DoubleSide }), 0.55);   // (pale canvas beside dark ground printed near white in moonlight)
 }
 
 /** Flame material (its color flickers: see flickerCampfire). */
