@@ -272,6 +272,8 @@ const worstTone = (a?: Tone, b?: Tone): Tone | undefined => (a === 'bad' || b ==
 export function Hud() {
   const w = useWorldStore();
   const skipHit = useFeltStore(f => f.skipHit), setSkipHit = useFeltStore(f => f.setSkipHit);
+  const [moreOpen, setMoreOpen] = useState(() => { try { return localStorage.getItem("cb.view.more") === "1"; } catch { return false; } });
+  useEffect(() => { try { localStorage.setItem("cb.view.more", moreOpen ? "1" : "0"); } catch { /* storage blocked */ } }, [moreOpen]);
   const g = useGameStore();
   const [leftTab, setLeftTab] = useState<'build' | 'projects' | 'log'>('build');
   const [rightTab, setRightTab] = useState<'family' | 'supplies' | 'utilities' | 'land' | 'defense' | 'outside' | 'chronicle'>(() => g.hudFocus?.right ?? 'family');
@@ -901,11 +903,8 @@ export function Hud() {
       )}
 
       {/* Bottom left: view (season / weather / quality / photo mode); opened from the View button below */}
-      {w.viewOpen && <div ref={blRef} data-view-box={A ? '1' : undefined} style={{ ...(A ? VIEW_BOX_A : panel), position: 'fixed', left: A && !lay.narrow ? 16 + 336 * w.uiScale : EDGE, bottom: A ? aboveBar : lay.viewBottom, ...(A ? { zIndex: 4, maxHeight: `calc(100vh - ${aboveBar + 10 + 44 * w.uiScale + 16}px)`, overflowY: 'auto' as const } : {}), display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', maxWidth: 'min(560px, calc(100vw - 20px))', boxSizing: 'border-box' }}>
+      {w.viewOpen && <div ref={blRef} data-view-box={A ? '1' : undefined} style={{ ...(A ? VIEW_BOX_A : panel), position: 'fixed', ...(A && !lay.narrow ? { right: 16 } : { left: EDGE }), bottom: A ? aboveBar : lay.viewBottom, ...(A ? { zIndex: 4, maxHeight: `calc(100vh - ${aboveBar + 10 + 44 * w.uiScale + 16}px)`, overflowY: 'auto' as const } : {}), display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', maxWidth: A ? 'min(400px, calc(100vw - 20px))' : 'min(560px, calc(100vw - 20px))', boxSizing: 'border-box' }}>
         <div style={{ flexBasis: '100%', fontSize: 12, opacity: 0.8, textTransform: 'uppercase', letterSpacing: 0.6 }}>Look and performance</div>
-        <select data-testid="view-layout" value={w.layout} onChange={e => w.setLayout(e.target.value as 'a' | 'classic')} title="HUD layout: Classic (today's panels) or the new layout A (Alt+L switches)" aria-label="HUD layout">
-          <option value="classic">Layout: Classic</option><option value="a">Layout: New (A)</option>
-        </select>
         <select value={w.seasonMode} onChange={e => w.setSeasonMode(e.target.value as SeasonMode)} title="Season look">
           {SEASON_MODES.map(x => <option key={x} value={x}>{`Season: ${x}`}</option>)}
         </select>
@@ -914,6 +913,11 @@ export function Hud() {
         </select>
         <select value={w.quality} onChange={e => { w.setQuality(e.target.value as Quality, true); w.setPerfNotice(null); }} title={QUALITY_TITLE} aria-label="Graphics quality">
           {QUALITIES.map(x => <option key={x} value={x}>{`Graphics: ${x}`}</option>)}
+        </select>
+        <button data-testid="view-more" style={btn(moreOpen)} title="Layout, palette, frame cap, resolution, the hit film and the speed readout" aria-expanded={moreOpen} onClick={() => setMoreOpen(!moreOpen)}>{moreOpen ? 'Fewer settings ▾' : 'More settings ▸'}</button>
+        {moreOpen && <>
+        <select data-testid="view-layout" value={w.layout} onChange={e => w.setLayout(e.target.value as 'a' | 'classic')} title="HUD layout: Classic (today's panels) or the new layout A (Alt+L switches)" aria-label="HUD layout">
+          <option value="classic">Layout: Classic</option><option value="a">Layout: New (A)</option>
         </select>
         <button data-testid="tilt-shift-toggle" style={{ ...btn(w.tiltShift && w.quality === 'high'), opacity: w.quality === 'high' ? 1 : 0.5 }} disabled={w.quality !== 'high'} title={w.quality === 'high' ? 'Diorama look: the middle of the picture stays sharp and the top and bottom blur, like a model on a table. It fades out near eye level.' : 'Diorama look needs High graphics'} onClick={() => w.setTiltShift(!w.tiltShift)}>{w.quality === 'high' ? 'Diorama' : 'Diorama (High only)'}</button>
         <ViolenceSelect />
@@ -937,6 +941,7 @@ export function Hud() {
             {w.perfStats.fps.toFixed(0)} fps · {w.perfStats.ms.toFixed(1)} / {w.perfStats.budgetMs} ms · {w.perfStats.calls} calls · {(w.perfStats.tris / 1000).toFixed(0)}k tris
           </span>
         )}
+        </>}
         <div style={{ flexBasis: '100%', fontSize: 12, opacity: 0.8, textTransform: 'uppercase', letterSpacing: 0.6 }} title="Overlays paint the land and the threat on the map; each shows a one-line legend while it is on">Overlays</div>
         <span style={{ opacity: 0.7 }}>Sightlines</span>
         {SIGHTS.map(([m, label, tip]) => <button key={m} title={tip} style={btn(w.sightMode === m)} onClick={() => w.setSightMode(m)}>{label}</button>)}

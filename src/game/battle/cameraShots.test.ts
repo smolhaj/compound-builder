@@ -53,7 +53,15 @@ const events = (r: () => number, a: Actor[]): BattleEvent[] => {
 };
 
 /** Every distinct shot the director cuts to over a staged fight, with the actors as they were at the cut. */
-function cuts(seed: number, obstacles: Box[]): Array<{ s: Shot; actors: Actor[]; fb: number }> {
+type Cut = { s: Shot; actors: Actor[]; fb: number };
+/** The staged fight for a seed on an obstacle set, run once per (set, seed): the tests below only read the cuts, and several walk the same seeds over the same boxes. */
+const cutMemo = new WeakMap<Box[], Map<number, Cut[]>>();
+function cuts(seed: number, obstacles: Box[]): Cut[] {
+  let m = cutMemo.get(obstacles); if (!m) { m = new Map(); cutMemo.set(obstacles, m); }
+  let v = m.get(seed); if (!v) { v = runCuts(seed, obstacles); m.set(seed, v); }
+  return v;
+}
+function runCuts(seed: number, obstacles: Box[]): Cut[] {
   const r = mulberry32(seed * 7 + 1);
   const d = new Director(seed);
   d.setObstacles(obstacles);
