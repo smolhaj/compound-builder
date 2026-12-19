@@ -54,7 +54,7 @@ await showcase({
       if (rv) {
         await person(rv.x - 1.0, rv.z - 1.0);
         await orbit(2.4, 0.07, 0.7, rv.x, rv.z, 0.2); await shot(`c-rv-eye-${tag}`);
-        await orbit(3.2, 0.55, 3.6, rv.x, rv.z, 0.2); await shot(`d-rv-air-${tag}`);
+        await orbit(4.5, 0.95, 3.6, rv.x, rv.z, 0.2); await shot(`d-rv-air-${tag}`);
       }
       await person(truck.x + 0.7, truck.z - 0.7);
       await person(notes.slope.x + 0.8, notes.slope.z - 0.8); await orbit(2.2, 0.06, 0.7 + 1.57, notes.slope.x, notes.slope.z, 0.15); await shot(`h-slope-truck-side-${tag}`);
