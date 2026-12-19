@@ -568,7 +568,7 @@ export class WorldScene {
     this._rimLight.intensity = R.day.rim * wd + R.golden.rim * wg + R.night.rim * wn;
     blend(this._rimLight.color, R.day.rimColor, R.golden.rimColor, R.night.rimColor);
 
-    this._sunLight.shadow.intensity = wn < 0.5 ? 1 : 0.75;
+    this._sunLight.shadow.intensity = wn < 0.5 ? 1 : 0.62;   // (a night shadow keeps 38 percent of the moon's light: the lee of a trunk or a crown was a black void on a moonless night)
     if (col.dim < 0.999) {
       // the sun is a dim disc: less direct light and a flatter, softer shadow; the sky's own light holds up better than the sun
       this._sunLight.intensity *= col.dim; this._rimLight.intensity *= col.dim;

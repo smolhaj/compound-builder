@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 
 /** Linear RGB of the floor at full night on an albedo of about 0.1 (the vegetation's own value; walls use a multiple). */
-export const NIGHT_FILL: readonly [number, number, number] = [0.0035, 0.0060, 0.0120];
+export const NIGHT_FILL: readonly [number, number, number] = [0.0046, 0.0080, 0.0158];
 
 /** GLSL added after `#include <emissivemap_fragment>`: needs `uniform float uVegNight;` and `diffuseColor` in scope. `scale` multiplies the floor. */
 export function nightFillGlsl(scale = 1): string {
