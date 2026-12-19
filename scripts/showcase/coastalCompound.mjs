@@ -65,12 +65,25 @@ await showcase({
     await orbit(13, 0.8, 1.9, dock.x - 1.5, dock.z, 0.0); await life(); await shot('06-boat-dock-detail');
     await orbit(5.5, 0.3, 0.2, mar.x - 1.2, mar.z, 0.05); await life(); await shot('06b-marina-slips-boats-a');
     await orbit(5.5, 0.3, 2.9, mar.x - 1.2, mar.z, 0.05); await life(); await shot('06c-marina-slips-boats-b');
+    // the marina's harbor boat (a 32 ft cruiser along the T-head): close, from the air, with a person on the pier for scale, and at dusk
+    const hbp = await page.evaluate(() => { const o = [...window.__cb.world._built.values()].find(b => b.placed.kind === 'marina'), h = o?.group.userData.harbor; if (!h) return null; const v = h.g.getWorldPosition(new window.__cb.world._ws.scene.position.constructor()); return { x: v.x, z: v.z, vis: h.g.visible, wet: h.wet }; });
+    console.error('harbor boat', JSON.stringify(hbp));
+    if (hbp) {
+      await orbit(11, 0.22, -1.57, hbp.x, hbp.z, 0.5); await life(); await shot('06d-harbor-boat-water-eye');
+      await orbit(11, 0.22, 1.57, hbp.x, hbp.z, 0.5); await life(); await shot('06e-harbor-boat-pier-side');
+      await orbit(16, 1.0, -1.57, hbp.x, hbp.z, 0.3); await life(); await shot('06f-harbor-boat-above');
+      await orbit(38, 0.9, -1.2, hbp.x, hbp.z, 0.3); await life(); await shot('06g-harbor-boat-aerial');
+      const pp = await person(hbp.x + (mar.x - hbp.x) * 0.9, hbp.z + (mar.z - hbp.z) * 0.9);   // (a person on the beach by the pier root, for scale against the hull)
+      const mx = (hbp.x + pp[0]) / 2, mz = (hbp.z + pp[1]) / 2, ang = Math.atan2(pp[1] - hbp.z, pp[0] - hbp.x);
+      await orbit(8, 0.12, ang - Math.PI / 2, mx, mz, 0.3); await life(); await shot('06i-harbor-boat-person');   // (from the water side: the landward side puts the camera against the sea wall)
+    }
     await orbit(9, 0.3, 2.0, mid.x - 1, mid.z, 0.4); await shot('07-sea-wall-detail');
     await orbit(10, 0.4, 0.9, lk.x, lk.z, 0.6); await shot('08-lookout-detail');
     const e2 = await eyeAt([lk.x, lk.z], 1.5, [4, 5.5, 7], 0.95, 1.0); console.error('eye2', JSON.stringify(e2)); await shot('09-lookout-eye-day');
     await set({ view: 'cutaway' }); await orbit(6.5, 0.95, 0.6, hs.x, hs.z, 0.2); await shot('10-house-cutaway-high');
     await orbit(5, 0.5, 0.6, sh.x, sh.z, 0.3); await shot('11-boat-shed-cutaway');
     await set({ view: 'full', hour: 18.6 }); await orbit(24, 0.25, 1.4, mar.x, mar.z, 0.4); await life(); await shot('12-dusk-marina');
+    if (hbp) { await orbit(12, 0.2, -1.57, hbp.x, hbp.z, 0.5); await life(); await shot('12b-dusk-harbor-boat'); }
     await set({ hour: 22 }); await orbit(14, 0.2, 1.57, mar.x, mar.z, 0.5); await shot('13-night-pier-eye');
     await orbit(42, 0.5, 1.6, mid.x, mid.z); await shot('14-night-aerial');
     await set({ view: 'cutaway' }); await orbit(5.5, 0.9, 0.6, hs.x, hs.z, 0.2); await shot('15-night-house-cutaway');
