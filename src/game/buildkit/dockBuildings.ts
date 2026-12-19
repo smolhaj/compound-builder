@@ -92,16 +92,16 @@ export function boatGroup(kind: 'jon_boat' | 'skiff', variant = 0): THREE.Group 
     box(0.08 * M, 0.4 * M, 0.08 * M, -hl - 0.03 * M, yKeel - 0.06 * M, 0, steel);
   }
   // a pale foam collar at the waterline and a short wake aft: opaque vertex color in the same mesh (no extra draw call or shadow caster), so a hull reads from the air as a bright shape on the water, not a dark speck
-  const foam = new THREE.Color(0xdde8e8), foamFar = new THREE.Color(0xa9bcc0), fy = 0.025 * M, up0 = new THREE.Vector3(0, 1, 0);
+  const foam = new THREE.Color(0xdde8e8), foamFar = new THREE.Color(0x8aa4ac), fy = 0.025 * M, up0 = new THREE.Vector3(0, 1, 0);
   for (let i = 0; i < secs.length - 1; i++) {
     const a = ST[i], c = ST[i + 1], xa = a[0] * hl, xc = c[0] * hl, ia = hb * a[1], ic = hb * c[1], oa = ia + 0.2 * M, oc = ic + 0.14 * M;
     for (const s of [-1, 1]) quad(new THREE.Vector3(xa, fy, s * ia * 0.9), new THREE.Vector3(xc, fy, s * ic * 0.9), new THREE.Vector3(xc, fy, s * oc), new THREE.Vector3(xa, fy, s * oa), foam, up0);
   }
-  const wl = L * 0.9, w0 = hb * 0.85;
+  const wl = L * 0.55, w0 = hb * 0.6;
   for (const s of [-1, 1]) {
-    quad(new THREE.Vector3(-hl, fy, s * w0 * 0.4), new THREE.Vector3(-hl - wl, fy, s * (w0 + 0.55 * M)), new THREE.Vector3(-hl - wl, fy, s * (w0 + 0.3 * M)), new THREE.Vector3(-hl, fy, s * 0.05 * M), foamFar, up0);
+    quad(new THREE.Vector3(-hl, fy, s * w0 * 0.4), new THREE.Vector3(-hl - wl, fy, s * (w0 + 0.22 * M)), new THREE.Vector3(-hl - wl, fy, s * (w0 + 0.1 * M)), new THREE.Vector3(-hl, fy, s * w0 * 0.25), foamFar, up0);
   }
-  quad(new THREE.Vector3(-hl, fy, -w0 * 0.4), new THREE.Vector3(-hl, fy, w0 * 0.4), new THREE.Vector3(-hl - wl * 0.5, fy, w0 * 0.45), new THREE.Vector3(-hl - wl * 0.5, fy, -w0 * 0.45), foam, up0);
+  quad(new THREE.Vector3(-hl, fy, -w0 * 0.4), new THREE.Vector3(-hl, fy, w0 * 0.4), new THREE.Vector3(-hl - wl * 0.5, fy, w0 * 0.45), new THREE.Vector3(-hl - wl * 0.5, fy, -w0 * 0.45), foamFar, up0);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
