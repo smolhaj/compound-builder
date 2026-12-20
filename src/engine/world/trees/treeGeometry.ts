@@ -1601,6 +1601,9 @@ const VEG_DISCARD = `#include <clipping_planes_fragment>
         if (wn > vegFill * 0.78) discard;
       }`;
 
+/** Linear RGB of the moon-blue floor under a near conifer crown at full night (nightfill70). */
+const NIGHT_CONIFER_FLOOR = ['0.0085', '0.0150', '0.0260'] as const;
+
 /** The sky's night weight (0 day, 1 night), written once a frame by WorldScene.updateDayNight; read by a material built with `nightDim`. */
 export const VEG_NIGHT = { value: 0 };
 
@@ -1707,7 +1710,10 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
       shader.fragmentShader = 'uniform float uVegNight;\nuniform float uVegDim;\n' + shader.fragmentShader.replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-        diffuseColor.rgb *= 1.0 - uVegDim * smoothstep(0.3, 0.85, uVegNight);`,
+        diffuseColor.rgb *= 1.0 - uVegDim * smoothstep(0.3, 0.85, uVegNight);
+        // nightfill70: blossom cards (white and pink trusses keep their own vertex color) read as snow-like caps in the moon even after the dim above: take a
+        // further 45 percent off them at night (fruit and leaves untouched)
+        if (vCard.z < -2.5 && vCard.z > -3.0) diffuseColor.rgb *= 1.0 - 0.45 * smoothstep(0.3, 0.85, uVegNight);`,
       ).replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
@@ -1750,7 +1756,11 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
           // sub-ambient light grades to pure black (wedges of black where sky should show). The close-up LOD gets a small cool-green floor too:
           // only shaded cells move (the lit result wins through the max), a crown stays darker than its sunlit side
           float vfNear = vLeaf * (1.0 - smoothstep(16.0, 34.0, length(vViewPosition))) * (1.0 - smoothstep(0.3, 0.85, uVegNight));
-          vfFloor += (diffuseColor.rgb * ${CONIFER_NEAR_SHARE.toFixed(2)} + vec3(${CONIFER_NEAR_LIFT})) * mix(0.7, 1.7, vTierAO) * mix(vec3(1.0), clamp(vfSkyC / max(vfSkyL, 1e-4), 0.5, 1.6), 0.35) * vfNear * sqrt(clamp(vfSkyL / 0.66, 0.0, 1.0));`)
+          vfFloor += (diffuseColor.rgb * ${CONIFER_NEAR_SHARE.toFixed(2)} + vec3(${CONIFER_NEAR_LIFT})) * mix(0.7, 1.7, vTierAO) * mix(vec3(1.0), clamp(vfSkyC / max(vfSkyL, 1e-4), 0.5, 1.6), 0.35) * vfNear * sqrt(clamp(vfSkyL / 0.66, 0.0, 1.0));
+          // nightfill70: the same near-LOD floor at night, in moon-blue (the day floor above fades out with the night weight and left a wood's crowns
+          // and undersides near black); AO-weighted so tiers still separate, flat, no light. Zero by day.
+          float vfNearN = vLeaf * (1.0 - smoothstep(16.0, 34.0, length(vViewPosition))) * smoothstep(0.3, 0.85, uVegNight);
+          vfFloor += vec3(${NIGHT_CONIFER_FLOOR[0]}, ${NIGHT_CONIFER_FLOOR[1]}, ${NIGHT_CONIFER_FLOOR[2]}) * mix(0.6, 1.6, vTierAO) * vfNearN;`)
         .replace('#include <opaque_fragment>',
           `// canopy59: the baked tier occlusion also darkens the lit result a little (up close only), so a crown's hub and stacked tiers
           // read as form even where the light is not already sub-ambient; the floor below keeps pure black from returning

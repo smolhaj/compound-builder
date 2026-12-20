@@ -179,7 +179,18 @@ async function frames(page) {
     if (pp) for (const [br, nm] of [[0.4, 'a'], [1.9, 'b'], [3.5, 'c'], [5.1, 'd']]) { await page.evaluate(([pp, br]) => { const cb = window.__cb, x = pp.x + Math.cos(br) * 3.2, z = pp.z + Math.sin(br) * 3.2, y = Math.max(pp.y, cb.world.groundAt(x, z)) + 0.3; cb.qa.pose = { x, y, z, lx: pp.x, ly: pp.y + 0.05, lz: pp.z, fov: 62 }; }, [pp, br]);
       await person(pp.x + Math.cos(br + 0.6) * 2.0, pp.z + Math.sin(br + 0.6) * 2.0, pp.x, pp.z); await shot(`08d${nm}-floodlight-pool-eye-night`); }
     await page.evaluate(() => { window.__cb.qa.pose = null; });
-    await orbit(10, 0.5, 2.4, fl.x, fl.z, 0.1); await shot('08e-floodlight-pool-aerial-night'); await set({ hour: 11 }); }
+    await orbit(10, 0.5, 2.4, fl.x, fl.z, 0.1); await shot('08e-floodlight-pool-aerial-night');
+    // nightfill70: the tower LIT (power on, threat or mode), framed close at the lens with bloom (use --q high): 08f from below at 3 u, 08g level with the lenses at 2 u, 08h wide from the yard
+    await set({ hour: 2 });
+    const lens = await page.evaluate(() => { const cb = window.__cb, w = cb.world, id = cb.game.getState().game.structures.find(t => t.kind === 'watchtower_flood')?.id; w.litTowers = new Set([id]); const bl = w._built.get(id), b = bl?.group.getObjectByName('bldg_interior_bulb'); if (!b) return null; b.updateWorldMatrix(true, false); const pos = b.geometry.attributes.position; let top = 0, ty = -1e9; for (let i = 0; i < pos.count; i++) if (pos.getY(i) > ty) { ty = pos.getY(i); top = i; } const v = new cb.THREE.Vector3().fromBufferAttribute(pos, top).applyMatrix4(b.matrixWorld); return { x: v.x, y: v.y, z: v.z }; });
+    console.error('lens', JSON.stringify(lens));
+    if (lens) {
+      for (const [r, pitch, yaw, nm] of [[3.2, -0.15, 0.9, 'f'], [1.3, 0.05, 2.4, 'g'], [1.3, 0.3, 4.0, 'h'], [1.0, -0.2, 5.4, 'i']]) {
+        await page.evaluate(([lens, r, pitch, yaw]) => { const { world, cam } = window.__cb; window.__cb.qa.pose = null; cam.target.set(lens.x, lens.y, lens.z); cam.radius = r; cam.pitch = pitch; cam.yaw = yaw; world.litTowers = new Set([window.__cb.game.getState().game.structures.find(t => t.kind === 'watchtower_flood')?.id]); }, [lens, r, pitch, yaw]);
+        await shot(`08${nm}-floodlight-lit-close-night`);
+      }
+    }
+    await set({ hour: 11 }); }
   await orbit(40, 0.6, 0.9, cx, cz);
   await set({ bp: true }); await page.waitForTimeout(1000); await shot('09-blueprint-aerial');
   await orbit(11, 0.85, Math.atan2(ox, oz), gx, gz); await page.waitForTimeout(500); await shot('10-blueprint-gate-closeup');
