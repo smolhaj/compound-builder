@@ -98,18 +98,26 @@ function motorhome(p: Parts): void {
   // cab (truck cab, nose forward)
   p.body.push(box(W - 0.02, 0.2, 0.36, 0, 0.2, L / 2 - 0.2));
   p.body.push(box(W - 0.06, 0.12, 0.25, 0, 0.4, L / 2 - 0.23));
-  p.glass.push(box(W - 0.05, 0.085, 0.24, 0, 0.405, L / 2 - 0.225));
+  p.glass.push(box(W - 0.05, 0.085, 0.262, 0, 0.405, L / 2 - 0.225));                      // windshield and cab windows (proud of the cab on every side)
   p.body.push(box(W - 0.02, 0.14, 0.14, 0, 0.2, L / 2 - 0.02));                            // hood
-  // box camper
+  // box camper: a pale upper body over a dark-blue lower band that closes the gap down to the frame (two-tone, not a pale box on a chassis)
   p.body.push(box(W, 0.4, L - 0.44, 0, 0.2, -0.22));
-  p.accent.push(box(W + 0.004, 0.025, L - 0.44, 0, 0.34, -0.22));                          // stripe
+  p.accent.push(box(W + 0.012, 0.11, L - 0.44, 0, 0.12, -0.22));                           // lower body band, camper
+  p.accent.push(box(W - 0.016, 0.1, 0.36, 0, 0.12, L / 2 - 0.2));                          // lower body band, cab
+  p.accent.push(box(W + 0.012, 0.025, L - 0.44, 0, 0.34, -0.22));                          // stripe
+  p.body.push(box(W, 0.08, 0.37, 0, 0.52, L / 2 - 0.255));                                  // cab-over bunk
   for (const s of [-1, 1]) {
     p.glass.push(box(0.006, 0.09, 0.28, s * (W / 2 + 0.002), 0.43, -0.12));
     p.glass.push(box(0.006, 0.09, 0.2, s * (W / 2 + 0.002), 0.43, -0.5));
     p.accent.push(box(0.006, 0.2, 0.1, s * (W / 2 + 0.003), 0.28, -0.7));                  // locker door
+    p.trim.push(box(0.004, 0.06, 0.2, s * (W / 2 + 0.001), 0.2, L * 0.32 - 0.02));                  // wheel arch lip over the front tire
+    p.trim.push(box(0.004, 0.06, 0.44, s * (W / 2 + 0.001), 0.2, -0.34));                          // and over the rear tandem
   }
   p.accent.push(box(0.2, 0.025, 0.32, 0, 0.6, -0.2));                                      // roof vent / solar
   p.accent.push(box(0.3, 0.02, 0.5, 0, 0.605, -0.45));
+  // the patio awning rolled out on the door side: a tilted canvas on two poles
+  p.accent.push(new THREE.BoxGeometry(0.1, 0.008, 0.5).rotateZ(-0.4).translate(W / 2 + 0.045, 0.51, -0.2));
+  for (const z of [-0.4, 0]) p.trim.push(box(0.014, 0.46, 0.014, W / 2 + 0.085, 0, z));
   p.trim.push(box(0.03, 0.2, 0.03, W / 2 - 0.03, 0.4, -L / 2 + 0.02));                     // rear ladder
   p.trim.push(box(0.02, 0.4, 0.02, -0.12, 0.2, L / 2 + 0.0));                              // snorkel pipe
   p.chrome.push(box(W, 0.04, 0.025, 0, 0.1, L / 2)); p.chrome.push(box(W, 0.04, 0.025, 0, 0.1, -L / 2));

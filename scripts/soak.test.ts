@@ -112,6 +112,9 @@ describe.skipIf(!SOAK)('soak: every scenario x many seeds, invariants after ever
   it('plays the matrix', () => {
     const out = process.env.SOAK_OUT ?? '/tmp/soak.jsonl', [sh, shn] = (process.env.SOAK_SHARD ?? '0/1').split('/').map(Number);
     const kinds = (process.env.SOAK_KINDS?.split(',') ?? KINDS) as DisasterKind[], yrs = process.env.SOAK_YEARS ? Number(process.env.SOAK_YEARS) : undefined;
+    // (a variant id such as `megadrought` is not a kind: it used to run a spec with no bot and report two `exception` findings, so say so up front)
+    const unknown = kinds.filter(k => !KINDS.includes(k));
+    if (unknown.length) throw new Error(`SOAK_KINDS: unknown disaster kind ${unknown.join(', ')} (a variant is played by its kind: megadrought is drought). Kinds: ${KINDS.join(', ')}`);
     const doDet = process.env.SOAK_DET !== '0', from = Number(process.env.SOAK_FROM ?? 0);
     if (process.env.SOAK_ONE) {
       const [k, j, y] = process.env.SOAK_ONE.split(':');
