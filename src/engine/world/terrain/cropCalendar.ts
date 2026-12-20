@@ -56,7 +56,7 @@ export const CROPS: Record<CropId, CropKey[]> = {
   // Corn belt: stalk residue → tilled black soil → rows → full canopy → dent / dry → harvest
   corn: [
     [1, STUBBLE], [105, [0.40, 0.33, 0.22]], [122, BLACK_SOIL], [150, [0.23, 0.22, 0.13]],
-    [172, [0.14, 0.25, 0.08]], [200, [0.08, 0.17, 0.05]], [238, [0.11, 0.19, 0.06]],
+    [172, [0.17, 0.30, 0.09]], [200, [0.11, 0.24, 0.06]], [238, [0.14, 0.26, 0.07]],
     [258, [0.40, 0.39, 0.18]], [276, [0.56, 0.47, 0.26]], [300, [0.50, 0.42, 0.27]], [340, STUBBLE],
   ],
   // Silage corn (dairy country): chopped green in early September
