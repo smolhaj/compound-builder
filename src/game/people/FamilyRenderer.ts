@@ -145,7 +145,7 @@ export class FamilyRenderer {
         a.viaFor = { x: goal.x, z: goal.z };
         a.via = [...ctx.via(a.x, a.z, goal.x, goal.z)];
       }
-      while (a.via.length && a.via[0][3] === undefined && a.via[0][2] === undefined && Math.hypot(a.via[0][0] - a.x, a.via[0][1] - a.z) < 0.1) a.via.shift();
+      while (a.via.length && a.via[0][3] === undefined && a.via[0][2] === undefined && Math.hypot(a.via[0][0] - a.x, a.via[0][1] - a.z) < 0.1 && !a.stairLegs.includes(a.via[0])) a.via.shift();      // (a stair's foot is walked to the exact point: the figure is on the ground only on arriving there)
       const leg = a.via[0], tx = leg ? leg[0] : goal.x, tz = leg ? leg[1] : goal.z;
       const dx = tx - a.x, dz = tz - a.z, dl = Math.hypot(dx, dz), d = leg ? Math.hypot(goal.x - a.x, goal.z - a.z) : dl;
       // climbing steep ground is slow, picking down it a little slower than the flat (game/paths/walkRoute slopePace); a tunnel's deck is at its own grade
@@ -167,7 +167,7 @@ export class FamilyRenderer {
           // the door at a portal: open by day it is walked through; locked (dusk to dawn, the alarm) it costs the keyholder a few seconds
           const door = leg && st.arrived ? doorAt(leg) : null;
           if (door && ctx.doorWait) { const w = ctx.doorWait(leg[3]!, a.x, a.z); if (w > 0) a.wait = w; }
-          if (leg && st.arrived && !a.wait && !isStop(leg) && (leg[3] !== undefined || leg[2] !== undefined || a.via.length > 1)) a.via.shift();
+          if (leg && st.arrived && !a.wait && !isStop(leg) && (leg[3] !== undefined || leg[2] !== undefined || a.via.length > 1 || a.stairLegs.includes(leg))) a.via.shift();
         }
         if (dl > 1e-6) {
           const want = Math.atan2(dx, dz);
