@@ -2,16 +2,20 @@
  * Kit variants: stable per building and region, varied across buildings, and every variant builds clean (shell validates, no furniture
  * clips, the triangle and mesh caps hold).
  */
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
 vi.mock('./materials', () => ({ kitMaterial: () => new THREE.MeshStandardMaterial(), setWindowGlow: () => {} }));
 
-import { buildLayers } from './buildings';
-import { KIT } from './kit';
-import { checkRecorded, namedClip } from './clipAudit';
-import { kitLook, lookKey, looksVary, followFinish } from './variants';
-import { SPEC_PROBLEMS } from './shell';
+// The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
+const { buildLayers } = await import('./buildings');
+const { KIT } = await import('./kit');
+const { checkRecorded, namedClip } = await import('./clipAudit');
+const { kitLook, lookKey, looksVary, followFinish } = await import('./variants');
+const { SPEC_PROBLEMS } = await import('./shell');
+
 import type { RegionId } from '../../sim/regions';
 
 const KINDS = ['timber_cabin', 'log_house', 'farmhouse', 'cottage', 'guest_house', 'moms_house', 'barn', 'sheep_barn', 'chicken_coop', 'outhouse', 'workshop'];

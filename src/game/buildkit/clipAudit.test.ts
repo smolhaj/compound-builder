@@ -2,16 +2,22 @@
  * Clip audit: every kit piece, built with the interior recorder on, has no solid standing in a wall, in another piece, outside its room,
  * in a doorway or in a stair landing. Fails on any violation not on the named allowlist (CLIP_OK, each with a reason).
  */
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
 vi.mock('./materials', () => ({ kitMaterial: () => new THREE.MeshStandardMaterial(), setWindowGlow: () => {} }));
 
-import { buildLayers } from './buildings';
-import { KIT, type KitPieceDef } from './kit';
-import { CLIP, checkRecorded, namedClip, type Violation } from './clipAudit';
-import { cozyFrom } from './cozy';
-import * as setDefs from '../../sim/furnishSetDefs';
+import type { KitPieceDef } from './kit';
+import type { Violation } from './clipAudit';
+// The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
+const { buildLayers } = await import('./buildings');
+const { KIT } = await import('./kit');
+const { CLIP, checkRecorded, namedClip } = await import('./clipAudit');
+const { cozyFrom } = await import('./cozy');
+const setDefs = await import('../../sim/furnishSetDefs');
+
 
 /** Every furnishing set the game has (the household sets, and the room kits when they exist: `ALL_SETS`). */
 const ALL_FURNISH: string[] = [...(((setDefs as unknown as { ALL_SETS?: readonly string[] }).ALL_SETS) ?? setDefs.FURNISH_SETS)];

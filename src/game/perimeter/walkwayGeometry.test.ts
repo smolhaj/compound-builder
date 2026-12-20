@@ -1,12 +1,17 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
 // materials paint canvases (no DOM in tests): plain materials stand in
 vi.mock('../buildkit/materials', () => ({ kitMaterial: () => new THREE.MeshStandardMaterial(), setWindowGlow: () => {} }));
 
-import { buildRun } from './perimeterGeometry';
-import { PERIMETER, type PerimeterKind, type PerimeterRun, type Pt } from '../../sim/perimeter';
-import { DECK_W } from '../../sim/walkway';
+import type { PerimeterKind, PerimeterRun, Pt } from '../../sim/perimeter';
+// The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
+const { buildRun } = await import('./perimeterGeometry');
+const { PERIMETER } = await import('../../sim/perimeter');
+const { DECK_W } = await import('../../sim/walkway');
+
 
 const M = 1 / 6;
 const sq: Pt[] = [[0, 0], [24, 0], [24, 24], [0, 24], [0, 0]];

@@ -1,14 +1,19 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
 // materials paint canvases (no DOM in tests): named plain materials stand in
 vi.mock('./materials', () => ({ kitMaterial: (m: string) => { const x = new THREE.MeshStandardMaterial(); x.name = `kit_${m}`; return x; }, setWindowGlow: () => {} }));
 
-import { buildLayers } from './buildings';
-import { KIT } from './kit';
-import { AUDIT } from './shell';
-import { doorZones } from './furnishDress';
-import { ALL_SETS, ROOM_KITS, takesSets, type FurnishSet } from '../../sim/furnishSets';
+import type { FurnishSet } from '../../sim/furnishSets';
+// The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
+const { buildLayers } = await import('./buildings');
+const { KIT } = await import('./kit');
+const { AUDIT } = await import('./shell');
+const { doorZones } = await import('./furnishDress');
+const { ALL_SETS, ROOM_KITS, takesSets } = await import('../../sim/furnishSets');
+
 import type { Collider } from './interior';
 
 const hit = (a: Collider, b: Collider) => a.x0 < b.x1 - 1e-6 && a.x1 > b.x0 + 1e-6 && a.z0 < b.z1 - 1e-6 && a.z1 > b.z0 + 1e-6;

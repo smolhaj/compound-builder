@@ -11,7 +11,7 @@
 #   ISOLATE=1 scripts/testChunks.sh       one fresh module graph per test file (what `npm test` does); the default shares modules between the files of a worker
 # Per-chunk JSON reports land in $OUT (default /tmp/cb-testchunks); the box lock /tmp/cb-check.lock is held while a chunk runs (the wait is not
 # counted in the chunk time), so two agents never run heavy suites at once.
-# Shared modules (default): `--no-isolate` with CB_NOISO=1 (vite.config.ts then adds src/testIsolation.ts, which puts the shared default site back after every test).
+# Shared modules (default): `--no-isolate`. Nothing is put back between files any more (the old CLASSIC restore is gone: `newGame()` copies the site), so a test must reset whatever module state it touches.
 # A test file imports the sim again for every file otherwise: about 45 percent of the CPU of the light chunks. If a chunk fails that way, only its failing files are run again
 # isolated (as `npm test` runs them); a file that passes there is reported as "passes isolated only" (a shared-state leak to fix, never a failure to ignore) and the chunk passes.
 set -u
@@ -79,7 +79,7 @@ for c in "${CHUNKS[@]}"; do
   exec 9>/tmp/cb-check.lock; flock 9
   s=$SECONDS
   JSONS+=("$OUT/$n.json")
-  if ((ISOLATE)); then ARGS=(); unset CB_NOISO; else ARGS=(--no-isolate); export CB_NOISO=1; fi
+  if ((ISOLATE)); then ARGS=(); else ARGS=(--no-isolate); fi
   # shellcheck disable=SC2086
   npx vitest run ${FILES[$n]} --reporter=dot --reporter=json --outputFile.json="$OUT/$n.json" "${ARGS[@]}" ${VITEST_ARGS:-} 2>&1 | tail -n 25
   rc=${PIPESTATUS[0]}
@@ -89,7 +89,6 @@ for c in "${CHUNKS[@]}"; do
     mapfile -t BAD < <(node -e 'try{const j=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));for(const t of j.testResults||[])if(t.status==="failed")console.log(t.name.replace(process.cwd()+"/",""))}catch{}' "$OUT/$n.json")
     if ((${#BAD[@]})); then
       echo "--- ${#BAD[@]} file(s) failed with shared modules; running them isolated: ${BAD[*]}"
-      unset CB_NOISO
       npx vitest run "${BAD[@]}" --reporter=dot --reporter=json --outputFile.json="$OUT/$n.iso.json" ${VITEST_ARGS:-} 2>&1 | tail -n 25
       rc=${PIPESTATUS[0]}
       ((rc == 0)) && note=" (passes isolated only: ${BAD[*]}; a shared-state leak to fix)"

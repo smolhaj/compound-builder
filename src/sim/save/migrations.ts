@@ -396,11 +396,11 @@ const STEPS: Record<number, (s: Raw) => Raw> = {
   // 19 → 20: how the world comes out of it (old runs: all the way back)
   19: s => ({ ...s, version: 20, disaster: { fate: 'full', ceiling: {}, ...(s.disaster as object) } }),
   // 18 → 19: what came with the land (old places: raw land, power and a drive at the road), hookups, deliveries left at the road
-  18: s => ({ ...s, version: 19, site: { ...(s.site as object), improvements: CLASSIC_IMPROVEMENTS }, siteJobs: { power: null, drive: null }, roadside: [] }),
+  18: s => ({ ...s, version: 19, site: { ...(s.site as object), improvements: { ...CLASSIC_IMPROVEMENTS } }, siteJobs: { power: null, drive: null }, roadside: [] }),
   // 17 → 18: hired crews
   17: s => ({ ...s, version: 18, crews: [] }),
   // 16 → 17: the place is a listing (old saves: the 40 with the creek through it)
-  16: s => ({ ...s, version: 17, site: CLASSIC, lifestyle: 'fulltime' }),
+  16: s => ({ ...s, version: 17, site: structuredClone(CLASSIC), lifestyle: 'fulltime' }),
   // 15 → 16: field seed and canning jars; the rolling year of food grown vs needed
   15: s => ({ ...s, version: 16, stock: { seed: 0, lids: 0, ...(s.stock as object) }, stats: { grownYear: 0, needYear: 0, ...(s.stats as object) } }),
   // 14 → 15: neighbor land
