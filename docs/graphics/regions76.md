@@ -9,3 +9,4 @@ Goal: look at every region the way an art director would, at the same five views
 
 ## Region paint 79 (follow-up)
 The ground shade blobs (Hill Country) and olive stains (desert) were the terrain shader's far-canopy tint (`fo`), found by painting it magenta. It is now weak and tight-edged near and mid range. The black poles were the desert scrub yucca stalk (bark flag); now straw. Pivot circles carry soft sectors, blotches and warmth. Frames in `/tmp/claude-0/regionpaint79/` (not committed).
+- crownfix80 (2026-12-21): shore-willow winter fronds, Ozarks pine and the far pine shell, thin-snow cover curve and the sweep's trunk hiding; frames in /tmp/claude-0/crownfix80 (not committed).
