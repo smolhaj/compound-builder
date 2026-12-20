@@ -34,6 +34,7 @@ export default defineConfig({
     // the sim tests loop over many seeded raids/years: several sit near the 5 s default and time out on a loaded CI runner
     // (they passed locally and on re-run). A generous default is not a skip: a hung test still fails, just later.
     testTimeout: 30_000,
-    setupFiles: ['./src/threeGuard.ts'],
+    // CB_NOISO=1 (scripts/testChunks.sh, with --no-isolate): a worker keeps its modules from file to file, so the shared default site is put back after each test
+    setupFiles: ['./src/threeGuard.ts', ...(process.env.CB_NOISO ? ['./src/testIsolation.ts'] : [])],
   },
 })

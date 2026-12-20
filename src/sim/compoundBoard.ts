@@ -215,11 +215,18 @@ export function compoundBoard(s: GameState, drive?: readonly Pt[]): CompoundBoar
  * A memo for the HUD: the board is worked out again only when the day changes or something the page names does
  * (a card at the gate, a build started or finished, someone joining or leaving). Holds one entry.
  */
+/** A cheap signature of who is hurt or weak, so a cached board or card notices a wound within the same game day (the keys were otherwise day-based). */
+export function hurtSig(s: GameState): string {
+  let n = 0, w = 0;
+  for (const p of s.personState) { if (p.needs.died != null) continue; if (p.needs.hurt.length || p.needs.health < 40) n++; w += p.needs.hurt.length; }
+  return `${n}.${w}`;
+}
+
 export function boardCache(): (s: GameState, drive?: readonly Pt[]) => CompoundBoard {
   let key = '', last: CompoundBoard | null = null;
   return (s, drive) => {
     const fin = s.structures.reduce((a, st) => a + (isFinished(st) ? 1 : 0), 0);
-    const k = `${dayIndex(s.clock.t)}|${s.structures.length}|${fin}|${s.people.length}|${s.gate.pending ? 1 : 0}${s.gate.aftermath ? 1 : 0}|${s.perimeter.length}|${s.disaster.phase}|${s.dome?.alarm ?? ''}${s.dome?.lockdown ? 1 : 0}${Math.floor((s.dome?.hours ?? 0) / 2)}`;
+    const k = `${hurtSig(s)}|${dayIndex(s.clock.t)}|${s.structures.length}|${fin}|${s.people.length}|${s.gate.pending ? 1 : 0}${s.gate.aftermath ? 1 : 0}|${s.perimeter.length}|${s.disaster.phase}|${s.dome?.alarm ?? ''}${s.dome?.lockdown ? 1 : 0}${Math.floor((s.dome?.hours ?? 0) / 2)}`;
     if (!last || k !== key) { last = compoundBoard(s, drive); key = k; }
     return last;
   };

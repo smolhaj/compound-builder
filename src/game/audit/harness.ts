@@ -90,11 +90,22 @@ function buildOut(g0: GameState, rings: number, late: boolean): { g: GameState; 
   return { g, drive: access.drive, camp: [camp.x, camp.z], report };
 }
 
+const builtMemo = new Map<string, { g: GameState; drive: Pt[]; camp: Pt; report: ShowcaseReport | null }>();
+
 export function buildAuditWorld(site0: Site, seed: number, mode: 'bare' | 'built' = 'built', rings = 1, quality: 'low' | 'medium' | 'high' = 'medium', late = false): AuditWorld {
   const site: Site = { ...site0, improvements: { ...site0.improvements, drive: true } };   // (a built-up place has its drive: the road bed is benched into the ground)
   let g = newGame(seed, undefined, undefined, { site });
   let drive: Pt[] = [], camp: Pt = [0, 0], report: ShowcaseReport | null = null;
-  if (mode === 'built') { const r = buildOut(g, rings, late); g = r.g; drive = r.drive; camp = r.camp; report = r.report; }
+  if (mode === 'built') {
+    // the sim half (stake, fortify, finish) is a pure function of (site, seed, rings, late): a file that audits the same place twice (drapeLayers' bare and snow runs, placement's
+    // clip and moat cases) builds it once and each world gets its own copy of the finished game (the tests mutate theirs)
+    const key = `${seed}|${rings}|${late}|${JSON.stringify(site)}`, hit = builtMemo.get(key);
+    if (hit) { g = structuredClone(hit.g); drive = structuredClone(hit.drive); camp = hit.camp; report = hit.report; }
+    else {
+      const r = buildOut(g, rings, late); g = r.g; drive = r.drive; camp = r.camp; report = r.report;
+      try { builtMemo.set(key, { g: structuredClone(g), drive: structuredClone(drive), camp, report }); } catch { /* (a game that cannot be cloned is simply rebuilt next time) */ }
+    }
+  }
   const { ws, scene } = stubScene();
   const world = new HomesteadWorld(ws as never, g.seed, g.site);
   world.setQuality(quality);
