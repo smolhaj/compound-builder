@@ -1,8 +1,12 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
 vi.mock('../buildkit/materials', () => ({ kitMaterial: (id: string) => { const m = new THREE.MeshStandardMaterial(); m.name = 'kit_' + id; return m; } }));
-import { buildSpringBox, SPRING_BOX, SPRING_BOX_R } from './springBox';
+
+// The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
+const { buildSpringBox, SPRING_BOX, SPRING_BOX_R } = await import('./springBox');
 
 describe('spring box', () => {
   const g = buildSpringBox();

@@ -1,11 +1,14 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 vi.mock('../buildkit/materials', () => ({ kitMaterial: () => new THREE.MeshStandardMaterial(), setWindowGlow: () => {} }));
-import { KIT } from '../buildkit/kit';
-import { DOME_BUILDERS } from '../buildkit/domeBuildings';
-import { TIER, shellFt } from '../../sim/dome/tiers';
-import { airlockDims, yardGeometry } from '../../sim/dome/plantYard';
-import { airlockPieces } from './AirlockProps';
+// The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
+const { KIT } = await import('../buildkit/kit');
+const { DOME_BUILDERS } = await import('../buildkit/domeBuildings');
+const { TIER, shellFt } = await import('../../sim/dome/tiers');
+const { airlockDims, yardGeometry } = await import('../../sim/dome/plantYard');
+const { airlockPieces } = await import('./AirlockProps');
 
 const R = shellFt('arcology', TIER.arcology.cells) / 2 / 20 - 0.03;
 const yg = yardGeometry('arcology', R, 0)!, d = airlockDims(yg);

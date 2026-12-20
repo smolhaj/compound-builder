@@ -5,17 +5,24 @@
  * through it, steps that reach the door, chimneys that clear the roof, sane construction stages and a draw-call budget.
  * Fortification, towers, gates, bunkers, tunnels and utilities are audited elsewhere.
  */
-import { SNOW_MESH, WINTER } from './buildingDetail';
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
 vi.mock('./materials', () => ({ kitMaterial: () => new THREE.MeshStandardMaterial(), setWindowGlow: () => {} }));
 
-import { buildLayers } from './buildings';
-import { BUNKER_KIT, footprint, KIT, TOWER_KIT, UTILITY_KIT, UTILITY_ORDER, type KitPieceDef } from './kit';
-import { AUDIT, layerFractions, showStage, DOOR, WIN, type BuildOpts, type GabledSpec } from './shell';
-import { cozyFrom, COZY_NONE } from './cozy';
-import { auditMeshes, components, floaters, rayHit, triangleStats, zFights, type AuditMesh, type Component } from './geometryAudit';
+import type { KitPieceDef } from './kit';
+import type { BuildOpts, GabledSpec } from './shell';
+import type { AuditMesh, Component } from './geometryAudit';
+// The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
+const { SNOW_MESH, WINTER } = await import('./buildingDetail');
+const { buildLayers } = await import('./buildings');
+const { BUNKER_KIT, footprint, KIT, TOWER_KIT, UTILITY_KIT, UTILITY_ORDER } = await import('./kit');
+const { AUDIT, layerFractions, showStage, DOOR, WIN } = await import('./shell');
+const { cozyFrom, COZY_NONE } = await import('./cozy');
+const { auditMeshes, components, floaters, rayHit, triangleStats, zFights } = await import('./geometryAudit');
+
 
 /** Everything in the kit this audit covers: not walls / towers / gates / bunkers / tunnels / utilities (those are audited elsewhere). */
 const OTHER_AUDIT = new Set([...UTILITY_KIT.map(d => d.id), ...UTILITY_ORDER, ...BUNKER_KIT.map(d => d.id), ...TOWER_KIT.map(d => d.id)].filter(id => id !== 'garage_solar'));

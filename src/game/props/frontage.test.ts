@@ -1,8 +1,12 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
 vi.mock('../buildkit/materials', () => ({ kitMaterial: (id: string) => { const m = new THREE.MeshStandardMaterial(); m.name = 'kit_' + id; return m; } }));
-import { buildFrontage, onFrontage, planFrontage, WALK_INNER } from './frontage';
+
+// The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
+const { buildFrontage, onFrontage, planFrontage, WALK_INNER } = await import('./frontage');
 
 const rect = { x0: 43.3, z0: 21.6, x1: 67, z1: 45.3 };
 const roadX = (z: number) => 70.4 + 1.2 * Math.sin(z / 13);

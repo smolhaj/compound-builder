@@ -1,11 +1,16 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
 vi.mock('../buildkit/materials', () => ({ kitMaterial: () => new THREE.MeshStandardMaterial(), setWindowGlow: () => {} }));
-import { countByProp, planShelves, PROP_SIZE, propsWanted, type SlotSpec } from './foodShelfPlan';
-import { buildLayers, KIT } from '../buildkit/buildings';
+
+import type { SlotSpec } from './foodShelfPlan';
+// The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
+const { countByProp, planShelves, PROP_SIZE, propsWanted } = await import('./foodShelfPlan');
+const { buildLayers, KIT } = await import('../buildkit/buildings');
+const { M } = await import('../buildkit/interior');
 import type { FoodSlot } from '../buildkit/shell';
-import { M } from '../buildkit/interior';
 
 /** A storeroom's worth: 40 shelf boards and two pallets. */
 const room: SlotSpec[] = [

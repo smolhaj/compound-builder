@@ -1,12 +1,16 @@
 /** The rock tunnel and the tunnel-bridge meet the land at both ends, over several hills and gorges (user: "the tunnel leads to nowhere"). */
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
 vi.mock('../buildkit/materials', () => ({ kitMaterial: () => new THREE.MeshStandardMaterial(), setWindowGlow: () => {} }));
 
-import { buildRun } from './perimeterGeometry';
-import { ARCH, MOUND } from './boreGeometry';
-import { type PerimeterKind, type PerimeterRun, type Pt } from '../../sim/perimeter';
+import type { PerimeterKind, PerimeterRun, Pt } from '../../sim/perimeter';
+// The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
+const { buildRun } = await import('./perimeterGeometry');
+const { ARCH, MOUND } = await import('./boreGeometry');
+
 
 const run = (kind: PerimeterKind, pts: Pt[]): PerimeterRun => ({ id: 'r', kind, pts, gates: [], done: 1, hours: 1, supplied: true, finishedAt: 0 });
 const PW = 2 * (MOUND.halfTop + 0.18);
