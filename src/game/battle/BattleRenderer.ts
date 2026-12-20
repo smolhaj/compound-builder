@@ -28,10 +28,6 @@ import { SceneProps } from './SceneProps';
 
 /** How long (battle seconds) a scouting crew's scouts lie flat at the start of their scene. */
 export const SCOUT_PRONE_SECS = 5;
-/** Night pips on raiders: past this distance (units) they use a steeper growth, up to this scale (the pip mesh is 0.05 across before scaling). */
-export const NIGHT_PIP_NEAR = 9, NIGHT_PIP_FAR = 18, NIGHT_PIP_MAX = 6;
-/** The raider's night pip and ring: a deep red that the bloom does not wash to white (the old 0xd9573a read as a white dot next to the lanterns' white pips in an aerial). */
-export const NIGHT_RAIDER_PIP = 0xb02412;
 const RUN = 1.1;          // world units / s (≈ 6.5 m/s)
 const FLEE = 1.6;
 const MAX_TRACERS = 64;
@@ -986,12 +982,12 @@ export class BattleRenderer {
       const d = this.viewer ? Math.hypot(u.x - this.viewer.x, gy - this.viewer.y, u.z - this.viewer.z) : 0;
       const k = Math.max(1, d / 8);
       const nightRing = !!(this.lightNight ?? this.battle?.night);   // (by night the markers are softer: a warm brick red and a pale steel blue, not a hot pink and an electric blue through the grade and bloom)
-      const hex = u.def.side === 'raider' ? (nightRing ? NIGHT_RAIDER_PIP : 0xff3b30) : (nightRing ? 0x78a8d6 : 0x4aa8ff);   // (a raider's pip is a lighter hot red-orange than the ring: it reads against both grass and snow)
+      const hex = u.def.side === 'raider' ? (nightRing ? 0xd9573a : 0xff3b30) : (nightRing ? 0x78a8d6 : 0x4aa8ff);   // (a raider's pip is a lighter hot red-orange than the ring: it reads against both grass and snow)
       this._m.compose(this._v.set(u.x, gy + 0.02, u.z), this._q.identity(), this._s.set(k, 1, k));
       this._rings.setMatrixAt(ri, this._m);
       this._rings.setColorAt(ri, this._c.setHex(hex));
       // (a marker only past 30 units, small (raiders from 14, so the crew reads against the field): the figures themselves are scaled up by then)
-      this._m.compose(this._v.set(u.x, gy + 0.36 * u.scale * Math.max(1, d / 16) + 0.1, u.z), this._q.identity(), this._s.setScalar(d > (u.def.side === 'raider' ? (nightRing ? NIGHT_PIP_NEAR : 14) : 30) ? Math.min(u.def.side === 'raider' && nightRing && d > NIGHT_PIP_FAR ? NIGHT_PIP_MAX : 3.2, Math.max(u.def.side === 'raider' ? (nightRing ? 1.6 : 1.1) : 0, d / (u.def.side === 'raider' ? (nightRing && d > NIGHT_PIP_FAR ? 5 : 8) : 30))) : 0));   // (night, raiders past 25 units: a bigger pip off the same instances, so a crew in a wide or an aerial is more than a few pixels)
+      this._m.compose(this._v.set(u.x, gy + 0.36 * u.scale * Math.max(1, d / 16) + 0.1, u.z), this._q.identity(), this._s.setScalar(d > (u.def.side === 'raider' ? 14 : 30) ? Math.min(3.2, Math.max(u.def.side === 'raider' ? 1.1 : 0, d / (u.def.side === 'raider' ? 8 : 30))) : 0));
       this._pips.setMatrixAt(ri, this._m);
       this._pips.setColorAt(ri, this._c.setHex(hex));
       ri++;
