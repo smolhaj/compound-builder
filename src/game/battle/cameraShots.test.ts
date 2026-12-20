@@ -2,6 +2,7 @@ import { LONG_TEST_MS } from '../../testTime';
 import { describe, expect, it } from 'vitest';
 import { SEALED_ORDER, Director, MAX_SURFACE_COVER, MAX_WALL_COVER, wallCover, STANDOFF, auditPose, bestEye, surfaceCover, brushCover, MAX_BRUSH_COVER, figurePx, lensProblem, poseAt, shotProblems, trunkInLine, type Actor, type Box, type Shot } from './director';
 import { carBoxes, eyeOutOfTrees, obstaclesOf, treeBoxes, domeShotGround, domeWallBoxes, vestibuleBoxes, SKIRT_H, YARD_ROOF } from './cameraObstacles';
+import { VEHICLE_SIZE } from '../props/vehicleGeometry';
 import { YARD_H, yardGeometry, yardWallHeight } from '../../sim/dome/plantYard';
 import { blockedBetween, inFrame, nearBox } from './director';
 import { place } from '../../sim/raidTestKit';
@@ -691,5 +692,18 @@ describe('carBoxes: parked world vehicles as camera keep-outs', () => {
   it('a pose a hand from the hood is inside a box (the director rejects it)', () => {
     const car = { x: 0, z: 0, rot: 0, hw: 0.17, hl: 0.4, h: 0.3 }, boxes = carBoxes([car]);
     expect(boxes.some(b => 0 > b.x0 && 0 < b.x1 && 0.45 > b.z0 && 0.45 < b.z1)).toBe(true);
+  });
+});
+
+describe('carBoxes with the real fleet sizes drive the director', () => {
+  const ground = () => 0;
+  it('a low eye a hand off the family truck hood is rejected for a clear one (bestEye)', () => {
+    const sz = VEHICLE_SIZE.pickup, truck = { x: 10, z: 10, rot: 0.6, hw: sz.w / 2, hl: sz.l / 2, h: sz.h }, boxes = carBoxes([truck]);
+    const fwd = { x: Math.sin(truck.rot), z: Math.cos(truck.rot) };
+    const bad = { x: truck.x + fwd.x * (truck.hl + 0.05), y: 0.18, z: truck.z + fwd.z * (truck.hl + 0.05) };   // (against the hood)
+    const good = { x: truck.x + fwd.x * 3, y: 0.3, z: truck.z + fwd.z * 3 + 1 }, look = { x: truck.x + fwd.x * 6, y: 0.2, z: truck.z + fwd.z * 6 };
+    expect(boxes.some(b => nearBox(bad, b, ground, 0.1))).toBe(true);
+    expect(boxes.some(b => nearBox(good, b, ground, 0.1))).toBe(false);
+    expect(bestEye([bad, good], look, 42, boxes, ground, 0.1)).toEqual(good);
   });
 });
