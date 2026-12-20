@@ -92,10 +92,10 @@ function partGeometry(q: PlantPart, ground: (x: number, z: number) => number, st
     if (onFooting) { onFooting(ft); return g; }
     return mergeGeometries([g, ft], false) ?? g;
   }
-  if (q.skirt && q.shape === 'box' && !q.high && !q.onShell && !q.lie) {
+  if ((q.skirt || q.plinth) && q.shape === 'box' && !q.high && !q.onShell && !q.lie) {
     // a wall segment on a slope: its top stays where it was (the yard's level plane, else the ground at its middle), its foot reaches the lowest ground under the whole footprint (corners included)
-    const c = Math.cos(q.rot), sn = -Math.sin(q.rot), sr = Math.sin(q.rot), cr = Math.cos(q.rot), gs: number[] = [];
-    for (const k of [-0.5, -0.25, 0, 0.25, 0.5]) for (const e of [-0.5, 0, 0.5]) gs.push(ground(q.x + c * q.w * k + sr * (q.d * e + 0.6 * Math.sign(e)), q.z + sn * q.w * k + cr * (q.d * e + 0.6 * Math.sign(e))));      // (0.6 u past each face too: the yard sits on a graded pad whose edge falls away to the natural slope just outside the wall)
+    const c = Math.cos(q.rot), sn = -Math.sin(q.rot), sr = Math.sin(q.rot), cr = Math.cos(q.rot), gs: number[] = [], out = q.plinth ? 0.04 : 0.6;
+    for (const k of [-0.5, -0.25, 0, 0.25, 0.5]) for (const e of [-0.5, 0, 0.5]) gs.push(ground(q.x + c * q.w * k + sr * (q.d * e + out * Math.sign(e)), q.z + sn * q.w * k + cr * (q.d * e + out * Math.sign(e))));      // (0.6 u past each face too: the yard sits on a graded pad whose edge falls away to the natural slope just outside the wall)
     const gmin = Math.min(...gs) + q.y0, top = (q.lvl ? level : ground(q.x, q.z)) + q.y0 + q.h, bot = gmin - WALL_DEEP, h = Math.max(q.h, top - bot);
     let g: THREE.BufferGeometry = new THREE.BoxGeometry(q.w, h, q.d);
     g.translate(0, h / 2, 0); g.rotateY(q.rot); g.translate(q.x, bot, q.z);
