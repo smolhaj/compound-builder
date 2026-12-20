@@ -14,6 +14,7 @@ import { buildLeaves, type LeafSink, type LeafSpec } from '../fx/gateRig';
 import { worldUV } from '../buildkit/shell';
 import { DECK_W, walkwayAccess } from '../../sim/walkway';
 import { insideRing } from '../../sim/compounds';
+import { bayCount, deckShape } from './walkwayLayout';
 import { boreParts, type BoreCut } from './boreGeometry';
 import { WALL_TOP } from '../../sim/wallTops';
 import { hashStr } from '../buildkit/clutter';
@@ -494,7 +495,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
       // thick walls carry the deck on top (centered); thin ones carry it on brackets, set back inside
       const contLike = host === 'container_wall' || host === 'container_stack';
       const thick = contLike || host === 'concrete_wall' || host === 'stone_wall';
-      const off = thick ? 0 : 0.5 * M + DW / 2 - 0.1 * M;
+      const off = deckShape(host).off;       // (the same numbers lay out the guards' route: walkwayLayout.ts)
       const gx = (a: ReturnType<typeof along>, u: number) => a.x - a.dz * u * inSign, gz = (a: ReturnType<typeof along>, u: number) => a.z + a.dx * u * inSign;
       /** The top of the wall at a bay: containers and concrete panels are level at the high point of their bay, steel plate follows the ground. */
       const level = (a: ReturnType<typeof along>, b: ReturnType<typeof along>) => {
@@ -508,10 +509,10 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
         add(m, g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2));
       };
       const access = walkwayAccess(run);
-      const bayLen = contLike ? 12.2 * M : 3 * M;
+      const bayLen = deckShape(host).bayLen;
       let lampK = 0;
       for (const [s0, s1] of spans) {
-        const n = Math.max(1, Math.round((s1 - s0) / bayLen));
+        const n = bayCount(s0, s1, bayLen);
         for (let i = 0; i < n; i++) {
           const sa = s0 + (s1 - s0) * i / n, sb = s0 + (s1 - s0) * (i + 1) / n;
           const a = along(run.pts, sa), b = along(run.pts, sb), mid = (sa + sb) / 2;
@@ -578,7 +579,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
       for (const q of access) {
         if (q.at > built + 1e-6) continue;
         const qa = { x: q.x, z: q.z, dx: q.dx, dz: q.dz };
-        const uIn = off + DW / 2, rise = hdef.height, steps = Math.max(8, Math.round(rise / (0.19 * M))), run1 = steps * 0.26 * M;
+        const { uIn, steps, run1 } = deckShape(host);
         if (opts.inside && [0, 0.5, 1].some(f => opts.inside!(q.x - q.dz * inSign * (uIn + run1) * f, q.z + q.dx * inSign * (uIn + run1) * f))) continue;   // (a stair whose foot would stand in a dome's ground is left out)
         const topY = (level({ ...qa, x: q.x - q.dx * 0.1, z: q.z - q.dz * 0.1 }, { ...qa, x: q.x + q.dx * 0.1, z: q.z + q.dz * 0.1 }) ?? ground(q.x, q.z) + HW);
         const foot = ground(gx(qa, uIn + run1), gz(qa, uIn + run1));

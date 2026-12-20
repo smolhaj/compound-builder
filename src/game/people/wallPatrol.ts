@@ -21,7 +21,7 @@ export const PATROL_MAX = 24;
 const STEP = 1.2;
 
 /** The top of the deck above the ground at a bay, by the host wall (as `wall_walk` in perimeterGeometry: level walls at the high point of the bay). */
-function topOf(kind: string, ground: (x: number, z: number) => number, x: number, z: number): number {
+export function topOf(kind: string, ground: (x: number, z: number) => number, x: number, z: number): number {
   const bay = kind === 'container_wall' || kind === 'container_stack' ? 12.2 * M : 3 * M;
   let hi = -1e9;
   for (let k = -2; k <= 2; k++) for (let j = -2; j <= 2; j++) hi = Math.max(hi, ground(x + k * bay / 4, z + j * bay / 4));

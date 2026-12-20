@@ -13,6 +13,7 @@
  *  line and the tub, a hammer at the fence, the watch (tower, a rifle along
  *  the wall, the gate), meals at the picnic table, a gathering round the fire
  */
+import type { DeckLayout } from '../perimeter/walkwayLayout';
 import { FIG_POSE, FIG_TOOL } from '../../engine/world/people/figureKit';
 import { CAMP } from '../props/campGeometry';
 import { YARD } from '../props/yardGeometry';
@@ -72,6 +73,8 @@ export interface WorkSpots {
   wall: Array<[number, number]>;
   /** Height of the wall-top walkway the patrol walks on (world units), or 0 when the wall has none (sim/walkway.ts). */
   wallY?: number;
+  /** The wall-top deck and its stairs as walkable nodes, when a stair reaches it (game/perimeter/walkwayLayout); guards climb to it. */
+  deck?: DeckLayout;
   /** The drive's gate (or where the drive meets the yard). */
   gate: { x: number; z: number } | null;
 }
@@ -94,6 +97,8 @@ export interface Goal {
   y?: number;
   /** Pose while walking there (a rifle carried, buckets). */
   walkPose?: number;
+  /** A post on the wall-top deck: which deck node (game/perimeter/walkwayLayout) and the sideways offset (so two guards pass). The walker climbs a stair to get there (game/people/deckRoute). */
+  deck?: { node: number; lat: number };
   /** Walking pace against the usual (1): unhurried at the evening table, hurried when the house is alarmed. */
   pace?: number;
 }
@@ -375,12 +380,16 @@ export function dailyGoal(i: number, kid: boolean, task: TaskKind, hour: number,
       const tower = pickOf(sp?.towers ?? [], 0);
       if (post === 'tower' && tower) return goal(tower.x + 0.05, tower.z + 0.05, pose, faceTo(tower.x, tower.z, ctx.camp.x, ctx.camp.z) + Math.PI, { y: 0.9, tool: rifle, walkPose: pose });
       const w = sp?.wall ?? [];
+      if (post === 'wall' && sp?.deck?.goalNodes.length) {
+        // a wall-top deck with a stair: the guard climbs to it and walks the deck, looking out over the line
+        const L = sp.deck, gn = L.goalNodes, k = gn[Math.min(gn.length - 1, Math.floor(wobble(i, clock, 0.012) * gn.length))], nd = L.nodes[k], lat = (i % 2 ? 1 : -1) * 0.03;
+        return goal(nd.x + nd.nx * lat, nd.z + nd.nz * lat, pose, Math.atan2(-nd.nx, -nd.nz), { tool: rifle, walkPose: pose, deck: { node: k, lat } });
+      }
       if (post === 'wall' && w.length >= 2) {
         // walk the line, a new stretch every quarter hour, pausing to look out
         const k = Math.floor(wobble(i, clock, 0.012) * w.length);
         const [px, pz] = w[k];
-        // on a wall-top walkway the guard stands ON the deck (up there, looking out over the line); otherwise just inside the wall
-        if (sp?.wallY) return goal(px, pz, pose, faceTo(ctx.camp.x, ctx.camp.z, px, pz) + Math.PI, { y: sp.wallY + 0.02, tool: rifle, walkPose: pose });
+        // (a deck nobody can climb to, or none: just inside the wall on the ground)
         const x = px + (ctx.camp.x - px) * 0.04, z = pz + (ctx.camp.z - pz) * 0.04;
         return goal(x, z, pose, faceTo(ctx.camp.x, ctx.camp.z, px, pz), { tool: rifle, walkPose: pose });
       }

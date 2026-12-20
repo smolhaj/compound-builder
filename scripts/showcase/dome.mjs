@@ -43,14 +43,14 @@ async function openPage() {
   let nerr = 0; page.on('console', m => { if (m.type() === 'error' && nerr++ < 20) console.error('console:', m.text().slice(0, 300)); });
   await page.goto(URL);
   await page.waitForFunction(() => window.__cb?.qa?.lowrender, null, { timeout: 900000 });
-  await page.evaluate(() => window.__cb.store.getState().setQuality?.('high', true));
+  await page.evaluate(q => window.__cb.store.getState().setQuality?.(q, true), process.env.Q || 'high');
   const k = {
     page,
     frames: async (n = 1) => { for (let i = 0; i < n; i++) await page.evaluate(() => window.__cb.qa.renderNow()); await page.waitForTimeout(200); },
     set: js => page.evaluate(js => new Function('cb', js)(window.__cb), js),
     gd: (x, z) => page.evaluate(([x, z]) => window.__cb.world.groundAt(x, z), [x, z]),
   };
-  k.shot = async name => { await k.frames(2); await page.evaluate(() => window.__cb.qa.renderFull('high')); await page.screenshot({ path: `${out}/${PFX}${name}.png` }); lap(name); };
+  k.shot = async name => { await k.frames(2); await page.evaluate(q => window.__cb.qa.renderFull(q), process.env.Q || 'high'); await page.screenshot({ path: `${out}/${PFX}${name}.png` }); lap(name); };
   k.poseRaw = (e, l, fov = 60) => page.evaluate(([e, l, fov]) => { window.__cb.qa.pose = { x: e[0], y: e[1], z: e[2], lx: l[0], ly: l[1], lz: l[2], fov }; }, [e, l, fov]);
   k.pose = async (e, l, fov = 60) => k.poseRaw([e[0], (await k.gd(e[0], e[2])) + e[1], e[2]], [l[0], (await k.gd(l[0], l[2])) + l[1], l[2]], fov);
   k.person = (x, z, dy = 0) => page.evaluate(async ([x, z, dy]) => { const m = await import('/src/game/HomesteadWorld.ts'), cb = window.__cb; const f = m.scaleFigure(x, z, cb.world.groundAt(x, z) + dy); cb.ws.scene.add(f); (cb.__showFigs ??= []).push(f); }, [x, z, dy]);
@@ -152,8 +152,27 @@ try {
     const phi = await page.evaluate(async ([id, r]) => { const m = await import('/src/sim/dome/plantYard.ts'), st = window.__cb.game.getState().game.structures.find(s => s.id === id), y = m.yardGeometry('glass', r, st.rot ?? 0); return y ? y.phi : null; }, [D.id, dm.r]);
     if (phi !== null) { const P = polar(phi + 0.35, dm.r + 7.5), T = polar(phi, dm.r + 0.8); await pose([P[0], 3.2, P[1]], [T[0], 0.4, T[1]], 58);
       if (process.env.HIDE) console.error('HIDE', await page.evaluate(([rx, tx, tz, r]) => { const re = new RegExp(rx), seen = new Map(), v = new window.__cb.THREE.Vector3(); window.__cb.ws.scene.traverse(o => { if (!o.isMesh || !o.visible) return; o.getWorldPosition(v); let n = o.name, q = o.parent; for (let i = 0; i < 4 && q; i++, q = q.parent) n = (q.name || '?') + '/' + n; o.geometry.computeBoundingBox(); const c = o.geometry.boundingBox.getCenter(v.clone()).applyMatrix4(o.matrixWorld); if (Math.hypot(c.x - tx, c.z - tz) < r) { seen.set(n, (seen.get(n) || 0) + 1); if (rx && re.test(n)) o.visible = false; } }); return [...seen]; }, [process.env.HIDE === '1' ? '' : process.env.HIDE, T[0], T[1], 6]));
+      if (process.env.PROBE) console.error('PROBE', await page.evaluate(() => { const cb = window.__cb, T = cb.THREE, W = cb.world, rc = new T.Raycaster(), terr = []; cb.ws.scene.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.name === 'terrain') terr.push(o); }); const mesh = (x, z) => { rc.set(new T.Vector3(x, 200, z), new T.Vector3(0, -1, 0)); const h = rc.intersectObjects(terr, false)[0]; return h ? +h.point.y.toFixed(2) : null; }; const out = []; for (const [x, z] of [[35.4, 49.9], [46.4, 49.9], [46.4, 59.1], [35.4, 59.1], [46.4, 55.2]]) for (const d of [0, 0.5, 1, 2, 3]) { const dx = x > 41 ? d : -d, dz = z > 54.5 ? d : -d; out.push({ at: [x + dx, z + dz], mesh: mesh(x + dx, z + dz), ground: +W.groundAt(x + dx, z + dz).toFixed(2), parcel: W.parcel ? +W.parcel.height(x + dx, z + dz).toFixed(2) : null }); } return JSON.stringify(out); }));
       if (process.env.HIDE) console.error('BOX', await page.evaluate(() => { const out = [], W = window.__cb.world; window.__cb.ws.scene.traverse(o => { if (o.isMesh && o.name === 'plant_machinery') { const b = new window.__cb.THREE.Box3().setFromObject(o); out.push([b.min.toArray(), b.max.toArray(), o.parent.position.toArray(), W.parcel ? [W.parcel.height(b.min.x, b.min.z), W.parcel.height(b.max.x, b.max.z), W.parcel.height(b.min.x, b.max.z), W.parcel.height(b.max.x, b.min.z)] : null, W.groundAt ? [W.groundAt(b.min.x, b.min.z), W.groundAt(b.max.x, b.max.z)] : null]); } }); return JSON.stringify(out); }));
-      await shot('09-plant-yard'); }
+      await shot('09-plant-yard');
+      // 09b eye level on the bank beside the yard's outer corner (a person stands at the corner), 09d from the yard's crest looking down the bank with a person on it, 09c aerial
+      { const C = polar(phi + 0.5, dm.r + 2.7), Q = polar(phi + 1.0, dm.r + 6.0), Z = polar(phi + 0.45, dm.r + 5.2);
+        await person(C[0], C[1]); await person(Z[0], Z[1]);
+        await pose([Q[0], 0.3, Q[1]], [C[0], 0.35, C[1]], 60); await shot('09b-yard-eye-person');
+        await pose([C[0] - (Z[0] - C[0]) * 0.5, 0.3, C[1] - (Z[1] - C[1]) * 0.5], [Z[0], 0.2, Z[1]], 62); await shot('09d-yard-crest-looking-out');
+        await pose([C[0] + 7, 9, C[1] + 7], [C[0], 0, C[1]], 55); await shot('09c-yard-aerial'); }
+      // PROBE=1: the pads, the dome's wall plan and the ground along the yard's axis, the yard's corners and four lines out of it (the embankment check)
+      if (process.env.PROBE) console.error('PROBE09', await page.evaluate(async ([id, r]) => {
+        const w = window.__cb.world, m = await import('/src/sim/dome/plantYard.ts'), st = window.__cb.game.getState().game.structures.find(s => s.id === id), y = m.yardGeometry('glass', r, st.rot ?? 0);
+        const b = [...w._built.values()].find(q => q.placed.id === id), g = (x, z) => +w.groundAt(x, z).toFixed(2), ax = (u, v) => [st.x + Math.sin(y.phi) * (r + m.YARD_GAP + v) + y.et[0] * u, st.z + Math.cos(y.phi) * (r + m.YARD_GAP + v) + y.et[1] * u];
+        const rows = []; for (const u of [-y.W / 2, 0, y.W / 2]) { const row = []; for (let v = -0.4; v <= y.D + 3.2; v += 0.4) { const [x, z] = ax(u, v); row.push(g(x, z)); } rows.push([+u.toFixed(1), row.join(' ')]); }
+        const T = window.__cb.THREE, rc = new T.Raycaster(), hits = [], meshes = []; window.__cb.ws.scene.traverse(o => { if (o.isMesh && o.visible && !o.isInstancedMesh && !o.isSkinnedMesh) meshes.push(o); });
+        for (const [u, v] of [[-y.W / 2, 0], [y.W / 2, 0], [y.W / 2, y.D], [-y.W / 2, y.D], [0, y.D], [y.W / 2, y.D / 2], [y.W / 2 + 0.5, y.D + 0.5], [y.W / 2 + 1.5, y.D + 1.5]]) {
+          const [x, z] = ax(u, v); rc.set(new T.Vector3(x, 12, z), new T.Vector3(0, -1, 0));
+          hits.push([+u.toFixed(1), +v.toFixed(1), rc.intersectObjects(meshes, false).slice(0, 5).map(h => (h.object.name || h.object.parent?.name || '?') + '@' + h.point.y.toFixed(2))]);
+        }
+        return JSON.stringify({ rays: hits, W: y.W, D: y.D, wall: b && b.wall ? { rect: b.wall.rect, y: b.wall.y, skirt: b.wall.skirt, maxH: b.wall.maxH } : null, pads: w.parcel.pads.map(q => [q.x0, q.z0, q.x1, q.z1, q.y, q.skirt].map(n => +n.toFixed(2))), corners: y.corners.map(c => [+(st.x + c[0]).toFixed(1), +(st.z + c[1]).toFixed(1)]), rowsFromInnerWall: rows });
+      }, [D.id, dm.r])); }
   }
   await getCbp();
   if (cbp && want('10')) { // the control block, through its glass
