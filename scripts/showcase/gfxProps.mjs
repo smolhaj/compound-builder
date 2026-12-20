@@ -5,10 +5,14 @@
  */
 import { showcase } from './lib.mjs';
 
+// --slope: stand the motorhome and the RV on a hillside (the steepest open ground near camp) to judge the rig pad's grading
+const SLOPE = process.argv.includes('--slope');
+
 await showcase({
-  name: 'gfx-props', defaultPort: 5997,
-  query: 'region=north_woods&lot=forest_clearing&relief=3&acres=40&lotseed=5',
+  name: SLOPE ? 'gfx-props-slope' : 'gfx-props', defaultPort: 5997,
+  query: 'region=north_woods&lot=forest_clearing&relief=3&acres=40&lotseed=5' + (SLOPE ? '&slopeqa=1' : ''),
   build: async () => {
+    const SLOPE = location.search.includes('slopeqa=1');
     const h = window.__h, cb = window.__cb, w = cb.world, TH = cb.THREE;
     h.fund();
     const c = [w.camp.x, w.camp.z];
@@ -18,7 +22,7 @@ await showcase({
       if (Math.hypot(dx, dz) < 12) continue;
       if (w.onBuilding(px, pz, 6, true, true) || (w.treeSpecs ?? []).some(t => Math.hypot(t.x - px, t.z - pz) < 4.5)) continue;
       let lo = 1e9, hi = -1e9; for (const [a, b] of [[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4], [4, 4], [-4, -4]]) { const y = w.groundAt(px + a, pz + b); lo = Math.min(lo, y); hi = Math.max(hi, y); }
-      const sc = hi - lo; if (!best || sc < best.sc) best = { sc, x: px, z: pz };
+      const sc = hi - lo; if (SLOPE) { if (sc < 0.45 && (!best || sc > best.sc)) best = { sc, x: px, z: pz }; } else if (!best || sc < best.sc) best = { sc, x: px, z: pz };
     }
     const V = await import('/src/game/props/vehicleGeometry.ts');
     const root = w._root;
@@ -46,7 +50,10 @@ await showcase({
   },
   frames: async ({ shot, set, orbit, person, notes }) => {
     const { mh, rv, truck } = notes;
+    // --only day|dusk and --rv (skip the truck frames) keep a sweep short on a loaded box
+    const only = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : null, rvOnly = process.argv.includes('--rv');
     for (const [tag, hour] of [['day', 11], ['dusk', 18.6]]) {
+      if (only && only !== tag) continue;
       await set({ hour, bp: false, view: 'full', ug: false });
       await person(mh.x + 1.0, mh.z - 1.0);
       await orbit(2.0, 0.07, 0.4, mh.x, mh.z, 0.2); await shot(`a-mh-eye-${tag}`);
@@ -56,6 +63,7 @@ await showcase({
         await orbit(2.4, 0.07, 0.7, rv.x, rv.z, 0.2); await shot(`c-rv-eye-${tag}`);
         await orbit(4.5, 0.95, 3.6, rv.x, rv.z, 0.2); await shot(`d-rv-air-${tag}`);
       }
+      if (rvOnly) continue;
       await person(truck.x + 0.7, truck.z - 0.7);
       await person(notes.slope.x + 0.8, notes.slope.z - 0.8); await orbit(2.2, 0.06, 0.7 + 1.57, notes.slope.x, notes.slope.z, 0.15); await shot(`h-slope-truck-side-${tag}`);
       await orbit(2.2, 0.06, 0.7 + 0.5, notes.slope.x, notes.slope.z, 0.15); await shot(`i-slope-truck-front-${tag}`);
