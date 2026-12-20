@@ -32,8 +32,16 @@ export function embank(pad: Pad, ground: Natural): Pad {
 /** The skirt of an embankment pad: it runs until the ramp meets the natural ground, found from the drop at its outer edge (three passes settle it). */
 export function embankSkirt(r: Rect, level: number, ground: Natural): number {
   // the smallest distance at which the cone (grade EMBANK_SLOPE from the pad's edge) has reached the natural ground all round, kept for a further 2 u so a hill that keeps falling is met before the skirt ends
-  const meets = (s: number): boolean => edgeDrop({ x0: r.x0 - s, z0: r.z0 - s, x1: r.x1 + s, z1: r.z1 + s }, level, ground) <= EMBANK_SLOPE * s;
-  for (let s = GENTLE_SKIRT; s <= EMBANK_SKIRT_MAX; s += 0.25) if (meets(s) && meets(s + 1) && meets(s + 2)) return Math.min(EMBANK_SKIRT_MAX, s + 1.5);
+  const ring = (s: number): number => {
+    let m = 0;
+    for (let i = 0; i <= 32; i++) {
+      const x = r.x0 - s + (r.x1 - r.x0 + 2 * s) * i / 32, z = r.z0 - s + (r.z1 - r.z0 + 2 * s) * i / 32;
+      m = Math.max(m, Math.abs(ground(x, r.z0 - s) - level), Math.abs(ground(x, r.z1 + s) - level), Math.abs(ground(r.x0 - s, z) - level), Math.abs(ground(r.x1 + s, z) - level));
+    }
+    return m;
+  };
+  const meets = (s: number): boolean => ring(s) <= EMBANK_SLOPE * s;
+  for (let s = GENTLE_SKIRT; s <= EMBANK_SKIRT_MAX; s += 0.25) if (meets(s) && meets(s + 1) && meets(s + 2)) return Math.min(EMBANK_SKIRT_MAX, s * 1.2 + 1.5);
   return EMBANK_SKIRT_MAX;
 }
 
