@@ -86,15 +86,15 @@ function deckStair(p: Parts, x: number, zTop: number, dir: 1 | -1, yTop: number,
     p.add('log_end', cyl(0.013, 0.17, x + sx * (w / 2 - 0.01), yTop, zTop, 6), 'openings');
     p.add('log_end', cyl(0.013, 0.17, x + sx * (w / 2 - 0.01), yBot, zFoot, 6), 'openings');
   }
-  // the landing: a landing slab at the foot (boards, or pavers where the caller says), its top at the lowest tread's underside, bedded a hand deep
-  p.add(landMat, box(land[0], 0.02, land[1], x, yBot - 0.016, zFoot + dir * (land[1] / 2 - 0.01)), 'deck');
+  // the landing: a landing slab at the foot, its top a hand over the lowest tread's underside so it shows on the grass (boards, or pavers where the caller says), its top at the lowest tread's underside, bedded a hand deep
+  p.add(landMat, box(land[0], 0.02, land[1], x, yBot - 0.01, zFoot + dir * (land[1] / 2 - 0.01)), 'deck');
   p.foot('deck stair', x, zFoot, yBot);
   return zFoot;
 }
 
-/** Where a kit piece's stair feet stand in its own frame (for the footing key: ground that falls away under one draws the building again). */
+/** Where a kit piece's stair and deck-post feet stand in its own frame (for the footing key: ground that falls away under one draws the building again). */
 export function deckStairFeet(id: string): Array<[number, number]> {
-  if (id === 'container_house') return [[-0.2, 12.2 / 12 + 0.3 + 0.15], [-2.44 / 6 - 0.07, -0.55]];
+  if (id === 'container_house') return [[-0.2, 12.2 / 12 + 0.3 + 0.15], [-2.44 / 6 - 0.07, -0.55], [-2.44 / 6 - 0.03, 12.2 / 12 + 0.28], [2.44 / 6 + 0.03, 12.2 / 12 + 0.28]];
   if (id === 'lodge' || id === 'lodge_plinth' || id === 'lodge_solar') return [[0, L.D / 2 + L.deck + 0.055 * (id === 'lodge_plinth' ? 7 : 16)]];
   return [];
 }
@@ -696,7 +696,6 @@ function containerHouse(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE
     for (let i = 0; i < n; i++) {
       p.add('steel', box(0.08, 0.012, 0.06, sx0, yG + (i + 1) * rs - 0.006, sz0 + i * 0.045), 'openings');
     }
-    if (yG < -0.01) for (const sx of [-1, 1]) p.add('steel', box(0.012, 0.04, 0.045 * n + 0.06, sx0 + sx * 0.034, yG + 0.004, sz0 + 0.045 * (n - 1) / 2), 'openings');   // (a stringer at each side, down to the ground)
     p.foot('terrace stair', sx0, sz0, yG + rs - 0.012);
     // the upper container: walls with windows both sides, a flat roof, a cantilever over the front deck
     const L2 = up.z1 - up.z0, W2 = up.x1 - up.x0, cx = (up.x0 + up.x1) / 2, cz = (up.z0 + up.z1) / 2, h2 = wallH;
@@ -721,6 +720,12 @@ function containerHouse(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE
     railing(p, 'openings', [[-hw - 0.04, hd + 0.3], [hw + 0.04, hd + 0.3], [hw + 0.04, hd]], y0, 0.17, [], ['steel', 'steel']);
     railing(p, 'openings', [[-hw - 0.04, hd], [-hw - 0.04, hd + 0.3]], y0, 0.17, [], ['steel', 'steel']);
     deckStair(p, -0.2, dz, 1, y0 - 0.003, 0, 0.3, 0.05, p.opts.footing);
+    // two posts under the deck's outer corners, down to the ground (the cantilevered boards read as hovering over the grass without them)
+    for (const sx of [-1, 1]) {
+      const px = sx * (hw + 0.03), pz = hd + 0.3 - 0.02, g = p.opts.footing ? Math.min(0, lowGround(p.opts.footing, px + p.ox, pz + p.oz, 0.04)) : 0, bot = g - 0.07, top = y0 - 0.022;   // (sunk a hand deeper than the height function: the deck's corner is at the pad's edge, where the drawn ground sags under it)
+      p.add('wood_dark', box(0.03, top - bot, 0.03, px, bot, pz), 'deck');
+      p.foot('deck post', px, pz, bot);
+    }
   });
   void yE;
   return group;
