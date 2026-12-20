@@ -3585,6 +3585,8 @@ export class HomesteadWorld {
   /** QA: vehicles parked somewhere other than the parking plan puts them (id -> spot). */
   qaPark = new Map<string, { x: number; z: number; rot: number }>();
   private _cars: CarBox[] = [];
+  /** The vehicles standing in the open yard, as boxes (the cutscene camera keeps out of them). */
+  parkedCars(): readonly CarBox[] { return this._cars; }
   private _carKey = '';
 
   /** Life on the county road: ambient traffic by the collapse clock, and the parties that are real encounters on their way (game/RoadTraffic.ts). */

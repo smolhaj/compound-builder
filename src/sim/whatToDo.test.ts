@@ -132,4 +132,13 @@ describe('whatToDo', () => {
     expect(cache(g).threats.some(x => x.id === 'hurt')).toBe(true);
     expect(todoKey(g)).not.toBe(k0);
   });
+  it('out of firewood on a cold night shows on the card even while a goal row is up', () => {
+    const g = newGame(5, 20);
+    g.clock.t = 3; g.stock.firewood = 0;
+    const w = whatToDo(g);
+    const row = w.rows.find(r => r.title === 'Firewood');
+    expect(row).toBeTruthy();
+    expect(row?.tone).toBe('bad');
+    expect(row?.act?.act.type).toBe('order');
+  });
 });
