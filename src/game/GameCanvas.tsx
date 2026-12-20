@@ -121,9 +121,6 @@ import { entrancePick, nearestSpot, onEntrancePreview, setEntrancePreview } from
 import { WorldQuickTask } from '../ui/QuickTaskMenu';
 import { useQuickTaskStore } from '../store/quickTaskStore';
 
-/** The oasis grade's 'inside the held walls' while a raid cutscene plays: the cut keeps the outside (cold) grade so one night is one color. */
-const CUTSCENE_OASIS_INSIDE = 0.15;
-
 /** Background damp of the season (ground darkens a little in the shoulder seasons). */
 const SEASON_WETNESS: Record<VisualSeason, number> = { spring: 0.22, fall: 0.28, winter: 0.14, summer: 0 };
 
@@ -946,7 +943,7 @@ export function GameCanvas() {
       }
       ws.tick(dt);
       // the oasis contrast: warm inside the held walls, cold and ashy outside, dimmed by a breach or a raid (atmosphere/OasisState.ts)
-      { const o = oasis.update(dt, gs, ws.camera.position, cam.target, world.groundAt(ws.camera.position.x, ws.camera.position.z), battle.playing ? 'attack' : gs.gate.pending ? 'knock' : 'none'); ws.setOasis(o.collapse, o.safety, player.active ? Math.min(o.inside, CUTSCENE_OASIS_INSIDE) : o.inside); }   // (a raid cutscene holds one grade for the whole night: the camera in the yard at the orders card must not turn the same 2 AM sky into the warm dusk of a held place)
+      { const o = oasis.update(dt, gs, ws.camera.position, cam.target, world.groundAt(ws.camera.position.x, ws.camera.position.z), battle.playing ? 'attack' : gs.gate.pending ? 'knock' : 'none'); ws.setOasis(o.collapse, o.safety, o.inside); }
       ws.updateDayNight(t);
       blueprintOv.update(performance.now());
       if (!lowRender.on) {

@@ -31,12 +31,12 @@ try {
     window.requestAnimationFrame = cb => { if (!window.__manual) return real(cb); window.__q.push(cb); return window.__q.length; };
     window.__pump = ms => { window.__fakeNow += ms; const q = window.__q; window.__q = []; for (const cb of q) cb(window.__fakeNow); };
   });
-  await page.goto(`http://localhost:${port}/?seed=7`);
+  await page.goto(`http://localhost:${port}/?seed=7${opt('--query', '') ? '&' + opt('--query', '') : ''}`);
   await page.waitForFunction(() => window.__cb, null, { timeout: 180000 });
   if (quality) await page.evaluate(q => window.__cb.store.getState().setQuality(q), quality);
   console.log('quality', await page.evaluate(() => window.__cb.store.getState().quality));
   const frames = async (k) => { const f0 = await page.evaluate(() => window.__cb.qa.frames); await page.waitForFunction(x => window.__cb.qa.frames >= x, f0 + k, { polling: 200 }); };
-  const info = await page.evaluate(async ([hour0, wantDay]) => {
+  const info = await page.evaluate(async ([hour0, wantDay, kindWanted]) => {
     const cb = window.__cb, G = cb.game, c = cb.world.camp;
     const { planSiege } = await import('/src/sim/siege.ts');
     const sp = cb.tool.findSpot('timber_cabin', c.x, c.z, 0);
@@ -45,6 +45,7 @@ try {
     G.getState().planRun('log_palisade', [[sp[0] - h, sp[1] - h], [sp[0] + h, sp[1] - h], [sp[0] + h, sp[1] + h], [sp[0] - h, sp[1] + h], [sp[0] - h, sp[1] - h]], [], 0);
     G.setState(s => { const g = structuredClone(s.game); for (const st of g.structures) { st.stage = 5; st.done = 0; st.finishedAt = 0; } for (const r of g.perimeter) { r.done = r.hours; r.supplied = true; r.finishedAt = 0; } return { game: g }; });
     const g = structuredClone(G.getState().game);
+    if (kindWanted) { const { triggerDisaster } = await import('/src/sim/disaster.ts'); triggerDisaster(g.disaster, g.clock.t, kindWanted, g.seed, 0); }
     const SUB = 0.25 / 24;
     const day = Math.floor(g.disaster.hitAt + 20);
     g.clock.t = Math.round((day - 0.25 + hour0 / 24) / SUB) * SUB; g.clock.ticks = Math.round(g.clock.t / SUB); g.clock.speed = 0;
@@ -58,8 +59,9 @@ try {
     }
     g.gate.pending = { id: 'e9', kind: 'gang', day: ed, title: 'An armed crew', dossier: ["10 of them, organized, rifles. They've been working the farms east of town.", 'They know what they want, and they think you have it.'], size: 10, armed: true, strength: 120, wants: { canned: 8, fuel: 4 }, stances: ['hide', 'parley', 'defend', 'trade'], temper: 'hard' };
     G.getState().load(g);
-    return { day: ed };
-  }, [hour0, wantDay]);
+    const { collapseProgress } = await import('/src/game/atmosphere/homeSafety.ts');
+    return { day: ed, collapse: collapseProgress(G.getState().game), kind: G.getState().game.disaster.kind, doy: cb.store.getState().dayOfYear };
+  }, [hour0, wantDay, opt('--disaster', '')]);
   console.log(JSON.stringify(info));
   await frames(10);
   await page.waitForTimeout(3500);
