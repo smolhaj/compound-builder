@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { FellJob } from '../../sim/state';
 import type { ParcelTree } from '../parcel/parcelTrees';
+import { nightFilled } from '../buildkit/materials';
 
 /** Direction a tree falls (stable per tree; radians about y). */
 export function fallHeading(treeId: number): number {
@@ -19,13 +20,13 @@ export function fallHeading(treeId: number): number {
 /** Trunk radius at chest height (measured off the forest tree geometry: conifer ≈ 0.09, broadleaf ≈ 0.12 × scale). */
 export const trunkRadius = (scale: number, kind = 'conifer') => (kind === 'conifer' ? 0.09 : 0.12) * scale;
 
-const BARK = new THREE.MeshStandardMaterial({ color: 0x5b4532, roughness: 0.95 });
-const CUT = new THREE.MeshStandardMaterial({ color: 0xd9b98a, roughness: 0.85 });
+const BARK = nightFilled(new THREE.MeshStandardMaterial({ color: 0x5b4532, roughness: 0.95 }), 2.2);
+const CUT = nightFilled(new THREE.MeshStandardMaterial({ color: 0xd9b98a, roughness: 0.85 }), 0.8);
 const PAINT = new THREE.MeshStandardMaterial({ color: 0xff6a1a, roughness: 0.6, emissive: new THREE.Color(0.25, 0.06, 0) });
-const NEEDLES = new THREE.MeshStandardMaterial({ color: 0x2f4f36, roughness: 0.95 });
-const LEAVES = new THREE.MeshStandardMaterial({ color: 0x3d6129, roughness: 0.95 });
+const NEEDLES = nightFilled(new THREE.MeshStandardMaterial({ color: 0x2f4f36, roughness: 0.95 }), 1.5);
+const LEAVES = nightFilled(new THREE.MeshStandardMaterial({ color: 0x3d6129, roughness: 0.95 }), 1.2);
 const FLAG = new THREE.MeshStandardMaterial({ color: 0xff7a1a, roughness: 0.55, emissive: new THREE.Color(0.3, 0.08, 0), side: THREE.DoubleSide });
-const DRY = new THREE.MeshStandardMaterial({ color: 0x6d5a3c, roughness: 0.95 });
+const DRY = nightFilled(new THREE.MeshStandardMaterial({ color: 0x6d5a3c, roughness: 0.95 }), 2.2);
 
 /** A log lying from (x, y, z) along heading `h`, `len` long, tapering r0 → r1. */
 function logAlong(x: number, y: number, z: number, h: number, len: number, r0: number, r1: number): THREE.BufferGeometry {
