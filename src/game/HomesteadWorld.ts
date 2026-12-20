@@ -159,6 +159,7 @@ import { buildRibbon, buildCrownedRibbon } from '../engine/world/roads/RoadRibbo
 import { gravelMaterial, roadMaterial } from '../engine/world/roads/roadTextures';
 import { RockField, type RockSpec } from '../engine/world/terrain/RockField';
 import { GroundCover } from '../engine/world/ground/GroundCover';
+import { sageDensity, sageSatellites, sageScale } from './parcel/shrubScatter';
 import { vnoise, type CoverSample, type CoverSampler } from '../engine/world/ground/groundCoverPlan';
 import { regionFor } from '../sim/climate';
 import type { RegionId } from '../sim/regions';
@@ -1469,10 +1470,25 @@ export class HomesteadWorld {
           sage.push({ x: px, y: this.groundAt(px, pz) - 0.01, z: pz, s: 0.9 + sR * 0.9, rot, tone });
           continue;
         }
-        // sage on the open benches, thinning into the timber's edge, in patches (a flat roll gave an even grid of dark dots on snow and pasture: broad noise gathers it into stands with bare gaps; same average count)
+        // sage on the open benches, thinning into the timber's edge, in stands with bare gaps (broad noise), thicker in swales and along the drainage, thinner on steep ground,
+        // a heavy tail of big old shrubs among many small ones, and young plants crowded round an old one (scatter54: one size on a flat roll read as polka dots)
         if (s.forest > 0.25 || dz < hw + 5) continue;
         const stand = smoothstepJs(0.36, 0.64, vnoise(px * 0.06, pz * 0.06, 41) * 0.65 + vnoise(px * 0.23, pz * 0.23, 43) * 0.35);
-        if (roll / keep < 0.36 * rw.sage * (0.12 + 1.9 * stand) * (1 - s.forest / 0.25) && !blocked(px, pz) && trunkClear(px, pz, 0.8 + sR * 0.45) && !underCrown(px, pz) && !this.onPerimeterLine(px, pz, 0.5)) sage.push({ x: px, y: this.groundAt(px, pz) - 0.01, z: pz, s: 0.8 + sR * 0.45, rot, tone });
+        const forestFade = 1 - s.forest / 0.25;
+        if (roll / keep >= 0.3 * rw.sage * 2.9 * forestFade) continue;   // (the most any site can give: skip the slope and swale reads for the rest)
+        const slope = this.parcel.lot ? this.parcel.lotSlope(px, pz) : this.parcel.region.slope(px, pz);
+        const swale = smoothstepJs(-0.005, 0.05, (this.parcel.natural(px + 1.4, pz).h + this.parcel.natural(px - 1.4, pz).h + this.parcel.natural(px, pz + 1.4).h + this.parcel.natural(px, pz - 1.4).h) / 4 - s.h);
+        const site = { stand, slope, moist: Math.min(1, 0.65 * (1 - smoothstepJs(0, 18, dz - hw)) + 0.5 * swale) };
+        if (roll / keep >= 0.3 * rw.sage * sageDensity(site) * forestFade) continue;
+        const ss = sageScale(sR, site);
+        if (blocked(px, pz) || !trunkClear(px, pz, ss) || underCrown(px, pz) || this.onPerimeterLine(px, pz, 0.5)) continue;
+        sage.push({ x: px, y: this.groundAt(px, pz) - 0.01, z: pz, s: ss, rot, tone });
+        const sr = mulberry32(Math.floor(tone * 4294967) ^ 0x51ed);
+        for (const t of sageSatellites(ss, sr)) {
+          const qx = px + t.dx, qz = pz + t.dz, qh = this.parcel.natural(qx, qz);
+          if (qh.forest > 0.25 || qh.h < creek.waterY(qx) + 0.05 || Math.abs(qz - creek.zAt(qx)) < hw + 3 || blocked(qx, qz) || !trunkClear(qx, qz, t.s) || underCrown(qx, qz) || this.onPerimeterLine(qx, qz, 0.5)) continue;
+          sage.push({ x: qx, y: this.groundAt(qx, qz) - 0.01, z: qz, s: t.s, rot: sr() * 6.283, tone: sr() });
+        }
       }
     });
     this.sage.build(sage, q);
