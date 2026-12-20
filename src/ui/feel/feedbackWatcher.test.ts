@@ -54,6 +54,7 @@ describe('a late card says so', () => {
     expect(staleNote({ bornDay: 10 }, 11)).toBe('');
     expect(staleNote({ bornDay: 10 }, 30)).toBe('done 20 days ago');
     expect(staleNote({}, 30)).toBe('');
+    expect(staleNote({ bornDay: 10, heading: 'Tonight' }, 30)).toBe('');   // a lesson card: nothing was done, so no footer
   });
 });
 

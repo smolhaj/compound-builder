@@ -101,6 +101,12 @@ function living(s: GameState) {
   return out;
 }
 
+/** "2 projects are waiting on the county permit (2 days)": a permit wait is a wait, not "stuck"; any other hold keeps "stuck". */
+export function heldText(n: number, reason: string): string {
+  const are = n === 1 ? 'project is' : 'projects are';
+  return /^Waiting on /.test(reason) ? `${n} ${are} ${reason[0].toLowerCase()}${reason.slice(1)}` : `${n} ${are} stuck: ${reason}`;
+}
+
 /** The board for this state. `drive` as for the defense report (the road gate). Cheap, but see `boardCache` for the HUD. */
 export function compoundBoard(s: GameState, drive?: readonly Pt[]): CompoundBoard {
   const day = dayIndex(s.clock.t);
@@ -189,7 +195,7 @@ export function compoundBoard(s: GameState, drive?: readonly Pt[]): CompoundBoar
     if (stuck?.gentle) decisions.unshift({ id: 'stalled', text: gentleText(stuck.gentleCount ?? 1), tone: 'warn', act: { label: `Order materials, $${Math.round(stuck.cost).toLocaleString('en-US')}`, act: { type: 'order', lines: stuck.lines } } });
     else if (stuck) decisions.unshift({ id: 'stalled', text: `${stuck.escalated ? 'STUCK: ' : ''}${stuckAction(stuck)}: ${theLabel(stuck.label)} has been stuck ${stuckDaysText(stuck.days)}${stuck.others > 0 ? ` (+${stuck.others} more stuck)` : ''}`, tone: 'bad', act: { label: 'Order', act: { type: 'order', lines: stuck.lines } } }); }
   { const held = s.structures.filter(st => !isFinished(st) && holdReason(s, st));
-    if (held.length && !decisions.some(d => d.id === 'stalled')) decisions.push({ id: 'held', text: `${held.length} ${held.length === 1 ? 'project is' : 'projects are'} stuck: ${holdReason(s, held[0])}`, tone: 'warn', act: { label: 'Projects', act: { type: 'select', id: held[0].id } } }); }
+    if (held.length && !decisions.some(d => d.id === 'stalled')) decisions.push({ id: 'held', text: heldText(held.length, holdReason(s, held[0])!), tone: 'warn', act: { label: 'Projects', act: { type: 'select', id: held[0].id } } }); }
   { const hook = needsHookup(s);
     if (hook.length) decisions.push({ id: 'hookups', text: `${cap(hook[0].name.replace(/_/g, ' '))}: ${hook[0].todo}${hook.length > 1 ? ` (+${hook.length - 1} more)` : ''}`, tone: 'warn', act: { label: 'Utilities', act: open('utilities') } }); }
   for (const it of neighborBoardItems(s)) decisions.push({ ...it, act: { label: 'Outside', act: open('outside') } });

@@ -144,7 +144,8 @@ export function queueCards(queue: readonly Celebration[], incoming: readonly Cel
 }
 
 /** "done 3 days ago" for a card that was not on screen the day it was earned (it waited behind other cards or a pause); empty when it is fresh. */
-export function staleNote(c: Pick<Celebration, 'bornDay'>, today: number): string {
+export function staleNote(c: Pick<Celebration, 'bornDay' | 'heading'>, today: number): string {
+  if (c.heading) return '';   // a lesson or tip ("Water is running low") has nothing that was done: "done 3 days ago" would have no object
   const d = c.bornDay === undefined ? 0 : today - c.bornDay;
   return d >= 2 ? `done ${d} days ago` : '';
 }
