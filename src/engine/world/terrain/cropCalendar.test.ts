@@ -35,6 +35,15 @@ describe('cropCalendar', () => {
     expect(tan(cropColor(CROPS.rangePasture, 230))).toBe(true);
   });
 
+  it('summer fallow is disced brown soil, not a pale gray-cream block beside the wheat', () => {
+    const lum = (c: number[]) => 0.3 * c[0] + 0.55 * c[1] + 0.15 * c[2];
+    for (const doy of [150, 195, 225]) {
+      const f = cropColor(CROPS.fallow, doy);
+      expect(lum(f)).toBeLessThan(0.32);
+      expect(f[0] - f[2]).toBeGreaterThan(0.12);   // warm, not gray
+    }
+  });
+
   it('wraps smoothly round the new year', () => {
     for (const keys of Object.values(CROPS)) {
       const a = cropColor(keys, 365), b = cropColor(keys, 1);
