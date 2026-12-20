@@ -121,6 +121,9 @@ import { entrancePick, nearestSpot, onEntrancePreview, setEntrancePreview } from
 import { WorldQuickTask } from '../ui/QuickTaskMenu';
 import { useQuickTaskStore } from '../store/quickTaskStore';
 
+/** The oasis grade's 'inside the held walls' while a raid cutscene plays: the cut keeps the outside (cold) grade so one night is one color. */
+const CUTSCENE_OASIS_INSIDE = 0.15;
+
 /** Background damp of the season (ground darkens a little in the shoulder seasons). */
 const SEASON_WETNESS: Record<VisualSeason, number> = { spring: 0.22, fall: 0.28, winter: 0.14, summer: 0 };
 
@@ -832,7 +835,7 @@ export function GameCanvas() {
       if (ruin) inLook.amt += (look.skyAmt - inLook.amt) * 0.9 * ruin.amt;
       ws.setCollapseLook({ dim: inLook.dim, tint: look.skyTint, amt: inLook.amt, night: look.skyNight, cast: inLook.cast, sat: inLook.sat, contrast: inLook.contrast, sunScale: look.sunScale, sunLower: look.sunLower, wash: look.scorch, townGlow: look.townGlow, flicker: look.flicker, fireGlow: look.fireGlow, smoke: look.smoke, nightLift: look.nightLift, nightGlow: look.nightGlow,
         fog: look.fog, haze: look.haze, townLights: look.townLights, traffic: look.traffic, convoy: look.convoy, flashes: look.flashes, aurora: look.aurora, comet: look.comet, az: look.az });
-      ws.cutsceneLift = player.active || qcam.active ? 1 : 0;
+      ws.cutsceneLift = player.active || qcam.active ? 1 : cs?.phase === 'prompt' ? 0.55 : 0;   // (the Watch prompt at night: the yard and the fence read, half the scene lift, so the night stays night)
       ws.setWeather(wx, Math.max(weather.flash, look.flash, 0.6 * (getHitLive()?.flash ?? 0)), weather.skyLightning);
       // lamps on inside from dusk (which windows, and how, is the atmosphere's: who's up, power, blackout curtains)
       setWindowGlow(Math.max(0, Math.min(1, (ws.nightFactor - 0.25) / 0.4)), now / 1000, world.atmos.warmth, world.atmos.hearthFire, ws.farGlow);
@@ -943,7 +946,7 @@ export function GameCanvas() {
       }
       ws.tick(dt);
       // the oasis contrast: warm inside the held walls, cold and ashy outside, dimmed by a breach or a raid (atmosphere/OasisState.ts)
-      { const o = oasis.update(dt, gs, ws.camera.position, cam.target, world.groundAt(ws.camera.position.x, ws.camera.position.z), battle.playing ? 'attack' : gs.gate.pending ? 'knock' : 'none'); ws.setOasis(o.collapse, o.safety, o.inside); }
+      { const o = oasis.update(dt, gs, ws.camera.position, cam.target, world.groundAt(ws.camera.position.x, ws.camera.position.z), battle.playing ? 'attack' : gs.gate.pending ? 'knock' : 'none'); ws.setOasis(o.collapse, o.safety, player.active ? Math.min(o.inside, CUTSCENE_OASIS_INSIDE) : o.inside); }   // (a raid cutscene holds one grade for the whole night: the camera in the yard at the orders card must not turn the same 2 AM sky into the warm dusk of a held place)
       ws.updateDayNight(t);
       blueprintOv.update(performance.now());
       if (!lowRender.on) {
