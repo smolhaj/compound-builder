@@ -34,6 +34,8 @@ describe('ground contact: no piece hovers over the drawn ground', () => {
       a.scene.updateMatrixWorld(true);
       expect(feetOf(a).length, 'stairs declared their feet').toBeGreaterThanOrEqual(10);
       expect(fmt(floatingFeet(a, FOOT_TOL))).toEqual([]);
+      // and no stair flight ends inside the hill (a house in a cut): a hand of bury is the foot's own bedding, more is a flight starting underground (claude/floatfix71)
+      expect(fmt(feetOf(a).filter(f => /stair/.test(f.what) && f.gap < -0.1).map(f => ({ what: `${f.piece} ${f.what}`, gap: f.gap, at: [f.x, f.z] as [number, number] })))).toEqual([]);
     });
   }
 });
