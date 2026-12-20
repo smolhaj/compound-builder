@@ -121,7 +121,8 @@ export const CROPS: Record<CropId, CropKey[]> = {
     [172, [0.53, 0.43, 0.22]], [300, [0.54, 0.43, 0.26]], [335, [0.47, 0.41, 0.27]], [365, [0.45, 0.40, 0.27]],
   ],
   // Summer fallow / disced ground
-  fallow: [[1, [0.45, 0.37, 0.25]], [180, [0.46, 0.36, 0.23]], [365, [0.45, 0.37, 0.25]]],
+  // (crop block 60: held at 0.46 0.36 0.23 all summer it was a pale gray-cream block from the air, brighter and less saturated than the gold wheat beside it in Mountain West and Plains aerials; disced summer soil is a darker, warmer brown. Winter ends are unchanged)
+  fallow: [[1, [0.45, 0.37, 0.25]], [95, [0.38, 0.29, 0.19]], [140, [0.30, 0.21, 0.12]], [230, [0.30, 0.21, 0.12]], [300, [0.38, 0.30, 0.20]], [335, [0.45, 0.37, 0.25]], [365, [0.45, 0.37, 0.25]]],
   // Coastal row crops (strawberries, lettuce, celery): green most of the year, beds re-made in the fall
   rowVeg: [
     [1, [0.27, 0.36, 0.15]], [90, [0.24, 0.40, 0.14]], [200, [0.29, 0.39, 0.15]],

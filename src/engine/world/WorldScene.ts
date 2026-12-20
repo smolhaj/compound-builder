@@ -589,10 +589,10 @@ export class WorldScene {
       this._sunLight.intensity *= dim;
       this._sunLight.shadow.intensity *= 1 - overcast * 0.72;
       this._rimLight.intensity *= dim;
-      this._fillLight.intensity *= 1 - overcast * 0.35;
+      this._fillLight.intensity *= 1 - overcast * 0.35 * (1 - 0.7 * wn);   // (a storm night keeps most of the sky fill: the ground was near black, median luma 16 of 255)
       const lum = (this._hemiLight.color.r + this._hemiLight.color.g + this._hemiLight.color.b) / 3;
       this._hemiLight.color.lerp(tmp.setRGB(lum, lum, lum * 1.04), overcast * 0.7);
-      this._hemiLight.intensity *= (1 - overcast * 0.12) * (1 - wx.storm * 0.35 * (1 - 0.7 * wn));
+      this._hemiLight.intensity *= (1 - overcast * 0.12 * (1 - 0.6 * wn)) * (1 - wx.storm * 0.35 * (1 - 0.85 * wn));
       if (wx.flash > 0.001) {
         this._hemiLight.intensity += wx.flash * (0.95 + 0.75 * wn);   // (at night the dark ground has room: a strike must visibly light the yard, not just the cloud)   // (1.7 clipped the warm grass's red and green channels first: the ground went yellow at full strength)
         this._hemiLight.color.lerp(tmp.setRGB(0.84, 0.9, 1.0), wx.flash * 0.9);

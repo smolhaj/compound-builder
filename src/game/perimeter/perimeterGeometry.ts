@@ -23,6 +23,7 @@ import { KIT, driveCrossing, gateKitLayout } from './gateKitLayout';
 import { STEP_FAR, STEP_NEAR, stepSide } from '../../sim/standingSurfaces';
 import { FIRING_STEP, stepHeight } from '../../sim/lineOfFire';
 import { PERIMETER, RAZOR, isContainerKind, footingOf, hasSkirt, runGrowth, runProgress, wallLength, type PerimeterKind, type PerimeterRun, type Pt } from '../../sim/perimeter';
+import { lampPoolMesh, type PoolQuad } from '../fx/lampPool';
 
 const M = 1 / 6;
 /** The dark inside of a bore: one shared material (never disposed with a run's geometry). */
@@ -117,6 +118,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
   // an upgrade of a finished run is drawn beside the old tier (not on top of it) until it is done and the old one comes down
   const run = run0.replaces ? { ...run0, pts: offsetPts(run0.pts, (run0.replacesKind === 'container_wall' || run0.replacesKind === 'container_stack') ? 0.36 : UPGRADE_OFFSET) } : run0;
   const bits = new Map<KitMaterialId, THREE.BufferGeometry[]>();
+  let deckPools: PoolQuad[] | null = null;
   /** Geometry drawn with its own material (the dark inside of a bore, seen from inside). */
   const tubes: THREE.BufferGeometry[] = [];
   /** The steel doors of a corridor, each its own group so the world can open and close it (game/perimeter/CorridorDoors). */
@@ -511,6 +513,8 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
       const access = walkwayAccess(run);
       const bayLen = deckShape(host).bayLen;
       let lampK = 0;
+      /** Night lamp pools (fx/lampPool.ts): one on the deck under each deck lamp, one at each stair foot; drawn only with power. */
+      const pools: PoolQuad[] = [];
       for (const [s0, s1] of spans) {
         const n = bayCount(s0, s1, bayLen);
         for (let i = 0; i < n; i++) {
@@ -564,6 +568,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
               const sx = gx(pa, off + DW / 2), sz = gz(pa, off + DW / 2);
               add('steel', new THREE.CylinderGeometry(0.006, 0.006, 0.4 * M, 4).translate(sx, py + RH + 0.18 * M, sz));
               add(lit ? 'bulb' : 'enamel', new THREE.SphereGeometry(0.06 * M, 8, 6).scale(1, 0.7, 1).translate(sx, py + RH + 0.4 * M, sz));
+              if (lit) pools.push({ x: gx(pa, off), y: py + 0.05 * M, z: gz(pa, off), size: 3.8 * M });
             }
           }
           // brackets under a deck set back on a thin wall: a diagonal steel brace every bay
@@ -601,7 +606,13 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
         }
         // a landing plate and a gate-width apron at the foot
         add('concrete', new THREE.BoxGeometry(1.4 * M, 0.04 * M, 1.4 * M).rotateY(-Math.atan2(q.dz, q.dx)).translate(gx(qa, uIn + run1 + 0.5 * M), base + 0.02 * M, gz(qa, uIn + run1 + 0.5 * M)));
+        // a lamp post at the foot, on the landing beside the stair rail: a pole and a lamp head, and its pool on the landing and the ground round it
+        const lpu = uIn + run1 + 0.55 * M, lpx = gx(qa, lpu) + q.dx * 0.62 * M, lpz = gz(qa, lpu) + q.dz * 0.62 * M;
+        add('steel', new THREE.CylinderGeometry(0.012, 0.012, 1.9 * M, 5).translate(lpx, base + 0.04 * M + 0.95 * M, lpz));
+        add(lit ? 'bulb' : 'enamel', new THREE.SphereGeometry(0.06 * M, 8, 6).scale(1, 0.7, 1).translate(lpx, base + 0.04 * M + 1.95 * M, lpz));
+        if (lit) pools.push({ x: gx(qa, uIn + run1 + 0.5 * M), y: base + 0.05 * M, z: gz(qa, uIn + run1 + 0.5 * M), size: 4.2 * M });
       }
+      deckPools = pools;
       break;
     }
     case 'thorn_hedge': {
@@ -1240,6 +1251,8 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
   if (FIRING_STEP.has(run.kind as never)) drawStep();
 
   const group = new THREE.Group();
+  const poolMesh = deckPools ? lampPoolMesh(deckPools) : null;
+  if (poolMesh) group.add(poolMesh);
   for (const [m, list] of bits) {
     const geo = mergeGeometries(list);
     list.forEach(x => x.dispose());
