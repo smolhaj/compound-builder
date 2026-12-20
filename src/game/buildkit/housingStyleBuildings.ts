@@ -66,7 +66,7 @@ const STAIR_DEEP = 0.7;
  * away from the floor (`ground`, the footing function of BuildOpts) the flight goes on down to meet it, so the foot never hovers; a landing slab lies at the foot.
  * Declares its foot (`Parts.foot`) for the ground-contact audit. Returns the z of the foot.
  */
-function deckStair(p: Parts, x: number, zTop: number, dir: 1 | -1, yTop: number, yBot: number, w: number, run = 0.05, ground?: GroundAt, land: readonly [number, number] = [w + 0.08, 0.14]): number {
+function deckStair(p: Parts, x: number, zTop: number, dir: 1 | -1, yTop: number, yBot: number, w: number, run = 0.05, ground?: GroundAt, land: readonly [number, number] = [w + 0.08, 0.14], landMat: KitMaterialId = 'deck'): number {
   let n = Math.max(3, Math.round((yTop - yBot) / 0.03));
   if (ground) for (let k = 0; k < 4; k++) {
     const g = Math.max(-STAIR_DEEP, lowGround(ground, x + p.ox, zTop + dir * n * run + p.oz));
@@ -86,8 +86,8 @@ function deckStair(p: Parts, x: number, zTop: number, dir: 1 | -1, yTop: number,
     p.add('log_end', cyl(0.013, 0.17, x + sx * (w / 2 - 0.01), yTop, zTop, 6), 'openings');
     p.add('log_end', cyl(0.013, 0.17, x + sx * (w / 2 - 0.01), yBot, zFoot, 6), 'openings');
   }
-  // the landing: a paver slab at the foot, its top at the lowest tread's underside, bedded a hand deep
-  p.add('pavers', box(land[0], 0.02, land[1], x, yBot - 0.016, zFoot + dir * (land[1] / 2 - 0.01)), 'deck');
+  // the landing: a landing slab at the foot (boards, or pavers where the caller says), its top at the lowest tread's underside, bedded a hand deep
+  p.add(landMat, box(land[0], 0.02, land[1], x, yBot - 0.016, zFoot + dir * (land[1] / 2 - 0.01)), 'deck');
   p.foot('deck stair', x, zFoot, yBot);
   return zFoot;
 }
@@ -216,7 +216,7 @@ function lodgeShell(p: Parts, o: LodgeShell): void {
     p.add('wood_dark', box(Math.abs(x1 - x0) + 0.04, 0.06, Math.abs(z1 - z0) + 0.04, (x0 + x1) / 2, deckY - 0.04, (z0 + z1) / 2).translate(0, 0, 0), 'deck');
   }
   // the front stair comes down the middle to the pad, a stone landing at its foot
-  deckStair(p, 0, dz, 1, y0 - 0.003, 0, 0.34, 0.055, p.opts.footing, [0.5, 0.2]);
+  deckStair(p, 0, dz, 1, y0 - 0.003, 0, 0.34, 0.055, p.opts.footing, [0.5, 0.2], 'pavers');
   // the downhill patio under the back deck
   p.add('pavers', box(2 * dx, 0.012, 0.5, 0, 0, -dz - 0.05), 'deck');
 
