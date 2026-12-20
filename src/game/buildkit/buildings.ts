@@ -37,7 +37,7 @@ import { DOCK_BUILDERS } from './dockBuildings';
 import { OUTPOST_BUILDERS } from './outpostBuildings';
 import { HERD_BUILDERS } from './herdBuildings';
 import { COMFORT_BUILDERS } from './comfortBuildings';
-import { HOUSING_BUILDERS, HOUSING_SEATS } from './housingStyleBuildings';
+import { HOUSING_BUILDERS, HOUSING_SEATS, deckStairFeet } from './housingStyleBuildings';
 import { TERRACE_BUILDERS } from './terraceProps';
 
 /** Seats for evenings at home: local x, z and the point the sitter faces. */
@@ -582,7 +582,10 @@ const footReach = (def: KitPieceDef): number => def.cellsZ * CELL / 2 + Math.max
 
 /** Which footing the ground asks for under this piece (empty: none); a change means the building is drawn again. */
 export function footingKeyOf(def: KitPieceDef, ground: (lx: number, lz: number) => number): string {
-  return footingKey(def.cellsX * CELL / 2, def.cellsZ * CELL / 2, ground, footReach(def));
+  const k = footingKey(def.cellsX * CELL / 2, def.cellsZ * CELL / 2, ground, footReach(def));
+  // (a deck stair's foot goes on down to ground that falls away under it: the building is drawn again when that ground moves)
+  const s = Math.round(Math.max(-0.7, Math.min(0, ...deckStairFeet(def.id).map(([x, z]) => Math.min(ground(x, z), ground(x + 0.1, z), ground(x - 0.1, z), ground(x, z + 0.1), ground(x, z - 0.1))))) * 40);
+  return s ? `${k}|s${s}` : k;
 }
 
 function addFooting(g: THREE.Group, def: KitPieceDef, ground: (lx: number, lz: number) => number): void {
