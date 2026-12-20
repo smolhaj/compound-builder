@@ -153,7 +153,14 @@ try {
     if (phi !== null) { const P = polar(phi + 0.35, dm.r + 7.5), T = polar(phi, dm.r + 0.8); await pose([P[0], 3.2, P[1]], [T[0], 0.4, T[1]], 58);
       if (process.env.HIDE) console.error('HIDE', await page.evaluate(([rx, tx, tz, r]) => { const re = new RegExp(rx), seen = new Map(), v = new window.__cb.THREE.Vector3(); window.__cb.ws.scene.traverse(o => { if (!o.isMesh || !o.visible) return; o.getWorldPosition(v); let n = o.name, q = o.parent; for (let i = 0; i < 4 && q; i++, q = q.parent) n = (q.name || '?') + '/' + n; o.geometry.computeBoundingBox(); const c = o.geometry.boundingBox.getCenter(v.clone()).applyMatrix4(o.matrixWorld); if (Math.hypot(c.x - tx, c.z - tz) < r) { seen.set(n, (seen.get(n) || 0) + 1); if (rx && re.test(n)) o.visible = false; } }); return [...seen]; }, [process.env.HIDE === '1' ? '' : process.env.HIDE, T[0], T[1], 6]));
       if (process.env.HIDE) console.error('BOX', await page.evaluate(() => { const out = [], W = window.__cb.world; window.__cb.ws.scene.traverse(o => { if (o.isMesh && o.name === 'plant_machinery') { const b = new window.__cb.THREE.Box3().setFromObject(o); out.push([b.min.toArray(), b.max.toArray(), o.parent.position.toArray(), W.parcel ? [W.parcel.height(b.min.x, b.min.z), W.parcel.height(b.max.x, b.max.z), W.parcel.height(b.min.x, b.max.z), W.parcel.height(b.max.x, b.min.z)] : null, W.groundAt ? [W.groundAt(b.min.x, b.min.z), W.groundAt(b.max.x, b.max.z)] : null]); } }); return JSON.stringify(out); }));
-      await shot('09-plant-yard'); }
+      await shot('09-plant-yard');
+      // PROBE=1: the pads, the dome's wall plan and the ground along the yard's axis, the yard's corners and four lines out of it (the embankment check)
+      if (process.env.PROBE) console.error('PROBE09', await page.evaluate(async ([id, r]) => {
+        const w = window.__cb.world, m = await import('/src/sim/dome/plantYard.ts'), st = window.__cb.game.getState().game.structures.find(s => s.id === id), y = m.yardGeometry('glass', r, st.rot ?? 0);
+        const b = [...w._built.values()].find(q => q.placed.id === id), g = (x, z) => +w.groundAt(x, z).toFixed(2), ax = (u, v) => [st.x + Math.sin(y.phi) * (r + m.YARD_GAP + v) + y.et[0] * u, st.z + Math.cos(y.phi) * (r + m.YARD_GAP + v) + y.et[1] * u];
+        const rows = []; for (const u of [-y.W / 2, 0, y.W / 2]) { const row = []; for (let v = -0.4; v <= y.D + 3.2; v += 0.4) { const [x, z] = ax(u, v); row.push(g(x, z)); } rows.push([+u.toFixed(1), row.join(' ')]); }
+        return JSON.stringify({ W: y.W, D: y.D, wall: b && b.wall ? { rect: b.wall.rect, y: b.wall.y, skirt: b.wall.skirt, maxH: b.wall.maxH } : null, pads: w.parcel.pads.map(q => [q.x0, q.z0, q.x1, q.z1, q.y, q.skirt].map(n => +n.toFixed(2))), corners: y.corners.map(c => [+(st.x + c[0]).toFixed(1), +(st.z + c[1]).toFixed(1)]), rowsFromInnerWall: rows });
+      }, [D.id, dm.r])); }
   }
   await getCbp();
   if (cbp && want('10')) { // the control block, through its glass
