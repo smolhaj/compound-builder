@@ -249,8 +249,39 @@ export class Parts {
    */
   readonly feet: Array<{ x: number; z: number; y: number; what: string }> = [];
   foot(what: string, x: number, z: number, y: number): void { this.feet.push({ what, x: x + this.ox, z: z + this.oz, y }); }
+  /** Inside window sill boards waiting for the furniture (frame before the offset, with the offset they were added under). */
+  readonly sillBoards: Array<{ alongX: boolean; bw: number; y: number; x: number; z: number; ox: number; oz: number }> = [];
+  /** Draw the sill boards, each cut short where a recorded solid piece stands in its depth and height (a board never runs into the back of a cabinet or an armchair). */
+  flushSills(): void {
+    const list = this.sillBoards.splice(0), D = 0.034, H = 0.008;
+    const items = CLIP.on ? CLIP.solids.filter(q => (q.kind === 'item' && q.solid) || (q.kind === 'wall' && q.tag !== 'outer')) : [];
+    const ox = this.ox, oz = this.oz;
+    for (const b of list) {
+      const lo = (b.alongX ? b.x : b.z) - b.bw / 2, hi = (b.alongX ? b.x : b.z) + b.bw / 2, c = b.alongX ? b.z : b.x;
+      const cuts: Array<[number, number]> = [];
+      for (const q of items) {
+        if (!(q.y0 < b.y - 0.001 && q.y1 > b.y - H + 0.001)) continue;
+        const cs = Math.abs(Math.cos(q.rot)), sn = Math.abs(Math.sin(q.rot)), ex = cs * q.hx + sn * q.hz, ez = sn * q.hx + cs * q.hz;
+        const [a0, a1, c0, c1] = b.alongX ? [q.cx - ex, q.cx + ex, q.cz - ez, q.cz + ez] : [q.cz - ez, q.cz + ez, q.cx - ex, q.cx + ex];
+        if (Math.min(c1, c + D / 2) - Math.max(c0, c - D / 2) > 0.004 && a1 > lo && a0 < hi) cuts.push([a0, a1]);
+      }
+      cuts.sort((m, n) => m[0] - n[0]);
+      let at = lo;
+      const spans: Array<[number, number]> = [];
+      for (const [a0, a1] of cuts) { if (a0 > at) spans.push([at, a0]); at = Math.max(at, a1); }
+      if (hi > at) spans.push([at, hi]);
+      this.ox = b.ox; this.oz = b.oz;
+      for (const [a0, a1] of spans) {
+        if (a1 - a0 < 0.02) continue;
+        const m = (a0 + a1) / 2;
+        this.add('trim', b.alongX ? new THREE.BoxGeometry(a1 - a0, H, D).translate(m, b.y - H / 2, c) : new THREE.BoxGeometry(D, H, a1 - a0).translate(c, b.y - H / 2, m), 'interior');
+      }
+    }
+    this.ox = ox; this.oz = oz;
+  }
   /** One mesh per layer × material, tagged userData.layer; colliders on the group. */
   finish(): THREE.Group {
+    this.flushSills();
     const group = new THREE.Group();
     const seenByLayer = new Map<string, Map<number, THREE.BufferGeometry[]>>();
     for (const [k, list] of this.map) {
@@ -362,8 +393,8 @@ export function windowAt(parts: Parts, cx: number, cz: number, y: number, nx: nu
   if (parts.opts.home && y - parts.deckY < 0.5 && w >= 0.1) {
     // an inside sill board under the glass, a shelf for a candle, jars or a pot (buildkit/cozyDress.ts)
     const inX = -wallT - 0.015, bw = w - 0.02;
-    const board = alongX ? new THREE.BoxGeometry(bw, 0.008, 0.034).translate(cx, y - 0.004, cz + nz * inX) : new THREE.BoxGeometry(0.034, 0.008, bw).translate(cx + nx * inX, y - 0.004, cz);
-    parts.add('trim', board, 'interior');
+    // (the board is drawn at finish, once the furniture is down, and stops where a piece stands under the window: flushSills)
+    parts.sillBoards.push({ alongX, bw, y, x: alongX ? cx : cx + nx * inX, z: alongX ? cz + nz * inX : cz, ox: parts.ox, oz: parts.oz });
     parts.sills.push({ x: cx + nx * (-wallT - 0.017), z: cz + nz * (-wallT - 0.017), y, rot: Math.atan2(-nx, -nz), w: bw });
   }
   parts.add(trim, bx(w + 2 * t, t, 0.016, 0, y + h, c + out));

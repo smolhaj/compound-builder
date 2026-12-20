@@ -476,7 +476,7 @@ function floorhatch(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Gro
     // the cap under the house floor, with the opening for the stair (hidden in the cutaway with the roof)
     for (const r of minusHoles({ x0: -0.25, x1: 0.25, z0: -0.25, z1: 0.25 }, [{ x0: hole.x0 - 0.006, x1: hole.x1 + 0.006, z0: hole.z0 - 0.006, z1: hole.z1 + 0.006 }])) p.add('concrete', box(r.x1 - r.x0, 0.04, r.z1 - r.z0, (r.x0 + r.x1) / 2, depth - 0.052, (r.z0 + r.z1) / 2), 'roof');
     // steel frame round the opening, flush with the floor, and the rubber gasket on its inner lip
-    const fx0 = hole.x0 - 0.006, fx1 = hole.x1 + 0.006, fz0 = hole.z0 - 0.006, fz1 = hole.z1 + 0.006;
+    const fx0 = Math.max(hole.x0 - 0.006, inner.x0), fx1 = Math.min(hole.x1 + 0.006, inner.x1), fz0 = hole.z0 - 0.006, fz1 = hole.z1 + 0.006;   // the frame stops at the shaft wall
     for (const [w, d, x, z] of [[fx1 - fx0, 0.006, (fx0 + fx1) / 2, fz0 + 0.003], [fx1 - fx0, 0.006, (fx0 + fx1) / 2, fz1 - 0.003], [0.006, fz1 - fz0, fx0 + 0.003, (fz0 + fz1) / 2], [0.006, fz1 - fz0, fx1 - 0.003, (fz0 + fz1) / 2]] as const) p.add('steel', box(w, 0.014, d, x, depth - 0.008, z), I);
     for (const [w, d, x, z] of [[hole.x1 - hole.x0, 0.003, (hole.x0 + hole.x1) / 2, hole.z0 + 0.0015], [hole.x1 - hole.x0, 0.003, (hole.x0 + hole.x1) / 2, hole.z1 - 0.0015], [0.003, hole.z1 - hole.z0, hole.x0 + 0.0015, (hole.z0 + hole.z1) / 2], [0.003, hole.z1 - hole.z0, hole.x1 - 0.0015, (hole.z0 + hole.z1) / 2]] as const) p.add('rubber', box(w, 0.006, d, x, depth - 0.004, z), I);
     // the three flights: wood treads, stringers, hand rails on both edges, an amber strip under every tread nose
@@ -541,7 +541,7 @@ function corridor(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Group
       { len: 1.0 * M, dep: 0.35 * M, fn: a => pantryShelf(a, 1.0, 1.5), sides: ['left'] },
       { len: 1.0 * M, dep: 0.35 * M, fn: a => pantryShelf(a, 1.0, 1.5), sides: ['left'] },
       { len: 2.0 * M, dep: 0.95 * M, along: true, fn: a => Furniture.bunk(a, 'quilt_red', 'quilt_blue'), sides: ['right'] },
-      { len: 1.2 * M, dep: 0.4 * M, fn: a => Furniture.bench(a, 1.2), sides: ['right', 'left'] },
+      { len: 1.2 * M, dep: 0.43 * M, fn: a => Furniture.bench(a, 1.2), sides: ['right', 'left'] },
     ]);
     c.hang(['left', 'right'], 1.0 * M, 0, a => Furniture.coatPegs(a, 1.0), 0.8);
     c.hang(['right', 'left'], 0.2 * M, 0.5 * M, a => Equipment.extinguisher(a), 1);
