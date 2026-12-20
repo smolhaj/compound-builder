@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { newGame } from './state';
 import { triggerDisaster } from './disaster';
-import { compoundBoard } from './compoundBoard';
-import { actKey, CRISIS_ROWS, TODO_ROWS, whatToDo } from './whatToDo';
+import { boardCache, compoundBoard } from './compoundBoard';
+import { actKey, CRISIS_ROWS, TODO_ROWS, todoKey, whatToDo } from './whatToDo';
 
 describe('whatToDo', () => {
   it('shows at most three rows, first an alarm when food runs out', () => {
@@ -109,5 +109,27 @@ describe('whatToDo', () => {
       expect(lead.map(r => r.tone)).toEqual([...lead.map(r => r.tone)].sort((a, b) => (a === b ? 0 : a === 'bad' ? -1 : 1)));
     });
     it('a calm game has no crisis flag', () => { expect(whatToDo(newGame(3)).crisis).toBeUndefined(); });
+  });
+  describe('a scratch on day 0', () => {
+    const ids = (g: ReturnType<typeof newGame>) => whatToDo(g).rows.map(r => r.id);
+    it('a small knock on day 0 is not a red alarm; a real wound is', () => {
+      const g = newGame(3);
+      g.personState[0].needs.hurt.push({ what: 'a sprain from a fall in the dark', sev: 10 });
+      expect(ids(g)).not.toContain('alarm:hurt');
+      g.personState[0].needs.hurt.push({ what: 'a deep cut', sev: 30 });
+      expect(ids(g)).toContain('alarm:hurt');
+    });
+    it('after day 0 even a scratch is listed', () => {
+      const g = newGame(3); g.clock.t = 2.3;
+      g.personState[0].needs.hurt.push({ what: 'a sprain', sev: 10 });
+      expect(ids(g)).toContain('alarm:hurt');
+    });
+  });
+  it('a wound within the same game day reaches the cached board and the card key', () => {
+    const g = newGame(3), cache = boardCache(), k0 = todoKey(g);
+    expect(cache(g).threats.some(x => x.id === 'hurt')).toBe(false);
+    g.personState[0].needs.hurt.push({ what: 'a deep cut', sev: 30 });
+    expect(cache(g).threats.some(x => x.id === 'hurt')).toBe(true);
+    expect(todoKey(g)).not.toBe(k0);
   });
 });

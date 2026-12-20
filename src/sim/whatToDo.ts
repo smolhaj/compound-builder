@@ -7,7 +7,7 @@
  * Each row has one click (`act`, the same actions the Build tab's buttons run). A row never repeats another's action. Pure (tested).
  */
 import type { Pt } from './perimeter';
-import { compoundBoard, type BoardItem, type CompoundBoard } from './compoundBoard';
+import { compoundBoard, hurtSig, type BoardItem, type CompoundBoard } from './compoundBoard';
 import { firstHour, type FirstHour, type GoalAct, type GoalMemory } from './firstHour';
 import { feltChain } from './felt/goalLib';
 import { suggestions, type Suggestion } from './guidance';
@@ -94,6 +94,11 @@ export function actKey(a: GoalAct | undefined): string {
 const fix = (a: GoalAct | undefined, s: GameState, label: string): TodoRow['act'] =>
   a ? { label, act: a, ...(a.type === 'order' && orderProblem(s, a.lines) ? { off: orderProblem(s, a.lines) === 'cannot_afford' ? `Need ${usdShort(orderShortfall(s, a.lines))} more` : 'Cannot order that now (nobody is delivering)' } : {}) } : undefined;
 
+/** Everyone hurt is only scratched (no wound at severity 20 or more, nobody under 70 health): on day 0 that is not a red alarm on the very first card; the board still lists it and the Family tab has it. */
+function scratchesOnly(s: GameState): boolean {
+  return s.personState.every(p => p.needs.died != null || (p.needs.health >= 70 && p.needs.hurt.every(h => h.sev < 20)));
+}
+
 function boardAlarms(s: GameState, b: CompoundBoard): TodoRow[] {
   const out: TodoRow[] = [];
   const v = (id: string) => b.vitals.find(x => x.id === id);
@@ -114,7 +119,7 @@ function boardAlarms(s: GameState, b: CompoundBoard): TodoRow[] {
   const power = v('power');
   if (power?.tone === 'bad') out.push({ id: 'alarm:power', kind: 'alarm', tone: 'bad', title: 'Power is short', sub: 'More is used than made. Cut the load or add supply.', act: { label: 'Open Utilities', act: { type: 'open', right: 'utilities' } } });
   const hurt = b.threats.find(t => t.id === 'hurt');
-  if (hurt) out.push({ id: 'alarm:hurt', kind: 'alarm', tone: 'bad', title: `${hurt.text[0].toUpperCase()}${hurt.text.slice(1)}`, sub: 'Dressings, rest and medicine help most.', act: { label: 'Open People', act: { type: 'open', right: 'family' } } });
+  if (hurt && !(openingHour(s) && scratchesOnly(s))) out.push({ id: 'alarm:hurt', kind: 'alarm', tone: 'bad', title: `${hurt.text[0].toUpperCase()}${hurt.text.slice(1)}`, sub: 'Dressings, rest and medicine help most.', act: { label: 'Open People', act: { type: 'open', right: 'family' } } });
   const air = b.threats.find(t => t.id === 'dome_air');
   if (air) out.push({ id: 'alarm:dome', kind: 'alarm', tone: air.tone === 'bad' ? 'bad' : 'warn', title: air.text, sub: 'Open the vents, restore power, or buy filtering.', act: { label: 'Open the Dome page', act: { type: 'open', right: 'utilities' } } });
   const stuck = b.decisions.find(d => d.id === 'stalled' && d.tone === 'bad');   // (the calm "waiting on you to order" line is a next-step row below)
@@ -239,5 +244,5 @@ export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
 /** A cheap key: the card is worked out again only when one of these changes (the day, a build, a card, a person, the cash in 50 steps). */
 export function todoKey(s: GameState, ctxKey = ''): string {
   const fin = s.structures.reduce((a, st) => a + (st.finishedAt !== null ? 1 : 0), 0);
-  return `${dayIndex(s.clock.t)}|${s.structures.length}|${fin}|${s.crews?.length ?? 0}|${s.orders.length}|${s.rental ? 1 : 0}|${Object.keys(s.nagSnooze ?? {}).join(',')}|${s.people.length}|${s.gate.pending ? 1 : 0}|${s.perimeter.length}|${s.disaster.phase}|${Math.floor(s.money / 50)}|${Math.floor(s.clock.t * 4)}|${ctxKey}`;
+  return `${hurtSig(s)}|${dayIndex(s.clock.t)}|${s.structures.length}|${fin}|${s.crews?.length ?? 0}|${s.orders.length}|${s.rental ? 1 : 0}|${Object.keys(s.nagSnooze ?? {}).join(',')}|${s.people.length}|${s.gate.pending ? 1 : 0}|${s.perimeter.length}|${s.disaster.phase}|${Math.floor(s.money / 50)}|${Math.floor(s.clock.t * 4)}|${ctxKey}`;
 }
