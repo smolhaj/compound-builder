@@ -96,6 +96,9 @@ export interface SitePad {
   climb: ReturnType<typeof climbOf> | null;
 }
 
+/** Wheeled rigs: drawn with no retaining wall (see sitePad). */
+const RIG_PAD = /^(rv_camper|travel_trailer)$/;
+
 export function sitePad(def: KitPieceDef, p: Placed, ctx: SitePadCtx): SitePad {
   const r = footprint(def, p.x, p.z, p.rot);
   const below = isUnderground(def);
@@ -116,7 +119,8 @@ export function sitePad(def: KitPieceDef, p: Placed, ctx: SitePadCtx): SitePad {
   // a pad cut into a slope is held by a dry-stack wall (sim/retainPlan): a flat apron round the building on the walled sides, the terrain eased only over the wall
   let wall: PadPlan | null = null;
   // (the big domes are walled like a building; the small ones and every other wall-less kind are not)
-  if (!below && pad && ctx.isLot && (isGradedTier(tierOfKind(p.kind)) || !WALLLESS.test(p.kind))) {
+  // (a wheeled rig, the joiner's RV or travel trailer, is drawn on its gravel pad with the gentle skirt and no wall, stair or flagstone landing: they read as stray slabs round a 17 ft vehicle. Render only: sim/retaining.ts still plans and prices the wall, claude/hover63)
+  if (!below && pad && ctx.isLot && !RIG_PAD.test(p.kind) && (isGradedTier(tierOfKind(p.kind)) || !WALLLESS.test(p.kind))) {
     // the ground as it is now (earlier pads and the road bed included), so a wall never floats over or sinks into what they graded
     wall = planPad(r, ctx.natural, ctx.near, ctx.seen);
     // a drive or the county road crossing the pad leaves it with the old gentle skirt: no wall may stand across a way in
