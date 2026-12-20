@@ -874,7 +874,7 @@ export function placementProblem(def: KitPieceDef, x: number, z: number, rot: nu
 }
 
 export const PROBLEM_TEXT: Record<PlaceProblem, string> = {
-  off_parcel: 'Outside your land',
+  off_parcel: 'Outside your land: place it inside the property line (the Boundary overlay in the View box draws the line)',
   water: 'In the creek',
   water_near_dome: 'Too close to water: move the dome or pick another spot (its pad, plant yard and cleared ground need dry land)',
   too_steep: 'Too steep — find flatter ground',

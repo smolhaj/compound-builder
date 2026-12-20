@@ -61,7 +61,7 @@ function PanelStrip({ maxWidth, children }: { maxWidth: number; children: ReactN
   </div>;
 }
 
-export function ActionBar({ alerts, dim, fresh, tickerOn }: { alerts: Partial<Record<DrawerId, Tone>>; dim: ReadonlySet<DrawerId>; fresh: ReadonlySet<DrawerId>; tickerOn: boolean }) {
+export function ActionBar({ alerts, why = {}, dim, fresh, tickerOn }: { alerts: Partial<Record<DrawerId, Tone>>; /** One line per marked tab: what the mark is about (the hover card shows it under "Needs you now"). */ why?: Partial<Record<DrawerId, string>>; dim: ReadonlySet<DrawerId>; fresh: ReadonlySet<DrawerId>; tickerOn: boolean }) {
   const w = useWorldStore();
   const open = useDrawerStore(s => s.open), toggle = useDrawerStore(s => s.toggle), boardPage = useDrawerStore(s => s.pages.board);
   const scale = w.uiScale;
@@ -89,7 +89,7 @@ export function ActionBar({ alerts, dim, fresh, tickerOn }: { alerts: Partial<Re
         <kbd style={{ marginLeft: 'auto', fontFamily: T.font.mono, fontSize: tv.font('fine'), border: `1px solid ${T.color.lineStrong}`, borderRadius: 4, padding: '1px 6px', color: tv.color('dim') }}>{d.key}</kbd>
       </div>
       <div style={{ color: tv.color('dim') }}>{d.blurb}</div>
-      {alert && <div style={{ color: tv.color(alert) }}>{GLYPH[alert]} {alert === 'bad' ? 'Needs you now' : 'Worth a look'}</div>}
+      {alert && <div style={{ color: tv.color(alert) }}>{GLYPH[alert]} {alert === 'bad' ? 'Needs you now' : 'Worth a look'}{why[d.id] ? `: ${why[d.id]}` : ''}</div>}
       {isNew && <div style={{ color: tv.color('info') }}>{T.glyph.info} New: this just became useful</div>}
       {faded && <div style={{ color: tv.color('dim') }}>Nothing to show here yet. It fills in as you play.</div>}
     </>}>
