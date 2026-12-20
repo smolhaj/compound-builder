@@ -2,7 +2,7 @@
  * Small first-time-player feedback (docs/DECISIONS.md, "Onboarding fixes"): the reason a spot is refused, next to the pointer; a one-line
  * toast for a refused click (never a modal); and the new-game welcome card (the clock starts paused).
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useGameStore } from '../../store/gameStore';
 import { KIT } from '../../game/buildkit/kit';
 import { useWorldStore } from '../../store/worldStore';
@@ -82,7 +82,7 @@ function GuideCard({ scale }: { scale: number }) {
   const i = Math.max(openingStep({ hasHome, openedSupplies, foodDays: Number.isFinite(foodDays) ? foodDays : 999, running }) ?? GUIDE_STEPS.length - 1, skipped);
   useEffect(() => { if (running) setWelcome(false); }, [running, setWelcome]);
   useEffect(() => { const id = setTimeout(() => setWelcome(false), WELCOME_MS); return () => clearTimeout(id); }, [setWelcome]);
-  const first = useRef(i);   // (the step shown at first sight numbers the counter)
+  const [first] = useState(i);   // (the step shown at first sight numbers the counter)
   const step = GUIDE_STEPS[i];
   if (tool) return null;   // a build tool is armed: the card would sit over the placement
   const btn = { cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit', fontWeight: 'inherit', lineHeight: 'inherit', padding: '5px 12px', borderRadius: tv.radius('control'), border: `1px solid ${T.color.lineStrong}`, background: tv.color('control'), color: tv.color('text') } as const;
@@ -94,7 +94,7 @@ function GuideCard({ scale }: { scale: number }) {
     {step.ring && <style>{step.ring.map(t => `[data-testid="${t}"]`).join(',') + ' { outline: 2px solid ' + tv.color('accent') + '; outline-offset: 2px; border-radius: 8px; }'}</style>}
     <span>{parts.map((p, n) => (n % 2 ? <b key={n}>{p}</b> : p))}</span>
     <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-      <span style={{ color: tv.color('dim'), fontSize: tv.font('fine'), marginRight: 'auto' }}>{stepCounter(i, first.current)}</span>
+      <span style={{ color: tv.color('dim'), fontSize: tv.font('fine'), marginRight: 'auto' }}>{stepCounter(i, first)}</span>
       {i < GUIDE_STEPS.length - 1 && <button type="button" data-testid="welcome-skip" onMouseDown={e => e.preventDefault()} style={{ ...btn, border: 0, background: 'transparent', color: tv.color('dim'), textDecoration: 'underline', padding: '5px 6px' }} onClick={skip}>Skip this step</button>}
       <button type="button" data-testid={go.drawer ? 'welcome-open' : 'welcome-start'} onMouseDown={e => e.preventDefault()} style={main} onClick={() => (go.drawer ? useDrawerStore.getState().show(go.drawer) : setSpeed(1))}>{go.label}</button>
       <button type="button" aria-label="Skip the tips" title="Skip the tips and keep the clock paused (Esc)" onMouseDown={e => e.preventDefault()} style={{ ...btn, padding: '5px 9px' }} onClick={() => setWelcome(false)}>{'\u00D7'}</button>

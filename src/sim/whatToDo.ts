@@ -128,7 +128,7 @@ function boardAlarms(s: GameState, b: CompoundBoard): TodoRow[] {
     const kit: OrderLine[] = [{ material: 'meds', qty: 1 }], noKit = (s.stock.meds ?? 0) < 0.1, prob = noKit ? orderProblem(s, kit) : null;
     const order = noKit && (prob === null || prob === 'cannot_afford') ? fix({ type: 'order', lines: kit }, s, `Order a medical kit (${usdShort(orderCost(kit, prices(s)))})`) : undefined;
     out.push({ id: 'alarm:hurt', kind: 'alarm', tone: 'bad', title: `${hurt.text[0].toUpperCase()}${hurt.text.slice(1)}`,
-      sub: order ? 'No medical kit on the shelf: dressings and medicine help most. Rest and care are on the People page.' : 'Dressings, rest and medicine help most.',
+      sub: order ? 'No medical kit on the shelf. Dressings and medicine help most.' : 'Dressings, rest and medicine help most.',
       act: order ?? { label: 'Open People', act: { type: 'open', right: 'family' } } });
   }
   const air = b.threats.find(t => t.id === 'dome_air');
