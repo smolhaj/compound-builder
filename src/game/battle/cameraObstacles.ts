@@ -134,6 +134,29 @@ export function livedPostBoxes(props: ReadonlyArray<{ kind: string; x: number; z
   return out;
 }
 
+/** A parked vehicle as the camera sees it: center, heading (0 faces +z), half width across, half length along, roof height (units). */
+export interface ParkedCar { x: number; z: number; rot: number; hw: number; hl: number; h?: number }
+
+/**
+ * Parked world vehicles (the family truck, the fleet in the open yard) as keep-out boxes: the oriented body tiled along its length into small axis-aligned boxes so each
+ * stays tight to the hood, cab and bed. Without them a shot could sit a hand from a truck's dark hood with a third of the frame filled. Pure (tested).
+ */
+export function carBoxes(cars: readonly ParkedCar[], pad = 0.1, step = 0.3): Box[] {
+  const out: Box[] = [];
+  for (const c of cars) {
+    const s = Math.sin(c.rot), co = Math.cos(c.rot), hl = c.hl + pad, n = Math.max(1, Math.ceil(2 * hl / step)), h = (c.h ?? 0.3) + 0.05;
+    for (let i = 0; i < n; i++) {
+      const xs: number[] = [], zs: number[] = [];
+      for (const a of [0, 1]) for (const u of [-1, 1]) {
+        const along = -hl + (i + a) * 2 * hl / n, across = u * (c.hw + pad);
+        xs.push(c.x + s * along + co * across); zs.push(c.z + co * along - s * across);
+      }
+      out.push({ x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), h, kind: 'building', id: 'parked_vehicle' });
+    }
+  }
+  return out;
+}
+
 export function obstaclesOf(g: GameState): Box[] {
   const out: Box[] = [];
   for (const st of g.structures) {

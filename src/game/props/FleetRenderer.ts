@@ -51,7 +51,7 @@ export function carHitsSolid(sp: { x: number; z: number; rot: number }, hw: numb
 }
 
 /** A vehicle standing in the open yard, as an oriented box (center, heading, half width across and half length along the heading). */
-export interface CarBox { x: number; z: number; rot: number; hw: number; hl: number }
+export interface CarBox { x: number; z: number; rot: number; hw: number; hl: number; /** Roof height in world units (for the cutscene camera's keep-out box). */ h?: number }
 
 /** Is (x, z) within `pad` of this box (a prop or a path keeps off the cars)? */
 export function inCarBox(b: CarBox, x: number, z: number, pad = 0): boolean {
@@ -141,7 +141,7 @@ export class FleetRenderer {
       const sp = spots.get(v.id);
       if (!sp || !this._open.has(v.id) || v.away) continue;
       const sz = VEHICLE_SIZE[v.kind];
-      out.push({ x: sp.x, z: sp.z, rot: sp.rot, hw: sz.w / 2, hl: sz.l / 2 });
+      out.push({ x: sp.x, z: sp.z, rot: sp.rot, hw: sz.w / 2, hl: sz.l / 2, h: sz.h });
     }
     return out;
   }
