@@ -398,7 +398,7 @@ SETS.hardening = [
 ];
 
 /** Nuclear war: strike the clock to `h` hours after the detonation (variant: distant / nearby / exchange). */
-const nuke = (variant, h) => `{ const G = cb.game; G.setState(s => { const g = structuredClone(s.game); const d = g.disaster; d.kind = 'nuclear'; d.variant = '${variant}'; d.mode = 'sandbox'; d.phase = 'survival'; d.warnAt = d.hitAt = g.clock.t - ${h} / 24; d.back = {}; return { game: g }; }); cb.store.getState().setDayOfYear(${d}); }`;
+const nuke = (variant, h) => `{ const G = cb.game; G.setState(s => { const g = structuredClone(s.game); const d = g.disaster; d.kind = 'nuclear'; d.variant = '${variant}'; d.mode = 'sandbox'; d.phase = 'survival'; d.warnAt = d.hitAt = g.clock.t - ${h} / 24; d.back = {}; return { game: g }; }); }`;
 const horizon = (time, yaw = 0) => `{ const W = cb.world, c = W.camp; cb.cam.placeEye(c.x + 2, c.z + 4, c.x + 2 + Math.sin(${yaw}) * 30, c.z + 4 - Math.cos(${yaw}) * 30, 0.28); }`;
 SETS.nuclear = [
   { name: 'nearby-strike-minutes-after', time: 14, season: 'summer', setup: compound + nuke('nearby', 0.12) + horizon(14), cam: D, frames: 14 },
@@ -722,7 +722,7 @@ const farmSet = compound + `{ if (!window.__farm) { window.__farm = true;
 } }`;
 const farmAt = (kind, r, pitch, yaw, dx = 0, dz = 0) => `{ const b = window.__b['${kind}']; if (b) { cb.cam.target.set(b.x + ${dx}, 0, b.z + ${dz}); cb.cam.radius = ${r}; cb.cam.pitch = ${pitch}; cb.cam.yaw = ${yaw}; } }`;
 /** The game's calendar day (a visual season: leaves and fruit on the orchard, greens in the greenhouse). */
-const farmDoy = (d, lit = false) => `{ cb.game.setState(s => { const g = structuredClone(s.game); g.clock.startDoy = ${d}; ${lit ? "if (window.__b.greenhouse_heated) g.utilities.lit = [window.__b.greenhouse_heated.id];" : ''} return { game: g }; }); }`;
+const farmDoy = (d, lit = false) => `{ cb.game.setState(s => { const g = structuredClone(s.game); g.clock.startDoy = ${d}; ${lit ? "if (window.__b.greenhouse_heated) g.utilities.lit = [window.__b.greenhouse_heated.id];" : ''} return { game: g }; }); cb.store.getState().setDayOfYear(${d}); }`;
 /** Stand the QA scale figure (a 1.7 m person) at a point offset from a building's center. */
 const figureAt = (kind, dx, dz) => `{ const b = window.__b['${kind}'], W = cb.world; const f = W._root.children.find(o => o.userData.type === 'scale_figure'); if (b && f) f.position.set(b.x + ${dx}, W.parcel.height(b.x + ${dx}, b.z + ${dz}), b.z + ${dz}); }`;
 /** Eye level a few steps from a building (or a point off it), looking at it: the person stands in frame for scale. */
