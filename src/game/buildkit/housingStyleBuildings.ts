@@ -54,9 +54,27 @@ function railing(p: Parts, layer: 'openings' | 'deck', pts: ReadonlyArray<readon
   }
 }
 
-/** A straight stair down from a deck: `n` treads from (x, zTop) outward along +z (or -z with dir = -1), `w` wide, from `yTop` to `yBot`. */
-function deckStair(p: Parts, x: number, zTop: number, dir: 1 | -1, yTop: number, yBot: number, w: number, run = 0.05): void {
-  const n = Math.max(3, Math.round((yTop - yBot) / 0.03)), rise = (yTop - yBot) / n;
+/** The ground's height against the floor in the building's own frame (BuildOpts.footing): the stair's foot reads it. */
+type GroundAt = (lx: number, lz: number) => number;
+/** The lowest ground within `r` of (x, z): the drawn ground is a mesh a quarter-cell coarser than the height function the footing reads, so a foot seats on the low side of it. */
+const lowGround = (g: GroundAt, x: number, z: number, r = 0.1): number => Math.min(g(x, z), g(x + r, z), g(x - r, z), g(x, z + r), g(x, z - r));
+/** The deepest a deck stair's foot may be lowered to meet falling ground (u; 0.7 is 14 ft). */
+const STAIR_DEEP = 0.7;
+
+/**
+ * A straight stair down from a deck: `n` treads from (x, zTop) outward along +z (or -z with dir = -1), `w` wide, from `yTop` to `yBot`. Where the ground at its foot falls
+ * away from the floor (`ground`, the footing function of BuildOpts) the flight goes on down to meet it, so the foot never hovers; a landing slab lies at the foot.
+ * Declares its foot (`Parts.foot`) for the ground-contact audit. Returns the z of the foot.
+ */
+function deckStair(p: Parts, x: number, zTop: number, dir: 1 | -1, yTop: number, yBot: number, w: number, run = 0.05, ground?: GroundAt, land: readonly [number, number] = [w + 0.08, 0.14]): number {
+  let n = Math.max(3, Math.round((yTop - yBot) / 0.03));
+  if (ground) for (let k = 0; k < 4; k++) {
+    const g = Math.max(-STAIR_DEEP, lowGround(ground, x + p.ox, zTop + dir * n * run + p.oz));
+    if (g >= yBot - 0.004) break;
+    yBot = g;
+    n = Math.max(3, Math.round((yTop - yBot) / 0.03));
+  }
+  const rise = (yTop - yBot) / n, zFoot = zTop + dir * n * run;
   for (let i = 0; i < n; i++) {
     p.add('deck', box(w, 0.016, run + 0.008, x, yTop - (i + 1) * rise, zTop + dir * (i + 0.5) * run), 'deck');
     p.add('wood_dark', box(w, rise, 0.012, x, yTop - (i + 1) * rise, zTop + dir * i * run), 'deck');
@@ -66,8 +84,19 @@ function deckStair(p: Parts, x: number, zTop: number, dir: 1 | -1, yTop: number,
     p.add('wood_dark', box(0.02, 0.07, len, sx * (w / 2 - 0.01), 0, 0).rotateX(dir * ang).translate(x, (yTop + yBot) / 2 - 0.03, zTop + dir * n * run / 2), 'deck');
     p.add('wood_mid', box(0.016, 0.014, len, sx * (w / 2 - 0.01), 0, 0).rotateX(dir * ang).translate(x, (yTop + yBot) / 2 + 0.15, zTop + dir * n * run / 2), 'openings');
     p.add('log_end', cyl(0.013, 0.17, x + sx * (w / 2 - 0.01), yTop, zTop, 6), 'openings');
-    p.add('log_end', cyl(0.013, 0.17, x + sx * (w / 2 - 0.01), yBot, zTop + dir * n * run, 6), 'openings');
+    p.add('log_end', cyl(0.013, 0.17, x + sx * (w / 2 - 0.01), yBot, zFoot, 6), 'openings');
   }
+  // the landing: a paver slab at the foot, its top at the lowest tread's underside, bedded a hand deep
+  p.add('pavers', box(land[0], 0.02, land[1], x, yBot - 0.016, zFoot + dir * (land[1] / 2 - 0.01)), 'deck');
+  p.foot('deck stair', x, zFoot, yBot);
+  return zFoot;
+}
+
+/** Where a kit piece's stair feet stand in its own frame (for the footing key: ground that falls away under one draws the building again). */
+export function deckStairFeet(id: string): Array<[number, number]> {
+  if (id === 'container_house') return [[-0.2, 12.2 / 12 + 0.3 + 0.15], [-2.44 / 6 - 0.07, -0.55]];
+  if (id === 'lodge' || id === 'lodge_plinth' || id === 'lodge_solar') return [[0, L.D / 2 + L.deck + 0.055 * (id === 'lodge_plinth' ? 7 : 16)]];
+  return [];
 }
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -187,8 +216,7 @@ function lodgeShell(p: Parts, o: LodgeShell): void {
     p.add('wood_dark', box(Math.abs(x1 - x0) + 0.04, 0.06, Math.abs(z1 - z0) + 0.04, (x0 + x1) / 2, deckY - 0.04, (z0 + z1) / 2).translate(0, 0, 0), 'deck');
   }
   // the front stair comes down the middle to the pad, a stone landing at its foot
-  deckStair(p, 0, dz, 1, y0 - 0.003, 0, 0.34, 0.055);
-  p.add('pavers', box(0.5, 0.012, 0.3, 0, 0, dz + 18 * 0.055 - 0.02), 'deck');
+  deckStair(p, 0, dz, 1, y0 - 0.003, 0, 0.34, 0.055, p.opts.footing, [0.5, 0.3]);
   // the downhill patio under the back deck
   p.add('pavers', box(2 * dx, 0.012, 0.5, 0, 0, -dz - 0.05), 'deck');
 
@@ -662,11 +690,14 @@ function containerHouse(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE
     p.add('deck', box(hw - 0.02, 0.014, D - 0.08, -hw / 2, yE + rise + 0.02, 0), 'roof');
     railing(p, 'openings', [[-hw + 0.01, hd - 0.03], [-hw + 0.01, -hd + 0.03], [-0.01, -hd + 0.03]], yE + rise + 0.034, 0.17, [], ['steel', 'steel']);
     railing(p, 'openings', [[-hw + 0.01, hd - 0.03], [-0.01, hd - 0.03]], yE + rise + 0.034, 0.17, [], ['steel', 'steel']);
-    // an outside stair along the left wall up to the terrace
-    const n = Math.round((yE + 0.03 - 0.0) / 0.03), rs = (yE + 0.03) / n;
+    // an outside stair along the left wall up to the terrace; its first tread stands a step over the ground at its foot, which it follows down where the ground falls away
+    const sx0 = -hw - 0.07, sz0 = -0.55, gnd = p.opts.footing, yG = Math.max(-STAIR_DEEP, Math.min(0, gnd ? lowGround(gnd, sx0 + p.ox, sz0 + p.oz, 0.1) : 0) - 0.03);   // (the lowest ground under the first tread, and a hand deeper: the stair stands at the pad's edge, where the drawn ground sags a little under the height function)
+    const n = Math.round((yE + 0.03 - yG) / 0.03), rs = (yE + 0.03 - yG) / n;
     for (let i = 0; i < n; i++) {
-      p.add('steel', box(0.08, 0.012, 0.06, -hw - 0.07, (i + 1) * rs - 0.006, -0.55 + i * 0.045), 'openings');
+      p.add('steel', box(0.08, 0.012, 0.06, sx0, yG + (i + 1) * rs - 0.006, sz0 + i * 0.045), 'openings');
     }
+    if (yG < -0.01) for (const sx of [-1, 1]) p.add('steel', box(0.012, 0.04, 0.045 * n + 0.06, sx0 + sx * 0.034, yG + 0.004, sz0 + 0.045 * (n - 1) / 2), 'openings');   // (a stringer at each side, down to the ground)
+    p.foot('terrace stair', sx0, sz0, yG + rs - 0.012);
     // the upper container: walls with windows both sides, a flat roof, a cantilever over the front deck
     const L2 = up.z1 - up.z0, W2 = up.x1 - up.x0, cx = (up.x0 + up.x1) / 2, cz = (up.z0 + up.z1) / 2, h2 = wallH;
     const wallRect = (mat: KitMaterialId, ax: number, az: number, bx: number, bz: number, ops: Array<{ at: number; w: number; sill: number; h: number }>) => p.collide(...wallRun(p.sink, 'walls', mat, { ax, az, bx, bz, y0: f2, h: h2, t: T, openings: ops }));
@@ -689,8 +720,7 @@ function containerHouse(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE
     p.add('deck', box(W + 0.1, 0.02, 0.3, 0, y0 - 0.022, hd + 0.15), 'deck');
     railing(p, 'openings', [[-hw - 0.04, hd + 0.3], [hw + 0.04, hd + 0.3], [hw + 0.04, hd]], y0, 0.17, [], ['steel', 'steel']);
     railing(p, 'openings', [[-hw - 0.04, hd], [-hw - 0.04, hd + 0.3]], y0, 0.17, [], ['steel', 'steel']);
-    deckStair(p, -0.2, dz, 1, y0 - 0.003, 0, 0.3, 0.05);
-    void dz;
+    deckStair(p, -0.2, dz, 1, y0 - 0.003, 0, 0.3, 0.05, p.opts.footing);
   });
   void yE;
   return group;
