@@ -568,7 +568,7 @@ export function buildRun(run0: PerimeterRun, ground: Ground, t: number, under: (
               const sx = gx(pa, off + DW / 2), sz = gz(pa, off + DW / 2);
               add('steel', new THREE.CylinderGeometry(0.006, 0.006, 0.4 * M, 4).translate(sx, py + RH + 0.18 * M, sz));
               add(lit ? 'bulb' : 'enamel', new THREE.SphereGeometry(0.06 * M, 8, 6).scale(1, 0.7, 1).translate(sx, py + RH + 0.4 * M, sz));
-              if (lit) pools.push({ x: gx(pa, off), y: py + 0.05 * M, z: gz(pa, off), size: 3.2 * M });
+              if (lit) pools.push({ x: gx(pa, off), y: py + 0.05 * M, z: gz(pa, off), size: 3.8 * M });
             }
           }
           // brackets under a deck set back on a thin wall: a diagonal steel brace every bay

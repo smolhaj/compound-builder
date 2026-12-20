@@ -13,7 +13,7 @@ const yard = `{ if (!window.__gs) { window.__gs = true;
   G.getState().planRun('container_wall', [[x0, z0], [x1, z0], [x1, z1], [x0, z1], [x0, z0]], []);
   G.setState(s => { const g = structuredClone(s.game);
     for (const r of g.perimeter) { r.done = r.hours; r.supplied = true; r.finishedAt = g.clock.t - 400; }
-    g.stock.rebar = 99; g.stock.roofing = 99; g.stock.hardware = 99; g.money = 90000;
+    g.utilities.lit = ['qa-lit'];   /* the deck lamps are lit with power (fenceLive) */ g.stock.rebar = 99; g.stock.roofing = 99; g.stock.hardware = 99; g.money = 90000;
     return { game: g }; });
   const id = G.getState().game.perimeter[0].id; console.log('walkway', G.getState().addWalkway(id));
   G.setState(s => { const g = structuredClone(s.game); for (const r of g.perimeter) { r.done = r.hours; r.supplied = true; r.finishedAt = g.clock.t - 400; }
@@ -40,7 +40,7 @@ try {
     return out;
   });
   console.log('pool quads', quads.length);
-  const feet = quads.filter(q => q.s > 0.6), decks = quads.filter(q => q.s <= 0.6);
+  const feet = quads.filter(q => q.s > 0.65), decks = quads.filter(q => q.s <= 0.65);
   const shoot = async (name, pose) => { await page.evaluate(p => { window.__cb.qa.pose = p; }, pose); for (let i = 0; i < 3; i++) await page.evaluate(qq => window.__cb.qa.renderFull(qq), tier); await page.screenshot({ path: `${out}/${name}.png` }); console.log('shot', name); };
   const f = feet[0], d = decks[0];
   if (f) {

@@ -8,7 +8,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 
 export const LAMP_POOL_NAME = 'lamppool';
 /** Opacity at full night (about the floodlight pool's standby strength, a little lower: these are small lamps). */
-export const LAMP_POOL_OPACITY = 0.22;
+export const LAMP_POOL_OPACITY = 0.2;
 
 let _mat: THREE.MeshBasicMaterial | null = null;
 export function lampPoolMaterial(): THREE.MeshBasicMaterial {
