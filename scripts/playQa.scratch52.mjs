@@ -5,7 +5,8 @@
 export async function play(A) {
   const { page, shot, note } = A;
   const card = () => page.evaluate(() => (document.querySelector('[data-testid=todo-card]') ?? document.body).innerText.replace(/\n+/g, ' | ').slice(0, 500));
-  const nudge = async () => { await page.evaluate(() => window.__cb.game.getState().setSpeed(1)); await page.waitForTimeout(1200); await page.evaluate(() => window.__cb.game.getState().setSpeed(0)); await page.waitForTimeout(600); };
+  const thr = () => page.evaluate(async () => { const m = await import('/src/sim/compoundBoard.ts'); const g = window.__cb.game.getState().game; return JSON.stringify({ t: g.clock.t, threats: m.compoundBoard(g).threats.map(x => x.text), hurt: g.personState.map(p => p.needs.hurt.map(h => h.what + ':' + h.sev)) }); });
+  const nudge = async () => { note('BOARD before nudge ' + await thr()); await page.evaluate(() => window.__cb.game.getState().setSpeed(1)); await page.waitForTimeout(1200); await page.evaluate(() => window.__cb.game.getState().setSpeed(0)); await page.waitForTimeout(600); note('BOARD after nudge ' + await thr()); };
   await page.goto(`http://localhost:${A.port}/?lowrender&looktier=high`);
   await page.evaluate(() => { try { localStorage.clear(); } catch {} });
   await page.goto(`http://localhost:${A.port}/?lowrender&looktier=high`);
