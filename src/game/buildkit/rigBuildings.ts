@@ -107,33 +107,55 @@ function rvCamper(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Group
     I({ x: 0, z: front - 0.15, rot: Math.PI }, a => Furniture.sofa(a, 'quilt_blue'));
     dressEvenings(c, { x: 0, z: -0.0 });
   }, parts, p => {
-    pad(p, W, D + 0.3, 0.1);
+    pad(p, W, 1.56, 0.05);
     p.layer = 'foundation';
-    const fz = hd + 0.2 - 0.0;
+    // the body's front wall is at z = oz + D/2; the cab butts against it (it used to start 0.3 ahead of it, with the rails showing between)
+    const bf = parts.oz + hd + 0.015, cabD = 0.3, cf = bf + cabD;      // body front, cab depth, cab front face
+    const fz = bf + cabD * 0.55;                                       // front axle
     // two rear tires a side (dual) and a front axle under the cab
-    for (const sx of [-1, 1]) { wheel(p, sx * (W / 2 - 0.0), -0.28, 0.056, 0.05); wheel(p, sx * (W / 2 - 0.0), -0.1, 0.056, 0.05); wheel(p, sx * (W / 2 - 0.01), fz + 0.12, 0.056, 0.04); }
-    for (const sx of [-1, 1]) p.add('steel', box(0.012, 0.025, D + 0.5, sx * (W / 2 - 0.06), 0.065, 0.1));
+    for (const sx of [-1, 1]) { wheel(p, sx * (W / 2 - 0.0), -0.44, 0.056, 0.05); wheel(p, sx * (W / 2 - 0.0), -0.26, 0.056, 0.05); wheel(p, sx * (W / 2 - 0.01), fz, 0.056, 0.04); }
+    for (const sx of [-1, 1]) p.add('steel', box(0.012, 0.025, cf + 0.76, sx * (W / 2 - 0.06), 0.065, (cf - 0.76) / 2));
+    // dark wheel arches over the tires so they sit in the body and not beside it
+    for (const sx of [-1, 1]) for (const z of [-0.35, fz]) p.add('rubber', box(0.008, 0.026, z === fz ? 0.15 : 0.3, sx * (W / 2 + 0.001), 0.1, z));
     p.layer = 'walls';
-    // the cab: a hood, a windshield and the cab-over bunk sticking out over it
-    p.add('aluminum', box(W - 0.04, 0.15, 0.17, 0, 0.1, fz + 0.2));              // engine hood and grille
-    p.add('steel', box(W - 0.1, 0.06, 0.012, 0, 0.1, fz + 0.29));               // bumper
-    p.add('aluminum', box(W, 0.2, 0.2, 0, 0.1 + 0.15, fz + 0.04 - 0.02));       // cab box
-    p.add('glass', new THREE.BoxGeometry(W - 0.07, 0.15, 0.006).rotateX(-0.35).translate(0, 0.1 + 0.28, fz + 0.15));
-    for (const sx of [-1, 1]) p.add('glass', box(0.005, 0.1, 0.1, sx * (W / 2 + 0.002), 0.1 + 0.2, fz + 0.04));
+    // the cab: a hood, a sloped windshield, side windows and mirrors; the cab-over bunk reaches forward over it
+    p.add('aluminum', box(W - 0.02, 0.15, 0.19, 0, 0.1, cf + 0.09));             // engine hood
+    p.add('rubber', box(W - 0.1, 0.05, 0.006, 0, 0.12, cf + 0.172));            // grille
+    p.add('steel', box(W - 0.06, 0.035, 0.016, 0, 0.075, cf + 0.185));          // bumper
+    p.add('aluminum', box(W, 0.17, cabD, 0, 0.1, bf + cabD / 2 - 0.005));                    // cab lower box, doors
+    p.add('aluminum', box(W - 0.02, 0.11, cabD - 0.04, 0, 0.27, bf + cabD / 2 - 0.025));     // cab roof below the bunk
+    p.add('glass', new THREE.BoxGeometry(W - 0.07, 0.14, 0.006).rotateX(-0.3).translate(0, 0.1 + 0.2, cf - 0.012));
+    for (const sx of [-1, 1]) {
+      p.add('glass', box(0.005, 0.085, 0.15, sx * (W / 2 + 0.002), 0.1 + 0.1, bf + 0.1));
+      p.add('rubber', box(0.02, 0.04, 0.014, sx * (W / 2 + 0.03), 0.1 + 0.15, bf + 0.22));      // mirror
+      p.add('steel', box(0.03, 0.006, 0.006, sx * (W / 2 + 0.012), 0.1 + 0.17, bf + 0.22));       // its arm
+      p.add('steel', box(0.035, 0.02, 0.01, sx * (W / 2 - 0.07), 0.14, cf + 0.17));              // head lamp
+    }
     p.layer = 'roof';
-    p.add('vinyl', box(W, 0.12, 0.3, 0, 0.1 + 0.34, fz - 0.08));                  // the cab-over bunk (matte: bare aluminum blew out to white in low sun)
-    p.add('metal_roof_grey', box(W + 0.01, 0.01, 0.31, 0, 0.1 + 0.46, fz - 0.08));
-    p.add('linen', box(0.18, 0.04, 0.22, 0, 0.1 + 0.34 + 0.02, -0.15));
+    // the cab-over bunk: a painted nose, duller than the siding (bare aluminum and pale vinyl both blew out to white in the low dusk sun)
+    p.add('lap_grey', box(W, 0.13, cabD + 0.1, 0, 0.1 + 0.28, bf + (cabD + 0.1) / 2));
+    p.add('metal_roof_grey', box(W + 0.01, 0.008, cabD + 0.11, 0, 0.1 + 0.41, bf + (cabD + 0.1) / 2));
+    p.add('rubber', box(W - 0.06, 0.012, 0.006, 0, 0.1 + 0.33, cf + 0.1));       // the bunk's dark lower lip
+    // roof: air conditioner and two vents
+    p.add('lap_grey', box(0.18, 0.04, 0.22, 0, 0.1 + 0.34 + 0.02, -0.15));
+    for (const z of [-0.5, 0.22]) p.add('lap_grey', box(0.06, 0.016, 0.06, 0.1, 0.1 + 0.34 + 0.008, z));
     p.layer = 'walls';
     stripe(p, W, -D / 2 + 0.05 + parts.oz, D / 2 - 0.05 + parts.oz, [[0.2 + parts.oz - 0.09, 0.2 + parts.oz + 0.09]]);
-    p.add('steel', box(0.07, 0.065, 0.08, W / 2 + 0.09, 0, 0.2 - 0.2));
-    p.add('steel', box(0.07, 0.1, 0.08, W / 2 + 0.04, 0, 0.2 - 0.2));
-    // two-tone: a green lower band closes the gap between the pale body and the frame, and a canvas awning over the door
+    // entry steps: two solid blocks out from the door (the door's z is 0)
+    p.add('steel', box(0.07, 0.065, 0.08, W / 2 + 0.09, 0, 0.0));
+    p.add('steel', box(0.07, 0.1, 0.08, W / 2 + 0.04, 0, 0.0));
+    // a rear ladder: two rails and rungs up the back wall to the roof
+    const bz = parts.oz - hd - 0.02;
+    for (const sx of [-1, 1]) p.add('steel', box(0.01, 0.4, 0.01, sx * 0.05 + 0.12, 0.06, bz));
+    for (let i = 0; i < 6; i++) p.add('steel', box(0.1, 0.007, 0.007, 0.12, 0.1 + i * 0.06, bz));
+    // two-tone: a green lower band closes the gap between the pale body and the frame
     p.layer = 'foundation';
     for (const sx of [-1, 1]) p.add('paint_green', box(0.012, 0.075, D - 0.16, sx * (W / 2 + 0.002), 0.02, parts.oz - 0.03));   // (thin side panels, not a slab: the front of the body is open)
     p.layer = 'walls';
-    p.add('paint_green', new THREE.BoxGeometry(0.1, 0.006, 0.34).rotateZ(-0.35).translate(W / 2 + 0.05, 0.1 + 0.32, 0.0));
-    for (const z of [-0.14, 0.14]) p.add('steel', box(0.006, 0.4, 0.006, W / 2 + 0.095, 0, z));
+    // the patio awning over the door: canvas sloping out and down from the wall top (0.44) to 0.375, held by two poles that reach it
+    p.add('paint_green', new THREE.BoxGeometry(0.1, 0.008, 0.34).rotateZ(-0.3).translate(W / 2 + 0.05, 0.39, 0.0));
+    p.add('paint_green', box(0.012, 0.012, 0.34, W / 2 + 0.097, 0.36, 0.0));    // its front rail
+    for (const z of [-0.14, 0.14]) p.add('steel', box(0.01, 0.366, 0.01, W / 2 + 0.097, 0, z));
   });
   void def;
   return group;
