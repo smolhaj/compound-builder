@@ -45,7 +45,7 @@ export type CropKey = [number, Rgb];
 
 export type CropId =
   | 'corn' | 'soy' | 'hay' | 'pasture' | 'wheat' | 'cotton' | 'grassSeed'
-  | 'alfalfa' | 'rangePasture' | 'fallow' | 'rowVeg' | 'warmPasture' | 'silage';
+  | 'alfalfa' | 'rangePasture' | 'prairie' | 'fallow' | 'rowVeg' | 'warmPasture' | 'silage';
 
 // shared colors
 const STUBBLE: Rgb = [0.44, 0.37, 0.25];
@@ -120,6 +120,12 @@ export const CROPS: Record<CropId, CropKey[]> = {
     [1, [0.45, 0.40, 0.27]], [85, [0.36, 0.40, 0.20]], [130, [0.34, 0.42, 0.18]],
     [172, [0.53, 0.43, 0.22]], [300, [0.54, 0.43, 0.26]], [335, [0.47, 0.41, 0.27]], [365, [0.45, 0.40, 0.27]],
   ],
+  // Great Plains native mixed-grass prairie (shots67: the shared range pasture, 0.53 0.43 0.22 from June to October, read as a pale cream block from the air beside the green corn and gold wheat; mid-July prairie is a tawny olive, greener in
+  // late spring, with the warm cast of cured bluestem in the fall)
+  prairie: [
+    [1, [0.42, 0.37, 0.24]], [90, [0.33, 0.36, 0.17]], [130, [0.27, 0.37, 0.13]], [172, [0.33, 0.34, 0.14]],
+    [215, [0.37, 0.32, 0.14]], [300, [0.43, 0.34, 0.18]], [335, [0.42, 0.37, 0.24]], [365, [0.42, 0.37, 0.24]],
+  ],
   // Summer fallow / disced ground
   // (crop block 60: held at 0.46 0.36 0.23 all summer it was a pale gray-cream block from the air, brighter and less saturated than the gold wheat beside it in Mountain West and Plains aerials; disced summer soil is a darker, warmer brown. Winter ends are unchanged)
   fallow: [[1, [0.45, 0.37, 0.25]], [95, [0.38, 0.29, 0.19]], [140, [0.30, 0.21, 0.12]], [230, [0.30, 0.21, 0.12]], [300, [0.38, 0.30, 0.20]], [335, [0.45, 0.37, 0.25]], [365, [0.45, 0.37, 0.25]]],
@@ -133,7 +139,7 @@ export const CROPS: Record<CropId, CropKey[]> = {
 /** Crop mix per region: [crop, share]. Shares need not sum to 1 (normalised). */
 export const REGION_CROPS: Record<RegionKind, Array<[CropId, number]>> = {
   // Great Plains (Kansas / Nebraska): winter wheat and summer fallow, irrigated corn under the pivots, native range
-  plains: [['wheat', 0.42], ['corn', 0.2], ['rangePasture', 0.18], ['fallow', 0.12], ['soy', 0.08]],
+  plains: [['wheat', 0.42], ['corn', 0.2], ['prairie', 0.18], ['fallow', 0.12], ['soy', 0.08]],
   city: [['corn', 0.48], ['soy', 0.36], ['hay', 0.1], ['wheat', 0.06]],
   mountain: [['alfalfa', 0.38], ['wheat', 0.27], ['rangePasture', 0.2], ['fallow', 0.08], ['silage', 0.07]],
   drumlin: [['hay', 0.48], ['pasture', 0.22], ['silage', 0.22], ['rowVeg', 0.08]],

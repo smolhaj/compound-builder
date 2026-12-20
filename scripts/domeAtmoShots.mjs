@@ -2,6 +2,7 @@
 // the rain and water loop panel, a dome radio line, a dome felt card and the fallout decision with the dome branch.
 // Run under the render lock:  flock /tmp/cb.lock node scripts/domeAtmoShots.mjs <outDir> [set=domes,hot,blizzard,water,radio,cards,nuclear] [port=5977]
 // The 3D scene does not draw weather inside or outside a dome: the panels carry the climate story, and the 3D shots only show the shell and its haze.
+import { pinSeasonToClock } from './seasonQa.mjs';
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -38,7 +39,7 @@ const info = await page.evaluate(async () => {
 lap(JSON.stringify(info));
 if (!info.a || !info.b) { console.error('no dome spots'); process.exit(1); }
 /** run the real sim a while in the page, with `mut` applied first */
-const sim = (days, mut, hour) => page.evaluate(async ([days, mut, hour]) => {
+const simRaw = (days, mut, hour) => page.evaluate(async ([days, mut, hour]) => {
   const CA = await import('/src/sim/felt/cards.ts'), E = await import('/src/sim/engine.ts'), L = await import('/src/sim/dome/live.ts'), DI = await import('/src/sim/disaster.ts');
   const G = window.__cb.game; let g = structuredClone(G.getState().game);
   new Function('g', 'L', 'DI', mut)(g, L, DI);
@@ -49,6 +50,8 @@ const sim = (days, mut, hour) => page.evaluate(async ([days, mut, hour]) => {
   const ds = L.domesOf(g);
   return ds.map(d => { const s = L.stateOf(g, d); return { id: d.st.id, label: L.domeLabel(g, d), lock: s.lockdown, indoorF: Math.round(s.indoorF), outF: Math.round(s.outF), stage: s.stage, hours: s.hours, cards: s.cards, kwh: Math.round(s.kwhDay), powered: s.powered, rain: s.rainGalDay, saved: s.savedGalDay, pads: s.waterGalDay }; });
 }, [days, mut ?? '', hour ?? null]);
+// (shots67) a mutation that sets clock.startDoy must also move the DRAWN day, or the frame keeps the new game's April 15
+const sim = async (days, mut, hour) => { const r = await simRaw(days, mut, hour); if ((mut ?? '').includes('startDoy')) await pinSeasonToClock(page); return r; };
 const drawer = async (pg, pick) => {
   await page.evaluate(() => window.__cb.game.getState().focusHud({ right: 'utilities' }));
   await page.waitForTimeout(500);
