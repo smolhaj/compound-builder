@@ -1072,4 +1072,4 @@ First row that names each save version (a row may bump several). Current value: 
 - Moat bridge 43 ([row](DECISIONS.md#L765))
 - UI 45: Projects drawer stays shut when you stake, hurt line names who, building names come from the shelf ([row](DECISIONS.md#L766))
 - Seasons 46: winter forest snow gap was mostly the harness (Pacific NW has no lying snow by design); blossom... ([row](DECISIONS.md#L767))
-- Playtest 50: bug-hunt sweep, no code change (no sim rule, no balance, no save bump) ([row](DECISIONS.md#L768))
+- Playtest 50: bug-hunt sweep, no code change (no sim rule, no balance, no save bump) ([row](DECISIONS.md#L769))

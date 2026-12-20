@@ -1,7 +1,7 @@
 /**
  * Weather / disaster look QA: a built place (cabin, barn, palisade, a person) in each weather and disaster state, eye level + aerial.
  *   flock /tmp/cb.lock node scripts/weatherShots.mjs --scenes rain,snow --out /tmp/claude-0/gfx/weather/after [--q medium] [--region plains]
- * scenes: clear rain storm snow fire wildfire nuclear raid dust fog
+ * scenes: clear rain storm snow fire wildfire nuclear raid dust fog stormnight snownight raidnight raidsnownight (night variants at 23:30 / 2:15)
  * Always ?lowrender (frames drawn on request with renderFull).
  */
 import { spawn } from 'node:child_process';
@@ -27,6 +27,7 @@ const SC = {
   clear: ['clear', 226, 14, null], rain: ['rain', 292, 14, null], storm: ['storm', 160, 17, null], snow: ['snow', 20, 14, null],
   fire: ['clear', 226, 21, null], wildfire: ['clear', 226, 17, null], nuclear: ['clear', 226, 15, null], raid: ['clear', 226, 8, null],
   dust: ['clear', 200, 15, 'desert'], fireday: ['clear', 226, 14, null], soot: ['clear', 226, 14, null], fog: ['fog', 288, 7, null],
+  stormnight: ['storm', 160, 23.5, null], snownight: ['snow', 20, 23.5, null], raidnight: ['clear', 226, 2.25, null], raidsnownight: ['clear', 20, 2.25, null],
 };
 try {
   for (const name of scenes) {
@@ -64,7 +65,7 @@ try {
       if (name === 'fire' || name === 'fireday' || name === 'soot') {
         G.setState(st => { const g = structuredClone(st.game); startFires(g, g.structures.filter(x => /barn|cabin/.test(x.kind)).map(x => ({ structure: x.id, x: x.x, z: x.z }))); for (const f of g.raidFires ?? []) f.intensity = name === 'soot' ? 0.95 : f.structure === g.structures[0].id ? 0.45 : 0.75; return { game: g }; });
       }
-      if (name === 'raid') {
+      if (name === 'raid' || name === 'raidnight' || name === 'raidsnownight') {
         G.setState(st => { const g = structuredClone(st.game); const b = g.structures[g.structures.length - 1]; addBurnScar(g, b.x + 3, b.z - 4, 'shed'); g.raidDamage[g.raidDamage.length - 1].day = Math.floor(g.clock.t); return { game: g }; });
       }
       if (name === 'wildfire') {
@@ -75,7 +76,7 @@ try {
       }
     }, [name, mode, doy, hour]);
     await page.waitForTimeout(800);
-    const shot = async n => { await page.evaluate(() => window.__cb.qa.renderFull('medium')); await page.waitForTimeout(200); const f = `${outDir}/${name}-${n}.png`; await page.screenshot({ path: f }); console.log(f); };
+    const shot = async n => { await page.evaluate(q => window.__cb.qa.renderFull(q), qual); await page.waitForTimeout(200); const f = `${outDir}/${name}-${n}.png`; await page.screenshot({ path: f }); console.log(f); };
     const tick = async n => { await page.waitForTimeout(n * 100); };
     await page.evaluate(() => { const { world, cam } = window.__cb, h = window.__home.cabin; cam.target.set(h[0] + 3, world.groundAt(h[0], h[1]), h[1]); cam.radius = 26; cam.pitch = 0.7; cam.yaw = 0.5; });
     await tick(30);
