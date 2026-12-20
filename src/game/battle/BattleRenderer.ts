@@ -57,7 +57,8 @@ function dressRaider(w: Wear, look: NonNullable<BattleUnit['look']>, dark: boole
   const k = dark ? 0.62 : 1;
   const pick = <T,>(xs: readonly T[]): T => xs[look.tone % xs.length];
   switch (look.role) {
-    case 'scout': w.shirt = 0x16181a; w.pants = 0x121315; w.coat = 2; w.hat = 0x101112; w.hasPack = false; return 0.96;
+    // (a scout is dressed dark so he is hard to spot, but not black: by night a slate shirt and charcoal pants hold a mid-dark value the moon rim can edge, so he is a figure and not a hole in the grass)
+    case 'scout': w.shirt = dark ? 0x3a424b : 0x16181a; w.pants = dark ? 0x2b3138 : 0x121315; w.coat = 2; w.hat = dark ? 0x232a31 : 0x101112; w.hasPack = false; return 0.96;
     case 'shouter': case 'rabble': w.shirt = dim(pick(CROWD_COATS), k); w.pants = dark ? 0x1b1d20 : 0x3d3a2e; w.coat = look.role === 'shouter' ? 2 : 1; w.hat = r() < 0.4 ? dim(0xb04030, k) : -1; return 1.02;
     case 'leader': case 'soldier': {
       // one crew, one palette, but no two men alike: the shade, the headgear, the kit and the build vary per man (hash of his id)
