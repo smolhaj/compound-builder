@@ -11,6 +11,8 @@
  * later layer on top of these.
  */
 import { applyNightDimmed } from './nightDim';
+import { addNightFill } from '../../engine/world/materials/nightFill';
+import { VEG_NIGHT } from '../../engine/world/trees/treeGeometry';
 import * as THREE from 'three';
 import { patchWaterMaterial, WATER_LOOKS } from '../../engine/world/water/waterShading';
 import { generateNormalMap } from '../../engine/world/materials/normalMapGen';
@@ -907,6 +909,23 @@ function patchFlicker(m: THREE.MeshStandardMaterial): void {
 }
 
 
+/**
+ * Kit materials that get the cool night floor (engine/world/materials/nightFill.ts) and the multiple of the vegetation floor each takes: dark woods, iron and
+ * paints read black in moonlight without it. Pale finishes (trim, lap_white, plaster, vinyl, stucco, enamel, linen, snow), glass, lamps and every glow
+ * material are left out on purpose: they already out-shine the ground at night, and the fill is weighted by albedo and capped so it never beats them.
+ */
+export const NIGHT_FILL_SCALE: Partial<Record<KitMaterialId, number>> = {
+  // furniture and fittings (no wall to keep the hue of): the strongest floor
+  frame: 1.5, wood_dark: 2.2, wood_mid: 1.8, iron: 3, rubber: 3, steel: 1.8, steel_galv: 1.6, scaffold: 1.6, chimney_cap: 2.4, wire_mesh: 1.6, poly_tank: 2.4, blue_tank: 1.8, hide_black: 3,
+  // walls, doors and decks: a lighter floor, since a cool fill on a red barn or a brown log wall turns it gray-lilac (the barn did at 2.7)
+  timber_lap: 1.3, board_batten: 1.2, log_wall: 1.5, log_end: 1.5, deck: 1.8, door: 1.5, metal_siding: 1.4, fieldstone: 1.8, concrete: 1.4,
+  // painted and colored finishes: barely more than the ground's own fill so they keep their color
+  paint_red: 1.1, paint_green: 1.1, paint_yellow: 0.9, paint_bunker: 1.5, trim_dark: 2, trim_green: 1.4, trim_red: 1.4, trim_blue: 1.4, door_blue: 1.4,
+  lap_sage: 1.1, lap_blue: 1.1, lap_butter: 0.9, lap_red: 1.1, lap_grey: 1.2, brick: 1.1,
+  container_red: 0.9, container_blue: 0.9, container_green: 0.9, container_tan: 0.8, container_black: 2.4, container_rust: 1,
+  shell_blue: 0.9, shell_rust: 0.9, shell_tan: 0.8, shell_green: 0.9, shell_forest: 1.2, shell_navy: 1.4, shell_grey: 0.8,
+};
+
 function texMat(id: KitMaterialId, paint: () => HTMLCanvasElement, strength: number, roughness: number, metalness = 0, ns = 1): THREE.MeshStandardMaterial {
   const cv = paint();
   const map = new THREE.CanvasTexture(cv);
@@ -920,6 +939,9 @@ function texMat(id: KitMaterialId, paint: () => HTMLCanvasElement, strength: num
   nm.repeat.set(k, k);
   return new THREE.MeshStandardMaterial({ map, normalMap: nm, normalScale: new THREE.Vector2(ns, ns), roughness, metalness });
 }
+
+/** A material made outside the kit that takes the same albedo-weighted moon-fill floor (0 by day). `scale` multiplies the floor. */
+export function nightFilled<T extends THREE.MeshStandardMaterial>(mat: T, scale = 1.6): T { addNightFill(mat, VEG_NIGHT, scale); return mat; }
 
 /** Shared kit material (cached; never dispose these per building). */
 export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
@@ -1137,6 +1159,8 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
   m.name = `kit_${id}`;
   const wc = WEAR_CLASS[id];
   if (wc) patchWear(m, wc);
+  const nf = NIGHT_FILL_SCALE[id];
+  if (nf) addNightFill(m, VEG_NIGHT, nf);   // (the moon-fill floor: a dark prop or wall in the lee of the moon printed pure black at night; albedo-weighted and capped, 0 by day)
   _cache.set(id, m);
   return m;
 }
