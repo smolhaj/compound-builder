@@ -27,8 +27,10 @@ page.on('pageerror', e => console.error('PAGEERROR', e.message));
 try {
   await page.goto(`http://localhost:${port}/?lowrender&clean&${query}`);
   await page.waitForFunction(() => window.__cb?.qa?.renderNow, null, { timeout: 600000 });
-  await page.evaluate(([t, doy, q]) => { const { game, store } = window.__cb; game.getState().setSpeed(0); game.setState(s => { const g = structuredClone(s.game); g.clock.startDoy = doy; return { game: g }; }); store.getState().setQuality(q); store.getState().setTimeOfDay(t); }, [tod, doy, quality]);
+  await page.evaluate(([t, doy, q]) => { const { game, store } = window.__cb; game.getState().setSpeed(0); game.setState(s => { const g = structuredClone(s.game); g.clock.startDoy = doy; return { game: g }; }); store.getState().setQuality(q); store.getState().setTimeOfDay(t); store.getState().setDayOfYear(doy); }, [tod, doy, quality]);
   await page.waitForTimeout(2500);
+  // (cropblock60) the drawn day is worldStore.dayOfYear, not the clock's startDoy: with the clock paused the world stayed on the new game's day (April 15 here), so every 'July' frame was a spring frame and the pale gray 'crop block' was lying snow. setDayOfYear snaps the season; crop colors then ease per drawn frame, so draw until they settle
+  for (let i = 0; i < 50; i++) await page.evaluate(() => window.__cb.qa.renderNow());
   const shot = async name => { await page.evaluate(q => window.__cb.qa.renderFull(q), quality); await page.waitForTimeout(300); const f = `${outDir}/${name}-${quality}-${vw}.png`; await page.screenshot({ path: f }); console.log(f); };
   for (const p of poses) {
     await page.evaluate(p => { const { world, cam } = window.__cb, c = world.camp, x = c.x + (p.dx ?? 0), z = c.z + (p.dz ?? 0); cam.target.set(x, world.groundAt(x, z), z); cam.radius = p.r; cam.pitch = p.p; cam.yaw = p.yaw; }, p);
