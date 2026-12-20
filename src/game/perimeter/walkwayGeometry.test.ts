@@ -26,6 +26,26 @@ function allFinite(g: THREE.Group): boolean {
   return ok;
 }
 
+describe('the wall-top walkway lamp pools (night readability)', () => {
+  const pools = (g: THREE.Group) => g.getObjectByName('lamppool') as THREE.Mesh | undefined;
+  it('a lit deck has one merged pool mesh (a pool at the stair foot and under the deck lamps), hidden until the world shows it, casting nothing', () => {
+    const g = buildRun(run('wp1', 'wall_walk', [], 'h'), flat, 0, () => false, { hostKind: 'container_wall', lit: true });
+    const m = pools(g)!;
+    expect(m).toBeTruthy();
+    expect(m.visible).toBe(false);
+    expect(m.castShadow).toBe(false);
+    expect(m.geometry.getAttribute('position').count % 4).toBe(0);
+    expect(m.geometry.getAttribute('position').count).toBeGreaterThanOrEqual(8);   // at least a deck pool and a stair-foot pool
+    expect(allFinite(g)).toBe(true);
+  });
+  it('an unpowered deck has no pools, and every pool lies in the deck or stair foot (flat, within the wall run)', () => {
+    expect(pools(buildRun(run('wp2', 'wall_walk', [], 'h'), flat, 0, () => false, { hostKind: 'container_wall', lit: false }))).toBeUndefined();
+    const m = pools(buildRun(run('wp3', 'wall_walk', [], 'h'), flat, 0, () => false, { hostKind: 'steel_wall', lit: true }))!;
+    const p = m.geometry.getAttribute('position');
+    for (let i = 0; i < p.count; i++) { expect(p.getY(i)).toBeGreaterThan(0); expect(p.getX(i)).toBeGreaterThan(-3); expect(p.getX(i)).toBeLessThan(27); }
+  });
+});
+
 describe('the wall-top walkway geometry', () => {
   for (const host of ['container_wall', 'steel_wall', 'concrete_wall'] as PerimeterKind[]) {
     it(`sits on ${host} on flat ground at the wall's top, with rails above and stairs from the ground`, () => {
