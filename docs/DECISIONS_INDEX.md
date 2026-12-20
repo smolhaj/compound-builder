@@ -1071,4 +1071,4 @@ First row that names each save version (a row may bump several). Current value: 
 - Canopy 41: forest-interior render polish (render only: shader in createVegetationMaterial, no geometry, no... ([row](DECISIONS.md#L764))
 - Moat bridge 43 ([row](DECISIONS.md#L765))
 - UI 45: Projects drawer stays shut when you stake, hurt line names who, building names come from the shelf ([row](DECISIONS.md#L766))
-- Playtest 50: bug-hunt sweep, no code change (no sim rule, no balance, no save bump) ([row](DECISIONS.md#L767))
+- Playtest 50: bug-hunt sweep, no code change (no sim rule, no balance, no save bump) ([row](DECISIONS.md#L768))
