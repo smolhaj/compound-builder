@@ -10,6 +10,7 @@ import { PERIMETER } from '../../sim/perimeter';
 import { deckHeight, walkRuns } from '../../sim/walkway';
 import { inGarage } from '../../sim/garage';
 import type { GameState } from '../../sim/state';
+import { deckLayout, type DeckLayout } from '../perimeter/walkwayLayout';
 import type { Site, WorkSpots, GoalCtx } from './peopleGoals';
 
 export interface BuiltRef { kind: string; site: Site }
@@ -36,7 +37,15 @@ export function wallGate(game: GameState): { x: number; z: number } | null {
   return { x, z };
 }
 
-export function workSpots(built: readonly BuiltRef[], game: GameState, yard: { x: number; z: number }): WorkSpots {
+let _deckKey = '', _deck: DeckLayout | null = null;
+/** The main deck's layout, remembered while the walls do not change (it is asked for every frame). */
+function deckOf(walk: { id: string; kind: string; pts: Array<[number, number]>; gates: Array<{ at: number; w: number }>; finishedAt: number | null }, hostKind: Parameters<typeof deckLayout>[1], inside?: (x: number, z: number) => boolean): DeckLayout | null {
+  const key = `${walk.id}|${hostKind}|${walk.pts.length}|${walk.pts.map(p => p[0].toFixed(2) + ',' + p[1].toFixed(2)).join(';')}|${walk.gates.map(g => g.at.toFixed(2) + ':' + g.w).join(',')}|${inside ? 1 : 0}`;
+  if (key !== _deckKey) { _deckKey = key; _deck = deckLayout(walk as never, hostKind, inside); }
+  return _deck;
+}
+
+export function workSpots(built: readonly BuiltRef[], game: GameState, yard: { x: number; z: number }, inside?: (x: number, z: number) => boolean): WorkSpots {
   const of = (...kinds: string[]) => built.filter(b => kinds.includes(b.kind)).map(b => b.site);
   const water = of('well_hand', 'well_drilled', 'cistern', 'filtration_shed')[0] ?? null;
   const runs = game.perimeter.filter(r => r.finishedAt !== null && r.pts.length >= 2 && !PERIMETER[r.kind].wallTop);
@@ -44,6 +53,8 @@ export function workSpots(built: readonly BuiltRef[], game: GameState, yard: { x
   const decks = walkRuns(game);
   const main = decks.length ? decks.sort((a, b) => b.host.pts.length - a.host.pts.length)[0].host : runs.sort((a, b) => b.pts.length - a.pts.length)[0];
   const wallY = decks.length && main ? deckHeight(main) : 0;
+  const mainDeck = decks.length ? decks.find(d => d.host === main) : undefined;
+  const deck = mainDeck ? deckOf(mainDeck.walk as never, mainDeck.host.kind, inside) ?? undefined : undefined;
   const wall: Array<[number, number]> = [];
   if (main) for (let i = 0; i < main.pts.length; i++) {
     const [x, z] = main.pts[i];
@@ -61,15 +72,15 @@ export function workSpots(built: readonly BuiltRef[], game: GameState, yard: { x
     gardens: of('garden'), fields: of('field'), coops: of('chicken_coop'), barns: of('barn'),
     water: water ? { x: water.x, z: water.z } : null,
     towers: built.filter(b => b.kind.includes('tower')).map(b => ({ x: b.site.x, z: b.site.z })),
-    wall, gate, wallY,
+    wall, gate, wallY, deck,
   };
 }
 
 /** The daily-life extras for the goal context: spots, watch posts, guns, eating outdoors. */
-export function dailyCtx(built: readonly BuiltRef[], game: GameState, yard: { x: number; z: number }, warm: boolean): Partial<GoalCtx> {
+export function dailyCtx(built: readonly BuiltRef[], game: GameState, yard: { x: number; z: number }, warm: boolean, inside?: (x: number, z: number) => boolean): Partial<GoalCtx> {
   const posts = new Map(watchNow(game).map(w => [w.id, w.post]));
   return {
-    spots: workSpots(built, game, yard),
+    spots: workSpots(built, game, yard, inside),
     post: i => posts.get(game.people[i]?.id ?? '') ?? 'gate',
     armed: game.armory.guns.some(g => g.model !== 'ruger_1022'),
     outdoors: warm,
