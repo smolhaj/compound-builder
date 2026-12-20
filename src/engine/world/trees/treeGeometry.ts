@@ -118,9 +118,21 @@ function ensureCard(g: THREE.BufferGeometry, kind = 0): THREE.BufferGeometry {
   return g;
 }
 
+/**
+ * canopy59: baked ambient occlusion of a conifer tier, one float per vertex: 0 = no bake (every other vegetation part), otherwise
+ * 0.02 + 0.98 * occlusion (so a baked vertex is never exactly 0). The shader reads it as the near-LOD shade form of the crown.
+ */
+const AO_BAKE = 0.02;
+function ensureAO(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  if (g.getAttribute('aAO')) return g;
+  const n = (g.getAttribute('position') as THREE.BufferAttribute).count;
+  g.setAttribute('aAO', new THREE.BufferAttribute(new Float32Array(n), 1));
+  return g;
+}
+
 /** Merge vegetation parts (every part gets the aCard attribute first). */
 function mergeVeg(parts: THREE.BufferGeometry[], what: string): THREE.BufferGeometry {
-  for (const p of parts) ensureCard(p);
+  for (const p of parts) { ensureCard(p); ensureAO(p); }
   const merged = mergeGeometries(parts, false);
   for (const p of parts) p.dispose();
   if (!merged) throw new Error(`treeGeometry: ${what} merge failed`);
@@ -946,8 +958,10 @@ export function buildConiferTree(detail: VegDetail, seed: number, lod: TreeLod =
   const nrmArr: number[] = [];
   const colArr: number[] = [];
   const lobeArr: number[] = [];
+  const aoArr: number[] = [];
   let tint = 1, warm = 0;
-  const push = (p: THREE.Vector3, n: THREE.Vector3, c: number, cool: number, lobe: THREE.Vector3): void => {
+  const push = (p: THREE.Vector3, n: THREE.Vector3, c: number, cool: number, lobe: THREE.Vector3, occ = 0): void => {
+    aoArr.push(AO_BAKE + (1 - AO_BAKE) * Math.max(0, Math.min(1, occ)));
     posArr.push(p.x, p.y, p.z);
     nrmArr.push(n.x, n.y, n.z);
     const cc = c * tint;
@@ -983,6 +997,9 @@ export function buildConiferTree(detail: VegDetail, seed: number, lod: TreeLod =
       tipFlag.push(tip);
     }
     const shadeTier = 0.74 + 0.26 * f; // lower tiers are shaded by those above
+    // canopy59 baked AO: lower tiers sit under every tier above them; the underside is darkest at the hub (the trunk side), softer along
+    // each branch (the valleys between branches hold more shade than the ridges under a branch tip) and open at the rim
+    const stack = 0.3 * (1 - f);
     // r15 near: a feathery sprig (pinnate cut-out) off every branch tip, so
     // the tier edges read as boughs instead of hard-edged flat triangles
     if (lod === 0) {
@@ -1022,23 +1039,23 @@ export function buildConiferTree(detail: VegDetail, seed: number, lod: TreeLod =
       // clockwise seen from above, and apex → a → b faced the triangle
       // inward — the sunlit upper surface was back-face culled and every
       // conifer showed only its dark underside, i.e. rendered black.
-      push(apex, n.clone().setY(n.y + 0.6).normalize(), 1.02 * shadeTier + 0.08, -0.1, lobe);
-      push(b, nb, (tipFlag[(i + 1) % ring.length] ? 0.98 : 0.68) * shadeTier, tipFlag[(i + 1) % ring.length] ? 0 : 0.3, lobe);
-      push(a, na, (tipFlag[i] ? 0.98 : 0.68) * shadeTier, tipFlag[i] ? 0 : 0.3, lobe);
+      push(apex, n.clone().setY(n.y + 0.6).normalize(), 1.02 * shadeTier + 0.08, -0.1, lobe, 0.05 + stack * 0.4);
+      push(b, nb, (tipFlag[(i + 1) % ring.length] ? 0.98 : 0.68) * shadeTier, tipFlag[(i + 1) % ring.length] ? 0 : 0.3, lobe, (tipFlag[(i + 1) % ring.length] ? 0 : 0.35) + stack * 0.5);
+      push(a, na, (tipFlag[i] ? 0.98 : 0.68) * shadeTier, tipFlag[i] ? 0 : 0.3, lobe, (tipFlag[i] ? 0 : 0.35) + stack * 0.5);
       // Underside (ring edge → hub), dark and cool. Far LOD: one triangle
       // per branch tip pair (half the fan) — it is only seen as a dark rim.
       const down = new THREE.Vector3(0, -1, 0);
       if (lod === 2) {
         if (!tipFlag[i]) continue;
         const c2 = ring[(i + 2) % ring.length];
-        push(hub, down, 0.34, 0.4, lobe);
-        push(a, down, 0.48 * shadeTier, 0.3, lobe);
-        push(c2, down, 0.48 * shadeTier, 0.3, lobe);
+        push(hub, down, 0.34, 0.4, lobe, 0.95);
+        push(a, down, 0.48 * shadeTier, 0.3, lobe, 0.1 + stack);
+        push(c2, down, 0.48 * shadeTier, 0.3, lobe, 0.1 + stack);
         continue;
       }
-      push(hub, down, 0.34, 0.4, lobe);
-      push(a, down, 0.48 * shadeTier, 0.3, lobe);
-      push(b, down, 0.48 * shadeTier, 0.3, lobe);
+      push(hub, down, 0.34, 0.4, lobe, 0.95);
+      push(a, down, 0.48 * shadeTier, 0.3, lobe, (tipFlag[i] ? 0.08 : 0.5) + stack);
+      push(b, down, 0.48 * shadeTier, 0.3, lobe, (tipFlag[(i + 1) % ring.length] ? 0.08 : 0.5) + stack);
     }
   }
   if (sprigs.length) {
@@ -1052,6 +1069,7 @@ export function buildConiferTree(detail: VegDetail, seed: number, lod: TreeLod =
   foliage.setAttribute('color', new THREE.Float32BufferAttribute(colArr, 3));
   foliage.setAttribute('aLeaf', new THREE.Float32BufferAttribute(new Array(posArr.length / 3).fill(1), 1));
   foliage.setAttribute('aLobe', new THREE.Float32BufferAttribute(lobeArr, 3));
+  foliage.setAttribute('aAO', new THREE.Float32BufferAttribute(aoArr, 1));
   parts.push(foliage);
 
   const barkShade = (p: THREE.Vector3): number => Math.min(1, 0.55 + p.y * 0.35);
@@ -1370,6 +1388,7 @@ uniform float uGust;
 uniform float uLeafFill;
 uniform vec3 uBarkColor;
 attribute float aLeaf;
+attribute float aAO;
 attribute vec3 aLobe;
 attribute vec3 aCard;
 varying float vLeaf;
@@ -1615,6 +1634,8 @@ export const CROWN_FLOOR = 0.3;
 export const CONIFER_SHELL_FLOOR = 0.85;
 /** canopy35: the close-up conifer LOD's floor under the lit result in shade: a share of albedo plus a small green lift (linear). */
 export const CONIFER_NEAR_SHARE = 0.50;
+/** canopy59: share of the lit result the baked tier occlusion removes at its darkest (near LOD). */
+export const CONIFER_AO_LIT = 0.35;
 export const CONIFER_NEAR_LIFT = '0.0110, 0.0300, 0.0140';
 
 export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.MeshStandardMaterial {
@@ -1656,7 +1677,9 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
       vLeafDown = aLeaf * max(0.0, -normalize(normal).y);
       vLeaf = aLeaf;
       // canopy41: radial shade of a conifer tier (hub 0.34 dark, rim up to 0.48): the shade floor reads it as tier form
-      vTierAO = aLeaf * smoothstep(0.345, 0.46, color.g);
+      // canopy59: a conifer tier carries a baked occlusion (aAO > 0: hub and stacked tiers dark, branch valleys mid, rims open); parts without
+      // the bake (shrubs, desert trees) keep the radial read of the vertex color
+      vTierAO = aLeaf * (aAO > 0.0 ? 1.0 - clamp((aAO - ${AO_BAKE.toFixed(2)}) / ${(1 - AO_BAKE).toFixed(2)}, 0.0, 1.0) : smoothstep(0.345, 0.46, color.g));
       // How much a foliage vertex faces the sky (conifer tiers: 1 at the
       // apex of each tier, 0 at the drooping branch tips and undersides)
       vVegUp = aLeaf * smoothstep(0.72, 0.9, normalize(normal).y);
@@ -1729,7 +1752,10 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
           float vfNear = vLeaf * (1.0 - smoothstep(16.0, 34.0, length(vViewPosition))) * (1.0 - smoothstep(0.3, 0.85, uVegNight));
           vfFloor += (diffuseColor.rgb * ${CONIFER_NEAR_SHARE.toFixed(2)} + vec3(${CONIFER_NEAR_LIFT})) * mix(0.7, 1.7, vTierAO) * mix(vec3(1.0), clamp(vfSkyC / max(vfSkyL, 1e-4), 0.5, 1.6), 0.35) * vfNear * sqrt(clamp(vfSkyL / 0.66, 0.0, 1.0));`)
         .replace('#include <opaque_fragment>',
-          `outgoingLight += max(vfFloor - outgoingLight, vec3(0.0)) * 0.9;
+          `// canopy59: the baked tier occlusion also darkens the lit result a little (up close only), so a crown's hub and stacked tiers
+          // read as form even where the light is not already sub-ambient; the floor below keeps pure black from returning
+          outgoingLight *= 1.0 - ${CONIFER_AO_LIT.toFixed(2)} * (1.0 - vTierAO) * vfNear;
+          outgoingLight += max(vfFloor - outgoingLight, vec3(0.0)) * 0.9;
           #include <opaque_fragment>`);
     }
     shader.fragmentShader = shader.fragmentShader.replace(
