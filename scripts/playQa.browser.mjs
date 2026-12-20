@@ -121,6 +121,8 @@ export async function play(A) {
   await step('05-day0', { allowCover: true });
   const s0 = await st(); note('speed at start ' + s0.speed);
   for (let i = 0; i < 4; i++) { const nx = page.locator('[data-testid=welcome-next]'); if (!(await nx.count())) break; await nx.click(); await page.waitForTimeout(400); await step(`06-tip${i + 2}`, { allowCover: true }); }
+  // (the first two tip steps open a panel; skip them to reach the Start step)
+  for (let i = 0; i < 3 && await page.locator('[data-testid=welcome-skip]').count(); i++) { await page.locator('[data-testid=welcome-skip]').click(); await page.waitForTimeout(150); }
   if (await page.locator('[data-testid=welcome-start]').count()) { await page.locator('[data-testid=welcome-start]').click(); await page.waitForTimeout(500); }
   await page.evaluate(() => window.__cb.game.getState().setSpeed(0));
   await topCam(); await page.waitForTimeout(300);

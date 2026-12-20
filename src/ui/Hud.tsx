@@ -131,7 +131,7 @@ import { populations, predatorLine } from '../sim/wildlife';
 import { PantryPanel } from './PantryPanel';
 import { LandGivesPanel } from './LandGivesPanel';
 import { FarmTab } from './FarmTab';
-import { farmAlert } from '../sim/farmPlan';
+import { farmAlert, suppliesAlert } from '../sim/farmPlan';
 import { fmtKw, powerSummary } from '../sim/powerReport';
 import { energyLedger } from '../sim/energyLedger';
 import { careNote } from '../sim/powerCare';
@@ -267,7 +267,6 @@ function FreeBuild() {
 }
 
 /** The more urgent of two tab alerts. */
-const worstTone = (a?: Tone, b?: Tone): Tone | undefined => (a === 'bad' || b === 'bad' ? 'bad' : a === 'warn' || b === 'warn' ? 'warn' : a ?? b);
 
 /** Game HUD. Hidden with ?clean (QA shots). */
 export function Hud() {
@@ -365,7 +364,7 @@ export function Hud() {
   const tickerOn = !A && game.disaster.news.length > 0;
   const drawerShown = A && !!dOpen && !w.hudHidden && !parked;
   const frame = (host: 'left' | 'right' | 'board' | 'guide') => drawerFrame(winW, winH, w.uiScale, tickerOn, drawerShown && !!dOpen && hostOf(dOpen) === host);
-  const rawAlerts: Partial<Record<DrawerId, Tone>> = { family: familyAlert, supplies: worstTone(foodAlert, farmAlert(game)), utilities: utilAlert, defense: defenseAlert, outside: outsideAlert, projects: projectsAlert };
+  const rawAlerts: Partial<Record<DrawerId, Tone>> = { family: familyAlert, supplies: suppliesAlert(game, foodAlert), utilities: utilAlert, defense: defenseAlert, outside: outsideAlert, projects: projectsAlert };
   // before anything is built every need is open: that is the start, not an emergency (sim/vitals.ts calmStart)
   const barAlerts: Partial<Record<DrawerId, Tone>> = calmStart(game) ? {} : rawAlerts;
   const dimTabs = new Set<DrawerId>(RIGHT_TABS.filter(t => !shownTabs.has(t)));
@@ -464,7 +463,7 @@ export function Hud() {
 
       {/* Right: the family, supplies, water & power, land, the outside world */}
       <div data-drawer={A ? 'right' : undefined} style={A ? frame('right') : { ...panel, position: 'fixed', right: lay.narrow ? 'auto' : EDGE, left: lay.narrow ? EDGE : 'auto', top: lay.panelTop, width: lay.rightW, boxSizing: 'border-box', maxHeight: `calc(100vh - ${lay.panelTop + lay.bottomReserve}px)`, display: w.hudHidden || (lay.narrow && side !== 'right') ? 'none' : 'flex', flexDirection: 'column' }}>
-        {A ? <DrawerHeader id={rightTab} /> : <Tabs tabs={(([['family', 'Family', familyAlert], ['supplies', 'Supplies', worstTone(foodAlert, farmAlert(game))], ['utilities', 'Utilities', utilAlert], ['land', 'Land'], ['defense', 'Defense', defenseAlert], ['outside', 'Outside', outsideAlert], ['chronicle', 'Years']]) as Array<[RightTab, string, Tone?]>)
+        {A ? <DrawerHeader id={rightTab} /> : <Tabs tabs={(([['family', 'Family', familyAlert], ['supplies', 'Supplies', suppliesAlert(game, foodAlert)], ['utilities', 'Utilities', utilAlert], ['land', 'Land'], ['defense', 'Defense', defenseAlert], ['outside', 'Outside', outsideAlert], ['chronicle', 'Years']]) as Array<[RightTab, string, Tone?]>)
           .filter(([id]) => shownTabs.has(id) || id === rightTab).map(([id, label, alert]): [RightTab, string, Tone?, boolean?] => [id, label, alert, feel.fresh.includes(id) && id !== rightTab])} value={rightTab} set={setRightTab} />}
         {!A && feel.firstHourHud && <button data-testid="show-all-tabs" onClick={() => feel.setShowAll(!feel.showAll)} title={feel.showAll ? 'Hide the tabs that have nothing to show yet' : 'Tabs appear as they become useful. Show every tab now.'} style={{ alignSelf: 'flex-end', background: 'transparent', border: 0, color: DIM, cursor: 'pointer', fontSize: FS.fine, padding: '0 2px 4px', marginTop: -4, textDecoration: 'underline' }}>{feel.showAll ? 'Hide unused tabs' : 'Show all tabs'}</button>}
         <div style={{ overflowY: 'auto', flex: 1, paddingRight: 2 }}>

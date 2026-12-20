@@ -22,6 +22,12 @@ export const GUIDE_STEPS: readonly GuideStep[] = [
   { id: 'start', text: 'Step 3: press **Start** (or **Space**) and the clock runs. Watch the chips in the top bar: amber means act soon, red means act now. **Space** pauses again whenever you want to think. The **Field Guide** (I) answers anything.' },
 ];
 
+/** What a step's main button does. Only the last step starts the clock; the first two open the panel the step is about (nothing runs before it has been looked at). */
+export interface StepButton { label: string; /** The drawer to open; null starts the clock. */ drawer: 'build' | 'supplies' | null }
+export function stepButton(id: GuideStep['id']): StepButton {
+  return id === 'roof' ? { label: `Open Build (${k('build')})`, drawer: 'build' } : id === 'food' ? { label: `Open Supplies (${k('supplies')})`, drawer: 'supplies' } : { label: 'Start', drawer: null };
+}
+
 export interface OpeningFacts { hasHome: boolean; openedSupplies: boolean; foodDays: number; running: boolean }
 /** Which step the player is on (0 to 2), or null when all three are done. A step counts as done when its thing is done, so a player who skips ahead is not held back. */
 export function openingStep(f: OpeningFacts): number | null {
