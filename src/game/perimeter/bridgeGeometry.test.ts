@@ -1,11 +1,14 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
 const used = new Set<string>();
 vi.mock('../buildkit/materials', () => ({ kitMaterial: (id: string) => { used.add(id); return new THREE.MeshStandardMaterial(); }, setWindowGlow: () => {} }));
 
-import { buildRun } from './perimeterGeometry';
-import { type PerimeterKind, type PerimeterRun, type Pt } from '../../sim/perimeter';
+import type { PerimeterKind, PerimeterRun, Pt } from '../../sim/perimeter';
+// The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
+const { buildRun } = await import('./perimeterGeometry');
 
 const M = 1 / 6;
 const run = (kind: PerimeterKind, pts: Pt[], over: Partial<PerimeterRun> = {}): PerimeterRun => ({ id: 'r', kind, pts, gates: [], done: 1, hours: 1, supplied: true, finishedAt: 0, ...over });

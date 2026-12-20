@@ -1,10 +1,14 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { buildLayers } from './buildings';
-import { KIT, CELL } from './kit';
-import { M } from './interior';
 
 vi.mock('./materials', () => ({ kitMaterial: (id: string) => { const m = new THREE.MeshStandardMaterial(); m.name = id; return m; }, setWindowGlow: () => {} }));
+
+// The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
+const { buildLayers } = await import('./buildings');
+const { KIT, CELL } = await import('./kit');
+const { M } = await import('./interior');
 
 /** A pier is founded on the shore profile: piles reach the bed, the deck rides over the bank, never under it (DECISIONS: Coast 16). */
 describe('dock seating on the shore profile', () => {

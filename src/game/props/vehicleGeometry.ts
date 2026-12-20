@@ -118,8 +118,8 @@ function motorhome(p: Parts): void {
   // the patio awning rolled out on the door side: canvas sloping out and down from the wall (y 0.53) to its rail (0.49), on two stout poles that reach the rail
   // (the poles were 0.014 thick and ended 0.03 short of the canvas, so the awning seemed to hang with a notch above each one)
   p.accent.push(new THREE.BoxGeometry(0.1, 0.01, 0.5).rotateZ(-0.4).translate(W / 2 + 0.045, 0.51, -0.2));
-  p.trim.push(box(0.016, 0.016, 0.52, W / 2 + 0.1, 0.472, -0.2));                          // front rail
-  for (const z of [-0.42, 0.02]) p.trim.push(box(0.02, 0.476, 0.02, W / 2 + 0.1, 0, z));
+  p.trim.push(box(0.016, 0.016, 0.52, W / 2 + 0.088, 0.472, -0.2));                          // front rail
+  for (const z of [-0.42, 0.02]) p.trim.push(box(0.02, 0.476, 0.02, W / 2 + 0.088, 0, z));
   for (const sx of [-1, 1]) p.trim.push(box(0.012, 0.36, 0.012, W / 2 - 0.03 + sx * 0.035, 0.22, -L / 2 - 0.006));   // rear ladder rails
   for (let i = 0; i < 6; i++) p.trim.push(box(0.082, 0.008, 0.008, W / 2 - 0.03, 0.26 + i * 0.06, -L / 2 - 0.006));  // and rungs
   p.trim.push(box(0.02, 0.4, 0.02, -0.12, 0.2, L / 2 + 0.0));                              // snorkel pipe

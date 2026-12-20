@@ -1,13 +1,17 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
 vi.mock('../buildkit/materials', () => ({ kitMaterial: () => new THREE.MeshStandardMaterial(), setWindowGlow: () => {} }));
 
-import { buildVehicle, paintFor, setVehicleNight, VEHICLE_SIZE } from './vehicleGeometry';
-import { VEHICLE_KINDS } from '../../sim/vehicles';
-import { FleetRenderer } from './FleetRenderer';
-import { newGame } from '../../sim/state';
-import { fleetOf } from '../../sim/vehicles';
+// The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
+const { buildVehicle, paintFor, setVehicleNight, VEHICLE_SIZE } = await import('./vehicleGeometry');
+const { VEHICLE_KINDS } = await import('../../sim/vehicles');
+const { FleetRenderer } = await import('./FleetRenderer');
+const { newGame } = await import('../../sim/state');
+const { fleetOf } = await import('../../sim/vehicles');
+
 
 const PERSON_H = 0.28;
 const box = (k: Parameters<typeof buildVehicle>[0]) => new THREE.Box3().setFromObject(buildVehicle(k));

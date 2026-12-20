@@ -4,18 +4,23 @@
  * down to the floor) and the torso must not stand in a wall or in a piece other than the one the person sits on. The pose is the figure kit's BENCH
  * pose (figureKit.ts: hips at SEAT_Y, thighs near level, knee under the thigh end).
  */
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
 vi.mock('./materials', () => ({ kitMaterial: () => new THREE.MeshStandardMaterial(), setWindowGlow: () => {} }));
 
-import { buildLayers } from './buildings';
-import { KIT } from './kit';
-import { CLIP, TOL } from './clipAudit';
-import { penetration, type Solid } from './clip';
-import { cozyFrom } from './cozy';
-import * as setDefs from '../../sim/furnishSetDefs';
-import { FIG_SCALE, SEAT_Y, HIP_Y, KNEE_Y } from '../../engine/world/people/figureDims';
+import type { Solid } from './clip';
+// The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
+const { buildLayers } = await import('./buildings');
+const { KIT } = await import('./kit');
+const { CLIP, TOL } = await import('./clipAudit');
+const { penetration } = await import('./clip');
+const { cozyFrom } = await import('./cozy');
+const setDefs = await import('../../sim/furnishSetDefs');
+const { FIG_SCALE, SEAT_Y, HIP_Y, KNEE_Y } = await import('../../engine/world/people/figureDims');
+
 
 const ALL_FURNISH: string[] = [...(((setDefs as unknown as { ALL_SETS?: readonly string[] }).ALL_SETS) ?? setDefs.FURNISH_SETS)];
 const SETTLED = cozyFrom({ days: 900, kids: true, foodDays: 40, books: true, candles: true, dog: true, garden: true });
