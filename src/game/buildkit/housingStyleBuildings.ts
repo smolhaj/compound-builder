@@ -216,7 +216,7 @@ function lodgeShell(p: Parts, o: LodgeShell): void {
     p.add('wood_dark', box(Math.abs(x1 - x0) + 0.04, 0.06, Math.abs(z1 - z0) + 0.04, (x0 + x1) / 2, deckY - 0.04, (z0 + z1) / 2).translate(0, 0, 0), 'deck');
   }
   // the front stair comes down the middle to the pad, a stone landing at its foot
-  deckStair(p, 0, dz, 1, y0 - 0.003, 0, 0.34, 0.055, p.opts.footing, [0.5, 0.3]);
+  deckStair(p, 0, dz, 1, y0 - 0.003, 0, 0.34, 0.055, p.opts.footing, [0.5, 0.2]);
   // the downhill patio under the back deck
   p.add('pavers', box(2 * dx, 0.012, 0.5, 0, 0, -dz - 0.05), 'deck');
 

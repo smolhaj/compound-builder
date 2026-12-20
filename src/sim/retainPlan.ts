@@ -157,8 +157,8 @@ const trimRun = (r: WallRun): WallRun => ({ ...r, h: r.h.map(v => (Math.abs(v) <
  * them and a stair keeps off them). With no step of `RW.MIN_H` round the pad the plan has no runs and the old gentle skirt: the building simply sits
  * on graded ground. Pure (tested).
  */
-/** Kinds that stand on vehicle or lookout ground and take no retaining wall: a drive, a court or a ring wall must run through them (they keep the old gentle pad). */
-export const WALLLESS = /^(dome_|terrace_|motor_court|gate_garage|equipment_yard|vehicle_yard|watchtower|rise_lookout|bunker|tunnel|escape|wall|gate|fence|hedge)/;
+/** Kinds that stand on vehicle or lookout ground and take no retaining wall: a drive, a court or a ring wall must run through them (they keep the old gentle pad). A wheeled rig (the joiner's RV and travel trailer) is a vehicle on a gravel pad: its pad is graded gently and no wall, stair or flagstone landing is drawn round it (claude/hover63: they read as stray slabs). */
+export const WALLLESS = /^(dome_|terrace_|motor_court|gate_garage|equipment_yard|vehicle_yard|rv_camper|travel_trailer|watchtower|rise_lookout|bunker|tunnel|escape|wall|gate|fence|hedge)/;
 
 /** Zero the wall where its slab would stand in another pad (that pad grades the ground there, so a wall drawn from the natural height would float or bury). */
 function maskRuns(runs: WallRun[], others: readonly Rect[]): WallRun[] {
