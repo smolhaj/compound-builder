@@ -21,12 +21,10 @@ try {
   await page.evaluate(() => {
     const cb = window.__cb, G = cb.game, c = cb.world.camp; G.getState().setSpeed(0);
     window.__b = {};
-    const place = (key, kind, dx, dz, rot = 0, extra = {}) => { const sp = cb.tool.findSpot(kind, c.x + dx, c.z + dz, rot, 8); if (!sp) { console.warn('no spot', key); return; } G.getState().plan(kind, sp[0], sp[1], rot); const s = G.getState().game.structures.at(-1); window.__b[key] = s; };
-    place('lodge', 'lodge', -9, -3); place('hydro', 'micro_hydro', 8, -3); place('cellar', 'root_cellar', 8, 4); place('tower', 'watchtower_flood', -3, 7);
-    place('corridor', 'bunker_corridor', 1.0, -9.75, 1);
+    const put = (key, kind, dx, dz, rot = 0, extra = {}) => { const id = 'q_' + key, g = structuredClone(G.getState().game); g.structures.push({ id, kind, x: c.x + dx, z: c.z + dz, rot, stage: 99, done: 0, supplied: true, finishedAt: 0, ...extra }); g.disaster.kind = null; g.disaster.phase = 'peace'; G.setState({ game: g }); window.__b[key] = { id }; };
+    put('lodge', 'lodge', -9, -14, 0, { furnish: ['kitchen', 'sitting', 'workroom'] }); put('hydro', 'micro_hydro', 8, -14); put('cellar', 'root_cellar', 16, -14); put('tower', 'watchtower_flood', -3, -22); put('corridor', 'bunker_corridor', 4, -22, 1);
     G.setState(s => {
       const g = structuredClone(s.game);
-      for (const st of g.structures) { st.stage = 99; st.done = 0; st.finishedAt = 0; st.supplied = true; if (st.kind === 'lodge') st.furnish = ['kitchen', 'sitting', 'workroom']; }
       g.utilities.lit = ['x'];
       return { game: g };
     });
@@ -38,21 +36,21 @@ try {
   const shot = async name => { if (only && !name.includes(only)) return; await frames(3); await page.evaluate(() => { const cb = window.__cb, p = cb.qa.pose; if (p) cb.ws.camera.position.set(p.x, p.y, p.z); cb.world._litNow = new Set(); cb.world._updateLights(0.3); }); await frames(2); await page.evaluate(() => window.__cb.qa.renderFull('high')); await page.screenshot({ path: `${out}/${tag}-${name}.png` }); console.error('shot', name); };
   await set("cb.store.getState().setUnderground(false); cb.store.getState().setBuildingView('cutaway'); cb.store.getState().setTimeOfDay(12);");
   // lodge sills: fridge and shelf under the left window, counter, fireplace corner
-  await pose('lodge', [-0.25, 0.33, -0.05], [-0.9, 0.2, -0.08]); await shot('lodge-sill-fridge');
-  await pose('lodge', [-0.25, 0.33, 0.45], [-0.9, 0.2, 0.68]); await shot('lodge-sill-counter');
-  await pose('lodge', [0.1, 0.4, -0.55], [-0.62, 0.2, -1.15]); await shot('lodge-sill-fireplace');
-  await pose('lodge', [0.3, 0.33, 0.1], [0.91, 0.2, -0.05]); await shot('lodge-sill-washstand');
+  await pose('lodge', [-0.45, 0.3, -0.1], [-0.91, 0.2, -0.1], 60); await shot('lodge-sill-fridge');
+  await pose('lodge', [-0.4, 0.3, 0.7], [-0.91, 0.2, 0.7], 60); await shot('lodge-sill-counter');
+  await pose('lodge', [-0.5, 0.3, -0.6], [-0.65, 0.2, -1.17], 60); await shot('lodge-sill-fireplace');
+  await pose('lodge', [0.45, 0.3, -0.1], [0.91, 0.2, -0.05], 60); await shot('lodge-sill-washstand');
   // micro hydro door, outside and in
   await set("cb.store.getState().setBuildingView('full');");
-  await pose('hydro', [0.5, 0.2, 1.3], [-0.1, 0.1, 0.2]); await shot('hydro-door-out');
-  await pose('hydro', [0.9, 0.35, 0.9], [-0.3, 0.1, 0.0]); await shot('hydro-door-out2');
+  await pose('hydro', [0.35, 0.12, 0.8], [-0.1, 0.08, 0.25], 60); await shot('hydro-door-out');
+  await pose('hydro', [-0.9, 0.15, 0.6], [-0.3, 0.08, 0.05], 60); await shot('hydro-door-out2');
   await set("cb.store.getState().setBuildingView('cutaway');");
-  await pose('hydro', [0.2, 0.3, 0.3], [-0.2, 0.1, 0.15]); await shot('hydro-door-in');
+  await pose('hydro', [0.2, 0.2, -0.1], [-0.15, 0.08, 0.25], 70); await shot('hydro-door-in');
   await pose('cellar', [0.0, 0.3, 0.45], [-0.05, 0.1, 0.07]); await shot('cellar-freezer');
   await pose('cellar', [0.35, 0.4, 0.5], [-0.05, 0.05, 0.1]); await shot('cellar-freezer2');
   // floodlight tower lamp heads at night with power
   await set("cb.store.getState().setBuildingView('full'); cb.store.getState().setTimeOfDay(23);");
-  await pose('tower', [0.5, 0.75, 0.9], [0.1, 0.76, 0.0], 55); await shot('tower-lamps-night');
+  await pose('tower', [0.6, 0.8, 0.6], [0.15, 0.76, 0.0], 50); await shot('tower-lamps-night');
   await pose('tower', [0.5, 0.9, 0.5], [0.0, 0.76, 0.0], 40); await shot('tower-lamps-night2');
   await set("cb.store.getState().setTimeOfDay(12);");
   await pose('tower', [0.5, 0.9, 0.5], [0.0, 0.76, 0.0], 40); await shot('tower-lamps-day');

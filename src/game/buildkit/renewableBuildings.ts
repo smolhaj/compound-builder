@@ -54,7 +54,7 @@ function microHydro(def: KitPieceDef, seed = 1): THREE.Group {
   p.add('steel', box(0.9 * M, 0.25 * M, 0.5 * M, hw * 0.4, y0 + H + 0.3 * M, -hd * 0.5));
   // openings: the plank door (standing open on its hinge), the side windows with grills, the cable riser to a pole, the diversion load
   p.layer = 'openings';
-  p.add('door', box(doorW * 0.9, doorH - 0.05, 0.05 * M, doorW * 0.45, 0, 0).rotateY(-1.2).translate(-doorW / 2, y0, hd));   // the leaf swings out on its jamb hinge
+  p.add('door', box(doorW * 0.9, doorH - 0.05 - 0.12 * M, 0.05 * M, doorW * 0.45, 0, 0).rotateY(-1.2).translate(-doorW / 2, y0 + 0.12 * M, hd));   // the leaf swings out on its jamb hinge, clear of the fieldstone stoop (top 0.15 m)
   for (const sx of [-1, 1]) { p.add('glass', box(0.03 * M, 0.7 * M, 0.9 * M, sx * (hw - 0.02), y0 + 1.1 * M, 0.2 * M)); for (let k = 0; k < 4; k++) p.add('iron', box(0.03 * M, 0.7 * M, 0.025 * M, sx * (hw + 0.03 * M), y0 + 1.1 * M, -0.1 * M + k * 0.25 * M)); }
   p.add('wood_dark', cylY(0.12 * M, 6.0 * M, hw + 1.6 * M, 0, hd * 0.6, 8));
   p.add('wood_dark', box(1.4 * M, 0.1 * M, 0.1 * M, hw + 1.6 * M, 5.7 * M, hd * 0.6));
