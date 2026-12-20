@@ -1738,6 +1738,9 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
       // Evergreen foliage holds snow on the upper faces of its tiers only,
       // in soft clumps: green shows on the sides, tips and undersides.
       seaSnowMul = mix(1.0, vVegUp * smoothstep(0.25, 0.75, vegNoise(vLeafP * 0.7) * 0.7 + vVegUp * 0.45), vLeaf) * vegCardSnow;
+      // seasons46: where little snow lies (the Pacific NW and other rime regions, uSeaD.w) the conifer tiers still take a light frost dusting on
+      // their upper faces, in the same soft clumps as snow: pale cool gray-blue, never white, gone as real cover builds (the rime term fades with it)
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.52, 0.58, 0.66), clamp(uSeaD.w, 0.0, 1.0) * vLeaf * vVegUp * smoothstep(0.3, 0.7, vegNoise(vLeafP * 0.9 + 4.0)) * vegCardSnow * 0.6);
       #endif
       #include <lights_physical_fragment>`,
     );
