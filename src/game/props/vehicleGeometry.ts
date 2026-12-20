@@ -110,14 +110,14 @@ function motorhome(p: Parts): void {
     p.glass.push(box(0.006, 0.09, 0.28, s * (W / 2 + 0.002), 0.43, -0.12));
     p.glass.push(box(0.006, 0.09, 0.2, s * (W / 2 + 0.002), 0.43, -0.5));
     p.accent.push(box(0.006, 0.2, 0.1, s * (W / 2 + 0.003), 0.28, -0.7));                  // locker door
-    p.trim.push(box(0.012, 0.17, 0.24, s * (W / 2 + 0.002), 0.09, L * 0.32 - 0.02));         // wheel wells (dark, so the tires sit in the body)
-    p.trim.push(box(0.012, 0.17, 0.46, s * (W / 2 + 0.002), 0.09, -0.34));
+    p.trim.push(box(0.004, 0.06, 0.2, s * (W / 2 + 0.001), 0.2, L * 0.32 - 0.02));                  // wheel arch lip over the front tire
+    p.trim.push(box(0.004, 0.06, 0.44, s * (W / 2 + 0.001), 0.2, -0.34));                          // and over the rear tandem
   }
   p.accent.push(box(0.2, 0.025, 0.32, 0, 0.6, -0.2));                                      // roof vent / solar
   p.accent.push(box(0.3, 0.02, 0.5, 0, 0.605, -0.45));
   // the patio awning rolled out on the door side: a tilted canvas on two poles
   p.accent.push(new THREE.BoxGeometry(0.1, 0.008, 0.5).rotateZ(-0.4).translate(W / 2 + 0.045, 0.51, -0.2));
-  for (const z of [-0.4, 0]) p.trim.push(box(0.008, 0.48, 0.008, W / 2 + 0.085, 0, z));
+  for (const z of [-0.4, 0]) p.trim.push(box(0.014, 0.46, 0.014, W / 2 + 0.085, 0, z));
   p.trim.push(box(0.03, 0.2, 0.03, W / 2 - 0.03, 0.4, -L / 2 + 0.02));                     // rear ladder
   p.trim.push(box(0.02, 0.4, 0.02, -0.12, 0.2, L / 2 + 0.0));                              // snorkel pipe
   p.chrome.push(box(W, 0.04, 0.025, 0, 0.1, L / 2)); p.chrome.push(box(W, 0.04, 0.025, 0, 0.1, -L / 2));
