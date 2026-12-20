@@ -19,7 +19,7 @@ export async function play(A) {
   await page.waitForFunction(() => !window.__cb.game.getState().setupOpen);
   await page.waitForTimeout(1500);
   await shot('first-view'); note('FIRST: ' + (await txt()).slice(0, 900)); note('BOARD ' + JSON.stringify(await board()));
-  for (let i = 0; i < 3; i++) { const nx = page.locator('[data-testid=welcome-next]'); if (!(await nx.count())) break; await nx.click(); await page.waitForTimeout(400); await shot('tip' + i); note('TIP: ' + (await txt()).slice(0, 600)); }
+  for (let i = 0; i < 3; i++) { const nx = page.locator('[data-testid=welcome-skip]'); if (!(await nx.count())) break; await nx.click(); await page.waitForTimeout(400); await shot('tip' + i); note('TIP: ' + (await txt()).slice(0, 600)); }
   const primary = page.locator('[data-testid=todo-primary]');
   for (let k = 0; k < 4; k++) {
     note('PRIMARY count ' + await primary.count() + ' text ' + (await primary.count() ? await primary.first().innerText() : ''));
