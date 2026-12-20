@@ -30,11 +30,25 @@ function base(night = true, seed = 3): GameState {
   g.clock.t = Math.floor(g.disaster.hitAt + 60) + (night ? 0.8 : 0.25);
   return g;
 }
-const rate = (g: GameState, crew: number): number => { let n = 0; for (let seed = 1; seed <= N; seed++) { const r = planBattle(g, crew, seed).result; if (r === 'breached' || r === 'overrun') n++; } return n / N; };
+/**
+ * The N seeded fights on a lot, once per (lot, crew): the breach rate and the defender deaths read the same planBattle calls, and the "rate" and the "deaths" tests
+ * of one element each build the same lot. planBattle is a pure function of the game it plans on (it does not touch it), so the lot's JSON is the cache key (the whole string: no hash to collide).
+ */
+const fightMemo = new Map<string, Array<{ breach: boolean; hDeaths: number }>>();
+const fights = (g: GameState, crew: number): Array<{ breach: boolean; hDeaths: number }> => {
+  const key = crew + '|' + JSON.stringify(g);
+  let v = fightMemo.get(key);
+  if (!v) {
+    v = [];
+    for (let seed = 1; seed <= N; seed++) { const b = planBattle(g, crew, seed); v.push({ breach: b.result === 'breached' || b.result === 'overrun', hDeaths: b.events.filter(e => e.kind === 'death' && e.unit.startsWith('h_')).length }); }
+    fightMemo.set(key, v);
+  }
+  return v;
+};
+const rate = (g: GameState, crew: number): number => fights(g, crew).filter(f => f.breach).length / N;
 /** Defenders killed a raid, mean and the standard error of the mean. */
 const deaths = (g: GameState, crew: number): { mean: number; se: number } => {
-  const xs: number[] = [];
-  for (let seed = 1; seed <= N; seed++) xs.push(planBattle(g, crew, seed).events.filter(e => e.kind === 'death' && e.unit.startsWith('h_')).length);
+  const xs = fights(g, crew).map(f => f.hDeaths);
   const mean = xs.reduce((a, b) => a + b, 0) / N;
   return { mean, se: Math.sqrt(xs.reduce((a, x) => a + (x - mean) ** 2, 0) / (N - 1) / N) };
 };
