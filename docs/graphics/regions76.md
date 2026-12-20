@@ -6,3 +6,5 @@ Goal: look at every region the way an art director would, at the same five views
 - Views: home aerial; eye level with a family member for scale; the first neighbor farmstead (crop or pasture); the creek; the forest edge (first ring where forest cover rises from under 0.3 to over 0.45, camera on the open side).
 - Frames and a contact sheet per region stay in `/tmp/claude-0/regions76/` (not committed, repo size rule).
 - No art change shipped: tweaks to the desert `forest` tint (`regionalLandscape.ts`) and the summer corn canopy (`cropCalendar.ts`) were shot before and after and made no visible difference, so they were reverted. The dark olive stains under the desert mesquite stands and the neon Plains pivot circle come from another source (ground shade decal or the pivot branch of the field shader); see `docs/BACKLOG.md`.
+
+- crownfix80 (2026-12-21): shore-willow winter fronds, Ozarks pine and the far pine shell, thin-snow cover curve and the sweep's trunk hiding; frames in /tmp/claude-0/crownfix80 (not committed).

@@ -338,8 +338,8 @@ export class WaterEdgeRenderer {
         ${shade === 'stone' ? 'vec3 eFixed = eInst;' : ''}
         ${shade === 'willow' ? 'vec3 eFixed = vec3(0.30, 0.25, 0.19);   // bark' : ''}
         float eTint = ${shade === 'willow' ? 'vEdge.g' : 'vEdge.b'};
-        ${shade === 'willow' ? `// winter: most of the hanging fronds are bare (cells of the crown dropped by a hash), the bark stays
-        if (eTint > 0.5 && uBare > 0.0) { vec3 bc = floor(vOP * 9.0); if (fract(sin(dot(bc, vec3(12.9898, 78.233, 37.719))) * 43758.5453) < uBare) discard; }` : ''}
+        ${shade === 'willow' ? `// winter: most of the hanging fronds are bare (cells of the crown dropped by a hash; crownfix80: 56 per unit, the old 9 left whole slabs of frond as blocky brown and gray camouflage), the bark stays
+        if (eTint > 0.5 && uBare > 0.0) { vec3 bc = floor(vOP * 56.0); if (fract(sin(dot(bc, vec3(12.9898, 78.233, 37.719))) * 43758.5453) < uBare) discard; }` : ''}
         diffuseColor.rgb *= mix(eFixed, eInst, eTint) * eShade;`);
       if (shade === 'willow') {
         // the curtain is thin: seen from underneath it is lit by the sky through the leaves, not black (back faces keep the outward normal, so they take the same light, plus a soft translucent fill)
@@ -361,7 +361,7 @@ export class WaterEdgeRenderer {
   /** Re-tint for a new visual season (reeds straw-colored in fall / winter, no lilies in winter). */
   setSeason(season: string): void {
     const c = new THREE.Color();
-    this._bare.value = season === 'winter' ? 0.62 : 0;
+    this._bare.value = season === 'winter' ? 0.9 : 0;
     for (const sp of this._spawned) {
       if (sp.kind === 'stone') continue;
       if (sp.kind === 'lily') sp.mesh.visible = season !== 'winter';
