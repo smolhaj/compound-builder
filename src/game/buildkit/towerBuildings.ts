@@ -146,8 +146,8 @@ function lamp(p: Parts, x: number, y: number, z: number, yaw: number): void {
   const at = (g: THREE.BufferGeometry) => g.rotateY(yaw).translate(x, y, z);
   p.add('iron', at(box(0.08, 0.05, 0.04, 0, -0.025, 0)), 'openings');
   p.add('steel', at(box(0.09, 0.01, 0.05, 0, 0.025, 0)), 'openings');
-  p.add('bulb', at(new THREE.PlaneGeometry(0.07, 0.04).translate(0, 0, 0.0205)), 'interior');
-  p.add('glass', at(new THREE.PlaneGeometry(0.075, 0.044).translate(0, 0, 0.021)), 'openings');
+  p.add('bulb', at(new THREE.BoxGeometry(0.07, 0.04, 0.004).translate(0, 0, 0.0232)), 'interior');
+  p.add('glass', at(new THREE.PlaneGeometry(0.075, 0.044).translate(0, 0, 0.0255)), 'openings');
 }
 
 /**

@@ -191,7 +191,9 @@ export function wallRun(sink: Sink, layer: string, mat: KitMaterialId, w: WallSp
     const L = u1 - u0, [cx, cz] = at((u0 + u1) / 2);
     const g = new THREE.BoxGeometry(L, yb - ya, w.t).rotateY(angle).translate(cx, w.y0 + (ya + yb) / 2, cz);
     if (CLIP.on && layer !== 'cutwalls' && m !== 'cutcap') CLIP.solids.push({ kind: 'wall', owner: CLIP.owner, item: -1, tag: layer, cx, cz, hx: L / 2, hz: w.t / 2, rot: angle, y0: w.y0 + ya, y1: w.y0 + yb, solid: true, layer });
-    sink(layer, m, g);
+    // the wall run is recorded above as a wall: the raw box recorder must not record the same panel again as an item
+    const was = CLIP.skip; CLIP.skip = true;
+    try { sink(layer, m, g); } finally { CLIP.skip = was; }
   };
   for (let i = 0; i < xs.length - 1; i++) {
     const u0 = xs[i], u1 = xs[i + 1], mid = (u0 + u1) / 2;
