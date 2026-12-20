@@ -722,7 +722,7 @@ const farmSet = compound + `{ if (!window.__farm) { window.__farm = true;
 } }`;
 const farmAt = (kind, r, pitch, yaw, dx = 0, dz = 0) => `{ const b = window.__b['${kind}']; if (b) { cb.cam.target.set(b.x + ${dx}, 0, b.z + ${dz}); cb.cam.radius = ${r}; cb.cam.pitch = ${pitch}; cb.cam.yaw = ${yaw}; } }`;
 /** The game's calendar day (a visual season: leaves and fruit on the orchard, greens in the greenhouse). */
-const farmDoy = (d, lit = false) => `{ cb.game.setState(s => { const g = structuredClone(s.game); g.clock.startDoy = ${d}; ${lit ? "if (window.__b.greenhouse_heated) g.utilities.lit = [window.__b.greenhouse_heated.id];" : ''} return { game: g }; }); }`;
+const farmDoy = (d, lit = false) => `{ cb.game.setState(s => { const g = structuredClone(s.game); g.clock.startDoy = ${d}; ${lit ? "if (window.__b.greenhouse_heated) g.utilities.lit = [window.__b.greenhouse_heated.id];" : ''} return { game: g }; }); cb.store.getState().setDayOfYear(${d}); }`;
 /** Stand the QA scale figure (a 1.7 m person) at a point offset from a building's center. */
 const figureAt = (kind, dx, dz) => `{ const b = window.__b['${kind}'], W = cb.world; const f = W._root.children.find(o => o.userData.type === 'scale_figure'); if (b && f) f.position.set(b.x + ${dx}, W.parcel.height(b.x + ${dx}, b.z + ${dz}), b.z + ${dz}); }`;
 /** Eye level a few steps from a building (or a point off it), looking at it: the person stands in frame for scale. */
