@@ -1,12 +1,17 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
 vi.mock('./materials', () => ({ kitMaterial: () => new THREE.MeshStandardMaterial(), setWindowGlow: () => {} }));
 
-import { buildLayers } from './buildings';
-import { KIT } from './kit';
-import { setDetailTier, type DetailTier } from './buildingDetail';
-import { domeRemap } from './domeBuildings';
+import type { DetailTier } from './buildingDetail';
+// The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
+const { buildLayers } = await import('./buildings');
+const { KIT } = await import('./kit');
+const { setDetailTier } = await import('./buildingDetail');
+const { domeRemap } = await import('./domeBuildings');
+
 
 /** The draw calls of a finished dome (one per mesh) and its triangles, per kind and detail tier. Perf budget (scripts/perfBudget.json dome_* scenes): never raise it; keep these caps. */
 function census(kind: string, tier: DetailTier): { calls: number; tris: number; names: string[] } {

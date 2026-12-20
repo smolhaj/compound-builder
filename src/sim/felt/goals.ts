@@ -14,7 +14,8 @@ import type { FeltKind, FeltSpec, GoalChain } from './types';
 
 type ChainFor = (kind: FeltKind, own?: GoalChain) => GoalChain | null;
 let chainOf: ChainFor | null = null;
-export const registerChains = (f: ChainFor): void => { chainOf = f; };
+/** Registers the chain source and returns the one it replaces (a test that wants a chain-less run puts it back afterwards). */
+export const registerChains = (f: ChainFor | null): ChainFor | null => { const old = chainOf; chainOf = f; return old; };
 export const completeId = (c: GoalChain): string => `${c.id}:complete`;
 
 /** The daily step: latch finished steps (done stays done), log each reward once, and log the completion once. Returns log lines. */

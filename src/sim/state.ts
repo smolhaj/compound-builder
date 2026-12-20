@@ -464,7 +464,8 @@ export function newGame(seed: number, startDoy = 105, startYear = 2027, setup: R
   for (const p of people) p.conditions ??= conditionsFor(p, seed);
   linkKin(people);
   foundLineage(people, seed);
-  const site = setup.site ?? CLASSIC;
+  // A copy, never the shared object: the default site (and a caller's site) must not change when a game builds on it or a test edits `g.site.improvements`.
+  const site = structuredClone(setup.site ?? CLASSIC);
   const funds: StartFunds | null = setup.site ? setup.funds ?? (setup.rich ? richFunds(setup.rich) : archetypeFunds(startFunds(people, setup.lifestyle ?? 'fulltime', seed, 0, setup.townPlan), setup.archetype)) : null;
   const g: GameState = {
     version: SAVE_VERSION,

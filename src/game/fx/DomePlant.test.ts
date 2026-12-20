@@ -1,9 +1,13 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 vi.mock('../buildkit/materials', () => ({ kitMaterial: () => new THREE.MeshStandardMaterial(), setWindowGlow: () => {} }));
-import { makeDomePlant } from './DomePlant';
-import { plantLayout } from '../../sim/dome/plant';
-import { auditMeshes, components, floaters, triangleStats } from '../buildkit/geometryAudit';
+
+// The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
+const { makeDomePlant } = await import('./DomePlant');
+const { plantLayout } = await import('../../sim/dome/plant');
+const { auditMeshes, components, floaters, triangleStats } = await import('../buildkit/geometryAudit');
 import type { Filtering } from '../../sim/dome/air';
 
 const flat = (): number => 0.01;

@@ -2,17 +2,21 @@
  * Lock it down, the geometry side (game/fx/gateRig.ts): a gate that stands open while the raid is on its way is shut and latched by the time the fight starts, along its real
  * track: the wall's leaves meet in the middle, the dome port's two plates meet, the boom arm lies across the lane, the latch pins are home, and nothing floats or clips.
  */
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
 vi.mock('../buildkit/materials', () => ({ kitMaterial: () => new THREE.MeshStandardMaterial(), setWindowGlow: () => {} }));
-import { GateRig, LeafSink, buildLeaves, type LeafSpec } from './gateRig';
-import { buildRun } from '../perimeter/perimeterGeometry';
-import { planRun } from '../../sim/perimeter';
-import { newGame } from '../../sim/state';
-import { DOME_BUILDERS } from '../buildkit/domeBuildings';
-import { KIT } from '../buildkit/kit';
-import { makeVehiclePorts } from './VehiclePorts';
+import type { LeafSpec } from './gateRig';
+// The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
+const { GateRig, LeafSink, buildLeaves } = await import('./gateRig');
+const { buildRun } = await import('../perimeter/perimeterGeometry');
+const { planRun } = await import('../../sim/perimeter');
+const { newGame } = await import('../../sim/state');
+const { DOME_BUILDERS } = await import('../buildkit/domeBuildings');
+const { KIT } = await import('../buildkit/kit');
+const { makeVehiclePorts } = await import('./VehiclePorts');
 
 const box = (o: THREE.Object3D): THREE.Box3 => { o.updateMatrixWorld(true); return new THREE.Box3().setFromObject(o); };
 const wallRun = () => {

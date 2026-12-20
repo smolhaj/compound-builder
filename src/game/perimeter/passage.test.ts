@@ -1,8 +1,12 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 vi.mock('../buildkit/materials', () => ({ kitMaterial: () => new THREE.MeshBasicMaterial() }));
-import { buildTunnel } from './tunnelGeometry';
-import { tunnelPath } from '../buildkit/tunnelPath';
+
+// The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
+const { buildTunnel } = await import('./tunnelGeometry');
+const { tunnelPath } = await import('../buildkit/tunnelPath');
 
 describe('underground passage geometry', () => {
   it('draws a vault and a hatch chamber at both ends', () => {

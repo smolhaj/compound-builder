@@ -107,7 +107,7 @@ describe('staking never takes cash below zero', () => {
     const { applyForPermit } = await import('./paperwork');
     const { planStructure } = await import('./construction');
     const g = newGame(7); g.paper.permits = true; g.money = 0;
-    useGameStore.setState({ game: g });
+    useGameStore.setState({ game: g, cutscene: null, tool: null, toolProblem: null });   // the store is shared by every file of a worker: a raid prompt left up by another file would lock plan()
     const before = useGameStore.getState().game.structures.length;
     useGameStore.getState().plan('timber_cabin', 30, 30, 0);
     const after = useGameStore.getState().game;

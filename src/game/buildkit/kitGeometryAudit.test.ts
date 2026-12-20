@@ -4,15 +4,19 @@
  * triangles, parts with no chain of contact to the ground (a cab on legs that stop short, a lamp in the air), a bunker that pokes through its surface, and
  * piece counts over the draw-call budget. Helpers: ../perimeter/auditKit.ts.
  */
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
 vi.mock('./materials', () => ({ kitMaterial: (id: string) => { const m = new THREE.MeshStandardMaterial(); m.name = id; return m; }, setWindowGlow: () => {} }));
 
-import { KIT } from './kit';
-import { buildLayers } from './buildings';
-import { showStage } from './shell';
-import { audit, floating } from '../perimeter/auditKit';
+// The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
+const { KIT } = await import('./kit');
+const { buildLayers } = await import('./buildings');
+const { showStage } = await import('./shell');
+const { audit, floating } = await import('../perimeter/auditKit');
+
 
 const IDS = Object.keys(KIT).filter(id => {
   const c = KIT[id].category;

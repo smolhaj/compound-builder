@@ -1,14 +1,20 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
 vi.mock('../buildkit/materials', () => ({ kitMaterial: () => new THREE.MeshStandardMaterial(), setWindowGlow: () => {} }));
-import { newGame, type GameState } from '../../sim/state';
-import { freshNeeds } from '../../sim/needs';
+
+import type { GameState } from '../../sim/state';
+import type { BedSlot } from './sickbayPlan';
+// The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
+const { newGame } = await import('../../sim/state');
+const { freshNeeds } = await import('../../sim/needs');
+const { FIG_POSE } = await import('../../engine/world/people/figureKit');
+const { bedPatients, figureScale, sickbayPlan } = await import('./sickbayPlan');
+const { buildLayers, KIT } = await import('../buildkit/buildings');
+const { M } = await import('../buildkit/interior');
 import type { Person } from '../../sim/family';
-import { FIG_POSE } from '../../engine/world/people/figureKit';
-import { bedPatients, figureScale, sickbayPlan, type BedSlot } from './sickbayPlan';
-import { buildLayers, KIT } from '../buildkit/buildings';
-import { M } from '../buildkit/interior';
 import type { SickSlot } from '../buildkit/shell';
 
 const slot = (key: string, o: Partial<BedSlot> = {}): BedSlot => ({ key, bay: false, x: 10, y: 0.6, z: 20, fx: 0, fz: 1, sx: 1, sz: 0, floorY: 0.5, openA: true, openB: true, ...o });
