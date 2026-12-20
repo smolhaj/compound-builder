@@ -477,12 +477,22 @@ export function culvertEnds(f: Pick<Frame, 'x' | 'z' | 'y' | 'nx' | 'nz'>, groun
   return { A: toe(1), B: toe(-1), r };
 }
 
+/**
+ * Is a culvert's mouth buried under a bank (the drawn ground at it stands over the pipe's axis)? The toe is found against the natural ground, so where something else has
+ * raised the drawn ground there (a dome's pad embankment, claude/hover63) the pipe runs on under the bank and its headwall would poke out of the slope as a flat grey slab.
+ * Such a mouth is drawn as nothing: the pipe simply goes on under the fill. Pure.
+ */
+export function culvertMouthBuried(ground: Ground, e: V3, r: number): boolean {
+  return ground(e[0], e[2]) > e[1] + 0.3 * r;
+}
+
 function culvert(parts: Parts, fr: readonly Frame[], a: number, b: number, ground: Ground, natural: Ground, big: boolean): void {
   const f = fr[Math.round((a + b) / 2)];
   const { A, B, r } = culvertEnds(f, ground, natural, big);
   // the pipe: corrugated metal
   parts.tube('steel', A, B, r, 12);
   for (const e of [A, B]) {
+    if (culvertMouthBuried(ground, e, r)) continue;
     // a headwall of concrete round the mouth
     parts.box('concrete', e[0], e[1] - r * 0.2, e[2], 0.2 + (big ? 0.1 : 0), r * 2.6, 0.04, f.rot + Math.PI / 2);
     // the dark inside
