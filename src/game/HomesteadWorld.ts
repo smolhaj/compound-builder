@@ -39,6 +39,7 @@ import { PathLayer } from './paths/PathLayer';
 import { LivedLayer } from './lived/LivedLayer';
 import { NightBeacons } from '../engine/world/fx/NightBeacons';
 import { yardLamp } from './lived/LivedRenderer';
+import { LAMP_POOL_NAME, LAMP_POOL_OPACITY, lampPoolMaterial } from './fx/lampPool';
 import type { Mode } from './lived/livedPlan';
 import { lightsOutNow } from '../sim/blackout';
 import type { NetWorld } from './paths/pathNet';
@@ -611,6 +612,13 @@ export class HomesteadWorld {
     this._beacons.set(spots, lift);
   }
 
+  /** The wall-top deck's and stair foot's lamp pools (fx/lampPool.ts) show on a dark night with power, as the yard lamps do. */
+  private _deckPools(night: number): void {
+    const on = yardLamp(night, this._blackout) > 0.4;
+    for (const g of this._runGroups.values()) { const m = g.group.getObjectByName(LAMP_POOL_NAME); if (m) m.visible = on; }
+    if (on) lampPoolMaterial().opacity = LAMP_POOL_OPACITY * (0.6 + 0.4 * Math.min(1, night));
+  }
+
   /** Night life, weathering, mud, frost, drifts (after tick, once the season is eased). */
   updateAtmosphere(f: AtmosFrame, game: GameState, doy: number): void {
     this.atmos.update(f, game, doy);
@@ -618,6 +626,7 @@ export class HomesteadWorld {
     this._blackout = lightsOutNow(game);
     this.lived.update(game, performance.now(), { night: f.night, lightsOut: this._blackout, cutaway: this._view === 'cutaway' && !this._under });
     this._updateBeacons(f.night);
+    this._deckPools(f.night);
     this._domeAir(game);
     this._syncLinks(game);
     this._syncPorts(game);
