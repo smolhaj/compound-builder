@@ -5,7 +5,7 @@ import { planRun, type Pt } from './perimeter';
 import { fixBasicsDuplicatesRow, fixBasicsPlan } from './fixBasics';
 import { stuckSectionTitle } from './stalls';
 import { whatToDo } from './whatToDo';
-import { compoundBoard } from './compoundBoard';
+import { compoundBoard, heldText } from './compoundBoard';
 import { operational } from './operational';
 import { suppliesAlert } from './farmPlan';
 import { stepButton, GUIDE_STEPS } from '../ui/hud/firstDayGuide';
@@ -50,6 +50,11 @@ describe('first hour 66: presentation', () => {
     expect(p.done).toBe(true);
     expect(p.caveat).toMatch(/not wired/);
     expect(p.line).toMatch(/no power reaches the house/);
+  });
+  it('a permit wait is a wait, not stuck', () => {
+    expect(heldText(2, 'Waiting on the county permit (2 days)')).toBe('2 projects are waiting on the county permit (2 days)');
+    expect(heldText(1, 'Waiting on the county permit (1 day)')).toBe('1 project is waiting on the county permit (1 day)');
+    expect(heldText(1, 'no road to the site')).toBe('1 project is stuck: no road to the site');
   });
   it('the Supplies mark is amber, not red, for a year-coverage worry in the first month of peace', () => {
     const g = newGame(5);

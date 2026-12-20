@@ -175,7 +175,7 @@ export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
   const foodV = fh.current?.id === 'food' ? board.vitals.find(x => x.id === 'food') : undefined;
   const foodThin = !!foodV && foodV.tone !== 'good', hungryNow = !s.food.fromStores && s.food.ateKcal < s.food.needKcal * 0.95;
   const goal: TodoRow | null = goalUp ? {
-    id: `goal:${fh.current!.id}`, kind: 'goal', tone: foodThin ? foodV!.tone as TodoTone : 'info', title: fh.current!.title, sub: foodThin && foodV!.tone === 'warn' && !hungryNow && !/nobody is hungry/i.test(fh.current!.line) ? `${fh.current!.line}. Nobody is hungry yet, but a thin shelf is the first thing to fail.` : fh.current!.line,
+    id: `goal:${fh.current!.id}`, kind: 'goal', tone: foodThin ? foodV!.tone as TodoTone : 'info', title: fh.current!.title, sub: foodThin && foodV!.tone === 'warn' && !hungryNow && !/nobody is hungry/i.test(fh.current!.line) ? `${fh.current!.line}. Nobody is hungry yet.` : fh.current!.line,
     ...(fh.current!.act ? { act: { label: fh.current!.act.label, act: fh.current!.act.act, ...(fh.current!.act.off ? { off: fh.current!.act.off } : {}), ...(fh.current!.act.note ? { note: fh.current!.act.note } : {}) } } : {}),
   } : null;
 
