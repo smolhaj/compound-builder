@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { newGame } from './state';
 import { triggerDisaster } from './disaster';
-import { compoundBoard } from './compoundBoard';
-import { actKey, CRISIS_ROWS, TODO_ROWS, whatToDo } from './whatToDo';
+import { boardCache, compoundBoard } from './compoundBoard';
+import { actKey, CRISIS_ROWS, TODO_ROWS, todoKey, whatToDo } from './whatToDo';
 
 describe('whatToDo', () => {
   it('shows at most three rows, first an alarm when food runs out', () => {
@@ -124,5 +124,12 @@ describe('whatToDo', () => {
       g.personState[0].needs.hurt.push({ what: 'a sprain', sev: 10 });
       expect(ids(g)).toContain('alarm:hurt');
     });
+  });
+  it('a wound within the same game day reaches the cached board and the card key', () => {
+    const g = newGame(3), cache = boardCache(), k0 = todoKey(g);
+    expect(cache(g).threats.some(x => x.id === 'hurt')).toBe(false);
+    g.personState[0].needs.hurt.push({ what: 'a deep cut', sev: 30 });
+    expect(cache(g).threats.some(x => x.id === 'hurt')).toBe(true);
+    expect(todoKey(g)).not.toBe(k0);
   });
 });

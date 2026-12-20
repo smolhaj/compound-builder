@@ -7,7 +7,7 @@
  * Each row has one click (`act`, the same actions the Build tab's buttons run). A row never repeats another's action. Pure (tested).
  */
 import type { Pt } from './perimeter';
-import { compoundBoard, type BoardItem, type CompoundBoard } from './compoundBoard';
+import { compoundBoard, hurtSig, type BoardItem, type CompoundBoard } from './compoundBoard';
 import { firstHour, type FirstHour, type GoalAct, type GoalMemory } from './firstHour';
 import { feltChain } from './felt/goalLib';
 import { suggestions, type Suggestion } from './guidance';
@@ -244,5 +244,5 @@ export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
 /** A cheap key: the card is worked out again only when one of these changes (the day, a build, a card, a person, the cash in 50 steps). */
 export function todoKey(s: GameState, ctxKey = ''): string {
   const fin = s.structures.reduce((a, st) => a + (st.finishedAt !== null ? 1 : 0), 0);
-  return `${dayIndex(s.clock.t)}|${s.structures.length}|${fin}|${s.crews?.length ?? 0}|${s.orders.length}|${s.rental ? 1 : 0}|${Object.keys(s.nagSnooze ?? {}).join(',')}|${s.people.length}|${s.gate.pending ? 1 : 0}|${s.perimeter.length}|${s.disaster.phase}|${Math.floor(s.money / 50)}|${Math.floor(s.clock.t * 4)}|${ctxKey}`;
+  return `${hurtSig(s)}|${dayIndex(s.clock.t)}|${s.structures.length}|${fin}|${s.crews?.length ?? 0}|${s.orders.length}|${s.rental ? 1 : 0}|${Object.keys(s.nagSnooze ?? {}).join(',')}|${s.people.length}|${s.gate.pending ? 1 : 0}|${s.perimeter.length}|${s.disaster.phase}|${Math.floor(s.money / 50)}|${Math.floor(s.clock.t * 4)}|${ctxKey}`;
 }
