@@ -138,7 +138,12 @@ export interface Pad {
   x0: number; z0: number; x1: number; z1: number;
   y: number;
   skirt: number;
+  /** Optional embankment grade (rise over run): the natural ground is held inside a cone of this grade round the pad's level, so the bank is never steeper than it (the smoothstep blend's steepest part is 1.5 times its mean). */
+  slope?: number;
 }
+
+/** A soft max of a and b (k is the width of the join). */
+export const softMax = (a: number, b: number, k: number): number => 0.5 * (a + b + Math.sqrt((a - b) * (a - b) + k * k));
 
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
@@ -566,10 +571,20 @@ export class ParcelTerrain {
     }
     for (const p of this._pads) {
       let d = Math.hypot(Math.max(p.x0 - x, x - p.x1, 0), Math.max(p.z0 - z, z - p.z1, 0));   // (the distance to the rect: round corners, not a square-cornered ramp)
-      if (d > 0) d /= 1 + 0.14 * (1 + Math.sin(x * 5.3 + z * 3.1) * Math.sin(z * 4.7 - x * 2.3));   // (a slow wobble in the foot line, so the skirt is not a ruled rectangle: it only ever widens, up to 28 percent, so no bank gets steeper; the pad itself stays flat)
+      if (d > 0 && !p.slope) d /= 1 + 0.14 * (1 + Math.sin(x * 5.3 + z * 3.1) * Math.sin(z * 4.7 - x * 2.3));   // (a slow wobble in the foot line, so the skirt is not a ruled rectangle: it only ever widens, up to 28 percent, so no bank gets steeper; an embankment pad skips it, since its reach is long and the wobble would scale the grade with the distance; the pad itself stays flat)
       if (d >= p.skirt) continue;
-      const k = 1 - sstep(0, p.skirt, d);
-      s.h += (p.y - s.h) * k;
+      let k: number;
+      if (p.slope) {
+        // an embankment: the natural ground held inside a cone round the pad's level that opens at this grade from its edge (so the bank is never steeper than `slope`, and ground already gentler keeps its own shape), faded out over the last fifth of the skirt
+        const lim = p.slope * d, soft = 0.12, h0 = s.h;
+        const eased = -softMax(-softMax(h0, p.y - lim, soft), -(p.y + lim), soft);
+        const fade = 1 - sstep(p.skirt * 0.8, p.skirt, d);
+        s.h = h0 + (eased - h0) * fade;
+        k = Math.min(1, Math.abs(s.h - h0) / (Math.abs(p.y - h0) + 0.05));
+      } else {
+        k = 1 - sstep(0, p.skirt, d);
+        s.h += (p.y - s.h) * k;
+      }
       s.forest *= 1 - k;
     }
     // (the road's bench and banks come after the pads: a pad's skirt that reaches the road eases into the road's banks, and never re-grades the road itself, which kept its own level)

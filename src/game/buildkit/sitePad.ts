@@ -17,11 +17,25 @@ export const RW_ACCESS_MARGIN = 0.5;
 
 /** The gentle skirt a pad gets where no retaining wall stands (u), and the widest a big cut or fill may open it to. */
 export const GENTLE_SKIRT = 0.9;
-export const GENTLE_SKIRT_MAX = 7.2;
+export const GENTLE_SKIRT_MAX = 3.6;
 /** Margin (u) the level pad of a glass or arcology dome keeps round its plant yard's wall ring: the yard stands on the flat, the bank starts beyond it. */
-export const YARD_PAD_MARGIN = 0.3;
+export const YARD_PAD_MARGIN = 0.8;
 /** How many units of skirt a unit of drop gets: the bank's steepest part (a smoothstep, 1.5 times the mean grade) then stays near 1 : 4, a grade the ground shader reads as meadow and not as rock. */
 export const SKIRT_PER_DROP = 6;
+/** The embankment of a wall-less glass or arcology dome pad: 3 u of run per unit of rise (17 degrees), never steeper: the ground shader paints a steeper face as rock (the old bank was up to 1 : 1, 42 degrees). */
+export const EMBANK_SLOPE = 0.3, EMBANK_SKIRT_MAX = 20;
+/** A graded dome's wall-less pad: the old smoothstep skirt while the drop keeps it under its cap (a bank of about 1 : 4), an embankment held to `EMBANK_SLOPE` where the drop needs more than the cap (the smoothstep bank of a capped skirt reached 1 : 1). */
+export function embank(pad: Pad, ground: Natural): Pad {
+  const sk = skirtFor(pad, pad.y, ground);
+  return sk < GENTLE_SKIRT_MAX - 1e-9 ? { ...pad, skirt: sk } : { ...pad, skirt: embankSkirt(pad, pad.y, ground), slope: EMBANK_SLOPE };
+}
+/** The skirt of an embankment pad: it runs until the ramp meets the natural ground, found from the drop at its outer edge (three passes settle it). */
+export function embankSkirt(r: Rect, level: number, ground: Natural): number {
+  // the smallest distance at which the cone (grade EMBANK_SLOPE from the pad's edge) has reached the natural ground all round, kept for a further 2 u so a hill that keeps falling is met before the skirt ends
+  const meets = (s: number): boolean => edgeDrop({ x0: r.x0 - s, z0: r.z0 - s, x1: r.x1 + s, z1: r.z1 + s }, level, ground) <= EMBANK_SLOPE * s;
+  for (let s = GENTLE_SKIRT; s <= EMBANK_SKIRT_MAX; s += 0.25) if (meets(s) && meets(s + 1) && meets(s + 2)) return Math.min(EMBANK_SKIRT_MAX, s + 1.5);
+  return EMBANK_SKIRT_MAX;
+}
 
 /**
  * The skirt of a pad that has no wall: the old 0.9 u, wider when the ground round the pad differs from its level by more than that can carry.
@@ -86,10 +100,10 @@ export function sitePad(def: KitPieceDef, p: Placed, ctx: SitePadCtx): SitePad {
   let pad: Pad | null = (!below || (isEntry(def) && p.kind !== 'bunker_floorhatch')) && !def.waterside && !def.stilts && (def.level !== 'cover' || isGradedTier(tierOfKind(p.kind))) ? { x0: r.x0 - 0.05, z0: r.z0 - 0.05, x1: r.x1 + 0.05, z1: r.z1 + 0.05, y, skirt: below ? 0.4 : p.kind === 'vehicle_yard' ? YARD_SITE.skirt : 0.9 } : null;
   // a yard turned to a diagonal drive is graded on a pad between its own size and the box round it (game/buildkit/yardSite), so the road's bed is left alone
   if (pad && p.kind === 'vehicle_yard' && !Number.isInteger(p.rot)) { const hp = yardPadHalf(p.rot, def.cellsX * CELL / 2) + 0.05; pad = { ...pad, x0: p.x - hp, z0: p.z - hp, x1: p.x + hp, z1: p.z + hp }; }
-  // a glass or arcology dome's plant yard stands partly outside the square footprint: the level pad takes in the yard's wall ring (and a margin), so the yard's wall is seated on flat ground and the bank falls away beyond it, never under it
+  // a glass or arcology dome's plant yard stands partly outside the square footprint: the level pad takes in the yard's wall ring and tower slab (and a margin), so the yard's wall is seated on flat ground and the bank falls away beyond it, never under it
   if (pad && def.level === 'cover' && isGradedTier(tierOfKind(p.kind))) {
     const tier = tierOfKind(p.kind), yg = tier ? yardGeometry(tier, shellFt(tier, cellsOfKind(p.kind) ?? TIER[tier].cells) / 40, p.rot) : null;
-    if (yg) for (const [cx, cz] of yg.corners) pad = { ...pad, x0: Math.min(pad.x0, p.x + cx - YARD_PAD_MARGIN), z0: Math.min(pad.z0, p.z + cz - YARD_PAD_MARGIN), x1: Math.max(pad.x1, p.x + cx + YARD_PAD_MARGIN), z1: Math.max(pad.z1, p.z + cz + YARD_PAD_MARGIN) };
+    if (yg) for (const [cx, cz] of [...yg.corners, yg.towerSlot]) pad = { ...pad, x0: Math.min(pad.x0, p.x + cx - YARD_PAD_MARGIN), z0: Math.min(pad.z0, p.z + cz - YARD_PAD_MARGIN), x1: Math.max(pad.x1, p.x + cx + YARD_PAD_MARGIN), z1: Math.max(pad.z1, p.z + cz + YARD_PAD_MARGIN) };
   }
   // a pad cut into a slope is held by a dry-stack wall (sim/retainPlan): a flat apron round the building on the walled sides, the terrain eased only over the wall
   let wall: PadPlan | null = null;
@@ -102,13 +116,13 @@ export function sitePad(def: KitPieceDef, p: Placed, ctx: SitePadCtx): SitePad {
     if (wall && wall.runs.length) pad = { x0: wall.rect.x0, z0: wall.rect.z0, x1: wall.rect.x1, z1: wall.rect.z1, y: wall.y, skirt: wall.skirt };
     else wall = null;
   }
-  // a glass or arcology dome's plant yard stands partly outside the square footprint: with no retaining wall the level pad takes in the yard's wall ring (and a margin), so the yard's wall is seated on flat ground and the bank falls away beyond it, never under it
+  // a glass or arcology dome's plant yard stands partly outside the square footprint: with no retaining wall the level pad takes in the yard's wall ring and tower slab (and a margin), so the yard's wall is seated on flat ground and the bank falls away beyond it, never under it
   if (pad && !wall && def.level === 'cover' && isGradedTier(tierOfKind(p.kind))) {
     const tier = tierOfKind(p.kind), yg = tier ? yardGeometry(tier, shellFt(tier, cellsOfKind(p.kind) ?? TIER[tier].cells) / 40, p.rot) : null;
-    if (yg) for (const [cx, cz] of yg.corners) pad = { ...pad, x0: Math.min(pad.x0, p.x + cx - YARD_PAD_MARGIN), z0: Math.min(pad.z0, p.z + cz - YARD_PAD_MARGIN), x1: Math.max(pad.x1, p.x + cx + YARD_PAD_MARGIN), z1: Math.max(pad.z1, p.z + cz + YARD_PAD_MARGIN) };
+    if (yg) for (const [cx, cz] of [...yg.corners, yg.towerSlot]) pad = { ...pad, x0: Math.min(pad.x0, p.x + cx - YARD_PAD_MARGIN), z0: Math.min(pad.z0, p.z + cz - YARD_PAD_MARGIN), x1: Math.max(pad.x1, p.x + cx + YARD_PAD_MARGIN), z1: Math.max(pad.z1, p.z + cz + YARD_PAD_MARGIN) };
   }
   // a dome with no wall (a way in reaches it) is cut or filled as deep as the hill needs: the bank widens with the drop, so it never stands as a steep dark face
-  if (pad && !wall && def.level === 'cover') pad = { ...pad, skirt: skirtFor(pad, pad.y, ctx.natural) };
+  if (pad && !wall && def.level === 'cover') pad = isGradedTier(tierOfKind(p.kind)) ? embank(pad, ctx.natural) : { ...pad, skirt: skirtFor(pad, pad.y, ctx.natural) };
   // a stair or a ramp takes no pad: it stands on the hill from its low end and rises with it (game/buildkit/terraceProps.ts)
   const climb = def.climbs ? climbOf(def, p.x, p.z, p.rot, ctx.natural) : null;
   if (climb) { pad = null; wall = null; y = climb.low; }

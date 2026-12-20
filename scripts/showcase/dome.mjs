@@ -159,7 +159,12 @@ try {
         const w = window.__cb.world, m = await import('/src/sim/dome/plantYard.ts'), st = window.__cb.game.getState().game.structures.find(s => s.id === id), y = m.yardGeometry('glass', r, st.rot ?? 0);
         const b = [...w._built.values()].find(q => q.placed.id === id), g = (x, z) => +w.groundAt(x, z).toFixed(2), ax = (u, v) => [st.x + Math.sin(y.phi) * (r + m.YARD_GAP + v) + y.et[0] * u, st.z + Math.cos(y.phi) * (r + m.YARD_GAP + v) + y.et[1] * u];
         const rows = []; for (const u of [-y.W / 2, 0, y.W / 2]) { const row = []; for (let v = -0.4; v <= y.D + 3.2; v += 0.4) { const [x, z] = ax(u, v); row.push(g(x, z)); } rows.push([+u.toFixed(1), row.join(' ')]); }
-        return JSON.stringify({ W: y.W, D: y.D, wall: b && b.wall ? { rect: b.wall.rect, y: b.wall.y, skirt: b.wall.skirt, maxH: b.wall.maxH } : null, pads: w.parcel.pads.map(q => [q.x0, q.z0, q.x1, q.z1, q.y, q.skirt].map(n => +n.toFixed(2))), corners: y.corners.map(c => [+(st.x + c[0]).toFixed(1), +(st.z + c[1]).toFixed(1)]), rowsFromInnerWall: rows });
+        const T = window.__cb.THREE, rc = new T.Raycaster(), hits = [], meshes = []; window.__cb.ws.scene.traverse(o => { if (o.isMesh && o.visible && !o.isInstancedMesh && !o.isSkinnedMesh) meshes.push(o); });
+        for (const [u, v] of [[-y.W / 2, 0], [y.W / 2, 0], [y.W / 2, y.D], [-y.W / 2, y.D], [0, y.D], [y.W / 2, y.D / 2], [y.W / 2 + 0.5, y.D + 0.5], [y.W / 2 + 1.5, y.D + 1.5]]) {
+          const [x, z] = ax(u, v); rc.set(new T.Vector3(x, 12, z), new T.Vector3(0, -1, 0));
+          hits.push([+u.toFixed(1), +v.toFixed(1), rc.intersectObjects(meshes, false).slice(0, 5).map(h => (h.object.name || h.object.parent?.name || '?') + '@' + h.point.y.toFixed(2))]);
+        }
+        return JSON.stringify({ rays: hits, W: y.W, D: y.D, wall: b && b.wall ? { rect: b.wall.rect, y: b.wall.y, skirt: b.wall.skirt, maxH: b.wall.maxH } : null, pads: w.parcel.pads.map(q => [q.x0, q.z0, q.x1, q.z1, q.y, q.skirt].map(n => +n.toFixed(2))), corners: y.corners.map(c => [+(st.x + c[0]).toFixed(1), +(st.z + c[1]).toFixed(1)]), rowsFromInnerWall: rows });
       }, [D.id, dm.r])); }
   }
   await getCbp();
