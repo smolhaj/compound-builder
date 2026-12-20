@@ -100,3 +100,11 @@ export function foodNudge(s: GameState, below = FOOD_NUDGE_DAYS): FoodNudge | nu
   const cost = orderCost([{ material: 'staples', qty }], prices(s));
   return spendCheck(s.money, cost).below ? null : { days, cost, lines: [{ material: 'staples', qty }] };
 }
+
+/** A month of staples for everyone living, on top of what is on the shelf (the standing food goal's one-tap order); null with nobody to feed. */
+export function monthOfStaples(s: GameState): { cost: number; lines: OrderLine[] } | null {
+  const perDay = s.people.reduce((a, p, i) => a + (s.personState[i]?.needs?.died == null ? needOf(p) : 0), 0);
+  if (perDay <= 0) return null;
+  const lines: OrderLine[] = [{ material: 'staples', qty: Math.max(1, Math.ceil(30 * perDay / KCAL.staples)) }];
+  return { cost: orderCost(lines, prices(s)), lines };
+}

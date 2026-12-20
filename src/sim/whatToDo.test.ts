@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { newGame } from './state';
 import { triggerDisaster } from './disaster';
 import { boardCache, compoundBoard } from './compoundBoard';
+import type { GameState } from './state';
+import { drawLabel, needsHookup } from './hookups';
+import { planStructure } from './construction';
+import { issueOf } from './issueIds';
+import { suppliesAlert, suppliesAlertWhy } from './farmPlan';
 import { actKey, CRISIS_ROWS, TODO_ROWS, todoKey, whatToDo } from './whatToDo';
 
 describe('whatToDo', () => {
@@ -140,5 +145,47 @@ describe('whatToDo', () => {
     expect(row).toBeTruthy();
     expect(row?.tone).toBe('bad');
     expect(row?.act?.act.type).toBe('order');
+  });
+});
+
+describe('whatToDo: the card carries the click the chips imply (playthru 74)', () => {
+  const peace = (): GameState => { const g = newGame(5, 20); g.clock.t = 5.5; g.disaster.phase = 'peace'; g.money = 300_000; return g; };
+  const mem = { seen: ['roof', 'water', 'food', 'power', 'drive', 'fence'] as never, done: ['roof', 'water', 'food', 'power', 'drive', 'fence'] as never };
+  it('no medical kit and someone ill: the illness alarm orders one', () => {
+    const g = peace(); g.stock.meds = 0;
+    g.personState[0].needs.hurt.push({ what: 'the flu', sev: 30 });
+    const row = whatToDo(g).rows.find(r => r.id === 'alarm:hurt');
+    expect(row?.act?.act.type).toBe('order');
+    expect(row?.act?.label).toMatch(/^Order a medical kit \(\$/);
+  });
+  it('with a kit on the shelf the illness alarm still opens People', () => {
+    const g = peace(); g.stock.meds = 2;
+    g.personState[0].needs.hurt.push({ what: 'the flu', sev: 30 });
+    expect(whatToDo(g).rows.find(r => r.id === 'alarm:hurt')?.act?.act).toEqual({ type: 'open', right: 'family' });
+  });
+  it('the year-of-food goal orders a month of staples while the pantry falls and the bank can pay', () => {
+    const g = peace(); g.stock.canned = 0; g.stock.staples = 3;   // about 58 days
+    const goal = whatToDo(g, { goalMem: mem }).rows.find(r => r.id === 'goal:mid_year_food');
+    expect(goal?.act?.act.type).toBe('order');
+    expect(goal?.act?.label).toMatch(/^Stock a month of staples \(\$/);
+  });
+  it('the year-of-food goal only opens the pantry while the shelf holds plenty', () => {
+    const g = peace(); g.stock.canned = 0; g.stock.staples = 8;   // well over 75 days
+    expect(whatToDo(g, { goalMem: mem }).rows.find(r => r.id === 'goal:mid_year_food')?.act?.act.type).toBe('open');
+  });
+  it('a loose-wiring row draws the cable, as the Projects page does', () => {
+    const g = newGame(11); g.structures = []; g.utilities.grid = false; g.clock.t = 5.5; g.disaster.phase = 'peace';
+    const st = planStructure(g, 'cottage', 0, 0, 0); st.stage = 99; st.finishedAt = 0;
+    const first = needsHookup(g)[0];
+    expect(first.tool).toBe('fence:power_cable');
+    const row = whatToDo(g, { goalsClosed: 'dismissed' }).rows.find(r => issueOf(r.id) === 'hookups');
+    expect(row?.act).toEqual({ label: drawLabel(first.tool), act: { type: 'tool', tool: first.tool } });
+  });
+  it('the Supplies tab mark says why: the shelf first, else the farm plan', () => {
+    const g = peace();
+    expect(suppliesAlertWhy(g, 'bad')).toMatch(/not getting enough to eat/);
+    expect(suppliesAlertWhy(g, 'warn')).toMatch(/will not last long/);
+    const farm = suppliesAlert(g, undefined);
+    if (farm) expect(suppliesAlertWhy(g, undefined)).toMatch(/^Farm plan: /); else expect(suppliesAlertWhy(g, undefined)).toBeUndefined();
   });
 });
