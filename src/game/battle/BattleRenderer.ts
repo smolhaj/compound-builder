@@ -26,6 +26,10 @@ import { ShellFx } from './ShellFx';
 import { HeavyFx, buildTank, buildBombTruck, buildWeapon } from './HeavyFx';
 import { SceneProps } from './SceneProps';
 
+/** How long (battle seconds) a scouting crew's scouts lie flat at the start of their scene. */
+export const SCOUT_PRONE_SECS = 5;
+/** Night pips on raiders: past this distance (units) they use a steeper growth, up to this scale (the pip mesh is 0.05 across before scaling). */
+export const NIGHT_PIP_FAR = 25, NIGHT_PIP_MAX = 6;
 const RUN = 1.1;          // world units / s (≈ 6.5 m/s)
 const FLEE = 1.6;
 const MAX_TRACERS = 64;
@@ -390,7 +394,9 @@ export class BattleRenderer {
       const y = def.y ?? 0;
       const start = def.side === 'raider' && !def.machine ? this._clearOfCover(def.x, def.z) : { x: def.x, z: def.z };
       this._units.set(def.id, { scale, def, x: start.x, y, z: start.z, tx: start.x, ty: y, tz: start.z, rot: def.side === 'raider' ? Math.atan2(this._center.x - def.x, this._center.z - def.z) : 0,
-        phase: r() * 6, speed: RUN, wear, armed, relaxed: !!b.sealed && def.side === 'home' && !def.machine, wound: 0, dead: false, crouch: false, gone: false });
+        phase: r() * 6, speed: RUN, wear, armed, relaxed: !!b.sealed && def.side === 'home' && !def.machine, wound: 0, dead: false, crouch: false, gone: false,
+        // (the scouts' lead-in caption says they lie in the ditch: the figure rig's prone pose, held for the first seconds, then they get up and work the fence)
+        ...(def.side === 'raider' && def.look?.style === 'scouts' && def.look.role === 'scout' && !b.scene ? { proneUntil: SCOUT_PRONE_SECS } : {}) });
     }
     if (b.vehicle) {
       // (the opportunists' pickup: one small group of merged parts, only while this scene plays)
@@ -983,7 +989,7 @@ export class BattleRenderer {
       this._rings.setMatrixAt(ri, this._m);
       this._rings.setColorAt(ri, this._c.setHex(hex));
       // (a marker only past 30 units, small (raiders from 14, so the crew reads against the field): the figures themselves are scaled up by then)
-      this._m.compose(this._v.set(u.x, gy + 0.36 * u.scale * Math.max(1, d / 16) + 0.1, u.z), this._q.identity(), this._s.setScalar(d > (u.def.side === 'raider' ? 14 : 30) ? Math.min(3.2, Math.max(u.def.side === 'raider' ? 1.1 : 0, d / (u.def.side === 'raider' ? 8 : 30))) : 0));
+      this._m.compose(this._v.set(u.x, gy + 0.36 * u.scale * Math.max(1, d / 16) + 0.1, u.z), this._q.identity(), this._s.setScalar(d > (u.def.side === 'raider' ? 14 : 30) ? Math.min(u.def.side === 'raider' && nightRing && d > NIGHT_PIP_FAR ? NIGHT_PIP_MAX : 3.2, Math.max(u.def.side === 'raider' ? 1.1 : 0, d / (u.def.side === 'raider' ? (nightRing && d > NIGHT_PIP_FAR ? 5 : 8) : 30))) : 0));   // (night, raiders past 25 units: a bigger pip off the same instances, so a crew in a wide or an aerial is more than a few pixels)
       this._pips.setMatrixAt(ri, this._m);
       this._pips.setColorAt(ri, this._c.setHex(hex));
       ri++;
