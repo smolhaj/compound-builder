@@ -63,13 +63,13 @@ export function digestText(base: string, n: number, first: number, last = first)
 export function pushLog(log: LogEntry[], t: number, text: string, cap = 60): void {
   const hit = kindOf(text), key = hit?.key ?? null;
   if (hit) {
-    const kind = hit.kind;
+    const kind = hit.kind, hk = hit.key;
     for (let i = log.length - 1, seen = 0; i >= 0 && seen < kind.back; i--, seen++) {
       const e = log[i];
       if (e.fold?.key !== key && !(e.fold === undefined && foldKey(e.text) === key)) continue;
       if (t - e.t > kind.days || t < e.t) break;
       if (e.fold && (kind.span === SEASON ? seasonOf(t) !== seasonOf(e.fold.first) : t - e.fold.first > kind.span)) break;   // the run is old (or the season turned): start a new, dated line
-      const f = e.fold ?? (e.fold = { key, n: 1, first: e.t, base: e.text });
+      const f = e.fold ?? (e.fold = { key: hk, n: 1, first: e.t, base: e.text });
       f.n++;
       f.base = text;
       e.t = t;
