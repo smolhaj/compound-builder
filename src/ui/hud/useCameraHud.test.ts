@@ -9,7 +9,7 @@ let stop: () => void;
 beforeEach(() => {
   useWorldStore.setState({ cameraMode: 'diorama', hudHidden: false, viewOpen: true, boardOpen: false });
   useDrawerStore.setState({ open: 'projects' });
-  useGameStore.setState({ shopOpen: true, welcome: true });
+  useGameStore.setState({ shopOpen: true, welcome: true, dayCard: null });   // (a card left up by another file in a shared worker would send the camera home)
   stop = installCameraHud();
 });
 afterEach(() => { stop(); useWorldStore.setState({ cameraMode: 'diorama' }); });
