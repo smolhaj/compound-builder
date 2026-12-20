@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { LONG_TEST_MS } from '../testTime';
 import { makeLotSite, REGION_LOTS } from './lotListing';
-import { makeScene } from './sceneAudit';
+import { makeScene, pointMemo } from './sceneAudit';
 import { planStarter } from './starterCompound';
 import { Ground, groundNote, gullyNote, homeProblem, readout, runDip, siteScore, spurOf, sunProblem, FLOOD_RISE, SPUR_GRADE } from './siting';
 import type { LotKind } from './lots';
@@ -74,6 +74,7 @@ describe('the starter proposal on every lot kind', () => {
       const site = makeLotSite({ region, kind, seed: ls * 5 + 1, relief: region === 'north_woods' ? 3 : 8, acres: 40, elevM: 1800 });
       const sc = makeScene(site, 7 + ls, `${region}/${kind}/${ls}`);
       sc.g.money = 600_000;
+      sc.query = pointMemo(sc.query);   // (three plans and the checks below ask the same points)
       const geo = { drive: sc.access.drive, center: [sc.camp.x, sc.camp.z] as [number, number], roadGate: [sc.access.gate.x, sc.access.gate.z] as [number, number], creekZ: (x: number) => sc.parcel.creek.zAt(x), creekHalf: sc.parcel.creek.halfWidth };
       const G = new Ground(sc.query), yard = { x: sc.access.yard.x, z: sc.access.yard.z };
       const old = planStarter(sc.g, { query: sc.query, geo, legacy: true }), now = planStarter(sc.g, { query: sc.query, geo }), again = planStarter(sc.g, { query: sc.query, geo });

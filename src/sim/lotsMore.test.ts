@@ -8,7 +8,7 @@ import { LONG_TEST_MS } from '../testTime';
 import { LAKE_Y, LOT_BLURB, lotField, lotStats, type LotKind, type LotSpec } from './lots';
 import { HOME_RECT, type Acres } from './site';
 import { makeLotSite, REGION_LOTS, rollLot } from './lotListing';
-import { layStarterCompound, makeScene } from './sceneAudit';
+import { layStarterCompound, makeScene, pointMemo } from './sceneAudit';
 import { planStarter } from './starterCompound';
 import { Ground, SPUR_GRADE, homeProblem, readout, spurOf } from './siting';
 import { terrainSense } from '../game/audit/terrainSense';
@@ -91,6 +91,7 @@ describe('the starter compound stands sheltered on each', { timeout: LONG_TEST_M
         const site = makeLotSite({ region, kind, seed, relief: 6 + (seed % 4), acres, elevM: 1800 }), tag = `${region} ${acres}ac ${kind} ${seed}`;
         const sc = makeScene(site, 7 + seed, tag);
         sc.g.money = 600_000;
+        sc.query = pointMemo(sc.query);   // (the plan below and layStarterCompound ask the same points)
         const geo = { drive: sc.access.drive, center: [sc.camp.x, sc.camp.z] as [number, number], roadGate: [sc.access.gate.x, sc.access.gate.z] as [number, number], creekZ: (x: number) => sc.parcel.creek.zAt(x), creekHalf: sc.parcel.creek.halfWidth };
         const plan = planStarter(sc.g, { query: sc.query, geo });
         const home = plan.pieces.find(p => p.key === 'home' && !p.later);
