@@ -398,7 +398,7 @@ SETS.hardening = [
 ];
 
 /** Nuclear war: strike the clock to `h` hours after the detonation (variant: distant / nearby / exchange). */
-const nuke = (variant, h) => `{ const G = cb.game; G.setState(s => { const g = structuredClone(s.game); const d = g.disaster; d.kind = 'nuclear'; d.variant = '${variant}'; d.mode = 'sandbox'; d.phase = 'survival'; d.warnAt = d.hitAt = g.clock.t - ${h} / 24; d.back = {}; return { game: g }; }); }`;
+const nuke = (variant, h) => `{ const G = cb.game; G.setState(s => { const g = structuredClone(s.game); const d = g.disaster; d.kind = 'nuclear'; d.variant = '${variant}'; d.mode = 'sandbox'; d.phase = 'survival'; d.warnAt = d.hitAt = g.clock.t - ${h} / 24; d.back = {}; return { game: g }; }); cb.store.getState().setDayOfYear(${d}); }`;
 const horizon = (time, yaw = 0) => `{ const W = cb.world, c = W.camp; cb.cam.placeEye(c.x + 2, c.z + 4, c.x + 2 + Math.sin(${yaw}) * 30, c.z + 4 - Math.cos(${yaw}) * 30, 0.28); }`;
 SETS.nuclear = [
   { name: 'nearby-strike-minutes-after', time: 14, season: 'summer', setup: compound + nuke('nearby', 0.12) + horizon(14), cam: D, frames: 14 },

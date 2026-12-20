@@ -44,6 +44,15 @@ describe('cropCalendar', () => {
     }
   });
 
+  it('plains prairie is a tawny olive in July, not the pale cream of the shared range pasture', () => {
+    const lum = (c: number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    const prairie = cropColor(CROPS.prairie, 196), range = cropColor(CROPS.rangePasture, 196);
+    expect(lum(prairie)).toBeLessThan(lum(range) * 0.85);
+    expect(prairie[0]).toBeGreaterThan(prairie[2] * 2);   // warm, not gray
+    expect(cropSlotsFor('plains', 196).crops).toContain('prairie');
+    expect(cropSlotsFor('plains', 196).crops).not.toContain('rangePasture');
+    expect(cropSlotsFor('mountain', 196).crops).toContain('rangePasture');   // other regions keep theirs
+  });
   it('wraps smoothly round the new year', () => {
     for (const keys of Object.values(CROPS)) {
       const a = cropColor(keys, 365), b = cropColor(keys, 1);
