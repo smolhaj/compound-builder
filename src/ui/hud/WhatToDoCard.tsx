@@ -126,7 +126,7 @@ export function WhatToDoCard({ chip = false }: { chip?: boolean } = {}) {
           <span style={{ lineHeight: T.lineHeight.tight, display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }} title={r.sub ? `${r.title}. ${r.sub}` : r.title}>{todo.crisis && i + 2 <= todo.crisis ? <span style={{ color: tv.color('dim') }}>{i + 2}. </span> : null}<span style={{ color: rowTone(r) }}>{GLYPH[r.tone] && `${GLYPH[r.tone]} `}</span>{r.title}</span>
           {act(r, !!todo.crisis && r.kind === 'alarm')}
         </div>)}
-        <FirstMonthBar eta={false} />
+        <FirstMonthBar eta={false} rows={todo.rows} />
         <div style={{ borderTop: `1px solid ${T.color.line}`, paddingTop: 8 }}><OpStrip later={!!todo.progress && todo.progress.heading !== 'Get operational'} ops={operational(game, drive)} pick={c => { useBuildFocus.getState().ask(c); useDrawerStore.getState().show('build'); }} />{readyLine && <div data-testid="untrained-line" title="Goods the place owns that nobody at home can run yet. Open Projects, Practice runs, for each fix." style={{ color: threatNear(game) ? tv.color('warn') : tv.color('dim'), fontSize: tv.font('fine'), marginTop: 3, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{readyLine}</div>}</div>
         {todo.progress && todo.progress.heading !== 'Get operational' && <div data-testid="todo-progress" style={{ color: tv.color('dim'), fontSize: tv.font('fine') }}>{todo.progress.heading}: {todo.progress.done} of {todo.progress.total} done</div>}
         {todo.more > 0 && <div style={{ color: tv.color('dim'), fontSize: tv.font('fine') }}>+{todo.more} more in the Build and Board panels</div>}

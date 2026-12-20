@@ -11,7 +11,7 @@ import { foodNudge } from './spendGuard';
 import { isFinished } from './construction';
 import { defenseReport, type DefenseReport } from './defenseReport';
 import { buildOff, type SuggestionAct } from './guidance';
-import { POWER_BUILDINGS as POWER, needsHookup, powerOnPlace } from './hookups';
+import { POWER_BUILDINGS as POWER, hookupTone, needsHookup, powerOnPlace } from './hookups';
 import type { GameState } from './state';
 import { stuckAction, stuckProject } from './stalls';
 import { pluralize } from './words';
@@ -27,6 +27,8 @@ export interface OpItem {
   done: boolean;
   /** One short line: what is in place, or what is missing. */
   line: string;
+  /** Shown instead of a plain tick: the row is met (what counts is unchanged) but something about it still needs doing, in a few words. */
+  caveat?: string;
   /** The one-click next step when it is not done (never a requirement). */
   act?: { label: string; act: SuggestionAct };
 }
@@ -71,7 +73,9 @@ export function operational(s: GameState, drive?: readonly Pt[], report?: Defens
 
   // power
   const powerDone = powerOnPlace(s);
-  out.push({ id: 'power', label: 'Power', done: powerDone, line: powerDone ? 'Power on the place' : staked(POWER) ? 'Power going in' : 'No power',
+  // power made on the place is not power in the house: a home with no cable to it keeps the tick (what counts is unchanged) but the row says so
+  const unwired = powerDone ? (() => { const todo = needsHookup(s); return !hookupTone(s, todo).optional && todo.some(h => h.kind === 'wire' && isHome(h.name)); })() : false;
+  out.push({ id: 'power', label: 'Power', done: powerDone, ...(unwired ? { caveat: 'the house is not wired' } : {}), line: powerDone ? (unwired ? 'Power on the place, but no power reaches the house yet' : 'Power on the place') : staked(POWER) ? 'Power going in' : 'No power',
     ...(powerDone || staked(POWER) ? {} : { act: stake('solar_array', 'Stake solar') }) });
 
   // food: something growing, or ninety days put by

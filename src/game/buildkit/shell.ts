@@ -243,6 +243,12 @@ export class Parts {
   /** A sink for the interior kit. */
   readonly sink: Sink = (layer, m, g) => this.add(m, g, layer as BuildLayer);
 
+  /**
+   * Ground-contact points the piece declares (a stair's foot, a ramp's end, a post or a leg): `y` is where the part's lowest edge stands, in the building's frame (0 is the pad).
+   * The ground-contact audit (src/game/audit/groundContact.test.ts) checks each against the drawn ground under it, so a part that is meant to stand on the ground cannot hover.
+   */
+  readonly feet: Array<{ x: number; z: number; y: number; what: string }> = [];
+  foot(what: string, x: number, z: number, y: number): void { this.feet.push({ what, x: x + this.ox, z: z + this.oz, y }); }
   /** One mesh per layer × material, tagged userData.layer; colliders on the group. */
   finish(): THREE.Group {
     const group = new THREE.Group();
@@ -263,6 +269,7 @@ export class Parts {
       group.add(mesh);
     }
     group.userData.colliders = this.colliders;
+    if (this.feet.length) group.userData.feet = this.feet;
     group.userData.foodSlots = this.foodSlots;
     group.userData.sickSlots = this.sickSlots;
     return group;
