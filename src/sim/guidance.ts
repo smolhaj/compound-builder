@@ -461,7 +461,8 @@ export function suggestions(s: GameState, limit = 3, skip?: ReadonlySet<string>)
       const n = Math.max(2, Math.min(10, Math.ceil(w.short)));
       const cost = orderCost([{ material: 'firewood', qty: n }], prices(s));
       const lines: OrderLine[] = [{ material: 'firewood', qty: n }];
-      out.push({ id: 'firewood', kind: '', title: 'Firewood', urgency: w.coldNow && w.have < 1 ? 85 : 55,
+      // out of wood on a cold night is a red problem, not a hint: a standing goal row ("A year of food put by") must not hide it (playthru 74: six people, the old couple among them, with no wood from December to March and the card silent)
+      out.push({ id: 'firewood', kind: '', title: 'Firewood', urgency: w.coldNow && w.have < 1 ? 85 : 55, ...(w.coldNow && w.have < 1 ? { tone: 'alarm' as const } : {}),
         why: w.have < 1 ? (w.coldNow ? 'out of firewood on a cold night' : 'no firewood stored for the cold months') : `${Math.floor(w.have)} face cord${Math.floor(w.have) === 1 ? '' : 's'} on hand, about ${Math.ceil(w.need)} needed for the next two months`,
         acts: [{ label: `Order ${n} face cord${n > 1 ? 's' : ''} ($${Math.round(cost).toLocaleString('en-US')})`, act: { type: 'order', lines } }, { label: 'Mark 10 trees', act: { type: 'markTrees', n: 10 } }] });
     } }
