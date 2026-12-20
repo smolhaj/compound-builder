@@ -55,6 +55,8 @@ export interface PlantPart {
   wallTop?: number;
   /** A wall segment on a slope that follows the terrain at its own top but reaches down to the lowest ground under its whole footprint, so its downhill end never hangs in the air. */
   skirt?: boolean;
+  /** A small slab on a slope (the tower pad): its top at the ground under its middle, its foot down to the lowest ground under it (a hand past its faces), so its downhill edge never hovers. */
+  plinth?: boolean;
   /** Ground is read at this point instead of the part's own center (a prop made of several parts on a slope stands on one level: the fitted tower). */
   gat?: [number, number];
   /** The plant unit it belongs to (`chiller`, `chiller2`, `air`...): a damaged unit is drawn burned. */
@@ -372,8 +374,8 @@ export function plantLayout(tier: DomeTier, r: number, filtering: Filtering, o: 
     // the camera mast at the outer corner (with a lamp), and the pad where a tower can stand
     push({ shape: 'cyl', x: g.camera[0], z: g.camera[1], y0: 0, w: 0, h: 0.95, d: 0, r: 0.016, rot: g.phi, color: C.dark });
     push({ shape: 'box', x: g.camera[0], z: g.camera[1], y0: 0.93, w: 0.07, h: 0.045, d: 0.12, r: 0, rot: g.phi + 0.6, color: C.louver });
-    push({ shape: 'box', x: g.towerSlot[0], z: g.towerSlot[1], y0: 0, w: 0.46, h: 0.025, d: 0.46, r: 0, rot: g.phi, color: C.concDark });
-    for (const [du, dv] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const [bx, bz] = [g.towerSlot[0] + (du * g.et[0] + dv * g.er[0]) * 0.17, g.towerSlot[1] + (du * g.et[1] + dv * g.er[1]) * 0.17]; push({ shape: 'cyl', x: bx, z: bz, y0: 0.02, w: 0, h: 0.04, d: 0, r: 0.018, rot: 0, color: C.steel }); }
+    push({ shape: 'box', x: g.towerSlot[0], z: g.towerSlot[1], y0: 0, w: 0.46, h: 0.025, d: 0.46, r: 0, rot: g.phi, color: C.concDark, plinth: true });   // (a plinth: its top at the ground under its middle, its foot down to the lowest ground under it, so the downhill edge never hovers on the bank)
+    for (const [du, dv] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const [bx, bz] = [g.towerSlot[0] + (du * g.et[0] + dv * g.er[0]) * 0.17, g.towerSlot[1] + (du * g.et[1] + dv * g.er[1]) * 0.17]; push({ shape: 'cyl', x: bx, z: bz, y0: 0.02, w: 0, h: 0.04, d: 0, r: 0.018, rot: 0, gat: g.towerSlot, color: C.steel }); }
 
     // equipment: the cooling tower and the chillers on the left, the substation in the middle; the aisle from the inner door runs along the right
     const bw = Math.min(0.9 * s, W * 0.19), dd = Math.min(0.55 * s, D * 0.36), v1 = D * 0.4, v2 = D * 0.74, kk = Math.min(s, W / 5.4);

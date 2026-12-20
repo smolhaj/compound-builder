@@ -583,8 +583,8 @@ const footReach = (def: KitPieceDef): number => def.cellsZ * CELL / 2 + Math.max
 /** Which footing the ground asks for under this piece (empty: none); a change means the building is drawn again. */
 export function footingKeyOf(def: KitPieceDef, ground: (lx: number, lz: number) => number): string {
   const k = footingKey(def.cellsX * CELL / 2, def.cellsZ * CELL / 2, ground, footReach(def));
-  // (a deck stair's foot goes on down to ground that falls away under it: the building is drawn again when that ground moves)
-  const s = Math.round(Math.max(-0.7, Math.min(0, ...deckStairFeet(def.id).map(([x, z]) => Math.min(ground(x, z), ground(x + 0.1, z), ground(x - 0.1, z), ground(x, z + 0.1), ground(x, z - 0.1))))) * 40);
+  // (a deck stair's foot goes on down to ground that falls away under it, and up to ground that rises over it, a house in a cut: the building is drawn again when that ground moves)
+  const s = Math.round(Math.max(-0.7, Math.min(0.5, ...deckStairFeet(def.id).map(([x, z]) => Math.min(ground(x, z), ground(x + 0.1, z), ground(x - 0.1, z), ground(x, z + 0.1), ground(x, z - 0.1))))) * 40);
   return s ? `${k}|s${s}` : k;
 }
 

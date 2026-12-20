@@ -69,8 +69,11 @@ const STAIR_DEEP = 0.7;
 function deckStair(p: Parts, x: number, zTop: number, dir: 1 | -1, yTop: number, yBot: number, w: number, run = 0.05, ground?: GroundAt, land: readonly [number, number] = [w + 0.08, 0.14], landMat: KitMaterialId = 'deck'): number {
   let n = Math.max(3, Math.round((yTop - yBot) / 0.03));
   if (ground) for (let k = 0; k < 4; k++) {
-    const g = Math.max(-STAIR_DEEP, lowGround(ground, x + p.ox, zTop + dir * n * run + p.oz));
-    if (g >= yBot - 0.004) break;
+    // the foot follows the ground both ways: down where it falls away, up where it rises (a house in a cut), so the flight never ends inside the hill
+    const gr = lowGround(ground, x + p.ox, zTop + dir * n * run + p.oz);
+    if (gr > yTop - 0.09) return zTop;   // (the ground stands at the deck's own level here, a house in a cut: there is nothing to step down, no flight to bury)
+    const g = Math.max(-STAIR_DEEP, gr);
+    if (Math.abs(g - yBot) <= 0.004 || (g > yBot && g < yBot + 0.012)) break;
     yBot = g;
     n = Math.max(3, Math.round((yTop - yBot) / 0.03));
   }
@@ -691,12 +694,15 @@ function containerHouse(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE
     railing(p, 'openings', [[-hw + 0.01, hd - 0.03], [-hw + 0.01, -hd + 0.03], [-0.01, -hd + 0.03]], yE + rise + 0.034, 0.17, [], ['steel', 'steel']);
     railing(p, 'openings', [[-hw + 0.01, hd - 0.03], [-0.01, hd - 0.03]], yE + rise + 0.034, 0.17, [], ['steel', 'steel']);
     // an outside stair along the left wall up to the terrace; its first tread stands a step over the ground at its foot, which it follows down where the ground falls away
-    const sx0 = -hw - 0.07, sz0 = -0.55, gnd = p.opts.footing, yG = Math.max(-STAIR_DEEP, Math.min(0, gnd ? lowGround(gnd, sx0 + p.ox, sz0 + p.oz, 0.1) : 0) - 0.03);   // (the lowest ground under the first tread, and a hand deeper: the stair stands at the pad's edge, where the drawn ground sags a little under the height function)
+    const sx0 = -hw - 0.07, sz0 = -0.55, gnd = p.opts.footing, yG = Math.max(-STAIR_DEEP, (gnd ? lowGround(gnd, sx0 + p.ox, sz0 + p.oz, 0.1) : 0) - 0.03);   // (the lowest ground under the first tread, and a hand deeper: the stair stands at the pad's edge, where the drawn ground sags a little under the height function)
+    // (the ground reaches the terrace itself where the house stands in a cut: the roof is walked onto from the hill, no flight to bury)
     const n = Math.round((yE + 0.03 - yG) / 0.03), rs = (yE + 0.03 - yG) / n;
-    for (let i = 0; i < n; i++) {
-      p.add('steel', box(0.08, 0.012, 0.06, sx0, yG + (i + 1) * rs - 0.006, sz0 + i * 0.045), 'openings');
+    if (yE + 0.03 - yG >= 0.12) {
+      for (let i = 0; i < n; i++) {
+        p.add('steel', box(0.08, 0.012, 0.06, sx0, yG + (i + 1) * rs - 0.006, sz0 + i * 0.045), 'openings');
+      }
+      p.foot('terrace stair', sx0, sz0, yG + rs - 0.012);
     }
-    p.foot('terrace stair', sx0, sz0, yG + rs - 0.012);
     // the upper container: walls with windows both sides, a flat roof, a cantilever over the front deck
     const L2 = up.z1 - up.z0, W2 = up.x1 - up.x0, cx = (up.x0 + up.x1) / 2, cz = (up.z0 + up.z1) / 2, h2 = wallH;
     const wallRect = (mat: KitMaterialId, ax: number, az: number, bx: number, bz: number, ops: Array<{ at: number; w: number; sill: number; h: number }>) => p.collide(...wallRun(p.sink, 'walls', mat, { ax, az, bx, bz, y0: f2, h: h2, t: T, openings: ops }));
