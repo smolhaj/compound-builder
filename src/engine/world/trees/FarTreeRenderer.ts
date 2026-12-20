@@ -97,8 +97,9 @@ export function speciesGeos(): Record<TreeSpecies, [THREE.BufferGeometry, THREE.
     cedar: [m([trunk(0.05, 0.16, 4), cone(0.34, 0.6, 0.1, 7), cone(0.22, 0.5, 0.5, 6)]), m([cone(0.32, 0.95, 0.06, 5)])],
     // loblolly / ponderosa: tall clear trunk, a rounded open crown in the top third
     // (a rounded, deep crown over a bare lower bole: the old flat disc on a long stalk read as an umbrella or a floating pancake on a far slope)
-    pine: [m([trunk(0.04, 0.55, 5), blob(1, 0.21, 0.3, 0.21, 0.78), blob(0, 0.2, 0.17, 0.2, 0.55, 0.06, -0.03), blob(0, 0.13, 0.12, 0.13, 1.0, -0.02, 0.02)]),
-      m([trunk(0.04, 0.5, 3), blob(0, 0.23, 0.34, 0.23, 0.74)])],
+    // (crownfix80: four flat, narrowing tiers set off-axis read as a pine's layered boughs; the single round ball on a pole read as a lollipop among bare winter oaks)
+    pine: [m([trunk(0.04, 0.55, 5), blob(1, 0.24, 0.11, 0.23, 0.56), blob(0, 0.2, 0.1, 0.2, 0.7, 0.04, -0.03), blob(0, 0.15, 0.09, 0.15, 0.85, -0.03, 0.02), blob(0, 0.08, 0.1, 0.08, 1.0)]),
+      m([trunk(0.04, 0.5, 3), blob(0, 0.22, 0.14, 0.22, 0.62), blob(0, 0.13, 0.14, 0.13, 0.86)])],
     // oak / maple / sycamore / cottonwood: short bole, round crown
     // (the far shell keeps a short bole too: a crown alone hung a yard or two above a far slope like a floating pancake, and rounder than it is wide-flat)
     broad: [m([trunk(0.05, 0.36, 4), blob(1, 0.4, 0.38, 0.4, 0.66)]), m([trunk(0.05, 0.38, 3), blob(0, 0.4, 0.38, 0.4, 0.66)])],
@@ -136,7 +137,7 @@ const SHELL_FLOOR_PULL = 0.9;
 const SPECIES_SHAPE: Record<TreeSpecies, { h: number; w: number; col: number }> = {
   fir: { h: 1.2, w: 0.9, col: 0x2c4a30 },
   cedar: { h: 1.1, w: 1.05, col: 0x2f4c34 },
-  pine: { h: 1.4, w: 0.95, col: 0x40603a },
+  pine: { h: 1.4, w: 0.95, col: 0x2f4d2f },
   broad: { h: 1.0, w: 1.05, col: 0x3f6430 },
   liveoak: { h: 0.85, w: 1.25, col: 0x3c4a2c },
   cypress: { h: 1.25, w: 0.85, col: 0x4a5e38 },

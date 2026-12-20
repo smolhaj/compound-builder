@@ -886,7 +886,8 @@ export class TerrainRenderer {
     const hi = Math.min(look.snowLine, 2000);
     const lo = Math.min(look.snowLineWinter, 2000);
     u['uSnowLine'].value = hi + (lo - hi) * p.cold;
-    u['uSnowCover'].value = look.snowLineWinter < 60 ? Math.min(0.9, p.snow) : 0;
+    // (crownfix80: a thin pack is a patchwork where the dormant olive ground showed through and read cream; the cover curve lifts the low end: 0.3 -> 0.55, 0.4 -> 0.71, 0.88 -> 0.9, capped at 0.9 as before)
+    u['uSnowCover'].value = look.snowLineWinter < 60 ? Math.min(0.9, 1 - Math.pow(1 - p.snow, 2.4)) : 0;
     const doy = Math.round(seasonState.doy);
     const cc = u['uCropC'].value as THREE.Vector3[], ct = u['uCropT'].value as number[];
     if (doy !== this._cropDoy || this._cropEase > 0) {
