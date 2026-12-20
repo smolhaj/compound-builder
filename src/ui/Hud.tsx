@@ -131,7 +131,7 @@ import { populations, predatorLine } from '../sim/wildlife';
 import { PantryPanel } from './PantryPanel';
 import { LandGivesPanel } from './LandGivesPanel';
 import { FarmTab } from './FarmTab';
-import { farmAlert, suppliesAlert } from '../sim/farmPlan';
+import { farmAlert, suppliesAlert, suppliesAlertWhy } from '../sim/farmPlan';
 import { fmtKw, powerSummary } from '../sim/powerReport';
 import { energyLedger } from '../sim/energyLedger';
 import { careNote } from '../sim/powerCare';
@@ -367,6 +367,7 @@ export function Hud() {
   const rawAlerts: Partial<Record<DrawerId, Tone>> = { family: familyAlert, supplies: suppliesAlert(game, foodAlert), utilities: utilAlert, defense: defenseAlert, outside: outsideAlert, projects: projectsAlert };
   // before anything is built every need is open: that is the start, not an emergency (sim/vitals.ts calmStart)
   const barAlerts: Partial<Record<DrawerId, Tone>> = calmStart(game) ? {} : rawAlerts;
+  const barWhy: Partial<Record<DrawerId, string>> = barAlerts.supplies ? { supplies: suppliesAlertWhy(game, foodAlert) ?? '' } : {};
   const dimTabs = new Set<DrawerId>(RIGHT_TABS.filter(t => !shownTabs.has(t)));
   const freshTabs = new Set<DrawerId>(feel.fresh);
   const aboveBar = barBottom(tickerOn) + BAR_H * w.uiScale + 8;
@@ -439,9 +440,9 @@ export function Hud() {
 
       {/* Left: build menu (groups) · projects under way · the log */}
       {A && <>
-        {(!w.hudHidden || goalChipOnly(w.cameraMode, w.hudHidden)) && !g.tool && !g.spendAsk && !boardOpen && !(lay.narrow && dOpen) && <WhatToDoCard chip={goalChipOnly(w.cameraMode, w.hudHidden)} />}
+        {(!w.hudHidden || goalChipOnly(w.cameraMode, w.hudHidden)) && !g.spendAsk && !boardOpen && !(lay.narrow && dOpen) && <WhatToDoCard chip={goalChipOnly(w.cameraMode, w.hudHidden) || !!g.tool} />}
         <KeysSheet />
-        <ActionBar alerts={barAlerts} dim={dimTabs} fresh={freshTabs} tickerOn={tickerOn} />
+        <ActionBar alerts={barAlerts} why={barWhy} dim={dimTabs} fresh={freshTabs} tickerOn={tickerOn} />
         {(!!g.spendAsk || !!g.tool || !!g.stakedNote) && <div data-testid="tool-card" style={{ position: 'fixed', left: g.tool || g.spendAsk || w.hudHidden || boardOpen || (lay.narrow && dOpen) ? 16 : 16 + 336 * w.uiScale,   // (after a stake the What to do now card is back: stand beside it, not on top of its title)
           top: 10 + 44 * w.uiScale + 8, zIndex: 4, width: 280, boxSizing: 'border-box', transform: `scale(${w.uiScale})`, transformOrigin: 'top left', background: 'rgba(20,22,18,0.90)', border: '1px solid rgba(255,255,255,0.16)', borderRadius: 8, padding: '4px 10px 8px', fontSize: 12.5, color: '#f2efe4', boxShadow: '0 6px 18px rgba(0,0,0,.5)' }}>{leftFooter}</div>}
       </>}
