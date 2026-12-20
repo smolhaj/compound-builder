@@ -6,6 +6,7 @@
  * camp's wall tent, props/campGeometry, is the big canvas one). Procedural.
  */
 import * as THREE from 'three';
+import { nightFilled } from '../buildkit/materials';
 
 /** Fly colors: faded orange, forest green, slate blue, mustard, rust. */
 const FLY = [0xc4692a, 0x4f6a42, 0x4a6a86, 0xc2a23a, 0x9a4a30];
@@ -40,11 +41,11 @@ function parts() {
   const poleG = new THREE.TorusGeometry(0.5, 0.006, 4, 14, Math.PI).scale(TENT.w, TENT.h, 1);
   const pegG = new THREE.BoxGeometry(0.01, 0.03, 0.01);
   shared = {
-    sheet: new THREE.MeshStandardMaterial({ color: 0x3b3a34, roughness: 1 }),
-    fly: FLY.map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, side: THREE.DoubleSide })),
-    door: new THREE.MeshStandardMaterial({ color: 0x1d1e1a, roughness: 1, side: THREE.DoubleSide }),
+    sheet: nightFilled(new THREE.MeshStandardMaterial({ color: 0x3b3a34, roughness: 1 }), 2),
+    fly: FLY.map(c => nightFilled(new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, side: THREE.DoubleSide }), 1.2)),
+    door: nightFilled(new THREE.MeshStandardMaterial({ color: 0x1d1e1a, roughness: 1, side: THREE.DoubleSide }), 2),
     pole: new THREE.MeshStandardMaterial({ color: 0x8a8d8f, roughness: 0.4, metalness: 0.6 }),
-    rim: new THREE.MeshStandardMaterial({ color: 0x5f5b52, roughness: 0.95 }),
+    rim: nightFilled(new THREE.MeshStandardMaterial({ color: 0x5f5b52, roughness: 0.95 }), 1.6),
     dome, sheetG, doorG, poleG, pegG,
   };
   return shared;
