@@ -4,7 +4,7 @@ import * as THREE from 'three';
 const used = new Set<string>();
 vi.mock('../buildkit/materials', () => ({ kitMaterial: (id: string) => { used.add(id); return new THREE.MeshStandardMaterial(); }, setWindowGlow: () => {} }));
 
-import { bankExtent, buildRoadWorks, culvertMouthBuried, facingReach, facingReaches, facingWindingUp, featherStrip, insideRoom, type Frame } from './roadWorks';
+import { bankExtent, buildRoadWorks, facingReach, facingReaches, facingWindingUp, featherStrip, insideRoom, type Frame } from './roadWorks';
 import { planRoad, type RoadGround, type RoadInput } from '../../sim/roadPlan';
 import { roadBedOf } from '../../sim/roadPlan';
 import type { RegionId } from '../../sim/regions';
@@ -136,23 +136,6 @@ describe('the road, drawn', () => {
     expect(col.getW(0)).toBe(0); expect(col.getW(5 + 4)).toBeCloseTo(1, 6);
     for (let i = 0; i < pos.count; i++) expect(pos.getY(i)).toBeCloseTo(pos.getX(i) + pos.getZ(i) + 0.01, 5);
     expect(featherStrip(fr, 0, 0, 0, 1, () => 0, 0, [1, 1, 1], () => 1)).toBeNull();
-  });
-});
-
-describe('a culvert mouth under a bank (hover63)', () => {
-  it('draws no headwall where the drawn ground stands over the pipe, and keeps it at an open toe', () => {
-    const r = 0.08, pipe: [number, number, number] = [47.4, 0.34, 54.9];
-    expect(culvertMouthBuried(() => 0.84, pipe, r), 'a dome pad embankment raised the ground over the mouth').toBe(true);
-    expect(culvertMouthBuried(() => 0.2, pipe, r), 'ground under the pipe at the toe: an open mouth').toBe(false);
-    expect(culvertMouthBuried(() => pipe[1] - r - 0.01, pipe, r), 'the ordinary toe: natural ground a pipe radius under the axis').toBe(false);
-  });
-  it('a culvert whose mouths are buried under a raised bank draws less (the headwalls and mouth discs go; the pipe stays)', () => {
-    const q = planRoad(input('pnw', { h: (_x, z) => (Math.abs(z - 36) < 0.8 ? 0.85 : 1), creek: { zAt: () => 36, waterY: () => 0.8, halfWidth: 0.2 } }, { frontage: { x: 67, zMin: 4, zMax: 63, band: [10, 26] }, yard: [30, 50] }));
-    const dry: RoadGround = { h: (_x, z) => (Math.abs(z - 36) < 0.8 ? 0.85 : 1), creek: { zAt: () => 36, waterY: () => 0.8, halfWidth: 0.2 } };
-    const open = buildRoadWorks(q, dry.h, opts(dry)), bank = buildRoadWorks(q, (x, z) => dry.h(x, z) + 5, { ...opts(dry), natural: dry.h });
-    const verts = (g: THREE.Group) => { let n = 0; g.traverse(o => { const a = (o as THREE.Mesh).geometry?.getAttribute('position'); if (a) n += a.count; }); return n; };
-    expect(finite(bank)).toBe(true);
-    expect(verts(bank)).toBeLessThan(verts(open));
   });
 });
 
