@@ -209,3 +209,14 @@ export function farmAlert(game: GameState): Tone | undefined {
   const plan = foodPlan(game);
   return plan.some(p => p.tone === 'bad') ? 'bad' : plan.some(p => p.tone === 'warn') ? 'warn' : undefined;
 }
+
+/**
+ * The Supplies tab's mark: the food shelf's own alert and the farm plan's. In the first month of peacetime the farm plan's red lines ("a year's
+ * eating is only 40% covered") are a long-range worry, not an emergency: they show amber, so the tab agrees with the top-bar food chip and the card.
+ */
+export function suppliesAlert(game: GameState, food: Tone | undefined): Tone | undefined {
+  const farm = farmAlert(game);
+  const early = game.disaster.phase === 'peace' && game.clock.t < 30;
+  const f = early && farm === 'bad' ? 'warn' : farm;
+  return food === 'bad' || f === 'bad' ? 'bad' : food === 'warn' || f === 'warn' ? 'warn' : undefined;
+}

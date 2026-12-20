@@ -321,3 +321,8 @@ export function roadNote(s: GameState): string | null {
   if (!(s.roadside ?? []).length || s.site.improvements.drive) return null;
   return 'Parts already delivered sit at the road because there is no drive in; the family carries them in by hand, and a drive ends that.';
 }
+
+/** The Projects drawer's heading for the stuck-and-crews section: "stuck" only when a job is truly stuck; a crew alone is "Crew jobs". */
+export function stuckSectionTitle(stuck: number, crews: number): string {
+  return stuck > 0 && crews > 0 ? 'Stuck and crew jobs' : stuck > 0 ? 'Stuck jobs' : 'Crew jobs';
+}

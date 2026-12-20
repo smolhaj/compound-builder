@@ -171,8 +171,11 @@ export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
   const elder = mid && ctx.goalsClosed !== 'dismissed' && elderOpen(s) && (!peace || peace.done >= peace.total - 2) ? elderGoals(s) : null;
   const fh: FirstHour = elder && !elder.complete ? elder : peace && !peace.complete ? peace : mid && !mid.complete ? mid : first;
   const goalUp = elder && !elder.complete ? !!elder.current : peace ? !peace.complete && !!peace.current : mid ? !mid.complete && !!mid.current : (chainUp ? true : (ctx.goalsClosed ?? null) === null) && !fh.complete && fh.goals.length > 0 && !!fh.current;
+  // the food goal wears the same tone as the top-bar food chip (one threshold, the board's), and says why it is calm when nobody is hungry yet
+  const foodV = fh.current?.id === 'food' ? board.vitals.find(x => x.id === 'food') : undefined;
+  const foodThin = !!foodV && foodV.tone !== 'good', hungryNow = !s.food.fromStores && s.food.ateKcal < s.food.needKcal * 0.95;
   const goal: TodoRow | null = goalUp ? {
-    id: `goal:${fh.current!.id}`, kind: 'goal', tone: 'info', title: fh.current!.title, sub: fh.current!.line,
+    id: `goal:${fh.current!.id}`, kind: 'goal', tone: foodThin ? foodV!.tone as TodoTone : 'info', title: fh.current!.title, sub: foodThin && foodV!.tone === 'warn' && !hungryNow && !/nobody is hungry/i.test(fh.current!.line) ? `${fh.current!.line}. Nobody is hungry yet.` : fh.current!.line,
     ...(fh.current!.act ? { act: { label: fh.current!.act.label, act: fh.current!.act.act, ...(fh.current!.act.off ? { off: fh.current!.act.off } : {}), ...(fh.current!.act.note ? { note: fh.current!.act.note } : {}) } } : {}),
   } : null;
 

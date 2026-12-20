@@ -5,7 +5,7 @@
  * DOM labels keep the same crisp size at every graphics tier.
  */
 import * as THREE from 'three';
-import { declutter, type BpMark, type BpOutline, type BlueprintPlan, type MarkCat } from './blueprintPlan';
+import { declutter, labelCentre, type BpMark, type BpOutline, type BlueprintPlan, type MarkCat } from './blueprintPlan';
 
 const COLOR: Record<MarkCat, number> = { home: 0x6fd0ff, work: 0xa8c8e8, food: 0x8fe08a, water: 0x58a8ff, power: 0xffd860, bunker: 0xc89aff, tower: 0xffa040, gate: 0xff6070, ring: 0xff6070, tunnel: 0xc89aff, bridge: 0xffb060, wall: 0xe0e0e0 };
 const CSS = (c: number): string => '#' + c.toString(16).padStart(6, '0');
@@ -105,7 +105,7 @@ export class BlueprintOverlay {
     const compact = (q: P): boolean => q.d > BP_NEAR && q !== hover;
     const pts = all.map(q => compact(q) ? q : { ...q, w: q.l.fw + 6, h: q.l.fh + 4, prio: q === hover ? 1000 : q.prio });
     const far = all.some(compact);
-    const shown = new Set(declutter(pts, far ? BP_COMPACT_MAX + (hover ? 1 : 0) : 60));
+    const shown = new Set(declutter(pts.map(q => ({ ...q, ...labelCentre(q) })), far ? BP_COMPACT_MAX + (hover ? 1 : 0) : 60));
     const at = new Map(pts.map((q, i) => [q.id, { q, c: compact(all[i]) }]));
     for (const l of this._labels) {
       const r = at.get(l.mark.id);
