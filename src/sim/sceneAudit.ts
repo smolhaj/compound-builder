@@ -61,6 +61,24 @@ export interface Scene {
   pads: Map<string, SitePad>;
 }
 
+/**
+ * A site query that remembers every answer by exact point. The scene's ground questions are pure (the natural terrain, the creek, the camp and drive boxes, the
+ * road bed and who owns the land do not change while a scene is audited: pads and structures move `parcel.height`, not `natural`), and a scene is asked the same
+ * points again and again (planStarter plans the same place three times in siting.test.ts, and every layer after it asks the same grid). Same answers, a fraction of the noise and distance
+ * calls. Opt-in (siting.test.ts): a scene that plans once only pays the map upkeep. Exact keys: nothing is rounded, so no answer can differ from the unmemoized query.
+ */
+export function pointMemo(q: SiteQuery): SiteQuery {
+  const memo = <T,>(f: (x: number, z: number) => T): ((x: number, z: number) => T) => {
+    const rows = new Map<number, Map<number, T>>();
+    return (x, z) => {
+      let row = rows.get(x); if (!row) { row = new Map(); rows.set(x, row); }
+      let v = row.get(z); if (v === undefined) { v = f(x, z); row.set(z, v); }
+      return v;
+    };
+  };
+  return { ...q, height: memo(q.height), water: memo(q.water), owned: memo(q.owned), ...(q.blocked ? { blocked: memo(q.blocked) } : {}) };
+}
+
 /** The ground a scene stands on, with no structures: the real parcel, its road plan and bed, the camp. */
 export function makeScene(site: Site, seed: number, label: string): Scene {
   const g = newGame(seed, undefined, undefined, { site });
