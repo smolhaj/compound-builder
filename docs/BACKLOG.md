@@ -108,6 +108,7 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [S] (QA 39) Classic layout: the news ticker's second headline runs off the right edge by design (a marquee), but the offscreen check flags it; give the marquee an `overflow: hidden` box so tooling and screen readers see it as clipped, not off-window
 
 ## Sim and balance (owner decisions needed)
+- [S] (owner decision, claude/hover63) Rigs (`rv_camper`, `travel_trailer`) are drawn with no retaining wall, stair or landing (render-only, `sitePad.ts` `RIG_PAD`), but `sim/retaining.ts` still plans and prices a wall for them on a slope: the foundation stage of a rig has no materials (labor only, 1 h), and the wall's mud/slump/raider effects still apply with the rig's 0.5 weight. On the showcase RV pad the plan had a wall, two stairs and a flagstone landing (`walkToBuilding`). Decide whether rigs should join `WALLLESS` in `sim/retainPlan.ts` (removes the wall pricing and effects) or keep the wall
 - [S] Kids, pets and elders part 2 (#633): the reviewSim balance comparison for glasses, cane and the let-go card was not run; a dog that is not old but suffering has no let-go choice; barn cats were dropped in favor of the #655 cats design
 - [M] Raid report text and breakdown count deaths the Standard small-family rule then cancels (card text says 'N killed', rows say 'Killed: no one'; sim/battle.ts deadHome, raidCutscene.ts raidReport, raidBreakdown.ts)
 - [M] Combined balance pass (reviewSim and soak on main) after the depth PRs merge: report numbers, no target
