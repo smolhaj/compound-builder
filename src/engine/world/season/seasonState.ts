@@ -135,7 +135,8 @@ export const CLIMATES: Record<string, SeasonClimate> = {
     ...BASE, id: 'mountain_west', blaze: 0.9, palette: [0.03, 0.12, 0.8, 0.05],
     turnStart: 255, peak: 278, dropEnd: 300, leafOut: 112, bloomDay: 106,
     snow: 0.85, snowOn: 326, snowFull: 342, snowMelt: 72, snowGone: 92,
-    dry: 0.75, dryStart: 192, dryFull: 226, dryEnd: 330,
+    // (palette85: bunchgrass on the benches cures by early July at that elevation; a ramp from day 192 left a mid-July meadow fresh green)
+    dry: 0.6, dryStart: 150, dryFull: 190, dryEnd: 330,
   },
   pacific_northwest: {
     ...BASE, id: 'pacific_northwest', blaze: 0.75, palette: [0.04, 0.18, 0.68, 0.1],

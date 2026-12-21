@@ -18,6 +18,7 @@ const regions = opt('--regions', 'mountain_west').split(',');
 const views = opt('--views', 'aerial,eye,farm,water,forest').split(',');
 const [W, H] = opt('--size', '1280x800').split('x').map(Number);
 const quality = opt('--quality', 'high');
+const hide = opt('--hide', '').split(',').filter(Boolean);   // QA only: world layers hidden for the frame (sage, willow, cover), to tell which layer a colour belongs to
 const LOOKS = { noon: { tod: 12.5, doy: 196 }, dusk: { tod: 19.3, doy: 196 }, winter: { tod: 12, doy: 20 } };
 const looks = opt('--looks', 'noon,dusk,winter').split(',');
 mkdirSync(outDir, { recursive: true });
@@ -46,6 +47,7 @@ try {
       await page.waitForTimeout(500);
       for (const v of views) {
         await page.evaluate(restoreTrees);
+        await page.evaluate(h => { const w = window.__cb.world; for (const k of ['sage', 'willow', 'cover']) if (w[k]) w[k].visible = !h.includes(k); }, hide);
         const r = await page.evaluate(`(${POSE[v].toString()})()`);
         // eye and forest poses: the trunks within 1.6 u of the sight line are hidden for the frame only (a trunk in the lens of a dense wood)
         if (r.startsWith('{')) await page.evaluate(hideTreesNear, { ...JSON.parse(r), r: 1.6 });

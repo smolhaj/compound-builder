@@ -464,6 +464,8 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
         col *= mix(vec3(1.0), vec3(1.07, 0.97, 0.84), decidFo * nearFo * uSeaA.x * uSeaC.y * 0.6);
         // Lying snow mostly falls through the canopy: woods stay dark on white fields
         seaSnowMul = 1.0 - 0.8 * fo;
+        // (palette85: the straw of a dormant lawn under a bare far canopy read as pale olive-cream patches among the woods from the air; under the stand it is darker and browner)
+        seaDorK = 1.0 - 0.42 * fo;
         // Alpine: scree and tundra above the tree line
         float alpine = smoothstep(uTreeLine - 25.0, uTreeLine + 25.0, alt + (na - 0.5) * 60.0);
         vec3 tundra = mix(vec3(0.20, 0.21, 0.12), uScree * 0.75, smoothstep(0.35, 0.7, na));
