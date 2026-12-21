@@ -138,7 +138,7 @@ try {
   }
   if (parts.includes('fieldwait')) {
     // a field and a garden at the plowed-ground stage with nothing supplied for the planting (playthru 92: near-black slabs beside the compound)
-    await setup([{ id: 'f', kind: 'field', dx: 0, dz: 0, stage: 1, f: 1, supplied: false }, { id: 'g', kind: 'garden', dx: 9, dz: 0, stage: 1, f: 1, supplied: false }]);
+    await setup([{ id: 'f', kind: 'field', dx: 0, dz: 0, stage: 2, f: 0, supplied: false }, { id: 'g', kind: 'garden', dx: 9, dz: 0, stage: 2, f: 0, supplied: false }]);
     await shot('fieldwait-above', { hour: 12, x: 4.5, z: 0, r: 16, pitch: 1.1, yaw: 0.2 });
     await shot('fieldwait-eye', { hour: 12, x: 0, z: 0, r: 7, pitch: 0.25, yaw: 0.5, person: [3.5, 3] });
     await shot('fieldwait-dusk', { hour: 19.5, x: 4.5, z: 0, r: 16, pitch: 0.9, yaw: 0.2 });
