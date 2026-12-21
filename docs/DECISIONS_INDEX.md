@@ -1123,4 +1123,4 @@ First row that names each save version (a row may bump several). Current value: 
 - Crown fix 80: three region-sweep crown defects (render and tooling only: no sim rule, no state, no save bum... ([row](DECISIONS.md#L796))
 - Playthru 82: years 1 to 3 on a Cozy start (6 neighbor shelter cards, no kin card in 1,096 days) and Hardcor... ([row](DECISIONS.md#L797))
 - UI polish 81: the Operational Defense row says what is missing; two test-isolation leaks fixed (text and te... ([row](DECISIONS.md#L798))
-- Dome wall 84: the plant yard wall no longer reads as hanging over the shaded bank (render only: no sim rule... ([row](DECISIONS.md#L799))
+- Dome wall 84: the empty tower slot's pad is no longer drawn (render only: no sim rule, no state, no save bu... ([row](DECISIONS.md#L799))

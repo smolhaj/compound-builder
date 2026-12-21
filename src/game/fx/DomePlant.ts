@@ -11,7 +11,7 @@ import { DECAL_CELLS, decalAtlas, decalBox, decalCap, patchDecalMaterial, withDe
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { plantLayout, type GeoLook, type AirlockLook, type PlantLine, type PlantPart } from '../../sim/dome/plant';
-import { inYard, yardPoint, YARD_T, type YardGeom } from '../../sim/dome/plantYard';
+import { inYard, yardPoint, type YardGeom } from '../../sim/dome/plantYard';
 import type { PlantCond, PlantKind } from '../../sim/dome/plantUnits';
 import type { WaterLoop } from '../../sim/dome/waterLoop';
 import type { Filtering } from '../../sim/dome/air';
@@ -71,61 +71,6 @@ function footing(q: PlantPart, bot: number, color: number): THREE.BufferGeometry
   return f;
 }
 
-
-/**
- * A gravel apron and a stone kerb round the yard's three outer sides (render only, the pad and its plan are untouched): the wall's lit face stood over a shaded bank with a hard
- * straight crest and no contact cue, so it read as hanging. The apron lies on the ground just outside the wall (dark against the foot, an occlusion strip, lightening to gravel),
- * round its corners, and ends in a rounded stone kerb whose face drops to the lowest ground just past it: the crest is a built edge, not a ruled line against the grass.
- */
-export function apronGeometry(y: YardGeom, ground: (x: number, z: number) => number, wallColor: number, level = -Infinity): THREE.BufferGeometry | null {
-  const T = YARD_T / 2, a = y.W / 2 + T, b = y.D + T, ARC = 6, NV = Math.max(3, Math.ceil(y.D / 0.25)), NU = Math.max(3, Math.ceil(y.W / 0.25));
-  // the outline offset s from the wall's outer faces: up the left side, round the corner, across the outer side, round, down the right side (local u, v)
-  const line = (s: number): Array<[number, number]> => {
-    const p: Array<[number, number]> = [];
-    for (let i = 0; i <= NV; i++) p.push([-a - s, (b + 0) * i / NV]);
-    for (let i = 1; i <= ARC; i++) { const t = Math.PI / 2 * i / ARC; p.push([-a - s * Math.cos(t), b + s * Math.sin(t)]); }
-    for (let i = 1; i < NU; i++) p.push([-a + 2 * a * i / NU, b + s]);
-    for (let i = 0; i <= ARC; i++) { const t = Math.PI / 2 * (1 - i / ARC); p.push([a + s * Math.cos(t), b + s * Math.sin(t)]); }
-    for (let i = 1; i <= NV; i++) p.push([a + s, b * (1 - i / NV)]);
-    return p;
-  };
-  const gravel = new THREE.Color(wallColor).multiplyScalar(0.52), stone = new THREE.Color(0x7a7a73);
-  const rows: Array<{ s: number; lift: number; col: THREE.Color }> = [
-    { s: 0.03, lift: 0.014, col: gravel.clone().multiplyScalar(0.34) },
-    { s: 0.12, lift: 0.016, col: gravel.clone().multiplyScalar(0.55) },
-    { s: 0.25, lift: 0.016, col: gravel.clone().multiplyScalar(0.82) },
-    { s: 0.36, lift: 0.016, col: gravel.clone() },
-    { s: 0.41, lift: 0.03, col: stone.clone().multiplyScalar(1.0) },         // the kerb's rounded lip (a little proud of the gravel)
-    { s: 0.46, lift: 0.014, col: stone.clone().multiplyScalar(0.8) },
-  ];
-  const pos: number[] = [], col: number[] = [];
-  const tri = (P: THREE.Vector3[], C: THREE.Color[], idx: number[]): void => { for (const i of idx) { pos.push(P[i].x, P[i].y, P[i].z); col.push(C[i].r, C[i].g, C[i].b); } };
-  const pts = rows.map(r => line(r.s).map(([u, v]) => { const [x, z] = yardPoint(y, u, v); return new THREE.Vector3(x, Math.max(level, ground(x, z)) + r.lift, z); }));   // (flat at the yard's level where the bank falls away, draped where the ground rises to it)
-  const n = pts[0].length;
-  for (let k = 0; k + 1 < rows.length; k++) for (let i = 0; i + 1 < n; i++) {
-    const P = [pts[k][i], pts[k][i + 1], pts[k + 1][i + 1], pts[k + 1][i]], C = [rows[k].col, rows[k].col, rows[k + 1].col, rows[k + 1].col];
-    // wind so the normal points up whichever way the yard is turned
-    const nrm = new THREE.Vector3().subVectors(P[1], P[0]).cross(new THREE.Vector3().subVectors(P[2], P[0]));
-    tri(P, C, nrm.y >= 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]);
-  }
-  // the kerb's outer face: from the lip down to the lowest ground within 0.3 u past it, both windings (it is a thin lip)
-  // below the lip: the kerb's face, a stone foundation course with one flat foot at the lowest ground along it (buried where the bank is higher, so it never tapers to a point at a corner).
-  // On a bank that falls away fast (it falls 0.4 u in the first 0.5 u past the east wall) it shows as a retaining face under the yard, so the wall stands on a terrace instead of over a shaded drop.
-  const last = pts[pts.length - 1], lows: number[] = [], face: THREE.Vector3[] = [], cf = stone.clone().multiplyScalar(0.4);
-  for (let i = 0; i < n; i++) {
-    let low = Infinity;
-    for (const e of [0, 0.3, 0.7]) { const o = line(rows[rows.length - 1].s + 0.1 + e)[i]; const [x, z] = yardPoint(y, o[0], o[1]); low = Math.min(low, ground(x, z)); }
-    lows.push(low);
-  }
-  const foot = Math.max(Math.min(...lows) - 0.12, Math.max(...last.map(p => p.y)) - 1.6);
-  for (let i = 0; i < n; i++) { const [u, v] = line(rows[rows.length - 1].s + 0.1)[i], [x, z] = yardPoint(y, u, v); face.push(new THREE.Vector3(x, Math.min(foot, last[i].y - 0.04), z)); }
-  for (let i = 0; i + 1 < n; i++) tri([last[i], last[i + 1], face[i + 1], face[i]], [stone, stone, cf, cf], [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]);
-  if (!pos.length) return null;
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.computeVertexNormals();
-  return g;
-}
 
 /** How far a wall run's foot reaches below the lowest ground under it: the graded pad's edge falls away faster than the sampled ground, so a shallow foot showed as a gap under the downhill corner. */
 const WALL_DEEP = 0.4;
@@ -232,7 +177,6 @@ export function makeDomePlant(tier: DomeTier, r: number, filtering: Filtering, g
   const geos: THREE.BufferGeometry[] = [], steelGeos: THREE.BufferGeometry[] = [];
   for (const q of plant.parts) { if (plant.yard && (q.plinth || (q.gat && q.gat[0] === plant.yard.towerSlot[0] && q.gat[1] === plant.yard.towerSlot[1]))) continue;   // (the empty tower slot's pad and anchor pegs are not drawn: the pad stood as a stray wedge on the bank away from the wall, and a fitted tower brings its own basin)
      const st = !!(q.steel && canvas); (st ? steelGeos : geos).push(partGeometry(q, ground, stem, tint(q.color, q.unit ? hurt[q.unit] : undefined), level, st ? f => geos.push(f) : undefined)); }   // (a steel wall's dark footing joins the colored machinery mesh: in the steel mesh it lost its color and gave no contact cue)
-  if (plant.yard) { const ap = apronGeometry(plant.yard, ground, 0xa6a8a4, level); if (ap) geos.push(ap); }   // (the apron and kerb: the contact cue under the yard wall)
   // the service airlock is fitted out (tools, PPE, spare parts for the yard machinery): colored low-poly pieces in the same merged mesh
   if (plant.yard) { const d = airlockDims(plant.yard), [cx, cz] = airlockLoc(d.fr, 0, d.cz); group.userData.airHi = detailTier(); for (const g of airlockPieces(plant.yard, ground(cx, cz) + 0.012, detailTier() === 'high')) geos.push(g); }
   // a unit that is out burns and smokes: stylized flames and a plume in the same merged mesh (no extra draw call)
