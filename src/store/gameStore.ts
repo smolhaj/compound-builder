@@ -578,6 +578,8 @@ const gameStoreBase = create<GameStore>()(subscribeWithSelector((set, get) => ({
     if (paused || (dayTurned && nowMs - lastDaySaveMs >= DAY_SAVE_MIN_MS)) {
       lastDaySaveMs = nowMs;
       void saveGame(AUTOSAVE, next);
+    }
+    if (paused || dayTurned) {
       // a project or a need has just become "stuck": its card is on the Build tab, and a one-line toast says so
       const saidNow = Object.values(next.stalls ?? {}).filter(x => x.said).length;
       if (saidNow > Object.values(g.stalls ?? {}).filter(x => x.said).length) { const line = next.disaster.news[next.disaster.news.length - 1]?.text; if (line) get().showToast(line); }
