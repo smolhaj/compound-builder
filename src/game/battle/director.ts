@@ -294,7 +294,7 @@ export function trunkInLine(eye: V3, look: V3, trees: readonly Box[], ground: Gr
   return false;
 }
 
-export interface ShotCtx { boxes: readonly Box[]; /** The frame ribs of the domes standing: the eye keeps off them and the line of sight does not run along one. */ shells?: readonly Shell[]; ground: Ground; /** A shot already running is being re-checked: the wall rule (a choice made at the cut) is left out. */ live?: boolean; /** Everyone alive, by id. */ actors: ReadonlyMap<string, Actor>; /** By night, the ground cover left out of `boxes`: only a bush that fills the lens (over `NIGHT_BRUSH_COVER`) still spoils the shot. */ brush?: readonly Box[]; /** All the ground cover, for the shots that need a clear line along the whole ray (`Shot.clearBrush`). */ rayBrush?: readonly Box[] }
+export interface ShotCtx { boxes: readonly Box[]; /** Every solid that can hide a figure, trunks included: set when `boxes` leaves the trees out (a forest lot's last-resort passes), so a trunk-only frame never passes for a shot of the action. Defaults to `boxes`. */ solid?: readonly Box[]; /** The frame ribs of the domes standing: the eye keeps off them and the line of sight does not run along one. */ shells?: readonly Shell[]; ground: Ground; /** A shot already running is being re-checked: the wall rule (a choice made at the cut) is left out. */ live?: boolean; /** Everyone alive, by id. */ actors: ReadonlyMap<string, Actor>; /** By night, the ground cover left out of `boxes`: only a bush that fills the lens (over `NIGHT_BRUSH_COVER`) still spoils the shot. */ brush?: readonly Box[]; /** All the ground cover, for the shots that need a clear line along the whole ray (`Shot.clearBrush`). */ rayBrush?: readonly Box[] }
 
 /** The pose of a shot `t` seconds in. */
 const poseOf = (s: Shot, t: number): { eye: V3; look: V3 } => {
@@ -314,7 +314,7 @@ export function shotProblems(s: Shot, ctx: ShotCtx): string[] {
   const span = Math.min(s.hold, spanOf(s));
   const keyPts: V3[] = [poseOf(s, 0).eye, poseOf(s, span).eye, ...subs0.map(a => chestOf(a, ctx.ground))];
   const boxes = localBoxes(ctx.boxes, keyPts, LENS_FAR + 1);
-  ctx = { ...ctx, boxes, rayBrush: s.clearBrush && ctx.rayBrush ? localBoxes(ctx.rayBrush, keyPts, LENS_FAR + 1) : undefined };
+  ctx = { ...ctx, boxes, solid: ctx.solid ? localBoxes(ctx.solid, keyPts, LENS_FAR + 1) : undefined, rayBrush: s.clearBrush && ctx.rayBrush ? localBoxes(ctx.rayBrush, keyPts, LENS_FAR + 1) : undefined };
   const hold = Math.min(s.hold, spanOf(s));
   for (const t of [0, hold / 2, hold]) {
     const { eye, look } = poseOf(s, t);
@@ -364,11 +364,23 @@ export function shotProblems(s: Shot, ctx: ShotCtx): string[] {
         const c = chestOf(a, ctx.ground), d = Math.hypot(a.x - eye.x, a.z - eye.z);
         if (d < STANDOFF[s.kind] - 1e-6) out.push(`${s.kind} too close to ${a.id} (${d.toFixed(2)})`);
         if (d > REACH) continue;
-        if (inFrame(eye, look, s.fov, c) && !blockedBetween(eye, c, ctx.boxes, ctx.ground, ctx.rayBrush)) { seen++; if (!s.minPx || figurePx(eye, c, s.fov) >= s.minPx) big++; }
+        if (inFrame(eye, look, s.fov, c) && !blockedBetween(eye, c, ctx.solid ?? ctx.boxes, ctx.ground, ctx.rayBrush)) { seen++; if (!s.minPx || figurePx(eye, c, s.fov) >= s.minPx) big++; }
       }
       if (seen < need) out.push(`only ${seen} of ${subs.length} subjects in frame (need ${need})`);
       else if (big < need) out.push(`only ${big} of ${subs.length} subjects at least ${Math.round(s.minPx ?? 0)} px tall (need ${need})`);
       if (out.length) break;
+    }
+  }
+  // a shot with no named subject (a wide, a house or yard shot) is still about the action: the nearest live figure must be in the lens with no trunk, wall or rise between
+  // (playthru82: the assault scene showed only tree trunks and a slope; `solid` keeps the trunks counting when the tree boxes were left out of `boxes`)
+  if (!out.length && !(s.subjects?.length) && s.kind !== 'establish' && s.kind !== 'fire' && s.kind !== 'strike' && ctx.actors.size > 0) {
+    for (const t of span > 0 ? [0, span] : [0]) {
+      const { eye, look } = poseOf(s, t);
+      let near: Actor | null = null, nd = Infinity;
+      for (const a of ctx.actors.values()) { if (a.dead || a.gone) continue; const d = Math.hypot(a.x - eye.x, a.z - eye.z); if (d < nd) { nd = d; near = a; } }
+      if (!near || nd > REACH) continue;
+      const c = chestOf(near, ctx.ground);
+      if (!inFrame(eye, look, s.fov, c) || blockedBetween(eye, c, ctx.solid ?? ctx.boxes, ctx.ground)) { out.push(`the nearest figure is ${inFrame(eye, look, s.fov, c) ? 'hidden' : 'out of the picture'} at t=${t.toFixed(1)}`); break; }
     }
   }
   // a point the picture is about (the burst on the shell) must be in it, with no wall, building or yard between it and the lens
@@ -697,7 +709,7 @@ export class Director {
       // a forest lot: when no angle is clear of the trees, the trees stop counting (trunks may stand in the lens, crowns may hide a figure)
       P(false, 1, false, false), P(true, 1, false, false), P(false, 0.55, false, false), P(true, 0.55, false, false), P(false, 0, false, false), P(true, 0, false, false),
     ];
-    const bare: ShotCtx = { ...ctx, boxes: ctx.boxes.filter(b => b.kind !== 'tree' && b.kind !== 'brush') };
+    const bare: ShotCtx = { ...ctx, solid: ctx.boxes, boxes: ctx.boxes.filter(b => b.kind !== 'tree' && b.kind !== 'brush') };
     for (const pass of freshOnly ? passes.slice(0, 1) : passes) {
       const c = pass.trees ? ctx : bare;
       if (!pass.trees && (strict || bare.boxes.length === ctx.boxes.length)) break;   // (no trees to drop: the same passes again; a strict search tries the next candidate subject first)

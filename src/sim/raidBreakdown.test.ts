@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { TIER_CREWS, TIER_NAMES, tierGame, familyDeaths } from './defenseTierKit';
 import { planBattle } from './battle';
-import { raidBreakdown } from './raidBreakdown';
+import { raidBreakdown, raidHeadline } from './raidBreakdown';
 
 describe('raid breakdown matches the sim', () => {
   it('agrees with result, deaths and the wall in every tier and crew', () => {
@@ -91,4 +91,35 @@ describe('breach line wording', () => {
       if (w && /was breached/.test(w.text)) expect(w.text).not.toMatch(/breached through the game fence \(woven wire\)/);
     }
   }, 60_000);
+});
+
+describe('the headline never claims a clean hold over a loss (playthru82)', () => {
+  const base = { result: 'repelled' as const, linePassed: false, wallHeld: true, familyKilled: 0, guardsKilled: 0, wounded: 0 };
+  it('clean hold', () => { expect(raidHeadline(base)).toBe('The wall held and the defenders did the rest.'); });
+  it('hold with a death', () => {
+    const h = raidHeadline({ ...base, familyKilled: 1 });
+    expect(h).toMatch(/held, but one of the family was killed/); expect(h).not.toMatch(/did the rest/);
+    expect(raidHeadline({ ...base, guardsKilled: 1, familyKilled: 1, wounded: 2 })).toMatch(/2 defenders were killed and 2 hurt/);
+  });
+  it('hold with wounded', () => {
+    expect(raidHeadline({ ...base, wounded: 1 })).toBe('The wall held, but one defender was hurt.');
+    expect(raidHeadline({ ...base, result: 'fled', wounded: 3 })).toMatch(/3 defenders were hurt/);
+  });
+  it('driven back out of the yard keeps its cost', () => {
+    expect(raidHeadline({ ...base, linePassed: true, familyKilled: 1 })).toBe('You drove them back out of the yard, but one of the family was killed.');
+  });
+  it('breached and overrun', () => {
+    expect(raidHeadline({ ...base, result: 'breached', linePassed: true, familyKilled: 1 })).toBe('They broke the line and reached the yard; the houses held.');
+    expect(raidHeadline({ ...base, result: 'overrun', linePassed: true })).toBe('They broke the line and overran the houses.');
+  });
+});
+
+describe('the held-fence card words (encounters)', () => {
+  it('says nothing for a clean hold and names deaths and the hurt otherwise', async () => {
+    const { heldCost } = await import('./raidFacts');
+    expect(heldCost(0, 0)).toEqual({ title: '', text: '' });
+    expect(heldCost(2, 0).title).toBe(', but 2 hurt');
+    expect(heldCost(0, 1)).toEqual({ title: ', but 1 killed', text: ' 1 person on the place was killed in the fight.' });
+    expect(heldCost(2, 1).title).toBe(', but 1 killed and 2 hurt');
+  });
 });

@@ -225,3 +225,30 @@ describe('edgeOfFrame (the questioning keeps its second questioner well inside t
     expect(edgeOfFrame(eye, look, 40, { x: 0, y: 0.3, z: -3 })).toBe(false);
   });
 });
+
+describe('a shot shows the action (playthru82: the assault frame was trunks and a slope)', () => {
+  // two trunks side by side between the eye and the nearest figure
+  const trunk = (x: number, z: number): Box => ({ kind: 'tree', x0: x - 0.2, x1: x + 0.2, z0: z - 0.2, z1: z + 0.2, h: 0.6 } as Box);
+  const eye = { x: 0, y: 0.45, z: 0 }, look = { x: 0, y: 0.3, z: 8 };
+  const actors = new Map<string, Actor>([['r0', { id: 'r0', side: 'raider', x: 0, y: 0, z: 7, dead: false, gone: false }]]);
+  const shot = (over: object = {}) => ({ kind: 'wide' as const, eye, look, fov: 52, since: 0, hold: 4, drift: { x: 0, y: 0, z: 0 }, ...over });
+  it('a subjectless shot passes when the nearest figure is in the lens, clear', () => {
+    expect(shotProblems(shot(), { boxes: [], ground, actors })).toEqual([]);
+  });
+  it('rejects it when the nearest figure is out of the picture', () => {
+    expect(shotProblems(shot({ look: { x: 8, y: 0.3, z: 0 } }), { boxes: [], ground, actors }).some(p => /nearest figure/.test(p))).toBe(true);
+  });
+  it('rejects it when trunks stand between the eye and the figure, even when the tree boxes were left out of `boxes` (a forest lot pass)', () => {
+    const trunks = [trunk(0, 3), trunk(0.15, 3.4)];
+    expect(shotProblems(shot(), { boxes: trunks, ground, actors }).some(p => /nearest figure/.test(p))).toBe(true);
+    expect(shotProblems(shot(), { boxes: [], solid: trunks, ground, actors }).some(p => /nearest figure/.test(p))).toBe(true);
+  });
+  it('a named subject behind trunks is not seen either, with the trees left out of boxes', () => {
+    const trunks = [trunk(0, 3)];
+    const p = shotProblems(shot({ subjects: ['r0'], need: 1 }), { boxes: [], solid: trunks, ground, actors });
+    expect(p.some(x => /subjects in frame/.test(x))).toBe(true);
+  });
+  it('an establishing shot is exempt (it is about the place)', () => {
+    expect(shotProblems(shot({ kind: 'establish', look: { x: 8, y: 0.3, z: 0 } }), { boxes: [], ground, actors }).some(p => /nearest figure/.test(p))).toBe(false);
+  });
+});
