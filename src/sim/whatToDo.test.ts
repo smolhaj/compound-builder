@@ -158,6 +158,14 @@ describe('whatToDo: the card carries the click the chips imply (playthru 74)', (
     expect(row?.act?.act.type).toBe('order');
     expect(row?.act?.label).toMatch(/^Order a medical kit \(\$/);
   });
+  it('a medical kit already on order is not offered again (playthru 92)', () => {
+    const g = peace(); g.stock.meds = 0;
+    g.personState[0].needs.hurt.push({ what: 'the flu', sev: 30 });
+    g.orders.push({ id: 'o1', lines: [{ material: 'meds', qty: 1 }], cost: 230, placedAt: g.clock.t - 1, dueAt: g.clock.t + 4, status: 'ordered' });
+    const row = whatToDo(g).rows.find(r => r.id === 'alarm:hurt');
+    expect(row?.act?.act).toEqual({ type: 'open', right: 'family' });
+    expect(row?.sub).toMatch(/A medical kit is on order, due in 4 days/);
+  });
   it('with a kit on the shelf the illness alarm still opens People', () => {
     const g = peace(); g.stock.meds = 2;
     g.personState[0].needs.hurt.push({ what: 'the flu', sev: 30 });
