@@ -115,6 +115,7 @@ import { FRUITS, fruitLook, isOrchard, type Fruit } from '../sim/orchard';
 import { buildLayers, footingKeyOf, type Seat } from './buildkit/buildings';
 import { treadHeight } from './buildkit/terraceProps';
 import { farHiddenLayers, isFar } from './buildkit/buildingLod';
+import { LightReserve } from './lightReserve';
 import { LIGHT_BUDGET, pickLights, type LightCandidate } from './lightPool';
 import { hashStr } from './buildkit/clutter';
 import { along, buildRun, solidSpans } from './perimeter/perimeterGeometry';
@@ -1740,10 +1741,11 @@ export class HomesteadWorld {
    * through it, sitting in the nearest bulbs (dim, warm), so it reads as
    * pools of light with dark between at the cost of four lights.
    */
-  private readonly _tLights: THREE.PointLight[] = [];
-  /** The four lights exist from the start (at zero intensity they add nothing): the boot warm-up then counts the same point lights as every frame, so the lit shaders compile once. */
+  private _tLights: THREE.PointLight[] = [];
+  /** The four bulbs are leased from the scene's fixed light reserve (lightReserve.ts; a raid takes them back): the point-light count never changes, so the lit shaders compile once. */
   private _ensureTunnelLights(): void {
-    if (!this._tLights.length) for (let i = 0; i < 4; i++) { const l = new THREE.PointLight(0xffdcb0, 0, 1.5, 1.7); l.castShadow = false; this._tLights.push(l); this._ws.scene.add(l); }
+    this._tLights = LightReserve.of(this._ws.scene).lease('tunnel', 4, 0);
+    for (const l of this._tLights) { l.color.setHex(0xffdcb0); l.distance = 1.5; l.decay = 1.7; }
   }
   private _poolTunnelLights(): void {
     this._ensureTunnelLights();
