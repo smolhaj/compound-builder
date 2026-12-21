@@ -17,6 +17,10 @@ export interface Census {
   shadowLights: number;
   /** Top-level groups by draw calls, for finding what to cut. */
   top: Array<{ label: string; calls: number; tris: number; casters: number }>;
+  /** Draw calls by what the top-level object is (`userData.type`, else its name, else its class), summed over every top-level object with that label. */
+  byLabel: Record<string, { objects: number; calls: number; tris: number; casters: number }>;
+  /** Draw calls inside building groups by kit layer (walls, roof, interior ...), to see which layers the buildings spend them on. */
+  byLayer: Record<string, { calls: number; tris: number; casters: number }>;
 }
 
 const triOf = (m: THREE.Mesh): number => {
@@ -30,15 +34,16 @@ const triOf = (m: THREE.Mesh): number => {
 const visible = (o: THREE.Object3D): boolean => { for (let p: THREE.Object3D | null = o; p; p = p.parent) if (!p.visible) return false; return true; };
 
 export function sceneCensus(scene: THREE.Object3D): Census {
-  const out: Census = { drawCalls: 0, triangles: 0, meshes: 0, instancedMeshes: 0, shadowCasters: 0, shadowTriangles: 0, lights: 0, shadowLights: 0, top: [] };
+  const out: Census = { drawCalls: 0, triangles: 0, meshes: 0, instancedMeshes: 0, shadowCasters: 0, shadowTriangles: 0, lights: 0, shadowLights: 0, top: [], byLabel: {}, byLayer: {} };
   for (const top of scene.children) {
     let calls = 0, tris = 0, casters = 0;
+    const isBuilding = top.userData?.type === 'building';
     top.traverse(o => {
       const l = o as THREE.Light;
       if (l.isLight && visible(o)) { out.lights++; if (l.castShadow) out.shadowLights++; }
       const m = o as THREE.Mesh;
       const drawable = m.isMesh || (o as THREE.Line).isLine || (o as THREE.Points).isPoints || (o as THREE.Sprite).isSprite;
-      if (!drawable || !visible(o)) return;
+      if (!drawable || !visible(o) || !o.layers.isEnabled(0)) return;   // (the camera draws layer 0 only: a building's meshes a batch has taken over are off it)
       // an instanced mesh with no instances is skipped by the renderer (renderBufferDirect returns on a zero instance count): no draw call, so none here (the forest and tree LODs and the battle layer keep empty meshes parked)
       if ((m as THREE.InstancedMesh).isInstancedMesh && (m as THREE.InstancedMesh).count <= 0) return;
       const nm = Array.isArray(m.material) ? m.material.length : 1;
@@ -47,10 +52,13 @@ export function sceneCensus(scene: THREE.Object3D): Census {
         out.meshes++; if ((m as THREE.InstancedMesh).isInstancedMesh) out.instancedMeshes++;
         const t = triOf(m); tris += t;
         if (m.castShadow) { casters++; out.shadowTriangles += t; }
+        if (isBuilding) { const k = String(o.userData?.layer ?? '(none)'), e = (out.byLayer[k] ??= { calls: 0, tris: 0, casters: 0 }); e.calls += nm; e.tris += t; if (m.castShadow) e.casters++; }
       }
     });
     out.drawCalls += calls; out.triangles += tris; out.shadowCasters += casters;
     out.top.push({ label: top.name || top.type, calls, tris, casters });
+    const lab = String(top.userData?.type ?? (top.name || top.type)), e = (out.byLabel[lab] ??= { objects: 0, calls: 0, tris: 0, casters: 0 });
+    e.objects++; e.calls += calls; e.tris += tris; e.casters += casters;
   }
   out.top.sort((a, b) => b.calls - a.calls);
   out.top = out.top.slice(0, 12);

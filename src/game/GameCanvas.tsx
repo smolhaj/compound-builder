@@ -1000,6 +1000,19 @@ export function GameCanvas() {
         return b;
       } };
 
+    // perf / QA scene: ?grown=1 lays a year-15 homestead (game/grownScene.ts); the result lands in window.__grown
+    if (new URLSearchParams(location.search).has('grown')) {
+      const w = window as unknown as Record<string, unknown>;
+      void (async () => {
+        const m = await import('./grownScene');
+        for (let i = 0; i < 6; i++) { if (qa.renderNow) await qa.renderNow(); else await new Promise(r => requestAnimationFrame(r)); }
+        await new Promise(r => setTimeout(r, 1200));
+        if (w.__grownRan || cancelled) return;
+        w.__grownRan = true;
+        try { w.__grown = m.buildGrownHomestead(w.__cb as Parameters<typeof m.buildGrownHomestead>[0]); } catch (e) { w.__grown = { error: String((e as Error)?.stack ?? e) }; }
+      })();
+    }
+
     // QA / dev preset: ?showcase=mountain assembles the north-star compound with the real build actions (game/showcase.ts). It runs once, on the world
     // that is live when it runs (React's dev double-mount builds the canvas twice: the first world is already disposed by then), and only after the
     // world has drawn a few frames: the terrain and the woods are built over the first of them, and building on top of a half-made ground leaves holes.

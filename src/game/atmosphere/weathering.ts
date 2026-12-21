@@ -242,6 +242,34 @@ export function patchWear(m: THREE.MeshStandardMaterial, cls: WearClass): void {
   m.customProgramCacheKey = () => `wear:${cls}${vb ? ':v' : ''}${pn ? ':p' : ''}`;
 }
 
+const _batchOf = new WeakMap<THREE.Material, THREE.Material>();
+/**
+ * The copy of a wear material that a building batch draws (game/buildkit/buildingBatch.ts): many buildings baked into one world-space mesh, so the two
+ * things the wear shader reads from the object (its height above its pad and its origin, `vWearL.y` and `vBdO`) come from a per-vertex `aBd` = (x, z, pad y)
+ * instead, and the look is the same pixel for pixel. The wear itself is a per-vertex `aWear` there (one value per source mesh).
+ */
+export function batchMaterialOf(m: THREE.Material): THREE.Material {
+  let c = _batchOf.get(m);
+  if (c) return c;
+  const src = m as THREE.MeshStandardMaterial;
+  c = src.clone();
+  (c as THREE.MeshStandardMaterial).defines = { ...(src.defines ?? {}), WEAR_BATCH: '' };
+  c.userData = { ...src.userData };
+  c.name = src.name + '_batch';
+  const prev = src.onBeforeCompile;
+  c.onBeforeCompile = (sh, r) => {
+    prev.call(src, sh, r);
+    sh.vertexShader = sh.vertexShader
+      .replace('attribute vec4 aWear;', 'attribute vec4 aWear;\nattribute vec3 aBd;')
+      .replace('vWearL = transformed;', 'vWearL = vec3( transformed.x, transformed.y - aBd.z, transformed.z );')
+      .replace('vBdO = vec2( modelMatrix[3].x, modelMatrix[3].z );', 'vBdO = aBd.xy;');
+  };
+  const key = src.customProgramCacheKey;
+  c.customProgramCacheKey = () => key.call(src) + ':batch';
+  _batchOf.set(m, c);
+  return c;
+}
+
 /** The winter roof's snow slabs: their top face drops toward the roof as the snow thins (`aLift`: the slab's up times its depth, w = 1 on the top face; `uIce.x` the snow). */
 export function patchSnowSlab(m: THREE.MeshStandardMaterial): void {
   m.onBeforeCompile = sh => {

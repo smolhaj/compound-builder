@@ -16,14 +16,15 @@ let chromium; try { ({ chromium } = require('playwright')); } catch { ({ chromiu
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const tiers = opt('--tiers', 'low,medium,high').split(',');
-let port = Number(opt('--port', 4195)); const printOnly = args.includes('--print'), showTop = args.includes('--top');
+let port = Number(opt('--port', 4195)); const printOnly = args.includes('--print'), showTop = args.includes('--top'), showCats = args.includes('--cats');
 const budget = JSON.parse(readFileSync(new URL('./perfBudget.json', import.meta.url), 'utf8'));
 const MOAT_SETUP = `{ const G = window.__cb.game, c = window.__cb.world.camp, R = 13;
   G.getState().planRun('moat', [[c.x - R, c.z - R], [c.x + R, c.z - R], [c.x + R, c.z + R], [c.x - R, c.z + R], [c.x - R, c.z - R]], []);
   G.getState().planRun('covered_bridge', [[c.x - 2, c.z + R + 1], [c.x - 2, c.z + R - 1]], []);
   G.setState(s => { const g = structuredClone(s.game); for (const r of g.perimeter) { r.done = r.hours; r.supplied = true; r.finishedAt = g.clock.t - 10; } return { game: g }; }); }`;
 const only = opt('--scenes', '') ? opt('--scenes', '').split(',') : null;   // e.g. --scenes dome_glass,dome_arcology
-const EXTRA = { moat: { query: 'clean&seed=7&region=pnw&lot=hillside&lotcut&relief=9&acres=40&lotseed=8&elev=600&showcase=mountain', tiers: {}, setup: MOAT_SETUP } };   // (print-only: the mountain showcase with a moat ring and a covered bridge; no limits, so never over budget)
+const GROWN_QUERY = 'clean&seed=7&region=appalachia&grown=1';   // the grown homestead (game/grownScene.ts): about 60 finished structures, a fence, 22 people, at year 15
+const EXTRA = { grown: { query: GROWN_QUERY, tiers: {} }, moat: { query: 'clean&seed=7&region=pnw&lot=hillside&lotcut&relief=9&acres=40&lotseed=8&elev=600&showcase=mountain', tiers: {}, setup: MOAT_SETUP } };   // (print-only: the mountain showcase with a moat ring and a covered bridge; no limits, so never over budget)
 const scenes = Object.fromEntries(Object.entries({ ...budget.scenes, ...EXTRA }).filter(([k]) => !only || only.includes(k)));
 const watchdogMin = Number(opt('--watchdog-min', process.env.PERF_WATCHDOG_MIN || 48));
 setTimeout(() => { console.error(`perfBudget watchdog: over ${watchdogMin} minutes, giving up`); process.exit(2); }, watchdogMin * 60 * 1000).unref();
@@ -46,6 +47,7 @@ try {
     await page.goto(`http://localhost:${port}/?${sc.query}&lowrender&looktier=${tier}`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.__cb?.qa?.frames > 2, null, { polling: 100 });
     if (sc.query.includes('showcase=')) await page.waitForFunction(() => window.__showcase, null, { polling: 200 });
+    if (sc.query.includes('grown=1')) { await page.waitForFunction(() => window.__grown, null, { polling: 200 }); const gr = await page.evaluate(() => window.__grown); if (gr.error) { console.error('grown scene failed: ' + gr.error); failed = true; } else step('grown: ' + JSON.stringify(gr)); await page.waitForTimeout(1500); }
     if (sc.setup) await page.evaluate(sc.setup);
     const loadMs = Date.now() - t0;
     // the camera the probe uses: aerial over the compound (building LOD reads the camera), a few update frames to settle
@@ -63,6 +65,7 @@ try {
     const bad = checks.filter(c => c.bad);
     console.log(`${sceneName}/${tier}: calls ${m.drawCalls} tris ${m.triangles} (${(m.triangles / 1000).toFixed(0)}k) shadowTris ${m.shadowTriangles} (${(m.shadowTriangles / 1000).toFixed(0)}k) casters ${m.shadowCasters} heap ${m.heapMB.toFixed(2)}MB load ${loadMs}ms (box load ${(await import('node:os')).loadavg()[0].toFixed(1)}, script ${Math.round(m.showcaseMs)}ms)`
       + (bad.length ? '  OVER BUDGET: ' + bad.map(c => `${c.k} ${Math.round(c.v)} > ${c.max}`).join(', ') : '  ok'));
+    if (showCats) { console.log('  byLabel: ' + Object.entries(m.byLabel).sort((a, b) => b[1].calls - a[1].calls).map(([k, v]) => `${k}[${v.objects}o ${v.calls}c ${(v.tris / 1000).toFixed(0)}k ${v.casters}s]`).join(' ')); console.log('  byLayer (inside buildings): ' + Object.entries(m.byLayer).sort((a, b) => b[1].calls - a[1].calls).map(([k, v]) => `${k}[${v.calls}c ${(v.tris / 1000).toFixed(0)}k ${v.casters}s]`).join(' ')); }
     if (showTop) console.log('  top: ' + (m.top ?? []).slice(0, 8).map(t => `${t.label}[${t.calls}c ${(t.tris / 1000).toFixed(0)}k]`).join(' '));
     if (bad.length && !printOnly) failed = true;
   }
