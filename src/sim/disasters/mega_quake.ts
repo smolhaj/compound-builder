@@ -19,6 +19,7 @@ import { DIFFICULTY } from '../difficulty';
 import { applyLevel, hitUnfinished, kindBag, loseFood, physicalOf, reachable, retrofitsOf, setRepairLead, unfinishedWalls } from '../physical';
 import { quakeBase, resistance, rollLevel, type DamageLevel } from '../structureDamage';
 import { BAND_SEV, BAND_SHARE, MAIN_MAG, TAIL_DAYS, VARIANT_OF, aftershockMag, bandFor, bandMmi, omoriP, redTags, shakeSeconds, surge, type Band, type QuakeVariant } from '../quake';
+import { sentenceName } from '../kindName';
 
 export interface QuakeState { variant: QuakeVariant; band: Band; mag: number; mmi: number; seconds: number; strong: number; lastMag: number; flue: Record<string, true>; rescued: number }
 const q = (s: GameState): QuakeState => kindBag<QuakeState>(s, 'mega_quake', () => {
@@ -28,7 +29,7 @@ const q = (s: GameState): QuakeState => kindBag<QuakeState>(s, 'mega_quake', () 
 });
 export const quakeOf = q;
 const since = (s: GameState) => s.clock.t - s.disaster.hitAt;
-const name = (st: Structure) => st.kind.replace(/_/g, ' ');
+const name = (st: Structure) => sentenceName(st.kind);
 
 /** Roll the buildings against a base hazard. `onlyHurt`: aftershocks reach only what is already cracked and what is half built. */
 function rollAll(s: GameState, base: number, r: () => number, why: string, onlyHurt: boolean): string[] {

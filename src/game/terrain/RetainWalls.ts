@@ -5,6 +5,9 @@
  * levels of detail per wall (stones near; a battered slab with the same stair far) swap by distance; one draw call per wall, vertex colours, no textures.
  * Sizes are in world units (1 u = 6 m): courses 33 cm, stones 60-130 cm, coping 8 cm.
  */
+import { registerNightDim } from '../buildkit/nightDim';
+import { addNightFill } from '../../engine/world/materials/nightFill';
+import { VEG_NIGHT } from '../../engine/world/trees/treeGeometry';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Quality } from '../../engine/world/WorldScene';
@@ -59,14 +62,15 @@ function stairGaps(run: WallRun, stairs: readonly WallStair[]): Array<[number, n
  * stone at 10 % lightness gives a hole under the sunlit coping that reads as the shadow of a slab hovering over the ground). Lifted so a shaded face
  * shows its courses, still darker than the coping.
  */
-const LIFT = 2.2;
+const LIFT = 1.75;
 /** The coping and the tread slabs, lit from above, were already pale: lifted less so they stay lighter than the face under them. */
 const COPING_LIFT = 1.4;
 const stone = (r: () => number, low: number): THREE.Color => {
   const c = stoneBase(r, low);
   const hsl = { h: 0, s: 0, l: 0 };
   c.getHSL(hsl);
-  return c.setHSL(hsl.h, hsl.s, Math.min(0.5, hsl.l * LIFT));
+  // greener and a little richer than the first warm gray: in full sun the lifted stone read pale gray beside a dark cabin and a green hill
+  return c.setHSL(hsl.h + 0.035, Math.min(0.4, hsl.s * 1.35 + 0.02), Math.min(0.5, hsl.l * LIFT));
 };
 const stoneBase = (r: () => number, low: number): THREE.Color => {
   const c = new THREE.Color();
@@ -95,6 +99,20 @@ function stairParts(parts: THREE.BufferGeometry[], s: WallStair, ground: Ground,
     box(parts, cx, (low + T - 0.016) / 2, cz, ld, T - 0.016 - low, W - 0.012, yaw, stone(r, 0.6));
     box(parts, cx, T - 0.008, cz, ld + 0.008, 0.016, W, yaw, new THREE.Color().setHSL(0.09, 0.05, (0.19 + 0.05 * r()) * COPING_LIFT));
     for (const sg of [-1, 1]) box(parts, cx + px * sg * (W / 2 + RW.CHEEK / 2), (low + T + 0.03) / 2, cz + pz * sg * (W / 2 + RW.CHEEK / 2), ld, T + 0.03 - low, RW.CHEEK, yaw, stone(r, 0.3));
+  }
+}
+
+/**
+ * The flagstone landing of a cut stair: from the foot of the flight on across the flat apron to the building's edge (the porch or the door sill), so the steps meet
+ * the house and not a stretch of bare grass. Laid on the pad's own level (the apron is graded flat), a hand thick and bedded 4 cm in.
+ */
+function landingParts(parts: THREE.BufferGeometry[], s: WallStair, r: () => number): void {
+  const L = (s.walk ?? 0) - 0.01;     // (stops a hair short of the porch edge: touching, never in it)
+  if (!(s.cut && L > 0.02)) return;
+  const yaw = Math.atan2(-s.dz, s.dx), W = RW.STAIR_W, d0 = s.len - 0.004, n = Math.max(1, Math.round(L / 0.16)), ld = (L + 0.004) / n;
+  for (let q = 0; q < n; q++) {
+    const dm = d0 + ld * (q + 0.5), c = new THREE.Color().setHSL(0.09, 0.05, (0.19 + 0.05 * r()) * COPING_LIFT);
+    box(parts, s.x + s.dx * dm, s.footY - 0.012, s.z + s.dz * dm, ld - 0.006, 0.04, W - 0.01, yaw, c);
   }
 }
 
@@ -244,7 +262,7 @@ export function wallGeometry(plan: PadPlan, k: number, ground: Ground, seed: num
     if (detail === 'near') stretchNear(parts, plan, run, i0, i1, k, r, ground);
     else stretchFar(parts, plan, run, i0, i1, k, ground);
   }
-  if (k > 0.999) for (const s of plan.stairs) stairParts(parts, s, ground, r);
+  if (k > 0.999) for (const s of plan.stairs) { stairParts(parts, s, ground, r); landingParts(parts, s, r); }
   if (!parts.length) return null;
   const g = mergeGeometries(parts, false);
   for (const p of parts) p.dispose();
@@ -277,7 +295,7 @@ interface WallEntry { plan: PadPlan; k: number; seed: number; built: string; gsi
 export class RetainWallLayer {
   readonly group = new THREE.Group();
   private readonly _walls = new Map<string, WallEntry>();
-  private readonly _mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0 });
+  private readonly _mat = addNightFill(registerNightDim(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0 }), 0.4), VEG_NIGHT, 3);   // (the moon fill: a cut or fill face in the lee of the moon printed pure black, so a house on a pad read as floating on a black slab)   // (the day-lifted stone and the pale tread slabs printed bright blue-gray beside the dark cabin at night)
   /** Counts up when a wall is added, removed or finishes (the people's routes and the trails plan again). */
   version = 0;
   private _clock = 0;

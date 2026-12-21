@@ -31,3 +31,28 @@ describe('conifer bough cards', () => {
     expect(kinds(2).every(z => Math.abs(z) < 0.25)).toBe(true);
   });
 });
+
+/** canopy59: the baked per-tier occlusion (aAO) on the conifer foliage: dark at the hub, open at rims, none on bark or other parts. */
+describe('conifer baked tier occlusion', () => {
+  it('near and mid LODs carry aAO in [0.02, 1] on foliage and 0 on bark and sprigs', () => {
+    for (const lod of [0, 1, 2] as const) {
+      const g = buildConiferTree('high', 5, lod);
+      const ao = g.getAttribute('aAO') as THREE.BufferAttribute;
+      const leaf = g.getAttribute('aLeaf') as THREE.BufferAttribute;
+      const card = g.getAttribute('aCard') as THREE.BufferAttribute;
+      expect(ao.count).toBe(leaf.count);
+      let baked = 0, hi = 0, lo = 0;
+      for (let i = 0; i < ao.count; i++) {
+        const v = ao.getX(i);
+        if (leaf.getX(i) < 0.5) { expect(v).toBe(0); continue; }
+        if (card.getZ(i) >= CARD_BOUGH) { expect(v).toBe(0); continue; }
+        expect(v).toBeGreaterThanOrEqual(0.02);
+        expect(v).toBeLessThanOrEqual(1);
+        baked++; if (v > 0.9) hi++; if (v < 0.2) lo++;
+      }
+      expect(baked).toBeGreaterThan(50);
+      expect(hi).toBeGreaterThan(0);   // hubs
+      expect(lo).toBeGreaterThan(0);   // rims
+    }
+  });
+});

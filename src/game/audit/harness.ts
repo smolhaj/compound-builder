@@ -6,7 +6,7 @@
 import { installFakeDom } from './fakeDom';
 import * as THREE from 'three';
 import { HomesteadWorld } from '../HomesteadWorld';
-import { newGame, type GameState } from '../../sim/state';
+import { newGame, hourOf, type GameState } from '../../sim/state';
 import { homeOutsideForty, type Site } from '../../sim/site';
 import { parcelFor, roadPlanFor } from '../../sim/roadState';
 import { pickCamp } from '../parcel/campSpot';
@@ -39,7 +39,7 @@ function stubScene(): { ws: unknown; scene: THREE.Scene } {
 /** The late-game kinds the visual sweep stakes round the camp (offset x, z), for audits of a full homestead. */
 export const LATE_KINDS: Array<[string, number, number]> = [['stone_house', -14, 6], ['guest_house', -12, -10], ['workshop', 10, 12], ['metal_garage', 18, 4], ['greenhouse', -4, 14], ['sheep_barn', -18, -2], ['root_cellar', 6, -12], ['water_tower', -22, 12], ['barn', 14, -8], ['chicken_coop', -7, 4], ['cottage', -26, -12], ['equipment_yard', 22, 14], ['apiary', 12, -16]];
 
-function buildOut(g0: GameState, rings: number, late: boolean): { g: GameState; drive: Pt[]; camp: Pt; report: ShowcaseReport | null } {
+function buildOut(g0: GameState, rings: number, late: boolean, extra: ReadonlyArray<[string, number, number]>): { g: GameState; drive: Pt[]; camp: Pt; report: ShowcaseReport | null } {
   const g = g0;
   const parcel = parcelFor(g.site, g.seed), plan = roadPlanFor(g.site, g.seed, parcel), access = accessFromPlan(plan), camp = pickCamp(parcel, g.site.home);
   const q: SiteQuery = {
@@ -69,7 +69,7 @@ function buildOut(g0: GameState, rings: number, late: boolean): { g: GameState; 
   };
   let report: ShowcaseReport | null = null;
   try { report = runMountainShowcase(io, { rings, wall: 'stone' }); } catch { report = null; io.finishAll(); }
-  if (late) { 
+  if (late || extra.length) {
     // (not across a wall that is already standing: the clip audit fails a wall through a building)
     const acrossWall = (k: string, x: number, z: number) => { const r = footprint(KIT[k], x, z, 0); return g.perimeter.some(w => PERIMETER[w.kind].blocks.people >= 0.5 && !PERIMETER[w.kind].walkway && !PERIMETER[w.kind].wallTop && solidSegments(w).some(([a, b]) => segHitsRect(a, b, r, 0))); };
     const nearest = (k: string, dx: number, dz: number): Pt | null => {
@@ -81,7 +81,7 @@ function buildOut(g0: GameState, rings: number, late: boolean): { g: GameState; 
       }
       return null;
     };
-    for (const [k, dx, dz] of LATE_KINDS) {
+    for (const [k, dx, dz] of [...(late ? LATE_KINDS : []), ...extra]) {
       const sp = nearest(k, dx, dz);
       const ok = sp ? io.stake(k, sp[0], sp[1], 0) : null; void ok;
     }
@@ -90,11 +90,22 @@ function buildOut(g0: GameState, rings: number, late: boolean): { g: GameState; 
   return { g, drive: access.drive, camp: [camp.x, camp.z], report };
 }
 
-export function buildAuditWorld(site0: Site, seed: number, mode: 'bare' | 'built' = 'built', rings = 1, quality: 'low' | 'medium' | 'high' = 'medium', late = false): AuditWorld {
+const builtMemo = new Map<string, { g: GameState; drive: Pt[]; camp: Pt; report: ShowcaseReport | null }>();
+
+export function buildAuditWorld(site0: Site, seed: number, mode: 'bare' | 'built' = 'built', rings = 1, quality: 'low' | 'medium' | 'high' = 'medium', late = false, extra: ReadonlyArray<[string, number, number]> = []): AuditWorld {
   const site: Site = { ...site0, improvements: { ...site0.improvements, drive: true } };   // (a built-up place has its drive: the road bed is benched into the ground)
   let g = newGame(seed, undefined, undefined, { site });
   let drive: Pt[] = [], camp: Pt = [0, 0], report: ShowcaseReport | null = null;
-  if (mode === 'built') { const r = buildOut(g, rings, late); g = r.g; drive = r.drive; camp = r.camp; report = r.report; }
+  if (mode === 'built') {
+    // the sim half (stake, fortify, finish) is a pure function of (site, seed, rings, late): a file that audits the same place twice (drapeLayers' bare and snow runs, placement's
+    // clip and moat cases) builds it once and each world gets its own copy of the finished game (the tests mutate theirs)
+    const key = `${seed}|${rings}|${late}|${JSON.stringify(extra)}|${JSON.stringify(site)}`, hit = builtMemo.get(key);
+    if (hit) { g = structuredClone(hit.g); drive = structuredClone(hit.drive); camp = hit.camp; report = hit.report; }
+    else {
+      const r = buildOut(g, rings, late, extra); g = r.g; drive = r.drive; camp = r.camp; report = r.report;
+      try { builtMemo.set(key, { g: structuredClone(g), drive: structuredClone(drive), camp, report }); } catch { /* (a game that cannot be cloned is simply rebuilt next time) */ }
+    }
+  }
   const { ws, scene } = stubScene();
   const world = new HomesteadWorld(ws as never, g.seed, g.site);
   world.setQuality(quality);
@@ -107,4 +118,17 @@ export function buildAuditWorld(site0: Site, seed: number, mode: 'bare' | 'built
   for (let i = 0; i < 3; i++) world.tick(0.1, 120, 200, 'auto' as never, undefined, 0);
   scene.updateMatrixWorld(true);
   return { g, world, scene, report, drive, camp };
+}
+
+/**
+ * A stocked world (collide-18): `per` of every livestock kind on the sim's stock and the animal layers run for `steps` quarter-second frames over the daylight
+ * hours, so the herd is out at its pens and the wildlife has wandered. Mutates the world's game state.
+ */
+export function stockAuditWorld(a: AuditWorld, per = 4, steps = 400): AuditWorld {
+  for (const k of ['hen', 'goat', 'cow', 'sheep', 'pig', 'steer', 'rabbit'] as const) (a.g.stock as unknown as Record<string, number>)[k] = per;
+  for (let i = 0; i < steps; i++) {
+    const t = a.g.clock.t + i * 0.0015, h = hourOf(t);
+    a.world.updateWildlife(0.25, a.g, 1); a.world.updateLivestock(0.25, a.g, h, 1);
+  }
+  return a;
 }

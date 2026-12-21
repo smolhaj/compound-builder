@@ -14,22 +14,29 @@ const home = (g: ReturnType<typeof newGame>, kind = 'farmhouse', id = 'h1'): Str
 };
 
 describe('finishes', () => {
-  it('houses and wooden outbuildings take a look; a stone house, a dome and a bunker do not', () => {
+  it('houses and wooden outbuildings take a look; the housing styles take the ones that suit them; a dome and a bunker do not', () => {
     for (const k of ['timber_cabin', 'farmhouse', 'barn', 'outhouse', 'cottage']) expect(isFinishable(k), k).toBe(true);
-    for (const k of ['stone_house', 'adobe_house', 'container_house', 'lodge', 'workshop', 'metal_garage']) expect(isFinishable(k), k).toBe(false);
+    for (const k of ['stone_house', 'lodge', 'lodge_plinth', 'lodge_solar', 'container_house']) expect(isFinishable(k), k).toBe(true);
+    for (const k of ['adobe_house', 'timber_frame', 'workshop', 'metal_garage']) expect(isFinishable(k), k).toBe(false);
+    expect(roofChoices('lodge_solar')).toEqual([]);       // the panels sit on its roof
     for (const k of Object.keys(FINISHABLE)) expect(KIT[k], k).toBeDefined();
   });
 
   it('a finish is cleaned against what the piece offers, and says itself in words', () => {
     expect(cleanFinish('timber_cabin', { wall: 'stucco', roof: 'sod' })).toEqual({ wall: 'stucco', roof: 'sod' });
     expect(cleanFinish('outhouse', { wall: 'stucco' })).toBeUndefined();   // sheds do not take render
-    expect(cleanFinish('stone_house', { wall: 'log' })).toBeUndefined();
+    expect(cleanFinish('adobe_house', { wall: 'log' })).toBeUndefined();
+    expect(cleanFinish('container_house', { wall: 'stucco', roof: 'sod' })).toEqual({ roof: 'sod' });   // paint and boards only: no render or logs on steel
+    expect(cleanFinish('container_house', { wall: 'steel_navy', roof: 'asphalt' })).toEqual({ wall: 'steel_navy', roof: 'asphalt' });
+    expect(cleanFinish('cottage', { wall: 'steel_navy' })).toBeUndefined();   // container paint is for containers
+    expect(cleanFinish('lodge_solar', { roof: 'sod' })).toBeUndefined();
     expect(cleanFinish('barn', {})).toBeUndefined();
     expect(finishWords({ wall: 'stucco', roof: 'sod' })).toBe('Stucco, sod roof');
     expect(finishWords(undefined)).toBeNull();
     expect(wallChoices('cottage').length).toBe(7); expect(roofChoices('barn').length).toBe(4);
     expect(finishChoicesLine('cottage')).toMatch(/Finishes: walls in .*stucco.*sod/);
-    expect(finishChoicesLine('stone_house')).toBeNull();
+    expect(finishChoicesLine('adobe_house')).toBeNull();
+    expect(finishChoicesLine('lodge_solar')).toMatch(/^Finishes: walls in /);   // (no roof clause: the panels sit on its roof)
   });
 });
 

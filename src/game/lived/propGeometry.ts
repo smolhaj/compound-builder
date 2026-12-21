@@ -17,7 +17,8 @@ import * as THREE from 'three';
 
 export const M = 1 / 6;
 
-export type Grp = 'matte' | 'metal' | 'cloth' | 'leaf' | 'lamp';
+/** `spout` is metal too, kept in its own mesh so the cutaway views can hide a downspout that would hang in the air beside a cut-down wall. */
+export type Grp = 'matte' | 'metal' | 'cloth' | 'leaf' | 'lamp' | 'spout';
 export type Season = 'spring' | 'summer' | 'fall' | 'winter';
 
 export type PropKind =
@@ -85,7 +86,7 @@ export function settleOnGround(g: THREE.BufferGeometry, y0: number, ground: (x: 
 
 /** Collects the pieces of one or many props under a transform. */
 export class P {
-  readonly out: Record<Grp, THREE.BufferGeometry[]> = { matte: [], metal: [], cloth: [], leaf: [], lamp: [] };
+  readonly out: Record<Grp, THREE.BufferGeometry[]> = { matte: [], metal: [], cloth: [], leaf: [], lamp: [], spout: [] };
   /** Ground under a world point, set by `begin` when the prop stands on the earth (not on a porch floor): its low parts follow it (see `settleOnGround`). */
   private _ground: ((x: number, z: number) => number) | null = null;
   private _y0 = 0;
@@ -193,8 +194,8 @@ const rainbarrel: Build = (p, o) => {
   for (const y of [0.18, 0.62]) p.ring('metal', C.iron, 0.305, 0.012, 0, y, 0, Math.PI / 2, 0, 14);
   p.box('metal', C.steel, 0.05, 0.05, 0.12, 0, 0.12, 0.3);
   // the downspout from the eave, with its elbow into the lid, against the wall behind (-z)
-  p.box('metal', 0xb8b8b0, 0.08, 2.5, 0.08, 0, 0.86, -0.43);
-  p.box('metal', 0xb8b8b0, 0.08, 0.08, 0.46, 0, 0.9, -0.2);
+  p.box('spout', 0xb8b8b0, 0.08, 2.5, 0.08, 0, 0.86, -0.43);
+  p.box('spout', 0xb8b8b0, 0.08, 0.08, 0.46, 0, 0.9, -0.2);
 };
 
 const woodstack: Build = (p, o) => {

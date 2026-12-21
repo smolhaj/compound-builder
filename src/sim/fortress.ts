@@ -48,6 +48,8 @@ export const CORE_SIDE = 24;
 export type FortressScope = 'core' | 'full';
 
 export interface FortressOptions {
+  /** Ground reserved for what a scene stakes next inside the rings (the mountain showcase's solar array): ring towers keep 3.2 u clear of these points. */
+  keepClear?: readonly Pt[];
   scope: FortressScope;
   towers: number;
   towerKind: TowerKind;
@@ -290,7 +292,7 @@ export function planFortress(s: GameState, geo: PropertyGeometry = {}, opts: Par
   if (options.rings > 1 && wall.runs.length) {
     const outerRun = wall.runs.filter(r => r.kind !== 'creek_bars').sort((a, b) => b.pts.length - a.pts.length)[0];
     const outerPoly = outerRun ? outerRun.pts.slice(0, -1) : region.loops[0];
-    ringPlan = planRings(s, outerPoly.length >= 3 ? outerPoly : region.loops[0], gs ? [gs.x, gs.z] : null, geo, { count: options.rings, wall: options.ringWall, gates: options.ringGates, sally: options.ringSally, towers: Math.min(3, options.towers), towerKind: options.towerKind, taken: towers.map((t): Pt => [t.x, t.z]) });
+    ringPlan = planRings(s, outerPoly.length >= 3 ? outerPoly : region.loops[0], gs ? [gs.x, gs.z] : null, geo, { count: options.rings, wall: options.ringWall, gates: options.ringGates, sally: options.ringSally, towers: Math.min(3, options.towers), towerKind: options.towerKind, taken: towers.map((t): Pt => [t.x, t.z]), keepClear: options.keepClear });
     notes.push(...ringPlan.notes);
   }
 

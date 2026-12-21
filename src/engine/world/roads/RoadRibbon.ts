@@ -8,8 +8,14 @@ import * as THREE from 'three';
 
 export type Pt = [number, number];
 
-export function buildRibbon(line: readonly Pt[], width: number, ground: (x: number, z: number) => number, lift = 0.018, across = 4): THREE.BufferGeometry {
+export function buildRibbon(line: readonly Pt[], width: number, ground: (x: number, z: number) => number, lift = 0.018, across = 4, tail = 0): THREE.BufferGeometry {
   const n = line.length;
+  // `tail`: the last `tail` units narrow to about an eighth of the width (a dead-end drive tapers off instead of stopping square)
+  const cum: number[] = [0]; for (let i = 1; i < n; i++) cum.push(cum[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
+  const total = cum[n - 1] ?? 0;
+  const taper = (i: number): number => { if (tail <= 0 || total < tail * 1.5) return 1; const t = Math.max(0, Math.min(1, (cum[i] - (total - tail)) / tail)); return 1 - (1 - 0.12) * t * t * (3 - 2 * t); };
+  // the last stretch also sinks into the ground (a fine pale tip floating a hair above the dirt read as a wedge from the air)
+  const sink = (i: number): number => { if (tail <= 0 || total < tail * 1.5) return 0; const t = Math.max(0, Math.min(1, (cum[i] - (total - tail * 0.5)) / (tail * 0.5))); return lift * 1.5 * t; };
   const pos = new Float32Array(n * (across + 1) * 3);
   const uv = new Float32Array(n * (across + 1) * 2);
   let v = 0;
@@ -22,10 +28,10 @@ export function buildRibbon(line: readonly Pt[], width: number, ground: (x: numb
     const nx = tz, nz = -tx;           // left normal
     if (i > 0) v += Math.hypot(x - line[i - 1][0], z - line[i - 1][1]);
     for (let k = 0; k <= across; k++) {
-      const u = k / across, o = (u - 0.5) * width;
+      const u = k / across, o = (u - 0.5) * width * taper(i);
       const px = x + nx * o, pz = z + nz * o;
       const q = i * (across + 1) + k;
-      pos[q * 3] = px; pos[q * 3 + 1] = ground(px, pz) + lift; pos[q * 3 + 2] = pz;
+      pos[q * 3] = px; pos[q * 3 + 1] = ground(px, pz) + lift - sink(i); pos[q * 3 + 2] = pz;
       uv[q * 2] = u; uv[q * 2 + 1] = v;
     }
   }

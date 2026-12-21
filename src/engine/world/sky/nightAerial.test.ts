@@ -4,7 +4,7 @@ import { NIGHT_EYE_LIFT, LIFT_FULL, LIFT_START, heightLift, moonDarkScale, night
 describe('the eye-level night floor', () => {
   it('is a modest lift, so lamps still carry the night', () => {
     expect(NIGHT_EYE_LIFT).toBeGreaterThan(0.1);
-    expect(NIGHT_EYE_LIFT).toBeLessThan(0.3);
+    expect(NIGHT_EYE_LIFT).toBeLessThan(0.5);   // (0.25 left a moonless midnight at p50 of 9/255; 0.4 plus the vegetation moon fill reads dark but legible)
     const g = nightAerialGains(NIGHT_EYE_LIFT, 1);
     expect(g.hemi).toBeLessThan(2);
     expect(g.fill).toBeLessThan(3);
@@ -39,10 +39,10 @@ describe('night aerial lift', () => {
     expect(g.floor[2]).toBeLessThan(0.03);
     expect(g.hemi).toBeGreaterThan(1); expect(g.hemi).toBeLessThan(8);
   });
-  it('roofs get a faint cool sheen only from above', () => {
+  it('roofs get a faint warm-neutral sheen (never blue-led: it printed roofs mauve) only from above', () => {
     expect(nightAerialGains(0, 1).roof).toEqual([0, 0, 0]);
     const r = nightAerialGains(1, 1).roof;
-    expect(r[2]).toBeGreaterThan(r[1]); expect(r[1]).toBeGreaterThan(r[0]); expect(r[2]).toBeLessThan(0.2);
+    expect(r[0]).toBeGreaterThan(r[1]); expect(r[1]).toBeGreaterThan(r[2]); expect(r[0]).toBeLessThan(0.2);
   });
   it('the deep blue shift rises three times as fast as the lift, is nothing by day and never passes 1', () => {
     expect(nightAerialGains(0, 1).deep).toBe(0);
@@ -53,5 +53,15 @@ describe('night aerial lift', () => {
   it('gain scales it and never goes negative', () => {
     expect(nightAerialGains(1, 1, 0).k).toBe(0);
     expect(nightAerialGains(-1, 1).k).toBe(0);
+  });
+});
+
+describe('farGlowBoost', () => {
+  it('is 1 at eye level and by day, and stronger from a high night camera', async () => {
+    const { farGlowBoost } = await import('./nightAerial');
+    expect(farGlowBoost(0)).toBe(1);
+    expect(farGlowBoost(1)).toBeGreaterThan(2);
+    expect(farGlowBoost(-3)).toBe(1);
+    expect(farGlowBoost(9)).toBe(farGlowBoost(1));
   });
 });

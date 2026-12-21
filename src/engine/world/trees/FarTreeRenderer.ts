@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { InstancedLodSet } from './instancedLod';
+import { VEG_NIGHT, CONIFER_SHELL_FLOOR } from './treeGeometry';
 import { applySeasonToFarTrees } from '../season/seasonShader';
 import { HEIGHT_FOG_GLSL } from '../fog/heightFog';
 import { TOWN_Y, type RegionKind, type RegionLook } from '../terrain/regionalLandscape';
@@ -96,8 +97,9 @@ export function speciesGeos(): Record<TreeSpecies, [THREE.BufferGeometry, THREE.
     cedar: [m([trunk(0.05, 0.16, 4), cone(0.34, 0.6, 0.1, 7), cone(0.22, 0.5, 0.5, 6)]), m([cone(0.32, 0.95, 0.06, 5)])],
     // loblolly / ponderosa: tall clear trunk, a rounded open crown in the top third
     // (a rounded, deep crown over a bare lower bole: the old flat disc on a long stalk read as an umbrella or a floating pancake on a far slope)
-    pine: [m([trunk(0.04, 0.55, 5), blob(1, 0.21, 0.3, 0.21, 0.78), blob(0, 0.2, 0.17, 0.2, 0.55, 0.06, -0.03), blob(0, 0.13, 0.12, 0.13, 1.0, -0.02, 0.02)]),
-      m([trunk(0.04, 0.5, 3), blob(0, 0.23, 0.34, 0.23, 0.74)])],
+    // (crownfix80: four flat, narrowing tiers set off-axis read as a pine's layered boughs; the single round ball on a pole read as a lollipop among bare winter oaks)
+    pine: [m([trunk(0.04, 0.55, 5), blob(1, 0.24, 0.11, 0.23, 0.56), blob(0, 0.2, 0.1, 0.2, 0.7, 0.04, -0.03), blob(0, 0.15, 0.09, 0.15, 0.85, -0.03, 0.02), blob(0, 0.08, 0.1, 0.08, 1.0)]),
+      m([trunk(0.04, 0.5, 3), blob(0, 0.22, 0.14, 0.22, 0.62), blob(0, 0.13, 0.14, 0.13, 0.86)])],
     // oak / maple / sycamore / cottonwood: short bole, round crown
     // (the far shell keeps a short bole too: a crown alone hung a yard or two above a far slope like a floating pancake, and rounder than it is wide-flat)
     broad: [m([trunk(0.05, 0.36, 4), blob(1, 0.4, 0.38, 0.4, 0.66)]), m([trunk(0.05, 0.38, 3), blob(0, 0.4, 0.38, 0.4, 0.66)])],
@@ -125,10 +127,17 @@ export function speciesGeos(): Record<TreeSpecies, [THREE.BufferGeometry, THREE.
 }
 
 /** Per-species shape (height factor, width factor) and leaf tint. */
+/** Far conifer shells (conifer-24): deep-green albedo multiplier and the share of albedo kept as daylight floor. */
+const CONIFER_TINT = '1.0, 1.25, 1.0';
+/** r24: the floor under the lit result, as a share of albedo, and how much of the gap to it a shaded facet is pulled up. */
+const SHELL_FLOOR_BROAD = 0.65;
+const SHELL_FLOOR_CONIFER = CONIFER_SHELL_FLOOR;
+const SHELL_FLOOR_PULL = 0.9;
+
 const SPECIES_SHAPE: Record<TreeSpecies, { h: number; w: number; col: number }> = {
   fir: { h: 1.2, w: 0.9, col: 0x2c4a30 },
   cedar: { h: 1.1, w: 1.05, col: 0x2f4c34 },
-  pine: { h: 1.4, w: 0.95, col: 0x40603a },
+  pine: { h: 1.4, w: 0.95, col: 0x2f4d2f },
   broad: { h: 1.0, w: 1.05, col: 0x3f6430 },
   liveoak: { h: 0.85, w: 1.25, col: 0x3c4a2c },
   cypress: { h: 1.25, w: 0.85, col: 0x4a5e38 },
@@ -244,13 +253,38 @@ export class FarTreeRenderer {
       const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
       mat.onBeforeCompile = (sh) => {
         applySeasonToFarTrees(sh, decid);
+        {
+          // r20: shaded faces of a broadleaf (undersides, the side away from the sun) keep a sky-bounce share of their color, not black; every far trunk keeps a brown floor (conifer shells: deep-green albedo lift and their own daylight floor, r24); gone by night
+          sh.uniforms['uVegNight'] = VEG_NIGHT;
+          sh.fragmentShader = 'uniform float uVegNight;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>',
+            `#include <emissivemap_fragment>
+            float ftLum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+            // crown cells (not bark): conifer shells take a deep-green albedo lift (gray-black cones read green) and a daylight floor like the broadleaf shells
+            float ftLeaf = smoothstep(0.012, 0.06, ftLum);
+            ${decid ? '' : `diffuseColor.rgb *= mix(vec3(1.0), vec3(${CONIFER_TINT}), ftLeaf);`}
+            // bark (a near-black tint after the instance color) keeps a warm brown floor too (additive, tiny)
+            float ftNightK = 1.0 - smoothstep(0.3, 0.85, uVegNight);
+            totalEmissiveRadiance += vec3(0.040, 0.029, 0.020) * (1.0 - ftLeaf) * ftNightK;
+            // crown cells: a soft floor under the lit result (not an additive glow): shaded facets are pulled up toward a share of their albedo, lit facets are left alone, so facet contrast stays at the top of the range
+            vec3 ftCrownFloor = diffuseColor.rgb * ${(decid ? SHELL_FLOOR_BROAD : SHELL_FLOOR_CONIFER).toFixed(3)}${decid ? '' : ' + vec3(0.0035, 0.0105, 0.0042) * ftLeaf'};
+            // the floor follows the sky light (hemisphere) so a dusk shell is not brighter than its light: full by day, about 0.7 at golden hour
+            vec3 ftSkyC = hemisphereLights[0].skyColor;
+            float ftSkyL = dot(ftSkyC, vec3(0.2126, 0.7152, 0.0722));
+            float ftSky = sqrt(clamp(ftSkyL / 0.66, 0.0, 1.0));
+            // and takes a third of the sky's hue (a warm dusk sky must not leave a cool mint floor in the shade)
+            vec3 ftSkyHue = mix(vec3(1.0), clamp(ftSkyC / max(ftSkyL, 1e-4), 0.5, 1.6), 0.35);
+            ftCrownFloor *= ftSkyHue * ftLeaf * ftNightK * ftSky;`);
+        sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>',
+          `outgoingLight += max(ftCrownFloor - outgoingLight, vec3(0.0)) * ${SHELL_FLOOR_PULL.toFixed(2)};
+           #include <opaque_fragment>`);
+        }
         sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', /* glsl */`#ifdef USE_FOG
             float rk2 = mix(1.0, 0.1, smoothstep(80.0, 420.0, vFogDepth));
             gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, 1.0 - exp(- fogDensity * fogDensity * rk2 * vFogDepth * vFogDepth));
             ${HEIGHT_FOG_GLSL}
           #endif`);
       };
-      mat.customProgramCacheKey = () => `regional_trees_v2_${decid ? 'd' : 'e'}`;
+      mat.customProgramCacheKey = () => `regional_trees_v6_${decid ? 'd' : 'e'}`;
       return mat;
     };
     const conMat = makeMat(false), brMat = makeMat(true);

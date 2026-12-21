@@ -1,13 +1,18 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
 vi.mock('./materials', () => ({ kitMaterial: () => new THREE.MeshStandardMaterial(), setWindowGlow: () => {} }));
 
-import { KIT, PROBLEM_TEXT, type Placed, type SiteQuery } from './kit';
-import { siteProblem } from './underground';
-import { DOME_KIND, TIER, shellFt } from '../../sim/dome/tiers';
-import { controlKeepout, rectControlProblem } from '../../sim/dome/controlBlock';
-import { portAngleOf } from '../../sim/dome/standing';
+import type { Placed, SiteQuery } from './kit';
+// The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
+const { KIT, PROBLEM_TEXT } = await import('./kit');
+const { siteProblem } = await import('./underground');
+const { DOME_KIND, TIER, shellFt } = await import('../../sim/dome/tiers');
+const { controlKeepout, rectControlProblem } = await import('../../sim/dome/controlBlock');
+const { portAngleOf } = await import('../../sim/dome/standing');
+
 
 const flat: SiteQuery = { height: () => 1, owned: () => true, water: () => false };
 const P = (id: string, kind: string, x: number, z: number, rot = 0): Placed => ({ id, kind, x, z, rot });

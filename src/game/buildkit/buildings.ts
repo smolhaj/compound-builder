@@ -37,7 +37,7 @@ import { DOCK_BUILDERS } from './dockBuildings';
 import { OUTPOST_BUILDERS } from './outpostBuildings';
 import { HERD_BUILDERS } from './herdBuildings';
 import { COMFORT_BUILDERS } from './comfortBuildings';
-import { HOUSING_BUILDERS, HOUSING_SEATS } from './housingStyleBuildings';
+import { HOUSING_BUILDERS, HOUSING_SEATS, deckStairFeet } from './housingStyleBuildings';
 import { TERRACE_BUILDERS } from './terraceProps';
 
 /** Seats for evenings at home: local x, z and the point the sitter faces. */
@@ -148,7 +148,7 @@ function rootCellar(def: KitPieceDef, seed = 1): THREE.Group {
     I({ x: 0, z: -0.1, rot: 0 }, a => Furniture.hangingStrings(a, 2.0, 1.85), false);
     c.C({ x: 0, z: 0.0, y: c.y0 + 0.43 * M }, a => Clutter.candle(a), 0.8);
     // the chest freezer (the sim's freezer is the cellar's, while it has power) and a patch of floor for buckets and sacks
-    I({ x: -0.05, z: 0.11, rot: Math.PI / 2 }, a => Furniture.chestFreezer(a));
+    I({ x: -0.05, z: 0.05, rot: Math.PI / 2 }, a => Furniture.chestFreezer(a));
     I({ x: 0.058, z: 0.2 }, a => foodSlot(a, 0.64 * M, 0.64 * M, 0.85 * M, true, 0, 0.004, 0), false);
     c.C({ x: 0.1, z: 0.3 }, a => Clutter.bucket(a), 0.6);
   }, parts, p => {
@@ -408,7 +408,7 @@ function logHouse(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): THREE.Group
     // stairs up to the loft, rising toward the back along the partition
     I({ x: 0.06, z: LH.loftZ + 0.3 }, a => Furniture.stairs(a, c.spec.wallH / M, 3.6, 0.85));
     // bedroom
-    I({ x: 0.45, z: back + 0.01 + 0.18 }, a => { Furniture.bed(a, true, 'quilt_red'); sickSlot(a); });
+    I({ x: 0.43, z: back + 0.01 + 0.18 }, a => { Furniture.bed(a, true, 'quilt_red'); sickSlot(a); });
     I({ x: right - 0.04, z: back + 0.05 }, a => Furniture.nightstand(a));
     I({ x: 0.22, z: back + 0.05 }, a => Furniture.nightstand(a));
     I({ x: right - 0.05, z: LH.bedZ - 0.1, rot: -Math.PI / 2 }, a => Furniture.dresser(a, 1.2));
@@ -574,19 +574,25 @@ export function buildLayers(def: KitPieceDef, seed = 1, opts: BuildOpts = {}): T
 }
 
 /** A stem wall down to ground that falls away under the floor (see footing.ts); a new 'foundation' layer mesh, whole triangles counted like any other layer. */
-/** The footing's reach past the front wall: the porch, and the steps and the mat a hand's breadth beyond it. */
-const footReach = (def: KitPieceDef): number => def.cellsZ * CELL / 2 + def.frontCells * CELL + 0.2;
+/**
+ * The footing's reach past the front wall: the porch deck's edge and no further. (It used to run a whole front cell and a stride past it, so on a slope its
+ * front wall lay on the grass well in front of the house as a long grey beam, joined to nothing.)
+ */
+const footReach = (def: KitPieceDef): number => def.cellsZ * CELL / 2 + Math.max(0, def.porch);
 
 /** Which footing the ground asks for under this piece (empty: none); a change means the building is drawn again. */
 export function footingKeyOf(def: KitPieceDef, ground: (lx: number, lz: number) => number): string {
-  return footingKey(def.cellsX * CELL / 2, def.cellsZ * CELL / 2, ground, footReach(def));
+  const k = footingKey(def.cellsX * CELL / 2, def.cellsZ * CELL / 2, ground, footReach(def));
+  // (a deck stair's foot goes on down to ground that falls away under it, and up to ground that rises over it, a house in a cut: the building is drawn again when that ground moves)
+  const s = Math.round(Math.max(-0.7, Math.min(0.5, ...deckStairFeet(def.id).map(([x, z]) => Math.min(ground(x, z), ground(x + 0.1, z), ground(x - 0.1, z), ground(x, z + 0.1), ground(x, z - 0.1))))) * 40);
+  return s ? `${k}|s${s}` : k;
 }
 
 function addFooting(g: THREE.Group, def: KitPieceDef, ground: (lx: number, lz: number) => number): void {
   const geo = footingGeometry(def.cellsX * CELL / 2, def.cellsZ * CELL / 2, ground, footReach(def));
   if (!geo) return;
   const mesh = new THREE.Mesh(geo, kitMaterial('concrete'));
-  mesh.castShadow = true; mesh.receiveShadow = true;
+  mesh.castShadow = false; mesh.receiveShadow = true;   // (a thin stem wall under the floor: its shadow falls inside the house's own, so it is not a caster)
   mesh.name = 'bldg_foundation_footing';
   mesh.userData = { layer: 'foundation', mat: 'concrete', vertexCount: geo.getAttribute('position').count };
   g.add(mesh);

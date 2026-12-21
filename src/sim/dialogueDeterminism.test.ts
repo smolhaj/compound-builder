@@ -22,6 +22,8 @@ function bare(v: unknown): unknown {
   return v;
 }
 /** FNV-1a over the blanked JSON. */
+/** The `dragged` events (#582, sim/dragOff.ts) are presentation only: `applyBattle` writes one next to each spared `death`, which stays. They are left out so the hash still proves nothing else (units, events, order, facts, stock, head count) moved. */
+const noDragged = (b: { events: unknown[] }) => ({ ...b, events: b.events.filter(e => (e as { kind?: string }).kind !== 'dragged') });
 const hash = (v: unknown): string => { const t = JSON.stringify(bare(v)); let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(16).padStart(8, '0') + t.length.toString(16); };
 
 /** (Zero stock lines are left out of the hash: a new good that starts at 0 adds a key, which is no change in what happens.) */
@@ -69,7 +71,7 @@ describe('wording never moves the sim', () => {
       const b = planBattle(g, crew.n, 100 + i, opts(crew));
       const gg = structuredClone(g);
       const lines = applyBattle(gg, b);
-      got[`fight/${diff}/${layout}/${crew.kind}-${crew.temper}/${i}`] = hash({ b, state: { stock: Object.fromEntries(Object.entries(gg.stock).filter(([, v]) => v !== 0)), people: gg.people.length, n: lines.length } });
+      got[`fight/${diff}/${layout}/${crew.kind}-${crew.temper}/${i}`] = hash({ b: noDragged(b), state: { stock: Object.fromEntries(Object.entries(gg.stock).filter(([, v]) => v !== 0)), people: gg.people.length, n: lines.length } });
     }
     expect(Object.keys(got).length).toBeGreaterThan(8);
     if (RECORD) return;

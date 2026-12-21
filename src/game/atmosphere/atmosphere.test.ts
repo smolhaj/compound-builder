@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { containerWear, fenceLean, leanAt, NO_WEAR, overgrowth, packWear, structureAge, unpackWear, wearFor, wetnessOf } from './aging';
-import { FIRE_EMBERS, awakeAtHome, awakeByHome, firePitLit, flashlightCarriers, generatorRunning, windowLight, type NightPerson } from './nightLife';
+import { FIRE_EMBERS, awakeAtHome, awakeByHome, firePitLit, flashlightCarriers, emptyHomeLamp, generatorRunning, windowLight, type NightPerson } from './nightLife';
 import { driftDepth, frostAt, springFrostK, mudSeason, sideFor, troughIce } from './seasonCover';
 
 describe('aging', () => {
@@ -79,6 +79,23 @@ describe('night life', () => {
   it('a dark house when everyone is asleep or away; a low lamp for the watch', () => {
     expect(windowLight({ ...base, awake: 0 }).kind).toBe('off');
     expect(windowLight({ ...base, hour: 2, awake: 0, watch: true })).toEqual({ kind: 'oil', room: 0.25 });
+  });
+  it('a furnished empty home keeps a faint lamp in the evening by schedule, never unfurnished, by day, late or under blackout', () => {
+    const e = { ...base, awake: 0, furnished: true, seed: 0.1 };
+    expect(windowLight(e)).toEqual({ kind: 'dim', room: 0.12 });
+    expect(windowLight({ ...e, furnished: false }).kind).toBe('off');
+    expect(windowLight({ ...e, night: 0 }).kind).toBe('off');
+    expect(windowLight({ ...e, hour: 2 }).kind).toBe('off');
+    expect(windowLight({ ...e, blackout: true }).kind).toBe('off');
+    expect(windowLight({ ...e, dark: true }).kind).toBe('off');
+    expect(windowLight({ ...e, home: false }).kind).toBe('off');
+  });
+  it('the empty-home lamp is staggered per building and a third of homes stay dark', () => {
+    expect(emptyHomeLamp(18.1, 0)).toBe(true);
+    expect(emptyHomeLamp(18.1, 0.5)).toBe(false);   // not on yet
+    expect(emptyHomeLamp(20, 0.5)).toBe(true);
+    expect(emptyHomeLamp(20, 0.9)).toBe(false);
+    expect(emptyHomeLamp(23.5, 0)).toBe(false);
   });
   it('blackout curtains keep the room lit and the window dark', () => {
     const w = windowLight({ ...base, blackout: true });

@@ -468,7 +468,9 @@ export function lotField(spec: LotSpec, rect: Rect): LotField {
       raw = (x, z) => {
         const ad = Math.abs(z - zc(x)), d = dOf(x, z), east = 1 - 0.8 * sst(48, 64, x);
         const floor = bed(x) + 0.35 + 0.5 * sst(0.6, 2.6, ad) + 0.02 * R * n(x, z, 0.1, 3) * sst(0.5, 1, d);
-        const rim = Hr * sst(0.9, 1.3, d) * east + 0.045 * Math.min(14, Math.max(0, (d - 1.7) * Rx)) * east + 0.06 * R * n(x, z, 0.08, 5) * sst(1, 2, d) * east;
+        // (the creek keeps its own valley through the forested rim: the generic channel cut under it would otherwise stand a Hr-deep, vertical-walled slot in the hills where the creek leaves the lot)
+        const cv = sst(0.4, 9, ad);
+        const rim = (Hr * sst(0.9, 1.3, d) * east + 0.045 * Math.min(14, Math.max(0, (d - 1.7) * Rx)) * east + 0.06 * R * n(x, z, 0.08, 5) * sst(1, 2, d) * east) * cv;
         return floor + rim;
       };
       rock = (x, z) => 0.12 * sst(1.1, 1.8, dOf(x, z)) * (0.5 + 0.5 * n(x, z, 0.3, 1));

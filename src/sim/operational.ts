@@ -4,14 +4,14 @@
  * Derived from the state only: no new mechanic, nothing is locked behind it.
  * The HUD draws it on top of the Build tab (sim/guidance.ts has the rest).
  */
-import type { Pt } from './perimeter';
+import { runFinished, type Pt } from './perimeter';
 import { homeBeds, isHome } from './blueprints';
 import { daysOfFood } from './needs';
 import { foodNudge } from './spendGuard';
 import { isFinished } from './construction';
 import { defenseReport, type DefenseReport } from './defenseReport';
 import { buildOff, type SuggestionAct } from './guidance';
-import { POWER_BUILDINGS as POWER, needsHookup, powerOnPlace } from './hookups';
+import { POWER_BUILDINGS as POWER, hookupTone, needsHookup, powerOnPlace } from './hookups';
 import type { GameState } from './state';
 import { stuckAction, stuckProject } from './stalls';
 import { pluralize } from './words';
@@ -27,6 +27,8 @@ export interface OpItem {
   done: boolean;
   /** One short line: what is in place, or what is missing. */
   line: string;
+  /** Shown instead of a plain tick: the row is met (what counts is unchanged) but something about it still needs doing, in a few words. */
+  caveat?: string;
   /** The one-click next step when it is not done (never a requirement). */
   act?: { label: string; act: SuggestionAct };
 }
@@ -71,7 +73,9 @@ export function operational(s: GameState, drive?: readonly Pt[], report?: Defens
 
   // power
   const powerDone = powerOnPlace(s);
-  out.push({ id: 'power', label: 'Power', done: powerDone, line: powerDone ? 'Power on the place' : staked(POWER) ? 'Power going in' : 'No power',
+  // power made on the place is not power in the house: a home with no cable to it keeps the tick (what counts is unchanged) but the row says so
+  const unwired = powerDone ? (() => { const todo = needsHookup(s); return !hookupTone(s, todo).optional && todo.some(h => h.kind === 'wire' && isHome(h.name)); })() : false;
+  out.push({ id: 'power', label: 'Power', done: powerDone, ...(unwired ? { caveat: 'the house is not wired' } : {}), line: powerDone ? (unwired ? 'Power on the place, but no power reaches the house yet' : 'Power on the place') : staked(POWER) ? 'Power going in' : 'No power',
     ...(powerDone || staked(POWER) ? {} : { act: stake('solar_array', 'Stake solar') }) });
 
   // food: something growing, or ninety days put by
@@ -90,10 +94,23 @@ export function operational(s: GameState, drive?: readonly Pt[], report?: Defens
   // defense: guarded or better
   const d = report ?? defenseReport(s, drive);
   const defDone = d.score >= DEFENSE_OK;
-  out.push({ id: 'defense', label: 'Defense', done: defDone, line: `${d.label}, ${d.score} of 100`,
+  out.push({ id: 'defense', label: 'Defense', done: defDone, line: defenseLine(s, d, defDone),
     ...(defDone ? {} : d.barrier < 40 && !buildOff(s, 'chain_link') ? { act: { label: 'Fence the compound (chain link)', act: { type: 'tool' as const, tool: 'chain_link' } } } : { act: { label: 'Defense', act: { type: 'open' as const, right: 'defense' as const } } }) });
 
   return out;
+}
+
+/** The Defense row's words: the score, and while it is under the tick, the one thing most missing (read from the same report, so it never says "to do" without saying what). */
+export function defenseLine(s: GameState, d: DefenseReport, done: boolean): string {
+  const head = `${d.label}, ${d.score} of 100`;
+  if (done) return head;
+  const open = d.walls.find(c => c.id === 'line' && !c.ok);
+  const gap = !s.perimeter.some(r => runFinished(r)) ? 'no fence yet'
+    : open ? 'the fence has gaps'
+    : d.detection < 30 ? 'nobody on watch'
+    : d.fight.some(c => !c.ok) ? 'too few armed'
+    : 'the fence is weak';
+  return `${head}: ${gap}`;
 }
 
 /** Items still to do, and how many are done. */

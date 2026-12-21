@@ -1,7 +1,8 @@
 import { LONG_TEST_MS } from '../../testTime';
 import { describe, expect, it } from 'vitest';
-import { SEALED_ORDER, Director, MAX_SURFACE_COVER, MAX_WALL_COVER, wallCover, STANDOFF, auditPose, bestEye, surfaceCover, brushCover, MAX_BRUSH_COVER, figurePx, lensProblem, poseAt, shotProblems, type Actor, type Box, type Shot } from './director';
-import { eyeOutOfTrees, obstaclesOf, treeBoxes, domeShotGround, domeWallBoxes, vestibuleBoxes, SKIRT_H, YARD_ROOF } from './cameraObstacles';
+import { SEALED_ORDER, Director, MAX_SURFACE_COVER, MAX_WALL_COVER, wallCover, STANDOFF, auditPose, bestEye, surfaceCover, brushCover, MAX_BRUSH_COVER, figurePx, lensProblem, poseAt, shotProblems, trunkInLine, type Actor, type Box, type Shot } from './director';
+import { carBoxes, eyeOutOfTrees, obstaclesOf, treeBoxes, domeShotGround, domeWallBoxes, vestibuleBoxes, SKIRT_H, YARD_ROOF } from './cameraObstacles';
+import { VEHICLE_SIZE } from '../props/vehicleGeometry';
 import { YARD_H, yardGeometry, yardWallHeight } from '../../sim/dome/plantYard';
 import { blockedBetween, inFrame, nearBox } from './director';
 import { place } from '../../sim/raidTestKit';
@@ -53,7 +54,15 @@ const events = (r: () => number, a: Actor[]): BattleEvent[] => {
 };
 
 /** Every distinct shot the director cuts to over a staged fight, with the actors as they were at the cut. */
-function cuts(seed: number, obstacles: Box[]): Array<{ s: Shot; actors: Actor[]; fb: number }> {
+type Cut = { s: Shot; actors: Actor[]; fb: number };
+/** The staged fight for a seed on an obstacle set, run once per (set, seed): the tests below only read the cuts, and several walk the same seeds over the same boxes. */
+const cutMemo = new WeakMap<Box[], Map<number, Cut[]>>();
+function cuts(seed: number, obstacles: Box[]): Cut[] {
+  let m = cutMemo.get(obstacles); if (!m) { m = new Map(); cutMemo.set(obstacles, m); }
+  let v = m.get(seed); if (!v) { v = runCuts(seed, obstacles); m.set(seed, v); }
+  return v;
+}
+function runCuts(seed: number, obstacles: Box[]): Cut[] {
   const r = mulberry32(seed * 7 + 1);
   const d = new Director(seed);
   d.setObstacles(obstacles);
@@ -397,6 +406,26 @@ describe('the daylight lead-in puts the crew in the picture, large, and varies i
     expect(n).toBeGreaterThan(100);
   });   // heavy: multi-seed sim, about 10 to 20 s alone, so it needs headroom when the suite runs in parallel
 
+  it('a crew far out (beyond 3.6 wall radii) gets two pictures of the compound, one far and one close, with no camera inside geometry', { timeout: LONG_TEST_MS }, () => {
+    const dists: number[] = [];
+    for (let seed = 1; seed <= 12; seed++) {
+      const r = mulberry32(seed * 7 + 3), d = new Director(seed);
+      d.setObstacles(bx); d.leadIn = true; d.night = false; d.variant = seed % 3;
+      const actors = cast(r).filter(a => a.id !== 'rw' && a.id !== 'rb').map(a => (a.side === 'raider' ? { ...a, z: a.z + 36 } : a));
+      let last: Shot | null = null;
+      for (let t = 0; t < 40; t += 0.25) {
+        const s = d.update(t, actors, [], house, ground);
+        if (s === last) continue;
+        last = s;
+        expect(shotProblems(s, { boxes: bx, ground, actors: new Map(actors.map(a => [a.id, a])) }), `seed ${seed} t ${t} ${s.kind}`).toEqual([]);
+        if (s.kind !== 'wide') continue;
+        dists.push(Math.hypot(s.eye.x - house.x, s.eye.z - house.z));
+      }
+    }
+    // the closer picture sits well inside the usual one (about 1.1 to 1.7 wall radii out against 2.1 to 3.0)
+    expect(Math.min(...dists)).toBeLessThan(0.75 * Math.max(...dists));
+  });
+
   it('by day a wide cut on a crew still far from the house shows the crew at least 14 px tall', () => {
     let n = 0;
     for (let seed = 1; seed <= 16; seed++) {
@@ -627,4 +656,54 @@ describe('arson is shown: the camera cuts to the burning building, with the flam
       expect(inFrame(s.eye, s.look, s.fov, s.mustSee![0])).toBe(true);
     }
   }, 120_000);
+});
+
+describe('the establishing shot keeps a fir trunk out of the foreground (night "At the gate")', () => {
+  const fir: Box = { x0: -0.4, x1: 0.4, z0: 2, z1: 2.8, h: 2.2, kind: 'tree' };
+  const look = { x: 0, y: 0.3, z: 12 };
+  it('flags a tall tree a few units ahead on the lens line, and not one beside it, behind it or below the line', () => {
+    expect(trunkInLine({ x: 0, y: 0.9, z: 0 }, look, [fir], ground)).toBe(true);
+    expect(trunkInLine({ x: 6, y: 0.9, z: 0 }, { x: 6, y: 0.3, z: 12 }, [fir], ground)).toBe(false);
+    expect(trunkInLine({ x: 0, y: 0.9, z: 5 }, look, [fir], ground)).toBe(false);
+    expect(trunkInLine({ x: 0, y: 3.5, z: 0 }, { x: 0, y: 3.4, z: 12 }, [fir], ground)).toBe(false);
+    expect(trunkInLine({ x: 0, y: 0.9, z: 0 }, look, [{ ...fir, kind: 'brush' }], ground)).toBe(false);
+  });
+  it('flags a row of firs below the lens line that fills the bottom of an aerial frame, and not firs far behind the eye or out to the side', () => {
+    const row: Box[] = [-3, -1, 1, 3].map(x => ({ x0: x - 0.3, x1: x + 0.3, z0: 4, z1: 4.6, h: 0.9, kind: 'tree' as const }));
+    expect(trunkInLine({ x: 0, y: 1.2, z: 0 }, { x: 0, y: 0.2, z: 12 }, row, ground)).toBe(true);
+    expect(trunkInLine({ x: 0, y: 1.2, z: 0 }, { x: 0, y: 0.2, z: 12 }, row.map(b => ({ ...b, z0: 30, z1: 30.6 })), ground)).toBe(false);
+    expect(trunkInLine({ x: 0, y: 1.2, z: 0 }, { x: 0, y: 0.2, z: 12 }, row.map(b => ({ ...b, x0: b.x0 + 30, x1: b.x1 + 30 })), ground)).toBe(false);
+  });
+});
+
+describe('carBoxes: parked world vehicles as camera keep-outs', () => {
+  it('covers the whole body (hood, cab and bed) at any heading, and nothing far from it', () => {
+    for (const rot of [0, 0.7, 1.9, 3.3]) {
+      const car = { x: 20, z: -6, rot, hw: 0.17, hl: 0.4, h: 0.3 }, boxes = carBoxes([car]);
+      const hit = (x: number, z: number, y: number): boolean => boxes.some(b => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && y < b.h);
+      for (const along of [-0.38, -0.21, 0.013, 0.19, 0.38]) for (const across of [-0.15, 0, 0.15]) {
+        const x = car.x + Math.sin(rot) * along + Math.cos(rot) * across, z = car.z + Math.cos(rot) * along - Math.sin(rot) * across;
+        expect(hit(x, z, 0.2)).toBe(true);
+      }
+      expect(hit(car.x + 1.5, car.z, 0.2)).toBe(false);
+      expect(hit(car.x, car.z, 1)).toBe(false);   // (a camera well above the roof is free)
+    }
+  });
+  it('a pose a hand from the hood is inside a box (the director rejects it)', () => {
+    const car = { x: 0, z: 0, rot: 0, hw: 0.17, hl: 0.4, h: 0.3 }, boxes = carBoxes([car]);
+    expect(boxes.some(b => 0 > b.x0 && 0 < b.x1 && 0.45 > b.z0 && 0.45 < b.z1)).toBe(true);
+  });
+});
+
+describe('carBoxes with the real fleet sizes drive the director', () => {
+  const ground = () => 0;
+  it('a low eye a hand off the family truck hood is rejected for a clear one (bestEye)', () => {
+    const sz = VEHICLE_SIZE.pickup, truck = { x: 10, z: 10, rot: 0.6, hw: sz.w / 2, hl: sz.l / 2, h: sz.h }, boxes = carBoxes([truck]);
+    const fwd = { x: Math.sin(truck.rot), z: Math.cos(truck.rot) };
+    const bad = { x: truck.x + fwd.x * (truck.hl + 0.05), y: 0.18, z: truck.z + fwd.z * (truck.hl + 0.05) };   // (against the hood)
+    const good = { x: truck.x + fwd.x * 3, y: 0.3, z: truck.z + fwd.z * 3 + 1 }, look = { x: truck.x + fwd.x * 6, y: 0.2, z: truck.z + fwd.z * 6 };
+    expect(boxes.some(b => nearBox(bad, b, ground, 0.1))).toBe(true);
+    expect(boxes.some(b => nearBox(good, b, ground, 0.1))).toBe(false);
+    expect(bestEye([bad, good], look, 42, boxes, ground, 0.1)).toEqual(good);
+  });
 });

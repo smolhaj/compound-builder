@@ -26,7 +26,7 @@ import type { FurnishSet } from '../../sim/furnishSetDefs';
 import { doorClearance, dressSets } from './furnishDress';
 import type { KitLook } from './variants';
 import { addCupola, addDoorHood, addDormers, addEaveStyle, addGableVent, buildChimney, muntinBars, pipeCapGeo, porchPost, windowLook } from './variantGeo';
-import { CLIP } from './clip';
+import { CLIP, boxFill, fitObb, type Solid } from './clip';
 import { compactGeometry, sameGeometry } from '../../engine/world/geometry/compactGeometry';
 
 /** Build-order layers: each is drawn (and grown) separately as construction proceeds. */
@@ -168,6 +168,29 @@ function readSickSlot(g: THREE.BufferGeometry, ox: number, oz: number): SickSlot
   return { o: [o.x, o.y, o.z], foot: [f.x, f.y, f.z], side: [s.x, s.y, s.z] };
 }
 
+/**
+ * Clip audit: a box added straight to the parts (not through `piece()`: shelves, rails, vigas, floor patches, a builder's own furniture) is recorded
+ * as a solid too. Consecutive raw boxes between two pieces are one group (a rail's posts and its top board overlap by design).
+ */
+/** Structure a builder draws itself (a tower's or dome's own walls, door leaves and chimneys (the studs inside a wall are not recorded); roofs and rafters are not recorded yet: BACKLOG): recorded as wall-like solids that furniture and raw interior boxes must not stand in. */
+const STRUCT_LAYERS: ReadonlySet<string> = new Set(['walls', 'chimney', 'openings']);
+
+function recordRaw(m: KitMaterialId, g: THREE.BufferGeometry, layer: BuildLayer): void {
+  const structure = STRUCT_LAYERS.has(layer);
+  if (layer !== 'interior' && layer !== 'loft' && !structure) return;
+  if (m === 'food_slot' || m === 'sick_slot' || m === 'glass' || m === 'glow' || m.endsWith('_glow')) return;
+  g.computeBoundingBox();
+  const b = g.boundingBox!;
+  if (!(b.max.y - b.min.y > 0.004 || b.max.x - b.min.x > 0.004)) return;
+  const pos = g.getAttribute('position').array, idx = g.index?.array ?? null;
+  const ob = fitObb(pos, idx);
+  // only a solid box-like part is recorded (a slab with a stair hole, a merged set of parts or a curved shell would fill its box poorly, and its box would claim space it does not take)
+  if (boxFill(pos, idx, ob) < 0.9) return;
+  const s: Solid = { kind: structure ? 'wall' : 'item', owner: CLIP.owner, item: structure ? -3 : 1_000_000 + CLIP.item, tag: `raw:${layer}:${m}`, cx: (b.min.x + b.max.x) / 2, cz: (b.min.z + b.max.z) / 2, hx: (b.max.x - b.min.x) / 2, hz: (b.max.z - b.min.z) / 2, rot: 0, y0: b.min.y, y1: b.max.y, solid: true, layer, soft: true };
+  if (ob) s.obb = ob;
+  CLIP.solids.push(s);
+}
+
 export class Parts {
   layer: BuildLayer = 'stakes';
   /** The age tier of the building being drawn (0 new, 1 lived-in, 2 worn): detailTrim sags its trim by it. */
@@ -204,6 +227,7 @@ export class Parts {
   add(m: KitMaterialId, g: THREE.BufferGeometry, layer: BuildLayer = this.layer): void {
     if (m === 'food_slot') { this.foodSlots.push(readFoodSlot(g, this.ox, this.oz)); g.dispose(); return; }
     if (m === 'sick_slot') { this.sickSlots.push(readSickSlot(g, this.ox, this.oz)); g.dispose(); return; }
+    if (CLIP.on && !CLIP.cur && !CLIP.skip) recordRaw(m, g, layer);
     if (this.swapMat) m = this.swapMat(layer, m);
     if (this.remap) [layer, m] = this.remap(layer, m);
     const k = `${layer}|${m}`;
@@ -219,8 +243,45 @@ export class Parts {
   /** A sink for the interior kit. */
   readonly sink: Sink = (layer, m, g) => this.add(m, g, layer as BuildLayer);
 
+  /**
+   * Ground-contact points the piece declares (a stair's foot, a ramp's end, a post or a leg): `y` is where the part's lowest edge stands, in the building's frame (0 is the pad).
+   * The ground-contact audit (src/game/audit/groundContact.test.ts) checks each against the drawn ground under it, so a part that is meant to stand on the ground cannot hover.
+   */
+  readonly feet: Array<{ x: number; z: number; y: number; what: string }> = [];
+  foot(what: string, x: number, z: number, y: number): void { this.feet.push({ what, x: x + this.ox, z: z + this.oz, y }); }
+  /** Inside window sill boards waiting for the furniture (frame before the offset, with the offset they were added under). */
+  readonly sillBoards: Array<{ alongX: boolean; bw: number; y: number; x: number; z: number; ox: number; oz: number }> = [];
+  /** Draw the sill boards, each cut short where a recorded solid piece stands in its depth and height (a board never runs into the back of a cabinet or an armchair). */
+  flushSills(): void {
+    const list = this.sillBoards.splice(0), D = 0.034, H = 0.008;
+    const items = CLIP.on ? CLIP.solids.filter(q => (q.kind === 'item' && q.solid) || (q.kind === 'wall' && q.tag !== 'outer')) : [];
+    const ox = this.ox, oz = this.oz;
+    for (const b of list) {
+      const lo = (b.alongX ? b.x : b.z) - b.bw / 2, hi = (b.alongX ? b.x : b.z) + b.bw / 2, c = b.alongX ? b.z : b.x;
+      const cuts: Array<[number, number]> = [];
+      for (const q of items) {
+        if (!(q.y0 < b.y - 0.001 && q.y1 > b.y - H + 0.001)) continue;
+        const cs = Math.abs(Math.cos(q.rot)), sn = Math.abs(Math.sin(q.rot)), ex = cs * q.hx + sn * q.hz, ez = sn * q.hx + cs * q.hz;
+        const [a0, a1, c0, c1] = b.alongX ? [q.cx - ex, q.cx + ex, q.cz - ez, q.cz + ez] : [q.cz - ez, q.cz + ez, q.cx - ex, q.cx + ex];
+        if (Math.min(c1, c + D / 2) - Math.max(c0, c - D / 2) > 0.004 && a1 > lo && a0 < hi) cuts.push([a0, a1]);
+      }
+      cuts.sort((m, n) => m[0] - n[0]);
+      let at = lo;
+      const spans: Array<[number, number]> = [];
+      for (const [a0, a1] of cuts) { if (a0 > at) spans.push([at, a0]); at = Math.max(at, a1); }
+      if (hi > at) spans.push([at, hi]);
+      this.ox = b.ox; this.oz = b.oz;
+      for (const [a0, a1] of spans) {
+        if (a1 - a0 < 0.02) continue;
+        const m = (a0 + a1) / 2;
+        this.add('trim', b.alongX ? new THREE.BoxGeometry(a1 - a0, H, D).translate(m, b.y - H / 2, c) : new THREE.BoxGeometry(D, H, a1 - a0).translate(c, b.y - H / 2, m), 'interior');
+      }
+    }
+    this.ox = ox; this.oz = oz;
+  }
   /** One mesh per layer × material, tagged userData.layer; colliders on the group. */
   finish(): THREE.Group {
+    this.flushSills();
     const group = new THREE.Group();
     const seenByLayer = new Map<string, Map<number, THREE.BufferGeometry[]>>();
     for (const [k, list] of this.map) {
@@ -239,6 +300,7 @@ export class Parts {
       group.add(mesh);
     }
     group.userData.colliders = this.colliders;
+    if (this.feet.length) group.userData.feet = this.feet;
     group.userData.foodSlots = this.foodSlots;
     group.userData.sickSlots = this.sickSlots;
     return group;
@@ -331,8 +393,8 @@ export function windowAt(parts: Parts, cx: number, cz: number, y: number, nx: nu
   if (parts.opts.home && y - parts.deckY < 0.5 && w >= 0.1) {
     // an inside sill board under the glass, a shelf for a candle, jars or a pot (buildkit/cozyDress.ts)
     const inX = -wallT - 0.015, bw = w - 0.02;
-    const board = alongX ? new THREE.BoxGeometry(bw, 0.008, 0.034).translate(cx, y - 0.004, cz + nz * inX) : new THREE.BoxGeometry(0.034, 0.008, bw).translate(cx + nx * inX, y - 0.004, cz);
-    parts.add('trim', board, 'interior');
+    // (the board is drawn at finish, once the furniture is down, and stops where a piece stands under the window: flushSills)
+    parts.sillBoards.push({ alongX, bw, y, x: alongX ? cx : cx + nx * inX, z: alongX ? cz + nz * inX : cz, ox: parts.ox, oz: parts.oz });
     parts.sills.push({ x: cx + nx * (-wallT - 0.017), z: cz + nz * (-wallT - 0.017), y, rot: Math.atan2(-nx, -nz), w: bw });
   }
   parts.add(trim, bx(w + 2 * t, t, 0.016, 0, y + h, c + out));
@@ -441,7 +503,7 @@ export function validateSpec(s: GabledSpec): string[] {
 export const SPEC_PROBLEMS: string[] = [];
 
 /** Test hook (buildkit/geometryAudit.test.ts): while `on`, every gabled shell built records its spec and the offset it was built at. */
-export const AUDIT: { on: boolean; shells: Array<{ spec: GabledSpec; ox: number; oz: number }>; furniture: Array<{ kind: 'I' | 'L'; c: Collider; spec: GabledSpec; ox: number; oz: number }>; decor: Array<{ name: string; box: THREE.Box3; spec: GabledSpec; ox: number; oz: number }>; partitions: Array<{ ax: number; az: number; bx: number; bz: number; h: number; spec: GabledSpec }> } = { on: false, shells: [], furniture: [], decor: [], partitions: [] };
+export const AUDIT: { on: boolean; shells: Array<{ spec: GabledSpec; ox: number; oz: number }>; furniture: Array<{ kind: 'I' | 'L'; c: Collider; spec: GabledSpec; ox: number; oz: number; /** Set by `dressSets` on a built-in plan's pieces (a small home's shallow kit: it keeps the door's swing, not the whole block zone). */ builtIn?: boolean }>; decor: Array<{ name: string; box: THREE.Box3; spec: GabledSpec; ox: number; oz: number }>; partitions: Array<{ ax: number; az: number; bx: number; bz: number; h: number; spec: GabledSpec }> } = { on: false, shells: [], furniture: [], decor: [], partitions: [] };
 
 // ─────────────────────────────────────────────────────────────────────────
 // Construction stages → layer fractions

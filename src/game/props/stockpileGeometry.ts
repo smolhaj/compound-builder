@@ -6,6 +6,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { registerNightDim } from '../buildkit/nightDim';
 import { kitMaterial } from '../buildkit/materials';
 import { compactGeometry } from '../../engine/world/geometry/compactGeometry';
 import type { Stock } from '../../sim/materials';
@@ -57,7 +58,7 @@ export function buildStockpile(stock: Stock): THREE.Group {
     m.castShadow = true; m.receiveShadow = true;
     g.add(m);
   };
-  add(lumber, new THREE.MeshStandardMaterial({ color: 0xd9bd8c, roughness: 0.8 }));
+  add(lumber, registerNightDim(new THREE.MeshStandardMaterial({ color: 0xd9bd8c, roughness: 0.8 }), 0.45));   // (fresh pale lumber glowed beside the dark ground at night)
   add(frame, kitMaterial('deck'));
   add(stone, new THREE.MeshStandardMaterial({ color: 0x9a9284, roughness: 0.95 }));
   add(roof, new THREE.MeshStandardMaterial({ color: 0x7a3428, roughness: 0.5, metalness: 0.4 }));

@@ -48,6 +48,7 @@ await showcase({
     h.ok('Split-rail yard fence with a gate', !!id, id ?? G.getState().toolProblem ?? 'nothing laid');
     h.finish(); h.sync();
     out.box = [x0, z0, x1, z1];
+    out.driveEnd = cb.world.access.drive.at(-1); out.driveLen = cb.world.access.drive.length;
     // the cabin with the fewest trees round it (for the cutaway frame)
     const cabs = [out.cab1, out.cab2, out.cab3].filter(Boolean); const cnt = p => cb.world.treeSpecs.filter(t => Math.hypot(t.x - p.x, t.z - p.z) < 8).length; out.cabBest = cabs.sort((a, b) => cnt(a) - cnt(b))[0] ?? null; out.fence = id; out.structs = gs().structures.map(s => [s.kind, s.id, +s.x.toFixed(1), +s.z.toFixed(1), s.rot]);
     G.getState().setSpeed(0);
@@ -59,13 +60,14 @@ await showcase({
     await set({ hour: 10, bp: false, view: 'full', ug: false });
     await orbit(52, 0.6, 0.8, v.x + 3, v.z + 6); await shot('01-aerial-day');
     await orbit(24, 0.65, 0.8, v.x + 3, v.z + 3); await shot('01c-aerial-close-day');
-    if (notes.gatePt) { await orbit(12, 0.35, 1.0, notes.gatePt[0], notes.gatePt[1], 0.4); await shot('01b-yard-fence-gate-on-the-drive'); }
+    if (notes.gatePt) { await orbit(12, 0.35, 1.0, notes.gatePt[0], notes.gatePt[1], 0.4); await shot('01b-yard-fence-gate-on-the-drive'); await set({ hour: 18.6 }); await shot('01b2-gate-dusk'); await set({ hour: 10 }); await orbit(4, 0.25, 0.8, notes.gatePt[0], notes.gatePt[1], 0.3); await shot('01d-gate-close-outside'); await orbit(4, 0.25, 3.9, notes.gatePt[0], notes.gatePt[1], 0.3); await shot('01e-gate-close-inside'); await orbit(6.5, 0.5, 2.3, notes.gatePt[0], notes.gatePt[1], 0.5); await shot('01f-gate-from-road-high'); await orbit(6.5, 0.5, 5.6, notes.gatePt[0], notes.gatePt[1], 0.5); await shot('01g-gate-from-yard-high'); }
     await orbit(24, 1.1, 0.8, v.x, v.z); await shot('02-top-day');
     await orbit(18, 0.35, 2.4, v.x, v.z); await shot('03-three-quarter-day');
     // eye level with a person on the green
     const p = await person(v.x + 2.6, v.z + 0.4);
     const e1 = await eyeAt(p, -2.2, [2.6, 3.4, 4.5, 6], 0.95, 0.15); console.error('eye1', JSON.stringify(e1)); await shot('04-green-eye-person-day');
     const e2 = await eyeAt([hall.x, hall.z], 2.0, [5, 6.5, 8], 0.95, 0.3); console.error('eye2', JSON.stringify(e2)); await shot('05-meeting-hall-eye-day');
+    if (notes.driveEnd) { const [dx, dz] = notes.driveEnd; await orbit(14, 0.5, 0.8, dx, dz, 0.2); await shot('05b-drive-end-above'); await orbit(5, 0.3, 2.4, dx, dz, 0.2); await shot('05c-drive-end-low'); await orbit(5, 0.3, 5.0, dx, dz, 0.2); await shot('05d-drive-end-low-b'); }
     await orbit(9, 0.45, 0.5, hall.x, hall.z, 0.4); await shot('06-meeting-hall-detail');
     await orbit(10, 0.4, 1.4, gar.x, gar.z, 0.3); await shot('07-garden-detail');
     await orbit(7, 0.5, 0.9, cab.x, cab.z, 0.4); await shot('08-single-cabin-detail');
@@ -75,8 +77,13 @@ await showcase({
     await set({ view: 'xray' }); await orbit(8, 0.85, 0.5, v.x, v.z, 0.2); await shot('12-village-xray');
     await set({ view: 'full', hour: 18.6 }); const e3 = await eyeAt([v.x, v.z], 2.4, [9, 11, 13], 1.1, 0.8); console.error('eye3', JSON.stringify(e3)); await shot('13-dusk-eye');
     await set({ hour: 20.6 }); await shot('14-late-dusk-eye');
+    const e5 = await eyeAt([v.x, v.z], 5.3, [8, 10, 12], 1.0, 0.8); console.error('eye5', JSON.stringify(e5)); await shot('14a-dusk-ring-backs-eye');
     await set({ hour: 22 }); const e4 = await eyeAt([hall.x, hall.z], 2.0, [5, 6.5, 8], 1.0, 0.5); console.error('eye4', JSON.stringify(e4)); await shot('14b-night-hall-eye');
     await orbit(34, 0.55, 0.8, v.x + 3, v.z + 2); await shot('15-night-aerial');
+    await orbit(7, 0.3, 2.2, v.x, v.z, 0.5); await shot('15d-night-cabin-backs-close');
+    await orbit(7, 0.3, 5.3, v.x, v.z, 0.5); await shot('15e-night-cabin-backs-close-b');
+    await orbit(13, 0.4, 2.2, v.x, v.z, 0.3); await shot('15b-night-ring-backs-low');
+    await orbit(13, 0.4, 5.3, v.x, v.z, 0.3); await shot('15c-night-ring-backs-low-b');
     await set({ view: 'cutaway' }); await orbit(5.5, 0.9, 0.6, v.x, v.z, 0.2); await shot('16-night-village-cutaway');
     await set({ view: 'full', hour: 10, bp: true }); await orbit(34, 0.8, 0.8, v.x, v.z); await shot('17-blueprint');
   },

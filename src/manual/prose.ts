@@ -106,7 +106,7 @@ Press **I** for the Field Guide. Type a plain word in the search box (*well*, *t
 
 The new-game screen has three steps, each with a one-line note at the top. **1. Region** sets the weather, the storms and what land costs. **2. Land** is how the family lives (it sets your savings) and, further down the same page, the parcels for sale: acreage, water, soil and whether a house stands on it. **3. Family & play** is the family (a job sets each adult's skills and pay), a mode and a difficulty (see *Starting out* below). In Surprise mode you get several years of peace. In Scenario mode you pick the disaster and the time to prepare.
 
-The game starts **paused** on day 0. A small card gives three short tips (the welcome, the top bar, the bottom bar); press **Start** or **Space** when you are ready, or the **x** to skip the tips. Nothing happens while the clock is paused, so look around and read the goal card first. Switching to another browser tab pauses the clock too; press **Space** when you are back.
+The game starts **paused** on day 0. A small card gives three short steps (a roof, a look at the food, the clock). The first two have a button that opens the panel the step is about (Build, then Supplies); only the third has **Start**, which runs the clock. **Space** starts it any time, and the **x** skips the tips. Nothing happens while the clock is paused, so look around and read the goal card first. Switching to another browser tab pauses the clock too; press **Space** when you are back.
 
 ### Read the goal card
 
@@ -124,7 +124,7 @@ Once the house is ordered or going up, the What-to-do card says when it should b
 
 Some lines are nags: people sleeping outside with a motel offered, only a few days of food put by, a stuck order, the permit runner. Each has a **Snooze 7 days** link that hides it for a week. They also hide on their own while something you already set going covers them: a home with a permit in review, supplies on order or a crew on it covers the people-outside line, and food on order covers the thin-shelf line. With plenty in the bank the thin-shelf line offers a one-tap order of a month of staples (the price is on the button; nothing is bought until you press it), and if you leave it alone it folds itself after ten days with one line in the Log: the Board and Supplies keep the count. With a house under way the people-outside line stays quiet unless the wait is ten days or more and the cash covers the motel for the whole wait twice over; then the rent card comes back, and again nothing is rented until you press a button. Hunger that is already hurting is never hidden. A repair on a building that came with the land is not listed as a stuck order, and a stuck count over 60 days reads "over 60 days".
 
-**Fix the basics** (under the card and at the top of the Build drawer) is one button for the chores that only cost money: a month of staples for the shelf when under two weeks are put by (what is already on order counts), the cheapest motel when people have no roof, and the crew for the house once its supplies are ordered. It shows each step and the total before it does anything; it skips a step the cash does not cover. If a crew is already on the house the game says "A crew is already on it." and does nothing more.
+**Fix the basics** (under the card and at the top of the Build drawer) is one button for the chores that only cost money: a month of staples for the shelf when under two weeks are put by (what is already on order counts), the cheapest motel when people have no roof, and the crew for the house once its supplies are ordered. When the card already offers the same staples order as its own button, this one is not shown a second time. It shows each step and the total before it does anything; it skips a step the cash does not cover. If a crew is already on the house the game says "A crew is already on it." and does nothing more.
 
 ### After that: Settle in
 
@@ -148,7 +148,7 @@ Some lines are nags: people sleeping outside with a motel offered, only a few da
 
 ### Learn the screen
 
-The bar at the bottom opens the panels, and *Where things are* below says which panel holds what. Three to know on day one: **Build** (B) stakes a house, well or wall; **Supplies** (S) is the food shelf and your orders; **Land** (L) is parcels, fences and boundaries. The bar at the top is the clock and speed (**Space** pauses and plays) and the seven chips: threat, cash, food, water, power, things that need you, and mood with fuel. Hover a chip to read what it means and what to do about it; click it to open the page behind it. Hover anything for a card. The **Lay out a starter compound** button only shows a plan (roof, water, power) with its cost; nothing is placed until you press **Place all**. Panels you do not need yet appear as the game decides they matter, so the screen starts small. Press **Esc** to close the top thing. Press **?** for a small card of every key, or **I** or **F1** to open this Field Guide. When two or more things go wrong at once (no food, someone hurt, water short), the goal card turns red and reads **Do this first**: one numbered list, worst first, each with its own button. To move the view, drag to turn it, use the wheel to zoom and right-drag to pan.
+The bar at the bottom opens the panels, and *Where things are* below says which panel holds what. Three to know on day one: **Build** (B) stakes a house, well or wall; **Supplies** (S) is the food shelf and your orders; **Land** (L) is parcels, fences and boundaries. The bar at the top is the clock and speed (**Space** pauses and plays; **1** to **4** pick 1x to 4x) and the seven chips: threat, cash, food, water, power, things that need you, and mood with fuel. Hover a chip to read what it means and what to do about it; click it to open the page behind it. Hover anything for a card. The **Lay out a starter compound** button only shows a plan (roof, water, power) with its cost; nothing is placed until you press **Place all**. Panels you do not need yet appear as the game decides they matter, so the screen starts small. Press **Esc** to close the top thing. Press **?** for a small card of every key, or **I** or **F1** to open this Field Guide. When two or more things go wrong at once (no food, someone hurt, water short), the goal card turns red and reads **Do this first**: one numbered list, worst first, each with its own button. To move the view, drag to turn it, use the wheel to zoom and right-drag to pan.
 
 ### Before the warning signs
 
@@ -396,7 +396,7 @@ Prices below are at the start of a game on Standard. Fences, walls and lines are
 
 **What damage looks like.** A building shows what happened to it, and the repair stages. A fire soots the walls and burns a hole in the roof with the charred rafters showing (embers glow there for the first days); wind, a quake or a blast under an open roof job puts a **blue tarp** on the damaged slope; broken windows are boarded up, worst ones first; a house whose windows were shot out and whose crew broke in has its **door forced**, then boarded over once the family starts work. A flood leaves a muddy **waterline** on every wall at the height the water reached, for more than a year; a retaining wall that let go leaves a **heap of earth and stones** against the back wall; a quake cracks the walls. While the family works a repair the tarp shrinks and **pale new boards** go on; they stay bright for about five months and then weather. A building that was destroyed shows its wreck until it is rebuilt. This is how the place looks, not a new rule: what it costs and how long it takes is in Projects. The soot and bullet holes a raid leaves on walls are drawn the same way. In the Cutaway and X-ray views these marks are hidden with the walls.
 
-**Reading a base in Blueprint.** The Blueprint overlay (View box) labels each wall with how much of a crew it stops and whether a crew needs a ladder or a charge to get over it, each tower with its type, how far it sees and any floodlights, gun or turret, and the drive's gate with its kit: double gate, intercom and camera, caged motor, gate house.
+**Reading a base in Blueprint.** The Blueprint overlay (View box) labels each wall with how much of a crew it stops and whether a crew needs a ladder or a charge to get over it, each tower with its type, how far it sees and any floodlights, gun or turret, and the drive's gate with its kit: double gate, intercom and camera, caged motor, gate house. A floodlight tower says when its lamps come on (at a threat, all night, or switched off); at rest it shows only a faint glow at night. From far away the labels shrink to names and fade so the plan stays readable; bring the cursor near a name, or fly in, to open its full card.
 
 {{gen:build-kit}}`,
   },
@@ -523,6 +523,8 @@ To keep someone on a job, pin them: the Schedule tab's duty menu, or the "pinned
 
 Birthdays get a line of their own at 1, 6, 12, 18, 40 and 65 (the 18th is the coming-of-age line); every other birthday is folded into one "This year's birthdays" line late in December. Parties still lift morale.
 
+A line that keeps coming back with nothing new in it is folded in the Log into one counted line, for example "Frost likely tonight (...) (x34, days 20 to 91)": frost warnings, fog and forecast mornings, a standing trade route that stays short ("You were short for ..."), the last of a delivery carried in, mice in the pantry, the motion light and wildlife passing at night, a household that did not show for a load, and small daily-life lines. The line shows the latest wording and moves to the bottom with the newest day each time it comes round again, and a new season starts a fresh line. Warnings that change what you should do, raids, health and every first occurrence still get their own line.
+
 ### Habits and household stories
 
 Each person also has one small **habit** (about one in five have none), shown in italics under their traits: a **tinkerer** learns mechanics and electrical work about 25 percent faster, a **bookworm** learns about 20 percent faster while the shelf has a manual or a medical book, a **storyteller** lifts everyone else's mood a little, and someone who **likes quiet** needs an afternoon to themselves and finds a house of eight or more wearing.
@@ -634,6 +636,18 @@ The Family tab's Medical section shows who tends the sick, what the sick need an
 ### Courses
 
 {{gen:courses}}`,
+  },
+  {
+    id: 'generations', title: 'Children, elders and the old dog', about: 'What the little ones and the oldest hands need (Standard)',
+    md: `On Standard, the youngest and the oldest on the place have a daily life of their own. None of it kills anyone outright; it spends an adult's evening or a few points of rest, and the log tells you what helps.
+
+**Children (5 to 15)** have a chore that fits their age and, from 8, it slowly builds gardening or animal skill. Their games echo what they saw lately: a fight, a death, the season. A child under 13 who was badly shaken (a raid, a death seen, a storm) picks up a named **fear**. It shows as an italic line in their Family row. A grown-up or an elder sitting with them in the evening (about an hour of the sitter's rest) ends it in about two weeks, a grandparent fastest. Alone it takes about two months and adds a little strain every day. Someone who is already strained or worn out will not be sent.
+
+**Elders (68 and up)**: the eyes begin to go somewhere between 68 and 77. Falls become possible and get likelier with age. Someone near them (a partner, a child or a grandchild of 14 or more, rested and steady) cuts the risk to a quarter and costs about an hour of their day. With nobody near, the log warns once a month. A fall is an ordinary small wound, a bad one when the elder is very frail, so the medical rules apply. Elders also pass on what they know best: a grandchild who follows them around gains that skill. When an elder dies the log says whether anyone was near and, if nobody else here had the skill, what went with them. Children who were close take it hard. An old dog's death is marked too, by the child who was closest to it.
+
+**Glasses and canes** are cheap goods on the Household shelf ($15 and $30). An elder with failing eyes who has a pair of reading glasses does not carry the extra fall risk of poor sight; a cane cuts the fall risk by 40 percent for an elder who walks slowly (about 74 and up, sooner when hurt or on a daily medicine). Stock counts, one per elder, given to whoever needs it most; nothing wears out. The Family row says what each elder is missing.
+
+**Letting an old dog go**: when a dog is old and failing (unwell, sick or hurt) the Dogs tab offers *Let (name) go...*. It opens a short card: a vet's last visit costs $90 while the clinic is open, or a dose from the medicine shelf when it is not. The family says goodbye first and the grief is shorter than after a neglected death. You can always choose *Not yet*; nothing forces it.`
   },
   {
     id: 'armory', title: 'The armory', about: 'Guns, calibers and the law',
@@ -750,7 +764,7 @@ The buttons on the card, by situation:
 
 {{gen:take-in-warning}}
 
-**Parties.** Now and then more than a household comes at once: a church group, a work crew or a band of travelers, four to nine people. They only come to a place with at least three free beds and about six weeks of food, so the way to grow is to build the beds and the fields first, then answer the card (Take them in, Trial, Trade, Turn away). A party brings food, tools and sometimes a truck; one of them may not be what they say, and the three questions at the gate work as they do for anyone. The hamlet stage (15 people) is where the votes and the factions start.
+**Parties.** Now and then more than a household comes at once: a church group, a work crew or a band of travelers, four to nine people. They only come to a place with at least three free beds and about a month of food, so the way to grow is to build the beds and the fields first, then answer the card (Take them in, Trial, Trade, Turn away). A party brings food, tools and sometimes a truck; one of them may not be what they say, and the three questions at the gate work as they do for anyone. The hamlet stage (15 people) is where the votes and the factions start.
 
 ### Scouts
 
@@ -781,7 +795,7 @@ A raid you do not skip plays as a short film in a letterboxed picture. The bars 
 
 ### Afterward
 
-The aftermath covers the dead and wounded, burial, cleanup, prisoners and questioning (kind or harsh), loot, hostages and fire. Wounds last, and some of your people may not come back the same.
+The aftermath covers the dead and wounded, burial, cleanup, prisoners and questioning (kind or harsh; each question is shown in the yard, with Skip), loot, hostages and fire. Wounds last, and some of your people may not come back the same.
 
 ### Vetting arrivals
 
@@ -821,7 +835,7 @@ With two rings of defense you can check people at one gate, the other, or both. 
 
 ### A neighbor at the door (Standard)
 
-On Standard, the first time someone's health would reach zero from hunger, thirst, cold or an untreated wound or illness, a neighbor or a rider on the road comes by with water, a hot meal and what medicine they can spare, leaves a sack of staples (about three weeks of a household's food) and sits the night. That person is pulled back to a weak but standing state once, and never twice: the cause is still there, so use the time to fix it. A small family has one more mercy: after a raid kills or carries off one of its adults, the next raid spares the one left for a full year on Standard (four months on Cozy). A second mercy is for the fight itself: once per person, a defender who would be killed in a raid is dragged to cover by the others and lives, gravely wounded (weeks out of the line, and an untreated wound still kills). It is not for a captive or a man executed. A place with a clinic (the building, or a clinic suite fitted in the house) and a medic at Medicine 3 or better gives it a second chance: a man already dragged once is dragged again, but not twice in one year. Cozy never lets anyone die for good, and Hardcore has none of this.`,
+On Standard, the first time someone's health would reach zero from hunger, thirst, cold or an untreated wound or illness, a neighbor or a rider on the road comes by with water, a hot meal and what medicine they can spare, leaves a sack of staples (about three weeks of a household's food) and sits the night. That person is pulled back to a weak but standing state once, and never twice: the cause is still there, so use the time to fix it. A small family has one more mercy: after a raid kills or carries off one of its adults, the next raid spares the one left for a full year on Standard (four months on Cozy). A second mercy is for the fight itself: once per person, a defender who would be killed in a raid is dragged to cover by the others and lives, gravely wounded (weeks out of the line, and an untreated wound still kills). The Watch shows it: the man goes down, a second defender kneels to him, takes him up and carries him behind cover, and the report lists him as wounded, not killed. It is not for a captive or a man executed. A place with a clinic (the building, or a clinic suite fitted in the house) and a medic at Medicine 3 or better gives it a second chance: a man already dragged once is dragged again, but not twice in one year. Cozy never lets anyone die for good, and Hardcore has none of this.`,
   },
   {
     id: 'neighbors-trade', title: 'Neighbors and trade', about: 'Swap days, favors and debts, seasonal prices, relief and word of mouth',

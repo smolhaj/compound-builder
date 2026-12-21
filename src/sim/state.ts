@@ -51,7 +51,7 @@ import type { Courses } from './courses';
 import { starterKit, type ToolKit } from './tools';
 import { richFunds } from './richStart';
 import { applyArchetype, archetypeCash, archetypeFunds } from './archetype';
-export const SAVE_VERSION = 156;
+export const SAVE_VERSION = 158;
 import type { BlackMarket } from './blackMarket';
 import { newRescue, type RescueState } from './rescue';
 import { newBreakins, type Breakins } from './breakins';
@@ -402,6 +402,8 @@ export interface GameState {
   learning?: Learning;
   /** Mental health: strain, trauma, low mood, breakdowns, the fight a household remembers (sim/mind.ts). Save v63; `mindOf` makes it lazily. */
   mind?: MindState;
+  /** Children, elders and the old dog (sim/generations.ts; save v138): fears, who is near an elder, told endings. Absent until first used. */
+  generations?: import("./generations").Generations;
   /** Family rituals: the household's calm, today's dinners and firesides, the faded scores, the stories told (sim/rituals.ts). Save v97; `ritualsOf` makes it lazily. */
   rituals?: import('./rituals').RitualState;
   /** Standing orders (sim/autopilot.ts): the partial-autopilot policy per household. Absent: off. */
@@ -462,7 +464,8 @@ export function newGame(seed: number, startDoy = 105, startYear = 2027, setup: R
   for (const p of people) p.conditions ??= conditionsFor(p, seed);
   linkKin(people);
   foundLineage(people, seed);
-  const site = setup.site ?? CLASSIC;
+  // A copy, never the shared object: the default site (and a caller's site) must not change when a game builds on it or a test edits `g.site.improvements`.
+  const site = structuredClone(setup.site ?? CLASSIC);
   const funds: StartFunds | null = setup.site ? setup.funds ?? (setup.rich ? richFunds(setup.rich) : archetypeFunds(startFunds(people, setup.lifestyle ?? 'fulltime', seed, 0, setup.townPlan), setup.archetype)) : null;
   const g: GameState = {
     version: SAVE_VERSION,

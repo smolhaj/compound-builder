@@ -23,6 +23,10 @@ const SETS = [
   ['stone_house', ['stone_house'], [['cutaway-high', 'cutaway', 6, 0.95, 0.3]]],
   ['container_house', ['container_house'], [['cutaway-high', 'cutaway', 6, 0.95, 0.3]]],
   ['adobe_house', ['adobe_house'], [['cutaway-high', 'cutaway', 5, 0.95, 0.3]]],
+  ['meeting_hall', ['meeting_hall'], [['cutaway-high', 'cutaway', 6, 0.95, 0.3], ['cutaway-stage', 'cutaway', 3.2, 0.55, 3.3]]],
+  ['sheep_barn', ['sheep_barn'], [['cutaway-high', 'cutaway', 6, 0.95, 0.3]]],
+  ['log_house', ['log_house'], [['cutaway-high', 'cutaway', 6, 0.95, 0.3], ['cutaway-low', 'cutaway', 3.8, 0.5, 0.4]]],
+  ['battery_shed', ['battery_shed'], [['cutaway-high', 'cutaway', 3.5, 0.95, 0.3]]],
   ['grain_mill-trade_post', ['grain_mill', 'trade_post'], [['cutaway-high', 'cutaway', 6, 0.95, 0.3]]],
 ];
 const vite = spawn('node', ['node_modules/vite/bin/vite.js', '--config', 'scripts/vite.shots.config.ts', '--port', String(port), '--strictPort'], { stdio: ['ignore', 'pipe', 'inherit'] });
@@ -45,7 +49,7 @@ try {
       G.setState({ game: g });
       window.__h = { x: c.x - 3 + (kinds.length - 1) * 1.6, z: c.z - 4 };
     }, [q, kinds]);
-    await settle();
+    await settle(); await settle(); await settle();   // (a new kind takes a few frames to build; a stale building from the last set would be shot otherwise)
     for (const [suffix, view, r, pitch, yaw] of views) {
       await page.evaluate(([view, r, pitch, yaw]) => {
         const { world, cam, store } = window.__cb, s = store.getState(), h = window.__h;

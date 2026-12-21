@@ -37,9 +37,9 @@ export class CorridorDoors {
       const g = groups.get(c.id);
       if (!g) continue;
       for (const child of g.children) {
-        const d = child.userData.door as { end: 0 | 1; lift?: number; swing?: number; base?: number } | undefined;
+        const d = child.userData.door as { end: 0 | 1; at?: readonly [number, number]; lift?: number; swing?: number; base?: number } | undefined;
         if (!d) continue;
-        const key = `${c.id}:${d.end}`, p = d.end === 0 ? c.a : c.b;
+        const key = `${c.id}:${d.end}`, p = d.at ?? (d.end === 0 ? c.a : c.b);
         let st = this._st.get(key);
         if (!st) this._st.set(key, st = { open: locked ? 0 : 1, held: 99 });
         const near = keyholders.some(k => Math.hypot(k[0] - p[0], k[1] - p[1]) < KEY_REACH);

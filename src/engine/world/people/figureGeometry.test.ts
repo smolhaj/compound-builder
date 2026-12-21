@@ -2,15 +2,15 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { buildFigure, loft } from './figureGeometry';
 import {
-  AIM_STANCE, FIGURE_TRI_BUDGET, HEAD_C, HEAD_RY, HIP_Y, KNEE_Y, L, SHIN, THIGH, NEAR_CAP, P, PL_K, PL_LIMB0, PL_METAL, SHOULDER_Y, SH_X, type FigureLod,
+  AIM_STANCE, ELBOW_Y, ELBOW_ZONE, EYE_Y, FIGURE_TRI_BUDGET, HEAD_C, HEAD_RY, HEAD_RZ, HIP_Y, KNEE_Y, KNEE_ZONE, L, SHIN, WRIST_Y, jointShare, THIGH, NEAR_CAP, P, PL_HC, PL_K, PL_LIMB0, PL_METAL, SHOULDER_Y, SH_X, type FigureLod,
 } from './figureDims';
 import { FigureLayer, FIG_POSE, lodForDistance, setFigureCamera } from './figureKit';
 
 const LODS: FigureLod[] = ['near', 'mid', 'far'];
 const builds = Object.fromEntries(LODS.map(l => [l, buildFigure(l)])) as Record<FigureLod, ReturnType<typeof buildFigure>>;
 
-function decode(v: number): { part: number; limb: number; metal: boolean } {
-  const metal = v >= PL_METAL - 0.5, r = v - (metal ? PL_METAL : 0);
+function decode(code: number): { part: number; limb: number; metal: boolean } {
+  const v = code % PL_HC, metal = v >= PL_METAL - 0.5, r = v - (metal ? PL_METAL : 0);
   const limb = Math.floor(r / PL_K + 0.001) - PL_LIMB0;
   return { part: r - (limb + PL_LIMB0) * PL_K, limb, metal };
 }
@@ -41,7 +41,7 @@ describe('figure geometry: shape', () => {
       const l = Math.hypot(nrm.getX(i), nrm.getY(i), nrm.getZ(i));
       expect(Math.abs(l - 1)).toBeLessThan(0.02);
       const d = decode(pl.getX(i));
-      expect(d.part).toBeGreaterThanOrEqual(0); expect(d.part).toBeLessThanOrEqual(P.BELT);
+      expect(d.part).toBeGreaterThanOrEqual(0); expect(d.part).toBeLessThanOrEqual(P.HORSE);
       expect(Math.abs(d.limb)).toBeLessThanOrEqual(L.SHIN);
     }
   });
@@ -99,6 +99,85 @@ describe('figure geometry: shape', () => {
     expect(HEAD_C - HEAD_RY).toBeGreaterThan(SHOULDER_Y + 0.02);
     expect(KNEE_Y).toBeLessThan(HIP_Y);
     expect(SH_X).toBeGreaterThan(0.05);
+  });
+});
+
+describe('figure geometry: skinned joints, hands and face (people art 4)', () => {
+  const g = builds.near.geometry, pos = g.attributes.position as THREE.BufferAttribute, pl = g.attributes.aPL as THREE.BufferAttribute;
+  /** Vertex positions of one part on the +x side (limb sign +) at rest height y (within 1 micron), as sorted strings. */
+  const ringAt = (part: number, limb: number, y: number): string[] => {
+    const out = new Set<string>();
+    for (let i = 0; i < pos.count; i++) {
+      const d = decode(pl.getX(i));
+      if (d.part === part && d.limb === limb && Math.abs(pos.getY(i) - y) < 1e-6) out.add([pos.getX(i), pos.getY(i), pos.getZ(i)].map(v => v.toFixed(5)).join(','));
+    }
+    return [...out].sort();
+  };
+  it('the upper and lower arm and the thigh and shin share one ring at the joint (the shader bends it as one skin: no ball)', () => {
+    for (const [part, up, lo, y] of [[P.SHIRT, L.UPPER, L.FORE, ELBOW_Y], [P.PANTS, L.THIGH, L.SHIN, KNEE_Y]] as const) {
+      const a = ringAt(part, up, y), b = ringAt(part, lo, y);
+      expect(a.length).toBeGreaterThan(6);
+      expect(b).toEqual(a);
+    }
+  });
+  it('there are rings across each blend zone, so the bend has geometry to curve through', () => {
+    for (const [part, up, lo, y, z] of [[P.SHIRT, L.UPPER, L.FORE, ELBOW_Y, ELBOW_ZONE], [P.PANTS, L.THIGH, L.SHIN, KNEE_Y, KNEE_ZONE]] as const) {
+      expect(ringAt(part, up, y + z).length).toBeGreaterThan(6);
+      expect(ringAt(part, lo, y - z).length).toBeGreaterThan(6);
+      expect(ringAt(part, up, y + z / 2).length + ringAt(part, lo, y - z / 2).length).toBeGreaterThan(6);
+    }
+  });
+  it('the joint share runs 0 above the zone, 0.5 at the joint and 1 below, and rises smoothly', () => {
+    for (const joint of ['elbow', 'knee'] as const) {
+      const y = joint === 'elbow' ? ELBOW_Y : KNEE_Y, z = joint === 'elbow' ? ELBOW_ZONE : KNEE_ZONE;
+      expect(jointShare(joint, y + z + 0.001)).toBe(0);
+      expect(jointShare(joint, y)).toBeCloseTo(0.5, 6);
+      expect(jointShare(joint, y - z - 0.001)).toBe(1);
+      let prev = -1;
+      for (let k = 0; k <= 20; k++) { const w = jointShare(joint, y + z - (2 * z * k) / 20); expect(w).toBeGreaterThanOrEqual(prev); prev = w; }
+    }
+  });
+  it('no sphere is left at an elbow or a knee (the joint caps are gone at near and mid)', () => {
+    for (const lod of ['near', 'mid'] as const) {
+      const gg = builds[lod].geometry, p = gg.attributes.position as THREE.BufferAttribute, q = gg.attributes.aPL as THREE.BufferAttribute;
+      let capped = 0;
+      for (let i = 0; i < p.count; i++) {
+        const d = decode(q.getX(i));
+        if ((d.part === P.SHIRT && Math.abs(d.limb) === L.UPPER) && p.getY(i) < ELBOW_Y - 1e-6) capped++;           // an upper arm vertex below the elbow = a ball
+        if ((d.part === P.PANTS && Math.abs(d.limb) === L.THIGH) && p.getY(i) < KNEE_Y - 1e-6) capped++;
+      }
+      expect(capped).toBe(0);
+    }
+  });
+  it('near hand: relaxed and half closed, a thumb that splays forward, fingers that curl in toward the palm, a palm that is wider than it is thick', () => {
+    let minX = 9, maxX = -9, minZ = 9, maxZ = -9, lowY = 1;
+    for (let i = 0; i < pos.count; i++) {
+      const d = decode(pl.getX(i));
+      if (d.part !== P.SKIN || d.limb !== L.FORE || pos.getY(i) > WRIST_Y - 0.004) continue;     // the +x hand below the wrist
+      minX = Math.min(minX, pos.getX(i)); maxX = Math.max(maxX, pos.getX(i)); minZ = Math.min(minZ, pos.getZ(i)); maxZ = Math.max(maxZ, pos.getZ(i)); lowY = Math.min(lowY, pos.getY(i));
+    }
+    expect(maxZ).toBeGreaterThan(0.018);                    // the thumb stands forward of the palm
+    expect(minZ).toBeLessThan(-0.01);                       // the little finger side
+    expect(maxX - minX).toBeGreaterThan(0.012);             // the fingers curl in (a flat hand would be about 0.012 thick)
+    expect(maxX - minX).toBeLessThan(0.035);
+    expect(maxZ - minZ).toBeGreaterThan(maxX - minX);       // wider than thick
+    expect(WRIST_Y - lowY).toBeGreaterThan(0.045);          // a hand's length, within the figure's 0.056 hand
+    expect(WRIST_Y - lowY).toBeLessThan(0.075);
+    expect(minX).toBeLessThan(0.062 - 0.008);               // curled in past the palm
+  });
+  it('near face: lips, eyelids and a nose bridge stand proud of the skull at their heights', () => {
+    const front = HEAD_RZ * 0.95;
+    const proud = (y0: number, y1: number, dx: number): boolean => {
+      for (let i = 0; i < pos.count; i++) {
+        const d = decode(pl.getX(i));
+        if (d.part === P.SKIN && d.limb === 0 && pos.getY(i) > y0 && pos.getY(i) < y1 && Math.abs(Math.abs(pos.getX(i)) - dx) < 0.0045 && pos.getZ(i) > front + 0.0015) return true;
+      }
+      return false;
+    };
+    expect(proud(EYE_Y - 0.0245, EYE_Y - 0.0215, 0)).toBe(true);        // upper lip
+    expect(proud(EYE_Y - 0.0295, EYE_Y - 0.0265, 0)).toBe(true);        // lower lip
+    expect(proud(EYE_Y + 0.0035, EYE_Y + 0.0065, 0.0125)).toBe(true);   // eyelid
+    expect(proud(EYE_Y - 0.0035, EYE_Y - 0.0015, 0)).toBe(true);        // nose bridge
   });
 });
 

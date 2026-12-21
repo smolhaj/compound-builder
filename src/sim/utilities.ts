@@ -43,6 +43,7 @@ import { domeKwhDay, domeLoadPriority, domeWaterFlows, domeWellHousehold } from 
 import { tierOfKind } from './dome/tiers';
 import { coldBatteryK, dieselGelK, iceColdF } from './slowClimate';
 import { nightOf } from './housing';
+import { sentenceName } from './kindName';
 
 /** What utility buildings provide. */
 export interface UtilityDef {
@@ -283,7 +284,7 @@ export function autoFit(s: GameState, p: Plant): string[] {
       if (fitProblem(s, p, st, kind)) continue;
       const f = orderFit(s, st.id, kind);
       f.supplied = true; f.done = f.hours; f.finishedAt = s.clock.t;
-      out.push(`The ${st.kind.replace(/_/g, ' ')} is ${kind === 'plumb' ? 'plumbed: water on tap' : 'wired: lights on'}.`);
+      out.push(`The ${sentenceName(st.kind)} is ${kind === 'plumb' ? 'plumbed: water on tap' : 'wired: lights on'}.`);
     }
   }
   return out;
@@ -420,7 +421,7 @@ export function balanceDay(s: GameState, p: Plant, rnd: number, roofM2: (kind: s
     : fitted(s, o.id, 'wire') ? (o.kind === 'greenhouse_heated' ? greenhouseKwh(s, built.get(o.id)!) : o.kind === 'aquaponics' ? aquaKwh(s, built.get(o.id)) : tierOfKind(o.kind) ? domeKwhDay(s, built.get(o.id)!) : DRAW_KWH[o.kind] ?? 0) : 0;
   const isSource = (o: Node) => !!(UTILITY[o.kind]?.solarKw || UTILITY[o.kind]?.genKw || UTILITY[o.kind]?.batteryKwh || UTILITY[o.kind]?.renew);
   // a gale strips an exposed ground array (sim/microclimate.ts): it makes nothing until a hardware kit and two panels put the panels back
-  for (const st of fin) if (arrayStripped(s, st) && !u.broken.includes(st.id)) { u.broken.push(st.id); log(s, `The gale tore panels off the ${st.kind.replace(/_/g, ' ')}. A hardware kit and two solar panels will put them back.`); }
+  for (const st of fin) if (arrayStripped(s, st) && !u.broken.includes(st.id)) { u.broken.push(st.id); log(s, `The gale tore panels off the ${sentenceName(st.kind)}. A hardware kit and two solar panels will put them back.`); }
   const live = (o: Node) => !u.fried.includes(o.id) && !((GROUND_ARRAYS.includes(o.kind) || o.kind === 'generator_shed') && u.broken.includes(o.id));
   const groups = new Map<number | string, Node[]>();
   for (const o of p.nodes) {

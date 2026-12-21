@@ -17,6 +17,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   page.setDefaultTimeout(900000);
   page.on('pageerror', e => console.error('pageerror:', e.message));
+  page.on('console', m => { if (m.type() === 'error' || /WebGLProgram|shader/i.test(m.text())) console.error('console:', m.text().slice(0, 1500)); });
   await page.goto(`http://localhost:${port}/?seed=7&lowrender=0.9&looktier=${tier}`);
   await page.waitForFunction(() => window.__cb?.qa?.lowrender, null, { timeout: 600000 });
   await page.evaluate(t => window.__cb.store.getState().setQuality(t), tier);
@@ -63,17 +64,136 @@ try {
       o.ids.forEach((id, k) => {
         const x = ox + (k - (n - 1) / 2) * sp, z = oz + (k % 2 ? 0.02 : 0);
         layer.setWear(k, wearOf(id, o.season || 'fall'));
-        const P = o.pose ? new Function('k', 'K', `return (${o.pose})(k, K)`)(k, K) : {};
+        const P = o.pose ? new Function('k', 'K', 't', `return (${o.pose})(k, K, t)`)(k, K, o.t ?? 3.7) : {};
         layer.setPose(k, { x, y: ground(x, z), z, rot: o.rot ?? 0, scale: scaleOf(id), pose: K.FIG_POSE.STAND, phase: 0, amp: 0, ...P });
       });
       layer.commit(n, true);
       if (layer.setTime) layer.setTime(o.t ?? 3.7);
       const w = (n - 1) * sp / 2 + 0.2, dist = o.dist ?? w * 1.9 + 0.5, h = o.h ?? 0.15;
       const ax = o.view ?? 0.3;
-      cb.qa.pose = { x: ox + Math.sin(ax) * dist, y: ground(ox, oz) + (o.eye ?? h), z: oz + Math.cos(ax) * dist, lx: ox, ly: ground(ox, oz) + h, lz: oz, fov: o.fov ?? 40 };
+      cb.qa.pose = { x: ox + (o.tx ?? 0) + Math.sin(ax) * dist, y: ground(ox, oz) + (o.eye ?? h + 0.11), z: oz + (o.tz ?? 0) + Math.cos(ax) * dist, lx: ox + (o.tx ?? 0), ly: ground(ox, oz) + h, lz: oz + (o.tz ?? 0), fov: o.fov ?? 40 };
     }, o);
     await snap(name);
   };
+  if (sets.has('motion')) {
+    // Motion strips: N frames over a few seconds of one action at a fixed camera (the clock is scrubbed with layer.setTime, so frames are repeatable).
+    // Frames go to <out>/motion-<tag>-<name>-<nn>.png, cropped to the middle of the view; build_sheets.py lays them side by side.
+    //   walk / run: the gait phase follows the clock (a stride per 0.95 s walking, 0.65 s running)
+    const strip = async (name, o, n, dur, t0 = 2.0) => {
+      await row0(o, t0); await render();   // (warm-up: the first frame after a layout change can draw the old one)
+      for (let f = 0; f < n; f++) {
+        const t = t0 + f * dur / (n - 1);
+        await row0(o, t);
+        await render();
+        await page.screenshot({ path: `${out}/motion-${tag}-${name}-${String(f).padStart(2, '0')}.png`, clip: { x: o.cropX ?? 240, y: 40, width: o.cropW ?? 800, height: 720 } });
+      }
+      console.error('strip', name);
+    };
+    const row0 = async (o, t) => {
+      await page.evaluate(({ o, t }) => {
+        const { layer, K, ox, oz, wearOf, scaleOf, ground } = window.__lab, cb = window.__cb;
+        const n = o.ids.length, sp = o.spacing ?? 0.3;
+        o.ids.forEach((id, k) => {
+          const x = ox + (k - (n - 1) / 2) * sp, z = oz + (k % 2 ? 0.02 : 0);
+          const w0 = { ...wearOf(id, 'fall') };
+          if (o.hair) { w0.hairStyle = o.hair[k]; w0.longHair = o.hair[k] === 6; w0.hat = -1; w0.headwear = 0; if (o.scarf?.[k]) w0.gear = (w0.gear ?? 0) | 64; }
+          layer.setWear(k, w0);
+          const P = o.pose ? new Function('k', 'K', 't', `return (${o.pose})(k, K, t)`)(k, K, t) : {};
+          layer.setPose(k, { x, y: ground(x, z), z, rot: o.rot ?? 0, scale: scaleOf(id), pose: K.FIG_POSE.STAND, phase: 0, amp: 0, ...P });
+        });
+        layer.commit(n, true); layer.setTime(t);
+        const w = (n - 1) * sp / 2 + 0.2, dist = o.dist ?? w * 1.9 + 0.5, h = o.h ?? 0.15, ax = o.view ?? 0.3;
+        cb.qa.pose = { x: ox + Math.sin(ax) * dist, y: ground(ox, oz) + (o.eye ?? h + 0.11), z: oz + Math.cos(ax) * dist, lx: ox, ly: ground(ox, oz) + h, lz: oz, fov: o.fov ?? 40 };
+      }, { o, t });
+    };
+    const only = (process.env.MOTION || 'idle,idle-long,walk,run,blend,chop,hoe,stir,sit').split(',');
+    const A = { dist: 0.95, h: 0.2, eye: 0.2, fov: 34, spacing: 0.34 };
+    if (only.includes('idle')) await strip('idle', { ...A, ids: [3, 2], rot: 0.35, view: 0 }, 12, 4.0);
+    if (only.includes('idle-long')) await strip('idle-long', { ...A, ids: [5, 4], rot: 0.35, view: 0 }, 12, 14.0);
+    if (only.includes('idle-far')) await strip('idle-far', { ids: [6, 7, 8, 9, 10, 11], dist: 5.6, h: 0.14, eye: 0.2, fov: 11, spacing: 0.3, rot: 0.3, view: 0, cropX: 160, cropW: 960 }, 12, 6.0);
+    if (only.includes('walk')) await strip('walk', { ...A, ids: [2, 3], rot: Math.PI / 2, view: 0, dist: 1.0, pose: '(k,K,t)=>({phase:t*6.6+k*1.3,amp:0.5})' }, 12, 1.1);
+    if (only.includes('run')) await strip('run', { ...A, ids: [3, 6], rot: Math.PI / 2, view: 0, dist: 1.0, spacing: 0.4, pose: '(k,K,t)=>({phase:t*9.6+k*1.3,amp:0.85})' }, 12, 0.8);
+    // blend: amplitude ramps 0 -> 0.5 -> 0.85 -> 0.5 -> 0 over 4 s (what the layer's easing feeds the shader): idle, walk, run, walk, idle without a pop
+    if (only.includes('blend')) await strip('blend', { ...A, ids: [3, 2], rot: Math.PI / 2, view: 0, dist: 0.95, spacing: 0.4, pose: '(k,K,t)=>{const u=t-2;const a=u<0.8?0.5*Math.min(1,u/0.8):u<2?0.5+0.35*Math.min(1,(u-0.8)/0.6):u<2.6?0.85-0.35*Math.min(1,(u-2)/0.6):u<3.4?0.5*(1-Math.min(1,(u-2.6)/0.8)):0;return {phase:t*7.5+k,amp:a}}' }, 12, 4.0);
+    // run: a side view at a full run (the arm pump), a back view; talk: two idle people 4 ft apart; sit: a bench row (slow shifts, 40 s); hair: long hair, a ponytail and a bun walking and turning
+    if (only.includes('run2')) await strip('run2', { ...A, ids: [3, 2], rot: Math.PI / 2, view: 0, dist: 1.0, spacing: 0.4, pose: '(k,K,t)=>({phase:t*9.6+k*1.3,amp:0.85})' }, 12, 0.7);
+    if (only.includes('talk')) await strip('talk', { ...A, ids: [3, 2], rot: 0, view: 0, dist: 1.05, spacing: 0.2, pose: '(k,K,t)=>({rot:k?-Math.PI/2+0.45:Math.PI/2-0.45})' }, 12, 12.0);
+    if (only.includes('sit-long')) await strip('sit-long', { ...A, ids: [3, 2, 4], rot: Math.PI / 2 + 0.6, view: 0, dist: 1.0, h: 0.16, eye: 0.18, pose: '(k,K,t)=>({pose:K.FIG_POSE.BENCH})' }, 12, 40.0);
+    // look: three idle people 10 ft apart facing the camera; the heads tend to turn toward the nearest neighbor
+    if (only.includes('look')) await strip('look', { ...A, ids: [3, 2, 4], rot: 0, view: 0, dist: 1.6, spacing: 0.4, h: 0.22, eye: 0.22, fov: 34, cropX: 40, cropW: 1200 }, 12, 24.0);
+    // hair from behind (long hair and a ponytail): idle with glances, and walking away
+    if (only.includes('hair-back')) await strip('hair-back', { ...A, ids: [2, 2], hair: [6, 3], scarf: [1, 1], rot: Math.PI, view: 0, dist: 0.62, spacing: 0.2, h: 0.3, eye: 0.3, fov: 30, cropX: 240, cropW: 800 }, 12, 9.0);
+    if (only.includes('hair-walk')) await strip('hair-walk', { ...A, ids: [2, 2], hair: [6, 3], scarf: [1, 1], rot: Math.PI - 0.5, view: 0, dist: 0.7, spacing: 0.2, h: 0.3, eye: 0.3, fov: 30, pose: '(k,K,t)=>({phase:t*6.6+k*1.3,amp:0.5})' }, 12, 1.1);
+    if (only.includes('hair')) await strip('hair', { ...A, ids: [2, 2, 2], hair: [6, 3, 2], scarf: [0, 1, 1], rot: Math.PI / 2, view: 0, dist: 1.1, spacing: 0.3, h: 0.24, eye: 0.24, pose: '(k,K,t)=>({phase:t*6.6+k*1.3,amp:0.5})' }, 12, 1.1);
+    if (only.includes('hair-turn')) await strip('hair-turn', { ...A, ids: [2, 2, 2], hair: [6, 3, 2], scarf: [0, 1, 1], rot: 0.0, view: 0, dist: 0.9, spacing: 0.3, h: 0.24, eye: 0.24, fov: 30 }, 12, 9.0);
+    if (only.includes('chop')) await strip('chop', { ...A, ids: [6, 7], rot: Math.PI / 2, view: 0, dist: 1.0, spacing: 0.5, pose: '(k,K,t)=>({pose:K.FIG_POSE.CHOP,tool:K.FIG_TOOL.AXE})' }, 12, 1.8);
+    if (only.includes('hoe')) await strip('hoe', { ...A, ids: [6, 7], rot: Math.PI / 2, view: 0, dist: 1.0, spacing: 0.5, pose: '(k,K,t)=>({pose:K.FIG_POSE.HOE,tool:K.FIG_TOOL.HOE})' }, 12, 2.9);
+    if (only.includes('stir')) await strip('stir', { ...A, ids: [8, 9], rot: Math.PI / 2, view: 0, dist: 1.0, spacing: 0.5, pose: '(k,K,t)=>({pose:K.FIG_POSE.STIR,tool:K.FIG_TOOL.SPOON})' }, 12, 2.0);
+    if (only.includes('sit')) await strip('sit', { ...A, ids: [3, 2, 4], rot: Math.PI / 2 + 0.6, view: 0, dist: 1.0, h: 0.16, eye: 0.18, pose: '(k,K,t)=>({pose:K.FIG_POSE.BENCH})' }, 12, 4.0);
+  }
+  if (sets.has('bench')) {
+    // Crowd frame cost: 80 figures (about half walking) in a yard crowd, every frame re-posed and committed (the CPU path a game frame takes) and drawn.
+    // Prints median / mean / p95 ms over 60 frames (software GL: relative numbers only; compare two builds on the same box).
+    const r = await page.evaluate(async () => {
+      const { layer, K, ox, oz, wearOf, scaleOf, ground, rnd } = window.__lab, cb = window.__cb;
+      const rr = rnd(5), n = 80, fig = [];
+      for (let k = 0; k < n; k++) { const a = rr() * 6.283, d = 0.6 + rr() * 3.5; fig.push({ k, x: ox + Math.sin(a) * d, z: oz + Math.cos(a) * d, rot: rr() * 6.28, walk: rr() < 0.5, ph: rr() * 6, id: k }); layer.setWear(k, wearOf(k, 'fall')); }
+      cb.qa.pose = { x: ox, y: ground(ox, oz) + 0.4, z: oz + 5.5, lx: ox, ly: ground(ox, oz) + 0.1, lz: oz, fov: 45 };
+      const ms = [], cpu = [];
+      for (let f = 0; f < 50; f++) {
+        const t0 = performance.now();
+        for (const p of fig) { if (p.walk) { p.x += Math.sin(p.rot) * 0.004; p.z += Math.cos(p.rot) * 0.004; p.ph += 0.1; } layer.setPose(p.k, { x: p.x, y: ground(p.x, p.z), z: p.z, rot: p.rot, scale: scaleOf(p.id), pose: K.FIG_POSE.STAND, phase: p.ph, amp: p.walk ? 0.5 : 0 }); }
+        layer.commit(n, true);
+        const t1 = performance.now();
+        await cb.qa.renderNow(); await cb.qa.renderNow();
+        const t2 = performance.now(); if (f >= 10) { ms.push((t2 - t0) / 2); cpu.push(t1 - t0); }
+      }
+      const q = (a, p) => [...a].sort((x, y) => x - y)[Math.floor(p * a.length)];
+      return { n, lods: { ...layer.lodCounts }, median: q(ms, 0.5), mean: ms.reduce((a, b) => a + b) / ms.length, p95: q(ms, 0.95), cpuMedian: q(cpu, 0.5) };
+    });
+    console.log(`BENCH ${tag} ${tier}`, JSON.stringify(r));
+  }
+  if (sets.has('quick')) {
+    await row('q-lineup', { ids: [0, 4, 2, 3, 5, 1], dist: 1.45, spacing: 0.3, h: 0.2, eye: 0.2, view: 0.15 });
+    await row('q-heads-a', { ids: [3, 2, 4], dist: 0.62, h: 0.26, eye: 0.26, fov: 34, rot: 0.3, view: 0, spacing: 0.17 });
+    await row('q-heads-b', { ids: [5, 0, 10], dist: 0.62, h: 0.26, eye: 0.26, fov: 34, rot: -0.3, view: 0, spacing: 0.17 });
+    await row('q-walk', { ids: [2, 3, 6, 7], dist: 1.4, rot: Math.PI / 2, spacing: 0.34, pose: '(k,K)=>({phase:k*0.9,amp:0.55})' });
+    await row('q-mid', { ids: [6, 7, 8, 9, 10, 11], dist: 5.6, h: 0.14, eye: 0.2, fov: 11, spacing: 0.3 });
+  }
+  if (sets.has('joints')) {
+    // bent elbows, knees and hands, close: side views of the poses that fold a joint, hands hanging at three-quarter view
+    const act = (list) => `(k,K)=>{const P=K.FIG_POSE,T=K.FIG_TOOL;const l=${list};return {pose:l[k][0],tool:l[k][1]}}`;
+    await row('j-elbow-a', { ids: [2, 3, 6], dist: 0.75, rot: Math.PI / 2, view: 0, h: 0.2, eye: 0.2, fov: 34, spacing: 0.26, pose: act('[[P.CARRY,0],[P.STIR,T.SPOON],[P.REACH,T.HAMMER]]') });
+    await row('j-elbow-b', { ids: [3, 2, 4], dist: 0.75, rot: Math.PI / 2, view: 0, h: 0.2, eye: 0.2, fov: 34, spacing: 0.26, pose: '(k,K)=>({phase:k*1.6+0.4,amp:0.55})' });
+    await row('j-knee-a', { ids: [2, 3, 5], dist: 0.95, rot: Math.PI / 2, view: 0, h: 0.1, eye: 0.1, fov: 38, spacing: 0.3, pose: '(k,K)=>({pose:[K.FIG_POSE.BENCH,K.FIG_POSE.KNEEL,K.FIG_POSE.CROSS][k]})' });
+    await row('j-knee-b', { ids: [3, 6, 7], dist: 0.8, rot: Math.PI / 2, view: 0, h: 0.1, eye: 0.1, fov: 34, spacing: 0.28, pose: '(k,K)=>({phase:k*1.9+0.8,amp:0.6})' });
+    await row('j-hands-a', { ids: [3, 2, 4], dist: 0.4, rot: 0.6, view: 0.1, h: 0.13, eye: 0.14, fov: 30, spacing: 0.15 });
+    await row('j-hands-b', { ids: [6, 5, 0], dist: 0.36, rot: -0.5, view: -0.1, h: 0.13, eye: 0.14, fov: 30, spacing: 0.14 });
+    await row('j-hands-c', { ids: [3, 2, 4], dist: 0.42, rot: Math.PI / 2, view: 0, h: 0.13, eye: 0.14, fov: 30, spacing: 0.16, pose: '(k,K)=>({phase:k*1.6+0.4,amp:0.55})' });
+    // single bent joints and one hand, very close (tx / tz move the target off the figure's axis; the left side is +x)
+    await row('j-zoom-hand-side', { ids: [3], dist: 0.17, rot: 0, view: Math.PI / 2, tx: 0.031, h: 0.125, eye: 0.125, fov: 30 });
+    await row('j-zoom-hand-front', { ids: [3], dist: 0.17, rot: 0, view: 0.0, tx: 0.031, h: 0.125, eye: 0.125, fov: 30 });
+    await row('j-zoom-elbow', { ids: [2], dist: 0.3, rot: Math.PI / 2, view: 0, h: 0.2, eye: 0.2, fov: 26, pose: '(k,K)=>({pose:K.FIG_POSE.CARRY})' });
+    await row('j-zoom-knee', { ids: [3], dist: 0.34, rot: Math.PI / 2, view: 0, h: 0.1, eye: 0.1, fov: 26, pose: '(k,K)=>({pose:K.FIG_POSE.BENCH})' });
+    await row('j-shoulder-a', { ids: [6, 7, 2], dist: 0.8, rot: 0, view: 0, h: 0.28, eye: 0.3, fov: 38, spacing: 0.3, pose: act('[[P.HANG,0],[P.CHOP,T.AXE],[P.REACH,T.HAMMER]]') });
+    await row('j-shoulder-b', { ids: [6, 7, 2], dist: 0.8, rot: Math.PI / 2, view: 0, h: 0.28, eye: 0.3, fov: 38, spacing: 0.3, pose: act('[[P.HANG,0],[P.CHOP,T.AXE],[P.REACH,T.HAMMER]]') });
+    await row('j-seat', { ids: [3, 4], dist: 0.7, rot: Math.PI / 2 + 0.5, view: 0, h: 0.1, eye: 0.14, fov: 34, spacing: 0.3, pose: '(k,K)=>({pose:[K.FIG_POSE.BENCH,K.FIG_POSE.CROSS][k]})' });
+    await row('j-hip', { ids: [2], dist: 0.5, rot: Math.PI / 2, view: 0, h: 0.15, eye: 0.15, fov: 28, pose: '(k,K)=>({phase:1.9,amp:0.55})' });
+    await row('j-hands-mid', { ids: [3, 2, 4, 6, 7], dist: 4, rot: 0.5, view: 0, h: 0.13, eye: 0.16, fov: 12, spacing: 0.22 });
+  }
+  if (sets.has('grip')) {
+    // held tools close up: the fist round an axe, hammer, hoe and a rifle (aimed and at port arms), near and mid range
+    const act = (list) => `(k,K)=>{const P=K.FIG_POSE,T=K.FIG_TOOL;const l=${list};return {pose:l[k][0],tool:l[k][1]}}`;
+    const tools = '[[P.CHOP,T.AXE],[P.HOE,T.HOE],[P.REACH,T.HAMMER],[P.STIR,T.SPOON]]';
+    await row('g-tools-side', { ids: [6, 7, 8, 9], dist: 0.8, rot: Math.PI / 2, view: 0, h: 0.2, eye: 0.2, fov: 34, spacing: 0.3, pose: act(tools) });
+    await row('g-tools-front', { ids: [6, 7, 8, 9], dist: 0.8, rot: 0.5, view: 0, h: 0.2, eye: 0.2, fov: 34, spacing: 0.3, pose: act(tools) });
+    await row('g-hand-axe', { ids: [6], dist: 0.3, rot: 0.6, view: 0, tx: 0.02, h: 0.2, eye: 0.2, fov: 28, pose: act('[[P.CHOP,T.AXE]]') });
+    await row('g-hand-hammer', { ids: [8], dist: 0.3, rot: Math.PI / 2, view: 0, h: 0.2, eye: 0.2, fov: 28, pose: act('[[P.REACH,T.HAMMER]]') });
+    await row('g-hang-axe', { ids: [6, 7, 8], dist: 0.5, rot: 0.5, view: 0, h: 0.15, eye: 0.15, fov: 34, spacing: 0.25, pose: '(k,K)=>({pose:K.FIG_POSE.STAND,tool:[K.FIG_TOOL.AXE,K.FIG_TOOL.HAMMER,K.FIG_TOOL.SPOON][k]})' });
+    await row('g-rifle-a', { ids: [14, 10, 13], dist: 0.9, rot: 0.5, view: 0, h: 0.2, eye: 0.2, fov: 34, spacing: 0.32, pose: act('[[P.AIM,T.RIFLE],[P.RIFLE,T.RIFLE],[P.AIM,T.RIFLE]]') });
+    await row('g-rifle-b', { ids: [14, 10, 13], dist: 0.9, rot: Math.PI / 2, view: 0, h: 0.2, eye: 0.2, fov: 34, spacing: 0.4, pose: act('[[P.AIM,T.RIFLE],[P.RIFLE,T.RIFLE],[P.AIM,T.RIFLE]]') });
+    await row('g-mid', { ids: [6, 7, 8, 10, 14, 13], dist: 4.4, rot: 0.5, view: 0, h: 0.16, eye: 0.2, fov: 12, spacing: 0.28, pose: act('[[P.CHOP,T.AXE],[P.HOE,T.HOE],[P.REACH,T.HAMMER],[P.RIFLE,T.RIFLE],[P.AIM,T.RIFLE],[P.DIG,T.SHOVEL]]') });
+  }
   if (sets.has('lineup')) {
     await row('lineup-a', { ids: [0, 4, 2, 3, 5, 1], dist: 1.45, spacing: 0.3 });
     await row('lineup-ages', { ids: [0, 1, 0, 4, 5, 4, 2, 3], dist: 1.7, spacing: 0.27 });
@@ -97,7 +217,21 @@ try {
   }
   if (sets.has('heads')) {
     for (const [k, id] of [[0, 3], [1, 2], [2, 4], [3, 5], [4, 0], [5, 10]]) {
-      await row(`head-${k}`, { ids: [id], dist: 0.34, h: 0.268, eye: 0.268, fov: 34, rot: 0.25, view: 0 });
+      await row(`head-${k}`, { ids: [id], dist: 0.4, h: 0.254, eye: 0.254, fov: 28, rot: k % 2 ? -0.45 : 0.4, view: 0 });
+    }
+  }
+  if (sets.has('faces')) {
+    // faces at 9 inches: three-quarter and front, light to dark skin, young to old
+    for (const [k, id, rot] of [[0, 3, 0.45], [1, 2, -0.4], [2, 4, 0.0], [3, 5, 0.5], [4, 0, -0.5], [5, 10, 0.0], [6, 12, 0.3], [7, 7, -0.3]]) {
+      await row(`face-${k}`, { ids: [id], dist: 0.2, h: 0.256, eye: 0.256, fov: 26, rot, view: 0 });
+    }
+  }
+  if (sets.has('hips')) {
+    // the hip and the coat: standing, walking (side) and walking (back), eight at a time, 6 to 12 ft
+    for (const [nm, ids] of [['a', [0, 1, 2, 3, 4, 5, 6, 7]], ['b', [8, 9, 10, 11, 12, 13, 14, 15]]]) {
+      await row(`hips-${nm}-stand`, { ids, dist: 1.05, h: 0.2, eye: 0.2, fov: 28, spacing: 0.16, rot: 0.3, view: 0 });
+      await row(`hips-${nm}-walk`, { ids, dist: 1.05, h: 0.2, eye: 0.2, fov: 28, spacing: 0.16, rot: Math.PI / 2, view: 0, pose: '(k,K)=>({phase:k*1.3+0.6,amp:0.55})' });
+      await row(`hips-${nm}-back`, { ids, dist: 1.05, h: 0.2, eye: 0.2, fov: 28, spacing: 0.16, rot: Math.PI, view: 0, pose: '(k,K)=>({phase:k*1.3+0.6,amp:0.55})' });
     }
   }
   if (sets.has('crowd')) {

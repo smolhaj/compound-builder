@@ -25,7 +25,8 @@ import { litersText } from '../../sim/format';
 import { setBelt } from '../../sim/weekender';
 import { CREW_DAY_USD, crewIdea, nextLongStay, nextStageOrder, weekendBudget, weekendsFor } from '../../sim/weekendPlan';
 import { dayIndex } from '../../sim/state';
-import { groupStuckRows, stuckRows, stuckShort } from '../../sim/stalls';
+import { permitHold } from '../../sim/paperwork';
+import { groupStuckRows, stuckRows, stuckSectionTitle, stuckShort } from '../../sim/stalls';
 import { Clamp, Note, Row, Section } from './common';
 import { DrillsCard } from './DrillsCard';
 import { TONE, DIM, LINE, btn, usd } from './style';
@@ -95,7 +96,7 @@ export function ProjectsTab() {
         </div>)}
         {rows.length > 8 && <Note>…and {rows.length - 8} more.</Note>}
       </Section>}
-      {(stuck.length > 0 || openCrews.length > 0) && <Section title="Stuck and crew jobs">
+      {(stuck.length > 0 || openCrews.length > 0) && <Section title={stuckSectionTitle(stuck.length, openCrews.length)}>
         {stuckGroups.slice(0, 6).map(x => <div key={x.key} data-testid="stuck-row" style={{ padding: '3px 0', borderBottom: `1px solid ${LINE}`, overflowWrap: 'anywhere' }}>
           <div><b>{x.label}</b>{x.count > 1 && <b> ×{x.count}</b>} <span style={{ color: TONE.warn }}>{x.count > 1 ? `have waited ${x.minDays === x.days ? pluralize(x.days, 'day') : `${x.minDays} to ${pluralize(x.days, 'day')}`} for ${x.what} each` : `has waited ${pluralize(x.days, 'day')} for ${x.what}`}</span></div>
           <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 2 }}>
@@ -105,7 +106,7 @@ export function ProjectsTab() {
         </div>)}
         {stuckGroups.length > 6 && <Note>…and {stuckGroups.length - 6} more kinds.</Note>}
         {openCrews.map(c => <div key={c.id} data-testid="crew-row" style={{ padding: '3px 0', borderBottom: `1px solid ${LINE}`, display: 'flex', justifyContent: 'space-between', gap: 6 }}>
-          <span>Crew on the {KIT[c.kind]?.name ?? c.kind} <span style={{ color: DIM, fontSize: 12 }}>${Math.round(c.paid).toLocaleString('en-US')} so far</span></span>
+          <span>Crew on the {KIT[c.kind]?.name ?? c.kind} {(() => { const held = (() => { const st = game.structures.find(x => x.id === c.target); return st ? permitHold(game, st) : null; })(); return held ? <span style={{ color: DIM, fontSize: 12 }}>{held[0].toLowerCase()}{held.slice(1)} · ${Math.round(c.paid).toLocaleString('en-US')} so far</span> : <span style={{ color: DIM, fontSize: 12 }}>${Math.round(c.paid).toLocaleString('en-US')} so far</span>; })()}</span>
           <button style={btn()} onClick={() => g.select(c.target)}>Open</button>
         </div>)}
       </Section>}
@@ -115,7 +116,7 @@ export function ProjectsTab() {
             <span><b>{KIT[t.name]?.name ?? t.name}</b>: <span style={{ color: TONE.warn }}>{t.text}</span></span>
             <button style={btn()} onClick={() => g.select(t.id)}>Open</button>
           </div>
-          <div style={{ fontSize: 12, color: DIM }}>{t.todo}</div>
+          <div style={{ fontSize: 12, color: DIM }}>{t.todo.charAt(0).toUpperCase() + t.todo.slice(1)}</div>
           {t.tool && <button style={{ ...btn(), marginTop: 2 }} onClick={() => g.setTool(t.tool)}>{drawLabel(t.tool)}</button>}
         </div>)}
         {todo.length > 6 && <Note>…and {todo.length - 6} more.</Note>}

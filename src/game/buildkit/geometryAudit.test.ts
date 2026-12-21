@@ -5,17 +5,24 @@
  * through it, steps that reach the door, chimneys that clear the roof, sane construction stages and a draw-call budget.
  * Fortification, towers, gates, bunkers, tunnels and utilities are audited elsewhere.
  */
-import { SNOW_MESH, WINTER } from './buildingDetail';
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
 vi.mock('./materials', () => ({ kitMaterial: () => new THREE.MeshStandardMaterial(), setWindowGlow: () => {} }));
 
-import { buildLayers } from './buildings';
-import { BUNKER_KIT, footprint, KIT, TOWER_KIT, UTILITY_KIT, UTILITY_ORDER, type KitPieceDef } from './kit';
-import { AUDIT, layerFractions, showStage, DOOR, WIN, type BuildOpts, type GabledSpec } from './shell';
-import { cozyFrom, COZY_NONE } from './cozy';
-import { auditMeshes, components, floaters, rayHit, triangleStats, zFights, type AuditMesh, type Component } from './geometryAudit';
+import type { KitPieceDef } from './kit';
+import type { BuildOpts, GabledSpec } from './shell';
+import type { AuditMesh, Component } from './geometryAudit';
+// The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
+const { SNOW_MESH, WINTER } = await import('./buildingDetail');
+const { buildLayers } = await import('./buildings');
+const { BUNKER_KIT, footprint, KIT, TOWER_KIT, UTILITY_KIT, UTILITY_ORDER } = await import('./kit');
+const { AUDIT, layerFractions, showStage, DOOR, WIN } = await import('./shell');
+const { cozyFrom, COZY_NONE } = await import('./cozy');
+const { auditMeshes, components, floaters, rayHit, triangleStats, zFights } = await import('./geometryAudit');
+
 
 /** Everything in the kit this audit covers: not walls / towers / gates / bunkers / tunnels / utilities (those are audited elsewhere). */
 const OTHER_AUDIT = new Set([...UTILITY_KIT.map(d => d.id), ...UTILITY_ORDER, ...BUNKER_KIT.map(d => d.id), ...TOWER_KIT.map(d => d.id)].filter(id => id !== 'garage_solar'));
@@ -327,7 +334,7 @@ const OVERHANG: Record<string, Partial<Record<'x0' | 'x1' | 'z0' | 'z1', number>
   stilted_house: { z1: 0.3 },                   // the stair down to the ground
   lodge: { z1: 1.2, z0: 0.3 }, lodge_plinth: { z1: 1.2, z0: 0.3 }, lodge_solar: { z1: 1.2, z0: 0.3 },   // the front stair and its landing run out to the pad (a known gap: the declared lot ends at the deck)
   boat_dock: { x0: 0.45, x1: 0.45 },            // the boat tied alongside and the finger slips
-  marina: { x0: 0.3, x1: 0.3 },               // the finger piers
+  marina: { x0: 0.55, x1: 0.55, z0: 0.7 },   // the finger piers; the harbor boat (32 ft, 9.8 m by 3.4 m) lies off the T-head past the lot's water end (the world hides it when anything else built reaches its box)
   trailer: { x1: 0.35 },                        // the entry steps
   rv_camper: { z1: 0.3 },                       // the cab and hood ahead of the declared length
   root_cellar: { z0: 0.25 },                    // the earth berm banked behind the vault

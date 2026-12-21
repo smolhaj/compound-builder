@@ -12,7 +12,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { kitMaterial } from '../buildkit/materials';
+import { kitMaterial, nightFilled } from '../buildkit/materials';
 import { SmokePlume } from '../../engine/world/fx/SmokePlume';
 import { flameSprite } from '../../engine/world/fx/fxSprites';
 import type { Quality } from '../../engine/world/WorldScene';
@@ -78,6 +78,8 @@ export function poolTexture(): THREE.CanvasTexture {
   }
   return (_poolTex = new THREE.CanvasTexture(c));
 }
+let _cutTop: THREE.MeshStandardMaterial | null = null;
+const cutTopMat = () => _cutTop ??= nightFilled(new THREE.MeshStandardMaterial({ color: 0xc9a577, roughness: 0.85 }), 2.5);
 const ashMat = () => _ash ??= new THREE.MeshStandardMaterial({ color: 0x3a3532, roughness: 1 });
 
 function merged(list: THREE.BufferGeometry[], keepUv = false): THREE.BufferGeometry | null {
@@ -103,7 +105,7 @@ export class FirePit {
 
   /** `withSeats`: round-log seats (the camp has its own table and benches). */
   constructor(withSeats = true, seed = 1) {
-    const stone: THREE.BufferGeometry[] = [], wood: THREE.BufferGeometry[] = [], flame: THREE.BufferGeometry[] = [];
+    const stone: THREE.BufferGeometry[] = [], wood: THREE.BufferGeometry[] = [], cutTop: THREE.BufferGeometry[] = [], flame: THREE.BufferGeometry[] = [];
     let s = seed >>> 0;
     const rnd = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
     for (let i = 0; i < 12; i++) {
@@ -122,6 +124,7 @@ export class FirePit {
         const a = (i / 5) * Math.PI * 2 + 0.3, r = 0.24;
         const x = Math.cos(a) * r, z = Math.sin(a) * r;
         wood.push(new THREE.CylinderGeometry(0.03, 0.033, 0.075, 9).translate(x, 0.0375, z));
+        cutTop.push(new THREE.CircleGeometry(0.029, 9).rotateX(-Math.PI / 2).translate(x, 0.0756, z));   // (nightfill70: a pale sawn top so a log seat reads as a stump, not a gray box, in moonlight)
         seats.push([x, z, 0, 0]);
       }
     }
@@ -143,6 +146,7 @@ export class FirePit {
     };
     add(merged(stone), kitMaterial('fieldstone'), true, 'firepit_stone');
     add(merged(wood), kitMaterial('log_end'), true, 'firepit_wood');
+    if (cutTop.length) add(merged(cutTop), cutTopMat(), false, 'firepit_seat_tops');
     add(new THREE.CircleGeometry(FIRE_PIT_R - 0.012, 14).rotateX(-Math.PI / 2).translate(0, 0.004, 0), ashMat(), false, 'firepit_ash');
     add(new THREE.CircleGeometry(0.035, 10).rotateX(-Math.PI / 2).translate(0, 0.007, 0), coalMat(), false, 'firepit_coals');
     { // a warm pool of firelight on the ground round the ring (additive, only by night, scaled with the fire)

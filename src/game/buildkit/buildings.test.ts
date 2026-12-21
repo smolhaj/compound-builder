@@ -1,14 +1,21 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
 // materials paint canvases (no DOM in tests): plain materials stand in
 vi.mock('./materials', () => ({ kitMaterial: () => new THREE.MeshStandardMaterial(), setWindowGlow: () => {} }));
 
-import { buildLayers, buildGhost } from './buildings';
-import { KIT, KIT_ORDER, RIG_ORDER } from './kit';
-import { hitsColliders, type Collider } from './interior';
-import { showStage } from './shell';
-import { BLUEPRINTS } from '../../sim/blueprints';
+import type { Collider } from './interior';
+// The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
+const { buildLayers, buildGhost } = await import('./buildings');
+const { KIT, KIT_ORDER, RIG_ORDER } = await import('./kit');
+const { hitsColliders } = await import('./interior');
+const { showStage } = await import('./shell');
+const { BLUEPRINTS } = await import('../../sim/blueprints');
+const { SPEC_PROBLEMS, gableWindowPoly } = await import('./shell');
+const { UTILITY_ORDER } = await import('./kit');
+
 
 describe('building registry', () => {
   for (const kind of [...KIT_ORDER, ...RIG_ORDER, 'farmhouse', 'trailer']) {
@@ -111,8 +118,6 @@ describe('building registry', () => {
   });
 });
 
-import { SPEC_PROBLEMS, gableWindowPoly } from './shell';
-import { UTILITY_ORDER } from './kit';
 
 describe('procedural geometry stays sound', () => {
   it('no building has openings through corners, past the eaves, or gable glass through the roof line', () => {

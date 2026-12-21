@@ -1,7 +1,7 @@
 // Scene-set capture for the raid cutscene (QA of the quiet scenes: burial, cleanup, vigil, hostage, white flag, parley, day and night).
 // Same deterministic pump as raidMovie.mjs, but the encounter day is found by what the staged raid contains, and a frame is saved every --every pumps
 // (default one a second). Each frame's overlay text (caption, scene label, hour, camera shot kind, audit) goes to log.json, so a frame can be read with its caption.
-//   flock /tmp/cb.lock node scripts/cutSceneSet.mjs --find burial|hostage|flag|any --stance defend|flag_pay|flag_pass|flag_bluff|flag_shoot|parley --hour 11 --out /tmp/claude-0/cutscenes/x [--every 12] [--fps 12] [--w 1280 --h 800] [--size 10] [--temper hard] [--day N] [--from S] [--early S: also a frame every 3 s of the first S seconds] [--max N] [--after 8]
+//   flock /tmp/cb.lock node scripts/cutSceneSet.mjs --find burial|hostage|flag|any --stance defend|flag_pay|flag_pass|flag_bluff|flag_shoot|parley --hour 11 --out /tmp/claude-0/cutscenes/x [--every 12] [--fps 12] [--w 1280 --h 800] [--size 10] [--temper hard] [--day N] [--from S] [--early S: also a frame every 3 s of the first S seconds] [--max N] [--after 8] [--scan: name the objects in the lens in log.json]
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -16,6 +16,13 @@ const outDir = resolve(opt('--out', '/tmp/claude-0/cutscenes/x'));
 const FPS = Number(opt('--fps', 12)), every = Number(opt('--every', 12)), fromS = Number(opt('--from', 0));
 const find = opt('--find', 'any'), stance = opt('--stance', 'defend'), wantDay = Number(opt('--day', 0));
 const size = Number(opt('--size', 10)), temper = opt('--temper', 'hard'), kind = opt('--kind', 'gang');
+const scanReg = opt('--scan-region', null)?.split(',').map(Number) ?? null;   // --scan-region x0,y0,x1,y1 (NDC): scan that part of the lens out to 14 units, sprites left out
+const rayAt = opt('--ray', null)?.split(',').map(Number) ?? null;   // --ray ndcX,ndcY: name every surface the ray through that point of the lens meets (transparent ones too), in log.json
+const hideIdx = opt('--hide-fx', null)?.split(',').map(Number) ?? null;   // --hide-fx 3,4: hide those children (by index) of the battle-fx group; --fxdump lists the indexes
+const hideRe = opt('--hide', null);   // --hide REGEX: objects whose name matches are hidden for the whole run (find what a stray shape in the lens is by taking it away)
+const evalExpr = opt('--eval', null);   // --eval 'JS': an expression evaluated in the page for every saved frame (window.__cb in scope), its value goes to log.json as `ev`
+const fxDump = args.includes('--fxdump');   // --fxdump: list what the battle-fx group holds (not sprites or points) in log.json: type, name, material colour and opacity, world position
+const scanOn = args.includes('--scan');   // --scan: add the nearest lens-overlapping objects (qa.lensScan) to each frame's log entry
 const earlyS = Number(opt('--early', 0)), afterSecs = Number(opt('--after', 8)), quality = opt('--quality', null);
 mkdirSync(outDir, { recursive: true });
 const vite = spawn('node', ['node_modules/vite/bin/vite.js', '--config', 'scripts/vite.shots.config.ts', '--port', String(port), '--strictPort'], { stdio: ['ignore', 'pipe', 'inherit'] });
@@ -26,6 +33,8 @@ try {
   const page = await browser.newPage({ viewport: { width: Number(opt('--w', 1280)), height: Number(opt('--h', 800)) }, deviceScaleFactor: 1 });
   page.setDefaultTimeout(900000);
   page.on('pageerror', e => console.error('pageerror:', e.message));
+  page.on('crash', () => console.error('PAGE CRASH'));
+  page.on('console', m => { if (m.type() === 'error') console.error('console.error:', m.text().slice(0, 200)); });
   await page.addInitScript(() => {
     const real = window.requestAnimationFrame.bind(window);
     window.__manual = false; window.__q = []; window.__fakeNow = 0;
@@ -62,15 +71,17 @@ try {
       const last = st.battles[st.battles.length - 1];
       const any = (f) => st.battles.some(b => b.events.some(f));
       const res = last.events.find(e => e.kind === 'end')?.result;
-      const ok = find === 'burial' ? !!st.drama && (res === 'repelled' || res === 'fled')
+      const ok = find === 'burial' ? !!st.drama && (res === 'repelled' || res === 'fled') && any(e => e.kind === 'grave' && e.stage === 'dig')
         : find === 'hostage' ? any(e => e.kind === 'hostage')
         : find === 'flag' ? any(e => e.kind === 'flag')
         : true;
       if (ok) { ed = d; seen.push({ d, res, scenes: st.plan.scenes.map(s => s.kind), drama: !!st.drama }); }
     }
     g.gate.pending = mk(ed);
+    let dump = null;
+    { const t = structuredClone(g); t.gate.pending = mk(ed); const st = stageRaid(t, stance); dump = { scenes: st.plan.scenes.map(sc => ({ k: sc.kind, wake: sc.wake, tail: sc.tail, len: sc.len })), grave: st.battles.flatMap((b, i) => b.events.filter(e => e.kind === 'grave' || (e.kind === 'tool' && e.what === 'shovel')).map(e => ({ b: i, t: e.t, k: e.kind, stage: e.stage, u: e.unit }))), total: st.plan.totalReal }; }
     G.getState().load(g);
-    return { day: ed, seen };
+    return { day: ed, seen, dump };
   }, [hour0, wantDay, find, stance, size, temper, kind]);
   console.log(JSON.stringify(info));
   await frames(10);
@@ -89,21 +100,25 @@ try {
   if (!globalThis.__cdp) globalThis.__cdp = await page.context().newCDPSession(page);
   while (n < maxF) {
     const secs = p / FPS, grab = (secs >= fromS && p % every === 0) || (secs < earlyS && p % 36 === 0);
-    const st = await page.evaluate(([q0, FPS, grab]) => {
+    const st = await page.evaluate(([q0, FPS, grab, hideRe, hideIdx]) => {
       const cb = window.__cb, gs = cb.game.getState();
       cb.qa.skipDraw = !grab;
+      if (hideIdx && grab) { const g = cb.ws.scene.getObjectByName('battle-fx'); hideIdx.forEach(i => { if (g?.children[i]) g.children[i].visible = false; }); }
+      if (hideRe && grab) { const re = new RegExp(hideRe); cb.ws.scene.traverse(o => { const mn = Array.isArray(o.material) ? o.material.map(m => m.name).join(',') : (o.material?.name || ''); if (re.test(o.name || '') || re.test(mn)) o.visible = false; }); }
       window.__pump(1000 / FPS);
       const w = cb.store.getState(); if (w.quality !== q0) w.setQuality(q0); w.setPerfNotice(null);
       const c = gs.cutscene;
       return { phase: c?.phase, offer: c?.offer ?? null };
-    }, [q0, FPS, grab]);
+    }, [q0, FPS, grab, hideRe, hideIdx]);
     p++;
     if (grab) {
-      const meta = await page.evaluate(async () => {
+      const meta = await page.evaluate(async ([scanOn, scanReg, rayAt, fxDump, evalExpr]) => {
         const { useCutsceneView } = await import('/src/store/cutsceneStore.ts');
         const v = useCutsceneView.getState().view, a = window.__cb.player.audit();
-        return { label: v?.sceneLabel, scene: v?.scene, seg: v?.seg, hour: v?.hour, caption: v?.caption, wake: v?.wake, inside: a?.inside, near: a?.nearest, shot: a?.kind, eye: a?.eye, look: a?.look };
-      });
+        let ev; if (evalExpr) { try { ev = (0, eval)(evalExpr); } catch (e) { ev = String(e); } }
+        return { ev, label: v?.sceneLabel, scene: v?.scene, seg: v?.seg, hour: v?.hour, caption: v?.caption, wake: v?.wake, inside: a?.inside, near: a?.nearest, shot: a?.kind, eye: a?.eye, look: a?.look, fx: fxDump ? (() => { const out = []; const g = window.__cb.ws.scene.getObjectByName('battle-fx'); out.push('CHILDREN ' + g.children.map((c, i) => `${i}:${c.type}${c.isInstancedMesh ? '/' + c.count + '/' + c.geometry.type : ''}${c.visible ? '' : '(hidden)'}`).join(' ')); g?.traverse(o => { if (o.type === 'Sprite' && o.visible) { const m = o.material, p = o.getWorldPosition(new window.__cb.THREE.Vector3()); out.push(`SPRITE color=${m.color.getHexString()} op=${(+m.opacity).toFixed(2)} blend=${m.blending} depthTest=${m.depthTest} scale=${o.scale.x.toFixed(2)} at ${p.x.toFixed(1)},${p.y.toFixed(2)},${p.z.toFixed(1)}`); return; }
+ if (o === g || !o.visible || o.type === 'Points' || o.isInstancedMesh && o.count === 0) return; const m = Array.isArray(o.material) ? o.material[0] : o.material; const p = o.getWorldPosition(new window.__cb.THREE.Vector3()); const inst = o.isInstancedMesh ? ` inst=${o.count} geo=${o.geometry.type} ` + Array.from({ length: Math.min(o.geometry.type === "RingGeometry" ? 20 : 3, o.count) }, (_, i) => { const mm = new window.__cb.THREE.Matrix4(); o.getMatrixAt(i, mm); const c = new window.__cb.THREE.Color(); if (o.instanceColor) o.getColorAt(i, c); window.__cb.ws.camera.updateMatrixWorld(true); const pv = new window.__cb.THREE.Vector3(mm.elements[12], mm.elements[13], mm.elements[14]).project(window.__cb.ws.camera); return `[${mm.elements[12].toFixed(1)},${mm.elements[13].toFixed(2)},${mm.elements[14].toFixed(1)} s=${mm.elements[0].toFixed(2)} c=${c.getHexString()} px=${Math.round((pv.x + 1) * 640)},${Math.round((1 - pv.y) * 400)}]`; }).join('') : ''; out.push(`${o.type}${inst} ${o.name || '-'} < ${o.parent?.name || o.parent?.type} mat=${m?.type}:${m?.name || ''} color=${m?.color?.getHexString?.()} op=${m?.opacity} tr=${m?.transparent} at ${p.x.toFixed(1)},${p.y.toFixed(2)},${p.z.toFixed(1)}`); }); return out.filter(x => !x.startsWith('SPRITE')).slice(0, 90); })() : undefined, ray: rayAt ? (() => { const cb = window.__cb, T = cb.THREE, rc = new T.Raycaster(); rc.setFromCamera(new T.Vector2(rayAt[0], rayAt[1]), cb.ws.camera); return rc.intersectObjects(cb.ws.scene.children, true).filter(h => h.object.type !== 'Sprite' && h.object.type !== 'Points').slice(0, 14).map(h => { const m = Array.isArray(h.object.material) ? h.object.material[0] : h.object.material; return `${h.object.name || h.object.type} < ${h.object.parent?.name || h.object.parent?.type} | mat=${m?.name} color=${m?.color?.getHexString?.()} transp=${m?.transparent} op=${m?.opacity} d=${h.distance.toFixed(2)} at ${h.point.x.toFixed(2)},${h.point.y.toFixed(2)},${h.point.z.toFixed(2)}`; }); })() : undefined, scan: scanOn ? window.__cb.qa.lensScan(scanReg ? { maxDist: 14, limit: 400, minArea: 0.0002, region: scanReg } : { maxDist: 3, limit: 24, minArea: 0.0002 }).filter(h => !/Sprite/.test(h.kind || h.name)).slice(0, 40).map(h => `${h.name} | ${h.kind} d=${h.dist} area=${h.area} asp=${h.aspect} size=${h.size.join('x')}${h.eyeInside ? ' EYE-INSIDE' : ''}`) : undefined };
+      }, [scanOn, scanReg, rayAt, fxDump, evalExpr]);
       await page.evaluate(() => new Promise(r => setTimeout(r, 30)));
       const shot = await globalThis.__cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 85 });
       writeFileSync(`${outDir}/f${String(n).padStart(5, '0')}.jpg`, Buffer.from(shot.data, 'base64'));

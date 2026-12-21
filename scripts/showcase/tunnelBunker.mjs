@@ -63,6 +63,10 @@ await showcase({
     await orbit(8, 0.78, yawLow + 0.5, low.x, low.z, 0.4); await shot('03b-low-portal-45-day');
     await orbit(8, 0.3, yawLow + 1.1, low.x, low.z, 0.5); await shot('03c-low-portal-side-day');
     await orbit(10, 1.3, yawLow, low.x, low.z, 0.4); await shot('03d-low-portal-above-day');
+    // the low portal at eye level with a person in front of it (it stands in open meadow on this lot: clear of trees), and the cutting from beside it
+    const pl = await person(low.x - d[0] * 2.4 + d[1] * 0.9, low.z - d[1] * 2.4 - d[0] * 0.9);
+    const el = await eyeAt([low.x, low.z], Math.atan2(-d[1], -d[0]), [5, 6, 7, 8, 10, 12], 0.95, 0.6); console.error('eye low', JSON.stringify(el), JSON.stringify(pl)); await shot('03e-low-portal-eye-person-day');
+    const el2 = await eyeAt([low.x, low.z], Math.atan2(-d[1], -d[0]) - 0.5, [6, 7, 8, 9, 11, 13], 0.9, 0.8); console.error('eye low 2', JSON.stringify(el2)); await shot('03f-low-portal-eye-side-day');
     // the person and the eye-level frame are at the high portal, in the open (the low portal stands in dense forest: no clear eye-level view there)
     const p = await person(high.x + d[0] * 2.6, high.z + d[1] * 2.6);
     const e1 = await eyeAt(p, Math.atan2(d[1], d[0]), [4, 5.5, 7, 9, 11], 0.95, 0.6); console.error('eye1', JSON.stringify(e1)); await shot('04-high-portal-eye-person-day');
@@ -75,6 +79,8 @@ await showcase({
     await set({ view: 'cutaway' }); await orbit(6, 0.7, yawIn + 0.6, ht.x, ht.z, -1.0); await shot('10-bunker-cutaway');
     await set({ ug: false, view: 'cutaway' }); await orbit(6.5, 0.95, 0.5, lg.x, lg.z, 0.2); await shot('11-lodge-cutaway');
     await set({ view: 'full', hour: 18.6 }); await orbit(11, 0.25, yawIn + 0.4, low.x, low.z, 0.9); await shot('12-dusk-portal');
+    const ed = el ? await eyeAt([low.x, low.z], Math.atan2(el[1] - low.z, el[0] - low.x), [Math.hypot(el[0] - low.x, el[1] - low.z)], 0.95, 0.6) : null;   // (the same eye as the day frame)
+     console.error('eye dusk', JSON.stringify(ed)); await shot('12b-dusk-portal-eye');
     await set({ hour: 22 }); await orbit(9, 0.2, yawIn + 0.4, low.x, low.z, 0.9); await shot('13-night-portal');
     await orbit(50, 0.5, yawIn, mid.x, mid.z); await shot('14-night-aerial');
     await set({ ug: true, view: 'cutaway' }); await orbit(7, 0.8, yawIn + 0.6, ht.x, ht.z, -1.0); await shot('15-night-bunker-cutaway');

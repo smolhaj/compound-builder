@@ -1,8 +1,15 @@
-import { describe, expect, it, vi } from 'vitest';
-vi.mock("./midGoals", async orig => ({ ...(await orig<typeof import("./midGoals")>()), midGoals: () => ({ complete: true, done: 6, goals: [] }) }));
-import { newGame } from './state';
-import { peaceDay, peaceOpen } from './peaceProjects';
-import { whatToDo } from './whatToDo';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+// The mock must reach the modules that read `midGoals`; with shared modules (`--no-isolate`) they may already be loaded by an earlier file, so load this file's own copies after the mock
+// is registered and drop the mock and the cache again when the file is done.
+let newGame: typeof import('./state').newGame, peaceDay: typeof import('./peaceProjects').peaceDay, peaceOpen: typeof import('./peaceProjects').peaceOpen, whatToDo: typeof import('./whatToDo').whatToDo;
+beforeAll(async () => {
+  vi.resetModules();
+  vi.doMock('./midGoals', async orig => ({ ...(await orig<typeof import('./midGoals')>()), midGoals: () => ({ complete: true, done: 6, goals: [] }) }));
+  ({ newGame } = await import('./state'));
+  ({ peaceDay, peaceOpen } = await import('./peaceProjects'));
+  ({ whatToDo } = await import('./whatToDo'));
+});
+afterAll(() => { vi.doUnmock('./midGoals'); vi.resetModules(); });
 
 const open = () => { const g = newGame(7); g.disaster.phase = 'quiet' as never; g.clock.t = 400; return g; };
 
