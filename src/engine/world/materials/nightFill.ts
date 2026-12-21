@@ -17,15 +17,26 @@ export function nightFillGlsl(scale = 1): string {
   return `totalEmissiveRadiance += vec3(${f(NIGHT_FILL[0])}, ${f(NIGHT_FILL[1])}, ${f(NIGHT_FILL[2])}) * (0.55 + 3.0 * min(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.12)) * smoothstep(0.3, 0.85, uVegNight);`;
 }
 
+/** The floor's linear RGB at `scale`, rounded to the five decimals the baked GLSL used (so a uniform draws what the literal did). */
+export function nightFillRgb(scale = 1): THREE.Vector3 {
+  const f = (n: number) => Number((n * scale).toFixed(5));
+  return new THREE.Vector3(f(NIGHT_FILL[0]), f(NIGHT_FILL[1]), f(NIGHT_FILL[2]));
+}
+
+/** As `nightFillGlsl` but the floor is the `uNightFill` vec3 uniform, so every scale shares one program (the scale used to sit in the cache key: one program per scale). */
+const NIGHT_FILL_UNIFORM_GLSL = 'totalEmissiveRadiance += uNightFill * (0.55 + 3.0 * min(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.12)) * smoothstep(0.3, 0.85, uVegNight);';
+
 /** Give a standard material the floor (it reads the shared night weight `night`, 0 by day, written once a frame by WorldScene). */
 export function addNightFill(mat: THREE.MeshStandardMaterial, night: { value: number }, scale = 1): THREE.MeshStandardMaterial {
   const prev = mat.onBeforeCompile;
+  const rgb = nightFillRgb(scale);
   mat.onBeforeCompile = (shader, renderer) => {
     prev?.call(mat, shader, renderer);
     shader.uniforms['uVegNight'] = night;
-    shader.fragmentShader = 'uniform float uVegNight;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${nightFillGlsl(scale)}`);
+    shader.uniforms['uNightFill'] = { value: rgb };
+    shader.fragmentShader = 'uniform float uVegNight;\nuniform vec3 uNightFill;\n' + shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${NIGHT_FILL_UNIFORM_GLSL}`);
   };
   const key = mat.customProgramCacheKey.bind(mat);
-  mat.customProgramCacheKey = () => `${key()}-nf${scale}`;
+  mat.customProgramCacheKey = () => `${key()}-nfu`;
   return mat;
 }
