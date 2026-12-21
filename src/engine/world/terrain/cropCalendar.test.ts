@@ -60,3 +60,14 @@ describe('cropCalendar', () => {
     }
   });
 });
+
+describe('cropTexture (farmland 83)', () => {
+  it('gives every crop a field-work kind the terrain shader reads', async () => {
+    const { cropTexture } = await import('./cropCalendar');
+    for (const id of Object.keys(CROPS) as Array<keyof typeof CROPS>) expect([0, 1, 2, 3, 4]).toContain(cropTexture(id));
+    expect(cropTexture('hay')).toBe(1);
+    expect(cropTexture('corn')).toBe(2);
+    expect(cropTexture('rangePasture')).toBe(3);
+    expect(cropTexture('fallow')).toBe(4);
+  });
+});

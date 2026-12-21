@@ -12,7 +12,7 @@
  */
 import * as THREE from 'three';
 import { regionLookFor, type RegionKind, type RegionLook } from './regionalLandscape';
-import { CROP_SLOTS, cropSlotsFor } from './cropCalendar';
+import { CROP_SLOTS, cropSlotsFor, cropTexture } from './cropCalendar';
 import { applyEdgeHaze } from './edgeHaze';
 import { applySnaps, buildAdaptiveMesh, leafSurface, planLeaves, retriangulate, type AdaptiveMesh } from './terrainLod';
 import { HEIGHT_FOG_GLSL, RUIN_FOG_POST, RUIN_FOG_PRE } from '../fog/heightFog';
@@ -104,6 +104,8 @@ uniform float uRockSlope;
 uniform sampler2D uFarmTex;
 uniform vec4 uFarmRect;
 uniform vec4 uHoles[4];
+uniform vec3 uFarmSt[6];
+uniform float uFarmN;
 uniform vec4 uPits[4];
 uniform vec4 uCutA;
 uniform vec4 uCutB;
@@ -135,6 +137,12 @@ vec3 rStone(vec2 p, float dens) {
 // The region's crop mix on today's date (cropCalendar.ts): slot colors + cumulative shares
 uniform vec3 uCropC[6];
 uniform float uCropT[6];
+// how each slot's field is worked (cropCalendar.cropTexture): 0 plain, 1 hay / meadow (mown bands, swath rows), 2 row crop (tramlines, headland), 3 pasture / range (dung patches, scrub, a dry wash), 4 fallow (disc passes)
+uniform float uCropK[6];
+float rCropK(float h) {
+  for (int i = 0; i < 5; i++) if (h < uCropT[i]) return uCropK[i];
+  return uCropK[5];
+}
 vec3 rCrop(float h) {
   for (int i = 0; i < 5; i++) if (h < uCropT[i]) return uCropC[i];
   return uCropC[5];
@@ -193,6 +201,8 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
     uFarmTex: { value: EMPTY_FARM },
     uFarmRect: { value: new THREE.Vector4(0, 0, 1, 0) },
     // openings cut clean through the ground (a floor hatch's stairwell under a house): x0, z0, x1, z1 in world units, up to four
+    uFarmSt: { value: Array.from({ length: 6 }, () => new THREE.Vector3(0, 0, 0)) },
+    uFarmN: { value: 0 },
     uHoles: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 0, 0)) },
     // round pits cut through the ground (a dome's crater, or the moat round its skirt): centre x, z, outer radius, inner radius; up to four
     uPits: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 0, 0)) },
@@ -201,6 +211,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
     uCutB: { value: new THREE.Vector4(0, 0, 0, 0) },
     uCropC: { value: Array.from({ length: CROP_SLOTS }, () => new THREE.Vector3(0.3, 0.4, 0.15)) },
     uCropT: { value: Array.from({ length: CROP_SLOTS }, (_, i) => (i + 1) / CROP_SLOTS) },
+    uCropK: { value: Array.from({ length: CROP_SLOTS }, () => 0) },
   };
   ensureGroundTextures(); // r15: the shared grass-blade texture (sampled near the camera)
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.96, metalness: 0 });
@@ -304,7 +315,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
         if (fieldK > 0.02 && uFarm > 0.0) {
           float camF = length(vRPos - cameraPosition);
           float rowsK = 1.0 - smoothstep(150.0, 520.0, camF);
-          vec3 crop; float border; float rowC = 0.0; float hsh; float scrubK = 0.0;
+          vec3 crop; float border; float rowC = 0.0; float hsh; float scrubK = 0.0; float eg = 30.0; float pivR = -1.0;
           vec3 bcol = mix(vec3(0.12, 0.2, 0.08), vec3(0.42, 0.41, 0.38), uStoneWalls);
           if (uFieldMode < 0.5) {
             vec2 p = xz - uFieldOrigin;
@@ -320,6 +331,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
             rowC = cl.x >= cl.y ? cf.y : cf.x;
             float e = min(min(cf.x, cl.x - cf.x), min(cf.y, cl.y - cf.y));
             border = 1.0 - smoothstep(0.25, 0.8, e);
+            eg = e;
             bcol = vec3(0.26, 0.31, 0.15);
             if (uPivot > 0.5 && rHash(qi + 3.7) < 0.5) {
               float rr = length(qf - 67.5);
@@ -336,6 +348,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
               crop = mix(uDryGrass * (0.8 + 0.2 * nb), pc, inC);
               border = 0.6 * (1.0 - smoothstep(0.3, 1.0, abs(rr - 64.0)));
               rowC = 0.0;
+              pivR = rr; eg = 64.0 - rr; hsh = rHash(qi + 9.1);
             }
           } else if (uFieldMode < 1.5) {
             vec2 p = xz / uFieldSize;
@@ -353,6 +366,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
             crop = rCrop(hsh);
             float e = (sqrt(d2) - sqrt(d1)) * 0.5 * uFieldSize;
             border = 1.0 - smoothstep(0.3, 0.9, e);
+            eg = e;
             if (uStoneWalls > 0.5) {
               // A New England stone wall is ~1 m of gray fieldstone in a strip
               // of scrub / saplings, not a 10 m pale band (it read as a ghost
@@ -383,6 +397,7 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
             hsh = rHash(ci + 2.0);
             float e = min(min(cf.x, sz.x - cf.x), min(cf.y, sz.y - cf.y));
             border = 1.0 - smoothstep(0.35, 0.9, e);
+            eg = e;
             bcol = vec3(0.42, 0.36, 0.26);
             if (hsh < 0.55) {
               // citrus / avocado orchard: tree rows on bare soil
@@ -395,11 +410,115 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
               rowC = cf.x;
             }
           }
+          // Farmland 83: field-level variation. One flat colour per field read as a billiard cloth from the air; now every field carries a tint of its own, soft patches, and the marks of how it is worked (all fade out beyond the rows range, none touch the borders).
+          {
+            float ck = uFieldMode < 1.5 || hsh >= 0.55 ? rCropK(hsh) : 0.0;
+            float fh1 = rHash(vec2(hsh * 91.7, 3.3)), fh2 = rHash(vec2(hsh * 37.1, 8.9));
+            vec2 wp = vRPos.xz;
+            float pn = rNoise(wp * 0.03 + hsh * 40.0), pn2 = rNoise(wp * 0.11 + 7.0 + hsh * 9.0);
+            crop *= vec3(0.93 + 0.14 * fh1, 0.96 + 0.08 * fh2, 0.92 + 0.12 * (1.0 - fh1));
+            crop *= 0.88 + 0.24 * pn + 0.08 * (pn2 - 0.5);
+            float nearK = rowsK * rowsK;
+            float inside = smoothstep(0.6, 1.6, eg);
+            if (ck > 0.5 && ck < 1.5) {
+              // hay / meadow: wide mown bands (alternate passes lie light and dark), a narrow swath row down every second pass
+              float band = floor(rowC / 1.9 + fh1 * 5.0);
+              float bh = rHash(vec2(band, hsh * 13.0));
+              crop *= 1.0 + (bh - 0.5) * 0.26 * rowsK;
+              float sw = abs(fract(rowC / 1.9 + fh1 * 5.0) - 0.5);
+              float swath = (1.0 - smoothstep(0.03, 0.12, sw)) * step(0.5, fract(band * 0.5 + 0.25));
+              crop = mix(crop, crop * vec3(1.14, 1.07, 0.8), swath * 0.55 * nearK * inside);
+            } else if (ck > 1.5 && ck < 2.5) {
+              // row crop: headland turn strip (lighter, trodden, a little dry), tramlines every 12 units, a wet low corner
+              float hd = (1.0 - smoothstep(1.3, 3.4, eg)) * inside * rowsK;
+              crop = mix(crop, crop * vec3(1.1, 1.0, 0.82) + vec3(0.02, 0.015, 0.0), hd * 0.55);
+              float tl = abs(fract(rowC / 12.0 + fh1) - 0.5);
+              crop *= 1.0 - 0.2 * (1.0 - smoothstep(0.006, 0.02, tl)) * nearK * inside;
+              crop *= 1.0 - 0.14 * smoothstep(0.62, 0.9, pn2) * rowsK;
+            } else if (ck > 2.5 && ck < 3.5) {
+              // pasture and range: dung / worn patches, bare scuffs near the edge, scrub dots in dry country and a dry wash
+              float dung = smoothstep(0.7, 0.88, rNoise(wp * 0.22 + hsh * 5.0));
+              crop = mix(crop, crop * vec3(0.8, 0.9, 0.7), dung * 0.5 * rowsK);
+              float scuff = (1.0 - smoothstep(0.4, 2.6, eg)) * smoothstep(0.45, 0.75, pn2);
+              crop = mix(crop, crop * vec3(1.15, 1.0, 0.8) + 0.02, scuff * 0.5 * rowsK * inside);
+              if (uDry > 0.35) {
+                vec2 sc = wp / 2.6;
+                vec2 si = floor(sc), sf = fract(sc) - 0.5;
+                float sh = rHash(si + 61.0);
+                vec2 so = (vec2(rHash(si + 3.0), rHash(si + 9.0)) - 0.5) * 0.5;
+                float dot_ = (1.0 - smoothstep(0.12, 0.3, length(sf - so))) * step(0.72, sh) * rowsK;
+                crop = mix(crop, vec3(0.2, 0.22, 0.11) * (0.8 + 0.4 * sh), dot_ * 0.75 * uDry);
+                float gr = step(0.93, rHash(floor(wp * 5.0)));
+                crop *= 1.0 + 0.1 * gr * nearK;
+                float wsh = wp.x * 0.7 + wp.y * 0.7;
+                float wc = abs(rNoise(vec2(wsh * 0.013 + hsh * 11.0, 4.0)) - 0.5) * 2.0 + (rNoise(wp * 0.15) - 0.5) * 0.06;
+                float wash = 1.0 - smoothstep(0.05, 0.12, wc);
+                float wedge = (1.0 - smoothstep(0.12, 0.22, wc)) - wash;
+                crop = mix(crop, vec3(0.62, 0.54, 0.4) * (0.9 + 0.2 * pn2), wash * 0.55 * uDry * inside);
+                crop *= 1.0 - 0.15 * wedge * uDry;
+              }
+            } else if (ck > 3.5) {
+              // fallow: disc passes in bands and dry crusted patches
+              float band = floor(rowC / 2.4 + fh1 * 7.0);
+              crop *= 1.0 + (rHash(vec2(band, hsh * 7.0)) - 0.5) * 0.18 * rowsK;
+              crop = mix(crop, crop * vec3(1.18, 1.1, 0.95), smoothstep(0.6, 0.85, pn2) * 0.4);
+            }
+            if (pivR > 0.0 && pivR < 64.0) {
+              // pivot: the tower wheel tracks (rings at the tower spacing) and the half-arm bright sector the end gun overlaps
+              float tr = abs(fract(pivR / 16.0) - 0.5);
+              crop *= 1.0 - 0.08 * (1.0 - smoothstep(0.012, 0.04, tr)) * rowsK * step(6.0, pivR);
+            }
+          }
           crop *= 0.82 + 0.24 * nb;
           crop *= 1.0 - 0.08 * rowsK * step(0.001, abs(rowC)) * (0.5 + 0.5 * sin(rowC * 4.0));
           crop = mix(crop, vec3(0.14, 0.2, 0.09) * (0.8 + 0.4 * nb), scrubK * 0.7);
           crop = mix(crop, bcol * (0.75 + 0.5 * nb), border * 0.85);
           col = mix(col, crop, fieldK * uFarm * (1.0 - smoothstep(0.08, 0.2, slope)));
+        }
+        // Farmland 83: where the region draws no crop fields (the desert) the ground round each farmstead still carries what a ranchette has: a trodden yard, an irrigated alfalfa strip with its head ditch, and a dry wash of pale gravel across the flat (frames match regionalFarmsteads.fieldDress).
+        if (uFarmN > 0.5) {
+          for (int fi = 0; fi < 6; fi++) {
+            if (float(fi) >= uFarmN) break;
+            vec3 fs = uFarmSt[fi];
+            vec2 dd = xz - fs.xy;
+            float fc = cos(fs.z), fsn = sin(fs.z);
+            vec2 lp = vec2(dd.x * fc - dd.y * fsn, dd.x * fsn + dd.y * fc);
+            if (abs(lp.x) > 45.0 || lp.y < -12.0 || lp.y > 32.0) continue;
+            float flatF = 1.0 - smoothstep(0.08, 0.2, slope);
+            float yardK = (1.0 - smoothstep(7.8, 10.0, max(abs(lp.x), abs(lp.y - 1.0)))) * flatF;
+            col *= mix(vec3(1.0), vec3(1.04, 0.97, 0.88) * (0.9 + 0.2 * nb), yardK * (uFarm >= 0.01 ? 0.5 : 0.8));
+            float flatD = 1.0 - smoothstep(0.16, 0.36, slope);
+            if (uFarm >= 0.01) {
+              // regions with crop fields: the home paddock inside the farm's fence (x +-18, z -2 to 24) is hay and pasture, mown in bands with a worn strip along the wire and a rank headland outside it
+              float fkd = 1.0 - smoothstep(120.0, 420.0, length(vRPos - cameraPosition));
+              float inX = 1.0 - smoothstep(17.4, 18.0, abs(lp.x));
+              float inZ = smoothstep(-2.6, -2.0, lp.y) * (1.0 - smoothstep(23.4, 24.0, lp.y));
+              float inP = inX * inZ * flatD;
+              float pband = floor(lp.y / 1.9);
+              float pb = rHash(vec2(pband, fs.x * 0.01 + fs.y * 0.013));
+              vec3 pcol = col * vec3(1.05, 1.04, 0.9) * (0.93 + 0.14 * rNoise(xz * 0.05 + 3.0));
+              pcol *= 1.0 + (pb - 0.5) * 0.2 * fkd;
+              float dmx = min(18.0 - abs(lp.x), min(lp.y + 2.0, 24.0 - lp.y));
+              pcol = mix(pcol, pcol * vec3(1.12, 1.0, 0.8), (1.0 - smoothstep(0.2, 1.4, dmx)) * 0.5);
+              col = mix(col, pcol, inP * 0.85);
+              float outer = (1.0 - smoothstep(0.0, 3.5, -dmx)) * (1.0 - inP) * smoothstep(-8.0, -2.0, lp.y) * (1.0 - smoothstep(27.0, 30.0, lp.y)) * (1.0 - smoothstep(21.0, 24.0, abs(lp.x))) * flatD;
+              col *= 1.0 - 0.09 * outer * (0.6 + 0.4 * rNoise(xz * 0.4));
+            }
+            if (uFarm >= 0.01) continue;
+            vec2 sp = lp - vec2(15.0, 5.0);
+            float stripK = (1.0 - smoothstep(3.4, 3.9, abs(sp.x))) * (1.0 - smoothstep(4.4, 4.9, abs(sp.y))) * flatF;
+            vec3 alf = vec3(0.12, 0.23, 0.06) * (0.82 + 0.3 * rNoise(xz * 0.9)) * (0.9 + 0.1 * sin(sp.x * 5.2));
+            col = mix(col, alf, stripK * 0.92);
+            float ditch = (1.0 - smoothstep(0.25, 0.5, abs(lp.x - 10.6))) * (1.0 - smoothstep(4.4, 4.9, abs(sp.y))) * flatF;
+            col = mix(col, vec3(0.34, 0.26, 0.16), ditch * 0.7);
+            float wz = 21.0 + 3.2 * sin(lp.x * 0.21) + 1.2 * sin(lp.x * 0.53);
+            float wcd = abs(lp.y - wz) / (1.4 + 0.5 * sin(lp.x * 0.8));
+            float endK = 1.0 - smoothstep(30.0, 38.0, abs(lp.x));
+            float wash = (1.0 - smoothstep(0.7, 1.0, wcd)) * endK * flatF;
+            float rim = (1.0 - smoothstep(1.0, 1.35, wcd)) * endK - wash;
+            col = mix(col, col * vec3(1.26, 1.2, 1.08) * (0.88 + 0.24 * rNoise(xz * 1.7)), wash * 0.85);
+            col *= 1.0 - 0.2 * rim * flatF;
+          }
         }
         // r15: the campus lawn's grass-blade texture at eye level (two scales,
         // rotated against tiling) so the town ground never reads as a flat
@@ -713,6 +832,19 @@ export class TerrainRenderer {
     this._holes = rects.slice(0, 4).map(r => [r[0], r[1], r[2], r[3]]);
     this._applyHoles();
   }
+  private _farmSt: Array<[number, number, number]> = [];
+  /** Farmstead frames (x, z, rotation; at most six) for the ground marks round a farmstead where the region draws no crop fields (the desert's irrigated strip, dry wash and trodden yard). */
+  setFarmsteads(list: ReadonlyArray<readonly [number, number, number]>): void {
+    this._farmSt = list.slice(0, 6).map(r => [r[0], r[1], r[2]]);
+    this._applyFarmsteads();
+  }
+  private _applyFarmsteads(): void {
+    const u = this._u;
+    if (!u?.['uFarmSt']) return;
+    const v = u['uFarmSt'].value as THREE.Vector3[];
+    v.forEach((q, i) => { const r = this._farmSt[i]; if (r) q.set(r[0], r[1], r[2]); else q.set(0, 0, 0); });
+    u['uFarmN'].value = this._farmSt.length;
+  }
   private _applyHoles(): void {
     const v = this._u?.['uHoles']?.value as THREE.Vector4[] | undefined;
     if (!v) return;
@@ -803,6 +935,7 @@ export class TerrainRenderer {
     this._u = u;
     this._applyHoles();
     this._applyPits();
+    this._applyFarmsteads();
     const g = (u['uGrass'].value as THREE.Color).setHex(o.grass ?? look.grass ?? 0x557a3a);
     const gray = (g.r + g.g + g.b) / 3;
     g.lerp(new THREE.Color(gray, gray, gray), 0.18).multiplyScalar(0.8);
@@ -916,6 +1049,7 @@ export class TerrainRenderer {
         const [r, g, b] = slots.colors[i];
         cc[i].x += (r - cc[i].x) * k; cc[i].y += (g - cc[i].y) * k; cc[i].z += (b - cc[i].z) * k;
         ct[i] = slots.cum[i];
+        (u['uCropK'].value as number[])[i] = cropTexture(slots.crops[i]);
       }
     }
   }

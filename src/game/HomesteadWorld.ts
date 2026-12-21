@@ -1372,7 +1372,11 @@ export class HomesteadWorld {
     const kind = this.regionWorld.kind, wy = regionWaterY(kind);
     const props = new RegionalProps(this._ws.scene, kind);
     const slope = (x: number, z: number) => this.parcel.region.slope(x, z);
-    for (const f of this.farms) buildFarmstead(f, kind, props, this.groundAt, slope, tree);
+    // (farmland 83: the paddock fence and hedgerow stop short of the county road and the creek)
+    const crk = this.parcel.creek;
+    const onRoadOrWater = (x: number, z: number) => Math.abs(x - this.county.x(z)) < ROAD_W / 2 + 1.6 || Math.abs(z - crk.zAt(x)) < 2.6 || (wy !== null && this.parcel.region.height(x, z) < wy + 0.15);
+    for (const f of this.farms) buildFarmstead(f, kind, props, this.groundAt, slope, tree, onRoadOrWater);
+    this.terrain.setFarmsteads(this.farms.filter(f => !f.burned).map(f => [f.x, f.z, f.rot] as const));
     // the neighbors' line fences, the region's way (wire on T-posts, split rail, stone walls, woven wire)
     const creek = this.parcel.creek;
     // (no fence or pole stands on the county road's bridges or down the cut it spans)
