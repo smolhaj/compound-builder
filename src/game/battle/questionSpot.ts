@@ -24,7 +24,24 @@ export function spotClear(s: Spot, boxes: readonly SpotBox[], blocked: (x: numbe
  * The nearest clear spot to `around` (a barn's door or the house), ring by ring, facing `toward` (where the household comes from) when that is clear, else any
  * other way round. Null when the place is so cluttered that nothing fits (the caller skips the scene).
  */
-export function questionSpot(around: { x: number; z: number }, toward: { x: number; z: number }, boxes: readonly SpotBox[], blocked: (x: number, z: number) => boolean): Spot | null {
+export function questionSpot(around: { x: number; z: number }, toward: { x: number; z: number }, boxes: readonly SpotBox[], blocked: (x: number, z: number) => boolean, ground?: (x: number, z: number) => number): Spot | null {
+  // level ground first (a cast on a road cut tilts, and a stock tank or barrel beside them hangs in the air); when nowhere near is level, any clear spot still does
+  if (ground) {
+    const lv = findSpot(around, toward, boxes, blocked, ground);
+    if (lv) return lv;
+  }
+  return findSpot(around, toward, boxes, blocked);
+}
+
+/** The cast's footprints stand within this much height of each other (a person is 0.28 tall). */
+export const SPOT_RELIEF = 0.05;
+export const spotLevel = (s: Spot, ground: (x: number, z: number) => number): boolean => {
+  let lo = Infinity, hi = -Infinity;
+  for (const p of castPoints(s)) { const y = ground(p.x, p.z); if (y < lo) lo = y; if (y > hi) hi = y; }
+  return hi - lo <= SPOT_RELIEF;
+};
+
+function findSpot(around: { x: number; z: number }, toward: { x: number; z: number }, boxes: readonly SpotBox[], blocked: (x: number, z: number) => boolean, ground?: (x: number, z: number) => number): Spot | null {
   const home = Math.atan2(toward.x - around.x, toward.z - around.z);
   for (const r of [0.9, 1.3, 1.8, 2.4, 3.2, 4, 5, 6.5, 8]) {
     for (let k = 0; k < 16; k++) {
@@ -32,7 +49,7 @@ export function questionSpot(around: { x: number; z: number }, toward: { x: numb
       // (the household walks in from the house side when it can: the camera then has the open yard behind the questioners)
       for (const turn of [0, 0.5, -0.5, Math.PI]) {
         const s: Spot = { x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, face: Math.atan2(toward.x - x, toward.z - z) + turn };
-        if (spotClear(s, boxes, blocked)) return s;
+        if (spotClear(s, boxes, blocked) && (!ground || spotLevel(s, ground))) return s;
       }
     }
   }
