@@ -27,7 +27,8 @@ page.setDefaultTimeout(600000);
 page.on('pageerror', e => console.error('PAGEERROR', e.message));
 const EXTRA = [['boat_dock', 26, 0], ['marina', 30, 6], ['polytunnel', -24, 6], ['high_tunnel', -24, -14], ['orchard_terraced', 20, -22], ['pond', 8, 24], ['solar_array', -30, 0], ['helipad', 30, -14], ['vehicle_yard', 26, 22], ['sawmill', -30, 20], ['aquaponics', 4, 30], ['cabin_village', -34, -24], ['dome_geodesic', -40, 30]];
 const KINDS0 = [['stone_house', -14, 6], ['guest_house', -12, -10], ['workshop', 10, 12], ['metal_garage', 18, 4], ['greenhouse', -4, 14], ['sheep_barn', -18, -2], ['root_cellar', 6, -12], ['water_tower', -22, 12], ['barn', 14, -8], ['chicken_coop', -7, 4], ['cottage', -26, -12], ['equipment_yard', 22, 14], ['apiary', 12, -16], ['field', 24, -4], ['garden', -2, -20]];
-const KINDS = opt('--extra', '0') === '1' ? [...KINDS0, ...EXTRA] : KINDS0;
+const SKIP = opt('--skip', '').split(',').filter(Boolean);
+const KINDS = (opt('--extra', '0') === '1' ? [...KINDS0, ...EXTRA] : KINDS0).filter(k => !SKIP.includes(k[0]));
 const POSE = {
   over: () => { const { world, cam } = window.__cb, c = world.camp; cam.target.set(c.x, world.groundAt(c.x, c.z), c.z); cam.radius = 120; cam.pitch = 1.15; cam.yaw = 0.4; return 'ok'; },
   camp: () => { const { world, cam } = window.__cb, c = world.camp; cam.target.set(c.x, world.groundAt(c.x, c.z), c.z); cam.radius = 46; cam.pitch = 0.95; cam.yaw = 0.9; return 'ok'; },
@@ -38,12 +39,12 @@ const POSE = {
   pad: () => { const { world, cam, game } = window.__cb; const st = game.getState().game.structures.find(q => q.kind === 'equipment_yard') ?? game.getState().game.structures.find(q => q.kind === 'field'); const x = st ? st.x : world.camp.x, z = st ? st.z : world.camp.z; cam.target.set(x, world.groundAt(x, z), z); cam.radius = 36; cam.pitch = 1.0; cam.yaw = 0.5; return 'ok'; },
   yard: () => { const { world, cam } = window.__cb, y = world.access.yard; cam.target.set(y.x, world.groundAt(y.x, y.z), y.z); cam.radius = 30; cam.pitch = 1.0; cam.yaw = 0.5; return 'ok'; },
   farm0: () => window.__farmPose(0), farm1: () => window.__farmPose(1), farm2: () => window.__farmPose(2),
-  kind: () => { const { world, cam, game } = window.__cb; const k = window.__wantKind; const st = game.getState().game.structures.find(q => q.kind === k); if (!st) return 'none'; cam.target.set(st.x, world.groundAt(st.x, st.z), st.z); cam.radius = k.startsWith('dome') ? 70 : 34; cam.pitch = 0.9; cam.yaw = 0.7; return 'ok'; },
+  kind: () => { const { world, cam, game } = window.__cb; const k = window.__wantKind; const st = game.getState().game.structures.find(q => q.kind === k); if (!st) return 'none'; cam.target.set(st.x, world.groundAt(st.x, st.z), st.z); cam.radius = k.startsWith('dome') ? 70 : (window.__kr ?? 34); cam.pitch = 0.9; cam.yaw = 0.7; return 'ok'; },
   eye: () => { const { world, cam } = window.__cb, c = world.camp; const p = world.family.positions()[0] ?? { x: c.x, z: c.z }; const [ex, ez] = world.openSpotNear(p.x - 4, p.z + 3, 0.8); cam.placeEye(ex, ez, p.x + 4, p.z - 2, 0.45); return 'ok'; },
 };
 try {
   for (const region of regions) for (const seed of seeds) {
-    await page.goto(`http://localhost:${port}/?lowrender&looktier=high&clean&seed=${seed}&region=${region}`);
+    await page.goto(`http://localhost:${port}/?lowrender&looktier=high&clean&seed=${seed}&region=${region}${opt('--lot', '') ? `&lot=${opt('--lot', '')}&relief=${opt('--relief', 8)}` : ''}`);
     await page.waitForFunction(() => window.__cb?.qa?.renderNow, null, { timeout: 600000 });
     await page.evaluate(q => { const { game, store } = window.__cb; game.getState().setSpeed(0); store.getState().setQuality(q); window.__cb.qa.hideHud?.(true); const s = store.getState(); s.setWeatherMode('clear'); }, quality);
     await page.evaluate(() => { window.__farmPose = i => { const { world, cam } = window.__cb, f = world.farms[i]; if (!f) return 'none'; cam.target.set(f.x, world.groundAt(f.x, f.z), f.z); cam.radius = 48; cam.pitch = 1.0; cam.yaw = 0.5; return 'ok'; }; });
@@ -77,7 +78,7 @@ try {
     })));
     for (const v of views) {
       const kk = v.startsWith('k_') ? v.slice(2) : null;
-      if (kk) await page.evaluate(k => { window.__wantKind = k; }, kk);
+      if (kk) await page.evaluate(([k, r]) => { window.__wantKind = k; window.__kr = r; }, [kk, Number(opt('--kr', 34))]);
       const r = await page.evaluate(`(${POSE[kk ? 'kind' : v].toString()})()`);
       if (r === 'none') { console.log(`${tag}-${v} SKIP`); continue; }
       for (const L of looks) {
@@ -87,6 +88,16 @@ try {
         await page.waitForTimeout(200);
         const f = `${outDir}/${tag}-${v}-${L.n}.png`;
         await page.screenshot({ path: f }); console.log(f);
+        if (opt('--pick', '')) {
+          const [px, py] = opt('--pick', '').split(',').map(Number);
+          console.log('PICK', JSON.stringify(await page.evaluate(([px, py, W, H]) => {
+            const cb = window.__cb, T = cb.THREE, cam = cb.ws.camera, rc = new T.Raycaster();
+            rc.setFromCamera(new T.Vector2(px / W * 2 - 1, -(py / H) * 2 + 1), cam);
+            const hits = rc.intersectObjects(cb.ws.scene.children, true).slice(0, 8);
+            const chain = o => { const a = []; for (let q = o; q && a.length < 6; q = q.parent) a.push(q.name || q.type); return a.join('<'); };
+            return hits.map(h => ({ d: +h.distance.toFixed(2), p: [h.point.x, h.point.y, h.point.z].map(v => +v.toFixed(2)), chain: chain(h.object), mat: h.object.material?.name || h.object.material?.type }));
+          }, [px, py, W, H])));
+        }
       }
     }
   }

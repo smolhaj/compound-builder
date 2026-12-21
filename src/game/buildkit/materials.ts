@@ -1078,7 +1078,7 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
     case 'straw': m = texMat(id, paintStraw, 1, 0.95); break;
     case 'plowed': { const pm = texMat(id, paintPlowed, 1.6, 0.97); pm.emissive.set(0x3a342c); pm.emissiveIntensity = 0; m = pm; break; }
     case 'soil': { const sm = texMat(id, paintSoil, 2, 0.98); sm.emissive.set(0x2c2822); sm.emissiveIntensity = 0; m = sm; break; }
-    case 'earth': m = texMat(id, paintEarth, 1.5, 0.97); break;
+    case 'earth': { const em = texMat(id, paintEarth, 1.5, 0.97); em.emissive.set(0x24352a); em.emissiveIntensity = 0; m = em; break; }   // (the sod of a berm or a mound keeps a little moon value: a root cellar printed as a black ball at night)
     case 'packed_earth': m = texMat(id, paintPackedEarth, 1.8, 0.98); break;
     case 'pegboard': m = texMat(id, paintPegboard, 1, 0.8); break;
     case 'crop': m = new THREE.MeshStandardMaterial({ color: 0x4f8a34, roughness: 0.85 }); break;
@@ -1255,6 +1255,7 @@ export function setWindowGlow(k: number, time = 0, warmth = 1, fire = 0, far = 1
   for (const id of ['panel_steel', 'panel_dark', 'panel_light'] as const) { const ps = _cache.get(id) as THREE.MeshStandardMaterial | undefined; if (ps) ps.emissiveIntensity = 0.1 + 0.9 * (1 - Math.max(0, Math.min(1, k))); }
   // tilled soil and crops keep a little moon value (a dark brown plot would otherwise print as a black hole beside the grass)
   { const pl = _cache.get('plowed') as THREE.MeshStandardMaterial | undefined; if (pl) pl.emissiveIntensity = 0.8 * Math.max(0, Math.min(1, k)); }
+  { const ea = _cache.get('earth') as THREE.MeshStandardMaterial | undefined; if (ea) ea.emissiveIntensity = 0.7 * Math.max(0, Math.min(1, k)); }
   { const so = _cache.get('soil') as THREE.MeshStandardMaterial | undefined; if (so) so.emissiveIntensity = 1.0 * Math.max(0, Math.min(1, k)); }
   { const cr = _cache.get('crop') as THREE.MeshStandardMaterial | undefined; if (cr) { cr.emissive.set(0x142a3a); cr.emissiveIntensity = 0.8 * Math.max(0, Math.min(1, k)); } }
   const ar = _cache.get('arcology');
