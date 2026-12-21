@@ -8,6 +8,7 @@
  * canvas applies.
  */
 import * as THREE from 'three';
+import { LightReserve } from '../lightReserve';
 import { puffSprite } from '../../engine/world/fx/fxSprites';
 import { FigureLayer, FIG_POSE, FIG_SCALE, FIG_TOOL, GEAR, HEADWEAR, stridePhase } from '../../engine/world/people/figureKit';
 import type { Wear } from '../../engine/world/people/crowdWear';
@@ -282,17 +283,25 @@ export class BattleRenderer {
     this._pips.count = 0; this._pips.frustumCulled = false; this._pips.userData = { noSSAO: true };
     this._group.add(this._pips);
     // the lanterns raiders carry at night: two small warm lights (a fixed count, so the shaders never recompile), flickering
-    for (let i = 0; i < 2; i++) {
-      const l = new THREE.PointLight(0xffa24a, 0, 2.6, 2);
-      l.castShadow = false;
-      this._lanternLights.push(l); this._group.add(l);
-    }
-    for (let i = 0; i < 4; i++) {
-      const l = new THREE.PointLight(0xffc070, 0, 4, 2);
-      l.castShadow = false;
-      this._flashes.push(l); this._group.add(l);
-    }
-    for (let i = 0; i < 4; i++) { const l = new THREE.PointLight(0xff8a30, 0, 5, 2); l.castShadow = false; this._glows.push(l); this._group.add(l); }
+    // (their lights are leased from the scene's fixed reserve while a fight plays: see _leaseLights)
+    this._reserve = LightReserve.of(scene);
+  }
+
+  private readonly _reserve: LightReserve;
+  /** Take the raid's lights from the reserve (alarm 1, lanterns 2, flashes 3, fire glows 3): the scene's point-light count never changes. */
+  private _leaseLights(): void {
+    const ls = this._reserve.lease('raid', 9, 10);
+    this._alarm = ls[0] ?? null;
+    if (this._alarm) { this._alarm.color.setHex(0xff2020); this._alarm.distance = 9; this._alarm.decay = 1.6; this._alarm.intensity = 0; }
+    const set = (arr: THREE.PointLight[], from: number, n: number, color: number, dist: number) => {
+      arr.length = 0;
+      for (let i = from; i < from + n && i < ls.length; i++) { const l = ls[i]; l.color.setHex(color); l.distance = dist; l.decay = 2; l.intensity = 0; arr.push(l); }
+    };
+    set(this._lanternLights, 1, 2, 0xffa24a, 2.6); set(this._flashes, 3, 3, 0xffc070, 4); set(this._glows, 6, 3, 0xff8a30, 5);
+  }
+  private _returnLights(): void {
+    this._reserve.release('raid');
+    this._alarm = null; this._flashes.length = 0; this._glows.length = 0; this._lanternLights.length = 0;
   }
 
   get playing(): boolean { return this.battle !== null; }
@@ -406,9 +415,8 @@ export class BattleRenderer {
     this.invasion.begin(b); this.shellFx.begin();
     this.props.end();
     this._floodsOutAt = -1; this._floodBase = []; this._lightsSparked = false;
-    this._alarm = new THREE.PointLight(0xff2020, 0, 9, 1.6);
-    this._alarm.position.set(this._center.x, this._ground(this._center.x, this._center.z) + 0.8, this._center.z);
-    this._group.add(this._alarm);
+    this._leaseLights();
+    this._alarm?.position.set(this._center.x, this._ground(this._center.x, this._center.z) + 0.8, this._center.z);
   }
 
   /** Run the playback forward to time t (screenshots, scrubbing): small steps, so everything in flight at t is drawn. */
@@ -447,11 +455,8 @@ export class BattleRenderer {
     this._decals.length = 0;
     for (const f of this._floods) { this._group.remove(f); this._group.remove(f.target); f.dispose(); }
     this._floods = [];
-    if (this._alarm) { this._group.remove(this._alarm); this._alarm.dispose(); this._alarm = null; }
     this._alarmOn = false;
-    for (const f of this._flashes) f.intensity = 0;
-    for (const f of this._glows) f.intensity = 0;
-    for (const l of this._lanternLights) l.intensity = 0;
+    this._returnLights();
     this.shake = 0;
     this._layer.commit(0, false);
   }
@@ -790,7 +795,8 @@ export class BattleRenderer {
   }
 
   private _flash(p: THREE.Vector3, k: number, color: number): void {
-    const l = this._flashes[this._flashI++ % this._flashes.length];
+    const l = this._flashes[this._flashI++ % Math.max(1, this._flashes.length)];
+    if (!l) return;
     l.position.copy(p); l.color.setHex(color); l.intensity = k; l.distance = 2 + k * 0.6;
     this._puff(p, 0.06, 0.16, 0.12, 0, 0xffe0a0, 1, true);
   }
@@ -823,7 +829,8 @@ export class BattleRenderer {
   /** Flash + fireball + rising dark smoke + dust, scaled by radius. */
   private _boom(x: number, y: number, z: number, radius: number, dust: boolean): void {
     const p = new THREE.Vector3(x, y + radius * 0.25, z);
-    const l = this._flashes[this._flashI++ % this._flashes.length];
+    const l = this._flashes[this._flashI++ % Math.max(1, this._flashes.length)];
+    if (!l) return;
     l.position.copy(p).y += radius * 0.5; l.color.setHex(0xffa040); l.intensity = 30 * radius; l.distance = 6 + radius * 6;
     this._puff(p, radius * 0.15, radius * 0.9, 0.45, 0.1, 0xffd070, 1, true);
     this._puff(p, radius * 0.05, radius * 0.45, 0.25, 0.05, 0xfff4c0, 1, true);

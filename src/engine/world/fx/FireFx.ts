@@ -275,12 +275,11 @@ export class FireFx {
   private _keep = 1;
   private _q: 'high' | 'medium' | 'low' = 'medium';
   /** One warm flicker light on the hardest-burning building, so a fire at dusk or night lights the yard, the walls and the people round it
-   * (not only a sprite). It is in the scene only while something burns in dim light (a changing light count recompiles lit materials once)
-   * and never at Low. Never casts shadows. */
+   * (not only a sprite). It is in the scene from the start and always visible, at zero intensity until something burns in dim light (a changing light count recompiles every lit program once), and never lit at Low. Never casts shadows. */
   readonly light = new THREE.PointLight(0xff8a3c, 0, 20, FIRE_LIGHT_DECAY);
 
   constructor() {
-    this.light.castShadow = false; this.light.visible = false; this.light.name = 'fire_light';
+    this.light.castShadow = false; this.light.name = 'fire_light';
     this._u = {
       uSrc: { value: this._src }, uPar: { value: this._par },
       uTime: { value: 0 }, uScale: { value: 800 }, uWind: { value: new THREE.Vector2() }, uKeep: { value: 1 }, uDay: { value: 1 }, uFig: { value: Array.from({ length: MAX_FIGS }, () => new THREE.Vector3()) }, uNFig: { value: 0 },
@@ -358,7 +357,6 @@ export class FireFx {
     let best: FireSource | null = null, bw = 0.12;
     for (let i = 0; i < n; i++) { const s = sources[i]; const w = s.intensity * (1 - s.smolder); if (w > bw) { bw = w; best = s; } }
     const on = !!best && this._q !== 'low' && day < 0.92;
-    if (L.visible !== on) L.visible = on;
     if (!on || !best) { L.intensity = 0; return; }
     const f = 0.8 + 0.2 * Math.sin(time * 11.3) * Math.sin(time * 5.7 + 1.3) + 0.08 * Math.sin(time * 27);
     L.position.set(best.x, best.y + best.height * 0.35 + FIRE_LIGHT_LIFT, best.z);   // (up in the flames, not at the foot: a light a yard above the ground blew a pale hot patch out of the grass beside the building; lifted a unit more so the nearest ground sits farther from the point and keeps its texture)
