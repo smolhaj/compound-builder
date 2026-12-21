@@ -14,6 +14,7 @@ import { courses, takeCourse, startCase } from './medical';
 import { recordFavor } from './neighborLedger';
 import { isHostile } from './neighborGrudge';
 import { lifeOf } from './neighborLife';
+import { neighborRoster, rosterChild } from './neighborRoster';
 import { chronicle } from './lineage';
 import { fosterHome, nobodyHome } from './orphans';
 import { admitNewcomers, freshFirst } from './newcomers';
@@ -112,7 +113,9 @@ const DEFS: Def[] = [
       const h = homes(s).filter(n => n.members >= 2 && n.disposition > -30);
       if (!h.length) return null;
       const n = pick(r, h);
-      return { nid: n.id, kid: pick(r, KID), age: 3 + Math.floor(r() * 8), dad: pick(r, MAN) };
+      const ros = neighborRoster(s, n, 1), kid = rosterChild(s, n);
+      pick(r, KID); r(); pick(r, MAN); // same draws as before: later rolls unchanged
+      return { nid: n.id, kid: kid.first, age: kid.age, dad: ros.members[0].first };
     },
     options: [
       {
