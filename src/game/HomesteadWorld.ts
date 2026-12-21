@@ -493,9 +493,9 @@ export class HomesteadWorld {
     this.regionWorld = this.parcel.world;
     this.climate = this.regionWorld.climate;
     this.regionId = (site.region ?? 'mountain_west') as RegionId;
-    this.farms = planNeighbors(this.parcel);
-    this.camp = this._pickCamp();
     this.county = countyRoad(site.region, seed);
+    this.farms = planNeighbors(this.parcel, 3, this.county.x);
+    this.camp = this._pickCamp();
     this.countyGaps = this._findCountyGaps();
     this.plan = roadPlanFor(site, seed, this.parcel);
     this._baseRef = this.plan;

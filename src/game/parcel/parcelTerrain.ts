@@ -55,6 +55,9 @@ export interface CreekLine {
   halfWidth: number;
 }
 
+/** How far (u) past the creek's half width a pad's skirt is held to the bank line (see `sample`). */
+const PAD_CREEK_REACH = 2.5;
+
 /** A graded building pad: flat at `y` inside the rect, easing to natural ground over `skirt`. */
 /**
  * A berm (bank of earth, height > 0) or ditch (trench, height < 0) along a
@@ -569,6 +572,7 @@ export class ParcelTerrain {
       const b = cb.bbox;
       if (x >= b[0] && x <= b[2] && z >= b[1] && z <= b[3]) { const r = cb.apply(x, z, s.h); s.h = r.h; if (r.cleared) s.forest = 0; }
     }
+    const hBeforePads = s.h;
     for (const p of this._pads) {
       let d = Math.hypot(Math.max(p.x0 - x, x - p.x1, 0), Math.max(p.z0 - z, z - p.z1, 0));   // (the distance to the rect: round corners, not a square-cornered ramp)
       if (d > 0 && !p.slope) d /= 1 + 0.14 * (1 + Math.sin(x * 5.3 + z * 3.1) * Math.sin(z * 4.7 - x * 2.3));   // (a slow wobble in the foot line, so the skirt is not a ruled rectangle: it only ever widens, up to 28 percent, so no bank gets steeper; an embankment pad skips it, since its reach is long and the wobble would scale the grade with the distance; the pad itself stays flat)
@@ -586,6 +590,15 @@ export class ParcelTerrain {
         s.h += (p.y - s.h) * k;
       }
       s.forest *= 1 - k;
+    }
+    // a pad's skirt never changes what is water and what is bank (Overlap 102: a root cellar's earth skirt 2 u from the creek filled its bank's edge and left a sharp V in the waterline):
+    // channel ground below the water level is not raised above it, and bank ground is not cut below it
+    if (s.h !== hBeforePads && this._pads.length) {
+      const c = this.creek, wy = c.waterY(x);
+      if (wy > -40 && Math.abs(z - c.zAt(x)) < c.halfWidth + PAD_CREEK_REACH) {
+        if (hBeforePads < wy) { if (s.h > hBeforePads) s.h = hBeforePads; }
+        else if (s.h < wy + 0.004) s.h = wy + 0.004;
+      }
     }
     // (the road's bench and banks come after the pads: a pad's skirt that reaches the road eases into the road's banks, and never re-grades the road itself, which kept its own level)
     const bed = this._bed;

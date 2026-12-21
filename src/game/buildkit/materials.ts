@@ -1076,8 +1076,8 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
       m = mm; break;
     }
     case 'straw': m = texMat(id, paintStraw, 1, 0.95); break;
-    case 'plowed': { const pm = texMat(id, paintPlowed, 1.6, 0.97); pm.emissive.set(0x24304c); pm.emissiveIntensity = 0; m = pm; break; }
-    case 'soil': { const sm = texMat(id, paintSoil, 2, 0.98); sm.emissive.set(0x1c2a4c); sm.emissiveIntensity = 0; m = sm; break; }
+    case 'plowed': { const pm = texMat(id, paintPlowed, 1.6, 0.97); pm.emissive.set(0x3a342c); pm.emissiveIntensity = 0; m = pm; break; }
+    case 'soil': { const sm = texMat(id, paintSoil, 2, 0.98); sm.emissive.set(0x2c2822); sm.emissiveIntensity = 0; m = sm; break; }
     case 'earth': m = texMat(id, paintEarth, 1.5, 0.97); break;
     case 'packed_earth': m = texMat(id, paintPackedEarth, 1.8, 0.98); break;
     case 'pegboard': m = texMat(id, paintPegboard, 1, 0.8); break;
