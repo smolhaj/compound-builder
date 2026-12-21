@@ -58,7 +58,7 @@ export function resamplePts(p: Array<[number, number]>, step: number): Array<[nu
   return out;
 }
 
-type Shape = 'wall' | 'roof' | 'bin' | 'binCap' | 'pole' | 'tower' | 'pier' | 'gambrel' | 'cyl' | 'dome' | 'bale';
+type Shape = 'wall' | 'roof' | 'bin' | 'binCap' | 'pole' | 'tower' | 'pier' | 'gambrel' | 'cyl' | 'dome' | 'bale' | 'bush';
 
 function gableGeometry(): THREE.BufferGeometry {
   // ridge along x, base 1 × 1 at y = 0, apex at y = 1; outward winding
@@ -208,7 +208,7 @@ export class RegionalProps {
 
   /** Low rounded shrub or scrub clump (a squashed hemisphere): base center x/z/y, radii, height. */
   shrub(x: number, y: number, z: number, rx: number, h: number, color: number): void {
-    this._push('dome', x, y - 0.02, z, 0, rx, h, rx * 0.9, color);
+    this._push('bush', x, y - 0.03, z, 0, rx, h, rx * 0.9, color);
   }
 
   /** Plain box (stacks, posts, rails, tarps): center x/z, base y. */
@@ -236,6 +236,7 @@ export class RegionalProps {
       gambrel: gambrelGeometry,
       cyl: () => new THREE.CylinderGeometry(1, 1, 1, 14).translate(0, 0.5, 0),
       dome: () => new THREE.SphereGeometry(1, 14, 5, 0, Math.PI * 2, 0, Math.PI / 2),
+      bush: () => new THREE.SphereGeometry(1, 9, 5, 0, Math.PI * 2, 0, Math.PI / 2),
       bale: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 10).rotateZ(Math.PI / 2).translate(0, 0.5, 0),
     };
     const metal = new Set<Shape>(['bin', 'binCap', 'tower', 'dome']);

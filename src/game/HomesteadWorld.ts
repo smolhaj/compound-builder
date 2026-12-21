@@ -1373,6 +1373,7 @@ export class HomesteadWorld {
     const props = new RegionalProps(this._ws.scene, kind);
     const slope = (x: number, z: number) => this.parcel.region.slope(x, z);
     for (const f of this.farms) buildFarmstead(f, kind, props, this.groundAt, slope, tree);
+    this.terrain.setFarmsteads(this.farms.filter(f => !f.burned).map(f => [f.x, f.z, f.rot] as const));
     // the neighbors' line fences, the region's way (wire on T-posts, split rail, stone walls, woven wire)
     const creek = this.parcel.creek;
     // (no fence or pole stands on the county road's bridges or down the cut it spans)

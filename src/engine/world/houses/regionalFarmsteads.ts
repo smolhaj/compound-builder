@@ -446,7 +446,7 @@ const HAY_REGIONS: ReadonlySet<RegionKind> = new Set(['rust_belt', 'upper_midwes
 /**
  * Farmland 83: what stands in the neighbor's home field, so the ground round a farmstead is not a bare plane: a pasture fence round the
  * home paddock (open at the lane side), a hedgerow or tree line on the field edge, a stock tank with a trough, round bales in the hay
- * country, and in the desert (no crop fields) scrub clumps, an irrigated strip and a dry wash. Local frame as above; the yard is the
+ * country, and in the desert (no crop fields) scrub clumps, scrub clumps here and, painted on the ground, an irrigated strip, a trodden yard and a dry wash. Local frame as above; the yard is the
  * +-7.5 square, the lane arrives at (0, -5), the annex (when planned) lies behind it, so nothing is placed inside |x| < 10 and z < 28
  * except the tank and the desert scrub (outside the yard square). Instanced boxes and domes only (no new draw calls).
  */
@@ -464,27 +464,15 @@ function fieldDress(
   };
   if (kind === 'desert') {
     // scrub clumps in the yard's surround, an irrigated alfalfa strip, a dry wash
-    for (let k = 0; k < 30; k++) {
-      const a = hh(k, 1) * Math.PI * 2, r = 11 + hh(k, 2) * 22;
+    for (let k = 0; k < 64; k++) {
+      const a = hh(k, 1) * Math.PI * 2, r = 11 + hh(k, 2) * 26;
       const lx = Math.cos(a) * r, lz = Math.sin(a) * r;
       if (Math.abs(lz + 5) < 2 && Math.abs(lx) < 2.5) continue;   // the lane
       const [x, z] = W(lx, lz);
-      const rr = 0.22 + hh(k, 3) * 0.28;
-      props.shrub(x, ground(x, z), z, rr, rr * (0.55 + hh(k, 4) * 0.35), [0x6e6b44, 0x7d7650, 0x5f6440, 0x857a52][Math.floor(hh(k, 5) * 4)]);
+      const rr = 0.1 + hh(k, 3) * 0.2;
+      props.shrub(x, ground(x, z), z, rr, rr * (0.5 + hh(k, 4) * 0.4), [0x7e8058, 0x8a8a60, 0x6f7550, 0x948a5e, 0x7a7a52][Math.floor(hh(k, 5) * 5)]);
     }
-    for (let k = 0; k < 6; k++) {
-      const lz = 2 + k * 1.55;
-      if (sl(14, lz) > 0.16) continue;
-      box(14, lz, 0, 7, 0.03, 1.5, k % 2 ? 0x66803f : 0x5c7838, -0.005);
-    }
-    box(10.2, 6.2, Math.PI / 2, 9.5, 0.03, 0.3, 0x8a7a5a, -0.005);   // the head ditch
-    for (let k = -22; k <= 22; k++) {
-      const wz = (j: number): number => 21 + 3.2 * Math.sin(j * 0.21) + 1.2 * Math.sin(j * 0.53);
-      const lx = k * 1.6, lz = wz(k);
-      if (sl(lx, lz) > 0.25) continue;
-      const rot = Math.atan2(-(wz(k + 1) - wz(k)), 1.6);
-      box(lx, lz, rot, 1.9, 0.025, 1.7 + 0.5 * Math.sin(k * 0.8), 0xbfa87c, -0.01);
-    }
+    // (the irrigated alfalfa strip, its head ditch, the trodden yard and the dry wash are painted on the ground: TerrainRenderer.setFarmsteads)
     return;
   }
   const fence = FIELD_FENCE[kind] ?? 'none', hedge = FIELD_HEDGE[kind];
@@ -522,8 +510,8 @@ function fieldDress(
   // a stock tank and trough in the paddock, east of the yard
   if (kind !== 'coast' && sl(12, 4) < 0.2) {
     const [x, z] = W(12, 4);
-    props.silo(x, ground(x, z), z, 0.34, 0.16, 0x9aa0a4, null);
-    box(13.1, 4.6, 0.3, 0.9, 0.1, 0.18, 0x7e8488);
+    props.silo(x, ground(x, z), z, 0.2, 0.1, 0x9aa0a4, null);
+    box(13.1, 4.9, 0.3, 0.45, 0.07, 0.1, 0x7e8488);
   }
   // round bales scattered on the hay ground
   if (HAY_REGIONS.has(kind)) {
@@ -532,7 +520,7 @@ function fieldDress(
       const lx = 11 + hh(k, 11) * 5.5, lz = 8 + hh(k, 12) * 12;
       if (sl(lx, lz) > 0.2) continue;
       const [x, z] = W(lx, lz);
-      props.bale(x, ground(x, z), z, f.rot + hh(k, 13) * 0.5, 0.42, 0.42, [0xb8a462, 0xc2ae6a, 0xa89654][k % 3]);
+      props.bale(x, ground(x, z), z, f.rot + hh(k, 13) * 0.5, 0.26, 0.24, [0xb8a462, 0xc2ae6a, 0xa89654][k % 3]);
     }
   }
 }
