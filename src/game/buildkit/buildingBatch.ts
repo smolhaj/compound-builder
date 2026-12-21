@@ -40,6 +40,9 @@ interface Cell { sig: string; meshes: THREE.Mesh[]; sources: Map<string, THREE.M
 const NOOP_SRC = String(new THREE.Object3D().onBeforeRender);   // (an animated mesh hangs its own hook here)
 const isWear = (m: THREE.Material): boolean => !!(m as THREE.MeshStandardMaterial).defines && 'WEAR' in ((m as THREE.MeshStandardMaterial).defines as object);
 
+/** QA: a filter that keeps meshes out of the batches (to find which part of a frame a batch changes). */
+export const BATCH_DEBUG: { skip?: (m: THREE.Mesh) => boolean } = {};
+
 /** Why this mesh of a building cannot be baked into a batch right now, or null when it can. */
 export function whyNot(m: THREE.Mesh, group: THREE.Group): string | null {
   if (!m.isMesh) return 'not a mesh';
@@ -48,6 +51,7 @@ export function whyNot(m: THREE.Mesh, group: THREE.Group): string | null {
   if (!m.name.startsWith('bldg_')) return 'not a building part';
   if (!m.visible) return 'hidden';
   if (m.userData.noBatch) return 'opted out';
+  if (BATCH_DEBUG.skip?.(m)) return 'debug';
   if (m.layers.mask !== 1 && m.layers.mask !== 1 << BATCH_LAYER) return 'on another layer';
   const mat = m.material;
   if (Array.isArray(mat)) return 'material list';

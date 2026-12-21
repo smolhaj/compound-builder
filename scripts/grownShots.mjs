@@ -26,19 +26,19 @@ try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } }); page.setDefaultTimeout(600000);
   page.on('console', m => { if (m.type() === 'error') console.error('console', m.text().slice(0, 300)); });
   page.on('pageerror', e => console.error('PAGEERROR', e.message));
-  await page.goto(`http://localhost:${port}/?lowrender=1&${query}`);
-  await page.waitForFunction(() => window.__cb?.qa?.renderNow && window.__grown);
+  await page.goto(`http://localhost:${port}/?${query}`);   // (the live render loop, not ?lowrender: renderFull builds every building again, and a building just built has no wear until the next frame)
+  await page.waitForFunction(() => window.__cb?.qa && window.__grown);
   console.error('grown', JSON.stringify(await page.evaluate(() => window.__grown)));
   await page.evaluate(q => { const { game, store } = window.__cb; game.getState().setSpeed(0); store.getState().setWeatherMode('clear'); store.getState().setSeasonMode('summer'); store.getState().setQuality(q); }, q);
-  const settle = async n => { for (let i = 0; i < n; i++) { await page.evaluate(() => window.__cb.qa.renderNow()); await page.waitForTimeout(60); } };
-  await settle(10);
+  const settle = async n => { const f0 = await page.evaluate(() => window.__cb.qa.frames); await page.waitForFunction(([f0, n]) => window.__cb.qa.frames >= f0 + n, [f0, n], { polling: 100 }); };
+  await settle(40);
   const S = await page.evaluate(() => { const cb = window.__cb, g = cb.game.getState().game, w = cb.world; const h = g.structures.find(s => s.kind === 'log_house') ?? g.structures[0]; return { x: h.x, z: h.z, cx: w.camp.x, cz: w.camp.z }; });
   const poses = {
     air: () => page.evaluate(({ cx, cz }) => { const { cam } = window.__cb; window.__cb.qa.pose = null; cam.target.set(cx, 0, cz); cam.yaw = 0.4; cam.pitch = 0.75; cam.radius = 60; }, S),
     mid: () => page.evaluate(({ cx, cz }) => { const { cam } = window.__cb; window.__cb.qa.pose = null; cam.target.set(cx, 0, cz + 4); cam.yaw = 0.4; cam.pitch = 0.75; cam.radius = 34; }, S),
     eye: () => page.evaluate(({ x, z }) => { const { world } = window.__cb, gr = world.groundAt, ex = x + 4.2, ez = z + 5.2; window.__cb.qa.pose = { x: ex, y: gr(ex, ez) + 0.5, z: ez, lx: x, ly: gr(x, z) + 0.35, lz: z, fov: 55 }; }, S),
   };
-  const shot = async (name) => { await page.evaluate(q => window.__cb.qa.renderFull(q), q); await page.waitForTimeout(150); await page.evaluate(q => window.__cb.qa.renderFull(q), q); await page.waitForTimeout(150); const p = `${out}/${name}.png`; await page.screenshot({ path: p }); return p; };
+  const shot = async (name) => { await settle(3); const p = `${out}/${name}.png`; await page.screenshot({ path: p }); return p; };
   const calls = () => page.evaluate(() => { const c = window.__cb.census(); return { calls: c.drawCalls, tris: c.triangles, casters: c.shadowCasters, batch: window.__cb.world.batchStats() }; });
   const diff = async (a, b) => {
     const A = readFileSync(a).toString('base64'), B = readFileSync(b).toString('base64');
@@ -53,20 +53,20 @@ try {
   };
   for (const t of times) {
     await page.evaluate(t => window.__cb.store.getState().setTimeOfDay(t), t);
-    await settle(8);
+    await settle(10);
     for (const v of views) {
       await poses[v]();
       const tag = `${v}-${String(t).replace('.', 'h')}`;
-      await page.evaluate(() => window.__cb.world.setBatching(false)); await settle(8);
+      await page.evaluate(() => window.__cb.world.setBatching(false)); await settle(10);
       const c0 = await calls(); const a1 = await shot(`${tag}-off1`); const a2 = await shot(`${tag}-off2`);
-      await page.evaluate(() => window.__cb.world.setBatching(true)); await settle(12);
+      await page.evaluate(() => window.__cb.world.setBatching(true)); await settle(14);
       const c1 = await calls(); const b1 = await shot(`${tag}-on`);
       const row = { tag, off: c0, on: c1, noise: await diff(a1, a2), batch: await diff(a1, b1) };
       // the same again with everything that moves on its own (trees in the wind, water, smoke, people, animals, weather) hidden, so the noise floor is the renderer's alone
       await page.evaluate(() => { const h = []; window.__cb.ws.scene.children.forEach(c => { if (/^(forest_|regional_trees|willow|sagebrush|smoke|water_|stream|livestock|wildlife|family|weather_|fire_|snow_|roadLife|truck|overgrowth|bunker-folk|battle|regional_water|night_beacons)/.test(c.name || c.userData.type || '') && c.visible) { c.visible = false; h.push(c); } }); window.__stillHidden = h; });
-      await page.evaluate(() => window.__cb.world.setBatching(false)); await settle(6);
+      await page.evaluate(() => window.__cb.world.setBatching(false)); await settle(8);
       const s1 = await shot(`${tag}-still-off1`), s2 = await shot(`${tag}-still-off2`);
-      await page.evaluate(() => window.__cb.world.setBatching(true)); await settle(10);
+      await page.evaluate(() => window.__cb.world.setBatching(true)); await settle(14);
       const s3 = await shot(`${tag}-still-on`);
       row.stillNoise = await diff(s1, s2); row.stillBatch = await diff(s1, s3);
       await page.evaluate(() => { for (const c of window.__stillHidden ?? []) c.visible = true; });

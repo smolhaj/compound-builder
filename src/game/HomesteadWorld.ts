@@ -115,7 +115,7 @@ import { FRUITS, fruitLook, isOrchard, type Fruit } from '../sim/orchard';
 import { buildLayers, footingKeyOf, type Seat } from './buildkit/buildings';
 import { treadHeight } from './buildkit/terraceProps';
 import { farHiddenLayers, isFar } from './buildkit/buildingLod';
-import { BuildingBatch, whyNot, type BatchEntry } from './buildkit/buildingBatch';
+import { BATCH_DEBUG, BuildingBatch, whyNot, type BatchEntry } from './buildkit/buildingBatch';
 import { LIGHT_BUDGET, pickLights, type LightCandidate } from './lightPool';
 import { hashStr } from './buildkit/clutter';
 import { along, buildRun, solidSpans } from './perimeter/perimeterGeometry';
@@ -3470,6 +3470,8 @@ export class HomesteadWorld {
   /** Finished buildings baked into one mesh per material per cell (buildkit/buildingBatch.ts); `?nobatch` turns it off for before / after frames. */
   private readonly _batch = new BuildingBatch(() => this._ws.invalidateShadows());
   private _batchOn = typeof location === 'undefined' || !/[?&]nobatch\b/.test(location.search);
+  /** QA: keep the meshes `skip` names out of the batches (null: all in); the world bakes again at once. */
+  batchDebug(skip: ((m: THREE.Mesh) => boolean) | null): void { BATCH_DEBUG.skip = skip ?? undefined; this._batch.dispose(); this._batchClock = 0; }
   /** QA: batching on or off at run time (off gives every mesh back at once), for same-state before / after frames. */
   setBatching(on: boolean): void { this._batchOn = on; if (!on) { this._batch.update([]); this._ws.invalidateShadows(); } else this._batchClock = 0; }
   private _batchClock = 0;
