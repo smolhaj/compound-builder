@@ -133,6 +133,7 @@ import { PantryPanel } from './PantryPanel';
 import { LandGivesPanel } from './LandGivesPanel';
 import { FarmTab } from './FarmTab';
 import { farmAlert, suppliesAlert, suppliesAlertWhy } from '../sim/farmPlan';
+import { weekAskAlert } from '../sim/weekAsk';
 import { fmtKw, powerSummary } from '../sim/powerReport';
 import { energyLedger } from '../sim/energyLedger';
 import { careNote } from '../sim/powerCare';
@@ -365,14 +366,14 @@ export function Hud() {
   const tickerOn = !A && game.disaster.news.length > 0;
   const drawerShown = A && !!dOpen && !w.hudHidden && !parked;
   const frame = (host: 'left' | 'right' | 'board' | 'guide') => drawerFrame(winW, winH, w.uiScale, tickerOn, drawerShown && !!dOpen && hostOf(dOpen) === host);
-  const rawAlerts: Partial<Record<DrawerId, Tone>> = { family: familyAlert, supplies: suppliesAlert(game, foodAlert), utilities: utilAlert, defense: defenseAlert, outside: outsideAlert, projects: projectsAlert };
+  const rawAlerts: Partial<Record<DrawerId, Tone>> = { family: familyAlert, supplies: suppliesAlert(game, foodAlert) ?? weekAskAlert(game)?.tone, utilities: utilAlert, defense: defenseAlert, outside: outsideAlert, projects: projectsAlert };
   // before anything is built every need is open: that is the start, not an emergency (sim/vitals.ts calmStart)
   const barAlerts: Partial<Record<DrawerId, Tone>> = calmStart(game) ? {} : rawAlerts;
-  const barWhy: Partial<Record<DrawerId, string>> = barAlerts.supplies ? { supplies: suppliesAlertWhy(game, foodAlert) ?? '' } : {};
+  const barWhy: Partial<Record<DrawerId, string>> = barAlerts.supplies ? { supplies: suppliesAlertWhy(game, foodAlert) ?? weekAskAlert(game)?.why ?? '' } : {};
   const dimTabs = new Set<DrawerId>(RIGHT_TABS.filter(t => !shownTabs.has(t)));
   const freshTabs = new Set<DrawerId>(feel.fresh);
   const aboveBar = barBottom(tickerOn) + BAR_H * w.uiScale + 8;
-  const toolText = g.toolProblem ?? (g.tool === 'fell' ? 'Point at a tree · click marks or unmarks · Esc stops' : g.tool?.startsWith('fence:') ? 'Click corners · Shift-click the line for a vehicle gate (Shift+Alt: a pedestrian gate) · Enter lays it out · Backspace undoes · Esc cancels' : 'Click to stake it out (Shift-click to keep going) · R rotates · Esc cancels');
+  const toolText = g.toolProblem ?? (g.tool === 'fell' ? 'Point at a tree · click marks or unmarks · Esc stops' : g.tool?.startsWith('fence:') ? 'Click corners · Shift-click the line for a vehicle gate (Shift+Alt: a pedestrian gate) · Enter lays it out · Backspace undoes · Esc cancels' : 'Move the pointer onto your land, then click to stake it out (Shift-click to keep going) · R rotates · Esc cancels');
   const leftFooter = <>
     {g.spendAsk && <div style={{ border: `1px solid ${TONE.warn}`, borderRadius: 6, padding: '4px 6px', marginTop: 6, fontSize: FS.small }}>
       {g.spendAsk.cannot
@@ -471,7 +472,7 @@ export function Hud() {
           .filter(([id]) => shownTabs.has(id) || id === rightTab).map(([id, label, alert]): [RightTab, string, Tone?, boolean?] => [id, label, alert, feel.fresh.includes(id) && id !== rightTab])} value={rightTab} set={setRightTab} />}
         {!A && feel.firstHourHud && <button data-testid="show-all-tabs" onClick={() => feel.setShowAll(!feel.showAll)} title={feel.showAll ? 'Hide the tabs that have nothing to show yet' : 'Tabs appear as they become useful. Show every tab now.'} style={{ alignSelf: 'flex-end', background: 'transparent', border: 0, color: DIM, cursor: 'pointer', fontSize: FS.fine, padding: '0 2px 4px', marginTop: -4, textDecoration: 'underline' }}>{feel.showAll ? 'Hide unused tabs' : 'Show all tabs'}</button>}
         <div style={{ overflowY: 'auto', flex: 1, paddingRight: 2 }}>
-          <MaybePages on={A} drawer={rightTab} always={rightTab === 'supplies'} key={rightTab}>
+          <MaybePages on={A} drawer={rightTab} always={rightTab === 'supplies'} alerts={rightTab === 'supplies' && weekAskAlert(game) ? { season: 'warn' } : undefined} key={rightTab}>
           {rightTab === 'family' && <>
             <Page id="people">{game.people.map((p, i) => {
               const st = game.personState[i], n = st?.needs;

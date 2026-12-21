@@ -605,6 +605,20 @@ export function GameCanvas() {
     const qa: { /** QA: force the dust-storm strength 0-1. */ dust?: number; noCover?: boolean; /** QA: run the frame (sim, camera, effects) without drawing it, to skip ahead cheaply. */ skipDraw?: boolean; frames: number; frameMs: number; lowrender?: boolean; weather?: boolean; /** QA: force a severe-weather look (ice glaze, blizzard, heat) as sim/weatherThreats would draw it. */ threat?: ThreatLook; /** QA: force a ruined outside world at full strength (fallout | scorched | iceage | dust); the domes stay green. */ ruin?: RuinKind | null; renderNow?: () => Promise<void>; renderFull?: (q?: QaQuality) => Promise<void>; pose: null | { x: number; y: number; z: number; lx: number; ly: number; lz: number; fov?: number } } = { frames: 0, frameMs: 0, pose: null };
     // window.__cb.qa.season(): the DRAWN season read back (scripts/seasonQa.mjs fails a frame whose season is not the requested one)
     Object.assign(qa, { season: () => ({ doy: seasonState.doy, visual: seasonState.visual, snow: seasonState.params.snow, cold: seasonState.params.cold, fall: seasonState.params.fall, dry: seasonState.params.dry }) });
+    // window.__cb.qa.programs(): every live shader program (name, cache key head, vertex/fragment size) and the scene materials that drew with it (type, custom key, count); scripts/programProbe.mjs groups it by family
+    Object.assign(qa, { programs: () => {
+      const r = ws.renderer as unknown as { info: { programs?: Array<{ name: string; cacheKey: string }> }; properties: { get: (o: unknown) => { currentProgram?: { cacheKey: string } } } };
+      const users = new Map<string, Array<{ type: string; key: string; name: string }>>(), seen = new Set<unknown>();
+      ws.scene.traverse((o: THREE.Object3D) => {
+        const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined; if (!m) return;
+        for (const mat of Array.isArray(m) ? m : [m]) {
+          if (seen.has(mat)) continue; seen.add(mat);
+          const cp = r.properties.get(mat).currentProgram; if (!cp) continue;
+          const arr = users.get(cp.cacheKey) ?? []; arr.push({ type: mat.type, key: mat.customProgramCacheKey?.() ?? '', name: mat.name }); users.set(cp.cacheKey, arr);
+        }
+      });
+      return (r.info.programs ?? []).map(p => ({ name: p.name, cacheKey: p.cacheKey.length, keyHead: p.cacheKey, users: users.get(p.cacheKey) ?? [] }));
+    } });
     // window.__cb.qa.renderNow(): draw one frame (a promise); renderFull('high'|'medium'): one slow full-quality, full-resolution shot
     Object.assign(qa, { integrity: integrityLog, /** QA: objects whose projected box overlaps the lens region under the live camera (name, kind, distance, area). */ lensScan: (o?: LensScanOpts) => lensScan(ws.scene, ws.camera, o) });   // window.__cb.qa.integrity: the bounded visual-integrity log (docs/VISUAL_QA.md)
     // window.__cb.qa.hideHud(true): hide EVERY overlay (top and bottom bars, chips, toasts) and leave only the canvas; store.hudHidden folds the side panels only
