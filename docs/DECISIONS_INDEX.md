@@ -1150,5 +1150,5 @@ First row that names each save version (a row may bump several). Current value: 
 - Fight UI 88: the live raid Orders bar moves from the lower left (over the action) into the top letterbox ba... ([row](DECISIONS.md#L812))
 - Instprops 93: small instanced farm props no longer print near-black (render only: no sim rule, no state, no... ([row](DECISIONS.md#L813))
 - Kin cards and weekly asks 94 ([row](DECISIONS.md#L814))
-- Chronicle 97: four playthru 92 findings fixed in the presentation layer (no rule, price, balance or save ch... ([row](DECISIONS.md#L816))
-- Charter 96 (New Game step 3 layout only: no rule, balance, default or state change; save unchanged) ([row](DECISIONS.md#L818))
+- Chronicle 97: four playthru 92 findings fixed in the presentation layer (no rule, price, balance or save ch... ([row](DECISIONS.md#L815))
+- Charter 96 (New Game step 3 layout only: no rule, balance, default or state change; save unchanged) ([row](DECISIONS.md#L816))
