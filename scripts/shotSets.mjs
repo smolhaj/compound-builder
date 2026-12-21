@@ -588,8 +588,18 @@ const catNear = (i, back, dy, ly, fov = 50) => `{ const W = cb.world, g = W.grou
   const ax = p ? Math.atan2(p.x - d.x, p.z - d.z) + Math.PI / 2 : 0.8;
   const [cx, cz] = W.openSpotNear(d.x + Math.sin(ax) * ${back}, d.z + Math.cos(ax) * ${back}, 0.2);
   cb.qa.pose = { x: cx, y: g(cx, cz) + ${dy}, z: cz, lx: d.x, ly: g(d.x, d.z) + ${ly}, lz: d.z, fov: ${fov} }; }`;
-const catAerial = (i, r, pitch) => `{ cb.qa.pose = null; const d = cb.world.cats.positions()[${i}]; if (!d) return; cb.cam.target.set(d.x, 0.03, d.z); cb.cam.radius = ${r}; cb.cam.pitch = ${pitch}; cb.cam.yaw = 0.7; }`;
+const catAerial = (i, r, pitch) => `{ cb.qa.pose = null; const d = cb.world.cats.positions()[${i}]; if (!d) return; const dr = cb.world.cats.drawn().find(q => q.id === d.id); cb.cam.target.set(d.x, (dr ? dr.y : 0) + 0.03, d.z); cb.cam.radius = ${r}; cb.cam.pitch = ${pitch}; cb.cam.yaw = 0.7; }`;
+// scale: the camera sits low to the side of the line between the cat and the nearest person (both in frame), so a 0.28 person and a ~0.04 cat read together
+const catScale = (i, side, dy, fov = 45) => `{ const W = cb.world, g = W.groundAt, cs = W.cats.positions(), ps = W.family.positions();
+  if (!cs.length || !ps.length) return;
+  const d = cs[Math.min(${i}, cs.length - 1)]; let p = ps[0]; for (const q of ps) if (Math.hypot(q.x - d.x, q.z - d.z) < Math.hypot(p.x - d.x, p.z - d.z)) p = q;
+  const mx = (p.x + d.x) / 2, mz = (p.z + d.z) / 2, dx = p.x - d.x, dz = p.z - d.z, L = Math.hypot(dx, dz) || 1;
+  const [cx, cz] = W.openSpotNear(mx - dz / L * ${side}, mz + dx / L * ${side}, 0.15);
+  cb.qa.pose = { x: cx, y: g(cx, cz) + ${dy}, z: cz, lx: mx, ly: g(mx, mz) + 0.16, lz: mz, fov: ${fov} }; }`;
 SETS.cats = [
+  { name: 'cats-scale-person-eye-12h5', time: 12.5, season: 'summer', setup: catsSetup + toHour(12.5) + catAerial(1, 1.5, 0.3), cam: { x: C, z: C, yaw: 0, pitch: 0.3, radius: 1.5 }, frames: 24 },
+  { name: 'cats-scale-person-eye-16', time: 16, season: 'summer', setup: catsSetup + toHour(16) + catAerial(1, 1.5, 0.3), cam: { x: C, z: C, yaw: 0, pitch: 0.3, radius: 1.5 }, frames: 24 },
+  { name: 'cats-night-lit-close', time: 20.5, season: 'summer', setup: catsSetup + toHour(20.5) + "{ cb.store.getState().setBuildingView('cutaway'); " + catAerial(1, 0.45, 0.9).slice(1), cam: { x: C, z: C, yaw: 0, pitch: 0.8, radius: 0.45 }, frames: 28 },
   { name: 'cats-barn-morning-eye', time: 7.5, season: 'summer', setup: catsSetup + toHour(7.5) + catNear(0, 0.9, 0.1, 0.03), cam: { x: C, z: C, yaw: 0, pitch: 0.2, radius: 1 }, frames: 24 },
   { name: 'cats-barn-morning-wide-person', time: 7.5, season: 'summer', setup: catsSetup + toHour(7.5) + catNear(0, 2.2, 0.2, 0.06, 55), cam: { x: C, z: C, yaw: 0, pitch: 0.2, radius: 2 }, frames: 24 },
   { name: 'cats-house-day-eye', time: 12.5, season: 'summer', setup: catsSetup + toHour(12.5) + catNear(1, 1.0, 0.1, 0.03), cam: { x: C, z: C, yaw: 0, pitch: 0.2, radius: 1 }, frames: 24 },
