@@ -25,7 +25,7 @@ export type KitMaterialId = 'snow' | 'timber_lap' | 'trim' | 'fieldstone' | 'met
   // interior finishes and furnishings
   | 'pine_panel' | 'wood_dark' | 'wood_mid' | 'iron' | 'steel_galv' | 'enamel' | 'quilt_red' | 'quilt_blue' | 'linen' | 'rug' | 'books' | 'lamp' | 'cutcap' | 'crockery'
   // more buildings
-  | 'concrete' | 'metal_siding' | 'log_wall' | 'log_end' | 'board_batten' | 'wire_mesh' | 'straw' | 'soil' | 'crop' | 'grain' | 'earth' | 'packed_earth' | 'pegboard' | 'steel' | 'paint_red' | 'paint_green' | 'paint_yellow' | 'paint_bunker' | 'paint_dado' | 'bulkhead' | 'glow' | 'glow_oil' | 'glow_electric' | 'glow_curtain' | 'glow_off' | 'whitewash' | 'wet_concrete' | 'bulb' | 'copper' | 'lead' | 'rubber' | 'gauge'
+  | 'concrete' | 'metal_siding' | 'log_wall' | 'log_end' | 'board_batten' | 'wire_mesh' | 'straw' | 'soil' | 'plowed' | 'crop' | 'grain' | 'earth' | 'packed_earth' | 'pegboard' | 'steel' | 'paint_red' | 'paint_green' | 'paint_yellow' | 'paint_bunker' | 'paint_dado' | 'bulkhead' | 'glow' | 'glow_oil' | 'glow_electric' | 'glow_curtain' | 'glow_off' | 'whitewash' | 'wet_concrete' | 'bulb' | 'copper' | 'lead' | 'rubber' | 'gauge'
   // perimeter
   | 'hedge' | 'hedge2' | 'hedge_berry' | 'container_red' | 'container_blue' | 'container_green' | 'container_tan' | 'container_black' | 'container_rust'
   // homey decor (procedural art)
@@ -76,7 +76,7 @@ const TEX_WORLD: Partial<Record<KitMaterialId, number>> = {
   curtain: 0.15, curtain_red: 0.15, hedge: 0.25, hedge2: 0.25,
   pine_panel: 0.5, quilt_red: 0.12, quilt_blue: 0.12, rug: 0.3, books: 0.1,
   lap_white: 0.5, lap_sage: 0.5, lap_blue: 0.5, lap_butter: 0.5, lap_red: 0.5, lap_grey: 0.5, brick: 0.3, metal_roof_red: 0.5, vinyl: 0.5, shingle: 0.5, stucco: 0.6, sod: 0.5, shake: 0.45,
-  panel_steel: 0.36, panel_dark: 0.36, panel_light: 0.36, concrete: 0.6, whitewash: 0.5, wet_concrete: 0.6, metal_siding: 0.5, container_red: 0.4, container_blue: 0.4, container_green: 0.4, container_tan: 0.4, container_black: 0.4, container_rust: 0.4, shell_blue: 0.4, shell_rust: 0.4, shell_tan: 0.4, shell_green: 0.4, shell_forest: 0.4, shell_navy: 0.4, shell_grey: 0.4, log_wall: 0.5, board_batten: 0.5, packed_earth: 0.6, wire_mesh: 0.15, straw: 0.3, soil: 0.4, earth: 0.8, pegboard: 0.2,
+  panel_steel: 0.36, panel_dark: 0.36, panel_light: 0.36, concrete: 0.6, whitewash: 0.5, wet_concrete: 0.6, metal_siding: 0.5, container_red: 0.4, container_blue: 0.4, container_green: 0.4, container_tan: 0.4, container_black: 0.4, container_rust: 0.4, shell_blue: 0.4, shell_rust: 0.4, shell_tan: 0.4, shell_green: 0.4, shell_forest: 0.4, shell_navy: 0.4, shell_grey: 0.4, log_wall: 0.5, board_batten: 0.5, packed_earth: 0.6, wire_mesh: 0.15, straw: 0.3, soil: 0.4, plowed: 1.2, earth: 0.8, pegboard: 0.2,
   // 1 repeat: a 1.5 × 1.5 m patch of pea gravel; 2 × 2 pavers of 45 cm; 1.8 m of 13 cm floorboards
   gravel: 0.25, pavers: 0.15, floorboards: 0.3,
 };
@@ -684,6 +684,33 @@ function paintStraw(): HTMLCanvasElement {
   return c;
 }
 
+/**
+ * The plowed ground of a field or garden before anything is planted (the foundation layer). Playthru 92: a field that waited years for its crop stage
+ * was a flat near-black slab beside the compound (the dark loam of `soil` has no rows and, seen from above in snow or at dusk, reads as a hole).
+ * Lighter loam with ridges and furrows running front to back, so an unplanted plot reads as plowed ground. Colors are RGB triples (tested).
+ */
+export const PLOWED = { base: [112, 88, 62], ridge: [138, 110, 78], furrow: [78, 58, 40] } as const;
+const luma = (c: readonly number[]): number => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+export const SOIL_BASE = [72, 52, 36] as const;
+/** How much lighter the plowed base is than the garden loam (a test holds it above 1.4). */
+export const plowedLift = (): number => luma(PLOWED.base) / luma(SOIL_BASE);
+
+function paintPlowed(): HTMLCanvasElement {
+  const N = 128;
+  const [c, g] = canvas(N);
+  const r = lcg(211);
+  g.fillStyle = rgb(...PLOWED.base);
+  g.fillRect(0, 0, N, N);
+  // furrows run down the texture's y axis, eight to a tile: a ridge, then a furrow
+  for (let i = 0; i < 8; i++) {
+    const x = i * N / 8;
+    g.fillStyle = rgb(...PLOWED.ridge); g.fillRect(x + N / 32, 0, N / 16, N);
+    g.fillStyle = rgb(...PLOWED.furrow); g.fillRect(x + N / 8 * 0.62, 0, N / 24, N);
+  }
+  for (let k = 0; k < 420; k++) { const t = r(); g.fillStyle = `rgba(${t < 0.5 ? '60,44,30' : '150,122,90'},${0.25 + r() * 0.35})`; g.fillRect(r() * N, r() * N, 1 + r() * 3, 1 + r() * 3); }
+  return c;
+}
+
 /** Tilled garden soil: dark loam with clods. */
 function paintSoil(): HTMLCanvasElement {
   const N = 128;
@@ -1049,6 +1076,7 @@ export function kitMaterial(id: KitMaterialId): THREE.MeshStandardMaterial {
       m = mm; break;
     }
     case 'straw': m = texMat(id, paintStraw, 1, 0.95); break;
+    case 'plowed': { const pm = texMat(id, paintPlowed, 1.6, 0.97); pm.emissive.set(0x24304c); pm.emissiveIntensity = 0; m = pm; break; }
     case 'soil': { const sm = texMat(id, paintSoil, 2, 0.98); sm.emissive.set(0x1c2a4c); sm.emissiveIntensity = 0; m = sm; break; }
     case 'earth': m = texMat(id, paintEarth, 1.5, 0.97); break;
     case 'packed_earth': m = texMat(id, paintPackedEarth, 1.8, 0.98); break;
@@ -1226,6 +1254,7 @@ export function setWindowGlow(k: number, time = 0, warmth = 1, fire = 0, far = 1
   // the lifted self-light of the painted panel steel (so shaded gates read by day) fades with the daylight: a dim blue-gray at night, never glowing
   for (const id of ['panel_steel', 'panel_dark', 'panel_light'] as const) { const ps = _cache.get(id) as THREE.MeshStandardMaterial | undefined; if (ps) ps.emissiveIntensity = 0.1 + 0.9 * (1 - Math.max(0, Math.min(1, k))); }
   // tilled soil and crops keep a little moon value (a dark brown plot would otherwise print as a black hole beside the grass)
+  { const pl = _cache.get('plowed') as THREE.MeshStandardMaterial | undefined; if (pl) pl.emissiveIntensity = 0.8 * Math.max(0, Math.min(1, k)); }
   { const so = _cache.get('soil') as THREE.MeshStandardMaterial | undefined; if (so) so.emissiveIntensity = 1.0 * Math.max(0, Math.min(1, k)); }
   { const cr = _cache.get('crop') as THREE.MeshStandardMaterial | undefined; if (cr) { cr.emissive.set(0x142a3a); cr.emissiveIntensity = 0.8 * Math.max(0, Math.min(1, k)); } }
   const ar = _cache.get('arcology');
