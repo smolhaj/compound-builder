@@ -485,7 +485,7 @@ function fieldDress(
   const fence = FIELD_FENCE[kind] ?? 'none', hedge = FIELD_HEDGE[kind];
   // the home paddock fence: both flanks and the back, open on the road side (the lane)
   if (fence !== 'none') {
-    const X = 18, Z0 = -2, Z1 = 24, step = 0.7;
+    const X = 18, Z0 = -2, Z1 = 24, step = 1.0;
     const run = (ax: number, az: number, bx: number, bz: number): void => {
       const n = Math.round(Math.hypot(bx - ax, bz - az) / step), rot = Math.atan2(az - bz, bx - ax);
       for (let i = 0; i < n; i++) {

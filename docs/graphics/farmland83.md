@@ -14,3 +14,6 @@ Problem (region sweep 76, ranked 2): neighbor farmland read flat. Crop fields we
 - **PNW tarps**: weathered gray-green and gray drapes over the top of the straw stacks instead of a white or bright blue slab.
 
 No state, no sim rule, no save bump. Frames stay in `/tmp/claude-0/farmland83/` (not committed).
+
+## Cost
+`scripts/perfBudget.mjs --scenes mountain --tiers medium,high` main vs branch: medium calls 359 to 360, triangles 742,570 to 748,270, shadow triangles 238,674 to 238,674, heap 95.54 to 93.98 MB; high calls 358 to 360, triangles 1,041,566 to 1,047,266, shadow triangles 290,110 to 290,110, heap 111.72 to 110.32 MB. The fence is a new non-casting `thin` shape (a first version cast shadows and went over the shadow-triangle budget), and `RegionalProps.finish` now releases its Matrix4 lists after the instance buffers are built (that is the heap saving). `loadMs` is over 60 s on main and branch alike on this loaded box.

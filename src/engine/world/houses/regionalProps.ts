@@ -254,6 +254,7 @@ export class RegionalProps {
       const mesh = new THREE.InstancedMesh(g, mat, l.mats.length);
       const c = new THREE.Color();
       l.mats.forEach((m, i) => { mesh.setMatrixAt(i, m); mesh.setColorAt(i, c.setHex(l.cols[i])); });
+      l.mats.length = 0; l.cols.length = 0;   // (the instance buffers hold them now: the Matrix4 objects were kept for the life of the world)
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       mesh.frustumCulled = false;
