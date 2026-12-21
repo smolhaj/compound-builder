@@ -27,7 +27,7 @@ export const BAR = {
 export const DESIGN_WIDTHS: readonly ChipWidth[] = [
   { id: 'threat', full: 150, compact: 84 }, { id: 'cash', full: 80, compact: 80 }, { id: 'debt', full: 96, compact: 70 },
   { id: 'food', full: 67, compact: 67 }, { id: 'water', full: 75, compact: 75 }, { id: 'power', full: 83, compact: 59 },
-  { id: 'needs', full: 46, compact: 46 }, { id: 'defense', full: 110, compact: 50 }, { id: 'morale', full: 73, compact: 34 }, { id: 'fuel', full: 67, compact: 67 },
+  { id: 'needs', full: 46, compact: 46 }, { id: 'defense', full: 110, compact: 50 }, { id: 'morale', full: 73, compact: 66 }, { id: 'fuel', full: 67, compact: 67 },
 ];
 
 /**

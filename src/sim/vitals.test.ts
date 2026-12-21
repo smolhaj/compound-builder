@@ -72,6 +72,12 @@ describe('bar chips (defense folds into threat, mood and fuel share a chip)', ()
     const c = barChips(chips(fresh())).map(x => x.id);
     expect(c).toEqual(['threat', 'cash', 'food', 'water', 'power', 'needs', 'morale']);
   });
+  it('the compact mood chip always carries a word (Mood N, or Fuel N d when fuel is the worry)', () => {
+    const m = barChips(chips(fresh())).find(c => c.id === 'morale')!;
+    expect(m.compact).toMatch(/^Mood \d+$/);
+    const all = chips(fresh()).map(c => (c.id === 'fuel' ? { ...c, tone: 'bad' as const, quiet: false, compact: '3 d' } : c));
+    expect(barChips(all).find(c => c.id === 'morale')!.compact).toBe('Fuel 3 d');
+  });
   it('a bad folded part keeps its warning visible on the folded chip', () => {
     const all = chips(fresh()).map(c => (c.id === 'fuel' ? { ...c, tone: 'bad' as const, quiet: false, compact: '1 d' } : c.id === 'defense' ? { ...c, tone: 'warn' as const } : c));
     const bar = barChips(all);
