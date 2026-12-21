@@ -161,6 +161,17 @@ export const REGION_CROPS: Record<RegionKind, Array<[CropId, number]>> = {
   upper_midwest: [['hay', 0.32], ['silage', 0.24], ['corn', 0.22], ['soy', 0.12], ['pasture', 0.1]],
 };
 
+/** How a crop's field is worked, for the terrain shader's field-level marks: 1 hay / meadow, 2 row crop, 3 pasture / range, 4 fallow, 0 plain. */
+export function cropTexture(id: CropId): number {
+  switch (id) {
+    case 'hay': case 'alfalfa': case 'grassSeed': return 1;
+    case 'corn': case 'soy': case 'wheat': case 'cotton': case 'rowVeg': case 'silage': return 2;
+    case 'pasture': case 'warmPasture': case 'rangePasture': case 'prairie': return 3;
+    case 'fallow': return 4;
+    default: return 0;
+  }
+}
+
 /** Number of crop slots the shader takes. */
 export const CROP_SLOTS = 6;
 
