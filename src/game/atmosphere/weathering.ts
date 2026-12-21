@@ -243,6 +243,7 @@ export function patchWear(m: THREE.MeshStandardMaterial, cls: WearClass): void {
 }
 
 const _batchOf = new WeakMap<THREE.Material, THREE.Material>();
+const _batchPairs: Array<[THREE.MeshStandardMaterial, THREE.MeshStandardMaterial]> = [];
 /**
  * The copy of a wear material that a building batch draws (game/buildkit/buildingBatch.ts): many buildings baked into one world-space mesh, so the two
  * things the wear shader reads from the object (its height above its pad and its origin, `vWearL.y` and `vBdO`) come from a per-vertex `aBd` = (x, z, pad y)
@@ -267,7 +268,19 @@ export function batchMaterialOf(m: THREE.Material): THREE.Material {
   const key = src.customProgramCacheKey;
   c.customProgramCacheKey = () => key.call(src) + ':batch';
   _batchOf.set(m, c);
+  _batchPairs.push([src, c as THREE.MeshStandardMaterial]);
   return c;
+}
+
+/**
+ * Copy what the world changes on a kit material while it runs (the night dim of the roofs and trim, the wet roughness, the glow) onto its batch copy: the copy is a clone, so it
+ * does not see those writes. Cheap (a few dozen materials); the batches call it every frame.
+ */
+export function syncBatchMaterials(): void {
+  for (const [s, c] of _batchPairs) {
+    c.color.copy(s.color); c.emissive.copy(s.emissive); c.emissiveIntensity = s.emissiveIntensity;
+    c.roughness = s.roughness; c.metalness = s.metalness; c.opacity = s.opacity; c.envMapIntensity = s.envMapIntensity; c.visible = s.visible;
+  }
 }
 
 /** The winter roof's snow slabs: their top face drops toward the roof as the snow thins (`aLift`: the slab's up times its depth, w = 1 on the top face; `uIce.x` the snow). */

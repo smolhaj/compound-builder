@@ -23,8 +23,8 @@ const MOAT_SETUP = `{ const G = window.__cb.game, c = window.__cb.world.camp, R 
   G.getState().planRun('covered_bridge', [[c.x - 2, c.z + R + 1], [c.x - 2, c.z + R - 1]], []);
   G.setState(s => { const g = structuredClone(s.game); for (const r of g.perimeter) { r.done = r.hours; r.supplied = true; r.finishedAt = g.clock.t - 10; } return { game: g }; }); }`;
 const only = opt('--scenes', '') ? opt('--scenes', '').split(',') : null;   // e.g. --scenes dome_glass,dome_arcology
-const GROWN_QUERY = 'clean&seed=7&region=appalachia&lot=bench&relief=4&acres=80&lotseed=8&elev=400&grown=1';   // the grown homestead (game/grownScene.ts): about 60 finished structures, a fence, 22 people, at year 15
-const EXTRA = { grown: { query: GROWN_QUERY, tiers: {} }, grown_nobatch: { query: GROWN_QUERY + '&nobatch', tiers: {} }, mountain_nobatch: { query: budget.scenes.mountain.query + '&nobatch', tiers: {} }, moat: { query: 'clean&seed=7&region=pnw&lot=hillside&lotcut&relief=9&acres=40&lotseed=8&elev=600&showcase=mountain', tiers: {}, setup: MOAT_SETUP } };   // (print-only: the mountain showcase with a moat ring and a covered bridge; no limits, so never over budget)
+const EXTRA = { grown_nobatch: { query: (budget.scenes.grown?.query ?? '') + '&nobatch', tiers: {} },   // (the grown homestead of game/grownScene.ts with the building batches off: the before numbers)
+   mountain_nobatch: { query: budget.scenes.mountain.query + '&nobatch', tiers: {} }, moat: { query: 'clean&seed=7&region=pnw&lot=hillside&lotcut&relief=9&acres=40&lotseed=8&elev=600&showcase=mountain', tiers: {}, setup: MOAT_SETUP } };   // (print-only: the mountain showcase with a moat ring and a covered bridge; no limits, so never over budget)
 const scenes = Object.fromEntries(Object.entries({ ...budget.scenes, ...EXTRA }).filter(([k]) => !only || only.includes(k)));
 const watchdogMin = Number(opt('--watchdog-min', process.env.PERF_WATCHDOG_MIN || 48));
 setTimeout(() => { console.error(`perfBudget watchdog: over ${watchdogMin} minutes, giving up`); process.exit(2); }, watchdogMin * 60 * 1000).unref();

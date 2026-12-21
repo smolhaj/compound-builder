@@ -3498,6 +3498,7 @@ export class HomesteadWorld {
   }
   private _updateBuildingBatch(dt: number): void {
     if (!this._batchOn) return;
+    this._batch.syncMaterials();   // (every frame: the night dim of a roof is a slow fade the clones must follow)
     this._batchClock -= dt;
     if (this._batchClock > 0) return;
     this._batchClock = 0.25;

@@ -14,7 +14,7 @@
  * Pure THREE, no GL: `scripts/perfBudget.mjs` counts the result and `buildingBatch.test.ts` checks the bake against the source geometry.
  */
 import * as THREE from 'three';
-import { batchMaterialOf } from '../atmosphere/weathering';
+import { batchMaterialOf, syncBatchMaterials } from '../atmosphere/weathering';
 
 /** The layer a batched source mesh is moved to (the camera draws layer 0 only). */
 export const BATCH_LAYER = 3;
@@ -149,6 +149,9 @@ export class BuildingBatch {
   private readonly _keep: number;
   constructor(onShadows: () => void, min = BATCH_MIN, keep = BATCH_KEEP) { this._onShadows = onShadows; this._min = min; this._keep = Math.min(keep, min); this.group.name = 'building_batch'; this.group.userData.type = 'building_batch'; }
 
+  /** The copies of wear materials follow what the world writes on the originals (night, weather): every frame. */
+  syncMaterials(): void { syncBatchMaterials(); }
+
   /** Draw calls the batches add and the source meshes they replace (QA, the census prints the rest). */
   stats(): { cells: number; batchMeshes: number; buildings: number; sources: number } {
     let b = 0, bl = 0, s = 0;
@@ -158,6 +161,7 @@ export class BuildingBatch {
 
   /** Bring the batches in line with the buildings. Cheap when nothing changed (one signature per building). `max`: cells re-baked per call. */
   update(entries: readonly BatchEntry[], max = 2): void {
+    syncBatchMaterials();
     const byCell = new Map<string, Array<{ e: BatchEntry; items: Item[] }>>();
     for (const e of entries) {
       if (!e.eligible) continue;

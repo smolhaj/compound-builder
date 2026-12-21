@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
-vi.mock('../atmosphere/weathering', () => ({ batchMaterialOf: (m: THREE.Material) => m }));
+vi.mock('../atmosphere/weathering', () => ({ batchMaterialOf: (m: THREE.Material) => m, syncBatchMaterials: () => {} }));
 const { BuildingBatch, bake, BATCH_LAYER } = await import('./buildingBatch');
 
 const plain = (): THREE.BufferGeometry => { const g = new THREE.BoxGeometry(1, 1, 1); g.clearGroups(); return g; };

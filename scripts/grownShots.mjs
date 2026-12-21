@@ -17,7 +17,7 @@ const out = resolve(opt('--out', '/tmp/claude-0/townperf98/frames')), q = opt('-
 const times = opt('--times', '12,22').split(',').map(Number), views = opt('--views', 'air,mid,eye').split(',');
 const query = opt('--url', 'clean&seed=7&region=appalachia&lot=bench&relief=4&acres=80&lotseed=8&elev=400&grown=1');
 mkdirSync(out, { recursive: true });
-setTimeout(() => { console.error('watchdog'); process.exit(2); }, 1500000).unref();
+setTimeout(() => { console.error('watchdog'); process.exit(2); }, 3600000).unref();
 const vite = spawn('node', ['node_modules/vite/bin/vite.js', '--config', 'scripts/vite.shots.config.ts', '--port', String(port), '--strictPort'], { stdio: ['ignore', 'pipe', 'inherit'] });
 await new Promise((ok, fail) => { vite.stdout.on('data', d => /localhost:\d+/.test(String(d).replace(/\x1b\[[0-9;]*m/g, '')) && ok()); vite.on('exit', c => fail(new Error('vite ' + c))); });
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });

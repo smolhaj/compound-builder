@@ -35,11 +35,7 @@ try {
     '2-no-transparent': 'm => m.material.transparent',
     '3-no-wear': 'm => !!m.material.defines && "WEAR" in m.material.defines',
     '4-only-wear': 'm => !(!!m.material.defines && "WEAR" in m.material.defines)',
-    '5-no-agewear': 'm => m.material.name === "kit_age_wear"',
-    '6-no-glass-glow': 'm => /glass|glow|spill/.test(m.material.name)',
-    '7-all-again': null,
-    '8-no-transparent-again': 'm => m.material.transparent',
-    '9-all-again': null,
+    '7-no-glow-names': 'm => /glow|spill|hearth/.test(m.material.name)',
   };
   for (const [name, f] of Object.entries(V)) { await page.evaluate(f => window.__cb.world.batchDebug(f ? eval(f) : null), f); await settle(10); await page.evaluate(() => window.__cb.world.settleBatches()); await settle(3); await shot(name); }
 } finally { await browser.close(); vite.kill(); }
