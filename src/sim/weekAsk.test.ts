@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newGame, type GameState } from './state';
-import { answerAsk, answerProblem, buildAsk, choreRows, choreWindow, weeklyDay, weeklyOf, REPAIR_BREAK_USD, doChore } from './weekAsk';
+import { answerAsk, answerProblem, buildAsk, choreRows, choreWindow, weeklyDay, weeklyOf, weekAskAlert, REPAIR_BREAK_USD, doChore } from './weekAsk';
 import { regionFor } from './climate';
 import { calendarOf } from './state';
 
@@ -22,6 +22,17 @@ describe('weekly asks', () => {
     const money = a.money; advanceDays(a, 8);
     expect(a.money).toBe(money);
     expect(weeklyOf(a).lapsed).toBeGreaterThan(0);
+  });
+  it('says so in the log when the ask is raised, and marks the Supplies tab until it is answered', () => {
+    const g = game();
+    expect(weekAskAlert(g)).toBeUndefined();
+    const lines = advanceDays(g, 10);
+    const ask = weeklyOf(g).ask; expect(ask).toBeTruthy();
+    expect(lines.some(l => l.startsWith(`This week: ${ask!.title}`))).toBe(true);
+    expect(weekAskAlert(g)?.tone).toBe('warn');
+    expect(weekAskAlert(g)?.why).toContain(ask!.title);
+    weeklyOf(g).ask = null;
+    expect(weekAskAlert(g)).toBeUndefined();
   });
   it('does not repeat a kind straight away', () => {
     const g = game(); const kinds: string[] = [];
