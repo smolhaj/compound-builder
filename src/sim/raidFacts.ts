@@ -4,7 +4,7 @@
  */
 import type { BreachWhere, RaidFacts } from './battleTypes';
 import type { LootItem } from './raidOutcomes';
-import { singularPhrase } from './words';
+import { singularPhrase, pluralize } from './words';
 import { sentenceName } from './kindName';
 
 const LEADERS = ['Dale', 'Rusty', 'Cole', 'Mack', 'Boone', 'Hank', 'Dutch', 'Reyes', 'Tate', 'Walker', 'Vance', 'Kincaid', 'Deke', 'Ortega', 'Pruitt', 'Slade'];
@@ -55,4 +55,12 @@ export function raidText(f: Pick<RaidFacts, 'result' | 'linePassed' | 'beatenBac
   const ppl = people ? ` People: ${people}.` : '';
   if (f.result === 'breached') return `The crew ${how(b?.method, b?.where ?? null)} and holds the yard. The houses still stand.${lost}${fire}${ppl}${failed}`;
   return `The crew ${how(b?.method, b?.where ?? null)} and overran the houses.${lost}${fire}${ppl}${failed}`;
+}
+
+/** What a held fence cost the place, for the card's title and text: never a clean "held" when someone on the place was killed or hurt (pure; words only). */
+export function heldCost(hurt: number, killed: number): { title: string; text: string } {
+  if (hurt <= 0 && killed <= 0) return { title: '', text: '' };
+  const parts = [killed > 0 ? `${killed} killed` : '', hurt > 0 ? `${hurt} hurt` : ''].filter(Boolean).join(' and ');
+  const said = [killed > 0 ? `${pluralize(killed, 'person', 'people')} on the place ${killed === 1 ? 'was' : 'were'} killed` : '', hurt > 0 ? `${pluralize(hurt, 'person', 'people')} ${killed > 0 ? '' : 'on the place '}${hurt === 1 ? 'was' : 'were'} hurt` : ''].filter(Boolean).join(' and ');
+  return { title: `, but ${parts}`, text: ` ${said[0].toUpperCase()}${said.slice(1)} in the fight.` };
 }

@@ -94,6 +94,7 @@ import { vetArrival } from './gateVetting';
 import { admitNewcomers, resolveShelter, strangerArrival, type Extras, type ShelterWhy } from './newcomers';
 import { gallonsText } from './units';
 import { pluralize, familyLabel, pluralSurname } from './words';
+import { heldCost } from './raidFacts';
 import { prepPosture } from './roadWarn';
 import { markKind, takeMark } from './roadPassers';
 import { letGoCard } from './catCare';
@@ -1155,13 +1156,16 @@ export function resolve(s: GameState, stance: Stance): Outcome {
       g.battle = b;
       const stockBefore = stockTotal(s);
       const hurtBefore = new Set(s.personState.filter(ps => ps.needs.died == null && ps.needs.hurt.length > 0).map(ps => ps.id));
+      const aliveBefore = new Set(s.personState.filter(ps => ps.needs.died == null).map(ps => ps.id));
       const battleLines = applyBattle(s, b);
       lines.push(...battleLines);
       recordBattle(s, b, e.size, e.temper);
       if (b.result === 'repelled' || b.result === 'fled') {
         // honest about the cost: the fence held, but not everyone on the place walked away whole
         const hurtNew = s.personState.filter(ps => ps.needs.died == null && ps.needs.hurt.length > 0 && !hurtBefore.has(ps.id)).length;
-        title = hurtNew > 0 ? `The fence held, but ${hurtNew} hurt` : 'The fence held'; text = `${help ? `${allies.map(a => familyLabel(a.name)).join(' and ')} came over the ridge when they heard the shooting. ` : ''}${b.result === 'fled' ? 'They broke off and ran.' : 'None of them got past the fence.'}${hurtNew > 0 ? ` ${pluralize(hurtNew, 'person', 'people')} on the place ${hurtNew === 1 ? 'was' : 'were'} hurt in the fight.` : ''}`; tone = hurtNew > 0 ? 'mixed' : 'good';
+        const lostNew = s.personState.filter(ps => ps.needs.died != null && aliveBefore.has(ps.id)).length;   // killed in the fight: the card must not read as a clean hold
+        const cost = heldCost(hurtNew, lostNew);
+        title = `The fence held${cost.title}`; text = `${help ? `${allies.map(a => familyLabel(a.name)).join(' and ')} came over the ridge when they heard the shooting. ` : ''}${b.result === 'fled' ? 'They broke off and ran.' : 'None of them got past the fence.'}${cost.text}`; tone = hurtNew + lostNew > 0 ? 'mixed' : 'good';
         if (b.raid?.linePassed) lines.push(...applyRaidDamage(s, b, false, r));   // they were in the yard once: the gap stays in the wall
         if (b.raid?.ending) { title = b.raid.ending.kind === 'tribute' ? 'They took terms' : 'They passed through'; text = b.raid.text; tone = 'mixed'; }
         else if (b.raid?.beatenBack) { title = 'Driven back out'; text = b.raid.text; tone = 'mixed'; }
