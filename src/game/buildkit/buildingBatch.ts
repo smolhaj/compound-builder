@@ -71,7 +71,7 @@ const takeable = (m: THREE.Mesh, group: THREE.Group): boolean => whyNot(m, group
 
 function freeArray(this: THREE.BufferAttribute): void { (this as unknown as { array: unknown }).array = null; }
 
-const wearOf = (g: THREE.BufferGeometry): number[] => { const a = g.getAttribute('aWear') as THREE.BufferAttribute | undefined; return a ? [a.array[0], a.array[1], a.array[2], a.array[3]] : [0, 0, 0, 0]; };
+const wearOf = (g: THREE.BufferGeometry): number[] => { const a = g.getAttribute('aWear') as THREE.BufferAttribute | undefined; return a ? [a.array[0], a.array[1], a.array[2], a.array[3]] : [0, 0, 0, 1]; };   // (no wear set yet: the attribute is absent and the shader reads the default (0, 0, 0, 1), `w` is 1 minus the paint peel)
 const attrKey = (g: THREE.BufferGeometry): string => Object.keys(g.attributes).filter(k => k !== 'aWear').sort().map(k => { const a = g.attributes[k] as THREE.BufferAttribute; return `${k}${a.itemSize}${a.normalized ? 'n' : ''}${a.array.constructor.name[0]}`; }).join(',') + (g.index ? '' : '|ni');
 
 /** The batchable meshes of a building and what each one's baked copy depends on. */

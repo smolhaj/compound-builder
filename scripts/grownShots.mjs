@@ -62,6 +62,14 @@ try {
       await page.evaluate(() => window.__cb.world.setBatching(true)); await settle(12);
       const c1 = await calls(); const b1 = await shot(`${tag}-on`);
       const row = { tag, off: c0, on: c1, noise: await diff(a1, a2), batch: await diff(a1, b1) };
+      // the same again with everything that moves on its own (trees in the wind, water, smoke, people, animals, weather) hidden, so the noise floor is the renderer's alone
+      await page.evaluate(() => { const h = []; window.__cb.ws.scene.children.forEach(c => { if (/^(forest_|regional_trees|willow|sagebrush|smoke|water_|stream|livestock|wildlife|family|weather_|fire_|snow_|roadLife|truck|overgrowth|bunker-folk|battle|regional_water|night_beacons)/.test(c.name || c.userData.type || '') && c.visible) { c.visible = false; h.push(c); } }); window.__stillHidden = h; });
+      await page.evaluate(() => window.__cb.world.setBatching(false)); await settle(6);
+      const s1 = await shot(`${tag}-still-off1`), s2 = await shot(`${tag}-still-off2`);
+      await page.evaluate(() => window.__cb.world.setBatching(true)); await settle(10);
+      const s3 = await shot(`${tag}-still-on`);
+      row.stillNoise = await diff(s1, s2); row.stillBatch = await diff(s1, s3);
+      await page.evaluate(() => { for (const c of window.__stillHidden ?? []) c.visible = true; });
       rows.push(row); console.log(JSON.stringify(row));
     }
   }
