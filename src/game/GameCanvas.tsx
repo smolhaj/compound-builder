@@ -991,7 +991,7 @@ export function GameCanvas() {
     if (!showcaseNext) requestAnimationFrame(() => requestAnimationFrame(() => { if (!cancelled) { useWorldStore.getState().setBoot(null); warmLater(ws, () => cancelled, () => world.terrain.withSeeThrough(() => ws.compileForFrame())); } }));
 
     // QA hook (screenshot harness, console poking).
-    (window as unknown as Record<string, unknown>).__cb = { oasis, domeInterior, census: () => sceneCensus(ws.scene), terrainOv, blueprintOv, player, ws, world, weather, valley, cam, tour, tool, marker, fence, sight, game: useGameStore, store: useWorldStore, THREE, qa, battle, qcam,
+    (window as unknown as Record<string, unknown>).__cb = { oasis, domeInterior, census: () => sceneCensus(ws.scene, id => useGameStore.getState().game.structures.find(s => s.id === id)?.kind), terrainOv, blueprintOv, player, ws, world, weather, valley, cam, tour, tool, marker, fence, sight, game: useGameStore, store: useWorldStore, THREE, qa, battle, qcam,
       feltWorld: felt, feltSync,
       demoBattle: () => {
         const g = useGameStore.getState().game;

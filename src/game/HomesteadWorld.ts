@@ -544,7 +544,7 @@ export class HomesteadWorld {
     this._root.add(scaleFigure(this.center.x + 3, zc + 4, this.parcel.height(this.center.x + 3, zc + 4)));
     ws.scene.add(this._root);
     ws.scene.add(this._batch.group);
-    if (typeof document !== 'undefined') document.addEventListener('webglcontextrestored', this._onCtxRestored, true);
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') document.addEventListener('webglcontextrestored', this._onCtxRestored, true);
     this._ensureTunnelLights();
     this.atmos = new Atmosphere({
       scene: ws.scene, groundAt: this.groundAt, camp: this.camp, family: this.family,
@@ -4474,7 +4474,7 @@ export class HomesteadWorld {
   }
 
   dispose(): void {
-    if (typeof document !== 'undefined') document.removeEventListener('webglcontextrestored', this._onCtxRestored, true);
+    if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') document.removeEventListener('webglcontextrestored', this._onCtxRestored, true);
     this._ws.scene.remove(this._batch.group); this._batch.dispose();
     if (this._springBox) disposeSpringBox(this._springBox);
     this.terrain.dispose();
