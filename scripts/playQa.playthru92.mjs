@@ -86,7 +86,7 @@ export async function play(A) {
       await A.orderPlans().catch(() => {}); note(`d${s.day} hired ${await A.hireAll().catch(() => 'err')}`); await page.keyboard.press('Escape');
     }
     if (process.env.LEVER) for (const yr of [12, 20]) if (s.day >= 365 * yr + 2 && !milestones.has('sf' + yr)) { milestones.add('sf' + yr);
-      await page.evaluate(() => window.__cb.game.setState(st => { const g = structuredClone(st.game); g.lineage.selfFedDays = Math.max(g.lineage.selfFedDays, 400); return { game: g }; })); note(`QA LEVER y${yr}: lineage.selfFedDays raised to 400 (the harness does not farm; this is the one state edit, so the Established / Founded cards can be seen)`); }
+      await page.evaluate(() => window.__cb.game.setState(st => { const g = structuredClone(st.game); g.lineage.selfFedDays = Math.max(g.lineage.selfFedDays, 400); const need = Math.max(1, g.food.needKcal); g.lineage.fedNeed = need * 400; g.lineage.fedGrown = need * 400 * 1.5; return { game: g }; })); note(`QA LEVER y${yr}: lineage.selfFedDays raised to 400 with a matching year-long average, so the streak holds (the harness does not farm; this is the one state edit, so the Established / Founded cards can be seen)`); }
     if (!stewardDone && s.day >= 20) { stewardDone = true; await steward(); }
     if (s.dead > lastDead) { lastDead = s.dead; const lg = await page.evaluate(() => (window.__cb.game.getState().game.log ?? []).slice(-6).map(l => l.text).join(' // ')); note(`DEATH d${s.day} (dead ${s.dead}): LOG ` + lg); await shot(`d${s.day}-death`); }
     if (s.day - lastLog >= 30) {
