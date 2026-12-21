@@ -68,6 +68,14 @@ Fights are not twitch combat. A raid plays out from your walls, your sightlines,
 This manual is generated from the game itself: every price, building, disaster, key and choice below is read from the same data the game runs on, so it stays current. The same text is in the game as the **Field Guide** (press I). The game is built for desktop browsers (a window of about 1280 by 800 or larger); phones and tablets are not supported.`,
   },
   {
+    id: 'wear-and-heirs', title: 'Things wear out, and the people get old', about: 'Roofs, pumps, the generator, fences and trucks wear on Standard; the yearly patch or replace choice; who carries the place in ten years',
+    md: `On **Standard**, the things you built get old. A roof lasts 20 to 30 years, a well pump 10 to 15, a generator 12 to 18, a wood or wire fence 15 to 25, a truck 8 to 12. Each has a wear bar on the Board under **What is wearing out**. A warning line comes at about 70 percent of its life and another when it is tired; nothing fails before that.
+
+Each spring the family walks the place and lists what is wearing out. For each you can **Patch** (cheaper, takes about a quarter of a life off, less each time), **Replace** (as new), or wait. Waiting costs nothing now, but the Board prints the chance it fails this year, and every spring you put it off raises that chance by half again. A failure is always a specific thing: a leaking roof (a repair job), a pump that quits, a generator that will not start, a rotted gap in the fence, a truck that breaks down. After the shops close, patching and replacing use hardware, roofing, lumber and vehicle parts from the stockpile.
+
+The Board also asks **Who carries this place in 10 years**: who is still working then, which trades only an older hand knows, and who the heir is. The heir learns from the best older hand a little every day, so a founder's trade is passed on before it is lost. Cozy and Hardcore do not wear out.`,
+  },
+  {
     id: 'how-it-teaches', title: 'How this game teaches you', about: 'Warnings, lesson cards, books and neighbors, and how to find an answer fast',
     md: `The game does not explain everything before you start. It would be a manual before it was a game. It teaches in four ways, and each of them is written down here, so a lesson you missed is never lost.
 
@@ -512,6 +520,14 @@ Standard only: Cozy and Hardcore keep the older hunting and water rules.`,
   {
     id: 'family', title: 'Family, skills and courses', about: 'Jobs, skills, courses',
     md: `The Family drawer (F) shows everyone on the place. A job drives a person's starting skills and a day's pay; skills rise with use and slip when left alone; courses give a certificate and a floor level.
+
+### Cats, and letting a pet go
+
+A cat ($45 in the Shop, Medical & household) lives in the house or the barn (the Dogs page, under the dogs). A working cat (grown, well, fed) cuts the mouse losses in the sacks, the seed, the fresh food and the feed: one by about a third, two by half, three by 58 percent. A house cat counts for 0.7 of a barn cat. A cat eats about 250 Calories a day: a 40 lb bag of kibble lasts about a year, or it eats the family's scraps. Strays sometimes turn up at the barn (Standard): take one in, put out a dish for a can, or send it on.
+
+On Standard a cat is a pet, not a tool. The yearly vet visit (a clinic bill while the town is open, otherwise a dose of the vet kit or the medicine shelf; vaccines need the clinic or the medicine shelf) keeps the flu and worms away. An unvaccinated stray gets sick far more often. Barn cats get hurt and are lost to owls, coyotes and the road about 7 percent of the time a year (half with a guard dog). From ten years old a cat may get kidney disease: fluids and a diet hold it for about three months at a time, and nothing cures it. On Cozy and Hardcore a cat is a comfort and a mouser only.
+
+When a dog or a cat that is not old has been badly sick or hurt for five days running, one card asks what to do: **let it go** (a vet's bill or a dose from the medicine shelf; it is quick and gentle, and the family says goodbye first), **try one more treatment** (the card states the vet's honest chance and the price; if it fails the card returns in a week), or **wait** (nothing now; the card returns in two weeks, and a pet that has hurt for two weeks and more weighs heavier when it dies). Standard only.
 
 ### Temperament, friends and rivals
 
