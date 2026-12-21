@@ -311,7 +311,9 @@ export function buildFarmstead(
       G(2.6, 1.8, 0, 2.3, 1.0, 3.6, pick(pal.barn, h2), 0x55585c, 1.2);                // bank barn
       if (h3 < 0.55) S(4.5, 0.4, 0.38, 2.6, CONCRETE, null);                            // old silo, its roof gone
       B(-3.6, 3.6, Math.PI / 2, 2.8, 0.85, 1.8, STEEL, 0x8c9094, 0.28);
-      for (let k = 0; k < 1 + Math.floor(h * 2); k++) BX(-6.4 + k * 0.9, 0.6, 0.3 * k, 0.75, 0.22, 0.32, pick([0x7a2a22, 0x2e3a4a, 0x8a8478, 0x5a4a3a], hash(k, f.x)));
+      for (let k = 0; k < 1 + Math.floor(h * 2); k++) {   // old cars in the side yard: body, cab, glass and wheels (instprops93), faded paint
+        const [x, z] = W(-6.4 + k * 0.9, 0.6); props.car(x, ground(x, z), z, f.rot + 0.3 * k + 0.4 * hash(k, f.z), pick([0x8a4a3e, 0x56687a, 0x9a9484, 0x6a5e4c], hash(k, f.x)));
+      }
       for (let t = -8; t <= 8; t += 3) if (Math.abs(t) > 2) T(t, -7.6, 2.4, 'broad');
       break;
     }
@@ -449,8 +451,8 @@ const HAY_REGIONS: ReadonlySet<RegionKind> = new Set(['rust_belt', 'upper_midwes
  * home paddock (open at the lane side), a hedgerow or tree line on the field edge, round bales in the hay
  * country, and in the desert (no crop fields) scrub clumps, scrub clumps here and, painted on the ground, an irrigated strip, a trodden yard and a dry wash. Local frame as above; the yard is the
  * +-7.5 square, the lane arrives at (0, -5), the annex (when planned) lies behind it, so nothing is placed inside |x| < 10 and z < 28
- * except the desert scrub (outside the yard square). (A stock tank and trough were tried and left out: small instanced props near the ground come out near-black
- * from the shadow pass, see docs/BACKLOG.md.) Instanced boxes and domes only (no new draw calls).
+ * except the desert scrub (outside the yard square). A stock tank and a water trough stand in the home paddock (instprops93: they had been left out
+ * because small props near the ground printed near-black; the fault was dark paint under cool side fill, fixed in `RegionalProps`'s material). Instanced boxes and domes only (no new draw calls).
  */
 function fieldDress(
   f: Farmstead, kind: RegionKind, props: RegionalProps,
@@ -503,6 +505,14 @@ function fieldDress(
       }
     };
     run(-X, Z0, -X, Z1); run(X, Z0, X, Z1); run(-X, Z1, X, Z1);
+  }
+  // a stock tank and a trough inside the paddock, on the near flank, level ground only
+  {
+    const tj = hh(41, 3), tx = (tj < 0.5 ? 1 : -1) * (12.5 + 2.5 * hh(42, 3)), tz = 6 + 8 * hh(43, 3);
+    if (sl(tx, tz) < 0.18 && sl(tx + 0.9, tz) < 0.18) {
+      const [x, z] = W(tx, tz); props.tank(x, ground(x, z), z, 0.16);
+      const [x2, z2] = W(tx + (tx > 0 ? -1.6 : 1.6), tz + 0.5); props.trough(x2, ground(x2, z2), z2, f.rot + 0.25, 0.46);
+    }
   }
   // hedgerow / tree line along the outside of the fence, on the field edge, with a gap in places
   if (hedge) {
