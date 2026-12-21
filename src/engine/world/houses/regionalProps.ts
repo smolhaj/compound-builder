@@ -206,6 +206,11 @@ export class RegionalProps {
     this._push('bale', x, y - dia * 0.08, z, rot, len, dia, dia, color);
   }
 
+  /** Low rounded shrub or scrub clump (a squashed hemisphere): base center x/z/y, radii, height. */
+  shrub(x: number, y: number, z: number, rx: number, h: number, color: number): void {
+    this._push('dome', x, y - 0.02, z, 0, rx, h, rx * 0.9, color);
+  }
+
   /** Plain box (stacks, posts, rails, tarps): center x/z, base y. */
   box(x: number, y: number, z: number, rot: number, w: number, h: number, d: number, color: number): void {
     this._push('wall', x, y, z, rot, w, h, d, color);
