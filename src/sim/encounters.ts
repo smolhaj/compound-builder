@@ -96,8 +96,9 @@ import { gallonsText } from './units';
 import { pluralize, familyLabel, pluralSurname } from './words';
 import { prepPosture } from './roadWarn';
 import { markKind, takeMark } from './roadPassers';
+import { letGoCard } from './catCare';
 import { lineFactor } from './watchcraft';
-import { quietBetweenEras, resolveSeasonal, seasonalDay } from './seasonalEncounters';
+import { peaceRoadOpen, quietBetweenEras, resolveSeasonal, seasonalDay } from './seasonalEncounters';
 
 // ─────────────────────────────────────────────────────────────────────────
 // Neighbors
@@ -567,8 +568,12 @@ export function gateDay(s: GameState): Encounter | null {
   const d = s.disaster;
   // while the law works (before the collapse, or once it's back): now and then a break-in (sim/breakins.ts)
   if (d.tracks.law >= 0.5) { const b = breakInDay(s, day); if (b) { g.pending = b; return b; } }
+  // a pet that has suffered for days: the let-go card (sim/catCare.ts; Standard only)
+  { const lg = letGoCard(s, day); if (lg) { g.pending = lg; return lg; } }
   // the quiet between eras: only the county road's seasonal visitors (sim/seasonalEncounters.ts quietBetweenEras); no raid, wave or threat
   if (quietBetweenEras(s)) return seasonalCard(s, day, true);
+  // peace years 1 to 3 on Cozy and Standard: the low-stakes road visits only (sim/seasonalEncounters.ts peaceRoadOpen)
+  if (peaceRoadOpen(s)) return seasonalCard(s, day, true);
   if (!d.kind || s.clock.t < d.hitAt + 1) return null;   // (seasonal cards wait for the hit: peacetime stays as quiet as the tests and the owner's pacing expect)
   // the family is in town and the place stands empty (sim/weekender.ts): nobody to answer the gate, only what the strangers take
   if (emptyNow(s)) { const l = emptyLooting(s, mulberry32(s.seed * 7907 + day * 31 + 5)); if (l) log(s, l); return null; }

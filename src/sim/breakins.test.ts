@@ -79,7 +79,11 @@ describe('peacetime break-ins', () => {
     const g = g0(5);
     for (let i = 0; i < 40; i++) g.orders.push({ id: `o${i}`, lines: [], cost: 3000, placedAt: 0, dueAt: 0, status: 'delivered' });
     let e = null;
-    for (let d = 1; d < 365 * 200 && !e; d++) { g.clock.t = d + 0.01; e = gateDay(g); }
+    for (let d = 1; d < 365 * 200 && !e; d++) {
+      g.clock.t = d + 0.01; e = gateDay(g);
+      // (peace-year road visits, docs/depth/cozy_years.md, share the gate: answer them and keep waiting for the break-in)
+      if (e && e.kind === 'seasonal') { resolve(g, e.stances[e.stances.length - 1]); g.gate.card = null; g.gate.pending = null; e = null; }
+    }
     expect(e?.kind).toBe('break_in');
     expect(e!.size).toBeGreaterThanOrEqual(1);
     expect(e!.size).toBeLessThanOrEqual(3);
