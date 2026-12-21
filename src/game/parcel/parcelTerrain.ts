@@ -56,7 +56,7 @@ export interface CreekLine {
 }
 
 /** How far (u) past the creek's half width a pad's skirt is held to the bank line (see `sample`). */
-const PAD_CREEK_REACH = 3.0, PAD_BANK_KEEP = 0.5, PAD_BANK_EASE = 0.9;   // (the terrain mesh is about 0.5 u: a vertex nearer the channel than this keeps its natural height, or the waterline kinks between it and its neighbor)
+const PAD_CREEK_REACH = 1.0, PAD_BANK_KEEP = 0.15, PAD_BANK_EASE = 0.4;   // (together less than the 0.6 u dry bank a building keeps, so the fade never reaches a pad's own footprint)
 
 /** A graded building pad: flat at `y` inside the rect, easing to natural ground over `skirt`. */
 /**
