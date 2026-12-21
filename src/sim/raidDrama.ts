@@ -219,6 +219,9 @@ export function dramatize(inp: DramaInput): { battles: Battle[]; info: DramaInfo
   // set a marker. Every caption below is for something drawn when it shows; with nobody free to dig, the fallen is carried to the house instead.
   const firstOf = (u: BattleUnit) => inp.after.people.find(p => p.id === u.personId)?.first ?? 'Someone';
   const carriers = [kin, ...order.filter(m => m !== kin && !m.civilian)].filter((u): u is BattleUnit => !!u && !u.civilian).slice(0, 2);
+  // the camera's subject at the grave: a digger on his feet, not the hurt one still crawling in (the lens followed her over empty grass while the pit opened elsewhere)
+  const crawlers = new Set(b.events.filter(e => e.kind === 'wound' && !e.stopped && ((e.part === 'leg' && e.sev >= 45) || (e.part === 'torso' && e.sev >= 60))).map(e => (e as { unit: string }).unit));
+  const digLead = (ds: readonly BattleUnit[]): BattleUnit => ds.find(d => !crawlers.has(d.id)) ?? ds[0];
   let grave: { x: number; z: number } | null = null, diggers: BattleUnit[] = [];
   if (carriers.length) {
     const dx = inp.house.x - vp.x, dz = inp.house.z - vp.z, dl = Math.hypot(dx, dz) || 1;
@@ -237,7 +240,7 @@ export function dramatize(inp: DramaInput): { battles: Battle[]; info: DramaInfo
       const t1 = end + walkT;
       diggers.forEach(d => events.push({ t: r2(t1), kind: 'tool', unit: d.id, what: 'shovel', secs: 5.4 }));
       events.push({ t: r2(t1), kind: 'grave', x: G0.x, z: G0.z, stage: 'dig', secs: 5 });
-      events.push({ t: r2(t1 + 0.2), kind: 'beat', role: 'vigil', unit: diggers[0].id, with: diggers.slice(1).map(d => d.id) });
+      { const lead = digLead(diggers); events.push({ t: r2(t1 + 0.2), kind: 'beat', role: 'vigil', unit: lead.id, with: diggers.filter(d => d !== lead).map(d => d.id) }); }
       caption(t1 + 0.4, gc.dig);
       end = t1 + 5.6;
       if (shared) {
@@ -260,7 +263,7 @@ export function dramatize(inp: DramaInput): { battles: Battle[]; info: DramaInfo
       end += 2.6;
       diggers.forEach(d => events.push({ t: r2(end), kind: 'tool', unit: d.id, what: 'shovel', secs: 5.2 }));
       events.push({ t: r2(end), kind: 'grave', x: grave.x, z: grave.z, stage: 'fill', secs: 4.8, unit: victim.unit });
-      events.push({ t: r2(end + 0.2), kind: 'beat', role: 'vigil', unit: diggers[0].id, with: diggers.slice(1).map(d => d.id) });
+      { const lead = digLead(diggers); events.push({ t: r2(end + 0.2), kind: 'beat', role: 'vigil', unit: lead.id, with: diggers.filter(d => d !== lead).map(d => d.id) }); }
       caption(end + 0.3, gc.fill);
       end += 5.8;
     }

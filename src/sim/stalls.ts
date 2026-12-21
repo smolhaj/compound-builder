@@ -100,6 +100,7 @@ export function noteStalls(s: GameState): Array<{ w: Waiter; days: number }> {
   for (const k of activeNeeds(s)) next[k] = old[k] ?? { since: now };
   // the calm "only N days of food put by" line keeps its own entry (written daily by sim/nagSnooze.ts foodNagDay)
   if (old[FOOD_NAG_KEY]) next[FOOD_NAG_KEY] = old[FOOD_NAG_KEY];
+  for (const k of Object.keys(old)) if (k.startsWith('goal:')) next[k] = old[k];   // when a tier goal first led the card (sim/goalAge.ts)
   s.stalls = next;
   return fresh;
 }

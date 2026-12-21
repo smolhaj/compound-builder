@@ -1,3 +1,4 @@
+import { foldChronicle, foldedText } from '../sim/chronicleFold';
 import { useQuestionStore } from '../store/questionStore';
 import { interrogationScene, raiderFace, type Exchange, type Face } from '../sim/aftermathScenes';
 import { MAX_QUESTIONS, QUESTIONS, QUESTION_NAME, type Question } from '../sim/interrogation';
@@ -1125,9 +1126,9 @@ function Chronicle() {
     <Page id="album"><Album /></Page>
     <Page id="chronicle"><Section title="Chronicle">
       {L.chronicle.length === 0 && <Note>Births, deaths, weddings, the eras: it all goes here.</Note>}
-      {L.chronicle.slice(-40).reverse().map((e, i) => <div key={i} style={{ display: 'flex', gap: 6, padding: '3px 0', borderBottom: `1px solid ${LINE}` }}>
+      {foldChronicle(L.chronicle.slice(-120)).slice(-40).reverse().map((e, i) => <div key={i} style={{ display: 'flex', gap: 6, padding: '3px 0', borderBottom: `1px solid ${LINE}` }}>
         <span style={{ color: DIM, width: 32, flex: 'none', fontVariantNumeric: 'tabular-nums' }}>{e.year}</span>
-        <span style={{ color: e.kind === 'death' ? '#b8a8a0' : e.kind === 'era' ? '#d8c08a' : undefined }}>{KIND_MARK[e.kind]} {e.text}{e.photo && <Thumb id={e.photo} width={150} />}</span>
+        <span style={{ color: e.kind === 'death' ? '#b8a8a0' : e.kind === 'era' ? '#d8c08a' : undefined }}>{KIND_MARK[e.kind]} {foldedText(e)}{e.photo && <Thumb id={e.photo} width={150} />}</span>
       </div>)}
     </Section></Page>
   </>;

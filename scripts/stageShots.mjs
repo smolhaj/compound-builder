@@ -128,6 +128,21 @@ try {
       if (nm === 'stone-55') await shot(`wall-${nm}-night`, { hour: 21.5, x: 0.6, z: 0, r: 5, pitch: 0.2, yaw: 0.5 });
     }
   }
+  if (parts.includes('waiting')) {
+    // projects that wait on materials for a long time (playthru 92): staked at stage 0, stage 1 with nothing supplied, a large kind, and a bare field beside them
+    for (const [kind, st, nm] of [['log_house', 0, 'loghouse-stakes'], ['log_house', 1, 'loghouse-found'], ['barn', 1, 'barn-found'], ['timber_cabin', 2, 'cabin-frame']]) {
+      await setup([{ id: 'w', kind, dx: 0, dz: 0, stage: st, f: 0, supplied: false }, { id: 'w2', kind: 'barn', dx: 12, dz: 0, stage: 1, f: 0, supplied: false }]);
+      await shot(`waiting-${nm}-above`, { hour: 12, x: 6, z: 0, r: 22, pitch: 0.95, yaw: 0.2 });
+      await shot(`waiting-${nm}-eye`, { hour: 12, x: 0, z: 0, r: 9, pitch: 0.2, yaw: 0.5, person: [3, 3] });
+    }
+  }
+  if (parts.includes('fieldwait')) {
+    // a field and a garden at the plowed-ground stage with nothing supplied for the planting (playthru 92: near-black slabs beside the compound)
+    await setup([{ id: 'f', kind: 'field', dx: 0, dz: 0, stage: 2, f: 0, supplied: false }, { id: 'g', kind: 'garden', dx: 9, dz: 0, stage: 2, f: 0, supplied: false }]);
+    await shot('fieldwait-above', { hour: 12, x: 4.5, z: 0, r: 16, pitch: 1.1, yaw: 0.2 });
+    await shot('fieldwait-eye', { hour: 12, x: 0, z: 0, r: 7, pitch: 0.25, yaw: 0.5, person: [3.5, 3] });
+    await shot('fieldwait-dusk', { hour: 19.5, x: 4.5, z: 0, r: 16, pitch: 0.9, yaw: 0.2 });
+  }
   if (parts.includes('anim')) {
     // the same cabin frame at three clock times: the hammer arm, the legs and the carrier's place change
     await setup([{ id: 'c', kind: 'timber_cabin', dx: 0, dz: 0, stage: 3, f: 0.5, crew: true }]);
