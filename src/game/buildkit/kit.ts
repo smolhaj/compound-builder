@@ -768,6 +768,9 @@ export const domeCircle = (d: KitPieceDef, x: number, z: number) => ({ x, z, r: 
 export const DOME_WATER_MARGIN = 2.5;
 
 /** Why a piece can't go here (null = it can). Underground pieces also need underground.ts's rules. */
+/** A roofed piece stands this far (u, about 3 ft) off open water (the apron it is graded with must not run into the channel). */
+export const WATER_MARGIN = 0.15;
+const GROUND_PIECE = /^(garden|field|orchard|pond|reservoir|terrace_|helipad|barnyard|solar_farm|boat_dock|marina|dock|pier|pasture|aquaponics|micro_hydro)/;
 export function placementProblem(def: KitPieceDef, x: number, z: number, rot: number, site: SiteQuery, placed: readonly Placed[]): PlaceProblem | null {
   const below = levelOf(def) === 'underground', cover = levelOf(def) === 'cover', round = parseDomeKind(def.id) !== null;
   const r = footprint(def, x, z, rot, !below);
@@ -799,15 +802,17 @@ export function placementProblem(def: KitPieceDef, x: number, z: number, rot: nu
   // so the things that are thin lines are tested again on a grid no wider than a drive (0.3 u): water, the camp, the drive, the road's banks, the lot's edge.
   // The ground graded for the piece reaches 0.06 u past its footprint, so what it must keep clear of is tested out to there.
   if (!turned) {
-    const m = below ? 0 : 0.06, x0 = r.x0 - m, x1 = r.x1 + m, z0 = r.z0 - m, z1 = r.z1 + m;
+    const m = below ? 0 : 0.06, mw = below ? 0 : WATER_MARGIN, x0 = r.x0 - mw, x1 = r.x1 + mw, z0 = r.z0 - mw, z1 = r.z1 + mw;
     const nx = Math.min(28, Math.ceil((x1 - x0) / 0.3)), nz = Math.min(28, Math.ceil((z1 - z0) / 0.3));
     for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) {
       const px = x0 + (x1 - x0) * i / nx, pz = z0 + (z1 - z0) * j / nz;
       if (round && Math.hypot(px - x, pz - z) > hx + 1e-6) continue;
       const inside = px >= r.x0 && px <= r.x1 && pz >= r.z0 && pz <= r.z1;
+      const near = px >= r.x0 - m && px <= r.x1 + m && pz >= r.z0 - m && pz <= r.z1 + m;
       if (inside && !site.owned(px, pz)) return 'off_parcel';
-      if (inside && !def.waterside && site.water(px, pz)) return 'water';
-      if (!below && !cover && site.blocked?.(px, pz)) return 'overlaps';
+      // (a roofed piece keeps WATER_MARGIN off the bank too: its graded apron runs down into the channel otherwise: placement sweep)
+      if (!def.waterside && site.water(px, pz) && (inside || (!def.climbs && !GROUND_PIECE.test(def.id)))) return 'water';
+      if (near && !below && !cover && site.blocked?.(px, pz)) return 'overlaps';
     }
   }
   // a dome keeps off water by more than its footprint (owner, 2026-11-21): its graded pad and terraces, the plant yard and the 40 ft kill zone reach about this far past the footprint,

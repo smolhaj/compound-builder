@@ -257,6 +257,8 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [M] (claude/longgame92) A grown homestead is far over the draw-call budget: census 239 draw calls at year 1 (10 structures), 444 at year 4, 631 at year 10 (40), 779 at year 16 (62 structures, 22 people) at the default tier, against 430 on the mountain showcase (`scripts/playQa.playthru92.mjs` CENSUS lines); add a year-15 homestead scene to `perfBudget.json` runs and merge or far-LOD the outbuildings and fields beyond the compound (budgets stay as they are)
 
 ## Tests and tooling
+- [S] (place100, 2026-12-21) The sweep's last open finding: a `field` pad on a slope hovers 23 in over ground a neighbor's skirt lowers (new_england#9.1 classic, seed 9 of `SWEEP_SEEDS=9`; `KNOWN_OPEN` in `game/audit/placementSweepCases.ts`); a 5 u pad takes the mean level, so a slope across it leaves one side far from the floor even without a neighbor
+- [S] (place100) Sweep gaps: route nodes inside solids (check 7) and floating/buried props beyond `groundContact` are not in the placement sweep yet; the sweep lays a hamlet but no moat/bridge/dock mixes beyond what the starter and `layHamlet` place
 - [M] breakins.test.ts and gateLoop.test.ts take 120 to 200 s and falsely time out under load (cost fix in flight)
 - [S] Lock queue: agents' long background jobs can hold /tmp/cb.lock after a timeout; kill the node child by PID
 - Ranch showcase run exceeded the 1500 s timeout on a loaded box (about 100 s per frame under swiftshader); run with `timeout 3000` or use `--only`.

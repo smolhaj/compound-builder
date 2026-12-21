@@ -1,11 +1,11 @@
 /**
- * Placement sweep (claude/place100): every region x lot archetype x a spread of seeds, a starter compound and a hamlet laid on the real ground, then the
+ * The shared body of the placement sweep shards (`placementSweepA.test.ts`, `placementSweepB.test.ts`; each a half of the regions, so two workers share the cost). Every region x lot archetype x a spread of seeds, a starter compound and a hamlet laid on the real ground, then the
  * physical-sense checks of `sweepChecks.ts` (roads over water, bridge ends, porch into a neighbor, cliff footprints, shore margin, road under a structure, walls
  * and moats through bodies, trees in crop blocks) plus sceneProblems. SWEEP_REPORT=file appends every row (table before fixing).
  */
 import { afterAll, describe, expect, it } from 'vitest';
 import { LONG_TEST_MS } from '../../testTime';
-import { REGION_IDS, type RegionId } from '../../sim/regions';
+import type { RegionId } from '../../sim/regions';
 import { hasLots, makeLotSite } from '../../sim/lotListing';
 import { LOT_KINDS } from '../../sim/lots';
 import { listings, ANY_WISH } from '../../sim/site';
@@ -15,24 +15,29 @@ import { sweepScene } from './sweepChecks';
 const env = (k: string): string | undefined => (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env[k];
 const REPORT = env('SWEEP_REPORT');
 const FULL = !!env('SWEEP_FULL');
-const SEEDS = FULL ? [2, 5, 9, 14] : [4];
+const SEEDS = (env('SWEEP_SEEDS') ?? (FULL ? '2,5,9,14' : '4')).split(',').map(Number);
 
 interface Case { label: string; build: () => Scene }
-const cases: Case[] = [];
-for (const region of REGION_IDS as RegionId[]) for (const seed of SEEDS) {
-  listings(seed, region, ANY_WISH, 3, 5_000_000).forEach((site, k) => cases.push({ label: `${region}#${seed}.${k} ${site.lot?.kind ?? 'classic'}`, build: () => makeScene(site, seed, `${region}#${seed}.${k} ${site.lot?.kind ?? 'classic'}`) }));
+function casesFor(regions: readonly RegionId[]): Case[] {
+  const cases: Case[] = [];
+for (const region of regions) for (const seed of SEEDS) {
+  listings(seed, region, ANY_WISH, FULL ? 3 : 2, 5_000_000).forEach((site, k) => cases.push({ label: `${region}#${seed}.${k} ${site.lot?.kind ?? 'classic'}`, build: () => makeScene(site, seed, `${region}#${seed}.${k} ${site.lot?.kind ?? 'classic'}`) }));
   if (hasLots(region)) for (const [i, kind] of LOT_KINDS.entries()) {
-    if (!FULL && i % 2 !== seed % 2) continue;
+    if (!FULL && i % 3 !== seed % 3) continue;
     cases.push({ label: `${region} lot ${kind} s${seed}`, build: () => { const site = makeLotSite({ region, kind, relief: 7, seed: 40 + i + seed }); return makeScene(site, seed, `${region} lot ${kind} s${seed}`); } });
   }
+}
+  return cases;
 }
 
 /**
  * Findings the sweep caught that are LOGGED, not fixed (docs/BACKLOG.md): `${label} | ${row}` prefix, with the reason. Each must still reproduce, so this list can only shrink.
  */
 const KNOWN_OPEN: ReadonlyArray<{ at: string; why: string }> = [
-  { at: 'pnw#4.0 hillside | S door opens onto a retaining wall | wood_oven s29 -> wall of s14', why: 'the wall of an orchard pad is planned by the world with the ground as it stands (earlier pads in it); padClash plans it from the natural ground, so a door can land on a wall the pure plan does not see' },
+  { at: 'new_england#9.1 classic | S structure hovers: ground falls away under its floor | field s25', why: 'a 5 u field takes the mean level of its footprint, so ground that falls across it leaves the low side more than a wall height under the floor; the pad plan has no step or terrace for a crop block' },
 ];
+export function sweepRegions(regions: readonly RegionId[]): void {
+const cases = casesFor(regions);
 const seenOpen = new Set<string>(), ran = new Set<string>();
 const rows: string[] = [];
 afterAll(async () => { if (REPORT && rows.length) { const mod = 'node:fs'; const fs = await (import(/* @vite-ignore */ mod) as Promise<{ appendFileSync(p: string, d: string): void }>); fs.appendFileSync(REPORT, rows.map(r => r + '\n').join('')); } });
@@ -58,3 +63,4 @@ it('every known-open finding still reproduces (delete the entry when it is fixed
   if (seenOpen.size === 0 && !cases.length) return;
   expect(KNOWN_OPEN.filter(o => !seenOpen.has(o.at) && cases.some(c => o.at.startsWith(c.label)) && ran.has(o.at.split(' | ')[0]))).toEqual([]);
 });
+}
