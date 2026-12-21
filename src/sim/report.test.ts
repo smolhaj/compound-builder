@@ -146,3 +146,14 @@ describe('endings and the report card', () => {
     expect(disasterSky(g).haze).toBeLessThan(b - 0.25);   // (deep ash keeps the ground poor for years: the sky clears more than the soil does)
   });
 });
+
+describe('the dateline when no collapse ever hit (playthru 92)', () => {
+  it('a free-build place reads "on the place", not "after the collapse", and counts the days it has stood', () => {
+    const g = newGame(1, 105, 2027, { mode: 'sandbox' });
+    g.disaster.kind = null; g.clock.t = 7300; g.ending = { kind: 'founded', day: 7300, continued: false };
+    const r = reportCard(g);
+    expect(r.date).toBe('Day 7300 on the place');
+    expect(r.facts.find(f => f[0] === 'Days on the place')?.[1]).toBe('7300');
+    expect(r.facts.some(f => f[0] === 'Days since the hit')).toBe(false);
+  });
+});

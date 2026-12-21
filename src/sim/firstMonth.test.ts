@@ -53,6 +53,14 @@ describe('the home ETA', () => {
     // 1,400 labor hours / (4 people x 9 h x 5 days) is about 8 weeks for a crew; the review runs beside the delivery
     expect(crew.days).toBeGreaterThanOrEqual(Math.ceil(crew.hoursLeft / crew.perWeek * 7));
   });
+  it('tells no date while the stage lacks goods and nothing is on the road (playthru 92: the same "111 days" for four years)', () => {
+    const g = fresh(); const h = withHome(g); orderPlans(g, h.id);
+    expect(hireCrew(g, h.id)).toBeNull();
+    expect(homeEta(g)).not.toBeNull();
+    for (const o of g.orders) o.status = 'delivered';   // the load landed, but the stage's goods are not in the yard
+    g.stock = emptyStock(); h.supplied = false; h.stage = 1;   // (stage 0 needs nothing; stage 1 wants 10 fieldstone)
+    expect(homeEta(g)).toBeNull();
+  });
   it('is gone once the house stands', () => {
     const g = fresh(); const h = withHome(g); orderPlans(g, h.id); h.stage = 99;
     expect(homeEta(g)).toBeNull();

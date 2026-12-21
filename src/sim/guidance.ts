@@ -251,7 +251,7 @@ export function landSuggestions(s: GameState): Suggestion[] {
       const lines: OrderLine[] = short > 0 ? [{ material: 'fieldstone', qty: short }] : [];
       out.push({ id: 'retaining', kind: '', title: 'This slope needs a retaining wall', urgency: 94,
         why: `the ${name} is staked on a ${Math.round((cut.grade ?? 0) * 100)}% slope: the pad is cut into the hill and held by a dry-stack wall${wall ? ` (up to ${lengthText(wall.heightM)} high and ${lengthText(wall.lenM)} long, with ${wall.stairs ? 'a stair' : 'no stair'} set in it${wall.tall ? '; a wall that tall needs a drainage channel above it' : ''})` : ''}, about ${extra} pallets of fieldstone more than level ground${short > 0 ? '' : have ? ' (you have them)' : coming ? ' (they are on order)' : ''}. The wall goes up with the foundation and is paid for by those pallets`,
-        acts: [...(lines.length ? [{ label: `Order ${short} pallet${short > 1 ? 's' : ''} of fieldstone (${usd(orderCost(lines, prices(s)))})`, act: { type: 'order' as const, lines } }] : []), { label: 'Show me', act: { type: 'select', id: cut.id } }] });
+        acts: [...(lines.length ? [{ label: `Order ${short} pallet${short > 1 ? 's' : ''} of fieldstone${short > extra ? ' for all your plans' : ''} (${usd(orderCost(lines, prices(s)))})`, act: { type: 'order' as const, lines } }] : []), { label: 'Show me', act: { type: 'select', id: cut.id } }] });   // (playthru 92: "Order 99 pallets ($109,993)" under a one-wall title was every plan's stone; the label now says so)
     }
     // a retaining wall that let go (sim/retaining.ts): the stone to put it back
     const down = slumped(s)[0];

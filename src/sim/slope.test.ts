@@ -98,6 +98,7 @@ describe('slope-driven costs', () => {
     const card = suggestions(g).find(x => x.id === 'retaining');
     expect(card?.title).toBe('This slope needs a retaining wall');
     expect(card?.why).toMatch(/pallets of fieldstone/);
+    expect(card?.acts?.[0]?.label).toMatch(/^Order \d+ pallets? of fieldstone( for all your plans)? \(\$/);   // the button is sized for every plan's stone and says so when it is more than this wall (playthru 92)
     // the classic place never grades
     const c = newGame(3);
     expect(planStructure(c, 'timber_cabin', 30, 30, 0).grade).toBeUndefined();
