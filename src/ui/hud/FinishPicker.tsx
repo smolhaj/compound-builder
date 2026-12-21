@@ -54,7 +54,8 @@ export function FinishPicker({ kind, value, onChange }: { kind: string; value: F
 export function FinishCard() {
   const tool = useGameStore(g => g.tool), pick = useGameStore(g => g.finishPick), setPick = useGameStore(g => g.setFinishPick);
   const scale = useWorldStore(w => w.uiScale), hidden = useWorldStore(w => w.hudHidden);
-  if (!tool || hidden || !isFinishable(tool)) return null;
+  const decisionUp = useGameStore(g => !!g.game.gate.pending);   // (playthru 82) the palette sat on top of a neighbors-at-the-door card (z 17 over its 12) and hid its text
+  if (!tool || hidden || decisionUp || !isFinishable(tool)) return null;
   return <div data-testid="finish-card" role="group" aria-label="Look of the walls and roof" style={{ position: 'fixed', left: 12, bottom: 78 * scale, transform: `scale(${scale})`, transformOrigin: 'bottom left', zIndex: 17, width: 292,
     boxSizing: 'border-box', padding: T.space[3], background: 'rgba(20,22,18,0.95)', color: tv.color('text'), border: `1px solid ${T.color.lineStrong}`, borderRadius: tv.radius('panel'), boxShadow: tv.shadow(2),
     fontFamily: tv.font('family'), fontSize: tv.font('sm'), lineHeight: T.lineHeight.body, display: 'flex', flexDirection: 'column', gap: T.space[2] }}>
