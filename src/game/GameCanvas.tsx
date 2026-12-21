@@ -582,7 +582,7 @@ export function GameCanvas() {
       const barn = g.structures.find(st => isFinished(st) && /barn/.test(st.kind) && !/sheep/.test(st.kind)) ?? g.structures.find(st => isFinished(st) && /barn/.test(st.kind));
       const around = barn ? { x: barn.x, z: barn.z } : world.camp;
       const boxes = cutObstacles();
-      const spot = questionSpot(around, hs, boxes, (x, z) => world.walkBlocked(x, z, 0.06));
+      const spot = questionSpot(around, hs, boxes, (x, z) => world.walkBlocked(x, z, 0.06), world.groundAt);
       if (!spot) return false;
       const adults = g.people.filter(p => !p.kid && g.personState.find(q => q.id === p.id)?.needs.died == null).slice(0, 2);
       if (!adults.length) return false;
