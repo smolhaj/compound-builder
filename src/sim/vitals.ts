@@ -145,7 +145,7 @@ export function barChips(all: readonly ChipModel[]): ChipModel[] {
     } else if (c.id === 'morale') {
       const parts = [c, ...(fuel ? [fuel] : [])], tone = parts.reduce<ChipTone>((a, p) => worst(a, p.tone), 'good');
       const bad = parts.find(p => p.tone !== 'good' && p.tone === tone);
-      out.push({ ...c, label: 'Mood and fuel', tone, full: [c.full, fuel && !fuel.quiet ? `fuel ${fuel.compact}` : ''].filter(Boolean).join(' · '), compact: bad ? (bad.id === 'fuel' ? fuel!.compact : '') : '', 
+      out.push({ ...c, label: 'Mood and fuel', tone, full: [c.full, fuel && !fuel.quiet ? `fuel ${fuel.compact}` : ''].filter(Boolean).join(' · '), compact: bad?.id === 'fuel' ? `Fuel ${fuel!.compact}` : `Mood ${c.full.replace(/^Mood /, '')}`,
         lines: parts.flatMap(p => p.lines.map(l => (p.id === 'fuel' ? `Fuel: ${l}` : l))), fix: bad?.fix ?? c.fix, open: bad?.open ?? c.open });
     } else out.push(c);
   }

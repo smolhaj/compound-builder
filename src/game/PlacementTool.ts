@@ -51,6 +51,9 @@ export class PlacementTool {
   private _yardRefused = false;
   private _yardFlip = false;
   private get _turn(): number { return this._yardRot ?? this._rot; }
+  /** The last pointer position anywhere on the page, and the one the tool was armed at: a card button just clicked leaves the cursor parked on the map, and the browser's replayed move over the farmhouse must not show a refusal before the player has moved. */
+  private _last: { x: number; y: number } | null = null;
+  private _parked: { x: number; y: number } | null = null;
   private _at: [number, number] | null = null;
   private _ok = false;
   /** The nearest clear spot when the pad clashes with a neighbour's (S jumps there). */
@@ -84,6 +87,7 @@ export class PlacementTool {
       el.addEventListener(t, f as EventListener);
       this._off.push(() => el.removeEventListener(t, f as EventListener));
     };
+    on(window, 'pointermove', e => { this._last = { x: e.clientX, y: e.clientY }; });
     on(_dom, 'pointermove', e => this._move(e.clientX, e.clientY));
     // off the map (onto a panel): no ghost, no message about a spot the cursor is not over
     on(_dom, 'pointerleave', () => { if (!this._kind) return; this._at = null; this._ok = false; if (this._ghost) this._ghost.visible = false; this._dome.hide(); useGameStore.getState().setToolProblem(null); });
@@ -138,6 +142,7 @@ export class PlacementTool {
     if (kind === this._kind) return;
     const wasPlacing = this._kind !== null;
     this._kind = kind;
+    this._parked = kind && this._last ? { ...this._last } : null;
     this._just = null;
     this._yardRot = null; this._yardFlip = false;
     this._dome.hide(); useGameStore.getState().setDomeSite(null);
@@ -210,6 +215,7 @@ export class PlacementTool {
 
   private _move(cx: number, cy: number): void {
     if (!this._kind || !this._world.terrain.mesh) return;
+    if (this._parked) { if (Math.hypot(cx - this._parked.x, cy - this._parked.y) < 5) return; this._parked = null; }
     const r = this._dom.getBoundingClientRect();
     this._ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
     this._ray.setFromCamera(this._ndc, this._camera);
