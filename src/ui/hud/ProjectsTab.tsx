@@ -26,6 +26,7 @@ import { setBelt } from '../../sim/weekender';
 import { CREW_DAY_USD, crewIdea, nextLongStay, nextStageOrder, weekendBudget, weekendsFor } from '../../sim/weekendPlan';
 import { dayIndex } from '../../sim/state';
 import { permitHold } from '../../sim/paperwork';
+import { clearPlan } from '../../sim/clearStuck';
 import { groupStuckRows, stuckRows, stuckSectionTitle, stuckShort } from '../../sim/stalls';
 import { Clamp, Note, Row, Section } from './common';
 import { DrillsCard } from './DrillsCard';
@@ -48,7 +49,7 @@ export function ProjectsTab() {
   const crewIds = (game.crews ?? []).map(c => c.target), crewWeeks = Math.max(0, ...crewIds.map(id => crewWeeksFor(game, id) ?? 0)), crewLeft = crewIds.length ? crewWeeks : 0;
   const selWeeks = sel && !isFinished(sel) ? weeksUntil(game, sel.id, pace) : null;
   const hint = left > 0 ? slowHint(game, weeks, pace) : null;
-  const rows = projectRows(game), todo = needsHookup(game), stuck = stuckRows(game), stuckGroups = groupStuckRows(game, stuck);
+  const rows = projectRows(game), todo = needsHookup(game), stuck = stuckRows(game), stuckGroups = groupStuckRows(game, stuck), clearable = clearPlan(game);
   const openCrews = (game.crews ?? []).map(c => ({ ...c, kind: game.structures.find(x => x.id === c.target)?.kind ?? '' }));
   const wkPlan = game.weekend?.mode === 'split' ? weekendBudget(game) : null;
   const wkNext = wkPlan ? nextStageOrder(game, 1) : null, wkStay = wkPlan ? nextLongStay(game.clock.startDoy, game.clock.startYear, dayIndex(game.clock.t)) : null, wkCrew = wkPlan ? crewIdea(game) : null;
@@ -105,6 +106,9 @@ export function ProjectsTab() {
           </div>
         </div>)}
         {stuckGroups.length > 6 && <Note>…and {stuckGroups.length - 6} more kinds.</Note>}
+        {clearable.ids.length > 0 && <div style={{ marginTop: 3 }}><button style={btn()} data-testid="clear-stuck" title="Take down the projects that have waited 60 days or more for materials. What was built into them comes back to the stockpile; the footing is lost." onClick={() => {
+          if (window.confirm(`Clear ${pluralize(clearable.ids.length, 'stuck project')} (${clearable.names.slice(0, 4).join(', ')}${clearable.names.length > 4 ? ', and more' : ''})?\n${clearable.text ? `${clearable.text} (about ${usd(clearable.usd)}) goes back to the stockpile.` : 'Nothing was built into them yet.'} The footings are lost. This cannot be undone.`)) { const m = g.clearStuckProjects(); if (m) g.showToast(m); }
+        }}>Clear stuck projects ({clearable.ids.length})</button></div>}
         {openCrews.map(c => <div key={c.id} data-testid="crew-row" style={{ padding: '3px 0', borderBottom: `1px solid ${LINE}`, display: 'flex', justifyContent: 'space-between', gap: 6 }}>
           <span>Crew on the {KIT[c.kind]?.name ?? c.kind} {(() => { const held = (() => { const st = game.structures.find(x => x.id === c.target); return st ? permitHold(game, st) : null; })(); return held ? <span style={{ color: DIM, fontSize: 12 }}>{held[0].toLowerCase()}{held.slice(1)} · ${Math.round(c.paid).toLocaleString('en-US')} so far</span> : <span style={{ color: DIM, fontSize: 12 }}>${Math.round(c.paid).toLocaleString('en-US')} so far</span>; })()}</span>
           <button style={btn()} onClick={() => g.select(c.target)}>Open</button>

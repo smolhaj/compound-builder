@@ -19,10 +19,9 @@ import { KIT } from '../game/buildkit/kit';
 import { dayIndex, type GameState, type OrderLine } from './state';
 import { pluralize } from './words';
 import { roadNote } from './stalls';
-import { midGoals, midOpen } from './midGoals';
+import { longMendLine } from './longInjury';
+import { activeTier, freshCurrent, isTierHeading } from './goalAge';
 import { foundedClose, foundedRow } from './founded';
-import { peaceGoals, peaceOpen } from './peaceProjects';
-import { elderGoals, elderOpen } from './elderYears';
 import { pantryLow, spendItPlan, spendItText } from './spendIt';
 import { foodDaysAhead } from './foodAhead';
 import { homeEta } from './homeEta';
@@ -123,7 +122,7 @@ function boardAlarms(s: GameState, b: CompoundBoard): TodoRow[] {
   const power = v('power');
   if (power?.tone === 'bad') out.push({ id: 'alarm:power', kind: 'alarm', tone: 'bad', title: 'Power is short', sub: 'More is used than made. Cut the load or add supply.', act: { label: 'Open Utilities', act: { type: 'open', right: 'utilities' } } });
   const hurt = b.threats.find(t => t.id === 'hurt');
-  if (hurt && !(openingHour(s) && scratchesOnly(s))) {
+  if (hurt && !(openingHour(s) && scratchesOnly(s)) && !longMendLine(s)) {
     // no medical kit on the shelf and someone hurt or ill: the chip's problem gets its one tap (playthru 74: flu on five of six, meds 0, the only button was "Open People")
     const kit: OrderLine[] = [{ material: 'meds', qty: 1 }], kitDue = Math.min(...s.orders.filter(o => o.status === 'ordered' && o.lines.some(l => l.material === 'meds')).map(o => o.dueAt)), kitOnOrder = Number.isFinite(kitDue), noKit = (s.stock.meds ?? 0) < 0.1 && !kitOnOrder, prob = noKit ? orderProblem(s, kit) : null;
     const order = noKit && (prob === null || prob === 'cannot_afford') ? fix({ type: 'order', lines: kit }, s, `Order a medical kit (${usdShort(orderCost(kit, prices(s)))})`) : undefined;
@@ -187,11 +186,10 @@ export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
   const chain = feltChain(s), chainUp = !!chain && ctx.feltOff !== s.disaster.kind;
   const first: FirstHour = chainUp ? chain : firstHour(s, ctx.drive, ctx.goalMem);
   // "Get operational" all ticked: the second tier ("Settle in", sim/midGoals.ts) leads, unless the player dismissed the goals
-  const mid = !chainUp && first.complete && ctx.goalsClosed !== 'dismissed' && midOpen(s) ? midGoals(s) : null;
-  const peace = mid && ctx.goalsClosed !== 'dismissed' && peaceOpen(s) ? peaceGoals(s) : null;
-  const elder = mid && ctx.goalsClosed !== 'dismissed' && elderOpen(s) && (!peace || peace.done >= peace.total - 2) ? elderGoals(s) : null;
-  const fh: FirstHour = elder && !elder.complete ? elder : peace && !peace.complete ? peace : mid && !mid.complete ? mid : first;
-  const goalUp = elder && !elder.complete ? !!elder.current : peace ? !peace.complete && !!peace.current : mid ? !mid.complete && !!mid.current : (chainUp ? true : (ctx.goalsClosed ?? null) === null) && !fh.complete && fh.goals.length > 0 && !!fh.current;
+  const tier = activeTier(s, first, chainUp, ctx.goalsClosed === 'dismissed');
+  const fh: FirstHour = isTierHeading(tier.heading) ? { ...tier, current: freshCurrent(s, tier) } : tier;
+  const tiered = isTierHeading(tier.heading);
+  const goalUp = tiered ? !!fh.current : (chainUp ? true : (ctx.goalsClosed ?? null) === null) && !fh.complete && fh.goals.length > 0 && !!fh.current;
   // the food goal wears the same tone as the top-bar food chip (one threshold, the board's), and says why it is calm when nobody is hungry yet
   const foodV = fh.current?.id === 'food' ? board.vitals.find(x => x.id === 'food') : undefined;
   const foodThin = !!foodV && foodV.tone !== 'good', hungryNow = !s.food.fromStores && s.food.ateKcal < s.food.needKcal * 0.95;
@@ -217,6 +215,7 @@ export function whatToDo(s: GameState, ctx: TodoCtx = {}): WhatToDo {
     const r = suggestionRow(x, s);
     if (r) nextRows.push({ row: r, urgency: x.urgency });
   }
+  { const mend = longMendLine(s); if (mend) nextRows.push({ row: { id: 'next:mending', kind: 'next', tone: 'info', title: mend, act: { label: 'Open People', act: { type: 'open', right: 'family' } } }, urgency: 30 }); }
   { const fr = foundedClose(s) || (s.lineage.established && !s.lineage.founded) ? foundedRow(s) : null; if (fr && !s.lineage.unscored) nextRows.push({ row: { id: 'next:founded', kind: 'next', tone: 'info', title: fr.title, sub: fr.sub }, urgency: 35 }); }
   // "Spend it now": the warning is up and the cash is large (sim/spendIt.ts); the list and the total are on the button's note
   { const bundle = spendItPlan(s);
