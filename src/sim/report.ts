@@ -204,8 +204,8 @@ export function reportCard(s: GameState): ReportCard {
   const allies = s.neighbors.filter(n => n.disposition > 50 && n.status === 'home');
   if (allies.length) lines.push(`${allies.map(n => n.name[0].toUpperCase() + n.name.slice(1)).join(' and ')} stood with you.`);
   return {
-    masthead: mastheadOf(s.site?.region), date: end === 'wipe' && !hit ? 'Before the collapse' : `Day ${days} after ${name.toLowerCase()}`,
+    masthead: mastheadOf(s.site?.region), date: end === 'wipe' && !hit ? 'Before the collapse' : !hit ? `Day ${dayIndex(s.clock.t)} on the place` : `Day ${days} after ${name.toLowerCase()}`,   // (playthru 92: a free-build Founded card said "Day 0 after the collapse")
     headline, sub, grade, score, lines,
-    facts: [[end === 'wipe' ? 'Alive on the place' : 'Survived', `${alive} of ${total}`], ['Humanity', `${Math.round(g.humanity)}`], ['Days since the hit', `${days}`], end === 'wipe' && away.length ? ['Alive elsewhere', `${away.length}`] : ['Hungry days', `${st.hungryDays}`]],
+    facts: [[end === 'wipe' ? 'Alive on the place' : 'Survived', `${alive} of ${total}`], ['Humanity', `${Math.round(g.humanity)}`], [hit ? 'Days since the hit' : 'Days on the place', `${hit ? days : dayIndex(s.clock.t)}`], end === 'wipe' && away.length ? ['Alive elsewhere', `${away.length}`] : ['Hungry days', `${st.hungryDays}`]],
   };
 }

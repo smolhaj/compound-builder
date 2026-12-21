@@ -82,6 +82,7 @@ async function wizard({ region, difficulty, lotPick = 'first', mode = 'Surprise'
   if (nc) { await cards.nth(pickIdx).click(); note('lot: ' + (await cards.nth(pickIdx).innerText()).replace(/\n+/g, ' | ').slice(0, 300)); }
   await page.getByRole('button', { name: 'Next', exact: true }).click();
   for (let i = 0; i < kin; i++) { const rel = page.locator('button').filter({ hasText: /\b(Uncle|Aunt|Grandma|Grandpa|Cousin|Brother|Sister|Mother|Father|Mom|Dad|Grandmother|Grandfather|Niece|Nephew|Mother-in-law|Father-in-law|In-law)/i }); if (await rel.count() > i) await rel.nth(i).click().catch(() => {}); }
+  if (extra?.family) { for (let i = 0; i < 40; i++) { const hd = await page.getByText(/The family · /).first().innerText().catch(() => ''); const over = await page.getByText(/over this budget/).count(); if (extra.family.test(hd) && !over) { note('family: ' + hd); break; } await page.getByRole('button', { name: 'Reroll family' }).click().catch(() => {}); } }
   if (mode === 'Scenario' && sc) {
     await page.getByRole('button', { name: /^Scenario/ }).click();
     if (sc.kind && sc.kind !== 'grid_down') await page.locator(`select:has(option[value="${sc.kind}"])`).first().selectOption(sc.kind).catch(e => note('select kind fail ' + e.message.slice(0, 80)));
@@ -146,6 +147,7 @@ async function handleGate(s, policy) {
       const labels = await page.getByRole('button').allInnerTexts();
       let hit = false; for (const r of [].concat(re)) { if (await click(r)) { hit = true; break; } }
       if (!hit) hit = await click(/^(Give notice and move in|Hold on|Open the house|Hide(?! panels)|Parley|Trade|Warn off|Defend|Take them in|Pay|Turn them away)/);
+      if (!hit) { const opt = page.locator('[data-testid^="stance-"]:not([disabled])'); if (await opt.count()) { note(`gate ${raids}: card option fallback: ` + (await opt.first().innerText()).replace(/\n/g, ' / ').slice(0, 100)); await opt.first().click().catch(() => {}); hit = true; } }
       if (!hit) { await shot(`gate-${raids}-nomatch`); issue(`gate ${raids}: no stance button matched ${re}; buttons: ${labels.join(' / ').slice(0, 250)}`); }
       stanceLog.push(`${s.day}:${s.pendKind}:${re}`);
       await click(/^Watch$/);
