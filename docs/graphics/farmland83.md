@@ -10,7 +10,7 @@ Problem (region sweep 76, ranked 2): neighbor farmland read flat. Crop fields we
   - fallow: disc-pass bands and crusted patches;
   - pivot circles also carry tower wheel-track rings every 16 units.
   Marks fade out with the existing `rowsK` distance fade (150 to 520 units), so far fields stay clean and cost nothing extra.
-- **Farmstead dressing** (`regionalFarmsteads.fieldDress`): a paddock fence round the home field (board, wire or low stone by region, open at the lane side), a hedgerow or tree line outside it, a stock tank with a trough, round bales in the hay regions. Desert has no crop fields, so it gets 30 scrub clumps, an irrigated alfalfa strip with a head ditch and a sandy meandering wash. All instanced boxes and domes through `RegionalProps` (no new draw calls); `RegionalProps.shrub` is new.
+- **Farmstead dressing** (`regionalFarmsteads.fieldDress`): a paddock fence round the home field (board, wire or low stone by region, open at the lane side), a hedgerow or tree line outside it, round bales in the hay regions. Desert has no crop fields, so it gets 30 scrub clumps, an irrigated alfalfa strip with a head ditch and a sandy meandering wash. All instanced boxes and domes through `RegionalProps` (no new draw calls); `RegionalProps.shrub` is new.
 - **PNW tarps**: weathered gray-green and gray drapes over the top of the straw stacks instead of a white or bright blue slab.
 
 No state, no sim rule, no save bump. Frames stay in `/tmp/claude-0/farmland83/` (not committed).

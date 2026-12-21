@@ -446,10 +446,11 @@ const HAY_REGIONS: ReadonlySet<RegionKind> = new Set(['rust_belt', 'upper_midwes
 
 /**
  * Farmland 83: what stands in the neighbor's home field, so the ground round a farmstead is not a bare plane: a pasture fence round the
- * home paddock (open at the lane side), a hedgerow or tree line on the field edge, a stock tank with a trough, round bales in the hay
+ * home paddock (open at the lane side), a hedgerow or tree line on the field edge, round bales in the hay
  * country, and in the desert (no crop fields) scrub clumps, scrub clumps here and, painted on the ground, an irrigated strip, a trodden yard and a dry wash. Local frame as above; the yard is the
  * +-7.5 square, the lane arrives at (0, -5), the annex (when planned) lies behind it, so nothing is placed inside |x| < 10 and z < 28
- * except the tank and the desert scrub (outside the yard square). Instanced boxes and domes only (no new draw calls).
+ * except the desert scrub (outside the yard square). (A stock tank and trough were tried and left out: small instanced props near the ground come out near-black
+ * from the shadow pass, see docs/BACKLOG.md.) Instanced boxes and domes only (no new draw calls).
  */
 function fieldDress(
   f: Farmstead, kind: RegionKind, props: RegionalProps,
@@ -460,7 +461,7 @@ function fieldDress(
 ): void {
   if (f.burned) return;
   const hh = (a: number, b: number) => hash(a + f.x * 0.37, b + f.z * 0.53);
-  const sl = (lx: number, lz: number): number => { const [x, z] = W(lx, lz); return blocked(x, z) ? 9 : slope(x, z); };   // (a blocked spot, the county road or the creek, reads as too steep: no fence, tree, bale or tank stands on it)
+  const sl = (lx: number, lz: number): number => { const [x, z] = W(lx, lz); return blocked(x, z) ? 9 : slope(x, z); };   // (a blocked spot, the county road or the creek, reads as too steep: no fence, tree, bale stands on it)
   const box = (lx: number, lz: number, rot: number, w: number, ht: number, d: number, col: number, dy = 0): void => {
     const [x, z] = W(lx, lz); props.box(x, ground(x, z) + dy, z, f.rot + rot, w, ht, d, col);
   };
@@ -512,12 +513,6 @@ function fieldDress(
         tree({ x, z, h: (hedge === 'broad' || hedge === 'liveoak' ? 2.0 : 2.8) * (0.8 + 0.4 * hh(x, z)), sp: hedge });
       }
     }
-  }
-  // a stock tank and trough in the paddock, east of the yard
-  if (kind !== 'coast' && sl(12, 4) < 0.2) {
-    const [x, z] = W(12, 4);
-    props.silo(x, ground(x, z), z, 0.2, 0.1, 0x9aa0a4, null);
-    box(13.1, 4.9, 0.3, 0.45, 0.07, 0.1, 0x7e8488);
   }
   // round bales scattered on the hay ground
   if (HAY_REGIONS.has(kind)) {
