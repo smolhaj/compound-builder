@@ -181,7 +181,7 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - Gallery sweep: Mountain West and Upper Midwest eye frames show the tent in flat cream with no wall detail, and Upper Midwest hides half the camp behind a grass hump (eye camera aims low over a rise). Where: `regionSweep` eye pose and the camp tent material. Small.
 
 - [S] (done 2026-12-21, overlap102) Bare crop plots printed navy at night: the `plowed` and `soil` moon emissive is now warm gray-brown (materials.ts); frames in the Overlap 102 PR text.
-- [S] (done 2026-12-21, overlap102) Creek V notch: a pad skirt near the channel raised the bank edge; `ParcelTerrain.sample` now keeps the waterline (parcelTerrain.test.ts, "a pad beside the creek").
+- [S] (done 2026-12-21, overlap102) Creek V notch at a bend: a root cellar (earth berm wider than its footprint) staked on the lip of the bank; every graded building now keeps 12 ft of dry bank (kit.ts `BUILDING_WATER_MARGIN`) and a gentle pad skirt keeps the waterline (`ParcelTerrain.sample`, parcelTerrain.test.ts).
 - [M] Overlap sweep 102 (numbers for 11 regions x seeds 7, 11, 21, frames for ozarks, rust_belt, hill_country, upper_midwest, mountain_west, plains): still no frames for docks and the marina (no shore within 40 u of the camp on these lots: needs a lake lot), tunnel portals and the covered bridge / moat at years 5 to 15, and retaining walls on steep lots; the pure probe (`audit/overlap102.test.ts`) is clean for what it covers.
 
 ## UI and UX
