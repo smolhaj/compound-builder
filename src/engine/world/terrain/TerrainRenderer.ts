@@ -325,6 +325,14 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
               float rr = length(qf - 67.5);
               float inC = 1.0 - smoothstep(63.0, 64.5, rr);
               vec3 pc = rCrop(rHash(qi + 9.1)) * (0.94 + 0.06 * sin(rr * 0.9) * rowsK);
+              // region paint 79: a pivot circle was one flat saturated green. Wedges the arm has watered unevenly, a fresh-cut and a rank sector, soft blotches, and warmth toward the dry grass in dry regions.
+              {
+                float pa = atan(qf.y - 67.5, qf.x - 67.5);
+                float wedge = rNoise(vec2(cos(pa), sin(pa)) * 2.6 + qi * 7.3 + rr * 0.03);   // soft sectors that drift outward
+                float blot = rNoise((qf + qi * 135.0) * 0.05 + 3.0);
+                pc *= (0.78 + 0.36 * wedge) * (0.86 + 0.28 * blot);
+                pc = mix(pc, uDryGrass * (0.8 + 0.25 * blot), (0.2 + 0.3 * uDry) * smoothstep(0.25, 0.8, wedge));
+              }
               crop = mix(uDryGrass * (0.8 + 0.2 * nb), pc, inC);
               border = 0.6 * (1.0 - smoothstep(0.3, 1.0, abs(rr - 64.0)));
               rowC = 0.0;
@@ -416,7 +424,12 @@ export function makeTerrainMaterial(look: RegionLook, waterY: number | null): { 
         // blotches across the hillside (QA, Mega Campus by the station)
         float camDcF = length(vRPos - cameraPosition);
         float nearFo = 1.0 - smoothstep(110.0, 340.0, camDcF);
-        col = mix(col, uForest * mix((0.7 + 0.55 * nc) * (0.85 + 0.3 * na), 0.8 + 0.12 * nb, nearFo), fo);
+        // region paint 79: the mask is wider than the planted crowns, so near and mid range the hard dark oval (Hill Country on open ground, the desert's olive stains under mesquite)
+        // is only a weak shade with a tighter edge; the trees themselves carry the wood. Far away the full canopy tint stays.
+        // Only dry regions (look.dry above 0.5: Hill Country, Desert Southwest, coast) where woodland stands scattered; dense-forest regions keep the full dark mass (frames showed New England losing it).
+        float foNear = nearFo * ${look.dry > 0.5 ? '1.0' : '0.0'};
+        float foPaint = fo * mix(1.0, 0.42 + 0.16 * (1.0 - uDry), foNear) * mix(1.0, smoothstep(0.42, 0.78, vForest + (nb - 0.5) * 0.35), 0.65 * foNear);
+        col = mix(col, uForest * mix((0.7 + 0.55 * nc) * (0.85 + 0.3 * na), 0.8 + 0.12 * nb, nearFo), foPaint);
         // Far field (beyond the planted trees and the fine noise): the wood reads as a canopy of crowns lit from the sun side, not a flat tint,
         // and open ground gets large-scale patches so it is never a clean sheet. Both fade out where a pixel spans several crowns (no shimmer).
         {
