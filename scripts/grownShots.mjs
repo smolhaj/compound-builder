@@ -3,7 +3,7 @@
  * (what every building drew before), batching off again (the noise floor between two frames of the same state), batching on, at each pose and hour.
  * Prints the draw calls of each and the pixel difference (mean and max absolute difference per channel, and the share of pixels over 8/255):
  * off vs off is the renderer's own noise, off vs on is the batches'.
- *   flock /tmp/cb.lock node scripts/grownShots.mjs --out /tmp/claude-0/townperf98/frames [--times 12,22] [--views air,mid,eye] [--q medium] [--url 'clean&seed=7&region=appalachia&grown=1']
+ *   flock /tmp/cb.lock node scripts/grownShots.mjs --out /tmp/claude-0/townperf98/frames [--times 12,22] [--views air,mid,eye] [--q medium] [--url 'clean&seed=7&region=appalachia&lot=bench&relief=4&acres=80&lotseed=8&elev=400&grown=1']
  */
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -15,7 +15,7 @@ const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const out = resolve(opt('--out', '/tmp/claude-0/townperf98/frames')), q = opt('--q', 'medium'), port = Number(opt('--port', 5461));
 const times = opt('--times', '12,22').split(',').map(Number), views = opt('--views', 'air,mid,eye').split(',');
-const query = opt('--url', 'clean&seed=7&region=appalachia&grown=1');
+const query = opt('--url', 'clean&seed=7&region=appalachia&lot=bench&relief=4&acres=80&lotseed=8&elev=400&grown=1');
 mkdirSync(out, { recursive: true });
 setTimeout(() => { console.error('watchdog'); process.exit(2); }, 1500000).unref();
 const vite = spawn('node', ['node_modules/vite/bin/vite.js', '--config', 'scripts/vite.shots.config.ts', '--port', String(port), '--strictPort'], { stdio: ['ignore', 'pipe', 'inherit'] });

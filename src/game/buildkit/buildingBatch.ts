@@ -20,6 +20,12 @@ import { batchMaterialOf } from '../atmosphere/weathering';
 export const BATCH_LAYER = 3;
 /** Cell size in world units (1 unit ≈ 20 ft): a homestead is one or two cells, a town a few. */
 export const BATCH_CELL = 64;
+/**
+ * A place with fewer finished buildings than this keeps drawing each on its own (a baked copy costs memory, and under this a place is inside the draw-call
+ * budget anyway: the budgeted mountain showcase holds 15); once it has this many the batches start, and they stay until it is down to BATCH_KEEP.
+ */
+export const BATCH_MIN = 24;
+export const BATCH_KEEP = 18;
 
 export interface BatchEntry {
   id: string;
@@ -34,27 +40,35 @@ interface Cell { sig: string; meshes: THREE.Mesh[]; sources: Map<string, THREE.M
 const NOOP_SRC = String(new THREE.Object3D().onBeforeRender);   // (an animated mesh hangs its own hook here)
 const isWear = (m: THREE.Material): boolean => !!(m as THREE.MeshStandardMaterial).defines && 'WEAR' in ((m as THREE.MeshStandardMaterial).defines as object);
 
-/** Can this mesh of a building be baked into a batch right now. */
-function takeable(m: THREE.Mesh, group: THREE.Group): boolean {
-  if (!m.isMesh || (m as THREE.InstancedMesh).isInstancedMesh || (m as THREE.SkinnedMesh).isSkinnedMesh) return false;
-  if (m.parent !== group || !m.name.startsWith('bldg_') || !m.visible || m.userData.noBatch) return false;
-  if (m.layers.mask !== 1 && m.layers.mask !== 1 << BATCH_LAYER) return false;
+/** Why this mesh of a building cannot be baked into a batch right now, or null when it can. */
+export function whyNot(m: THREE.Mesh, group: THREE.Group): string | null {
+  if (!m.isMesh) return 'not a mesh';
+  if ((m as THREE.InstancedMesh).isInstancedMesh || (m as THREE.SkinnedMesh).isSkinnedMesh) return 'instanced or skinned';
+  if (m.parent !== group) return 'nested';
+  if (!m.name.startsWith('bldg_')) return 'not a building part';
+  if (!m.visible) return 'hidden';
+  if (m.userData.noBatch) return 'opted out';
+  if (m.layers.mask !== 1 && m.layers.mask !== 1 << BATCH_LAYER) return 'on another layer';
   const mat = m.material;
-  if (Array.isArray(mat) || mat.transparent || (mat.clippingPlanes && mat.clippingPlanes.length) || !mat.name.startsWith('kit_')) return false;
+  if (Array.isArray(mat)) return 'material list';
+  if (mat.transparent) return 'transparent';
+  if (mat.clippingPlanes && mat.clippingPlanes.length) return 'clipped';
+  if (!mat.name.startsWith('kit_')) return 'not a kit material';
   const base = m.userData.baseMat as THREE.Material | undefined;
-  if (base && base !== mat) return false;
-  if (m.position.lengthSq() > 0 || m.scale.x !== 1 || m.scale.y !== 1 || m.scale.z !== 1 || m.quaternion.x !== 0 || m.quaternion.y !== 0 || m.quaternion.z !== 0) return false;
-  if (String(m.onBeforeRender) !== NOOP_SRC) return false;
+  if (base && base !== mat) return 'material swapped (x-ray)';
+  if (m.position.lengthSq() > 0 || m.scale.x !== 1 || m.scale.y !== 1 || m.scale.z !== 1 || m.quaternion.x !== 0 || m.quaternion.y !== 0 || m.quaternion.z !== 0) return 'moved';
+  if (String(m.onBeforeRender) !== NOOP_SRC) return 'animated';
   const g = m.geometry, pos = g.getAttribute('position') as THREE.BufferAttribute | undefined;
-  if (!pos || (pos as unknown as THREE.InterleavedBufferAttribute).isInterleavedBufferAttribute || !(pos.array instanceof Float32Array) || pos.count === 0) return false;
-  if (g.groups.length || g.drawRange.start !== 0 || g.drawRange.count !== Infinity || Object.keys(g.morphAttributes).length) return false;
+  if (!pos || (pos as unknown as THREE.InterleavedBufferAttribute).isInterleavedBufferAttribute || !(pos.array instanceof Float32Array) || pos.count === 0) return 'position';
+  if (g.groups.length || g.drawRange.start !== 0 || g.drawRange.count !== Infinity || Object.keys(g.morphAttributes).length) return 'groups or draw range';
   for (const k of Object.keys(g.attributes)) {
     const a = g.attributes[k] as THREE.BufferAttribute;
-    if ((a as unknown as THREE.InterleavedBufferAttribute).isInterleavedBufferAttribute) return false;
-    if (k === 'normal' && !(a.array instanceof Float32Array || a.array instanceof Int8Array)) return false;
+    if ((a as unknown as THREE.InterleavedBufferAttribute).isInterleavedBufferAttribute) return 'interleaved';
+    if (k === 'normal' && !(a.array instanceof Float32Array || a.array instanceof Int8Array)) return 'normal type';
   }
-  return true;
+  return null;
 }
+const takeable = (m: THREE.Mesh, group: THREE.Group): boolean => whyNot(m, group) === null;
 
 const wearOf = (g: THREE.BufferGeometry): number[] => { const a = g.getAttribute('aWear') as THREE.BufferAttribute | undefined; return a ? [a.array[0], a.array[1], a.array[2], a.array[3]] : [0, 0, 0, 0]; };
 const attrKey = (g: THREE.BufferGeometry): string => Object.keys(g.attributes).filter(k => k !== 'aWear').sort().map(k => { const a = g.attributes[k] as THREE.BufferAttribute; return `${k}${a.itemSize}${a.normalized ? 'n' : ''}${a.array.constructor.name[0]}`; }).join(',') + (g.index ? '' : '|ni');
@@ -123,7 +137,10 @@ export class BuildingBatch {
   readonly group = new THREE.Group();
   private readonly _cells = new Map<string, Cell>();
   private readonly _onShadows: () => void;
-  constructor(onShadows: () => void) { this._onShadows = onShadows; this.group.name = 'building_batch'; this.group.userData.type = 'building_batch'; }
+  private _on = false;
+  private readonly _min: number;
+  private readonly _keep: number;
+  constructor(onShadows: () => void, min = BATCH_MIN, keep = BATCH_KEEP) { this._onShadows = onShadows; this._min = min; this._keep = Math.min(keep, min); this.group.name = 'building_batch'; this.group.userData.type = 'building_batch'; }
 
   /** Draw calls the batches add and the source meshes they replace (QA, the census prints the rest). */
   stats(): { cells: number; batchMeshes: number; buildings: number; sources: number } {
@@ -143,6 +160,10 @@ export class BuildingBatch {
       let l = byCell.get(k); if (!l) byCell.set(k, l = []);
       l.push({ e, items });
     }
+    let total = 0;
+    for (const l of byCell.values()) total += l.length;
+    this._on = total >= this._min || (this._on && total >= this._keep);
+    if (!this._on) byCell.clear();
     let baked = 0;
     for (const k of [...this._cells.keys()]) if (!byCell.has(k)) { this._clear(k); this._onShadows(); }
     for (const [k, list] of byCell) {

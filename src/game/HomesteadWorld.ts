@@ -115,7 +115,7 @@ import { FRUITS, fruitLook, isOrchard, type Fruit } from '../sim/orchard';
 import { buildLayers, footingKeyOf, type Seat } from './buildkit/buildings';
 import { treadHeight } from './buildkit/terraceProps';
 import { farHiddenLayers, isFar } from './buildkit/buildingLod';
-import { BuildingBatch } from './buildkit/buildingBatch';
+import { BuildingBatch, whyNot, type BatchEntry } from './buildkit/buildingBatch';
 import { LIGHT_BUDGET, pickLights, type LightCandidate } from './lightPool';
 import { hashStr } from './buildkit/clutter';
 import { along, buildRun, solidSpans } from './perimeter/perimeterGeometry';
@@ -3474,13 +3474,29 @@ export class HomesteadWorld {
   private _batchClock = 0;
   /** What the batches draw now (QA, the perf census). */
   batchStats(): ReturnType<BuildingBatch['stats']> { return this._batch.stats(); }
+  private _batchEntries(): BatchEntry[] {
+    const plain = this._view === 'full' && !this._under;
+    return [...this._built.values()].map(b => ({ id: b.placed.id, group: b.group, eligible: plain && b.finished && !b.under && !b.cover && !b.opts.rig && b.group.visible && this._section?.id !== b.placed.id }));
+  }
+  /** QA: bake every cell that is behind now (the perf census, same-state frames). */
+  settleBatches(): void { if (this._batchOn) this._batch.update(this._batchEntries(), 999); }
+  /** QA: the visible meshes of finished buildings that are NOT in a batch, counted by reason, layer and material. */
+  batchWhy(): Record<string, number> {
+    const out: Record<string, number> = {};
+    for (const b of this._built.values()) for (const o of b.group.children) {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || !m.visible || !b.finished || m.layers.mask !== 1) continue;
+      const k = `${whyNot(m, b.group) ?? 'eligible (batch off or below the count)'} | ${m.userData.layer} | ${((m.material as THREE.Material).name || '?')}`;
+      out[k] = (out[k] ?? 0) + 1;
+    }
+    return out;
+  }
   private _updateBuildingBatch(dt: number): void {
     if (!this._batchOn) return;
     this._batchClock -= dt;
     if (this._batchClock > 0) return;
     this._batchClock = 0.25;
-    const plain = this._view === 'full' && !this._under;
-    this._batch.update([...this._built.values()].map(b => ({ id: b.placed.id, group: b.group, eligible: plain && b.finished && !b.under && !b.cover && !b.opts.rig && b.group.visible && this._section?.id !== b.placed.id })));
+    this._batch.update(this._batchEntries());
   }
 
   private _lodClock = 0;

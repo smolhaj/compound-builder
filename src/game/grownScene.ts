@@ -3,7 +3,7 @@
  * woven-wire fence round the yard, 22 people, fields and gardens), laid with the real placement tool so it is what a player's place becomes.
  * Open it with
  *
- *   /?clean&seed=7&region=appalachia&grown=1            (add `&lowrender&looktier=medium` for the perf census)
+ *   /?clean&seed=7&region=appalachia&lot=bench&relief=4&acres=80&lotseed=8&elev=400&grown=1            (add `&lowrender&looktier=medium` for the perf census)
  *
  * It is deterministic (a fixed spiral, no random). The result lands in `window.__grown`. scripts/perfBudget.json "grown" reads it; nothing in
  * here is a game rule. The mountain showcase (game/showcase.ts) is untouched.
@@ -36,11 +36,11 @@ export function buildGrownHomestead(ctx: GrownCtx, want = 60): GrownReport {
   });
   let failed = 0;
   w.bulk(() => {
-    for (let i = 0; i < want * 3 && G.getState().game.structures.length < want; i++) {
-      const k = GROWN_MIX[i % GROWN_MIX.length], ang = i * 2.399963, rad = 8 + 7.5 * Math.sqrt(i);
+    for (let i = 0; i < want * 4 && G.getState().game.structures.length < want; i++) {
+      const k = GROWN_MIX[i % GROWN_MIX.length], ang = i * 2.399963, rad = 5 + 3.8 * Math.sqrt(i);
       const x = c.x + Math.cos(ang) * rad, z = c.z + Math.sin(ang) * rad;
       let sp: [number, number] | null = null;
-      try { sp = ctx.tool.findSpot(k, x, z, i % 4, 14) as [number, number] | null; } catch { sp = null; }
+      try { sp = ctx.tool.findSpot(k, x, z, i % 4, 9) as [number, number] | null; } catch { sp = null; }
       if (!sp) { failed++; continue; }
       const before = G.getState().game.structures.length;
       ctx.tool.setKind(k); ctx.tool.hoverAt(sp[0], sp[1], i % 4); ctx.tool.placeHere(); ctx.tool.setKind(null);
@@ -48,7 +48,7 @@ export function buildGrownHomestead(ctx: GrownCtx, want = 60): GrownReport {
     }
   });
   // a woven-wire fence round the yard (the fence tool, as a player draws it)
-  const before = G.getState().game.perimeter.length, R = 34;
+  const before = G.getState().game.perimeter.length, R = 30;
   try {
     ctx.fence.setKind('woven_wire' as PerimeterKind);
     for (const [dx, dz] of [[-R, -R], [R, -R], [R, R], [-R, R], [-R, -R]]) ctx.fence.addPoint(c.x + dx, c.z + dz);

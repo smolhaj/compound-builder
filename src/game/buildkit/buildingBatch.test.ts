@@ -35,7 +35,7 @@ describe('buildingBatch', () => {
     const mat = Object.assign(new THREE.MeshStandardMaterial(), { name: 'kit_wood' });
     const a = building(5, 5, 0, mat), b = building(20, 8, 1.2, mat);
     let shadows = 0;
-    const batch = new BuildingBatch(() => { shadows++; });
+    const batch = new BuildingBatch(() => { shadows++; }, 1, 1);
     batch.update([{ id: 'a', group: a, eligible: true }, { id: 'b', group: b, eligible: true }]);
     expect(batch.group.children.length).toBe(1);
     expect(batch.stats()).toMatchObject({ cells: 1, batchMeshes: 1, buildings: 2, sources: 2 });
@@ -49,13 +49,25 @@ describe('buildingBatch', () => {
     expect((a.children[0] as THREE.Mesh).layers.mask).toBe(1);
   });
 
+  it('stays off below the building count, starts at it and keeps going down to the lower mark', () => {
+    const mat = Object.assign(new THREE.MeshStandardMaterial(), { name: 'kit_wood' });
+    const gs = Array.from({ length: 6 }, (_, i) => building(i * 4, 0, 0, mat));
+    const ents = (n: number) => gs.slice(0, n).map((g, i) => ({ id: 'b' + i, group: g, eligible: true }));
+    const batch = new BuildingBatch(() => {}, 5, 3);
+    batch.update(ents(4)); expect(batch.stats().batchMeshes).toBe(0);
+    batch.update(ents(5)); expect(batch.stats().batchMeshes).toBe(1);
+    batch.update(ents(3)); expect(batch.stats().batchMeshes).toBe(1);
+    batch.update(ents(2)); expect(batch.stats().batchMeshes).toBe(0); expect((gs[0].children[0] as THREE.Mesh).layers.mask).toBe(1);
+    batch.update(ents(4)); expect(batch.stats().batchMeshes).toBe(0);
+  });
+
   it('leaves transparent, moved and non-building meshes on their own, and bakes again when a material changes', () => {
     const wood = Object.assign(new THREE.MeshStandardMaterial(), { name: 'kit_wood' }), glass = Object.assign(new THREE.MeshStandardMaterial({ transparent: true }), { name: 'kit_glass' });
     const g = building(0, 0, 0, wood);
     const gl = new THREE.Mesh(plain(), glass); gl.name = 'bldg_openings_glass'; g.add(gl);
     const moved = new THREE.Mesh(plain(), wood); moved.name = 'bldg_walls_door'; moved.position.set(0, 1, 0); g.add(moved);
     const other = new THREE.Mesh(plain(), wood); other.name = 'planMark'; g.add(other);
-    const batch = new BuildingBatch(() => {});
+    const batch = new BuildingBatch(() => {}, 1, 1);
     batch.update([{ id: 'a', group: g, eligible: true }]);
     expect(batch.stats().sources).toBe(1);
     expect(gl.layers.mask).toBe(1); expect(moved.layers.mask).toBe(1); expect(other.layers.mask).toBe(1);
