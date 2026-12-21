@@ -297,7 +297,7 @@ The checklist rows, as the game words them:
 | Water | No water on the place |
 | Power | Power on the place |
 | Food | Nothing growing; 1 day of food on hand |
-| Defense | Exposed, 22 of 100 |
+| Defense | Exposed, 22 of 100: no fence yet |
 <!-- /gen:operational -->
 
 ## The four pillars
