@@ -68,6 +68,7 @@ import { ROAD_GATE_W, layPropertyWall, planPropertyWall, type PropertyGeometry, 
 import { addWalkway } from '../sim/walkway';
 import { addRazor } from '../sim/razor';
 import { addElectric, addBackup, trimAll, trimRun } from '../sim/wallTops';
+import { clearStuck } from '../sim/clearStuck';
 import { cancelResponse, subscribe as subscribeResponse } from '../sim/armedResponse';
 import { foundWatch, leaveWatch } from '../sim/watch';
 import { answerHail, buildBlock, hailPass, removeBlock, setBlockPolicy, type BlockKind, type BlockPolicy, type HailAnswer } from '../sim/roadPassers';
@@ -235,6 +236,8 @@ export interface GameStore {
   /** Jump ahead by game days (debug / QA). */
   advance: (days: number) => void;
   order: (lines: OrderLine[], opts?: { fetch?: boolean }) => boolean;
+  /** Take down the projects stuck for 60 days or more and return what was built into them (sim/clearStuck.ts). */
+  clearStuckProjects: () => string | null;
   /** Patch or replace a worn thing; returns why not, or null (sim/aging.ts). */
   maintainItem: (id: string, job: 'patch' | 'replace') => string | null;
   /** Mend a generator that will not start (sim/aging.ts). */
@@ -609,6 +612,13 @@ const gameStoreBase = create<GameStore>()(subscribeWithSelector((set, get) => ({
     return why;
   },
   setHeir: id => { if (locked()) return; const g = structuredClone(get().game); chooseHeir(g, id); set({ game: g }); },
+  clearStuckProjects: () => {
+    if (locked()) return null;
+    const g = structuredClone(get().game);
+    const msg = clearStuck(g);
+    if (msg) { set({ game: g }); void saveGame(AUTOSAVE, g); }
+    return msg;
+  },
   order: (lines, opts) => {
     if (locked()) return false;
     const g = structuredClone(get().game);
