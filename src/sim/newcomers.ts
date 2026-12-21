@@ -48,6 +48,7 @@ import type { Stock } from './materials';
 import { scoutCrew, type Encounter, type Neighbor, type NeighborKind, type Outcome, type Stance } from './encounters';
 import type { Character } from './trial';
 import { lifeOf, plural, surname } from './neighborLife';
+import { rosterPeople, traitLine } from './neighborRoster';
 import { joinersDay, kitLine, pool, rigLeaves, rollKit, settleStay, type StayKind } from './joinerHome';
 import { pluralize, familyLabel, countOf, daysPhrase } from './words';
 import { noteAdmission, ruleLoyalty } from './rules';
@@ -517,19 +518,7 @@ export function freshFirst(r: () => number, body: 'f' | 'm', taken: ReadonlySet<
   return pick(r, best.length ? best : free.length ? free : all);
 }
 export function householdPeople(s: GameState, n: Neighbor, count: number, r: () => number, idFor: (i: number) => string): Person[] {
-  const l = lifeOf(s, n);
-  const taken = new Set<string>(), mine = new Set(s.people.map(x => x.first));
-  return Array.from({ length: count }, (_, i) => {
-    const kid = n.kind === 'young_family' && i >= 2;
-    const skills = Object.fromEntries(SKILL_IDS.map(k => [k, Math.floor(r() * (kid ? 2 : 3))])) as Record<SkillId, number>;
-    if (!kid) skills[n.skill] = 5 + Math.floor(r() * 3);
-    const body: 'f' | 'm' = n.kind === 'widow' ? 'f' : i === 0 ? 'm' : 'f';
-    const p: Person = { id: idFor(i), first: freshFirst(r, body, taken, mine), last: surname(n), age: i === 0 ? l.head : kid ? 6 + Math.floor(r() * 9) : Math.max(18, l.head - Math.floor(r() * 6)), kid, body, skills, shirt: Math.floor(r() * 0xffffff) & 0x7f7f7f };
-    taken.add(p.first);
-    if (!kid && p.age < 66) p.job = dayJob(p, s.seed);
-    if (p.age >= 66) p.elder = true;
-    return p;
-  });
+  return rosterPeople(s, n, count, r, idFor);
 }
 
 /** How much more a household thinks of the family when they go home, by how bad it was (on top of the 8 for the stay itself). */
@@ -571,7 +560,7 @@ export function requestShelter(s: GameState, n: Neighbor, why: ShelterWhy, r: ()
     id: `e${s.nextId++}`, kind: 'shelter', day, title: why === 'settle' ? `${who} ask to stay` : `${who} ask for shelter`,
     dossier: [
       reason[why],
-      `${count} of them: ${people.map(p => `${p.first}, ${p.age}`).join('; ')}. ${NEIGHBOR_GOOD[n.kind] ?? ''}`.trim(),
+      `${count} of them: ${people.map(p => `${p.first}, ${p.age}`).join('; ')}. ${NEIGHBOR_GOOD[n.kind] ?? ''} ${n.members > 1 ? traitLine(s, n) : ''}`.replace(/\s+/g, ' ').trim(),
       trustLine(n),
       `They carry: ${bringsLine(brings, extras)}.`,
       why === 'settle' ? 'Their place stays theirs if it comes right; until then they would live here.' : `They would stay about ${pluralize(stayDays, 'day')}. Their farm stays theirs.`,
