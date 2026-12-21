@@ -8,6 +8,15 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { RegionKind } from '../terrain/regionalLandscape';
 import { HEIGHT_FOG_GLSL } from '../fog/heightFog';
+import { VEG_NIGHT } from '../trees/treeGeometry';
+import { addNightFill } from '../materials/nightFill';
+
+/**
+ * Share of a prop's own albedo that its shaded faces keep by day (instprops93). The "near-black posts, rails, tanks and cars at eye level" were not
+ * a shadow, normal or winding fault (controlled frames: shadows off, double-sided, white albedo all lit the same): a face turned away from the sun
+ * gets only the cool sky fill, and a dark paint (navy, brick, weathered rail) times that fill prints near black. Same remedy as the far crowns.
+ */
+export const PROP_SHADE_FLOOR = 0.27;
 
 /** Patch a material with the regional terrain's thinning-with-distance fog. */
 export function patchFog(mat: THREE.Material, key: string): void {
@@ -58,7 +67,7 @@ export function resamplePts(p: Array<[number, number]>, step: number): Array<[nu
   return out;
 }
 
-type Shape = 'wall' | 'roof' | 'bin' | 'binCap' | 'pole' | 'tower' | 'pier' | 'gambrel' | 'cyl' | 'dome' | 'bale' | 'bush' | 'thin';
+type Shape = 'wall' | 'roof' | 'bin' | 'binCap' | 'pole' | 'tower' | 'pier' | 'gambrel' | 'cyl' | 'dome' | 'bale' | 'bush' | 'thin' | 'car';
 
 function gableGeometry(): THREE.BufferGeometry {
   // ridge along x, base 1 × 1 at y = 0, apex at y = 1; outward winding
@@ -143,6 +152,32 @@ function poleGeometry(): THREE.BufferGeometry {
   return g;
 }
 
+/**
+ * A derelict car (instprops93), true size baked in (1 unit about 20 ft): a body slab riding on four wheels, a narrower cab with a dark glass band,
+ * about 0.75 long, 0.32 wide and 0.23 tall. Vertex colors carry the parts (body 1, tires and glass dark); the instance color tints the paint.
+ * Local +x is the nose. One merged geometry (a few dozen triangles), instanced, no shadow.
+ */
+export function carGeometry(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const add = (g: THREE.BufferGeometry, x: number, y: number, z: number, shade: number): void => {
+    g.translate(x, y, z); g.deleteAttribute('uv');
+    const n = g.getAttribute('position').count, col = new Float32Array(n * 3).fill(shade);
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    parts.push(g.index ? g.toNonIndexed() : g);
+  };
+  add(new THREE.BoxGeometry(0.75, 0.09, 0.3), 0, 0.09, 0, 1);               // body slab, y 0.045 to 0.135
+  add(new THREE.BoxGeometry(0.36, 0.088, 0.27), -0.06, 0.179, 0, 0.9);       // cab, y 0.135 to 0.223
+  add(new THREE.BoxGeometry(0.364, 0.04, 0.274), -0.06, 0.185, 0, 0.1);      // glass band, a hair proud of the cab
+  add(new THREE.BoxGeometry(0.34, 0.012, 0.26), -0.06, 0.2285, 0, 0.95);      // roof cap
+  for (const sx of [-0.25, 0.25]) for (const sz of [-1, 1]) {
+    add(new THREE.CylinderGeometry(0.05, 0.05, 0.04, 10).rotateX(Math.PI / 2), sx, 0.05, sz * 0.145, 0.1);
+  }
+  const g = mergeGeometries(parts)!;
+  parts.forEach(p => p.dispose());
+  g.computeVertexNormals();
+  return g;
+}
+
 export class RegionalProps {
   readonly objects: THREE.Object3D[] = [];
   private readonly _scene: THREE.Scene;
@@ -221,6 +256,23 @@ export class RegionalProps {
     this._push('wall', x, y, z, rot, w, h, d, color);
   }
 
+  /** A derelict car (see `carGeometry`): center x/z, ground y, heading rot, paint color. */
+  car(x: number, y: number, z: number, rot: number, color: number): void {
+    this._push('car', x, y, z, rot, 1, 1, 1, color);
+  }
+
+  /** Round galvanized stock tank (a short drum with a water disc) of radius r. */
+  tank(x: number, y: number, z: number, r: number, color = 0xa9adb0): void {
+    this._push('cyl', x, y - 0.01, z, 0, r, 0.075, r, color);
+    this._push('cyl', x, y, z, 0, r * 0.88, 0.074, r * 0.88, 0x4e6f7c);
+  }
+
+  /** Long rectangular water trough along local x (rot about y): length len. */
+  trough(x: number, y: number, z: number, rot: number, len: number, color = 0xa9adb0): void {
+    this._push('thin', x, y, z, rot, len, 0.07, 0.11, color);
+    this._push('thin', x, y + 0.002, z, rot, len * 0.9, 0.0725, 0.075, 0x4e6f7c);
+  }
+
   pole(x: number, y: number, z: number, rot: number, h: number): void {
     this._push('pole', x, y - 0.05, z, rot, 1, h, 1, 0x5a4634);
   }
@@ -243,14 +295,27 @@ export class RegionalProps {
       dome: () => new THREE.SphereGeometry(1, 14, 5, 0, Math.PI * 2, 0, Math.PI / 2),
       thin: () => new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0),
       bush: () => new THREE.SphereGeometry(1, 9, 5, 0, Math.PI * 2, 0, Math.PI / 2),
+      car: carGeometry,
       bale: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 10).rotateZ(Math.PI / 2).translate(0, 0.5, 0),
     };
     const metal = new Set<Shape>(['bin', 'binCap', 'tower', 'dome']);
     for (const [s, l] of this._m) {
       if (l.mats.length === 0) continue;
       const g = geos[s]();
-      const mat = new THREE.MeshStandardMaterial({ roughness: metal.has(s) ? 0.5 : 0.85, metalness: metal.has(s) ? 0.4 : 0 });
-      patchFog(mat, 'regional_props_v1');
+      const mat = new THREE.MeshStandardMaterial({ vertexColors: s === 'car', roughness: metal.has(s) ? 0.5 : 0.85, metalness: metal.has(s) ? 0.4 : 0 });
+      patchFog(mat, 'regional_props_v2');
+      const fogPatch = mat.onBeforeCompile;
+      mat.onBeforeCompile = (sh, r) => {
+        fogPatch.call(mat, sh, r);
+        // (uVegNight is declared and fed by addNightFill below, which wraps this hook)
+        sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        {
+          vec3 rpSkyC = hemisphereLights[0].skyColor;
+          float rpSkyL = dot(rpSkyC, vec3(0.2126, 0.7152, 0.0722));
+          totalEmissiveRadiance += diffuseColor.rgb * ${PROP_SHADE_FLOOR.toFixed(2)} * mix(vec3(1.0), clamp(rpSkyC / max(rpSkyL, 1e-4), 0.5, 1.6), 0.35) * sqrt(clamp(rpSkyL / 0.66, 0.0, 1.0)) * (1.0 - smoothstep(0.3, 0.85, uVegNight));
+        }`);
+      };
+      addNightFill(mat, VEG_NIGHT, 1.3);
       const mesh = new THREE.InstancedMesh(g, mat, l.mats.length);
       const c = new THREE.Color();
       l.mats.forEach((m, i) => { mesh.setMatrixAt(i, m); mesh.setColorAt(i, c.setHex(l.cols[i])); });
