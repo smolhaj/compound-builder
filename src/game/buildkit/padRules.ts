@@ -43,6 +43,31 @@ function wallInside(plan: PadPlan, r: Rect): boolean {
   return false;
 }
 
+/** A skirt may leave a neighbor's floor this far off its level (u): under the wall height, so the world's own blend of several pads (not modeled here) stays inside the audit's tolerance. */
+const SKIRT_TOL = LEVEL_APART * 0.55;
+const smooth = (t: number): number => { const k = Math.max(0, Math.min(1, t)); return k * k * (3 - 2 * k); };
+/** The ground a graded pad leaves at (x, z): its level inside the rect, then eased to the natural ground over its skirt (the world's own blend, ParcelTerrain pads). */
+function blended(rect: Rect, y: number, skirt: number, h: Natural, x: number, z: number): number {
+  const dx = Math.max(rect.x0 - x, 0, x - rect.x1), dz = Math.max(rect.z0 - z, 0, z - rect.z1), d = Math.hypot(dx, dz);
+  if (d <= 0) return y;
+  if (d >= skirt) return h(x, z);
+  return y + (h(x, z) - y) * smooth(d / skirt);
+}
+/**
+ * One pad's skirt reaching the other's body: the ground the first pad leaves under the second's rect, at the second's own level, differs by a wall's height
+ * somewhere in it. The two rects may not touch (a gentle skirt runs 0.9 u past its pad, about 18 ft), yet the neighbor's floor is then buried in, or hangs over,
+ * the first one's bank: found by the placement sweep (`game/audit/placementSweep.test.ts`) on dense hamlets, 18 in to 3 ft of ground over or under a floor.
+ */
+function skirtReaches(from: { rect: Rect; y: number; plan: PadPlan }, onto: { rect: Rect; y: number }, h: Natural): boolean {
+  const r = onto.rect, sk = from.plan.skirt;
+  if (r.x1 < from.rect.x0 - sk || r.x0 > from.rect.x1 + sk || r.z1 < from.rect.z0 - sk || r.z0 > from.rect.z1 + sk) return false;
+  for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) {
+    const x = r.x0 + (r.x1 - r.x0) * i / 4, z = r.z0 + (r.z1 - r.z0) * j / 4;
+    if (Math.abs(blended(from.rect, from.y, sk, h, x, z) - onto.y) >= SKIRT_TOL) return true;
+  }
+  return false;
+}
+
 /** The graded pad of a piece we are about to stake against the pads of those already standing, or null when they leave each other alone. */
 export function padClash(def: KitPieceDef, x: number, z: number, rot: number, h: Natural, placed: readonly Placed[]): PadClash | null {
   const mine = padOf(def, x, z, rot, h);
@@ -57,6 +82,7 @@ export function padClash(def: KitPieceDef, x: number, z: number, rot: number, h:
     if (area > 1e-4 && Math.abs(dy) >= LEVEL_APART && (!worst || area > worst.overlap)) worst = { other: p, dy, overlap: area };
     // a neighbour's retaining wall stands where our pad would be graded flat (even at the same level): the wall would be buried in our floor or stand on nothing
     else if (!worst && wallInside(theirs.plan, mine.rect)) worst = { other: p, dy, overlap: 0, wall: true };
+    else if (!worst && (skirtReaches(theirs, mine, h) || skirtReaches(mine, theirs, h))) worst = { other: p, dy, overlap: 0 };
   }
   return worst;
 }
