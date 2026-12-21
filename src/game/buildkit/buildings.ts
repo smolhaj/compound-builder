@@ -236,7 +236,7 @@ function garden(def: KitPieceDef, seed = 1): THREE.Group {
   for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) p.add('trim', box(0.012, 0.09, 0.012, x, -0.02, z));
   // foundation: dug ground and a mulched path
   p.layer = 'foundation';
-  p.add('soil', box(x1 - x0, 0.006, z1 - z0, 0, -0.002, 0));
+  p.add('plowed', box(x1 - x0, 0.006, z1 - z0, 0, -0.002, 0));
   p.add('straw', box(0.14, 0.008, z1 - z0 - 0.04, 0, 0.0, 0));
   // frame: the raised beds (crops come with the finish)
   const crops: Array<'greens' | 'tall' | 'squash' | 'roots'> = ['tall', 'greens', 'squash', 'roots', 'greens', 'squash', 'roots', 'tall'];
@@ -294,7 +294,7 @@ function field(def: KitPieceDef, seed = 1): THREE.Group {
   // foundation: the plowed ground, a grass headland round the edge and a lane up the middle
   p.layer = 'foundation';
   const hx0 = x0 + 0.12, hx1 = x1 - 0.12, hz0 = z0 + 0.12, hz1 = z1 - 0.32;
-  p.add('soil', box(hx1 - hx0, 0.006, hz1 - hz0, (hx0 + hx1) / 2, -0.002, (hz0 + hz1) / 2));
+  p.add('plowed', box(hx1 - hx0, 0.006, hz1 - hz0, (hx0 + hx1) / 2, -0.002, (hz0 + hz1) / 2));
   // frame: the crops in three bands across the field (rows run front to back, 0.9 m apart)
   const rowW = 0.9 * M, lane = 0.16, w = hx1 - hx0, band = (w - 2 * lane) / 3;
   const len = hz1 - hz0 - 0.04, zc = (hz0 + hz1) / 2;
