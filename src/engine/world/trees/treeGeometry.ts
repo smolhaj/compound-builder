@@ -1571,7 +1571,11 @@ const VEG_DISCARD = `#include <clipping_planes_fragment>
           // near crown shell: a few gaps in leaf; as the leaves fall it thins
           // away to a sparse twig speckle (the bare limbs and twigs show)
 #ifdef SEA_DECID
+#ifdef VEG_SHED_SNOW
+          if (vegNoise(vLeafP * 1.25 + 7.0) * 0.72 + vegNoise(vLeafP * 3.4 + 2.0) * 0.28 > 0.73 - 0.58 * vSeaBare) discard;
+#else
           if (vegNoise(vLeafP * 1.25 + 7.0) * 0.72 + vegNoise(vLeafP * 3.4 + 2.0) * 0.28 > 0.73 - 0.5 * vSeaBare) discard;
+#endif
 #else
           // (a dead conifer, evergreen shells only: the crown shell thins to a few flecks, so the ruined world's pines read as bare trunks and limbs)
           if (vegNoise(vLeafP * 1.25 + 7.0) * 0.72 + vegNoise(vLeafP * 3.4 + 2.0) * 0.28 > 0.73 - 0.68 * vSeaBare) discard;
@@ -1620,6 +1624,10 @@ export interface VegetationMaterialOptions {
   evergreen?: boolean;
   /** 0-1: how far the crown's color is dimmed on a moonlit night (a low, smooth shrub clump catches the moon head-on and reads as a pale blob beside the dark trees). */
   nightDim?: number;
+  /** Sagebrush: in the cold months (and under lying snow) the foliage goes from green to a gray-tan, desaturated and a little warm (palette85: green dots across the Mountain West snow). */
+  winterDull?: boolean;
+  /** Willow thickets: once the leaves are down the weather's lying-snow patch does not cap the bare twig dome (palette85: pale cream domes with holes in a PNW winter). */
+  shedSnow?: boolean;
 }
 
 /**
@@ -1650,7 +1658,7 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
   const wind = o.wind ?? VEG_WIND;
   const evergreen = !!o.evergreen;
   const nightDim = Math.max(0, Math.min(0.9, o.nightDim ?? 0));
-  mat.defines = { SEA_VEG: '', ...(evergreen ? {} : { SEA_DECID: '' }) };
+  mat.defines = { SEA_VEG: '', ...(evergreen ? {} : { SEA_DECID: '' }), ...(o.winterDull ? { VEG_WINTER_DULL: '' } : {}), ...(o.shedSnow ? { VEG_SHED_SNOW: '' } : {}) };
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, SEASON_UNIFORMS);
     shader.uniforms['uWindTime'] = wind;
@@ -1673,6 +1681,13 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
         #endif
       #else
         vColor.rgb *= mix(uBarkColor, vec3(1.0), aLeaf);
+      #endif
+      #ifdef VEG_SHED_SNOW
+      // palette85: a bare willow thicket is dark twigs, not a sunlit beige dome (the smooth shell lit at 0.19 albedo read pale tan)
+      vColor.rgb *= 1.0 - 0.6 * seaBare * aLeaf;
+      #endif
+      #ifdef VEG_WINTER_DULL
+      { float wdK = clamp(max(uSeaB.x, uSeaC.w * 0.55), 0.0, 1.0) * aLeaf; float wdL = dot(vColor.rgb, vec3(0.2126, 0.7152, 0.0722)); vColor.rgb = mix(vColor.rgb, vec3(wdL) * vec3(1.14, 1.0, 0.8), wdK * 0.85); }
       #endif
       // Spanish moss keeps its own gray-green (not the canopy tint / fall color)
       if (aCard.z < -2.5) vColor.rgb = color;   // r16 blossoms / fruit keep their own color
@@ -1749,7 +1764,12 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
           float vfSkyL = dot(vfSkyC, vec3(0.2126, 0.7152, 0.0722));
           float vfFar = vLeaf * smoothstep(16.0, 34.0, length(vViewPosition)) * (1.0 - smoothstep(0.3, 0.85, uVegNight));
           // far conifer palettes read teal-gray: a deep-green lift on the crown cells (less blue, more green), gone by night
+          #ifdef VEG_WINTER_DULL
+          // (sagebrush: the deep-green lift below is for conifers; on a gray winter sage it was the green of the dots across the snow)
+          diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(1.0, 1.4, 0.9), vec3(1.0), clamp(max(uSeaB.x, uSeaC.w * 0.55) * 1.2, 0.0, 1.0)), vfFar);
+#else
           diffuseColor.rgb *= mix(vec3(1.0), vec3(1.0, 1.4, 0.9), vfFar);
+#endif
           vec3 vfFloor = diffuseColor.rgb * ${CONIFER_SHELL_FLOOR.toFixed(3)} + vec3(0.0018, 0.0052, 0.0021);
           vfFloor *= mix(vec3(1.0), clamp(vfSkyC / max(vfSkyL, 1e-4), 0.5, 1.6), 0.35);
           vfFloor *= vfFar * sqrt(clamp(vfSkyL / 0.66, 0.0, 1.0));
@@ -1824,7 +1844,7 @@ export function createVegetationMaterial(o: VegetationMaterialOptions): THREE.Me
       }
     }
   };
-  mat.customProgramCacheKey = () => `campus-veg-v12-${detail}-${evergreen ? 'e' : 'd'}-n${nightDim > 0 ? 1 : 0}`;
+  mat.customProgramCacheKey = () => `campus-veg-v12-${detail}-${evergreen ? 'e' : 'd'}-n${nightDim > 0 ? 1 : 0}${o.winterDull ? '-w' : ''}${o.shedSnow ? '-s' : ''}`;
   // Shadows follow the cut-outs (leaf cards, shell gaps) — and, deciduous,
   // the seasonal leaf drop
   {

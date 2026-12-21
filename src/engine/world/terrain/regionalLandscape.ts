@@ -155,7 +155,7 @@ export function regionLookFor(kind: RegionKind): RegionLook {
     // spruce–fir and pine on the flats, birch and aspen in the burns, lakes and open bog
     case 'north_woods': return { ...base, snowLineWinter: -15, forest: 0x1d3424, evergreen: 0.75, rock: 0x6e6c66, grass: 0x5c6e40, farm: 0.05, fieldSize: 24, rockSlope: 0.45,
       // needle duff (rusty brown) with grey-green reindeer moss patches
-      floor: { duff: 0x6a553a, litter: 0x866a46, moss: 0x7f8f64, litterK: 0.55, mossK: 0.3, meadow: 0.8 } };
+      floor: { duff: 0x6a553a, litter: 0x866a46, moss: 0x7f8f64, litterK: 0.55, mossK: 0.3, meadow: 0.45 } };   // (palette85: 0.8 dulled the open meadow to a gray olive with tan mottling from the air in July; 0.45 keeps it green)
     // dairy country: 40-acre fields on the survey grid, hardwood woodlots, kettle lakes
     case 'upper_midwest': return { ...base, snowLineWinter: -15, forest: 0x2f4a28, evergreen: 0.2, grass: 0x5f7a3c, farm: 0.9, fieldSize: 34, fieldMode: 'plss', rockSlope: 0.6 };
     // oak–hickory and shortleaf pine, fescue pasture on the ridgetops, gray chert and limestone bluffs
