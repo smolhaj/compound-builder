@@ -12,7 +12,7 @@ const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const out = resolve(opt('--out', '/tmp/claude-0/townperf98/dbg')), port = Number(opt('--port', 5463)), t = Number(opt('--time', 12)), view = opt('--view', 'eye');
 mkdirSync(out, { recursive: true });
-setTimeout(() => { console.error('watchdog'); process.exit(2); }, 1500000).unref();
+setTimeout(() => { console.error('watchdog'); try { vite.kill(); } catch { /* not started */ } process.exit(2); }, 1500000).unref();
 const vite = spawn('node', ['node_modules/vite/bin/vite.js', '--config', 'scripts/vite.shots.config.ts', '--port', String(port), '--strictPort'], { stdio: ['ignore', 'pipe', 'inherit'] });
 await new Promise((ok, fail) => { vite.stdout.on('data', d => /localhost:\d+/.test(String(d).replace(/\x1b\[[0-9;]*m/g, '')) && ok()); vite.on('exit', c => fail(new Error('vite ' + c))); });
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
