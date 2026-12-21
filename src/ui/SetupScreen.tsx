@@ -280,6 +280,35 @@ export function SetupScreen() {
               <div style={{ marginLeft: 68, marginBottom: 6, fontSize: 12, color: C.dim }}>{DIFFS.find(x => x[0] === diff)![2]}.{diff === 'standard' ? '' : <> <button style={moreBtn} onClick={() => setDiffMore(!diffMore)}>{diffMore ? 'less' : 'what changes'}</button></>}
                 {diffMore && diff !== 'standard' && <div style={{ marginTop: 2 }}>Against Standard: {difficultySummary(diff).join(', ')}.{DIFF_MORE[diff] ? ` ${DIFF_MORE[diff]}` : ''}</div>}</div>
             </div>
+            <div data-testid="setup-plays">
+            <H>How it plays</H>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 8 }}>
+              {MODES.map(([m, name, blurb]) => (
+                <button key={m} style={tile(mode === m)} onClick={() => setMode(m)} title={blurb}>
+                  <div style={{ fontWeight: 700, marginBottom: 3 }}>{name}</div>
+                  <div style={{ fontSize: 12, color: C.dim, lineHeight: 1.35 }}>{blurb}</div>
+                </button>
+              ))}
+            </div>
+            <div style={{ marginTop: 12 }}>
+              {mode === 'scenario' && <>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+                  <span style={{ width: 62, color: C.dim, fontSize: 12.5 }}>Disaster</span>
+                  <select value={kind} onChange={e => setKind(e.target.value as DisasterKind)} style={{ background: '#2a2c26', color: '#eee', border: `1px solid ${C.line}`, borderRadius: 6, padding: '4px 8px' }}>
+                    {(Object.keys(DISASTERS) as DisasterKind[]).map(k => <option key={k} value={k} disabled={DISASTERS[k]!.pulpy && !unlocked}>{DISASTERS[k]!.name}{DISASTERS[k]!.pulpy && !unlocked ? ' (finish a run to unlock)' : ''}</option>)}
+                  </select>
+                </div>
+                <div style={{ marginLeft: 68, marginBottom: 6, fontSize: 12, color: C.dim, lineHeight: 1.4 }}>{BLURB[kind]}</div>
+                {kind === 'invasion' && <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+                  <span style={{ width: 62, color: C.dim, fontSize: 12.5 }}>Invader</span>
+                  <select value={invader} onChange={e => setInvader(e.target.value)} style={{ background: '#2a2c26', color: '#eee', border: `1px solid ${C.line}`, borderRadius: 6, padding: '4px 8px' }}>
+                    <option value="">By region (default)</option><option value="pacific">China (Pacific side)</option><option value="northern">Russia (northern front)</option><option value="axis_coalition">Coalition (an axis of three states)</option>
+                  </select>
+                </div>}
+                <Chips label="Peace" value={peace} set={setPeace} opts={PEACE} />
+              </>}
+            </div>
+            </div>
             {cashWarn && <div data-testid="setup-cash-warning" role="note" style={{ marginTop: 8, padding: '7px 12px', borderRadius: 8, border: `1px solid ${TONE_C[cashTone]}`, color: TONE_C[cashTone], fontSize: 12.5 }}>{cashTone === 'bad' ? '\u26A0 ' : '\u25B2 '}{cashWarn}</div>}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '14px 0 8px', gap: 8, flexWrap: 'wrap' }}>
               <span style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.8, color: C.dim }}>The family · {HOUSEHOLD_NAME[household]}</span>
@@ -288,7 +317,7 @@ export function SetupScreen() {
                 <button style={chip(false)} onClick={() => { setFamRoll(famRoll + 1); setPicks([]); setKinWith([]); }} title="Another family">Reroll family</button>
               </span>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 8 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: 8, alignItems: 'start' }}>
               {shown.map(p => {
                 const slot = workers.findIndex(w => w.id === p.id);
                 const def = jobDef(p.job?.id);
@@ -339,7 +368,8 @@ export function SetupScreen() {
             </Group></div>}
             <H>Where the money came from</H>
             <div style={{ ...tile(false), cursor: 'default', padding: '10px 14px' }}>
-              <button style={{ ...moreBtn, marginBottom: 2, display: 'block', textAlign: 'left' }} onClick={() => setMoneyOpen(!moneyOpen)}>{moneyOpen ? '\u25BE' : '\u25B8'} {funds.lines.length} sources{moneyOpen ? '' : ': ' + funds.lines.slice(0, 2).map(l => l.label).join(', ') + (funds.lines.length > 2 ? '\u2026' : '')}</button>
+              <div data-testid="setup-money-line" style={{ fontSize: 12.5, color: C.dim, marginBottom: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={funds.lines.map(l => l.label).join(', ')}>Starting cash {usd(budget)}, from: {funds.lines.map(l => l.label).join(', ')}</div>
+              <button style={{ ...moreBtn, marginBottom: 2, display: 'block', textAlign: 'left' }} aria-expanded={moneyOpen} onClick={() => setMoneyOpen(!moneyOpen)}>{moneyOpen ? '\u25BE hide details' : `\u25B8 details (${funds.lines.length} sources)`}</button>
               {moneyOpen && funds.lines.map(l => (
                 <div key={l.label} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 12.5, padding: '1px 0' }}>
                   <span style={{ color: C.dim }}>{l.label}</span><span style={{ color: l.usd < 0 ? C.bad : '#eee' }}>{l.usd < 0 ? '\u2212' : ''}{usd(Math.abs(l.usd))}</span>
@@ -354,33 +384,6 @@ export function SetupScreen() {
                 : `The town house stays theirs: about ${usd(town.value)} with ${usd(town.mortgage)} owed (about ${usd(mortgagePayment(town) + townUpkeep(town))} a month to keep, and the property tax twice a year). Selling it later, if the signs come, adds to the account.`}</div>}
               {moneyOpen && <div style={{ fontSize: 12, color: C.dim, marginTop: 3 }}>{LIFESTYLE[life].name} families start with {usdK(FUNDS_RANGE[life][0])} to {usdK(FUNDS_RANGE[life][1])}; better jobs, age and a bit of luck raise it, debts take it down.</div>}
               {!lot && <div style={{ color: C.bad, fontSize: 12.5, marginTop: 6 }}>The place you picked is over this budget: go back to Land and pick another.</div>}
-            </div>
-            <H>How it plays</H>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 8 }}>
-              {MODES.map(([m, name, blurb]) => (
-                <button key={m} style={tile(mode === m)} onClick={() => setMode(m)} title={blurb}>
-                  <div style={{ fontWeight: 700, marginBottom: 3 }}>{name}</div>
-                  <div style={{ fontSize: 12, color: C.dim, lineHeight: 1.35 }}>{blurb}</div>
-                </button>
-              ))}
-            </div>
-            <div style={{ marginTop: 12 }}>
-              {mode === 'scenario' && <>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
-                  <span style={{ width: 62, color: C.dim, fontSize: 12.5 }}>Disaster</span>
-                  <select value={kind} onChange={e => setKind(e.target.value as DisasterKind)} style={{ background: '#2a2c26', color: '#eee', border: `1px solid ${C.line}`, borderRadius: 6, padding: '4px 8px' }}>
-                    {(Object.keys(DISASTERS) as DisasterKind[]).map(k => <option key={k} value={k} disabled={DISASTERS[k]!.pulpy && !unlocked}>{DISASTERS[k]!.name}{DISASTERS[k]!.pulpy && !unlocked ? ' (finish a run to unlock)' : ''}</option>)}
-                  </select>
-                </div>
-                <div style={{ marginLeft: 68, marginBottom: 6, fontSize: 12, color: C.dim, lineHeight: 1.4 }}>{BLURB[kind]}</div>
-                {kind === 'invasion' && <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
-                  <span style={{ width: 62, color: C.dim, fontSize: 12.5 }}>Invader</span>
-                  <select value={invader} onChange={e => setInvader(e.target.value)} style={{ background: '#2a2c26', color: '#eee', border: `1px solid ${C.line}`, borderRadius: 6, padding: '4px 8px' }}>
-                    <option value="">By region (default)</option><option value="pacific">China (Pacific side)</option><option value="northern">Russia (northern front)</option><option value="axis_coalition">Coalition (an axis of three states)</option>
-                  </select>
-                </div>}
-                <Chips label="Peace" value={peace} set={setPeace} opts={PEACE} />
-              </>}
             </div>
           </>}
         </ScrollBody>
