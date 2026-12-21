@@ -1,6 +1,7 @@
 // People depth part 3b: the sickbay. A patient lying in the farmhouse's sickbay cot with the medic at the bedside (cutaway from above,
 // close, and at eye level in the room and through the front door), and a serious case in the bunker's medical corner (underground view).
 //   flock $SP/render.lock node scripts/sickbayShots.mjs <outDir> [port=5951] [only=home|bunker|all]
+import { pinSeasonToClock } from './seasonQa.mjs';
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -65,6 +66,7 @@ try {
     G.setState({ game: g2 });
   });
   await frames(); lap('built');
+  await pinSeasonToClock(page, { settle: 12 });   // (shots67) draw the clock's day (late August), not the new game's April 15
   console.error(JSON.stringify(await page.evaluate(() => window.__who)));
 
   if (only !== 'bunker') {

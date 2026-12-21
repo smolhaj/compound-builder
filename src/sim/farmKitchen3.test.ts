@@ -21,7 +21,8 @@ const home = () => { const g = newGame(1, 250); g.stock.canner = 0; built(g, 'h'
 
 describe('reusable canning lids', () => {
   it('single-use lids go first; reusable sleeves wear one in sixteen cases and seal a little less often', () => {
-    const g = home(); g.stock.fresh = 400; g.stock.canner = 1; sk(g).lids = 0; sk(g).lids_reuse = 2;
+  // (these test the canner's throughput and the lid accounting; the Standard jar check, sim/purify.test.ts, is pinned to Cozy here so the exact calories hold)
+    const g = home(); g.disaster.difficulty = 'cozy'; g.stock.fresh = 400; g.stock.canner = 1; sk(g).lids = 0; sk(g).lids_reuse = 2;
     expect(lidCases(g)).toBe(2);
     putByDay(g, 8000, 1);
     expect(foodUnits(g, 'home_canned')).toBeCloseTo(1.7 * 0.96, 2);

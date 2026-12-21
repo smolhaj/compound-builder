@@ -48,7 +48,7 @@ export class ShrubField {
       this._geos = this._name === 'desert_scrub' ? [buildDesertScrub(907, true), buildDesertScrub(907, false)]
         : (this._name === 'willow' ? [buildWillowClump(907, true), buildWillowClump(907, false)] : [buildSagePatch(907, true), buildSagePatch(907, false)]);
     }
-    this._mat = createVegetationMaterial({ detail: quality, leafFill: { value: 1 }, barkColor: this._bark, evergreen: !this._decid });
+    this._mat = createVegetationMaterial({ detail: quality, leafFill: { value: 1 }, barkColor: this._bark, evergreen: !this._decid, nightDim: 0.5 });
     const d = new THREE.Object3D();
     const mats = list.map(p => {
       d.position.set(p.x, p.y, p.z);

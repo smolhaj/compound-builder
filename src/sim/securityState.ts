@@ -34,6 +34,8 @@ export interface Watch {
 export interface Security {
   response?: ResponseSub | null;
   watch?: Watch | null;
+  /** The household's alarm code (sim/signals.ts); absent means none. */
+  signal?: 'bell' | 'whistles' | 'flags' | null;
 }
 
 export const securityOf = (s: GameState): Security => (s.security ??= {});

@@ -5,14 +5,19 @@
  * no chain of contact to the ground, parts buried whole, a wall that cuts a corner or leaves it open, a gate that is sealed, a piece count over the
  * draw-call budget. Helpers: ./auditKit.ts. Kit pieces (towers, bunkers, wells...) are audited in ../buildkit/kitGeometryAudit.test.ts.
  */
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
 vi.mock('../buildkit/materials', () => ({ kitMaterial: (id: string) => { const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }); m.name = id; return m; }, setWindowGlow: () => {} }));
 
-import { buildRun } from './perimeterGeometry';
-import { PERIMETER, type PerimeterKind, type PerimeterRun, type Pt } from '../../sim/perimeter';
-import { audit, buried, floating } from './auditKit';
+import type { PerimeterKind, PerimeterRun, Pt } from '../../sim/perimeter';
+// The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
+const { buildRun } = await import('./perimeterGeometry');
+const { PERIMETER } = await import('../../sim/perimeter');
+const { audit, buried, floating } = await import('./auditKit');
+
 
 type Ground = (x: number, z: number) => number;
 /** Kinds drawn as a standing wall or fence along their line (the earthworks, pipes and tunnels are audited below). */

@@ -55,8 +55,8 @@ describe('drawer state', () => {
 
 describe('drawer and bar geometry', () => {
   const sizes: Array<[number, number]> = [[1512, 860], [1280, 720], [1100, 700], [900, 700], [1920, 1080]];
-  it('width is 360 to 420 on desktop windows and at most 45 percent of narrow ones', () => {
-    expect(drawerWidth(1512)).toBe(380); expect(drawerWidth(1100)).toBe(360); expect(drawerWidth(1920)).toBe(420);
+  it('width is 360 to 460 on desktop windows and at most 45 percent of narrow ones', () => {
+    expect(drawerWidth(1280)).toBe(380); expect(drawerWidth(1512)).toBe(420); expect(drawerWidth(1100)).toBe(360); expect(drawerWidth(1920)).toBe(460);
     for (let w = 500; w <= 1920; w += 20) expect(drawerWidth(w)).toBeLessThanOrEqual(Math.max(280, w * 0.45));
   });
   it('the drawer never overlaps the top bar or the action bar, at every size and UI scale', () => {

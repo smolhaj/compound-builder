@@ -2,17 +2,21 @@
  * Lock it down, the geometry side (game/fx/gateRig.ts): a gate that stands open while the raid is on its way is shut and latched by the time the fight starts, along its real
  * track: the wall's leaves meet in the middle, the dome port's two plates meet, the boom arm lies across the lane, the latch pins are home, and nothing floats or clips.
  */
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
 vi.mock('../buildkit/materials', () => ({ kitMaterial: () => new THREE.MeshStandardMaterial(), setWindowGlow: () => {} }));
-import { GateRig, LeafSink, buildLeaves, type LeafSpec } from './gateRig';
-import { buildRun } from '../perimeter/perimeterGeometry';
-import { planRun } from '../../sim/perimeter';
-import { newGame } from '../../sim/state';
-import { DOME_BUILDERS } from '../buildkit/domeBuildings';
-import { KIT } from '../buildkit/kit';
-import { makeVehiclePorts } from './VehiclePorts';
+import type { LeafSpec } from './gateRig';
+// The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
+const { GateRig, LeafSink, buildLeaves } = await import('./gateRig');
+const { buildRun } = await import('../perimeter/perimeterGeometry');
+const { planRun } = await import('../../sim/perimeter');
+const { newGame } = await import('../../sim/state');
+const { DOME_BUILDERS } = await import('../buildkit/domeBuildings');
+const { KIT } = await import('../buildkit/kit');
+const { makeVehiclePorts } = await import('./VehiclePorts');
 
 const box = (o: THREE.Object3D): THREE.Box3 => { o.updateMatrixWorld(true); return new THREE.Box3().setFromObject(o); };
 const wallRun = () => {
@@ -63,6 +67,20 @@ describe('gate rig', () => {
     rig.set(0.5); const mid = pins.map(f => f.position.y);
     rig.set(1); pins.forEach((f, i) => expect(f.position.y).toBeLessThan(mid[i] + 1e-9));
     expect(pins[0].position.y).toBeCloseTo(0.02 / 6);
+  });
+
+  it('every wall kind with a gate builds its leaves without a failed merge (a mixed indexed / non-indexed piece once logged mergeGeometries errors at every raid start)', () => {
+    for (const kind of ['stone_wall', 'container_wall', 'concrete_wall', 'log_palisade', 'chain_link', 'wrought_iron', 'steel_wall', 'electric_steel', 'iron_barbed', 'woven_wire', 'split_rail', 'barbed_wire', 'bar_fence', 'container_stack'] as const) {
+      const g = newGame(7, 105, 2027, { mode: 'scenario', peace: 'short', kind: 'grid_down' });
+      const r = planRun(g, kind, [[-6, 0], [6, 0]], [{ at: 6, w: 0.8 }]);
+      r.done = r.hours; r.supplied = true; r.finishedAt = 0;
+      const sink = new LeafSink();
+      const errors: string[] = [];
+      const real = console.error; console.error = (...a: unknown[]) => { errors.push(String(a[0])); };
+      try { const group = buildRun(r, () => 0, 0, undefined, { rig: sink }); if (sink.leaves.length) { const root = buildLeaves(sink); expect(root, kind).not.toBeNull(); } void group; }
+      finally { console.error = real; }
+      expect(errors, kind).toEqual([]);
+    }
   });
 
   it('a dome port: the two plates of the outer gate meet when shut, and the arm lies across the lane', () => {

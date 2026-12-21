@@ -5,6 +5,7 @@
 import type { BreachWhere, RaidFacts } from './battleTypes';
 import type { LootItem } from './raidOutcomes';
 import { singularPhrase } from './words';
+import { sentenceName } from './kindName';
 
 const LEADERS = ['Dale', 'Rusty', 'Cole', 'Mack', 'Boone', 'Hank', 'Dutch', 'Reyes', 'Tate', 'Walker', 'Vance', 'Kincaid', 'Deke', 'Ortega', 'Pruitt', 'Slade'];
 const TITLES: Record<string, string> = { gang: 'the gang\'s boss', militia: 'the militia captain', patrol: 'the patrol sergeant', requisition: 'the requisition officer', looters: 'the loudest of them', refugees: 'the man who spoke for them' };
@@ -34,7 +35,7 @@ const lootWord = (it: LootItem): string => {
 export const lootLines = (items: readonly LootItem[]): string[] => items.map(lootWord);
 
 const how = (m: string | undefined, w: BreachWhere | null): string => {
-  const at = w ? (w.gate ? 'the gate' : `the ${w.kind.replace(/_/g, ' ')}`) : 'the line';
+  const at = w ? (w.gate ? 'the gate' : `the ${sentenceName(w.kind)}`) : 'the line';
   return m === 'ram' ? `rammed ${at}` : m === 'charge' ? `blew ${at}` : `got over ${at}`;
 };
 

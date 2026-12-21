@@ -11,7 +11,7 @@ import { SAVE_VERSION } from './state';
 import { step } from './engine';
 import { suggestions } from './guidance';
 
-const game = (seed = 3): GameState => { const g = newGame(seed, 105, 2027, { site: CLASSIC }); g.disaster.tracks.law = 0; g.disaster.tracks.medical = 0; g.disaster.tracks.stores = 0; g.disaster.tracks.banks = 0; g.stock.meds = 0; return g; };
+const game = (seed = 3): GameState => { const g = newGame(seed, 105, 2027, { site: CLASSIC }); g.disaster.tracks.law = 0; g.disaster.tracks.medical = 0; g.disaster.tracks.stores = 0; g.disaster.tracks.banks = 0; g.stock.meds = 0; g.stock.antibiotics = 0; return g; };
 const addPerson = (g: GameState, p: Partial<Person> & { id: string }): Person => {
   const base = g.people[0];
   const q: Person = { ...structuredClone(base), first: p.id, kid: false, age: 35, ...p, skills: { ...structuredClone(base.skills), medic: 0, ...(p.skills ?? {}) } };

@@ -178,15 +178,17 @@ export function listings(seed: number, region: RegionId = 'mountain_west', wish:
     const gwQuality: GroundwaterQuality = q < b.arsenic ? 'arsenic' : q < b.arsenic + b.iron ? 'iron' : q < b.arsenic + b.iron + b.hard ? 'hard' : 'good';
     const [t0, t1] = R.timber;
     const tw = wish.timber === 'open' ? [t0, Math.min(t1, 0.5)] : wish.timber === 'heavy' ? [Math.max(t0, 1.15), Math.max(t1, 1.3)] : wish.timber === 'some' ? [Math.max(t0, 0.5), Math.min(t1, 1.1)] : [t0, t1];
-    const timber = Math.round((tw[0] + (tw[1] - tw[0]) * r()) * 10) / 10;
+    const timberRoll = Math.round((tw[0] + (tw[1] - tw[0]) * r()) * 10) / 10;
     const s = r();
-    const soil: Soil = s < R.soil.thin ? 'thin' : s > 1 - R.soil.deep ? 'deep' : 'fair';
+    const soilRoll: Soil = s < R.soil.thin ? 'thin' : s > 1 - R.soil.deep ? 'deep' : 'fair';
     const m = r();
     const ts = R.townScale ?? 1;
     const miles = Math.max(1, Math.round((wish.town === 'near' ? 2 + m * 8 : wish.town === 'far' ? 15 + m * 20 : acres === 5 ? 3 + m * 8 : 6 + m * 22) * ts));
     // the shape of the ground (sim/lotListing.ts), rolled on its own stream so the rest of the listing is what it always was
     const lotR = mulberry32(seed * 6007 + REGION_IDS.indexOf(region) * 131 + k * 17 + 5);
     const lr = rollLot(lotR, region, acres, wish.water !== 'any' ? wish.water : k === creekAt ? 'creek' : k === dryAt ? 'dry' : 'any', seed);
+    // a forest clearing is heavy timber on forest soil: strong lumber, little ground for a field
+    const clearing = lr?.spec.kind === 'forest_clearing', timber = clearing ? Math.max(1.3, timberRoll) : timberRoll, soil: Soil = clearing && soilRoll === 'deep' ? 'fair' : soilRoll;
     const gwLot = lr ? Math.max(3, Math.min(140, Math.round(gwDepth * GW_FACTOR[lr.spec.kind]))) : gwDepth;
     const improved = rollImprovements(ri, acres, miles, gwLot, wish.built ?? 'any', region);
     // the drive is as long as the run from the county road up to the best flat on this ground

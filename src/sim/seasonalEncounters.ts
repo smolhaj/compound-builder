@@ -27,6 +27,7 @@ import { recordFavor } from './neighborLedger';
 import { familyLabel } from './words';
 import { diffOf } from './difficulty';
 import { readKit } from './tools';
+import { buildFolk, folkOpts, folkWeights, isFolk, resolveFolk, type FolkId } from './folkChains';
 
 export type SeasonalId =
   | 'harvest_hands' | 'winter_walkers' | 'washout' | 'peddler' | 'fall_hunters'
@@ -34,7 +35,9 @@ export type SeasonalId =
   // content depth (2026-12-01): three more region-flavored cards, two seasonal extras and one chain return
   | 'seed_swap' | 'wandering_smith' | 'barn_raising' | 'ice_cutters' | 'bee_swarm' | 'smith_returns'
   // mid-game variety (2026-12-05): six more cards so a year of peace does not show the same four twice
-  | 'stray_heifer' | 'canning_bee' | 'woodcutters' | 'first_frost' | 'road_fiddlers' | 'stuck_truck';
+  | 'stray_heifer' | 'canning_bee' | 'woodcutters' | 'first_frost' | 'road_fiddlers' | 'stuck_truck'
+  // neighbor and stranger chains (2026-12-08, sim/folkChains.ts, Standard only)
+  | FolkId;
 
 /** What the card shows: the kind, one line per answer ([name, what it costs and gets]); the last answer always declines. */
 export interface SeasonalCard {
@@ -75,6 +78,8 @@ export const SEASONAL = {
   SETTLE: 45,
   /** A kind that came within this many days is rolled at RECENT_K of its weight (it still comes when it is the only kind in season). */
   RECENT_DAYS: 300, RECENT_K: 0.15,
+  /** Peace-year road visits (docs/depth/cozy_years.md): the first is no sooner than this day, and the gap between visits is this many times longer than after the hit. */
+  PEACE_FROM: 30, PEACE_GAP_K: 2.2,
 } as const;
 /** The switch the before/after harnesses flip (SEASONAL_OFF=1 in a Node run turns the new cards off). */
 export const SEASONAL_SWITCH = { on: !((globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.SEASONAL_OFF === '1') };
@@ -85,6 +90,18 @@ export const SEASONAL_SWITCH = { on: !((globalThis as { process?: { env?: Record
  * (never a raid, a wave or a threat) come through that quiet too. Before the first hit nothing changes.
  */
 export const quietBetweenEras = (s: GameState): boolean => (s.lineage?.era ?? 1) >= 2 && (!s.disaster.kind || s.clock.t < s.disaster.hitAt);
+
+/**
+ * Peace-year road visits (docs/depth/cozy_years.md). The gate used to be shut to every seasonal card until the collapse (or era 2), so years 1 to 3
+ * of a Cozy or Standard game brought no trader, no stranger and no work crew up the road. Now the low-stakes ones come, slowly (never a hostile
+ * party, never the neighbor and stranger chains), while the law works and the warning signs are not up. Hardcore keeps its silence.
+ */
+export const PEACE_SAFE: ReadonlySet<SeasonalId> = new Set<SeasonalId>([
+  'peddler', 'peddler_returns', 'seed_swap', 'wandering_smith', 'smith_returns', 'harvest_hands', 'hands_return', 'canning_bee', 'woodcutters',
+  'road_fiddlers', 'stuck_truck', 'bee_swarm', 'ice_cutters', 'first_frost',
+]);
+export const peaceRoadOpen = (s: GameState): boolean =>
+  (s.disaster.difficulty ?? 'standard') !== 'hardcore' && s.disaster.phase === 'peace' && s.disaster.tracks.law >= 0.5 && dayIndex(s.clock.t) >= SEASONAL.PEACE_FROM && !quietBetweenEras(s);
 
 export const STANCE_OF_OPT: readonly Stance[] = ['opt_a', 'opt_b', 'opt_c'];
 /** The answer an encounter's stance picks (the last answer is `turn_away`). */
@@ -177,6 +194,7 @@ const money = (s: GameState, dollars: number, instead: Partial<Stock>): string =
 
 /** The card for a seasonal kind, as an encounter set up for the gate. */
 function build(s: GameState, id: SeasonalId, day: number, enc: Pick<ChainEntry, 'nid' | 'who' | 'mood' | 'deal'>, r: () => number): Encounter {
+  if (isFolk(id)) return buildFolk(s, id, day, enc, r);
   const base = (title: string, dossier: string[], size: number, card: Omit<SeasonalCard, 'id'>, wants?: Partial<Stock>): Encounter => {
     const stances: Stance[] = [...STANCE_OF_OPT.slice(0, card.opts.length - 1), 'turn_away'];
     return { id: `e${s.nextId++}`, kind: 'seasonal', day, title, dossier, size, armed: false, strength: 0, stances, ...(wants ? { wants } : {}), seasonal: { id, ...card } } as Encounter;
@@ -481,7 +499,7 @@ export function mendWorn(s: GameState, max: number): number {
   return worn.length;
 }
 
-const ANSWERS: Record<SeasonalId, Answer[]> = {
+const ANSWERS: Record<Exclude<SeasonalId, FolkId>, Answer[]> = {
   harvest_hands: [
     (s, _e, _c, r, _i, day) => {
       const bad = pay(s, 120, { canned: 4 });
@@ -771,6 +789,12 @@ export function resolveSeasonal(s: GameState, e: Encounter, stance: Stance): Out
   const i = optIndex(e, stance);
   const day = dayIndex(s.clock.t);
   const r = mulberry32(s.seed * 7121 + e.day * 29 + hashId(e.id) + i * 13);
+  if (isFolk(c.id)) {
+    if (i < 0 || i >= folkOpts(s, c).length) return out('Nothing', 'They go.', 'mixed');
+    const o = resolveFolk(s, c, i, r, day);
+    seasonalOf(s).seen[c.id] = (seasonalOf(s).seen[c.id] ?? 0) + 1;
+    return o;
+  }
   const ans = ANSWERS[c.id]?.[Math.max(0, Math.min(i, ANSWERS[c.id].length - 1))];
   if (!ans) return out('Nothing', 'They go.', 'mixed');
   if (i < 0 || i >= c.opts.length) return out('Nothing', 'They go.', 'mixed');
@@ -789,6 +813,7 @@ export function seasonalWeights(s: GameState, doy: number): Array<[SeasonalId, n
   const hit = !!s.disaster.kind && s.clock.t >= s.disaster.hitAt;
   const crowd = hit ? 1 + 0.6 * (1 - s.disaster.tracks.law) : 1;
   const out: Array<[SeasonalId, number]> = [];
+  const peace = peaceRoadOpen(s);
   BASE.forEach((id, k) => {
     if (!inRange(doy, DAY_RANGE[id as BaseId])) return;
     let x = w[k];
@@ -804,7 +829,8 @@ export function seasonalWeights(s: GameState, doy: number): Array<[SeasonalId, n
     if (id === 'bee_swarm' && hit) x *= 0.8;
     if (x > 0) out.push([id, x * 0.7]);
   }
-  return out;
+  if (!peace) out.push(...folkWeights(s, doy));
+  return peace ? out.filter(([id]) => PEACE_SAFE.has(id)) : out;
 }
 
 /**
@@ -814,7 +840,8 @@ export function seasonalWeights(s: GameState, doy: number): Array<[SeasonalId, n
  */
 export function seasonalDay(s: GameState, day: number): Encounter | null {
   if (!SEASONAL_SWITCH.on || !SEASONAL.enabled) return null;
-  if (!quietBetweenEras(s) && day < Math.floor(s.disaster.hitAt) + SEASONAL.SETTLE) return null;
+  const peace = peaceRoadOpen(s);
+  if (!quietBetweenEras(s) && !peace && day < Math.floor(s.disaster.hitAt) + SEASONAL.SETTLE) return null;
   const st = seasonalOf(s);
   st.chains = st.chains.filter(c => day <= c.due + SEASONAL.STALE);
   const r = rngFor(s, day, 1);
@@ -827,7 +854,7 @@ export function seasonalDay(s: GameState, day: number): Encounter | null {
     (st.last ??= {})[c.id] = day;
     return build(s, c.id, day, c, r);
   }
-  const k = diffOf(s.disaster).cadence;
+  const k = diffOf(s.disaster).cadence * (peace ? SEASONAL.PEACE_GAP_K : 1);
   if (st.next < 0) { st.next = day + Math.round(SEASONAL.GAP * k * (0.5 + r())); return null; }
   if (day < st.next) return null;
   const { doy } = calendarOf(s.clock);
@@ -860,5 +887,6 @@ export const SEASONAL_GUIDE: ReadonlyArray<[string, string, string]> = [
   ['Frost tonight', 'Fall, before the first hard freeze.', 'Everybody out with sheets and buckets (about 12 fresh saved), cover only the beds (1 lumber, about 6 fresh), pick what is ripe, or let it come.'],
   ['A fiddle and a banjo on the road', 'Deep winter, most often in the hills.', 'A supper and a night in the barn (3 canned, 2 firewood), invite the neighbors and make a night of it (5 canned, 2 firewood), a hot drink at the door, or send them on.'],
   ['A truck buried to the axles', 'Late winter, in the north and the mountains, in mud season.', 'Pull him out with the truck (1 fuel), lay planks and gravel (1 lumber), coffee and a call to his dispatcher, or leave him to it.'],
+  ['Visitors in the quiet years', 'Cozy and Standard, from the second month of peace, a few times a year, before the warning signs.', 'The friendly ones only (a peddler, a smith, hands for the harvest, a canning bee, woodcutters, fiddlers, a truck in the mud, a swarm, ice, a frost) come up the county road, about three or four a year, each with its cost stated and a free way to decline. Hunters, strangers on foot and neighbor chains wait for the collapse. Hardcore has none.'],
   ['Cards that come back', 'A season or a year later.', 'The hands, the family, the neighbor, the peddler, the hunters and the smith each return once, shaped by what you did. Every answer states its cost on the card. On Cozy nothing is stolen and nobody is hurt, and a powered dome keeps outside strangers from taking or harming anything under the shell.'],
 ];

@@ -153,6 +153,15 @@ function warm(s: GameState, a: string, b: string, v: number): void {
   retag(s, a, b, p, day);
 }
 
+/** After a talk: ease a pair's strife and add warmth (sim/hearth.ts table talk, sitting up). */
+export function bondsMend(s: GameState, a: string, b: string, strifeOff: number, warmOn: number): void {
+  const B = bondsOf(s), day = dayIndex(s.clock.t);
+  const p = get(B, a, b, day);
+  p.strife = r2(clamp(p.strife - strifeOff));
+  p.warm = r2(clamp(p.warm + warmOn));
+  retag(s, a, b, p, day);
+}
+
 function retag(s: GameState, a: string, b: string, bond: Bond, day: number): void {
   const A = person(s, a), Bp = person(s, b);
   if (!A || !Bp) return;

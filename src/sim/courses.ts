@@ -47,6 +47,7 @@
 import { calendarOf, dayIndex, type GameState } from './state';
 import { log } from './economy';
 import { GUN } from './armory';
+import { standardArms } from './armsKeeping';
 import { bestLevel, learningOf, levelOf, practice, rangeWork, SKILL_NAME, type Practiced } from './skills';
 import type { Person } from './family';
 import type { MaterialId } from './materials';
@@ -285,6 +286,8 @@ export const drillDay = (s: GameState, day = dayIndex(s.clock.t)): boolean => {
 /** The hour a drill is held (mid-afternoon, after the midday meal and before the cooking). */
 export const DRILL_HOUR = 15;
 export const DRILL_ROUNDS = 15;
+/** Share of a live drill hour spent cleaning the guns (Standard only). */
+export const DRILL_CLEAN = 0.2;
 
 export function setDrills(s: GameState, perWeek: 0 | 1 | 2 | 3, live?: boolean): void {
   const D = coursesOf(s).drills;
@@ -304,12 +307,14 @@ export function drillHour(s: GameState, p: Person, personHours: number): void {
   const D = coursesOf(s).drills;
   if (!drillable(s, p)) return;
   const live = D.live && s.armory.guns.length > 0;
-  const r = rangeWork(s, p.id, personHours, DRILL_ROUNDS, live);
+  // Standard: the last fifth of a live drill hour is cleaning the guns (sim/armsKeeping.ts)
+  const hrs = live && standardArms(s) ? personHours * (1 - DRILL_CLEAN) : personHours;
+  const r = rangeWork(s, p.id, hrs, DRILL_ROUNDS, live);
   if (!r.ok) return;
   D.rounds += r.fired; D.hours += personHours;
   if (!D.people.includes(p.id)) D.people.push(p.id);
   if (live && r.fired === 0) D.dry = true;
-  const gain = (r.fired > 0 ? 0.14 : 0.07) * personHours;
+  const gain = (r.fired > 0 ? 0.14 : 0.07) * hrs;
   D.ready[p.id] = Math.min(1, (D.ready[p.id] ?? 0) + gain);
 }
 

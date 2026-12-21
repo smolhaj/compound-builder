@@ -1,8 +1,13 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 vi.mock('../buildkit/materials', () => ({ kitMaterial: () => new THREE.MeshStandardMaterial(), setWindowGlow: () => {} }));
-import { makeDomePlant } from './DomePlant';
-import { auditMeshes, components, floaters, triangleStats } from '../buildkit/geometryAudit';
+
+// The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
+const { makeDomePlant } = await import('./DomePlant');
+const { plantLayout } = await import('../../sim/dome/plant');
+const { auditMeshes, components, floaters, triangleStats } = await import('../buildkit/geometryAudit');
 import type { Filtering } from '../../sim/dome/air';
 
 const flat = (): number => 0.01;
@@ -40,6 +45,27 @@ describe('the dome plant geometry audit', () => {
     const fx = makeDomePlant('glass', 3.75, 'closed', flat, { loop: 'recycle', hurt: { chiller: 'down', substation: 'damaged' }, dark: true });
     const visible: THREE.Object3D[] = []; fx.group.traverse(o => { if ((o as THREE.Mesh).isMesh && o.visible) visible.push(o); });
     expect(visible.length).toBe(1);
+    fx.dispose();
+  });
+});
+
+describe('the glass yard wall on a slope', () => {
+  it('flags every plain wall segment to skirt the terrain (the arcology keeps its level armored wall)', () => {
+    const glass = plantLayout('glass', 6, 'closed', {}), arc = plantLayout('arcology', 9, 'closed', {});
+    expect(glass.parts.filter(q => q.skirt).length).toBeGreaterThan(8);
+    expect(arc.parts.some(q => q.skirt)).toBe(false);
+  });
+});
+
+describe('the empty tower slot on a bank', () => {
+  it('draws no pad (it stood as a stray wedge on the bank, away from the wall)', () => {
+    const slope = (x: number): number => 0.3 * x;   // a 17 degree bank rising with x
+    const lay = plantLayout('glass', 6, 'closed', {}), y = lay.yard!, [tx, tz] = y.towerSlot;
+    const fx = makeDomePlant('glass', 6, 'closed', slope, {});
+    let mesh!: THREE.Mesh; fx.group.traverse(o => { if (o.name === 'plant_machinery') mesh = o as THREE.Mesh; });
+    const pos = mesh.geometry.getAttribute('position');
+    let near = 0; for (let i = 0; i < pos.count; i++) if (Math.hypot(pos.getX(i) - tx, pos.getZ(i) - tz) < 0.08 && pos.getY(i) > slope(tx) - 0.1) near++;   // (the apron's buried foot may pass under the slot; no pad stands on the bank)
+    expect(near).toBe(0);
     fx.dispose();
   });
 });

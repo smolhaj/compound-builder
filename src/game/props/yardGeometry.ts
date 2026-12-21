@@ -8,7 +8,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { kitMaterial } from '../buildkit/materials';
+import { kitMaterial, nightFilled } from '../buildkit/materials';
 import { compactGeometry } from '../../engine/world/geometry/compactGeometry';
 import { CAMP } from './campGeometry';
 
@@ -42,7 +42,8 @@ export const YARD_BOXES: readonly YardBox[] = (() => {
 })();
 
 /** String-light height (u above the camp ground) and the sag of a run between two poles. */
-const LIGHT_H = 0.3, LIGHT_SAG = 0.05, LIGHT_N = 14;
+export const YARD_LIGHT_H = 0.3;
+const LIGHT_H = YARD_LIGHT_H, LIGHT_SAG = 0.05, LIGHT_N = 14;
 /** The points of one sagging string-light run between two poles (camp-local x, y, z), ends included. */
 function lightRun(a: { x: number; z: number }, b: { x: number; z: number }): Array<[number, number, number]> {
   const pts: Array<[number, number, number]> = [];
@@ -105,7 +106,7 @@ function softTex(): THREE.CanvasTexture {
 }
 
 export function buildYard(): Yard {
-  const wood: THREE.BufferGeometry[] = [], split: THREE.BufferGeometry[] = [], metal: THREE.BufferGeometry[] = [], cloth: THREE.BufferGeometry[] = [], bulb: THREE.BufferGeometry[] = [], cord: THREE.BufferGeometry[] = [];
+  const wood: THREE.BufferGeometry[] = [], split: THREE.BufferGeometry[] = [], metal: THREE.BufferGeometry[] = [], cloth: THREE.BufferGeometry[] = [], bulb: THREE.BufferGeometry[] = [], cord: THREE.BufferGeometry[] = [], grate: THREE.BufferGeometry[] = [];
   const box = (w: number, h: number, d: number, x: number, y: number, z: number, ry = 0) => new THREE.BoxGeometry(w, h, d).rotateY(ry).translate(x, y, z);
   const cyl = (r0: number, r1: number, h: number, x: number, y: number, z: number, seg = 8) => new THREE.CylinderGeometry(r0, r1, h, seg).translate(x, y, z);
   // chopping block (a 45 cm round) with a split leaning on it, a few rounds waiting
@@ -148,6 +149,8 @@ export function buildYard(): Yard {
   for (const dx of [-0.045, 0.045]) for (const dz of [-0.03, 0.03]) metal.push(box(0.006, 0.075, 0.006, G.x + dx, 0.0375, G.z + dz));
   const half = new THREE.CylinderGeometry(0.04, 0.04, 0.12, 10, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(Math.PI).translate(G.x, 0.085, G.z);
   metal.push(half);
+  // nightfill70: the grate across the barrel's mouth, a pale hot-plate so the grill reads against the dark yard at night
+  grate.push(box(0.11, 0.004, 0.07, G.x, 0.087, G.z));
   metal.push(new THREE.CylinderGeometry(0.04, 0.04, 0.12, 10, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(-1.2).translate(G.x, 0.09, G.z - 0.04));
   // picnic table by the fire pit (seat top 0.075, table top 0.125)
   const P = YARD.picnic;
@@ -157,7 +160,10 @@ export function buildYard(): Yard {
     for (const t of [-1, 1]) { wood.push(box(0.012, 0.125, 0.012, P.x + t * 0.14, 0.0625, P.z + s * 0.04)); wood.push(box(0.012, 0.075, 0.012, P.x + t * 0.14, 0.0375, P.z + s * 0.12)); }
   }
   // log stools round the fire
-  for (const st of YARD.stools) wood.push(cyl(0.03, 0.032, 0.075, st.x, 0.0375, st.z, 8));
+  for (const st of YARD.stools) {
+    wood.push(cyl(0.03, 0.032, 0.075, st.x, 0.0375, st.z, 8));
+    split.push(new THREE.CircleGeometry(0.028, 8).rotateX(-Math.PI / 2).translate(st.x, 0.0756, st.z));   // (nightfill70: the pale cut top)
+  }
   // string lights: poles and three sagging runs of bulbs
   const H = LIGHT_H;
   for (const p of YARD.poles) wood.push(box(0.012, H, 0.012, p.x, H / 2, p.z));
@@ -190,11 +196,13 @@ export function buildYard(): Yard {
     return m;
   };
   add(wood, kitMaterial('frame'), true, 'yard_wood');
-  const splitMat = new THREE.MeshStandardMaterial({ color: 0xb08a5a, roughness: 0.9 });
+  const splitMat = nightFilled(new THREE.MeshStandardMaterial({ color: 0xb08a5a, roughness: 0.9 }), 1.5);
   add(split, splitMat, true, 'yard_split');
-  const metalMat = new THREE.MeshStandardMaterial({ color: 0x4a4e52, roughness: 0.55, metalness: 0.5 });
+  const metalMat = nightFilled(new THREE.MeshStandardMaterial({ color: 0x4a4e52, roughness: 0.55, metalness: 0.3 }), 4.5);   // (nightfill70: metalness 0.5 with no env map printed the grill pure black)
   add(metal, metalMat, true, 'yard_metal');
-  const cordMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.8 });
+  const grateMat = nightFilled(new THREE.MeshStandardMaterial({ color: 0x9a9fa3, roughness: 0.6, metalness: 0.2 }), 6);
+  add(grate, grateMat, false, 'yard_grate');
+  const cordMat = nightFilled(new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.8 }), 3);
   add(cord, cordMat, false, 'yard_cord');
   // washing on the line: vertex colors in one double-sided mesh
   const cl = clothGeo.map(([geo, c]) => {

@@ -2,15 +2,19 @@
  * The delivery truck driving on through a rock tunnel to a yard beyond the rock (docs/DECISIONS.md, "Tunnel use"). The real DeliveryTruck over a
  * synthetic mountain (the kit materials are mocked: they paint canvases).
  */
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
 vi.mock('../buildkit/materials', () => ({ kitMaterial: () => new THREE.MeshStandardMaterial(), setWindowGlow: () => {} }));
 
-import { DeliveryTruck } from '../DeliveryTruck';
-import { CorridorNet } from '../paths/CorridorNet';
+// The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
+const { DeliveryTruck } = await import('../DeliveryTruck');
+const { CorridorNet } = await import('../paths/CorridorNet');
+const { inCorridorAt } = await import('../paths/deckWalk');
+
 import type { PerimeterRun } from '../../sim/perimeter';
-import { inCorridorAt } from '../paths/deckWalk';
 
 const FACE = { x0: 20, x1: 60 };
 const ground = (x: number) => (x <= FACE.x0 ? 0 : x >= FACE.x1 ? 8 : 8 * (x - FACE.x0) / (FACE.x1 - FACE.x0) + 3 * Math.sin(Math.PI * (x - FACE.x0) / (FACE.x1 - FACE.x0)));

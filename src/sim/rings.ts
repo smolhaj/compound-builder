@@ -71,6 +71,8 @@ export interface RingOptions {
   sally: boolean;
   /** Tower sites already taken (the outer ring's towers, laid with the same plan): an inner tower keeps clear of them. */
   taken?: readonly Pt[];
+  /** Ground reserved for something about to be staked (a scene lays its solar array there): an inner tower keeps 3.2 u clear of these points. */
+  keepClear?: readonly Pt[];
 }
 export const DEFAULT_RINGS: RingOptions = { count: 1, wall: 'stone_wall', gates: 'alternate', towers: 2, towerKind: 'watchtower_wood', sally: false };
 
@@ -200,7 +202,10 @@ function sallyOn(poly: readonly Pt[], gateAt: Pt): { closed: Pt[]; at: number; p
   return { closed, at, pt };
 }
 
-function towerSpots(poly: readonly Pt[], n: number, gate: Pt, taken: readonly Pt[], avoid: readonly Pt[] = [], stands: ReadonlyArray<{ x0: number; z0: number; x1: number; z1: number }> = []): Pt[] {
+export const CAMP_CLEAR = 3.4;
+/** How far a ring tower keeps from a reserved point (`RingOptions.keepClear`): about the half-width of an array of solar panels and its apron. */
+const RESERVE_CLEAR = 3.2;
+function towerSpots(poly: readonly Pt[], n: number, gate: Pt, taken: readonly Pt[], avoid: readonly Pt[] = [], stands: ReadonlyArray<{ x0: number; z0: number; x1: number; z1: number }> = [], wet?: (x: number, z: number) => boolean, camp?: Pt, reserved: readonly Pt[] = []): Pt[] {
   if (n <= 0) return [];
   const region = regionFromPolygon(poly), cands: Pt[] = [];
   const inset = TOWERS.watchtower_wood.cells * 0.5 / 2 + 0.3;
@@ -214,9 +219,11 @@ function towerSpots(poly: readonly Pt[], n: number, gate: Pt, taken: readonly Pt
   }
   const out: Pt[] = [], ref: Pt[] = [gate, ...taken];
   const half = TOWERS.watchtower_wood.cells * 0.5 / 2 + 0.3;   // (the footprint the sites above were pushed in by)
-  const pool = cands.filter(p => Math.hypot(p[0] - gate[0], p[1] - gate[1]) > 3 && avoid.every(a => Math.hypot(p[0] - a[0], p[1] - a[1]) > 2.4)
+  /** A tower keeps out of the camp, its chore yard and the stock that graze round it (the camp's tents, woodpile and herd stand within about 2.3 u). */
+  const pool = cands.filter(p => reserved.every(q => Math.hypot(p[0] - q[0], p[1] - q[1]) > RESERVE_CLEAR) && (!camp || Math.hypot(p[0] - camp[0], p[1] - camp[1]) > CAMP_CLEAR) && Math.hypot(p[0] - gate[0], p[1] - gate[1]) > 3 && avoid.every(a => Math.hypot(p[0] - a[0], p[1] - a[1]) > 2.4)
     && taken.every(t => Math.hypot(p[0] - t[0], p[1] - t[1]) > 1.6)
-    && !stands.some(b => p[0] + half > b.x0 && p[0] - half < b.x1 && p[1] + half > b.z0 && p[1] - half < b.z1));
+    && !stands.some(b => p[0] + half > b.x0 && p[0] - half < b.x1 && p[1] + half > b.z0 && p[1] - half < b.z1)
+    && (!wet || [[0, 0], [-half, -half], [half, -half], [half, half], [-half, half]].every(([dx, dz]) => !wet(p[0] + dx, p[1] + dz))));   // (no tower stands in the creek)
   while (out.length < n && pool.length) {
     let best = 0, bd = -1;
     pool.forEach((p, i) => { const d = ref.concat(out).reduce((a, q) => Math.min(a, Math.hypot(q[0] - p[0], q[1] - p[1])), Infinity); if (d > bd) { bd = d; best = i; } });
@@ -249,7 +256,7 @@ export function planRings(s: GameState, outer: readonly Pt[], outerGate: Pt | nu
   polys.forEach((poly, i) => {
     const ang = baseAng + (options.gates === 'alternate' ? (i + 1) * Math.PI : 0);
     const g = gateOn(poly, center, ang);
-    const spots = towerSpots(g.poly, options.towers, g.at, taken, options.sally ? [sallyOn(g.poly, g.at).pt] : [], stands);
+    const spots = towerSpots(g.poly, options.towers, g.at, taken, options.sally ? [sallyOn(g.poly, g.at).pt] : [], stands, geo.wet, geo.center, options.keepClear);   // (geo.center is the camp)
     spots.forEach(p => taken.push(p));
     if (spots.length < options.towers) notes.push(`Ring ${i + 2}: ${spots.length} of ${options.towers} tower sites found.`);
     const level = ground ? g.poly.reduce((a, p) => a + ground(p[0], p[1]), 0) / g.poly.length : 0;

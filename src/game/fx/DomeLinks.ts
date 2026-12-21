@@ -42,6 +42,27 @@ function cyl(r: number, h: number, cx: number, cy: number, cz: number, color: nu
   return g;
 }
 
+const EARTH = 0x5b4a33, PORTAL_LEN = 0.34, PORTAL_H = 0.2;
+/** A tunnel portal from the airlock's outer face (x, z) outward along `angle`: wing walls, a ramp floor, earth berms outside the wings. Exported for tests. */
+export function portal(out: THREE.BufferGeometry[], x: number, z: number, angle: number, w: number, ground: (x: number, z: number) => number): void {
+  const s = Math.sin(angle), c = Math.cos(angle), mx = x + s * PORTAL_LEN / 2, mz = z + c * PORTAL_LEN / 2;
+  const at = (a: number, d: number): [number, number] => [x + s * d + c * a, z + c * d - s * a];
+  const lo = Math.min(...[0, PORTAL_LEN].flatMap(d => [-w / 2, 0, w / 2].map(a => ground(...at(a, d)))));
+  out.push(box(w - 0.07, 0.014, PORTAL_LEN, mx, lo + 0.007, mz, angle, DARK));
+  for (const sg of [-1, 1]) {
+    const [wx, wz] = at(sg * (w / 2 - 0.0175), PORTAL_LEN / 2);
+    out.push(box(0.035, PORTAL_H, PORTAL_LEN, wx, lo + PORTAL_H / 2, wz, angle, CONC));
+    // the berm: a half-ellipsoid of earth outside the wing, sunk a little so it meets a slope
+    const [bx, bz] = at(sg * (w / 2 + 0.2), PORTAL_LEN / 2 - 0.02);
+    let g: THREE.BufferGeometry = new THREE.SphereGeometry(1, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2);
+    g.scale(0.19, PORTAL_H * 1.1, 0.3); g.rotateY(angle); g.translate(bx, lo - 0.012, bz);
+    g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv');
+    const col = new THREE.Color(EARTH), n = g.attributes.position.count, arr = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { arr[i * 3] = col.r; arr[i * 3 + 1] = col.g; arr[i * 3 + 2] = col.b; }
+    g.setAttribute('color', new THREE.BufferAttribute(arr, 3)); out.push(g);
+  }
+}
+
 /** World coordinates of the group are the sim's; `ground(x, z)` is the terrain height. */
 export function makeLinkFixtures(ins: readonly LinkFixtureInput[], ground: (x: number, z: number) => number): LinkFixtures {
   const group = new THREE.Group(); group.name = 'dome_links';
@@ -68,6 +89,9 @@ export function makeLinkFixtures(ins: readonly LinkFixtureInput[], ground: (x: n
       const ox = e.x + s * (len - 0.05), oz = e.z + c * (len - 0.05);
       door(ox, oz);
       lamps.push({ x: ox + c * (w * 0.32), y: y(h * 0.9), z: oz - s * (w * 0.32), color: lampColor });
+      // a tunnel leaves the shell through a portal: an open concrete cutting beyond the airlock's outer door (two wing walls, a dark ramp floor between them) with an earth berm
+      // banked against each wing, so the mouth is readable from above. Low, merged into the airlock mesh (no new draw call or shadow caster).
+      if (link.kind === 'tunnel') portal(surface, e.x + s * (len - 0.03), e.z + c * (len - 0.03), e.angle, w, ground);
       // buried: the sleeve through the footing (a fat concrete tube), a cable tray and a pipe along the line
       const depth = Math.max(4, link.depthFt ?? 8) / 20, sx = e.x + s * 0.0, sz = e.z + c * 0.0;
       const other = ends[1 - i] ?? null, ex = other ? other.x : link.ends[1 - i].x, ez = other ? other.z : link.ends[1 - i].z;

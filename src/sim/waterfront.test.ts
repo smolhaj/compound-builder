@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { step } from './engine';
 import { newGame, type GameState, type Structure } from './state';
 import { setGroundOverride } from './terrainState';
 import { makeLotSite } from './lotListing';
@@ -45,11 +46,29 @@ describe('the water', () => {
     const lakeY = waterLevelAt(g, 0)!;
     // a fake shore running along x = 30: water to the west
     const q: SiteQuery = { height: (x) => (x < 30 ? lakeY - 1 : lakeY + 1), owned: () => true, water: (x) => x < 30 };
-    expect(placementProblem(dock, 30, 33, 1, q, [])).toBeNull();    // turned east-west, across the shoreline
+    expect(placementProblem(dock, 29.8, 33, 1, q, [])).toBeNull();    // turned east-west, across the shoreline
     expect(placementProblem(dock, 30, 33, 0, q, [])).toBe('not_shore');   // turned north-south: along the shore, half in and half out
     expect(placementProblem(dock, 10, 33, 1, q, [])).toBe('not_shore');   // wholly in the lake
     expect(placementProblem(dock, 50, 33, 1, q, [])).toBe('not_shore');   // wholly on land
+    expect(placementProblem(dock, 30.9, 33, 1, q, [])).toBe('pier_short');   // only its toe in the water: it would lie on the sand
+    expect(placementProblem(dock, 28.95, 33, 1, q, [])).toBe('pier_short');   // almost all in the lake: no dry planks on the bank
     expect(placementProblem(KIT.garden, 10, 33, 0, q, [])).toBe('water');   // everything else still refuses water
+  });
+});
+
+describe('docks built before the pier rules', () => {
+  it('a pier the new rule would refuse stays valid in a saved game: only new placements are checked', () => {
+    const g = lake('bluff');
+    const lakeY = waterLevelAt(g, 0)!;
+    const q: SiteQuery = { height: (x) => (x < 30 ? lakeY - 1 : lakeY + 1), owned: () => true, water: (x) => x < 30 };
+    expect(placementProblem(KIT.boat_dock, 30.9, 33, 1, q, [])).toBe('pier_short');   // refused now...
+    const st = built(g, 'old', 'boat_dock', 30.9, 33); st.rot = 1;                       // ...but standing in an old save
+    g.stock.skiff = 1;
+    const loaded = JSON.parse(JSON.stringify(g)) as GameState;                           // save and load
+    const after = step(loaded, 30);
+    expect(docks(after).map(d => d.id)).toEqual(['old']);
+    expect(slipsOf(after)).toBe(2);
+    expect(boatsAtDock(after).skiff).toBe(1);
   });
 });
 

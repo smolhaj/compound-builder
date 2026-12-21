@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { interiorPieces } from './DomeInterior';
 import { interiorPlan } from './domeInteriorPlan';
@@ -30,6 +30,7 @@ function floaters(tier: 'glass' | 'arcology' | 'geodesic', detail: DetailTier): 
 }
 
 describe('dome interior dressing is grounded (no levitating pieces)', () => {
+  afterEach(() => setDetailTier('high'));   // the detail tier is module state: the last case here leaves it on low for the next file in a shared worker
   for (const tier of ['arcology', 'glass', 'geodesic'] as const) for (const detail of ['high', 'medium', 'low'] as const) {
     it(`${tier} / ${detail}: every floor piece rests on the pad or on a piece that touches it`, () => { expect(floaters(tier, detail)).toEqual([]); });
   }

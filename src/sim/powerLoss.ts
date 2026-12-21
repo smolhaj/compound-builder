@@ -15,12 +15,13 @@ import { chronicle } from './lineage';
 import { log, onOrder, orderCost, prices } from './economy';
 import { MATERIALS, type MaterialId } from './materials';
 import type { GameState, OrderLine, Structure } from './state';
+import { sentenceName } from './kindName';
 
 /** Everything that makes or stores power (same list as sim/hookups.ts POWER_BUILDINGS; copied so this module has no import cycle). */
 export const POWER_SOURCE_KINDS: readonly string[] = ['solar_array', 'solar_farm', 'garage_solar', 'lodge_solar', 'generator_shed', 'battery_shed', 'battery_bank', 'micro_hydro', 'wind_turbine'];
 export const isPowerSource = (kind: string): boolean => POWER_SOURCE_KINDS.includes(kind);
 
-const name = (kind: string): string => kind.replace(/_/g, ' ');
+const name = (kind: string): string => sentenceName(kind);
 
 /** What the rebuild of a lost structure still lacks, as buyable order lines (stock and what is already on order counted). */
 export function rebuildLines(s: GameState, st: Structure): OrderLine[] {

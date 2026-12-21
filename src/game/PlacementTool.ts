@@ -1,13 +1,15 @@
 import { isOrchard, orchardSiteNote } from '../sim/orchard';
 import * as THREE from 'three';
 import { ownsAt } from '../sim/land';
-import { CELL, KIT, PROBLEM_TEXT, snapCenter, footprint, type SiteQuery } from './buildkit/kit';
+import { CELL, KIT, PROBLEM_TEXT, snapCenter, footprint, rotQ, type SiteQuery } from './buildkit/kit';
 import { DEPTH, deepestUnder, floorDepthFt, isUnderground, previewDatum, siteProblem } from './buildkit/underground';
 import { bunkerSite } from '../sim/dome/bunkerLive';
 import { coverOf, footingBill, footingYd } from '../sim/dome/bunker';
 import { useWorldStore } from '../store/worldStore';
 import { buildGhost } from './buildkit/buildings';
 import type { HomesteadWorld } from './HomesteadWorld';
+import { REGION_LAT } from '../sim/shade';
+import { groundNote } from '../sim/siting';
 import { useGameStore } from '../store/gameStore';
 import { hydroProblem } from '../sim/renewables';
 import { zoningNote } from '../sim/zoning';
@@ -24,6 +26,7 @@ import { CELL_FT, TIER, kindOfCells, tierOfKind, shellFt, type DomeTier } from '
 import { domeSiteReport, siteSummary } from '../sim/dome/siting';
 import { gradeSquare, gradingLine, isGradedTier } from '../sim/dome/grading';
 import type { SiteWork } from '../store/gameStore';
+import { sentenceName } from '../sim/kindName';
 
 /**
  * Build tool: a translucent ghost of the kit piece follows the cursor over
@@ -74,6 +77,7 @@ export class PlacementTool {
       owned: (x, z) => ownsAt(useGameStore.getState().game, x, z),
       water: (x, z) => _world.parcel.isCreek(x, z) || _world.stream.depthAt(x, z) > 0,
       blocked: (x, z) => _world.onCamp(x, z) || _world.onAccess(x, z, 0.1),
+      lat: REGION_LAT[useGameStore.getState().game.site.region],
       rule: (kind, x, z) => (kind === 'micro_hydro' ? hydroProblem(useGameStore.getState().game, x, z) : isDock(kind) ? dockProblem(useGameStore.getState().game) : null),
     };
     const on = <K extends keyof HTMLElementEventMap>(el: HTMLElement | Window, t: K, f: (e: HTMLElementEventMap[K]) => void) => {
@@ -180,7 +184,7 @@ export class PlacementTool {
       this.setKind(null);
       // (an orchard planted in a cold-air pocket loses its blossom to the late frosts: say so while it can still be moved: sim/orchard.ts)
       const gm = useGameStore.getState().game, zone = zoningNote(gm, kind, { x, z }), note = [isOrchard(kind) ? [orchardSiteNote(gm, x, z), siteNote(gm, kind, { x, z })].filter(Boolean).join(' ') || null : siteNote(gm, kind, { x, z }), zone].filter(Boolean).join(' ') || null;
-      useGameStore.getState().flashStaked(`Staked out the ${kind.replace(/_/g, ' ')}. The family will start when the materials are in (Projects tab). Shift-click stakes several in a row.${note ? ' ' + note : ''}`);
+      useGameStore.getState().flashStaked(`Staked out the ${sentenceName(kind)}. The family will start when the materials are in (Projects tab). Shift-click stakes several in a row.${note ? ' ' + note : ''}`);
       return;
     }
     this._update();
@@ -241,6 +245,16 @@ export class PlacementTool {
     if (onJustPlaced(this._just, x, z, this._turn)) { this._ok = false; g.visible = false; this._dome.hide(); useGameStore.getState().setToolProblem(null); return; }
     this._just = null;
     const placed = useGameStore.getState().game.structures;
+    // a pier that misses the shore by a hand (its toe on the sand, or all in the lake) slides along its own axis to the nearest spot that reaches the water and keeps dry planks
+    if (def.waterside) {
+      const p0 = siteProblem(def, x, z, this._turn, this._site, placed);
+      if (p0 === 'pier_short' || p0 === 'not_shore') {
+        for (let k = 0.25; k <= 2; k += 0.25) for (const sg of [1, -1]) {
+          const [dx, dz] = rotQ(0, sg * k, this._turn);
+          if (siteProblem(def, x + dx, z + dz, this._turn, this._site, placed) === null) { x += dx; z += dz; this._at = [x, z]; k = 99; break; }
+        }
+      }
+    }
     const problem = siteProblem(def, x, z, this._turn, this._site, placed);
     // (a spot the plain rules allow can still grade a pad into a neighbour's, at another level)
     const clash = problem === null ? padClash(def, x, z, this._turn, this._site.height, placed) : null;
@@ -261,7 +275,10 @@ export class PlacementTool {
     this._showBunker(def, x, z, problem === null && !clash, placed);
     const m = this._ok ? this._okMat : this._badMat;
     g.traverse(o => { if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).material = m; });
-    useGameStore.getState().setToolProblem(problem ? PROBLEM_TEXT[problem] : clashMsg ?? (this._yardRefused ? NO_LEVEL_SITE : null));
+    const why = problem ? PROBLEM_TEXT[problem] : clashMsg ?? (this._yardRefused ? NO_LEVEL_SITE : null);
+    useGameStore.getState().setToolProblem(why);
+    // beside the refusal, or in its place on a spot that passes: how the ground reads (good, exposed, shaded); not for pieces that go under or into the ground
+    useGameStore.getState().setToolGround(!why && !isUnderground(def) && !def.waterside && def.level !== 'cover' ? groundNote(x, z, this._site) : null);
   }
 
   /** A bunker piece inside a dome's ring: the skirt against the bunker floor and the with-the-dome offer for the placing card (sim/dome/bunkerLive.ts). */

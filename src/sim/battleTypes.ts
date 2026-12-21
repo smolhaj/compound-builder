@@ -62,6 +62,12 @@ export type BattleEvent =
   | { t: number; kind: 'wound'; unit: string; sev: number; part?: 'head' | 'torso' | 'arm' | 'leg'; stopped?: boolean }
   /** `executed`: killed on the ground after the fight was lost (a ruthless crew). */
   | { t: number; kind: 'death'; unit: string; executed?: boolean }
+  /**
+   * The sim spared this defender's `death` (sim/battle.ts `applyCasualties`: the drag-to-cover mercy, the small-family cap, Cozy): in the game he lives, gravely
+   * wounded. Written next to the `death` event it belongs to (same `t`), which stays for every count that read it; the cutscene shows him down and carried to
+   * cover by `by`, the nearest defender on his feet (absent when nobody was near: he crawls). Presentation reads it (sim/dragOff.ts); no outcome does.
+   */
+  | { t: number; kind: 'dragged'; unit: string; by?: string }
   /** Carried off by the raiders (a ruthless crew takes the children). */
   | { t: number; kind: 'taken'; unit: string; by: string }
   /**
@@ -85,7 +91,17 @@ export type BattleEvent =
    * Presentation only (sim/raidDrama.ts): a held beat. `aim`/`fall` slow the playback (`rate` for `secs` of battle time) and the camera cuts to `unit`;
    * `vigil` / `tend` / `prisoner` / `carry` cut to the people gathered round `unit` (`with`) in the quiet after the fight.
    */
-  | { t: number; kind: 'beat'; role: 'aim' | 'fall' | 'vigil' | 'tend' | 'prisoner' | 'carry'; unit?: string; with?: string[]; rate?: number; secs?: number }
+  | { t: number; kind: 'beat'; role: 'aim' | 'fall' | 'vigil' | 'tend' | 'prisoner' | 'carry' | 'question'; unit?: string; with?: string[]; rate?: number; secs?: number }
+  /**
+   * The questioning of a prisoner (sim/questioningScene.ts, presentation only): `bound` puts `unit` on his knees with his hands held in front of him, and
+   * `lantern` sets a hand lantern on the ground at (x, z) (lit at night). The beat role `question` cuts to the over-the-shoulder shot of `unit` (`with` = the questioners).
+   */
+  | { t: number; kind: 'bound'; unit: string; /** The way he faces (atan2(dx, dz)): toward the people who question him. */ face?: number }
+  | { t: number; kind: 'lantern'; x: number; z: number; /** A harsh questioning: the lantern sits lower and dimmer. */ harsh?: boolean }
+  /** The cord round a bound man's wrists, drawn at his hands (x, z: where he kneels; face: the way he faces). Presentation only. */
+  | { t: number; kind: 'rope'; x: number; z: number; face: number }
+  /** How a questioner holds himself once he has stopped: `kneel` down to the prisoner's level, or `loom` over him, leaning in. */
+  | { t: number; kind: 'stance'; unit: string; how: 'kneel' | 'loom' }
   /** `by` takes `unit` up in their arms (a wounded friend, or the fallen) and walks; `lower` sets them down where the carrier stands. `lay`: down on the ground, alive. */
   | { t: number; kind: 'lift'; unit: string; by: string }
   | { t: number; kind: 'lower'; unit: string }
@@ -290,6 +306,8 @@ export interface Aftermath {
 }
 
 export interface Battle {
+  /** A short scene that is not a raid (sim/questioningScene.ts): the overlay and the camera read it. Absent for every raid. */
+  scene?: { kind: 'questioning'; approach: 'kind' | 'harsh'; prisoner: string; name: string };
   /** Crew temper toward the people it finds (see MercyData): a fixture override; the live sim's is `raid.disposition`. */
   mercy?: MercyData;
   /** The scene's ending beats. */

@@ -24,7 +24,7 @@ export function Page({ id, children }: { id: string; children: ReactNode }) {
 }
 
 const chipStyle = (on: boolean): React.CSSProperties => ({
-  fontFamily: 'inherit', fontSize: tv.font('sm'), lineHeight: 1.2, cursor: 'pointer', padding: '4px 10px', minHeight: 26, boxSizing: 'border-box', borderRadius: T.radius.chip,
+  fontFamily: 'inherit', fontSize: tv.font('sm'), lineHeight: 1.2, cursor: 'pointer', padding: '4px 8px', minHeight: 26, boxSizing: 'border-box', borderRadius: T.radius.chip,
   border: `1px solid ${on ? tv.color('accent') : T.color.line}`, background: on ? tv.color('accent') : 'transparent', color: on ? tv.color('onAccent') : tv.color('text'), fontWeight: on ? T.weight.semi : T.weight.regular,
 });
 
@@ -54,7 +54,7 @@ export function DrawerPages({ drawer, alerts, always = false, children }: { draw
           </button>
         </Tip>;
       })}
-      <button type="button" data-testid="page-guide" title="Open the Field Guide at what matches this page" onClick={() => openGuide()} style={{ ...chipStyle(false), marginLeft: 'auto', borderStyle: 'dashed', color: tv.color('dim') }}>? Guide</button>
+      <button type="button" data-testid="page-guide" title="Open the Field Guide at what matches this page" aria-label="Field Guide" onClick={() => openGuide()} style={{ ...chipStyle(false), marginLeft: 'auto', borderStyle: 'dashed', color: tv.color('dim') }}>{chips.length > 5 ? '?' : '? Guide'}</button>
     </div>}
     <div ref={root}>{children}</div>
   </PageCtx.Provider>;

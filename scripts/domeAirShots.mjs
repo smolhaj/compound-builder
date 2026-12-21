@@ -1,5 +1,6 @@
 // Dome lockdown, air, ecology and climate (docs/DOME_COMPOUND.md, "Lockdown slice"): the Dome card in layout A and the dome from outside and in.
 // Run under the render lock:  flock /tmp/cb.lock node scripts/domeAirShots.mjs <outDir> [set=card,fallout,winter,inside] [port=5973]
+import { pinSeasonToClock } from './seasonQa.mjs';
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -41,7 +42,7 @@ if (!info.dome) { console.error('no dome spot'); process.exit(1); }
 const D = info.dome, R = 1.25;
 const ground = await page.evaluate(([x, z]) => window.__cb.world.groundAt(x, z), [D.x, D.z]);
 /** run the real sim a while (days) with the dome set up by `mut`, in the page */
-const sim = (days, mut) => page.evaluate(async ([days, mut]) => {
+const simRaw = (days, mut) => page.evaluate(async ([days, mut]) => {
   const CA = await import('/src/sim/felt/cards.ts'), E = await import('/src/sim/engine.ts'), L = await import('/src/sim/dome/live.ts'), DI = await import('/src/sim/disaster.ts');
   const G = window.__cb.game; let g = structuredClone(G.getState().game);
   new Function('g', 'L', 'DI', mut)(g, L, DI);
@@ -50,6 +51,8 @@ const sim = (days, mut) => page.evaluate(async ([days, mut]) => {
   G.setState({ game: g, dayCard: null, cutscene: null, welcome: false });
   return { dome: g.dome, t: g.clock.t };
 }, [days, mut ?? '']);
+// (shots67) a mutation that sets clock.startDoy must also move the DRAWN day, or the frame keeps the new game's April 15
+const sim = async (days, mut) => { const r = await simRaw(days, mut); if ((mut ?? '').includes('startDoy')) await pinSeasonToClock(page); return r; };
 const drawer = async (page_) => {
   await page.evaluate(() => window.__cb.game.getState().focusHud({ right: 'utilities' }));
   await page.waitForTimeout(500);

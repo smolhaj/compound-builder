@@ -5,6 +5,7 @@
  * wall and ring helpers, the bunker plan, long-term goals) sits under "More tools" (BuildMenu toolsOnly). Pure parts: sim/buildCatalog.ts.
  */
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKey } from 'react';
+import { searchEsc } from './escStack';
 import { createPortal } from 'react-dom';
 import { LONG_PRESS_MS, PRESS_SLOP } from './cardLayout';
 import { useGameStore } from '../../store/gameStore';
@@ -51,7 +52,7 @@ function Row({ e, st, idx, armed, onHover, onArm }: { e: CatalogEntry; st: CardS
     <span style={{ opacity: off ? 0.45 : 1, display: 'flex', background: 'rgba(0,0,0,0.28)', borderRadius: 6, padding: 3 }}><CatIcon cat={e.cat} kind={e.key} /></span>
     <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
       <span style={{ fontSize: tv.font('body'), fontWeight: T.weight.semi, opacity: off ? 0.6 : 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.name}</span>
-      <span title={st.line} style={{ fontSize: tv.font('sm'), color: off ? tv.color('warn') : armed ? tv.color('onAccent') : next ? tv.color('accent') : tv.color('dim'), overflow: 'hidden', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: off || next ? 2 : 1, lineHeight: 1.25 }}>
+      <span title={st.line} style={{ fontSize: tv.font('sm'), color: off ? tv.color('warn') : armed ? tv.color('onAccent') : next ? tv.color('accent') : tv.color('dim'), overflow: 'hidden', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, lineHeight: 1.25 }}>
         {off ? `${T.glyph.warn} ${st.line}` : st.line}
       </span>
     </span>
@@ -169,7 +170,7 @@ export function BuildDrawer() {
   const onSearchKey = (ev: ReactKey<HTMLInputElement>) => {
     if (ev.key === 'ArrowDown') { ev.preventDefault(); focusIdx(0); }
     else if (ev.key === 'Enter' && flat.length === 1 && states.get(flat[0].key)!.kind !== 'off') { ev.preventDefault(); onArm(flat[0]); }
-    else if (ev.key === 'Escape') { ev.stopPropagation(); if (query) setQuery(''); else searchRef.current?.blur(); }
+    else if (ev.key === 'Escape') { ev.stopPropagation(); if (searchEsc(query) === 'clear') setQuery(''); else { searchRef.current?.blur(); useDrawerStore.getState().close(); } }
   };
 
   // a dome's bill is for the diameter the player has picked (the placing card's slider, + and -): the sized kind prices through the same blueprint
@@ -202,7 +203,7 @@ export function BuildDrawer() {
     </div>
     <div data-testid="build-chips"
       style={{ display: 'flex', flexWrap: 'wrap', gap: 3, marginBottom: T.space[2], paddingBottom: 1 }}>{/* (the chips wrap onto a second line: a one-line strip that scrolled sideways cut a chip in half at the edge) */}
-      <button type="button" style={chip(rec, 'accent')} aria-pressed={rec} onClick={() => { setRec(r => !r); setCat(null); setTools(false); }}>Suggested {recKeys.size}</button>
+      {(recKeys.size > 0 || rec) && <button type="button" style={chip(rec, 'accent')} aria-pressed={rec} onClick={() => { setRec(r => !r); setCat(null); setTools(false); }}>Suggested {recKeys.size}</button>}
       {CATS.map(c => <button key={c.id} type="button" ref={el => { if (el && cat === c.id) el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); }} style={chip(cat === c.id)} aria-pressed={cat === c.id} onClick={() => pick(c.id)}>{c.label}</button>)}
     </div>
     <div ref={listRef} onKeyDown={onListKey} style={{ display: 'flex', flexDirection: 'column', gap: 3, minHeight: 0 }}>

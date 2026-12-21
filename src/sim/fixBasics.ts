@@ -62,6 +62,15 @@ export function fixBasicsPlan(s: GameState): FixBasics {
 }
 
 /**
+ * True when the plan is only the staples order and a card row already offers that same order as its own one-tap button: the second button
+ * ("Fix the basics ($415)" beside "Stock a month of staples ($415)") would be a duplicate, so the card shows one.
+ */
+export function fixBasicsDuplicatesRow(plan: FixBasics, rows: readonly { act?: { act: { type: string; lines?: readonly OrderLine[] } } }[]): boolean {
+  if (plan.steps.length !== 1 || plan.steps[0].id !== 'food') return false;
+  return rows.some(r => { const a = r.act?.act; return a?.type === 'order' && !!a.lines?.length && a.lines.every(l => l.material === 'staples'); });
+}
+
+/**
  * Do it on a draft. Each step is checked again, so a step that no longer applies is left out and the rest still run.
  * "A crew is already on it" is a no-op, not a failure. Returns what was done.
  */

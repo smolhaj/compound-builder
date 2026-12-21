@@ -1,12 +1,19 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
 const used = new Set<string>();
 vi.mock('../buildkit/materials', () => ({ kitMaterial: (id: string) => { used.add(id); return new THREE.MeshStandardMaterial(); }, setWindowGlow: () => {} }));
 
-import { bankExtent, buildRoadWorks, facingReach, facingReaches, facingWindingUp, featherStrip, insideRoom, type Frame } from './roadWorks';
-import { planRoad, type RoadGround, type RoadInput } from '../../sim/roadPlan';
-import { roadBedOf } from '../../sim/roadPlan';
+import type { Frame } from './roadWorks';
+import type { RoadGround, RoadInput } from '../../sim/roadPlan';
+// The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
+const { bankExtent, buildRoadWorks, facingReach, facingReaches, facingWindingUp, featherStrip, insideRoom } = await import('./roadWorks');
+const { planRoad } = await import('../../sim/roadPlan');
+const { roadBedOf } = await import('../../sim/roadPlan');
+const { facingReachMax, FACING_MAX_HEIGHT } = await import('./roadWorks');
+
 import type { RegionId } from '../../sim/regions';
 
 const input = (region: RegionId, ground: RoadGround, over: Partial<RoadInput> = {}): RoadInput => ({
@@ -224,7 +231,6 @@ describe('facingReaches', () => {
   });
 });
 
-import { facingReachMax, FACING_MAX_HEIGHT } from './roadWorks';
 describe('facing reach cap', () => {
   it('never veneers more than a few feet of bank, however tall the cut', () => {
     expect(facingReachMax(0.5, 1.2)).toBeCloseTo(FACING_MAX_HEIGHT * 1.2 + 0.1, 6);

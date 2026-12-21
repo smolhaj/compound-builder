@@ -5,7 +5,7 @@
  */
 import { useState, type ReactNode } from 'react';
 import { useGameStore } from '../store/gameStore';
-import { calendarOf, type GameState } from '../sim/state';
+import { calendarOf, dayIndex, type GameState } from '../sim/state';
 import { calendar, dateText, foodPlan, MONTH_NAMES, methodLines, monthOf, outlook, spoilageRisks, stores, thisSeason, type CalGroup } from '../sim/farmPlan';
 import { CROPS, fieldRows, gardensOf, plotFor, pinField, seedOnHand, seedsOf, seedTarget, seedWarning, setSeedFirst, setSuccession, sowWindow, type CropId, type StockLine } from '../sim/crops';
 import { makeSoap, SOAP, soapProblem } from '../sim/soap';
@@ -27,6 +27,8 @@ import { Note, Row, Section, Tabs } from './hud/common';
 import { btn, DIM, TONE, type Tone } from './hud/style';
 import { regionFor } from '../sim/climate';
 import { pluralize } from '../sim/words';
+import { castFor, castSource, oddsWords, weatherOn, weatherDepthOn, muddyDay } from '../sim/dailyWeather';
+import { coverBeds, coverProblem } from '../sim/weatherDepth';
 import { caloriesShort, caloriesText, tempText } from '../sim/units';
 
 type Sub = 'season' | 'fields' | 'kitchen' | 'animals' | 'plan';
@@ -68,6 +70,7 @@ function SeasonView({ game }: { game: GameState }) {
   };
   return <>
     <WeekCard game={game} />
+    <OutlookCard game={game} />
     <Section title={`Now: ${dateText(doy)}`}>
       {now.length === 0 && <Note>A quiet stretch. Nothing on the calendar for the next three weeks.</Note>}
       {now.map(d => <div key={d.item.id} style={{ fontSize: 12, padding: '2px 0', display: 'flex', gap: 6 }}>
@@ -86,6 +89,25 @@ function SeasonView({ game }: { game: GameState }) {
       </div>
     </Section>
   </>;
+}
+
+/** Today's weather, the three-day outlook with the odds it states, the tally of the signs, and the frost cover. Standard difficulty only. */
+function OutlookCard({ game }: { game: GameState }) {
+  const g = useGameStore();
+  if (!weatherDepthOn(game)) return null;
+  const day = dayIndex(game.clock.t), w = weatherOn(game, day), src = castSource(game), lore = game.weather?.lore;
+  const names = ['Tonight', 'Tomorrow', 'In two days', 'In three days'];
+  const word = (c: ReturnType<typeof castFor>) => [c.frost && 'frost', c.rain && 'rain', c.hot && 'hot'].filter(Boolean).join(', ') || 'fair';
+  const why = coverProblem(game);
+  return <Section title="Weather">
+    <Row label="Today" value={`${w.highF}°F high, ${w.lowF}°F low${w.rain > 0 ? (w.snow ? ', snow' : ', rain') : ''}${muddyDay(game) ? ', mud on the drive' : ''}`} />
+    {[0, 1, 2, 3].map(a => { const c = castFor(game, day, a); return <Row key={a} label={names[a]} value={`${word(c)} (${oddsWords(c.odds)})`} tone={c.frost ? 'warn' : undefined} />; })}
+    <Note>{src === 'radio' ? 'From the radio.' : 'From the folk signs: the sky, the wind, the birds.'}{lore && lore.n > 0 ? ` The signs have held ${lore.right} of ${lore.n} days, and they get better with practice.` : ''}{src === 'signs' ? ' An emergency radio gives a better forecast.' : ''}</Note>
+    {gardensOf(game).length > 0 && <span style={{ display: 'inline-flex', flexDirection: 'column', gap: 1 }}>
+      <button style={{ ...btn(!why), opacity: why ? 0.55 : 1 }} disabled={!!why} title={why ?? 'A bale of hay a bed keeps tonight\'s frost off the garden'} onClick={() => g.money(d => coverBeds(d))}>Cover the beds tonight</button>
+      {why && <span style={{ fontSize: 12, color: DIM, maxWidth: 240, lineHeight: 1.25 }}>{why}</span>}
+    </span>}
+  </Section>;
 }
 
 /** The year chart's label column is narrow: short names, the full one in the tooltip. */

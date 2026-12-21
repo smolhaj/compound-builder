@@ -1,18 +1,23 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
 // materials paint canvases (no DOM in tests): plain materials stand in
 vi.mock('./materials', () => ({ kitMaterial: () => new THREE.MeshStandardMaterial(), setWindowGlow: () => {} }));
 
-import { KIT, TOWER_KIT, TOWER_ORDER } from './kit';
-import { buildLayers, buildGhost } from './buildings';
-import { SPEC_PROBLEMS } from './shell';
-import { BLUEPRINTS } from '../../sim/blueprints';
-import { TOWERS, TOWER_CHAIN, type TowerKind } from '../../sim/towers';
+import type { TowerKind } from '../../sim/towers';
+// The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
+const { KIT, TOWER_KIT, TOWER_ORDER } = await import('./kit');
+const { buildLayers, buildGhost } = await import('./buildings');
+const { SPEC_PROBLEMS } = await import('./shell');
+const { BLUEPRINTS } = await import('../../sim/blueprints');
+const { TOWERS, TOWER_CHAIN } = await import('../../sim/towers');
+const { offsetPts, UPGRADE_OFFSET } = await import('../perimeter/perimeterGeometry');
+
 
 /** The chain plus the plan variants (octagonal timber, hexagonal concrete). */
 const ALL: TowerKind[] = [...TOWER_CHAIN, 'watchtower_octagon', 'watchtower_hex'];
-import { offsetPts, UPGRADE_OFFSET } from '../perimeter/perimeterGeometry';
 
 describe('watch tower pieces', () => {
   it('every tier has a kit piece the size the sim thinks it is, a blueprint and a drawing; only the first is on the build menu', () => {

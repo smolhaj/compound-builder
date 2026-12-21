@@ -22,6 +22,19 @@ export function BattleOverlay() {
   const people = useGameStore(s => s.game.people);
   const scale = useWorldStore(w => w.uiScale);
   if (!battle) return null;
+  if (battle.scene?.kind === 'questioning') {
+    // the questioning of a prisoner in the yard: his name, the words under the picture (narration or a voice), and Skip; not a raid banner
+    const l = lines.slice(-1)[0], who = l ? speaker(battle, people, l) : null, harsh = battle.scene.approach === 'harsh';
+    return (
+      <div data-testid="questioning-banner" style={{ position: 'fixed', top: TOP_BAR.top + TOP_BAR.h * scale + TOP_BAR.gap, left: 16, width: 'min(520px, calc(100vw - 440px))', background: 'rgba(18,16,12,0.84)', color: '#f4eee4', borderRadius: 8, padding: '10px 14px', zIndex: 40, font: '14px/1.45 system-ui, sans-serif', boxShadow: '0 4px 18px rgba(0,0,0,0.45)', border: `1px solid ${harsh ? 'rgba(200,110,70,0.7)' : 'rgba(150,170,120,0.6)'}` }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <strong style={{ flex: 1, fontSize: 13, opacity: 0.85 }}>Questioning {battle.scene.name}{harsh ? ' (harsh)' : ''}</strong>
+          <button onClick={skip} style={{ background: '#2e2a22', color: '#f4eee4', border: '1px solid #6b624f', borderRadius: 4, padding: '2px 10px', cursor: 'pointer' }}>Skip</button>
+        </div>
+        <div data-testid="questioning-line" style={{ marginTop: 6, minHeight: 22 }}>{l && <span>{who && <b style={{ color: who.home ? '#8cc8ff' : '#ffb089' }}>{who.home ? who.name : battle.scene.name.split(' ')[0]}: </b>}{l.text}</span>}</div>
+      </div>
+    );
+  }
   const raiders = battle.units.filter(u => u.side === 'raider').length;
   const end = battle.events.find(e => e.kind === 'end');
   const done = end && t >= end.t;

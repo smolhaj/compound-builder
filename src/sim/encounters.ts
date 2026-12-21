@@ -17,6 +17,7 @@ import { withKnownWalls } from './perimeter';
 import { BUNKER_ENTRANCES } from './bunkerEntrances';
 import { SMALL, coverOffered } from './smallFamily';
 import { survivalDay } from './survivalCards';
+import { dilemmaDay } from './dilemmas';
 import { crewCeiling, waveHeads } from './crewCeiling';
 import { bunkerFindChance, claustrophobia, drainStores, entranceOf, hideSupplies, resolveFound, stayDays, type BunkerResult } from './bunkerHide';
 import { leaveAftermath } from './aftermath';
@@ -77,6 +78,7 @@ import { boltPassages, passageEntry } from './compounds';
 import { resolveDigWarning } from './tunnelers';
 import { addTool, stealTools, SWAP_KINDS, TOOLS, type ToolKind } from './tools';
 import { resolveKin } from './kin';
+import { sentenceName } from './kindName';
 import type { StayKind } from './joinerHome';
 import { emptyLooting, emptyNow, resolveMoveIn, resolveStranded } from './weekender';
 import { raidTakesVehicles } from './vehicles';
@@ -94,7 +96,8 @@ import { gallonsText } from './units';
 import { pluralize, familyLabel, pluralSurname } from './words';
 import { prepPosture } from './roadWarn';
 import { markKind, takeMark } from './roadPassers';
-import { quietBetweenEras, resolveSeasonal, seasonalDay } from './seasonalEncounters';
+import { lineFactor } from './watchcraft';
+import { peaceRoadOpen, quietBetweenEras, resolveSeasonal, seasonalDay } from './seasonalEncounters';
 
 // ─────────────────────────────────────────────────────────────────────────
 // Neighbors
@@ -200,7 +203,7 @@ export function postureOf(s: GameState): Posture {
   // (balance pass) the ring needs ≈ 40 units of wall to close, and how good it is decides the rest: a ring of woven wire holds 50, a steel one 93,
   // so every tier up the chain raises the number (it used to be held / 40, which any 80 units of woven wire already maxed out)
   const ringQuality = wall > 0 ? held / wall : 0;
-  const barrier = Math.max(0, Math.max(Math.min(1, wall / 40) * ringQuality * 100, line.barrier, domeBarrier(s, homes[0] ?? { x: 1e9, z: 1e9 })) * fenceHold(s) - damagePenalty(s)), fortress = Math.min(100, look / 40 * 100 + (domeLook?.lookPts ?? 0));
+  const barrier = Math.max(0, Math.max(Math.min(1, wall / 40) * ringQuality * 100, line.barrier, domeBarrier(s, homes[0] ?? { x: 1e9, z: 1e9 })) * fenceHold(s) * lineFactor(s) - damagePenalty(s)), fortress = Math.min(100, look / 40 * 100 + (domeLook?.lookPts ?? 0));
   // anyone away (a rescue, a run, the market) isn't on the line
   const here = (i: number) => s.personState[i]?.needs.died == null && !isAway(s, s.people[i].id);
   const adults = s.people.filter((p, i) => !p.kid && here(i));
@@ -552,6 +555,7 @@ export function gateDay(s: GameState): Encounter | null {
   if (day === g.day) return null;
   g.day = day;
   for (const line of survivalDay(s)) log(s, line);   // the small-family and famine-year cards (sim/survivalCards.ts; the 14-day log line is gone)
+  for (const line of dilemmaDay(s)) log(s, line);   // hard moral dilemmas: rare, Standard only (sim/dilemmas.ts)
   g.respect = (g.respect ?? 0) * 0.995;   // a reputation fades (half in ~4½ months)
   for (const line of trialDay(s)) log(s, line);
   if (g.comeBack && day > g.comeBack.until) g.comeBack = null;
@@ -565,6 +569,8 @@ export function gateDay(s: GameState): Encounter | null {
   if (d.tracks.law >= 0.5) { const b = breakInDay(s, day); if (b) { g.pending = b; return b; } }
   // the quiet between eras: only the county road's seasonal visitors (sim/seasonalEncounters.ts quietBetweenEras); no raid, wave or threat
   if (quietBetweenEras(s)) return seasonalCard(s, day, true);
+  // peace years 1 to 3 on Cozy and Standard: the low-stakes road visits only (sim/seasonalEncounters.ts peaceRoadOpen)
+  if (peaceRoadOpen(s)) return seasonalCard(s, day, true);
   if (!d.kind || s.clock.t < d.hitAt + 1) return null;   // (seasonal cards wait for the hit: peacetime stays as quiet as the tests and the owner's pacing expect)
   // the family is in town and the place stands empty (sim/weekender.ts): nobody to answer the gate, only what the strangers take
   if (emptyNow(s)) { const l = emptyLooting(s, mulberry32(s.seed * 7907 + day * 31 + 5)); if (l) log(s, l); return null; }
@@ -817,7 +823,7 @@ function stripEmpty(s: GameState, e: Encounter, p: Posture, r: () => number, los
   const burnable = s.structures.filter(st => isFinished(st) && !isHome(st.kind) && !st.kind.startsWith('bunker_') && !st.kind.startsWith('well_') && !['root_cellar', 'field', 'garden', 'septic', 'cistern', 'solar_array'].includes(st.kind));
   if (burnable.length && r() < (e.temper === 'savage' ? 0.4 : e.temper === 'hard' ? 0.2 : 0.08) + torchBonus(e.adapt ?? 0)) {
     const st = pick(r, burnable);
-    if (burnStructure(s, st)) { out.push(`They set fire to the ${st.kind.replace(/_/g, ' ')} on the way out. It burned to the ground.`); addBurnScar(s, st.x, st.z, st.kind.replace(/_/g, ' ')); }
+    if (burnStructure(s, st)) { out.push(`They set fire to the ${sentenceName(st.kind)} on the way out. It burned to the ground.`); addBurnScar(s, st.x, st.z, sentenceName(st.kind)); }
   }
   // they'll be back (once: a crew that came back and found nobody again gives the place up)
   const g = s.gate;
