@@ -81,6 +81,23 @@ function bestWall(g: GameState): PerimeterKind | null {
   return best;
 }
 
+
+/**
+ * The one-sentence "why", derived from the real outcome: a hold never reads as clean when a defender was killed or hurt (playthru82: "the wall held and the defenders did the rest" next to "Killed: June").
+ * Pure; words only, nothing here changes a fight.
+ */
+export function raidHeadline(o: { result: RaidBreakdown['result']; linePassed: boolean; wallHeld: boolean; familyKilled: number; guardsKilled: number; wounded: number }): string {
+  const won = o.result === 'repelled' || o.result === 'fled';
+  if (!won) return o.result === 'breached' ? 'They broke the line and reached the yard; the houses held.' : 'They broke the line and overran the houses.';
+  const base = o.linePassed ? 'You drove them back out of the yard' : o.wallHeld ? 'The wall held' : 'The defenders held them at the line';
+  const dead = o.familyKilled + o.guardsKilled;
+  const cost = dead > 0
+    ? `${dead === 1 ? (o.guardsKilled ? 'a guard was killed' : 'one of the family was killed') : `${dead} defenders were killed`}${o.wounded > 0 ? ` and ${o.wounded} hurt` : ''}`
+    : o.wounded > 0 ? `${o.wounded === 1 ? 'one defender was hurt' : `${o.wounded} defenders were hurt`}` : '';
+  if (cost) return `${base}, but ${cost}.`;
+  return o.linePassed || !o.wallHeld ? `${base}.` : 'The wall held and the defenders did the rest.';
+}
+
 /**
  * Build the breakdown of a fight played on `g` (the state the fight was fought on; the structures, wall and animals are the same before and after).
  * `lost` is what the stores lost (the report's own list), `hid` the number of people who went to a shelter.
@@ -149,9 +166,6 @@ export function raidBreakdown(g: GameState, b: Battle, lost: ReadonlyArray<reado
   if (stolen > 0 || lost.length > 0) lines.push({ layer: 'supplies', held: false, text: `Supplies lost: ${(f.loot.length > 0 ? lootLines(f.loot) : lost.map(([k2, n]) => `${n} ${k2}`)).slice(0, 6).join(', ')}.` });   // the itemized loot reads in the report's own words; the stock list is the same goods under raw names
   else lines.push({ layer: 'supplies', held: true, text: 'Nothing was carried off.' });
 
-  const headline = won
-    ? (f.linePassed ? 'You drove them back out of the yard.' : lines.find(l => l.layer === 'wall' && l.held) ? 'The wall held and the defenders did the rest.' : 'The defenders held them at the line.')
-    : result === 'breached' ? 'They broke the line and reached the yard; the houses held.'
-      : 'They broke the line and overran the houses.';
+  const headline = raidHeadline({ result, linePassed: !!f.linePassed, wallHeld: !!lines.find(l => l.layer === 'wall' && l.held), familyKilled, guardsKilled, wounded: f.loss.people.wounded });
   return { result, headline, lines, kills, familyKilled, guardsKilled, raidersDown, wall: wk ? wallName(wk) : null };
 }

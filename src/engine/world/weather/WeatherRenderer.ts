@@ -188,6 +188,9 @@ if ( uWx.x + uWx.y + uGlaze + uHeatU > 0.002 ) {
     // white card), never quite covering the green
     float wxNv = wxNoise( wxP.xz * 2.7 + wxP.y * 1.9 ) * 0.6 + wxNoise( wxP.xz * 7.1 - wxP.y * 3.3 ) * 0.4;
     wxM = smoothstep( wxT - 0.22, wxT + 0.22, wxNv * 0.75 + wxUp * 0.25 ) * 0.88;
+#ifdef VEG_SHED_SNOW
+    wxM *= 1.0 - 0.85 * vSeaBare;   // (a bare willow's twig dome sheds it: the cream cap with holes was snow on a smooth shell)
+#endif
 #endif
     // Snowfields are not flat white: low-frequency drift brightness, wind
     // sastrugi (stretched along the prevailing wind), cool blue-gray in

@@ -234,6 +234,8 @@ vec3 seaLawnBump(vec3 pos, vec3 n, float hgt, float k) {
 #endif
 /** Snow multiplier from earlier stages (regional terrain: forest canopy holds less). */
 float seaSnowMul = 1.0;
+/** How much of its brightness a dormant lawn keeps (the regional terrain lowers it under the far canopy: straw under bare woods read as pale cream patches). */
+float seaDorK = 1.0;
 /** Fallen-leaf color at a world xz (fine speckle, averaged out with distance). */
 vec3 seaLitterColor(vec2 xz, float fw) {
   vec2 cell = floor(xz * 26.0);
@@ -338,7 +340,7 @@ if ( uSeaB.x + uSeaB.y + uSeaB.z + uSeaB.w + uSeaA.z + uSeaC.x + uSeaD.y + uSeaD
     // threshold on the large-scale noise read as dark brown camo blotches
     // ~40 m across from the overview.)
     float seDor = seLB.y * ( 0.5 + 0.3 * smoothstep( 0.15, 0.85, seN1 ) );
-    seT = mix( seT, vec3( 0.22, 0.19, 0.115 ) * seK * ( 0.93 + 0.14 * seN1 ), seDor );
+    seT = mix( seT, vec3( 0.22, 0.19, 0.115 ) * seK * ( 0.93 + 0.14 * seN1 ) * seaDorK, seDor );
     diffuseColor.rgb = mix( diffuseColor.rgb, seT, seGreen );
     // a maintained lawn under a climate-held dome: a richer, brighter green (the ice-age light outside the shell is dim and blue, and read as dark slate)
     diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.12, 0.30, 0.05 ) * ( 0.85 + 0.3 * seN1 ) * ( 1.0 - 0.6 * seLB.y ), seGreen * seaDomeM * 0.9 );
