@@ -630,7 +630,7 @@ export function weeklyDay(s: GameState): string[] {
   if (w.ask && w.ask.week < week) { const lapsed = w.ask; w.ask = null; w.lapsed++; const l = lapseAsk(s, lapsed); if (l) out.push(l); }
   if (!w.ask && day % WEEK_DAYS === 2 && day >= 7) {
     const kind = pickKind(s, week);
-    if (kind) { w.ask = buildAsk(s, kind, week); w.recent = [...w.recent, kind].slice(-4); }
+    if (kind) { w.ask = buildAsk(s, kind, week); w.recent = [...w.recent, kind].slice(-4); out.push(`This week: ${w.ask.title}. It waits on the Supplies tab, on the Season page.`); }
   }
   const { doy, year } = calendarOf(s.clock);
   for (const id of CHORE_IDS) {
@@ -645,4 +645,10 @@ export function weeklyDay(s: GameState): string[] {
     remind(s, id, daysLeft, out);
   }
   return out;
+}
+
+/** A mark on the Supplies tab while this week's ask is unanswered (it sits on the Season page, which a player rarely opens unprompted). */
+export function weekAskAlert(s: GameState): { tone: 'warn'; why: string } | undefined {
+  const a = s.weekly?.ask;
+  return a ? { tone: 'warn', why: `This week's ask is waiting: ${a.title}. Open Supplies, then Season.` } : undefined;
 }
