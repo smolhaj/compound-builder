@@ -173,6 +173,8 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 - [Owner] (claude/playthru82, numbers only) Hardcore, 4 people, $13k left after the lot: cash $5.7k on day 20, both teenagers (17 and 15) dead by day 42 with the family at 0 kW and 4 to 6 days of fuel (cause not captured; the harness now logs the log tail on a death); a second Hardcore start with 2 adults went $78k to $22k by day 156, $65k by day 588, then a kin card brought $267k. Is a two-child loss in the first six weeks intended on Hardcore when nothing in the card names the risk?
 - [Owner] (claude/playthru82) A woven-wire game fence plus a moat stopped a 3-man armed gang on Hardcore at walls 21 percent (one raider hurt, three fled) but still cost the household's eldest (June): the report reads as a clean win. Fair, or should an unmanned fence lose a defender less often?
 
+- [M] Aging (docs/depth/aging.md): tool wear, solar panel and battery fade, and the heir taking over specific chores are not tied in; moneySinks' flat parts bill could shrink where aging now charges real jobs (needs a balance sweep)
+
 ## Performance
 - [M] step() structure-clones the whole state on every quarter-hour sub-step; measure with simBench and cut it (speed 3 and 4)
 - [S] Heap: remaining typed-array cost is Float32 positions (about 10.8 MB), UV sets, shader strings
