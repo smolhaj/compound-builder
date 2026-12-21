@@ -578,8 +578,9 @@ ${GEAR_DECODE}
         transformed.z *= 1.0 + agBroad * 0.08 + agWaistG * (agBroad * 0.12 + agElder * 0.1 + agChild * 0.1 + max(agVar, 0.0) * 0.14);
         // sloping shoulders; an elder's shoulders roll forward and the head sits ahead of them
         transformed.y -= agShW * 0.008 * smoothstep(0.02, 0.05, abs(position.x)) * (1.0 + agElder * 0.6);
-        transformed.z += agElder * (agShW * 0.01 + step(${f(SHOULDER_Y + 0.02)}, position.y) * step(abs(aLimb), 0.5) * 0.012);
-        transformed.y -= agElder * step(${f(SHOULDER_Y + 0.02)}, position.y) * step(abs(aLimb), 0.5) * 0.007;
+        // (the head leans forward on a ramp that starts in the chest, so the neck stays joined: a step at the chin line left a gap)
+        float agHdR = smoothstep(${f(SHOULDER_Y - 0.03)}, ${f(SHOULDER_Y + 0.035)}, position.y) * step(abs(aLimb), 0.5);
+        transformed.z += agElder * (agShW * 0.01 + agHdR * 0.006);
         {
           // a coat or long shirt has volume: the hem flares out over the hips (the trunk's lower rings, the pelvis block and the top of the thighs)
           float agCoat = step(0.5, aWear.x) * step(aWear.x, 2.5);
@@ -899,7 +900,7 @@ ${GEAR_DECODE}
           }
         }`);
   };
-  mat.customProgramCacheKey = () => 'agent-figure-v21';
+  mat.customProgramCacheKey = () => 'agent-figure-v22';
 }
 
 export function makeFigureMaterial(): THREE.MeshStandardMaterial {
