@@ -124,7 +124,7 @@ export class InvasionFx {
       if (beam) {
         beam.position.copy(p);
         beam.rotation.set(0, r.yaw, 0);
-        (beam.material as THREE.MeshBasicMaterial).opacity = intensity > 0 ? (this._dark ? 0.085 : 0.02) : 0;
+        (beam.material as THREE.MeshBasicMaterial).opacity = intensity > 0 ? (this._dark ? 0.022 : 0.01) : 0;
       }
     });
   }
@@ -217,7 +217,7 @@ export class InvasionFx {
         r.group.position.y = h.ground(r.group.position.x, r.group.position.z) + Math.sin(this._t * 38) * 0.004 * u;
         // dust kicked up behind the tires
         if (Math.floor(r.age * 9) !== Math.floor((r.age - dt) * 9) && u < 1) h.puff(r.group.position.clone().add(new THREE.Vector3(-Math.sin(r.yaw) * 0.4, 0.04, -Math.cos(r.yaw) * 0.4)), 0.05, 0.28, 1.4, 0.05, 0x8a7d66, 0.35);
-        this._placeLamps(r, 70);
+        this._placeLamps(r, 36);
         if (u >= 1) {
           r.done = true; r.hitAt = r.age;
           if (r.fail) {   // it hit and the wall held: sparks off the steel, a crack of metal, the shake
@@ -234,7 +234,7 @@ export class InvasionFx {
         r.group.position.copy(r.to).addScaledVector(f, r.fail ? -0.07 * ease : 0.55 * ease);
         r.group.position.y = h.ground(r.group.position.x, r.group.position.z);
         r.group.rotation.x = (r.fail ? -0.09 : -0.05) * ease; r.group.rotation.z = (r.fail ? 0.06 : 0.035) * ease;
-        this._placeLamps(r, 70);
+        this._placeLamps(r, 36);
         if (s < 1 && Math.floor(r.age * 14) !== Math.floor((r.age - dt) * 14)) h.puff(r.group.position.clone().add(new THREE.Vector3(0, 0.1, 0)), 0.05, 0.22, 1.2, 0.08, 0x8a7d66, 0.3);
         // steam off the hood
         if (Math.floor(r.age * 3) !== Math.floor((r.age - dt) * 3)) h.puff(r.group.position.clone().addScaledVector(f, 0.3).add(new THREE.Vector3(0, 0.22, 0)), 0.04, 0.2, 1.8, 0.2, 0xcfcfcf, 0.2);

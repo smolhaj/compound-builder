@@ -2,14 +2,18 @@
  * The arcology's lattice stops at the top of its armored skirt band. A strut 0.03 wide that ran on down inside the opaque band poked through its face (the footing sits 0.02 inside
  * the band), a ring of dark spikes round the foot of the shell on Medium and High. The census below reads the frame mesh the world draws.
  */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
 vi.mock('./materials', () => ({ kitMaterial: () => new THREE.MeshStandardMaterial(), setWindowGlow: () => {} }));
 
-import { buildLayers } from './buildings';
-import { KIT } from './kit';
-import { setDetailTier } from './buildingDetail';
+// The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
+const { buildLayers } = await import('./buildings');
+const { KIT } = await import('./kit');
+const { setDetailTier } = await import('./buildingDetail');
+
 
 const STEM = 0.14, BAND = 0.8;
 

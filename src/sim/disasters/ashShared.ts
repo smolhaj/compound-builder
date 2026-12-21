@@ -14,6 +14,7 @@ import { CLASS_SEVERITY, FALL_DAYS, WET_SHARE, ROOF_CAP, ashClass, ashGrow, dept
 import { ashOf, ashDepth, type AshOpts } from '../ashState';
 import { coldIndex, winterAt, type WinterState } from '../winter';
 import { DIFFICULTY } from '../difficulty';
+import { sentenceName } from '../kindName';
 
 const since = (s: GameState) => s.clock.t - s.disaster.hitAt;
 
@@ -78,7 +79,7 @@ export function makeAshFx(o: AshOpts): KindFx {
         const inches = depth - (a.base[st.id] ?? 0);
         const ratio = roofRatio(inches, ROOF_CAP[st.kind], wet, (P.retrofit[st.id] ?? []).includes('rafters'));
         const v = roofVerdict(ratio, ctx.r());
-        if (v === 'strain' || v === 'risk') { if (ctx.once(`ash_strain_${st.id}_${Math.floor(d / 4)}`)) out.push(`The ${st.kind.replace(/_/g, ' ')} roof is creaking under ${inches.toFixed(1)} inches of ${wet ? 'wet ' : ''}ash${v === 'risk' ? ': it is at its limit' : ''}. Shovel it.`); }
+        if (v === 'strain' || v === 'risk') { if (ctx.once(`ash_strain_${st.id}_${Math.floor(d / 4)}`)) out.push(`The ${sentenceName(st.kind)} roof is creaking under ${inches.toFixed(1)} inches of ${wet ? 'wet ' : ''}ash${v === 'risk' ? ': it is at its limit' : ''}. Shovel it.`); }
         else if (v === 'collapse') {
           const level = ['barn', 'sheep_barn', 'workshop', 'greenhouse', 'greenhouse_heated', 'polytunnel', 'high_tunnel'].includes(st.kind) && ratio >= 1.5 ? 3 : 2;
           const line = applyLevel(s, st, level, 'ash_load', `The roof gave way under ${inches.toFixed(1)} inches of ${wet ? 'wet ' : ''}ash.`);

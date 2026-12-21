@@ -19,7 +19,15 @@ import { roomCell, SNOW_MESH, WINTER } from './buildingDetail';
 import { kitMaterial, type KitMaterialId } from './materials';
 import { piece, wallRun, type Collider, type Opening, type Place, type Sink } from './interior';
 import { rng } from './clutter';
-import { compactGeometry } from '../../engine/world/geometry/compactGeometry';
+import { addAgeDecals, addRoofDecals, addStepDirt } from './ageDecals';
+import type { Finish } from '../../sim/finishes';
+import { WALL_MAT, ROOF_MAT } from './finishMaterials';
+import type { FurnishSet } from '../../sim/furnishSetDefs';
+import { doorClearance, dressSets } from './furnishDress';
+import type { KitLook } from './variants';
+import { addCupola, addDoorHood, addDormers, addEaveStyle, addGableVent, buildChimney, muntinBars, pipeCapGeo, porchPost, windowLook } from './variantGeo';
+import { CLIP, boxFill, fitObb, type Solid } from './clip';
+import { compactGeometry, sameGeometry } from '../../engine/world/geometry/compactGeometry';
 
 /** Build-order layers: each is drawn (and grown) separately as construction proceeds. */
 export type BuildLayer = 'stakes' | 'foundation' | 'deck' | 'frame' | 'rafters' | 'roof' | 'walls' | 'openings' | 'chimney' | 'scaffold'
@@ -28,7 +36,8 @@ export const BUILD_LAYERS: readonly BuildLayer[] = ['stakes', 'foundation', 'dec
 
 /** Layers hidden in the cutaway view (upper floor, roof, full-height walls). */
 /** (`decor` is what hangs on the walls above the cut: pictures, lamps, curtains, signs.) */
-export const CUTAWAY_HIDE: readonly BuildLayer[] = ['roof', 'walls', 'openings', 'loft', 'rafters', 'decor'];
+/** (the chimney stack goes with the roof: left standing it is a bare column over the cut walls) */
+export const CUTAWAY_HIDE: readonly BuildLayer[] = ['roof', 'walls', 'openings', 'loft', 'rafters', 'decor', 'chimney'];
 /** Layers drawn see-through in the x-ray view. */
 export const XRAY_LAYERS: readonly BuildLayer[] = ['roof', 'walls', 'openings', 'chimney', 'rafters'];
 /** Waist-high cut for the cutaway view (above the floor). */
@@ -64,7 +73,7 @@ export function worldUV(g: THREE.BufferGeometry): THREE.BufferGeometry {
   // pictures, photos, posters: their own 0–1 UVs (one image per face)
   if (g.userData.keepUV) { if (!geo.getAttribute('normal')) geo.computeVertexNormals(); return geo; }
   dropDegenerate(geo);
-  geo.computeVertexNormals();
+  if (!(g.userData.smooth && geo.getAttribute('normal'))) geo.computeVertexNormals();   // (smooth: the caller's own welded normals, a rounded earthwork)
   const p = geo.getAttribute('position'), n = geo.getAttribute('normal');
   const uv = new Float32Array(p.count * 2);
   for (let i = 0; i < p.count; i++) {
@@ -115,6 +124,14 @@ export interface BuildOpts {
   morale?: { games: boolean; music: boolean; books: boolean };
   /** A place people sleep (set by buildLayers): its lit windows throw light on the porch and the yard. */
   home?: boolean;
+  /** The look of the walls and roof (sim/finishes.ts): the shell swaps its cladding and roof for the shared kit materials. */
+  finish?: Finish;
+  /** The place's region (sim/regions): the kit variants' palettes follow it (buildkit/variants.ts). Absent: the Mountain West. */
+  region?: import('../../sim/regions').RegionId;
+  /** Furnishing sets in this home (sim/furnishSets.ts): packed against free walls after the house's own furniture (buildkit/furnishDress.ts). */
+  furnish?: readonly FurnishSet[];
+  /** Age tier of the building (sim/buildingAge.ts): 1 lived-in (trim just beginning to sag), 2 worn (sagging fascia and porch beam, a few patched roof sheets). Absent: new. */
+  age?: 1 | 2;
   /** How lived-in the home is (buildkit/cozy.ts): from how long the family has been there and what they own. Absent = the plain furnishing. */
   cozy?: import('./cozy').Cozy;
   /** The evenings' goods on and by the family's table (sim/evenings.ts `houseGoods`): 1 in good shape, 2 worn thin. Only the main home gets them. */
@@ -151,8 +168,37 @@ function readSickSlot(g: THREE.BufferGeometry, ox: number, oz: number): SickSlot
   return { o: [o.x, o.y, o.z], foot: [f.x, f.y, f.z], side: [s.x, s.y, s.z] };
 }
 
+/**
+ * Clip audit: a box added straight to the parts (not through `piece()`: shelves, rails, vigas, floor patches, a builder's own furniture) is recorded
+ * as a solid too. Consecutive raw boxes between two pieces are one group (a rail's posts and its top board overlap by design).
+ */
+/** Structure a builder draws itself (a tower's or dome's own walls, door leaves and chimneys (the studs inside a wall are not recorded); roofs and rafters are not recorded yet: BACKLOG): recorded as wall-like solids that furniture and raw interior boxes must not stand in. */
+const STRUCT_LAYERS: ReadonlySet<string> = new Set(['walls', 'chimney', 'openings']);
+
+function recordRaw(m: KitMaterialId, g: THREE.BufferGeometry, layer: BuildLayer): void {
+  const structure = STRUCT_LAYERS.has(layer);
+  if (layer !== 'interior' && layer !== 'loft' && !structure) return;
+  if (m === 'food_slot' || m === 'sick_slot' || m === 'glass' || m === 'glow' || m.endsWith('_glow')) return;
+  g.computeBoundingBox();
+  const b = g.boundingBox!;
+  if (!(b.max.y - b.min.y > 0.004 || b.max.x - b.min.x > 0.004)) return;
+  const pos = g.getAttribute('position').array, idx = g.index?.array ?? null;
+  const ob = fitObb(pos, idx);
+  // only a solid box-like part is recorded (a slab with a stair hole, a merged set of parts or a curved shell would fill its box poorly, and its box would claim space it does not take)
+  if (boxFill(pos, idx, ob) < 0.9) return;
+  const s: Solid = { kind: structure ? 'wall' : 'item', owner: CLIP.owner, item: structure ? -3 : 1_000_000 + CLIP.item, tag: `raw:${layer}:${m}`, cx: (b.min.x + b.max.x) / 2, cz: (b.min.z + b.max.z) / 2, hx: (b.max.x - b.min.x) / 2, hz: (b.max.z - b.min.z) / 2, rot: 0, y0: b.min.y, y1: b.max.y, solid: true, layer, soft: true };
+  if (ob) s.obb = ob;
+  CLIP.solids.push(s);
+}
+
 export class Parts {
   layer: BuildLayer = 'stakes';
+  /** The age tier of the building being drawn (0 new, 1 lived-in, 2 worn): detailTrim sags its trim by it. */
+  age: 0 | 1 | 2 = ACTIVE.age;
+  /** The kit variant of the building being drawn (variants.ts), or null. */
+  look: KitLook | null = ACTIVE.look;
+  /** Clear width beside the window being drawn (shutters fit only where there is room). */
+  winRoom = { l: 0, r: 0 };
   /** Shift applied to everything added (and to colliders): a shell set off-center in its footprint. */
   ox = 0; oz = 0;
   /** The shell's floor height and porch depth, and the z of its front wall (set by buildGabled): where a lit window's light falls. */
@@ -164,12 +210,16 @@ export class Parts {
   /** Services the building has (interiors change: faucets, lights, fridge, flush toilet). */
   readonly opts: BuildOpts;
   constructor(seed = 1, opts: BuildOpts = {}) { this.rnd = rng(seed); this.opts = opts; }
+  /** A kit variant's material swaps (shell.ts buildGabled): the cladding, roof, trim and door colors reach every piece of the building in their layers, so a variant never splits a mesh. */
+  swapMat?: (layer: BuildLayer, m: KitMaterialId) => KitMaterialId;
   /** Optional re-keying of every piece's (layer, material) before it is collected: a dome folds pieces that share a material into one mesh (fewer draw calls). */
   remap?: (layer: BuildLayer, m: KitMaterialId) => [BuildLayer, KitMaterialId];
   readonly map = new Map<string, THREE.BufferGeometry[]>();
   readonly colliders: Collider[] = [];
   /** The solid ground-floor pieces placed so far (building frame, before the offset): decor that stands on a sill checks them. */
   readonly furniture: Collider[] = [];
+  /** The interior partitions' lines (ax, az, bx, bz), so furnishing sets keep clear of them and their doorways. */
+  readonly partLines: Array<[number, number, number, number]> = [];
   /** Shelf boards and pallets where stored food goes (game/props/FoodShelfRenderer), in the building's frame. */
   readonly foodSlots: FoodSlot[] = [];
   /** Beds the sick are put in (game/people/sickbayPlan), in the building's frame. */
@@ -177,6 +227,8 @@ export class Parts {
   add(m: KitMaterialId, g: THREE.BufferGeometry, layer: BuildLayer = this.layer): void {
     if (m === 'food_slot') { this.foodSlots.push(readFoodSlot(g, this.ox, this.oz)); g.dispose(); return; }
     if (m === 'sick_slot') { this.sickSlots.push(readSickSlot(g, this.ox, this.oz)); g.dispose(); return; }
+    if (CLIP.on && !CLIP.cur && !CLIP.skip) recordRaw(m, g, layer);
+    if (this.swapMat) m = this.swapMat(layer, m);
     if (this.remap) [layer, m] = this.remap(layer, m);
     const k = `${layer}|${m}`;
     let l = this.map.get(k);
@@ -191,9 +243,47 @@ export class Parts {
   /** A sink for the interior kit. */
   readonly sink: Sink = (layer, m, g) => this.add(m, g, layer as BuildLayer);
 
+  /**
+   * Ground-contact points the piece declares (a stair's foot, a ramp's end, a post or a leg): `y` is where the part's lowest edge stands, in the building's frame (0 is the pad).
+   * The ground-contact audit (src/game/audit/groundContact.test.ts) checks each against the drawn ground under it, so a part that is meant to stand on the ground cannot hover.
+   */
+  readonly feet: Array<{ x: number; z: number; y: number; what: string }> = [];
+  foot(what: string, x: number, z: number, y: number): void { this.feet.push({ what, x: x + this.ox, z: z + this.oz, y }); }
+  /** Inside window sill boards waiting for the furniture (frame before the offset, with the offset they were added under). */
+  readonly sillBoards: Array<{ alongX: boolean; bw: number; y: number; x: number; z: number; ox: number; oz: number }> = [];
+  /** Draw the sill boards, each cut short where a recorded solid piece stands in its depth and height (a board never runs into the back of a cabinet or an armchair). */
+  flushSills(): void {
+    const list = this.sillBoards.splice(0), D = 0.034, H = 0.008;
+    const items = CLIP.on ? CLIP.solids.filter(q => (q.kind === 'item' && q.solid) || (q.kind === 'wall' && q.tag !== 'outer')) : [];
+    const ox = this.ox, oz = this.oz;
+    for (const b of list) {
+      const lo = (b.alongX ? b.x : b.z) - b.bw / 2, hi = (b.alongX ? b.x : b.z) + b.bw / 2, c = b.alongX ? b.z : b.x;
+      const cuts: Array<[number, number]> = [];
+      for (const q of items) {
+        if (!(q.y0 < b.y - 0.001 && q.y1 > b.y - H + 0.001)) continue;
+        const cs = Math.abs(Math.cos(q.rot)), sn = Math.abs(Math.sin(q.rot)), ex = cs * q.hx + sn * q.hz, ez = sn * q.hx + cs * q.hz;
+        const [a0, a1, c0, c1] = b.alongX ? [q.cx - ex, q.cx + ex, q.cz - ez, q.cz + ez] : [q.cz - ez, q.cz + ez, q.cx - ex, q.cx + ex];
+        if (Math.min(c1, c + D / 2) - Math.max(c0, c - D / 2) > 0.004 && a1 > lo && a0 < hi) cuts.push([a0, a1]);
+      }
+      cuts.sort((m, n) => m[0] - n[0]);
+      let at = lo;
+      const spans: Array<[number, number]> = [];
+      for (const [a0, a1] of cuts) { if (a0 > at) spans.push([at, a0]); at = Math.max(at, a1); }
+      if (hi > at) spans.push([at, hi]);
+      this.ox = b.ox; this.oz = b.oz;
+      for (const [a0, a1] of spans) {
+        if (a1 - a0 < 0.02) continue;
+        const m = (a0 + a1) / 2;
+        this.add('trim', b.alongX ? new THREE.BoxGeometry(a1 - a0, H, D).translate(m, b.y - H / 2, c) : new THREE.BoxGeometry(D, H, a1 - a0).translate(c, b.y - H / 2, m), 'interior');
+      }
+    }
+    this.ox = ox; this.oz = oz;
+  }
   /** One mesh per layer × material, tagged userData.layer; colliders on the group. */
   finish(): THREE.Group {
+    this.flushSills();
     const group = new THREE.Group();
+    const seenByLayer = new Map<string, Map<number, THREE.BufferGeometry[]>>();
     for (const [k, list] of this.map) {
       const [layer, m] = k.split('|') as [BuildLayer, KitMaterialId];
       const g = mergeGeometries(list);
@@ -202,18 +292,30 @@ export class Parts {
       g.computeBoundingSphere();
       const mat = kitMaterial(m);
       compactGeometry(g, mat);
-      const mesh = new THREE.Mesh(g, mat);
-      mesh.castShadow = m !== 'glass' && m !== 'polycarb' && m !== 'arcology' && m !== 'dome_glass' && m !== 'dome_polycarb' && m !== 'snow' && m !== 'glow' && !m.endsWith('_glow') && m !== 'string' && m !== 'wire_mesh' && m !== 'oil_stain' && !(layer === 'foundation' && m === 'earth');
+      const mesh = new THREE.Mesh(shareable(mat) ? sameGeometry(g, seenFor(seenByLayer, layer)) : g, mat);
+      mesh.castShadow = m !== 'glass' && m !== 'polycarb' && m !== 'arcology' && m !== 'dome_glass' && m !== 'dome_polycarb' && m !== 'snow' && m !== 'glow' && !m.endsWith('_glow') && m !== 'string' && m !== 'wire_mesh' && m !== 'oil_stain' && m !== 'age_wear' && !(layer === 'foundation' && m === 'earth');
       mesh.receiveShadow = true;
       mesh.name = `bldg_${layer}_${m}`;
       mesh.userData = { layer, mat: m, vertexCount: g.getAttribute('position').count };
       group.add(mesh);
     }
     group.userData.colliders = this.colliders;
+    if (this.feet.length) group.userData.feet = this.feet;
     group.userData.foodSlots = this.foodSlots;
     group.userData.sickSlots = this.sickSlots;
     return group;
   }
+}
+
+function seenFor(by: Map<string, Map<number, THREE.BufferGeometry[]>>, layer: string): Map<number, THREE.BufferGeometry[]> {
+  let s = by.get(layer);
+  if (!s) by.set(layer, s = new Map());
+  return s;
+}
+
+/** Meshes whose geometry is written per mesh later (the weathering `aWear` vec4, the fish and crayfish draw range) never share it. */
+function shareable(mat: THREE.Material): boolean {
+  return !(mat as THREE.MeshStandardMaterial).defines?.WEAR && mat.name !== 'kit_fish' && mat.name !== 'kit_crayfish';
 }
 
 /** A rectangle (x0..x1, z0..z1) minus rectangular holes, as a list of rectangles (a floor with a stair hatch cut in it). */
@@ -291,8 +393,8 @@ export function windowAt(parts: Parts, cx: number, cz: number, y: number, nx: nu
   if (parts.opts.home && y - parts.deckY < 0.5 && w >= 0.1) {
     // an inside sill board under the glass, a shelf for a candle, jars or a pot (buildkit/cozyDress.ts)
     const inX = -wallT - 0.015, bw = w - 0.02;
-    const board = alongX ? new THREE.BoxGeometry(bw, 0.008, 0.034).translate(cx, y - 0.004, cz + nz * inX) : new THREE.BoxGeometry(0.034, 0.008, bw).translate(cx + nx * inX, y - 0.004, cz);
-    parts.add('trim', board, 'interior');
+    // (the board is drawn at finish, once the furniture is down, and stops where a piece stands under the window: flushSills)
+    parts.sillBoards.push({ alongX, bw, y, x: alongX ? cx : cx + nx * inX, z: alongX ? cz + nz * inX : cz, ox: parts.ox, oz: parts.oz });
     parts.sills.push({ x: cx + nx * (-wallT - 0.017), z: cz + nz * (-wallT - 0.017), y, rot: Math.atan2(-nx, -nz), w: bw });
   }
   parts.add(trim, bx(w + 2 * t, t, 0.016, 0, y + h, c + out));
@@ -300,7 +402,10 @@ export function windowAt(parts: Parts, cx: number, cz: number, y: number, nx: nu
   // (the casings stand 0.001 off the reveal, not flush with it: flush faces of two meshes z-fight)
   parts.add(trim, bx(t, h, 0.016, -w / 2 - t / 2 - 0.001, y, c + out));
   parts.add(trim, bx(t, h, 0.016, w / 2 + t / 2 + 0.001, y, c + out));
-  if (w < 0.3) {
+  const look = parts.look;
+  if (look && w < 0.3) {
+    for (const g of muntinBars(bx, look, w, h, y, c, out)) parts.add(trim, g);
+  } else if (w < 0.3) {
     parts.add(trim, bx(0.006, h, 0.01, 0, y, c + out));
     parts.add(trim, bx(w, 0.006, 0.01, 0, y + h / 2, c + out));
   } else {
@@ -308,6 +413,7 @@ export function windowAt(parts: Parts, cx: number, cz: number, y: number, nx: nu
   }
   parts.add(trim, bx(w + 0.05, 0.012, 0.035, 0, y - t - 0.012, c + out + 0.01));
   windowDetail((_m, g) => parts.add(trim, g), bx, w, h, y, c, out, t);
+  if (look) windowLook((m, g) => parts.add(m, g), bx, trim, look, w, h, y, c, out, t, parts.winRoom);
 }
 
 /** Clearance kept between any opening and a roof rake, corner or another opening (world units ≈ 30 cm). */
@@ -397,7 +503,7 @@ export function validateSpec(s: GabledSpec): string[] {
 export const SPEC_PROBLEMS: string[] = [];
 
 /** Test hook (buildkit/geometryAudit.test.ts): while `on`, every gabled shell built records its spec and the offset it was built at. */
-export const AUDIT: { on: boolean; shells: Array<{ spec: GabledSpec; ox: number; oz: number }>; furniture: Array<{ kind: 'I' | 'L'; c: Collider; spec: GabledSpec; ox: number; oz: number }>; decor: Array<{ name: string; box: THREE.Box3; spec: GabledSpec; ox: number; oz: number }>; partitions: Array<{ ax: number; az: number; bx: number; bz: number; h: number; spec: GabledSpec }> } = { on: false, shells: [], furniture: [], decor: [], partitions: [] };
+export const AUDIT: { on: boolean; shells: Array<{ spec: GabledSpec; ox: number; oz: number }>; furniture: Array<{ kind: 'I' | 'L'; c: Collider; spec: GabledSpec; ox: number; oz: number; /** Set by `dressSets` on a built-in plan's pieces (a small home's shallow kit: it keeps the door's swing, not the whole block zone). */ builtIn?: boolean }>; decor: Array<{ name: string; box: THREE.Box3; spec: GabledSpec; ox: number; oz: number }>; partitions: Array<{ ax: number; az: number; bx: number; bz: number; h: number; spec: GabledSpec }> } = { on: false, shells: [], furniture: [], decor: [], partitions: [] };
 
 // ─────────────────────────────────────────────────────────────────────────
 // Construction stages → layer fractions
@@ -425,7 +531,8 @@ export function layerFractions(stage: number, f: number, supplied: boolean): Rec
   r.walls = stage === 4 ? Math.min(1, k / 0.7) : 0;
   r.openings = stage === 4 ? Math.max(0, (k - 0.6) / 0.4) : 0;
   r.chimney = stage === 4 ? Math.min(1, k / 0.8) : 0;
-  r.scaffold = stage >= 2 && stage <= 4 && !(stage === 4 && k > 0.9) ? 1 : 0;
+  // the tube scaffold stands while the walls and rafters go up and comes down when the roofing starts (the ladder stays: buildkit/siteDress.ts)
+  r.scaffold = stage === 2 || (stage === 3 && k < 0.35) ? 1 : 0;
   // moving in: the loft floor goes down with the finish work, the furniture comes last
   r.loft = stage === 4 ? Math.max(0, (k - 0.5) / 0.5) : 0;
   r.interior = stage === 4 ? Math.max(0, (k - 0.75) / 0.25) : 0;
@@ -447,10 +554,15 @@ export function showStage(group: THREE.Group, stage: number, f: number, supplied
     if (!m.isMesh) continue;            // lights etc. are managed by the world
     const layer = m.userData.layer as BuildLayer;
     const k = stage >= 5 ? (keep.includes(layer) ? 1 : fr[layer]) : fr[stageAs[layer] ?? layer];
-    m.visible = k > 0.001 && (m.name !== SNOW_MESH || WINTER.on);
+    // (the chimney's cap and crown go on last: drawn with the first share of the layer they floated in the air over a half-built stack)
+    const crown = layer === 'chimney' && (m.material as THREE.Material).name === 'kit_chimney_cap' && stage < 5;
+    // the dark roof trim (ridge cap, gutters, downspouts: the 'roof' layer's chimney-cap material) goes on with the siding and the openings; drawn with the first
+    // rafters or the first sheets it was a dark ridge board standing clear of the gable and a pole hanging at the eave
+    const trim = layer === 'roof' && stage < 5 && (m.material as THREE.Material).name === 'kit_chimney_cap';
+    m.visible = (trim ? stage === 4 && fr.openings > 0.001 : k > (crown ? 0.999 : 0.001)) && (m.name !== SNOW_MESH || WINTER.on);
     const n = m.userData.vertexCount as number;
     // whole triangles only, so partial layers end on a finished piece edge
-    m.geometry.setDrawRange(0, k >= 0.999 ? Infinity : Math.floor((n * k) / 3) * 3);
+    m.geometry.setDrawRange(0, k >= 0.999 || trim ? Infinity : Math.floor((n * k) / 3) * 3);
   }
 }
 
@@ -494,6 +606,8 @@ export interface GabledSpec {
   chimney?: { kind: 'stone'; x: number } | { kind: 'pipe'; x: number; z: number };
   /** Pine (or other) ceiling boards under the roof. */
   ceiling?: KitMaterialId;
+  /** Openings cut in the main floor deck only (a stairwell over a basement stair); furniture and the furnishing sets keep clear of them. */
+  floorHoles?: Array<{ x0: number; z0: number; x1: number; z1: number }>;
   /** Tie beams across at these z (above the main floor). */
   tieBeams?: number[];
   /** Corner boards (lap siding) or crossed log ends (log walls). */
@@ -529,12 +643,55 @@ export interface GabledResult {
   chimneyTop: THREE.Vector3 | null;
 }
 
+/** The finish and sets of the building being built right now (set by buildLayers around the builder, so a builder needs no plumbing). */
+export const ACTIVE: { finish: Finish | null; furnish: readonly FurnishSet[] | null; age: 0 | 1 | 2; look: KitLook | null } = { finish: null, furnish: null, age: 0, look: null };
+
+/** A spec with a finish put on it: the cladding and the roof swapped, the corners to suit (log ends only on logs, none on stone and render). */
+export function applyFinish(s: GabledSpec, f: Finish | null): GabledSpec {
+  if (!f || (!f.wall && !f.roof)) return s;
+  const o: GabledSpec = { ...s };
+  if (f.wall) {
+    o.outer = WALL_MAT[f.wall];
+    o.corners = f.wall === 'log' ? 'logs' : f.wall === 'stone' || f.wall === 'stucco' ? 'none' : s.corners === 'logs' ? 'boards' : s.corners;
+  }
+  if (f.roof) o.roof = ROOF_MAT[f.roof];
+  return o;
+}
+
+const TRIM_LAYERS: ReadonlySet<string> = new Set(['walls', 'cutwalls', 'openings', 'roof', 'deck']);
+const WALL_LAYERS: ReadonlySet<string> = new Set(['walls', 'cutwalls', 'openings']);
+/** The swaps a variant makes in the layers the outside is made of (anything the builder adds by hand follows). */
+function variantSwap(was: GabledSpec, now: GabledSpec, l: KitLook): ((layer: BuildLayer, m: KitMaterialId) => KitMaterialId) | undefined {
+  const rules: Array<[KitMaterialId, KitMaterialId, ReadonlySet<string>]> = [];
+  if (now.trim !== was.trim) rules.push([was.trim, now.trim, TRIM_LAYERS]);
+  if (now.outer !== was.outer) rules.push([was.outer, now.outer, WALL_LAYERS]);
+  if (now.roof !== was.roof) rules.push([was.roof, now.roof, new Set(['roof'])]);
+  if (l.door !== 'door') rules.push(['door', l.door, new Set(['openings'])]);
+  if (l.chimneyMat !== 'fieldstone') rules.push(['fieldstone', l.chimneyMat, new Set(['chimney'])]);
+  return rules.length ? (layer, m) => { for (const [a, b, ls] of rules) if (m === a && ls.has(layer)) return b; return m; } : undefined;
+}
+
+/** A spec with a kit variant put on it (variants.ts): pitch, overhangs, cladding, roof and trim, kept only if the shell still validates. */
+export function applyLook(s: GabledSpec, l: KitLook | null): GabledSpec {
+  if (!l) return s;
+  const o: GabledSpec = { ...s, rise: s.rise * l.pitch, eave: s.eave * l.eave, gableOver: s.gableOver * l.gableOver };
+  if (l.wall && ['timber_lap', 'lap_white', 'board_batten', 'vinyl'].includes(s.outer)) o.outer = l.wall;
+  if (l.roof && ['metal_roof', 'shingle'].includes(s.roof)) o.roof = l.roof;
+  if (s.trim === 'trim') o.trim = l.trim;
+  if (validateSpec(o).length > validateSpec(s).length) return { ...s, outer: o.outer, roof: o.roof, trim: o.trim };
+  return o;
+}
+
 /**
  * Build a gabled building from a spec, then furnish it. The group carries
  * userData.colliders (walls between doorways, partitions, furniture) and
  * userData.chimneyTop.
  */
-export function buildGabled(s: GabledSpec, furnish?: (c: FurnishCtx) => void, parts = new Parts(), extras?: (p: Parts) => void): GabledResult {
+export function buildGabled(s0: GabledSpec, furnish?: (c: FurnishCtx) => void, parts = new Parts(), extras?: (p: Parts) => void): GabledResult {
+  const look = ACTIVE.look;
+  const sFin = applyFinish(s0, ACTIVE.finish);
+  const s = applyLook(sFin, look);
+  if (look) parts.swapMat = variantSwap(sFin, s, look);
   for (const p of validateSpec(s)) if (!SPEC_PROBLEMS.includes(p)) SPEC_PROBLEMS.push(p);
   if (AUDIT.on) AUDIT.shells.push({ spec: s, ox: parts.ox, oz: parts.oz });
   const { W, D } = s;
@@ -579,8 +736,13 @@ export function buildGabled(s: GabledSpec, furnish?: (c: FurnishCtx) => void, pa
 
   // ── Floor deck + porch deck + steps ──
   parts.layer = 'deck';
-  if (s.foundation !== 'concrete') slab(s.floorMat, W - 0.01, D - 0.01, y0 - 0.004, 0.012);
-  else slab(s.floorMat, W - 0.01, D - 0.01, y0 - 0.002, 0.004);
+  const deckHoles = [...holes, ...(s.floorHoles ?? [])];
+  const deck = (w: number, d: number, y: number, h: number): void => {
+    if (!deckHoles.length) { parts.add(s.floorMat, box(w, h, d, 0, y, 0)); return; }
+    for (const r of minusHoles({ x0: -w / 2, x1: w / 2, z0: -d / 2, z1: d / 2 }, deckHoles)) parts.add(s.floorMat, box(r.x1 - r.x0, h, r.z1 - r.z0, (r.x0 + r.x1) / 2, y, (r.z0 + r.z1) / 2));
+  };
+  if (s.foundation !== 'concrete') deck(W - 0.01, D - 0.01, y0 - 0.004, 0.012);
+  else deck(W - 0.01, D - 0.01, y0 - 0.002, 0.004);
   const frontDoor = (s.front ?? []).find(o => o.kind === 'door' || o.kind === 'arch');
   if (s.porch > 0) {
     // (starts just past the foundation's edge: its top is at the same height, and the strip where they overlapped flickered)
@@ -624,7 +786,15 @@ export function buildGabled(s: GabledSpec, furnish?: (c: FurnishCtx) => void, pa
   }
   if (s.porch > 0) {
     for (const sx of [-1, 1]) parts.add('frame', box(0.03, yE - 0.01 - y0, 0.03, sx * (hw - 0.03), y0, pz1 - 0.03));
-    parts.add('frame', box(W, 0.035, 0.03, 0, yE - 0.03, pz1 - 0.03));
+    // (an old porch beam has sagged a little between its posts)
+    if (parts.age > 0) {
+      const n = 8, amp = parts.age >= 2 ? 0.008 : 0.003;
+      for (let k = 0; k < n; k++) {
+        const u = (k + 0.5) / n * 2 - 1, u1 = (k + 1) / n * 2 - 1, u0 = k / n * 2 - 1;
+        const g = new THREE.BoxGeometry(W / n + 0.002, 0.035, 0.03).rotateZ(Math.atan2(-amp * ((1 - u1 * u1) - (1 - u0 * u0)), W / n)).translate(u * W / 2, yE - 0.03 + 0.0175 - amp * (1 - u * u), pz1 - 0.03);
+        parts.add('frame', g);
+      }
+    } else parts.add('frame', box(W, 0.035, 0.03, 0, yE - 0.03, pz1 - 0.03));
   }
 
   // ── Rafters + ridge beam ──
@@ -655,6 +825,7 @@ export function buildGabled(s: GabledSpec, furnish?: (c: FurnishCtx) => void, pa
       parts.add(s.roof, g);
     }
   }
+  if (parts.age >= 2) addRoofDecals(parts, s, { yE, pitch, slopeLen, z0, z1, roofT });
   parts.add('chimney_cap', box(0.035, 0.02, z1 - z0, 0, yE + s.rise + 0.012, (z0 + z1) / 2));
   if (s.ceiling) {
     const cLen = Math.hypot(hw - T, s.rise * (hw - T) / hw);
@@ -669,6 +840,7 @@ export function buildGabled(s: GabledSpec, furnish?: (c: FurnishCtx) => void, pa
   for (const z of s.tieBeams ?? []) parts.add('wood_dark', box(W - 2 * T, 0.03, 0.025, 0, yE - 0.03, z));
   const sf = { hw, hd, y0, yE, z0, z1, pz1, pitch, roofT, slopeLen };
   addRoofTrim(parts, s, sf);
+  if (look) { addDormers(parts, s, sf, look); if (look.cupola) addCupola(parts, s, sf); addEaveStyle(parts, s, sf, look); addGableVent(parts, s, sf, look); addDoorHood(parts, s, sf); }
 
   // ── Walls: outer cladding, inner lining, openings through both ──
   const asOpening = (o: WallOpening): Opening => {
@@ -697,6 +869,7 @@ export function buildGabled(s: GabledSpec, furnish?: (c: FurnishCtx) => void, pa
   parts.layer = 'walls';
   parts.collide(...shell('walls'));
   shell('cutwalls', CUT_H);
+  if (parts.age > 0) { addAgeDecals(parts, s, { hw, hd, y0, yE }, parts.age as 1 | 2); addStepDirt(parts, s, { hd }, parts.age as 1 | 2); }
   const gw = s.gableWindow;
   const gpoly = gw ? gableWindowPoly(hw, s.rise, T, gw) : null;
   const hole = (on?: boolean) => (gpoly && on ? gpoly : undefined);
@@ -706,6 +879,8 @@ export function buildGabled(s: GabledSpec, furnish?: (c: FurnishCtx) => void, pa
     parts.add(s.outer, gable(hw, s.rise, tO, yE, sz * (hd - tO / 2), h));
     if (s.inner) parts.add(s.inner, gable(hw - T, s.rise * (hw - T) / hw, T - tO, yE, sz * (hd - tO - (T - tO) / 2), h));
   }
+  // the porch roof's open end: the same gable wall, set over the porch beam, so the roof does not end in a black triangle (the front gable's window shows through its hole)
+  if (s.porch > 0) parts.add(s.outer, gable(hw, s.rise, 0.01, yE - 0.005, pz1 - 0.03, hole(gw?.front)));
   if (s.corners === 'boards' || s.corners === undefined) {
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) parts.add(s.trim, box(0.028, s.wallH, 0.028, sx * (hw + 0.002), y0, sz * (hd + 0.002)));
   } else if (s.corners === 'logs') {
@@ -728,6 +903,15 @@ export function buildGabled(s: GabledSpec, furnish?: (c: FurnishCtx) => void, pa
     const nx = side === 'left' ? -1 : side === 'right' ? 1 : 0, nz = side === 'front' ? 1 : side === 'back' ? -1 : 0;
     const fx = nx !== 0 ? nx * hw : o.at, fz = nz !== 0 ? nz * hd : o.at;
     if (o.kind === 'window') {
+      if (look) {
+        const half = nx !== 0 ? hd : hw, list2 = [...(list ?? [])].sort((a, b) => a.at - b.at), ix = list2.indexOf(o);
+        const ext = (q: WallOpening): [number, number] => { const p = asOpening(q); return [q.at - p.w / 2, q.at + p.w / 2]; };
+        const [a0, a1] = ext(o);
+        const lo = ix > 0 ? (a0 - ext(list2[ix - 1])[1]) / 2 : a0 + half - T - 0.012;
+        const hi = ix < list2.length - 1 ? (ext(list2[ix + 1])[0] - a1) / 2 : half - T - 0.012 - a1;
+        // (along a wall, `at` runs left to right seen from outside: the front and the right wall run the other way round in x / z)
+        parts.winRoom = { l: Math.max(0, lo - 0.02), r: Math.max(0, hi - 0.02) };
+      }
       windowAt(parts, fx, fz, y0 + (o.sill ?? WIN.sill), nx, nz, T, o.w ?? WIN.w, o.h ?? WIN.h, s.trim);
       if (s.curtains && (o.h ?? WIN.h) > 0.09) {
         // gathered panels each side and a rod, on the inside face (they come with the furniture)
@@ -761,7 +945,11 @@ export function buildGabled(s: GabledSpec, furnish?: (c: FurnishCtx) => void, pa
   if (gpoly && gw?.back) gablePane(parts, gpoly, -hd, -1, yE, T, s.trim);
   if (gpoly && gw?.front) gablePane(parts, gpoly, hd, 1, yE, T, s.trim);
   if (s.porch > 0) {
-    for (const sx of [-1, 1]) parts.add(s.trim, box(0.032, yE - 0.01 - y0, 0.032, sx * (hw - 0.03), y0, pz1 - 0.03));
+    for (const sx of [-1, 1]) {
+      const pp = look ? porchPost(look, s.trim, sx * (hw - 0.03), pz1 - 0.03, y0, yE - 0.01 - y0) : null;
+      if (pp) for (const g of pp.parts) parts.add(pp.mat, g);
+      else parts.add(s.trim, box(0.032, yE - 0.01 - y0, 0.032, sx * (hw - 0.03), y0, pz1 - 0.03));
+    }
     parts.add(s.trim, box(W + 0.004, 0.037, 0.032, 0, yE - 0.031, pz1 - 0.03));
   }
   addBaseAndPorch(parts, s, sf);
@@ -771,17 +959,22 @@ export function buildGabled(s: GabledSpec, furnish?: (c: FurnishCtx) => void, pa
   let chimneyTop: THREE.Vector3 | null = null;
   if (s.chimney?.kind === 'stone') {
     const cx = s.chimney.x, chW = 0.14;
+    if (look) {
+      const top = buildChimney(parts, s, look, cx, hd, yE);
+      chimneyTop = new THREE.Vector3(cx, top, -hd - 0.06);
+    } else {
     const chTop = yE + s.rise + 0.16;
     const cc = 8;
     for (let i = 0; i < cc; i++) parts.add('fieldstone', box(chW, (chTop + 0.03) / cc, chW, cx, -0.03 + i * (chTop + 0.03) / cc, -hd - chW / 2 + 0.01));
     parts.add('chimney_cap', box(chW + 0.02, 0.02, chW + 0.02, cx, chTop - 0.03, -hd - chW / 2 + 0.01));
     chimneyDetail(parts, cx, -hd - chW / 2 + 0.01, chW, chTop);
     chimneyTop = new THREE.Vector3(cx, chTop, -hd - 0.06);
+    }
   } else if (s.chimney?.kind === 'pipe') {
     const { x, z } = s.chimney;
     const roofY = yE + s.rise * (1 - Math.abs(x) / hw);
     parts.add('iron', new THREE.CylinderGeometry(0.014, 0.014, 0.14, 10).translate(x, roofY + 0.06, z));
-    parts.add('iron', new THREE.ConeGeometry(0.03, 0.025, 10).translate(x, roofY + 0.14, z));
+    if (!(look && pipeCapGeo(parts, look, x, z, roofY))) parts.add('iron', new THREE.ConeGeometry(0.03, 0.025, 10).translate(x, roofY + 0.14, z));
     pipeDetail(parts, x, z, roofY, x === 0 ? 0 : (x > 0 ? -pitch : pitch));
     chimneyTop = new THREE.Vector3(x, roofY + 0.15, z);
   }
@@ -810,22 +1003,29 @@ export function buildGabled(s: GabledSpec, furnish?: (c: FurnishCtx) => void, pa
 
   // ── Interior ──
   // furniture keeps a hand clear of the floor hatch's opening and its swing
-  const clear = holes.map(h => ({ x0: h.x0 - 0.05, x1: h.x1 + 0.05, z0: h.z0 - 0.05, z1: h.z1 + 0.05 }));
+  const clear = [...holes, ...(s.floorHoles ?? [])].map(h => ({ x0: h.x0 - 0.05, x1: h.x1 + 0.05, z0: h.z0 - 0.05, z1: h.z1 + 0.05 }));
   if (furnish) {
     const ctx: FurnishCtx = {
       parts, spec: s, hw, hd, y0, yE,
       left: -hw + T, right: hw - T, front: hd - T, back: -hd + T,
       rnd: parts.rnd,
-      C: (p, fn, prob = 0.75) => { if (parts.rnd() < prob) piece(parts.sink, (p.y ?? y0) > y0 + CUT_H ? 'decor' : 'interior', { ...p, y: p.y ?? y0 + 0.004 }, fn, false, clear); },
+      C: (p, fn, prob = 0.75) => { if (parts.rnd() < prob) { CLIP.skip = true; try { piece(parts.sink, (p.y ?? y0) > y0 + CUT_H ? 'decor' : 'interior', { ...p, y: p.y ?? y0 + 0.004 }, fn, false, clear); } finally { CLIP.skip = false; } } },
       I: (p, fn, solid = true) => { const c = piece(parts.sink, 'interior', { ...p, y: p.y ?? y0 + 0.004 }, fn, solid, clear); if (c) { parts.collide(c); parts.furniture.push(c); if (AUDIT.on) AUDIT.furniture.push({ kind: 'I', c, spec: s, ox: parts.ox, oz: parts.oz }); } },
       L: (p, fn, solid = false) => { const c = piece(parts.sink, 'loft', { ...p, y: p.y ?? yE }, fn, solid); if (c) { parts.collide(c); if (AUDIT.on) AUDIT.furniture.push({ kind: 'L', c, spec: s, ox: parts.ox, oz: parts.oz }); } },
       partition: (ax, az, bx, bz, openings = [], mat = s.inner ?? 'pine_panel', h = s.wallH) => {
+        parts.partLines.push([ax, az, bx, bz]);
         if (AUDIT.on) AUDIT.partitions.push({ ax, az, bx, bz, h, spec: s });
         parts.collide(...wallRun(parts.sink, 'walls', mat, { ax, az, bx, bz, y0, h, t: 0.02, openings }));
         wallRun(parts.sink, 'cutwalls', mat, { ax, az, bx, bz, y0, h, t: 0.02, openings, cut: CUT_H });
       },
     };
+    if (CLIP.on) {
+      CLIP.rooms.push({ owner: CLIP.owner, left: ctx.left, right: ctx.right, back: ctx.back, front: ctx.front, y0, y1: yE });
+      for (const [cx, cz, hx, hz] of [[0, -hd + T / 2, hw, T / 2], [0, hd - T / 2, hw, T / 2], [-hw + T / 2, 0, T / 2, hd], [hw - T / 2, 0, T / 2, hd]] as const) CLIP.solids.push({ kind: 'wall', owner: CLIP.owner, item: -1, tag: 'outer', cx, cz, hx, hz, rot: 0, y0, y1: yE, solid: true, layer: 'walls' });
+      for (const z of doorClearance(ctx)) CLIP.solids.push({ kind: 'clear', owner: CLIP.owner, item: -2, tag: 'door', cx: (z.x0 + z.x1) / 2, cz: (z.z0 + z.z1) / 2, hx: (z.x1 - z.x0) / 2, hz: (z.z1 - z.z0) / 2, rot: 0, y0, y1: y0 + 0.3, solid: false, layer: 'interior' });
+    }
     furnish(ctx);
+    if (ACTIVE.furnish?.length) dressSets(ctx, ACTIVE.furnish, parts.partLines);
   }
   if (chimneyTop) chimneyTop.add(new THREE.Vector3(parts.ox, 0, parts.oz));
   // anything else on the lot (runs, fences, earth berms), in the footprint frame

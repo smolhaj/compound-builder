@@ -18,6 +18,7 @@
  *
  * Distances are world units (1 ≈ 6 m).
  */
+import { signalWarn } from './signals';
 import { BUNKER_ENTRANCES } from './bunkerEntrances';
 import { sallyPorts, sortieFactor } from './rings';
 import { ANIMALS } from './livestock';
@@ -27,6 +28,8 @@ import { OUTSIDE_TAKE, exposure, ringDelay, ringRadii, lossesByRing, type RingLo
 import { wallHoldSeconds } from './retaining';
 import type { Battle, BattleEvent, BattleUnit } from './battleTypes';
 import { GUN, skillOf, type Caliber } from './armory';
+import { armsWear, foul } from './armsKeeping';
+import { fightAmmo, nightPenalty } from './watchcraft';
 import { gearPosture } from './gear';
 import { dogCount, dogsInBattle } from './pets';
 import { watchDetection } from './daily';
@@ -67,6 +70,7 @@ import { breachFates, takeCap, type Fate } from './breachFates';
 import { crewKindOf, crewSurrenders, downedSurrenderOdds, type CrewKind } from './surrender';
 import { FUSE_S, blastOdds, chooseHow, countersOf, crewMeans, ramOdds, truckSeconds, wallTarget, whyRamFailed, type BreachHow, type CrewMeans } from './breachMeans';
 import { nervesAim, woundFx } from './lingering';
+import { dragEvents } from './dragOff';
 import { nerveK } from './deterrence';
 import { freezeSecs, heroOdds, lastWords, panicOdds, traitsOf, type DefenderTraits } from './defenderTraits';
 import { WALL_RESIST } from './breachMeans';
@@ -293,7 +297,7 @@ export function minesDay(s: GameState): string[] {
   if (r() >= 0.003 * Math.sqrt(m)) return [];
   s.stock.mines = m - 1;
   const u = r();
-  if (u < 0.6) return ['A mine went off in the night: a deer, by the look of it. Venison, at least.'];
+  if (u < 0.6) return ['A mine went off in the night. It was a deer.'];
   if (u < 0.85) {
     s.gate.humanity = Math.max(0, s.gate.humanity - 6);
     return [r() < 0.5 ? 'A mine went off on the drive. A stranger, walking up for help. They didn\'t make it.' : 'A mine went off on the drive. A stranger, badly hurt, dragged themselves back to the road.'];
@@ -528,7 +532,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
   const units: BattleUnit[] = [];
   const ev: BattleEvent[] = [];
   const F: Fighter[] = [];
-  const ammo: Partial<Record<Caliber, number>> = { ...s.armory.ammo };
+  const ammo: Partial<Record<Caliber, number>> = fightAmmo(s);   // Standard: what the guns carry, not the whole safe (sim/watchcraft.ts)
   const spent: Partial<Record<Caliber, number>> = {};
   const free = s.armory.guns.filter(x => (ammo[GUN[x.model].cal] ?? 0) >= 1).sort((a, b) => (ARMS[GUN[b.model].type].acc * ARMS[GUN[b.model].type].range) - (ARMS[GUN[a.model].type].acc * ARMS[GUN[a.model].type].range));
   const medicId = fightersP.filter(({ p }) => p.skills.medic >= 3).sort((a, b) => b.p.skills.medic - a.p.skills.medic)[0]?.p.id;
@@ -539,14 +543,14 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
     let arm = FISTS, wear = 1;
     if (fights) {
       const gun = free.find(x => x.carrier === p.id) ?? free.find(x => !x.carrier);
-      if (gun) { free.splice(free.indexOf(gun), 1); const m = GUN[gun.model]; arm = { ...(ARMS[m.type] ?? ARMS.pistol), cal: m.cal }; if (m.capacity) arm.mag = m.capacity; if (gun.condition < 0.5) arm.acc *= 0.7; wear = gun.condition; }
+      if (gun) { free.splice(free.indexOf(gun), 1); const m = GUN[gun.model]; arm = { ...(ARMS[m.type] ?? ARMS.pistol), cal: m.cal }; if (m.capacity) arm.mag = m.capacity; if (gun.condition < 0.5) arm.acc *= 0.7; wear = armsWear(s, gun); }
     }
     const vet = backgroundOf(p) !== null;
     const hp0 = Math.max(20, s.personState.find(q => q.id === p.id)?.needs.health ?? 100);   // already hurt or sick: weaker from the start
     // a wound that has not healed (a sling, a limp) and the weeks of shaken nerves carry into this fight (sim/lingering.ts)
     const lw = woundFx(s.personState.find(q => q.id === p.id)?.needs.hurt), shaken0 = nervesAim(s.mind?.psyche[p.id]);
     if (lw.acc < 1) arm = { ...arm, acc: arm.acc * lw.acc };
-    const f: Fighter = { id: `h_${p.id}`, side: 'home', pid: p.id, x, z, y: 0, hp: hp0, out: false, dead: false, arm, skill: Math.max(1, skillOf(s, p.id) - shaken0), ...(lw.limp > 1 ? { limp: lw.limp } : {}), readyAt: Infinity, post: null, cover: 0.8, moving: false, nextMove: 0, shelter: !fights, grenades: n('grenades') && fights ? 1 : 0, rockets: 0, medic: p.id === medicId, kid: p.kid, armor: { plate: false, soft: false, helmet: false }, vet, inGun: arm.mag, spare: arm.feed === 'tube' ? 4 : 2, bleed: 0, supp: 0, nvg: false, wear };
+    const f: Fighter = { id: `h_${p.id}`, side: 'home', pid: p.id, x, z, y: 0, hp: hp0, out: false, dead: false, arm, skill: Math.max(1, skillOf(s, p.id) - shaken0 - nightPenalty(s, p, night && !lightsOn)), ...(lw.limp > 1 ? { limp: lw.limp } : {}), readyAt: Infinity, post: null, cover: 0.8, moving: false, nextMove: 0, shelter: !fights, grenades: n('grenades') && fights ? 1 : 0, rockets: 0, medic: p.id === medicId, kid: p.kid, armor: { plate: false, soft: false, helmet: false }, vet, inGun: arm.mag, spare: arm.feed === 'tube' ? 4 : 2, bleed: 0, supp: 0, nvg: false, wear };
     f.traits = traitsOf(s, p, pid => (alive.some(a => a.p.id === pid) ? `h_${pid}` : undefined));
     F.push(f); units.push({ id: f.id, side: 'home', personId: p.id, x: r2(x), z: r2(z), post: 'open', traits: { trauma: f.traits.trauma, stress: f.traits.stress, grief: f.traits.grief, experience: f.traits.experience, veteran: f.traits.veteran, firstFight: f.traits.firstFight, courage: f.traits.courage, kin: f.traits.kin.map(k => ({ ...k })), history: [...f.traits.history] } });
   }
@@ -1085,7 +1089,7 @@ export function planBattle(state: GameState, raiders: number, seed: number, opts
   const ambushVictims: NonNullable<NonNullable<RaidFacts['opener']>['victims']> = [];
   if (opener?.kind === 'worker_ambush' && R.length >= 2) {
     const outside = alive.filter(({ p, i }) => OUTDOOR_TASKS.has(s.personState[i]?.task ?? '') && (!p.kid || p.age >= 12)).map(({ p }) => ({ id: p.id, kid: p.kid, age: p.age }));
-    workerAmbush(outside, { detection, hostile: disposition === 'hostile', night }, mr).forEach((x, k) => {
+    workerAmbush(outside, { detection, hostile: disposition === 'hostile', night, signal: signalWarn(s) }, mr).forEach((x, k) => {
       const f = H.find(h => h.pid === x.id);
       if (!f) return;
       const by = R[1 + (k % Math.max(1, R.length - 1))], tt = 0.8 + k * 1.1;
@@ -1695,7 +1699,7 @@ export function applyBattle(s: GameState, b: Battle): string[] {
   for (const [cal, nn] of Object.entries(pb.spent ?? {}) as Array<[Caliber, number]>) { s.armory.ammo[cal] = Math.max(0, (s.armory.ammo[cal] ?? 0) - nn); rounds += nn; }
   if (rounds) {
     out.push(`${pluralize(rounds, 'round')} fired.`);
-    for (const gun of s.armory.guns) { gun.fired += Math.round(rounds / Math.max(1, s.armory.guns.length)); gun.condition = Math.max(0, gun.condition - 0.01); }
+    for (const gun of s.armory.guns) { gun.fired += Math.round(rounds / Math.max(1, s.armory.guns.length)); gun.condition = Math.max(0, gun.condition - 0.01); foul(s, gun, Math.round(rounds / Math.max(1, s.armory.guns.length))); }
   }
   if (pb.minesUsed) { s.stock.mines = Math.max(0, (s.stock.mines ?? 0) - pb.minesUsed); out.push(`${pb.minesUsed} mine${pb.minesUsed > 1 ? 's' : ''} went off.`); }
   const flared = b.events.filter(e => e.kind === 'flare' && e.by.startsWith('h_')).length;
@@ -1770,6 +1774,7 @@ export function applyCasualties(s: GameState, b: Battle): string[] {
   const byUnit = new Map(b.units.filter(u => u.personId).map(u => [u.id, u.personId!]));
   const idx = (unit: string) => s.people.findIndex(p => p.id === byUnit.get(unit));
   const carried = new Set(b.events.filter(e => e.kind === 'carry').map(e => (e as { unit: string }).unit));
+  const mercies: Array<Extract<BattleEvent, { kind: 'death' }>> = [];   // deaths the game spares: the film is told (sim/dragOff.ts), after the loop
   const spare = casualtyJudge(s, b);   // a small family (sim/smallFamily.ts): a loss over the cap, or a child's, becomes a grave wound   // carried in to the sickbay: pressure held on it, cleaned and dressed sooner
   for (const e of b.events) {
     // a standing, powered arcology turns every outside threat back for whoever is under the shell (sim/domeShelter.ts)
@@ -1796,16 +1801,18 @@ export function applyCasualties(s: GameState, b: Battle): string[] {
     } else if (e.kind === 'death' && byUnit.has(e.unit)) {
       const i = idx(e.unit); if (i < 0) continue;
       const nd = s.personState[i].needs;
-      if (s.disaster.difficulty === 'cozy') { nd.hurt.push({ what: 'badly wounded in the fight', sev: 80, trauma: true }); nd.health = 5; out.push(`${s.people[i].first} was badly wounded.`); continue; }
+      if (s.disaster.difficulty === 'cozy') { nd.hurt.push({ what: 'badly wounded in the fight', sev: 80, trauma: true }); nd.health = 5; out.push(`${s.people[i].first} was badly wounded.`); if (!(e as { executed?: boolean }).executed) mercies.push(e); continue; }
       if (nd.died != null) continue;
       if (spare(i, !!(e as { executed?: boolean }).executed)) {
         // the last able adult of a small family (sim/smallFamily.ts) is hurt, not finished: a wound the family can nurse them through
         const last = spare.lastAdult.has(i);
-        nd.hurt.push({ what: 'badly wounded in the fight', sev: last ? SMALL.LAST_WOUND_SEV : 45, trauma: true }); nd.health = last ? Math.min(Math.max(nd.health, SMALL.LAST_WOUND_HP), 60) : Math.min(Math.max(nd.health, 12), 30); out.push(`${s.people[i].first} was badly wounded, and dragged to cover.`); continue; }
+        nd.hurt.push({ what: 'badly wounded in the fight', sev: last ? SMALL.LAST_WOUND_SEV : 45, trauma: true }); nd.health = last ? Math.min(Math.max(nd.health, SMALL.LAST_WOUND_HP), 60) : Math.min(Math.max(nd.health, 12), 30); out.push(`${s.people[i].first} was badly wounded, and dragged to cover.`); if (!(e as { executed?: boolean }).executed) mercies.push(e); continue; }
       nd.health = 0; nd.died = day; nd.cause = 'raid';
       out.push(`${s.people[i].first} was killed.`);
     }
   }
+  // the film shows what the game did: a `dragged` event next to each spared `death` (presentation only; the death stays for every count)
+  if (mercies.length) for (const { after, ev } of dragEvents(b, mercies)) { const at = b.events.indexOf(after); b.events.splice(at < 0 ? b.events.length : at + 1, 0, ev); }
   // the last able adult of a small family, spared above, is not left to bleed out on the bunk: no wound of this fight is worse than they can be nursed through
   for (const i of spare.lastAdult) { const nd = s.personState[i]?.needs; if (!nd || nd.died != null) continue; nd.health = Math.max(nd.health, SMALL.LAST_WOUND_HP); for (const h of nd.hurt) if (h.trauma && !h.med) { h.sev = Math.min(h.sev, SMALL.LAST_WOUND_CAP); h.trauma = false; } }   // (a hurt that is not a gunshot case: it heals in about two weeks, it does not turn septic)
   if (sheltered) out.push(shelterLine('raid'));

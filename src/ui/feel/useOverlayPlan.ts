@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { useGameStore } from '../../store/gameStore';
 import { useFeelStore } from '../../store/feelStore';
 import { planningHold } from '../../sim/clockResume';
@@ -26,8 +25,6 @@ export function useOverlayPlan(): OverlayPlan {
   const drawerOpen = useDrawerStore(d => d.open !== null), layoutA = useWorldStore(w => w.layout) === 'a';
   const drawer = drawerOpen && layoutA;
   const popover = useDrawerStore(d => d.popover);
-  // the welcome tip is shown once: a panel the player opens ends it for good (it would otherwise come back when the panel closes)
-  const setWelcome = useGameStore(s => s.setWelcome);
-  useEffect(() => { if (drawer && welcome) setWelcome(false); }, [drawer, welcome, setWelcome]);
+  // the opening steps wait behind an open panel (the queue holds them) and come back, on the next step, when it closes
   return overlayPlan({ title, setup, ending, cutscene: cutscene ? (cutscene.phase === 'prompt' ? 'prompt' : 'playing') : 'none', aftermath: cutscene?.phase === 'aftermath', decision, dayCard, recap, milestones, planning, hitMoment, feltCard, board, welcome, drawer, popover });
 }

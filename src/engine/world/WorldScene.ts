@@ -28,10 +28,11 @@ import { hazeTarget, zenithShare, overcastGrayAmount, fogZenithPull } from './sk
 import {
   ProceduralSky, SKY_PALETTES, blendSkyPalettes, createSkyPalette, skyHorizonUniforms, type SkyPalette, type SkyWeather,
 } from './sky/ProceduralSky';
-import { NIGHT_EYE_LIFT, heightLift, moonDarkScale, nightAerialGains } from './sky/nightAerial';
+import { NIGHT_EYE_LIFT, farGlowBoost, heightLift, moonDarkScale, nightAerialGains } from './sky/nightAerial';
 import { godRayStrength, milkyWayVisibility, moonAngle, moonIllumination, starVisibility } from './sky/skyState';
 import { phaseWeights, type DayPhase } from './sky/dayPhase';
 import { installSeasonShaderPatch } from './season/seasonShader';
+import { VEG_NIGHT } from './trees/treeGeometry';
 import { weatherFogAerialScale } from './fog/aerialFog';
 import { gradeDelta, oasisFactors, FIRE_HAZE, GOLD_HAZE, type GradeDelta } from './post/oasisGrade';
 import { AERIAL_TINT, NO_HEIGHT_FOG, cloudDeckAerialScale, valleyBankAerialScale, installHeightFogPatch, setAerialSky, setHeightFog as applyHeightFog, type HeightFogParams } from './fog/heightFog';
@@ -195,7 +196,7 @@ export class WorldScene {
     this.camera = new THREE.PerspectiveCamera(45, 1, 0.05, CAMERA_FAR);
     this._frameSite();
 
-    this._hemiLight = new THREE.HemisphereLight(0xb0d8ff, 0x4a7c3f, WorldScene.LIGHT.DAY_SKY);
+    this._hemiLight = new THREE.HemisphereLight(0xb0d8ff, 0x60704e, WorldScene.LIGHT.DAY_SKY);
     this.scene.add(this._hemiLight);
 
     this._sunLight = new THREE.DirectionalLight(0xfffae0, WorldScene.LIGHT.DAY_SUN);
@@ -466,7 +467,7 @@ export class WorldScene {
   private static readonly RIG = {
     day: {
       sun: WorldScene.LIGHT.DAY_SUN, hemi: WorldScene.LIGHT.DAY_SKY, fill: WorldScene.LIGHT.DAY_FILL, rim: 0.35,
-      hemiSky: new THREE.Color(0xb0d8ff), hemiGround: new THREE.Color(0x4a7c3f),
+      hemiSky: new THREE.Color(0xb0d8ff), hemiGround: new THREE.Color(0x60704e),
       fillColor: new THREE.Color(0xb8d4ff), rimColor: new THREE.Color(0xfff0e0),
     },
     golden: {
@@ -494,6 +495,7 @@ export class WorldScene {
     const ph = this._phase;
     phaseWeights(timeOfDay, ph);
     const { day: wd, golden: wg, night: wn } = ph;
+    VEG_NIGHT.value = wn;
     const isMorning = timeOfDay < 12;
     const oa = this._oasis = gradeDelta(oasisFactors(this._oasisIn), wn, wg);
 
@@ -504,7 +506,7 @@ export class WorldScene {
     ]);
     const wx = this._quality === 'low' ? this._noWeather : this._weather;
     const overcast = Math.min(1, wx.cloud);
-    if (overcast > 0.001 || wx.fog > 0.001 || wx.flash > 0.001) this._applyWeatherToSky(sky, overcast, wx.fog, wx.flash);
+    if (overcast > 0.001 || wx.fog > 0.001 || wx.flash > 0.001) this._applyWeatherToSky(sky, overcast, wx.fog, wx.flash, this.weatherDark(wx));
     sky.glow.multiplyScalar(0.5 + 1.6 * (1 - this._skyDark));
     const col = this._collapse;
     if (col.townGlow < 0.999 || col.fireGlow > 0.001) {
@@ -566,7 +568,7 @@ export class WorldScene {
     this._rimLight.intensity = R.day.rim * wd + R.golden.rim * wg + R.night.rim * wn;
     blend(this._rimLight.color, R.day.rimColor, R.golden.rimColor, R.night.rimColor);
 
-    this._sunLight.shadow.intensity = wn < 0.5 ? 1 : 0.75;
+    this._sunLight.shadow.intensity = wn < 0.5 ? 1 : 0.62;   // (a night shadow keeps 38 percent of the moon's light: the lee of a trunk or a crown was a black void on a moonless night)
     if (col.dim < 0.999) {
       // the sun is a dim disc: less direct light and a flatter, softer shadow; the sky's own light holds up better than the sun
       this._sunLight.intensity *= col.dim; this._rimLight.intensity *= col.dim;
@@ -587,13 +589,17 @@ export class WorldScene {
       this._sunLight.intensity *= dim;
       this._sunLight.shadow.intensity *= 1 - overcast * 0.72;
       this._rimLight.intensity *= dim;
-      this._fillLight.intensity *= 1 - overcast * 0.35;
+      this._fillLight.intensity *= 1 - overcast * 0.35 * (1 - 0.7 * wn);   // (a storm night keeps most of the sky fill: the ground was near black, median luma 16 of 255)
       const lum = (this._hemiLight.color.r + this._hemiLight.color.g + this._hemiLight.color.b) / 3;
       this._hemiLight.color.lerp(tmp.setRGB(lum, lum, lum * 1.04), overcast * 0.7);
-      this._hemiLight.intensity *= (1 - overcast * 0.12) * (1 - wx.storm * 0.35 * (1 - 0.7 * wn));
+      this._hemiLight.intensity *= (1 - overcast * 0.12 * (1 - 0.6 * wn)) * (1 - wx.storm * 0.35 * (1 - 0.85 * wn));
       if (wx.flash > 0.001) {
-        this._hemiLight.intensity += wx.flash * 1.7;
-        this._hemiLight.color.lerp(tmp.setRGB(0.85, 0.9, 1.0), wx.flash * 0.8);
+        this._hemiLight.intensity += wx.flash * (0.95 + 0.75 * wn);   // (at night the dark ground has room: a strike must visibly light the yard, not just the cloud)   // (1.7 clipped the warm grass's red and green channels first: the ground went yellow at full strength)
+        this._hemiLight.color.lerp(tmp.setRGB(0.84, 0.9, 1.0), wx.flash * 0.9);
+        // (the ground half of the hemisphere is warm: a flash through it lit the grass yellow-green. It takes the same cold blue-white, so the yard is lit cool)
+        this._hemiLight.groundColor.lerp(tmp.setRGB(0.36, 0.46, 0.8), Math.min(1, wx.flash * 1.2));
+        this._sunLight.color.lerp(tmp.setRGB(0.8, 0.86, 1.0), wx.flash * 0.7);
+        this._fillLight.color.lerp(tmp.setRGB(0.75, 0.82, 1.0), wx.flash * 0.7);
       }
     }
 
@@ -612,12 +618,14 @@ export class WorldScene {
       // weather fog thins as the camera climbs (eye level stays stormy, the aerial view stays readable): see weatherFogAerialScale
       const wk = weatherFogAerialScale(this.camera.position.y);
       fog.density = this._fogConfig.density * (wd + wg * 1.12 + wn * 1.35)
-        * (1 + (fogW * 6.5 + wx.rain * 1.4 + wx.snow * 2.2) * wk) * (0.8 + 0.5 * hazeW) * oa.fogDensityMul;
+        * (1 + (fogW * 6.5 + fogW * fogW * fogW * 3 + wx.rain * 1.4 + wx.snow * 2.2) * wk)   // (a dense fog closes in beyond the linear part: the far tree line used to stay sharp in a full fog)
+         * (0.8 + 0.5 * hazeW) * oa.fogDensityMul;
       const r = this._viewRadius;
       if (r > WorldScene.FOG_FULL_RADIUS) {
         fog.density = Math.min(fog.density * (WorldScene.FOG_FULL_RADIUS / r) ** 2, WorldScene.FOG_OVERVIEW_DEPTH / r);
       }
-      fog.density = Math.min(fog.density, WorldScene.FOG_WEATHER_DEPTH / Math.max(1, r));
+      // (a whiteout or a full fog may close in tighter than the readable-weather cap)
+      fog.density = Math.min(fog.density, WorldScene.FOG_WEATHER_DEPTH * (1 + 1.5 * Math.max(0, Math.min(1, (fogW - 0.7) / 0.3))) / Math.max(1, r));
     }
 
     // rain, snow and storm: the valley bank and low cloud thin out as the camera climbs, so an aerial view of a storm still shows the compound
@@ -639,7 +647,12 @@ export class WorldScene {
       this._sunLight.intensity *= k; this._hemiLight.intensity *= k; this._fillLight.intensity *= k; this._rimLight.intensity *= k;
       this.scene.environmentIntensity *= k;
     }
-    if (this._bloomPass) this._bloomPass.threshold = 0.85 + (1 - wn) * 0.75;
+    if (this._bloomPass) {
+      // (a wildfire's front is hundreds of additive sprites far over 1.0: its blurred veil washed every dark roof beside it snow-white, so a burning world gets a higher threshold and less strength)
+      const fg = Math.min(1, this._collapse.fireGlow);
+      this._bloomPass.threshold = 0.85 + (1 - wn) * 0.75 + 0.9 * fg;
+      this._bloomPass.strength = 0.22 * (1 - 0.55 * fg);
+    }
     this._sunLight.shadow.intensity *= oa.sunShadow;   // softer shadows in the held compound
     this._applyGradeForTime();
     // the rig as the clock and weather set it; renderFrame lifts it from there when the camera is high at night
@@ -659,7 +672,9 @@ export class WorldScene {
       this._sky.setSunScale(col.sunScale);
       this._sky.setSkyline({ town: col.townLights, flashes: col.flashes, traffic: col.traffic, fire: Math.max(col.fireGlow, 0.8 * oa.horizonFire), convoy: col.convoy, twilight: wg, aurora: col.aurora, comet: col.comet, az: col.az });
       const sw = this._skyWeather;
-      const nightSee = Math.max(0, Math.min(1, (wn - 0.35) / 0.65));
+      // (fog hides the stars as a deck of cloud does: a night under a thick fog showed a clear starry sky over a gray ground)
+      const fogHide = 1 - 0.92 * Math.max(0, Math.min(1, (wx.fog - 0.2) / 0.55));
+      const nightSee = Math.max(0, Math.min(1, (wn - 0.35) / 0.65)) * fogHide;
       sw.cumulus = wx.cumulus * (1 - overcast * 0.6);
       sw.cirrus = wx.cirrus * (1 - overcast);
       sw.stratus = Math.max(0, Math.min(1, (overcast - 0.15) / 0.7));
@@ -691,6 +706,8 @@ export class WorldScene {
 
       let dh = Math.abs(timeOfDay - this._lastEnvUpdateHour);
       dh = Math.min(dh, 24 - dh);
+      // (-999 means "never baked": the min() above goes negative for it, so the first call must bake by itself, at the start, not at the first weather change)
+      if (this._lastEnvUpdateHour === -999) dh = 24;
       const cloudMoved = Math.abs(overcast - this._envBakeCloud) > 0.12 || Math.abs(tintAmt - this._envBakeTint) > 0.12;
       if ((dh >= 0.5 || cloudMoved) && this._pmremGenerator && this._quality !== 'low') {
         this._lastEnvUpdateHour = timeOfDay;
@@ -752,7 +769,12 @@ export class WorldScene {
   }
 
   /** Overcast grays the gradient and hides the sun; fog washes the dome toward the fog color. */
-  private _applyWeatherToSky(sky: SkyPalette, overcast: number, fogAmt: number, flash: number): void {
+  /** How dark a rain or storm day is, 0-1: the ridges' snow and the horizon's aerial haze follow it down to the cloud deck's own tone. */
+  weatherDark(wx: { storm: number; rain: number; cloud: number } = this._weather): number {
+    return Math.min(1, (wx.storm * 0.75 + wx.rain * 0.45) * Math.min(1, wx.cloud * 1.3));
+  }
+
+  private _applyWeatherToSky(sky: SkyPalette, overcast: number, fogAmt: number, flash: number, dark = 0): void {
     const tmp = this._c.tmp;
     const gray = (c: THREE.Color, k: number, amt: number): void => {
       const l = (c.r * 0.3 + c.g * 0.55 + c.b * 0.15) * k;
@@ -767,6 +789,8 @@ export class WorldScene {
     gray(sky.cloudLit, 0.72, overcast * 0.8);
     gray(sky.cloudShade, 0.9, overcast * 0.6);
     sky.cloudShade.multiplyScalar(1 - overcast * 0.25);
+    // (the aerial haze and the horizon band took the deck's gray at full brightness, so a storm's far ridges stood as a pale band lighter than the cloud overhead: they sink toward the deck's tone)
+    if (dark > 0.001) { sky.fog.multiplyScalar(1 - 0.4 * dark); sky.horizonSun.multiplyScalar(1 - 0.3 * dark); sky.horizonAnti.multiplyScalar(1 - 0.3 * dark); }
     sky.cloudCover += (0.97 - sky.cloudCover) * overcast;
     sky.sunDisc *= 1 - overcast;
     sky.sunGlow *= 1 - overcast * 0.85;
@@ -780,11 +804,12 @@ export class WorldScene {
       sky.horizonAnti.lerp(sky.fog, fogAmt * 0.8);
     }
     if (flash > 0.001) {
-      tmp.setRGB(0.6, 0.65, 0.8).multiplyScalar(flash * 0.7);
+      // (a small, cold lift on the gradient and the cloud shade: the flash is the cloud's own, drawn by the sky shader with its structure, so the sky is not one flat white-grey)
+      tmp.setRGB(0.6, 0.65, 0.8).multiplyScalar(flash * 0.28);
       sky.zenith.add(tmp);
       sky.horizonSun.add(tmp);
       sky.horizonAnti.add(tmp);
-      sky.cloudShade.add(tmp);
+      sky.cloudShade.add(tmp.multiplyScalar(0.5));
     }
   }
 
@@ -980,12 +1005,21 @@ export class WorldScene {
    * scaled by how dark it is, a little less under a bright moon. Four uniform multiplies, only when the lift moves: no extra
    * passes, lights or draw calls. At eye level (or by day) the lift is 0 and the rig is exactly the one updateDayNight set.
    */
+  /** How much the lit panes and lamps are boosted for the camera height right now (1 at eye level and by day; see farGlowBoost). */
+  /** 0-1: the camera's night lift from its height alone (0 at eye level and by day); what NightBeacons fade in with. */
+  get farLift(): number {
+    if (!this.aerialLiftOn) return 0;
+    const t = Math.min(1, Math.max(0, (this.camera.position.y - 3) / 11));   // (a lit pane is lost from about 3 units up: full by 14, well before the sky lift is)
+    return t * t * (3 - 2 * t) * this._phase.night;
+  }
+  get farGlow(): number { return farGlowBoost(this.farLift); }
+
   private _applyAerialLift(): void {
     const wn = this._phase.night;
     const h = this.camera.position.y;
     const aerial = this.aerialLiftOn ? Math.max(heightLift(h), NIGHT_EYE_LIFT) * (this._quality === 'low' ? LOW_NIGHT_LIFT : 1) : 0;
     // (a raid cutscene at night and a blacked-out county lift the eye-level rig too: the moon and the stars are all the light there is)
-    const lift = wn > 0.001 ? Math.max(aerial, this.cutsceneLift * 0.85, this._collapse.nightLift) * wn : 0;
+    const lift = wn > 0.001 ? Math.max(aerial, this.cutsceneLift * 0.85, Math.min(0.5, this._collapse.nightLift)) * wn : 0;
     const rimUp = this.cutsceneLift * this._phase.night;
     if (Math.abs(lift - this._aerialLift) < 0.004 && Math.abs(rimUp - this._rimSeen) < 0.004 && this.aerialLiftGain === this._gainSeen && !(lift === 0 && this._aerialLift !== 0)) return;
     this._aerialLift = lift; this._gainSeen = this.aerialLiftGain; this._rimSeen = rimUp;
@@ -996,8 +1030,9 @@ export class WorldScene {
     this.scene.environmentIntensity = b.env + g.env;
     const fl = this._colorGradingPass?.uniforms['uSkyFloor']?.value as { r: number; g: number; b: number } | undefined;
     // (a burning world is lit by its fires, not the moon: the lifted floor takes the fires' warm colour as the look's fire glow rises)
-    const fw = Math.min(1, this._collapse.fireGlow) * (lift > 0 ? 1 : 0);
+    const fw = Math.min(1, this._collapse.fireGlow) * (lift > 0 ? 0.35 : 0);   // (a gentle warm tilt: the whole dark frame, sky included, went salmon at 1)
     if (this._colorGradingPass) this._colorGradingPass.uniforms['uDeep'].value = g.deep * (1 - Math.min(1, this._collapse.fireGlow));
+    if (this._colorGradingPass) this._colorGradingPass.uniforms['uGrass'].value = rimUp;   // (the cutscene's night: a moonlit meadow, not a teal sheet)
     if (fl) { fl.r = g.floor[0] + (g.floor[2] * 1.15 - g.floor[0]) * fw; fl.g = g.floor[1] + (g.floor[1] * 0.55 - g.floor[1]) * fw; fl.b = g.floor[2] + (g.floor[0] * 0.45 - g.floor[2]) * fw; }
     for (const m of this.roofLiftMaterials) {
       m.emissive.setRGB(g.roof[0], g.roof[1], g.roof[2]);
@@ -1030,6 +1065,44 @@ export class WorldScene {
       this.renderer.render(this.scene, this.camera);
     }
   }
+
+  /**
+   * Compile the scene's shader programs for the state the frame is really drawn in (boot warm-up, `game/bootStages.warmShaders`).
+   * three.js keys a program on the render target's color space and tone mapping and on whether an environment map is set: the Medium
+   * and High frames draw into the composer's HDR target (linear, no tone mapping), so a plain `renderer.compile` against the canvas
+   * links a second set of programs the frame never uses (about half of all programs on the mountain scene) and the real first frame
+   * links the right ones anyway. `withEnv` compiles the variant the frame switches to when the sky's first environment bake lands
+   * (`_updateEnvMap`: it waits for the first weather or tint change, a minute or so into play, and every lit material then recompiles
+   * at once), with a stand-in map of the same layout. (`compile` already covers hidden objects, rain, fire and the raid layer among them:
+   * it walks every object's material, and only the lights are counted from the visible ones. Revealing them would change the light
+   * count and so the programs.) Pure pre-warm: no state is left changed.
+   */
+  compileForFrame(opts: { env?: boolean } = {}): void {
+    const withEnv = !!opts.env;
+    const post = !!this._composer && this._postProcessingEnabled;
+    const prevRT = this.renderer.getRenderTarget();
+    let tmpEnv: THREE.WebGLRenderTarget | null = null;
+    try {
+      if (withEnv && !this.scene.environment && this._pmremGenerator) {
+        tmpEnv = this._pmremGenerator.fromScene(new THREE.Scene(), 0.02);
+        this.scene.environment = tmpEnv.texture;
+      }
+      if (post) this.renderer.setRenderTarget(this._composer!.readBuffer);
+      this.renderer.compile(this.scene, this.camera);
+    } finally {
+      this.renderer.setRenderTarget(prevRT);
+      if (tmpEnv) { this.scene.environment = null; tmpEnv.dispose(); }
+    }
+  }
+
+  /** Whether the first sky-environment bake is still to come (a lit-material recompile waiting for the first weather change). Never at Low. */
+  /** Bake the sky's environment now for this hour (boot, behind the loading screen) so the first frames are lit as every settled frame is. No-op at Low or once baked. */
+  bakeEnvironmentNow(timeOfDay: number): void {
+    if (this._quality === 'low' || !this._pmremGenerator || this.scene.environment) return;
+    this.updateDayNight(timeOfDay);
+  }
+
+  get envBakePending(): boolean { return this._quality !== 'low' && !!this._pmremGenerator && !this.scene.environment; }
 
   /** Force the next frame to redraw shadows (after the world changed). */
   invalidateShadows(): void {

@@ -1,12 +1,16 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
 vi.mock('./materials', () => ({ kitMaterial: () => new THREE.MeshStandardMaterial(), setWindowGlow: () => {} }));
 
-import { buildLayers } from './buildings';
-import { KIT } from './kit';
-import { setDetailTier } from './buildingDetail';
-import { arcologyFrequency } from './domeBuildings';
+// The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
+const { buildLayers } = await import('./buildings');
+const { KIT } = await import('./kit');
+const { setDetailTier } = await import('./buildingDetail');
+const { arcologyFrequency } = await import('./domeBuildings');
+
 
 /** Triangles of the meshes that cast a shadow in the arcology's frame layer (the lattice struts). */
 function strutTris(): number {

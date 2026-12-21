@@ -110,7 +110,7 @@ export const PEOPLE_LINES: Record<'raider' | 'defender', Record<string, Variants
       vet: ['They\'re through. Back to the house.', 'Wall\'s down. Back to the house.'],
     },
     fire: {
-      civ: ['The barn\'s on fire!', 'Fire! Something\'s on fire!', 'They set the barn on fire!', 'Oh shit, the barn!'],
+      civ: ['The barn is going up!', 'Smoke. Over by the barn.', 'They lit the barn!', 'Oh shit, the barn!'],
       vet: ['Fire in the yard. Watch the smoke.'],
     },
     held: {

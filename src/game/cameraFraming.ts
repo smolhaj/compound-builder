@@ -18,6 +18,8 @@ export function frameOn(points: readonly Pt[], margin = 5): Frame | null {
   return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, radius: Math.max(FRAME_MIN_R, Math.min(FRAME_MAX_R, ext * 1.25 + 8)), pitch: FRAME_PITCH };
 }
 
+export const START_CAMP_R = 12, START_HOUSE_MIN_R = 20;
+
 /**
  * The first view of a place: the buildings that stand on it (the house and its neighbors within a short walk), else the camp.
  * Never the whole parcel: from there the house is a speck.
@@ -26,7 +28,8 @@ export function startFrame(structures: ReadonlyArray<{ x: number; z: number; unp
   const placed = structures.filter(s => !s.unplaced);
   const near = placed.filter(s => Math.hypot(s.x - camp.x, s.z - camp.z) < 18);
   const f = frameOn(near.length ? near : [camp], near.length ? 6 : 10)!;
-  return { ...f, radius: near.length ? f.radius : 40 };
+  // scatter54: a camp stands at 12 (tents, truck and the person read at 1280x800; at 20 they were a 110 px smudge), a house group a fifth closer than the Place-all view
+  return { ...f, radius: near.length ? Math.max(START_HOUSE_MIN_R, f.radius * 0.8) : START_CAMP_R };
 }
 
 /** A bought parcel (or any rectangle): high enough to see the whole of it, centred on it. Bigger than `frameOn` allows: a forty is some 200 m across. */

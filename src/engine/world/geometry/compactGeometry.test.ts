@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { compactGeometry } from './compactGeometry';
+import { compactGeometry, materialIgnoresUv, sameGeometry } from './compactGeometry';
 import { setMeshWear } from '../../../game/atmosphere/weathering';
 
 describe('compactGeometry', () => {
@@ -34,5 +34,22 @@ describe('setMeshWear', () => {
     expect(a.isInstancedBufferAttribute).toBe(true); expect(a.meshPerAttribute).toBe(1); expect(a.count).toBe(1);
     setMeshWear(m, [0.25, 0, 0, 1]);
     expect(m.geometry.getAttribute('aWear')).toBe(a); expect(Array.from(a.array)).toEqual([0.25, 0, 0, 1]);
+  });
+});
+
+describe('sameGeometry and uvFree', () => {
+  it('shares byte-identical geometry and keeps different ones apart', () => {
+    const seen = new Map<number, THREE.BufferGeometry[]>();
+    const a = new THREE.BoxGeometry(1, 1, 1), b = new THREE.BoxGeometry(1, 1, 1), c = new THREE.BoxGeometry(1, 2, 1);
+    expect(sameGeometry(a, seen)).toBe(a);
+    expect(sameGeometry(b, seen)).toBe(a);
+    expect(sameGeometry(c, seen)).toBe(c);
+  });
+  it('a patched material that says it reads no uv lets the UV set go', () => {
+    const m = new THREE.MeshStandardMaterial();
+    m.onBeforeCompile = () => {};
+    expect(materialIgnoresUv(m)).toBe(false);
+    m.userData.uvFree = true;
+    expect(materialIgnoresUv(m)).toBe(true);
   });
 });

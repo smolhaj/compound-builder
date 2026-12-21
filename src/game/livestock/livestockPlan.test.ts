@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { animalGoal, doorOf, drawnHerd, shelterOf, type Home } from './livestockPlan';
+import { animalGoal, doorOf, drawnHerd, shelterOf, strandedInBuilding, type Home } from './livestockPlan';
 
 const homes: Home[] = [
   { id: 'barn_out', kind: 'barn', x: 40, z: 0, rot: 0, w: 3, d: 4, depth: 0 },
@@ -32,6 +32,15 @@ describe('where an animal stays', () => {
     const g = animalGoal({ id: 'pig0', kind: 'pig' }, [], calm);
     expect(g.home).toBeNull();
     expect(g.inside).toBe(false);
+  });
+  it('no roof, and the camp spot is inside a building: they lie up on free ground, never in it', () => {
+    // a lodge 8 wide standing on the camp point (the clip audit found a herd lying inside it)
+    const inLodge = (x: number, z: number): boolean => Math.abs(x - house[0]) < 4 && Math.abs(z - house[1]) < 4;
+    for (const kind of ['cow', 'steer', 'goat', 'pig', 'sheep'] as const) for (let i = 0; i < 12; i++) {
+      const g = animalGoal({ id: `${kind}${i}`, kind }, [], calm, undefined, (x, z) => !inLodge(x, z));
+      expect(inLodge(g.x, g.z), `${kind}${i} at ${g.x.toFixed(1)},${g.z.toFixed(1)}`).toBe(false);
+      expect(g.home).toBeNull();
+    }
   });
 });
 
@@ -76,5 +85,22 @@ describe('a shelter there is no way to', () => {
     expect(b.id).not.toBe(a.id);
     // when every home is cut off the first is kept (the animal waits)
     expect(shelterOf('goat', 'goat1', homes, true, house, new Set(homes.map(h => h.id)))).not.toBeNull();
+  });
+});
+
+describe('stock found inside a building', () => {
+  const inB = (x: number, z: number): boolean => Math.abs(x) < 3 && Math.abs(z) < 3;
+  const still = { x: 1, z: 1, inside: false, goingIn: false, shelter: null, v: 0 };
+  it('one standing still outside any shelter in a footprint is set down at its free goal', () => {
+    expect(strandedInBuilding(still, { x: 5, z: 5, inside: false }, inB)).toBe(true);
+  });
+  it('one going in or out, walking, in a shelter, or with a goal inside, is left alone', () => {
+    const goal = { x: 5, z: 5, inside: false };
+    expect(strandedInBuilding({ ...still, goingIn: true }, goal, inB)).toBe(false);
+    expect(strandedInBuilding({ ...still, shelter: 'barn_out' }, goal, inB)).toBe(false);
+    expect(strandedInBuilding({ ...still, v: 0.4 }, goal, inB)).toBe(false);
+    expect(strandedInBuilding(still, { ...goal, inside: true }, inB)).toBe(false);
+    expect(strandedInBuilding(still, { x: 1, z: 2, inside: false }, inB)).toBe(false);   // (its goal is inside too: nowhere better to put it)
+    expect(strandedInBuilding({ ...still, x: 9, z: 9 }, goal, inB)).toBe(false);
   });
 });

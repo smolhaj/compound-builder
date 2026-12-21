@@ -1,4 +1,5 @@
 /** The Projects tab: what is under way, how long it will take and why it is slow, crews, fittings, hardening, lines, woods. */
+import { LookSection } from './FinishPicker';
 import { useEffect, useRef } from 'react';
 import { useGameStore } from '../../store/gameStore';
 import { BLUEPRINTS } from '../../sim/blueprints';
@@ -24,8 +25,10 @@ import { litersText } from '../../sim/format';
 import { setBelt } from '../../sim/weekender';
 import { CREW_DAY_USD, crewIdea, nextLongStay, nextStageOrder, weekendBudget, weekendsFor } from '../../sim/weekendPlan';
 import { dayIndex } from '../../sim/state';
-import { groupStuckRows, stuckRows, stuckShort } from '../../sim/stalls';
+import { permitHold } from '../../sim/paperwork';
+import { groupStuckRows, stuckRows, stuckSectionTitle, stuckShort } from '../../sim/stalls';
 import { Clamp, Note, Row, Section } from './common';
+import { DrillsCard } from './DrillsCard';
 import { TONE, DIM, LINE, btn, usd } from './style';
 import { pluralize } from '../../sim/words';
 import { digLabel, digState, digVolumes } from '../../sim/dome/dig';
@@ -37,7 +40,7 @@ import type { Structure } from '../../sim/state';
 export function ProjectsTab() {
   const g = useGameStore();
   const { guard, node: guardNode } = useSpendGuard();
-  const selSeen = useRef<string | null>(null);
+  const selSeen = useRef<string | null>(g.selected);   // (a selection that was already there when the drawer opened is not a click: the drawer opens at the top)
   useEffect(() => { if (!g.selected) selSeen.current = null; }, [g.selected]);
   const game = g.game;
   const sel = game.structures.find(s => s.id === g.selected) ?? game.structures.find(s => !isFinished(s)) ?? null;
@@ -50,6 +53,7 @@ export function ProjectsTab() {
   const wkPlan = game.weekend?.mode === 'split' ? weekendBudget(game) : null;
   const wkNext = wkPlan ? nextStageOrder(game, 1) : null, wkStay = wkPlan ? nextLongStay(game.clock.startDoy, game.clock.startYear, dayIndex(game.clock.t)) : null, wkCrew = wkPlan ? crewIdea(game) : null;
   return <>
+    <DrillsCard />
     {wkPlan && <Section title="Weekend plan">
       <Row label="A month in town" value={<span style={{ color: wkPlan.net < 0 ? TONE.bad : wkPlan.net < 2000 ? TONE.warn : undefined }}>{wkPlan.net >= 0 ? '+' : '\u2212'}{usd(Math.abs(wkPlan.net))}</span>} title={`The jobs pay ${usd(wkPlan.wages)}; groceries and bills ${usd(wkPlan.living)}; the town ${wkPlan.rented ? 'rent' : 'house'} ${usd(wkPlan.town)}${wkPlan.caretaker ? `; the caretaker ${usd(wkPlan.caretaker)}` : ''}`} />
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginTop: 3 }}>
@@ -92,7 +96,7 @@ export function ProjectsTab() {
         </div>)}
         {rows.length > 8 && <Note>…and {rows.length - 8} more.</Note>}
       </Section>}
-      {(stuck.length > 0 || openCrews.length > 0) && <Section title="Stuck and crew jobs">
+      {(stuck.length > 0 || openCrews.length > 0) && <Section title={stuckSectionTitle(stuck.length, openCrews.length)}>
         {stuckGroups.slice(0, 6).map(x => <div key={x.key} data-testid="stuck-row" style={{ padding: '3px 0', borderBottom: `1px solid ${LINE}`, overflowWrap: 'anywhere' }}>
           <div><b>{x.label}</b>{x.count > 1 && <b> ×{x.count}</b>} <span style={{ color: TONE.warn }}>{x.count > 1 ? `have waited ${x.minDays === x.days ? pluralize(x.days, 'day') : `${x.minDays} to ${pluralize(x.days, 'day')}`} for ${x.what} each` : `has waited ${pluralize(x.days, 'day')} for ${x.what}`}</span></div>
           <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 2 }}>
@@ -102,7 +106,7 @@ export function ProjectsTab() {
         </div>)}
         {stuckGroups.length > 6 && <Note>…and {stuckGroups.length - 6} more kinds.</Note>}
         {openCrews.map(c => <div key={c.id} data-testid="crew-row" style={{ padding: '3px 0', borderBottom: `1px solid ${LINE}`, display: 'flex', justifyContent: 'space-between', gap: 6 }}>
-          <span>Crew on the {KIT[c.kind]?.name ?? c.kind} <span style={{ color: DIM, fontSize: 12 }}>${Math.round(c.paid).toLocaleString('en-US')} so far</span></span>
+          <span>Crew on the {KIT[c.kind]?.name ?? c.kind} {(() => { const held = (() => { const st = game.structures.find(x => x.id === c.target); return st ? permitHold(game, st) : null; })(); return held ? <span style={{ color: DIM, fontSize: 12 }}>{held[0].toLowerCase()}{held.slice(1)} · ${Math.round(c.paid).toLocaleString('en-US')} so far</span> : <span style={{ color: DIM, fontSize: 12 }}>${Math.round(c.paid).toLocaleString('en-US')} so far</span>; })()}</span>
           <button style={btn()} onClick={() => g.select(c.target)}>Open</button>
         </div>)}
       </Section>}
@@ -112,7 +116,7 @@ export function ProjectsTab() {
             <span><b>{KIT[t.name]?.name ?? t.name}</b>: <span style={{ color: TONE.warn }}>{t.text}</span></span>
             <button style={btn()} onClick={() => g.select(t.id)}>Open</button>
           </div>
-          <div style={{ fontSize: 12, color: DIM }}>{t.todo}</div>
+          <div style={{ fontSize: 12, color: DIM }}>{t.todo.charAt(0).toUpperCase() + t.todo.slice(1)}</div>
           {t.tool && <button style={{ ...btn(), marginTop: 2 }} onClick={() => g.setTool(t.tool)}>{drawLabel(t.tool)}</button>}
         </div>)}
         {todo.length > 6 && <Note>…and {todo.length - 6} more.</Note>}
@@ -125,6 +129,7 @@ export function ProjectsTab() {
           {!sel.pre && !isFinished(sel) && <DigLine st={sel} />}
           {sel.underDome && <div data-testid="bunker-under-dome-line"><Note>{sel.underDome.with ? 'Built with the dome: it shares the crater, so it takes about half the hours.' : 'Dug under the dome\'s floor with shoring: it takes longer than in the open.'}{sel.underDome.footFt > 0 ? ` Its deep footing takes the skirt ${sel.underDome.footFt} ft deeper.` : ''}</Note></div>}
           {isFinished(sel) && <ResidentsLine id={sel.id} />}
+          <LookSection id={sel.id} />
           {(sel.fixes ?? []).length > 0 && <>
             {(sel.fixes ?? []).map(f => <div key={f.part} style={{ display: 'flex', justifyContent: 'space-between', gap: 6, marginTop: 3 }}>
               <span style={{ color: DIM }} title={billText(fixBill(f))}>{fixDef(f).name} <span style={{ fontSize: 12 }}>({f.cond}, {f.hours} h)</span></span>
@@ -205,7 +210,7 @@ export function ProjectsTab() {
                 <button style={btn()} onClick={() => g.setBreaker(sel.id, game.utilities.off.includes(sel.id))}>{game.utilities.off.includes(sel.id) ? 'Switch on' : 'Switch off'}</button>
               </div>}
               {game.utilities.fried.includes(sel.id) && <button style={{ ...btn(true), marginTop: 3 }} title={`Fried by the EMP: needs a spare ${SPARE_FOR[sel.kind]} and a hardware kit`} onClick={() => g.fixFried(sel.id)}>Replace the fried {SPARE_FOR[sel.kind]} ({game.stock[SPARE_FOR[sel.kind]] >= 1 ? 'spare on hand' : 'no spare'})</button>}
-              {game.utilities.broken.includes(sel.id) && <button style={{ ...btn(true), marginTop: 3 }} onClick={() => g.repairPump(sel.id)}>Repair the pump (1 hardware kit)</button>}
+              {game.utilities.broken.includes(sel.id) && <button style={{ ...btn(true), marginTop: 3 }} onClick={() => g.repairPump(sel.id)}>{sel.kind === 'generator_shed' ? 'Repair the generator (half a hardware kit)' : 'Repair the pump (1 hardware kit)'}</button>}
             </>;
           })()}
         </Section>

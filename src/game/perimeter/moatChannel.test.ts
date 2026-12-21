@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MOAT, moatHeight, planMoatChannel, poolAt, waterBed, waterHalf, type Pt } from './moatChannel';
+import { MOAT, breakHalf, moatHeight, planMoatChannel, poolAt, waterBed, waterHalf, type Pt } from './moatChannel';
 
 /** A hillside falling toward +z at `slope` (rise per unit), with a cross-fall along x of `along`. */
 const hill = (slope: number, along = 0) => (x: number, z: number) => 10 - z * slope - x * along;
@@ -46,9 +46,9 @@ describe('moat channel: a dug channel with a bank on both sides', () => {
     for (let i = 1; i < ch.bed.length; i++) expect(ch.bed[i]).toBeLessThan(ch.bed[i - 1]);
     // flat inside a pool
     const mid = (ch.breaks[0] + ch.breaks[1]) / 2;
-    expect(waterBed(ch, mid)).toBe(waterBed(ch, mid + 0.05));
+    expect(waterBed(ch, mid)).toBe(waterBed(ch, mid + 0.02));
     // the drop is rounded, not a cliff
-    const sa = ch.breaks[0] - MOAT.stepHalf, sb = ch.breaks[0] + MOAT.stepHalf;
+    const h0 = breakHalf(ch, 0), sa = ch.breaks[0] - h0, sb = ch.breaks[0] + h0;
     expect(waterBed(ch, sa)).toBeCloseTo(ch.bed[0], 6);
     expect(waterBed(ch, sb)).toBeCloseTo(ch.bed[1], 6);
     expect(poolAt(ch, sa)).toBe(0);
@@ -71,5 +71,24 @@ describe('moat channel: a dug channel with a bank on both sides', () => {
     const half = moatHeight(ch, 3, 0, 10, 0.5);
     expect(half).toBeGreaterThan(moatHeight(ch, 3, 0, 10, 1));
     expect(half).toBeLessThan(10);
+  });
+  it('a wide gap: the dug bed eases up to the ground over gateRamp inside the edge, never a wall', () => {
+    const ch = planMoatChannel(line(10), () => 10), gate = [{ at: 5, w: 4 }];
+    const bed = (s: number) => moatHeight(ch, s, 0, 10, 1, gate);
+    expect(bed(2.9)).toBeCloseTo(10 - MOAT.depth, 6);            // outside the gap: the full dig
+    expect(bed(3.0 + MOAT.gateRamp)).toBeCloseTo(10, 6);          // gateRamp inside the edge: ground again
+    expect(bed(5)).toBe(10);
+    let prev = bed(3.0);
+    for (let s = 3.0; s <= 3.0 + MOAT.gateRamp; s += 0.05) { const h = bed(s); expect(h).toBeGreaterThanOrEqual(prev - 1e-9); expect(h - prev).toBeLessThan(0.1); prev = h; }   // a slope of under 0.1 u per 0.05 u: no step
+    for (let s = 5.05; s <= 7.0; s += 0.05) expect(bed(s)).toBeLessThanOrEqual(bed(s - 0.05) + 1e-9);   // and the same on the far side (the dig deepens to the edge)
+  });
+  it('a levelled span under a bridge is one pool even where the ground falls steeply', () => {
+    const fall = (x: number) => 10 - 0.2 * x;   // 0.7 u of fall over the 3.5 u under the deck: a chain of pools without the level
+    const plain = planMoatChannel(line(12), fall), span = [{ at: 6, w: 3 }];
+    const lev = planMoatChannel(line(12), fall, span);
+    const inSpan = (ch: ReturnType<typeof planMoatChannel>) => new Set([4.5, 5, 5.5, 6, 6.5, 7, 7.5].map(s => poolAt(ch, s))).size;
+    expect(inSpan(plain)).toBeGreaterThan(1);
+    expect(inSpan(lev)).toBe(1);
+    expect(lev.breaks.every(b => b < 4.5 + 0.01 || b > 7.5 - 0.01)).toBe(true);   // the drops stand at the ends of the span, not under the deck
   });
 });

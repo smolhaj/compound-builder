@@ -37,7 +37,7 @@ export function haying(): string {
 export function orchardFruits(): string {
   const rows = FRUITS.map(f => {
     const d = FRUIT[f];
-    const when = d.bloom === 0 ? 'the day of' : `${Math.abs(d.bloom)} days ${d.bloom < 0 ? 'before' : 'after'}`;
+    const when = d.bloom === 0 ? 'the day of' : `${Math.abs(d.bloom)} ${Math.abs(d.bloom) === 1 ? 'day' : 'days'} ${d.bloom < 0 ? 'before' : 'after'}`;
     return [d.name, `year ${d.first}`, `year ${d.full}`, `${d.lb} lb`, `${when} the median last frost`, `${d.ripe} days after blossom, picked over ${d.pick} days`, pct(d.keeps)];
   });
   return table(['Fruit', 'First fruit', 'Full crop', 'A full tree bears', 'Blossom opens', 'Ripe', 'Keeps in the cellar'], rows)

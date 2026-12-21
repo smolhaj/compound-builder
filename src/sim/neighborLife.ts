@@ -51,6 +51,7 @@ import { fxNpcMod } from './disasterFx';
 import { bringsLine, householdPeople, neighborBrings, neighborSecret, requestShelter, trustLine, trustMult } from './newcomers';
 import type { Caliber } from './armory';
 import { caloriesText, kmText } from './units';
+import { sentenceName } from './kindName';
 
 // ─────────────────────────────────────────────────────────────────────────
 // State
@@ -542,7 +543,7 @@ export function neighborLifeDay(s: GameState): string[] {
     if (L.workHost === 'family') {
       const st = s.structures.find(x => !isFinished(x) && blockedReason(s, x) === null);
       const hands = pact.reduce((a, n) => a + Math.min(3, n.members), 0);
-      if (st && hands) { addWork(s, st, hands * 6); out.push(`Work day: ${pact.map(n => n.name).join(' and ')} came over, ${hands} pairs of hands on the ${st.kind.replace(/_/g, ' ')}.`); }
+      if (st && hands) { addWork(s, st, hands * 6); out.push(`Work day: ${pact.map(n => n.name).join(' and ')} came over, ${hands} pairs of hands on the ${sentenceName(st.kind)}.`); }
     } else {
       const p = freeAdult(s, r);
       if (p && pact.length) {

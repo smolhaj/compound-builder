@@ -8,6 +8,7 @@ import { AHEAD, LASTS, SEASON, WARN } from '../../sim/weatherThreats';
 import type { StormKind } from '../../sim/regions';
 import { REGIONS } from '../../sim/regions';
 import { bullets, table } from '../md';
+import { EVENTS, HAZARD_GUIDE, HAZARD_KINDS, HAZARD_NAME, WORKS, type HazardKind } from '../../sim/terrainHazards';
 import { ASK_DAYS, CHAIN_NAME, RETURN_DAYS } from '../../sim/threatChains';
 import { TRADE_ODDS } from '../../sim/threats';
 import { words } from './common';
@@ -48,7 +49,7 @@ export function yearlyThreats(): string {
     const t = THREAT_TRACK[k];
     return [THREAT_NAME[k], LINE_ON[k], LINE_OFF[k], lasts(k), t ? `${Math.round(share(k, null) * 100)}% of years; ${Math.round(share(k, t) * 100)}% when ${TRACK_WORDS[t]}` : `${Math.round(share(k, null) * 100)}% of years`];
   });
-  return `${table(['Threat', 'The news when it starts', 'The news when it ends', 'How long', 'Share of the threats that come'], rows)}\n\nA year after the hit, once each autumn (from about day ${THREAT_FROM_DOY} of the year), a world that has not recovered rolls for a threat. The chance is ${Math.round(THREAT_ODDS.never * 100)}% if nothing has come back, ${Math.round(THREAT_ODDS.partial * 100)}% if things have partly come back and ${Math.round(THREAT_ODDS.full * 100)}% if they are back but not yet whole, times the strength of the difficulty: Cozy ${Math.round(THREAT_K.cozy * 100)}%, Standard ${Math.round(THREAT_K.standard * 100)}%, Hardcore ${Math.round(THREAT_K.hardcore * 100)}%.\n\n${threatChains()}`;
+  return `${table(['Threat', 'The news when it starts', 'The news when it ends', 'How long', 'Share of the threats that come'], rows)}\n\nA year after the hit, once each autumn (from about day ${THREAT_FROM_DOY} of the year), a world that has not recovered may bring a threat. The chance is ${Math.round(THREAT_ODDS.never * 100)}% if nothing has come back, ${Math.round(THREAT_ODDS.partial * 100)}% if things have partly come back and ${Math.round(THREAT_ODDS.full * 100)}% if they are back but not yet whole, times the strength of the difficulty: Cozy ${Math.round(THREAT_K.cozy * 100)}%, Standard ${Math.round(THREAT_K.standard * 100)}%, Hardcore ${Math.round(THREAT_K.hardcore * 100)}%.\n\n${threatChains()}`;
 }
 
 /** The chains a threat grows into: two asks, the second about a year on. */
@@ -90,4 +91,10 @@ export function regionOdds(): string {
     const e = Object.entries(r.odds) as [string, number][];
     return [r.name, fmt(e.filter(([, v]) => v >= 1.5)), fmt(e.filter(([, v]) => v <= 0.5))];
   }));
+}
+
+/** The ground hazards (sim/terrainHazards.ts): when, where by region, the priced work, the warning. */
+export function groundHazards(): string {
+  const where = (k: HazardKind) => Object.entries(EVENTS[k]).filter(([, v]) => (v ?? 0) >= (k === 'quake' ? 0.01 : 0.2)).sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0)).map(([r]) => REGIONS[r as keyof typeof REGIONS].name).join(', ');
+  return table(['Hazard', 'When', 'Where it matters most', 'What it does', 'The work that cuts it', 'Price (a house; a shed pays half)'], HAZARD_KINDS.map(k => [HAZARD_NAME[k], HAZARD_GUIDE[k].when, where(k), HAZARD_GUIDE[k].does, `${WORKS[k].name} (cuts it to ${Math.round(WORKS[k].cut * 100)}%)`, `$${WORKS[k].usd.toLocaleString('en-US')}`]));
 }

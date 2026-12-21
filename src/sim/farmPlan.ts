@@ -209,3 +209,25 @@ export function farmAlert(game: GameState): Tone | undefined {
   const plan = foodPlan(game);
   return plan.some(p => p.tone === 'bad') ? 'bad' : plan.some(p => p.tone === 'warn') ? 'warn' : undefined;
 }
+
+/**
+ * The Supplies tab's mark: the food shelf's own alert and the farm plan's. In the first month of peacetime the farm plan's red lines ("a year's
+ * eating is only 40% covered") are a long-range worry, not an emergency: they show amber, so the tab agrees with the top-bar food chip and the card.
+ */
+export function suppliesAlert(game: GameState, food: Tone | undefined): Tone | undefined {
+  const farm = farmAlert(game);
+  const early = game.disaster.phase === 'peace' && game.clock.t < 30;
+  const f = early && farm === 'bad' ? 'warn' : farm;
+  return food === 'bad' || f === 'bad' ? 'bad' : food === 'warn' || f === 'warn' ? 'warn' : undefined;
+}
+
+/** Why the Supplies tab wears its mark, in one line for the hover card: the shelf's own alert first, else the farm plan's most pressing line of the same tone. */
+export function suppliesAlertWhy(game: GameState, food: Tone | undefined): string | undefined {
+  const mark = suppliesAlert(game, food);
+  if (!mark) return undefined;
+  if (food === mark) return food === 'bad' ? 'The family is not getting enough to eat. Open Supplies and fill the shelf.' : 'The food on hand will not last long. Open Supplies for the shelf and the shop.';
+  const line = foodPlan(game).find(p => p.tone === 'bad' || p.tone === 'warn') ;
+  if (!line) return undefined;
+  const text = line.text.length > 150 ? `${line.text.slice(0, 147).replace(/\s+\S*$/, '')}...` : line.text;
+  return `Farm plan: ${text}`;
+}

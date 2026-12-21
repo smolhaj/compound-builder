@@ -22,7 +22,7 @@ function pickCampOn(p: ParcelTerrain, h: { x0: number; z0: number; x1: number; z
   if (p.lot) {
     // a lot archetype: the camp goes on its best flat (the knoll's crown, the bench, the island), not the middle of the rect
     const st = lotStatsOf(p.lot);
-    [cx, cz] = st.pad;
+    [cx, cz] = p.lot.campAt ?? st.pad;
     x0 = Math.max(h.x0, 0) + 2; x1 = h.x1 - 2; z0 = h.z0 + 2; z1 = h.z1 - 2;
   }
   let best: CampSpot | null = null, bestScore = Infinity;
@@ -30,19 +30,28 @@ function pickCampOn(p: ParcelTerrain, h: { x0: number; z0: number; x1: number; z
   const memo = new Map<number, { h: number; forest: number }>();
   const at = (x: number, z: number) => { const k = (x + 2048) * 8192 + (z + 2048); let v = memo.get(k); if (!v) { const n = p.natural(x, z); v = { h: n.h, forest: n.forest }; memo.set(k, v); } return v; };
   const whole = Number.isInteger(x0) && Number.isInteger(z0);
-  for (let pass = 0; pass < 2 && !best; pass++) {
+  // a lot archetype keeps the camp on its best flat: open ground within a short walk of it first, then (the dense woods are cleared round the camp) any ground
+  // there, and only then open ground farther off. (A plateau's valley floor is under the wall: the open ground on the plateau top 25 u away is not the camp.)
+  // (a lot that names its camp spot, the plateau, keeps to 6 u of it: the open ground beyond the wall's talus is on the wrong side of the rock)
+  const NEAR = p.lot?.campAt ? 6 : 16;
+  const PASSES: Array<{ forest: number; slope: number; near: number }> = p.lot
+    ? [{ forest: 0.05, slope: 0.08, near: NEAR }, { forest: 0.95, slope: 0.1, near: NEAR }, { forest: 0.05, slope: 0.08, near: Infinity }, { forest: 0.3, slope: 0.16, near: Infinity }]
+    : [{ forest: 0.05, slope: 0.08, near: Infinity }, { forest: 0.3, slope: 0.16, near: Infinity }];
+  for (let pass = 0; pass < PASSES.length && !best; pass++) {
+    const P = PASSES[pass];
     for (let x = x0; x <= x1; x += 1) {
       for (let z = z0; z <= z1; z += 1) {
+        if (Math.hypot(x - cx, z - cz) > P.near) continue;
         const dc = Math.abs(z - p.creek.zAt(x));
         // by the creek when it runs through (water), else anywhere open; the second pass takes whatever is level
         if (p.creekHome && !p.lot && pass === 0 && (dc < 5 || dc > 14)) continue;
         if (dc < 5 && p.hasStream) continue;
         if (p.lot && p.isCreek(x, z)) continue;
         const s = whole ? at(x, z) : p.natural(x, z);
-        if (s.forest > (pass === 0 ? 0.05 : 0.3)) continue;
+        if (s.forest > P.forest) continue;
         const hh = whole ? (a: number, b: number) => at(a, b).h : (a: number, b: number) => p.height(a, b);
         const slope = Math.hypot(hh(x + 1, z) - hh(x - 1, z), hh(x, z + 1) - hh(x, z - 1)) / 2;
-        if (slope > (pass === 0 ? 0.08 : 0.16)) continue;
+        if (slope > P.slope) continue;
         const score = Math.hypot(x - cx, z - cz) + slope * (p.lot ? 25 : 40);
         if (score < bestScore) {
           bestScore = score;

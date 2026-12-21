@@ -1,5 +1,6 @@
 // Farm tab screenshots (HUD included) with ?lowrender:  flock <lock> node scripts/farmTabShots.mjs <outDir> [port=5992] [herd]
 //   builds the farm-kitchen compound (shotSets farmkitchen / farmherd), fills the pantry, and walks the Farm tab's sub-tabs.
+import { pinSeasonToClock } from './seasonQa.mjs';
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -39,6 +40,7 @@ try {
       }
       return { game: g }; });
   }, herd);
+  await pinSeasonToClock(page, { settle: 12 });   // (shots67) draw the clock's day (late August), not the new game's April 15
   // the Farm is a sub-tab of Supplies now
   await page.getByText('Supplies', { exact: true }).first().click();
   await page.getByText('Farm', { exact: true }).first().click();

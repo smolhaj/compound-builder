@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { ContactShadows, groundNormal, wantsWallBand, OPEN_GROUND_KINDS } from './ContactShadows';
+import { BOX_MARGIN, ContactShadows, groundNormal, wantsWallBand, OPEN_GROUND_KINDS } from './ContactShadows';
 
 const sun = (elevDeg: number, az = 0.7): THREE.Vector3 => { const e = elevDeg * Math.PI / 180; return new THREE.Vector3(Math.cos(e) * Math.cos(az), Math.sin(e), Math.cos(e) * Math.sin(az)); };
 
@@ -50,6 +50,17 @@ describe('ContactShadows', () => {
     expect(size(12)).toBeGreaterThan(size(70));
     c.setLight(sun(40), 1);
     expect((c.mesh.material as THREE.ShaderMaterial).uniforms.uNight.value).toBeCloseTo(0.45, 5);
+    c.dispose();
+  });
+  it('puts a vehicle box decal under the body, a hand wider than it on every side, on the plane it stands on', () => {
+    const c = new ContactShadows(new THREE.Scene());
+    c.setLight(sun(50), 0); c.clearStatic(); c.begin();
+    c.box(1, 2, 3, new THREE.Vector3(0, 1, 0), 0.17, 0.46, 0.4, 0.9);
+    c.end();
+    expect(c.mesh.count).toBe(1);
+    const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); c.mesh.getMatrixAt(0, m); m.decompose(p, q, s);
+    expect(s.x).toBeCloseTo((0.17 + BOX_MARGIN) * 2, 5); expect(s.z).toBeCloseTo((0.46 + BOX_MARGIN) * 2, 5);       // the body plus the margin each side
+    expect(p.y).toBeGreaterThan(2);
     c.dispose();
   });
   it('gives wall-foot bands to walled buildings only, not to plots of open ground (the arcology interior seam)', () => {

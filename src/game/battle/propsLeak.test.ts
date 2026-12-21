@@ -26,6 +26,7 @@ const aftermath: BattleEvent[] = [
   { t: 1, kind: 'tool', unit: 'a', what: 'shovel', secs: 5 }, { t: 1, kind: 'tool', unit: 'b', what: 'rake', secs: 5 }, { t: 1, kind: 'tool', unit: 'c', what: 'hammer', secs: 5 },
   { t: 1, kind: 'grave', x: 1, z: 1, stage: 'dig', secs: 5 }, { t: 6, kind: 'grave', x: 1, z: 1, stage: 'lower', secs: 1.4, unit: 'x' }, { t: 8, kind: 'grave', x: 1, z: 1, stage: 'fill', secs: 5, unit: 'x' },
   { t: 9, kind: 'repair', x: 2, z: 2, w: 0.8, heading: 0.3, secs: 4 },
+  { t: 0, kind: 'lantern', x: 3, z: 3 }, { t: 0, kind: 'rope', x: 3, z: 3, face: 0.5 },
 ] as BattleEvent[];
 
 describe('the aftermath props leave nothing behind', () => {
@@ -41,7 +42,7 @@ describe('the aftermath props leave nothing behind', () => {
       });
       total = { geo: total.geo + r.disposed.geo, mat: total.mat + r.disposed.mat };
       expect(group.children.length, `raid ${raid}: meshes left in the group`).toBe(0);
-      expect(p.live).toEqual({ tools: 0, grave: false, repair: false });
+      expect(p.live).toEqual({ tools: 0, grave: false, repair: false, lantern: false, rope: false });
     }
     // (the same number of disposals every raid: nothing grows)
     expect(total.geo).toBeGreaterThan(20 * 3);
@@ -118,3 +119,55 @@ describe('a ladder is not left standing after its raider retreats', () => {
   });
 });
 
+
+describe('the carry-off leaves nothing behind', () => {
+  it('twenty fights that carry a man off: first-aid marks and every sprite made are disposed, and the group is empty after stop()', async () => {
+    const { BattleRenderer } = await import('./BattleRenderer');
+    const { carryOffMercy } = await import('../../sim/dragOff');
+    const units = [0, 1, 2].map(i => ({ id: `h_${i}`, side: 'home' as const, personId: `p${i}`, x: i * 0.8, z: 0, post: 'open' as const }));
+    const staged = carryOffMercy({ night: false, duration: 30, units, events: [{ t: 2, kind: 'death', unit: 'h_1' }, { t: 2, kind: 'dragged', unit: 'h_1', by: 'h_2' }, { t: 29, kind: 'end', result: 'repelled' }] } as never, { x: -8, z: 0 });
+    expect(staged.events.some(e => e.kind === 'aid')).toBe(true);
+    // (no DOM here: a canvas that draws nothing is enough for the first-aid cross)
+    vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: () => () => {}, set: () => true }) }) });
+    vi.spyOn(THREE.Texture.prototype, 'needsUpdate', 'set').mockImplementation(() => {});
+    const scene = new THREE.Scene();
+    const r = new BattleRenderer(scene, () => 0, () => []);
+    let sprites = 0, spriteDisposed = 0;
+    const matDispose = vi.spyOn(THREE.SpriteMaterial.prototype, 'dispose').mockImplementation(() => { spriteDisposed++; });
+    const count = () => { let n = 0; scene.traverse(o => { if ((o as THREE.Sprite).isSprite) n++; }); return n; };
+    for (let fight = 0; fight < 20; fight++) {
+      r.play(staged);
+      for (let i = 0; i < 120; i++) { r.update(0.1); sprites = Math.max(sprites, count()); }
+      r.stop();
+      expect(count(), `fight ${fight}: sprites left in the scene`).toBe(0);
+    }
+    matDispose.mockRestore(); vi.unstubAllGlobals(); vi.restoreAllMocks();
+    expect(sprites).toBeGreaterThan(0);
+    expect(spriteDisposed).toBeGreaterThanOrEqual(20);
+  });
+});
+
+describe('the questioning scene leaves nothing behind', () => {
+  it('twenty questionings, day and night: the lantern, the kneeling man and the walkers are all gone after stop(), and the lantern light is off', async () => {
+    const { BattleRenderer } = await import('./BattleRenderer');
+    const { questioningBattle } = await import('../../sim/questioningScene');
+    vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => new Proxy({}, { get: () => () => {}, set: () => true }) }) });
+    vi.spyOn(THREE.Texture.prototype, 'needsUpdate', 'set').mockImplementation(() => {});
+    const scene = new THREE.Scene();
+    const r = new BattleRenderer(scene, () => 0, () => [{ id: 'a', shirt: 0x884466, body: 'f' as const }, { id: 'b', shirt: 0x446688, body: 'm' as const }]);
+    const meshes = () => { let n = 0; scene.traverse(o => { if ((o as THREE.Mesh).isMesh || (o as THREE.Sprite).isSprite) n++; }); return n; };
+    const lit = () => { let m = 0; scene.traverse(o => { if ((o as THREE.PointLight).isPointLight) m = Math.max(m, (o as THREE.PointLight).intensity); }); return m; };
+    let base = -1, sawLantern = false;
+    for (let k = 0; k < 20; k++) {
+      const b = questioningBattle({ prisoner: { id: 'p1', name: 'Dale Reyes' }, questioners: [{ personId: 'a' }, { personId: 'b' }], spot: { x: 4, z: 4, face: 0.4 }, night: k % 2 === 1, question: 'stash', approach: k % 4 < 2 ? 'kind' : 'harsh', result: { ok: true, lines: ['Dale says where it is.'] }, seed: k });
+      r.play(b);
+      for (let i = 0; i < 160; i++) { r.update(0.1); if (b.night && i === 100) sawLantern = sawLantern || lit() > 0.5; }
+      r.stop();
+      if (base < 0) base = meshes();
+      expect(meshes(), `questioning ${k}: meshes left in the scene`).toBe(base);
+      expect(lit(), `questioning ${k}: a light left on`).toBe(0);
+    }
+    vi.unstubAllGlobals(); vi.restoreAllMocks();
+    expect(sawLantern).toBe(true);
+  }, 60000);
+});

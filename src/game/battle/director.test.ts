@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Director, poseAt, type Actor } from './director';
+import { Director, poseAt, inFrame, edgeOfFrame, compoundRing, shotProblems, blockedBetween, yardSideOf, type Actor } from './director';
+import type { Box } from './cameraObstacles';
 
 const ground = () => 0;
 const house = { x: 0, y: 0, z: 0 };
@@ -59,5 +60,168 @@ describe('the cutscene camera operator', () => {
       // (a say line a moment later does not cut away from it)
       expect(d.update(5, cast(), [{ t: 5, kind: 'say', text: 'x', who: 'r1' }], house, ground).kind).toBe('strike');
     }
+  });
+
+  describe('the establishing shot of a walled compound', () => {
+    // a square wall ring of half-width 9 round the house with a gap (the gate) toward +z, two towers, and forest outside
+    const ring = (): Box[] => {
+      const out: Box[] = [];
+      for (let t = -9; t <= 9; t += 1) {
+        out.push({ x0: t - 0.5, z0: -9.2, x1: t + 0.5, z1: -8.8, h: 0.4, kind: 'wall' }, { x0: -9.2, z0: t - 0.5, x1: -8.8, z1: t + 0.5, h: 0.4, kind: 'wall' }, { x0: 8.8, z0: t - 0.5, x1: 9.2, z1: t + 0.5, h: 0.4, kind: 'wall' });
+        if (Math.abs(t) > 1.5) out.push({ x0: t - 0.5, z0: 8.8, x1: t + 0.5, z1: 9.2, h: 0.4, kind: 'wall' });
+      }
+      out.push({ x0: 8, z0: 8, x1: 9, z1: 9, h: 1.2, kind: 'building', id: 'tower' }, { x0: -9, z0: 8, x1: -8, z1: 9, h: 1.2, kind: 'building', id: 'tower' }, { x0: -1.5, z0: -1.5, x1: 1.5, z1: 1.5, h: 0.8, kind: 'building' });
+      for (let i = 0; i < 40; i++) { const a = i * 2.399, r = 11 + (i % 7) * 2; out.push({ x0: Math.cos(a) * r - 0.2, z0: Math.sin(a) * r - 0.2, x1: Math.cos(a) * r + 0.2, z1: Math.sin(a) * r + 0.2, h: 3, kind: 'tree', y0: 0.7 }); }
+      return out;
+    };
+    it('reads the ring from the wall boxes', () => {
+      const r = compoundRing(ring(), house, { x: 0, z: 1 });
+      expect(r).not.toBeNull();
+      expect(r!.R).toBeGreaterThan(8); expect(r!.gate).toBeGreaterThan(7); expect(r!.gate).toBeLessThan(11);
+      expect(compoundRing([], house, { x: 0, z: 1 })).toBeNull();
+    });
+    it('stands outside the wall on the approach side, wall and gate about a third of the picture, clear of every solid', () => {
+      for (const variant of [0, 2, 4, 6]) {
+        const d = new Director(4), boxes = ring();
+        d.setObstacles(boxes);
+        const sh = d.establish(1, house, { x: 0, z: 1 }, ground, undefined, variant);
+        const p = poseAt(sh, 1);
+        // between 2 and 4.5 wall-radii out on the road side, above the wall tops
+        const dist = Math.hypot(p.eye.x, p.eye.z);
+        expect(dist).toBeGreaterThan(18); expect(dist).toBeLessThan(50); expect(p.eye.z).toBeGreaterThan(9);
+        expect(p.eye.y).toBeGreaterThan(0.4 + 0.3);
+        expect(shotProblems(sh, { boxes, ground, actors: new Map() })).toEqual([]);
+        // the gate, a stretch of wall each side, and both towers show
+        for (const q of [{ x: 0, y: 0.4, z: 9 }, { x: 6, y: 0.4, z: 9 }, { x: -6, y: 0.4, z: 9 }, { x: 8.5, y: 1, z: 8.5 }, { x: -8.5, y: 1, z: 8.5 }]) expect(inFrame(p.eye, p.look, sh.fov, q), JSON.stringify(q)).toBe(true);
+        // the wall's width is 25 to 55 percent of the picture's width
+        const fx = (x: number) => { const f = { x: p.look.x - p.eye.x, z: p.look.z - p.eye.z }, l = Math.hypot(f.x, f.z), r = { x: f.z / l, z: -f.x / l }; const dx = x - p.eye.x, dz = 9 - p.eye.z; return (dx * r.x + dz * r.z) / ((dx * f.x + dz * f.z) / l) / Math.tan(sh.fov * Math.PI / 360) / 1.6; };
+        const w = Math.abs(fx(9) - fx(-9)) / 2;
+        expect(w).toBeGreaterThan(0.25); expect(w).toBeLessThan(0.6);
+      }
+    });
+    it('keeps the plain shot when no wall stands', () => {
+      const d = new Director(4);
+      d.setObstacles([]);
+      const sh = d.establish(1, house, { x: 0, z: 1 }, ground);
+      expect(Math.hypot(sh.eye.x, sh.eye.z)).toBeLessThan(8);
+    });
+  });
+});
+
+describe('the quiet after (the vigil shot)', () => {
+  it('frames the tended and the one who tends them close (people fill the picture), with scrub around them', () => {
+    const d = new Director(3);
+    const folk: Actor[] = [
+      { id: 'h_a', side: 'home', post: 'open', x: 1, y: 0, z: 2, dead: false, gone: false },
+      { id: 'h_b', side: 'home', post: 'open', x: 1.2, y: 0, z: 2.1, dead: false, gone: false },
+      { id: 'r0', side: 'raider', x: 0, y: 0, z: 14, dead: true, gone: false },
+    ];
+    // a low scrub field all round the pair
+    const scrub: Box[] = [];
+    for (let i = 0; i < 14; i++) scrub.push({ x0: -1 + (i % 7) * 0.5, z0: 1 + Math.floor(i / 7) * 2.2, x1: -0.8 + (i % 7) * 0.5, z1: 1.2 + Math.floor(i / 7) * 2.2, h: 0.12, kind: 'brush' });
+    d.setObstacles(scrub);
+    d.update(0, folk, [], house, ground);
+    const s = d.update(6, folk, [{ t: 6, kind: 'beat', role: 'tend', unit: 'h_a', with: ['h_b'] }], house, ground);
+    expect(s.kind).toBe('vigil');
+    expect(s.subject).toBe('h_a');
+    const p = poseAt(s, 6);
+    // within about 3 person-heights x 5 of the pair, and above the ground: close enough that a 0.28 person is more than a speck
+    expect(Math.hypot(p.eye.x - 1, p.eye.z - 2)).toBeLessThan(3.2);
+    expect(p.eye.y).toBeGreaterThanOrEqual(0.1);
+  });
+
+  it('people lying in a scrub clump are still framed close, from above the crown', () => {
+    const d = new Director(6);
+    const folk: Actor[] = [{ id: 'h_a', side: 'home', post: 'open', x: 1, y: 0, z: 2, dead: true, gone: false }, { id: 'h_b', side: 'home', post: 'open', x: 1.25, y: 0, z: 2.1, dead: false, gone: false }];
+    d.setObstacles([{ x0: 0.5, z0: 1.5, x1: 1.6, z1: 2.6, h: 0.25, kind: 'brush' }]);
+    d.update(0, folk, [], house, ground);
+    const s = d.update(6, folk, [{ t: 6, kind: 'beat', role: 'vigil', unit: 'h_a', with: ['h_b'] }], house, ground);
+    expect(s.kind).toBe('vigil');
+    const p = poseAt(s, 6);
+    expect(Math.hypot(p.eye.x - 1, p.eye.z - 2)).toBeLessThan(3.2);
+    expect(p.eye.y).toBeGreaterThan(0.4);
+  });
+
+  it('in the quiet after, every cut is a vigil on the people (never an empty yard or a bare house wall)', () => {
+    const d = new Director(4);
+    const folk: Actor[] = [
+      { id: 'h_a', side: 'home', post: 'open', x: 1, y: 0, z: 2, dead: false, gone: false },
+      { id: 'h_b', side: 'home', post: 'open', x: 1.2, y: 0, z: 2.1, dead: false, gone: false },
+      { id: 'h_c', side: 'home', post: 'open', x: -2, y: 0, z: 3, dead: false, gone: false },
+    ];
+    d.setObstacles([]);
+    d.update(0, folk, [{ t: 0, kind: 'beat', role: 'vigil', unit: 'h_a', with: ['h_b'] }], house, ground);
+    const kinds = new Set<string>();
+    for (let t = 8; t < 70; t += 0.5) { const sh = d.update(t, folk, [], house, ground); kinds.add(sh.kind); }
+    expect([...kinds]).toEqual(['vigil']);
+  });
+});
+
+describe('a clear line to the envoy (white flag)', () => {
+  const bush: Box = { x0: 4, x1: 5.5, z0: -1, z1: 1, h: 0.4, kind: 'brush' };
+  const eye = { x: 0, y: 0.2, z: 0 }, man = { x: 10, y: 0.14, z: 0 };
+  it('a bush on the line hides him only when a clear line is asked for (ordinary shots let a far bush pass)', () => {
+    expect(blockedBetween(eye, man, [bush], ground)).toBe(false);
+    expect(blockedBetween(eye, man, [], ground, [bush])).toBe(true);
+    expect(blockedBetween({ ...eye, y: 1.2 }, { ...man, y: 0.14 }, [], ground, [bush])).toBe(false);   // (from above the crown the line clears it)
+  });
+  it('a bush whose square corner he stands in (outside its crown) still hides him', () => {
+    expect(blockedBetween({ x: 0, y: 0.2, z: 10 }, { x: 10.7, y: 0.14, z: 10.7 }, [], ground, [{ x0: 9, x1: 11, z0: 9, z1: 11, h: 0.4, kind: 'brush' }])).toBe(true);
+  });
+  it('a bush he stands in hides him from a low lens too (its crown overhangs him)', () => {
+    expect(blockedBetween(eye, man, [], ground, [{ ...bush, x0: 9, x1: 11 }])).toBe(true);
+  });
+});
+
+describe('a vigil under the wall walk', () => {
+  const deck: Box = { x0: -0.15, x1: 0.15, z0: -5, z1: 5, h: 0.5, kind: 'wall' };
+  it('the way out is across the wall toward the house, whether the person is under the deck or beside it', () => {
+    expect(yardSideOf({ x: 0, z: 0 }, [deck], { x: 5, z: 0 })).toEqual({ x: 1, z: 0 });
+    expect(yardSideOf({ x: 0, z: 0 }, [deck], { x: -5, z: 0 })).toEqual({ x: -1, z: 0 });
+    expect(yardSideOf({ x: 0.5, z: 1 }, [deck], { x: -5, z: 0 })).toEqual({ x: 1, z: 0 });
+    expect(yardSideOf({ x: 3, z: 0 }, [deck], { x: 5, z: 0 })).toBeNull();
+  });
+});
+
+describe('the questioning shots (sim/questioningScene.ts)', () => {
+  const folk = (): Actor[] => [
+    { id: 'pq', side: 'raider', x: 10, y: 0, z: 10, dead: false, gone: false },
+    { id: 'hq0', side: 'home', post: 'open', x: 10.3, y: 0, z: 10.4, dead: false, gone: false },
+    { id: 'hq1', side: 'home', post: 'open', x: 10.1, y: 0, z: 10.5, dead: false, gone: false },
+  ];
+  const wall: Box = { x0: 8, x1: 12, z0: 12.2, z1: 12.5, h: 0.4, kind: 'wall' } as Box;
+  const run = (boxes: Box[]) => {
+    const d = new Director(3); d.setObstacles(boxes, []);
+    const out: Array<{ kind: string; t: number; problems: string[] }> = [];
+    const beats = [{ t: 0, kind: 'beat', role: 'prisoner', unit: 'pq', with: ['hq0', 'hq1'] }, { t: 4, kind: 'beat', role: 'question', unit: 'pq', with: ['hq0', 'hq1'] }, { t: 9, kind: 'beat', role: 'aim', unit: 'pq' }] as const;
+    let last = '';
+    for (let t = 0; t < 14; t += 0.25) {
+      const fresh = beats.filter(b => b.t <= t && b.t > t - 0.25) as never[];
+      const s = d.update(t, folk(), fresh, house, ground);
+      if (s.kind !== last) { last = s.kind; out.push({ kind: s.kind, t, problems: shotProblems(s, { boxes, brush: undefined, rayBrush: undefined, shells: [], ground, actors: new Map(folk().map(a => [a.id, a])) } as never) }); }
+    }
+    return out;
+  };
+  it('establishes the group, goes over the questioner\'s shoulder when he asks, then close on the man; every shot passes the obstacle check', () => {
+    for (const boxes of [[], [wall]]) {
+      const shots = run(boxes);
+      expect(shots[0].kind).toBe('vigil');
+      expect(shots.find(s => s.t >= 4 && s.t < 4.5)?.kind).toBe('shoulder');
+      expect(shots.find(s => s.t >= 9 && s.t < 9.5)?.kind).toBe('close');
+      for (const s of shots) expect(s.problems, s.kind).toEqual([]);
+    }
+  });
+});
+
+describe('edgeOfFrame (the questioning keeps its second questioner well inside the picture or out of it)', () => {
+  const eye = { x: 0, y: 0.3, z: 0 }, look = { x: 0, y: 0.3, z: 5 };
+  it('the middle is not the edge, the outer band is, and far outside is not', () => {
+    expect(edgeOfFrame(eye, look, 40, { x: 0, y: 0.3, z: 3 })).toBe(false);
+    expect(edgeOfFrame(eye, look, 40, { x: -0.1, y: 0.3, z: 3 })).toBe(false);
+    // (fov 40 at 1.78: the half width at 3 units is about 1.94; 0.55 of it is 1.07)
+    expect(edgeOfFrame(eye, look, 40, { x: -1.6, y: 0.3, z: 3 })).toBe(true);
+    expect(edgeOfFrame(eye, look, 40, { x: 1.6, y: 0.3, z: 3 })).toBe(true);
+    expect(edgeOfFrame(eye, look, 40, { x: -4, y: 0.3, z: 3 })).toBe(false);
+    expect(edgeOfFrame(eye, look, 40, { x: 0, y: 0.3, z: -3 })).toBe(false);
   });
 });

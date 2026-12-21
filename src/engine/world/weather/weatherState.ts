@@ -561,7 +561,9 @@ export class WeatherSim {
  * shot never shows snow on the ground, so a forced Rain / Storm mode hides it
  * outright and auto rain fades it as the rain sets in.
  */
-export function snowShownUnderRain(cover: number, rain: number, mode: WeatherMode): number {
+export function snowShownUnderRain(cover: number, rain: number, mode: WeatherMode, glaze = 0): number {
+  // (freezing rain does not wash the snow off: it glazes it)
+  if (glaze > 0.2) return cover;
   if (mode === 'rain' || mode === 'storm') return 0;
   return cover * Math.max(0, 1 - rain * 2.2);
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BAR, CHIP_ORDER, DESIGN_WIDTHS, speedWidth, topBarPlan, worstTone, type ChipId } from './topBarPlan';
+import { BAR, CHIP_ORDER, growWidths, DESIGN_WIDTHS, speedWidth, topBarPlan, worstTone, type ChipId } from './topBarPlan';
 
 const ALL = CHIP_ORDER.filter(c => c !== 'debt');
 
@@ -92,4 +92,13 @@ describe('overflow tone', () => {
     expect(worstTone([])).toBe('good');
   });
   it('the chip ids are exactly the nine plus owe', () => { expect(new Set<ChipId>(CHIP_ORDER).size).toBe(10); });
+});
+
+describe('stable chip widths', () => {
+  it('only grow: a chip whose text got shorter keeps its width, so the centered bar does not move the speed buttons', () => {
+    const a = [{ id: 'water' as ChipId, full: 75, compact: 60 }, { id: 'food' as ChipId, full: 67, compact: 67 }];
+    const b = [{ id: 'water' as ChipId, full: 58, compact: 64 }, { id: 'food' as ChipId, full: 67, compact: 67 }];
+    expect(growWidths(a, b)).toEqual([{ id: 'water', full: 75, compact: 64 }, { id: 'food', full: 67, compact: 67 }]);
+    expect(growWidths(a, [b[0]])).toEqual([{ id: 'water', full: 75, compact: 64 }]);   // (a chip that left drops out)
+  });
 });

@@ -24,6 +24,7 @@ import { driveLine } from './roadPlan';
 import { roadPlanOf } from './roadState';
 import { FT_PER_M } from './units';
 import type { GameState } from './state';
+import { sentenceName } from './kindName';
 
 export type District = 'home' | 'farm' | 'work' | 'civic' | 'defense' | 'other';
 export const CIVIC_KINDS: ReadonlySet<string> = new Set(['schoolroom', 'trade_post', 'meeting_hall', 'clinic']);
@@ -79,7 +80,7 @@ export interface ZoneRead {
 }
 
 const ft = (u: number): number => Math.round(u * 6 * FT_PER_M / 10) * 10;
-const nameOf = (kind: string): string => kind.replace(/_/g, ' ');
+const nameOf = (kind: string): string => sentenceName(kind);
 type P = readonly [number, number];
 /** Distance from a point to the entrance (the first point of the drive: where it leaves the county road). */
 const near = (drive: readonly P[], x: number, z: number): number => (drive.length ? Math.hypot(x - drive[0][0], z - drive[0][1]) : Infinity);

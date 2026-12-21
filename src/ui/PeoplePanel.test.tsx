@@ -65,7 +65,7 @@ import { startCase, medicalDay, medicalOf } from '../sim/medical';
 describe('the Medical section (server-rendered)', () => {
   it('shows the medic, the supplies, the sick with what is being done, and the quarantine choice', () => {
     const g = withGame(g2 => {
-      g2.people[1].skills.medic = 10; g2.stock.antibiotics = 2;
+      g2.stock.meds = 0; g2.people[1].skills.medic = 10; g2.stock.antibiotics = 2;
       startCase(g2, g2.people[0].id, 'fracture', 45, { bone: 'arm' }, 'broken arm');
       startCase(g2, g2.people[2].id, 'flu', 40, {}, 'flu');
       medicalDay(g2);
@@ -79,7 +79,8 @@ describe('the Medical section (server-rendered)', () => {
   });
 
   it('with nobody sick it says so and suggests what to put by', () => {
-    withGame(() => undefined);
+    // the Standard first-aid kit (medicalDepth) puts meds on the shelf: start this one without it, as the old baseline had
+    withGame(g2 => { g2.stock.meds = 0; g2.stock.antibiotics = 0; });
     const t = text(renderToStaticMarkup(<MedicalSection />));
     expect(t).toContain('Nobody is sick or hurt');
   });

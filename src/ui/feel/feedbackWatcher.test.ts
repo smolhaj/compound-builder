@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { useGameStore } from '../../store/gameStore';
 import { useFeelStore } from '../../store/feelStore';
 import { newGame, type GameState } from '../../sim/state';
@@ -8,6 +8,9 @@ import { BLUEPRINTS } from '../../sim/blueprints';
 import { startFeedback } from './feedbackWatcher';
 
 const store = new Map<string, string>();
+// a shim the next file of a shared worker must not see (`window` without addEventListener breaks worldStore's import, a stale `cb.layout` breaks the HUD stores): put the globals back after
+const G = globalThis as Record<string, unknown>, before = { window: Object.getOwnPropertyDescriptor(G, 'window'), localStorage: Object.getOwnPropertyDescriptor(G, 'localStorage') };
+afterAll(() => { for (const k of ['window', 'localStorage'] as const) { if (before[k]) Object.defineProperty(G, k, before[k]!); else delete G[k]; } });
 Object.assign(globalThis, { window: globalThis, localStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) } });
 
 let stop: (() => void) | null = null;
@@ -54,6 +57,7 @@ describe('a late card says so', () => {
     expect(staleNote({ bornDay: 10 }, 11)).toBe('');
     expect(staleNote({ bornDay: 10 }, 30)).toBe('done 20 days ago');
     expect(staleNote({}, 30)).toBe('');
+    expect(staleNote({ bornDay: 10, heading: 'Tonight' }, 30)).toBe('');   // a lesson card: nothing was done, so no footer
   });
 });
 

@@ -25,6 +25,7 @@ import type { Stock } from './materials';
 import { takeIodide } from './radiation';
 import { domeShelter, domeFalloutAdj } from './dome/live';
 import { domeImmune } from './domeShelter';
+import { sentenceName } from './kindName';
 
 /** Dose rate at H+1 (Sv/h) at the compound, by variant, and hours until the fallout arrives. */
 const R1: Record<string, number> = { distant: 2.0, nearby: 4.0, exchange: 3.0 };
@@ -51,7 +52,7 @@ export function doseBetween(variant: string, a: number, b: number): number {
 export function shelterOf(st: Structure): [number, string] | null {
   if (st.kind.startsWith('bunker_') && !BUNKER_ENTRANCES.includes(st.kind)) return [protectionOf(st).pf, 'the bunker'];
   if (st.kind === 'root_cellar') return [40, 'the root cellar'];
-  if (stylePF(st.kind)) return [stylePF(st.kind), hasBasement(st.kind) ? 'the lodge basement' : `the ${st.kind.replace(/_/g, ' ')}`];
+  if (stylePF(st.kind)) return [stylePF(st.kind), hasBasement(st.kind) ? 'the lodge basement' : `the ${sentenceName(st.kind)}`];
   if (st.kind === 'farmhouse') return [10, 'the farmhouse basement'];
   if (st.kind === 'log_house') return [8, 'the log house'];
   if (st.kind === 'trailer' || st.kind === 'travel_trailer' || st.kind === 'rv_camper' || st.kind === 'modular_home') return [1.5, 'the trailer'];

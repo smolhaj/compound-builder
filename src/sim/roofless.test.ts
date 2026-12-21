@@ -108,11 +108,15 @@ describe('goal popups and the welcome line', () => {
     expect(compactCard({ kicker: 'Goal 1 of 6 done' }, false)).toBe(false);
     expect(compactCard({}, true)).toBe(false);
   });
-  it('laying the starter compound closes the welcome line', () => {
+  // The opening card is three steps the player does (ui/hud/firstDayGuide.ts openingStep): laying the compound finishes step 1 and the card
+  // moves on to step 2 by itself, so it must stay up. Starting the clock (setSpeed) is what ends it.
+  it('laying the starter compound keeps the opening card up for its next step', () => {
     const st = useGameStore.getState();
     st.setWelcome(true);
     const n = st.layStarter([{ kind: 'outhouse', x: st.game.site.home.x0 + 6, z: st.game.site.home.z0 + 6, rot: 0 }], null, { center: null, drive: [] } as never);
     expect(n).toBeGreaterThan(0);
+    expect(useGameStore.getState().welcome).toBe(true);
+    useGameStore.getState().setSpeed(1);
     expect(useGameStore.getState().welcome).toBe(false);
   });
 });

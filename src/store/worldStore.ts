@@ -87,7 +87,7 @@ export interface WorldState {
   sightPicked: boolean;
   setSightPicked: (b: boolean) => void;
   /** The terrain overlay (high ground, lanes, water, sun): game/terrain/TerrainOverlay.ts. */
-  terrainMode: 'off' | 'high' | 'lanes' | 'water' | 'sun' | 'shade' | 'fire';
+  terrainMode: 'off' | 'high' | 'lanes' | 'water' | 'sun' | 'shade' | 'fire' | 'hazard';
   setTerrainMode: (m: WorldState['terrainMode']) => void;
   /** The blueprint view: names and roles of the buildings, rings, gates, towers and tunnels, with the defense readouts (game/blueprint). */
   blueprint: boolean;
@@ -176,11 +176,11 @@ function savedQuality(): Quality {
   try { const q = localStorage.getItem('cb.quality'); if (q === 'high' || q === 'medium' || q === 'low') return q; } catch { /* no storage */ }
   try { return autoStartTier(); } catch { return 'medium'; }
 }
-function savedLayout(): Layout {
+export function savedLayout(): Layout {
   try { const q = new URLSearchParams(location.search).get('layout'); if (q === 'a' || q === 'classic') return q; } catch { /* no location */ }
   try { return localStorage.getItem('cb.layout') === 'classic' ? 'classic' : 'a'; } catch { return 'a'; }
 }
-function savedUiScale(): number {
+export function savedUiScale(): number {
   try { const v = Number(localStorage.getItem('cb.uiscale')); if (v) return clampScale(v); } catch { /* no storage */ }
   return 1;
 }

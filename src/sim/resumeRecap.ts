@@ -12,6 +12,7 @@ import { waveStatus } from './waveStatus';
 import { collapseChip } from './collapseChip';
 import { DISASTERS } from './disaster';
 import { KIT } from '../game/buildkit/kit';
+import { sentenceName } from './kindName';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONTH_START = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
@@ -62,7 +63,7 @@ function progressLines(s: GameState): string[] {
   const out: string[] = [];
   for (const st of s.structures) {
     if (isFinished(st) || st.unplaced) continue;
-    const name = KIT[st.kind]?.name ?? st.kind.replace(/_/g, ' ');
+    const name = KIT[st.kind]?.name ?? sentenceName(st.kind);
     const hold = holdReason(s, st);
     out.push(`${name}: ${Math.round(progress(st) * 100)}% built.${hold ? ` ${hold[0].toUpperCase()}${hold.slice(1)}` : ''}`);
   }

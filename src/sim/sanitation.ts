@@ -10,6 +10,9 @@
 import { isFinished } from './construction';
 import type { GameState, Structure } from './state';
 import { lengthText } from './units';
+import { privySeep } from './wastePlan';
+import { isAuto, legacyTreated, riskLeft } from './waterTreat';
+import { sentenceName } from './kindName';
 
 /** 1 world unit is about 6 m. */
 export const M_PER_UNIT = 6;
@@ -41,7 +44,7 @@ export function wellRisks(s: GameState): WellRisk[] {
     let worst: WellRisk = { well, source: null, metres: Infinity, risk: 0 };
     for (const src of sources) {
       const m = metres(well, src);
-      const risk = closeness(m) * SOURCE_WEIGHT[src.kind] * WELL_EXPOSURE[well.kind];
+      const risk = closeness(m) * SOURCE_WEIGHT[src.kind] * WELL_EXPOSURE[well.kind] * (src.kind === 'outhouse' ? privySeep(s) : 1);
       if (risk > worst.risk) worst = { well, source: src, metres: m, risk };
     }
     out.push(worst);
@@ -51,7 +54,7 @@ export function wellRisks(s: GameState): WellRisk[] {
 
 /** Is the water treated before it is drunk (filter, filtration shed, or fuel to boil it)? */
 export function treated(s: GameState): boolean {
-  return s.stock.water_filter >= 0.01 || s.structures.some(x => x.kind === 'filtration_shed' && x.stage >= 5) || s.stock.firewood >= 0.05;
+  return isAuto(s) ? legacyTreated(s) : riskLeft(s) <= 0.3;
 }
 
 /** 0–1: how likely the water the family actually drinks is fouled. The best well wins; no wells, no seepage to speak of. */
@@ -64,7 +67,7 @@ export function wellFouling(s: GameState): number {
 /** Daily chance of a dysentery case from seepage (before the difficulty scaling in medical.ts). */
 export const SEEPAGE_DAILY = 0.005;
 export function seepageChance(s: GameState): number {
-  return SEEPAGE_DAILY * wellFouling(s) * (treated(s) ? 0.12 : 1);
+  return SEEPAGE_DAILY * wellFouling(s) * (isAuto(s) ? (treated(s) ? 0.12 : 1) : riskLeft(s));
 }
 
 /** A well worth warning about (the worst), or null. */
@@ -75,4 +78,4 @@ export function worstWell(s: GameState): WellRisk | null {
 }
 
 export const sanitationLine = (w: WellRisk): string =>
-  `the ${w.well.kind.replace(/_/g, ' ')} is only ${lengthText(w.metres)} from the ${w.source!.kind.replace(/_/g, ' ')} (keep ${lengthText(SAFE_M)}): seepage makes people sick`;
+  `the ${sentenceName(w.well.kind)} is only ${lengthText(w.metres)} from the ${sentenceName(w.source!.kind)} (keep ${lengthText(SAFE_M)}): seepage makes people sick`;

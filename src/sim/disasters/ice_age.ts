@@ -24,6 +24,7 @@ import { COLD_RAMP_YEARS } from '../climateCurve';
 import { ROOF_SNOW_SHARE, SNOW_IN_PER_PSF, iceColdF, iceGroundPsf, iceProgress, iceWinter, slowYears, winterness } from '../slowClimate';
 import { REGIONS } from '../regions';
 import { snowCoverOf, sunLowerOf, sunScaleOf } from '../climateLook';
+import { sentenceName } from '../kindName';
 
 export interface IceState { base: Record<string, number>; roofs: number; told: string[]; strain: Record<string, number> }
 export const iceOf = (s: GameState): IceState => kindBag<IceState>(s, 'ice_age', () => ({ base: {}, roofs: 0, told: [], strain: {} }));
@@ -112,7 +113,7 @@ export const fx: KindFx = {
       if (!rs) continue;
       const v = roofVerdict(rs.ratio, ctx.r());
       if (v === 'strain' || v === 'risk') {
-        if (ctx.once(`snow_strain_${st.id}_${Math.floor(ctx.day / 7)}`)) out.push(`The ${st.kind.replace(/_/g, ' ')} roof is creaking under about ${Math.round(rs.psf / ROOF_SNOW_SHARE * SNOW_IN_PER_PSF)} inches of snow${v === 'risk' ? ': it is at its limit' : ''}. Shovel it.`);
+        if (ctx.once(`snow_strain_${st.id}_${Math.floor(ctx.day / 7)}`)) out.push(`The ${sentenceName(st.kind)} roof is creaking under about ${Math.round(rs.psf / ROOF_SNOW_SHARE * SNOW_IN_PER_PSF)} inches of snow${v === 'risk' ? ': it is at its limit' : ''}. Shovel it.`);
       } else if (v === 'collapse') {
         const level = ['barn', 'sheep_barn', 'workshop', 'greenhouse', 'greenhouse_heated', 'polytunnel', 'high_tunnel'].includes(st.kind) && rs.ratio >= 1.5 ? 3 : 2;
         const line = applyLevel(s, st, level, 'ash_load', 'The roof gave way under the weight of the snow.');

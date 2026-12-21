@@ -66,7 +66,7 @@ export function stakeSpendAsk(s: GameState, kind: string): { cost: number; check
 }
 
 /** "$141k" for the short button labels; "$950" under ten thousand. */
-export const usdShort = (n: number): string => { const v = Math.round(n); return Math.abs(v) >= 10_000 ? `$${Math.round(v / 1000).toLocaleString('en-US')}k` : '$' + v.toLocaleString('en-US'); };
+export const usdShort = (n: number): string => { const v = Math.round(n); if (Math.abs(v) >= 1_000_000) return `${v < 0 ? '-' : ''}$${(Math.abs(v) / 1e6).toFixed(2).replace(/\.?0+$/, '')}M`; return Math.abs(v) >= 10_000 ? `$${Math.round(v / 1000).toLocaleString('en-US')}k` : '$' + v.toLocaleString('en-US'); };
 
 /** Days of food put by under which a family is nudged to stock up. */
 export const FOOD_NUDGE_DAYS = 14;
@@ -99,4 +99,12 @@ export function foodNudge(s: GameState, below = FOOD_NUDGE_DAYS): FoodNudge | nu
   const qty = Math.max(1, Math.ceil((FOOD_NUDGE_TARGET_DAYS - Math.max(0, days)) * perDay / KCAL.staples));
   const cost = orderCost([{ material: 'staples', qty }], prices(s));
   return spendCheck(s.money, cost).below ? null : { days, cost, lines: [{ material: 'staples', qty }] };
+}
+
+/** A month of staples for everyone living, on top of what is on the shelf (the standing food goal's one-tap order); null with nobody to feed. */
+export function monthOfStaples(s: GameState): { cost: number; lines: OrderLine[] } | null {
+  const perDay = s.people.reduce((a, p, i) => a + (s.personState[i]?.needs?.died == null ? needOf(p) : 0), 0);
+  if (perDay <= 0) return null;
+  const lines: OrderLine[] = [{ material: 'staples', qty: Math.max(1, Math.ceil(30 * perDay / KCAL.staples)) }];
+  return { cost: orderCost(lines, prices(s)), lines };
 }

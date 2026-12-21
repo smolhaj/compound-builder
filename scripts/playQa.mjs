@@ -20,7 +20,7 @@ const vite = spawn('node', ['node_modules/vite/bin/vite.js', '--config', 'script
 await new Promise((ok, fail) => { vite.stdout.on('data', d => { if (/localhost:\d+/.test(String(d).replace(/\x1b\[[0-9;]*m/g, ''))) ok(); }); vite.on('exit', c => fail(new Error('vite ' + c))); });
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', ...(process.env.PW_DEBUG_PORT ? [`--remote-debugging-port=${process.env.PW_DEBUG_PORT}`] : [])] });   // (PW_DEBUG_PORT: attach over CDP to see where a hung page is stuck)
 let n = 0;
-const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+const page = await browser.newPage({ viewport: { width: Number(process.env.PW_W) || 1280, height: Number(process.env.PW_H) || 800 } });
 page.setDefaultTimeout(Number(process.env.PW_TIMEOUT) || 30000);
 page.on('pageerror', e => issue('PAGEERROR: ' + e.message.slice(0, 300)));
 page.on('console', m => { if (m.type() === 'error') issue('console error: ' + m.text().slice(0, 300)); });

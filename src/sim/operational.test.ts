@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { newGame } from './state';
 import { planStructure } from './construction';
-import { operational, operationalCount } from './operational';
+import { defenseLine, operational, operationalCount } from './operational';
+import type { DefenseReport } from './defenseReport';
 
 const fresh = () => { const g = newGame(11); g.structures = []; g.perimeter = []; g.site = { ...g.site, gwDepth: 5 }; return g; };
 const done = (g: ReturnType<typeof fresh>, kind: string) => { const st = planStructure(g, kind, 0, 0, 0)!; st.finishedAt = 0; return st; };
@@ -51,5 +52,26 @@ describe('the Food row with a garden and a thin shelf', () => {
     expect(row.act?.act).toEqual({ type: 'shop', tab: 'food' });
     g.stock.staples = 4;   // about a month for four
     expect(operational(g).find(i => i.id === 'food')!.done).toBe(true);
+  });
+});
+
+describe('the Defense row says what is missing', () => {
+  const rep = (o: Partial<DefenseReport>) => ({ label: 'Vulnerable', score: 30, detection: 50, walls: [], fight: [], ...o }) as DefenseReport;
+  const chk = (id: string, ok: boolean) => ({ id, label: id, ok, tone: ok ? 'good' : 'bad', detail: '' }) as DefenseReport['walls'][number];
+  it('names no fence on a bare place, and stays short', () => {
+    const g = fresh();
+    const row = operational(g).find(i => i.id === 'defense')!;
+    expect(row.done).toBe(false);
+    expect(row.line).toMatch(/: no fence yet$/);
+    expect(row.line.length).toBeLessThan(48);
+  });
+  it('names the next gap once a fence stands, and says nothing extra when done', () => {
+    const g = fresh();
+    g.perimeter = [{ finishedAt: 0, gates: [] } as never];
+    expect(defenseLine(g, rep({ walls: [chk('line', false)] }), false)).toMatch(/fence has gaps/);
+    expect(defenseLine(g, rep({ walls: [chk('line', true)], detection: 10 }), false)).toMatch(/nobody on watch/);
+    expect(defenseLine(g, rep({ walls: [chk('line', true)], fight: [chk('adults', false)] }), false)).toMatch(/too few armed/);
+    expect(defenseLine(g, rep({ walls: [chk('line', true)] }), false)).toMatch(/fence is weak/);
+    expect(defenseLine(g, rep({ label: 'Guarded', score: 50 }), true)).toBe('Guarded, 50 of 100');
   });
 });

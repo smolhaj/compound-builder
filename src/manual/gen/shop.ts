@@ -45,9 +45,16 @@ export function shopOther(): string {
   return table(['Good', 'Sold as', 'Price'], ids.map(id => [MATERIALS[id].name, MATERIALS[id].unit, usd(MATERIALS[id].price!)]));
 }
 
+/** Shelf life in plain words: years, months for under a year, and "forever" for sugar, salt and the like. */
+function keepsText(years: number): string {
+  if (!Number.isFinite(years)) return 'forever';
+  if (years < 1) return `${Math.round(years * 12)} months`;
+  return years === 1 ? '1 year' : `${years} years`;
+}
+
 export function shopFood(): string {
   const foods = Object.values(FOOD);
-  return table(['Food', 'Sold as', 'Price', 'Calories', 'Keeps (years)'], foods.map(f => [f.name, f.unit, f.price == null ? 'not sold' : usd(f.price), f.kcal.toLocaleString('en-US'), String(f.life)]));
+  return table(['Food', 'Sold as', 'Price', 'Calories in one unit', 'Keeps'], foods.map(f => [f.name, f.unit, f.price == null ? 'not sold' : usd(f.price), f.kcal.toLocaleString('en-US'), keepsText(f.life)]));
 }
 
 export function shopPresets(): string {

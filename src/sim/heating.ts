@@ -18,6 +18,8 @@ import { domeHeatK } from './dome/live';
 import { heatFactor } from './housingStyles';
 import { heatWindK } from './microclimate';
 import { insulationHeat, woodK } from './stealthState';
+import { iceRoomK } from './iceStormPrep';
+import { sentenceName } from './kindName';
 
 /** Heating demand 0–1 by day of year (peaks mid-January, nil June–August). */
 export function heatDemand(doy: number): number {
@@ -40,7 +42,7 @@ export function demandNow(s: GameState): number {
 export function burnFirewood(s: GameState, days: number): void {
   const d = demandNow(s);
   if (d <= 0) return;
-  s.heat.burned += d * BURN_PER_DAY * days * woodK(s);
+  s.heat.burned += d * BURN_PER_DAY * days * woodK(s) * iceRoomK(s);
   while (s.heat.burned >= 1) {
     if (!burnRick(s)) {
       s.heat.burned = 1;
@@ -48,7 +50,7 @@ export function burnFirewood(s: GameState, days: number): void {
       // (in the house once there is one: the line used to say "at camp" for years after the cabin went up)
       const home = s.structures.find(x => isHome(x.kind) && isFinished(x));
       // once, then a reminder every two weeks (the daily line used to fill the log for whole winters); a change of place says it again
-      const place = home ? `in the ${home.kind.replace(/_/g, ' ')}` : 'at camp';
+      const place = home ? `in the ${sentenceName(home.kind)}` : 'at camp';
       const prev = [...s.log].reverse().find(e => e.text.startsWith('Out of firewood'));
       if (s.heat.warned !== day && (s.heat.warned < 0 || day - s.heat.warned >= OUT_REMINDER_DAYS || !prev || !prev.text.includes(place))) {
         const again = s.heat.warned >= 0 && !!prev && prev.text.includes(place);

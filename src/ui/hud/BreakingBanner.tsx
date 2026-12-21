@@ -6,6 +6,7 @@ import { useHudText } from '../../store/hudTextStore';
 import { BANNER_MS, bannerFor } from './tickerPlan';
 import { T, tv } from './tokens';
 import { TOP_BAR } from './drawerRegistry';
+import { bannerMaxWidth } from './bannerWidth';
 
 export function BreakingBanner({ blocked }: { blocked: boolean }) {
   const news = useGameStore(g => g.game.disaster.news), t = useGameStore(g => g.game.clock.t), scale = useWorldStore(w => w.uiScale);
@@ -21,7 +22,7 @@ export function BreakingBanner({ blocked }: { blocked: boolean }) {
   if (!n) return null;
   const bad = n.tone === 3;
   return (
-    <div data-testid="breaking-banner" role="alert" style={{ position: 'fixed', top: TOP_BAR.top + T.size.bar * scale + TOP_BAR.gap, left: '50%', transform: `translateX(-50%) scale(${scale})`, transformOrigin: 'top center', zIndex: 3, maxWidth: 'min(640px, calc(100vw - 700px))', minWidth: 280,
+    <div data-testid="breaking-banner" role="alert" style={{ position: 'fixed', top: TOP_BAR.top + T.size.bar * scale + TOP_BAR.gap, left: '50%', transform: `translateX(-50%) scale(${scale})`, transformOrigin: 'top center', zIndex: 3, maxWidth: bannerMaxWidth(typeof window === 'undefined' ? 1280 : window.innerWidth), minWidth: 280,
       display: 'flex', gap: 8, alignItems: 'center', background: tv.color('panel'), border: `1px solid ${T.color.line}`, borderLeft: `3px solid ${bad ? tv.color('bad') : tv.color('warn')}`, borderRadius: tv.radius('panel'), boxShadow: tv.shadow(2), padding: '6px 8px 6px 12px', color: tv.color('text'), fontFamily: tv.font('family'), fontSize: tv.font('body') }}>
       <span aria-hidden style={{ color: bad ? tv.color('bad') : tv.color('warn'), fontWeight: T.weight.bold }}>{bad ? T.glyph.bad : T.glyph.warn}</span>
       <span style={{ flex: 1, minWidth: 0 }}>{n.text}</span>

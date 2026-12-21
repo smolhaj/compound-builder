@@ -26,6 +26,8 @@ import { huntingRifle, smallGameGun } from './armory';
 import { mulberry32 } from './rng';
 import { MEAT_WHERE, putUpMeat } from './kitchen';
 import { gameCount, killShare, recoveryPerDay } from './wildlife';
+import { landDepthOn, abundanceCap, addPressure, aquiferDay, forageDay, pressureDay, recoveryK, trapSeason, waterfowlHere, waterfowlSeason } from './landGives';
+import { addFoodKcal } from './pantry';
 
 export type GameClass = 'big' | 'small' | 'fish';
 const BIG: Game[] = ['elk', 'deer', 'moose', 'antelope', 'javelina', 'turkey'];
@@ -48,6 +50,14 @@ export interface Wild {
   hotUntil: number;
   /** One-time blows applied (ash, drought). */
   done: string[];
+  /** Long memory of overhunting, 0..1 (sim/landGives.ts; Standard only). */
+  pressure?: number;
+  /** How much of each wild crop is left this season, 0..1 (sim/landGives.ts). */
+  forage?: Partial<Record<'greens' | 'berries' | 'nuts' | 'mushrooms', number>>;
+  /** The water table, 0.55..1 (sim/landGives.ts). */
+  aquifer?: number;
+  /** Mushroom poisonings so far. */
+  poisoned?: number;
 }
 export const newWild = (): Wild => ({ abundance: { big: 1, small: 1, fish: 1 }, licenses: {}, poach: false, hotUntil: -1, done: [] });
 
@@ -95,16 +105,23 @@ export function wildDay(s: GameState, freezer: boolean): number {
   for (const c of ['big', 'small', 'fish'] as GameClass[]) {
     if (after && d.tracks.stores < 0.5) w.abundance[c] = Math.max(0.05, w.abundance[c] - (c === 'big' ? 0.0012 : 0.0006));
     // (a small place refills faster: its long edge lets neighbors' animals wander in; sim/wildlife.ts)
-    if (c !== 'fish') w.abundance[c] = Math.min(1, w.abundance[c] + recoveryPerDay(s, c));
+    // (Standard: a long memory of overhunting caps the woods and slows their refill: sim/landGives.ts)
+    if (c !== 'fish') w.abundance[c] = Math.min(w.abundance[c] + recoveryPerDay(s, c) * recoveryK(s), Math.max(abundanceCap(s), w.abundance[c]));
     else w.abundance[c] = Math.min(1, w.abundance[c] + 0.0003);
   }
+  pressureDay(s); aquiferDay(s);
   let meat = 0;
+  // foraging: a share of yesterday's Hunt hours goes to what grows wild (greens, berries, nuts, mushrooms by region and season)
+  const gathered = forageDay(s, s.daily?.tally?.yesterday.hunt ?? 0);
+  if (gathered.fresh > 0) s.stock.fresh += gathered.fresh / 2000;
+  if (gathered.dry > 0) addFoodKcal(s, 'home_dry', gathered.dry);
   const bring = (baskets: number, what: string, cls: GameClass) => {
     // the freezer, the smoker, the salt barrel or the canner (sim/kitchen.ts), else it is eaten fresh
     const put = putUpMeat(s, baskets * 2000, { freezer });
     meat += put.kept;
     // one animal's share of what the land holds: on 5 acres a deer is half the deer; on 80 a sixteenth
     w.abundance[cls] = Math.max(0.05, w.abundance[cls] - (cls === 'fish' ? 0.004 : killShare(s, cls)));
+    if (cls !== 'fish') addPressure(s, killShare(s, cls));
     if (day <= w.hotUntil) for (const ps of s.personState) if (ps.needs.died == null) ps.needs.dose += 0.004 * baskets / 4;
     if (baskets >= 8) log(s, `${what} down: meat for weeks${put.where === 'fresh' || put.where === 'freezer' ? '' : ` (${MEAT_WHERE[put.where]})`}.${day <= w.hotUntil ? ' It reads hot on the counter.' : ''}`);
   };
@@ -130,6 +147,14 @@ export function wildDay(s: GameState, freezer: boolean): number {
   if (smallOk && (s.stock.snares >= 1 || (hunter >= 1 && smallGameGun(s))) && r() < 0.06 * hf * w.abundance.small * Math.max(0.3, Math.min(1.2, gameCount(s, 'small') / 8))) {
     if (s.stock.snares < 1) s.armory.ammo['22lr'] = Math.max(0, (s.armory.ammo['22lr'] ?? 0) - 3);
     bring(1, 'A rabbit', 'small');
+  }
+  // a trap line (a shop good; Standard): sets run through fall and winter, and the line takes more than loose snares do
+  const lines = Math.min(2, Math.floor(s.stock.trap_line ?? 0));
+  if (lines >= 1 && landDepthOn(s) && trapSeason(calendarOf(s.clock).doy) && (after || hasLicense(s, 'small')) && r() < 0.4 * lines * (0.5 + 0.5 * hf) * w.abundance.small * Math.max(0.3, Math.min(1.2, gameCount(s, 'small') / 8))) bring(0.7, 'Trapped game', 'small');
+  // ducks and geese down the flyway (Standard): a shotgun or .22, the small-game license in peacetime
+  if (landDepthOn(s) && waterfowlHere(s) && waterfowlSeason(calendarOf(s.clock).doy) && hunter >= 1 && smallGameGun(s) && (after || hasLicense(s, 'small')) && r() < 0.05 * hf * w.abundance.small) {
+    s.armory.ammo['22lr'] = Math.max(0, (s.armory.ammo['22lr'] ?? 0) - 2);
+    bring(1, 'Waterfowl', 'small');
   }
   // fishing: the creek (yours, or the neighbor's down the road), gear, and a license in peacetime
   const fishOk = after || hasLicense(s, 'fishing') && inSeason(s, 'fishing');

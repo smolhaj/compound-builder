@@ -39,7 +39,7 @@ describe('burned wreck', () => {
     for (const seed of [1, 7, 99]) {
       const parts = burnPieces('d' + seed, mulberry32(seed));
       expect(parts.length).toBeGreaterThan(20);
-      expect(parts.length).toBeLessThan(60);
+      expect(parts.length).toBeLessThan(90);   // (with the wall stubs, the chimney and the fallen roof)
       let tris = 0;
       for (const g of parts) {
         const p = g.getAttribute('position');

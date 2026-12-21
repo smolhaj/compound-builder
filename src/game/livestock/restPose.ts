@@ -16,6 +16,8 @@ export interface RestCfg {
   neck?: number; head?: number;
   /** Extra sink (m) past the lowest point: the udder or belly hair pressed into the grass, so the barrel rests on the ground. */
   sink?: number;
+  /** Seat the barrel (root-bone vertices) on the ground instead of the lowest part of the body: for an animal whose folded knees would otherwise set the drop and leave the belly hovering. */
+  seatBelly?: boolean;
   /** The order it goes down in (parts of the 0..1 lying amount): the fore knees fold first, the hindquarters settle, the body sinks; reversed on the way up (hind rises first). */
   win?: { fore: readonly [number, number]; /** The knee and below fold a beat after the shoulder swings back, so the foot goes back and under (kneeling), not out in front. */ foreLow: readonly [number, number]; hind: readonly [number, number]; neck: readonly [number, number]; drop: readonly [number, number] };
 }
@@ -25,14 +27,21 @@ export const REST_ORDER = { fore: [0, 0.3], foreLow: [0.12, 0.5], hind: [0.25, 0
 /** Cattle, sheep, goats and pigs lie sternal: the knees and hocks fold, the feet tuck in under the body. */
 export const REST_HOOFED: RestCfg = { fore: [-0.95, 2.05, -0.55, 0.2], hind: [1.05, -2.05, 1.35, 0.15], neck: 0.18, head: 0.05 };
 
+/** The goat's cannon bones are long and its joints sit differently from the sheep's: the sheep's angles left the forelegs reaching ahead and the hind legs trailing, so the body hovered at standing height. Found by a grid search (no leg part below the belly line, hoof tips under the barrel: fore hoof z 0.20, hind z -0.25, in goat metres); `seatBelly` drops the body to the barrel, not to the lowest knee. */
+export const REST_GOAT: RestCfg = { fore: [0, 2, -3, 0.3], hind: [0.9, -1.8, 1, 0.6], neck: 0.18, head: 0.05, seatBelly: true };
+
+/** The pig and the sheep, fitted the same way as the goat (no leg part below the belly line; fore hooves at 70 percent and hind hooves at 30 percent of the body length): the sheep's old angles left the pig's legs out in front and behind like a swimmer. */
+export const REST_PIG: RestCfg = { fore: [-0.8, 1.4, -2, 0], hind: [1.1, -1.4, 0.8, 0.6], neck: 0.18, head: 0.05, seatBelly: true, sink: 0.015 };
+export const REST_SHEEP: RestCfg = { fore: [-0.4, 1.4, -2.2, 0.3], hind: [0.3, -1.2, 1.4, 0.3], neck: 0.18, head: 0.05, seatBelly: true, sink: 0.015 };
+
 /** Cattle fold the forearm forward along the ground (knees down) so the hooves do not hang below the brisket. */
 export const REST_CATTLE: RestCfg = { fore: [-0.9, 2.5, 0.15, 0.2], hind: [1.05, -2.05, 1.35, 0.15], neck: 0.18, head: 0.05, sink: 0.12 };
 
 /** The lowest point of the model in a pose (rest-pose geometry, metres): the posed body's contact with the ground. */
-export function lowestPoint(m: AnimalModel, st: Partial<AnimState>): number {
+export function lowestPoint(m: AnimalModel, st: Partial<AnimState>, only?: (bone: number) => boolean): number {
   const g = m.build(LODS[3]), pos = g.attributes.position, sk = g.attributes.aSkin;
   let lo = Infinity;
-  for (let i = 0; i < pos.count; i++) lo = Math.min(lo, posePoint(m.spec, [pos.getX(i), pos.getY(i), pos.getZ(i)] as V3, sk.getX(i), { phase: 0, gait: 0, graze: 0, seed: 0.3, time: 0.01, ...st })[1]);
+  for (let i = 0; i < pos.count; i++) if (!only || only(Math.round(sk.getX(i)))) lo = Math.min(lo, posePoint(m.spec, [pos.getX(i), pos.getY(i), pos.getZ(i)] as V3, sk.getX(i), { phase: 0, gait: 0, graze: 0, seed: 0.3, time: 0.01, ...st })[1]);
   g.dispose();
   return lo;
 }
@@ -48,6 +57,6 @@ export function withRest(m: AnimalModel, cfg: RestCfg = REST_HOOFED): AnimalMode
   m.spec.extra = true;
   const rp = (m.spec.rootPose ??= {});
   rp.lieDrop = 0; rp.dropWin = [...w.drop];
-  rp.lieDrop = lowestPoint(m, { lie: 1 }) + (cfg.sink ?? 0);
+  rp.lieDrop = lowestPoint(m, { lie: 1 }, cfg.seatBelly ? b => b === BONE.ROOT : undefined) + (cfg.sink ?? 0);
   return m;
 }

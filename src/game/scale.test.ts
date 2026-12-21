@@ -4,22 +4,27 @@
  * 0.28 units ≈ 1.7 m. Every new prop, building and wall should get a line
  * here: if something drifts from human size, this fails.
  */
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
 vi.mock('./buildkit/materials', () => ({ kitMaterial: () => new THREE.MeshStandardMaterial(), setWindowGlow: () => {} }));
 
-import { Furniture, M, type Add } from './buildkit/interior';
-import { Clutter } from './buildkit/clutter';
-import { DOOR, WIN } from './buildkit/shell';
-import { CABIN } from './buildkit/cabinGeometry';
-import { PERIMETER } from '../sim/perimeter';
-import { FIG_SCALE } from '../engine/world/people/figureKit';
-import { VAULT_H } from './buildkit/bunkerBuildings';
-import { DEPTH, MIN_COVER, ROOF_TOP } from './buildkit/underground';
-import { Equipment } from './buildkit/utilityBuildings';
-import { GreenhouseKit } from './buildkit/foodBuildings';
-import { Shop } from './buildkit/compoundBuildings';
+import type { Add } from './buildkit/interior';
+// The mock only reaches modules loaded after it: with shared modules (`--no-isolate`) an earlier file may have loaded the real materials, so drop the cache and load this file's own copies.
+vi.resetModules();
+afterAll(() => { vi.resetModules(); });   // and do not leave the mocked-material copies for the next file
+const { Furniture, M } = await import('./buildkit/interior');
+const { Clutter } = await import('./buildkit/clutter');
+const { DOOR, WIN } = await import('./buildkit/shell');
+const { CABIN } = await import('./buildkit/cabinGeometry');
+const { PERIMETER } = await import('../sim/perimeter');
+const { FIG_SCALE } = await import('../engine/world/people/figureKit');
+const { VAULT_H } = await import('./buildkit/bunkerBuildings');
+const { DEPTH, MIN_COVER, ROOF_TOP } = await import('./buildkit/underground');
+const { Equipment } = await import('./buildkit/utilityBuildings');
+const { GreenhouseKit } = await import('./buildkit/foodBuildings');
+const { Shop } = await import('./buildkit/compoundBuildings');
+
 
 const PERSON_H = 0.28;
 /** Meters of a world-unit length. */
