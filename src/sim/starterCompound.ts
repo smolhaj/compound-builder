@@ -124,8 +124,8 @@ function gradeOver(h: SiteQuery['height'], fp: Rect): number {
   return (hi - lo) / Math.max(0.5, Math.max(fp.x1 - fp.x0, fp.z1 - fp.z0));
 }
 
-/** Ground a fence post cannot stand on: open water, or a slope steeper than 150 %. */
-const FENCE_STEEP = 1.5;
+/** Ground a fence post cannot stand on: open water, or a slope steeper than 110 % (the terrain-sense audit's RUN_GRADE: a cliff face is steeper than 1). */
+const FENCE_STEEP = 1.1;
 const badPost = (q: SiteQuery, x: number, z: number): boolean => {
   if (q.water(x, z)) return true;
   const d = 0.25;

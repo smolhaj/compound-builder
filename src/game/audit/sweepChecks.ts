@@ -80,7 +80,7 @@ function roadRows(sc: Scene, out: SweepRow[]): void {
     }
   }
   const gradeCap = 0.22;
-  if (plan.maxGradePct / 100 > gradeCap && !plan.engineer) out.push({ check: 'R3', what: 'drive climbs past the hard grade', detail: `${plan.maxGradePct}% over 60 m (phase ${plan.phase})` });
+  if (plan.maxGradePct / 100 > gradeCap && !plan.engineer) out.push({ check: 'R3', what: 'drive climbs past the hard grade', detail: `${plan.maxGradePct}% over the steepest stretch (phase ${plan.phase})` });
   const gaps = countyGapsFor(sc.parcel, sc.county);
   let cw = 0, cf: Pt | null = null;
   for (let z = -6; z <= 73; z += 0.25) {

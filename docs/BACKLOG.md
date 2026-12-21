@@ -259,6 +259,7 @@ Format: `- [S|M|L] what is wrong or could be better (where; how it was seen)`
 
 ## Tests and tooling
 - [S] (place100, 2026-12-21) The sweep's last open finding: a `field` pad on a slope hovers 23 in over ground a neighbor's skirt lowers (new_england#9.1 classic, seed 9 of `SWEEP_SEEDS=9`; `KNOWN_OPEN` in `game/audit/placementSweepCases.ts`); a 5 u pad takes the mean level, so a slope across it leaves one side far from the floor even without a neighbor
+- [S] (place100, 2026-12-21) The starter yard fence of mountain_west#2.1 gorge 20ac runs up one cliff step near 53.2, 49.6 (`KNOWN_SITING` in `game/audit/terrainSense.test.ts`): `fenceLineProblems` cannot pull the rect in past the core of the pieces; plan the starter so its core keeps off the gorge wall, or leave a gap (a fence that stops at the cliff)
 - [S] (place100) Sweep gaps: route nodes inside solids (check 7) and floating/buried props beyond `groundContact` are not in the placement sweep yet; the sweep lays a hamlet but no moat/bridge/dock mixes beyond what the starter and `layHamlet` place
 - [M] breakins.test.ts and gateLoop.test.ts take 120 to 200 s and falsely time out under load (cost fix in flight)
 - [S] Lock queue: agents' long background jobs can hold /tmp/cb.lock after a timeout; kill the node child by PID
