@@ -1320,12 +1320,13 @@ export function buildDesertScrub(seed: number, cards = true): THREE.BufferGeomet
     const g = new THREE.ConeGeometry(0.011, 0.14, 3, 1, true).translate(0, 0.07, 0).rotateZ(0.35 + rng() * 0.9).rotateY(i / n * Math.PI * 2 + rng() * 0.4).translate(yx, 0.01, yz);
     parts.push(finalize(g, 1, new THREE.Vector3(yx, 0.04, yz), () => pale));
   }
-  parts.push(finalize(new THREE.CylinderGeometry(0.004, 0.007, 0.3, 4, 1, true).translate(yx, 0.15, yz), 0, new THREE.Vector3(yx, 0.1, yz), () => [1.1, 1.0, 0.8]));
+  // region paint 79: the stalk was drawn as bark (flag 0), so it read as a thin black pole standing over every desert clump; it is a dry straw stalk (leaf flag, warm tint), shorter and a little thicker
+  parts.push(finalize(new THREE.CylinderGeometry(0.005, 0.008, 0.2, 4, 1, true).translate(yx, 0.1, yz), 1, new THREE.Vector3(yx, 0.1, yz), () => [1.35, 1.15, 0.72]));
   // prickly pear: flattened pads stacked and leaning, each the size of a hand
   let x = 0.3, y = 0.035, z = -0.1;
   for (let i = 0; i < 5; i++) {
-    const g = new THREE.SphereGeometry(1, 7, 5).scale(0.05, 0.062, 0.011).rotateZ((rng() - 0.5) * 1.1).rotateY(rng() * 3).translate(x, y, z);
-    parts.push(finalize(g, 1, new THREE.Vector3(x, y, z), () => [0.85, 1.05, 0.85]));
+    const g = new THREE.SphereGeometry(1, 7, 5).scale(0.05, 0.062, 0.017).rotateZ((rng() - 0.5) * 1.1).rotateY(rng() * 3).translate(x, y, z);
+    parts.push(finalize(g, 1, new THREE.Vector3(x, y, z), () => [0.6, 0.92, 0.72]));
     x += (rng() - 0.5) * 0.07; z += (rng() - 0.5) * 0.07; y += 0.03 + rng() * 0.03;
     if (y > 0.18) { y = 0.04 + rng() * 0.03; x += (rng() - 0.5) * 0.1; }
   }
