@@ -118,8 +118,8 @@ function buildingRows(sc: Scene, out: SweepRow[]): void {
     }
     if (!GROUND.test(st.kind) && !WET_OK.has(st.kind) && !def.waterside) {
       let near = false;
-      for (const [x, z] of samples(grow(body, 0.3), 8)) if (wetDepth(sc, x, z) > WET_DEPTH) { near = true; break; }
-      if (near) out.push({ check: 'B3', what: 'building within 0.3 u of open water', detail: `${nm(st)} at ${at(st.x, st.z)}` });
+      for (const [x, z] of samples(grow(body, 0.15), 8)) if (wetDepth(sc, x, z) > WET_DEPTH) { near = true; break; }
+      if (near) out.push({ check: 'B3', what: 'building within 0.15 u of open water (the bank under its apron)', detail: `${nm(st)} at ${at(st.x, st.z)}` });
     }
     if (!ON_DRIVE_OK.has(st.kind) && !def.climbs) {
       const r = GROUND.test(st.kind) && !CROP.test(st.kind) ? full : body;

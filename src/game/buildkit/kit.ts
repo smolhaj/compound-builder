@@ -750,6 +750,8 @@ export interface SiteQuery {
   blocked?(x: number, z: number): boolean;
   /** Pieces that need a particular kind of ground (a creek bank with fall, a shore): why this one cannot go at (x, z), or null. */
   rule?(kind: string, x: number, z: number): PlaceProblem | null;
+  /** The ground is a lot archetype (retaining walls are drawn there); false on the classic forty, where every pad is graded with the gentle skirt and no wall. Absent: a lot. */
+  lot?: boolean;
   /** Latitude of the place, degrees (the winter sun's height for the shade rule); 40 when absent. */
   lat?: number;
 }
