@@ -4,7 +4,7 @@ import { CLASSIC } from './site';
 import { freshNeeds } from './needs';
 import type { Person } from './family';
 import { mindOf, psyOf } from './mind';
-import { generationsDay, generationsOf, generationNote, eyesAge, frailty, choreFor, GEN } from './generations';
+import { generationsDay, generationsOf, generationNote, livesAlone, lookoutFor, eyesAge, frailty, choreFor, GEN } from './generations';
 import { migrate } from './save/migrations';
 
 const game = (seed = 3): GameState => { const g = newGame(seed, 105, 2027, { site: CLASSIC }); mindOf(g); return g; };
@@ -101,5 +101,32 @@ describe('part 2: aids, letting go', () => {
     expect(g.money).toBe(m0 - PUT_DOWN_FEE); expect(d.died).not.toBeNull(); expect(d.cause).toContain('put to sleep');
     const e = adoptDog(g, { ageYears: 3 });
     expect(letGo(g, e.id)).toContain('not failing');
+  });
+});
+
+describe('a lone elder', () => {
+  const lone = (disp: number) => {
+    const g = game(); const e = add(g, 'old', { age: 80, elder: true, last: 'X' }); isolate(g, [e]);
+    g.clock.t = 400; for (const n of g.neighbors) { n.status = 'home'; n.members = 3; n.km = 2; n.disposition = disp; }
+    return { g, e };
+  };
+  const fallDay = (g: GameState) => { let hit = ''; for (let i = 0; i < 400 && !hit; i++) { hit = next(g).find(l => l.includes('fell in the yard')) ?? ''; } return hit; };
+  it('a friendly neighbor can find them and the fall is lighter; no neighbor means a long lie', () => {
+    const a = lone(80); const hitA = fallDay(a.g);
+    const b = lone(-30); const hitB = fallDay(b.g);
+    expect(hitB).toContain('nobody to call');
+    expect(hitA).toBeTruthy();
+    expect(lookoutFor(b.g)).toBeNull();
+    expect(lookoutFor(a.g)).not.toBeNull();
+  });
+  it('a household that is not alone draws and writes nothing new', () => {
+    const g = game(); const e = add(g, 'old', { age: 80, elder: true, last: 'X' }); add(g, 'kid2', { age: 40, last: 'X' });
+    expect(livesAlone(g, e)).toBe(false);
+    g.clock.t = 400; for (const n of g.neighbors) n.disposition = 80;
+    for (let i = 0; i < 300; i++) expect(next(g).some(l => l.includes('happened by') || l.includes('nobody to call'))).toBe(false);
+  });
+  it('is deterministic', () => {
+    const run = () => { const a = lone(80); return fallDay(a.g) + a.g.ledger?.houses[a.g.neighbors[0].id]?.credit; };
+    expect(run()).toBe(run());
   });
 });
